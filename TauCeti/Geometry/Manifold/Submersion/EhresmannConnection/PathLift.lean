@@ -65,9 +65,9 @@ solutions, and uniqueness of its solutions (`TauCeti.ODE_solution_unique_of_even
 gives local uniqueness of lifts.
 
 Conversely (`TauCeti.IsEhresmannConnection.isHorizontalLiftOn_extChartAt_symm_comp`), let `z`
-solve the equation on a preconnected open set of times containing `t₀`, with `z t₀ = φ x₀` and
-`f x₀ = γ t₀`, taking values in a part of the chart target that `f ∘ φ⁻¹` maps into the chart at
-`f x₀`, while `γ` stays in the chart at `f x₀`. Then the curve `φ⁻¹ ∘ z` has horizontal
+solve the equation on a preconnected open set of times containing `t₀`, with
+`f (φ⁻¹ (z t₀)) = γ t₀`, taking values in a part of the chart target that `f ∘ φ⁻¹` maps into the
+chart at `f x₀`, while `γ` stays in the chart at `f x₀`. Then the curve `φ⁻¹ ∘ z` has horizontal
 velocity, and it lies over `γ` because `ψ ∘ f ∘ φ⁻¹ ∘ z` and `ψ ∘ γ` have the same derivative and
 the same value at `t₀`.
 
@@ -261,9 +261,9 @@ private theorem curveVelocity_extChartAt_symm_comp {z : ℝ → E} {w : F}
 /-- **A solution of the lift equation in charts is a horizontal lift.** Let `z` solve
 `z' t = G (z t) ((ψ ∘ γ)' t)` on a preconnected open set `T` of times containing `t₀`, with values
 in a subset `U` of the chart target at `x₀` which `f ∘ (extChartAt I x₀).symm` maps into the
-chart at `f x₀`, and let `z t₀` be the centre of the chart at `x₀`. If `γ` stays in the chart at
-`f x₀` on `T`, where its reading is differentiable, and `f x₀ = γ t₀`, then
-`t ↦ (extChartAt I x₀).symm (z t)` is a horizontal lift of `γ` on `T`. -/
+chart at `f x₀`, and let `(extChartAt I x₀).symm (z t₀)` lie over `γ t₀`. If `γ` stays in the
+chart at `f x₀` on `T`, where its reading is differentiable, then `t ↦ (extChartAt I x₀).symm (z t)`
+is a horizontal lift of `γ` on `T`. -/
 theorem isHorizontalLiftOn_extChartAt_symm_comp {U : Set E}
     (hUt : U ⊆ (extChartAt I x₀).target)
     (hUf : ∀ p ∈ U, f ((extChartAt I x₀).symm p) ∈ (extChartAt J (f x₀)).source)
@@ -272,7 +272,7 @@ theorem isHorizontalLiftOn_extChartAt_symm_comp {U : Set E}
     (hγd : ∀ t ∈ T, DifferentiableAt ℝ (fun r ↦ extChartAt J (f x₀) (γ r)) t) {z : ℝ → E}
     (hz : ∀ t ∈ T, HasDerivAt z
       (hD.chartLift x₀ (z t) (deriv (fun r ↦ extChartAt J (f x₀) (γ r)) t)) t ∧ z t ∈ U)
-    (hz₀ : z t₀ = extChartAt I x₀ x₀) (hx₀ : f x₀ = γ t₀) :
+    (h₀ : f ((extChartAt I x₀).symm (z t₀)) = γ t₀) :
     IsHorizontalLiftOn f D γ (fun t ↦ (extChartAt I x₀).symm (z t)) T := by
   set ψ := extChartAt J (f x₀)
   set w : ℝ → F := deriv (fun r ↦ ψ (γ r))
@@ -301,7 +301,7 @@ theorem isHorizontalLiftOn_extChartAt_symm_comp {U : Set E}
     have heq := hT.eqOn_of_deriv_eq hT'
       (fun r hr ↦ (hderiv r hr).differentiableAt.differentiableWithinAt)
       (fun r hr ↦ (hγd r hr).differentiableWithinAt) (fun r hr ↦ (hderiv r hr).deriv) ht₀
-      (by simp only [hz₀, extChartAt_to_inv, hx₀]) ht
+      (congrArg (extChartAt J (f x₀)) h₀) ht
     exact (extChartAt J (f x₀)).injOn (hUf _ (hz t ht).2) (hγT t ht) heq
   · rw [(key t ht).2]
     exact Submodule.coe_mem _
@@ -405,11 +405,11 @@ theorem exists_isHorizontalLiftOn [CompleteSpace E] (hD : IsEhresmannConnection 
     have h := mem_graphLiftDomain.1
       (prodMk_odeMaximalSolution_mem_of_mem_odeMaximalInterval (hball ht))
     exact ⟨h.1, h.2.2⟩
-  refine isHorizontalLiftOn_extChartAt_symm_comp hD hUt hUf isOpen_Ioo isPreconnected_Ioo
-    ⟨by linarith, by linarith⟩ (fun t ht ↦ (hS t ht).1.2)
+  refine isHorizontalLiftOn_extChartAt_symm_comp (t₀ := t₀) hD hUt hUf isOpen_Ioo
+    isPreconnected_Ioo ⟨by linarith, by linarith⟩ (fun t ht ↦ (hS t ht).1.2)
     (fun t ht ↦ (hγ₀.differentiableOn one_ne_zero).differentiableAt
       (hT₀.mem_nhds (hS t ht).1)) (fun t ht ↦ ⟨?_, (hS t ht).2⟩)
-    (odeMaximalSolution_self) hx₀
+    (by simp only [z, odeMaximalSolution_self, extChartAt_to_inv, hx₀])
   simpa only [V, graphLiftField_apply] using hasDerivAt_odeMaximalSolution hVL (hball ht)
 
 /-- **Local uniqueness of horizontal lifts.** Let `D` be a `C¹` Ehresmann connection on a map `f`.
