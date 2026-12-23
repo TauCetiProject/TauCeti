@@ -70,9 +70,10 @@ Twisting by an effective Cartier divisor `D` changes the degree by `r · deg D`.
 `0 ⟶ E(-D) ⟶ E ⟶ E|_D ⟶ 0` and the triviality of `E|_D` on the finite scheme `D` give
 `χ(E(-D)) = χ(E) - r · dim_k Γ(D, 𝒪_D)` (`Scheme.IdealSheafData.eulerCharBelow_tensor_sheaf`).
 Applied to `E(D) = E ⊗ 𝒪_X(D)`, whose twist by `𝒪_X(-D)` is `E`, this gives
-`deg E(D) = deg E + r · dim_k Γ(D, 𝒪_D)` on any scheme over `k`, and hence on every proper scheme of
-dimension at most one, reducible and nonreduced ones included, where effective Cartier divisors are
-finite over `k` and cohomology is finite-dimensional.
+`deg E(D) = deg E + r · dim_k Γ(D, 𝒪_D)` on any scheme over `k`, for `D` finite over `k` and `E`
+with `H⁰(X, E)` and `H¹(X, E)` finite-dimensional. Hence it holds for every effective Cartier
+divisor on every proper scheme of dimension at most one, reducible and nonreduced ones included,
+where effective Cartier divisors are finite over `k` and cohomology is finite-dimensional.
 
 On a proper scheme of dimension at most one over `k`, reducible and nonreduced ones included, the
 cohomology of a vector bundle is finite-dimensional
@@ -160,11 +161,13 @@ Lemma 0AYZ).
 * `FixedRank.vectorBundleDegree_baseChange`: the degree of the pullback of `E` to `X_K` for a
   field extension `K / k` is the degree of `E`;
 * `FixedRank.vectorBundleDegree_twist_toInvertibleSheaf`: `deg E(-D) = deg E - r · deg D` for an
-  effective Cartier divisor `D` finite over `k`, on any scheme over `k`;
+  effective Cartier divisor `D` finite over `k` and `E` with `H⁰(X, E)` and `H¹(X, E)`
+  finite-dimensional, on any scheme over `k`;
 * `FixedRank.vectorBundleDegree_twist_of_isEffectiveCartier` and
   `FixedRank.vectorBundleDegree_twist_of_isEffectiveCartier_of_topologicalKrullDim_le_one`:
-  `deg E(D) = deg E + r · deg D` for an effective Cartier divisor `D` finite over `k`, on any scheme
-  over `k`, and for every effective Cartier divisor on a proper scheme of dimension at most one;
+  `deg E(D) = deg E + r · deg D` for an effective Cartier divisor `D` finite over `k` and `E` with
+  `H⁰(X, E)` and `H¹(X, E)` finite-dimensional, on any scheme over `k`, and for every effective
+  Cartier divisor and every `E` on a proper scheme of dimension at most one;
 * `FixedRank.nonempty_twist_twist_iso_twist`: if `[L] = [𝒪_X(D₁)] [𝒪_X(D₂)]⁻¹` with `D₁` and `D₂`
   effective, then `(E ⊗ L)(-D₁) ≅ E(-D₂)`;
 * `FixedRank.apply_eq_apply_free_of_forall_mono`: on a Noetherian integral scheme of dimension at
@@ -790,8 +793,8 @@ theorem vectorBundleDegree_tensor [IsProper (X ↘ Spec (.of k))] (hX : topologi
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   obtain ⟨G, _, ψ₁, ψ₂, h₁, h₂⟩ := E.exists_roof_free hX
   -- `χ(V ⊗ E) - s · χ(E) = χ(V ⊗ 𝒪_X^r) - s · χ(𝒪_X^r)`, both being `χ(V ⊗ G) - s · χ(G)`.
-  have e₁ := eulerCharBelow_tensor_sub_mul_eq_of_finite k hX V ψ₁ h₁
-  have e₂ := eulerCharBelow_tensor_sub_mul_eq_of_finite k hX V ψ₂ h₂
+  have e₁ := eulerCharBelow_tensor_sub_mul_eq_of_finite k V ψ₁ h₁ 0
+  have e₂ := eulerCharBelow_tensor_sub_mul_eq_of_finite k V ψ₂ h₂ 0
   have h₃ := vectorBundleDegree_tensor_free k (r := r) V
   have h₄ := vectorBundleDegree_free k X r
   rw [vectorBundleDegree_def k (V.tensor _), vectorBundleDegree_def k V, tensor_obj_obj] at h₃

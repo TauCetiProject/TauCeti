@@ -7,7 +7,8 @@ module
 
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
-import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
+import Mathlib.RingTheory.Spectrum.Prime.Noetherian
+import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
 /-!
 # Zero loci of elements in rings of dimension at most one
@@ -15,9 +16,9 @@ import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 In a Noetherian ring `R` of Krull dimension at most one, an element `a` lying in no minimal prime,
 for instance a non-zero-divisor, lies in only finitely many prime ideals
 (`TauCeti.finite_zeroLocus_singleton_of_forall_notMem_minimalPrimes`): every prime containing `a`
-is not minimal, hence maximal, hence minimal over `(a)`, and a Noetherian ring has finitely many
-primes minimal over an ideal. Geometrically, on an affine Noetherian scheme of dimension at most
-one the basic open subset defined by a non-zero-divisor has finite complement.
+is not minimal, hence maximal, so the zero locus of `a` is a closed set of closed points of the
+Noetherian space `Spec R`, and such a set is finite. Geometrically, on an affine Noetherian scheme
+of dimension at most one the basic open subset defined by a non-zero-divisor has finite complement.
 -/
 
 public section
@@ -29,7 +30,7 @@ variable {R : Type*} [CommRing R]
 /-- **An element avoiding the minimal primes of a ring of dimension at most one vanishes at
 finitely many primes.** In a Noetherian ring of Krull dimension at most one, the primes containing
 an element `a` that lies in no minimal prime, for instance a non-zero-divisor, are finitely many:
-they are maximal, so they are the primes minimal over `(a)`. -/
+they are maximal, so they form a closed set of closed points of the Noetherian space `Spec R`. -/
 theorem finite_zeroLocus_singleton_of_forall_notMem_minimalPrimes [IsNoetherianRing R]
     (hR : ringKrullDim R ≤ 1) {a : R} (ha : ∀ p ∈ minimalPrimes R, a ∉ p) :
     (PrimeSpectrum.zeroLocus {a}).Finite := by
@@ -37,10 +38,8 @@ theorem finite_zeroLocus_singleton_of_forall_notMem_minimalPrimes [IsNoetherianR
   -- A prime containing `a` is not minimal, so it is maximal.
   have hmax (q : Ideal R) (hq : q.IsPrime) (haq : a ∈ q) : q.IsMaximal :=
     (Ring.krullDimLE_one_iff.mp this q hq).resolve_left fun hmin ↦ ha q hmin haq
-  refine ((Ideal.finite_minimalPrimes_of_isNoetherianRing R (Ideal.span {a})).preimage
-    (fun _ _ _ _ ↦ PrimeSpectrum.ext)).subset fun p hp ↦ ?_
-  have hap : a ∈ p.asIdeal := Set.singleton_subset_iff.mp hp
-  exact ⟨⟨p.isPrime, (Ideal.span_singleton_le_iff_mem _).mpr hap⟩, fun q ⟨hq, hqa⟩ hqp ↦
-    ((hmax q hq (hqa (Ideal.mem_span_singleton_self a))).eq_of_le p.isPrime.ne_top hqp).ge⟩
+  exact (PrimeSpectrum.isClosed_zeroLocus {a}).finite_of_subset_closedPoints fun p hp ↦
+    (PrimeSpectrum.isClosed_singleton_iff_isMaximal p).mpr
+      (hmax _ p.isPrime (Set.singleton_subset_iff.mp hp))
 
 end TauCeti
