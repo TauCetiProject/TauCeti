@@ -327,8 +327,9 @@ theorem exp_sub_sub_one_le_sq_div_two_add_tsum (u : ℝ) :
 
 /-- If `1 ≤ q * (1 + x₀ + x₀ ^ 2 / 2)`, the quadratic lower bound for `exp x₀` bounds `exp (-x)`
 by `q` for every `x ≥ x₀ ≥ 0`. -/
-theorem exp_neg_le_of_one_le_mul_quadratic {x x₀ q : ℝ} (hx₀ : 0 ≤ x₀) (hx : x₀ ≤ x) (hq : 0 < q)
+theorem exp_neg_le_of_one_le_mul_quadratic {x x₀ q : ℝ} (hx₀ : 0 ≤ x₀) (hx : x₀ ≤ x)
     (h : 1 ≤ q * (1 + x₀ + x₀ ^ 2 / 2)) : exp (-x) ≤ q := by
+  have hq : 0 < q := pos_of_mul_pos_left (zero_lt_one.trans_le h) (by positivity)
   have h₁ := quadratic_le_exp_of_nonneg hx₀
   have h₂ : exp (-x) * exp x₀ ≤ 1 := by
     rw [← exp_add, exp_le_one_iff]

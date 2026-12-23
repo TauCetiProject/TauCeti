@@ -74,10 +74,10 @@ private theorem gaussian_estimates_lt_one {n : ℕ} (hn : 3 ≤ n) :
   rw [e₁, e₂, e₃]
   have ha : exp (-(π / 16)) ≤ 83 / 100 :=
     exp_neg_le_of_one_le_mul_quadratic (x₀ := 3 / 16) (by norm_num) (by linarith [pi_gt_three])
-      (by norm_num) (by norm_num)
+      (by norm_num)
   have hb : 2 * exp (-(27 * π / 64)) ≤ 66 / 100 := by
     have := exp_neg_le_of_one_le_mul_quadratic (x := 27 * π / 64) (x₀ := 81 / 64)
-      (q := 33 / 100) (by norm_num) (by linarith [pi_gt_three]) (by norm_num) (by norm_num)
+      (q := 33 / 100) (by norm_num) (by linarith [pi_gt_three]) (by norm_num)
     linarith
   have hc : 2 * exp (-(3 * π / 4)) ≤ 35 / 100 := by
     have := TauCeti.two_mul_exp_neg_three_pi_div_four_lt_one_div_four

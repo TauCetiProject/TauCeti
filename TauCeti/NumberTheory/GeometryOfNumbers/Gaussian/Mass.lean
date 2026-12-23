@@ -164,6 +164,23 @@ theorem gaussianSum_eq_tsum_dual [MeasurableSpace E] [BorelSpace E] {s : ℝ}
   simp_rw [hF, inv_pow, div_inv_eq_mul, mul_assoc]
   rw [tsum_mul_left]
 
+omit [FiniteDimensional ℝ E] [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- The Fourier phase has norm one, so each twisted dual Gaussian term has the Gaussian norm. -/
+private theorem norm_gaussian_mul_exp_inner (s : ℝ) (u y : E) :
+    ‖(Real.exp (-(Real.pi / (s⁻¹) ^ 2) * ‖y‖ ^ 2) : ℂ) * Complex.exp (2 * π * I * ⟪u, y⟫)‖ =
+      Real.exp (-(Real.pi / (s⁻¹) ^ 2) * ‖y‖ ^ 2) := by
+  rw [norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Complex.norm_exp]
+  simp [mul_assoc]
+
+/-- The norms of the twisted dual Gaussian terms are summable. -/
+private theorem summable_norm_gaussian_mul_exp_inner {s : ℝ} (hs : 0 < s) (u : E) :
+    Summable fun y : dual L ↦
+      ‖(Real.exp (-(Real.pi / (s⁻¹) ^ 2) * ‖(y : E)‖ ^ 2) : ℂ) *
+        Complex.exp (2 * π * I * ⟪u, (y : E)⟫)‖ := by
+  refine (summable_exp_neg_mul_norm_add_sq (dual L)
+    (div_pos Real.pi_pos (sq_pos_of_pos (inv_pos.mpr hs))) 0).congr fun y ↦ ?_
+  rw [norm_gaussian_mul_exp_inner, zero_add]
+
 /-- **Poisson summation in cosine form.** The Gaussian mass of the translate `u + L` at scale `s`
 is `s ^ dim / covolume L` times the cosine-weighted Gaussian sum over the dual lattice at
 reciprocal scale. -/
@@ -173,16 +190,7 @@ theorem gaussianSum_eq_tsum_dual_cos [MeasurableSpace E] [BorelSpace E] {s : ℝ
       ∑' y : dual L, Real.exp (-(π / (s⁻¹) ^ 2) * ‖(y : E)‖ ^ 2) *
         Real.cos (2 * π * ⟪(y : E), u⟫) := by
   have h := congrArg Complex.re (gaussianSum_eq_tsum_dual L hs u)
-  have hsum : Summable fun y : dual L ↦
-      (Real.exp (-(π / (s⁻¹) ^ 2) * ‖(y : E)‖ ^ 2) : ℂ) *
-        Complex.exp (2 * π * I * ⟪u, (y : E)⟫) := by
-    refine (summable_exp_neg_mul_norm_add_sq (dual L)
-      (div_pos Real.pi_pos (sq_pos_of_pos (inv_pos.mpr hs))) 0).of_norm_bounded fun y ↦ le_of_eq ?_
-    rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_nonneg _),
-      show 2 * (π : ℂ) * I * ⟪u, (y : E)⟫ = ((2 * π * ⟪u, (y : E)⟫ : ℝ) : ℂ) * I by
-        push_cast; ring,
-      Complex.norm_exp_ofReal_mul_I, mul_one]
-    simp
+  have hsum := (summable_norm_gaussian_mul_exp_inner L hs u).of_norm
   simp only [ofReal_re, ← ofReal_inv, ← ofReal_pow, ← ofReal_mul, re_ofReal_mul,
     re_tsum hsum] at h
   rw [h]
@@ -208,22 +216,14 @@ theorem gaussianSum_le_gaussianSum_zero {s : ℝ} (hs : 0 < s) (u : E) :
   borelize E
   have hn (v : E) : ‖(gaussianSum L s v : ℂ)‖ = gaussianSum L s v := by
     rw [norm_real, Real.norm_eq_abs, abs_of_nonneg (gaussianSum_nonneg L s v)]
-  have hterm (y : dual L) :
-      ‖(Real.exp (-(Real.pi / (s⁻¹) ^ 2) * ‖(y : E)‖ ^ 2) : ℂ) *
-        Complex.exp (2 * π * I * ⟪u, (y : E)⟫)‖ =
-      Real.exp (-(Real.pi / (s⁻¹) ^ 2) * ‖(y : E)‖ ^ 2) := by
-    rw [norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Complex.norm_exp]
-    simp [mul_assoc]
   have hvol : 0 ≤ covolume L := covolume_nonneg L
   rw [← hn u, gaussianSum_eq_tsum_dual L hs, gaussianSum_zero_eq L hs]
   simp only [norm_mul, norm_inv, norm_pow, norm_real, Real.norm_eq_abs,
     abs_of_nonneg hs.le, abs_of_nonneg hvol]
   apply mul_le_mul_of_nonneg_left _ (mul_nonneg (inv_nonneg.mpr hvol) (pow_nonneg hs.le _))
   rw [gaussianSum_def]
-  have hsum := norm_tsum_le_tsum_norm
-    ((hasSum_gaussianSum (dual L) (inv_ne_zero hs.ne') 0).summable.congr
-      fun y ↦ by rw [hterm, zero_add])
-  simp_rw [hterm] at hsum
+  have hsum := norm_tsum_le_tsum_norm (summable_norm_gaussian_mul_exp_inner L hs u)
+  simp_rw [norm_gaussian_mul_exp_inner] at hsum
   simpa only [zero_add] using hsum
 
 /-- Increasing the scale from `t` to `s` increases the Gaussian mass of any translate by
@@ -281,13 +281,6 @@ theorem tsum_gaussian_outside_sqrt_finrank_le (u : E) :
   rw [h, mul_comm (finrank ℝ E : ℝ) (-3 * π / 4)]
   ac_rfl
 
-omit [FiniteDimensional ℝ E] [DiscreteTopology L] [IsZLattice ℝ L] in
-/-- A translate by a vector orthogonal to `x` moves `x` perpendicularly away from the origin. -/
-theorem exp_neg_pi_mul_norm_add_sq_of_inner_eq_zero {u x : E} (h : ⟪x, u⟫ = 0) :
-    Real.exp (-π * ‖u + x‖ ^ 2) = Real.exp (-π * ‖u‖ ^ 2) * Real.exp (-π * ‖x‖ ^ 2) := by
-  rw [← Real.exp_add, norm_add_sq_real, real_inner_comm, h]
-  ring_nf
-
 /-- If `u` has norm at most `r` and is orthogonal to every vector of `L` of norm less than `r`,
 then for every `σ ≥ 1` the Gaussian mass of `u + L` is at most
 `exp(-π‖u‖²) + σⁿ exp(-π(1 - 1/σ²)(r - ‖u‖)²)` times the mass of `L`. The short vectors are
@@ -311,7 +304,10 @@ theorem gaussianSum_le_of_forall_inner_eq_zero {r σ : ℝ} (hσ : 1 ≤ σ) {u 
     refine (hf.indicator S).tsum_le_tsum (fun x ↦ ?_) (hg.mul_left _)
     by_cases hx : x ∈ S
     · rw [Set.indicator_of_mem hx]
-      exact (exp_neg_pi_mul_norm_add_sq_of_inner_eq_zero (hu x x.property hx)).le
+      -- A translate by a vector orthogonal to `x` moves `x` perpendicularly away from the origin.
+      simp only [f, ← Real.exp_add, norm_add_sq_real, real_inner_comm (x : E) u,
+        hu x x.property hx]
+      exact (Real.exp_eq_exp.mpr (by ring)).le
     · rw [Set.indicator_of_notMem hx]
       positivity
   -- Long vectors: their translates avoid the ball of radius `r - ‖u‖`.

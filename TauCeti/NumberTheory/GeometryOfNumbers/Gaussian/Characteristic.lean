@@ -58,6 +58,7 @@ theorem gaussianCharacteristic_def (u : E) :
   (rfl)
 
 /-- The Gaussian characteristic function is invariant under translation by the dual lattice. -/
+@[simp]
 theorem gaussianCharacteristic_add_of_mem_dual {y : E} (hy : y ∈ dual L) (u : E) :
     gaussianCharacteristic L (u + y) = gaussianCharacteristic L u := by
   rw [gaussianCharacteristic_def, gaussianCharacteristic_def]
@@ -66,6 +67,15 @@ theorem gaussianCharacteristic_add_of_mem_dual {y : E} (hy : y ∈ dual L) (u : 
   obtain ⟨m, hm⟩ := mem_dual.mp hy x x.property
   rw [inner_add_right, real_inner_comm y, hm, mul_add,
     show 2 * π * (m : ℝ) = m * (2 * π) by ring, Real.cos_add_int_mul_two_pi]
+
+/-- The Gaussian characteristic function is even. -/
+@[simp]
+theorem gaussianCharacteristic_neg (u : E) :
+    gaussianCharacteristic L (-u) = gaussianCharacteristic L u := by
+  rw [gaussianCharacteristic_def, gaussianCharacteristic_def]
+  congr 1
+  refine tsum_congr fun x ↦ ?_
+  rw [inner_neg_right, mul_neg, Real.cos_neg]
 
 variable [FiniteDimensional ℝ E] [DiscreteTopology L]
 
@@ -76,15 +86,6 @@ theorem gaussianCharacteristic_zero : gaussianCharacteristic L 0 = 1 := by
   simp only [inner_zero_right, mul_zero, Real.cos_zero, mul_one]
   rw [← gaussianSum_one_zero]
   exact div_self (zero_lt_one.trans_le (one_le_gaussianSum_zero L one_ne_zero)).ne'
-
-/-- The cosine-weighted Gaussian sum is absolutely summable. -/
-theorem summable_exp_mul_cos (u : E) :
-    Summable fun x : L ↦ Real.exp (-π * ‖(x : E)‖ ^ 2) * Real.cos (2 * π * ⟪(x : E), u⟫) := by
-  have hs : Summable fun x : L ↦ Real.exp (-π * ‖(x : E)‖ ^ 2) := by
-    simpa only [zero_add] using summable_exp_neg_mul_norm_add_sq L Real.pi_pos 0
-  refine hs.of_norm_bounded fun x ↦ ?_
-  rw [norm_mul, Real.norm_of_nonneg (Real.exp_nonneg _)]
-  exact mul_le_of_le_one_right (Real.exp_nonneg _) (Real.abs_cos_le_one _)
 
 variable [IsZLattice ℝ L]
 
