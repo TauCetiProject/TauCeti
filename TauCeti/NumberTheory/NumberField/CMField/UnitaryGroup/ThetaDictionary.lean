@@ -41,7 +41,8 @@ functions for `𝔞₀ⁿ`*: the entire functions fixed by the signed translatio
   (`TauCeti.WeilData.semichar_smul_twistedTranslate_add`). The signs `semi(α⁻¹ γ)`, `γ ∈ 𝔞₀ⁿ`,
   are `±1` (`TauCeti.WeilData.semichar_sq_of_forall_mem`, and on the lattice of real images
   `TauCeti.WeilData.semichar_thetaDatum_sq`); their value `(-1)^k` with
-  `k = Σ_{w,i} |Φ_w(γ_i)|²` is computed in `ThetaDictionary/Sign.lean`.
+  `k = Σ_{w,i} |Φ_w(γ_i)|²` is computed in
+  `TauCeti.WeilData.exists_vectorLength_sq_eq_and_semichar_finImage_eq_neg_one_zpow`.
 * **Lattice.** The real images of `𝔞₀ⁿ` form a full lattice in `ℂ^{Φ × n}`, the mixed image of the
   frame lattice of the scalar matrix `α` read in real coordinates.
 * **Dimension one.** The datum is positive and its lattice is self-dual for its Riemann form

@@ -54,8 +54,8 @@ theorem semichar_finImage_eq_fourierChar (γ : n → E) :
       Real.fourierChar (-(2⁻¹ * (FramedHermitianSpace.standard E n).vectorLength γ ^ 2)) := by
   have hL := (FramedHermitianSpace.standard E n).trace_gram_self_eq_two_mul_vectorLength_sq γ
   rw [FramedHermitianSpace.gram_standard, one_mulVec] at hL
-  have hα (i : n) : W.α • W.finImage γ i = algebraMap E 𝔸ᶠ[E] (γ i) :=
-    congrFun (W.smul_finImage γ) i
+  have hα (i : n) : W.α • W.finImage γ i = algebraMap E 𝔸ᶠ[E] (γ i) := by
+    simpa only [Pi.smul_apply] using congrFun (W.smul_finImage γ) i
   -- `ψ_f(-¼ γ* γ)` is the trace character of the rational number `-¼ γ* γ`.
   have hq : (-4⁻¹ : E) * ∑ i, star (γ i) * γ i = (-4⁻¹ : ℚ) • (star γ ⬝ᵥ γ) := by
     simp [Algebra.smul_def, dotProduct]
@@ -80,8 +80,7 @@ theorem exists_vectorLength_sq_eq_and_semichar_finImage_eq_neg_one_zpow {γ : n 
     push_cast
     linarith
   refine ⟨-m, hk, ?_⟩
-  have h_neg_one : (-1 : ℂ) = exp (-(π * I)) := by rw [exp_neg, exp_pi_mul_I, inv_neg, inv_one]
-  rw [semichar_finImage_eq_fourierChar, hk, Real.fourierChar_apply, h_neg_one,
+  rw [semichar_finImage_eq_fourierChar, hk, Real.fourierChar_apply, ← exp_neg_pi_mul_I,
     ← exp_intCast_mul]
   congr 1
   push_cast
