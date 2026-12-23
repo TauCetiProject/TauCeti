@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.ArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Norm
-import TauCeti.NumberTheory.NumberField.NormalClosure
+import TauCeti.FieldTheory.Normal.Closure
 
 /-!
 # Norm functoriality of the absolute global Artin map
