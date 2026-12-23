@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.HeckeRing.GroupRing
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.DoubleCoset
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Commute
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.PrincipalLevel
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 
 /-!
 # The Hecke elements at split places commute in the Hecke ring
@@ -28,12 +29,12 @@ action of the Hecke ring on the coset `K(𝔑)` in the permutation representatio
 `GL_n(𝔸_f) ⧸ K(𝔑)` it suffices that `τ_{w,i}` and `τ_{u,j}` act on it by commuting operators. There
 `τ_{w,j}` acts as a central element times the split Hecke operator `T_{w,j}` of the restriction to
 the unitary group of the representation twisted by the inverse transpose, and split Hecke operators
-commute on spherical vectors.
+commute on spherical vectors. The inverse transpose enters through
+`TauCeti.finiteAdelicUnitaryGroup.coe_dualOfSplitPlace`, and the representatives `γ_U` through
+`HeckeRing.GLn.exists_forall_map_eq_and_residueKer_eq`.
 
 ## Main results
 
-* `TauCeti.finiteAdelicUnitaryGroup.coe_dualOfSplitPlace`: `j_w(h)` is the inverse transpose of
-  `ι_w(h)` in `GL_n(𝔸_f)`.
 * `TauCeti.cosetFunctionHom_tauHecke`: the image of `τ_{w,j}` in the Hecke ring is the basis element
   of `D_{w,j}`.
 * `TauCeti.commute_single_heckeElement`: the basis elements of `D_{w,i}` and `D_{u,j}` commute.
@@ -62,32 +63,6 @@ open scoped HeckeCosetModule NumberField.AdeleRing
 namespace TauCeti
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
-
-namespace finiteAdelicUnitaryGroup
-
-/-- `j_w(h)` is the inverse transpose of `ι_w(h)` in `GL_n(𝔸_f)`. -/
-theorem coe_dualOfSplitPlace {ι : Type*} [Fintype ι] [DecidableEq ι] {w : HeightOneSpectrum (𝓞 E)}
-    (hw : w.conjPlace ≠ w) (h : GL ι (w.adicCompletion E)) :
-    (dualOfSplitPlace E ι w hw h : GL ι 𝔸ᶠ[E]) =
-      GeneralLinearGroup.inverseTranspose (ofSplitPlace E ι w hw h : GL ι 𝔸ᶠ[E]) := by
-  -- compare the components at every place
-  have h_comp (u : HeightOneSpectrum (𝓞 E)) :
-      GeneralLinearGroup.map (FiniteAdeleRing.proj E u : 𝔸ᶠ[E] →+* u.adicCompletion E)
-          (dualOfSplitPlace E ι w hw h) =
-        GeneralLinearGroup.map (FiniteAdeleRing.proj E u : 𝔸ᶠ[E] →+* u.adicCompletion E)
-          (GeneralLinearGroup.inverseTranspose (ofSplitPlace E ι w hw h : GL ι 𝔸ᶠ[E])) := by
-    rw [GeneralLinearGroup.map_inverseTranspose, ← proj_eq_map, ← proj_eq_map]
-    by_cases hu : u = w
-    · subst hu
-      rw [proj_dualOfSplitPlace_self, proj_ofSplitPlace_self]
-    by_cases hu' : u = w.conjPlace
-    · subst hu'
-      rw [proj_conjPlace_dualOfSplitPlace, proj_conjPlace_ofSplitPlace,
-        GeneralLinearGroup.inverseTranspose_inverseTranspose]
-    · rw [proj_dualOfSplitPlace_of_ne hw hu hu', proj_ofSplitPlace_of_ne hw hu hu', map_one]
-  exact FiniteAdeleRing.generalLinearGroup_ext h_comp
-
-end finiteAdelicUnitaryGroup
 
 variable {K₀ : Type*} [Field K₀] [NumberField K₀] [Algebra K₀ E] {n : ℕ} {𝔑 : Ideal (𝓞 E)}
   {S : Type*} [CommSemiring S]
@@ -146,25 +121,51 @@ private theorem apply_splitHeckeOperator_dualRestrict {w : HeightOneSpectrum (�
   exact map_splitHeckeOperator_apply hw (ρ z)
     (fun _ y ↦ LinearMap.congr_fun ((hz _).map ρ).eq y) j x
 
+/-- The central factor `c_x^{-l}` of a Hecke element is central. -/
+private theorem commute_centralScalar_pow_inv {x : HeightOneSpectrum (𝓞 E)}
+    (σ : (x.adicCompletion E)ˣ) (l : ℕ) (g : GL (Fin n) 𝔸ᶠ[E]) :
+    Commute (centralScalar E K₀ (Fin n) x σ ^ l)⁻¹ g :=
+  ((commute_centralScalar x σ g).pow_left l).inv_left
+
+variable (K₀) in
+/-- On a `K(𝔑)`-fixed vector `v` whose image under `τ_{u,j}` is again `K(𝔑)`-fixed,
+`τ_{w,i} τ_{u,j}` acts as `ρ(c_w^{-i}) ρ(c_u^{-j}) T_{w,i} T_{u,j}`. -/
+private theorem asAlgebraHom_tauHecke_mul_apply {w u : HeightOneSpectrum (𝓞 E)}
+    (hw : w.conjPlace ≠ w) (hu : u.conjPlace ≠ u) (hw𝔑 : ¬ 𝔑 ≤ w.asIdeal)
+    (hw𝔑' : ¬ 𝔑 ≤ w.conjPlace.asIdeal) (hu𝔑 : ¬ 𝔑 ≤ u.asIdeal)
+    (hu𝔑' : ¬ 𝔑 ≤ u.conjPlace.asIdeal) {ϖ : w.adicCompletionIntegers E} (hϖ : Irreducible ϖ)
+    {π : (w.adicCompletion E)ˣ} (hπ : algebraMap _ (w.adicCompletion E) ϖ = π)
+    {ϖ' : u.adicCompletionIntegers E} (hϖ' : Irreducible ϖ') {π' : (u.adicCompletion E)ˣ}
+    (hπ' : algebraMap _ (u.adicCompletion E) ϖ' = π') {i j : ℕ} (hi : i ≤ n) (hj : j ≤ n)
+    (γ : Submodule (ResidueField (w.adicCompletionIntegers E))
+      (Fin n → ResidueField (w.adicCompletionIntegers E)) → GL (Fin n) (w.adicCompletion E))
+    (hγ : ∀ U : Submodule (ResidueField (w.adicCompletionIntegers E))
+      (Fin n → ResidueField (w.adicCompletionIntegers E)),
+        finrank (ResidueField (w.adicCompletionIntegers E)) U = i →
+      ∃ A B : Matrix (Fin n) (Fin n) (w.adicCompletionIntegers E),
+        A.map (algebraMap _ (w.adicCompletion E)) = γ U ∧ A * B = ϖ • 1 ∧ A.residueKer = U)
+    (γ' : Submodule (ResidueField (u.adicCompletionIntegers E))
+      (Fin n → ResidueField (u.adicCompletionIntegers E)) → GL (Fin n) (u.adicCompletion E))
+    (hγ' : ∀ U : Submodule (ResidueField (u.adicCompletionIntegers E))
+      (Fin n → ResidueField (u.adicCompletionIntegers E)),
+        finrank (ResidueField (u.adicCompletionIntegers E)) U = j →
+      ∃ A B : Matrix (Fin n) (Fin n) (u.adicCompletionIntegers E),
+        A.map (algebraMap _ (u.adicCompletion E)) = γ' U ∧ A * B = ϖ' • 1 ∧ A.residueKer = U)
+    (hv : v ∈ weightSpace (ρ.comp (similitudePrincipalLevel E (Fin n) 𝔑).subtype) 1)
+    (hv' : ρ.asAlgebraHom (tauHecke K₀ hu S π' j γ') v ∈
+      weightSpace (ρ.comp (similitudePrincipalLevel E (Fin n) 𝔑).subtype) 1) :
+    ρ.asAlgebraHom (tauHecke K₀ hw S π i γ * tauHecke K₀ hu S π' j γ') v =
+      ρ (centralScalar E K₀ (Fin n) w π ^ i)⁻¹ (ρ (centralScalar E K₀ (Fin n) u π' ^ j)⁻¹
+        ((dualRestrict ρ).splitHeckeOperator w hw i
+          ((dualRestrict ρ).splitHeckeOperator u hu j v))) := by
+  rw [map_mul, mul_apply_eq_comp,
+    asAlgebraHom_tauHecke_apply_eq_splitHeckeOperator K₀ hw hw𝔑 hw𝔑' hv' hϖ hπ hi γ hγ,
+    asAlgebraHom_tauHecke_apply_eq_splitHeckeOperator K₀ hu hu𝔑 hu𝔑' hv hϖ' hπ' hj γ' hγ',
+    ← apply_splitHeckeOperator_dualRestrict hw (commute_centralScalar_pow_inv (K₀ := K₀) π' j)]
+
 end Action
 
 /-! ### Commutation in the Hecke ring -/
-
-omit [IsCMField E] in
-/-- Representatives `γ_U` for all subspaces `U` of `k_wⁿ`. -/
-private theorem exists_representatives {w : HeightOneSpectrum (𝓞 E)}
-    {ϖ : w.adicCompletionIntegers E} (hϖ : Irreducible ϖ) (n : ℕ) :
-    ∃ γ : Submodule (ResidueField (w.adicCompletionIntegers E))
-        (Fin n → ResidueField (w.adicCompletionIntegers E)) → GL (Fin n) (w.adicCompletion E),
-      ∀ U, ∃ A B : Matrix (Fin n) (Fin n) (w.adicCompletionIntegers E),
-        A.map (algebraMap _ (w.adicCompletion E)) = γ U ∧ A * B = ϖ • 1 ∧ A.residueKer = U := by
-  choose A B hAB hA using fun U ↦ exists_mul_eq_smul_one_and_residueKer_eq (n := n) hϖ U
-  have h_det (U) : ((A U).map (algebraMap _ (w.adicCompletion E))).det ≠ 0 := by
-    rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
-    exact (map_ne_zero_iff _ (IsFractionRing.injective _ _)).2
-      ((associated_det_pow_finrank_residueKer hϖ (hAB U)).ne_zero_iff.2 (pow_ne_zero _ hϖ.ne_zero))
-  exact ⟨fun U ↦ GeneralLinearGroup.mkOfDetNeZero _ (h_det U), fun U ↦
-    ⟨A U, B U, rfl, hAB U, hA U⟩⟩
 
 section HeckeRing
 
@@ -234,8 +235,10 @@ theorem commute_single_heckeElement {w u : HeightOneSpectrum (𝓞 E)} (hw : w.c
       (HeckeCosetModule.single S (HeckeCoset.mk (similitudePrincipalLevel E (Fin n) 𝔑)
         (similitudePrincipalLevel E (Fin n) 𝔑) ⟨heckeElement K₀ hu π' j (minusculeDiag π' n j),
           heckeElement_minusculeDiag_mem_unitarySimilitudesPlus hu hπ' n j⟩) 1) := by
-  obtain ⟨γ, hγ⟩ := exists_representatives hϖ n
-  obtain ⟨γ', hγ'⟩ := exists_representatives hϖ' n
+  obtain ⟨γ, hγ⟩ := exists_forall_map_eq_and_residueKer_eq hϖ
+    (IsFractionRing.injective _ (w.adicCompletion E)) n
+  obtain ⟨γ', hγ'⟩ := exists_forall_map_eq_and_residueKer_eq hϖ'
+    (IsFractionRing.injective _ (u.adicCompletion E)) n
   rw [← cosetFunctionHom_tauHecke K₀ S hw hw𝔑 hw𝔑' hϖ hπ γ (fun U _ ↦ hγ U) hi,
     ← cosetFunctionHom_tauHecke K₀ S hu hu𝔑 hu𝔑' hϖ' hπ' γ' (fun U _ ↦ hγ' U) hj, commute_iff_eq,
     ← map_mul, ← map_mul, Submonoid.cosetFunctionHom_eq_cosetFunctionHom_iff]
@@ -251,28 +254,19 @@ theorem commute_single_heckeElement {w u : HeightOneSpectrum (𝓞 E)} (hw : w.c
         (similitudePrincipalLevel E (Fin n) 𝔑) S) : ρ.asAlgebraHom a v ∈
       weightSpace (ρ.comp (similitudePrincipalLevel E (Fin n) 𝔑).subtype) 1 :=
     Subgroup.mem_universalLevelAlgebra_toSubmonoid_iff.1 (Submonoid.mem_heckeRepresentatives.1 ha).1
-  have h_central {x : HeightOneSpectrum (𝓞 E)} (σ : (x.adicCompletion E)ˣ) (l : ℕ)
-      (g : GL (Fin n) 𝔸ᶠ[E]) : Commute (centralScalar E K₀ (Fin n) x σ ^ l)⁻¹ g :=
-    ((commute_centralScalar x σ g).pow_left l).inv_left
+  -- apply `τ_{w,i} τ_{u,j}` and `τ_{u,j} τ_{w,i}` to the coset `K(𝔑)`; split Hecke operators
+  -- commute on spherical vectors, and so do the central factors
   have key : ρ.asAlgebraHom (tauHecke K₀ hw S π i γ * tauHecke K₀ hu S π' j γ') v =
       ρ.asAlgebraHom (tauHecke K₀ hu S π' j γ' * tauHecke K₀ hw S π i γ) v := by
-    rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp,
-      asAlgebraHom_tauHecke_apply_eq_splitHeckeOperator K₀ hw hw𝔑 hw𝔑'
-        (h_mem (tauHecke_mem_heckeRepresentatives K₀ S hu hu𝔑 hu𝔑' hϖ' hπ' γ' fun U _ ↦ hγ' U))
-        hϖ hπ hi γ (fun U _ ↦ hγ U),
-      asAlgebraHom_tauHecke_apply_eq_splitHeckeOperator K₀ hu hu𝔑 hu𝔑'
-        (h_mem (tauHecke_mem_heckeRepresentatives K₀ S hw hw𝔑 hw𝔑' hϖ hπ γ fun U _ ↦ hγ U))
-        hϖ' hπ' hj γ' (fun U _ ↦ hγ' U),
-      asAlgebraHom_tauHecke_apply_eq_splitHeckeOperator K₀ hu hu𝔑 hu𝔑' hv hϖ' hπ' hj γ'
-        (fun U _ ↦ hγ' U),
-      asAlgebraHom_tauHecke_apply_eq_splitHeckeOperator K₀ hw hw𝔑 hw𝔑' hv hϖ hπ hi γ
-        (fun U _ ↦ hγ U),
-      ← apply_splitHeckeOperator_dualRestrict hw (h_central π' j),
-      ← apply_splitHeckeOperator_dualRestrict hu (h_central π i),
+    rw [asAlgebraHom_tauHecke_mul_apply K₀ hw hu hw𝔑 hw𝔑' hu𝔑 hu𝔑' hϖ hπ hϖ' hπ' hi hj γ
+        (fun U _ ↦ hγ U) γ' (fun U _ ↦ hγ' U) hv
+        (h_mem (tauHecke_mem_heckeRepresentatives K₀ S hu hu𝔑 hu𝔑' hϖ' hπ' γ' fun U _ ↦ hγ' U)),
+      asAlgebraHom_tauHecke_mul_apply K₀ hu hw hu𝔑 hu𝔑' hw𝔑 hw𝔑' hϖ' hπ' hϖ hπ hj hi γ'
+        (fun U _ ↦ hγ' U) γ (fun U _ ↦ hγ U) hv
+        (h_mem (tauHecke_mem_heckeRepresentatives K₀ S hw hw𝔑 hw𝔑' hϖ hπ γ fun U _ ↦ hγ U)),
       splitHeckeOperator_apply_splitHeckeOperator_apply_comm hw hu
         (mem_splitSphericalVectors_dualRestrict hw hw𝔑 hw𝔑' hv)]
-    -- the two central factors commute
-    exact LinearMap.congr_fun ((h_central π i _).map ρ).eq _
+    exact LinearMap.congr_fun ((commute_centralScalar_pow_inv (K₀ := K₀) π i _).map ρ).eq _
   refine Finsupp.ext fun q ↦ ?_
   have h := congrArg (fun a ↦ a.coeff q) key
   simpa only [ρ, v, MulMemClass.coe_mul, MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one]

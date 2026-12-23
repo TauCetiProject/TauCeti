@@ -52,6 +52,8 @@ Hecke eigenforms on unitary groups are read at split places.
 * `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitPlace_self`,
   `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_ofSplitPlace`,
   `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitPlace_of_ne`: the components of `ι_w(g)`.
+* `TauCeti.finiteAdelicUnitaryGroup.coe_dualOfSplitPlace`: `j_w(h)` is the inverse transpose of
+  `ι_w(h)` in `GL_n(𝔸_f)`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_injective`,
   `TauCeti.finiteAdelicUnitaryGroup.continuous_ofSplitPlace`: `ι_w` is injective and continuous.
 * `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn`: the image of `ι_w` is
@@ -380,6 +382,27 @@ theorem proj_dualOfSplitPlace_of_ne {u : HeightOneSpectrum (𝓞 E)} (hu : u ≠
     (hu' : u ≠ w.conjPlace) (h : GL ι (w.adicCompletion E)) :
     proj E ι u (dualOfSplitPlace E ι w hw h) = 1 :=
   proj_ofSplitPlace_of_ne hw hu hu' _
+
+/-- `j_w(h)` is the inverse transpose of `ι_w(h)` in `GL_n(𝔸_f)`. -/
+theorem coe_dualOfSplitPlace (h : GL ι (w.adicCompletion E)) :
+    (dualOfSplitPlace E ι w hw h : GL ι 𝔸ᶠ[E]) =
+      GeneralLinearGroup.inverseTranspose (ofSplitPlace E ι w hw h : GL ι 𝔸ᶠ[E]) := by
+  -- compare the components at every place
+  have h_comp (u : HeightOneSpectrum (𝓞 E)) :
+      GeneralLinearGroup.map (FiniteAdeleRing.proj E u : 𝔸ᶠ[E] →+* u.adicCompletion E)
+          (dualOfSplitPlace E ι w hw h) =
+        GeneralLinearGroup.map (FiniteAdeleRing.proj E u : 𝔸ᶠ[E] →+* u.adicCompletion E)
+          (GeneralLinearGroup.inverseTranspose (ofSplitPlace E ι w hw h : GL ι 𝔸ᶠ[E])) := by
+    rw [GeneralLinearGroup.map_inverseTranspose, ← proj_eq_map, ← proj_eq_map]
+    by_cases hu : u = w
+    · subst hu
+      rw [proj_dualOfSplitPlace_self, proj_ofSplitPlace_self]
+    by_cases hu' : u = w.conjPlace
+    · subst hu'
+      rw [proj_conjPlace_dualOfSplitPlace, proj_conjPlace_ofSplitPlace,
+        GeneralLinearGroup.inverseTranspose_inverseTranspose]
+    · rw [proj_dualOfSplitPlace_of_ne hw hu hu', proj_ofSplitPlace_of_ne hw hu hu', map_one]
+  exact FiniteAdeleRing.generalLinearGroup_ext h_comp
 
 end finiteAdelicUnitaryGroup
 

@@ -15,6 +15,7 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.Filter.Finite
 import TauCeti.Algebra.Module.LinearMap.BigOperators
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.NumberTheory.HeckeRing.LinearExtension
 
 /-!
 # Towers with legs and the action of a Hecke ring
@@ -28,13 +29,15 @@ contains any given coset `g K`, `g ∈ Δ`, for all large `i`, the legs behave a
 of `K`.
 
 Let `F` be a contravariant functor from `C` to modules such that the pull-back along `p_1` is
-injective with image containing the `Δ_i`-invariants, for every `i`. Then the double cosets
-`D = ⊔_x x K` contained in `Δ` act on `F(Z)`: there is one endomorphism `T_D` of `F(Z)` with
-`F(p_1) ∘ T_D = ∑_x F(p_x)` on every level whose set `s_i` contains the cosets `x K`. The operators
-satisfy the multiplication rule of the Hecke ring: for a commutative ring `S`, an element `m` of
-the free module on `Δ / K` and `P_i(m) = ∑_q m(q) ⊗ F(p_q)` in `S ⊗ Hom(F(Z), F(W_i))`,
-`P_i(m D) = P_i(m) T_D` for all large `i`. So a product of double cosets acts as the product of the
-operators, and `T_D` and `T_{D'}` commute when `D` and `D'` commute in the Hecke ring.
+injective with image containing the `Δ_i`-invariants, for every `i`, and suppose that the preorder
+of levels is nonempty and directed. Then the double cosets `D = ⊔_x x K` contained in `Δ` act on
+`F(Z)`: there is one endomorphism `T_D` of `F(Z)` with `F(p_1) ∘ T_D = ∑_x F(p_x)` on every level
+whose set `s_i` contains the cosets `x K`. The operators satisfy the multiplication rule of the
+Hecke ring: for a commutative ring `S`, an element `m` of the free module on `Δ / K` and
+`P_i(m) = ∑_q m(q) ⊗ F(p_q)` in `S ⊗ Hom(F(Z), F(W_i))`, `P_i(m D) = P_i(m) T_D` for all large `i`.
+So `∑_D c_D D ↦ ∑_D c_D T_D` is a ring homomorphism from the Hecke ring `𝕋 Δ K ℤ` to the
+endomorphisms of `F(Z)`, with `P_i(m x) = P_i(m) T_x` for every `x` in the Hecke ring. The
+operators are natural in `F`.
 
 ## Main definitions
 
@@ -43,13 +46,21 @@ operators, and `T_D` and `T_{D'}` commute when `D` and `D'` commute in the Hecke
 * `TauCeti.HeckeTower.HasDescent T F`: the condition on `F`.
 * `TauCeti.HeckeTower.legSum T F S i`: the map `P_i`.
 * `TauCeti.HeckeTower.heckeOperator hF D`: the operator `T_D`.
+* `TauCeti.HeckeTower.heckeAction hF`: the ring homomorphism `x ↦ T_x` on the Hecke ring.
 
 ## Main results
 
 * `TauCeti.HeckeTower.legPullback_one_comp_heckeOperator`: `F(p_1) ∘ T_D = ∑_x F(p_x)`.
 * `TauCeti.HeckeTower.legPullback_one_comp_heckeOperator_mk`: the same for any representatives.
+* `TauCeti.HeckeTower.heckeOperator_one`: `T_K = 1`.
+* `TauCeti.HeckeTower.app_comp_heckeOperator`: naturality of `T_D` in `F`.
 * `TauCeti.HeckeTower.eventually_legSum_op_single_smul`: `P_i(m D) = P_i(m) T_D` for large `i`.
 * `TauCeti.HeckeTower.eventually_legSum_op_prod_smul`: the same for a product of double cosets.
+* `TauCeti.HeckeTower.eventually_legSum_op_smul`: `P_i(m x) = P_i(m) T_x` for `x` in the Hecke
+  ring.
+* `TauCeti.HeckeTower.heckeAction_single`, `TauCeti.HeckeTower.heckeAction_list_prod`,
+  `TauCeti.HeckeTower.heckeOperator_mul`: the action of a double coset, of a word in double cosets,
+  and the product of two operators.
 * `TauCeti.HeckeTower.commute_heckeOperator`: `T_D` and `T_{D'}` commute if `D` and `D'` do.
 
 ## References
@@ -132,6 +143,15 @@ def legPullback (i : I) (q : G ⧸ K) : F.obj (op T.base) →ₗ[k] F.obj (op (T
 theorem legPullback_def (i : I) (q : G ⧸ K) : T.legPullback F i q = (F.map (T.leg i q).op).hom :=
   (rfl)
 
+/-- A deck transformation does not change the leg at `1`: it acts on the legs as an element of
+`K`, which fixes the coset `K`. -/
+@[reassoc (attr := simp)]
+theorem deck_comp_leg_one (i : I) (δ : T.deckGroup i) :
+    (T.deck i δ).asIso.hom ≫ T.leg i ((1 : G) : G ⧸ K) = T.leg i ((1 : G) : G ⧸ K) := by
+  obtain ⟨κ, hκ, h⟩ := T.exists_deck_comp_leg i δ
+  rw [h _ (T.one_mem i), MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
+  exact congrArg _ (QuotientGroup.eq.2 (by simpa using K.inv_mem hκ))
+
 /-- `F` **has descent** along the tower: for every level `i`, the pull-back along the leg at `1` is
 injective, and its image contains the invariants of the deck group. -/
 structure HasDescent : Prop where
@@ -157,21 +177,6 @@ theorem eventually_exists_comp_legPullback {g : G} (hg : g ∈ Δ) (j : I) :
 
 section Operator
 
-/-- Left translation by `κ ∈ K` permutes the left cosets in a double coset of `K`. -/
-private theorem sum_smul_mk_out_mul {M : Type*} [AddCommMonoid M] (g : G)
-    [Fintype (DecompQuotient K K g)] {κ : G} (hκ : κ ∈ K) (φ : G ⧸ K → M) :
-    ∑ x : DecompQuotient K K g, φ (κ • (((x.out : G) * g : G) : G ⧸ K)) =
-      ∑ x : DecompQuotient K K g, φ (((x.out : G) * g : G) : G ⧸ K) := by
-  refine Fintype.sum_equiv (MulAction.toPerm (⟨κ, hκ⟩ : K)) _ _ fun x ↦ congrArg φ ?_
-  -- the representative of `κ x` is `κ` times that of `x`, up to the stabilizer of `g K`
-  have hx : ((⟨κ, hκ⟩ * x.out : K) : DecompQuotient K K g) =
-      (((MulAction.toPerm (⟨κ, hκ⟩ : K)) x).out : K) := by
-    rw [MulAction.toPerm_apply]
-    exact (QuotientGroup.mk_out_smul (⟨κ, hκ⟩ : K) x).symm
-  have h := conj_mem_of_mk_eq g hx
-  rw [MulAction.Quotient.smul_coe, QuotientGroup.eq]
-  simpa [mul_assoc] using h
-
 variable [IsHeckeTriple Δ K K]
 
 /-- If the cosets of the double coset `D` lie in `s_i`, the sum of the pull-backs along their legs
@@ -195,8 +200,9 @@ private theorem exists_legPullback_one_comp_eq (hF : T.HasDescent F) {i : I} (D 
       rw [legPullback_def, legPullback_def, ← hδ _ (hD x), op_comp, F.map_comp,
         ModuleCat.hom_comp]
     rw [← LinearMap.comp_apply, hP, LinearMap.comp_finsetSum]
-    simp only [h]
-    rw [sum_smul_mk_out_mul (D.rep : G) hκ fun q ↦ T.legPullback F i q]
+    simp only [h, MulAction.Quotient.smul_coe, smul_eq_mul]
+    rw [(Subgroup.isCosetSystem_out_mul K K (D.rep : G)).sum_mul_left hκ
+      fun q ↦ T.legPullback F i q]
   exact ⟨P.codRestrictOfInjective _ (hF.injective i) fun y ↦ hF.mem_range i _ (h_inv y),
     P.codRestrictOfInjective_comp _ (hF.injective i) _⟩
 
@@ -239,9 +245,9 @@ private theorem exists_heckeOperator (hF : T.HasDescent F) (D : HeckeCoset Δ K 
   exact ⟨t, i, hi, ht⟩
 
 /-- The **Hecke operator** `T_D` of a double coset `D ⊆ Δ` on `F(Z)`, for a functor `F` with
-descent: the endomorphism with `F(p_1) ∘ T_D = ∑_x F(p_x)`, where `D = ⊔_x x K`, on every level
-whose set `s_i` contains the cosets `x K`
-(`TauCeti.HeckeTower.legPullback_one_comp_heckeOperator`). -/
+descent and a nonempty directed preorder of levels: the endomorphism with
+`F(p_1) ∘ T_D = ∑_x F(p_x)`, where `D = ⊔_x x K`, on every level whose set `s_i` contains the
+cosets `x K` (`TauCeti.HeckeTower.legPullback_one_comp_heckeOperator`). -/
 def heckeOperator (hF : T.HasDescent F) (D : HeckeCoset Δ K K) :
     Module.End k (F.obj (op T.base)) :=
   (exists_heckeOperator hF D).choose
@@ -295,6 +301,34 @@ theorem legPullback_one_comp_heckeOperator_mk (hF : T.HasDescent F) {g : Δ} {i 
   rw [legPullback_one_comp_heckeOperator hF _ fun x ↦ he x ▸ hbi (e x)]
   exact Fintype.sum_equiv e _ _ fun x ↦ congrArg (T.legPullback F i) (he x).symm
 
+/-- **The identity double coset acts as the identity**: `T_K = 1`. -/
+@[simp]
+theorem heckeOperator_one (hF : T.HasDescent F) : heckeOperator hF 1 = 1 := by
+  let i := Classical.arbitrary I
+  have h := legPullback_one_comp_heckeOperator_mk hF (g := 1) (Subgroup.isCosetSystem_one K)
+    fun _ ↦ T.one_mem i
+  rw [Fintype.sum_unique] at h
+  rw [HeckeCoset.one_def]
+  exact (LinearMap.cancel_left (hF.injective i)).1 (h.trans (LinearMap.comp_id _).symm)
+
+/-- **Naturality of the Hecke operators**: for a natural transformation `η : F ⟶ F'` of functors
+with descent, `η_Z ∘ T_D = T_D ∘ η_Z`. -/
+theorem app_comp_heckeOperator {F' : Cᵒᵖ ⥤ ModuleCat k} (η : F ⟶ F') (hF : T.HasDescent F)
+    (hF' : T.HasDescent F') (D : HeckeCoset Δ K K) :
+    (η.app (op T.base)).hom ∘ₗ heckeOperator hF D =
+      heckeOperator hF' D ∘ₗ (η.app (op T.base)).hom := by
+  obtain ⟨i, hi⟩ := (T.eventually_forall_mem_legIndices D).exists
+  -- the pull-backs along the legs commute with `η`
+  have hη (q : G ⧸ K) : T.legPullback F' i q ∘ₗ (η.app (op T.base)).hom =
+      (η.app (op (T.cover i))).hom ∘ₗ T.legPullback F i q := by
+    rw [legPullback_def, legPullback_def, ← ModuleCat.hom_comp, ← ModuleCat.hom_comp,
+      η.naturality]
+  refine (LinearMap.cancel_left (hF'.injective i)).1 ?_
+  rw [← LinearMap.comp_assoc, hη, LinearMap.comp_assoc, legPullback_one_comp_heckeOperator hF D hi,
+    ← LinearMap.comp_assoc, legPullback_one_comp_heckeOperator hF' D hi, LinearMap.comp_finsetSum,
+    LinearMap.finsetSum_comp]
+  simp only [hη]
+
 end Operator
 
 /-! ### Sums of legs and the word identity -/
@@ -316,29 +350,45 @@ theorem legSum_single_mk (S : Type*) [CommRing S] (i : I) (g : Δ) (c : S) :
     QuotientGroup.eq.2 (HeckeCoset.inv_rep_mul_mem g)]
 
 variable (T F) in
-/-- Composition on the right with an endomorphism `t` of `F(Z)`, on `S ⊗ Hom(F(Z), F(W_i))`:
+/-- Precomposition with an endomorphism `t` of `F(Z)`, on `S ⊗ Hom(F(Z), F(W_i))`:
 `c ⊗ u ↦ c ⊗ (u ∘ t)`. -/
-def rightComp (S : Type*) [CommRing S] (i : I) (t : Module.End k (F.obj (op T.base))) :
+def precomp (S : Type*) [CommRing S] (i : I) (t : Module.End k (F.obj (op T.base))) :
     S ⊗[ℤ] (F.obj (op T.base) →ₗ[k] F.obj (op (T.cover i))) →ₗ[S]
       S ⊗[ℤ] (F.obj (op T.base) →ₗ[k] F.obj (op (T.cover i))) :=
   (LinearMap.lcomp k (F.obj (op (T.cover i))) t).toAddMonoidHom.toIntLinearMap.baseChange S
 
 /-- `(c ⊗ u) t = c ⊗ (u ∘ t)`. -/
 @[simp]
-theorem rightComp_tmul (S : Type*) [CommRing S] (i : I) (t : Module.End k (F.obj (op T.base)))
+theorem precomp_tmul (S : Type*) [CommRing S] (i : I) (t : Module.End k (F.obj (op T.base)))
     (c : S) (u : F.obj (op T.base) →ₗ[k] F.obj (op (T.cover i))) :
-    T.rightComp F S i t (c ⊗ₜ u) = c ⊗ₜ (u ∘ₗ t) :=
+    T.precomp F S i t (c ⊗ₜ u) = c ⊗ₜ (u ∘ₗ t) :=
   (rfl)
 
 @[simp]
-theorem rightComp_one (S : Type*) [CommRing S] (i : I) : T.rightComp F S i 1 = LinearMap.id := by
+theorem precomp_one (S : Type*) [CommRing S] (i : I) : T.precomp F S i 1 = LinearMap.id := by
   ext u
   simp [Module.End.one_eq_id]
 
-theorem rightComp_mul (S : Type*) [CommRing S] (i : I) (t t' : Module.End k (F.obj (op T.base))) :
-    T.rightComp F S i (t * t') = T.rightComp F S i t' ∘ₗ T.rightComp F S i t := by
+theorem precomp_mul (S : Type*) [CommRing S] (i : I) (t t' : Module.End k (F.obj (op T.base))) :
+    T.precomp F S i (t * t') = T.precomp F S i t' ∘ₗ T.precomp F S i t := by
   ext u
   simp [Module.End.mul_eq_comp, LinearMap.comp_assoc]
+
+@[simp]
+theorem precomp_zero (S : Type*) [CommRing S] (i : I) : T.precomp F S i 0 = 0 := by
+  ext u
+  simp
+
+theorem precomp_add (S : Type*) [CommRing S] (i : I) (t t' : Module.End k (F.obj (op T.base))) :
+    T.precomp F S i (t + t') = T.precomp F S i t + T.precomp F S i t' := by
+  ext u
+  simp [LinearMap.comp_add, TensorProduct.tmul_add]
+
+theorem precomp_smul (S : Type*) [CommRing S] (i : I) (c : ℤ)
+    (t : Module.End k (F.obj (op T.base))) :
+    T.precomp F S i (c • t) = c • T.precomp F S i t := by
+  ext u
+  simp [-zsmul_eq_mul, LinearMap.comp_smul, TensorProduct.tmul_smul]
 
 variable [IsHeckeTriple Δ K K] [Nonempty I] [IsDirectedOrder I]
 
@@ -347,7 +397,7 @@ variable [IsHeckeTriple Δ K K] [Nonempty I] [IsDirectedOrder I]
 theorem eventually_legSum_op_single_smul (hF : T.HasDescent F) {S : Type*} [CommRing S]
     (D : HeckeCoset Δ K K) (m : LeftCosetModule Δ K S) :
     ∀ᶠ i in atTop, T.legSum F S i (MulOpposite.op (HeckeCosetModule.single S D 1) • m) =
-      T.rightComp F S i (heckeOperator hF D) (T.legSum F S i m) := by
+      T.precomp F S i (heckeOperator hF D) (T.legSum F S i m) := by
   classical
   induction m using Finsupp.induction_linear with
   | zero => simp
@@ -360,7 +410,7 @@ theorem eventually_legSum_op_single_smul (hF : T.HasDescent F) {S : Type*} [Comm
     rw [LeftCosetModule.single_smul_single, mul_one, HeckeCoset.smulOrbit_eq_image,
       Finset.sum_image (HeckeCoset.smulOrbit_map_injective D.rep q.rep).injOn, map_sum]
     conv_rhs => rw [← HeckeCoset.mk_rep q]
-    simp only [legSum_single_mk, rightComp_tmul, hi, TensorProduct.tmul_sum, mul_assoc]
+    simp only [legSum_single_mk, precomp_tmul, hi, TensorProduct.tmul_sum, mul_assoc]
 
 /-- **The word identity**: a product `D_1 ⋯ D_r` of double cosets in the Hecke ring acts on the
 sums of legs as the product `T_{D_1} ⋯ T_{D_r}` of the operators, on all large levels. -/
@@ -368,29 +418,107 @@ theorem eventually_legSum_op_prod_smul (hF : T.HasDescent F) {S : Type*} [CommRi
     (L : List (HeckeCoset Δ K K)) (m : LeftCosetModule Δ K S) :
     ∀ᶠ i in atTop, T.legSum F S i
         (MulOpposite.op (L.map fun D ↦ HeckeCosetModule.single S D 1).prod • m) =
-      T.rightComp F S i (L.map (heckeOperator hF)).prod (T.legSum F S i m) := by
+      T.precomp F S i (L.map (heckeOperator hF)).prod (T.legSum F S i m) := by
   induction L generalizing m with
   | nil => simp
   | cons D L ih =>
     filter_upwards [ih (MulOpposite.op (HeckeCosetModule.single S D 1) • m),
       eventually_legSum_op_single_smul hF D m] with i h₁ h₂
     rw [List.map_cons, List.prod_cons, List.map_cons, List.prod_cons, MulOpposite.op_mul,
-      mul_smul, h₁, h₂, rightComp_mul, LinearMap.comp_apply]
+      mul_smul, h₁, h₂, precomp_mul, LinearMap.comp_apply]
+
+/-- The linear extension `∑_D c_D D ↦ ∑_D c_D T_D` of the Hecke operators. -/
+private def heckeLinear (hF : T.HasDescent F) : 𝕋 Δ K ℤ →ₗ[ℤ] Module.End k (F.obj (op T.base)) :=
+  Finsupp.linearCombination ℤ (heckeOperator hF)
+
+private theorem heckeLinear_single (hF : T.HasDescent F) (D : HeckeCoset Δ K K) (c : ℤ) :
+    heckeLinear hF (HeckeCosetModule.single ℤ D c) = c • heckeOperator hF D :=
+  HeckeCosetModule.sum_single_index ℤ (zero_smul ℤ _)
+
+private theorem eventually_legSum_op_smul_heckeLinear (hF : T.HasDescent F) (x : 𝕋 Δ K ℤ)
+    (m : LeftCosetModule Δ K ℤ) :
+    ∀ᶠ i in atTop, T.legSum F ℤ i (MulOpposite.op x • m) =
+      T.precomp F ℤ i (heckeLinear hF x) (T.legSum F ℤ i m) := by
+  induction x using HeckeCosetModule.induction_linear with
+  | h0 => simp
+  | hadd x y hx hy =>
+    filter_upwards [hx, hy] with i hx hy
+    rw [MulOpposite.op_add, add_smul, map_add, hx, hy, map_add, precomp_add, LinearMap.add_apply]
+  | hsingle D c =>
+    filter_upwards [eventually_legSum_op_single_smul hF D m] with i h
+    rw [← HeckeCosetModule.smul_single_one, MulOpposite.op_smul, smul_assoc, map_smul, h,
+      map_smul, precomp_smul, LinearMap.smul_apply, heckeLinear_single, one_smul]
+
+omit [IsHeckeTriple Δ K K] [Nonempty I] [IsDirectedOrder I] in
+/-- An equation `P_i(K) t = P_i(K) t'` of sums of legs at the coset `K` gives `t = t'`. -/
+private theorem eq_of_precomp_legSum (hF : T.HasDescent F) {i : I}
+    {t t' : Module.End k (F.obj (op T.base))}
+    (h : T.precomp F ℤ i t (T.legSum F ℤ i (Finsupp.single (HeckeCoset.mk ⊥ K 1) 1)) =
+      T.precomp F ℤ i t' (T.legSum F ℤ i (Finsupp.single (HeckeCoset.mk ⊥ K 1) 1))) :
+    t = t' := by
+  simp only [legSum_single_mk, precomp_tmul, OneMemClass.coe_one] at h
+  have h' := congrArg (TensorProduct.lid ℤ _) h
+  simp only [TensorProduct.lid_tmul, one_smul] at h'
+  exact (LinearMap.cancel_left (hF.injective i)).1 h'
+
+private theorem heckeLinear_mul (hF : T.HasDescent F) (x y : 𝕋 Δ K ℤ) :
+    heckeLinear hF (x * y) = heckeLinear hF x * heckeLinear hF y := by
+  refine LinearMap.map_mul_of_basis _ (fun D₁ D₂ ↦ ?_) x y
+  -- compare `D₁ D₂` and the word `[D₁, D₂]`, applied to the coset `K`, on a deep level
+  obtain ⟨i, h₁, h₂⟩ := ((eventually_legSum_op_smul_heckeLinear hF
+    (HeckeCosetModule.single ℤ D₁ 1 * HeckeCosetModule.single ℤ D₂ 1)
+    (Finsupp.single (HeckeCoset.mk ⊥ K 1) 1)).and (eventually_legSum_op_prod_smul hF [D₁, D₂]
+      (Finsupp.single (HeckeCoset.mk ⊥ K 1) (1 : ℤ)))).exists
+  simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one] at h₂
+  have e₁ := heckeLinear_single hF D₁ 1
+  have e₂ := heckeLinear_single hF D₂ 1
+  rw [one_smul] at e₁ e₂
+  -- `map_mul_of_basis` reads `heckeLinear` with the ring's additive structure on the Hecke ring,
+  -- which is the same up to unfolding instances, so the equations are used by `exact`
+  exact (eq_of_precomp_legSum hF (h₁.symm.trans h₂)).trans (congrArg₂ (· * ·) e₁ e₂).symm
+
+/-- **The action of the Hecke ring** on `F(Z)`: the ring homomorphism
+`∑_D c_D D ↦ ∑_D c_D T_D` from the Hecke ring of the pair `(K, Δ)` to the endomorphisms of `F(Z)`,
+for a functor `F` with descent and a nonempty directed preorder of levels. -/
+def heckeAction (hF : T.HasDescent F) : 𝕋 Δ K ℤ →+* Module.End k (F.obj (op T.base)) where
+  toFun := heckeLinear hF
+  map_one' := by rw [HeckeCosetModule.one_def, heckeLinear_single, one_smul, heckeOperator_one]
+  map_mul' := heckeLinear_mul hF
+  map_zero' := map_zero _
+  map_add' := map_add _
+
+/-- A multiple `c D` of a double coset acts as `c T_D`. -/
+@[simp]
+theorem heckeAction_single (hF : T.HasDescent F) (D : HeckeCoset Δ K K) (c : ℤ) :
+    heckeAction hF (HeckeCosetModule.single ℤ D c) = c • heckeOperator hF D :=
+  heckeLinear_single hF D c
+
+/-- **The product of two Hecke operators**: `T_D T_{D'} = ∑_E c_E T_E`, where
+`D D' = ∑_E c_E E` in the Hecke ring. -/
+theorem heckeOperator_mul (hF : T.HasDescent F) (D D' : HeckeCoset Δ K K) :
+    heckeOperator hF D * heckeOperator hF D' =
+      heckeAction hF (HeckeCosetModule.single ℤ D 1 * HeckeCosetModule.single ℤ D' 1) := by
+  rw [map_mul, heckeAction_single, heckeAction_single, one_smul, one_smul]
+
+/-- **The multiplication rule for the Hecke ring**: for `x` in the Hecke ring and an element `m`
+of the free module on `Δ / K`, `P_i(m x) = P_i(m) T_x` on all large levels `i`. -/
+theorem eventually_legSum_op_smul (hF : T.HasDescent F) (x : 𝕋 Δ K ℤ)
+    (m : LeftCosetModule Δ K ℤ) :
+    ∀ᶠ i in atTop, T.legSum F ℤ i (MulOpposite.op x • m) =
+      T.precomp F ℤ i (heckeAction hF x) (T.legSum F ℤ i m) :=
+  eventually_legSum_op_smul_heckeLinear hF x m
+
+/-- A word `D_1 ⋯ D_r` in double cosets acts as the product `T_{D_1} ⋯ T_{D_r}`. -/
+theorem heckeAction_list_prod (hF : T.HasDescent F) (L : List (HeckeCoset Δ K K)) :
+    heckeAction hF (L.map fun D ↦ HeckeCosetModule.single ℤ D 1).prod =
+      (L.map (heckeOperator hF)).prod := by
+  simp [map_list_prod, Function.comp_def]
 
 /-- **The operators of commuting double cosets commute.** -/
 theorem commute_heckeOperator (hF : T.HasDescent F) {D D' : HeckeCoset Δ K K}
     (h : Commute (HeckeCosetModule.single ℤ D 1) (HeckeCosetModule.single ℤ D' 1)) :
     Commute (heckeOperator hF D) (heckeOperator hF D') := by
-  -- compare the words `D D'` and `D' D`, applied to the coset `K`, on a deep level
-  obtain ⟨i, h₁, h₂⟩ := ((eventually_legSum_op_prod_smul hF [D, D']
-    (Finsupp.single (HeckeCoset.mk ⊥ K 1) (1 : ℤ))).and (eventually_legSum_op_prod_smul hF [D', D]
-      (Finsupp.single (HeckeCoset.mk ⊥ K 1) (1 : ℤ)))).exists
-  simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
-    legSum_single_mk, rightComp_tmul, OneMemClass.coe_one] at h₁ h₂
-  rw [h.eq, h₂] at h₁
-  have h₃ := congrArg (TensorProduct.lid ℤ _) h₁
-  simp only [TensorProduct.lid_tmul, one_smul] at h₃
-  exact ((LinearMap.cancel_left (hF.injective i)).1 h₃).symm
+  simpa using h.map (heckeAction hF)
 
 /-- The constant tower on an object `X`: every cover is `X` and every leg is the identity, for the
 pair `(⊤, ⊤)`, which has one coset. -/

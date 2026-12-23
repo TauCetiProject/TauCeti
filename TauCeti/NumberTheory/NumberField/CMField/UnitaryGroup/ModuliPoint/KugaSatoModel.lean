@@ -21,12 +21,12 @@ public import TauCeti.NumberTheory.NumberField.CMType.LocalTerm
 /-!
 # Models of Kuga-Sato type
 
-Let `E` be a CM field with CM type `Φ`, a base embedding `φ₀ ∈ Φ` and an imaginary quadratic
-subfield `K₀`, let `R ⊆ E` be an `𝓞_E`-subalgebra, `𝔑` an ideal of `𝓞_E` and `K(𝔑)` the principal
-level in the unitary similitudes. A **model of Kuga-Sato type** is a Hecke tower for the pair
-`(K(𝔑), GU⁺)` in the schemes over `R`, over the finite sets of pairs `(𝔞, g)` of a nonzero integer
-`𝔞` of `E` and `g ∈ GU⁺`, with the properties that the counts of fixed points and the cohomology
-use:
+Let `E` be a CM field with CM type `Φ`, a base embedding `φ₀ ∈ Φ` and a CM subfield `K₀`
+(imaginary quadratic in the applications), let `R ⊆ E` be an `𝓞_E`-subalgebra, `𝔑` an ideal of
+`𝓞_E` and `K(𝔑)` the principal level in the unitary similitudes. A **model of Kuga-Sato type** is
+a Hecke tower for the pair `(K(𝔑), GU⁺)` in the schemes over `R`, over the finite sets of pairs
+`(𝔞, g)` of a nonzero integer `𝔞` of `E` and `g ∈ GU⁺`, with the properties that the counts of
+fixed points and the cohomology use:
 
 * the base `Z` is smooth and proper over `R`, and the covers `W_i` are reduced and projective;
 * `p_1 : W_i ⟶ Z` is a Galois covering with group `Δ_i`;
@@ -38,19 +38,25 @@ use:
 
 "Model" names this list of properties. It is not a model over `R` of a given variety.
 
-The complex points are formed along `φ₀ : R → ℂ`. The functor of points of a scheme over `R` with
-values in algebras over a field `k`, along a ring homomorphism `R → k`, is
-`TauCeti.pointsAlong`.
+The complex points are formed along `φ₀ : R → ℂ`, with the functor of points
+`TauCeti.pointsAlong` of schemes over `R` along a ring homomorphism. The Hecke elements at a place
+`w` are formed with the central scalars `c_w` of `K₀`, and the element `β₀` of `𝓞_{K₀}` and the
+ideal `𝔑` determine the safe places (`TauCeti.IsSafePlace β₀ 𝔑 w`) at which the congruence
+relation is asked.
 
 ## Main definitions
 
-* `TauCeti.pointsAlong f`: the points of schemes over `R` in `k`-algebras, along `f : R →+* k`.
 * `TauCeti.KugaSatoModel`: models of Kuga-Sato type.
 
 ## Main results
 
+* `TauCeti.SchemeAction.IsGaloisCovering.existsUnique_pointsAlong_map_app_eq`: for a Galois
+  covering of schemes over `R`, two points along `f : R → k`, `k` a field of characteristic zero,
+  with the same image differ by a unique element of the group.
 * `TauCeti.KugaSatoModel.exists_isLevelIso_of_app_leg_eq`: an equation `m_α (p_g x) = p_1 x` at a
   complex point `x` of a cover comes from an isomorphism `a (g, α) ≅ a` of a moduli point.
+* `TauCeti.KugaSatoModel.app_leg_one_app_deck`, `TauCeti.KugaSatoModel.existsUnique_app_deck_eq`:
+  the deck group preserves the fibres of `p_1` on complex points and is simply transitive on them.
 
 ## References
 
@@ -79,19 +85,34 @@ namespace TauCeti
 
 universe u
 
-/-- The **points along a ring homomorphism** `f : R → k`: a scheme `Y` over `R` is sent to the
-functor of its points with values in commutative `k`-algebras, which are `R`-algebras through
-`f`. -/
-@[expose] def pointsAlong {R k : Type u} [CommRing R] [CommRing k] (f : R →+* k) :
-    Over (Spec (CommRingCat.of R)) ⥤ (_root_.CommAlgCat.{u} k ⥤ Type u) :=
-  letI := f.toAlgebra
-  CommAlgCat.algPointsFunctor R k ⋙ (Functor.whiskeringLeft _ _ _).obj (opOp (_root_.CommAlgCat k))
+/-- **Points of a Galois covering.** Let `c : W ⟶ Z` be a morphism of schemes over `R` that is a
+Galois covering with the group `Δ` acting through `a`. Two points of `W` along `f : R → k`, for a
+field `k` of characteristic zero, with the same image under `c` differ by a unique `δ ∈ Δ`. -/
+theorem SchemeAction.IsGaloisCovering.existsUnique_pointsAlong_map_app_eq {R k : Type u}
+    [CommRing R] [Field k] [CharZero k] (f : R →+* k) {W Z : Over (Spec (CommRingCat.of R))}
+    {c : W ⟶ Z} {Δ : Type*} [Group Δ] [Finite Δ] {a : Δ →* Aut W}
+    (hc : SchemeAction.IsGaloisCovering c.left (((Over.forget _).mapAut W).comp a))
+    {x y : ((pointsAlong f).obj W).obj (.of k k)}
+    (h : ((pointsAlong f).map c).app _ x = ((pointsAlong f).map c).app _ y) :
+    ∃! δ : Δ, ((pointsAlong f).map (a δ).asIso.hom).app _ x = y := by
+  let _ := f.toAlgebra
+  -- a point along `f` is a morphism from `Spec k` over `Spec R`
+  let x' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R k))) ⟶ W := x
+  let y' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R k))) ⟶ W := y
+  rw [pointsAlong_map_app_apply, pointsAlong_map_app_apply] at h
+  simp only [pointsAlong_map_app_apply]
+  obtain ⟨δ, hδ, hδ'⟩ := hc.existsUnique_comp_eq_of_comp_eq k x'.left y'.left
+    (congrArg Over.Hom.left h)
+  exact ⟨δ, Over.OverMorphism.ext hδ, fun ε hε ↦ hδ' ε (congrArg Over.Hom.left hε)⟩
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
 /-- A **model of Kuga-Sato type** over an `𝓞_E`-subalgebra `R` of `E`: a Hecke tower of schemes
 over `R` for the principal level `K(𝔑)` in the unitary similitudes, whose complex points are the
-moduli points with marked vectors indexed by `ι`, with the properties listed below. -/
+moduli points with marked vectors indexed by `ι`, with the properties listed below. The CM field
+`K₀` defines the central scalars `c_w` of the Hecke elements in the congruence relation, and
+`β₀ ∈ 𝓞_{K₀}` together with `𝔑` defines the safe places (`TauCeti.IsSafePlace β₀ 𝔑 w`) at which it
+is asked. -/
 structure KugaSatoModel (Φ : CMType E) (φ₀ : Φ) (n : Type*) [Fintype n] [DecidableEq n]
     (ι : Type*) [Fintype ι] {K₀ : Type*} [Field K₀] [NumberField K₀] [IsCMField K₀] [Algebra K₀ E]
     (β₀ : 𝓞 K₀) (𝔑 : Ideal (𝓞 E)) (R : Subalgebra (𝓞 E) E) extends
@@ -213,25 +234,16 @@ theorem app_leg_one_app_deck (i : Finset ((𝓞 E)⁰ × unitarySimilitudesPlus 
     ((pointsAlong _).map (T.leg i ((1 : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ _))).app _
         (((pointsAlong _).map (T.deck i δ).asIso.hom).app _ x) =
       ((pointsAlong _).map (T.leg i ((1 : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ _))).app _ x := by
-  have h : (T.deck i δ).asIso.hom ≫ T.leg i ((1 : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ _) =
-      T.leg i ((1 : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ _) :=
-    Over.OverMorphism.ext ((T.isGaloisCovering i).comp_eq δ)
-  conv_rhs => rw [← h, Functor.map_comp]
-  rfl
+  conv_rhs => rw [← T.deck_comp_leg_one i δ, Functor.map_comp, NatTrans.comp_app,
+    types_comp_apply]
 
 /-- **The deck group is simply transitive on the fibres of the leg at `1`** on complex points. -/
 theorem existsUnique_app_deck_eq {i : Finset ((𝓞 E)⁰ × unitarySimilitudesPlus E n)}
     {x y : ((pointsAlong ((φ₀ : E →+* ℂ).comp (algebraMap R E))).obj (T.cover i)).obj (.of ℂ ℂ)}
     (h : ((pointsAlong _).map (T.leg i ((1 : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ _))).app _ x =
       ((pointsAlong _).map (T.leg i ((1 : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ _))).app _ y) :
-    ∃! δ : T.deckGroup i, ((pointsAlong _).map (T.deck i δ).asIso.hom).app _ x = y := by
-  let _ := ((φ₀ : E →+* ℂ).comp (algebraMap R E)).toAlgebra
-  -- a complex point is a morphism from `Spec ℂ` over `Spec R`
-  let x' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R ℂ))) ⟶ T.cover i := x
-  let y' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R ℂ))) ⟶ T.cover i := y
-  obtain ⟨δ, hδ, hδ'⟩ := (T.isGaloisCovering i).existsUnique_comp_eq_of_comp_eq ℂ x'.left y'.left
-    (congrArg Over.Hom.left h)
-  exact ⟨δ, Over.OverMorphism.ext hδ, fun ε hε ↦ hδ' ε (congrArg Over.Hom.left hε)⟩
+    ∃! δ : T.deckGroup i, ((pointsAlong _).map (T.deck i δ).asIso.hom).app _ x = y :=
+  (T.isGaloisCovering i).existsUnique_pointsAlong_map_app_eq _ h
 
 end KugaSatoModel
 

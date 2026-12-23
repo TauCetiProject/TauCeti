@@ -37,7 +37,9 @@ reduction `kⁿ → kⁿ` of an integral representative of `g`, written `ker g` 
 * `HeckeRing.GLn.exists_residueKer_minusculeDiagLift_mul_eq`: every `j`-dimensional subspace of
   `kⁿ` is that kernel for some `η_j u` with `u ∈ K₀`.
 * `HeckeRing.GLn.exists_mul_eq_smul_one_and_residueKer_eq`: in particular every subspace of `kⁿ`
-  is the kernel of the reduction of an integral `A` with `A B = ϖ 1` for an integral `B`.
+  is the kernel of the reduction of an integral `A` with `A B = ϖ 1` for an integral `B`;
+  `HeckeRing.GLn.exists_forall_map_eq_and_residueKer_eq` chooses such matrices, with invertible
+  images `γ_U ∈ GL_n(K)`, for all subspaces `U` at once.
 * `HeckeRing.GLn.isCosetSystem_minusculeDiag_transpose_reps`: for `j ≤ n` and each
   `j`-dimensional subspace `U` of `kⁿ` let `γ_U` be the image of an integral `A` with `A B = ϖ 1`
   for an integral `B` and with `ker Ā = U`; then the left cosets `γ_Uᵀ K₀` are distinct and their
@@ -121,6 +123,24 @@ theorem exists_mul_eq_smul_one_and_residueKer_eq (hϖ : Irreducible ϖ)
     minusculeDiagLiftCompl ϖ n (finrank (ResidueField R) W), ?_, hu⟩
   rw [Matrix.mul_assoc, ← Matrix.mul_assoc (u : Matrix (Fin n) (Fin n) R), ← Units.val_mul,
     mul_inv_cancel, Units.val_one, Matrix.one_mul, minusculeDiagLift_mul_minusculeDiagLiftCompl]
+
+/-- **A family of representatives for all subspaces of the residue space.** For a uniformizer `ϖ`
+and an injective `R → K`, there are `γ_U ∈ GL_n(K)`, one for each subspace `U` of `kⁿ`, such
+that `γ_U` is the image of an integral `A` with `A B = ϖ 1` for an integral `B` and `ker Ā = U`. -/
+theorem exists_forall_map_eq_and_residueKer_eq (hϖ : Irreducible ϖ)
+    (hinj : Function.Injective (algebraMap R K)) (n : ℕ) :
+    ∃ γ : Submodule (ResidueField R) (Fin n → ResidueField R) → GL (Fin n) K,
+      ∀ U, ∃ A B : Matrix (Fin n) (Fin n) R,
+        A.map (algebraMap R K) = γ U ∧ A * B = ϖ • 1 ∧ A.residueKer = U := by
+  choose A B hAB hA using fun U ↦ exists_mul_eq_smul_one_and_residueKer_eq (n := n) hϖ U
+  -- `det A` is associated to a power of `ϖ`, so its image in `K` is nonzero
+  have h_det (U) : ((A U).map (algebraMap R K)).det ≠ 0 := by
+    rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
+    exact (map_ne_zero_iff _ hinj).2
+      ((associated_det_pow_finrank_residueKer hϖ (hAB U)).ne_zero_iff.2 (pow_ne_zero _ hϖ.ne_zero))
+  -- the matrix of `mkOfDetNeZero M h` is `M` by definition (Mathlib states no lemma for it)
+  exact ⟨fun U ↦ GeneralLinearGroup.mkOfDetNeZero _ (h_det U), fun U ↦
+    ⟨A U, B U, rfl, hAB U, hA U⟩⟩
 
 /-- **The double coset `K₀ η_j K₀`.** For `j ≤ n`, an element `g ∈ GL_n(K)` lies in
 `GL_n(R) η_j GL_n(R)` exactly when it is the image of an integral matrix `A` with
