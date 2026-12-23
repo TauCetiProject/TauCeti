@@ -78,26 +78,35 @@ lemma groupHyperhomologyBicomplexFunctor_map_f {C C' : ChainComplex (Rep.{u} k G
 
 variable {C C' : ChainComplex (Rep.{u} k G) ℕ}
 
+/-- The map of total complexes of the bicomplexes `(C_p ⊗ P_q)_G` induced by a chain map `φ` is the
+map induced by `φ` and the identity of the bar resolution. -/
+lemma total_map_groupHyperhomologyBicomplexFunctor_map (φ : C ⟶ C') :
+    HomologicalComplex₂.total.map ((groupHyperhomologyBicomplexFunctor k G).map φ)
+        (ComplexShape.down ℕ) =
+      mapBifunctorMap φ (𝟙 (Rep.barComplex k G)) (Rep.coinvariantsTensor k G)
+        (ComplexShape.down ℕ) := by
+  rw [mapBifunctorMap, CategoryTheory.Functor.map_id, Category.comp_id, Functor.comp_map,
+    evaluation_obj_map]
+
 variable (k G) in
 /-- Group hyperhomology `H_n(G; C)`, as a functor of the complex `C` of representations of `G`. -/
-@[expose, implicit_reducible, simps obj]
-def groupHyperhomologyFunctor (n : ℕ) : ChainComplex (Rep.{u} k G) ℕ ⥤ ModuleCat.{u} k where
-  obj C := C.groupHyperhomology n
-  map φ := homologyMap (HomologicalComplex₂.total.map
-    ((groupHyperhomologyBicomplexFunctor k G).map φ) (ComplexShape.down ℕ)) n
-  map_id C := by
-    rw [CategoryTheory.Functor.map_id, HomologicalComplex₂.total.map_id]
-    exact homologyMap_id _ n
-  map_comp φ ψ := by
-    rw [Functor.map_comp, HomologicalComplex₂.total.map_comp]
-    exact homologyMap_comp _ _ n
+@[expose, implicit_reducible]
+def groupHyperhomologyFunctor (n : ℕ) : ChainComplex (Rep.{u} k G) ℕ ⥤ ModuleCat.{u} k :=
+  ((Rep.coinvariantsTensor k G).map₂HomologicalComplex (ComplexShape.down ℕ) (ComplexShape.down ℕ)
+    (ComplexShape.down ℕ)).flip.obj (Rep.barComplex k G) ⋙ homologyFunctor _ _ n
 
-/-- The map of group hyperhomology induced by a chain map is induced by the map of total complexes
-of the bicomplexes `(C_p ⊗ P_q)_G`. -/
+/-- The value of the hyperhomology functor on `C` is the group hyperhomology `H_n(G; C)`. -/
+@[simp]
+lemma groupHyperhomologyFunctor_obj (C : ChainComplex (Rep.{u} k G) ℕ) (n : ℕ) :
+    (groupHyperhomologyFunctor k G n).obj C = C.groupHyperhomology n :=
+  rfl
+
+/-- The map of group hyperhomology induced by a chain map `φ` is induced by the map of total
+complexes given by `φ` and the identity of the bar resolution. -/
 lemma groupHyperhomologyFunctor_map (φ : C ⟶ C') (n : ℕ) :
     (groupHyperhomologyFunctor k G n).map φ =
-      homologyMap (HomologicalComplex₂.total.map
-        ((groupHyperhomologyBicomplexFunctor k G).map φ) (ComplexShape.down ℕ)) n :=
+      homologyMap (mapBifunctorMap φ (𝟙 (Rep.barComplex k G)) (Rep.coinvariantsTensor k G)
+        (ComplexShape.down ℕ)) n :=
   (rfl)
 
 /-- **Group hyperhomology is invariant under quasi-isomorphisms** of complexes of representations:
@@ -112,6 +121,7 @@ instance isIso_groupHyperhomologyFunctor_map (φ : C ⟶ C') [QuasiIso φ] (n : 
     -- preserves homology since `P_q` is projective.
     exact inferInstanceAs (QuasiIso ((((Rep.coinvariantsTensor k G).flip.obj
       ((Rep.barComplex k G).X q)).mapHomologicalComplex _).map φ))
+  rw [groupHyperhomologyFunctor_map, ← total_map_groupHyperhomologyBicomplexFunctor_map]
   exact (quasiIsoAt_iff_isIso_homologyMap _ n).1 (h.quasiIsoAt n)
 
 end HomologicalComplex
@@ -190,9 +200,10 @@ lemma groupHyperhomologyMap_def (f : G →* H)
 /-- Along the identity homomorphism, the change-of-group map is the functorial map of group
 hyperhomology. -/
 lemma groupHyperhomologyMap_id (φ : C ⟶ C') (n : ℕ) :
-    (MonoidHom.id G).groupHyperhomologyMap φ n = (groupHyperhomologyFunctor k G n).map φ :=
-  congrArg (fun ψ ↦ homologyMap (HomologicalComplex₂.total.map ψ (ComplexShape.down ℕ)) n)
-    (groupHyperhomologyBicomplexMap_id φ)
+    (MonoidHom.id G).groupHyperhomologyMap φ n = (groupHyperhomologyFunctor k G n).map φ := by
+  rw [groupHyperhomologyFunctor_map, ← total_map_groupHyperhomologyBicomplexFunctor_map,
+    ← groupHyperhomologyBicomplexMap_id]
+  exact groupHyperhomologyMap_def (MonoidHom.id G) φ n
 
 /-- The change-of-group map of a composite is the composite of the change-of-group maps. -/
 lemma groupHyperhomologyMap_comp (f : G →* H) (g : H →* K)

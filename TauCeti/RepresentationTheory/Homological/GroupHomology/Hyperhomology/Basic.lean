@@ -90,7 +90,8 @@ theorem exactAt_mapBifunctor_coinvariantsTensor (C P : ChainComplex (Rep.{u} k G
 /-- The **group hyperhomology** `H_n(G; C)` of a chain complex `C` of representations of `G`: the
 homology in degree `n` of the total complex of the bicomplex `(C_p ⊗ P_q)_G`, where `P` is the bar
 resolution of the trivial representation `k`. -/
-@[expose] def groupHyperhomology (C : ChainComplex (Rep.{u} k G) ℕ) (n : ℕ) : ModuleCat.{u} k :=
+@[expose, implicit_reducible]
+def groupHyperhomology (C : ChainComplex (Rep.{u} k G) ℕ) (n : ℕ) : ModuleCat.{u} k :=
   (mapBifunctor C (Rep.barComplex k G) (Rep.coinvariantsTensor k G)
     (ComplexShape.down ℕ)).homology n
 

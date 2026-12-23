@@ -113,12 +113,9 @@ variable {C C' : ChainComplex (Rep.{u} k G) ℕ} {D : ChainComplex (Rep.{u} k H)
 and a chain map `φ : C ⟶ res f D`. -/
 def coinvariantsMap (f : G →* H) (φ : C ⟶ ((Rep.resFunctor f).mapHomologicalComplex _).obj D) :
     ((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj C ⟶
-      ((Rep.coinvariantsFunctor k H).mapHomologicalComplex _).obj D where
-  f p := (Rep.coinvariantsFunctor k G).map (φ.f p) ≫ (Rep.coinvariantsCoresNatTrans f).app (D.X p)
-  comm' p p' _ := by
-    simp only [Functor.mapHomologicalComplex_obj_d, Category.assoc,
-      ← (Rep.coinvariantsCoresNatTrans f).naturality, Functor.comp_map, ← Functor.map_comp_assoc]
-    rw [← φ.comm, Functor.mapHomologicalComplex_obj_d]
+      ((Rep.coinvariantsFunctor k H).mapHomologicalComplex _).obj D :=
+  ((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).map φ ≫
+    (NatTrans.mapHomologicalComplex (Rep.coinvariantsCoresNatTrans f) _).app D
 
 /-- In degree `p`, the map of complexes of coinvariants is the change-of-group map on the
 coinvariants of the terms of degree `p`. -/
@@ -174,7 +171,7 @@ lemma groupHyperhomologyMap_comp_groupHyperhomologyToCoinvariants (f : G →* H)
     congr 1
     ext p : 1
     rw [comp_f, comp_f, HomologicalComplex₂.flipFunctor_map_f_f, groupHyperhomologyBicomplexMap_f]
-    simp only [groupHyperhomologyRowAugmentation, coinvariantsMap, comp_f, Category.assoc,
+    simp only [groupHyperhomologyRowAugmentation, coinvariantsMap_f, comp_f, Category.assoc,
       inv_hom_id_f_assoc,
       Rep.barCoinvariantsMap_f_zero_comp_barCoinvariantsAugmentation]
   have hn := congrArg (homologyMap · n) h
