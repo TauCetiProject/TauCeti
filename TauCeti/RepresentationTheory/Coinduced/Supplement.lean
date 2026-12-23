@@ -155,7 +155,7 @@ noncomputable def coindResEquivOfMulEqUniv
 theorem coindResEquivOfMulEqUniv_apply (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
     (hHK : (H : Set G) * (K : Set G) = Set.univ) (f : σ.coindV H.subtype) (k : K) :
     (coindResEquivOfMulEqUniv σ τ hτ hHK f).val k = f.val k :=
-  (rfl)
+  coindRes_apply hτ f k
 
 /-- The isomorphism `coindResEquivOfMulEqUniv` is the restriction map `coindRes`. -/
 theorem coe_coindResEquivOfMulEqUniv (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))

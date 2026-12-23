@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
+public import TauCeti.RepresentationTheory.Coinduced.Precomp
 public import TauCeti.RepresentationTheory.Induction.Transitivity
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.AlgebraicInduction
 public import TauCeti.RepresentationTheory.Smooth.Res
-import TauCeti.RepresentationTheory.Coinduced.Precomp
 import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
 
 /-!
@@ -68,6 +68,7 @@ namespace Representation
 variable {A G V W : Type*} [Semiring A] [Group G] [TopologicalSpace G]
   [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W] {H K : Subgroup G}
 
+omit [TopologicalSpace G] in
 /-- An element `k` of `K` acts through `σ` as the same element of `K.subgroupOf H`. -/
 private theorem comp_subgroupOfEquivOfLe_symm_apply (σ : Representation A (K.subgroupOf H) V)
     (hKH : K ≤ H) (k : K) :
@@ -105,15 +106,13 @@ private theorem coindResOfLE_mem_compactInduction (hH : IsClosed (H : Set G))
 private def compactInductionRestrict (σ : Representation A (K.subgroupOf H) V)
     (hH : IsClosed (H : Set G)) :
     (compactInduction (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)).toSubmodule →ₗ[A]
-      σ.compactInduction.toSubmodule where
-  toFun f := ⟨coindResOfLE hKH f.val, coindResOfLE_mem_compactInduction hKH hH f.property⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+      σ.compactInduction.toSubmodule :=
+  (coindResOfLE hKH).toLinearMap.restrict fun _ hf ↦ coindResOfLE_mem_compactInduction hKH hH hf
 
 private theorem compactInductionRestrict_apply (hH : IsClosed (H : Set G))
     (f : (compactInduction (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)).toSubmodule)
     (x : H) : (compactInductionRestrict hKH σ hH f).val.val x = f.val.val x :=
-  rfl
+  coindResOfLE_apply hKH f.val x
 
 end RestrictSupport
 

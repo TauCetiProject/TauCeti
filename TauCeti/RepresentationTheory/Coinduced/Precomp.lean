@@ -63,7 +63,7 @@ def coindPrecomp (hcomm : φ.comp α = β.comp ψ) (hτ : ∀ x, τ x = σ (α x
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   isIntertwining' h := LinearMap.ext fun f ↦ Subtype.ext (funext fun x ↦
-    congrArg f.val (map_mul β x h))
+    congrArg f.val (map_mul β x h).symm)
 
 /-- `coindPrecomp` composes a coinduced function with `β`. -/
 @[simp]
