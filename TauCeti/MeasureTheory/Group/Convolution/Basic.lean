@@ -330,22 +330,9 @@ left-invariant s-finite measure `μ` on the outer factor and an arbitrary s-fini
 the inner factor. -/
 theorem mconvolution_assoc (hf : Integrable f ν) (hg : Integrable g μ) (hh : Integrable h μ) :
     (f ⋆ₘ[ν] g) ⋆ₘ[μ] h =ᵐ[μ] f ⋆ₘ[ν] (g ⋆ₘ[μ] h) := by
-  let S : (G × G) × G → (G × G) × G := fun q ↦ (q.1, (q.1.1 * q.1.2)⁻¹ * q.2)
-  have hS : MeasurePreserving S ((ν.prod μ).prod μ) ((ν.prod μ).prod μ) := by
-    have hgmeas :
-        Measurable (Function.uncurry fun (p : G × G) ↦ fun (x : G) ↦ (p.1 * p.2)⁻¹ * x) := by
-      fun_prop
-    simpa only [S, id] using
-      (MeasurePreserving.id (μ := ν.prod μ)).skew_product
-        (g := fun (p : G × G) (x : G) ↦ (p.1 * p.2)⁻¹ * x) hgmeas
-        (Filter.Eventually.of_forall fun p ↦ (measurePreserving_mul_left μ (p.1 * p.2)⁻¹).map_eq)
-  have hbase : Integrable (fun q : (G × G) × G ↦ f q.1.1 * g q.1.2 * h q.2)
-      ((ν.prod μ).prod μ) := by
-    simpa only [mul_assoc] using (hf.mul_prod hg).mul_prod hh
   have hcomp : Integrable (fun q : (G × G) × G ↦
-      f q.1.1 * g q.1.2 * h ((q.1.1 * q.1.2)⁻¹ * q.2)) ((ν.prod μ).prod μ) := by
-    have h := hS.integrable_comp_of_integrable hbase
-    simpa only [S, Function.comp_def] using h
+      f q.1.1 * g q.1.2 * h ((q.1.1 * q.1.2)⁻¹ * q.2)) ((ν.prod μ).prod μ) :=
+    (hf.mul_prod hg).mul_comp_mul_prod (φ := fun p : G × G ↦ (p.1 * p.2)⁻¹) (by fun_prop) hh
   filter_upwards [hcomp.swap.prod_right_ae] with x hx
   exact mconvolution_assoc_apply (f := f) (g := g) (h := h) (x := x) hx
 
