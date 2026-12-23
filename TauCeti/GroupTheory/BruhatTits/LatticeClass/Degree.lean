@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Module.Submodule.Quotient.Ioo
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass
 public import TauCeti.LinearAlgebra.Dimension.ProperSubspace
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.RingTheory.LocalRing.Module
 
 /-!
 # The degree of a vertex of the tree of lattice classes
@@ -35,6 +36,8 @@ elements, every vertex of the tree of `SL₂(K)` therefore has exactly `q + 1` n
 * `TauCeti.LatticeClass.neighborSubspaceEquiv`: the neighbours of the class of `L` correspond to
   the proper nonzero subspaces of `κ ⊗[O] L`; `one_tmul_mem_neighborSubspaceEquiv_iff` reads the
   subspace of a neighbour on its representative between `𝔪 L` and `L`.
+* `TauCeti.LatticeClass.eq_of_mem_neighborEquiv`: for `dim_K V ≤ 2`, a neighbour of the class of
+  `L` is determined by one vector of its representative outside `𝔪 L`.
 * `TauCeti.LatticeClass.neighborSet_nonempty`: if `dim_K V ≥ 2`, every vertex has a neighbour.
 * `TauCeti.LatticeClass.neighborProjectivizationEquiv`: for `dim_K V = 2`, the neighbours of the
   class of `L` are the points of the projective line `ℙ(κ ⊗[O] L)`;
@@ -95,6 +98,19 @@ theorem one_tmul_mem_neighborSubspaceEquiv_iff (L : fullLattices O K V)
   -- `(1 : ResidueField O)` is by definition `(1 : O ⧸ maximalIdeal O)`.
   exact (one_tmul_mem_submoduleQuotSMulOrderIso_iff L (maximalIdeal O) _ x).trans
     (Submodule.mk_mem_iooOrderIsoQuotientOfMapEq_iff _ _ _ x)
+
+/-- **A neighbour is determined by one vector.** In dimension at most two, two neighbours of the
+class of `L` are equal as soon as their representatives between `𝔪 L` and `L` share a vector
+outside `𝔪 L`. -/
+theorem eq_of_mem_neighborEquiv (hV : finrank K V ≤ 2) {L : fullLattices O K V}
+    {y z : (graph O K V).neighborSet (mk L)} {x : V}
+    (hx : x ∉ maximalIdeal O • (L : Submodule O V)) (hy : x ∈ (neighborEquiv L y : Submodule O V))
+    (hz : x ∈ (neighborEquiv L z : Submodule O V)) : y = z := by
+  refine (neighborEquiv L).injective (Subtype.ext (by_contra fun hne => hx ?_))
+  obtain ⟨e, f, hef⟩ := Submodule.IsFullLattice.exists_span_pair_eq K (L : Submodule O V) hV
+  exact IsLocalRing.inf_le_maximalIdeal_smul hef (neighborEquiv L y).property.1.le
+    (neighborEquiv L y).property.2 (neighborEquiv L z).property.1.le
+    (neighborEquiv L z).property.2 hne ⟨hy, hz⟩
 
 /-- **No leaves.** If `dim_K V ≥ 2`, every lattice class has a neighbour. -/
 theorem neighborSet_nonempty (hV : 2 ≤ finrank K V) (x : LatticeClass O K V) :

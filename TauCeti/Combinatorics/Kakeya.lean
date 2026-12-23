@@ -139,7 +139,7 @@ theorem choose_le_card_of_many_rich_lines (K L : Finset (σ → F)) (d : ℕ)
     obtain ⟨z, T, hT, hTK⟩ := hrich y hy
     have hcard : d + 1 ≤ #((T.erase 0).image (·⁻¹)) := by
       rw [card_image_of_injective _ inv_injective]
-      have := pred_card_le_card_erase (s := T) (a := (0 : F))
+      have := card_sub_one_le_card_erase (s := T) (a := (0 : F))
       omega
     -- `g` vanishes at the points `y + a⁻¹ • z = a⁻¹ • (z + a • y)` for the nonzero `a ∈ T`,
     -- more than `d` points of the line through `y` in direction `z`, hence at `y`.

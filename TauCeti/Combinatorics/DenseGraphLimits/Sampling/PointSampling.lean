@@ -336,7 +336,7 @@ private theorem cutDist_comap_tendsto_inProbability_of_countablyGenerated
   -- It factors through the part index of its partition.
   set P := Finpartition.countablePartition Ω k
   have hP : ∀ p ∈ P.parts, MeasurableSet p :=
-    fun _ hp => Finpartition.measurableSet_of_mem_countablePartition Ω k hp
+    fun _ => Finpartition.measurableSet_of_mem_countablePartition
   let _ : MeasurableSpace P.parts := ⊤
   have : MeasurableSingletonClass P.parts := ⟨fun _ => MeasurableSpace.measurableSet_top⟩
   have hg : Measurable P.indexedPartition.index :=

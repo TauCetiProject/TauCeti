@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
 
@@ -39,6 +40,11 @@ of `H`, with `K.subgroupOf H` normal, the classes of the elements of `S` generat
 
 * `Subgroup.closure_image_mk_eq_top_of_eq_sup_closure`: if `K = N ⊔ closure S` with
   `N.subgroupOf K` normal, the classes of the elements of `S` generate `K ⧸ N.subgroupOf K`.
+* `QuotientGroup.quotientMapSubgroupOfOfLe_injective`,
+  `QuotientGroup.quotientMapSubgroupOfOfLe_surjective` and
+  `QuotientGroup.index_range_quotientMapSubgroupOfOfLe`: for Mathlib's map
+  `A ⧸ A'.subgroupOf A →* B ⧸ B'.subgroupOf B` induced by `A ≤ B` and `A' ≤ B'`, injectivity when
+  `B' ⊓ A ≤ A'`, surjectivity when `A = B`, and the index `|B : A|` of its range when `B' ≤ A`.
 -/
 
 public section
@@ -194,3 +200,44 @@ theorem closure_image_mk_eq_top_of_eq_sup_closure (K : Subgroup G) {N : Subgroup
   exact QuotientGroup.map_mk'_eq_top.mpr htop
 
 end Subgroup
+
+namespace QuotientGroup
+
+variable {G : Type*} [Group G] {A' A B' B : Subgroup G} [(A'.subgroupOf A).Normal]
+  [(B'.subgroupOf B).Normal]
+
+/-- The map `A ⧸ A' → B ⧸ B'` induced by `A ≤ B` and `A' ≤ B'` is injective when
+`B' ⊓ A ≤ A'`. -/
+@[to_additive /-- The map `A ⧸ A' → B ⧸ B'` induced by `A ≤ B` and `A' ≤ B'` is injective when
+`B' ⊓ A ≤ A'`. -/]
+theorem quotientMapSubgroupOfOfLe_injective (h' : A' ≤ B') (h : A ≤ B) (hle : B' ⊓ A ≤ A') :
+    Function.Injective (quotientMapSubgroupOfOfLe h' h) :=
+  (map_injective_iff _ _ _ _).2 fun a ha ↦ hle ⟨ha, a.property⟩
+
+omit [(A'.subgroupOf A).Normal] in
+/-- The map `B ⧸ A' → B ⧸ B'` induced by `A' ≤ B'` is surjective. -/
+@[to_additive /-- The map `B ⧸ A' → B ⧸ B'` induced by `A' ≤ B'` is surjective. -/]
+theorem quotientMapSubgroupOfOfLe_surjective [(A'.subgroupOf B).Normal] (h' : A' ≤ B') :
+    Function.Surjective (quotientMapSubgroupOfOfLe h' (le_refl B)) :=
+  QuotientGroup.map_surjective_of_surjective _ _ _
+    (QuotientGroup.mk_surjective.comp fun b ↦ ⟨b, rfl⟩) _
+
+/-- The range of the map `A ⧸ A' → B ⧸ B'` induced by `A ≤ B` and `A' ≤ B'` has index `|B : A|`
+when `B' ≤ A`. -/
+@[to_additive /-- The range of the map `A ⧸ A' → B ⧸ B'` induced by `A ≤ B` and `A' ≤ B'` has
+index `|B : A|` when `B' ≤ A`. -/]
+theorem index_range_quotientMapSubgroupOfOfLe (h' : A' ≤ B') (h : A ≤ B) (hB' : B' ≤ A) :
+    (quotientMapSubgroupOfOfLe h' h).range.index = A.relIndex B := by
+  have hrange : (quotientMapSubgroupOfOfLe h' h).range =
+      (A.subgroupOf B).map (QuotientGroup.mk' (B'.subgroupOf B)) := by
+    ext q
+    constructor
+    · rintro ⟨a, rfl⟩
+      induction a using QuotientGroup.induction_on with
+      | H a => exact ⟨Subgroup.inclusion h a, by simp [Subgroup.mem_subgroupOf], rfl⟩
+    · rintro ⟨b, hb, rfl⟩
+      exact ⟨((⟨b, hb⟩ : A) : A ⧸ A'.subgroupOf A), rfl⟩
+  rw [hrange, Subgroup.index_map_eq _ (QuotientGroup.mk'_surjective _)
+    (by rw [QuotientGroup.ker_mk']; exact fun _ hb ↦ hB' hb), Subgroup.relIndex]
+
+end QuotientGroup

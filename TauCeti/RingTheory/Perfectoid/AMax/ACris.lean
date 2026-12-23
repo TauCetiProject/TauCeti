@@ -58,6 +58,9 @@ Frobenius-image inclusions `φ(A_max) ⊆ ι(A_cris)` and `φ(B⁺_max) ⊆ ι(B
   `TauCeti.Perfectoid.frobenius_toBMaxPlus`,
   `TauCeti.Perfectoid.range_frobenius_subset_range_toBMaxPlus`: rationalized comparison
   `B_cris⁺ →+* B⁺_max`, Frobenius compatibility, and `φ(B⁺_max) ⊆ ι(B_cris⁺)`.
+* `TauCeti.Perfectoid.toAMaxPre_mapPeriodPDEnvelope`,
+  `TauCeti.Perfectoid.toAMax_mapPeriodPDEnvelopeCompletion`: naturality of `toAMaxPre` and `toAMax`
+  in ring homomorphisms `σ : W(S) →+* W(S')` with `ξ' ∣ σ ξ`.
 
 ## References
 
@@ -374,5 +377,39 @@ theorem range_frobenius_subset_range_toBMaxPlus :
     Set.range (BMaxPlus.frobenius p ε) ⊆ Set.range (toBMaxPlus p ε) := by
   rintro _ ⟨y, rfl⟩
   exact ⟨frobeniusToBCrisPlus p ε y, toBMaxPlus_frobeniusToBCrisPlus p ε y⟩
+
+section Naturality
+
+variable {p ε} {S' : Type*} [CommRing S'] [CharP S' p] [PerfectRing S' p]
+  [Algebra ℤ_[p] (WittVector p S')] {ε' : S'} (σ : WittVector p S →+* WittVector p S')
+  (h : xi p ε' ∣ σ (xi p ε))
+
+/-- The inclusion of the divided power envelope of `ξ` into `W(S)[ξ/p]` is natural in `W(S)`. -/
+@[simp]
+theorem toAMaxPre_mapPeriodPDEnvelope (x : periodPDEnvelope p (WittVector p S) (xi p ε)) :
+    toAMaxPre p ε' (σ.mapPeriodPDEnvelope h x) =
+      AMaxPre.map σ (Ideal.span_mono (Set.subset_insert _ _) (Ideal.mem_span_singleton.mpr h))
+        (toAMaxPre p ε x) :=
+  Subtype.ext (by simp)
+
+/-- The comparison map `A_cris → A_max` is natural in `W(S)`. -/
+@[simp]
+theorem toAMax_mapPeriodPDEnvelopeCompletion
+    (x : periodPDEnvelopeCompletion p (WittVector p S) (xi p ε)) :
+    toAMax p ε' ((σ.mapPeriodPDEnvelope h).mapPeriodPDEnvelopeCompletion x) =
+      AMax.map σ (Ideal.span_mono (Set.subset_insert _ _) (Ideal.mem_span_singleton.mpr h))
+        (toAMax p ε x) := by
+  have hle (f : periodPDEnvelopeCompletion p (WittVector p S) (xi p ε) →+* AMax p ε') :=
+    (Ideal.map_span_natCast (algebraMap (periodPDEnvelope p (WittVector p S) (xi p ε))
+      (periodPDEnvelopeCompletion p (WittVector p S) (xi p ε))) p).le.trans
+      (Ideal.span_natCast_le_comap (f := f))
+  refine RingHom.congr_fun
+    (f := (toAMax p ε').toRingHom.comp (σ.mapPeriodPDEnvelope h).mapPeriodPDEnvelopeCompletion)
+    (g := (AMax.map σ (Ideal.span_mono (Set.subset_insert _ _)
+      (Ideal.mem_span_singleton.mpr h))).comp (toAMax p ε).toRingHom) ?_ x
+  exact AdicCompletion.ringHom_ext (Submodule.fg_span_singleton _) (hle _) (hle _)
+    (RingHom.ext fun y ↦ by simp)
+
+end Naturality
 
 end TauCeti.Perfectoid

@@ -103,6 +103,11 @@ theorem generator_reverse (ϕ : Flow ℝ M) (x : M) :
     ϕ.reverse.generator I x = -ϕ.generator I x := by
   rw [reverse_eq_timeChange_neg_one, generator_timeChange, neg_one_smul]
 
+/-- A flow and its reverse have the same flow direction: their generators span the same line. -/
+theorem span_generator_reverse (ϕ : Flow ℝ M) (x : M) :
+    Submodule.span ℝ {ϕ.reverse.generator I x} = Submodule.span ℝ {ϕ.generator I x} := by
+  rw [generator_reverse, ← Set.neg_singleton, Submodule.span_neg]
+
 /-- The derivative of an orbit at time `t` equals the generator at the orbit point. -/
 theorem mfderiv_orbit_apply_one (ϕ : Flow ℝ M) (x : M) (t : ℝ) :
     mfderiv 𝓘(ℝ) I (fun s : ℝ ↦ ϕ s x) t (1 : ℝ) = ϕ.generator I (ϕ t x) := by
