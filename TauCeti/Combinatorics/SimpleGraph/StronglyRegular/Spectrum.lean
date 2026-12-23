@@ -151,6 +151,13 @@ theorem srgEigenvalueS_lt_srgEigenvalueR (hμk : μ ≤ k) (hℓk : ℓ < k) :
   rw [srgEigenvalueR_def, srgEigenvalueS_def]
   linarith
 
+/-- The smaller root is less than `k` when `ℓ < k`. -/
+theorem srgEigenvalueS_lt (hℓk : ℓ < k) : srgEigenvalueS k ℓ μ < k := by
+  have hℓk' : (ℓ : ℝ) + 1 ≤ k := by exact_mod_cast hℓk
+  rw [srgEigenvalueS_def]
+  linarith [Real.sqrt_nonneg (srgDiscriminant k ℓ μ), Nat.cast_nonneg (α := ℝ) μ,
+    Nat.cast_nonneg (α := ℝ) k]
+
 /-- The discriminant `srgDiscriminant k ℓ μ` is the cast of the integer `(ℓ - μ)² + 4(k - μ)`. -/
 theorem srgDiscriminant_eq_intCast :
     srgDiscriminant k ℓ μ = ((((ℓ : ℤ) - μ) ^ 2 + 4 * ((k : ℤ) - μ) : ℤ) : ℝ) := by
@@ -283,15 +290,6 @@ theorem IsSRGWith.mul_mu_eq_sub_srgEigenvalueR_mul_sub_srgEigenvalueS [Nontrivia
   have hsum := srgEigenvalueR_add_srgEigenvalueS (k := k) (ℓ := ℓ) (μ := μ)
   have hprod := srgEigenvalueR_mul_srgEigenvalueS h.srgDiscriminant_nonneg_of_nontrivial
   linear_combination -h.param_eq_cast (R := ℝ) hn + (k : ℝ) * hsum - hprod
-
-/-- In a strongly regular graph with an edge, the smaller restricted eigenvalue is
-less than the degree. -/
-theorem IsSRGWith.srgEigenvalueS_lt (h : G.IsSRGWith n k ℓ μ) (hbot : G ≠ ⊥) :
-    srgEigenvalueS k ℓ μ < k := by
-  have hℓk : (ℓ : ℝ) + 1 ≤ k := by exact_mod_cast h.lt_of_ne_bot hbot
-  rw [srgEigenvalueS_def]
-  linarith [Real.sqrt_nonneg (srgDiscriminant k ℓ μ), Nat.cast_nonneg (α := ℝ) μ,
-    Nat.cast_nonneg (α := ℝ) k]
 
 /-- In a strongly regular graph with an edge and `0 < μ`, the larger restricted eigenvalue `r` is
 less than the degree `k`. -/

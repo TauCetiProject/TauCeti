@@ -197,7 +197,8 @@ theorem IsSRGWith.krein_conditions (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ �
       rw [hs1, zero_mul, show s = -1 by linear_combination hs1]
       nlinarith [mul_nonneg (sub_nonneg.2 hk) (sq_nonneg (r + 1))]
     · have := krein_condition_of_nonneg (y := r) (μ := μ) (by positivity) hN
-        (by linear_combination hμ') (by linear_combination hNμ) (h.srgEigenvalueS_lt hbot) hs1 e₂
+        (by linear_combination hμ') (by linear_combination hNμ)
+        (srgEigenvalueS_lt (h.lt_of_ne_bot hbot)) hs1 e₂
       linear_combination this
 
 end SimpleGraph
