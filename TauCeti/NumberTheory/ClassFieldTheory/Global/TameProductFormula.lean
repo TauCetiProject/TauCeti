@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Kummer.Degree
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteArtinMap
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.InfiniteLocal
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.GlobalArtinMap
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.InertiaImage
@@ -20,17 +21,21 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 /-!
 # The tame product formula
 
-Let `L` be a totally complex number field containing a primitive `m`-th root of unity `ζ`, `Ω` an
-algebraic closure of `L` and `χ` a locally constant character of `Gal(Ω/L)` killed by `m`. Let
-`w i` be distinct places of `L` prime to `m`, with places `A i` of `Ω` above them, arithmetic
-Frobenius elements `φ i` and inertia elements `γ i` moving an `m`-th root of a uniformizer by `ζ`.
-Let `y ∈ Lˣ` be a unit at every `w i`, whose `m`-th roots are moved by `φ i` by `ζ ^ b i`. If at
-every other place `χ` is trivial on the decomposition group, or on the inertia group with `y` a
-unit there, then `∑ i, b i • χ (γ i) = 0`.
+Let `L` be a number field containing a primitive `m`-th root of unity `ζ`, `Ω` an algebraic
+closure of `L` and `χ` a locally constant character of `Gal(Ω/L)` killed by `m` and trivial at the
+complex conjugations of `Ω`, the elements acting as complex conjugation for some embedding
+`Ω → ℂ` (there are none if `L` is totally complex). Let `w i` be distinct places of `L` prime to
+`m`, with places `A i` of `Ω` above them, arithmetic Frobenius elements `φ i` and inertia elements
+`γ i` moving an `m`-th root of a uniformizer by `ζ`. Let `y ∈ Lˣ` be a unit at every `w i`, whose
+`m`-th roots are moved by `φ i` by `ζ ^ b i`. If at every other place `χ` is trivial on the
+decomposition group, or on the inertia group with `y` a unit there, then
+`∑ i, b i • χ (γ i) = 0`.
 
-The proof reads `χ` on the global Artin symbol of `y`, which is trivial since `L` is totally
-complex, as a product of local factors. Outside the `w i` the factors vanish. At `w i` the local
-Artin symbol `g` of `y` lies in inertia and moves an `m`-th root of a uniformizer by `ζ ^ b i`
+The proof reads `χ` on the global Artin symbol of `y`, which is trivial, as a product of local
+factors. The factors at the real places vanish: the Artin symbol of `-1` there is a complex
+conjugation (`TauCeti.ClassFieldTheory.exists_ringHom_complex_mapOfAlgebra_apply_eq_conj`).
+Outside the `w i` the factors vanish. At `w i` the local Artin symbol `g` of `y` lies in inertia
+and moves an `m`-th root of a uniformizer by `ζ ^ b i`
 (`TauCeti.PadicAlgCl.apply_div_eq_apply_div_of_geometricArtinMap_eq`); since `χ` and the Kummer
 character of that root map inertia onto a cyclic group, `χ g = χ (γ i) ^ b i`.
 
@@ -38,6 +43,8 @@ character of that root map inertia onto a cyclic group, `χ g = χ (γ i) ^ b i`
 
 * `TauCeti.isOpen_ker_kummerCharacterOfPowEq`: Kummer characters are continuous.
 * `TauCeti.PadicAlgCl.lift_finiteIdeleArtinMap_eq_pow`: the local factor at a tame place.
+* `TauCeti.ClassFieldTheory.lift_absoluteGlobalArtinMap_ofCompletion_neg_one_eq_one`: a character
+  trivial at the complex conjugations kills the Artin symbol of `-1` at a real place.
 * `TauCeti.ClassFieldTheory.prod_lift_finiteIdeleArtinMap_eq_one`: the product of the local
   factors at a finite set of places, outside which they vanish, is trivial.
 * `TauCeti.GaloisRep.tameProductFormula`: the tame product formula.
@@ -46,7 +53,7 @@ character of that root map inertia onto a cyclic group, `χ g = χ (γ i) ^ b i`
 public section
 
 open IsDedekindDomain NumberField PadicAlgCl
-open scoped Pointwise ValuativeRel IntermediateField
+open scoped Pointwise ValuativeRel IntermediateField ComplexConjugate
 
 namespace IsDedekindDomain.HeightOneSpectrum
 
@@ -379,12 +386,100 @@ theorem lift_finiteIdeleArtinMap_eq_pow_of_liesOver [DiscreteTopology G] {m : �
   exact PadicAlgCl.lift_finiteIdeleArtinMap_eq_pow K e χ ψ hχm hm hζ hγ hπ hr hγr hφ y hy hs
     (hφs s hs)
 
-/-- **The product of the tame local factors is trivial.** Let `K` be totally complex, `χ` a
-continuous character of `Gal(Ω/K)` with discrete values and `y ∈ Kˣ`. If at every place `v` outside
+/-- At a real place `w` of `K`, every nontrivial `τ ∈ G_{K_w}` acts on `Kᵃˡᵍ` through
+`G_{K_w} → G_K` as complex conjugation for some embedding `Kᵃˡᵍ → ℂ`. -/
+theorem exists_ringHom_complex_mapOfAlgebra_apply_eq_conj {w : InfinitePlace K} (hw : w.IsReal)
+    [Algebra (AlgebraicClosure K) (AlgebraicClosure w.Completion)]
+    [IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure w.Completion)]
+    {τ : Field.absoluteGaloisGroup w.Completion} (hτ : τ ≠ 1) :
+    ∃ σ : AlgebraicClosure K →+* ℂ, ∀ x,
+      σ ((Field.absoluteGaloisGroup.mapOfAlgebra K w.Completion τ).toRingEquiv x) = conj (σ x) := by
+  let e := InfinitePlace.Completion.ringEquivRealOfIsReal hw
+  let _ : Algebra w.Completion ℂ := ((algebraMap ℝ ℂ).comp e.toRingHom).toAlgebra
+  let f : AlgebraicClosure w.Completion →ₐ[w.Completion] ℂ := IsAlgClosed.lift
+  -- `ℂ` is algebraic over `K_w ≅ ℝ`, so the embedding `f` of `K_wᵃˡᵍ` into `ℂ` is onto
+  have hint : (f : AlgebraicClosure w.Completion →+* ℂ).IsIntegral := by
+    refine RingHom.IsIntegral.tower_top (algebraMap w.Completion _) _ ?_
+    rw [f.comp_algebraMap]
+    exact RingHom.IsIntegral.trans _ _ (RingHom.isIntegral_of_surjective _ e.surjective)
+      (algebraMap_isIntegral_iff.mpr inferInstance)
+  let F : AlgebraicClosure w.Completion ≃+* ℂ :=
+    RingEquiv.ofBijective f (IsAlgClosed.ringHom_bijective_of_isIntegral _ hint)
+  have hF (r : ℝ) : F.symm r = algebraMap w.Completion _ (e.symm r) := by
+    rw [F.symm_apply_eq]
+    change (r : ℂ) = f _
+    rw [f.commutes]
+    change (r : ℂ) = ((e (e.symm r) : ℝ) : ℂ)
+    rw [e.apply_symm_apply]
+  -- `Field.absoluteGaloisGroup F` is by definition `Gal(Fᵃˡᵍ/F)`
+  let τ' : AlgebraicClosure w.Completion ≃ₐ[w.Completion] AlgebraicClosure w.Completion := τ
+  -- `τ` read on `ℂ` through `F` is an `ℝ`-automorphism of `ℂ`
+  let ρ : ℂ →ₐ[ℝ] ℂ :=
+    { (F.symm.trans (τ'.toRingEquiv.trans F)).toRingHom with
+      commutes' := fun r ↦ by
+        change F (τ' (F.symm r)) = r
+        rw [hF, AlgEquiv.commutes, ← hF, F.apply_symm_apply] }
+  have hρ (z) : ρ (F z) = F (τ' z) := congrArg (F ∘ τ') (F.symm_apply_apply z)
+  rcases Complex.real_algHom_eq_id_or_conj ρ with h | h
+  · refine (hτ (AlgEquiv.ext fun z ↦ F.injective ?_)).elim
+    rw [← hρ, h, AlgHom.id_apply]
+    rfl
+  · refine ⟨(f : AlgebraicClosure w.Completion →+* ℂ).comp (algebraMap _ _), fun x ↦ ?_⟩
+    have h1 := AlgEquiv.restrictNormal_commutes (τ'.restrictScalars K) (AlgebraicClosure K) x
+    change f (algebraMap _ _ (AlgEquiv.restrictNormal (τ'.restrictScalars K) _ x)) = _
+    rw [h1]
+    change F (τ' _) = conj (F _)
+    rw [← hρ, h]
+    rfl
+
+omit [Normal K Ω] [IsAlgClosed Ω] in
+/-- At a real place `w` of `K`, a character of `G_K` trivial on every element acting as complex
+conjugation for some embedding into `ℂ` kills the global Artin symbol of `-1 ∈ K_wˣ`. -/
+theorem lift_absoluteGlobalArtinMap_ofCompletion_neg_one_eq_one
+    (hreal : ∀ g : Ω ≃ₐ[K] Ω, ∀ σ : Ω →+* ℂ, (∀ x, σ (g x) = conj (σ x)) → χ g = 1)
+    {w : InfinitePlace K} (hw : w.IsReal) :
+    TopologicalAbelianization.lift
+        (χ.comp ψ.symm.autCongrContinuousMulEquiv.toContinuousMonoidHom :
+          Field.absoluteGaloisGroup K →ₜ* G)
+        (absoluteGlobalArtinMap K (IdeleClassGroup.ofCompletion (𝓞 K) K w (-1))) = 1 := by
+  -- `χ` is read on `G_K` by conjugating with `ψ`
+  have key (σ : AlgebraicClosure K →+* ℂ) (g : Field.absoluteGaloisGroup K)
+      (hg : ∀ x, σ (g.toRingEquiv x) = conj (σ x)) :
+      TopologicalAbelianization.lift
+        (χ.comp ψ.symm.autCongrContinuousMulEquiv.toContinuousMonoidHom :
+          Field.absoluteGaloisGroup K →ₜ* G) g = 1 := by
+    rw [TopologicalAbelianization.lift_mk]
+    -- `Field.absoluteGaloisGroup K` is by definition `Gal(Kᵃˡᵍ/K)`
+    let g' : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K := g
+    change χ (ψ.symm.autCongrContinuousMulEquiv g') = 1
+    rw [AlgEquiv.autCongrContinuousMulEquiv_apply]
+    refine hreal _ (σ.comp ψ.toRingHom) fun x ↦ ?_
+    simp only [RingHom.comp_apply, AlgEquiv.autCongr_apply, AlgEquiv.trans_apply,
+      AlgEquiv.symm_symm, RingEquiv.toRingHom_eq_coe]
+    change σ (ψ (ψ.symm (g' (ψ x)))) = conj (σ (ψ x))
+    rw [AlgEquiv.apply_symm_apply]
+    exact hg (ψ x)
+  let _ : Algebra (AlgebraicClosure K) (AlgebraicClosure w.Completion) :=
+    (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] AlgebraicClosure w.Completion).toAlgebra
+  have : IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure w.Completion) :=
+    IsScalarTower.of_algebraMap_eq fun a ↦ (AlgHom.commutes _ a).symm
+  obtain ⟨τ, hτ⟩ := QuotientGroup.mk_surjective (infiniteArtinAt w (-1))
+  have hτ1 : τ ≠ 1 := by
+    rintro rfl
+    rw [QuotientGroup.mk_one, eq_comm, infiniteArtinAt_eq_one_iff_of_isReal w hw] at hτ
+    norm_num at hτ
+  obtain ⟨σ, hσ⟩ := exists_ringHom_complex_mapOfAlgebra_apply_eq_conj hw hτ1
+  rw [absoluteGlobalArtinMap_ofCompletion_eq_of_mk_eq_infiniteArtinAt w _ hτ]
+  exact key σ _ hσ
+
+/-- **The product of the tame local factors is trivial.** Let `χ` be a continuous character of
+`Gal(Ω/K)` with discrete values, trivial at every element acting as complex conjugation for some
+embedding `Ω → ℂ`, and let `y ∈ Kˣ`. If at every place `v` outside
 a finite set `S₀` and every place `B` of `Ω` above it, `χ` is trivial on `D_B`, or on `I_B` with
 `y` a unit at `v`, then the product over `S₀` of the global Artin symbols of the ideles
 concentrated at `v` with component `y`, read by `χ`, is `1`. -/
-theorem prod_lift_finiteIdeleArtinMap_eq_one [IsTotallyComplex K] [DiscreteTopology G] (y : Kˣ)
+theorem prod_lift_finiteIdeleArtinMap_eq_one [DiscreteTopology G]
+    (hreal : ∀ g : Ω ≃ₐ[K] Ω, ∀ σ : Ω →+* ℂ, (∀ x, σ (g x) = conj (σ x)) → χ g = 1) (y : Kˣ)
     (S₀ : Finset (HeightOneSpectrum (𝓞 K)))
     (hoff : ∀ v ∉ S₀, ∀ B : ValuationSubring Ω, B.LiesOver v →
       (∀ g ∈ B.decompositionGroup (Ω ≃ₐ[K] Ω), χ g = 1) ∨
@@ -411,8 +506,8 @@ theorem prod_lift_finiteIdeleArtinMap_eq_one [IsTotallyComplex K] [DiscreteTopol
   have h := FiniteAdeleRing.finprod_map_unitsOfAdicCompletion_unitsProj_of_finset hopen S₀ hloc
     (FiniteAdeleRing.unitEmbedding (𝓞 K) K y)
   have hθK : θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K y) = 1 :=
-    map_finiteIdeleArtinMap_unitEmbedding_eq_one _ (fun w hw ↦
-      (InfinitePlace.not_isReal_iff_isComplex.mpr (IsTotallyComplex.isComplex w) hw).elim) y
+    map_finiteIdeleArtinMap_unitEmbedding_eq_one _ (fun _ hw ↦
+      lift_absoluteGlobalArtinMap_ofCompletion_neg_one_eq_one χ ψ hreal hw) y
   rw [hθK] at h
   have hsupp : Function.mulSupport (fun v ↦ θ (FiniteAdeleRing.unitsOfAdicCompletion K v
       (FiniteAdeleRing.unitsProj K v (FiniteAdeleRing.unitEmbedding (𝓞 K) K y)))) ⊆ S₀ := by
@@ -436,9 +531,26 @@ namespace TauCeti.GaloisRep
 
 open ClassFieldTheory
 
-/-- **The tame product formula.** Let `L` be a totally complex number field containing a primitive
-`m`-th root of unity `ζ`, `Ω` an algebraic closure of `L` and `χ` a locally constant character of
-`Gal(Ω/L)` with values in an abelian group killed by `m`. Let `w i` be distinct places of `L` prime
+/-- Over a totally complex field `L`, no `L`-automorphism of `Ω` acts as complex conjugation for
+an embedding `Ω → ℂ`: it would make the embedding of `L` real. So the hypothesis `hreal` of
+`tameProductFormula` holds vacuously. -/
+theorem not_forall_apply_eq_conj_of_isTotallyComplex {L Ω : Type*} [Field L]
+    [IsTotallyComplex L] [Field Ω] [Algebra L Ω] (g : Ω ≃ₐ[L] Ω) (σ : Ω →+* ℂ) :
+    ¬∀ x, σ (g x) = conj (σ x) := by
+  intro h
+  let φ := σ.comp (algebraMap L Ω)
+  have hφ : ComplexEmbedding.IsReal φ := ComplexEmbedding.isReal_iff.mpr <| RingHom.ext fun a ↦ by
+    rw [ComplexEmbedding.conjugate_coe_eq]
+    change conj (σ (algebraMap L Ω a)) = σ (algebraMap L Ω a)
+    rw [← h, AlgEquiv.commutes]
+  exact InfinitePlace.not_isReal_iff_isComplex.mpr
+    (IsTotallyComplex.isComplex (InfinitePlace.mk φ)) ⟨φ, hφ, rfl⟩
+
+/-- **The tame product formula.** Let `L` be a number field containing a primitive `m`-th root of
+unity `ζ`, `Ω` an algebraic closure of `L` and `χ` a locally constant character of `Gal(Ω/L)` with
+values in an abelian group killed by `m`, trivial at every element acting as complex conjugation
+for some embedding `Ω → ℂ` (automatic for `L` totally complex,
+`not_forall_apply_eq_conj_of_isTotallyComplex`). Let `w i` be distinct places of `L` prime
 to `m`, with places `A i` of `Ω` above them, arithmetic Frobenius elements `φ i` and inertia
 elements `γ i` moving an `m`-th root of a uniformizer by `ζ`. Let `y ≠ 0` be a unit at every `w i`
 whose `m`-th roots are moved by `φ i` by `ζ ^ b i`. If at every other place `χ` is trivial on the
@@ -446,10 +558,12 @@ decomposition group, or on the inertia group with `y` a unit there, then
 `∑ i, b i • χ (γ i) = 0`. -/
 theorem tameProductFormula {L : Type} {Ω : Type*} [Field L] [NumberField L] [Field Ω]
     [Algebra L Ω] [Normal L Ω] [IsAlgClosed Ω] {m : ℕ} {ζ : L} (hζ : IsPrimitiveRoot ζ m)
-    [IsTotallyComplex L] {ι : Type*} [Fintype ι] (w : ι → HeightOneSpectrum (𝓞 L))
+    {ι : Type*} [Fintype ι] (w : ι → HeightOneSpectrum (𝓞 L))
     (A : ι → ValuationSubring Ω) (φ γ : ι → Ω ≃ₐ[L] Ω) {M : Type*} [AddCommGroup M]
     (χ : (Ω ≃ₐ[L] Ω) →* Multiplicative M) (y : L) (b : ι → ZMod m)
-    (hχ : IsLocallyConstant χ) (hM : ∀ a : M, m • a = 0) (hw : Function.Injective w)
+    (hχ : IsLocallyConstant χ) (hM : ∀ a : M, m • a = 0)
+    (hreal : ∀ g : Ω ≃ₐ[L] Ω, ∀ σ : Ω →+* ℂ, (∀ x, σ (g x) = conj (σ x)) → χ g = 1)
+    (hw : Function.Injective w)
     (hm : ∀ i, (m : 𝓞 L) ∉ (w i).asIdeal) (hA : ∀ i, (A i).LiesOver (w i))
     (hφ : ∀ i, (A i).IsFrob (Ω ≃ₐ[L] Ω) (Nat.card (𝓞 L ⧸ (w i).asIdeal)) (φ i))
     (hγ : ∀ i, γ i ∈ (A i).inertiaGroup (Ω ≃ₐ[L] Ω) ∧ ∃ π : L,
@@ -467,7 +581,7 @@ theorem tameProductFormula {L : Type} {Ω : Type*} [Field L] [NumberField L] [Fi
   let χc : (Ω ≃ₐ[L] Ω) →ₜ* Multiplicative M := ⟨χ, hχ.continuous⟩
   have : IsAlgClosure L Ω := ⟨inferInstance, inferInstance⟩
   let ψ : Ω ≃ₐ[L] AlgebraicClosure L := IsAlgClosure.equiv L Ω (AlgebraicClosure L)
-  have h := prod_lift_finiteIdeleArtinMap_eq_one χc ψ (Units.mk0 y hy0) (Finset.univ.image w)
+  have h := prod_lift_finiteIdeleArtinMap_eq_one χc ψ hreal (Units.mk0 y hy0) (Finset.univ.image w)
     fun v hv B hB ↦ hoff v (by simpa using hv) B hB
   rw [Finset.prod_image fun i _ j _ hij ↦ hw hij] at h
   have hfac (i : ι) : TopologicalAbelianization.lift
