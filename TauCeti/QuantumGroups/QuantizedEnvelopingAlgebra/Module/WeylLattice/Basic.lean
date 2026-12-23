@@ -13,7 +13,9 @@ import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.LinearIndependent.DividedPowerWord
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 import TauCeti.Order.CompactlyGenerated
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IntegralForm
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.GradedAlgebra.Generators
@@ -42,6 +44,10 @@ When `v` is not a root of unity:
   `n₁ α_(i₁) + ⋯ + nₖ α_(iₖ) = λ - μ` (`weylLatticeWeight_eq_span`). There are finitely many such
   words, as the simple roots are linearly independent, so `V_A(λ)_μ` is finitely generated
   (`fg_weylLatticeWeight`), and `V_A(λ)_λ = A v_λ` (`weylLatticeWeight_self`).
+
+The words in the divided powers of Kashiwara's generators `fᵢ = Fᵢ Kᵢ` on `v_λ` span `V_A(λ)` over
+`A` for every `v` (`restrictScalars_weylLattice_eq_span_normalizedF`), and those of weight `λ - μ`
+span `V_A(λ)_μ` when `v` is not a root of unity (`weylLatticeWeight_eq_span_normalizedF`).
 
 When `A → K` is injective, `V(λ)` and so each `V_A(λ)_μ` is torsion-free over `A`. When `K` is the
 field of fractions of `A`, `K ⊗_A V_A(λ) ≅ V(λ)` (`weylLatticeBaseChangeEquiv`). For every
@@ -295,6 +301,142 @@ theorem weylLatticeWeight_self (hv : IsGenericQuantumParameter v) :
       by rintro rfl; simp⟩
   rw [weylLatticeWeight_eq_span hv, h, Set.image_singleton]
   simp
+
+/-! ### Words in Kashiwara's divided powers `fᵢ^(n)` -/
+
+/-- On `v_λ`, the words in the `fᵢ^(n)` and in the `Fᵢ^(n)` agree up to a power of `v`, which is a
+unit of `ℤ[v, v⁻¹]`. -/
+private theorem exists_list_prod_normalizedF_smul_highestVector (l : List (ι × ℕ)) :
+    ∃ N : ℤ, (l.map fun p =>
+        quantumDividedPower (v ^ D.symmetrizer p.1) (normalizedF D v p.1) p.2).prod •
+          highestVector D v lam = (T N : ℤ[T;T⁻¹]) • (l.map fun p =>
+        quantumDividedPower (v ^ D.symmetrizer p.1) (f D v p.1) p.2).prod •
+          highestVector D v lam ∧
+      (l.map fun p => quantumDividedPower (v ^ D.symmetrizer p.1) (f D v p.1) p.2).prod •
+          highestVector D v lam = (T (-N) : ℤ[T;T⁻¹]) • (l.map fun p =>
+        quantumDividedPower (v ^ D.symmetrizer p.1) (normalizedF D v p.1) p.2).prod •
+          highestVector D v lam := by
+  obtain ⟨N, hN⟩ := exists_list_prod_quantumDividedPower_normalizedF_smul
+    (laurentParameter_ne_zero K) (highestVector_mem_weightSpace (D := D) (q := v) (lam := lam)) l
+  rw [← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul] at hN
+  exact ⟨N, hN, by rw [hN, smul_smul, ← T_add, neg_add_cancel, T_zero, one_smul]⟩
+
+/-- **`V_A(λ)_μ` is spanned by the words of weight `λ - μ` in the `fᵢ^(n)` on `v_λ`**, when `v` is
+not a root of unity. -/
+theorem weylLatticeWeight_eq_span_normalizedF (hv : IsGenericQuantumParameter v) (mu : X) :
+    weylLatticeWeight D K lam mu = Submodule.span ℤ[T;T⁻¹]
+      ((fun l : List (ι × ℕ) => (l.map fun p =>
+          quantumDividedPower (v ^ D.symmetrizer p.1) (normalizedF D v p.1) p.2).prod •
+            highestVector D v lam) ''
+        {l | (∀ p ∈ l, 0 < p.2) ∧ (l.map fun p => p.2 • D.root p.1).sum = lam - mu}) := by
+  rw [weylLatticeWeight_eq_span hv]
+  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
+  · rintro _ ⟨l, hl, rfl⟩
+    obtain ⟨N, -, hN⟩ :=
+      exists_list_prod_normalizedF_smul_highestVector (D := D) (K := K) (lam := lam) l
+    exact Set.mem_of_eq_of_mem hN (Submodule.smul_mem _ _ (Submodule.subset_span ⟨l, hl, rfl⟩))
+  · rintro _ ⟨l, hl, rfl⟩
+    obtain ⟨N, hN, -⟩ :=
+      exists_list_prod_normalizedF_smul_highestVector (D := D) (K := K) (lam := lam) l
+    exact Set.mem_of_eq_of_mem hN (Submodule.smul_mem _ _ (Submodule.subset_span ⟨l, hl, rfl⟩))
+
+/-! For every `v`, `V_A(λ)` is spanned by the words. -/
+
+/-- Let `S` be stable under the `Fⱼ^(n)` and the `[Kⱼ; c choose m]`, and let `Eᵢ^(a) w ∈ S` for
+every `a`. Then `Eᵢ^(a) Fⱼ^(b) w ∈ S` for all `a`, `j` and `b`. -/
+private theorem e_smul_cons_mem {S : Submodule ℤ[T;T⁻¹] (IrreducibleIntegrable D v lam)} (i : ι)
+    (p : ι × ℕ) (a : ℕ) {w w' : IrreducibleIntegrable D v lam}
+    (hw' : w' = quantumDividedPower (v ^ D.symmetrizer p.1) (f D v p.1) p.2 • w)
+    (hf : ∀ i n, ∀ x ∈ S, quantumDividedPower (v ^ D.symmetrizer i) (f D v i) n • x ∈ S)
+    (hT : ∀ i c m, ∀ x ∈ S,
+      toralBinomial D v (v ^ D.symmetrizer i) (D.simpleTorus i) c m • x ∈ S)
+    (he : ∀ a, quantumDividedPower (v ^ D.symmetrizer i) (e D v i) a • w ∈ S) :
+    quantumDividedPower (v ^ D.symmetrizer i) (e D v i) a • w' ∈ S := by
+  obtain ⟨j, b⟩ := p
+  rw [hw', ← mul_smul]
+  by_cases hij : i = j
+  · subst hij
+    by_cases hq : quantumFactorial (v ^ D.symmetrizer i) (max a b) = 0
+    · have h0 : quantumDividedPower (v ^ D.symmetrizer i) (e D v i) a *
+          quantumDividedPower (v ^ D.symmetrizer i) (f D v i) b = 0 := by
+        rcases max_choice a b with h | h <;> rw [h] at hq <;> simp [quantumDividedPower_def, hq]
+      rw [h0, zero_smul]
+      exact zero_mem S
+    · rw [quantumDividedPower_e_mul_quantumDividedPower_f i a b hq, Finset.sum_smul]
+      refine sum_mem fun t _ => ?_
+      rw [mul_smul, mul_smul]
+      exact hf _ _ _ (hT _ _ _ _ (he _))
+  · rw [quantumDividedPower_e_mul_quantumDividedPower_f_of_ne hij, mul_smul]
+    exact hf _ _ _ (he a)
+
+/-- For every `v`, `V_A(λ)` is contained in the `A`-span of the words in the `Fᵢ^(n)` on `v_λ`. -/
+private theorem weylLattice_le_span_word :
+    (weylLattice D K lam).restrictScalars ℤ[T;T⁻¹] ≤ Submodule.span ℤ[T;T⁻¹]
+      (Set.range fun l : List (ι × ℕ) => (l.map fun p =>
+        quantumDividedPower (v ^ D.symmetrizer p.1) (f D v p.1) p.2).prod •
+          highestVector D v lam) := by
+  set word := fun l : List (ι × ℕ) => (l.map fun p =>
+    quantumDividedPower (v ^ D.symmetrizer p.1) (f D v p.1) p.2).prod • highestVector D v lam
+  set S := Submodule.span ℤ[T;T⁻¹] (Set.range word)
+  have hcons (p : ι × ℕ) (l : List (ι × ℕ)) : word (p :: l) =
+      quantumDividedPower (v ^ D.symmetrizer p.1) (f D v p.1) p.2 • word l := by
+    simp only [word, List.map_cons, List.prod_cons, mul_smul]
+  have hS {x : U} (h : ∀ l, x • word l ∈ S) : ∀ w ∈ S, x • w ∈ S := fun w hw =>
+    (Submodule.image_span_subset ((DistribSMul.toLinearMap K _ x).restrictScalars ℤ[T;T⁻¹]) _ S).2
+      (Set.forall_mem_range.2 h) (Set.mem_image_of_mem _ hw)
+  have hscalar {x : U}
+      (h : ∀ mu, ∀ w ∈ weightSpace D v (IrreducibleIntegrable D v lam) mu,
+        ∃ a : ℤ[T;T⁻¹], x • w = a • w) : ∀ w ∈ S, x • w ∈ S := hS fun l => by
+    obtain ⟨a, ha⟩ := h _ _ (list_prod_quantumDividedPower_f_smul_mem_weightSpace
+      highestVector_mem_weightSpace (fun i => v ^ D.symmetrizer i) l)
+    exact Set.mem_of_eq_of_mem ha (S.smul_mem a (Submodule.subset_span ⟨l, rfl⟩))
+  have hf (i : ι) (n : ℕ) := hS (x := quantumDividedPower (v ^ D.symmetrizer i) (f D v i) n)
+    fun l => Submodule.subset_span ⟨(i, n) :: l, hcons (i, n) l⟩
+  have hsimple (i : ι) (c : ℤ) (m : ℕ) :
+      ∀ w ∈ S, toralBinomial D v (v ^ D.symmetrizer i) (D.simpleTorus i) c m • w ∈ S :=
+    hscalar fun _ _ hw => by
+      rw [D.simpleTorus_def]
+      exact (exists_toralBinomial_pow_smul_eq hw (D.symmetrizer i) (D.coroot i) c m).imp
+        fun a ha => ha.trans (algebraMap_smul K a _)
+  have htorus {x : U} (hx : x ∈ integralFormTorus D K) :=
+    hscalar (x := x) fun _ _ hw => (exists_smul_eq_of_mem_integralFormTorus hw hx).imp
+      fun a ha => ha.trans (algebraMap_smul K a _)
+  -- For the `Eᵢ^(a)` use Lusztig's formula for `Eᵢ^(a) Fᵢ^(b)`. It needs `[max(a, b)]! ≠ 0`, and
+  -- otherwise `Eᵢ^(a) = 0` or `Fᵢ^(b) = 0`.
+  have he (i : ι) (a : ℕ) (l : List (ι × ℕ)) :
+      quantumDividedPower (v ^ D.symmetrizer i) (e D v i) a • word l ∈ S := by
+    induction l generalizing a with
+    | nil =>
+      cases a with
+      | zero => simpa using Submodule.subset_span (Set.mem_range_self (f := word) [])
+      | succ a => simp [word, quantumDividedPower_e_succ_smul_eq_zero (e_smul_highestVector i)]
+    | cons p l ih => exact e_smul_cons_mem i p a (hcons p l) hf hsimple ih
+  intro w hw
+  obtain ⟨x, hx, rfl⟩ := mem_weylLattice_iff.mp hw
+  exact smul_mem_of_mem_integralForm S ((integralFormGenerators_subset_iff D K).mpr
+    ⟨fun i n => hS (he i n), hf, fun y => htorus (k_mem_integralFormTorus D y),
+      fun i n => by rw [simpleToralBinomial_def]; exact hsimple i 0 n,
+      fun y c n => htorus (toralBinomial_mem_integralFormTorus D y c n)⟩) hx
+    (Submodule.subset_span ⟨[], by simp [word]⟩)
+
+variable (D K lam) in
+/-- **`V_A(λ)` is spanned by the words in the `fᵢ^(n)` on `v_λ`** over `A = ℤ[v, v⁻¹]`, for
+every `v`. -/
+theorem restrictScalars_weylLattice_eq_span_normalizedF :
+    (weylLattice D K lam).restrictScalars ℤ[T;T⁻¹] = Submodule.span ℤ[T;T⁻¹]
+      (Set.range fun l : List (ι × ℕ) => (l.map fun p =>
+        quantumDividedPower (v ^ D.symmetrizer p.1) (normalizedF D v p.1) p.2).prod •
+          highestVector D v lam) := by
+  refine le_antisymm (weylLattice_le_span_word.trans (Submodule.span_le.2 ?_))
+    (Submodule.span_le.2 ?_)
+  · rintro _ ⟨l, rfl⟩
+    obtain ⟨N, -, hN⟩ :=
+      exists_list_prod_normalizedF_smul_highestVector (D := D) (K := K) (lam := lam) l
+    exact Set.mem_of_eq_of_mem hN (Submodule.smul_mem _ _ (Submodule.subset_span ⟨l, rfl⟩))
+  · rintro _ ⟨l, rfl⟩
+    refine smul_mem_weylLattice (list_prod_mem fun x hx => ?_) highestVector_mem_weylLattice
+    obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
+    exact quantumDividedPower_normalizedF_mem_integralForm _ _
 
 /-! ### The weight grading -/
 
