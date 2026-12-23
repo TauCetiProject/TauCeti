@@ -306,6 +306,32 @@ theorem mem_nullOrthogonal_iff (x : L) :
   rw [nullOrthogonal, LinearMap.BilinForm.orthogonal, Submodule.orthogonalBilin_span_singleton,
     LinearMap.mem_ker, L.isSymm_integralForm.eq]
 
+/-- An isometry rotating the components fixes their sum. -/
+theorem carrierEquiv_nullClass_of_rotation (g : Isometry L L) {k : ZMod n}
+    (hg : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k)) :
+    g.carrierEquiv C.nullClass = C.nullClass := by
+  simp only [C.nullClass_def, map_sum, hg]
+  exact Equiv.sum_comp (Equiv.addRight k) C.comp
+
+/-- An isometry fixing the null class has displacement perpendicular to it. -/
+theorem carrierEquiv_sub_mem_nullOrthogonal_of_map_nullClass_eq (g : Isometry L L)
+    (hδ : g.carrierEquiv C.nullClass = C.nullClass) (x : L) :
+    g.carrierEquiv x - x ∈ L.integralForm.orthogonal (ℤ ∙ C.nullClass) := by
+  rw [← C.nullOrthogonal_def, mem_nullOrthogonal_iff, map_sub, LinearMap.sub_apply, sub_eq_zero]
+  simpa only [hδ] using g.carrierEquiv_map_integralForm x C.nullClass
+
+/-- Rotating the components translates the first moment of the intersection numbers by the
+rotation index times the intersection with the null class. -/
+theorem sum_mul_integralForm_carrierEquiv_of_rotation (g : Isometry L L) {k : ZMod n}
+    (hg : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k)) (x : L) :
+    ∑ i : ZMod n, i * (L.integralForm (C.comp i) (g.carrierEquiv x) : ZMod n) =
+      (∑ i : ZMod n, i * (L.integralForm (C.comp i) x : ZMod n)) +
+        k * (L.integralForm C.nullClass x : ZMod n) := by
+  rw [← Equiv.sum_comp (Equiv.addRight k)]
+  simp only [Equiv.coe_addRight, ← hg, g.carrierEquiv_map_integralForm, add_mul,
+    Finset.sum_add_distrib, ← Finset.mul_sum, C.nullClass_def, map_sum, LinearMap.sum_apply,
+    Int.cast_sum]
+
 /-- A vector lies in `K = M^⊥` iff it pairs to zero with every cycle component `D_i`. -/
 @[simp]
 theorem mem_cycleOrthogonal_iff (x : L) :
