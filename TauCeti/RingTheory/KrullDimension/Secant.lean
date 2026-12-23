@@ -193,14 +193,8 @@ theorem IsSecant.eq_nil_of_supportDim_nonpos [Module.Finite R M] {rs : List R} (
     obtain ⟨hr, hlt, -⟩ := (isSecant_cons_iff r rs).1 h
     rcases subsingleton_or_nontrivial M with _ | _
     · simp [supportDim_eq_bot_of_subsingleton] at hlt
-    · have := nontrivial_quotSMulTop_of_mem_maximalIdeal M hr
-      have hbot : supportDim R (QuotSMulTop r M) = ⊥ := by
-        induction h : supportDim R (QuotSMulTop r M) using WithBot.recBotCoe with
-        | bot => rfl
-        | coe n =>
-          rw [h] at hlt
-          exact absurd (WithBot.coe_lt_coe.1 (hlt.trans_le hM)) (zero_le (a := n)).not_gt
-      exact absurd hbot ((supportDim_ne_bot_iff_nontrivial R _).2 this)
+    · exact absurd (WithBot.lt_zero_iff_eq_bot.1 (hlt.trans_le hM))
+        ((supportDim_ne_bot_iff_nontrivial R _).2 (nontrivial_quotSMulTop_of_mem_maximalIdeal M hr))
 
 section Noetherian
 

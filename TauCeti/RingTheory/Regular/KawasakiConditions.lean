@@ -42,6 +42,8 @@ statement names `r_{s'}` instead, a misprint).
 
 ## Main results
 
+* `TauCeti.KawasakiConditions.of_two_le_length`: builds the conditions from clause (ii) for
+  `s ≥ 2` only, using `TauCeti.torsionBy_eq_torsionBySet_of_length_le_one` for `s ≤ 1`.
 * `TauCeti.kawasakiConditions_nil`, `TauCeti.KawasakiConditions.of_subsingleton`: the empty list
   satisfies the conditions on every module, and every list satisfies them on the zero module.
 * `LinearEquiv.kawasakiConditions_iff`: the conditions are invariant under linear equivalence.
@@ -106,6 +108,48 @@ structure KawasakiConditions (rs : List R) : Prop where
           IsSMulRegular (prefixQuotient M bs ⧸
             (prefixProduct rs rs.length ^ n • ⊤ : Submodule R (prefixQuotient M bs))) b
 
+omit [IsLocalRing R] in
+/-- For a list of length at most one, clause (ii) of Kawasaki's conditions holds automatically:
+`I₀ = R`, so `M ⧸ I₀ⁿ M` is zero and all its torsion submodules coincide. -/
+theorem torsionBy_eq_torsionBySet_of_length_le_one {rs : List R} (hrs : rs.length ≤ 1) (n : ℕ)
+    (a : R) (s : Set R) :
+    torsionBy R (M ⧸ (prefixProduct rs (rs.length - 1) ^ n • ⊤ : Submodule R M)) a =
+      torsionBySet R (M ⧸ (prefixProduct rs (rs.length - 1) ^ n • ⊤ : Submodule R M)) s := by
+  have : Subsingleton (M ⧸ (prefixProduct rs (rs.length - 1) ^ n • ⊤ : Submodule R M)) := by
+    simp [Nat.sub_eq_zero_of_le hrs, Ideal.top_pow]
+  exact Subsingleton.elim _ _
+
+/-- Builds `KawasakiConditions M rs` from clause (ii) for `s ≥ 2` only, as Česnavičius states
+it: for `s ≤ 1` clause (ii) holds by `TauCeti.torsionBy_eq_torsionBySet_of_length_le_one`. -/
+theorem KawasakiConditions.of_two_le_length {rs : List R}
+    (h₁ : ∀ as : List R, IsSecant (prefixQuotient M rs) as →
+      IsDSequence (prefixQuotient M as) rs.reverse)
+    (h₂ : 2 ≤ rs.length → ∀ as : List R, IsSecant (prefixQuotient M rs) as →
+      ∀ r : R, rs.getLast? = some r → ∀ m n : ℕ, 0 < m → 0 < n →
+        torsionBy R (prefixQuotient M as ⧸
+            (prefixProduct rs (rs.length - 1) ^ n • ⊤ : Submodule R (prefixQuotient M as)))
+            (r ^ m) =
+          torsionBySet R (prefixQuotient M as ⧸
+            (prefixProduct rs (rs.length - 1) ^ n • ⊤ : Submodule R (prefixQuotient M as)))
+            (Ideal.ofList rs))
+    (h₃ : ∀ (bs : List R) (b : R), IsSecant (prefixQuotient M rs) (bs ++ [b]) →
+      IsSMulRegular (prefixQuotient (prefixQuotient M bs) rs) b →
+        IsSMulRegular (prefixQuotient M bs) b ∧ ∀ n : ℕ, 0 < n →
+          IsSMulRegular (prefixQuotient M bs ⧸
+            (prefixProduct rs rs.length ^ n • ⊤ : Submodule R (prefixQuotient M bs))) b) :
+    KawasakiConditions M rs where
+  isDSequence_reverse_prefixQuotient := h₁
+  torsionBy_pow_eq_torsionBySet as has r hr m n hm hn :=
+    if hlen : 2 ≤ rs.length then h₂ hlen as has r hr m n hm hn
+    else torsionBy_eq_torsionBySet_of_length_le_one (by omega) n _ _
+  isSMulRegular_of_isSMulRegular_prefixQuotient := h₃
+
+omit [IsLocalRing R] in
+/-- A linear equivalence `M ≃ N` induces `M ⧸ J M ≃ N ⧸ J N`. -/
+private noncomputable def quotientSMulTopCongr (J : Ideal R) (e : M ≃ₗ[R] N) :
+    (M ⧸ (J • ⊤ : Submodule R M)) ≃ₗ[R] N ⧸ (J • ⊤ : Submodule R N) :=
+  Submodule.Quotient.equiv _ _ e (by rw [map_smul'', Submodule.map_top, LinearEquiv.range])
+
 /-- The common transfer argument behind invariance under linear equivalence and robustness: if
 each auxiliary list `bs` for `N` corresponds to the auxiliary list `pre ++ bs` for `M`, with
 `M ⧸ (pre ++ bs) M ≃ N ⧸ (bs) N`, then Kawasaki's conditions pass from `M` to `N`. -/
@@ -117,8 +161,7 @@ private theorem KawasakiConditions.of_append_equiv {rs pre : List R}
   isDSequence_reverse_prefixQuotient bs hbs :=
     ((e bs).isDSequence_congr _).1 (h.isDSequence_reverse_prefixQuotient _ (hsec bs hbs))
   torsionBy_pow_eq_torsionBySet bs hbs r hr m n hm hn :=
-    ((Submodule.Quotient.equiv _ _ (e bs) (by rw [map_smul'', Submodule.map_top,
-      LinearEquiv.range])).torsionBy_eq_torsionBySet_iff _ _).1
+    ((quotientSMulTopCongr _ (e bs)).torsionBy_eq_torsionBySet_iff _ _).1
         (h.torsionBy_pow_eq_torsionBySet _ (hsec bs hbs) r hr m n hm hn)
   isSMulRegular_of_isSMulRegular_prefixQuotient bs b hbs hreg := by
     have hsec' : IsSecant (prefixQuotient M rs) ((pre ++ bs) ++ [b]) := by
@@ -127,8 +170,7 @@ private theorem KawasakiConditions.of_append_equiv {rs pre : List R}
     obtain ⟨h₁, h₂⟩ := h.isSMulRegular_of_isSMulRegular_prefixQuotient (pre ++ bs) b hsec'
       (((prefixQuotient.congr rs (e bs)).isSMulRegular_congr b).2 hreg)
     refine ⟨((e bs).isSMulRegular_congr b).1 h₁, fun n hn ↦ ?_⟩
-    exact ((Submodule.Quotient.equiv _ _ (e bs)
-      (by rw [map_smul'', Submodule.map_top, LinearEquiv.range])).isSMulRegular_congr b).1 (h₂ n hn)
+    exact ((quotientSMulTopCongr _ (e bs)).isSMulRegular_congr b).1 (h₂ n hn)
 
 /-- Kawasaki's conditions are invariant under linear equivalence of modules. -/
 theorem _root_.LinearEquiv.kawasakiConditions_iff (e : M ≃ₗ[R] N) {rs : List R} :
@@ -179,8 +221,7 @@ theorem KawasakiConditions.isSMulRegular_quotient_prefixProduct_pow {rs : List R
     (h : KawasakiConditions M rs) {b : R} (hb : IsSecant (prefixQuotient M rs) [b])
     (hreg : IsSMulRegular (prefixQuotient M rs) b) {n : ℕ} (hn : 0 < n) :
     IsSMulRegular (M ⧸ (prefixProduct rs rs.length ^ n • ⊤ : Submodule R M)) b :=
-  ((Submodule.Quotient.equiv _ _ (prefixQuotient.nilEquiv M)
-      (by rw [map_smul'', Submodule.map_top, LinearEquiv.range])).isSMulRegular_congr b).1
+  ((quotientSMulTopCongr _ (prefixQuotient.nilEquiv M)).isSMulRegular_congr b).1
     ((h.isSMulRegular_of_isSMulRegular_prefixQuotient [] b hb
       (((prefixQuotient.congr rs (prefixQuotient.nilEquiv M)).isSMulRegular_congr b).2
         hreg)).2 n hn)
@@ -225,11 +266,7 @@ theorem kawasakiConditions_iff_of_supportDim_nonpos {rs : List R}
           torsionBySet R (M ⧸ (prefixProduct rs (rs.length - 1) ^ n • ⊤ : Submodule R M))
             (Ideal.ofList rs) := by
   -- The quotient of `M ⧸ () M` by `J` is the quotient of `M` by `J`.
-  let e (J : Ideal R) :
-      (prefixQuotient M ([] : List R) ⧸ (J • ⊤ : Submodule R (prefixQuotient M ([] : List R))))
-        ≃ₗ[R] M ⧸ (J • ⊤ : Submodule R M) :=
-    Submodule.Quotient.equiv _ _ (prefixQuotient.nilEquiv M)
-      (by rw [map_smul'', Submodule.map_top, LinearEquiv.range])
+  let e (J : Ideal R) := quotientSMulTopCongr J (prefixQuotient.nilEquiv M)
   refine ⟨fun h ↦ ⟨h.isDSequence_reverse, fun r hr m n hm hn ↦
       ((e _).torsionBy_eq_torsionBySet_iff _ _).1
         (h.torsionBy_pow_eq_torsionBySet [] .nil r hr m n hm hn)⟩, fun ⟨hd, ht⟩ ↦ ?_⟩
@@ -247,11 +284,7 @@ theorem kawasakiConditions_singleton_iff_of_supportDim_nonpos {r : R}
     KawasakiConditions M [r] ↔ ∀ x : M, r • r • x = 0 → r • x = 0 := by
   rw [kawasakiConditions_iff_of_supportDim_nonpos hr, List.reverse_singleton,
     isDSequence_singleton_iff, and_iff_left_iff_imp]
-  -- The torsion clause concerns `M ⧸ I₀ⁿ M`, which is zero since `I₀ = R`.
-  intro _ _ _ _ n _ _
-  have : Subsingleton (M ⧸ (prefixProduct [r] ([r].length - 1) ^ n • ⊤ : Submodule R M)) := by
-    simp [Ideal.top_pow]
-  exact Subsingleton.elim _ _
+  exact fun _ _ _ _ n _ _ ↦ torsionBy_eq_torsionBySet_of_length_le_one le_rfl n _ _
 
 end Finite
 
