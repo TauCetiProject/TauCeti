@@ -532,24 +532,9 @@ theorem _root_.QuadraticMap.Nondegenerate.nondegenerate_restrict_orthogonal_span
     {Q : QuadraticForm K V} (hQ : Q.Nondegenerate)
     {x y : V} (hxQ : Q x = 0) (hyQ : Q y = 0) (hxy : polar Q x y = 1) :
     (Q.restrict
-      (LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span K {x, y}))).Nondegenerate := by
-  set W := LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span K {x, y})
-  -- The polar form of the restriction to `W` has its kernel in that of `Q`: a vector of `W` is
-  -- orthogonal to the plane, and the plane and `W` span the space.
-  have hker : (Q.restrict W).polarBilin.ker.map W.subtype ≤ Q.polarBilin.ker := by
-    rintro _ ⟨v, hv, rfl⟩
-    refine LinearMap.ext fun z ↦ ?_
-    obtain ⟨a, ha, c, hc, rfl⟩ := Submodule.mem_sup.mp <|
-      (QuadraticForm.isCompl_span_pair_orthogonal_of_polar_eq_one hxQ hyQ hxy).sup_eq_top.ge
-        (Submodule.mem_top (x := z))
-    have ha' : polar Q v a = 0 := (polar_comm Q v a).trans (v.property a ha)
-    have hc' : polar Q v c = 0 := LinearMap.congr_fun hv ⟨c, hc⟩
-    simp [polar_add_right, ha', hc']
-  refine ⟨eq_bot_iff.2 fun v hv ↦ ?_, ?_⟩
-  · have hrad : (v : V) ∈ Q.radical := ⟨hv.1, hker ⟨v, hv.2, rfl⟩⟩
-    simpa [hQ.radical_eq_bot] using hrad
-  · rw [(Submodule.equivMapOfInjective _ W.subtype_injective _).rank_eq]
-    exact (Submodule.rank_mono hker).trans hQ.rank_rad_polar_le
+      (LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span K {x, y}))).Nondegenerate :=
+  hQ.nondegenerate_restrict_orthogonal_of_sup_eq_top
+    (QuadraticForm.isCompl_span_pair_orthogonal_of_polar_eq_one hxQ hyQ hxy).sup_eq_top
 
 /-- Over a field in which two is invertible, every finite-dimensional nondegenerate isotropic
 quadratic form splits as the orthogonal sum of a hyperbolic plane and a nondegenerate diagonal
