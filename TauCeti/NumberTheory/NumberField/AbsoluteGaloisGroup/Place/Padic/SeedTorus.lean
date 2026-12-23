@@ -72,5 +72,3 @@ theorem aeval_seedTorus_eq_zero_of_row_frame (L : PadicPlaceEmbedding ℓ A)
     AddMonoidAlgebra.single_mul_single, add_zero, one_mul]
 
 end TauCeti.GaloisRep
-
-#lint only simpNF unusedArguments

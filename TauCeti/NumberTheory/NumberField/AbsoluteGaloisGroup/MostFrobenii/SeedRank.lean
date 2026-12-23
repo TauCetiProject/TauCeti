@@ -63,5 +63,3 @@ theorem card_eq_and_eventually_charpoly_eq_of_hasNoSmallRelations
   simpa [hc] using hy.1
 
 end TauCeti.GaloisRep
-
-#lint only simpNF unusedArguments

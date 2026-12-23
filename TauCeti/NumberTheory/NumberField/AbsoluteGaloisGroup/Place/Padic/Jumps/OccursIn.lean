@@ -71,5 +71,3 @@ theorem JumpsRelAt.hasJumpsAt_of_nodup_of_card_eq_finrank [NumberField K]
   rwa [hc]
 
 end TauCeti.GaloisRep
-
-#lint only simpNF unusedArguments
