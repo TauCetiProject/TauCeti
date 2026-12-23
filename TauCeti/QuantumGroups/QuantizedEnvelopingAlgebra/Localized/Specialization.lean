@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Localized.Triangular
 
-import TauCeti.RingTheory.TensorProduct.AlgEquiv
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -38,11 +38,18 @@ identify it with the identity of `L ⊗ f_R ⊗ R[Y] ⊗ f_R`.
   `R → L`.
 * `localizedFormSpecialize_localizedTriangularEquiv`: the specialization map is compatible with
   the triangular decompositions.
+* `localizedFormSpecialize_inclusion_localizedFormPositive`,
+  `localizedFormSpecialize_inclusion_localizedFormNegative`: the specialization map restricts to
+  the specialization maps of `U_R⁺` and `U_R⁻`.
 
 ## References
 
+* T. Tanisaki, *Characters of integrable highest weight modules over a quantum group*,
+  arXiv:1506.00826, §3: the specialization of the localized form at every element of
+  a field that is not a root of unity. There the specialization is the definition of the algebra
+  over the field; here it is compared with the quantized enveloping algebra over that field.
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
-  Chapter 3 and §33.1.
+  §3.2, for the triangular decomposition over a field.
 -/
 
 public section
@@ -72,43 +79,32 @@ local notation "U'" => QuantizedEnvelopingAlgebra D
 
 /-- The map `f_R → U_R`, `θᵢ ↦ Eᵢ`. -/
 private def positiveToForm : H₀ →ₐ[𝓡] localizedForm D K :=
-  (localizedPositiveHalf D K).codRestrict _ fun x =>
-    localizedFormPositive_le_localizedForm D K (range_localizedPositiveHalf D K ▸ ⟨x, rfl⟩)
+  (localizedPositiveHalf D K).codRestrict _ (localizedPositiveHalf_mem_localizedForm D K)
 
 /-- The map `f_R → U_R`, `θᵢ ↦ Fᵢ`. -/
 private def negativeToForm : H₀ →ₐ[𝓡] localizedForm D K :=
-  (localizedNegativeHalf D K).codRestrict _ fun x =>
-    localizedFormNegative_le_localizedForm D K (range_localizedNegativeHalf D K ▸ ⟨x, rfl⟩)
+  (localizedNegativeHalf D K).codRestrict _ (localizedNegativeHalf_mem_localizedForm D K)
 
 /-- The map `R[Y] → U_R`, `e_y ↦ K_y`. -/
 private def torusToForm : AddMonoidAlgebra 𝓡 Y →ₐ[𝓡] localizedForm D K :=
-  (localizedTorusAlgHom D K).codRestrict _ fun a =>
-    localizedFormTorus_le_localizedForm D K (range_localizedTorusAlgHom D K ▸ ⟨a, rfl⟩)
+  (localizedTorusAlgHom D K).codRestrict _ (localizedTorusAlgHom_mem_localizedForm D K)
+
+private theorem coe_positiveToForm (x : H₀) :
+    (positiveToForm D K x : U) = localizedPositiveHalf D K x := AlgHom.coe_codRestrict ..
+
+private theorem coe_negativeToForm (x : H₀) :
+    (negativeToForm D K x : U) = localizedNegativeHalf D K x := AlgHom.coe_codRestrict ..
+
+private theorem coe_torusToForm (a : AddMonoidAlgebra 𝓡 Y) :
+    (torusToForm D K a : U) = localizedTorusAlgHom D K a := AlgHom.coe_codRestrict ..
 
 private theorem positiveToForm_generator (i : ι) :
     positiveToForm D K (halfGenerator χ₀ h₀ i) = ⟨e D v i, e_mem_localizedForm D K i⟩ :=
-  Subtype.ext (localizedPositiveHalf_generator D K i)
+  Subtype.ext ((coe_positiveToForm D K _).trans (localizedPositiveHalf_generator D K i))
 
 private theorem negativeToForm_generator (i : ι) :
     negativeToForm D K (halfGenerator χ₀ h₀ i) = ⟨f D v i, f_mem_localizedForm D K i⟩ :=
-  Subtype.ext (localizedNegativeHalf_generator D K i)
-
-variable {D L} in
-/-- If a map out of the half algebra over `R` sends the generators to `x`, then the radical of
-Lusztig's form over `L` vanishes on `x`. -/
-private theorem lift_eq_zero_of_mem_halfRadical {A : Type*} [Ring A] [Algebra 𝓡 A] [Algebra L A]
-    [IsScalarTower 𝓡 L A] (φ : H₀ →ₐ[𝓡] A) {x : ι → A}
-    (hφ : ∀ i, φ (halfGenerator χ₀ h₀ i) = x i) {r : FreeAlgebra L ι}
-    (hr : r ∈ halfRadical (cartanBraiding D q)) : FreeAlgebra.lift L x r = 0 := by
-  let g : Half (cartanBraiding D q) (cartanBraiding_symm D q) →ₐ[L] A :=
-    (AlgHom.liftEquiv 𝓡 L _ _ φ).comp (isBaseChange_halfSpecialize D L).algEquiv.symm.toAlgHom
-  have hg : g.comp (halfMk _ (cartanBraiding_symm D q)) = FreeAlgebra.lift L x := by
-    refine FreeAlgebra.hom_ext (funext fun i => ?_)
-    have hi : (isBaseChange_halfSpecialize D L).algEquiv.symm
-        (halfGenerator _ (cartanBraiding_symm D q) i) = 1 ⊗ₜ halfGenerator χ₀ h₀ i := by
-      rw [← halfSpecialize_generator D L i, IsBaseChange.algEquiv_symm_apply]
-    simp [g, hi, hφ]
-  rw [← hg, AlgHom.comp_apply, (halfMk_eq_zero_iff _ _ r).2 hr, map_zero]
+  Subtype.ext ((coe_negativeToForm D K _).trans (localizedNegativeHalf_generator D K i))
 
 /-- The generators `1 ⊗ Eᵢ`, `1 ⊗ Fᵢ` and `1 ⊗ K_y` of `L ⊗ U_R` satisfy the relations of the
 quantized enveloping algebra over `L`. -/
@@ -124,15 +120,15 @@ private def tensorTuple : GeneratorTuple D q (L ⊗[𝓡] localizedForm D K) :=
       rw [← map_mul]
       exact congrArg j (Subtype.ext (k_mul_k D v y z))
     conjugate_e := fun y i => by
-      rw [← map_mul, ← map_mul, ← algebraMap_parameter_zpow, algebraMap_smul, ← map_smul]
+      rw [← map_mul, ← map_mul, ← map_units_zpow (algebraMap 𝓡 L), algebraMap_smul, ← map_smul]
       refine congrArg j (Subtype.ext ?_)
       have h := k_mul_e_mul_k_neg D v y i
-      rwa [← algebraMap_parameter_zpow, algebraMap_smul] at h
+      rwa [← map_units_zpow (algebraMap 𝓡 K), algebraMap_smul] at h
     conjugate_f := fun y i => by
-      rw [← map_mul, ← map_mul, ← algebraMap_parameter_zpow, algebraMap_smul, ← map_smul]
+      rw [← map_mul, ← map_mul, ← map_units_zpow (algebraMap 𝓡 L), algebraMap_smul, ← map_smul]
       refine congrArg j (Subtype.ext ?_)
       have h := k_mul_f_mul_k_neg D v y i
-      rwa [← algebraMap_parameter_zpow, algebraMap_smul] at h
+      rwa [← map_units_zpow (algebraMap 𝓡 K), algebraMap_smul] at h
     commutator_self := fun i => by
       rw [← map_mul, ← map_mul, ← map_sub, ← map_sub,
         ← algebraMap_inv_parameter_pow_sub_inv (D.symmetrizer_pos i), algebraMap_smul, ← map_smul]
@@ -183,7 +179,7 @@ private theorem lift_localizedTorusAlgHom (a : AddMonoidAlgebra 𝓡 Y) :
     refine AddMonoidAlgebra.algHom_ext (fun y => ?_) (Subsingleton.elim _ _)
     have hy : torusToForm D K (AddMonoidAlgebra.single y 1) =
         ⟨k D v y, k_mem_localizedForm D K y⟩ :=
-      Subtype.ext (by simp [torusToForm, localizedTorusAlgHom_apply])
+      Subtype.ext ((coe_torusToForm D K _).trans (localizedTorusAlgHom_single_one D K y))
     simp [localizedTorusAlgHom_apply, tensorTuple_k, hy]
   exact DFunLike.congr_fun h a
 
@@ -199,9 +195,7 @@ private theorem lift_localizedTriangularMap (t : H₀ ⊗[𝓡] (AddMonoidAlgebr
     refine TensorProduct.ext_threefold' fun x a z => ?_
     have hK : localizedTriangularEquiv D K (x ⊗ₜ (a ⊗ₜ z)) =
         negativeToForm D K x * (torusToForm D K a * positiveToForm D K z) :=
-      Subtype.ext (by
-        rw [coe_localizedTriangularEquiv, localizedTriangularMap_tmul]
-        rfl)
+      Subtype.ext (by simp [coe_negativeToForm, coe_torusToForm, coe_positiveToForm])
     simp [hK, lift_localizedPositiveHalf, lift_localizedNegativeHalf, lift_localizedTorusAlgHom]
   exact DFunLike.congr_fun h t
 
@@ -226,12 +220,14 @@ def localizedFormSpecialize : localizedForm D K →ₐ[𝓡] U' :=
   ((localizedFormBaseChangeEquiv D K L).toAlgHom.restrictScalars 𝓡).comp
     Algebra.TensorProduct.includeRight
 
+private theorem localizedFormSpecialize_apply (u : localizedForm D K) :
+    localizedFormSpecialize D K L u = localizedFormBaseChangeEquiv D K L (1 ⊗ₜ u) := (rfl)
+
 /-- The isomorphism `L ⊗_R U_R ≃ U_L` is the linear extension of the specialization map. -/
 @[simp]
 theorem localizedFormBaseChangeEquiv_tmul (a : L) (u : localizedForm D K) :
     localizedFormBaseChangeEquiv D K L (a ⊗ₜ u) = a • localizedFormSpecialize D K L u := by
-  rw [← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul, smul_eq_mul, mul_one]
-  rfl
+  rw [localizedFormSpecialize_apply, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 /-- `U_L` is the scalar extension of `U_R` along `R → L`. -/
 theorem isBaseChange_localizedFormSpecialize :
@@ -252,6 +248,84 @@ theorem localizedFormSpecialize_f (i : ι) :
 theorem localizedFormSpecialize_k (y : Y) :
     localizedFormSpecialize D K L ⟨k D v y, k_mem_localizedForm D K y⟩ = k D q y :=
   (localizedFormBaseChangeEquiv_eq_iff D K L _ _).2 (by simp [tensorTuple_k])
+
+/-- The specialization map is compatible with the maps from the half algebra to the positive
+parts. -/
+@[simp]
+theorem localizedFormSpecialize_localizedPositiveHalf (x : H₀)
+    (hx : localizedPositiveHalf D K x ∈ localizedForm D K) :
+    localizedFormSpecialize D K L ⟨localizedPositiveHalf D K x, hx⟩ =
+      localizedPositiveHalf D L x := by
+  rw [localizedFormSpecialize_apply, localizedFormBaseChangeEquiv_eq_iff,
+    lift_localizedPositiveHalf]
+  exact congrArg _ (Subtype.ext (coe_positiveToForm D K x).symm)
+
+/-- The specialization map is compatible with the maps from the half algebra to the negative
+parts. -/
+@[simp]
+theorem localizedFormSpecialize_localizedNegativeHalf (x : H₀)
+    (hx : localizedNegativeHalf D K x ∈ localizedForm D K) :
+    localizedFormSpecialize D K L ⟨localizedNegativeHalf D K x, hx⟩ =
+      localizedNegativeHalf D L x := by
+  rw [localizedFormSpecialize_apply, localizedFormBaseChangeEquiv_eq_iff,
+    lift_localizedNegativeHalf]
+  exact congrArg _ (Subtype.ext (coe_negativeToForm D K x).symm)
+
+/-- The specialization map is compatible with the maps from `R[Y]` to the toral parts. -/
+@[simp]
+theorem localizedFormSpecialize_localizedTorusAlgHom (a : AddMonoidAlgebra 𝓡 Y)
+    (ha : localizedTorusAlgHom D K a ∈ localizedForm D K) :
+    localizedFormSpecialize D K L ⟨localizedTorusAlgHom D K a, ha⟩ =
+      localizedTorusAlgHom D L a := by
+  rw [localizedFormSpecialize_apply, localizedFormBaseChangeEquiv_eq_iff,
+    lift_localizedTorusAlgHom]
+  exact congrArg _ (Subtype.ext (coe_torusToForm D K a).symm)
+
+/-- The specialization map of `U_R` restricts to that of `U_R⁺`. -/
+@[simp]
+theorem localizedFormSpecialize_inclusion_localizedFormPositive (u : localizedFormPositive D K) :
+    localizedFormSpecialize D K L
+        (Subalgebra.inclusion (localizedFormPositive_le_localizedForm D K) u) =
+      localizedFormPositiveSpecialize D K L u := by
+  obtain ⟨u, hu⟩ := u
+  obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).1 (range_localizedPositiveHalf D K ▸ hu)
+  rw [localizedFormPositiveSpecialize_localizedPositiveHalf, Subalgebra.inclusion_mk,
+    localizedFormSpecialize_localizedPositiveHalf, localizedPositiveHalf_apply]
+
+/-- The specialization map of `U_R` restricts to that of `U_R⁻`. -/
+@[simp]
+theorem localizedFormSpecialize_inclusion_localizedFormNegative (u : localizedFormNegative D K) :
+    localizedFormSpecialize D K L
+        (Subalgebra.inclusion (localizedFormNegative_le_localizedForm D K) u) =
+      localizedFormNegativeSpecialize D K L u := by
+  obtain ⟨u, hu⟩ := u
+  obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).1 (range_localizedNegativeHalf D K ▸ hu)
+  rw [localizedFormNegativeSpecialize_localizedNegativeHalf, Subalgebra.inclusion_mk,
+    localizedFormSpecialize_localizedNegativeHalf, localizedNegativeHalf_apply]
+
+/-- The inverse of `L ⊗_R U_R ≃ U_L` sends the specialization of `u` to `1 ⊗ u`. -/
+@[simp]
+theorem localizedFormBaseChangeEquiv_symm_localizedFormSpecialize (u : localizedForm D K) :
+    (localizedFormBaseChangeEquiv D K L).symm (localizedFormSpecialize D K L u) = 1 ⊗ₜ u :=
+  (AlgEquiv.symm_apply_eq _).2 (by simp)
+
+@[simp]
+theorem localizedFormBaseChangeEquiv_symm_e (i : ι) :
+    (localizedFormBaseChangeEquiv D K L).symm (e D q i) =
+      1 ⊗ₜ ⟨e D v i, e_mem_localizedForm D K i⟩ :=
+  (AlgEquiv.symm_apply_eq _).2 (by simp)
+
+@[simp]
+theorem localizedFormBaseChangeEquiv_symm_f (i : ι) :
+    (localizedFormBaseChangeEquiv D K L).symm (f D q i) =
+      1 ⊗ₜ ⟨f D v i, f_mem_localizedForm D K i⟩ :=
+  (AlgEquiv.symm_apply_eq _).2 (by simp)
+
+@[simp]
+theorem localizedFormBaseChangeEquiv_symm_k (y : Y) :
+    (localizedFormBaseChangeEquiv D K L).symm (k D q y) =
+      1 ⊗ₜ ⟨k D v y, k_mem_localizedForm D K y⟩ :=
+  (AlgEquiv.symm_apply_eq _).2 (by simp)
 
 /-- The specialization map is compatible with the triangular decompositions. -/
 @[simp]
