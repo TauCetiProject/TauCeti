@@ -11,11 +11,12 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Splitting.GL
 /-!
 # The inverse of the adelization
 
-Let `J` be a subgroup of `GL₂(𝔸_f)` over `ℚ` with a character `η`, and let `k` be a weight. An
-adelic lift `φ` of a function on the upper half-plane has two properties at the real place besides
-its defining ones: it is multiplied by `e^{ikθ}` under right translation by the rotation
-`r_θ = (cos θ, sin θ; -sin θ, cos θ)`, and it is invariant under positive real scalars. The
-functions on `GL₂(𝔸)` with all these properties form the space
+Let `J` be a subgroup of `GL₂(𝔸_f)` over `ℚ` with a character `η`, and let `k` be a weight. If `J`
+is open and `Ô^× ⊆ det J`, then an adelic lift `φ` of a function on the upper half-plane has two
+properties at the real place besides its defining ones: it is multiplied by `e^{ikθ}` under right
+translation by the rotation `r_θ = (cos θ, sin θ; -sin θ, cos θ)`, and it is invariant under
+positive real scalars. For every `J`, the functions on `GL₂(𝔸)` with these two properties that are
+left `GL₂(ℚ)`-invariant and transform by `η` under `J` form the space
 `TauCeti.AdelicGL2.adelicFunctions J η k`.
 
 A function `φ` in this space is an adelic lift of exactly one function on `ℍ`, its
@@ -36,12 +37,13 @@ that this isomorphism has to be compared with separately.
 ## Main results
 
 * `TauCeti.AdelicGL2.IsAdelicLift.rotationType`, `TauCeti.AdelicGL2.IsAdelicLift.mul_ofReal_scalar`:
-  the behaviour of an adelic lift under rotations and positive real scalars.
+  the behaviour of an adelic lift under rotations and positive real scalars, for `J` open with
+  `Ô^× ⊆ det J`.
 * `TauCeti.AdelicGL2.IsAdelicLift.deadelize_eq`: the deadelization of an adelic lift of `f` is `f`.
 * `TauCeti.AdelicGL2.isAdelicLift_deadelize`: a function in `adelicFunctions J η k` is an adelic
   lift of its deadelization.
 * `TauCeti.AdelicGL2.deadelize_adelize`, `TauCeti.AdelicGL2.adelize_deadelize`: the two maps are
-  inverse to each other.
+  inverse to each other; the second result is for `J` open with `Ô^× ⊆ det J`.
 -/
 
 public noncomputable section
@@ -96,8 +98,9 @@ private theorem mul_ofReal (γ : GL (Fin 2) ℚ) (g h : GL (Fin 2) ℝ)
   rw [mul_assoc, ← (commute_ofReal_ofFinite h u).eq, map_mul]
   simp only [mul_assoc]
 
-/-- **The rotation type of an adelic lift is its weight**: right translation by the rotation
-`(cos θ, sin θ; -sin θ, cos θ)` multiplies an adelic lift of weight `k` by `e^{ikθ}`. -/
+/-- **The rotation type of an adelic lift is its weight**: if `J` is open and `det J` contains the
+everywhere-integral units, then right translation by the rotation `(cos θ, sin θ; -sin θ, cos θ)`
+multiplies an adelic lift of weight `k` by `e^{ikθ}`. -/
 theorem IsAdelicLift.rotationType (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (h : IsAdelicLift J η k f φ)
     (x : GL (Fin 2) (AdeleRing ℤ ℚ)) (θ : ℝ) :
@@ -106,7 +109,8 @@ theorem IsAdelicLift.rotationType (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdele
   rw [mul_ofReal, h.apply_mul γ (by simpa using hg), h.apply_mul γ hg,
     unitarySlash_mul_rotation_apply_I, mul_left_comm]
 
-/-- An adelic lift is invariant under positive real scalars. -/
+/-- If `J` is open and `det J` contains the everywhere-integral units, then an adelic lift is
+invariant under positive real scalars. -/
 theorem IsAdelicLift.mul_ofReal_scalar (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (h : IsAdelicLift J η k f φ)
     (x : GL (Fin 2) (AdeleRing ℤ ℚ)) {t : ℝˣ} (ht : 0 < (t : ℝ)) :
@@ -117,7 +121,8 @@ theorem IsAdelicLift.mul_ofReal_scalar (hJ : IsOpen (J : Set (GL (Fin 2) (Finite
     positivity
   rw [mul_ofReal, h.apply_mul γ hgt, h.apply_mul γ hg, unitarySlash_mul, unitarySlash_scalar k ht]
 
-/-- An adelic lift lies in `adelicFunctions J η k`. -/
+/-- If `J` is open and `det J` contains the everywhere-integral units, then an adelic lift lies in
+`adelicFunctions J η k`. -/
 theorem IsAdelicLift.mem_adelicFunctions
     (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (h : IsAdelicLift J η k f φ) :
@@ -166,8 +171,9 @@ theorem deadelize_adelize (hf : f ∈ levelFunctions J η k) :
     deadelize k (adelize J η k f) = f :=
   (adelize_isAdelicLift hf).deadelize_eq
 
-/-- **Adelization inverts deadelization**: for `φ` in `adelicFunctions J η k`,
-`adelize J η k (deadelize k φ) = φ`. -/
+/-- **Adelization inverts deadelization**: if `J` is open and `det J` contains the
+everywhere-integral units, then `adelize J η k (deadelize k φ) = φ` for `φ` in
+`adelicFunctions J η k`. -/
 theorem adelize_deadelize (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det)
     (hφ : φ ∈ adelicFunctions J η k) : adelize J η k (deadelize k φ) = φ :=

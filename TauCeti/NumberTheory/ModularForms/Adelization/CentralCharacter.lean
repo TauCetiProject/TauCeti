@@ -19,9 +19,10 @@ extends in exactly one way to a character of `𝔸^×` trivial on `ℚ^×` and o
 
 Let `J` be a subgroup of `GL₂(𝔸_f)` containing the scalar matrices of `Ô^×`, such as `K₀(N)`, and
 let `η` be a character of `J`. The **central character** attached to `η` is the extension of
-`v ↦ η(v · 1)`. Every adelic lift for the level `J` and the character `η` has this central
-character. Its value at the real scalar `-1` is `η(-1)`, as `-1 ∈ ℚ^×` has the finite part `-1`:
-the sign at the real place is dictated by the compatibility with the rational centre.
+`v ↦ η(v · 1)`. If moreover `J` is open and `Ô^× ⊆ det J`, then every adelic lift for the level `J`
+and the character `η` has this central character. The value of the central character at the real
+scalar `-1` is `η(-1)`, as `-1 ∈ ℚ^×` has the finite part `-1`: the sign at the real place is
+dictated by the compatibility with the rational centre.
 
 ## Main definitions
 
@@ -31,10 +32,10 @@ the sign at the real place is dictated by the compatibility with the rational ce
 ## Main results
 
 * `TauCeti.AdelicGL2.exists_rat_mul_real_mul_integralUnits_eq`: `𝔸^× = ℚ^× · ℝ_{>0} · Ô^×`.
-* `TauCeti.AdelicGL2.IsAdelicLift.mul_scalar`: right translation of an adelic lift by a scalar idele
-  is multiplication by the central character.
-* `TauCeti.AdelicGL2.IsAdelicLift.hasCentralCharacter`: the same statement for
-  `TauCeti.HasCentralCharacter`.
+* `TauCeti.AdelicGL2.IsAdelicLift.mul_scalar`: for `J` open with `Ô^× ⊆ det J`, right translation of
+  an adelic lift by a scalar idele is multiplication by the central character.
+* `TauCeti.AdelicGL2.IsAdelicLift.hasCentralCharacter`: the same statement, under the same
+  hypotheses, for `TauCeti.HasCentralCharacter`.
 -/
 
 public noncomputable section
@@ -222,8 +223,9 @@ theorem centralCharacter_real_neg_one
     refine Prod.ext (Units.ext (by simp)) (Units.ext (by simp [unitEmbedding_apply]))
   rw [hneg, map_mul, centralCharacter_unitEmbedding, one_mul]
 
-/-- **The central character of an adelic lift**: right translation by the scalar matrix of an idele
-`z` is multiplication by `centralCharacter η h z`. -/
+/-- **The central character of an adelic lift**: if `J` is open, contains the scalar matrices of
+`Ô^×`, and `det J` contains `Ô^×`, then right translation of an adelic lift by the scalar matrix of
+an idele `z` is multiplication by `centralCharacter η h z`. -/
 theorem IsAdelicLift.mul_scalar (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det)
     (h : (integralUnits ℤ ℚ).map (GeneralLinearGroup.scalar (Fin 2)) ≤ J)
@@ -252,7 +254,8 @@ theorem IsAdelicLift.mul_scalar (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRi
     ← mul_assoc, ← mul_assoc, hφ.mul_ofFinite, hφ.mul_ofReal_scalar hJ hdet _ ht, hcomm,
     hφ.ofRat_mul]
 
-/-- An adelic lift has the central character `centralCharacter η h`, in the sense of
+/-- If `J` is open, contains the scalar matrices of `Ô^×`, and `det J` contains `Ô^×`, then an
+adelic lift has the central character `centralCharacter η h`, in the sense of
 `TauCeti.HasCentralCharacter` for the subgroup of scalar matrices of `GL₂(𝔸)`. -/
 theorem IsAdelicLift.hasCentralCharacter
     (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))

@@ -17,8 +17,8 @@ level `J` and character `η`** in weight `k` if
 
 `f |ᵤ γ = η(γ_f)⁻¹ f` for all `γ ∈ Γ_J`,
 
-where `|ᵤ` is the unitary slash `TauCeti.unitarySlash`. Its **adelic lift** is the function `φ` on
-`GL₂(𝔸)` with
+where `|ᵤ` is the unitary slash `TauCeti.unitarySlash`. An **adelic lift** of `f` is a function `φ`
+on `GL₂(𝔸)` with
 
 * `φ(γ x) = φ(x)` for `γ ∈ GL₂(ℚ)`;
 * `φ(x u) = η(u) φ(x)` for `u ∈ J`;
@@ -47,7 +47,8 @@ does not give a well-defined value.
 
 * `TauCeti.AdelicGL2.adelize_wellDefined`: the value `η(u) (f |ᵤ g)(i)` depends only on `γ g u`.
 * `TauCeti.AdelicGL2.adelize_isAdelicLift`: the adelization is an adelic lift.
-* `TauCeti.AdelicGL2.IsAdelicLift.unique`: there is at most one adelic lift.
+* `TauCeti.AdelicGL2.IsAdelicLift.unique`: there is at most one adelic lift, if `J` is open and
+  `det J` contains the everywhere-integral units.
 * `TauCeti.AdelicGL2.exists_isAdelicLift_iff`: `f` has an adelic lift exactly when it has level `J`
   and character `η`.
 
@@ -252,7 +253,8 @@ theorem adelize_isAdelicLift (hf : f ∈ levelFunctions J η k) :
     rwa [map_one, one_mul, Subgroup.coe_one, map_one, mul_one, map_one, Units.val_one, one_mul,
       unitarySlash_apply_of_det_pos k hg] at h
 
-/-- An adelic lift of `f` is the adelization of `f`. -/
+/-- If `J` is open and `det J` contains the everywhere-integral units, then an adelic lift of `f` is
+the adelization of `f`. -/
 theorem IsAdelicLift.eq_adelize (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (h : IsAdelicLift J η k f φ) :
     φ = adelize J η k f :=
