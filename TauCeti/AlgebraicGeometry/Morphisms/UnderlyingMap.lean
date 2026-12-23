@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
+import TauCeti.Topology.LocalAtTarget
 
 /-!
-# Surjectivity and dominance of underlying maps
+# Properties of the underlying maps of morphisms of schemes
 
 A morphism `∐ᵢ Yᵢ ⟶ X` out of a nonempty coproduct of schemes is surjective when each component
 `Yᵢ ⟶ X` is (`AlgebraicGeometry.surjective_sigmaDesc`). This follows from Mathlib's
@@ -18,6 +19,14 @@ for example, to the fold map `∐_{i : ι} U ⟶ U` for nonempty `ι`.
 The inclusion of opens `V ≤ U` is dominant exactly when `V` is dense in `U`, that is, when `U` lies
 in the closure of `V` (`AlgebraicGeometry.Opens.isDominant_homOfLE_iff`). This refines Mathlib's
 `AlgebraicGeometry.Opens.isDominant_homOfLE`, which asks `V` to be dense in the whole scheme.
+
+A morphism of schemes is *submersive* when the underlying map of topological spaces is a quotient
+map. In the language of Mathlib this is the morphism property `topologically IsQuotientMap`. It is
+local on the target (`AlgebraicGeometry.isZariskiLocalAtTarget_isQuotientMap`).
+
+## References
+
+* A. Grothendieck, *Éléments de géométrie algébrique IV*, §15.7.
 -/
 
 public section
@@ -48,5 +57,14 @@ theorem Opens.isDominant_homOfLE_iff {X : Scheme.{u}} {U V : X.Opens} (hVU : V �
     funext fun x ↦ Subtype.ext (hval x)
   rw [isDominant_iff, e]
   exact denseRange_inclusion_iff _
+
+/-- Being submersive is invariant under isomorphisms. -/
+instance respectsIso_isQuotientMap : (topologically @Topology.IsQuotientMap).RespectsIso :=
+  topologically_respectsIso _ (fun e ↦ e.isQuotientMap) fun _ _ hf hg ↦ hg.comp hf
+
+/-- Being submersive is local on the target. -/
+instance isZariskiLocalAtTarget_isQuotientMap :
+    IsZariskiLocalAtTarget (topologically @Topology.IsQuotientMap) :=
+  topologically_isZariskiLocalAtTarget' _ fun _ _ _ hU hf ↦ hU.isQuotientMap_iff_restrictPreimage hf
 
 end AlgebraicGeometry

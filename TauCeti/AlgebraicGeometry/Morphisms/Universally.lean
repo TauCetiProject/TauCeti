@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Basic
+public import Mathlib.AlgebraicGeometry.Morphisms.Constructors
 public import Mathlib.AlgebraicGeometry.Pullbacks
+import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
 
 /-!
 # Testing universal properties of morphisms on affine base changes
@@ -16,10 +17,19 @@ property `P` that is local on the target and a morphism `Spec S ⟶ Spec R` of a
 enough to test the base changes along morphisms from affine schemes. These are the morphisms
 `Spec (B ⊗[R] S) ⟶ Spec B` for the commutative `R`-algebras `B`.
 
+The main example is universal submersiveness, the property
+`(topologically IsQuotientMap).universally` of Mathlib.
+
 ## Main results
 
 * `AlgebraicGeometry.universally_specAlgebraMap`: if `Spec (B ⊗[R] S) ⟶ Spec B` has `P` for every
   commutative `R`-algebra `B`, then `Spec S ⟶ Spec R` has `P` universally.
+* `AlgebraicGeometry.universally_isQuotientMap_specAlgebraMap`: a criterion for `Spec S ⟶ Spec R` to
+  be universally submersive.
+
+## References
+
+* A. Grothendieck, *Éléments de géométrie algébrique IV*, §15.7.
 -/
 
 public section
@@ -55,5 +65,20 @@ theorem universally_specAlgebraMap (P : MorphismProperty Scheme.{u}) [IsZariskiL
   refine IsZariskiLocalAtTarget.of_openCover (P := P) Y'.affineCover fun i ↦ ?_
   -- The members of `Y'.affineCover` are spectra by definition, so `key` applies.
   exact key ((IsPullback.of_hasPullback f' (Y'.affineCover.f i)).flip.paste_vert sq)
+
+/-- **Universal submersiveness of a morphism of affine schemes** can be tested on affine base
+changes: `Spec S ⟶ Spec R` is universally submersive if `Spec (B ⊗[R] S) → Spec B` is a quotient map
+for every commutative `R`-algebra `B`. -/
+theorem universally_isQuotientMap_specAlgebraMap {R S : Type u} [CommRing R] [CommRing S]
+    [Algebra R S] (h : ∀ (B : Type u) [CommRing B] [Algebra R B],
+      Topology.IsQuotientMap (PrimeSpectrum.comap (algebraMap B (B ⊗[R] S)))) :
+    (topologically @Topology.IsQuotientMap).universally (Spec.algebraMap R S) :=
+  universally_specAlgebraMap _ fun B _ _ ↦ by
+    have hmap : ⇑(Spec.algebraMap B (B ⊗[R] S)) =
+        PrimeSpectrum.comap (algebraMap B (B ⊗[R] S)) :=
+      funext fun x ↦ by rw [Spec.algebraMap, Spec.map_apply, CommRingCat.hom_ofHom]
+    simp only [topologically]
+    rw [hmap]
+    exact h B
 
 end AlgebraicGeometry
