@@ -35,6 +35,8 @@ the functor of points of a scheme `X` it recovers the topological space of `X`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.Spaces.pointSet.continuous_iff`: a function on `|F|` is continuous if
+  and only if its composite with `U → |F|` is continuous for every morphism `h_U ⟶ F`.
 * `TauCeti.AlgebraicGeometry.Spaces.pointSet.isOpenMap_map`: a morphism whose base changes to
   schemes are universally open, for instance étale, is open on points.
 * `TauCeti.AlgebraicGeometry.Spaces.pointSet.isOpenEmbedding_map`: a representable open immersion
@@ -79,10 +81,17 @@ theorem isOpen_iff {W : Set (pointSet F)} :
 theorem continuous_ofHom (a : yoneda.obj U ⟶ F) : Continuous (ofHom a) :=
   continuous_def.2 fun _ hW ↦ isOpen_iff.1 hW U a
 
+/-- A function on `|F|` is continuous if and only if its composite with `U → |F|` is continuous for
+every morphism `h_U ⟶ F` from a scheme. -/
+theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : pointSet F → X} :
+    Continuous f ↔ ∀ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), Continuous (f ∘ ofHom a) :=
+  ⟨fun hf _ a ↦ hf.comp (continuous_ofHom a), fun hf ↦ continuous_def.2 fun _ hW ↦
+    isOpen_iff.2 fun U a ↦ hW.preimage (hf U a)⟩
+
 @[continuity, fun_prop]
-theorem continuous_map (f : F ⟶ G) : Continuous (map f) := by
-  refine continuous_def.2 fun W hW ↦ isOpen_iff.2 fun U a ↦ ?_
-  simpa only [← Set.preimage_comp, Function.comp_def, map_ofHom] using isOpen_iff.1 hW U (a ≫ f)
+theorem continuous_map (f : F ⟶ G) : Continuous (map f) :=
+  continuous_iff.2 fun _ a ↦ by
+    simpa only [Function.comp_def, map_ofHom] using continuous_ofHom (a ≫ f)
 
 /-- A morphism `f : F ⟶ G` representable by schemes whose base changes are universally open is open
 on points. The inverse image in a scheme `T` of the image of `W` is the image of the inverse image
