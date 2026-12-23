@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import TauCeti.GroupTheory.Divisible.DivisibleSubgroup
 public import TauCeti.GroupTheory.Divisible.Splitting
 public import Mathlib.GroupTheory.Exponent
+public import Mathlib.GroupTheory.Torsion
 
 /-!
 # The maximal divisible subgroup of an abelian group
@@ -47,6 +48,13 @@ computations of algebraic K-groups: if `w ≠ 0` and `w A ≤ (w k) A` for every
   `TauCeti.AddCommGroup.maxDivisible_eq_divisibleSubgroup`: the stabilization criterion.
 * `TauCeti.AddCommGroup.nonempty_addEquiv_maxDivisible_prod_zmod`: the splitting
   `A ≃+ Div(A) × ℤ/w` under the stabilization criterion with cyclic quotient.
+* `TauCeti.AddCommGroup.maxDivisible_eq_ker`, `TauCeti.AddCommGroup.divisibleSubgroup_eq_ker`,
+  `TauCeti.AddCommGroup.range_nsmul_eq_ker`: if `h : A →+ B` has divisible kernel, then `ker h` is
+  `Div(A)`, `div A` or `w A` when `Div(B) = 0`, `div B = 0` or `w B = 0` respectively.
+* `TauCeti.AddCommGroup.isCompl_ker_torsion`,
+  `TauCeti.AddCommGroup.bijective_comp_subtype_torsion`: if moreover `ker h` is torsion-free and `B`
+  is a torsion group, then `A` is the direct sum of `ker h` and its torsion subgroup, which `h`
+  maps isomorphically onto `B` when `h` is onto.
 
 ## References
 
@@ -314,6 +322,60 @@ theorem nonempty_addEquiv_maxDivisible_prod_zmod {w : ℕ} (hw : w ≠ 0)
   exact ⟨f.trans (AddEquiv.prodCongr (AddEquiv.refl _) hq)⟩
 
 end Multiples
+
+section Ker
+
+variable {B : Type*} [AddCommGroup B]
+
+/-- If `B` is reduced, a homomorphism `A → B` with divisible kernel has kernel `Div(A)`. -/
+theorem maxDivisible_eq_ker (h : A →+ B) (hB : maxDivisible B = ⊥) (hker : h.ker.IsDivisible) :
+    maxDivisible A = h.ker := by
+  refine le_antisymm (fun x hx ↦ ?_) hker.le_maxDivisible
+  simpa [hB] using map_mem_maxDivisible h hx
+
+/-- If `div B = 0`, a homomorphism `A → B` with divisible kernel has kernel `div A`. -/
+theorem divisibleSubgroup_eq_ker (h : A →+ B) (hB : divisibleSubgroup B = ⊥)
+    (hker : h.ker.IsDivisible) : divisibleSubgroup A = h.ker := by
+  refine le_antisymm (fun x hx ↦ ?_)
+    (hker.le_maxDivisible.trans maxDivisible_le_divisibleSubgroup)
+  simpa [hB] using h.map_mem_divisibleSubgroup hx
+
+/-- If `w ≠ 0` kills `B`, a homomorphism `A → B` with divisible kernel has kernel `w A`. -/
+theorem range_nsmul_eq_ker (h : A →+ B) {w : ℕ} (hw : w ≠ 0) (hB : ∀ b : B, w • b = 0)
+    (hker : h.ker.IsDivisible) : (nsmulAddMonoidHom (α := A) w).range = h.ker := by
+  refine le_antisymm ?_ (hker.le_maxDivisible.trans (maxDivisible_le_range_nsmul hw))
+  rintro _ ⟨x, rfl⟩
+  rw [AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply, map_nsmul, hB]
+
+/-- **The torsion complement of a uniquely divisible kernel.** If `B` is a torsion group and the
+kernel of `h : A → B` is divisible and torsion-free, then `A` is the internal direct sum of `ker h`
+and its torsion subgroup. -/
+theorem isCompl_ker_torsion (h : A →+ B) (hB : IsAddTorsion B) (hker : h.ker.IsDivisible)
+    [HasUniqueDiv h.ker] : IsCompl h.ker (AddCommGroup.torsion A) := by
+  refine ⟨disjoint_def.2 fun {x} hx hxt ↦ ?_, codisjoint_iff_le_sup.2 fun x _ ↦ ?_⟩
+  · obtain ⟨n, hn, hnx⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.1 hxt
+    exact congrArg Subtype.val (nsmul_right_injective hn.ne'
+      (a₁ := (⟨x, hx⟩ : h.ker)) (a₂ := 0) (Subtype.ext (by simpa using hnx)))
+  · obtain ⟨n, hn, hnx⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.1 (hB (h x))
+    obtain ⟨y, hy, hyx⟩ := isDivisible_def.1 hker n hn.ne' (n • x) (by
+      rw [AddMonoidHom.mem_ker, map_nsmul, hnx])
+    refine mem_sup.2 ⟨y, hy, x - y, isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨n, hn, ?_⟩,
+      add_sub_cancel y x⟩
+    rw [smul_sub, hyx, sub_self]
+
+/-- If `B` is a torsion group and `h : A → B` is onto with divisible torsion-free kernel, then `h`
+maps the torsion subgroup of `A` isomorphically onto `B`. -/
+theorem bijective_comp_subtype_torsion {h : A →+ B} (hh : Surjective h)
+    (hB : IsAddTorsion B) (hker : h.ker.IsDivisible) [HasUniqueDiv h.ker] :
+    Bijective (h.comp (AddCommGroup.torsion A).subtype) := by
+  have hc := isCompl_ker_torsion h hB hker
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦
+    Subtype.ext (disjoint_def.1 hc.disjoint hx x.property), fun b ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := hh b
+  obtain ⟨y, hy, t, ht, rfl⟩ := mem_sup.1 (hc.sup_eq_top ▸ mem_top x)
+  exact ⟨⟨t, ht⟩, by simp [AddMonoidHom.mem_ker.1 hy]⟩
+
+end Ker
 
 section Examples
 

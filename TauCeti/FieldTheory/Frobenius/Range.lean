@@ -30,6 +30,7 @@ K-theory over fields with `[k : k ^ p] = p`.
   field of exponential characteristic `p` lies in `k ^ p`.
 * `TauCeti.isAlgebraic_fieldRange_frobenius`: any field `k` of exponential characteristic `p` is
   algebraic over `k ^ p`.
+* `TauCeti.finrank_fieldRange_frobenius_of_perfectRing`: `[k : k ^ p] = 1` for a perfect field `k`.
 * `TauCeti.prime_of_notMem_fieldRange_frobenius`: if some element of `k` is not a `p`-th power,
   then `p` is prime.
 * `TauCeti.exists_pow_eq_algebraMap_of_mem_adjoin_fieldRange_frobenius`: if `α ^ p = a` in an
@@ -127,6 +128,18 @@ theorem isAlgebraic_fieldRange_frobenius (p : ℕ) (k : Type*) [Field k] [ExpCha
   ⟨fun x ↦ (IsIntegral.of_pow (expChar_pos k p)
     (isIntegral_algebraMap
       (x := (⟨x ^ p, x, frobenius_def ..⟩ : (frobenius k p).fieldRange)))).isAlgebraic⟩
+
+/-- A perfect field `k` satisfies `[k : k ^ p] = 1`. -/
+theorem finrank_fieldRange_frobenius_of_perfectRing (p : ℕ) (k : Type*) [Field k] [ExpChar k p]
+    [PerfectRing k p] : Module.finrank (frobenius k p).fieldRange k = 1 :=
+  finrank_eq_one 1 one_ne_zero fun x ↦
+    ⟨⟨x, surjective_frobenius k p x⟩, by rw [Subfield.smul_def, smul_eq_mul, mul_one]⟩
+
+/-- Every field `k` of exponential characteristic one satisfies `[k : k ^ 1] = 1`. -/
+theorem finrank_fieldRange_frobenius_one (k : Type*) [Field k] [ExpChar k 1] :
+    Module.finrank (frobenius k 1).fieldRange k = 1 :=
+  have : PerfectRing k 1 := .ofSurjective k 1 fun x ↦ ⟨x, by rw [frobenius_def, pow_one]⟩
+  finrank_fieldRange_frobenius_of_perfectRing 1 k
 
 /-- If some `a ∈ k` is not a `p`-th power, then the exponential characteristic `p` of `k` is
 prime. -/
