@@ -84,7 +84,7 @@ theorem ne_zero_of_apply_eq_smul (hE : IsRieszColemanProjection u Q E)
     μ ≠ 0 := by
   rintro rfl
   have h := hE.eval_reverse_smul_eq_zero hv huv
-  rw [← coeff_zero_eq_eval_zero, coeff_zero_reverse, hQ.smul_eq_zero] at h
+  rw [eval_zero_reverse, hQ.smul_eq_zero] at h
   exact hv0 h
 
 /-- Over a domain, acting on a torsion-free module, an eigenvalue `μ` of `u` at a nonzero vector
@@ -110,7 +110,7 @@ theorem eval_inv_eq_zero (hE : IsRieszColemanProjection u Q E) (hv : v ∈ E.ran
     (hv0 : v ≠ 0) (huv : u v = μ • v) : Q.eval μ⁻¹ = 0 := by
   have h := hE.eval_reverse_eq_zero hv hv0 huv
   rcases eq_or_ne μ 0 with rfl | hμ
-  · rw [← coeff_zero_eq_eval_zero, coeff_zero_reverse, leadingCoeff_eq_zero] at h
+  · rw [eval_zero_reverse, leadingCoeff_eq_zero] at h
     simp [h]
   · simpa only [inv_inv, eval₂_id] using
       (eval₂_inv_reverse_eq_zero_iff Q (RingHom.id K) (inv_ne_zero hμ)).mp

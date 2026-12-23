@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Operator.RingOpNorm.SpectralProjection
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Range
+
 /-!
 # Eigensystems on finite-dimensional spectral summands
 
@@ -57,13 +59,10 @@ theorem exists_jointEigenvector (hE : IsSpectralProjection u C h E)
     (htri : ∀ i, ⨆ μ, Module.End.maxGenEigenspace (R := K) (M := E.range)
       ((f i).restrict (hE.mapsTo_range_of_semiconj hE (f i) (hfC i))) μ = ⊤) :
     ∃ (χ : ι → K) (v : M), v ≠ 0 ∧ v ∈ E.range ∧ ∀ i, f i v = χ i • v := by
-  have : Nontrivial E.range := Submodule.nontrivial_iff_ne_bot.mpr fun hz ↦
-    hE0 (ContinuousLinearMap.coe_injective (LinearMap.range_eq_bot.mp hz))
-  obtain ⟨χ, v, hv, heigen⟩ := TauCeti.exists_jointEigenvector_of_pairwise_commute
-    (fun i ↦ (f i).restrict (hE.mapsTo_range_of_semiconj hE (f i) (hfC i)))
-    (fun i j hij ↦ LinearMap.restrict_commute (hcomm hij) _ _) htri
-  exact ⟨χ, v, Submodule.coe_eq_zero.not.mpr hv, v.property,
-    fun i ↦ congrArg Subtype.val (Module.End.mem_eigenspace_iff.mp (heigen i))⟩
+  obtain ⟨χ, w, hw, h⟩ := TauCeti.exists_jointEigenvector_mem_range_of_mapsTo
+    (f := (E : Module.End K M)) hcomm (fun i ↦ hE.mapsTo_range_of_semiconj hE (f i) (hfC i))
+    (fun h0 ↦ hE0 (ContinuousLinearMap.coe_injective h0)) htri
+  exact ⟨χ, E w, hw, ⟨w, rfl⟩, h⟩
 
 /-- Over an algebraically closed field, a pairwise commuting family of linear maps intertwining
 `C` with itself has a common eigenvector in every nonzero finite-dimensional spectral summand
