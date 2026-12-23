@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.MeanValue
+public import TauCeti.Analysis.Calculus.MeanValue.DescentDirection
 public import TauCeti.Analysis.InnerProductSpace.Polar.NewtonSchulz
 
 /-!
@@ -20,10 +20,12 @@ is then the nuclear seminorm `‖G‖₁` (`TauCeti.norm_fderiv_eq_nuclear`, fro
 the steepest-descent direction is the canonical polar factor `U_G`, which is a contraction with
 `⟪G, U_G⟫ = ‖G‖₁`.
 
-This file combines that duality with the descent lemma `TauCeti.le_add_fderiv_add_of_lipschitz`.
-If the derivative of `f` is `L`-Lipschitz, with `L ≥ 0`, along the segment from `W` to `W - η D`,
-then any step `D` with operator norm at most `ρ` that captures a fraction `κ` of the nuclear
-seminorm, `κ ‖G‖₁ ≤ ⟪G, D⟫`, decreases `f` by the explicit amount
+This file combines that duality with the descent lemma `TauCeti.le_add_fderiv_add_of_lipschitz`,
+in its form for one step along a direction of bounded norm and guaranteed slope
+(`TauCeti.apply_sub_smul_le_of_le_fderiv_apply`). If the derivative of
+`f` is `L`-Lipschitz, with `L ≥ 0`, along the segment from `W` to `W - η D`, then any step `D`
+with operator norm at most `ρ` that captures a fraction `κ` of the nuclear seminorm,
+`κ ‖G‖₁ ≤ ⟪G, D⟫`, decreases `f` by the explicit amount
 
 `f (W - η D) ≤ f W - η κ ‖G‖₁ + (L / 2) η² ρ²`
 
@@ -77,21 +79,8 @@ theorem spectral_descent {D : E →ₗ[ℝ] F} {κ ρ : ℝ} (hη : 0 ≤ η) (h
       ‖fderiv ℝ f y - fderiv ℝ f W‖ ≤ L * ‖y - W‖) :
     f (W - η • LinearMap.toContinuousLinearMap D) ≤
       f W - η * κ * nuclear ℝ E F G + L / 2 * η ^ 2 * ρ ^ 2 := by
-  rw [sub_eq_add_neg] at hf hL ⊢
-  refine (le_add_fderiv_add_of_lipschitz hf hL).trans ?_
-  have hderiv : fderiv ℝ f W (-(η • LinearMap.toContinuousLinearMap D)) =
-      -(η * LinearMap.traceInner G D) := by
-    rw [map_neg, map_smul, hG, LinearMap.coe_toContinuousLinearMap, smul_eq_mul]
-  have hnorm : ‖-(η • LinearMap.toContinuousLinearMap D)‖ ≤ η * ρ := by
-    rw [norm_neg, norm_smul, Real.norm_of_nonneg hη, ← opNorm_apply]
-    exact mul_le_mul_of_nonneg_left hD hη
-  have hsq : ‖-(η • LinearMap.toContinuousLinearMap D)‖ ^ 2 ≤ η ^ 2 * ρ ^ 2 := by
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ (norm_nonneg _) hnorm 2
-  rw [hderiv]
-  have h₁ : η * (κ * nuclear ℝ E F G) ≤ η * LinearMap.traceInner G D :=
-    mul_le_mul_of_nonneg_left hκ hη
-  have h₂ := mul_le_mul_of_nonneg_left hsq (div_nonneg hL₀ zero_le_two)
+  have h := apply_sub_smul_le_of_le_fderiv_apply (c := κ * nuclear ℝ E F G) (ρ := ρ) hη hL₀
+    (by rwa [← opNorm_apply]) (by rwa [hG, LinearMap.coe_toContinuousLinearMap]) hf hL
   linarith
 
 /-- **Steepest descent along the polar factor.** Let `G` be the gradient of `f` at `W` for the
