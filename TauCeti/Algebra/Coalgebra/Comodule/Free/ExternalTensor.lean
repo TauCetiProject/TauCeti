@@ -90,7 +90,7 @@ theorem map_externalCoact_externalTensorFreeEquiv :
   | tmul α β =>
     rw [mulTensorEquiv_tmul, ofConv_mulTensor,
       LinearMap.tensorComponent_dualDistrib_tensorTensorTensorComm]
-    simp [tensorComponent_free_coact, TensorProduct.smul_tmul']
+    simp [TensorProduct.smul_tmul']
 
 end TauCeti.Comodule
 

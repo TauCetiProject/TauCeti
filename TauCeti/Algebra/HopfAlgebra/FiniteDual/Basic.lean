@@ -284,7 +284,7 @@ private theorem mulTensorEquiv_comul (phi : ConvolutionDual k H) :
     WithConv.mulTensorEquiv k H H (Coalgebra.comul phi) =
       WithConv.toConv (phi.ofConv.comp (LinearMap.mul' k H)) := by
   apply WithConv.ofConv_injective
-  exact dualDistribEquiv_comul k H phi
+  rw [ofConv_mulTensorEquiv, dualDistribEquiv_comul]
 
 end Coalgebra
 

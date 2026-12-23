@@ -87,17 +87,26 @@ theorem mulTensorEquiv_symm_mulTensor (f : WithConv (Module.Dual R A))
     (g : WithConv (Module.Dual R B)) : (mulTensorEquiv R A B).symm (mulTensor f g) = f ⊗ₜ g := by
   rw [← mulTensorEquiv_tmul, LinearEquiv.symm_apply_apply]
 
+section Coalgebra
+
+variable {A B : Type*} [AddCommMonoid A] [Module R A] [Coalgebra R A] [Module.Finite R A]
+  [Module.Projective R A] [AddCommMonoid B] [Module R B] [Coalgebra R B]
+
+/-- For coalgebras `A` and `B`, the comparison of duals is the algebra map `mulTensorAlgHom`. -/
+theorem mulTensorEquiv_eq_mulTensorAlgHom
+    (x : WithConv (Module.Dual R A) ⊗[R] WithConv (Module.Dual R B)) :
+    mulTensorEquiv R A B x = mulTensorAlgHom x := by
+  induction x with
+  | tmul f g => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+
 /-- For coalgebras `A` and `B`, the comparison of duals is multiplicative for the convolution
 products. -/
 @[simp]
-theorem mulTensorEquiv_mul {A B : Type*} [AddCommMonoid A] [Module R A] [Coalgebra R A]
-    [Module.Finite R A] [Module.Projective R A] [AddCommMonoid B] [Module R B] [Coalgebra R B]
-    (s t : WithConv (Module.Dual R A) ⊗[R] WithConv (Module.Dual R B)) :
+theorem mulTensorEquiv_mul (s t : WithConv (Module.Dual R A) ⊗[R] WithConv (Module.Dual R B)) :
     mulTensorEquiv R A B (s * t) = mulTensorEquiv R A B s * mulTensorEquiv R A B t := by
-  have h (x) : mulTensorEquiv R A B x = mulTensorAlgHom x := by
-    induction x with
-    | tmul f g => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-  rw [h, h, h, map_mul]
+  simp only [mulTensorEquiv_eq_mulTensorAlgHom, map_mul]
+
+end Coalgebra
 
 end WithConv

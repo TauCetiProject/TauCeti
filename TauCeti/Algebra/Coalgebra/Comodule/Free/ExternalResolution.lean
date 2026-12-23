@@ -344,6 +344,8 @@ theorem exists_isExternalTensorResolution_map [HasSplitFiniteSubcoalgebras R B�
   obtain ⟨W', ⟨eW⟩⟩ := exists_corestrict_iso_of_leftInverse hr W fun w ↦
     TensorProduct.range_map_mono le_rfl
       (Q.range_subtype.trans_le (le_sup_right.trans h)) (hWQ w)
+  -- `corestrict` keeps the underlying module (`corestrict_obj`), so finiteness and projectivity of
+  -- the corestrictions of `V'` and `W'` are those of `V'` and `W'`.
   have : Module.Finite R V' := .equiv (isoToLinearEquiv R _ eV).symm
   have : Module.Projective R V' := .of_equiv (isoToLinearEquiv R _ eV).symm
   have : Module.Finite R W' := .equiv (isoToLinearEquiv R _ eW).symm

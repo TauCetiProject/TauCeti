@@ -36,7 +36,8 @@ it covers.
 * `TauCeti.FGComoduleCat.exists_isProjective_exact_of_surjective`: the kernel of a surjection of
   finite projective comodules.
 * `TauCeti.ComoduleCat.finite_projective_kernel`: the same for the categorical kernel of an
-  epimorphism of comodules.
+  epimorphism of comodules, and `TauCeti.ComoduleCat.finite_projective_kernel_comp` for an
+  epimorphism followed by a monomorphism.
 * `TauCeti.FGComoduleCat.exists_isLeftResolution`: left resolutions from covers.
 -/
 
@@ -186,6 +187,18 @@ theorem finite_projective_kernel {X Y : ComoduleCat.{u, v, w} R C} [Module.Finit
     isoToLinearEquiv (R := R) (C := C) (kernelIsoKer p) ≪≫ₗ
       LinearEquiv.ofEq _ _ ((Comodule.Hom.ker_toSubmodule p).trans hip.linearMap_ker_eq) ≪≫ₗ
         (LinearEquiv.ofInjective i.hom.toLinearMap hi).symm
+  exact ⟨.equiv e.symm, .of_equiv e.symm⟩
+
+/-- Over a flat coalgebra, a morphism of comodules which factors as an epimorphism from a finite
+projective comodule to a projective one, followed by a monomorphism, has finite projective kernel.
+-/
+theorem finite_projective_kernel_comp {X K Y : ComoduleCat.{u, v, w} R C}
+    [Module.Finite R X] [Module.Projective R X] [Module.Projective R K]
+    (p : X ⟶ K) [Epi p] (m : K ⟶ Y) [Mono m] :
+    Module.Finite R (kernel (p ≫ m) : ComoduleCat.{u, v, w} R C) ∧
+      Module.Projective R (kernel (p ≫ m) : ComoduleCat.{u, v, w} R C) := by
+  obtain ⟨_, _⟩ := finite_projective_kernel p
+  let e := isoToLinearEquiv R C (kernelCompMono p m)
   exact ⟨.equiv e.symm, .of_equiv e.symm⟩
 
 end TauCeti.ComoduleCat

@@ -44,24 +44,6 @@ namespace TauCeti.ComoduleCat
 
 universe u v w
 
-section Kernel
-
-variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
-  [Module.Flat R C]
-
-/-- A morphism of comodules which factors as an epimorphism between finite projective comodules
-followed by a monomorphism has finite projective kernel. -/
-private theorem finite_projective_kernel_comp {X K Y : ComoduleCat.{u, v, w} R C}
-    [Module.Finite R X] [Module.Projective R X] [Module.Projective R K]
-    (p : X ⟶ K) [Epi p] (m : K ⟶ Y) [Mono m] :
-    Module.Finite R (kernel (p ≫ m) : ComoduleCat.{u, v, w} R C) ∧
-      Module.Projective R (kernel (p ≫ m) : ComoduleCat.{u, v, w} R C) := by
-  obtain ⟨_, _⟩ := finite_projective_kernel p
-  let e := isoToLinearEquiv R C (kernelCompMono p m)
-  exact ⟨.equiv e.symm, .of_equiv e.symm⟩
-
-end Kernel
-
 variable (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C] [Coalgebra R C]
   [Module.Projective R C] [Module.Finite R C]
 
