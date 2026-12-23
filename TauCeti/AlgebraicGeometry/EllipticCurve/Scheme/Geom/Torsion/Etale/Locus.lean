@@ -64,6 +64,7 @@ the `n`-torsion `E[n]` has fewer than `n.natAbs ^ 2` points with values in `Spec
 has rank `n.natAbs ^ 2` over `Spec K`. -/
 theorem natCard_torsion_lt {n : ℤ} (hn : n ≠ 0) (hnK : (n : K) = 0) :
     Nat.card (𝟙_ (Over (Spec (.of K))) ⟶ (E.torsion n).X) < n.natAbs ^ 2 := by
+  classical
   obtain ⟨W, _, hW⟩ := E.exists_natCard_torsion_eq
   rw [hW]
   exact W.natCard_torsionBy_lt hn hnK

@@ -146,7 +146,7 @@ theorem map_pow_eq_of_aevalAeval_self_modularPolynomial_eq_zero (p : ℕ) [Fact 
     (e : A →ₐ[ℤ] B) (he : Function.Injective e) (f : A →ₐ[ℤ] C) (z : A)
     (hz : aevalAeval (e z) (e z) (modularPolynomial p) = 0) : f z ^ p = f z := by
   have h : aevalAeval z z (modularPolynomial p) = 0 :=
-    he (by rwa [← Polynomial.aevalAeval_algHom_apply, map_zero])
+    (Polynomial.aevalAeval_algHom_apply_eq_zero_iff e he z z _).mp hz
   apply (aevalAeval_self_modularPolynomial_eq_zero_iff p _).mp
   simpa only [← Polynomial.aevalAeval_algHom_apply, map_zero] using congrArg f h
 
@@ -173,7 +173,7 @@ theorem map_eq_of_aevalAeval_modularPolynomial_eq_zero (p : ℕ) [Fact p.Prime]
     (hab : aevalAeval (e a) (e b) (modularPolynomial p) = 0) (ha : f a ^ p = f a) :
     f b = f a := by
   have h : aevalAeval a b (modularPolynomial p) = 0 :=
-    he (by rwa [← Polynomial.aevalAeval_algHom_apply, map_zero])
+    (Polynomial.aevalAeval_algHom_apply_eq_zero_iff e he a b _).mp hab
   apply eq_of_aevalAeval_modularPolynomial_eq_zero p ha
   simpa only [← Polynomial.aevalAeval_algHom_apply, map_zero] using congrArg f h
 
