@@ -1,0 +1,148 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Group.MinMax
+import Mathlib.Topology.Order.IntermediateValue
+
+/-!
+# Garment-consistent division of a bankrupt estate
+
+Claimants `i : ι` hold claims `d i` against an estate `E`. A division of `E`
+(`TauCeti.FairDivision.IsDivision`) gives each claimant an award between `0` and its claim, and
+the awards add up to `E`. The contested-garment rule gives the claimant with claim `a`, when an
+amount `t` is divided with a claimant with claim `b`, the share `garmentShare a b t`: what `b`
+concedes, `max (t - b) 0`, plus half of what neither concedes. A vector of awards is
+garment-consistent (`TauCeti.FairDivision.IsGarmentConsistent`) when every two distinct claimants
+split what they jointly receive by this rule.
+
+For nonnegative claims and an estate between `0` and the total claim, exactly one division is
+garment-consistent (Aumann–Maschler). For existence, some level `l` makes the constrained equal
+awards `min (d i / 2) l` of the half-claims add up to `min E (∑ i, d i - E)`; the awards
+`min (d i / 2) l`, or `d i - min (d i / 2) l` when the estate exceeds half the total claim, then
+form a garment-consistent division. For uniqueness, two different divisions with the same total
+have claimants `i` and `j` with `x i < y i` and `y j < x j`, contradicting monotonicity of the
+garment share in the amount divided.
+
+## Main definitions and results
+
+* `TauCeti.FairDivision.garmentShare`, `IsDivision`, `IsGarmentConsistent`, and
+  `garmentShare_add_swap`, `garmentShare_monotone`: the two garment shares add up to the amount
+  divided, and each is nondecreasing in it.
+* `TauCeti.FairDivision.existsUnique_isDivision_isGarmentConsistent`.
+
+## References
+
+* A. Karlin and Y. Peres, *Game Theory, Alive*, Definition 11.2.1 and the garment rule
+  (pp. 198–199), Definition 11.2.2 and Theorem 11.2.3 (pp. 200–201).
+-/
+
+public section
+namespace TauCeti.FairDivision
+variable {ι : Type*} [Fintype ι] {d : ι → ℝ}
+
+/-- The contested-garment share of the claimant with claim `a` against a claimant with claim
+`b`, when the amount `t` is divided: what the other concedes, `max (t - b) 0`, plus half of what
+neither concedes. -/
+def garmentShare (a b t : ℝ) : ℝ :=
+  (t + max (t - b) 0 - max (t - a) 0) / 2
+
+/-- A division of the estate `E` among claims `d`: every award is nonnegative and at most its
+claim, and the awards add up to `E`. -/
+def IsDivision (d : ι → ℝ) (E : ℝ) (x : ι → ℝ) : Prop :=
+  (∀ i, 0 ≤ x i ∧ x i ≤ d i) ∧ ∑ i, x i = E
+
+/-- Pairwise consistency with the contested-garment rule: every two distinct claimants split
+what they jointly receive as the contested-garment rule splits it between their two claims. -/
+def IsGarmentConsistent (d x : ι → ℝ) : Prop :=
+  ∀ i j, i ≠ j → x i = garmentShare (d i) (d j) (x i + x j)
+
+/-- The two contested-garment shares of an amount `t` add up to `t`. -/
+theorem garmentShare_add_swap (a b t : ℝ) : garmentShare a b t + garmentShare b a t = t := by
+  unfold garmentShare; ring
+
+/-- The contested-garment share is nondecreasing in the amount divided. -/
+theorem garmentShare_monotone (a b : ℝ) : Monotone (garmentShare a b) := by
+  intro s t hst
+  have h₁ := abs_max_sub_max_le_abs (t - a) (s - a) 0
+  rw [show t - a - (s - a) = t - s by ring, abs_of_nonneg (sub_nonneg.2 hst)] at h₁
+  have h₂ : max (s - b) 0 ≤ max (t - b) 0 := max_le_max_left _ (by linarith)
+  unfold garmentShare
+  linarith [le_abs_self (max (t - a) 0 - max (s - a) 0)]
+
+/-- Two claimants who both take the constrained equal award `min (· / 2) l`, or both the loss
+`· - min (· / 2) l`, of their half-claims, split their total by the contested-garment rule. -/
+private theorem garment_pair (a b l : ℝ) :
+    min (a / 2) l = garmentShare a b (min (a / 2) l + min (b / 2) l) ∧
+      a - min (a / 2) l = garmentShare a b (a - min (a / 2) l + (b - min (b / 2) l)) := by
+  unfold garmentShare
+  constructor <;> (simp only [min_def, max_def]; split_ifs <;> linarith)
+
+/-- Some level `l ≥ 0` makes the awards `min (d i / 2) l` add up to `c`, for nonnegative claims
+and `0 ≤ c ≤ ∑ i, d i / 2`. -/
+private theorem exists_sum_min_half_eq (hd : ∀ i, 0 ≤ d i) {c : ℝ} (hc0 : 0 ≤ c)
+    (hc : c ≤ ∑ i, d i / 2) :
+    ∃ l, 0 ≤ l ∧ ∑ i, min (d i / 2) l = c := by
+  have hB : 0 ≤ ∑ i, d i / 2 := Finset.sum_nonneg fun i _ ↦ by linarith [hd i]
+  have h0 : ∑ i, min (d i / 2) 0 = 0 :=
+    Finset.sum_eq_zero fun i _ ↦ min_eq_right (by linarith [hd i])
+  have htop : ∑ i, min (d i / 2) (∑ j, d j / 2) = ∑ i, d i / 2 :=
+    Finset.sum_congr rfl fun i _ ↦ min_eq_left
+      (Finset.single_le_sum (fun j _ ↦ by linarith [hd j]) (Finset.mem_univ i))
+  have hcont : Continuous fun l : ℝ ↦ ∑ i, min (d i / 2) l := by fun_prop
+  obtain ⟨l, hlmem, hl⟩ := intermediate_value_Icc hB hcont.continuousOn
+    (show c ∈ Set.Icc (∑ i, min (d i / 2) 0) (∑ i, min (d i / 2) (∑ j, d j / 2)) by
+      rw [h0, htop]; exact ⟨hc0, hc⟩)
+  exact ⟨l, hlmem.1, hl⟩
+
+/-- **Aumann–Maschler.** For nonnegative claims `d` and an estate `E` between `0` and the total
+claim, exactly one division of `E` is pairwise consistent with the contested-garment rule. -/
+theorem existsUnique_isDivision_isGarmentConsistent (hd : ∀ i, 0 ≤ d i) (hE : 0 ≤ E)
+    (hED : E ≤ ∑ i, d i) :
+    ∃! x : ι → ℝ, IsDivision d E x ∧ IsGarmentConsistent d x := by
+  have hhalf : ∑ i, d i / 2 = (∑ i, d i) / 2 := (Finset.sum_div _ _ _).symm
+  obtain ⟨l, hl0, hl⟩ := exists_sum_min_half_eq hd (c := min E ((∑ i, d i) - E))
+    (le_min hE (sub_nonneg.2 hED))
+    (by rw [hhalf]; exact min_le_iff.2 (by cases le_total (2 * E) (∑ i, d i) <;> linarith))
+  set x : ι → ℝ :=
+    fun i ↦ if 2 * E ≤ ∑ j, d j then min (d i / 2) l else d i - min (d i / 2) l with hxdef
+  have hml : ∀ i, 0 ≤ min (d i / 2) l ∧ min (d i / 2) l ≤ d i / 2 :=
+    fun i ↦ ⟨le_min (by linarith [hd i]) hl0, min_le_left _ _⟩
+  have hxd : IsDivision d E x := by
+    refine ⟨fun i ↦ ?_, ?_⟩
+    · have h1 := (hml i).1
+      have h2 := (hml i).2
+      simp only [hxdef]; split_ifs <;> constructor <;> linarith [hd i]
+    · simp only [hxdef]
+      split_ifs with h
+      · rw [hl, min_eq_left (by linarith)]
+      · rw [Finset.sum_sub_distrib, hl, min_eq_right (by linarith)]; ring
+  have hxc : IsGarmentConsistent d x := fun i j _ ↦ by
+    simp only [hxdef]; split_ifs
+    · exact (garment_pair (d i) (d j) l).1
+    · exact (garment_pair (d i) (d j) l).2
+  refine ⟨x, ⟨hxd, hxc⟩, fun y ⟨hyd, hyc⟩ ↦ ?_⟩
+  by_contra hne
+  obtain ⟨k, hk⟩ := Function.ne_iff.1 hne
+  have hs : ∑ i, y i = ∑ i, x i := hyd.2.trans hxd.2.symm
+  obtain ⟨i, hi⟩ : ∃ i, y i < x i := by
+    by_contra h
+    push Not at h
+    exact hk ((Finset.sum_eq_sum_iff_of_le fun i _ ↦ h i).1 hs k (Finset.mem_univ k))
+  obtain ⟨j, hj⟩ : ∃ j, x j < y j := by
+    by_contra h
+    push Not at h
+    exact hk ((Finset.sum_eq_sum_iff_of_le fun j _ ↦ h j).1 hs.symm k (Finset.mem_univ k)).symm
+  have hij : i ≠ j := by rintro rfl; linarith
+  rcases le_total (y i + y j) (x i + x j) with hle | hle
+  · have := garmentShare_monotone (d i) (d j) hle
+    rw [← hxc i j hij, ← hyc i j hij] at this
+    linarith
+  · have := garmentShare_monotone (d j) (d i) (show x j + x i ≤ y j + y i by linarith)
+    rw [← hxc j i hij.symm, ← hyc j i hij.symm] at this
+    linarith
+end TauCeti.FairDivision
