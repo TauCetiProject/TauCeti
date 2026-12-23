@@ -642,18 +642,12 @@ private theorem exists_forall_symm_envelopingι_mem (g : G) (n : ℕ) :
 def completedEnvelopingAutHom :
     G →* (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[R] CompletedEnveloping Φ hΦ hΦs a) where
   toFun g := completedEnvelopingEquiv (ρ g) (hρ g) (exists_forall_symm_envelopingι_mem ρ hρ g)
-  -- Both sides are continuous and agree on the dense image of `U`.
-  map_one' := AlgEquiv.ext <| congrFun <|
-    (ModuleTower.denseRange_toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)).equalizer
-      (continuous_completedEnvelopingEquiv _ _ _) continuous_id (funext fun x ↦ by simp)
-  map_mul' g h := AlgEquiv.ext <| congrFun <|
-    (ModuleTower.denseRange_toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)).equalizer
-      (continuous_completedEnvelopingEquiv _ _ _)
-      ((continuous_completedEnvelopingEquiv (ρ g) (hρ g)
-          (exists_forall_symm_envelopingι_mem ρ hρ g)).comp
-        (continuous_completedEnvelopingEquiv (ρ h) (hρ h)
-          (exists_forall_symm_envelopingι_mem ρ hρ h)))
-      (funext fun x ↦ by simp)
+  map_one' := AlgEquiv.coe_toAlgHom_injective <| by
+    simp only [completedEnvelopingEquiv_toAlgHom, map_one]
+    exact completedEnvelopingMap_id _
+  map_mul' g h := AlgEquiv.coe_toAlgHom_injective <| by
+    simp only [completedEnvelopingEquiv_toAlgHom, map_mul]
+    exact completedEnvelopingMap_comp (ρ h : UΦ →ₐ[R] UΦ) (hρ h) (ρ g : UΦ →ₐ[R] UΦ) (hρ g) _
 
 /-- An element `g` acts on the completion by the extension of its action on `U`. -/
 theorem completedEnvelopingAutHom_apply (g : G)

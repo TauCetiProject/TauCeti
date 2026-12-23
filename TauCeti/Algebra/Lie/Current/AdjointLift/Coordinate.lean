@@ -145,12 +145,10 @@ theorem smul_mem_loopFormStabilizer_iff (φ : FormalCoordinate R)
 /-- Formal coordinates act by group automorphisms on the loops preserving `Φ`, by the restriction of
 their action on all loops. -/
 instance instMulDistribMulActionLoopFormStabilizer :
-    MulDistribMulAction (FormalCoordinate R) (loopFormStabilizer R H Φ) where
-  smul φ g := ⟨φ • (g : WithConv (H →ₐ[R] R⸨X⸩)), smul_mem_loopFormStabilizer φ g.property⟩
-  one_smul _ := Subtype.ext (one_smul _ _)
-  mul_smul φ ψ g := Subtype.ext (mul_smul φ ψ (g : WithConv (H →ₐ[R] R⸨X⸩)))
-  smul_mul φ g h := Subtype.ext (smul_mul' φ (g : WithConv (H →ₐ[R] R⸨X⸩)) h)
-  smul_one φ := Subtype.ext (smul_one φ)
+    MulDistribMulAction (FormalCoordinate R) (loopFormStabilizer R H Φ) :=
+  letI : SMul (FormalCoordinate R) (loopFormStabilizer R H Φ) :=
+    ⟨fun φ g ↦ ⟨φ • (g : WithConv (H →ₐ[R] R⸨X⸩)), smul_mem_loopFormStabilizer φ g.property⟩⟩
+  Subtype.coe_injective.mulDistribMulAction (loopFormStabilizer R H Φ).subtype fun _ _ ↦ rfl
 
 /-- The action on the loops preserving `Φ` is the action on loops. -/
 @[simp]
