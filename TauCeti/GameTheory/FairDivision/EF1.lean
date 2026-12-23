@@ -125,7 +125,7 @@ private theorem isEF1_of_injective [Fintype α] [Preorder R] {u : ι → Finset 
   · have hs : (bundle a j).erase g = ∅ := Finset.eq_empty_of_forall_notMem fun g' hg' =>
       (Finset.mem_erase.1 hg').1 (ha ((mem_bundle.1 (Finset.mem_of_mem_erase hg')).trans
         (mem_bundle.1 hg).symm))
-    exact Or.inr ⟨g, hg, by rw [← hs]; exact hu i (Finset.empty_subset _)⟩
+    exact Or.inr ⟨g, hg, by rw [hs]; exact hu i (Finset.empty_subset _)⟩
 /-- EF1 allocations exist for monotone valuations (Lipton–Markakis–Mossel–Saberi): with at least
 one player, finitely many goods, and every valuation monotone under inclusion into a linear order,
 some allocation of all the goods is envy-free up to one good. -/
