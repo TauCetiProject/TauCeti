@@ -68,9 +68,6 @@ used to identify weak derivatives on an interval with ordinary primitives.
   there for any choice of base point.
 * `ContinuousOn.eqOn_zero_or_hasDerivWithinAt_primitive`: for an arbitrary base point, the
   primitive either vanishes throughout the interval or has the expected within derivative.
-* `ContinuousOn.strictMonoOn_primitive`: for a locally finite measure positive on nonempty
-  open sets, a continuous weight positive in the interior gives a strictly increasing
-  primitive based in the interval, even in the presence of point masses.
 * `Continuous.contDiff_one_primitive`: the primitive of a continuous function is `C¹`.
 * `TauCeti.intervalIntegral.memLp_primitive`: on a bounded interval `(a, b)`, the primitive based
   at a point of `[a, b]` of a function integrable on `(a, b)` lies in every `Lᵖ(a, b)`, for any
@@ -135,7 +132,7 @@ theorem _root_.MeasureTheory.LocallyIntegrableOn.eqOn_zero_or_eqOn_add_primitive
   obtain ⟨b, hb, hab⟩ := h
   refine Or.inr ⟨b, hb, fun t ht ↦ ?_⟩
   exact (_root_.intervalIntegral.integral_add_adjacent_intervals hab
-    (hf.integrableOn_compact_subset (hs.uIcc_subset hb ht) isCompact_uIcc).intervalIntegrable).symm
+    (hf.intervalIntegrable (hs.uIcc_subset hb ht))).symm
 
 /-- For an atomless measure, the primitive of a locally integrable weight on an interval
 is continuous there, for any base point. -/
@@ -149,9 +146,7 @@ theorem _root_.MeasureTheory.LocallyIntegrableOn.continuousOn_primitive_of_ordCo
   obtain ⟨c, d, hsub, hb', hx', hnhds⟩ := hs.exists_Icc_mem_nhdsWithin hb hx
   have hcd := hx'.1.trans hx'.2
   have hc := _root_.intervalIntegral.continuousOn_primitive_interval' (a := b)
-    ((intervalIntegrable_iff_integrableOn_Icc_of_le hcd).2
-      (hf.integrableOn_compact_subset hsub isCompact_Icc))
-    (by rwa [uIcc_of_le hcd])
+    (hf.intervalIntegrable (x := c) (y := d) (by rwa [uIcc_of_le hcd])) (by rwa [uIcc_of_le hcd])
   rw [uIcc_of_le hcd] at hc
   exact (hc x hx').mono_of_mem_nhdsWithin hnhds
 
@@ -494,29 +489,6 @@ theorem _root_.ContinuousOn.continuousOn_primitive_of_ordConnected [NullSingleto
     (hf : ContinuousOn f s) (hs : s.OrdConnected) (a : ℝ) :
     ContinuousOn (fun t ↦ ∫ r in a..t, f r ∂μ) s :=
   (hf.locallyIntegrableOn hs.measurableSet).continuousOn_primitive_of_ordConnected hs a
-
-/-- For a locally finite measure positive on nonempty open sets, the primitive is strictly
-increasing if the continuous weight is positive in the interior. Point masses are allowed:
-continuity forces nonnegative values at any included endpoints of a nontrivial interval. -/
-theorem _root_.ContinuousOn.strictMonoOn_primitive [μ.IsOpenPosMeasure] {w : ℝ → ℝ}
-    (hw : ContinuousOn w s) (hc : s.OrdConnected) (ha : a ∈ s) (hpos : ∀ t ∈ interior s, 0 < w t) :
-    StrictMonoOn (fun b ↦ ∫ r in a..b, w r ∂μ) s := by
-  refine (strictMonoOn_primitive_iff_integral_pos fun _ ht ↦
-    (hw.mono (hc.uIcc_subset ha ht)).intervalIntegrable).mpr fun u hu v hv huv ↦ ?_
-  have hsub := hc.out hu hv
-  have hcont := hw.mono hsub
-  have hp (t : ℝ) (ht : t ∈ Ioo u v) : 0 < w t :=
-    hpos t (interior_maximal (Ioo_subset_Icc_self.trans hsub) isOpen_Ioo ht)
-  have hn : 0 ≤ᵐ[μ.restrict (Ioc u v)] w := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-    refine le_on_closure (fun x hx ↦ (hp x hx).le) continuousOn_const ?_ ?_
-    · rwa [closure_Ioo huv.ne]
-    · rw [closure_Ioo huv.ne]
-      exact Ioc_subset_Icc_self ht
-  rw [_root_.intervalIntegral.integral_of_le huv.le,
-    setIntegral_pos_iff_support_of_nonneg_ae hn (hcont.intervalIntegrable_of_Icc huv.le).1]
-  exact (isOpen_Ioo.measure_pos μ (nonempty_Ioo.mpr huv)).trans_le
-    (measure_mono fun t ht ↦ ⟨(hp t ht).ne', Ioo_subset_Ioc_self ht⟩)
 
 end Regularity
 

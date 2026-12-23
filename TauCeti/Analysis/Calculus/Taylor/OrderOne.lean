@@ -25,13 +25,12 @@ suffice, one-sided at the endpoints
 (`TauCeti.intervalIntegral.eq_add_sub_smul_add_integral_sub_smul_of_hasDerivWithinAt`). It follows
 from the fundamental theorem of calculus and an integration by parts against `r ↦ t - r`.
 
-Conversely, the remainder term `σ ↦ ∫_{t₀}^σ (σ - r) A r dr` of a function `A` continuous on a
-compact interval `[a, b]` containing `t₀` has derivative `∫_{t₀}^τ A r dr` within `[a, b]` at
-every `τ ∈ [a, b]` (`ContinuousOn.hasDerivWithinAt_integral_sub_smul`), and that
-primitive in turn has derivative `A τ` within `[a, b]`
+Conversely, let `A` be continuous on an interval `s` containing `t₀`, with values in any
+real normed space. At every `τ ∈ s` the remainder term `σ ↦ ∫_{t₀}^σ (σ - r) A r dr` has
+derivative `∫_{t₀}^τ A r dr` within `s` (`ContinuousOn.hasDerivWithinAt_integral_sub_smul`).
+When the codomain is complete, this primitive in turn has derivative `A τ` within `s`
 (`ContinuousOn.hasDerivWithinAt_integral`, in
-`TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus`). So the remainder term is twice
-differentiable within `[a, b]` with second derivative `A`.
+`TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus`).
 
 ## Main declarations
 
@@ -44,8 +43,9 @@ differentiable within `[a, b]` with second derivative `A`.
 * `ContinuousOn.hasDerivWithinAt_integral_sub_smul`: the derivative of the remainder
   term `σ ↦ ∫_{t₀}^σ (σ - r) A r dr`.
 * `ContDiff.contDiff_integral_sub_smul` and `Continuous.deriv_integral_sub_smul`: the second
-  primitive `t ↦ ∫ s in t..T, (s - t) • g s` of a `Cⁿ` function `g` is `Cⁿ⁺²`, with derivative
-  `t ↦ ∫ s in T..t, g s`, so it vanishes with its derivative at `T` and has second derivative `g`.
+  primitive `t ↦ ∫ s in t..T, (s - t) • g s` of a `Cⁿ` function `g` into any real normed space
+  is `Cⁿ⁺²`, with derivative `t ↦ ∫ s in T..t, g s`. Both vanish at `T`. When the codomain is
+  complete, the second derivative is `g`.
 -/
 
 public section

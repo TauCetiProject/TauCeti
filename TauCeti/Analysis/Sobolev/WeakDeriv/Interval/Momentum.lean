@@ -65,8 +65,7 @@ theorem exists_continuous_velocity_of_weak_momentum {a b : ℝ}
     · simp [Filter.EventuallyEq, Measure.restrict_eq_zero.mpr (hs.measure_zero volume)]
     · intro t ht; simp [ha t ht, q]
     · intro t ht; simp [ha t ht]
-    · intro t ht
-      simpa [q, ha t ht] using (hasDerivWithinAt_const t (Icc a b) (u a)).congr_of_mem hu ht
+    · exact fun _ _ ↦ HasFDerivWithinAt.of_subsingleton hs
   have hweak' := hasWeakLineDerivOn_of_intervalIntegral_test hab.le
     (fun s ↦ A s (w s)) Q hP hQ hweak
   obtain ⟨c, hc⟩ := hweak'.exists_ae_eq_add_intervalIntegral_left

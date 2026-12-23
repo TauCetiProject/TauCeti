@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Normalization
 import TauCeti.Analysis.Calculus.IntervalIntegral.Inverse
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!

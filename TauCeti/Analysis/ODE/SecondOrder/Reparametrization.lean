@@ -10,6 +10,7 @@ public import Mathlib.Order.Interval.Set.OrdConnected
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.IntervalIntegral.Inverse
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Order.Monotone.InvFunOn
 import TauCeti.Topology.Order.IntermediateValue
 

@@ -36,12 +36,18 @@ not belong to any particular application.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
   of a function that is nonnegative and interval integrable on `[a, b]` is nondecreasing on
   `[a, b]`.
-* `TauCeti.intervalIntegral.strictMonoOn_primitive_iff_integral_pos`: a primitive is strictly
-  increasing exactly when the integral between any two ordered distinct points is positive.
-* `TauCeti.intervalIntegral.strictMonoOn_primitive_of_ae_pos`: almost everywhere positivity in
-  the interior of an interval suffices for strict increase.
+* `TauCeti.intervalIntegral.strictMonoOn_primitive_iff_integral_pos`: if the weight is interval
+  integrable from the base point to every point of a set, the primitive is strictly increasing
+  there exactly when the integral between any two ordered distinct points is positive.
+* `ContinuousOn.strictMonoOn_primitive`: for a locally finite measure positive on nonempty
+  open sets, a continuous weight positive in the interior gives a strictly increasing
+  primitive based in the interval, even in the presence of point masses.
+* `TauCeti.intervalIntegral.strictMonoOn_primitive_of_ae_pos`: for a measure vanishing on
+  singletons and positive on nonempty open sets, almost everywhere positivity in the interior
+  of an interval suffices for strict increase, given interval integrability from the base
+  point to every point of the interval. For the same measures,
   `IntervalIntegrable.strictMonoOn_primitive` gives the closed-interval case with pointwise
-  positivity.
+  positivity in the interior.
 * `TauCeti.intervalIntegral.eq_of_integral_eq_sub`: if the increments of `F` are the interval
   integrals of a function vanishing outside `[-r, r]` with total integral zero, then `F` is
   constant outside `[-r, r]`.
@@ -292,8 +298,9 @@ theorem monotoneOn_primitive_of_nonneg {f : ℝ → ℝ} {μ : Measure ℝ} {a b
     (ae_mono (Measure.restrict_mono (Ioc_subset_Ioc_right ht.2) le_rfl) hf)
     (hfi.mono_set (uIcc_subset_uIcc_left (mem_uIcc_of_le ht.1 ht.2)))
 
-/-- A primitive is strictly increasing on a set exactly when the integral between any two
-ordered distinct points of the set is positive. The base point can lie outside the set. -/
+/-- Suppose the weight is interval integrable from the base point to each point of a set.
+The primitive is strictly increasing there exactly when the integral between any two ordered
+distinct points of the set is positive. The base point can lie outside the set. -/
 theorem strictMonoOn_primitive_iff_integral_pos {f : ℝ → ℝ} {μ : Measure ℝ} {a : ℝ} {s : Set ℝ}
     (hfi : ∀ t ∈ s, IntervalIntegrable f μ a t) :
     StrictMonoOn (fun t ↦ ∫ x in a..t, f x ∂μ) s ↔
@@ -305,6 +312,31 @@ theorem strictMonoOn_primitive_iff_integral_pos {f : ℝ → ℝ} {μ : Measure 
   · intro h u hu v hv huv
     rw [← sub_pos, _root_.intervalIntegral.integral_interval_sub_left (hfi v hv) (hfi u hu)]
     exact h u hu v hv huv
+
+/-- For a locally finite measure positive on nonempty open sets, the primitive based in an
+interval is strictly increasing there if the continuous weight is positive in the interior.
+Point masses are allowed because continuity forces nonnegative values at the included
+endpoints of any nontrivial interval. -/
+theorem _root_.ContinuousOn.strictMonoOn_primitive {μ : Measure ℝ}
+    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] {w : ℝ → ℝ} {s : Set ℝ} {a : ℝ}
+    (hw : ContinuousOn w s) (hc : s.OrdConnected) (ha : a ∈ s) (hpos : ∀ t ∈ interior s, 0 < w t) :
+    StrictMonoOn (fun b ↦ ∫ r in a..b, w r ∂μ) s := by
+  refine (strictMonoOn_primitive_iff_integral_pos fun _ ht ↦
+    (hw.mono (hc.uIcc_subset ha ht)).intervalIntegrable).mpr fun u hu v hv huv ↦ ?_
+  have hsub := hc.out hu hv
+  have hcont := hw.mono hsub
+  have hp (t : ℝ) (ht : t ∈ Ioo u v) : 0 < w t :=
+    hpos t (interior_maximal (Ioo_subset_Icc_self.trans hsub) isOpen_Ioo ht)
+  have hn : 0 ≤ᵐ[μ.restrict (Ioc u v)] w := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+    refine le_on_closure (fun x hx ↦ (hp x hx).le) continuousOn_const ?_ ?_
+    · rwa [closure_Ioo huv.ne]
+    · rw [closure_Ioo huv.ne]
+      exact Ioc_subset_Icc_self ht
+  rw [_root_.intervalIntegral.integral_of_le huv.le,
+    setIntegral_pos_iff_support_of_nonneg_ae hn (hcont.intervalIntegrable_of_Icc huv.le).1]
+  exact (isOpen_Ioo.measure_pos μ (nonempty_Ioo.mpr huv)).trans_le
+    (measure_mono fun t ht ↦ ⟨(hp t ht).ne', Ioo_subset_Ioc_self ht⟩)
 
 /-- If the increments of `F` are the interval integrals of a function `f` that vanishes outside
 `[-r, r]` and has total integral zero, then `F` is constant outside `[-r, r]`. -/
@@ -809,8 +841,9 @@ section StrictMono
 
 variable [μ.IsOpenPosMeasure] {w : ℝ → ℝ} {S : Set ℝ} [hS : S.OrdConnected]
 
-/-- The primitive is strictly increasing on an interval if the weight is positive almost
-everywhere in its interior and integrable from the base point to each point of the interval. -/
+/-- For a measure vanishing on singletons and positive on nonempty open sets, the primitive
+is strictly increasing on an interval if the weight is positive almost everywhere in its
+interior and interval integrable from the base point to each point of the interval. -/
 theorem strictMonoOn_primitive_of_ae_pos (hw : ∀ᵐ x ∂μ.restrict (interior S), 0 < w x)
     (hi : ∀ t ∈ S, IntervalIntegrable w μ a t) :
     StrictMonoOn (fun t ↦ ∫ x in a..t, w x ∂μ) S := by
@@ -821,15 +854,18 @@ theorem strictMonoOn_primitive_of_ae_pos (hw : ∀ᵐ x ∂μ.restrict (interior
   exact integral_pos_of_ae_pos (isOpen_Ioo.measure_ne_zero μ (nonempty_Ioo.mpr huv))
     ((hi u hu).symm.trans (hi v hv)) (ae_restrict_of_ae_restrict_of_subset hsub hw)
 
-/-- Pointwise positivity in the interior suffices for strict increase of the primitive. -/
+/-- For a measure vanishing on singletons and positive on nonempty open sets, a weight
+positive in the interior of an interval and interval integrable from the base point to each
+point of the interval has a strictly increasing primitive there. -/
 theorem strictMonoOn_primitive_of_pos (hw : ∀ x ∈ interior S, 0 < w x)
     (hi : ∀ t ∈ S, IntervalIntegrable w μ a t) :
     StrictMonoOn (fun t ↦ ∫ x in a..t, w x ∂μ) S :=
   strictMonoOn_primitive_of_ae_pos
     ((ae_restrict_mem isOpen_interior.measurableSet).mono hw) hi
 
-/-- A weight integrable on `[a, b]` and positive on `(a, b)` has a strictly increasing
-primitive on `[a, b]`. No condition is imposed on the endpoint values. -/
+/-- For a measure vanishing on singletons and positive on nonempty open sets, a weight
+integrable on `[a, b]` and positive on `(a, b)` has a strictly increasing primitive based at
+`a` on `[a, b]`. No condition is imposed on the endpoint values. -/
 theorem _root_.IntervalIntegrable.strictMonoOn_primitive
     (hfi : IntervalIntegrable w μ a b) (hw : ∀ x ∈ Ioo a b, 0 < w x) :
     StrictMonoOn (fun t ↦ ∫ x in a..t, w x ∂μ) (Icc a b) :=

@@ -13,6 +13,8 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.Deriv.InjOn
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Change of variables on an interval with a nonvanishing derivative
@@ -71,22 +73,9 @@ theorem integral_image_eq_integral_abs_deriv_smul_of_ne_zero (hs : Convex ℝ s)
     (fun x hx ↦ (hf' x hx).continuousWithinAt)
     (fun x hx ↦ (hf' x (interior_subset hx)).mono interior_subset)
     (fun x hx ↦ hf'0 x (interior_subset hx))
-  -- Only the least or greatest point can lie outside the interior.
-  have hfin : (s \ interior s).Finite := by
-    refine ((finite_singleton (sSup s)).insert (sInf s)).subset ?_
-    rintro x ⟨hx, hn⟩
-    by_cases hl : ∀ y ∈ s, x ≤ y
-    · exact Or.inl (IsLeast.csInf_eq ⟨hx, fun _ hy ↦ hl _ hy⟩).symm
-    by_cases hu : ∀ y ∈ s, y ≤ x
-    · exact Or.inr (IsGreatest.csSup_eq ⟨hx, fun _ hy ↦ hu _ hy⟩).symm
-    push Not at hl hu
-    obtain ⟨l, hl, hlx⟩ := hl
-    obtain ⟨u, hu, hxu⟩ := hu
-    exact (hn (mem_interior.mpr
-      ⟨Ioo l u, Ioo_subset_Icc_self.trans (hs.ordConnected.out hl hu), isOpen_Ioo, hlx, hxu⟩)).elim
   have him (p : ℝ → ℝ) : p '' s =ᵐ[volume] p '' interior s := by
-    conv_lhs => rw [← union_sdiff_cancel (interior_subset : interior s ⊆ s), image_union]
-    exact union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.mpr ((hfin.image p).measure_zero _))
+    simpa only [sdiff_sdiff_cancel_left interior_subset] using
+      (hs.ordConnected.finite_diff_interior.countable.image_sdiff_ae_eq p s volume).symm
   have he : s =ᵐ[volume] interior s := by simpa using him id
   rw [setIntegral_congr_set (him f), setIntegral_congr_set he]
   exact integral_image_eq_integral_abs_deriv_smul isOpen_interior.measurableSet hf' hinj g
