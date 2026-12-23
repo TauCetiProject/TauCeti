@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # The Teichmüller splitting and units of Witt vectors
@@ -67,6 +68,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   of `𝕎 R` iff `R` is reduced.
 * `WittVector.p_mem_nonZeroDivisors_of_isReduced`: if `R` is any reduced ring, possibly the zero
   ring, then `p` is a nonzerodivisor of `𝕎 R`.
+* `WittVector.faithfulSMul_away_p`, `WittVector.faithfulSMul_away_p_of_perfectRing`: `𝕎 R` embeds
+  in `𝕎 R[1/p]` if `R` is reduced, in particular if `R` is perfect of characteristic `p`.
 * `WittVector.associated_p_pow_iff`: over a perfect ring, `x` is `p ^ n` times a unit iff
   `x₀ = ⋯ = x_{n-1} = 0` and `xₙ` is a unit.
 * `RingHom.injective_of_not_isNilpotent_natCast`: for a perfect field `k` of characteristic `p`,
@@ -330,5 +333,18 @@ theorem p_mem_nonZeroDivisors_of_isReduced [IsReduced R] :
     have hg := congrArg ghostMap hyp
     rw [map_mul, map_natCast, map_zero] at hg
     exact funext fun m ↦ (mul_eq_zero.mp (congrFun hg m)).resolve_right h
+
+/-- For a reduced ring `R`, `𝕎 R` embeds in `𝕎 R[1/p]`. -/
+instance faithfulSMul_away_p [IsReduced R] :
+    FaithfulSMul (𝕎 R) (Localization.Away (p : 𝕎 R)) :=
+  (faithfulSMul_iff_algebraMap_injective _ _).mpr <|
+    IsLocalization.injective (M := Submonoid.powers (p : 𝕎 R)) _ <|
+      Submonoid.powers_le.mpr p_mem_nonZeroDivisors_of_isReduced
+
+/-- For a perfect ring `R` of characteristic `p`, `𝕎 R` embeds in `𝕎 R[1/p]`. -/
+scoped instance faithfulSMul_away_p_of_perfectRing [CharP R p] [PerfectRing R p] :
+    FaithfulSMul (𝕎 R) (Localization.Away (p : 𝕎 R)) :=
+  have := TauCeti.isReduced_of_perfectRing R p
+  faithfulSMul_away_p
 
 end WittVector
