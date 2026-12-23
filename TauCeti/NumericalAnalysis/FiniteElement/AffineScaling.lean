@@ -46,6 +46,9 @@ and `|det J_K| ≈ h_Kⁿ`, with constants depending only on `n` and `σ`
 `Affine.Simplex.inv_abs_det_cellJacobian_le`). This is how local estimates
 on the reference simplex become estimates on a cell with explicit powers of `h_K`.
 
+The size `|K| ^ (1 / n)` of a cell (`Affine.Simplex.cellSize`) is then comparable to its diameter
+(`Affine.Simplex.exists_cellSize_le_and_cellDiam_le`).
+
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
@@ -330,5 +333,66 @@ theorem norm_iteratedFDeriv_le_pow_mul_norm_iteratedFDeriv_comp_cellMap
     (fun z ↦ v (z + K.points 0)) x i
   rwa [K.comp_cellJacobian_eq_comp_cellMap, iteratedFDeriv_comp_add_right,
     ← cellMap_eq_cellJacobian_add] at h
+
+/-- The volume of a cell is `|det J_K|` times the volume of the reference simplex. -/
+theorem measureReal_closedInterior_eq :
+    volume.real K.closedInterior =
+      |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det| *
+        volume.real (fullSimplex n) := by
+  rw [← K.cellMap_image_fullSimplex, coe_cellMap_eq_comp, image_comp, measureReal_def,
+    measureReal_def, image_add_right, measure_preimage_add_right,
+    ← ContinuousLinearEquiv.coe_coe, Measure.addHaar_image_continuousLinearMap, ENNReal.toReal_mul,
+    ENNReal.toReal_ofReal (abs_nonneg _)]
+
+/-- The size `|K| ^ (1 / n)` of an `n`-simplex `K` of `ℝⁿ`. Under shape regularity it is comparable
+to the diameter (`Affine.Simplex.exists_cellSize_le_and_cellDiam_le`); unlike the diameter, it is
+divided by `2 ^ (1 / n)` by every bisection of the cell. -/
+noncomputable def cellSize : ℝ :=
+  volume.real K.closedInterior ^ (n : ℝ)⁻¹
+
+theorem cellSize_def : K.cellSize = volume.real K.closedInterior ^ (n : ℝ)⁻¹ :=
+  (rfl)
+
+/-- The size of a cell is nonnegative. -/
+theorem cellSize_nonneg : 0 ≤ K.cellSize :=
+  Real.rpow_nonneg measureReal_nonneg _
+
+/-- The `n`-th power of the size of an `n`-simplex of `ℝⁿ` is its volume. -/
+@[simp]
+theorem cellSize_pow : K.cellSize ^ n = volume.real K.closedInterior := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · -- In dimension zero the simplex is the whole space, a point of volume one.
+    simp [volume_euclideanSpace_eq_dirac, Subsingleton.elim (K.points 0) 0]
+  · exact Real.rpow_inv_natCast_pow measureReal_nonneg hn.ne'
+
+/-- **Size and diameter of a cell are comparable.** For every real `σ` there is `C ≥ 0` such that
+`|K| ^ (1 / n) ≤ C h_K` and `h_K ≤ C |K| ^ (1 / n)` for every `n`-simplex `K` of `ℝⁿ`, `n ≥ 1`, with
+`h_K ≤ σ ρ_K`. -/
+theorem exists_cellSize_le_and_cellDiam_le (n : ℕ) [NeZero n] (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n,
+      K.cellDiam ≤ σ * K.cellInball →
+        K.cellSize ≤ C * K.cellDiam ∧ K.cellDiam ≤ C * K.cellSize := by
+  have hn : n ≠ 0 := NeZero.ne n
+  set V := volume.real (fullSimplex n)
+  have hV : 0 < V := ENNReal.toReal_pos
+    (Measure.measure_pos_of_nonempty_interior _ (nonempty_interior_fullSimplex n)).ne'
+    (isCompact_fullSimplex n).measure_lt_top.ne
+  -- The `n`-th root `t` of the volume of the reference simplex.
+  set t := V ^ (n : ℝ)⁻¹
+  have _ : 0 < t := Real.rpow_pos_of_pos hV _
+  have htn : t ^ n = V := Real.rpow_inv_natCast_pow hV.le hn
+  set c := 4 * diam (fullSimplex n) * |σ|
+  have _ : 0 ≤ c := by positivity [diam_nonneg (s := fullSimplex n)]
+  refine ⟨max (n * t) (c / t), by positivity, fun K hK ↦ ⟨?_, ?_⟩⟩
+  · refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_left _ _) K.cellDiam_nonneg)
+    refine le_of_pow_le_pow_left₀ hn (by positivity [K.cellDiam_nonneg]) ?_
+    rw [cellSize_pow, measureReal_closedInterior_eq, mul_right_comm, mul_pow, htn]
+    exact mul_le_mul_of_nonneg_right K.abs_det_cellJacobian_le hV.le
+  · refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ _) K.cellSize_nonneg)
+    refine le_of_pow_le_pow_left₀ hn (by positivity [K.cellSize_nonneg]) ?_
+    rw [mul_pow, cellSize_pow, measureReal_closedInterior_eq, div_pow, htn, div_mul_eq_mul_div,
+      mul_comm |_| V, mul_left_comm, mul_div_cancel_left₀ _ hV.ne']
+    have h := K.cellDiam_pow_le_mul_abs_det_cellJacobian hK
+    rwa [← abs_of_pos (K.pos_of_cellDiam_le_mul_cellInball hK)] at h
 
 end Affine.Simplex

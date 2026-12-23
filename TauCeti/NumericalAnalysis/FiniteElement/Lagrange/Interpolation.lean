@@ -89,19 +89,12 @@ theorem exists_seminorm_le_of_forall_abs_node_le (σ : ℝ) (k m : ℕ) :
     le_top Fact.out σ
   set N : ℝ := Fintype.card (LatticeIndex d k) * (k : ℝ) ^ k
   refine ⟨C₀ * N, by positivity, fun K hK r hm v q hq hv B hB ↦ ?_⟩
-  have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB (Classical.arbitrary _))
   -- On the closed cell, `q = ∑_α q(a_α) θ_α` is bounded by `N B`.
   have hsup : ∀ x ∈ K.closedInterior, ‖iteratedFDeriv ℝ 0 q x‖ ≤ N * B := by
     intro x hx
-    rw [norm_iteratedFDeriv_zero, ← K.sum_smul_lagrangeBasis_eq hspan hq, Finset.sum_apply,
-      Real.norm_eq_abs]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    calc ∑ α, |(q (K.node k α) • K.lagrangeBasis hspan k α) x|
-        ≤ ∑ _α : LatticeIndex d k, B * (k : ℝ) ^ k := Finset.sum_le_sum fun α _ ↦ by
-          rw [Pi.smul_apply, smul_eq_mul, abs_mul]
-          exact mul_le_mul (hB α) (K.abs_lagrangeBasis_le hspan α hx) (abs_nonneg _) hB₀
-      _ = N * B := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, N]; ring
+    rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs]
+    exact K.abs_le_of_forall_abs_node_le hq hB hx
   have hcont : Continuous (iteratedFDeriv ℝ 0 q) :=
     (contDiff_of_mem_polynomialsDegLE hq).continuous_iteratedFDeriv le_top
   have hinf : eLpNorm (iteratedFDeriv ℝ 0 q) ⊤ (volume.restrict K.closedInterior) ≤

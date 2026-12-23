@@ -41,6 +41,9 @@ of `Fᵢ` whose other barycentric coordinates are positive, the open cell is the
 `{z | ⟪z - x, nᵢ⟫ < 0}` (`Affine.Simplex.eventually_mem_interior_closedInterior_iff`), so the
 outer normal there is `nᵢ`.
 
+Applied to the field `x ↦ x - vᵢ`, it gives the volume of the simplex from the height over a facet
+and the surface measure of the facet (`Affine.Simplex.natCast_mul_measureReal_closedInterior`).
+
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
@@ -145,6 +148,40 @@ theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner (hrank : finrank ℝ E
     (K.faceOpposite i).isCompact_closedInterior.isClosed.measurableSet ?_
   filter_upwards [K.ae_outerNormal_interior_closedInterior_eq hrank hn i] with x hx hxF
   rw [hx hxF, (hφu x (K.closedInterior_faceOpposite_subset_closedInterior i hxF)).eq_of_nhds]
+
+/-- **The volume of a simplex is its height times the measure of its base, over the dimension.**
+For a facet `Fᵢ` of an `n`-simplex `K` of a real inner product space of dimension `n ≥ 2`,
+`n |K| = hᵢ Hⁿ⁻¹(Fᵢ)` with `hᵢ` the height over `Fᵢ`. It is the divergence theorem for the field
+`x ↦ x - vᵢ`, whose flux vanishes through the facets containing `vᵢ`. -/
+theorem natCast_mul_measureReal_closedInterior (hrank : finrank ℝ E = n) (hn : 2 ≤ n)
+    (i : Fin (n + 1)) :
+    n * volume.real K.closedInterior =
+      K.height i * μHE[n - 1].real (K.faceOpposite i).closedInterior := by
+  have h := K.setIntegral_trace_fderiv_eq_sum_setIntegral_inner hrank hn
+    (u := fun x ↦ x - K.points i) fun x _ ↦ (contDiff_id.sub contDiff_const).contDiffAt
+  have hspan {j : Fin (n + 1)} {x : E} (hx : x ∈ (K.faceOpposite j).closedInterior) :
+      x ∈ affineSpan ℝ (K.points '' {j}ᶜ) := by
+    rw [← range_faceOpposite_points]
+    exact (K.faceOpposite j).closedInterior_subset_affineSpan hx
+  have hfac (j : Fin (n + 1)) :
+      ∫ x in (K.faceOpposite j).closedInterior, ⟪x - K.points i, K.facetNormal j⟫ ∂μHE[n - 1] =
+        if j = i then K.height i * μHE[n - 1].real (K.faceOpposite i).closedInterior else 0 := by
+    split_ifs with hj
+    · subst hj
+      rw [setIntegral_congr_fun (g := fun _ ↦ K.height j)
+        (K.faceOpposite j).isClosed_closedInterior.measurableSet fun x hx ↦ ?_]
+      · simp [mul_comm]
+      · have := K.inner_points_vsub_facetNormal (hspan hx)
+        rw [vsub_eq_sub, ← neg_sub, inner_neg_left] at this
+        exact neg_injective this
+    · rw [setIntegral_congr_fun (g := fun _ ↦ 0)
+        (K.faceOpposite j).isClosed_closedInterior.measurableSet fun x hx ↦ ?_]
+      · simp
+      · exact K.inner_vsub_facetNormal_eq_zero (hspan hx)
+          (subset_affineSpan ℝ _ ⟨i, fun h ↦ hj h.symm, rfl⟩)
+  simp only [hfac, Finset.sum_ite_eq', Finset.mem_univ, ite_true, fderiv_sub_const] at h
+  rw [← h]
+  simp [hrank, mul_comm]
 
 end DivergenceTheorem
 
