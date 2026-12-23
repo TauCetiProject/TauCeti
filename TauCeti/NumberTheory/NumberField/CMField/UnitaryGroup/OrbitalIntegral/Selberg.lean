@@ -8,10 +8,10 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrbitalIntegral
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Charpoly
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.CuspKernel
-import TauCeti.Algebra.Group.Conj
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Selberg
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.OrbitCutoff
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVolume

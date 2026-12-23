@@ -110,13 +110,10 @@ theorem charpoly_proj_infiniteRationalEmbedding (w : InfinitePlace E)
     (γ : unitaryGroupOf V.gram) :
     ((infiniteAdelicUnitaryGroup.proj s w (V.infiniteRationalEmbedding γ) : GL ι ℂ) :
         Matrix ι ι ℂ).charpoly = ((γ : GL ι E) : Matrix ι ι E).charpoly.map w.embedding := by
-  have h_comp : (infiniteAdeleToComplex E w).comp (algebraMap E (InfiniteAdeleRing E)) =
-      w.embedding := by
-    ext x
-    simp
   rw [infiniteAdelicUnitaryGroup.coe_proj, coe_infiniteRationalEmbedding, charpoly_map,
     Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj',
-    GeneralLinearGroup.val_map_apply, charpoly_map, Polynomial.map_map, h_comp]
+    GeneralLinearGroup.val_map_apply, charpoly_map, Polynomial.map_map,
+    infiniteAdeleToComplex_comp_algebraMap]
 
 /-- At a finite place `w`, the component of `g⁻¹ γ g` for `g ∈ G(s)`, where the rational point `γ`
 is embedded by the frame, has the characteristic polynomial of `γ`, read over `E_w`. -/

@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitSum
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Count.Basic
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.OrbitCutoff
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVolume
@@ -102,14 +103,6 @@ theorem orbitalIntegral_def (μ : Measure (adelicUnitaryGroup E s))
   (rfl)
 
 variable [BorelSpace (adelicUnitaryGroup E s)] (μ : Measure (adelicUnitaryGroup E s))
-
-/-- The counting measure on the image in `G(s)` of any subgroup of `U(J)(E⁺)` has an orbit cutoff
-on `G(s)`: this image is discrete, hence closed. -/
-instance hasOrbitCutoff_count_map_rationalEmbedding (Z : Subgroup (unitaryGroupOf V.gram)) :
-    HasOrbitCutoff (Measure.count : Measure (Z.map V.rationalEmbedding))
-      (adelicUnitaryGroup E s) :=
-  have := (Z.map V.rationalEmbedding).isClosed_of_discreteTopology
-  Subgroup.hasOrbitCutoff_of_isClosed _
 
 /-- For measurable `k` and `φ`, the orbital integral of `k ⊗ φ` at `γ` is the integral of
 `(k ⊗ φ)(x⁻¹ γ x)` against the cutoff measure of the rational centraliser of `γ`. -/
@@ -247,10 +240,8 @@ theorem integral_partialKernel_conjugatesOf_eq_orbitalIntegral {B : ℕ}
   -- conjugate matrices have the same characteristic polynomial
   have h_irr (δ) (hδ : δ ∈ conjugatesOf γ) :
       Irreducible ((δ : GL ι E) : Matrix ι ι E).charpoly := by
-    rw [conjugatesOf, Set.mem_ofPred_eq, isConj_iff] at hδ
-    obtain ⟨ν, rfl⟩ := hδ
-    simpa only [Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, coe_units_inv,
-      charpoly_units_conj] using hγ
+    rw [conjugatesOf, Set.mem_ofPred_eq] at hδ
+    rwa [V.charpoly_eq_of_isConj hδ]
   have h_meas : Measurable fun x ↦ V.kernelTerm k φ 1 x γ x := by
     simp only [kernelTerm_def]
     fun_prop
