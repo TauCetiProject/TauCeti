@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.RestrictScalars
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.Algebra.Category.FrobeniusModuleCat.Limits
+import Mathlib.Algebra.Category.ModuleCat.Descent
 
 /-!
 # Restriction of difference modules to stable submodules
@@ -383,5 +385,42 @@ theorem eq_top_of_mapsTo_frobenius {K : Type*} [Field K] {σ : K ≃+* K}
   have hs := ModuleCat.range_eq_top_of_epi ((FrobeniusModuleCat.forget (σ : K →+* K)).map i)
   rw [hi'] at hs
   exact Submodule.range_subtype W |>.symm.trans hs
+
+/-- Triviality of all forward-invariant subspaces implies simplicity, in any dimension. -/
+theorem simple_of_forall_mapsTo_frobenius {K : Type*} [Field K] {σ : K →+* K}
+    (M : FrobeniusModuleCat σ) (hM : ¬ Limits.IsZero M)
+    (h : ∀ W : Submodule K M.carrier, Set.MapsTo M.frobenius W W → W = ⊥ ∨ W = ⊤) :
+    Simple M := by
+  have hflat : σ.Flat := by
+    let : Algebra K K := σ.toAlgebra
+    exact RingHom.flat_algebraMap_iff.mpr inferInstance
+  have := ModuleCat.preservesFiniteLimits_extendScalars_of_flat hflat
+  constructor
+  intro N f hf
+  let F := FrobeniusModuleCat.forget (σ : K →+* K)
+  constructor
+  · intro hi he
+    exact hM (Limits.IsZero.of_epi_eq_zero f he)
+  · intro hn
+    have hr : LinearMap.range f.hom.f.hom = ⊤ := by
+      refine (h _ ?_).resolve_left ?_
+      · rintro _ ⟨y, rfl⟩
+        exact ⟨N.frobenius y, map_frobenius f y⟩
+      · intro hz
+        exact hn (FrobeniusModuleCat.hom_ext (ModuleCat.hom_ext
+          (LinearMap.range_eq_bot.mp hz)))
+    have : Epi (F.map f) := (ModuleCat.epi_iff_range_eq_top _).mpr hr
+    have := isIso_of_mono_of_epi (F.map f)
+    exact isIso_of_reflects_iso f F
+
+/-- A finite-dimensional difference module is simple exactly when it is nonzero
+and its only forward-invariant subspaces are zero and the whole space. -/
+theorem simple_iff {K : Type*} [Field K] {σ : K ≃+* K}
+    (M : FrobeniusModuleCat (σ : K →+* K)) [FiniteDimensional K M.carrier] :
+    Simple M ↔ ¬ Limits.IsZero M ∧
+      ∀ W : Submodule K M.carrier, Set.MapsTo M.frobenius W W → W = ⊥ ∨ W = ⊤ := by
+  refine ⟨fun _ ↦ ⟨Simple.not_isZero M, fun W hW ↦ ?_⟩,
+    fun h ↦ M.simple_of_forall_mapsTo_frobenius h.1 h.2⟩
+  exact or_iff_not_imp_left.mpr (M.eq_top_of_mapsTo_frobenius W hW)
 
 end TauCeti.FrobeniusModuleCat

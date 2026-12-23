@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.StableSubmodule
 public import TauCeti.LinearAlgebra.LinearEquiv.CyclicVector
-import TauCeti.Algebra.Category.FrobeniusModuleCat.Limits
-import Mathlib.Algebra.Category.ModuleCat.Descent
 
 /-!
 # Cyclic bases of difference modules
@@ -53,27 +51,7 @@ public theorem simple_of_forall_isCyclicVector
     (hM : ¬ Limits.IsZero M)
     (h : ∀ x : M.carrier, x ≠ 0 → ∃ n, IsCyclicVector K M.frobenius.toAddMonoidHom n x) :
     Simple M := by
-  have hflat : σ.Flat := by
-    let : Algebra K K := σ.toAlgebra
-    exact RingHom.flat_algebraMap_iff.mpr inferInstance
-  have := ModuleCat.preservesFiniteLimits_extendScalars_of_flat hflat
-  constructor
-  intro N f hf
-  let F := FrobeniusModuleCat.forget (σ : K →+* K)
-  constructor
-  · intro hi he
-    exact hM (Limits.IsZero.of_epi_eq_zero f he)
-  · intro hn
-    have hr : LinearMap.range f.hom.f.hom = ⊤ := by
-      refine (eq_bot_or_eq_top_of_forall_isCyclicVector h _ ?_).resolve_left ?_
-      · rintro _ ⟨y, rfl⟩
-        exact ⟨N.frobenius y, map_frobenius f y⟩
-      · intro hz
-        exact hn (FrobeniusModuleCat.hom_ext (ModuleCat.hom_ext
-          (LinearMap.range_eq_bot.mp hz)))
-    have : Epi (F.map f) := (ModuleCat.epi_iff_range_eq_top _).mpr hr
-    have := isIso_of_mono_of_epi (F.map f)
-    exact isIso_of_reflects_iso f F
+  exact M.simple_of_forall_mapsTo_frobenius hM (eq_bot_or_eq_top_of_forall_isCyclicVector h)
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
@@ -96,8 +74,11 @@ public theorem simple_iff_det_iterate_ne_zero (hM : ¬ Limits.IsZero M)
   have he (x : M.carrier) :
       IsCyclicVector K M.frobenius.toAddMonoidHom n x ↔
         b.det (fun i => M.frobenius^[i.val] x) ≠ 0 := by
-    rw [← isUnit_iff_ne_zero, ← b.is_basis_iff_det, ← LinearMap.toAddMonoidHom_coe M.frobenius]
-    exact isCyclicVector_iff_iterate
+    let D : AddMonoid.End M.carrier := M.frobenius.toAddMonoidHom
+    have hD : ⇑D = ⇑M.frobenius := LinearMap.toAddMonoidHom_coe M.frobenius
+    have h := (isCyclicVector_iff_isUnit_det (D := D) (v := x) b).trans isUnit_iff_ne_zero
+    simp only [AddMonoid.End.coe_pow, hD] at h
+    exact h
   exact ⟨fun _ x hx => (he x).mp (hr ▸ isCyclicVector_of_simple M x hx),
     fun h => simple_of_forall_isCyclicVector M hM (fun x hx => ⟨_, (he x).mpr (h x hx)⟩)⟩
 
