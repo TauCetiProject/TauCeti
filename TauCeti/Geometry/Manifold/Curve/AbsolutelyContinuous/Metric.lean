@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import Mathlib.Geometry.Manifold.MFDeriv.Atlas
+import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Curve
 import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -28,8 +28,6 @@ are finite.
 
 ## Main results
 
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.apply_curveVelocity_eq_chartMetric`: the square of
-  the velocity in a chart.
 * `locallyIntegrableOn_comp_apply_curveVelocity` and `intervalIntegrable_comp_apply_curveVelocity`,
   in the namespace `TauCeti.Manifold.IsLocallyAbsolutelyContinuousCurveOn`: integrability.
 -/
@@ -44,32 +42,7 @@ namespace TauCeti.Manifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {k : ℕ∞ω}
-  {γ : ℝ → M} {s : Set ℝ} {a b t : ℝ}
-
-/-- At a parameter where the curve `γ` is continuous, with value in the chart at `x₀`, the square of
-its velocity is the square, for the chart metric at `x₀`, of the derivative of `γ` read in this
-chart. If `γ` is not differentiable there, both sides are `0`. -/
-theorem ContMDiffNondegenerateMetric.apply_curveVelocity_eq_chartMetric
-    (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {x₀ : M} (hc : ContinuousAt γ t)
-    (hsrc : γ t ∈ (extChartAt I x₀).source) :
-    g (γ t) (curveVelocity I γ t) (curveVelocity I γ t) =
-      g.chartMetric x₀ (extChartAt I x₀ (γ t)) (deriv (extChartAt I x₀ ∘ γ) t)
-        (deriv (extChartAt I x₀ ∘ γ) t) := by
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have hsrc' : γ t ∈ (chartAt H x₀).source := by rwa [extChartAt_source] at hsrc
-  by_cases hd : MDifferentiableAt 𝓘(ℝ, ℝ) I γ t
-  · have hv : (trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ (γ t)
-        (curveVelocity I γ t) = deriv (extChartAt I x₀ ∘ γ) t := by
-      rw [TangentBundle.continuousLinearMapAt_trivializationAt hsrc',
-        deriv_comp_curve (mdifferentiableAt_extChartAt hsrc') hd]
-      exact ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
-        (NormedSpace.fromTangentSpace_apply _ _)).symm
-    rw [g.apply_eq_chartMetric_continuousLinearMapAt hsrc, hv]
-  · have hd' : ¬DifferentiableAt ℝ (extChartAt I x₀ ∘ γ) t := fun h ↦
-      hd ((mdifferentiableAt_iff_target_of_mem_source hsrc').2 ⟨hc, h.mdifferentiableAt⟩)
-    rw [curveVelocity_eq_zero_of_not_mdifferentiableAt hd,
-      deriv_zero_of_not_differentiableAt hd']
-    simp only [map_zero]
+  {γ : ℝ → M} {s : Set ℝ} {a b : ℝ}
 
 namespace IsLocallyAbsolutelyContinuousCurveOn
 

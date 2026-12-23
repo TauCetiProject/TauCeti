@@ -37,9 +37,9 @@ and the Lebesgue differentiation theorem gives `f' = g` almost everywhere.
 * `AbsolutelyContinuousOnInterval.ae_differentiableAt_of_hasRNP`: an absolutely continuous curve
   into a space with the Radon–Nikodým property is differentiable almost everywhere on its
   interval.
-* `AbsolutelyContinuousOnInterval.intervalIntegrable_deriv_of_hasRNP` and
-  `AbsolutelyContinuousOnInterval.integral_deriv_eq_sub_of_hasRNP`: its derivative is interval
-  integrable and integrates to the increment of the curve.
+* `AbsolutelyContinuousOnInterval.integral_deriv_eq_sub_of_hasRNP`: its derivative integrates to
+  the increment of the curve. The derivative is interval integrable in every real Banach space, by
+  `BoundedVariationOn.intervalIntegrable_deriv_of_completeSpace`.
 * `TauCeti.HasRNP.ae_differentiableAt_of_forall_absolutelyContinuousOnInterval` and
   `LocallyLipschitz.ae_differentiableAt_of_hasRNP`: locally absolutely continuous and locally
   Lipschitz curves `ℝ → X` are differentiable almost everywhere.
@@ -119,22 +119,12 @@ theorem ae_hasDerivAt_of_hasRNP (hf : AbsolutelyContinuousOnInterval f a b)
   filter_upwards [hf.ae_differentiableAt_of_hasRNP hX] with t ht hmem
   exact (ht (uIoc_subset_uIcc hmem)).hasDerivAt
 
-/-- In a real normed space with the Radon–Nikodým property, the derivative of an absolutely
-continuous curve is interval integrable. This is a case of
-`BoundedVariationOn.intervalIntegrable_deriv_of_completeSpace`, which holds in every real Banach
-space. -/
-theorem intervalIntegrable_deriv_of_hasRNP (hf : AbsolutelyContinuousOnInterval f a b)
-    (hX : TauCeti.HasRNP X) : IntervalIntegrable (deriv f) volume a b :=
-  have := hX.completeSpace
-  hf.boundedVariationOn.intervalIntegrable_deriv_of_completeSpace
-
 /-- *Fundamental theorem of calculus* for an absolutely continuous curve in a real normed space
 with the Radon–Nikodým property: the curve is the integral of its derivative. -/
 theorem integral_deriv_eq_sub_of_hasRNP (hf : AbsolutelyContinuousOnInterval f a b)
     (hX : TauCeti.HasRNP X) : ∫ t in a..b, deriv f t = f b - f a := by
   have := hX.completeSpace
-  exact hf.integral_eq_sub_of_ae_hasDerivAt_of_intervalIntegrable (hf.ae_hasDerivAt_of_hasRNP hX)
-    (hf.intervalIntegrable_deriv_of_hasRNP hX)
+  exact hf.integral_eq_sub_of_ae_hasDerivAt (hf.ae_hasDerivAt_of_hasRNP hX)
 
 /-- In a real normed space with the Radon–Nikodým property, the derivative of an absolutely
 continuous curve is its weak derivative on the open interval. -/
@@ -143,7 +133,6 @@ theorem hasWeakLineDerivOn_of_hasRNP (hf : AbsolutelyContinuousOnInterval f a b)
     TauCeti.HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ f (deriv f) 1 := by
   have := hX.completeSpace
   exact hf.hasWeakLineDerivOn_of_ae_hasDerivAt (hf.ae_hasDerivAt_of_hasRNP hX)
-    (hf.intervalIntegrable_deriv_of_hasRNP hX)
 
 end AbsolutelyContinuousOnInterval
 
@@ -190,7 +179,8 @@ theorem TauCeti.HasRNP.memW1pLoc_one_of_forall_absolutelyContinuousOnInterval
   · rw [nhdsWithin_univ]
     exact Icc_mem_nhds (by linarith) (by linarith)
   · have hle : x - 1 ≤ x + 1 := by linarith
-    have hi := (hf (x - 1) (x + 1)).intervalIntegrable_deriv_of_hasRNP hX
+    have := hX.completeSpace
+    have hi := (hf (x - 1) (x + 1)).boundedVariationOn.intervalIntegrable_deriv_of_completeSpace
     exact (memLp_one_iff_integrable.2
       ((intervalIntegrable_iff_integrableOn_Icc_of_le hle).1 hi)).memLpLoc
 

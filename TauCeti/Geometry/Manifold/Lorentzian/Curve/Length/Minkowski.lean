@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Length.Basic
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
 # Lorentzian length in Minkowski space
@@ -47,10 +48,8 @@ theorem lorentzianLength_minkowskiMetric (γ : ℝ → ℝ × E) (a b : ℝ) :
 theorem lorentzianLength_minkowskiMetric_add_smul (p v : ℝ × E) (a b : ℝ) :
     lorentzianLength (minkowskiMetric E k) (fun s ↦ p + s • v) a b =
       (b - a) * √(v.1 ^ 2 - ‖v.2‖ ^ 2) := by
-  have hd (t : ℝ) : deriv (fun s : ℝ ↦ p + s • v) t = v := by
-    simpa using (((hasDerivAt_id t).smul_const v).const_add p).deriv
   rw [lorentzianLength_minkowskiMetric]
-  simp only [hd, intervalIntegral.integral_const, smul_eq_mul]
+  simp only [deriv_const_add_smul, intervalIntegral.integral_const, smul_eq_mul]
 
 /-! ### Checks in `ℝ^{1+1}` -/
 
