@@ -33,6 +33,8 @@ Bernstein's notes onto `V^U`.
 ## Main definitions
 
 * `Representation.smoothAverage σ hK`: the averaging projector `e_K : V →ₗ[A] V`.
+* `Representation.coinvariantsEquivInvariants σ hK`: the equivalence from the coinvariants `V_K` to
+  the invariants `V^K` induced by `e_K`.
 
 ## Main results
 
@@ -46,10 +48,6 @@ Bernstein's notes onto `V^U`.
   `e_K (σ k v) = e_K v` and `σ k (e_K v) = e_K v`, also as identities of linear maps
   (`Representation.smoothAverage_comp`, `Representation.comp_smoothAverage`).
 * `Representation.ker_smoothAverage`: the kernel of `e_K` is the span of the vectors `σ k x - x`.
-* `Representation.coinvariantsEquivInvariants`: so averaging identifies the coinvariants `V_K` with
-  the invariants `V^K`.
-* `Convex.smoothAverage_mem`: over a linearly ordered field, the average of a vector lies in every
-  convex set containing its orbit.
 * `Representation.relNorm_apply_eq_zero_of_mem_coinvariantsKer`: so a vector of that span fixed by
   an open subgroup `H` has zero relative norm over `H`.
 * `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps, in
@@ -74,6 +72,8 @@ Bernstein's notes onto `V^U`.
 * `Representation.smoothAverage_apply_comm_of_mem_normalizer`,
   `Representation.smoothAverage_apply_comm_of_normal`: `e_C` commutes with `ρ g` whenever `g`
   normalizes `C` (in particular when `C` is normal).
+* `Convex.smoothAverage_mem`: over a linearly ordered field, the average of a vector lies in every
+  convex set containing its orbit.
 
 ## References
 
@@ -239,27 +239,25 @@ theorem ker_smoothAverage : LinearMap.ker (σ.smoothAverage hK) = Coinvariants.k
 /-- **Averaging identifies coinvariants with invariants**: the averaging projector induces a linear
 equivalence from the coinvariants `V_K` onto the invariants `V^K`. -/
 noncomputable def coinvariantsEquivInvariants : Coinvariants σ ≃ₗ[A] invariants σ :=
-  LinearEquiv.ofLinearMap
-    (Coinvariants.lift σ (σ.isProj_smoothAverage hK).codRestrict fun k ↦
-      LinearMap.ext fun v ↦ Subtype.ext (σ.smoothAverage_apply_apply hK k v))
-    (Coinvariants.mk σ ∘ₗ (invariants σ).subtype)
-    (LinearMap.ext fun v ↦ (σ.isProj_smoothAverage hK).codRestrict_apply_cod v)
-    (Coinvariants.hom_ext <| LinearMap.ext fun v ↦
-      (Coinvariants.mk_eq_iff σ).mpr (σ.smoothAverage_apply_sub_mem_ker hK v))
+  Submodule.quotientEquivOfIsCompl (Coinvariants.ker σ) (invariants σ) <| by
+    simpa only [ker_smoothAverage] using (σ.isProj_smoothAverage hK).isCompl.symm
+
+/-- The inverse equivalence sends an invariant vector to its class in the coinvariants. -/
+@[simp]
+theorem coinvariantsEquivInvariants_symm_apply (v : invariants σ) :
+    (σ.coinvariantsEquivInvariants hK).symm v = Coinvariants.mk σ v :=
+  -- `Coinvariants.mk σ` is by definition the quotient map by `Coinvariants.ker σ`.
+  Submodule.quotientEquivOfIsCompl_symm_apply _ _ _ v
 
 /-- The equivalence from coinvariants to invariants sends the class of `v` to its average. -/
 @[simp]
 theorem coe_coinvariantsEquivInvariants_mk (v : V) :
     (σ.coinvariantsEquivInvariants hK (Coinvariants.mk σ v) : V) = σ.smoothAverage hK v := by
-  rw [coinvariantsEquivInvariants, LinearEquiv.coe_ofLinearMap, Coinvariants.lift_mk,
-    LinearMap.IsProj.codRestrict_apply]
-
-/-- The inverse equivalence sends an invariant vector to its class in the coinvariants. -/
-@[simp]
-theorem coinvariantsEquivInvariants_symm_apply (v : invariants σ) :
-    (σ.coinvariantsEquivInvariants hK).symm v = Coinvariants.mk σ v := by
-  rw [coinvariantsEquivInvariants, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
-    LinearMap.comp_apply, Submodule.subtype_apply]
+  have h : Coinvariants.mk σ v = (σ.coinvariantsEquivInvariants hK).symm
+      ⟨σ.smoothAverage hK v, σ.smoothAverage_apply_mem_invariants hK v⟩ := by
+    rw [coinvariantsEquivInvariants_symm_apply, eq_comm, Coinvariants.mk_eq_iff]
+    exact σ.smoothAverage_apply_sub_mem_ker hK v
+  rw [h, LinearEquiv.apply_symm_apply]
 
 include hK in
 /-- A vector fixed by an open subgroup `H` and lying in the span of the vectors `σ k x - x` has

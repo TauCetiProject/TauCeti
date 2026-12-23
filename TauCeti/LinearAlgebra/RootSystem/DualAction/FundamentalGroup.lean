@@ -55,6 +55,13 @@ noncomputable def fundamentalGroupRepresentation : Representation ℤ Γ (N ⧸ 
   (P.corootSubrepresentation (P.dualGaloisRepresentation μ)
     (P.mapsTo_dualGaloisRepresentation_range_coroot μ)).quotient
 
+/-- The action on the algebraic fundamental group is the quotient of the coweight representation by
+the coroot subrepresentation. -/
+theorem fundamentalGroupRepresentation_eq_quotient :
+    P.fundamentalGroupRepresentation μ = (P.corootSubrepresentation (P.dualGaloisRepresentation μ)
+      (P.mapsTo_dualGaloisRepresentation_range_coroot μ)).quotient :=
+  (rfl)
+
 /-- An element of `Γ` acts on the class of a cocharacter through any representative. -/
 @[simp]
 theorem fundamentalGroupRepresentation_mk (σ : Γ) (x : N) :

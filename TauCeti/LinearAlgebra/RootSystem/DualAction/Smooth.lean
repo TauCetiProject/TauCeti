@@ -58,7 +58,10 @@ end CommRing
 /-- The action on the algebraic fundamental group is smooth when that on cocharacters is. -/
 instance isSmooth_fundamentalGroupRepresentation [SeparatelyContinuousMul Γ]
     (P : RootPairing ι ℤ M N) (μ : Γ →* P.Aut) [IsSmooth (P.dualGaloisRepresentation μ)] :
-    IsSmooth (P.fundamentalGroupRepresentation μ) :=
-  IsSmooth.of_surjective (P.fundamentalGroupMk μ) (P.fundamentalGroupMk_surjective μ)
+    IsSmooth (P.fundamentalGroupRepresentation μ) := by
+  have h (ρ' : Subrepresentation (P.dualGaloisRepresentation μ)) : IsSmooth ρ'.quotient :=
+    inferInstance
+  rw [fundamentalGroupRepresentation_eq_quotient]
+  exact h _
 
 end RootPairing
