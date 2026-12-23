@@ -60,7 +60,8 @@ variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 /-- The graded piece `gr^F_p M = F_p M / F_{p-1} M` of an increasing filtration by
 submodules, the subquotient of `F_p M` by `F_{p-1} M`. Whether a class vanishes, or two classes
 agree, is read off with `Submodule.Subquotient.mk_eq_zero_iff` and
-`Submodule.Subquotient.mk_eq_mk_iff`. -/
+`Submodule.Subquotient.mk_eq_mk_iff`, and whether the graded piece is zero with
+`Submodule.Subquotient.subsingleton_iff`. -/
 abbrev GradedPiece (F : ℤ → Submodule R M) (p : ℤ) : Type _ :=
   (F p).Subquotient (F (p - 1))
 
@@ -152,9 +153,7 @@ theorem finite_setOf_nontrivial_gradedPiece [IsNoetherian R M] [IsArtinian R M] 
   -- `F` is strictly increasing on this set, whose order is therefore well-founded both ways.
   have hmono : StrictMonoOn F {p | Nontrivial (GradedPiece F p)} := fun p _ r hr hpr ↦ by
     refine (hF (Int.le_sub_one_of_lt hpr)).trans_lt (lt_of_le_not_ge (hF (by omega)) fun h ↦ ?_)
-    rw [Set.mem_ofPred_eq, Submodule.Quotient.nontrivial_iff, Ne,
-      Submodule.comap_subtype_eq_top] at hr
-    exact hr h
+    exact not_subsingleton_iff_nontrivial.2 hr (Submodule.Subquotient.subsingleton_iff.2 h)
   have := hmono.strictMono.wellFoundedLT
   have := hmono.strictMono.wellFoundedGT
   exact Finite.of_wellFoundedLT_of_wellFoundedGT _
@@ -163,8 +162,8 @@ theorem finite_setOf_nontrivial_gradedPiece [IsNoetherian R M] [IsArtinian R M] 
 outside the degrees `a < p ≤ b` are zero. -/
 theorem subsingleton_gradedPiece_of_notMem_Ioc (hF : Monotone F) {a b p : ℤ} (ha : F a = ⊥)
     (hb : F b = ⊤) (hp : p ∉ Finset.Ioc a b) : Subsingleton (GradedPiece F p) := by
-  rw [Submodule.Quotient.subsingleton_iff, Submodule.comap_subtype_eq_top]
   rw [Finset.mem_Ioc, not_and_or, not_lt, not_le] at hp
+  rw [Submodule.Subquotient.subsingleton_iff]
   rcases hp with hp | hp
   · exact (hF hp).trans (ha.trans_le bot_le)
   · exact le_top.trans (hb.ge.trans (hF (by omega)))

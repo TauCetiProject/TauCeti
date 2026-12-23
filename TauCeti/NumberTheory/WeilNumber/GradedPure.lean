@@ -128,9 +128,8 @@ theorem isGradedPure_iff_isPure_of_eq_bot_of_eq_top (hneg : ∀ a < 0, F a = ⊥
       exact isPure_of_subsingleton
     · rwa [add_zero, ← isPure_conj_iff e, hconj]
     · -- In positive degrees `F (a - 1) = F a = V`, so the graded piece is zero.
-      have htop : (F (a - 1)).comap (F a).subtype = ⊤ := by
-        rw [hnonneg (a - 1) (by omega), Submodule.comap_top]
-      have : Subsingleton (GradedPiece F a) := Submodule.Quotient.subsingleton_iff.2 htop
+      have : Subsingleton (GradedPiece F a) :=
+        Submodule.Subquotient.subsingleton_iff.2 (le_top.trans_eq (hnonneg _ (by omega)).symm)
       exact isPure_of_subsingleton
 
 /-- **The weight of a graded-pure endomorphism is unique** on a nonzero space, for a filtration
@@ -141,7 +140,7 @@ theorem IsGradedPure.unique [Nontrivial V] {w' : ℤ} (h : IsGradedPure q w F φ
     w = w' := by
   obtain ⟨c, hc⟩ : ∃ c, Nontrivial (GradedPiece F c) := by
     by_contra! hsub
-    simp only [Submodule.Quotient.subsingleton_iff, Submodule.comap_subtype_eq_top] at hsub
+    simp only [Submodule.Subquotient.subsingleton_iff] at hsub
     -- Every step is contained in the previous one, so `⊤ = F b ≤ F a = ⊥`.
     have hanti : Antitone F := antitone_of_le_sub_one fun i _ ↦ hsub i
     exact top_ne_bot (eq_bot_iff.2 (hb ▸ ha ▸ hanti hab))
@@ -210,10 +209,11 @@ theorem IsGradedPure.isPure_iff_eq_zero (h : IsGradedPure q w N.monodromyFiltrat
   refine ⟨fun hφ ↦ ?_, ?_⟩
   · have hF := Module.End.isMonodromyFiltration_zero_monodromyFiltration hN
     -- Only `gr₀` is nonzero, so the filtration jumps from `⊥` to `⊤` at `0`; and `N` lowers it.
-    obtain ⟨hbot, htop⟩ := hF.eq_bot_and_eq_top_of_le fun p hp ↦ by
-      rw [← Submodule.comap_subtype_eq_top, ← Submodule.Quotient.subsingleton_iff,
-        ← finrank_zero_iff (R := K), ← h.count_weightMultiset_add_of_isNilpotent hN,
-        hφ.weightMultiset_eq, Multiset.count_replicate, ite_eq_right (by simpa using hp)]
+    have hgr (p : ℤ) (hp : p ≠ 0) : finrank K (GradedPiece N.monodromyFiltration p) = 0 := by
+      rw [← h.count_weightMultiset_add_of_isNilpotent hN, hφ.weightMultiset_eq,
+        Multiset.count_replicate, ite_eq_right (by simpa using hp)]
+    obtain ⟨hbot, htop⟩ := hF.eq_bot_and_eq_top_of_le fun p hp ↦
+      Submodule.Subquotient.subsingleton_iff.1 (finrank_zero_iff.1 (hgr p hp))
     rw [← LinearMap.range_eq_bot, LinearMap.range_eq_map, ← htop, eq_bot_iff, ← hbot]
     exact (hF.map_le 0).trans (hF.monotone (by omega))
   · rintro rfl

@@ -37,6 +37,7 @@ which elaborating the quotient directly fails instance search, such as the cyclo
   element lies in `q`.
 * `Submodule.Subquotient.mk_eq_mk_iff`: two elements of `p` have the same class exactly when their
   difference lies in `q`.
+* `Submodule.Subquotient.subsingleton_iff`: the subquotient `p / q` is zero exactly when `p ≤ q`.
 * `Submodule.annihilator_subquotient`: the annihilator of `p / q` is the colon ideal of `q` and `p`,
   for any ring of scalars acting compatibly.
 * `Submodule.infSubquotientEquivOfLeSup`: if `q ≤ p ≤ q ⊔ t`, then `(p ⊓ t) / (q ⊓ t) ≃ p / q`.
@@ -73,6 +74,10 @@ theorem mk_eq_zero_iff (x : p) : (Quotient.mk x : p.Subquotient q) = 0 ↔ (x : 
 theorem mk_eq_mk_iff (x y : p) :
     (Quotient.mk x : p.Subquotient q) = Quotient.mk y ↔ (x : M) - y ∈ q := by
   rw [Quotient.eq, mem_comap, subtype_apply, Submodule.coe_sub]
+
+/-- The subquotient `p / q` is zero exactly when `p` is contained in `q`. -/
+protected theorem subsingleton_iff : Subsingleton (p.Subquotient q) ↔ p ≤ q :=
+  Quotient.subsingleton_iff.trans comap_subtype_eq_top
 
 variable {N : Type*} [AddCommGroup N] [Module R N] {p' q' : Submodule R N}
   (f : M →ₗ[R] N) (hp : p ≤ p'.comap f) (hq : q ≤ q'.comap f)
