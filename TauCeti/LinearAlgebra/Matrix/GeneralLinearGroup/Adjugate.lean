@@ -172,10 +172,10 @@ theorem coe_adjugateTranspose (g : GL n R) :
 `adj(g)ᵀ = (det g · I) * (g⁻¹)ᵀ`, in `GL n R`; the transpose of
 `Matrix.GeneralLinearGroup.adjugate_eq_scalar_mul_inv`. -/
 theorem adjugateTranspose_eq_scalar_mul_inverseTranspose (g : GL n R) :
-    adjugateTranspose g = scalar n (GeneralLinearGroup.det g) * inverseTranspose g :=
-  Units.ext <| by
-    simp [adjugate_eq_det_smul_of_mul_eq_one (Units.mul_inv g), transpose_nonsing_inv,
-      Matrix.scalar_apply, ← Matrix.smul_eq_diagonal_mul]
+    adjugateTranspose g = scalar n (GeneralLinearGroup.det g) * inverseTranspose g := by
+  ext : 1
+  simpa [Matrix.scalar_apply, ← Matrix.smul_eq_diagonal_mul] using
+    congrArg (fun h : GL n R ↦ (h : Matrix n n R)ᵀ) (adjugate_eq_scalar_mul_inv g)
 
 /-- **In size two the adjugate transpose is an involution**: the adjugate commutes with the
 transpose, and in size two it is an involution (`Matrix.GeneralLinearGroup.adjugate_adjugate`). -/
