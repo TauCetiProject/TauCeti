@@ -133,26 +133,22 @@ private theorem abs_toReal_sub_sub_inner_le_of_mem_subdifferential
   have hgconv : ConvexOn ℝ {t | Λ t ≠ ⊤} g := convexOn_toReal hconv hbot
   have hηD : Λ η ≠ ⊤ := ne_top_of_mem_subdifferential _ hx
   set p := η + s • (η₀ - η)
-  -- `z = (1 - s) • η + s • q` for the point `q` of `B(η₀, r)` below, where `g q ≤ M`.
-  set q := η₀ + s⁻¹ • (z - p)
-  have hq : q ∈ Metric.closedBall η₀ r := by
-    rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, norm_inv,
-      Real.norm_eq_abs, abs_of_pos hs.1, inv_mul_le_iff₀ hs.1, ← dist_eq_norm]
-    exact hz
+  -- `z = (1 - s) • η + s • q` for a point `q` of `B(η₀, r)`, where `g q ≤ M`: the ball
+  -- `B(p, s r)` is the image of `B(η₀, r)` under the homothety of ratio `s` about `η`.
+  obtain ⟨q, hq, hzq⟩ : z ∈ AffineMap.homothety η s '' Metric.closedBall η₀ r := by
+    rw [Metric.image_homothety_closedBall η₀ η r hs.1.ne', Real.norm_eq_abs, abs_of_pos hs.1]
+    simpa only [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm] using hz
+  rw [AffineMap.homothety_eq_lineMap, AffineMap.lineMap_apply_module] at hzq
   have hqD : Λ q ≠ ⊤ := ne_top_of_le_ne_top (EReal.coe_ne_top M) (hball q hq)
   have hgq : g q ≤ M := by
     simpa [g] using EReal.toReal_le_toReal (hball q hq) (hbot q) (EReal.coe_ne_top M)
-  have hzq : (1 - s) • η + s • q = z := by
-    simp only [q, p, smul_add, smul_smul, mul_inv_cancel₀ hs.1.ne', one_smul]
-    module
   -- Convexity on the segment from `η` to `q` bounds `g z` above; the subgradient inequality at
   -- `η` bounds it below.
   have hseg := hgconv.2 hηD hqD (sub_nonneg.2 hs.2) hs.1.le (by ring)
   have hzD : Λ z ≠ ⊤ := hzq ▸ hgconv.1 hηD hqD (sub_nonneg.2 hs.2) hs.1.le (by ring)
   rw [hzq, smul_eq_mul, smul_eq_mul] at hseg
-  have hxle := toReal_add_le_toReal_of_mem_subdifferential _ hx hzD
-  rw [innerₗ_apply_apply] at hxle
-  change g η + _ ≤ g z at hxle
+  have hxle : g η + ⟪z - η, x⟫ ≤ g z := by
+    simpa only [g, innerₗ_apply_apply] using toReal_add_le_toReal_of_mem_subdifferential _ hx hzD
   -- `⟪z - η, x⟫ = s ⟪η₀ - η, x⟫ + ⟪z - p, x⟫`, and `|⟪z - p, x⟫| ≤ s r ‖x‖`.
   have hinner : ⟪z - η, x⟫ = s * ⟪η₀ - η, x⟫ + ⟪z - p, x⟫ := by
     rw [← real_inner_smul_left, ← inner_add_left]
@@ -265,8 +261,8 @@ theorem isExposedPoint_legendreRate_of_hasGradientAt (hΛ0 : Λ 0 ≤ 0)
   set c := (Λ η).toReal
   have hc : Λ η = c := (EReal.coe_toReal hηD (hbot η)).symm
   have hIy : (⟪η, y⟫ : EReal) - legendreRate Λ y = c := by
-    rw [coe_legendreRate hΛ0, fenchelConjugate_eq_of_mem_subdifferential _ hy, innerₗ_apply_apply,
-      hc, ← EReal.coe_sub, ← EReal.coe_sub, sub_sub_cancel]
+    rw [coe_legendreRate hΛ0, fenchelConjugate_eq_of_mem_subdifferential _ hy]
+    simp only [innerₗ_apply_apply, hc, ← EReal.coe_sub, sub_sub_cancel]
   refine isExposedPoint_iff.2 fun x hx ↦ ?_
   rw [hIy]
   -- Some `⟪t, x⟫ - Λ t` exceeds `⟪η, x⟫ - c`: otherwise `x` would be a second subgradient at
@@ -277,12 +273,9 @@ theorem isExposedPoint_legendreRate_of_hasGradientAt (hΛ0 : Λ 0 ≤ 0)
       (eventually_of_mem (mem_interior_iff_mem_nhds.1 hη) fun _ h ↦ h.ne) hd.differentiableAt
       ((mem_subdifferential_iff_forall_sub_le (innerₗ E) hc).2 h) hy
   have htI := (sub_le_coe_legendreRate Λ t x).trans_lt' ht
-  rcases eq_or_ne (legendreRate Λ x) ⊤ with hI | hI
-  · rw [hI, EReal.coe_ennreal_top, EReal.sub_top]
-    exact EReal.bot_lt_coe c
-  · rw [← EReal.coe_ennreal_toReal hI, ← EReal.coe_sub, EReal.coe_lt_coe_iff]
-    rw [← EReal.coe_ennreal_toReal hI, EReal.coe_lt_coe_iff] at htI
-    linarith
+  simpa only [← EReal.coe_sub, sub_sub_cancel] using
+    EReal.sub_lt_sub_of_le_of_gt (le_refl (⟪η, x⟫ : EReal)) htI (EReal.coe_ne_top _)
+      (EReal.coe_ne_bot _)
 
 /-! ### Rockafellar's lemma -/
 

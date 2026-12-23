@@ -8,13 +8,14 @@ module
 public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.Data.EReal.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
+import TauCeti.Analysis.Convex.Intrinsic
 
 /-!
 # Infima over open sets and the relative interior of the domain
 
-Let `f : E → EReal` have convex real epigraph on a finite-dimensional real normed space, with
-effective domain `D = {x | f x ≠ ⊤}`. Then the infimum of `f` over an open set `G` is already the
-infimum over `G ∩ intrinsicInterior ℝ D`
+Let `f : E → EReal` have convex real epigraph on a Hausdorff real topological vector space, with
+effective domain `D = {x | f x ≠ ⊤}` of finite-dimensional affine span. Then the infimum of `f`
+over an open set `G` is already the infimum over `G ∩ intrinsicInterior ℝ D`
 (`Convex.biInf_inter_intrinsicInterior_eq_of_convex_epigraph`). Every point `x` of `G ∩ D` is the
 limit of the points `s • x₀ + (1 - s) • x`, `s ↓ 0`, of the open segment towards a point `x₀` of
 the relative interior. These points lie in the relative interior, eventually in `G`, and by
@@ -36,21 +37,22 @@ namespace TauCeti
 
 open Filter Set Topology
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {f : E → EReal}
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul ℝ E] [T2Space E] {f : E → EReal}
 
 /-- **Infima over open sets can be computed on the relative interior.** For `f : E → EReal` with
-convex real epigraph on a finite-dimensional real normed space and an open set `G`, the infimum of
-`f` over `G` equals its infimum over the points of `G` in the relative interior of the effective
-domain `{x | f x ≠ ⊤}`. -/
+convex real epigraph on a Hausdorff real topological vector space, whose effective domain
+`{x | f x ≠ ⊤}` has finite-dimensional affine span, and an open set `G`, the infimum of `f` over
+`G` equals its infimum over the points of `G` in the relative interior of the effective domain. -/
 theorem _root_.Convex.biInf_inter_intrinsicInterior_eq_of_convex_epigraph
-    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {G : Set E} (hG : IsOpen G) :
+    [FiniteDimensional ℝ (vectorSpan ℝ {x | f x ≠ ⊤})] (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+    {G : Set E} (hG : IsOpen G) :
     ⨅ x ∈ G ∩ intrinsicInterior ℝ {x | f x ≠ ⊤}, f x = ⨅ x ∈ G, f x := by
   refine le_antisymm (le_iInf₂ fun x hxG ↦ ?_) (biInf_mono fun x hx ↦ hx.1)
   by_cases hx : f x = ⊤
   · simp [hx]
   -- A point `x₀` of the relative interior of the domain.
-  obtain ⟨x₀, hx₀⟩ := Set.Nonempty.intrinsicInterior (convex_setOf_ne_top hf) ⟨x, hx⟩
+  obtain ⟨x₀, hx₀⟩ := (convex_setOf_ne_top hf).intrinsicInterior_nonempty.2 ⟨x, hx⟩
   have hx₀D : f x₀ ≠ ⊤ := intrinsicInterior_subset hx₀
   refine EReal.le_of_forall_lt_iff_le.1 fun c hc ↦ ?_
   obtain ⟨b, hxb, hbc⟩ := EReal.lt_iff_exists_real_btwn.1 hc
