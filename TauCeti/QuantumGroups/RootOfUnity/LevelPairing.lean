@@ -275,6 +275,12 @@ theorem root'_levelPairing (i : ι) (x : M) :
     (P.levelPairing hd ℓ).root' i x = (rootLevel d ℓ i : K)⁻¹ * P.coroot' i x := by
   simp [root', coroot', levelPairing_toLinearMap, levelPairing_root]
 
+/-- The value of a root of the level-`ℓ` pairing is the value of the coroot divided by the level:
+`⟨x, β^∨⟩ / ℓ_β`. -/
+theorem root'_levelPairing_eq_div (i : ι) (x : M) :
+    (P.levelPairing hd ℓ).root' i x = P.coroot' i x / rootLevel d ℓ i := by
+  rw [root'_levelPairing, inv_mul_eq_div]
+
 /-- The lattice `M_ℓ` of the level-`ℓ` pairing is spanned by the `ℓ_β β`. -/
 theorem corootSpan_levelPairing_int :
     (P.levelPairing hd ℓ).corootSpan ℤ =
@@ -359,5 +365,25 @@ theorem isPos_levelPairing_iff (b : P.Base) (i : ι) : (b.levelPairing hd ℓ).I
     (fun i j ↦ by rw [levelPairing_reflectionPerm]) i
 
 end Base
+
+/-- A root of the level-`ℓ` pairing takes the integer value `n` at `x` exactly when `x` lies on the
+wall `⟨x, β^∨⟩ = n ℓ_β`. -/
+theorem root'_levelPairing_eq_intCast_iff {i : ι} {x : M} {n : ℤ} :
+    (P.levelPairing hd ℓ).root' i x = n ↔ P.coroot' i x = n * rootLevel d ℓ i := by
+  rw [root'_levelPairing_eq_div, div_eq_iff (rootLevel_cast_ne_zero i)]
+
+/-- If a coroot takes an integer value at `x`, then the corresponding root of the level-`ℓ` pairing
+is bounded below by an integer at `x`. This is trivial over an archimedean field. -/
+theorem exists_intCast_lt_root'_levelPairing {K M N : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+    {P : RootPairing ι K M N} [P.IsCrystallographic] [P.IsReduced] (hd : P.IsSymmetrizer d)
+    {i : ι} {x : M} (hx : ∃ n : ℤ, P.coroot' i x = n) :
+    ∃ n : ℤ, (n : K) < (P.levelPairing hd ℓ).root' i x := by
+  obtain ⟨m, hm⟩ := hx
+  have hl : (1 : K) ≤ rootLevel d ℓ i := by exact_mod_cast rootLevel_pos i
+  refine ⟨-(|m| + 1), ?_⟩
+  rw [root'_levelPairing_eq_div, hm, lt_div_iff₀ (by linarith)]
+  push_cast
+  nlinarith [abs_nonneg (m : K), neg_abs_le (m : K)]
 
 end RootPairing
