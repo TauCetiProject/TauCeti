@@ -60,8 +60,7 @@ A property read off the same function on both copies of `ι` in `ι ⊕ ι` hold
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
 on `Nat.card β` times as many pairs as elements of `α` (`Set.ncard_setOf_fst`). In preimage form,
 the preimage of `s : Set α` under `Prod.fst` has `Nat.card β * s.ncard` elements
-(`Set.ncard_preimage_fst`). A finite set of pairs in `α × β` with `β`
-finite is counted by its fibres over `β` (`Set.ncard_eq_sum_ncard_fiberwise`).
+(`Set.ncard_preimage_fst`).
 
 Reading a set of indices of `Fin (n + 1)` through `k.succAbove` counts its elements other than
 `k` (`Set.ncard_preimage_succAbove`).
@@ -134,6 +133,8 @@ finite set `T` has cardinality `(if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S
 
 The preimage of a finite set `S` with finite fibres is counted fibrewise as
 `∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`).
+A finite set `s` is counted by the fibres on `s` of a map to a finite type
+(`Set.ncard_eq_sum_ncard_fiberwise`).
 
 The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
 `Set.encard`s (`Finset.set_encard_biUnion`), the equality case of Mathlib's
@@ -627,17 +628,6 @@ theorem ncard_setOf_sumElim {ι β : Type*} (f : ι → β) (P : β → Prop) :
   congr 1
   ext (i | i) <;> simp
 
-/-- A finite set of pairs in `α × β`, with `β` finite, is counted by its fibres over the points of
-`β`. -/
-theorem ncard_eq_sum_ncard_fiberwise {α β : Type*} [Fintype β] {s : Set (α × β)} (hs : s.Finite) :
-    s.ncard = ∑ b, {a | (a, b) ∈ s}.ncard := by
-  have (b : β) : Finite {a // (a, b) ∈ s} := hs.preimage (Prod.mk_left_injective b).injOn
-  let e : s ≃ Σ b, {a // (a, b) ∈ s} :=
-    ((Equiv.prodComm α β).subtypeEquiv fun _ ↦ Iff.rfl).trans
-      (Equiv.subtypeProdEquivSigmaSubtype fun b a ↦ (a, b) ∈ s)
-  rw [← Nat.card_coe_set_eq, Nat.card_congr e, Nat.card_sigma]
-  simp only [← Nat.card_coe_set_eq, coe_ofPred]
-
 /-- A property of the first coordinate of `α × β` holds on `Nat.card β` times as many pairs as
 elements of `α`. Both sides are `0` when `β` or the set on `α` is infinite. -/
 theorem ncard_setOf_fst {α β : Type*} (P : α → Prop) :
@@ -751,6 +741,17 @@ theorem ncard_preimage_eq_sum_ncard_preimage_singleton {α β : Type*} (f : α �
     Disjoint.preimage f (disjoint_singleton.2 hyz)
   rw [← Set.biUnion_preimage_singleton f S, hS.ncard_biUnion hf hpair,
     finsum_mem_eq_finite_toFinset_sum _ hS]
+
+/-- A finite set `s` is counted by the fibres on `s` of a map `f` to a finite type. This is
+`Finset.card_eq_sum_card_fiberwise` for `Set.ncard`. -/
+theorem ncard_eq_sum_ncard_fiberwise {α β : Type*} [Fintype β] (s : Set α) (f : α → β)
+    (hs : s.Finite := by toFinite_tac) : s.ncard = ∑ b, {a ∈ s | f a = b}.ncard := by
+  classical
+  rw [ncard_eq_toFinset_card _ hs,
+    Finset.card_eq_sum_card_fiberwise fun a _ ↦ Finset.mem_univ (f a)]
+  refine Finset.sum_congr rfl fun b _ ↦ ?_
+  rw [← ncard_coe_finset, Finset.coe_filter]
+  simp only [hs.mem_toFinset]
 
 end Set
 

@@ -31,7 +31,7 @@ namespace TauCeti.Examples.SuccessorClosure
 
 open CombinatorialMap
 
-/-! ### Two general facts -/
+/-! ### General facts -/
 
 /-- A face that runs through the darts `a`, `b`, `c`, `d` in this order and then returns to `a` has
 degree `4` if `a ≠ c`. If `a = c`, its degree is `1` or `2`. -/
@@ -61,6 +61,35 @@ theorem isConnected_closureMap_univ_of_finRotate {n : ℕ} (hn : n ≠ 0)
     exact have := hconn.nonempty; C.facePerm.orbitCount_pos
   · rw [← eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount]
     exact hconn.eulerChar_le_two
+
+/-- Let all the corners be active, the contour being the cyclic rotation of `Fin n`. If `i` and the
+corner `i'` two steps before it have no successor, and the corner between them has one, then
+`(i', false)` comes after `(i, false)` at the extra vertex. The corners `i` and `i'` may be
+equal. -/
+theorem closureMap_σ_false_of_two_steps {n : ℕ} {M : CombinatorialMap (Fin n)}
+    (hM : M.facePerm = finRotate n) {ℓ : Fin n → ℤ} {i i' : Fin n}
+    (hi : M.closureSucc ℓ univ i = none) (hi' : M.closureSucc ℓ univ i' = none)
+    (h : (finRotate n).symm^[2] i = i')
+    (hne : M.closureSucc ℓ univ ((finRotate n).symm i) ≠ none) :
+    (M.closureMap ℓ univ (mapsTo_univ _ _)).σ (⟨i, mem_univ i⟩, false) =
+      (⟨i', mem_univ i'⟩, false) := by
+  refine (closureMap_σ_false_eq_iff_of_eq_none _ hi).2
+    ⟨rfl, nextVisit_eq_some_iff.2 ⟨2, two_pos, ?_, ⟨mem_univ _, hi'⟩, fun k hk hk2 hx ↦ ?_⟩⟩ <;>
+    rw [hM] at *
+  · exact h
+  · obtain rfl : k = 1 := by omega
+    exact hne hx.2
+
+/-- Let all the corners be active. If exactly one arc arrives in the corner `σ d`, that of `i`, then
+`(d, true)`, `(i, false)`, `(σ d, true)` are consecutive at their vertex. -/
+theorem closureMap_σ_of_unique_arrival {D : Type*} [Finite D] {M : CombinatorialMap D} {ℓ : D → ℤ}
+    {d i : D} (h : ∀ i', M.closureSucc ℓ univ i' = some (M.σ d) ↔ i' = i) :
+    let C := M.closureMap ℓ univ (mapsTo_univ _ _)
+    C.σ (⟨d, mem_univ d⟩, true) = (⟨i, mem_univ i⟩, false) ∧
+      C.σ (⟨i, mem_univ i⟩, false) = (⟨M.σ d, mem_univ _⟩, true) := by
+  have hi := (h i).2 rfl
+  exact ⟨(closureMap_σ_true_eq_false_iff _).2 ⟨hi, fun i' _ hi' ↦ ((h i').1 hi' ▸ le_rfl)⟩,
+    (closureMap_σ_false_eq_true_iff _ hi).2 ⟨rfl, fun i' _ hi' ↦ ((h i').1 hi' ▸ le_rfl)⟩⟩
 
 /-! ### One edge -/
 
@@ -118,31 +147,20 @@ example : edgeClosure.IsPlanar ∧ edgeClosure.faceCount = 1 := by
   exact ⟨⟨hconn, by omega⟩, by omega⟩
 
 example : edgeClosure.faceDegree (⟨0, mem_univ _⟩, true) = 4 := by
+  have harrive := closureMap_σ_of_unique_arrival (M := edgeTree) (ℓ := edgeLabel) (d := 0) (i := 1)
+    (by simp only [closureSucc_edgeTree]; decide)
   refine faceDegree_eq_four edgeClosure (b := (⟨0, mem_univ _⟩, false))
     (c := (⟨1, mem_univ _⟩, false))
     (d := (⟨1, mem_univ _⟩, true)) ?_ ?_ ?_ ?_ (by simp) <;>
     rw [edgeClosure, facePerm_apply, closureMap_α_apply]
-  · rw [Bool.not_true, closureMap_σ_false_eq_iff_of_eq_none _ (closureSucc_edgeTree 0)]
-    refine ⟨rfl, nextVisit_eq_some_iff.2 ⟨2, two_pos, ?_, ⟨mem_univ _, closureSucc_edgeTree 0⟩,
-      fun i hi hi2 hx ↦ ?_⟩⟩ <;> rw [facePerm_edgeTree] at *
-    · decide
-    · obtain rfl : i = 1 := by omega
-      rw [mem_ofPred_eq, closureSucc_edgeTree] at hx
-      exact absurd hx.2 (by decide)
-  · refine (closureMap_σ_true_eq_false_iff _).2 ⟨closureSucc_edgeTree 1, fun i _ hi ↦ ?_⟩
-    rw [closureSucc_edgeTree] at hi
-    fin_cases i
-    · cases hi
-    · exact le_rfl
+  · exact closureMap_σ_false_of_two_steps facePerm_edgeTree (closureSucc_edgeTree 0)
+      (closureSucc_edgeTree 0) (by decide) (by rw [closureSucc_edgeTree]; decide)
+  · exact harrive.1
   · refine (closureMap_σ_true_eq_true_iff _).2 ⟨rfl, fun i _ ↦ ?_⟩
     rw [closureSucc_edgeTree]
     revert i
     decide
-  · refine (closureMap_σ_false_eq_true_iff _ (closureSucc_edgeTree 1)).2 ⟨rfl, fun i _ hi ↦ ?_⟩
-    rw [closureSucc_edgeTree] at hi
-    fin_cases i
-    · cases hi
-    · exact le_rfl
+  · exact harrive.2
 
 /-! ### The cherry -/
 
@@ -190,36 +208,29 @@ def cherryDart (d : Fin 4) (b : Bool) : ↥(univ : Set (Fin 4)) × Bool :=
 theorem σ_cherryClosure (d : Fin 4) (b : Bool) : cherryClosure.σ (cherryDart d b) =
     bif b then ![cherryDart 1 false, cherryDart 1 true, cherryDart 3 false, cherryDart 3 true] d
     else ![cherryDart 2 false, cherryDart 2 true, cherryDart 0 false, cherryDart 0 true] d := by
-  have hnone (i i' : Fin 4) (hi : cherry.closureSucc cherryLabel univ i = none)
-      (h : (finRotate 4).symm^[2] i = i' ∧ cherry.closureSucc cherryLabel univ i' = none ∧
-        cherry.closureSucc cherryLabel univ ((finRotate 4).symm i) ≠ none) :
-      cherryClosure.σ (cherryDart i false) = cherryDart i' false := by
-    refine (closureMap_σ_false_eq_iff_of_eq_none _ hi).2
-      ⟨rfl, nextVisit_eq_some_iff.2 ⟨2, two_pos, ?_, ⟨mem_univ _, h.2.1⟩, fun k hk hk2 hx ↦ ?_⟩⟩
-    · rw [facePerm_cherry]
-      exact h.1
-    · obtain rfl : k = 1 := by omega
-      rw [facePerm_cherry] at hx
-      exact h.2.2 hx.2
-  have harrive (d i : Fin 4) (hi : cherry.closureSucc cherryLabel univ i = some (cherry.σ d))
-      (huniq : ∀ i', cherry.closureSucc cherryLabel univ i' = some (cherry.σ d) → i' = i) :
+  have hnone (i i' : Fin 4) (h : cherry.closureSucc cherryLabel univ i = none ∧
+      cherry.closureSucc cherryLabel univ i' = none ∧ (finRotate 4).symm^[2] i = i' ∧
+      cherry.closureSucc cherryLabel univ ((finRotate 4).symm i) ≠ none) :
+      cherryClosure.σ (cherryDart i false) = cherryDart i' false :=
+    closureMap_σ_false_of_two_steps facePerm_cherry h.1 h.2.1 h.2.2.1 h.2.2.2
+  have harrive (d i : Fin 4)
+      (h : ∀ i', cherry.closureSucc cherryLabel univ i' = some (cherry.σ d) ↔ i' = i) :
       cherryClosure.σ (cherryDart d true) = cherryDart i false ∧
         cherryClosure.σ (cherryDart i false) = cherryDart (cherry.σ d) true :=
-    ⟨(closureMap_σ_true_eq_false_iff _).2 ⟨hi, fun i' _ h ↦ (huniq i' h ▸ le_rfl)⟩,
-      (closureMap_σ_false_eq_true_iff _ hi).2 ⟨rfl, fun i' _ h ↦ (huniq i' h ▸ le_rfl)⟩⟩
+    closureMap_σ_of_unique_arrival h
   have hleaf (d : Fin 4) (hd : cherry.σ d = d)
       (h : ∀ i, cherry.closureSucc cherryLabel univ i ≠ some d) :
       cherryClosure.σ (cherryDart d true) = cherryDart d true :=
     (closureMap_σ_true_eq_true_iff _).2 ⟨hd.symm, fun i _ ↦ by rw [hd]; exact h i⟩
   simp only [closureSucc_cherry] at hnone harrive hleaf
   fin_cases d <;> cases b
-  · exact hnone 0 2 (by decide) (by decide)
-  · exact (harrive 0 1 (by decide) (by decide)).1
-  · exact (harrive 0 1 (by decide) (by decide)).2
+  · exact hnone 0 2 (by decide)
+  · exact (harrive 0 1 (by decide)).1
+  · exact (harrive 0 1 (by decide)).2
   · exact hleaf 1 (by decide) (by decide)
-  · exact hnone 2 0 (by decide) (by decide)
-  · exact (harrive 2 3 (by decide) (by decide)).1
-  · exact (harrive 2 3 (by decide) (by decide)).2
+  · exact hnone 2 0 (by decide)
+  · exact (harrive 2 3 (by decide)).1
+  · exact (harrive 2 3 (by decide)).2
   · exact hleaf 3 (by decide) (by decide)
 
 /-- The face permutation crosses the arc, then applies the rotation. -/

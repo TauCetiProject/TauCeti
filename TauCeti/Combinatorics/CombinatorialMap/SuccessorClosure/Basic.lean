@@ -347,9 +347,7 @@ theorem closureMap_σ_false_eq_iff_of_eq_none {i : A} {y : A × Bool}
     simp [eq_comm, and_comm]
   rw [closureMap_σ_false, closureTurn_eq_iff, nextVisit_eq_some_iff]
   obtain ⟨d, _ | _⟩ := y
-  · simp only [closureEnd_false, hi, hrange, Prod.mk.injEq, mem_ofPred_eq, true_and]
-    exact exists_congr fun n ↦ ⟨fun ⟨hn, ⟨h, hd⟩, hlt⟩ ↦ ⟨hn, h, ⟨d.property, hd.symm⟩, hlt⟩,
-      fun ⟨hn, h, ⟨_, hd⟩, hlt⟩ ↦ ⟨hn, ⟨h, hd.symm⟩, hlt⟩⟩
+  · simp [hi, hrange, eq_comm (a := none), and_assoc]
   · simp [hi]
 
 /-! ### The vertices of the closure -/
@@ -362,10 +360,7 @@ private theorem closureCell_closureTurn (x : A × Bool) :
         fun j ↦ .inl (M.vertexOf j) := by
     obtain ⟨d, _ | _⟩ := z <;> simp [closureCell]
   obtain ⟨n, -, hn, -⟩ := closureTurn_eq_iff.1 (rfl : M.closureTurn ℓ A x = _)
-  have hface : M.faceOf (M.facePerm.symm^[n] (M.closureEnd ℓ A x).1) =
-      M.faceOf (M.closureEnd ℓ A x).1 :=
-    congrFun (iterate_invariant (funext M.faceOf_facePerm_symm) n) _
-  rw [key, key, ← hn, hface]
+  rw [key, key, ← hn, faceOf_iterate_facePerm_symm]
 
 /-- The rotation of the closure does not change the cell. -/
 private theorem closureCell_closureMap_σ (x : A × Bool) :
@@ -410,7 +405,8 @@ private theorem vertexOf_closureMap_true_eq_true {d d' : A}
   have hcycle : (M.σ.subtypePermOfFintype hA).SameCycle d d' :=
     Perm.sameCycle_subtypePerm.2 (M.vertexOf_eq_vertexOf_iff.1 h)
   exact hcycle.apply_eq_of_apply_eq
-    (f := fun z ↦ (M.closureMap ℓ A hA).vertexOf (z, true)) (vertexOf_closureMap_true_σ hA)
+    (f := fun z ↦ (M.closureMap ℓ A hA).vertexOf (z, true)) fun z ↦ by
+      rw [Perm.subtypePermOfFintype_apply _ hA, vertexOf_closureMap_true_σ]
 
 /-- The turn in a corner does not change the vertex. -/
 private theorem vertexOf_closureMap_closureTurn (x : A × Bool) :
@@ -418,7 +414,8 @@ private theorem vertexOf_closureMap_closureTurn (x : A × Bool) :
   obtain ⟨d, _ | _⟩ := x
   · rw [← closureMap_σ_false hA, vertexOf_σ]
   · obtain ⟨d', rfl⟩ := (M.σ.subtypePermOfFintype hA).surjective d
-    exact (vertexOf_σ _ (d', true)).trans (vertexOf_closureMap_true_σ hA d').symm
+    rw [Perm.subtypePermOfFintype_apply _ hA, ← closureMap_σ_true hA, vertexOf_σ,
+      vertexOf_closureMap_true_σ]
 
 /-- **The vertices of the closure.** Two darts of the closure start at the same vertex exactly when
 they have the same cell: the closure has the vertices of `M` with an active corner, and one extra
@@ -527,15 +524,28 @@ theorem vertexDegree_closureMap (x : A × Bool) : (M.closureMap ℓ A hA).vertex
   rw [mem_ofPred_eq, mem_ofPred_eq, ← vertexOf_eq_vertexOf_iff, vertexOf_closureMap_eq_iff,
     eq_comm]
 
+/-- The darts in one cell, counted by the corners from which their arcs depart: first the ends at
+these corners, then the other ends. -/
+private theorem ncard_setOf_closureCell_eq (c : M.Vertex ⊕ M.Face) :
+    {y | M.closureCell ℓ A y = c}.ncard =
+      {i | ∃ hi : i ∈ A, M.closureCell ℓ A (⟨i, hi⟩, true) = c}.ncard +
+        {i | ∃ hi : i ∈ A, M.closureCell ℓ A (⟨i, hi⟩, false) = c}.ncard := by
+  rw [ncard_eq_sum_ncard_fiberwise _ Prod.snd, Fintype.sum_bool]
+  congr 1 <;>
+  · refine .trans (.symm <| InjOn.ncard_image (f := fun y : A × Bool ↦ (y.1 : D))
+      fun y hy z hz h ↦ Prod.ext (Subtype.ext h) (hy.2.trans hz.2.symm)) (congrArg _ ?_)
+    ext i
+    simp [and_comm]
+
 /-- **The degree of a vertex of `M` in the closure** is the number of its corners plus the number of
 arcs that arrive there. -/
 theorem vertexDegree_closureMap_true (d : A) : (M.closureMap ℓ A hA).vertexDegree (d, true) =
     M.vertexDegree (d : D) +
       {i | i ∈ A ∧ ∃ j, M.closureSucc ℓ A i = some j ∧
         M.vertexOf j = M.vertexOf (d : D)}.ncard := by
-  rw [vertexDegree_closureMap, ncard_eq_sum_ncard_fiberwise (Set.toFinite _), Fintype.sum_bool,
-    vertexDegree_def, ← Perm.ncard_setOf_sameCycle]
-  congr 1 <;> rw [← ncard_image_of_injective _ Subtype.val_injective] <;> congr 1 <;> ext i
+  rw [vertexDegree_closureMap, ncard_setOf_closureCell_eq, vertexDegree_def,
+    ← Perm.ncard_setOf_sameCycle]
+  congr 2 <;> ext i
   · have hmem (h : M.σ.SameCycle d i) : i ∈ A := by
       obtain ⟨n, -, rfl⟩ := h.exists_pos_pow_eq_of_mem_periodicPts
         (M.σ.injective.mem_periodicPts _)
@@ -549,9 +559,8 @@ face. -/
 theorem vertexDegree_closureMap_false_of_eq_none {i : A} (hi : M.closureSucc ℓ A i = none) :
     (M.closureMap ℓ A hA).vertexDegree (i, false) =
       {x | x ∈ A ∧ M.closureSucc ℓ A x = none ∧ M.faceOf x = M.faceOf (i : D)}.ncard := by
-  rw [vertexDegree_closureMap, ncard_eq_sum_ncard_fiberwise (Set.toFinite _), Fintype.sum_bool,
-    ← ncard_image_of_injective {d : A | (d, false) ∈ _} Subtype.val_injective]
-  simp only [mem_ofPred_eq, closureCell_true, closureCell_false_of_eq_none hi, reduceCtorEq,
+  rw [vertexDegree_closureMap, ncard_setOf_closureCell_eq]
+  simp only [closureCell_true, closureCell_false_of_eq_none hi, reduceCtorEq, exists_false,
     ofPred_false, ncard_empty, Nat.zero_add]
   congr 1
   ext x
@@ -566,9 +575,11 @@ successors. This applies to a tree drawn in the plane, which has one face. -/
 theorem isConnected_closureMap (hne : A.Nonempty)
     (hface : ∀ d ∈ A, ∀ d' ∈ A, M.faceOf d = M.faceOf d') : (M.closureMap ℓ A hA).IsConnected := by
   set Q := M.closureMap ℓ A hA
-  let c (x : A × Bool) : Q.ConnectedComponent := Quotient.mk _ x
-  have hc {g : Perm (A × Bool)} (hg : g ∈ Q.cartographicGroup) (x : A × Bool) : c (g x) = c x :=
-    Quotient.sound (MulAction.mem_orbit x (⟨g, hg⟩ : Q.cartographicGroup))
+  let c (x : A × Bool) : Q.ConnectedComponent := Quotient.mk'' x
+  have hc {g : Perm (A × Bool)} (hg : g ∈ Q.cartographicGroup) (x : A × Bool) : c (g x) = c x := by
+    have horbit := MulAction.mem_orbit x (⟨g, hg⟩ : Q.cartographicGroup)
+    rw [Subgroup.smul_def, Perm.smul_def] at horbit
+    exact Quotient.sound' (MulAction.orbitRel_apply.2 horbit)
   have hvertex {x y : A × Bool} (h : M.closureCell ℓ A x = M.closureCell ℓ A y) : c x = c y :=
     ((vertexOf_eq_vertexOf_iff _).1 ((vertexOf_closureMap_eq_iff hA).2 h)).apply_eq_of_apply_eq
       (hc Q.σ_mem_cartographicGroup)

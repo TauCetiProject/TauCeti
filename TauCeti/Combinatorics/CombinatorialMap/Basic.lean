@@ -221,6 +221,12 @@ theorem faceOf_facePerm_symm (d : D) : M.faceOf (M.facePerm.symm d) = M.faceOf d
 theorem faceOf_iterate_facePerm (n : ℕ) (d : D) : M.faceOf (M.facePerm^[n] d) = M.faceOf d :=
   congrFun (iterate_invariant (funext M.faceOf_facePerm) n) d
 
+/-- The iterates of the inverse of the face permutation do not change the face of a dart. -/
+@[simp]
+theorem faceOf_iterate_facePerm_symm (n : ℕ) (d : D) :
+    M.faceOf (M.facePerm.symm^[n] d) = M.faceOf d :=
+  congrFun (iterate_invariant (funext M.faceOf_facePerm_symm) n) d
+
 /-- On finitely many darts, `d'` lies in the face of `d` iff the face permutation leads from `d` to
 `d'` in a positive number of steps. -/
 theorem faceOf_eq_faceOf_iff_exists_iterate [Finite D] {d d' : D} :
