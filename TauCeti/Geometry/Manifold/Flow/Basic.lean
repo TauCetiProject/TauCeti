@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.RegularValue
 import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.Dynamics.Flow.PeriodBound
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 
 /-!
 # The maximal flow of a vector field
@@ -1153,19 +1154,28 @@ theorem exists_pos_period_le_nhds_flowOf
   · exact min_le_of_left_le (hbound y hy.1 T hT ⟨hdom ⟨hsub ⟨ha.trans hT, h⟩, hy.2⟩, hfix⟩)
   exact min_le_of_right_le h
 
+omit [BoundarylessManifold I M] [CompleteSpace E] in
 /-- **Least periods.** A point of nonzero velocity that returns to itself at a positive time `t`
-has a least positive return time `τ ≤ t`. -/
+has a least positive return time `τ ≤ t`. Unlike a uniform lower bound for nearby points,
+this uses only the trajectory through the given point. -/
 theorem exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M} (ht : 0 < t)
     (hx : (t, x) ∈ flowDomain v) (hper : flowOf v t x = x) (hvx : v x ≠ 0) :
     ∃ τ ∈ Ioc 0 t, flowOf v τ x = x ∧ ∀ s ∈ Ioo 0 τ, flowOf v s x ≠ x := by
-  obtain ⟨ε, hε, U, hU, hbound⟩ := exists_pos_period_le_nhds_flowOf hv hvx
-  have hbx := hbound x (mem_of_mem_nhds hU)
   -- The trajectory through `x` is defined for all time, so it is continuous.
   have hdom (s : ℝ) : (s, x) ∈ flowDomain v :=
     mem_flowDomain_of_flowOf_eq_of_ne_zero hx hper ht.ne' s
   have hcont : Continuous fun s : ℝ ↦ flowOf v s x := continuous_iff_continuousAt.2 fun s ↦
     (isMIntegralCurveAt_flowOf hv (hdom s)).continuousAt
+  -- Nonzero velocity isolates the initial point in the fibre of the trajectory at time zero.
+  have hinj : Function.Injective (mfderiv 𝓘(ℝ) I (fun s ↦ flowOf v s x) 0) := by
+    refine (injective_iff_map_eq_zero _).2 fun (a : ℝ) ha ↦ ?_
+    rw [mfderiv_flowOf_trajectory_apply hv (hdom 0)] at ha
+    exact (smul_eq_zero.mp ha).resolve_right (by rw [flowOf_zero]; exact hvx)
+  obtain ⟨ε, hε, hne⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
+    ((eventually_ne_of_mfderiv_injective hinj).filter_mono (nhdsGT_le_nhdsNE 0))
+  have hbx (s : ℝ) (hs : 0 < s) (he : flowOf v s x = x) : ε ≤ s :=
+    le_of_not_gt fun h ↦ hne ⟨hs, h⟩ (he.trans (flowOf_zero v x).symm)
   -- The least return time is the least element of the closed set of returns in `[ε, t]`.
   set R := Icc ε t ∩ {s | flowOf v s x = x}
   have hR : IsClosed R := isClosed_Icc.inter (isClosed_eq hcont continuous_const)

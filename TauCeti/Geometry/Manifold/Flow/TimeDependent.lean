@@ -637,12 +637,10 @@ theorem timeDependentFlowOf_const_eq_flowOf [T2Space M] [IsManifold I 1 M]
     (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) (s t : ℝ) :
     timeDependentFlowOf (fun _ ↦ v) s t = flowOf v (t - s) := by
   funext x
-  by_cases h : (t - s, x) ∈ flowDomain v
-  · rw [timeDependentFlowOf_def, timeDependentSuspensionField_const]
-    exact congrArg Prod.snd (flowOf_integralField (f := fun _ ↦ (1 : ℝ)) hv
-      continuousOn_const Filter.univ_mem h s)
-  · rw [timeDependentFlowOf_of_notMem (mt mem_timeDependentFlowDomain_const_iff.mp h),
-      flowOf_of_notMem h]
+  rw [timeDependentFlowOf_def, timeDependentSuspensionField_const]
+  exact mdifferentiable_snd.apply_flowOf_of_mem_imp hv
+    (fun p ↦ by rw [mfderiv_snd, integralField_apply]; rfl)
+    (mem_flowDomain_integralField_iff continuous_const).mpr
 
 /-- Starting an autonomous field at time zero recovers its entire flow.
 This form allows rewriting under derivatives in time or in the initial value. -/
@@ -902,16 +900,9 @@ theorem mem_timeDependentFlowDomain_of_forall_mem_uIcc_eq_zero [CompleteSpace E]
   suffices ∃ (γ : ℝ → ℝ × M) (l r : ℝ), l < a ∧ b < r ∧ γ s = (s, x) ∧
       IsMIntegralCurveOn γ (timeDependentSuspensionField X) (Ioo l r) by
     obtain ⟨γ, l, r, hl, hr, hγx, hγ⟩ := this
-    have hshift : IsMIntegralCurveOn (γ ∘ (· + s)) (timeDependentSuspensionField X)
-        (Ioo (l - s) (r - s)) := by
-      rw [← preimage_add_const_Ioo]
-      exact hγ.comp_add s
-    rw [mem_timeDependentFlowDomain, mem_flowDomain]
-    exact hshift.subset_maximalIntegralCurveInterval
-      ⟨by dsimp [a] at hl; linarith [min_le_left s t],
-        by dsimp [b] at hr; linarith [le_max_left s t]⟩
-      (by simpa using hγx) ⟨by dsimp [a] at hl; linarith [min_le_right s t],
-        by dsimp [b] at hr; linarith [le_max_right s t]⟩
+    rw [mem_timeDependentFlowDomain, mem_flowDomain, ← hγx]
+    have hsub : uIcc s t ⊆ Ioo l r := Icc_subset_Ioo hl hr
+    exact hγ.sub_mem_maximalIntegralCurveInterval (hsub left_mem_uIcc) (hsub right_mem_uIcc)
   -- Glue local suspension solutions onto the lifted constant segment at both endpoints.
   have hW := contMDiff_timeDependentSuspensionField hX
   obtain ⟨w, hw, ε, hε, hf⟩ := exists_mem_nhds_forall_exists_isMIntegralCurveOn_Ioo

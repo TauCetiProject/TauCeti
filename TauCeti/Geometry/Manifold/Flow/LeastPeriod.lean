@@ -15,10 +15,11 @@ Let `v` be a `C¹` vector field on a Hausdorff manifold with maximal flow `flowO
 for all time and periodic (`TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`,
 `TauCeti.periodic_flowOf_of_flowOf_eq`). This file collects facts about such closed orbits.
 
-* **Least periods.** Suppose in addition that the manifold is boundaryless and the model space
-  is complete. If `T > 0` and `v p ≠ 0`, there is a least positive period `T₀ ∈ (0, T]`
-  (`TauCeti.exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne`). Positive return times
-  are uniformly bounded away from zero near `p` (`TauCeti.exists_pos_period_le_nhds_flowOf`).
+* **Least periods.** If `T > 0` and `v p ≠ 0`, there is a least positive period `T₀ ∈ (0, T]`
+  (`TauCeti.exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne`). The nonzero velocity at
+  time zero rules out arbitrarily small positive returns of `p`. On a boundaryless manifold
+  with complete model space the bound also holds uniformly near `p`
+  (`TauCeti.exists_pos_period_le_nhds_flowOf`).
   Every positive return time of `p` is a multiple of `T₀`
   (`TauCeti.exists_natCast_mul_eq_of_flowOf_eq`). A zero of `v` returns at every time and has
   no least positive period.

@@ -153,7 +153,7 @@ theorem timeDependentFlowOf_mulRightInvariantVectorField_mul_of_mem {g : G}
   have hf : MDifferentiable I I (· * k) := contMDiff_mul_right.mdifferentiable one_ne_zero
   have hXY (u : ℝ) (x : G) := mfderiv_mul_right_mulRightInvariantVectorField (I := I) (a u) x k
   exact ⟨hf.mem_timeDependentFlowDomain hXY h,
-    (hf.apply_timeDependentFlowOf hX hXY h).symm⟩
+    (hf.apply_timeDependentFlowOf hX hXY (fun _ ↦ h)).symm⟩
 
 /-- Whether the flow of `t ↦ (a t)^R` from time `s` reaches time `t` does not depend on the initial
 point. -/

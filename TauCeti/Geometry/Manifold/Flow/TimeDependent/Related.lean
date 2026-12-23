@@ -18,9 +18,11 @@ uniqueness of solutions in the target implies that `f` intertwines the two flows
 
 `f (φ^X_{s,t} x) = φ^Y_{s,t} (f x)`
 
-(`MDifferentiable.apply_timeDependentFlowOf`), wherever the flow of `X` is defined; there the flow
-of `Y` is defined at `f x` (`MDifferentiable.mem_timeDependentFlowDomain`). No completeness is
-needed. For a time-independent field see `TauCeti.mem_timeDependentFlowDomain_const_iff`.
+(`MDifferentiable.apply_timeDependentFlowOf`), wherever the flow of `X` is defined. There the flow
+of `Y` is defined at `f x` (`MDifferentiable.mem_timeDependentFlowDomain`). The identity also
+holds outside both domains, where the flows fix their initial points. Thus if the two time
+domains coincide it holds at every time, even for incomplete fields.
+For a time-independent field see `TauCeti.mem_timeDependentFlowDomain_const_iff`.
 As for autonomous flows
 (`TauCeti.Geometry.Manifold.Flow.Related`), no inverse of `f` is needed.
 
@@ -80,18 +82,19 @@ theorem mem_timeDependentFlowDomain (hf : MDifferentiable I I' f)
 
 /-- **Time-dependent flows of related fields are intertwined.** Let `f` be a differentiable map
 whose differential carries the field `X u` to the field `Y u` at every time `u`, with `Y`
-jointly `C¹` on a Hausdorff target. Wherever the flow of `X` from `s` to `t` is defined at `x`,
-`f` carries it to that of `Y`: `f (φ^X_{s,t} x) = φ^Y_{s,t} (f x)`. -/
+jointly `C¹` on a Hausdorff target. If existence from `s` to `t` at `f x` implies existence
+at `x`, then `f (φ^X_{s,t} x) = φ^Y_{s,t} (f x)`. This includes the case where neither flow
+is defined at the given times. -/
 theorem apply_timeDependentFlowOf [T2Space M'] [IsManifold I' 1 M'] (hf : MDifferentiable I I' f)
     (hY : ContMDiff (𝓘(ℝ, ℝ).prod I') I'.tangent 1
       (fun p : ℝ × M' ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I' M')))
     (hXY : ∀ u x, mfderiv I I' f x (X u x) = Y u (f x))
-    (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
+    (h : ((s, t), f x) ∈ timeDependentFlowDomain Y → ((s, t), x) ∈ timeDependentFlowDomain X) :
     f (timeDependentFlowOf X s t x) = timeDependentFlowOf Y s t (f x) := by
   have hd := (mdifferentiable_id (I := 𝓘(ℝ, ℝ)) (M := ℝ)).prodMap hf
   rw [timeDependentFlowOf_def, timeDependentFlowOf_def]
-  exact congrArg Prod.snd (hd.apply_flowOf (contMDiff_timeDependentSuspensionField hY)
+  exact congrArg Prod.snd (hd.apply_flowOf_of_mem_imp (contMDiff_timeDependentSuspensionField hY)
     (hf.mfderiv_prodMap_timeDependentSuspensionField hXY)
-    (TauCeti.mem_timeDependentFlowDomain.mp h))
+    (TauCeti.mem_timeDependentFlowDomain.mp ∘ h ∘ TauCeti.mem_timeDependentFlowDomain.mpr))
 
 end MDifferentiable

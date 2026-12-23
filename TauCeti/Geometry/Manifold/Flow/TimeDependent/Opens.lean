@@ -111,7 +111,8 @@ theorem timeDependentFlowOf_restrict_opens
     contMDiff_subtypeVal.mdifferentiable one_ne_zero
   have hrel (u : ℝ) (z : U) : mfderiv I I (Subtype.val : U → M) z (X u z) = X u z :=
     Manifold.mfderiv_subtype_val_apply _ _
-  exact ⟨hd.mem_timeDependentFlowDomain hrel h, hd.apply_timeDependentFlowOf hX hrel h⟩
+  exact ⟨hd.mem_timeDependentFlowDomain hrel h,
+    hd.apply_timeDependentFlowOf hX hrel (fun _ ↦ h)⟩
 
 /-- **The differential of the flow of a restriction to an open submanifold is that of the ambient
 flow.** If the flow of the restriction of `X` to an open submanifold `U` runs from `(s, y)` up to

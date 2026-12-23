@@ -576,7 +576,7 @@ theorem exists_diffeomorph_fix_eventually_mpullback_eq_of_cutoff {σ₀ σ₁ : 
     rw [hΦ]
     exact ((g.mdifferentiable (by simp)).apply_timeDependentFlowOf hX₁
       (mfderiv_moserField hinv g hg₀ hg₁ hgβ hgρ)
-      ((timeDependentFlowDomain_eq_univ hc).symm ▸ mem_univ _)).symm
+      (fun _ ↦ (timeDependentFlowDomain_eq_univ hc).symm ▸ mem_univ _)).symm
   -- The trajectories starting near `K` stay, up to time `1`, where `ρ = 1` near each point.
   set V := {y : M | ∀ᶠ z in 𝓝 y, ρ z = 1}
   have hKV : K ⊆ V := fun x hx ↦ (eventually_nhdsSet_iff_forall.1 hρ1) x hx
@@ -696,7 +696,7 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_mextDeriv_eq_sub
       (hgX g hg₀ hg₁ hgβ) (hsrc.1 hx))
   · rw [hΦ]
     exact ((g.mdifferentiable (by simp)).apply_timeDependentFlowOf hX₁
-      (hgX g hg₀ hg₁ hgβ) (hsrc.1 hx)).symm
+      (hgX g hg₀ hg₁ hgβ) (fun _ ↦ hsrc.1 hx)).symm
 
 open TopologicalSpace in
 /-- **Moser's theorem on the domain of the flow, in an open subset.** Let `σ₀`, `σ₁` be two-forms
