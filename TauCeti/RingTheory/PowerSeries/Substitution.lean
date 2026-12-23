@@ -110,6 +110,8 @@ of a completed group algebra attached to two topological generators.
   series.
 * `PowerSeries.X_pow_dvd_subst_sub_subst`: substitution respects congruence modulo `X ^ n` of
   the substituted series.
+* `PowerSeries.X_pow_dvd_subst_sub_subst_of_forall_dvd`: so does substitution of families into a
+  multivariate series.
 * `PowerSeries.homogeneousComponent_subst_of_le_order`: if `f` has order at least `n`, the
   degree-`n` homogeneous component of `f (φ)` is `c φ₁ ^ n`, for `c` the coefficient of `Xⁿ` in
   `f` and `φ₁` the linear part of `φ`.
@@ -710,6 +712,28 @@ theorem hasSubst_pair {f g : S⟦X⟧} (hf : constantCoeff f = 0) (hg : constant
     MvPowerSeries.HasSubst ![f, g] :=
   MvPowerSeries.hasSubst_of_constantCoeff_zero fun s ↦ by
     fin_cases s <;> simp [← constantCoeff_eq, hf, hg]
+
+/-- Substitution into a multivariate series respects congruence modulo `X ^ n` of the substituted
+families: if `a s ≡ b s` modulo `X ^ n` for every `s`, then `G (a) ≡ G (b)` modulo `X ^ n`. This
+is the multivariate form of `PowerSeries.X_pow_dvd_subst_sub_subst`. -/
+theorem X_pow_dvd_subst_sub_subst_of_forall_dvd (G : MvPowerSeries σ R) {a b : σ → S⟦X⟧}
+    (ha : MvPowerSeries.HasSubst a) (hb : MvPowerSeries.HasSubst b) {n : ℕ}
+    (hab : ∀ s, X ^ n ∣ a s - b s) :
+    X ^ n ∣ G.subst a - G.subst b := by
+  -- Modulo `X ^ n` the two families agree, hence so do the monomials `aᵈ` and `bᵈ`.
+  have hq (s : σ) : Ideal.Quotient.mk (Ideal.span {X ^ n}) (a s) =
+      Ideal.Quotient.mk (Ideal.span {X ^ n}) (b s) :=
+    Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr (hab s))
+  have hd (d : σ →₀ ℕ) :
+      X ^ n ∣ (d.prod fun s k ↦ a s ^ k) - d.prod fun s k ↦ b s ^ k := by
+    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq, map_finsuppProd, map_finsuppProd]
+    simp only [map_pow, hq]
+  refine X_pow_dvd_iff.mpr fun m hm ↦ ?_
+  rw [map_sub, sub_eq_zero, coeff_def Finsupp.single_eq_same, MvPowerSeries.coeff_subst ha,
+    MvPowerSeries.coeff_subst hb]
+  refine finsum_congr fun d ↦ congrArg _ ?_
+  rw [← coeff_def Finsupp.single_eq_same, ← sub_eq_zero, ← map_sub]
+  exact X_pow_dvd_iff.mp (hd d) m hm
 
 /-- Perturbing the entry `a s` of a substituted family `a` by `X ^ m * r` leaves the
 coefficients of degree below `m` unchanged, and changes the coefficient of degree `m` by
