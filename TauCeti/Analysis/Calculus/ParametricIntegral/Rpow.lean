@@ -14,8 +14,9 @@ import TauCeti.MeasureTheory.Integral.ContinuousMap
 # Differentiating moments with a varying exponent
 
 A positive family on a compact space with a finite measure has a differentiable moment
-when its time derivative is jointly continuous and the exponent is differentiable at the
-evaluation point. Differentiating jointly in time and exponent allows exponent paths
+when both the family and its time derivative are jointly continuous on a neighbourhood of
+the evaluation time times the compact space, and the exponent is differentiable at that
+time. Differentiating jointly in time and exponent allows exponent paths
 whose derivatives need not be continuous. The result supplies the moment calculation
 for logarithmic norm and entropy derivatives. Differentiation under the integral uses
 `TauCeti.hasFDerivAt_integral_of_compact_support`.
