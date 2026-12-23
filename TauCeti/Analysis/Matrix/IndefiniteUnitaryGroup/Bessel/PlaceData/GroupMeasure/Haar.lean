@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Fiber
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.InclusionInv
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Basic
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Fiber
 import TauCeti.MeasureTheory.Group.Measure
@@ -69,11 +70,7 @@ theorem inv_groupMeasure_le [MeasurableSpace (unitaryGroup κ ℂ)] [BorelSpace 
     F.groupMeasure.inv ≤ (ENNReal.ofReal (unitaryGroupVolume (Fintype.card κ)))⁻¹ •
       cayleyMeasure (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))
         ((skewHermitianLebesgue r).map (reindexSkewAdjoint ℝ e.symm)) := by
-  have := Measure.isInvInvariant_of_isHaarMeasure_of_isFiniteMeasure μ
-  have h_inv : F.measureH.inv = μ.map (splitInclusion ϱ 1) := by
-    have := Measure.isInvInvariant_map μ (f := splitInclusion ϱ (1 : ℂ))
-      (continuous_splitInclusion ϱ 1).measurable.aemeasurable
-    rw [hF, Measure.inv_eq_self]
+  have h_inv : F.measureH.inv = μ.map (splitInclusion ϱ 1) := by rw [hF, Measure.inv_eq_self]
   have h_fiber := F.isLeFiberMeasure_gram_inv_partialGroupMeasure_mconv_inv_floorMeasure
     besselFrameDualIndex_injective range_besselFrameDualIndex
   rw [submatrix_besselFrameDualIndex] at h_fiber
