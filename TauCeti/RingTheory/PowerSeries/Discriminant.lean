@@ -31,8 +31,6 @@ roots `± t ^ (1 / 2)` are not power series.
 
 ## Main results
 
-* `Polynomial.nodup_map_constantCoeff_roots`: if the discriminant has nonzero constant term, the
-  constant terms of the power-series roots are pairwise distinct.
 * `Polynomial.Splits.of_constantCoeff_discr_ne_zero`: if the leading coefficient and the
   discriminant have nonzero constant terms and the reduction splits, the polynomial splits over
   `K⟦t⟧`.
@@ -59,23 +57,6 @@ namespace Polynomial
 
 variable {K : Type*} [Field K] {P : K⟦X⟧[X]}
 
-/-- If the discriminant of a polynomial `P` over `K⟦t⟧` has nonzero constant term, then the constant
-terms of the roots of `P` in `K⟦t⟧`, listed with multiplicity, are pairwise distinct. In particular
-every such root is simple. The leading coefficient of `P` may vanish at `t = 0`, as for
-`t Y ^ 2 - Y + 1`. -/
-theorem nodup_map_constantCoeff_roots (hdisc : PowerSeries.constantCoeff P.discr ≠ 0) :
-    (P.roots.map PowerSeries.constantCoeff).Nodup := by
-  classical
-  rcases lt_or_ge P.natDegree 2 with hdeg | hdeg
-  · refine Multiset.nodup_iff_count_le_one.mpr fun a ↦ (Multiset.count_le_card a _).trans ?_
-    rw [Multiset.card_map]
-    exact (card_roots' P).trans (Nat.le_of_lt_succ hdeg)
-  · -- The discriminant of `P` reduces to that of the reduction as a form of degree `P.natDegree`.
-    have hsep : (P.map PowerSeries.constantCoeff).Separable :=
-      ((formDiscr_ne_zero_iff hdeg natDegree_map_le).mp
-        (by rwa [formDiscr_map, formDiscr_of_natDegree_eq rfl])).1
-    exact Multiset.nodup_of_le (map_roots_le hsep.ne_zero) (nodup_roots hsep)
-
 /-- If the reduction modulo `t` of a polynomial `P` over `K⟦t⟧` splits into linear factors over `K`,
 and the leading coefficient and the discriminant of `P` have nonzero constant terms, then `P`
 splits into linear factors over `K⟦t⟧`. -/
@@ -97,7 +78,7 @@ theorem Splits.exists_finset_eq_C_mul_prod_X_sub_C_of_constantCoeff_discr_ne_zer
     ∃ s : Finset K⟦X⟧, Set.InjOn PowerSeries.constantCoeff (s : Set K⟦X⟧) ∧
       s.card = P.natDegree ∧ P = C P.leadingCoeff * ∏ g ∈ s, (X - C g) := by
   have hP := hs.of_constantCoeff_discr_ne_zero hlead hdisc
-  have hnodup := nodup_map_constantCoeff_roots hdisc
+  have hnodup := nodup_map_roots_of_map_discr_ne_zero _ hdisc
   refine ⟨⟨P.roots, hnodup.of_map _⟩, Multiset.inj_on_of_nodup_map hnodup, ?_, ?_⟩
   · rw [Finset.card_mk, hP.natDegree_eq_card_roots]
   · rw [Finset.prod_mk]

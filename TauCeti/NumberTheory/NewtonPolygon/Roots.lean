@@ -241,28 +241,6 @@ theorem card_filter_roots_addValuation_eq (hv : ∀ x, v x = ⊤ → x = 0) {f :
   · rintro ⟨hα, h⟩
     rw [← WithTop.coe_untop₀_of_ne_top (mt (hv α) hα), h, neg_neg]
 
-omit [IsDomain R] in
-/-- A supporting line `c + σ n` that meets the coefficient heights of `f` cuts out the finite face
-of slope `σ` of the Newton polygon, whose endpoints are the first and the last contact index. -/
-private theorem exists_isFiniteFace_newtonPolygon_isLeast_isGreatest {f : R[X]} {σ c : ℝ}
-    (hc : IsSupportingLine (fun n => v (f.coeff n)) σ c)
-    (hne : (supportingFace (fun n => v (f.coeff n)) σ c).Nonempty) :
-    ∃ l u, IsFiniteFace (f.newtonPolygon v) σ l u ∧
-      IsLeast (supportingFace (fun n => v (f.coeff n)) σ c) l ∧
-      IsGreatest (supportingFace (fun n => v (f.coeff n)) σ c) u := by
-  have he := f.isLowerConvexEnvelope_newtonPolygon v
-  obtain ⟨n, hn⟩ := hne
-  have htop : f.newtonPolygon v ≠ ⊤ := fun h => by
-    have hn' := he.supportingFace_subset hc hn
-    rw [mem_supportingFace, h] at hn'
-    exact WithTop.top_ne_coe hn'
-  obtain ⟨l, u, hface⟩ := exists_isFiniteFace_newtonPolygon htop σ
-  obtain ⟨d, hd, hl, hu⟩ := he.exists_isSupportingLine_isLeast_isGreatest_of_isFiniteFace hface
-  obtain rfl : c = d := EReal.coe_injective <|
-    (supportingValue_eq_coe_of_mem_supportingFace hc hn).symm.trans
-      (supportingValue_eq_coe_of_mem_supportingFace hd hu.1)
-  exact ⟨l, u, hface, hl, hu⟩
-
 /-- **Counting roots strictly beyond a supporting line of the coefficient heights.** Suppose only
 zero has infinite valuation and `f = ∑ aₙ Xⁿ` splits. If `c + σ n ≤ v aₙ` for every `n`, with
 equality for at least one `n`, then the least `n` with equality is the number of roots `α` with
