@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.LinearAlgebra.Pi
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -316,17 +317,13 @@ theorem _root_.RingHom.isControllable_map_iff {L : Type*} [CommSemiring L] [Nont
   · have ho := h.isObservable_transpose
     rwa [← transpose_map, ← transpose_map, f.isObservable_map_iff,
       isObservable_iff_isControllable_transpose, transpose_transpose, transpose_transpose] at ho
-  · have hs : Function.Surjective (ctrbMatrix A B).mulVec := fun y => by
-      have hy : y ∈ LinearMap.range (ctrbMatrix A B).mulVecLin := by
-        rw [range_mulVecLin_ctrbMatrix, (isControllable_iff A B).mp h]
-        exact Submodule.mem_top
-      exact hy
-    obtain ⟨X, hX⟩ := mulVec_surjective_iff_exists_right_inverse.mp hs
+  · rw [isControllable_iff_rank_ctrbMatrix, ← mulVec_surjective_iff_rank_eq_card] at h
+    obtain ⟨X, hX⟩ := mulVec_surjective_iff_exists_right_inverse.mp h
     refine (isControllable_iff _ _).mpr (eq_top_iff.mpr fun y _ =>
       range_mulVecLin_extendedCtrbMatrix_le_reachableSubspace (Fintype.card n)
         ⟨X.map f *ᵥ y, ?_⟩)
     rw [mulVecLin_apply, extendedCtrbMatrix_card, mulVec_mulVec, ← ctrbMatrix_map,
-      ← Matrix.map_mul, hX, Matrix.map_one _ f.map_zero f.map_one, one_mulVec]
+      (ctrbMatrix A B).map_mul_map_eq_one f hX, one_mulVec]
 
 /-- `(A, B)` is controllable if and only if the only row vector annihilating every `A ^ k * B` is
 zero; this is observability of the dual pair `(Aᵀ, Bᵀ)`. -/

@@ -9,10 +9,10 @@ public import TauCeti.Analysis.Matrix.Exponential.GramianTruncation
 public import TauCeti.Analysis.Matrix.PositivelyStable
 public import TauCeti.Analysis.Matrix.TransferError
 public import TauCeti.LinearAlgebra.Matrix.Control.BalancedTruncation
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Control.ObservableLyapunov
 import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.LinearAlgebra.Matrix.SecularEquation
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Stability and error bound of square-root balanced truncation
@@ -150,9 +150,9 @@ theorem norm_transferFunction_sub_balancedTruncation_le [DecidableEq m] {N r : �
   obtain ⟨hc, ho⟩ := balanced_lyapunov_map_ofReal hP hQ hZ hY h
   set T := balancingBasis U Z η id
   set S := balancingBasis L Y η id
-  have hST : (Sᵀ).map ((↑) : ℝ → ℂ) * T.map (↑) = 1 := by
-    rw [← map_ofReal_mul, transpose_balancingBasis_mul_balancingBasis hZ hY h
-      Function.injective_id hη, map_ofReal_one]
+  have hST : (Sᵀ).map ((↑) : ℝ → ℂ) * T.map (↑) = 1 :=
+    (Sᵀ).map_mul_map_eq_one Complex.ofRealHom
+      (transpose_balancingBasis_mul_balancingBasis hZ hY h Function.injective_id hη)
   have hfull := transferFunction_mul_mul (isUnit_det_of_right_inverse hST)
     (isUnit_det_of_left_inverse hST) 1 (A.map (↑)) (B.map (↑)) (C.map (↑)) (ω * Complex.I)
   rw [Matrix.mul_one, hST, ← map_ofReal_mul, ← map_ofReal_mul, ← map_ofReal_mul,

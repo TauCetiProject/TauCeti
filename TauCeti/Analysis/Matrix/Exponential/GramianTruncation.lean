@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Block
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.Analysis.Matrix.Exponential.ReachabilityGramian
 public import TauCeti.LinearAlgebra.Matrix.Control.Lyapunov
+import TauCeti.LinearAlgebra.Matrix.Lyapunov
 import TauCeti.Logic.Equiv.Set
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
@@ -205,21 +206,15 @@ theorem stable_submatrix_of_diagonal_lyapunov {r : Type*} [Fintype r] [Decidable
     ext (i | i) j <;> simp [σ]
   have hCσ : C.submatrix id σ = fromCols (C.submatrix id e) (C.submatrix id Subtype.val) := by
     ext i (j | j) <;> simp [σ]
-  have hDσ : (diagonal fun i => (η i : ℂ)).submatrix σ σ =
+  have hDσ : diagonal ((fun i => (η i : ℂ)) ∘ σ) =
       fromBlocks (diagonal fun i => (η (e i) : ℂ)) 0 0
         (diagonal fun j : ↥(Set.range e)ᶜ => (η j : ℂ)) := by
-    rw [submatrix_diagonal_equiv]
     ext (i | i) (j | j) <;> simp [σ, diagonal_apply]
-  let ρ := reindexAlgEquiv ℂ ℂ σ.symm
-  have hρ : ∀ X, ρ X = X.submatrix σ σ := fun X => by
-    simp only [ρ, coe_reindexAlgEquiv, reindex_apply, Equiv.symm_symm]
   have hspec : spectrum ℂ (A.submatrix σ σ) = spectrum ℂ A := by
+    have hρ : reindexAlgEquiv ℂ ℂ σ.symm A = A.submatrix σ σ := by
+      simp only [coe_reindexAlgEquiv, reindex_apply, Equiv.symm_symm]
     rw [← hρ, AlgEquiv.spectrum_eq]
-  have hc' := congrArg ρ hc
-  have ho' := congrArg ρ ho
-  simp only [map_add, map_mul, map_zero] at hc' ho'
-  simp only [hρ, submatrix_mul _ _ σ id σ Function.bijective_id, ← conjTranspose_submatrix]
-    at hc' ho'
+  obtain ⟨hc', ho'⟩ := lyapunov_submatrix_of_diagonal σ hc ho
   rw [hAσ, hBσ, hDσ] at hc'
   rw [hAσ, hCσ, hDσ] at ho'
   rw [← hspec, hAσ] at hA
