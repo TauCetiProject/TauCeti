@@ -19,7 +19,6 @@ import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.Analysis.RCLike.Basic
-import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
@@ -91,9 +90,6 @@ that use the topology or the order of `ℝ` and `ℂ`.
   is locally compact and second countable.
 * `TauCeti.Matrix.finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det_of_finite`: over
   `ℝ` or `ℂ`, if `U(p, q)` has finitely many connected components then so does `SU(p, q)`.
-* `Matrix.unitaryGroupOf.instLocallyCompactSpaceDiagonal`: over `ℝ` or `ℂ`, for a sign vector
-  `s`, the unitary group `U(diag s)` of the diagonal form is locally compact, so it carries Haar
-  measures.
 
 ## Provenance
 
@@ -284,14 +280,6 @@ theorem unitaryGroupOf.norm_conj_fromBlocksInl_le {m : Type*} [Fintype m] [Decid
     _ = 1 + ‖W‖ ^ 2 * ‖((g : GL m 𝕜) : Matrix m m 𝕜) - 1‖ := by ring
 
 end OperatorNorm
-
-/-- Over `ℝ` or `ℂ`, for a sign vector `s`, the unitary group `U(diag s)` of the diagonal form is
-locally compact, being a closed subset of the matrices
-(`Matrix.unitaryGroupOf.isClosedEmbedding_val`). -/
-instance unitaryGroupOf.instLocallyCompactSpaceDiagonal {𝕜 : Type*} [RCLike 𝕜] (s : n → ℤˣ) :
-    LocallyCompactSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : 𝕜))) :=
-  (unitaryGroupOf.isClosedEmbedding_val
-    (TauCeti.isUnit_diagonal_intCast_units s)).locallyCompactSpace
 
 end Matrix
 

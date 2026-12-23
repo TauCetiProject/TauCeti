@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.S
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Topology.MetricSpace.Polish.Matrix
 
@@ -56,9 +57,8 @@ locally compact, and `G_N` is σ-compact when the field is.
 * `Matrix.continuous_floorSectionPoint`, `Matrix.isClosed_floorSection`: the points of a section of
   the isotropic cone of a floor depend continuously on the group element, and the section is closed.
 * `Matrix.polishSpace_besselU`: `U` is a Polish space over a Polish topological ring.
-* `Matrix.locallyCompactSpace_unitaryGroupOf_splitGram`, `Matrix.locallyCompactSpace_besselU`,
-  `Matrix.sigmaCompactSpace_unitaryGroupOf_splitGram`: `G_N` and `U` are locally compact, and
-  `G_N` is σ-compact.
+* `Matrix.locallyCompactSpace_besselU`, `Matrix.sigmaCompactSpace_unitaryGroupOf_splitGram`: `U`
+  is locally compact, and `G_N` is σ-compact.
 
 ## References
 
@@ -260,13 +260,6 @@ section Field
 
 variable {K : Type*} [Field K] [StarRing K] [TopologicalSpace K] [IsTopologicalRing K]
   [ContinuousStar K] [T2Space K] {N : K} [NeZero N]
-
-/-- The unitary group `G_N` of the split form of `diag(1_κ, -N)`, for `N ≠ 0`, over a locally
-compact field is locally compact, being closed in the matrices. -/
-instance locallyCompactSpace_unitaryGroupOf_splitGram [LocallyCompactSpace K] :
-    LocallyCompactSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :=
-  (unitaryGroupOf.isClosedEmbedding_val
-    (isUnit_splitGram ϱ (isUnit_middleGram (NeZero.ne N).isUnit))).locallyCompactSpace
 
 /-- The unitary group `G_N` of the split form of `diag(1_κ, -N)`, for `N ≠ 0`, over a σ-compact
 field is σ-compact, being closed in the matrices. -/
