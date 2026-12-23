@@ -18,6 +18,12 @@ multiplication, then has the familiar discrete formula
 
 (`MeasureTheory.Measure.mconv_apply_singleton`), with the finite-sum form for the real masses of
 finite measures on a finite group (`MeasureTheory.Measure.measureReal_mconv_singleton`).
+Consequently `μ ∗ₘ ν` charges `g` exactly when `g` is the product of a point charged by `μ` and a
+point charged by `ν` (`MeasureTheory.Measure.mconv_apply_singleton_ne_zero_iff`), and the `n`-th
+convolution power of `μ` charges `g` exactly when `g` lies in the `n`-th pointwise power of the set
+of points charged by `μ` (`MeasureTheory.Measure.mconvolutionPower_apply_singleton_ne_zero_iff`):
+the random walk driven by `μ` reaches `g` from `1` in `n` steps exactly when `g` is a word of length
+`n` in these points.
 
 As a consequence, masses constant on conjugacy classes are preserved by convolution
 (`MeasureTheory.Measure.mconv_apply_singleton_conj`) and hence by convolution powers
@@ -50,7 +56,7 @@ independently.
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal Pointwise
 
 namespace MeasureTheory.Measure
 
@@ -140,6 +146,36 @@ theorem mconvolutionPower_apply_singleton_conj {μ : Measure G}
     simp only [mconvolutionPower_zero, dirac_apply, Set.indicator_apply, Set.mem_singleton_iff,
       eq_comm (a := (1 : G)), conj_eq_one_iff]
   | succ n ih => rw [mconvolutionPower_succ, mconv_apply_singleton_conj ih hμ g h]
+
+/-- On a countable group, `μ ∗ₘ ν` charges `g` exactly when `g` is the product of a point charged
+by `μ` and a point charged by `ν`. -/
+@[to_additive /-- On a countable additive group, `μ ∗ ν` charges `g` exactly when `g` is the sum
+of a point charged by `μ` and a point charged by `ν`. -/]
+theorem mconv_apply_singleton_ne_zero_iff (μ ν : Measure G) (g : G) :
+    (μ ∗ₘ ν) {g} ≠ 0 ↔ g ∈ {x | μ {x} ≠ 0} * {x | ν {x} ≠ 0} := by
+  simp only [mconv_apply_singleton, ne_eq, tsum_eq_zero_iff, mul_eq_zero, not_forall, not_or,
+    Set.mem_mul, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨x, hx, hy⟩
+    exact ⟨x, hx, x⁻¹ * g, hy, mul_inv_cancel_left x g⟩
+  · rintro ⟨x, hx, y, hy, rfl⟩
+    exact ⟨x, hx, by rwa [inv_mul_cancel_left]⟩
+
+/-- On a countable group, the `n`-th convolution power of `μ` charges `g` exactly when `g` is a
+product of `n` points charged by `μ`. -/
+@[to_additive convolutionPower_apply_singleton_ne_zero_iff /-- On a countable additive group, the
+`n`-th convolution power of `μ` charges `g`
+exactly when `g` is a sum of `n` points charged by `μ`. -/]
+theorem mconvolutionPower_apply_singleton_ne_zero_iff (μ : Measure G) (n : ℕ) (g : G) :
+    μ.mconvolutionPower n {g} ≠ 0 ↔ g ∈ {x | μ {x} ≠ 0} ^ n := by
+  induction n generalizing g with
+  | zero =>
+    rcases eq_or_ne g 1 with rfl | hg
+    · simp
+    · simp [hg, hg.symm]
+  | succ n ih =>
+    have hset : {x | μ.mconvolutionPower n {x} ≠ 0} = {x | μ {x} ≠ 0} ^ n := Set.ext ih
+    rw [mconvolutionPower_succ, mconv_apply_singleton_ne_zero_iff, pow_succ, hset]
 
 variable [Fintype G]
 
