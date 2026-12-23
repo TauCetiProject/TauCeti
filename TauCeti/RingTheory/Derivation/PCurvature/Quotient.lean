@@ -17,7 +17,7 @@ connection `c.quotient N hN` is induced by the `p`-curvature of `c`:
 
 `(c.quotient N hN).pCurvature p D (N.mkQ m) = N.mkQ (c.pCurvature p D m)`
 
-([Kat70, Corollary 5.5], [Kat72, (3.1.2)]).
+([Kat70, Proposition 5.2]).
 
 ## Main results
 
@@ -30,9 +30,7 @@ connection `c.quotient N hN` is induced by the `p`-curvature of `c`:
 ## References
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS **39** (1970),
-  Corollary 5.5.
-* N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
-  filtration)*, Invent. Math. **18** (1972), (3.1.2).
+  Proposition 5.2.
 -/
 
 public section
@@ -59,7 +57,7 @@ theorem pCurvature_quotient_eq_zero_iff (c : ModuleConnection (KaehlerDifferenti
     (N : Submodule A M) (hN : ∀ n ∈ N, N.mkQ.rTensor Ω[A⁄R] (c n) = 0)
     (p : ℕ) [ExpChar A p] (D : Derivation R A A) :
     (c.quotient N hN).pCurvature p D = 0 ↔ ∀ m : M, c.pCurvature p D m ∈ N := by
-  rw [LinearMap.ext_iff, Submodule.Quotient.forall]
-  simp only [pCurvature_quotient_mk, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
+  simpa only [Submodule.ker_mkQ] using
+    (c.isHorizontal_mkQ N hN).pCurvature_eq_zero_iff_of_surjective N.mkQ_surjective p D
 
 end TauCeti.ModuleConnection

@@ -18,7 +18,7 @@ whenever `c N ⊆ range (N.subtype.rTensor Ω)`).
 Then `(N.mkQ.rTensor Ω) ∘ c` descends via `QuotientAddGroup.lift` to a connection
 `c.quotient N hN : ModuleConnection d (M ⧸ N)` such that `N.mkQ` is horizontal, contraction
 commutes with `N.mkQ`, and (for `d = KaehlerDifferential.D R A`) covariant derivatives commute with
-`N.mkQ` and flatness passes to the quotient ([Kat70, §5]).
+`N.mkQ` and flatness passes to the quotient ([Kat70, §1, (1.0.5)]).
 
 ## Main definitions
 
@@ -41,7 +41,7 @@ commutes with `N.mkQ`, and (for `d = KaehlerDifferential.D R A`) covariant deriv
 ## References
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS **39** (1970),
-  §5.
+  §1, (1.0.5).
 -/
 
 public section
@@ -80,8 +80,9 @@ noncomputable def quotient {d : Derivation R A Ω} (c : ModuleConnection d M) (N
   toAddMonoidHom := quotientHom c N hN
   leibniz' a q := by
     obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective N q
-    rw [← map_smul, Submodule.mkQ_apply, Submodule.mkQ_apply, quotientHom_mk, quotientHom_mk,
-      c.leibniz, map_add, map_smul, LinearMap.rTensor_tmul, Submodule.mkQ_apply]
+    rw [Submodule.mkQ_apply, ← Submodule.Quotient.mk_smul, quotientHom_mk, quotientHom_mk,
+      c.leibniz]
+    simp
 
 /-- Action of `c.quotient N hN` on a quotient class `Submodule.Quotient.mk m`. -/
 @[simp]
@@ -150,14 +151,8 @@ theorem evalDerivation_quotient_mk (c : ModuleConnection (KaehlerDifferential.D 
 /-- The quotient of a flat connection is flat. -/
 theorem IsFlat.quotient {c : ModuleConnection (KaehlerDifferential.D R A) M} (hc : c.IsFlat)
     (N : Submodule A M) (hN : ∀ n ∈ N, N.mkQ.rTensor Ω[A⁄R] (c n) = 0) :
-    (c.quotient N hN).IsFlat := by
-  rw [isFlat_iff]
-  intro D E
-  refine LinearMap.ext fun q ↦ ?_
-  obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective N q
-  have hm := congrArg N.mkQ (LinearMap.congr_fun (hc.evalDerivation_lie D E) m)
-  simpa only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, map_sub, Submodule.mkQ_apply,
-    evalDerivation_quotient_mk] using hm
+    (c.quotient N hN).IsFlat :=
+  (c.isHorizontal_mkQ N hN).isFlat_of_surjective N.mkQ_surjective hc
 
 end QuotientEval
 
