@@ -37,18 +37,20 @@ open scoped ContDiff Manifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
-  [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G]
+  [FiniteDimensional ℝ E] [LieGroup I ∞ G]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
 local instance : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
   finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
 
 /-- **The image of the adjoint representation of a connected Lie group is the adjoint group** of
 its Lie algebra. -/
 theorem range_Ad_eq_adjointGroup [PreconnectedSpace G] :
     (Ad (I := I) (G := G)).range = LieAlgebra.adjointGroup ℝ (LeftInvariantDerivation I G) := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
   rw [MonoidHom.range_eq_map, ← closure_range_lieExp_eq_top (I := I), MonoidHom.map_closure,
     ← Set.range_comp, LieAlgebra.adjointGroup_def]
   congr 2

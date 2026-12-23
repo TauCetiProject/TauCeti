@@ -145,9 +145,10 @@ theorem symm_conj_conj (e : L ≃ₗ⁅R⁆ M) (θ : L ≃ₗ⁅R⁆ L) : e.symm
 theorem refl_conj (θ : L ≃ₗ⁅R⁆ L) : (refl : L ≃ₗ⁅R⁆ L).conj θ = θ :=
   LieEquiv.ext fun x ↦ by simp
 
-/-- The inverse of the transport of `θ` is the transport of the inverse of `θ`. -/
-@[simp]
-theorem symm_conj (e : L ≃ₗ⁅R⁆ M) (θ : L ≃ₗ⁅R⁆ L) : (e.conj θ).symm = e.conj θ.symm :=
+/-- The transport of the inverse of `θ` is the inverse of the transport of `θ`. As a `simp` lemma it
+is used from right to left, so that `LieEquiv.conj_apply` applies to the inverse of a transport. -/
+@[simp ←]
+theorem conj_symm (e : L ≃ₗ⁅R⁆ M) (θ : L ≃ₗ⁅R⁆ L) : e.conj θ.symm = (e.conj θ).symm :=
   map_inv e.conj θ
 
 /-- Transporting along a composite is transporting along `e₁` and then along `e₂`. -/

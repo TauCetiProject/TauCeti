@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Lie.AdjointAction.AdjointGroup
 public import TauCeti.Algebra.Lie.Derivation.NormedExp
 public import TauCeti.Topology.Algebra.Lie.Automorphism
 import Mathlib.Algebra.Lie.Derivation.Killing
-import TauCeti.Analysis.Normed.Algebra.Derivation.Exponential
 import TauCeti.Geometry.Lie.Subgroup.Units
 import TauCeti.Topology.Algebra.Group.Connected
 
@@ -21,9 +20,11 @@ import TauCeti.Topology.Algebra.Group.Connected
 Let `L` be a finite-dimensional real Lie algebra. Its automorphism group `Aut(L) = L ≃ₗ⁅ℝ⁆ L` is a
 closed subgroup of `GL(L)` (`TauCeti.isClosedEmbedding_toLinearEquivMonoidHom`), with Lie algebra
 the derivations of `L`: the one-parameter group `t ↦ exp (t D)` of an endomorphism `D` consists of
-automorphisms exactly when `D` is a derivation. By the closed-subgroup theorem every automorphism
-close to the identity is `exp D` for a derivation `D`, so the exponentials of the derivations, which
-are joined to `1` by the paths `t ↦ exp (t D)`, generate the identity component of `Aut(L)`.
+automorphisms exactly when `D` is a derivation
+(`LieDerivation.exists_forall_apply_eq_iff_forall_exp_smul`). By the closed-subgroup theorem every
+automorphism close to the identity is `exp D` for a derivation `D`, so the exponentials of the
+derivations, which are joined to `1` by the paths `t ↦ exp (t D)`, generate the identity component
+of `Aut(L)`.
 
 The exponential of a derivation is `LieDerivation.normedExp`.
 
@@ -92,28 +93,6 @@ private theorem autToUnits_normedExp (e : L ≃ₗ[ℝ] E) [CompleteSpace E] (D 
   obtain ⟨x, rfl⟩ := e.surjective y
   rw [autToUnits_apply, expUnit_coe, D.linearEquiv_normedExp_apply e hA]
 
-omit [FiniteDimensional ℝ L] in
-/-- An operator on `E` whose exponential line consists of automorphisms of `L` corresponds to a
-derivation of `L`. -/
-private theorem exists_forall_apply_eq_of_forall_expUnit_smul_mem (e : L ≃ₗ[ℝ] E) [CompleteSpace E]
-    {A : E →L[ℝ] E} (hA : ∀ t : ℝ, expUnit (t • A) ∈ (autToUnits e).range) :
-    ∃ D : LieDerivation ℝ L L, ∀ x, A (e x) = e (D x) := by
-  -- The bracket, as a continuous bilinear map on `E`.
-  let β : E →L[ℝ] E →L[ℝ] E := LinearMap.toContinuousLinearMap
-    ((LinearMap.toContinuousLinearMap : Module.End ℝ E ≃ₗ[ℝ] (E →L[ℝ] E)).toLinearMap ∘ₗ
-      e.conj.toLinearMap ∘ₗ (LieAlgebra.ad ℝ L : L →ₗ[ℝ] Module.End ℝ L) ∘ₗ e.symm.toLinearMap)
-  have hβ (x y : L) : β (e x) (e y) = e ⁅x, y⁆ := by simp [β, LinearEquiv.conj_apply]
-  have hleib (x y : L) : A (β (e x) (e y)) = β (A (e x)) (e y) + β (e x) (A (e y)) := by
-    refine ContinuousLinearMap.leibniz_of_forall_exp_smul_apply_apply β fun t ↦ ?_
-    obtain ⟨g, hg⟩ := hA t
-    have h (z : L) : NormedSpace.exp (t • A) (e z) = e (g z) := by
-      rw [← autToUnits_apply, hg, expUnit_coe]
-    rw [hβ, h, h, h, hβ, LieEquiv.map_lie]
-  let D₀ : L →ₗ[ℝ] L := e.symm.toLinearMap ∘ₗ (A : E →ₗ[ℝ] E) ∘ₗ e.toLinearMap
-  have hD₀ (x : L) : A (e x) = e (D₀ x) := by simp [D₀]
-  refine ⟨⟨D₀, fun x y ↦ e.injective ?_⟩, hD₀⟩
-  rw [← hD₀, ← hβ, hleib, hD₀, hD₀, hβ, hβ, ← map_add, ← lie_skew (D₀ x) y, neg_add_eq_sub]
-
 end Units
 
 /-! ### The identity component -/
@@ -152,8 +131,9 @@ theorem range_normedExp_mem_nhds_one :
   refine Filter.mem_of_superset (hone.eventually
     ((autToUnits e).range.eventually_exists_expUnit_of_isClosed hΦ.isClosed_range)) ?_
   rintro g ⟨A, hA, hAg⟩
-  obtain ⟨D, hD⟩ := exists_forall_apply_eq_of_forall_expUnit_smul_mem e
-    (Subgroup.mem_linearLieAlgebra_iff.mp hA)
+  obtain ⟨D, hD⟩ := (exists_forall_apply_eq_iff_forall_exp_smul e).mpr fun t ↦ by
+    obtain ⟨g, hg⟩ := Subgroup.mem_linearLieAlgebra_iff.mp hA t
+    exact ⟨g, fun x ↦ by rw [← autToUnits_apply, hg, expUnit_coe]⟩
   exact ⟨D, hΦ.injective ((autToUnits_normedExp e D hD).trans hAg)⟩
 
 variable (L) in
