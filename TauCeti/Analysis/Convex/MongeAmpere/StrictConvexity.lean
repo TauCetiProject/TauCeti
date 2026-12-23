@@ -78,9 +78,9 @@ sections are bounded, `K` is compact, so by Minkowski's theorem it is the convex
 points. These lie on the frontier of `Ω`, where `ℓ + c = u = a`, hence `ℓ + c = a` on `K`. Now take
 `x ∈ Γ`. It lies in the convex hull of the frontier of `Ω`, whose trace on `Ω` is open
 (`Convex.isOpen_inter_convexHull_frontier`) and on which `u ≤ a` by convexity. So the convex
-function `u - a` is at most `0` near `x` and vanishes at `x`, hence vanishes near `x`, and `MA_u`
-vanishes there, against the lower bound. Neither the boundedness of `Ω` nor a maximum principle is
-used.
+function `u - a` is at most `0` near `x` and vanishes at `x`. By the strong maximum principle
+for convex functions (`ConvexOn.eq_of_isMaxOn_of_mem_interior`), it vanishes near `x`, where
+`MA_u` is then zero, contradicting the lower bound. The boundedness of `Ω` is unnecessary.
 
 ## Global solutions
 
