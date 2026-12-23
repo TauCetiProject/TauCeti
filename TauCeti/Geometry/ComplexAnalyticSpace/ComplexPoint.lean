@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.Topology.Algebra.PointTopology.Scheme.SectionValue
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Separation
 import TauCeti.Analysis.Normed.Ring.Units
@@ -204,11 +205,9 @@ closed points of `X`. The scheme `X` is arbitrary. -/
 theorem range_base_subset_closedPoints (φ : A.obj ⟶ Over.mk f.toLRSHom) :
     Set.range φ.left.base ⊆ (closedPoints X : Set X) := by
   rintro _ ⟨a, rfl⟩
-  have := isClosedImmersion_of_comp_eq_id f (complexPoint φ a).val
-    ((complexPoint φ a).property.trans (Spec.algebraMap_self _))
   rw [← complexPoint_val_closedPoint]
-  exact mem_closedPoints_iff.mpr <| Set.image_singleton ▸
-    (complexPoint φ a).val.isClosedEmbedding.isClosedMap _ (isClosed_discrete _)
+  exact mem_closedPoints_iff.mpr (TauCeti.AlgebraicGeometry.isClosed_singleton_of_section
+    ((complexPoint φ a).property.trans (Spec.algebraMap_self _)))
 
 /-- **Continuity for the classical topology.** A morphism from a complex analytic space to a scheme
 `X` over `Spec ℂ` induces a continuous map to the complex points of `X`. The scheme `X` is
