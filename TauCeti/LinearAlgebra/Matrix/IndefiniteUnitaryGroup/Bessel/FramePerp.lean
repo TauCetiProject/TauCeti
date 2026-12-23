@@ -27,7 +27,7 @@ left selects the frame rows (`TauCeti.besselFrameMatrix_conjTranspose_mul`). The
 `J` of `middleGram 1` and `E = TauCeti.besselFrameMatrix`, the columns of `J E` and of `F` are each
 orthonormal and mutually orthogonal
 (`TauCeti.conjTranspose_mul_self_splitGram_mul_besselFrameMatrix`,
-`TauCeti.conjTranspose_mul_self_besselComplementMatrix`,
+`TauCeti.besselComplementMatrix_conjTranspose_mul_self`,
 `TauCeti.conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplementMatrix`), so the tuples
 `y` with `Eᴴ J y = Z` are the `J E Z + F p`.
 
@@ -138,7 +138,7 @@ local notation "F" => (besselComplementMatrix : Matrix (BesselIndex ϱ κ) (Fin 
 
 /-- The coordinate columns of the `e` and `X₀` coordinates (the `e_a` and the `x_i`) are
 orthonormal for the standard hermitian form. -/
-@[simp] theorem conjTranspose_mul_self_besselComplementMatrix : Fᴴ * F = 1 := by
+@[simp] theorem besselComplementMatrix_conjTranspose_mul_self : Fᴴ * F = 1 := by
   rw [besselComplementMatrix_eq_submatrix, conjTranspose_submatrix, conjTranspose_one]
   exact submatrix_one_mul_submatrix_one ⟨_, by rintro (a | a) (b | b) h <;> simp_all⟩
 

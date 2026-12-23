@@ -82,7 +82,7 @@ private theorem measurePreserving_frame_mul_add_mul :
       (J).submatrix id besselFrame * p.1 + F * p.2 := by
   rw [← mul_besselFrameMatrix]
   refine measurePreserving_mul_add_mul conjTranspose_mul_self_splitGram_mul_besselFrameMatrix
-    conjTranspose_mul_self_besselComplementMatrix
+    besselComplementMatrix_conjTranspose_mul_self
     conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplementMatrix ?_
   simp only [Fintype.card_sum, Fintype.card_fin, Fintype.card_unit]
   lia

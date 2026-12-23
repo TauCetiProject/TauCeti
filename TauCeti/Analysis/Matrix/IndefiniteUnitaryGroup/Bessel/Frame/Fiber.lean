@@ -109,7 +109,7 @@ private theorem isLeFiberMeasure_dual :
         fun u : besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)) ↦ mat(u.val) * 𝔼*) := by
   have hJ : (J).IsHermitian := isHermitian_splitGram_middleGram_one
   have hE := conjTranspose_mul_self_splitGram_mul_besselFrameMatrix (ϱ := ϱ) (κ := κ) (R := ℂ)
-  have hF := conjTranspose_mul_self_besselComplementMatrix (ϱ := ϱ) (κ := κ) (R := ℂ)
+  have hF := besselComplementMatrix_conjTranspose_mul_self (ϱ := ϱ) (κ := κ) (R := ℂ)
   have hEF := conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplementMatrix (ϱ := ϱ)
     (κ := κ) (R := ℂ)
   have hcols (p : Matrix (Fin ϱ) (Fin ϱ) ℂ × Matrix κ (Fin ϱ) ℂ) :
