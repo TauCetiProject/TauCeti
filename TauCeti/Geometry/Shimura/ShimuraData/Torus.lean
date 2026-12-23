@@ -122,6 +122,30 @@ theorem ofTorus.map_comap {T' : TorusCommHopfAlgCat ℚ}
     (ofTorus.map f hf).comap = f :=
   (rfl)
 
+/-- The identity homomorphism of a rational torus induces the identity of its datum. -/
+@[simp]
+theorem ofTorus.map_id (hf : CommHopfAlgCat.baseChangeMap (𝟙 T.obj.obj) ≫ h = h) :
+    ofTorus.map (𝟙 T.obj.obj) hf = 𝟙 (ofTorus T h) := by
+  apply hom_ext
+  rw [ofTorus.map_comap, id_comap]
+  -- The coordinate algebra of `ofTorus T h` reduces to that of `T`.
+  rfl
+
+/-- Morphisms of torus data induced by homomorphisms of rational tori compose. -/
+@[reassoc (attr := simp)]
+theorem ofTorus.map_comp_map {T' T'' : TorusCommHopfAlgCat ℚ}
+    {h' : CommHopfAlgCat.baseChange (K := ℝ) T'.obj.obj ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S}
+    {h'' : CommHopfAlgCat.baseChange (K := ℝ) T''.obj.obj ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S}
+    (f : T'.obj.obj ⟶ T.obj.obj) (hf : CommHopfAlgCat.baseChangeMap f ≫ h = h')
+    (g : T''.obj.obj ⟶ T'.obj.obj) (hg : CommHopfAlgCat.baseChangeMap g ≫ h' = h'') :
+    ofTorus.map f hf ≫ ofTorus.map g hg = ofTorus.map (g ≫ f) (by
+      rw [← CommHopfAlgCat.baseChangeFunctor_map] at hf hg ⊢
+      rw [Functor.map_comp, Category.assoc, hf, hg]) := by
+  apply hom_ext
+  rw [comp_comap, ofTorus.map_comap, ofTorus.map_comap, ofTorus.map_comap]
+  -- The coordinate algebra of `ofTorus T h` reduces to that of `T`.
+  rfl
+
 end PureDatum
 
 end Shimura

@@ -145,6 +145,8 @@ namespace PureDatum
 
 variable (D E : PureDatum)
 
+/-- Membership in the class of the product datum, stated before the datum itself: the axioms in the
+definition of `prod` need it. The public version is `mem_orbit_prod_X_iff`. -/
 private theorem mem_orbit_prodX_iff
     {h : CommHopfAlgCat.baseChange (K := ℝ)
       (FiniteTypeCommHopfAlgCat.tensorProduct D.G.obj E.G.obj).obj ⟶ S₀} :
@@ -209,23 +211,27 @@ two components belong to the classes of the factors. -/
 @[simp]
 theorem mem_orbit_prod_X_iff {h : (Fℝ).obj (prod D E).G.obj.obj ⟶ S₀} :
     h ∈ (prod D E).X.orbit ↔
-      (Fℝ).map (CommHopfAlgCat.includeLeft D.G.obj.obj E.G.obj.obj) ≫ h ∈ D.X.orbit ∧
-        (Fℝ).map (CommHopfAlgCat.includeRight D.G.obj.obj E.G.obj.obj) ≫ h ∈ E.X.orbit := by
-  rw [prod_X, CommHopfAlgCat.baseChangeFunctor_map, CommHopfAlgCat.baseChangeFunctor_map]
+      CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft D.G.obj.obj E.G.obj.obj) ≫ h ∈
+          D.X.orbit ∧
+        CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight D.G.obj.obj E.G.obj.obj) ≫ h ∈
+          E.X.orbit := by
+  rw [prod_X]
   -- The coordinate algebra of `prod D E` reduces to the tensor product.
   exact mem_orbit_prodX_iff D E
 
 /-- The projection of a product of pure Shimura data to the first factor. -/
 def prodFst : prod D E ⟶ D where
   comap := CommHopfAlgCat.includeLeft D.G.obj.obj E.G.obj.obj
-  map_X := (ShimuraData.ConjugacyClass.mapsTo_iff _ _ _).mp fun _ h ↦
-    ((mem_orbit_prod_X_iff D E).mp h).1
+  map_X := (ShimuraData.ConjugacyClass.mapsTo_iff _ _ _).mp fun _ h ↦ by
+    rw [CommHopfAlgCat.baseChangeFunctor_map]
+    exact ((mem_orbit_prod_X_iff D E).mp h).1
 
 /-- The projection of a product of pure Shimura data to the second factor. -/
 def prodSnd : prod D E ⟶ E where
   comap := CommHopfAlgCat.includeRight D.G.obj.obj E.G.obj.obj
-  map_X := (ShimuraData.ConjugacyClass.mapsTo_iff _ _ _).mp fun _ h ↦
-    ((mem_orbit_prod_X_iff D E).mp h).2
+  map_X := (ShimuraData.ConjugacyClass.mapsTo_iff _ _ _).mp fun _ h ↦ by
+    rw [CommHopfAlgCat.baseChangeFunctor_map]
+    exact ((mem_orbit_prod_X_iff D E).mp h).2
 
 /-- The coordinate map of the first projection is the inclusion of the left tensor factor. -/
 @[simp]
@@ -256,7 +262,9 @@ def prodLift (f : F ⟶ D) (g : F ⟶ E) : F ⟶ prod D E where
   comap := CommHopfAlgCat.tensorProductDesc f.comap g.comap
   map_X := by
     refine (ShimuraData.ConjugacyClass.mapsTo_iff _ _ _).mp fun h hh ↦ ?_
-    refine (mem_orbit_prod_X_iff D E).mpr ⟨?_, ?_⟩
+    rw [mem_orbit_prod_X_iff, ← CommHopfAlgCat.baseChangeFunctor_map,
+      ← CommHopfAlgCat.baseChangeFunctor_map]
+    refine ⟨?_, ?_⟩
     -- The coordinate algebra of `prod D E` reduces to the tensor product.
     · change (Fℝ).map (CommHopfAlgCat.includeLeft _ _) ≫
         (Fℝ).map (CommHopfAlgCat.tensorProductDesc f.comap g.comap) ≫ h ∈ _
@@ -304,6 +312,12 @@ theorem prodLift_comp_prodFst_prodSnd (f : F ⟶ prod D E) :
     prodLift (f ≫ prodFst D E) (f ≫ prodSnd D E) = f :=
   prod_hom_ext (prodLift_prodFst _ _) (prodLift_prodSnd _ _)
 
+variable (D E) in
+/-- The morphism whose components are the two projections is the identity. -/
+@[simp]
+theorem prodLift_prodFst_prodSnd : prodLift (prodFst D E) (prodSnd D E) = 𝟙 (prod D E) := by
+  apply prod_hom_ext <;> simp
+
 section Map
 
 variable {D' E' D'' E'' : PureDatum}
@@ -334,6 +348,12 @@ theorem prodMap_prodFst (f : D ⟶ D') (g : E ⟶ E') :
 theorem prodMap_prodSnd (f : D ⟶ D') (g : E ⟶ E') :
     prodMap f g ≫ prodSnd D' E' = prodSnd D E ≫ g :=
   prodLift_prodSnd _ _
+
+/-- Composing with a product of morphisms composes each component. -/
+@[reassoc (attr := simp)]
+theorem prodLift_prodMap (f : F ⟶ D) (g : F ⟶ E) (f' : D ⟶ D') (g' : E ⟶ E') :
+    prodLift f g ≫ prodMap f' g' = prodLift (f ≫ f') (g ≫ g') := by
+  apply prod_hom_ext <;> simp
 
 variable (D E) in
 /-- The product of two identity morphisms is the identity. -/
@@ -378,13 +398,12 @@ theorem prod_point_ext {x y : (prod D E).Point}
 -- The coordinate algebra of `prod D E` reduces to the tensor product. Hence the lemmas on morphisms
 -- out of the base change of a tensor product apply here and in the next two proofs.
 private def pairPoint (x : D.Point) (y : E.Point) : (prod D E).Point :=
-  ⟨CommHopfAlgCat.baseChangeTensorProductDesc x.val y.val, by
-    refine (mem_orbit_prod_X_iff D E).mpr
-      ⟨Set.mem_of_eq_of_mem ?_ x.property, Set.mem_of_eq_of_mem ?_ y.property⟩
-    · rw [CommHopfAlgCat.baseChangeFunctor_map]
-      exact CommHopfAlgCat.baseChangeMap_includeLeft_comp_baseChangeTensorProductDesc _ _
-    · rw [CommHopfAlgCat.baseChangeFunctor_map]
-      exact CommHopfAlgCat.baseChangeMap_includeRight_comp_baseChangeTensorProductDesc _ _⟩
+  ⟨CommHopfAlgCat.baseChangeTensorProductDesc x.val y.val, (mem_orbit_prod_X_iff D E).mpr
+    ⟨Set.mem_of_eq_of_mem
+        (CommHopfAlgCat.baseChangeMap_includeLeft_comp_baseChangeTensorProductDesc _ _) x.property,
+      Set.mem_of_eq_of_mem
+        (CommHopfAlgCat.baseChangeMap_includeRight_comp_baseChangeTensorProductDesc _ _)
+        y.property⟩⟩
 
 private theorem prodFst_mapPoint_pairPoint (x : D.Point) (y : E.Point) :
     (prodFst D E).mapPoint (pairPoint x y) = x := by
