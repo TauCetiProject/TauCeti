@@ -41,7 +41,7 @@ liminf outcome is unique, and following it from the root defines the **true path
 * a node is never injured by nodes to its right when each node enumerates above its own restraint
   and restraints bound the uses of the nodes to their left.
 
-Nodes to the right of the true path may be initialized infinitely often
+Nodes to the right of the true path may nevertheless be initialized infinitely often
 (`TauCeti.TruePath.infinite_initializedAt_right`).
 
 The **decision stages** of `β` are the visits whose guess extends `β` properly, and so record an
@@ -97,6 +97,14 @@ def HasLiminfs [LT O] : Prop :=
   ∀ β, (Visits δ β).Infinite → ∃ o, IsLiminfOutcome δ β o
 
 variable {δ}
+
+theorem isLiminfOutcome_iff [LT O] {β : List O} {o : O} :
+    IsLiminfOutcome δ β o ↔ (Visits δ (β ++ [o])).Infinite ∧ (LeftVisits δ β o).Finite :=
+  Iff.rfl
+
+theorem hasLiminfs_iff [LT O] :
+    HasLiminfs δ ↔ ∀ β, (Visits δ β).Infinite → ∃ o, IsLiminfOutcome δ β o :=
+  Iff.rfl
 
 @[simp] theorem mem_visits {β : List O} {s : ℕ} : s ∈ Visits δ β ↔ β <+: δ s := Iff.rfl
 
@@ -181,6 +189,10 @@ strictly left of the one `β` passes through. -/
 def LeftOf (γ β : List O) : Prop :=
   ∃ η o o', o' < o ∧ η ++ [o'] <+: γ ∧ η ++ [o] <+: β
 
+theorem leftOf_iff {γ β : List O} :
+    LeftOf γ β ↔ ∃ η o o', o' < o ∧ η ++ [o'] <+: γ ∧ η ++ [o] <+: β :=
+  Iff.rfl
+
 /-- A node below a node left of `β` is left of `β`. -/
 theorem LeftOf.mono_left {γ γ' β : List O} (h : LeftOf γ β) (hγ : γ <+: γ') : LeftOf γ' β := by
   obtain ⟨η, o, o', hlt, h₁, h₂⟩ := h
@@ -198,19 +210,30 @@ theorem LeftOf.cons {γ β : List O} (h : LeftOf γ β) (a : O) : LeftOf (a :: �
 
 end LeftOf
 
-/-- Two distinct nodes of the same length are comparable left to right. -/
-theorem eq_or_leftOf_or_leftOf_of_length_eq [LinearOrder O] :
-    ∀ {γ β : List O}, γ.length = β.length → γ = β ∨ LeftOf γ β ∨ LeftOf β γ
-  | [], [], _ => Or.inl rfl
-  | a :: γ, b :: β, hl => by
+/-- Any two nodes are comparable: one passes through the other, or one lies strictly left of the
+other. -/
+theorem prefix_or_prefix_or_leftOf_or_leftOf [LinearOrder O] :
+    ∀ γ β : List O, γ <+: β ∨ β <+: γ ∨ LeftOf γ β ∨ LeftOf β γ
+  | [], _ => Or.inl List.nil_prefix
+  | _ :: _, [] => Or.inr (Or.inl List.nil_prefix)
+  | a :: γ, b :: β => by
     rcases lt_trichotomy a b with hab | rfl | hab
-    · exact Or.inr (Or.inl ⟨[], b, a, hab, by simp, by simp⟩)
-    · rcases eq_or_leftOf_or_leftOf_of_length_eq (γ := γ) (β := β) (by simpa using hl) with
-        rfl | h | h
-      · exact Or.inl rfl
-      · exact Or.inr (Or.inl (h.cons a))
-      · exact Or.inr (Or.inr (h.cons a))
-    · exact Or.inr (Or.inr ⟨[], a, b, hab, by simp, by simp⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨[], b, a, hab, by simp, by simp⟩))
+    · rcases prefix_or_prefix_or_leftOf_or_leftOf γ β with h | h | h | h
+      · exact Or.inl ((List.prefix_cons_inj a).2 h)
+      · exact Or.inr (Or.inl ((List.prefix_cons_inj a).2 h))
+      · exact Or.inr (Or.inr (Or.inl (h.cons a)))
+      · exact Or.inr (Or.inr (Or.inr (h.cons a)))
+    · exact Or.inr (Or.inr (Or.inr ⟨[], a, b, hab, by simp, by simp⟩))
+
+/-- Two distinct nodes of the same length are comparable left to right. -/
+theorem eq_or_leftOf_or_leftOf_of_length_eq [LinearOrder O] {γ β : List O}
+    (hl : γ.length = β.length) : γ = β ∨ LeftOf γ β ∨ LeftOf β γ := by
+  rcases prefix_or_prefix_or_leftOf_or_leftOf γ β with h | h | h | h
+  · exact Or.inl (h.eq_of_length hl)
+  · exact Or.inl (h.eq_of_length hl.symm).symm
+  · exact Or.inr (Or.inl h)
+  · exact Or.inr (Or.inr h)
 
 /-! ### The true path -/
 
@@ -289,6 +312,8 @@ theorem finite_leftOf_node (n : ℕ) : {s | LeftOf (δ s) (node h n)}.Finite := 
 /-- `γ` lies **strictly left of the true path**: it is left of one of its nodes. -/
 def LeftOfPath (γ : List O) : Prop := ∃ n, LeftOf γ (node h n)
 
+theorem leftOfPath_iff {γ : List O} : LeftOfPath h γ ↔ ∃ n, LeftOf γ (node h n) := Iff.rfl
+
 /-- **Nodes strictly left of the true path are visited only finitely often.** -/
 theorem finite_visits_of_leftOfPath {γ : List O} (hγ : LeftOfPath h γ) :
     (Visits δ γ).Finite := by
@@ -333,11 +358,20 @@ variable (δ : ℕ → List O) in
 construction then resets the parameters of `β`. -/
 def InitializedAt (β : List O) (s : ℕ) : Prop := LeftOf (δ s) β
 
+theorem initializedAt_iff {δ : ℕ → List O} {β : List O} {s : ℕ} :
+    InitializedAt δ β s ↔ LeftOf (δ s) β :=
+  Iff.rfl
+
 omit [LT O] in
 /-- The restraint `r β` of `β` **changes** at stage `s`: its value at `s + 1` differs from its
 value at `s`. A release of the restraint is such a change; a change is not by itself an injury. -/
 def RestraintChangesAt {α : Type*} (r : List O → ℕ → α) (β : List O) (s : ℕ) : Prop :=
   r β (s + 1) ≠ r β s
+
+omit [LT O] in
+theorem restraintChangesAt_iff {α : Type*} {r : List O → ℕ → α} {β : List O} {s : ℕ} :
+    RestraintChangesAt r β s ↔ r β (s + 1) ≠ r β s :=
+  Iff.rfl
 
 /-- `β` is **injured** at stage `s` when the action `act s`, a node and the number it enumerates,
 is taken by a node other than `β` and enumerates a number below the use `use β s` that `β`
@@ -345,6 +379,11 @@ protects. -/
 def InjuredAt (act : ℕ → Option (List O × ℕ)) (use : List O → ℕ → ℕ) (β : List O) (s : ℕ) :
     Prop :=
   ∃ γ x, act s = some (γ, x) ∧ γ ≠ β ∧ x < use β s
+
+omit [LT O] in
+theorem injuredAt_iff {act : ℕ → Option (List O × ℕ)} {use : List O → ℕ → ℕ} {β : List O}
+    {s : ℕ} : InjuredAt act use β s ↔ ∃ γ x, act s = some (γ, x) ∧ γ ≠ β ∧ x < use β s :=
+  Iff.rfl
 
 /-- **Restraint protects against nodes to the right.** If the node acting at stage `s` enumerates
 above its own restraint, lies strictly right of `β`, and its restraint bounds the use of every node
@@ -447,22 +486,35 @@ theorem not_hasLiminfs_increasing :
     and_true] at hs ht
   simpa using hs.symm.trans ht
 
-/-- **Nodes right of the true path may be initialized infinitely often.** With the guesses at the
-root alternating between `∞` and `0`, the liminf outcome of the root is `∞`, yet the node `⟨0⟩`, to
-its right, is visited and initialized at infinitely many stages. -/
+/-- **Nodes right of the true path may be initialized infinitely often.** At stage `s` the guess
+is `⟨∞, ∞, …, ∞⟩` if `s` is even and `⟨0, ∞, …, ∞⟩` if `s` is odd, of length `s + 1`. Every node
+visited infinitely often has liminf outcome `∞`, so the true path passes through `⟨∞⟩`; yet the node
+`⟨0⟩`, to its right, is visited and initialized at infinitely many stages. -/
 theorem infinite_initializedAt_right :
     let δ : ℕ → List (WithBot ℕᵒᵈ) := fun s =>
-      if Even s then [⊥] else [((toDual 0 : ℕᵒᵈ) : WithBot ℕᵒᵈ)]
-    IsLiminfOutcome δ [] ⊥ ∧ (Visits δ [((toDual 0 : ℕᵒᵈ) : WithBot ℕᵒᵈ)]).Infinite ∧
+      (if Even s then ⊥ else ((toDual 0 : ℕᵒᵈ) : WithBot ℕᵒᵈ)) :: List.replicate s ⊥
+    ∃ h : HasLiminfs δ, LeftOf (node h 1) [((toDual 0 : ℕᵒᵈ) : WithBot ℕᵒᵈ)] ∧
+      (Visits δ [((toDual 0 : ℕᵒᵈ) : WithBot ℕᵒᵈ)]).Infinite ∧
       {s | InitializedAt δ [((toDual 0 : ℕᵒᵈ) : WithBot ℕᵒᵈ)] s}.Infinite := by
   intro δ
   have hev := Nat.frequently_atTop_iff_infinite.1 Nat.frequently_even
   have hodd := Nat.frequently_atTop_iff_infinite.1 Nat.frequently_odd
-  refine ⟨⟨hev.mono fun s hs => ?_, Set.finite_empty.subset ?_⟩, hodd.mono fun s hs => ?_,
-    hev.mono fun s hs => ?_⟩
-  · simp [δ, show Even s from hs]
-  · rintro s ⟨o', hlt, -⟩
-    exact absurd hlt not_lt_bot
+  have hbot : ∀ β, (Visits δ β).Infinite → IsLiminfOutcome δ β ⊥ := by
+    intro β hβ
+    refine ⟨?_, Set.finite_empty.subset fun s ⟨o', hlt, _⟩ => absurd hlt not_lt_bot⟩
+    rcases β with _ | ⟨a, β⟩
+    · exact hev.mono fun s hs => by simp [δ, show Even s from hs]
+    · refine (hβ.sdiff (Set.finite_lt_nat (β.length + 1))).mono fun s hs => ?_
+      obtain ⟨hs, hle⟩ := hs
+      simp only [mem_visits, δ, List.cons_append, List.cons_prefix_cons, List.prefix_replicate_iff,
+        Set.mem_ofPred_eq, not_lt] at hs hle ⊢
+      refine ⟨hs.1, by simpa using hle, ?_⟩
+      rw [List.length_append, List.length_singleton, List.replicate_succ', ← hs.2.2]
+  have h : HasLiminfs δ := fun β hβ => ⟨⊥, hbot β hβ⟩
+  have h0 : truePath h 0 = ⊥ :=
+    truePath_eq_of_isLiminfOutcome h (hbot _ (by simpa using Set.infinite_univ))
+  refine ⟨h, ⟨[], _, ⊥, WithBot.bot_lt_coe _, by simp [node_succ, h0], List.prefix_refl _⟩,
+    hodd.mono fun s hs => ?_, hev.mono fun s hs => ?_⟩
   · simp [δ, Nat.not_even_iff_odd.2 hs]
   · exact ⟨[], _, ⊥, WithBot.bot_lt_coe _, by simp [δ, show Even s from hs], List.prefix_refl _⟩
 
