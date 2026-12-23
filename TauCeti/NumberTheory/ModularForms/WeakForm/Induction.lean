@@ -5,10 +5,8 @@ Authors: Jincheng Guu
 -/
 module
 
-public import TauCeti.Algebra.GroupAction.CosetRepresentation
-public import TauCeti.RepresentationTheory.Coset
-public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
+public import TauCeti.RepresentationTheory.RightCoset
 
 /-!
 # Inducing scalar weak forms to the right-coset representation
@@ -117,21 +115,7 @@ theorem isWeakForm_scalarWeakInduce_coord {f : ℍ → ℂ}
     (hf : IsWeakForm Γ k f) (x : Γ.RightCosetSpace) :
     IsWeakForm Γ.normalCore k (fun τ ↦ scalarWeakInduce Γ k f τ x) := by
   rw [scalarWeakInduce_coord]
-  apply (hf.slash _).mono
-  have h := smul_mono_right
-    (ConjAct.toConjAct (Γ.rightCosetRep x)⁻¹) Γ.normalCore_le
-  rwa [Subgroup.Normal.conjAct Γ.normalCore_normal] at h
-
-/-- Native scalar weak forms, as a complex subspace of actual functions. -/
-public def scalarWeakFormSubmodule (Γ : Subgroup SL(2, ℤ)) (k : ℤ) :
-    Submodule ℂ (ℍ → ℂ) where
-  carrier := {f | IsWeakForm Γ k f}
-  zero_mem' := isWeakForm_zero
-  add_mem' hf hg := hf.add hg
-  smul_mem' c _ hf := hf.smul c
-
-@[simp] theorem mem_scalarWeakFormSubmodule {f : ℍ → ℂ} :
-    f ∈ scalarWeakFormSubmodule Γ k ↔ IsWeakForm Γ k f := Iff.rfl
+  exact (hf.mono Γ.normalCore_le).slash_of_normal _
 
 /-- Actual covariant vector functions whose coordinates are native weak forms on the normal core. -/
 public def scalarWeakVectorSubmodule (Γ : Subgroup SL(2, ℤ)) (k : ℤ) :
@@ -164,10 +148,11 @@ public def scalarWeakVectorSubmodule (Γ : Subgroup SL(2, ℤ)) (k : ℤ) :
 
 /-- Scalar induction as a complex-linear map into actual covariant vector functions. -/
 public noncomputable def scalarWeakInductionLinear :
-    scalarWeakFormSubmodule Γ k →ₗ[ℂ] scalarWeakVectorSubmodule Γ k where
-  toFun f := ⟨scalarWeakInduce Γ k f.val,
-    ⟨scalarWeakCovariant_scalarWeakInduce f.property.slash_eq,
-      isWeakForm_scalarWeakInduce_coord f.property⟩⟩
+    weakFormCarrier Γ k →ₗ[ℂ] scalarWeakVectorSubmodule Γ k where
+  toFun f := by
+    have hf := (mem_weakFormCarrier_iff Γ k f.val).mp f.property
+    exact ⟨scalarWeakInduce Γ k f.val,
+      ⟨scalarWeakCovariant_scalarWeakInduce hf.slash_eq, isWeakForm_scalarWeakInduce_coord hf⟩⟩
   map_add' f g := by
     ext τ x
     simp [scalarWeakInduce, SlashAction.add_slash]
@@ -176,14 +161,15 @@ public noncomputable def scalarWeakInductionLinear :
     simp [scalarWeakInduce, SL_smul_slash]
 
 @[simp] theorem scalarWeakInductionLinear_apply
-    (f : scalarWeakFormSubmodule Γ k) :
+    (f : weakFormCarrier Γ k) :
     (scalarWeakInductionLinear f).val = scalarWeakInduce Γ k f.val := by
   simp [scalarWeakInductionLinear]
 
 /-- Evaluation at the identity coordinate recovers a native scalar weak form. -/
 public def scalarWeakBaseEvaluation :
-    scalarWeakVectorSubmodule Γ k →ₗ[ℂ] scalarWeakFormSubmodule Γ k where
+    scalarWeakVectorSubmodule Γ k →ₗ[ℂ] weakFormCarrier Γ k where
   toFun F := ⟨fun τ ↦ F.val τ (Γ.rightCosetBase), by
+    apply (mem_weakFormCarrier_iff Γ k _).mpr
     have hF := mem_scalarWeakVectorSubmodule.mp F.property
     exact (hF.2 (Γ.rightCosetBase)).of_slash_eq fun g hg ↦ by
       rw [hF.1 g (Γ.rightCosetBase),
@@ -198,7 +184,7 @@ public def scalarWeakBaseEvaluation :
 
 /-- Evaluating an induced scalar weak form at the distinguished coordinate recovers it. -/
 theorem scalarWeakBaseEvaluation_inductionLinear
-    (f : scalarWeakFormSubmodule Γ k) :
+    (f : weakFormCarrier Γ k) :
     scalarWeakBaseEvaluation (scalarWeakInductionLinear f) = f := by
   ext τ
   rw [scalarWeakBaseEvaluation_apply, scalarWeakInductionLinear_apply]
@@ -220,13 +206,13 @@ theorem scalarWeakInductionLinear_baseEvaluation
 
 /-- Scalar induction and identity-coordinate evaluation are mutually inverse. -/
 public noncomputable def scalarWeakInductionEquiv :
-    scalarWeakFormSubmodule Γ k ≃ₗ[ℂ] scalarWeakVectorSubmodule Γ k :=
+    weakFormCarrier Γ k ≃ₗ[ℂ] scalarWeakVectorSubmodule Γ k :=
   LinearEquiv.ofLinearMap scalarWeakInductionLinear scalarWeakBaseEvaluation
     (LinearMap.ext scalarWeakInductionLinear_baseEvaluation)
     (LinearMap.ext scalarWeakBaseEvaluation_inductionLinear)
 
 @[simp] theorem scalarWeakInductionEquiv_apply
-    (f : scalarWeakFormSubmodule Γ k) :
+    (f : weakFormCarrier Γ k) :
     (scalarWeakInductionEquiv f).val = scalarWeakInduce Γ k f.val := by
   simp [scalarWeakInductionEquiv]
 
@@ -314,12 +300,6 @@ theorem exists_scalarWeakInducedCoeff_eq_zero_of_lt_neg [Γ.FiniteIndex] (f : �
     have hx' : (N x : ℤ) ≤ (M : ℤ) := by exact_mod_cast hx
     exact le_trans (WithTop.coe_le_coe.mpr (neg_le_neg hx')) (hN x)
   · exact hn
-
-/-- Every operator in the finite-image scalar right-coset representation is semisimple. -/
-theorem isSemisimple_rightCosetRepresentation [Γ.FiniteIndex] (g : SL(2, ℤ)) :
-    Module.End.IsSemisimple (Γ.rightCosetRepresentation (R := ℂ) g) :=
-  Γ.isSemisimple_rightCosetRepresentation g
-    (Nat.cast_ne_zero.mpr (Γ.isOfFinOrder_rightCosetRepresentation (R := ℂ) g).orderOf_pos.ne')
 
 /-- Translation raised to the strict level acts as the identity. -/
 theorem rightCosetRepresentation_T_pow_strictLevel_eq_one :

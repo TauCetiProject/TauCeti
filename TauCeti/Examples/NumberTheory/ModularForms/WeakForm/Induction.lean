@@ -51,9 +51,9 @@ theorem scalarWeakInduce_top_apply (f : ℍ → ℂ) (τ : ℍ)
 
 /-- `Δ⁻¹`, restricted from the full modular group to `Γ₀(2)`. -/
 noncomputable def gamma0TwoInvDiscriminant :
-    scalarWeakFormSubmodule (CongruenceSubgroup.Gamma0 2) (-12) :=
+    weakFormCarrier (CongruenceSubgroup.Gamma0 2) (-12) :=
   ⟨discriminant⁻¹,
-    mem_scalarWeakFormSubmodule.mpr (isWeakForm_inv_discriminant.mono le_top)⟩
+    (mem_weakFormCarrier_iff _ _ _).mpr (isWeakForm_inv_discriminant.mono le_top)⟩
 
 /-- Scalar induction followed by identity-coordinate evaluation recovers `Δ⁻¹` on `Γ₀(2)`. -/
 theorem scalarWeakInductionEquiv_gamma0TwoInvDiscriminant_symm :
@@ -116,6 +116,6 @@ theorem exists_forall_isBigO_exp_gamma0TwoInvDiscriminant : ∃ C : ℝ,
         gamma0TwoInvDiscriminant.val τ x) ∣[-12] g) =O[atImInfty]
           fun τ ↦ Real.exp (C * τ.im) :=
   exists_forall_isBigO_exp_scalarWeakInduce
-    (mem_scalarWeakFormSubmodule.mp gamma0TwoInvDiscriminant.property)
+    ((mem_weakFormCarrier_iff _ _ _).mp gamma0TwoInvDiscriminant.property)
 
 end TauCeti
