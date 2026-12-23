@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Homotopy.Equiv
 import TauCeti.Algebra.AddCircle
+import TauCeti.Geometry.Manifold.Instances.AddCircle
 
 /-!
 # Configurations modulo shifts and translations
@@ -311,30 +312,21 @@ theorem isCancelSMul_configurationGroup (hℓ : ℓ ≠ 0) (hq : 0 < q) (hc : p.
 /-- **`Γ` acts properly discontinuously** on `D_{p,q}`, for coprime `p` and `q`. -/
 theorem properlyDiscontinuousSMul_configurationGroup (hℓ : 0 < ℓ) (hq : 0 < q)
     (hc : p.Coprime q) :
-    ProperlyDiscontinuousSMul (configurationGroup ℓ p q) (birkhoffConfigurations ℓ p q) where
-  finite_disjoint_inter_image {K L} hK hL := by
-    obtain ⟨g, hg, hgen, hmean⟩ := exists_configurationGroup_generator hℓ.ne' hq hc
-    have hℓq : 0 < ℓ / q := div_pos hℓ (by exact_mod_cast hq)
-    have hcont : Continuous fun s : birkhoffConfigurations ℓ p q => configurationMean q s :=
-      continuous_configurationMean.comp continuous_subtypeVal
-    obtain ⟨A, hA⟩ := (hK.image hcont).isBounded.exists_norm_le
-    obtain ⟨B, hB⟩ := (hL.image hcont).isBounded.exists_norm_le
-    obtain ⟨N, hN⟩ := exists_nat_ge ((A + B) / (ℓ / q))
-    refine ((Set.finite_Icc (-N : ℤ) N).image fun i : ℤ =>
-      (⟨g, hg⟩ : configurationGroup ℓ p q) ^ i).subset ?_
-    rintro ⟨γ, hγ⟩ ⟨-, ⟨s, hs, rfl⟩, hsL⟩
-    obtain ⟨i, rfl⟩ := hgen γ hγ
-    refine ⟨i, ?_, Subtype.ext (by simp)⟩
-    have h₁ := hA _ (mem_image_of_mem _ hs)
-    have h₂ := hB _ (mem_image_of_mem _ hsL)
-    have h₃ : configurationMean q (((⟨g ^ i, hγ⟩ : configurationGroup ℓ p q) • s :
-        birkhoffConfigurations ℓ p q) : ℤ → ℝ) = configurationMean q s + i * (ℓ / q) := by
-      rw [configurationGroup_smul_def, hmean]
-    simp only [h₃, Real.norm_eq_abs, abs_le] at h₁ h₂
-    rw [div_le_iff₀ hℓq] at hN
-    have h₄ : (i : ℝ) ≤ N := le_of_mul_le_mul_right (by linarith) hℓq
-    have h₅ : (-N : ℝ) ≤ i := le_of_mul_le_mul_right (by linarith) hℓq
-    exact ⟨by exact_mod_cast h₅, by exact_mod_cast h₄⟩
+    ProperlyDiscontinuousSMul (configurationGroup ℓ p q) (birkhoffConfigurations ℓ p q) := by
+  obtain ⟨g, -, hgen, hmean⟩ := exists_configurationGroup_generator hℓ.ne' hq hc
+  have : Fact (0 < ℓ / q) := ⟨div_pos hℓ (by exact_mod_cast hq)⟩
+  -- An element `γ = g ^ i γ` of `Γ` adds `i γ` times `ℓ / q` to the mean. So the mean is
+  -- equivariant for the action of `ℤ` on `ℝ` by translations by multiples of `ℓ / q`, which is
+  -- properly discontinuous.
+  choose i hi using fun γ : configurationGroup ℓ p q => hgen γ γ.property
+  refine MulActionHom.properlyDiscontinuousSMul (φ := fun γ => Multiplicative.ofAdd (i γ))
+    (fun γ γ' h => Subtype.ext ?_)
+    ⟨fun s => PeriodLine.ofReal (ℓ / q) (configurationMean q s), fun γ s => ?_⟩
+    ((PeriodLine.continuous_ofReal _).comp
+      (continuous_configurationMean.comp continuous_subtypeVal))
+  · rw [hi γ, hi γ', Multiplicative.ofAdd.injective h]
+  · rw [PeriodLine.smul_ofReal, configurationGroup_smul_def, hi γ, hmean, toAdd_ofAdd,
+      zsmul_eq_mul]
 
 /-! ### The quotient is homotopy equivalent to a circle -/
 

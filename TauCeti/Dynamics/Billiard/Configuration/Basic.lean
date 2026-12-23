@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Data.Int.ModEq
 import Mathlib.RingTheory.Coprime.Lemmas
+import TauCeti.Algebra.AddConstMap
 
 /-!
 # Configurations of type `(p, q)`
@@ -233,7 +234,7 @@ theorem closure_birkhoffConfigurations (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < 
 /-- The sequence with `s (j + q) = s j + p ℓ` and prescribed values `x` at `0, …, q - 1`. -/
 noncomputable def quasiPeriodicExtend (ℓ : ℝ) (p : ℕ) {q : ℕ} [NeZero q] (x : Fin q → ℝ) :
     ℤ → ℝ :=
-  fun j => x (Fin.ofNat q (j % q).toNat) + (j / q : ℤ) * (p * ℓ)
+  AddConstMap.extendFin (p * ℓ) x
 
 section Coordinates
 
@@ -241,39 +242,23 @@ variable [NeZero q]
 
 theorem quasiPeriodicExtend_apply (x : Fin q → ℝ) (j : ℤ) :
     quasiPeriodicExtend ℓ p x j =
-      x (Fin.ofNat q (j % q).toNat) + (j / q : ℤ) * (p * ℓ) :=
-  (rfl)
+      x (Fin.ofNat q (j % q).toNat) + (j / q : ℤ) * (p * ℓ) := by
+  rw [quasiPeriodicExtend, AddConstMap.extendFin_apply, zsmul_eq_mul]
 
 @[simp]
 theorem quasiPeriodicExtend_coe (x : Fin q → ℝ) (i : Fin q) :
-    quasiPeriodicExtend ℓ p x (i : ℕ) = x i := by
-  have h₁ : ((i : ℕ) : ℤ) % q = (i : ℕ) := by
-    exact_mod_cast Nat.mod_eq_of_lt i.isLt
-  have h₂ : ((i : ℕ) : ℤ) / q = 0 := by
-    exact_mod_cast Nat.div_eq_of_lt i.isLt
-  rw [quasiPeriodicExtend_apply, h₁, h₂]
-  simp
+    quasiPeriodicExtend ℓ p x (i : ℕ) = x i :=
+  AddConstMap.extendFin_natCast _ x i
 
 theorem quasiPeriodicExtend_mem_quasiPeriodicSequences (x : Fin q → ℝ) :
-    quasiPeriodicExtend ℓ p x ∈ quasiPeriodicSequences ℓ p q := by
-  intro j
-  have hq : (q : ℤ) ≠ 0 := by exact_mod_cast NeZero.ne q
-  rw [quasiPeriodicExtend_apply, quasiPeriodicExtend_apply, Int.add_emod_right,
-    Int.add_ediv_of_dvd_right dvd_rfl, Int.ediv_self hq]
-  push_cast
-  ring
+    quasiPeriodicExtend ℓ p x ∈ quasiPeriodicSequences ℓ p q :=
+  mem_quasiPeriodicSequences.2 (AddConstMapClass.map_add_const (AddConstMap.extendFin (p * ℓ) x))
 
 /-- A quasi-periodic sequence is determined by its values at `0, …, q - 1`. -/
 theorem quasiPeriodicExtend_restrict (hs : s ∈ quasiPeriodicSequences ℓ p q) :
-    quasiPeriodicExtend ℓ p (fun i : Fin q => s (i : ℕ)) = s := by
-  funext j
-  have hq : (0 : ℤ) < q := by exact_mod_cast NeZero.pos q
-  have h₀ := Int.emod_nonneg j hq.ne'
-  have hlt : (j % q).toNat < q := by
-    have := Int.emod_lt_of_pos j hq
-    omega
-  rw [quasiPeriodicExtend_apply, Fin.val_ofNat, Nat.mod_eq_of_lt hlt, Int.toNat_of_nonneg h₀,
-    ← apply_add_mul_of_mem_quasiPeriodicSequences hs, Int.emod_add_ediv_mul]
+    quasiPeriodicExtend ℓ p (fun i : Fin q => s (i : ℕ)) = s :=
+  congrArg DFunLike.coe (AddConstMap.extendFin_comp_natCast
+    (⟨s, mem_quasiPeriodicSequences.1 hs⟩ : AddConstMap ℤ ℝ (q : ℤ) (p * ℓ)))
 
 theorem continuous_quasiPeriodicExtend :
     Continuous (quasiPeriodicExtend ℓ p : (Fin q → ℝ) → ℤ → ℝ) := by
@@ -391,6 +376,15 @@ theorem configurationShift_natCast_zero_eq_configurationShift_zero_natCast
   ext j
   simp [hs j]
 
+/-- Shifting the index by `a q` and translating by `-a p ℓ` fixes every sequence with
+`s (j + q) = s j + p ℓ`. -/
+theorem configurationShift_mul_neg_mul (hs : s ∈ quasiPeriodicSequences ℓ p q) (a : ℤ) :
+    configurationShift ℓ (a * q) (-(a * p)) s = s := by
+  ext j
+  rw [configurationShift_apply, apply_add_mul_of_mem_quasiPeriodicSequences hs]
+  push_cast
+  ring
+
 /-- If shifting the index by `m` and translating by `n ℓ` fixes a sequence with
 `s (j + q) = s j + p ℓ`, then `m p + n q = 0`. -/
 theorem mul_add_mul_eq_zero_of_configurationShift_eq_self (hℓ : ℓ ≠ 0)
@@ -422,10 +416,7 @@ theorem configurationShift_eq_self_iff (hℓ : ℓ ≠ 0) (hq : 0 < q) (hpq : p.
     have hq' : (q : ℤ) ≠ 0 := by exact_mod_cast hq.ne'
     exact ⟨a, mul_comm _ _, mul_right_cancel₀ hq' (by linarith)⟩
   · rintro ⟨a, rfl, rfl⟩
-    ext j
-    rw [configurationShift_apply, apply_add_mul_of_mem_quasiPeriodicSequences hs]
-    push_cast
-    ring
+    exact configurationShift_mul_neg_mul hs a
 
 /-! ### Compactness modulo translation -/
 

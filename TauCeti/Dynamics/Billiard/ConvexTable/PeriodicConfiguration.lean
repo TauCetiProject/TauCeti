@@ -212,12 +212,8 @@ theorem configurationPhase_configurationShift (m n : ℤ) (s : ℤ → ℝ) (j :
 /-- On the phase cylinder the states of a configuration of type `(p, q)` are `q`-periodic. -/
 theorem configurationPhase_add_mul (hs : s ∈ quasiPeriodicSequences ℓ p q) (j a : ℤ) :
     T.configurationPhase s (j + a * q) = T.configurationPhase s j := by
-  have h : configurationShift ℓ (a * q) (-(a * p)) s = s := by
-    ext i
-    rw [configurationShift_apply, apply_add_mul_of_mem_quasiPeriodicSequences hs]
-    push_cast
-    ring
-  rw [← configurationPhase_configurationShift T (a * q) (-(a * p)), h]
+  rw [← configurationPhase_configurationShift T (a * q) (-(a * p)),
+    configurationShift_mul_neg_mul hs]
 
 namespace IsPeriodicConfiguration
 
