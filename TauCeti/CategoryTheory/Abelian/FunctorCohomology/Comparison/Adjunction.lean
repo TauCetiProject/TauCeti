@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
 public import Mathlib.CategoryTheory.Adjunction.Whiskering
+public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
+import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
 # Adjunctions and bijective Ext comparison maps for functors
@@ -27,6 +30,14 @@ coefficients):
   `CategoryTheory.Adjunction.isExtComparisonBijective_unit`
 * `CategoryTheory.Adjunction.bijective_extComparisonLinearMap_counit` and
   `CategoryTheory.Adjunction.bijective_extComparisonLinearMap_unit`
+
+The same equivalence `adj.whiskerLeft.extEquiv` gives vanishing criteria for `Extⁿ(N, F)`:
+
+* `CategoryTheory.Adjunction.subsingleton_ext_of_isIso_map_unit`: for an adjunction `L ⊣ R` with
+  `L : C ⥤ D`, if `N` is zero on the image of `R` and `F` inverts the unit `c ⟶ R (L c)`, then
+  `Extⁿ(N, F)` is zero.
+* `CategoryTheory.ObjectProperty.subsingleton_ext_of_existsUnique_fac`: the same statement for the
+  inclusion of a full subcategory, in terms of a universal arrow out of each object.
 
 ## References
 
@@ -117,3 +128,53 @@ theorem bijective_extComparisonLinearMap_unit {S : Type*} [Ring S]
   exact (adj.isExtComparisonBijective_unit N' (moduleCoeff Φ)).bijective n
 
 end CategoryTheory.Adjunction
+
+namespace CategoryTheory
+
+variable {C : Type u} [Category.{v} C]
+
+/-- Let `L ⊣ R` be an adjunction with `L : C ⥤ D`. If `N` is zero on the image of `R` and `F`
+inverts the unit of the adjunction, then `Extⁿ(N, F)` is zero for every `n`. -/
+theorem Adjunction.subsingleton_ext_of_isIso_map_unit [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+    {D : Type u'} [Category.{v'} D] {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
+    {N F : C ⥤ AddCommGrpCat.{w}} (hN : ∀ d, Subsingleton (N.obj (R.obj d)))
+    (hF : ∀ c, IsIso (F.map (adj.unit.app c))) (n : ℕ) :
+    Subsingleton (Ext.{t} N F n) := by
+  let := HasExt.standard (D ⥤ AddCommGrpCat.{w})
+  have : IsIso (Functor.whiskerRight adj.unit F) :=
+    have (c : C) : IsIso ((Functor.whiskerRight adj.unit F).app c) := hF c
+    NatIso.isIso_of_isIso_app _
+  let e : F ≅ ((Functor.whiskeringLeft C D AddCommGrpCat.{w}).obj L).obj (R ⋙ F) :=
+    F.leftUnitor.symm ≪≫ asIso (Functor.whiskerRight adj.unit F) ≪≫ Functor.associator _ _ _
+  have hZ : Limits.IsZero (((Functor.whiskeringLeft D C AddCommGrpCat.{w}).obj R).obj N) :=
+    Functor.isZero _ fun d ↦ @AddCommGrpCat.isZero_of_subsingleton _ (hN d)
+  have := TauCeti.subsingleton_ext_of_isZero_left hZ (R ⋙ F) n
+  exact ((TauCeti.extAddEquivOfIso (Iso.refl N) e n).trans
+    (adj.whiskerLeft AddCommGrpCat.{w}).extEquiv.symm).injective.subsingleton
+
+/-- Let `P` be a property of objects of `C` such that each object `c` has a universal arrow
+`c ⟶ c'` to an object satisfying `P`. If `N` is zero on the objects satisfying `P` and `F` inverts
+these arrows, then `Extⁿ(N, F)` is zero for every `n`. -/
+theorem ObjectProperty.subsingleton_ext_of_existsUnique_fac [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+    (P : ObjectProperty C) {N F : C ⥤ AddCommGrpCat.{w}}
+    (hN : ∀ c, P c → Subsingleton (N.obj c))
+    (h : ∀ c, ∃ (c' : C) (η : c ⟶ c'), P c' ∧
+      (∀ ⦃d : C⦄, P d → ∀ g : c ⟶ d, ∃! g' : c' ⟶ d, η ≫ g' = g) ∧ IsIso (F.map η)) (n : ℕ) :
+    Subsingleton (Ext.{t} N F n) := by
+  choose L η hL hη hF using h
+  let e (c : C) (d : P.FullSubcategory) :
+      ((⟨L c, hL c⟩ : P.FullSubcategory) ⟶ d) ≃ (c ⟶ P.ι.obj d) :=
+    P.fullyFaithfulι.homEquiv.trans
+      (Equiv.ofBijective (η c ≫ ·) ((Function.bijective_iff_existsUnique _).2 (hη c d.property)))
+  have he (c : C) (d d' : P.FullSubcategory) (g : d ⟶ d') (g' : ⟨L c, hL c⟩ ⟶ d) :
+      e c d' (g' ≫ g) = e c d g' ≫ P.ι.map g := by
+    simp [e, Functor.FullyFaithful.homEquiv]
+  refine (Adjunction.adjunctionOfEquivLeft e he).subsingleton_ext_of_isIso_map_unit
+    (fun d ↦ hN _ d.property) (fun c ↦ ?_) n
+  have : (Adjunction.adjunctionOfEquivLeft e he).unit.app c = η c := by
+    rw [Adjunction.adjunctionOfEquivLeft_unit_app]
+    simp [e, Functor.FullyFaithful.homEquiv]
+  rw [this]
+  exact hF c
+
+end CategoryTheory

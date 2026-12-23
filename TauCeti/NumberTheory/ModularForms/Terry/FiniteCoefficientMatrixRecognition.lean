@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.FiniteCoefficientMatrixRecognition.Basic
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
+public import TauCeti.NumberTheory.ModularForms.WeakForm.SturmBound
 
 /-!
 # Finite coefficient recognition of vector-valued modular functions
@@ -31,215 +33,6 @@ section ScalarSturm
 open _root_.UpperHalfPlane Filter Matrix.SpecialLinearGroup
 open scoped Manifold MatrixGroups _root_.ModularForm
 
-open Matrix.SpecialLinearGroup
-open scoped MatrixGroups
-/-- A finite vanishing window survives multiplication by a series with a prescribed lower
-support bound.  This is the exact convolution step used when multiplication by `Δᵐ` shifts a
-Laurent window beginning at `-mN` to an ordinary Sturm window beginning at zero. -/
-theorem coeff_mul_eq_zero_of_window {x y : LaurentSeries ℂ} {s B n : ℤ}
-    (hxlower : ∀ i ∈ x.support, -s ≤ i)
-    (hxzero : ∀ i, -s ≤ i → i ≤ B - s → x.coeff i = 0)
-    (hylower : ∀ j ∈ y.support, s ≤ j)
-    (hnB : n ≤ B) :
-    (x * y).coeff n = 0 := by
-  rw [HahnSeries.coeff_mul]
-  apply Finset.sum_eq_zero
-  rintro ⟨i, j⟩ hij
-  obtain ⟨hi, hj, hijsum⟩ := Finset.mem_antidiagonal.mp hij
-  have hilower := hxlower i hi
-  have hjlower := hylower j hj
-  have hiupper : i ≤ B - s := by omega
-  rw [hxzero i hilower hiupper, zero_mul]
-/-- At period `N`, the Laurent expansion of `Δᵐ` is supported in exponents at least `mN`.
-This uses the native integral-period expansion of `Δ`, whose first term is `qᴺ`. -/
-theorem discriminant_pow_laurent_support_lower {N m : ℕ} [NeZero N] :
-    ∀ j ∈ (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N
-      (_root_.ModularForm.discriminant ^ m)).support, (m * N : ℕ) ≤ j := by
-  let d : ℕ+ := ⟨N, NeZero.pos N⟩
-  have hperiod : Periodic (_root_.ModularForm.discriminant ∘
-      _root_.UpperHalfPlane.ofComplex) (1 : ℝ) := by
-    simpa only [CuspForm.coe_discriminant] using SlashInvariantFormClass.periodic_comp_ofComplex
-      CuspForm.discriminant one_mem_strictPeriods_SL
-  have hanalytic : AnalyticAt ℂ (_root_.UpperHalfPlane.cuspFunction 1
-      _root_.ModularForm.discriminant) 0 := by
-    simpa only [CuspForm.coe_discriminant] using ModularFormClass.analyticAt_cuspFunction_zero
-      CuspForm.discriminant one_pos one_mem_strictPeriods_SL
-  have hbaseOne : ∀ j ∈ (_root_.TauCeti.UpperHalfPlane.laurentQExpansion 1
-      _root_.ModularForm.discriminant).support, (1 : ℤ) ≤ j := by
-    intro j hj
-    rw [_root_.TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hanalytic] at hj
-    have hj0 : 0 ≤ j := by
-      rw [HahnSeries.ofPowerSeries_apply, HahnSeries.support_embDomain] at hj
-      obtain ⟨i, _, rfl⟩ := hj
-      simp
-    by_contra hjOne; have hjzero : j = 0 := by omega
-    subst j; apply hj
-    calc
-      ((HahnSeries.ofPowerSeries ℤ ℂ)
-          (_root_.UpperHalfPlane.qExpansion 1 _root_.ModularForm.discriminant)).coeff 0 =
-          (_root_.UpperHalfPlane.qExpansion 1 _root_.ModularForm.discriminant).coeff 0 :=
-        HahnSeries.ofPowerSeries_apply_coeff _ 0
-      _ = 0 := by
-        simpa only [CuspForm.coe_discriminant] using
-          CuspFormClass.qExpansion_coeff_zero CuspForm.discriminant one_pos
-            one_mem_strictPeriods_SL
-  have hbase : ∀ j ∈ (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N
-      _root_.ModularForm.discriminant).support, (N : ℤ) ≤ j := by
-    have hchange := _root_.TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul
-      (f := _root_.ModularForm.discriminant) hperiod hanalytic.meromorphicAt d
-    have hchangeN : _root_.TauCeti.UpperHalfPlane.laurentQExpansion N
-        _root_.ModularForm.discriminant = LaurentSeries.expand ℂ d
-          (_root_.TauCeti.UpperHalfPlane.laurentQExpansion 1
-            _root_.ModularForm.discriminant) := by
-      simpa [d] using hchange
-    intro j hj; rw [hchangeN, LaurentSeries.support_expand] at hj
-    obtain ⟨i, hi, rfl⟩ := hj; have hiOne := hbaseOne i hi
-    dsimp [d]
-    calc
-      (N : ℤ) = (N : ℤ) * 1 := by ring
-      _ ≤ (N : ℤ) * i := mul_le_mul_of_nonneg_left hiOne (by positivity)
-  have hmerN : MeromorphicAt
-      (_root_.UpperHalfPlane.cuspFunction N _root_.ModularForm.discriminant) 0 := by
-    simpa [d] using _root_.TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul
-      one_pos hperiod hanalytic.meromorphicAt d
-  rw [_root_.TauCeti.UpperHalfPlane.laurentQExpansion_pow hmerN]
-  simpa [nsmul_eq_mul, mul_comm] using HahnSeries.nsmul_le_of_mem_support_pow hbase m
-/-- At strict period `N`, the Laurent expansion of `Δᵐ` has exact order `mN`, not merely
-support bounded below by `mN`. -/
-theorem discriminant_pow_laurent_orderTop {N m : ℕ} [NeZero N] :
-    (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N
-      (_root_.ModularForm.discriminant ^ m)).orderTop =
-        (((m : ℤ) * (N : ℤ) : ℤ) : WithTop ℤ) := by
-  let Np : ℕ+ := ⟨N, NeZero.pos N⟩
-  have hΔweak : IsWeakForm (CongruenceSubgroup.Gamma 1) 12
-      _root_.ModularForm.discriminant :=
-    isWeakForm_discriminant.mono le_top
-  have hperiod : Periodic
-      (_root_.ModularForm.discriminant ∘ _root_.UpperHalfPlane.ofComplex) (1 : ℝ) := by
-    simpa using hΔweak.periodic_level
-  have hmer : MeromorphicAt
-      (_root_.UpperHalfPlane.cuspFunction (1 : ℝ) _root_.ModularForm.discriminant) 0 := by
-    convert hΔweak.meromorphicAt_cuspFunction_level using 1
-    norm_num
-  have han : AnalyticAt ℂ
-      (_root_.UpperHalfPlane.cuspFunction (1 : ℝ) _root_.ModularForm.discriminant) 0 :=
-    ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL
-  have hbase : (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N
-      _root_.ModularForm.discriminant).orderTop = ((N : ℤ) : WithTop ℤ) := by
-    rw [show (N : ℝ) = (Np : ℕ) * (1 : ℝ) by simp [Np],
-      _root_.TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul hperiod hmer Np,
-      LaurentSeries.orderTop_expand,
-      _root_.TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt han,
-      PowerSeries.orderTop_coe, _root_.ModularForm.discriminant_qExpansion_order]
-    simp [Np]
-  have hmerN : MeromorphicAt
-      (_root_.UpperHalfPlane.cuspFunction N _root_.ModularForm.discriminant) 0 := by
-    simpa [Np] using _root_.TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul
-      one_pos hperiod hmer Np
-  rw [_root_.TauCeti.UpperHalfPlane.laurentQExpansion_pow hmerN,
-    HahnSeries.orderTop_pow, hbase]
-  norm_cast
-/-- A native modular form on `Γ(N)` vanishes when all coefficients through its exact finite-index
-Sturm bound vanish. -/
-theorem modularForm_eq_zero_of_coeff_zero_to_sturm {N : ℕ} [NeZero N] {K : ℤ}
-    (H : ModularForm (CongruenceSubgroup.Gamma N) K)
-    (hcoeff : ∀ i ≤ (K * (CongruenceSubgroup.Gamma N).index).toNat / 12,
-      (_root_.UpperHalfPlane.qExpansion
-        ((CongruenceSubgroup.Gamma N).map (Matrix.SpecialLinearGroup.mapGL ℝ)).strictWidthInfty
-        H).coeff i = 0) :
-    H = 0 := by
-  apply ModularForm.sturm_bound_finiteIndex_SL2Z H
-  let B := (K * (CongruenceSubgroup.Gamma N).index).toNat / 12
-  have hle : (↑(B + 1) : ℕ∞) ≤
-      (_root_.UpperHalfPlane.qExpansion
-        ((CongruenceSubgroup.Gamma N).map (Matrix.SpecialLinearGroup.mapGL ℝ)).strictWidthInfty
-        H).order :=
-    PowerSeries.nat_le_order _ _ fun i hi ↦ hcoeff i (by
-      simpa [B] using Nat.lt_succ_iff.mp hi)
-  have hlt : (↑B : ℕ∞) < ↑(B + 1) := by
-    exact_mod_cast (Nat.lt_succ_self B)
-  exact hlt.trans_le hle
-/-- If multiplying an actual scalar function by `Δᵐ` gives a native modular form and its Sturm
-window vanishes, then the original function vanishes. Cancellation uses that `Δ` has no zeros. -/
-theorem scalar_eq_zero_of_cleared_sturm {N m : ℕ} [NeZero N] {k : ℤ}
-    (f : _root_.UpperHalfPlane → ℂ)
-    (H : ModularForm (CongruenceSubgroup.Gamma N) (k + 12 * m))
-    (hH : ⇑H = f * _root_.ModularForm.discriminant ^ m)
-    (hcoeff : ∀ i ≤ ((k + 12 * m) * (CongruenceSubgroup.Gamma N).index).toNat / 12,
-      (_root_.UpperHalfPlane.qExpansion
-        ((CongruenceSubgroup.Gamma N).map (Matrix.SpecialLinearGroup.mapGL ℝ)).strictWidthInfty
-        H).coeff i = 0) :
-    f = 0 := by
-  have hzero := modularForm_eq_zero_of_coeff_zero_to_sturm H hcoeff
-  funext τ
-  have hprod : f τ * _root_.ModularForm.discriminant τ ^ m = 0 := by
-    calc
-      f τ * _root_.ModularForm.discriminant τ ^ m = H τ := (congrFun hH τ).symm
-      _ = 0 := by rw [hzero]; rfl
-  exact (mul_eq_zero.mp hprod).resolve_right
-    (pow_ne_zero m (_root_.ModularForm.discriminant_ne_zero τ))
-/-- The raw Laurent window `-mN ≤ r ≤ B - mN` forces a weak form on `Γ(N)` to vanish once its
-product with `Δᵐ` is modular. The exact order `mN` derives the entire lower Laurent tail. -/
-theorem scalar_eq_zero_of_laurent_window {N m : ℕ} [NeZero N] {k : ℤ}
-    (f : _root_.UpperHalfPlane → ℂ)
-    (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f)
-    (H : ModularForm (CongruenceSubgroup.Gamma N) (k + 12 * m))
-    (hH : ⇑H = f * _root_.ModularForm.discriminant ^ m)
-    (hwindow : ∀ r,
-      -((m * N : ℕ) : ℤ) ≤ r →
-      r ≤ ((((k + 12 * m) * (CongruenceSubgroup.Gamma N).index).toNat / 12 : ℕ) : ℤ) -
-        ((m * N : ℕ) : ℤ) →
-      (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N f).coeff r = 0) :
-    f = 0 := by
-  let B := ((k + 12 * m) * (CongruenceSubgroup.Gamma N).index).toNat / 12
-  have hfmer := hf.meromorphicAt_cuspFunction_level
-  have hΔweak : IsWeakForm (CongruenceSubgroup.Gamma N) 12 _root_.ModularForm.discriminant :=
-    isWeakForm_discriminant.mono (le_top : CongruenceSubgroup.Gamma N ≤ ⊤)
-  have hΔmer := hΔweak.meromorphicAt_cuspFunction_level
-  have hHan : AnalyticAt ℂ (_root_.UpperHalfPlane.cuspFunction N H) 0 := by
-    simpa only [CongruenceSubgroup.strictLevel_Gamma, SlashAction.slash_one] using
-      ModularFormClass.analyticAt_cuspFunction_slash H 1
-  have hLaurentH : _root_.TauCeti.UpperHalfPlane.laurentQExpansion N H =
-      _root_.TauCeti.UpperHalfPlane.laurentQExpansion N f *
-        _root_.TauCeti.UpperHalfPlane.laurentQExpansion N
-          (_root_.ModularForm.discriminant ^ m) := by
-    calc
-      _root_.TauCeti.UpperHalfPlane.laurentQExpansion N H =
-          _root_.TauCeti.UpperHalfPlane.laurentQExpansion N
-            (f * _root_.ModularForm.discriminant ^ m) :=
-        congrArg (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N) hH
-      _ = _ := _root_.TauCeti.UpperHalfPlane.laurentQExpansion_mul hfmer
-        (_root_.TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pow hΔmer m)
-  have hnonneg : 0 ≤ (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N H).orderTop :=
-    (_root_.TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg
-      (ModularFormClass.isWeakForm H).meromorphicAt_cuspFunction_level).mp hHan
-  have hforder : (((-((m : ℤ) * (N : ℤ))) : ℤ) : WithTop ℤ) ≤
-      (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N f).orderTop := by
-    rw [hLaurentH, HahnSeries.orderTop_mul,
-      discriminant_pow_laurent_orderTop (N := N) (m := m)] at hnonneg
-    cases hfOrder : (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N f).orderTop
-        using WithTop.recTopCoe with
-    | top => exact le_top
-    | coe a => rw [hfOrder] at hnonneg; norm_cast at hnonneg ⊢; omega
-  have hxlower : ∀ r ∈ (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N f).support,
-      -((m * N : ℕ) : ℤ) ≤ r := by
-    intro r hr; by_contra hrbelow
-    exact hr (HahnSeries.coeff_eq_zero_of_lt_orderTop
-      ((WithTop.coe_lt_coe.mpr (by push_cast at *; omega)).trans_le hforder))
-  apply scalar_eq_zero_of_cleared_sturm f H hH
-  intro i hi
-  have hcoeffLaurent :
-      (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N H).coeff (i : ℤ) = 0 := by
-    rw [hLaurentH]
-    apply coeff_mul_eq_zero_of_window (s := ((m * N : ℕ) : ℤ)) (B := (B : ℤ)) hxlower
-    · intro r hrlo hrhi; exact hwindow r hrlo (by simpa [B] using hrhi)
-    · simpa only [Nat.cast_mul] using
-        (discriminant_pow_laurent_support_lower (N := N) (m := m))
-    · exact_mod_cast hi
-  have hcoeffN : (_root_.UpperHalfPlane.qExpansion N H).coeff i = 0 := by
-    simpa [_root_.TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hHan] using hcoeffLaurent
-  simpa only [CongruenceSubgroup.strictWidthInfty_Gamma] using hcoeffN
 /-- The native finite Laurent-coefficient condition for a rectangular candidate matrix. Its
 strict-period-`N` window is shifted by exactly `mN` after multiplication by `Δᵐ`. -/
 def FiniteLaurentAgreement {V W : Type*}
@@ -265,40 +58,6 @@ def recognitionExponent {N m : ℕ} {k : ℤ} (r : RecognitionWindow N m k) : �
 def shiftedCoefficientVector {d : ℕ} (t : ℕ) (u : Fin d → ℤ)
     (b : Fin d → ℤ → ℂ) (ell : ℤ) : Fin d → ℂ :=
   fun j ↦ if (t : ℤ) ∣ ell - u j then b j ((ell - u j) / (t : ℤ)) else 0
-/-- Multiplying a periodic gauge by the residue monomial and enlarging its period gives the exact
-shifted Laurent series, making coefficient transport a conclusion rather than a hypothesis. -/
-theorem laurentQExpansion_qParam_zpow_mul_periodicGauge
-    (w t : ℕ+) (u : ℤ) (g : _root_.UpperHalfPlane → ℂ)
-    (hper : Periodic (g ∘ _root_.UpperHalfPlane.ofComplex) (w : ℝ))
-    (hmer : MeromorphicAt (_root_.UpperHalfPlane.cuspFunction (w : ℝ) g) 0) :
-    _root_.TauCeti.UpperHalfPlane.laurentQExpansion
-        (((t : ℕ) : ℝ) * ((w : ℕ) : ℝ))
-        (fun τ ↦ Function.Periodic.qParam
-          (((t : ℕ) : ℝ) * ((w : ℕ) : ℝ)) τ ^ u * g τ) =
-      HahnSeries.single u 1 * LaurentSeries.expand ℂ t
-        (_root_.TauCeti.UpperHalfPlane.laurentQExpansion (w : ℝ) g) := by
-  have htw : 0 < (t : ℕ) * ((w : ℕ) : ℝ) :=
-    mul_pos (by exact_mod_cast t.pos) (by exact_mod_cast w.pos)
-  have hq := _root_.TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam
-    ((t : ℕ) * ((w : ℕ) : ℝ))
-  have hg' := _root_.TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul
-    (by exact_mod_cast w.pos) hper hmer t
-  change _root_.TauCeti.UpperHalfPlane.laurentQExpansion
-      ((t : ℕ) * ((w : ℕ) : ℝ))
-      (((fun τ : _root_.UpperHalfPlane ↦ Function.Periodic.qParam
-        ((t : ℕ) * ((w : ℕ) : ℝ)) τ) ^ u) * g) = _
-  rw [_root_.TauCeti.UpperHalfPlane.laurentQExpansion_mul
-      (_root_.TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_zpow hq.meromorphicAt u) hg',
-    _root_.TauCeti.UpperHalfPlane.laurentQExpansion_zpow hq.meromorphicAt,
-    _root_.TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hq,
-    _root_.TauCeti.UpperHalfPlane.qExpansion_qParam htw,
-    _root_.TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul hper hmer,
-    HahnSeries.ofPowerSeries_X]
-  exact congrArg (fun x : LaurentSeries ℂ ↦
-    x * LaurentSeries.expand ℂ t
-      (_root_.TauCeti.UpperHalfPlane.laurentQExpansion (w : ℝ) g))
-      (RatFunc.single_zpow (F := ℂ) u).symm
-
 @[simp] theorem shiftedCoefficientVector_apply_of_dvd {d : ℕ} (t : ℕ)
     (u : Fin d → ℤ) (b : Fin d → ℤ → ℂ) (ell : ℤ) (j : Fin d)
     (hdiv : (t : ℤ) ∣ ell - u j) :
@@ -329,14 +88,6 @@ structure DiagonalCuspLift (N d : ℕ) where
   commonWidth : N = factor * width
   /-- The integral residue of each component after transport to the common width `N`. -/
   residue : Fin d → ℤ
-/-- Remove the actual fractional translation character from one diagonal coordinate. -/
-def diagonalCharacterGauge {V : Type*} [AddCommGroup V] [Module ℂ V]
-    {d N : ℕ} (C : V ≃ₗ[ℂ] (Fin d → ℂ)) (S : DiagonalCuspLift N d)
-    (shift : Fin d → ℝ) (F : _root_.UpperHalfPlane → V)
-    (j : Fin d) (τ : _root_.UpperHalfPlane) : ℂ :=
-  Complex.exp (-2 * Real.pi * Complex.I * (shift j / (S.width : ℝ)) * (τ : ℂ)) *
-    C (F τ) j
-
 /-- Actual diagonal translation data.  It records the original fractional character and its
 integral common-width residue, rather than assuming a transported Laurent coefficient family. -/
 structure DiagonalPeriodicGauge {V : Type*} [AddCommGroup V] [Module ℂ V]
@@ -349,24 +100,17 @@ structure DiagonalPeriodicGauge {V : Type*} [AddCommGroup V] [Module ℂ V]
     Complex.exp (2 * Real.pi * Complex.I * shift j) * C (F τ) j
   gauge_meromorphic : ∀ j, MeromorphicAt
     (_root_.UpperHalfPlane.cuspFunction S.width
-      (diagonalCharacterGauge C S shift F j)) 0
+      (_root_.TauCeti.UpperHalfPlane.exponentGauge S.width (shift j) (fun τ ↦ C (F τ) j))) 0
 
 /-- The character gauge is genuinely periodic at the original cusp width. -/
 theorem DiagonalPeriodicGauge.gauge_periodic
     {V : Type*} [AddCommGroup V] [Module ℂ V] {d N : ℕ}
     {C : V ≃ₗ[ℂ] (Fin d → ℂ)} {S : DiagonalCuspLift N d}
     {F : _root_.UpperHalfPlane → V} (D : DiagonalPeriodicGauge C S F) (j : Fin d) :
-    Periodic (diagonalCharacterGauge C S D.shift F j ∘
+    Periodic (_root_.TauCeti.UpperHalfPlane.exponentGauge S.width (D.shift j) (fun τ ↦ C (F τ) j) ∘
       _root_.UpperHalfPlane.ofComplex) (S.width : ℝ) := by
-  have hw : (S.width : ℂ) ≠ 0 := by exact_mod_cast S.width_pos.ne'
-  apply _root_.UpperHalfPlane.periodic_comp_ofComplex
-  intro τ
-  rw [diagonalCharacterGauge, diagonalCharacterGauge, _root_.UpperHalfPlane.coe_vadd,
-    D.translate, ← mul_assoc, ← Complex.exp_add]
-  congr 2
-  push_cast [div_eq_mul_inv]
-  field_simp [hw]
-  ring_nf
+  exact (_root_.TauCeti.UpperHalfPlane.periodic_exponentGauge_comp_ofComplex_iff
+    (by exact_mod_cast S.width_pos.ne')).mpr (D.translate j)
 
 /-- Period enlargement turns the actual diagonal gauge into the exact residue-class Laurent
 series at common width `N`. -/
@@ -376,54 +120,20 @@ theorem DiagonalPeriodicGauge.laurentQExpansion_coordinate
     {F : _root_.UpperHalfPlane → V} (D : DiagonalPeriodicGauge C S F) (j : Fin d) :
     _root_.TauCeti.UpperHalfPlane.laurentQExpansion N (fun τ ↦ C (F τ) j) =
       HahnSeries.single (S.residue j) 1 *
-        LaurentSeries.expand ℂ ⟨S.factor, S.factor_pos⟩
+        LaurentSeries.expand ℂ (S.factor.toPNat S.factor_pos)
           (_root_.TauCeti.UpperHalfPlane.laurentQExpansion S.width
-            (diagonalCharacterGauge C S D.shift F j)) := by
-  let w : ℕ+ := ⟨S.width, S.width_pos⟩
-  let t : ℕ+ := ⟨S.factor, S.factor_pos⟩
-  have hfun : (fun τ ↦ C (F τ) j) = fun τ : _root_.UpperHalfPlane ↦
-      Function.Periodic.qParam N τ ^ S.residue j *
-        diagonalCharacterGauge C S D.shift F j τ := by
-    funext τ
-    rw [Function.Periodic.qParam, diagonalCharacterGauge, ← Complex.exp_intCast_mul,
-      ← mul_assoc, ← Complex.exp_add]
-    have hN : ((N : ℝ) : ℂ) = ((S.factor : ℝ) : ℂ) * ((S.width : ℝ) : ℂ) := by
-      exact_mod_cast S.commonWidth
-    have hu : (S.residue j : ℂ) = (S.factor : ℂ) * (D.shift j : ℂ) := by
-      exact_mod_cast (D.residue_spec j).symm
-    rw [hN, hu]
-    field_simp [S.factor_pos.ne', S.width_pos.ne']
-    push_cast
-    ring_nf
-    simp
-  rw [hfun]
+            (_root_.TauCeti.UpperHalfPlane.exponentGauge S.width (D.shift j) (fun τ ↦ C (F τ) j))) := by
+  let t : ℕ+ := S.factor.toPNat S.factor_pos
+  have ht : (t : ℕ) = S.factor := rfl
   have hNreal : (N : ℝ) = (S.factor : ℝ) * (S.width : ℝ) := by
     exact_mod_cast S.commonWidth
   rw [hNreal]
-  exact laurentQExpansion_qParam_zpow_mul_periodicGauge w t (S.residue j)
-    (diagonalCharacterGauge C S D.shift F j) (D.gauge_periodic j)
-      (D.gauge_meromorphic j)
-
-/-- Transport diagonal-cusp coefficients with original exponent `n+rⱼ` to the common exponent
-`ℓ=t n+uⱼ`, where `uⱼ=t rⱼ` and `N=t w` is certified by the cusp-lift data. -/
-def diagonalCuspCoefficientVector {N d : ℕ} (S : DiagonalCuspLift N d)
-    (b : Fin d → ℤ → ℂ) (ell : ℤ) : Fin d → ℂ :=
-  shiftedCoefficientVector S.factor S.residue b ell
-
-/-- At the supported exponent `ℓ=t n+uⱼ`, common-width transport recovers the complete
-original coefficient, including negative `n`. -/
-@[simp] theorem diagonalCuspCoefficientVector_apply_integerLift {N d : ℕ}
-    (S : DiagonalCuspLift N d)
-    (b : Fin d → ℤ → ℂ) (n : ℤ) (j : Fin d) :
-    diagonalCuspCoefficientVector S b ((S.factor : ℤ) * n + S.residue j) j = b j n := by
-  simpa [diagonalCuspCoefficientVector] using
-    shiftedCoefficientVector_apply_integerLift S.factor_pos.ne' S.residue b n j
-
-/-- Read certified common-width diagonal cusp data in an independently chosen basis. -/
-def diagonalCuspCoefficientFamily {V : Type*} [AddCommGroup V] [Module ℂ V]
-    {d N m : ℕ} {k : ℤ} (C : V ≃ₗ[ℂ] (Fin d → ℂ)) (S : DiagonalCuspLift N d)
-    (b : Fin d → ℤ → ℂ) : RecognitionWindow N m k → V :=
-  fun r ↦ C.symm (diagonalCuspCoefficientVector S b (recognitionExponent r))
+  simpa only [_root_.TauCeti.UpperHalfPlane.exponentGauge_zero_exponent, ht] using
+    _root_.TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul_exponentGauge
+      (h := (S.width : ℝ)) (r := (D.shift j : ℂ)) (s := 0) (t := t)
+      (d := S.residue j) (by exact_mod_cast S.width_pos)
+      (D.gauge_periodic j) (D.gauge_meromorphic j)
+      (by simpa [t, Nat.toPNat] using congrArg Complex.ofReal (D.residue_spec j))
 
 /-- Read shifted coordinate data back in an independently chosen cusp basis. -/
 def shiftedCoefficientFamily {V : Type*} [AddCommGroup V] [Module ℂ V]
@@ -525,9 +235,9 @@ def DiagonalPeriodicGauge.coefficientFamily
     {C : V ≃ₗ[ℂ] (Fin d → ℂ)} {S : DiagonalCuspLift N d}
     {F : _root_.UpperHalfPlane → V} (D : DiagonalPeriodicGauge C S F) :
     RecognitionWindow N m k → V :=
-  diagonalCuspCoefficientFamily C S fun j n ↦
+  shiftedCoefficientFamily C S.factor S.residue fun j n ↦
     (_root_.TauCeti.UpperHalfPlane.laurentQExpansion S.width
-      (diagonalCharacterGauge C S D.shift F j)).coeff n
+      (_root_.TauCeti.UpperHalfPlane.exponentGauge S.width (D.shift j) (fun τ ↦ C (F τ) j))).coeff n
 
 /-- Actual periodic gauges and native width change derive the complete Laurent coefficient
 family; no coefficient-transport equality is assumed. -/
@@ -540,27 +250,10 @@ theorem DiagonalPeriodicGauge.isLaurentCoefficientFamily
     IsLaurentCoefficientFamily N m k F (D.coefficientFamily (m := m) (k := k)) := by
   apply isLaurentCoefficientFamily_of_coordinates C F _ hmer
   intro j r
-  let t : ℕ+ := ⟨S.factor, S.factor_pos⟩
-  have h := congrArg (fun s : LaurentSeries ℂ ↦ s.coeff (recognitionExponent r))
-    (D.laurentQExpansion_coordinate j)
-  rw [HahnSeries.coeff_single_mul] at h
-  simp only [one_mul] at h
-  simp only [DiagonalPeriodicGauge.coefficientFamily, diagonalCuspCoefficientFamily,
-    LinearEquiv.apply_symm_apply, diagonalCuspCoefficientVector, shiftedCoefficientVector]
-  rw [h]
-  change (if (t : ℤ) ∣ recognitionExponent r - S.residue j then
-      (_root_.TauCeti.UpperHalfPlane.laurentQExpansion S.width
-        (diagonalCharacterGauge C S D.shift F j)).coeff
-          ((recognitionExponent r - S.residue j) / (t : ℤ)) else 0) = _
-  by_cases hd : (t : ℤ) ∣ recognitionExponent r - S.residue j
-  · rw [ite_eq_left hd]
-    have hdiv : (t : ℤ) * ((recognitionExponent r - S.residue j) / (t : ℤ)) =
-        recognitionExponent r - S.residue j := by
-      simpa [mul_comm] using Int.ediv_mul_cancel hd
-    conv_rhs => rw [← hdiv]
-    exact (LaurentSeries.coeff_expand_mul (R := ℂ) t _ _).symm
-  · rw [ite_eq_right hd]
-    exact (LaurentSeries.coeff_expand_of_not_dvd (R := ℂ) t _ hd).symm
+  rw [D.laurentQExpansion_coordinate j, LaurentSeries.coeff_single_mul_expand]
+  have hfactor : ((S.factor.toPNat S.factor_pos : ℕ+) : ℤ) = (S.factor : ℤ) := rfl
+  simp only [DiagonalPeriodicGauge.coefficientFamily, shiftedCoefficientFamily,
+    LinearEquiv.apply_symm_apply, shiftedCoefficientVector, hfactor]
 
 /-- Under the same pole and clearing bounds used for recognition, the finite native coefficient
 vectors span exactly the values of the vector-valued modular function. -/
@@ -589,15 +282,13 @@ theorem coefficientSpace_eq_valueSpace_of_laurent_window {V : Type*}
   · intro φ hφcoeff
     have hweak := component_isWeakForm_of_congruenceKernel ρ F
       hF hFhol hFgrowth hΓρ hρker φ
-    obtain ⟨H, hH⟩ := exists_cleared_modularForm_of_bounded
-      (fun τ ↦ φ (F τ)) hweak (hbdd φ)
-    have hzero := scalar_eq_zero_of_laurent_window (fun τ ↦ φ (F τ)) hweak H hH
-      (fun r hrlo hrhi ↦ by
-        let i : RecognitionWindow N m k := ⟨r, hrlo, hrhi⟩
-        change (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N
-          fun τ ↦ φ (F τ)).coeff (recognitionExponent i) = 0
-        rw [← hcoeff φ i]
-        exact hφcoeff i)
+    have hzero := hweak.eq_zero_of_sturm_bound m (hbdd φ) (fun r hrlo hrhi ↦ by
+      let i : RecognitionWindow N m k := ⟨r, by simpa [Nat.cast_mul, neg_mul] using hrlo,
+        by simpa [Nat.cast_mul] using hrhi⟩
+      change (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N
+        fun τ ↦ φ (F τ)).coeff (recognitionExponent i) = 0
+      rw [← hcoeff φ i]
+      exact hφcoeff i)
     exact fun τ ↦ congrFun hzero τ
 
 /-- **Finite coefficient matrix recognition.**  For an arbitrary rectangular linear map `P`,
@@ -632,16 +323,13 @@ theorem matrix_eq_iff_finite_laurent_agreement {V W : Type*}
   · intro hagree
     funext τ
     apply sub_eq_zero.mp
-    suffices hbot : P (F τ) - G τ ∈ (⊥ : Submodule ℂ W) by
-      simpa only [Submodule.mem_bot] using hbot
-    rw [← Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff]
-    intro φ _
+    apply (Module.forall_dual_apply_eq_zero_iff ℂ _).mp
+    intro φ
     have hweak := difference_component_isWeakForm_of_commonKernel ρ σ F G P
       hF hG hFhol hGhol hFgrowth hGgrowth hΓρ hΓσ hρker hσker φ
-    obtain ⟨H, hH⟩ := exists_cleared_modularForm_of_bounded
-      (fun z ↦ φ (P (F z) - G z)) hweak (hbdd φ)
-    have hzero := scalar_eq_zero_of_laurent_window
-      (fun z ↦ φ (P (F z) - G z)) hweak H hH (hagree φ)
+    have hzero := hweak.eq_zero_of_sturm_bound m (hbdd φ) (fun r hrlo hrhi ↦
+      hagree φ r (by simpa [Nat.cast_mul, neg_mul] using hrlo)
+        (by simpa [Nat.cast_mul] using hrhi))
     simpa using congrFun hzero τ
 
 /-- In terms of actual vector Laurent coefficient families, finite matrix recognition says
@@ -670,10 +358,8 @@ theorem matrix_eq_iff_realizes_laurent_coefficients {V W : Type*}
   constructor
   · intro heq i
     apply sub_eq_zero.mp
-    suffices hbot : P (aF i) - aG i ∈ (⊥ : Submodule ℂ W) by
-      simpa only [Submodule.mem_bot] using hbot
-    rw [← Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff]
-    intro φ _
+    apply (Module.forall_dual_apply_eq_zero_iff ℂ _).mp
+    intro φ
     have hscalar : (fun τ ↦ (φ.comp P) (F τ)) = fun τ ↦ φ (G τ) := by
       funext τ
       exact congrArg φ (congrFun heq τ)
@@ -696,11 +382,7 @@ theorem matrix_eq_iff_realizes_laurent_coefficients {V W : Type*}
       hF hFhol hFgrowth hΓρ hρker (φ.comp P)
     have hGweak := component_isWeakForm_of_congruenceKernel σ G
       hG hGhol hGgrowth hΓσ hσker φ
-    have hfun : (fun τ ↦ φ (P (F τ) - G τ)) =
-        (fun τ ↦ (φ.comp P) (F τ)) - fun τ ↦ φ (G τ) := by
-      funext τ
-      exact map_sub φ _ _
-    rw [hfun, _root_.TauCeti.UpperHalfPlane.laurentQExpansion_sub
+    rw [dual_comp_sub, _root_.TauCeti.UpperHalfPlane.laurentQExpansion_sub
       hFweak.meromorphicAt_cuspFunction_level hGweak.meromorphicAt_cuspFunction_level]
     change (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N
         (fun τ ↦ (φ.comp P) (F τ))).coeff (recognitionExponent i) -
@@ -716,7 +398,7 @@ right side permits arbitrary mixing by `P` at each common-kernel exponent; equiv
 is not an assumption. -/
 theorem matrix_eq_iff_shifted_laurent_data {V W : Type*}
     [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-    {d e N m : ℕ} [NeZero N] {Γρ Γσ : Subgroup SL(2, ℤ)} {k : ℤ}
+    {d e N m : ℕ} {Γρ Γσ : Subgroup SL(2, ℤ)} {k : ℤ}
     (ρ : Γρ →* V ≃ₗ[ℂ] V) (σ : Γσ →* W ≃ₗ[ℂ] W)
     (F : _root_.UpperHalfPlane → V) (G : _root_.UpperHalfPlane → W) (P : V →ₗ[ℂ] W)
     (CF : V ≃ₗ[ℂ] (Fin d → ℂ)) (CG : W ≃ₗ[ℂ] (Fin e → ℂ))
@@ -736,6 +418,9 @@ theorem matrix_eq_iff_shifted_laurent_data {V W : Type*}
     (fun τ ↦ P (F τ)) = G ↔
       ∀ r : RecognitionWindow N m k,
         CG (P (DF.coefficientFamily r)) = CG (DG.coefficientFamily r) := by
+  let _ : NeZero N := ⟨by
+    rw [SF.commonWidth]
+    exact mul_ne_zero SF.factor_pos.ne' SF.width_pos.ne'⟩
   let coordF (j : Fin d) : Module.Dual ℂ V :=
     { toFun := fun v ↦ CF v j, map_add' := fun _ _ ↦ by simp, map_smul' := fun _ _ ↦ by simp }
   let coordG (j : Fin e) : Module.Dual ℂ W :=
@@ -751,33 +436,6 @@ theorem matrix_eq_iff_shifted_laurent_data {V W : Type*}
   constructor
   · intro h r; exact congrArg CG (h r)
   · intro h r; exact CG.injective (h r)
-
-/-- Certified common-width form of the original diagonal-cusp matrix test.  Each side supplies
-its own cusp basis, dimension, strict width, factor `t` with `N=t w`, and shifts; the equality
-tests the full vectors at every exponent in the native finite window. -/
-theorem matrix_eq_iff_diagonal_cusp_data {V W : Type*}
-    [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-    {d e N m : ℕ} [NeZero N] {Γρ Γσ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (ρ : Γρ →* V ≃ₗ[ℂ] V) (σ : Γσ →* W ≃ₗ[ℂ] W)
-    (F : _root_.UpperHalfPlane → V) (G : _root_.UpperHalfPlane → W) (P : V →ₗ[ℂ] W)
-    (CF : V ≃ₗ[ℂ] (Fin d → ℂ)) (CG : W ≃ₗ[ℂ] (Fin e → ℂ))
-    (SF : DiagonalCuspLift N d) (SG : DiagonalCuspLift N e)
-    (DF : DiagonalPeriodicGauge CF SF F) (DG : DiagonalPeriodicGauge CG SG G)
-    (hF : SlashAutomorphicOn Γρ ρ k F) (hG : SlashAutomorphicOn Γσ σ k G)
-    (hFhol : ComponentwiseMDiff F) (hGhol : ComponentwiseMDiff G)
-    (hFgrowth : ComponentwiseExpGrowth k F) (hGgrowth : ComponentwiseExpGrowth k G)
-    (hΓρ : CongruenceSubgroup.Gamma N ≤ Γρ)
-    (hΓσ : CongruenceSubgroup.Gamma N ≤ Γσ)
-    (hρker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
-      ρ ⟨γ, hΓρ hγ⟩ = 1)
-    (hσker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
-      σ ⟨γ, hΓσ hγ⟩ = 1)
-    (hbdd : ∀ (φ : Module.Dual ℂ W) (g : SL(2, ℤ)), IsBoundedAtImInfty
-      (((fun τ ↦ φ (P (F τ) - G τ)) * _root_.ModularForm.discriminant ^ m) ∣[k + 12 * (m : ℤ)] g)) :
-    (fun τ ↦ P (F τ)) = G ↔ ∀ r : RecognitionWindow N m k,
-      CG (P (DF.coefficientFamily r)) = CG (DG.coefficientFamily r) :=
-  matrix_eq_iff_shifted_laurent_data ρ σ F G P CF CG SF SG DF DG hF hG hFhol hGhol
-    hFgrowth hGgrowth hΓρ hΓσ hρker hσker hbdd
 
 /-- An actual function identity forces representation intertwining on the value span generated
 by `F`.  This is the precise conclusion in the deficient-span case. -/
@@ -796,10 +454,8 @@ theorem intertwines_on_valueSpace_of_matrix_eq {V W : Type*}
     ?_ ?_ ?_ ?_ hv
   · rintro x ⟨τ, rfl⟩
     apply sub_eq_zero.mp
-    suffices hbot : P (ρ γ (F τ)) - σ γ (P (F τ)) ∈ (⊥ : Submodule ℂ W) by
-      simpa only [Submodule.mem_bot] using hbot
-    rw [← Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff]
-    intro φ _
+    apply (Module.forall_dual_apply_eq_zero_iff ℂ _).mp
+    intro φ
     have hscalar : (fun z ↦ φ (P (F z))) = fun z ↦ φ (G z) := by
       funext z
       exact congrArg φ (congrFun heq z)
@@ -853,27 +509,10 @@ theorem intertwines_of_matrix_eq_of_valueSpace_eq_top {V W : Type*}
     (heq : (fun τ ↦ P (F τ)) = G) (hspan : valueSpace F = ⊤) :
     ∀ γ : Γ, P.comp (ρ γ).toLinearMap = (σ γ).toLinearMap.comp P := by
   intro γ
-  apply LinearMap.ext_on_range (v := F)
-  · simpa [valueSpace] using hspan
-  · intro τ
-    change P (ρ γ (F τ)) = σ γ (P (F τ))
-    apply sub_eq_zero.mp
-    suffices hbot : P (ρ γ (F τ)) - σ γ (P (F τ)) ∈ (⊥ : Submodule ℂ W) by
-      simpa only [Submodule.mem_bot] using hbot
-    rw [← Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff]
-    intro φ _
-    have hscalar : (fun z ↦ φ (P (F z))) = fun z ↦ φ (G z) := by
-      funext z
-      exact congrArg φ (congrFun heq z)
-    have hslash := congrArg (SlashAction.map k (γ : SL(2, ℤ))) hscalar
-    have hcomponent : (fun z ↦ (φ.comp P) (ρ γ (F z))) =
-        fun z ↦ φ (σ γ (G z)) :=
-      (hF γ.val γ.property (φ.comp P)).symm.trans (hslash.trans (hG γ.val γ.property φ))
-    have hvalue := congrFun hcomponent τ
-    rw [← congrFun heq τ] at hvalue
-    rw [map_sub]
-    change (φ.comp P) (ρ γ (F τ)) - φ (σ γ (P (F τ))) = 0
-    exact sub_eq_zero.mpr hvalue
+  apply LinearMap.ext
+  intro v
+  exact intertwines_on_valueSpace_of_matrix_eq ρ σ F G P hF hG heq γ v
+    (by simp [hspan])
 
 /-- A nonzero intertwiner between one-dimensional complex representations forces exact equality
 of the representations.  This uses only one-dimensional linearity, not a classification or
@@ -976,14 +615,21 @@ theorem matrix_eq_of_component_cleared_sturm {V W : Type*}
     (fun τ ↦ P (F τ)) = G := by
   funext τ
   apply sub_eq_zero.mp
-  suffices hbot : P (F τ) - G τ ∈ (⊥ : Submodule ℂ W) by
-    simpa only [Submodule.mem_bot] using hbot
-  rw [← Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff]
-  intro φ _
+  apply (Module.forall_dual_apply_eq_zero_iff ℂ _).mp
+  intro φ
   obtain ⟨H, hH, hcoeff⟩ := hclear φ
-  have hzero := scalar_eq_zero_of_cleared_sturm
-    (fun z ↦ φ (P (F z) - G z)) H hH hcoeff
-  simpa using congrFun hzero τ
+  have hzero : H = 0 := by
+    apply ModularForm.eq_of_sturm_bound H 0
+    intro i hi
+    rw [Subgroup.card_quotient_mapGL_eq_index] at hi
+    simpa only [FunLike.coe_zero, _root_.UpperHalfPlane.qExpansion_zero, map_zero]
+      using hcoeff i hi
+  have hprod : φ (P (F τ) - G τ) * _root_.ModularForm.discriminant τ ^ m = 0 := by
+    calc
+      _ = H τ := (congrFun hH τ).symm
+      _ = 0 := by rw [hzero]; rfl
+  exact (mul_eq_zero.mp hprod).resolve_right
+    (pow_ne_zero m (_root_.ModularForm.discriminant_ne_zero τ))
 
 end ScalarSturm
 end
