@@ -114,6 +114,15 @@ theorem coe_normalizerConj_symm_apply (H : Subgroup G) (g : normalizer (H : Set 
     ((H.normalizerConj g).symm h : G) = g⁻¹ * h * g :=
   H.normalizerMonoidHom_apply_symm_apply_coe g h
 
+/-- The image in `G` of `U ≤ H` under conjugation by an element `g` of the normalizer of `H` is the
+conjugate `g U g⁻¹` of the image of `U`. -/
+theorem map_subtype_map_normalizerConj (H : Subgroup G) (g : normalizer (H : Set G))
+    (U : Subgroup H) :
+    (U.map (H.normalizerConj g).toMulEquiv.toMonoidHom).map H.subtype =
+      (U.map H.subtype).map (MulAut.conj (g : G)).toMonoidHom := by
+  rw [map_map, map_map]
+  exact congrArg U.map (MonoidHom.ext fun u ↦ H.coe_normalizerConj_apply g u)
+
 @[simp]
 theorem normalizerConj_one (H : Subgroup G) : H.normalizerConj 1 = ContinuousMulEquiv.refl H :=
   ContinuousMulEquiv.ext fun h ↦ by

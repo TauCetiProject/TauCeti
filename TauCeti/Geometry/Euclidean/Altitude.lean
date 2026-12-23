@@ -28,6 +28,12 @@ the height, `λᵢ(x) = ⟪aᵢ - x, nᵢ⟫ / hᵢ` with `aᵢ` the foot of the
 barycentric coordinates are positive, the open simplex is the half-space on which `⟪·, nᵢ⟫` is
 smaller (`Affine.Simplex.eventually_mem_interior_closedInterior_iff`), and `nᵢ` is the normal of
 its boundary in the divergence theorem.
+
+Two spanning simplices sharing a facet whose normals there are not opposite lie, near the centroid
+of the facet, on the same side of it, so their open cells meet
+(`Affine.Simplex.nonempty_interior_inter_of_inner_facetNormal_ne`). Hence two such simplices with
+disjoint open cells, as two cells of a mesh across a common facet, have opposite normals on it
+(`Affine.Simplex.facetNormal_eq_neg_of_disjoint_interior`).
 -/
 
 public section
@@ -170,6 +176,79 @@ theorem eventually_mem_interior_closedInterior_iff {i : Fin (n + 1)} {x : E}
       exact h
     · exact hz j hj
 
+/-- Near the centroid of the facet opposite `vᵢ`, the open cell is the open half-space
+`{z | ⟪z - c, nᵢ⟫ < 0}` bounded by the facet, where `c` is that centroid. -/
+theorem eventually_mem_interior_closedInterior_iff_faceOppositeCentroid (i : Fin (n + 1)) :
+    ∀ᶠ z in 𝓝 (K.faceOppositeCentroid i),
+      z ∈ interior K.closedInterior ↔ ⟪z - K.faceOppositeCentroid i, K.facetNormal i⟫ < 0 := by
+  have hc := K.coord_affineBasis_faceOppositeCentroid hK i
+  have hpos : (0 : ℝ) < (n : ℝ)⁻¹ := inv_pos.2 (Nat.cast_pos.2 (NeZero.pos n))
+  refine K.eventually_mem_interior_closedInterior_iff hK
+    ((K.mem_closedInterior_faceOpposite_iff_coord hK i).2 ⟨fun j => ?_, by simp [hc]⟩)
+    fun j hj => by simpa [hc, hj] using hpos
+  rw [hc]
+  split_ifs
+  exacts [le_rfl, hpos.le]
+
 end HalfSpace
+
+section SharedFacet
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {K₁ K₂ : Simplex ℝ E n}
+  {i₁ i₂ : Fin (n + 1)}
+
+/-- **Simplices on one side of a common facet overlap.** If two spanning simplices share the facet
+opposite `v₁` in the first and `v₂` in the second, and their facet normals there are not opposite,
+then their open cells meet: near the centroid of the facet both are half-spaces bounded by it. -/
+theorem nonempty_interior_inter_of_inner_facetNormal_ne
+    (hK₁ : affineSpan ℝ (range K₁.points) = ⊤) (hK₂ : affineSpan ℝ (range K₂.points) = ⊤)
+    (h : range (K₁.faceOpposite i₁).points = range (K₂.faceOpposite i₂).points)
+    (hn : ⟪K₁.facetNormal i₁, K₂.facetNormal i₂⟫ ≠ -1) :
+    (interior K₁.closedInterior ∩ interior K₂.closedInterior).Nonempty := by
+  -- Near the centroid `w` of the common facet both open cells are open half-spaces.
+  set w := K₁.faceOppositeCentroid i₁
+  have hw : K₂.faceOppositeCentroid i₂ = w := (centroid_eq_of_range_eq h).symm
+  have h₁ := K₁.eventually_mem_interior_closedInterior_iff_faceOppositeCentroid hK₁ i₁
+  have h₂ := K₂.eventually_mem_interior_closedInterior_iff_faceOppositeCentroid hK₂ i₂
+  rw [hw] at h₂
+  -- Move from `w` against the sum of the two normals.
+  set ν := K₁.facetNormal i₁ + K₂.facetNormal i₂
+  have hc : 0 < 1 + ⟪K₁.facetNormal i₁, K₂.facetNormal i₂⟫ := by
+    have := (neg_one_le_real_inner_of_norm_eq_one (K₁.norm_facetNormal i₁)
+      (K₂.norm_facetNormal i₂)).lt_of_ne hn.symm
+    linarith
+  have hlim : Tendsto (fun t : ℝ => w - t • ν) (𝓝[>] 0) (𝓝 w) :=
+    ((by fun_prop : Continuous fun t : ℝ => w - t • ν).tendsto' 0 w (by simp)).mono_left
+      nhdsWithin_le_nhds
+  obtain ⟨t, ⟨ht₁, ht₂⟩, ht⟩ :=
+    ((hlim.eventually (h₁.and h₂)).and self_mem_nhdsWithin).exists
+  have hν₁ : ⟪ν, K₁.facetNormal i₁⟫ = 1 + ⟪K₁.facetNormal i₁, K₂.facetNormal i₂⟫ := by
+    rw [inner_add_left, real_inner_self_eq_norm_sq, norm_facetNormal, real_inner_comm]
+    ring
+  have hν₂ : ⟪ν, K₂.facetNormal i₂⟫ = 1 + ⟪K₁.facetNormal i₁, K₂.facetNormal i₂⟫ := by
+    rw [inner_add_left, real_inner_self_eq_norm_sq, norm_facetNormal]
+    ring
+  have hneg : ∀ m : E, ⟪ν, m⟫ = 1 + ⟪K₁.facetNormal i₁, K₂.facetNormal i₂⟫ →
+      ⟪w - t • ν - w, m⟫ < 0 := fun m hm => by
+    rw [sub_sub_cancel_left, inner_neg_left, real_inner_smul_left, hm, neg_neg_iff_pos]
+    exact mul_pos ht hc
+  exact ⟨_, ht₁.2 (hneg _ hν₁), ht₂.2 (hneg _ hν₂)⟩
+
+/-- **Opposite normals of a common facet.** If two spanning simplices with disjoint open cells
+share the facet opposite `v₁` in the first and `v₂` in the second, then their outward unit normals
+on that facet are opposite. -/
+theorem facetNormal_eq_neg_of_disjoint_interior
+    (hK₁ : affineSpan ℝ (range K₁.points) = ⊤) (hK₂ : affineSpan ℝ (range K₂.points) = ⊤)
+    (h : range (K₁.faceOpposite i₁).points = range (K₂.faceOpposite i₂).points)
+    (hd : Disjoint (interior K₁.closedInterior) (interior K₂.closedInterior)) :
+    K₂.facetNormal i₂ = -K₁.facetNormal i₁ := by
+  have hn : ⟪K₁.facetNormal i₁, K₂.facetNormal i₂⟫ = -1 := by
+    by_contra hn
+    exact (nonempty_interior_inter_of_inner_facetNormal_ne hK₁ hK₂ h hn).not_disjoint hd
+  rw [real_inner_comm, inner_eq_neg_one_iff_of_norm_eq_one (K₂.norm_facetNormal i₂)
+    (K₁.norm_facetNormal i₁)] at hn
+  exact hn
+
+end SharedFacet
 
 end Affine.Simplex

@@ -294,13 +294,6 @@ theorem spectrum_unitization_toLp_inr (a : A) :
     WithLp.unitizationAlgEquiv_apply, WithLp.ofLp_toLp,
     ← Unitization.quasispectrum_eq_spectrum_inr]
 
-/-- Zero lies in the spectrum of `WithLp.toLp 1 (a : Unitization 𝕜 A)` for every element `a` of a
-nonunital normed algebra over a normed field `𝕜`. -/
-theorem zero_mem_spectrum_unitization_toLp_inr (a : A) :
-    (0 : 𝕜) ∈ spectrum 𝕜 (WithLp.toLp 1 (a : Unitization 𝕜 A)) := by
-  rw [spectrum_unitization_toLp_inr]
-  exact quasispectrum.zero_mem 𝕜 a
-
 /-- The spectrum of `WithLp.unitizationInrL 𝕜 A a` in the ℓ¹ unitization equals
 `quasispectrum 𝕜 a`. -/
 theorem _root_.WithLp.spectrum_unitizationInrL (a : A) :

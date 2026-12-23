@@ -156,6 +156,17 @@ theorem freeRemove_lift_ι_comp {J : Type*} [DecidableEq J] {f : J → I}
   | add x y hx hy => simp [hx, hy]
   | ι_mul k x hx => simp [freeRemove_ι_mul, hx, hf.eq_iff, apply_ite]
 
+/-- The left skew derivative of a generator outside the image of `f : J → I` vanishes on the image
+of the relabelling along `f`. -/
+@[simp]
+theorem freeRemove_lift_ι_comp_of_ne {J : Type*} {f : J → I} {i : I} (hi : ∀ j, f j ≠ i)
+    (x : FreeAlgebra R J) : freeRemove χ i (lift R (ι R ∘ f) x) = 0 := by
+  induction x using FreeAlgebra.induction_ι_mul with
+  | one => simp
+  | smul r x hx => simp [hx]
+  | add x y hx hy => simp [hx, hy]
+  | ι_mul j x hx => simp [freeRemove_ι_mul, hx, (hi j).symm]
+
 /-- In rank one, `Lᵢ θᵢⁿ⁺¹ = (1 + χ i i + ⋯ + χ i iⁿ) θᵢⁿ`. -/
 theorem freeRemove_ι_pow_succ (i : I) (n : ℕ) :
     freeRemove χ i (ι R i ^ (n + 1)) = (∑ m ∈ Finset.range (n + 1), χ i i ^ m) • ι R i ^ n := by
