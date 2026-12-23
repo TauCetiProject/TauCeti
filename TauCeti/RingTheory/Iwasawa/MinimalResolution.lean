@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Module.Torsion.Regular
 public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.SMulTop
-import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.RegularLocalRing.MinimalResolution
 
@@ -80,9 +79,9 @@ private theorem length_quotSMulTop_quotSMulTop_X_pi {ϖ : O} (hϖ : (Ideal.span 
   rw [(QuotSMulTop.congr ϖ (quotSMulTopXPiEquiv O (Fin a))).length_eq]
   dsimp only [QuotSMulTop]
   rw [← ideal_span_singleton_smul, length_pi_quotient_smul_top]
+  have := hϖ
   have : Module.length O (O ⧸ Ideal.span {ϖ} • (⊤ : Submodule O O)) = 1 := by
-    rw [Module.length_eq_one_iff, smul_eq_mul, Ideal.mul_top, isSimpleModule_iff_isCoatom]
-    exact Ideal.isMaximal_def.mp hϖ
+    rw [smul_eq_mul, Ideal.mul_top, Ideal.length_quotient_eq_one]
   simp only [this, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
 
 /-- If `ϖ` generates the maximal ideal of the local ring `O`, an element of `Λ^a` with entries in

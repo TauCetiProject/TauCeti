@@ -510,12 +510,9 @@ theorem isSMulRegular_quotient_range_of_injective_quotSMulTop_map (hN : IsSMulRe
 `f mod r : M ⧸ rM → N ⧸ rN` is injective exactly when `r` is regular on `N ⧸ range f`. -/
 theorem isSMulRegular_quotient_range_iff_injective_quotSMulTop_map (hf : Injective f)
     (hN : IsSMulRegular N r) :
-    IsSMulRegular (N ⧸ range f) r ↔ Injective (QuotSMulTop.map r f) := by
-  refine ⟨fun hC ↦ ?_, isSMulRegular_quotient_range_of_injective_quotSMulTop_map hN⟩
-  -- Mathlib's four-term lemma, applied to `0 → M → N → N ⧸ range f`.
-  have := QuotSMulTop.map_first_exact_on_four_term_exact_of_isSMulRegular_last
-    ((exact_zero_iff_injective PUnit.{1} f).mpr hf) (exact_map_mkQ_range f) hC
-  rwa [map_zero, exact_zero_iff_injective] at this
+    IsSMulRegular (N ⧸ range f) r ↔ Injective (QuotSMulTop.map r f) :=
+  ⟨fun hC ↦ injective_quotSMulTop_map_of_isSMulRegular (exact_map_mkQ_range f) hf hC,
+    isSMulRegular_quotient_range_of_injective_quotSMulTop_map hN⟩
 
 /-- **Surjectivity from the reduction modulo `r`.** If `r` is regular on `N`, a power of `r`
 carries every element of `N` into the range of `f`, and `f mod r` is injective, then `f` is

@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalRing.Module
-import TauCeti.RingTheory.Regular.Kernel
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
 
 /-!
@@ -19,33 +18,22 @@ Let `A` be a regular local ring of dimension at most two with maximal ideal `�
 generated `A`-module `M` has a minimal free resolution `0 → A^{a₂} → A^{a₁} → A^{a₀} → M → 0`: the
 entries of its differentials `A^{a₂} → A^{a₁}` and `A^{a₁} → A^{a₀}` lie in `𝔪`. One covers `M` and
 then its first syzygy minimally. The second syzygy is the kernel of a map between free modules, so
-every pair that is weakly regular on `A` is weakly regular on it, and it is free.
+every pair that is weakly regular on `A` is weakly regular on it, and it is free
+(`TauCeti.IsRegularLocalRing.free_ker`).
 
 ## Main results
 
-* `TauCeti.IsRegularLocalRing.free_ker`: over a regular local ring of dimension at most two, the
-  kernel of a linear map between finite free modules is free.
 * `TauCeti.IsRegularLocalRing.exists_minimal_resolution`: over such a ring, every finitely
   generated module has a minimal free resolution of length at most two.
 -/
 
 public section
 
-open Function IsLocalRing RingTheory.Sequence
+open Function IsLocalRing
 
 namespace TauCeti.IsRegularLocalRing
 
 variable {A : Type*} [CommRing A] [IsRegularLocalRing A]
-
-/-- Over a regular local ring of dimension at most two, the kernel of a linear map between finite
-free modules is free. -/
-theorem free_ker (hdim : ringKrullDim A ≤ 2) {F G : Type*} [AddCommGroup F] [Module A F]
-    [Module.Finite A F] [Module.Free A F] [AddCommGroup G] [Module A G] [Module.Free A G]
-    (d : F →ₗ[A] G) : Module.Free A (LinearMap.ker d) := by
-  refine free_of_ringKrullDim_le_two hdim _ fun x y hxy ↦ ?_
-  have hF := ((TensorProduct.rid A F).isWeaklyRegular_congr _).mp hxy.isWeaklyRegular_lTensor
-  have hG := ((TensorProduct.rid A G).isWeaklyRegular_congr _).mp hxy.isWeaklyRegular_lTensor
-  exact .ker d hF ((isWeaklyRegular_cons_iff _ _ _).mp hG).1
 
 /-- **Minimal resolutions in dimension two.** Over a regular local ring `A` of dimension at most
 two, every finitely generated module `M` has a free resolution
