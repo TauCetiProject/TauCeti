@@ -28,9 +28,8 @@ a smooth real Cauchy–Riemann operator on it, realized as `W^{1,p}(S, N) → L�
 `sobolevL_normalCauchyRiemannOperator_surjective_of_evalFundamentalClass_add_eulerChar_pos`). This
 file shows that it stays onto when the curve is constrained to pass through up to `d + 1` of its
 points, and that at exactly `d + 1` points the constrained problem is an isomorphism. Everything
-rests on the Riemann–Roch formula, by which `D_N` has index `χ(S) + 2 d` whenever `χ(S) ≠ 0`
-(`TauCeti.SmoothEmbedding.`
-`index_sobolevL_normalCauchyRiemannOperator_eq_of_eulerChar_ne_zero`, in
+rests on the Riemann–Roch formula, by which `D_N` has index `χ(S) + 2 d`
+(`TauCeti.SmoothEmbedding.index_sobolevL_normalCauchyRiemannOperator_eq`, in
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Index`), that is `2 (d + 1)` on the sphere,
 and on the zero count, by which a nonzero section in the kernel of `D_N` vanishes at at most `d`
 points.
@@ -140,8 +139,8 @@ theorem finrank_ker_sobolevL_normalCauchyRiemannOperator_eq_of_eulerChar_eq_two
   have := hNs
   exact IsRealCauchyRiemannOperator.finrank_ker_sobolevL_eq_of_le_index A _ _
     (evalFundamentalClass_complexEulerClass_normal f J hn hdim hJ) hp hd
-    ((index_sobolevL_normalCauchyRiemannOperator_eq_of_eulerChar_ne_zero f J hn hdim hJ hf
-      (by rw [hχ]; norm_num) A hp hp_top).trans (by rw [hχ]; ring)).ge
+    ((index_sobolevL_normalCauchyRiemannOperator_eq f J hn hdim hJ hf A hp
+      hp_top).trans (by rw [hχ]; ring)).ge
 
 /-- **Point constraints on an embedded sphere are transverse.** For a pseudoholomorphic embedding
 `f` of a closed connected Riemann surface `S` with `χ(S) = 2` and complex normal bundle `N`, at at
@@ -181,8 +180,8 @@ theorem sobolevLIncidence_normalCauchyRiemannOperator_surjective_of_eulerChar_eq
   have := hNs
   exact IsRealCauchyRiemannOperator.sobolevLIncidence_surjective_of_le_index A _ _
     (evalFundamentalClass_complexEulerClass_normal f J hn hdim hJ) hp hp_top hc hx hcard
-    ((index_sobolevL_normalCauchyRiemannOperator_eq_of_eulerChar_ne_zero f J hn hdim hJ hf
-      (by rw [hχ]; norm_num) A hp hp_top).trans (by rw [hχ]; ring)).ge
+    ((index_sobolevL_normalCauchyRiemannOperator_eq f J hn hdim hJ hf A hp
+      hp_top).trans (by rw [hχ]; ring)).ge
 
 /-- **The incidence operator of an embedded sphere at `c₁(N)[S] + 1` points is an isomorphism.**
 For a pseudoholomorphic embedding `f` of a closed connected Riemann surface `S` with `χ(S) = 2` and
@@ -223,8 +222,8 @@ theorem sobolevLIncidence_normalCauchyRiemannOperator_bijective_of_eulerChar_eq_
   have := hNs
   exact IsRealCauchyRiemannOperator.sobolevLIncidence_bijective_of_le_index A _ _
     (evalFundamentalClass_complexEulerClass_normal f J hn hdim hJ) hp hp_top hc hx hcard
-    ((index_sobolevL_normalCauchyRiemannOperator_eq_of_eulerChar_ne_zero f J hn hdim hJ hf
-      (by rw [hχ]; norm_num) A hp hp_top).trans (by rw [hχ]; ring)).ge
+    ((index_sobolevL_normalCauchyRiemannOperator_eq f J hn hdim hJ hf A hp
+      hp_top).trans (by rw [hχ]; ring)).ge
 
 /-- **Embedded spheres through `c₁(N)[S] + 1` points are regular.** For a pseudoholomorphic
 embedding `f` of a closed connected Riemann surface `S` with `χ(S) = 2` and complex normal bundle
@@ -308,9 +307,8 @@ theorem exists_contMDiff_normalCauchyRiemannOperator_eq_zero_apply_eq
     (isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P ℂ (by simp) hdim
       hf) (f.contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator J hn hdim hJ hf)
     (evalFundamentalClass_complexEulerClass_normal f J hn hdim hJ) (by norm_num) hd
-    ((index_sobolevL_normalCauchyRiemannOperator_eq_of_eulerChar_ne_zero f J hn hdim hJ hf
-      (by rw [hχ]; norm_num) A (p := 4) (by norm_num) (by norm_num)).trans
-        (by rw [hχ]; ring)).ge y v
+    ((index_sobolevL_normalCauchyRiemannOperator_eq f J hn hdim hJ hf A (p := 4)
+      (by norm_num) (by norm_num)).trans (by rw [hχ]; ring)).ge y v
   exact ⟨ν, hν, funext hDν, hνy⟩
 
 end TauCeti.SmoothEmbedding

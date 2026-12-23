@@ -33,6 +33,11 @@ point on a comodule over a coordinate Hopf algebra.
 * `LinearMap.coactComponentEndOfCentral`: a coaction component bundled as a comodule
   endomorphism when the two contractions agree.
 
+## Main results
+
+* `TauCeti.Comodule.rTensor_coact_coassoc_apply`: coassociativity of the coaction of a comodule `V`
+  on `V ⊗ W`, for a module `W`.
+
 ## References
 
 This follows the standard definition of a right comodule over a coalgebra; see for example Sweedler,
@@ -123,6 +128,34 @@ theorem coact_coassoc_symm :
         coact (R := R) (C := C) (M := M) =
       (coact (R := R) (C := C) (M := M)).rTensor C ∘ₗ coact (R := R) (C := C) (M := M) :=
   LinearMap.ext coassoc_symm_apply
+
+/-- Coassociativity of the `C`-comodule `M` on `M ⊗ W`: up to associators, the coaction of `M`
+applied twice is the coaction followed by the comultiplication of `C`. -/
+theorem rTensor_coact_coassoc_apply {W : Type*} [AddCommMonoid W] [Module R W] (x : M ⊗[R] W) :
+    (coact (R := R) (C := C) (M := M)).rTensor (C ⊗[R] W)
+        (TensorProduct.assoc R M C W ((coact (R := R) (C := C) (M := M)).rTensor W x)) =
+      (TensorProduct.assoc R M C (C ⊗[R] W)).symm
+        (((TensorProduct.assoc R C C W).toLinearMap ∘ₗ
+          (Coalgebra.comul (R := R) (A := C)).rTensor W).lTensor M
+            (TensorProduct.assoc R M C W ((coact (R := R) (C := C) (M := M)).rTensor W x))) := by
+  -- Coassociativity on `M`, tensored with `W`.
+  have hco : (TensorProduct.assoc R M C C).toLinearMap.rTensor W
+      (((coact (R := R) (C := C) (M := M)).rTensor C).rTensor W
+        ((coact (R := R) (C := C) (M := M)).rTensor W x)) =
+      ((Coalgebra.comul (R := R) (A := C)).lTensor M).rTensor W
+        ((coact (R := R) (C := C) (M := M)).rTensor W x) := by
+    simp only [← LinearMap.rTensor_comp_apply]
+    exact congrArg (fun e : M →ₗ[R] M ⊗[R] (C ⊗[R] C) ↦ e.rTensor W x) coact_coassoc
+  -- The comultiplication moves through the associator.
+  have hnat := LinearMap.congr_fun (LinearMap.lTensor_rTensor_comp_assoc _
+    (Coalgebra.comul (R := R) (A := C)))
+    ((coact (R := R) (C := C) (M := M)).rTensor W x)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hnat
+  rw [LinearMap.lTensor_comp_apply, hnat, ← hco, LinearMap.rTensor_tensor]
+  -- The pentagon identity for the associators.
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+    TensorProduct.assoc_tensor, LinearEquiv.trans_apply, ← LinearEquiv.coe_lTensor,
+    ← LinearEquiv.coe_rTensor]
 
 /-- Coassociativity of a coaction `m ↦ ∑ m₀ ⊗ m₁`, read through three linear maps:
 `∑ e(m₀) ⊗ f(m₁) ⊗ g(m₂)` may be computed by first applying `g` to the coefficients `m₁` of `m`,

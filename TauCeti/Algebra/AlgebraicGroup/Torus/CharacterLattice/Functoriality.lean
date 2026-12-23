@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 public import TauCeti.RepresentationTheory.GaloisLattice.Basic
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
+import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 
 /-!
 # The character-lattice functor of tori
@@ -53,8 +55,9 @@ private theorem characterLatticeFunctor_mem (T : TorusCommHopfAlgCat k) :
   simp only [Functor.comp_obj, ObjectProperty.ι_obj,
     CommHopfAlgCat.geometricCharacterFunctor_obj]
   exact (galoisLatticeProperty_ofMulDistribMulAction_iff k _).mpr
-    ⟨⟨characterLattice_module_free_of_torus k T.obj T.property,
-      characterLattice_module_finite_of_torus k T.obj T.property⟩,
+    ⟨⟨CommHopfAlgCat.free_additiveCharacterGroup T.obj.obj
+        (T.property.geometricallyReduced k T.obj) (T.property.geometricallyConnected k T.obj),
+      inferInstance⟩,
       CommHopfAlgCat.stabilizer_groupLike_isOpen⟩
 
 /-- The character-lattice functor from coordinate Hopf algebras of tori to continuous integral
