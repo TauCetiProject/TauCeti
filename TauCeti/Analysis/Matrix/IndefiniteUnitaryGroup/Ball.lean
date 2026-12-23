@@ -44,7 +44,7 @@ The main results:
   `mapsTo_ballMap_sphere`, `continuousOn_ballMap_closedBall`: `U(1, q)` acts on the closed ball by
   continuous maps preserving the open ball and the sphere.
 * `Matrix.GeneralLinearGroup.invOn_ballMap_ball`: `ballMap g⁻¹` inverts `ballMap g` on the open
-  ball.
+  ball, which `ballMap g` therefore maps onto itself (`surjOn_ballMap_ball`).
 * `Matrix.GeneralLinearGroup.exists_val_eq_scalar_of_forall_ballMap_eq_self`: an invertible
   matrix whose map is the identity on the open ball is scalar.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.ballHomeomorph`: the action of `U(1, q)` on the open
@@ -363,6 +363,11 @@ theorem invOn_ballMap_ball (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) :
     Set.InvOn (ballMap g⁻¹) (ballMap g) (ball 0 1) (ball 0 1) :=
   ⟨fun _ hw => ballMap_inv_ballMap_of_mem hg (mem_ball_zero_iff.mp hw).le,
     fun _ hw => ballMap_ballMap_inv_of_mem hg (mem_ball_zero_iff.mp hw).le⟩
+
+/-- An element of `U(1, q)` maps the open unit ball onto itself. -/
+theorem surjOn_ballMap_ball (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) :
+    Set.SurjOn (ballMap g) (ball 0 1) (ball 0 1) :=
+  (invOn_ballMap_ball hg).2.surjOn (mapsTo_ballMap_ball (inv_mem hg))
 
 /-- An element of `U(1, q)` acts continuously on the closed unit ball. -/
 theorem continuousOn_ballMap_closedBall (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) :

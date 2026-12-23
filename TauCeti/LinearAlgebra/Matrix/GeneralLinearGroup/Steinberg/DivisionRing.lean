@@ -106,8 +106,7 @@ theorem ker_toGL_le_monomialSubgroup (hι : 3 ≤ Fintype.card ι) :
 monomial kernel `C_ι(F)`. -/
 theorem ker_toGL_eq_monomialKernel (hι : 3 ≤ Fintype.card ι) :
     (toGL (ι := ι) (R := F)).ker = monomialKernel ι F :=
-  le_antisymm (fun _ hg ↦ mem_monomialKernel_iff.2
-    ⟨ker_toGL_le_monomialSubgroup hι hg, MonoidHom.mem_ker.1 hg⟩) monomialKernel_le_ker_toGL
+  ker_toGL_eq_monomialKernel_of_le (ker_toGL_le_monomialSubgroup hι)
 
 /-- Over a division ring, with at least three indices, the kernel of `St_ι(F) → GL ι F` is
 central: `St_ι(F)` is a central extension of its image `E_ι(F)`. -/
@@ -135,14 +134,8 @@ theorem ker_toStableGL_le_monomialSubgroup : (toStableGL F).ker ≤ monomialSubg
   -- An element of the kernel comes from the kernel of `Stₙ(F) → GLₙ(F)` for some `n ≥ 3`, which
   -- lies in the monomial subgroup of `Stₙ(F)`.
   intro x hx
-  obtain ⟨n, u, rfl⟩ := exists_ofFin x
-  have h3 : n ≤ n + 3 := Nat.le_add_right n 3
-  rw [← ofFin_stabilize h3 u] at hx ⊢
-  have hu : toGL (stabilize h3 u) = 1 := by
-    apply StableGeneralLinearGroup.of_injective (n + 3)
-    rw [← toStableGL_ofFin, MonoidHom.mem_ker.1 hx, map_one]
-  have hW := ker_toGL_le_monomialSubgroup (by rw [Fintype.card_fin]; omega)
-    (MonoidHom.mem_ker.2 hu)
+  obtain ⟨n, hn, u, hu, rfl⟩ := exists_ofFin_of_toStableGL_eq_one (MonoidHom.mem_ker.1 hx) 3
+  have hW := ker_toGL_le_monomialSubgroup (by simpa using hn) (MonoidHom.mem_ker.2 hu)
   rw [ofFin_eq_mapIndex]
   exact map_mapIndex_monomialSubgroup_le _ ⟨_, hW, rfl⟩
 

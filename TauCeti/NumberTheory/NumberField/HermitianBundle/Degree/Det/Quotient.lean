@@ -24,6 +24,8 @@ sequence `0 → F → Ē → Ē ⧸ F → 0`.
 
 * `TauCeti.HermitianBundle.degree_eq_add`: `deg^(Ē) = deg^(F) + deg^(Ē ⧸ F)`.
 * `TauCeti.HermitianBundle.normalizedDegree_eq_add`: the same for the normalized degree.
+* `TauCeti.HermitianBundle.degree_ofSubmodule_submoduleOf`: the degree of `G ⊓ F` as a sub-bundle of
+  the sub-bundle on `F`.
 
 ## References
 
@@ -53,5 +55,15 @@ theorem degree_eq_add : Ē.degree = (Ē.ofSubmodule F).degree + (Ē.quotient F).
 theorem normalizedDegree_eq_add :
     Ē.normalizedDegree = (Ē.ofSubmodule F).normalizedDegree + (Ē.quotient F).normalizedDegree := by
   rw [normalizedDegree_def, normalizedDegree_def, normalizedDegree_def, Ē.degree_eq_add F, add_div]
+
+omit [Module.IsTorsionFree (𝓞 K) (Ē ⧸ F)] in
+/-- For submodules `F` and `G` of `Ē`, the submodule `G ⊓ F` has the same degree as a sub-bundle of
+the sub-bundle on `F` and as a sub-bundle of `Ē`. -/
+@[simp]
+theorem degree_ofSubmodule_submoduleOf (G : Submodule (𝓞 K) Ē) :
+    ((Ē.ofSubmodule F).ofSubmodule (G.submoduleOf F)).degree =
+      (Ē.ofSubmodule (G ⊓ F)).degree := by
+  rw [(Ē.isometryEquivOfSubmoduleMap F (G.submoduleOf F)).degree_eq,
+    Submodule.map_subtype_submoduleOf]
 
 end TauCeti.HermitianBundle
