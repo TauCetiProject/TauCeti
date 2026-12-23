@@ -20,7 +20,8 @@ and apply `ContRepresentation.isUnitarizable`.
 ## Main results
 
 * `Representation.exists_isInvariantSesqForm_ofGL`: an invariant positive definite hermitian form
-  for `Representation.ofGL M`.
+  for `Representation.ofGL M`, as an invariant form that is `LinearMap.IsPosSemidef` (which includes
+  the hermitian symmetry) and nonzero on the diagonal away from the origin.
 
 ## Provenance
 
@@ -35,7 +36,7 @@ public section
 noncomputable section
 
 open Matrix
-open scoped InnerProductSpace
+open scoped ComplexOrder InnerProductSpace
 
 namespace Representation
 
@@ -44,10 +45,12 @@ variable {G ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [C
 
 /-- **Matrix representations of compact groups are unitarizable.** A continuous homomorphism
 `M : G →* GL_ι(ℂ)` from a compact group preserves a positive definite hermitian form on
-`ι → ℂ`. -/
+`ι → ℂ`: a form that is positive semidefinite, in particular hermitian, and nonzero at `(v, v)` for
+every `v ≠ 0`. This is the compact-group counterpart, for matrix representations, of
+`Representation.exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero`. -/
 theorem exists_isInvariantSesqForm_ofGL (M : G →* GL ι ℂ) (hM : Continuous fun g ↦ (M g).val) :
     ∃ B : (ι → ℂ) →ₗ⋆[ℂ] (ι → ℂ) →ₗ[ℂ] ℂ,
-      IsInvariantSesqForm (ofGL M) B ∧ ∀ v, v ≠ 0 → 0 < (B v v).re := by
+      IsInvariantSesqForm (ofGL M) B ∧ B.IsPosSemidef ∧ ∀ v, v ≠ 0 → B v v ≠ 0 := by
   borelize G
   let π : ContRepresentation ℂ G (EuclideanSpace ℂ ι) := .ofMonoidHom <|
     ((Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ) : Matrix ι ι ℂ →* _).comp
@@ -57,18 +60,28 @@ theorem exists_isInvariantSesqForm_ofGL (M : G →* GL ι ℂ) (hM : Continuous 
       LinearMap.continuous_of_finiteDimensional
         (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ)).toLinearEquiv.toLinearMap
     exact this.comp hM
-  obtain ⟨S, -, hpos, hinv⟩ := π.isUnitarizable hπ
+  obtain ⟨S, hS, hpos, hinv⟩ := π.isUnitarizable hπ
   let e : (ι → ℂ) →ₗ[ℂ] EuclideanSpace ℂ ι := (WithLp.linearEquiv 2 ℂ (ι → ℂ)).symm.toLinearMap
   have he (v : ι → ℂ) : e v = WithLp.toLp 2 v := by simp [e]
   have hπg (g : G) (x : ι → ℂ) : π g (WithLp.toLp 2 x) = WithLp.toLp 2 ((M g).val *ᵥ x) := by
     -- `π g` is `toEuclideanCLM (M g)` by the definition of `ContRepresentation.ofMonoidHom`.
     exact Matrix.toEuclideanCLM_toLp (M g).val x
-  refine ⟨((innerₛₗ ℂ).comp (S.toLinearMap ∘ₗ e)).compl₂ e,
-    isInvariantSesqForm_iff.2 fun g x y ↦ ?_, fun v hv ↦ ?_⟩
+  let B : (ι → ℂ) →ₗ⋆[ℂ] (ι → ℂ) →ₗ[ℂ] ℂ := ((innerₛₗ ℂ).comp (S.toLinearMap ∘ₗ e)).compl₂ e
+  have hB (x y : ι → ℂ) : B x y = ⟪S (e x), e y⟫_ℂ := by simp [B]
+  have hsymm (x y : ι → ℂ) : starRingEnd ℂ (B x y) = B y x := by
+    rw [hB, hB, inner_conj_symm]
+    exact (hS.isSymmetric (e y) (e x)).symm
+  have hBpos (v : ι → ℂ) (hv : v ≠ 0) : 0 < B v v := by
+    refine Complex.pos_iff.2 ⟨?_, (Complex.conj_eq_iff_im.1 (hsymm v v)).symm⟩
+    simpa [hB, he] using hpos (e v) (by simpa [he] using hv)
+  refine ⟨B, isInvariantSesqForm_iff.2 fun g x y ↦ ?_, ⟨⟨hsymm⟩, ⟨fun v ↦ ?_⟩⟩,
+    fun v hv ↦ (hBpos v hv).ne'⟩
   · have h := congrArg (fun T : EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι ↦ ⟪T (e x), e y⟫_ℂ)
       (hinv g)
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_left] at h
-    simpa [he, hπg, ofGL_apply, toLin'_apply'] using h
-  · simpa [he] using hpos (e v) (by simpa [he] using hv)
+    simpa [hB, he, hπg, ofGL_apply, toLin'_apply'] using h
+  · obtain rfl | hv := eq_or_ne v 0
+    · simp
+    · exact (hBpos v hv).le
 
 end Representation
