@@ -50,7 +50,8 @@ theorem span_range_one_tmul_fundSystem [Ring A] [Module ℚ A] :
   refine span_one_tmul_eq_top_of_isOfFinAddOrder fun x ↦ ?_
   obtain ⟨y, hy, ζ, hζ, hx⟩ := Subgroup.mem_sup.1
     ((closure_fundSystem_sup_torsion_eq_top L).ge (Subgroup.mem_top x.toMul))
-  have hy' : Additive.ofMul y ∈ (Subgroup.closure (Set.range (fundSystem L))).toAddSubgroup := hy
+  have hy' : Additive.ofMul y ∈ (Subgroup.closure (Set.range (fundSystem L))).toAddSubgroup :=
+    (Additive.mem_toAddSubgroup _ _).2 hy
   rw [Subgroup.toAddSubgroup_closure] at hy'
   refine ⟨Additive.ofMul y, hy', ?_⟩
   rw [← ofMul_toMul x, ← hx, ofMul_mul, add_sub_cancel_left, isOfFinAddOrder_ofMul_iff]

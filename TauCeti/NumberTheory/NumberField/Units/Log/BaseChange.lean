@@ -68,8 +68,8 @@ private def logVector : Additive (𝓞 L)ˣ →ₗ[ℤ] k[InfinitePlace L] :=
 
 variable {L k} in
 private theorem coeff_logVector (x : Additive (𝓞 L)ˣ) (w : InfinitePlace L) :
-    (logVector L k x).coeff w = algebraMap ℝ k ((unitLogEmbedding L x).val w) :=
-  coeff_coeffFunLinearEquiv_symm_apply _ w
+    (logVector L k x).coeff w = algebraMap ℝ k ((unitLogEmbedding L x).val w) := by
+  simp [logVector]
 
 /-- The weighted logarithms are equivariant for the Galois action on units and on places. -/
 private theorem logVector_ofMulDistribMulAction (σ : L ≃ₐ[K] L) (x : Additive (𝓞 L)ˣ) :
