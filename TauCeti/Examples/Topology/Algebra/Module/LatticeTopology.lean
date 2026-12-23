@@ -26,7 +26,9 @@ gives one on `ℚ_p ⊗[ℤ_p] M`.
 If `M` is moreover finitely generated with its module topology, which is the `p`-adic topology,
 then the hypotheses of the finite case hold as well: the ideals `pⁿ ℤ_p` are open, and `p` lies in
 the Jacobson radical of the local ring `ℤ_p`. So the image of `M` is an open lattice, and the
-lattice topology on `ℚ_p ⊗[ℤ_p] M` is its unique Hausdorff vector-space topology.
+lattice topology on `ℚ_p ⊗[ℤ_p] M` is its unique Hausdorff vector-space topology. Without
+finite generation, if the `pⁿ M` are open, as for the `p`-adic topology, the image of `M` is still
+open in `ℚ_p ⊗[ℤ_p] M`.
 -/
 
 public section
@@ -94,5 +96,12 @@ example [Module.Finite ℤ_[p] M] [IsModuleTopology ℤ_[p] M] :
     exact PadicInt.p_nonunit
   exact ⟨isOpenLattice_range hM, t2Space_latticeTopology hM hS,
     isModuleTopology_latticeTopology hM hS ℚ_[p] PadicInt.range_algebraMap_mem_nhds_zero⟩
+
+-- If the `pⁿ M` are open, the image of `M` is open in `ℚ_p ⊗[ℤ_p] M`, with no finiteness.
+example (hM : ∀ s : Submonoid.powers (p : ℤ_[p]),
+      IsOpen ((Ideal.span {(s : ℤ_[p])} • ⊤ : Submodule ℤ_[p] M) : Set M)) :
+    IsOpen[latticeTopology (.powers (p : ℤ_[p])) (TensorProduct.mk ℤ_[p] ℚ_[p] M 1)]
+      (Set.range (TensorProduct.mk ℤ_[p] ℚ_[p] M 1)) :=
+  isOpen_range_latticeTopology hM
 
 end TauCeti.Examples.LatticeTopology
