@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Fiber
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.InclusionInv
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Basic
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Fiber
-import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 
 /-!
