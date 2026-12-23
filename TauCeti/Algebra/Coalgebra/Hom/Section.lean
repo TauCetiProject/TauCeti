@@ -46,7 +46,7 @@ theorem comp_eq_id_of_rTensor_comp_comul_comp_eq {f : C →ₗc[R] D} {j : D →
   ext d
   have h : f (j d) ⊗ₜ[R] (1 : R) = d ⊗ₜ[R] (1 : R) := by
     rw [← h₁, ← h₂]
-    exact congrArg _ (LinearMap.congr_fun hl d)
+    exact congrArg _ (by simpa only [LinearMap.comp_apply] using LinearMap.congr_fun hl d)
   simpa using congrArg (TensorProduct.rid R D) h
 
 end CoalgHom

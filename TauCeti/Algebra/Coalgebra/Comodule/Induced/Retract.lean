@@ -73,8 +73,9 @@ private theorem lTensor_coact_mem_induced [Module.Flat R C] (m : M) :
   rw [mem_induced_iff]
   -- Coassociativity of `M`, with `j` applied to the last factor.
   have h := lTensor_map_comp_comul_rTensor_coact (.id : M →ₗ[R] M) (.id : D →ₗ[R] D) j m
-  rw [TensorProduct.map_id, LinearMap.id_comp, LinearMap.rTensor_id_apply, ← LinearMap.lTensor_def,
-    ← hl, ← LinearMap.comp_assoc, LinearMap.lTensor_comp_apply] at h
+  simp only [LinearMap.lTensor_id, LinearMap.id_comp, LinearMap.rTensor_id_apply,
+    ← LinearMap.lTensor_def] at h
+  rw [← hl, ← LinearMap.comp_assoc, LinearMap.lTensor_comp_apply] at h
   exact (LinearEquiv.eq_symm_apply _).2 h.symm
 
 include hr in
@@ -85,10 +86,12 @@ private theorem rTensor_lTensor_comp_coact (m : M) :
           (Coalgebra.comul.lTensor M (j.lTensor M (coact (R := R) (C := D) m)))) := by
   -- Coassociativity of `M`, with `j` applied to the middle factor.
   have h := lTensor_map_comp_comul_rTensor_coact (.id : M →ₗ[R] M) j (.id : D →ₗ[R] D) m
-  rw [LinearMap.rTensor_id_apply, LinearMap.lTensor_id_apply, ← LinearMap.lTensor_def,
-    ← LinearMap.rTensor_def, ← hr, LinearMap.lTensor_comp_apply, LinearMap.lTensor_comp_apply] at h
-  rw [LinearMap.lTensor_tensor, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+  simp only [LinearMap.rTensor_id_apply, LinearMap.lTensor_id_apply, ← LinearMap.lTensor_def,
+    ← LinearMap.rTensor_def] at h
+  rw [← hr] at h
+  simp only [LinearMap.lTensor_comp_apply] at h
+  simp only [LinearMap.lTensor_tensor, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply]
   exact (LinearEquiv.eq_symm_apply _).2 h.symm
 
 /-- Auxiliary. The map `m ↦ ∑ m₀ ⊗ j m₁` into the corestricted cofree comodule. -/
@@ -98,8 +101,7 @@ private noncomputable def lTensorCoactHom :
   letI := Corestrict (M := M ⊗[R] C) f
   { toLinearMap := j.lTensor M ∘ₗ coact (R := R) (C := D)
     map_coact := LinearMap.ext fun m ↦ by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, corestrict_coact_apply,
-        cofree_coact]
+      simp only [LinearMap.comp_apply, corestrict_coact_apply, cofree_coact]
       exact rTensor_lTensor_comp_coact hr m }
 
 variable [Module.Flat R C]
@@ -216,9 +218,9 @@ theorem exists_retract_corestrict [Module.Projective R C] (f : C →ₗc[R] D) (
     (Comodule.corestrictHom (M := Y) f ((Subcomodule.subtype N).comp (Comodule.transportInvHom t)))
   have hpi (m : M) : p (i m) = m := by
     dsimp only [p, i]
-    rw [Comodule.Hom.comp_apply, Comodule.Hom.comp_apply, Comodule.corestrictHom_apply,
-      Comodule.corestrictHom_apply, Comodule.Hom.comp_apply, Comodule.transportToHom_apply,
-      Comodule.transportInvHom_apply, t.symm_apply_apply, hs']
+    simp only [Comodule.Hom.comp_apply, Comodule.corestrictHom_apply,
+      Comodule.transportToHom_apply, Comodule.transportInvHom_apply, t.symm_apply_apply]
+    rw [hs']
     exact Comodule.inducedEval_inducedSection hl hr hc m
   refine ⟨Y, ⟨⟨ObjectProperty.homMk i, ObjectProperty.homMk p, ?_⟩⟩⟩
   refine ObjectProperty.hom_ext _ (ComoduleCat.hom_ext _ _ fun m ↦ ?_)
@@ -241,12 +243,12 @@ corestriction along `f` of a finite `C`-comodule. For affine group schemes, `H =
 and closed subgroup of `G = Spec C`, and every finite representation of `H` is a direct summand of
 the restriction of a finite representation of `G`. -/
 theorem exists_retract_corestrict_of_ker_eq_span [Module.Projective R C] (f : C →ₐc[R] D)
-    (hf : Function.Surjective (f : C →ₐ[R] D)) {e : C} (he : IsIdempotentElem e)
-    (hker : RingHom.ker ((f : C →ₐ[R] D) : C →+* D) = Ideal.span {1 - e})
+    (hf : Function.Surjective f) {e : C} (he : IsIdempotentElem e)
+    (hker : RingHom.ker (f : C →+* D) = Ideal.span {1 - e})
     (M : FGComoduleCat.{u, w, max u x} R D) :
     ∃ Y : FGComoduleCat.{u, v, max u x} R C,
       Nonempty (Retract M ((FGComoduleCat.corestrict f.toCoalgHom).obj Y)) :=
-  f.toCoalgHom.exists_retract_corestrict ((f : C →ₐ[R] D).extendByZero hf he hker)
+  f.toCoalgHom.exists_retract_corestrict (AlgHom.extendByZero (R := R) f hf he hker)
     (rTensor_comp_comul_comp_extendByZero f hf he hker)
     (lTensor_comp_comul_comp_extendByZero f hf he hker) (counit_comp_extendByZero f hf he hker) M
 

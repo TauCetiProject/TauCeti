@@ -49,18 +49,20 @@ variable {R C D : Type*} [CommRing R] [CommRing C] [CommRing D] {e : C}
 section Points
 
 variable [HopfAlgebra R D] {f : C →ₐc[R] D} {B : Type*} [CommRing B] [Algebra R B]
-  (hf : Function.Surjective (f : C →ₐ[R] D)) (he : IsIdempotentElem e)
-  (hker : RingHom.ker ((f : C →ₐ[R] D) : C →+* D) = Ideal.span {1 - e})
+  (hf : Function.Surjective f) (he : IsIdempotentElem e)
+  (hker : RingHom.ker (f : C →+* D) = Ideal.span {1 - e})
 include hf he hker
 
 /-- The indicator function `e` of `H` is invariant under left translation by points `h` of `H`. -/
 theorem mapDomain_mul_apply_of_ker_eq_span (h : WithConv (D →ₐ[R] B))
     (g : WithConv (C →ₐ[R] B)) : (mapDomain f h * g) e = g e := by
+  have hcoe : AlgHom.ofClass f = (f : C →ₐ[R] D) := AlgHom.ext fun _ ↦ by simp
   -- If `g` lies in `H`, then the product with a point of `H` lies in `H`.
   have key (h : WithConv (D →ₐ[R] B)) (g : WithConv (C →ₐ[R] B)) :
       (mapDomain f h * g) e * g e = g e :=
     (AlgHom.apply_mul_apply_eq_right_iff hf he hker _ _).2 fun q ⟨g', hg'⟩ ↦
       ⟨(toConv (q.comp h.ofConv) * toConv g').ofConv, by
+        rw [hcoe] at hg' ⊢
         simp only [AlgHom.convMul_comp_bialgHom_distrib, AlgHom.comp_convMul_distrib, hg',
           mapDomain_apply, AlgHom.comp_assoc]⟩
   -- Apply this to `h` and `g`, and to `h⁻¹` and `h g`.
@@ -71,10 +73,12 @@ theorem mapDomain_mul_apply_of_ker_eq_span (h : WithConv (D →ₐ[R] B))
 /-- The indicator function `e` of `H` is invariant under right translation by points `h` of `H`. -/
 theorem mul_mapDomain_apply_of_ker_eq_span (g : WithConv (C →ₐ[R] B))
     (h : WithConv (D →ₐ[R] B)) : (g * mapDomain f h) e = g e := by
+  have hcoe : AlgHom.ofClass f = (f : C →ₐ[R] D) := AlgHom.ext fun _ ↦ by simp
   have key (g : WithConv (C →ₐ[R] B)) (h : WithConv (D →ₐ[R] B)) :
       (g * mapDomain f h) e * g e = g e :=
     (AlgHom.apply_mul_apply_eq_right_iff hf he hker _ _).2 fun q ⟨g', hg'⟩ ↦
       ⟨(toConv g' * toConv (q.comp h.ofConv)).ofConv, by
+        rw [hcoe] at hg' ⊢
         simp only [AlgHom.convMul_comp_bialgHom_distrib, AlgHom.comp_convMul_distrib, hg',
           mapDomain_apply, AlgHom.comp_assoc]⟩
   have h₂ := key (g * mapDomain f h) h⁻¹
@@ -90,10 +94,11 @@ theorem map_comul_eq_one_tmul_of_ker_eq_span :
   have h := mapDomain_mul_apply_of_ker_eq_span hf he hker
     (toConv (Algebra.TensorProduct.includeLeft : D →ₐ[R] D ⊗[R] C))
     (toConv Algebra.TensorProduct.includeRight)
-  rw [mapDomain_apply, ofConv_toConv, ← Algebra.TensorProduct.map_comp_includeLeft _ (.id R C),
-    ← AlgHom.comp_id Algebra.TensorProduct.includeRight,
-    ← Algebra.TensorProduct.map_comp_includeRight (f : C →ₐ[R] D),
-    ← AlgHom.toConv_comp_comulAlgHom] at h
+  -- The product of this pair is `(f ⊗ id) ∘ Δ`.
+  have hΔ := AlgHom.toConv_comp_comulAlgHom (Algebra.TensorProduct.map (f : C →ₐ[R] D) (.id R C))
+  rw [Algebra.TensorProduct.map_comp_includeLeft, Algebra.TensorProduct.map_comp_includeRight,
+    AlgHom.comp_id] at hΔ
+  rw [mapDomain_apply, ofConv_toConv, ← hΔ] at h
   simpa using h
 
 /-- **The indicator function of an open and closed subgroup is right invariant**:
@@ -104,10 +109,10 @@ theorem map_comul_eq_tmul_one_of_ker_eq_span :
   have h := mul_mapDomain_apply_of_ker_eq_span hf he hker
     (toConv (Algebra.TensorProduct.includeLeft : C →ₐ[R] C ⊗[R] D))
     (toConv Algebra.TensorProduct.includeRight)
-  rw [mapDomain_apply, ofConv_toConv, ← Algebra.TensorProduct.map_comp_includeRight (.id R C),
-    ← AlgHom.comp_id Algebra.TensorProduct.includeLeft,
-    ← Algebra.TensorProduct.map_comp_includeLeft _ (f : C →ₐ[R] D),
-    ← AlgHom.toConv_comp_comulAlgHom] at h
+  have hΔ := AlgHom.toConv_comp_comulAlgHom (Algebra.TensorProduct.map (.id R C) (f : C →ₐ[R] D))
+  rw [Algebra.TensorProduct.map_comp_includeLeft, Algebra.TensorProduct.map_comp_includeRight,
+    AlgHom.comp_id] at hΔ
+  rw [mapDomain_apply, ofConv_toConv, ← hΔ] at h
   simpa using h
 
 end Points
@@ -116,22 +121,21 @@ section ExtendByZero
 
 section Bialgebra
 
-variable [Bialgebra R D] (f : C →ₐc[R] D) (hf : Function.Surjective (f : C →ₐ[R] D))
-  (he : IsIdempotentElem e) (hker : RingHom.ker ((f : C →ₐ[R] D) : C →+* D) = Ideal.span {1 - e})
+variable [Bialgebra R D] (f : C →ₐc[R] D) (hf : Function.Surjective f)
+  (he : IsIdempotentElem e) (hker : RingHom.ker (f : C →+* D) = Ideal.span {1 - e})
 
 /-- Extension by zero does not change the value of the counit. -/
 @[simp]
 theorem counit_extendByZero (d : D) :
-    Coalgebra.counit (R := R) ((f : C →ₐ[R] D).extendByZero hf he hker d) =
+    Coalgebra.counit (R := R) (AlgHom.extendByZero (R := R) f hf he hker d) =
       Coalgebra.counit (R := R) d := by
-  have h := AlgHom.apply_extendByZero _ hf he hker d
-  rw [coe_toAlgHom] at h
+  have h := AlgHom.apply_extendByZero (R := R) f hf he hker d
   rw [← CoalgHomClass.counit_comp_apply f, h]
 
 /-- Extension by zero commutes with the counits. -/
 @[simp]
 theorem counit_comp_extendByZero :
-    Coalgebra.counit ∘ₗ (f : C →ₐ[R] D).extendByZero hf he hker = Coalgebra.counit :=
+    Coalgebra.counit ∘ₗ AlgHom.extendByZero (R := R) f hf he hker = Coalgebra.counit :=
   LinearMap.ext (counit_extendByZero f hf he hker)
 
 /-- Auxiliary. The common part of the two statements on translations: `A` is `f ⊗ id` or `id ⊗ f`,
@@ -139,18 +143,19 @@ and `L` is extension by zero on the other factor. -/
 private theorem comp_comul_comp_extendByZero {T : Type*} [Semiring T] [Algebra R T]
     (A : C ⊗[R] C →ₐ[R] T) (L : D ⊗[R] D →ₗ[R] T)
     (h : ∀ a b : C, A (a ⊗ₜ b) * A (Coalgebra.comul (R := R) e) =
-      L ((f : C →ₐ[R] D) a ⊗ₜ (f : C →ₐ[R] D) b)) :
-    A.toLinearMap ∘ₗ Coalgebra.comul ∘ₗ (f : C →ₐ[R] D).extendByZero hf he hker =
+      L (f a ⊗ₜ f b)) :
+    A.toLinearMap ∘ₗ Coalgebra.comul ∘ₗ AlgHom.extendByZero (R := R) f hf he hker =
       L ∘ₗ Coalgebra.comul := by
   ext d
   obtain ⟨c, rfl⟩ := hf d
   have h' : LinearMap.mulRight R (A (Coalgebra.comul (R := R) e)) ∘ₗ A.toLinearMap =
-      L ∘ₗ TensorProduct.map (f : C →ₗ[R] D) (f : C →ₗ[R] D) := TensorProduct.ext' h
-  calc A (Coalgebra.comul (R := R) ((f : C →ₐ[R] D).extendByZero hf he hker ((f : C →ₐ[R] D) c)))
+      L ∘ₗ TensorProduct.map (f : C →ₗ[R] D) (f : C →ₗ[R] D) :=
+    TensorProduct.ext' fun a b ↦ by simpa using h a b
+  calc A (Coalgebra.comul (R := R) (AlgHom.extendByZero (R := R) f hf he hker (f c)))
       = A (Coalgebra.comul (R := R) c) * A (Coalgebra.comul (R := R) e) := by
         rw [AlgHom.extendByZero_apply, Bialgebra.comul_mul, map_mul]
     _ = L (TensorProduct.map (f : C →ₗ[R] D) f (Coalgebra.comul (R := R) c)) :=
-        LinearMap.congr_fun h' _
+        by simpa using LinearMap.congr_fun h' (Coalgebra.comul (R := R) c)
     _ = L (Coalgebra.comul (R := R) (f c)) :=
         congrArg L (CoalgHomClass.map_comp_comul_apply f c)
 
@@ -158,32 +163,34 @@ end Bialgebra
 
 section HopfAlgebra
 
-variable [HopfAlgebra R D] (f : C →ₐc[R] D) (hf : Function.Surjective (f : C →ₐ[R] D))
-  (he : IsIdempotentElem e) (hker : RingHom.ker ((f : C →ₐ[R] D) : C →+* D) = Ideal.span {1 - e})
+variable [HopfAlgebra R D] (f : C →ₐc[R] D) (hf : Function.Surjective f)
+  (he : IsIdempotentElem e) (hker : RingHom.ker (f : C →+* D) = Ideal.span {1 - e})
 
 /-- Extension by zero commutes with left translation by the subgroup. -/
 theorem rTensor_comp_comul_comp_extendByZero :
-    (f : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul ∘ₗ (f : C →ₐ[R] D).extendByZero hf he hker =
-      ((f : C →ₐ[R] D).extendByZero hf he hker).lTensor D ∘ₗ Coalgebra.comul := by
+    (f : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul ∘ₗ AlgHom.extendByZero (R := R) f hf he hker =
+      (AlgHom.extendByZero (R := R) f hf he hker).lTensor D ∘ₗ Coalgebra.comul := by
   have h : (Algebra.TensorProduct.map (f : C →ₐ[R] D) (.id R C)).toLinearMap =
-      (f : C →ₗ[R] D).rTensor C := TensorProduct.ext' fun _ _ ↦ rfl
+      (f : C →ₗ[R] D).rTensor C := TensorProduct.ext' fun _ _ ↦ by simp
   rw [← h]
   refine comp_comul_comp_extendByZero f hf he hker _ _ fun a b ↦ ?_
   rw [map_comul_eq_one_tmul_of_ker_eq_span hf he hker]
   simp only [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
-    AlgHom.id_apply, LinearMap.lTensor_tmul, AlgHom.extendByZero_apply]
+    AlgHom.id_apply, LinearMap.lTensor_tmul, BialgHom.coe_toAlgHom,
+    AlgHom.extendByZero_apply]
 
 /-- Extension by zero commutes with right translation by the subgroup. -/
 theorem lTensor_comp_comul_comp_extendByZero :
-    (f : C →ₗ[R] D).lTensor C ∘ₗ Coalgebra.comul ∘ₗ (f : C →ₐ[R] D).extendByZero hf he hker =
-      ((f : C →ₐ[R] D).extendByZero hf he hker).rTensor D ∘ₗ Coalgebra.comul := by
+    (f : C →ₗ[R] D).lTensor C ∘ₗ Coalgebra.comul ∘ₗ AlgHom.extendByZero (R := R) f hf he hker =
+      (AlgHom.extendByZero (R := R) f hf he hker).rTensor D ∘ₗ Coalgebra.comul := by
   have h : (Algebra.TensorProduct.map (.id R C) (f : C →ₐ[R] D)).toLinearMap =
-      (f : C →ₗ[R] D).lTensor C := TensorProduct.ext' fun _ _ ↦ rfl
+      (f : C →ₗ[R] D).lTensor C := TensorProduct.ext' fun _ _ ↦ by simp
   rw [← h]
   refine comp_comul_comp_extendByZero f hf he hker _ _ fun a b ↦ ?_
   rw [map_comul_eq_tmul_one_of_ker_eq_span hf he hker]
   simp only [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
-    AlgHom.id_apply, LinearMap.rTensor_tmul, AlgHom.extendByZero_apply]
+    AlgHom.id_apply, LinearMap.rTensor_tmul, BialgHom.coe_toAlgHom,
+    AlgHom.extendByZero_apply]
 
 end HopfAlgebra
 
