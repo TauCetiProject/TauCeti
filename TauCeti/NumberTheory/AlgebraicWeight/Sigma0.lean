@@ -134,6 +134,7 @@ noncomputable def algWeightSigma0Action :
 
 /-- The action of `γ` is the untwisted slash of the matrices `σ_i(γ)`, scaled by
 `ψ(det γ) ε(d mod I)`. -/
+@[simp]
 theorem algWeightSigma0Action_op (γ : sigma0Submonoid I hI) :
     algWeightSigma0Action n σ ψ ε (op γ) =
       (ψ (γ : Matrix (Fin 2) (Fin 2) O).det * ε (sigma0LowerRightChar I hI γ)) •
@@ -264,19 +265,18 @@ theorem algWeightNormalizedChar_eq_normalizedChar :
 
 /-- The normalized determinant character takes unit values away from `0`. -/
 theorem isUnit_algWeightNormalizedChar {x : O} (hx : x ≠ 0) :
-    IsUnit (algWeightNormalizedChar hϖ σ s x) := by
-  obtain ⟨e, u, rfl⟩ := eq_unit_mul_pow_irreducible hx hϖ
-  rw [algWeightNormalizedChar_unit_mul_pow]
-  exact Units.isUnit _
+    IsUnit (algWeightNormalizedChar hϖ σ s x) :=
+  isUnit_normalizedChar hϖ _ hx
 
 /-- **Change of coefficients for the normalized determinant character.** Composing the `σ_i` with a
 ring map `f : R →+* R'` composes the normalized character with `f`. -/
 theorem algWeightNormalizedChar_map {R' : Type*} [CommSemiring R'] (f : R →+* R') :
     algWeightNormalizedChar hϖ (fun i ↦ f.comp (σ i)) s =
-      (f : R →*₀ R').comp (algWeightNormalizedChar hϖ σ s) :=
-  ((eq_normalizedChar_iff hϖ _).mpr ⟨by simp, fun u ↦ by
-    rw [algWeightUnitsChar_map]
-    simp [-algWeightUnitsChar_apply]⟩).symm
+      (f : R →*₀ R').comp (algWeightNormalizedChar hϖ σ s) := by
+  rw [algWeightNormalizedChar_eq_normalizedChar, algWeightNormalizedChar_eq_normalizedChar,
+    normalizedChar_map, algWeightUnitsChar_map]
+  -- both sides are the normalized character of `u ↦ f (∏ i, σ i u ^ s i)`
+  rfl
 
 variable [DecidableEq ι] (n : ι → ℕ) (ε : (O ⧸ I)ˣ →* Rˣ)
 
