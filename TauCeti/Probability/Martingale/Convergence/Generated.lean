@@ -189,7 +189,7 @@ differences `μ[f | ℱ j] - μ[f | ℱ (j - 1)]` expand `μ[f | ⨆ j, ℱ j]` 
 of all of them. This combines the two-ended telescoping limits
 (`TauCeti.tendsto_sum_Ioc_sub_sub_one`, `TauCeti.tendsto_eLpNorm_add_sum_Ioc_sub_sub_one_sub`)
 with Lévy's upward theorem along `ℤ` (`MeasureTheory.tendsto_ae_condExp_iSup_int`,
-`MeasureTheory.MemLp.tendsto_eLpNorm_condExp_int`). For example, on a finite measure space Lévy's
+`MeasureTheory.MemLp.tendsto_eLpNorm_condExp`). For example, on a finite measure space Lévy's
 downward theorem applied to `k ↦ ℱ (-k)` provides such a limit `g` that agrees almost everywhere
 with the tail conditional expectation `μ[f | ⨅ k, ℱ (-k)]`: in `Lᵖ` for `f ∈ Lᵖ` with values in a
 real Banach space and `1 ≤ p < ∞` (`MeasureTheory.MemLp.tendsto_eLpNorm_condExp_iInf`), and almost
@@ -213,7 +213,7 @@ theorem MemLp.tendsto_eLpNorm_add_sum_Ioc_condExp_sub [IsFiniteMeasure μ]
     Tendsto (fun t : ℤ × ℤ => eLpNorm (g +
       ∑ j ∈ Finset.Ioc t.1 t.2, (μ[f | ℱ j] - μ[f | ℱ (j - 1)]) - μ[f | ⨆ j, ℱ j]) p μ)
       (atBot ×ˢ atTop) (𝓝 0) :=
-  TauCeti.tendsto_eLpNorm_add_sum_Ioc_sub_sub_one_sub hg (hf.tendsto_eLpNorm_condExp_int hp)
+  TauCeti.tendsto_eLpNorm_add_sum_Ioc_sub_sub_one_sub hg (hf.tendsto_eLpNorm_condExp hp)
 
 /-- **Expansion of a generated martingale into its differences, almost everywhere.** Let `ℱ` be a
 filtration indexed by `ℤ` such that `μ` is σ-finite on some level `ℱ n`, and `f` a function with
