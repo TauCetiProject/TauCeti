@@ -8,9 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Basis.Submodule
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.FrobeniusDivisibility
 public import TauCeti.NumberTheory.NumericalSemigroup.ExtendedSemiModule
-import Mathlib.LinearAlgebra.Quotient.Pi
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Colength
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Length.SMulTop
 import TauCeti.RingTheory.Valuation.AddValuation
 import TauCeti.RingTheory.Valuation.Ideal.Length
 
@@ -298,8 +298,7 @@ private theorem length_quotient_superlevel (hσ : ∀ c, v (σ c) = v c) (hϖ : 
       mem_superlevel_iff hσ hϖ rfl he hue x.property]
     simp only [Submodule.mem_pi, Set.mem_univ, true_imp_iff, AddValuation.mem_span_singleton_iff,
       SubmonoidClass.coe_pow, AddValuation.map_pow_of_map_eq_one hϖ, hE, ϖ']
-  rw [(Submodule.Quotient.equiv _ _ E hmap).length_eq, (Submodule.quotientPi _).length_eq,
-    Module.length_pi_of_fintype]
+  rw [(Submodule.Quotient.equiv _ _ E hmap).length_eq, TauCeti.length_quotient_pi]
   exact Finset.sum_congr rfl fun i _ => AddValuation.length_quotient_span_singleton_pow hϖ _
 
 namespace HasHodgeType

@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.RingTheory.Length
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.LeadingIndex
-import TauCeti.Algebra.Module.Submodule.Cover
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Valuation.AddValuation
 
@@ -23,10 +22,6 @@ successive quotients of this filtration have length at most one. So the leading 
 leading indices of `N` that are not leading indices of `M`
 (`TauCeti.ADLV.length_quotient_comap_subtype_eq_encard`). This turns statements about lattices into
 counts of integers.
-
-## Main definitions
-
-* `TauCeti.ADLV.leadingIndexSubmodule v h c`: the vectors of `K^h` of leading index at least `c`.
 
 ## Main results
 
@@ -43,53 +38,7 @@ public section
 
 namespace TauCeti.ADLV
 
-variable {K : Type*}
-
-/-! ### The filtration by leading index -/
-
-section Ring
-
-variable [Ring K] {v : AddValuation K (WithTop ℤ)} {h : ℕ}
-
-variable (v h) in
-/-- The `O`-submodule of the vectors of `K^h` of leading index at least `c`. -/
-def leadingIndexSubmodule (c : ℤ) : Submodule (AddValuation.toValuation v).integer (Fin h → K) where
-  carrier := {x | (c : WithTop ℤ) ≤ leadingIndex v x}
-  add_mem' hx hy := (le_min hx hy).trans (min_le_leadingIndex_add _ _)
-  zero_mem' := by simp
-  smul_mem' r x hx := by
-    rw [Subring.smul_def]
-    exact hx.trans (leadingIndex_le_leadingIndex_smul
-      ((AddValuation.mem_integer_toValuation_iff v).mp r.property) x)
-
-@[simp]
-theorem mem_leadingIndexSubmodule {c : ℤ} {x : Fin h → K} :
-    x ∈ leadingIndexSubmodule v h c ↔ (c : WithTop ℤ) ≤ leadingIndex v x :=
-  Iff.rfl
-
-/-- The submodules of vectors of leading index at least `c` decrease with `c`. -/
-theorem leadingIndexSubmodule_antitone : Antitone (leadingIndexSubmodule v h) :=
-  fun _ _ hcd _ hx => (WithTop.coe_le_coe.mpr hcd).trans hx
-
-/-- Intersecting a set with the vectors of leading index at least `c` keeps exactly the leading
-indices `≥ c`. -/
-@[simp]
-theorem leadingIndices_inter_leadingIndexSubmodule (M : Set (Fin h → K)) (c : ℤ) :
-    leadingIndices v (M ∩ leadingIndexSubmodule v h c) = leadingIndices v M ∩ Set.Ici c := by
-  ext a
-  simp only [mem_leadingIndices, Set.mem_inter_iff, SetLike.mem_coe, mem_leadingIndexSubmodule,
-    Set.mem_Ici]
-  constructor
-  · rintro ⟨x, ⟨hx, hc⟩, ha⟩
-    exact ⟨⟨x, hx, ha⟩, by simpa [ha] using hc⟩
-  · rintro ⟨⟨x, hx, ha⟩, hc⟩
-    exact ⟨x, ⟨hx, by simpa [ha] using hc⟩, ha⟩
-
-end Ring
-
-/-! ### The length of a quotient of lattices -/
-
-variable [DivisionRing K] {v : AddValuation K (WithTop ℤ)} {h : ℕ}
+variable {K : Type*} [DivisionRing K] {v : AddValuation K (WithTop ℤ)} {h : ℕ}
 
 section Adjoin
 
@@ -123,19 +72,6 @@ private theorem smul_mem_or_map_eq_zero (hMN : M ≤ N)
       · exact_mod_cast hh
     rw [leadingIndex_smul hk, hx, ← WithTop.coe_add, WithTop.coe_le_coe]
     linarith [mul_pos hh hd0]
-
-/-- Adjoining `x` to `M` gives a submodule covering `M`. -/
-private theorem covBy_sup_span_singleton (hxM : x ∉ M)
-    (hsmul : ∀ d : (AddValuation.toValuation v).integer, d • x ∈ M ∨ v d = 0) :
-    M ⋖ M ⊔ Submodule.span _ {x} := by
-  -- The left ideal of the `d` with `d x ∈ M` is maximal.
-  let I : Ideal (AddValuation.toValuation v).integer := M.comap (LinearMap.toSpanSingleton _ _ x)
-  have hmem (d : (AddValuation.toValuation v).integer) : d ∈ I ↔ d • x ∈ M := by simp [I]
-  have hI : I.IsMaximal :=
-    AddValuation.isMaximal_of_forall_mem ((Ideal.ne_top_iff_one I).mpr (by simpa [hmem] using hxM))
-      fun d hd => (hmem d).mpr ((hsmul d).resolve_right hd)
-  exact (M.wcovBy_sup_span_singleton_of_isMaximal hI x fun d => (hmem d).mp).covBy_of_ne
-    fun heq => hxM (heq ▸ Submodule.mem_sup_right (Submodule.mem_span_singleton_self x))
 
 /-- Adjoining `x` to `M` adds exactly its leading index. -/
 private theorem leadingIndices_sup_span_singleton
@@ -183,7 +119,8 @@ private theorem card_le_length_quotient_comap_subtype
     have hM'N : M' ≤ N := sup_le hMN inf_le_left
     have hM : ¬ M' ≤ M := fun hle => by
       obtain ⟨x, hxN, hx⟩ := mem_leadingIndices.mp hc.1
-      exact hc.2 (mem_leadingIndices.mpr ⟨x, hle (Submodule.mem_sup_right ⟨hxN, hx.ge⟩), hx⟩)
+      exact hc.2 (mem_leadingIndices.mpr
+        ⟨x, hle (Submodule.mem_sup_right ⟨hxN, mem_leadingIndexSubmodule.mpr hx.ge⟩), hx⟩)
     -- This adds no leading index below `c`.
     have ht' : (t : Set ℤ) ⊆
         leadingIndices v (N : Set (Fin h → K)) \ leadingIndices v (M' : Set (Fin h → K)) := by
@@ -237,8 +174,9 @@ theorem length_quotient_comap_subtype_eq_encard
     have hsmul := smul_mem_or_map_eq_zero hMN (fun c' hc' hcc' => by
       by_contra hcM
       exact (hmax c' ⟨hc', hcM⟩).not_gt hcc') hxN hx
-    have hcov := covBy_sup_span_singleton
-      (fun hxM => hc.2 (mem_leadingIndices.mpr ⟨x, hxM, hx⟩)) hsmul
+    have hcov := AddValuation.covBy_sup_span_singleton
+      (fun hxM => hc.2 (mem_leadingIndices.mpr ⟨x, hxM, hx⟩))
+      fun d hd => (hsmul d).resolve_right hd
     have hA := leadingIndices_sup_span_singleton hc.2 hx hsmul
     set M' := M ⊔ Submodule.span _ {x}
     have hM'N : M' ≤ N := sup_le hMN ((Submodule.span_singleton_le_iff_mem _ _).mpr hxN)

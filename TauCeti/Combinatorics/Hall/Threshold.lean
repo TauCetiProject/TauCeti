@@ -89,10 +89,7 @@ theorem Finset.exists_injOn_forall_le_of_forall_card_le {s t : Finset α}
   -- Match `s \ t` with `t \ s`; the counting condition passes to the differences.
   have hcard (a : α) : #{x : ↥(s \ t) | a ≤ x} ≤ #{x : ↥(t \ s) | a ≤ x} := by
     have hsub (u : Finset α) : #{x : ↥u | a ≤ x} = #{x ∈ u | a ≤ x} := by
-      rw [← card_map (Embedding.subtype _)]
-      congr 1
-      ext
-      simp [and_comm]
+      rw [univ_eq_attach, filter_attach (a ≤ ·), card_map, card_attach]
     have hf (u w : Finset α) : {x ∈ u \ w | a ≤ x} = {x ∈ u | a ≤ x} \ {x ∈ w | a ≤ x} := by grind
     rw [hsub, hsub, hf, hf]
     exact card_sdiff_le_card_sdiff_iff.mpr (h a)

@@ -70,6 +70,7 @@ the coordinate of its leading index has strictly smaller valuation than all the 
 
 * `TauCeti.ADLV.leadingIndex v x`: the leading index `min_j (h v(x_j) + j)`, in `WithTop ℤ`.
 * `TauCeti.ADLV.leadingIndices v M`: the set `A(M)` of leading indices of nonzero elements of `M`.
+* `TauCeti.ADLV.leadingIndexSubmodule v h c`: the vectors of `K^h` of leading index at least `c`.
 * `TauCeti.ADLV.superbasicFrobenius m σ ϖ`: the `σ`-semilinear map `b σ`, `b e_i = e_{i+m}`.
 * `Submodule.superbasicPhi`: the Frobenius divisibility function `φ_M`.
 
@@ -961,6 +962,40 @@ end
 section
 
 variable [Ring K] {v : AddValuation K (WithTop ℤ)}
+
+/-- The `O`-submodule of the vectors of `K^h` of leading index at least `c`. -/
+def leadingIndexSubmodule (v : AddValuation K (WithTop ℤ)) (h : ℕ) (c : ℤ) :
+    Submodule (AddValuation.toValuation v).integer (Fin h → K) where
+  carrier := {x | (c : WithTop ℤ) ≤ leadingIndex v x}
+  add_mem' hx hy := (le_min hx hy).trans (min_le_leadingIndex_add _ _)
+  zero_mem' := by simp
+  smul_mem' r x hx := by
+    rw [Subring.smul_def]
+    exact hx.trans (leadingIndex_le_leadingIndex_smul
+      ((AddValuation.mem_integer_toValuation_iff v).mp r.property) x)
+
+@[simp]
+theorem mem_leadingIndexSubmodule {c : ℤ} {x : Fin h → K} :
+    x ∈ leadingIndexSubmodule v h c ↔ (c : WithTop ℤ) ≤ leadingIndex v x :=
+  Iff.rfl
+
+/-- The submodules of vectors of leading index at least `c` decrease with `c`. -/
+theorem leadingIndexSubmodule_antitone : Antitone (leadingIndexSubmodule v h) :=
+  fun _ _ hcd _ hx => (WithTop.coe_le_coe.mpr hcd).trans hx
+
+/-- Intersecting a set with the vectors of leading index at least `c` keeps exactly the leading
+indices `≥ c`. -/
+@[simp]
+theorem leadingIndices_inter_leadingIndexSubmodule (M : Set (Fin h → K)) (c : ℤ) :
+    leadingIndices v (M ∩ leadingIndexSubmodule v h c) = leadingIndices v M ∩ Set.Ici c := by
+  ext a
+  simp only [mem_leadingIndices, Set.mem_inter_iff, SetLike.mem_coe, mem_leadingIndexSubmodule,
+    Set.mem_Ici]
+  constructor
+  · rintro ⟨x, ⟨hx, hc⟩, ha⟩
+    exact ⟨⟨x, hx, ha⟩, by simpa [ha] using hc⟩
+  · rintro ⟨⟨x, hx, ha⟩, hc⟩
+    exact ⟨x, ⟨hx, by simpa [ha] using hc⟩, ha⟩
 
 /-- If the leading index of `x` is at least `h T`, then every coordinate of `x` has valuation at
 least `T`. -/
