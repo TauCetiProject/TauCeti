@@ -68,6 +68,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
   `S⟦X⟧ ⧸ (X)` exactly when it is left-regular in `S`.
 * `PowerSeries.rank_quotSMulTop_X_eq_rank_quotient`: through this isomorphism, the `S`-rank of
   `M ⧸ X M` for an `S⟦X⟧`-module `M` is its rank over `S⟦X⟧ ⧸ (X)`.
+* `PowerSeries.quotSMulTopXPiEquiv`: the constant coefficients identify the reduction
+  `R⟦X⟧ ^ ι ⧸ X R⟦X⟧ ^ ι` with `R ^ ι`.
 * `PowerSeries.height_span_X`: over a nontrivial noetherian ring, `(X)` has height one.
 * `PowerSeries.isLocalHom_constantCoeff`: the constant coefficient is a local homomorphism.
 * `PowerSeries.ker_map_of_fg`: `ker (map f) = (ker f).map C` when `ker f` is finitely generated.
@@ -207,6 +209,51 @@ theorem rank_quotSMulTop_X_eq_rank_quotient :
   let e := (quotientSpanXAlgEquiv S S).symm.toRingEquiv
   let E := quotSMulTopXSemilinearEquiv S M
   exact rank_eq_of_equiv_equiv e E.toAddEquiv e.bijective E.map_smulₛₗ
+
+section Pi
+
+variable {ι : Type*}
+
+open scoped Pointwise in
+/-- A family of power series lies in `X • S⟦X⟧ ^ ι` exactly when all its constant coefficients
+vanish. -/
+theorem mem_X_smul_top_pi_iff {v : ι → S⟦X⟧} :
+    v ∈ (X : S⟦X⟧) • (⊤ : Submodule S⟦X⟧ (ι → S⟦X⟧)) ↔ ∀ i, constantCoeff (v i) = 0 := by
+  rw [Submodule.mem_smul_pointwise_iff_exists]
+  constructor
+  · rintro ⟨w, -, rfl⟩ i
+    simp
+  · intro h
+    choose w hw using fun i ↦ X_dvd_iff.mpr (h i)
+    exact ⟨w, trivial, funext fun i ↦ (hw i).symm⟩
+
+variable (S ι) in
+/-- The reduction `S⟦X⟧ ^ ι ⧸ X S⟦X⟧ ^ ι` is `S ^ ι`, by taking constant coefficients. -/
+noncomputable def quotSMulTopXPiEquiv : QuotSMulTop (X : S⟦X⟧) (ι → S⟦X⟧) ≃ₗ[S] (ι → S) :=
+  let φ : (ι → S⟦X⟧) →ₗ[S] (ι → S) := LinearMap.pi fun i ↦ coeff 0 ∘ₗ LinearMap.proj i
+  have hφ : Function.Surjective φ := fun v ↦ ⟨fun i ↦ C (v i), funext fun i ↦ by simp [φ]⟩
+  (Submodule.Quotient.restrictScalarsEquiv S _).symm ≪≫ₗ
+    Submodule.quotEquivOfEq _ (LinearMap.ker φ)
+      (by ext v; simp [φ, mem_X_smul_top_pi_iff, funext_iff]) ≪≫ₗ
+    φ.quotKerEquivOfSurjective hφ
+
+/-- `PowerSeries.quotSMulTopXPiEquiv` sends the class of a family of power series to its constant
+coefficients. -/
+@[simp]
+theorem quotSMulTopXPiEquiv_mk (v : ι → S⟦X⟧) :
+    quotSMulTopXPiEquiv S ι (Submodule.Quotient.mk v) = fun i ↦ constantCoeff (v i) := by
+  simp only [quotSMulTopXPiEquiv, LinearEquiv.trans_apply,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.quotEquivOfEq_mk]
+  exact (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ v).trans (funext fun i ↦ by simp)
+
+/-- The inverse of `PowerSeries.quotSMulTopXPiEquiv` sends `v` to the class of the family of
+constant power series `C (v i)`. -/
+@[simp]
+theorem quotSMulTopXPiEquiv_symm_apply (v : ι → S) :
+    (quotSMulTopXPiEquiv S ι).symm v = Submodule.Quotient.mk fun i ↦ C (v i) := by
+  simp [LinearEquiv.symm_apply_eq]
+
+end Pi
 
 end Coinvariants
 
