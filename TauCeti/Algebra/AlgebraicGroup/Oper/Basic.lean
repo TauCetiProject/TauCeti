@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.TwoWeylCocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
+import TauCeti.Algebra.Module.LinearMap.End
 
 /-!
 # The oper condition on the trivial torsor
@@ -40,13 +41,14 @@ _symbol_ of `A` here. It is uniquely determined by `A`, over an arbitrary coeffi
 * `TauCeti.HasOperSymbol`: the relation `A ∈ ∑ᵢ ψᵢ fᵢ + 𝔟 ⊗ B`.
 * `TauCeti.HasOperSymbol.unique`: the symbol is determined by the connection.
 * `TauCeti.IsOper`: the oper condition on a connection on the trivial torsor.
-* `TauCeti.isOper_iff_of_frame`: the oper condition does not depend on the generators `fᵢ`.
+* `TauCeti.isOper_congr_frame`: the oper condition does not depend on the generators `fᵢ`.
 * `TauCeti.HasOperSymbol.mapValue` and `TauCeti.IsOper.mapValue`: change of the coefficient algebra.
 
 ## References
 
 * E. Frenkel, *Langlands Correspondence for Loop Groups*, Cambridge Studies in Advanced
-  Mathematics 103 (2007), §4.2.1.
+  Mathematics 103 (2007), §4.2.1 for the oper condition and §4.2.2, equation (4.2-1), for its form
+  on a trivialized torsor.
 * A. Beilinson, V. Drinfeld, *Opers*, [arXiv:math/0501398](https://arxiv.org/abs/math/0501398),
   §1.
 -/
@@ -98,7 +100,7 @@ theorem mapValue_negSimpleTangent {C : Type*} [CommRing C] [Algebra R C] (φ : B
     negSimpleTangent_apply]
   simp
 
-variable [Finite ι] [P.IsReduced]
+variable [Finite ι]
 
 /-- The coefficient of `fᵢ` is a linear functional on the Lie algebra which vanishes on the other
 `fⱼ` and on the filtration step of nonnegative weights of `2ρ^∨`: compose the projection onto
@@ -189,7 +191,7 @@ theorem hasOperSymbol_iff {ψ : b.support → B} :
 
 /-- **The oper condition on the trivial torsor.** The connection `D + A` with its constant
 `𝔟`-reduction is an oper when `A = ∑ᵢ ψᵢ fᵢ + v` with every `ψᵢ` a unit of `B` and `v ∈ 𝔟 ⊗ B`.
-The choice of the generators `fᵢ` does not matter, see `TauCeti.isOper_iff_of_frame`. -/
+The choice of the generators `fᵢ` does not matter, see `TauCeti.isOper_congr_frame`. -/
 def IsOper (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) : Prop :=
   ∃ ψ : b.support → Bˣ, HasOperSymbol e A fun i ↦ ψ i
 
@@ -242,21 +244,17 @@ theorem HasOperSymbol.change_frame {e' : ∀ i : b.support,
 variable (e) in
 /-- **The oper condition does not depend on the choice of the generators `fᵢ`** of the weight spaces
 `𝔤_{-αᵢ}`: two choices differ by units of `R`. -/
-theorem isOper_iff_of_frame (e' : ∀ i : b.support,
+theorem isOper_congr_frame (e' : ∀ i : b.support,
     R ≃ₗ[R] Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i)))) :
     IsOper e A ↔ IsOper e' A := by
   suffices h : ∀ e e' : ∀ i : b.support,
       R ≃ₗ[R] Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i))),
       IsOper e A → IsOper e' A from ⟨h e e', h e' e⟩
   rintro e e' ⟨ψ, h⟩
-  have hu (i : b.support) : IsUnit ((e' i).symm (e i 1)) := by
-    refine IsUnit.of_mul_eq_one ((e i).symm (e' i 1)) ?_
-    rw [← smul_eq_mul, ← map_smul, ← map_smul, smul_eq_mul, mul_one, LinearEquiv.apply_symm_apply,
-      LinearEquiv.symm_apply_apply]
+  have hu (i : b.support) : IsUnit ((e' i).symm (e i 1)) :=
+    ((e i).trans (e' i).symm).isUnit_apply_one
   refine ⟨fun i ↦ ψ i * Units.map (algebraMap R B) (hu i).unit, ?_⟩
   simpa using h.change_frame (e' := e')
-
-variable [P.IsReduced]
 
 /-- **The symbol of a tangent vector is unique.** -/
 theorem HasOperSymbol.unique {ψ ψ' : b.support → B} (h : HasOperSymbol e A ψ)

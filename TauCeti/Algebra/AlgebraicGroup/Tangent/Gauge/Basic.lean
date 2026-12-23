@@ -277,20 +277,27 @@ theorem pointRightLogDeriv_inv (g : WithConv (H →ₐ[R] B)) :
 theorem pointRightLogDeriv_mem_lieSubalgebra {I : HopfIdeal R H} {g : WithConv (H →ₐ[R] B)}
     (hg : ∀ x ∈ I, g.ofConv x = 0) :
     D.pointRightLogDeriv g ∈ I.lieSubalgebra (B := B) := by
+  -- The point `g` is the image of a point `g'` of the subgroup, whose coordinate ring is `H ⧸ I`.
+  let q := (CommHopfAlgCat.mkQuotient (.of R H) I).hom
+  obtain ⟨g', rfl⟩ : ∃ g' : WithConv (H ⧸ I.toIdeal →ₐ[R] B), BialgHom.mapDomain q g' = g := by
+    rw [← CommHopfAlgCat.coe_quotientPointsHom (.of R H) I (.of R B)]
+    exact ⟨_, CommHopfAlgCat.quotientPointsHom_liftQuotientPoint (.of R H) I (.of R B) g hg⟩
   rw [HopfIdeal.mem_lieSubalgebra_iff]
   intro x hx
-  -- Both convolution factors `D ∘ g` and `g⁻¹` factor through the quotient bialgebra `H ⧸ I`.
-  let q := _root_.Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal
-  let k : H ⧸ I.toIdeal →ₐ[R] B := Ideal.Quotient.liftₐ I.toIdeal g.ofConv hg
-  let k' : H ⧸ I.toIdeal →ₐ[R] B := Ideal.Quotient.liftₐ I.toIdeal (g⁻¹).ofConv
-    fun y hy ↦ by simp [hg _ (I.antipode_mem hy)]
   have h := LinearMap.congr_fun (LinearMap.convMul_comp_coalgHom_distrib
-    (toConv ((D : B →ₗ[R] B) ∘ₗ k.toLinearMap)) (toConv k'.toLinearMap) q.toCoalgHom) x
-  have hk : ((D : B →ₗ[R] B) ∘ₗ k.toLinearMap) ∘ₗ q.toCoalgHom.toLinearMap =
-      (D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap := LinearMap.ext fun _ ↦ rfl
-  have hk' : k'.toLinearMap ∘ₗ q.toCoalgHom.toLinearMap = (g⁻¹).ofConv.toLinearMap :=
-    LinearMap.ext fun _ ↦ rfl
-  have hqx : q.toCoalgHom.toLinearMap x = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hx
+    (toConv ((D : B →ₗ[R] B) ∘ₗ g'.ofConv.toLinearMap)) (toConv (g'⁻¹).ofConv.toLinearMap)
+    q.toCoalgHom) x
+  have hk : ((D : B →ₗ[R] B) ∘ₗ g'.ofConv.toLinearMap) ∘ₗ q.toCoalgHom.toLinearMap =
+      (D : B →ₗ[R] B) ∘ₗ (BialgHom.mapDomain q g').ofConv.toLinearMap := by
+    ext y
+    simp
+  have hk' : (g'⁻¹).ofConv.toLinearMap ∘ₗ q.toCoalgHom.toLinearMap =
+      ((BialgHom.mapDomain q g')⁻¹).ofConv.toLinearMap := by
+    rw [← map_inv]
+    ext y
+    simp
+  have hqx : q.toCoalgHom.toLinearMap x = 0 :=
+    (CommHopfAlgCat.mkQuotient_apply (.of R H) I x).trans (Ideal.Quotient.eq_zero_iff_mem.mpr hx)
   apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
   rw [ofConv_toConv, ofConv_toConv, hk, hk', LinearMap.comp_apply, hqx, map_zero] at h
   rw [algEquivSelf_pointRightLogDeriv_apply, map_zero, ← h]

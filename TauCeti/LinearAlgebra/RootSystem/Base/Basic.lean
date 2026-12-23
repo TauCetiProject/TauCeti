@@ -145,8 +145,8 @@ end Base
 /-- **Characters of the root lattice are prescribed freely on the simple roots.** If the roots span
 the lattice `M` over `ℤ`, then a homomorphism from `M` to a commutative group is determined by its
 values on the simple roots, and these values can be arbitrary. -/
-theorem Base.existsUnique_monoidHom_apply_ofAdd_root {ι R M N G : Type*} [Finite ι] [CommRing R]
-    [CharZero R] [IsDomain R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+theorem Base.existsUnique_monoidHom_apply_ofAdd_root {ι R M N G : Type*} [CommRing R]
+    [CharZero R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     [CommGroup G] {P : RootPairing ι R M N} (b : P.Base) (hspan : P.rootSpan ℤ = ⊤)
     (ψ : b.support → G) :
     ∃! χ : Multiplicative M →* G, ∀ i : b.support, χ (Multiplicative.ofAdd (P.root i)) = ψ i := by

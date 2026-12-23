@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # Dynamic subgroups of the cocharacter `2ρ^∨`
@@ -47,6 +48,10 @@ Borel subgroup is made here. None of them needs a field, smoothness or reductivi
   `Lie P_G(2ρ^∨)` is the trivial weight space plus the positive root spaces.
 * `BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_toSubmodule`:
   `Lie Z_G(2ρ^∨)` is the trivial weight space.
+* `BialgHom.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_pairing_eq_neg_one` and
+  `BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_pairing_eq_neg_one`: the weight `-1` of
+  `2ρ^∨` does not occur when all nontrivial adjoint weights are roots, nor when the roots span the
+  character lattice.
 
 ## References
 
@@ -146,6 +151,48 @@ theorem lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_twoWeylCocharacter_
   simp_rw [P.pairing_ofAdd_root_twoWeylCocharacter_nonneg_iff b, le_refl, iSup_true]
 
 end Tangent
+
+/-! ### The weight `-1` of `2ρ^∨` -/
+
+section NegOne
+
+variable {R : Type u} {H : Type u} {ι : Type v} {M : Type w} {N : Type x} [CommRing R]
+  [CommRing H] [HopfAlgebra R H] [AddCommGroup M] [AddCommGroup N]
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+  (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M))
+  [Finite ι] {P : RootDatum ι M N} (b : P.Base)
+
+variable {π b} in
+/-- If every nontrivial adjoint weight is a root, then the weight space of a character pairing to
+`-1` with `2ρ^∨` vanishes: roots pair evenly with `2ρ^∨`. -/
+theorem adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_pairing_eq_neg_one
+    (hroots : Derivation.nontrivialAdjointWeights π ⊆
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) {χ : Multiplicative M}
+    (hχ : DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1) :
+    Derivation.adjointWeightSpace π χ = ⊥ := by
+  have := b.isReduced
+  refine Derivation.adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights ?_ fun h ↦ ?_
+  · rintro rfl
+    simp at hχ
+  · obtain ⟨i, rfl⟩ := hroots h
+    rw [P.pairing_ofAdd_root_twoWeylCocharacter] at hχ
+    omega
+
+variable {b} in
+/-- If the roots span the character lattice, then the weight space of a character pairing to `-1`
+with `2ρ^∨` vanishes: there is no such character, because `2ρ^∨` pairs evenly with the root
+lattice. -/
+theorem adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_pairing_eq_neg_one
+    (hspan : P.rootSpan ℤ = ⊤) {χ : Multiplicative M}
+    (hχ : DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1) :
+    Derivation.adjointWeightSpace π χ = ⊥ := by
+  have h := P.even_pairing_ofAdd_twoWeylCocharacter_of_mem_rootSpan b
+    (hspan ▸ Submodule.mem_top (x := χ.toAdd))
+  rw [ofAdd_toAdd, hχ] at h
+  exact absurd h (by decide)
+
+end NegOne
 
 section LeviTangent
 

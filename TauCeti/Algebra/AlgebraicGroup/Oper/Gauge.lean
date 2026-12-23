@@ -26,8 +26,10 @@ This file computes the effect of such a gauge transformation on the symbol `ψ` 
 
 The last condition holds when every nontrivial adjoint weight is a root, and also when the roots
 span the character lattice of `T`, because then `2ρ^∨` pairs evenly with all adjoint weights or with
-all characters respectively. Without it `N` can move the `fᵢ`, of weight `-2`, into weight `-1`, which
-does not belong to `𝔟`.
+all characters respectively
+(`BialgHom.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_pairing_eq_neg_one` and
+`BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_pairing_eq_neg_one`). Without it `N` can
+move the `fᵢ`, of weight `-2`, into weight `-1`, which does not belong to `𝔟`.
 
 The logarithmic derivative occurring in the gauge action does not contribute, because it lies in
 `𝔟 ⊗ B`. So the oper condition is invariant under `T(B) N(B)`. Neither the base ring nor the
@@ -40,14 +42,13 @@ coefficient algebra needs to be reduced, and the torus need not be a closed subg
   `P_G(2ρ^∨)` is that of the adjoint transform of `∑ᵢ ψᵢ fᵢ`.
 * `TauCeti.HasOperSymbol.pointGauge_mapDomain`: the action of the torus on symbols.
 * `TauCeti.HasOperSymbol.pointGauge_of_mem_unipotent`: the unipotent part acts trivially on symbols.
-* `TauCeti.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset` and
-  `TauCeti.adjointWeightSpace_eq_bot_of_rootSpan_eq_top`: two situations without weight `-1`.
 * `TauCeti.isOper_pointGauge_iff_of_mem`: the oper condition is gauge invariant.
 
 ## References
 
 * E. Frenkel, *Langlands Correspondence for Loop Groups*, Cambridge Studies in Advanced
-  Mathematics 103 (2007), §4.2.1.
+  Mathematics 103 (2007), §4.2.2, equation (4.2-1) and the discussion of the torus action before
+  equation (4.2-2).
 -/
 
 public section
@@ -110,8 +111,7 @@ theorem operGaugeGroup_le_comap {C : Type*} [CommRing C] [Algebra R C] (φ : B �
   obtain ⟨t, u, hu, rfl⟩ := mem_operGaugeGroup_iff.mp hg
   refine mem_operGaugeGroup_iff.mpr ⟨AlgHom.mapValue φ t, AlgHom.mapValue φ u,
     Cocharacter.unipotent_le_comap φ hu, ?_⟩
-  rw [map_mul]
-  exact congrArg (· * _) (ofConv_injective (AlgHom.ext fun x ↦ by simp))
+  rw [map_mul, BialgHom.mapDomain_mapValue_apply]
 
 end GaugeGroup
 
@@ -126,16 +126,6 @@ variable {R H : Type u} {ι : Type v} {M : Type w} {N : Type x} [CommRing R]
     R ≃ₗ[R] Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i)))}
   {A : Derivation R H (Bialgebra.CounitAlgebra R H B)}
 
-/-- The adjoint action of a point of `G(B)` on tangent vectors, read in `B ⊗[R] 𝔤`. -/
-private theorem adDerivation_symm_tangentScalarExtensionEquiv (g : WithConv (H →ₐ[R] B))
-    (x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    Derivation.adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g)
-        (Derivation.tangentScalarExtensionEquiv x) =
-      Derivation.tangentScalarExtensionEquiv (Comodule.endOfPoint
-        (Module.Dual R (Bialgebra.CotangentSpace R H)) g.ofConv x) := by
-  rw [← Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm]
-  exact (Derivation.tangentScalarExtensionEquiv_adjointComodule_endOfPoint (.of R B) g x).symm
-
 variable (e) in
 /-- **The adjoint action of the torus on `∑ᵢ ψᵢ fᵢ`** multiplies `ψᵢ` by `αᵢ(t)⁻¹`, as `fᵢ` has
 weight `-αᵢ`. -/
@@ -147,7 +137,7 @@ theorem adDerivation_mapDomain_negSimpleTangent
         ((DiagonalizableGroup.charOfPoint t.ofConv (Multiplicative.ofAdd (P.root i)))⁻¹ : Bˣ) *
           ψ i := by
   rw [negSimpleTangent_apply, negSimpleTangent_apply,
-    adDerivation_symm_tangentScalarExtensionEquiv, map_sum]
+    Derivation.adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv, map_sum]
   refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)
   rw [BialgHom.mapDomain_apply, ofConv_toConv,
     Derivation.endOfPoint_tmul_of_mem_adjointWeightSpace π _ _ (e i 1).property, mul_comm,
@@ -183,34 +173,6 @@ theorem HasOperSymbol.pointGauge_mapDomain {ψ : b.support → B} (h : HasOperSy
 
 section Unipotent
 
-variable [P.IsReduced]
-
-/-- If every nontrivial adjoint weight is a root, then no adjoint weight pairs to `-1` with
-`2ρ^∨`. -/
-theorem adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset
-    (hroots : Derivation.nontrivialAdjointWeights π ⊆
-      Set.range fun i ↦ Multiplicative.ofAdd (P.root i))
-    {χ : Multiplicative M}
-    (hχ : DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1) :
-    Derivation.adjointWeightSpace π χ = ⊥ := by
-  refine Derivation.adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights ?_ fun h ↦ ?_
-  · rintro rfl
-    simp at hχ
-  · obtain ⟨i, rfl⟩ := hroots h
-    rw [P.pairing_ofAdd_root_twoWeylCocharacter] at hχ
-    omega
-
-variable (π) in
-/-- If the roots span the character lattice, then no adjoint weight pairs to `-1` with `2ρ^∨`. -/
-theorem adjointWeightSpace_eq_bot_of_rootSpan_eq_top (hspan : P.rootSpan ℤ = ⊤)
-    {χ : Multiplicative M}
-    (hχ : DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1) :
-    Derivation.adjointWeightSpace π χ = ⊥ := by
-  have h := P.even_pairing_ofAdd_twoWeylCocharacter_of_mem_rootSpan b
-    (hspan ▸ Submodule.mem_top (x := χ.toAdd))
-  rw [ofAdd_toAdd, hχ] at h
-  exact absurd h (by decide)
-
 variable (hodd : ∀ χ : Multiplicative M,
   DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1 →
     Derivation.adjointWeightSpace π χ = ⊥)
@@ -218,8 +180,8 @@ include hodd
 
 /-- **A gauge transformation by a point of the unipotent subgroup `U_G(2ρ^∨)` does not change the
 symbol**, when no adjoint weight pairs to `-1` with `2ρ^∨`. For that hypothesis see
-`TauCeti.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset` and
-`TauCeti.adjointWeightSpace_eq_bot_of_rootSpan_eq_top`. -/
+`BialgHom.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_pairing_eq_neg_one` and
+`BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_pairing_eq_neg_one`. -/
 theorem HasOperSymbol.pointGauge_of_mem_unipotent {ψ : b.support → B} (h : HasOperSymbol e A ψ)
     {g : WithConv (H →ₐ[R] B)}
     (hg : g ∈ Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b))) :
@@ -242,8 +204,9 @@ theorem HasOperSymbol.pointGauge_of_mem_unipotent {ψ : b.support → B} (h : Ha
     rw [BialgHom.cocharacterWeightSpace_cocharacter]
     exact iSup₂_eq_bot.mpr fun χ hχ ↦
       (Derivation.adjointWeightSpace_eq_weightSpace π χ).symm.trans (hodd χ hχ)
-  rw [hasOperSymbol_iff, negSimpleTangent_apply, adDerivation_symm_tangentScalarExtensionEquiv,
-    ← map_sub, BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff,
+  rw [hasOperSymbol_iff, negSimpleTangent_apply,
+    Derivation.adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv, ← map_sub,
+    BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff,
     BialgHom.mem_baseChange_weightFiltration_iff]
   intro n hn
   rw [map_sub, sub_eq_zero]

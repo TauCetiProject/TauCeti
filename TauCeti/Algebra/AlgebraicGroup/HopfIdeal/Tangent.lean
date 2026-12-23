@@ -271,15 +271,12 @@ theorem adDerivation_mem_lieSubalgebra (I : HopfIdeal R H)
     Derivation.adDerivation B g d ∈ I.lieSubalgebra (B := B) := by
   rw [lieSubalgebra, LieHom.mem_range] at hd ⊢
   obtain ⟨d', rfl⟩ := hd
-  let g' : WithConv ((H ⧸ I.toIdeal) →ₐ[R] Bialgebra.CounitAlgebra R H B) :=
-    WithConv.toConv (Ideal.Quotient.liftₐ I.toIdeal g.ofConv hg)
-  have hg' : BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom I.toIdeal) g' = g := by
-    rw [BialgHom.mapDomain_apply]
-    exact WithConv.ofConv_injective (Ideal.Quotient.liftₐ_comp I.toIdeal g.ofConv hg)
+  obtain ⟨g', rfl⟩ : ∃ g' : WithConv ((H ⧸ I.toIdeal) →ₐ[R] Bialgebra.CounitAlgebra R H B),
+      BialgHom.mapDomain (CommHopfAlgCat.mkQuotient (.of R H) I).hom g' = g := by
+    rw [← CommHopfAlgCat.coe_quotientPointsHom (.of R H) I (.of R _)]
+    exact ⟨_, CommHopfAlgCat.quotientPointsHom_liftQuotientPoint (.of R H) I (.of R _) g hg⟩
   -- The two copies of the coefficient ring `B` carry the same `R`-algebra structure.
-  exact ⟨Derivation.adDerivation B (A := H ⧸ I.toIdeal) g' d',
-    (quotientLieHom_adDerivation I g' d').trans
-      (congrArg (fun z ↦ Derivation.adDerivation B z (quotientLieHom I d')) hg')⟩
+  exact ⟨Derivation.adDerivation B (A := H ⧸ I.toIdeal) g' d', quotientLieHom_adDerivation I g' d'⟩
 
 /-- Changing coefficients along a linear map preserves the tangent Lie algebra of a closed
 subgroup. For instance a `ℚ`-linear form `ℝ → ℚ` turns a real tangent vector of a closed subgroup

@@ -200,6 +200,20 @@ theorem tangentScalarExtensionEquiv_coeff_conjugationAlgHom (l : H →ₐc[R] La
     | add v w _ _ hv hw =>
       simp only [TensorProduct.tmul_add, map_add, _root_.add_apply, hv, hw]
 
+/-- The `n`th conjugation coefficients of a `B`-valued tangent vector all vanish exactly when its
+component of weight `n` does. -/
+private theorem forall_tangentScalarExtensionEquiv_coeff_conjugationAlgHom_eq_zero_iff
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)} {n : ℤ} :
+    (∀ h, Derivation.tangentScalarExtensionEquiv x
+        ((Cocharacter.conjugationAlgHom l h).coeff n) = 0) ↔
+      (l.cocharacterWeightProj (Module.Dual R (Bialgebra.CotangentSpace R H)) n).baseChange B x =
+        0 := by
+  simp only [tangentScalarExtensionEquiv_coeff_conjugationAlgHom]
+  refine ⟨fun h ↦ Derivation.tangentScalarExtensionEquiv.injective (Derivation.ext fun y ↦ ?_),
+    fun h y ↦ by rw [h, map_zero, _root_.zero_apply]⟩
+  rw [h y, map_zero, _root_.zero_apply]
+
 /-- **The Lie algebra of the dynamic parabolic subgroup over any coefficient algebra** `B` is the
 scalar extension to `B` of the filtration step of nonnegative weights of the adjoint
 representation. No flatness of `B` is assumed. -/
@@ -209,11 +223,10 @@ theorem tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal
     Derivation.tangentScalarExtensionEquiv x ∈
         (parabolicDefiningHopfIdeal l).lieSubalgebra (B := B) ↔
       x ∈ (l.weightFiltration (Module.Dual R (Bialgebra.CotangentSpace R H)) 0).baseChange B := by
-  rw [mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff, mem_baseChange_weightFiltration_iff]
-  simp only [tangentScalarExtensionEquiv_coeff_conjugationAlgHom]
-  refine ⟨fun h n hn ↦ ?_, fun h y n hn ↦ by rw [h n hn, map_zero, _root_.zero_apply]⟩
-  exact Derivation.tangentScalarExtensionEquiv.injective
-    (Derivation.ext fun y ↦ by rw [h y n hn, map_zero, _root_.zero_apply])
+  rw [mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff, mem_baseChange_weightFiltration_iff,
+    forall_comm]
+  simp only [forall_comm (α := H),
+    forall_tangentScalarExtensionEquiv_coeff_conjugationAlgHom_eq_zero_iff]
 
 /-- **The Lie algebra of the dynamic unipotent subgroup over any coefficient algebra** `B` is the
 scalar extension to `B` of the filtration step of positive weights of the adjoint representation.
@@ -224,12 +237,11 @@ theorem tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal
     Derivation.tangentScalarExtensionEquiv x ∈
         l.unipotentDefiningHopfIdeal.lieSubalgebra (B := B) ↔
       x ∈ (l.weightFiltration (Module.Dual R (Bialgebra.CotangentSpace R H)) 1).baseChange B := by
-  rw [mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff, mem_baseChange_weightFiltration_iff]
   have hlt (n : ℤ) : n < 1 ↔ n ≤ 0 := Int.lt_add_one_iff (b := 0)
-  simp only [tangentScalarExtensionEquiv_coeff_conjugationAlgHom, hlt]
-  refine ⟨fun h n hn ↦ ?_, fun h y n hn ↦ by rw [h n hn, map_zero, _root_.zero_apply]⟩
-  exact Derivation.tangentScalarExtensionEquiv.injective
-    (Derivation.ext fun y ↦ by rw [h y n hn, map_zero, _root_.zero_apply])
+  rw [mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff, mem_baseChange_weightFiltration_iff,
+    forall_comm]
+  simp only [forall_comm (α := H), hlt,
+    forall_tangentScalarExtensionEquiv_coeff_conjugationAlgHom_eq_zero_iff]
 
 end ScalarExtension
 

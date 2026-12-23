@@ -29,25 +29,25 @@ solution `t`. Consequently:
   modulo `T(B) N(B)` are the same as normalized opers modulo `N(B)`.
 
 In general the normalizing points are the solutions of `αᵢ(t) = ψᵢ`
-(`TauCeti.HasOperSymbol.pointGauge_mapDomain_one_iff`), which need not exist and need not be unique.
-For `SL₂` there is one simple root `α`, with `α(t) = t²`, and the equation asks for a square root
+(`TauCeti.HasOperSymbol.hasOperSymbol_one_pointGauge_mapDomain_iff`), which need not exist and need
+not be unique. For `SL₂` there is one simple root `α`, with `α(t) = t²`, and the equation asks for a square root
 of `ψ`.
 
 ## Main results
 
-* `TauCeti.HasOperSymbol.pointGauge_mapDomain_one_iff`: when a point of the torus normalizes a
-  connection.
+* `TauCeti.HasOperSymbol.hasOperSymbol_one_pointGauge_mapDomain_iff`: when a point of the torus
+  normalizes a connection.
 * `TauCeti.IsOper.existsUnique_hasOperSymbol_one`: for an adjoint root datum, exactly one point of
   the torus normalizes an oper.
-* `TauCeti.HasOperSymbol.pointGauge_one_iff_mem_unipotent`: the gauge transformations between
-  normalized connections are the unipotent ones.
+* `TauCeti.HasOperSymbol.hasOperSymbol_one_pointGauge_iff_mem_unipotent`: the gauge
+  transformations between normalized connections are the unipotent ones.
 * `TauCeti.exists_pointGauge_eq_iff_of_hasOperSymbol_one`: gauge equivalence of normalized
   connections is gauge equivalence under `N(B)`.
 
 ## References
 
 * E. Frenkel, *Langlands Correspondence for Loop Groups*, Cambridge Studies in Advanced
-  Mathematics 103 (2007), §4.2.1, equations (4.2-1) and (4.2-2).
+  Mathematics 103 (2007), §4.2.2, equations (4.2-1) and (4.2-2).
 -/
 
 public section
@@ -63,7 +63,7 @@ variable {R H : Type u} {ι : Type v} {M : Type w} {N : Type x} [CommRing R]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
   {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)}
-  [Finite ι] {P : RootDatum ι M N} [P.IsReduced] {b : P.Base}
+  [Finite ι] {P : RootDatum ι M N} {b : P.Base}
   {B : Type*} [CommRing B] [Algebra R B] (D : Derivation R B B)
   {e : ∀ i : b.support,
     R ≃ₗ[R] Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i)))}
@@ -71,7 +71,7 @@ variable {R H : Type u} {ι : Type v} {M : Type w} {N : Type x} [CommRing R]
 
 /-- A point `t` of the torus normalizes a connection with symbol `ψ` exactly when `αᵢ(t) = ψᵢ` for
 every simple root `αᵢ`. The root datum need not be adjoint. -/
-theorem HasOperSymbol.pointGauge_mapDomain_one_iff {ψ : b.support → B}
+theorem HasOperSymbol.hasOperSymbol_one_pointGauge_mapDomain_iff {ψ : b.support → B}
     (h : HasOperSymbol e A ψ) (t : WithConv (MonoidAlgebra R (Multiplicative M) →ₐ[R] B)) :
     HasOperSymbol e (D.pointGauge (BialgHom.mapDomain π t) A) 1 ↔
       ∀ i : b.support,
@@ -93,7 +93,7 @@ theorem IsOper.existsUnique_hasOperSymbol_one (hspan : P.rootSpan ℤ = ⊤) (h 
     ∃! t : WithConv (MonoidAlgebra R (Multiplicative M) →ₐ[R] B),
       HasOperSymbol e (D.pointGauge (BialgHom.mapDomain π t) A) 1 := by
   obtain ⟨ψ, hψ⟩ := (isOper_iff e).mp h
-  simp only [hψ.pointGauge_mapDomain_one_iff D, Units.val_inj,
+  simp only [hψ.hasOperSymbol_one_pointGauge_mapDomain_iff D, Units.val_inj,
     ← DiagonalizableGroup.pointsMulEquiv_apply]
   obtain ⟨χ, hχ, huniq⟩ := b.existsUnique_monoidHom_apply_ofAdd_root hspan ψ
   let f := DiagonalizableGroup.pointsMulEquiv (R := R) (A := B) (G := Multiplicative M)
@@ -103,13 +103,13 @@ theorem IsOper.existsUnique_hasOperSymbol_one (hspan : P.rootSpan ℤ = ⊤) (h 
 /-- **The gauge transformations between normalized connections are unipotent**, for an adjoint root
 datum: an element of `T(B) N(B)` carries a given normalized connection to a normalized one exactly
 when it lies in `N(B) = U_G(2ρ^∨)(B)`. -/
-theorem HasOperSymbol.pointGauge_one_iff_mem_unipotent (hspan : P.rootSpan ℤ = ⊤)
+theorem HasOperSymbol.hasOperSymbol_one_pointGauge_iff_mem_unipotent (hspan : P.rootSpan ℤ = ⊤)
     (h : HasOperSymbol e A 1) {g : WithConv (H →ₐ[R] B)}
     (hg : g ∈ operGaugeGroup π b B) :
     HasOperSymbol e (D.pointGauge g A) 1 ↔
       g ∈ Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)) := by
-  have hodd (χ : Multiplicative M) := adjointWeightSpace_eq_bot_of_rootSpan_eq_top π (b := b) hspan
-    (χ := χ)
+  have hodd (χ : Multiplicative M) :=
+    π.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_pairing_eq_neg_one (b := b) hspan (χ := χ)
   refine ⟨fun h1 ↦ ?_, h.pointGauge_of_mem_unipotent D hodd⟩
   obtain ⟨t, u, hu, rfl⟩ := mem_operGaugeGroup_iff.mp hg
   have hA := h.pointGauge_of_mem_unipotent D hodd hu
@@ -130,6 +130,6 @@ theorem exists_pointGauge_eq_iff_of_hasOperSymbol_one (hspan : P.rootSpan ℤ = 
         D.pointGauge u A = A' := by
   refine ⟨?_, fun ⟨u, hu, hA⟩ ↦ ⟨u, unipotent_le_operGaugeGroup hu, hA⟩⟩
   rintro ⟨g, hg, rfl⟩
-  exact ⟨g, (h.pointGauge_one_iff_mem_unipotent D hspan hg).mp h', rfl⟩
+  exact ⟨g, (h.hasOperSymbol_one_pointGauge_iff_mem_unipotent D hspan hg).mp h', rfl⟩
 
 end TauCeti

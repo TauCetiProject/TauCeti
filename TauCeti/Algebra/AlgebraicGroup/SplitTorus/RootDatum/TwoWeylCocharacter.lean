@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
@@ -103,18 +104,22 @@ theorem pairing_ofAdd_root_twoWeylCocharacter (i : ι) :
   -- The pairing of `P.root i` in `P` is the coroot functional of the index `i` in `P.flip`.
   exact coroot'_twoWeylVector_eq_two_mul_height_flip P.flip b.flip i
 
+omit [P.IsReduced] in
 /-- **The negative of a simple root pairs with `2ρ^∨` to `-2`.** -/
 theorem pairing_ofAdd_neg_root_twoWeylCocharacter_of_mem_support {i : ι} (hi : i ∈ b.support) :
     DiagonalizableGroup.pairing (Multiplicative.ofAdd (-(P.root i))) (P.twoWeylCocharacter b) =
       -2 := by
+  have := b.isReduced
   rw [ofAdd_neg, ← zpow_neg_one, DiagonalizableGroup.pairing_zpow_left,
     pairing_ofAdd_root_twoWeylCocharacter, Base.height_one_of_mem_support hi, mul_one, neg_one_mul]
 
+omit [P.IsReduced] in
 /-- **Every character in the root lattice pairs evenly with `2ρ^∨`**, since every root does. A
 character outside the root lattice can pair to an odd integer, as the fundamental weight of `SL₂`
 does. -/
 theorem even_pairing_ofAdd_twoWeylCocharacter_of_mem_rootSpan {m : M} (hm : m ∈ P.rootSpan ℤ) :
     Even (DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b)) := by
+  have := b.isReduced
   induction hm using Submodule.span_induction with
   | mem _ h =>
     obtain ⟨i, rfl⟩ := h
