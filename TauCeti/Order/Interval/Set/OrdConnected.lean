@@ -50,6 +50,10 @@ a persistence module counts the bars crossing a rectangle.
   function that maps closed intervals `[c, d]` bijectively onto `[f c, f d]` is strictly increasing,
   and the image of a set under it is order-connected iff the set is.
 * `Set.OrdConnected.Ioo_sInf_sSup_subset`: `Ioo (sInf s) (sSup s) ⊆ s`.
+* `Set.OrdConnected.mem_and_add_mem_of_forall_exists`,
+  `Set.OrdConnected.add_mem_of_forall_exists`: translates by `ε` lie in order-connected sets
+  `s` and `t` whose points `x` have points `y` of the other set with `y ≤ x + ε`, or with
+  `x ≤ y + ε`, as stated in each lemma.
 * `Set.encard_mem_mem_notMem_notMem_add`: inclusion–exclusion for the members of a family of
   order-connected sets containing given points `a ≤ b ≤ c ≤ d`.
 -/
@@ -119,6 +123,31 @@ theorem OrdConnected.Ioo_sInf_sSup_subset {α : Type*} [CompleteLinearOrder α] 
   let ⟨_, hy, hyx⟩ := sInf_lt_iff.1 hx.1
   let ⟨_, hz, hxz⟩ := lt_sSup_iff.1 hx.2
   hs.out hy hz ⟨hyx.le, hxz.le⟩
+
+/-- Let `s` and `t` be order-connected, suppose that every `x ∈ s` has some `y ∈ t` with
+`y ≤ x + ε`, and that every `x ∈ t` has some `y ∈ s` with `x ≤ y + ε`. If `x ≤ y`, `x ∈ s` and
+`y + ε ∈ t`, then `y ∈ s` and `x + ε ∈ t`. For sets of reals, this makes the partial identities
+`s_x → t_{x+ε}` between interval modules natural in `x`. -/
+theorem OrdConnected.mem_and_add_mem_of_forall_exists {α : Type*} [Add α] [Preorder α]
+    [AddRightMono α] [AddRightReflectLE α] {s t : Set α} {ε : α} (hs : s.OrdConnected)
+    (ht : t.OrdConnected) (h₁ : ∀ x ∈ s, ∃ y ∈ t, y ≤ x + ε) (h₂ : ∀ x ∈ t, ∃ y ∈ s, x ≤ y + ε)
+    {x y : α} (hxy : x ≤ y) (hx : x ∈ s) (hy : y + ε ∈ t) : y ∈ s ∧ x + ε ∈ t := by
+  obtain ⟨u, hu, hyu⟩ := h₂ _ hy
+  obtain ⟨v, hv, hvx⟩ := h₁ _ hx
+  exact ⟨hs.out hx hu ⟨hxy, (add_le_add_iff_right ε).1 hyu⟩,
+    ht.out hv hy ⟨hvx, (add_le_add_iff_right ε).2 hxy⟩⟩
+
+/-- Let `t` be order-connected, and suppose that every `x ∈ s` has some `y ∈ t` with `y ≤ x + ε`
+and some `z ∈ t` with `x ≤ z + ε`. If `x ∈ s` and `x + ε + ε ∈ s`, then `x + ε ∈ t`. For sets of
+reals, this makes the composite partial identity `s_x → t_{x+ε} → s_{x+2ε}` of interval modules
+the structure map of the interval module of `s`. -/
+theorem OrdConnected.add_mem_of_forall_exists {α : Type*} [Add α] [Preorder α]
+    [AddRightMono α] [AddRightReflectLE α] {s t : Set α} {ε : α} (ht : t.OrdConnected)
+    (h₁ : ∀ x ∈ s, ∃ y ∈ t, y ≤ x + ε) (h₂ : ∀ x ∈ s, ∃ y ∈ t, x ≤ y + ε) {x : α}
+    (hx : x ∈ s) (hx' : x + ε + ε ∈ s) : x + ε ∈ t := by
+  obtain ⟨u, hu, hux⟩ := h₁ _ hx
+  obtain ⟨v, hv, hxv⟩ := h₂ _ hx'
+  exact ht.out hu hv ⟨hux, (add_le_add_iff_right ε).1 hxv⟩
 
 /-- Inclusion–exclusion for a family of order-connected sets and points `a ≤ b ≤ c ≤ d`: the
 members containing `b` and `c` split into those containing `a` and `c`, those containing `b` and
