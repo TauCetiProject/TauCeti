@@ -270,10 +270,14 @@ lemma fromNegativeCyclic_naturality (f : M ⟶ N) :
 variable (C) in
 /-- The projection onto the `u ^ 0`-coefficient as a natural transformation from `CC⁻` to the
 forgetful functor. -/
-@[expose, simps]
 noncomputable def fromNegativeCyclicNatTrans : negativeCyclicFunctor C ⟶ forget C where
   app M := M.fromNegativeCyclic
   naturality _ _ f := fromNegativeCyclic_naturality f
+
+variable (M) in
+@[simp]
+lemma fromNegativeCyclicNatTrans_app :
+    (fromNegativeCyclicNatTrans C).app M = M.fromNegativeCyclic := (rfl)
 
 variable (M) in
 /-- For a mixed complex with `B = 0`, the inclusion of `(M, b)` in `CC⁻(M)` as the

@@ -23,10 +23,9 @@ complexes (`TauCeti.MixedComplex.DerivedCategory`) remembers.
   gives `HC⁻_0 ≠ 0`. So `M` and its underlying `b`-complex with `B = 0` are not isomorphic in the
   derived category: an object is not determined by its `b`-homology.
 * Let `M` be `k` in degrees `0` and `1` with `b` the identity and `B = 0`. Then `M` becomes zero in
-  the derived category, although it is not zero as a mixed complex. Regarded as a complex of mixed
-  complexes concentrated in degree zero, its homology in degree zero is `M`, which is not zero. So
-  the derived category of mixed complexes inverts more than the morphisms of complexes of mixed
-  complexes that induce isomorphisms on homology.
+  the derived category, although it is not zero as a mixed complex: the localization functor `Q`
+  inverts the morphism `0 ⟶ M`. Regarded as complexes of mixed complexes concentrated in degree
+  zero, `0 ⟶ M` is not a quasi-isomorphism, since the homology of the target in degree zero is `M`.
 
 ## References
 
@@ -45,33 +44,16 @@ variable (k : Type) [Ring k]
 /-- In the derived category, `(k, 0, 0)` is the trivial mixed complex on the complex `k`
 concentrated in degree `0`. -/
 noncomputable example
-    [(HomologicalComplex.quasiIso (ModuleCat.{0} k) (ComplexShape.down ℤ)).HasLocalization] :
+    [(HomologicalComplex.quasiIso (ModuleCat.{0} k) (ComplexShape.down ℤ)).HasLocalization]
+    [(quasiIso (ModuleCat.{0} k)).HasLocalization] :
     (Q _).obj (unitMixedComplex k) ≅ (trivialFunctor (ModuleCat.{0} k)).obj
       (HomologicalComplexUpToQuasiIso.Q.obj
         ((HomologicalComplex.single _ (ComplexShape.down ℤ) 0).obj (ModuleCat.of k k))) :=
-  ((trivialFunctorFactors _).app _).symm
-
-lemma isZero_twoTermComplex_X (b : ModuleCat.of k k ⟶ ModuleCat.of k k) {i : ℤ} (h₀ : i ≠ 0)
-    (h₁ : i ≠ 1) : IsZero ((twoTermComplex k b).X i) :=
-  HomologicalComplex.isZero_double_X _ _ _ h₁ h₀
-
-lemma not_isZero_twoTermComplex_X_zero [Nontrivial k] (b : ModuleCat.of k k ⟶ ModuleCat.of k k) :
-    ¬ IsZero ((twoTermComplex k b).X 0) := fun h ↦
-  not_subsingleton k (ModuleCat.isZero_iff_subsingleton.1
-    (h.of_iso (HomologicalComplex.doubleXIso₁ _ _ (by simp)).symm))
+  (Q _).mapIso (eqToIso (unitMixedComplex_eq k)) ≪≫ ((trivialFunctorFactors _).app _).symm
 
 section B
 
-lemma twoTermComplex_zero_d (i j : ℤ) : (twoTermComplex k 0).d i j = 0 := by
-  by_cases h : i = 1 ∧ j = 0
-  · obtain ⟨rfl, rfl⟩ := h
-    simp [HomologicalComplex.double_d]
-  · obtain h | h := not_and_or.1 h
-    · exact HomologicalComplex.double_d_eq_zero₀ _ _ _ _ h
-    · exact HomologicalComplex.double_d_eq_zero₁ _ _ _ _ h
-
 /-- `k` in degrees `0` and `1`, with `b = 0` and `B : M₀ ⟶ M₁` the identity, as a mixed complex. -/
-@[expose]
 noncomputable def connesMixedComplex : TauCeti.MixedComplex (ModuleCat.{0} k) where
   complex := twoTermComplex k 0
   B := twoTermBFamily k 0
@@ -79,9 +61,23 @@ noncomputable def connesMixedComplex : TauCeti.MixedComplex (ModuleCat.{0} k) wh
   B_B := twoTermBFamily_comp_twoTermBFamily k 0
   d_B_add_B_d i := by simp [twoTermComplex_zero_d]
 
+lemma connesMixedComplex_complex : (connesMixedComplex k).complex = twoTermComplex k 0 := (rfl)
+
+/-- The operator `B` of `connesMixedComplex` is the identity `M₀ ⟶ M₁`, up to the identification
+`connesMixedComplex_complex` of the terms. -/
+lemma connesMixedComplex_B (i j : ℤ) :
+    (connesMixedComplex k).B i j = eqToHom (by rw [connesMixedComplex_complex]) ≫
+      twoTermBFamily k 0 i j ≫ eqToHom (by rw [connesMixedComplex_complex]) :=
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
+
 @[simp]
-lemma connesMixedComplex_d (i j : ℤ) : (connesMixedComplex k).complex.d i j = 0 :=
-  twoTermComplex_zero_d k i j
+lemma connesMixedComplex_d (i j : ℤ) : (connesMixedComplex k).complex.d i j = 0 := by
+  rw [connesMixedComplex_complex, twoTermComplex_zero_d]
+
+lemma isZero_connesMixedComplex_X {i : ℤ} (h₀ : i ≠ 0) (h₁ : i ≠ 1) :
+    IsZero ((connesMixedComplex k).complex.X i) := by
+  rw [connesMixedComplex_complex]
+  exact isZero_twoTermComplex_X k 0 h₀ h₁
 
 /-- `HC⁻_0` of `k` in degrees `0` and `1`, with `b = 0` and `B` the identity, vanishes: a cycle of
 degree `0` is `x u ^ 0` with `B x = 0`. -/
@@ -93,20 +89,22 @@ theorem isZero_negativeCyclic_homology_zero_connesMixedComplex :
     rcases i with _ | i
     · -- The `u ^ 1`-coefficient of the boundary of `∑ xᵢ u ^ i` is `B x₀`, as `b = 0`.
       have h := M.negativeCyclic.iCycles_d 0 (-1) =≫ M.negativeCyclicπ (-1) (0 + 1)
-      have : IsIso (M.B (0 + 2 * ((0 : ℕ) : ℤ)) (-1 + 2 * ((0 + 1 : ℕ) : ℤ))) :=
-        isIso_twoTermBFamily k 0 (by simp) (by simp)
+      have : IsIso (M.B (0 + 2 * ((0 : ℕ) : ℤ)) (-1 + 2 * ((0 + 1 : ℕ) : ℤ))) := by
+        have := isIso_twoTermBFamily k 0 (i := 0 + 2 * ((0 : ℕ) : ℤ))
+          (j := -1 + 2 * ((0 + 1 : ℕ) : ℤ)) (by simp) (by simp)
+        rw [connesMixedComplex_B]
+        infer_instance
       rw [Category.assoc, negativeCyclic_d_π_succ, connesMixedComplex_d, comp_zero,
         zero_add (M.negativeCyclicπ 0 0 ≫ _), zero_comp] at h
       rw [zero_comp]
       exact zero_of_comp_mono _ ((Category.assoc _ _ _).trans h)
-    · exact (isZero_twoTermComplex_X k 0 (by omega) (by omega)).eq_of_tgt _ _
+    · exact (isZero_connesMixedComplex_X k (by omega) (by omega)).eq_of_tgt _ _
   exact (IsZero.of_mono_eq_zero _ h).of_epi (M.negativeCyclic.homologyπ 0)
 
 lemma isZero_negativeCyclic_homology_connesMixedComplex {n : ℤ} (hn : 2 ≤ n) :
-    IsZero ((connesMixedComplex k).negativeCyclic.homology n) := by
-  refine ShortComplex.isZero_homology_of_isZero_X₂ _ ((IsZero.iff_id_eq_zero _).2 ?_)
-  exact (connesMixedComplex k).negativeCyclic_hom_ext fun i ↦
-    (isZero_twoTermComplex_X k 0 (by omega) (by omega)).eq_of_tgt _ _
+    IsZero ((connesMixedComplex k).negativeCyclic.homology n) :=
+  ShortComplex.isZero_homology_of_isZero_X₂ _ ((connesMixedComplex k).isZero_negativeCyclic_X
+    fun _ ↦ isZero_connesMixedComplex_X k (by omega) (by omega))
 
 /-- `HC⁻_1` of `k` in degrees `0` and `1`, with `b = 0` and `B` the identity, is `k`. -/
 theorem nonempty_negativeCyclic_homology_one_connesMixedComplex_iso :
@@ -121,7 +119,8 @@ theorem nonempty_negativeCyclic_homology_one_connesMixedComplex_iso :
   have := isIso_of_mono_of_epi (HomologicalComplex.homologyMap M.fromNegativeCyclic 1)
   exact ⟨asIso (HomologicalComplex.homologyMap M.fromNegativeCyclic 1) ≪≫
     (M.complex.XIsoHomologyOfDEqZero 1 (connesMixedComplex_d k _ _)
-      (connesMixedComplex_d k _ _)).symm ≪≫ HomologicalComplex.doubleXIso₀ 0 (by simp)⟩
+      (connesMixedComplex_d k _ _)).symm ≪≫ eqToIso (by rw [connesMixedComplex_complex]) ≪≫
+        HomologicalComplex.doubleXIso₀ _ _⟩
 
 /-- If `B` is replaced by `0`, then `HC⁻_0` is not zero any more. -/
 theorem not_isZero_negativeCyclic_homology_zero_ofComplex [Nontrivial k] :
@@ -130,18 +129,20 @@ theorem not_isZero_negativeCyclic_homology_zero_ofComplex [Nontrivial k] :
   let M := (ofComplex _).obj (twoTermComplex k 0)
   have hM : IsZero (M.complex.homology 0) := by
     rw [IsZero.iff_id_eq_zero, ← HomologicalComplex.homologyMap_id,
-      ← M.toNegativeCyclicOfBEqZero_fromNegativeCyclic fun _ _ ↦ rfl,
+      ← M.toNegativeCyclicOfBEqZero_fromNegativeCyclic (ofComplex_obj_B _),
       HomologicalComplex.homologyMap_comp, h.eq_of_tgt (HomologicalComplex.homologyMap _ 0) 0,
       zero_comp]
   exact not_isZero_twoTermComplex_X_zero k 0 (hM.of_iso (M.complex.XIsoHomologyOfDEqZero 0
     (twoTermComplex_zero_d k _ _) (twoTermComplex_zero_d k _ _)))
 
 /-- The two mixed complexes have the same underlying `b`-complex. -/
-example : (connesMixedComplex k).complex = ((ofComplex _).obj (twoTermComplex k 0)).complex := rfl
+example : (connesMixedComplex k).complex = ((ofComplex _).obj (twoTermComplex k 0)).complex :=
+  connesMixedComplex_complex k
 
 /-- They are not isomorphic in the derived category of mixed complexes, since their negative cyclic
 homology differs: an object of the derived category is not determined by its `b`-homology. -/
-theorem not_nonempty_Q_obj_connesMixedComplex_iso [Nontrivial k] :
+theorem not_nonempty_Q_obj_connesMixedComplex_iso [Nontrivial k]
+    [(quasiIso (ModuleCat.{0} k)).HasLocalization] :
     ¬ Nonempty ((Q _).obj (connesMixedComplex k) ≅
       (Q _).obj ((ofComplex _).obj (twoTermComplex k 0))) := by
   rintro ⟨e⟩
@@ -159,7 +160,8 @@ noncomputable abbrev acyclicMixedComplex : TauCeti.MixedComplex (ModuleCat.{0} k
   (ofComplex _).obj (twoTermComplex k (𝟙 _))
 
 /-- This mixed complex becomes zero in the derived category. -/
-theorem isZero_Q_obj_acyclicMixedComplex : IsZero ((Q _).obj (acyclicMixedComplex k)) := by
+theorem isZero_Q_obj_acyclicMixedComplex [(quasiIso (ModuleCat.{0} k)).HasLocalization] :
+    IsZero ((Q _).obj (acyclicMixedComplex k)) := by
   rw [isZero_Q_obj_iff, ofComplex_obj_complex]
   exact HomologicalComplex.acyclic_double_of_isIso _ _ (by simp)
 

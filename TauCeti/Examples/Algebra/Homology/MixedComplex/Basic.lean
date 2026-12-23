@@ -36,10 +36,12 @@ namespace TauCeti.Examples.MixedComplex
 variable (k : Type) [Ring k]
 
 /-- `k` in degree `0`, with `b = B = 0`, as a mixed complex. -/
-@[expose]
 noncomputable def unitMixedComplex : TauCeti.MixedComplex (ModuleCat.{0} k) :=
   (TauCeti.MixedComplex.ofComplex _).obj
     ((HomologicalComplex.single _ (ComplexShape.down ℤ) 0).obj (ModuleCat.of k k))
+
+lemma unitMixedComplex_eq : unitMixedComplex k = (TauCeti.MixedComplex.ofComplex _).obj
+    ((HomologicalComplex.single _ (ComplexShape.down ℤ) 0).obj (ModuleCat.of k k)) := (rfl)
 
 example : (unitMixedComplex k).complex.X 0 = ModuleCat.of k k :=
   HomologicalComplex.single_obj_X_self _ _ _
@@ -62,6 +64,22 @@ variable (b : ModuleCat.of k k ⟶ ModuleCat.of k k)
 /-- `k` in degrees `1` and `0`, with a given map `b : M₁ ⟶ M₀`. -/
 noncomputable abbrev twoTermComplex : ChainComplex (ModuleCat.{0} k) ℤ :=
   HomologicalComplex.double b (show (ComplexShape.down ℤ).Rel 1 0 by simp)
+
+lemma isZero_twoTermComplex_X {i : ℤ} (h₀ : i ≠ 0) (h₁ : i ≠ 1) :
+    IsZero ((twoTermComplex k b).X i) :=
+  HomologicalComplex.isZero_double_X _ _ _ h₁ h₀
+
+lemma not_isZero_twoTermComplex_X_zero [Nontrivial k] : ¬ IsZero ((twoTermComplex k b).X 0) :=
+  fun h ↦ not_subsingleton k (ModuleCat.isZero_iff_subsingleton.1
+    (h.of_iso (HomologicalComplex.doubleXIso₁ _ _ (by simp)).symm))
+
+lemma twoTermComplex_zero_d (i j : ℤ) : (twoTermComplex k 0).d i j = 0 := by
+  by_cases h : i = 1 ∧ j = 0
+  · obtain ⟨rfl, rfl⟩ := h
+    simp [HomologicalComplex.double_d]
+  · obtain h | h := not_and_or.1 h
+    · exact HomologicalComplex.double_d_eq_zero₀ _ _ _ _ h
+    · exact HomologicalComplex.double_d_eq_zero₁ _ _ _ _ h
 
 /-- The identity `M₀ ⟶ M₁` of the two-term complex. -/
 noncomputable def twoTermB : (twoTermComplex k b).X 0 ⟶ (twoTermComplex k b).X 1 :=
@@ -123,9 +141,6 @@ theorem not_d_B_add_B_d [Nontrivial k] :
   intro h
   have h0 := h 0
   rw [twoTerm_d_B_add_B_d_zero_eq_id] at h0
-  have hX : ¬ IsZero ((twoTermComplex k (𝟙 _)).X 0) := fun hz ↦
-    not_subsingleton k (ModuleCat.isZero_iff_subsingleton.1
-      (hz.of_iso (HomologicalComplex.doubleXIso₁ _ _ (by simp)).symm))
-  exact hX ((IsZero.iff_id_eq_zero _).2 h0)
+  exact not_isZero_twoTermComplex_X_zero k (𝟙 _) ((IsZero.iff_id_eq_zero _).2 h0)
 
 end TauCeti.Examples.MixedComplex

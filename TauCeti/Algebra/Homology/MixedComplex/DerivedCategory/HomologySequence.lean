@@ -8,22 +8,27 @@ module
 public import TauCeti.Algebra.Homology.MixedComplex.DerivedCategory.Totalization
 public import TauCeti.Algebra.Homology.MixedComplex.NegativeCyclic.HomologySequence
 public import TauCeti.Algebra.Homology.MixedComplex.Periodic.Periodicity
-public import TauCeti.Algebra.Homology.MixedComplex.SBI
 
 /-!
 # The SBI sequences on the derived category of mixed complexes
 
 The maps of Connes' `SBI` sequence and of its analogue for negative cyclic homology are natural in
 the mixed complex, so they are natural transformations between functors on the derived category of
-mixed complexes (`TauCeti.MixedComplex.DerivedCategory`). For every object `X` of that category the
-sequences
+mixed complexes (`TauCeti.MixedComplex.DerivedCategory`). Naturality holds for all morphisms of the
+derived category, including those that do not come from a morphism of mixed complexes.
+
+Let `C` be an abelian category with countable coproducts in which colimits indexed by `ℕ` are exact.
+For every object `X` of the derived category of mixed complexes in `C`, the sequence
 
 * `⋯ ⟶ HH_n X ⟶ HC_n X ⟶ HC_{n - 2} X ⟶ HH_{n - 1} X ⟶ ⋯`, with maps `I`, `S` and `B`,
+
+is exact. As a consequence, an object with vanishing cyclic homology is zero.
+
+For every object `X` of the derived category of mixed complexes of modules over a ring, the sequence
+
 * `⋯ ⟶ HH_{n - 1} X ⟶ HC⁻_n X ⟶ HC⁻_{n - 2} X ⟶ HH_{n - 2} X ⟶ ⋯`, with maps `B`, `u` and `P`,
 
-are exact, and `u : HP_n X ⟶ HP_{n - 2} X` is an isomorphism. Naturality holds for all morphisms
-of the derived category, including those that do not come from a morphism of mixed complexes.
-As a consequence, an object with vanishing cyclic homology is zero.
+is exact, and `u : HP_n X ⟶ HP_{n - 2} X` is an isomorphism.
 
 ## Main definitions
 
@@ -62,14 +67,15 @@ namespace TauCeti
 
 namespace MixedComplex
 
-universe v u
+universe w v u
 
 namespace DerivedCategory
 
 section Cyclic
 
 variable (C : Type u) [Category.{v} C] [Abelian C] [HasCoproductsOfShape ℕ C]
-  [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C] (n : ℤ)
+  [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C]
+  [(quasiIso C).HasLocalization.{w}] (n : ℤ)
 
 /-- The map `I : HH_n ⟶ HC_n` on the derived category of mixed complexes, induced by the inclusion
 of the `u ^ 0`-column. -/
@@ -175,6 +181,17 @@ section Module
 
 variable (R : Type u) [Ring R] (n : ℤ)
 
+/-- Multiplication by `u` on the periodic cyclic homology of mixed complexes, as a natural
+transformation. -/
+private noncomputable def periodicCyclicHomologyUNatTrans :
+    (periodicCyclicLocalizerMorphism.{v} R).functor ⋙ HomologicalComplex.homologyFunctor _ _ n ⟶
+      (periodicCyclicLocalizerMorphism R).functor ⋙
+        HomologicalComplex.homologyFunctor _ _ (n - 2) where
+  app M := M.periodicCyclicHomologyU n
+  naturality _ _ f := (periodicCyclicHomologyU_naturality f n).symm
+
+variable [(quasiIso (ModuleCat.{v} R)).HasLocalization.{w}]
+
 /-- The map `B : HH_{n - 1} ⟶ HC⁻_n` on the derived category of mixed complexes of modules, induced
 by Connes' operator. -/
 noncomputable def negativeCyclicHomologyB :
@@ -185,7 +202,7 @@ noncomputable def negativeCyclicHomologyB :
 
 /-- The map `u : HC⁻_n ⟶ HC⁻_{n - 2}` on the derived category of mixed complexes of modules. -/
 noncomputable def negativeCyclicHomologyU :
-    negativeCyclicHomologyFunctor.{v} R n ⟶ negativeCyclicHomologyFunctor R (n - 2) :=
+    negativeCyclicHomologyFunctor.{w, v} R n ⟶ negativeCyclicHomologyFunctor R (n - 2) :=
   homologyFunctorOfMap
     { app M := M.negativeCyclicHomologyU n
       naturality _ _ f := (negativeCyclicHomologyU_naturality f n).symm }
@@ -193,21 +210,17 @@ noncomputable def negativeCyclicHomologyU :
 /-- The map `P : HC⁻_n ⟶ HH_n` on the derived category of mixed complexes of modules, induced by the
 projection onto the `u ^ 0`-coefficient. -/
 noncomputable def negativeCyclicHomologyP :
-    negativeCyclicHomologyFunctor.{v} R n ⟶ homologyFunctor (ModuleCat.{v} R) n :=
-  homologyFunctorOfMap (Functor.whiskerRight (fromNegativeCyclicNatTrans _) _)
-
-/-- Multiplication by `u` on the periodic cyclic homology of mixed complexes, as a natural
-transformation. -/
-private noncomputable def periodicCyclicHomologyUNatTrans :
-    (periodicCyclicLocalizerMorphism.{v} R).functor ⋙ HomologicalComplex.homologyFunctor _ _ n ⟶
-      (periodicCyclicLocalizerMorphism R).functor ⋙
-        HomologicalComplex.homologyFunctor _ _ (n - 2) where
-  app M := M.periodicCyclicHomologyU n
-  naturality _ _ f := (periodicCyclicHomologyU_naturality f n).symm
+    negativeCyclicHomologyFunctor.{w, v} R n ⟶ homologyFunctor (ModuleCat.{v} R) n :=
+  homologyFunctorOfMap
+    { app M := HomologicalComplex.homologyMap M.fromNegativeCyclic n
+      naturality _ _ f := by
+        simp only [← fromNegativeCyclicNatTrans_app]
+        exact (Functor.whiskerRight (fromNegativeCyclicNatTrans _)
+          (HomologicalComplex.homologyFunctor _ _ n)).naturality f }
 
 /-- The map `u : HP_n ⟶ HP_{n - 2}` on the derived category of mixed complexes of modules. -/
 noncomputable def periodicCyclicHomologyU :
-    periodicCyclicHomologyFunctor.{v} R n ⟶ periodicCyclicHomologyFunctor R (n - 2) :=
+    periodicCyclicHomologyFunctor.{w, v} R n ⟶ periodicCyclicHomologyFunctor R (n - 2) :=
   homologyFunctorOfMap (periodicCyclicHomologyUNatTrans R n)
 
 variable {R}
@@ -252,7 +265,7 @@ lemma periodicCyclicHomologyU_app_Q_obj (M : MixedComplex (ModuleCat.{v} R)) :
 
 /-- **Periodicity of periodic cyclic homology** on the derived category of mixed complexes of
 modules: `u : HP_n ⟶ HP_{n - 2}` is an isomorphism. -/
-instance : IsIso (periodicCyclicHomologyU.{v} R n) := by
+instance : IsIso (periodicCyclicHomologyU.{w, v} R n) := by
   have (M : MixedComplex (ModuleCat.{v} R)) : IsIso ((periodicCyclicHomologyUNatTrans R n).app M) :=
     inferInstanceAs (IsIso (M.periodicCyclicHomologyU n))
   have := NatIso.isIso_of_isIso_app (periodicCyclicHomologyUNatTrans.{v} R n)

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Localization
 public import TauCeti.Algebra.Homology.MixedComplex.Basic
+import Mathlib.CategoryTheory.Localization.Preadditive
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.CategoryTheory.Localization.Predicate
 
@@ -25,6 +26,10 @@ whose objects are complexes of mixed complexes and in which homology is computed
 complexes. A mixed complex with vanishing `b`-homology becomes zero in the derived category
 (`TauCeti.MixedComplex.DerivedCategory.isZero_Q_obj_iff`), but it need not be zero itself.
 
+A chain complex is a mixed complex with `B = 0`. This also preserves quasi-isomorphisms and defines
+the trivial mixed complexes in the derived category. For modules over a commutative ring `k`, this
+is restriction of scalars along the augmentation `k[ε]/ε² → k`.
+
 We use Mathlib's localization, so its universal property applies to functors and to natural
 transformations. The `b`-homology descends to the derived category, and hence a morphism of mixed
 complexes becomes invertible there exactly when it is a quasi-isomorphism: no further morphisms of
@@ -40,6 +45,12 @@ mixed complexes are inverted.
   functor `Φ` from mixed complexes to chain complexes preserving quasi-isomorphisms.
 * `TauCeti.MixedComplex.DerivedCategory.homologyFunctorOfMap`: natural transformations between
   such homology functors extend to the derived category.
+* `TauCeti.MixedComplex.DerivedCategory.forgetFunctor`: the underlying `b`-complex, as a functor
+  from the derived category of mixed complexes to chain complexes up to quasi-isomorphism.
+* `TauCeti.MixedComplex.DerivedCategory.trivialFunctor`: a chain complex as a mixed complex with
+  `B = 0`, up to quasi-isomorphism.
+* `TauCeti.MixedComplex.DerivedCategory.trivialFunctorCompForgetFunctorIso`: the underlying
+  `b`-complex of a trivial mixed complex is the given complex.
 
 ## Main results
 
@@ -68,19 +79,36 @@ namespace TauCeti
 
 namespace MixedComplex
 
-universe v u
+universe w v u
 
 variable (C : Type u) [Category.{v} C] [Preadditive C] [CategoryWithHomology C]
 
+/-- The functor taking a mixed complex to its underlying `b`-complex preserves
+quasi-isomorphisms. -/
+abbrev DerivedCategory.forgetLocalizerMorphism :
+    LocalizerMorphism (quasiIso C) (HomologicalComplex.quasiIso C (ComplexShape.down ℤ)) :=
+  .ofEq (F := forget C) rfl
+
+/-- Regarding chain complexes as mixed complexes with `B = 0` preserves quasi-isomorphisms. -/
+abbrev DerivedCategory.ofComplexLocalizerMorphism :
+    LocalizerMorphism (HomologicalComplex.quasiIso C (ComplexShape.down ℤ)) (quasiIso C) :=
+  .ofEq (F := ofComplex C) rfl
+
+variable [(quasiIso C).HasLocalization.{w}]
+
 /-- The **derived category of mixed complexes** in `C`: the category of mixed complexes localized
 at the quasi-isomorphisms of the underlying `b`-complexes. For modules over a commutative ring this
-is the derived category of the exterior algebra on a generator of homological degree `1`. -/
-abbrev DerivedCategory := (quasiIso C).Localization
+is the derived category of the exterior algebra on a generator of homological degree `1`.
+
+The localized category is the one chosen by `[(quasiIso C).HasLocalization.{w}]`, with morphisms in
+`Type w`; `MorphismProperty.HasLocalization.standard` provides one with morphisms in a possibly
+larger universe. -/
+abbrev DerivedCategory := (quasiIso C).Localization'
 
 namespace DerivedCategory
 
 /-- The localization functor from mixed complexes to their derived category. -/
-noncomputable abbrev Q : MixedComplex C ⥤ DerivedCategory C := (quasiIso C).Q
+noncomputable abbrev Q : MixedComplex C ⥤ DerivedCategory C := (quasiIso C).Q'
 
 section HomologyOfLocalizerMorphism
 
@@ -128,10 +156,32 @@ lemma homologyFunctorOfMap_app_Q_obj
         (homologyFunctorOfFactors Ψ m).inv.app M :=
   Localization.liftNatTrans_app (Q C) (quasiIso C) _ _ _ _ τ M
 
+variable (Φ n) in
+@[simp]
+lemma homologyFunctorOfMap_id :
+    homologyFunctorOfMap (𝟙 (Φ.functor ⋙ HomologicalComplex.homologyFunctor C _ n)) = 𝟙 _ :=
+  Localization.liftNatTrans_id (Q C) (quasiIso C) _ _
+
+@[simp]
+lemma homologyFunctorOfMap_zero :
+    homologyFunctorOfMap (0 : Φ.functor ⋙ HomologicalComplex.homologyFunctor C _ n ⟶
+      Ψ.functor ⋙ HomologicalComplex.homologyFunctor C _ m) = 0 :=
+  Localization.liftNatTrans_zero (Q C) (quasiIso C) _ _ _ _
+
+lemma homologyFunctorOfMap_add (τ τ' : Φ.functor ⋙ HomologicalComplex.homologyFunctor C _ n ⟶
+    Ψ.functor ⋙ HomologicalComplex.homologyFunctor C _ m) :
+    homologyFunctorOfMap (τ + τ') = homologyFunctorOfMap τ + homologyFunctorOfMap τ' :=
+  Localization.liftNatTrans_add (Q C) (quasiIso C) _ _ _ _ τ τ'
+
 variable (τ : Φ.functor ⋙ HomologicalComplex.homologyFunctor C _ n ⟶
     Ψ.functor ⋙ HomologicalComplex.homologyFunctor C _ m)
   (σ : Ψ.functor ⋙ HomologicalComplex.homologyFunctor C _ m ⟶
     Ξ.functor ⋙ HomologicalComplex.homologyFunctor C _ l)
+
+@[reassoc]
+lemma homologyFunctorOfMap_comp :
+    homologyFunctorOfMap (τ ≫ σ) = homologyFunctorOfMap τ ≫ homologyFunctorOfMap σ :=
+  (Localization.comp_liftNatTrans (Q C) (quasiIso C) _ _ _ _ _ _ τ σ).symm
 
 instance [IsIso τ] : IsIso (homologyFunctorOfMap τ) :=
   (Localization.liftNatIso (Q C) (quasiIso C) _ _ (homologyFunctorOf Φ n) (homologyFunctorOf Ψ m)
@@ -176,15 +226,29 @@ noncomputable def localizedFunctorCompHomologyFunctorIso :
     (Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft Φ.functor
       (HomologicalComplexUpToQuasiIso.homologyFunctorFactors C _ n))
 
+/-- On mixed complexes, `localizedFunctorCompHomologyFunctorIso` is the comparison of the
+factorizations of the functors involved. -/
+@[reassoc]
+lemma localizedFunctorCompHomologyFunctorIso_hom_app_Q_obj (M : MixedComplex C) :
+    (localizedFunctorCompHomologyFunctorIso Φ n).hom.app ((Q C).obj M) =
+      (HomologicalComplexUpToQuasiIso.homologyFunctor C _ n).map
+          ((localizedFunctorFactors Φ).hom.app M) ≫
+        (HomologicalComplexUpToQuasiIso.homologyFunctorFactors C _ n).hom.app (Φ.functor.obj M) ≫
+          (homologyFunctorOfFactors Φ n).inv.app M := by
+  simp [localizedFunctorCompHomologyFunctorIso, localizedFunctorFactors, homologyFunctorOfFactors]
+
+@[reassoc]
+lemma localizedFunctorCompHomologyFunctorIso_inv_app_Q_obj (M : MixedComplex C) :
+    (localizedFunctorCompHomologyFunctorIso Φ n).inv.app ((Q C).obj M) =
+      (homologyFunctorOfFactors Φ n).hom.app M ≫
+        (HomologicalComplexUpToQuasiIso.homologyFunctorFactors C _ n).inv.app (Φ.functor.obj M) ≫
+          (HomologicalComplexUpToQuasiIso.homologyFunctor C _ n).map
+            ((localizedFunctorFactors Φ).inv.app M) := by
+  simp [localizedFunctorCompHomologyFunctorIso, localizedFunctorFactors, homologyFunctorOfFactors]
+
 end LocalizedFunctor
 
 end HomologyOfLocalizerMorphism
-
-/-- The functor taking a mixed complex to its underlying `b`-complex preserves
-quasi-isomorphisms. -/
-abbrev forgetLocalizerMorphism :
-    LocalizerMorphism (quasiIso C) (HomologicalComplex.quasiIso C (ComplexShape.down ℤ)) :=
-  .ofEq (F := forget C) rfl
 
 /-- The `b`-homology in degree `n` of an object of the derived category of mixed complexes. For the
 mixed complex of an algebra this is Hochschild homology `HH_n`. -/
@@ -209,20 +273,16 @@ theorem isZero_Q_obj_iff (M : MixedComplex C) :
     IsZero ((Q C).obj M) ↔ M.complex.Acyclic := by
   refine ⟨fun hM n ↦ ?_, fun hM ↦ ?_⟩
   · -- `Q` identifies the identity of `M` with zero, so both induce the same map on homology.
-    let e := homologyFunctorOfFactors (forgetLocalizerMorphism C) n
-    have h : HomologicalComplex.homologyMap (Hom.hom (𝟙 M)) n =
-        HomologicalComplex.homologyMap (Hom.hom (0 : M ⟶ M)) n :=
-      (cancel_epi (e.hom.app M)).1 <| (e.hom.naturality (𝟙 M)).symm.trans <|
-        (congrArg (fun f ↦ (homologyFunctor C n).map f ≫ _)
-          (hM.eq_of_src ((Q C).map (𝟙 M)) ((Q C).map 0))).trans (e.hom.naturality 0)
+    have h : AreEqualizedByLocalization (quasiIso C) (𝟙 M) 0 := .mk _ _ _ (Q C) (hM.eq_of_src _ _)
     rw [HomologicalComplex.exactAt_iff_isZero_homology, IsZero.iff_id_eq_zero]
-    simpa using h
+    simpa using h.map_eq_of_isInvertedBy (forget C ⋙ HomologicalComplex.homologyFunctor C _ n)
+      fun _ _ f hf ↦ (mem_quasiIso_iff_isIso_homologyMap f).1 hf n
   · have := (hM 0).hasZeroObject
     obtain ⟨Z, hZ⟩ := HasZeroObject.zero (C := MixedComplex C)
     have hf : quasiIso C (0 : Z ⟶ M) := HomologicalComplex.quasiIso_of_acyclic _
       (HomologicalComplex.acyclic_of_isZero _ (Z.isZero_iff.1 hZ)) hM
-    have := (isIso_Q_map_iff _).2 hf
-    exact (Localization.isZero_obj (Q C) (quasiIso C) hZ).of_iso (asIso ((Q C).map 0)).symm
+    exact (Localization.isZero_obj (Q C) (quasiIso C) hZ).of_iso
+      (Localization.isoOfHom (Q C) (quasiIso C) _ hf).symm
 
 instance [HasZeroObject C] : HasZeroObject (DerivedCategory C) :=
   (Localization.isZero_obj (Q C) (quasiIso C) (isZero_zero _)).hasZeroObject
@@ -238,6 +298,71 @@ theorem isZero_iff_isZero_homologyFunctor_obj (X : DerivedCategory C) :
   rw [HomologicalComplex.exactAt_iff_isZero_homology,
     ← ((homologyFunctor C n).mapIso e).isZero_iff]
   exact ((homologyFunctorOfFactors (forgetLocalizerMorphism C) n).app _).isZero_iff.symm
+
+section Trivial
+
+variable (C)
+variable [(HomologicalComplex.quasiIso C (ComplexShape.down ℤ)).HasLocalization]
+
+/-- The underlying `b`-complex of an object of the derived category of mixed complexes, as a chain
+complex up to quasi-isomorphism. -/
+noncomputable abbrev forgetFunctor :
+    DerivedCategory C ⥤ HomologicalComplexUpToQuasiIso C (ComplexShape.down ℤ) :=
+  (forgetLocalizerMorphism C).localizedFunctor (Q C) HomologicalComplexUpToQuasiIso.Q
+
+/-- On mixed complexes, `forgetFunctor` is the underlying `b`-complex. -/
+noncomputable abbrev forgetFunctorFactors :
+    Q C ⋙ forgetFunctor C ≅ forget C ⋙ HomologicalComplexUpToQuasiIso.Q :=
+  localizedFunctorFactors (forgetLocalizerMorphism C)
+
+/-- A chain complex up to quasi-isomorphism, as an object with `B = 0` of the derived category of
+mixed complexes. -/
+noncomputable abbrev trivialFunctor :
+    HomologicalComplexUpToQuasiIso C (ComplexShape.down ℤ) ⥤ DerivedCategory C :=
+  (ofComplexLocalizerMorphism C).localizedFunctor HomologicalComplexUpToQuasiIso.Q (Q C)
+
+/-- On chain complexes, `trivialFunctor` is given by the mixed complexes with `B = 0`. -/
+noncomputable def trivialFunctorFactors :
+    HomologicalComplexUpToQuasiIso.Q ⋙ trivialFunctor C ≅ ofComplex C ⋙ Q C :=
+  Localization.Lifting.iso HomologicalComplexUpToQuasiIso.Q
+    (HomologicalComplex.quasiIso C (ComplexShape.down ℤ))
+    ((ofComplexLocalizerMorphism C).functor ⋙ Q C) (trivialFunctor C)
+
+/-- The underlying `b`-complex of a trivial mixed complex is the given chain complex. -/
+noncomputable def trivialFunctorCompForgetFunctorIso :
+    trivialFunctor C ⋙ forgetFunctor C ≅ 𝟭 _ :=
+  Localization.liftNatIso HomologicalComplexUpToQuasiIso.Q
+    (HomologicalComplex.quasiIso C (ComplexShape.down ℤ))
+    (((ofComplexLocalizerMorphism C).functor ⋙ Q C) ⋙ forgetFunctor C)
+    HomologicalComplexUpToQuasiIso.Q _ _
+    (Functor.isoWhiskerLeft (ofComplex C) (forgetFunctorFactors C))
+
+/-- On chain complexes, `trivialFunctorCompForgetFunctorIso` is the comparison of the
+factorizations of `trivialFunctor` and `forgetFunctor`. -/
+@[reassoc]
+lemma trivialFunctorCompForgetFunctorIso_hom_app_Q_obj (K : ChainComplex C ℤ) :
+    (trivialFunctorCompForgetFunctorIso C).hom.app (HomologicalComplexUpToQuasiIso.Q.obj K) =
+      (forgetFunctor C).map ((trivialFunctorFactors C).hom.app K) ≫
+        (forgetFunctorFactors C).hom.app ((ofComplex C).obj K) := by
+  refine (Localization.liftNatTrans_app HomologicalComplexUpToQuasiIso.Q
+    (HomologicalComplex.quasiIso C (ComplexShape.down ℤ)) _ _ _ _ _ K).trans ?_
+  simp only [Functor.comp_obj, Functor.id_obj, Localization.Lifting.compRight_iso,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerLeft_app, Localization.Lifting.id_iso, Functor.rightUnitor_inv_app, forget_obj,
+    ofComplex_obj_complex, trivialFunctorFactors]
+  -- The underlying `b`-complex of `(ofComplex C).obj K` is `K` by definition.
+  exact congrArg _ (Category.comp_id _)
+
+@[reassoc]
+lemma trivialFunctorCompForgetFunctorIso_inv_app_Q_obj (K : ChainComplex C ℤ) :
+    (trivialFunctorCompForgetFunctorIso C).inv.app (HomologicalComplexUpToQuasiIso.Q.obj K) =
+      (forgetFunctorFactors C).inv.app ((ofComplex C).obj K) ≫
+        (forgetFunctor C).map ((trivialFunctorFactors C).inv.app K) := by
+  refine (Localization.liftNatTrans_app HomologicalComplexUpToQuasiIso.Q
+    (HomologicalComplex.quasiIso C (ComplexShape.down ℤ)) _ _ _ _ _ K).trans ?_
+  simp [trivialFunctorFactors]
+
+end Trivial
 
 end DerivedCategory
 
