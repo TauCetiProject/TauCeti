@@ -144,6 +144,11 @@ theorem foataStep_left_injective (a : α) : Function.Injective fun γ : List α 
   simp only [hside] at h hγ
   exact injOn_rotateBlocks _ hγ (hlast γ') h
 
+@[simp]
+theorem foataStep_left_inj {γ γ' : List α} {a : α} :
+    γ.foataStep a = γ'.foataStep a ↔ γ = γ' :=
+  (foataStep_left_injective a).eq_iff
+
 /-- **The Foata step and inversions**: if the last letter of `γ` is greater than `a`, the Foata step
 by `a` adds one inversion for each letter of `γ`; otherwise it adds none. -/
 theorem card_univ_inversions_get_foataStep (γ : List α) (a : α) :
@@ -211,6 +216,10 @@ theorem foata_injective : Function.Injective (foata : List α → List α) := by
     obtain rfl : a = a' := by simpa using congrArg getLast? h
     rw [foata_append_singleton, foata_append_singleton] at h
     rw [ih (foataStep_left_injective a h)]
+
+@[simp]
+theorem foata_inj {l l' : List α} : foata l = foata l' ↔ l = l' :=
+  foata_injective.eq_iff
 
 /-- The Foata map restricts to a bijection of the rearrangements of a word `l`. -/
 theorem bijOn_foata_perm (l : List α) : Set.BijOn foata {m | Perm m l} {m | Perm m l} := by
