@@ -9,6 +9,9 @@ public import TauCeti.Geometry.Contact.Flow
 public import TauCeti.Geometry.Contact.Isotropic
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Flow
 public import TauCeti.Geometry.Manifold.SmoothIsotopy.Diffeotopy
+public import TauCeti.Geometry.Manifold.SmoothIsotopy.Trans
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
@@ -22,8 +25,8 @@ motion is positive, nonnegative, negative or nonpositive at every time and every
 need not satisfy any of these conditions. Multiplying the contact form by a positive function
 preserves all four, so they depend only on the contact structure and its coorientation. Reversing
 time exchanges positive with negative and nonnegative with nonpositive isotopies. A monotone change
-of time preserves nonnegative and nonpositive isotopies, and a constant isotopy at a Legendrian
-embedding is both.
+of time and concatenation preserve nonnegative and nonpositive isotopies, and a constant isotopy at
+a Legendrian embedding is both.
 
 An ambient diffeotopy whose time slices preserve the contact structure moves Legendrian embeddings
 through Legendrian embeddings. In particular, on a manifold with a boundaryless model, a complete
@@ -43,7 +46,7 @@ because the invariance of the contact distribution under the Reeb flow is proved
 public section
 
 open Manifold
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -118,20 +121,84 @@ theorem contactVelocity_reparam (hn : 1 ≤ n)
 @[simp]
 theorem contactVelocity_symm (t : unitInterval) (x : N) :
     F.symm.contactVelocity α t x = -F.contactVelocity α (unitInterval.symm t) x := by
-  let σ : unitInterval ≃ₘ^1⟮𝓡∂ 1, 𝓡∂ 1⟯ unitInterval :=
-    ⟨unitInterval.symmHomeomorph.toEquiv, unitInterval.contMDiff_symm, unitInterval.contMDiff_symm⟩
   have hcurve : (fun s : unitInterval ↦ F.symm (s, x)) =
       (fun s : unitInterval ↦ F (s, x)) ∘ unitInterval.symm :=
     funext fun s ↦ F.symm_apply (s, x)
-  -- As `σ` is a diffeomorphism, the chain rule needs no differentiability of the trajectory.
-  have hchain : mfderiv (𝓡∂ 1) I ((fun s : unitInterval ↦ F (s, x)) ∘ unitInterval.symm) t =
-      (mfderiv (𝓡∂ 1) I (fun s : unitInterval ↦ F (s, x)) (unitInterval.symm t)).comp
-        (mfderiv (𝓡∂ 1) (𝓡∂ 1) unitInterval.symm t) :=
-    (σ.isLocalDiffeomorph t).mfderiv_comp one_ne_zero _
-  have hσ : MDifferentiableAt (𝓡∂ 1) (𝓡∂ 1) unitInterval.symm t := σ.mdifferentiable one_ne_zero t
+  have hσ : IsLocalDiffeomorphAt (𝓡∂ 1) (𝓡∂ 1) 1 unitInterval.symm t := by
+    simpa only [unitInterval.coe_symmDiffeomorph] using
+      (unitInterval.symmDiffeomorph 1).isLocalDiffeomorph t
   rw [contactVelocity, contactVelocity, hcurve, symm_apply, ← neg_one_mul,
     ← unitInterval.derivWithin_symm_projIcc t]
-  exact apply_mfderiv_comp_one α hσ hchain
+  -- For a local diffeomorphism, the chain rule needs no differentiability of the trajectory.
+  exact apply_mfderiv_comp_one α (γ := fun s ↦ F (s, x)) (hσ.mdifferentiableAt one_ne_zero)
+    (hσ.mfderiv_comp one_ne_zero _)
+
+/-- The contact form on the velocity of a curve `δ` that near `t` is the curve `γ` run in the time
+`smoothTransition (h s)`. -/
+private theorem apply_mfderiv_of_eventuallyEq_smoothTransition {γ δ : unitInterval → M}
+    {t : unitInterval} {h : ℝ → ℝ} {c : ℝ} (hh : ContDiff ℝ 1 h) (hc : HasDerivAt h c (t : ℝ))
+    (hγ : MDifferentiableAt (𝓡∂ 1) I γ (unitInterval.smoothTransition (h t)))
+    (hδ : δ =ᶠ[𝓝 t] γ ∘ fun s : unitInterval ↦ unitInterval.smoothTransition (h s)) :
+    α.val (δ t) ![mfderiv (𝓡∂ 1) I δ t 1] =
+      c * deriv Real.smoothTransition (h (t : ℝ)) *
+        α.val (γ (unitInterval.smoothTransition (h t)))
+          ![mfderiv (𝓡∂ 1) I γ (unitInterval.smoothTransition (h t)) 1] := by
+  have hρ : MDifferentiableAt (𝓡∂ 1) (𝓡∂ 1)
+      (fun s : unitInterval ↦ unitInterval.smoothTransition (h s)) t :=
+    ((hh.contMDiff.comp contMDiff_subtypeVal_Icc).smoothTransition
+      (by simp)).mdifferentiableAt one_ne_zero
+  have hderiv : derivWithin (fun r ↦ (unitInterval.smoothTransition
+      (h (Set.projIcc 0 1 zero_le_one r)) : ℝ)) (Set.Icc 0 1) (t : ℝ) =
+      c * deriv Real.smoothTransition (h t) := by
+    have heq : Set.EqOn (fun r ↦ (unitInterval.smoothTransition
+        (h (Set.projIcc 0 1 zero_le_one r)) : ℝ))
+        (Real.smoothTransition ∘ h) (Set.Icc 0 1) := fun r hr ↦ by
+      simp only [unitInterval.coe_smoothTransition, Set.projIcc_of_mem zero_le_one hr,
+        Function.comp_apply]
+    rw [derivWithin_congr heq (heq t.property), mul_comm]
+    exact ((Real.smoothTransition.contDiff (n := 1)).differentiable one_ne_zero
+      _).hasDerivAt.comp (t : ℝ) hc |>.hasDerivWithinAt.derivWithin
+        (uniqueDiffOn_Icc zero_lt_one t t.property)
+  rw [hδ.mfderiv_eq, hδ.self_of_nhds, ← hderiv]
+  exact apply_mfderiv_comp_one α hρ (mfderiv_comp t hγ hρ)
+
+/-- The contact velocity of a concatenation is the sum of the contact velocities of the two
+isotopies at the smoothed times, each multiplied by the speed of its smoothed time. At every time
+at least one of the two speeds vanishes. -/
+theorem contactVelocity_trans {h : C^n⟮J, N; I, M⟯} (G : SmoothIsotopy g h) (hn : 1 ≤ n)
+    (hn' : n ≤ ∞) (t : unitInterval) (x : N) :
+    (F.trans G hn').contactVelocity α t x =
+      4 * deriv Real.smoothTransition (4 * t) *
+          F.contactVelocity α (unitInterval.smoothTransition (4 * t)) x +
+        4 * deriv Real.smoothTransition (4 * t - 3) *
+          G.contactVelocity α (unitInterval.smoothTransition (4 * t - 3)) x := by
+  have hn0 : n ≠ 0 := (one_pos.trans_le hn).ne'
+  have hdiff {f g : C^n⟮J, N; I, M⟯} (F : SmoothIsotopy f g) (s : unitInterval) :
+      MDifferentiableAt (𝓡∂ 1) I (fun s : unitInterval ↦ F (s, x)) s :=
+    (F.contMDiff.comp (contMDiff_id.prodMk contMDiff_const)).mdifferentiableAt hn0
+  have hlin : HasDerivAt (fun r : ℝ ↦ 4 * r) 4 t := by
+    simpa using (hasDerivAt_id (t : ℝ)).const_mul 4
+  simp only [contactVelocity]
+  rcases lt_or_ge (t : ℝ) (3 / 4) with ht | ht
+  · have hev : (fun s : unitInterval ↦ F.trans G hn' (s, x)) =ᶠ[𝓝 t]
+        (fun s ↦ F (s, x)) ∘ fun s ↦ unitInterval.smoothTransition (4 * s) := by
+      filter_upwards [(isOpen_Iio.preimage continuous_subtypeVal).mem_nhds ht] with s hs
+      rcases le_or_gt (s : ℝ) (1 / 2) with hs' | hs'
+      · exact (F.trans_apply G hn' (s, x)).trans (ite_eq_left hs')
+      · rw [F.trans_apply_of_mem_Icc G hn' ⟨by linarith, (Set.mem_Iio.1 hs).le⟩,
+          Function.comp_apply, unitInterval.smoothTransition_of_one_le (by linarith), F.apply_one]
+    rw [apply_mfderiv_of_eventuallyEq_smoothTransition α (by fun_prop) hlin (hdiff F _) hev,
+      Real.smoothTransition.deriv_of_nonpos (show 4 * (t : ℝ) - 3 ≤ 0 by linarith), mul_zero,
+      zero_mul, add_zero]
+  · have hev : (fun s : unitInterval ↦ F.trans G hn' (s, x)) =ᶠ[𝓝 t]
+        (fun s ↦ G (s, x)) ∘ fun s ↦ unitInterval.smoothTransition (4 * s - 3) := by
+      filter_upwards [(isOpen_Ioi.preimage continuous_subtypeVal).mem_nhds
+        (show (1 / 2 : ℝ) < t by linarith)] with s hs
+      exact (F.trans_apply G hn' (s, x)).trans (ite_eq_right (not_le.2 (Set.mem_Ioi.1 hs)))
+    rw [apply_mfderiv_of_eventuallyEq_smoothTransition α (by fun_prop) (hlin.sub_const 3)
+        (hdiff G _) hev,
+      Real.smoothTransition.deriv_of_one_le (show 1 ≤ 4 * (t : ℝ) by linarith), mul_zero,
+      zero_mul, zero_add]
 
 end Velocity
 
@@ -168,6 +235,16 @@ theorem isLegendrian_symm_iff {D : (y : M) → Submodule ℝ (TangentSpace I y)}
   simp only [isLegendrian_iff, symm_apply]
   exact (unitInterval.symm_bijective.surjective.forall
     (p := fun t ↦ IsLegendrianEmbedding J D (fun x ↦ F (t, x)))).symm
+
+/-- Concatenation preserves Legendrian isotopies. -/
+theorem IsLegendrian.trans {F : SmoothIsotopy f g} {h : C^∞⟮J, N; I, M⟯} {G : SmoothIsotopy g h}
+    {D : (y : M) → Submodule ℝ (TangentSpace I y)} (hF : F.IsLegendrian D)
+    (hG : G.IsLegendrian D) : (F.trans G le_rfl).IsLegendrian D := by
+  rw [isLegendrian_iff] at hF hG ⊢
+  intro t
+  simp only [trans_apply]
+  split_ifs
+  exacts [hF _, hG _]
 
 /-- A Legendrian isotopy is positive if the contact form is positive on its time derivative. -/
 def IsPositiveLegendrian : Prop :=
@@ -258,6 +335,31 @@ theorem IsNonpositiveLegendrian.reparam {F : SmoothIsotopy f g} {α : SmoothForm
   refine ⟨h.1.reparam ρ h₀ h₁, fun t x ↦ ?_⟩
   rw [F.contactVelocity_reparam α (by simp)]
   exact mul_nonpos_of_nonneg_of_nonpos (hρ.derivWithin_projIcc_nonneg t) (h.2 _ _)
+
+/-- Concatenation preserves nonnegative Legendrian isotopies. It does not preserve strict
+positivity, since the concatenation is stationary around the join. -/
+theorem IsNonnegativeLegendrian.trans {F : SmoothIsotopy f g} {h : C^∞⟮J, N; I, M⟯}
+    {G : SmoothIsotopy g h} {α : SmoothForm I M ℝ 1} (hF : F.IsNonnegativeLegendrian α)
+    (hG : G.IsNonnegativeLegendrian α) : (F.trans G le_rfl).IsNonnegativeLegendrian α := by
+  rw [isNonnegativeLegendrian_iff] at hF hG ⊢
+  refine ⟨hF.1.trans hG.1, fun t x ↦ ?_⟩
+  rw [F.contactVelocity_trans α G (by simp)]
+  have hd (r : ℝ) : 0 ≤ 4 * deriv Real.smoothTransition r :=
+    mul_nonneg zero_le_four (Real.smoothTransition.deriv_nonneg r)
+  exact add_nonneg (mul_nonneg (hd _) (hF.2 _ _)) (mul_nonneg (hd _) (hG.2 _ _))
+
+/-- Concatenation preserves nonpositive Legendrian isotopies. It does not preserve strict
+negativity, since the concatenation is stationary around the join. -/
+theorem IsNonpositiveLegendrian.trans {F : SmoothIsotopy f g} {h : C^∞⟮J, N; I, M⟯}
+    {G : SmoothIsotopy g h} {α : SmoothForm I M ℝ 1} (hF : F.IsNonpositiveLegendrian α)
+    (hG : G.IsNonpositiveLegendrian α) : (F.trans G le_rfl).IsNonpositiveLegendrian α := by
+  rw [isNonpositiveLegendrian_iff] at hF hG ⊢
+  refine ⟨hF.1.trans hG.1, fun t x ↦ ?_⟩
+  rw [F.contactVelocity_trans α G (by simp)]
+  have hd (r : ℝ) : 0 ≤ 4 * deriv Real.smoothTransition r :=
+    mul_nonneg zero_le_four (Real.smoothTransition.deriv_nonneg r)
+  exact add_nonpos (mul_nonpos_of_nonneg_of_nonpos (hd _) (hF.2 _ _))
+    (mul_nonpos_of_nonneg_of_nonpos (hd _) (hG.2 _ _))
 
 /-- The time reversal of an isotopy is positive exactly when the isotopy is negative. -/
 @[simp]
