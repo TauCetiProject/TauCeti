@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.IterativeMethods.Chebyshev
 import Mathlib.Tactic.NormNum
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Checks for conjugate gradients
@@ -26,8 +27,6 @@ The conjugate gradient iterates of `Matrix.IsCGIterate` for the system `A x = b`
   on `[1, 2]` is the first conjugate gradient iterate. This factor lies just below the
   closed-form factor `2 (√2 - 1)/(√2 + 1) = 2 (3 - 2√2) ≈ 0.343` of
   `Matrix.IsCGIterate.energyNorm_sub_le` for `κ = 2`.
-
-For the identity matrix, the first iterate is already the solution `b`.
 
 ## References
 
@@ -53,8 +52,7 @@ theorem inv_mulVec : (diagonal ![(1 : ℝ), 2])⁻¹ *ᵥ ![1, 1] = ![1, 1 / 2] 
   have h : diagonal ![(1 : ℝ), 2] *ᵥ ![1, 1 / 2] = ![1, 1] := by
     ext i
     fin_cases i <;> norm_num [mulVec_diagonal]
-  rw [← h, mulVec_mulVec,
-    nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 posDef_diagonal.isUnit), one_mulVec]
+  rw [← h, nonsing_inv_mulVec_mulVec ((isUnit_iff_isUnit_det _).1 posDef_diagonal.isUnit)]
 
 /-- The first conjugate gradient iterate is `(2/3, 2/3)`: it lies on `span {(1, 1)}` and its
 residual `(1/3, -1/3)` is orthogonal to `(1, 1)`. -/
@@ -68,7 +66,7 @@ theorem isCGIterate_one : IsCGIterate (diagonal ![(1 : ℝ), 2]) ![1, 1] 0 1 ![2
     norm_num
 
 /-- On the same affine Krylov space `0 + span {(1, 1)}`, the point `(3/4, 3/4)` minimises the
-Euclidean norm of the error, which the conjugate gradient iterate does not. -/
+Euclidean norm of the error. -/
 theorem energyNorm_one_sub_le {y : Fin 2 → ℝ}
     (hy : y - 0 ∈ krylov (diagonal ![(1 : ℝ), 2]) (![1, 1] - diagonal ![(1 : ℝ), 2] *ᵥ 0) 1) :
     energyNorm 1 (![3 / 4, 3 / 4] - (diagonal ![(1 : ℝ), 2])⁻¹ *ᵥ ![1, 1]) ≤
@@ -116,6 +114,18 @@ noncomputable def iterates : ℕ → Fin 2 → ℝ
   | 1 => ![2 / 3, 2 / 3]
   | _ + 2 => ![1, 1 / 2]
 
+/-- The zeroth iterate is the starting vector `0`. -/
+@[simp]
+theorem iterates_zero : iterates 0 = 0 := (rfl)
+
+/-- The first iterate is `(2/3, 2/3)`. -/
+@[simp]
+theorem iterates_one : iterates 1 = ![2 / 3, 2 / 3] := (rfl)
+
+/-- From the second on, the iterates are the solution `(1, 1/2)`. -/
+@[simp]
+theorem iterates_add_two (k : ℕ) : iterates (k + 2) = ![1, 1 / 2] := (rfl)
+
 /-- `iterates k` is the `k`-th conjugate gradient iterate. -/
 theorem isCGIterate_iterates (k : ℕ) :
     IsCGIterate (diagonal ![(1 : ℝ), 2]) ![1, 1] 0 k (iterates k) :=
@@ -134,7 +144,7 @@ theorem residual_one : ![1, 1] - diagonal ![(1 : ℝ), 2] *ᵥ ![2 / 3, 2 / 3] =
 theorem star_residual_dotProduct_residual : star ![(1 : ℝ), 1] ⬝ᵥ ![1 / 3, -1 / 3] = 0 := by
   have h := star_residual_dotProduct_residual_eq_zero posDef_diagonal isCGIterate_iterates
     (i := 0) (j := 1) zero_ne_one
-  rwa [iterates, iterates, mulVec_zero, sub_zero, residual_one] at h
+  rwa [iterates_zero, iterates_one, mulVec_zero, sub_zero, residual_one] at h
 
 /-- The step from the first to the second iterate is `(1/3, -1/6)`. -/
 theorem step_one : ![1, 1 / 2] - ![(2 : ℝ) / 3, 2 / 3] = ![1 / 3, -1 / 6] := by
@@ -147,7 +157,7 @@ theorem star_step_dotProduct_mulVec_step :
     star ![(2 : ℝ) / 3, 2 / 3] ⬝ᵥ (diagonal ![(1 : ℝ), 2] *ᵥ ![1 / 3, -1 / 6]) = 0 := by
   have h := star_step_dotProduct_mulVec_step_eq_zero posDef_diagonal isCGIterate_iterates
     (i := 0) (j := 1) zero_ne_one
-  rwa [iterates, iterates, iterates, sub_zero, step_one] at h
+  rwa [iterates_add_two, iterates_one, iterates_zero, sub_zero, step_one] at h
 
 /-- The eigenvalues of `diag(1, 2)` lie in `[1, 2]`. -/
 theorem eigenvalues_mem_Icc (i : Fin 2) :
@@ -201,11 +211,5 @@ theorem energyNorm_sub_le (k : ℕ) :
         energyNorm (diagonal ![(1 : ℝ), 2]) (0 - ![1, 1 / 2]) := by
   simpa [inv_mulVec] using (isCGIterate_iterates k).energyNorm_sub_le
     posDef_diagonal.isHermitian one_pos eigenvalues_mem_Icc
-
-/-- For the identity matrix, the first conjugate gradient iterate is the solution `b`. -/
-theorem isCGIterate_one_one {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
-    (b x₀ : ι → 𝕜) : IsCGIterate 1 b x₀ 1 b := by
-  rw [isCGIterate_iff PosDef.one, one_mulVec, one_mulVec, sub_self]
-  exact ⟨self_mem_krylov one_pos, fun v _ ↦ dotProduct_zero _⟩
 
 end TauCeti.Examples.ConjugateGradient
