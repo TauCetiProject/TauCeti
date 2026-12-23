@@ -101,7 +101,7 @@ theorem mem_switchParameterSet_iff_eval_ne_zero [NeZero (2 : K)] [DecidableEq K]
     t ∈ E.switchParameterSet n ↔ (E.switchParameterPolynomial n).eval t ≠ 0 := by
   rw [mem_switchParameterSet_iff_nsmul_ne_zero, switchParameterPolynomial_def, eval_mul, eval_mul,
     mul_ne_zero_iff, mul_ne_zero_iff, and_assoc]
-  simp only [ne_eq, nsmul_quadraticTwistAtPoint_eq_zero_iff]
+  simp only [ne_eq, ← natCast_zsmul, zsmul_quadraticTwistAtPoint_eq_zero_iff]
   refine ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨fun h0 ↦ h.1 ?_, h⟩⟩
   rw [ΨSq_ofNat, ite_eq_left (even_two_mul n), eval_mul, h0, mul_zero]
 

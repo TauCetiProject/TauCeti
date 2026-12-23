@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.MarkedPoint
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AffineSection
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
 
@@ -36,14 +36,15 @@ marked section and commutes with multiplication by every integer
 * `WeierstrassCurve.quadraticTwistAtSection`: the marked section.
 * `WeierstrassCurve.cast_pointsPullback_quadraticTwistAtSection`: over a field-valued point of
   `Spec A` it is the marked point `WeierstrassCurve.quadraticTwistAtPoint`.
-* `WeierstrassCurve.quadraticTwistAtSection_pow_left_apply_eq_zero_iff`: where its multiples meet
+* `WeierstrassCurve.quadraticTwistAtSection_zpow_left_apply_eq_zero_iff`: where its multiples meet
   the zero section.
 * `WeierstrassCurve.nodup_quadraticTwistAtSection_iff`: where the five sections are pairwise
   distinct.
 * `WeierstrassCurve.quadraticTwistAtIso`: the isomorphism with `E` given by a point of `E` of
   abscissa `t`; it lies over `Spec A`, preserves the zero sections, commutes with multiplication
   by integers (`WeierstrassCurve.mulBy_left_quadraticTwistAtIso_hom`) and carries the point to the
-  marked section (`WeierstrassCurve.affineSection_left_quadraticTwistAtIso_hom`).
+  marked section (`WeierstrassCurve.affineSection_left_quadraticTwistAtIso_hom_self`).
+* `WeierstrassCurve.affineSection_left_quadraticTwistAtIso_hom`: this isomorphism in coordinates.
 
 ## References
 
@@ -97,7 +98,7 @@ theorem cast_pointsPullback_quadraticTwistAtSection {F : Type u} [Field F] [Deci
 /-- **Where the multiples of the marked section meet the zero section**: over a point `s` of
 `Spec A`, the `m`-th multiple of the marked section meets the zero section exactly when the division
 polynomial `ΨSqₘ` of `E` vanishes at `t` modulo `s`. -/
-theorem quadraticTwistAtSection_pow_left_apply_eq_zero_iff (m : ℕ) (s : Spec (.of A)) :
+theorem quadraticTwistAtSection_zpow_left_apply_eq_zero_iff (m : ℤ) (s : Spec (.of A)) :
     (E.quadraticTwistAtSection t ^ m).left s = (E.quadraticTwistAt t).toEllipticCurveGeom.zero s ↔
       (E.ΨSq m).eval t ∈ s.asIdeal := by
   have := s.isPrime
@@ -111,7 +112,7 @@ theorem quadraticTwistAtSection_pow_left_apply_eq_zero_iff (m : ℕ) (s : Spec (
   rw [eval_baseChange_Ψ₂Sq, ← baseChange_quadraticTwistAt, ← map_ofNat (algebraMap A κ), ← map_mul,
     ← map_mul, eval_baseChange_ΨSq, eval_baseChange_ΨSq, Ideal.algebraMap_residueField_eq_zero,
     Ideal.algebraMap_residueField_eq_zero] at key
-  rw [quadraticTwistAtSection_def, affineSection_pow_left_apply_eq_zero_iff, key]
+  rw [quadraticTwistAtSection_def, affineSection_zpow_left_apply_eq_zero_iff, key]
 
 /-- **Where the five sections are pairwise distinct**: over a point `s` of `Spec A`, the values of
 the zero section, the marked section `R`, `-R`, `nR` and `-nR` are pairwise distinct exactly when
@@ -123,8 +124,8 @@ theorem nodup_quadraticTwistAtSection_iff (n : ℕ) (s : Spec (.of A)) :
         (E.quadraticTwistAtSection t ^ n)⁻¹.left s].Nodup ↔
       (E.ΨSq (2 * n : ℕ)).eval t ∉ s.asIdeal ∧ (E.ΨSq (n - 1 : ℕ)).eval t ∉ s.asIdeal ∧
         (E.ΨSq (n + 1 : ℕ)).eval t ∉ s.asIdeal := by
-  simp only [EllipticCurveGeom.nodup_left_apply_iff, ne_eq,
-    quadraticTwistAtSection_pow_left_apply_eq_zero_iff]
+  rw [EllipticCurveGeom.nodup_left_apply_iff]
+  simp only [ne_eq, ← zpow_natCast, quadraticTwistAtSection_zpow_left_apply_eq_zero_iff]
 
 /-! ### The isomorphism with `E` given by a point of abscissa `t` -/
 
@@ -155,7 +156,8 @@ variable [E.IsElliptic]
 of `E` over `A` gives an isomorphism from the elliptic curve of `E` over `Spec A` to that of its
 twist at `t`. It lies over `Spec A` (`quadraticTwistAtIso_hom_structureMap`), preserves the zero
 sections (`zero_quadraticTwistAtIso_hom`) and carries `(t, y)` to the marked section
-(`affineSection_left_quadraticTwistAtIso_hom`). -/
+(`affineSection_left_quadraticTwistAtIso_hom_self`); `affineSection_left_quadraticTwistAtIso_hom`
+gives it in coordinates. -/
 noncomputable def quadraticTwistAtIso (h : E.toAffine.Equation t y) :
     E.toEllipticCurveGeom.carrier ≅ (E.quadraticTwistAt t).toEllipticCurveGeom.carrier :=
   toEllipticCurveGeomVariableChangeIso (twistVariableChange_smul h)
@@ -182,20 +184,33 @@ theorem mulBy_left_quadraticTwistAtIso_hom (h : E.toAffine.Equation t y) (m : �
   mulBy_left_toEllipticCurveGeomVariableChangeIso_hom _ m
 
 -- Not `@[simp]`: `simp` rewrites its left side with `affineSection_left` first.
-/-- `quadraticTwistAtIso` carries the point `(t, y)` of `E` to the marked section. -/
+/-- **`quadraticTwistAtIso` in coordinates**: with `d = Ψ₂Sq(t)`, it carries the section `(x, y')`
+of `E` to the section `(4dx, 4d ψ₂(t, y) ψ₂(x, y'))` of the twist, where
+`ψ₂(x, y') = 2y' + a₁x + a₃`. -/
 @[reassoc]
-theorem affineSection_left_quadraticTwistAtIso_hom (h : E.toAffine.Equation t y) :
-    (E.affineSection h).left ≫ (quadraticTwistAtIso h).hom =
-      (E.quadraticTwistAtSection t).left := by
-  have hψ : E.ψ₂.evalEval t y = 2 * y + E.a₁ * t + E.a₃ := by
+theorem affineSection_left_quadraticTwistAtIso_hom (h : E.toAffine.Equation t y) {x y' : A}
+    (h' : E.toAffine.Equation x y') :
+    (E.affineSection h').left ≫ (quadraticTwistAtIso h).hom =
+      ((E.quadraticTwistAt t).affineSection
+        (equation_quadraticTwistAt_of_sq_eq (E.evalEval_ψ₂_sq h) h')).left := by
+  have hψ : E.ψ₂.evalEval x y' = 2 * y' + E.a₁ * x + E.a₃ := by
     rw [ψ₂, Affine.evalEval_polynomialY]
-  rw [quadraticTwistAtIso, affineSection_left_toEllipticCurveGeomVariableChangeIso_hom,
-    quadraticTwistAtSection_def]
+  rw [quadraticTwistAtIso, affineSection_left_toEllipticCurveGeomVariableChangeIso_hom]
   refine congrArg Over.Hom.left (affineSection_inj _ |>.mpr ?_)
   simp only [twistVariableChange, quadraticTwistOfVariableChange_u,
     quadraticTwistOfVariableChange_r, quadraticTwistOfVariableChange_s,
     quadraticTwistOfVariableChange_t, IsUnit.unit_spec, ← E.evalEval_ψ₂_sq h, hψ]
   constructor <;> ring
+
+/-- `quadraticTwistAtIso` carries the point `(t, y)` of `E` to the marked section. -/
+@[reassoc]
+theorem affineSection_left_quadraticTwistAtIso_hom_self (h : E.toAffine.Equation t y) :
+    (E.affineSection h).left ≫ (quadraticTwistAtIso h).hom =
+      (E.quadraticTwistAtSection t).left := by
+  rw [affineSection_left_quadraticTwistAtIso_hom, quadraticTwistAtSection_def]
+  refine congrArg Over.Hom.left (affineSection_inj _ |>.mpr ⟨rfl, ?_⟩)
+  rw [← sq, E.evalEval_ψ₂_sq h]
+  ring
 
 end Iso
 

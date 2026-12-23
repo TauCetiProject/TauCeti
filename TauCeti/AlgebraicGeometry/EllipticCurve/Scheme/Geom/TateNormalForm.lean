@@ -212,7 +212,7 @@ theorem pointHom_pow_left (k : ℕ) :
     (pointHom.{u} ^ k).left =
       UniversalTate.point ≫ UniversalTate.curveULift.projModelMulBy k ≫
         (toEllipticCurveGeomIso UniversalTate.curveULift).inv := by
-  rw [pointHom_def, affineSection_pow_left, UniversalTate.point_def]
+  rw [pointHom_def, ← zpow_natCast, affineSection_zpow_left, UniversalTate.point_def]
 
 /-- The zero section of `curveGeom` is the zero section of `curveULift`'s projective model,
 transferred along `toEllipticCurveGeomIso`. -/
@@ -230,7 +230,7 @@ theorem pointHom_pow_left_apply_eq_zero_iff (k : ℕ)
     (pointHom.{u} ^ k).left t = curveGeom.{u}.zero t ↔
       (UniversalTate.point ≫ UniversalTate.curveULift.projModelMulBy k) t =
         UniversalTate.curveULift.projModelZero t := by
-  rw [pointHom_def, affineSection_pow_left_apply_eq_zero_iff_eq_projModelZero,
+  rw [pointHom_def, ← zpow_natCast, affineSection_zpow_left_apply_eq_zero_iff_eq_projModelZero,
     UniversalTate.point_def]
 
 -- Apply the 4-torsion criterion after rewriting a base-changed curve to `tateNormalForm`.
