@@ -46,6 +46,8 @@ summing these bounds controls the difference of the product integrals.
 
 * `TauCeti.lintegral_fintype_prod_eq_prod`: the product formula, for measurable factors.
 * `TauCeti.lintegral_fintype_prod_eq_prod₀`: the same for almost everywhere measurable factors.
+* `TauCeti.sum_lintegral_eval_removeNth`: the leave-one-out identity, singling out each of
+  `n + 1` independent points in turn.
 * `TauCeti.lintegral_pi_update`: refreshing a coordinate preserves lower integrals.
 * `TauCeti.lintegral_lintegral_update_eval_swap`: exchanging a coordinate with an independent
   copy preserves lower integrals of functions of the pair.
@@ -330,6 +332,21 @@ theorem lintegral_pi_prod_succ {n : ℕ} {α : Fin (n + 1) → Type*}
     ((measurePreserving_piFinSuccAbove μ 0).lintegral_map_equiv
       (fun z => f 0 z.1 * ∏ j, f ((0 : Fin (n + 1)).succAbove j) (z.2 j))
       (MeasurableEquiv.piFinSuccAbove α 0)).symm
+
+/-- **The leave-one-out identity.** For a σ-finite measure `μ`, integrating a function of one
+point and `n` others over `n + 1` independent points, with each point singled out in turn, gives
+`n + 1` times its integral over a point and `n` independent others. The function need not be
+measurable. -/
+theorem sum_lintegral_eval_removeNth {β : Type*} [MeasurableSpace β] (μ : Measure β)
+    [SigmaFinite μ] {n : ℕ} (f : β × (Fin n → β) → ℝ≥0∞) :
+    ∑ i : Fin (n + 1), ∫⁻ x, f (x i, i.removeNth x) ∂Measure.pi (fun _ : Fin (n + 1) ↦ μ) =
+      (n + 1) * ∫⁻ z, f z ∂μ.prod (Measure.pi fun _ : Fin n ↦ μ) := by
+  have h (i : Fin (n + 1)) :
+      ∫⁻ x, f (x i, i.removeNth x) ∂Measure.pi (fun _ : Fin (n + 1) ↦ μ) =
+        ∫⁻ z, f z ∂μ.prod (Measure.pi fun _ : Fin n ↦ μ) :=
+    ((measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ μ) i).lintegral_map_equiv f
+      (MeasurableEquiv.piFinSuccAbove (fun _ ↦ β) i)).symm
+  simp [h]
 
 /-- Reindex a product integrand along an equivalence of finite index types. -/
 theorem lintegral_pi_prod_reindex {ι κ : Type*} [Fintype ι] [Fintype κ]
