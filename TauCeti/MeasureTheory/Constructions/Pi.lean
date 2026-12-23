@@ -157,6 +157,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   points of a pair is measure preserving;
 * `TauCeti.measurePreserving_piCurry` — currying a product measure over a sigma type is measure
   preserving;
+* `TauCeti.measurePreserving_flip`: exchanging the two arguments of a function of two finite
+  arguments is measure preserving;
 * `TauCeti.measurePreserving_pi_fiberwise` — applying measure-preserving maps to disjoint fibres
   gives the product of their laws;
 * `TauCeti.measurePreserving_eval_pair` — reading off two distinct coordinates is measure
@@ -469,6 +471,16 @@ theorem measurePreserving_curry {ι κ α : Type*} [Fintype ι] [Fintype κ]
     Function.curry, Sigma.curry]
   exact (Equiv.piCongrLeft_symm_apply (fun _ : ι × κ ↦ α)
     (Equiv.sigmaEquivProd ι κ) z ⟨i, j⟩).symm
+
+/-- Exchanging the two arguments of a function of two finite arguments (`flip`) preserves the
+product measures, for arbitrary σ-finite measures on the values. -/
+theorem measurePreserving_flip {ι κ α : Type*} [Fintype ι] [Fintype κ] [MeasurableSpace α]
+    (μ : Measure α) [SigmaFinite μ] :
+    MeasurePreserving (flip : (ι → κ → α) → κ → ι → α) (Measure.pi fun _ ↦ Measure.pi fun _ ↦ μ)
+      (Measure.pi fun _ ↦ Measure.pi fun _ ↦ μ) :=
+  (measurePreserving_curry (ι := κ) (κ := ι) fun _ _ ↦ μ).comp
+    (((measurePreserving_piCongrLeft (fun _ : ι × κ ↦ μ) (Equiv.prodComm κ ι)).symm _).comp
+      ((measurePreserving_curry (ι := ι) (κ := κ) fun _ _ ↦ μ).symm _))
 
 /-- Applying a measure-preserving map to each fibre of a finite coordinate map gives the product
 of the fibre laws. The coordinate measures and the fibre laws need only be σ-finite. -/
