@@ -12,11 +12,9 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
-import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.RingTheory.DedekindDomain.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.Torsion.Int
-import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -171,7 +169,7 @@ end TauCeti
 
 namespace TauCeti
 
-open TensorProduct _root_.Submodule Function
+open TensorProduct _root_.Submodule
 
 section Semiring
 
@@ -206,38 +204,6 @@ theorem primaryComponent_map_tensorProduct_eq_top (hM : I.primaryComponent M = �
   refine eq_top_iff.mpr fun x _ ↦ x.inductionOn (fun s m ↦ ?_) fun _ _ ↦ add_mem
   rw [← mul_one s, ← smul_eq_mul, ← smul_tmul']
   exact smul_mem _ s (one_tmul_mem_primaryComponent_map (hM ▸ mem_top))
-
-/-- Flat base change of a module without `I`-power torsion has no `IS`-power torsion, for
-finitely generated `I`. -/
-theorem primaryComponent_map_tensorProduct_eq_bot [Module.Flat R S] (hI : I.FG)
-    (hM : I.primaryComponent M = ⊥) :
-    (I.map (algebraMap R S)).primaryComponent (S ⊗[R] M) = ⊥ := by
-  classical
-  obtain ⟨G, rfl⟩ := hI
-  refine eq_bot_iff.mpr fun y hy ↦ ?_
-  rw [Ideal.map_span, ← Finset.coe_image, Ideal.mem_primaryComponent_span_iff] at hy
-  choose! n hn using fun g (hg : g ∈ G) ↦ hy _ (Finset.mem_image_of_mem _ hg)
-  -- A single power `N` of every generator kills `y`.
-  set N := G.sup n
-  have hN (g : G) : (g.val ^ N) • y = 0 := by
-    rw [← algebraMap_smul S, map_pow, ← pow_mul_pow_sub _ (Finset.le_sup g.property), mul_comm,
-      mul_smul, hn _ g.property, smul_zero]
-  -- Multiplication by the powers `g ^ N` is jointly injective on `M`, hence on `S ⊗[R] M`.
-  let φ : M →ₗ[R] G → M := LinearMap.pi fun g ↦ g.val ^ N • LinearMap.id
-  have hφ : Injective φ := by
-    refine (injective_iff_map_eq_zero _).mpr fun m hm ↦ ?_
-    have : m ∈ (Ideal.span (G : Set R)).primaryComponent M :=
-      (Ideal.mem_primaryComponent_span_iff G).mpr fun g hg ↦ ⟨N, congr_fun hm ⟨g, hg⟩⟩
-    rwa [hM, mem_bot] at this
-  have key (x : S ⊗[R] M) :
-      piRight R R S (fun _ : G ↦ M) (φ.lTensor S x) = fun g ↦ g.val ^ N • x := by
-    induction x using TensorProduct.inductionOn with
-    | tmul s m => ext g; simp [φ, piRightHom_tmul, tmul_smul]
-    | add x y hx hy => ext g; simp_all [smul_add]
-  refine (mem_bot S).mpr (Module.Flat.lTensor_preserves_injective_linearMap φ hφ ?_)
-  apply (piRight R R S fun _ : G ↦ M).injective
-  rw [key, map_zero, map_zero]
-  exact funext hN
 
 /-- An element of finite additive order of an abelian group dies after extending scalars to a
 `ℚ`-vector space, for instance a division ring of characteristic zero: if `n • m = 0` with `n > 0`,
@@ -468,6 +434,22 @@ theorem restrictScalars_primaryComponent_map_of_flat {S T N N' : Type*} [CommRin
 end PrimaryComponent
 
 end IsBaseChange
+
+namespace TauCeti
+
+open TensorProduct
+
+/-- Flat base change of a module without `I`-power torsion has no `IS`-power torsion, for
+finitely generated `I`. -/
+theorem primaryComponent_map_tensorProduct_eq_bot {R S M : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] {I : Ideal R} [AddCommGroup M] [Module R M] [Module.Flat R S] (hI : I.FG)
+    (hM : I.primaryComponent M = ⊥) :
+    (I.map (algebraMap R S)).primaryComponent (S ⊗[R] M) = ⊥ := by
+  have h := (TensorProduct.isBaseChange R M S).restrictScalars_primaryComponent_map_of_flat
+    (φ := algebraMap R S) (fun r m ↦ by simp) hI
+  simpa [hM] using h
+
+end TauCeti
 
 namespace Submodule
 

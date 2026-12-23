@@ -123,16 +123,6 @@ section Base
 variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup M] [Module R M]
   [Module A M] [IsScalarTower R A M]
 
-/-- A vector of the generalized character space for `χ` is killed by a power of every element of the
-kernel of `χ`. -/
-private theorem exists_pow_smul_eq_zero_of_mem_maxGenCharSpace {χ : A →ₐ[R] R} {m : M}
-    (hm : m ∈ (Algebra.lsmul R R M).maxGenCharSpace χ) {a : A}
-    (ha : a ∈ RingHom.ker (χ : A →+* R)) : ∃ n : ℕ, a ^ n • m = 0 := by
-  have h := maxGenCharSpace_le _ χ a hm
-  simp only [RingHom.mem_ker, coe_toRingHom] at ha
-  rwa [← End.restrictScalars_primaryComponent_span_sub_algebraMap, ha, map_zero, sub_zero,
-    Submodule.restrictScalars_mem, Ideal.mem_primaryComponent_span_singleton_iff] at h
-
 /-- A vector killed by a power of the kernel of a character `χ : A →ₐ[R] R` lies in the maximal
 generalized eigenspace of every `a : A` for the eigenvalue `χ a`. -/
 theorem restrictScalars_primaryComponent_ker_le_maxGenCharSpace (χ : A →ₐ[R] R) :
@@ -158,8 +148,9 @@ theorem restrictScalars_primaryComponent_ker_eq_maxGenCharSpace (χ : A →ₐ[R
   refine le_antisymm (restrictScalars_primaryComponent_ker_le_maxGenCharSpace χ) fun m hm ↦ ?_
   obtain ⟨s, hs⟩ := hχ
   rw [Submodule.restrictScalars_mem, ← hs, Ideal.mem_primaryComponent_span_iff]
-  exact fun a ha ↦ exists_pow_smul_eq_zero_of_mem_maxGenCharSpace hm
-    (hs ▸ Ideal.subset_span ha : a ∈ RingHom.ker (χ : A →+* R))
+  intro a ha
+  have hχa : χ a = 0 := by simpa using (hs ▸ Ideal.subset_span ha : a ∈ RingHom.ker (χ : A →+* R))
+  simpa [← map_pow] using exists_pow_apply_eq_zero_of_mem_maxGenCharSpace _ hm hχa
 
 /-- On a Noetherian module, the primary component of the kernel of a character `χ : A →ₐ[R] R` is
 the generalized character space of `χ`. The kernel need not be finitely generated. -/
@@ -170,7 +161,9 @@ theorem restrictScalars_primaryComponent_ker_eq_maxGenCharSpace_of_isNoetherian
   refine le_antisymm (restrictScalars_primaryComponent_ker_le_maxGenCharSpace χ) fun m hm ↦ ?_
   rw [Submodule.restrictScalars_mem, ← (RingHom.ker (χ : A →+* R)).span_eq,
     Ideal.mem_primaryComponent_span_iff_of_isNoetherian]
-  exact fun a ha ↦ exists_pow_smul_eq_zero_of_mem_maxGenCharSpace hm ha
+  intro a ha
+  have hχa : χ a = 0 := by simpa using ha
+  simpa [← map_pow] using exists_pow_apply_eq_zero_of_mem_maxGenCharSpace _ hm hχa
 
 end Base
 
@@ -346,8 +339,9 @@ theorem isInternal_maxGenEigenspace {K : Type*} [Field K] [Algebra R K]
   rw [(liftEquiv R K A K).iSup_comp (g := fun ψ : K ⊗[R] A →ₐ[K] K ↦
     (TauCeti.CentralBaseChange.lsmul R K A M).maxGenCharSpace ψ)]
   have hcomm (a b : K ⊗[R] A) := (Commute.all a b).map (TauCeti.CentralBaseChange.lsmul R K A M)
-  refine iSup_maxGenCharSpace_eq_top _ hcomm (iSup_maxGenEigenspace_eq_top_of_adjoin_eq_top _ hcomm
-    (Algebra.TensorProduct.adjoin_one_tmul_image_eq_top s hs) ?_)
+  refine iSup_maxGenCharSpace_eq_top _ hcomm
+    (iSup_maxGenEigenspace_apply_eq_top_of_adjoin_eq_top _ hcomm
+      (Algebra.TensorProduct.adjoin_one_tmul_image_eq_top s hs) ?_)
   rintro _ ⟨a, ha, rfl⟩
   simpa only [TauCeti.CentralBaseChange.lsmul_tmul, one_smul] using htri a ha
 
