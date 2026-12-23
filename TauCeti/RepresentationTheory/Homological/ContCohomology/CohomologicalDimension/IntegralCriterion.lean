@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cohomologi
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Algebra.Group.Primary.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.FiniteIndex
 
 /-!
 # The strict cohomological dimension through integral coefficients
