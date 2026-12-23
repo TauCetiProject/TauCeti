@@ -195,7 +195,8 @@ theorem singleton {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q
 the index `i`, with data `(Q', φ', γ', χ')`. Adding `P` with slopes `s'` that vanish away from `i`
 gives a set of tied primes `insert P J`. -/
 theorem insert_of_isNewAuxiliaryPrime [DecidableEq (HeightOneSpectrum (𝓞 E))]
-    (hp : IsTiedPrimes ℓ S₀ c U W N P₀ J Q φ γ χ s) {i : ι} {P : HeightOneSpectrum (𝓞 E)} {Q' : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))}
+    (hp : IsTiedPrimes ℓ S₀ c U W N P₀ J Q φ γ χ s) {i : ι}
+    {P : HeightOneSpectrum (𝓞 E)} {Q' : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))}
     [Q'.IsPrime] {φ' γ' : Field.absoluteGaloisGroup E}
     {χ' : Field.absoluteGaloisGroup E →* Multiplicative (ZMod (ℓ ^ N))}
     (hl : IsNewAuxiliaryPrime ℓ S₀ c U N P₀ J φ χ i P Q' φ' γ' χ')
