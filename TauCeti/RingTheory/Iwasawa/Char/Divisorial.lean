@@ -5,16 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
-public import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
-public import TauCeti.Algebra.Module.Presentation.Quadratic
 public import TauCeti.RingTheory.FittingIdeal.Basic
 public import TauCeti.RingTheory.Iwasawa.Char.Ideal
 
-import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.Ideal.Height
+import TauCeti.Algebra.Module.Presentation.Quadratic
 import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.FittingIdeal.Length
@@ -61,10 +60,11 @@ are compared: its order at every height-one prime `𝔭` is the length of `M_�
   is the divisorial hull of `Fitt₀(M)`, so it lies in every divisorial ideal containing `Fitt₀(M)`
   (`TauCeti.Iwasawa.divisorialCharIdeal_le_of_fittingIdeal_le`).
 * `TauCeti.Iwasawa.divisorialCharIdeal_eq_top_iff`: `Ch_A(M) = A` iff `M` is pseudo-null.
-* `TauCeti.IsQuadraticallyPresented.of_hasProjectiveDimensionLE_one` and
-  `TauCeti.Iwasawa.fittingIdeal_eq_divisorialCharIdeal`: over a noetherian integrally closed local
-  domain, a finitely generated torsion module of projective dimension at most one has a square
-  presentation, and `Fitt₀(M) = Ch_A(M)`.
+* `TauCeti.Iwasawa.divisorialCharIdeal_le_span_singleton_iff`: over a noetherian normal domain,
+  a principal ideal contains `Ch_A(M)` exactly when it contains `Fitt₀(M)`.
+* `TauCeti.Iwasawa.fittingIdeal_eq_divisorialCharIdeal`: over a noetherian integrally closed
+  semilocal domain, `Fitt₀(M) = Ch_A(M)` for a finitely generated torsion module `M` of projective
+  dimension at most one.
 
 ## References
 
@@ -333,6 +333,18 @@ theorem divisorialCharIdeal_le_of_fittingIdeal_le [IsDomain A] [IsNoetherianRing
   rw [divisorialCharIdeal_eq_iInf_comap_map_fittingIdeal hM]
   exact (iInf₂_mono fun _ _ ↦ Ideal.comap_mono (Ideal.map_mono hFI)).trans hI
 
+/-- Over a noetherian normal domain, a principal ideal contains the divisorial characteristic
+ideal of a finitely generated torsion module exactly when it contains its zeroth Fitting ideal. -/
+theorem divisorialCharIdeal_le_span_singleton_iff [IsDomain A] [IsNoetherianRing A]
+    [IsIntegrallyClosed A] [Module.Finite A M] (hM : Module.IsTorsion A M) {f : A} :
+    divisorialCharIdeal A M ≤ Ideal.span {f} ↔ fittingIdeal A M 0 ≤ Ideal.span {f} := by
+  refine ⟨fittingIdeal_le_divisorialCharIdeal.trans, fun h ↦ ?_⟩
+  -- a torsion module has nonzero `Fitt₀`, so `f ≠ 0` and `(f)` is divisorial
+  have hf : f ≠ 0 := by
+    rintro rfl
+    exact (fittingIdeal_zero_ne_bot_iff_isTorsion.mpr hM) (le_bot_iff.mp (by simpa using h))
+  exact divisorialCharIdeal_le_of_fittingIdeal_le hM (span_singleton_eq_iInf_comap_map hf).ge h
+
 end TauCeti.Iwasawa
 
 /-- The divisorial characteristic ideal is invariant under linear equivalence. -/
@@ -341,54 +353,26 @@ theorem LinearEquiv.divisorialCharIdeal_eq {A M N : Type*} [CommRing A] [AddComm
     TauCeti.Iwasawa.divisorialCharIdeal A M = TauCeti.Iwasawa.divisorialCharIdeal A N :=
   (TauCeti.Iwasawa.IsPseudoIsomorphism.of_bijective e.bijective).divisorialCharIdeal_eq
 
-namespace TauCeti
+namespace TauCeti.Iwasawa
 
-universe u
+universe v
 
 open CategoryTheory
 
-/-- **Projective dimension at most one gives a square presentation.** A finitely presented
-torsion module `M` of projective dimension at most one over a local domain is quadratically
-presented. The kernel of a surjection `A^n → M` is projective, hence free, and of rank `n`
-because `M` has rank zero. -/
-theorem IsQuadraticallyPresented.of_hasProjectiveDimensionLE_one {A : Type u} {M : Type u}
-    [CommRing A] [IsDomain A] [IsLocalRing A] [AddCommGroup M] [Module A M]
-    [Module.FinitePresentation A M] (hM : Module.IsTorsion A M)
-    (hpd : HasProjectiveDimensionLE (ModuleCat.of A M) 1) : IsQuadraticallyPresented A M := by
-  obtain ⟨n, π, hπ⟩ := Module.Finite.exists_fin' A M
-  have hK := (π.hasProjectiveDimensionLE_succ_iff_ker hπ 0).mp hpd
-  have : Module.Projective A (LinearMap.ker π) :=
-    (IsProjective.iff_projective _).mpr (projective_iff_hasProjectiveDimensionLT_one.mpr hK)
-  have : Module.Finite A (LinearMap.ker π) :=
-    Module.Finite.iff_fg.mpr (Module.FinitePresentation.fg_ker π hπ)
-  have : Module.Free A (LinearMap.ker π) := Module.free_of_flat_of_isLocalRing
-  have h := LinearMap.rank_range_add_rank_ker π
-  rw [LinearMap.range_eq_top.mpr hπ, rank_top, Module.rank_eq_zero_iff_isTorsion.mpr hM,
-    zero_add, rank_fin_fun] at h
-  exact of_exact (Module.finBasisOfFinrankEq A _ (Module.finrank_eq_of_rank_eq h))
-    (Pi.basisFun A (Fin n)) (LinearMap.exact_subtype_ker_map π) hπ
-
-namespace Iwasawa
-
 /-- **Fitting ideal equals characteristic ideal in projective dimension at most one.** For a
 finitely generated torsion module `M` of projective dimension at most one over a noetherian
-integrally closed local domain, `Fitt₀(M) = Ch_A(M)`. -/
-theorem fittingIdeal_eq_divisorialCharIdeal {A : Type u} {M : Type u} [CommRing A] [IsDomain A]
-    [IsNoetherianRing A] [IsIntegrallyClosed A] [IsLocalRing A] [AddCommGroup M] [Module A M]
-    [Module.Finite A M] (hM : Module.IsTorsion A M)
+integrally closed domain with finitely many maximal ideals, `Fitt₀(M) = Ch_A(M)`. -/
+theorem fittingIdeal_eq_divisorialCharIdeal {A : Type*} {M : Type v} [CommRing A] [IsDomain A]
+    [IsNoetherianRing A] [IsIntegrallyClosed A] [Finite (MaximalSpectrum A)] [Small.{v} A]
+    [AddCommGroup M] [Module A M] [Module.Finite A M] (hM : Module.IsTorsion A M)
     (hpd : HasProjectiveDimensionLE (ModuleCat.of A M) 1) :
     fittingIdeal A M 0 = divisorialCharIdeal A M := by
   have : Module.FinitePresentation A M := Module.finitePresentation_of_finite A M
   obtain ⟨⟨b, hb⟩⟩ :=
-    (IsQuadraticallyPresented.of_hasProjectiveDimensionLE_one hM hpd).isPrincipal_fittingIdeal
-  have hb0 : b ≠ 0 := by
-    rintro rfl
-    exact fittingIdeal_zero_ne_bot_iff_isTorsion.mpr hM (by simpa using hb)
-  rw [divisorialCharIdeal_eq_iInf_comap_map_fittingIdeal hM, hb]
-  exact span_singleton_eq_iInf_comap_map hb0
+    (IsQuadraticallyPresented.of_hasProjectiveDimensionLE_one hpd).isPrincipal_fittingIdeal
+  exact le_antisymm fittingIdeal_le_divisorialCharIdeal
+    (((divisorialCharIdeal_le_span_singleton_iff hM).mpr hb.le).trans hb.ge)
 
-end Iwasawa
-
-end TauCeti
+end TauCeti.Iwasawa
 
 end

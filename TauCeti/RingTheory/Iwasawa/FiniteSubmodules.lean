@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 public import TauCeti.RingTheory.Iwasawa.Char.Divisorial
 import TauCeti.RingTheory.RegularLocalRing.AuslanderBuchsbaum.Basic
@@ -53,7 +52,8 @@ theorem hasProjectiveDimensionLE_one_iff_forall_finite_eq_bot [IsDomain R]
 with finite residue field, and `N` a finitely generated torsion `R⟦X⟧`-module with no nonzero
 finite submodule. Then `Fitt₀(N) = char(N)`. -/
 theorem fittingIdeal_eq_charIdeal_of_forall_finite_eq_bot [IsDomain R] [IsDiscreteValuationRing R]
-    [Finite (ResidueField R)] {N : Type u} [AddCommGroup N] [Module R⟦X⟧ N] [Module.Finite R⟦X⟧ N]
+    [Finite (ResidueField R)] [Small.{v} R⟦X⟧] {N : Type v} [AddCommGroup N] [Module R⟦X⟧ N]
+    [Module.Finite R⟦X⟧ N]
     (hN : Module.IsTorsion R⟦X⟧ N) (h : ∀ K : Submodule R⟦X⟧ N, Finite K → K = ⊥) :
     fittingIdeal R⟦X⟧ N 0 = charIdeal R⟦X⟧ N := by
   rw [fittingIdeal_eq_divisorialCharIdeal hN

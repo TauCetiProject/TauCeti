@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.RingTheory.FittingIdeal.Determinant
 public import TauCeti.LinearAlgebra.Exact
 public import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
+import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.Algebra.Module.Projective.Semilocal
 import TauCeti.RingTheory.Ideal.RegularPrincipal
 
 /-!
@@ -392,6 +395,47 @@ theorem isQuadraticallyPresented_of_finite_maximalSpectrum [Finite (MaximalSpect
   obtain ⟨b₁⟩ := Module.nonempty_basis_of_flat_of_finrank_eq R P₁ r fun 𝔪 ↦
     (finrank_quotient_tensorProduct_eq_rankAtStalk P₁ 𝔪).trans (h₁ 𝔪)
   exact .of_exact b₁ b₀ hf hπ
+
+section ProjectiveDimension
+
+universe v
+
+open CategoryTheory
+
+/-- **Projective dimension at most one gives a square presentation.** Let `R` be a ring with
+finitely many maximal ideals and connected prime spectrum, for instance a semilocal domain. A
+finitely presented `R`-module `N` of projective dimension at most one is quadratically
+presented. -/
+theorem IsQuadraticallyPresented.of_hasProjectiveDimensionLE_one {S : Type*} {M : Type v}
+    [CommRing S] [Finite (MaximalSpectrum S)] [ConnectedSpace (PrimeSpectrum S)] [Small.{v} S]
+    [AddCommGroup M] [Module S M] [Module.FinitePresentation S M]
+    (hpd : HasProjectiveDimensionLE (ModuleCat.of S M) 1) : IsQuadraticallyPresented S M := by
+  obtain ⟨n, π₀, hπ₀⟩ := Module.Finite.exists_fin' S M
+  let e := Shrink.linearEquiv.{v} S (Fin n → S)
+  have : Module.Finite S (Shrink.{v} (Fin n → S)) := Module.Finite.equiv e.symm
+  have : Module.Projective S (Shrink.{v} (Fin n → S)) := Module.Projective.of_equiv e.symm
+  let π := π₀ ∘ₗ e.toLinearMap
+  have hπ : Function.Surjective π := hπ₀.comp e.surjective
+  -- the kernel `K` is finite projective, hence free of some rank `k ≤ n`
+  have hK := (π.hasProjectiveDimensionLE_succ_iff_ker hπ 0).mp hpd
+  have : Module.Projective S (LinearMap.ker π) :=
+    (IsProjective.iff_projective _).mpr (projective_iff_hasProjectiveDimensionLT_one.mpr hK)
+  have : Module.Finite S (LinearMap.ker π) :=
+    Module.Finite.iff_fg.mpr (Module.FinitePresentation.fg_ker π hπ)
+  have : Module.Free S (LinearMap.ker π) := Module.free_of_connectedSpace_of_finite_maximalSpectrum
+  have : Nontrivial S := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  have hk : finrank S (LinearMap.ker π) ≤ n :=
+    (Submodule.finrank_le _).trans_eq (e.finrank_eq.trans (finrank_fin_fun S))
+  -- pad `K` by `S^(n - k)`: the relations `K × S^(n - k) → S^n` are square
+  refine of_exact (f := (LinearMap.ker π).subtype ∘ₗ
+      LinearMap.fst S _ (Fin (n - finrank S (LinearMap.ker π)) → S))
+    (((Module.finBasis S _).prod (Pi.basisFun S _)).reindex
+      (finSumFinEquiv.trans (finCongr (by omega))))
+    ((Pi.basisFun S (Fin n)).map e.symm) (LinearMap.exact_iff.mpr ?_) hπ
+  rw [LinearMap.range_comp_of_range_eq_top _
+    (LinearMap.range_eq_top.mpr LinearMap.fst_surjective), Submodule.range_subtype]
+
+end ProjectiveDimension
 
 section Extension
 
