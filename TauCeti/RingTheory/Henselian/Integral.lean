@@ -277,19 +277,16 @@ theorem HenselianLocalRing.of_isIntegrallyClosedIn (R S : Type*) [CommRing R] [C
     HenselianLocalRing R := by
   have := (algebraMap R S).domain_isLocalRing
   refine ⟨fun f hf a₀ h₁ h₂ ↦ ?_⟩
-  have heval (g : R[X]) (a : R) : (g.map (algebraMap R S)).eval (algebraMap R S a) =
-      algebraMap R S (g.eval a) := by
-    rw [eval_map, eval₂_at_apply]
   obtain ⟨b, hb, hba⟩ := HenselianLocalRing.is_henselian (f.map (algebraMap R S)) (hf.map _)
     (algebraMap R S a₀) (by
-      rw [heval]
+      rw [eval_map_apply]
       exact (IsLocalRing.mem_maximalIdeal _).mpr fun hu ↦
         (IsLocalRing.mem_maximalIdeal _).mp h₁ (isUnit_of_map_unit _ _ hu))
-    (by rw [derivative_map, heval]; exact h₂.map _)
+    (by rw [derivative_map, eval_map_apply]; exact h₂.map _)
   obtain ⟨a, rfl⟩ := IsIntegrallyClosedIn.algebraMap_eq_of_integral
     ⟨f, hf, by rwa [IsRoot, eval_map] at hb⟩
   refine ⟨a, (IsIntegralClosure.algebraMap_injective R R S).eq_iff.mp ?_, ?_⟩
-  · rw [← heval, map_zero]
+  · rw [← eval_map_apply, map_zero]
     exact hb
   · rw [← map_sub] at hba
     exact (IsLocalRing.mem_maximalIdeal _).mpr fun hu ↦
