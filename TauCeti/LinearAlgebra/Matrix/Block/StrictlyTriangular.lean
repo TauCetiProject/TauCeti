@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.Matrix.LDU
 import Mathlib.LinearAlgebra.Matrix.Kronecker
+import TauCeti.Data.Matrix.Basis
 
 /-!
 # The module of strictly block upper triangular matrices
@@ -145,8 +146,7 @@ private theorem toMatrix_strictMulLeftRight (hg : g.BlockTriangular b) (hh : h.B
       simp [hij, this]
   rw [LinearMap.toMatrix_apply, Module.Basis.coe_ofEquivFun, Module.Basis.ofEquivFun_repr_apply,
     strictBlockTriangularEquiv_apply, BlockTriangular.coe_strictMulLeftRight_apply,
-    he]
-  simp [Matrix.mul_apply, single_apply, ite_and]
+    he, mul_single_mul_apply, mul_one]
 
 /-- Ranking the coordinates `(i, j)` of a strictly block upper triangular matrix by `b i`, and then
 by `b j` in the reversed order. -/

@@ -189,9 +189,8 @@ variable (R lev) in
 /-- The block upper triangular matrices normalize the block upper unitriangular matrices. -/
 theorem blockTriangularGroup_le_normalizer_unitriangularSubgroup :
     blockTriangularGroup R lev ≤ Subgroup.normalizer (unitriangularSubgroup lev R : Set (GL n R)) :=
-  fun p hp ↦ Subgroup.mem_normalizer_iff.2 fun u ↦
-    ⟨fun hu ↦ by simpa using conj_mem_unitriangularSubgroup (inv_mem hp) hu,
-      fun hu ↦ by simpa [mul_assoc] using conj_mem_unitriangularSubgroup hp hu⟩
+  Subgroup.le_normalizer_iff.2 fun p hp u hu ↦ by
+    simpa using conj_mem_unitriangularSubgroup (inv_mem hp) hu
 
 /-- **Unitriangular reduction.** Let `N - 1` be strictly block triangular for the level `lev`
 (its entry `(i, l)` vanishes unless `lev i < lev l`), and let `q a` shift every `a : S` into `A`,

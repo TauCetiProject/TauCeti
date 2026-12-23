@@ -69,13 +69,8 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
 variable (N) in
 /-- The exponent `k` of the conjugation modulus `mod_N(p) = q ^ k`, as a homomorphism on a subgroup
 `P` of the normalizer of `N` on which the modulus takes values in the powers of `q`. -/
-noncomputable def modulusExponent : P →* Multiplicative ℤ where
-  toFun p := .ofAdd (h p).choose
-  map_one' := by
-    refine congrArg Multiplicative.ofAdd
-      ((zpow_right_strictMono₀ (a := (q : ℚ≥0)) (Nat.one_lt_cast.2 hq)).injective ?_)
-    simpa using (h 1).choose_spec.symm
-  map_mul' p p' := by
+noncomputable def modulusExponent : P →* Multiplicative ℤ :=
+  .mk' (fun p ↦ .ofAdd (h p).choose) fun p p' ↦ by
     rw [← ofAdd_add]
     refine congrArg Multiplicative.ofAdd
       ((zpow_right_strictMono₀ (a := (q : ℚ≥0)) (Nat.one_lt_cast.2 hq)).injective ?_)
@@ -146,22 +141,30 @@ section CommMonoid
 
 variable {A : Type*} [CommMonoid A]
 
+/-- The modulus character as a homomorphism in the unit `u`. -/
+private noncomputable def modulusCharHom : Aˣ →* P →* Aˣ :=
+  (MonoidHom.compHom' (N.modulusExponent hP hq h)).comp (zpowersMulHom Aˣ).toMonoidHom
+
+private theorem modulusCharHom_apply (u : Aˣ) :
+    modulusCharHom hP hq h u = N.modulusChar hP hq h u :=
+  rfl
+
 /-- The modulus character is multiplicative in the unit `u`. -/
 @[simp]
 theorem modulusChar_mul (u v : Aˣ) :
-    N.modulusChar hP hq h (u * v) = N.modulusChar hP hq h u * N.modulusChar hP hq h v :=
-  MonoidHom.ext fun p ↦ by simp [modulusChar_apply, mul_zpow]
+    N.modulusChar hP hq h (u * v) = N.modulusChar hP hq h u * N.modulusChar hP hq h v := by
+  simp only [← modulusCharHom_apply, map_mul]
 
 /-- The character for `u⁻¹` is the inverse of the character for `u`. -/
 @[simp]
-theorem modulusChar_inv (u : Aˣ) : N.modulusChar hP hq h u⁻¹ = (N.modulusChar hP hq h u)⁻¹ :=
-  MonoidHom.ext fun p ↦ by simp [modulusChar_apply]
+theorem modulusChar_inv (u : Aˣ) : N.modulusChar hP hq h u⁻¹ = (N.modulusChar hP hq h u)⁻¹ := by
+  simp only [← modulusCharHom_apply, map_inv]
 
 /-- The character for `u ^ n` is the `n`-th power of the character for `u`. -/
 @[simp]
 theorem modulusChar_pow (u : Aˣ) (n : ℕ) :
-    N.modulusChar hP hq h (u ^ n) = N.modulusChar hP hq h u ^ n :=
-  map_pow (MonoidHom.mk' (N.modulusChar hP hq h : Aˣ → P →* Aˣ) (modulusChar_mul hP hq h)) u n
+    N.modulusChar hP hq h (u ^ n) = N.modulusChar hP hq h u ^ n := by
+  simp only [← modulusCharHom_apply, map_pow]
 
 /-- **The square root of the modulus character.** If `r` is a square root of `u`, the character for
 `r` is a square root of the character for `u`. For `u = q` this is `(δ_P^{1/2})² = δ_P`. -/

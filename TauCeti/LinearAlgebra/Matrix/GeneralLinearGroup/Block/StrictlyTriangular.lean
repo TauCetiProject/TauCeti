@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.LinearAlgebra.Matrix.Block.StrictlyTriangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.ModulusChar
+import TauCeti.RepresentationTheory.Charpoly
 
 /-!
 # The adjoint action of a parabolic subgroup of `GL_n` on the Lie algebra of its unipotent radical
@@ -76,12 +77,12 @@ variable (R b) in
 /-- The determinant of the adjoint action of a parabolic subgroup of `GL_n` on the Lie algebra of
 its unipotent radical, as a character with values in `Rˣ`. -/
 noncomputable def blockRadicalAdDet : blockTriangularGroup R b →* Rˣ :=
-  (Units.map LinearMap.det).comp (blockRadicalAd R b).toHomUnits
+  (blockRadicalAd R b).detChar
 
 @[simp]
 theorem val_blockRadicalAdDet_apply (p : blockTriangularGroup R b) :
     (blockRadicalAdDet R b p : R) = LinearMap.det (blockRadicalAd R b p) :=
-  (rfl)
+  Representation.coe_detChar_apply _ p
 
 open BlockTriangularGroup in
 /-- **The determinant of the adjoint action on the Lie algebra of the unipotent radical** in terms
@@ -102,8 +103,9 @@ theorem blockRadicalAdDet_eq_prod (p : blockTriangularGroup R b) :
 /-- The determinant of the adjoint action is trivial on the unipotent radical. -/
 theorem blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup (p : blockTriangularGroup R b)
     (hp : (p : GL m R) ∈ unitriangularSubgroup b R) : blockRadicalAdDet R b p = 1 :=
-  Units.ext <| BlockUnitriangular.det_strictMulLeftRight_eq_one ((mem_unitriangularSubgroup b).1 hp)
-    ((mem_unitriangularSubgroup b).1 (inv_mem hp))
+  Units.ext <| (val_blockRadicalAdDet_apply p).trans <|
+    BlockUnitriangular.det_strictMulLeftRight_eq_one ((mem_unitriangularSubgroup b).1 hp)
+      ((mem_unitriangularSubgroup b).1 (inv_mem hp))
 
 end Radical
 

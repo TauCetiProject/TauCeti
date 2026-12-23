@@ -8,7 +8,11 @@ module
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
+public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
+public import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
+public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
+public import TauCeti.Topology.Instances.Matrix
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.UnipotentRadical
 import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
 import TauCeti.NumberTheory.LocalField.Haar.Module

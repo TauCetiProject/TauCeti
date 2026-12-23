@@ -6,14 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
-public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.StrictlyTriangular
 public import TauCeti.Topology.Algebra.Group.Conjugacy
-import Mathlib.Topology.Algebra.Group.Units
-import Mathlib.Topology.Separation.Connected
-import Mathlib.Topology.Separation.Regular
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
+import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -35,9 +31,7 @@ homeomorphism from `N` to `𝔫`. It turns conjugation by `p ∈ P` into the lin
   module topology.
 * `TauCeti.unitriangularHomeomorph_normalizerConj`, `TauCeti.unitriangularHomeomorph_mul`:
   conjugation and translation in the coordinate `u - 1`.
-* `TauCeti.locallyCompactSpace_unitriangularSubgroup`,
-  `TauCeti.nonarchimedeanGroup_unitriangularSubgroup`: `N` is locally compact if `R` is, and a
-  nonarchimedean group if `R` is locally compact and totally disconnected.
+* `TauCeti.locallyCompactSpace_unitriangularSubgroup`: `N` is locally compact if `R` is.
 -/
 
 public section
@@ -84,16 +78,13 @@ def unitriangularHomeomorph :
       blockUnitriangular_iff_forall_le.2 fun i j h ↦
         (Matrix.add_apply _ _ i j).trans <| by
           rw [mem_strictBlockTriangularSubmodule.1 X.property h, add_zero]
-    ⟨⟨1 + (X : Matrix m m R), (1 + (X : Matrix m m R)).adjugate,
-      by rw [mul_adjugate, hX.det_eq_one, one_smul],
-      by rw [adjugate_mul, hX.det_eq_one, one_smul]⟩, (mem_unitriangularSubgroup b).2 hX⟩
+    ⟨SpecialLinearGroup.toGL ⟨1 + (X : Matrix m m R), hX.det_eq_one⟩,
+      (mem_unitriangularSubgroup b).2 hX⟩
   left_inv u := Subtype.ext <| Units.ext <| add_sub_cancel _ _
   right_inv X := Subtype.ext <| add_sub_cancel_left _ _
   continuous_toFun := by fun_prop
-  continuous_invFun := by
-    refine continuous_induced_rng.2 (Units.continuous_iff.2 ⟨?_, ?_⟩)
-    · exact continuous_const.add continuous_subtypeVal
-    · exact (continuous_const.add continuous_subtypeVal).matrix_adjugate
+  continuous_invFun := (SpecialLinearGroup.continuous_toGL.comp
+    ((continuous_const.add continuous_subtypeVal).subtype_mk _)).subtype_mk _
 
 @[simp]
 theorem coe_unitriangularHomeomorph_apply (u : unitriangularSubgroup b R) :
@@ -126,16 +117,5 @@ instance locallyCompactSpace_unitriangularSubgroup [LocallyCompactSpace R] :
   ((unitriangularHomeomorph R b).trans
     (strictBlockTriangularEquiv R b).toContinuousLinearEquivOfIsModuleTopology.toHomeomorph
     ).isClosedEmbedding.locallyCompactSpace
-
-/-- The block upper unitriangular group over a locally compact and totally disconnected ring, such
-as a nonarchimedean local field, is nonarchimedean: its compact open subgroups form a neighbourhood
-basis of `1`. -/
-instance nonarchimedeanGroup_unitriangularSubgroup [LocallyCompactSpace R]
-    [TotallyDisconnectedSpace R] : NonarchimedeanGroup (unitriangularSubgroup b R) :=
-  have : TotallyDisconnectedSpace (unitriangularSubgroup b R) :=
-    ((unitriangularHomeomorph R b).trans
-      (strictBlockTriangularEquiv R b).toContinuousLinearEquivOfIsModuleTopology.toHomeomorph
-      ).symm.totallyDisconnectedSpace
-  inferInstance
 
 end TauCeti
