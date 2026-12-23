@@ -23,11 +23,11 @@ On a stage-`j` term the coordinate Hilbert transform in the `j`-th variable mult
 coefficient at `k` by `-i sign(kⱼ)`.
 
 This file proves that every bound `C` for a periodic Hilbert transform on mean-zero functions
-of one circle also bounds, on the whole of `Lᵖ(𝕋ᵈ; E)`, any signed sum `∑ⱼ εⱼ Hⱼ fⱼ` of these
-coordinate Hilbert transforms of adapted polynomials `fⱼ`, against `‖∑ⱼ fⱼ‖ₚ`. The proof
-restricts both polynomials to the circles `t ↦ (εᵢ Nⁱ t)ᵢ`. For all large `N` a single circle
-Hilbert transform acts there as the signed sum, and as `N → ∞` the restrictions recover the
-`Lᵖ` norms on the torus.
+of one circle also bounds, in the `Lᵖ(𝕋ᵈ; E)` norm, any signed sum `∑ⱼ εⱼ Hⱼ fⱼ` of these
+coordinate Hilbert transforms of adapted trigonometric polynomials `fⱼ`, against `‖∑ⱼ fⱼ‖ₚ`.
+The proof restricts both polynomials to the circles `t ↦ (εᵢ Nⁱ t)ᵢ`. For all large `N` a
+single circle Hilbert transform acts there as the signed sum, and as `N → ∞` the restrictions
+recover the `Lᵖ` norms on the torus.
 
 Since `Hⱼ Hⱼ = -1` on stage-`j` terms, applying the estimate twice bounds every martingale
 transform `∑ⱼ εⱼ fⱼ` of adapted polynomials by `C² ‖∑ⱼ fⱼ‖ₚ`. This is the trigonometric form of
@@ -60,23 +60,7 @@ open scoped Topology ENNReal NNReal
 namespace TauCeti
 
 variable {d : ℕ} {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-  {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- The `Lᵖ` norm of a finite family of Fourier modes on the unit circle, possibly with
-repeated frequencies, is the norm of the corresponding trigonometric polynomial. -/
-private theorem norm_sum_fourierModeLp_eq_lpNorm (s : Finset ι) (n : ι → ℤ) (c : ι → E) :
-    ‖(∑ b ∈ s, fourierModeLp p (n b) (c b) : Lp E p (haarAddCircle (T := (1 : ℝ))))‖ =
-      lpNorm (fun t : UnitAddCircle ↦ ∑ b ∈ s, AddCircle.fourier (n b) t • c b) p volume := by
-  rw [Lp.norm_def, UnitAddCircle.volume_eq_haarAddCircle, ← toReal_eLpNorm]
-  congr 1
-  apply eLpNorm_congr_ae
-  filter_upwards [Lp.coeFn_finsetSum s (fun b ↦ fourierModeLp p (n b) (c b)),
-    s.eventually_all.mpr fun b _ ↦ coeFn_fourierModeLp (T := (1 : ℝ)) (p := p) (n b) (c b)]
-    with t ht hm
-  rw [ht, Finset.sum_apply]
-  exact Finset.sum_congr rfl hm
-
-variable [CompleteSpace E]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)] [CompleteSpace E]
 
 /-- **Signed coordinate Hilbert transforms of adapted polynomials.** Let `H` be a periodic
 Hilbert transform on `Lᵖ` of the unit circle with bound `C` on mean-zero functions. For each
@@ -105,8 +89,8 @@ theorem _root_.LinearMap.eLpNorm_sum_mFourier_smul_periodicHilbertSymbol_le_of_p
     (fun i ↦ (ε i).ne_zero) hp F G C ?_
   filter_upwards [H.eventually_norm_sum_fourierModeLp_le_of_periodicHilbert hH C hC r s j k c
     (fun b _ ↦ Int.isUnit_iff.mp (ε (j b)).isUnit) hk hupper] with N hN
-  simpa only [norm_sum_fourierModeLp_eq_lpNorm, F, G, ContinuousMap.coe_mk,
-    mFourier_apply_zsmul, Units.smul_def, Int.cast_smul_eq_zsmul, r] using hN
+  simpa only [norm_sum_fourierModeLp_eq_lpNorm, ← UnitAddCircle.volume_eq_haarAddCircle, F, G,
+    ContinuousMap.coe_mk, mFourier_apply_zsmul, Units.smul_def, Int.cast_smul_eq_zsmul, r] using hN
 
 /-- **Martingale transforms of adapted polynomials.** If a periodic Hilbert transform on
 `Lᵖ` of the unit circle has bound `C` on mean-zero functions, then changing the sign of each
@@ -147,6 +131,7 @@ theorem _root_.LinearMap.eLpNorm_sum_mFourier_smul_units_smul_le_of_periodicHilb
         p volume) := by gcongr
     _ = _ := by rw [← mul_assoc, ← pow_two]
 
+omit [Fact (1 ≤ p)] in
 /-- **Signed coordinate Hilbert transforms of adapted polynomials**, from a bound `C` of the
 line Hilbert multiplier on `Lᵖ(ℝ; E)`, `1 < p < ∞`. -/
 theorem FourierMultiplierBound.eLpNorm_sum_mFourier_smul_periodicHilbertSymbol_le {C : ℝ≥0}
@@ -160,11 +145,13 @@ theorem FourierMultiplierBound.eLpNorm_sum_mFourier_smul_periodicHilbertSymbol_l
         mFourier (k b) x • ε (j b) • periodicHilbertSymbol (k b (j b)) • c b) p volume ≤
       C * eLpNorm (fun x : UnitAddTorus (Fin d) ↦ ∑ b ∈ s, mFourier (k b) x • c b)
         p volume := by
+  have : Fact (1 ≤ p) := ⟨hp1.le⟩
   obtain ⟨H, hHC, hH, -⟩ := exists_periodicHilbertTransform_of_bound hp C
     ((fourierMultiplierBound_hilbert_iff_periodicHilbertSum hp1 hp).mp hC)
   exact H.toLinearMap.eLpNorm_sum_mFourier_smul_periodicHilbertSymbol_le_of_periodicHilbert
     hH hp C (fun f _ ↦ H.le_of_opNorm_le hHC f) s j k c hk hupper ε
 
+omit [Fact (1 ≤ p)] in
 /-- **Martingale transforms of adapted polynomials**, from a bound `C` of the line Hilbert
 multiplier on `Lᵖ(ℝ; E)`, `1 < p < ∞`: sign changes of the stages of an adapted trigonometric
 polynomial on `𝕋ᵈ` increase its `Lᵖ` norm by at most the factor `C ^ 2`. -/
@@ -179,6 +166,7 @@ theorem FourierMultiplierBound.eLpNorm_sum_mFourier_smul_units_smul_le {C : ℝ�
         p volume ≤
       C ^ 2 * eLpNorm (fun x : UnitAddTorus (Fin d) ↦ ∑ b ∈ s, mFourier (k b) x • c b)
         p volume := by
+  have : Fact (1 ≤ p) := ⟨hp1.le⟩
   obtain ⟨H, hHC, hH, -⟩ := exists_periodicHilbertTransform_of_bound hp C
     ((fourierMultiplierBound_hilbert_iff_periodicHilbertSum hp1 hp).mp hC)
   exact H.toLinearMap.eLpNorm_sum_mFourier_smul_units_smul_le_of_periodicHilbert
