@@ -68,16 +68,17 @@ theorem ContinuousOn.hasDerivAt_invFunOn_primitive (hw : ContinuousOn w s) (hc :
     (hw.hasDerivAt_primitive ht (hc.uIcc_subset ha (mem_of_mem_nhds ht)))
     (hpos t (mem_interior_iff_mem_nhds.mpr ht)).ne'
 
-/-- On the image interval the inverse primitive has within derivative equal to the reciprocal
-of the weight at the inverse point. This also holds at included endpoints. -/
+/-- At an image point the inverse primitive has within derivative equal to the reciprocal
+of the weight at its preimage. The weight must be positive in the interior and nonzero at
+that preimage, but may vanish at the opposite endpoint. -/
 theorem ContinuousOn.hasDerivWithinAt_invFunOn_primitive (hw : ContinuousOn w s)
-    (hc : s.OrdConnected) (ha : a ∈ s) (hpos : ∀ t ∈ s, 0 < w t) {y : ℝ}
-    (hy : y ∈ (fun b ↦ ∫ r in a..b, w r) '' s) :
+    (hc : s.OrdConnected) (ha : a ∈ s) (hpos : ∀ t ∈ interior s, 0 < w t) {y : ℝ}
+    (hy : y ∈ (fun b ↦ ∫ r in a..b, w r) '' s)
+    (hne : w (invFunOn (fun b ↦ ∫ r in a..b, w r) s y) ≠ 0) :
     HasDerivWithinAt (invFunOn (fun b ↦ ∫ r in a..b, w r) s)
       (w (invFunOn (fun b ↦ ∫ r in a..b, w r) s y))⁻¹ ((fun b ↦ ∫ r in a..b, w r) '' s) y := by
   let f := fun b ↦ ∫ r in a..b, w r
-  have hm : StrictMonoOn f s :=
-    hw.strictMonoOn_primitive hc ha fun t ht ↦ hpos t (interior_subset ht)
+  have hm : StrictMonoOn f s := hw.strictMonoOn_primitive hc ha hpos
   have hmaps : MapsTo (invFunOn f s) (f '' s) s := (surjOn_image f s).mapsTo_invFunOn
   have hcont : ContinuousOn (invFunOn f s) (f '' s) :=
     (hm.domRestrict.isEmbedding_of_ordConnected (by
@@ -85,8 +86,7 @@ theorem ContinuousOn.hasDerivWithinAt_invFunOn_primitive (hw : ContinuousOn w s)
       exact hw.ordConnected_image_primitive hc a)).isInducing.continuousOn_invFunOn
   -- Over ℝ the forward and inverse maps of this equivalence are definitionally the
   -- linear maps in HasDerivWithinAt for the weight and its reciprocal, respectively.
-  let L := ContinuousLinearEquiv.unitsEquivAut ℝ
-    (Units.mk0 _ (hpos _ (hmaps hy)).ne')
+  let L := ContinuousLinearEquiv.unitsEquivAut ℝ (Units.mk0 _ hne)
   have hd : HasFDerivWithinAt f (L : ℝ →L[ℝ] ℝ) s (invFunOn f s y) :=
     hw.hasDerivWithinAt_integral ha (hmaps hy)
   exact HasFDerivWithinAt.of_local_left_inverse (f' := L)
@@ -100,7 +100,8 @@ theorem ContDiffOn.contDiffOn_invFunOn_primitive {n : ℕ∞} (hw : ContDiffOn �
       ((fun b ↦ ∫ r in a..b, w r) '' s) :=
   TauCeti.contDiffOn_succ_of_hasDerivWithinAt_comp (v := fun t ↦ (w t)⁻¹)
     (hw.inv fun t ht ↦ (hpos t ht).ne') (surjOn_image _ _).mapsTo_invFunOn
-    fun _ hy ↦ hw.continuousOn.hasDerivWithinAt_invFunOn_primitive hc ha hpos hy
+    fun _ hy ↦ hw.continuousOn.hasDerivWithinAt_invFunOn_primitive hc ha
+      (fun t ht ↦ hpos t (interior_subset ht)) hy (hpos _ (invFunOn_mem hy)).ne'
 
 end Inverse
 

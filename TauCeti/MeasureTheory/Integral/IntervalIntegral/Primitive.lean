@@ -10,13 +10,10 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Analysis.Calculus.ContDiff.DifferentialEquation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -477,12 +474,8 @@ theorem _root_.ContinuousOn.ordConnected_image_primitive (hw : ContinuousOn w s)
 /-- The primitive is strictly increasing if the weight is positive in the interior. -/
 theorem _root_.ContinuousOn.strictMonoOn_primitive (hw : ContinuousOn w s) (hc : s.OrdConnected)
     (ha : a ∈ s) (hpos : ∀ t ∈ interior s, 0 < w t) :
-    StrictMonoOn (fun b ↦ ∫ r in a..b, w r) s := by
-  refine strictMonoOn_of_deriv_pos hc.convex (hw.continuousOn_primitive_of_ordConnected hc a) ?_
-  intro b hb
-  rw [(hw.hasDerivAt_primitive (mem_interior_iff_mem_nhds.mp hb)
-    (hc.uIcc_subset ha (interior_subset hb))).deriv]
-  exact hpos b hb
+    StrictMonoOn (fun b ↦ ∫ r in a..b, w r) s :=
+  strictMonoOn_primitive_of_pos hpos fun _ ht ↦ (hw.mono (hc.uIcc_subset ha ht)).intervalIntegrable
 
 /-- The primitive of a continuous positive weight maps an open interval onto an open set. -/
 theorem _root_.ContinuousOn.isOpen_image_primitive (hw : ContinuousOn w s) (hs : IsOpen s)

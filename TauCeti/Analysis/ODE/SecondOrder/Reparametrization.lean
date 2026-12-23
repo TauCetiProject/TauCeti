@@ -103,16 +103,12 @@ theorem exists_strictMonoOn_deriv_deriv_add_mul_deriv_sq_eq_zero (hs : IsOpen s)
   set φ : ℝ → ℝ := Function.invFunOn τ s
   set u : Set ℝ := τ '' s
   have hinv : LeftInvOn φ τ s := hτmono.injOn.leftInvOn_invFunOn
-  have hmaps : MapsTo φ u s := by
-    rintro _ ⟨x, hx, rfl⟩
-    rwa [hinv hx]
+  have hmaps : MapsTo φ u s := (surjOn_image τ s).mapsTo_invFunOn
   have hu : IsOpen u :=
     hwcont.isOpen_image_primitive hs hs' ht₀ (fun t _ ↦ hwpos t)
-  have hφ (y : ℝ) (hy : y ∈ u) : HasDerivAt φ (w (φ y))⁻¹ y := by
-    obtain ⟨x, hx, rfl⟩ := hy
-    rw [hinv hx]
-    exact hwcont.hasDerivAt_invFunOn_primitive hs' ht₀ (hs.mem_nhds hx)
-      (fun t _ ↦ hwpos t)
+  have hφ (y : ℝ) (hy : y ∈ u) : HasDerivAt φ (w (φ y))⁻¹ y :=
+    (hwcont.hasDerivWithinAt_invFunOn_primitive hs' ht₀ (fun t _ ↦ hwpos t) hy
+      (hwpos _).ne').hasDerivAt (hu.mem_nhds hy)
   obtain ⟨hC2, hode⟩ := contDiffOn_two_and_deriv_deriv_add_mul_deriv_sq_eq_zero hf hw
     (fun t _ ↦ hwpos t) hu hmaps hφ
   refine ⟨φ, u, hu, hwcont.ordConnected_image_primitive hs' t₀,

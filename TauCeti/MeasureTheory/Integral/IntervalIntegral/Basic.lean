@@ -35,8 +35,10 @@ not belong to any particular application.
   `a` to `b` is at least `f a * (b - a)` in either order of the endpoints.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
   of a function that is nonnegative and interval integrable on `[a, b]` is nondecreasing on
-  `[a, b]`; `TauCeti.intervalIntegral.strictMonoOn_primitive_of_pos`: it is strictly increasing
-  when the function is positive on `(a, b)`.
+  `[a, b]`.
+* `TauCeti.intervalIntegral.strictMonoOn_primitive_of_pos`: an interval-integrable weight positive
+  in the interior of an interval gives a strictly increasing primitive there.
+  `IntervalIntegrable.strictMonoOn_primitive` specializes this to a closed interval.
 * `TauCeti.intervalIntegral.eq_of_integral_eq_sub`: if the increments of `F` are the interval
   integrals of a function vanishing outside `[-r, r]` with total integral zero, then `F` is
   constant outside `[-r, r]`.
@@ -287,19 +289,26 @@ theorem monotoneOn_primitive_of_nonneg {f : ℝ → ℝ} {μ : Measure ℝ} {a b
     (ae_mono (Measure.restrict_mono (Ioc_subset_Ioc_right ht.2) le_rfl) hf)
     (hfi.mono_set (uIcc_subset_uIcc_left (mem_uIcc_of_le ht.1 ht.2)))
 
-/-- The primitive `t ↦ ∫ x in a..t, f x` of a function that is positive on `(a, b)` and interval
-integrable on `[a, b]` is strictly increasing on `[a, b]`. -/
-theorem strictMonoOn_primitive_of_pos {f : ℝ → ℝ} {a b : ℝ} (hf : ∀ x ∈ Ioo a b, 0 < f x)
-    (hfi : IntervalIntegrable f volume a b) :
-    StrictMonoOn (fun t ↦ ∫ x in a..t, f x) (Icc a b) := by
-  intro s hs t ht hst
-  have his : IntervalIntegrable f volume a s :=
-    hfi.mono_set (uIcc_subset_uIcc_left (Icc_subset_uIcc hs))
-  have hit : IntervalIntegrable f volume a t :=
+/-- The primitive is strictly increasing on an interval if the weight is positive in its
+interior and integrable from the base point to each point of the interval. -/
+theorem strictMonoOn_primitive_of_pos {f : ℝ → ℝ} {a : ℝ} {s : Set ℝ} [hs : s.OrdConnected]
+    (hf : ∀ x ∈ interior s, 0 < f x) (hfi : ∀ t ∈ s, IntervalIntegrable f volume a t) :
+    StrictMonoOn (fun t ↦ ∫ x in a..t, f x) s := by
+  intro u hu v hv huv
+  rw [← sub_pos, _root_.intervalIntegral.integral_interval_sub_left (hfi v hv) (hfi u hu)]
+  have hsub : Ioo u v ⊆ interior s := by
+    rw [← interior_Icc]
+    exact interior_mono (hs.out hu hv)
+  exact _root_.intervalIntegral.intervalIntegral_pos_of_pos_on
+    ((hfi u hu).symm.trans (hfi v hv)) (fun x hx ↦ hf x (hsub hx)) huv
+
+/-- A weight integrable on `[a, b]` and positive on `(a, b)` has a strictly increasing
+primitive on `[a, b]`. No condition is imposed on the endpoint values. -/
+theorem _root_.IntervalIntegrable.strictMonoOn_primitive {f : ℝ → ℝ} {a b : ℝ}
+    (hfi : IntervalIntegrable f volume a b) (hf : ∀ x ∈ Ioo a b, 0 < f x) :
+    StrictMonoOn (fun t ↦ ∫ x in a..t, f x) (Icc a b) :=
+  strictMonoOn_primitive_of_pos (by rwa [interior_Icc]) fun _ ht ↦
     hfi.mono_set (uIcc_subset_uIcc_left (Icc_subset_uIcc ht))
-  rw [← sub_pos, _root_.intervalIntegral.integral_interval_sub_left hit his]
-  exact _root_.intervalIntegral.intervalIntegral_pos_of_pos_on (his.symm.trans hit)
-    (fun x hx ↦ hf x ⟨hs.1.trans_lt hx.1, hx.2.trans_le ht.2⟩) hst
 
 /-- If the increments of `F` are the interval integrals of a function `f` that vanishes outside
 `[-r, r]` and has total integral zero, then `F` is constant outside `[-r, r]`. -/
