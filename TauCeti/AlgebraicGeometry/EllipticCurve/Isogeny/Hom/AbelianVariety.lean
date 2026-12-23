@@ -148,6 +148,7 @@ theorem isIsogeny_toAbelianVarietyHom (φ : Isogeny W₁.toAffine W₂.toAffine)
     (by rw [dim_toAbelianVariety, dim_toAbelianVariety])
 
 /-- **The homomorphism of abelian varieties of an isogeny is not the trivial homomorphism.** -/
+@[simp]
 theorem toAbelianVarietyHom_ne_one (φ : Isogeny W₁.toAffine W₂.toAffine) :
     φ.toAbelianVarietyHom ≠ 1 := fun h ↦
   AbelianVariety.not_isIsogeny_one (by simp) (h ▸ φ.isIsogeny_toAbelianVarietyHom)
@@ -272,6 +273,13 @@ theorem toAbelianVarietyHom_equivAbelianVarietyIsogeny_symm_apply
 theorem toAbelianVarietyHom_injective :
     Function.Injective (toAbelianVarietyHom (W₁ := W₁) (W₂ := W₂)) := fun _ _ h ↦
   equivAbelianVarietyIsogeny.injective (Subtype.ext h)
+
+/-- Two isogenies induce the same homomorphism of abelian varieties if and only if they are
+equal. -/
+@[simp]
+theorem toAbelianVarietyHom_inj {φ ψ : Isogeny W₁.toAffine W₂.toAffine} :
+    φ.toAbelianVarietyHom = ψ.toAbelianVarietyHom ↔ φ = ψ :=
+  toAbelianVarietyHom_injective.eq_iff
 
 /-! ### Homomorphisms of elliptic curves and of abelian varieties -/
 
