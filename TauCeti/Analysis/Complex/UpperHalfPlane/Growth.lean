@@ -74,9 +74,7 @@ theorem exists_mem_Ico_re_eq_im_eq_of_periodic {α : Type*} {f : ℍ → α} {w 
   have hzpos : 0 < (((x : ℂ) + τ.im * Complex.I).im) := by simpa using τ.im_pos
   let τ' : ℍ := ⟨(x : ℂ) + τ.im * Complex.I, hzpos⟩
   have hself : ofComplex ((τ.re : ℂ) + τ.im * Complex.I) = τ := by
-    rw [ofComplex_apply_of_im_pos (by simpa using τ.im_pos)]
-    apply UpperHalfPlane.ext
-    apply Complex.ext <;> simp
+    rw [UpperHalfPlane.re_add_im, ofComplex_apply]
   have hrep : ofComplex ((x : ℂ) + τ.im * Complex.I) = τ' := by
     rw [ofComplex_apply_of_im_pos hzpos]
   refine ⟨τ', by simpa [τ'] using hx, by simp [τ'], ?_⟩
