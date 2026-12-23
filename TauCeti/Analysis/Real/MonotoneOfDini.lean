@@ -29,11 +29,13 @@ with a bound on the lower right difference quotients at every point.
 Without continuity, both one-sided derivatives must be controlled at every point:
 `monotoneOn_of_lowerDini_nonneg` shows that a function whose lower right Dini derivative is
 nonnegative on `[a, b)` and whose lower left Dini derivative is nonnegative on `(a, b]` is monotone
-on `[a, b]`. This is the zero-slope case of `mul_sub_le_image_sub_of_le_lowerDini` for
-`a ≤ b`. This is the monotonicity that Perron major and minor functions, which need not be
-continuous, rely on. The function equal to `0` for `x ≤ 0` and to `-1` for `x > 0` has both left
-Dini derivatives `0` everywhere, yet it is not monotone: its right difference quotients at `0` are
-`-1 / h`.
+on `[a, b]`. It follows from the mean value inequality `mul_sub_le_image_sub_of_le_lowerDini`
+(for `a ≤ b`, `m * (b - a) ≤ f b - f a` under the same two-sided hypotheses with bound `m`) applied
+with `m = 0` on each subinterval; the upper form of that inequality, with upper Dini derivatives
+bounded above, is `image_sub_le_mul_sub_of_upperDini_le`. Perron major and minor functions, which
+need not be continuous, rely on this monotonicity. The function equal to `0` for `x ≤ 0` and to
+`-1` for `x > 0` has both left Dini derivatives `0` everywhere, yet it is not monotone: its right
+difference quotients at `0` are `-1 / h`.
 
 ## Implementation notes
 
@@ -158,8 +160,9 @@ theorem antitoneOn_of_lowerRightDini_nonpos {f : ℝ → ℝ} {D s : Set ℝ} (h
       simpa using hf' z (hint hz) hzs
   linarith
 
-/-- For `a ≤ b`, a common lower bound `m` on both inward lower Dini derivatives gives a
-lower bound on the increment of `f`, without any continuity assumption. -/
+/-- **Mean value inequality without continuity.** Let `a ≤ b`. If `m` is at most the lower right
+Dini derivative of `f` at every point of `[a, b)` and at most its lower left Dini derivative at
+every point of `(a, b]`, then `m * (b - a) ≤ f b - f a`. No continuity is assumed. -/
 theorem mul_sub_le_image_sub_of_le_lowerDini {f : ℝ → ℝ} {a b m : ℝ} (hab : a ≤ b)
     (hr : ∀ x ∈ Ico a b, (m : EReal) ≤ lowerRightDini f x)
     (hl : ∀ x ∈ Ioc a b, (m : EReal) ≤ lowerLeftDini f x) :
@@ -180,8 +183,23 @@ theorem mul_sub_le_image_sub_of_le_lowerDini {f : ℝ → ℝ} {a b m : ℝ} (ha
       filter_upwards [eventually_lt_of_lt_liminf hx', self_mem_nhdsWithin] with y hy hyx
       have hs : (y - x) * slope f x y = f y - f x := sub_smul_slope f x y
       nlinarith [EReal.coe_lt_coe_iff.1 hy, sub_pos.2 (mem_Iio.1 hyx)]
+  -- `change` unfolds the multiplication `(· * (b - a)) id c` of the limit statement
   change c * (b - a) ≤ f b - f a
   linarith [htilt (left_mem_Icc.2 hab) (right_mem_Icc.2 hab) hab]
+
+/-- **Mean value inequality without continuity, upper form.** Let `a ≤ b`. If the upper right Dini
+derivative of `f` is at most `M` at every point of `[a, b)` and its upper left Dini derivative is
+at most `M` at every point of `(a, b]`, then `f b - f a ≤ M * (b - a)`. No continuity is
+assumed. -/
+theorem image_sub_le_mul_sub_of_upperDini_le {f : ℝ → ℝ} {a b M : ℝ} (hab : a ≤ b)
+    (hr : ∀ x ∈ Ico a b, upperRightDini f x ≤ (M : EReal))
+    (hl : ∀ x ∈ Ioc a b, upperLeftDini f x ≤ (M : EReal)) :
+    f b - f a ≤ M * (b - a) := by
+  have h := mul_sub_le_image_sub_of_le_lowerDini (f := -f) (m := -M) hab
+    (fun x hx ↦ by rw [lowerRightDini_neg, EReal.coe_neg, EReal.neg_le_neg_iff]; exact hr x hx)
+    (fun x hx ↦ by rw [lowerLeftDini_neg, EReal.coe_neg, EReal.neg_le_neg_iff]; exact hl x hx)
+  simp only [Pi.neg_apply] at h
+  linarith
 
 /-- **Monotonicity without continuity.** A function whose lower right Dini derivative is
 nonnegative at every point of `[a, b)` and whose lower left Dini derivative is nonnegative at every

@@ -38,6 +38,9 @@ Perron integral (`TauCeti.not_hasPerronIntegral_of_lt`).
   no continuity.
 * `TauCeti.perronLower_eq_neg_perronUpper_neg`: the lower Perron integral of `f` is the negative
   of the upper Perron integral of `-f`.
+* `TauCeti.perronUpper_neg`, `TauCeti.perronLower_neg`, `TauCeti.hasPerronIntegral_neg_iff`:
+  negation exchanges the upper and the lower Perron integral; `TauCeti.perronUpper_self`,
+  `TauCeti.perronLower_self`, `TauCeti.hasPerronIntegral_self_iff`: on `[a, a]` both are `0`.
 * `TauCeti.perronLower_le_perronUpper`: for `a ≤ b` the lower Perron integral is at most the
   upper one, so `f` has Perron integral `y` as soon as the upper Perron integral is at most `y`
   and the lower one at least `y`
@@ -274,12 +277,24 @@ theorem perronUpper_neg (f : ℝ → ℝ) (a b : ℝ) : perronUpper (-f) a b = -
 theorem perronLower_neg (f : ℝ → ℝ) (a b : ℝ) : perronLower (-f) a b = -perronUpper f a b := by
   rw [perronLower_eq_neg_perronUpper_neg, neg_neg]
 
-/-- `-f` has Perron integral `-y` exactly when `f` has Perron integral `y`. -/
+/-- `-f` has Perron integral `y` exactly when `f` has Perron integral `-y`. -/
 @[simp]
 theorem hasPerronIntegral_neg_iff :
-    HasPerronIntegral (-f) a b (-y) ↔ HasPerronIntegral f a b y := by
-  simp only [hasPerronIntegral_def, perronUpper_neg, perronLower_neg, EReal.coe_neg, neg_inj,
-    and_comm]
+    HasPerronIntegral (-f) a b y ↔ HasPerronIntegral f a b (-y) := by
+  simp only [hasPerronIntegral_def, perronUpper_neg, perronLower_neg, EReal.coe_neg,
+    neg_eq_iff_eq_neg, and_comm]
+
+/-- On the degenerate interval `[a, a]` the upper Perron integral is `0`: every function is a
+major function there. -/
+@[simp]
+theorem perronUpper_self (f : ℝ → ℝ) (a : ℝ) : perronUpper f a a = 0 := by
+  simp [perronUpper_def, isPerronMajor_iff]
+
+/-- On the degenerate interval `[a, a]` the lower Perron integral is `0`: every function is a
+minor function there. -/
+@[simp]
+theorem perronLower_self (f : ℝ → ℝ) (a : ℝ) : perronLower f a a = 0 := by
+  rw [perronLower_eq_neg_perronUpper_neg, perronUpper_self, neg_zero]
 
 /-- The Perron integral is unique. -/
 theorem HasPerronIntegral.unique {y' : ℝ} (h : HasPerronIntegral f a b y)
@@ -308,10 +323,8 @@ theorem IsPerronMajor.hasPerronIntegral (hab : a ≤ b) (hM : IsPerronMajor f F 
 /-- Over the degenerate interval `[a, a]` every function has Perron integral `0`. -/
 @[simp]
 theorem hasPerronIntegral_self_iff : HasPerronIntegral f a a y ↔ y = 0 := by
-  have h : HasPerronIntegral f a a 0 := by
-    simpa using IsPerronMajor.hasPerronIntegral (f := f) (F := 0) le_rfl
-      (by simp [isPerronMajor_iff]) (by simp [isPerronMinor_iff])
-  exact ⟨fun hy ↦ hy.unique h, fun hy ↦ hy ▸ h⟩
+  rw [hasPerronIntegral_def, perronUpper_self, perronLower_self, and_self, eq_comm,
+    EReal.coe_eq_zero]
 
 /-- A function with derivative `f x` relative to `[a, b]` at every `x ∈ [a, b]` is a major function
 of `f` on `[a, b]`. -/
