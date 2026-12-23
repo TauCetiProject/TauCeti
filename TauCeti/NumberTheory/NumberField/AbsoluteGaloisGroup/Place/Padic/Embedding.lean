@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.AlgClEmbedding
+import TauCeti.Algebra.CharP.Quotient
 
 /-!
 # Places of the algebraic closure induced by embeddings into `PadicAlgCl p`
@@ -141,8 +142,7 @@ theorem LiesOver.exists_padicEmbedding {A : ValuationSubring (AlgebraicClosure K
       p = ringChar (𝓞 K ⧸ v.asIdeal) ∧ (PadicAlgCl.integerValuationSubring p).comap e = A ∧
         (e.comp (algebraMap K (AlgebraicClosure K))).padicPrime p = v := by
   have : Fact (ringChar (𝓞 K ⧸ v.asIdeal)).Prime := ⟨CharP.prime_ringChar _⟩
-  have hpv : ((ringChar (𝓞 K ⧸ v.asIdeal) : ℕ) : 𝓞 K) ∈ v.asIdeal :=
-    Ideal.Quotient.eq_zero_iff_mem.mp (by rw [map_natCast, ringChar.Nat.cast_ringChar])
+  have hpv := (Ideal.ringChar_quotient_dvd_iff (I := v.asIdeal) _).1 dvd_rfl
   obtain ⟨e, he⟩ := h.exists_comap_integerValuationSubring_eq _ hpv
   exact ⟨_, this, e, rfl, he,
     LiesOver.unique _ (he ▸ liesOver_comap_integerValuationSubring _ e rfl) h⟩

@@ -12,8 +12,7 @@ public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.Units.Decomposition
 public import TauCeti.NumberTheory.LocalField.WildInertia.Basic
 public import TauCeti.RingTheory.RootsOfUnity.TateModule
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.NumberTheory.LocalField.RootsOfUnity.AlgebraicClosure
 
 /-!
 # The tame character of the inertia group
@@ -532,12 +531,9 @@ theorem exists_forall_isPrimitiveRoot_proj_inertiaTameCharacter :
         (PrimeToPTateModule.proj m (inertiaTameCharacter K τ) : (AlgebraicClosure K)ˣ) m := by
   have : CompactSpace (inertiaSubgroup K) :=
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
-  have hp := CharP.prime_ringChar 𝓀[K]
-  -- `K^{alg}` has a primitive `m`-th root of unity for each `m` prime to `p`, as `m ≠ 0` in `K`.
   exact PrimeToPTateModule.exists_forall_isPrimitiveRoot_proj
     (inertiaTameCharacter K).continuous (proj_inertiaTameCharacter_surjective K) fun m ↦ by
-      have : NeZero ((m : ℕ) : K) := ⟨natCast_ne_zero_of_isUnit
-        (IsLocalRing.isUnit_natCast_iff_not_dvd.2 (hp.coprime_iff_not_dvd.1 m.property.2.symm))⟩
+      have := hasEnoughRootsOfUnity_algebraicClosure_of_coprime_ringChar K m.property.2
       exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m
 
 /-! ### The kernel is wild inertia -/

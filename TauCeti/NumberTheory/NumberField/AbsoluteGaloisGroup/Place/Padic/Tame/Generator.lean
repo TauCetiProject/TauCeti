@@ -105,9 +105,9 @@ theorem LiesOver.exists_isTameGeneratorAt (h : A.LiesOver v) :
   refine ⟨γ, ⟨γ, hγ, rfl⟩, fun n hn ↦ ?_⟩
   -- `n` is prime to the residue characteristic of `K_v`
   have hn' : n.Coprime (ringChar 𝓀[w.adicCompletion K]) :=
-    ((CharP.prime_ringChar 𝓀[w.adicCompletion K]).coprime_iff_not_dvd.2
-      (by rwa [w.ringChar_residueField_adicCompletion_dvd_iff (K := K)])).symm
-  have hn0 : n ≠ 0 := Nat.Coprime.ne_zero_of_ne_one hn'.symm (CharP.prime_ringChar _).ne_one
+    coprime_ringChar_of_natCast_ne_zero (CharP.prime_ringChar _)
+      (w.natCast_residueField_adicCompletion_eq_zero_iff.not.2 hn)
+  have hn0 : n ≠ 0 := ne_zero_of_coprime_ringChar hn'
   obtain ⟨ϖ, hϖ⟩ := w.valuation_exists_uniformizer K
   obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) ϖ)
     (Nat.pos_of_ne_zero hn0)
