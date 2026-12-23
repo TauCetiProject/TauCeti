@@ -58,11 +58,15 @@ layer is cut out by a subextension that need not be normal.
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.ClassFormation.exponent_groupCohomology_two_ofAlgebraAutOnUnits`: if
+  the units formation of `K` is a class formation, the exponent of `H²(Gal(L/K), Lˣ)` is `[L : K]`.
 * `TauCeti.ClassFieldTheory.fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup`: the top
   level of the layer is cut out by the image of any embedding of `L`, so that
   `TauCeti.ClassFieldTheory.unitsLevelEquiv` identifies it with `Lˣ`.
 * `TauCeti.ClassFieldTheory.eq_top_of_fixedField_toSubgroup_eq`: the only open subgroup of `G_K`
   with fixed field `K` is `G_K`.
+* `TauCeti.ClassFieldTheory.degree_ofOpenNormal_fixingOpenNormalSubgroup`: the layer of `L/K` has
+  degree `[L : K]`.
 * `TauCeti.ClassFieldTheory.abelianizationCongr_layerGalEquiv`: the identification of the
   abelianized Galois group does not depend on the embedding.
 * `TauCeti.ClassFieldTheory.levelNorm_unitsLevelEquiv`: for a finite extension `E/K` embedded in
@@ -150,6 +154,13 @@ def layerGalEquiv (ι : L →ₐ[K] SeparableClosure K) :
   (NormalLayer.galOfOpenNormalEquiv _).trans <|
     (QuotientGroup.quotientMulEquivOfEq (fixingOpenNormalSubgroup_toSubgroup ι)).trans
       (quotientFixingSubgroupFieldRangeEquiv K L ι)
+
+variable (K L) in
+/-- The layer of a finite Galois extension `L/K` has degree `[L : K]`. -/
+theorem degree_ofOpenNormal_fixingOpenNormalSubgroup :
+    (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).degree = Module.finrank K L := by
+  rw [NormalLayer.degree_eq_natCard_gal, ← IsGalois.card_aut_eq_finrank]
+  exact Nat.card_congr (layerGalEquiv (IsSepClosed.lift : L →ₐ[K] SeparableClosure K)).toEquiv
 
 /-- `layerGalEquiv ι` sends the class of `σ ∈ G_K` to the restriction of `σ` along `ι`. -/
 @[simp]
@@ -469,6 +480,21 @@ theorem layerCoefficientEquiv_groundLevel (ι : L →ₐ[K] SeparableClosure K) 
   apply Units.ext
   simp only [toMul_ofMul, Units.coe_map, MonoidHom.coe_ofClass, Algebra.ofId_apply,
     AlgHom.commutes]
+
+/-- If the units formation of `K` is a class formation, then the exponent of
+`H²(Gal(L/K), Lˣ)` is `[L : K]`. -/
+theorem ClassFormation.exponent_groupCohomology_two_ofAlgebraAutOnUnits
+    (cf : ClassFormation (unitsFormation K)) :
+    AddMonoid.exponent (groupCohomology (Rep.ofAlgebraAutOnUnits K L) 2) =
+      Module.finrank K L := by
+  let σ : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
+  let V := NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)
+  let c : groupCohomology (Rep.ofAlgebraAutOnUnits K L) 2 ≃+ V.H (unitsFormation K) 2 :=
+    (layerCohomologyEquiv σ 2).symm
+  have hd : V.degree = Module.finrank K L := by
+    rw [V.degree_eq_natCard_gal, Nat.card_congr (layerGalEquiv σ).toEquiv,
+      IsGalois.card_aut_eq_finrank]
+  rw [AddMonoid.exponent_eq_of_addEquiv c, cf.exponent_H2 V, hd]
 
 end Cohomology
 

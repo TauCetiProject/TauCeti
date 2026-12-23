@@ -25,6 +25,9 @@ order invertible on the base is unramified.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.eq_of_zpow_eq_one_of_comp_eq`: two points killed by
   `n`, with values in a connected `Z`, that agree after composition with some `W ⟶ Z`, `W`
   nonempty, are equal.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.eq_one_of_zpow_eq_one_of_comp_zpow_eq_one`: a point
+  killed by `n`, with values in a connected `Z`, whose composition with some `W ⟶ Z`, `W` nonempty,
+  is killed by an integer prime to `n` is the unit point.
 * `eq_one_of_zpow_eq_one_of_restrictIntegralPointsHom_eq_one`, in the namespace
   `TauCeti.AlgebraicGeometry.AbelianScheme`: over a ring `R` with connected spectrum, for example
   a local ring, in which `n` is a unit, a section killed by `n` whose restriction to some nonzero
@@ -34,6 +37,10 @@ order invertible on the base is unramified.
 
 * J. S. Milne, *Abelian Varieties*, I.7.2.
 * The Stacks Project, Tag 024T.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.eq_one_of_zpow_eq_one_of_comp_zpow_eq_one` is adapted
+  from a step of `New.ThetaObject.HasSpanningCoords.eq_zero_of_isTranslationLift` in
+  `src/Lib/Shimura/ThetaModuli/ThetaFamilyRigidity.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0).
 -/
 
 public section
@@ -56,6 +63,16 @@ theorem eq_of_zpow_eq_one_of_comp_eq (hn : IsUnit (n : Γ(S, ⊤))) {Z : Over S}
     {W : Over S} [Nonempty W.left] (q : W ⟶ Z) (hq : q ≫ x = q ≫ y) : x = y := by
   have : Etale (𝟙 A.toOver ^ n).left := A.mulBy_eq_zpow n ▸ A.etale_mulBy_left_of_isUnit hn
   exact GroupScheme.eq_of_zpow_eq_one_of_comp_eq hx hy q hq
+
+/-- **Torsion of coprime orders.** Let `A` be an abelian scheme over `S`, `n` an integer invertible
+on `S`, and `Z` a connected scheme over `S`. A point `x` of `A` with values in `Z` that is killed by
+`n`, and whose composition with some `q : W ⟶ Z`, `W` nonempty, is killed by an integer `m` prime to
+`n`, is the unit point. -/
+theorem eq_one_of_zpow_eq_one_of_comp_zpow_eq_one (hn : IsUnit (n : Γ(S, ⊤))) {Z : Over S}
+    [PreconnectedSpace Z.left] {x : Z ⟶ A.toOver} (hx : x ^ n = 1) {m : ℤ} (hmn : IsCoprime m n)
+    {W : Over S} [Nonempty W.left] (q : W ⟶ Z) (hq : (q ≫ x) ^ m = 1) : x = 1 := by
+  have : Etale (𝟙 A.toOver ^ n).left := A.mulBy_eq_zpow n ▸ A.etale_mulBy_left_of_isUnit hn
+  exact GroupScheme.eq_one_of_zpow_eq_one_of_comp_zpow_eq_one hx hmn q hq
 
 /-- **Torsion of invertible order is unramified.** Let `A` be an abelian scheme over a ring `R`
 with connected spectrum, for example a local ring, and `n` an integer that is a unit of `R`. A

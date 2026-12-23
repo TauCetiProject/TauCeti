@@ -7,14 +7,27 @@ module
 
 public import TauCeti.RingTheory.Discriminant.Opposite
 public import TauCeti.RingTheory.IntegralOrder.Basic
+import TauCeti.RingTheory.Semisimple.Trace.Isotypic
 
 /-!
-# The regular discriminant of an opposite order
+# Regular discriminants of orders
 
 An order over a fraction ring and its opposite have the same regular discriminant when the
-ambient regular trace form is nondegenerate. This applies to orders in finite-dimensional
-division `ℚ`-algebras, as used for the right class-index bound in Masser and Wüstholz,
-*Factorization estimates for abelian varieties*, §3, last paragraph.
+ambient regular trace form is nondegenerate (`TauCeti.IntegralOrder.IsOrder.regularDiscr_op`).
+This applies to orders in finite-dimensional division `ℚ`-algebras, as used for the right
+class-index bound in Masser and Wüstholz, *Factorization estimates for abelian varieties*, §3,
+last paragraph.
+
+For an `R`-order `Λ` in a simple algebra `E` over the ordered fraction field `K` of `R`, with an
+`R`-basis `b` of `m` elements, a `K`-linear involution `σ` of `E` and an `E`-module `V`,
+
+`m ^ m · |det (tr(b i * σ (b j) | V))| = (dim_K V) ^ m · |disc(Λ)|`
+
+(`TauCeti.IntegralOrder.IsOrder.card_pow_mul_abs_det_trace_lsmul_mul`), where `disc(Λ)` is the
+regular discriminant of `b` over `R`. This is the order form of
+`IsSimpleRing.card_pow_mul_abs_det_trace_lsmul_mul`, the comparison in Masser and Wüstholz, §5,
+Lemma 5.2, between the regular discriminant of an endomorphism order and the Gram determinant of
+its Rosati trace form.
 -/
 
 public section
@@ -52,5 +65,35 @@ theorem regularDiscr_op (hΛ : IsOrder K Λ)
     simp only [Function.comp_apply, Basis.map_apply, Subalgebra.val_apply,
       Subalgebra.linearEquivOp_apply_coe]
   rw [heq, Algebra.regularDiscr_op hB]
+
+section Trace
+
+variable [LinearOrder K] [IsStrictOrderedRing K] [IsSimpleRing E]
+variable (V : Type*) [AddCommGroup V] [Module K V] [Module E V] [IsScalarTower K E V]
+
+/-- **The trace form of a module twisted by an involution, on an order.** Let `Λ` be an `R`-order
+in a simple algebra `E` over the fraction field `K` of `R`, where `K` is ordered, and let `b` be an
+`R`-basis of `Λ` with `m` elements, so that `m = dim_K E`. For every `K`-linear involution `σ` of
+`E`, which need not preserve `Λ`, and every `E`-module `V`,
+`m ^ m · |det (tr(b i * σ (b j) | V))| = (dim_K V) ^ m · |disc(Λ)|`, where `disc(Λ)` is the regular
+discriminant of `b` over `R`. -/
+theorem card_pow_mul_abs_det_trace_lsmul_mul (hΛ : IsOrder K Λ) (b : Basis ι R Λ)
+    {σ : E →ₗ[K] E} (hσ : Function.Involutive σ) :
+    (Fintype.card ι : K) ^ Fintype.card ι *
+        |(Matrix.of fun i j ↦
+          LinearMap.trace K V (Algebra.lsmul K K V ((b i : E) * σ (b j)))).det| =
+      (finrank K V : K) ^ Fintype.card ι * |algebraMap R K (Algebra.regularDiscr R b)| := by
+  have := Module.Free.of_basis b
+  have := Module.Finite.of_basis b
+  have hspan : span K (Set.range Λ.val) = ⊤ := by simpa using hΛ.span_eq_top
+  let bK := b.ofFractionRingOfSpan Λ.val.toLinearMap Subtype.val_injective hspan
+  have hb : ∀ i, bK i = b i := fun i ↦
+    Module.Basis.ofFractionRingOfSpan_apply b _ _ hspan i
+  have hbK : (Λ.val ∘ b : ι → E) = bK := funext fun i ↦ (hb i).symm
+  rw [Algebra.algebraMap_regularDiscr Λ.val Subtype.val_injective hspan, hbK,
+    ← IsSimpleRing.card_pow_mul_abs_det_trace_lsmul_mul V bK hσ]
+  simp only [hb]
+
+end Trace
 
 end TauCeti.IntegralOrder.IsOrder
