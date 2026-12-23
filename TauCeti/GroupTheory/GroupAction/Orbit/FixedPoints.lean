@@ -16,7 +16,7 @@ Let a monoid `G` act on a set `X`, and let a monoid `B` act on `X` through a hom
 points of the orbit `{φ b • x₀}` of `x₀`.
 
 Let `G` also act on `B` by automorphisms, compatibly: `g • (φ b • x) = φ (g • b) • (g • x)`. Then
-for a group `B`, the fixed points `Bᴳ` act on the `G`-fixed points of the orbit. Let `x₀` be
+the fixed points `Bᴳ` act on the `G`-fixed points of the orbit. Let `B` be a group and `x₀` be
 fixed by `G`, with stabilizer `S`, that is, `φ b • x₀ = x₀` exactly when `b ∈ S`. Then
 `φ b • x₀` is fixed by `G` exactly when `b⁻¹ * g • b` lies in `S` for every `g`. These are the
 points and the condition of the connecting map of nonabelian cohomology for the subgroup `S`.
@@ -77,6 +77,36 @@ theorem mem_orbitFixedPoints_self {φ : B →* H} {x₀ : X} (hx₀ : x₀ ∈ f
     x₀ ∈ orbitFixedPoints G φ x₀ :=
   mem_orbitFixedPoints_iff.mpr ⟨hx₀, 1, by rw [map_one, one_smul]⟩
 
+variable [MulDistribMulAction G B] {φ : B →* H} {x₀ : X}
+
+/-- The action of the fixed points `Bᴳ`, through `φ`, on the `G`-fixed points of the orbit of
+`x₀`, for an action of `G` with `g • (φ b • x) = φ (g • b) • (g • x)`. It is the action of the
+sub-`MulAction` of `X`, for the action of `Bᴳ` on `X` through `φ`. For a group `B`, the same action
+has the type `MulAction (FixedPoints.subgroup G B) _`. -/
+-- Reducible: it is a local instance (`letI`) in the statements that use it.
+@[reducible] def orbitFixedPointsMulAction
+    (hφ : ∀ (g : G) (b : B) (x : X), g • (φ b • x) = φ (g • b) • (g • x)) :
+    MulAction (FixedPoints.submonoid G B) (orbitFixedPoints G φ x₀) :=
+  letI := MulAction.compHom X (φ.comp (FixedPoints.submonoid G B).subtype)
+  SubMulAction.mulAction
+    { carrier := orbitFixedPoints G φ x₀
+      smul_mem' := fun t x hx ↦ by
+        obtain ⟨hx, b, hb⟩ := mem_orbitFixedPoints_iff.mp hx
+        rw [mem_orbitFixedPoints_iff, MulAction.compHom_smul_def, MonoidHom.comp_apply,
+          Submonoid.coe_subtype]
+        refine ⟨mem_fixedPoints.mpr fun g ↦ ?_, t * b, by rw [_root_.map_mul, mul_smul, hb]⟩
+        rw [hφ, (FixedPoints.mem_submonoid G B _).mp t.property g, mem_fixedPoints.mp hx g] }
+
+variable (hφ : ∀ (g : G) (b : B) (x : X), g • (φ b • x) = φ (g • b) • (g • x))
+
+/-- The action of `t ∈ Bᴳ` on a fixed point `x` of the orbit is `φ t • x`. -/
+@[simp]
+theorem coe_orbitFixedPointsMulAction_smul (t : FixedPoints.submonoid G B)
+    (x : orbitFixedPoints G φ x₀) :
+    letI := orbitFixedPointsMulAction hφ (x₀ := x₀)
+    ((t • x : orbitFixedPoints G φ x₀) : X) = φ t • (x : X) :=
+  (rfl)
+
 end Monoid
 
 variable [Group B] {φ : B →* H} {x₀ : X} {S : Set B} (hstab : ∀ b : B, φ b • x₀ = x₀ ↔ b ∈ S)
@@ -94,33 +124,7 @@ theorem smul_eq_smul_iff_inv_mul_mem {b b' : B} :
 
 variable [MulDistribMulAction G B]
 
-/-- The action of the fixed points `Bᴳ`, through `φ`, on the `G`-fixed points of the orbit of
-`x₀`, for an action of `G` with `g • (φ b • x) = φ (g • b) • (g • x)`. It is the action of the
-sub-`MulAction` of `X`, for the action of `Bᴳ` on `X` through `φ`. -/
--- Reducible: it is a local instance (`letI`) in the statements that use it.
-@[reducible] def orbitFixedPointsMulAction
-    (hφ : ∀ (g : G) (b : B) (x : X), g • (φ b • x) = φ (g • b) • (g • x)) :
-    MulAction (FixedPoints.subgroup G B) (orbitFixedPoints G φ x₀) :=
-  letI := MulAction.compHom X (φ.comp (FixedPoints.subgroup G B).subtype)
-  SubMulAction.mulAction
-    { carrier := orbitFixedPoints G φ x₀
-      smul_mem' := fun t x hx ↦ by
-        obtain ⟨hx, b, hb⟩ := mem_orbitFixedPoints_iff.mp hx
-        rw [mem_orbitFixedPoints_iff, MulAction.compHom_smul_def, MonoidHom.comp_apply,
-          Subgroup.coe_subtype]
-        refine ⟨mem_fixedPoints.mpr fun g ↦ ?_, t * b, by rw [_root_.map_mul, mul_smul, hb]⟩
-        rw [hφ, (FixedPoints.mem_subgroup G B _).mp t.property g, mem_fixedPoints.mp hx g] }
-
 variable (hφ : ∀ (g : G) (b : B) (x : X), g • (φ b • x) = φ (g • b) • (g • x))
-
-/-- The action of `t ∈ Bᴳ` on a fixed point `x` of the orbit is `φ t • x`. -/
-@[simp]
-theorem coe_orbitFixedPointsMulAction_smul (t : FixedPoints.subgroup G B)
-    (x : orbitFixedPoints G φ x₀) :
-    letI := orbitFixedPointsMulAction hφ (x₀ := x₀)
-    ((t • x : orbitFixedPoints G φ x₀) : X) = φ t • (x : X) :=
-  (rfl)
-
 variable (hx₀ : x₀ ∈ fixedPoints G X)
 
 include hφ hx₀ hstab in
