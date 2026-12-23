@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharP.Algebra
+public import Mathlib.Algebra.CharP.Pi
+public import Mathlib.Algebra.CharP.Subring
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.Algebra.Algebra.PeriodicSequences
 
@@ -13,15 +14,13 @@ public import TauCeti.Algebra.Algebra.PeriodicSequences
 # Periodic sequences over a perfect ring
 
 For a commutative semiring `R` and a commutative `R`-algebra `S` of exponential characteristic
-`p`, the ring `TauCeti.periodicSequences R S` of periodic sequences has exponential characteristic
-`p` (`TauCeti.periodicSequences.expChar`), and it is perfect when `S` is
+`p`, the ring `TauCeti.periodicSequences R S` of periodic sequences, a subalgebra of `ℕ → S`, has
+exponential characteristic `p` by Mathlib's instances. It is perfect when `S` is
 (`TauCeti.periodicSequences.perfectRing`): Frobenius acts termwise, and a sequence is periodic
 exactly when its termwise image under the bijection Frobenius of `S` is.
 
 ## Main results
 
-* `TauCeti.periodicSequences.expChar`: `periodicSequences R S` has the exponential characteristic
-  of `S`.
 * `TauCeti.periodicSequences.perfectRing`: `periodicSequences R S` is perfect when `S` is.
 
 ## References
@@ -37,13 +36,6 @@ public section
 namespace TauCeti.periodicSequences
 
 variable (R S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] (p : ℕ) [ExpChar S p]
-
-/-- The ring of periodic sequences over `S` has the exponential characteristic of `S`: it is a
-subring of `ℕ → S`, into which `S` embeds by constants. -/
-instance expChar : ExpChar (periodicSequences R S) p :=
-  have : ExpChar (ℕ → S) p :=
-    expChar_of_injective_ringHom (f := Pi.constRingHom ℕ S) Function.const_injective p
-  (periodicSequences R S).val.toRingHom.expChar Subtype.val_injective p
 
 /-- If `S` is perfect of exponential characteristic `p`, so is the ring of periodic sequences over
 `S`: Frobenius acts termwise, and a sequence is periodic exactly when its termwise image is. -/

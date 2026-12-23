@@ -322,28 +322,20 @@ theorem rTensor_exact_const_shift_sub_id :
     ← LinearMap.rTensor_def, LinearMap.rTensor_id, LinearMap.id_apply, sub_eq_zero]
   exact (rTensor_shift_eq_self_iff R S M x).trans LinearMap.mem_range
 
-
 /-- When `IsAddTorsion S`, the maps `const ⊗ M` and `σ ⊗ M` are Koszul-exact for every `R`-module
 `M`: `const ⊗ M` is injective, every fixed point of `σ ⊗ M` is in its range, and `(σ - 1) ⊗ M` is
 surjective. -/
 theorem koszulExact_rTensor_const_shift (hS : IsAddTorsion S) :
     Function.KoszulExact ((const R S).toLinearMap.rTensor M)
       ((shift R S).toLinearMap.rTensor M) := by
-  have hfix (z : TensorProduct R S M) : (shift R S).toLinearMap.rTensor M
-      ((const R S).toLinearMap.rTensor M z) = (const R S).toLinearMap.rTensor M z := by
-    rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, ← AlgHom.comp_toLinearMap,
-      shift_comp_const]
   have hsub : (fun z ↦ (shift R S).toLinearMap.rTensor M z - z) =
       ((shift R S).toLinearMap - LinearMap.id).rTensor M := by
     funext z
     rw [LinearMap.rTensor_sub, LinearMap.rTensor_id]
     rfl
-  refine (Function.koszulExact_iff hfix).2 ⟨rTensor_const_injective R S M, ?_, ?_⟩
-  · rw [hsub]
-    exact rTensor_exact_const_shift_sub_id R S M
-  · rw [hsub]
-    exact rTensor_shift_sub_id_surjective R S M hS
-
+  exact ⟨rTensor_const_injective R S M,
+    fun hz ↦ LinearMap.mem_range.1 ((rTensor_shift_eq_self_iff R S M _).1 hz),
+    hsub ▸ rTensor_shift_sub_id_surjective R S M hS⟩
 
 end Tensor
 

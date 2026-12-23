@@ -26,12 +26,15 @@ Let `R` be a `p`-adically complete ring in which `p` is not a unit, regarded as 
 * `TauCeti.PadicTest.homTiltEquiv`: the bijection
   `Hom_{R♭}(k, S♭) ≃ Hom_R(R ⊗_{W(R♭)} W(k), S)` at a test.
 * `TauCeti.PadicTest.homTiltEquiv_apply_tmul`: it sends `f` to `r ⊗ w ↦ r • θ_S (W(f) w)`.
+* `TauCeti.PadicTest.untilt_homTiltEquiv_symm_apply`: its inverse sends `g` to the map whose value
+  at `x` has untilt `g (1 ⊗ [x])`.
+* `TauCeti.PadicTest.homTiltEquiv_map`: it is natural in the test.
 * `TauCeti.PadicTest.homTiltIso`: the natural isomorphism
   `homTilt k ≅ algFunctor ⋙ coyoneda.obj (op (R ⊗_{W(R♭)} W(k)))`.
 
 ## References
 
-* B. Bhatt, M. Morrow, P. Scholze, *Integral p-adic Hodge theory*, Lemma 3.10.
+* B. Bhatt, M. Morrow, P. Scholze, *Integral p-adic Hodge theory*, Lemma 3.2 and §3.2.
 * Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/PadicComparison/Descent/TestCovers.lean` (`New.Variety.homTiltIso`), where the base is
@@ -57,7 +60,7 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] [Fact ¬IsUnit (p : 
 
 variable (p R) in
 /-- The `R`-algebra `R ⊗_{W(R♭)} W(k)` corepresenting maps from `k` into tilts of tests. -/
-noncomputable abbrev homTiltRepr : CommAlgCat.{u} R :=
+noncomputable abbrev homTiltCorepr : CommAlgCat.{u} R :=
   CommAlgCat.of R (R ⊗[WittVector p (PreTilt R p)] WittVector p k)
 
 /-- The `W(R♭)`-algebra structure on the ring of a test through `R`. -/
@@ -86,17 +89,16 @@ private def algHomEquivSubtype (c : PadicTest p R) :
 /-- **Maps into the tilt of a test.** For a test `S`, maps of `R♭`-algebras `k → S♭` correspond to
 maps of `R`-algebras `R ⊗_{W(R♭)} W(k) → S`. -/
 noncomputable def homTiltEquiv (c : PadicTest p R) :
-    (homTilt k).obj c ≃ (homTiltRepr p R k ⟶ algFunctor.obj c) :=
+    (homTilt k).obj c ≃ (homTiltCorepr p R k ⟶ algFunctor.obj c) :=
   letI := wittAlgebra c
   letI := isScalarTower_wittAlgebra c
   (algHomEquivSubtype k c).trans <|
     (PreTilt.wittVectorAlgHomEquiv p k c.ProdRing R hR hk).trans
-      { toFun := CommAlgCat.ofHom
-        invFun := CommAlgCat.Hom.hom
-        left_inv _ := rfl
-        right_inv _ := rfl }
+      (ConcreteCategory.homEquiv (C := CommAlgCat R) (X := homTiltCorepr p R k)
+        (Y := CommAlgCat.of R c.ProdRing)).symm
 
 /-- `homTiltEquiv` sends `f : k → S♭` to the map `r ⊗ w ↦ r • θ_S (W(f) w)`. -/
+@[simp]
 theorem homTiltEquiv_apply_tmul (c : PadicTest p R) (f : (homTilt k).obj c) (r : R)
     (w : WittVector p k) :
     (homTiltEquiv hR k hk c f).hom (r ⊗ₜ w) =
@@ -107,33 +109,50 @@ theorem homTiltEquiv_apply_tmul (c : PadicTest p R) (f : (homTilt k).obj c) (r :
   exact PreTilt.wittVectorAlgHomEquiv_apply_tmul (p := p) (k := k) (A := c.ProdRing) (R := R) hR hk
     (algHomEquivSubtype k c f) r w
 
+/-- The inverse of `homTiltEquiv` sends `g` to the map `k → S♭` whose value at `x` has untilt
+`g (1 ⊗ [x])`. -/
+@[simp]
+theorem untilt_homTiltEquiv_symm_apply (c : PadicTest p R)
+    (g : homTiltCorepr p R k ⟶ algFunctor.obj c) (x : k) :
+    (DFunLike.coe (F := k →ₐ[PreTilt R p] c.TiltRing) ((homTiltEquiv hR k hk c).symm g) x).untilt =
+      g.hom (1 ⊗ₜ WittVector.teichmuller p x) := by
+  let := wittAlgebra c
+  have := isScalarTower_wittAlgebra c
+  let g' : R ⊗[WittVector p (PreTilt R p)] WittVector p k →ₐ[R] c.ProdRing := g.hom
+  exact PreTilt.untilt_wittVectorAlgHomEquiv_symm_apply hR hk g' x
+
+/-- `homTiltEquiv` is natural in the test: composing `f : k → S♭` with the tilt of a map of tests
+`π` corresponds to composing the map `R ⊗_{W(R♭)} W(k) → S` with `π`. -/
+theorem homTiltEquiv_map {c d : PadicTest p R} (π : c ⟶ d) (f : (homTilt k).obj c) :
+    homTiltEquiv hR k hk d ((homTilt k).map π f) =
+      homTiltEquiv hR k hk c f ≫ algFunctor.map π := by
+  let := wittAlgebra c
+  have := isScalarTower_wittAlgebra c
+  let := wittAlgebra d
+  have := isScalarTower_wittAlgebra d
+  refine CommAlgCat.hom_ext (.trans ?_
+    (PreTilt.comp_wittVectorAlgHomEquiv (A := c.ProdRing) (A' := d.ProdRing) hR hk π
+      (algHomEquivSubtype k c f)).symm)
+  -- The two sides are the images of `π♭ ∘ f` as an algebra map and as a ring map.
+  exact congrArg (PreTilt.wittVectorAlgHomEquiv p k d.ProdRing R hR hk)
+    (Subtype.ext (RingHom.ext fun x ↦ c.tiltAlgHom_apply π (AlgHom.toRingHom f x)))
+
 /-- **Maps into tilts of tests are corepresentable.** The functor `S ↦ Hom_{R♭}(k, S♭)` on
 `p`-adic tests is isomorphic to `S ↦ Hom_R(R ⊗_{W(R♭)} W(k), S)`. -/
 noncomputable def homTiltIso :
-    homTilt (p := p) (R := R) k ≅ algFunctor ⋙ coyoneda.obj (op (homTiltRepr p R k)) :=
-  NatIso.ofComponents (fun c ↦ (homTiltEquiv hR k hk c).toIso) fun {c d} π ↦ by
+    homTilt (p := p) (R := R) k ≅ algFunctor ⋙ coyoneda.obj (op (homTiltCorepr p R k)) :=
+  NatIso.ofComponents (fun c ↦ (homTiltEquiv hR k hk c).toIso) fun π ↦ by
     ext f
-    refine CommAlgCat.hom_ext (AlgHom.ext fun x ↦ ?_)
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul r w =>
-    let π' : c.ProdRing →ₐ[R] d.ProdRing := π
-    let f' : k →ₐ[PreTilt R p] c.TiltRing := f
-    change (homTiltEquiv hR k hk d ((tiltAlgHom (c := c) π').comp f')).hom (r ⊗ₜ w) =
-      π' ((homTiltEquiv hR k hk c f').hom (r ⊗ₜ w))
-    refine (homTiltEquiv_apply_tmul hR k hk d _ r w).trans ?_
-    refine .trans ?_ (congrArg π' (homTiltEquiv_apply_tmul hR k hk c f' r w)).symm
-    rw [map_smul]
-    congr 1
-    have h : ((tiltAlgHom (c := c) π').comp f').toRingHom =
-        (PreTilt.map p π'.toRingHom).comp f'.toRingHom :=
-      RingHom.ext fun x ↦ tiltAlgHom_apply c π' (f' x)
-    rw [h, WittVector.map_comp, RingHom.comp_apply]
-    exact WittVector.theta_natural π'.toRingHom _
+    exact homTiltEquiv_map hR k hk π f
 
 /-- The components of `homTiltIso` are `homTiltEquiv`. -/
 theorem homTiltIso_hom_app (c : PadicTest p R) (f : (homTilt k).obj c) :
     (homTiltIso hR k hk).hom.app c f = homTiltEquiv hR k hk c f :=
+  (rfl)
+
+/-- The components of the inverse of `homTiltIso` are the inverses of `homTiltEquiv`. -/
+theorem homTiltIso_inv_app (c : PadicTest p R) (g : homTiltCorepr p R k ⟶ algFunctor.obj c) :
+    (homTiltIso hR k hk).inv.app c g = (homTiltEquiv hR k hk c).symm g :=
   (rfl)
 
 end TauCeti.PadicTest
