@@ -18,11 +18,15 @@ identity on one factor and zero on the others, satisfy the biproduct relations; 
 composites of the projections with the inclusions add up to the identity of the product, because
 they multiply to it for the pointwise group law
 (`TauCeti.AlgebraicGeometry.AbelianVariety.finset_prod_π_comp_piι`). Hence the coefficient
-category has finite biproducts (`AbelianVariety.WithCoefficients.hasFiniteBiproducts`), and
+category has finite biproducts (`AbelianVariety.WithCoefficients.hasFiniteBiproducts`).
 Mathlib's matrix calculus for biproducts (`CategoryTheory.Limits.biproduct.matrixEquiv`,
-`CategoryTheory.Biprod.ofComponents`) describes the homomorphisms between products. In
-particular, an endomorphism of `A × B` with coefficients in `R` is the block matrix of its four
-components, coefficient homomorphisms `A ⟶ A`, `B ⟶ A`, `A ⟶ B` and `B ⟶ B`.
+`CategoryTheory.Biprod.ofComponents`) describes the homomorphisms between the chosen biproducts,
+such as `⟨A⟩ ⊞ ⟨B⟩`, whose cone points are not literally the products of abelian varieties. It
+applies to `⟨A.prod B⟩` after transport along the isomorphism
+`CategoryTheory.Limits.biprod.uniqueUpToIso` given by
+`AbelianVariety.WithCoefficients.isBilimitProdBinaryBicone`: an endomorphism of `A × B` with
+coefficients in `R` is then the block matrix of its four components, coefficient homomorphisms
+`A ⟶ A`, `B ⟶ A`, `A ⟶ B` and `B ⟶ B`.
 
 The consequences for endomorphism algebras of products whose factors admit no nonzero
 homomorphisms between them are in `TauCeti.AlgebraicGeometry.AbelianVariety.End.Product`.
