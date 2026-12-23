@@ -36,7 +36,16 @@ noncomputable def evalJet (t : A) (n : ℕ) :
 theorem evalJet_mk (n : ℕ) (p : R[X]) :
     evalJet t n (AdjoinRoot.mk _ p) = Ideal.Quotient.mk _ (Polynomial.aeval t p) := by
   rw [evalJet, AdjoinRoot.liftAlgHom_mk]
+  -- The scalar map of Algebra.ofId is the algebra map used by polynomial evaluation.
   exact Polynomial.aeval_algHom_apply (Ideal.Quotient.mkₐ R _) t p
+
+@[simp] theorem evalJet_root (n : ℕ) :
+    evalJet (R := R) t n (AdjoinRoot.root _) = Ideal.Quotient.mk _ t := by
+  simpa only [AdjoinRoot.mk_X, Polynomial.aeval_X] using evalJet_mk (t := t) n (Polynomial.X : R[X])
+
+@[simp] theorem evalJet_of (n : ℕ) (x : R) :
+    evalJet t n (AdjoinRoot.of _ x) = algebraMap R _ x :=
+  (evalJet t n).commutes x
 
 end AdjoinRoot
 
@@ -73,6 +82,10 @@ noncomputable def jetEquivOfKer (h : RingHom.ker ε.toRingHom = Ideal.span {t})
     AdjoinRoot (Polynomial.X ^ n : R[X]) ≃ₐ[R] A ⧸ Ideal.span ({t ^ n} : Set A) :=
   AlgEquiv.ofBijective (evalJet t n)
     ⟨ε.evalJet_injective (ε.apply_eq_zero_of_ker_eq_span h) ht n, ε.evalJet_surjective h n⟩
+
+@[simp] theorem coe_jetEquivOfKer (ht : IsLeftRegular t) (n : ℕ) :
+    ⇑(ε.jetEquivOfKer h ht n) = ⇑(evalJet (R := R) t n) := by
+  exact AlgEquiv.coe_ofBijective _ _
 
 /-- The jet equivalence evaluates polynomial representatives at the parameter. -/
 @[simp]

@@ -373,8 +373,8 @@ variable (ε : A →ₐ[R] R) {t : A} (h : RingHom.ker ε.toRingHom = Ideal.span
 include h in
 /-- Divisibility by a generator of the augmentation ideal detects vanishing. -/
 theorem dvd_iff_of_ker_eq_span (x : A) : t ∣ x ↔ ε x = 0 := by
-  rw [← Ideal.mem_span_singleton, ← h, RingHom.mem_ker]
-  rfl
+  rw [← Ideal.mem_span_singleton, ← h, RingHom.mem_ker, AlgHom.toRingHom_eq_coe,
+    AlgHom.coe_toRingHom]
 
 include h in
 /-- A generator of the augmentation ideal maps to zero. -/

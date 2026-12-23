@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.AdjoinRoot.Jet
 public import TauCeti.RingTheory.PowerSeries.Jet
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 import Mathlib.RingTheory.AdicCompletion.Completeness
-import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
+import TauCeti.RingTheory.AdicCompletion.MvPowerSeries
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Trunc
 
@@ -65,14 +65,16 @@ noncomputable def expansionOfKer (h : RingHom.ker ε.toRingHom = Ideal.span {t})
   (exists_expansion ε h ht).choose
 
 /-- The truncations of the expansion are the jets of the original element. -/
-private theorem jet_expansionOfKer (n : ℕ) (x : A) :
-    jet R n (expansionOfKer ε h ht x) = principalJet ε h ht n x :=
-  DFunLike.congr_fun ((exists_expansion ε h ht).choose_spec n) x
+theorem jet_expansionOfKer (n : ℕ) (x : A) :
+    jet R n (expansionOfKer ε h ht x) =
+      (ε.jetEquivOfKer h ht n).symm (Ideal.Quotient.mk _ x) := by
+  rw [← principalJet_apply]
+  exact DFunLike.congr_fun ((exists_expansion ε h ht).choose_spec n) x
 
 /-- Polynomial representatives of the expansion are characterized by congruence in the source. -/
 theorem jet_expansionOfKer_eq_mk_iff (n : ℕ) (x : A) (p : R[X]) :
     jet R n (expansionOfKer ε h ht x) = AdjoinRoot.mk _ p ↔ t ^ n ∣ x - Polynomial.aeval t p := by
-  rw [jet_expansionOfKer, principalJet_eq_mk_iff]
+  rw [jet_expansionOfKer, jetEquivOfKer_symm_mk_eq_mk_iff]
 
 /-- The expansion preserves and reflects divisibility by each power of the parameter. -/
 theorem X_pow_dvd_expansionOfKer_iff (n : ℕ) (x : A) :
@@ -116,52 +118,46 @@ theorem expansionOfKer_unique (f : A →ₐ[R] R⟦X⟧) (hf : f t = X) :
   · exact hf.trans (expansionOfKer_parameter ε h ht).symm
   · exact dvd_of_eq (expansionOfKer_parameter ε h ht).symm
 
-private theorem span_le_comap_expansionOfKer :
-    Ideal.span {t} ≤ (Ideal.span {X}).comap (↑(expansionOfKer ε h ht) : A →+* R⟦X⟧) := by
-  rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap,
-    AlgHom.coe_toRingHom, expansionOfKer_parameter]
-  exact Ideal.subset_span (Set.mem_singleton _)
+private theorem expansionOfKer_comp_algebraMap :
+    (ε.expansionOfKer h ht).toRingHom.comp (algebraMap R A) =
+      (MvPowerSeries.C : R →+* MvPowerSeries Unit R) := by
+  ext x : 1
+  simp [PowerSeries.C_apply]
 
-private theorem bijective_quotientMap_expansionOfKer (n : ℕ) :
-    Function.Bijective (Ideal.quotientMap (Ideal.span {X} ^ n)
-      (expansionOfKer ε h ht).toRingHom
-      ((Ideal.pow_right_mono (span_le_comap_expansionOfKer ε h ht) n).trans
-        (Ideal.le_comap_pow _ n))) := by
-  have hs : ∀ y : R⟦X⟧, ∃ x : A, expansionOfKer ε h ht t ∣ y - expansionOfKer ε h ht x := by
-    intro y
-    refine ⟨algebraMap R A (constantCoeff y), ?_⟩
-    rw [expansionOfKer_parameter, X_dvd_iff, AlgHom.commutes,
-      PowerSeries.algebraMap_apply, map_sub, constantCoeff_C,
-      Algebra.algebraMap_self_apply, sub_self]
-  have hd : ∀ x : A, expansionOfKer ε h ht t ^ n ∣ expansionOfKer ε h ht x → t ^ n ∣ x := by
-    intro x
-    rw [expansionOfKer_parameter, X_pow_dvd_expansionOfKer_iff]
-    exact id
-  have he : (expansionOfKer ε h ht).toRingHom t = X := ε.expansionOfKer_parameter h ht
-  -- Vary the target generator together with the containment proof used by quotientMap.
-  have aux (u : R⟦X⟧) (hu : (expansionOfKer ε h ht).toRingHom t = u)
-      (hle : Ideal.span {t} ^ n ≤ (Ideal.span {u} ^ n).comap (expansionOfKer ε h ht).toRingHom) :
-      Function.Bijective (Ideal.quotientMap (Ideal.span {u} ^ n)
-        (expansionOfKer ε h ht).toRingHom hle) := by
-    subst u
-    exact Ideal.quotientMap_pow_bijective (expansionOfKer ε h ht).toRingHom rfl hs n hd
-  exact aux X he _
+include h in
+private theorem surjective_mk_comp_algebraMap :
+    Function.Surjective ((Ideal.Quotient.mk (Ideal.span {t})).comp (algebraMap R A)) := by
+  intro y
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+  refine ⟨ε x, ?_⟩
+  rw [RingHom.comp_apply, Ideal.Quotient.mk_eq_mk_iff_sub_mem, Ideal.mem_span_singleton,
+    ε.dvd_iff_of_ker_eq_span h]
+  simp
+
+private noncomputable def completionRingEquiv (h : RingHom.ker ε.toRingHom = Ideal.span {t})
+    (ht : IsLeftRegular t) : AdicCompletion (Ideal.span {t}) A ≃+* R⟦X⟧ :=
+  TauCeti.adicCompletionEquivMvPowerSeries (ι := Unit) (z := fun _ ↦ t)
+    (T := (ε.expansionOfKer h ht).toRingHom) (c := algebraMap R A) (𝔪 := Ideal.span {t})
+    (ε.expansionOfKer_comp_algebraMap h ht) (fun _ ↦ ε.expansionOfKer_parameter h ht)
+    (by rw [Set.range_const]) (ε.surjective_mk_comp_algebraMap h)
+
+private theorem completionRingEquiv_of (x : A) :
+    completionRingEquiv ε h ht (AdicCompletion.of (Ideal.span {t}) A x) =
+      ε.expansionOfKer h ht x := by
+  simp [completionRingEquiv]
 
 /-- The completion along a regular generator of the augmentation ideal is a power series algebra. -/
 noncomputable def completionEquivOfKer (h : RingHom.ker ε.toRingHom = Ideal.span {t})
     (ht : IsLeftRegular t) : AdicCompletion (Ideal.span {t}) A ≃ₐ[R] R⟦X⟧ :=
-  (AdicCompletion.mapEquivOfBijective (expansionOfKer ε h ht)
-    (span_le_comap_expansionOfKer ε h ht) (bijective_quotientMap_expansionOfKer ε h ht)).trans
-      ((AdicCompletion.ofAlgEquiv (Ideal.span {X} : Ideal R⟦X⟧)).symm.restrictScalars R)
+  AlgEquiv.ofCommutes (completionRingEquiv ε h ht) fun x ↦
+    (completionRingEquiv_of ε h ht (algebraMap R A x)).trans ((ε.expansionOfKer h ht).commutes x)
 
 /-- The completion isomorphism sends the image of an element to its expansion. -/
 @[simp]
 theorem completionEquivOfKer_of (x : A) :
     completionEquivOfKer ε h ht (AdicCompletion.of (Ideal.span {t}) A x) =
       expansionOfKer ε h ht x := by
-  simp only [completionEquivOfKer, AlgEquiv.trans_apply, AdicCompletion.mapEquivOfBijective_apply,
-    AdicCompletion.mapₐ_of, AlgEquiv.restrictScalars_apply, ← AdicCompletion.ofAlgEquiv_apply,
-    AlgEquiv.symm_apply_apply]
+  exact completionRingEquiv_of ε h ht x
 
 /-- Expansion is faithful exactly when the source is separated for the parameter ideal. -/
 theorem expansionOfKer_injective_iff :
@@ -177,12 +173,9 @@ theorem constantCoeff_expansionOfKer (x : A) :
   have hd : t ∣ x - algebraMap R A (ε x) := by
     rw [ε.dvd_iff_of_ker_eq_span h]
     simp
-  have hh := X_pow_dvd_expansionOfKer_iff ε h ht 1 (x - algebraMap R A (ε x))
-  rw [pow_one, pow_one] at hh
-  have he := hh.mpr hd
-  rw [X_dvd_iff, map_sub, AlgHom.commutes, PowerSeries.algebraMap_apply,
-    map_sub, constantCoeff_C, sub_eq_zero] at he
-  exact he
+  have he := (X_pow_dvd_expansionOfKer_iff ε h ht 1
+    (x - algebraMap R A (ε x))).mpr (by simpa only [pow_one] using hd)
+  simpa [X_dvd_iff, PowerSeries.algebraMap_apply, sub_eq_zero] using he
 
 /-- Base change and rescaling of the parameter act by coefficient change and rescaling
 on the expansion. The scale need not be a unit. -/
