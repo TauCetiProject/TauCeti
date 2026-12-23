@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MixedImage
 public import TauCeti.RingTheory.Ideal.Quotient.CongruenceLattice
 import Mathlib.LinearAlgebra.Transvection.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ModuleCovolume
 
 /-!
@@ -90,29 +91,20 @@ theorem mem_congruenceMixedLattice {y : Option ι → mixedSpace K} :
       ∃ x ∈ v.congruenceLattice a, (fun i ↦ mixedEmbedding K (x i)) = y := by
   simp [congruenceMixedLattice_eq_mixedImage, Submodule.mem_mixedImage, LinearMap.compLeft_apply]
 
-/-- For `v ≠ ⊥` the congruence lattice spans `Option ι → K` over `K`: it contains `c` times every
-standard basis vector, for any nonzero `c ∈ v`. -/
+/-- For `v ≠ ⊥` the congruence lattice spans `Option ι → K` over `K`: it contains every tuple with
+all coordinates in `v`, and these span since `v` contains a nonzero element. -/
 private theorem span_congruenceLattice_map_eq_top [Finite ι] (hv : v ≠ ⊥) :
     Submodule.span K ((v.congruenceLattice a).map
       (LinearMap.compLeft (Algebra.linearMap (𝓞 K) K) (Option ι)) : Set (Option ι → K)) = ⊤ := by
-  classical
   obtain ⟨c, hcv, hc0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hv
   have hc0' : (c : K) ≠ 0 := by exact_mod_cast hc0
-  rw [eq_top_iff, ← (Pi.basisFun K (Option ι)).span_eq, Submodule.span_le]
-  rintro _ ⟨i, rfl⟩
-  -- The tuple `c • eᵢ` has all its coordinates in `v`, so it lies in the congruence lattice.
-  have hsingle (k : Option ι) : (Pi.single i c : Option ι → 𝓞 K) k ∈ v := by
-    rcases eq_or_ne k i with rfl | hk
-    · simpa using hcv
-    · simp [hk]
-  have himage : Pi.single i (c : K) ∈ (v.congruenceLattice a).map
-      (LinearMap.compLeft (Algebra.linearMap (𝓞 K) K) (Option ι)) :=
-    ⟨_, mem_congruenceLattice_of_forall_mem hsingle, funext fun k ↦ by
-      rcases eq_or_ne k i with rfl | hk <;> simp [*]⟩
-  have : Pi.basisFun K (Option ι) i = (c : K)⁻¹ • Pi.single i (c : K) := by
-    rw [Pi.basisFun_apply, ← Pi.single_smul', smul_eq_mul, inv_mul_cancel₀ hc0']
-  rw [SetLike.mem_coe, this]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span himage)
+  -- The tuples with every coordinate in `v` span, since `v` spans `K`; they lie in the lattice.
+  have h := Submodule.span_pi_eq_top (A := K)
+    (M := fun _ : Option ι ↦ IsLocalization.coeSubmodule K v) fun _ ↦
+      Ideal.eq_top_of_isUnit_mem _ (Submodule.subset_span ⟨c, hcv, rfl⟩) (IsUnit.mk0 _ hc0')
+  refine top_unique (h.ge.trans (Submodule.span_mono fun x hx ↦ ?_))
+  choose y hy hyx using fun i ↦ hx i trivial
+  exact ⟨y, mem_congruenceLattice_of_forall_mem hy, funext hyx⟩
 
 variable [NumberField K]
 
