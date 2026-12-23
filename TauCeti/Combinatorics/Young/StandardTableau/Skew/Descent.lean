@@ -254,7 +254,7 @@ theorem comajorIndex_add_comajorIndex_transpose (T : SkewStandardYoungTableau in
     T.comajorIndex + T.transpose.comajorIndex =
       (outer.card - inner.card) * (outer.card - inner.card - 1) / 2 := by
   rw [comajorIndex, comajorIndex, descents_transpose, YoungDiagram.card_transpose,
-    YoungDiagram.card_transpose, comaj_add_comaj_sdiff]
+    YoungDiagram.card_transpose, Finset.comaj_add_comaj_sdiff]
 
 /-- The straight-shape comparison preserves the major index. -/
 @[simp]

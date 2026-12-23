@@ -38,7 +38,7 @@ the two (`TauCeti.comaj_descentSet_toDual_comp_rev`).
   descent set.
 * `TauCeti.lt_of_mem_descentSet`: a descent `i` satisfies `i + 1 < n`.
 * `TauCeti.maj_add_comaj`: `maj(D) + comaj(D) = n |D|` for positions below `n`.
-* `TauCeti.maj_add_maj_sdiff`, `TauCeti.comaj_add_comaj_sdiff`: the major indices, and the comajor
+* `TauCeti.maj_add_maj_sdiff`, `Finset.comaj_add_comaj_sdiff`: the major indices, and the comajor
   indices, of complementary subsets of `{0, …, n - 2}` add up to `n (n - 1) / 2`. The statement for
   the comajor indices allows further positions, since they contribute `0`.
 * `TauCeti.mem_descentSet_toDual_comp_rev`: reading a word backwards, with the order of the
@@ -129,7 +129,7 @@ theorem maj_add_maj_sdiff {D : Finset ℕ} {n : ℕ} (hD : D ⊆ Finset.range (n
 /-- **The comajor indices of complementary sets of positions**, in a word of length `n`, add up to
 `n (n - 1) / 2`: for every finite set `D`, the comajor indices of `D` and of its complement in
 `{0, …, n - 2}` do. The elements `i ≥ n - 1` of `D` contribute `n - 1 - i = 0`. -/
-theorem comaj_add_comaj_sdiff (D : Finset ℕ) (n : ℕ) :
+theorem _root_.Finset.comaj_add_comaj_sdiff (D : Finset ℕ) (n : ℕ) :
     comaj D n + comaj (Finset.range (n - 1) \ D) n = n * (n - 1) / 2 := by
   rw [comaj_def, comaj_def, ← Finset.sum_union Finset.disjoint_sdiff,
     Finset.union_sdiff_self_eq_union, ← Finset.sum_range_id,
