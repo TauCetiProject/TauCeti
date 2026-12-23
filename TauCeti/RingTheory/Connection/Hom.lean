@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Connection.TensorProduct
 public import Mathlib.LinearAlgebra.Contraction
 
-import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Map
 
 /-!
@@ -29,13 +28,15 @@ The value `∇φ` measures the failure of `φ` to be horizontal, so a linear map
 when it is a horizontal section of `Hom_A(M, N)` (`TauCeti.ModuleConnection.hom_eq_zero_iff`). The
 Hom connection is the unique connection on `Hom_A(M, N)` for which evaluation
 `Hom_A(M, N) ⊗ M → N` is horizontal
-(`TauCeti.ModuleConnection.eq_hom_iff_isHorizontal_lift_id`), which exhibits it as
-the internal Hom of modules with connection. Composition with horizontal maps on either side is
-horizontal.
+(`TauCeti.ModuleConnection.eq_hom_iff_isHorizontal_lift_id`). Composition with horizontal maps
+on either side is horizontal.
 
 Given an exterior derivative `D` on `⋀Ω` extending `d`, the curvature of the Hom connection is
-`K(φ) = K' ∘ φ - (φ ⊗ 1) ∘ K` (`TauCeti.ModuleConnection.rTensorHomToHomRTensor_curvature_hom`),
-so the Hom connection of integrable connections is integrable
+`K(φ) = K' ∘ φ - (φ ⊗ 1) ∘ K` (`TauCeti.ModuleConnection.rTensorHomToHomRTensor_curvature_hom`):
+since evaluation is horizontal, it commutes with the curvatures
+(`TauCeti.ModuleConnection.IsHorizontal.rTensor_curvature`), and the curvature of the tensor
+product connection is `K ⊗ 1 + 1 ⊗ K` (`TauCeti.ModuleConnection.curvature_tensor_tmul`). So the
+Hom connection of integrable connections is integrable
 (`TauCeti.ModuleConnection.IsIntegrable.hom`), and so is the dual of an integrable connection.
 
 ## Main definitions
@@ -153,18 +154,20 @@ theorem hom_eq_zero_iff (c : ModuleConnection d M) (c' : ModuleConnection d N) (
 /-! ### Evaluation -/
 
 omit [Module.Projective A M] [Module.Finite A M] in
-/-- Evaluation `Hom_A(M, N) ⊗ M → N` applied to the tensor product connection on `φ ⊗ m`, for any
-connection on `Hom_A(M, N)`. -/
-private theorem rTensor_lift_id_tensor_tmul (c : ModuleConnection d M)
-    (c'' : ModuleConnection d (M →ₗ[A] N)) (φ : M →ₗ[A] N) (m : M) :
-    (TensorProduct.lift LinearMap.id).rTensor Ω ((c''.tensor c) (φ ⊗ₜ m)) =
-      rTensorHomToHomRTensor (.id A) M N Ω (c'' φ) m + φ.rTensor Ω (c m) := by
+/-- Evaluation `Hom_A(M, N) ⊗ M → N`, tensored with `Q`, applied to the two summands of a value of
+a tensor product connection on `φ ⊗ m`. -/
+private theorem rTensor_lift_id_add {Q : Type*} [AddCommMonoid Q] [Module A Q] (φ : M →ₗ[A] N)
+    (m : M) (x : (M →ₗ[A] N) ⊗[A] Q) (y : M ⊗[A] Q) :
+    (TensorProduct.lift LinearMap.id).rTensor Q
+        (((TensorProduct.mk A (M →ₗ[A] N) M).flip m).rTensor Q x +
+          (TensorProduct.mk A (M →ₗ[A] N) M φ).rTensor Q y) =
+      rTensorHomToHomRTensor (.id A) M N Q x m + φ.rTensor Q y := by
   have h₁ : TensorProduct.lift LinearMap.id ∘ₗ TensorProduct.mk A (M →ₗ[A] N) M φ = φ := by
     ext; simp
   have h₂ : TensorProduct.lift LinearMap.id ∘ₗ (TensorProduct.mk A (M →ₗ[A] N) M).flip m =
-      LinearMap.applyₗ m := by
+      LinearMap.id.flip m := by
     ext; simp
-  rw [tensor_tmul, map_add, ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply, h₁, h₂,
+  rw [map_add, ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply, h₁, h₂,
     rTensorHomToHomRTensor_apply_eq_rTensor]
 
 /-- **Evaluation is horizontal**: `Hom_A(M, N) ⊗ M → N`, `φ ⊗ m ↦ φ m`, is horizontal for the
@@ -172,7 +175,7 @@ tensor product of the Hom connection with `∇` and for `∇'`. -/
 theorem isHorizontal_lift_id (c : ModuleConnection d M) (c' : ModuleConnection d N) :
     ((c.hom c').tensor c).IsHorizontal c' (TensorProduct.lift LinearMap.id) := by
   refine (isHorizontal_iff_tmul _ _ _).2 fun φ m ↦ ?_
-  rw [rTensor_lift_id_tensor_tmul, rTensorHomToHomRTensor_hom, sub_add_cancel, lift.tmul,
+  rw [tensor_tmul, rTensor_lift_id_add, rTensorHomToHomRTensor_hom, sub_add_cancel, lift.tmul,
     LinearMap.id_apply]
 
 /-- **The universal property of the Hom connection**: it is the unique connection on
@@ -183,7 +186,7 @@ theorem eq_hom_iff_isHorizontal_lift_id (c : ModuleConnection d M) (c' : ModuleC
   refine ⟨fun h ↦ h ▸ isHorizontal_lift_id c c', fun h ↦ ?_⟩
   refine (eq_hom_iff c c' c'').2 fun φ m ↦ ?_
   have := (isHorizontal_iff _ _ _).1 h (φ ⊗ₜ m)
-  rw [rTensor_lift_id_tensor_tmul, lift.tmul, LinearMap.id_apply] at this
+  rw [tensor_tmul, rTensor_lift_id_add, lift.tmul, LinearMap.id_apply] at this
   rw [this, add_sub_cancel_right]
 
 /-! ### Functoriality -/
@@ -196,14 +199,10 @@ theorem IsHorizontal.hom_llcomp {N' : Type*} [AddCommGroup N'] [Module A N']
     (c.hom c₁).IsHorizontal (c.hom c₂) (LinearMap.llcomp A M N N' g) := by
   refine (isHorizontal_iff _ _ _).2 fun φ ↦ ?_
   refine (rTensorHomEquivHomRTensor A M N' Ω).injective (LinearMap.ext fun m ↦ ?_)
-  have h : LinearMap.applyₗ m ∘ₗ LinearMap.llcomp A M N N' g = g ∘ₗ LinearMap.applyₗ m := by
-    ext; simp
   rw [rTensorHomEquivHomRTensor_apply, rTensorHomEquivHomRTensor_apply,
-    rTensorHomToHomRTensor_hom, rTensorHomToHomRTensor_apply_eq_rTensor,
-    ← LinearMap.rTensor_comp_apply, h, LinearMap.rTensor_comp_apply,
-    ← rTensorHomToHomRTensor_apply_eq_rTensor, rTensorHomToHomRTensor_hom, map_sub,
-    LinearMap.llcomp_apply, (isHorizontal_iff _ _ _).1 hg, LinearMap.llcomp_apply',
-    LinearMap.rTensor_comp_apply]
+    rTensorHomToHomRTensor_hom, rTensorHomToHomRTensor_rTensor_apply (g := g) (fun _ ↦ rfl),
+    rTensorHomToHomRTensor_hom]
+  simp [(isHorizontal_iff _ _ _).1 hg, LinearMap.llcomp_apply', ← LinearMap.rTensor_comp_apply]
 
 /-- Composition on the right with a horizontal map `f : M₁ → M₂` is horizontal for the Hom
 connections. -/
@@ -215,13 +214,11 @@ theorem IsHorizontal.hom_lcomp {M₁ M₂ : Type*} [AddCommMonoid M₁] [Module 
     (c₂.hom c').IsHorizontal (c₁.hom c') (LinearMap.lcomp A N f) := by
   refine (isHorizontal_iff _ _ _).2 fun φ ↦ ?_
   refine (rTensorHomEquivHomRTensor A M₁ N Ω).injective (LinearMap.ext fun m ↦ ?_)
-  have h : LinearMap.applyₗ m ∘ₗ LinearMap.lcomp A N f = LinearMap.applyₗ (f m) := by
-    ext; simp
   rw [rTensorHomEquivHomRTensor_apply, rTensorHomEquivHomRTensor_apply,
-    rTensorHomToHomRTensor_hom, rTensorHomToHomRTensor_apply_eq_rTensor,
-    ← LinearMap.rTensor_comp_apply, h, ← rTensorHomToHomRTensor_apply_eq_rTensor,
-    rTensorHomToHomRTensor_hom, (isHorizontal_iff _ _ _).1 hf, LinearMap.lcomp_apply',
-    LinearMap.rTensor_comp_apply, LinearMap.comp_apply]
+    rTensorHomToHomRTensor_hom,
+    rTensorHomToHomRTensor_rTensor_apply (g := LinearMap.id) (m := f m) (fun _ ↦ rfl),
+    LinearMap.rTensor_id_apply, rTensorHomToHomRTensor_hom]
+  simp [(isHorizontal_iff _ _ _).1 hf, LinearMap.lcomp_apply', ← LinearMap.rTensor_comp_apply]
 
 end Semiring
 
@@ -276,101 +273,16 @@ variable {R A Ω : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [Module R M] [IsScalarTower R A M] [AddCommGroup N] [Module A N] [Module R N]
   [IsScalarTower R A N] {D : ExteriorAlgebra A Ω →ₗ[R] ExteriorAlgebra A Ω}
 
-omit [Module.Projective A M] [Module.Finite A M] [Module R M] [IsScalarTower R A M] [Module R N]
-  [IsScalarTower R A N] in
-/-- The product `X ∧ y` of a `Hom_A(M, N)`-valued and an `M`-valued one-form, an `N`-valued
-two-form: on pure tensors, `(ψ ⊗ ω, m ⊗ η) ↦ ψ m ⊗ (ω ∧ η)`. -/
-private def wedge (X : (M →ₗ[A] N) ⊗[A] Ω) (y : M ⊗[A] Ω) : N ⊗[A] ExteriorAlgebra A Ω :=
-  TensorProduct.map (TensorProduct.lift LinearMap.id)
-    ((LinearMap.mul' A (ExteriorAlgebra A Ω)).comp
-      (TensorProduct.map (ExteriorAlgebra.ι A) (ExteriorAlgebra.ι A)))
-    (TensorProduct.tensorTensorTensorComm A (M →ₗ[A] N) Ω M Ω (X ⊗ₜ y))
-
-omit [Module.Projective A M] [Module.Finite A M] [IsScalarTower R A Ω] [Module R M]
-  [IsScalarTower R A M] [Module R N] [IsScalarTower R A N] in
-private theorem wedge_add_left (X X' : (M →ₗ[A] N) ⊗[A] Ω) (y : M ⊗[A] Ω) :
-    wedge (X + X') y = wedge X y + wedge X' y := by
-  simp only [wedge, add_tmul, map_add]
-
-omit [Module.Projective A M] [Module.Finite A M] [IsScalarTower R A Ω] [Module R M]
-  [IsScalarTower R A M] [Module R N] [IsScalarTower R A N] in
-private theorem wedge_add_right (X : (M →ₗ[A] N) ⊗[A] Ω) (y y' : M ⊗[A] Ω) :
-    wedge X (y + y') = wedge X y + wedge X y' := by
-  simp only [wedge, tmul_add, map_add]
-
-omit [Module.Projective A M] [Module.Finite A M] [IsScalarTower R A Ω] [Module R M]
-  [IsScalarTower R A M] [Module R N] [IsScalarTower R A N] in
-/-- Wedging with a pure `M`-valued one-form `m ⊗ η` is evaluation at `m` followed by right
-multiplication by `η`. -/
-private theorem wedge_tmul_right (X : (M →ₗ[A] N) ⊗[A] Ω) (m : M) (η : Ω) :
-    wedge X (m ⊗ₜ η) = (LinearMap.mulRight A (ExteriorAlgebra.ι A η)).lTensor N
-      ((ExteriorAlgebra.ι A).lTensor N (rTensorHomToHomRTensor (.id A) M N Ω X m)) := by
-  induction X using TensorProduct.inductionOn with
-  | tmul ψ ω => simp [wedge]
-  | add X X' hX hX' => rw [wedge_add_left, hX, hX', map_add, LinearMap.add_apply, map_add, map_add]
-
-omit [Module.Projective A M] [Module.Finite A M] [IsScalarTower R A Ω] [Module R M]
-  [IsScalarTower R A M] [Module R N] [IsScalarTower R A N] in
-/-- Wedging a pure `Hom_A(M, N)`-valued one-form `ψ ⊗ ω` with `y` is `-(ψ ⊗ 1)(y) ∧ ω`, since
-one-forms anticommute. -/
-private theorem wedge_tmul_left (ψ : M →ₗ[A] N) (ω : Ω) (y : M ⊗[A] Ω) :
-    wedge (ψ ⊗ₜ ω) y = -(LinearMap.mulRight A (ExteriorAlgebra.ι A ω)).lTensor N
-      ((ExteriorAlgebra.ι A).lTensor N (ψ.rTensor Ω y)) := by
-  induction y using TensorProduct.inductionOn with
-  | tmul m η =>
-    simp only [wedge, tensorTensorTensorComm_tmul, map_tmul, lift.tmul, LinearMap.id_apply,
-      LinearMap.comp_apply, LinearMap.mul'_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
-      LinearMap.mulRight_apply]
-    rw [← neg_eq_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap η ω), tmul_neg, neg_neg]
-  | add y y' hy hy' => rw [wedge_add_right, hy, hy', map_add, map_add, map_add, neg_add]
-
-omit [Module R M] [IsScalarTower R A M] in
-/-- The exterior derivative of the Hom connection on a one-form `X`, evaluated at `m`. -/
-private theorem rTensorHomToHomRTensor_extDeriv_hom (c : ModuleConnection d M)
-    (c' : ModuleConnection d N) (hD : d.IsExtDeriv D) (X : (M →ₗ[A] N) ⊗[A] Ω) (m : M) :
-    rTensorHomToHomRTensor (.id A) M N (ExteriorAlgebra A Ω)
-        ((c.hom c').extDeriv hD ((ExteriorAlgebra.ι A).lTensor _ X)) m =
-      c'.extDeriv hD ((ExteriorAlgebra.ι A).lTensor N (rTensorHomToHomRTensor (.id A) M N Ω X m)) +
-        wedge X (c m) := by
-  induction X using TensorProduct.inductionOn with
-  | tmul ψ ω =>
-    rw [LinearMap.lTensor_tmul, extDeriv_tmul, map_add, LinearMap.add_apply,
-      rTensorHomToHomRTensor_lTensor, LinearMap.comp_apply, rTensorHomToHomRTensor_lTensor,
-      LinearMap.comp_apply, rTensorHomToHomRTensor_hom]
-    simp only [rTensorHomToHomRTensor_apply, LinearMap.lTensor_tmul, extDeriv_tmul,
-      wedge_tmul_left, map_sub]
-    abel
-  | add X X' hX hX' =>
-    rw [map_add, map_add, map_add, LinearMap.add_apply, hX, hX', map_add, LinearMap.add_apply,
-      map_add, map_add, wedge_add_left]
-    abel
-
-/-- The exterior derivative of `∇'` on the image of an `M`-valued one-form under `φ ⊗ 1`. -/
-private theorem extDeriv_rTensor (c : ModuleConnection d M) (c' : ModuleConnection d N)
-    (hD : d.IsExtDeriv D) (φ : M →ₗ[A] N) (y : M ⊗[A] Ω) :
-    c'.extDeriv hD ((ExteriorAlgebra.ι A).lTensor N (φ.rTensor Ω y)) =
-      φ.rTensor (ExteriorAlgebra A Ω) (c.extDeriv hD ((ExteriorAlgebra.ι A).lTensor M y)) +
-        wedge (c.hom c' φ) y := by
-  induction y using TensorProduct.inductionOn with
-  | tmul m η =>
-    rw [wedge_tmul_right, rTensorHomToHomRTensor_hom]
-    simp only [LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, extDeriv_tmul, map_add, map_sub,
-      LinearMap.lTensor_rTensor_comm]
-    abel
-  | add y y' hy hy' =>
-    simp only [map_add, hy, hy', wedge_add_right]
-    abel
-
 /-- **The curvature of the Hom connection**: `K(φ) = K' ∘ φ - (φ ⊗ 1) ∘ K`, evaluated at `m`. -/
 @[simp]
 theorem rTensorHomToHomRTensor_curvature_hom (c : ModuleConnection d M)
     (c' : ModuleConnection d N) (hD : d.IsExtDeriv D) (φ : M →ₗ[A] N) (m : M) :
     rTensorHomToHomRTensor (.id A) M N (ExteriorAlgebra A Ω) ((c.hom c').curvature hD φ) m =
       c'.curvature hD (φ m) - φ.rTensor (ExteriorAlgebra A Ω) (c.curvature hD m) := by
-  -- The two wedge terms `±(∇φ) ∧ ∇m` cancel.
-  rw [curvature_apply, rTensorHomToHomRTensor_extDeriv_hom, rTensorHomToHomRTensor_hom, map_sub,
-    map_sub, extDeriv_rTensor c c', curvature_apply, curvature_apply]
-  abel
+  -- Evaluation is horizontal, so it commutes with the curvatures.
+  have h := (isHorizontal_lift_id c c').rTensor_curvature hD (φ ⊗ₜ m)
+  rwa [curvature_tensor_tmul, rTensor_lift_id_add, lift.tmul, LinearMap.id_apply,
+    ← eq_sub_iff_add_eq] at h
 
 /-- The Hom connection of integrable connections is integrable. -/
 theorem IsIntegrable.hom {c : ModuleConnection d M} {c' : ModuleConnection d N}

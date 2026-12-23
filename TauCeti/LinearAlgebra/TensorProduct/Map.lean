@@ -11,10 +11,13 @@ public import Mathlib.LinearAlgebra.TensorProduct.Map
 # Evaluating `Hom(M, P) ⊗ Q` at a point
 
 The canonical map `TensorProduct.rTensorHomToHomRTensor : Hom(M, P) ⊗ Q → Hom(M, P ⊗ Q)` sends
-`f ⊗ q` to `m ↦ f m ⊗ q`. Evaluating its value at `m` is the same as tensoring the evaluation map
-`f ↦ f m` with `Q` (`TensorProduct.rTensorHomToHomRTensor_apply_eq_rTensor`), and the map is
-natural in `Q` (`TensorProduct.rTensorHomToHomRTensor_lTensor`). These identities let one compute
-with elements of `Hom(M, P) ⊗ Q`, such as the values of a connection on a module of linear maps,
+`f ⊗ q` to `m ↦ f m ⊗ q`, for semilinear maps `f`. Evaluating its value at `m` is the same as
+tensoring the evaluation map `f ↦ f m` with `Q`
+(`TensorProduct.rTensorHomToHomRTensor_apply_eq_rTensor`).
+A map `F` of Hom spaces that commutes with evaluation, `F f m' = g (f m)`, is turned by
+`F ⊗ 1` into `g ⊗ 1` on the values at `m` and `m'`
+(`TensorProduct.rTensorHomToHomRTensor_rTensor_apply`). These identities let one compute with
+elements of `Hom(M, P) ⊗ Q`, such as the values of a connection on a module of linear maps,
 pointwise in `m`.
 -/
 
@@ -24,23 +27,27 @@ open TensorProduct
 
 namespace TensorProduct
 
-variable {R M P Q Q' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-  [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q] [AddCommMonoid Q'] [Module R Q']
+variable {R R' S M M' P P' Q : Type*} [CommSemiring R] [CommSemiring R'] [CommSemiring S]
+  {σ : R →+* S} {σ' : R' →+* S} [AddCommMonoid M] [Module R M] [AddCommMonoid M']
+  [Module R' M'] [AddCommMonoid P] [Module S P] [AddCommMonoid P'] [Module S P']
+  [AddCommMonoid Q] [Module S Q]
 
 /-- Evaluating `rTensorHomToHomRTensor x` at `m` is tensoring the evaluation at `m` with `Q`. -/
-theorem rTensorHomToHomRTensor_apply_eq_rTensor (x : (M →ₗ[R] P) ⊗[R] Q) (m : M) :
-    rTensorHomToHomRTensor (.id R) M P Q x m = (LinearMap.applyₗ m).rTensor Q x := by
+theorem rTensorHomToHomRTensor_apply_eq_rTensor (x : (M →ₛₗ[σ] P) ⊗[S] Q) (m : M) :
+    rTensorHomToHomRTensor σ M P Q x m = (LinearMap.id.flip m).rTensor Q x := by
   induction x using TensorProduct.inductionOn with
   | tmul f q => simp
   | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
 
-/-- `rTensorHomToHomRTensor` is natural in the tensor factor `Q`. -/
-theorem rTensorHomToHomRTensor_lTensor (g : Q →ₗ[R] Q') (x : (M →ₗ[R] P) ⊗[R] Q) :
-    rTensorHomToHomRTensor (.id R) M P Q' (g.lTensor _ x) =
-      g.lTensor P ∘ₗ rTensorHomToHomRTensor (.id R) M P Q x := by
-  ext m
-  rw [LinearMap.comp_apply, rTensorHomToHomRTensor_apply_eq_rTensor,
-    rTensorHomToHomRTensor_apply_eq_rTensor, ← LinearMap.comp_apply, ← LinearMap.comp_apply,
-    LinearMap.rTensor_comp_lTensor, LinearMap.lTensor_comp_rTensor]
+/-- If `F : Hom(M, P) → Hom(M', P')` commutes with evaluation, `F f m' = g (f m)`, then
+evaluating `(F ⊗ 1) x` at `m'` is `(g ⊗ 1)` of the value of `x` at `m`. -/
+theorem rTensorHomToHomRTensor_rTensor_apply {F : (M →ₛₗ[σ] P) →ₗ[S] M' →ₛₗ[σ'] P'}
+    {g : P →ₗ[S] P'} {m : M} {m' : M'} (h : ∀ f, F f m' = g (f m))
+    (x : (M →ₛₗ[σ] P) ⊗[S] Q) :
+    rTensorHomToHomRTensor σ' M' P' Q (F.rTensor Q x) m' =
+      g.rTensor Q (rTensorHomToHomRTensor σ M P Q x m) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul f q => simp [h]
+  | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
 
 end TensorProduct
