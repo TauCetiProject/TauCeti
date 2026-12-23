@@ -128,7 +128,7 @@ theorem freeResolutionAugmentation_def (V : ComoduleCat.{u, v, max u v w} R C) :
 -- `(freeResolution R C).obj V` and `(freeCover R C).chainComplex V`, by `freeResolution_obj`.
 
 /-- The augmentation of the free resolution is natural. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem freeResolution_map_f_zero_comp_augmentation {V W : ComoduleCat.{u, v, max u v w} R C}
     (f : V ⟶ W) :
     ((freeResolution.{u, v, w} R C).map f).f 0 ≫ freeResolutionAugmentation.{u, v, w} W =

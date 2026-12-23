@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.Basic
 public import TauCeti.Algebra.Coalgebra.Convolution.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.Basis
-import TauCeti.LinearAlgebra.TensorProduct.Dual
 
 /-!
 # External tensor products of free comodules

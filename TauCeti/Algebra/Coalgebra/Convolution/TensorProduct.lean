@@ -66,7 +66,7 @@ variable (R A B) in
 /-- For modules `A` and `B` with `A` finite projective, the exterior product
 `f ⊗ g ↦ mulTensor f g` of functionals identifies the tensor product of the duals of `A` and `B`
 with the dual of `A ⊗ B`.
-For coalgebras it is multiplicative for the convolution products, by `mulTensor_convMul`. -/
+For coalgebras it is multiplicative for the convolution products (`mulTensorEquiv_mul`). -/
 noncomputable def mulTensorEquiv :
     WithConv (Module.Dual R A) ⊗[R] WithConv (Module.Dual R B) ≃ₗ[R]
       WithConv (Module.Dual R (A ⊗[R] B)) :=
@@ -86,5 +86,18 @@ theorem mulTensorEquiv_tmul (f : WithConv (Module.Dual R A)) (g : WithConv (Modu
 theorem mulTensorEquiv_symm_mulTensor (f : WithConv (Module.Dual R A))
     (g : WithConv (Module.Dual R B)) : (mulTensorEquiv R A B).symm (mulTensor f g) = f ⊗ₜ g := by
   rw [← mulTensorEquiv_tmul, LinearEquiv.symm_apply_apply]
+
+/-- For coalgebras `A` and `B`, the comparison of duals is multiplicative for the convolution
+products. -/
+@[simp]
+theorem mulTensorEquiv_mul {A B : Type*} [AddCommMonoid A] [Module R A] [Coalgebra R A]
+    [Module.Finite R A] [Module.Projective R A] [AddCommMonoid B] [Module R B] [Coalgebra R B]
+    (s t : WithConv (Module.Dual R A) ⊗[R] WithConv (Module.Dual R B)) :
+    mulTensorEquiv R A B (s * t) = mulTensorEquiv R A B s * mulTensorEquiv R A B t := by
+  have h (x) : mulTensorEquiv R A B x = mulTensorAlgHom x := by
+    induction x with
+    | tmul f g => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
+  rw [h, h, h, map_mul]
 
 end WithConv

@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Structure
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Coalgebra.Hom
-import TauCeti.Algebra.Module.Projective.Saturation
+import TauCeti.Algebra.Coalgebra.Subcoalgebra.Saturation
 import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
@@ -25,10 +25,9 @@ same as a direct summand. Then a comodule over `B` which is finite over `R` is a
 such `D`.
 
 Over a principal ideal domain every coalgebra which is free as a module has this property. A
-finitely generated submodule lies in a finite subcoalgebra `D₀`, and the saturation `D` of `D₀` is
-a finitely generated direct summand of `B`. It is a subcoalgebra: if `p` is a projection of `B`
-onto `D` and `a • c ∈ D₀` with `a ≠ 0`, then `p ⊗ p` fixes `a • Δ c`, hence fixes `Δ c`, because
-`B ⊗ B` is torsion-free.
+finitely generated submodule lies in a finite subcoalgebra `D₀`, and the saturation of `D₀` is a
+subcoalgebra which is a finitely generated direct summand of `B`
+(`TauCeti.Subcoalgebra.saturation`).
 
 The property passes to tensor products and to arbitrary extensions of scalars. So it holds for
 `S ⊗[R] B` over any commutative algebra `S` over a principal ideal domain `R`, if `B` is free over
@@ -77,33 +76,9 @@ instance (priority := low) HasSplitFiniteSubcoalgebras.of_finite_of_projective (
   exists_split_of_fg _ _ := ⟨B, _, _, _, .id R B, .id, inferInstance, inferInstance, fun _ ↦ rfl,
     fun x _ ↦ LinearMap.mem_range.mpr ⟨x, rfl⟩⟩
 
-section Saturation
+section Free
 
 variable (R : Type u) (B : Type v) [CommRing R] [AddCommGroup B] [Module R B] [Coalgebra R B]
-
-variable {R B} in
-/-- The saturation of a finite subcoalgebra, in a projective coalgebra over a Dedekind domain, is
-closed under comultiplication. -/
-private theorem comul_mem_range_of_mem_saturation [IsDedekindDomain R] [Module.Projective R B]
-    {D : Subcoalgebra R B} (hD : D.toSubmodule.FG)
-    ⦃c : B⦄ (hc : c ∈ Submodule.saturation (nonZeroDivisors R) D.toSubmodule) :
-    Coalgebra.comul (R := R) c ∈ LinearMap.range
-      (TensorProduct.map (Submodule.saturation (nonZeroDivisors R) D.toSubmodule).subtype
-        (Submodule.saturation (nonZeroDivisors R) D.toSubmodule).subtype) := by
-  obtain ⟨r, hr⟩ := hD.exists_leftInverse_subtype_saturation
-  obtain ⟨a, ha, hac⟩ := Submodule.mem_saturation_iff.mp hc
-  let p : B →ₗ[R] B := (Submodule.saturation (nonZeroDivisors R) D.toSubmodule).subtype ∘ₗ r
-  have hp : p ∘ₗ D.carrier.subtype = D.carrier.subtype := LinearMap.ext fun x ↦
-    congrArg Subtype.val (LinearMap.congr_fun hr ⟨x, Submodule.mem_saturation_of_mem x.property⟩)
-  -- `p ⊗ p` fixes `a • Δ c = Δ (a • c)`, hence it fixes `Δ c`, as `B ⊗ B` is torsion-free.
-  have hfix : TensorProduct.map p p (Coalgebra.comul (R := R) c) =
-      Coalgebra.comul c := by
-    obtain ⟨t, ht⟩ := D.comul_mem (Subcoalgebra.mem_toSubmodule.mp hac)
-    refine smul_right_injective _ (nonZeroDivisors.ne_zero ha) ?_
-    simp only [← map_smul]
-    rw [← ht, TensorProduct.map_map, hp]
-  rw [← hfix, TensorProduct.map_comp]
-  exact ⟨_, rfl⟩
 
 /-- A coalgebra over a principal ideal domain which is free as a module has split finite
 subcoalgebras. -/
@@ -114,17 +89,18 @@ instance (priority := low) HasSplitFiniteSubcoalgebras.of_free [IsDomain R]
     have : Module.Finite R N := Module.Finite.iff_fg.mpr hN
     obtain ⟨D, hD, hND⟩ := Subcoalgebra.exists_finite_subcoalgebra_of_finite_submodule N
     have hD' : D.toSubmodule.FG := Module.Finite.iff_fg.mp hD
-    obtain ⟨r, hr⟩ := hD'.exists_leftInverse_subtype_saturation
-    let T : Subcoalgebra R B := .ofSubmodule _ (comul_mem_range_of_mem_saturation hD')
-    have : Module.Finite R T.toSubmodule := Module.Finite.iff_fg.mpr hD'.saturation_nonZeroDivisors
+    let T := D.saturation hD'
+    obtain ⟨r, hr⟩ := D.exists_leftInverse_subtype_saturation hD'
+    have : Module.Finite R T.toSubmodule :=
+      Module.Finite.iff_fg.mpr (D.saturation_toSubmodule_fg hD')
     let := T.coalgebra
     exact ⟨T.toSubmodule, inferInstance, inferInstance, T.coalgebra, T.subtypeCoalgHom, r,
       inferInstance, inferInstance,
       fun x ↦ (congrArg r (T.subtypeCoalgHom_apply x)).trans (LinearMap.congr_fun hr x),
       fun x hx ↦ LinearMap.mem_range.mpr
-        ⟨⟨x, Submodule.mem_saturation_of_mem (hND hx)⟩, T.subtypeCoalgHom_apply _⟩⟩
+        ⟨⟨x, D.le_saturation hD' (hND hx)⟩, T.subtypeCoalgHom_apply _⟩⟩
 
-end Saturation
+end Free
 
 section TensorProduct
 

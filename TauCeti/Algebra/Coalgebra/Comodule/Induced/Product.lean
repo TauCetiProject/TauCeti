@@ -8,8 +8,8 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Adjunction
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
--- Only for the instance that the forgetful functor to modules preserves finite colimits, hence
--- epimorphisms; the proof of `preservesEpimorphisms_inducedFunctor_of_bijective` uses it.
+-- Only for `ComoduleCat.surjective_of_epi`, which the proof of
+-- `preservesEpimorphisms_inducedFunctor_of_bijective` uses.
 import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 
 /-!

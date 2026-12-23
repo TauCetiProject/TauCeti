@@ -151,23 +151,9 @@ private theorem evalTripleEquiv_assoc_tmul_apply
       rw [LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul,
         evalTripleEquiv_tmul_tmul_apply, dualDistribEquiv_tmul_apply, mul_assoc]
 
-/-- `dualDistribEquiv` packaged in the convolution algebra on functionals on the tensor square. -/
-private noncomputable def evalTensorConv :
-    ConvolutionDual k H ⊗[k] ConvolutionDual k H →ₗ[k]
-      WithConv (Module.Dual k (H ⊗[k] H)) :=
-  (WithConv.linearEquiv k _).symm.toLinearMap ∘ₗ (dualDistribEquiv k H).toLinearMap
-
-private theorem evalTensorConv_tmul (phi psi : ConvolutionDual k H) :
-    evalTensorConv k H (phi ⊗ₜ[k] psi) = WithConv.mulTensor phi psi := by
-  apply WithConv.ofConv_injective
-  apply TensorProduct.ext'
-  intro x y
-  simp [evalTensorConv]
-
-@[simp]
-private theorem evalTensorConv_ofConv (w : ConvolutionDual k H ⊗[k] ConvolutionDual k H) :
-    (evalTensorConv k H w).ofConv = dualDistribEquiv k H w :=
-  rfl
+private theorem ofConv_mulTensorEquiv (w : ConvolutionDual k H ⊗[k] ConvolutionDual k H) :
+    (WithConv.mulTensorEquiv k H H w).ofConv = dualDistribEquiv k H w := by
+  rw [dualDistribEquiv, LinearEquiv.trans_apply, WithConv.linearEquiv_apply]
 
 private theorem dualDistribEquiv_comm_apply
     (w : ConvolutionDual k H ⊗[k] ConvolutionDual k H) (x y : H) :
@@ -294,8 +280,8 @@ noncomputable instance instCoalgebra : Coalgebra k (ConvolutionDual k H) where
     simp only [mul_one, TensorProduct.rid_tmul, LinearMap.flip_apply,
       TensorProduct.mk_apply, one_smul]
 
-private theorem evalTensorConv_comul (phi : ConvolutionDual k H) :
-    evalTensorConv k H (Coalgebra.comul phi) =
+private theorem mulTensorEquiv_comul (phi : ConvolutionDual k H) :
+    WithConv.mulTensorEquiv k H H (Coalgebra.comul phi) =
       WithConv.toConv (phi.ofConv.comp (LinearMap.mul' k H)) := by
   apply WithConv.ofConv_injective
   exact dualDistribEquiv_comul k H phi
@@ -392,14 +378,6 @@ section Convolution
 variable (k : Type u) (H : Type v) [CommSemiring k] [AddCommMonoid H] [Module k H]
   [Coalgebra k H] [Module.Finite k H] [Module.Projective k H]
 
-private theorem evalTensorConv_mul
-    (w z : ConvolutionDual k H ⊗[k] ConvolutionDual k H) :
-    evalTensorConv k H (w * z) = evalTensorConv k H w * evalTensorConv k H z := by
-  apply LinearMap.map_mul_of_map_mul_tmul
-  intro phi chi psi omega
-  rw [evalTensorConv_tmul, evalTensorConv_tmul, evalTensorConv_tmul,
-    WithConv.mulTensor_convMul]
-
 private theorem ofConv_mul_apply
     (w : ConvolutionDual k H ⊗[k] ConvolutionDual k H) (x : H) :
     (LinearMap.mul' k (ConvolutionDual k H) w).ofConv x =
@@ -443,8 +421,8 @@ noncomputable instance instBialgebra : Bialgebra k (ConvolutionDual k H) :=
       simp [Algebra.TensorProduct.one_def])
     (fun {phi psi} ↦ by
       apply (dualDistribEquiv k H).injective
-      rw [← evalTensorConv_ofConv, ← evalTensorConv_ofConv, evalTensorConv_mul,
-        evalTensorConv_comul, evalTensorConv_comul, evalTensorConv_comul]
+      rw [← ofConv_mulTensorEquiv, ← ofConv_mulTensorEquiv, WithConv.mulTensorEquiv_mul,
+        mulTensorEquiv_comul, mulTensorEquiv_comul, mulTensorEquiv_comul]
       have h := LinearMap.convMul_comp_coalgHom_distrib phi psi (Bialgebra.mulCoalgHom k H)
       have hmul : (Bialgebra.mulCoalgHom k H).toLinearMap = LinearMap.mul' k H :=
         Bialgebra.toLinearMap_mulCoalgHom

@@ -129,6 +129,14 @@ theorem IsExternalTensorWithCoefficientsIn.of_iso {E₁ : Subcoalgebra R B₁} {
   obtain ⟨M, N, hM, hM', hN, hN', hE₁, hE₂, ⟨i⟩⟩ := h
   exact ⟨M, N, hM, hM', hN, hN', hE₁, hE₂, ⟨e.symm ≪≫ i⟩⟩
 
+/-- The property `IsExternalTensorWithCoefficientsIn E₁ E₂` is monotone in `E₁` and `E₂`. -/
+theorem IsExternalTensorWithCoefficientsIn.mono {E₁ F₁ : Subcoalgebra R B₁}
+    {E₂ F₂ : Subcoalgebra R B₂} {X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)}
+    (h : IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ X) (h₁ : E₁ ≤ F₁) (h₂ : E₂ ≤ F₂) :
+    IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} F₁ F₂ X := by
+  obtain ⟨M, N, hM, hM', hN, hN', hE₁, hE₂, e⟩ := h
+  exact ⟨M, N, hM, hM', hN, hN', fun φ m ↦ h₁ (hE₁ φ m), fun φ n ↦ h₂ (hE₂ φ n), e⟩
+
 /-- An external tensor product of finite projective comodules is finite. -/
 theorem IsExternalTensorWithCoefficientsIn.finite {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂}
     {X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)}
@@ -230,6 +238,15 @@ structure IsExternalTensorResolution (E₁ : Subcoalgebra R B₁) (E₂ : Subcoa
   exact_zero : Function.Exact (K.d 1 0) ε
   /-- The complex is exact in positive degrees. -/
   exact_succ (n : ℕ) : Function.Exact (K.d (n + 2) (n + 1)) (K.d (n + 1) n)
+
+/-- A resolution with matrix coefficients in `E₁` and `E₂` is one with matrix coefficients in all
+larger subcoalgebras. -/
+theorem IsExternalTensorResolution.mono {E₁ F₁ : Subcoalgebra R B₁} {E₂ F₂ : Subcoalgebra R B₂}
+    {K : ChainComplex (ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) ℕ}
+    {V : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)} {ε : K.X 0 ⟶ V}
+    (h : IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K ε) (h₁ : E₁ ≤ F₁) (h₂ : E₂ ≤ F₂) :
+    IsExternalTensorResolution.{u, v₁, v₂, w} F₁ F₂ K ε :=
+  { h with isExternalTensor_X n := (h.isExternalTensor_X n).mono h₁ h₂ }
 
 /-- Composing the augmentation of a resolution of `V` with an isomorphism `V ≅ W` gives a resolution
 of `W`. -/
