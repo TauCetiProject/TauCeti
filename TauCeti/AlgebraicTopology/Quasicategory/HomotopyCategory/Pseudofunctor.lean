@@ -144,19 +144,6 @@ lemma whiskerRight_base_eq {f f' : X ⟶ Y} (α : f ⟶ f') (g : Y ⟶ Z)
   -- The transported composition acts on the product of the edge and the degenerate edge at `g`.
   rfl
 
-/-- Pair a degenerate edge at a map with the edge to be whiskered on the left. -/
-def leftWhiskerEdge (f : X ⟶ Y) {v v' : ((ihom Y.obj).obj Z.obj) _⦋0⦌} (e : Edge v v') :
-    let w := unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom)
-    Edge (X := ((ihom X.obj).obj Y.obj) ⊗ ((ihom Y.obj).obj Z.obj)) (w, v) (w, v') := by
-  intro w
-  exact Edge.mk (((ihom X.obj).obj Y.obj).σ 0 w, e.edge)
-    (Prod.ext (Edge.id w).src_eq e.src_eq) (Prod.ext (Edge.id w).tgt_eq e.tgt_eq)
-
-@[simp]
-lemma leftWhiskerEdge_edge (f : X ⟶ Y) {v v' : ((ihom Y.obj).obj Z.obj) _⦋0⦌} (e : Edge v v') :
-    (leftWhiskerEdge f e).edge = (((ihom X.obj).obj Y.obj).σ 0
-      (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom)), e.edge) := (rfl)
-
 /-- The base edge class of left whiskering is obtained by composing with a degenerate edge. -/
 lemma whiskerLeft_base_eq (f : X ⟶ Y) {g g' : Y ⟶ Z} (α : g ⟶ g')
     (e : Edge (unitHomEquiv ((ihom Y.obj).obj Z.obj) (eHomEquiv SSet g.hom))
@@ -164,7 +151,8 @@ lemma whiskerLeft_base_eq (f : X ⟶ Y) {g g' : Y ⟶ Z} (α : g ⟶ g')
     (he : α.base = eqToHom rfl ≫ HomotopyCategory.homMk e ≫ eqToHom rfl) :
     (Bicategory.whiskerLeft f α).base =
       eqToHom rfl ≫ HomotopyCategory.homMk
-        ((leftWhiskerEdge f e).map (eComp SSet X.obj Y.obj Z.obj)) ≫ eqToHom rfl := by
+        (((Edge.id (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom))).tensor e).map
+          (eComp SSet X.obj Y.obj Z.obj)) ≫ eqToHom rfl := by
   -- Expose the horizontal composition in the underlying enriched category.
   change (CatEnrichedOrdinary.hComp (𝟙 f) α).base = _
   refine (CatEnrichedOrdinary.base_mk _).trans ?_
@@ -173,10 +161,12 @@ lemma whiskerLeft_base_eq (f : X ⟶ Y) {g g' : Y ⟶ Z} (α : g ⟶ g')
   rfl
 
 /-- Evaluation of a left-whiskered edge at a vertex is evaluation at its image under the map. -/
-private lemma eval_leftWhiskerEdge (f : X ⟶ Y) {v v' : ((ihom Y.obj).obj Z.obj) _⦋0⦌}
+private lemma ev_eComp_id_tensor_edge (f : X ⟶ Y) {v v' : ((ihom Y.obj).obj Z.obj) _⦋0⦌}
     (e : Edge v v') (x : X.obj _⦋0⦌) :
     ((ihom.ev X.obj).app Z.obj).app _
-        (X.obj.σ 0 x, ((leftWhiskerEdge f e).map (eComp SSet X.obj Y.obj Z.obj)).edge) =
+        (X.obj.σ 0 x,
+          (((Edge.id (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom))).tensor e).map
+            (eComp SSet X.obj Y.obj Z.obj)).edge) =
       ((ihom.ev Y.obj).app Z.obj).app _ (Y.obj.σ 0 (f.hom.app _ x), e.edge) := by
   have h : X.obj ◁ eComp SSet X.obj Y.obj Z.obj ≫ (ihom.ev X.obj).app Z.obj =
       compTranspose X.obj Y.obj Z.obj := by
@@ -185,7 +175,8 @@ private lemma eval_leftWhiskerEdge (f : X ⟶ Y) {v v' : ((ihom Y.obj).obj Z.obj
     rw [MonoidalClosed.comp_eq, whiskerLeft_curry_ihom_ev_app]
   rw [compTranspose_eq] at h
   have hσ := ConcreteCategory.congr_hom (NatTrans.congr_app h (Opposite.op ⦋1⦌))
-    ((X.obj.σ 0 x, (leftWhiskerEdge f e).edge) :
+    ((X.obj.σ 0 x,
+      ((Edge.id (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom))).tensor e).edge) :
       (X.obj ⊗ (((ihom X.obj).obj Y.obj) ⊗ ((ihom Y.obj).obj Z.obj))) _⦋1⦌)
   rw [← σ_naturality_apply]
   exact hσ
@@ -280,8 +271,8 @@ lemma homotopyCategoryFunctor_map_whiskerLeft (f : X ⟶ Y) {g g' : Y ⟶ Z} (α
   -- composition, whose component at `x` evaluates `e` at `f x`.
   obtain ⟨e, he⟩ := exists_base_eq α
   exact homotopyCategoryFunctor_map_eq_whiskerLeft f α _ e rfl rfl he
-    ((leftWhiskerEdge f e).map (eComp SSet X.obj Y.obj Z.obj)) rfl rfl
-    (whiskerLeft_base_eq f α e he) (eval_leftWhiskerEdge f e)
+    (((Edge.id _).tensor e).map (eComp SSet X.obj Y.obj Z.obj)) rfl rfl
+    (whiskerLeft_base_eq f α e he) (ev_eComp_id_tensor_edge f e)
     (homotopyCategoryFunctor_obj_comp_eq_mapHomotopyCategory_comp f g)
     (homotopyCategoryFunctor_obj_comp_eq_mapHomotopyCategory_comp f g')
 
@@ -350,24 +341,16 @@ lemma homotopyCategoryMap₂_homotopyClass₂_app {f g : X ⟶ Y}
     (homotopyCategoryMap₂ (H.homotopyClass₂)).toNatTrans.app (HomotopyCategory.mk x) =
       HomotopyCategory.homMk (H.component x) := by
   let e := (ihomEdgeEquiv f.hom g.hom).symm H
-  rw [homotopyCategoryMap₂_toNatTrans, homotopyCategoryFunctor_map, Homotopy.homotopyClass₂_base]
-  -- The quiver instances of the bicategory and of `Cat` differ syntactically.
-  erw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
-  simp only [NatTrans.comp_app, eqToHom_app, Category.assoc]
-  rw [ihomHoFunctor_map_homMk_app]
-  simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
+  rw [homotopyCategoryMap₂_toNatTrans, NatTrans.comp_app, NatTrans.comp_app,
+    homotopyCategoryFunctor_map_app_eq _ e (homEquiv_eq_mk f) (homEquiv_eq_mk g)
+      (Homotopy.homotopyClass₂_base H), ihomHoFunctor_map_homMk_app]
+  simp only [eqToHom_app, Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
   refine (HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom _ (H.component x)
     ?_ _ _ rfl rfl).trans (by simp)
-  have hc : (const x : (ihom X.obj).obj Y.obj ⟶ X.obj).app _ e.edge = X.obj.σ 0 x := by
-    rw [const_app_one, Edge.id_edge]
-  -- The edge from `ihomHoFunctor_map_homMk_app` is the evaluation of the pair `(σ 0 x, e)`:
-  -- `Edge.mk` and `Edge.map` only wrap that `1`-simplex.
+  -- `Edge.mk`, `Edge.map` and `Edge.ofEq` leave the underlying `1`-simplex unchanged.
   calc _ = ((ihom.ev X.obj).app Y.obj).app _ (X.obj.σ 0 x, e.edge) := rfl
-    _ = ((ihom.ev X.obj).app Y.obj).app _
-        ((const x : (ihom X.obj).obj Y.obj ⟶ X.obj).app _ e.edge, e.edge) := by rw [hc]
-    -- Simplices of a product are pairs, and `lift` is the pairing of its components.
-    _ = (lift (const x) (𝟙 _) ≫ (ihom.ev X.obj).app Y.obj).app _ e.edge := rfl
-    -- `Edge.ofEq` and `Edge.map` leave the underlying `1`-simplex unchanged.
+    _ = (lift (const x) (𝟙 _) ≫ (ihom.ev X.obj).app Y.obj).app _ e.edge := by
+      rw [NatTrans.comp_app, ConcreteCategory.comp_apply, lift_const_id_app_one, Edge.id_edge]
     _ = (H.component x).edge := by rw [Homotopy.component_def, ← evalAt_eq]; rfl
 
 /-- The `2`-morphisms whose image under `homotopyCategoryFunctor` is an identity. -/

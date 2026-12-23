@@ -98,19 +98,20 @@ private lemma isIso_coneComparison_of_triangles
     (p : K ⟶ D) (x : C _⦋0⦌) :
     IsIso (coneComparison G p (F.app _ x) (H.component x)) := by
   -- The whiskered transformations of diagrams, with the endpoints occurring in the comparison.
-  let H' : Homotopy (p ≫ G) (((p ≫ G) ≫ F) ≫ G) :=
-    Homotopy.mk' ((p ≫ G) ▷ Δ[1] ≫ H.h) (by simp) (by simp)
-  let J' : Homotopy ((p ≫ G) ≫ F) p := Homotopy.mk' (p ▷ Δ[1] ≫ J.h) (by simp) (by simp)
+  let H' : Homotopy (p ≫ G) (((p ≫ G) ≫ F) ≫ G) := H.precomp (p ≫ G)
+  let J' : Homotopy ((p ≫ G) ≫ F) p := J.precomp p
+  have hH' : H'.h = (p ≫ G) ▷ Δ[1] ≫ H.h := H.precomp_h (p ≫ G)
+  have hJ' : J'.h = p ▷ Δ[1] ≫ J.h := J.precomp_h p
   have hr' := diagramTransportClass_comp_eq_id_of_h_eq _ _ hr p H' (J'.postcomp G)
-    (by simp [H']) (by simp [J']) x
+    (by simp [hH']) (by simp [hJ']) x
   have hl' : HomotopyCategory.homMk ((H.component x).map F) ≫
       HomotopyCategory.homMk (J.component (F.app _ x)) = 𝟙 _ := by
     rw [← Homotopy.component_postcomp, ← Homotopy.component_precomp]
     exact Homotopy.homMk_component_comp_homMk_component_eq_id _ _ hl x
   exact ⟨_, coneComparison_comp_eq_id_left
-      (pushforwardClass_comp_diagramTransportClass_counit p J J' rfl _ _ rfl) hl',
+      (pushforwardClass_comp_diagramTransportClass_counit p J J' hJ' _ _ rfl) hl',
     coneComparison_comp_eq_id_right
-      (pushforwardClass_comp_transportClass_unit H H' rfl x _ rfl) hr'⟩
+      (pushforwardClass_comp_transportClass_unit H H' hH' x _ rfl) hr'⟩
 
 -- The hypotheses use the whiskered homotopies with the endpoints of the triangles, such as
 -- `F ≫ G ≫ F` for `(F ≫ G) ≫ F` and `F` for `𝟙 C ≫ F`: composition of simplicial maps is

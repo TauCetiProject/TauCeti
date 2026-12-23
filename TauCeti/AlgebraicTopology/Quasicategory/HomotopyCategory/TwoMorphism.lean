@@ -41,24 +41,19 @@ open QCat
 
 variable {X Y Z : QCat.{u}} {f g h : X ⟶ Y}
 
-/-- The vertex of the internal hom given by a map is its vertex in the enriched hom. -/
-private lemma ihomObj₀Equiv_symm_hom_eq (f : X ⟶ Y) :
-    (ihomObj₀Equiv X.obj Y.obj).symm f.hom =
-      unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom) := by
-  rw [ihomObj₀Equiv_symm_eq_unitHomEquiv]
-  -- `eHomEquiv SSet` is by definition the currying `curry'` of the closed structure.
-  rfl
-
+-- `eHomEquiv SSet` is by definition the currying `curry'` of the closed structure, so
+-- `ihomObj₀Equiv_symm_eq_unitHomEquiv` identifies the endpoints below.
 /-- The homotopy representing a 2-morphism, expressed at the vertices of the enriched hom. -/
 private noncomputable def edgeUnit (H : Homotopy f.hom g.hom) :
     Edge (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom))
       (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet g.hom)) :=
   ((ihomEdgeEquiv f.hom g.hom).symm H).ofEq
-    (ihomObj₀Equiv_symm_hom_eq f) (ihomObj₀Equiv_symm_hom_eq g)
+    (ihomObj₀Equiv_symm_eq_unitHomEquiv f.hom) (ihomObj₀Equiv_symm_eq_unitHomEquiv g.hom)
 
 private lemma edgeUnit_edge_eq (H : Homotopy f.hom g.hom) :
     (edgeUnit H).edge = ((ihomEdgeEquiv f.hom g.hom).symm H).edge :=
-  Edge.ofEq_edge _ (ihomObj₀Equiv_symm_hom_eq f) (ihomObj₀Equiv_symm_hom_eq g)
+  Edge.ofEq_edge _ (ihomObj₀Equiv_symm_eq_unitHomEquiv f.hom)
+    (ihomObj₀Equiv_symm_eq_unitHomEquiv g.hom)
 
 private lemma edgeUnit_edge (H : Homotopy f.hom g.hom) :
     (edgeUnit H).edge = SSet.yonedaEquiv (MonoidalClosed.curry H.h) :=
@@ -78,9 +73,9 @@ lemma homotopyClass₂_postcomp (H : Homotopy f.hom g.hom) (k : Y ⟶ Z) :
   -- The enriched hom and bicategory hom instances agree after unfolding.
   erw [homotopyClass₂_base_unit, whiskerRight_base_eq _ _ _ (homotopyClass₂_base_unit H)]
   apply HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom
-  -- Normalize the curried edge in the underlying simplicial internal hom.
-  erw [edgeUnit_edge, Edge.map_edge, edgeUnit_edge, Homotopy.postcomp_h,
-    ← SSet.yonedaEquiv_comp, ← curry_natural_right]
+  -- The edges live in the underlying simplicial internal hom.
+  erw [edgeUnit_edge, Edge.map_edge, edgeUnit_edge_eq, ihom_map_app_ihomEdgeEquiv_symm_edge,
+    Homotopy.postcomp_h]
 
 /-- Left whiskering of a 2-morphism represented by a homotopy is precomposition
 of the homotopy. -/
@@ -95,12 +90,12 @@ lemma homotopyClass₂_precomp (H : Homotopy f.hom g.hom) (k : Z ⟶ X) :
   erw [edgeUnit_edge, Homotopy.precomp_h, ← curry_pre_app]
   -- Precomposition is composition with the constant simplex at the precomposing functor.
   rw [SSet.yonedaEquiv_comp]
-  have hw : (leftWhiskerEdge k (edgeUnit H)).edge =
+  have hw : ((Edge.id (unitHomEquiv ((ihom Z.obj).obj X.obj) (eHomEquiv SSet k.hom))).tensor
+      (edgeUnit H)).edge =
       SSet.yonedaEquiv (CartesianMonoidalCategory.lift
         (SSet.const (unitHomEquiv ((ihom Z.obj).obj X.obj) (eHomEquiv SSet k.hom)))
         (MonoidalClosed.curry H.h)) := by
-    -- The two hom-category instances give the same underlying simplex.
-    erw [leftWhiskerEdge_edge]
+    rw [Edge.tensor_edge, Edge.id_edge]
     apply Prod.ext
     · exact σ_zero_eq_yonedaEquiv_const _
     · exact edgeUnit_edge H
