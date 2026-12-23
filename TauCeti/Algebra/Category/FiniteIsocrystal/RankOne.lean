@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Valuation.Discrete.Basic
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Simple
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
-public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 import TauCeti.RingTheory.Valuation.Discrete.AddVal
 
 /-!
@@ -17,9 +17,10 @@ Let `D` be a finite isocrystal of rank one over `(L, σ)`. The Frobenius of `D` 
 vector `x` by some `a ∈ L`, and another nonzero vector `c • x` by `σ(c) a / c`. If `σ` preserves a
 valuation of `L`, then the valuation of `a` does not depend on `x`.
 
-Over the completion `Breve E` of the maximal unramified extension of a nonarchimedean local field
-`E`, with its arithmetic Frobenius, this valuation is the only invariant: `D` is isomorphic to the
-standard block `D(m, 1)` for exactly one integer `m`. For Witt vectors the corresponding statement
+If this valuation is discrete of rank one and every unit `u` has the form `σ(z) / z`, then the
+valuation is the only invariant: `D` is isomorphic to the standard block `D(m, 1)` for exactly one
+integer `m`. The case of the completed maximal unramified extension of a local field is in
+`TauCeti/Algebra/Category/FiniteIsocrystal/Breve.lean`. For Witt vectors the corresponding statement
 is `WittVector.existsUnique_nonempty_standardOneDimIsocrystal_equiv`.
 
 ## Main results
@@ -31,8 +32,6 @@ is `WittVector.existsUnique_nonempty_standardOneDimIsocrystal_equiv`.
 * `TauCeti.FiniteIsocrystal.existsUnique_nonempty_standardBlock_one_iso`: if `σ` preserves a
   discrete valuation and every unit `u` has the form `σ(z) / z`, then a finite isocrystal of rank
   one is isomorphic to `D(m, 1)` for a unique `m`.
-* `TauCeti.FiniteIsocrystal.existsUnique_nonempty_standardBlock_one_iso_breve`: this holds over
-  `Breve E` with the arithmetic Frobenius.
 
 ## References
 
@@ -41,13 +40,11 @@ is `WittVector.existsUnique_nonempty_standardOneDimIsocrystal_equiv`.
 
 public section
 
-open CategoryTheory Module ValuativeRel TauCeti.MaxUnramifiedCompletion
+open CategoryTheory Module
 
 universe u
 
 namespace TauCeti.FiniteIsocrystal
-
-section General
 
 variable {E : Type*} {L : Type u} [CommRing E] [Field L] [Algebra E L] {σ : L ≃ₐ[E] L}
   {D : FiniteIsocrystal.{u} σ}
@@ -112,28 +109,5 @@ theorem existsUnique_nonempty_standardBlock_one_iso (hD : finrank L D = 1) {Γ�
   have h := valuation_eq_of_frobenius_eq_smul hD hv hy0 hzx0 hy hzx
   rw [map_zpow₀, map_zpow₀] at h
   exact zpow_right_injective₀ hπ.val_pos hπ.val_lt_one.ne h
-
-end General
-
-section Breve
-
-variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
-  [IsNonarchimedeanLocalField E]
-
-/-- **Finite isocrystals of rank one over `Breve E`.** Let `ϖ` be a uniformizer of `Breve E`. A
-finite isocrystal of rank one over `Breve E`, with the arithmetic Frobenius, is isomorphic to the
-standard block `D(m, 1)` for exactly one integer `m`. -/
-theorem existsUnique_nonempty_standardBlock_one_iso_breve
-    {D : FiniteIsocrystal.{u} (MaxUnramifiedCompletion.frobenius E)}
-    (hD : finrank (Breve E) D = 1) {ϖ : Breve E}
-    (hϖ : (valuation (Breve E)).IsUniformizer ϖ) :
-    ∃! m : ℤ, Nonempty
-      (standardBlock (MaxUnramifiedCompletion.frobenius E) hϖ.ne_zero m 1 ≅ D) := by
-  refine existsUnique_nonempty_standardBlock_one_iso hD frobenius_valuation_eq (fun u hu ↦ ?_) hϖ
-  obtain ⟨z, hz, hσz⟩ := exists_frobenius_pow_eq_mul one_ne_zero hu
-  rw [pow_one] at hσz
-  exact ⟨z, (valuation (Breve E)).ne_zero_iff.1 (hz ▸ one_ne_zero), hσz⟩
-
-end Breve
 
 end TauCeti.FiniteIsocrystal

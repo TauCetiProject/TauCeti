@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
 import TauCeti.Topology.Algebra.IsUniformGroup.Basic
 
@@ -316,10 +317,7 @@ theorem tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_wkp (hp : 2 <
     (fun K hK hKΩ => ?_) (fun K hK hKΩ => ?_)
   · obtain ⟨M, hM⟩ := exists_memLp_and_eLpNorm_le_of_chain hu hG0 hG hK hKΩ
     refine ⟨M, fun m => ?_⟩
-    have hmeas := (hM m 0 (Nat.zero_le _)).1.aestronglyMeasurable
-    exact (eLpNorm_congr_norm_ae ((innerSL ℝ).continuous.comp_aestronglyMeasurable hmeas) hmeas
-      (Eventually.of_forall fun z => innerSL_apply_norm _ _)).trans_le
-        (hM m 0 (Nat.zero_le _)).2
+    exact (eLpNorm_innerSL_comp (𝕜 := ℝ) (G m 0) _ _).trans_le (hM m 0 (Nat.zero_le _)).2
   · obtain ⟨W, hKW, -, y, w, hy, hw, hyw⟩ := exists_wkp_tendsto_of_isCompact hu hv hlim hK hKΩ
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (Wkp.tendsto_eLpNorm_sub_of_tendsto hyw hy hw) (fun _ => bot_le)

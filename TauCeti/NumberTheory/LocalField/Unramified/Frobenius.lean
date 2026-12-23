@@ -87,14 +87,12 @@ variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
 /-! ### Galois invariance of the valuation and Frobenius congruence -/
 
 /-- The continuous action of `Gal(E^{ur}/E)` on `Breve E` preserves the canonical valuation. -/
-@[simp]
 theorem galAction_valuation_eq (τ : Gal(Unramified E/E)) (x : Breve E) :
     valuation (Breve E) (galAction τ x) = valuation (Breve E) x :=
   Completion.valuation_eq_of_continuous (continuous_galAction τ) (fun _ ↦ map_eq_zero _)
     (galAction_coe τ) (fun r ↦ τ.valuation_eq (K := E) r) x
 
 /-- Frobenius on `Breve E` preserves the canonical valuation. -/
-@[simp]
 theorem frobenius_valuation_eq (x : Breve E) :
     valuation (Breve E) (frobenius E x) = valuation (Breve E) x := by
   rw [frobenius_eq_galAction, galAction_valuation_eq]
@@ -357,7 +355,6 @@ theorem exists_frobenius_eq_mul_of_sub_one_mem {u : 𝒪[E]} (hu : u - 1 ∈ �
   ValuativeExtension.exists_apply_eq_mul_of_sub_one_mem_maximalIdeal
     mapValueGroupWithZero_breve_surjective (frobenius E) Finite.one_lt_card
     (fun _ hz ↦ frobenius_congr hz) hu
-
 /-- **Units of `Breve E` are quotients of powers of Frobenius.** For every `n ≠ 0` and every
 `u : Breve E` of valuation `1`, there is a `z` of valuation `1` with `σ^n(z) = u z`. -/
 theorem exists_frobenius_pow_eq_mul {n : ℕ} (hn : n ≠ 0) {u : Breve E}
@@ -368,6 +365,13 @@ theorem exists_frobenius_pow_eq_mul {n : ℕ} (hn : n ≠ 0) {u : Breve E}
     (Nat.one_lt_pow hn Finite.one_lt_card) (fun _ hz ↦ frobenius_pow_congr n hz)
     (irreducible_algebraMap_integer_breve_iff.2 hϖ)
     (by rw [Valuation.HasExtension.val_algebraMap, AlgEquiv.commutes]) hu
+
+/-- For every `u : Breve E` of valuation `1`, the equation `σ(z) = u z` has a nonzero solution. -/
+theorem exists_ne_zero_frobenius_eq_mul {u : Breve E} (hu : valuation (Breve E) u = 1) :
+    ∃ z : Breve E, z ≠ 0 ∧ frobenius E z = u * z := by
+  obtain ⟨z, hz, hσz⟩ := exists_frobenius_pow_eq_mul one_ne_zero hu
+  rw [pow_one] at hσz
+  exact ⟨z, (valuation (Breve E)).ne_zero_iff.1 (hz ▸ one_ne_zero), hσz⟩
 
 variable (E) in
 /-- **In characteristic zero, `Breve E` has infinite transcendence degree over `E`.** Following
