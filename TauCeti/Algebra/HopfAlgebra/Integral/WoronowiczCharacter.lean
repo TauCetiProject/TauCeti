@@ -370,10 +370,12 @@ private theorem map_woronowiczCharacter_add_coefficientMatrix (z w : ℂ) (b : B
   have hUU : Uᴴ * U = 1 := (Matrix.mem_unitary_iff_conjTranspose.mp hU).1
   have hpow : (fun i ↦ (d i : ℂ) ^ (z + w)) = fun i ↦ (d i : ℂ) ^ z * (d i : ℂ) ^ w :=
     funext fun i ↦ Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr (hd i).ne')
+  -- All three matrices in the form `U * D ^ _ * Uᴴ`.
   rw [h.map_woronowiczCharacter_coefficientMatrix _ b hu hU hF,
     h.map_woronowiczCharacter_coefficientMatrix z b hu hU hF,
-    h.map_woronowiczCharacter_coefficientMatrix w b hu hU hF, hpow,
-    ← Matrix.diagonal_mul_diagonal]
+    h.map_woronowiczCharacter_coefficientMatrix w b hu hU hF]
+  -- `D ^ (z + w) = D ^ z * D ^ w`; the inner `Uᴴ * U` on the right cancels.
+  rw [hpow, ← Matrix.diagonal_mul_diagonal]
   simp only [Matrix.mul_assoc]
   rw [← Matrix.mul_assoc Uᴴ U, hUU, Matrix.one_mul]
 
@@ -385,10 +387,13 @@ private theorem conjTranspose_map_woronowiczCharacter_star_coefficientMatrix (z 
   obtain ⟨U, d, hU, hd, hF⟩ := h.exists_transpose_unitarizingMatrix_eq b
   have hpow : star (fun i ↦ (d i : ℂ) ^ star z) = fun i ↦ (d i : ℂ) ^ z :=
     funext fun i ↦ by simpa using (ofReal_cpow_conj (hd i).le (star z)).symm
+  -- Both sides in the form `U * D ^ _ * Uᴴ`.
   rw [h.map_woronowiczCharacter_coefficientMatrix _ b hu hU hF,
-    h.map_woronowiczCharacter_coefficientMatrix z b hu hU hF, Matrix.conjTranspose_mul,
-    Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, Matrix.diagonal_conjTranspose,
-    hpow, Matrix.mul_assoc]
+    h.map_woronowiczCharacter_coefficientMatrix z b hu hU hF]
+  -- The adjoint of `U * D ^ (conj z) * Uᴴ` is `U * (D ^ (conj z))ᴴ * Uᴴ`.
+  rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose]
+  -- The adjoint of the diagonal matrix `D ^ (conj z)` is `D ^ z` (`hpow`).
+  rw [Matrix.diagonal_conjTranspose, hpow, Matrix.mul_assoc]
 
 /-- **The Woronowicz character `f_1` on a unitary coefficient matrix.** If `u` is the coefficient
 matrix of a simple comodule in a basis where it is unitary, then `f_1 (u) = F`, the transpose of
