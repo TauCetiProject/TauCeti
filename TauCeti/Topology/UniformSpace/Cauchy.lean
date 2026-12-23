@@ -6,35 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.UniformSpace.Cauchy
-import Mathlib.Topology.UniformSpace.UniformEmbedding
 
 /-!
-# Totally bounded and complete sets
+# Totally bounded sets from Cauchy subsequences
 
 A subset `s` of a uniform space is totally bounded as soon as every sequence in `s` has a Cauchy
 subsequence (`TauCeti.totallyBounded_of_forall_exists_cauchySeq`). In a complete space this gives a
 sequential criterion for relative compactness in which the limits of the subsequences need not lie
 in `s`; compare `IsSeqCompact.totallyBounded`, which asks for subsequences converging in `s`.
-
-The closure of a complete set is complete (`IsComplete.closure`). In a Hausdorff space a complete
-set is closed, so this says something new only for spaces that are not Hausdorff, such as
-pseudometric spaces.
 -/
 
 public section
 
 open Filter Set
-
-/-- The closure of a complete set is complete. -/
-protected theorem IsComplete.closure {α : Type*} [UniformSpace α] {s : Set α} (hs : IsComplete s) :
-    IsComplete (closure s) := by
-  have := hs.completeSpace_coe
-  have hincl : IsUniformInducing (inclusion (subset_closure (s := s))) :=
-    (isUniformInducing_val (closure s)).of_comp_iff.1 (isUniformInducing_val s)
-  refine completeSpace_coe_iff_isComplete.1 <| completeSpace_extension hincl
-    ((denseRange_inclusion_iff subset_closure).2 subset_rfl) fun f hf ↦ ?_
-  obtain ⟨a, ha⟩ := CompleteSpace.complete hf
-  exact ⟨_, (map_mono ha).trans hincl.uniformContinuous.continuous.continuousAt⟩
 
 namespace TauCeti
 

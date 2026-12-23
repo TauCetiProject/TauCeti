@@ -399,11 +399,8 @@ theorem mapDomain_splitDicksonMap_eq_one_iff
       (CommAlgCat.of R A)) :
     BialgHom.mapDomain (A := A) (splitDicksonMap R n).hom p = 1 ↔
       splitEvenDickson (splitPointsMulEquiv R n A p) = 0 := by
-  -- A point of `ℤ/2ℤ` is determined by its idempotent, which is `0` for the identity point, and
-  -- the idempotent of the image of `p` is its Dickson invariant.
-  rw [← (ConstantGroup.zmodTwoPointsEquiv R).injective.eq_iff, ← Subtype.coe_inj,
-    ConstantGroup.coe_zmodTwoPointsEquiv_one, ConstantGroup.coe_zmodTwoPointsEquiv_apply,
-    BialgHom.mapDomain_apply_apply, splitDicksonMap_delta]
+  rw [ConstantGroup.zmodTwo_point_eq_one_iff, BialgHom.mapDomain_apply_apply,
+    splitDicksonMap_delta]
 
 end Dickson
 

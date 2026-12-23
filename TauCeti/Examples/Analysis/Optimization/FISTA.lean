@@ -7,14 +7,15 @@ module
 
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import TauCeti.Analysis.Optimization.FISTA
+import TauCeti.Analysis.Optimization.FISTA.Basic
+import TauCeti.Analysis.Optimization.FISTA.ConstantMomentum
 
 /-!
 # Examples of FISTA
 
 The first values of the FISTA momentum, the equality case `t₁ = 1` of its growth bound, and
-Nesterov's accelerated gradient method on the half square with step size `1`, which reaches the
-minimizer `0` in one step and stays there.
+Nesterov's accelerated gradient method and constant-momentum scheme on the half square with step
+size `1`, which reach the minimizer `0` in one step and stay there.
 -/
 
 open TauCeti
@@ -48,3 +49,17 @@ example (x₀ : ℝ) {k : ℕ} (hk : 1 ≤ k) :
     simp
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hk
   rw [fista_succ_fst, hstep]
+
+/-- The half square is `1`-strongly convex and `1`-smooth. With step size `η = 1` and modulus
+`μ = 1` the rate factor `1 - √(η * μ)` of Nesterov's constant-momentum scheme is `0`, and indeed
+every iterate after the start is the minimizer `0`. -/
+example (x₀ : ℝ) {k : ℕ} (hk : 1 ≤ k) :
+    (fistaConstantMomentum (gradientStep (fun x : ℝ ↦ x ^ 2 / 2) 1)
+      ((1 - √(1 * 1)) / (1 + √(1 * 1))) x₀ k).1 = 0 := by
+  have hstep (x : ℝ) : gradientStep (fun x : ℝ ↦ x ^ 2 / 2) 1 x = 0 := by
+    have h : HasGradientAt (fun x : ℝ ↦ x ^ 2 / 2) x x := by
+      simpa using ((hasDerivAt_pow 2 x).div_const 2).hasGradientAt'
+    rw [gradientStep_def, h.gradient]
+    simp
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  rw [fistaConstantMomentum_succ_fst, hstep]

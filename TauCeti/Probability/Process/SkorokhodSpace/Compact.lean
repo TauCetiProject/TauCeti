@@ -11,8 +11,8 @@ public import TauCeti.Topology.Order.Cadlag.Modulus
 
 import TauCeti.Probability.Process.SkorokhodSpace.Complete
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
+import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.J1EDist.Bounds
-import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
 import TauCeti.Probability.Process.SkorokhodSpace.Modulus
 import TauCeti.Topology.Order.Cadlag.Jumps
@@ -23,26 +23,25 @@ import TauCeti.Topology.Sequences
 
 This is the analogue of the Arzelà–Ascoli theorem for the half-line J1 space of càdlàg paths, with
 the càdlàg modulus `w'` (`TauCeti.cadlagModulus`) in place of the modulus of continuity. A set `A`
-of paths has compact closure iff, on every bounded horizon, the values of its paths stay in a
-compact set and their moduli `w'(x, δ, T)` tend to `0` with `δ`, uniformly over `A`.
+of paths has compact closure iff, for every horizon `T`, the values of its paths on `[0, T]` stay in
+a compact set and, for every `T > 0`, their moduli `w'(x, δ, T)` tend to `0` as `δ ↓ 0`, uniformly
+over `A`.
 
 The sufficiency compares paths with step paths. The step path `finStepPath r a` depends
 continuously on its jump times `r` and its values `a` together, as long as the jump times are
-positive and distinct (`TauCeti.Cadlag.continuousAt_finStepPath`). So the step paths with values in
-a compact set `Γ`, jump times before `T`, and all gaps, the one before the first jump included, at
-least `δ` form a compact set. A path `x` whose modulus `w'(x, δ, T)` is small and whose values
-before `T` are close to `Γ` is J1-close to one of them. This makes `A` totally bounded, and its
-closure is complete because its paths take values in compact sets; the space of values need not be
-complete.
+positive and distinct (`TauCeti.Cadlag.continuousAt_finStepPath`). So, for `δ > 0`, the step paths
+with values in a compact set `Γ`, jump times at most `T`, and all gaps, the one before the first
+jump included, at least `δ` form a compact set. A path `x` whose modulus `w'(x, δ, T)` is small and
+whose values before `T` are close to `Γ` is J1-close to one of them. This makes `A` totally bounded,
+and its closure is complete because its paths take values in compact sets; the space of values need
+not be complete.
 
 ## Main declarations
 
 * `TauCeti.Cadlag.isCompact_closure_iff`: the characterization of relatively compact sets of paths.
-* `TauCeti.Cadlag.exists_isCompact_forall_exists_j1EDist_le`: for a compact set `Γ` of values,
+* `IsCompact.exists_isCompact_forall_exists_j1EDist_le`: for a compact set `Γ` of values,
   `δ > 0` and a horizon `T`, there is a single compact set of paths near which lies every path with
   small modulus `w'(·, δ, T)` and values close to `Γ` before `T`.
-* `TauCeti.Cadlag.apply_mem_closure_iUnion_image_Iic_of_mem_closure`: the values before `T`
-  of a path in the closure of `A` are limits of values on `[0, T]` of paths of `A`.
 
 ## References
 
@@ -86,8 +85,8 @@ values, `δ > 0` and `T` a horizon. There is a compact set `K` of paths such tha
 with `w'(x, δ, T) < c` whose values before `T` are within `c'` of points of `Γ` is within
 `c + c' + exp (-T)` of a point of `K` for the J1 distance. The set `K` does not depend on `x`, `c`
 or `c'`. -/
-theorem exists_isCompact_forall_exists_j1EDist_le {Γ : Set E} (hΓ : IsCompact Γ) {δ : ℝ≥0}
-    (hδ : 0 < δ) (T : ℝ≥0) :
+theorem _root_.IsCompact.exists_isCompact_forall_exists_j1EDist_le {Γ : Set E}
+    (hΓ : IsCompact Γ) {δ : ℝ≥0} (hδ : 0 < δ) (T : ℝ≥0) :
     ∃ K : Set (Cadlag E), IsCompact K ∧ ∀ (x : Cadlag E) (c c' : ℝ≥0∞),
       cadlagModulus x δ T < c → (∀ t < T, ∃ g ∈ Γ, edist (x t) g ≤ c') →
         ∃ y ∈ K, j1EDist x y ≤ c + c' + ENNReal.ofReal (Real.exp (-T)) := by
@@ -138,22 +137,6 @@ end Approximation
 section Compactness
 
 variable {A : Set (Cadlag E)}
-
-/-- The values before `T` of a path in the J1 closure of `A` lie in the closure of the values of
-the paths of `A` on `[0, T]`. The value at `T` itself need not: `1_{[1, ∞)}` is the limit of
-`1_{[1 + 1/n, ∞)}`. -/
-theorem apply_mem_closure_iUnion_image_Iic_of_mem_closure {y : Cadlag E} (hy : y ∈ closure A)
-    {t T : ℝ≥0} (ht : t < T) : y t ∈ closure (⋃ x ∈ A, x '' Iic T) := by
-  have : (𝓝[A] y).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hy
-  obtain ⟨clocks, hlog, hstate⟩ := tendsto_iff_exists_logSlope.1
-    (tendsto_id.mono_left nhdsWithin_le_nhds : Tendsto (id : Cadlag E → Cadlag E) (𝓝[A] y) (𝓝 y))
-  have hlim : Tendsto (fun x : Cadlag E ↦ x (clocks x t)) (𝓝[A] y) (𝓝 (y t)) :=
-    tendsto_iff_edist_tendsto_0.2 <| tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (hstate t) (fun _ ↦ zero_le) fun x ↦ le_iSup₂_of_le t (mem_Iic.2 le_rfl) le_rfl
-  refine mem_closure_of_tendsto hlim ?_
-  filter_upwards [self_mem_nhdsWithin,
-    (OrderIso.tendsto_apply_of_tendsto_logSlope hlog t).eventually_lt_const ht] with x hx hxt
-  exact mem_biUnion hx (mem_image_of_mem x hxt.le)
 
 /-- **Compact containment.** On each bounded horizon, the values of the paths of a relatively
 compact set stay in a compact set. -/
@@ -220,7 +203,7 @@ private theorem totallyBounded_of_forall_tendsto
   obtain ⟨T, hTε, hT⟩ := ((hexp.eventually_lt_const hε3).and (eventually_gt_atTop 0)).exists
   obtain ⟨δ, hδε, hδ⟩ := (((hmod T hT).eventually_lt_const hε3).and
     (self_mem_nhdsWithin : Ioi (0 : ℝ≥0) ∈ 𝓝[>] 0)).exists
-  obtain ⟨K, hK, hKA⟩ := exists_isCompact_forall_exists_j1EDist_le (hval T) hδ T
+  obtain ⟨K, hK, hKA⟩ := (hval T).exists_isCompact_forall_exists_j1EDist_le hδ T
   obtain ⟨N, hN, hKN⟩ := EMetric.totallyBounded_iff.1 hK.totallyBounded (ε / 3) hε3
   refine ⟨N, hN, fun x hx ↦ ?_⟩
   obtain ⟨c, hxc, hcε⟩ := exists_between
@@ -251,31 +234,13 @@ theorem isCompact_closure_iff :
   let := j1PseudoEMetricSpace (E := E)
   refine isCompact_iff_totallyBounded_isComplete.2
     ⟨(totallyBounded_of_forall_tendsto hval hmod).closure, ?_⟩
-  exact isComplete_j1PseudoEMetricSpace_of_isClosed isClosed_closure fun T ↦
+  exact isClosed_closure.isComplete_j1PseudoEMetricSpace fun T ↦
     ⟨_, (hval (T + 1)).isComplete, fun y hy t ht ↦
       apply_mem_closure_iUnion_image_Iic_of_mem_closure hy (ht.trans_lt (lt_add_one T))⟩
 
 end Compactness
 
 section Examples
-
-/-- A step path with one jump, as a function. -/
-private theorem coe_finStepPath_one (r : ℝ≥0) (a b : ℝ) :
-    ⇑(finStepPath ![r] ![a, b]) = fun t ↦ if t < r then a else b := by
-  ext t
-  split_ifs with h
-  · exact finStepPath_eq_castSucc (i := 0) (by simp) (by simpa using h)
-  · exact finStepPath_eq_last (by simpa using h)
-
-/-- A step path with two jumps, possibly at the same time, as a function. -/
-private theorem coe_finStepPath_two {r s : ℝ≥0} (hrs : r ≤ s) (a b c : ℝ) :
-    ⇑(finStepPath ![r, s] ![a, b, c]) = fun t ↦ if t < r then a else if t < s then b else c := by
-  ext t
-  split_ifs with h h'
-  · exact finStepPath_eq_castSucc (i := 0) (by simp) (by simpa using ⟨h, h.trans_le hrs⟩)
-  · exact finStepPath_eq_castSucc (i := 1) (by simpa [Fin.forall_fin_two] using h)
-      (by simpa [Fin.forall_fin_two] using h')
-  · exact finStepPath_eq_last (by simpa [Fin.forall_fin_two] using ⟨not_lt.1 h, not_lt.1 h'⟩)
 
 /-- The partition `0 < 1 < 3` bounds the modulus at gaps `δ < 1` and horizons `1 < T ≤ 3`. -/
 private theorem cadlagModulus_le_of_zero_one_three {f : ℝ≥0 → ℝ} {δ T : ℝ≥0} {c : ℝ≥0∞}

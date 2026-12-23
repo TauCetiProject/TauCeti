@@ -540,11 +540,10 @@ theorem kMethodENorm_lebesgue_one_top_rpow_sub_one (hθ : θ ∈ Ioo 0 1)
   refine le_antisymm
     ((kMethodENorm_lebesgue_one_top_le_eLorentzNorm hθ (inv_inv _) le_top hv).trans_eq
       (by rw [hlor, mul_one])) ?_
-  have hμ : (multHaar : Measure ℝ) ≠ 0 := fun h ↦ by simpa [h] using multHaar_Icc_one_exp_one
   -- Express `ENNReal.ofReal θ⁻¹` as a constant `L^∞(dt / t)` seminorm so `eLpNorm_mono_eNorm_ae`
   -- compares the `ℝ≥0∞`-valued constant with the `ℝ`-valued `K`-functional integrand across `‖·‖ₑ`.
   have hconst : eLpNorm (fun _ : ℝ ↦ ENNReal.ofReal θ⁻¹) ∞ multHaar = ENNReal.ofReal θ⁻¹ := by
-    simp [eLpNorm_const _ ENNReal.top_ne_zero hμ]
+    simp [eLpNorm_const _ ENNReal.top_ne_zero (NeZero.ne multHaar)]
   rw [kMethodENorm_def, ← hconst]
   refine eLpNorm_mono_eNorm_ae aestronglyMeasurable_const (ae_pos_multHaar.mono fun t ht ↦ ?_)
   have hint : ν.integratedDecreasingRearrangement (fun x : ℝ ↦ ‖x ^ (θ - 1)‖ₑ) t =

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Cylinders
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import TauCeti.Data.Finset.Pi
 import TauCeti.MeasureTheory.Integral.Bochner.SetwiseConvergence
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cylinder
 
@@ -31,6 +32,9 @@ convergence differs in general (`TauCeti.localConvergence_real_ne`). So statemen
   generally, such integrals converge along every family of measures, finite or not, whose masses
   of cylinder events converge to those of a finite measure
   (`TauCeti.tendsto_integral_of_forall_tendsto_cylinder`).
+* For a finite spin space with measurable singletons, every function of finitely many spins is
+  integrable against every finite measure (`TauCeti.integrable_of_forall_eq`), and its integrals
+  converge along the same families of measures (`TauCeti.tendsto_integral_of_forall_eq`).
 * For countably many sites and a countable spin space with the discrete topology and σ-algebra,
   local convergence is the weak topology of `MeasureTheory.ProbabilityMeasure`
   (`TauCeti.localConvergence_eq_of_countable`). Here the countably many cylinder sets
@@ -151,6 +155,34 @@ theorem continuous_integral_localConvergence {Δ : Finset I} {g : (Δ → E) →
   simp_rw [← ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure]
   exact ENNReal.tendsto_coe.2 (@Continuous.tendsto _ _ (localConvergence X) _ _
     (continuous_localConvergence_apply hB) μ)
+
+section Finite
+
+variable {Λ : Finset I} [Finite E] [MeasurableSingletonClass E]
+
+/-- A function of finitely many spins from a finite spin space is integrable against every
+finite measure. -/
+theorem integrable_of_forall_eq {F : Type*} [NormedAddCommGroup F] {f : X → F}
+    (hf : ∀ ω ω' : X, (∀ i ∈ Λ, ω.val i = ω'.val i) → f ω = f ω') (ρ : Measure X)
+    [IsFiniteMeasure ρ] : Integrable f ρ := by
+  obtain ⟨g, rfl⟩ := exists_eq_comp_restrict_of_forall_eq hf
+  exact Integrable.of_finite.comp_measurable
+    ((Finset.measurable_restrict Λ).comp measurable_subtypeVal)
+
+/-- Integrals of a function of finitely many spins from a finite spin space converge along
+measures whose masses of cylinder events converge to those of a finite measure. -/
+theorem tendsto_integral_of_forall_eq {f : X → ℝ}
+    (hf : ∀ ω ω' : X, (∀ i ∈ Λ, ω.val i = ω'.val i) → f ω = f ω') {ι : Type*} {l : Filter ι}
+    {ρ : ι → Measure X} {μ : Measure X} [IsFiniteMeasure μ]
+    (h : ∀ C ∈ measurableCylinders (fun _ : I ↦ E),
+      Tendsto (fun i ↦ ρ i ((↑) ⁻¹' C)) l (𝓝 (μ ((↑) ⁻¹' C)))) :
+    Tendsto (fun i ↦ ∫ ω, f ω ∂ρ i) l (𝓝 (∫ ω, f ω ∂μ)) := by
+  obtain ⟨g, rfl⟩ := exists_eq_comp_restrict_of_forall_eq hf
+  obtain ⟨C, hC⟩ := (finite_range fun η ↦ |g η|).bddAbove
+  exact tendsto_integral_of_forall_tendsto_cylinder h (Measurable.of_discrete (f := g))
+    fun η ↦ hC (mem_range_self η)
+
+end Finite
 
 section Countable
 

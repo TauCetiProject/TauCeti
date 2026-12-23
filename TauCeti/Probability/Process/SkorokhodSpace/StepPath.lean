@@ -20,10 +20,12 @@ times at most `t`. The jump times need not be ordered or distinct, so the path i
 `r` and `a`. We compute its value between consecutive jump times
 (`TauCeti.Cadlag.finStepPath_eq_castSucc`), after all of them
 (`TauCeti.Cadlag.finStepPath_eq_last`), and on intervals containing no jump time
-(`TauCeti.Cadlag.finStepPath_eq_of_forall_notMem_uIcc`). A time change moves the jump times and
-keeps the values (`TauCeti.Cadlag.finStepPath_orderIso_apply`). A step path that jumps at the cut
-points of a partition is close to every function that varies little on each cell and is close to
-the step path at the cut points (`TauCeti.Cadlag.edist_finStepPath_le`).
+(`TauCeti.Cadlag.finStepPath_eq_of_forall_notMem_uIcc`), and write the paths with one and two jumps
+as functions defined by cases (`TauCeti.Cadlag.coe_finStepPath_one`,
+`TauCeti.Cadlag.coe_finStepPath_two`). A time change moves the jump times and keeps the values
+(`OrderIso.finStepPath_apply`). A step path that jumps at the cut points of a partition is close to
+every function that varies little on each cell and is close to the step path at the cut points
+(`TauCeti.Cadlag.edist_finStepPath_le`).
 
 `TauCeti.Cadlag.gridStepPath m x` samples `x` on the grid of mesh `1 / (m + 1)`, truncated
 after `(m + 1)²` intervals, using `TauCeti.Cadlag.gridTimes m` as its jump times. The composite
@@ -122,10 +124,10 @@ theorem finStepPath_congr {t t' : ℝ≥0} (h : ∀ j, r j ≤ t ↔ r j ≤ t')
 
 /-- Applying one time change to the time and to all the jump times does not change the value of a
 step path. -/
-theorem finStepPath_orderIso_apply (l : ℝ≥0 ≃o ℝ≥0) (r : Fin v → ℝ≥0)
+theorem _root_.OrderIso.finStepPath_apply (l : ℝ≥0 ≃o ℝ≥0) (r : Fin v → ℝ≥0)
     (a : Fin (v + 1) → E) (t : ℝ≥0) :
     finStepPath (fun j ↦ l (r j)) a (l t) = finStepPath r a t := by
-  simp only [finStepPath_apply, l.le_iff_le]
+  simp only [Cadlag.finStepPath_apply, l.le_iff_le]
 
 /-- Between the jump times `r (i - 1)` and `r i`, the step path takes the value `a i`. -/
 theorem finStepPath_eq_castSucc {t : ℝ≥0} {i : Fin v} (h₁ : ∀ j < i, r j ≤ t)
@@ -154,6 +156,25 @@ theorem finStepPath_eq_of_forall_notMem_uIcc {u w t : ℝ≥0} (h : ∀ j, r j �
     rcases h j with hj | hj
     · exact iff_of_true (hj.trans_le ht.1).le (hj.trans_le inf_le_left).le
     · exact iff_of_false (not_le.2 (ht.2.trans_lt hj)) (not_le.2 (le_sup_left.trans_lt hj))
+
+/-- The step path with one jump, at time `r`, is `a` before `r` and `b` from `r` on. -/
+theorem coe_finStepPath_one (r : ℝ≥0) (a b : E) :
+    ⇑(finStepPath ![r] ![a, b]) = fun t ↦ if t < r then a else b := by
+  ext t
+  split_ifs with h
+  · exact finStepPath_eq_castSucc (i := 0) (by simp) (by simpa using h)
+  · exact finStepPath_eq_last (by simpa using h)
+
+/-- The step path with jumps at times `r ≤ s` is `a` before `r`, `b` on `[r, s)` and `c` from `s`
+on. If `r = s`, it jumps from `a` to `c`. -/
+theorem coe_finStepPath_two {r s : ℝ≥0} (hrs : r ≤ s) (a b c : E) :
+    ⇑(finStepPath ![r, s] ![a, b, c]) = fun t ↦ if t < r then a else if t < s then b else c := by
+  ext t
+  split_ifs with h h'
+  · exact finStepPath_eq_castSucc (i := 0) (by simp) (by simpa using ⟨h, h.trans_le hrs⟩)
+  · exact finStepPath_eq_castSucc (i := 1) (by simpa [Fin.forall_fin_two] using h)
+      (by simpa [Fin.forall_fin_two] using h')
+  · exact finStepPath_eq_last (by simpa [Fin.forall_fin_two] using ⟨not_lt.1 h, not_lt.1 h'⟩)
 
 end StepPath
 

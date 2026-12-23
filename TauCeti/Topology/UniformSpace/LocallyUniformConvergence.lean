@@ -60,6 +60,11 @@ space, a sequence converges locally uniformly when every subsequence has a furth
 converging to the same limit (`TauCeti.tendstoLocallyUniformlyOn_of_forall_exists_subseq`). A
 family that does not depend on its index converges locally uniformly to its constant value
 (`TauCeti.tendstoLocallyUniformly_const`).
+
+A sequence of functions converges locally uniformly as soon as each point has a neighbourhood on
+which consecutive functions are eventually within `d k`, with `d` of finite sum, and the values at
+each point lie in a complete set
+(`TauCeti.exists_tendstoLocallyUniformly_of_edist_le_of_tsum_ne_top`).
 Locally uniform convergence on the whole space gives pointwise convergence
 (`TendstoLocallyUniformly.tendsto_at`), and the pointwise limits of translates at shifts whose
 differences converge are translates of a locally uniform limit
@@ -118,6 +123,7 @@ parameter family tending to a point (`Continuous.tendstoLocallyUniformly_of_tend
 public section
 
 open Filter Function Metric Set Topology Uniformity
+open scoped ENNReal
 
 /-- Uniform convergence along `p` passes to any filter `q` that `g` maps into `p`; for instance,
 from a sequence to a subsequence. -/
@@ -487,6 +493,44 @@ theorem tendstoLocallyUniformly_of_forall_continuousAt {δ γ : Type*} [Topologi
   have hlim := (hΦ x).tendsto.comp (hx.prodMk_nhds tendsto_const_nhds)
   have hfam := (hΦ x).tendsto.comp (hx.prodMk_nhds (hp.comp tendsto_fst))
   exact (hlim.prodMk_nhds hfam).mono_right (nhds_le_uniformity _)
+
+/-- **Locally uniform limits from summable errors.** Let `z k` be functions into an extended
+pseudometric space whose values at each point `x` lie in a complete set `C x`. If each point has a
+neighbourhood on which eventually `z k` and `z (k + 1)` are within `d k` of each other, and the
+errors `d k` have finite sum, then `z` converges locally uniformly to a function `y` with
+`y x ∈ C x` for every `x`. -/
+theorem exists_tendstoLocallyUniformly_of_edist_le_of_tsum_ne_top {X Y : Type*}
+    [TopologicalSpace X] [PseudoEMetricSpace Y] {C : X → Set Y} (hC : ∀ x, IsComplete (C x))
+    {z : ℕ → X → Y} (hzC : ∀ k x, z k x ∈ C x) {d : ℕ → ℝ≥0∞} (hd : ∑' k, d k ≠ ∞)
+    (hz : ∀ x, ∃ U ∈ 𝓝 x, ∀ᶠ k in atTop, ∀ t ∈ U, edist (z k t) (z (k + 1) t) ≤ d k) :
+    ∃ y : X → Y, (∀ x, y x ∈ C x) ∧ TendstoLocallyUniformly z y atTop := by
+  -- The errors of the sequence `n ↦ z (n + k) t`, if they are controlled from the index `k` on.
+  have hshift {k : ℕ} {t : X} (h : ∀ j ≥ k, edist (z j t) (z (j + 1) t) ≤ d j) (n : ℕ) :
+      edist (z (n + k) t) (z (n + 1 + k) t) ≤ d (n + k) := by
+    rw [Nat.add_right_comm]
+    exact h (n + k) (Nat.le_add_left k n)
+  have hlim (x : X) : ∃ a ∈ C x, Tendsto (fun k ↦ z k x) atTop (𝓝 a) := by
+    obtain ⟨U, hU, hUz⟩ := hz x
+    obtain ⟨N, hN⟩ := eventually_atTop.1 hUz
+    obtain ⟨a, haC, ha⟩ := cauchySeq_tendsto_of_isComplete (hC x) (fun n ↦ hzC (n + N) x) <|
+      cauchySeq_of_edist_le_of_tsum_ne_top (fun n ↦ d (n + N))
+        (hshift fun j hj ↦ hN j hj x (mem_of_mem_nhds hU))
+        (ne_top_of_le_ne_top hd (tsum_comp_le_tsum_of_injective (add_left_injective N) d))
+    exact ⟨a, haC, (tendsto_add_atTop_iff_nat (f := fun k ↦ z k x) N).1 ha⟩
+  choose y hyC hy using hlim
+  refine ⟨y, hyC, tendstoLocallyUniformly_of_forall_exists_nhds fun x ↦ ?_⟩
+  obtain ⟨U, hU, hUz⟩ := hz x
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hUz
+  refine ⟨U, hU, EMetric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_⟩
+  -- On `U`, the distance from `z k` to the limit is at most the tail `∑' m, d (m + k)`.
+  filter_upwards [(ENNReal.tendsto_sum_nat_add d hd).eventually_lt_const hε, eventually_ge_atTop N]
+    with k hk hNk t ht
+  rw [edist_comm]
+  refine lt_of_le_of_lt ?_ hk
+  simpa only [Nat.zero_add] using edist_le_tsum_of_edist_le_of_tendsto₀
+    (f := fun n ↦ z (n + k) t) (fun m ↦ d (m + k))
+    (hshift fun j hj ↦ hN j (hNk.trans hj) t ht)
+    ((tendsto_add_atTop_iff_nat (f := fun j ↦ z j t) k).2 (hy t))
 
 /-- **Gluing locally uniform limits.** If `F i` converges locally uniformly to `vⱼ` on each of
 the open sets `Gⱼ`, with values in a Hausdorff uniform space, then it converges locally uniformly
