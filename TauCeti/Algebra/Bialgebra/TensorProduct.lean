@@ -13,7 +13,8 @@ public import TauCeti.Algebra.TensorProduct.BaseChange
 
 This file packages the canonical inclusions into and projections out of a tensor product of
 bialgebras as bialgebra morphisms, and records their action on pure tensors. The projections are
-obtained by applying the counit to the other tensor factor.
+obtained by applying the counit to the other tensor factor. The exchange of the factors
+interchanges the two projections, and both projections are natural in the two factors.
 
 Tensor products of bialgebra maps commute with the inclusions, and compose to the identity exactly
 when both factors do, which is the input for transporting isomorphisms along tensor products.
@@ -164,6 +165,44 @@ theorem map_comp_includeRight {A B C D : Type*} [Semiring A] [Semiring B] [Semir
   apply BialgHom.coe_toAlgHom_injective
   simp only [BialgHom.comp_toAlgHom, _root_.Bialgebra.TensorProduct.map_toAlgHom,
     includeRight_toAlgHom, Algebra.TensorProduct.map_comp_includeRight]
+
+/-- After the exchange of the tensor factors, the left projection is the right projection. -/
+@[simp]
+theorem projectLeft_comp_comm :
+    (projectLeft (R := R) (H₁ := H₂) (H₂ := H₁)).toAlgHom.comp
+        (Algebra.TensorProduct.comm R H₁ H₂).toAlgHom =
+      (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom :=
+  Algebra.TensorProduct.ext' fun x y ↦ by simp
+
+/-- After the exchange of the tensor factors, the right projection is the left projection. -/
+@[simp]
+theorem projectRight_comp_comm :
+    (projectRight (R := R) (H₁ := H₂) (H₂ := H₁)).toAlgHom.comp
+        (Algebra.TensorProduct.comm R H₁ H₂).toAlgHom =
+      (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom :=
+  Algebra.TensorProduct.ext' fun x y ↦ by simp
+
+/-- The left projection is natural. The map of the left factor can be any algebra morphism, and
+the map of the right factor, to which the counit is applied, is a bialgebra morphism. -/
+@[simp]
+theorem projectLeft_comp_map {A B C D : Type*} [Semiring A] [Semiring B] [Semiring C] [Semiring D]
+    [_root_.Bialgebra R A] [_root_.Bialgebra R B] [_root_.Bialgebra R C] [_root_.Bialgebra R D]
+    (φ : A →ₐ[R] B) (ψ : C →ₐc[R] D) :
+    (projectLeft (R := R) (H₁ := B) (H₂ := D)).toAlgHom.comp
+        (Algebra.TensorProduct.map φ (ψ : C →ₐ[R] D)) =
+      φ.comp (projectLeft (R := R) (H₁ := A) (H₂ := C)).toAlgHom :=
+  Algebra.TensorProduct.ext' fun x y ↦ by simp
+
+/-- The right projection is natural. The map of the right factor can be any algebra morphism, and
+the map of the left factor, to which the counit is applied, is a bialgebra morphism. -/
+@[simp]
+theorem projectRight_comp_map {A B C D : Type*} [Semiring A] [Semiring B] [Semiring C] [Semiring D]
+    [_root_.Bialgebra R A] [_root_.Bialgebra R B] [_root_.Bialgebra R C] [_root_.Bialgebra R D]
+    (φ : A →ₐc[R] B) (ψ : C →ₐ[R] D) :
+    (projectRight (R := R) (H₁ := B) (H₂ := D)).toAlgHom.comp
+        (Algebra.TensorProduct.map (φ : A →ₐ[R] B) ψ) =
+      ψ.comp (projectRight (R := R) (H₁ := A) (H₂ := C)).toAlgHom :=
+  Algebra.TensorProduct.ext' fun x y ↦ by simp
 
 section MulBialgHom
 

@@ -10,7 +10,8 @@ public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
-import TauCeti.LinearAlgebra.TensorProduct.Duality
+import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Dualizable
+import TauCeti.LinearAlgebra.Coevaluation
 
 /-!
 # Exact pairings of modules with a prescribed coevaluation
@@ -55,11 +56,8 @@ theorem exists_exactPairing_coevaluation_eq_iff (θ : M ⊗[R] N) :
   constructor
   · rintro ⟨_, rfl⟩
     refine ⟨(ε_ M N).hom, fun m ↦ ?_, fun n ↦ ?_⟩
-    · have h := congrArg (fun f ↦ (ρ_ M).hom.hom (f.hom ((1 : R) ⊗ₜ[R] m)))
-        (ExactPairing.evaluation_coevaluation M N)
-      simp only [hom_comp, LinearMap.comp_apply, Iso.inv_hom_id_apply,
-        MonoidalCategory.leftUnitor_hom_apply, one_smul] at h
-      exact h
+    · exact (LinearMap.dualTensorHom_comm_lTensor_apply (ε_ M N).hom ((η_ M N).hom 1) m).symm.trans
+        (LinearMap.congr_fun (dualTensorHom_comm_lTensor_coevaluation M (Y := N)) m)
     · have h := congrArg (fun f ↦ (λ_ N).hom.hom (f.hom (n ⊗ₜ[R] (1 : R))))
         (ExactPairing.coevaluation_evaluation M N)
       simp only [hom_comp, LinearMap.comp_apply, Iso.inv_hom_id_apply,
