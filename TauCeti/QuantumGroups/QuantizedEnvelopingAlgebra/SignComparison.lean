@@ -186,7 +186,7 @@ theorem SignCommutes.serreSum_twist (hx : SignCommutes D K s x) (q : K) (z : ι 
           D.serreLength i j * D.pairing (D.root i) (z j)) •
         (serreSum D q x i j * s (.ofAdd (D.serreLength i j • z i + z j))) := by
   obtain rfl | hij := eq_or_ne i j
-  · simp [serreSum_def, mul_assoc]
+  · simp [serreSum_def]
   rw [serreSum_def, serreSum_def, sum_mul, smul_sum]
   refine sum_congr rfl fun r hr => ?_
   obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.mp (mem_range.mp hr))
