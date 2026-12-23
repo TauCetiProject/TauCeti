@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
-import TauCeti.Algebra.Ring.Hom
 import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
@@ -19,9 +18,6 @@ embedding has no such value, since then every `φ β` is real. For the same reas
 which contains `1`, would lie on one real line through `0`. This is how a fractional ideal of an
 imaginary quadratic order becomes a lattice in `ℂ`.
 
-A square root of `-1` in any ring goes to `± i` under every ring homomorphism to `ℂ`, so its image
-has real part `0` and imaginary part of absolute value `1`.
-
 ## Main results
 
 * `TauCeti.NumberField.exists_re_sq_neg_of_not_isReal`: a complex embedding that is not real takes
@@ -31,25 +27,11 @@ has real part `0` and imaginary part of absolute value `1`.
   number field `K`.
 * `TauCeti.NumberField.linearIndependent_real_of_span_rat_eq_top`: a nonreal embedding sends two
   elements spanning `K` over `ℚ` to two `ℝ`-linearly independent complex numbers.
-* `RingHom.abs_im_apply_eq_one_of_mul_self_eq_neg_one`: the image of a square root of `-1` under a
-  ring homomorphism to `ℂ` has imaginary part `± 1`.
 -/
 
 public section
 
 open NumberField NumberField.ComplexEmbedding
-
-namespace RingHom
-
-variable {R : Type*} [NonAssocRing R]
-
-/-- The image of a square root of `-1` under a ring homomorphism to `ℂ` has imaginary part `± 1`. -/
-theorem abs_im_apply_eq_one_of_mul_self_eq_neg_one (ψ : R →+* ℂ) {x : R} (hx : x * x = -1) :
-    |(ψ x).im| = 1 := by
-  have h := (TauCeti.mul_self_map_of_mul_self_eq_neg_one ψ hx).trans Complex.I_mul_I.symm
-  rcases mul_self_eq_mul_self_iff.1 h with h | h <;> simp [h]
-
-end RingHom
 
 namespace TauCeti.NumberField
 
