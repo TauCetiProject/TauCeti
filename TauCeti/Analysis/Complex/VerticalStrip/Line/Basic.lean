@@ -25,6 +25,9 @@ Facts about the points `σ + iy` of a vertical line `Re z = σ`, and about the c
   tends to infinity in the half-plane `c ≤ Re z` as `|y| → ∞`.
 * `Complex.norm_exp_ofReal_mul_le_of_re_mem_uIcc`: on the closed strip, `‖e^{tz}‖` is at most
   `e^{|t| (|d| + |e|)}`.
+* `Complex.norm_mul_le_mul_div_one_add_abs_im_pow`: at a point of the strip `a ≤ Re s ≤ b` where
+  `‖F s‖ ≤ A`, if `(1 + |Im s|)ⁿ ‖G s‖ ≤ C` on the strip, then
+  `‖F s * G s‖ ≤ A (C / (1 + |Im s|)ⁿ)`.
 * `Complex.norm_add_I_mul_le_mul_norm_sub_I_mul`: if `Re z ≠ 0`, then
   `‖w + it‖ ≤ (1 + ‖w + z‖ / |Re z|) ‖z − it‖` for all real `t`.
 
@@ -84,6 +87,20 @@ theorem norm_exp_ofReal_mul_le_of_re_mem_uIcc {d e t : ℝ} {z : ℂ} (hz : z.re
       linarith [le_abs_self d, le_abs_self e, neg_abs_le d, neg_abs_le e]
   calc t * z.re ≤ |t| * |z.re| := by rw [← abs_mul]; exact le_abs_self _
     _ ≤ _ := mul_le_mul_of_nonneg_left hx (abs_nonneg t)
+
+/-- If `(1 + |Im s|)ⁿ ‖G s‖ ≤ C` on the closed vertical strip `a ≤ Re s ≤ b`, then at every point
+`s` of the strip where `‖F s‖ ≤ A` the product `F s * G s` has norm at most
+`A (C / (1 + |Im s|)ⁿ)`.
+This bounds the horizontal edges of a contour integral of `F * G`, at heights where `F` is
+controlled. -/
+theorem norm_mul_le_mul_div_one_add_abs_im_pow {R : Type*} [NonUnitalSeminormedRing R]
+    {F G : ℂ → R} {a b A C : ℝ} {n : ℕ}
+    (hG : ∀ s : ℂ, s.re ∈ Icc a b → (1 + |s.im|) ^ n * ‖G s‖ ≤ C) {s : ℂ} (hs : s.re ∈ Icc a b)
+    (hF : ‖F s‖ ≤ A) : ‖F s * G s‖ ≤ A * (C / (1 + |s.im|) ^ n) := by
+  have hGs : ‖G s‖ ≤ C / (1 + |s.im|) ^ n := by
+    rw [le_div_iff₀ (by positivity), mul_comm]
+    exact hG s hs
+  exact norm_mul_le_of_le hF hGs
 
 /-- Every point on the vertical line through `z` has norm at least `|Re z|`. -/
 theorem abs_re_le_norm_sub_I_mul (z : ℂ) (t : ℝ) : |z.re| ≤ ‖z - I * t‖ := by

@@ -351,7 +351,7 @@ theorem riemannZeta_zeros_summable_ordinate :
 over them, counted with multiplicity. The zeros lie in the open critical strip
 (`re_mem_Ioo_of_zetaZeroMult_ne_zero`), so a bound on that strip suffices. -/
 theorem summable_zetaZeroMult_smul_of_one_add_abs_im_sq_mul_norm_le {E : Type*}
-    [NormedAddCommGroup E] [CompleteSpace E] {F : ℂ → E} {C : ℝ}
+    [SeminormedAddCommGroup E] [CompleteSpace E] {F : ℂ → E} {C : ℝ}
     (hF : ∀ s : ℂ, zetaZeroMult s ≠ 0 → (1 + |s.im|) ^ 2 * ‖F s‖ ≤ C) :
     Summable fun ρ ↦ zetaZeroMult ρ • F ρ := by
   have hs : Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) / (1 + ρ.im ^ 2) := by

@@ -54,7 +54,7 @@ Two weights are recorded.
 * `TauCeti.hasSum_vonMangoldt_mul_of_mellinConvergent`: the case `f = Λ`, on a line
   `Re s = c > 1`, where `L(Λ, s) = -ζ'/ζ(s)`.
 * `TauCeti.hasSum_vonMangoldt_mul_add_inv_div`: the prime side of Weil's explicit formula,
-  `∑ₙ Λ(n) (φ(n) + φ(1/n)/n)` as an integral of `-ζ'/ζ` along `Re s = 2` against
+  `∑ₙ Λ(n) (φ(n) + φ(1/n)/n)` as an integral of `-ζ'/ζ` along `Re s = c > 1` against
   `Φ(s) + Φ(1 - s)`, where `Φ = mellin φ`.
 * `TauCeti.hasSum_mellinInv_Gamma_mul`, `TauCeti.LSeries.hasSum_mellinInv_Gamma_mul_LSeries`: the
   exponentially smoothed sums.
@@ -213,32 +213,30 @@ theorem hasSum_vonMangoldt_mul_of_mellinConvergent {ψ : ℝ → ℂ} {c : ℝ} 
   ring
 
 open ArithmeticFunction in
-/-- **The prime side of Weil's explicit formula.** For `φ` continuous on `(0, ∞)` with compact
-support there, whose Mellin transform is integrable along `Re s = 2` and `Re s = -1`, Mellin
-inversion against `-ζ'/ζ` applied to `φ` and to `t ↦ φ(1/t)/t` gives
+/-- **The prime side of Weil's explicit formula.** Let `c > 1`, and let the Mellin transform of `φ`
+converge absolutely at `c` and at `1 - c`, and be integrable along `Re s = c` and `Re s = 1 - c`.
+If `φ` is continuous at the prime powers and at their reciprocals, then Mellin inversion against
+`-ζ'/ζ` on `Re s = c`, applied to `φ` and to `t ↦ φ(1/t)/t`, gives
 `∑_n Λ(n) (φ(n) + φ(1/n)/n)`. -/
-theorem hasSum_vonMangoldt_mul_add_inv_div {φ : ℝ → ℂ} (hφ : ContinuousOn φ (Ioi 0))
-    (hc : IsCompact (tsupport φ ∩ Ioi 0)) (h₁ : Integrable fun y : ℝ ↦ mellin φ (2 + y * I))
-    (h₂ : Integrable fun y : ℝ ↦ mellin φ (1 - (2 + y * I))) :
+theorem hasSum_vonMangoldt_mul_add_inv_div {φ : ℝ → ℂ} {c : ℝ} (hc : 1 < c)
+    (hφ : MellinConvergent φ c) (hφ' : MellinConvergent φ (1 - (c : ℂ)))
+    (h₁ : Integrable fun y : ℝ ↦ mellin φ (c + y * I))
+    (h₂ : Integrable fun y : ℝ ↦ mellin φ (1 - (c + y * I)))
+    (hcont : ∀ n : ℕ, Λ n ≠ 0 → ContinuousAt φ n)
+    (hcont' : ∀ n : ℕ, Λ n ≠ 0 → ContinuousAt φ (n : ℝ)⁻¹) :
     HasSum (fun n : ℕ ↦ (Λ n : ℂ) * (φ n + φ (n : ℝ)⁻¹ / n))
-      (-((2 * π : ℂ)⁻¹ * ((∫ t : ℝ, logDeriv riemannZeta (2 + t * I) * mellin φ (2 + t * I)) +
-        ∫ t : ℝ, logDeriv riemannZeta (2 + t * I) * mellin φ (1 - (2 + t * I))))) := by
-  have hmc :=
-    (hφ.locallyIntegrableOn measurableSet_Ioi).mellinConvergent_of_isCompact_tsupport_inter_Ioi hc
-  have hcont {t : ℝ} (ht : 0 < t) : ContinuousAt φ t := hφ.continuousAt (Ioi_mem_nhds ht)
-  have hcont' (n : ℕ) (hn : 0 < n) : ContinuousAt (fun t : ℝ ↦ (t : ℂ)⁻¹ • φ t⁻¹) n := by
-    have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-    exact (continuous_ofReal.continuousAt.inv₀ (by exact_mod_cast hn'.ne')).smul
-      (ContinuousAt.comp (g := φ) (f := fun t : ℝ ↦ t⁻¹) (hcont (inv_pos.2 hn'))
-        (continuousAt_inv₀ hn'.ne'))
-  have hpos (n : ℕ) (hn : Λ n ≠ 0) : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at hn)
-  have hP₁ := hasSum_vonMangoldt_mul_of_mellinConvergent (c := 2) one_lt_two (hmc 2)
-    (by simpa [VerticalIntegrable] using h₁) fun n hn ↦ hcont (by exact_mod_cast hpos n hn)
-  have hP₂ := hasSum_vonMangoldt_mul_of_mellinConvergent (ψ := fun t : ℝ ↦ (t : ℂ)⁻¹ • φ t⁻¹)
-    (c := 2) one_lt_two (mellinConvergent_inv_smul_comp_inv (hmc _))
-    (by simpa only [VerticalIntegrable, mellin_inv_smul_comp_inv, ofReal_ofNat] using h₂)
-    fun n hn ↦ hcont' n (hpos n hn)
-  simp only [mellin_inv_smul_comp_inv, ofReal_ofNat] at hP₁ hP₂
+      (-((2 * π : ℂ)⁻¹ * ((∫ t : ℝ, logDeriv riemannZeta (c + t * I) * mellin φ (c + t * I)) +
+        ∫ t : ℝ, logDeriv riemannZeta (c + t * I) * mellin φ (1 - (c + t * I))))) := by
+  have hinv (n : ℕ) (hn : Λ n ≠ 0) : ContinuousAt (fun t : ℝ ↦ (t : ℂ)⁻¹ • φ t⁻¹) n := by
+    have hn' : (n : ℝ) ≠ 0 := by
+      rintro h
+      simp [Nat.cast_eq_zero.1 h] at hn
+    exact (continuous_ofReal.continuousAt.inv₀ (by exact_mod_cast hn')).smul
+      (ContinuousAt.comp (g := φ) (f := fun t : ℝ ↦ t⁻¹) (hcont' n hn) (continuousAt_inv₀ hn'))
+  have hP₁ := hasSum_vonMangoldt_mul_of_mellinConvergent hc hφ h₁ hcont
+  have hP₂ := hasSum_vonMangoldt_mul_of_mellinConvergent hc (mellinConvergent_inv_smul_comp_inv hφ')
+    (by simpa only [VerticalIntegrable, mellin_inv_smul_comp_inv] using h₂) hinv
+  simp only [mellin_inv_smul_comp_inv] at hP₂
   convert hP₁.add hP₂ using 1
   · funext n
     simp only [ofReal_natCast, smul_eq_mul, div_eq_mul_inv]
