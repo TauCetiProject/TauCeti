@@ -85,14 +85,12 @@ variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
 /-! ### Galois invariance of the valuation and Frobenius congruence -/
 
 /-- The continuous action of `Gal(E^{ur}/E)` on `Breve E` preserves the canonical valuation. -/
-@[simp]
 theorem galAction_valuation_eq (τ : Gal(Unramified E/E)) (x : Breve E) :
     valuation (Breve E) (galAction τ x) = valuation (Breve E) x :=
   Completion.valuation_eq_of_continuous (continuous_galAction τ) (fun _ ↦ map_eq_zero _)
     (galAction_coe τ) (fun r ↦ τ.valuation_eq (K := E) r) x
 
 /-- Frobenius on `Breve E` preserves the canonical valuation. -/
-@[simp]
 theorem frobenius_valuation_eq (x : Breve E) :
     valuation (Breve E) (frobenius E x) = valuation (Breve E) x := by
   rw [frobenius_eq_galAction, galAction_valuation_eq]

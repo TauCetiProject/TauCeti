@@ -383,11 +383,9 @@ theorem finMultiplier_eq_of_mem_supportedOn {S : Set (HeightOneSpectrum (𝓞 E)
   have h_ee : e * star e = 0 := by
     rw [star_indicatorOne, indicatorOne_mul_indicatorOne_of_disjoint hS]
   -- The cut `b` of `g` along `1 - e` is `(a⁻¹)*`: both are the cut of `g` along `conj e`.
-  have h_star : star ((g : GL n 𝔸ᶠ[E])⁻¹) = g := by
-    rw [inv_eq_of_mul_eq_one_right (Unitary.mul_star_self_of_mem g.property), star_star]
   have hb : he.one_sub.cutGL (g : GL n 𝔸ᶠ[E]) = star (he.cutGL (g : GL n 𝔸ᶠ[E]))⁻¹ := by
-    rw [← map_inv, IsIdempotentElem.star_cutGL, h_star, ← hg', IsIdempotentElem.cutGL_cutGL,
-      IsIdempotentElem.cutGL_cutGL]
+    rw [← finiteAdelicUnitaryGroup.star_cutGL_preimage_conjPlace, star_star, ← hg',
+      IsIdempotentElem.cutGL_cutGL, IsIdempotentElem.cutGL_cutGL]
     refine h_cut _ _ ?_
     rw [indicatorOne_union_of_disjoint hS, ← star_indicatorOne]
     linear_combination -he.eq - he.star.eq - 2 * h_ee
