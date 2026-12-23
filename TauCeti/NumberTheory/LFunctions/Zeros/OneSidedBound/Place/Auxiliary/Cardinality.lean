@@ -13,6 +13,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.NumberField.CMField.ConjugateFactor
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
+import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # Residue sizes at the chosen auxiliary places
@@ -177,10 +178,8 @@ theorem exists_mem_auxiliaryPrimePlaces_natCast_notMem {ℓ : ℕ} (hℓ : ℓ.P
     · exact ⟨D.p₀, .inl rfl, h⟩
   obtain ⟨w, hwS, hover, hnorm⟩ := D.exists_mem_auxiliaryPrimePlaces_liesOver hp
   refine ⟨w, hwS, p, hp, hover, hnorm, fun hmem ↦ hpℓ ?_⟩
-  have : (ℓ : ℤ) ∈ span {(p : ℤ)} :=
-    (Ideal.mem_of_liesOver w.asIdeal (span {(p : ℤ)}) (ℓ : ℤ)).2 (by simpa using hmem)
-  rw [Ideal.mem_span_singleton, Int.natCast_dvd_natCast] at this
-  exact (Nat.prime_dvd_prime_iff_eq (D.prime_of_auxiliary hp) hℓ).1 this
+  exact (Nat.prime_dvd_prime_iff_eq (D.prime_of_auxiliary hp) hℓ).1
+    ((w.asIdeal.natCast_mem_iff_dvd_of_liesOver (p := p)).1 hmem)
 
 /-- A finite set of places of the host above `p₀` or `p₁` has at most `4 f` elements, `f` the
 number of infinite places: such a place is an auxiliary place or the conjugate of one. -/

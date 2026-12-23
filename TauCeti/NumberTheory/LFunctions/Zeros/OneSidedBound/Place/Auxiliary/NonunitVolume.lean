@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Borel
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Cardinality
 import TauCeti.NumberTheory.LocalField.Haar.Pi
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.ResidueDegree
 
 /-!
@@ -51,11 +52,8 @@ private theorem card_le_b_of_forall_mem_auxiliary_modulus
     (T : Finset (HeightOneSpectrum (𝓞 E)))
     (hT : ∀ w ∈ T, ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) ∈ w.asIdeal) : T.card ≤ D.b := by
   have hcard : T.card ≤ 2 * finrank ℚ E := by
-    have hf : Fintype.card (InfinitePlace E) = InfinitePlace.nrComplexPlaces E := by
-      rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
-        IsTotallyComplex.nrRealPlaces_eq_zero, zero_add]
     have := D.card_le_of_natCast_mem hT
-    rw [IsTotallyComplex.finrank]
+    rw [IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace]
     omega
   have hx₁ : 4 ≤ D.x₁ := (by decide : 4 ≤ 3 ^ 8).trans
     (D.three_pow_eight_le_cutoff.trans D.x_le_x₁_and_x₁_le_b.1)
