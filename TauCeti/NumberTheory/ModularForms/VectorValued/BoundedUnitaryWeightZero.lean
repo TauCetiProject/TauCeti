@@ -7,25 +7,28 @@ module
 
 public import Mathlib.Geometry.Manifold.Complex
 public import Mathlib.Analysis.InnerProductSpace.OfNorm
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Actual
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Cusp.Monodromy
 
 /-!
 # Bounded unitary weight-zero forms
 
-This file proves constancy of bounded weight-zero vector-valued modular forms with unitary action.
+For a finite-index subgroup of `SL(2, ℤ)`, a holomorphic weight-zero vector-valued modular
+function in a finite-dimensional complex inner product space, with unitary multiplier and bounded
+at every cusp, is constant and its value is multiplier-invariant.
 -/
 
-namespace TauCetiRoadmap.VectorValuedModularFunctions
+namespace TauCeti.VectorValuedModularForm
 
 open UpperHalfPlane Subgroup CompactifiedQuotient
 open scoped Manifold InnerProductSpace MatrixGroups ContDiff
 
 public noncomputable section
 
-/-- A bounded holomorphic weight-zero vector-valued modular function with
-unitary multiplier is constant, and its value is multiplier-invariant. -/
-theorem bounded_unitary_weight_zero_is_invariant_constant
+/-- For a finite-index subgroup of `SL(2, ℤ)`, a holomorphic weight-zero vector-valued modular
+function in a finite-dimensional complex inner product space, with unitary multiplier and bounded
+at every cusp, is constant and its value is multiplier-invariant. -/
+theorem exists_eq_const_of_bounded_unitary
     {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
     [FiniteDimensional ℂ V]
     {G : Subgroup SL(2, ℤ)} [G.FiniteIndex]
@@ -47,12 +50,12 @@ theorem bounded_unitary_weight_zero_is_invariant_constant
       (congrArg norm (haut ⟨γ, hγ⟩ τ)).trans ((ρ ⟨γ, hγ⟩).norm_map (F τ))) g g.property z
   have hcont : Continuous f := continuous_norm.comp hol.continuous
   have hcusp := fun C =>
-    exists_norm_limit_at_effective_cusp ρ F hol haut hbdd C
+    TauCeti.UpperHalfPlane.exists_cuspDatum_tendsto_inv_smul_and_norm ρ F hol haut hbdd C
   choose D v hDC hv hnorm using hcusp
   obtain ⟨fbar, hfbar, hinterior, hcuspval⟩ :=
-    exists_actual_continuous_extension G f hinv hcont (fun C => ‖v C‖)
+    exists_continuous_extension_of_tendsto_cusp (G.map sl2zToPSL2R) f hinv hcont (fun C => ‖v C‖)
       (fun C => ⟨D C, hDC C, hnorm C⟩)
-  rcases exists_actual_interior_or_cusp_maximum G fbar hfbar with
+  rcases exists_forall_le_ofQuotient_or_ofCusp fbar hfbar with
     hInterior | hCusp
   · obtain ⟨q, hq⟩ := hInterior
     obtain ⟨τ₀, rfl⟩ := Quotient.exists_rep q
@@ -67,12 +70,15 @@ theorem bounded_unitary_weight_zero_is_invariant_constant
     let H : UpperHalfPlane → V := fun z => F ((D C).scaling⁻¹ • z)
     have hHhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, V) H :=
       TauCeti.Subgroup.CuspDatum.mdifferentiable_inv_smul (D C) F hol
-    have hHconst := eq_const_of_cusp_limit_max (ρ (effectiveLift (D C).generator))
-      (D C).width_pos.ne' H (cusp_scaled_translation_automorphy ρ F haut (D C)) hHhol (v C) (hv C)
+    obtain ⟨γ, hγ⟩ := sl2zToPSL2R.subgroupMap_surjective G (D C).generator
+    have hγval := congrArg Subtype.val hγ
+    have hHconst := TauCeti.UpperHalfPlane.eq_const_of_cusp_limit_max (ρ γ)
+      (D C).width_pos.ne' H ((D C).apply_inv_smul_width_vadd (fun γ ↦ ρ γ) F haut γ hγval)
+      hHhol (v C) (hv C)
       fun z ↦ (hinterior _).symm.trans_le ((hC _).trans_eq (hcuspval C))
     refine ⟨v C, fun τ ↦ ?_⟩
     simpa only [H, inv_smul_smul] using hHconst ((D C).scaling • τ)
 
 end
 
-end TauCetiRoadmap.VectorValuedModularFunctions
+end TauCeti.VectorValuedModularForm

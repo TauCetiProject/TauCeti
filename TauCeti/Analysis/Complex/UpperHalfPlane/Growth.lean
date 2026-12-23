@@ -124,4 +124,20 @@ theorem tendsto_coe_T_zpow_smul (m : ℤ) :
   simp only [Function.comp_def, h]
   exact tendsto_comap
 
+/-- Real translation preserves the filter at infinity on the upper half-plane. -/
+theorem tendsto_vadd_atImInfty (r : ℝ) :
+    Filter.Tendsto (fun τ : ℍ ↦ r +ᵥ τ) atImInfty atImInfty := by
+  simpa only [UpperHalfPlane.upperRightHom_smul] using
+    tendsto_smul_atImInfty (g := Matrix.GeneralLinearGroup.upperRightHom r)
+      (by simp [Matrix.GeneralLinearGroup.upperRightHom_apply])
+
+/-- The cusp limit of a map that is quasi-periodic under a real translation with continuous
+monodromy `U` is fixed by `U`. -/
+theorem map_eq_of_translation_tendsto {V : Type*} [TopologicalSpace V] [T2Space V]
+    (U : V → V) (hU : Continuous U) {h : ℝ} {H : UpperHalfPlane → V}
+    (htrans : ∀ z, H (h +ᵥ z) = U (H z)) {v : V}
+    (hlim : Filter.Tendsto H atImInfty (nhds v)) : U v = v := by
+  exact tendsto_nhds_unique ((hU.tendsto v).comp hlim)
+    ((hlim.comp (tendsto_vadd_atImInfty h)).congr' (Filter.Eventually.of_forall htrans))
+
 end TauCeti.UpperHalfPlane

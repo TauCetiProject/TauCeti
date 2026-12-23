@@ -5,96 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.VectorValued.UnitaryEigenbasis
-public import TauCeti.NumberTheory.ModularForms.VectorValued.Cusp.Vector
+public import TauCeti.Analysis.InnerProductSpace.NormalOperator
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Quasiperiodic
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Cusp.Automorphy
-public import Mathlib.Geometry.Manifold.Complex
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Extension
-import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
-import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Cusp monodromy
 
-This file reduces vector-valued cusp behavior to scalar limits in a unitary eigenbasis.
+Finite-dimensional maps with unitary translation monodromy have vector limits at infinity.
+Integral cusp data supply vector and norm limits for the compactified quotient. A limit is fixed
+by continuous monodromy; a holomorphic map bounded by the norm of its cusp limit is constant.
 -/
 
-namespace TauCetiRoadmap.VectorValuedModularFunctions
+namespace TauCeti.UpperHalfPlane
 
 open UpperHalfPlane
 open scoped Manifold InnerProductSpace MatrixGroups ContDiff
 
 public noncomputable section
-
-/-- Every orthonormal-basis coordinate of a vector-valued holomorphic map is
-holomorphic. -/
-theorem mdifferentiable_orthonormalBasis_repr
-    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-    (b : OrthonormalBasis (Fin (Module.finrank ℂ V)) ℂ V)
-    (H : UpperHalfPlane → V)
-    (hH : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, V) H)
-    (i : Fin (Module.finrank ℂ V)) :
-    MDiff (fun z => b.repr (H z) i) := by
-  let f : UpperHalfPlane → ℂ := fun z => ⟪b i, H z⟫_ℂ
-  have hc : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, V →L[ℂ] ℂ)
-      (fun _ : UpperHalfPlane => innerSL ℂ (b i)) := mdifferentiable_const
-  have hf : MDiff f := hc.clm_apply hH
-  simpa only [f, b.repr_apply_apply] using hf
-
-/-- A norm bound for a vector-valued map bounds every coordinate in an
-orthonormal basis. -/
-theorem isBoundedAtImInfty_orthonormalBasis_repr
-    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-    (b : OrthonormalBasis (Fin (Module.finrank ℂ V)) ℂ V)
-    (H : UpperHalfPlane → V) (hH : IsBoundedAtImInfty H)
-    (i : Fin (Module.finrank ℂ V)) :
-    IsBoundedAtImInfty (fun z => b.repr (H z) i) := by
-  rw [UpperHalfPlane.isBoundedAtImInfty_iff] at hH ⊢
-  obtain ⟨M, A, hM⟩ := hH
-  refine ⟨M, A, fun z hz => ?_⟩
-  calc
-    ‖b.repr (H z) i‖ = ‖⟪b i, H z⟫_ℂ‖ := by
-      rw [b.repr_apply_apply]
-    _ ≤ ‖b i‖ * ‖H z‖ := norm_inner_le_norm _ _
-    _ = ‖H z‖ := by rw [b.orthonormal.1 i, one_mul]
-    _ ≤ M := hM z hz
-
-
-/-- A bounded holomorphic scalar with unit quasi-period has a finite cusp limit:
-the trivial phase uses removable scalar descent, and every nontrivial phase
-decays to zero. A negative period reduces to a positive one with the inverse phase. -/
-theorem exists_tendsto_of_quasiperiodic_unit
-    {h : ℝ} (hh₀ : h ≠ 0) {u : ℂ} (hu : ‖u‖ = 1)
-    {f : UpperHalfPlane → ℂ}
-    (htrans : ∀ z, f (h +ᵥ z) = u * f z)
-    (hfhol : MDiff f) (hfbdd : IsBoundedAtImInfty f) :
-    ∃ L : ℂ, Filter.Tendsto f atImInfty (nhds L) := by
-  wlog hh : 0 < h generalizing h u
-  · have hu0 : u ≠ 0 := by
-      rintro rfl
-      simp at hu
-    refine this (h := -h) (u := u⁻¹) (neg_ne_zero.mpr hh₀) (by rw [norm_inv, hu, inv_one])
-      (fun z ↦ ?_) (neg_pos.mpr (lt_of_le_of_ne (not_lt.mp hh) hh₀))
-    have hz := htrans (-h +ᵥ z)
-    rw [vadd_vadd, add_neg_cancel, zero_vadd] at hz
-    rw [hz, inv_mul_cancel_left₀ hu0]
-  obtain ⟨beta, hbeta0, hbeta1, hbetau⟩ := exists_unit_phase hu
-  rcases hbeta0.eq_or_lt with rfl | hbetapos
-  · have hu1 : u = 1 := by
-      simpa using hbetau.symm
-    have hftrans : ∀ z, f (h +ᵥ z) = f z := by
-      intro z
-      simpa [hu1] using htrans z
-    have hfper : Function.Periodic (f ∘ UpperHalfPlane.ofComplex) h :=
-      UpperHalfPlane.periodic_comp_ofComplex hftrans
-    exact ⟨_, TauCeti.UpperHalfPlane.tendsto_valueAtInfty hh hfper
-      (UpperHalfPlane.analyticAt_cuspFunction_zero hh hfper hfhol hfbdd)⟩
-  · refine ⟨0, tendsto_zero_of_quasiperiodic_phase hh hbetapos hbeta1 ?_
-      hfhol hfbdd⟩
-    intro z
-    simpa only [hbetau] using htrans z
 
 /-- A bounded holomorphic vector-valued map with unitary monodromy under a
 nonzero translation has a finite vector limit at the cusp. -/
@@ -112,7 +43,7 @@ theorem exists_tendsto_of_unitary_quasiperiodic
   · refine this U.symm (neg_ne_zero.mpr hh₀) (fun z ↦ ?_)
       (neg_pos.mpr (lt_of_le_of_ne (not_lt.mp hh) hh₀))
     rw [← U.symm_apply_apply (H (-h +ᵥ z)), ← htrans, vadd_vadd, add_neg_cancel, zero_vadd]
-  obtain ⟨b, μ, hμ, heig⟩ := exists_orthonormal_eigenbasis_of_linearIsometryEquiv U
+  obtain ⟨b, μ, hμ, heig⟩ := U.exists_orthonormalBasis_apply_eq_smul (ι := Fin (Module.finrank ℂ V)) (Fintype.card_fin _)
   have hcoord : ∀ i, ∃ L : ℂ,
       Filter.Tendsto (fun z ↦ b.repr (H z) i) atImInfty (nhds L) := by
     intro i
@@ -120,8 +51,10 @@ theorem exists_tendsto_of_unitary_quasiperiodic
     · intro z
       rw [htrans]
       exact b.repr_apply_of_eigenbasis U.toLinearMap heig (H z) i
-    · exact mdifferentiable_orthonormalBasis_repr b H hHhol i
-    · exact isBoundedAtImInfty_orthonormalBasis_repr b H hHbdd i
+    · simpa only [b.repr_apply_apply] using
+        (mdifferentiable_const (c := innerSL ℂ (b i))).clm_apply hHhol
+    · simpa only [b.repr_apply_apply, innerSL_apply] using
+        ((innerSL ℂ (b i)).isBigO_comp H atImInfty).trans hHbdd
   choose L hL using hcoord
   have hrepr : Filter.Tendsto (fun z ↦ ⇑(b.toBasis.repr (H z))) atImInfty (nhds L) :=
     tendsto_pi_nhds.2 fun i ↦ by simpa only [b.coe_toBasis_repr_apply] using hL i
@@ -129,9 +62,9 @@ theorem exists_tendsto_of_unitary_quasiperiodic
     simpa only [Function.comp_def, Module.Basis.equivFunL_symm_apply_repr] using
       (b.toBasis.equivFunL.symm.continuous.tendsto L).comp hrepr⟩
 
-/-- Every effective cusp can be represented by an integral scaling in which a
-bounded holomorphic automorphic vector map has a genuine vector cusp limit. -/
-theorem exists_integral_scaled_cusp_vector_limit
+/-- A cusp datum for an integral modular subgroup has an integral scaling with the same cusp
+and cusp orbit in which a bounded holomorphic automorphic vector map has a finite limit. -/
+theorem exists_integral_cuspDatum_tendsto_inv_smul
     {G : Subgroup SL(2, ℤ)}
     {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
     [FiniteDimensional ℂ V]
@@ -144,17 +77,18 @@ theorem exists_integral_scaled_cusp_vector_limit
       E.cusp = D.cusp ∧ E.cuspOrbit = D.cuspOrbit ∧
       E.scaling = sl2zToPSL2R g ∧
       ∃ v : V, Filter.Tendsto (fun z => F (E.scaling⁻¹ • z)) atImInfty (nhds v) := by
-  obtain ⟨g, E, hEc, hEo, hEs⟩ := exists_integral_scaling_cuspDatum D
+  obtain ⟨g, E, hEc, hEo, hEs⟩ := D.exists_integral_scaling
   refine ⟨g, E, hEc, hEo, hEs, ?_⟩
-  apply exists_tendsto_of_unitary_quasiperiodic
-      (ρ (effectiveLift E.generator)) E.width_pos.ne'
-  · exact cusp_scaled_translation_automorphy ρ F haut E
+  obtain ⟨γ, hγ⟩ := sl2zToPSL2R.subgroupMap_surjective G E.generator
+  have hγval := congrArg Subtype.val hγ
+  apply exists_tendsto_of_unitary_quasiperiodic (ρ γ) E.width_pos.ne'
+  · exact E.apply_inv_smul_width_vadd (fun γ ↦ ρ γ) F haut γ hγval
   · exact TauCeti.Subgroup.CuspDatum.mdifferentiable_inv_smul E F hhol
-  · exact isBoundedAtImInfty_inv_integral_scaling hbdd E g hEs
+  · exact E.isBoundedAtImInfty_inv_smul hbdd g hEs
 
-/-- The invariant norm has the native scaling-coordinate limit required by the
-actual compactification at every effective cusp orbit. -/
-theorem exists_norm_limit_at_effective_cusp
+/-- Every cusp orbit has a cusp datum with both a vector limit in its inverse scaling coordinate
+and the corresponding norm limit as its scaled height tends to infinity. -/
+theorem exists_cuspDatum_tendsto_inv_smul_and_norm
     {G : Subgroup SL(2, ℤ)}
     {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
     [FiniteDimensional ℂ V]
@@ -169,78 +103,16 @@ theorem exists_norm_limit_at_effective_cusp
         (Filter.comap (fun z : UpperHalfPlane => (D.scaling • z).im) Filter.atTop)
         (nhds ‖v‖) := by
   obtain ⟨g, E, -, hEo, -, v, hv⟩ :=
-    exists_integral_scaled_cusp_vector_limit ρ F hhol haut hbdd C.cuspDatum
+    exists_integral_cuspDatum_tendsto_inv_smul ρ F hhol haut hbdd C.cuspDatum
   refine ⟨E, v, hEo.trans C.cuspOrbit_cuspDatum, hv, ?_⟩
   have hnorm := (continuous_norm.tendsto v).comp hv
   have hsc : Filter.Tendsto (fun z : UpperHalfPlane => E.scaling • z)
       (Filter.comap (fun z : UpperHalfPlane => (E.scaling • z).im) Filter.atTop)
-      atImInfty := by
-    rw [atImInfty, Filter.tendsto_comap_iff]
-    have ht : Filter.Tendsto (fun z : UpperHalfPlane => (E.scaling • z).im)
-        (Filter.comap (fun z : UpperHalfPlane => (E.scaling • z).im) Filter.atTop) Filter.atTop :=
-      Filter.tendsto_comap
-    convert ht using 1
-    funext z
-    exact UpperHalfPlane.coe_im _
-  have hc := hnorm.comp hsc
-  convert hc using 1
-  funext z
-  simp [Function.comp_def]
+      atImInfty := Filter.tendsto_comap_iff.2 Filter.tendsto_comap
+  simpa only [Function.comp_def, inv_smul_smul] using hnorm.comp hsc
 
-/-- A holomorphic scalar function with a nonzero period whose norm never exceeds the norm of
-its limit at the cusp is constant: its cusp extension attains an interior maximum at the origin
-of the unit disc. -/
-theorem eq_of_periodic_norm_le_cusp_limit {h : ℝ} (hh₀ : h ≠ 0) {φ : UpperHalfPlane → ℂ}
-    (hper₀ : Function.Periodic (φ ∘ UpperHalfPlane.ofComplex) h) (hhol : MDiff φ)
-    {L : ℂ} (hlim : Filter.Tendsto φ atImInfty (nhds L)) (hmax : ∀ z, ‖φ z‖ ≤ ‖L‖) :
-    ∀ z, φ z = L := by
-  wlog hh : 0 < h generalizing h
-  · exact this (neg_ne_zero.mpr hh₀) (by simpa using hper₀.neg)
-      (neg_pos.mpr (lt_of_le_of_ne (not_lt.mp hh) hh₀))
-  have hper := hper₀
-  have hbdd : IsBoundedAtImInfty φ := by
-    rw [UpperHalfPlane.isBoundedAtImInfty_iff]
-    exact ⟨‖L‖, 0, fun z _ ↦ hmax z⟩
-  let Φ := UpperHalfPlane.cuspFunction h φ
-  have hΦdiff : DifferentiableOn ℂ Φ (Metric.ball 0 1) :=
-    UpperHalfPlane.differentiableOn_cuspFunction_ball hh hper hhol hbdd
-  have hΦeq (τ : UpperHalfPlane) : Φ (Function.Periodic.qParam h τ) = φ τ :=
-    UpperHalfPlane.eq_cuspFunction τ hh.ne' hper
-  have hanalytic := UpperHalfPlane.analyticAt_cuspFunction_zero hh hper hhol hbdd
-  have hΦ0 : Φ 0 = L := (UpperHalfPlane.cuspFunction_apply_zero hh hanalytic hper).trans
-    (tendsto_nhds_unique (TauCeti.UpperHalfPlane.tendsto_valueAtInfty hh hper hanalytic) hlim)
-  have hΦmax : IsMaxOn (fun q : ℂ => ‖Φ q‖) (Metric.ball 0 1) 0 := by
-    intro q hq
-    change ‖Φ q‖ ≤ ‖Φ 0‖
-    by_cases hq0 : q = 0
-    · rw [hq0]
-    · obtain ⟨τ, rfl⟩ := (TauCeti.UpperHalfPlane.exists_qParam_eq_iff hh).2
-        ⟨hq0, by simpa only [Metric.mem_ball, dist_zero_right] using hq⟩
-      rw [hΦeq τ, hΦ0]
-      exact hmax τ
-  have hΦconst := Complex.eq_const_of_exists_max hΦdiff (by simp) hΦmax
-  intro z
-  have hqmem : Function.Periodic.qParam h (z : ℂ) ∈ Metric.ball (0 : ℂ) 1 := by
-    simpa only [Metric.mem_ball, dist_zero_right] using
-      Function.Periodic.norm_qParam_lt_one hh z.im_pos
-  rw [← hΦeq z, hΦconst hqmem, hΦ0, Function.const_apply]
-
-/-- The cusp limit of a map that is quasi-periodic under a positive translation with continuous
-monodromy `U` is fixed by `U`. -/
-theorem map_eq_of_translation_tendsto {V : Type*} [TopologicalSpace V] [T2Space V]
-    (U : V → V) (hU : Continuous U) {h : ℝ} {H : UpperHalfPlane → V}
-    (htrans : ∀ z, H (h +ᵥ z) = U (H z)) {v : V}
-    (hlim : Filter.Tendsto H atImInfty (nhds v)) : U v = v := by
-  have hshift : Filter.Tendsto (fun z : UpperHalfPlane => h +ᵥ z) atImInfty atImInfty := by
-    rw [atImInfty, Filter.tendsto_comap_iff]
-    simpa [Function.comp_def, UpperHalfPlane.coe_vadd] using
-      (Filter.tendsto_comap : Filter.Tendsto
-        (fun z : UpperHalfPlane => (z : ℂ).im) atImInfty Filter.atTop)
-  exact tendsto_nhds_unique ((hU.tendsto v).comp hlim)
-    ((hlim.comp hshift).congr' (Filter.Eventually.of_forall htrans))
-
-/-- If the compactified norm maximum occurs at a cusp, the corresponding
-unitary-periodic vector map is already constant. -/
+/-- A holomorphic map with unitary monodromy under a nonzero translation, a finite cusp limit,
+and norm bounded everywhere by the norm of that limit is constant. -/
 theorem eq_const_of_cusp_limit_max
     {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
     (U : V ≃ₗᵢ[ℂ] V) {h : ℝ} (hh : h ≠ 0)
@@ -269,9 +141,9 @@ theorem eq_const_of_cusp_limit_max
             simp [pow_two]
   intro z
   apply eq_of_norm_le_re_inner_eq_norm_sq (𝕜 := ℂ) (hmax z)
-  rw [← inner_conj_symm, starRingEnd_apply, RCLike.star_def, RCLike.conj_re, hinner z]
+  rw [inner_re_symm, hinner z]
   exact inner_self_eq_norm_sq v
 
 end
 
-end TauCetiRoadmap.VectorValuedModularFunctions
+end TauCeti.UpperHalfPlane

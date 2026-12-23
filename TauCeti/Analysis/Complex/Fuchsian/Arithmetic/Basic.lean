@@ -214,3 +214,26 @@ theorem cuspOrbitsEquivCuspOrbit_mk (γ : SL(2, ℤ))
   exact congrArg H.cuspOrbitOfSL2Z (inv_inv γ)
 
 end Subgroup
+
+namespace TauCeti.Subgroup.CuspDatum
+
+/-- Every cusp of the projective image of a subgroup of `SL(2, ℤ)` admits a normalized datum
+whose scaling is the projective image of an integral matrix. -/
+theorem exists_integral_scaling
+    {G : Subgroup SL(2, ℤ)} (D : (G.map sl2zToPSL2R).CuspDatum) :
+    ∃ g : SL(2, ℤ), ∃ E : (G.map sl2zToPSL2R).CuspDatum,
+      E.cusp = D.cusp ∧ E.cuspOrbit = D.cuspOrbit ∧
+        E.scaling = sl2zToPSL2R g := by
+  have hc : IsCusp D.cusp 𝒮ℒ := (TauCeti.ModularGroup.isCuspPoint_iff_isCusp D.cusp).1
+    (D.isCuspPoint.mono G.map_sl2zToPSL2R_le_range_psl2zToPSL2R)
+  obtain ⟨g, hg⟩ := isCusp_SL2Z_iff'.mp hc
+  have hσ : sl2zToPSL2R (g⁻¹) • D.cusp = ∞ := by
+    rw [TauCeti.sl2zToPSL2R_smul_eq_mapGL_smul, hg, map_inv, inv_smul_smul]
+  obtain ⟨E, hEc, hEs⟩ := D.isCuspPoint.exists_cuspDatum hσ
+  refine ⟨g⁻¹, E, hEc, ?_, hEs⟩
+  apply (E.cuspOrbit_eq_iff D).2
+  rw [hEc]
+  exact MulAction.mem_orbit_self D.cusp
+
+
+end TauCeti.Subgroup.CuspDatum
