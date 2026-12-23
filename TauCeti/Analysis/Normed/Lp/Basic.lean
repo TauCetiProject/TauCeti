@@ -791,11 +791,9 @@ variable {E : ℕ → Type*} [∀ i, NormedAddCommGroup (E i)] {p : ℝ≥0∞} 
 `ℓᵖ` with `p ≠ 0`. For `r < 0` the bounds force the sequence to vanish. -/
 theorem Memℓp.of_norm_le_geometric {f : ∀ i, E i} (hr1 : r < 1)
     (hf : ∀ i, ‖f i‖ ≤ C * r ^ i) (hp : p ≠ 0) : Memℓp f p := by
-  have hC : 0 ≤ C := (norm_nonneg _).trans ((hf 0).trans_eq (by simp))
-  rcases hC.eq_or_lt with rfl | hC0
+  rcases sign_cases_of_C_mul_pow_nonneg fun i ↦ (norm_nonneg _).trans (hf i) with rfl | ⟨hC0, hr0⟩
   · obtain rfl : f = 0 := funext fun i ↦ norm_le_zero_iff.1 (by simpa using hf i)
     exact zero_memℓp
-  have hr0 : 0 ≤ r := nonneg_of_mul_nonneg_right ((norm_nonneg _).trans (by simpa using hf 1)) hC0
   have hgeom (t : ℝ≥0∞) (ht : 0 < t.toReal) : Memℓp f t := by
     refine memℓp_gen <| Summable.of_nonneg_of_le (fun i ↦ by positivity) (fun i ↦ ?_)
       ((summable_geometric_of_lt_one (by positivity)
@@ -803,7 +801,7 @@ theorem Memℓp.of_norm_le_geometric {f : ∀ i, E i} (hr1 : r < 1)
     calc ‖f i‖ ^ t.toReal ≤ (C * r ^ i) ^ t.toReal :=
           Real.rpow_le_rpow (norm_nonneg _) (hf i) ht.le
       _ = C ^ t.toReal * (r ^ t.toReal) ^ i := by
-          rw [Real.mul_rpow hC (by positivity), Real.rpow_pow_comm hr0]
+          rw [Real.mul_rpow hC0.le (by positivity), Real.rpow_pow_comm hr0]
   rcases eq_or_ne p ∞ with rfl | hptop
   · exact (hgeom 1 (by simp)).of_exponent_ge le_top
   · exact hgeom p (ENNReal.toReal_pos hp hptop)
@@ -832,11 +830,9 @@ theorem Memℓp.of_norm_le_geometric_natAbs {G : ℤ → Type*} [∀ i, NormedAd
 `r < 1` has `ℓᵖ` norm at most `C (1 - r)⁻¹`. For `r < 0` the bounds force the sequence to vanish. -/
 theorem lp.norm_le_of_norm_le_geometric [Fact (1 ≤ p)] {f : lp E p} (hr1 : r < 1)
     (hf : ∀ i, ‖f i‖ ≤ C * r ^ i) : ‖f‖ ≤ C * (1 - r)⁻¹ := by
-  have hC : 0 ≤ C := (norm_nonneg _).trans ((hf 0).trans_eq (by simp))
-  rcases hC.eq_or_lt with rfl | hC0
+  rcases sign_cases_of_C_mul_pow_nonneg fun i ↦ (norm_nonneg _).trans (hf i) with rfl | ⟨_, hr0⟩
   · obtain rfl : f = 0 := lp.ext (funext fun i ↦ norm_le_zero_iff.1 (by simpa using hf i))
     simp
-  have hr0 : 0 ≤ r := nonneg_of_mul_nonneg_right ((norm_nonneg _).trans (by simpa using hf 1)) hC0
   have hgeom := (summable_geometric_of_lt_one hr0 hr1).mul_left C
   calc ‖f‖ ≤ ∑' i, ‖f i‖ :=
         lp.norm_le_tsum_norm f (hgeom.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hf)
