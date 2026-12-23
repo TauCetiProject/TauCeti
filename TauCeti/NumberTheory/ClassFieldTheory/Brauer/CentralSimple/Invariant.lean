@@ -107,6 +107,7 @@ variable (L : Type) [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchim
 /-- **Extension of scalars multiplies the local invariant by the degree**: for a finite separable
 extension `L/K` of nonarchimedean local fields and a Brauer class `x` of `K`, the invariant of the
 class of `x` over `L` is `[L : K]` times the invariant of `x`. -/
+@[simp]
 theorem invMap_brauerGroupEquivBr_baseChange (x : BrauerGroup K) :
     invMap L (brauerGroupEquivBr L (Additive.ofMul (baseChange K L x))) =
       Module.finrank K L • invMap K (brauerGroupEquivBr K (Additive.ofMul x)) := by
