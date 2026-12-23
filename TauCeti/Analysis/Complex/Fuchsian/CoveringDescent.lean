@@ -88,7 +88,7 @@ theorem eventually_mdifferentiableAt_pathLocalComponent
     ∀ᶠ z in 𝓝 (γ t),
       MDifferentiableAt 𝓘(ℂ) I'
         (pathLocalComponent (orbitCover).isCoveringMap γ τ f t) z := by
-  have hpoint := (orbitCover).isCoveringMap.liftPath_apply
+  have hpoint := (orbitCover).isCoveringMap.apply_liftPath
     γ.toContinuousMap τ (γ.source.trans τ.property.symm) t
   simpa only [pathLocalComponent_def, hpoint, Path.coe_toContinuousMap] using
     eventually_mdifferentiableAt_localComponent (Γ := Γ)

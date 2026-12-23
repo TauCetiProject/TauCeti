@@ -315,15 +315,15 @@ variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
   {p : E → B} (hp : IsCoveringMap p)
 
 /-- Projecting the lifted path at a parameter recovers the original path there. -/
-theorem liftPath_apply (γ : C(I, B)) (e : E) (h : γ 0 = p e) (t : I) :
+theorem apply_liftPath (γ : C(I, B)) (e : E) (h : γ 0 = p e) (t : I) :
     p (hp.liftPath γ e h t) = γ t :=
   congrFun (hp.liftPath_lifts γ e h) t
 
 /-- An equality with a projected lift tests the value of the original path. -/
 @[simp]
-theorem liftPath_apply_eq (γ : C(I, B)) (e : E) (h : γ 0 = p e) (t : I) (y : B) :
+theorem apply_liftPath_eq_iff (γ : C(I, B)) (e : E) (h : γ 0 = p e) (t : I) (y : B) :
     p (hp.liftPath γ e h t) = y ↔ γ t = y :=
-  Iff.of_eq (congrArg (· = y) (hp.liftPath_apply γ e h t))
+  Iff.of_eq (congrArg (· = y) (hp.apply_liftPath γ e h t))
 
 /-- Near a path parameter, the inverse chart through the lifted point recovers the lifted path. -/
 theorem localInverseAt_comp_path_eventuallyEq_liftPath
@@ -336,6 +336,6 @@ theorem localInverseAt_comp_path_eventuallyEq_liftPath
   have hpath := hinv.comp_tendsto (hp.liftPath γ e h).continuous.continuousAt
   filter_upwards [hpath] with u hu
   simp only [Function.comp_apply, id_eq] at hu ⊢
-  rwa [← hp.liftPath_apply γ e h u]
+  rwa [← hp.apply_liftPath γ e h u]
 
 end IsCoveringMap

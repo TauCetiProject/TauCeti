@@ -324,9 +324,13 @@ noncomputable def observableQuotientEquivCyclicGermRangeOfZeroGermCriterion {Y :
     (hzero : ∀ a : (rho.dual.cyclicSubrepresentation ell).toSubmodule,
       componentGermMap x₀ F (a : Module.Dual k V) = 0 ↔
         (a : Module.Dual k V) ∈ vanishingSubmodule H) :
-    ObservableQuotient rho ell H ≃ₗ[k] cyclicGermRange rho ell x₀ F :=
-  ObservableQuotient.equivRangeOfKerEq rho ell H (cyclicGermMap rho ell x₀ F)
-    (ker_cyclicGermMap_of_zeroGermCriterion rho ell x₀ F H hzero)
+    ObservableQuotient rho ell H ≃ₗ[k] cyclicGermRange rho ell x₀ F := by
+  unfold cyclicGermRange
+  let e := LinearMap.quotEquivRangeOfEqKer
+    (R := k) (A := ↥(rho.dual.cyclicSubrepresentation ell).toSubmodule)
+    (M := Filter.Germ (𝓝 x₀) k) (cyclicGermMap rho ell x₀ F) (cyclicVanishing rho ell H)
+    (ker_cyclicGermMap_of_zeroGermCriterion rho ell x₀ F H hzero).symm
+  with_reducible exact e
 
 /-- The abstract quotient equivalence evaluates each class to its cyclic component germ. -/
 @[simp]
@@ -340,8 +344,12 @@ theorem observableQuotientEquivCyclicGermRangeOfZeroGermCriterion_apply_mk {Y : 
     (observableQuotientEquivCyclicGermRangeOfZeroGermCriterion rho ell x₀ F H hzero
       (ObservableQuotient.mk rho ell H a) : Filter.Germ (𝓝 x₀) k) =
       cyclicGermMap rho ell x₀ F a := by
-  exact ObservableQuotient.equivRangeOfKerEq_apply_mk rho ell H (cyclicGermMap rho ell x₀ F)
-    (ker_cyclicGermMap_of_zeroGermCriterion rho ell x₀ F H hzero) a
+  unfold observableQuotientEquivCyclicGermRangeOfZeroGermCriterion cyclicGermRange
+  dsimp only [id, ObservableQuotient.mk]
+  exact LinearMap.quotEquivRangeOfEqKer_apply_mk
+    (R := k) (A := ↥(rho.dual.cyclicSubrepresentation ell).toSubmodule)
+    (M := Filter.Germ (𝓝 x₀) k) (cyclicGermMap rho ell x₀ F) (cyclicVanishing rho ell H)
+    (ker_cyclicGermMap_of_zeroGermCriterion rho ell x₀ F H hzero).symm a
 
 end QuotientGerms
 
