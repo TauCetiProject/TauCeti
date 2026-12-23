@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
 public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 public import TauCeti.FieldTheory.FunctionField.Divisor.Eval
-public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Residue
 
 /-!
