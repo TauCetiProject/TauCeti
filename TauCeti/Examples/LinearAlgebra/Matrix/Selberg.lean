@@ -12,8 +12,10 @@ public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Neat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.Examples.LinearAlgebra.Matrix.Neat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Neat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Neat.Basic
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 
 /-!
 # Examples around Selberg's lemma
@@ -44,23 +46,9 @@ open scoped MatrixGroups
 
 /-! ### Principal congruence subgroups of `SL₂(ℤ)` -/
 
-/-- The trace of an element of `Γ(3)` is congruent to `2` modulo `9`. -/
-private theorem nine_dvd_trace_sub_two {g : SL(2, ℤ)} (hg : g ∈ Gamma 3) :
-    (9 : ℤ) ∣ g 0 0 + g 1 1 - 2 := by
-  rw [Gamma_mem] at hg
-  obtain ⟨h00, h01, h10, h11⟩ := hg
-  obtain ⟨a, ha⟩ := (ZMod.intCast_eq_intCast_iff_dvd_sub 1 (g 0 0) 3).mp (by simp [h00])
-  obtain ⟨b, hb⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd (g 0 1) 3).mp h01
-  obtain ⟨c, hc⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd (g 1 0) 3).mp h10
-  obtain ⟨d, hd⟩ := (ZMod.intCast_eq_intCast_iff_dvd_sub 1 (g 1 1) 3).mp (by simp [h11])
-  have hdet := g.det_coe
-  rw [Matrix.det_fin_two, hb, hc, eq_add_of_sub_eq ha, eq_add_of_sub_eq hd] at hdet
-  push_cast at hdet ha hd
-  exact ⟨b * c - a * d, by linear_combination ha + hd + hdet⟩
-
-/-- A root of unity `μ` whose trace `t = μ + μ⁻¹` is an integer congruent to `2` modulo `9` is `1`,
-since `|t| ≤ 2`. -/
-private theorem eq_one_of_sq_sub_mul_add_one_eq_zero {μ : ℂˣ} {t : ℤ} (ht : (9 : ℤ) ∣ t - 2)
+/-- A root of unity `μ` has `|μ + μ⁻¹| ≤ 2`. So if `t = μ + μ⁻¹` is an integer that is either `2` or
+greater than `2` in absolute value, then `t = 2` and `μ = 1`. -/
+private theorem eq_one_of_sq_sub_mul_add_one_eq_zero {μ : ℂˣ} {t : ℤ} (ht : t ≠ 2 → 2 < |t|)
     (hμ : (μ : ℂ) ^ 2 - t * μ + 1 = 0) (hfin : IsOfFinOrder μ) : μ = 1 := by
   have hnorm : ‖(μ : ℂ)‖ = 1 := (Units.isOfFinOrder_val.mpr hfin).norm_eq_one
   have htμ : (t : ℂ) = μ + (μ : ℂ)⁻¹ := by
@@ -71,9 +59,7 @@ private theorem eq_one_of_sq_sub_mul_add_one_eq_zero {μ : ℂˣ} {t : ℤ} (ht 
     rw [← htμ, norm_inv, hnorm, Complex.norm_intCast] at h
     have h2 : |(t : ℝ)| ≤ 2 := h.trans (by norm_num)
     exact_mod_cast h2
-  have ht2 : t = 2 := by
-    rw [abs_le] at hbound
-    omega
+  have ht2 : t = 2 := by_contra fun h ↦ hbound.not_gt (ht h)
   have hμ1 : ((μ : ℂ) - 1) ^ 2 = 0 := by
     rw [ht2] at hμ
     push_cast at hμ
@@ -82,16 +68,17 @@ private theorem eq_one_of_sq_sub_mul_add_one_eq_zero {μ : ℂˣ} {t : ℤ} (ht 
 
 /-- **`Γ(3)` is neat.** Every element of the principal congruence subgroup `Γ(3)` of `SL₂(ℤ)` is
 neat in `GL₂(ℂ)`. If an eigenvalue `μ` is a root of unity, then the trace `μ + μ⁻¹` is an integer
-between `-2` and `2` that is congruent to `2` modulo `9`, so it is `2` and `μ = 1`. -/
+between `-2` and `2`. A trace other than `2` in `Γ(3)` is at least `7` in absolute value, so the
+trace is `2` and `μ = 1`. -/
 theorem isNeat_toLin_map_of_mem_Gamma_three {g : SL(2, ℤ)} (hg : g ∈ Gamma 3) :
     IsNeat (toLin (map (algebraMap ℤ ℂ) (g : GL (Fin 2) ℤ))) := by
   rw [isNeat_toLin_map_iff]
   -- The eigenvalues are the roots of `X ^ 2 - t X + 1`, where `t` is the trace.
-  set t : ℤ := g 0 0 + g 1 1 with ht
+  set t : ℤ := (g : Matrix (Fin 2) (Fin 2) ℤ).trace with ht
   have hroot (u : ℂˣ) : (((g : GL (Fin 2) ℤ) : Matrix (Fin 2) (Fin 2) ℤ).charpoly.map
       (algebraMap ℤ ℂ)).IsRoot (u : ℂ) ↔ (u : ℂ) ^ 2 - t * u + 1 = 0 := by
     have hdet : (g : Matrix (Fin 2) (Fin 2) ℤ).det = 1 := g.det_coe
-    simp [Matrix.charpoly_fin_two, Matrix.trace_fin_two, hdet, ht]
+    simp [Matrix.charpoly_fin_two, hdet, ht]
   simp only [hroot]
   intro ζ hζ hfin
   -- Either there is no eigenvalue, or they are `μ` and `μ⁻¹` and `ζ` is a power of `μ`.
@@ -114,19 +101,19 @@ theorem isNeat_toLin_map_of_mem_Gamma_three {g : SL(2, ℤ)} (hg : g ∈ Gamma 3
   obtain ⟨l, hl, hkl⟩ := isOfFinOrder_iff_zpow_eq_one.mp hfin
   have hμfin : IsOfFinOrder μ :=
     isOfFinOrder_iff_zpow_eq_one.mpr ⟨k * l, mul_ne_zero hk hl, by rw [zpow_mul, hkl]⟩
-  rw [eq_one_of_sq_sub_mul_add_one_eq_zero (nine_dvd_trace_sub_two hg) hμ hμfin, one_zpow]
+  have hgap (h : t ≠ 2) : 2 < |t| :=
+    lt_of_lt_of_le (by norm_num) (sq_sub_two_le_abs_trace_of_mem_Gamma hg h)
+  rw [eq_one_of_sq_sub_mul_add_one_eq_zero hgap hμ hμfin, one_zpow]
 
 /-- The principal congruence subgroup `Γ(2)` contains `-1`, which has eigenvalue `-1` and is not
 neat. -/
 theorem neg_one_mem_Gamma_two_and_not_isNeat :
     (-1 : SL(2, ℤ)) ∈ Gamma 2 ∧
       ¬ IsNeat (toLin (map (algebraMap ℤ ℂ) ((-1 : SL(2, ℤ)) : GL (Fin 2) ℤ))) := by
-  refine ⟨by rw [Gamma_mem]; decide, fun h ↦ ?_⟩
-  have h1 := (isNeat_toLin_map_iff _ _).mp h (-1) (Subgroup.subset_closure ?_)
-    (isOfFinOrder_iff_pow_eq_one.mpr ⟨2, two_pos, by simp⟩)
-  · exact absurd (congrArg Units.val h1) (by norm_num)
-  · simp [Matrix.charpoly_fin_two, Matrix.det_fin_two]
-    norm_num
+  refine ⟨neg_one_mem_Gamma_iff.mpr dvd_rfl, not_isNeat_of_neg_one_mem_eigenvalueSubgroup ?_⟩
+  rw [eigenvalueSubgroup_toLin]
+  refine Subgroup.subset_closure ?_
+  simp [Matrix.charpoly_fin_two, Matrix.det_fin_two, Matrix.trace_fin_two]
 
 /-! ### Products of eigenvalues -/
 
@@ -151,28 +138,17 @@ theorem not_isNeat_toLin_diagonal_two_neg_inv_two :
         -(Units.mk0 (2 : ℂ) two_ne_zero)⁻¹]) (1 : Fin 2)))
     simpa using h
 
-/-- The square `diag(4, 1/4)` of `diag(2, -1/2)` is neat: its eigenvalues generate the infinite
-cyclic group `4 ^ ℤ`. -/
+/-- The square `diag(4, 1/4)` of `diag(2, -1/2)` is neat: it is also the square of the neat matrix
+`diag(2, 1/2)`. -/
 theorem isNeat_toLin_diagonal_two_neg_inv_two_sq :
     IsNeat (toLin (Matrix.GeneralLinearGroup.diagonal
       ![Units.mk0 (2 : ℂ) two_ne_zero, -(Units.mk0 (2 : ℂ) two_ne_zero)⁻¹] ^ 2)) := by
-  set u := Units.mk0 (2 : ℂ) two_ne_zero
-  rw [← map_pow Matrix.GeneralLinearGroup.diagonal]
-  refine isNeat_iff.mpr fun z hz hfin ↦ ?_
-  rw [eigenvalueSubgroup_toLin_diagGL] at hz
-  have hle : Subgroup.closure (Set.range (![u, -u⁻¹] ^ 2)) ≤ Subgroup.zpowers (u ^ 2) := by
-    rw [Subgroup.closure_le]
-    rintro _ ⟨i, rfl⟩
-    fin_cases i
-    · exact Subgroup.mem_zpowers (u ^ 2)
-    · simp
-  obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp (hle hz)
-  have hnorm : ‖(((u ^ 2) ^ k : ℂˣ) : ℂ)‖ = 1 := (Units.isOfFinOrder_val.mpr hfin).norm_eq_one
-  have hk : k = 0 := by
-    rw [Units.val_zpow_eq_zpow_val, norm_zpow, Units.val_pow_eq_pow_val, norm_pow, Units.val_mk0,
-      Complex.norm_two] at hnorm
-    exact (zpow_eq_one_iff_right₀ (by norm_num) (by norm_num)).mp hnorm
-  rw [hk, zpow_zero]
+  have hsq : ![Units.mk0 (2 : ℂ) two_ne_zero, -(Units.mk0 (2 : ℂ) two_ne_zero)⁻¹] ^ 2 =
+      ![Units.mk0 (2 : ℂ) two_ne_zero, (Units.mk0 (2 : ℂ) two_ne_zero)⁻¹] ^ 2 := by
+    ext i
+    fin_cases i <;> simp
+  rw [← map_pow Matrix.GeneralLinearGroup.diagonal, hsq, map_pow, map_pow]
+  exact isNeat_toLin_diagGL_two_inv_two.pow 2
 
 /-! ### Finite generation -/
 
