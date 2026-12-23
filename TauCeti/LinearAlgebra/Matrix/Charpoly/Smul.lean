@@ -27,6 +27,8 @@ integral identity also yields `χ(c M) = cⁿ χ(M)(c⁻¹ X)`.
   free module, with `n` its rank.
 * `LinearMap.charpoly_smul_eq_scaleRoots`: `χ(c • f) = χ(f).scaleRoots c` for every `c : R`.
 * `LinearMap.charpoly_units_smul`: for a unit `c`, `χ(c • f) = cⁿ χ(f)(c⁻¹ X)`.
+* `LinearMap.aroots_charpoly_smul`: if `c` becomes a unit in a domain `S`, the characteristic
+  roots of `c • f` in `S` are the `c * α`.
 -/
 
 public section
@@ -113,5 +115,15 @@ theorem charpoly_units_smul (f : Module.End R M) (c : Rˣ) :
     ← mul_assoc, ← Polynomial.C_mul, Units.mul_inv, Polynomial.C_1, one_mul,
     Polynomial.comp_X] at h
   exact h
+
+/-- **Characteristic roots of a scalar multiple.** If `c` becomes a unit in a domain `S` over
+`R`, then the characteristic roots of `c • f` in `S` are the products `c * α` with the
+characteristic roots `α` of `f` in `S`, counted with algebraic multiplicity. No splitting is
+needed. -/
+theorem aroots_charpoly_smul {S : Type*} [CommRing S] [IsDomain S] [Algebra R S]
+    (f : Module.End R M) {c : R} (hc : IsUnit (algebraMap R S c)) :
+    (c • f).charpoly.aroots S = (f.charpoly.aroots S).map (algebraMap R S c * ·) := by
+  rw [aroots_def, aroots_def, charpoly_smul_eq_scaleRoots,
+    map_scaleRoots _ _ _ (by simp [f.charpoly_monic.leadingCoeff]), roots_scaleRoots _ hc]
 
 end LinearMap
