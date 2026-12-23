@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Cohomology
 public import TauCeti.AlgebraicGeometry.LineBundle.Zariski.Cohomology
-public import TauCeti.AlgebraicGeometry.Sites.Big.Etale.Comparison
+public import TauCeti.AlgebraicGeometry.Sites.Etale.MultiplicativeGroup
 import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Restrict
 
 /-!
@@ -59,13 +59,12 @@ def hilbert90 : LineBundleClass X ≃* Multiplicative ((GmEtale X).H 1) :=
 lemma hilbert90_mk (L : InvertibleSheaf X) :
     hilbert90 X (LineBundleClass.mk L) =
       (Multiplicative.ofAdd (equivSheafH (GmEtale X)
-        (Sheaf.NonabelianH1.map X.restrictSmallEtaleGmGrpIso.hom
-          (Sheaf.NonabelianH1.mk (Sheaf.Torsor.restrict (smallEtaleTopology X) (Etale.forget X)
-            (Modules.frameTorsor L.obj
-              (etaleTopology_le_proetaleTopology.trans proetaleTopology_le_fpqcTopology)
-              zariskiTopology_le_etaleTopology))))))⁻¹ := by
+        (Sheaf.NonabelianH1.mk ((Sheaf.Torsor.restrict (smallEtaleTopology X) (Etale.forget X)
+          (Modules.frameTorsor L.obj
+            (etaleTopology_le_proetaleTopology.trans proetaleTopology_le_fpqcTopology)
+            zariskiTopology_le_etaleTopology)).map X.restrictSmallEtaleGmGrpIso.hom))))⁻¹ := by
   simp only [hilbert90, MulEquiv.trans_apply, frameTorsorClassMulEquiv_apply,
-    frameTorsorClass_mk, restrictMulEquiv_apply, restrict_mk, mapMulEquiv_apply,
+    frameTorsorClass_mk, restrictMulEquiv_apply, restrict_mk, mapMulEquiv_apply, map_mk,
     mulEquivSheafH_apply, MulEquiv.inv_apply]
 
 /-- Comparison of Zariski and small étale cohomology of units via the Picard group. -/

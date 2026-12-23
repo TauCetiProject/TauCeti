@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Sites.Big.GmGrp
 public import TauCeti.AlgebraicGeometry.Sites.Big.StructureSheaf
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
@@ -32,6 +33,8 @@ is not invertible on `S`.
 
 * `AlgebraicGeometry.Scheme.GmEtale S`, `AlgebraicGeometry.Scheme.muEtale S n`: the sheaves `𝔾_m`
   and `μ_n` on the small étale site of `S`, written additively.
+* `AlgebraicGeometry.Scheme.restrictSmallEtaleGmGrpIso`: the big étale group sheaf `𝔾_m`
+  restricts to the group sheaf underlying `GmEtale S`.
 * `AlgebraicGeometry.Scheme.muToGmEtale`, `AlgebraicGeometry.Scheme.powHomEtale`: the inclusion
   `μ_n ⟶ 𝔾_m` and the `n`-th power map `𝔾_m ⟶ 𝔾_m` on the small étale site.
 * `AlgebraicGeometry.Scheme.isLimitMuEtaleKernelFork`: `μ_n` is the kernel of the `n`-th power
@@ -80,6 +83,50 @@ lemma GmEtale_map_apply {U V : S.Etale} (f : U ⟶ V) (u : Additive Γ(V.left, �
     (GmEtale S).obj.map f.op u =
       Additive.ofMul (Units.map f.left.appTop.hom.toMonoidHom u.toMul) :=
   (rfl)
+
+/-- The additive sheaf `𝔾_m` on the big étale site. -/
+local notation "bigEtaleGm(" S ")" =>
+  (ObjectProperty.FullSubcategory.mk (ObjectProperty.FullSubcategory.obj (Gm S))
+    (isSheaf_Gm_of_le S
+      (etaleTopology_le_proetaleTopology.trans proetaleTopology_le_fpqcTopology)) :
+    Sheaf (etaleTopology.over S) AddCommGrpCat)
+
+/-- Restricting the big étale group sheaf to étale objects gives the underlying
+group sheaf of the small étale multiplicative group. Both have the same presheaf. -/
+noncomputable def restrictSmallEtaleGmGrpIso :
+    ((Etale.forget S).sheafPushforwardContinuous GrpCat.{u}
+      (smallEtaleTopology S) (etaleTopology.over S)).obj
+        (GmGrp S etaleTopology
+          (etaleTopology_le_proetaleTopology.trans proetaleTopology_le_fpqcTopology)) ≅
+    (abelianSheafToGrpSheaf (smallEtaleTopology S)).obj (GmEtale S) :=
+  -- The target restricts `Gm S` from the fpqc site, while this isomorphism restricts it from the
+  -- étale site. Unfolding both pushforwards gives the same presheaf on `S.Etale`, and the two
+  -- sheaf conditions agree by proof irrelevance, so the targets are definitionally equal.
+  ((abelianSheafToGrpSheafPushforwardIso (smallEtaleTopology S) (etaleTopology.over S)
+    (Etale.forget S)).app bigEtaleGm(S)).symm
+
+/-- The comparison of group sheaves is the identity on sections. -/
+@[simp]
+lemma restrictSmallEtaleGmGrpIso_hom_hom_app (U : S.Etaleᵒᵖ) :
+    (restrictSmallEtaleGmGrpIso S).hom.hom.app U = 𝟙 _ := by
+  ext x
+  obtain ⟨a, rfl⟩ := (abelianSheafToGrpSheafObjEquiv bigEtaleGm(S)
+    ((Etale.forget S).op.obj U)).surjective x
+  rw [restrictSmallEtaleGmGrpIso, Iso.symm_hom, Iso.app_inv]
+  exact abelianSheafToGrpSheafPushforwardIso_inv_app_hom_app (smallEtaleTopology S)
+    (etaleTopology.over S) (Etale.forget S) bigEtaleGm(S) U a
+
+/-- The inverse comparison of group sheaves is the identity on sections. -/
+@[simp]
+lemma restrictSmallEtaleGmGrpIso_inv_hom_app (U : S.Etaleᵒᵖ) :
+    (restrictSmallEtaleGmGrpIso S).inv.hom.app U = 𝟙 _ := by
+  ext x
+  obtain ⟨a, rfl⟩ := (abelianSheafToGrpSheafObjEquiv
+    (((Etale.forget S).sheafPushforwardContinuous _ (smallEtaleTopology S)
+      (etaleTopology.over S)).obj bigEtaleGm(S)) U).surjective x
+  rw [restrictSmallEtaleGmGrpIso, Iso.symm_inv, Iso.app_hom]
+  exact abelianSheafToGrpSheafPushforwardIso_hom_app_hom_app (smallEtaleTopology S)
+    (etaleTopology.over S) (Etale.forget S) bigEtaleGm(S) U a
 
 /-- The restriction map of `μ_n` along a morphism `f : U ⟶ V` of étale `S`-schemes is the map of
 `n`-th roots of unity induced by `f`. -/
