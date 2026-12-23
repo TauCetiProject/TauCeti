@@ -90,6 +90,7 @@ of it.
   `TauCeti.Perfectoid.BMaxPlus.frobenius_eq_map`,
   `TauCeti.Perfectoid.BMaxPlus.frobenius_algebraMap`,
   `TauCeti.Perfectoid.BMaxPlus.frobenius_algebraMap_wittVector`,
+  `TauCeti.Perfectoid.BMaxPlus.iterate_frobenius_algebraMap_wittVector`,
   `TauCeti.Perfectoid.BMaxPlus.frobenius_invSelf`, `TauCeti.Perfectoid.BMaxPlus.theta`,
   `TauCeti.Perfectoid.BMaxPlus.theta_algebraMap`,
   `TauCeti.Perfectoid.BMaxPlus.theta_algebraMap_wittVector`,
@@ -680,6 +681,15 @@ theorem frobenius_algebraMap_wittVector (ε : S) (a : WittVector p S) :
     frobenius p ε (algebraMap (WittVector p S) (BMaxPlus p ε) a) =
       algebraMap (WittVector p S) (BMaxPlus p ε) (frobeniusEquiv p S a) := by
   rw [frobenius_eq_map, map_algebraMap_wittVector, WittVector.frobeniusEquiv_apply]
+
+/-- The iterates of `BMaxPlus.frobenius` restrict to those of the Witt vector Frobenius on
+`W(S)`. -/
+@[simp]
+theorem iterate_frobenius_algebraMap_wittVector (ε : S) (k : ℕ) (a : WittVector p S) :
+    (frobenius p ε)^[k] (algebraMap (WittVector p S) (BMaxPlus p ε) a) =
+      algebraMap (WittVector p S) (BMaxPlus p ε) ((frobeniusEquiv p S)^[k] a) :=
+  (Function.Semiconj.iterate_right (fun x ↦ (frobenius_algebraMap_wittVector p ε x).symm) k
+    a).symm
 
 /-- `BMaxPlus.frobenius` fixes `1 / p`. -/
 @[simp]
