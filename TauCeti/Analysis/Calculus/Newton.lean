@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.FDeriv.Affine
 import Mathlib.Analysis.Calculus.FDeriv.Const
 
 /-!
@@ -28,7 +27,8 @@ Where `f` has derivative `f'` at `x`, the Newton step is `x - f'⁻¹ (f x)`
 (`HasFDerivAt.newtonMap_eq`). For a continuous affine map `f`, such as `x ↦ M x + c`, whose
 linear part is invertible, the Newton map is the constant `-M⁻¹ (f 0)`, the unique zero of `f`
 (`ContinuousAffineMap.newtonMap_eq_of_isInvertible`), so the Newton sequence reaches it in one
-step; when the linear part is not invertible, the Newton map is the identity.
+step; when the linear part is not invertible, the Newton map is the identity. The same holds
+for `x ↦ M x + c` written as a function (`TauCeti.newtonMap_apply_add_const`).
 -/
 
 public section
@@ -116,37 +116,35 @@ theorem newtonMap_eq_self_of_eq_zero {f : E → F} {x : E} (h : f x = 0) : newto
     newtonSeq f x n = x := by
   rw [newtonSeq_def, Function.iterate_fixed (newtonMap_eq_self_of_eq_zero h)]
 
-section Normed
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F]
-
 /-- Where `f` has derivative `f'` at `x`, the Newton step at `x` is `x - f'⁻¹ (f x)`, with the
 convention that the correction vanishes when `f'` is not invertible. -/
-theorem _root_.HasFDerivAt.newtonMap_eq {f : E → F} {f' : E →L[ℝ] F} {x : E}
+theorem _root_.HasFDerivAt.newtonMap_eq [ContinuousAdd E] [ContinuousSMul ℝ E] [ContinuousAdd F]
+    [ContinuousSMul ℝ F] [T2Space F] {f : E → F} {f' : E →L[ℝ] F} {x : E}
     (h : HasFDerivAt f f' x) : newtonMap f x = x - f'.inverse (f x) := by
   rw [newtonMap_def, h.fderiv]
+
+section Affine
+
+variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [IsTopologicalAddGroup F]
+  [ContinuousSMul ℝ F] [T2Space F]
 
 /-- The Newton map of a continuous affine map with invertible linear part `M` is the constant
 `-M⁻¹ (f 0)`: from every point, one Newton step reaches the zero of `f`. -/
 theorem _root_.ContinuousAffineMap.newtonMap_eq_of_isInvertible (f : E →ᴬ[ℝ] F)
     (hf : f.contLinear.IsInvertible) (x : E) : newtonMap f x = -f.contLinear.inverse (f 0) := by
-  have hx : f.contLinear x + f 0 = f x := by
-    simpa [eq_sub_iff_add_eq] using f.contLinear_apply_vsub x 0
-  rw [f.hasFDerivAt.newtonMap_eq, ← hx, map_add, hf.inverse_apply_self]
+  have hx : f x = f.contLinear x + f 0 := congrFun f.decomp x
+  rw [f.hasFDerivAt.newtonMap_eq, hx, map_add, hf.inverse_apply_self]
   abel
 
 /-- One Newton step for a continuous affine map with invertible linear part lands on a zero. -/
-theorem _root_.ContinuousAffineMap.apply_newtonMap_of_isInvertible (f : E →ᴬ[ℝ] F)
+@[simp] theorem _root_.ContinuousAffineMap.apply_newtonMap_of_isInvertible (f : E →ᴬ[ℝ] F)
     (hf : f.contLinear.IsInvertible) (x : E) : f (newtonMap f x) = 0 := by
-  set z := -f.contLinear.inverse (f 0)
-  have hz : f.contLinear z + f 0 = f z := by
-    simpa [eq_sub_iff_add_eq] using f.contLinear_apply_vsub z 0
-  rw [f.newtonMap_eq_of_isInvertible hf, ← hz, map_neg, hf.self_apply_inverse, neg_add_cancel]
+  have hz (z : E) : f z = f.contLinear z + f 0 := congrFun f.decomp z
+  rw [f.newtonMap_eq_of_isInvertible hf, hz, map_neg, hf.self_apply_inverse, neg_add_cancel]
 
 /-- The Newton map of a continuous affine map whose linear part is not invertible is the
 identity. -/
-theorem _root_.ContinuousAffineMap.newtonMap_eq_self_of_not_isInvertible (f : E →ᴬ[ℝ] F)
+@[simp] theorem _root_.ContinuousAffineMap.newtonMap_eq_self_of_not_isInvertible (f : E →ᴬ[ℝ] F)
     (hf : ¬ f.contLinear.IsInvertible) (x : E) : newtonMap f x = x :=
   TauCeti.newtonMap_eq_self_of_not_isInvertible (by rwa [f.fderiv])
 
@@ -159,9 +157,31 @@ theorem _root_.ContinuousAffineMap.newtonSeq_succ_of_isInvertible (f : E →ᴬ[
 
 /-- For a continuous affine map whose linear part is not invertible, the Newton sequence is
 constant. -/
-theorem _root_.ContinuousAffineMap.newtonSeq_of_not_isInvertible (f : E →ᴬ[ℝ] F)
+@[simp↓] theorem _root_.ContinuousAffineMap.newtonSeq_of_not_isInvertible (f : E →ᴬ[ℝ] F)
     (hf : ¬ f.contLinear.IsInvertible) (x₀ : E) (n : ℕ) : newtonSeq f x₀ n = x₀ := by
   rw [newtonSeq_def, Function.iterate_fixed (f.newtonMap_eq_self_of_not_isInvertible hf x₀)]
+
+/-- For `f x = M x + c` with `M` invertible, the Newton map is the constant `-M⁻¹ c`. -/
+theorem newtonMap_apply_add_const {M : E →L[ℝ] F} (hM : M.IsInvertible) (c : F) (x : E) :
+    newtonMap (fun y ↦ M y + c) x = -M.inverse c := by
+  have hf : ⇑((ContinuousAffineMap.decompEquiv ℝ E F).symm (c, M)) = fun y ↦ M y + c :=
+    funext fun y ↦ by simp
+  rw [← hf, ContinuousAffineMap.newtonMap_eq_of_isInvertible _ (by simpa using hM)]
+  simp
+
+/-- For `f x = M x + c` with `M` not invertible, the Newton map is the identity. -/
+theorem newtonMap_apply_add_const_of_not_isInvertible {M : E →L[ℝ] F} (hM : ¬ M.IsInvertible)
+    (c : F) (x : E) : newtonMap (fun y ↦ M y + c) x = x := by
+  have hf : ⇑((ContinuousAffineMap.decompEquiv ℝ E F).symm (c, M)) = fun y ↦ M y + c :=
+    funext fun y ↦ by simp
+  rw [← hf, ContinuousAffineMap.newtonMap_eq_self_of_not_isInvertible _ (by simpa using hM)]
+
+end Affine
+
+section Normed
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
 
 /-- The Newton direction is continuous at a point where the derivative is continuous and
 invertible. -/

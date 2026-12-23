@@ -14,8 +14,10 @@ import Mathlib.Tactic.FieldSimp
 # Checks for the Newton map
 
 * `x ↦ M x + c`: with `M` invertible, the Newton map is the constant `-M⁻¹ c`; otherwise it is
-  the identity.
-* `x ↦ x² - 2` from `2`: the iterates begin `2, 3/2, 17/12, 577/408`.
+  the identity (`TauCeti.newtonMap_apply_add_const` and
+  `TauCeti.newtonMap_apply_add_const_of_not_isInvertible`).
+* `x ↦ x² - c`: the Newton step is `x - (x² - c) / (2x)`. For `c = 2`, the iterates from `2`
+  begin `2, 3/2, 17/12, 577/408`.
 * `x ↦ x²`: the Newton map is `x ↦ x / 2` everywhere, so from `x₀` the iterates are `x₀ / 2ᵏ`.
   They converge to the zero `0`, whose derivative is not invertible, only linearly: no bound
   `|x_(k+1)| ≤ c |x_k|²` holds when `x₀ ≠ 0`.
@@ -27,29 +29,11 @@ open Filter Topology Polynomial
 
 namespace TauCeti.Examples.Newton
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F]
-
-/-- For `f x = M x + c` with `M` invertible, the Newton map is the constant `-M⁻¹ c`. -/
-theorem newtonMap_apply_add_const {M : E →L[ℝ] F} (hM : M.IsInvertible) (c : F) (x : E) :
-    newtonMap (fun y ↦ M y + c) x = -M.inverse c := by
-  have hf : (fun y ↦ M y + c) = ⇑(M.toContinuousAffineMap + ContinuousAffineMap.const ℝ E c) := by
-    funext; simp
-  rw [hf, ContinuousAffineMap.newtonMap_eq_of_isInvertible _ (by simpa using hM)]
-  simp
-
-/-- For `f x = M x + c` with `M` not invertible, the Newton map is the identity. -/
-theorem newtonMap_apply_add_const_of_not_isInvertible {M : E →L[ℝ] F} (hM : ¬ M.IsInvertible)
-    (c : F) (x : E) : newtonMap (fun y ↦ M y + c) x = x := by
-  have hf : (fun y ↦ M y + c) = ⇑(M.toContinuousAffineMap + ContinuousAffineMap.const ℝ E c) := by
-    funext; simp
-  rw [hf, ContinuousAffineMap.newtonMap_eq_self_of_not_isInvertible _ (by simpa using hM)]
-
-/-- The Newton map of `x ↦ x² - 2` is `x ↦ x - (x² - 2) / (2x)`, also at the critical point `0`,
+/-- The Newton map of `x ↦ x² - c` is `x ↦ x - (x² - c) / (2x)`, also at the critical point `0`,
 which both sides fix. -/
-theorem newtonMap_sq_sub_two (x : ℝ) :
-    newtonMap (fun x : ℝ ↦ x ^ 2 - 2) x = x - (x ^ 2 - 2) / (2 * x) := by
-  have h : (fun x : ℝ ↦ x ^ 2 - 2) = fun x ↦ (X ^ 2 - C 2 : ℝ[X]).eval x := by
+theorem newtonMap_sq_sub (c x : ℝ) :
+    newtonMap (fun x : ℝ ↦ x ^ 2 - c) x = x - (x ^ 2 - c) / (2 * x) := by
+  have h : (fun x : ℝ ↦ x ^ 2 - c) = fun x ↦ (X ^ 2 - C c : ℝ[X]).eval x := by
     funext; simp
   rw [h, ← newtonMap_eq_newtonMap_eval, newtonMap_apply, Ring.inverse_eq_inv']
   norm_num [div_eq_inv_mul]
@@ -60,23 +44,21 @@ theorem newtonSeq_sq_sub_two :
       newtonSeq (fun x : ℝ ↦ x ^ 2 - 2) 2 2 = 17 / 12 ∧
       newtonSeq (fun x : ℝ ↦ x ^ 2 - 2) 2 3 = 577 / 408 := by
   have h1 : newtonSeq (fun x : ℝ ↦ x ^ 2 - 2) 2 1 = 3 / 2 := by
-    rw [newtonSeq_succ, newtonSeq_zero, newtonMap_sq_sub_two]
+    rw [newtonSeq_succ, newtonSeq_zero, newtonMap_sq_sub]
     norm_num
   have h2 : newtonSeq (fun x : ℝ ↦ x ^ 2 - 2) 2 2 = 17 / 12 := by
-    rw [newtonSeq_succ, h1, newtonMap_sq_sub_two]
+    rw [newtonSeq_succ, h1, newtonMap_sq_sub]
     norm_num
   refine ⟨h1, h2, ?_⟩
-  rw [newtonSeq_succ, h2, newtonMap_sq_sub_two]
+  rw [newtonSeq_succ, h2, newtonMap_sq_sub]
   norm_num
 
 /-- The Newton map of `x ↦ x²` halves every point, including the double zero `0`, which it
 fixes. -/
 theorem newtonMap_sq (x : ℝ) : newtonMap (fun x : ℝ ↦ x ^ 2) x = x / 2 := by
-  have h : (fun x : ℝ ↦ x ^ 2) = fun x ↦ (X ^ 2 : ℝ[X]).eval x := by
-    funext; simp
-  rw [h, ← newtonMap_eq_newtonMap_eval, newtonMap_apply, Ring.inverse_eq_inv']
-  simp only [aeval_X_pow, derivative_X_pow, map_mul, aeval_C, Algebra.algebraMap_self,
-    RingHom.id_apply]
+  have h := newtonMap_sq_sub 0 x
+  simp only [sub_zero] at h
+  rw [h]
   rcases eq_or_ne x 0 with rfl | hx
   · simp
   · field_simp
@@ -84,10 +66,8 @@ theorem newtonMap_sq (x : ℝ) : newtonMap (fun x : ℝ ↦ x ^ 2) x = x / 2 := 
 
 /-- The Newton iterates of `x ↦ x²` from `x₀` are `x₀ / 2ᵏ`. -/
 theorem newtonSeq_sq (x₀ : ℝ) (k : ℕ) : newtonSeq (fun x : ℝ ↦ x ^ 2) x₀ k = x₀ / 2 ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [newtonSeq_succ, ih, newtonMap_sq, pow_succ, div_div]
+  rw [newtonSeq_def, funext newtonMap_sq]
+  simp only [div_eq_mul_inv, mul_right_iterate_apply, inv_pow]
 
 /-- The derivative of `x ↦ x²` at its zero `0` is not invertible. -/
 theorem not_isInvertible_fderiv_sq_zero : ¬ (fderiv ℝ (fun x : ℝ ↦ x ^ 2) 0).IsInvertible := by
@@ -114,8 +94,8 @@ theorem not_exists_quadratic_bound_newtonSeq_sq {x₀ : ℝ} (hx₀ : x₀ ≠ 0
   obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (2 * c * |x₀|) (by norm_num : (1 : ℝ) < 2)
   have ht : (0 : ℝ) < 2 ^ k := by positivity
   have h := hc k
-  rw [newtonSeq_sq, newtonSeq_sq, abs_div, abs_div, abs_pow, abs_pow, abs_two, pow_succ, div_pow,
-    div_le_iff₀ (by positivity)] at h
+  simp only [newtonSeq_sq, abs_div, abs_pow, abs_two] at h
+  rw [pow_succ, div_pow, div_le_iff₀ (by positivity)] at h
   have h' : |x₀| * (2 ^ k) ^ 2 ≤ 2 * c * |x₀| ^ 2 * 2 ^ k := by
     calc |x₀| * (2 ^ k) ^ 2 ≤ c * (|x₀| ^ 2 / (2 ^ k) ^ 2) * (2 ^ k * 2) * (2 ^ k) ^ 2 :=
           mul_le_mul_of_nonneg_right h (by positivity)
