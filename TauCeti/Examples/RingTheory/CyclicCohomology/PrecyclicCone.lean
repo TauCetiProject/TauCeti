@@ -44,6 +44,8 @@ private lemma toModuleIso_constantBaseRingEquiv_hom_tprod (n : ℕ) (a : Fin (n 
 
 /-- Multiplying the tensor factors identifies the precyclic bar construction of `R` over itself with
 the constant cyclic module `R`. -/
+-- In both compatibilities the target is a constant cyclic object, whose terms are `R` and whose
+-- structure maps are the identity by definition; the final step composes with that identity.
 noncomputable def precyclicBarSelfIso :
     precyclicBar R R ≅ (CyclicObject.const (ModuleCat.of R R)).toPrecyclic :=
   PrecyclicObject.isoMk

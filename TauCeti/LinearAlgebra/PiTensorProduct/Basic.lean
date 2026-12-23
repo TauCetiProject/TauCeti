@@ -27,8 +27,7 @@ two blocks of `PiTensorProduct.tmulEquiv` separately.
   block on `PiTensorProduct.tmulEquiv`.
 * `PiTensorProduct.subsingletonEquiv_map`: over a single index, a factorwise map is its component
   at that index.
-* `PiTensorProduct.reindex_perm_comp`: composing permutation reindexings of a constant family;
-  `PiTensorProduct.reindex_perm_pow`: their powers.
+* `PiTensorProduct.reindex_perm_comp`: composing permutation reindexings of a constant family.
 * `PiTensorProduct.induction_on_int`: over `ℤ`, a property closed under sums and negatives that
   holds on pure tensors holds everywhere.
 * `TauCeti.PiTensorProduct.exists_eq_tprod_of_subsingleton`: over a single index, every element
@@ -118,15 +117,6 @@ theorem reindex_perm_comp (a b : Equiv.Perm ι) :
   apply LinearMap.ext
   intro x
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
-
-/-- Powers of the reindexing of a constant tensor family by a permutation are the reindexings by
-its powers. -/
-theorem reindex_perm_pow (a : Equiv.Perm ι) (k : ℕ) :
-    (reindex R (fun _ : ι ↦ M) a).toLinearMap ^ k =
-      (reindex R (fun _ : ι ↦ M) (a ^ k)).toLinearMap := by
-  induction k with
-  | zero => rw [pow_zero, pow_zero, Equiv.Perm.one_def, reindex_refl]; rfl
-  | succ k ih => rw [pow_succ, pow_succ, ih, Module.End.mul_eq_comp, reindex_perm_comp]
 
 end
 

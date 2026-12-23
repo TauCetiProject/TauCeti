@@ -194,6 +194,18 @@ lemma cyclicNorm_mul_cyclicOperator_pow (k : ℕ) :
   rw [cyclicNorm]
   exact geom_sum_mul_pow_of_pow_eq_one (X.cyclicOperator_pow_eq_one n) k
 
+/-- `T N = N`. -/
+@[simp]
+lemma cyclicOperator_mul_cyclicNorm :
+    X.cyclicOperator n * X.cyclicNorm n = X.cyclicNorm n := by
+  simpa only [pow_one] using X.cyclicOperator_pow_mul_cyclicNorm n 1
+
+/-- `N T = N`. -/
+@[simp]
+lemma cyclicNorm_mul_cyclicOperator :
+    X.cyclicNorm n * X.cyclicOperator n = X.cyclicNorm n := by
+  simpa only [pow_one] using X.cyclicNorm_mul_cyclicOperator_pow n 1
+
 /-- The zeroth face after the signed rotation is the last face, up to sign. -/
 @[reassoc]
 lemma cyclicOperator_comp_δ_zero :
@@ -327,7 +339,7 @@ private lemma hochschildBoundary_comp_cyclicNorm_eq :
     ← Preadditive.sum_comp, ← End.sum_asHom, ← Finset.mul_sum,
     Fin.sum_univ_eq_sum_range fun i ↦ X.cyclicOperator (n + 1) ^ (n + 1 - i)]
   congr 2
-  rw [← X.cyclicOperator_pow_mul_cyclicNorm (n + 1) 1, pow_one, cyclicNorm_def]
+  rw [← X.cyclicOperator_mul_cyclicNorm (n + 1), cyclicNorm_def]
   congr 1
   exact Finset.sum_range_reflect (fun i ↦ X.cyclicOperator (n + 1) ^ i) (n + 2)
 
@@ -579,6 +591,13 @@ lemma extraDegeneracy_comp_δ_castSucc_succ (i : Fin (n + 1)) :
   rw [extraDegeneracy, Category.assoc, t_comp_δ_succ, ← Fin.succ_last,
     SimplicialObject.δ_comp_σ_of_le_assoc _ (Fin.castSucc_le_castSucc_iff.2 i.le_last),
     extraDegeneracy]
+
+/-- The last face of the extra degeneracy is the rotation. -/
+@[reassoc (attr := simp)]
+lemma extraDegeneracy_comp_δ_last :
+    X.extraDegeneracy n ≫ X.toSimplicial.δ (Fin.last (n + 1)) = (X.t n).asHom := by
+  rw [extraDegeneracy, Category.assoc, ← Fin.succ_last, t_comp_δ_succ,
+    SimplicialObject.δ_comp_σ_self_assoc]
 
 /-- A map of cyclic objects commutes with the extra degeneracies. -/
 @[reassoc]

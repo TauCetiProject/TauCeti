@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.Precyclic
-public import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 public import TauCeti.Logic.Equiv.Fin.Rotate
 public import TauCeti.RingTheory.CyclicCohomology.Cochain
+import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
 
 /-!
 # The cyclic bar construction of a nonunital algebra
@@ -57,12 +57,12 @@ def precyclicBar : PrecyclicObject (ModuleCat.{max u v} R) where
     ext a
     simp [hochschildFace_hochschildFace h]
   t_pow n := by
-    -- Compute the power in `Module.End`, where it is the reindexing by a power of the rotation.
+    -- In `Module.End`, the rotation is the value of `reindexRepresentation` at `finRotate`.
     apply (ModuleCat.endRingEquiv _).injective
+    have h := map_pow (reindexRepresentation R A (Fin (n + 1))) (finRotate (n + 1)) (n + 1)
+    rw [Fin.finRotate_pow_self, map_one, reindexRepresentation_apply] at h
     rw [map_pow, map_one]
-    refine (reindex_perm_pow R A _ (n + 1)).trans ?_
-    rw [Fin.finRotate_pow_self, Equiv.Perm.one_def, reindex_refl]
-    rfl
+    exact h.symm
   t_comp_δ_zero n := by
     ext a
     have h := hochschildFace_zero_comp_finRotate_symm a

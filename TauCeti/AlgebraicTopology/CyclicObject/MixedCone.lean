@@ -353,6 +353,7 @@ lemma mixedComplex_B :
           (1 - X.toPrecyclic.cyclicOperator (n + 1)).asHom) ≫
           (X.toPrecyclic.hochschildComplex.extendXIso e
             (embeddingDownNatDownInt_f (n + 1))).inv := by
+  -- `mixedComplex` is by definition an `ofContraction`.
   have h : X.mixedComplex.B n (n + 1 : ℕ) = _ := MixedComplex.ofContraction_B ..
   rw [h, extendBarContraction_hom,
     extendMap_f _ e (embeddingDownNatDownInt_f n),
@@ -444,6 +445,7 @@ lemma inBar_mixedConeComparison :
       X.extraDegeneracy n ≫ (1 - X.toPrecyclic.cyclicOperator (n + 1)).asHom ≫
         (X.toPrecyclic.hochschildComplex.extendXIso e
           (embeddingDownNatDownInt_f (n + 1))).inv := by
+  -- `mixedConeComparison` is by definition a `cofiberToOfContraction`.
   have h : inlX (extendMap X.toPrecyclic.oneSubCyclicOperatorHom e) n (n + 1 : ℕ) _ ≫
       X.mixedConeComparison.hom.f (n + 1) = _ :=
     MixedComplex.inlX_cofiberToOfContraction_hom_f _ _ _ _ X.extendBarContraction _ _

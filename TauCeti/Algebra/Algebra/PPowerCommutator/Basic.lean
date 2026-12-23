@@ -13,7 +13,6 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Algebra.CyclicQuotient
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Data.List.OfFn
-import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.GroupTheory.PGroup.FixedPointSum
 import TauCeti.Logic.Equiv.Fin.Rotate

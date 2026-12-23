@@ -9,6 +9,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -69,9 +70,7 @@ theorem sum_pow_pow_eq {ζ : R} {m : ℕ} (hζ : IsPrimitiveRoot ζ m) (e : ℕ)
       rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]
     by_contra hs
     refine hw (mul_right_cancel₀ hs ?_)
-    rw [one_mul, Finset.mul_sum, Finset.sum_range_succ, Finset.sum_range_succ', ← pow_succ', hw1,
-      pow_zero]
-    simp only [← pow_succ']
+    simpa only [pow_one, one_mul] using TauCeti.pow_mul_geom_sum_of_pow_eq_one hw1 1
 
 /-- **Orthogonality of characters** over `Finset.range`: the sum of the powers `(ζ ^ e) ^ a` over
 `a < m` of a primitive `m`-th root of unity `ζ` is `m` if `m` divides `e`, and zero otherwise. -/
