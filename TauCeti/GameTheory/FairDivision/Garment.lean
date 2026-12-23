@@ -48,7 +48,7 @@ noncomputable def garmentShare (a b t : ℝ) : ℝ :=
   (t + max (t - b) 0 - max (t - a) 0) / 2
 
 theorem garmentShare_def (a b t : ℝ) :
-    garmentShare a b t = (t + max (t - b) 0 - max (t - a) 0) / 2 := rfl
+    garmentShare a b t = (t + max (t - b) 0 - max (t - a) 0) / 2 := by unfold garmentShare
 
 /-- A division of the estate `E` among claims `d`: every award is nonnegative and at most its
 claim, and the awards add up to `E`. -/
