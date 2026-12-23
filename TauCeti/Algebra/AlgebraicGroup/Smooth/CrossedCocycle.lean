@@ -125,7 +125,7 @@ universe u v w
 
 section Scheme
 
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {Γ : Type w} [Group Γ]
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {Γ : Type*} [Group Γ]
   [Finite Γ] {ρ : Γ →* Aut H} {A : CommAlgCat.{max u w} k}
   (e : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H))
     (fun S ↦ pointsAction ρ S)
