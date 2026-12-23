@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.Matrix.EuclideanLin.Projection
 public import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.Loss
 import Mathlib.Algebra.Order.Star.Real
@@ -13,6 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Algebra.Star.Projection.Commute
+import TauCeti.Analysis.Matrix.Eigenvalues.CommutingProjection
 import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
@@ -28,6 +30,12 @@ At a critical point the orthogonal projection `P = rangeProj B` onto the column 
 commutes with `Σ`, the network sends the data to their projections `P X`, and the loss is
 `tr Σ - tr (P Σ)`. Conversely, every orthogonal projection of rank at most `p` that commutes with
 `Σ` is the product `B A` at a critical point.
+
+Since `P` commutes with `Σ`, its range is spanned by eigenvectors of `Σ`, and `tr (P Σ)` is the
+sum of `rank B ≤ p` of the eigenvalues `λ_i` of `Σ`, counted with multiplicity. So the critical
+values of the loss are exactly the sums `∑ i ∉ s, λ_i` over the sets `s` of at most `p` indices:
+the residual squared Frobenius norm `‖X - P X‖²` of the data after projecting onto a subspace
+spanned by at most `p` eigenvectors.
 
 ## Main definitions
 
@@ -55,6 +63,11 @@ commutes with `Σ`, the network sends the data to their projections `P X`, and t
   description of the critical points by a projection that commutes with `Σ`.
 * `TauCeti.Neuromanifold.exists_isLinearAutoencoderCriticalPoint_of_isStarProjection`: the
   converse.
+* `IsLinearAutoencoderCriticalPoint.exists_linearAutoencoderLoss_eq_sum_eigenvalues`,
+  `exists_isLinearAutoencoderCriticalPoint_linearAutoencoderLoss_eq_sum_eigenvalues` and
+  `image_linearAutoencoderLoss_setOf_isLinearAutoencoderCriticalPoint`, in the namespace
+  `TauCeti.Neuromanifold`: the critical values are the sums `∑ i ∉ s, λ_i` of the eigenvalues of
+  `Σ` over the complements of the sets `s` of at most `p` indices.
 
 ## References
 
@@ -281,5 +294,62 @@ theorem exists_isLinearAutoencoderCriticalPoint_of_isStarProjection {X : Matrix 
   · dsimp only
     rw [hBA, hres, conjTranspose_mul, hPh, ← Matrix.mul_assoc ((1 - P) * (X * Xᴴ)) P, hSP,
       Matrix.zero_mul]
+
+/-! ### Critical values -/
+
+/-- At a critical point `(A, B)` the loss is the sum of the eigenvalues `λ_i` of `X Xᴴ`, counted
+with multiplicity, over the complement of a set `s` of `rank B` indices: it is the residual
+squared Frobenius norm of the data after projecting onto a subspace spanned by `rank B ≤ p`
+eigenvectors of `X Xᴴ`. -/
+theorem IsLinearAutoencoderCriticalPoint.exists_linearAutoencoderLoss_eq_sum_eigenvalues
+    {X : Matrix (Fin n) ι ℝ} {q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ}
+    (hq : IsLinearAutoencoderCriticalPoint X q) :
+    ∃ s : Finset (Fin n), s.card = q.2.rank ∧
+      linearAutoencoderLoss X q =
+        ∑ i ∈ sᶜ, (isHermitian_mul_conjTranspose_self X).eigenvalues i := by
+  have hS := isHermitian_mul_conjTranspose_self X
+  obtain ⟨s, hs, htr⟩ := hS.exists_trace_mul_eq_sum_eigenvalues
+    (isStarProjection_rangeProj q.2).isIdempotentElem hq.rangeProj_mul_comm
+  refine ⟨s, hs.trans (rank_rangeProj q.2), ?_⟩
+  rw [hq.linearAutoencoderLoss_eq, htr, hS.trace_eq_sum_eigenvalues, ← Finset.sum_compl_add_sum s,
+    add_sub_cancel_right]
+  simp
+
+/-- For every set `s` of at most `p` indices of the eigenvalues `λ_i` of `X Xᴴ`, the sum
+`∑ i ∉ s, λ_i` is the loss at a critical point. -/
+theorem exists_isLinearAutoencoderCriticalPoint_linearAutoencoderLoss_eq_sum_eigenvalues
+    {X : Matrix (Fin n) ι ℝ} {s : Finset (Fin n)} (hs : s.card ≤ p) :
+    ∃ q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ,
+      IsLinearAutoencoderCriticalPoint X q ∧
+        linearAutoencoderLoss X q =
+          ∑ i ∈ sᶜ, (isHermitian_mul_conjTranspose_self X).eigenvalues i := by
+  have hS := isHermitian_mul_conjTranspose_self X
+  obtain ⟨P, hP, hPS, hrank, htr⟩ := hS.exists_isStarProjection_trace_mul_eq_sum_eigenvalues s
+  obtain ⟨q, hq, hBA⟩ :=
+    exists_isLinearAutoencoderCriticalPoint_of_isStarProjection hP hPS (hrank.trans_le hs)
+  refine ⟨q, hq, ?_⟩
+  rw [linearAutoencoderLoss_eq_trace_sub_of_isStarProjection hP (by rw [hBA]), htr,
+    hS.trace_eq_sum_eigenvalues, ← Finset.sum_compl_add_sum s, add_sub_cancel_right]
+  simp
+
+/-- **The critical values of the loss.** The values of the loss at its critical points are exactly
+the sums `∑ i ∉ s, λ_i` of the eigenvalues `λ_i` of `X Xᴴ`, counted with multiplicity, over the
+complements of the sets `s` of at most `p` indices. -/
+theorem image_linearAutoencoderLoss_setOf_isLinearAutoencoderCriticalPoint
+    (X : Matrix (Fin n) ι ℝ) (p : ℕ) :
+    linearAutoencoderLoss X ''
+        {q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ |
+          IsLinearAutoencoderCriticalPoint X q} =
+      {x | ∃ s : Finset (Fin n), s.card ≤ p ∧
+        ∑ i ∈ sᶜ, (isHermitian_mul_conjTranspose_self X).eigenvalues i = x} := by
+  ext x
+  constructor
+  · rintro ⟨q, hq, rfl⟩
+    obtain ⟨s, hs, hloss⟩ := hq.exists_linearAutoencoderLoss_eq_sum_eigenvalues
+    exact ⟨s, hs ▸ rank_le_width q.2, hloss.symm⟩
+  · rintro ⟨s, hs, rfl⟩
+    obtain ⟨q, hq, hloss⟩ :=
+      exists_isLinearAutoencoderCriticalPoint_linearAutoencoderLoss_eq_sum_eigenvalues (X := X) hs
+    exact ⟨q, hq, hloss⟩
 
 end TauCeti.Neuromanifold
