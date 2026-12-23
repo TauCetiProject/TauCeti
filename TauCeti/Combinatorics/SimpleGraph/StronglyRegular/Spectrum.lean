@@ -274,6 +274,25 @@ theorem IsSRGWith.srgEigenvalues_compl (h : G.IsSRGWith n k ℓ μ) (htop : G �
     ring
   constructor <;> rw [srgEigenvalueR_def, srgEigenvalueS_def, hdisc, hlinear] <;> ring
 
+/-- Evaluating the restricted eigenvalue polynomial at the degree gives
+`n μ = (k - r)(k - s)`. -/
+theorem IsSRGWith.mul_mu_eq_sub_srgEigenvalueR_mul_sub_srgEigenvalueS [Nontrivial V]
+    (h : G.IsSRGWith n k ℓ μ) :
+    (n : ℝ) * μ = (k - srgEigenvalueR k ℓ μ) * (k - srgEigenvalueS k ℓ μ) := by
+  have hn : 0 < n := h.card ▸ Fintype.card_pos
+  have hsum := srgEigenvalueR_add_srgEigenvalueS (k := k) (ℓ := ℓ) (μ := μ)
+  have hprod := srgEigenvalueR_mul_srgEigenvalueS h.srgDiscriminant_nonneg_of_nontrivial
+  linear_combination -h.param_eq_cast (R := ℝ) hn + (k : ℝ) * hsum - hprod
+
+/-- In a strongly regular graph with an edge, the smaller restricted eigenvalue is
+less than the degree. -/
+theorem IsSRGWith.srgEigenvalueS_lt (h : G.IsSRGWith n k ℓ μ) (hbot : G ≠ ⊥) :
+    srgEigenvalueS k ℓ μ < k := by
+  have hℓk : (ℓ : ℝ) + 1 ≤ k := by exact_mod_cast h.lt_of_ne_bot hbot
+  rw [srgEigenvalueS_def]
+  linarith [Real.sqrt_nonneg (srgDiscriminant k ℓ μ), Nat.cast_nonneg (α := ℝ) μ,
+    Nat.cast_nonneg (α := ℝ) k]
+
 /-- In a strongly regular graph with an edge and `0 < μ`, the larger restricted eigenvalue `r` is
 less than the degree `k`. -/
 theorem IsSRGWith.srgEigenvalueR_lt (h : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (hbot : G ≠ ⊥) :

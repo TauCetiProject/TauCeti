@@ -119,6 +119,11 @@ is identically `1` on an infinite extension. -/
 noncomputable def normGroup [_hfin : Module.Finite K L] : Subgroup Kˣ :=
   (Algebra.normUnits K : Lˣ →* Kˣ).range
 
+/-- The norm group is the range of the norm on units. -/
+theorem normGroup_def [Module.Finite K L] :
+    normGroup K L = (Algebra.normUnits K : Lˣ →* Kˣ).range :=
+  (rfl)
+
 variable {K L} in
 /-- An element of `Kˣ` lies in the norm group exactly when it is the norm of a unit of `L`. -/
 @[simp]

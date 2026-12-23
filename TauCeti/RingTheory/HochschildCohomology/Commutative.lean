@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.LinearAlgebra.Multilinear.ScalarTower
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
@@ -43,6 +44,8 @@ and in which the Hochschild–Kostant–Rosenberg theorem identifies `HHⁿ(R, M
   `k → R` recovers the Hochschild cochain complex over `k`.
 * `TauCeti.hochschildCommBimoduleCohomologyRestrictScalarsIso`: restricting scalars along `k → R`
   recovers Hochschild cohomology over `k`.
+* `Derivation.hochschildCommCocycle`: the Hochschild `1`-cocycle of a derivation `R → M` into an
+  `R`-module, viewed as a symmetric bimodule.
 
 ## Main results
 
@@ -279,5 +282,35 @@ theorem hochschildCommBimoduleCohomologyRestrictScalarsIso_hom_homologyπ {n : �
   have hw : K.iCycles n w = x := by simp [w]
   rw [hochschildBimoduleCohomology.mk_eq_homologyπ k R M _ w (by rw [hw, hψ])]
   exact HomologicalComplex.homologyMap_restrictScalars_homologyπ _ _ _ n z w hw
+
+section Derivation
+
+variable {k R M} [IsCentralScalar R M]
+
+/-- The Hochschild `1`-cocycle of a `k`-linear derivation `D : R → M` into an `R`-module, viewed
+as a symmetric bimodule, as a cycle of the Hochschild cochain complex of `R`-modules. -/
+noncomputable def _root_.Derivation.hochschildCommCocycle (D : Derivation k R M) :
+    (hochschildCommBimoduleCochainComplex k R M).cycles 1 :=
+  (hochschildCommBimoduleCochainComplex k R M).moduleCatCyclesMk
+    ((hochschildCommBimoduleCochainComplexXIso k R M 1).inv
+      (MultilinearMap.ofSubsingleton (RingHom.id k) R M 0 D.toLinearMap)) 2 (by simp) <| by
+    refine (hochschildCommBimoduleCochainComplex_X_ext_iff).2 ?_
+    rw [hochschildCommBimoduleCochainComplex_d_apply, Iso.inv_hom_id_apply, map_zero,
+      hochschildBimoduleCoboundary_ofSubsingleton_eq_zero_iff]
+    intro x y
+    simp [D.leibniz, op_smul_eq_smul]
+
+/-- The underlying cochain of the Hochschild `1`-cocycle of a derivation `D` is `D`, as a
+multilinear map in one variable. -/
+@[simp]
+theorem hochschildCommBimoduleCochainComplexXIso_hom_iCycles_hochschildCommCocycle
+    (D : Derivation k R M) :
+    (hochschildCommBimoduleCochainComplexXIso k R M 1).hom
+        ((hochschildCommBimoduleCochainComplex k R M).iCycles 1 D.hochschildCommCocycle) =
+      MultilinearMap.ofSubsingleton (RingHom.id k) R M 0 D.toLinearMap := by
+  rw [Derivation.hochschildCommCocycle, HomologicalComplex.iCycles_moduleCatCyclesMk,
+    Iso.inv_hom_id_apply]
+
+end Derivation
 
 end TauCeti

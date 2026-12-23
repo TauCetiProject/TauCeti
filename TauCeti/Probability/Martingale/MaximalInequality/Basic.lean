@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 public import TauCeti.Probability.Process.RunningMax
 
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 
 /-!
@@ -57,6 +58,9 @@ this is how the running maximum of an exponential martingale is shown to be inte
 * `MeasureTheory.Submartingale.aemeasurable_iSup_ofReal`,
   `MeasureTheory.Martingale.aemeasurable_iSup_eNorm`: almost everywhere measurability of the running
   supremum for right-continuous submartingales and martingales.
+* `MeasureTheory.Submartingale.aemeasurable_iSup_ofReal_of_isRightContinuous`,
+  `MeasureTheory.Martingale.aemeasurable_iSup_eNorm_of_isRightContinuous`: the same for the
+  supremum over all times.
 * `MeasureTheory.Submartingale.mul_measure_exists_le_lt_le_setIntegral`,
   `MeasureTheory.Submartingale.mul_measure_exists_le_lt_le_setIntegral_posPart`: the event-refined
   inequalities over all times `t ≤ T`, for right-continuous paths.
@@ -308,6 +312,15 @@ theorem aemeasurable_iSup_ofReal (hf : Submartingale f ℱ μ) {T : ι}
     AEMeasurable (fun ω ↦ ⨆ t ≤ T, ENNReal.ofReal (f t ω)) μ :=
   aemeasurable_iSup_le_ofReal
     (fun t ↦ ((hf.stronglyAdapted t).measurable.mono (ℱ.le t) le_rfl).aemeasurable) hcont
+
+/-- When the times form a second-countable linear order with its order topology, the supremum over
+all times of the positive part of a right-continuous submartingale is almost everywhere
+measurable. -/
+theorem aemeasurable_iSup_ofReal_of_isRightContinuous (hf : Submartingale f ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (f · ω)) :
+    AEMeasurable (fun ω ↦ ⨆ t, ENNReal.ofReal (f t ω)) μ :=
+  TauCeti.aemeasurable_iSup_of_forall_biSup_le fun _ ↦
+    hf.aemeasurable_iSup_ofReal (hcont.mono fun _ h t _ ↦ h t)
 
 /-- **Event-refined Doob inequality in continuous time.** Almost surely right-continuous paths
 allow all times before the terminal time, retaining the same strict crossing event in the
@@ -629,6 +642,15 @@ theorem aemeasurable_iSup_eNorm (hM : Martingale M ℱ μ) {T : ι}
     AEMeasurable (fun ω ↦ ⨆ t ≤ T, ‖M t ω‖ₑ) μ :=
   aemeasurable_iSup_le_eNorm
     (fun t _ ↦ ((hM.stronglyAdapted t).mono (ℱ.le t)).aestronglyMeasurable.eNorm) hcont
+
+omit [CompleteSpace E] [IsFiniteMeasure μ] in
+/-- When the times form a second-countable linear order with its order topology, the supremum over
+all times of the norm of a right-continuous martingale is almost everywhere measurable. -/
+theorem aemeasurable_iSup_eNorm_of_isRightContinuous (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) :
+    AEMeasurable (fun ω ↦ ⨆ t, ‖M t ω‖ₑ) μ :=
+  TauCeti.aemeasurable_iSup_of_forall_biSup_le fun _ ↦
+    hM.aemeasurable_iSup_eNorm (hcont.mono fun _ h t _ ↦ h t)
 
 /-- **Doob's weak maximal inequality for the norm of a martingale.** A terminal L¹
 bound controls the outer probability of a uniform path error. -/

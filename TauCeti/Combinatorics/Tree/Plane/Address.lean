@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.List.Lex
 public import Mathlib.Data.List.MinMax
 public import Mathlib.Order.Nat
@@ -23,6 +24,7 @@ words of positive integers: the root is `[]`, and the `j`-th child of the vertex
 * `TauCeti.PlaneTree.vertices`, the list of addresses of the vertices in depth-first order,
   together with `TauCeti.PlaneForest.verticesFrom` for a forest whose trees are numbered from a
   given index;
+* `TauCeti.TreeVertex`, the vertices of a plane tree as a type;
 * `TauCeti.PlaneTree.fringe?`, the fringe subtree rooted at an address (`none` off the vertices),
   and `TauCeti.PlaneTree.degreeAt`, the number of children of a vertex (`0` off the vertices);
 * `TauCeti.PlaneTree.graft`, which replaces the fringe subtree at a vertex by another tree;
@@ -100,6 +102,13 @@ theorem mem_verticesFrom {ts : PlaneForest α} {i : ℕ} {u : List ℕ} :
         simp only [List.getElem?_cons_zero, Option.mem_def, Option.some.injEq] at hs
         exact .inl ⟨v, hs ▸ hv, by simp⟩
       | succ k => exact .inr ⟨k, s, by simpa using hs, v, hv, by grind⟩
+
+/-- An address in a forest numbered from `i` is a nonempty word whose first letter is at least
+`i`. -/
+theorem exists_eq_cons_of_mem_verticesFrom {ts : PlaneForest α} {i : ℕ} {u : List ℕ}
+    (hu : u ∈ verticesFrom ts i) : ∃ k v, i ≤ k ∧ u = k :: v := by
+  obtain ⟨k, -, -, v, -, rfl⟩ := mem_verticesFrom.1 hu
+  exact ⟨i + k, v, Nat.le_add_right i k, rfl⟩
 
 /-- Dropping the first letter of each address of a forest gives the addresses of its trees,
 one tree after another. -/
@@ -495,7 +504,7 @@ theorem pairwise_lt_vertices (t : PlaneTree α) : t.vertices.Pairwise (· < ·) 
   | step a ts ih =>
     rw [vertices_node, List.pairwise_cons]
     refine ⟨fun u hu ↦ ?_, ?_⟩
-    · obtain ⟨k, -, -, v, -, rfl⟩ := PlaneForest.mem_verticesFrom.1 hu
+    · obtain ⟨k, v, -, rfl⟩ := PlaneForest.exists_eq_cons_of_mem_verticesFrom hu
       exact List.nil_lt_cons _ _
     · suffices ∀ i, (PlaneForest.verticesFrom ts i).Pairwise (· < ·) from this 1
       clear a
@@ -508,8 +517,8 @@ theorem pairwise_lt_vertices (t : PlaneTree α) : t.vertices.Pairwise (· < ·) 
           ih' (fun s hs ↦ ih s (by simp [hs])) _, ?_⟩
         intro u hu w hw
         obtain ⟨v, -, rfl⟩ := List.mem_map.1 hu
-        obtain ⟨k, -, -, x, -, rfl⟩ := PlaneForest.mem_verticesFrom.1 hw
-        exact List.cons_lt_cons_of_lt (by omega)
+        obtain ⟨k, x, hk, rfl⟩ := PlaneForest.exists_eq_cons_of_mem_verticesFrom hw
+        exact List.cons_lt_cons_of_lt hk
 
 /-- No address is listed twice. -/
 theorem nodup_vertices (t : PlaneTree α) : t.vertices.Nodup :=
@@ -605,6 +614,31 @@ theorem graft_eq_self_of_notMem {t : PlaneTree α} {u : List ℕ} (h : u ∉ t.v
       rw [graft_node_succ_cons, List.modify_eq_self_of_getElem? fun t' ht ↦
         ih fun hu ↦ h (succ_cons_mem_vertices_node.2 ⟨t', ht, hu⟩)]
 
+/-- After grafting `s` at a vertex `u`, the degrees at the addresses extending `u` are those of `s`,
+and the degrees at the other addresses are unchanged. -/
+theorem degreeAt_graft {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) (s : PlaneTree α)
+    (v : List ℕ) :
+    (t.graft u s).degreeAt v =
+      if u <+: v then s.degreeAt (v.drop u.length) else t.degreeAt v := by
+  induction u generalizing t v with
+  | nil => simp
+  | cons j u ih =>
+    obtain ⟨a, ts⟩ := t
+    cases j with
+    | zero => exact absurd hu (zero_cons_notMem_vertices _ _)
+    | succ j =>
+      obtain ⟨t', ht', hu'⟩ := succ_cons_mem_vertices_node.1 hu
+      rw [Option.mem_def] at ht'
+      rcases v with _ | ⟨_ | i, v⟩
+      · simp
+      · simp
+      · rw [graft_node_succ_cons, degreeAt_node_succ_cons, degreeAt_node_succ_cons,
+          List.getElem?_modify]
+        by_cases hij : j = i
+        · subst hij
+          simp [ht', ih hu']
+        · simp [hij]
+
 /-- Grafting `s` in place of the fringe subtree `r` at `u` changes the number of vertices by
 `|s| - |r|`. -/
 theorem size_graft_add_size {t r : PlaneTree α} {u : List ℕ} (h : t.fringe? u = some r)
@@ -636,6 +670,20 @@ theorem size_graft_add_one {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.verti
   simpa using size_graft_add_size hr s
 
 end PlaneTree
+
+/-- The vertices of a plane tree, as Ulam–Harris addresses. -/
+abbrev TreeVertex (t : PlaneTree α) : Type :=
+  {u : List ℕ // u ∈ t.vertices}
+
+/-- The root `[]`, as a vertex. -/
+instance (t : PlaneTree α) : Inhabited (TreeVertex t) :=
+  ⟨⟨[], t.nil_mem_vertices⟩⟩
+
+/-- A plane tree has `t.size` vertices. -/
+@[simp]
+theorem card_treeVertex (t : PlaneTree α) : Fintype.card (TreeVertex t) = t.size := by
+  rw [← t.length_vertices, ← List.toFinset_card_of_nodup t.nodup_vertices]
+  exact Fintype.card_of_subtype _ fun _ ↦ List.mem_toFinset
 
 namespace PlaneForest
 
