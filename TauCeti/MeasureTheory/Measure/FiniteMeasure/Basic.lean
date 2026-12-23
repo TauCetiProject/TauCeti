@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import Mathlib.MeasureTheory.Measure.Portmanteau
 import Mathlib.MeasureTheory.SetAlgebra
 import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 import Mathlib.Analysis.RCLike.Lemmas
@@ -32,9 +33,12 @@ continuous curve of finite measures when `u` is bounded continuous and uniformly
 * `MeasureTheory.Measure.measureReal_finset_eq_zero`
 * `MeasureTheory.FiniteMeasure.tendsto_integral_of_tendstoUniformly`: narrow convergence against
   uniformly convergent `RCLike`-valued integrands.
-* `MeasureTheory.FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall`: the same for
-  measures carried by a closed ball of a proper normed space, against `RCLike`-valued integrands
-  that are only continuous, and converge uniformly, on the ball.
+* `MeasureTheory.FiniteMeasure.measure_compl_eq_zero_of_tendsto`: if a weakly convergent family
+  of finite measures is eventually carried by a closed set, so is its limit.
+* `MeasureTheory.FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall`: narrow
+  convergence against `RCLike`-valued integrands for measures eventually carried by a closed ball of
+  a proper real seminormed space, when the integrands are only continuous, and converge uniformly,
+  on that ball.
 
 ## Implementation
 
@@ -161,54 +165,70 @@ theorem FiniteMeasure.tendsto_integral_of_tendstoUniformly [TopologicalSpace α]
     div_lt_iff₀ hK]
   exact mul_lt_mul_of_pos_left hmi hε
 
+/-- If a weakly convergent filter of finite measures is eventually carried by a closed set `K`,
+then the limit measure is also carried by `K`. -/
+theorem FiniteMeasure.measure_compl_eq_zero_of_tendsto {X ι : Type*} [MeasurableSpace X]
+    [TopologicalSpace X] [OpensMeasurableSpace X] [HasOuterApproxClosed X] {l : Filter ι}
+    [l.NeBot] {μs : ι → FiniteMeasure X} {μ : FiniteMeasure X} {K : Set X} (hK : IsClosed K)
+    (hμs : ∀ᶠ i in l, (μs i : Measure X) Kᶜ = 0) (hlim : Tendsto μs l (𝓝 μ)) :
+    (μ : Measure X) Kᶜ = 0 := by
+  have hmass : Tendsto (fun i ↦ (μs i : Measure X) K) l (𝓝 ((μ : Measure X) univ)) := by
+    have h : Tendsto (fun i ↦ (μs i : Measure X) univ) l (𝓝 ((μ : Measure X) univ)) := by
+      simpa only [Function.comp_def, ennreal_mass] using
+        (ENNReal.continuous_coe.tendsto _).comp hlim.mass
+    exact h.congr' (hμs.mono fun _ hi ↦ (measure_of_measure_compl_eq_zero hi).symm)
+  rw [measure_compl hK.measurableSet (measure_ne_top _ _), tsub_eq_zero_iff_le,
+    ← hmass.limsup_eq]
+  exact limsup_measure_closed_le_of_tendsto hlim hK
+
 /-- **Narrow convergence of measures carried by a closed ball.** Let finite measures `μs i` on a
-proper real normed space converge narrowly to `μ`, all carried by the closed ball `closedBall 0 r`.
-If functions `fs i`, continuous on that ball, converge uniformly on it to a function `f` continuous
-on it, then `∫ fs i dμs i` converges to `∫ f dμ`. Nothing is assumed off the ball: there `fs i`
-and `f` may be unbounded or discontinuous. -/
+proper real seminormed space converge narrowly to `μ` and eventually be carried by the closed ball
+`closedBall x₀ r`. If functions `fs i`, eventually continuous on that ball, converge uniformly on it
+to a function `f`, then `∫ fs i dμs i` converges to `∫ f dμ`. Nothing is assumed off the ball: there
+`fs i` and `f` may be unbounded or discontinuous. -/
 theorem FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall {E 𝕜 ι : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E] [MeasurableSpace E] [BorelSpace E]
-    [RCLike 𝕜] {l : Filter ι} {μs : ι → FiniteMeasure E} {μ : FiniteMeasure E}
-    (hμ : Tendsto μs l (𝓝 μ)) {r : ℝ}
-    (hμsr : ∀ᶠ i in l, (μs i : Measure E) (Metric.closedBall 0 r)ᶜ = 0)
-    (hμr : (μ : Measure E) (Metric.closedBall 0 r)ᶜ = 0) {fs : ι → E → 𝕜} {f : E → 𝕜}
-    (hfs : ∀ i, ContinuousOn (fs i) (Metric.closedBall 0 r))
-    (hf : ContinuousOn f (Metric.closedBall 0 r))
-    (hfsf : TendstoUniformlyOn fs f l (Metric.closedBall 0 r)) :
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] [RCLike 𝕜] {l : Filter ι} {μs : ι → FiniteMeasure E}
+    {μ : FiniteMeasure E} (hμ : Tendsto μs l (𝓝 μ)) {x₀ : E} {r : ℝ}
+    (hμsr : ∀ᶠ i in l, (μs i : Measure E) (Metric.closedBall x₀ r)ᶜ = 0)
+    {fs : ι → E → 𝕜} {f : E → 𝕜}
+    (hfs : ∀ᶠ i in l, ContinuousOn (fs i) (Metric.closedBall x₀ r))
+    (hfsf : TendstoUniformlyOn fs f l (Metric.closedBall x₀ r)) :
     Tendsto (fun i ↦ ∫ x, fs i x ∂(μs i : Measure E)) l (𝓝 (∫ x, f x ∂(μ : Measure E))) := by
-  have hae {ν : Measure E} (hν : ν (Metric.closedBall 0 r)ᶜ = 0) :
-      ∀ᵐ x ∂ν, x ∈ Metric.closedBall 0 r :=
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hf : ContinuousOn f (Metric.closedBall x₀ r) := hfsf.continuousOn hfs.frequently
+  have hμr := FiniteMeasure.measure_compl_eq_zero_of_tendsto Metric.isClosed_closedBall hμsr hμ
+  have hae {ν : Measure E} (hν : ν (Metric.closedBall x₀ r)ᶜ = 0) :
+      ∀ᵐ x ∂ν, x ∈ Metric.closedBall x₀ r :=
     mem_ae_iff.2 hν
   rcases lt_or_ge r 0 with hr | hr
-  · have h0 {ν : Measure E} (hν : ν (Metric.closedBall 0 r)ᶜ = 0) : ν = 0 := by
+  · have h0 {ν : Measure E} (hν : ν (Metric.closedBall x₀ r)ᶜ = 0) : ν = 0 := by
       rwa [Metric.closedBall_eq_empty.2 hr, compl_empty, Measure.measure_univ_eq_zero] at hν
     rw [h0 hμr, integral_zero_measure]
     exact tendsto_const_nhds.congr' (hμsr.mono fun i hi ↦ by simp [h0 hi])
   -- On measures carried by the ball, `fs i` and `f` may be replaced by their compositions with the
   -- radial retraction `ρ` onto the ball. These converge uniformly on all of `E`, to the bounded
   -- continuous function `f ∘ ρ`, so `FiniteMeasure.tendsto_integral_of_tendstoUniformly` applies.
-  have hmem := TauCeti.radialRetraction_mem_closedBall (E := E) hr
-  have hρ : Continuous (TauCeti.radialRetraction r : E → E) :=
-    (TauCeti.lipschitzWith_radialRetraction hr).continuous
-  have hρeq {ν : Measure E} (hν : ν (Metric.closedBall 0 r)ᶜ = 0) (g : E → 𝕜) :
-      ∫ x, g (TauCeti.radialRetraction r x) ∂ν = ∫ x, g x ∂ν :=
-    integral_congr_ae ((hae hν).mono fun x hx ↦ by
-      simp [TauCeti.radialRetraction_of_norm_le (mem_closedBall_zero_iff.1 hx)])
-  obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : E) r).exists_bound_of_continuousOn hf
+  have hmem := TauCeti.centeredRadialRetraction_mem_closedBall (x₀ := x₀) hr
+  have hρ : Continuous (TauCeti.centeredRadialRetraction x₀ r) :=
+    (TauCeti.lipschitzWith_centeredRadialRetraction hr).continuous
+  have hρeq {ν : Measure E} (hν : ν (Metric.closedBall x₀ r)ᶜ = 0) {g : E → 𝕜}
+      (hg : ContinuousOn g (Metric.closedBall x₀ r)) :
+      ∫ x, g (TauCeti.centeredRadialRetraction x₀ r x) ∂ν = ∫ x, g x ∂ν :=
+    integral_congr_ae ((hae hν).mono fun x hx ↦ hg.eqOn_comp_centeredRadialRetraction hx)
+  obtain ⟨C, hC⟩ := (isCompact_closedBall x₀ r).exists_bound_of_continuousOn hf
   let G : E →ᵇ 𝕜 := BoundedContinuousFunction.mkOfBound
-    ⟨f ∘ TauCeti.radialRetraction r, hf.comp_continuous hρ hmem⟩ (2 * C) fun x y ↦ by
+    ⟨f ∘ TauCeti.centeredRadialRetraction x₀ r, hf.comp_continuous hρ hmem⟩ (2 * C) fun x y ↦ by
       have hx := hC _ (hmem x)
       have hy := hC _ (hmem y)
-      calc dist (f (TauCeti.radialRetraction r x)) (f (TauCeti.radialRetraction r y))
-          ≤ ‖f (TauCeti.radialRetraction r x)‖ + ‖f (TauCeti.radialRetraction r y)‖ :=
-            dist_le_norm_add_norm _ _
-        _ ≤ 2 * C := by linarith
+      exact (dist_le_norm_add_norm _ _).trans ((add_le_add hx hy).trans_eq (two_mul C).symm)
   have hlim := FiniteMeasure.tendsto_integral_of_tendstoUniformly hμ (f := G)
-    (fs := fun i ↦ fs i ∘ TauCeti.radialRetraction r)
+    (fs := fun i ↦ fs i ∘ TauCeti.centeredRadialRetraction x₀ r)
     (fun u hu ↦ (hfsf u hu).mono fun i hi x ↦ hi _ (hmem x))
-    (Eventually.of_forall fun i ↦ ((hfs i).comp_continuous hρ hmem).aestronglyMeasurable)
-  rw [← hρeq hμr f]
-  exact (tendsto_congr' (hμsr.mono fun i hi ↦ hρeq hi (fs i))).1 hlim
+    (hfs.mono fun i hi ↦ (hi.comp_continuous hρ hmem).aestronglyMeasurable)
+  rw [← hρeq hμr hf]
+  exact (tendsto_congr' (hμsr.mp (hfs.mono fun i hi h ↦ hρeq h hi))).1 hlim
 
 end NarrowConvergence
 

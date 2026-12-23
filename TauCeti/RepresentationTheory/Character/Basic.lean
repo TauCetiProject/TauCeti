@@ -64,6 +64,17 @@ For a right action of a group `H`, written as a representation of `Hᵐᵒᵖ`, 
 invariants of a subgroup `S` whose order is finite and nonzero in the field is the average
 `|S|⁻¹ ∑_{u ∈ S} tr(u)` of the character over `S`
 (`Representation.natCast_finrank_invariants_comp_op_subtype`).
+
+Over a field of characteristic zero, a finite-dimensional representation of a finite group whose
+character sums to `0` has norm `∑ g, σ g = 0`
+(`Representation.norm_eq_zero_of_sum_character_eq_zero`). Applied to `Hom(W, V)`, this shows that
+the character sum `∑ g, χ_τ(g⁻¹) • ρ g` of `τ` acting in a finite-dimensional `ρ` vanishes exactly
+when the characters are orthogonal (`Representation.sum_character_inv_smul_eq_zero_iff`), as in
+`New.IsChar.asAlgebraHom_groupAlgElem_eq_zero_iff` in
+`src/Lib/General/Groups/CharacterTheory.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), which proves
+it with a tensor product.
 -/
 
 public section
@@ -295,5 +306,58 @@ theorem natCast_finrank_invariants_comp_op_subtype {K M : Type*} [Field K] [AddC
   rw [← card_inv_mul_sum_char_eq_finrank, hS', finsum_eq_sum_of_fintype, character_comp]
   congr 1
   exact (Fintype.sum_equiv MulOpposite.opEquiv _ _ fun _ ↦ rfl).symm
+
+section CharZero
+
+variable {k : Type u} {G : Type v} {V : Type w} {W : Type*} [Field k] [CharZero k] [Group G]
+  [Fintype G] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+
+open Module in
+/-- **A character with vanishing sum has vanishing norm.** Over a field of characteristic zero, if
+the character of a finite-dimensional representation `σ` of a finite group sums to `0`, then `σ`
+has no invariants, so its norm `∑ g, σ g` is `0`. -/
+theorem norm_eq_zero_of_sum_character_eq_zero [FiniteDimensional k V]
+    (σ : Representation k G V) (h : ∑ g, σ.character g = 0) : σ.norm = 0 := by
+  let : Invertible (Nat.card G : k) := invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
+  have hd := σ.card_inv_mul_sum_char_eq_finrank
+  rw [h, mul_zero, eq_comm, Nat.cast_eq_zero] at hd
+  have hbot : σ.invariants = ⊥ := Submodule.finrank_eq_zero.mp hd
+  ext v
+  have hv : σ.norm v ∈ σ.invariants := fun g ↦ σ.self_norm_apply g v
+  simpa [hbot] using hv
+
+/-- **The character sum vanishes iff the characters are orthogonal.** Over a field of
+characteristic zero, for a finite-dimensional representation `ρ` of a finite group, the character
+sum `∑ g, χ_τ(g⁻¹) • ρ g` of `τ` acting in `ρ` vanishes exactly when
+`∑ g, χ_τ(g⁻¹) χ_ρ(g) = 0`. The representation `τ` need not be finite-dimensional; if it is not,
+its character is `0` and both sides hold. -/
+theorem sum_character_inv_smul_eq_zero_iff [FiniteDimensional k V] (ρ : Representation k G V)
+    (τ : Representation k G W) :
+    ∑ g, τ.character g⁻¹ • ρ g = 0 ↔ ∑ g, τ.character g⁻¹ * ρ.character g = 0 := by
+  refine ⟨fun h ↦ ?_, fun hpair ↦ ?_⟩
+  · simpa [map_sum, map_smul, character] using congrArg (LinearMap.trace k V) h
+  by_cases hW : FiniteDimensional k W
+  swap
+  · simp [τ.character_eq_zero_of_not_finite hW]
+  -- `Hom(W, V)` has character `g ↦ χ_τ(g⁻¹) χ_ρ(g)`, so its norm vanishes.
+  let σ : Representation k G (W →ₗ[k] V) := linHom τ ρ
+  have hnorm (f : W →ₗ[k] V) : ∑ g, σ g f = 0 := by
+    simpa [norm, LinearMap.sum_apply] using LinearMap.congr_fun
+      (norm_eq_zero_of_sum_character_eq_zero σ (by simpa only [σ, character_linHom] using hpair)) f
+  -- Contracting that sum against a basis of `W` gives the character sum.
+  let b := Module.finBasis k W
+  ext v
+  have htr (g : G) : τ.character g⁻¹ = ∑ i, b.coord i (τ g⁻¹ (b i)) := by
+    rw [character, LinearMap.trace_eq_matrix_trace k b, Matrix.trace]
+    simp [LinearMap.toMatrix_apply]
+  calc (∑ g, τ.character g⁻¹ • ρ g) v
+      = ∑ i, (∑ g, σ g ((b.coord i).smulRight v)) (b i) := by
+        simp only [LinearMap.sum_apply, LinearMap.smul_apply, htr, Finset.sum_smul]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun g _ ↦ ?_
+        simp [σ, linHom_apply]
+    _ = 0 := by simp [hnorm]
+
+end CharZero
 
 end Representation
