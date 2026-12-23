@@ -47,8 +47,9 @@ theorem isLocallyHomogeneous_units_iff [Module.Projective R M] (x : (CliffordAlg
           (x : CliffordAlgebra Q) = 0 := by
   set p := GradedAlgebra.proj (evenOdd Q)
   have hmem (i : ZMod 2) (z : CliffordAlgebra Q) : p i z ∈ evenOdd Q i := proj_mem _ i z
-  have hsum (z : CliffordAlgebra Q) : p 0 z + p 1 z = z :=
-    TauCeti.coe_decompose_zero_add_coe_decompose_one (evenOdd Q) z
+  have hsum (z : CliffordAlgebra Q) : p 0 z + p 1 z = z := by
+    simpa only [p, GradedAlgebra.proj_apply] using
+      TauCeti.coe_decompose_zero_add_coe_decompose_one (evenOdd Q) z
   rw [isLocallyHomogeneous_iff]
   constructor
   · rintro ⟨e, -, h0, h1⟩ f

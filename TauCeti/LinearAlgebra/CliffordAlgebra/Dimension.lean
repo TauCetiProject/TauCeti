@@ -141,7 +141,8 @@ instance instFree [Module.Free R M] : Module.Free R (CliffordAlgebra Q) := by
 ring: it is a retract of the Clifford algebra of a form on a free module. -/
 instance instProjective [Module.Projective R M] : Module.Projective R (CliffordAlgebra Q) := by
   obtain ⟨Q', i, s, h⟩ := exists_map_comp_map_eq_id_of_projective Q
-  exact .of_split (map i).toLinearMap (map s).toLinearMap (congrArg AlgHom.toLinearMap h)
+  exact .of_split (map i).toLinearMap (map s).toLinearMap
+    (by rw [← AlgHom.comp_toLinearMap, h, AlgHom.toLinearMap_id])
 
 /-- The Clifford algebra of a finite module is a finite module, over every commutative ring. -/
 instance instFinite [Module.Finite R M] : Module.Finite R (CliffordAlgebra Q) := by

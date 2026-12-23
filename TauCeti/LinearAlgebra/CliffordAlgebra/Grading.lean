@@ -136,8 +136,9 @@ theorem mem_even_iff_proj_evenOdd_one_eq_zero {x : CliffordAlgebra Q} :
     x ∈ even Q ↔ GradedAlgebra.proj (evenOdd Q) 1 x = 0 := by
   rw [← Subalgebra.mem_toSubmodule, even_toSubmodule]
   refine ⟨fun hx ↦ TauCeti.GradedAlgebra.proj_of_mem_ne hx (by decide), fun hx ↦ ?_⟩
-  have hsum : GradedAlgebra.proj (evenOdd Q) 0 x + GradedAlgebra.proj (evenOdd Q) 1 x = x :=
-    TauCeti.coe_decompose_zero_add_coe_decompose_one (evenOdd Q) x
+  have hsum : GradedAlgebra.proj (evenOdd Q) 0 x + GradedAlgebra.proj (evenOdd Q) 1 x = x := by
+    simpa only [GradedAlgebra.proj_apply] using
+      TauCeti.coe_decompose_zero_add_coe_decompose_one (evenOdd Q) x
   rw [← hsum, hx, add_zero]
   exact TauCeti.GradedAlgebra.proj_mem _ 0 x
 
