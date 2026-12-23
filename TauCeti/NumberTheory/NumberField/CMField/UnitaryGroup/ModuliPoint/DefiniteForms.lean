@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.FiniteAdeleRing.Regular
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint.CountTerm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint.Neat
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Pair
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.Finite
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint.FiniteClasses
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 
 /-!
@@ -27,10 +27,10 @@ of `Φ`. The **definite forms** of level `𝔑` with values in `ξ` are the func
 
 Unitary similitudes preserve definite frames, so the Hecke ring `𝕋` of the pair `(K(𝔑), GU⁺)` acts
 on the definite forms by right translation. At a neat level `GL_n(E)` acts freely on the cosets
-`x K(𝔑)` of definite frames, and these form finitely many classes `x_c`; so the space is
-finite-dimensional and the trace of `f ∈ 𝕋` is `∑_c ∑_z f(x_c⁻¹ z x_c) tr ξ(z)`. For a regular `f`,
-this is the sum of the definite count terms (`TauCeti.countTerm` with `ℓ = 1`) over the orbits of
-marked triples, for any weight `ω` with `tr ξ(y⁻¹) = ∑_μ ω(char y, μ)`.
+`x K(𝔑)` of definite frames, and these form finitely many classes `x_c` (at every nonzero level);
+so the space is finite-dimensional and the trace of `f ∈ 𝕋` is `∑_c ∑_z f(x_c⁻¹ z x_c) tr ξ(z)`.
+For a regular `f`, this is the sum of the definite count terms (`TauCeti.countTerm` with `ℓ = 1`)
+over the orbits of marked triples, for any weight `ω` with `tr ξ(y⁻¹) = ∑_μ ω(char y, μ)`.
 
 ## Main definitions
 
@@ -41,8 +41,9 @@ marked triples, for any weight `ω` with `tr ξ(y⁻¹) = ∑_μ ω(char y, μ)`
 
 ## Main results
 
-* `TauCeti.IsNeatLevel.finite_definiteClass`: there are finitely many definite classes.
-* `TauCeti.IsNeatLevel.finite_definiteForms`: the space is finite-dimensional.
+* `TauCeti.finite_definiteClass`: there are finitely many definite classes, at a nonzero level.
+* `TauCeti.moduleFinite_definiteForms`: the space is finitely generated, at a nonzero level, when
+  the coefficients are noetherian.
 * `TauCeti.IsNeatLevel.trace_definiteForms_eq_finsum`: the trace formula.
 * `TauCeti.IsNeatLevel.finite_support_countTerm_one`: finitely many orbits of marked triples have a
   nonzero definite count term.
@@ -57,8 +58,9 @@ marked triples, for any weight `ω` with `tr ξ(y⁻¹) = ∑_μ ω(char y, μ)`
   `New.Variety.trace_definiteForms_eq_finsum_definiteClass`,
   `New.Variety.finite_support_countTerm_definite`,
   `New.Variety.trace_definiteForms_eq_finsum_countTerm`); Apache 2.0, Copyright 2026 Anthropic, PBC,
-  descended from https://github.com/lsernau/grh-lean. Here the coefficients are any field, and the
-  Hecke algebra is Tau Ceti's Hecke ring of the pair `(K(𝔑), GU⁺)`.
+  descended from https://github.com/lsernau/grh-lean. Here the coefficients are any commutative
+  ring (a field for the traces), and the Hecke algebra is Tau Ceti's Hecke ring of the pair
+  `(K(𝔑), GU⁺)`.
 -/
 
 public section
@@ -78,17 +80,6 @@ section Forms
 
 variable {A W : Type*} [CommRing A] [AddCommGroup W] [Module A W] (𝔑 : Ideal (𝓞 E))
   (ξ : Representation A (GL n E) W)
-
-/-- Being a definite frame is unchanged by `GL_n(E)` on the left and `GU` on the right. -/
-theorem isSignedFrame_one_map_mul_mul_iff {Φ : CMType E} {φ₀ : Φ} (z : GL n E) {x g : GL n 𝔸ᶠ[E]}
-    (hg : g ∈ unitarySimilitudes E n) :
-    IsSignedFrame Φ φ₀ (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * x * g) 1 ↔
-      IsSignedFrame Φ φ₀ x 1 := by
-  rw [mul_assoc]
-  have h₁ := isSignedFrame_mul_iff (Φ := Φ) (φ₀ := φ₀) (x := x * g) (J := 1) z (one_mem _)
-  have h₂ := isSignedFrame_mul_iff (Φ := Φ) (φ₀ := φ₀) (x := x) (J := 1) 1 hg
-  simp only [mul_one, map_one, one_mul, smul_one] at h₁ h₂
-  rw [← h₁, h₂]
 
 /-- The **definite forms** of level `𝔑` with values in `ξ`: the functions
 `ψ : GL_n(𝔸_f) → W` with `ψ(z x) = ξ(z) ψ(x)` for `z ∈ GL_n(E)`, right invariant under `K(𝔑)`, with
@@ -110,7 +101,8 @@ def definiteForms : Submodule
       simpa using (isSignedFrame_one_map_mul_mul_iff 1 (unitarySimilitudesPlus_le hq)).1
         (by simpa using h)
     · have hle := similitudePrincipalLevel_le_unitarySimilitudesPlus (n := n) 𝔑
-      rw [HeckeCosetModule.toFunction_of_notMem hle hle f hq, zero_smul]
+      rw [HeckeCosetModule.toFunction_apply,
+        HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_notMem hle hle f hq, zero_smul]
 
 variable {Φ φ₀ 𝔑 ξ}
 
@@ -129,8 +121,16 @@ def definiteForms.toFun : definiteForms Φ φ₀ 𝔑 ξ →ₗ[A] GL n 𝔸ᶠ[
   (coindV _ ξ).subtype ∘ₗ (invariants _).subtype ∘ₗ
     (definiteForms Φ φ₀ 𝔑 ξ).subtype.restrictScalars A
 
+/-- The value of a definite form at `x`. -/
+@[simp]
+theorem definiteForms.toFun_apply (ψ : definiteForms Φ φ₀ 𝔑 ξ) (x : GL n 𝔸ᶠ[E]) :
+    definiteForms.toFun Φ φ₀ 𝔑 ξ ψ x =
+      (ψ.val : coindV (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E])) ξ) x :=
+  (rfl)
+
 theorem definiteForms.toFun_injective : Function.Injective (definiteForms.toFun Φ φ₀ 𝔑 ξ) :=
-  Subtype.val_injective.comp (Subtype.val_injective.comp Subtype.val_injective)
+  fun ψ ψ' h ↦ Subtype.ext <| Subtype.ext <| Subtype.ext <| funext fun x ↦ by
+    simpa only [toFun_apply] using congrFun h x
 
 /-- The functions that are definite forms. -/
 theorem definiteForms.mem_range_toFun_iff {F : GL n 𝔸ᶠ[E] → W} :
@@ -140,10 +140,22 @@ theorem definiteForms.mem_range_toFun_iff {F : GL n 𝔸ᶠ[E] → W} :
           ∀ g, ∀ k ∈ similitudePrincipalLevel E n 𝔑, F (g * k) = F g := by
   constructor
   · rintro ⟨ψ, rfl⟩
-    exact ⟨ψ.val.val.property, ψ.property, fun g k hk ↦
-      congrFun (congrArg Subtype.val (ψ.val.property ⟨k, hk⟩)) g⟩
+    have h_fun : definiteForms.toFun Φ φ₀ 𝔑 ξ ψ =
+        (ψ.val : coindV (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E])) ξ) :=
+      funext (toFun_apply ψ)
+    refine ⟨?_, fun g hg ↦ ?_, fun g k hk ↦ ?_⟩
+    · rw [h_fun]
+      exact Subtype.property _
+    · rw [toFun_apply]
+      exact ψ.property g hg
+    · -- `ψ` is invariant under `k`, which acts by right translation
+      have h_inv := (mem_invariants _ _).1 ψ.val.property ⟨k, hk⟩
+      rw [toFun_apply, toFun_apply, ← coe_coind_apply]
+      exact congrArg (fun v : coindV _ ξ ↦ v g) h_inv
   · rintro ⟨h_equiv, h_zero, h_inv⟩
-    exact ⟨⟨⟨⟨F, h_equiv⟩, fun k ↦ Subtype.ext (funext fun g ↦ h_inv g k k.property)⟩, h_zero⟩, rfl⟩
+    refine ⟨⟨⟨⟨F, h_equiv⟩, (mem_invariants _ _).2 fun k ↦ Subtype.ext (funext fun g ↦ ?_)⟩,
+      h_zero⟩, funext fun x ↦ toFun_apply _ x⟩
+    exact (coe_coind_apply ..).trans (h_inv g k k.property)
 
 /-- The Hecke ring acts on definite forms by right translation:
 `(f • ψ)(x) = ∑_{g K(𝔑)} f(g) ψ(x g)`. -/
@@ -153,8 +165,9 @@ theorem definiteForms.toFun_smul
     definiteForms.toFun Φ φ₀ 𝔑 ξ (f • ψ) x =
       ∑ᶠ q : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑,
         f.toFunction q.out •
-          definiteForms.toFun Φ φ₀ 𝔑 ξ ψ (x * q.out) :=
-  HeckeCosetModule.coe_smul_invariants_coind_apply f ψ.val x
+          definiteForms.toFun Φ φ₀ 𝔑 ξ ψ (x * q.out) := by
+  rw [toFun_apply, Submodule.coe_smul, HeckeCosetModule.coe_smul_invariants_coind_apply]
+  simp only [toFun_apply]
 
 end Forms
 
@@ -176,6 +189,32 @@ private theorem map_mul_mul_mem_iff (z : GL n E) (x : GL n 𝔸ᶠ[E])
       x ∈ {x | ¬ IsSignedFrame Φ φ₀ x 1} :=
   not_congr (isSignedFrame_one_map_mul_mul_iff z (similitudePrincipalLevel_le 𝔑 hk))
 
+/-- At a nonzero level the definite frames form finitely many classes. -/
+private theorem finite_image_compl (h𝔑 : 𝔑 ≠ ⊥) :
+    (DoubleCoset.mk (GeneralLinearGroup.map (n := n) (algebraMap E 𝔸ᶠ[E])).range
+      (similitudePrincipalLevel E n 𝔑) '' {x | ¬ IsSignedFrame Φ φ₀ x 1}ᶜ).Finite := by
+  have h := finite_doubleCosetMk_image_setOf_isSignedFrame_one (Φ := Φ) (φ₀ := φ₀)
+    (FiniteAdeleRing.isOpen_principalLevel E n h𝔑)
+  rw [← similitudePrincipalLevel_def] at h
+  have h_compl : {x : GL n 𝔸ᶠ[E] | ¬ IsSignedFrame Φ φ₀ x 1}ᶜ = {x | IsSignedFrame Φ φ₀ x 1} :=
+    Set.ext fun _ ↦ not_not
+  rwa [h_compl]
+
+/-- **There are finitely many definite classes** at a nonzero level. -/
+theorem finite_definiteClass (h𝔑 : 𝔑 ≠ ⊥) : Finite (DefiniteClass Φ φ₀ n 𝔑) :=
+  ClassOff.finite (finite_image_compl h𝔑)
+
+/-- **The definite forms are finitely generated** at a nonzero level, for a representation `ξ` on
+a noetherian module; over a field, they are finite-dimensional when `ξ` is. -/
+theorem moduleFinite_definiteForms {A W : Type*} [CommRing A] [AddCommGroup W] [Module A W]
+    [IsNoetherian A W] (h𝔑 : 𝔑 ≠ ⊥) (ξ : Representation A (GL n E) W) :
+    Module.Finite A (definiteForms Φ φ₀ 𝔑 ξ) := by
+  have h_range (ψ : definiteForms Φ φ₀ 𝔑 ξ) :=
+    (definiteForms.mem_range_toFun_iff (Φ := Φ) (φ₀ := φ₀) (𝔑 := 𝔑) (ξ := ξ)).1 ⟨ψ, rfl⟩
+  have := isNoetherian_of_finite_image_compl (M := definiteForms Φ φ₀ 𝔑 ξ) (ρ := ξ)
+    (definiteForms.toFun Φ φ₀ 𝔑 ξ) definiteForms.toFun_injective h_range (finite_image_compl h𝔑)
+  exact Module.IsNoetherian.finite A _
+
 namespace IsNeatLevel
 
 variable (h𝔑 : IsNeatLevel Φ φ₀ n 𝔑)
@@ -187,36 +226,8 @@ private theorem eq_one_of_conj_mem (x : GL n 𝔸ᶠ[E]) (hx : x ∉ {x | ¬ IsS
       similitudePrincipalLevel E n 𝔑) : z = 1 :=
   (isNeatLevel_iff.1 h𝔑).2 (not_not.1 hx) hz (by rw [smul_one])
 
-/-- At a nonzero level the definite frames form finitely many classes. -/
-private theorem finite_image_compl :
-    (DoubleCoset.mk (GeneralLinearGroup.map (n := n) (algebraMap E 𝔸ᶠ[E])).range
-      (similitudePrincipalLevel E n 𝔑) '' {x | ¬ IsSignedFrame Φ φ₀ x 1}ᶜ).Finite := by
-  have h := finite_doubleCosetMk_image_setOf_isSignedFrame_one (Φ := Φ) (φ₀ := φ₀)
-    (FiniteAdeleRing.isOpen_principalLevel E n (isNeatLevel_iff.1 h𝔑).1)
-  rw [← similitudePrincipalLevel_def] at h
-  have h_compl : {x : GL n 𝔸ᶠ[E] | ¬ IsSignedFrame Φ φ₀ x 1}ᶜ = {x | IsSignedFrame Φ φ₀ x 1} :=
-    Set.ext fun _ ↦ not_not
-  rwa [h_compl]
-
-/-- **There are finitely many definite classes** at a neat level. -/
-theorem finite_definiteClass : Finite (DefiniteClass Φ φ₀ n 𝔑) :=
-  ClassOff.finite h𝔑.finite_image_compl
-
 variable {A W : Type*} [Field A] [AddCommGroup W] [Module A W] [Module.Finite A W]
   (ξ : Representation A (GL n E) W)
-
-/-- **The definite forms are finite-dimensional** at a neat level, for a finite-dimensional
-representation `ξ`. -/
-theorem finite_definiteForms : Module.Finite A (definiteForms Φ φ₀ 𝔑 ξ) := by
-  -- the group structure is stated through `A`: it is not found through the Hecke ring
-  let _ : AddCommGroup (definiteForms Φ φ₀ 𝔑 ξ) := Module.addCommMonoidToAddCommGroup A
-  have h_inj := definiteForms.toFun_injective (Φ := Φ) (φ₀ := φ₀) (𝔑 := 𝔑) (ξ := ξ)
-  have h_range (ψ : definiteForms Φ φ₀ 𝔑 ξ) :=
-    (definiteForms.mem_range_toFun_iff (Φ := Φ) (φ₀ := φ₀) (𝔑 := 𝔑) (ξ := ξ)).1 ⟨ψ, rfl⟩
-  have := isNoetherian_of_free (M := definiteForms Φ φ₀ 𝔑 ξ) (ρ := ξ)
-    (definiteForms.toFun Φ φ₀ 𝔑 ξ) h_inj h_range
-    map_mul_mul_mem_iff h𝔑.eq_one_of_conj_mem h𝔑.finite_image_compl
-  infer_instance
 
 /-- **The trace of the Hecke ring on definite forms**: at a neat level `𝔑`, the trace of `f` is
 `∑_c ∑_z f(x_c⁻¹ z x_c) tr ξ(z)`, summed over the definite classes `c`, with chosen representatives
@@ -235,8 +246,11 @@ theorem trace_definiteForms_eq_finsum
     definiteForms.mem_range_toFun_iff (Φ := Φ) (φ₀ := φ₀) (𝔑 := 𝔑) (ξ := ξ) (F := F)
   exact trace_eq_finsum_classOff (M := definiteForms Φ φ₀ 𝔑 ξ) (ρ := ξ)
     (definiteForms.toFun Φ φ₀ 𝔑 ξ) h_inj h_range map_mul_mul_mem_iff
-    h𝔑.eq_one_of_conj_mem h𝔑.finite_image_compl
-    (fun g _ hk ↦ f.toFunction_mul_right g hk) f.finite_support_toFunction_out
+    h𝔑.eq_one_of_conj_mem (finite_image_compl (isNeatLevel_iff.1 h𝔑).1)
+    (fun g _ hk ↦ f.toFunction_mul_right g hk) (by
+      simpa only [← HeckeCosetModule.toFunction_apply] using
+        HeckeCosetModule.finite_support_sum_mul_indicator_doubleCoset_on_quotient f
+          fun _ _ ↦ inferInstance)
     fun ψ x ↦ definiteForms.toFun_smul f ψ x
 
 end IsNeatLevel
@@ -269,7 +283,9 @@ private theorem countTerm_one_mk (x : GL n 𝔸ᶠ[E]) (y : GL n E) (μ : n) :
           ω (y : Matrix n n E).charpoly μ
       else 0 :=
   countTerm_mk (similitudePrincipalLevel_le 𝔑) (fun _ _ _ ↦ (smul_one _).symm)
-    (fun _ hk g ↦ f.toFunction_mul_mul (inv_mem hk) hk g)
+    (fun _ hk g ↦ by
+      rw [HeckeCosetModule.toFunction_apply, HeckeCosetModule.toFunction_apply,
+        HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_mul_mul f (inv_mem hk) hk g])
     ω x y μ
 
 /-- The definite count term of the orbit of `(x_c K(𝔑), z⁻¹, μ)`. -/
@@ -334,14 +350,19 @@ level. -/
 theorem finite_support_countTerm_one :
     (Function.support (countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑) (fun _ _ ↦ 1)
       f.toFunction ω)).Finite := by
-  have := h𝔑.finite_definiteClass
+  have := finite_definiteClass (Φ := Φ) (φ₀ := φ₀) (n := n) (isNeatLevel_iff.1 h𝔑).1
+  have h_fin : (Function.support fun q : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑 ↦
+      f.toFunction q.out).Finite := by
+    simpa only [← HeckeCosetModule.toFunction_apply] using
+      HeckeCosetModule.finite_support_sum_mul_indicator_doubleCoset_on_quotient f
+        fun _ _ ↦ inferInstance
   -- for each class `c` the cosets `x_c⁻¹ ι(z) x_c K` are distinct
   have h_fibre (c : DefiniteClass Φ φ₀ n 𝔑) : {z : GL n E | f.toFunction
       (c.val.out⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * c.val.out) ≠ 0}.Finite := by
     refine Set.Finite.of_finite_image (f := fun z ↦ ((c.val.out⁻¹ *
       GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * c.val.out : GL n 𝔸ᶠ[E]) :
         GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑))
-      (f.finite_support_toFunction_out.subset ?_) fun z _ z' _ h ↦ ?_
+      (h_fin.subset ?_) fun z _ z' _ h ↦ ?_
     · rintro _ ⟨z, hz, rfl⟩
       rw [Function.mem_support]
       exact (QuotientGroup.apply_out_mk (fun g _ hk ↦ f.toFunction_mul_right g hk) _).trans_ne hz

@@ -31,7 +31,8 @@ operator of a function `f` has trace `∑_c ∑_γ f(x_c⁻¹ e(γ) x_c) tr ρ(�
 ## Main results
 
 * `Representation.ClassOff.existsUnique_mem`: every `g ∉ D` lies in one `e(γ) x_c K`.
-* `Representation.isNoetherian_of_free`: the space is noetherian when `W` is.
+* `Representation.isNoetherian_of_finite_image_compl`: the space is noetherian when `W` is, without
+  freeness.
 * `Representation.trace_eq_finsum_classOff`: the trace formula.
 
 ## References
@@ -96,6 +97,22 @@ theorem finite (h : (DoubleCoset.mk e.range K '' Dᶜ).Finite) : Finite (ClassOf
 
 end ClassOff
 
+/-- **Noetherian spaces of equivariant functions.** Let `ι : M → (G → W)` be injective with every
+`ι ψ` equivariant along `e`, zero on `D` and right `K`-invariant. If the complement of `D` meets
+finitely many double cosets `e(Γ) g K` and `W` is noetherian, then `M` is noetherian. -/
+theorem isNoetherian_of_finite_image_compl {M : Type*} [CommRing A] [AddCommGroup W] [Module A W]
+    {ρ : Representation A Γ W} [AddCommMonoid M] [Module A M] [IsNoetherian A W]
+    (ι : M →ₗ[A] G → W) (hι_injective : Injective ι)
+    (hι : ∀ ψ : M,
+      ι ψ ∈ coindV e ρ ∧ (∀ g ∈ D, ι ψ g = 0) ∧ ∀ g, ∀ k ∈ K, ι ψ (g * k) = ι ψ g)
+    (h_fin : (DoubleCoset.mk e.range K '' Dᶜ).Finite) : IsNoetherian A M := by
+  have := h_fin.to_subtype
+  -- every `g ∉ D` is `e(γ) x_c k` for the chosen representative `x_c` of its double coset `c`
+  refine isNoetherian_of_forall_notMem_exists_mul_mem ι hι_injective hι
+    (fun c : DoubleCoset.mk e.range K '' Dᶜ ↦ c.val.out) fun g hg ↦ ?_
+  obtain ⟨_, ⟨γ, rfl⟩, k, hk, h_out⟩ := DoubleCoset.mk_out_eq_mul e.range K g
+  exact ⟨⟨_, g, hg, rfl⟩, γ⁻¹, by simpa [h_out, mul_assoc] using hk⟩
+
 section
 
 variable {M : Type*} [Field A] [AddCommGroup W] [Module A W] {ρ : Representation A Γ W}
@@ -129,21 +146,6 @@ private theorem exists_finset_forall_mem_iff [Fintype (ClassOff e K D)]
       refine Finset.eq_empty_of_forall_notMem fun δ hδ ↦ hne ?_
       exact congrArg Prod.fst (h_unique (c', δ) (by simpa using hδ))
     · simp
-
-/-- **Finite dimension for a free action.** Let `ι : M → (G → W)` be injective with every `ι ψ`
-equivariant along `e`, zero on `D` and right `K`-invariant. If `Γ` acts freely on the cosets `g K`
-with `g ∉ D`, the complement of `D` meets finitely many double cosets, and `W` is noetherian, then
-`M` is noetherian. -/
-theorem isNoetherian_of_free [IsNoetherian A W] (ι : M →ₗ[A] G → W) (hι_injective : Injective ι)
-    (hι : ∀ ψ : M,
-      ι ψ ∈ coindV e ρ ∧ (∀ g ∈ D, ι ψ g = 0) ∧ ∀ g, ∀ k ∈ K, ι ψ (g * k) = ι ψ g)
-    (hD : ∀ γ g, ∀ k ∈ K, e γ * g * k ∈ D ↔ g ∈ D)
-    (h_free : ∀ g ∉ D, ∀ γ, g⁻¹ * e γ * g ∈ K → γ = 1)
-    (h_fin : (DoubleCoset.mk e.range K '' Dᶜ).Finite) : IsNoetherian A M := by
-  have := ClassOff.finite h_fin
-  have := Fintype.ofFinite (ClassOff e K D)
-  obtain ⟨S, h_mem_S, -, h_count⟩ := exists_finset_forall_mem_iff (A := A) hD h_free
-  exact isNoetherian_of_sum_mul_card_eq_one ι hι_injective hι _ _ S h_mem_S h_count
 
 /-- **Trace formula for a free action.** Let `ι` identify `M` with the `F : G → W` that are
 equivariant along `e`, zero on `D` and right `K`-invariant, with `W` finite-dimensional. Suppose
