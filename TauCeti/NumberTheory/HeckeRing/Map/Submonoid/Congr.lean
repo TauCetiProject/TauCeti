@@ -50,19 +50,24 @@ noncomputable def submonoidCongr (hΔ : Δ₁ = Δ₂) : 𝕋 Δ₁ H S ≃ₐ[S
       rw [algebraMap_eq_single, algebraMap_eq_single, RingEquiv.ofRingHom_apply,
         mapSubmonoidRingHom_single, HeckeCoset.map_one]
 
+/-- `submonoidCongr` is the homomorphism `mapSubmonoidRingHom` induced by the inclusion
+`Δ₁ ≤ Δ₂`. -/
+theorem submonoidCongr_apply (hΔ : Δ₁ = Δ₂) (f : 𝕋 Δ₁ H S) :
+    submonoidCongr S hΔ f = mapSubmonoidRingHom S hΔ.le f := by
+  rw [submonoidCongr, AlgEquiv.ofCommutes_apply, RingEquiv.ofRingHom_apply]
+
 /-- `submonoidCongr` keeps every double coset. -/
 @[simp]
 theorem submonoidCongr_single (hΔ : Δ₁ = Δ₂) (D : HeckeCoset Δ₁ H H) (b : S) :
-    submonoidCongr S hΔ (single S D b) = single S (D.map hΔ.le le_rfl le_rfl) b :=
-  mapSubmonoidRingHom_single S hΔ.le D b
+    submonoidCongr S hΔ (single S D b) = single S (D.map hΔ.le le_rfl le_rfl) b := by
+  rw [submonoidCongr_apply, mapSubmonoidRingHom_single]
 
 /-- The coefficient of the image of `D` in `submonoidCongr S hΔ f` is that of `D` in `f`. -/
 @[simp]
 theorem submonoidCongr_apply_map (hΔ : Δ₁ = Δ₂) (f : 𝕋 Δ₁ H S) (D : HeckeCoset Δ₁ H H) :
     submonoidCongr S hΔ f (D.map hΔ.le le_rfl le_rfl) = f D := by
   subst hΔ
-  rw [HeckeCoset.map_id]
-  exact DFunLike.congr_fun (DFunLike.congr_fun (mapSubmonoidRingHom_id S) f) D
+  rw [HeckeCoset.map_id, submonoidCongr_apply, mapSubmonoidRingHom_id, RingHom.id_apply]
 
 /-- The inverse of `submonoidCongr` is `submonoidCongr` for the reversed equality. -/
 @[simp]

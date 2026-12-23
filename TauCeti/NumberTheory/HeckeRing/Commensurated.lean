@@ -47,11 +47,8 @@ theorem IsHeckeTriple.top_of_isCompact_of_isOpen {G : Type*} [Group G] [Topologi
 
 /-- **A normal subgroup and the whole group form a Hecke pair.** -/
 instance IsHeckeTriple.top_of_normal {G : Type*} [Group G] {N : Subgroup G} [N.Normal] :
-    IsHeckeTriple (⊤ : Submonoid G) N N where
-  left_le := le_top
-  right_le := le_top
-  commensurable := .refl N
-  le_commensurator_right g _ := by
+    IsHeckeTriple (⊤ : Submonoid G) N N :=
+  .of_diagonal le_top fun g _ ↦ by
     rw [Subgroup.mem_toSubmonoid, Subgroup.Commensurable.commensurator_mem_iff,
       Subgroup.Normal.conj_smul_eq_self]
 

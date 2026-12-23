@@ -32,7 +32,8 @@ algebra: the double coset of `g` corresponds to `T ^ v(g)`. The example to keep 
 * `HeckeCosetModule.quotientAlgEquiv`: the Hecke ring of `N` in `G` is the group algebra of `G ⧸ N`.
 * `HeckeCosetModule.laurentAlgEquiv`: the Hecke ring of the kernel of a surjection `G → ℤ` is the
   Laurent polynomial algebra.
-* `HeckeCosetModule.algEquivOfSubsingleton`: the Hecke ring of a trivial group is `R`.
+* `HeckeCosetModule.algEquivOfSubsingleton`: the Hecke ring of `N` in `G` is `R` when `G ⧸ N` is
+  trivial.
 
 ## Main results
 
@@ -96,16 +97,17 @@ private noncomputable def quotientLinearEquiv :
     𝕋 (⊤ : Submonoid G) N R ≃ₗ[R] MonoidAlgebra R (G ⧸ N) :=
   (Finsupp.domLCongr (HeckeCoset.quotientEquiv N)).trans (MonoidAlgebra.coeffLinearEquiv R).symm
 
+private theorem coeff_quotientLinearEquiv (f : 𝕋 (⊤ : Submonoid G) N R) (x : G ⧸ N) :
+    (quotientLinearEquiv N R f).coeff x = f ((HeckeCoset.quotientEquiv N).symm x) :=
+  -- `HeckeCosetModule` is a type synonym of `Finsupp`, and both sides are values of a `Finsupp`
+  rfl
+
 private theorem quotientLinearEquiv_single_mk (g : (⊤ : Submonoid G)) (a : R) :
     quotientLinearEquiv N R (single R (HeckeCoset.mk N N g) a) =
       MonoidAlgebra.single ((g : G) : G ⧸ N) a := by
-  -- `HeckeCosetModule` is a type synonym of `Finsupp`: compute at that type
-  have h (v : HeckeCoset (⊤ : Submonoid G) N N →₀ R) (x : G ⧸ N) :
-      (quotientLinearEquiv N R v).coeff x = v ((HeckeCoset.quotientEquiv N).symm x) := rfl
   classical
   ext x
-  refine (h _ x).trans ((single_apply (R := R)).trans ?_)
-  rw [MonoidAlgebra.coeff_single, Finsupp.single_apply]
+  rw [coeff_quotientLinearEquiv, single_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
   exact if_congr ((HeckeCoset.quotientEquiv N).eq_symm_apply.trans eq_comm) rfl rfl
 
 private theorem quotientLinearEquiv_mul (f g : 𝕋 (⊤ : Submonoid G) N R) :
@@ -133,6 +135,13 @@ noncomputable def quotientAlgEquiv :
     𝕋 (⊤ : Submonoid G) N R ≃ₐ[R] MonoidAlgebra R (G ⧸ N) :=
   AlgEquiv.ofLinearEquiv (quotientLinearEquiv N R) (quotientLinearEquiv_mul N R)
 
+/-- The coefficient of `x` in the image of `f` under `quotientAlgEquiv` is the coefficient in `f` of
+the double coset corresponding to `x`. -/
+@[simp]
+theorem coeff_quotientAlgEquiv_apply (f : 𝕋 (⊤ : Submonoid G) N R) (x : G ⧸ N) :
+    (quotientAlgEquiv N R f).coeff x = f ((HeckeCoset.quotientEquiv N).symm x) :=
+  coeff_quotientLinearEquiv N R f x
+
 /-- `quotientAlgEquiv` sends the double coset of `g` to the class of `g`. -/
 @[simp]
 theorem quotientAlgEquiv_single_mk (g : (⊤ : Submonoid G)) (a : R) :
@@ -156,17 +165,17 @@ theorem mul_comm_of_commGroup {G : Type*} [CommGroup G] (N : Subgroup G)
   have : IsMulCommutative (G ⧸ N) := ⟨⟨_root_.mul_comm⟩⟩
   mul_comm_of_isMulCommutative_quotient N R f g
 
-/-- **The Hecke ring of a trivial group is the coefficient semiring.** -/
-noncomputable def algEquivOfSubsingleton [Subsingleton G] : 𝕋 (⊤ : Submonoid G) N R ≃ₐ[R] R :=
-  have : Subsingleton (G ⧸ N) := Quotient.instSubsingletonQuotient _
+/-- **The Hecke ring of a normal subgroup `N` in `G` is the coefficient semiring when `G ⧸ N` is
+trivial**, that is, when `N = ⊤`; in particular when `G` is trivial. -/
+noncomputable def algEquivOfSubsingleton [Subsingleton (G ⧸ N)] :
+    𝕋 (⊤ : Submonoid G) N R ≃ₐ[R] R :=
   (quotientAlgEquiv N R).trans (MonoidAlgebra.uniqueAlgEquiv R (G ⧸ N))
 
 /-- `algEquivOfSubsingleton` sends a multiple of the only double coset to its coefficient. -/
 @[simp]
-theorem algEquivOfSubsingleton_single [Subsingleton G]
+theorem algEquivOfSubsingleton_single [Subsingleton (G ⧸ N)]
     (D : HeckeCoset (⊤ : Submonoid G) N N) (a : R) :
     algEquivOfSubsingleton N R (single R D a) = a := by
-  have : Subsingleton (G ⧸ N) := Quotient.instSubsingletonQuotient _
   induction D using HeckeCoset.induction with | h g =>
   rw [algEquivOfSubsingleton, AlgEquiv.trans_apply, quotientAlgEquiv_single_mk,
     ← AlgEquiv.eq_symm_apply, MonoidAlgebra.uniqueAlgEquiv_symm_apply]

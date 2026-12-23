@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.HeckeRing.Associativity
 import TauCeti.GroupTheory.Coset.Pi
 import TauCeti.GroupTheory.DoubleCoset.Pi
 import TauCeti.GroupTheory.DoubleCoset.Prod
-import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
+import TauCeti.NumberTheory.HeckeRing.Multiplicity.Equiv
 
 /-!
 # Hecke multiplicities in products of groups
@@ -25,8 +25,6 @@ the factors.
 
 ## Main results
 
-* `DoubleCoset.multiplicity_eq_natCard_image`: the multiplicity as a count of left cosets,
-  independent of any choice of representatives.
 * `DoubleCoset.multiplicity_prod`: multiplicities in a product of two groups.
 * `DoubleCoset.multiplicity_pi`: multiplicities in a finite product of groups.
 
@@ -41,18 +39,6 @@ public section
 open Subgroup
 
 namespace DoubleCoset
-
-/-- **The multiplicity counts left cosets**: `m(g, h; d)` is the number of left cosets `x Γ₂`
-contained in `Γ₁ g Γ₂` with `x⁻¹ d ∈ Γ₂ h Γ₃`. Unlike the definition, this involves no choice of
-representatives. -/
-theorem multiplicity_eq_natCard_image {G : Type*} [Group G] (Γ₁ Γ₂ Γ₃ : Subgroup G) (g h d : G) :
-    multiplicity Γ₁ Γ₂ Γ₃ g h d =
-      Nat.card (QuotientGroup.mk ''
-        (doubleCoset g Γ₁ Γ₂ ∩ {x | x⁻¹ * d ∈ doubleCoset h Γ₂ Γ₃}) : Set (G ⧸ Γ₂)) := by
-  rw [multiplicity_eq_card_filter]
-  refine (isCosetSystem_out_mul Γ₁ Γ₂ g).natCard_setOf_mem
-    (S := {x | x⁻¹ * d ∈ doubleCoset h Γ₂ Γ₃}) fun x hx k hk ↦ ?_
-  simpa [mul_assoc] using (mul_mem_doubleCoset_iff (inv_mem hk)).mpr hx
 
 /-- **Multiplicities in a product of two groups** are the products of the multiplicities of the
 coordinates. No finiteness hypothesis is needed. -/
