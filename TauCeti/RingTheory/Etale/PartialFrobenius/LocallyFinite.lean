@@ -104,14 +104,14 @@ private theorem exists_mvPolynomial [Algebra.IsPushout K Ω A R] [IsDomain A]
   have : IsScalarTower K P' R := .to₁₃₄ K Ω P' R
   have : Algebra.IsPushout K A Ω R := .symm inferInstance
   have : Algebra.IsPushout P A P' R := (Algebra.IsPushout.comp_iff K P Ω P').1 this
-  have : Module.Finite P A := hgf
+  have : Module.Finite P A := RingHom.finite_algebraMap.1 hgf
   have : FaithfulSMul P A := (faithfulSMul_iff_algebraMap_injective P A).2 hg
   have : Module.Flat P P' :=
     .isBaseChange K P Ω P' (Algebra.IsPushout.out (R := K) (S := P) (R' := Ω) (S' := P'))
   have := Module.IsTorsionFree.tensorProduct_of_flat P P' A
   have : Algebra.IsPushout P P' A R := .symm inferInstance
   let e := Algebra.IsPushout.equiv P P' A R
-  exact ⟨n, f, Module.Finite.of_isPushout P A P' R, fun i ↦
+  exact ⟨n, f, RingHom.finite_algebraMap.2 (.of_isPushout P A P' R), fun i ↦
     ⟨g (X i), by simp [f]⟩, e.symm.injective.moduleIsTorsionFree _ (map_smul e.symm)⟩
 
 /-- The iterates of `φ` on `b` are roots of monic polynomials with coefficients of bounded total
@@ -158,7 +158,7 @@ private theorem isLocallyFinite_of_isDomain [Algebra.IsPushout K Ω A R] [Algebr
   have : IsScalarTower P R B := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower Ω P R := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
   have : IsScalarTower Ω P B := .to₁₂₄ Ω P R B
-  have : Module.Finite P R := hf
+  have : Module.Finite P R := RingHom.finite_algebraMap.1 hf
   have : Module.Finite P B := .trans R B
   -- `B` is torsion-free over `P`, being flat over the torsion-free algebra `R`
   have : Module.IsTorsionFree P B := ⟨fun c hc ↦ by
