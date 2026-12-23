@@ -28,9 +28,11 @@ below, uniformly in the projections, the weights and their number. This is the b
 behind the analyticity of the Walsh semigroup on spaces of nontrivial type, and hence behind
 Pisier's theorem that nontrivial type implies K-convexity.
 
-The type constant is the optimal real-sign constant `TauCeti.TypeCotype.tau` at matching sequence
-exponent and moment. Neither completeness of `E` nor any bound on the number of projections is
-needed. A complex normed space is covered through its underlying real structure.
+The type constant is the optimal real-sign constant `TauCeti.TypeCotype.tau` at sequence exponent
+`p` and first moment, which is at most the constant at any higher moment
+(`TauCeti.TypeCotype.tau_mono_moment`), so the usual `p`-th and second moment forms follow.
+Neither completeness of `E` nor any bound on the number of projections is needed. A complex
+normed space is covered through its underlying real structure.
 
 The proof draws `N` independent projections with law `w`, multiplies a signed sum of their values
 at `x` by the product of those carrying a positive sign, and averages. With `m` positive signs the
@@ -57,10 +59,10 @@ namespace TauCeti.TypeCotype
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- Real-sign type `p` with constant `T` bounds the first moment of a sign sum of vectors of norm
-at most `c` by `T N^(1/p) c`. -/
+/-- Real-sign type `p` with first-moment constant `T` bounds the first moment of a sign sum of
+vectors of norm at most `c` by `T N^(1/p) c`. -/
 private theorem expect_norm_sum_units_smul_le {p : ℝ} (hp : 1 ≤ p) {T : ℝ≥0}
-    (hT : tau E rademacherMeasure (.ofReal p) (.ofReal p) ≤ T) {N : ℕ} (y : Fin N → E)
+    (hT : tau E rademacherMeasure (.ofReal p) 1 ≤ T) {N : ℕ} (y : Fin N → E)
     {c : ℝ} (hc : 0 ≤ c) (hy : ∀ k, ‖y k‖ ≤ c) :
     𝔼 ε : Fin N → ℤˣ, ‖∑ k, ε k • y k‖ ≤ T * (N : ℝ) ^ (1 / p) * c := by
   have hp₀ : 0 < p := one_pos.trans_le hp
@@ -74,10 +76,10 @@ private theorem expect_norm_sum_units_smul_le {p : ℝ} (hp : 1 ≤ p) {T : ℝ�
           simp [ENNReal.toReal_ofReal hp₀.le, abs_of_nonneg hc]
   calc 𝔼 ε : Fin N → ℤˣ, ‖∑ k, ε k • y k‖
       = rademacherMoment 1 y := (rademacherMoment_one y).symm
-    _ ≤ rademacherMoment p y := rademacherMoment_mono_exponent one_pos hp y
     _ ≤ T * ‖WithLp.toLp (ENNReal.ofReal p) y‖ := by
-        rw [← ENNReal.ofReal_le_coe_mul_ofReal_iff (PiLp.norm_nonneg' _),
-          ← lawNorm_rademacherMeasure hp₀ y]
+        have h := lawNorm_rademacherMeasure one_pos y
+        rw [ENNReal.ofReal_one] at h
+        rw [← ENNReal.ofReal_le_coe_mul_ofReal_iff (PiLp.norm_nonneg' _), ← h]
         exact (lawNorm_le_tau_mul y).trans (by gcongr)
     _ ≤ T * ((N : ℝ) ^ (1 / p) * c) := by gcongr
     _ = T * (N : ℝ) ^ (1 / p) * c := (mul_assoc _ _ _).symm
@@ -226,7 +228,7 @@ private theorem natCast_mul_norm_sub_le {ι : Type*} [Fintype ι] {P : ι → E 
     (hP : ∀ i, IsIdempotentElem (P i)) (hP1 : ∀ i, ‖P i‖ ≤ 1)
     (hcomm : Pairwise fun i j ↦ Commute (P i) (P j)) {w : ι → ℝ} (hw0 : ∀ i, 0 ≤ w i)
     (hw1 : ∑ i, w i = 1) {p : ℝ} (hp : 1 ≤ p) {T : ℝ≥0}
-    (hT : tau E rademacherMeasure (.ofReal p) (.ofReal p) ≤ T) (x : E) (N : ℕ) :
+    (hT : tau E rademacherMeasure (.ofReal p) 1 ≤ T) (x : E) (N : ℕ) :
     N * ‖x‖ - N ^ 2 * ‖x + (∑ i, w i • P i) x‖ ≤ T * (N : ℝ) ^ (1 / p) * ‖x‖ := by
   set S := ∑ i, w i • P i with hSdef
   have hW (j : Fin N → ι) : 0 ≤ ∏ k, w (j k) := Finset.prod_nonneg fun k _ ↦ hw0 _
@@ -292,13 +294,13 @@ private theorem le_mul_of_forall_natCast_mul_sub_le {p q : ℝ} (hpq : p.HolderC
 
 /-- **Gap estimate for commuting projections.** Let `S = ∑ i, w i • P i` be a convex combination
 of pairwise commuting contractive projections on a real normed space of real-sign type `p` with
-constant `T`. Then `‖x‖ ≤ 4 (2T)^q ‖x + S x‖` for every `x`, where `q` is the conjugate exponent
-of `p`. -/
+constant `T` at the first moment. Then `‖x‖ ≤ 4 (2T)^q ‖x + S x‖` for every `x`, where `q` is
+the conjugate exponent of `p`. -/
 theorem norm_le_mul_norm_add_sum_smul_apply {ι : Type*} [Fintype ι] {P : ι → E →L[ℝ] E}
     (hP : ∀ i, IsIdempotentElem (P i)) (hP1 : ∀ i, ‖P i‖ ≤ 1)
     (hcomm : Pairwise fun i j ↦ Commute (P i) (P j)) {w : ι → ℝ} (hw0 : ∀ i, 0 ≤ w i)
     (hw1 : ∑ i, w i = 1) {p q : ℝ} (hpq : p.HolderConjugate q) {T : ℝ≥0}
-    (hT : tau E rademacherMeasure (.ofReal p) (.ofReal p) ≤ T) (x : E) :
+    (hT : tau E rademacherMeasure (.ofReal p) 1 ≤ T) (x : E) :
     ‖x‖ ≤ 4 * (2 * T) ^ q * ‖x + (∑ i, w i • P i) x‖ := by
   have hp : 1 ≤ p := hpq.lt.le
   rcases eq_or_ne x 0 with rfl | hx
