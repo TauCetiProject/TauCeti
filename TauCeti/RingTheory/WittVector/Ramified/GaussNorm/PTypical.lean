@@ -24,8 +24,8 @@ norm of `x = ∑ₙ [aₙ] pⁿ`:
   which fixes the value `c` of `p` and varies the values of Teichmüller representatives.
 
 They are related by `|x|_ρ = λ_r(x) ^ ρ` for `c = r ^ ρ`. So for a fixed value `c` of `p`, the
-exponent `ρ` corresponds to the radius `r = c ^ (1 / ρ)`: with `v(ϖ) = c`, this is
-`|ϖ| ^ (1 / ρ)`, and the exponents are the reciprocals of the radii of the interval rings.
+exponent `ρ` corresponds to the radius `r = c ^ (1 / ρ)`, that is, `ρ` is the reciprocal of the
+logarithm of `r` to the base `c`.
 
 ## Main results
 

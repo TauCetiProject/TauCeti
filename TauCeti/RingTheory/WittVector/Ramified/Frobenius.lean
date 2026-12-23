@@ -55,8 +55,8 @@ diagonal of Fargues and Fontaine.
 * `TauCeti.RamifiedWittVector.dvd_frobenius_sub_pow`: `π ∣ F x - x ^ q` in `W_π(A)`.
 * `TauCeti.RamifiedWittVector.coeff_succ_mul_of_coeff_zero_eq_zero`: the projection formula
   `(0, u_0, u_1, …) * y = (0, z_0, z_1, …)` with `z = u * F y`.
-* `TauCeti.RamifiedWittVector.coeff_succ_algebraMap_mul`: if `π` maps to `0` in `A`, then
-  `π y = (0, y_0 ^ q, y_1 ^ q, …)`.
+* `TauCeti.RamifiedWittVector.coeff_succ_algebraMap_self_mul_of_algebraMap_eq_zero`: if `π` maps to
+  `0` in `A`, then `π y = (0, y_0 ^ q, y_1 ^ q, …)`.
 * `TauCeti.RamifiedWittVector.ringEquivWittVector_frobenius`: for `π = q = p` the Frobenius is
   Mathlib's `p`-typical `WittVector.frobenius`.
 
@@ -289,13 +289,18 @@ theorem coeff_algebraMap_self_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0
     · rw [ramifiedGhost_def, Finset.sum_eq_single 1 (fun i _ hi ↦ ?_) (by simp)]
       · simp
       · rw [Pi.single_eq_of_ne hi, zero_pow (pow_pos Nat.card_pos _).ne', mul_zero]
+  -- The coordinates of `π` over `A` are the images of those over `O`.
+  have hcoeff : (algebraMap O (W A) π).coeff n =
+      algebraMap O A ((algebraMap O (W O) π).coeff n) := by
+    simpa only [AlgHom.commutes, Algebra.ofId_apply] using
+      coeff_map (Algebra.ofId O A) (algebraMap O (W O) π) n
   have h' := map_dvd (algebraMap O A) h
-  rw [hπ, zero_dvd_iff, map_sub, sub_eq_zero, ← Algebra.ofId_apply, ← coeff_map,
-    AlgHom.commutes] at h'
-  rw [h', Pi.apply_single (fun _ ↦ algebraMap O A) (fun _ ↦ map_zero _), map_one]
+  rw [hπ, zero_dvd_iff, map_sub, sub_eq_zero] at h'
+  rw [hcoeff, h', Pi.apply_single (fun _ ↦ algebraMap O A) (fun _ ↦ map_zero _), map_one]
 
 /-- If `π` maps to `0` in `A`, then `π y = (0, y_0 ^ q, y_1 ^ q, …)`. -/
-theorem coeff_succ_algebraMap_mul (hπ : algebraMap O A π = 0) (y : W A) (n : ℕ) :
+theorem coeff_succ_algebraMap_self_mul_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (y : W A)
+    (n : ℕ) :
     (algebraMap O (W A) π * y).coeff (n + 1) = y.coeff n ^ q := by
   have h : (mk fun k ↦ (algebraMap O (W A) π).coeff (k + 1) : W A) = 1 := by
     ext k

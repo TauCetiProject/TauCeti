@@ -9,8 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
 
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.RingTheory.MvPolynomial.Abv.Eval
 import TauCeti.RingTheory.WittVector.Ramified.Isobaric
 
@@ -34,8 +32,12 @@ power-multiplicative `f` the `n`-th term is then `cⁿ f(aₙ) ^ ρ` (`gaussTerm
 perfectness nor the expansion. The ring `A` is not assumed to be a field and `f` is not assumed to
 be multiplicative or bounded, so the supremum can be infinite. The ramified Witt vectors with finite
 Gauss norm form an `O`-subalgebra (`gaussSubalgebra`), and `|·|_ρ` is a nonarchimedean ring
-seminorm on it (`gaussSeminorm`). These are the norms whose completions are the rings of functions
-on the period annuli of the relative Fargues–Fontaine curve.
+seminorm on it (`gaussSeminorm`). The rings of functions on the period annuli of the relative
+Fargues–Fontaine curve are obtained by completing for such norms after inverting `π` and `[ϖ]`, for
+a pseudouniformizer `ϖ` of `A`; this file does neither.
+
+The results below assume `f ≤ 1` on the image of `O`. For power-multiplicative `f` this is automatic
+(`IsPowMul.apply_algebraMap_le_one_of_algebraMap_eq_zero`).
 
 The ultrametric inequality holds because the polynomials giving the coordinates of a sum are
 isobaric (`TauCeti.isWeightedHomogeneous_ramifiedWittStructure`). For submultiplicativity,
@@ -56,8 +58,12 @@ for the exponent `ρ` to the `n`-th coordinate for the exponent `ρ / q`.
 * `TauCeti.RamifiedWittVector.gaussNorm_add_le_max`, `TauCeti.RamifiedWittVector.gaussNorm_mul_le`:
   the Gauss norm is nonarchimedean and submultiplicative.
 * `TauCeti.RamifiedWittVector.gaussNorm_teichmuller`: `|[a]|_ρ = f(a) ^ ρ`.
-* `TauCeti.RamifiedWittVector.gaussNorm_algebraMap_self_mul`: `|π x|_ρ = c |x|_ρ`.
-* `TauCeti.RamifiedWittVector.gaussNorm_frobenius`: `|F x|_ρ = |x|_{q ρ}`.
+* `TauCeti.RamifiedWittVector.gaussNorm_algebraMap_self_mul_le`,
+  `TauCeti.RamifiedWittVector.gaussNorm_frobenius_le`: `|π x|_ρ ≤ c |x|_ρ` and
+  `|F x|_ρ ≤ |x|_{q ρ}`.
+* `TauCeti.RamifiedWittVector.gaussNorm_algebraMap_self_mul`,
+  `TauCeti.RamifiedWittVector.gaussNorm_frobenius`: for power-multiplicative `f` these are the
+  equalities `|π x|_ρ = c |x|_ρ` and `|F x|_ρ = |x|_{q ρ}`.
 * `TauCeti.RamifiedWittVector.gaussNorm_eq_zero_iff`: if `f` is a norm, so is `|·|_ρ`.
 
 ## References
@@ -180,23 +186,6 @@ end Defs
 variable [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
   [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A]
 
-omit [Fact (π ∈ nonZeroDivisors O)] in
-/-- If `π = 0` in `A`, a power-multiplicative function on `A` is at most `1` on the image of `O`,
-which consists of solutions of `a ^ q = a`. This provides the hypothesis on scalars of the results
-below. -/
-theorem apply_algebraMap_le_one_of_isPowMul (hπ : algebraMap O A π = 0) {f : A → ℝ}
-    (hf : IsPowMul f) (a : O) : f (algebraMap O A a) ≤ 1 := by
-  have hq : 1 < q := Finite.one_lt_card
-  have ha : π ∣ a ^ q - a := by
-    have : Fintype (ResidueField O) := Fintype.ofFinite _
-    rw [← Ideal.mem_span_singleton, ← (Fact.out : maximalIdeal O = Ideal.span {π}),
-      ← residue_eq_zero_iff, map_sub, map_pow, Nat.card_eq_fintype_card, FiniteField.pow_card,
-      sub_self]
-  have ha' : algebraMap O A a ^ q = algebraMap O A a := by
-    simpa [hπ, sub_eq_zero] using map_dvd (algebraMap O A) ha
-  by_contra! h
-  exact (lt_self_pow₀ h hq).ne (by rw [← hf _ hq.le, ha'])
-
 variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c ρ : ℝ}
   {x y : RamifiedWittVector π A}
 
@@ -208,9 +197,10 @@ private theorem gaussTerm_le_iff (hc : 0 < c) (hρ : 0 < ρ) {M : ℝ} (hM : 0 �
     gaussTerm f c ρ x n ≤ M ↔ f (x.coeff n) ≤ ((M / c ^ n) ^ ρ⁻¹) ^ q ^ n := by
   have hq : (0 : ℝ) < (q : ℝ) ^ n := pow_pos (Nat.cast_pos.mpr Nat.card_pos) n
   have h0 : 0 ≤ M / c ^ n := div_nonneg hM (pow_nonneg hc.le n)
-  rw [gaussTerm_def, ← le_div_iff₀ (pow_pos hc n), ← Real.rpow_natCast (_ ^ ρ⁻¹),
-    ← Real.rpow_mul h0, ← Real.le_rpow_inv_iff_of_pos (apply_nonneg f _) h0 (div_pos hρ hq),
-    inv_div, Nat.cast_pow, inv_mul_eq_div]
+  have hroot : ((M / c ^ n) ^ ρ⁻¹) ^ q ^ n = (M / c ^ n) ^ (ρ / (q : ℝ) ^ n)⁻¹ := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul h0, Nat.cast_pow, inv_div, inv_mul_eq_div]
+  rw [gaussTerm_def, ← le_div_iff₀ (pow_pos hc n), hroot]
+  exact (Real.le_rpow_inv_iff_of_pos (apply_nonneg f _) h0 (div_pos hρ hq)).symm
 
 /-- **The ultrametric inequality for terms**, for an arbitrary linear form `Φ` with coefficients in
 `O`. The `n`-th term only involves the first `n + 1` terms of the inputs. -/
@@ -293,6 +283,20 @@ private theorem gaussTerm_frobenius_le (hπ : algebraMap O A π = 0) (hc : 0 ≤
   rw [gaussTerm_def, gaussTerm_def, coeff_frobenius_of_algebraMap_eq_zero hπ, mul_div_assoc,
     Real.rpow_mul (apply_nonneg f _), Real.rpow_natCast]
   grw [map_pow_le_pow f _ Nat.card_pos.ne']
+
+/-- If `|x|_{q ρ}` is finite, so is `|F x|_ρ`. For power-multiplicative `f` the converse holds, see
+`hasGaussNorm_frobenius_iff`. -/
+theorem HasGaussNorm.frobenius (hπ : algebraMap O A π = 0) (hc : 0 ≤ c) (hρ : 0 ≤ ρ)
+    (h : HasGaussNorm f c (q * ρ) x) : HasGaussNorm f c ρ (frobenius x) :=
+  .of_forall_le fun n ↦ (gaussTerm_frobenius_le hπ hc hρ x n).trans (h.gaussTerm_le n)
+
+/-- The Frobenius is contractive from the exponent `q ρ` to the exponent `ρ`:
+`|F x|_ρ ≤ |x|_{q ρ}`. For power-multiplicative `f` this is an equality, see
+`gaussNorm_frobenius`. -/
+theorem gaussNorm_frobenius_le (hπ : algebraMap O A π = 0) (hc : 0 ≤ c) (hρ : 0 ≤ ρ)
+    (h : HasGaussNorm f c (q * ρ) x) :
+    gaussNorm f c ρ (frobenius x) ≤ gaussNorm f c (q * ρ) x :=
+  gaussNorm_le fun n ↦ (gaussTerm_frobenius_le hπ hc hρ x n).trans (h.gaussTerm_le n)
 
 /-- The Frobenius multiplies the exponent of each term of the Gauss norm by `q`. -/
 theorem gaussTerm_frobenius (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (x : W A) (n : ℕ) :
@@ -385,44 +389,84 @@ private theorem gaussTerm_zero_algebraMap_self_mul (hπ : algebraMap O A π = 0)
     (x : W A) : gaussTerm f c ρ (algebraMap O (W A) π * x) 0 = 0 := by
   simp [hπ, Real.zero_rpow hρ.ne']
 
-/-- Multiplication by `π` shifts the terms of the Gauss norm and multiplies them by `c`. -/
+omit [RingSeminormClass F A ℝ] in
+/-- As `π x = (0, F x)`, the `(n + 1)`-st term for `π x` and the exponent `ρ` is `c` times the
+`n`-th term for `F x` and the exponent `ρ / q`. -/
+private theorem gaussTerm_succ_algebraMap_self_mul_eq_frobenius (hπ : algebraMap O A π = 0)
+    (x : W A) (n : ℕ) : gaussTerm f c ρ (algebraMap O (W A) π * x) (n + 1) =
+      c * gaussTerm f c (ρ / q) (frobenius x) n :=
+  gaussTerm_succ_of_coeff_succ_eq <| by
+    rw [coeff_succ_algebraMap_self_mul_of_algebraMap_eq_zero hπ,
+      coeff_frobenius_of_algebraMap_eq_zero hπ]
+
+private theorem gaussTerm_succ_algebraMap_self_mul_le (hπ : algebraMap O A π = 0) (hc : 0 ≤ c)
+    (hρ : 0 ≤ ρ) (x : W A) (n : ℕ) :
+    gaussTerm f c ρ (algebraMap O (W A) π * x) (n + 1) ≤ c * gaussTerm f c ρ x n := by
+  have hq : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+  have h := gaussTerm_frobenius_le (f := f) (ρ := ρ / q) hπ hc (by positivity) x n
+  rw [mul_div_cancel₀ _ hq] at h
+  rw [gaussTerm_succ_algebraMap_self_mul_eq_frobenius hπ]
+  exact mul_le_mul_of_nonneg_left h hc
+
+/-- For power-multiplicative `f`, multiplication by `π` shifts the terms of the Gauss norm and
+multiplies them by `c`. -/
 theorem gaussTerm_succ_algebraMap_self_mul (hpow : IsPowMul f) (hπ : algebraMap O A π = 0)
     (x : W A) (n : ℕ) :
     gaussTerm f c ρ (algebraMap O (W A) π * x) (n + 1) = c * gaussTerm f c ρ x n := by
   have hq : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
-  rw [gaussTerm_succ_of_coeff_succ_eq (u := frobenius x) (by
-      rw [coeff_succ_algebraMap_mul hπ, coeff_frobenius_of_algebraMap_eq_zero hπ]),
-    gaussTerm_frobenius hpow hπ, mul_div_cancel₀ _ hq]
+  rw [gaussTerm_succ_algebraMap_self_mul_eq_frobenius hπ, gaussTerm_frobenius hpow hπ,
+    mul_div_cancel₀ _ hq]
+
+omit [RingSeminormClass F A ℝ] in
+/-- A bound for the terms for `π x` of positive index gives finiteness, as the term of index `0` is
+a single number. -/
+private theorem HasGaussNorm.algebraMap_self_mul_of_forall_le (h : HasGaussNorm f c ρ x)
+    (hc : 0 ≤ c) (hle : ∀ n, gaussTerm f c ρ (algebraMap O (W A) π * x) (n + 1) ≤
+      c * gaussTerm f c ρ x n) : HasGaussNorm f c ρ (algebraMap O (W A) π * x) := by
+  refine .of_forall_le
+    (M := max (gaussTerm f c ρ (algebraMap O (W A) π * x) 0) (c * gaussNorm f c ρ x)) fun n ↦ ?_
+  rcases n with _ | n
+  · exact le_max_left _ _
+  · exact le_max_of_le_right ((hle n).trans (mul_le_mul_of_nonneg_left (h.gaussTerm_le n) hc))
+
+/-- If `|x|_ρ` is finite, so is `|π x|_ρ`. For power-multiplicative `f` the converse holds, see
+`hasGaussNorm_algebraMap_self_mul_iff`. -/
+theorem HasGaussNorm.algebraMap_self_mul (hπ : algebraMap O A π = 0) (hc : 0 ≤ c) (hρ : 0 ≤ ρ)
+    (h : HasGaussNorm f c ρ x) : HasGaussNorm f c ρ (algebraMap O (W A) π * x) :=
+  h.algebraMap_self_mul_of_forall_le hc (gaussTerm_succ_algebraMap_self_mul_le hπ hc hρ x)
 
 theorem hasGaussNorm_algebraMap_self_mul_iff (hpow : IsPowMul f) (hπ : algebraMap O A π = 0)
     (hc : 0 < c) :
-    HasGaussNorm f c ρ (algebraMap O (W A) π * x) ↔ HasGaussNorm f c ρ x := by
-  refine ⟨fun h ↦ .of_forall_le fun n ↦ (le_div_iff₀' hc).2 <|
+    HasGaussNorm f c ρ (algebraMap O (W A) π * x) ↔ HasGaussNorm f c ρ x :=
+  ⟨fun h ↦ .of_forall_le fun n ↦ (le_div_iff₀' hc).2 <|
     (gaussTerm_succ_algebraMap_self_mul hpow hπ x n).symm.trans_le (h.gaussTerm_le (n + 1)),
-    fun h ↦ .of_forall_le
-      (M := max (gaussTerm f c ρ (algebraMap O (W A) π * x) 0) (c * gaussNorm f c ρ x)) fun n ↦ ?_⟩
-  rcases n with _ | n
-  · exact le_max_left _ _
-  · rw [gaussTerm_succ_algebraMap_self_mul hpow hπ]
-    exact le_max_of_le_right (mul_le_mul_of_nonneg_left (h.gaussTerm_le n) hc.le)
+    fun h ↦ h.algebraMap_self_mul_of_forall_le hc.le fun n ↦
+      (gaussTerm_succ_algebraMap_self_mul hpow hπ x n).le⟩
 
-/-- **Multiplication by `π` multiplies the Gauss norm by `c`**: `|π x|_ρ = c |x|_ρ`. -/
+/-- Multiplication by `π` multiplies the Gauss norm by at most `c`: `|π x|_ρ ≤ c |x|_ρ`. For
+power-multiplicative `f` this is an equality, see `gaussNorm_algebraMap_self_mul`. -/
+theorem gaussNorm_algebraMap_self_mul_le (hπ : algebraMap O A π = 0) (hc : 0 ≤ c) (hρ : 0 < ρ)
+    (h : HasGaussNorm f c ρ x) :
+    gaussNorm f c ρ (algebraMap O (W A) π * x) ≤ c * gaussNorm f c ρ x := by
+  refine gaussNorm_le fun n ↦ ?_
+  rcases n with _ | n
+  · rw [gaussTerm_zero_algebraMap_self_mul hπ hρ]
+    exact mul_nonneg hc (gaussNorm_nonneg (apply_nonneg f) x)
+  · exact (gaussTerm_succ_algebraMap_self_mul_le hπ hc hρ.le x n).trans
+      (mul_le_mul_of_nonneg_left (h.gaussTerm_le n) hc)
+
+/-- **Multiplication by `π` multiplies the Gauss norm by `c`**, for power-multiplicative `f`:
+`|π x|_ρ = c |x|_ρ`. -/
 theorem gaussNorm_algebraMap_self_mul (hpow : IsPowMul f) (hπ : algebraMap O A π = 0)
     (hc : 0 < c) (hρ : 0 < ρ) (x : W A) :
     gaussNorm f c ρ (algebraMap O (W A) π * x) = c * gaussNorm f c ρ x := by
   have hiff := hasGaussNorm_algebraMap_self_mul_iff (ρ := ρ) (x := x) hpow hπ hc
   by_cases h : HasGaussNorm f c ρ x
-  swap
-  · rw [gaussNorm_of_not_hasGaussNorm h, gaussNorm_of_not_hasGaussNorm (hiff.not.2 h), mul_zero]
-  have h0 : 0 ≤ c * gaussNorm f c ρ x :=
-    mul_nonneg hc.le (gaussNorm_nonneg (apply_nonneg f) x)
-  refine (gaussNorm_le fun n ↦ ?_).antisymm ((le_div_iff₀' hc).1 (gaussNorm_le fun n ↦ ?_))
-  · rcases n with _ | n
-    · rwa [gaussTerm_zero_algebraMap_self_mul hπ hρ]
-    · rw [gaussTerm_succ_algebraMap_self_mul hpow hπ]
-      exact mul_le_mul_of_nonneg_left (h.gaussTerm_le n) hc.le
-  · rw [le_div_iff₀' hc, ← gaussTerm_succ_algebraMap_self_mul hpow hπ]
+  · refine (gaussNorm_algebraMap_self_mul_le hπ hc.le hρ h).antisymm
+      ((le_div_iff₀' hc).1 (gaussNorm_le fun n ↦ ?_))
+    rw [le_div_iff₀' hc, ← gaussTerm_succ_algebraMap_self_mul hpow hπ]
     exact (hiff.2 h).gaussTerm_le (n + 1)
+  · rw [gaussNorm_of_not_hasGaussNorm h, gaussNorm_of_not_hasGaussNorm (hiff.not.2 h), mul_zero]
 
 /-! ### Submultiplicativity -/
 
@@ -544,8 +588,8 @@ section Map
 
 variable {B : Type*} [CommRing B] [Algebra O B] {g : B → ℝ} (φ : A →ₐ[O] B)
 
-/-- The Gauss norm of the image of `x` under a homomorphism `φ` of coefficient rings is the Gauss
-norm of `x` for the pullback along `φ`. -/
+/-- The terms of the Gauss norm of the image of `x` under a homomorphism `φ` of coefficient rings
+are those of the Gauss norm of `x` for the pullback along `φ`. -/
 @[simp]
 theorem gaussTerm_map (x : W A) (n : ℕ) :
     gaussTerm g c ρ (map φ x) n = gaussTerm (g ∘ φ) c ρ x n := by
@@ -555,6 +599,8 @@ theorem gaussTerm_map (x : W A) (n : ℕ) :
 theorem hasGaussNorm_map_iff : HasGaussNorm g c ρ (map φ x) ↔ HasGaussNorm (g ∘ φ) c ρ x := by
   simp [hasGaussNorm_iff]
 
+/-- The Gauss norm of the image of `x` under a homomorphism `φ` of coefficient rings is the Gauss
+norm of `x` for the pullback along `φ`. -/
 @[simp]
 theorem gaussNorm_map (x : W A) : gaussNorm g c ρ (map φ x) = gaussNorm (g ∘ φ) c ρ x := by
   simp [gaussNorm_def]
