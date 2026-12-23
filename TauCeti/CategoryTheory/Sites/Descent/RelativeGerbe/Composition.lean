@@ -6,18 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
 /-!
 # Composition of relative gerbes
 
 For a fixed Grothendieck topology, it suffices to check the relative-gerbe property on the two
 factors to conclude that their composite is a relative gerbe. Conversely, if `α ≫ β` is a relative
-gerbe and `β` has fully faithful components, then `α` is a relative gerbe.
+gerbe and `β` has fully faithful components, then `α` is a relative gerbe. So composing with a
+transformation whose components are equivalences, on either side, does not change whether a
+transformation is a relative gerbe. Applied to the swap of the factors of a 2-fibre product, this
+gives the stability of relative gerbes under base change for the first projection.
 
 ## Main results
 
 * `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_comp`: composites.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_comp`: cancellation.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_comp_iff_left`,
+  `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_comp_iff_right`: invariance under
+  equivalences of the source and of the target.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_twoFiberProduct_fst`: base change, for
+  the first projection.
 
 ## References
 
@@ -99,5 +108,46 @@ theorem isRelativeGerbe_of_comp [(α ≫ β).IsRelativeGerbe J]
         ((cancel_epi (β.naturalityObjIso f.op.toLoc _).inv).1 (by
           rw [naturalityObjIso_hom, naturalityObjIso_inv, ← mapPullHom_def, ← mapPullHom_def]
           exact hb)))
+
+/-- Precomposition with a transformation whose components are equivalences does not change whether a
+transformation is a relative gerbe. -/
+theorem isRelativeGerbe_comp_iff_left
+    (hα : ∀ U : C, (α.app (.mk (op U))).toFunctor.IsEquivalence) :
+    (α ≫ β).IsRelativeGerbe J ↔ β.IsRelativeGerbe J := by
+  refine ⟨fun h ↦ ?_, fun h ↦ have := isRelativeGerbe_of_isEquivalence (J := J) α hα
+    isRelativeGerbe_comp α β⟩
+  have (S : LocallyDiscrete Cᵒᵖ) : (α.app S).toFunctor.IsEquivalence := hα S.as.unop
+  -- `β` is the composite of an inverse of `α` with `α ≫ β`.
+  let E := equivalenceOfIsEquivalence α
+  have hinv : IsRelativeGerbe E.inv J :=
+    isRelativeGerbe_of_isEquivalence _ fun _ ↦ E.isEquivalence_inv_app _
+  have := isRelativeGerbe_comp E.inv (α ≫ β) (J := J)
+  exact isRelativeGerbe_of_iso ((α_ E.inv α β).symm ≪≫ whiskerRightIso E.counit β ≪≫ λ_ β)
+
+/-- Postcomposition with a transformation whose components are equivalences does not change whether
+a transformation is a relative gerbe. -/
+theorem isRelativeGerbe_comp_iff_right
+    (hβ : ∀ U : C, (β.app (.mk (op U))).toFunctor.IsEquivalence) :
+    (α ≫ β).IsRelativeGerbe J ↔ α.IsRelativeGerbe J :=
+  ⟨fun _ ↦ isRelativeGerbe_of_comp α β fun U ↦ have := hβ U; .ofFullyFaithful _,
+    fun _ ↦ have := isRelativeGerbe_of_isEquivalence (J := J) β hβ
+      isRelativeGerbe_comp α β⟩
+
+section BaseChange
+
+variable {F₁ G₁ H₁ : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', max u' v'}}
+  (α : StrongTrans F₁ H₁) (β : StrongTrans G₁ H₁)
+
+open TauCeti.Stack
+
+/-- The first projection of the 2-fibre product of an arbitrary strong transformation with a
+relative gerbe is a relative gerbe. -/
+theorem isRelativeGerbe_twoFiberProduct_fst [β.IsRelativeGerbe J] :
+    (twoFiberProduct.fst α β).IsRelativeGerbe J :=
+  have := (isRelativeGerbe_comp_iff_left (twoFiberProduct.swap α β) (twoFiberProduct.snd β α)
+    (J := J) fun _ ↦ inferInstance).2 (isRelativeGerbe_twoFiberProduct_snd β α)
+  isRelativeGerbe_of_iso (twoFiberProduct.swapCompSnd α β)
+
+end BaseChange
 
 end CategoryTheory.Pseudofunctor.StrongTrans

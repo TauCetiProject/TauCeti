@@ -38,7 +38,7 @@ In the namespace `CategoryTheory.Pseudofunctor.GerbeLocalCovers`:
 * `objectCover`, `objectCover_eq_top_iff`, `objectCover_eq_bot_iff`, `pullback_objectCover`,
   `objectCover_mem`, `inf_objectCover_mem`, `id_notMem_objectCover`.
 * `isomCover`, `isomCover_comm`, `isomCover_congr`, `isomCover_self`, `isomCover_eq_top_of_iso`,
-  `pullback_isomCover`, `isomCover_mem`, `inf_isomCover_mem`.
+  `pullback_isomCover`, `overEquiv_isomCover`, `isomCover_mem`, `inf_isomCover_mem`.
 * `overlapCover`, `overlapCover_comm`, `pullback_overlapCover`, `overlapCover_mem`,
   `inf_overlapCover_mem`, `pullback_overlapCover_mem`.
 * `iteratedOverlapIso`, `overlapIso`, `overlapIso_hom`, `overlapIso_inv`: the chosen
@@ -157,6 +157,13 @@ theorem pullback_isomCover {U V : C} (x y : F.obj (.mk (op U))) (f : V ⟶ U) :
   Sieve.ext fun _ g ↦
     let c := Cat.Hom.toNatIso (F.mapComp' f.op.toLoc g.op.toLoc (g ≫ f).op.toLoc)
     ⟨fun ⟨e⟩ ↦ ⟨(c.app x).symm ≪≫ e ≪≫ c.app y⟩, fun ⟨e⟩ ↦ ⟨c.app x ≪≫ e ≪≫ (c.app y).symm⟩⟩
+
+/-- The isomorphism cover of two objects of the restriction `F.over X` to a slice corresponds to the
+isomorphism cover of the same objects of `F`. -/
+@[simp]
+theorem overEquiv_isomCover {X : C} {T : Over X} (x y : (F.over X).obj (.mk (op T))) :
+    Sieve.overEquiv T (isomCover (F.over X) x y) = isomCover F (U := T.left) x y :=
+  Sieve.ext fun _ f ↦ Sieve.overEquiv_iff _ f
 
 /-- For a gerbe, the isomorphism cover of any two objects over `U` is covering; no global
 isomorphism is assumed. -/
