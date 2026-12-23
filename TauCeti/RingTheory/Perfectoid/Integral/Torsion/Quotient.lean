@@ -27,8 +27,9 @@ of `A_tf` with the `t`-torsion-free quotient of the tilt of `A`:
 A♭ ⧸ A♭[t^∞] ≃ (A ⧸ A[ϖ^∞])♭.
 ```
 
-The kernel of `A♭ → (A ⧸ A[ϖ^∞])♭` is `A♭[t^∞]` for every reduced `p`-adically complete ring `A`
-and every `t : A♭`; only surjectivity uses that `A` is integral perfectoid.
+The kernel of `A♭ → (A ⧸ A[ϖ^∞])♭` is `A♭[t^∞]` for every reduced `p`-adically complete ring `A` in
+which `p` stays a nonunit modulo `A[ϖ^∞]`, and every `t : A♭` with `t♯` associated to `ϖ`. Only
+surjectivity uses that `A` is integral perfectoid.
 
 ## Main definitions
 
@@ -37,6 +38,8 @@ and every `t : A♭`; only surjectivity uses that `A` is integral perfectoid.
 ## Main results
 
 * `PreTilt.ker_map_mk_torsion'_powers`: the kernel of `A♭ → (A ⧸ A[ϖ^∞])♭` is `A♭[t^∞]`.
+* `PreTilt.torsion'_powers_le_comap_map`: the tilt of a ring homomorphism that maps `A[ϖ^∞]` into
+  `A'[ϖ'^∞]` maps `A♭[t^∞]` into `A'♭[t'^∞]`.
 * `PreTilt.quotientTorsion'Equiv_mk` and `PreTilt.quotientTorsion'Equiv_symm_map_mk`: the
   isomorphism and its inverse are induced by the tilt of the projection `A → A ⧸ A[ϖ^∞]`.
 * `PreTilt.quotientTorsion'Equiv_quotientMap`: the isomorphism is natural in `A`.
@@ -96,6 +99,24 @@ theorem ker_map_mk_torsion'_powers [IsReduced A] [IsAdicComplete (span {(p : A)}
         rw [iterate_frobeniusEquiv_symm_pow_p_pow, hx]
     simp only [coeff_map, coeff_eq_mk_untilt_iterate, ModP.map_mk, hn, map_zero]
 
+/-- Let `t : A♭` and `t' : A'♭` have sharps associated to `ϖ` and `ϖ'`. If a ring homomorphism
+`f : A →+* A'` maps `A[ϖ^∞]` into `A'[ϖ'^∞]`, then its tilt maps `A♭[t^∞]` into `A'♭[t'^∞]`. -/
+theorem torsion'_powers_le_comap_map [IsReduced A] [IsAdicComplete (span {(p : A)}) A]
+    {A' : Type*} [CommRing A'] [Fact ¬IsUnit (p : A')] [IsReduced A']
+    [IsAdicComplete (span {(p : A')}) A'] {t' : PreTilt A' p} {ϖ' : A'}
+    (ht : Associated t.untilt ϖ) (ht' : Associated t'.untilt ϖ')
+    [Fact ¬IsUnit (p : A ⧸ Submodule.torsion' A A (Submonoid.powers ϖ))]
+    [Fact ¬IsUnit (p : A' ⧸ Submodule.torsion' A' A' (Submonoid.powers ϖ'))] {f : A →+* A'}
+    (hf : Submodule.torsion' A A (Submonoid.powers ϖ) ≤
+      Ideal.comap f (Submodule.torsion' A' A' (Submonoid.powers ϖ'))) :
+    Submodule.torsion' (PreTilt A p) (PreTilt A p) (Submonoid.powers t) ≤
+      Ideal.comap (map p f)
+        (Submodule.torsion' (PreTilt A' p) (PreTilt A' p) (Submonoid.powers t')) := by
+  intro x hx
+  rw [← ker_map_mk_torsion'_powers ht, RingHom.mem_ker] at hx
+  rw [Ideal.mem_comap, ← ker_map_mk_torsion'_powers ht', RingHom.mem_ker, ← RingHom.comp_apply,
+    ← map_comp, ← quotientMap_comp_mk hf, map_comp, RingHom.comp_apply, hx, map_zero]
+
 variable [IsIntegralPerfectoid p A]
 
 /-- **The tilt of the torsion-free quotient** (Česnavičius–Scholze, *Purity for flat cohomology*,
@@ -134,20 +155,19 @@ theorem quotientTorsion'Equiv_symm_map_mk (x : PreTilt A p) :
   rw [RingEquiv.symm_apply_eq, quotientTorsion'Equiv_mk]
 
 /-- **Naturality of `PreTilt.quotientTorsion'Equiv`.** Let `f : A →+* A'` map `A[ϖ^∞]` into
-`A'[ϖ'^∞]`, and let its tilt map `A♭[t^∞]` into `A'♭[t'^∞]`; for `ϖ' = f ϖ` and `t' = f♭ t` both
-hold by `RingHom.mapsTo_torsion'_powers`. Then the isomorphisms for `A` and `A'` are compatible
-with the maps induced by `f` on the quotients. -/
+`A'[ϖ'^∞]`; for `ϖ' = f ϖ` this holds by `RingHom.mapsTo_torsion'_powers`. Then the isomorphisms for
+`A` and `A'` are compatible with the maps induced by `f` on the quotients. -/
 theorem quotientTorsion'Equiv_quotientMap {A' : Type*} [CommRing A'] [Fact ¬IsUnit (p : A')]
     [IsIntegralPerfectoid p A'] {t' : PreTilt A' p} {ϖ' : A'} (ht' : Associated t'.untilt ϖ')
     (hϖ' : ϖ' ^ p ∣ (p : A')) [IsAdicComplete (span {ϖ'}) A']
     [Fact ¬IsUnit (p : A' ⧸ Submodule.torsion' A' A' (Submonoid.powers ϖ'))] (f : A →+* A')
     (hf : Submodule.torsion' A A (Submonoid.powers ϖ) ≤
       Ideal.comap f (Submodule.torsion' A' A' (Submonoid.powers ϖ')))
-    (hf' : Submodule.torsion' (PreTilt A p) (PreTilt A p) (Submonoid.powers t) ≤
-      Ideal.comap (map p f)
-        (Submodule.torsion' (PreTilt A' p) (PreTilt A' p) (Submonoid.powers t')))
     (x : PreTilt A p ⧸ Submodule.torsion' (PreTilt A p) (PreTilt A p) (Submonoid.powers t)) :
-    quotientTorsion'Equiv ht' hϖ' (quotientMap _ (map p f) hf' x) =
+    quotientTorsion'Equiv ht' hϖ' (quotientMap _ (map p f)
+        (have := IsIntegralPerfectoid.isReduced p (A := A)
+        have := IsIntegralPerfectoid.isReduced p (A := A')
+        torsion'_powers_le_comap_map ht ht' hf) x) =
       map p (quotientMap _ f hf) (quotientTorsion'Equiv ht hϖ x) := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
   rw [quotientMap_mk, quotientTorsion'Equiv_mk, quotientTorsion'Equiv_mk]
