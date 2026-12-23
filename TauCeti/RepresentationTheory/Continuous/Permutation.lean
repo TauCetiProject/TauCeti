@@ -134,14 +134,6 @@ namespace ContRepresentation
 
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
-/-- A representation permuting a Hilbert basis is automatically unitary. -/
-theorem isUnitary_of_permuted_hilbertBasis (ρ : ContRepresentation 𝕜 G H)
-    (b : HilbertBasis X 𝕜 H) (hperm : ∀ (g : G) x, ρ g (b x) = b (g • x)) :
-    ρ.IsUnitary := by
-  classical
-  refine (isUnitary_iff_inner_map_map_hilbertBasis ρ b).mpr fun g x y ↦ ?_
-  simp [hperm, orthonormal_iff_ite.mp b.orthonormal]
-
 /-- **Spectral gap for a permuted Hilbert basis.** If the group has no Følner sets and each
 basis index is fixed or has finite stabilizer, then the representation has spectral gap.
 There is no bound on stabilizer orders and no restriction on the dimension of the fixed space. -/

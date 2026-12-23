@@ -16,6 +16,7 @@ public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import Mathlib.GroupTheory.Coset.Card
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
@@ -756,14 +757,10 @@ stabilizer of `b`: over each point of `S` they form a coset of that stabilizer. 
 theorem natCard_smul_mem_eq_natCard_mul_natCard_stabilizer (b : α) {S : Set α}
     (hS : S ⊆ orbit G b) :
     Nat.card {g : G // g • b ∈ S} = Nat.card S * Nat.card (stabilizer G b) := by
-  -- The orbit-stabilizer decomposition `G ≃ orbit G b × stabilizer G b` has orbit component
-  -- `g • b`, the coset of `g` read through `orbitEquivQuotientStabilizer`.
-  have hfst (g : G) : (((orbitProdStabilizerEquivGroup G b).symm g).1 : α) = g • b :=
-    orbitEquivQuotientStabilizer_symm_apply G b g
   calc Nat.card {g : G // g • b ∈ S}
       = Nat.card {p : orbit G b × stabilizer G b // (p.1 : α) ∈ S} :=
         Nat.card_congr ((orbitProdStabilizerEquivGroup G b).symm.subtypeEquiv fun g ↦ by
-          rw [hfst])
+          rw [orbitProdStabilizerEquivGroup_symm_apply_fst])
     _ = Nat.card ({o : orbit G b // (o : α) ∈ S} × stabilizer G b) :=
         Nat.card_congr
           (Equiv.prodSubtypeFstEquivSubtypeProd (p := fun o : orbit G b ↦ (o : α) ∈ S))

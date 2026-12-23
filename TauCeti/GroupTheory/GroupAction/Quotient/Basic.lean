@@ -39,6 +39,8 @@ subgroups carries `L` into `L'`.
 
 ## Main results
 
+* `MulAction.orbitProdStabilizerEquivGroup_symm_apply_fst`: the orbit coordinate of `g` in
+  the orbit–stabilizer decomposition at `x` is `g • x`.
 * `MulAction.selfEquivSigmaOrbits'_symm_apply` (and `AddAction.selfEquivSigmaOrbits'_symm_apply`):
   the inverse of `selfEquivSigmaOrbits'` sends `⟨ω, x⟩` to `(x : X)`.
 * `MulAction.selfEquivSigmaOrbitsQuotientStabilizer'_symm_mk` (and
@@ -71,6 +73,15 @@ public section
 namespace MulAction
 
 variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- The orbit coordinate of `g` in the orbit–stabilizer decomposition at `x` is `g • x`. -/
+@[to_additive (attr := simp) AddAction.orbitProdStabilizerEquivAddGroup_symm_apply_fst
+  /-- The orbit coordinate of `g` in the orbit–stabilizer decomposition at `x` is `g +ᵥ x`. -/]
+theorem orbitProdStabilizerEquivGroup_symm_apply_fst (x : X) (g : G) :
+    (((orbitProdStabilizerEquivGroup G x).symm g).1 : X) = g • x := by
+  -- Unfolding the composite and `Equiv.prodCongr` leaves the first projection of
+  -- `Subgroup.groupEquivQuotientProdSubgroup g`, definitionally the coset of `g`.
+  exact orbitEquivQuotientStabilizer_symm_apply G x g
 
 /-- The inverse of `MulAction.selfEquivSigmaOrbits'` sends `⟨ω, x⟩` to `(x : X)`. -/
 @[to_additive (attr := simp)

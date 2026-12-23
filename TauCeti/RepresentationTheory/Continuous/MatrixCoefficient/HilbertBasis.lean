@@ -29,7 +29,8 @@ these functions of `g` behave like the entries of an infinite matrix:
   `∑ₖ conj D_{km}(g) D_{kn}(g) = δ_{mn}` (`isUnitary_iff_hasSum_matrixElement`), each column
   then has `∑ₘ ‖D_{mn}(g)‖² = 1` (`IsUnitary.hasSum_norm_sq_matrixElement`), and the rows are
   orthonormal too (`IsUnitary.hasSum_matrixElement_mul_conj_matrixElement`); unitarity can be
-  tested on the basis vectors (`isUnitary_iff_inner_map_map_hilbertBasis`);
+  tested on the basis vectors (`isUnitary_iff_inner_map_map_hilbertBasis`), so in particular
+  a representation permuting a Hilbert basis is unitary (`isUnitary_of_permuted_hilbertBasis`);
 * the action on coordinates and the **change of basis**: `⟪w, U g v⟫` is the iterated sum
   `∑ⱼ ⟪w, e j⟫ ∑ₖ D_{jk}(g) ⟪e k, v⟫`, each sum absolutely convergent
   (`hasSum_inner_mul_tsum_matrixElement_mul_inner`). For `v = e' m` and `w = e' m'` in a second
@@ -205,6 +206,16 @@ theorem isUnitary_iff_inner_map_map_hilbertBasis (U : ContRepresentation 𝕜 G 
   refine ⟨fun hU g m n ↦ hU.inner_map_map g (e m) (e n), fun h ↦ ?_⟩
   exact (isUnitary_iff_norm_map U).mpr fun g ↦
     (LinearMap.norm_map_iff_inner_map_map (U g)).mpr (e.inner_map_map_of_inner_map_map (U g) (h g))
+
+/-- A representation permuting a Hilbert basis is unitary. For a monoid it suffices that each
+index map is injective, as is automatic for group actions. -/
+theorem isUnitary_of_permuted_hilbertBasis [SMul G ι] [IsLeftCancelSMul G ι]
+    (U : ContRepresentation 𝕜 G H) (e : HilbertBasis ι 𝕜 H)
+    (hperm : ∀ (g : G) i, U g (e i) = e (g • i)) : U.IsUnitary := by
+  classical
+  refine (isUnitary_iff_inner_map_map_hilbertBasis U e).mpr fun g i j ↦ ?_
+  have hinj : Function.Injective (fun i : ι ↦ g • i) := fun _ _ ↦ IsLeftCancelSMul.left_cancel g _ _
+  simp only [hperm, orthonormal_iff_ite.mp e.orthonormal, hinj.eq_iff]
 
 /-- **Unitarity relations.** A representation is unitary exactly when the columns of its matrix in
 a Hilbert basis are orthonormal: `∑ₖ conj D_{km}(g) D_{kn}(g) = δ_{mn}` for all `g`, `m`, `n`. -/
