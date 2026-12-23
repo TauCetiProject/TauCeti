@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Diagonal
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.Relrank
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 
 /-!
@@ -119,10 +120,9 @@ theorem finrank_adjoin_modularFunctionJ (K : Subfield ℂ) :
     rwa [Subfield.relfinrank_top_right, ← RingHom.fieldRange_eq_map,
       Subfield.fieldRange_subtype, IntermediateField.finrank_toSubfield] at h
   have hBC : B.toSubfield ⊔ C = ⊤ := by
-    have h := congrArg IntermediateField.toSubfield (adjoin_coeffSubfield_eq_top N K)
-    rwa [IntermediateField.adjoin_toSubfield, Subfield.closure_union, Subfield.closure_eq,
-      ← RingHom.coe_fieldRange, Subfield.closure_eq, sup_comm, IntermediateField.top_toSubfield,
-      ← toSubfield_coeffIntermediateField] at h
+    rw [← IntermediateField.top_toSubfield (F := ℂ), ← adjoin_coeffSubfield_eq_top N K,
+      IntermediateField.adjoin_toSubfield_eq_sup, Subfield.closure_eq, sup_comm,
+      toSubfield_coeffIntermediateField]
   have hAC : A ⊔ C ≤ (IntermediateField.adjoin ℂ {(modularFunctionJ N K : M)}).toSubfield := by
     refine sup_le ?_ ?_
     · rw [Subfield.map_le_iff_le_comap, IntermediateField.adjoin_toSubfield, Subfield.closure_le,
