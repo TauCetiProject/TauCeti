@@ -52,8 +52,9 @@ inside the ball carry no data. The size of the derivatives is measured by the op
 
 * `TauCeti.norm_mfderiv_sq_eq_sum_pullbackMetricCoeff`: the squared length `‖dφ_x v‖²` is the
   quadratic form `Σᵢⱼ g_ij(x) vᵢ vⱼ` of the pulled-back metric coefficients.
-* `TauCeti.pullbackMetricCoeff_comp_continuousLinearMap`: precomposing with a continuous linear
-  map `L` of `ℝⁿ` with matrix `aₖᵢ` turns the coefficients into `Σₖₗ aₖᵢ gₖₗ(L x) aₗⱼ`.
+* `TauCeti.pullbackMetricCoeff_comp_of_differentiableAt`: precomposing with a map `ψ` of `ℝⁿ`
+  turns the coefficients into `Σₖₗ (Dψ eᵢ)ₖ gₖₗ(ψ x) (Dψ eⱼ)ₗ`, and
+  `TauCeti.pullbackMetricCoeff_comp_continuousLinearMap` is its case of a continuous linear map.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.isOpen_image_of_subset`: an end maps open subsets of the
   exterior of its ball to open subsets of `M`.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.toPartialDiffeomorph_symm_apply_apply`: the inverse of an
@@ -162,6 +163,38 @@ theorem pullbackMetricCoeff_comp {f : M → N} (hf : IsLocalRiemannianIsometry I
   rw [pullbackMetricCoeff_apply, mfderiv_comp x (hf.mdifferentiableAt (φ x)) hφ]
   exact hf.inner_mfderiv _ _ _
 
+/-- **Pulled-back coefficients in changed coordinates.** For a map `ψ` of `ℝⁿ` differentiable at
+`x`, the metric coefficients pulled back along `φ ∘ ψ` at `x` are
+`g'ᵢⱼ = Σₖₗ (Dψ(x) eᵢ)ₖ gₖₗ(ψ x) (Dψ(x) eⱼ)ₗ`, where `g` are those pulled back along `φ`, when
+`φ` is differentiable at `ψ x`. -/
+theorem pullbackMetricCoeff_comp_of_differentiableAt
+    {ψ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    {φ : EuclideanSpace ℝ (Fin n) → M} {x : EuclideanSpace ℝ (Fin n)}
+    (hφ : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x))
+    (hψ : DifferentiableAt ℝ ψ x) (i j : Fin n) :
+    pullbackMetricCoeff I (φ ∘ ψ) x i j = ∑ k, ∑ l,
+      fderiv ℝ ψ x (EuclideanSpace.single i 1) k * pullbackMetricCoeff I φ (ψ x) k l *
+        fderiv ℝ ψ x (EuclideanSpace.single j 1) l := by
+  have hv (v : EuclideanSpace ℝ (Fin n)) : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I (φ ∘ ψ) x v =
+      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x) (fderiv ℝ ψ x v) := by
+    rw [(hφ.hasMFDerivAt.comp x hψ.hasFDerivAt.hasMFDerivAt).mfderiv]
+    -- The derivative of `φ ∘ ψ` is `dφ ∘ Dψ`, with `Dψ` read as a map of tangent spaces. The
+    -- tangent spaces of `ℝⁿ` are `ℝⁿ` only after unfolding `TangentSpace`, which `comp_apply`
+    -- cannot do, so `rfl` evaluates the composite, as in Mathlib's `mfderiv_comp_apply`.
+    rfl
+  -- Expand `dφ (Dψ v)` in the partial derivatives `dφ eₖ`.
+  have hL (v : EuclideanSpace ℝ (Fin n)) :
+      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x) (fderiv ℝ ψ x v) =
+        ∑ k, fderiv ℝ ψ x v k • mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x)
+          (EuclideanSpace.basisFun (Fin n) ℝ k) := by
+    conv_lhs => rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr (fderiv ℝ ψ x v)]
+    exact (map_sum _ _ _).trans (Finset.sum_congr rfl fun k _ ↦ map_smul _ _ _)
+  rw [pullbackMetricCoeff_apply, hv, hv, hL, hL]
+  simp only [sum_inner, inner_sum, real_inner_smul_left, real_inner_smul_right,
+    pullbackMetricCoeff_apply, EuclideanSpace.basisFun_apply]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
+
 /-- **Pulled-back coefficients in linearly changed coordinates.** For a continuous linear map `L`
 of `ℝⁿ` with matrix `aₖᵢ = (L eᵢ)ₖ`, the metric coefficients pulled back along `φ ∘ L` at `x` are
 `g'ᵢⱼ = Σₖₗ aₖᵢ gₖₗ(L x) aₗⱼ`, where `g` are those pulled back along `φ`, when `φ` is
@@ -173,24 +206,7 @@ theorem pullbackMetricCoeff_comp_continuousLinearMap
     pullbackMetricCoeff I (φ ∘ L) x i j = ∑ k, ∑ l,
       L (EuclideanSpace.single i 1) k * pullbackMetricCoeff I φ (L x) k l *
         L (EuclideanSpace.single j 1) l := by
-  have hv (v : EuclideanSpace ℝ (Fin n)) : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I (φ ∘ L) x v =
-      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (L x) (L v) := by
-    rw [(hφ.hasMFDerivAt.comp x L.hasMFDerivAt).mfderiv]
-    -- The derivative of `φ ∘ L` is `dφ ∘ L`, with `L` read as a map of tangent spaces. The tangent
-    -- spaces of `ℝⁿ` are `ℝⁿ` only after unfolding `TangentSpace`, which `comp_apply` cannot do, so
-    -- `rfl` evaluates the composite, as in Mathlib's `mfderiv_comp_apply`.
-    rfl
-  -- Expand `dφ (L v)` in the partial derivatives `dφ eₖ`.
-  have hL (v : EuclideanSpace ℝ (Fin n)) : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (L x) (L v) =
-      ∑ k, L v k • mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (L x)
-        (EuclideanSpace.basisFun (Fin n) ℝ k) := by
-    conv_lhs => rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr (L v)]
-    exact (map_sum _ _ _).trans (Finset.sum_congr rfl fun k _ ↦ map_smul _ _ _)
-  rw [pullbackMetricCoeff_apply, hv, hv, hL, hL]
-  simp only [sum_inner, inner_sum, real_inner_smul_left, real_inner_smul_right,
-    pullbackMetricCoeff_apply, EuclideanSpace.basisFun_apply]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
+  simpa only [L.fderiv] using pullbackMetricCoeff_comp_of_differentiableAt hφ L.differentiableAt i j
 
 /-- The pulled-back metric coefficients at `x` only depend on the parametrization near `x`. -/
 theorem pullbackMetricCoeff_congr_of_eventuallyEq {φ ψ : EuclideanSpace ℝ (Fin n) → M}

@@ -28,6 +28,10 @@ For an absolutely summable sequence `r`, the sum of any injective subfamily `l �
 at or beyond `N` is bounded in norm by the tail `∑' k, ‖r (k + N)‖`
 (`TauCeti.norm_tsum_comp_le_tsum_norm_add`).
 
+If the norms of the functions `u i` are bounded on a set `K` by the terms `g i` of a summable real
+series, then the series of suprema over `K` of these norms is summable
+(`TauCeti.summable_iSup_norm_of_le`). This is the comparison test behind normal convergence.
+
 A family whose finite partial sums are not Cauchy, for instance a non-summable family in a complete
 space, has pairwise disjoint finite blocks whose sums all have norm at least some fixed `ε > 0`
 (`TauCeti.exists_pairwise_disjoint_le_norm_sum_of_not_cauchySeq`). Each block is chosen disjoint
@@ -153,6 +157,16 @@ theorem norm_tsum_comp_le_tsum_norm_add {E : Type*} [SeminormedAddCommGroup E] {
   refine (norm_tsum_le_tsum_norm hrφ).trans (hrφ.tsum_le_tsum_of_inj _ hinj
     (fun _ _ ↦ norm_nonneg _) (fun l ↦ by rw [Nat.sub_add_cancel (hN l)]) ?_)
   exact (summable_nat_add_iff (f := fun k ↦ ‖r k‖) N).2 hr
+
+/-- A series of suprema over `K` of norms is summable as soon as each norm is bounded on `K` by the
+corresponding term of a summable real series. -/
+theorem summable_iSup_norm_of_le {ι α E : Type*} [SeminormedAddGroup E] {u : ι → α → E}
+    {g : ι → ℝ} {K : Set α} (hg : Summable g) (hu : ∀ i, ∀ x ∈ K, ‖u i x‖ ≤ g i) :
+    Summable fun i ↦ ⨆ x : K, ‖u i x‖ := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨w, hw⟩
+  · simp
+  exact hg.of_nonneg_of_le (fun _ ↦ Real.iSup_nonneg fun _ ↦ norm_nonneg _)
+    fun i ↦ Real.iSup_le (fun x ↦ hu i x x.property) ((norm_nonneg _).trans (hu i w hw))
 
 open Function in
 /-- A family whose finite partial sums are not Cauchy has pairwise disjoint finite blocks whose

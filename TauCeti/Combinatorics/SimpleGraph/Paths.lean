@@ -43,6 +43,8 @@ This file collects general facts about paths and cycles in a simple graph, compl
   `F` than in `F` has an arc between two distinct vertices of `F` whose interior avoids `T`.
 * `SimpleGraph.exists_isPath_notMem_support_iff`: every walk avoiding one vertex can be shortened
   to a path avoiding it.
+* `SimpleGraph.Walk.IsCycle.exists_isCycle_snd_eq_edges_perm`: a cycle can start with any
+  of its edges in either direction, preserving the multiset of edges.
 * `SimpleGraph.Walk.IsCycle.card_support_toFinset`, `SimpleGraph.Walk.IsCycle.isPath_dropUntil`,
   and `SimpleGraph.Walk.IsCycle.exists_two_paths`: basic cardinality and two-arc decomposition
   lemmas for cycles.
@@ -454,6 +456,22 @@ theorem length_takeUntil_add_length_dropUntil [DecidableEq V] {u v w : V}
     (p : G.Walk u v) (hw : w ∈ p.support) :
     (p.takeUntil w hw).length + (p.dropUntil w hw).length = p.length := by
   rw [← length_append, take_spec]
+
+/-- A cycle containing the edge `s(x, y)` can be traversed starting with the step from `x`
+to `y`, with the same edges up to permutation. -/
+theorem IsCycle.exists_isCycle_snd_eq_edges_perm {u x y : V} {c : G.Walk u u} (hc : c.IsCycle)
+    (he : s(x, y) ∈ c.edges) :
+    ∃ d : G.Walk x x, d.IsCycle ∧ d.snd = y ∧ d.edges.Perm c.edges := by
+  classical
+  have hx := c.fst_mem_support_of_mem_edges he
+  have hr := hc.rotate hx
+  have hp := (c.rotate_edges x hx).perm
+  -- After rotation the chosen edge is either the first step or the last one.
+  rcases hr.isPath_dropLast.eq_snd_or_eq_penultimate_of_start_mem_edges
+      (hp.mem_iff.mpr he) with h | h
+  · exact ⟨_, hr, h.symm, hp⟩
+  · refine ⟨_, hr.reverse, by rw [snd_reverse, h], ?_⟩
+    rwa [edges_reverse, List.reverse_perm']
 
 /-- A cycle through two distinct vertices splits into two paths between them whose lengths add up
 to the length of the cycle, and which together contain every vertex of the cycle. -/
