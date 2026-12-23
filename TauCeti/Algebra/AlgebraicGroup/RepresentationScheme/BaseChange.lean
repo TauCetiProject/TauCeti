@@ -79,16 +79,13 @@ private theorem baseChangeHom_one_tmul (γ : Γ) (a : A) :
 
 private noncomputable def baseChangeInv :
     RepresentationAlgebra K (K ⊗[k] A) s →ₐ[K] K ⊗[k] RepresentationAlgebra k A s :=
-  ofHom s <| (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := A)
-      (R := K ⊗[k] RepresentationAlgebra k A s)).toMonoidHom.comp
-    ((AlgHom.mapValue Algebra.TensorProduct.includeRight).comp (universalHom k A hs))
+  ofHom s ((AlgHom.pointsLTensor K).comp (universalHom k A hs))
 
 private theorem baseChangeInv_universalHom (γ : Γ) (a : A) :
     baseChangeInv K hs ((universalHom K (K ⊗[k] A) hs γ).ofConv (1 ⊗ₜ a)) =
       1 ⊗ₜ (universalHom k A hs γ).ofConv a := by
-  rw [baseChangeInv, ofHom_universalHom]
-  refine (AlgHom.baseChangePointsMulEquiv_apply_tmul (k := k) (K := K) _ 1 a).trans ?_
-  simp
+  rw [baseChangeInv, ofHom_universalHom, MonoidHom.comp_apply, AlgHom.ofConv_pointsLTensor,
+    Algebra.TensorProduct.map_tmul, AlgHom.id_apply]
 
 /-- **The representation scheme commutes with base change**: `Hom(Γ, G)_K = Hom(Γ, G_K)`. -/
 noncomputable def baseChangeEquiv :
