@@ -20,10 +20,16 @@ right is this affine ray. Unboundedly many attaining indices give the same ray.
 
 Only finite endpoints enter the slope set. In particular an empty or singleton
 point set has no secant slope; the ray conclusions require a later finite point.
-These are the initial-step arguments for the minimal-slope construction, without
-asserting that the last point on an affine segment is a strict change of slope.
+These are the initial-step arguments for the minimal-slope construction.
 At any finite contact point, reindexing the tail gives the corresponding formula
 for the first outgoing slope, so the construction can restart there.
+
+The walk may move to the largest index `q` attaining the minimal slope. If the minimal secant
+slope from `q` is attained, it is strictly larger
+(`sInf_secantSlopes_lt_sInf_secantSlopes_of_isGreatest`), and `q` is a vertex of the envelope
+(`isVertex_lowerConvexEnvelope_of_isGreatest`); so is `q` when no finite point follows it. If the
+minimal secant slope from `q` is not attained, `q` need not be a vertex: a last contact point on
+a terminal ray can lie inside it.
 
 ## References
 
@@ -248,6 +254,101 @@ theorem unitSlope_lowerConvexEnvelope_eq_sInf_secantSlopes
     WithTop.untop₀_coe]
   push_cast
   ring
+
+/-- Let `q` be the largest index attaining the minimal secant slope from the first finite point
+`p`. If the minimal secant slope from `q` is attained, it is strictly larger than the one from
+`p`. -/
+theorem sInf_secantSlopes_lt_sInf_secantSlopes_of_isGreatest
+    (ha : IsAdmissible a) (hp : a p ≠ ⊤) {q : ℕ}
+    (hq : IsGreatest {n | p < n ∧ a n ≠ ⊤ ∧
+      ((a n).untop₀ - (a p).untop₀) / ((n : ℝ) - p) = sInf (secantSlopes a p)} q)
+    (hmem : sInf (secantSlopes a q) ∈ secantSlopes a q) :
+    sInf (secantSlopes a p) < sInf (secantSlopes a q) := by
+  obtain ⟨hpq, -, hqmin⟩ := hq.1
+  obtain ⟨r, hqr, hrf, hτ⟩ := mem_secantSlopes.mp hmem
+  set σ := sInf (secantSlopes a p)
+  set τ := sInf (secantSlopes a q)
+  have hpq' : (0 : ℝ) < q - p := sub_pos.mpr (Nat.cast_lt.mpr hpq)
+  have hqr' : (0 : ℝ) < r - q := sub_pos.mpr (Nat.cast_lt.mpr hqr)
+  have hline := csInf_le (ha.bddBelow_secantSlopes hp)
+    (mem_secantSlopes.mpr ⟨r, hpq.trans hqr, hrf, rfl⟩)
+  rw [le_div_iff₀ (by linarith)] at hline
+  have hq_eq : (a q).untop₀ - (a p).untop₀ = σ * (q - p) := (div_eq_iff hpq'.ne').mp hqmin
+  have hr_eq : (a r).untop₀ - (a q).untop₀ = τ * (r - q) := (div_eq_iff hqr'.ne').mp hτ.symm
+  by_contra hle
+  push Not at hle
+  -- If `τ ≤ σ`, then `r > q` also attains the minimal slope from `p`.
+  have hr : ((a r).untop₀ - (a p).untop₀) / ((r : ℝ) - p) = σ := by
+    rw [div_eq_iff (by linarith)]
+    nlinarith [mul_nonneg (sub_nonneg.mpr hle) hqr'.le]
+  have := hq.2 ⟨hpq.trans hqr, hrf, hr⟩
+  omega
+
+/-- If a line of slope `σ` supports `a` and touches it at `q`, and `σ` is at most the minimal
+secant slope `τ` from `q`, then the envelope of `a` lies above the line of slope `τ` through the
+point at `q`: following the supporting line up to `q` and the line of slope `τ` after it gives a
+convex minorant of `a`. -/
+private theorem le_lowerConvexEnvelope_of_isSupportingLine (ha : IsAdmissible a) {q : ℕ}
+    (hqf : a q ≠ ⊤) {σ c : ℝ} (hc : IsSupportingLine a σ c) (hq : (a q).untop₀ = c + σ * q)
+    (hστ : σ ≤ sInf (secantSlopes a q)) (n : ℕ) :
+    (((a q).untop₀ - sInf (secantSlopes a q) * q + sInf (secantSlopes a q) * n : ℝ) :
+      WithTop ℝ) ≤ lowerConvexEnvelope a n := by
+  set τ := sInf (secantSlopes a q)
+  have hL := isSupportingLine_iff_forall.mp hc
+  refine le_sup_right.trans (le_lowerConvexEnvelope (a := a)
+    ((isConvexSeq_affine c σ).sup (isConvexSeq_affine ((a q).untop₀ - τ * q) τ))
+    (fun k => sup_le (hL k) ?_) n)
+  rcases le_or_gt k q with hkq | hqk
+  · refine le_trans ?_ (hL k)
+    rw [WithTop.coe_le_coe, hq]
+    have : (k : ℝ) ≤ q := Nat.cast_le.mpr hkq
+    nlinarith
+  · by_cases hk : a k = ⊤
+    · simp [hk]
+    rw [← WithTop.coe_untop₀_of_ne_top hk, WithTop.coe_le_coe]
+    have hs := csInf_le (ha.bddBelow_secantSlopes hqf) (mem_secantSlopes.mpr ⟨k, hqk, hk, rfl⟩)
+    rw [le_div_iff₀ (sub_pos.mpr (Nat.cast_lt.mpr hqk))] at hs
+    linarith
+
+/-- Let `q` be the largest index attaining the minimal secant slope from the first finite point
+`p`. If the minimal secant slope from `q` is attained whenever some finite point follows `q`,
+then `q` is a vertex of the envelope. -/
+theorem isVertex_lowerConvexEnvelope_of_isGreatest
+    (ha : IsAdmissible a) (hp : a p ≠ ⊤) (hfirst : ∀ n < p, a n = ⊤) {q : ℕ}
+    (hq : IsGreatest {n | p < n ∧ a n ≠ ⊤ ∧
+      ((a n).untop₀ - (a p).untop₀) / ((n : ℝ) - p) = sInf (secantSlopes a p)} q)
+    (hattain : (secantSlopes a q).Nonempty → sInf (secantSlopes a q) ∈ secantSlopes a q) :
+    IsVertex (lowerConvexEnvelope a) q := by
+  obtain ⟨hpq, hqf, hqmin⟩ := hq.1
+  set σ := sInf (secantSlopes a p)
+  have hseg {n : ℕ} (hpn : p ≤ n) (hnq : n ≤ q) :=
+    lowerConvexEnvelope_eq_of_secantSlope_eq_sInf ha hp hfirst hpq hqf hqmin hpn hnq
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : q ≠ 0)
+  refine isVertex_add_one_iff.mpr ⟨by rw [hseg (by omega) le_rfl]; exact WithTop.coe_ne_top,
+    fun _ hm₂ => ?_⟩
+  have hsm : unitSlope (lowerConvexEnvelope a) m = σ := by
+    rw [unitSlope_def, hseg (by omega) le_rfl, hseg (by omega) (by omega), WithTop.untop₀_coe,
+      WithTop.untop₀_coe]
+    push_cast
+    ring
+  -- Some finite point follows `m + 1`, since the envelope is finite at `m + 2`.
+  have hne : (secantSlopes a (m + 1)).Nonempty := by
+    rw [secantSlopes_nonempty_iff]
+    by_contra hcon
+    push Not at hcon
+    refine hm₂ ?_
+    rw [lowerConvexEnvelope_eq_of_forall_gt fun n hn => hcon n (by omega)]
+    exact hcon _ (by omega)
+  have hστ := sInf_secantSlopes_lt_sInf_secantSlopes_of_isGreatest ha hp hq (hattain hne)
+  have hqa : (a (m + 1)).untop₀ = ((a p).untop₀ - σ * p) + σ * ((m + 1 : ℕ) : ℝ) := by
+    have hpq' : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) - p := sub_pos.mpr (Nat.cast_lt.mpr hpq)
+    linarith [(div_eq_iff hpq'.ne').mp hqmin]
+  have h₂ := le_lowerConvexEnvelope_of_isSupportingLine ha hqf
+    (isSupportingLine_sInf_secantSlopes ha hp hfirst) hqa hστ.le (m + 2)
+  rw [← WithTop.coe_untop₀_of_ne_top hm₂, WithTop.coe_le_coe] at h₂
+  rw [hsm, unitSlope_def, hseg (by omega) le_rfl, WithTop.untop₀_coe]
+  push_cast at h₂ hqa ⊢
+  linarith
 
 namespace IsLowerConvexEnvelope
 
