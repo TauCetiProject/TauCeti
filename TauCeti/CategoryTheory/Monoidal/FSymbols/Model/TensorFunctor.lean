@@ -79,6 +79,7 @@ theorem tensorFunctor_obj_obj (X Y : Model P) : ((tensorFunctor P).obj X).obj Y 
 
 /-- The tensor functor whiskers morphisms on the left, under the identification of its values with
 tensor products. -/
+@[simp]
 theorem tensorFunctor_obj_map (X : Model P) {Y Y' : Model P} (g : Y ⟶ Y') :
     ((tensorFunctor P).obj X).map g = eqToHom (tensorFunctor_obj_obj P X Y) ≫ X ◁ g ≫
       eqToHom (tensorFunctor_obj_obj P X Y').symm :=
@@ -86,6 +87,7 @@ theorem tensorFunctor_obj_map (X : Model P) {Y Y' : Model P} (g : Y ⟶ Y') :
 
 /-- The tensor functor whiskers morphisms on the right, under the identification of its values with
 tensor products. -/
+@[simp]
 theorem tensorFunctor_map_app {X X' : Model P} (f : X ⟶ X') (Y : Model P) :
     ((tensorFunctor P).map f).app Y = eqToHom (tensorFunctor_obj_obj P X Y) ≫ f ▷ Y ≫
       eqToHom (tensorFunctor_obj_obj P X' Y).symm :=
@@ -133,9 +135,19 @@ def associatorNatIso :
 
 /-- The components of `TauCeti.FSymbols.Model.associatorNatIso` are the associators of the model,
 under the identification of the values of the tensor functor with tensor products. -/
+@[simp]
 theorem associatorNatIso_hom_app_app_app (X Y Z : Model P) :
     (((associatorNatIso P).hom.app X).app Y).app Z =
       eqToHom (by simp) ≫ (α_ X Y Z).hom ≫ eqToHom (by simp) :=
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- The components of the inverse of `TauCeti.FSymbols.Model.associatorNatIso` are the inverse
+associators of the model, under the identification of the values of the tensor functor with tensor
+products. -/
+@[simp]
+theorem associatorNatIso_inv_app_app_app (X Y Z : Model P) :
+    (((associatorNatIso P).inv.app X).app Y).app Z =
+      eqToHom (by simp) ≫ (α_ X Y Z).inv ≫ eqToHom (by simp) :=
   ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 variable {P}
