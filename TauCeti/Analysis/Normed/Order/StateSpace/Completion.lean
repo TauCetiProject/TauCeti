@@ -100,6 +100,20 @@ theorem coe_completion_le_coe_iff {a b : E} :
   simp only [h.completion_le_iff, ContinuousLinearMap.fromCompletion_apply_coe,
     toStrongDual_apply, ← h.le_iff_forall_mem_stateSpace]
 
+/-- The inclusion into the completion preserves and reflects nonnegativity. -/
+@[simp]
+theorem coe_completion_nonneg_iff {a : E} :
+    letI := h.completionPartialOrder
+    0 ≤ (a : Completion E) ↔ 0 ≤ a := by
+  simpa only [Completion.coe_zero] using h.coe_completion_le_coe_iff (a := 0) (b := a)
+
+/-- The inclusion into the completion preserves and reflects nonpositivity. -/
+@[simp]
+theorem coe_completion_nonpos_iff {a : E} :
+    letI := h.completionPartialOrder
+    (a : Completion E) ≤ 0 ↔ a ≤ 0 := by
+  simpa only [Completion.coe_zero] using h.coe_completion_le_coe_iff (a := a) (b := 0)
+
 /-- The completion norm is the order-unit norm for the image of the original unit. -/
 theorem completion :
     letI := h.completionPartialOrder
@@ -121,8 +135,7 @@ theorem closure_image_coe_Ici_zero :
   have hc := h.completion
   refine Subset.antisymm (closure_minimal (image_subset_iff.mpr fun a ha => ?_)
     hc.isClosed_nonneg) fun x hx => ?_
-  · simpa only [mem_preimage, mem_Ici, Completion.coe_zero] using
-      h.coe_completion_le_coe_iff.2 ha
+  · exact h.coe_completion_nonneg_iff.2 ha
   -- A small upward translation of each approximant makes it positive.
   have approx (y : Completion E) :
       y + ‖x - y‖ • (e : Completion E) ∈ closure (((↑) : E → Completion E) '' Ici 0) := by
@@ -131,8 +144,8 @@ theorem closure_image_coe_Ici_zero :
     | ih a =>
       have ha := (mem_Ici.mp hx).trans (sub_le_iff_le_add'.mp (hc.le_norm_smul (x - a)))
       rw [← Completion.coe_smul, ← Completion.coe_add]
-      refine subset_closure (mem_image_of_mem _ (mem_Ici.mpr (h.coe_completion_le_coe_iff.1 ?_)))
-      simpa only [Completion.coe_zero, Completion.coe_add, Completion.coe_smul] using ha
+      refine subset_closure (mem_image_of_mem _ (mem_Ici.mpr (h.coe_completion_nonneg_iff.1 ?_)))
+      simpa only [Completion.coe_add, Completion.coe_smul] using ha
   simpa using approx x
 
 /-- Restriction to the dense subspace is a weak-star homeomorphism of state spaces. Its
