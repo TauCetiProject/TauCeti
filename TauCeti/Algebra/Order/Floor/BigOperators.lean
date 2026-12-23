@@ -71,11 +71,11 @@ theorem sum_floor_sub_floor_mul_div {K : Type*} [Field K] [LinearOrder K]
       hcop.sum_range_mul_mod (fun j : ℕ ↦ ⌊x + j / (q : K)⌋ - ⌊y + j / (q : K)⌋)
     _ = _ := by rw [sum_sub_distrib, Int.sum_floor_add_div, Int.sum_floor_add_div]
 
-/-- Hermite's floor sum for an arithmetic progression of step `a` prime to its length.
+/-- Doubled Hermite floor sum for an arithmetic progression of step `a` prime to its length.
 The offset `s` and step may both be negative. -/
-theorem sum_range_add_mul_ediv {m : ℕ} [NeZero m] {a : ℤ} (ha : IsUnit (a : ZMod m))
+theorem two_mul_sum_range_add_mul_ediv {m : ℕ} [NeZero m] {a : ℤ} (ha : IsUnit (a : ZMod m))
     (s : ℤ) :
-    ∑ i ∈ range m, (s + i * a) / (m : ℤ) = s + (a - 1) * (m - 1 : ℤ) / 2 := by
+    2 * ∑ i ∈ range m, (s + i * a) / (m : ℤ) = 2 * s + (a - 1) * (m - 1 : ℤ) := by
   let e := ha.unit.mulRight.trans (Equiv.addLeft (s : ZMod m))
   have hr : ∑ i ∈ range m, (s + i * a) % (m : ℤ) = ∑ i ∈ range m, (i : ℤ) := by
     rw [← ZMod.sum_val_eq_sum_range (n := m) (fun i ↦ (s + i * a) % (m : ℤ)),
@@ -92,6 +92,14 @@ theorem sum_range_add_mul_ediv {m : ℕ} [NeZero m] {a : ℤ} (ha : IsUnit (a : 
   have he : 2 * ((∑ i ∈ range m, (s + i * a) / (m : ℤ)) - s) = (a - 1) * (m - 1 : ℤ) := by
     apply mul_left_cancel₀ (Int.natCast_ne_zero.mpr (NeZero.ne m))
     linear_combination hm + (a - 1) * ht
+  omega
+
+/-- Hermite's floor sum for an arithmetic progression of step `a` prime to its length.
+The offset `s` and step may both be negative. -/
+theorem sum_range_add_mul_ediv {m : ℕ} [NeZero m] {a : ℤ} (ha : IsUnit (a : ZMod m))
+    (s : ℤ) :
+    ∑ i ∈ range m, (s + i * a) / (m : ℤ) = s + (a - 1) * (m - 1 : ℤ) / 2 := by
+  have := two_mul_sum_range_add_mul_ediv ha s
   omega
 
 end Int

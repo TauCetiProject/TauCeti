@@ -13,7 +13,7 @@ import Mathlib.Tactic.LinearCombination
 public import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Algebra.Order.Floor.BigOperators
-public import Mathlib.LinearAlgebra.Determinant
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # Iteration and determinant of a cyclic difference operator
@@ -27,8 +27,8 @@ the arrow from `i` carries a factor `z^⌊(a+i)/m⌋` and a constant `c i`.
 * `Matrix.det_submatrix_diagonal_addRight` computes the determinant of the coefficient
   matrix. Both invariants depend on the constants only through their product.
 
-This generalizes the arrow law in `frobenius_pureNormalFormBasis` and the computation
-in `det_inv_systemMatrix_pureNormalForm` in the pure normal form module. For an
+The iterate formula uses coprimality. The determinant formula allows any step,
+as in `det_inv_systemMatrix_pureNormalForm`, and works with arbitrary weights. For an
 `m`-th root `r` of the base multiplier `p`, take the weights `c⁻¹ r^i` and identify
 the residue indices with `Fin m`.
 
@@ -44,20 +44,30 @@ open Finset
 
 variable {m : ℕ} [NeZero m] {a : ℤ}
 
-/-- For step `a` coprime to `m`, the weighted cyclic shift has determinant
-`(-1)^(m-1) (∏ i, c i) z^a`, including for negative steps. -/
-theorem Matrix.det_submatrix_diagonal_addRight {R : Type*} [CommRing R] (ha : IsUnit (a : ZMod m))
+/-- The determinant of a weighted shift for an arbitrary integral step, with the
+sign of the translation permutation. -/
+theorem Matrix.det_submatrix_diagonal_addRight {R : Type*} [CommRing R] (a : ℤ)
     (z : Rˣ) (c : ZMod m → R) :
     ((Matrix.diagonal (fun i : ZMod m ↦ c i * ↑(z ^ ((a + i.val) / m)))).submatrix
       (Equiv.addRight (a : ZMod m)).symm id).det =
-        (-1 : R) ^ (m - 1) * (∏ i, c i) * ↑(z ^ a) := by
+        ((Equiv.Perm.sign (Equiv.addRight (a : ZMod m)) : ℤ) : R) * (∏ i, c i) * ↑(z ^ a) := by
   rw [Matrix.det_permute, Matrix.det_diagonal, Equiv.Perm.sign_symm,
-    ZMod.sign_addRight_of_isUnit ha, Finset.prod_mul_distrib]
+    Finset.prod_mul_distrib]
   have hz : ∏ i : ZMod m, ↑(z ^ ((a + i.val) / m)) = (↑(z ^ a) : R) := by
     rw [← Units.coe_prod, Finset.prod_zpow_eq_zpow_sum,
       ZMod.sum_val_eq_sum_range (fun i ↦ (a + i) / (m : ℤ)),
       Int.sum_range_add_ediv a (NeZero.pos m)]
   rw [hz, mul_assoc]
+
+/-- For step `a` coprime to `m`, the weighted cyclic shift has determinant
+`(-1)^(m-1) (∏ i, c i) z^a`, including for negative steps. -/
+theorem Matrix.det_submatrix_diagonal_addRight_of_isUnit
+    {R : Type*} [CommRing R] (ha : IsUnit (a : ZMod m))
+    (z : Rˣ) (c : ZMod m → R) :
+    ((Matrix.diagonal (fun i : ZMod m ↦ c i * ↑(z ^ ((a + i.val) / m)))).submatrix
+      (Equiv.addRight (a : ZMod m)).symm id).det =
+        (-1 : R) ^ (m - 1) * (∏ i, c i) * ↑(z ^ a) := by
+  rw [Matrix.det_submatrix_diagonal_addRight, ZMod.sign_addRight_of_isUnit ha]
   simp
 
 variable {R M : Type*} [CommMonoid R] [MulAction R M]
@@ -100,7 +110,11 @@ theorem MulActionHomClass.iterate_eq_of_cyclicShift (ha : IsUnit (a : ZMod m)) (
       (z ^ a : Sˣ) • e j := by
   have hzpow (k : ℤ) (x : M) : F ((z ^ k : Sˣ) • x) = (p ^ k : Rˣ) • (z ^ k : Sˣ) • F x := by
     let := MulAction.prodOfSMulCommClass Rˣ Sˣ M
-    exact TauCeti.apply_zpow_smul (f := ⇑F) (a := z) (b := (p, z)) hz k x
+    -- The product action applies the second component first.
+    have hsmul (g : Rˣ × Sˣ) (y : M) : g • y = g.1 • g.2 • y := rfl
+    simpa only [hsmul, Prod.pow_fst, Prod.pow_snd] using
+      TauCeti.apply_zpow_smul (f := ⇑F) (a := z) (b := (p, z))
+        (fun y ↦ by simpa only [hsmul] using hz y) k x
   let u (s : ℤ) := (z ^ (s / m) : Sˣ) • e s
   have hu (s : ℤ) : F (u s) = (↑(p ^ (s / m)) * c s) • u (s + a) := by
     have hd : (s + a) / (m : ℤ) = s / m + (a + (s : ZMod m).val) / m := by
