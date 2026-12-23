@@ -172,7 +172,6 @@ example {F V : Type*} [Semiring F] [CharP F 2] [AddCommMonoid V] [Module F V] {a
 -- `3 · 2.7552 ^ n` points.
 example {V : Type*} [AddCommGroup V] [Module (ZMod 3) V] [Finite V] (A : Finset V)
     (hA : ThreeAPFree (A : Set V)) : (#A : ℝ) ≤ 3 * 2.7552 ^ Module.finrank (ZMod 3) V := by
-  set n := Module.finrank (ZMod 3) V
   have hs33 : √33 ^ 2 = 33 := Real.sq_sqrt (by norm_num)
   have hs3 : √33 ^ 3 = 33 * √33 := by rw [pow_succ, hs33]
   have hs : √33 ≤ 5.7446 := by nlinarith [Real.sqrt_nonneg 33]
@@ -180,23 +179,13 @@ example {V : Type*} [AddCommGroup V] [Module (ZMod 3) V] [Finite V] (A : Finset 
   have hx0 : 0 < x := by nlinarith [Real.sqrt_nonneg 33]
   have hx2 : x ^ 2 = (17 - √33) / 32 := by rw [hx]; linear_combination hs33 / 64
   have hx1 : 1 + x + x ^ 2 = (45 + 3 * √33) / 32 := by rw [hx2, hx]; ring
-  set y := x ^ ((2 : ℝ) / 3) with hy
-  have hy0 : 0 < y := by positivity
-  have hy3 : y ^ 3 = x ^ 2 := by
-    rw [hy, ← Real.rpow_mul_natCast hx0.le]
+  refine A.card_le_three_mul_pow_of_one_add_add_sq_le hA hx0 ?_
+  have hy3 : (x ^ ((2 : ℝ) / 3)) ^ 3 = x ^ 2 := by
+    rw [← Real.rpow_mul_natCast hx0.le]
     norm_num
   -- Cubing, with `√33 ^ 2 = 33` the comparison becomes linear in `√33`.
-  have hbase : 1 + x + x ^ 2 ≤ 2.7552 * y := by
-    refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) three_ne_zero).mp ?_
-    rw [mul_pow, hy3, hx1, hx2]
-    nlinarith
-  have hpow : x ^ ((2 * n : ℝ) / 3) = y ^ n := by
-    rw [hy, ← Real.rpow_mul_natCast hx0.le, mul_div_right_comm, mul_comm]
-  calc (#A : ℝ) ≤ 3 * (1 + x + x ^ 2) ^ n / x ^ ((2 * n : ℝ) / 3) :=
-        A.card_le_three_mul_one_add_add_sq_pow_div_of_threeAPFree hA hx0
-    _ = 3 * ((1 + x + x ^ 2) / y) ^ n := by rw [hpow, mul_div_assoc, ← div_pow]
-    _ ≤ 3 * 2.7552 ^ n := by
-        gcongr
-        exact (div_le_iff₀ hy0).mpr hbase
+  refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) three_ne_zero).mp ?_
+  rw [mul_pow, hy3, hx1, hx2]
+  nlinarith
 
 end TauCeti.Examples.PolynomialMethod
