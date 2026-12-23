@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Defs
+public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Fintype.Option
 public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Logic.Function.Basic
 public import TauCeti.Algebra.Group.ForwardDiff.List
 import Mathlib.Algebra.BigOperators.Option
 import Mathlib.Algebra.MonoidAlgebra.Basic
+import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.Ring
 
 /-!
@@ -37,7 +39,8 @@ group such as an Euler characteristic, mixed differences are intersection number
   `ℤ[G]` at `∏ i, (aᵢ - 1)`.
 * `TauCeti.mixedDifference_comp_equiv`: symmetry.
 * `TauCeti.mixedDifference_eq_zero_of_eq_one`: it vanishes if some `aᵢ` is `1`.
-* `TauCeti.mixedDifference_option`: one more variable is one more difference operator.
+* `TauCeti.mixedDifference_option`, `TauCeti.mixedDifference_vecCons`: one more variable is one more
+  difference operator.
 * `TauCeti.mixedDifference_update_mul`: the deviation from additivity in one variable.
 -/
 
@@ -147,6 +150,16 @@ theorem mixedDifference_option (f : G → A) (c : G) (a : ι → G) :
   rw [mixedDifference_sub, mixedDifference_eq_zLift, mixedDifference_eq_zLift,
     mixedDifference_eq_zLift, Fintype.prod_option, ← h]
   simp [sub_mul]
+
+/-- Adding a first entry `c` to a tuple applies the difference operator `g ↦ f (c * g) - f g`. -/
+theorem mixedDifference_vecCons {n : ℕ} (f : G → A) (c : G) (a : Fin n → G) :
+    mixedDifference f (Matrix.vecCons c a) = mixedDifference (fun g ↦ f (c * g) - f g) a := by
+  rw [← mixedDifference_option, ← mixedDifference_comp_equiv f _ (finSuccEquiv n)]
+  congr 1
+  funext i
+  refine Fin.cases ?_ (fun j ↦ ?_) i
+  · rw [Matrix.cons_val_zero, Function.comp_apply, finSuccEquiv_zero, Option.elim_none]
+  · rw [Matrix.cons_val_succ, Function.comp_apply, finSuccEquiv_succ, Option.elim_some]
 
 /-- **Additivity up to higher order.** The mixed difference is additive in the `i`-th variable, up
 to the mixed difference of one order higher in which the two factors occur separately. -/

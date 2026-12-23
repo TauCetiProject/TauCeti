@@ -23,8 +23,8 @@ Let `D = V(I)` be an effective Cartier divisor on a proper scheme `X` over a fie
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.twistedEulerChar_sub_mul_mk`:
   `χ(X, c) - χ(X, c(-D)) = χ(D, c|_D)` for every line-bundle class `c`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.numericalIntersection_option`: the
-  restriction formula.
+* `IsEffectiveCartier.numericalIntersection_option_eq_pullback`, in the same namespace: the
+  restriction formula for the intersection number with `𝒪_X(D)`.
 
 ## References
 
@@ -77,7 +77,8 @@ Cartier divisor of dimension at most `|ι|` on a proper scheme over a field. The
 intersection number of `𝒪_X(D)`, the inverse of the class of `I`, with a family `a` indexed by `ι`
 is the numerical intersection number of the restrictions of `a` to `D`. -/
 @[stacks 0BEU]
-theorem numericalIntersection_option {ι : Type*} [Fintype ι] (hI : I.IsEffectiveCartier)
+theorem numericalIntersection_option_eq_pullback {ι : Type*} [Fintype ι]
+    (hI : I.IsEffectiveCartier)
     (hD : topologicalKrullDim I.subscheme ≤ Fintype.card ι) (a : ι → LineBundleClass X) :
     LineBundleClass.numericalIntersection k
         (fun o : Option ι ↦ o.elim (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ a) =
