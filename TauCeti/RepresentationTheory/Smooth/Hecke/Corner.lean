@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Level
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
 import TauCeti.RepresentationTheory.Subrepresentation.Core
-import TauCeti.RepresentationTheory.Subrepresentation.GeneratedByInvariants
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
@@ -393,9 +392,7 @@ theorem exists_isIrreducible_invariants_equiv (M : Type w) [AddCommGroup M] [Mod
   have : IsSimpleModule (HeckeAlgebraLevel G U k)ᵐᵒᵖ
       (invariants ((tensorRep k U M).comp U.subtype)) :=
     IsSimpleModule.congr (tensorRepUnitEquiv hUo hU M).symm
-  have hirr := isIrreducible_quotient_averageComap hU <| isGeneratedByInvariants_iff.2 fun T hT ↦
-    eq_top_of_forall_tmul_single_one_mem U fun m ↦
-      coe_tensorRepUnit_apply (A := k) (U := U) (M := M) m ▸ hT _ (tensorRepUnit k U M m).property
+  have hirr := isIrreducible_quotient_averageComap hU (isGeneratedByInvariants_tensorRep k U M)
   exact ⟨_, _, _, _, inferInstance, hirr, ⟨((tensorRepUnitEquiv hUo hU M).trans
     (LinearEquiv.ofBijective _ (bijective_invariantsMap_mkQ_averageComap hU))).symm⟩⟩
 
