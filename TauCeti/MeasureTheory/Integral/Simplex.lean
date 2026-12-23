@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace

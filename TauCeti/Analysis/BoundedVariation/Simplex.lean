@@ -31,7 +31,7 @@ simplex,
 
 with the integral on the left over the closed simplex, where `div u = tr (Du)` and
 `Hⁿ⁻¹ = μHE[n - 1]` is the normalized `(n - 1)`-dimensional Euclidean Hausdorff measure
-(`Affine.Simplex.integral_div_eq_sum_facet`). This is the integration by
+(`Affine.Simplex.setIntegral_trace_fderiv_eq_sum_setIntegral_inner`). This is the integration by
 parts on a cell behind the degrees of freedom of Raviart–Thomas elements and the conformity of
 finite element spaces in `H(div)`.
 
@@ -108,8 +108,9 @@ private theorem ae_outerNormal_interior_closedInterior_eq (hrank : finrank ℝ E
 
 /-- The divergence theorem on a simplex in dimension `n ≥ 2`, from the divergence theorem on the
 open cell as a convex set. -/
-private theorem integral_div_eq_sum_facet_of_two_le (hrank : finrank ℝ E = n) (hn : 2 ≤ n)
-    {u : E → E} (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
+private theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner_of_two_le
+    (hrank : finrank ℝ E = n) (hn : 2 ≤ n) {u : E → E}
+    (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
     ∫ x in K.closedInterior, LinearMap.trace ℝ E (fderiv ℝ u x : E →ₗ[ℝ] E) =
       ∑ i, ∫ x in (K.faceOpposite i).closedInterior, ⟪u x, K.facetNormal i⟫ ∂μHE[n - 1] := by
   have hK := K.affineSpan_eq_top hrank
@@ -154,8 +155,9 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 variable [MeasurableSpace F] [BorelSpace F]
 
 /-- The divergence theorem on a segment, from the fundamental theorem of calculus. -/
-private theorem integral_div_eq_sum_facet_of_eq_one [FiniteDimensional ℝ F] (K : Simplex ℝ F 1)
-    (hF : finrank ℝ F = 1) {u : F → F} (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
+private theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner_of_eq_one [FiniteDimensional ℝ F]
+    (K : Simplex ℝ F 1) (hF : finrank ℝ F = 1) {u : F → F}
+    (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
     ∫ x in K.closedInterior, LinearMap.trace ℝ F (fderiv ℝ u x : F →ₗ[ℝ] F) =
       ∑ i, ∫ x in (K.faceOpposite i).closedInterior, ⟪u x, K.facetNormal i⟫ ∂μHE[0] := by
   set d := dist (K.points 0) (K.points 1) with hd_def
@@ -204,14 +206,14 @@ vertices `vᵢ` of the flux of `u` through the closed facet opposite `vᵢ`, aga
 
 For `d = 1` the facets are the two endpoints, `H⁰` is counting measure, and this is the
 fundamental theorem of calculus. -/
-theorem integral_div_eq_sum_facet [FiniteDimensional ℝ F] {d : ℕ} [NeZero d]
+theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner [FiniteDimensional ℝ F] {d : ℕ} [NeZero d]
     (K : Simplex ℝ F d) (hF : finrank ℝ F = d) {u : F → F}
     (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
     ∫ x in K.closedInterior, LinearMap.trace ℝ F (fderiv ℝ u x : F →ₗ[ℝ] F) =
       ∑ i, ∫ x in (K.faceOpposite i).closedInterior, ⟪u x, K.facetNormal i⟫ ∂μHE[d - 1] := by
   obtain _ | _ | n := d
   · exact absurd rfl (NeZero.ne 0)
-  · exact K.integral_div_eq_sum_facet_of_eq_one hF hu
-  · exact K.integral_div_eq_sum_facet_of_two_le hF (by omega) hu
+  · exact K.setIntegral_trace_fderiv_eq_sum_setIntegral_inner_of_eq_one hF hu
+  · exact K.setIntegral_trace_fderiv_eq_sum_setIntegral_inner_of_two_le hF (by omega) hu
 
 end Affine.Simplex
