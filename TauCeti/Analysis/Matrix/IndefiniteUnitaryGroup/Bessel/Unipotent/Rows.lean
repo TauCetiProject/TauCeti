@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.Volume
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
@@ -22,8 +21,9 @@ of the row `e_a` when the free entries of `g` vanish in the rows `e_b`, `b > a`,
 `g` at `(e_b, e*_b)`, `b > a`, are real; it fixes the imaginary part at `(e_a, e*_a)` when the free
 entries of `g` vanish in the rows `e_b`, `b ≥ a`. Then right multiplication by `g` adds the free
 entries of the row `e_a` of `g`, and its imaginary part at `(e_a, e*_a)`. The reason is that, by
-the isometry relation `g J⁻¹ gᴴ = J⁻¹`, such a `g` agrees with `1` at the entries that the linear
-part reads (`TauCeti.apply_eq_one_apply_of_forall_isBesselUFreePos`,
+the isometry relation `g J⁻¹ gᴴ = J⁻¹` (`TauCeti.val_mul_splitGram_inv_mul_conjTranspose`), such
+a `g` agrees with `1` at the entries that the linear part reads
+(`TauCeti.apply_eq_one_apply_of_forall_isBesselUFreePos`,
 `TauCeti.apply_eStar_eq_one_apply_of_forall_isBesselUFreePos`).
 
 For a finite type `ν` of places, the free entries of `u : ν → U` grouped by rows
@@ -51,8 +51,10 @@ discrete subgroup row by row, from the last row up.
   whose row coordinates all vanish is `1`, for the split form of `diag(1_κ, -N)` with `N ≠ 0`.
 * `TauCeti.measurePreserving_besselURowCoords`,
   `TauCeti.measurePreserving_besselURowFree_besselURowIm`: the row coordinates preserve measure.
-* `TauCeti.measurableSet_besselURowBox`, `TauCeti.measure_besselURowBox`: a box of row coordinates
-  is measurable, with the product of the volumes of its sides as its measure.
+* `TauCeti.measurableSet_besselURowBox`: a box of row coordinates over measurable sides is
+  measurable.
+* `TauCeti.measure_besselURowBox`: the measure of a box of row coordinates is the product of the
+  volumes of its sides.
 
 ## References
 
@@ -183,16 +185,6 @@ theorem apply_eStar_eq_one_apply_of_forall_isBesselUFreePos
   apply_eStar_eq_one_apply hG hGJ (fun b l hab ↦ hf b l hab.le) (fun h ↦ absurd h (lt_irrefl a))
     (hf a · le_rfl) hk
 
-/-- An element `g` of `U` for an invertible middle block `T` satisfies `g J⁻¹ gᴴ = J⁻¹`, for the
-Gram matrix `J` of the split form of `T`, whose inverse is the Gram matrix of `T⁻¹`. -/
-private theorem mul_splitGram_inv_mul_conjTranspose (hT : IsUnit T) (g : besselU ϱ T) :
-    mat[g] * (splitGram ϱ T⁻¹ * mat[g]ᴴ) = splitGram ϱ T⁻¹ := by
-  have hSK : splitGram ϱ T * splitGram ϱ T⁻¹ = 1 := by
-    rw [splitGram_mul_splitGram, mul_nonsing_inv _ ((isUnit_iff_isUnit_det T).1 hT),
-      fromBlocks_one, fromBlocks_one]
-  have h := inv_mem (star_inv_mem_unitaryGroupOf hSK g.val.property)
-  simpa [star_eq_conjTranspose] using unitaryGroupOf.conjTranspose_mul_mul_cancel ⟨_, h⟩
-
 /-- The free entries of `g ∈ U` in the rows `e_b`, `b > a` (or `b ≥ a`), read on its free
 coordinates. -/
 private theorem apply_eq_zero_of_besselUFreeEntries {g : besselU ϱ T} {p : Fin ϱ → Prop}
@@ -219,7 +211,7 @@ theorem besselUFreeEntries_mul_fst_eq_add (hT : IsUnit T) {x g : besselU ϱ T} {
   refine Finset.sum_eq_zero fun y' _ ↦ ?_
   split_ifs with h
   · rw [Matrix.sub_apply, sub_eq_zero.2 (apply_eq_one_apply_of_forall_isBesselUFreePos
-      ((mem_besselU ϱ _).1 g.property) (mul_splitGram_inv_mul_conjTranspose hT g)
+      ((mem_besselU ϱ _).1 g.property) (val_mul_splitGram_inv_mul_conjTranspose hT g.val)
       (apply_eq_zero_of_besselUFreeEntries hf)
       (fun b hb ↦ (besselUFreeEntries_snd_apply _ b).symm.trans (hi b hb))
       (by rw [← hy, ← h]; exact (isBesselUFreePos_iff.1 y'.property).1)
@@ -243,7 +235,7 @@ theorem besselUFreeEntries_mul_snd_eq_add (hT : IsUnit T) {x g : besselU ϱ T} {
     dsimp only
     split_ifs with h
     · rw [Matrix.sub_apply, sub_eq_zero.2 (apply_eStar_eq_one_apply_of_forall_isBesselUFreePos
-        ((mem_besselU ϱ _).1 g.property) (mul_splitGram_inv_mul_conjTranspose hT g)
+        ((mem_besselU ϱ _).1 g.property) (val_mul_splitGram_inv_mul_conjTranspose hT g.val)
         (apply_eq_zero_of_besselUFreeEntries hf)
         (by rw [← h]; exact (isBesselUFreePos_iff.1 y'.property).1)), zero_mul]
     · exact zero_mul _
@@ -470,17 +462,37 @@ theorem measurePreserving_besselURowFree_besselURowIm (hNs : star N = N) :
   simp only [besselURowFree_besselURowIm_eq]
   exact measurePreserving_besselURowCoords.comp h
 
+omit [Fintype ν] [MeasurableSpace (besselU ϱ (middleGram (κ := κ) N))]
+  [BorelSpace (besselU ϱ (middleGram (κ := κ) N))] in
+/-- The row coordinates determine `u : ν → U`, for the split form of `diag(1_κ, -N)` with
+`N ≠ 0`. -/
+private theorem injective_besselURowFree_besselURowIm :
+    Function.Injective
+      fun u : ν → besselU ϱ (middleGram (κ := κ) N) ↦ (besselURowFree u, besselURowIm u) := by
+  intro u u' h
+  obtain ⟨h1, h2⟩ := Prod.mk.inj h
+  funext v
+  refine injective_besselUFreeEntries (NeZero.ne N) (Prod.ext (funext fun y ↦ ?_)
+    (funext fun a ↦ ?_))
+  · simp only [besselUFreeEntries_fst_eq_besselURowFree, h1]
+  · simp only [besselUFreeEntries_snd_eq_besselURowIm, h2]
+
 /-- **The measure of a box of row coordinates** in `ν → U`, for the product of the measures
-`μ_U`, is the product of the volumes of its sides. -/
+`μ_U`, is the product of the volumes of its sides, which need not be measurable. -/
 theorem measure_besselURowBox (hNs : star N = N)
     {F : ∀ a : Fin ϱ, Set ({j : BesselIndex ϱ κ // IsBesselUFreePos (a, j)} → ν → ℂ)}
-    {F' : Fin ϱ → Set (ν → ℝ)} (hF : ∀ a, MeasurableSet (F a)) (hF' : ∀ a, MeasurableSet (F' a)) :
+    {F' : Fin ϱ → Set (ν → ℝ)} :
     Measure.pi (fun _ ↦ besselUVolume ϱ κ N) (besselURowBox (T := middleGram (κ := κ) N) F F') =
       (∏ a, volume (F a)) * ∏ a, volume (F' a) := by
-  have h_box : MeasurableSet (Set.univ.pi F ×ˢ Set.univ.pi F') :=
-    (MeasurableSet.univ_pi hF).prod (.univ_pi hF')
+  have h := measurePreserving_besselURowFree_besselURowIm (ν := ν) (ϱ := ϱ) (κ := κ) hNs
+  -- the row coordinates are countably separated, being a standard Borel space
+  have : StandardBorelSpace
+      (∀ a : Fin ϱ, {j : BesselIndex ϱ κ // IsBesselUFreePos (a, j)} → ν → ℂ) := inferInstance
+  have : StandardBorelSpace (Fin ϱ → ν → ℝ) := inferInstance
+  have : StandardBorelSpace (BesselURowCoords ϱ κ ν) := StandardBorelSpace.prod
+  -- an injective measurable map out of a standard Borel space is a measurable embedding
   rw [besselURowBox_eq_preimage,
-    (measurePreserving_besselURowFree_besselURowIm hNs).measure_preimage h_box.nullMeasurableSet,
+    h.measure_preimage_emb (h.measurable.measurableEmbedding injective_besselURowFree_besselURowIm),
     Measure.volume_eq_prod, Measure.prod_prod, volume_pi_pi, volume_pi_pi]
 
 end Measure
