@@ -48,6 +48,9 @@ theorem isEquivalence_π_app (hX : Presieve.IsSheaf J G.X)
     (hG : ∀ ⦃U : Cᵒᵖ⦄ (r : G.R.obj U), r = G.e.app U (G.s.app U r)) (U : C) :
     ((π J G).app (.mk (op U))).toFunctor.IsEquivalence :=
   have : (ofPresheaf.{max (w + 1) u v} G.X).IsStack J := (isStack_ofPresheaf_iff _ _).2 hX
+  -- By definition (`π_def`), `π J G` is `ofObjects G ≫ unit J G`, whose value at `V` is the
+  -- functor `ofObjectsFunctor G (.mk (op V))` followed by `Obj.toObjFunctor J _ V`. The composite of
+  -- the two fully faithful functors below is therefore accepted for `(π J G).app (.mk (op V))`.
   StrongTrans.isEquivalence_of_isLocallyEssSurj (J := J) (π J G) (fun V ↦
     Functor.FullyFaithful.comp (G := Obj.toObjFunctor J (toPseudofunctor.{max (w + 1) u v} G) V)
       (F := ofObjectsFunctor G (.mk (op V)))

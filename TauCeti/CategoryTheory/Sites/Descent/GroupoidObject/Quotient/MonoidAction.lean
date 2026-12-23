@@ -473,6 +473,12 @@ lemma monoidAction_resIso_hom_app (q : V ⟶ U) (c : M.obj (op U)) (d : M.obj (o
 
 section Unit
 
+/- For a section `x` of `X` over `U`, the covering family of `(Obj.toObjFunctor J _ U).obj x` is by
+definition the single morphism `𝟙 U`, so its members are `U`. The object `smul.obj α c A` has the
+same covering family as `A`. The proofs in this section use these definitional equalities by
+unification: they identify `T ⟶ A.X i` with `T ⟶ U` and `a ≫ A.f i` with `a ≫ 𝟙 U` for both
+objects. -/
+
 variable (c : M.obj (op U)) (x : Fiber.{max (w + 1) u v} G (op U))
 
 private lemma sec_smul_toObjFunctor_obj (i : PUnit.{w + 1}) :

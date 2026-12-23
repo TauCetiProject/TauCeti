@@ -429,6 +429,13 @@ end Pullback
 
 section Unit
 
+/- For a section `x` of `X` over `U`, the covering family of `(Obj.toObjFunctor J _ U).obj x` is by
+definition the single morphism `𝟙 U`, so its members are `U`, and its object over `U` is the
+pullback of `x` along `𝟙 U`. The proofs in this section use these definitional equalities by
+unification: they identify `T ⟶ A.X i` with `T ⟶ U` and `a ≫ A.f i` with `a ≫ 𝟙 U` for this object
+`A`. Similarly, a morphism of sections is sent to its pullback along `𝟙 U`, and `π J G` is the
+composite in `π_def`. -/
+
 variable [HasPullbacks C]
 
 variable (J G) in

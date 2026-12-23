@@ -32,8 +32,8 @@ determines it in three cases.
   `X ⟶ [X/E]` is an equivalence if `E` is trivial.
 * `TauCeti.CategoryTheory.AddModObj.actionGroupoid.isEquivalence_terminal_lift_app_regular`: the
   quotient stack `[E/E]` of the translation action is terminal.
-* `TauCeti.CategoryTheory.AddModObj.actionGroupoid.isRelativeGerbe_terminal_lift_unit`: the quotient
-  stack of an action on the terminal object is a gerbe.
+* `TauCeti.CategoryTheory.AddModObj.actionGroupoid.isRelativeGerbe_terminal_lift`: the quotient
+  stack of an action on a terminal object is a gerbe.
 -/
 
 public section
@@ -91,14 +91,14 @@ theorem isEquivalence_terminal_lift_app_regular (T : C) :
         rw [add_neg_cancel_right, ← hs, ← comp_lift, lift_fst_snd, Category.comp_id])
     T ⟨(0 : T ⟶ E)⟩
 
-/-- **The quotient of a point is a gerbe.** The quotient stack of an action of `E` on the terminal
+variable {X} in
+/-- **The quotient of a point is a gerbe.** The quotient stack of an action of `E` on a terminal
 object is a gerbe over the terminal pseudofunctor. -/
-theorem isRelativeGerbe_terminal_lift_unit [AddModObj E (𝟙_ C)] :
-    (Stack.terminal.lift (Stack.quotient J (actionGroupoid E (𝟙_ C)))).IsRelativeGerbe J :=
-  have (U : Cᵒᵖ) : Nonempty ((actionGroupoid E (𝟙_ C)).X.obj U) := ⟨toUnit (unop U)⟩
-  have (U : Cᵒᵖ) : Subsingleton ((actionGroupoid E (𝟙_ C)).X.obj U) :=
-    inferInstanceAs (Subsingleton (unop U ⟶ 𝟙_ C))
-  Stack.quotient.isRelativeGerbe_terminal_lift J (actionGroupoid E (𝟙_ C))
+theorem isRelativeGerbe_terminal_lift (hX : IsTerminal X) :
+    (Stack.terminal.lift (Stack.quotient J (actionGroupoid E X))).IsRelativeGerbe J :=
+  have (U : Cᵒᵖ) : Nonempty ((actionGroupoid E X).X.obj U) := ⟨hX.from (unop U)⟩
+  have (U : Cᵒᵖ) : Subsingleton ((actionGroupoid E X).X.obj U) := ⟨fun _ _ ↦ hX.hom_ext _ _⟩
+  Stack.quotient.isRelativeGerbe_terminal_lift J (actionGroupoid E X)
 
 end TauCeti.CategoryTheory.AddModObj.actionGroupoid
 
