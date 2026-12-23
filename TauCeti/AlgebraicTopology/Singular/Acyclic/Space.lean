@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Contractible
+public import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
 
 /-!
 # Acyclic spaces
@@ -19,8 +20,11 @@ dropped from this description: the reduced homology of the empty space vanishes 
 Equivalently again, the map from the space to a point induces an isomorphism on integral homology
 in every degree (`TauCeti.isAcyclicSpace_iff_isIso_singularHomologyMap`).
 
-Contractible spaces are acyclic (`TauCeti.IsAcyclicSpace.of_contractibleSpace`), and acyclicity is
-invariant under homotopy equivalence (`ContinuousMap.HomotopyEquiv.isAcyclicSpace`).
+Contractible spaces are acyclic (`TauCeti.IsAcyclicSpace.of_contractibleSpace`). A map inducing
+isomorphisms on integral homology in every degree preserves and reflects acyclicity
+(`ContinuousMap.isAcyclicSpace_iff_of_isIso_singularHomologyMap`), so acyclicity is invariant
+under weak homotopy equivalence (`ContinuousMap.IsWeakHomotopyEquivalence.isAcyclicSpace_iff`) and
+in particular under homotopy equivalence (`ContinuousMap.HomotopyEquiv.isAcyclicSpace`).
 
 Integral homology is taken with coefficients in the ring `ULift ℤ` of the universe of the space,
 so that the homology of a space in `Type u` is an object of `ModuleCat.{u}`.
@@ -36,6 +40,9 @@ so that the homology of a space in `Type u` is an object of `ModuleCat.{u}`.
 * `TauCeti.isAcyclicSpace_iff_isIso_singularHomologyMap`: a space is acyclic exactly when its map
   to a point induces an isomorphism on integral homology in every degree.
 * `TauCeti.IsAcyclicSpace.of_contractibleSpace`: contractible spaces are acyclic.
+* `ContinuousMap.isAcyclicSpace_iff_of_isIso_singularHomologyMap`,
+  `ContinuousMap.IsWeakHomotopyEquivalence.isAcyclicSpace_iff`: acyclicity is invariant under
+  integral homology isomorphisms and weak homotopy equivalences.
 * `ContinuousMap.HomotopyEquiv.isAcyclicSpace`, `ContinuousMap.HomotopyEquiv.isAcyclicSpace_iff`:
   acyclicity is invariant under homotopy equivalence.
 
@@ -110,16 +117,32 @@ instance (priority := 100) IsAcyclicSpace.of_contractibleSpace [ContractibleSpac
   isZero_singularHomology n :=
     isZero_singularHomologyFunctor_of_contractibleSpace _ (TopCat.of X) n.succ_ne_zero
 
-/-- **Acyclicity is invariant under homotopy equivalence.** -/
-theorem _root_.ContinuousMap.HomotopyEquiv.isAcyclicSpace [h : IsAcyclicSpace X]
-    (e : ContinuousMap.HomotopyEquiv X Y) : IsAcyclicSpace Y := by
-  rw [isAcyclicSpace_iff_isZero_reducedSingularHomology] at h ⊢
-  obtain ⟨⟨x⟩, h⟩ := h
-  exact ⟨⟨e.toFun x⟩, fun n ↦ (h n).of_iso (e.reducedSingularHomologyIso _ n).symm⟩
+/-- **Acyclicity is invariant under integral homology isomorphisms.** A map inducing isomorphisms
+on integral singular homology in every degree preserves and reflects acyclicity. -/
+theorem _root_.ContinuousMap.isAcyclicSpace_iff_of_isIso_singularHomologyMap (f : C(X, Y))
+    (hf : ∀ n, IsIso (((singularHomologyFunctor (ModuleCat.{u} (ULift.{u} ℤ)) n).obj
+      (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ))).map (TopCat.ofHom f))) :
+    IsAcyclicSpace X ↔ IsAcyclicSpace Y := by
+  simp only [isAcyclicSpace_iff_isIso_singularHomologyMap]
+  refine forall_congr' fun n ↦ ?_
+  have := hf n
+  rw [TopCat.isTerminalPUnit.hom_ext (TopCat.isTerminalPUnit.from (TopCat.of X))
+    (TopCat.ofHom f ≫ TopCat.isTerminalPUnit.from (TopCat.of Y)), Functor.map_comp]
+  exact isIso_comp_left_iff _ _
+
+/-- **Acyclicity is invariant under weak homotopy equivalence.** -/
+theorem _root_.ContinuousMap.IsWeakHomotopyEquivalence.isAcyclicSpace_iff {f : C(X, Y)}
+    (hf : f.IsWeakHomotopyEquivalence) : IsAcyclicSpace X ↔ IsAcyclicSpace Y :=
+  f.isAcyclicSpace_iff_of_isIso_singularHomologyMap fun n ↦ hf.isIso_singularHomologyMap _ n
 
 /-- Homotopy equivalent spaces are acyclic together. -/
 theorem _root_.ContinuousMap.HomotopyEquiv.isAcyclicSpace_iff
     (e : ContinuousMap.HomotopyEquiv X Y) : IsAcyclicSpace X ↔ IsAcyclicSpace Y :=
-  ⟨fun _ ↦ e.isAcyclicSpace, fun _ ↦ e.symm.isAcyclicSpace⟩
+  e.isWeakHomotopyEquivalence.isAcyclicSpace_iff
+
+/-- **Acyclicity is invariant under homotopy equivalence.** -/
+theorem _root_.ContinuousMap.HomotopyEquiv.isAcyclicSpace [h : IsAcyclicSpace X]
+    (e : ContinuousMap.HomotopyEquiv X Y) : IsAcyclicSpace Y :=
+  e.isAcyclicSpace_iff.1 h
 
 end TauCeti
