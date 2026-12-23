@@ -53,11 +53,11 @@ theorem properlyDiscontinuousSMul_iff {M X : Type*} [TopologicalSpace X] [SMul M
       Topology.IsInducing.subtypeVal.isCompact_preimage' hA fun x hx ↦ ⟨⟨x, hAS hx⟩, rfl⟩
     refine (h.finite_disjoint_inter_image (key hK hKS) (key hL hLS)).subset ?_
     rintro m ⟨_, ⟨x, hx, rfl⟩, hmx⟩
-    exact ⟨m • ⟨x, hKS hx⟩, ⟨⟨x, hKS hx⟩, hx, rfl⟩, hmx⟩
+    exact ⟨m • ⟨x, hKS hx⟩, ⟨⟨x, hKS hx⟩, hx, rfl⟩, by rwa [Set.mem_preimage, S.val_smul]⟩
   · refine fun h ↦ ⟨fun {K L} hK hL ↦ ?_⟩
     refine (h _ _ (hK.image continuous_subtypeVal) (hL.image continuous_subtypeVal)
       (Subtype.coe_image_subset _ K) (Subtype.coe_image_subset _ L)).subset ?_
     rintro m ⟨_, ⟨x, hx, rfl⟩, hmx⟩
-    exact ⟨m • (x : X), ⟨x, ⟨x, hx, rfl⟩, rfl⟩, ⟨m • x, hmx, rfl⟩⟩
+    exact ⟨m • (x : X), ⟨x, ⟨x, hx, rfl⟩, rfl⟩, ⟨m • x, hmx, S.val_smul m x⟩⟩
 
 end SubMulAction

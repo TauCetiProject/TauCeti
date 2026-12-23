@@ -120,7 +120,8 @@ theorem IsConvergenceAction.of_mulActionHom (h : IsConvergenceAction G Y) {φ : 
   let F : distinctTriples H Z →ₑ[φ] distinctTriples G Y :=
     { toFun := fun t ↦ ⟨f ∘ t,
         mem_distinctTriples_iff.2 (hfi.comp (mem_distinctTriples_iff.1 t.property))⟩
-      map_smul' := fun g t ↦ Subtype.ext <| funext fun i ↦ map_smulₛₗ f g (t.val i) }
+      map_smul' := fun g t ↦ Subtype.ext <| funext fun i ↦ by
+        simp only [SubMulAction.val_smul, comp_apply, Pi.smul_apply, map_smulₛₗ] }
   exact isConvergenceAction_def.2 <| F.properlyDiscontinuousSMul hφ <|
     (continuous_pi fun i ↦ hf.comp ((continuous_apply i).comp continuous_subtypeVal)).subtype_mk _
 
