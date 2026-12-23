@@ -25,7 +25,7 @@ such that `F(√2 w)` is integrable, then for every `z`
 This is the Bargmann–Fock reproducing formula `TauCeti.integral_mul_cexp_reproducing`, whose
 hypothesis is that `F(w) exp (-|w|² / 2)` be integrable for Lebesgue measure. The substitution
 `w ↦ √2 w` turns this into integrability of `F(√2 w)` for the Gaussian law. That form is convenient
-when the law of a statistic of `w` is known. It holds for every continuous `F` with
+when the law of a statistic of `w` is known. It holds for every measurable `F` with
 `‖F w‖ ≤ K exp (C ‖w‖)`.
 
 ## Main results
@@ -34,7 +34,7 @@ when the law of a statistic of `w` is known. It holds for every continuous `F` w
 * `TauCeti.Probability.integrable_comp_sqrt_two_smul_pi_properComplexGaussianScalar_iff` and
   `TauCeti.Probability.integrable_exp_smul_pi_properComplexGaussianScalar_iff`: equivalent forms of
   its integrability hypothesis.
-* `TauCeti.Probability.integrable_pi_properComplexGaussianScalar_of_norm_le`: continuous functions
+* `TauCeti.Probability.integrable_pi_properComplexGaussianScalar_of_norm_le`: measurable functions
   of at most exponential growth are integrable.
 
 ## References
@@ -102,23 +102,28 @@ theorem integrable_exp_smul_pi_properComplexGaussianScalar_iff {F : (ι → ℂ)
   congr 2
   ring
 
-/-- A continuous function of at most exponential growth is integrable for the law of independent
-standard complex Gaussian variables. -/
-theorem integrable_pi_properComplexGaussianScalar_of_norm_le {F : (ι → ℂ) → E}
-    (hF : Continuous F) {K C : ℝ} (hle : ∀ w, ‖F w‖ ≤ K * Real.exp (C * ‖w‖)) :
-    Integrable F (Measure.pi fun _ : ι ↦ properComplexGaussianScalar) := by
-  classical
-  have h := Fock.integrable_exp_mul_norm_gaussian (ι := ι) C
-  rw [Fock.measure_def, integrable_smul_measure (by positivity) (by simp)] at h
+/-- For a vector `w` of independent standard complex Gaussian variables, `exp (C ‖w‖)` is
+integrable for every `C`. -/
+private theorem integrable_exp_mul_norm_pi_properComplexGaussianScalar (C : ℝ) :
+    Integrable (fun w ↦ Real.exp (C * ‖w‖))
+      (Measure.pi fun _ : ι ↦ properComplexGaussianScalar) := by
   rw [integrable_pi_properComplexGaussianScalar_iff]
-  refine (h.const_mul K).mono' (Continuous.aestronglyMeasurable (by fun_prop))
-    (.of_forall fun w ↦ ?_)
-  rw [Fock.norm_gaussian, norm_smul, Real.norm_of_nonneg (by positivity), ← mul_assoc, mul_comm]
-  have := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ sq_nonneg ‖w i‖
-  gcongr
-  · exact (norm_nonneg _).trans (hle w)
-  · exact hle w
-  · linarith
+  refine (Fock.integrable_measure_iff.1 (Fock.integrable_exp_mul_norm_gaussian C)).mono'
+    (Continuous.aestronglyMeasurable (by fun_prop)) (.of_forall fun w ↦ ?_)
+  have hsum : 0 ≤ ∑ i, ‖w i‖ ^ 2 := by positivity
+  rw [Fock.norm_gaussian, smul_eq_mul, Real.norm_of_nonneg (by positivity), ← Real.exp_add,
+    ← Real.exp_add, Real.exp_le_exp]
+  linarith
+
+omit [NormedSpace ℝ E] in
+/-- An almost everywhere strongly measurable function of at most exponential growth is integrable
+for the law of independent standard complex Gaussian variables. -/
+theorem integrable_pi_properComplexGaussianScalar_of_norm_le {F : (ι → ℂ) → E}
+    (hF : AEStronglyMeasurable F (Measure.pi fun _ : ι ↦ properComplexGaussianScalar)) {K C : ℝ}
+    (hle : ∀ w, ‖F w‖ ≤ K * Real.exp (C * ‖w‖)) :
+    Integrable F (Measure.pi fun _ : ι ↦ properComplexGaussianScalar) :=
+  ((integrable_exp_mul_norm_pi_properComplexGaussianScalar C).const_mul K).mono' hF
+    (.of_forall hle)
 
 /-- **Reproducing formula.** Let `w` be a vector of independent standard complex Gaussian variables
 and let `F` be an entire function such that `F(√2 w)` is integrable. Then

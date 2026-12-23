@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.Probability.RandomMatrices.CircularUnitary.OrbitalIntegral.Basic
 import Mathlib.LinearAlgebra.Matrix.AbsoluteValue
-import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Det.Vandermonde
 import TauCeti.Analysis.Matrix.Exponential.AlternantQuotient
 import TauCeti.LinearAlgebra.Matrix.Charpoly.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
@@ -19,6 +19,7 @@ import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Reproducing
 import TauCeti.Probability.RandomMatrices.CircularUnitary.OrbitalIntegral.Reproducing
 import TauCeti.Probability.RandomMatrices.Ginibre.Eigenvalues
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The Harish-Chandra–Itzykson–Zuber integral
@@ -58,8 +59,8 @@ multiplying by `Δ(b)` gives the formula.
 ## Main results
 
 * `Matrix.det_vandermonde_mul_det_vandermonde_mul_unitaryOrbitalIntegral`: the formula at `t = 1`.
-* `Matrix.pow_mul_det_vandermonde_mul_integral_exp_mul_trace`: the formula with a parameter `t`, for
-  all complex matrices, with no division.
+* `Matrix.pow_mul_det_vandermonde_mul_det_vandermonde_mul_integral_exp_mul_trace`: the formula with
+  a parameter `t`, for all complex matrices, with no division.
 * `Matrix.integral_exp_mul_trace_eq_div`: the integral as a quotient, for `t ≠ 0` and distinct
   eigenvalues.
 * `Matrix.IsHermitian.integral_exp_mul_trace_eq_div`: the real form for Hermitian matrices.
@@ -98,26 +99,26 @@ private theorem ExpGrowth.mul {F G : (Fin n → ℂ) → ℂ} (hF : ExpGrowth F)
   obtain ⟨K, C, hF⟩ := hF
   obtain ⟨L, D, hG⟩ := hG
   refine ⟨K * L, C + D, fun z ↦ ?_⟩
-  rw [norm_mul, add_mul, Real.exp_add, mul_mul_mul_comm]
+  rw [norm_mul, add_mul, Real.exp_add, mul_mul_mul_comm K L]
   exact mul_le_mul (hF z) (hG z) (norm_nonneg _) ((norm_nonneg _).trans (hF z))
 
 private theorem ExpGrowth.integrable {F : (Fin n → ℂ) → ℂ} (hF : ExpGrowth F)
     (hc : Continuous F) :
     Integrable F (Measure.pi fun _ : Fin n ↦ properComplexGaussianScalar) :=
   let ⟨_, _, h⟩ := hF
-  integrable_pi_properComplexGaussianScalar_of_norm_le hc h
+  integrable_pi_properComplexGaussianScalar_of_norm_le hc.aestronglyMeasurable h
 
 private theorem expGrowth_det {M : (Fin n → ℂ) → Matrix (Fin n) (Fin n) ℂ} {K C : ℝ}
     (h : ∀ z i j, ‖M z i j‖ ≤ K * Real.exp (C * ‖z‖)) : ExpGrowth fun z ↦ (M z).det := by
   refine ⟨n ! * K ^ n, n * C, fun z ↦ ?_⟩
-  have := det_le (abv := IsAbsoluteValue.toAbsoluteValue (norm : ℂ → ℝ)) (h z)
-  rwa [Fintype.card_fin, nsmul_eq_mul, mul_pow, ← mul_assoc, ← Real.exp_natCast_mul, ← mul_assoc]
-    at this
+  refine (det_le (abv := IsAbsoluteValue.toAbsoluteValue (norm : ℂ → ℝ)) (h z)).trans_eq ?_
+  rw [Fintype.card_fin, nsmul_eq_mul, mul_pow, ← Real.exp_natCast_mul, mul_assoc (n : ℝ) C,
+    mul_assoc (n ! : ℝ)]
 
 private theorem expGrowth_vandermonde : ExpGrowth fun z : Fin n → ℂ ↦ (vandermonde z).det := by
   refine expGrowth_det (K := n !) (C := 1) fun z i j ↦ ?_
   have h := Real.pow_div_factorial_le_exp ‖z i‖ (norm_nonneg _) j
-  rw [div_le_iff₀ (by positivity), mul_comm] at h
+  rw [div_le_iff₀' (by positivity)] at h
   rw [vandermonde_apply, norm_pow, one_mul]
   refine h.trans ?_
   gcongr
@@ -138,7 +139,7 @@ private theorem expGrowth_exp_sum (a : Fin n → ℂ) :
   refine ⟨1, ∑ i, ‖a i‖, fun z ↦ ?_⟩
   rw [one_mul, norm_exp, Real.exp_le_exp, Finset.sum_mul]
   refine (re_le_norm _).trans ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_))
-  rw [norm_mul, norm_conj, mul_comm]
+  rw [norm_mul, norm_conj, mul_comm ‖z i‖]
   gcongr
   exact norm_le_pi_norm z i
 
@@ -157,7 +158,7 @@ private theorem expGrowth_unitaryOrbitalIntegral_diagonal (B : Matrix (Fin n) (F
   calc (∑ i, z i * (U.val * B * star U.val) i i).re
       ≤ ∑ i, ‖(U.val * B * star U.val) i i‖ * ‖z‖ := by
         refine (re_le_norm _).trans ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_))
-        rw [norm_mul, mul_comm]
+        rw [norm_mul, mul_comm ‖z i‖]
         gcongr
         exact norm_le_pi_norm z i
     _ ≤ C * ‖z‖ := by
@@ -170,13 +171,6 @@ private theorem expGrowth_unitaryOrbitalIntegral_diagonal (B : Matrix (Fin n) (F
 /-- The alternating entire function `z ↦ Δ(z) I(diag z, B)`. -/
 private noncomputable def altOrbital (B : Matrix (Fin n) (Fin n) ℂ) (z : Fin n → ℂ) : ℂ :=
   (vandermonde z).det * unitaryOrbitalIntegral (diagonal z) B
-
-open scoped Matrix.Norms.Elementwise in
-private theorem differentiable_det_vandermonde :
-    Differentiable ℂ fun z : Fin n → ℂ ↦ (vandermonde z).det := by
-  refine differentiable_det.comp (differentiable_pi'' fun i ↦ differentiable_pi'' fun j ↦ ?_)
-  simp only [vandermonde_apply]
-  fun_prop
 
 private theorem differentiable_altOrbital (B : Matrix (Fin n) (Fin n) ℂ) :
     Differentiable ℂ (altOrbital B) := by
@@ -195,7 +189,8 @@ private theorem altOrbital_comp_perm (B : Matrix (Fin n) (Fin n) ℂ) (z : Fin n
     rw [charpoly_diagonal, charpoly_diagonal]
     exact Equiv.prod_comp σ fun i ↦ Polynomial.X - Polynomial.C (z i)
   rw [altOrbital, altOrbital, det_vandermonde_comp_perm,
-    unitaryOrbitalIntegral_congr_charpoly h rfl, mul_assoc]
+    unitaryOrbitalIntegral_congr_charpoly h rfl]
+  ring
 
 /-- The reproducing formula on `ℂⁿ`, applied to each term of the determinant. All `n!` terms have
 the same value, since `altOrbital B` is alternating. -/
@@ -227,7 +222,8 @@ private theorem integral_altOrbital_mul_det (a : Fin n → ℂ) (B : Matrix (Fin
       (altOrbital B w * exp (∑ i, conj (w i) * (a ∘ σ) i))
         ∂(Measure.pi fun _ : Fin n ↦ properComplexGaussianScalar) = altOrbital B a := by
     rw [integral_const_mul, integral_mul_cexp_pi_properComplexGaussianScalar
-      (differentiable_altOrbital B) hint, altOrbital_comp_perm, ← mul_assoc, hσ, one_mul]
+      (differentiable_altOrbital B) hint, altOrbital_comp_perm]
+    linear_combination altOrbital B a * hσ σ
   simp only [hdet]
   rw [integral_finsetSum _ fun σ _ ↦ hterm σ, Finset.sum_congr rfl fun σ _ ↦ hval σ,
     Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
@@ -241,31 +237,17 @@ private theorem det_vandermonde_mul_expAlternantQuotient_diagonal (a z : Fin n �
   rw [det_vandermonde_mul_expAlternantQuotient a (isEigenvalueEnumeration_diagonal z),
     Complex.exp_eq_exp_ℂ]
 
-private theorem differentiable_expAlternantQuotient_of (a : Fin n → ℂ) :
-    Differentiable ℂ fun w : Fin n × Fin n → ℂ ↦
-      expAlternantQuotient a (of fun i j ↦ w (i, j)) :=
-  differentiable_expAlternantQuotient a fun i j ↦ by simp only [of_apply]; fun_prop
-
-private theorem continuous_expAlternantQuotient (a : Fin n → ℂ) :
-    Continuous (expAlternantQuotient a) :=
-  (differentiable_expAlternantQuotient_of a).continuous.comp
-    (f := fun (Z : Matrix (Fin n) (Fin n) ℂ) (p : Fin n × Fin n) ↦ Z p.1 p.2) (by fun_prop)
-
-private theorem conj_det_vandermonde (z : Fin n → ℂ) :
-    conj (vandermonde z).det = (vandermonde fun i ↦ conj (z i)).det := by
-  simp [det_vandermonde]
-
 private theorem aemeasurable_density (c : ℝ) :
     AEMeasurable (fun z : Fin n → ℂ ↦ c * ‖(vandermonde z).det‖ ^ 2)
       (Measure.pi fun _ : Fin n ↦ properComplexGaussianScalar) :=
-  ((differentiable_det_vandermonde.continuous.norm.pow 2).const_mul c).aemeasurable
+  (Continuous.measurable (by fun_prop)).aemeasurable
 
 /-- The exponential alternant quotient of a complex Ginibre matrix is integrable, also after
 scaling the matrix by `√2`. -/
 private theorem integrable_expAlternantQuotient_sqrt_two_smul (a : Fin n → ℂ) :
     Integrable (fun Z ↦ expAlternantQuotient a (√2 • Z)) (ginibreComplex n n) := by
-  have hc : Continuous fun Z : Matrix (Fin n) (Fin n) ℂ ↦ expAlternantQuotient a (√2 • Z) :=
-    (continuous_expAlternantQuotient a).comp (f := fun Z ↦ √2 • Z) (by fun_prop)
+  have hc : Continuous fun Z : Matrix (Fin n) (Fin n) ℂ ↦ expAlternantQuotient a (√2 • Z) := by
+    fun_prop
   have hsmul (Z : Matrix (Fin n) (Fin n) ℂ) : √2 • Z = (√2 : ℂ) • Z :=
     (Complex.coe_smul _ _).symm
   have hid := identDistrib_comp_diagonal_ginibreComplex
@@ -294,19 +276,7 @@ private theorem integrable_expAlternantQuotient_sqrt_two_smul (a : Fin n → ℂ
   have hconj : ExpGrowth fun z : Fin n → ℂ ↦ conj (vandermonde z).det := by
     simpa only [ExpGrowth, norm_conj] using expGrowth_vandermonde (n := n)
   simp only [hz]
-  refine ((hconj.mul (expGrowth_det_exp fun i ↦ √2 * a i)).integrable ?_).const_mul _
-  have := differentiable_det_vandermonde (n := n) |>.continuous
-  fun_prop
-
-/-- The standard complex Gaussian vector is invariant under complex conjugation. -/
-private theorem integral_comp_conj {F : (Fin n → ℂ) → ℂ} (hF : Continuous F) :
-    ∫ z, F (fun i ↦ conj (z i)) ∂(Measure.pi fun _ : Fin n ↦ properComplexGaussianScalar) =
-      ∫ z, F z ∂(Measure.pi fun _ : Fin n ↦ properComplexGaussianScalar) := by
-  have h := measurePreserving_pi (fun _ : Fin n ↦ properComplexGaussianScalar)
-    (fun _ : Fin n ↦ properComplexGaussianScalar)
-    fun _ ↦ ⟨by fun_prop, map_conj_properComplexGaussianScalar⟩
-  conv_rhs => rw [← h.map_eq]
-  exact (integral_map h.aemeasurable hF.aestronglyMeasurable).symm
+  exact ((hconj.mul (expGrowth_det_exp fun i ↦ √2 * a i)).integrable (by fun_prop)).const_mul _
 
 /-- The exponential alternant quotient at `B` as an integral over the eigenvalues of a complex
 Ginibre matrix, evaluated by the reproducing formula on `ℂⁿ`. -/
@@ -332,22 +302,21 @@ private theorem expAlternantQuotient_eq_inv_mul (a : Fin n → ℂ) (B : Matrix 
         (c : ℂ)⁻¹ * (altOrbital B (fun i ↦ conj (z i)) *
           (of fun i j : Fin n ↦ exp (a i * conj (conj (z j)))).det) := by
     simp only [conj_conj]
-    rw [← det_vandermonde_mul_expAlternantQuotient_diagonal, altOrbital, ← conj_det_vandermonde,
-      hconj, real_smul]
+    rw [← det_vandermonde_mul_expAlternantQuotient_diagonal, altOrbital,
+      ← (starRingEnd ℂ).map_det_vandermonde, hconj, real_smul]
     push_cast
     rw [← conj_mul']
     ring
   rw [← integral_mul_unitaryOrbitalIntegral_ginibreComplex
-    (differentiable_expAlternantQuotient_of a)
+    (differentiable_expAlternantQuotient a fun i j ↦ by simp only [of_apply]; fun_prop)
     (fun U Z ↦ expAlternantQuotient_congr_charpoly a <| by
       simpa using charpoly_unitary_conj Z (star U))
     (integrable_expAlternantQuotient_sqrt_two_smul a) B, hid.integral_eq,
     determinantalEnsemble_ginibreFunction_eq_withDensity_pi, integral_withDensity_ofReal
       (aemeasurable_density _) (.of_forall fun z ↦ by positivity)]
   simp only [← hc, hz]
-  rw [integral_const_mul, integral_comp_conj (F := fun z ↦ altOrbital B z *
-    (of fun i j : Fin n ↦ exp (a i * conj (z j))).det)
-    ((differentiable_altOrbital B).continuous.mul (by fun_prop)), integral_altOrbital_mul_det]
+  rw [integral_const_mul, integral_comp_conj_pi_properComplexGaussianScalar fun z ↦
+    altOrbital B z * (of fun i j : Fin n ↦ exp (a i * conj (z j))).det, integral_altOrbital_mul_det]
 
 /-- The exponential alternant quotient at `B` is the alternating function `Δ(a) I(diag a, B)`, up to
 the constant `∏_{k<n} k!`. -/
@@ -377,18 +346,20 @@ theorem det_vandermonde_mul_det_vandermonde_mul_unitaryOrbitalIntegral
       (∏ k ∈ Finset.range n, (k ! : ℂ)) * (of fun i j : Fin n ↦ exp (a i * b j)).det := by
   have h := TauCeti.Probability.prod_factorial_mul_expAlternantQuotient a B
   have hS := det_vandermonde_mul_expAlternantQuotient a hb
+  have hAB : unitaryOrbitalIntegral (diagonal a) B = unitaryOrbitalIntegral A B := by
+    rw [unitaryOrbitalIntegral_comm A B, unitaryOrbitalIntegral_eq_diagonal_right B ha,
+      unitaryOrbitalIntegral_comm B]
   rw [← Complex.exp_eq_exp_ℂ] at hS
-  rw [← hS, mul_left_comm, h, TauCeti.Probability.altOrbital, unitaryOrbitalIntegral_comm A B,
-    unitaryOrbitalIntegral_eq_diagonal_right B ha, unitaryOrbitalIntegral_comm B]
-  ring
+  rw [TauCeti.Probability.altOrbital, hAB] at h
+  linear_combination (∏ k ∈ Finset.range n, (k ! : ℂ)) * hS - (vandermonde b).det * h
 
 /-- **The Harish-Chandra–Itzykson–Zuber formula**, without division: if `a` and `b` enumerate the
 eigenvalues of the complex matrices `A` and `B`, then
 `t^(n(n-1)/2) Δ(a) Δ(b) ∫ exp (t tr (A U B U⋆)) dU = (∏_{k<n} k!) det [exp (t aᵢ bⱼ)]` for every
 complex `t`. Both sides vanish when `a` or `b` has a repeated entry. -/
-theorem pow_mul_det_vandermonde_mul_integral_exp_mul_trace {A B : Matrix (Fin n) (Fin n) ℂ}
-    {a b : Fin n → ℂ} (ha : A.IsEigenvalueEnumeration a) (hb : B.IsEigenvalueEnumeration b)
-    (t : ℂ) :
+theorem pow_mul_det_vandermonde_mul_det_vandermonde_mul_integral_exp_mul_trace
+    {A B : Matrix (Fin n) (Fin n) ℂ} {a b : Fin n → ℂ} (ha : A.IsEigenvalueEnumeration a)
+    (hb : B.IsEigenvalueEnumeration b) (t : ℂ) :
     t ^ n.choose 2 * (vandermonde a).det * (vandermonde b).det *
         ∫ U : unitaryGroup (Fin n) ℂ, exp (t * (A * U.val * B * star U.val).trace)
           ∂haarProb (unitaryGroup (Fin n) ℂ) =
@@ -412,8 +383,9 @@ theorem integral_exp_mul_trace_eq_div {A B : Matrix (Fin n) (Fin n) ℂ}
       (∏ k ∈ Finset.range n, (k ! : ℂ)) * (of fun i j : Fin n ↦ exp (t * (a i * b j))).det /
         (t ^ n.choose 2 * (vandermonde a).det * (vandermonde b).det) := by
   rw [eq_div_iff (mul_ne_zero (mul_ne_zero (pow_ne_zero _ ht) (det_vandermonde_ne_zero_iff.2 ha'))
-    (det_vandermonde_ne_zero_iff.2 hb')), mul_comm]
-  exact pow_mul_det_vandermonde_mul_integral_exp_mul_trace ha hb t
+    (det_vandermonde_ne_zero_iff.2 hb'))]
+  exact (mul_comm _ _).trans
+    (pow_mul_det_vandermonde_mul_det_vandermonde_mul_integral_exp_mul_trace ha hb t)
 
 /-- **The Harish-Chandra–Itzykson–Zuber integral** of Hermitian matrices `A` and `B` with simple
 spectra `a` and `b`, for real `t ≠ 0`:
@@ -432,22 +404,19 @@ theorem IsHermitian.integral_exp_mul_trace_eq_div {A B : Matrix (Fin n) (Fin n) 
   have htr (U : unitaryGroup (Fin n) ℂ) : ((A * U.val * B * star U.val).trace.re : ℂ) =
       (A * U.val * B * star U.val).trace := by
     rw [← conj_eq_iff_re, starRingEnd_apply, ← trace_conjTranspose]
-    simp only [star_eq_conjTranspose, conjTranspose_mul, conjTranspose_conjTranspose, hA.eq, hB.eq]
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, trace_mul_comm]
-    simp only [Matrix.mul_assoc]
-  have hdet (M : Matrix (Fin n) (Fin n) ℝ) : (M.det : ℂ) = (M.map ofReal).det :=
-    ofRealHom.map_det M
-  have hvand (d : Fin n → ℝ) : (vandermonde d).map ofReal = vandermonde fun i ↦ (d i : ℂ) := by
-    ext i j
-    simp [vandermonde_apply]
-  have hexp : (of fun i j : Fin n ↦ Real.exp (t * (a i * b j))).map ofReal =
-      of fun i j : Fin n ↦ exp (t * ((a i : ℂ) * b j)) := by
+    simpa only [star_eq_conjTranspose, conjTranspose_mul, conjTranspose_conjTranspose, hA.eq, hB.eq,
+      Matrix.mul_assoc] using trace_mul_comm (U.val * B * star U.val) A
+  have hvand (d : Fin n → ℝ) : ((vandermonde d).det : ℂ) = (vandermonde fun i ↦ (d i : ℂ)).det :=
+    ofRealHom.map_det_vandermonde d
+  have hexp : ((of fun i j : Fin n ↦ Real.exp (t * (a i * b j))).det : ℂ) =
+      (of fun i j : Fin n ↦ exp (t * ((a i : ℂ) * b j))).det := by
+    refine (ofRealHom.map_det _).trans (congrArg det ?_)
     ext i j
     simp
   apply ofReal_injective
   rw [← integral_complex_ofReal]
   push_cast
-  simp only [htr, hdet, hvand, hexp]
+  simp only [htr, hvand, hexp]
   exact Matrix.integral_exp_mul_trace_eq_div ha hb (ofReal_injective.comp ha')
     (ofReal_injective.comp hb') (ofReal_ne_zero.2 ht)
 
@@ -490,14 +459,15 @@ theorem tendsto_det_exp_div_det_vandermonde_zero {a b : Fin n → ℂ}
     Tendsto (fun t : ℂ ↦ (∏ k ∈ Finset.range n, (k ! : ℂ)) *
           (of fun i j : Fin n ↦ exp (t * (a i * b j))).det /
         (t ^ n.choose 2 * (vandermonde a).det * (vandermonde b).det)) (𝓝[≠] 0) (𝓝 1) := by
-  have hc : Continuous fun t : ℂ ↦ unitaryOrbitalIntegral (t • diagonal a) (diagonal b) := by
-    fun_prop
-  have h := (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := {0}ᶜ))
-  rw [zero_smul, unitaryOrbitalIntegral_zero_left] at h
-  refine h.congr' (eventually_nhdsWithin_of_forall fun t ht ↦ ?_)
-  rw [unitaryOrbitalIntegral_smul_left_eq_integral]
-  exact integral_exp_mul_trace_eq_div (isEigenvalueEnumeration_diagonal a)
-    (isEigenvalueEnumeration_diagonal b) ha hb ht
+  have h := tendsto_det_exp_div_det_vandermonde (isEigenvalueEnumeration_diagonal a)
+    (isEigenvalueEnumeration_diagonal b) 0
+  simp only [zero_mul, exp_zero, integral_const, probReal_univ, one_smul] at h
+  have hline : Tendsto (fun t : ℂ ↦ (t, a, b)) (𝓝[≠] 0)
+      (𝓝[{p | p.1 ≠ 0 ∧ Function.Injective p.2.1 ∧ Function.Injective p.2.2}] (0, a, b)) :=
+    tendsto_nhdsWithin_iff.2
+      ⟨(Continuous.tendsto (by fun_prop) 0).mono_left nhdsWithin_le_nhds,
+        eventually_nhdsWithin_of_forall fun t ht ↦ ⟨ht, ha, hb⟩⟩
+  simpa only [Function.comp_def] using h.comp hline
 
 /-- The Harish-Chandra–Itzykson–Zuber integral of `2 × 2` matrices with distinct eigenvalues. -/
 theorem integral_exp_mul_trace_fin_two {A B : Matrix (Fin 2) (Fin 2) ℂ}

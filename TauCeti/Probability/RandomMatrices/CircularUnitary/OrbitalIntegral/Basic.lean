@@ -44,8 +44,9 @@ value at `w = 1`.
 ## Main results
 
 * `Matrix.unitaryOrbitalIntegral_comm`: `I(A, B) = I(B, A)`.
-* `Matrix.unitaryOrbitalIntegral_conj_left`, `Matrix.unitaryOrbitalIntegral_conj_right`: invariance
-  under unitary conjugation of either matrix.
+* `Matrix.unitaryOrbitalIntegral_unitary_conj_left`,
+  `Matrix.unitaryOrbitalIntegral_unitary_conj_right`: invariance under unitary conjugation of either
+  matrix.
 * `Matrix.continuous_unitaryOrbitalIntegral`, `Matrix.differentiable_unitaryOrbitalIntegral`: joint
   continuity, and holomorphy in parameters of the second matrix.
 * `Matrix.unitaryOrbitalIntegral_eq_diagonal_right`: `B` may be replaced by the diagonal matrix of
@@ -99,7 +100,7 @@ theorem unitaryOrbitalIntegral_comm (A B : Matrix ι ι ℂ) :
   rw [unitaryOrbitalIntegral_def, unitaryOrbitalIntegral_def, ← integral_inv_eq_self]
   refine integral_congr_ae (.of_forall fun U ↦ ?_)
   have h : (A * star U.val * B * U.val).trace = (B * U.val * A * star U.val).trace := by
-    rw [Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc]
+    simpa only [Matrix.mul_assoc] using trace_mul_comm (A * star U.val) (B * U.val)
   simpa using congrArg exp h
 
 /-- The unitary orbital integral is `1` when the first matrix is zero. -/
@@ -125,16 +126,17 @@ theorem unitaryOrbitalIntegral_smul_left (c : ℂ) (A B : Matrix ι ι ℂ) :
   simp only [unitaryOrbitalIntegral_def, Matrix.smul_mul, Matrix.mul_smul]
 
 /-- Conjugating the second matrix by a unitary matrix does not change the orbital integral. -/
-theorem unitaryOrbitalIntegral_conj_right (A B : Matrix ι ι ℂ) (V : unitaryGroup ι ℂ) :
+theorem unitaryOrbitalIntegral_unitary_conj_right (A B : Matrix ι ι ℂ) (V : unitaryGroup ι ℂ) :
     unitaryOrbitalIntegral A (V.val * B * star V.val) = unitaryOrbitalIntegral A B := by
   rw [unitaryOrbitalIntegral_def, unitaryOrbitalIntegral_def, ← integral_mul_right_eq_self
     (fun U : unitaryGroup ι ℂ ↦ exp (A * U.val * B * star U.val).trace) V]
   simp only [Submonoid.coe_mul, star_mul, Matrix.mul_assoc]
 
 /-- Conjugating the first matrix by a unitary matrix does not change the orbital integral. -/
-theorem unitaryOrbitalIntegral_conj_left (A B : Matrix ι ι ℂ) (V : unitaryGroup ι ℂ) :
+theorem unitaryOrbitalIntegral_unitary_conj_left (A B : Matrix ι ι ℂ) (V : unitaryGroup ι ℂ) :
     unitaryOrbitalIntegral (V.val * A * star V.val) B = unitaryOrbitalIntegral A B := by
-  rw [unitaryOrbitalIntegral_comm, unitaryOrbitalIntegral_conj_right, unitaryOrbitalIntegral_comm]
+  rw [unitaryOrbitalIntegral_comm, unitaryOrbitalIntegral_unitary_conj_right,
+    unitaryOrbitalIntegral_comm]
 
 /-- The complex conjugate of `I(A, B)` is `I(Aᴴ, Bᴴ)`. -/
 theorem conj_unitaryOrbitalIntegral (A B : Matrix ι ι ℂ) :
@@ -143,11 +145,9 @@ theorem conj_unitaryOrbitalIntegral (A B : Matrix ι ι ℂ) :
     ← integral_conj, ← integral_inv_eq_self]
   refine integral_congr_ae (.of_forall fun U ↦ ?_)
   have h : conj (A * star U.val * B * U.val).trace = (Bᴴ * U.val * Aᴴ * star U.val).trace := by
-    rw [starRingEnd_apply, ← trace_conjTranspose, ← star_eq_conjTranspose, ← star_eq_conjTranspose,
-      ← star_eq_conjTranspose]
-    simp only [star_mul, star_star]
-    rw [trace_mul_comm]
-    simp only [Matrix.mul_assoc]
+    rw [starRingEnd_apply, ← trace_conjTranspose]
+    simpa only [star_eq_conjTranspose, conjTranspose_mul, conjTranspose_conjTranspose,
+      Matrix.mul_assoc] using trace_mul_comm (star U.val) (Bᴴ * U.val * Aᴴ)
   simpa [← exp_conj] using congrArg exp h
 
 /-- The unitary orbital integral is jointly continuous in its two arguments. -/
@@ -227,7 +227,7 @@ private theorem unitaryOrbitalIntegral_eq_diagonal_diag {n : ℕ} (A : Matrix (F
       unitaryOrbitalIntegral A (S w) = unitaryOrbitalIntegral A T := by
     let z : Circle := ⟨w, by simpa [Submonoid.unitSphere] using hw⟩
     let V := unitaryTorusHom (Fin n) fun j ↦ z ^ (j : ℕ)
-    rw [← unitaryOrbitalIntegral_conj_right A (S w) V]
+    rw [← unitaryOrbitalIntegral_unitary_conj_right A (S w) V]
     congr 1
     ext i j
     rw [coe_unitaryTorusHom, star_eq_conjTranspose, diagonal_conjTranspose, mul_diagonal,
@@ -255,8 +255,8 @@ theorem unitaryOrbitalIntegral_eq_diagonal_right (A : Matrix ι ι ℂ) {B : Mat
   obtain ⟨U, hU, hdiag⟩ := (exists_unitary_isUpperTriangular_diag_iff _ _).2 hb'
   have h : star U.val * B.reindex e e * U.val =
       (star U).val * B.reindex e e * star (star U).val := by simp
-  rw [← unitaryOrbitalIntegral_reindex e, ← unitaryOrbitalIntegral_conj_right _ _ (star U), ← h,
-    unitaryOrbitalIntegral_eq_diagonal_diag _ hU, hdiag, ← unitaryOrbitalIntegral_reindex e A]
+  rw [← unitaryOrbitalIntegral_reindex e, ← unitaryOrbitalIntegral_unitary_conj_right _ _ (star U),
+    ← h, unitaryOrbitalIntegral_eq_diagonal_diag _ hU, hdiag, ← unitaryOrbitalIntegral_reindex e A]
   congr 1
   ext i j
   simp [diagonal_apply]

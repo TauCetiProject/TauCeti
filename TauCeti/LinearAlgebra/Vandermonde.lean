@@ -151,6 +151,8 @@ The index type `α` may be infinite, and then the rank is `n`.
 * `TauCeti.det_vandermonde_comp_perm`: permuting the nodes multiplies the Vandermonde determinant by
   the sign of the permutation, and `TauCeti.det_vandermonde_const_mul`: scaling the `n` nodes by `c`
   multiplies it by `c ^ (n(n - 1)/2)`.
+* `RingHom.map_det_vandermonde`: a ring homomorphism maps the Vandermonde determinant of `v` to that
+  of the images of the nodes.
 * `TauCeti.abs_det_vandermonde_comp_perm`: permuting the nodes keeps the absolute value of the
   determinant, over any lattice-ordered commutative ring.
 * `TauCeti.prod_Ioi_sub_eq_superFactorial`: the product `∏_{i < j} (j - i)` over `i, j < n` is
@@ -247,6 +249,13 @@ theorem det_vandermonde_const_mul {R : Type*} [CommRing R] {n : ℕ} (c : R) (v 
     simp [vandermonde_apply, mul_pow]
   rw [hV, det_mul_row, Fin.prod_univ_eq_prod_range (c ^ ·) n, prod_pow_eq_pow_sum,
     sum_range_id, Nat.choose_two_right]
+
+/-- A ring homomorphism maps the Vandermonde determinant of the nodes `v i` to the Vandermonde
+determinant of their images. -/
+theorem _root_.RingHom.map_det_vandermonde {R S : Type*} [CommRing R] [CommRing S] {n : ℕ}
+    (f : R →+* S) (v : Fin n → R) :
+    f (vandermonde v).det = (vandermonde fun i ↦ f (v i)).det := by
+  simp only [det_vandermonde, map_prod, map_sub]
 
 /-- Permuting the nodes does not change the absolute value of the Vandermonde determinant, which
 it multiplies by the sign of the permutation (`TauCeti.det_vandermonde_comp_perm`). Only a lattice

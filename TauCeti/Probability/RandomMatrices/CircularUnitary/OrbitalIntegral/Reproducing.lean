@@ -71,11 +71,19 @@ private theorem exists_norm_exp_trace_le (B : Matrix (Fin n) (Fin n) ℂ) :
   have hw : ‖exp (-∑ p, (‖w p‖ : ℂ) ^ 2)‖ = Real.exp (-∑ p, ‖w p‖ ^ 2) := by
     simp [norm_exp, ← ofReal_pow]
   have hV := (le_abs_self _).trans (hC U (Set.mem_univ U))
-  rw [norm_mul, hw, ← trace_conjTranspose_of_mul, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-    ← le_div_iff₀ (Real.exp_pos _), ← Real.exp_add, ← Real.exp_sub] at h
-  refine h.trans ?_
-  rw [← Real.exp_add, Real.exp_le_exp]
-  linarith
+  have htr : ((of fun i j ↦ w (i, j) : Matrix (Fin n) (Fin n) ℂ)ᴴ * U.val * B * star U.val).trace =
+      ∑ p, conj (w p) * (U.val * B * star U.val) p.1 p.2 := by
+    simpa only [Matrix.mul_assoc] using trace_conjTranspose_of_mul w (U.val * B * star U.val)
+  rw [norm_mul, hw, ← htr] at h
+  -- Multiply the bound for `|exp (tr (Wᴴ U B U⋆))| exp (-|w|²)` by `exp (|w|²)`.
+  set s := ∑ p, ‖w p‖ ^ 2
+  calc ‖exp ((of fun i j ↦ w (i, j) : Matrix (Fin n) (Fin n) ℂ)ᴴ * U.val * B * star U.val).trace‖
+      ≤ Real.exp ((∑ p : Fin n × Fin n, ‖(U.val * B * star U.val) p.1 p.2‖ ^ 2) / 2) *
+          Real.exp (-s / 2) / Real.exp (-s) := (le_div_iff₀ (Real.exp_pos _)).2 h
+    _ ≤ Real.exp (C / 2) * Real.exp (-s / 2) / Real.exp (-s) := by gcongr
+    _ = Real.exp (C / 2) * Real.exp (s / 2) := by
+        rw [mul_div_assoc, ← Real.exp_sub]
+        ring_nf
 
 /-- The integrand of the averaged reproducing formula is integrable over the product of the Gaussian
 space and the unitary group. -/
@@ -97,9 +105,11 @@ private theorem integrable_mul_exp_trace_prod {S : Matrix (Fin n) (Fin n) ℂ �
   · refine (hS.comp (f := fun q : (Fin n × Fin n → ℂ) × unitaryGroup (Fin n) ℂ ↦
       of fun i j ↦ q.1 (i, j)) (by fun_prop)).mul ?_
     fun_prop
-  · rw [norm_mul, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _), ← mul_assoc, mul_comm]
-    gcongr
-    exact hK q.1 q.2
+  · rw [norm_mul, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _)]
+    calc _ ≤ ‖S (of fun i j ↦ q.1 (i, j))‖ * (K * Real.exp ((∑ p, ‖q.1 p‖ ^ 2) / 2)) := by
+          gcongr
+          exact hK q.1 q.2
+      _ = _ := by ring
 
 /-- **The unitary orbital integral is the reproducing kernel of entire class functions.** Let `S` be
 an entire function of the entries of an `n × n` complex matrix, invariant under unitary

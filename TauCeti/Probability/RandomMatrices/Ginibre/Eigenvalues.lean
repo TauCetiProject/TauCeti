@@ -21,6 +21,7 @@ import TauCeti.Probability.Determinantal.LexChamber
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomMatrices.Ginibre.Density
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The eigenvalue density of the complex Ginibre ensemble
@@ -283,9 +284,6 @@ theorem determinantalEnsemble_ginibreFunction_eq_withDensity_pi (n : ℕ) :
       (Measure.pi fun _ : Fin n ↦ properComplexGaussianScalar).withDensity fun z ↦
         ENNReal.ofReal ((∏ k ∈ Finset.range (n + 1), (k.factorial : ℝ))⁻¹ *
           ‖(vandermonde z).det‖ ^ 2) := by
-  have : Continuous fun z : Fin n → ℂ ↦ (vandermonde z).det := by
-    simp only [det_vandermonde]
-    fun_prop
   rw [← properComplexGaussianMeasure_zero_one_eq_pi,
     properComplexGaussianMeasure_eq_withDensity _ PosDef.one,
     ← withDensity_mul _ (by fun_prop) (by fun_prop), determinantalEnsemble_ginibreFunction]

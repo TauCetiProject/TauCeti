@@ -9,10 +9,11 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Vandermonde
+public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.Matrix.Charpoly.Coeff
 import TauCeti.Analysis.Matrix.Exponential.ContDiff
-import TauCeti.Analysis.MvPolynomial.Jacobian
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
 
@@ -50,7 +51,7 @@ exponentials `exp (aᵢ z)`; it is a polynomial in the coefficients.
 * `Matrix.expAlternantQuotient_congr_charpoly`: the quotient depends only on the characteristic
   polynomial of the matrix.
 * `Matrix.differentiable_expAlternantQuotient`: the quotient is differentiable in the entries of the
-  matrix, so it is entire over `ℂ`.
+  matrix, so it is entire over `ℂ`; `Matrix.continuous_expAlternantQuotient`: it is continuous.
 
 ## References
 
@@ -147,14 +148,7 @@ theorem differentiable_expAlternantQuotient (a : Fin n → 𝕜) {V : Type*} [No
     [NormedSpace 𝕜 V] {Z : V → Matrix (Fin n) (Fin n) 𝕜}
     (hZ : ∀ i j, Differentiable 𝕜 fun v ↦ Z v i j) :
     Differentiable 𝕜 fun v ↦ expAlternantQuotient a (Z v) := by
-  have hcoeff (k : ℕ) : Differentiable 𝕜 fun v ↦ (Z v).charpoly.coeff k := by
-    have hp : Differentiable 𝕜 fun x : Fin n × Fin n → 𝕜 ↦
-        MvPolynomial.eval x ((charpoly.univ 𝕜 (Fin n)).coeff k) := fun x ↦
-      (AnalyticOnNhd.eval_continuousLinearMap (ContinuousLinearMap.id 𝕜 (Fin n × Fin n → 𝕜))
-        ((charpoly.univ 𝕜 (Fin n)).coeff k) x (Set.mem_univ x)).differentiableAt
-    have h := hp.comp (differentiable_pi.2 fun p : Fin n × Fin n ↦ hZ p.1 p.2)
-    rwa [show (fun v ↦ (Z v).charpoly.coeff k) = _ from funext fun v ↦
-      (charpoly.univ_coeff_eval₂Hom (Fin n) (RingHom.id 𝕜) (fun p ↦ Z v p.1 p.2) k).symm]
+  have hcoeff := differentiable_charpoly_coeff hZ
   have hC : Differentiable 𝕜 fun v ↦ charpolyCompanion (Z v) := by
     refine differentiable_pi'' fun i ↦ differentiable_pi'' fun j ↦ ?_
     simp only [charpolyCompanion_apply]
@@ -167,5 +161,11 @@ theorem differentiable_expAlternantQuotient (a : Fin n → 𝕜) {V : Type*} [No
   refine differentiable_det.comp (differentiable_pi'' fun k ↦ differentiable_pi'' fun i ↦ ?_)
   simp only [of_apply, mulVec, dotProduct]
   exact .fun_sum fun l _ ↦ (hE i k l).mul_const _
+
+/-- The exponential alternant quotient is a continuous function of the matrix. -/
+@[fun_prop]
+theorem continuous_expAlternantQuotient (a : Fin n → 𝕜) : Continuous (expAlternantQuotient a) :=
+  (differentiable_expAlternantQuotient a (V := Fin n → Fin n → 𝕜) (Z := of)
+    fun i j ↦ by simp only [of_apply]; fun_prop).continuous
 
 end Matrix
