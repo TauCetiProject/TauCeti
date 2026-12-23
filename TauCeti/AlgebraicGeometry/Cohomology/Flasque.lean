@@ -126,20 +126,22 @@ include hM
 
 /-- **Sheaves with finite support are flasque**: on a scheme whose underlying space is Jacobson, an
 `𝒪_X`-module with finitely many nonzero stalks is flasque. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.isFlasque_of_finite_support : M.presheaf.IsFlasque :=
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFlasque_of_finite_support :
+    M.presheaf.IsFlasque :=
   M.isSheaf.isFlasque_of_finite_support hM
 
 /-- **A sheaf with finite support has no higher cohomology.** On a scheme whose underlying space is
 Jacobson, an `𝒪_X`-module `M` with finite support has `Hⁱ(X, M) = 0` for all `i > 0`. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_succ_of_finite_support (i : ℕ) :
+theorem _root_.AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_succ_of_finite_support
+    (i : ℕ) :
     Subsingleton (Cohomology M (i + 1)) :=
   have := M.isFlasque_of_finite_support hM
   M.subsingleton_cohomology_succ_of_isFlasque i
 
 /-- **A nonzero sheaf with finite support has a nonzero global section**, on a scheme whose
 underlying space is Jacobson. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.isZero_of_subsingleton_globalSections_of_finite_support [Subsingleton Γ(M, ⊤)] :
-    Limits.IsZero M := by
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isZero_of_subsingleton_globalSections_of_finite_support
+    [Subsingleton Γ(M, ⊤)] : IsZero M := by
   have := M.isFlasque_of_finite_support hM
   refine M.isZero_iff_forall_subsingleton_stalk.2 fun x ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_
   obtain ⟨U, hxU, s, rfl⟩ := M.presheaf.exists_germ_eq m
