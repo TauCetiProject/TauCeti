@@ -196,6 +196,7 @@ section Summability
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   {A : V →L[ℂ] V} {Ψ : ℕ → V →L[ℂ] V} {f : V} {p c R : ℝ}
 
+omit [CompleteSpace V] in
 private theorem paramTaylorCoeff_tail_step (B : V →L[ℂ] V) (Ψ : ℕ → V →L[ℂ] V) (f : V)
     (hc : 0 < c) (hp : 0 < p) (hp1 : p ≤ 1)
     (hB : ∀ v, c * ‖v‖ ^ 2 ≤ RCLike.re ⟪B v, v⟫_ℂ) (ν : ℕ →₀ ℕ)
@@ -220,6 +221,7 @@ private theorem paramTaylorCoeff_tail_step (B : V →L[ℂ] V) (Ψ : ℕ → V �
   exact mul_le_mul_of_nonneg_left (hb i hi) (by positivity)
 
 -- A single majorant works for every base operator of coercivity at least c.
+omit [CompleteSpace V] in
 private theorem exists_paramTaylorCoeff_tail_bound (Ψ : ℕ → V →L[ℂ] V) (f : V)
     (hc : 0 < c) (hp : 0 < p) (hp1 : p ≤ 1) (hs : Summable fun i ↦ ‖Ψ i‖ ^ p) :
     ∃ (s : Finset ℕ) (b : (ℕ →₀ ℕ) → ℝ), 0 ≤ b ∧ Summable b ∧

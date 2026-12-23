@@ -127,6 +127,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   has a neighborhood in `slitPlane` with norm bounded away from `0` and `∞` and `|arg w| ≤ α' < α`.
 * `Complex.norm_ofReal_mul_exp_mul_I`, `Complex.arg_ofReal_mul_exp_mul_I`: the point `r e^{iθ}`
   has norm `r` for `r ≥ 0`, and argument `θ` for `r > 0` and `-π < θ ≤ π`.
+* `Complex.abs_arg_ofReal_mul_exp_mul_I`: `|arg (r e^{iθ})| = |θ|` for `r > 0` and `|θ| ≤ π`,
+  including the endpoint `θ = -π`.
 * `Complex.one_add_mul_cos_div_two_le_norm_one_add_ofReal_mul_exp_mul_I`,
   `Complex.norm_one_add_ofReal_mul_exp_mul_I_le`,
   `Complex.one_add_ofReal_mul_exp_mul_I_mem_slitPlane`: along polar rays `1 + r e^{iθ}`,
@@ -758,6 +760,16 @@ theorem arg_ofReal_mul_exp_mul_I {r θ : ℝ} (hr : 0 < r) (hθ : θ ∈ Set.Ioc
     arg (r * exp (θ * I)) = θ := by
   rw [exp_mul_I]
   exact arg_mul_cos_add_sin_mul_I hr hθ
+
+/-- The point `r e^{iθ}` with `r > 0` and `|θ| ≤ π` has `|arg (r e^{iθ})| = |θ|`. At `θ = -π`
+the argument is `π`, not `θ`, but the absolute values agree. -/
+theorem abs_arg_ofReal_mul_exp_mul_I {r θ : ℝ} (hr : 0 < r) (hθ : |θ| ≤ π) :
+    |arg (r * exp (θ * I))| = |θ| := by
+  rw [abs_le] at hθ
+  rcases hθ.1.eq_or_lt with h | h
+  · rw [← h, ofReal_neg, neg_mul, exp_neg_pi_mul_I, mul_neg_one, ← ofReal_neg,
+      arg_ofReal_of_neg (neg_lt_zero.2 hr), abs_neg, abs_of_pos pi_pos]
+  · rw [arg_ofReal_mul_exp_mul_I hr ⟨h, hθ.2⟩]
 
 /-- Rotating `1 + r * exp (θ * I)` by `exp (-(θ / 2) * I)` projects onto the bisecting direction,
 giving `(1 + r) * cos (θ / 2) ≤ ‖1 + r * exp (θ * I)‖` for all real `θ` and `r`. -/
