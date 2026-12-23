@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Units.Decomposition
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
-public import Mathlib.FieldTheory.Perfect
 public import Mathlib.GroupTheory.ResiduallyFinite
 
 /-!
@@ -65,7 +64,6 @@ the graded pieces of the unit filtration. This is the shape used to count power 
 * `TauCeti.exists_forall_pow_eq_mem_unitFiltration_mul_zpow`: for any `ϖ` of nonzero valuation
   and any depth `i`, the quotient `Kˣ / (U(K,i) · ϖ ^ ℤ)` has finite exponent.
 * `TauCeti.residuallyFinite_units`: `Kˣ` is residually finite.
-* `TauCeti.not_perfectField_of_charP`: a local field of positive characteristic is imperfect.
 
 ## References
 
@@ -323,23 +321,5 @@ instance residuallyFinite_units : Group.ResiduallyFinite Kˣ := by
       zpow_zero, mul_one] at hx'
   rw [← Subgroup.mem_bot, ← iInf_unitFiltration, Subgroup.mem_iInf]
   exact hU
-
-variable (K) in
-/-- **A nonarchimedean local field of positive characteristic is imperfect**: a uniformizer is not
-a `p`-th power, since its normalized valuation `1` is not divisible by `p`. -/
-theorem not_perfectField_of_charP (p : ℕ) [Fact p.Prime] [CharP K p] : ¬ PerfectField K := by
-  intro _
-  have := PerfectField.toPerfectRing (K := K) p
-  obtain ⟨ϖ, hϖ⟩ := normalizedValuation_surjective (K := K) (.ofAdd 1)
-  obtain ⟨y, hy⟩ := surjective_frobenius K p ϖ
-  rw [frobenius_def] at hy
-  have hy0 : y ≠ 0 := by
-    rintro rfl
-    exact ϖ.ne_zero (by rw [← hy, zero_pow (Fact.out : p.Prime).ne_zero])
-  have h : Units.mk0 y hy0 ^ p = ϖ := Units.ext hy
-  have hdvd : (p : ℤ) ∣ 1 :=
-    ⟨(normalizedValuation K (Units.mk0 y hy0)).toAdd, by
-      rw [← toAdd_ofAdd (1 : ℤ), ← hϖ, ← h, map_pow, toAdd_pow, nsmul_eq_mul]⟩
-  exact (Nat.prime_iff_prime_int.1 Fact.out).not_isUnit (isUnit_of_dvd_one hdvd)
 
 end TauCeti

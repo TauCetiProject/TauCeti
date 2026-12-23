@@ -48,14 +48,17 @@ theorem centralizer_localWeilGroup_eq_bot :
   rw [eq_bot_iff, ← center_absoluteGaloisGroup_eq_bot K]
   intro σ hσ
   -- `σ` commutes with the dense subgroup `W_K`, hence with all of `G_K`.
-  exact Subgroup.mem_center_iff.2 <| congrFun <|
-    Continuous.ext_on (dense_localWeilGroup K) (by fun_prop) (by fun_prop) hσ
+  have h : (fun τ ↦ τ * σ) = fun τ ↦ σ * τ :=
+    Continuous.ext_on (dense_localWeilGroup K) (by fun_prop) (by fun_prop)
+      fun τ hτ ↦ Subgroup.mem_centralizer_iff.1 hσ τ hτ
+  exact Subgroup.mem_center_iff.2 (congrFun h)
 
 /-- **The centre of the local Weil group is trivial.** -/
 theorem center_weilGroup_eq_bot : Subgroup.center (WeilGroup K) = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).2 fun w hw ↦ injective_weilToAbsolute K ?_
-  rw [map_one, ← Subgroup.mem_bot, ← centralizer_localWeilGroup_eq_bot K, ← range_weilToAbsolute]
-  rintro _ ⟨v, rfl⟩
-  rw [← map_mul, ← map_mul, Subgroup.mem_center_iff.1 hw v]
+  rw [← Subgroup.centralizer_univ] at hw
+  rw [map_one, ← Subgroup.mem_bot, ← centralizer_localWeilGroup_eq_bot K, ← range_weilToAbsolute,
+    MonoidHom.coe_range, ← Set.image_univ]
+  exact Subgroup.map_centralizer_le_centralizer_image _ _ (Subgroup.mem_map_of_mem _ hw)
 
 end TauCeti.ClassFieldTheory
