@@ -11,6 +11,8 @@ public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 -- Proof-only: continuous surjective homomorphisms preserve Haar probability measures.
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+-- Proof-only: the isomorphism of quotients induced by an isomorphism of topological groups.
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
 # Change of variables and Fubini for means over compact quotients
@@ -131,24 +133,18 @@ theorem quotientMean_comp_continuousMulEquiv (e : G ≃ₜ* G₁) (he : H.map (e
   let : MeasurableSpace (G₁ ⧸ H₁) := borel _
   have : BorelSpace (G₁ ⧸ H₁) := ⟨rfl⟩
   have hH : H ≤ H₁.comap (e : G →* G₁) := he ▸ le_comap_map _ H
-  -- `e` induces a homeomorphism `ψ` of the quotients, which preserves their Haar probabilities
-  let ψ : G ⧸ H →* G₁ ⧸ H₁ := QuotientGroup.map H H₁ (e : G →* G₁) hH
-  have hψc : Continuous ψ := QuotientGroup.continuous_map H H₁ _ e.continuous hH
-  let ψ' : G ⧸ H ≃ₜ G₁ ⧸ H₁ :=
-    { QuotientGroup.congr H H₁ e.toMulEquiv he with
-      continuous_toFun := hψc
-      continuous_invFun := QuotientGroup.continuous_map H₁ H _ e.symm.continuous _ }
-  have hψ'_mk (x : G) : ψ' x = (e x : G₁ ⧸ H₁) := QuotientGroup.map_mk H H₁ (e : G →* G₁) hH x
-  have hψ : MeasurePreserving ψ'.toMeasurableEquiv (haarMeasure ⊤) (haarMeasure ⊤) :=
-    ψ.measurePreserving hψc ψ'.surjective
+  -- `e` induces an isomorphism `ψ` of the quotients, which preserves their Haar probabilities
+  let ψ : G ⧸ H ≃ₜ* G₁ ⧸ H₁ := e.quotientCongr H H₁ he
+  have hψ : MeasurePreserving ψ.toHomeomorph.toMeasurableEquiv (haarMeasure ⊤) (haarMeasure ⊤) :=
+    (ψ : G ⧸ H →* G₁ ⧸ H₁).measurePreserving ψ.continuous ψ.surjective
       (by simp only [← TopologicalSpace.PositiveCompacts.coe_top, haarMeasure_self])
   rw [quotientMean_eq_integral_lift H₁ (haarMeasure ⊤) hF, ← hψ.integral_comp',
     quotientMean_eq_integral_lift H (haarMeasure ⊤) fun x h hh ↦ by
       rw [map_mul]; exact hF _ _ (hH hh)]
   congr with q
   induction q using QuotientGroup.induction_on with | H x => ?_
-  rw [Homeomorph.toMeasurableEquiv_coe, hψ'_mk, QuotientGroup.liftPeriodic_mk,
-    QuotientGroup.liftPeriodic_mk]
+  rw [Homeomorph.toMeasurableEquiv_coe, ψ.toHomeomorph_eq_ofClass, Homeomorph.coe_ofClass,
+    e.quotientCongr_mk H H₁ he, QuotientGroup.liftPeriodic_mk, QuotientGroup.liftPeriodic_mk]
 
 /-- **Fubini for the mean over a compact quotient.** For a continuous function `F` on `G₁ × G₂`
 invariant under right multiplication by `H₁ × H₂`, the mean of `F` over `(G₁ × G₂) ⧸ (H₁ × H₂)` is
