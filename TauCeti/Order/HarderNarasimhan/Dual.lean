@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Order.HarderNarasimhan.Basic
 public import TauCeti.Order.LTSeries.Dual
-import Mathlib.Tactic.Abel
 
 /-!
 # Duality of Harder–Narasimhan series
@@ -28,6 +27,8 @@ series.
   slope of `[a, b]`.
 * `TauCeti.RankDegree.semistable_dual_iff`: `[b, a]` is semistable in the order dual exactly when
   `[a, b]` is semistable.
+* `TauCeti.RankDegree.hnSeries_dual`: the Harder–Narasimhan series of the order dual is the
+  reversed Harder–Narasimhan series.
 * `TauCeti.RankDegree.isHNSeries_dual_iff`: the reversed series is a Harder–Narasimhan series in
   the order dual exactly when the series is one.
 
@@ -67,12 +68,11 @@ def dual (D : RankDegree L 𝕜) : RankDegree Lᵒᵈ 𝕜 where
     simp only [ofDual_sup, ofDual_inf]
     omega
   isSubmodular_neg_degree := (isSubmodular_def _).2 fun a b ↦ by
-    have h := D.isSubmodular_neg_degree.apply (ofDual a) (ofDual b)
-    have key (s t : 𝕜) : -(s - D.degree ⊤) + -(t - D.degree ⊤) =
-        -s + -t + (D.degree ⊤ + D.degree ⊤) := by abel
-    simp only [ofDual_sup, ofDual_inf, key]
-    rw [add_comm (-D.degree (ofDual a ⊓ ofDual b))]
-    exact add_le_add_left h _
+    have h := (D.isSubmodular_neg_degree.add (isSubmodular_const (D.degree ⊤))).apply
+      (ofDual a) (ofDual b)
+    rw [add_comm (-(D.degree (ofDual (a ⊔ b)) - D.degree ⊤))]
+    simp only [ofDual_sup, ofDual_inf, neg_sub]
+    simpa only [sub_eq_neg_add] using h
 
 /-- The dual rank of `x` is `rank ⊤ - rank x`. -/
 @[simp]
@@ -147,6 +147,13 @@ theorem isHNSeries_dual_iff : D.dual.IsHNSeries p.dual ↔ D.IsHNSeries p := by
       rw [slope_dual_step, slope_dual_step, neg_lt_neg_iff]
       exact h.strictAnti_slope (Fin.rev_lt_rev.2 hij)
     exact h'
+
+/-- The Harder–Narasimhan series of `[b, a]` in the order dual is the Harder–Narasimhan series of
+`[a, b]` read backwards. -/
+theorem hnSeries_dual (hab : a ≤ b) :
+    D.dual.hnSeries (toDual_le_toDual.2 hab) = (D.hnSeries hab).dual :=
+  (D.dual.isHNSeries_hnSeries _).eq (D.isHNSeries_dual_iff.2 (D.isHNSeries_hnSeries hab))
+    (by simp) (by simp)
 
 end OrderTop
 
