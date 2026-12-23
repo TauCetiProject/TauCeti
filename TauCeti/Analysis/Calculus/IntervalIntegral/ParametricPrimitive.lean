@@ -35,10 +35,6 @@ Continuity up to the boundary needs no structure on the parameter space: if `f :
 continuous on `s × t`, with `t` convex and `a₀ ∈ t`, then so is the primitive
 (`intervalIntegral.continuousOn_parametric_primitive_of_continuousOn`).
 
-Without a parameter one derivative is gained: the primitive `b ↦ ∫ t in a₀..b, f t` of a `C^n`
-function `f : ℝ → E` is `C^{n+1}` (`ContDiff.contDiff_add_one_integral`), by the
-fundamental theorem of calculus.
-
 The file also differentiates parametric primitives when the integrand is only continuous, with a
 jointly continuous derivative in the parameter
 (`intervalIntegral.hasStrictFDerivAt_parametric_primitive`).

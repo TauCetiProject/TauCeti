@@ -41,9 +41,8 @@ A base point outside `s` can make the integral undefined throughout `s`. In that
   reciprocal derivative formula for positive continuous speeds on closed intervals.
 * `ContinuousOn.hasDerivWithinAt_invFunOn_primitive` gives the within derivative formula
   for an injective primitive of a continuous weight at points where the weight is nonzero.
-* For a `C^n` weight on an interval, `ContDiffOn.contDiffOn_primitive` gives a `C^(n+1)`
-  primitive. If the weight never vanishes, `ContDiffOn.contDiffOn_invFunOn_primitive`
-  gives the same regularity for the chosen right inverse on the image.
+* `ContDiffOn.contDiffOn_invFunOn_primitive` gives a `C^(n+1)` right inverse on the
+  image for a nowhere vanishing `C^n` weight on an interval.
 * `TauCeti.exists_contDiffOn_inverse_intervalIntegral` gives a `C^(n+1)` two-sided inverse
   on `[0, F b]` for the accumulated integral of a positive `C^n` speed on `[a, b]` with `a ≤ b`.
 
