@@ -63,13 +63,22 @@ theorem exists_coveringTiltPoint
     ((algebraMap R c.ProdRing).comp (algebraMap (WittVector p (PreTilt R p)) R)).toAlgebra
   have (c : PadicTest p R) : IsScalarTower (WittVector p (PreTilt R p)) R c.ProdRing :=
     IsScalarTower.of_algebraMap_eq' rfl
+  -- The tilt of the base acts on the tilt of a test through the tilt of the structure map.
+  have halg (c : PadicTest p R) : algebraMap (PreTilt R p) c.TiltRing =
+      PreTilt.map p (algebraMap R c.ProdRing) := by
+    rw [algebraMap_tiltRing, algebraMap_prodRing]
+  have hcomp (c : PadicTest p R) (g : B →ₐ[PreTilt R p] c.TiltRing) :
+      (g : B →+* c.TiltRing).comp (algebraMap (PreTilt R p) B) =
+        PreTilt.map p (algebraMap R c.ProdRing) :=
+    g.comp_algebraMap.trans (halg c)
   -- Points of `B` in the tilt of a test are `R`-algebra maps `R ⊗[Ainf] W(B) → c.ProdRing`.
   let e (c : PadicTest p R) := PreTilt.wittVectorAlgHomEquiv p B c.ProdRing R hR hB
   obtain ⟨c, ⟨g⟩⟩ := h
-  obtain ⟨c₀, x, hx⟩ := exists_coveringPoint p ⟨c, ⟨e c ⟨g, g.comp_algebraMap⟩⟩⟩
+  obtain ⟨c₀, x, hx⟩ := exists_coveringPoint p ⟨c, ⟨e c ⟨g, hcomp c g⟩⟩⟩
   let y := (e c₀).symm x
-  refine ⟨c₀, { y.val with commutes' := RingHom.congr_fun y.property }, fun c' g' ↦ ?_⟩
-  obtain ⟨f, hf⟩ := hx c' (e c' ⟨g', g'.comp_algebraMap⟩)
+  refine ⟨c₀, { y.val with
+    commutes' := RingHom.congr_fun (y.property.trans (halg c₀).symm) }, fun c' g' ↦ ?_⟩
+  obtain ⟨f, hf⟩ := hx c' (e c' ⟨g', hcomp c' g'⟩)
   rw [← (e c₀).apply_symm_apply x, PreTilt.comp_wittVectorAlgHomEquiv] at hf
   refine ⟨f, AlgHom.ext fun b ↦ ?_⟩
   exact (c₀.tiltAlgHom_apply f (y.val b)).trans

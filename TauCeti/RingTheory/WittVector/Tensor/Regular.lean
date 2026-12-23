@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.WittVector.BaseChange
+import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.Regular.TensorProduct
 import TauCeti.RingTheory.Flat.TorsionFree
 public import TauCeti.RingTheory.Valuation.AdicSeparated
@@ -64,16 +65,23 @@ theorem isSMulRegular_p_tensor [Module.Flat A B] {M : Type*} [AddCommGroup M]
   have hWB : IsSMulRegular (WittVector p B) (p : WittVector p A) := by
     rw [← isSMulRegular_algebraMap_iff (WittVector p B), map_natCast]
     exact (isRegular_natCast (p := p) (R := B)).left.isSMulRegular
-  simpa only [IsSMulRegular, Nat.cast_smul_eq_nsmul] using
-    hWB.tensorProduct_of_flat_quotient (O := A) (f := constantCoeffLinearMap p hsmul)
-      (by simpa only [hA, Nat.cast_smul_eq_nsmul] using
-        exact_nsmul_constantCoeff p (surjective_frobenius A p))
-      (by simpa only [hA] using constantCoeff_surjective (p := p) (R := A))
-      (by simpa only [Nat.cast_smul_eq_nsmul] using
-        constantCoeffLinearMap_exact p hsmul (surjective_frobenius B p))
-      (fun y ↦ by simpa using constantCoeff_surjective (p := p) (R := B) y)
-      (show IsSMulRegular M (p : WittVector p A) from
-        by simpa only [IsSMulRegular, Nat.cast_smul_eq_nsmul] using hM)
+  have hpA : (fun x : WittVector p A ↦ (p : WittVector p A) • x) = (p • ·) :=
+    funext fun x ↦ Nat.cast_smul_eq_nsmul _ p x
+  have hpB : (fun x : WittVector p B ↦ (p : WittVector p A) • x) = (p • ·) :=
+    funext fun x ↦ Nat.cast_smul_eq_nsmul _ p x
+  have hcoeff : ⇑(constantCoeffLinearMap p hsmul) = (constantCoeff : WittVector p B →+* B) :=
+    funext fun x ↦ by rw [constantCoeffLinearMap_apply, constantCoeff_apply]
+  rw [← TauCeti.isSMulRegular_natCast_iff (R := WittVector p A)] at hM ⊢
+  refine hWB.tensorProduct_of_flat_quotient (O := A) (f := constantCoeffLinearMap p hsmul)
+    ?_ ?_ ?_ ?_ hM
+  · rw [hpA, hA]
+    exact exact_nsmul_constantCoeff p (surjective_frobenius A p)
+  · rw [hA]
+    exact constantCoeff_surjective p
+  · rw [hpB, hcoeff]
+    exact exact_nsmul_constantCoeff p (surjective_frobenius B p)
+  · rw [hcoeff]
+    exact constantCoeff_surjective p
 
 /-- For a perfect algebra over a valuation domain separated for the `t`-adic topology, regularity
 of `t` on the algebra ensures that tensoring with its Witt vectors preserves regularity of `p`. -/
