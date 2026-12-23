@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Topology
-public import Mathlib.CategoryTheory.Subfunctor.Basic
+public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.Topology.Sets.Opens
 import Mathlib.CategoryTheory.Sites.Subsheaf
-import Mathlib.CategoryTheory.Subfunctor.Image
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.OfMono
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.CategoryTheory.Subfunctor.Pullback
@@ -37,6 +36,8 @@ are its open subspaces.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.Spaces.opensSubfunctor_comap`: the open subspace of an inverse image
+  `|G| → |F|` of `W` is the inverse image of the open subspace of `W`.
 * `TauCeti.AlgebraicGeometry.Spaces.exists_isPullback_opensSubfunctor`: the base change of the open
   subspace of `W` along a morphism from a scheme `T` is the inverse image of `W` in `T`.
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.opensSubfunctor`: open subspaces of an
@@ -91,11 +92,27 @@ theorem mem_opensSubfunctor_iff_mk_mem {W : Opens (pointSet F)} {K : Type u} [Fi
   exact ⟨fun h ↦ pointSet.ofHom_yonedaEquiv_symm x s ▸ h s,
     fun h t ↦ (pointSet.ofHom_yonedaEquiv_symm x t).symm ▸ h⟩
 
+@[simp]
 theorem opensSubfunctor_le_iff {W W' : Opens (pointSet F)} :
     opensSubfunctor W ≤ opensSubfunctor W' ↔ W ≤ W' := by
   refine ⟨fun h p hp ↦ ?_, fun h T x hx t ↦ h (hx t)⟩
   induction p with | mk K x =>
   exact mem_opensSubfunctor_iff_mk_mem.1 (h _ (mem_opensSubfunctor_iff_mk_mem.2 hp))
+
+@[simp]
+theorem opensSubfunctor_inj {W W' : Opens (pointSet F)} :
+    opensSubfunctor W = opensSubfunctor W' ↔ W = W' := by
+  simp only [le_antisymm_iff, opensSubfunctor_le_iff]
+
+/-- The open subspace attached to the inverse image of `W` under `|G| → |F|` is the inverse image of
+the open subspace of `W`: the correspondence between open subsets and open subspaces is natural. -/
+theorem opensSubfunctor_comap (f : G ⟶ F) (W : Opens (pointSet F)) :
+    opensSubfunctor (W.comap ⟨pointSet.map f, pointSet.continuous_map f⟩) =
+      (opensSubfunctor W).preimage f := by
+  ext T x
+  rw [Subfunctor.preimage_obj, Set.mem_preimage, mem_opensSubfunctor_iff, mem_opensSubfunctor_iff,
+    ← yonedaEquiv_symm_naturality_right]
+  simp only [Opens.mem_comap, ContinuousMap.coe_mk, pointSet.map_ofHom]
 
 /-- The base change of the open subspace of `W` along `a : h_T ⟶ F` is the open subscheme of `T`
 which is the inverse image of `W`. -/
@@ -149,8 +166,9 @@ theorem mem_obj_iff_of_isOpenImmersion {G : Subfunctor F}
       pointSet.ofHom (yonedaEquiv.symm x) t ∈ Set.range (pointSet.map G.ι) := by
   refine ⟨fun hx t ↦ ?_, fun h ↦ ?_⟩
   · let y : G.toFunctor.obj T := ⟨x, hx⟩
+    have hy : G.ι.app T y = x := rfl
     exact ⟨pointSet.ofHom (yonedaEquiv.symm y) t, by
-      rw [pointSet.map_ofHom, yonedaEquiv_symm_naturality_right]; rfl⟩
+      rw [pointSet.map_ofHom, yonedaEquiv_symm_naturality_right, hy]⟩
   · -- The base change of `G` along `x` is a surjective open immersion, hence an isomorphism.
     let a : yoneda.obj T.unop ⟶ F := yonedaEquiv.symm x
     have := hG.property_snd a
@@ -204,7 +222,7 @@ theorem exists_iso_opensSubfunctor {j : G ⟶ F}
   rw [← coe_opensEquiv_apply, OrderIso.apply_symm_apply, coe_opensEquiv_symm_apply]
   refine ⟨asIso (Subfunctor.toRange j), ?_, Subfunctor.toRange_ι j⟩
   conv_rhs => rw [← Subfunctor.toRange_ι j, pointSet.map_comp]
-  exact ((pointSet.bijective_map_of_isIso _).surjective.range_comp _).symm
+  exact ((pointSet.map_bijective_of_isIso _).surjective.range_comp _).symm
 
 /-- **Open subspaces of an algebraic space are algebraic spaces.** -/
 theorem IsAlgebraicSpace.opensSubfunctor (hF : IsAlgebraicSpace F) (W : Opens (pointSet F)) :

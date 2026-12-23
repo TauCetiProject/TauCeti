@@ -105,7 +105,7 @@ theorem isOpenMap_map {f : F ⟶ G} (hf : MorphismProperty.presheaf @Universally
 /-- The topological space of a scheme `X` is that of its functor of points (Stacks, Lemma 66.4.2
 (03BV) and Lemma 66.4.6 (03BX)). -/
 def homeomorphOfScheme (X : Scheme.{u}) : X ≃ₜ pointSet (yoneda.obj X) :=
-  (Equiv.ofBijective _ (bijective_ofHom_id X)).toHomeomorphOfContinuousOpen
+  (Equiv.ofBijective _ (ofHom_id_bijective X)).toHomeomorphOfContinuousOpen
     (continuous_ofHom _) fun W hW ↦ isOpen_iff.2 fun T a ↦ by
       obtain ⟨g, rfl⟩ := yoneda.map_surjective a
       convert hW.preimage g.continuous
@@ -143,7 +143,7 @@ instance a smooth or étale atlas, induces an open quotient map `U → |F|`. -/
 theorem isOpenQuotientMap_ofHom {a : yoneda.obj U ⟶ F}
     (ha : MorphismProperty.presheaf @UniversallyOpen a)
     (ha' : MorphismProperty.presheaf @Surjective a) : IsOpenQuotientMap (ofHom a) :=
-  ⟨surjective_ofHom ha', continuous_ofHom a, isOpenMap_ofHom ha⟩
+  ⟨ofHom_surjective ha', continuous_ofHom a, isOpenMap_ofHom ha⟩
 
 /-- A morphism representable by open immersions of schemes induces an open embedding on points. -/
 theorem isOpenEmbedding_map {f : F ⟶ G} (hf : MorphismProperty.presheaf @IsOpenImmersion f) :
@@ -152,7 +152,7 @@ theorem isOpenEmbedding_map {f : F ⟶ G} (hf : MorphismProperty.presheaf @IsOpe
   have hle : @IsOpenImmersion.{u} ≤ @UniversallyOpen := fun _ _ g hg ↦
     have : IsOpenImmersion g := hg
     inferInstance
-  .of_continuous_injective_isOpenMap (continuous_map f) (injective_map f)
+  .of_continuous_injective_isOpenMap (continuous_map f) (map_injective f)
     (isOpenMap_map (MorphismProperty.relative_monotone hle _ hf))
 
 end pointSet
