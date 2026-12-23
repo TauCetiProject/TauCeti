@@ -44,9 +44,9 @@ adjoint of `D = tangentialFDeriv k E g x`. It is the Jacobian in the coarea form
 sets (`Rectifiable.TangentialCoarea`). It is positive exactly where `D` is onto `W`, so it is zero
 if `k < dim W`, and it has the same invariance properties as `tangentialJacobian`.
 
-Two derivatives of a map within a set `S` agree on the approximate tangent plane of `S`
-(`HasFDerivWithinAt.comp_approximateTangentProjection_eq`). Hence that plane lies in `ker B` when
-the map is constant on `S` with derivative `B` within `S`
+Where a set `S` has a unique approximate tangent plane at `x`, two derivatives of a map within `S`
+at `x` agree on it (`HasFDerivWithinAt.comp_approximateTangentProjection_eq`). Hence that plane
+lies in `ker B` when the map is constant on `S` with derivative `B` within `S`
 (`approximateTangentPlane_le_ker_of_eqOn_const`), and in the range of `Q` when the identity has
 derivative `Q` within `S` (`approximateTangentPlane_le_range_of_hasFDerivWithinAt_id`). At a point
 of a level set `S` of a map `V → W` where `S` has a unique approximate tangent
@@ -701,7 +701,8 @@ theorem hasTangentialFDerivAt_of_comp (hgf : HasFDerivWithinAt (g ∘ f) B s u�
   · -- Step 3: `g` has derivative `L` within `f '' s` at `f u₀`, so near `f u₀` the tangential
     -- error exceeds `ε * dist z (f u₀)` only on `E \ f '' s`, which has density zero.
     obtain ⟨δ, hδ, hδb⟩ :=
-      (hf.hasFDerivWithinAt_image_of_comp hi hu₀ hgf hLA).exists_ball_remainder_le hε
+      (hf.hasFDerivWithinAt_image_of_comp (fun _ hy ↦ hi.dist_le_add_one_mul_of_domRestrict hu₀ hy)
+        hgf hLA).exists_ball_remainder_le hε
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hdiff
       (.of_forall fun _ => zero_le) ?_
     filter_upwards [Ioo_mem_nhdsGT hδ] with r ⟨_, hrδ⟩

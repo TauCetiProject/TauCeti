@@ -101,12 +101,13 @@ private lemma isApproximateTangentPlane_of_subset_patch {B : Set (Euc[k])} {f : 
     simpa only [finrank_euclideanSpace_fin] using
       hf_w.approximateTangentPlane_eq_range hinj hf_anti huB hsub hdens hdiff
   -- The identity and `g` are differentiable within the patch at `f u`.
+  have hK (z) (hz : z ∈ B) := hf_anti.dist_le_add_one_mul_of_domRestrict huB hz
   have hA' : A ⊆ f '' B := hA.trans inter_subset_left
   have hg_img : HasFDerivWithinAt g (b ∘L a.gramLeftInverse) A (f u) :=
-    (hf_w.hasFDerivWithinAt_image_of_comp hf_anti huB hgf_w (by
+    (hf_w.hasFDerivWithinAt_image_of_comp hK hgf_w (by
       rw [ContinuousLinearMap.comp_assoc, hleft, ContinuousLinearMap.comp_id])).mono hA'
   have hid_img : HasFDerivWithinAt id (a ∘L a.gramLeftInverse) A (f u) :=
-    (hf_w.hasFDerivWithinAt_image_of_comp (g := id) hf_anti huB hf_w (by
+    (hf_w.hasFDerivWithinAt_image_of_comp (g := id) hK hf_w (by
       rw [ContinuousLinearMap.comp_assoc, hleft, ContinuousLinearMap.comp_id])).mono hA'
   -- So the tangent plane of `A` lies in `Tan_k(E, f u) ∩ ker D^E g(f u)`; the dimensions agree.
   have hle : approximateTangentPlane (k - finrank ℝ W) A (f u) ≤
@@ -116,8 +117,7 @@ private lemma isApproximateTangentPlane_of_subset_patch {B : Set (Euc[k])} {f : 
       (hD ▸ approximateTangentPlane_le_ker_of_eqOn_const
         (fun z hz ↦ ((hA hz).2 : g z = y).trans ((hA huA).2 : g (f u) = y).symm) hg_img hu)
     rw [hTE]
-    rintro _ ⟨v, rfl⟩
-    exact ⟨a.gramLeftInverse v, rfl⟩
+    exact LinearMap.range_comp_le_range _ _
   have heq := Submodule.eq_of_le_of_finrank_eq hle (by
     rw [(isApproximateTangentPlane_approximateTangentPlane hu.exists).finrank_eq,
       (hasTangentialFDerivAt_tangentialFDeriv ⟨_, htan⟩).finrank_approximateTangentPlane_inf_ker
@@ -155,9 +155,7 @@ theorem LocallyLipschitzOn.ae_isTangentPlaneField_inter_preimage (hg : LocallyLi
     hg.ae_ae_tangentialFDeriv_surjective_fiber hE hEm] with y hcov_y hgood_y hrect hsurj
   -- The fibres of `g` in the patches are measurable, rectifiable, and cover the fibre of `g`.
   have hPm (n : ℕ) : MeasurableSet (f n '' B n ∩ g ⁻¹' {y}) := by
-    have : f n '' B n ∩ g ⁻¹' {y} = f n '' B n ∩ gExt n ⁻¹' {y} := Set.ext fun x ↦
-      and_congr_right fun hx ↦ by simp only [mem_preimage, (hgExt n).2 hx]
-    rw [this]
+    rw [(hgExt n).2.inter_preimage_eq {y}]
     exact (hTm n).inter ((hgExt n).1.continuous.measurable (measurableSet_singleton y))
   have hPr (n : ℕ) : CountablyRectifiable (k - finrank ℝ W) (f n '' B n ∩ g ⁻¹' {y}) :=
     hrect.mono (inter_subset_inter_left _ (hsubE n))
