@@ -160,7 +160,7 @@ theorem exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul_and_partialMean
           D.finiteSplitting.k = D.finiteSplitting.k * (γ : Matrix p p 𝔸ᶠ[E]) ∧
         D.partialMean hj u T f Y ≠ 0 := by
   obtain ⟨κ, hκ, b, hB₂₁, hdet, hbk, hbkA, hbkD⟩ :=
-    exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul_toBlocks h₄ h₇ hA hC
+    exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul_toBlocks h₄ h₇ (by rw [hC, hA])
       (adelicUnitaryGroup.finitePart E s g)
   -- the finite part of `g κ` is `g_f κ`
   have hW : ((adelicUnitaryGroup.finitePart E s (g * adelicUnitaryGroup.ofFinite E s κ) :
@@ -245,7 +245,8 @@ theorem inv_mul_smul_mem_sIntegralAdeles_of_shiftedMean_ne_zero {ζ₄ ζ₇ : E
   -- along the flag `k_A ⊂ (k_A, k)` is `n_v(a) Z κ`, acting by `B`, and straightening `n_v(a) Y`
   -- gives a point acting on `k` by `γ' = B₂₂`
   set M : Matrix (Unit ⊕ p) (Unit ⊕ p) 𝔸ᶠ[E] := fromBlocks α 0 (a.2ᴴ * α) γ
-  have hGM := D.finitePart_adelicLineShift_mul_mul_k_eq_k_mul_fromBlocks hj hA hC hvu hα hγ a
+  have hGM := D.finitePart_adelicLineShift_mul_mul_k_eq_k_mul_fromBlocks hj hA (by rw [hC, hA]) hvu
+    hα hγ a
   obtain ⟨κ, hκ, b, γ', hB₂₁, hγ', hbk, Y', Z', hYZ', hZ'k, hZ'l, hZ', hY'⟩ :=
     exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul_and_partialMean_ne_zero h₄ h₇ hj hA
       hC hΓ hf hU hK hAD h_shear (hYZ.adelicLineShift_mul hj v a) (by rwa [shiftedMean_def] at ha)
@@ -397,16 +398,16 @@ theorem inv_siegelBracket_mem_matrix_sIntegralAdeles_of_maximal {Φ : CMType E} 
   exact D.inv_siegelBracket_mem_matrix_sIntegralAdeles hS hj hΓ hf hu hv huv W hT
     ((isUnit_iff_isUnit_det _).1 γ.isUnit) htt' hY h_plus h_minus
 
-/-- **A singular function is governed by its unimodular coefficients**, adapted from Freitag's
-theory of singular forms [Freitag1991]. Let `E` contain primitive fourth and seventh roots of
-unity, `W` Weil data, `A` a splitting with frame `ι u` and dual frame `ι v`, and `C`, `C'`
-splittings with frames `(ι u, k)` and `(ι v, k)` whose finite adelic frames are integral. Let `f` be
-continuous, left invariant under the rational points and right invariant under the points of `K₀`
-supported on `S`, let `det T ≠ 0`, and suppose that the partial means along `u` and `v` are shear
-invariant along `ι u` and `ι v` at the points of the stabiliser of `(1 - e_S) k`, for a nonempty set
-`U` of finite places. Suppose that `f_{D,T}` vanishes at every point that agrees on `S` with a point
-acting on the finite adelic frame `k` by some `γ` with `T[γ]` unimodular at `S`. Then `f_{D,T}`
-vanishes on the stabiliser of `(1 - e_S) k`. -/
+/-- **Fourier coefficients along the centre are governed by their unimodular coefficients**,
+adapted from Freitag's theory of singular forms [Freitag1991]. Let `E` contain primitive fourth
+and seventh roots of unity, `W` Weil data, `A` a splitting with frame `ι u` and dual frame `ι v`,
+and `C`, `C'` splittings with frames `(ι u, k)` and `(ι v, k)` whose finite adelic frames are
+integral. Let `f` be continuous, left invariant under the rational points and right invariant under
+the points of `K₀` supported on `S`, let `det T ≠ 0`, and suppose that the partial means along `u`
+and `v` are shear invariant along `ι u` and `ι v` at the points of the stabiliser of
+`(1 - e_S) k`, for a nonempty set `U` of finite places. Suppose that `f_{D,T}` vanishes at every
+point that agrees on `S` with a point acting on the finite adelic frame `k` by some `γ` with `T[γ]`
+unimodular at `S`. Then `f_{D,T}` vanishes on the stabiliser of `(1 - e_S) k`. -/
 theorem centerCoeff_eq_zero_of_forall_unimodular {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) (hj : star (j : E) = -j)
     (hA : A.k = D.ι * u) (hAl : A.l = D.ι * v)
@@ -436,7 +437,7 @@ theorem centerCoeff_eq_zero_of_forall_unimodular {Φ : CMType E} (W : WeilData �
   by_contra hg_ne
   have hDk (i j) : D.finiteSplitting.k i j ∈ integralAdeles (𝓞 E) E := by
     have h := hCk i (.inr j)
-    rwa [D.finiteSplitting_k_eq_fromCols hA hC, fromCols_apply_inr] at h
+    rwa [D.finiteSplitting_k_eq_fromCols (by rw [hC, hA]), fromCols_apply_inr] at h
   have h_int := siegelBracket_mem_matrix_sIntegralAdeles_of_mem_straightLattices (A := A) (u := u)
     (v := v) (T := T) (hS := hS) W hj hΓ hK hDk
   -- a straight lattice which is maximal at `S`

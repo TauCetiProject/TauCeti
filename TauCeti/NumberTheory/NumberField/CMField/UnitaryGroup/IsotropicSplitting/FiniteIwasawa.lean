@@ -42,7 +42,7 @@ group of the core form `A₀`.
   triangular for `wt` and `g₀` lies in the unitary group of `A₀`.
 * `TauCeti.IsotropicSplitting.exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul_toBlocks`:
   the Iwasawa decomposition along the flag `k_A ⊂ (k_A, k)` of the finite adelic frames of
-  rational splittings `A` and `C` with frames `ι u` and `(ι u, k)`.
+  rational splittings `A` and `C` with `C.k = (k_A, k)`.
 * `TauCeti.IsotropicSplitting.mem_range_integralGL_of_mul_k_eq_k_mul`: if the frames `k` and `l`
   of `S` are integral, an element `κ ∈ GL_n(Ô)` with `κ k = k a` has `a ∈ GL_p(Ô)`. As
   `K₀ ⊆ GL_n(Ô)`, in the Iwasawa decomposition `b` is unique up to right multiplication by
@@ -76,6 +76,11 @@ leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from grh-lean), where integrality is asked at a set of places and the frames are those of
 a base-adapted splitting.
+
+`TauCeti.IsotropicSplitting.exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul_toBlocks` is
+adapted from `New.Exchange.exists_mem_stdLevel_actsOnFrame_fromBlocks` in the same file of
+leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0), where the flag is that
+of a base-adapted splitting; here `C` is any splitting with frame `(k_A, k)`.
 
 ## References
 
@@ -188,17 +193,16 @@ variable {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [D
   {V₂ : FramedHermitianSpace E s₂}
 
 /-- **The Iwasawa decomposition along the flag `k_A ⊂ (k_A, k)`.** Let `E` contain primitive fourth
-and seventh roots of unity, `D` a rational isotropic splitting, and let the frames of splittings
-`A` and `C` of the same space be `ι u` and `(ι u, k)`. Every `G ∈ G_f` has a right translate
-`G κ`, `κ ∈ K₀`, that acts on the finite adelic frame `(k_A, k)` of `C` by a block upper
-triangular `b ∈ GL(𝔸_f)` whose lower diagonal block is invertible; so `G κ` acts on `k_A` by the
-block `b₁₁` and sends `k` to `k_A b₁₂ + k b₂₂`. -/
+and seventh roots of unity, `D` a rational isotropic splitting, and let the frame of a splitting
+`C` of the same space be `(k_A, k)` for a splitting `A` along one column. Every `G ∈ G_f` has a
+right translate `G κ`, `κ ∈ K₀`, that acts on the finite adelic frame `(k_A, k)` of `C` by a block
+upper triangular `b ∈ GL(𝔸_f)` whose lower diagonal block is invertible; so `G κ` acts on `k_A`
+by the block `b₁₁` and sends `k` to `k_A b₁₂ + k b₂₂`. -/
 theorem exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul_toBlocks {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
-    {D : IsotropicSplitting V.gram V₀.gram p} {u : Matrix n₀ Unit E}
-    {A : IsotropicSplitting V.gram V₁.gram Unit}
-    {C : IsotropicSplitting V.gram V₂.gram (Unit ⊕ p)} (hA : A.k = D.ι * u)
-    (hC : C.k = fromCols (D.ι * u) D.k) (G : finiteAdelicUnitaryGroup E n) :
+    {D : IsotropicSplitting V.gram V₀.gram p} {A : IsotropicSplitting V.gram V₁.gram Unit}
+    {C : IsotropicSplitting V.gram V₂.gram (Unit ⊕ p)} (hC : C.k = fromCols A.k D.k)
+    (G : finiteAdelicUnitaryGroup E n) :
     ∃ κ ∈ integralAdelicUnitaryGroup E n, ∃ b : GL (Unit ⊕ p) 𝔸ᶠ[E],
       (b : Matrix (Unit ⊕ p) (Unit ⊕ p) 𝔸ᶠ[E]).toBlocks₂₁ = 0 ∧
       IsUnit (b : Matrix (Unit ⊕ p) (Unit ⊕ p) 𝔸ᶠ[E]).toBlocks₂₂.det ∧
@@ -223,7 +227,7 @@ theorem exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul_toBlocks {ζ₄
     rw [← fromBlocks_toBlocks B, hB₂₁] at h
     exact (isUnit_iff_isUnit_det _).1 (isUnit_fromBlocks_zero₂₁.1 h).2
   have hbk' := hbk
-  rw [← fromBlocks_toBlocks B, hB₂₁, D.finiteSplitting_k_eq_fromCols hA hC, mul_fromCols,
+  rw [← fromBlocks_toBlocks B, hB₂₁, D.finiteSplitting_k_eq_fromCols hC, mul_fromCols,
     fromCols_mul_fromBlocks, fromCols_ext_iff, Matrix.mul_zero, add_zero] at hbk'
   exact ⟨κ, hκ, b, hB₂₁, hdet, hbk, hbk'⟩
 

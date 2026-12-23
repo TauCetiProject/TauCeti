@@ -80,10 +80,10 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 * For another splitting `D₁` of the space, `z_{D₁}(M)` fixes `k` if the frames are orthogonal
   (`TauCeti.IsotropicSplitting.adelicCenter_mem_frameStabilizer_of_lCoord_mul_k`), and `n_u(a)`
   fixes the frame of `D₁` if this is `ι u`
-  (`TauCeti.IsotropicSplitting.adelicLineShift_mem_frameStabilizer`). If the frames of `A` and
-  `C` are `ι u` and `(ι u, k)`, the finite adelic frame of `C` is `(k_A, k)`
-  (`TauCeti.IsotropicSplitting.finiteSplitting_k_eq_fromCols`), and for `v* J₀ u = 1` a point
-  `n_v(a) Z` acts on it by a block lower triangular matrix
+  (`TauCeti.IsotropicSplitting.adelicLineShift_mem_frameStabilizer`). If the frame of `C` is
+  `(k_A, k)`, so is its finite adelic frame
+  (`TauCeti.IsotropicSplitting.finiteSplitting_k_eq_fromCols`), and if moreover the frame of `A`
+  is `ι u` and `v* J₀ u = 1`, a point `n_v(a) Z` acts on it by a block lower triangular matrix
   (`TauCeti.IsotropicSplitting.finitePart_adelicLineShift_mul_mul_k_eq_k_mul_fromBlocks`).
 * `TauCeti.IsotropicSplitting.adelicCenter_add`: `z_D(M + N) = z_D(M) z_D(N)`, and
   `TauCeti.IsotropicSplitting.adelicCenter_eq_one_of_isHermitian`: `z_D(M) = 1` for hermitian `M`.
@@ -1018,13 +1018,12 @@ theorem rationalEmbedding_mul_adelicCenter {γ : unitaryGroupOf V.gram} {a : Mat
 variable {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
   {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ} {V₁ : FramedHermitianSpace E s₁} {V₂ : FramedHermitianSpace E s₂}
 
-/-- If the frames of splittings `A` and `C` of the same space are `ι u` and `(ι u, k)`, then the
-finite adelic frame of `C` is `(k_A, k)`. -/
-theorem finiteSplitting_k_eq_fromCols {u : Matrix n₀ Unit E}
-    {A : IsotropicSplitting V.gram V₁.gram Unit} {C : IsotropicSplitting V.gram V₂.gram (Unit ⊕ p)}
-    (hA : A.k = D.ι * u) (hC : C.k = fromCols (D.ι * u) D.k) :
+/-- If the frame of a splitting `C` of the same space is `(k_A, k)` for a splitting `A`, then so
+is its finite adelic frame. -/
+theorem finiteSplitting_k_eq_fromCols {A : IsotropicSplitting V.gram V₁.gram Unit}
+    {C : IsotropicSplitting V.gram V₂.gram (Unit ⊕ p)} (hC : C.k = fromCols A.k D.k) :
     C.finiteSplitting.k = fromCols A.finiteSplitting.k D.finiteSplitting.k := by
-  rw [finiteSplitting_k C, finiteSplitting_k A, finiteSplitting_k D, hC, hA, Matrix.fromCols_map,
+  rw [finiteSplitting_k C, finiteSplitting_k A, finiteSplitting_k D, hC, Matrix.fromCols_map,
     Matrix.mul_fromCols]
 
 /-- If `ι u` is the frame of a splitting `A` of the same space and `v* J₀ u = 1`, then the finite
@@ -1045,13 +1044,13 @@ theorem finitePart_adelicLineShift_mul_k_of_k_eq {u v : Matrix n₀ Unit E}
   simp only [Matrix.mul_assoc] at h ⊢
   rw [h, Matrix.mul_one]
 
-/-- If `ι u` and `(ι u, k)` are the frames of splittings `A` and `C` of the same space,
+/-- If `ι u` and `(k_A, k)` are the frames of splittings `A` and `C` of the same space,
 `v* J₀ u = 1`, and `Z` acts on the finite adelic frames `k_A` and `k` by `α` and `γ`, then
 `n_v(a) Z` acts on the finite adelic frame `(k_A, k)` of `C` by the block lower triangular matrix
 with diagonal blocks `α`, `γ` and lower block `a_f* α`. -/
 theorem finitePart_adelicLineShift_mul_mul_k_eq_k_mul_fromBlocks {u v : Matrix n₀ Unit E}
     {A : IsotropicSplitting V.gram V₁.gram Unit} {C : IsotropicSplitting V.gram V₂.gram (Unit ⊕ p)}
-    (hA : A.k = D.ι * u) (hC : C.k = fromCols (D.ι * u) D.k) (hvu : vᴴ * V₀.gram * u = 1)
+    (hA : A.k = D.ι * u) (hC : C.k = fromCols A.k D.k) (hvu : vᴴ * V₀.gram * u = 1)
     {Z : adelicUnitaryGroup E s} {α : Matrix Unit Unit 𝔸ᶠ[E]} {γ : Matrix p p 𝔸ᶠ[E]}
     (hα : ((adelicUnitaryGroup.finitePart E s Z : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
       A.finiteSplitting.k = A.finiteSplitting.k * α)
@@ -1061,7 +1060,7 @@ theorem finitePart_adelicLineShift_mul_mul_k_eq_k_mul_fromBlocks {u v : Matrix n
     ((adelicUnitaryGroup.finitePart E s (D.adelicLineShift hj v a * Z) : GL n 𝔸ᶠ[E]) :
       Matrix n n 𝔸ᶠ[E]) * C.finiteSplitting.k =
         C.finiteSplitting.k * fromBlocks α 0 (a.2ᴴ * α) γ := by
-  rw [D.finiteSplitting_k_eq_fromCols hA hC, mul_fromCols, fromCols_mul_fromBlocks, map_mul,
+  rw [D.finiteSplitting_k_eq_fromCols hC, mul_fromCols, fromCols_mul_fromBlocks, map_mul,
     Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc, Matrix.mul_assoc, hα, hγ,
     ← Matrix.mul_assoc, ← Matrix.mul_assoc, D.finitePart_adelicLineShift_mul_k_of_k_eq hj hA hvu,
     D.finitePart_adelicLineShift_mul_k hj, Matrix.mul_zero, zero_add, Matrix.add_mul,
