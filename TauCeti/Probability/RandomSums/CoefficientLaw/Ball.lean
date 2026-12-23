@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Analysis.RCLike.SphereCover
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 
 /-!
 # Unit laws charge every arc
@@ -44,10 +45,8 @@ theorem IsUnitLaw.measure_closedBall_eq (hν : IsUnitLaw ν) {c : 𝕜} (hc : �
     ν (Metric.closedBall c r) = ν (Metric.closedBall 1 r) := by
   have hc0 : c ≠ 0 := norm_ne_zero_iff.1 (hc ▸ one_ne_zero)
   have hpre : Metric.closedBall c r = (c⁻¹ * ·) ⁻¹' Metric.closedBall 1 r := by
-    ext z
-    simp only [Metric.mem_closedBall, dist_eq_norm, Set.mem_preimage]
-    rw [show c⁻¹ * z - 1 = c⁻¹ * (z - c) by field_simp, norm_mul, norm_inv, hc, inv_one,
-      one_mul]
+    change Metric.closedBall c r = (fun z ↦ c⁻¹ • z) ⁻¹' Metric.closedBall 1 r
+    rw [Set.preimage_smul_inv₀ hc0, smul_closedBall' hc0, hc, one_mul, smul_eq_mul, mul_one]
   rw [hpre, ← Measure.map_apply (measurable_const_mul _) Metric.isClosed_closedBall.measurableSet,
     hν.map_const_mul (by rw [norm_inv, hc, inv_one])]
 
