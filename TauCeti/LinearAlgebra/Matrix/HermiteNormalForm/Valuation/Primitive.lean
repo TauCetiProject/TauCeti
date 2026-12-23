@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Order.Preorder.Finite
 
 /-!
@@ -163,11 +164,9 @@ theorem IsValuationPair.exists_unit_forall_exists_mulVec_mem_iff
   -- Row `i` of a block triangular matrix meets a vector vanishing above `wt i` only at `i`.
   have h_row {B : Matrix p p A} (hB : B.BlockTriangular r) {v : p → A}
       (hv : ∀ l, wt i < wt l → v l = 0) : (B *ᵥ v) i = B i i * v i := by
-    refine Fintype.sum_eq_single i fun l hl ↦ ?_
-    rcases lt_trichotomy (r l) (r i) with h | h | h
-    · simp [hB h]
-    · exact absurd (hi l h) hl
-    · simp [hv l ((hr l).1 h)]
+    let : LE p := ⟨fun j k ↦ r k ≤ r j⟩
+    exact Matrix.mulVec_apply_of_minimal (U := {l | r l ≤ r i}) (fun _ _ h ↦ hB (not_le.1 h))
+      (fun l hl ↦ hv l ((hr l).1 (not_le.1 hl))) fun l hl hli ↦ hi l (le_antisymm hl hli)
   have h_unit : ((b⁻¹ : GL p A) : Matrix p p A) i i * (b : Matrix p p A) i i = 1 := by
     rw [← h_row hb' (v := fun l ↦ (b : Matrix p p A) l i) fun l hl ↦ hb ((hr l).2 hl)]
     simpa [Matrix.mulVec, dotProduct, Matrix.mul_apply] using
@@ -177,8 +176,7 @@ theorem IsValuationPair.exists_unit_forall_exists_mulVec_mem_iff
   · rintro ⟨v, hv_int, hv_zero, rfl⟩
     -- `X b = Y` is primitive, so `b⁻¹ v = M (X v)` is integral; its `i`-th entry is `c⁻¹ v i`.
     have hXv : X *ᵥ v = Y.map Subtype.val *ᵥ (((b⁻¹ : GL p A) : Matrix p p A) *ᵥ v) := by
-      rw [← hXb, mulVec_mulVec, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel,
-        Units.val_one, Matrix.mul_one]
+      rw [← hXb, mulVec_mulVec, Matrix.coe_units_inv, Matrix.mul_inv_cancel_right_of_invertible]
     have hw : ((b⁻¹ : GL p A) : Matrix p p A) *ᵥ v = M.map Subtype.val *ᵥ (X *ᵥ v) := by
       rw [hXv]
       exact (Matrix.map_mulVec_map_mulVec_of_mul_eq_one R.subtype hMY _).symm
