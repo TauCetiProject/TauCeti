@@ -333,12 +333,8 @@ theorem exists_coe_eq_span_singleton_and_isTotallyPositive_and_sub_one_mem_and_m
     Modulus.isCoprimeTo_iff_sup_eq_top.mpr ⟨by rwa [Ne, Ideal.span_singleton_eq_bot],
       Ideal.Quotient.isUnit_mk_iff.mp (hα ▸ a.isUnit)⟩
   refine ⟨⟨_, Modulus.mem_integralIdealsPrimeTo.mpr hprime⟩, α, rfl, hpos, ?_, ?_⟩
-  · have h1 := congrArg Units.val ha
-    rw [coe_finiteUnitsMap, ← hα, Ideal.Quotient.factor_mk, Units.val_one,
-      ← map_one (Ideal.Quotient.mk 𝔪.finitePart), Ideal.Quotient.eq] at h1
-    exact h1
-  · rw [Units.coe_map, ← hα]
-    exact (Ideal.Quotient.factor_mk _ α).symm
+  · exact (finiteUnitsMap_eq_one_iff_sub_one_mem _ hα.symm).mp ha
+  · exact (units_map_factor_eq_mk _ hα.symm).symm
 
 /-- **The left map is the ray class of a principal ideal.** Let the finite part of `𝔫` be the
 product of `I` and the finite part of `𝔪`, the two being coprime. If an integral ideal prime to `𝔫`
@@ -356,16 +352,11 @@ theorem idealClass_eq_coprimeResidueRayClass
     rw [Ideal.Quotient.isUnit_mk_iff, ← hJ]
     exact (Modulus.isCoprimeTo_iff_sup_eq_top.mp
       (Modulus.mem_integralIdealsPrimeTo.mp J.property)).2
-  have ha : finiteUnitsMap (Dvd.intro_left I hfin.symm) hunit.unit = 1 := by
-    refine Units.ext ?_
-    rw [coe_finiteUnitsMap, IsUnit.unit_spec, Ideal.Quotient.factor_mk, Units.val_one,
-      ← map_one (Ideal.Quotient.mk 𝔪.finitePart), Ideal.Quotient.eq]
-    exact hα
+  have ha : finiteUnitsMap (Dvd.intro_left I hfin.symm) hunit.unit = 1 :=
+    (finiteUnitsMap_eq_one_iff_sub_one_mem _ hunit.unit_spec).mpr hα
   have hu' : Units.map (Ideal.Quotient.factor (hfin.trans_le Ideal.mul_le_left)).toMonoidHom
-      hunit.unit = u := by
-    refine Units.ext ?_
-    rw [Units.coe_map, IsUnit.unit_spec, ← hu]
-    exact Ideal.Quotient.factor_mk _ α
+      hunit.unit = u :=
+    Units.ext ((units_map_factor_eq_mk _ hunit.unit_spec).trans hu)
   rw [idealClass_eq_residueRayClass hJ hpos hunit.unit_spec.symm,
     ← coprimeResidueRayClass_map_factor hfin hcop ha, hu']
 
