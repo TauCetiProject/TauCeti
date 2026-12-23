@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.Grp.FunctorTensor.FreeProd
 public import TauCeti.Algebra.Homology.Ext.FiniteLerayHirsch
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ExternalProduct
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ProjectiveLine.ChernClass
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Class
 public import TauCeti.CategoryTheory.Elements.TautologicalSection
@@ -38,7 +39,6 @@ To keep the categories of elements in the universe of `C`, as `exists_isTensorCl
   `β : ℤ[pt] ⟶ T`.
 * `TauCeti.projLineEtaTensor`, `TauCeti.projLineEtaTensorAt`: the classes `S ⊗ φ^* η`.
 * `TauCeti.projLineEtaAt`: the product with `η` at a point.
-* `TauCeti.tateMulClass`: the product of a class with a class valued in `φ^* 𝕋`.
 * `TauCeti.projLine.basePt`: the base point `affinePt 0` of the line.
 * `TauCeti.projLineCupClass`, `TauCeti.projLineBasis`, `TauCeti.HasProjLineFormula`: the product
   with `η` on the category of elements, the basis `(1, η)` and the projective line formula.
@@ -53,9 +53,9 @@ To keep the categories of elements in the universe of `C`, as `exists_isTensorCl
 * `TauCeti.comp_projLineEtaAt_eq_zero`, `TauCeti.comp_projLineEtaAt_basePt`: for flat-valued `S`,
   the product with `η` vanishes at points where `η` pulls back to zero, in particular at the base
   point.
-* `TauCeti.mk₀_comp_tateMulClass_eq_comp_projLineEtaAt`: the product `TauCeti.tateMulClass` with a
-  class `ξ ∈ Ext²(P, φ^* 𝕋)` that pulls back along a point of `P` to `η` at `β` gives the product
-  with `η` at `β`.
+* `TauCeti.mk₀_comp_externalProduct_eq_comp_projLineEtaAt`: the external product
+  (`CategoryTheory.Abelian.Ext.externalProduct`) with a class `ξ ∈ Ext²(P, φ^* 𝕋)` that pulls back
+  along a point of `P` to `η` at `β` gives the product with `η` at `β`.
 * `TauCeti.HasProjLineFormula.injective_comp_projLineCupClass`: under the projective line formula,
   the product `b ↦ π^* b · η` with `η` is injective.
 
@@ -156,11 +156,6 @@ theorem whiskerLeft_tensorPointNatTrans_app {E : Type*} [Category* E] (ψ : E �
     (tensorPointNatTrans_app_app_apply (ψ.whiskerLeft β) (ψ ⋙ S) e s).symm
 
 end TensorPoint
-
-/-- The free abelian functor on the projective line along `g` has flat values. -/
-instance hasFlatValues_comp_projLine_comp_free {C : Type*} [Category* C]
-    (g : C ⥤ CommRingCat.{w}) : (g ⋙ projLine ⋙ AddCommGrpCat.free).HasFlatValues :=
-  inferInstanceAs ((g ⋙ projLine) ⋙ AddCommGrpCat.free).HasFlatValues
 
 variable {C : Type (max u v)} [Category.{v} C] (g : C ⥤ CommRingCat.{max u v})
   [hdiv : ∀ c, IsDivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
@@ -277,20 +272,6 @@ theorem projLineEtaAt_def (M : D ⥤ AddCommGrpCat.{max u v})
 
 variable {g φ}
 
-omit hdiv [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v})] in
-/-- Pulling a class `y ∈ Extⁿ(S, M)` back along `m ↦ m ⊗ β(pt)` is pulling `y ⊗ φ^* ℤ[g ⋙ projLine]`
-back along `s ↦ s ⊗ β(pt)`. -/
-theorem comp_projLineTensorPoint {S M : D ⥤ AddCommGrpCat.{max u v}} {n : ℕ} (y : Ext.{t} S M n)
-    (β : (Functor.const D).obj PUnit.{max u v + 1} ⋙ AddCommGrpCat.free ⟶
-      φ ⋙ g ⋙ projLine ⋙ AddCommGrpCat.free) :
-    y.comp (projLineTensorPoint.{t, u, v} g φ M β) (add_zero n) =
-      (projLineTensorPoint.{t, u, v} g φ S β).comp (y.mapExactFunctor ((objectwiseTensor D).flip.obj
-        (φ ⋙ g ⋙ projLine ⋙ AddCommGrpCat.free))) (zero_add n) := by
-  have hy := Ext.mapExactFunctor_comp_mk₀_natTransApp y (tensorPointNatTrans β)
-  rw [Ext.id_mapExactFunctor] at hy
-  -- `projLineTensorPoint` is by definition `Ext.mk₀` of `(tensorPointNatTrans β).app _`
-  exact hy
-
 /-- The product of a class `y ∈ Extⁿ(S, M)` with `projLineEtaAt g φ M μ β`: the composite of
 `s ↦ s ⊗ β(pt)`, of `S ⊗ φ^* η`, of `y ⊗ φ^* 𝕋` and of `μ`. -/
 theorem comp_projLineEtaAt [EnoughInjectives (D ⥤ AddCommGrpCat.{max u v})]
@@ -305,19 +286,13 @@ theorem comp_projLineEtaAt [EnoughInjectives (D ⥤ AddCommGrpCat.{max u v})]
         ((y.mapExactFunctor ((objectwiseTensor D).flip.obj
           (φ ⋙ (g ⋙ CommRingCat.additiveUnits).tateFunctor))).comp (Ext.mk₀ μ) (add_zero n)) h')
         (zero_add m) := by
-  calc y.comp (projLineEtaAt.{t, u, v} g φ M μ β) h
-      = (y.comp (projLineTensorPoint.{t, u, v} g φ M β) (add_zero n)).comp
-          (projLineEtaTensorAct.{t, u, v} g φ M μ) h :=
-        (Ext.comp_assoc _ _ _ (add_zero n) (zero_add 2) (by omega)).symm
-    _ = (projLineTensorPoint.{t, u, v} g φ S β).comp
-          (((y.mapExactFunctor ((objectwiseTensor D).flip.obj
-            (φ ⋙ g ⋙ projLine ⋙ AddCommGrpCat.free))).comp
-            (projLineEtaTensorAt.{t, u, v} g φ M) h).comp (Ext.mk₀ μ) (add_zero m))
-          (zero_add m) := by
-        rw [comp_projLineTensorPoint, Ext.comp_assoc_of_first_deg_zero, projLineEtaTensorAct,
-          ← Ext.comp_assoc_of_third_deg_zero]
-    _ = _ := by
-        rw [mapExactFunctor_comp_projLineEtaTensorAt g φ y h h', Ext.comp_assoc_of_third_deg_zero]
+  -- move `y` past `m ↦ m ⊗ β(pt)` by naturality of `tensorPointNatTrans β`
+  have hnat := Ext.mapExactFunctor_comp_mk₀_comp (tensorPointNatTrans β) y
+    (projLineEtaTensorAct.{t, u, v} g φ M μ) h
+  rw [Ext.id_mapExactFunctor] at hnat
+  rw [projLineEtaAt_def, projLineTensorPoint_def, hnat, projLineTensorPoint_def,
+    projLineEtaTensorAct_def, ← Ext.comp_assoc_of_third_deg_zero,
+    mapExactFunctor_comp_projLineEtaTensorAt g φ y h h', Ext.comp_assoc_of_third_deg_zero]
 
 /-- A class `T ∈ Extⁿ(K, M)` commuting with actions `μK`, `μM` of the Tate module commutes with the
 products with `η` at `β`. -/
@@ -389,35 +364,10 @@ theorem comp_projLineEtaAt_eq_zero [EnoughInjectives (D ⥤ AddCommGrpCat.{max u
     ← Ext.comp_assoc_of_first_deg_zero (Ext.mk₀ (((objectwiseTensor D).obj S).map β)), key,
     Ext.zero_comp, Ext.comp_zero]
 
-omit hdiv [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v})] in
-/-- The product of `y ∈ Extⁿ(S, M)` with a class `ξ ∈ Extᵏ(P, φ^* 𝕋)`, for `S` with flat values and
-an action `μ : M ⊗ φ^* 𝕋 ⟶ M` of the Tate module: `S ⊗ ξ`, followed by `y ⊗ φ^* 𝕋` and `μ`. -/
-noncomputable def tateMulClass {S M P : D ⥤ AddCommGrpCat.{max u v}} [S.HasFlatValues]
-    (μ : ((objectwiseTensor D).flip.obj
-      (φ ⋙ (g ⋙ CommRingCat.additiveUnits).tateFunctor)).obj M ⟶ M)
-    {k n m : ℕ} (ξ : Ext.{t} P (φ ⋙ (g ⋙ CommRingCat.additiveUnits).tateFunctor) k)
-    (y : Ext.{t} S M n) (h : k + n = m) :
-    Ext.{t} (((objectwiseTensor D).obj S).obj P) M m :=
-  (ξ.mapExactFunctor ((objectwiseTensor D).obj S)).comp
-    ((y.mapExactFunctor ((objectwiseTensor D).flip.obj
-      (φ ⋙ (g ⋙ CommRingCat.additiveUnits).tateFunctor))).comp (Ext.mk₀ μ) (add_zero n)) h
-
-omit hdiv [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v})] in
-/-- Pulling `tateMulClass μ ξ y` back along `S ⊗ ρ` is the product with `ρ^* ξ`. -/
-theorem mk₀_map_comp_tateMulClass {S M P P' : D ⥤ AddCommGrpCat.{max u v}} [S.HasFlatValues]
-    (μ : ((objectwiseTensor D).flip.obj
-      (φ ⋙ (g ⋙ CommRingCat.additiveUnits).tateFunctor)).obj M ⟶ M)
-    {k n m : ℕ} (ρ : P' ⟶ P) (ξ : Ext.{t} P (φ ⋙ (g ⋙ CommRingCat.additiveUnits).tateFunctor) k)
-    (y : Ext.{t} S M n) (h : k + n = m) :
-    (Ext.mk₀ (((objectwiseTensor D).obj S).map ρ)).comp (tateMulClass μ ξ y h) (zero_add m) =
-      tateMulClass μ ((Ext.mk₀ ρ).comp ξ (zero_add k)) y h := by
-  rw [tateMulClass, tateMulClass, ← Ext.comp_assoc_of_first_deg_zero, ← Ext.mapExactFunctor_mk₀,
-    ← Ext.mapExactFunctor_comp]
-
 /-- Let `S` have flat values. If `ξ` pulled back along `ρ` is `φ^* η` pulled back along `β`, then
-the product of `y` with `ξ`, pulled back along `s ↦ s ⊗ ρ(pt)`, is the product of `y` with `η` at
-`β`. -/
-theorem mk₀_comp_tateMulClass_eq_comp_projLineEtaAt
+the external product (`Ext.externalProduct`, along the action `μ`) of `y` and `ξ`, pulled back along
+`s ↦ s ⊗ ρ(pt)`, is the product of `y` with `η` at `β`. -/
+theorem mk₀_comp_externalProduct_eq_comp_projLineEtaAt
     [EnoughInjectives (D ⥤ AddCommGrpCat.{max u v})]
     {S M P : D ⥤ AddCommGrpCat.{max u v}} [S.HasFlatValues]
     (μ : ((objectwiseTensor D).flip.obj
@@ -429,15 +379,21 @@ theorem mk₀_comp_tateMulClass_eq_comp_projLineEtaAt
     (hξ : (Ext.mk₀ ρ).comp ξ (zero_add 2) =
       (Ext.mk₀ β).comp ((projLineEtaClass.{t} g).mapExactFunctor
         ((Functor.whiskeringLeft D C AddCommGrpCat.{max u v}).obj φ)) (zero_add 2))
-    {n m : ℕ} (y : Ext.{t} S M n) (h : 2 + n = m) (h' : n + 2 = m) :
-    (Ext.mk₀ ((tensorPointNatTrans ρ).app S)).comp (tateMulClass μ ξ y h) (zero_add m) =
-      y.comp (projLineEtaAt.{t, u, v} g φ M μ β) h' := by
-  rw [comp_projLineEtaAt μ β y h' h, projLineEtaTensorAt_eq_of_flat, projLineTensorPoint_def,
-    tensorPointNatTrans_app_eq_comp β, tensorPointNatTrans_app_eq_comp ρ, ← Ext.mk₀_comp_mk₀,
-    ← Ext.mk₀_comp_mk₀, Ext.comp_assoc_of_first_deg_zero, Ext.comp_assoc_of_first_deg_zero,
-    mk₀_map_comp_tateMulClass, hξ, tateMulClass, ← Ext.comp_assoc_of_first_deg_zero,
-    Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀, Ext.comp_assoc_of_first_deg_zero,
-    Ext.comp_assoc_of_first_deg_zero]
+    {n m : ℕ} (y : Ext.{t} S M n) (h : n + 2 = m) :
+    (Ext.mk₀ ((tensorPointNatTrans ρ).app S)).comp (Ext.externalProduct μ y ξ h) (zero_add m) =
+      y.comp (projLineEtaAt.{t, u, v} g φ M μ β) h := by
+  -- pulling back along `s ↦ s ⊗ ν(pt)` is pulling `ζ` back along `ν`
+  have key {Q : D ⥤ AddCommGrpCat.{max u v}}
+      (ν : (Functor.const D).obj PUnit.{max u v + 1} ⋙ AddCommGrpCat.free ⟶ Q)
+      (ζ : Ext.{t} Q (φ ⋙ (g ⋙ CommRingCat.additiveUnits).tateFunctor) 2) :
+      (Ext.mk₀ ((tensorPointNatTrans ν).app S)).comp (Ext.externalProduct μ y ζ h) (zero_add m) =
+        (Ext.mk₀ ((tensorPointNatTrans (𝟙 _)).app S)).comp
+          (Ext.externalProduct μ y ((Ext.mk₀ ν).comp ζ (zero_add 2)) h) (zero_add m) := by
+    rw [Ext.mk₀_comp_externalProduct μ y ζ h (𝟙 S) ν (γ' := (tensorPointNatTrans (𝟙 _)).app S)
+      (by rw [CategoryTheory.Functor.map_id, NatTrans.id_app, Category.id_comp,
+        ← tensorPointNatTrans_app_eq_comp]), Ext.mk₀_id_comp]
+  rw [key ρ ξ, hξ, ← key β, comp_projLineEtaAt μ β y h (by omega), projLineEtaTensorAt_eq_of_flat,
+    projLineTensorPoint_def, Ext.externalProduct_def, Ext.comp_assoc_of_third_deg_zero]
 
 /-- The constant base point `affinePt 0` of `projLine`, as a section of `h ⋙ projLine` for a
 ring-valued functor `h : D ⥤ CommRingCat`. -/
