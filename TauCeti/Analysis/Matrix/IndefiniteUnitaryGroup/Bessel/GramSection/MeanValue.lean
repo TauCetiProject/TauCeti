@@ -24,7 +24,7 @@ measurable `f ≥ 0` on `U(J)`,
 
 `∫_Ω c g(Z)^(m-1) ∫_{R⁰} ∫_{R⁰} f(s' γ_Z s) ds ds' dZ ≤ (vol U(N))⁻¹ ∫ f dg`,
 
-where `Ω` is the open cell, `g(Z) = TauCeti.gramDisc 1 Z`, `m = |κ|`,
+where `Ω` is the open cell, `g(Z) = Matrix.gramDisc 1 Z`, `m = |κ|`,
 `c = TauCeti.besselOpenCellConstant ϱ m`, and `dg` is the Cayley measure on `U(J)` built from
 Lebesgue measure on skew-Hermitian matrices, reindexed along an enumeration `e` of the index type.
 

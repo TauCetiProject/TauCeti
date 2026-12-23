@@ -89,11 +89,9 @@ local notation "F" => (Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselI
 hermitian form. -/
 theorem conjTranspose_mul_self_splitGram_mul_besselFrameMatrix : (J * 𝔼)ᴴ * (J * 𝔼) = 1 := by
   rw [conjTranspose_mul, isHermitian_splitGram_middleGram_one.eq, Matrix.mul_assoc,
-    ← Matrix.mul_assoc J, splitGram_middleGram_one_mul_self, Matrix.one_mul]
-  ext i j
-  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
-    simp [Matrix.mul_apply, Matrix.one_apply, Fin.castSucc_ne_last,
-      (Fin.castSucc_ne_last _).symm, eq_comm]
+    ← Matrix.mul_assoc J, splitGram_middleGram_one_mul_self, Matrix.one_mul,
+    besselFrameMatrix_eq_submatrix, conjTranspose_submatrix, conjTranspose_one]
+  exact submatrix_one_mul_submatrix_one ⟨besselFrame, besselFrame_injective⟩
 
 /-- The coordinate columns of the `e` and `X₀` coordinates (the `e_a` and the `x_i`) are
 orthogonal to the columns of `J E` for the standard hermitian form. -/

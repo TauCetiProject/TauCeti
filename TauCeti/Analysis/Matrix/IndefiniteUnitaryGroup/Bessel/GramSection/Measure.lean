@@ -26,7 +26,7 @@ and let `U⁰ = TauCeti.besselU0 r (middleGram 1)`, with the measure `μ⁰ = be
 For a measure `μ` on `U(κ)`, `TauCeti.besselGramSectionMeasure k μ` is the law on `U(J)` of
 `u ι(h) γ_Z`, where `γ_Z = TauCeti.besselGramSection k Z` is the Gram section on the open cell, for
 `Z` in the open cell, `u ∈ U⁰` and `h ∈ U(κ)`, under `dZ du dh` with the density
-`2^(-r) π^m g(Z)^(m-1) / (m-1)!`, `m = |κ|`, where `g(Z) = TauCeti.gramDisc 1 Z`.
+`2^(-r) π^m g(Z)^(m-1) / (m-1)!`, `m = |κ|`, where `g(Z) = Matrix.gramDisc 1 Z`.
 
 The main result is that the image of this measure under `g ↦ g E` lies below the fibre measure of
 the Gram map `y ↦ yᴴ J y` over the Gram matrix of `E`, for Lebesgue measure on tuples and
@@ -120,8 +120,8 @@ private theorem one_sub_norm_inv_last_sq_pos {Z : M} (hZ : Z ∈ besselOpenCell 
     0 < 1 - ‖Z⁻¹ (last r) (last r)‖ ^ 2 :=
   sub_pos.2 (pow_lt_one₀ (norm_nonneg _) (mem_besselOpenCell_iff.1 hZ).2 two_ne_zero)
 
-/-- The frame `γ_Z E` is the dual frame of the congruence by `Z⁻¹` of the Gram matrix of `E`,
-multiplied by `Z`. -/
+/-- The frame `TauCeti.besselGramFrame k Z` (which is `γ_Z E` on the open cell) is the dual frame of
+the congruence by `Z⁻¹` of the Gram matrix of `E`, multiplied by `Z`. -/
 private theorem besselDualFrameOfGram_mul_eq_besselGramFrame (k : κ) (Z : M) :
     besselDualFrameOfGram k (congrGram (gramJ E) Z)
       (√(1 + (congrGram (gramJ E) Z (last r) (last r)).re) : ℂ) * Z = besselGramFrame k Z := by
@@ -174,8 +174,8 @@ private theorem gram_coordTuple (k : κ) {T : selfAdjoint.submodule ℝ M}
   have hT : (congrGram T p.1).IsHermitian :=
     isHermitian_conjTranspose_mul_mul _ (selfAdjoint.mem_iff.1 T.property)
   have hinv : p.1⁻¹ * p.1 = 1 := nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 hp)
-  rw [coordTuple, Matrix.mul_assoc, isHermitian_splitGram_middleGram_one.gram_mul
-    (mem_unitaryGroupOf_iff.1 (Subtype.property _))]
+  rw [coordTuple, Matrix.mul_assoc,
+    unitaryGroupOf.gram_mul _ isHermitian_splitGram_middleGram_one]
   refine Subtype.ext ?_
   calc
     _ = p.1ᴴ * congrGram T p.1 * p.1 := by
