@@ -81,16 +81,17 @@ theorem descentPair_tamePart_apply (W : WeilData (P.hostCMType (22 * D.e))) (j :
     · rw [CMType.extendTamePart_of_notMem _ hq,
         ξ.toTameCharacter.residueCharacterAt_of_notMem hq]
 
-/-- Let `1 ≤ j ≤ m`, `m = 2 ^ D.e`, let each `T_w` be `1` at no unit of `k_w` other than `1`, and
-let `c` be labels of degree `r = 3 ^ D.e'` at the chosen places of the `j`-th descent pair that
-form, over each auxiliary prime, a good tuple for `q₂` (allowed labels, one of them primitive).
-Then the `j`-th descent pair with the labels `c` is a lift setting for `ξ`. -/
+/-- Let `1 ≤ j ≤ m`, `m = 2 ^ D.e`, and let `c` be labels of degree `r = 3 ^ D.e'` at the chosen
+places of the `j`-th descent pair that form, over each auxiliary prime, a good tuple for `q₂`
+(allowed labels, one of them primitive). If at each chosen place `w` the character `T_w` is `1` at
+no unit of `k_w` other than `1`, then the `j`-th descent pair with the labels `c` is a lift
+setting for `ξ`. -/
 theorem isLiftSetting_descentPair (W : WeilData (P.hostCMType (22 * D.e))) {j : ℕ}
     (hj : j ∈ Finset.Icc 1 (2 ^ D.e))
-    (hT : ∀ (w : HeightOneSpectrum (𝓞 E)) (y : (IsLocalRing.ResidueField
-      (w.adicCompletionIntegers E))ˣ),
-      T w (algebraMap (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) (K w) y) = 1 →
-        y = 1)
+    (hT : ∀ (w : (D.descentPair ξ W j).chosen) (y : (IsLocalRing.ResidueField
+      (w.val.adicCompletionIntegers E))ˣ),
+      T w.val (algebraMap (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) (K w.val) y) =
+        1 → y = 1)
     {c : ∀ w : (D.descentPair ξ W j).chosen,
       (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))[X]}
     (hdeg : ∀ w, (c w).natDegree = 3 ^ D.e')
@@ -123,7 +124,7 @@ theorem isLiftSetting_descentPair (W : WeilData (P.hostCMType (22 * D.e))) {j : 
     obtain ⟨hw₀S, hover⟩ := Finset.mem_filter.1 hw₀
     obtain ⟨⟨v, hv⟩, hprim⟩ := (SecondMoment.isGoodTuple_iff.mp (hgood ⟨w₀, hw₀S⟩)).2
     refine ⟨v, ⟨hover.over.trans hv.symm⟩, .inl ⟨Fintype.card_fin _, hprim⟩⟩
-  eq_one_of_apply_eq_one w := hT w.val
+  eq_one_of_apply_eq_one := hT
   not_isRoot w := by
     refine (SecondMoment.isAllowedLabel_iff.mp
       ((SecondMoment.isGoodTuple_iff.mp (hgood w)).1 ⟨w, rfl⟩)).2 _ ?_

@@ -83,10 +83,8 @@ theorem thetaCharHom_namingUnit :
 theorem namingUnit_pow_eq_one_iff (x : ℕ) :
     O.namingUnit w T hT ^ x = 1 ↔ O.chosenTamePart w ^ x = 1 := by
   have hinj := T.thetaCharHom_injective hT
-  have hχ : ∀ χ : (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* ℂˣ,
-      MulChar.ofUnitHom χ = MulChar.mulEquivToUnitHom.symm χ := fun _ ↦ rfl
-  rw [← hinj.eq_iff, map_pow, map_one, thetaCharHom_namingUnit, hχ, ← map_pow,
-    MulEquiv.map_eq_one_iff]
+  rw [← hinj.eq_iff, map_pow, map_one, thetaCharHom_namingUnit, MulChar.ofUnitHom_eq,
+    ← MulChar.mulEquivToUnitHom_symm_apply, ← map_pow, MulEquiv.map_eq_one_iff]
   simp only [MonoidHom.ext_iff, pow_apply, MonoidHom.comp_apply, one_apply]
   refine forall_congr' fun g ↦ ?_
   rw [← map_pow, map_eq_one_iff _ fun a b h ↦ Circle.ext (by simpa using congrArg Units.val h)]
