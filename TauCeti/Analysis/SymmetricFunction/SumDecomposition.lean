@@ -14,9 +14,9 @@ import TauCeti.Topology.Order.Lattice
 
 A *sum decomposition* of a function `f` of a finite family of reals indexed by `ι` through a latent
 space `F` is a pair of maps `φ : ℝ → F` and `ρ : F → Y` with `f x = ρ (∑ i, φ (x i))` for every
-`x : ι → ℝ`. This file shows that, among finite-dimensional real normed spaces `F`, continuous sum
-decompositions of every continuous permutation-invariant function exist exactly when
-`Fintype.card ι ≤ finrank ℝ F`, and that the maximum of the family already needs that many
+`x : ι → ℝ`. This file shows that, among finite-dimensional Hausdorff real topological vector spaces
+`F`, continuous sum decompositions of every continuous permutation-invariant function exist exactly
+when `Fintype.card ι ≤ finrank ℝ F`, and that the maximum of the family already needs that many
 dimensions.
 
 The two directions come from two earlier results. Write `M` for the cardinality of `ι`. If
@@ -29,10 +29,11 @@ its sum decompositions with `φ` continuous need `M ≤ finrank ℝ F` whatever 
 
 ## Main results
 
+Here `F` is any finite-dimensional Hausdorff real topological vector space.
+
 * `TauCeti.exists_continuous_sum_decomposition_of_le`: if `Fintype.card ι ≤ finrank ℝ F`, every
   continuous permutation-invariant `f : (ι → ℝ) → Y` is `ρ (∑ i, φ (x i))` with `φ : ℝ → F` and
-  `ρ : F → Y` continuous. Here `F` can be any finite-dimensional Hausdorff real topological vector
-  space.
+  `ρ : F → Y` continuous.
 * `TauCeti.exists_continuous_sum_decomposition_iSup_iff`: the maximum of a family of reals indexed
   by `ι` has a continuous sum decomposition through `F` if and only if
   `Fintype.card ι ≤ finrank ℝ F`.
@@ -54,17 +55,16 @@ open Module
 
 namespace TauCeti
 
-variable {ι : Type*} [Fintype ι]
+variable {ι : Type*} [Fintype ι] {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
+  [IsTopologicalAddGroup F] [ContinuousSMul ℝ F] [T2Space F] [FiniteDimensional ℝ F]
 
 /-- **Continuous sum decompositions through a large enough latent space.** Let `F` be a
 finite-dimensional Hausdorff real topological vector space with `Fintype.card ι ≤ finrank ℝ F`.
 Every continuous function `f` of a family of reals indexed by `ι`, with values in any topological
 space `Y`, that is invariant under permutations of the coordinates is `f x = ρ (∑ i, φ (x i))`
 for continuous maps `φ : ℝ → F` and `ρ : F → Y`. -/
-theorem exists_continuous_sum_decomposition_of_le {F Y : Type*} [AddCommGroup F] [Module ℝ F]
-    [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F] [T2Space F]
-    [FiniteDimensional ℝ F] [TopologicalSpace Y] (hι : Fintype.card ι ≤ finrank ℝ F)
-    {f : (ι → ℝ) → Y} (hf : Continuous f)
+theorem exists_continuous_sum_decomposition_of_le {Y : Type*} [TopologicalSpace Y]
+    (hι : Fintype.card ι ≤ finrank ℝ F) {f : (ι → ℝ) → Y} (hf : Continuous f)
     (hinv : ∀ (σ : Equiv.Perm ι) (x : ι → ℝ), f (x ∘ σ) = f x) :
     ∃ (φ : ℝ → F) (ρ : F → Y), Continuous φ ∧ Continuous ρ ∧
       ∀ x : ι → ℝ, f x = ρ (∑ i, φ (x i)) := by
@@ -88,8 +88,6 @@ theorem exists_continuous_sum_decomposition_of_le {F Y : Type*} [AddCommGroup F]
   congr 1
   funext q
   simpa [Finset.sum_apply] using e.symm.sum_comp fun i ↦ x i ^ ((q : ℕ) + 1)
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
 /-- **The least latent dimension for the maximum.** The maximum of a family of reals indexed by
 `ι` is `ρ (∑ i, φ (x i))` for continuous maps `φ : ℝ → F` and `ρ : F → ℝ` if and only if
