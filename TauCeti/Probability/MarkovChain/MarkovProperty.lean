@@ -256,6 +256,27 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_inter_preimage_eval_add [SFi
     setLIntegral_map hA (Kernel.measurable_coe _ hC) hpre]
   simp [Kernel.comap_apply]
 
+/-- **The `k`-step Markov property on a history event with fixed state at time `n`.** For any
+history event `B` up to time `n` on which the state at time `n` is constantly `a`, and any
+measurable set `C` of states, the measure of `B ∩ {X (n + k) ∈ C}` factors as the measure of `B`
+times `(κ ^ k) a C`. This holds for every initial measure `ν`. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_inter_preimage_eval_add_of_const
+    {n k : ℕ} {a : α} {B : Set (ℕ → α)} {C : Set α}
+    (hB : MeasurableSet[Filtration.piLE n] B) (hBa : ∀ x ∈ B, x n = a) (hC : MeasurableSet C) :
+    markovChainLaw ν κ (B ∩ (fun x => x (n + k)) ⁻¹' C) =
+      markovChainLaw ν κ B * (κ ^ k : Kernel α α) a C := by
+  have hB' : MeasurableSet B := Filtration.piLE.le n _ hB
+  have hS : MeasurableSet (B ∩ (fun x : ℕ → α => x (n + k)) ⁻¹' C) :=
+    hB'.inter (measurable_pi_apply (n + k) hC)
+  -- Integrate the Dirac-started Markov property against `ν`.
+  rw [Measure.markovChainLaw_eq_comp, Measure.bind_apply hS (Kernel.aemeasurable _),
+    Measure.bind_apply hB' (Kernel.aemeasurable _),
+    ← lintegral_mul_const _ (Kernel.measurable_coe _ hB')]
+  refine lintegral_congr fun x => ?_
+  rw [Kernel.markovChainKernel_apply,
+    Measure.markovChainLaw_inter_preimage_eval_add (Measure.dirac x) κ n k hB hC,
+    setLIntegral_congr_fun hB' (fun y hy => by rw [hBa y hy]), setLIntegral_const, mul_comm]
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
 /-- **The Markov property at time `n`, for test functions.** For a finite initial measure and a
