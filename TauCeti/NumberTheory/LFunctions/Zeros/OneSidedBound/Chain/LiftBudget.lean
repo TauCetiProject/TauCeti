@@ -20,8 +20,8 @@ Let `D` be admissible data with chain length `m = 2 ^ e`, target rank `r = 3 ^ e
 and shows that bounds `B ≤ d (3 archimedeanHeightUnit + r denominatorBudget)` and
 `B' ≤ 10 m x₁ + k (6 denominatorBudget - directionAmount)` give
 `B + d B' ≤ d (errorScale (log b)⁴ / m - k directionAmount)`, the share of one lift in the height
-of a chain. These are the shapes of the bounds of Norms §6.6 (b) for the height of the ratio of the
-Gram determinants of one lift.
+of a chain. These are the shapes of the bounds for the height of the ratio of the Gram
+determinants of one lift.
 
 ## Main results
 
@@ -45,7 +45,7 @@ https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apac
 descends from https://github.com/lsernau/grh-lean. There the size inequality follows from the
 class `HasLogBound` and uses the smaller main-pair bound `New.Data.mainPairHeightBound`; here it
 is proved from the fields of `AdmissibleData` for the bound `6 denominatorBudget - directionAmount`
-of Norms §6.6 (b). The place count `f` is the number of cyclotomic place labels, as in
+on the main pairs. The place count `f` is the number of cyclotomic place labels, as in
 `AdmissibleData.errorScale`.
 -/
 

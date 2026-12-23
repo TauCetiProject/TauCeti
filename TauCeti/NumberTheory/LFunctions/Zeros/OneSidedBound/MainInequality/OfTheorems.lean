@@ -152,7 +152,8 @@ theorem mainInequality_of_chain_inputs {T C V ι : Type*} [One T] [Fintype C]
         (∏ p ∈ Finset.univ.filter (fun p : Fin (2 ^ D.e) × Fin (2 ^ D.e) ↦ p.1 < p.2),
           ∏ l, R p l ι)) ^ finrank ℂ V * ∏ j, Z' j ι / Z₀' j) :
     D.MainInequality := by
-  -- Det 6.2: the chain factorization and the single-lift heights give the chain height.
+  -- `heightLe_div_of_chain_factorization`: the chain factorization and the single-lift heights
+  -- give the chain height.
   have hchain := D.heightLe_div_of_chain_factorization hN e (finrank ℂ V)
     (Z₀ := (L.lift 1).normDet ^ 2) (Z := fun ι ↦ (L.lift (tw ι)).normDet ^ 2)
     (D.errorScale * log D.b ^ 4) (((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℝ) * D.directionAmount)
