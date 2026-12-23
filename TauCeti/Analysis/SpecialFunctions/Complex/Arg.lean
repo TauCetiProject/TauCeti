@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Complex.Angle
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.Normalize
+import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Complex.SlitPlane
@@ -209,7 +210,8 @@ theorem div_eq_norm_mul_exp_sub {w z : ℂ} {θ φ : ℝ}
     w / z = ‖w / z‖ * exp (I * ((θ - φ : ℝ) : ℂ)) := by
   calc
     w / z = (‖w‖ * exp (I * θ)) / (‖z‖ * exp (I * φ)) := congrArg₂ (· / ·) hw hz
-    _ = _ := by rw [norm_div, ofReal_div, ofReal_sub, mul_sub, exp_sub, mul_div_mul_comm]
+    _ = _ := by
+      simpa only [circleMap_zero, norm_div, mul_comm I] using circleMap_zero_div ‖w‖ ‖z‖ θ φ
 
 /-- When the difference of the arguments is in `(-π, π]`, their order is detected
 by the sign of the determinant of their real and imaginary parts. -/
@@ -794,19 +796,10 @@ theorem arg_div_sub_arg_div_exp_mul_I_mul_eq (w : ℂ) {a : ℂ} {α : ℝ}
     calc
       w / (exp (α * I) * a) = (w / a) / exp (α * I) := div_mul_eq_div_div_swap ..
       _ = _ := by
-        rw [ofReal_sub, sub_mul, exp_sub, ← mul_div_assoc, norm_mul_exp_arg_mul_I]
+        have h := circleMap_zero_div ‖w / a‖ 1 (w / a).arg α
+        rw [circleMap_zero_norm_arg] at h
+        simpa only [circleMap_zero, ofReal_one, one_mul, div_one] using h
   rw [hpolar, arg_ofReal_mul_exp_mul_I (norm_pos_iff.mpr hwa) hα, sub_sub_cancel]
-
-/-- Changing the denominator from `a` to the direction of `b` changes the principal argument by
-`-arg (b / a)` when the two quotients are nonzero and their argument difference is in
-`(-π, π]`. -/
-theorem arg_div_sub_arg_div_eq_arg_div (w : ℂ) {a b : ℂ}
-    (hwa : w / a ≠ 0) (hwb : w / b ≠ 0)
-    (h : (w / a).arg - (w / b).arg ∈ Set.Ioc (-π) π) :
-    (w / a).arg - (w / b).arg = (b / a).arg := by
-  have heq := (arg_div_eq_sub_arg_iff hwa hwb).2 h
-  rw [div_div_div_cancel_left₀ a b (div_ne_zero_iff.mp hwa).1] at heq
-  exact heq.symm
 
 /-- Rotating `1 + r * exp (θ * I)` by `exp (-(θ / 2) * I)` projects onto the bisecting direction,
 giving `(1 + r) * cos (θ / 2) ≤ ‖1 + r * exp (θ * I)‖` for all real `θ` and `r`. -/

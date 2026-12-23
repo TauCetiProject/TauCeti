@@ -60,9 +60,9 @@ API does not expose.
 * `ContinuousOn.apply_eq_apply_of_injOn_Ioo_of_image_eq_sphere` — a continuous parametrization of
   a circle that is injective on `(a, b)` is closed.
 
-* `TauCeti.Contour.sub_eq_sub_add_arg_div_sub_arg_div` compares the variations of two continuous
-  arguments between points of a preconnected set when their quotient is nonzero and its principal
-  argument is continuous there. The slit-plane case is
+* `TauCeti.Contour.sub_eq_sub_add_arg_div_sub_arg_div` compares the endpoint variations of
+  arguments `θ` and `φ` of `W` and `z`. It assumes continuity of `θ - φ` and of the principal
+  argument of the nonzero quotient `W / z` on a preconnected set. The slit-plane case is
   `TauCeti.Contour.sub_eq_sub_add_arg_div_sub_arg_div_of_mem_slitPlane`.
 
 ## Provenance
@@ -539,29 +539,29 @@ theorem sub_eq_sub_of_eq_norm_mul_exp {X : Type*} [TopologicalSpace X] {s : Set 
   simp only [domRestrict_apply] at ha hb
   linarith
 
-/-- On a preconnected set, the variations of two continuous arguments differ by the change of
-the principal argument of their quotient, provided the quotient is nonzero and its principal
-argument is continuous on the set. -/
+/-- Let `θ` and `φ` be arguments of `W` and `z` on a preconnected set. If `θ - φ` is continuous
+and the nonzero quotient `W / z` has continuous principal argument, the variations of `θ` and `φ`
+differ by the variation of that principal argument. -/
 theorem sub_eq_sub_add_arg_div_sub_arg_div {X : Type*} [TopologicalSpace X] {s : Set X}
     {W z : X → ℂ} {θ φ : X → ℝ} {x y : X} (hs : IsPreconnected s) (hx : x ∈ s) (hy : y ∈ s)
-    (hθ : ContinuousOn θ s) (hφ : ContinuousOn φ s)
+    (hdiff : ContinuousOn (θ - φ) s)
     (hW : ∀ p ∈ s, W p = ‖W p‖ * exp (I * θ p))
     (hz : ∀ p ∈ s, z p = ‖z p‖ * exp (I * φ p))
     (hne : ∀ p ∈ s, W p / z p ≠ 0) (harg : ContinuousOn (fun p ↦ (W p / z p).arg) s) :
     θ y - θ x = φ y - φ x + (W y / z y).arg - (W x / z x).arg := by
-  have hdiff : ContinuousOn (θ - φ) s := hθ.sub hφ
   have h := sub_eq_sub_of_eq_norm_mul_exp hs hx hy hne hdiff harg
     (fun p hp ↦ Complex.div_eq_norm_mul_exp_sub (hW p hp) (hz p hp))
     (fun p _ ↦ by rw [mul_comm I]; exact (norm_mul_exp_arg_mul_I (W p / z p)).symm)
   simp only [Pi.sub_apply] at h
   linarith
 
-/-- On a preconnected set, the variations of two continuous arguments differ by the change of
-the principal argument of their quotient when the quotient stays in the slit plane. -/
+/-- If `θ` and `φ` are arguments of `W` and `z` with continuous difference on a preconnected
+set, the variations differ by the variation of the principal argument of `W / z` whenever
+`W / z` stays in the slit plane. -/
 theorem sub_eq_sub_add_arg_div_sub_arg_div_of_mem_slitPlane {X : Type*} [TopologicalSpace X]
     {s : Set X} {W z : X → ℂ} {θ φ : X → ℝ} {x y : X}
     (hs : IsPreconnected s) (hx : x ∈ s) (hy : y ∈ s)
-    (hθ : ContinuousOn θ s) (hφ : ContinuousOn φ s)
+    (hdiff : ContinuousOn (θ - φ) s)
     (hW : ∀ p ∈ s, W p = ‖W p‖ * exp (I * θ p))
     (hz : ∀ p ∈ s, z p = ‖z p‖ * exp (I * φ p))
     (hslit : ∀ p ∈ s, W p / z p ∈ slitPlane) :
@@ -577,14 +577,13 @@ theorem sub_eq_sub_add_arg_div_sub_arg_div_of_mem_slitPlane {X : Type*} [Topolog
   have hq : MapsTo q s slitPlane := fun p hp ↦ by
     rw [← hnormalize p hp]
     exact TauCeti.div_ofReal_mem_slitPlane (hslit p hp) (hpos p hp)
-  have hdiff : ContinuousOn (θ - φ) s := hθ.sub hφ
   have hqc : ContinuousOn q s :=
     continuous_exp.comp_continuousOn (continuousOn_const.mul
       (continuous_ofReal.comp_continuousOn hdiff))
   have harg : ContinuousOn (fun p ↦ (W p / z p).arg) s :=
     (continuousOn_arg.comp hqc hq).congr fun p hp ↦ by
       rw [Function.comp_apply, ← hnormalize p hp, arg_div_ofReal _ (hpos p hp)]
-  exact sub_eq_sub_add_arg_div_sub_arg_div hs hx hy hθ hφ hW hz hne harg
+  exact sub_eq_sub_add_arg_div_sub_arg_div hs hx hy hdiff hW hz hne harg
 
 end ContinuousArgument
 
