@@ -50,29 +50,7 @@ open scoped ComplexConjugate ComplexOrder
 
 namespace TauCeti.Probability
 
-variable {ι : Type*} [Fintype ι]
-
-/-- The law of independent standard complex Gaussian coordinates, as a density. -/
-private theorem pi_properComplexGaussianScalar_eq_withDensity :
-    (Measure.pi fun _ : ι ↦ properComplexGaussianScalar) = volume.withDensity
-      fun w ↦ ENNReal.ofReal (Real.exp (-∑ i, ‖w i‖ ^ 2) / Real.pi ^ Fintype.card ι) := by
-  classical
-  rw [← properComplexGaussianMeasure_zero_one_eq_pi,
-    properComplexGaussianMeasure_eq_withDensity _ Matrix.PosDef.one]
-  congr 1
-  ext w
-  simp [properComplexGaussianPDF_one]
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- Integrability for the Gaussian law, in terms of Lebesgue measure. -/
-private theorem integrable_pi_properComplexGaussianScalar_iff {F : (ι → ℂ) → E} :
-    Integrable F (Measure.pi fun _ : ι ↦ properComplexGaussianScalar) ↔
-      Integrable fun w ↦ Real.exp (-∑ i, ‖w i‖ ^ 2) • F w := by
-  rw [pi_properComplexGaussianScalar_eq_withDensity, integrable_withDensity_ofReal_iff
-    (Continuous.aemeasurable (by fun_prop)) (.of_forall fun w ↦ by positivity)]
-  simp_rw [div_eq_inv_mul, mul_smul]
-  exact integrable_smul_iff (by positivity) _
+variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- For a vector `w` of independent standard complex Gaussian variables, `F(√2 w)` is integrable if
 and only if `exp (-|w|² / 2) F(w)` is integrable for Lebesgue measure. -/

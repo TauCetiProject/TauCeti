@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.RandomMatrices.CircularUnitary.OrbitalIntegral.Basic
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
+import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.SpecialFunctions.Gaussian.HolomorphicReproducing
+import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Reproducing
 
 /-!
@@ -53,35 +55,33 @@ private theorem trace_conjTranspose_of_mul (w : Fin n × Fin n → ℂ)
     (B : Matrix (Fin n) (Fin n) ℂ) :
     ((of fun i j ↦ w (i, j) : Matrix (Fin n) (Fin n) ℂ)ᴴ * B).trace =
       ∑ p, conj (w p) * B p.1 p.2 := by
-  rw [Fintype.sum_prod_type_right]
-  simp [trace, Matrix.mul_apply]
+  simp only [trace_conjTranspose_mul_eq_sum, of_apply, starRingEnd_apply, Fintype.sum_prod_type]
 
+open scoped Matrix.Norms.Frobenius in
 /-- On the unitary orbit of `B` the reproducing kernel is at most a multiple of `exp (|w|² / 2)`,
 uniformly over the orbit. -/
 private theorem exists_norm_exp_trace_le (B : Matrix (Fin n) (Fin n) ℂ) :
     ∃ K : ℝ, ∀ (w : Fin n × Fin n → ℂ) (U : unitaryGroup (Fin n) ℂ),
       ‖exp ((of fun i j ↦ w (i, j) : Matrix (Fin n) (Fin n) ℂ)ᴴ * U.val * B * star U.val).trace‖ ≤
         K * Real.exp ((∑ p, ‖w p‖ ^ 2) / 2) := by
-  -- The squared norms of the matrices in the orbit are bounded, since the group is compact.
-  obtain ⟨C, hC⟩ := (isCompact_univ (X := unitaryGroup (Fin n) ℂ)).exists_bound_of_continuousOn
-    (f := fun U ↦ ∑ p : Fin n × Fin n, ‖(U.val * B * star U.val) p.1 p.2‖ ^ 2)
-    (Continuous.continuousOn (by fun_prop))
-  refine ⟨Real.exp (C / 2), fun w U ↦ ?_⟩
+  refine ⟨Real.exp (‖B‖ ^ 2 / 2), fun w U ↦ ?_⟩
   have h := norm_cexp_sum_conj_mul_mul_cexp_neg_sum_le w fun p ↦ (U.val * B * star U.val) p.1 p.2
   have hw : ‖exp (-∑ p, (‖w p‖ : ℂ) ^ 2)‖ = Real.exp (-∑ p, ‖w p‖ ^ 2) := by
     simp [norm_exp, ← ofReal_pow]
-  have hV := (le_abs_self _).trans (hC U (Set.mem_univ U))
+  -- The Frobenius norm is constant on the orbit.
+  have hV : ∑ p : Fin n × Fin n, ‖(U.val * B * star U.val) p.1 p.2‖ ^ 2 = ‖B‖ ^ 2 := by
+    rw [Fintype.sum_prod_type' fun i j ↦ ‖(U.val * B * star U.val) i j‖ ^ 2,
+      ← frobenius_norm_sq_eq_sum_norm_sq, star_eq_conjTranspose, UnitaryGroup.frobenius_norm_conj]
   have htr : ((of fun i j ↦ w (i, j) : Matrix (Fin n) (Fin n) ℂ)ᴴ * U.val * B * star U.val).trace =
       ∑ p, conj (w p) * (U.val * B * star U.val) p.1 p.2 := by
     simpa only [Matrix.mul_assoc] using trace_conjTranspose_of_mul w (U.val * B * star U.val)
-  rw [norm_mul, hw, ← htr] at h
+  rw [norm_mul, hw, ← htr, hV] at h
   -- Multiply the bound for `|exp (tr (Wᴴ U B U⋆))| exp (-|w|²)` by `exp (|w|²)`.
   set s := ∑ p, ‖w p‖ ^ 2
   calc ‖exp ((of fun i j ↦ w (i, j) : Matrix (Fin n) (Fin n) ℂ)ᴴ * U.val * B * star U.val).trace‖
-      ≤ Real.exp ((∑ p : Fin n × Fin n, ‖(U.val * B * star U.val) p.1 p.2‖ ^ 2) / 2) *
-          Real.exp (-s / 2) / Real.exp (-s) := (le_div_iff₀ (Real.exp_pos _)).2 h
-    _ ≤ Real.exp (C / 2) * Real.exp (-s / 2) / Real.exp (-s) := by gcongr
-    _ = Real.exp (C / 2) * Real.exp (s / 2) := by
+      ≤ Real.exp (‖B‖ ^ 2 / 2) * Real.exp (-s / 2) / Real.exp (-s) :=
+        (le_div_iff₀ (Real.exp_pos _)).2 h
+    _ = Real.exp (‖B‖ ^ 2 / 2) * Real.exp (s / 2) := by
         rw [mul_div_assoc, ← Real.exp_sub]
         ring_nf
 
@@ -127,10 +127,15 @@ theorem integral_mul_unitaryOrbitalIntegral_ginibreComplex {S : Matrix (Fin n) (
   have hSc : Continuous S :=
     hS.continuous.comp (f := fun Z : Matrix (Fin n) (Fin n) ℂ ↦ fun p : Fin n × Fin n ↦ Z p.1 p.2)
       (by fun_prop)
+  have hMsmul (w : Fin n × Fin n → ℂ) : M (√2 • w) = √2 • M w := by
+    ext i j
+    simp [M]
+  have hSsmul : Continuous fun Z : Matrix (Fin n) (Fin n) ℂ ↦ S (√2 • Z) :=
+    hSc.comp (by fun_prop)
   have hiF : Integrable (fun w ↦ S (M (√2 • w))) γ := by
-    rw [ginibreComplex_def] at hi
-    exact (integrable_map_measure
-      (hSc.comp (f := fun Z ↦ √2 • Z) (by fun_prop)).aestronglyMeasurable hM.aemeasurable).1 hi
+    rw [ginibreComplex_def,
+      integrable_map_measure hSsmul.aestronglyMeasurable hM.aemeasurable] at hi
+    simpa only [hMsmul, Function.comp_def] using hi
   -- The reproducing formula at the point `U B U⋆` of the orbit of `B`.
   have hrep (U : unitaryGroup (Fin n) ℂ) :
       ∫ w, S (M w) * exp ((M w)ᴴ * U.val * B * star U.val).trace ∂γ = S B := by

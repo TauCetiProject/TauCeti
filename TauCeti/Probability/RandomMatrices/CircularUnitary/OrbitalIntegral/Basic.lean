@@ -126,6 +126,7 @@ theorem unitaryOrbitalIntegral_smul_left (c : ℂ) (A B : Matrix ι ι ℂ) :
   simp only [unitaryOrbitalIntegral_def, Matrix.smul_mul, Matrix.mul_smul]
 
 /-- Conjugating the second matrix by a unitary matrix does not change the orbital integral. -/
+@[simp]
 theorem unitaryOrbitalIntegral_unitary_conj_right (A B : Matrix ι ι ℂ) (V : unitaryGroup ι ℂ) :
     unitaryOrbitalIntegral A (V.val * B * star V.val) = unitaryOrbitalIntegral A B := by
   rw [unitaryOrbitalIntegral_def, unitaryOrbitalIntegral_def, ← integral_mul_right_eq_self
@@ -133,6 +134,7 @@ theorem unitaryOrbitalIntegral_unitary_conj_right (A B : Matrix ι ι ℂ) (V : 
   simp only [Submonoid.coe_mul, star_mul, Matrix.mul_assoc]
 
 /-- Conjugating the first matrix by a unitary matrix does not change the orbital integral. -/
+@[simp]
 theorem unitaryOrbitalIntegral_unitary_conj_left (A B : Matrix ι ι ℂ) (V : unitaryGroup ι ℂ) :
     unitaryOrbitalIntegral (V.val * A * star V.val) B = unitaryOrbitalIntegral A B := by
   rw [unitaryOrbitalIntegral_comm, unitaryOrbitalIntegral_unitary_conj_right,
@@ -164,30 +166,33 @@ theorem continuous_unitaryOrbitalIntegral :
   simpa only [unitaryOrbitalIntegral_def, Measure.restrict_univ] using
     continuous_parametric_integral_of_continuous (μ := haarProb (unitaryGroup ι ℂ)) h isCompact_univ
 
-/-- The unitary orbital integral is holomorphic in the second matrix: if the entries of `Z v` depend
-holomorphically on a parameter `v` in a finite-dimensional space, then so does `I(A, Z v)`. -/
-theorem differentiable_unitaryOrbitalIntegral {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [FiniteDimensional ℂ V] (A : Matrix ι ι ℂ) {Z : V → Matrix ι ι ℂ}
-    (hZ : ∀ i j, Differentiable ℂ fun v ↦ Z v i j) :
-    Differentiable ℂ fun v ↦ unitaryOrbitalIntegral A (Z v) := by
-  have : ProperSpace V := FiniteDimensional.proper ℂ V
-  have hZc : Continuous Z := continuous_matrix fun i j ↦ (hZ i j).continuous
-  have hF : Continuous fun p : V × unitaryGroup ι ℂ ↦
-      exp (A * p.2.val * Z p.1 * star p.2.val).trace := by fun_prop
-  have h := analyticOnNhd_integral_of_dominated (V := V) (s := Set.univ)
+/-- The unitary orbital integral is an entire function of the entries of the second matrix. -/
+private theorem differentiable_unitaryOrbitalIntegral_of (A : Matrix ι ι ℂ) :
+    Differentiable ℂ fun z : ι → ι → ℂ ↦ unitaryOrbitalIntegral A (of z) := by
+  have hF : Continuous fun p : (ι → ι → ℂ) × unitaryGroup ι ℂ ↦
+      exp (A * p.2.val * of p.1 * star p.2.val).trace := by fun_prop
+  have h := analyticOnNhd_integral_of_dominated (V := ι → ι → ℂ) (s := Set.univ)
     (μ := haarProb (unitaryGroup ι ℂ))
-    (F := fun v U ↦ exp (A * U.val * Z v * star U.val).trace) isOpen_univ
-    (fun v _ ↦ (integrable_exp_trace_mul_unitaryGroup A (Z v)).aestronglyMeasurable)
-    (fun v _ ↦ ?_) (.of_forall fun U ↦ ?_)
+    (F := fun z U ↦ exp (A * U.val * of z * star U.val).trace) isOpen_univ
+    (fun z _ ↦ (integrable_exp_trace_mul_unitaryGroup A (of z)).aestronglyMeasurable)
+    (fun z _ ↦ ?_) (.of_forall fun U ↦ ?_)
   · simp only [unitaryOrbitalIntegral_def]
     exact differentiableOn_univ.1 h.differentiableOn
-  · obtain ⟨C, hC⟩ := ((isCompact_closedBall v 1).prod
+  · obtain ⟨C, hC⟩ := ((isCompact_closedBall z 1).prod
       (isCompact_univ (X := unitaryGroup ι ℂ))).exists_bound_of_continuousOn hF.continuousOn
-    exact ⟨_, Metric.closedBall_mem_nhds v one_pos, fun _ ↦ C, integrable_const C,
+    exact ⟨_, Metric.closedBall_mem_nhds z one_pos, fun _ ↦ C, integrable_const C,
       .of_forall fun U w hw ↦ hC (w, U) ⟨hw, Set.mem_univ U⟩⟩
   · refine Differentiable.differentiableOn (Differentiable.cexp ?_)
-    simp only [trace, diag_apply, Matrix.mul_apply]
+    simp only [trace, diag_apply, Matrix.mul_apply, of_apply]
     fun_prop
+
+/-- The unitary orbital integral is holomorphic in the second matrix: if the entries of `Z v` depend
+holomorphically on a parameter `v` in a complex normed space, then so does `I(A, Z v)`. -/
+theorem differentiable_unitaryOrbitalIntegral {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    (A : Matrix ι ι ℂ) {Z : V → Matrix ι ι ℂ} (hZ : ∀ i j, Differentiable ℂ fun v ↦ Z v i j) :
+    Differentiable ℂ fun v ↦ unitaryOrbitalIntegral A (Z v) :=
+  (differentiable_unitaryOrbitalIntegral_of A).comp (f := fun v i j ↦ Z v i j)
+    (differentiable_pi'' fun i ↦ differentiable_pi'' fun j ↦ hZ i j)
 
 /-- Relabelling both matrices along the same bijection does not change the orbital integral. -/
 theorem unitaryOrbitalIntegral_reindex {κ : Type*} [Fintype κ] [DecidableEq κ] (e : ι ≃ κ)
@@ -257,9 +262,7 @@ theorem unitaryOrbitalIntegral_eq_diagonal_right (A : Matrix ι ι ℂ) {B : Mat
       (star U).val * B.reindex e e * star (star U).val := by simp
   rw [← unitaryOrbitalIntegral_reindex e, ← unitaryOrbitalIntegral_unitary_conj_right _ _ (star U),
     ← h, unitaryOrbitalIntegral_eq_diagonal_diag _ hU, hdiag, ← unitaryOrbitalIntegral_reindex e A]
-  congr 1
-  ext i j
-  simp [diagonal_apply]
+  simp only [reindex_apply, submatrix_diagonal_equiv]
 
 /-- **The unitary orbital integral depends on its arguments only through their characteristic
 polynomials.** -/

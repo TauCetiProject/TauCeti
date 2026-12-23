@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Vandermonde
+public import TauCeti.Analysis.Matrix.Exponential.AlternantQuotient
 public import TauCeti.Probability.RandomMatrices.CircularUnitary.OrbitalIntegral.Basic
 import Mathlib.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.Analysis.Calculus.FDeriv.Det.Vandermonde
-import TauCeti.Analysis.Matrix.Exponential.AlternantQuotient
+import TauCeti.Analysis.Complex.ExpPolynomial.Growth
 import TauCeti.LinearAlgebra.Matrix.Charpoly.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
+import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -58,6 +60,8 @@ multiplying by `Δ(b)` gives the formula.
 
 ## Main results
 
+* `Matrix.det_vandermonde_mul_unitaryOrbitalIntegral`: `Δ(a) I(A, B)` as a multiple of the
+  exponential alternant quotient at `B`, whose eigenvalues may repeat.
 * `Matrix.det_vandermonde_mul_det_vandermonde_mul_unitaryOrbitalIntegral`: the formula at `t = 1`.
 * `Matrix.pow_mul_det_vandermonde_mul_det_vandermonde_mul_integral_exp_mul_trace`: the formula with
   a parameter `t`, for all complex matrices, with no division.
@@ -137,11 +141,8 @@ private theorem expGrowth_det_exp (a : Fin n → ℂ) :
 private theorem expGrowth_exp_sum (a : Fin n → ℂ) :
     ExpGrowth fun z ↦ exp (∑ i, conj (z i) * a i) := by
   refine ⟨1, ∑ i, ‖a i‖, fun z ↦ ?_⟩
-  rw [one_mul, norm_exp, Real.exp_le_exp, Finset.sum_mul]
-  refine (re_le_norm _).trans ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_))
-  rw [norm_mul, norm_conj, mul_comm ‖z i‖]
-  gcongr
-  exact norm_le_pi_norm z i
+  simpa only [Pi.star_apply, Complex.star_def, mul_comm (a _), norm_star, one_mul] using
+    norm_cexp_sum_mul_le a (star z)
 
 private theorem expGrowth_unitaryOrbitalIntegral_diagonal (B : Matrix (Fin n) (Fin n) ℂ) :
     ExpGrowth fun z ↦ unitaryOrbitalIntegral (diagonal z) B := by
@@ -152,19 +153,12 @@ private theorem expGrowth_unitaryOrbitalIntegral_diagonal (B : Matrix (Fin n) (F
   refine (norm_integral_le_of_norm_le_const (C := Real.exp (C * ‖z‖))
     (.of_forall fun U ↦ ?_)).trans (by simp)
   have htr : (diagonal z * U.val * B * star U.val).trace =
-      ∑ i, z i * (U.val * B * star U.val) i i := by
-    simp only [Matrix.mul_assoc, trace, diag_apply, diagonal_mul]
-  rw [norm_exp, Real.exp_le_exp, htr]
-  calc (∑ i, z i * (U.val * B * star U.val) i i).re
-      ≤ ∑ i, ‖(U.val * B * star U.val) i i‖ * ‖z‖ := by
-        refine (re_le_norm _).trans ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_))
-        rw [norm_mul, mul_comm ‖z i‖]
-        gcongr
-        exact norm_le_pi_norm z i
-    _ ≤ C * ‖z‖ := by
-        rw [← Finset.sum_mul]
-        gcongr
-        exact (le_abs_self _).trans (hC U (Set.mem_univ U))
+      ∑ i, (U.val * B * star U.val) i i * z i := by
+    simp only [Matrix.mul_assoc, trace, diag_apply, diagonal_mul, mul_comm (z _)]
+  rw [htr]
+  refine (norm_cexp_sum_mul_le (fun i ↦ (U.val * B * star U.val) i i) z).trans ?_
+  gcongr
+  exact (le_abs_self _).trans (hC U (Set.mem_univ U))
 
 /-! ### The alternating function -/
 
@@ -318,23 +312,30 @@ private theorem expAlternantQuotient_eq_inv_mul (a : Fin n → ℂ) (B : Matrix 
   rw [integral_const_mul, integral_comp_conj_pi_properComplexGaussianScalar fun z ↦
     altOrbital B z * (of fun i j : Fin n ↦ exp (a i * conj (z j))).det, integral_altOrbital_mul_det]
 
-/-- The exponential alternant quotient at `B` is the alternating function `Δ(a) I(diag a, B)`, up to
-the constant `∏_{k<n} k!`. -/
-private theorem prod_factorial_mul_expAlternantQuotient (a : Fin n → ℂ)
-    (B : Matrix (Fin n) (Fin n) ℂ) :
-    (∏ k ∈ Finset.range n, (k ! : ℂ)) * expAlternantQuotient a B = altOrbital B a := by
-  have h0 : (∏ k ∈ Finset.range n, (k ! : ℂ)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.2 fun k _ ↦ Nat.cast_ne_zero.2 k.factorial_ne_zero
-  have h1 : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
-  rw [expAlternantQuotient_eq_inv_mul, Finset.prod_range_succ]
-  push_cast
-  field_simp
-
 end TauCeti.Probability
 
 namespace Matrix
 
 /-! ### The Harish-Chandra–Itzykson–Zuber formula -/
+
+/-- **The orbital integral as an exponential alternant quotient.** If `a` enumerates the eigenvalues
+of `A`, then `Δ(a) I(A, B)` is `∏_{k<n} k!` times the exponential alternant quotient with parameters
+`a` at `B`. The matrix `B` is arbitrary, so for distinct `aᵢ` this evaluates the quotient also when
+`B` has repeated eigenvalues. -/
+theorem det_vandermonde_mul_unitaryOrbitalIntegral {A : Matrix (Fin n) (Fin n) ℂ} {a : Fin n → ℂ}
+    (ha : A.IsEigenvalueEnumeration a) (B : Matrix (Fin n) (Fin n) ℂ) :
+    (vandermonde a).det * unitaryOrbitalIntegral A B =
+      (∏ k ∈ Finset.range n, (k ! : ℂ)) * expAlternantQuotient a B := by
+  have h0 : (∏ k ∈ Finset.range n, (k ! : ℂ)) ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun k _ ↦ Nat.cast_ne_zero.2 k.factorial_ne_zero
+  have h1 : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
+  have hAB : unitaryOrbitalIntegral (diagonal a) B = unitaryOrbitalIntegral A B := by
+    rw [unitaryOrbitalIntegral_comm A B, unitaryOrbitalIntegral_eq_diagonal_right B ha,
+      unitaryOrbitalIntegral_comm B]
+  rw [TauCeti.Probability.expAlternantQuotient_eq_inv_mul, TauCeti.Probability.altOrbital, hAB,
+    Finset.prod_range_succ]
+  push_cast
+  field_simp
 
 /-- **The Harish-Chandra–Itzykson–Zuber formula** for the unitary orbital integral
 `I(A, B) = ∫ exp (tr (A U B U⋆)) dU` of arbitrary complex matrices: if `a` and `b` enumerate the
@@ -344,14 +345,10 @@ theorem det_vandermonde_mul_det_vandermonde_mul_unitaryOrbitalIntegral
     (hb : B.IsEigenvalueEnumeration b) :
     (vandermonde a).det * (vandermonde b).det * unitaryOrbitalIntegral A B =
       (∏ k ∈ Finset.range n, (k ! : ℂ)) * (of fun i j : Fin n ↦ exp (a i * b j)).det := by
-  have h := TauCeti.Probability.prod_factorial_mul_expAlternantQuotient a B
+  have h := det_vandermonde_mul_unitaryOrbitalIntegral ha B
   have hS := det_vandermonde_mul_expAlternantQuotient a hb
-  have hAB : unitaryOrbitalIntegral (diagonal a) B = unitaryOrbitalIntegral A B := by
-    rw [unitaryOrbitalIntegral_comm A B, unitaryOrbitalIntegral_eq_diagonal_right B ha,
-      unitaryOrbitalIntegral_comm B]
   rw [← Complex.exp_eq_exp_ℂ] at hS
-  rw [TauCeti.Probability.altOrbital, hAB] at h
-  linear_combination (∏ k ∈ Finset.range n, (k ! : ℂ)) * hS - (vandermonde b).det * h
+  linear_combination (∏ k ∈ Finset.range n, (k ! : ℂ)) * hS + (vandermonde b).det * h
 
 /-- **The Harish-Chandra–Itzykson–Zuber formula**, without division: if `a` and `b` enumerate the
 eigenvalues of the complex matrices `A` and `B`, then
@@ -403,9 +400,10 @@ theorem IsHermitian.integral_exp_mul_trace_eq_div {A B : Matrix (Fin n) (Fin n) 
   -- The trace is real, being the trace of a product of two Hermitian matrices.
   have htr (U : unitaryGroup (Fin n) ℂ) : ((A * U.val * B * star U.val).trace.re : ℂ) =
       (A * U.val * B * star U.val).trace := by
-    rw [← conj_eq_iff_re, starRingEnd_apply, ← trace_conjTranspose]
-    simpa only [star_eq_conjTranspose, conjTranspose_mul, conjTranspose_conjTranspose, hA.eq, hB.eq,
-      Matrix.mul_assoc] using trace_mul_comm (U.val * B * star U.val) A
+    have h := (isHermitian_mul_mul_conjTranspose U.val hB).star_trace_mul A
+    rw [hA.eq] at h
+    rw [← conj_eq_iff_re, starRingEnd_apply]
+    simpa only [star_eq_conjTranspose, Matrix.mul_assoc] using h
   have hvand (d : Fin n → ℝ) : ((vandermonde d).det : ℂ) = (vandermonde fun i ↦ (d i : ℂ)).det :=
     ofRealHom.map_det_vandermonde d
   have hexp : ((of fun i j : Fin n ↦ Real.exp (t * (a i * b j))).det : ℂ) =
