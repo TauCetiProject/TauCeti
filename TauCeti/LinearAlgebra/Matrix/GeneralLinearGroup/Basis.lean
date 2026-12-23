@@ -36,6 +36,7 @@ It also describes bases of `ι → k` as translates of the standard basis by inv
 * `Matrix.GeneralLinearGroup.smul_basisFun_surjective`: each basis of `ι → k` is the translate
   of the standard basis by an invertible matrix.
 * `Module.Basis.toLin'_toGL`: reading the matrix back through `toLin'` recovers the automorphism.
+* `Module.Basis.toLin'_symm_ofLinearEquiv`: the matrix of `f` through `toLin'` is `b.toGL f`.
 * `Module.Basis.coe_toGL`: the matrix of `f` is `LinearMap.toMatrix b b f`, so its `(i, j)` entry
   is the `i`-th coordinate of `f (b j)`.
 * `Module.Basis.det_toGL` and `Module.Basis.toGL_smul_repr`: the matrix preserves the
@@ -77,6 +78,16 @@ between the linear automorphisms of `V` and `GL ι k`. -/
 noncomputable def toGL (b : Module.Basis ι k V) : (V ≃ₗ[k] V) ≃* GL ι k :=
   (LinearMap.GeneralLinearGroup.generalLinearEquiv k V).symm.trans
     (Matrix.GeneralLinearGroup.toLin' b).symm
+
+/-- Viewing `f` in `LinearMap.GeneralLinearGroup k V` and reading off its matrix through
+`Matrix.GeneralLinearGroup.toLin' b` gives `b.toGL f`. -/
+@[simp]
+theorem toLin'_symm_ofLinearEquiv (b : Module.Basis ι k V) (f : V ≃ₗ[k] V) :
+    (Matrix.GeneralLinearGroup.toLin' b).symm (LinearMap.GeneralLinearGroup.ofLinearEquiv f) =
+      b.toGL f :=
+  -- `toGL` is this composite by definition; the parentheses opt out of the exported-theorem
+  -- exposure check, so that `toGL` stays sealed.
+  (rfl)
 
 /-- The matrix of `f` in the basis `b` acts through `Matrix.GeneralLinearGroup.toLin' b` as `f`
 itself. -/
