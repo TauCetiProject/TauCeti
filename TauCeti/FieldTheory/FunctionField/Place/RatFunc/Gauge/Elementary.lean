@@ -30,7 +30,7 @@ open Matrix TauCeti Matrix.GeneralLinearGroup
 
 namespace TauCeti.RatFunc
 
-open Polynomial Place
+open _root_.Polynomial Place
 
 variable {K : Type*} [Field K] {n : ℕ} (i : Fin n) (q : Kˣ) (a : K) (m : ℤ)
   (A : GL (Fin n) (RatFunc K))

@@ -12,10 +12,12 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 /-!
 # Cartan exponents at a place
 
-The determinant records the sum of the Cartan exponents. For an integral matrix, order zero
-of the determinant forces every exponent to vanish. A one-coordinate diagonal factor
+A one-coordinate diagonal factor
 contributes one signed exponent. If division of one column gives an integral isomorphism,
 a change of basis transfers the Smith type to a second place where the matrix is unimodular.
+
+The determinant records the sum of the Cartan exponents. For an integral matrix, order zero
+of the determinant forces every exponent to vanish.
 -/
 
 public noncomputable section
@@ -95,8 +97,8 @@ theorem cartanExponents_diagGL_mulSingle :
   have hπord : P.ord π = 1 := by
     simpa only [π, Units.val_mk0] using P.isUniformizer_iff_ord_eq_one.mp ht
   have hu : P.ord ((x / π ^ m : Fˣ) : F) = 0 := by
-    rw [Units.val_div_eq_div_val, P.ord_div x.ne_zero (Units.ne_zero _), Units.val_zpow_eq_zpow_val,
-      P.ord_zpow, hπord, mul_one, sub_self]
+    rw [Units.val_div_eq_div_val, Units.val_zpow_eq_zpow_val, P.ord_div_zpow x.ne_zero π.ne_zero,
+      hπord, mul_one, sub_self]
   have h := P.cartanExponents_diagGL_mulSingle_of_ord_eq_zero k _ hu
   have he : D (Pi.mulSingle k x) = D (Pi.mulSingle k (x / π ^ m)) *
       D (fun j ↦ π ^ a j) := by
