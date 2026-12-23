@@ -23,7 +23,8 @@ no structure exists for another `g`.
 A matrix `M ∈ GL_{2g}(ℤ/Nℤ)` changes the basis by precomposition, `α ↦ α ∘ M`, so that the
 `i`-th basis point becomes `∑_j M_{j i} α(e_j)`. This is a right action, recorded as an action
 of the opposite group. Level structures are transported along isomorphisms of abelian schemes and
-pull back along any base change `T ⟶ S`, compatibly with the change of basis.
+pull back along any base change `T ⟶ S`, compatibly with the change of basis, with transport and
+with composition of base changes.
 
 ## Main declarations
 
@@ -38,8 +39,9 @@ pull back along any base change `T ⟶ S`, compatibly with the change of basis.
   abelian schemes, whose basis points are the images under `e` of those of `α`
   (`torsionBasis_transport`).
 * `FullLevel.baseChange`: the pullback of a level structure along `T ⟶ S`, which commutes with
-  `changeBasis` (`baseChange_changeBasis`) and whose basis points are the pullbacks of those of
-  `α` (`pointHom_baseChange`, `torsionBasis_baseChange`).
+  `changeBasis` (`baseChange_changeBasis`) and with `transport` (`baseChange_transport`), is
+  compatible with composition of base changes (`baseChange_baseChange`), and whose basis points are
+  the pullbacks of those of `α` (`pointHom_baseChange`, `torsionBasis_baseChange`).
 
 ## Implementation notes
 
@@ -200,6 +202,11 @@ theorem pointHom_changeBasis (α : FullLevel A N g) (M : GL (Fin (2 * g)) (ZMod 
 noncomputable def torsionBasis (α : FullLevel A N g) (i : Fin (2 * g)) : 𝟙_ (Over S) ⟶ A.toOver :=
   α.pointHom ⟨Multiplicative.ofAdd (Pi.single i 1)⟩
 
+/-- The `i`-th basis point is the point given by the `i`-th standard basis vector. -/
+theorem torsionBasis_def (α : FullLevel A N g) (i : Fin (2 * g)) :
+    α.torsionBasis i = α.pointHom ⟨Multiplicative.ofAdd (Pi.single i 1)⟩ :=
+  (rfl)
+
 /-- The basis points of a level-`N` structure are killed by `N`. -/
 @[simp]
 theorem torsionBasis_pow (α : FullLevel A N g) (i : Fin (2 * g)) : α.torsionBasis i ^ N = 1 := by
@@ -321,6 +328,56 @@ theorem baseChange_changeBasis (α : FullLevel A N g) (f : T ⟶ S)
   -- The two sides differ only in how the commutative group object `A.toOver` is bundled.
   rfl
 
+/-- The isomorphism of `α.baseChange f`, followed by the inclusion of the `N`-torsion, is the
+pullback of that of `α`, through the identification `constantBaseChangeIso` of constant group
+schemes. -/
+@[reassoc]
+theorem baseChange_iso_hom_hom_hom_torsionι (α : FullLevel A N g) (f : T ⟶ S) :
+    (α.baseChange f).iso.hom.hom.hom ≫ torsionι (CommGrp.mk (A.baseChange f).toOver) N =
+      (constantBaseChangeIso _ f).inv.hom.hom ≫
+        (Over.pullback f).map (α.iso.hom.hom.hom ≫ torsionι (CommGrp.mk A.toOver) N) := by
+  simp only [baseChange_iso, Iso.trans_hom, Iso.symm_hom, Grp.comp', Mon.comp_hom',
+    Functor.mapIso_hom, Functor.map_comp]
+  exact _ ≫= (_ ≫= torsionBaseChangeIso_hom_hom_hom_torsionι (CommGrp.mk A.toOver) f N)
+
+section Coherence
+
+variable {B : AbelianScheme S} [IsCommMonObj B.toOver]
+
+/-- Base change commutes with transport: the pullback of `e ∘ α` is the transport of the pullback
+of `α` along the base change of `e`. -/
+theorem baseChange_transport (α : FullLevel A N g) (e : A ≅ B) (f : T ⟶ S) :
+    (α.transport e).baseChange f =
+      (α.baseChange f).transport (B := B.baseChange f) ((baseChangeFunctor f).mapIso e) :=
+  ext_of_hom_comp_torsionι <| by
+    refine ((baseChange_iso_hom_hom_hom_torsionι _ f).trans ?_).trans
+      (transport_iso_hom_hom_hom_torsionι (α.baseChange f) _).symm
+    rw [transport_iso_hom_hom_hom_torsionι, baseChange_iso_hom_hom_hom_torsionι_assoc,
+      Functor.mapIso_hom, ← Category.assoc]
+    -- The base change of `e` is its pullback by definition (`toOverHom_baseChangeFunctor_map`),
+    -- and its bundled source is `A.baseChange f` only up to unfolding, so conclude by unification.
+    exact (_ ≫= (Over.pullback f).map_comp _ _).trans (Category.assoc _ _ _).symm
+
+/-- Base change is compatible with composition: for `f' : W ⟶ T` and `f' ≫ f = h`, pulling `α`
+back along `f` and then along `f'` is pulling it back along `h`, transported along the
+identification `baseChangeCompIsoOfEq` of the iterated base change of `A`. -/
+theorem baseChange_baseChange {W : Scheme.{u}} (α : FullLevel A N g) (f : T ⟶ S) (f' : W ⟶ T)
+    {h : W ⟶ S} (w : f' ≫ f = h) :
+    (α.baseChange f).baseChange f' =
+      (α.baseChange h).transport (A.baseChangeCompIsoOfEq f' w).symm :=
+  ext_of_hom_comp_torsionι <| by
+    rw [baseChange_iso_hom_hom_hom_torsionι, baseChange_iso_hom_hom_hom_torsionι,
+      transport_iso_hom_hom_hom_torsionι, Iso.symm_hom, toOverHom_baseChangeCompIsoOfEq_inv]
+    refine Eq.trans ?_ (baseChange_iso_hom_hom_hom_torsionι_assoc α h _).symm
+    -- Move the comparison of iterated pullbacks past the pullback of `α`, then identify the
+    -- comparisons of constant group schemes.
+    refine Eq.trans ?_ (_ ≫= (Over.pullbackCompIsoOfEq w).inv.naturality _).symm
+    exact (((_ ≫= (Over.pullback f').map_comp _ _).trans (Category.assoc _ _ _).symm).trans
+      ((constantBaseChangeIso_inv_hom_hom_comp_pullbackCompIsoOfEq_inv_app _ f f' w).symm =≫
+        _)).trans (Category.assoc _ _ _)
+
+end Coherence
+
 /-- The points of `α.baseChange f` are the pullbacks of those of `α`: under the identification
 `baseChangeSectionMulEquiv` of sections of `A.baseChange f` with points of `A` over `f`, the point
 of `α.baseChange f` given by `v` is that of `α` restricted along `f`. -/
@@ -328,13 +385,7 @@ of `α.baseChange f` given by `v` is that of `α` restricted along `f`. -/
 theorem pointHom_baseChange (α : FullLevel A N g) (f : T ⟶ S) (v : LevelGroup.{u} N (2 * g)) :
     baseChangeSectionMulEquiv f (Grp.mk A.toOver) ((α.baseChange f).pointHom v) =
       toUnit (Over.mk f) ≫ α.pointHom v := by
-  have key : (α.baseChange f).iso.hom.hom.hom ≫ torsionι (CommGrp.mk (A.baseChange f).toOver) N =
-      (constantBaseChangeIso _ f).inv.hom.hom ≫
-        (Over.pullback f).map (α.iso.hom.hom.hom ≫ torsionι (CommGrp.mk A.toOver) N) := by
-    simp only [baseChange_iso, Iso.trans_hom, Iso.symm_hom, Grp.comp', Mon.comp_hom',
-      Functor.mapIso_hom, Functor.map_comp]
-    exact _ ≫= (_ ≫= torsionBaseChangeIso_hom_hom_hom_torsionι (CommGrp.mk A.toOver) f N)
-  rw [pointHom_apply, key]
+  rw [pointHom_apply, baseChange_iso_hom_hom_hom_torsionι]
   refine (congrArg (baseChangeSectionMulEquiv f _) (Category.assoc _ _ _).symm).trans ?_
   exact (baseChangeSectionMulEquiv_comp_map f _ _).trans
     ((constantSection_baseChange f v =≫ _).trans (Category.assoc _ _ _))
