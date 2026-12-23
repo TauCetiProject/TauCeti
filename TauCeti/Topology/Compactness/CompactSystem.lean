@@ -134,4 +134,4 @@ theorem TauCeti.fst_image_mem_countableInfClosure (hp_empty : ∅ ∈ p) (hp_uni
   refine countableInfClosure_min infClosure_subset_countableInfClosure
     countableInfClosed_countableInfClosure (iInf_mem_countableInfClosure fun n ↦ ?_)
   exact insert_eq_of_mem (subset_infClosure hp_empty) ▸
-    fst_image_mem_insert_empty_of_mem_supClosure_image2_prod hp_union.infClosure (hA n)
+    hp_union.infClosure.fst_image_mem_insert_empty_of_mem_supClosure_image2_prod (hA n)

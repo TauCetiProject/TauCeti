@@ -26,7 +26,7 @@ are the lattice ingredients of Mayer–Vietoris induction on open sets.
 For two families of sets `p` and `q`, the products `A ×ˢ K` with `A ∈ p` and `K ∈ q` form a family
 closed under binary intersections if `p` and `q` are (`InfClosed.image2_prod`). If `p` is closed
 under binary unions, the finite unions of such products project onto sets of `insert ∅ p`
-(`TauCeti.fst_image_mem_insert_empty_of_mem_supClosure_image2_prod`).
+(`SupClosed.fst_image_mem_insert_empty_of_mem_supClosure_image2_prod`).
 
 ## Provenance
 
@@ -103,6 +103,10 @@ theorem iSup_of_pairwise_disjoint {α ι : Type*} [Order.Frame α] (P : α → P
     simp only [disjoint_iSup_iff]
     exact fun i hi ↦ hs fun hai ↦ ha (hai ▸ hi)
 
+end TauCeti
+
+namespace SupClosed
+
 /-- If the family `p` is closed under binary unions, the projection of a union of a nonempty finite
 family of products `A ×ˢ K` with `A ∈ p` is empty or belongs to `p`. -/
 theorem fst_image_mem_insert_empty_of_mem_supClosure_image2_prod {α β : Type*} {p : Set (Set α)}
@@ -117,7 +121,7 @@ theorem fst_image_mem_insert_empty_of_mem_supClosure_image2_prod {α β : Type*}
   · rw [Set.mem_ofPred_eq, Set.image_union]
     exact hp_insert ht ht'
 
-end TauCeti
+end SupClosed
 
 namespace InfClosed
 

@@ -202,7 +202,7 @@ def Capacity.compFst (m : Capacity p) (hp_union : SupClosed p) (hq : IsCompactSy
       exact iInf_le_of_le n (m.mono (by simp [hn]))
     · rw [hq.fst_image_iInter hf hfp]
       refine m.map_iInter (fun _ _ hij ↦ image_mono (hf hij)) fun n ↦ ?_
-      exact (fst_image_mem_insert_empty_of_mem_supClosure_image2_prod hp_union
+      exact (hp_union.fst_image_mem_insert_empty_of_mem_supClosure_image2_prod
         (hfp n)).resolve_left fun hn ↦ h ⟨n, image_eq_empty.mp hn⟩
 
 /-- The capacity `m.compFst` of a set is the capacity of its projection. -/

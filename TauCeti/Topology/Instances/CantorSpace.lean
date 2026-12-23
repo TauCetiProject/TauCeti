@@ -48,7 +48,8 @@ the proof that eventual equality `E₀` is generically ergodic.
 ## Main results
 
 * `PiNat.mem_wordCylinder_iff`: a point lies in `wordCylinder w` iff it agrees with `w` on the
-  first `w.length` coordinates.
+  first `w.length` coordinates. `PiNat.mem_wordCylinder_ofFn_iff` is the version for a word given
+  as a function on `Fin n`.
 * `PiNat.wordCylinder_subset_wordCylinder_iff`: over a nontrivial alphabet, inclusion of word
   cylinders is the reverse of the prefix order on words.
 * `PiNat.disjoint_wordCylinder_iff`: two word cylinders are disjoint iff neither word is a prefix
@@ -180,6 +181,12 @@ theorem mem_wordCylinder_iff : y ∈ wordCylinder w ↔ ∀ i (h : i < w.length)
   refine ⟨?_, fun hy => ⟨_, prependWord_eq_self hy⟩⟩
   rintro ⟨x, rfl⟩ i hi
   exact prependWord_apply_of_lt hi
+
+/-- A point lies in the cylinder of the word with letters `u 0, …, u (n - 1)` iff its first `n`
+coordinates are given by `u`. -/
+theorem mem_wordCylinder_ofFn_iff {u : Fin n → α} :
+    y ∈ wordCylinder (List.ofFn u) ↔ (fun i : Fin n => y i) = u := by
+  simp only [mem_wordCylinder_iff, List.length_ofFn, List.getElem_ofFn, funext_iff, Fin.forall_iff]
 
 @[simp]
 theorem wordCylinder_nil : wordCylinder ([] : List α) = univ := by

@@ -126,11 +126,6 @@ theorem prodSigmaDelta_mono (hp : p ⊆ p') (hq : q ⊆ q') :
 
 /-! ### Analytic sets and the Souslin operation -/
 
-private theorem mem_wordCylinder_ofFn_iff {n : ℕ} {v : Fin n → ℕ} {a : ℕ → ℕ} :
-    a ∈ PiNat.wordCylinder (List.ofFn v) ↔ (fun i : Fin n ↦ a i) = v := by
-  simp only [PiNat.mem_wordCylinder_iff, List.length_ofFn, List.getElem_ofFn, funext_iff,
-    Fin.forall_iff]
-
 /-- The result of the Souslin operation on a scheme `f` is the projection of the set of
 pairs `(x, a)` such that `x` belongs to `f` at every nonempty prefix of `a`, written as a countable
 intersection of countable unions of products of a set of the scheme and a cylinder. -/
@@ -139,7 +134,7 @@ theorem souslinOperation_eq_fst_image (f : List ℕ → Set 𝓧) :
       f (List.ofFn v) ×ˢ PiNat.wordCylinder (List.ofFn v) := by
   ext x
   simp only [mem_souslinOperation_iff, mem_image, mem_iInter, mem_iUnion, mem_prod,
-    mem_wordCylinder_ofFn_iff, Prod.exists, exists_and_right, exists_eq_right,
+    PiNat.mem_wordCylinder_ofFn_iff, Prod.exists, exists_and_right, exists_eq_right,
     exists_eq_right']
 
 /-- A set `s` is analytic for a paving `p` and a type `𝓚` if there is a compact system `q` of `𝓚`
@@ -223,7 +218,7 @@ theorem isPavingAnalyticFor_of_mem_souslinClosure (hp : p.Nonempty)
     have h_eq : PiNat.wordCylinder (List.ofFn v) =
         cylinder (α := fun _ : ℕ ↦ ℕ) (Finset.range (n + 1)) {w} := by
       ext a
-      rw [mem_wordCylinder_ofFn_iff]
+      rw [PiNat.mem_wordCylinder_ofFn_iff]
       simp [w, funext_iff, Fin.forall_iff]
     rw [h_eq]
     exact cylinder_mem_closedCompactCylinders _ _ isClosed_singleton isCompact_singleton
