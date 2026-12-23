@@ -224,6 +224,30 @@ theorem ofCounit_looseArrow {F : D ⟶ E} (tight : CategoryTheory.Equivalence D 
       hcounit_left hcounit_right).looseArrow = looseArrow :=
   (rfl)
 
+/-- An endpoint of the loose-arrow round trip
+`C.looseArrow.inverse.obj (C.looseArrow.functor.obj X)` is the tight round trip of the
+corresponding endpoint of `X`. -/
+private theorem proj_inverse_obj_functor_obj {F : D ⟶ E} (C : CompatibleEquivalences F)
+    (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
+    (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
+    (hinv : C.looseArrow.inverse ⋙ P = Q ⋙ C.tight.inverse) (X : LooseArrow D) :
+    P.obj (C.looseArrow.inverse.obj (C.looseArrow.functor.obj X)) =
+      C.tight.inverse.obj (C.tight.functor.obj (P.obj X)) :=
+  (Functor.congr_obj hinv _).trans
+    (congrArg C.tight.inverse.obj (Functor.congr_obj (C.looseArrow_functor_comp_proj P Q hF) X))
+
+/-- An endpoint of the loose-arrow round trip
+`C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y)` is the tight round trip of the
+corresponding endpoint of `Y`. -/
+private theorem proj_functor_obj_inverse_obj {F : D ⟶ E} (C : CompatibleEquivalences F)
+    (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
+    (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
+    (hinv : C.looseArrow.inverse ⋙ P = Q ⋙ C.tight.inverse) (Y : LooseArrow E) :
+    Q.obj (C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y)) =
+      C.tight.functor.obj (C.tight.inverse.obj (Q.obj Y)) :=
+  (Functor.congr_obj (C.looseArrow_functor_comp_proj P Q hF) _).trans
+    (congrArg C.tight.functor.obj (Functor.congr_obj hinv Y))
+
 private theorem symmPrelaxAdj_unit_app_proj {F : D ⟶ E} (C : CompatibleEquivalences F)
     (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
     (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
@@ -237,10 +261,7 @@ private theorem symmPrelaxAdj_unit_app_proj {F : D ⟶ E} (C : CompatibleEquival
   simp only [CategoryTheory.Adjunction.ofNatIsoRight_unit, NatTrans.comp_app,
     Functor.whiskerLeft_app, CategoryTheory.Equivalence.toAdjunction_unit,
     CategoryTheory.Equivalence.symm_unit, Q.map_comp, eqToIso.hom]
-  have hx : Q.obj (C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y)) =
-      C.tight.functor.obj (C.tight.inverse.obj (Q.obj Y)) :=
-    (Functor.congr_obj (C.looseArrow_functor_comp_proj P Q hF) _).trans
-      (congrArg C.tight.functor.obj (Functor.congr_obj hinv Y))
+  have hx := C.proj_functor_obj_inverse_obj P Q hF hinv Y
   have hc : Q.map (C.looseArrow.counitIso.inv.app Y) ≫ eqToHom hx =
       C.tight.counitIso.inv.app (Q.obj Y) := by
     have h' := (conj_eqToHom_iff_heq' _ _ rfl hx.symm).mpr (hcounit Y)
@@ -679,30 +700,6 @@ theorem exists_equivalence_hom_eq_iff_nonempty_compatibleEquivalences (F : D ⟶
 /-! ### Compatible equivalences of the source–target functors -/
 
 namespace CompatibleEquivalences
-
-/-- An endpoint of the loose-arrow round trip
-`C.looseArrow.inverse.obj (C.looseArrow.functor.obj X)` is the tight round trip of the
-corresponding endpoint of `X`. -/
-private theorem proj_inverse_obj_functor_obj {F : D ⟶ E} (C : CompatibleEquivalences F)
-    (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
-    (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
-    (hinv : C.looseArrow.inverse ⋙ P = Q ⋙ C.tight.inverse) (X : LooseArrow D) :
-    P.obj (C.looseArrow.inverse.obj (C.looseArrow.functor.obj X)) =
-      C.tight.inverse.obj (C.tight.functor.obj (P.obj X)) :=
-  (Functor.congr_obj hinv _).trans
-    (congrArg C.tight.inverse.obj (Functor.congr_obj (C.looseArrow_functor_comp_proj P Q hF) X))
-
-/-- An endpoint of the loose-arrow round trip
-`C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y)` is the tight round trip of the
-corresponding endpoint of `Y`. -/
-private theorem proj_functor_obj_inverse_obj {F : D ⟶ E} (C : CompatibleEquivalences F)
-    (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
-    (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
-    (hinv : C.looseArrow.inverse ⋙ P = Q ⋙ C.tight.inverse) (Y : LooseArrow E) :
-    Q.obj (C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y)) =
-      C.tight.functor.obj (C.tight.inverse.obj (Q.obj Y)) :=
-  (Functor.congr_obj (C.looseArrow_functor_comp_proj P Q hF) _).trans
-    (congrArg C.tight.functor.obj (Functor.congr_obj hinv Y))
 
 /-- Compatible equivalences for `F` as a compatible equivalence between the source–target
 functors `srcTgt D` and `srcTgt E` over the square of the tight equivalence. -/
