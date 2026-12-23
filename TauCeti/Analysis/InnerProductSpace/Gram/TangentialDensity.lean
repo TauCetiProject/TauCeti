@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Gram.Compression
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
 /-!
 # Metric tangential area density
@@ -58,11 +59,10 @@ theorem exists_pos_abs_sqrt_detRatio_sub_one_le (r : ℕ) :
     rw [heval]
     exact S.norm_orthogonalCompression_le (A - 1)
   have hL : ‖L - 1‖ ≤ ‖A - 1‖ := by
-    refine opNorm_le_bound _ (norm_nonneg _) fun z ↦ ?_
-    have heval : (L - 1) z = e ((B - 1) (e.symm z)) := by
-      simp [L, eL, sub_apply, map_sub, ← LinearIsometryEquiv.toContinuousLinearEquiv_symm]
-    rw [heval, e.norm_map]
-    exact ((B - 1).le_opNorm _).trans (by rw [e.symm.norm_map]; gcongr)
+    have heq : ‖L - 1‖ = ‖B - 1‖ := by
+      simpa only [L, eL, ContinuousLinearMap.one_def,
+        ← LinearIsometryEquiv.toContinuousLinearEquiv_symm] using e.norm_comp_comp_symm_sub_id B
+    exact heq.le.trans hB
   have hdet : L.det = LinearMap.det (S.orthogonalCompression A.toLinearMap) := by
     exact det_conj B eL
   have hdist : dist L 1 < ρ := by

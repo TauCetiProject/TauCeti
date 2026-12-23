@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.DetRatio
 public import TauCeti.Topology.Algebra.Module.Determinant
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.Gram.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 
 /-!
 # Gram determinant ratios of compressed operators
@@ -38,8 +39,7 @@ theorem detRatio_innerₗ_comp_eq_det_orthogonalCompression
     ← LinearMap.det_toMatrix b.toBasis]
   congr 1
   ext i j
-  rw [LinearMap.toMatrix_apply, b.coe_toBasis_repr_apply, b.repr_apply_apply,
-    S.inner_orthogonalCompression_apply]
+  rw [LinearMap.toMatrix_orthonormalBasis_apply, S.inner_orthogonalCompression_apply]
   simp [LinearMap.BilinForm.toMatrix_apply, LinearMap.BilinForm.comp_apply]
 
 end Submodule
