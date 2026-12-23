@@ -18,7 +18,8 @@ Over a commutative ring, the transpose `f.dualMap` of an endomorphism `f` of a f
 has the characteristic polynomial of `f` (`LinearMap.charpoly_dualMap`): in the dual basis its
 matrix is the transposed matrix of `f`. Over a domain they therefore have the same eigenvalues
 (`Module.End.hasEigenvalue_dualMap_iff`). Over a field, their kernels also have the same
-dimension (`LinearMap.finrank_ker_dualMap`).
+dimension (`LinearMap.finrank_ker_dualMap`), and hence so do their eigenspaces
+(`Module.End.finrank_eigenspace_dualMap`).
 -/
 
 public section
@@ -61,5 +62,16 @@ theorem hasEigenvalue_dualMap_iff {R M : Type*} [CommRing R] [IsDomain R] [AddCo
     HasEigenvalue f.dualMap μ ↔ HasEigenvalue f μ := by
   rw [hasEigenvalue_iff_isRoot_charpoly, hasEigenvalue_iff_isRoot_charpoly,
     LinearMap.charpoly_dualMap]
+
+/-- An endomorphism of a finite-dimensional vector space and its transpose have eigenspaces of the
+same dimension. -/
+@[simp]
+theorem finrank_eigenspace_dualMap {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] (f : Module.End K V) (μ : K) :
+    finrank K (eigenspace f.dualMap μ) = finrank K (f.eigenspace μ) := by
+  have h : f.dualMap - μ • 1 = (f - μ • 1).dualMap := by
+    ext φ x
+    simp
+  rw [eigenspace_def, eigenspace_def, h, LinearMap.finrank_ker_dualMap]
 
 end Module.End

@@ -1,0 +1,154 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Analytic.Constructions
+public import Mathlib.RingTheory.Localization.Away.Basic
+public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
+public import TauCeti.Topology.Algebra.PointTopology.Basic
+
+/-!
+# Analytic charts on the points of an algebra
+
+Let `K` be a nontrivially normed field and `A` a `K`-algebra. A chart `e` of the space of points
+`A →ₐ[K] K`, with its evaluation topology and values in a normed space, is *analytic* if
+
+* its inverse is analytic: `w ↦ (e.symm w) a` is analytic on the target for every `a ∈ A`;
+* it is itself analytic: near every point of the source it is an analytic function of the values of
+  a point at finitely many elements of `A`.
+
+Both conditions refer to the evaluations alone, so no atlas has to be chosen. A map into the source
+is analytic in the coordinates of `e` exactly when all its evaluations are analytic
+(`TauCeti.PointTopology.IsAnalyticChart.analyticAt_comp_iff`). Hence any two analytic charts are
+compatible: the change of coordinates between them is analytic
+(`TauCeti.PointTopology.IsAnalyticChart.analyticAt_symm_trans`).
+
+Analytic charts are preserved by linear changes of coordinates, and an analytic chart on the points
+of a localization `A[1/g]` is one on the points of `A`. Every point of a smooth algebra over a
+complete field has an analytic chart; see `TauCeti.Topology.Algebra.PointTopology.Smooth.Chart`.
+
+## References
+
+* B. Conrad, *Weil and Grothendieck approaches to adelic points*, Enseign. Math. (2) 58 (2012),
+  §4, p. 11.
+* V. Platonov, A. Rapinchuk and I. Rapinchuk, *Algebraic Groups and Number Theory*, vol. 1,
+  second edition, §3.1.
+-/
+
+public section
+
+open Filter Topology
+
+namespace TauCeti.PointTopology
+
+variable {K A E E' F : Type*} [NontriviallyNormedField K] [CommRing A] [Algebra K A]
+  [NormedAddCommGroup E] [NormedSpace K E] [NormedAddCommGroup E'] [NormedSpace K E']
+  [NormedAddCommGroup F] [NormedSpace K F]
+
+/-- A chart `e` of the points `A →ₐ[K] K` is **analytic** if every evaluation is analytic in its
+coordinates, and its coordinates are locally analytic functions of finitely many evaluations. -/
+structure IsAnalyticChart (e : OpenPartialHomeomorph (A →ₐ[K] K) E) : Prop where
+  /-- Every evaluation is analytic in the coordinates of the chart. -/
+  analyticAt_symm_apply {w : E} (hw : w ∈ e.target) (a : A) :
+    AnalyticAt K (fun w ↦ e.symm w a) w
+  /-- Near every point of the source, the chart is an analytic function of finitely many
+  evaluations. -/
+  exists_eventually_eq {x : A →ₐ[K] K} (hx : x ∈ e.source) :
+    ∃ (ι : Type) (_ : Fintype ι) (a : ι → A) (Φ : (ι → K) → E),
+      AnalyticAt K Φ (fun i ↦ x (a i)) ∧ ∀ᶠ y in 𝓝 x, e y = Φ fun i ↦ y (a i)
+
+namespace IsAnalyticChart
+
+variable {e : OpenPartialHomeomorph (A →ₐ[K] K) E} {e' : OpenPartialHomeomorph (A →ₐ[K] K) E'}
+
+/-- A chart whose coordinates are evaluations at finitely many elements is analytic as soon as its
+inverse is. -/
+theorem of_apply_eq {ι : Type*} [Fintype ι] {e : OpenPartialHomeomorph (A →ₐ[K] K) (ι → K)}
+    (a : ι → A) (he : ∀ y ∈ e.source, ∀ i, e y i = y (a i))
+    (hsymm : ∀ w ∈ e.target, ∀ b, AnalyticAt K (fun w ↦ e.symm w b) w) : IsAnalyticChart e where
+  analyticAt_symm_apply {w} hw := hsymm w hw
+  exists_eventually_eq {x} hx := by
+    -- list `ι` by `Fin n`, since the definition takes its index type in `Type`
+    let c := Fintype.equivFin ι
+    refine ⟨Fin (Fintype.card ι), inferInstance, a ∘ c.symm, fun z i ↦ z (c i),
+      AnalyticAt.pi fun i ↦ (ContinuousLinearMap.proj (R := K)
+        (φ := fun _ : Fin (Fintype.card ι) ↦ K) (c i)).analyticAt _, ?_⟩
+    filter_upwards [e.open_source.mem_nhds hx] with y hy
+    ext i
+    simp [he y hy]
+
+/-- A family of points with analytic evaluations is analytic in the coordinates of an analytic
+chart. -/
+theorem analyticAt_comp (he : IsAnalyticChart e) {f : F → A →ₐ[K] K} {z : F}
+    (hz : f z ∈ e.source) (hf : ∀ a, AnalyticAt K (fun z ↦ f z a) z) :
+    AnalyticAt K (fun z ↦ e (f z)) z := by
+  obtain ⟨ι, _, a, Φ, hΦ, heΦ⟩ := he.exists_eventually_eq hz
+  exact (hΦ.comp (f := fun z i ↦ f z (a i)) (AnalyticAt.pi fun i ↦ hf (a i))).congr
+    (EventuallyEq.symm ((continuousAt_iff.2 fun a ↦ (hf a).continuousAt).eventually heΦ))
+
+/-- **Analyticity is tested on evaluations.** A continuous family of points is analytic in the
+coordinates of an analytic chart if and only if all its evaluations are analytic. -/
+theorem analyticAt_comp_iff (he : IsAnalyticChart e) {f : F → A →ₐ[K] K} {z : F}
+    (hz : f z ∈ e.source) (hc : ContinuousAt f z) :
+    AnalyticAt K (fun z ↦ e (f z)) z ↔ ∀ a, AnalyticAt K (fun z ↦ f z a) z := by
+  refine ⟨fun h a ↦ ?_, he.analyticAt_comp hz⟩
+  refine (AnalyticAt.comp (g := fun w ↦ e.symm w a) (f := fun z ↦ e (f z))
+    (he.analyticAt_symm_apply (e.map_source hz) a) h).congr ?_
+  filter_upwards [hc (e.open_source.mem_nhds hz)] with y hy
+  simp [e.left_inv hy]
+
+/-- **Analytic charts are compatible**: the change of coordinates between two of them is
+analytic. -/
+theorem analyticAt_symm_trans (he : IsAnalyticChart e) (he' : IsAnalyticChart e') {w : E}
+    (hw : w ∈ (e.symm.trans e').source) : AnalyticAt K (e.symm.trans e') w := by
+  rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at hw
+  exact he'.analyticAt_comp hw.2 (he.analyticAt_symm_apply hw.1)
+
+/-- An analytic chart on the points of a localization `B = A[1/g]` is an analytic chart on the
+points of `A`, along the open embedding of points. -/
+theorem liftOpenEmbedding_localization {B : Type*} [CommRing B] [Algebra K B] [Algebra A B]
+    [IsScalarTower K A B] (g : A) [IsLocalization.Away g B]
+    {e : OpenPartialHomeomorph (B →ₐ[K] K) E} (he : IsAnalyticChart e)
+    (hj : IsOpenEmbedding fun y : B →ₐ[K] K ↦ y.comp (IsScalarTower.toAlgHom K A B)) :
+    IsAnalyticChart (e.liftOpenEmbedding hj) where
+  analyticAt_symm_apply hw a := he.analyticAt_symm_apply hw (algebraMap A B a)
+  exists_eventually_eq := by
+    rintro _ ⟨x, hx, rfl⟩
+    obtain ⟨ι, _, b, Φ, hΦ, heΦ⟩ := he.exists_eventually_eq hx
+    choose m a hma using fun i ↦ IsLocalization.Away.surj g (b i)
+    have hg (y : B →ₐ[K] K) : y (algebraMap A B g) ≠ 0 :=
+      ((IsLocalization.Away.algebraMap_isUnit g).map y).ne_zero
+    -- a point takes at `b i = a i / g ^ m i` the quotient of its values
+    have hb (y : B →ₐ[K] K) (i : ι) :
+        y (b i) = y (algebraMap A B (a i)) / y (algebraMap A B g) ^ m i := by
+      rw [eq_div_iff (pow_ne_zero _ (hg y)), ← map_pow, ← map_mul, hma]
+    refine ⟨Option ι, inferInstance, fun i ↦ i.elim g a,
+      fun z ↦ Φ fun i ↦ z (some i) / z none ^ m i, ?_, ?_⟩
+    · have hp (o : Option ι) (z : Option ι → K) : AnalyticAt K (fun z ↦ z o) z :=
+        (ContinuousLinearMap.proj (R := K) (φ := fun _ : Option ι ↦ K) o).analyticAt z
+      refine AnalyticAt.comp (g := Φ) (f := fun (z : Option ι → K) i ↦ z (some i) / z none ^ m i)
+        ?_ (AnalyticAt.pi fun i ↦ (hp (some i) _).div ((hp none _).pow _) (pow_ne_zero _ (hg x)))
+      simpa [hb] using hΦ
+    · rw [← hj.map_nhds_eq, eventually_map]
+      filter_upwards [heΦ] with y hy
+      rw [OpenPartialHomeomorph.liftOpenEmbedding_apply, hy]
+      simp [hb]
+
+/-- An analytic chart followed by a continuous linear change of coordinates is analytic. -/
+theorem transHomeomorph_continuousLinearEquiv (he : IsAnalyticChart e) (u : E ≃L[K] E') :
+    IsAnalyticChart (e.transHomeomorph u.toHomeomorph) where
+  analyticAt_symm_apply {w} hw a :=
+    AnalyticAt.comp (g := fun w ↦ e.symm w a) (he.analyticAt_symm_apply hw a)
+      ((u.symm : E' →L[K] E).analyticAt w)
+  exists_eventually_eq hx := by
+    obtain ⟨ι, _, a, Φ, hΦ, heΦ⟩ := he.exists_eventually_eq hx
+    refine ⟨ι, inferInstance, a, u ∘ Φ, ((u : E →L[K] E').analyticAt _).comp hΦ, ?_⟩
+    filter_upwards [heΦ] with y hy
+    simp [hy]
+
+end IsAnalyticChart
+
+end TauCeti.PointTopology

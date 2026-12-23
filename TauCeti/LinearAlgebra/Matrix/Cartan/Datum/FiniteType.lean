@@ -52,6 +52,10 @@ group of the realisation, which Mathlib proves finite.
 * `TauCeti.CartanDatum.IsFiniteType.toRealisation_reflection`,
   `TauCeti.CartanDatum.IsFiniteType.toRealisation_coreflection`: the simple reflections of the
   realisation are those of the datum.
+* `TauCeti.CartanDatum.IsFiniteType.toRootPairing_reflection_baseIdx`,
+  `TauCeti.CartanDatum.IsFiniteType.toRootPairing_coreflection_baseIdx`: the reflection and the
+  coreflection of the root pairing in `αᵢ` are the simple reflections `sᵢ` of the datum on `X` and
+  on `Y`.
 * `TauCeti.CartanDatum.IsFiniteType.map_snd_weylGroup_toRealisation`: the Weyl group of the datum
   is the image of the Weyl group of the realisation.
 * `TauCeti.CartanDatum.IsFiniteType.finite_weylGroup`: the Weyl group of a datum of finite type is
@@ -138,11 +142,16 @@ theorem toRealisation_pairing : hD.toRealisation.pairing = D.pairing :=
 theorem toRealisation_matrix : hD.toRealisation.matrix = D.cartan.transpose :=
   (rfl)
 
+/-- The element of the base with index `i` is the root index of `αᵢ`. -/
+theorem coe_rootPairingBaseEquiv (i : ι) :
+    (hD.toRealisation.rootPairingBaseEquiv i : hD.toRealisation.idx) = hD.baseIdx i := by
+  rw [CartanMatrix.Realisation.val_rootPairingBaseEquiv_apply,
+    ← CartanMatrix.Realisation.baseIdx_apply]
+
 /-- The root index of each simple root `αᵢ` lies in the support of the base. -/
 theorem baseIdx_mem_support (i : ι) : hD.baseIdx i ∈ hD.base.support := by
-  have h := (hD.toRealisation.rootPairingBaseEquiv i).property
-  rwa [CartanMatrix.Realisation.val_rootPairingBaseEquiv_apply,
-    ← CartanMatrix.Realisation.baseIdx_apply] at h
+  rw [← coe_rootPairingBaseEquiv]
+  exact (hD.toRealisation.rootPairingBaseEquiv i).property
 
 /-- **The simple roots of the base are the `αᵢ`**: a root index lies in the support of the base
 exactly when it is the root index of some `αᵢ`. -/
@@ -151,9 +160,7 @@ theorem mem_support_base_iff {j : hD.toRealisation.idx} :
   refine ⟨fun hj ↦ ⟨hD.toRealisation.rootPairingBaseEquiv.symm ⟨j, hj⟩, ?_⟩, ?_⟩
   · have h := congrArg Subtype.val
       (hD.toRealisation.rootPairingBaseEquiv.apply_symm_apply ⟨j, hj⟩)
-    rw [CartanMatrix.Realisation.val_rootPairingBaseEquiv_apply,
-      ← CartanMatrix.Realisation.baseIdx_apply] at h
-    exact h
+    rwa [coe_rootPairingBaseEquiv] at h
   · rintro ⟨i, rfl⟩
     exact hD.baseIdx_mem_support i
 
@@ -164,12 +171,28 @@ theorem toRealisation_reflection (i : ι) :
   ext x
   simp [CartanMatrix.Realisation.reflection_apply, reflection_apply]
 
+/-- The reflection of the root pairing in a simple root `αᵢ` is the simple reflection `sᵢ` of the
+datum. The rule applies before `simp` unfolds `baseIdx`. -/
+@[simp↓]
+theorem toRootPairing_reflection_baseIdx (i : ι) :
+    hD.toRootPairing.reflection (hD.baseIdx i) = D.reflection i := by
+  ext x
+  simp [RootPairing.reflection_apply, reflection_apply]
+
 /-- The simple reflections of the realisation on `Y` are those of the datum. -/
 @[simp]
 theorem toRealisation_coreflection (i : ι) :
     hD.toRealisation.coreflection i = D.coreflection i := by
   ext y
   simp [CartanMatrix.Realisation.coreflection_apply, coreflection_apply]
+
+/-- The coreflection of the root pairing in a simple root `αᵢ` is the simple reflection `sᵢ` of the
+datum on `Y`. The rule applies before `simp` unfolds `baseIdx`. -/
+@[simp↓]
+theorem toRootPairing_coreflection_baseIdx (i : ι) :
+    hD.toRootPairing.coreflection (hD.baseIdx i) = D.coreflection i := by
+  ext y
+  simp [RootPairing.coreflection_apply, RootPairing.root', coreflection_apply]
 
 /-- The Weyl group of a datum of finite type is the image of the Weyl group of its realisation
 under the projection to the action on `Y`. -/

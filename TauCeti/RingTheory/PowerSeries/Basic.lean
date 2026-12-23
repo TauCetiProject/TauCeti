@@ -68,6 +68,11 @@ coefficients `map f` acts on the constant coefficient.
   `R`-module.
 * `PowerSeries.algebraMap_polynomial_powerSeries`: `algebraMap R[X] R⟦X⟧` is the canonical
   polynomial-to-power-series coercion.
+* `PowerSeries.algebraMap_X`, `PowerSeries.algebraMap_C`, `PowerSeries.X_smul_eq_X_mul`,
+  `PowerSeries.C_smul_C`: for an `A`-algebra `S`, the values of `algebraMap A⟦X⟧ S⟦X⟧` on the
+  variable and on constants, the action of the variable of `A⟦X⟧` on `S⟦X⟧`, and the action of the
+  constants of `A⟦X⟧` on those of `S⟦X⟧`.
+* `PowerSeries.algHom_X`: homomorphisms of `A⟦X⟧`-algebras between power series rings fix `X`.
 * `Polynomial.coeff_coe_eq_zero_of_degree_lt`: a polynomial of degree less than `s`, viewed as a
   power series, has zero coefficients from `s` on.
 * `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
@@ -375,6 +380,39 @@ end CoeffRing
 theorem algebraMap_polynomial_powerSeries {R : Type*} [CommSemiring R] (p : Polynomial R) :
     algebraMap (Polynomial R) R⟦X⟧ p = (p : R⟦X⟧) := by
   simp [PowerSeries.algebraMap_apply']
+
+section AlgebraMap
+
+variable {A S T : Type*} [CommSemiring A] [CommSemiring S] [CommSemiring T] [Algebra A S]
+  [Algebra A T]
+
+/-- The structure map `A⟦X⟧ → S⟦X⟧` of an `A`-algebra `S` sends the variable to the variable. -/
+@[simp]
+theorem algebraMap_X : algebraMap A⟦X⟧ S⟦X⟧ X = X := by
+  rw [algebraMap_apply'', map_X]
+
+/-- The structure map `A⟦X⟧ → S⟦X⟧` of an `A`-algebra `S` is the structure map of `S` on constant
+series. -/
+@[simp]
+theorem algebraMap_C (a : A) : algebraMap A⟦X⟧ S⟦X⟧ (C a) = C (algebraMap A S a) := by
+  rw [algebraMap_apply'', map_C]
+
+/-- The variable of `A⟦X⟧` acts on `S⟦X⟧` as multiplication by the variable of `S⟦X⟧`. -/
+theorem X_smul_eq_X_mul (f : S⟦X⟧) : (X : A⟦X⟧) • f = X * f := by
+  rw [Algebra.smul_def, algebraMap_X]
+
+/-- A constant series of `A⟦X⟧` acts on the constant series of `S⟦X⟧` through the action of `A` on
+`S`. -/
+@[simp]
+theorem C_smul_C (a : A) (s : S) : (C a : A⟦X⟧) • (C s : S⟦X⟧) = C (a • s) := by
+  rw [Algebra.smul_def, algebraMap_C, ← map_mul, ← Algebra.smul_def]
+
+/-- A homomorphism of `A⟦X⟧`-algebras between power series rings fixes the variable. -/
+@[simp]
+theorem algHom_X (f : S⟦X⟧ →ₐ[A⟦X⟧] T⟦X⟧) : f X = X := by
+  simpa using f.commutes X
+
+end AlgebraMap
 
 /-- Over a nontrivial commutative ring `R`, the power series `R⟦X⟧` are not finite as an
 `R`-module: the monomials `X ^ n` are linearly independent. This is the power-series analogue of
