@@ -80,33 +80,6 @@ theorem sum_range_regularizedHGFunCoeff_mul_ascPochhammer_eq (a₁ : ℂ) (a b :
   linear_combination (-(regularizedHGFunCoeff a b k * (ascPochhammer ℂ k).eval a₁ *
     (ascPochhammer ℂ (n - k)).eval (a₁ + k) * ζ ^ k)) * hneg
 
-/-- For `‖ζ − 1‖ ≤ 1` and `‖t‖ < 1`, the point `−ζt/(1 − t)` lies in the cut plane
-`ℂ \ [1, ∞)`. -/
-private theorem one_sub_neg_mul_div_one_sub_mem_slitPlane {ζ t : ℂ} (hζ : ‖ζ - 1‖ ≤ 1)
-    (ht : ‖t‖ < 1) : 1 - -ζ * t / (1 - t) ∈ slitPlane := by
-  have h1t : 1 - t ≠ 0 := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one ht)
-  by_contra hw
-  rw [mem_slitPlane_iff, not_or, not_lt, not_not] at hw
-  -- otherwise the point is `1 + s` with `s ≥ 0`, so that `(1 − ζ + s) t = 1 + s`
-  obtain ⟨s, hs⟩ : ∃ s : ℝ, s = -(1 - -ζ * t / (1 - t)).re := ⟨_, rfl⟩
-  have hs0 : 0 ≤ s := by linarith [hw.1]
-  have hws : 1 - -ζ * t / (1 - t) = -(s : ℂ) := by
-    apply Complex.ext
-    · simp only [hs, ofReal_neg, neg_neg, ofReal_re]
-    · simp only [hw.2, neg_im, ofReal_im, neg_zero]
-  have hmul : (1 - ζ + s) * t = 1 + s := by
-    field_simp at hws
-    linear_combination -hws
-  have hnorm : ‖1 + (s : ℂ)‖ = 1 + s := by
-    rw [← ofReal_one, ← ofReal_add, norm_real, Real.norm_of_nonneg (by linarith)]
-  have hle : ‖1 - ζ + s‖ ≤ 1 + s := by
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_sub_rev, norm_real, Real.norm_of_nonneg hs0]
-    linarith
-  have h := congrArg norm hmul
-  rw [norm_mul, hnorm] at h
-  nlinarith [norm_nonneg t]
-
 /-- The power series of `(1 − t)^{−a₁} 𝐅(a₁, 𝐚; 𝐛; −ζt/(1 − t))` converges to it on the unit
 disk. -/
 private theorem hasSum_norlund_aux (a₁ : ℂ) {a b : Multiset ℂ} (h : a.card ≤ b.card) {ζ t : ℂ}
