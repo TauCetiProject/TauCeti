@@ -843,7 +843,8 @@ instance instContinuousSMulBall : ContinuousSMul (ProjectiveIndefiniteUnitaryGro
     (ball (0 : EuclideanSpace 𝕜 q) 1) where
   continuous_smul :=
     (QuotientGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).isQuotientMap.continuous_iff.2
-      indefiniteUnitaryGroup.continuous_ballHomeomorph_uncurry
+      (indefiniteUnitaryGroup.continuous_ballHomeomorph_uncurry.congr fun p ↦ by
+        rw [Function.comp_apply, Prod.map_apply, id_eq, smul_ball_def, ballHomeomorph_mk])
 
 /-- **`PU(1, q)` acts transitively on the open unit ball.** -/
 instance instIsPretransitiveBall :

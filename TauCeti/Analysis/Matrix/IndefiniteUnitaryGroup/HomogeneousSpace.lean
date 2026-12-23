@@ -258,7 +258,8 @@ private theorem bijective_unitaryGroupHom : Function.Bijective (unitaryGroupHom 
   · rw [injective_iff_map_eq_one]
     intro D hD
     have h : (fromBlocksHom (Fin 1) q 𝕜 (1, D) :
-        ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) = 1 := congrArg Subtype.val hD
+        ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) = 1 :=
+      (coe_unitaryGroupHom D).symm.trans (congrArg Subtype.val hD)
     rw [QuotientGroup.eq_one_iff, center_eq_range_scalarHom] at h
     obtain ⟨u, hu⟩ := h
     have h' := congrArg (fun g : indefiniteUnitaryGroup (Fin 1) q 𝕜 ↦
@@ -271,11 +272,11 @@ private theorem bijective_unitaryGroupHom : Function.Bijective (unitaryGroupHom 
     induction γ using QuotientGroup.induction_on with
     | H g =>
       obtain ⟨⟨a, D⟩, rfl⟩ := mk_mem_originStabilizer_iff.1 hγ
-      exact ⟨_, Subtype.ext (mk_fromBlocksHom_one_inv_smul a D)⟩
+      exact ⟨_, Subtype.ext ((coe_unitaryGroupHom _).trans (mk_fromBlocksHom_one_inv_smul a D))⟩
 
 private theorem continuous_unitaryGroupHom : Continuous (unitaryGroupHom 𝕜 q) :=
-  (QuotientGroup.continuous_mk.comp ((continuous_fromBlocksHom).comp
-    (continuous_const.prodMk continuous_id))).subtype_mk _
+  continuous_induced_rng.2 ((QuotientGroup.continuous_mk.comp ((continuous_fromBlocksHom).comp
+    (continuous_const.prodMk continuous_id))).congr fun D ↦ (coe_unitaryGroupHom D).symm)
 
 variable (𝕜 q) in
 /-- **`K` is isomorphic to `U(q)`** as a topological group, by `D ↦ [diag(1, D)]`; the class

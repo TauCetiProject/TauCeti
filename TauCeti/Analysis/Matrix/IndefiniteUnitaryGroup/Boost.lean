@@ -176,7 +176,7 @@ theorem continuous_boost : Continuous (boost : EuclideanSpace 𝕜 q → _) := b
   have h : Continuous fun u : EuclideanSpace 𝕜 q ↦ replicateCol (Fin 1) u.ofLp :=
     (PiLp.continuous_ofLp 2 _).matrix_replicateCol
   have hc : Continuous fun u : EuclideanSpace 𝕜 q ↦ √(1 + ‖u‖ ^ 2) := by fun_prop
-  refine Continuous.congr (f := boostMatrix) ?_ fun u ↦ rfl
+  refine Continuous.congr (f := boostMatrix) ?_ fun u ↦ (val_boost_eq_boostMatrix u).symm
   have hk : Continuous fun u : EuclideanSpace 𝕜 q ↦ (((1 + √(1 + ‖u‖ ^ 2) : ℝ) : 𝕜))⁻¹ :=
     (RCLike.continuous_ofReal.comp (continuous_const.add hc)).inv₀ fun u ↦
       RCLike.ofReal_ne_zero.2 (show 1 + √(1 + ‖u‖ ^ 2) ≠ 0 by positivity)
