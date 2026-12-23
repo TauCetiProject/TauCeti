@@ -9,10 +9,11 @@ public import TauCeti.RingTheory.Etale.Torsor.Tower.Action
 public import TauCeti.RingTheory.Huber.FiniteEtaleTorsorTower.Level
 public import TauCeti.RingTheory.Huber.Uniform
 
+import TauCeti.RingTheory.Etale.Torsor.Tower.Colimit
 import TauCeti.RingTheory.Huber.DirectLimit
 import TauCeti.RingTheory.Huber.LocalizationTopology.Away
 import TauCeti.RingTheory.Huber.OpenIdeal
-import TauCeti.RingTheory.Huber.Pair.Complete
+import TauCeti.RingTheory.Huber.Pair.Uniform
 import TauCeti.Topology.Algebra.GroupAction.InvariantBasis
 
 /-!
@@ -83,31 +84,6 @@ open Huber
 variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   (T : FiniteEtaleTorsorTower A) {i j : T.ι}
 
-/-! ### Unions of compatible subrings of the levels -/
-
-omit [TopologicalSpace A] [IsTopologicalRing A] in
-/-- Membership in the union of the images of a compatible family of subrings of the levels. -/
-private theorem mem_iSup_map_toColim {S : ∀ i, Subring (T.level i)}
-    (hS : ∀ ⦃i j⦄ (h : i ≤ j), ∀ a ∈ S i, T.transition h a ∈ S j) {x : T.colim} :
-    x ∈ ⨆ i, (S i).map (T.toColim i) ↔ ∃ i, ∃ a ∈ S i, T.toColim i a = x := by
-  refine (Subring.mem_iSup_of_directed ?_).trans (by simp only [Subring.mem_map])
-  refine directed_of_isDirected_le fun i j h ↦ ?_
-  rintro _ ⟨a, ha, rfl⟩
-  exact ⟨_, hS h a ha, T.toColim_transition h a⟩
-
-omit [TopologicalSpace A] [IsTopologicalRing A] in
-/-- The union of the images of a compatible family of integrally closed subrings of the levels is
-integrally closed in the colimit. -/
-private theorem isIntegrallyClosedIn_iSup_map_toColim {S : ∀ i, Subring (T.level i)}
-    [∀ i, IsIntegrallyClosedIn (S i) (T.level i)]
-    (hS : ∀ ⦃i j⦄ (h : i ≤ j), ∀ a ∈ S i, T.transition h a ∈ S j) :
-    IsIntegrallyClosedIn (⨆ i, (S i).map (T.toColim i) : Subring T.colim) T.colim :=
-  DirectLimit.isIntegrallyClosedIn (t := fun _ _ h ↦ (T.transition h).toRingHom)
-    (fun _ _ h a ↦ T.toColim_transition h a) T.exists_toColim
-    (fun i _ _ hab ↦ ⟨i, le_rfl, congrArg _ (T.toColim_injective i hab)⟩) S
-    (fun _ _ h ↦ hS h) (fun i a ha ↦ (T.mem_iSup_map_toColim hS).mpr ⟨i, a, ha, rfl⟩)
-    fun _ hx ↦ (T.mem_iSup_map_toColim hS).mp hx
-
 /-! ### The topology on the colimit -/
 
 variable [IsTateRing A]
@@ -116,6 +92,11 @@ variable [IsTateRing A]
 the images of the power-bounded subrings of the levels. -/
 noncomputable def colimPowerBounded : Subring T.colim :=
   ⨆ i, (powerBoundedSubring (T.level i)).map (T.toColim i)
+
+/-- `colim_i A_i°` is the supremum of the images of the power-bounded subrings of the levels. -/
+theorem colimPowerBounded_def :
+    T.colimPowerBounded = ⨆ i, (powerBoundedSubring (T.level i)).map (T.toColim i) :=
+  (rfl)
 
 /-- The transition maps preserve power-boundedness. -/
 private theorem transition_mem_powerBoundedSubring (h : i ≤ j) {a : T.level i}
@@ -128,7 +109,7 @@ private theorem transition_mem_powerBoundedSubring (h : i ≤ j) {a : T.level i}
 element of some level. -/
 theorem mem_colimPowerBounded {x : T.colim} :
     x ∈ T.colimPowerBounded ↔ ∃ i, ∃ a : T.level i, IsPowerBounded a ∧ T.toColim i a = x := by
-  rw [colimPowerBounded]
+  rw [colimPowerBounded_def]
   simpa only [mem_powerBoundedSubring] using T.mem_iSup_map_toColim
     (S := fun i ↦ powerBoundedSubring (T.level i))
     fun _ _ h _ ha ↦ T.transition_mem_powerBoundedSubring h ha
@@ -311,6 +292,11 @@ noncomputable def colimPair : Pair T.colim where
         exact T.isRingOfIntegralElements_colimPowerBounded.le_powerBoundedSubring
           (T.toColim_mem_colimPowerBounded
             ((T.levelPair P i).isRingOfIntegralElements.isPowerBounded_of_mem ha)) }
+
+/-- The plus ring `A_∞⁺` is the supremum of the images of the plus rings of the levels. -/
+@[simp]
+theorem colimPair_plus : (T.colimPair P).plus = ⨆ i, (T.levelPair P i).plus.map (T.toColim i) :=
+  (rfl)
 
 /-- An element of `A_∞` lies in `A_∞⁺` if and only if it is the image of an element of the plus
 ring of some level. -/

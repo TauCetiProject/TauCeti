@@ -117,6 +117,17 @@ topology and the integral closure `A_i⁺` of the image of `A⁺`. -/
 noncomputable def levelPair (i : T.ι) : Pair (T.level i) :=
   P.finiteAlgebra (T.level i)
 
+/-- The Huber pair of a level is the Huber pair of the finite `A`-algebra `A_i`. -/
+theorem levelPair_def (i : T.ι) : T.levelPair P i = P.finiteAlgebra (T.level i) :=
+  (rfl)
+
+/-- The plus ring `A_i⁺` is the integral closure of the image of `A⁺`. -/
+@[simp]
+theorem levelPair_plus (i : T.ι) :
+    (T.levelPair P i).plus =
+      (integralClosure (P.plus.map (algebraMap A (T.level i))) (T.level i)).toSubring :=
+  Pair.finiteAlgebra_plus P (T.level i)
+
 /-- An element of `A_i` lies in `A_i⁺` if and only if it is integral over the image of `A⁺`. -/
 theorem mem_levelPair_plus {a : T.level i} :
     a ∈ (T.levelPair P i).plus ↔ IsIntegral (P.plus.map (algebraMap A (T.level i))) a :=

@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.MulAction
 
+import TauCeti.Topology.Algebra.GroupAction.Discrete
+
 /-!
 # Actions with open stabilisers and invariant neighbourhoods of zero
 
@@ -41,12 +43,9 @@ theorem continuousSMul_of_isOpen_stabilizer_of_hasBasis {G M : Type*} [Group G]
     have hsub : Tendsto (fun q : G × M ↦ q.2 - x₀) (𝓝 (g₀, x₀)) (𝓝 0) :=
       (continuous_snd.sub continuous_const).tendsto' _ _ (sub_self x₀)
     filter_upwards [hsub (hs.mem_of_mem hi)] with q hq using hinv i hi _ _ hq
-  have hstab₀ : ∀ᶠ q : G × M in 𝓝 (g₀, x₀), q.1 • x₀ = g₀ • x₀ := by
-    have hopen : IsOpen {g : G | g₀⁻¹ * g ∈ MulAction.stabilizer G x₀} :=
-      (hstab x₀).preimage (continuous_const_mul g₀⁻¹)
-    filter_upwards [(hopen.preimage continuous_fst).mem_nhds (by simp : (g₀, x₀) ∈ _)] with q hq
-    have hq : (g₀⁻¹ * q.1) • x₀ = x₀ := hq
-    rwa [mul_smul, inv_smul_eq_iff] at hq
+  have hstab₀ : ∀ᶠ q : G × M in 𝓝 (g₀, x₀), q.1 • x₀ = g₀ • x₀ :=
+    (continuous_fst.tendsto (g₀, x₀)).eventually
+      ((isLocallyConstant_smul_of_isOpen_stabilizer (hstab x₀)).eventually_eq g₀)
   have hadd := hzero.add_const (g₀ • x₀)
   rw [zero_add] at hadd
   refine hadd.congr' ?_
