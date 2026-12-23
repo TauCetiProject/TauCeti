@@ -53,6 +53,11 @@ so it passes to expectations; it drives the rates of stochastic gradient descent
 space the moduli satisfy `μ ≤ K` (`StrongConvexOn.le_of_lipschitzSmoothWith`), so such a step also
 satisfies `η * μ ≤ 1`.
 
+For the longer steps `0 ≤ η` with `η * (μ + K) ≤ 2`, a gradient step multiplies the squared distance
+between two points by at most `1 - 2 * η * μ * K / (μ + K)`
+(`StrongConvexOn.norm_gradientStep_sub_gradientStep_sq_le_of_mul_add_le_two`); it drives the linear
+rate of proximal gradient descent.
+
 ## References
 
 * Yu. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018, Theorem 2.1.15
@@ -201,6 +206,36 @@ theorem _root_.StrongConvexOn.norm_gradientStep_sub_gradientStep_sq_le
   rw [heq, norm_add_smul_sub_sq]
   nlinarith [mul_le_mul_of_nonneg_left hco (sq_nonneg η), mul_le_mul_of_nonneg_left hmono hη,
     mul_nonneg (mul_nonneg hη hI) (sub_nonneg.2 hηK)]
+
+/-- For a `μ`-strongly convex, `K`-smooth function with `0 ≤ μ`, a gradient step with `0 ≤ η` and
+`η * (μ + K) ≤ 2` multiplies the squared distance between any two points by at most
+`1 - 2 * η * μ * K / (μ + K)`. -/
+theorem _root_.StrongConvexOn.norm_gradientStep_sub_gradientStep_sq_le_of_mul_add_le_two
+    (hμ : 0 ≤ μ) (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f)
+    (hη : 0 ≤ η) (hηK : η * (μ + K) ≤ 2) (x y : E) :
+    ‖gradientStep f η x - gradientStep f η y‖ ^ 2 ≤
+      (1 - 2 * η * μ * K / (μ + K)) * ‖x - y‖ ^ 2 := by
+  rcases (add_nonneg hμ K.coe_nonneg).eq_or_lt with h0 | hpos
+  · -- Here `μ = K = 0`, the factor is one and the gradient step is nonexpansive.
+    have hμ0 : μ = 0 := by linarith [K.coe_nonneg]
+    subst hμ0
+    rw [← h0, div_zero, sub_zero, one_mul]
+    have hL := hs.lipschitzWith_gradientStep hf.differentiable hf.lipschitzWith_gradient hη hηK
+    rw [mul_zero, sub_zero, Real.toNNReal_one] at hL
+    simpa using pow_le_pow_left₀ (norm_nonneg _) (hL.norm_sub_le x y) 2
+  have hco := hs.inner_gradient_sub_ge hpos hf x y
+  have heq : gradientStep f η x - gradientStep f η y = x + (-η) • (∇ f x - ∇ f y) - y := by
+    rw [gradientStep_def, gradientStep_def, neg_smul, smul_sub]
+    abel
+  rw [heq, norm_add_smul_sub_sq]
+  -- The gap is `η * (2 / (μ + K) - η) * ‖∇ f x - ∇ f y‖ ^ 2 ≥ 0` plus `2 * η` times `hco`.
+  have hgap : 0 ≤ η * (2 / (μ + K) - η) * ‖∇ f x - ∇ f y‖ ^ 2 := by
+    refine mul_nonneg (mul_nonneg hη ?_) (sq_nonneg _)
+    rw [sub_nonneg, le_div_iff₀ hpos]
+    exact hηK
+  have h2 := mul_le_mul_of_nonneg_left hco (by positivity : (0 : ℝ) ≤ 2 * η)
+  field_simp at h2 hgap ⊢
+  linarith
 
 /-- For a `μ`-strongly convex, `K`-smooth function with `0 ≤ μ` and minimizer `xstar`, a gradient
 step with `0 ≤ η` and `η * K ≤ 1` multiplies the squared distance to `xstar` by at most
