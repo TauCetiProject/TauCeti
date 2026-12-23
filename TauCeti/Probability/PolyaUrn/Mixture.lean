@@ -56,8 +56,8 @@ In the results on prefixes and path laws, the colour space is finite with measur
   function.
 * `TauCeti.Probability.integral_prod_pow_dirichletMeasure_eq_polyaWordProb`: the mixed moment
   of the Dirichlet law with exponents the colour counts of a word is its word probability.
-* `TauCeti.Probability.polyaUrnLaw_prefix`: for positive weights `a`, the probability under
-  `polyaUrnLaw p₀ a` that a path begins with the word `w` is `polyaWordProb a w`.
+* `TauCeti.Probability.polyaUrnLaw_setOf_forall_fin_eq`: for positive weights `a`, the probability
+  under `polyaUrnLaw p₀ a` that a path begins with the word `w` is `polyaWordProb a w`.
 * `TauCeti.Probability.IsPolyaUrn.pathLaw_eq`: the path law of a Pólya urn with weights `a` is
   `polyaUrnLaw p₀ a`.
 * `TauCeti.Probability.isPolyaUrn_iff_pathLaw_eq`: a measurable process is the draw sequence of
@@ -140,7 +140,7 @@ theorem polyaUrnLaw_def (p₀ : StdSimplex ℝ≥0 ι) (a : ι → ℝ) :
   (rfl)
 
 /-- The mixing kernel of `polyaUrnLaw` is measurable. -/
-theorem measurable_polyaUrnKernel (p₀ : StdSimplex ℝ≥0 ι) :
+theorem measurable_infinitePi_categoricalMeasure_extendWeights (p₀ : StdSimplex ℝ≥0 ι) :
     Measurable fun x : EuclideanSpace ℝ ι => Measure.infinitePi fun _ : ℕ =>
       categoricalMeasure (p₀.extendWeights fun c => (x c).toNNReal) := by
   have hQ : Measurable fun x : EuclideanSpace ℝ ι => (⟨categoricalMeasure
@@ -175,7 +175,8 @@ theorem isProbabilityMeasure_polyaUrnLaw (p₀ : StdSimplex ℝ≥0 ι) {a : ι 
   have : Nonempty ι := p₀.nonempty
   have := isProbabilityMeasure_dirichletMeasure ha
   rw [polyaUrnLaw_def]
-  exact isProbabilityMeasure_bind (measurable_polyaUrnKernel p₀).aemeasurable
+  exact isProbabilityMeasure_bind
+    (measurable_infinitePi_categoricalMeasure_extendWeights p₀).aemeasurable
     (.of_forall fun _ => inferInstance)
 
 variable [MeasurableSingletonClass ι]
@@ -185,8 +186,8 @@ variable [DecidableEq ι]
 /-- **The prefix probabilities of the Dirichlet mixture.** Under `polyaUrnLaw p₀ a` with positive
 weights `a`, a path begins with the word `w` with probability `polyaWordProb a w`. -/
 @[simp]
-theorem polyaUrnLaw_prefix (p₀ : StdSimplex ℝ≥0 ι) {a : ι → ℝ} (ha : ∀ c, 0 < a c) {n : ℕ}
-    (w : Fin n → ι) :
+theorem polyaUrnLaw_setOf_forall_fin_eq (p₀ : StdSimplex ℝ≥0 ι) {a : ι → ℝ} (ha : ∀ c, 0 < a c)
+    {n : ℕ} (w : Fin n → ι) :
     polyaUrnLaw p₀ a {x | ∀ i : Fin n, x i = w i} = ENNReal.ofReal (polyaWordProb a w) := by
   have : Nonempty ι := p₀.nonempty
   -- Under the i.i.d. categorical law with weights `q`, a path begins with `w` with probability
@@ -202,7 +203,8 @@ theorem polyaUrnLaw_prefix (p₀ : StdSimplex ℝ≥0 ι) {a : ι → ℝ} (ha :
   have hC : MeasurableSet {x : ℕ → ι | ∀ i : Fin n, x i = w i} :=
     measurableSet_setOf_forall_fin_eq (X := fun i (x : ℕ → ι) => x i)
       (fun i => measurable_pi_apply _) w
-  rw [polyaUrnLaw_def, Measure.bind_apply hC (measurable_polyaUrnKernel p₀).aemeasurable,
+  rw [polyaUrnLaw_def,
+    Measure.bind_apply hC (measurable_infinitePi_categoricalMeasure_extendWeights p₀).aemeasurable,
     ← integral_prod_pow_dirichletMeasure_eq_polyaWordProb ha,
     ofReal_integral_eq_lintegral_ofReal (integrable_prod_pow_dirichletMeasure a _)]
   · refine lintegral_congr_ae ?_
@@ -223,8 +225,9 @@ theorem IsPolyaUrn.pathLaw_eq (h : IsPolyaUrn μ X a) (p₀ : StdSimplex ℝ≥0
   refine measure_eq_of_prefixProj_map_eq fun n => Measure.ext_of_singleton fun w => ?_
   rw [Measure.map_apply (measurable_prefixProj n) (measurableSet_singleton w),
     Measure.map_apply (measurable_prefixProj n) (measurableSet_singleton w),
-    preimage_prefixProj_singleton, pathLaw_setOf_forall_fin_eq h.measurable,
-    polyaUrnLaw_prefix p₀ h.pos, ← ofReal_measureReal, h.word]
+    preimage_prefixProj_singleton,
+    pathLaw_setOf_forall_fin_eq fun i => (h.measurable i).aemeasurable,
+    polyaUrnLaw_setOf_forall_fin_eq p₀ h.pos, ← ofReal_measureReal, h.word]
 
 /-- **The law of a Pólya urn.** A process with measurable draws is the draw sequence of a Pólya
 urn with positive weights `a` if and only if its path law is the Dirichlet mixture
@@ -238,8 +241,8 @@ theorem isPolyaUrn_iff_pathLaw_eq (ha : ∀ c, 0 < a c) (hX : ∀ i, Measurable 
     rw [polyaWordProb_def]
     exact prod_nonneg fun i _ => div_nonneg (add_nonneg (ha _).le (Nat.cast_nonneg _))
       (add_nonneg (sum_nonneg fun c _ => (ha c).le) (Nat.cast_nonneg _))
-  rw [measureReal_def, ← pathLaw_setOf_forall_fin_eq hX, h, polyaUrnLaw_prefix p₀ ha,
-    ENNReal.toReal_ofReal hnonneg]
+  rw [measureReal_def, ← pathLaw_setOf_forall_fin_eq fun i => (hX i).aemeasurable, h,
+    polyaUrnLaw_setOf_forall_fin_eq p₀ ha, ENNReal.toReal_ofReal hnonneg]
 
 /-- **Pólya urns exist.** Under the Dirichlet mixture `polyaUrnLaw p₀ a` with positive weights
 `a`, the coordinate process on `ℕ → ι` is the draw sequence of a Pólya urn with weights `a`. -/

@@ -284,16 +284,17 @@ theorem measurableSet_setOf_forall_fin_eq [MeasurableSpace α] [MeasurableSingle
   simpa only [blockCylinder, Set.mem_singleton_iff] using
     measurableSet_blockCylinder hX fun i => measurableSet_singleton (w i)
 
-/-- For measurable values, the path law gives the set of paths beginning with the word `w` the
-measure of the prefix event on which the first values of the process spell `w`. -/
+/-- For almost everywhere measurable values, the path law gives the set of paths beginning with the
+word `w` the measure of the prefix event on which the first values of the process spell `w`. -/
 theorem pathLaw_setOf_forall_fin_eq [MeasurableSpace Ω] [MeasurableSpace α]
-    [MeasurableSingletonClass α] {μ : Measure Ω} {X : ℕ → Ω → α} (hX : ∀ i, Measurable (X i))
+    [MeasurableSingletonClass α] {μ : Measure Ω} {X : ℕ → Ω → α} (hX : ∀ i, AEMeasurable (X i) μ)
     {n : ℕ} (w : Fin n → α) :
     pathLaw μ X {x | ∀ i : Fin n, x i = w i} = μ {ω | ∀ i : Fin n, X i ω = w i} := by
   have hC : MeasurableSet {x : ℕ → α | ∀ i : Fin n, x i = w i} :=
     measurableSet_setOf_forall_fin_eq (X := fun i (x : ℕ → α) => x i)
       (fun i => measurable_pi_apply _) w
-  rw [pathLaw_def, Measure.map_apply (Measurable.of_eval hX) hC, Set.preimage_ofPred_eq]
+  rw [pathLaw_def, Measure.map_apply_of_aemeasurable (AEMeasurable.of_eval hX) hC,
+    Set.preimage_ofPred_eq]
 
 /-- On the prefix event of a word `w` of length `n`, the indicator of `X n = c` integrates to
 `μ.real` of the prefix event of `Fin.snoc w c`, the real-valued measure (`0` if the event has
