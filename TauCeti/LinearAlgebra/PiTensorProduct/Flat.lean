@@ -31,7 +31,8 @@ namespace Module.Flat
 
 variable {R : Type*} [CommSemiring R]
 
-/-- An empty tensor product is flat since it is equivalent to the scalar ring. -/
+/-- An empty tensor product is flat since it is equivalent to the scalar ring. The factors are not
+assumed flat, so the instance applies to `⨂[R]^0 M` for every module `M`. -/
 instance piTensorProduct_of_isEmpty {ι : Type*} [IsEmpty ι] {M : ι → Type*}
     [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] : Flat R (⨂[R] i, M i) :=
   of_linearEquiv (PiTensorProduct.isEmptyEquiv ι)

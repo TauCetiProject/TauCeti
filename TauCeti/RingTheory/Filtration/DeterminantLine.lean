@@ -64,6 +64,7 @@ a sign.
   `N 0 / N h` when `I • N 0 ≤ N h`.
 * `Ideal.Filtration.detLineEquivOfLe`: steps in which the filtration is constant do not change the
   line.
+* `Ideal.Filtration.detLineCongr`: transport along an isomorphism of modules.
 * `Ideal.Filtration.detLineRefine`, `Ideal.Filtration.detLineRefineOfEqZero`: invariance under
   refinement.
 * `Ideal.Filtration.detLineEquivOfSmulLe`: independence of the filtration when `I • N 0 ≤ N h`.
@@ -80,6 +81,11 @@ a sign.
   `Ideal.Filtration.detLineEquivDetSubquotient`, and its value for one step.
 * `Ideal.Filtration.detLineRefine_zero_tmul`, `Ideal.Filtration.detLineRefine_succ_tmul`: the
   recursion that computes `Ideal.Filtration.detLineRefine`.
+* `Ideal.Filtration.detLineEquivOfSmulLe_refl`, `Ideal.Filtration.detLineEquivOfSmulLe_symm`,
+  `Ideal.Filtration.detLineEquivOfSmulLe_trans`: the comparisons of the lines of filtrations with
+  the same ends satisfy the cocycle condition.
+* `Ideal.Filtration.detLineBaseChangeEquiv_self`, `Ideal.Filtration.detLineBaseChangeEquiv_trans`:
+  base change of the determinant line along the identity and along a tower of algebras.
 
 ## References
 
@@ -257,8 +263,8 @@ theorem detLineEquivDetSubquotient_one_tprod
     detLineEquivDetSubquotient (F.smul_le 0) (PiTensorProduct.tprod (A ⧸ I) x) = x 0 := by
   have hx : PiTensorProduct.tprod (A ⧸ I) x =
       F.detLineSuccEquiv 0 (PiTensorProduct.tprod (A ⧸ I) isEmptyElim ⊗ₜ x 0) := by
-    rw [detLineSuccEquiv_tprod_tmul]
-    exact congrArg _ (funext fun i ↦ by obtain rfl := Subsingleton.elim i 0; rfl)
+    rw [← LinearEquiv.symm_apply_eq, detLineSuccEquiv_symm_tprod]
+    exact congrArg (fun y ↦ PiTensorProduct.tprod (A ⧸ I) y ⊗ₜ x 0) (Subsingleton.elim _ _)
   -- The empty tensor corresponds to the generator `1` of the determinant of `N 0 / N 0 = 0`.
   have h₁ : detLineEquivDetSubquotient (F := F) (h := 0) Submodule.smul_le_right
       (PiTensorProduct.tprod (A ⧸ I) isEmptyElim) =
@@ -290,6 +296,65 @@ theorem detLineEquivOfLe_apply (hab : a ≤ b) (h : F.N a ≤ F.N b) (x : F.detL
         (F.ReducedSubquotient a b)).symm 1) := by
   simp [detLineEquivOfLe]
 
+/-! ### Transport along isomorphisms of modules -/
+
+section Congr
+
+variable {M' M'' : Type*} [AddCommGroup M'] [Module A M'] [AddCommGroup M''] [Module A M'']
+  {G : I.Filtration M'} [G.HasFiniteProjectiveGradedPieces] {H : I.Filtration M''}
+  [H.HasFiniteProjectiveGradedPieces] {h : ℕ}
+
+/-- An isomorphism `e : M ≃ M'` that carries the steps of `F` up to step `h` onto those of `G`
+identifies the determinant lines of `h` steps. -/
+noncomputable def detLineCongr (e : M ≃ₗ[A] M')
+    (hG : ∀ i ≤ h, (F.N i).map e.toLinearMap = G.N i) : F.detLine h ≃ₗ[A ⧸ I] G.detLine h :=
+  PiTensorProduct.congr fun i : Fin h ↦
+    (reducedSubquotientCongr F G e (hG i i.isLt.le) (hG (i + 1) i.isLt)).projectiveDeterminantCongr
+
+/-- Transport of the determinant line along `e` acts factorwise, by the determinants of the
+isomorphisms of graded pieces induced by `e`. -/
+@[simp]
+theorem detLineCongr_tprod (e : M ≃ₗ[A] M') (hG : ∀ i ≤ h, (F.N i).map e.toLinearMap = G.N i)
+    (x : ∀ i : Fin h, projectiveDeterminant (A ⧸ I) (F.ReducedSubquotient i (i + 1))) :
+    detLineCongr e hG (PiTensorProduct.tprod (A ⧸ I) x) =
+      PiTensorProduct.tprod (A ⧸ I) fun i : Fin h ↦
+        (reducedSubquotientCongr F G e (hG i i.isLt.le)
+          (hG (i + 1) i.isLt)).projectiveDeterminantCongr (x i) := by
+  simp [detLineCongr]
+
+/-- Transport of the determinant line along the identity is the identity. -/
+@[simp]
+theorem detLineCongr_refl
+    (hF : ∀ i ≤ h, (F.N i).map (LinearEquiv.refl A M).toLinearMap = F.N i) :
+    detLineCongr (.refl A M) hF = .refl (A ⧸ I) (F.detLine h) := by
+  refine LinearEquiv.toLinearMap_injective (PiTensorProduct.ext (MultilinearMap.ext fun x ↦ ?_))
+  simp
+
+/-- The inverse of transport of the determinant line is transport along the inverse. -/
+@[simp]
+theorem detLineCongr_symm (e : M ≃ₗ[A] M') (hG : ∀ i ≤ h, (F.N i).map e.toLinearMap = G.N i) :
+    (detLineCongr e hG).symm =
+      detLineCongr e.symm fun i hi ↦ (Submodule.map_symm_eq_iff e).2 (hG i hi) := by
+  refine LinearEquiv.toLinearMap_injective (PiTensorProduct.ext (MultilinearMap.ext fun x ↦ ?_))
+  simp [detLineCongr]
+
+/-- Transport of the determinant line along a composite is the composite of the transports. -/
+theorem detLineCongr_trans (e : M ≃ₗ[A] M') (e' : M' ≃ₗ[A] M'')
+    (hG : ∀ i ≤ h, (F.N i).map e.toLinearMap = G.N i)
+    (hH : ∀ i ≤ h, (G.N i).map e'.toLinearMap = H.N i) :
+    detLineCongr e hG ≪≫ₗ detLineCongr e' hH =
+      detLineCongr (e ≪≫ₗ e') fun i hi ↦ by
+        rw [LinearEquiv.coe_trans, Submodule.map_comp, hG i hi, hH i hi] := by
+  refine LinearEquiv.toLinearMap_injective (PiTensorProduct.ext (MultilinearMap.ext fun x ↦ ?_))
+  simp only [LinearMap.compMultilinearMap_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.trans_apply, detLineCongr_tprod]
+  refine congrArg _ (funext fun i ↦ ?_)
+  rw [← reducedSubquotientCongr_trans e e' (hG i i.isLt.le) (hG (i + 1) i.isLt)
+    (hH i i.isLt.le) (hH (i + 1) i.isLt), LinearEquiv.projectiveDeterminantCongr_trans,
+    LinearEquiv.trans_apply]
+
+end Congr
+
 /-! ### Refinement -/
 
 section Refinement
@@ -297,63 +362,74 @@ section Refinement
 variable {G : I.Filtration M} [G.HasFiniteProjectiveGradedPieces] {s : ℕ → ℕ}
 
 /-- The inductive step of `Ideal.Filtration.detLineRefine`. -/
-private noncomputable def detLineRefineSucc (hs : Monotone s) (hF : ∀ i, F.N i = G.N (s i)) (h : ℕ)
+private noncomputable def detLineRefineSucc {h : ℕ} (hs : s h ≤ s (h + 1))
+    (hF : F.N h = G.N (s h)) (hF' : F.N (h + 1) = G.N (s (h + 1)))
     (e : G.detLine (s 0) ⊗[A ⧸ I] F.detLine h ≃ₗ[A ⧸ I] G.detLine (s h)) :
     G.detLine (s 0) ⊗[A ⧸ I] F.detLine (h + 1) ≃ₗ[A ⧸ I] G.detLine (s (h + 1)) :=
-  have hI := smul_N_le_of_refinement hF h
+  have hI := smul_N_le_of_refinement hF hF'
   haveI := projective_reducedSubquotient hI
   (F.detLineSuccEquiv h).symm.lTensor (G.detLine (s 0)) ≪≫ₗ
     (TensorProduct.assoc (A ⧸ I) (G.detLine (s 0)) (F.detLine h)
       (F.detSubquotient (F.smul_le h))).symm ≪≫ₗ
     TensorProduct.congr e
-      (reducedSubquotientCongr F G (hF h) (hF (h + 1))).projectiveDeterminantCongr ≪≫ₗ
-    detLineExtend (hs h.le_succ) hI
+      (reducedSubquotientCongr F G (.refl A M) (by simpa using hF)
+        (by simpa using hF')).projectiveDeterminantCongr ≪≫ₗ
+    detLineExtend hs hI
 
-/-- **The determinant line is invariant under refinement.** If the steps of `F` are the steps
-`s 0 ≤ s 1 ≤ ⋯` of `G`, the determinant line of the first `s h` steps of `G` is that of the first
-`s 0` steps of `G` tensored with that of the first `h` steps of `F`. -/
-noncomputable def detLineRefine (hs : Monotone s) (hF : ∀ i, F.N i = G.N (s i)) (h : ℕ) :
+/-- **The determinant line is invariant under refinement.** If the first `h` steps of `F` are the
+steps `s 0 ≤ s 1 ≤ ⋯ ≤ s h` of `G`, the determinant line of the first `s h` steps of `G` is that of
+the first `s 0` steps of `G` tensored with that of the first `h` steps of `F`. -/
+noncomputable def detLineRefine {h : ℕ} : ∀ (_ : ∀ i < h, s i ≤ s (i + 1))
+    (_ : ∀ i ≤ h, F.N i = G.N (s i)),
     G.detLine (s 0) ⊗[A ⧸ I] F.detLine h ≃ₗ[A ⧸ I] G.detLine (s h) :=
-  Nat.rec (motive := fun h ↦ G.detLine (s 0) ⊗[A ⧸ I] F.detLine h ≃ₗ[A ⧸ I] G.detLine (s h))
-    ((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor (G.detLine (s 0)) ≪≫ₗ
+  Nat.rec (motive := fun h ↦ ∀ (_ : ∀ i < h, s i ≤ s (i + 1)) (_ : ∀ i ≤ h, F.N i = G.N (s i)),
+      G.detLine (s 0) ⊗[A ⧸ I] F.detLine h ≃ₗ[A ⧸ I] G.detLine (s h))
+    (fun _ _ ↦ (PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor (G.detLine (s 0)) ≪≫ₗ
       TensorProduct.rid (A ⧸ I) (G.detLine (s 0)))
-    (detLineRefineSucc hs hF) h
+    (fun h e hs hF ↦ detLineRefineSucc (hs h h.lt_succ_self) (hF h h.le_succ) (hF (h + 1) le_rfl)
+      (e (fun i hi ↦ hs i (hi.trans h.lt_succ_self)) fun i hi ↦ hF i (hi.trans h.le_succ))) h
 
 /-- For no steps of `F`, refinement multiplies by the scalar corresponding to `y`. -/
 @[simp]
-theorem detLineRefine_zero_tmul (hs : Monotone s) (hF : ∀ i, F.N i = G.N (s i))
+theorem detLineRefine_zero_tmul (hs : ∀ i < 0, s i ≤ s (i + 1)) (hF : ∀ i ≤ 0, F.N i = G.N (s i))
     (x : G.detLine (s 0)) (y : F.detLine 0) :
-    detLineRefine hs hF 0 (x ⊗ₜ y) = PiTensorProduct.isEmptyEquiv (Fin 0) y • x := by
+    detLineRefine hs hF (x ⊗ₜ y) = PiTensorProduct.isEmptyEquiv (Fin 0) y • x := by
   simp [detLineRefine]
 
 /-- The recursion for `Ideal.Filtration.detLineRefine`: the factor `u` of the last graded piece
 `N h / N (h + 1)` of `F`, read in the subquotient `N (s h) / N (s (h + 1))` of `G`, extends the line
 of the first `s h` steps of `G`. -/
 @[simp]
-theorem detLineRefine_succ_tmul (hs : Monotone s) (hF : ∀ i, F.N i = G.N (s i)) (h : ℕ)
-    (x : G.detLine (s 0)) (y : F.detLine h) (u : F.detSubquotient (F.smul_le h)) :
-    haveI := projective_reducedSubquotient (smul_N_le_of_refinement hF h)
-    detLineRefine hs hF (h + 1) (x ⊗ₜ F.detLineSuccEquiv h (y ⊗ₜ u)) =
-      detLineExtend (hs h.le_succ) (smul_N_le_of_refinement hF h) (detLineRefine hs hF h (x ⊗ₜ y) ⊗ₜ
-        (reducedSubquotientCongr F G (hF h) (hF (h + 1))).projectiveDeterminantCongr u) := by
+theorem detLineRefine_succ_tmul {h : ℕ} (hs : ∀ i < h + 1, s i ≤ s (i + 1))
+    (hF : ∀ i ≤ h + 1, F.N i = G.N (s i)) (x : G.detLine (s 0)) (y : F.detLine h)
+    (u : F.detSubquotient (F.smul_le h)) :
+    haveI := projective_reducedSubquotient
+      (smul_N_le_of_refinement (hF h h.le_succ) (hF (h + 1) le_rfl))
+    detLineRefine hs hF (x ⊗ₜ F.detLineSuccEquiv h (y ⊗ₜ u)) =
+      detLineExtend (hs h h.lt_succ_self)
+        (smul_N_le_of_refinement (hF h h.le_succ) (hF (h + 1) le_rfl))
+        (detLineRefine (fun i hi ↦ hs i (hi.trans h.lt_succ_self))
+            (fun i hi ↦ hF i (hi.trans h.le_succ)) (x ⊗ₜ y) ⊗ₜ
+          (reducedSubquotientCongr F G (.refl A M) (by simpa using hF h h.le_succ)
+            (by simpa using hF (h + 1) le_rfl)).projectiveDeterminantCongr u) := by
   simp [detLineRefine, detLineRefineSucc]
 
-/-- If the steps of `F` are the steps `0 = s 0 ≤ s 1 ≤ ⋯` of `G`, the determinant line of the
-first `h` steps of `F` is that of the first `s h` steps of `G`. -/
-noncomputable def detLineRefineOfEqZero (hs : Monotone s) (hF : ∀ i, F.N i = G.N (s i))
-    (h₀ : s 0 = 0) (h : ℕ) : F.detLine h ≃ₗ[A ⧸ I] G.detLine (s h) :=
+/-- If the first `h` steps of `F` are the steps `0 = s 0 ≤ s 1 ≤ ⋯ ≤ s h` of `G`, the determinant
+line of the first `h` steps of `F` is that of the first `s h` steps of `G`. -/
+noncomputable def detLineRefineOfEqZero {h : ℕ} (hs : ∀ i < h, s i ≤ s (i + 1))
+    (hF : ∀ i ≤ h, F.N i = G.N (s i)) (h₀ : s 0 = 0) : F.detLine h ≃ₗ[A ⧸ I] G.detLine (s h) :=
   haveI : IsEmpty (Fin (s 0)) := by rw [h₀]; infer_instance
   (TensorProduct.lid (A ⧸ I) _).symm ≪≫ₗ
-    (PiTensorProduct.isEmptyEquiv (Fin (s 0))).symm.rTensor _ ≪≫ₗ detLineRefine hs hF h
+    (PiTensorProduct.isEmptyEquiv (Fin (s 0))).symm.rTensor _ ≪≫ₗ detLineRefine hs hF
 
 /-- `Ideal.Filtration.detLineRefineOfEqZero` is `Ideal.Filtration.detLineRefine` applied to the
 empty tensor in the line of the first `s 0 = 0` steps of `G`. -/
 @[simp]
-theorem detLineRefineOfEqZero_apply (hs : Monotone s) (hF : ∀ i, F.N i = G.N (s i))
-    (h₀ : s 0 = 0) (h : ℕ) (x : F.detLine h) :
+theorem detLineRefineOfEqZero_apply {h : ℕ} (hs : ∀ i < h, s i ≤ s (i + 1))
+    (hF : ∀ i ≤ h, F.N i = G.N (s i)) (h₀ : s 0 = 0) (x : F.detLine h) :
     haveI : IsEmpty (Fin (s 0)) := by rw [h₀]; infer_instance
-    detLineRefineOfEqZero hs hF h₀ h x =
-      detLineRefine hs hF h (PiTensorProduct.tprod (A ⧸ I) isEmptyElim ⊗ₜ x) := by
+    detLineRefineOfEqZero hs hF h₀ x =
+      detLineRefine hs hF (PiTensorProduct.tprod (A ⧸ I) isEmptyElim ⊗ₜ x) := by
   simp [detLineRefineOfEqZero]
 
 /-- **Independence of the filtration.** If `F` and `G` start at the same submodule `N 0` and reach
@@ -365,7 +441,8 @@ noncomputable def detLineEquivOfSmulLe {h k : ℕ} (h₀ : F.N 0 = G.N 0) (hk : 
   haveI := projective_reducedSubquotient hI
   haveI := projective_reducedSubquotient hI'
   detLineEquivDetSubquotient hI ≪≫ₗ
-    (reducedSubquotientCongr F G h₀ hk).projectiveDeterminantCongr ≪≫ₗ
+    (reducedSubquotientCongr F G (.refl A M) (by simpa using h₀)
+      (by simpa using hk)).projectiveDeterminantCongr ≪≫ₗ
     (detLineEquivDetSubquotient hI').symm
 
 /-- `Ideal.Filtration.detLineEquivOfSmulLe` reads an element of the line of `F` in the determinant
@@ -378,9 +455,47 @@ theorem detLineEquivOfSmulLe_apply {h k : ℕ} (h₀ : F.N 0 = G.N 0) (hk : F.N 
     haveI := projective_reducedSubquotient hI'
     detLineEquivOfSmulLe h₀ hk hI x =
       detLineExtend k.zero_le hI' (PiTensorProduct.tprod (A ⧸ I) isEmptyElim ⊗ₜ
-        (reducedSubquotientCongr F G h₀ hk).projectiveDeterminantCongr
-          (detLineEquivDetSubquotient hI x)) := by
+        (reducedSubquotientCongr F G (.refl A M) (by simpa using h₀)
+          (by simpa using hk)).projectiveDeterminantCongr
+            (detLineEquivDetSubquotient hI x)) := by
   simp [detLineEquivOfSmulLe]
+
+/-- The comparison of the determinant line of a filtration with itself is the identity. -/
+@[simp]
+theorem detLineEquivOfSmulLe_refl {h : ℕ} (hI : I • F.N 0 ≤ F.N h) :
+    detLineEquivOfSmulLe (F := F) (G := F) rfl rfl hI = .refl (A ⧸ I) (F.detLine h) := by
+  simp [detLineEquivOfSmulLe]
+
+/-- The inverse of the comparison of the determinant lines of `F` and `G` is the comparison of those
+of `G` and `F`. -/
+@[simp]
+theorem detLineEquivOfSmulLe_symm {h k : ℕ} (h₀ : F.N 0 = G.N 0) (hk : F.N h = G.N k)
+    (hI : I • F.N 0 ≤ F.N h) :
+    (detLineEquivOfSmulLe h₀ hk hI).symm =
+      detLineEquivOfSmulLe h₀.symm hk.symm (by rwa [← h₀, ← hk]) := by
+  ext x
+  simp [detLineEquivOfSmulLe]
+
+/-- **The cocycle condition**: the comparisons of the determinant lines of three filtrations with
+the same ends compose. -/
+theorem detLineEquivOfSmulLe_trans {H : I.Filtration M} [H.HasFiniteProjectiveGradedPieces]
+    {h k l : ℕ} (h₀ : F.N 0 = G.N 0) (hk : F.N h = G.N k) (h₀' : G.N 0 = H.N 0)
+    (hl : G.N k = H.N l) (hI : I • F.N 0 ≤ F.N h) :
+    detLineEquivOfSmulLe h₀ hk hI ≪≫ₗ
+        detLineEquivOfSmulLe h₀' hl (by rwa [← h₀, ← hk]) =
+      detLineEquivOfSmulLe (h₀.trans h₀') (hk.trans hl) hI := by
+  have := projective_reducedSubquotient hI
+  have := projective_reducedSubquotient (F := G) (a := 0) (b := k) (by rwa [← h₀, ← hk])
+  have := projective_reducedSubquotient (F := H) (a := 0) (b := l)
+    (by rwa [← h₀', ← hl, ← h₀, ← hk])
+  -- The two steps through the determinant of `N 0 / N k` of `G` cancel.
+  have h := reducedSubquotientCongr_trans (F := F) (G := G) (H := H) (.refl A M) (.refl A M)
+    (by simpa using h₀) (by simpa using hk) (by simpa using h₀') (by simpa using hl)
+  ext x
+  have hx := LinearEquiv.congr_fun (congrArg LinearEquiv.projectiveDeterminantCongr h)
+    (detLineEquivDetSubquotient hI x)
+  rw [LinearEquiv.projectiveDeterminantCongr_trans, LinearEquiv.trans_apply] at hx
+  simp [detLineEquivOfSmulLe, hx]
 
 end Refinement
 
@@ -388,38 +503,93 @@ end Refinement
 
 section BaseChange
 
-variable {A' : Type*} [CommRing A'] [Algebra A A']
-  {G : (I.map (algebraMap A A')).Filtration (A' ⊗[A] M)} [G.HasFiniteProjectiveGradedPieces]
+variable {A' : Type*} [CommRing A'] [Algebra A A'] {J : Ideal A'} [Algebra (A ⧸ I) (A' ⧸ J)]
+  [IsScalarTower A (A ⧸ I) (A' ⧸ J)] {M' : Type*} [AddCommGroup M'] [Module A' M']
+  {G : J.Filtration M'} [G.HasFiniteProjectiveGradedPieces] (e : A' ⊗[A] M ≃ₗ[A'] M') {h : ℕ}
 
-/-- **The determinant line commutes with base change.** Let `G` be the filtration of `A' ⊗[A] M`
-by the `A'`-spans of the steps of `F`, and let `A' ⊗[A] N i → A' ⊗[A] M` be injective for `i < h`.
-Then the determinant line of `h` steps of `G` is the base change along `A ⧸ I → A' ⧸ I A'` of that
-of `F`. -/
-noncomputable def detLineBaseChangeEquiv (hG : ∀ i, G.N i = (F.N i).baseChange A') (h : ℕ)
+/-- **The determinant line commutes with base change.** Let `J` be an ideal of an `A`-algebra `A'`
+such that `A' ⧸ J` is an algebra over `A ⧸ I`, for instance `J = I A'`. Let `G` be a filtration of
+`M' ≃ A' ⊗[A] M` whose steps up to step `h` are the `A'`-spans of the steps of `F`, and let
+`A' ⊗[A] N i → A' ⊗[A] M` be injective for `i < h`. Then the determinant line of `h` steps of `G` is
+the base change along `A ⧸ I → A' ⧸ J` of that of `F`. -/
+noncomputable def detLineBaseChangeEquiv
+    (hG : ∀ i ≤ h, ((F.N i).baseChange A').map e.toLinearMap = G.N i)
     (hinj : ∀ i < h, Function.Injective ((F.N i).subtype.lTensor A')) :
-    (A' ⧸ I.map (algebraMap A A')) ⊗[A ⧸ I] F.detLine h ≃ₗ[A' ⧸ I.map (algebraMap A A')]
-      G.detLine h :=
-  PiTensorProduct.baseChangeEquiv (A ⧸ I) (A' ⧸ I.map (algebraMap A A')) _ ≪≫ₗ
+    (A' ⧸ J) ⊗[A ⧸ I] F.detLine h ≃ₗ[A' ⧸ J] G.detLine h :=
+  PiTensorProduct.baseChangeEquiv (A ⧸ I) (A' ⧸ J) _ ≪≫ₗ
     PiTensorProduct.congr fun i : Fin h ↦
-      projectiveDeterminantBaseChangeEquiv (A ⧸ I) (F.ReducedSubquotient i (i + 1))
-          (A' ⧸ I.map (algebraMap A A')) ≪≫ₗ
-        (reducedSubquotientSuccBaseChangeEquiv (hinj i i.isLt) (hG i)
-          (hG (i + 1))).projectiveDeterminantCongr
+      projectiveDeterminantBaseChangeEquiv (A ⧸ I) (F.ReducedSubquotient i (i + 1)) (A' ⧸ J) ≪≫ₗ
+        (reducedSubquotientBaseChangeEquiv e (hinj i i.isLt) (hG i i.isLt.le)
+          (hG (i + 1) i.isLt)).projectiveDeterminantCongr
 
 /-- The base change isomorphism of determinant lines on pure tensors: factorwise, it is the base
 change of determinants followed by the comparison of graded pieces. -/
 @[simp]
-theorem detLineBaseChangeEquiv_tmul_tprod (hG : ∀ i, G.N i = (F.N i).baseChange A') (h : ℕ)
-    (hinj : ∀ i < h, Function.Injective ((F.N i).subtype.lTensor A'))
-    (a : A' ⧸ I.map (algebraMap A A'))
+theorem detLineBaseChangeEquiv_tmul_tprod
+    (hG : ∀ i ≤ h, ((F.N i).baseChange A').map e.toLinearMap = G.N i)
+    (hinj : ∀ i < h, Function.Injective ((F.N i).subtype.lTensor A')) (a : A' ⧸ J)
     (x : ∀ i : Fin h, projectiveDeterminant (A ⧸ I) (F.ReducedSubquotient i (i + 1))) :
-    detLineBaseChangeEquiv hG h hinj (a ⊗ₜ PiTensorProduct.tprod (A ⧸ I) x) =
-      a • PiTensorProduct.tprod (A' ⧸ I.map (algebraMap A A')) fun i : Fin h ↦
-        (reducedSubquotientSuccBaseChangeEquiv (hinj i i.isLt) (hG i)
-          (hG (i + 1))).projectiveDeterminantCongr
-            (projectiveDeterminantBaseChangeEquiv (A ⧸ I) (F.ReducedSubquotient i (i + 1))
-              (A' ⧸ I.map (algebraMap A A')) (1 ⊗ₜ x i)) := by
+    detLineBaseChangeEquiv e hG hinj (a ⊗ₜ PiTensorProduct.tprod (A ⧸ I) x) =
+      a • PiTensorProduct.tprod (A' ⧸ J) fun i : Fin h ↦
+        (reducedSubquotientBaseChangeEquiv e (hinj i i.isLt) (hG i i.isLt.le)
+          (hG (i + 1) i.isLt)).projectiveDeterminantCongr
+            (projectiveDeterminantBaseChangeEquiv (A ⧸ I) (F.ReducedSubquotient i (i + 1)) (A' ⧸ J)
+              (1 ⊗ₜ x i)) := by
   simp [detLineBaseChangeEquiv]
+
+/-- **Base change of the determinant line along a tower** `A → A' → B`: if the isomorphisms
+`e : A' ⊗[A] M ≃ M'`, `e' : B ⊗[A'] M' ≃ M''` and `e'' : B ⊗[A] M ≃ M''` satisfy
+`e' (1 ⊗ e (1 ⊗ x)) = e'' (1 ⊗ x)`, the iterated base change is the base change to `B`. -/
+theorem detLineBaseChangeEquiv_trans {B : Type*} [CommRing B] [Algebra A B] [Algebra A' B]
+    [IsScalarTower A A' B] {K : Ideal B} [Algebra (A ⧸ I) (B ⧸ K)]
+    [IsScalarTower A (A ⧸ I) (B ⧸ K)] [Algebra (A' ⧸ J) (B ⧸ K)]
+    [IsScalarTower A' (A' ⧸ J) (B ⧸ K)] {M'' : Type*} [AddCommGroup M''] [Module B M'']
+    {H : K.Filtration M''} [H.HasFiniteProjectiveGradedPieces] (e' : B ⊗[A'] M' ≃ₗ[B] M'')
+    (e'' : B ⊗[A] M ≃ₗ[B] M'') (he : ∀ x, e' (1 ⊗ₜ e (1 ⊗ₜ x)) = e'' (1 ⊗ₜ x))
+    (hG : ∀ i ≤ h, ((F.N i).baseChange A').map e.toLinearMap = G.N i)
+    (hinj : ∀ i < h, Function.Injective ((F.N i).subtype.lTensor A'))
+    (hH : ∀ i ≤ h, ((G.N i).baseChange B).map e'.toLinearMap = H.N i)
+    (hinj' : ∀ i < h, Function.Injective ((G.N i).subtype.lTensor B)) (r : B ⧸ K)
+    (x : F.detLine h) :
+    detLineBaseChangeEquiv e' hH hinj' (r ⊗ₜ detLineBaseChangeEquiv e hG hinj (1 ⊗ₜ x)) =
+      detLineBaseChangeEquiv e''
+        (fun i hi ↦ by
+          rw [← hH i hi, ← hG i hi]
+          exact (Submodule.map_baseChange_baseChange _ _ _ he _).symm)
+        (fun i hi ↦ Submodule.lTensor_subtype_injective_of_baseChange e (hinj i hi)
+          (by rw [hG i hi.le]; exact hinj' i hi))
+        (r ⊗ₜ x) := by
+  have : IsScalarTower (A ⧸ I) (A' ⧸ J) (B ⧸ K) := by
+    refine .of_algebraMap_eq fun a ↦ ?_
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
+    simp only [← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+    rw [IsScalarTower.algebraMap_apply A A' (A' ⧸ J), ← IsScalarTower.algebraMap_apply A' (A' ⧸ J),
+      ← IsScalarTower.algebraMap_apply]
+  induction x using PiTensorProduct.induction_on with
+  | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
+  | smul_tprod c x =>
+    simp only [← smul_tmul, detLineBaseChangeEquiv_tmul_tprod, smul_assoc, one_smul]
+    exact congrArg (c • r • PiTensorProduct.tprod (B ⧸ K) ·) <| funext fun i ↦
+      projectiveDeterminantCongr_baseChangeEquiv_trans _ _ _ (fun m ↦
+        reducedSubquotientBaseChangeEquiv_trans e e' e'' he _ _ _ _ _ _ 1 m) (x i)
+
+/-- **Base change of the determinant line along the identity** of `A` is transport along
+`f : M ≃ M'`, if `e : A ⊗[A] M ≃ M'` sends `1 ⊗ x` to `f x`. -/
+theorem detLineBaseChangeEquiv_self {M' : Type*} [AddCommGroup M'] [Module A M']
+    {G : I.Filtration M'} [G.HasFiniteProjectiveGradedPieces] (e : A ⊗[A] M ≃ₗ[A] M')
+    (f : M ≃ₗ[A] M') (he : ∀ x, e (1 ⊗ₜ x) = f x)
+    (hG : ∀ i ≤ h, (F.N i).map f.toLinearMap = G.N i) (r : A ⧸ I) (x : F.detLine h) :
+    detLineBaseChangeEquiv e (fun i hi ↦ (Submodule.map_baseChange_self _ _ he _).trans (hG i hi))
+        (fun i _ ↦ Module.Flat.lTensor_preserves_injective_linearMap _ (F.N i).injective_subtype)
+        (r ⊗ₜ x) = r • detLineCongr f hG x := by
+  induction x using PiTensorProduct.induction_on with
+  | add x y hx hy => simp only [tmul_add, map_add, smul_add, hx, hy]
+  | smul_tprod c x =>
+    rw [← smul_tmul, detLineBaseChangeEquiv_tmul_tprod, map_smul, detLineCongr_tprod, smul_comm r,
+      smul_assoc]
+    exact congrArg (c • r • PiTensorProduct.tprod (A ⧸ I) ·) <| funext fun i ↦
+      projectiveDeterminantCongr_baseChangeEquiv_self _ _
+        (reducedSubquotientBaseChangeEquiv_self e f he _ _) (x i)
 
 end BaseChange
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 public import TauCeti.RingTheory.Filtration.DeterminantLine
+public import TauCeti.RingTheory.Ideal.TensorProduct
 
 /-!
 # The determinant line of a Demazure filtration
@@ -29,7 +30,8 @@ graded pieces of the quotient `W(R)ⁿ ⧸ Λ`; the opposite convention, which m
 `W(R)ⁿ`, gives the inverse line. This file proves two facts about how the line varies.
 
 * The line commutes with every base change `A → A'` along which Demazure filtrations base change
-  (`Ideal.DemazureFiltration.detLineBaseChangeEquiv`).
+  (`Ideal.DemazureFiltration.detLineBaseChangeEquiv`), and with the base change of filtrations of
+  `A' ⊗[A] M` along algebra maps `A' → B` (`Ideal.DemazureFiltration.detLineMapEquiv`).
 * Over a point where `I` kills `M`, the line does not depend on the filtration, nor on its type
   (`Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot`). For general `M`, the line of a
   filtration can be compared with that of a refinement by `Ideal.Filtration.detLineRefine`.
@@ -45,7 +47,21 @@ graded pieces of the quotient `W(R)ⁿ ⧸ Λ`; the opposite convention, which m
   the determinant of the only graded piece.
 * `Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot`: independence of the filtration when
   `I • M = 0`.
+* `Ideal.DemazureFiltration.detLineCongr`: transport along an isomorphism of modules.
 * `Ideal.DemazureFiltration.detLineBaseChangeEquiv`: base change of the determinant line.
+* `Ideal.DemazureFiltration.detLineMapEquiv`: base change of the determinant line of a filtration of
+  `A' ⊗[A] M` along an algebra map `A' → B`.
+
+## Main results
+
+* `Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot_refl`,
+  `Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot_symm`,
+  `Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot_trans`: the comparisons of determinant lines
+  where `I • M = 0` satisfy the cocycle condition.
+* `Ideal.DemazureFiltration.detLineMapEquiv_self`, `Ideal.DemazureFiltration.detLineMapEquiv_trans`,
+  `Ideal.DemazureFiltration.detLineMapEquiv_detLineBaseChangeEquiv`: functoriality of base change of
+  the determinant line, over `Ideal.DemazureFiltration.map_id`,
+  `Ideal.DemazureFiltration.map_comp` and `Ideal.DemazureFiltration.map_baseChange`.
 
 ## References
 
@@ -136,6 +152,41 @@ theorem detLineEquivOfSmulTopEqBot_apply (hI : I • (⊤ : Submodule A M) = ⊥
         (F.N_sup_eq_bot.trans G.N_sup_eq_bot.symm) (by rw [F.N_zero, hI]; exact bot_le) x :=
   (rfl)
 
+/-- The comparison of the determinant line of a Demazure filtration with itself is the identity. -/
+@[simp]
+theorem detLineEquivOfSmulTopEqBot_refl (hI : I • (⊤ : Submodule A M) = ⊥) :
+    F.detLineEquivOfSmulTopEqBot F hI = .refl (A ⧸ I) F.detLine :=
+  Filtration.detLineEquivOfSmulLe_refl _
+
+/-- The inverse of the comparison of the determinant lines of `F` and `G` is the comparison of those
+of `G` and `F`. -/
+@[simp]
+theorem detLineEquivOfSmulTopEqBot_symm (hI : I • (⊤ : Submodule A M) = ⊥) :
+    (F.detLineEquivOfSmulTopEqBot G hI).symm = G.detLineEquivOfSmulTopEqBot F hI :=
+  Filtration.detLineEquivOfSmulLe_symm _ _ _
+
+/-- **The cocycle condition**: the comparisons of the determinant lines of three Demazure
+filtrations of a module killed by `I` compose. -/
+theorem detLineEquivOfSmulTopEqBot_trans {ξ : Type*} [Fintype ξ] {ρ : ξ → ℕ}
+    (H : I.DemazureFiltration ρ M) (hI : I • (⊤ : Submodule A M) = ⊥) :
+    F.detLineEquivOfSmulTopEqBot G hI ≪≫ₗ G.detLineEquivOfSmulTopEqBot H hI =
+      F.detLineEquivOfSmulTopEqBot H hI :=
+  Filtration.detLineEquivOfSmulLe_trans _ _ _ _ _
+
+/-- An isomorphism `e : M ≃ M'` identifies the determinant line of `F` with that of its transport
+`Ideal.DemazureFiltration.congr rfl e F` to `M'`. -/
+noncomputable def detLineCongr {M' : Type*} [AddCommGroup M'] [Module A M'] (e : M ≃ₗ[A] M') :
+    F.detLine ≃ₗ[A ⧸ I] (congr rfl e F).detLine :=
+  Filtration.detLineCongr e fun i _ ↦ (congr_N rfl e F i).symm
+
+/-- `Ideal.DemazureFiltration.detLineCongr` is `Ideal.Filtration.detLineCongr` for the steps below
+the largest part of `μ`. -/
+@[simp]
+theorem detLineCongr_apply {M' : Type*} [AddCommGroup M'] [Module A M'] (e : M ≃ₗ[A] M')
+    (x : F.detLine) :
+    F.detLineCongr e x = Filtration.detLineCongr e (fun i _ ↦ (congr_N rfl e F i).symm) x :=
+  (rfl)
+
 /-! ### Base change -/
 
 section BaseChange
@@ -148,18 +199,102 @@ variable (A') in
 noncomputable def detLineBaseChangeEquiv :
     (A' ⧸ I.map (algebraMap A A')) ⊗[A ⧸ I] F.detLine ≃ₗ[A' ⧸ I.map (algebraMap A A')]
       (F.baseChange A' hI).detLine :=
-  Filtration.detLineBaseChangeEquiv (F.baseChange_N hI) _ fun i _ ↦
-    F.lTensor_subtype_N_injective hI i
+  Filtration.detLineBaseChangeEquiv (.refl A' (A' ⊗[A] M))
+    (fun i _ ↦ by simp)
+    fun i _ ↦ F.lTensor_subtype_N_injective hI i
 
 /-- `Ideal.DemazureFiltration.detLineBaseChangeEquiv` is `Ideal.Filtration.detLineBaseChangeEquiv`
 for the steps below the largest part of `μ`. -/
 @[simp]
 theorem detLineBaseChangeEquiv_apply (x : (A' ⧸ I.map (algebraMap A A')) ⊗[A ⧸ I] F.detLine) :
     F.detLineBaseChangeEquiv A' hI x =
-      Filtration.detLineBaseChangeEquiv (F.baseChange_N hI) _
+      Filtration.detLineBaseChangeEquiv (.refl A' (A' ⊗[A] M))
+        (fun i _ ↦ by simp)
         (fun i _ ↦ F.lTensor_subtype_N_injective hI i) x :=
   (rfl)
 
 end BaseChange
+
+section Map
+
+variable {A' B : Type*} [CommRing A'] [Algebra A A'] [CommRing B] [Algebra A B] [Algebra A' B]
+  [IsScalarTower A A' B] [Algebra (A' ⧸ I.map (algebraMap A A')) (B ⧸ I.map (algebraMap A B))]
+  [IsScalarTower A' (A' ⧸ I.map (algebraMap A A')) (B ⧸ I.map (algebraMap A B))]
+  {G : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M)}
+  {H : (I.map (algebraMap A B)).DemazureFiltration μ (B ⊗[A] M)}
+  (hB : Injective (I.subtype.lTensor B)) (hH : G.map (IsScalarTower.toAlgHom A A' B) hB = H)
+
+/-- **The determinant line commutes with base change between algebras.** For a Demazure filtration
+`G` of `A' ⊗[A] M` and an algebra `B` over `A'`, the determinant line of the base change `H` of `G`
+to `B ⊗[A] M` is the base change along `A' ⧸ I A' → B ⧸ I B` of the determinant line of `G`. For an
+algebra map `φ : A' →ₐ[A] B`, this applies to `H = G.map φ hB` with the algebra structures given by
+`φ` and by the map it induces on the quotients. -/
+noncomputable def detLineMapEquiv :
+    (B ⧸ I.map (algebraMap A B)) ⊗[A' ⧸ I.map (algebraMap A A')] G.detLine
+      ≃ₗ[B ⧸ I.map (algebraMap A B)] H.detLine :=
+  Filtration.detLineBaseChangeEquiv (AlgebraTensorModule.cancelBaseChange A A' B B M)
+    (fun i _ ↦ by rw [map_cancelBaseChange_baseChange_N hB G i, hH]) fun i _ ↦
+      G.lTensor_subtype_N_injective
+        (Ideal.map_subtype_lTensor_injective_of_subtype_lTensor_injective hB) i
+
+/-- `Ideal.DemazureFiltration.detLineMapEquiv` is `Ideal.Filtration.detLineBaseChangeEquiv` for the
+isomorphism `B ⊗[A'] (A' ⊗[A] M) ≃ B ⊗[A] M` and the steps below the largest part of `μ`. -/
+@[simp]
+theorem detLineMapEquiv_apply
+    (x : (B ⧸ I.map (algebraMap A B)) ⊗[A' ⧸ I.map (algebraMap A A')] G.detLine) :
+    detLineMapEquiv hB hH x =
+      Filtration.detLineBaseChangeEquiv (AlgebraTensorModule.cancelBaseChange A A' B B M)
+        (fun i _ ↦ by rw [map_cancelBaseChange_baseChange_N hB G i, hH])
+        (fun i _ ↦ G.lTensor_subtype_N_injective
+          (Ideal.map_subtype_lTensor_injective_of_subtype_lTensor_injective hB) i) x :=
+  (rfl)
+
+/-- Base change of the determinant line of `G` along the identity of `A'` is the identity, by
+`Ideal.DemazureFiltration.map_id`. -/
+theorem detLineMapEquiv_self (hA' : Injective (I.subtype.lTensor A'))
+    (r : A' ⧸ I.map (algebraMap A A')) (x : G.detLine) :
+    detLineMapEquiv hA' ((congrArg (G.map · hA') (AlgHom.ext fun x ↦ by simp)).trans (G.map_id hA'))
+      (r ⊗ₜ x) = r • x := by
+  have he (x : A' ⊗[A] M) : AlgebraTensorModule.cancelBaseChange A A' A' A' M (1 ⊗ₜ x) =
+      LinearEquiv.refl A' _ x := by
+    induction x using TensorProduct.inductionOn with
+    | tmul a m => simp
+    | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
+  rw [detLineMapEquiv_apply, Filtration.detLineBaseChangeEquiv_self _ (.refl A' _) he
+    (fun i _ ↦ by simp), Filtration.detLineCongr_refl, LinearEquiv.refl_apply]
+
+/-- **Base change of the determinant line along a composite** `A' → B → C` is the iterated base
+change, by `Ideal.DemazureFiltration.map_comp`. -/
+theorem detLineMapEquiv_trans {C : Type*} [CommRing C] [Algebra A C] [Algebra A' C] [Algebra B C]
+    [IsScalarTower A A' C] [IsScalarTower A B C] [IsScalarTower A' B C]
+    [Algebra (A' ⧸ I.map (algebraMap A A')) (C ⧸ I.map (algebraMap A C))]
+    [IsScalarTower A' (A' ⧸ I.map (algebraMap A A')) (C ⧸ I.map (algebraMap A C))]
+    [Algebra (B ⧸ I.map (algebraMap A B)) (C ⧸ I.map (algebraMap A C))]
+    [IsScalarTower B (B ⧸ I.map (algebraMap A B)) (C ⧸ I.map (algebraMap A C))]
+    {L : (I.map (algebraMap A C)).DemazureFiltration μ (C ⊗[A] M)}
+    (hC : Injective (I.subtype.lTensor C)) (hL : H.map (IsScalarTower.toAlgHom A B C) hC = L)
+    (r : C ⧸ I.map (algebraMap A C)) (x : G.detLine) :
+    detLineMapEquiv hC hL (r ⊗ₜ detLineMapEquiv hB hH (1 ⊗ₜ x)) =
+      detLineMapEquiv (G := G) hC (by
+        rw [← hL, ← hH, ← map_comp]
+        exact congrArg (G.map · hC) (AlgHom.ext fun x ↦ by simp [← IsScalarTower.algebraMap_apply]))
+        (r ⊗ₜ x) := by
+  rw [detLineMapEquiv_apply, detLineMapEquiv_apply, detLineMapEquiv_apply]
+  refine Filtration.detLineBaseChangeEquiv_trans _ _ _ (fun x ↦ ?_) _ _ _ _ r x
+  induction x using TensorProduct.inductionOn with
+  | tmul a m => simp [Algebra.smul_def, ← IsScalarTower.algebraMap_apply]
+  | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
+
+/-- Base changing the determinant line of `F` to `A'` and then to `B` is base changing it to `B`, by
+`Ideal.DemazureFiltration.map_baseChange`. -/
+theorem detLineMapEquiv_detLineBaseChangeEquiv (hA' : Injective (I.subtype.lTensor A'))
+    (r : B ⧸ I.map (algebraMap A B)) (x : F.detLine) :
+    detLineMapEquiv hB (F.map_baseChange _ hB hA')
+        (r ⊗ₜ F.detLineBaseChangeEquiv A' hA' (1 ⊗ₜ x)) =
+      F.detLineBaseChangeEquiv B hB (r ⊗ₜ x) := by
+  rw [detLineMapEquiv_apply, detLineBaseChangeEquiv_apply, detLineBaseChangeEquiv_apply]
+  exact Filtration.detLineBaseChangeEquiv_trans _ _ _ (fun x ↦ by simp) _ _ _ _ r x
+
+end Map
 
 end Ideal.DemazureFiltration

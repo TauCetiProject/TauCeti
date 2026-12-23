@@ -15,6 +15,9 @@ modules, even for nonflat scalar extensions. It intertwines the determinant maps
 linear maps between modules of equal local rank (`LinearMap.projectiveDeterminantMap_baseChange`).
 In particular one can test the action on the line after localization. The scalar on the line
 agrees with `LinearMap.projectiveDet`, defined via a free complement, even when the rank varies.
+The comparison is compatible with base change along towers of algebras
+(`TauCeti.projectiveDeterminantCongr_baseChangeEquiv_trans`) and along the identity
+(`TauCeti.projectiveDeterminantCongr_baseChangeEquiv_self`).
 
 The construction uses `ExteriorAlgebra.baseChangeEquiv` and the rank decomposition of
 `TauCeti.projectiveDeterminant`. See also the Stacks Project, Tag 0FJ9.
@@ -88,6 +91,38 @@ theorem _root_.LinearMap.projectiveDeterminantMap_baseChange {N : Type*} [AddCom
     simp [ExteriorAlgebra.map_baseChange_baseChangeEquiv]
 
 end BaseChange
+
+section Tower
+
+variable {A B N P : Type*} [CommRing A] [Algebra R A] [AddCommGroup N] [Module A N]
+  [Module.Finite A N] [Module.Projective A N] [CommRing B] [Algebra R B] [Algebra A B]
+  [IsScalarTower R A B] [AddCommGroup P] [Module B P] [Module.Finite B P] [Module.Projective B P]
+
+/-- **Base change of determinant lines along a tower** `R → A → B`: if `f : A ⊗[R] M ≃ N`,
+`g : B ⊗[A] N ≃ P` and `k : B ⊗[R] M ≃ P` satisfy `g (1 ⊗ f (1 ⊗ m)) = k (1 ⊗ m)`, the same holds
+for the isomorphisms of determinants they induce. -/
+theorem projectiveDeterminantCongr_baseChangeEquiv_trans (f : A ⊗[R] M ≃ₗ[A] N)
+    (g : B ⊗[A] N ≃ₗ[B] P) (k : B ⊗[R] M ≃ₗ[B] P) (h : ∀ m, g (1 ⊗ₜ f (1 ⊗ₜ m)) = k (1 ⊗ₜ m))
+    (x : projectiveDeterminant R M) :
+    g.projectiveDeterminantCongr (projectiveDeterminantBaseChangeEquiv A N B
+        (1 ⊗ₜ f.projectiveDeterminantCongr (projectiveDeterminantBaseChangeEquiv R M A
+          (1 ⊗ₜ x)))) =
+      k.projectiveDeterminantCongr (projectiveDeterminantBaseChangeEquiv R M B (1 ⊗ₜ x)) := by
+  refine Subtype.ext ?_
+  simpa using ExteriorAlgebra.map_baseChangeEquiv_trans f.toLinearMap g.toLinearMap k.toLinearMap
+    h x
+
+end Tower
+
+/-- **Base change of determinant lines along the identity**: if `f : R ⊗[R] M ≃ N` sends `1 ⊗ m` to
+`g m`, the same holds for the isomorphisms of determinants they induce. -/
+theorem projectiveDeterminantCongr_baseChangeEquiv_self {N : Type*} [AddCommGroup N] [Module R N]
+    [Module.Finite R N] [Module.Projective R N] (f : R ⊗[R] M ≃ₗ[R] N) (g : M ≃ₗ[R] N)
+    (h : ∀ m, f (1 ⊗ₜ m) = g m) (x : projectiveDeterminant R M) :
+    f.projectiveDeterminantCongr (projectiveDeterminantBaseChangeEquiv R M R (1 ⊗ₜ x)) =
+      g.projectiveDeterminantCongr x := by
+  refine Subtype.ext ?_
+  simpa using ExteriorAlgebra.map_baseChangeEquiv_self f.toLinearMap g.toLinearMap h x
 
 /-- An endomorphism acts on the determinant submodule of the exterior algebra by its
 projective determinant, including over disconnected rings. -/

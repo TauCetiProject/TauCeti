@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Scalar extension of images, products and powers of submodules
@@ -49,6 +50,9 @@ image of `s` (`Submodule.span_rTensor_image_span`). In particular, if a family `
 `R`, then the tensors `1 ⊗ X i` span `A ⊗[R] M` over `A` (`TauCeti.span_one_tmul_eq_top`), and
 consequently any `B`-linear map into `B ⊗[F] V` whose range contains every `1 ⊗ v` is surjective
 (`LinearMap.surjective_of_one_tmul_mem_range`).
+
+Along a tower of algebras, a submodule stays embedded after scalar extension if it does so in both
+steps (`Submodule.lTensor_subtype_injective_of_baseChange`).
 
 Tensor injectivity of a submodule descends along a surjection under a kernel condition.
 Tensor-kernel elements lift through a smaller submodule if the quotient image inclusion
@@ -373,6 +377,31 @@ theorem baseChangeEquivOfInjective_apply (p : Submodule R M)
   LinearEquiv.ofBijective_apply _ y
 
 end EquivOfInjective
+
+section Tower
+
+variable {R A B M M' : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+  [Algebra A B] [IsScalarTower R A B] [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module A M']
+
+/-- **A submodule stays embedded along a tower** `R → A → B`: if `A ⊗[R] N → A ⊗[R] M ≃ M'` is
+injective, and tensoring its image with `B` over `A` is too, then `B ⊗[R] N → B ⊗[R] M` is
+injective. -/
+theorem lTensor_subtype_injective_of_baseChange (e : A ⊗[R] M ≃ₗ[A] M') {N : Submodule R M}
+    (hN : Function.Injective (N.subtype.lTensor A))
+    (hN' : Function.Injective (((N.baseChange A).map e.toLinearMap).subtype.lTensor B)) :
+    Function.Injective (N.subtype.lTensor B) := by
+  let u := N.baseChangeEquivOfInjective hN ≪≫ₗ e.submoduleMap (N.baseChange A)
+  have hu : e.toLinearMap ∘ₗ N.subtype.baseChange A =
+      ((N.baseChange A).map e.toLinearMap).subtype ∘ₗ u.toLinearMap := by
+    refine LinearMap.ext_one_tmul fun x ↦ ?_
+    simp [u]
+  rw [← LinearMap.injective_lTensor_baseChange_iff _ A B]
+  refine Function.Injective.of_comp (f := e.toLinearMap.lTensor B) ?_
+  rw [← LinearMap.coe_comp, ← LinearMap.lTensor_comp, hu, LinearMap.lTensor_comp,
+    LinearMap.coe_comp]
+  exact hN'.comp (u.lTensor B).injective
+
+end Tower
 
 end Submodule
 

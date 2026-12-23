@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveShortExact
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.ExteriorPower.ExtensionFiltration
+import TauCeti.RingTheory.Spectrum.Prime.Rank.Exact
 
 /-!
 # Determinants of short exact sequences of finite projective modules
@@ -167,8 +168,7 @@ theorem projectiveDeterminantShortExactEquiv_ofExteriorPower_tmul {n r : ℕ}
     _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun w ↦ Subtype.ext ?_)))
   obtain ⟨z, rfl⟩ := hq.comp_left w
   have hN (p : PrimeSpectrum R) : rankAtStalk (R := R) N p = n + r := by
-    obtain ⟨e, -⟩ := he.exists_linearEquiv_prod_of_projective hf hq
-    rw [rankAtStalk_eq_of_equiv e, rankAtStalk_prod, Pi.add_apply, hM, hP]
+    rw [he.rankAtStalk_eq_add hf hq, Pi.add_apply, hM, hP]
   have hy : ExteriorAlgebra.map q (ExteriorAlgebra.ιMulti R r z) =
       (projectiveDeterminantOfExteriorPower r (_root_.exteriorPower.ιMulti R r (q ∘ z)) :
         ExteriorAlgebra R P) := by
