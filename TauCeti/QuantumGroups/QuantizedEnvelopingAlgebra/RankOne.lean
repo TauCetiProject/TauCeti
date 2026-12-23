@@ -172,7 +172,8 @@ theorem rankOneAlgHom_injective_of_norm_ne_zero {i : ι} (hq : q ≠ 0)
     Function.Injective (rankOneAlgHom D q i) := by
   have : Fact (q ^ D.symmetrizer i ≠ 0) := ⟨pow_ne_zero _ hq⟩
   set b := UqSl2.pbwBasis (q ^ D.symmetrizer i)
-  have hθ := linearIndependent_halfGenerator_pow _ (cartanBraiding_symm D q) i hi
+  have hθ := linearIndependent_halfGenerator_pow _ (cartanBraiding_symm D q) i fun n =>
+    (IsRegular.of_ne_zero (hi n)).left
   have hY : LinearIndependent ℂ fun n : ℤ =>
       AddMonoidAlgebra.single (n • D.simpleTorus i) (1 : ℂ) := by
     simpa [Function.comp_def] using (AddMonoidAlgebra.basis Y ℂ).linearIndependent.comp _
