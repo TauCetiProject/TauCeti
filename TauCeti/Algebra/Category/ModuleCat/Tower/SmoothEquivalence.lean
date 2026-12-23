@@ -364,12 +364,11 @@ def discreteModulesToSmoothRestrictScalarsIso :
         smoothModulesRestrictScalars f (exists_le_comap_of_continuous hg hfg) :=
   letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr
   -- Both composites restrict scalars along `g ∘ ι = ι ∘ f`.
-  NatIso.ofComponents
-    (fun M ↦ ObjectProperty.isoMk _ <|
-      ((ModuleCat.restrictScalarsComp' (toLimRingHom hIr) g _ rfl).symm ≪≫
-        ModuleCat.restrictScalarsComp' f (toLimRingHom hJr) _ (RingHom.ext fun b ↦ by
-          simp only [RingHom.comp_apply, coe_toLimRingHom, hfg])).app M.obj)
-    fun _ ↦ rfl
+  let e := (ModuleCat.restrictScalarsComp' (toLimRingHom hIr) g _ rfl).symm ≪≫
+    ModuleCat.restrictScalarsComp' f (toLimRingHom hJr) _ (RingHom.ext fun b ↦ by
+      simp only [RingHom.comp_apply, coe_toLimRingHom, hfg])
+  NatIso.ofComponents (fun M ↦ ObjectProperty.isoMk _ (e.app M.obj))
+    fun φ ↦ ObjectProperty.hom_ext _ (e.hom.naturality φ.hom)
 
 /-- The comparison of restriction of scalars with extension to the completion is the identity on
 the underlying abelian group. -/
@@ -382,6 +381,8 @@ theorem smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply
     dsimp% ((smoothModulesToDiscreteRestrictScalarsIso hJr hIr f g hg hfg).hom.app M).hom m =
       show M.obj from m :=
   letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr
+  -- By definition the component at `M` is the inverse of `g.restrictScalarsIsoOfAddEquiv` for
+  -- `AddEquiv.refl M.obj`.
   g.restrictScalarsIsoOfAddEquiv_inv_apply _ _ m
 
 /-- The inverse of the comparison of restriction of scalars with extension to the completion is
@@ -394,6 +395,8 @@ theorem smoothModulesToDiscreteRestrictScalarsIso_inv_app_hom_apply :
       dsimp% ((smoothModulesToDiscreteRestrictScalarsIso hJr hIr f g hg hfg).inv.app M).hom m =
         show M.obj from m :=
   letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr
+  -- By definition the inverse component at `M` is `g.restrictScalarsIsoOfAddEquiv` for
+  -- `AddEquiv.refl M.obj`.
   fun _ m ↦ g.restrictScalarsIsoOfAddEquiv_hom_apply _ _ m
 
 /-- The comparison of restriction of scalars with restriction from the completion is the identity
@@ -405,6 +408,9 @@ theorem discreteModulesToSmoothRestrictScalarsIso_hom_app_hom_apply :
       (m : ((discreteModulesToSmooth hIr).obj ((discreteModulesRestrictScalars hg).obj M)).obj),
       dsimp% ((discreteModulesToSmoothRestrictScalarsIso hJr hIr f g hg hfg).hom.app M).hom m =
         show M.obj from m :=
+  -- The component at `M` is a composite of two isomorphisms `ModuleCat.restrictScalarsComp'App`,
+  -- which are identity maps by definition (`ModuleCat.restrictScalarsComp'App_hom_apply`,
+  -- `ModuleCat.restrictScalarsComp'App_inv_apply`).
   fun _ _ ↦ (rfl)
 
 /-- The inverse of the comparison of restriction of scalars with restriction from the completion
@@ -417,6 +423,9 @@ theorem discreteModulesToSmoothRestrictScalarsIso_inv_app_hom_apply :
         ((discreteModulesToSmooth hJr).obj M)).obj),
       dsimp% ((discreteModulesToSmoothRestrictScalarsIso hJr hIr f g hg hfg).inv.app M).hom m =
         show M.obj from m :=
+  -- The component at `M` is a composite of two isomorphisms `ModuleCat.restrictScalarsComp'App`,
+  -- which are identity maps by definition (`ModuleCat.restrictScalarsComp'App_hom_apply`,
+  -- `ModuleCat.restrictScalarsComp'App_inv_apply`).
   fun _ _ ↦ (rfl)
 
 end RestrictScalars

@@ -188,8 +188,8 @@ def leftLinearSmoothModulesToDiscrete :
       ((e c).hom.app M).hom x = x :=
     smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply hJr hJr _ _ _ _ M x
   -- By definition, `c` acts on both categories by restriction of scalars, so the components of
-  -- `e c` have the types of the lineators. The morphisms of `Discrete H` are identities. This leaves
-  -- the laws for associators and unitors, which are identity maps by definition
+  -- `e c` have the types of the lineators. The morphisms of `Discrete H` are identities. This
+  -- leaves the laws for associators and unitors, which are identity maps by definition
   -- (`MonoidHom.restrictScalarsMonoidalLeftAction_actionAssocIso_hom_apply` and its neighbours), as
   -- the lineators are by `μ` and `δ`.
   { μₗ c M := (e c).inv.app M
