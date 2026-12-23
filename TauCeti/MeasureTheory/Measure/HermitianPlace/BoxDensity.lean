@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Submodule.Zeta
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Finite
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.NormFiber
+import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.HyperbolicBasis
 import TauCeti.MeasureTheory.Measure.HermitianPlace.ClassDensity
 
@@ -68,7 +69,8 @@ theorem IsFinitePlace.normFiberMeasure_box_le (h : P.IsFinitePlace O)
   have h_pos : (distribHaarChar A u : ℝ≥0∞) ≠ 0 := by simpa using distribHaarChar_pos.ne'
   have h_mass :=
     hex.choose_spec.isDisintegration_normFiberMeasure.measure_residueClass_le_submoduleZeta h hψ
-      isHermitian_one (K := 1) (m := m) (one_mem O.matrix) (one_mul 1) (by omega) u⁻¹ 0 β
+      isHermitian_one (K := 1) (m := m) (Subring.mem_matrix.1 (one_mem _)) (one_mul 1) (by omega)
+      u⁻¹ 0 β
   rw [h_box]
   refine h_mass.trans_eq ?_
   rw [map_inv, ENNReal.coe_inv distribHaarChar_pos.ne', inv_inv, h_card, pow_succ',
