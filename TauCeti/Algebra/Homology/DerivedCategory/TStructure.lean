@@ -22,6 +22,9 @@ truncation functors act on cohomology and identifies the objects of the heart wi
 
 * An object of `C` placed in degree `n` has no cohomology in the other degrees
   (`DerivedCategory.isZero_homologyFunctor_obj_singleFunctor_obj`).
+* A chain map is an epimorphism on `Hⁿ` exactly when its image in `D(C)` is
+  (`DerivedCategory.epi_homologyFunctor_map_Q_map_iff`). The cone of a morphism of objects `≤ b`
+  which is an epimorphism on `Hᵇ` is `≤ b - 1` (`DerivedCategory.isLE_obj₃_of_epi`).
 * The map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`
   (`DerivedCategory.isIso_homologyFunctor_map_truncLTι_app`), and the map `X ⟶ τ_{≥n} X` induces an
   isomorphism on `Hᵠ` for `n ≤ q` (`DerivedCategory.isIso_homologyFunctor_map_truncGEπ_app`). Both
@@ -78,6 +81,25 @@ lemma isZero_homologyFunctor_obj_singleFunctor_obj (X : C) {n m : ℤ} (h : m �
   obtain h | h := lt_or_gt_of_ne h
   · exact isZero_of_isGE _ n m h
   · exact isZero_of_isLE _ n m h
+
+/-- A chain map is an epimorphism on cohomology in degree `n` exactly when its image in the derived
+category is. -/
+lemma epi_homologyFunctor_map_Q_map_iff {K L : CochainComplex C ℤ} (φ : K ⟶ L) (n : ℤ) :
+    Epi ((homologyFunctor C n).map (Q.map φ)) ↔ Epi (HomologicalComplex.homologyMap φ n) :=
+  (MorphismProperty.epimorphisms C).arrow_mk_iso_iff
+    (Arrow.isoMk ((homologyFunctorFactors C n).app K) ((homologyFunctorFactors C n).app L)
+      (homologyFunctorFactors_hom_naturality φ n).symm)
+
+/-- In a distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` such that `X` and `Y` have cohomology in degrees
+`≤ b` and `X ⟶ Y` is an epimorphism on `Hᵇ`, the cohomology of `Z` lies in degrees `< b`. -/
+lemma isLE_obj₃_of_epi (T : Pretriangulated.Triangle (DerivedCategory C)) (hT : T ∈ distTriang _)
+    {n b : ℤ} (hnb : n + 1 = b) (h₁ : T.obj₁.IsLE b) (h₂ : T.obj₂.IsLE b)
+    (h : Epi ((homologyFunctor C b).map T.mor₁)) : T.obj₃.IsLE n := by
+  refine (isLE_iff _ _).2 fun i hi ↦ (HomologySequence.exact₃ T hT i (i + 1)).isZero_of_both_zeros
+    ?_ ((T.obj₁.isZero_of_isLE b (i + 1) (by lia)).eq_of_tgt _ _)
+  obtain rfl | hi' := eq_or_ne i b
+  · exact (HomologySequence.epi_homologyMap_mor₁_iff T hT i).1 h
+  · exact (T.obj₂.isZero_of_isLE b i (by lia)).eq_of_src _ _
 
 /-- The map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`. -/
 lemma isIso_homologyFunctor_map_truncLTι_app (X : DerivedCategory C) {q n : ℤ} (hqn : q < n) :

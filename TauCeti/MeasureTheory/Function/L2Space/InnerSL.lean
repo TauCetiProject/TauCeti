@@ -12,13 +12,15 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
-# Covector fields of square-integrable functions
+# Covector fields of `Lᵖ` functions
 
-An element `h` of `L²(μ, E)`, for an inner product space `E`, gives the covector field
-`z ↦ ⟪h z, ·⟫`. Since `innerSL` is an isometry, a field `η` almost everywhere equal to it is
-square integrable, with `∫ ‖η‖² = ‖h‖²`
+A function `h` with values in an inner product space `E` gives the covector field `z ↦ ⟪h z, ·⟫`.
+Since `innerSL` is an isometry, the two have the same `Lᵖ` seminorm
+(`MeasureTheory.eLpNorm_innerSL_comp`), and for `h ∈ L²(μ, E)` a field `η` almost everywhere equal
+to `z ↦ ⟪h z, ·⟫` is square integrable, with `∫ ‖η‖² = ‖h‖²`
 (`MeasureTheory.Lp.integral_norm_sq_eq_and_integrable_of_innerSL_ae_eq`). This is how an element
 of `L²` orthogonal to the range of an operator is compared with a regular covector field
 representing it.
@@ -32,6 +34,14 @@ Conversely, a covector field `η` gives the vector field `η♯ = (toDual 𝕜 E
 public section
 
 open scoped ENNReal
+
+/-- The covector field `z ↦ ⟪h z, ·⟫` of a function `h` has the same `Lᵖ` seminorm as `h`. -/
+@[simp]
+theorem MeasureTheory.eLpNorm_innerSL_comp {α 𝕜 E : Type*} [MeasurableSpace α] [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] (h : α → E) (p : ℝ≥0∞) (μ : Measure α) :
+    eLpNorm (fun z ↦ innerSL 𝕜 (h z)) p μ = eLpNorm h p μ := by
+  simp only [← InnerProductSpace.toContinuousLinearMap_toDualMap,
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometry.eLpNorm_comp]
 
 namespace MeasureTheory.Lp
 

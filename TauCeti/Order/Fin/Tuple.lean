@@ -20,6 +20,8 @@ factorizations of monotone tuples through intermediate tuples.
 * `Fin.pi_lex_lt_snoc_snoc`: the `Fin.snoc` analogue of `Fin.pi_lex_lt_cons_cons`: comparing two
   appended dependent tuples lexicographically compares their prefixes first, and compares their
   last entries when the prefixes are equal.
+* `Fin.le_snoc` and `Fin.snoc_le`: the `Fin.snoc` analogues of `Fin.le_cons` and `Fin.cons_le`,
+  comparing a tuple with an appended one entry by entry.
 * `Monotone.cons_le_snoc` and `Antitone.snoc_le_cons` compare consecutive entries of a
   tuple extended by bounds at both ends.
 * `OrderEmbedding.snoc`: an increasing tuple `s : Fin n ↪o α` extended by a point above all of its
@@ -48,6 +50,20 @@ theorem pi_lex_lt_snoc_snoc {n : ℕ} {α : Fin (n + 1) → Type*}
   simp only [Pi.Lex, Fin.exists_fin_succ', Fin.forall_fin_succ', Fin.snoc_castSucc, Fin.snoc_last,
     Fin.castSucc_lt_castSucc_iff, Fin.castSucc_lt_last, (Fin.castSucc_lt_last _).not_gt,
     lt_self_iff_false, funext_iff, false_imp_iff, true_imp_iff, and_true]
+
+/-- A tuple is bounded above by `Fin.snoc p x` exactly when its initial part is bounded above
+by `p` and its last entry by `x`. -/
+theorem le_snoc {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, LE (α i)] {q : ∀ i, α i}
+    {p : ∀ i : Fin n, α i.castSucc} {x : α (Fin.last n)} :
+    q ≤ Fin.snoc p x ↔ Fin.init q ≤ p ∧ q (Fin.last n) ≤ x := by
+  simp only [Pi.le_def, Fin.forall_fin_succ', Fin.snoc_castSucc, Fin.snoc_last, Fin.init]
+
+/-- `Fin.snoc p x` is bounded above by a tuple exactly when `p` is bounded above by its initial
+part and `x` by its last entry. -/
+theorem snoc_le {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, LE (α i)] {q : ∀ i, α i}
+    {p : ∀ i : Fin n, α i.castSucc} {x : α (Fin.last n)} :
+    Fin.snoc p x ≤ q ↔ p ≤ Fin.init q ∧ x ≤ q (Fin.last n) :=
+  le_snoc (α := fun i ↦ (α i)ᵒᵈ)
 
 end Fin
 
