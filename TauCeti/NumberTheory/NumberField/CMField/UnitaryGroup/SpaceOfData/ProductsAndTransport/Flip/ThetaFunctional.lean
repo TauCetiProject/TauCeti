@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.Flip
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Neg
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RankOneMap
+public import TauCeti.LinearAlgebra.Matrix.FormAdjoint
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.RationalVectors
 
 /-!
 # Theta functionals under the flip of a dual pair
@@ -20,9 +21,9 @@ flip (`TauCeti.WeilData.pairFlip`) is `Y ↦ (ε_{s′} Y_∞* ε_s, κ Y_f*)` w
 
 The **flipped space** `V^♭` has Gram matrix `-J_V` and frame `(x_{V,∞}, conj κ · x_{V,f})`, of signs
 `-s`. With this frame the flip carries the rational maps `T → V^♭` onto the rational maps `V → T`:
-since `(x_V⁻¹)* ε_s = J_V x_V`, the map `γ` goes to its adjoint `J_T⁻¹ γ* J_V`. The transport `D`
-along the flip therefore carries theta functionals of `Hom(T, V^♭)` to theta functionals of
-`Hom(V, T)`, which are unique up to a phase.
+since `(x_V⁻¹)* ε_s = J_V x_V`, the map `γ` goes to its form adjoint `J_T⁻¹ γ* J_V`. The
+transport `D` along the flip therefore carries theta functionals of `Hom(T, V^♭)` to theta
+functionals of `Hom(V, T)`, which are unique up to a phase.
 
 ## Main definitions
 
@@ -116,12 +117,13 @@ variable [DecidableEq (InfinitePlace E)] (V : FramedHermitianSpace E s)
   (T : FramedHermitianSpace E s')
 
 /-- **The flip on rational maps**: the flip carries the rational vector of `γ ∈ Hom(T, V^♭)` to
-that of the adjoint `J_T⁻¹ γ* J_V ∈ Hom(V, T)`. -/
+that of the form adjoint `J_T⁻¹ γ* J_V ∈ Hom(V, T)`. -/
 theorem pairFlip_equiv_rationalVectors_vec (γ : Matrix n n' E) :
     (W.pairFlip hc s s').equiv ((T.hom (W.pairFlipSpace hc V)).rationalVectors (vec γᵀ)) =
-      (V.hom T).rationalVectors (vec (T.gram⁻¹ * γᴴ * V.gram)ᵀ) := by
-  rw [FramedHermitianSpace.rationalVectors_hom_vec, FramedHermitianSpace.rationalVectors_hom_vec,
-    pairFlip_equiv_adelicUncurry]
+      (V.hom T).rationalVectors (vec (formAdjoint T.gram V.gram γ)ᵀ) := by
+  rw [formAdjoint_def, FramedHermitianSpace.rationalVectors_hom,
+    FramedHermitianSpace.rationalVectors_hom, pairFlip_equiv_adelicUncurry]
+  simp only [← coe_units_inv]
   congr 1
   refine Prod.ext ?_ ?_
   · -- `ε_{s′} x_T* = x_T⁻¹ J_T⁻¹` and `(x_V⁻¹)* ε_s = J_V x_V`.
@@ -162,11 +164,11 @@ theorem pairFlip_equiv_mem_range_rationalVectors_iff
   have hT := (isUnit_iff_isUnit_det _).1 T.isUnit_gram
   constructor
   · rintro ⟨γ, hγ⟩
-    -- `γ` is the adjoint `J_T⁻¹ δ* J_V` of `δ = (J_T γ J_V⁻¹)*`.
-    refine ⟨vec (T.gram * (of fun i j ↦ γ (i, j)) * V.gram⁻¹)ᴴᵀ,
+    -- `γ` is the form adjoint of its own form adjoint.
+    refine ⟨vec (formAdjoint V.gram T.gram (of fun i j ↦ γ (i, j)))ᵀ,
       (W.pairFlip hc s s').equiv.injective ?_⟩
-    rw [pairFlip_equiv_rationalVectors_vec, ← hγ, conjTranspose_conjTranspose, ← Matrix.mul_assoc,
-      nonsing_inv_mul_cancel_right _ _ hV, nonsing_inv_mul_cancel_left _ _ hT]
+    rw [pairFlip_equiv_rationalVectors_vec, ← hγ,
+      formAdjoint_formAdjoint V.isHermitian_gram T.isHermitian_gram hV hT]
     -- the vector of the matrix `(i, j) ↦ γ (i, j)` is `γ` itself
     rfl
   · rintro ⟨γ, rfl⟩
