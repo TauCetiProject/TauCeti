@@ -396,6 +396,7 @@ theorem valuation_conjPlace_eq_of_isOfFinOrder {γ : E}
 
 /-- Complex conjugation of finite places commutes with every automorphism `σ` of `E`:
 `conj (σ • w) = σ • conj w`, since `σ` commutes with complex conjugation. -/
+@[simp]
 theorem conjPlace_smul {R : Type*} [CommSemiring R] [Algebra R E] (σ : E ≃ₐ[R] E)
     (w : HeightOneSpectrum (𝓞 E)) : (σ • w).conjPlace = σ • w.conjPlace := by
   refine HeightOneSpectrum.ext ?_

@@ -78,7 +78,8 @@ theorem splitHeckeOperator_comp_galoisAction_apply (σ : E' ≃ₐ[E] E')
   -- `e` restricts to an isomorphism of the local integers, so it keeps uniformizers.
   let ψ := e.restrict ((σ⁻¹ • u).adicCompletionIntegers E') (u.adicCompletionIntegers E')
     fun _ ↦ (adicCompletionCongr_mem_adicCompletionIntegers_iff (σ := σ.toRingEquiv)
-      (valuation_algEquiv_apply σ u)).symm
+      (valuation_apply_eq_of_asIdeal_eq_smul (w := σ⁻¹ • u) (w' := u) σ
+        (by rw [asIdeal_smul, smul_inv_smul]))).symm
   obtain ⟨ϖ, π, hϖ, hπ, heq⟩ := exists_splitHeckeOperator_eq
     (ρ := ρ.comp (galoisAction E (Fin n) σ).toMonoidHom) (conjPlace_smul_ne σ⁻¹ hu)
   have hπ' : algebraMap (u.adicCompletionIntegers E') (u.adicCompletion E') (ψ ϖ) =
@@ -90,7 +91,8 @@ theorem splitHeckeOperator_comp_galoisAction_apply (σ : E' ≃ₐ[E] E')
     (GeneralLinearGroup.mapEquiv (Fin n) e).surjective
   rw [heq j, splitHeckeOperator_eq hu ρ (hϖ.map ψ) hπ' j, hcomp,
     integralGL_eq_comap_map_adicCompletionCongr (e := σ.toRingEquiv) (Fin n)
-      (valuation_algEquiv_apply σ u),
+      (valuation_apply_eq_of_asIdeal_eq_smul (w := σ⁻¹ • u) (w' := u) σ
+        (by rw [asIdeal_smul, smul_inv_smul])),
     doubleCosetOperator_comp_apply _ (fun g _ ↦ hsurj g) _
       ((mem_splitSphericalVectors_iff_mem_weightSpace hu).1 hx),
     HeckeRing.GLn.map_minusculeDiag]

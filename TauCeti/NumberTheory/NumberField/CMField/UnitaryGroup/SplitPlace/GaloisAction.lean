@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseChange
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
-public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
+public import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 
 /-!
@@ -22,6 +22,9 @@ on the finite adelic unitary group `G_f(E')` turns the embedding `ι_{σ⁻¹ �
 
 ## Main results
 
+* `IsDedekindDomain.HeightOneSpectrum.adicCompletionGaloisEquiv`: the isomorphism
+  `E'_{σ⁻¹ • u} ≃ E'_u` of completions extending `σ`, built from
+  `IsDedekindDomain.HeightOneSpectrum.valuation_apply_eq_of_asIdeal_eq_smul`.
 * `TauCeti.finiteAdelicUnitaryGroup.galoisAction_ofSplitPlace`: `σ (ι_{σ⁻¹ • u}(g)) = ι_u(σ g)`.
 
 ## Provenance
@@ -43,6 +46,17 @@ open scoped Pointwise NumberField.AdeleRing
 variable {E E' : Type*} [Field E] [Field E'] [NumberField E'] [IsCMField E'] [Algebra E E']
   {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable (E) in
+/-- The isomorphism `E'_{σ⁻¹ • w} ≃ E'_w` of completions extending an automorphism `σ` of `E'`. -/
+abbrev adicCompletionGaloisEquiv (σ : E' ≃ₐ[E] E') (w : HeightOneSpectrum (𝓞 E')) :
+    (σ⁻¹ • w).adicCompletion E' ≃+* w.adicCompletion E' :=
+  adicCompletionCongr (σ⁻¹ • w) w σ.toRingEquiv
+    (valuation_apply_eq_of_asIdeal_eq_smul σ (by rw [asIdeal_smul, smul_inv_smul]))
+
+end IsDedekindDomain.HeightOneSpectrum
+
 namespace TauCeti.finiteAdelicUnitaryGroup
 
 /-- **The Galois action on `ι_u`.** For a split place `u`, `σ` carries `ι_{σ⁻¹ • u}(g)` to
@@ -60,6 +74,8 @@ theorem galoisAction_ofSplitPlace (σ : E' ≃ₐ[E] E') {u : HeightOneSpectrum 
     GeneralLinearGroup.ext fun i j ↦ by
       simp [GeneralLinearGroup.map_apply, Matrix.star_apply]
   rw [galoisAction_apply, coe_mapEquiv, coe_ofSplitPlace, coe_ofSplitPlace, map_mul, map_inv,
-    hstar, map_finiteAdeleEquiv_ofAdicCompletionGL σ.toRingEquiv (valuation_algEquiv_apply σ u)]
+    hstar, map_finiteAdeleEquiv_ofAdicCompletionGL σ.toRingEquiv
+      (valuation_apply_eq_of_asIdeal_eq_smul (w := σ⁻¹ • u) (w' := u) σ
+        (by rw [asIdeal_smul, smul_inv_smul]))]
 
 end TauCeti.finiteAdelicUnitaryGroup

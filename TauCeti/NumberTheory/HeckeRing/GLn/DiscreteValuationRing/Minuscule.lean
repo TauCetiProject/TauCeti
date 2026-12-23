@@ -144,6 +144,7 @@ theorem minusculeDiag_inv (π : Kˣ) (n j : ℕ) :
 
 /-- A ring hom of fields `f : K →+* L` maps `diag(π^{(j)}, 1^{(n - j)})` to
 `diag(f(π)^{(j)}, 1^{(n - j)})`. -/
+@[simp]
 theorem map_minusculeDiag {L : Type*} [Field L] (f : K →+* L) (π : Kˣ) (n j : ℕ) :
     GeneralLinearGroup.map f (minusculeDiag π n j) =
       minusculeDiag (Units.map (f : K →* L) π) n j := by
