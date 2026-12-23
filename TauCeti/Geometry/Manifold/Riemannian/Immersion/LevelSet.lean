@@ -12,7 +12,6 @@ public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.RegularValue
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.Unit
 
 /-!
 # The second fundamental form of an immersion into a level set
@@ -44,7 +43,7 @@ unit normal `ν = grad ρ / |grad ρ|` satisfies `⟪S_ν v, w⟫ = -Hess ρ(df 
 codimension, and both of its sides vanish where `grad ρ = 0`.
 
 For a regular value `a` of a smooth function `ρ`, the unit gradient `grad ρ / |grad ρ|` is a smooth
-(`TauCeti.contMDiff_normalize_mgradient_of_forall_eq`) unit
+(`TauCeti.Manifold.contMDiff_normalize_mgradient_of_forall_eq`) unit
 (`TauCeti.IsRegularValue.norm_normalize_mgradient`) normal field
 (`TauCeti.eventually_normalize_mgradient_mem_orthogonalNormalSpace`) along every smooth map with
 values in the level set `ρ⁻¹(a)`, in particular along the inclusion of `ρ⁻¹(a)`.
@@ -66,14 +65,11 @@ values in the level set `{ρ = a}` these formulas read `⟪B, ν_in⟫ = II` and
   hypersurface in a level set.
 * `TauCeti.inner_immersionShapeOperatorAt_normalize_mgradient`: the shape operator of an
   immersion into a level set in the direction `grad ρ / |grad ρ|`, in any codimension.
-* `TauCeti.contMDiff_normalize_mgradient_of_forall_eq`,
-  `TauCeti.IsRegularValue.norm_normalize_mgradient` and
-  `TauCeti.eventually_normalize_mgradient_mem_orthogonalNormalSpace`: the unit gradient is a
-  smooth unit normal field along a map into a regular level set.
-* `TauCeti.contMDiff_normalize_mgradient_regularLevel`,
-  `TauCeti.norm_normalize_mgradient_regularLevel` and
+* `TauCeti.eventually_normalize_mgradient_mem_orthogonalNormalSpace`: the unit gradient is normal
+  to a map into a level set.
+* `TauCeti.contMDiff_normalize_mgradient_regularLevel` and
   `TauCeti.normalize_mgradient_regularLevel_mem_orthogonalNormalSpace`: the unit gradient is a
-  smooth unit normal field along a regular level set.
+  smooth normal field along a regular level set.
 * `TauCeti.norm_immersionShapeOperatorAt_normalize_mgradient_add_smul_le`: the shape operator of
   an isometric immersion into a level set of a function whose Hessian is close to a multiple of
   the metric is close to a multiple of the identity.
@@ -250,27 +246,6 @@ variable {V G N : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimen
   [IsManifold J ∞ N] [J.Boundaryless] [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   {ρ : N → ℝ} {a : ℝ}
 
-omit [IsManifold J ∞ N] [J.Boundaryless] in
-/-- The unit gradient of `ρ` has norm one at every point where `ρ` takes a given regular value. -/
-theorem IsRegularValue.norm_normalize_mgradient [IsManifold J 1 N]
-    (hreg : IsRegularValue J 𝓘(ℝ) ρ a) {y : N} (hy : ρ y = a) :
-    ‖NormedSpace.normalize (mgradient J ρ y)‖ = 1 :=
-  NormedSpace.norm_normalize (hreg.isRegularPoint hy).mgradient_ne_zero
-
-omit [IsManifold J ∞ N] [J.Boundaryless] in
-/-- For a `C^k` metric, the unit gradient of a `C^{k+1}` function `ρ` is `C^k` along every `C^k`
-map `ι` with values in the level set of a regular value of `ρ`. -/
-theorem contMDiff_normalize_mgradient_of_forall_eq {E H M : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
-    [ChartedSpace H M] {k : ℕ∞ω} [IsManifold J 1 N] [IsManifold J (k + 1) N]
-    [IsContMDiffRiemannianBundle J k V (fun y : N ↦ TangentSpace J y)] {ι : M → N}
-    (hι : ContMDiff I J k ι) (hρ : ContMDiff J 𝓘(ℝ) (k + 1) ρ)
-    (hreg : IsRegularValue J 𝓘(ℝ) ρ a) (hlevel : ∀ x, ρ (ι x) = a) :
-    ContMDiff I J.tangent k fun x ↦
-      (⟨ι x, NormedSpace.normalize (mgradient J ρ (ι x))⟩ : TangentBundle J N) := fun x ↦
-  (contMDiffAt_normalize_mgradient (hρ (ι x))
-    (hreg.isRegularPoint (hlevel x)).mgradient_ne_zero).comp x (hι x)
-
 /-- The unit gradient along the inclusion of a regular level set is smooth. -/
 theorem contMDiff_normalize_mgradient_regularLevel
     [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] {n : ℕ}
@@ -285,13 +260,6 @@ theorem contMDiff_normalize_mgradient_regularLevel
   exact contMDiff_normalize_mgradient_of_forall_eq
     (isSmoothEmbedding_coe_regularLevel (by simp) (fun x _ ↦ hρ x) hreg hn).contMDiff
     (by simpa using hρ) hreg Subtype.property
-
-omit [IsManifold J ∞ N] [J.Boundaryless] in
-/-- The unit gradient of `ρ` has norm one at every point of a regular level set of `ρ`. -/
-theorem norm_normalize_mgradient_regularLevel [IsManifold J 1 N]
-    (hreg : IsRegularValue J 𝓘(ℝ) ρ a) (q : {x : N // ρ x = a}) :
-    ‖NormedSpace.normalize (mgradient J ρ q)‖ = 1 :=
-  hreg.norm_normalize_mgradient q.property
 
 /-- The unit gradient of `ρ` is a normal vector of a regular level set of `ρ`. -/
 theorem normalize_mgradient_regularLevel_mem_orthogonalNormalSpace {n : ℕ}

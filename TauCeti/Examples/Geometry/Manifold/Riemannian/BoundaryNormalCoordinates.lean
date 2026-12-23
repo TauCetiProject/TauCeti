@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.NormalCoordinat
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.Ball
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.Exterior
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.HalfSpace
+import TauCeti.Examples.Geometry.Manifold.Riemannian.NormalExponentialSphere
+import TauCeti.Geometry.Manifold.RegularValue.Scalar.Boundary
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 
@@ -54,7 +56,7 @@ variable {f : F → ℝ} {a : ℝ} (hf : ContMDiff 𝓘(ℝ, F) 𝓘(ℝ) ∞ f)
 
 /-- If the parallel map `q ↦ E (q, r)` of the boundary of a regular domain in a flat space is
 `q ↦ k q + b`, then `h_r = k² h`. -/
-private theorem fermiCoordinateForm_boundary_of_eq_smul_add {r k : ℝ} {b : F}
+private theorem fermiCoordinateForm_boundary_scalarRegularSublevel_of_eq_smul_add {r k : ℝ} {b : F}
     (hE : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
       ∀ q : (𝓡∂ (n + 1)).boundary {x | f x ≤ a}, riemannianExpAlong 𝓘(ℝ, F)
         (fun q : (𝓡∂ (n + 1)).boundary {x | f x ≤ a} ↦ ((q : {x | f x ≤ a}) : F))
@@ -73,10 +75,10 @@ private theorem fermiCoordinateForm_boundary_of_eq_smul_add {r k : ℝ} {b : F}
       k ^ 2 * boundaryInducedForm q u w := by
   let := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
   have := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
-  have hι := ((contMDiff_subtypeVal_subtypeVal_boundary_scalarRegularSublevel hf hreg hn)
-    |>.mdifferentiableAt (by simp) (x := q))
-  rw [← fermiCoordinateForm_boundary_zero hf hreg hn, fermiCoordinateForm_zero,
-    fermiCoordinateForm_apply]
+  have hι := (contMDiff_subtypeVal_subtypeVal_boundary_scalarRegularSublevel hreg hn
+    ENat.LEInfty.out hf |>.mdifferentiableAt (by simp) (x := q))
+  rw [← fermiCoordinateForm_boundary_scalarRegularSublevel_zero hf hreg hn,
+    fermiCoordinateForm_zero, fermiCoordinateForm_apply]
   have key (φ : (𝓡∂ (n + 1)).boundary {x | f x ≤ a} → F)
       (hφ : φ = fun q : (𝓡∂ (n + 1)).boundary {x | f x ≤ a} ↦
         k • ((q : {x | f x ≤ a}) : F) + b) (v : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
@@ -114,16 +116,8 @@ theorem riemannianExpAlong_normSqSublevel
         (q : {x : F | ‖x‖ ^ (2 : ℕ) ≤ c}))) (q, r) =
       (1 - r / √c) • ((q : {x : F | ‖x‖ ^ (2 : ℕ) ≤ c}) : F) := by
   have hq := norm_eq_sqrt_of_mem_boundary_normSqSublevel hc hn q
-  have hν : NormedSpace.fromTangentSpace ((q : {x : F | ‖x‖ ^ (2 : ℕ) ≤ c}) : F)
-      (NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ ‖x‖ ^ (2 : ℕ))
-        (q : {x : F | ‖x‖ ^ (2 : ℕ) ≤ c}))) =
-      (√c)⁻¹ • ((q : {x : F | ‖x‖ ^ (2 : ℕ) ≤ c}) : F) := by
-    rw [NormedSpace.normalize, map_smul, norm_mgradient_norm_sq_model_space,
-      fromTangentSpace_mgradient_norm_sq_model_space, hq, smul_smul]
-    congr 1
-    field_simp
-  rw [riemannianExpAlong_def, riemannianExp_model_space, map_smul, map_neg, hν]
-  module
+  rw [riemannianExpAlong_neg, riemannianExpAlong_normalize_mgradient_norm_sq, hq, neg_div,
+    sub_eq_add_neg]
 
 /-- **The metric in Fermi coordinates of the closed ball** of radius `√c`:
 `h_r = (1 - r / √c)² h`, where `h` is the induced metric of the boundary sphere. -/
@@ -140,8 +134,8 @@ theorem fermiCoordinateForm_normSqSublevel
       (fun q ↦ -NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ ‖x‖ ^ (2 : ℕ))
         (q : {x : F | ‖x‖ ^ (2 : ℕ) ≤ c}))) (q, r) u w =
       (1 - r / √c) ^ 2 * boundaryInducedForm q u w :=
-  fermiCoordinateForm_boundary_of_eq_smul_add (b := 0) (contDiff_norm_sq ℝ).contMDiff
-    (isRegularValue_norm_sq hc.ne') hn
+  fermiCoordinateForm_boundary_scalarRegularSublevel_of_eq_smul_add (b := 0)
+    (contDiff_norm_sq ℝ).contMDiff (isRegularValue_norm_sq hc.ne') hn
     (fun q ↦ (riemannianExpAlong_normSqSublevel hc hn q r).trans (add_zero _).symm) q u w
 
 /-- The boundary normal coordinates of the closed exterior of the ball of radius `√c` are
@@ -157,17 +151,8 @@ theorem riemannianExpAlong_normSqGe
         (q : {x : F | -‖x‖ ^ (2 : ℕ) ≤ -c}))) (q, r) =
       (1 + r / √c) • ((q : {x : F | -‖x‖ ^ (2 : ℕ) ≤ -c}) : F) := by
   have hq := norm_eq_sqrt_of_mem_boundary_normSqGe hc hn q
-  have hν : NormedSpace.fromTangentSpace ((q : {x : F | -‖x‖ ^ (2 : ℕ) ≤ -c}) : F)
-      (NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ -‖x‖ ^ (2 : ℕ))
-        (q : {x : F | -‖x‖ ^ (2 : ℕ) ≤ -c}))) =
-      -((√c)⁻¹ • ((q : {x : F | -‖x‖ ^ (2 : ℕ) ≤ -c}) : F)) := by
-    rw [← Pi.neg_def, mgradient_neg, NormedSpace.normalize_neg, map_neg, NormedSpace.normalize,
-      map_smul, norm_mgradient_norm_sq_model_space,
-      fromTangentSpace_mgradient_norm_sq_model_space, hq, smul_smul]
-    congr 2
-    field_simp
-  rw [riemannianExpAlong_def, riemannianExp_model_space, map_smul, map_neg, hν]
-  module
+  simp only [← Pi.neg_def, mgradient_neg, NormedSpace.normalize_neg, neg_neg]
+  rw [riemannianExpAlong_normalize_mgradient_norm_sq, hq]
 
 /-- **The metric in Fermi coordinates of the closed exterior** of the ball of radius `√c`:
 `h_r = (1 + r / √c)² h`, where `h` is the induced metric of the boundary sphere. -/
@@ -184,8 +169,8 @@ theorem fermiCoordinateForm_normSqGe
       (fun q ↦ -NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ -‖x‖ ^ (2 : ℕ))
         (q : {x : F | -‖x‖ ^ (2 : ℕ) ≤ -c}))) (q, r) u w =
       (1 + r / √c) ^ 2 * boundaryInducedForm q u w :=
-  fermiCoordinateForm_boundary_of_eq_smul_add (b := 0) contMDiff_neg_norm_sq_model_space
-    (isRegularValue_neg_norm_sq (neg_ne_zero.2 hc.ne')) hn
+  fermiCoordinateForm_boundary_scalarRegularSublevel_of_eq_smul_add (b := 0)
+    contMDiff_neg_norm_sq_model_space (isRegularValue_neg_norm_sq (neg_ne_zero.2 hc.ne')) hn
     (fun q ↦ (riemannianExpAlong_normSqGe hc hn q r).trans (add_zero _).symm) q u w
 
 end Sphere
@@ -194,18 +179,16 @@ section HalfSpace
 
 variable (e : F)
 
-/-- The boundary normal coordinates of the half-space `{⟪e, x⟫ ≤ a}` are
-`E (q, r) = q - r e / |e|`. -/
-theorem riemannianExpAlong_halfSpace {ι : Type*} (g : ι → F) (q : ι) (r : ℝ) :
+/-- Along any map `g` into `F`, the exponential map along the field `-e / |e|`, the reversed unit
+gradient of `x ↦ ⟪e, x⟫`, is `E (q, r) = g q - r e / |e|`. For the inclusion of the boundary of the
+half-space `{⟪e, x⟫ ≤ a}` these are its boundary normal coordinates. -/
+theorem riemannianExpAlong_neg_normalize_mgradient_inner_const_left {ι : Type*} (g : ι → F) (q : ι)
+    (r : ℝ) :
     riemannianExpAlong 𝓘(ℝ, F) g
       (fun q ↦ -NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ ⟪e, x⟫_ℝ) (g q))) (q, r) =
       g q - r • NormedSpace.normalize e := by
-  have hν : NormedSpace.fromTangentSpace (g q)
-      (NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ ⟪e, x⟫_ℝ) (g q))) =
-      NormedSpace.normalize e := by
-    rw [NormedSpace.normalize, map_smul, norm_tangentSpace_vectorSpace,
-      fromTangentSpace_mgradient_inner_const_left_model_space, NormedSpace.normalize]
-  rw [riemannianExpAlong_def, riemannianExp_model_space, map_smul, map_neg, hν]
+  rw [riemannianExpAlong_def, riemannianExp_model_space, map_smul, map_neg,
+    fromTangentSpace_normalize, fromTangentSpace_mgradient_inner_const_left_model_space]
   module
 
 variable {e} (he : e ≠ 0) (a : ℝ) (hn : finrank ℝ F = n + 1)
@@ -225,11 +208,11 @@ theorem fermiCoordinateForm_halfSpace
       (fun q ↦ -NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ ⟪e, x⟫_ℝ)
         (q : {x : F | ⟪e, x⟫_ℝ ≤ a}))) (q, r) u w = boundaryInducedForm q u w := by
   let := halfSpaceChartedSpace he a hn
-  have h := fermiCoordinateForm_boundary_of_eq_smul_add (r := r) (k := 1)
+  have h := fermiCoordinateForm_boundary_scalarRegularSublevel_of_eq_smul_add (r := r) (k := 1)
     (b := -(r • NormedSpace.normalize e))
     (contMDiff_inner_const_left e)
     (isRegularValue_inner_const_left he a) hn
-    (fun q ↦ (riemannianExpAlong_halfSpace e
+    (fun q ↦ (riemannianExpAlong_neg_normalize_mgradient_inner_const_left e
       (fun q : (𝓡∂ (n + 1)).boundary {x : F | ⟪e, x⟫_ℝ ≤ a} ↦
         ((q : {x : F | ⟪e, x⟫_ℝ ≤ a}) : F)) q r).trans (by module)) q u w
   rw [h, one_pow, one_mul]
@@ -245,8 +228,8 @@ theorem boundarySecondFundamentalForm_halfSpace
     haveI := isContMDiffRiemannianBundle_halfSpace he a hn
     boundarySecondFundamentalForm q = 0 := by
   ext u w
-  rw [boundarySecondFundamentalForm_eq_neg_half_deriv (contMDiff_inner_const_left e)
-      (isRegularValue_inner_const_left he a) hn q u w,
+  rw [boundarySecondFundamentalForm_scalarRegularSublevel_eq_neg_half_deriv
+      (contMDiff_inner_const_left e) (isRegularValue_inner_const_left he a) hn q u w,
     funext fun r ↦ fermiCoordinateForm_halfSpace he a hn q r u w, deriv_const, mul_zero]
   simp
 

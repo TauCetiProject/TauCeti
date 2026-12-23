@@ -94,6 +94,11 @@ theorem mem_riemannianExpAlongDomain {p : M × ℝ} :
     p ∈ riemannianExpAlongDomain J f ν ↔ p.2 • ν p.1 ∈ expDomain J N (f p.1) :=
   Iff.rfl
 
+/-- Reversing the field `ν` reverses the parameter `r`. -/
+theorem riemannianExpAlong_neg (x : M) (r : ℝ) :
+    riemannianExpAlong J f (fun x ↦ -ν x) (x, r) = riemannianExpAlong J f ν (x, -r) := by
+  rw [riemannianExpAlong_def, riemannianExpAlong_def, smul_neg, neg_smul]
+
 theorem mk_zero_mem_riemannianExpAlongDomain (x : M) :
     (x, (0 : ℝ)) ∈ riemannianExpAlongDomain J f ν := by
   simp
@@ -155,16 +160,29 @@ theorem contMDiffOn_riemannianExpAlong {m : ℕ∞}
   simpa only [preimage_univ, univ_inter] using
     contMDiffOn_riemannianExpAlong_of_contMDiffOn hν.contMDiffOn (S := univ)
 
-/-- For a `C^m` field `ν`, the map `(x, r) ↦ exp_{f x} (r ν x)` is `C^m` at the points of its
-domain. -/
+/-- For a field `ν` which is `C^m` at `x`, the map `(x, r) ↦ exp_{f x} (r ν x)` is `C^m` at the
+points `(x, r)` of its domain over `x`. -/
 theorem contMDiffAt_riemannianExpAlong {m : ℕ∞} {p : M × ℝ}
-    (hν : ContMDiff I J.tangent m fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N))
+    (hν : ContMDiffAt I J.tangent m (fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N)) p.1)
     (hp : p ∈ riemannianExpAlongDomain J f ν) :
-    ContMDiffAt (I.prod 𝓘(ℝ)) J m (riemannianExpAlong J f ν) p :=
-  (contMDiffOn_riemannianExpAlong hν).contMDiffAt
-    ((isOpen_riemannianExpAlongDomain hν.continuous).mem_nhds hp)
+    ContMDiffAt (I.prod 𝓘(ℝ)) J m (riemannianExpAlong J f ν) p := by
+  have hexp : ContMDiffAt J.tangent J m
+      (fun z : TangentBundle J N ↦ riemannianExp J N z.proj z.snd)
+      (⟨f p.1, p.2 • ν p.1⟩ : TangentBundle J N) :=
+    (contMDiffOn_riemannianExp_tangentBundle.contMDiffAt
+      (isOpen_setOfPred_mem_expDomain.mem_nhds hp)).of_le (mod_cast le_top)
+  exact hexp.comp p (contMDiffAt_snd.smul_totalSpace (hν.comp p contMDiffAt_fst))
 
 /-! ### The differential -/
+
+omit [J.Boundaryless] [T2Space N] in
+/-- The differential of `E` on `T_x M` is that of the parallel map `x ↦ E (x, r)`. -/
+theorem mfderiv_riemannianExpAlong_inl {p : M × ℝ}
+    (hE : MDifferentiableAt (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) p)
+    (u : TangentSpace I p.1) :
+    mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) p (u, (0 : ℝ)) =
+      mfderiv I J (fun x ↦ riemannianExpAlong J f ν (x, p.2)) p.1 u := by
+  exact (mfderiv_prod_eq_add_apply hE).trans (add_eq_left.2 (map_zero _))
 
 /-- The differential of `E` on `∂_r` is the velocity of the geodesic `r ↦ E (x, r)`. -/
 theorem mfderiv_riemannianExpAlong_inr {x : M} {r : ℝ}
@@ -172,7 +190,7 @@ theorem mfderiv_riemannianExpAlong_inr {x : M} {r : ℝ}
     (hp : (x, r) ∈ riemannianExpAlongDomain J f ν) :
     mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) (x, r) (0, (1 : ℝ)) =
       curveVelocity J (fun s ↦ riemannianExpAlong J f ν (x, s)) r := by
-  have hE := (contMDiffAt_riemannianExpAlong (m := 1) hν hp).mdifferentiableAt one_ne_zero
+  have hE := (contMDiffAt_riemannianExpAlong (m := 1) (hν x) hp).mdifferentiableAt one_ne_zero
   have hl : HasMFDerivAt 𝓘(ℝ) (I.prod 𝓘(ℝ)) (fun s : ℝ ↦ (x, s)) r
       (ContinuousLinearMap.inr ℝ E ℝ) :=
     (hasMFDerivAt_const x r).prodMk (hasMFDerivAt_id r)
@@ -211,7 +229,7 @@ private theorem hasDerivAt_inner_variationField {σ : ℝ → M} (hσ : ContMDif
     have hl : ContMDiffAt (𝓘(ℝ).prod 𝓘(ℝ)) (I.prod 𝓘(ℝ)) 2 (fun z : ℝ × ℝ ↦ (σ z.1, z.2)) (0, t) :=
       (hσ.comp (0, t) contMDiffAt_fst).prodMk contMDiffAt_snd
     exact ContMDiffAt.comp (I := 𝓘(ℝ).prod 𝓘(ℝ)) (0, t)
-      (contMDiffAt_riemannianExpAlong (m := 2) hν hD) hl
+      (contMDiffAt_riemannianExpAlong (m := 2) (hν (σ 0)) hD) hl
   -- All the geodesics have speed `‖ν (σ 0)‖`.
   have hspeed : (fun s ↦ ‖curveVelocity J (F s) t‖ ^ 2) =ᶠ[𝓝 0] fun _ ↦ ‖ν (σ 0)‖ ^ 2 := by
     have hmem : ∀ᶠ s in 𝓝 0, (σ s, t) ∈ riemannianExpAlongDomain J f ν :=
@@ -250,7 +268,7 @@ theorem inner_mfderiv_riemannianExpAlong {x : M} {r : ℝ} (hx : I.IsInteriorPoi
   have hV (t : ℝ) (ht : t ∈ T) : variationField J F t =
       mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) (σ 0, t)
         (curveVelocity I σ 0, (0 : ℝ)) := by
-    have hE := (contMDiffAt_riemannianExpAlong (m := 1) hν1
+    have hE := (contMDiffAt_riemannianExpAlong (m := 1) (hν1 (σ 0))
       (mk_mem_riemannianExpAlongDomain_iff.2 ht)).mdifferentiableAt one_ne_zero
     have hl := (hasMFDerivAt_curveVelocity (hσ.mdifferentiableAt two_ne_zero)).prodMk
       (hasMFDerivAt_const (I := 𝓘(ℝ)) (I' := 𝓘(ℝ)) t (0 : ℝ))

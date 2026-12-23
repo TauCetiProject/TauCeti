@@ -8,10 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Boundary
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Metric
 import TauCeti.Geometry.Manifold.Boundary.SmoothMap
+import TauCeti.Geometry.Manifold.RegularValue.Scalar.Boundary
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.RegularValue
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.Unit
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.LevelSet
-import TauCeti.Topology.VectorBundle.Smul
+import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Immersion
 
 /-!
 # The metric in boundary normal coordinates
@@ -24,13 +24,15 @@ pulled back along its inclusion `j`. The inward unit normal of `D` at `q ∈ ∂
 `q ↦ E (q, r)` (`TauCeti.Manifold.fermiCoordinateForm`). Then:
 
 * `ν` is a smooth unit normal field along `∂D → N`
-  (`TauCeti.contMDiff_neg_normalize_mgradient_boundary`,
-  `TauCeti.neg_normalize_mgradient_mem_orthogonalNormalSpace_boundary`), so that
-  `E* g = dr² + h_r` on the domain of `E`
-  (`TauCeti.inner_mfderiv_riemannianExpAlong_boundary`);
-* `h_0 = h`, the induced metric of `∂D` (`TauCeti.fermiCoordinateForm_boundary_zero`);
-* `II = -½ ∂_r h_r` at `r = 0` (`TauCeti.hasDerivAt_fermiCoordinateForm_boundary_zero`,
-  `TauCeti.boundarySecondFundamentalForm_eq_neg_half_deriv`).
+  (`TauCeti.contMDiff_neg_normalize_mgradient_boundary_scalarRegularSublevel`,
+  `TauCeti.neg_normalize_mgradient_mem_orthogonalNormalSpace_boundary_scalarRegularSublevel`), so
+  that `E* g = dr² + h_r` on the domain of `E`
+  (`TauCeti.inner_mfderiv_riemannianExpAlong_boundary_scalarRegularSublevel_eq_mul_add`);
+* `h_0 = h`, the induced metric of `∂D`
+  (`TauCeti.fermiCoordinateForm_boundary_scalarRegularSublevel_zero`);
+* `II = -½ ∂_r h_r` at `r = 0`
+  (`TauCeti.hasDerivAt_fermiCoordinateForm_boundary_scalarRegularSublevel_zero`,
+  `TauCeti.boundarySecondFundamentalForm_scalarRegularSublevel_eq_neg_half_deriv`).
 
 The smoothness of `h_r` in `(q, r)`, and its positivity where `dE` is injective, are
 `TauCeti.Manifold.contMDiffOn_fermiCoordinateForm` and
@@ -63,65 +65,9 @@ variable {n : ℕ} {V G N : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [F
   {f : N → ℝ} {a : ℝ} (hf : ContMDiff J 𝓘(ℝ) ∞ f) (hreg : IsRegularValue J 𝓘(ℝ) f a)
   (hn : finrank ℝ V = n + 1)
 
-omit [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] in
-/-- The inclusion `∂D → N` of the boundary of a regular sublevel `D = {f ≤ a}` is smooth. -/
-theorem contMDiff_subtypeVal_subtypeVal_boundary_scalarRegularSublevel :
-    letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-    haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
-    ContMDiff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J ∞
-      fun q : (𝓡∂ (n + 1)).boundary {x | f x ≤ a} ↦ ((q : {x | f x ≤ a}) : N) := by
-  let := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-  have := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
-  exact (contMDiff_subtypeVal_scalarRegularSublevel hreg hn ENat.LEInfty.out hf).comp
-    contMDiff_subtypeVal_boundary
-
-omit [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] in
-/-- The differential of the inclusion `∂D → N` is the composite of those of `∂D → D` and `D → N`. -/
-private theorem mfderiv_subtypeVal_subtypeVal_boundary_scalarRegularSublevel_apply
-    (q : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-      (𝓡∂ (n + 1)).boundary {x | f x ≤ a})
-    (u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
-    letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-    haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
-    mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J
-        (fun q : (𝓡∂ (n + 1)).boundary {x | f x ≤ a} ↦ ((q : {x | f x ≤ a}) : N)) q u =
-      mfderiv (𝓡∂ (n + 1)) J (Subtype.val : {x | f x ≤ a} → N) q
-        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-          (Subtype.val : (𝓡∂ (n + 1)).boundary {x | f x ≤ a} → {x | f x ≤ a}) q u) := by
-  let := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-  have := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
-  exact DFunLike.congr_fun (mfderiv_comp q
-    ((contMDiff_subtypeVal_scalarRegularSublevel hreg hn ENat.LEInfty.out hf).mdifferentiableAt
-      (by simp) (x := (q : {x | f x ≤ a})))
-    ((contMDiff_subtypeVal_boundary (n := n) (M := {x | f x ≤ a}) (k := ∞)).mdifferentiableAt
-      (by simp) (x := q))) u
-
-omit [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] in
-/-- On the boundary of a regular sublevel `D = {f ≤ a}` the function `f` is equal to `a`. -/
-private theorem apply_boundary_scalarRegularSublevel
-    (q : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-      (𝓡∂ (n + 1)).boundary {x | f x ≤ a}) : f ((q : {x | f x ≤ a}) : N) = a := by
-  let := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-  exact (boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf).subset q.property
-
-omit [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] in
-/-- The function `f` is constant on the boundary of a regular sublevel `D = {f ≤ a}`. -/
-private theorem eventually_apply_boundary_scalarRegularSublevel_eq
-    (q : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-      (𝓡∂ (n + 1)).boundary {x | f x ≤ a}) :
-    letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-    ∀ᶠ p : (𝓡∂ (n + 1)).boundary {x | f x ≤ a} in 𝓝 q,
-      f ((p : {x | f x ≤ a}) : N) = f ((q : {x | f x ≤ a}) : N) :=
-  .of_forall fun p ↦ (apply_boundary_scalarRegularSublevel hf hreg hn p).trans
-    (apply_boundary_scalarRegularSublevel hf hreg hn q).symm
-
 /-- The inward unit normal `-grad f / |grad f|` of a regular sublevel `D = {f ≤ a}` is a smooth
 vector field along the inclusion `∂D → N`. -/
-theorem contMDiff_neg_normalize_mgradient_boundary :
+theorem contMDiff_neg_normalize_mgradient_boundary_scalarRegularSublevel :
     letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
     haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
     ContMDiff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J.tangent ∞
@@ -133,23 +79,24 @@ theorem contMDiff_neg_normalize_mgradient_boundary :
   have : IsManifold J (∞ + 1) N := by simpa using (inferInstance : IsManifold J ∞ N)
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
   have h := contMDiff_normalize_mgradient_of_forall_eq
-    (contMDiff_subtypeVal_subtypeVal_boundary_scalarRegularSublevel hf hreg hn)
-    (by simpa using hf) hreg (apply_boundary_scalarRegularSublevel hf hreg hn)
+    (contMDiff_subtypeVal_subtypeVal_boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf)
+    (by simpa using hf) hreg (apply_boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf)
   simpa only [neg_one_smul] using (contMDiff_const (c := (-1 : ℝ))).smul_totalSpace h
 
 omit [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] in
 /-- The inward unit normal `-grad f / |grad f|` of a regular sublevel `D = {f ≤ a}` has norm one. -/
-theorem norm_neg_normalize_mgradient_boundary
+theorem norm_neg_normalize_mgradient_boundary_scalarRegularSublevel
     (q : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
       (𝓡∂ (n + 1)).boundary {x | f x ≤ a}) :
     ‖-NormedSpace.normalize (mgradient J f ((q : {x | f x ≤ a}) : N))‖ = 1 := by
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
-  rw [norm_neg, hreg.norm_normalize_mgradient (apply_boundary_scalarRegularSublevel hf hreg hn q)]
+  rw [norm_neg, hreg.norm_normalize_mgradient
+    (apply_boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf q)]
 
 omit [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] in
 /-- The inward unit normal `-grad f / |grad f|` of a regular sublevel `D = {f ≤ a}` is orthogonal to
 the boundary. -/
-theorem neg_normalize_mgradient_mem_orthogonalNormalSpace_boundary
+theorem neg_normalize_mgradient_mem_orthogonalNormalSpace_boundary_scalarRegularSublevel
     (q : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
       (𝓡∂ (n + 1)).boundary {x | f x ≤ a}) :
     letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
@@ -159,15 +106,16 @@ theorem neg_normalize_mgradient_mem_orthogonalNormalSpace_boundary
         (fun q : (𝓡∂ (n + 1)).boundary {x | f x ≤ a} ↦ ((q : {x | f x ≤ a}) : N)) q := by
   let := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
   have := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+  have hq := apply_boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
   exact neg_mem (eventually_normalize_mgradient_mem_orthogonalNormalSpace
-    (eventually_apply_boundary_scalarRegularSublevel_eq hf hreg hn q)).self_of_nhds
+    (.of_forall fun p ↦ (hq p).trans (hq q).symm)).self_of_nhds
 
 variable [T2Space N]
 
 /-- **The metric in boundary normal coordinates.** For a regular sublevel `D = {f ≤ a}` and
 `E (q, r) = exp_q (r ν q)` with the inward unit normal `ν = -grad f / |grad f|`, the pullback of the
 metric of `N` along `E` is `dr² + h_r` at every point of the domain of `E`. -/
-theorem inner_mfderiv_riemannianExpAlong_boundary :
+theorem inner_mfderiv_riemannianExpAlong_boundary_scalarRegularSublevel_eq_mul_add :
     letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
     haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
     let ι : (𝓡∂ (n + 1)).boundary {x | f x ≤ a} → N := fun q ↦ (q : {x | f x ≤ a})
@@ -183,13 +131,14 @@ theorem inner_mfderiv_riemannianExpAlong_boundary :
   have := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
   exact fun p hp u w s t ↦ inner_mfderiv_riemannianExpAlong_eq_mul_add
     BoundarylessManifold.isInteriorPoint
-    ((contMDiff_neg_normalize_mgradient_boundary hf hreg hn).of_le (by simp))
-    (.of_forall (norm_neg_normalize_mgradient_boundary hf hreg hn))
-    (neg_normalize_mgradient_mem_orthogonalNormalSpace_boundary hf hreg hn p.1) hp u w s t
+    ((contMDiff_neg_normalize_mgradient_boundary_scalarRegularSublevel hf hreg hn).of_le (by simp))
+    (.of_forall (norm_neg_normalize_mgradient_boundary_scalarRegularSublevel hf hreg hn))
+    (neg_normalize_mgradient_mem_orthogonalNormalSpace_boundary_scalarRegularSublevel hf hreg hn
+      p.1) hp u w s t
 
 /-- The metric in boundary normal coordinates at `r = 0` is the induced metric of the boundary:
 `h_0 = h`. -/
-theorem fermiCoordinateForm_boundary_zero
+theorem fermiCoordinateForm_boundary_scalarRegularSublevel_zero
     (q : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
       (𝓡∂ (n + 1)).boundary {x | f x ≤ a})
     (u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
@@ -203,14 +152,17 @@ theorem fermiCoordinateForm_boundary_zero
       boundaryInducedForm q u w := by
   let := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
   have := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+  have hj := (contMDiff_subtypeVal_scalarRegularSublevel hreg hn ENat.LEInfty.out hf)
+    |>.mdifferentiableAt (by simp) (x := (q : {x | f x ≤ a}))
+  have hι := (contMDiff_subtypeVal_boundary (n := n) (M := {x | f x ≤ a}) (k := ∞))
+    |>.mdifferentiableAt (by simp) (x := q)
   rw [fermiCoordinateForm_zero, boundaryInducedForm_scalarRegularSublevel_apply hf hreg hn,
-    mfderiv_subtypeVal_subtypeVal_boundary_scalarRegularSublevel_apply hf hreg hn,
-    mfderiv_subtypeVal_subtypeVal_boundary_scalarRegularSublevel_apply hf hreg hn]
+    ← mfderiv_comp_apply q hj hι, ← mfderiv_comp_apply q hj hι, Function.comp_def]
 
 /-- **The second fundamental form in boundary normal coordinates.** For a regular sublevel
 `D = {f ≤ a}` the derivative at `r = 0` of the metric `h_r` in boundary normal coordinates is
 `-2 II`. -/
-theorem hasDerivAt_fermiCoordinateForm_boundary_zero
+theorem hasDerivAt_fermiCoordinateForm_boundary_scalarRegularSublevel_zero
     (q : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
       (𝓡∂ (n + 1)).boundary {x | f x ≤ a})
     (u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
@@ -225,33 +177,24 @@ theorem hasDerivAt_fermiCoordinateForm_boundary_zero
       (-2 * boundarySecondFundamentalForm q u w) 0 := by
   let := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
   have := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
-  have : IsManifold J 2 N := .of_le (n := ∞) (by simp)
-  have : IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 2 ((𝓡∂ (n + 1)).boundary {x | f x ≤ a}) :=
-    isManifold_boundary _
-  -- The field `-grad f / |grad f|` is the unit gradient of `a - f`.
-  have hν (y : N) : NormedSpace.normalize (mgradient J (fun y ↦ a - f y) y) =
-      -NormedSpace.normalize (mgradient J f y) := by
-    rw [mgradient_const_sub, NormedSpace.normalize_neg]
-  have hfq : ContMDiffAt J 𝓘(ℝ) 2 f ((q : {x | f x ≤ a}) : N) := (hf.of_le (by simp)) _
-  have h := hasDerivAt_fermiCoordinateForm_zero_normalize_mgradient (ρ := fun y ↦ a - f y)
-    (f := fun q : (𝓡∂ (n + 1)).boundary {x | f x ≤ a} ↦ ((q : {x | f x ≤ a}) : N)) (x := q)
+  let : RiemannianBundle (fun x : {x | f x ≤ a} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+    ⟨(scalarRegularSublevelMetric hf hreg hn).toRiemannianMetric⟩
+  have := isContMDiffRiemannianBundle_scalarRegularSublevel hf hreg hn
+  have := isManifold_boundary (n := n) (k := 2) {x | f x ≤ a}
+  have hII := inner_immersionSecondFundamentalFormAt_scalarRegularSublevel hf hreg hn q u w
+  rw [mfderiv_inwardUnitNormal_scalarRegularSublevel hf hreg hn q] at hII
+  rw [← hII]
+  exact hasDerivAt_fermiCoordinateForm_zero_of_mem_orthogonalNormalSpace
     BoundarylessManifold.isInteriorPoint
-    (by simpa only [hν] using
-      (contMDiff_neg_normalize_mgradient_boundary hf hreg hn).of_le (by simp))
-    (contMDiffAt_const.sub hfq)
-    ((eventually_apply_boundary_scalarRegularSublevel_eq hf hreg hn q).mono fun _ hp ↦ by rw [hp])
+    ((contMDiff_neg_normalize_mgradient_boundary_scalarRegularSublevel hf hreg hn).of_le
+      (by simp) q)
+    (.of_forall
+      (neg_normalize_mgradient_mem_orthogonalNormalSpace_boundary_scalarRegularSublevel hf hreg hn))
     u w
-  simp only [hν] at h
-  refine h.congr_deriv ?_
-  rw [boundarySecondFundamentalForm_scalarRegularSublevel_apply hf hreg hn,
-    hessian_const_sub a hfq, mgradient_const_sub, norm_neg,
-    mfderiv_subtypeVal_subtypeVal_boundary_scalarRegularSublevel_apply hf hreg hn,
-    mfderiv_subtypeVal_subtypeVal_boundary_scalarRegularSublevel_apply hf hreg hn]
-  ring
 
 /-- **The second fundamental form in boundary normal coordinates**: `II = -½ ∂_r h_r` at
 `r = 0`. -/
-theorem boundarySecondFundamentalForm_eq_neg_half_deriv
+theorem boundarySecondFundamentalForm_scalarRegularSublevel_eq_neg_half_deriv
     (q : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
       (𝓡∂ (n + 1)).boundary {x | f x ≤ a})
     (u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
@@ -264,7 +207,7 @@ theorem boundarySecondFundamentalForm_eq_neg_half_deriv
       -(1 / 2) * deriv (fun r ↦ fermiCoordinateForm 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J
         (fun q : (𝓡∂ (n + 1)).boundary {x | f x ≤ a} ↦ ((q : {x | f x ≤ a}) : N))
         (fun q ↦ -NormedSpace.normalize (mgradient J f (q : {x | f x ≤ a}))) (q, r) u w) 0 := by
-  rw [(hasDerivAt_fermiCoordinateForm_boundary_zero hf hreg hn q u w).deriv]
+  rw [(hasDerivAt_fermiCoordinateForm_boundary_scalarRegularSublevel_zero hf hreg hn q u w).deriv]
   ring
 
 end TauCeti

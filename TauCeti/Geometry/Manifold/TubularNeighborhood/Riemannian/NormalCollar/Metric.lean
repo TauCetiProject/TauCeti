@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Along
-public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Norm
-public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.FirstVariation.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Immersion.LevelSet
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 
@@ -33,12 +30,10 @@ of `E`:
 * `h_r` is positive definite where `dE` is injective
   (`TauCeti.Manifold.fermiCoordinateForm_self_pos`), and `h_0` is the form induced by `f`
   (`TauCeti.Manifold.fermiCoordinateForm_zero`);
-* `h_r` depends smoothly on `(x, r)` (`TauCeti.Manifold.contMDiffOn_fermiCoordinateForm`);
+* `h_r` depends smoothly on `(x, r)` (`TauCeti.Manifold.contMDiffAt_fermiCoordinateForm`,
+  `TauCeti.Manifold.contMDiffOn_fermiCoordinateForm`);
 * `∂_r h_r = -2 ⟪B(u, w), ν⟫` at `r = 0`, for the second fundamental form `B` of `f`
-  (`TauCeti.Manifold.hasDerivAt_fermiCoordinateForm_zero_of_mem_orthogonalNormalSpace`). If `f`
-  takes values in a level set of `ρ` and `ν = grad ρ / |grad ρ|`, this is
-  `2 Hess ρ(df u, df w) / |grad ρ|`
-  (`TauCeti.Manifold.hasDerivAt_fermiCoordinateForm_zero_normalize_mgradient`).
+  (`TauCeti.Manifold.hasDerivAt_fermiCoordinateForm_zero_of_mem_orthogonalNormalSpace`).
 
 If `f` is a hypersurface and `E` a diffeomorphism from a neighbourhood of `M × {0}` onto its image,
 this is the expression of the metric of `N` in Fermi coordinates. No injectivity and no condition on
@@ -102,6 +97,27 @@ theorem fermiCoordinateForm_self_nonneg (p : M × ℝ) (u : TangentSpace I p.1) 
   rw [fermiCoordinateForm_apply]
   exact real_inner_self_nonneg
 
+/-- Where `E` is differentiable, in particular on its domain when `ν` is `C¹`, the metric in Fermi
+coordinates is `h_r(u, w) = ⟪dE(u, 0), dE(w, 0)⟫`. -/
+theorem fermiCoordinateForm_apply_eq_inner_mfderiv {p : M × ℝ}
+    (hE : MDifferentiableAt (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) p)
+    (u w : TangentSpace I p.1) :
+    fermiCoordinateForm I J f ν p u w =
+      ⟪mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) p (u, (0 : ℝ)),
+        mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) p (w, (0 : ℝ))⟫_ℝ := by
+  rw [mfderiv_riemannianExpAlong_inl hE, mfderiv_riemannianExpAlong_inl hE,
+    fermiCoordinateForm_apply]
+
+/-- The metric in Fermi coordinates is positive definite where the differential of `E` is
+injective, in particular on the source of a normal tube. -/
+theorem fermiCoordinateForm_self_pos {p : M × ℝ}
+    (hE : MDifferentiableAt (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) p)
+    (hinj : Function.Injective (mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) p))
+    {u : TangentSpace I p.1} (hu : u ≠ 0) : 0 < fermiCoordinateForm I J f ν p u u := by
+  rw [fermiCoordinateForm_apply_eq_inner_mfderiv hE]
+  refine real_inner_self_pos.2 fun h ↦ hu ?_
+  exact congrArg Prod.fst (hinj (h.trans (map_zero _).symm))
+
 variable [J.Boundaryless] [T2Space N]
 
 /-- The metric in Fermi coordinates at `r = 0` is the form induced by `f`: `h_0 = f* g`. -/
@@ -115,39 +131,6 @@ theorem fermiCoordinateForm_zero (x : M) (u w : TangentSpace I x) :
     subst hφ
     rfl
   exact key _ h
-
-/-- On the domain of `E`, the differential of the parallel map `x ↦ E (x, r)` is `u ↦ dE(u, 0)`. -/
-theorem mfderiv_riemannianExpAlong_inl {p : M × ℝ}
-    (hν : ContMDiff I J.tangent 1 fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N))
-    (hp : p ∈ riemannianExpAlongDomain J f ν) (u : TangentSpace I p.1) :
-    mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) p (u, (0 : ℝ)) =
-      mfderiv I J (fun x ↦ riemannianExpAlong J f ν (x, p.2)) p.1 u := by
-  have hE := (contMDiffAt_riemannianExpAlong (m := 1) hν hp).mdifferentiableAt one_ne_zero
-  have hl : HasMFDerivAt I (I.prod 𝓘(ℝ)) (fun x : M ↦ (x, p.2)) p.1
-      (ContinuousLinearMap.inl ℝ E ℝ) :=
-    (hasMFDerivAt_id p.1).prodMk (hasMFDerivAt_const p.2 p.1)
-  exact (DFunLike.congr_fun (hE.hasMFDerivAt.comp p.1 hl).mfderiv u).symm
-
-/-- On the domain of `E`, the metric in Fermi coordinates is `h_r(u, w) = ⟪dE(u, 0), dE(w, 0)⟫`. -/
-theorem fermiCoordinateForm_apply_eq_inner_mfderiv {p : M × ℝ}
-    (hν : ContMDiff I J.tangent 1 fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N))
-    (hp : p ∈ riemannianExpAlongDomain J f ν) (u w : TangentSpace I p.1) :
-    fermiCoordinateForm I J f ν p u w =
-      ⟪mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) p (u, (0 : ℝ)),
-        mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) p (w, (0 : ℝ))⟫_ℝ := by
-  rw [mfderiv_riemannianExpAlong_inl hν hp, mfderiv_riemannianExpAlong_inl hν hp,
-    fermiCoordinateForm_apply]
-
-/-- The metric in Fermi coordinates is positive definite where the differential of `E` is
-injective, in particular on the source of a normal tube. -/
-theorem fermiCoordinateForm_self_pos {p : M × ℝ}
-    (hν : ContMDiff I J.tangent 1 fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N))
-    (hp : p ∈ riemannianExpAlongDomain J f ν)
-    (hinj : Function.Injective (mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J f ν) p))
-    {u : TangentSpace I p.1} (hu : u ≠ 0) : 0 < fermiCoordinateForm I J f ν p u u := by
-  rw [fermiCoordinateForm_apply_eq_inner_mfderiv hν hp]
-  refine real_inner_self_pos.2 fun h ↦ hu ?_
-  exact congrArg Prod.fst (hinj (h.trans (map_zero _).symm))
 
 /-- **The metric in Fermi coordinates.** Let `ν` be a `C²` field along `f`, of norm one near an
 interior point `x` of `M` and normal to `f` at `x`. At every point `(x, r)` of the domain of
@@ -164,7 +147,8 @@ theorem inner_mfderiv_riemannianExpAlong_eq_mul_add {p : M × ℝ} (hx : I.IsInt
   have hgauss := inner_mfderiv_riemannianExpAlong_eq_zero (r := p.2) hx hν
     (hν1.mono fun y hy ↦ hy.trans hν1.self_of_nhds.symm) hperp hp
   have hnorm := (norm_mfderiv_riemannianExpAlong_inr (r := p.2) hν' hp).trans hν1.self_of_nhds
-  rw [fermiCoordinateForm_apply_eq_inner_mfderiv hν' hp]
+  rw [fermiCoordinateForm_apply_eq_inner_mfderiv
+    ((contMDiffAt_riemannianExpAlong (m := 1) (hν' p.1) hp).mdifferentiableAt one_ne_zero)]
   have hsplit (L : E × ℝ →L[ℝ] TangentSpace J (riemannianExpAlong J f ν p)) (v : E) (t : ℝ) :
       L (v, t) = L (v, 0) + t • L (0, 1) := by
     rw [← map_smul, ← map_add]
@@ -182,56 +166,72 @@ theorem inner_mfderiv_riemannianExpAlong_eq_mul_add {p : M × ℝ} (hx : I.IsInt
 
 /-! ### Smoothness -/
 
-/-- **The metric in Fermi coordinates is smooth in `(x, r)`.** If the field `ν` is `C^k` with
-`m + 1 ≤ k`, then `(x, r) ↦ h_r` at `x` is a `C^m` map from the domain of `E` to the bundle of
-bilinear forms on the tangent spaces of `M`. -/
+/-- **The metric in Fermi coordinates is smooth in `(x, r)`.** If the field `ν` is `C^k` at `x` with
+`m + 1 ≤ k`, then `(x, r) ↦ h_r` at `x`, as a map to the bundle of bilinear forms on the tangent
+spaces of `M`, is `C^m` at the points `(x, r)` of the domain of `E` over `x`. -/
+theorem contMDiffAt_fermiCoordinateForm [IsManifold I 1 M] {m k : ℕ∞} (hmk : m + 1 ≤ k) {p : M × ℝ}
+    (hν : ContMDiffAt I J.tangent k (fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N)) p.1)
+    (hp : p ∈ riemannianExpAlongDomain J f ν) :
+    ContMDiffAt (I.prod 𝓘(ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) m
+      (fun p : M × ℝ ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) p.1
+        (fermiCoordinateForm I J f ν p)) p := by
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  have : IsContMDiffRiemannianBundle J m V (fun y : N ↦ TangentSpace J y) :=
+    IsContMDiffRiemannianBundle.of_le (n := ∞) (mod_cast le_top)
+  let g := ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := J) (n := m) (F := V)
+    (V := fun y : N ↦ TangentSpace J y)
+  have hΦ : ContMDiffAt (𝓘(ℝ).prod I) J (m + 1)
+      (Function.uncurry fun r x ↦ riemannianExpAlong J f ν (x, r)) (p.2, p.1) :=
+    ContMDiffAt.comp (p.2, p.1) (g := riemannianExpAlong J f ν) (f := Prod.swap)
+      ((contMDiffAt_riemannianExpAlong hν hp).of_le (mod_cast hmk))
+      (contMDiffAt_snd.prodMk contMDiffAt_fst)
+  have h := (g.contMDiffAt_uncurry_bilinearForm_pullback hΦ).comp p
+    (contMDiffAt_snd.prodMk contMDiffAt_fst)
+  have hform (q : M × ℝ) : fermiCoordinateForm I J f ν q =
+      (ContinuousLinearMap.precomp ℝ
+        (mfderiv I J (fun x ↦ riemannianExpAlong J f ν (x, q.2)) q.1)).comp
+        ((g.inner (riemannianExpAlong J f ν q)).comp
+          (mfderiv I J (fun x ↦ riemannianExpAlong J f ν (x, q.2)) q.1)) := by
+    ext u w
+    simp only [g, fermiCoordinateForm_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.precomp_apply,
+      ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner_eq_inner]
+  simpa only [hform, Function.comp_def, Prod.mk.eta] using h
+
+/-- If the field `ν` is `C^k` on an open set `S` with `m + 1 ≤ k`, then `(x, r) ↦ h_r` at `x` is a
+`C^m` map from the part of the domain of `E` over `S` to the bundle of bilinear forms on the tangent
+spaces of `M`. -/
+theorem contMDiffOn_fermiCoordinateForm_of_contMDiffOn [IsManifold I 1 M] {m k : ℕ∞}
+    (hmk : m + 1 ≤ k) {S : Set M} (hS : IsOpen S)
+    (hν : ContMDiffOn I J.tangent k (fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N)) S) :
+    ContMDiffOn (I.prod 𝓘(ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) m
+      (fun p : M × ℝ ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) p.1
+        (fermiCoordinateForm I J f ν p))
+      (Prod.fst ⁻¹' S ∩ riemannianExpAlongDomain J f ν) := fun _ hp ↦
+  (contMDiffAt_fermiCoordinateForm hmk (hν.contMDiffAt (hS.mem_nhds hp.1)) hp.2).contMDiffWithinAt
+
+/-- If the field `ν` is `C^k` with `m + 1 ≤ k`, then `(x, r) ↦ h_r` at `x` is a `C^m` map from the
+domain of `E` to the bundle of bilinear forms on the tangent spaces of `M`. -/
 theorem contMDiffOn_fermiCoordinateForm [IsManifold I 1 M] {m k : ℕ∞} (hmk : m + 1 ≤ k)
     (hν : ContMDiff I J.tangent k fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N)) :
     ContMDiffOn (I.prod 𝓘(ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) m
       (fun p : M × ℝ ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) p.1
         (fermiCoordinateForm I J f ν p))
-      (riemannianExpAlongDomain J f ν) := by
-  intro p hp
-  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
-  have hE : ContMDiffAt (I.prod 𝓘(ℝ)) J k (riemannianExpAlong J f ν) p :=
-    contMDiffAt_riemannianExpAlong hν hp
-  have hmk' : (m : ℕ∞ω) + 1 ≤ k := by exact_mod_cast hmk
-  obtain ⟨g, hg, hgi⟩ := (inferInstance : IsContMDiffRiemannianBundle J ∞ V
-    (fun y : N ↦ TangentSpace J y)).exists_contMDiff
-  -- The derivative in `x` of `E (x, r)` is smooth in `(x, r)`.
-  have hL := ContMDiffAt.mfderiv (x₀ := p) (n := k) (m := m)
-    (fun (q : M × ℝ) (x : M) ↦ riemannianExpAlong J f ν (x, q.2)) Prod.fst
-    (ContMDiffAt.comp (p, p.1) (g := riemannianExpAlong J f ν) hE
-      (contMDiffAt_snd.prodMk (contMDiffAt_snd.comp (p, p.1) contMDiffAt_fst)))
-    contMDiffAt_fst hmk'
-  have hb := ((hg.of_le (mod_cast le_top : (m : ℕ∞ω) ≤ ∞)).contMDiffAt
-    (x := riemannianExpAlong J f ν p)).comp p (hE.of_le (le_self_add.trans hmk'))
-  have h := contMDiffAt_trivializationAt_bilinearForm_pullback (I := I) (J := J)
-    (g := (Prod.fst : M × ℝ → M)) (f := riemannianExpAlong J f ν)
-    (b := fun q ↦ g (riemannianExpAlong J f ν q))
-    (L := fun q ↦ mfderiv I J (fun x ↦ riemannianExpAlong J f ν (x, q.2)) q.1)
-    continuousAt_fst hb hL
-  have hform (q : M × ℝ) : fermiCoordinateForm I J f ν q =
-      (ContinuousLinearMap.precomp ℝ
-        (mfderiv I J (fun x ↦ riemannianExpAlong J f ν (x, q.2)) q.1)).comp
-        ((g (riemannianExpAlong J f ν q)).comp
-          (mfderiv I J (fun x ↦ riemannianExpAlong J f ν (x, q.2)) q.1)) := by
-    ext u w
-    simp only [fermiCoordinateForm_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.precomp_apply, ← hgi]
-  refine (contMDiffAt_totalSpace_iff.2 ⟨contMDiffAt_fst, ?_⟩).contMDiffWithinAt
-  simpa only [hform] using h
+      (riemannianExpAlongDomain J f ν) := fun p hp ↦
+  (contMDiffAt_fermiCoordinateForm hmk (hν p.1) hp).contMDiffWithinAt
 
 /-! ### The derivative at `r = 0` -/
 
 variable [IsManifold I 2 M]
 
-/-- **The first variation of the induced metric along normal geodesics.** For a `C²` field `ν` along
-`f`, the derivative of the metric in Fermi coordinates at `r = 0` is
+/-- **The first variation of the induced metric along normal geodesics.** For a field `ν` along
+`f` which is `C²` at `x`, the derivative of the metric in Fermi coordinates at `(x, 0)` is
 `∂_r h_r(u, w) = ⟪∇_u ν, df w⟫ + ⟪df u, ∇_w ν⟫`, for the Levi-Civita connection of `N`. -/
 theorem hasDerivAt_fermiCoordinateForm_zero {x : M} (hx : I.IsInteriorPoint x)
-    (hν : ContMDiff I J.tangent 2 fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N))
+    (hν : ContMDiffAt I J.tangent 2 (fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N)) x)
     (u w : TangentSpace I x) :
     HasDerivAt (fun r ↦ fermiCoordinateForm I J f ν (x, r) u w)
       (⟪(leviCivitaConnection J N).alongMap I f ν x u, mfderiv I J f x w⟫_ℝ +
@@ -270,20 +270,20 @@ theorem hasDerivAt_fermiCoordinateForm_zero {x : M} (hx : I.IsInteriorPoint x)
 
 variable [FiniteDimensional ℝ E]
 
-/-- **The second fundamental form in Fermi coordinates.** For a `C²` normal field `ν` along `f`,
-the derivative of the metric in Fermi coordinates at `r = 0` is
+/-- **The second fundamental form in Fermi coordinates.** For a normal field `ν` along `f`
+which is `C²` at `x`, the derivative of the metric in Fermi coordinates at `(x, 0)` is
 `∂_r h_r(u, w) = -2 ⟪B(u, w), ν⟫`, where `B` is the second fundamental form of `f`. -/
 theorem hasDerivAt_fermiCoordinateForm_zero_of_mem_orthogonalNormalSpace {x : M}
     (hx : I.IsInteriorPoint x)
-    (hν : ContMDiff I J.tangent 2 fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N))
+    (hν : ContMDiffAt I J.tangent 2 (fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N)) x)
     (hperp : ∀ᶠ y in 𝓝 x, ν y ∈ orthogonalNormalSpace I J f y) (u w : TangentSpace I x) :
     HasDerivAt (fun r ↦ fermiCoordinateForm I J f ν (x, r) u w)
       (-2 * ⟪immersionSecondFundamentalFormAt (leviCivitaConnection J N) f x u w, ν x⟫_ℝ) 0 := by
   have : IsManifold J 2 N := IsManifold.of_le (n := ∞) (by simp)
   have : IsContMDiffRiemannianBundle J 1 V (fun y : N ↦ TangentSpace J y) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-  have hf : ContMDiffAt I J 2 f x := (contMDiff_proj (TangentSpace J)).comp hν x
-  have hcoord := mdifferentiableAt_sectionCoord f ν (hν.mdifferentiable two_ne_zero x)
+  have hf : ContMDiffAt I J 2 f x := (contMDiff_proj (TangentSpace J)).contMDiffAt.comp x hν
+  have hcoord := mdifferentiableAt_sectionCoord f ν (hν.mdifferentiableAt two_ne_zero)
     (FiberBundle.mem_baseSet_trivializationAt V (TangentSpace J) (f x))
   have hW := inner_alongMap_mfderiv_of_eventually_mem
     (isMetricCompatible_leviCivitaConnection J (M := N)) hf hcoord hperp
@@ -291,29 +291,6 @@ theorem hasDerivAt_fermiCoordinateForm_zero_of_mem_orthogonalNormalSpace {x : M}
   rw [real_inner_comm ((leviCivitaConnection J N).alongMap I f ν x w), hW, hW,
     immersionSecondFundamentalFormAt_comm ((isTorsionFree_iff_torsion_eq_zero _).2
       (torsion_leviCivitaConnection_eq_zero J)) w u]
-  ring
-
-/-- **The derivative of the metric in Fermi coordinates of a level set.** Let `f` take values in a
-level set of `ρ` near `x`, and let `ν = grad ρ / |grad ρ|` along `f`. The derivative of the metric
-in Fermi coordinates at `r = 0` is `∂_r h_r(u, w) = 2 Hess ρ(df u, df w) / |grad ρ|`. -/
-theorem hasDerivAt_fermiCoordinateForm_zero_normalize_mgradient {ρ : N → ℝ} {x : M}
-    (hx : I.IsInteriorPoint x)
-    (hν : ContMDiff I J.tangent 2 fun x ↦
-      (⟨f x, NormedSpace.normalize (mgradient J ρ (f x))⟩ : TangentBundle J N))
-    (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (f x)) (hlevel : ∀ᶠ y in 𝓝 x, ρ (f y) = ρ (f x))
-    (u w : TangentSpace I x) :
-    HasDerivAt (fun r ↦ fermiCoordinateForm I J f
-        (fun x ↦ NormedSpace.normalize (mgradient J ρ (f x))) (x, r) u w)
-      (2 * hessian J ρ (f x) (mfderiv I J f x u) (mfderiv I J f x w) /
-        ‖mgradient J ρ (f x)‖) 0 := by
-  have : IsManifold J 2 N := IsManifold.of_le (n := ∞) (by simp)
-  have : IsContMDiffRiemannianBundle J 1 V (fun y : N ↦ TangentSpace J y) :=
-    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-  have hf : ContMDiffAt I J 2 f x := (contMDiff_proj (TangentSpace J)).comp hν x
-  refine (hasDerivAt_fermiCoordinateForm_zero_of_mem_orthogonalNormalSpace hx hν
-    (eventually_normalize_mgradient_mem_orthogonalNormalSpace hlevel) u w).congr_deriv ?_
-  rw [NormedSpace.normalize, inner_smul_right,
-    inner_immersionSecondFundamentalFormAt_mgradient hf hρ hlevel u w]
   ring
 
 end TauCeti.Manifold

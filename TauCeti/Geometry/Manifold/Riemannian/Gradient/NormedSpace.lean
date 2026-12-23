@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Riccardo Brasca
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.Normed.Module.Normalize
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.Gradient
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
@@ -25,7 +26,8 @@ length `2 ‖x‖`, the squared distance `‖x - c‖²` to a point `c` has grad
 `2 ‖x - c‖`, the negated squared norm has gradient `-2x`, the negated squared distance has
 gradient `-2 (x - c)`, the squared norm of an orthogonal projection `P` has gradient `2 P x`, the
 quadratic form `x ↦ ⟪A x, x⟫` of a symmetric `A` has gradient `2 A x`, of length `2 ‖A x‖`, and
-the linear functional `x ↦ ⟪e, x⟫` has gradient `e`.
+the linear functional `x ↦ ⟪e, x⟫` has gradient `e`, of length `‖e‖`. The unit gradient of the
+squared norm is the radial field `x / ‖x‖`.
 For an arbitrary Riemannian metric on a normed space, the gradient is read in linear coordinates
 through its pairing with constant vectors, and its squared length is `|dφ|² = dφ(g⁻¹ dφ)` for the
 metric coefficient field `g`.
@@ -107,6 +109,20 @@ theorem fromTangentSpace_mgradient_inner_const_left_model_space {F : Type*}
   rw [mgradient_eq_gradient_of_eq rfl, gradient_inner_const_left]
   exact NormedSpace.fromTangentSpace_apply _ _
 
+/-- In the standard flat metric, the gradient of the linear functional `x ↦ ⟪e, x⟫` has length
+`‖e‖`. -/
+theorem norm_mgradient_inner_const_left_model_space {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (e x : F) :
+    ‖mgradient 𝓘(ℝ, F) (fun y : F ↦ inner ℝ e y) x‖ = ‖e‖ := by
+  rw [norm_tangentSpace_vectorSpace, fromTangentSpace_mgradient_inner_const_left_model_space]
+
+/-- In the standard flat metric, normalizing a tangent vector commutes with reading it in `F`. -/
+theorem fromTangentSpace_normalize {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    (x : F) (v : TangentSpace 𝓘(ℝ, F) x) :
+    NormedSpace.fromTangentSpace x (NormedSpace.normalize v) =
+      NormedSpace.normalize (NormedSpace.fromTangentSpace x v) := by
+  rw [NormedSpace.normalize, map_smul, norm_tangentSpace_vectorSpace, NormedSpace.normalize]
+
 /-- In the standard flat metric, the gradient of `x ↦ ‖P x‖²` for the orthogonal projection `P`
 onto `K`, read in `F`, is `2 P x`. -/
 theorem _root_.Submodule.fromTangentSpace_mgradient_norm_sq_starProjection {F : Type*}
@@ -160,6 +176,16 @@ theorem norm_mgradient_norm_sq_model_space {F : Type*} [NormedAddCommGroup F]
   dsimp only
   rw [norm_tangentSpace_vectorSpace, fromTangentSpace_mgradient_norm_sq_model_space, norm_smul,
     Real.norm_two]
+
+/-- In the standard flat metric, the unit gradient of the squared norm, read in `F`, is
+`x / ‖x‖`. -/
+theorem fromTangentSpace_normalize_mgradient_norm_sq_model_space {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (x : F) :
+    NormedSpace.fromTangentSpace x
+        (NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun y : F ↦ ‖y‖ ^ (2 : ℕ)) x)) =
+      NormedSpace.normalize x := by
+  rw [fromTangentSpace_normalize, fromTangentSpace_mgradient_norm_sq_model_space,
+    NormedSpace.normalize_smul_of_pos two_pos]
 
 /-- In the standard flat metric, the gradient of the squared distance to `c`, read in `F`, is
 `2 (x - c)`. -/

@@ -16,8 +16,9 @@ of `E` and `a` a real number. The closed half-space `D = {x | ⟪e, x⟫ ≤ a}`
 of the linear functional `x ↦ ⟪e, x⟫` at `a`, which is a regular value
 (`TauCeti.isRegularValue_inner_const_left`). This file gives `D` its atlas
 `TauCeti.halfSpaceChartedSpace`, for which it is a smooth manifold with boundary
-(`TauCeti.isManifold_halfSpace`), and the metric `TauCeti.halfSpaceRiemannianBundle` pulled back
-along the inclusion `D → E`, which is smooth (`TauCeti.isContMDiffRiemannianBundle_halfSpace`).
+(`TauCeti.isManifold_halfSpace`) whose boundary is the hyperplane `{x | ⟪e, x⟫ = a}`
+(`TauCeti.mem_boundary_halfSpace_iff`), and the metric `TauCeti.halfSpaceRiemannianBundle` pulled
+back along the inclusion `D → E`, which is smooth (`TauCeti.isContMDiffRiemannianBundle_halfSpace`).
 -/
 
 public section
@@ -47,6 +48,13 @@ theorem isManifold_halfSpace :
     IsManifold (𝓡∂ (n + 1)) ∞ {x : E | ⟪e, x⟫ ≤ a} :=
   isManifold_scalarRegularSublevel (isRegularValue_inner_const_left he a) hn ENat.LEInfty.out
     (contMDiff_inner_const_left (k := ∞) e)
+
+/-- The boundary of the closed half-space `{⟪e, x⟫ ≤ a}` is the hyperplane `{⟪e, x⟫ = a}`. -/
+theorem mem_boundary_halfSpace_iff (x : {x : E | ⟪e, x⟫ ≤ a}) :
+    letI := halfSpaceChartedSpace he a hn
+    x ∈ (𝓡∂ (n + 1)).boundary {x : E | ⟪e, x⟫ ≤ a} ↔ ⟪e, (x : E)⟫ = a := by
+  rw [boundary_scalarRegularSublevel (isRegularValue_inner_const_left he a) hn ENat.LEInfty.out
+    (contMDiff_inner_const_left (k := ∞) e), mem_ofPred_eq]
 
 /-- The metric of the closed half-space `{⟪e, x⟫ ≤ a}` pulled back along the inclusion
 (`TauCeti.scalarRegularSublevelMetric`), as a Riemannian bundle structure. -/
