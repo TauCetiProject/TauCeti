@@ -82,6 +82,8 @@ and it holds at boundary and corner points as well.
   `mpullbackType_comp`.
 * `TauCeti.SmoothForm.IsOfType.alternatingDerivation_fderivWithin_inChartAt`: the derivative of
   the type equation in a chart.
+* `TauCeti.SmoothForm.IsOfType.inChartAt`: chart coordinates preserve the type for the almost
+  complex structure read in the chart.
 * `TauCeti.SmoothForm.IsOfType.typeProjection_mextDerivₗ_eq_zero`,
   `TauCeti.SmoothForm.IsOfType.mextDerivₗ_eq_typeProjection_add`: the exterior derivative of a form
   of type `(p,q)` splits into its four bidegrees.
@@ -679,6 +681,15 @@ private theorem IsOfType.fderivCompContinuousLinearMap_inChartAt (hφ : φ.IsOfT
   rw [h₃] at h₁
   rw [J.inChart_def]
   exact h₁.symm.trans h₂
+
+/-- In the chart at `x`, the coordinate expression of a form of type `(p,q)` has type `(p,q)`
+for the almost complex structure read in that chart. -/
+theorem IsOfType.inChartAt (hφ : φ.IsOfType J p q) (x : M) {z : E}
+    (hz : z ∈ (extChartAt I x).target) :
+    (RoughForm.inChartAt φ.val x z).IsOfType (J.inChart x z) p q := by
+  refine ContinuousAlternatingMap.isOfType_iff.2 ⟨hφ.1, ?_⟩
+  rw [ContinuousLinearMap.alternatingDerivation_eq_fderivCompContinuousLinearMap]
+  exact hφ.fderivCompContinuousLinearMap_inChartAt x hz
 
 /-- **Differentiating the type equation in a chart.** The coordinate expression `φ'` of a form of
 type `(p,q)` in the chart at `x` and the almost complex structure `J'` read in that chart satisfy
