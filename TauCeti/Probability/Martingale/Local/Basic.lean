@@ -123,6 +123,18 @@ theorem _root_.MeasureTheory.Submartingale.isLocalSubmartingale [LE E] (hX : Sub
     (hc : ∀ ω, IsCadlag (X · ω)) : IsLocalSubmartingale X 𝓕 P :=
   Locally.of_prop ⟨hX, hc⟩
 
+/-- A local martingale with values in a preordered space is a local submartingale. -/
+theorem IsLocalMartingale.isLocalSubmartingale [Preorder E] (hX : IsLocalMartingale X 𝓕 P) :
+    IsLocalSubmartingale X 𝓕 P := by
+  refine Locally.mono (fun Y h ↦ ⟨⟨h.1.stronglyAdapted, fun hij ↦ (h.1.condExp_ae_eq hij).symm.le,
+    fun t ↦ ?_⟩, h.2⟩) hX
+  -- `Martingale.submartingale` gets integrability from completeness of `E`, which is not needed:
+  -- the conditional expectation of a function which is not integrable is zero.
+  by_contra ht
+  have h0 := h.1.condExp_ae_eq (le_refl t)
+  rw [condExp_of_not_integrable ht] at h0
+  exact ht ((integrable_zero Ω E P).congr h0)
+
 /-! ### The path condition -/
 
 /-- A process with càdlàg paths is a local martingale iff it is locally a martingale. In discrete
