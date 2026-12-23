@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
 public import TauCeti.Algebra.DualNumber.Iterated
+import TauCeti.Algebra.Ring.SquareZero
 
 /-!
 # The bracket of tangent vectors is a commutator of points
@@ -53,21 +54,6 @@ namespace Derivation
 
 variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing B] [Algebra R B]
 
-/-- The commutator formula in an associative algebra, without inverses. -/
-private theorem one_add_smul_mul_one_add_smul {C A : Type*} [CommRing C] [Ring A] [Algebra C A]
-    {s t : C} (hs : s * s = 0) (ht : t * t = 0) (X Y : A) :
-    (1 + s • X) * (1 + t • Y) =
-      (1 + (s * t) • (X * Y - Y * X)) * ((1 + t • Y) * (1 + s • X)) := by
-  have h₁ : s * t * s = 0 := by rw [mul_right_comm, hs, zero_mul]
-  have h₂ : s * t * t = 0 := by rw [mul_assoc, ht, mul_zero]
-  have h₃ : s * t * (t * s) = 0 := by rw [← mul_assoc, h₂, zero_mul]
-  have h : (s * t) • (X * Y) = (s * t) • (X * Y - Y * X) + (t * s) • (Y * X) := by
-    rw [smul_sub, mul_comm t s, sub_add_cancel]
-  -- The products of `(s * t) • (X * Y - Y * X)` with the terms divisible by `s` or `t` vanish.
-  simp only [mul_add, add_mul, smul_mul_smul_comm, mul_one, one_mul, h₁, h₂, h₃, zero_smul]
-  rw [h]
-  abel
-
 /-- **The bracket is a commutator of points.** Let `χ`, `ψ` and `ω` be homomorphisms from `B[ε]`
 to a commutative algebra `C` that agree on `B`, with `ω ε = χ ε * ψ ε`. Then the commutator in
 `G(C)` of the points `1 + s x` and `1 + t y`, for `s = χ ε` and `t = ψ ε`, is the point
@@ -84,8 +70,8 @@ theorem commutatorElement_mapValue_dualNumberPoint {C : Type*} [CommRing C] [Alg
   -- Compare the two products in the convolution algebra of linear maps `H → C`.
   refine ofConv_injective (AlgHom.toLinearMap_injective (toConv_injective ?_))
   simp only [AlgHom.toLinearMap_convMul, toConv_toLinearMap_mapValue_dualNumberPoint, hψ, hω, hε]
-  rw [one_add_smul_mul_one_add_smul (hsq χ) (hsq ψ), ← map_mul, ← map_mul, ← map_sub,
-    coe_bracket, toConv_sub, toConv_ofConv, toConv_ofConv]
+  rw [one_add_smul_mul_one_add_smul_of_mul_self_eq_zero (hsq χ) (hsq ψ), ← map_mul, ← map_mul,
+    ← map_sub, coe_bracket, toConv_sub, toConv_ofConv, toConv_ofConv]
 
 /-- **The bracket in second-order dual numbers.** In `G(B[ε][ε])` the commutator of `1 + ε₁ x` and
 `1 + ε₂ y` is `1 + ε₁ ε₂ ⁅x, y⁆`, where `ε₁ = inl ε` and `ε₂ = ε`. -/

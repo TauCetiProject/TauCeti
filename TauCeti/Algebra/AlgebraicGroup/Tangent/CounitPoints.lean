@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import TauCeti.Algebra.DualNumber.Map
+import TauCeti.Algebra.DualNumber.Basic
 
 /-!
 # Points valued in the counit algebra
@@ -240,10 +241,11 @@ theorem toConv_toLinearMap_mapValue_dualNumberPoint {C : Type*} [CommRing C] [Al
         (Bialgebra.CounitAlgebra.algEquivSelf R H B).toAlgHom).convPostcomp
           (toConv (x : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) := by
   refine ofConv_injective (LinearMap.ext fun h ↦ ?_)
-  rw [ofConv_toConv, AlgHom.toLinearMap_apply, AlgHom.mapValue_apply, ofConv_toConv,
-    AlgHom.comp_apply, dualNumberPoint_apply, map_add, inr_eq_smul_eps, ← inl_mul_eq_smul,
-    map_mul, mul_comm (χ _), ← inlAlgHom_apply R B B, AlgHom.commutes, AlgHom.commutes]
-  simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
+  -- On the constants from `R`, `χ` is the structure map of `C`.
+  have hinl (r : R) : χ (inl (algebraMap R B r)) = algebraMap R C r := by
+    rw [← inlAlgHom_apply R B B, AlgHom.commutes, AlgHom.commutes]
+  simpa [hinl, mul_comm, -Bialgebra.CounitAlgebra.algEquivSelf_apply] using
+    AlgHom.apply_dualNumber χ (x.dualNumberPoint.ofConv h)
 
 /-- The point `1 + ε 0` is the identity. -/
 @[simp]

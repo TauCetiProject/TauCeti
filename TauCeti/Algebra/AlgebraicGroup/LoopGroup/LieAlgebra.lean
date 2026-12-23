@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Commutator
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Commutator
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Naturality
@@ -364,22 +364,22 @@ theorem commutatorElement_loopTangentKer (g h : Additive (loopTangentKer k H R))
     ⁅AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (inlAlgHom k R[ε] R[ε])) g.toMul.val,
         AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (inlAlgHom k R R).dualNumberMap)
           h.toMul.val⁆ =
-      AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (DualNumber.epsMulEpsAlgHom k R))
+      AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (epsMulEpsAlgHom k R))
         ⁅g, h⁆.toMul.val :=
   commutatorElement_mapValue_loopTangentKer ((inlAlgHom k R R).dualNumberMap_comp_inlAlgHom)
-    (DualNumber.epsMulEpsAlgHom_comp_inlAlgHom k R) (by simp) g h
+    (epsMulEpsAlgHom_comp_inlAlgHom k R) (by simp) g h
 
 /-- **Commutators of loops characterize the bracket of `Lie(LG)`**: `l = ⁅g, h⁆` exactly when `l`,
 read in `ε₁ ε₂`, is the commutator in `LG(R[ε][ε])` of `g` read in `ε₁` and `h` read in `ε₂`. -/
 theorem eq_lie_iff_commutatorElement_loopTangentKer {g h l : Additive (loopTangentKer k H R)} :
     l = ⁅g, h⁆ ↔
-      AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (DualNumber.epsMulEpsAlgHom k R))
+      AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (epsMulEpsAlgHom k R))
           l.toMul.val =
         ⁅AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (inlAlgHom k R[ε] R[ε])) g.toMul.val,
           AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (inlAlgHom k R R).dualNumberMap)
             h.toMul.val⁆ := by
   rw [commutatorElement_loopTangentKer, (AlgHom.mapValue_injective
-    (HahnSeries.mapAlgHom_injective (DualNumber.epsMulEpsAlgHom_injective k R))).eq_iff,
+    (HahnSeries.mapAlgHom_injective (epsMulEpsAlgHom_injective k R))).eq_iff,
     Subtype.val_injective.eq_iff, Additive.toMul.injective.eq_iff]
 
 /-! ### Functoriality -/
@@ -437,6 +437,7 @@ theorem loopTangentKerMap_id (g : Additive (loopTangentKer k H R)) :
       AlgHom.mapValue_id, MonoidHom.id_apply]
 
 /-- Change of coefficients is compatible with composition. -/
+@[simp]
 theorem loopTangentKerMap_loopTangentKerMap (f : R →ₐ[k] S) (f' : S →ₐ[k] T)
     (g : Additive (loopTangentKer k H R)) :
     loopTangentKerMap H f' (loopTangentKerMap H f g) = loopTangentKerMap H (f'.comp f) g :=
@@ -489,6 +490,7 @@ theorem loopTangentKerMapDomain_id :
       LieHom.id_apply]
 
 /-- **The chain rule**: the differential of a composite is the composite of the differentials. -/
+@[simp]
 theorem loopTangentKerMapDomain_comp {H'' : Type*} [CommRing H''] [_root_.HopfAlgebra k H'']
     (φ : H' →ₐc[k] H) (φ' : H'' →ₐc[k] H') :
     loopTangentKerMapDomain R (φ.comp φ') =

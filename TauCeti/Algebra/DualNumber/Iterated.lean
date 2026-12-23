@@ -38,7 +38,7 @@ the presentation `R[X₀, X₁] / (X₀², X₁²) ≃ₐ[R] R[ε][ε]`
 * `TauCeti.iteratedDualNumberMvPolynomialQuotientAlgEquiv`: for a commutative ring `R`, the
   `R`-algebra equivalence
   `MvPolynomial (Fin 2) R ⧸ Ideal.span {X 0 ^ 2, X 1 ^ 2} ≃ₐ[R] R[ε][ε]`.
-* `DualNumber.epsMulEpsAlgHom`: the homomorphism `B[ε] → B[ε][ε]` over `B` with `ε ↦ ε₁ ε₂`.
+* `TauCeti.epsMulEpsAlgHom`: the homomorphism `B[ε] → B[ε][ε]` over `B` with `ε ↦ ε₁ ε₂`.
 
 ## Main results
 
@@ -48,7 +48,7 @@ the presentation `R[X₀, X₁] / (X₀², X₁²) ≃ₐ[R] R[ε][ε]`
   `StrongRankCondition R`.
 * `TauCeti.ker_aeval_inl_eps_eps`: over a commutative semiring `R`, the kernel of
   `MvPolynomial.aeval ![inl ε, ε]` is `Ideal.span {X 0 ^ 2, X 1 ^ 2}`.
-* `DualNumber.epsMulEpsAlgHom_injective`: the homomorphism `ε ↦ ε₁ ε₂` is injective.
+* `TauCeti.epsMulEpsAlgHom_injective`: the homomorphism `ε ↦ ε₁ ε₂` is injective.
 -/
 
 public section
@@ -177,10 +177,6 @@ theorem iteratedDualNumber_linearMap_ext {M : Type*} [AddCommMonoid M] [Module R
 
 end Basis
 
-end TauCeti
-
-namespace DualNumber
-
 section EpsMulEps
 
 variable (R B : Type*) [CommSemiring R] [Semiring B] [Algebra R B]
@@ -189,7 +185,7 @@ variable (R B : Type*) [CommSemiring R] [Semiring B] [Algebra R B]
 product `ε₁ ε₂ = inl ε * ε` of the two generators. -/
 def epsMulEpsAlgHom : B[ε] →ₐ[R] B[ε][ε] :=
   DualNumber.lift ⟨((inlAlgHom R B[ε] B[ε]).comp (inlAlgHom R B B), inl ε * ε),
-    by rw [← sq, TauCeti.inl_eps_mul_eps_pow_two],
+    by rw [← sq, inl_eps_mul_eps_pow_two],
     fun _ ↦ by rw [commute_iff_eq]; ext <;> simp⟩
 
 /-- The homomorphism `epsMulEpsAlgHom` sends `ε` to `ε₁ ε₂`. -/
@@ -221,7 +217,7 @@ theorem epsMulEpsAlgHom_injective : Function.Injective (epsMulEpsAlgHom R B) := 
 
 end EpsMulEps
 
-end DualNumber
+end TauCeti
 
 namespace MvPolynomial
 
