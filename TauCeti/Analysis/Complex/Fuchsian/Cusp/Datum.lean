@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Basic
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 import Mathlib.Algebra.Order.Group.Cyclic
 import Mathlib.Topology.Algebra.Order.ArchimedeanDiscrete
+import TauCeti.Analysis.Complex.Fuchsian.Periods
 
 /-!
 # Normalized cusp data of a Fuchsian group
@@ -47,6 +48,8 @@ cusp).
   Press, 1992, §§2.2 and 4.2.
 * Fred Diamond and Jerry Shurman, *A First Course in Modular Forms*, Graduate Texts in
   Mathematics 228, Springer, 2005, §2.4.
+* The discreteness transfer follows David Loeffler's proof pattern in
+  `Subgroup.instDiscreteTopStrictPeriods` from `Mathlib/NumberTheory/ModularForms/Cusps.lean`.
 -/
 
 public section
@@ -63,23 +66,11 @@ variable {Γ : Subgroup PSL(2, ℝ)}
 /-- The periods of `Γ` at the scaling `σ`: the `x : ℝ` such that `Γ` contains the element that
 `σ` conjugates to the translation `z ↦ z + x`. -/
 private def cuspPeriods (Γ : Subgroup PSL(2, ℝ)) (σ : PSL(2, ℝ)) : AddSubgroup ℝ :=
-  (Γ.comap (MulAut.conj σ⁻¹).toMonoidHom).toAddSubgroup.comap upperRightHom.toAddMonoidHom
+  Γ.conjPeriods σ⁻¹ upperRightHom.toAddMonoidHom
 
 private theorem mem_cuspPeriods {σ : PSL(2, ℝ)} {x : ℝ} :
     x ∈ cuspPeriods Γ σ ↔ σ⁻¹ * upperRightHom x * σ ∈ Γ := by
-  simp [cuspPeriods]
-
-/-- The discreteness transfer follows the proof pattern of David Loeffler's
-`Subgroup.instDiscreteTopStrictPeriods` in `Mathlib/NumberTheory/ModularForms/Cusps.lean`. -/
-private theorem discreteTopology_cuspPeriods [DiscreteTopology Γ] (σ : PSL(2, ℝ)) :
-    DiscreteTopology (cuspPeriods Γ σ) := by
-  refine DiscreteTopology.of_continuous_injective
-    (f := fun x : cuspPeriods Γ σ ↦ (⟨σ⁻¹ * upperRightHom (x : ℝ) * σ,
-        mem_cuspPeriods.mp x.property⟩ : Γ))
-    (continuous_induced_rng.mpr ?_) fun x y h ↦ ?_
-  · exact (continuous_const.mul (continuous_upperRightHom.comp continuous_subtypeVal)).mul
-      continuous_const
-  · exact Subtype.ext (upperRightHom_injective (by simpa using congrArg Subtype.val h))
+  simp only [cuspPeriods, mem_conjPeriods, AddChar.toAddMonoidHom_apply, toMul_ofMul, inv_inv]
 
 /-- At a cusp point `c` of a discrete group, with `σ • c = ∞`, the periods form the multiples of a
 positive width. -/
@@ -95,8 +86,11 @@ private theorem exists_pos_zmultiples_eq_cuspPeriods [DiscreteTopology Γ] {c : 
   have hxP : x ∈ cuspPeriods Γ σ := by
     rw [mem_cuspPeriods, ← hpx]
     simp [mul_assoc]
-  have := discreteTopology_cuspPeriods (Γ := Γ) σ
-  have := AddSubgroup.isAddCyclic_iff_discreteTopology.mpr this
+  have hdiscrete : DiscreteTopology (cuspPeriods Γ σ) :=
+    Γ.discreteTopology_conjPeriods σ⁻¹ upperRightHom.toAddMonoidHom
+      (continuous_ofMul.comp continuous_upperRightHom)
+      (Additive.ofMul.injective.comp upperRightHom_injective)
+  have := AddSubgroup.isAddCyclic_iff_discreteTopology.mpr hdiscrete
   have : Nontrivial (cuspPeriods Γ σ) := ⟨⟨⟨x, hxP⟩, 0, fun h ↦ hx (congrArg Subtype.val h)⟩⟩
   obtain ⟨a, ha, haP⟩ := LinearOrderedAddCommGroup.Subgroup.exists_neg_generator
     (cuspPeriods Γ σ)
