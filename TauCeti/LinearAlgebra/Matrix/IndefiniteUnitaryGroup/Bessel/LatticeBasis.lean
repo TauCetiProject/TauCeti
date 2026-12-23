@@ -305,35 +305,25 @@ section LatticeGramUnit
 
 variable (κ : Type*) [Fintype κ] [DecidableEq κ] (k₀ : κ) {R : Type*} [CommRing R]
 
-/-- The middle Gram matrix in the lattice basis is invertible: on `x_{k₀}, z` it is
-`!![0, -1; -1, -N]`, with inverse `!![N, -1; -1, 0]`, and it is `1` on the other `x_i`. -/
+/-- The middle Gram matrix in the lattice basis is invertible: on `x'_{k₀}, z`, where
+`x'_{k₀} = x_{k₀}/(star π) + z/N`, it is `!![0, -1; -1, -N]`, with inverse `!![N, -1; -1, 0]`,
+and it is `1` on the `x_i` with `i ≠ k₀`. -/
 theorem isUnit_latticeMiddleGram (N : R) : IsUnit (latticeMiddleGram κ k₀ N) := by
   let c : Matrix κ Unit R := Matrix.of fun i _ ↦ if i = k₀ then -1 else 0
   let L' : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R :=
     Matrix.fromBlocks (Matrix.diagonal (Function.update 1 k₀ N)) c cᵀ 0
-  refine ⟨⟨latticeMiddleGram κ k₀ N, L', ?_, ?_⟩, rfl⟩
-  · ext (i | ⟨⟩) (j | ⟨⟩)
-    · by_cases hi : i = k₀ <;> by_cases hj : j = k₀ <;> by_cases hij : i = j <;>
-        simp_all [L', c, latticeMiddleGram, Matrix.mul_apply, Matrix.one_apply,
-          Matrix.diagonal_apply, Pi.mulSingle_apply, Fintype.sum_sum_type]
-    · by_cases hi : i = k₀ <;>
-        simp_all [L', c, latticeMiddleGram, Matrix.mul_apply,
-          Matrix.diagonal_apply, Pi.mulSingle_apply, Fintype.sum_sum_type]
-    · by_cases hj : j = k₀ <;>
-        simp_all [L', c, latticeMiddleGram, Matrix.mul_apply,
-          Matrix.diagonal_apply, Fintype.sum_sum_type]
-    · simp [L', c, latticeMiddleGram, Matrix.mul_apply, Fintype.sum_sum_type, Function.swap]
-  · ext (i | ⟨⟩) (j | ⟨⟩)
-    · by_cases hi : i = k₀ <;> by_cases hj : j = k₀ <;> by_cases hij : i = j <;>
-        simp_all [L', c, latticeMiddleGram, Matrix.mul_apply, Matrix.one_apply,
-          Matrix.diagonal_apply, Function.update_apply, Fintype.sum_sum_type]
-    · by_cases hi : i = k₀ <;>
-        simp_all [L', c, latticeMiddleGram, Matrix.mul_apply,
-          Matrix.diagonal_apply, Function.update_apply, Fintype.sum_sum_type]
-    · by_cases hj : j = k₀ <;>
-        simp_all [L', c, latticeMiddleGram, Matrix.mul_apply,
-          Matrix.diagonal_apply, Fintype.sum_sum_type]
-    · simp [L', c, latticeMiddleGram, Matrix.mul_apply, Fintype.sum_sum_type, Function.swap]
+  refine IsUnit.of_mul_eq_one L' ?_
+  ext (i | ⟨⟩) (j | ⟨⟩)
+  · by_cases hi : i = k₀ <;> by_cases hj : j = k₀ <;> by_cases hij : i = j <;>
+      simp_all [L', c, latticeMiddleGram, Matrix.mul_apply, Matrix.one_apply,
+        Matrix.diagonal_apply, Pi.mulSingle_apply, Fintype.sum_sum_type]
+  · by_cases hi : i = k₀ <;>
+      simp_all [L', c, latticeMiddleGram, Matrix.mul_apply,
+        Matrix.diagonal_apply, Pi.mulSingle_apply, Fintype.sum_sum_type]
+  · by_cases hj : j = k₀ <;>
+      simp_all [L', c, latticeMiddleGram, Matrix.mul_apply,
+        Matrix.diagonal_apply, Fintype.sum_sum_type]
+  · simp [L', c, latticeMiddleGram, Matrix.mul_apply, Fintype.sum_sum_type, Function.swap]
 
 end LatticeGramUnit
 
