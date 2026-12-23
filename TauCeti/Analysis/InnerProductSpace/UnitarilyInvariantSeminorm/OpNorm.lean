@@ -172,14 +172,12 @@ theorem singularValues_le_opNorm (A : E →ₗ[𝕜] F) (i : ℕ) :
 /-- The singular values of the operator-norm normalization `‖A‖⁻¹ A` are `σᵢ(A) / ‖A‖`. -/
 theorem singularValues_opNorm_inv_smul (A : E →ₗ[𝕜] F) (i : ℕ) :
     ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i =
-      A.singularValues i / opNorm 𝕜 E F A := by
-  rw [singularValues_smul, smul_apply, smul_eq_mul, RCLike.norm_ofReal,
-    abs_of_nonneg (inv_nonneg.2 (apply_nonneg _ A)), inv_mul_eq_div]
+      A.singularValues i / opNorm 𝕜 E F A :=
+  singularValues_ofReal_inv_smul (apply_nonneg _ A) A i
 
 /-- The singular values of the operator-norm normalization `‖A‖⁻¹ A` are at most `1`. -/
 theorem singularValues_opNorm_inv_smul_le_one (A : E →ₗ[𝕜] F) (i : ℕ) :
-    ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i ≤ 1 := by
-  rw [singularValues_opNorm_inv_smul]
-  exact div_le_one_of_le₀ (A.singularValues_le_opNorm i) (apply_nonneg _ A)
+    ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i ≤ 1 :=
+  singularValues_ofReal_inv_smul_le_one A.singularValues_le_opNorm i
 
 end LinearMap

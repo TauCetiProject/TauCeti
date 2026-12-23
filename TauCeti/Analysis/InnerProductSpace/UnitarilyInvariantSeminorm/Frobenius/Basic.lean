@@ -391,16 +391,14 @@ theorem singularValues_le_frobenius (A : E →ₗ[𝕜] F) (i : ℕ) :
 /-- The singular values of the Frobenius normalization `‖A‖_F⁻¹ A` are `σᵢ(A) / ‖A‖_F`. -/
 theorem singularValues_frobenius_inv_smul (A : E →ₗ[𝕜] F) (i : ℕ) :
     ((((TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i =
-      A.singularValues i / TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A := by
-  rw [singularValues_smul, smul_apply, smul_eq_mul, RCLike.norm_ofReal,
-    abs_of_nonneg (inv_nonneg.2 (apply_nonneg _ A)), inv_mul_eq_div]
+      A.singularValues i / TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A :=
+  singularValues_ofReal_inv_smul (apply_nonneg _ A) A i
 
 /-- The singular values of the Frobenius normalization `‖A‖_F⁻¹ A` are at most `1`. -/
 theorem singularValues_frobenius_inv_smul_le_one (A : E →ₗ[𝕜] F) (i : ℕ) :
     ((((TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i ≤
-      1 := by
-  rw [singularValues_frobenius_inv_smul]
-  exact div_le_one_of_le₀ (A.singularValues_le_frobenius i) (apply_nonneg _ A)
+      1 :=
+  singularValues_ofReal_inv_smul_le_one A.singularValues_le_frobenius i
 
 end LinearMap
 
