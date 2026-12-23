@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Jensen's inequality for the exponential against a weight
@@ -51,18 +52,13 @@ theorem mul_exp_integral_mul_div_le_integral_exp_mul (hg : 0 ≤ᵐ[μ] g)
   have hgi : Integrable g μ := Integrable.of_integral_ne_zero hM
   -- Jensen's inequality for the measure `ν = g μ`, of mass `M`.
   set ν := μ.withDensity fun x ↦ ENNReal.ofReal (g x)
-  have hd := hgi.aemeasurable.ennreal_ofReal
-  have hlt : ∀ᵐ x ∂μ, ENNReal.ofReal (g x) < ⊤ := ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top
-  have hν (F : α → ℝ) : ∫ x, F x ∂ν = ∫ x, F x * g x ∂μ := by
-    rw [integral_withDensity_eq_integral_toReal_smul₀ hd hlt]
-    exact integral_congr_ae (hg.mono fun x hx ↦ by simp [ENNReal.toReal_ofReal hx, mul_comm])
-  have hνi {F : α → ℝ} (hF : Integrable (fun x ↦ F x * g x) μ) : Integrable F ν := by
-    rw [integrable_withDensity_iff_integrable_smul₀' hd hlt]
-    exact hF.congr (hg.mono fun x hx ↦ by simp [ENNReal.toReal_ofReal hx, mul_comm])
-  have hνM : ν.real Set.univ = M := by
-    rw [measureReal_def, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-      ← ofReal_integral_eq_lintegral_ofReal hgi hg,
-      ENNReal.toReal_ofReal (integral_nonneg_of_ae hg)]
+  have hν (F : α → ℝ) : ∫ x, F x ∂ν = ∫ x, F x * g x ∂μ :=
+    (TauCeti.MeasureTheory.integral_withDensity_ofReal hgi.aemeasurable hg F).trans <| by
+      simp only [smul_eq_mul, mul_comm]
+  have hνi {F : α → ℝ} (hF : Integrable (fun x ↦ F x * g x) μ) : Integrable F ν :=
+    (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hgi.aemeasurable hg).2 <| by
+      simpa only [smul_eq_mul, mul_comm] using hF
+  have hνM : ν.real Set.univ = M := by simpa using hν fun _ ↦ 1
   have : IsFiniteMeasure ν := isFiniteMeasure_withDensity_ofReal hgi.2
   have : NeZero ν := ⟨fun h ↦ hM (by simpa [h] using hνM.symm)⟩
   have hJ := convexOn_exp.map_average_le continuous_exp.continuousOn isClosed_univ
