@@ -12,7 +12,7 @@ public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
 import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
-import TauCeti.RingTheory.Huber.Padic.Basic
+import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
 # FG-continuous functions over `ℤ_p`
@@ -42,7 +42,7 @@ theorem fgContinuous_padicInt_iff {M : Type*} [AddCommGroup M] [Module ℤ_[p] M
       ∃ (N : Submodule ℤ_[p] M) (h : ∀ s, f s ∈ N), N.FG ∧
         @Continuous S N _ ((Ideal.span {(p : ℤ_[p])}).adicModuleTopology N) fun s ↦ ⟨f s, h s⟩ := by
   rw [← PadicInt.maximalIdeal_eq_span_p]
-  exact Huber.PadicInt.isAdic_maximalIdeal.fgContinuous_iff
+  exact (IsLocalRing.isAdic_maximalIdeal ℤ_[p]).fgContinuous_iff
 
 variable [CompactSpace S]
 
