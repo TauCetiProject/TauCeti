@@ -9,7 +9,6 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Characte
 public import TauCeti.NumberTheory.LocalField.Tame.PadicCharacter
 public import TauCeti.RepresentationTheory.Exp.Monodromy
 import Mathlib.Analysis.Matrix.Normed
-import Mathlib.LinearAlgebra.Eigenspace.Zero
 import TauCeti.GroupTheory.Index.PowRoot
 import TauCeti.LinearAlgebra.Eigenspace.ConjugatePow
 import TauCeti.NumberTheory.Padics.SmallHom
@@ -337,7 +336,8 @@ theorem existsUnique_isNilpotent_forall_apply_eq_sum (hρ : ∀ v, Continuous (�
   let _ : Module ℚ V := .compHom V (algebraMap ℚ E)
   obtain ⟨N, hN⟩ := exists_hasExpMonodromy_inertiaSubgroup hℓ T hρ
   refine ⟨N, ⟨hN.isNilpotent, hN.comp_eq_localCyclotomicCharacter_smul_comp hℓ T,
-    (Representation.hasExpMonodromy_iff_exists_isOpen_sum hN.isNilpotent).1 hN⟩, fun N' ⟨hN', _, hJ⟩ ↦ ?_⟩
+    (Representation.hasExpMonodromy_iff_exists_isOpen_sum hN.isNilpotent).1 hN⟩,
+    fun N' ⟨hN', _, hJ⟩ ↦ ?_⟩
   exact ((Representation.hasExpMonodromy_iff_exists_isOpen_sum
     (ρ := ρ.comp (inertiaSubgroup K).subtype) hN').2 hJ).unique_inertiaPadicTameCharacter hℓ T hN
 
