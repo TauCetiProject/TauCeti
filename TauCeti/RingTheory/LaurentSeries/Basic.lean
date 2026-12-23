@@ -13,6 +13,8 @@ public import TauCeti.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.Basic
 
+import Mathlib.RingTheory.Localization.Away.Basic
+
 /-!
 # The algebra action, derivatives, and residues of `φⁿ dφ` for Laurent series
 
@@ -55,6 +57,10 @@ this extends to every Laurent series: a substitution `X ↦ φ` multiplies the r
 by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`.
 
 ## Main results
+
+* `PowerSeries.isUnit_coe_iff_exists_dvd_X_pow` detects Laurent units among power series.
+* `PowerSeries.dvd_X_pow_mul_iff_le_order` and `PowerSeries.le_order_inv_iff_dvd_X_pow`
+  turn a bound on the pole of a fraction or inverse into divisibility in power series.
 
 * `TauCeti.LaurentSeries.coeff_algebraMap_mul`: multiplication by a constant of the algebra
   structure acts coefficientwise.
@@ -204,29 +210,6 @@ theorem mem_range_ofPowerSeries_iff_zero_le_order {R : Type*} [Semiring R] {f : 
   rw [mem_range_ofPowerSeries_iff, ← HahnSeries.zero_le_orderTop_iff,
     HahnSeries.le_orderTop_iff_forall]
   simp
-
-open HahnSeries PowerSeries in
-/-- A pole bound on a fraction is divisibility of the regularized numerator. -/
-theorem _root_.PowerSeries.dvd_X_pow_mul_iff_le_order {R : Type*} [CommRing R]
-    {f g : R⟦X⟧} {y : R⸨X⸩}
-    (hf : IsLeftRegular (f : R⸨X⸩)) (hy : (f : R⸨X⸩) * y = ↑g) (n : ℕ) :
-    f ∣ X ^ n * g ↔ -(n : ℤ) ≤ y.order := by
-  have he : f ∣ X ^ n * g ↔
-      ofPowerSeries ℤ R (X ^ n) * y ∈ Set.range (ofPowerSeries ℤ R) := by
-    constructor
-    · rintro ⟨z, hz⟩
-      refine ⟨z, hf ?_⟩
-      dsimp only
-      rw [mul_left_comm, hy, ← map_mul, ← map_mul, hz]
-    · rintro ⟨z, hz⟩
-      refine ⟨z, ofPowerSeries_injective (Γ := ℤ) ?_⟩
-      rw [map_mul, map_mul, hz, mul_left_comm, hy]
-  rw [he, TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff_zero_le_order,
-    ofPowerSeries_X_pow]
-  by_cases h : y = 0
-  · simp [h]
-  rw [order_single_mul_of_isRegular isRegular_one h]
-  omega
 
 /-- Ring homomorphisms out of `R⸨X⸩` that agree on power series are equal, since `R⸨X⸩` is the
 localization of `R⟦X⟧` at the powers of `X`. -/
@@ -522,6 +505,51 @@ instance laurentSeries_isScalarTower_algebra {R M : Type*} [CommSemiring R] [SMu
   rw [Algebra.smul_def, laurentSeries_algebraMap_mul_eq_smul, smul_assoc]
 
 end TauCeti
+
+namespace PowerSeries
+
+open HahnSeries
+
+variable {R : Type*} [CommRing R]
+
+/-- A power series becomes a Laurent unit exactly when it divides a power of `X`. -/
+theorem isUnit_coe_iff_exists_dvd_X_pow (f : R⟦X⟧) :
+    IsUnit (f : R⸨X⸩) ↔ ∃ n : ℕ, f ∣ X ^ n := by
+  rw [← _root_.LaurentSeries.coe_algebraMap]
+  exact IsLocalization.Away.algebraMap_isUnit_iff X
+
+/-- If `f` is left regular in Laurent series and `f * y = g`, then `y` has a pole of
+order at most `n` exactly when `f` divides `X ^ n * g`. -/
+theorem dvd_X_pow_mul_iff_le_order
+    {f g : R⟦X⟧} {y : R⸨X⸩}
+    (hf : IsLeftRegular (f : R⸨X⸩)) (hy : (f : R⸨X⸩) * y = ↑g) (n : ℕ) :
+    f ∣ X ^ n * g ↔ -(n : ℤ) ≤ y.order := by
+  have he : f ∣ X ^ n * g ↔
+      ofPowerSeries ℤ R (X ^ n) * y ∈ Set.range (ofPowerSeries ℤ R) := by
+    constructor
+    · rintro ⟨z, hz⟩
+      refine ⟨z, hf ?_⟩
+      dsimp only
+      rw [mul_left_comm, hy, ← map_mul, ← map_mul, hz]
+    · rintro ⟨z, hz⟩
+      refine ⟨z, ofPowerSeries_injective (Γ := ℤ) ?_⟩
+      rw [map_mul, map_mul, hz, mul_left_comm, hy]
+  rw [he, TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff_zero_le_order,
+    ofPowerSeries_X_pow]
+  by_cases h : y = 0
+  · simp [h]
+  rw [order_single_mul_of_isRegular isRegular_one h]
+  omega
+
+/-- The inverse of a power series `f` has pole order at most `n` exactly when
+`f` divides `X ^ n`. -/
+theorem le_order_inv_iff_dvd_X_pow {f : R⟦X⟧} {y : R⸨X⸩}
+    (hy : (f : R⸨X⸩) * y = 1) (n : ℕ) :
+    -(n : ℤ) ≤ y.order ↔ f ∣ X ^ n := by
+  have hu := isUnit_iff_exists_inv.mpr ⟨y, hy⟩
+  rw [← dvd_X_pow_mul_iff_le_order hu.isRegular.left (g := 1) (by simpa using hy), mul_one]
+
+end PowerSeries
 
 namespace PowerSeries
 
