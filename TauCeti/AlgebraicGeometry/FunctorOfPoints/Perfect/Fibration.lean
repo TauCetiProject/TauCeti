@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.LocallyCorepresentable
+import TauCeti.RingTheory.Spectrum.Prime.RingHom
 
 /-!
 # Perfect schemes fibred over a perfect scheme
@@ -100,8 +101,7 @@ theorem eq_of_map_app_eq (hj : IsFiber π g j) (hg : IsOpenChart g)
   obtain ⟨ψ', hψ'⟩ := exists_perfectRestrictScalars_map_eq (ψ ≫ e.hom)
     ((Category.assoc _ _ _).symm.trans (hθ ▸ he))
   have : φ' = ψ' := hv.injective <| hj.injective T <| by
-    rw [NatTrans.naturality_apply, NatTrans.naturality_apply, Functor.comp_map, Functor.comp_map,
-      hφ', hψ', Functor.map_comp_apply, Functor.map_comp_apply, h]
+    simp only [NatTrans.naturality_apply, Functor.comp_map, hφ', hψ', Functor.map_comp_apply, h]
   rw [← cancel_mono e.hom, ← hφ', ← hψ', this]
 
 /-- Let `g` be an open chart of `G` and `v` an open chart of the fibre over `g`. If the image of
@@ -151,18 +151,6 @@ theorem exists_ideal_of_app_eq (hj : IsFiber π g j) (hg : IsOpenChart g)
   · rintro ⟨ψ', h⟩
     exact ⟨_, (hψ ψ').1 h⟩
 
-/-- Over a field, an ideal generates the unit ideal exactly when some element of it is nonzero. -/
-private theorem map_eq_top_iff_of_isField {A K : PerfectFpAlgCat.{u} p R} (hK : IsField K.obj)
-    (φ : A ⟶ K) {I : Ideal A.obj} :
-    I.map (φ.hom.hom : A.obj →+* K.obj) = ⊤ ↔ ∃ a ∈ I, φ.hom.hom a ≠ 0 := by
-  let := hK.toField
-  constructor
-  · intro h
-    by_contra! h0
-    exact bot_ne_top (((Ideal.map_eq_bot_iff_le_ker _).2 h0).symm.trans h)
-  · rintro ⟨a, ha, h0⟩
-    exact Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ ha) (Ne.isUnit h0)
-
 variable [Fact p.Prime]
 
 section Glue
@@ -202,27 +190,29 @@ private theorem exists_ideal_le_forall_isField : ∃ J ≤ I, ∀ ⦃K : Perfect
   let := hK.toField
   constructor
   · intro h
-    obtain ⟨a, ha, ha0⟩ := (map_eq_top_iff_of_isField hK φ).1 (hPI φ h)
+    obtain ⟨a, ha, ha0⟩ := (Ideal.map_eq_top_iff_exists_ne_zero _).1 (hPI φ h)
     obtain ⟨φ', rfl⟩ := hq a φ (Ne.isUnit ha0)
-    obtain ⟨c, hc, hc0⟩ := (map_eq_top_iff_of_isField hK φ').1 ((hJ ⟨a, ha⟩ φ').1 h)
+    obtain ⟨c, hc, hc0⟩ := (Ideal.map_eq_top_iff_exists_ne_zero _).1 ((hJ ⟨a, ha⟩ φ').1 h)
     obtain ⟨n, b, hb⟩ := IsLocalization.Away.surj a c
     have hqa (x : A.obj) : (q a).hom.hom x = algebraMap A.obj (Localization.Away a) x :=
       principalLocalizationMap_hom_apply A.obj a x
     rw [← hqa, ← hqa] at hb
-    refine (map_eq_top_iff_of_isField hK _).2 ⟨a * b, Ideal.subset_span ⟨⟨a, ha⟩, b, ?_, rfl⟩, ?_⟩
+    refine (Ideal.map_eq_top_iff_exists_ne_zero _).2
+      ⟨a * b, Ideal.subset_span ⟨⟨a, ha⟩, b, ?_, rfl⟩, ?_⟩
     · exact hb ▸ (J ⟨a, ha⟩).mul_mem_right _ hc
-    · have hb' : (q a ≫ φ').hom.hom b = φ'.hom.hom c * (q a ≫ φ').hom.hom a ^ n :=
-        (congrArg φ'.hom.hom hb.symm).trans (by rw [map_mul, map_pow]; rfl)
-      rw [map_mul, hb']
+    · have hb' : (q a ≫ φ').hom.hom b = φ'.hom.hom c * (q a ≫ φ').hom.hom a ^ n := by
+        rw [ObjectProperty.FullSubcategory.comp_hom, CommAlgCat.hom_comp, AlgHom.comp_apply,
+          AlgHom.comp_apply, ← hb, map_mul, map_pow]
+      rw [map_mul, RingHom.coe_coe, hb']
       exact mul_ne_zero ha0 (mul_ne_zero hc0 (pow_ne_zero n ha0))
   · intro h
     obtain ⟨_, ⟨a, b, hb, rfl⟩, h0⟩ : ∃ c ∈ s, φ.hom.hom c ≠ 0 := by
       by_contra! h0
-      obtain ⟨c, hc, hc0⟩ := (map_eq_top_iff_of_isField hK φ).1 h
+      obtain ⟨c, hc, hc0⟩ := (Ideal.map_eq_top_iff_exists_ne_zero _).1 h
       exact hc0 (Ideal.span_le (I := RingHom.ker (φ.hom.hom : A.obj →+* K.obj)).2 h0 hc)
     rw [map_mul] at h0
     obtain ⟨φ', rfl⟩ := hq a φ (Ne.isUnit (left_ne_zero_of_mul h0))
-    exact (hJ a φ').2 ((map_eq_top_iff_of_isField hK φ').2 ⟨_, hb, right_ne_zero_of_mul h0⟩)
+    exact (hJ a φ').2 ((Ideal.map_eq_top_iff_exists_ne_zero _).2 ⟨_, hb, right_ne_zero_of_mul h0⟩)
 
 /-- Let `P` be a condition on the maps out of `A` which is stable under composition, which implies
 that `I` generates the unit ideal, and which is an open condition over every algebra in which `I`

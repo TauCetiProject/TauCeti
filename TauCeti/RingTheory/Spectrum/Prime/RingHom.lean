@@ -14,7 +14,8 @@ public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 `Ideal.primeSpectrumOrderIsoZeroLocusOfSurj` as contraction.
 `Ideal.primeSpectrumQuotientOrderIsoZeroLocus_apply_coe` specializes this rule to quotients.
 `Ideal.map_eq_top_iff_forall_comap_notMem_zeroLocus` characterizes when the extension of an ideal
-along a ring map is the unit ideal in terms of contracted primes.
+along a ring map is the unit ideal in terms of contracted primes. For a map to a division ring,
+`Ideal.map_eq_top_iff_exists_ne_zero` asks for an element of the ideal with nonzero image.
 -/
 
 public section
@@ -47,3 +48,14 @@ theorem Ideal.map_eq_top_iff_forall_comap_notMem_zeroLocus {A B : Type*} [CommRi
   rw [← PrimeSpectrum.zeroLocus_empty_iff_eq_top, Ideal.map, PrimeSpectrum.zeroLocus_span,
     ← PrimeSpectrum.preimage_comap_zeroLocus, Set.eq_empty_iff_forall_notMem]
   rfl
+
+/-- The image of an ideal `I` along a ring map `f` to a division ring generates the unit ideal iff
+`f` does not vanish on `I`. -/
+theorem Ideal.map_eq_top_iff_exists_ne_zero {A K : Type*} [Semiring A] [DivisionSemiring K]
+    (f : A →+* K) {I : Ideal A} : I.map f = ⊤ ↔ ∃ a ∈ I, f a ≠ 0 := by
+  constructor
+  · intro h
+    by_contra! h0
+    exact bot_ne_top (((Ideal.map_eq_bot_iff_le_ker f).2 h0).symm.trans h)
+  · rintro ⟨a, ha, h0⟩
+    exact Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem f ha) h0.isUnit

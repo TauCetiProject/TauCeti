@@ -30,6 +30,8 @@ Mathlib provides the analogous `AlgCat.restrictScalars` on the
 * `CommAlgCat.isoRestrictScalarsObjOfHom`: the canonical `k`-algebra isomorphism between a
   `k`-algebra `C` and the restriction of scalars of `C` equipped with a compatible `K`-algebra
   structure.
+* `TauCeti.CommAlgCat.restrictScalarsHomMk`: the morphism from a restriction of scalars given by a
+  compatible ring homomorphism.
 * `RingHom.commAlgCatRestrictScalarsId` and `RingHom.commAlgCatRestrictScalarsComp`: identity
   and composition natural isomorphisms for `CommAlgCat.restrictScalars`.
 * `CommAlgCat.restrictScalarsEquivalenceOfRingEquiv`: a ring isomorphism induces an equivalence of
@@ -137,6 +139,31 @@ lemma isoRestrictScalarsObjOfHom_inv_hom_apply (f : k →+* K) (C : CommAlgCat.{
 
 
 end CommAlgCat
+
+namespace TauCeti.CommAlgCat
+
+open _root_.CommAlgCat
+
+universe x u w
+
+variable {k : Type u} {K : Type w} [CommRing k] [CommRing K]
+
+/-- A ring homomorphism `g` from a `K`-algebra `A` to a `k`-algebra `D` which is compatible with
+`f : k →+* K`, as a morphism of `k`-algebras from the restriction of scalars of `A` along `f`. -/
+noncomputable def restrictScalarsHomMk (f : k →+* K) {A : CommAlgCat.{x} K} {D : CommAlgCat.{x} k}
+    (g : A →+* D) (hg : (g.comp (algebraMap K A)).comp f = algebraMap k D) :
+    restrictScalarsObj f A ⟶ D :=
+  letI : Algebra k A := Algebra.compHom A f
+  ofHom { g with commutes' r := RingHom.congr_fun hg r }
+
+/-- `restrictScalarsHomMk f g hg` acts as `g`. -/
+@[simp]
+lemma restrictScalarsHomMk_hom_apply (f : k →+* K) {A : CommAlgCat.{x} K} {D : CommAlgCat.{x} k}
+    (g : A →+* D) (hg : (g.comp (algebraMap K A)).comp f = algebraMap k D) (a : A) :
+    (restrictScalarsHomMk f g hg).hom a = g a :=
+  (rfl)
+
+end TauCeti.CommAlgCat
 
 namespace RingHom
 

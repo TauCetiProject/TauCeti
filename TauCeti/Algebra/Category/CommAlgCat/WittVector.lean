@@ -5,16 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
-public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.WittVector.Basic
-public import TauCeti.Algebra.Category.CommAlgCat.Quotient
-public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
+public import TauCeti.Algebra.Category.CommAlgCat.Perfect
 public import TauCeti.RingTheory.WittVector.MapEquiv
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.Ideal.TensorProduct
-import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -32,18 +29,17 @@ reduction modulo `p` of `W(S)` is naturally `S` (`CommAlgCat.wittVectorReduction
 
 * `CommAlgCat.wittVector p R`: the functor `S ↦ W(S)` from `R`-algebras to `W(R)`-algebras.
 * `CommAlgCat.wittVectorConstantCoeff p R`: the zeroth Witt coordinate `W(S) → S`.
-* `CommAlgCat.isPerfectFpAlgebra p R`: the `R`-algebras in which `p = 0` and `x ↦ x ^ p` is
-  bijective, including the zero ring.
-* `CommAlgCat.wittVectorReductionIso p R`: on these, `W(S) ⧸ p W(S)` is naturally `S`.
+* `CommAlgCat.wittVectorReductionIso p R`: on perfect `R`-algebras `S` of characteristic `p`,
+  `W(S) ⧸ p W(S)` is naturally `S`.
 
 ## Main results
 
-* `CommAlgCat.isPerfectFpAlgebra.isReduced`: such algebras are reduced.
 * `CommAlgCat.injectiveLTensorSubtype_wittVector`: `W(S) ⊗ (p) → W(S)` is injective for `S`
   reduced.
 * `CommAlgCat.map_algebraMap_wittVector_eq_top_iff`: when `p = 0` in `S`, an ideal of `W(R)`
   generates the unit ideal of `W(S)` exactly when its image in `R` generates the unit ideal of `S`.
-* `CommAlgCat.ker_constantCoeff_eq_map_span`: on these, the kernel of `W(S) → S` is `p W(S)`.
+* `CommAlgCat.ker_constantCoeff_eq_map_span`: on perfect `R`-algebras `S` of characteristic `p`, the
+  kernel of `W(S) → S` is `p W(S)`.
 -/
 
 public section
@@ -54,34 +50,7 @@ universe w u
 
 namespace CommAlgCat
 
-variable (p : ℕ) {R : Type u} [CommRing R]
-
-/-- The perfect commutative `R`-algebras of characteristic `p`: those in which `p = 0` and
-`x ↦ x ^ p` is bijective. The zero ring is included. -/
-def isPerfectFpAlgebra : ObjectProperty (CommAlgCat.{w} R) :=
-  fun S ↦ PerfectRing S p ∧ (p : S) = 0
-
-variable {p}
-
-/-- Unfolds `CommAlgCat.isPerfectFpAlgebra`. -/
-theorem isPerfectFpAlgebra_iff {S : CommAlgCat.{w} R} :
-    isPerfectFpAlgebra p S ↔ PerfectRing S p ∧ (p : S) = 0 :=
-  Iff.rfl
-
-/-- Over a base ring of characteristic `p`, only the bijectivity of `x ↦ x ^ p` has to be
-checked. -/
-theorem isPerfectFpAlgebra_iff_perfectRing [CharP R p] {S : CommAlgCat.{w} R} :
-    isPerfectFpAlgebra p S ↔ PerfectRing S p := by
-  refine isPerfectFpAlgebra_iff.trans (and_iff_left ?_)
-  rw [← map_natCast (algebraMap R S), CharP.cast_eq_zero, map_zero]
-
-/-- A perfect `R`-algebra of characteristic `p` is reduced. -/
-theorem isPerfectFpAlgebra.isReduced {S : CommAlgCat.{w} R} (hS : isPerfectFpAlgebra p S) :
-    IsReduced S :=
-  have := hS.1
-  TauCeti.isReduced_of_perfectRing_of_natCast_eq_zero hS.2
-
-variable (p) [Fact p.Prime] (R)
+variable (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R]
 
 local notation "𝕎" => WittVector p
 
@@ -187,8 +156,7 @@ theorem map_algebraMap_wittVector_eq_top_iff {S : CommAlgCat.{w} R} (hS : (p : S
     RingHom.ext (algebraMap_wittVector_obj p S)
   rw [Ideal.map_map, hcomp, ← Ideal.map_map, halg]
   rcases subsingleton_or_nontrivial S with _ | _
-  · have : Subsingleton ((wittVector p R).obj S) :=
-      ⟨fun x y ↦ WittVector.ext fun n ↦ Subsingleton.elim _ _⟩
+  · have : Subsingleton ((wittVector p R).obj S) := inferInstanceAs (Subsingleton (𝕎 S))
     exact iff_of_true (Subsingleton.elim _ _) (Subsingleton.elim _ _)
   have : CharP S p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hS
   exact WittVector.map_constantCoeff_eq_top_iff.symm
@@ -200,10 +168,9 @@ theorem ker_constantCoeff_eq_map_span {S : CommAlgCat.{w} R} (hS : isPerfectFpAl
       (Ideal.span {(p : 𝕎 R)}).map (WittVector.map (algebraMap R S)) := by
   rw [Ideal.map_span, Set.image_singleton, map_natCast]
   rcases subsingleton_or_nontrivial S with _ | _
-  · have : Subsingleton (𝕎 S) := ⟨fun x y ↦ WittVector.ext fun n ↦ Subsingleton.elim _ _⟩
-    exact Subsingleton.elim _ _
-  · have := hS.1
-    have : CharP S p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hS.2
+  · exact Subsingleton.elim _ _
+  · have := hS.perfectRing
+    have : CharP S p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hS.natCast_eq_zero
     exact WittVector.ker_constantCoeff
 
 /-- The value of `wittVectorReductionIso` at a perfect `R`-algebra `S`. -/

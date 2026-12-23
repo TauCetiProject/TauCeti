@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Fibration
 import TauCeti.RingTheory.Filtration.Demazure.Fiber
+import TauCeti.RingTheory.Grassmannian.BaseChange
 
 /-!
 # The fibres of the first step of the Demazure functor
@@ -35,7 +36,7 @@ the kernel of `W(S) ⊗ Q → (S ⊗ Q) ⧸ g`, a finite `W(S)`-module
 
 public section
 
-open CategoryTheory Finset Module TensorProduct CommAlgCat
+open CategoryTheory Finset Module TensorProduct CommAlgCat TauCeti.CommAlgCat
 open scoped Module.Grassmannian
 
 universe u

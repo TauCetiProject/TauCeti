@@ -14,10 +14,10 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 Let `M` be a module over a commutative ring `A` with an ideal `I`, and let `A'` be an `A`-algebra
 with an ideal `I'`. A point `x` over `A' ⧸ I'` of the Grassmannian of the reduction of `A' ⊗[A] M`
-has a kernel `x.comapMkQ` in `A' ⊗[A] M`. For an `A'`-algebra `B` with `I' B = I B`, the Demazure
-filtrations of type `μ` of `B ⊗[A] M` whose first step is the extension of `x` are the Demazure
-filtrations of type `μ - 1` of `B ⊗[A'] x.comapMkQ`. For `A' = A` this is
-`Ideal.DemazureFiltration.fiberBaseChangeEquiv`.
+has a kernel `x.comapMkQ` in `A' ⊗[A] M`. For an `A'`-algebra `B` with `I' B = I B` and
+`B ⊗[A'] I' → B ⊗[A'] A'` injective, the Demazure filtrations of type `μ` of `B ⊗[A] M` whose first
+step is the extension of `x` are the Demazure filtrations of type `μ - 1` of `B ⊗[A'] x.comapMkQ`.
+For `A' = A` this is `Ideal.DemazureFiltration.fiberBaseChangeEquiv`.
 
 ## Main definitions
 
@@ -54,8 +54,9 @@ variable {A : Type*} [CommRing A] {I : Ideal A} {ι : Type*} [Fintype ι] {μ : 
   (h : I'.map (algebraMap A' B) = I.map (algebraMap A B))
 
 /-- Let `x` be a point over `A' ⧸ I'` of the Grassmannian of the reduction of `A' ⊗[A] M`, and let
-`B` be an `A'`-algebra with `I' B = I B`. A Demazure filtration of type `μ - 1` of
-`B ⊗[A'] x.comapMkQ` gives one of type `μ` of `B ⊗[A] M`, with the steps shifted by one. -/
+`B` be an `A'`-algebra with `I' B = I B` and `B ⊗[A'] I' → B ⊗[A'] A'` injective. A Demazure
+filtration of type `μ - 1` of `B ⊗[A'] x.comapMkQ` gives one of type `μ` of `B ⊗[A] M`, with the
+steps shifted by one. -/
 noncomputable def ofFiber
     (G : (I'.map (algebraMap A' B)).DemazureFiltration (μ - 1) (B ⊗[A'] x.comapMkQ)) :
     (I.map (algebraMap A B)).DemazureFiltration μ (B ⊗[A] M) :=
@@ -105,9 +106,7 @@ theorem ofFiber_map {C : Type w} [CommRing C] [Algebra A C] [Algebra A' C] [IsSc
   refine ext fun i ↦ ?_
   rcases i with _ | i
   · rw [N_zero, N_zero]
-  rw [ofFiber_N_succ, map_N, map_N, ofFiber_N_succ, Submodule.map_span, Submodule.map_span,
-    Submodule.map_coe, Submodule.map_coe, ← Set.image_comp, ← Set.image_comp, ← Set.image_comp,
-    ← Set.image_comp]
+  simp only [ofFiber_N_succ, map_N, Submodule.map_span, Submodule.map_coe, Set.image_image]
   have hcancel (w : B ⊗[A'] (A' ⊗[A] M)) :
       AlgebraTensorModule.cancelBaseChange A A' C C M (φ.toLinearMap.rTensor (A' ⊗[A] M) w) =
         (φ.restrictScalars A).toLinearMap.rTensor M

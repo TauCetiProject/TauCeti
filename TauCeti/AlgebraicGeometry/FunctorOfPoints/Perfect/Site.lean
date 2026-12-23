@@ -96,40 +96,6 @@ section Continuous
 
 variable {R₀ : Type u} [CommRing R₀] (f : R₀ →+* R)
 
-/-- A ring map from an `R`-algebra to an `R₀`-algebra which is compatible with `f : R₀ → R`, as a
-map of `R₀`-algebras. -/
-private noncomputable def restrictScalarsHomMk {A : _root_.CommAlgCat.{u} R}
-    {D : _root_.CommAlgCat.{u} R₀} (g : A →+* D)
-    (hg : (g.comp (algebraMap R A)).comp f = algebraMap R₀ D) : restrictScalarsObj f A ⟶ D :=
-  letI := (g.comp (algebraMap R A)).toAlgebra
-  (restrictScalars f).map (ofHom { g with commutes' _ := rfl } : A ⟶ of R D) ≫
-    (isoRestrictScalarsObjOfHom f D _ hg).inv
-
-/-- `restrictScalarsHomMk` has the given underlying map. -/
-private theorem restrictScalarsHomMk_hom_apply {A : _root_.CommAlgCat.{u} R}
-    {D : _root_.CommAlgCat.{u} R₀} (g : A →+* D)
-    (hg : (g.comp (algebraMap R A)).comp f = algebraMap R₀ D) (a : A) :
-    (restrictScalarsHomMk f g hg).hom a = g a :=
-  let := (g.comp (algebraMap R A)).toAlgebra
-  isoRestrictScalarsObjOfHom_inv_hom_apply f D _ hg (g a)
-
-/-- A map of `R₀`-algebras which inverts an element `a` of an `R`-algebra `A` factors through the
-localization of `A` at `a` over `R`. -/
-private theorem exists_map_principalLocalizationMap_comp_eq {A : _root_.CommAlgCat.{u} R}
-    {D : _root_.CommAlgCat.{u} R₀} (a : A) (l : restrictScalarsObj f A ⟶ D)
-    (hl : IsUnit (l.hom a)) :
-    ∃ r, (restrictScalars f).map (principalLocalizationMap A a) ≫ r = l := by
-  have hr (b : A) : IsLocalization.Away.lift (S := Localization.Away a) a
-      (g := (l.hom : A →+* D)) hl (algebraMap A _ b) = l.hom b :=
-    IsLocalization.Away.lift_eq a hl b
-  refine ⟨restrictScalarsHomMk f (A := of R (Localization.Away a))
-    (IsLocalization.Away.lift a (g := (l.hom : A →+* D)) hl) (RingHom.ext fun r ↦ ?_), ?_⟩
-  · refine (congrArg _ (IsScalarTower.algebraMap_apply R A _ (f r))).trans ((hr _).trans ?_)
-    exact l.hom.commutes r
-  · ext b
-    exact (restrictScalarsHomMk_hom_apply f _ _ _).trans
-      ((congrArg _ (principalLocalizationMap_hom_apply A a b)).trans (hr b))
-
 variable (p) in
 /-- Restriction of scalars along `f : R₀ → R`, from perfect `R`-algebras of characteristic `p` to
 all `R₀`-algebras, sends covering sieves to covering sieves. -/
@@ -144,7 +110,7 @@ theorem coverPreserving_perfectFpAlgebra_restrictScalars :
     let L : PerfectFpAlgCat.{u} p R := ⟨_, A.unop.property.localizationAway a⟩
     let q : A.unop ⟶ L := ObjectProperty.homMk (principalLocalizationMap A.unop.obj a)
     have hq : IsUnit (q.hom a) := isUnit_principalLocalizationMap_comp_apply a (𝟙 _)
-    obtain ⟨r, hr⟩ := exists_map_principalLocalizationMap_comp_eq f a
+    obtain ⟨r, hr⟩ := exists_restrictScalars_map_principalLocalizationMap_comp_eq f a
       (principalLocalizationMap (restrictScalarsObj f A.unop.obj) a)
       (isUnit_principalLocalizationMap_comp_apply _ (𝟙 _))
     exact ⟨op L, q.op, r.op, ha q hq, congrArg Quiver.Hom.op hr.symm⟩
@@ -175,9 +141,9 @@ theorem compatiblePreserving_perfectFpAlgebra_restrictScalars :
       Algebra.TensorProduct.productMap { (g'.hom : _ →+* D.unop) with commutes' _ := rfl }
         { (h'.hom : _ →+* D.unop) with commutes' a := (H' a).symm }
     have hl (b : B.unop.obj) : l (b ⊗ₜ 1) = g'.hom b := by
-      rw [Algebra.TensorProduct.productMap_left_apply]; rfl
+      exact Algebra.TensorProduct.productMap_left_apply _ _ b
     have hl' (c : C.unop.obj) : l (1 ⊗ₜ c) = h'.hom c := by
-      rw [Algebra.TensorProduct.productMap_right_apply]; rfl
+      exact Algebra.TensorProduct.productMap_right_apply _ _ c
     let k : restrictScalarsObj f P.obj ⟶ D.unop :=
       restrictScalarsHomMk f (A := P.obj) (l : _ →+* D.unop) (RingHom.ext fun r ↦
         (hl _).trans (g'.hom.commutes r))

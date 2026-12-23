@@ -154,7 +154,7 @@ theorem IsOpenChart.sieve_mem_perfectZariskiTopology {ι : Type*} {E : ι → Pe
 
 section Restrict
 
-variable {R₀ : Type u} [CommRing R₀] {G : _root_.CommAlgCat.{u} R₀ ⥤ Type u}
+variable {R₀ : Type u} [CommRing R₀] {G : CommAlgCat.{u} R₀ ⥤ Type u}
 
 variable (p) in
 /-- **Schemes restrict to perfect schemes.** Let `G` be a locally representable functor on
@@ -201,9 +201,10 @@ theorem _root_.TauCeti.FunctorOfPoints.IsLocallyRepresentable.isLocallyCoreprese
         exact h0 k
       obtain ⟨i, hi⟩ := h k
       refine ⟨i, (exists_map_homEquiv_eq_iff_mem (r i)).2 ?_⟩
-      have hu : IsUnit ((𝟙 (P.obj K) : P.obj K ⟶ P.obj K) (a k)) :=
-        have ⟨b, hb⟩ := hK.mul_inv_cancel hk
-        .of_mul_eq_one b hb
+      have hu : IsUnit ((𝟙 (P.obj K) : P.obj K ⟶ P.obj K) (a k)) := by
+        obtain ⟨b, hb⟩ := hK.mul_inv_cancel hk
+        rw [CommAlgCat.id_apply]
+        exact .of_mul_eq_one b hb
       have := (U i).map (awayLift (a k) (𝟙 (P.obj K)) hu).op.op hi
       rwa [Set.mem_preimage, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
         principalLocalizationMap_awayLift, op_id, op_id, Functor.map_id_apply] at this
