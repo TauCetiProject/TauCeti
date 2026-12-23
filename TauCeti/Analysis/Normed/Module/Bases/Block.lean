@@ -56,65 +56,63 @@ private theorem proj_apply_block (n i : ℕ) :
     exact he.symm
 
 include hv hs in
-private theorem exists_blockCoord (i : ℕ) :
-    ∃ f : StrongDual 𝕜 E, ∀ j, f (v j) = (Pi.single j (1 : 𝕜) : ℕ → 𝕜) i := by
-  -- A nonzero coordinate detects the block. First project onto its interval so that the
-  -- functional vanishes on all the other blocks.
+private theorem exists_blockCoord (i : ℕ) : ∃ k < u (i + 1), b.coord k (v i) ≠ 0 := by
   have h := (hs i).2.trans_ne (hv i)
   rw [proj_apply] at h
-  obtain ⟨k, -, hk⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
-  have hki : b.coord k (v i) ≠ 0 := left_ne_zero_of_smul hk
-  refine ⟨(b.coord k (v i))⁻¹ • (b.coord k).comp (b.proj (u (i + 1)) - b.proj (u i)), fun j ↦ ?_⟩
+  obtain ⟨k, hk, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  exact ⟨k, Finset.mem_range.mp hk, left_ne_zero_of_smul hne⟩
+
+-- Project onto the interval before reading a nonzero coordinate of the block.
+private def blockCoord (i : ℕ) : StrongDual 𝕜 E :=
+  let k := (b.exists_blockCoord v u hv hs i).choose
+  (b.coord k (v i))⁻¹ • (b.coord k).comp (b.proj (u (i + 1)) - b.proj (u i))
+
+private theorem blockCoord_apply_block (i j : ℕ) :
+    b.blockCoord v u hv hs i (v j) = (Pi.single j (1 : 𝕜) : ℕ → 𝕜) i := by
+  unfold blockCoord
   rcases lt_trichotomy j i with hji | rfl | hij
   · simp [b.proj_apply_block v u hv hs, hji, hji.trans (Nat.lt_succ_self i), hji.ne.symm]
-  · simp [b.proj_apply_block v u hv hs, hki]
+  · simp [b.proj_apply_block v u hv hs, (b.exists_blockCoord v u hv hs j).choose_spec.2]
   · simp [b.proj_apply_block v u hv hs, hij.not_gt, hij.not_ge, hij.ne]
 
-include hv hs in
-private theorem exists_blockBasis :
-    ∃ c : SchauderBasis 𝕜 (Submodule.span 𝕜 (range v)).topologicalClosure,
-      (∀ i, (c i : E) = v i) ∧ ∀ n x, (c.proj n x : E) = b.proj (u n) (x : E) := by
-  choose f hf using b.exists_blockCoord v u hv hs
-  have hsum (n : ℕ) (x : (Submodule.span 𝕜 (range v)).topologicalClosure) :
-      ∑ i ∈ Finset.range n, f i x • v i = b.proj (u n) x := by
-    have he : EqOn (∑ i ∈ Finset.range n, (f i).smulRight (v i) : E →L[𝕜] E)
-        (b.proj (u n)) (range v) := by
-      rintro _ ⟨j, rfl⟩
-      simp [_root_.sum_apply, hf, Pi.single_apply, b.proj_apply_block v u hv hs]
-    simpa only [_root_.sum_apply, ContinuousLinearMap.smulRight_apply] using
-      ContinuousLinearMap.eqOn_closure_span he x.property
-  let c : SchauderBasis 𝕜 (Submodule.span 𝕜 (range v)).topologicalClosure :=
-    { basis := fun i ↦ ⟨v i, Submodule.le_topologicalClosure _
-        (Submodule.subset_span (mem_range_self i))⟩
-      coord := fun i ↦ (f i).comp (Submodule.subtypeL _)
-      ortho := fun i j ↦ by simp [hf, Pi.single_apply]
-      expansion := fun x ↦ by
-        rw [HasSum, SummationFilter.conditional_filter_eq_map_range, tendsto_map'_iff]
-        apply tendsto_subtype_rng.mpr
-        have hu := b.strictMono_blockEndpoints v u hv hs
-        simpa only [Function.comp_def, Submodule.coe_sum, Submodule.coe_smul_of_tower,
-          ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, hsum] using
-          (b.tendsto_proj (x : E)).comp hu.tendsto_atTop }
-  refine ⟨c, fun _ ↦ rfl, fun n x ↦ ?_⟩
-  rw [proj_apply, Submodule.coe_sum]
-  simpa only [c, Submodule.coe_smul_of_tower, ContinuousLinearMap.comp_apply,
-    Submodule.subtypeL_apply] using hsum n x
+private theorem sum_blockCoord_eq_proj (n : ℕ)
+    (x : (Submodule.span 𝕜 (range v)).topologicalClosure) :
+    ∑ i ∈ Finset.range n, b.blockCoord v u hv hs i x • v i = b.proj (u n) x := by
+  have he : EqOn (∑ i ∈ Finset.range n, (b.blockCoord v u hv hs i).smulRight (v i) : E →L[𝕜] E)
+      (b.proj (u n)) (range v) := by
+    rintro _ ⟨j, rfl⟩
+    simp [_root_.sum_apply, blockCoord_apply_block, Pi.single_apply, b.proj_apply_block v u hv hs]
+  simpa only [_root_.sum_apply, ContinuousLinearMap.smulRight_apply] using
+    ContinuousLinearMap.eqOn_closure_span he x.property
 
 /-- The basis of the closed span of nonzero blocks `v i` of `b` supported in the successive
 intervals `[u i, u (i+1))`. The blocks may have gaps and arbitrary nonzero scalings. -/
-def blockBasis : SchauderBasis 𝕜 (Submodule.span 𝕜 (range v)).topologicalClosure :=
-  (b.exists_blockBasis v u hv hs).choose
+def blockBasis : SchauderBasis 𝕜 (Submodule.span 𝕜 (range v)).topologicalClosure where
+  basis i := ⟨v i, Submodule.le_topologicalClosure _ (Submodule.subset_span (mem_range_self i))⟩
+  coord i := (b.blockCoord v u hv hs i).comp (Submodule.subtypeL _)
+  ortho i j := by simp [blockCoord_apply_block, Pi.single_apply]
+  expansion x := by
+    rw [HasSum, SummationFilter.conditional_filter_eq_map_range, tendsto_map'_iff]
+    apply tendsto_subtype_rng.mpr
+    have hu := b.strictMono_blockEndpoints v u hv hs
+    simpa only [Function.comp_def, Submodule.coe_sum, Submodule.coe_smul_of_tower,
+      ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, b.sum_blockCoord_eq_proj v u hv hs]
+      using (b.tendsto_proj (x : E)).comp hu.tendsto_atTop
 
 /-- The vectors of the block basis are the given blocks. -/
 @[simp]
-theorem coe_blockBasis_apply (i : ℕ) : (b.blockBasis v u hv hs i : E) = v i :=
-  (b.exists_blockBasis v u hv hs).choose_spec.1 i
+theorem coe_blockBasis_apply (i : ℕ) : (b.blockBasis v u hv hs i : E) = v i := (rfl)
+
+private theorem blockBasis_coord (i : ℕ) (x : (Submodule.span 𝕜 (range v)).topologicalClosure) :
+    (b.blockBasis v u hv hs).coord i x = b.blockCoord v u hv hs i x := (rfl)
 
 /-- Cutting off before block `n` agrees with cutting off the original expansion at `u n`. -/
 @[simp↓] -- Restrict the projection before `proj_apply` expands it into a sum.
 theorem coe_blockBasis_proj (n : ℕ) (x : (Submodule.span 𝕜 (range v)).topologicalClosure) :
-    ((b.blockBasis v u hv hs).proj n x : E) = b.proj (u n) (x : E) :=
-  (b.exists_blockBasis v u hv hs).choose_spec.2 n x
+    ((b.blockBasis v u hv hs).proj n x : E) = b.proj (u n) (x : E) := by
+  rw [proj_apply, Submodule.coe_sum]
+  simp only [Submodule.coe_smul_of_tower, coe_blockBasis_apply, blockBasis_coord,
+    sum_blockCoord_eq_proj]
 
 /-- The component along a block is the difference of the ambient endpoint projections. -/
 theorem blockBasis_coord_smul (i : ℕ) (x : (Submodule.span 𝕜 (range v)).topologicalClosure) :
@@ -124,21 +122,33 @@ theorem blockBasis_coord_smul (i : ℕ) (x : (Submodule.span 𝕜 (range v)).top
   simp only [proj_apply, Finset.sum_range_succ, Submodule.coe_add, Submodule.coe_smul_of_tower,
     coe_blockBasis_apply, add_sub_cancel_left]
 
+private theorem blockBasis_coord_mul (i k : ℕ)
+    (x : (Submodule.span 𝕜 (range v)).topologicalClosure) :
+    (b.blockBasis v u hv hs).coord i x * b.coord k (v i) =
+      if k ∈ Ico (u i) (u (i + 1)) then b.coord k (x : E) else 0 := by
+  have coord_proj (n : ℕ) : b.coord k (b.proj n x) = if k < n then b.coord k (x : E) else 0 := by
+    simp [proj_apply, b.ortho, Pi.single_apply]
+  have hu : u i < u (i + 1) := b.strictMono_blockEndpoints v u hv hs (Nat.lt_succ_self i)
+  rw [← smul_eq_mul, ← map_smul, blockBasis_coord_smul]
+  simp only [map_sub, coord_proj, mem_Ico]
+  split_ifs <;> first | omega | simp
+
 /-- On the block span, every ambient coordinate in the `i`-th interval is a fixed multiple
 of the `i`-th block coordinate. -/
 theorem coord_eq_blockBasis_coord_mul (i k : ℕ) (hk : k ∈ Ico (u i) (u (i + 1)))
     (x : (Submodule.span 𝕜 (range v)).topologicalClosure) :
     b.coord k (x : E) = (b.blockBasis v u hv hs).coord i x * b.coord k (v i) := by
-  have h := congrArg (b.coord k) (b.blockBasis_coord_smul v u hv hs i x)
-  simpa [proj_apply, b.ortho, Pi.single_apply, hk.2, not_lt.mpr hk.1] using h.symm
+  rw [blockBasis_coord_mul, ite_eq_left hk]
 
 /-- Any nonzero coordinate in a block recovers the block coefficient by division. -/
 theorem blockBasis_coord_apply (i k : ℕ) (hne : b.coord k (v i) ≠ 0)
     (x : (Submodule.span 𝕜 (range v)).topologicalClosure) :
     (b.blockBasis v u hv hs).coord i x = b.coord k (x : E) / b.coord k (v i) := by
   have hk : k ∈ Ico (u i) (u (i + 1)) := by
-    simpa [proj_apply, b.ortho, Pi.single_apply, hne, Ne.symm hne] using
-      And.intro (congrArg (b.coord k) (hs i).1) (congrArg (b.coord k) (hs i).2)
+    by_contra hout
+    apply hne
+    simpa [(b.blockBasis v u hv hs).ortho, hout] using
+      b.blockBasis_coord_mul v u hv hs i k (b.blockBasis v u hv hs i)
   exact (eq_div_iff hne).2 (b.coord_eq_blockBasis_coord_mul v u hv hs i k hk x).symm
 
 /-- Restricting the endpoint projection to the block span cannot increase its norm. -/

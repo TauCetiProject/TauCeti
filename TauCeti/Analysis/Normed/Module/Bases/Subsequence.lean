@@ -54,7 +54,9 @@ theorem coe_subsequence_apply (i : ℕ) :
 theorem subsequence_coord_apply
     (x : (Submodule.span 𝕜 (range fun i ↦ b (u i))).topologicalClosure) (i : ℕ) :
     (b.subsequence u hu).coord i x = b.coord (u i) (x : E) := by
-  rw [subsequence, blockBasis_coord_apply (k := u i)] <;> simp [b.ortho]
+  rw [subsequence]
+  simpa [b.ortho] using (b.coord_eq_blockBasis_coord_mul _ _ _ _ i (u i)
+    ⟨le_rfl, hu (Nat.lt_succ_self i)⟩ x).symm
 
 /-- Initial projections of the subsequence basis are restrictions of the original projections
 at the selected indices. -/
