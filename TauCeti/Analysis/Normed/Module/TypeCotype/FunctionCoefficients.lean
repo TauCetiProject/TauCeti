@@ -56,7 +56,7 @@ Conversely, the tail bound gives an upper bound on the cotype constant
 and the tail bound holds with a multiplier `A` in place of `q ^ (1 / q) C` for all coefficients
 in the Lorentz class `L^{q,1}(μ)`, on a measure space carrying arbitrarily long families of
 disjoint sets of a common positive finite measure, then `cot E ν q q ≤ A`; this direction holds
-over any second-countable normed scalar field whose open sets are measurable. Testing unit
+over any normed scalar field. Testing unit
 indicators of `n` such sets of measure `b`, both sides carry the factor `b ^ (1 / q)`, and
 cancelling it recovers the cotype inequality at length `n`.
 
@@ -282,8 +282,8 @@ section DisjointTests
 
 open Function
 
-variable {𝕜 E Ω : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
-  [SecondCountableTopology 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜}
+variable {𝕜 E Ω : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜}
   [IsProbabilityMeasure ν] {q : ℝ} [MeasurableSpace Ω] {μ : Measure Ω}
 
 /-- On disjoint measurable sets of measure `b`, unit coefficients on the `i`-th set turn the random
@@ -297,6 +297,8 @@ private theorem eLpNorm_lawNorm_indicator_one_smul (hν : eLpNorm id (.ofReal q)
   classical
   have : Fact (1 ≤ ENNReal.ofReal q) := ⟨by simpa using ENNReal.ofReal_le_ofReal hq⟩
   have hp0 : ENNReal.ofReal q ≠ 0 := by positivity
+  have hmeas : AEStronglyMeasurable id ν :=
+    aestronglyMeasurable_of_eLpNorm_ne_top (by rw [hν]; exact ENNReal.one_ne_top)
   -- At each point at most one coefficient is nonzero, so the random norm is the disjoint
   -- indicator sum of the norms `‖x i‖ₑ`.
   have hg : (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ (s i).indicator (fun _ ↦ (1 : 𝕜)) w • x i)) =
@@ -310,7 +312,7 @@ private theorem eLpNorm_lawNorm_indicator_one_smul (hν : eLpNorm id (.ofReal q)
       by_cases hw : w ∈ s j <;> simp [hw]
     rw [htuple, Finset.comp_sum_indicator hsd (fun i ↦ Pi.single i (x i))
       (φ := lawNorm ν (.ofReal q)) lawNorm_zero w]
-    simp only [lawNorm_single, hν, one_mul]
+    simp only [lawNorm_single hmeas, hν, one_mul]
   rw [hg, eLpNorm_sum_indicator_const hp0 ENNReal.ofReal_ne_top hsm hsd, ofReal_norm,
     ← eLpNorm_count_eq_enorm_toLp, eLpNorm_count_eq_tsum hp0 ENNReal.ofReal_ne_top, tsum_fintype]
   simp only [hs, ← Finset.mul_sum, ENNReal.toReal_ofReal (zero_le_one.trans hq), one_div]

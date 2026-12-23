@@ -109,12 +109,11 @@ theorem _root_.MeasureTheory.MemLp.lawNorm_ne_top [IsProbabilityMeasure ν]
     lawNorm ν s x ≠ ∞ :=
   (hν.sum_smul_pi x).eLpNorm_ne_top
 
-variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
-
-/-- A tuple supported at one coordinate has random norm equal to the scalar moment
-times the norm of its vector. -/
+/-- For an a.e. strongly measurable scalar law, a tuple supported at one coordinate has random
+norm equal to the scalar moment times the norm of its vector. -/
 @[simp]
-theorem lawNorm_single [DecidableEq ι] [IsProbabilityMeasure ν] (i : ι) (x : E) :
+theorem lawNorm_single [DecidableEq ι] [IsProbabilityMeasure ν]
+    (hν : AEStronglyMeasurable id ν) (i : ι) (x : E) :
     lawNorm ν s (Pi.single i x) = eLpNorm id s ν * ‖x‖ₑ := by
   rw [lawNorm_def]
   have heq : (fun z : ι → 𝕜 ↦ ∑ j, z j • Pi.single i x j) =
@@ -122,13 +121,13 @@ theorem lawNorm_single [DecidableEq ι] [IsProbabilityMeasure ν] (i : ι) (x : 
     funext z
     simp [Pi.single_apply]
   rw [heq]
-  have hm : StronglyMeasurable (fun z : ι → 𝕜 ↦ z i) :=
-    (measurable_pi_apply i).stronglyMeasurable
-  rw [hm.aestronglyMeasurable.eLpNorm_smul_const x s]
+  have hm : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ z i) (Measure.pi fun _ : ι ↦ ν) :=
+    hν.comp_quasiMeasurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i).quasiMeasurePreserving
+  rw [hm.eLpNorm_smul_const x s]
   congr 1
-  exact eLpNorm_comp_measurePreserving
-    measurable_id.stronglyMeasurable.aestronglyMeasurable
-    (measurePreserving_eval (fun _ : ι ↦ ν) i)
+  exact eLpNorm_comp_measurePreserving hν (measurePreserving_eval (fun _ : ι ↦ ν) i)
+
+variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
 
 /-- Over an index type with at most one element, the random norm is the scalar moment
 times the norm of the vector at any coordinate, for every coefficient law. -/
