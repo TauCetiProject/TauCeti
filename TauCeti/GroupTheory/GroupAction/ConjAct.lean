@@ -130,6 +130,18 @@ theorem ConjAct.smul_toConjAct_smul {M B : Type*} [Monoid M] [Group B] [MulDistr
     g • (ConjAct.toConjAct b • x) = ConjAct.toConjAct (g • b) • (g • x) := by
   simp only [ConjAct.toConjAct_smul, smul_mul', smul_inv']
 
+/-- Conjugation by `b` fixes `δ` exactly when `b` lies in the centralizer of `δ`. -/
+theorem ConjAct.toConjAct_smul_eq_iff_mem_centralizer {G : Type*} [Group G] {b δ : G} :
+    ConjAct.toConjAct b • δ = δ ↔ b ∈ Subgroup.centralizer {δ} := by
+  rw [ConjAct.toConjAct_smul, mul_inv_eq_iff_eq_mul, Subgroup.mem_centralizer_singleton_iff,
+    commute_iff_eq]
+
+/-- `ConjAct.toConjAct_smul` for the coercion of `ConjAct.toConjAct` to a `MonoidHom`: it acts by
+conjugation. -/
+theorem ConjAct.coe_toConjAct_smul {G : Type*} [Group G] (b x : G) :
+    ((ConjAct.toConjAct : G ≃* ConjAct G) : G →* ConjAct G) b • x = b * x * b⁻¹ := by
+  rw [MonoidHom.coe_ofClass, ConjAct.toConjAct_smul]
+
 namespace MonoidHom
 
 section MulAutAction

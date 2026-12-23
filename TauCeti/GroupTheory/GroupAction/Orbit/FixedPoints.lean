@@ -22,7 +22,8 @@ exactly when `b⁻¹ * g • b` lies in `S` for every `g`. These are the points 
 the connecting map of nonabelian cohomology for the subgroup `S`.
 
 For the action of `B` on itself by conjugation, the points are the `G`-fixed conjugates of an
-element `δ`, and the stabilizer is the centralizer of `δ`.
+element `δ`, and the stabilizer is the centralizer of `δ`
+(`ConjAct.toConjAct_smul_eq_iff_mem_centralizer`).
 
 ## Main definitions
 
@@ -37,8 +38,6 @@ element `δ`, and the stabilizer is the centralizer of `δ`.
   exactly when `b⁻¹ * g • b` lies in `S` for every `g`.
 * `TauCeti.MulAction.mem_orbitFixedPoints_toConjAct_iff`: for conjugation, the points are the
   `G`-fixed conjugates of `δ`.
-* `TauCeti.MulAction.toConjAct_smul_eq_iff_mem`: the stabilizer of `δ` under conjugation is its
-  centralizer.
 
 ## References
 
@@ -69,6 +68,11 @@ theorem mem_orbitFixedPoints_iff {φ : B →* H} {x₀ x : X} :
     x ∈ orbitFixedPoints G φ x₀ ↔ x ∈ fixedPoints G X ∧ ∃ b : B, φ b • x₀ = x :=
   Iff.rfl
 
+/-- A `G`-fixed point lies in the `G`-fixed points of its own orbit. -/
+theorem mem_orbitFixedPoints_self {φ : B →* H} {x₀ : X} (hx₀ : x₀ ∈ fixedPoints G X) :
+    x₀ ∈ orbitFixedPoints G φ x₀ :=
+  mem_orbitFixedPoints_iff.mpr ⟨hx₀, 1, by rw [map_one, one_smul]⟩
+
 variable {φ : B →* H} {x₀ : X} {S : Set B} (hstab : ∀ b : B, φ b • x₀ = x₀ ↔ b ∈ S)
 
 include hstab in
@@ -76,9 +80,11 @@ include hstab in
 stabilizer `S` of `x₀`. -/
 theorem smul_eq_smul_iff_inv_mul_mem {b b' : B} :
     φ b • x₀ = φ b' • x₀ ↔ b⁻¹ * b' ∈ S := by
-  let _ := MulAction.compHom X φ
+  -- `B` acts on `X` through `φ`; `MulAction.compHom_smul_def` turns `b • x₀` into `φ b • x₀`.
+  let _ : MulAction B X := MulAction.compHom X φ
   rw [← hstab]
-  exact (smul_eq_smul_iff_inv_mul_mem_stabilizer x₀ b b').trans mem_stabilizer_iff
+  simpa only [MulAction.compHom_smul_def] using
+    (smul_eq_smul_iff_inv_mul_mem_stabilizer x₀ b b').trans mem_stabilizer_iff
 
 variable [MulDistribMulAction G B]
 
@@ -140,13 +146,6 @@ theorem mem_orbitFixedPoints_toConjAct_iff [MulAction G B] {δ x : B} :
     x ∈ orbitFixedPoints G ((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B) δ ↔
       x ∈ fixedPoints G B ∧ IsConj δ x := by
   simp [isConj_iff, ConjAct.toConjAct_smul]
-
-/-- Conjugation by `b` fixes `δ` exactly when `b` lies in a set `S` equal to the centralizer
-of `δ`. -/
-theorem toConjAct_smul_eq_iff_mem {δ : B} {S : Set B} (hC : S = Subgroup.centralizer {δ})
-    (b : B) : ((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B) b • δ = δ ↔ b ∈ S := by
-  simp only [MonoidHom.coe_ofClass, ConjAct.toConjAct_smul, mul_inv_eq_iff_eq_mul, hC,
-    SetLike.mem_coe, Subgroup.mem_centralizer_singleton_iff, commute_iff_eq]
 
 end Conj
 
