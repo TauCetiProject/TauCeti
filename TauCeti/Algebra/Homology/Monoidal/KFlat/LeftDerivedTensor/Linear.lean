@@ -44,16 +44,6 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
   [∀ K L : CochainComplex C ℤ, HasTensor K L]
   [(CochainComplex.KFlat.localizerMorphism C).HasLeftResolutions] [HasDerivedCategory.{w} C]
 
-/-- Every object of the derived category is isomorphic to the image of a K-flat complex. -/
-private lemma exists_isKFlat_iso (X : DerivedCategory C) :
-    ∃ (P : CochainComplex C ℤ) (_ : P.IsKFlat), Nonempty (Q.obj P ≅ X) := by
-  have : ((CochainComplex.kFlat C).ι ⋙ Q).EssSurj := by
-    simpa only [CochainComplex.KFlat.localizerMorphism_functor] using
-      (CochainComplex.KFlat.localizerMorphism C).essSurj_of_hasLeftResolutions Q
-  let P := ((CochainComplex.kFlat C).ι ⋙ Q).objPreimage X
-  exact ⟨P.obj, (CochainComplex.kFlat_iff P.obj).1 P.property,
-    ⟨((CochainComplex.kFlat C).ι ⋙ Q).objObjPreimageIso X⟩⟩
-
 variable (G : DerivedCategory C ⥤ DerivedCategory C ⥤ DerivedCategory C)
   (T : CochainComplex C ℤ → CochainComplex C ℤ ⥤ CochainComplex C ℤ)
   (e : ∀ (P : CochainComplex C ℤ) [P.IsKFlat], T P ⋙ Q ≅ Q ⋙ G.obj (Q.obj P))
@@ -64,7 +54,7 @@ include e
 complex `P` in the first variable, it is computed by an additive functor `T P` on complexes. -/
 private lemma additive_obj_of_isKFlat [∀ P, (T P).Additive] (X : DerivedCategory C) :
     (G.obj X).Additive := by
-  obtain ⟨P, _, ⟨i⟩⟩ := exists_isKFlat_iso X
+  obtain ⟨P, _, ⟨i⟩⟩ := exists_isKFlat_Q_obj_iso X
   have : (Q ⋙ G.obj (Q.obj P)).Additive := additive_of_iso (e P)
   have := additive_of_Q_comp (G.obj (Q.obj P))
   exact additive_of_iso (G.mapIso i)
@@ -73,7 +63,7 @@ private lemma additive_obj_of_isKFlat [∀ P, (T P).Additive] (X : DerivedCatego
 complex `P` in the first variable, it is computed by an `R`-linear functor `T P` on complexes. -/
 private lemma linear_obj_of_isKFlat (R : Type*) [Ring R] [Linear R C] [∀ P, (T P).Linear R]
     (X : DerivedCategory C) : (G.obj X).Linear R := by
-  obtain ⟨P, _, ⟨i⟩⟩ := exists_isKFlat_iso X
+  obtain ⟨P, _, ⟨i⟩⟩ := exists_isKFlat_Q_obj_iso X
   have : (Q ⋙ G.obj (Q.obj P)).Linear R := linear_of_iso R (e P)
   have := linear_of_Q_comp R (G.obj (Q.obj P))
   exact linear_of_iso R (G.mapIso i)

@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.Shift
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Shift
+public import TauCeti.CategoryTheory.Shift.CommShift.Localization
 public import TauCeti.CategoryTheory.Shift.CommShift.Zero
 
 /-!
@@ -333,7 +333,7 @@ theorem derivedTensorShift₁Iso_hom_app_comp_rightUnitor (X : DerivedCategory C
     ((derivedTensorShift₁Iso C n).hom.app X).app ((singleFunctor C 0).obj (𝟙_ C)) ≫
         ((derivedTensorRightUnitor C).hom.app X)⟦n⟧' =
       (derivedTensorRightUnitor C).hom.app (X⟦n⟧) :=
-  app_comp_shift_map_app_of_Q (derivedTensorRightUnitor C).hom
+  Q.app_comp_shift_map_app_of_isLocalization (quasiIso C (.up ℤ)) (derivedTensorRightUnitor C).hom
     (((flipFunctor _ _ _).map (derivedTensorShift₁Iso C n).hom).app _)
     (fun K ↦ K ⊗ 𝟙_ (CochainComplex C ℤ))
     (fun K ↦ ((derivedTensorCounit C).app K).app (𝟙_ (CochainComplex C ℤ))) (fun K ↦ (ρ_ K).hom)
@@ -349,7 +349,7 @@ theorem derivedTensorShift₂Iso_hom_app_comp_leftUnitor (Y : DerivedCategory C)
     ((derivedTensorShift₂Iso C n).hom.app ((singleFunctor C 0).obj (𝟙_ C))).app Y ≫
         ((derivedTensorLeftUnitor C).hom.app Y)⟦n⟧' =
       (derivedTensorLeftUnitor C).hom.app (Y⟦n⟧) :=
-  app_comp_shift_map_app_of_Q (derivedTensorLeftUnitor C).hom
+  Q.app_comp_shift_map_app_of_isLocalization (quasiIso C (.up ℤ)) (derivedTensorLeftUnitor C).hom
     ((derivedTensorShift₂Iso C n).hom.app _)
     (fun L ↦ 𝟙_ (CochainComplex C ℤ) ⊗ L)
     (fun L ↦ ((derivedTensorCounit C).app (𝟙_ (CochainComplex C ℤ))).app L) (fun L ↦ (λ_ L).hom)
