@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Lie.Matrix
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.LieAlgebra
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Unitary
+import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Matrix
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 
 /-!
 # The Lie algebra of `O(n)` in the complex matrices
@@ -25,8 +27,10 @@ at `1` of the inclusion of `O(n)` in the complex matrices. It is the differentia
 * `TauCeti.orthogonalLieInclusion n`: the inclusion `Lie O(n) → 𝔤𝔩ₙ(ℂ)`.
 * `TauCeti.orthogonalLieInclusion_lie`: it preserves brackets.
 * `TauCeti.trace_orthogonalLieInclusion`: its image consists of matrices of trace zero.
-* `TauCeti.mfderiv_orthogonalComplexMatrix_one_apply`: it is the differential at `1` of
-  `g ↦ TauCeti.orthogonalComplexMatrix g`.
+* `TauCeti.contMDiff_orthogonalComplexMatrix`: the inclusion of `O(n)` in the complex matrices is
+  smooth.
+* `TauCeti.mfderiv_orthogonalComplexMatrix_one_apply`: `TauCeti.orthogonalLieInclusion`
+  is the differential at `1` of `g ↦ TauCeti.orthogonalComplexMatrix g`.
 -/
 
 public section
@@ -78,13 +82,31 @@ skew-symmetric. -/
 theorem trace_orthogonalLieInclusion
     (ξ : GroupLieAlgebra (Unitary.model (Matrix n n ℝ)) (orthogonalGroup n ℝ)) :
     (orthogonalLieInclusion n ξ).trace = 0 := by
-  have h := congrArg Matrix.trace <| skewAdjoint.mem_iff.1 <| skewAdjoint.mem_lieSubalgebra.1
-    (Unitary.lieAlgebraEquiv (Matrix n n ℝ) ξ).property
-  rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, trace_transpose, trace_neg,
-    self_eq_neg] at h
   rw [orthogonalLieInclusion_apply]
-  simp only [trace, diag_apply, map_apply] at h ⊢
-  exact_mod_cast h
+  refine (AddMonoidHom.map_trace Complex.ofRealHom _).symm.trans ?_
+  rw [trace_eq_zero_of_transpose_eq_neg _ (transpose_lieAlgebraEquiv_orthogonalGroup ξ), map_zero]
+
+variable (n) in
+/-- Regarding a real matrix as a complex one, as a continuous real-linear map. -/
+private def ofRealMatrixCLM : Matrix n n ℝ →L[ℝ] Matrix n n ℂ :=
+  (Complex.ofRealAm.mapMatrix (m := n)).toLinearMap.toContinuousLinearMap
+
+private theorem ofRealMatrixCLM_apply (A : Matrix n n ℝ) : ofRealMatrixCLM n A = A.map (↑) := by
+  simp only [ofRealMatrixCLM, LinearMap.coe_toContinuousLinearMap', AlgHom.toLinearMap_apply,
+    AlgHom.mapMatrix_apply, Complex.ofRealAm_coe]
+
+variable (n) in
+private theorem coe_orthogonalComplexMatrix_eq_ofRealMatrixCLM :
+    (fun g : orthogonalGroup n ℝ ↦ (orthogonalComplexMatrix g : Matrix n n ℂ)) =
+      fun g : orthogonalGroup n ℝ ↦ ofRealMatrixCLM n (g : Matrix n n ℝ) :=
+  funext fun g ↦ by rw [coe_orthogonalComplexMatrix, ofRealMatrixCLM_apply]
+
+/-- The inclusion of `O(n)` in the complex matrices, taking `g` to its complex matrix, is smooth. -/
+theorem contMDiff_orthogonalComplexMatrix :
+    ContMDiff (Unitary.model (Matrix n n ℝ)) 𝓘(ℝ, Matrix n n ℂ) ∞
+      (fun g : orthogonalGroup n ℝ ↦ (orthogonalComplexMatrix g : Matrix n n ℂ)) := by
+  rw [coe_orthogonalComplexMatrix_eq_ofRealMatrixCLM]
+  exact (ofRealMatrixCLM n).contMDiff.comp Unitary.contMDiff_val
 
 /-- **`TauCeti.orthogonalLieInclusion` is the differentiated inclusion**: it is the differential at
 `1` of the map `O(n) → 𝔤𝔩ₙ(ℂ)` taking `g` to its complex matrix. -/
@@ -93,16 +115,10 @@ theorem mfderiv_orthogonalComplexMatrix_one_apply
     mfderiv (Unitary.model (Matrix n n ℝ)) 𝓘(ℝ, Matrix n n ℂ)
       (fun g : orthogonalGroup n ℝ ↦ (orthogonalComplexMatrix g : Matrix n n ℂ)) 1 ξ =
         orthogonalLieInclusion n ξ := by
-  let L : Matrix n n ℝ →L[ℝ] Matrix n n ℂ :=
-    (Complex.ofRealAm.mapMatrix (m := n)).toLinearMap.toContinuousLinearMap
-  have hL (A : Matrix n n ℝ) : L A = A.map (↑) := by
-    simp only [L, LinearMap.coe_toContinuousLinearMap', AlgHom.toLinearMap_apply,
-      AlgHom.mapMatrix_apply, Complex.ofRealAm_coe]
   have h := mfderiv_congr (I := Unitary.model (Matrix n n ℝ)) (I' := 𝓘(ℝ, Matrix n n ℂ)) (x := 1)
-    (f := fun g : orthogonalGroup n ℝ ↦ (orthogonalComplexMatrix g : Matrix n n ℂ))
-    (f' := fun g ↦ L g) (funext fun g ↦ by rw [coe_orthogonalComplexMatrix, hL])
+    (coe_orthogonalComplexMatrix_eq_ofRealMatrixCLM n)
   refine ((DFunLike.congr_fun h ξ).trans
-    (Unitary.mfderiv_comp_val_one_apply L.differentiableAt ξ)).trans ?_
-  rw [L.fderiv, hL, orthogonalLieInclusion_apply]
+    (Unitary.mfderiv_comp_val_one_apply (ofRealMatrixCLM n).differentiableAt ξ)).trans ?_
+  rw [(ofRealMatrixCLM n).fderiv, ofRealMatrixCLM_apply, orthogonalLieInclusion_apply]
 
 end TauCeti

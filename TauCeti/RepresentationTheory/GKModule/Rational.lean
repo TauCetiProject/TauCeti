@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Differential.Basic
 public import TauCeti.RepresentationTheory.GKModule.Compatible
 public import TauCeti.RepresentationTheory.GKModule.Irreducible
 public import TauCeti.Algebra.Lie.Orthogonal.ComplexAd
+import TauCeti.RepresentationTheory.ClassicalGroups.Differential.Analytic
 import TauCeti.RepresentationTheory.ClassicalGroups.Differential.Conjugation
 
 /-!
@@ -27,8 +28,10 @@ and that it is irreducible exactly when `ρ` is. The construction uses `dρ` and
 `GLₙ(ℝ)`: the function `|det g| ^ s` enters only through its differential `s tr` at `1` and its
 restriction to `O(n)`.
 
-The intended application is to `n = 2` and `ρ` a symmetric power of the standard representation, as
-models of the irreducible finite-dimensional `(𝔤𝔩₂(ℂ), O(2))`-modules.
+The intended application is to `n = 2` and `ρ = Sym^d ⊗ det^k`, a symmetric power of the standard
+representation twisted by an integer power of the determinant, as models of the irreducible
+finite-dimensional `(𝔤𝔩₂(ℂ), O(2))`-modules. The parity of `k` accounts for the twist by the
+character `sgn ∘ det`, which `|det| ^ s` does not see.
 
 ## Main definitions
 
@@ -89,6 +92,7 @@ def twistedDifferential (hρ : IsRationalRep ρ) (s : ℂ) :
     module
 
 /-- `X` acts by `dρ(X) + s tr(X)`. -/
+@[simp]
 theorem twistedDifferential_apply (hρ : IsRationalRep ρ) (s : ℂ) (X : Matrix (Fin n) (Fin n) ℂ)
     (w : W) : hρ.twistedDifferential s X w = hρ.differential X w + (s * X.trace) • w :=
   twistedDifferentialLinear_apply hρ s X w
@@ -96,7 +100,7 @@ theorem twistedDifferential_apply (hρ : IsRationalRep ρ) (s : ℂ) (X : Matrix
 /-- The space `W` of a rational representation `ρ` of `GLₙ(ℂ)`, as a `𝔤𝔩ₙ(ℂ)`-module on which `X`
 acts by `dρ(X) + s tr(X)`. The type synonym is exposed because the transported instances need its
 underlying type. -/
-@[expose, nolint unusedArguments]
+@[expose]
 def GKSpace {ρ : Representation ℂ (GL (Fin n) ℂ) W} (_hρ : IsRationalRep ρ) (_s : ℂ) : Type _ := W
 
 variable (hρ : IsRationalRep ρ) (s : ℂ)
@@ -153,62 +157,47 @@ def gkModule : GKModule (orthogonalAd (Fin n)) (hρ.GKSpace s) where
 @[simp]
 theorem gkSpaceEquiv_gkModule_ρ (g : orthogonalGroup (Fin n) ℝ) (v : hρ.GKSpace s) :
     hρ.gkSpaceEquiv s ((hρ.gkModule s).ρ g v) =
-      ρ (Unitary.toUnits (orthogonalComplexMatrix g)) (hρ.gkSpaceEquiv s v) :=
-  (rfl)
+      ρ (Unitary.toUnits (orthogonalComplexMatrix g)) (hρ.gkSpaceEquiv s v) := by
+  simp [gkModule]
 
 /-- The `(𝔤𝔩ₙ(ℂ), O(n))`-module of a rational representation is a Harish-Chandra module, being
 finite-dimensional. -/
 theorem isHarishChandraModule_gkModule : (hρ.gkModule s).IsHarishChandraModule :=
   GKModule.isHarishChandraModule_of_finiteDimensional _
 
-/-- The matrix coefficients of `O(n)` are restrictions of functions on the real matrices that are
-smooth at `O(n)`, with derivative at `1` the matrix coefficient of `dρ`. -/
-private theorem exists_extension (f : Module.Dual ℂ (hρ.GKSpace s)) (v : hρ.GKSpace s) :
-    ∃ F : Matrix (Fin n) (Fin n) ℝ → ℂ,
-      (fun g : orthogonalGroup (Fin n) ℝ ↦ f ((hρ.gkModule s).ρ g v)) =
-        (fun g : orthogonalGroup (Fin n) ℝ ↦ F (g : Matrix (Fin n) (Fin n) ℝ)) ∧
-      (∀ g : orthogonalGroup (Fin n) ℝ, ContDiffAt ℝ ∞ F g) ∧
-      ∀ X, fderiv ℝ F 1 X = f ((hρ.gkSpaceEquiv s).symm
-        (hρ.differential (X.map (↑)) (hρ.gkSpaceEquiv s v))) := by
-  obtain ⟨F, hF, hFd, hF1⟩ := hρ.exists_forall_eq_and_contDiffAt_and_fderiv_eq
-    (f ∘ₗ (hρ.gkSpaceEquiv s).symm.toLinearMap) (hρ.gkSpaceEquiv s v)
-  let L : Matrix (Fin n) (Fin n) ℝ →L[ℝ] Matrix (Fin n) (Fin n) ℂ :=
-    (Complex.ofRealAm.mapMatrix (m := Fin n)).toLinearMap.toContinuousLinearMap
-  have hL (A : Matrix (Fin n) (Fin n) ℝ) : L A = A.map (↑) := by
-    simp only [L, LinearMap.coe_toContinuousLinearMap', AlgHom.toLinearMap_apply,
-      AlgHom.mapMatrix_apply, Complex.ofRealAm_coe]
-  have hLg (g : orthogonalGroup (Fin n) ℝ) : L g =
-      (Unitary.toUnits (orthogonalComplexMatrix g) : Matrix (Fin n) (Fin n) ℂ) := by
-    rw [hL, Unitary.val_toUnits_apply, coe_orthogonalComplexMatrix]
-  refine ⟨fun A ↦ F (L A), funext fun g ↦ ?_, fun g ↦ ?_, fun X ↦ ?_⟩
-  · beta_reduce
-    rw [hLg, hF]
-    exact congrArg f ((LinearEquiv.eq_symm_apply _).2 (hρ.gkSpaceEquiv_gkModule_ρ s g v))
-  · have h := ((hFd (Unitary.toUnits (orthogonalComplexMatrix g))).restrict_scalars ℝ).of_le
-      (m := ∞) (by simp)
-    rw [← hLg] at h
-    exact h.comp _ L.contDiff.contDiffAt
-  · have h1 : L 1 = ((1 : GL (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ) := by simp [hL]
-    have hd : HasFDerivAt F (fderiv ℂ F 1) (L 1) := by
-      rw [h1]
-      exact ((hFd 1).differentiableAt (by simp)).hasFDerivAt
-    refine (DFunLike.congr_fun ((hd.restrictScalars ℝ).comp 1 L.hasFDerivAt).fderiv X).trans ?_
-    simp [hF1, hL]
-
 /-- **Compatibility**: the action of `O(n)` on the `(𝔤𝔩ₙ(ℂ), O(n))`-module of a rational
 representation is smooth, with differential the action of `Lie O(n) ⊆ 𝔤𝔩ₙ(ℂ)`. The twist does not
 contribute, since the matrices in `Lie O(n)` have trace zero. -/
 theorem isCompatible_gkModule : (hρ.gkModule s).IsCompatible (orthogonalLieInclusion (Fin n)) := by
+  -- A matrix coefficient of `O(n)` is the restriction of one of `GLₙ(ℂ)`, which extends to all
+  -- matrices.
+  have key (f : Module.Dual ℂ (hρ.GKSpace s)) (v : hρ.GKSpace s) :
+      ∃ F : Matrix (Fin n) (Fin n) ℂ → ℂ,
+        (fun g : orthogonalGroup (Fin n) ℝ ↦ f ((hρ.gkModule s).ρ g v)) =
+          F ∘ (fun g ↦ (orthogonalComplexMatrix g : Matrix (Fin n) (Fin n) ℂ)) ∧
+        (∀ g : orthogonalGroup (Fin n) ℝ,
+          ContDiffAt ℂ ω F (orthogonalComplexMatrix g : Matrix (Fin n) (Fin n) ℂ)) ∧
+        ∀ X, fderiv ℂ F 1 X = f ((hρ.gkSpaceEquiv s).symm
+          (hρ.differential X (hρ.gkSpaceEquiv s v))) := by
+    obtain ⟨F, hF, hFd, hF1⟩ := hρ.exists_forall_eq_and_contDiffAt_and_fderiv_eq
+      (f ∘ₗ (hρ.gkSpaceEquiv s).symm.toLinearMap) (hρ.gkSpaceEquiv s v)
+    refine ⟨F, funext fun g ↦ ?_, fun g ↦ hFd (Unitary.toUnits (orthogonalComplexMatrix g)), hF1⟩
+    rw [Function.comp_apply, ← Unitary.val_toUnits_apply, hF, ← gkSpaceEquiv_gkModule_ρ,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   refine ⟨fun f v ↦ ?_, fun f v X ↦ ?_⟩
-  · obtain ⟨F, hF, hFd, -⟩ := hρ.exists_extension s f v
+  · obtain ⟨F, hF, hFd, -⟩ := key f v
     rw [hF]
-    exact fun g ↦ (hFd g).contMDiffAt.comp g (Unitary.contMDiff_val g)
-  · obtain ⟨F, hF, hFd, hF1⟩ := hρ.exists_extension s f v
+    exact fun g ↦ (((hFd g).restrict_scalars ℝ).of_le (by simp)).contMDiffAt.comp g
+      (contMDiff_orthogonalComplexMatrix g)
+  · obtain ⟨F, hF, hFd, hF1⟩ := key f v
+    have hd := ((hFd 1).differentiableAt (by simp)).hasFDerivAt.restrictScalars ℝ
+    have h := hd.hasMFDerivAt.comp (1 : orthogonalGroup (Fin n) ℝ)
+      (contMDiff_orthogonalComplexMatrix.mdifferentiable (by simp) 1).hasMFDerivAt
     rw [hF]
-    refine (Unitary.mfderiv_comp_val_one_apply ((hFd 1).differentiableAt (by simp)) X).trans ?_
-    rw [hF1, ← orthogonalLieInclusion_apply]
-    congr 1
-    refine (hρ.gkSpaceEquiv s).injective ?_
+    refine (DFunLike.congr_fun h.mfderiv X).trans ?_
+    refine (congrArg _ (mfderiv_orthogonalComplexMatrix_one_apply X)).trans ?_
+    rw [map_one]
+    refine (hF1 _).trans (congrArg f ((hρ.gkSpaceEquiv s).injective ?_))
     simp only [LinearEquiv.apply_symm_apply, gkSpaceEquiv_lie, trace_orthogonalLieInclusion,
       mul_zero, zero_smul, add_zero]
 
@@ -222,7 +211,7 @@ private theorem symm_apply_mem_of_lie_mem {U : Submodule ℂ (hρ.GKSpace s)}
   refine (Representation.mem_invtSubmodule ρ).1
     ((hρ.mem_invtSubmodule_iff_forall_mem_invtSubmodule_differential
       (U.comap e.symm.toLinearMap)).2 fun X w hw ↦ ?_) g hw
-  have hw : e.symm w ∈ U := hw
+  have hw : e.symm w ∈ U := Submodule.mem_comap.1 hw
   have h := sub_mem (hU X _ hw) (U.smul_mem (s * X.trace) hw)
   have h' : ⁅X, e.symm w⁆ - (s * X.trace) • e.symm w = e.symm (hρ.differential X w) :=
     e.injective (by simp [e])
@@ -248,9 +237,9 @@ def gkSubmoduleOrderIso : GKSubmodule (hρ.gkModule s) ≃o Subrepresentation ρ
         { S.toSubmodule.comap (hρ.gkSpaceEquiv s).toLinearMap with
           lie_mem := fun {X _} hv ↦ hρ.gkSpaceEquiv_lie_mem s S X hv }
       apply_mem _ _ hv := S.apply_mem_toSubmodule _ hv }
-  left_inv _ := by ext; rfl
-  right_inv _ := by ext; rfl
-  map_rel_iff' := Iff.rfl
+  left_inv N := GKSubmodule.toLieSubmodule_injective <| LieSubmodule.ext _ _ fun v ↦ by simp
+  right_inv S := Subrepresentation.toSubmodule_injective <| Submodule.ext fun w ↦ by simp
+  map_rel_iff' := Submodule.comap_le_comap_iff_of_surjective (hρ.gkSpaceEquiv s).symm.surjective
 
 /-- The subrepresentation of `ρ` attached to a `(𝔤𝔩ₙ(ℂ), O(n))`-submodule has the same vectors. -/
 @[simp]

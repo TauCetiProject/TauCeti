@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Rotation
 public import TauCeti.RepresentationTheory.GKModule.Compatible
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.WeightSpace.Basic
+import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Complex
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo.Circle
 import TauCeti.RepresentationTheory.Compact.Commutative
 
@@ -73,15 +74,8 @@ private theorem apply_orthogonalRotationTangent
     ι orthogonalRotationTangent = gl2RotationGenerator := by
   have hsm : MDifferentiableAt (Unitary.model (Matrix (Fin 2) (Fin 2) ℝ))
       𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℂ) (fun g : orthogonalGroup (Fin 2) ℝ ↦
-        (orthogonalComplexMatrix g : Matrix (Fin 2) (Fin 2) ℂ)) 1 := by
-    let L : Matrix (Fin 2) (Fin 2) ℝ →L[ℝ] Matrix (Fin 2) (Fin 2) ℂ :=
-      (Complex.ofRealAm.mapMatrix (m := Fin 2)).toLinearMap.toContinuousLinearMap
-    have hL : (fun g : orthogonalGroup (Fin 2) ℝ ↦
-        (orthogonalComplexMatrix g : Matrix (Fin 2) (Fin 2) ℂ)) = L ∘ Subtype.val := by
-      funext g
-      simp [L, coe_orthogonalComplexMatrix]
-    rw [hL]
-    exact (L.contMDiff.comp Unitary.contMDiff_val).mdifferentiable (by simp) 1
+        (orthogonalComplexMatrix g : Matrix (Fin 2) (Fin 2) ℂ)) 1 :=
+    contMDiff_orthogonalComplexMatrix.mdifferentiable (by simp) 1
   rw [hι]
   refine (hasDerivAt_comp_orthogonalRotation hsm).unique ?_
   have h : (fun θ : ℝ ↦ (orthogonalComplexMatrix (orthogonalRotation θ) :
