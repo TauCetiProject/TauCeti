@@ -14,7 +14,8 @@ Let `D` be a Cartan datum with weight lattice `X`, and let `L ≥ 1`. If every f
 the family `(⟨λ, hᵢ⟩)ᵢ` of exactly one weight `λ`, as for a simply connected semisimple root datum,
 then every weight is `λ₀ + L λ₁` for exactly one pair of weights with `0 ≤ ⟨λ₀, hᵢ⟩ < L` for every
 `i`, and `λ₁` is dominant if `λ` is. This is division with remainder of the integers `⟨λ, hᵢ⟩` by
-`L`. The results before it allow a different divisor `nᵢ` for every `i`.
+`L`. The results before it allow a different divisor `nᵢ` for every `i`; the existence of `λ₀` needs
+`nᵢ > 0` for every `i`.
 
 ## Main definitions
 
@@ -22,8 +23,9 @@ then every weight is `λ₀ + L λ₁` for exactly one pair of weights with `0 �
 
 ## Main results
 
-* `TauCeti.CartanDatum.existsUnique_isRestricted_add_nsmul`: the decomposition `λ = λ₀ + L λ₁`
-  exists and is unique.
+* `TauCeti.CartanDatum.existsUnique_isRestricted_add_nsmul`: for `L > 0`, the decomposition
+  `λ = λ₀ + L λ₁` exists and is unique, if every family of integers is `(⟨λ, hᵢ⟩)ᵢ` for exactly one
+  weight `λ`.
 * `TauCeti.CartanDatum.IsRestricted.isDominant_of_add_nsmul`: `λ₁` is dominant if `λ` is.
 
 ## References
@@ -87,8 +89,8 @@ theorem IsRestricted.isDominant_of_add {lam₀ mu : X} (h : D.IsRestricted n lam
     rw [h4]
     exact mul_nonneg (Int.natCast_nonneg _) (Int.ediv_nonneg h1 (Int.natCast_nonneg _))
 
-/-- Every weight is `λ₀ + λ'` with `λ₀` restricted and `nᵢ ∣ ⟨λ', hᵢ⟩` for every `i`, if every
-family of integers is `(⟨λ, hᵢ⟩)ᵢ` for some weight `λ`. -/
+/-- If `0 < nᵢ` for every `i`, and every family of integers is `(⟨λ, hᵢ⟩)ᵢ` for some weight `λ`,
+then every weight is `λ₀ + λ'` with `λ₀` restricted and `nᵢ ∣ ⟨λ', hᵢ⟩` for every `i`. -/
 theorem exists_isRestricted_add (hn : ∀ i, 0 < n i) (hD : Function.Surjective D.coweight)
     (lam : X) : ∃ lam₀, D.IsRestricted n lam₀ ∧
       ∃ mu, (∀ i, (n i : ℤ) ∣ D.coweight mu i) ∧ lam₀ + mu = lam := by
@@ -118,8 +120,8 @@ theorem dvd_coweight_nsmul (L : ℕ) (mu : X) (i : ι) : (L : ℤ) ∣ D.coweigh
   rw [coweight_nsmul, nsmul_eq_mul]
   exact dvd_mul_right _ _
 
-/-- Every weight is `λ₀ + L λ₁` with `0 ≤ ⟨λ₀, hᵢ⟩ < L` for every `i`, if every family of integers
-is `(⟨λ, hᵢ⟩)ᵢ` for some weight `λ`. -/
+/-- If `0 < L`, and every family of integers is `(⟨λ, hᵢ⟩)ᵢ` for some weight `λ`, then every weight
+is `λ₀ + L λ₁` with `0 ≤ ⟨λ₀, hᵢ⟩ < L` for every `i`. -/
 theorem exists_isRestricted_add_nsmul (hL : 0 < L) (hD : Function.Surjective D.coweight) (lam : X) :
     ∃ lam₀ lam₁, D.IsRestricted (fun _ => L) lam₀ ∧ lam₀ + L • lam₁ = lam := by
   obtain ⟨lam₁, h₁⟩ := hD fun i => D.coweight lam i / L
@@ -129,8 +131,8 @@ theorem exists_isRestricted_add_nsmul (hL : 0 < L) (hD : Function.Surjective D.c
   exact ⟨Int.emod_nonneg _ hpos.ne', Int.emod_lt_of_pos _ hpos⟩
 
 /-- **The decomposition `λ = λ₀ + L λ₁`** of a weight, with `0 ≤ ⟨λ₀, hᵢ⟩ < L` for every `i`, exists
-and is unique if every family of integers is `(⟨λ, hᵢ⟩)ᵢ` for exactly one weight `λ`, as for a
-simply connected semisimple root datum. -/
+and is unique if `0 < L` and every family of integers is `(⟨λ, hᵢ⟩)ᵢ` for exactly one weight `λ`,
+as for a simply connected semisimple root datum. -/
 theorem existsUnique_isRestricted_add_nsmul (hL : 0 < L) (hD : Function.Bijective D.coweight)
     (lam : X) : ∃! p : X × X, D.IsRestricted (fun _ => L) p.1 ∧ p.1 + L • p.2 = lam := by
   obtain ⟨lam₀, lam₁, h₀, rfl⟩ := exists_isRestricted_add_nsmul hL hD.2 lam

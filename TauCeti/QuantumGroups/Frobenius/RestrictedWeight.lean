@@ -20,8 +20,9 @@ symmetrizers this is the decomposition `λ₀ + L λ₁`.
 
 ## Main results
 
-* `TauCeti.CartanDatum.existsUnique_isRestricted_add_mem_modifiedWeightLattice`: the decomposition
-  `λ = λ₀ + λ'` with `λ' ∈ X*`.
+* `TauCeti.CartanDatum.existsUnique_isRestricted_add_mem_modifiedWeightLattice`: for `L > 0`, the
+  decomposition `λ = λ₀ + λ'` with `λ' ∈ X*` exists and is unique, if every family of integers is
+  `(⟨λ, hᵢ⟩)ᵢ` for exactly one weight `λ`.
 
 ## References
 
@@ -38,9 +39,9 @@ namespace CartanDatum
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y} {L : ℕ}
 
 /-- **The decomposition `λ = λ₀ + λ'`** of a weight, with `0 ≤ ⟨λ₀, hᵢ⟩ < ℓᵢ` for every `i` and `λ'`
-in the modified weight lattice, exists and is unique if every family of integers is `(⟨λ, hᵢ⟩)ᵢ` for
-exactly one weight `λ`. If `L` is coprime to the symmetrizers, then `ℓᵢ = L` and `X* = L X` by
-`Nondivisible.mem_modifiedWeightLattice_iff_exists_nsmul`, and this is
+in the modified weight lattice, exists and is unique if `0 < L` and every family of integers is
+`(⟨λ, hᵢ⟩)ᵢ` for exactly one weight `λ`. If `L` is coprime to the symmetrizers, then `ℓᵢ = L` and
+`X* = L X` by `Nondivisible.mem_modifiedWeightLattice_iff_exists_nsmul`, and this is
 `existsUnique_isRestricted_add_nsmul`. -/
 theorem existsUnique_isRestricted_add_mem_modifiedWeightLattice (hL : 0 < L)
     (hD : Function.Bijective D.coweight) (lam : X) :
