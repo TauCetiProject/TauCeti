@@ -33,9 +33,13 @@ All three sets are empty at a point where `f` is infinite.
 ## Main results
 
 * `TauCeti.mem_regularSubdiff_iff`, `TauCeti.mem_limitingSubdiff_iff`,
-  `TauCeti.mem_horizonSubdiff_iff`: the defining conditions; `TauCeti.regularSubdiff_of_eq_bot`,
-  `TauCeti.regularSubdiff_of_eq_top` and their limiting and horizon versions: the three sets are
-  empty where `f` is infinite.
+  `TauCeti.mem_horizonSubdiff_iff`: the defining conditions.
+* `TauCeti.regularSubdiff_eq_empty_of_eq_bot`, `TauCeti.regularSubdiff_eq_empty_of_eq_top`
+  and their limiting and horizon versions show emptiness where `f` is infinite.
+* `TauCeti.convex_regularSubdiff` and `TauCeti.isClosed_regularSubdiff`: the regular
+  subdifferential is convex and closed.
+* `Filter.EventuallyEq.regularSubdiff_eq`, `Filter.EventuallyEq.limitingSubdiff_eq` and
+  `Filter.EventuallyEq.horizonSubdiff_eq`: all three sets depend only on `f` near `x`.
 * `TauCeti.regularSubdiff_subset_limitingSubdiff`: regular subgradients are limiting ones.
 * `TauCeti.mem_limitingSubdiff_iff_mem_closure`, `TauCeti.mem_horizonSubdiff_iff_mem_closure`:
   limiting and horizon subgradients in terms of the closure of a graph; hence
@@ -139,27 +143,27 @@ theorem mem_horizonSubdiff_iff :
 /-! ### Points where the function is infinite -/
 
 /-- There are no regular subgradients where the function is `⊥`. -/
-theorem regularSubdiff_of_eq_bot (h : f x = ⊥) : regularSubdiff f x = ∅ :=
+theorem regularSubdiff_eq_empty_of_eq_bot (h : f x = ⊥) : regularSubdiff f x = ∅ :=
   eq_empty_of_forall_notMem fun _ hv ↦ (mem_regularSubdiff_iff.1 hv).1 h
 
 /-- There are no regular subgradients where the function is `⊤`. -/
-theorem regularSubdiff_of_eq_top (h : f x = ⊤) : regularSubdiff f x = ∅ :=
+theorem regularSubdiff_eq_empty_of_eq_top (h : f x = ⊤) : regularSubdiff f x = ∅ :=
   eq_empty_of_forall_notMem fun _ hv ↦ (mem_regularSubdiff_iff.1 hv).2.1 h
 
 /-- There are no limiting subgradients where the function is `⊥`. -/
-theorem limitingSubdiff_of_eq_bot (h : f x = ⊥) : limitingSubdiff f x = ∅ :=
+theorem limitingSubdiff_eq_empty_of_eq_bot (h : f x = ⊥) : limitingSubdiff f x = ∅ :=
   eq_empty_of_forall_notMem fun _ hv ↦ (mem_limitingSubdiff_iff.1 hv).1 h
 
 /-- There are no limiting subgradients where the function is `⊤`. -/
-theorem limitingSubdiff_of_eq_top (h : f x = ⊤) : limitingSubdiff f x = ∅ :=
+theorem limitingSubdiff_eq_empty_of_eq_top (h : f x = ⊤) : limitingSubdiff f x = ∅ :=
   eq_empty_of_forall_notMem fun _ hv ↦ (mem_limitingSubdiff_iff.1 hv).2.1 h
 
 /-- There are no horizon subgradients where the function is `⊥`. -/
-theorem horizonSubdiff_of_eq_bot (h : f x = ⊥) : horizonSubdiff f x = ∅ :=
+theorem horizonSubdiff_eq_empty_of_eq_bot (h : f x = ⊥) : horizonSubdiff f x = ∅ :=
   eq_empty_of_forall_notMem fun _ hv ↦ (mem_horizonSubdiff_iff.1 hv).1 h
 
 /-- There are no horizon subgradients where the function is `⊤`. -/
-theorem horizonSubdiff_of_eq_top (h : f x = ⊤) : horizonSubdiff f x = ∅ :=
+theorem horizonSubdiff_eq_empty_of_eq_top (h : f x = ⊤) : horizonSubdiff f x = ∅ :=
   eq_empty_of_forall_notMem fun _ hv ↦ (mem_horizonSubdiff_iff.1 hv).2.1 h
 
 /-! ### Limits -/
@@ -205,6 +209,73 @@ theorem mem_horizonSubdiff_iff_mem_closure :
     choose hfp hpos w hw hpw using hp
     exact ⟨fun n ↦ (p n).1, w, fun n ↦ (p n).2.2.1, fun n ↦ ⟨hpos n, hw n⟩, hc, hu,
       hr.congr hfp, hv.congr hpw⟩
+
+/-- The regular subdifferential is convex. -/
+theorem convex_regularSubdiff (f : E → EReal) (x : E) : Convex ℝ (regularSubdiff f x) := by
+  intro p hp q hq a b ha hb hab
+  obtain ⟨hb₀, ht, hp⟩ := mem_regularSubdiff_iff.1 hp
+  refine mem_regularSubdiff_iff.2 ⟨hb₀, ht, fun ε hε ↦ ?_⟩
+  filter_upwards [hp ε hε, (mem_regularSubdiff_iff.1 hq).2.2 ε hε] with y hy hz
+  have hle : (a • p + b • q) (y - x) ≤ max (p (y - x)) (q (y - x)) := by
+    simp only [add_apply, smul_apply, smul_eq_mul]
+    exact (add_le_add (mul_le_mul_of_nonneg_left (le_max_left _ _) ha)
+      (mul_le_mul_of_nonneg_left (le_max_right _ _) hb)).trans_eq (by rw [← add_mul, hab, one_mul])
+  rcases le_max_iff.mp hle with h | h
+  · exact (add_le_add_right (EReal.coe_le_coe_iff.2 (sub_le_sub_right h _)) _).trans hy
+  · exact (add_le_add_right (EReal.coe_le_coe_iff.2 (sub_le_sub_right h _)) _).trans hz
+
+/-- The regular subdifferential is closed in the norm topology of the dual. -/
+theorem isClosed_regularSubdiff (f : E → EReal) (x : E) : IsClosed (regularSubdiff f x) := by
+  refine isClosed_of_closure_subset fun p hp ↦ ?_
+  have happrox := Metric.mem_closure_iff.1 hp
+  obtain ⟨q, hq, -⟩ := happrox 1 one_pos
+  obtain ⟨hb, ht, -⟩ := mem_regularSubdiff_iff.1 hq
+  refine mem_regularSubdiff_iff.2 ⟨hb, ht, fun ε hε ↦ ?_⟩
+  obtain ⟨r, hr, hpr⟩ := happrox (ε / 2) (half_pos hε)
+  filter_upwards [(mem_regularSubdiff_iff.1 hr).2.2 _ (half_pos hε)] with y hy
+  have h : (p - r) (y - x) ≤ ε / 2 * ‖y - x‖ := by
+    rw [dist_eq_norm] at hpr
+    exact (le_abs_self _).trans (((p - r).le_opNorm _).trans
+      (mul_le_mul_of_nonneg_right hpr.le (norm_nonneg _)))
+  rw [sub_apply] at h
+  refine le_trans (add_le_add_right (EReal.coe_le_coe_iff.2 ?_) _) hy
+  linarith
+
+/-! ### Locality -/
+
+/-- The regular subdifferential depends only on the function near the point. -/
+theorem _root_.Filter.EventuallyEq.regularSubdiff_eq {g : E → EReal} (h : f =ᶠ[𝓝 x] g) :
+    regularSubdiff f x = regularSubdiff g x := by
+  ext v
+  rw [mem_regularSubdiff_iff, mem_regularSubdiff_iff, h.eq_of_nhds]
+  refine and_congr_right' (and_congr_right' (forall_congr' fun ε ↦
+    forall_congr' fun _ ↦ eventually_congr ?_))
+  filter_upwards [h] with y hy
+  rw [hy]
+
+/-- The limiting subdifferential depends only on the function near the point. -/
+theorem _root_.Filter.EventuallyEq.limitingSubdiff_eq {g : E → EReal} (h : f =ᶠ[𝓝 x] g) :
+    limitingSubdiff f x = limitingSubdiff g x := by
+  ext v
+  rw [mem_limitingSubdiff_iff_mem_closure, mem_limitingSubdiff_iff_mem_closure,
+    h.eq_of_nhds, mem_closure_iff_frequently, mem_closure_iff_frequently]
+  refine and_congr_right' (and_congr_right' (frequently_congr ?_))
+  rw [nhds_prod_eq]
+  filter_upwards [tendsto_fst.eventually h.eventually_nhds] with p hp
+  change f =ᶠ[𝓝 p.1] g at hp
+  simp only [hp.eq_of_nhds, hp.regularSubdiff_eq]
+
+/-- The horizon subdifferential depends only on the function near the point. -/
+theorem _root_.Filter.EventuallyEq.horizonSubdiff_eq {g : E → EReal} (h : f =ᶠ[𝓝 x] g) :
+    horizonSubdiff f x = horizonSubdiff g x := by
+  ext v
+  rw [mem_horizonSubdiff_iff_mem_closure, mem_horizonSubdiff_iff_mem_closure,
+    h.eq_of_nhds, mem_closure_iff_frequently, mem_closure_iff_frequently]
+  refine and_congr_right' (and_congr_right' (frequently_congr ?_))
+  rw [nhds_prod_eq]
+  filter_upwards [tendsto_fst.eventually h.eventually_nhds] with p hp
+  change f =ᶠ[𝓝 p.1] g at hp
+  simp only [hp.eq_of_nhds, hp.regularSubdiff_eq]
 
 /-- The limiting subdifferential is closed in the norm topology of the dual. -/
 theorem isClosed_limitingSubdiff (f : E → EReal) (x : E) : IsClosed (limitingSubdiff f x) := by
@@ -437,7 +508,9 @@ private theorem comp_mkCLM_mem_limitingSubdiff (hf : ∀ᶠ y in 𝓝 x, f (outC
     (hw : w ∈ limitingSubdiff (fun z ↦ (f (outCLM ℝ E z) : EReal)) (mk x)) :
     w ∘L mkCLM ℝ E ∈ limitingSubdiff (fun y ↦ (f y : EReal)) x := by
   obtain ⟨-, -, u, v, hv, hu, hfu, hvw⟩ := mem_limitingSubdiff_iff.1 hw
-  rw [hf.self_of_nhds] at hfu
+  have hlocal : (fun y ↦ (f (outCLM ℝ E (mk y)) : EReal)) =ᶠ[𝓝 x] fun y ↦ (f y : EReal) :=
+    hf.mono fun _ hy ↦ congrArg _ hy
+  rw [← hlocal.limitingSubdiff_eq]
   have hu' : Tendsto (fun n ↦ outCLM ℝ E (u n)) atTop (𝓝 x) := by
     rw [← (mk_eq_mk.1 (mk_outCLM ℝ (mk x))).nhds_eq]
     exact ((outCLM ℝ E).continuous.tendsto _).comp hu
@@ -445,13 +518,13 @@ private theorem comp_mkCLM_mem_limitingSubdiff (hf : ∀ᶠ y in 𝓝 x, f (outC
     mem_closure_of_tendsto (hu'.prodMk_nhds (hfu.prodMk_nhds
       (((by fun_prop : Continuous fun l : StrongDual ℝ (SeparationQuotient E) ↦
         l ∘L mkCLM ℝ E).tendsto w).comp hvw))) ?_⟩
-  filter_upwards [hu'.eventually hf.eventually_nhds] with n hn
-  refine ⟨rfl, mem_regularSubdiff_iff.2 ⟨EReal.coe_ne_bot _, EReal.coe_ne_top _, fun ε hε ↦ ?_⟩⟩
+  filter_upwards with n
+  refine ⟨by simp, mem_regularSubdiff_iff.2 ⟨EReal.coe_ne_bot _, EReal.coe_ne_top _, fun ε hε ↦ ?_⟩⟩
   have hmk : Tendsto mk (𝓝 (outCLM ℝ E (u n))) (𝓝 (u n)) :=
     continuous_mk.tendsto' _ _ (mk_outCLM ℝ _)
-  filter_upwards [hn, hmk.eventually ((mem_regularSubdiff_iff.1 (hv n)).2.2 ε hε)] with y hy hle
-  rw [hy] at hle
+  filter_upwards [hmk.eventually ((mem_regularSubdiff_iff.1 (hv n)).2.2 ε hε)] with y hle
   convert hle using 5
+  · simp
   · simp
   · rw [← norm_mk, mk_sub, mk_outCLM]
 
@@ -481,13 +554,19 @@ theorem clarkeSubdiff_eq_convexHull_limitingSubdiff [FiniteDimensional ℝ E]
   have hζ' := clarkeSubdiff_subset_convexHull_limitingSubdiff_of_normed hg
     (comp_outCLM_mem_clarkeSubdiff hfg hζ)
   -- Pull back along the quotient map.
-  have := mem_image_of_mem ((ContinuousLinearMap.compL ℝ E (SeparationQuotient E) ℝ).flip
-    (mkCLM ℝ E)).toLinearMap hζ'
-  rw [LinearMap.image_convexHull] at this
-  have hζq : ζ = (ζ ∘L outCLM ℝ E) ∘L mkCLM ℝ E :=
-    ContinuousLinearMap.ext fun y ↦ ((hmk y).map ζ.continuous).eq.symm
+  let L : StrongDual ℝ (SeparationQuotient E) →ₗ[ℝ] StrongDual ℝ E :=
+    ((ContinuousLinearMap.compL ℝ E (SeparationQuotient E) ℝ).flip (mkCLM ℝ E)).toLinearMap
+  have hL (w) : L w = w ∘L mkCLM ℝ E := by
+    simp [L, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply]
+  have him := mem_image_of_mem L hζ'
+  rw [LinearMap.image_convexHull, hL] at him
+  have hζq : ζ = (ζ ∘L outCLM ℝ E) ∘L mkCLM ℝ E := by
+    ext y
+    simpa only [ContinuousLinearMap.comp_apply, mkCLM_apply] using
+      ((hmk y).map ζ.continuous).eq.symm
   rw [hζq]
-  refine convexHull_mono (image_subset_iff.2 fun w hw ↦ ?_) this
+  refine convexHull_mono (image_subset_iff.2 fun w hw ↦ ?_) him
+  rw [mem_preimage, hL]
   exact comp_mkCLM_mem_limitingSubdiff hfg hw
 
 end Real
