@@ -86,9 +86,8 @@ private theorem avg_sub_mconvolution_ae_eq [Group G] [MeasurableMul₂ G] [Measu
         ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x) =ᵐ[μ]
       fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x) - ∫ y, f₀ (y⁻¹ * x) ∂μ[|A] := by
   filter_upwards [ae_all_iff.2 fun i : Fin k ↦
-      (measurePreserving_mul_left μ (a i)⁻¹).quasiMeasurePreserving.ae hff₀,
-    measureReal_inv_smul_indicator_one_mconvolution_ae_eq_integral_cond hA hff₀] with x hx hconv
-  rw [hconv]
+      (measurePreserving_mul_left μ (a i)⁻¹).quasiMeasurePreserving.ae hff₀] with x hx
+  rw [measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq hA hff₀ x]
   congr 2
   exact sum_congr rfl fun i _ ↦ hx i
 
@@ -379,11 +378,13 @@ private theorem measure_bad_tuples_le {A : Set G} (hA : MeasurableSet A)
     {f f₀ : G → 𝕜} (hf : MemLp f (2 * m) μ) (hff₀ : f =ᵐ[μ] f₀) (hf₀m : Measurable f₀)
     {ε : ℝ} (hε₀ : 0 < ε) (hconst : (16 * (m : ℝ) / k) ^ m ≤ (1 / 2 : ℝ) * (ε / 2) ^ (2 * m))
     (hf0 : eLpNorm f (2 * m) μ ≠ 0) :
-    let g₀ : (Fin k → G) → G → 𝕜 := fun a x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x)
-    let h₀ : G → 𝕜 := fun x ↦ ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]
-    let t : ℝ≥0∞ := ENNReal.ofReal (ε / 2) * eLpNorm f (2 * m) μ
-    Measure.pi (fun _ : Fin k ↦ μ[|A]) {a | t < eLpNorm (g₀ a - h₀) (2 * m) μ} ≤ (2 : ℝ≥0∞)⁻¹ := by
-  intro g₀ h₀ t
+    Measure.pi (fun _ : Fin k ↦ μ[|A])
+      {a | ENNReal.ofReal (ε / 2) * eLpNorm f (2 * m) μ <
+        eLpNorm ((fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x)) -
+          fun x ↦ ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]) (2 * m) μ} ≤ (2 : ℝ≥0∞)⁻¹ := by
+  set g₀ : (Fin k → G) → G → 𝕜 := fun a x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x)
+  set h₀ : G → 𝕜 := fun x ↦ ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]
+  set t : ℝ≥0∞ := ENNReal.ofReal (ε / 2) * eLpNorm f (2 * m) μ
   set P := Measure.pi (fun _ : Fin k ↦ μ[|A])
   have : IsProbabilityMeasure μ[|A] := cond_isProbabilityMeasure_of_finite hA₀ hA₁
   have hmarkov : t ^ (2 * m) * P {a | t ^ (2 * m) ≤ eLpNorm (g₀ a - h₀) (2 * m) μ ^ (2 * m)} ≤
@@ -425,14 +426,17 @@ private theorem measure_good_tuples_ge {A : Set G} (hA : MeasurableSet A)
     {f f₀ : G → 𝕜} (hf : MemLp f (2 * m) μ) (hff₀ : f =ᵐ[μ] f₀) (hf₀m : Measurable f₀)
     {ε : ℝ} (hε₀ : 0 < ε) (hconst : (16 * (m : ℝ) / k) ^ m ≤ (1 / 2 : ℝ) * (ε / 2) ^ (2 * m))
     (hf0 : eLpNorm f (2 * m) μ ≠ 0) :
-    let g₀ : (Fin k → G) → G → 𝕜 := fun a x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x)
-    let h₀ : G → 𝕜 := fun x ↦ ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]
-    let t : ℝ≥0∞ := ENNReal.ofReal (ε / 2) * eLpNorm f (2 * m) μ
     (2 : ℝ≥0∞)⁻¹ ≤ Measure.pi (fun _ : Fin k ↦ μ[|A])
-      ((Set.univ.pi fun _ : Fin k ↦ A) ∩ {a | eLpNorm (g₀ a - h₀) (2 * m) μ ≤ t}) := by
-  intro g₀ h₀ t
+      ((Set.univ.pi fun _ : Fin k ↦ A) ∩
+        {a | eLpNorm ((fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x)) -
+          fun x ↦ ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]) (2 * m) μ ≤
+            ENNReal.ofReal (ε / 2) * eLpNorm f (2 * m) μ}) := by
+  set g₀ : (Fin k → G) → G → 𝕜 := fun a x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x)
+  set h₀ : G → 𝕜 := fun x ↦ ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]
+  set t : ℝ≥0∞ := ENNReal.ofReal (ε / 2) * eLpNorm f (2 * m) μ
   set P := Measure.pi (fun _ : Fin k ↦ μ[|A])
-  have hbad := measure_bad_tuples_le hA hA₀ hA₁ hm hk hf hff₀ hf₀m hε₀ hconst hf0
+  have hbad : P {a | t < eLpNorm (g₀ a - h₀) (2 * m) μ} ≤ (2 : ℝ≥0∞)⁻¹ :=
+    measure_bad_tuples_le hA hA₀ hA₁ hm hk hf hff₀ hf₀m hε₀ hconst hf0
   have huniv : P (Set.univ.pi fun _ : Fin k ↦ A) = 1 := by
     rw [Measure.pi_pi]
     simp [cond_apply_self hA₀ hA₁]
@@ -448,7 +452,7 @@ private theorem measure_good_tuples_ge {A : Set G} (hA : MeasurableSet A)
           add_le_add_right (measure_mono fun _ ha ↦ by
             simp only [Set.mem_sdiff, Set.mem_ofPred_eq, not_le] at ha ⊢
             exact ha.2) _
-      _ ≤ _ := by gcongr
+      _ ≤ _ := add_le_add_right hbad _
   exact (ENNReal.add_le_add_iff_right (ENNReal.inv_ne_top.2 (by norm_num))).1
     (ENNReal.inv_two_add_inv_two.symm ▸ h1)
 
@@ -489,9 +493,9 @@ omit [μ.IsMulLeftInvariant] in
 /-- Measurability of the set of good `k`-tuples in `A ^ k`. -/
 private theorem measurableSet_good_tuples {A : Set G} (hA : MeasurableSet A)
     {m k : ℕ} {f₀ : G → 𝕜} (hf₀m : Measurable f₀) (t : ℝ≥0∞) :
-    let g₀ : (Fin k → G) → G → 𝕜 := fun a x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x)
-    let h₀ : G → 𝕜 := fun x ↦ ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]
-    MeasurableSet ((Set.univ.pi fun _ : Fin k ↦ A) ∩ {a | eLpNorm (g₀ a - h₀) (2 * m) μ ≤ t}) :=
+    MeasurableSet ((Set.univ.pi fun _ : Fin k ↦ A) ∩
+      {a | eLpNorm ((fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x)) -
+        fun x ↦ ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]) (2 * m) μ ≤ t}) :=
   (MeasurableSet.univ_pi fun _ ↦ hA).inter
     ((measurable_eLpNorm_avg_sub_cond (μ := μ) (A := A) (2 * m) k hf₀m) measurableSet_Iic)
 
@@ -579,7 +583,7 @@ theorem exists_subset_eLpNorm_mconvolution_sub_le
         Fintype.card_fin, mul_comm]
       gcongr)
   have hh_ae : (μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f =ᵐ[μ] h₀ :=
-    measureReal_inv_smul_indicator_one_mconvolution_ae_eq_integral_cond hA hff₀
+    .of_forall fun x ↦ measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq hA hff₀ x
   refine ⟨{s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B}, fun _ hs ↦ hs.1,
     hS.inter (hB.preimage (Measurable.of_eval fun i ↦ measurable_inv.mul_const (b i))), hb, ?_⟩
   rintro x ⟨s₁', hs₁', s₂, hs₂, rfl⟩
@@ -594,15 +598,20 @@ variable [μ.IsInvInvariant]
 
 omit [SigmaFinite μ] in
 private theorem eLpNorm_op_sub_eq {A : Set G} (t₁ t₂ : G) (m : ℕ) (f : G → 𝕜) :
-    let μop : Measure Gᵐᵒᵖ := μ.map MulOpposite.op
-    let Aop : Set Gᵐᵒᵖ := MulOpposite.op '' A
-    let xop : Gᵐᵒᵖ := (MulOpposite.op t₁)⁻¹ * MulOpposite.op t₂
-    let gop : Gᵐᵒᵖ → 𝕜 :=
-      (μop.real Aop)⁻¹ • Aop.indicator (1 : Gᵐᵒᵖ → 𝕜) ⋆ₘ[μop] (f ∘ MulOpposite.unop)
-    eLpNorm (fun z ↦ gop (xop⁻¹ * z) - gop z) (2 * m) μop =
+    eLpNorm (fun z ↦
+      (((μ.map MulOpposite.op).real (MulOpposite.op '' A))⁻¹ •
+          (MulOpposite.op '' A).indicator (1 : Gᵐᵒᵖ → 𝕜) ⋆ₘ[μ.map MulOpposite.op]
+          (f ∘ MulOpposite.unop)) (((MulOpposite.op t₁)⁻¹ * MulOpposite.op t₂)⁻¹ * z) -
+      (((μ.map MulOpposite.op).real (MulOpposite.op '' A))⁻¹ •
+          (MulOpposite.op '' A).indicator (1 : Gᵐᵒᵖ → 𝕜) ⋆ₘ[μ.map MulOpposite.op]
+          (f ∘ MulOpposite.unop)) z) (2 * m) (μ.map MulOpposite.op) =
       eLpNorm (fun y ↦ (f ⋆ₘ[μ] (μ.real A)⁻¹ • A.indicator (1 : G → 𝕜)) (y * (t₁ * t₂⁻¹)) -
         (f ⋆ₘ[μ] (μ.real A)⁻¹ • A.indicator (1 : G → 𝕜)) y) (2 * m) μ := by
-  intro μop Aop xop gop
+  set μop : Measure Gᵐᵒᵖ := μ.map MulOpposite.op
+  set Aop : Set Gᵐᵒᵖ := MulOpposite.op '' A
+  set xop : Gᵐᵒᵖ := (MulOpposite.op t₁)⁻¹ * MulOpposite.op t₂
+  set gop : Gᵐᵒᵖ → 𝕜 :=
+    (μop.real Aop)⁻¹ • Aop.indicator (1 : Gᵐᵒᵖ → 𝕜) ⋆ₘ[μop] (f ∘ MulOpposite.unop)
   rw [measurableEmbedding_mul_op.eLpNorm_map_measure]
   congr 1; ext y; simp only [Function.comp_apply, gop]
   have hL : xop⁻¹ * MulOpposite.op y = MulOpposite.op (y * (t₁ * t₂⁻¹)) := by
@@ -674,8 +683,8 @@ theorem exists_subset_eLpNorm_mconvolution_sub_le_right
     have hxop_mem : (MulOpposite.op t₁)⁻¹ * MulOpposite.op t₂'⁻¹ ∈ Top⁻¹ * Top :=
       ⟨(MulOpposite.op t₁)⁻¹, Set.inv_mem_inv.2 (hTop_eq ▸ ⟨t₁, ht₁, rfl⟩),
         MulOpposite.op t₂'⁻¹, hTop_eq ▸ ⟨t₂'⁻¹, ht₂, rfl⟩, rfl⟩
-    exact ((eLpNorm_op_sub_eq (μ := μ) t₁ t₂'⁻¹ m f) ▸ hTop_ap _ hxop_mem).trans_eq
-      (by rw [hf_norm_eq])
+    rw [← eLpNorm_op_sub_eq (μ := μ) t₁ t₂'⁻¹ m f]
+    exact (hTop_ap _ hxop_mem).trans_eq (by rw [hf_norm_eq])
 
 end CrootSisask
 
@@ -693,11 +702,11 @@ private theorem eLpNorm_indicator_mul_normalized_le {B W : Set G}
     (hB : MeasurableSet B) (hW : MeasurableSet W)
     (hB₁ : μ B ≠ ∞) (hW₀ : μ W ≠ 0) (hW₁ : μ W ≠ ∞)
     {m : ℕ} (hm : 1 ≤ m) (hlog : Real.log (μ.real B / μ.real W) ≤ (m : ℝ)) :
-    let p : ℝ≥0∞ := 2 * m
-    let q : ℝ≥0∞ := p.conjExponent
-    eLpNorm (B.indicator (1 : G → 𝕜)) p μ *
-        eLpNorm ((μ.real W)⁻¹ • W.indicator (1 : G → 𝕜)) q μ ≤ ENNReal.ofReal (Real.exp 1) := by
-  intro p q
+    eLpNorm (B.indicator (1 : G → 𝕜)) (2 * m) μ *
+        eLpNorm ((μ.real W)⁻¹ • W.indicator (1 : G → 𝕜)) (2 * m : ℝ≥0∞).conjExponent μ ≤
+      ENNReal.ofReal (Real.exp 1) := by
+  set p : ℝ≥0∞ := 2 * m
+  set q : ℝ≥0∞ := p.conjExponent
   have hp_real : p.toReal = 2 * (m : ℝ) := by simp [p]
   have hp1 : (1 : ℝ≥0∞) < p := by dsimp [p]; norm_cast; omega
   have hp0 : p ≠ 0 := by positivity
@@ -709,7 +718,7 @@ private theorem eLpNorm_indicator_mul_normalized_le {B W : Set G}
     simp only [eNorm_one, one_mul]
   have hW_norm : eLpNorm ((μ.real W)⁻¹ • W.indicator (1 : G → 𝕜)) q μ =
       (μ W)⁻¹ * μ W ^ (1 / q.toReal) :=
-    eLpNorm_measureReal_inv_smul_indicator_one hW.nullMeasurableSet hW₀ hW₁ hq0
+    eLpNorm_measureReal_inv_smul_indicator_one hW.nullMeasurableSet hW₀ hq0
   rw [hB_norm, hW_norm]
   by_cases hB0 : μ B = 0
   · rw [hB0, ENNReal.zero_rpow_of_pos (by rw [hp_real]; positivity), zero_mul]; exact zero_le

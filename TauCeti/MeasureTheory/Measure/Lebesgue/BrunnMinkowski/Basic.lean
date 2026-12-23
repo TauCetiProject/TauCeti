@@ -169,7 +169,8 @@ theorem mul_volume_rpow_add_mul_volume_rpow_le {A B : Set E}
     simpa only [C, D, volume_smul_rpow hn, abs_of_nonneg hc, abs_of_nonneg hd] using h
   have hp : 0 < (Module.finrank ℝ E : ℝ)⁻¹ := by positivity
   have hAle : volume C ≤ volume (C + D) :=
-    add_comm D C ▸ Measure.measure_le_measure_add_of_nonempty (hBn.smul_set : D.Nonempty)
+    (Measure.measure_le_measure_add_of_nonempty (A := C) (hBn.smul_set : D.Nonempty)).trans_eq
+      (by rw [add_comm])
   have hBle : volume D ≤ volume (C + D) :=
     Measure.measure_le_measure_add_of_nonempty (hAn.smul_set : C.Nonempty)
   -- Translation bounds settle infinite and zero volumes.

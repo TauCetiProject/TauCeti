@@ -65,8 +65,9 @@ For a null-measurable set `s` and an exponent `p < ∞`, the constant indicator
 
 For the normalised indicator `(μ.real W)⁻¹ • W.indicator 1`, its pointwise norm is at most
 `(μ.real W)⁻¹` (`MeasureTheory.norm_measureReal_inv_smul_indicator_one_le`), and for a
-null-measurable set `W` with `0 < μ W < ∞` and `q ≠ 0` its `L^q` seminorm is
-`(μ W)⁻¹ * μ W ^ (1 / q.toReal)` (`MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one`).
+null-measurable set `W` with `μ W ≠ 0` and `q ≠ 0` its `L^q` seminorm is
+`(μ W)⁻¹ * μ W ^ (1 / q.toReal)` (`MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one`;
+when `μ W = ∞`, both sides are `0`).
 -/
 
 public section
@@ -323,13 +324,16 @@ theorem MeasureTheory.norm_measureReal_inv_smul_indicator_one_le {α 𝕜 : Type
     mul_le_mul_of_nonneg_left (norm_indicator_le_norm_self (s := W) (1 : α → 𝕜) x) hnn
 
 /-- The `L^q` seminorm of the normalised indicator `(μ.real W)⁻¹ • W.indicator 1` of a
-null-measurable set `W` of positive finite measure is `(μ W)⁻¹ * μ W ^ (1 / q.toReal)` for every
-`q ≠ 0` (including `q = ∞`, where the second factor is `1`). -/
+null-measurable set `W` of positive measure is `(μ W)⁻¹ * μ W ^ (1 / q.toReal)` for every
+`q ≠ 0` (including `q = ∞`, where the second factor is `1`, and `μ W = ∞`, where both sides are
+`0`). -/
 theorem MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one {α 𝕜 : Type*} [MeasurableSpace α]
     [NormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜] [One 𝕜] [NormOneClass 𝕜]
-    {μ : Measure α} {W : Set α} (hW : NullMeasurableSet W μ) (hW₀ : μ W ≠ 0) (hW₁ : μ W ≠ ∞)
+    {μ : Measure α} {W : Set α} (hW : NullMeasurableSet W μ) (hW₀ : μ W ≠ 0)
     {q : ℝ≥0∞} (hq : q ≠ 0) :
     eLpNorm ((μ.real W)⁻¹ • W.indicator (1 : α → 𝕜)) q μ = (μ W)⁻¹ * μ W ^ (1 / q.toReal) := by
+  by_cases hW₁ : μ W = ∞
+  · simp [measureReal_def, hW₁]
   rw [eLpNorm_const_smul, Pi.one_def, eLpNorm_indicator_const' hW hW₀ hq]
   have hcoeff : ‖(μ.real W)⁻¹‖ₑ = (μ W)⁻¹ := by
     rw [measureReal_def, ← ofReal_norm, Real.norm_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg),

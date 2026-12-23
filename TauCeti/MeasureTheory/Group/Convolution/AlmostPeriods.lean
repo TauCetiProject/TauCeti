@@ -25,11 +25,9 @@ the left translates `x ↦ f (a⁻¹ * x)` over `a ∈ A` with respect to Mathli
 This file provides:
 
 * **Normalised indicator convolution as conditional expectation.**
-  `MeasureTheory.measureReal_inv_smul_indicator_one_mconvolution_apply`, its pointwise
+  `MeasureTheory.measureReal_inv_smul_indicator_one_mconvolution_apply` and its pointwise
   a.e.-representative form
-  `MeasureTheory.measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq`, and its
-  a.e.-equality form
-  `MeasureTheory.measureReal_inv_smul_indicator_one_mconvolution_ae_eq_integral_cond` (needing only
+  `MeasureTheory.measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq` (needing only
   left invariance and `s`-finiteness of `μ`, no inversion invariance).
 * **Iterated `Lᵖ` almost periods.** For a left-invariant measure `μ` and `1 ≤ p`, extending
   `δ`-almost periods from a set `A` to `j • δ`-almost periods on `A ^ j` (or `j • A`) in `Lᵖ`
@@ -73,27 +71,17 @@ theorem measureReal_inv_smul_indicator_one_mconvolution_apply {μ : Measure G} [
   by_cases hy : y ∈ A <;> simp [hy, Algebra.smul_def]
 
 /-- Pointwise conditional-expectation formula for `μ_A ⋆ₘ[μ] f` using any `μ`-a.e. equal
-representative `f₀` of `f`. -/
-theorem measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq [Group G] [MeasurableMul G]
-    [MeasurableInv G] {μ : Measure G} [μ.IsMulLeftInvariant] [μ.IsInvInvariant]
+representative `f₀` of `f`. This needs only left invariance and `s`-finiteness of `μ` (no
+inversion invariance). -/
+theorem measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq [Group G]
+    [MeasurableMul₂ G] [MeasurableInv G] {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant]
     {A : Set G} (hA : MeasurableSet A) {f f₀ : G → 𝕜} (hff₀ : f =ᵐ[μ] f₀) (x : G) :
     ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x = ∫ y, f₀ (y⁻¹ * x) ∂μ[|A] := by
   rw [measureReal_inv_smul_indicator_one_mconvolution_apply hA]
-  exact integral_congr_ae
-    (ae_smul_measure (ae_restrict_of_ae
-      ((Measure.measurePreserving_inv_mul_right μ x).quasiMeasurePreserving.ae hff₀)) _)
-
-/-- Almost-everywhere conditional-expectation formula for `μ_A ⋆ₘ[μ] f` using any `μ`-a.e. equal
-representative `f₀` of `f`. Unlike
-`measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq`, this needs only left invariance
-and `s`-finiteness of `μ` (no inversion invariance). -/
-theorem measureReal_inv_smul_indicator_one_mconvolution_ae_eq_integral_cond [Group G]
-    [MeasurableMul₂ G] [MeasurableInv G] {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant]
-    {A : Set G} (hA : MeasurableSet A) {f f₀ : G → 𝕜} (hff₀ : f =ᵐ[μ] f₀) :
-    ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) =ᵐ[μ]
-      fun x ↦ ∫ y, f₀ (y⁻¹ * x) ∂μ[|A] := by
-  filter_upwards [mconvolution_congr_ae (ν := μ) .rfl hff₀] with x hx
-  rw [hx, measureReal_inv_smul_indicator_one_mconvolution_apply hA]
+  have hqmp : QuasiMeasurePreserving (fun y : G ↦ y⁻¹ * x) μ μ := by
+    simpa only [Function.comp_def, mul_inv_rev, inv_inv] using
+      (quasiMeasurePreserving_inv μ).comp (measurePreserving_mul_left μ x⁻¹).quasiMeasurePreserving
+  exact integral_congr_ae (ae_smul_measure (ae_restrict_of_ae (hqmp.ae hff₀)) _)
 
 /-- **Averaging identity.** For a measurable set `X` with `0 < μ X < ∞` and `h` such that the
 translated slice `x ↦ h (x⁻¹ * y)` is integrable on `X`, the difference `(μ_X ⋆ₘ[μ] h) y - h y`
@@ -161,9 +149,9 @@ theorem eLpNorm_measureReal_inv_smul_indicator_one_mconvolution_sub_le [Measurab
       (measurePreserving_prod_inv_mul_swap μ μ[|X])
   have hdiff_ae : (fun y ↦ ((μ.real X)⁻¹ • X.indicator (1 : G → 𝕜) ⋆ₘ[μ] h) y - h y) =ᵐ[μ]
       fun y ↦ ∫ x, (h₀ (x⁻¹ * y) - h₀ y) ∂μ[|X] := by
-    filter_upwards [measureReal_inv_smul_indicator_one_mconvolution_ae_eq_integral_cond hX hhh₀,
-      hhh₀, hmem_shift.ae_memLp_prod_right] with y hym hy hys
-    rw [hym, hy, integral_sub (hys.integrable hp) (integrable_const _),
+    filter_upwards [hhh₀, hmem_shift.ae_memLp_prod_right] with y hy hys
+    rw [measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq hX hhh₀ y, hy,
+      integral_sub (hys.integrable hp) (integrable_const _),
       integral_const, probReal_univ, one_smul]
   have hmeas_q : Measurable (fun q : G × G ↦ h₀ (q.2⁻¹ * q.1) - h₀ q.1) :=
     (hh₀m.comp (measurable_snd.inv.mul measurable_fst)).sub (hh₀m.comp measurable_fst)

@@ -327,7 +327,9 @@ theorem lintegral_enorm_avg_sub_integral_pow_le {Ω E : Type*} [MeasurableSpace 
     _ = ENNReal.ofReal ((4 * (m : ℝ) / k) ^ m) * ∫⁻ b, ‖Y b‖ₑ ^ (2 * m) ∂ν := by
         rw [ENNReal.ofReal_mul (by positivity), hYint.lintegral_enorm_pow_eq_ofReal_integral]
     _ ≤ ENNReal.ofReal ((4 * (m : ℝ) / k) ^ m) * ((4 : ℝ≥0∞) ^ m * ∫⁻ b, ‖Z b‖ₑ ^ (2 * m) ∂ν) := by
-        gcongr; exact TauCeti.lintegral_enorm_sub_integral_pow_le hZ.aestronglyMeasurable
+        gcongr
+        simpa only [pow_mul, show (2 : ℝ≥0∞) ^ 2 = 4 by norm_num] using
+          TauCeti.lintegral_enorm_sub_integral_pow_le (n := 2 * m) hZ.aestronglyMeasurable
     _ = ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * ∫⁻ b, ‖Z b‖ₑ ^ (2 * m) ∂ν := by
         rw [← mul_assoc, show (4 : ℝ≥0∞) ^ m = ENNReal.ofReal ((4 : ℝ) ^ m) by
           rw [ENNReal.ofReal_pow (by norm_num)]; norm_num,

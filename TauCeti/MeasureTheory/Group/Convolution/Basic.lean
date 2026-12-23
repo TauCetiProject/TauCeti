@@ -53,9 +53,7 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
   to `μ.map MulOpposite.op` reverses the factors.
 * `MeasureTheory.mconvolution_assoc_apply`: pointwise associativity
   `((f ⋆ₘ[ν] g) ⋆ₘ[μ] h) x = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x` when the triple product
-  `(y, z) ↦ f y * g z * h ((y * z)⁻¹ * x)` is integrable on `ν.prod μ`;
-  `MeasureTheory.mconvolution_assoc_apply_of_bdd` specialises to integrable `f`, `g` and bounded
-  measurable `h`; and
+  `(y, z) ↦ f y * g z * h ((y * z)⁻¹ * x)` is integrable on `ν.prod μ`; and
   `MeasureTheory.mconvolution_assoc`: associativity almost everywhere for integrable `f`, `g`, `h`
   on an s-finite `ν` and a left-invariant s-finite `μ`.
 * `MeasureTheory.mconvolution_congr_ae`: almost everywhere equal factors have almost everywhere
@@ -341,15 +339,6 @@ theorem mconvolution_assoc_apply {x : G}
         simp only [mul_assoc]
     _ = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x := by
         simp only [mconvolution_def]
-
-/-- Pointwise associativity of convolution for integrable `f`, `g` and a bounded measurable `h`. -/
-theorem mconvolution_assoc_apply_of_bdd (hf : Integrable f ν) (hg : Integrable g μ)
-    (hh : Measurable h) {C : ℝ} (hC : ∀ z, ‖h z‖ ≤ C) (x : G) :
-    ((f ⋆ₘ[ν] g) ⋆ₘ[μ] h) x = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x :=
-  mconvolution_assoc_apply <|
-    (hf.mul_prod hg).mul_bdd
-      (hh.comp (measurable_mul.inv.mul_const x)).aestronglyMeasurable
-      (.of_forall fun p ↦ hC ((p.1 * p.2)⁻¹ * x))
 
 /-- Associativity of convolution for integrable functions, almost everywhere with respect to a
 left-invariant s-finite measure `μ` on the outer factor and an arbitrary s-finite measure `ν` on

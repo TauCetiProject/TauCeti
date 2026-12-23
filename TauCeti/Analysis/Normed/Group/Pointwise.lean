@@ -28,6 +28,8 @@ frequencies in a ball and a function with frequencies in an annulus.
 * `TauCeti.closedBall_zero_add_diff_ball_subset`: the sum of a closed ball about `0` and an
   annulus lies in an annulus.
 * `TauCeti.sub_mem_cthickening`: `x - t ∈ cthickening r s` for `x ∈ s` and `‖t‖ ≤ r`.
+* `Set.norm_comp_inv_mul_sub_le_of_mem_pow`, `Set.norm_comp_neg_add_sub_le_of_mem_nsmul`: iterated
+  pointwise almost-period bounds along powers (or multiples) of a set.
 -/
 
 public section
@@ -68,3 +70,30 @@ theorem sub_mem_cthickening {E : Type*} [SeminormedAddCommGroup E] {s : Set E} {
   exact mem_closedBall_zero_iff.1 ht
 
 end TauCeti
+
+namespace Set
+
+/-- Iterated pointwise almost periods: if every `x ∈ A` translates `h : G → E` by at most `δ` at
+every point, then every `x ∈ A ^ j` translates `h` by at most `j * δ` at every point. -/
+@[to_additive
+/-- Iterated pointwise almost periods (additive): if every `x ∈ A` satisfies
+`‖h (-x + y) - h y‖ ≤ δ` for all `y`, then every `x ∈ j • A` satisfies
+`‖h (-x + y) - h y‖ ≤ j * δ` for all `y`. -/]
+theorem norm_comp_inv_mul_sub_le_of_mem_pow {G E : Type*} [Group G] [SeminormedAddCommGroup E]
+    {h : G → E} {A : Set G} {δ : ℝ} (hA : ∀ x ∈ A, ∀ y, ‖h (x⁻¹ * y) - h y‖ ≤ δ) (j : ℕ)
+    {x : G} (hx : x ∈ A ^ j) (y : G) :
+    ‖h (x⁻¹ * y) - h y‖ ≤ j * δ := by
+  induction j generalizing x y with
+  | zero =>
+    rw [pow_zero, Set.mem_one] at hx
+    simp [hx]
+  | succ j ih =>
+    rw [pow_succ, Set.mem_mul] at hx
+    obtain ⟨u, hu, v, hv, rfl⟩ := hx
+    calc ‖h ((u * v)⁻¹ * y) - h y‖
+        = ‖(h (v⁻¹ * (u⁻¹ * y)) - h (u⁻¹ * y)) + (h (u⁻¹ * y) - h y)‖ := by simp [mul_assoc]
+      _ ≤ ‖h (v⁻¹ * (u⁻¹ * y)) - h (u⁻¹ * y)‖ + ‖h (u⁻¹ * y) - h y‖ := norm_add_le _ _
+      _ ≤ δ + j * δ := add_le_add (hA v hv _) (ih hu y)
+      _ = (j + 1 : ℕ) * δ := by rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul, add_comm]
+
+end Set
