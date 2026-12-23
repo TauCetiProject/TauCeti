@@ -75,9 +75,9 @@ variable [IsGaloisGroup Gal(M/K) K M]
 of `Gal(M/K)`. The extension `M / K` may be transcendental. -/
 theorem finrank_fixedField_of_isOpen (hH : IsOpen (H : Set (M ≃ₐ[K] M))) :
     Module.finrank K (fixedField H) = H.index := by
-  have htop : fixedField (⊤ : Subgroup (M ≃ₐ[K] M)) = ⊥ := eq_bot_iff.mpr fun x hx ↦
-    mem_bot.mpr (IsGaloisGroup.isInvariant (G := Gal(M/K)).isInvariant x fun σ ↦
-      (AlgEquiv.smul_def σ x).trans ((mem_fixedField_iff _ _).mp hx σ (Subgroup.mem_top σ)))
+  -- `fixedField` is by definition `FixedPoints.intermediateField` on subgroups of `Gal(M/K)`.
+  have htop : fixedField (⊤ : Subgroup (M ≃ₐ[K] M)) = ⊥ :=
+    IsGaloisGroup.fixedPoints_top Gal(M/K) K M
   rw [← relfinrank_bot_left, ← htop,
     relfinrank_fixedField_eq_relIndex le_top (fixingSubgroup_fixedField_of_isOpen hH),
     Subgroup.relIndex_top_right]

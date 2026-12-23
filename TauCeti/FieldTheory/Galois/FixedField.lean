@@ -88,8 +88,9 @@ the closure of `H`.
   that is the fixed field of `Gal(M/E)`, for instance with `M / E` Galois, without a Galois
   assumption on the original base
 * `IntermediateField.fixingSubgroup_eq_top_iff` and `IntermediateField.fixingSubgroup_eq_bot_iff`:
-  in a Galois extension only `⊥` has fixing subgroup `⊤`, and, when `M / E` is Galois, only `⊤`
-  has trivial fixing subgroup.
+  only `⊥` has fixing subgroup `⊤` when `K` is the fixed field of `Gal(M/K)`, and only `⊤` has
+  trivial fixing subgroup among the `E` that are the fixed field of `Gal(M/E)`. Both hold in a
+  Galois extension.
 * `InfiniteGalois.fixingSubgroup_injective`: in a Galois extension, possibly infinite, an
   intermediate field is determined by its fixing subgroup.
 * `IntermediateField.fixingSubgroup_fixedField_of_finite`
@@ -176,16 +177,18 @@ theorem fixedField_fixingSubgroup (E : IntermediateField K M) [IsGaloisGroup Gal
     exact y.property
   · exact (le_fixedField_iff_le_fixingSubgroup _ _).mpr le_rfl
 
-/-- In a Galois extension, an intermediate field is fixed by every automorphism exactly when it
-is `⊥`. -/
-theorem fixingSubgroup_eq_top_iff [IsGalois K M] {E : IntermediateField K M} :
+/-- If `K` is the fixed field of `Gal(M/K)`, for instance if `M / K` is Galois, an intermediate field
+is fixed by every automorphism exactly when it is `⊥`. -/
+theorem fixingSubgroup_eq_top_iff [IsGaloisGroup Gal(M/K) K M] {E : IntermediateField K M} :
     E.fixingSubgroup = ⊤ ↔ E = ⊥ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ fixingSubgroup_bot⟩
-  rw [← fixedField_fixingSubgroup E, h, InfiniteGalois.fixedField_bot]
+  refine ⟨fun h ↦ eq_bot_iff.mpr ?_, fun h ↦ h ▸ fixingSubgroup_bot⟩
+  -- `fixedField` is by definition `FixedPoints.intermediateField` on subgroups of `Gal(M/K)`.
+  exact ((le_fixedField_iff_le_fixingSubgroup _ _).mpr h.ge).trans
+    (IsGaloisGroup.fixedPoints_top Gal(M/K) K M).le
 
-/-- An intermediate field `E` with `M / E` Galois is fixed by no automorphism other than the
-identity exactly when it is `⊤`. -/
-theorem fixingSubgroup_eq_bot_iff {E : IntermediateField K M} [IsGalois E M] :
+/-- An intermediate field `E` that is the fixed field of `Gal(M/E)`, for instance with `M / E`
+Galois, is fixed by no automorphism other than the identity exactly when it is `⊤`. -/
+theorem fixingSubgroup_eq_bot_iff {E : IntermediateField K M} [IsGaloisGroup Gal(M/E) E M] :
     E.fixingSubgroup = ⊥ ↔ E = ⊤ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ fixingSubgroup_top⟩
   rw [← fixedField_fixingSubgroup E, h, fixedField_bot]

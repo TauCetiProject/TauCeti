@@ -22,8 +22,11 @@ definition** of `μ` is the subfield of `K` fixed by the stabilizer of `μ`:
 E(T, μ) = K ^ {σ | σ • μ = μ}.
 ```
 
-For a special pair `(T, h)` of a Shimura datum, with `μ = μ_h`, this is the reflex field
-`E(T, h)`, the field along which the reflex norm `Res_{E/k} 𝔾ₘ → T` restricts scalars.
+For a special pair `(T, h)` of a Shimura datum, with `μ` the cocharacter over the algebraic closure
+of `ℚ` corresponding to `μ_h`, this is the analogue inside that algebraic closure of the reflex
+field `E(T, h)`, along which the reflex norm `Res_{E/k} 𝔾ₘ → T` restricts scalars. The reflex field
+`TauCeti.Shimura.PureDatum.reflexField` is by definition a subfield of `ℂ`; the comparison under an
+embedding of the algebraic closure in `ℂ` is not proved here.
 
 The stabilizer of `μ` is open, because the character group of `T` is finitely generated
 (`stabilizer_cocharacterLattice_isOpen`). Hence, over any field `k`, the automorphisms fixing the
@@ -86,8 +89,8 @@ noncomputable def cocharacterStabilizer (T : MultiplicativeTypeCommHopfAlgCat k)
 
 /-- The **field of definition** `E(T, μ)` of a geometric cocharacter `μ` of a group `T` of
 multiplicative type over `k`: the subfield of the algebraic closure fixed by every absolute Galois
-automorphism that fixes `μ`. For the cocharacter `μ_h` of a special pair `(T, h)` of a Shimura
-datum it is the reflex field `E(T, h)`. -/
+automorphism that fixes `μ`. It is the analogue inside the algebraic closure of the reflex field
+`TauCeti.Shimura.PureDatum.reflexField` of a torus datum, which is a subfield of `ℂ`. -/
 noncomputable def cocharacterFieldOfDefinition (T : MultiplicativeTypeCommHopfAlgCat k)
     (μ : cocharacterLattice T) : IntermediateField k (AlgebraicClosure k) :=
   IntermediateField.fixedField (cocharacterStabilizer T μ)
