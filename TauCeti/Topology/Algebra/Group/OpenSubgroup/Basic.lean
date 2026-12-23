@@ -47,6 +47,9 @@ A compact set meets only finitely many left cosets of an open subgroup
   compact they form a coinitial family in `OpenSubgroup G`.
 * `MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen`: continuity of a homomorphism
   can be tested on any open subgroup.
+* `MonoidHom.openSubgroupComapOrderIsoOfSurjective`: the correspondence theorem for a surjective
+  homomorphism with open kernel, between the subgroups of its target and the open subgroups of its
+  source containing the kernel.
 * `IsCompact.finite_image_mk`: a compact set meets only finitely many left cosets of an open
   subgroup.
 * `QuotientGroup.countable_of_isOpen`, `QuotientAddGroup.countable_of_isOpen`: the discrete
@@ -212,6 +215,47 @@ theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
   have hpull := h₁'.comp htranslate
   simpa [Function.comp_def, smul_eq_mul, ← map_mul, mul_assoc] using
     (continuous_const_smul (ψ x)).continuousAt.comp hpull
+
+section Correspondence
+
+variable {G Q : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] [Group Q]
+
+/-- **The correspondence theorem for open subgroups.** For a surjective homomorphism `f : G →* Q`
+whose kernel `U` is open, taking preimages identifies the subgroups of `Q` with the open subgroups
+of `G` containing `U`; the inverse takes images. This is
+`MonoidHom.subgroupComapOrderIsoOfSurjective`, read on open subgroups: a subgroup containing the
+open kernel is open. The kernel is given as a subgroup `U` with `f.ker = U`, so that the
+correspondence can be stated with the caller's own name for it. -/
+noncomputable def MonoidHom.openSubgroupComapOrderIsoOfSurjective (f : G →* Q)
+    (hf : Function.Surjective f) {U : Subgroup G} (hU : f.ker = U) (hUo : IsOpen (U : Set G)) :
+    Subgroup Q ≃o {H : OpenSubgroup G // U ≤ H.toSubgroup} :=
+  (f.subgroupComapOrderIsoOfSurjective hf).trans
+    { toFun K := ⟨⟨K.val, Subgroup.isOpen_mono (hU.symm.trans_le (Set.mem_Ici.mp K.property)) hUo⟩,
+        hU.symm.trans_le (Set.mem_Ici.mp K.property)⟩
+      invFun H := ⟨H.val.toSubgroup, Set.mem_Ici.mpr (hU.trans_le H.property)⟩
+      left_inv _ := rfl
+      right_inv _ := rfl
+      map_rel_iff' := Subtype.mk_le_mk.trans (OpenSubgroup.toSubgroup_le.symm.trans
+        Subtype.coe_le_coe) }
+
+/-- The correspondence for open subgroups takes preimages. -/
+@[simp]
+theorem MonoidHom.coe_openSubgroupComapOrderIsoOfSurjective_apply (f : G →* Q)
+    (hf : Function.Surjective f) {U : Subgroup G} (hU : f.ker = U) (hUo : IsOpen (U : Set G))
+    (K : Subgroup Q) :
+    ((f.openSubgroupComapOrderIsoOfSurjective hf hU hUo K : OpenSubgroup G) : Subgroup G) =
+      K.comap f :=
+  f.coe_subgroupComapOrderIsoOfSurjective_apply hf K
+
+/-- The inverse of the correspondence for open subgroups takes images. -/
+@[simp]
+theorem MonoidHom.openSubgroupComapOrderIsoOfSurjective_symm_apply (f : G →* Q)
+    (hf : Function.Surjective f) {U : Subgroup G} (hU : f.ker = U) (hUo : IsOpen (U : Set G))
+    (H : {H : OpenSubgroup G // U ≤ H.toSubgroup}) :
+    (f.openSubgroupComapOrderIsoOfSurjective hf hU hUo).symm H = H.val.toSubgroup.map f :=
+  f.subgroupComapOrderIsoOfSurjective_symm_apply hf _
+
+end Correspondence
 
 /-- A compact set meets only finitely many left cosets of an open subgroup. -/
 theorem IsCompact.finite_image_mk {G : Type*} [Group G] [TopologicalSpace G]

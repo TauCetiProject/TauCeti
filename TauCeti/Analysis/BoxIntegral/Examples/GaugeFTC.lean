@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoxIntegral.Oriented.Calculus
+public import TauCeti.Analysis.BoxIntegral.Perron
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -17,7 +18,8 @@ import Mathlib.NumberTheory.Harmonic.Bounds
 # A conditionally integrable derivative
 
 The primitive `t² sin(t⁻²)`, with value zero at zero, has Henstock–Kurzweil derivative integral
-`sin 1` on the unit interval. Its oscillations accumulate infinite total variation at zero.
+`sin 1` on the unit interval, and its derivative has Perron integral `sin 1` there as well. Its
+oscillations accumulate infinite total variation at zero.
 Non-Bochner-integrability follows from Mathlib's
 `IntervalIntegrable.absolutelyContinuousOnInterval_intervalIntegral`: an integrable derivative
 would force an absolutely continuous primitive, contradicting its infinite variation.
@@ -88,6 +90,14 @@ theorem hasHenstockIntervalIntegral_deriv_oscillatoryPrimitive :
   simpa only [oscillatoryPrimitive_zero, oscillatoryPrimitive_one, sub_zero] using
     TauCeti.BoxIntegral.hasHenstockIntervalIntegral_of_hasDerivAt_off_countable
       (a := 0) (b := 1) (s := ∅) countable_empty hc.continuousOn (fun t _ ↦ hd t)
+
+/-- The derivative has Perron integral `sin 1` on the unit interval: the primitive is both a major
+and a minor function of it. -/
+theorem hasPerronIntegral_deriv_oscillatoryPrimitive :
+    TauCeti.HasPerronIntegral (deriv oscillatoryPrimitive) 0 1 (Real.sin 1) := by
+  simpa only [oscillatoryPrimitive_zero, oscillatoryPrimitive_one, sub_zero] using
+    TauCeti.hasPerronIntegral_of_hasDerivWithinAt zero_le_one fun t _ ↦
+      (hasDerivAt_oscillatoryPrimitive t).differentiableAt.hasDerivAt.hasDerivWithinAt
 
 /-- The same conditional derivative has the negative gauge value on the reversed interval. -/
 theorem hasHenstockIntervalIntegral_deriv_oscillatoryPrimitive_reverse :

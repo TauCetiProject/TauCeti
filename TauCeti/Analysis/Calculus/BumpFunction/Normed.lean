@@ -85,6 +85,10 @@ infinity, since its integral is one over a ball of vanishing measure.
   `M f.rOut ^ finrank ℝ E μ (closedBall 0 1)`.
 * `ContDiffBump.norm_normed_le`: explicit `O(f.rOut ^ (-finrank ℝ E))` pointwise bound on
   `f.normed μ` when `f.rOut ≤ K * f.rIn`.
+* `ContDiffBump.normed_sub_eq_zero_of_notMem_ball`,
+  `ContDiffBump.norm_normed_sub_le_div_measureReal_ball`, `ContDiffBump.integral_normed_sub`: the
+  kernel `z ↦ f.normed μ (x - z)` of the mollification at `x` is a weight of integral `1` on the
+  ball of radius `f.rOut` about `x`, bounded by a multiple of the uniform one.
 * `TauCeti.tsupport_normed_ballBump_subset_ball`, `TauCeti.norm_normed_ballBump_le`,
   `TauCeti.exists_norm_normed_ballBump_le`: support containment inside `Metric.ball x₀ ρ` and
   explicit `O(ρ ^ (-finrank ℝ E))` pointwise bound for `(ballBump x₀ hρ).normed μ`.
@@ -380,6 +384,35 @@ theorem norm_normed_le {c : E} (f : ContDiffBump c) (μ : Measure E) [μ.IsAddHa
   rw [Measure.addHaar_real_closedBall' μ c f.rOut_pos.le, Real.rpow_neg f.rOut_pos.le,
     Real.rpow_natCast]
   ring
+
+omit [BorelSpace E] [FiniteDimensional ℝ E] in
+/-- The kernel `z ↦ f.normed μ (x - z)` of the mollification at `x` by a bump `f` centred at `0`
+vanishes off the ball of radius `f.rOut` about `x`. -/
+theorem normed_sub_eq_zero_of_notMem_ball (f : ContDiffBump (0 : E)) (μ : Measure E) {x z : E}
+    (hz : z ∉ ball x f.rOut) : f.normed μ (x - z) = 0 := by
+  refine Function.notMem_support.1 fun h ↦ hz ?_
+  rw [mem_ball, dist_comm, dist_eq_norm]
+  exact mem_ball_zero_iff.1 (f.support_normed_subset μ h)
+
+/-- If `f.rOut ≤ K f.rIn`, the kernel `z ↦ f.normed μ (x - z)` of the mollification at `x` is at
+most `K ^ n / μ(B)`, where `B` is the ball of radius `f.rOut` about `x` and `n = finrank ℝ E`. The
+constant is a nonnegative real, as in `TauCeti.infEDist_integral_smul_le` and the other bounds for
+weighted averages. -/
+theorem norm_normed_sub_le_div_measureReal_ball (f : ContDiffBump (0 : E)) (μ : Measure E)
+    [μ.IsAddHaarMeasure] {K : ℝ} (hK : f.rOut ≤ K * f.rIn) (x z : E) :
+    ‖f.normed μ (x - z)‖ ≤ (K ^ finrank ℝ E).toNNReal / μ.real (ball x f.rOut) := by
+  have hK0 : 0 < K := pos_of_mul_pos_left (f.rOut_pos.trans_le hK) f.rIn_pos.le
+  have hball : μ.real (ball x f.rOut) = μ.real (closedBall (0 : E) f.rOut) := by
+    rw [measureReal_def, measureReal_def, Measure.addHaar_ball_of_pos μ x f.rOut_pos,
+      Measure.addHaar_closedBall μ 0 f.rOut_pos.le]
+  rw [Real.norm_of_nonneg (f.nonneg_normed _), hball, Real.coe_toNNReal _ (by positivity)]
+  exact f.normed_le_div_measure_closedBall_rOut μ K hK _
+
+/-- The kernel `z ↦ f.normed μ (x - z)` of the mollification at `x` has integral `1`. -/
+@[simp]
+theorem integral_normed_sub (f : ContDiffBump (0 : E)) (μ : Measure E) [μ.IsAddHaarMeasure]
+    (x : E) : ∫ z, f.normed μ (x - z) ∂μ = 1 := by
+  rw [integral_sub_left_eq_self (f.normed μ) μ x, f.integral_normed]
 
 /-- If `∫ f dν ≤ M ∫ f dμ` for a smooth bump `f` centred at `c` and an additive Haar measure `μ`,
 then `ν (closedBall c f.rIn) ≤ M f.rOut ^ n μ (closedBall 0 1)`, where `n = finrank ℝ E`. -/

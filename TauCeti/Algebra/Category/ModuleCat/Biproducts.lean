@@ -57,6 +57,8 @@ finitely generated modules over an arbitrary ring is finitely generated
   direct-sum inclusion.
 * `ModuleCat.biprodIsoProd_hom_apply`: the coordinates of `ModuleCat.biprodIsoProd` are the
   biproduct projections.
+* `ModuleCat.biprod_lift_apply_eq_zero_iff`: `biprod.lift f g` vanishes at an element exactly
+  when `f` and `g` do.
 * `ModuleCat.inl_comp_biprodIsoProd_hom`, `ModuleCat.inr_comp_biprodIsoProd_hom`: under
   `ModuleCat.biprodIsoProd`, the binary biproduct inclusions are `LinearMap.inl` and
   `LinearMap.inr`.
@@ -195,6 +197,15 @@ theorem biprodIsoProd_hom_apply (x : ↑(M ⊞ N)) :
     (biprodIsoProd M N).hom x = ((biprod.fst : M ⊞ N ⟶ M) x, (biprod.snd : M ⊞ N ⟶ N) x) := by
   obtain ⟨y, rfl⟩ := (ConcreteCategory.bijective_of_isIso (biprodIsoProd M N).inv).2 x
   ext <;> simp [← ConcreteCategory.comp_apply]
+
+variable {M N} in
+/-- A map into a binary biproduct of modules vanishes at an element exactly when both of its
+components do. -/
+theorem biprod_lift_apply_eq_zero_iff {X : ModuleCat.{v} R} (f : X ⟶ M) (g : X ⟶ N) (x : X) :
+    biprod.lift f g x = 0 ↔ f x = 0 ∧ g x = 0 := by
+  rw [← (ConcreteCategory.bijective_of_isIso (biprodIsoProd M N).hom).1.eq_iff' (map_zero _),
+    biprodIsoProd_hom_apply, Prod.mk_eq_zero]
+  simp only [← ConcreteCategory.comp_apply, biprod.lift_fst, biprod.lift_snd]
 
 /-- The first biproduct inclusion followed by the identification of the biproduct with the product
 module is the first inclusion `LinearMap.inl` into the product. -/

@@ -36,6 +36,11 @@ of autonomous fields give the fundamental theorem on time-dependent flows over `
 * the two-time composition law and the inverse law hold wherever their terms are defined
   (`timeDependentFlowOn_trans_of_mem`, `timeDependentFlowOn_symm_of_mem`).
 
+For a jointly `C^n` field on `J × M`, where `1 ≤ n ≤ ∞` and `M` is a Hausdorff boundaryless
+`C^n` Banach manifold, each time map is a `C^n` partial diffeomorphism between the corresponding
+open slices of the two-time domain (`timeDependentFlowOnPartialDiffeomorph`). This is the open-slab
+analogue of `TauCeti.timeDependentFlowPartialDiffeomorph`, with the target time first.
+
 The flow never jumps over a gap of `J`: if it runs from `s` to `t`, every time between them lies
 in `J` (`uIcc_subset_of_mem_timeDependentFlowDomainOn`). Conversely, on a complete model space, a
 solution which stays in a fixed compact subset of `M` extends across every time interval
@@ -447,6 +452,82 @@ theorem timeDependentFlowDomainOn_eq_univ [CompactSpace M] (hJ : (J : Set ℝ).O
     mem_timeDependentFlowDomainOn_of_uIcc_subset hX (hJ.uIcc_subset p.2.1.property p.1.property)
 
 end Flow
+
+/-! ### Time maps as partial diffeomorphisms -/
+
+section PartialDiffeomorph
+
+variable [CompleteSpace E] [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
+  {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]
+  {X : J → (x : M) → TangentSpace I x}
+  (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent n
+    (fun p : J × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+
+/-- On a Hausdorff boundaryless `C^n` Banach manifold, `1 ≤ n ≤ ∞`, the time map from `s` to `t`
+of a jointly `C^n` field on `J × M` is a `C^n` partial diffeomorphism. Its source consists of
+the points from which the flow starting at `s` reaches `t`. Its inverse runs the flow from
+`t` to `s`. Both domains are empty if the times lie in different components of `J`. -/
+def timeDependentFlowOnPartialDiffeomorph (t s : J) : PartialDiffeomorph I I M M n :=
+  have hX₁ := hX.of_le (m := 1) (by exact_mod_cast hn)
+  -- In both the domain and the flow, fix the target time first, then the initial time.
+  have hopen (u v : J) := ((isOpen_timeDependentFlowDomainOn hX₁).preimage
+    (.prodMk_right u)).preimage (.prodMk_right v)
+  have hflow (u v : J) := ((contMDiffOn_timeDependentFlowOn hn hX).curry_right
+    (f := fun r ↦ Function.uncurry (timeDependentFlowOn X r)) (x := u)).curry_right (x := v)
+  { toFun := timeDependentFlowOn X t s
+    invFun := timeDependentFlowOn X s t
+    source := {x | (t, s, x) ∈ timeDependentFlowDomainOn X}
+    target := {x | (s, t, x) ∈ timeDependentFlowDomainOn X}
+    map_source' _ hx := (timeDependentFlowOn_symm_of_mem hX₁ hx).1
+    map_target' _ hx := (timeDependentFlowOn_symm_of_mem hX₁ hx).1
+    left_inv' _ hx := (timeDependentFlowOn_symm_of_mem hX₁ hx).2
+    right_inv' _ hx := (timeDependentFlowOn_symm_of_mem hX₁ hx).2
+    open_source := hopen t s
+    open_target := hopen s t
+    contMDiffOn_toFun := hflow t s
+    contMDiffOn_invFun := hflow s t }
+
+-- Expanding either map or set would prevent the inverse and mapping rules for
+-- `PartialEquiv` from matching. Give those rules priority over the membership lemmas.
+
+/-- The forward map is the open-slab flow from `s` to `t`. -/
+theorem timeDependentFlowOnPartialDiffeomorph_apply (t s : J) (x : M) :
+    timeDependentFlowOnPartialDiffeomorph hn hX t s x = timeDependentFlowOn X t s x :=
+  (rfl)
+
+/-- The inverse map is the open-slab flow from `t` to `s`. -/
+theorem timeDependentFlowOnPartialDiffeomorph_symm_apply (t s : J) (x : M) :
+    (timeDependentFlowOnPartialDiffeomorph hn hX t s).toPartialEquiv.symm x =
+      timeDependentFlowOn X s t x :=
+  (rfl)
+
+/-- The point `x` lies in the source exactly when the flow from `(s, x)` reaches time `t`. -/
+@[simp low]
+theorem mem_timeDependentFlowOnPartialDiffeomorph_source_iff {t s : J} {x : M} :
+    x ∈ (timeDependentFlowOnPartialDiffeomorph hn hX t s).source ↔
+      (t, s, x) ∈ timeDependentFlowDomainOn X :=
+  (Iff.rfl)
+
+/-- The point `x` lies in the target exactly when the flow from `(t, x)` reaches time `s`. -/
+@[simp low]
+theorem mem_timeDependentFlowOnPartialDiffeomorph_target_iff {t s : J} {x : M} :
+    x ∈ (timeDependentFlowOnPartialDiffeomorph hn hX t s).target ↔
+      (s, t, x) ∈ timeDependentFlowDomainOn X :=
+  (Iff.rfl)
+
+/-- The source is the slice of the maximal domain for flow from `s` to `t`. -/
+theorem timeDependentFlowOnPartialDiffeomorph_source (t s : J) :
+    (timeDependentFlowOnPartialDiffeomorph hn hX t s).source =
+      {x | (t, s, x) ∈ timeDependentFlowDomainOn X} :=
+  Set.ext fun _ ↦ mem_timeDependentFlowOnPartialDiffeomorph_source_iff hn hX
+
+/-- The target is the slice of the maximal domain for flow from `t` to `s`. -/
+theorem timeDependentFlowOnPartialDiffeomorph_target (t s : J) :
+    (timeDependentFlowOnPartialDiffeomorph hn hX t s).target =
+      {x | (s, t, x) ∈ timeDependentFlowDomainOn X} :=
+  Set.ext fun _ ↦ mem_timeDependentFlowOnPartialDiffeomorph_target_iff hn hX
+
+end PartialDiffeomorph
 
 /-- The full time slab is identified with `ℝ × M` by coercing the time coordinate. -/
 def topSlabProdDiffeomorph : ((⊤ : Opens ℝ) × M) ≃ₘ^1⟮𝓘(ℝ, ℝ).prod I, 𝓘(ℝ, ℝ).prod I⟯ ℝ × M :=

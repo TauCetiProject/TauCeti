@@ -21,7 +21,8 @@ invariant subspace is either zero or the whole space. Algebraic irreducibility t
 invariant subspace. The definition applies to monoid actions by continuous linear maps.
 
 On a nonzero space, a representation is topologically irreducible precisely when every nonzero
-vector has dense scalar orbit span. On a `T₁` space, an idempotent operator commuting with a
+vector has dense scalar orbit span. A closed invariant subspace containing a cyclic vector is the
+whole space. On a `T₁` space, an idempotent operator commuting with a
 topologically irreducible representation is `0` or `1`, since its range is a closed invariant
 subspace. Algebraic irreducibility implies topological irreducibility.
 The converse holds for Hausdorff finite-dimensional spaces over a complete nontrivially normed
@@ -153,6 +154,15 @@ variable {R G V : Type*} [Ring R] [Monoid G]
   [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V]
   [ContinuousConstSMul R V] {π : ContRepresentation R G V}
 
+/-- A closed invariant subspace containing a cyclic vector is the whole space. -/
+theorem eq_top_of_cyclic_mem {ξ : V}
+    (hcyc : (Submodule.span R (Set.range fun g ↦ π g ξ)).topologicalClosure = ⊤)
+    {W : Submodule R V} (hW : IsClosed (W : Set V)) (hinv : ∀ g, ∀ v ∈ W, π g v ∈ W)
+    (hξ : ξ ∈ W) : W = ⊤ := by
+  rw [eq_top_iff, ← hcyc]
+  exact Submodule.topologicalClosure_minimal _
+    (Submodule.span_le.2 (by rintro _ ⟨g, rfl⟩; exact hinv g ξ hξ)) hW
+
 /-- Topological irreducibility means that the carrier is nonzero and the scalar span of every
 nonzero vector's orbit is dense. The explicit nonzero-carrier clause excludes the zero space. -/
 theorem isTopologicallyIrreducible_iff_dense_span (π : ContRepresentation R G V) :
@@ -180,11 +190,7 @@ theorem isTopologicallyIrreducible_iff_dense_span (π : ContRepresentation R G V
   · by_cases hbot : S = ⊥
     · exact Or.inl hbot
     · obtain ⟨v, hv, hv0⟩ := S.ne_bot_iff.mp hbot
-      have hle : Submodule.span R (Set.range fun g ↦ π g v) ≤ S :=
-        Submodule.span_le.mpr (by rintro _ ⟨g, rfl⟩; exact hinv g v hv)
-      have hclosure := Submodule.topologicalClosure_minimal _ hle hS
-      rw [h v hv0] at hclosure
-      exact Or.inr (top_le_iff.mp hclosure)
+      exact Or.inr (eq_top_of_cyclic_mem (h v hv0) hS hinv hv)
 
 /-- Every nonzero vector of a topologically irreducible representation has dense scalar orbit
 span. -/

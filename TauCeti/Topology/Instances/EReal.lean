@@ -48,8 +48,8 @@ semicontinuity lemmas for `EReal`-valued families:
   semicontinuous extended-real functions at a common point of a compact set form a closed set.
 * `UpperSemicontinuousOn.ereal_sub_coe`: subtracting a continuous real function from an upper
   semicontinuous extended-real function keeps it upper semicontinuous.
-* `UpperSemicontinuousOn.ereal_neg`: the negative of an upper semicontinuous extended-real function
-  is lower semicontinuous.
+* `UpperSemicontinuousOn.ereal_neg` and `LowerSemicontinuousOn.ereal_neg`: negation exchanges
+  upper and lower semicontinuity of extended-real functions.
 -/
 
 public section
@@ -297,3 +297,8 @@ theorem UpperSemicontinuousOn.ereal_sub_coe {X : Type*} [TopologicalSpace X] {f 
 theorem UpperSemicontinuousOn.ereal_neg {X : Type*} [TopologicalSpace X] {f : X → EReal}
     {s : Set X} (hf : UpperSemicontinuousOn f s) : LowerSemicontinuousOn (-f) s :=
   continuous_neg.comp_upperSemicontinuousOn_antitone hf fun _ _ h ↦ EReal.neg_le_neg_iff.2 h
+
+/-- The negative of a lower semicontinuous extended-real function is upper semicontinuous. -/
+theorem LowerSemicontinuousOn.ereal_neg {X : Type*} [TopologicalSpace X] {f : X → EReal}
+    {s : Set X} (hf : LowerSemicontinuousOn f s) : UpperSemicontinuousOn (-f) s :=
+  continuous_neg.comp_lowerSemicontinuousOn_antitone hf fun _ _ h ↦ EReal.neg_le_neg_iff.2 h

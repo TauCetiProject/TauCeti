@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.Functor.Cat
 public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.CategoryTheory.Pi.Basic
+public import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
@@ -106,12 +106,11 @@ def pi : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{max w v', max w u'} :=
     (fun _ _ _ _ _ _ hfg hgh hfgh _ ↦ funext fun i ↦
       (F i).mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
         (congrArg Quiver.Hom.toLoc hfg) (congrArg Quiver.Hom.toLoc hgh)
-        (congrArg Quiver.Hom.toLoc hfgh)
-        (congrArg Quiver.Hom.toLoc (Category.comp_eq_of_comp_eq hfg hgh hfgh)) _)
+        (congrArg Quiver.Hom.toLoc hfgh) _)
     (fun _ _ ↦ funext fun i ↦
-      (F i).mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ (by simp) _)
+      (F i).mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ _)
     (fun _ _ ↦ funext fun i ↦
-      (F i).mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ (by simp) _)
+      (F i).mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ _)
 
 namespace pi
 
@@ -181,6 +180,39 @@ lemma mapComp'_inv_app_apply {X Y Z : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (g 
   subst h
   rw [Pseudofunctor.mapComp'_eq_mapComp (pi F)]
   rfl
+
+/-- The unit comparison of the product has the unit comparisons of the `F i` as components. -/
+@[simp]
+lemma mapId_hom_app_apply {X : LocallyDiscrete Cᵒᵖ} (x : (pi F).obj X) (i : I) :
+    ((pi F).mapId X).hom.toNatTrans.app x i = ((F i).mapId X).hom.toNatTrans.app (x i) := by
+  have := mapId'_hom_app_apply F (𝟙 X) rfl x i
+  rwa [Pseudofunctor.mapId'_eq_mapId, Pseudofunctor.mapId'_eq_mapId] at this
+
+/-- The composition comparison of the product has the composition comparisons of the `F i` as
+components. -/
+@[simp]
+lemma mapComp_hom_app_apply {X Y Z : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z)
+    (x : (pi F).obj X) (i : I) :
+    ((pi F).mapComp f g).hom.toNatTrans.app x i =
+      ((F i).mapComp f g).hom.toNatTrans.app (x i) := by
+  have := mapComp'_hom_app_apply F f g _ rfl x i
+  rwa [Pseudofunctor.mapComp'_eq_mapComp, Pseudofunctor.mapComp'_eq_mapComp] at this
+
+/-- The inverse unit comparison of the product has those of the `F i` as components. -/
+@[simp]
+lemma mapId_inv_app_apply {X : LocallyDiscrete Cᵒᵖ} (x : (pi F).obj X) (i : I) :
+    ((pi F).mapId X).inv.toNatTrans.app x i = ((F i).mapId X).inv.toNatTrans.app (x i) := by
+  have := mapId'_inv_app_apply F (𝟙 X) rfl x i
+  rwa [Pseudofunctor.mapId'_eq_mapId, Pseudofunctor.mapId'_eq_mapId] at this
+
+/-- The inverse composition comparison of the product has those of the `F i` as components. -/
+@[simp]
+lemma mapComp_inv_app_apply {X Y Z : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z)
+    (x : (pi F).obj X) (i : I) :
+    ((pi F).mapComp f g).inv.toNatTrans.app x i =
+      ((F i).mapComp f g).inv.toNatTrans.app (x i) := by
+  have := mapComp'_inv_app_apply F f g _ rfl x i
+  rwa [Pseudofunctor.mapComp'_eq_mapComp, Pseudofunctor.mapComp'_eq_mapComp] at this
 
 /-! ### The projections -/
 
@@ -449,6 +481,27 @@ has its component over `X` an equivalence. -/
 instance isEquivalence_piMap_app (f : ∀ i, F i ⟶ G i) (X : LocallyDiscrete Cᵒᵖ)
     [∀ i, ((f i).app X).toFunctor.IsEquivalence] : ((piMap f).app X).toFunctor.IsEquivalence :=
   inferInstanceAs (Functor.pi fun i ↦ ((f i).app X).toFunctor).IsEquivalence
+
+/-- The naturality isomorphisms of `piMap f` have those of the `f i` as components. -/
+@[simp]
+lemma piMap_naturality_hom_app_apply (f : ∀ i, F i ⟶ G i) {X Y : LocallyDiscrete Cᵒᵖ}
+    (g : X ⟶ Y) (x : (pi F).obj X) (i : I) :
+    ((piMap f).naturality g).hom.toNatTrans.app x i =
+      ((f i).naturality g).hom.toNatTrans.app (x i) :=
+  -- By construction, the `i`-th component of `piMap f` is the composite `pi.π F i ≫ f i`, whose
+  -- naturality isomorphisms are those of `f i` after the identities of `pi.π F i`.
+  (Pseudofunctor.StrongTrans.comp_naturality_hom_app (pi.π F i) (f i) g x).trans
+    ((congrArg (· ≫ _) (((f i).app Y).toFunctor.map_id _)).trans (Category.id_comp _))
+
+/-- The inverse naturality isomorphisms of `piMap f` have those of the `f i` as components. -/
+@[simp]
+lemma piMap_naturality_inv_app_apply (f : ∀ i, F i ⟶ G i) {X Y : LocallyDiscrete Cᵒᵖ}
+    (g : X ⟶ Y) (x : (pi F).obj X) (i : I) :
+    ((piMap f).naturality g).inv.toNatTrans.app x i =
+      ((f i).naturality g).inv.toNatTrans.app (x i) :=
+  -- As for `piMap_naturality_hom_app_apply`.
+  (Pseudofunctor.StrongTrans.comp_naturality_inv_app (pi.π F i) (f i) g x).trans
+    ((congrArg (_ ≫ ·) (((f i).app Y).toFunctor.map_id _)).trans (Category.comp_id _))
 
 end piMap
 

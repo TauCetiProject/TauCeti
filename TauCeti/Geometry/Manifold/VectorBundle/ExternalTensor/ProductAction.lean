@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.EuclideanProd
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.IsometricAction
+import TauCeti.Geometry.Manifold.VectorBundle.Prod
 
 /-!
 # Smooth families of tensor products of fibre maps
@@ -32,6 +33,12 @@ ending at the given point
 (`TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_mapL_symmL_prod'`). The smoothness of
 the moved base point on `M × N` is `TauCeti.contMDiff_prodMk_uncurry_prodEuclideanChartedSpace`.
 
+The same holds for the componentwise action on Whitney sums `V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁` of external tensor
+products (`TauCeti.IsometricBundleAction.prod`), between which the external product of two
+elliptic symbols acts: componentwise tensor products of fibre maps are smooth in trivializations
+when the factors are
+(`TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_prodMap_mapL_symmL`).
+
 ## Main results
 
 * `TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_mapL_symmL`: tensor products of
@@ -39,6 +46,10 @@ the moved base point on `M × N` is `TauCeti.contMDiff_prodMk_uncurry_prodEuclid
 * `TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_mapL_symmL_prod` and
   `TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_mapL_symmL_prod'`: the product of two
   actions smooth in trivializations is smooth in trivializations.
+* `TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_prodMap_mapL_symmL` and
+  `TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_prodMap_mapL_symmL'`: componentwise
+  tensor products of families of fibre maps smooth in trivializations are smooth in the
+  trivializations of `V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁`.
 
 ## References
 
@@ -261,5 +272,175 @@ theorem contMDiffOn_continuousLinearMapAt_mapL_symmL_prod'
 end Action
 
 end ExternalTensor
+
+/-! ### Componentwise actions on sums of external tensor products -/
+
+section Sum
+
+variable {𝕜 : Type*} [RCLike 𝕜] {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
+  {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace 𝕜 F₀]
+  {V₀ : M → Type*} [TopologicalSpace (TotalSpace F₀ V₀)] [∀ x, NormedAddCommGroup (V₀ x)]
+  [∀ x, InnerProductSpace 𝕜 (V₀ x)] [FiberBundle F₀ V₀] [VectorBundle 𝕜 F₀ V₀]
+  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+  {V₁ : M → Type*} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, NormedAddCommGroup (V₁ x)]
+  [∀ x, InnerProductSpace 𝕜 (V₁ x)] [FiberBundle F₁ V₁] [VectorBundle 𝕜 F₁ V₁]
+  {F₀' : Type*} [NormedAddCommGroup F₀'] [NormedSpace 𝕜 F₀']
+  {W₀ : N → Type*} [TopologicalSpace (TotalSpace F₀' W₀)] [∀ y, NormedAddCommGroup (W₀ y)]
+  [∀ y, InnerProductSpace 𝕜 (W₀ y)] [FiberBundle F₀' W₀] [VectorBundle 𝕜 F₀' W₀]
+  {F₁' : Type*} [NormedAddCommGroup F₁'] [NormedSpace 𝕜 F₁']
+  {W₁ : N → Type*} [TopologicalSpace (TotalSpace F₁' W₁)] [∀ y, NormedAddCommGroup (W₁ y)]
+  [∀ y, InnerProductSpace 𝕜 (W₁ y)] [FiberBundle F₁' W₁] [VectorBundle 𝕜 F₁' W₁]
+
+/-- On a fibre of `V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁`, the componentwise maps `(f₀ ⊗ g₀) ⊕ (f₁ ⊗ g₁)` act through
+the tensor products of the underlying linear maps. -/
+theorem ExternalTensor.prodMap_mapL_apply {p q : M × N} (f₀ : V₀ p.1 →L[𝕜] V₀ q.1)
+    (g₀ : W₀ p.2 →L[𝕜] W₀ q.2) (f₁ : V₁ p.1 →L[𝕜] V₁ q.1) (g₁ : W₁ p.2 →L[𝕜] W₁ q.2)
+    (y : (ExternalTensor 𝕜 V₀ W₀ ×ᵇ ExternalTensor 𝕜 V₁ W₁) p) :
+    (ExternalTensor.mapL f₀ g₀).prodMap (ExternalTensor.mapL f₁ g₁) y =
+      LinearMap.prodMap
+        (TensorProduct.map (f₀ : V₀ p.1 →ₗ[𝕜] V₀ q.1) (g₀ : W₀ p.2 →ₗ[𝕜] W₀ q.2) :
+          ExternalTensor 𝕜 V₀ W₀ p →ₗ[𝕜] ExternalTensor 𝕜 V₀ W₀ q)
+        (TensorProduct.map (f₁ : V₁ p.1 →ₗ[𝕜] V₁ q.1) (g₁ : W₁ p.2 →ₗ[𝕜] W₁ q.2) :
+          ExternalTensor 𝕜 V₁ W₁ p →ₗ[𝕜] ExternalTensor 𝕜 V₁ W₁ q) y :=
+  Prod.ext (ExternalTensor.mapL_apply _ _ _) (ExternalTensor.mapL_apply _ _ _)
+
+end Sum
+
+section SumSmooth
+
+variable {𝕜 : Type*} [RCLike 𝕜] {n m : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
+  [ChartedSpace (EuclideanSpace ℝ (Fin n)) M] [ChartedSpace (EuclideanSpace ℝ (Fin m)) N]
+  {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace 𝕜 F₀] [FiniteDimensional 𝕜 F₀]
+  [NormedSpace ℝ F₀] [IsScalarTower ℝ 𝕜 F₀]
+  {V₀ : M → Type*} [TopologicalSpace (TotalSpace F₀ V₀)] [∀ x, NormedAddCommGroup (V₀ x)]
+  [∀ x, InnerProductSpace 𝕜 (V₀ x)] [FiberBundle F₀ V₀] [VectorBundle 𝕜 F₀ V₀]
+  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [FiniteDimensional 𝕜 F₁]
+  [NormedSpace ℝ F₁] [IsScalarTower ℝ 𝕜 F₁]
+  {V₁ : M → Type*} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, NormedAddCommGroup (V₁ x)]
+  [∀ x, InnerProductSpace 𝕜 (V₁ x)] [FiberBundle F₁ V₁] [VectorBundle 𝕜 F₁ V₁]
+  {F₀' : Type*} [NormedAddCommGroup F₀'] [NormedSpace 𝕜 F₀'] [FiniteDimensional 𝕜 F₀']
+  [NormedSpace ℝ F₀'] [IsScalarTower ℝ 𝕜 F₀']
+  {W₀ : N → Type*} [TopologicalSpace (TotalSpace F₀' W₀)] [∀ y, NormedAddCommGroup (W₀ y)]
+  [∀ y, InnerProductSpace 𝕜 (W₀ y)] [FiberBundle F₀' W₀] [VectorBundle 𝕜 F₀' W₀]
+  {F₁' : Type*} [NormedAddCommGroup F₁'] [NormedSpace 𝕜 F₁'] [FiniteDimensional 𝕜 F₁']
+  [NormedSpace ℝ F₁'] [IsScalarTower ℝ 𝕜 F₁']
+  {W₁ : N → Type*} [TopologicalSpace (TotalSpace F₁' W₁)] [∀ y, NormedAddCommGroup (W₁ y)]
+  [∀ y, InnerProductSpace 𝕜 (W₁ y)] [FiberBundle F₁' W₁] [VectorBundle 𝕜 F₁' W₁]
+  [NormedSpace ℝ (ProjectiveTensor 𝕜 F₀ F₀')] [IsScalarTower ℝ 𝕜 (ProjectiveTensor 𝕜 F₀ F₀')]
+  [NormedSpace ℝ (ProjectiveTensor 𝕜 F₁ F₁')] [IsScalarTower ℝ 𝕜 (ProjectiveTensor 𝕜 F₁ F₁')]
+  {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [TopologicalSpace HG]
+  {IG : ModelWithCorners ℝ EG HG} {G : Type*} [TopologicalSpace G] [ChartedSpace HG G]
+  {EH HH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH] [TopologicalSpace HH]
+  {IH : ModelWithCorners ℝ EH HH} {H : Type*} [TopologicalSpace H] [ChartedSpace HH H]
+  {k : ℕ∞ω} {u : G → M → M} {u' : H → N → N}
+
+/-- **Componentwise products of actions smooth in trivializations.** Componentwise tensor products
+`(A₀ ⊗ C₀) ⊕ (A₁ ⊗ C₁)` of families of fibre maps ending at the given points, smooth in
+trivializations jointly in the group element and the point, are smooth in the trivializations of
+`V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁`, jointly on `(G × H) × (M × N)`, for `M × N` charted by products of
+charts. -/
+theorem ExternalTensor.contMDiffOn_continuousLinearMapAt_prodMap_mapL_symmL
+    {A₀ : ∀ g x, V₀ (u g x) →L[𝕜] V₀ x} {A₁ : ∀ g x, V₁ (u g x) →L[𝕜] V₁ x}
+    {C₀ : ∀ h y, W₀ (u' h y) →L[𝕜] W₀ y} {C₁ : ∀ h y, W₁ (u' h y) →L[𝕜] W₁ y}
+    (hA₀ : ∀ (t : Trivialization F₀ (π F₀ V₀)) [MemTrivializationAtlas t]
+      (t' : Trivialization F₀ (π F₀ V₀)) [MemTrivializationAtlas t'] (v : F₀),
+        ContMDiffOn (IG.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) 𝓘(ℝ, F₀) k
+          (fun p : G × M ↦ t'.continuousLinearMapAt 𝕜 p.2 (A₀ p.1 p.2 (t.symmL 𝕜 (u p.1 p.2) v)))
+          {p | p.2 ∈ t'.baseSet ∧ u p.1 p.2 ∈ t.baseSet})
+    (hA₁ : ∀ (t : Trivialization F₁ (π F₁ V₁)) [MemTrivializationAtlas t]
+      (t' : Trivialization F₁ (π F₁ V₁)) [MemTrivializationAtlas t'] (v : F₁),
+        ContMDiffOn (IG.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) 𝓘(ℝ, F₁) k
+          (fun p : G × M ↦ t'.continuousLinearMapAt 𝕜 p.2 (A₁ p.1 p.2 (t.symmL 𝕜 (u p.1 p.2) v)))
+          {p | p.2 ∈ t'.baseSet ∧ u p.1 p.2 ∈ t.baseSet})
+    (hC₀ : ∀ (t : Trivialization F₀' (π F₀' W₀)) [MemTrivializationAtlas t]
+      (t' : Trivialization F₀' (π F₀' W₀)) [MemTrivializationAtlas t'] (w : F₀'),
+        ContMDiffOn (IH.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin m))) 𝓘(ℝ, F₀') k
+          (fun p : H × N ↦ t'.continuousLinearMapAt 𝕜 p.2 (C₀ p.1 p.2 (t.symmL 𝕜 (u' p.1 p.2) w)))
+          {p | p.2 ∈ t'.baseSet ∧ u' p.1 p.2 ∈ t.baseSet})
+    (hC₁ : ∀ (t : Trivialization F₁' (π F₁' W₁)) [MemTrivializationAtlas t]
+      (t' : Trivialization F₁' (π F₁' W₁)) [MemTrivializationAtlas t'] (w : F₁'),
+        ContMDiffOn (IH.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin m))) 𝓘(ℝ, F₁') k
+          (fun p : H × N ↦ t'.continuousLinearMapAt 𝕜 p.2 (C₁ p.1 p.2 (t.symmL 𝕜 (u' p.1 p.2) w)))
+          {p | p.2 ∈ t'.baseSet ∧ u' p.1 p.2 ∈ t.baseSet})
+    (t : Trivialization (ProjectiveTensor 𝕜 F₀ F₀' × ProjectiveTensor 𝕜 F₁ F₁')
+      (π _ (ExternalTensor 𝕜 V₀ W₀ ×ᵇ ExternalTensor 𝕜 V₁ W₁))) [MemTrivializationAtlas t]
+    (t' : Trivialization (ProjectiveTensor 𝕜 F₀ F₀' × ProjectiveTensor 𝕜 F₁ F₁')
+      (π _ (ExternalTensor 𝕜 V₀ W₀ ×ᵇ ExternalTensor 𝕜 V₁ W₁))) [MemTrivializationAtlas t']
+    (w : ProjectiveTensor 𝕜 F₀ F₀' × ProjectiveTensor 𝕜 F₁ F₁') :
+    letI := prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := m) (M := M) (N := N)
+    ContMDiffOn ((IG.prod IH).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + m))))
+      𝓘(ℝ, ProjectiveTensor 𝕜 F₀ F₀' × ProjectiveTensor 𝕜 F₁ F₁') k
+      (fun p : (G × H) × (M × N) ↦ t'.continuousLinearMapAt 𝕜 p.2
+        ((ExternalTensor.mapL (p := (u p.1.1 p.2.1, u' p.1.2 p.2.2)) (q := p.2) (A₀ p.1.1 p.2.1)
+            (C₀ p.1.2 p.2.2)).prodMap
+          (ExternalTensor.mapL (p := (u p.1.1 p.2.1, u' p.1.2 p.2.2)) (q := p.2) (A₁ p.1.1 p.2.1)
+            (C₁ p.1.2 p.2.2))
+          (t.symmL 𝕜 (u p.1.1 p.2.1, u' p.1.2 p.2.2) w)))
+      {p | p.2 ∈ t'.baseSet ∧ (u p.1.1 p.2.1, u' p.1.2 p.2.2) ∈ t.baseSet} :=
+  letI := prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := m) (M := M) (N := N)
+  (Bundle.Prod.contMDiffOn_continuousLinearMapAt_prodMap_symmL
+    (a := fun p : (G × H) × (M × N) ↦ ((u p.1.1 p.2.1, u' p.1.2 p.2.2) : M × N))
+    (c := fun p ↦ p.2)
+    (fun e _ e' _ v ↦ (ExternalTensor.contMDiffOn_continuousLinearMapAt_mapL_symmL_prod hA₀ hC₀ e e'
+      v).mono fun _ hp ↦ ⟨hp.2, hp.1⟩)
+    (fun e _ e' _ v ↦ (ExternalTensor.contMDiffOn_continuousLinearMapAt_mapL_symmL_prod hA₁ hC₁ e e'
+      v).mono fun _ hp ↦ ⟨hp.2, hp.1⟩)
+    t t' w).mono fun _ hp ↦ ⟨hp.2, hp.1⟩
+
+/-- **Componentwise products of actions smooth in trivializations, read from the moved point.**
+Componentwise tensor products `(B₀ ⊗ D₀) ⊕ (B₁ ⊗ D₁)` of families of fibre maps starting at the
+given points, smooth in trivializations jointly in the group element and the point, are smooth in
+the trivializations of `V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁`, jointly on `(G × H) × (M × N)`, for `M × N` charted by
+products of charts. -/
+theorem ExternalTensor.contMDiffOn_continuousLinearMapAt_prodMap_mapL_symmL'
+    {B₀ : ∀ g x, V₀ x →L[𝕜] V₀ (u g x)} {B₁ : ∀ g x, V₁ x →L[𝕜] V₁ (u g x)}
+    {D₀ : ∀ h y, W₀ y →L[𝕜] W₀ (u' h y)} {D₁ : ∀ h y, W₁ y →L[𝕜] W₁ (u' h y)}
+    (hB₀ : ∀ (t : Trivialization F₀ (π F₀ V₀)) [MemTrivializationAtlas t]
+      (t' : Trivialization F₀ (π F₀ V₀)) [MemTrivializationAtlas t'] (v : F₀),
+        ContMDiffOn (IG.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) 𝓘(ℝ, F₀) k
+          (fun p : G × M ↦ t'.continuousLinearMapAt 𝕜 (u p.1 p.2) (B₀ p.1 p.2 (t.symmL 𝕜 p.2 v)))
+          {p | p.2 ∈ t.baseSet ∧ u p.1 p.2 ∈ t'.baseSet})
+    (hB₁ : ∀ (t : Trivialization F₁ (π F₁ V₁)) [MemTrivializationAtlas t]
+      (t' : Trivialization F₁ (π F₁ V₁)) [MemTrivializationAtlas t'] (v : F₁),
+        ContMDiffOn (IG.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) 𝓘(ℝ, F₁) k
+          (fun p : G × M ↦ t'.continuousLinearMapAt 𝕜 (u p.1 p.2) (B₁ p.1 p.2 (t.symmL 𝕜 p.2 v)))
+          {p | p.2 ∈ t.baseSet ∧ u p.1 p.2 ∈ t'.baseSet})
+    (hD₀ : ∀ (t : Trivialization F₀' (π F₀' W₀)) [MemTrivializationAtlas t]
+      (t' : Trivialization F₀' (π F₀' W₀)) [MemTrivializationAtlas t'] (w : F₀'),
+        ContMDiffOn (IH.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin m))) 𝓘(ℝ, F₀') k
+          (fun p : H × N ↦ t'.continuousLinearMapAt 𝕜 (u' p.1 p.2) (D₀ p.1 p.2 (t.symmL 𝕜 p.2 w)))
+          {p | p.2 ∈ t.baseSet ∧ u' p.1 p.2 ∈ t'.baseSet})
+    (hD₁ : ∀ (t : Trivialization F₁' (π F₁' W₁)) [MemTrivializationAtlas t]
+      (t' : Trivialization F₁' (π F₁' W₁)) [MemTrivializationAtlas t'] (w : F₁'),
+        ContMDiffOn (IH.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin m))) 𝓘(ℝ, F₁') k
+          (fun p : H × N ↦ t'.continuousLinearMapAt 𝕜 (u' p.1 p.2) (D₁ p.1 p.2 (t.symmL 𝕜 p.2 w)))
+          {p | p.2 ∈ t.baseSet ∧ u' p.1 p.2 ∈ t'.baseSet})
+    (t : Trivialization (ProjectiveTensor 𝕜 F₀ F₀' × ProjectiveTensor 𝕜 F₁ F₁')
+      (π _ (ExternalTensor 𝕜 V₀ W₀ ×ᵇ ExternalTensor 𝕜 V₁ W₁))) [MemTrivializationAtlas t]
+    (t' : Trivialization (ProjectiveTensor 𝕜 F₀ F₀' × ProjectiveTensor 𝕜 F₁ F₁')
+      (π _ (ExternalTensor 𝕜 V₀ W₀ ×ᵇ ExternalTensor 𝕜 V₁ W₁))) [MemTrivializationAtlas t']
+    (w : ProjectiveTensor 𝕜 F₀ F₀' × ProjectiveTensor 𝕜 F₁ F₁') :
+    letI := prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := m) (M := M) (N := N)
+    ContMDiffOn ((IG.prod IH).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + m))))
+      𝓘(ℝ, ProjectiveTensor 𝕜 F₀ F₀' × ProjectiveTensor 𝕜 F₁ F₁') k
+      (fun p : (G × H) × (M × N) ↦
+        t'.continuousLinearMapAt 𝕜 (u p.1.1 p.2.1, u' p.1.2 p.2.2)
+          ((ExternalTensor.mapL (p := p.2) (q := (u p.1.1 p.2.1, u' p.1.2 p.2.2)) (B₀ p.1.1 p.2.1)
+              (D₀ p.1.2 p.2.2)).prodMap
+            (ExternalTensor.mapL (p := p.2) (q := (u p.1.1 p.2.1, u' p.1.2 p.2.2))
+              (B₁ p.1.1 p.2.1) (D₁ p.1.2 p.2.2))
+            (t.symmL 𝕜 p.2 w)))
+      {p | p.2 ∈ t.baseSet ∧ (u p.1.1 p.2.1, u' p.1.2 p.2.2) ∈ t'.baseSet} :=
+  letI := prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := m) (M := M) (N := N)
+  Bundle.Prod.contMDiffOn_continuousLinearMapAt_prodMap_symmL
+    (a := fun p : (G × H) × (M × N) ↦ p.2)
+    (c := fun p ↦ ((u p.1.1 p.2.1, u' p.1.2 p.2.2) : M × N))
+    (fun e _ e' _ v ↦
+      ExternalTensor.contMDiffOn_continuousLinearMapAt_mapL_symmL_prod' hB₀ hD₀ e e' v)
+    (fun e _ e' _ v ↦
+      ExternalTensor.contMDiffOn_continuousLinearMapAt_mapL_symmL_prod' hB₁ hD₁ e e' v)
+    t t' w
+
+end SumSmooth
 
 end TauCeti

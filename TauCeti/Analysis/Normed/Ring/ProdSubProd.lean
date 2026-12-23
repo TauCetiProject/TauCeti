@@ -26,9 +26,9 @@ It is the case `c = 1` of the bound for factors of norm at most `c`,
 `‖∏ i ∈ s, a i - ∏ i ∈ s, b i‖ ≤ c ^ (#s - 1) * ∑ i ∈ s, ‖a i - b i‖`
 (`TauCeti.norm_prod_sub_prod_le_pow_mul_sum_norm_sub`).
 
-The bounds on a single product, `TauCeti.norm_prod_le_prod_norm`, `TauCeti.norm_prod_le_one` and
-its nonempty form `TauCeti.norm_prod_le_one_of_nonempty` (which needs no `‖1‖ = 1`), are in
-`TauCeti.Analysis.Normed.Ring.Basic`. The real-valued corollary
+The single-product bound is Mathlib's `Finset.norm_prod_le` (`Mathlib.Analysis.Normed.Ring.Basic`);
+`TauCeti.norm_prod_le_one` and its nonempty form `TauCeti.norm_prod_le_one_of_nonempty` (which
+needs no `‖1‖ = 1`) are in `TauCeti.Analysis.Normed.Ring.Basic`. The real-valued corollary
 `abs_prod_sub_prod_le_sum_abs_sub` is phrased with `|·|`.
 
 This is the elementary step that turns coordinatewise convergence of finitely many bounded
@@ -68,7 +68,7 @@ theorem norm_prod_sub_prod_le_pow_mul_sum_norm_sub {ι R : Type*} [SeminormedCom
     simp only [mem_cons, forall_eq_or_imp] at ha hb
     have hc : 0 ≤ c := (norm_nonneg _).trans ha.1
     have hb' : ‖∏ i ∈ s, b i‖ ≤ c ^ #s :=
-      (norm_prod_le_prod_norm_of_nonempty hs b).trans
+      (Finset.norm_prod_le' s hs b).trans
         ((prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) hb.2).trans_eq (prod_const c))
     have hpow : c ^ #s = c * c ^ (#s - 1) := by
       rw [← pow_succ', Nat.sub_add_cancel hs.card_pos]

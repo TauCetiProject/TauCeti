@@ -12,8 +12,7 @@ public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Algebra.Module.Submodule.Finite
 public import TauCeti.LinearAlgebra.End.Basic
-import Mathlib.Algebra.Polynomial.FieldDivision
-import Mathlib.RingTheory.Polynomial.DegreeLT
+public import TauCeti.LinearAlgebra.End.OrbitSpan
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 
 /-!
@@ -496,33 +495,51 @@ theorem isLocallyFinite_mapQ_smul_top_iff [IsNoetherianRing R] :
 
 end CommRing
 
+/-- Over a noetherian ring, local finiteness for the zero ideal means that every forward
+orbit spans a finitely generated submodule. -/
+theorem isLocallyFinite_bot_iff_finite_span_range_iterate
+    {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M] [IsNoetherianRing R]
+    {T : Module.End R M} :
+    T.IsLocallyFinite ⊥ ↔
+      ∀ v : M, Module.Finite R (Submodule.span R (Set.range fun n : ℕ ↦ T^[n] v)) := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
+  rw [isLocallyFinite_bot_iff]
+  refine forall_congr' fun v ↦ ?_
+  constructor
+  · rintro ⟨P, hP, hfg, hv⟩
+    refine Module.Finite.of_fg (hfg.of_le (Submodule.span_le.mpr ?_))
+    rintro _ ⟨n, rfl⟩
+    exact ((mem_invtSubmodule_iff_mapsTo T).mp hP).iterate n hv
+  · intro h
+    exact ⟨_, (mem_invtSubmodule T).mpr (fun w hw ↦ mapsTo_span_range_iterate T v w hw),
+      Module.Finite.iff_fg.mp h, Submodule.subset_span ⟨0, rfl⟩⟩
+
+/-- Over a Noetherian ring, local finiteness for the zero ideal means the locally finite
+submodule is the whole module. -/
+theorem isLocallyFinite_bot_iff_locallyFiniteSubmodule_eq_top
+    {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M] [IsNoetherianRing R]
+    {T : Module.End R M} :
+    T.IsLocallyFinite ⊥ ↔ T.locallyFiniteSubmodule = ⊤ := by
+  rw [isLocallyFinite_bot_iff_finite_span_range_iterate, Submodule.eq_top_iff']
+  exact forall_congr' fun v ↦ (mem_locallyFiniteSubmodule T v).symm
+
 end Module.End
 
 namespace Module.End
 
 open Polynomial
 
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {f : End K V}
+variable {K V : Type*} [Field K] [AddCommMonoid V] [Module K V] {f : End K V}
 
 /-! ### A polynomial criterion over a field -/
 
 /-- An endomorphism of a vector space is locally finite as soon as every vector is killed by a
-nonzero polynomial in it: the orbit of a vector killed by `p(f)` is spanned by its first
-`natDegree p` vectors. -/
+nonzero polynomial in it. -/
 theorem isLocallyFinite_bot_of_forall_exists_aeval_apply_eq_zero
     (h : ∀ v : V, ∃ p : K[X], p ≠ 0 ∧ aeval f p v = 0) : f.IsLocallyFinite ⊥ := by
-  refine isLocallyFinite_iff.2 fun _ v ↦ ?_
-  obtain ⟨p, hp, hpv⟩ := h v
-  refine ⟨(degreeLT K p.natDegree).map (LinearMap.applyₗ v ∘ₗ (aeval f).toLinearMap),
-    (Module.Finite.iff_fg.1 inferInstance).map _,
-    fun k ↦ Submodule.mem_sup_left ⟨X ^ k % p, ?_, ?_⟩⟩
-  · rw [SetLike.mem_coe, mem_degreeLT]
-    exact (degree_mod_lt _ hp).trans_le degree_le_natDegree
-  · have hk : aeval f (X ^ k : K[X]) v =
-        aeval f (X ^ k % p) v + aeval f (X ^ k / p) (aeval f p v) := by
-      rw [← mul_apply_eq_comp, ← map_mul, ← LinearMap.add_apply, ← map_add, mul_comm,
-        EuclideanDomain.mod_add_div]
-    simpa [hpv] using hk.symm
+  rw [isLocallyFinite_bot_iff_locallyFiniteSubmodule_eq_top, Submodule.eq_top_iff']
+  exact fun v ↦ (mem_locallyFiniteSubmodule f v).mpr
+    ((finite_span_range_iterate_iff_exists_aeval_apply_eq_zero f v).mpr (h v))
 
 end Module.End
 
