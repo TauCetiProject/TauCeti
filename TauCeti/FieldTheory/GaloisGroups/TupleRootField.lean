@@ -219,10 +219,13 @@ theorem map_tupleRootQuotient_fin_one (x : Fin 1 ↪ f.rootSet f.SplittingField)
         f.tupleRootField x →+* F⟮(x 0 : f.SplittingField)⟯) =
       f.map (algebraMap F F⟮(x 0 : f.SplittingField)⟯) /ₘ
         (X - C (AdjoinSimple.gen F (x 0 : f.SplittingField))) := by
+  have hgen : equivOfEq (f.tupleRootField_fin_one x)
+      ⟨(x 0 : f.SplittingField), f.coe_mem_tupleRootField x 0⟩ =
+        AdjoinSimple.gen F (x 0 : f.SplittingField) :=
+    Subtype.ext (AdjoinSimple.algebraMap_gen F (x 0 : f.SplittingField)).symm
   rw [tupleRootQuotient, map_divByMonic _ (monic_prod_X_sub_C _ _), map_map,
     ← AlgEquiv.toAlgHom_toRingHom, AlgHom.comp_algebraMap, Fin.prod_univ_one,
-    Polynomial.map_sub, map_X, map_C]
-  rfl
+    Polynomial.map_sub, map_X, map_C, AlgHom.coe_toRingHom, AlgEquiv.coe_toAlgHom, hgen]
 
 /-- With one root selected, the quotient is irreducible exactly when the quotient of `f` by
 `X - x₀` over the simple extension `F⟮x₀⟯` is, the form used by
@@ -232,8 +235,8 @@ theorem irreducible_tupleRootQuotient_fin_one_iff (x : Fin 1 ↪ f.rootSet f.Spl
       Irreducible (f.map (algebraMap F F⟮(x 0 : f.SplittingField)⟯) /ₘ
         (X - C (AdjoinSimple.gen F (x 0 : f.SplittingField)))) := by
   rw [← map_tupleRootQuotient_fin_one, ← MulEquiv.irreducible_iff
-    (mapEquiv (equivOfEq (f.tupleRootField_fin_one x)).toRingEquiv), mapEquiv_apply]
-  rfl
+    (mapEquiv (equivOfEq (f.tupleRootField_fin_one x)).toRingEquiv), mapEquiv_apply,
+    AlgEquiv.toRingEquiv_toRingHom]
 
 /-- The remaining-root quotient has degree `f.natDegree - j`. -/
 @[simp]
