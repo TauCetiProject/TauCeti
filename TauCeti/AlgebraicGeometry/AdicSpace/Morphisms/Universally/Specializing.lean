@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Universally.Closed
-public import TauCeti.Topology.Spectral.LocallyProConstructible
+public import TauCeti.Topology.Maps.SpecializingAt
 
 /-!
 # Universally specializing morphisms of adic spaces
 
-A morphism `f : X ⟶ Y` of adic spaces is *specializing at* a point `x` of `X`
-(`TauCeti.AdicSpace.SpecializingAt`) if every specialization of `f(x)` in `Y` is the image of a
+A morphism `f : X ⟶ Y` of adic spaces is *specializing at* a point `x` of `X` if its underlying
+map is (`TauCeti.SpecializingAt`): every specialization of `f(x)` in `Y` is the image of a
 specialization of `x` in `X`. Being specializing at every point is Mathlib's `SpecializingMap` for
-the underlying continuous map (`TauCeti.AdicSpace.specializingMap_iff_forall_specializingAt`).
+the underlying continuous map (`TauCeti.specializingMap_iff_forall_specializingAt`).
 
 Fibre products of adic spaces need not exist, so, exactly as for universal closedness
 (`TauCeti.AdicSpace.UniversallyClosed`), Huber's universal specialization (Huber 1996,
@@ -34,9 +34,9 @@ Closed maps are specializing, so universally closed morphisms are universally sp
 (`TauCeti.AdicSpace.UniversallyClosed.universallySpecializing`). Conversely, the underlying maps
 of morphisms of adic spaces are maps of locally spectral spaces, and a quasi-compact adic morphism
 is closed exactly when it is specializing
-(`TauCeti.AdicSpace.QuasiCompact.isClosedMap_iff_specializingMap`), because the image of a closed
-subset is then locally pro-constructible. Hence every quasi-compact base change of a universally
-specializing morphism is a closed map
+(`TauCeti.AdicSpace.QuasiCompact.isClosedMap_iff_specializingMap`). Hence every quasi-compact base
+change of a universally specializing morphism along an adic morphism from a locally stably sheafy
+adic space is a closed map
 (`TauCeti.AdicSpace.UniversallySpecializing.isClosedMap_of_isPullback`). This is the topological
 input of Huber's comparison of proper morphisms with quasi-compact partially proper ones (Huber
 1996, Lemma 1.3.4). Universal specialization is the specialization-lifting clause of partial
@@ -45,15 +45,14 @@ characterisation (Huber 1996, Proposition 1.3.8).
 
 ## Main definitions
 
-* `TauCeti.AdicSpace.SpecializingAt`: a morphism of adic spaces specializing at a point.
 * `TauCeti.AdicSpace.UniversallySpecializingAt`: a morphism of adic spaces universally
   specializing at a point.
 * `TauCeti.AdicSpace.UniversallySpecializing`: universally specializing morphisms of adic spaces.
 
 ## Main results
 
-* `TauCeti.AdicSpace.specializingMap_iff_forall_specializingAt`: a morphism is specializing at
-  every point exactly when its underlying map is specializing.
+* `TauCeti.AdicSpace.universallySpecializingAt_iff`: unfolding lemma for universal
+  specialization at a point.
 * `TauCeti.AdicSpace.universallySpecializing_iff_forall_universallySpecializingAt`: universal
   specialization is local weak finite type together with universal specialization at every point.
 * `TauCeti.AdicSpace.universallySpecializing_iff_forall_isPullback`,
@@ -65,14 +64,15 @@ characterisation (Huber 1996, Proposition 1.3.8).
 * `TauCeti.AdicSpace.UniversallySpecializing.of_isPullback`,
   `TauCeti.AdicSpace.UniversallySpecializingAt.of_isPullback`: stability under base change along
   adic morphisms from locally stably sheafy spaces.
-* `TauCeti.AdicSpace.UniversallySpecializing.comp`, `TauCeti.AdicSpace.SpecializingAt.comp`,
+* `TauCeti.AdicSpace.UniversallySpecializing.comp`,
   `TauCeti.AdicSpace.UniversallySpecializing.isMultiplicative`: stability under composition.
 * `TauCeti.AdicSpace.UniversallyClosed.universallySpecializing`: universally closed morphisms are
   universally specializing.
-* `TauCeti.AdicSpace.QuasiCompact.isClosedMap_iff_specializingMap`,
-  `TauCeti.AdicSpace.UniversallySpecializing.isClosedMap_of_isPullback`,
+* `TauCeti.AdicSpace.UniversallySpecializing.isClosedMap_of_isPullback`,
   `TauCeti.AdicSpace.UniversallySpecializing.isClosedMap`: quasi-compact base changes of a
-  universally specializing morphism are closed maps.
+  universally specializing morphism along adic morphisms from locally stably sheafy spaces are
+  closed maps, and so is the morphism itself when it is quasi-compact and its target is locally
+  stably sheafy.
 
 ## References
 
@@ -91,47 +91,13 @@ universe u
 
 variable {X Y Z : AdicSpace.{u}}
 
-/-! ### Specializing at a point -/
-
-/-- A morphism `f : X ⟶ Y` of adic spaces is *specializing at* `x : X` if every specialization
-`y` of `f(x)` in `Y` is the image `f(x')` of a specialization `x'` of `x` in `X` (Huber 1996,
-Definition 1.3.3(i)). -/
-def SpecializingAt (f : X ⟶ Y) (x : X.obj) : Prop :=
-  ∀ ⦃y : Y.obj⦄, f.hom.base x ⤳ y → ∃ x', x ⤳ x' ∧ f.hom.base x' = y
-
-/-- `f` is specializing at `x` exactly when the closure of `{f(x)}` lies in the image of the
-closure of `{x}`. -/
-theorem specializingAt_iff_closure_singleton_subset (f : X ⟶ Y) (x : X.obj) :
-    SpecializingAt f x ↔ closure {f.hom.base x} ⊆ f.hom.base '' closure {x} := by
-  simp only [SpecializingAt, Set.subset_def, ← specializes_iff_mem_closure, Set.mem_image]
-
-/-- **Specializing at every point is specializing**: the underlying map of `f` is a specializing
-map exactly when `f` is specializing at every point of `X`. -/
-theorem specializingMap_iff_forall_specializingAt (f : X ⟶ Y) :
-    SpecializingMap f.hom.base ↔ ∀ x, SpecializingAt f x :=
-  ⟨fun h _ _ hy ↦ h hy, fun h x _ hy ↦ h x hy⟩
-
-/-- A morphism whose underlying map is specializing is specializing at every point. -/
-theorem SpecializingAt.of_specializingMap {f : X ⟶ Y} (hf : SpecializingMap f.hom.base)
-    (x : X.obj) : SpecializingAt f x :=
-  (specializingMap_iff_forall_specializingAt f).mp hf x
-
-/-- **Composition**: if `f : X ⟶ Y` is specializing at `x` and `g : Y ⟶ Z` is specializing at
-`f(x)`, then `f ≫ g` is specializing at `x`. -/
-theorem SpecializingAt.comp {f : X ⟶ Y} {g : Y ⟶ Z} {x : X.obj} (hf : SpecializingAt f x)
-    (hg : SpecializingAt g (f.hom.base x)) : SpecializingAt (f ≫ g) x := by
-  intro z hz
-  simp only [comp_hom_base, Function.comp_apply] at hz ⊢
-  obtain ⟨y, hxy, rfl⟩ := hg hz
-  obtain ⟨x', hxx', rfl⟩ := hf hxy
-  exact ⟨x', hxx', rfl⟩
-
 /-! ### Universally specializing at a point -/
 
 /-- A morphism `f : X ⟶ Y` of adic spaces is *universally specializing at* `x₀ : X` (Huber 1996,
 Definition 1.3.3(i)) if, for every adic morphism `g : Y' ⟶ Y` from a locally stably sheafy adic
 space `Y'`, every pullback square `IsPullback p q f g` and every point `x'` of `X'` with
-`p(x') = x₀`, the base change `q : X' ⟶ Y'` of `f` is specializing at `x'`.
+`p(x') = x₀`, the underlying map of the base change `q : X' ⟶ Y'` of `f` is specializing at
+`x'`.
 
 For `f` locally of weakly finite type these pullbacks exist
 (`TauCeti.AdicSpace.hasPullback_of_locallyOfWeaklyFiniteType_left`), and universal specialization
@@ -140,7 +106,15 @@ at every point is then universal specialization
 def UniversallySpecializingAt (f : X ⟶ Y) (x₀ : X.obj) : Prop :=
   ∀ ⦃X' Y' : AdicSpace.{u}⦄ (p : X' ⟶ X) (q : X' ⟶ Y') (g : Y' ⟶ Y),
     IsPullback p q f g → IsAdic g → Y'.IsLocallyStablySheafy →
-      ∀ x' : X'.obj, p.hom.base x' = x₀ → SpecializingAt q x'
+      ∀ x' : X'.obj, p.hom.base x' = x₀ → SpecializingAt q.hom.base x'
+
+/-- **Unfolding lemma for `TauCeti.AdicSpace.UniversallySpecializingAt`**. -/
+theorem universallySpecializingAt_iff (f : X ⟶ Y) (x₀ : X.obj) :
+    UniversallySpecializingAt f x₀ ↔
+      ∀ ⦃X' Y' : AdicSpace.{u}⦄ (p : X' ⟶ X) (q : X' ⟶ Y') (g : Y' ⟶ Y),
+        IsPullback p q f g → IsAdic g → Y'.IsLocallyStablySheafy →
+          ∀ x' : X'.obj, p.hom.base x' = x₀ → SpecializingAt q.hom.base x' :=
+  Iff.rfl
 
 /-- **The tested base changes are specializing over `x₀`**: if `f` is universally specializing at
 `x₀`, then in a pullback square `IsPullback p q f g` with `g : Y' ⟶ Y` adic and `Y'` locally
@@ -149,15 +123,16 @@ theorem UniversallySpecializingAt.specializingAt_of_isPullback {X' Y' : AdicSpac
     {p : X' ⟶ X} {q : X' ⟶ Y'} {f : X ⟶ Y} {g : Y' ⟶ Y} {x₀ : X.obj}
     (hf : UniversallySpecializingAt f x₀) (hs : IsPullback p q f g) (hg : IsAdic g)
     (hY' : Y'.IsLocallyStablySheafy) {x' : X'.obj} (hx' : p.hom.base x' = x₀) :
-    SpecializingAt q x' :=
+    SpecializingAt q.hom.base x' :=
   hf p q g hs hg hY' x' hx'
 
 /-- **A morphism universally specializing at `x₀` is specializing at `x₀`** when its target is
 locally stably sheafy: `f` is its own base change along the identity of `Y`. -/
 theorem UniversallySpecializingAt.specializingAt {f : X ⟶ Y} {x₀ : X.obj}
     (hf : UniversallySpecializingAt f x₀) (hY : Y.IsLocallyStablySheafy) :
-    SpecializingAt f x₀ :=
-  hf.specializingAt_of_isPullback .of_id_fst (MorphismProperty.id_mem _ Y) hY rfl
+    SpecializingAt f.hom.base x₀ :=
+  hf.specializingAt_of_isPullback .of_id_fst (MorphismProperty.id_mem _ Y) hY
+    (by rw [ObjectProperty.FullSubcategory.id_hom, PreAdicSpace.id_base_apply])
 
 /-- **Base-change stability at a point**: in a pullback square `IsPullback p q f g` with
 `g : Y' ⟶ Y` adic, if `f` is universally specializing at `x₀`,
@@ -212,7 +187,7 @@ theorem universallySpecializing_iff_forall_universallySpecializingAt (f : X ⟶ 
   rw [universallySpecializing_iff_forall_isPullback]
   refine and_congr_right fun _ ↦ ⟨fun h x _ _ p q g hs hg hY' x' _ ↦
     .of_specializingMap (h p q g hs hg hY') x', fun h _ _ p q g hs hg hY' ↦ ?_⟩
-  exact (specializingMap_iff_forall_specializingAt q).mpr fun x' ↦
+  exact specializingMap_iff_forall_specializingAt.mpr fun x' ↦
     h (p.hom.base x') p q g hs hg hY' x' rfl
 
 /-- A universally specializing morphism is universally specializing at every point. -/
@@ -332,20 +307,6 @@ instance UniversallySpecializing.respectsIso :
   MorphismProperty.respectsIso_of_isStableUnderComposition fun _ _ f _ ↦ of_isIso f
 
 /-! ### Closedness of quasi-compact base changes -/
-
-/-- **A quasi-compact adic morphism is closed exactly when it is specializing**: the underlying
-map of a quasi-compact adic morphism `f : X ⟶ Y` of adic spaces is a closed map if and only if it
-lifts specializations. This is the adic analogue of the corresponding statement for quasi-compact
-morphisms of schemes (`AlgebraicGeometry.isClosedMap_iff_specializingMap`); the
-underlying map is a quasi-compact locally spectral map between locally spectral spaces, so the
-image of a closed subset is locally pro-constructible and hence closed as soon as it is stable
-under specialization. -/
-theorem QuasiCompact.isClosedMap_iff_specializingMap {f : X ⟶ Y} (hf : QuasiCompact f)
-    (ha : IsAdic f) : IsClosedMap f.hom.base ↔ SpecializingMap f.hom.base :=
-  ha.isLocallySpectralMap.isClosedMap_iff_specializingMap
-    X.property.isLocallyAffinoid.isLocallySpectralSpace
-    Y.property.isLocallyAffinoid.isLocallySpectralSpace
-    ((quasiCompact_iff_isSpectralMap f).mp hf)
 
 /-- **Quasi-compact base changes of a universally specializing morphism are closed**, the
 topological input of Huber 1996, Lemma 1.3.4: in a pullback square `IsPullback p q f g` with `f`
