@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 public import TauCeti.RepresentationTheory.Smooth.Abelian
-public import TauCeti.RepresentationTheory.Smooth.Res
 
 /-!
 # Exactness of smooth representations on underlying modules
@@ -20,9 +18,6 @@ pair (`TauCeti.SmoothRep.exact_iff_function_exact`): kernels and cokernels in `S
 computed on the underlying `A`-modules. In particular the kernel of a morphism `f` is the linear
 kernel of `f` (`TauCeti.SmoothRep.range_kernel_ι`), and its cokernel is the linear cokernel
 (`TauCeti.SmoothRep.ker_cokernel_π`).
-
-Restriction along a continuous homomorphism keeps the underlying linear maps, so it is exact
-(`TauCeti.SmoothRep.exact_map_resFunctor`, `TauCeti.SmoothRep.preservesHomology_resFunctor`).
 -/
 
 public section
@@ -57,32 +52,6 @@ theorem ker_cokernel_π {V W : SmoothRep A G} (f : V ⟶ W) :
   ((exact_iff_function_exact _).1
     (ShortComplex.exact_of_g_is_cokernel (ShortComplex.mk f (cokernel.π f) (cokernel.condition f))
       (cokernelIsCokernel f))).linearMap_ker_eq
-
-section Restriction
-
-variable {H : Type*} [Group H] [TopologicalSpace H] (φ : H →ₜ* G)
-
-omit [SeparatelyContinuousMul G] in
-/-- Restriction of smooth representations preserves addition of morphisms. -/
-instance additive_resFunctor : (resFunctor A φ).Additive where
-
-omit [SeparatelyContinuousMul G] in
-/-- Restriction of smooth representations is linear over a commutative coefficient ring. -/
-instance linear_resFunctor {A : Type*} [CommRing A] : (resFunctor A φ).Linear A where
-
-variable [SeparatelyContinuousMul H]
-
-/-- **Restriction of smooth representations is exact**, since it keeps the underlying linear
-maps. -/
-theorem exact_map_resFunctor {S : ShortComplex (SmoothRep A G)} (hS : S.Exact) :
-    (S.map (resFunctor A φ)).Exact :=
-  (exact_iff_function_exact _).2 ((exact_iff_function_exact S).1 hS)
-
-/-- Restriction of smooth representations along a continuous homomorphism preserves homology. -/
-instance preservesHomology_resFunctor : (resFunctor A φ).PreservesHomology :=
-  ((Functor.exact_tfae (resFunctor A φ)).out 2 3).1 fun _ hS ↦ exact_map_resFunctor φ hS
-
-end Restriction
 
 end SmoothRep
 

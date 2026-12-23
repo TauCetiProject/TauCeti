@@ -76,19 +76,22 @@ with `φ` is a bijection of the coinduced modules. -/
 theorem coindCompHom_bijective (σ : Representation A R V) (h : ∀ s, φ (j s) = ι (π s))
     (hφ : Function.Surjective φ) (hS : ∀ p r, φ p = ι r → ∃ s, j s = p ∧ π s = r) :
     Function.Bijective (coindCompHom σ h) := by
-  refine ⟨fun f f' hf ↦ Subtype.ext (funext fun m ↦ ?_), fun f ↦ ?_⟩
-  · obtain ⟨p, rfl⟩ := hφ m
-    simpa using congrArg (fun x ↦ x.val p) hf
-  · -- `f` is constant on the fibres of `φ`, since `p * p'⁻¹` comes from an `s` with `π s = 1`.
-    have key {p p' : P} (hp : φ p = φ p') : f.val p = f.val p' := by
-      obtain ⟨s, hs, hs'⟩ := hS (p * p'⁻¹) 1 (by
-        rw [map_mul, hp, ← map_mul, mul_inv_cancel, map_one, map_one])
-      simpa [hs, hs'] using f.property s p'
-    refine ⟨⟨fun m ↦ f.val (Function.surjInv hφ m), fun r m ↦ ?_⟩,
-      Subtype.ext (funext fun p ↦ key (Function.surjInv_eq hφ (φ p)))⟩
-    obtain ⟨p, hp⟩ := hφ (ι r)
-    obtain ⟨s, rfl, rfl⟩ := hS p r hp
-    exact (key (by simp [Function.surjInv_eq hφ, hp])).trans (f.property s _)
+  refine ⟨fun f f' hf ↦ Subtype.ext (LinearMap.funLeft_injective_of_surjective A V φ hφ
+    (congrArg Subtype.val hf)), fun f ↦ ?_⟩
+  -- `f` is constant on the fibres of `φ`, since `p * p'⁻¹` comes from an `s` with `π s = 1`.
+  have key : Function.FactorsThrough f.val φ := fun p p' hp ↦ by
+    obtain ⟨s, hs, hs'⟩ := hS (p * p'⁻¹) 1 (by
+      rw [map_mul, hp, ← map_mul, mul_inv_cancel, map_one, map_one])
+    simpa [hs, hs'] using f.property s p'
+  obtain ⟨g, hg⟩ := (Function.factorsThrough_iff f.val).mp key
+  refine ⟨⟨g, fun r m ↦ ?_⟩, Subtype.ext hg.symm⟩
+  obtain ⟨p, hp⟩ := hφ (ι r)
+  obtain ⟨s, rfl, rfl⟩ := hS p r hp
+  obtain ⟨q, rfl⟩ := hφ m
+  rw [← hp, ← map_mul]
+  change (g ∘ φ) (j s * q) = σ (π s) ((g ∘ φ) q)
+  rw [← hg]
+  exact f.property s q
 
 /-- **Coinduction commutes with restriction along a surjection.** If `φ : P →* M` is surjective and
 `S` is the fibre product of `P` and `R` over `M`, then the coinduction from `R` to `M`, restricted
