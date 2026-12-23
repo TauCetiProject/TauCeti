@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Trace.Defs
+import Mathlib.Data.Fintype.Order
 import Mathlib.FieldTheory.PurelyInseparable.Exponent
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
@@ -35,6 +36,8 @@ ring embeds in the product of the fraction fields of its quotients by the minima
 
 ## Main results
 
+* `MvPolynomial.exists_forall_totalDegree_coeff_le`: the coefficients of a polynomial over a
+  multivariate polynomial ring have bounded total degree.
 * `MvPolynomial.exists_totalDegree_le_algebraMap_eq_trace_mul`: the trace of a product of two
   integral elements of bounded degree is a polynomial of bounded total degree.
 * `MvPolynomial.fg_span_of_forall_exists_monic_of_isFractionRing`: finiteness in a finite extension
@@ -51,6 +54,13 @@ open scoped Polynomial
 namespace MvPolynomial
 
 variable {ι k F L B : Type*} [Field k]
+
+/-- The coefficients of a polynomial over a multivariate polynomial ring have bounded total
+degree. -/
+theorem exists_forall_totalDegree_coeff_le {σ R : Type*} [CommSemiring R]
+    (Q : (MvPolynomial σ R)[X]) : ∃ m, ∀ i, (Q.coeff i).totalDegree ≤ m := by
+  obtain ⟨m, hm⟩ := ((Finsupp.finite_range Q.coeff).image totalDegree).exists_le
+  exact ⟨m, fun i ↦ hm _ (Set.mem_image_of_mem _ (Set.mem_range_self i))⟩
 
 /-- If an element `x` of a finite extension of the fraction field `F` of `k[X]` is a root of a monic
 polynomial with coefficients of total degree at most `m`, then `x` divided by the `m`-th power of an
@@ -106,24 +116,15 @@ theorem exists_totalDegree_le_algebraMap_eq_trace_mul [Field F] [Algebra (MvPoly
       (isIntegral_integer_inv_pow_mul hv ht hR hRn hy) using 1
     rw [pow_add, map_mul]
     ring
-  have h := (Valuation.integer.integers v).mem_of_integral hxy
-  rw [← Algebra.smul_def, map_smul, ← hp, smul_eq_mul, Valuation.mem_integer_iff, map_mul, hv,
-    map_pow, map_inv₀, ht, inv_pow, ← exp_nsmul, mul_comm, ← div_eq_mul_inv,
-    div_le_one₀ (by simp)] at h
-  rw [← totalDegreeValuation_le_exp_iff]
-  simpa using h
-
-/-- The coefficients of finitely many polynomials over `k[X]` have bounded total degree. -/
-private theorem exists_forall_totalDegree_coeff_le {s : Type*} [Finite s]
-    (R : s → (MvPolynomial ι k)[X]) : ∃ n, ∀ j i, ((R j).coeff i).totalDegree ≤ n := by
-  have := Fintype.ofFinite s
-  refine ⟨Finset.univ.sup fun j ↦ (R j).support.sup fun i ↦ ((R j).coeff i).totalDegree,
-    fun j i ↦ ?_⟩
-  by_cases hi : i ∈ (R j).support
-  · exact (Finset.le_sup (f := fun i ↦ ((R j).coeff i).totalDegree) hi).trans
-      (Finset.le_sup (f := fun j ↦ (R j).support.sup fun i ↦ ((R j).coeff i).totalDegree)
-        (Finset.mem_univ j))
-  · simp [Polynomial.notMem_support_iff.1 hi]
+  have htr : Algebra.trace F L (algebraMap F L (t⁻¹ ^ (m + n)) * (x * y)) =
+      (t ^ (m + n))⁻¹ * algebraMap _ F p := by
+    rw [← Algebra.smul_def, map_smul, hp, smul_eq_mul, inv_pow]
+  have hle : v ((t ^ (m + n))⁻¹ * algebraMap _ F p) ≤ 1 := by
+    rw [← htr, ← Valuation.mem_integer_iff]
+    exact (Valuation.integer.integers v).mem_of_integral hxy
+  have hvt : v (t ^ (m + n)) = exp ((m + n : ℕ) : ℤ) := by simp [ht, ← exp_nsmul]
+  rw [map_mul, map_inv₀, hvt, inv_mul_le_one₀ exp_pos, hv] at hle
+  exact totalDegreeValuation_le_exp_iff.1 hle
 
 /-- The separable case of `fg_span_of_forall_exists_monic_of_isFractionRing`: the coordinates of the
 elements of `S` in the basis dual to an integral basis for the trace form are polynomials of bounded
@@ -141,7 +142,8 @@ private theorem fg_span_of_isSeparable [Finite ι] [Field F] [Algebra (MvPolynom
   have : IsScalarTower k F L := .to₁₃₄ k (MvPolynomial ι k) F L
   obtain ⟨s, b, hb⟩ := FiniteDimensional.exists_is_basis_integral (MvPolynomial ι k) F L
   choose R hR hRb using hb
-  obtain ⟨n, hn⟩ := exists_forall_totalDegree_coeff_le R
+  choose d hd using fun j ↦ exists_forall_totalDegree_coeff_le (R j)
+  obtain ⟨n, hn⟩ := Finite.exists_le d
   -- the coordinates `x ↦ tr (x * b j)`
   let Φ : L →ₗ[k] s → F :=
     LinearMap.pi fun j ↦ ((Algebra.traceForm F L).flip (b j)).restrictScalars k
@@ -163,7 +165,7 @@ private theorem fg_span_of_isSeparable [Finite ι] [Field F] [Algebra (MvPolynom
   intro x hx j _
   obtain ⟨Q, hQ, hQm, hQx⟩ := hS x hx
   obtain ⟨p, hp, hpt⟩ := exists_totalDegree_le_algebraMap_eq_trace_mul (F := F) hQ (hR j) hQm
-    (hn j) hQx (hRb j)
+    (fun i ↦ (hd j i).trans (hn j)) hQx (hRb j)
   exact ⟨p, (mem_restrictTotalDegree _ _ _).2 hp, hpt⟩
 
 /-- Let `k` be a perfect field and `L` a finite extension of the fraction field of `k[X]`, for

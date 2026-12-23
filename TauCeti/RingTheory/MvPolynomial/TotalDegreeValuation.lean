@@ -66,7 +66,7 @@ variable {σ R}
 /-- The total degree valuation of a nonzero polynomial is `exp` of its total degree. -/
 theorem totalDegreeValuation_of_ne_zero {p : MvPolynomial σ R} (hp : p ≠ 0) :
     totalDegreeValuation σ R p = exp (p.totalDegree : ℤ) := by
-  classical exact ite_eq_right hp
+  simp [totalDegreeValuation, hp]
 
 /-- The total degree valuation vanishes only at `0`. -/
 @[simp]

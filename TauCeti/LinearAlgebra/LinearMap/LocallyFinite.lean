@@ -158,8 +158,9 @@ theorem IsLocallyFinite.of_exact {g : M₁ →ₗ[R] M₂} {g' : M₂ →ₗ[R] 
 
 end Ring
 
-/-- For linear endomorphisms over a noetherian ring this is local finiteness for the zero ideal in
-the sense of `Module.End.IsLocallyFinite`. -/
+/-- Over a noetherian ring, a linear endomorphism `T` is locally finite for the zero ideal in the
+sense of `Module.End.IsLocallyFinite` exactly when it is locally finite in the sense of
+`LinearMap.IsLocallyFinite`. -/
 theorem _root_.Module.End.isLocallyFinite_bot_iff_linearMap {R M : Type*} [CommRing R]
     [IsNoetherianRing R] [AddCommGroup M] [Module R M] {T : Module.End R M} :
     T.IsLocallyFinite ⊥ ↔ LinearMap.IsLocallyFinite T := by

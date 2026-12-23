@@ -132,13 +132,10 @@ private theorem exists_monic_iterate {n : ℕ} {f : MvPolynomial (Fin n) Ω →�
     · obtain ⟨a, ha⟩ := hfA i
       simp [g, ha, ← IsScalarTower.algebraMap_apply A R B, hφA]
   obtain ⟨Q₀, hQ₀, hb⟩ := hg.to_isIntegral b
-  refine ⟨Q₀.support.sup fun i ↦ (Q₀.coeff i).totalDegree, fun j ↦ ?_⟩
+  obtain ⟨m, hm⟩ := exists_forall_totalDegree_coeff_le Q₀
+  refine ⟨m, fun j ↦ ?_⟩
   induction j with
-  | zero =>
-    refine ⟨Q₀, hQ₀, fun i ↦ ?_, hb⟩
-    by_cases hi : i ∈ Q₀.support
-    · exact Finset.le_sup (f := fun i ↦ (Q₀.coeff i).totalDegree) hi
-    · simp [Polynomial.notMem_support_iff.1 hi]
+  | zero => exact ⟨Q₀, hQ₀, hm, hb⟩
   | succ j ih =>
     obtain ⟨Q, hQ, hQm, hQb⟩ := ih
     refine ⟨Q.map (map σ), hQ.map _, fun i ↦ ?_, ?_⟩
@@ -216,8 +213,7 @@ private theorem isLocallyFinite_quotient [Algebra.IsPushout K Ω A R] [Algebra.E
   let ι : R' →ₐ[A] B' := Algebra.TensorProduct.map (IsScalarTower.toAlgHom A R B) (AlgHom.id A A')
   let : Algebra R' B' := ι.toRingHom.toAlgebra
   have hι (r : R) (a : A') : algebraMap R' B' (r ⊗ₜ a) = algebraMap R B r ⊗ₜ a := by
-    rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      Algebra.TensorProduct.map_tmul, IsScalarTower.coe_toAlgHom', AlgHom.id_apply]
+    simp [ι, R', B', A', RingHom.algebraMap_toAlgebra]
   have : IsScalarTower R R' B' :=
     IsScalarTower.of_algebraMap_eq (R := R) (S := R') (A := B') fun r ↦ (hι r 1).symm
   have : Algebra.IsPushout R B R' B' := Algebra.IsPushout.tensorProduct_tensorProduct A A' R B
@@ -365,13 +361,21 @@ private theorem exists_fg_of_mem [Algebra.IsPushout K Ω A R] [PerfectField K] [
   have : Algebra.FiniteType K A₁ := ⟨(Subalgebra.fg_top _).2 hA₁⟩
   let φ₁ : B₁ →ₐ[A₁] B₁ := ((φ.restrictScalars A₁).comp (B₁.val.restrictScalars A₁)).codRestrict
     (B₁.restrictScalars A₁) fun x ↦ hφ x x.property
-  let F₁ : B₁ →ₛₗ[σ] B₁ := F.restrict (p := (Subalgebra.toSubmodule B₁).restrictScalars Ω)
-    (q := (Subalgebra.toSubmodule B₁).restrictScalars Ω) fun x hx ↦ (hF x).symm ▸ hφ x hx
+  -- `W₁` is `B₁` as an `Ω`-subspace; both have the same underlying type
+  let W₁ : Submodule Ω B := (Subalgebra.toSubmodule B₁).restrictScalars Ω
+  have hW₁ (x : B) : x ∈ W₁ ↔ x ∈ B₁ := by simp [W₁]
+  have hFW₁ : ∀ x ∈ W₁, F x ∈ W₁ := fun x hx ↦ by
+    rw [hW₁, hF]
+    exact hφ x ((hW₁ x).1 hx)
+  let F₁ : B₁ →ₛₗ[σ] B₁ := F.restrict hFW₁
+  have hφ₁ (x : B₁) : (φ₁ x : B) = φ x := AlgHom.coe_codRestrict _ _ _ x
+  have hF₁ (x : B₁) : (F₁ x : B) = F x := LinearMap.coe_restrict_apply hFW₁ x
   obtain ⟨W, hW, hWF, hbW⟩ := LinearMap.isLocallyFinite_iff.1
-    (isLocallyFinite_of_finiteType K A₁ R₁ F₁ φ₁ fun x ↦ Subtype.ext (hF x)) ⟨b, hb⟩
+    (isLocallyFinite_of_finiteType K A₁ R₁ F₁ φ₁ fun x ↦ Subtype.ext <| by
+      rw [hF₁, hφ₁, hF]) ⟨b, hb⟩
   refine ⟨W.map (B₁.val.toLinearMap.restrictScalars Ω), hW.map _, ?_, ⟨_, hbW, rfl⟩⟩
   rintro _ ⟨x, hx, rfl⟩
-  exact ⟨F₁ x, hWF hx, rfl⟩
+  exact ⟨F₁ x, hWF hx, hF₁ x⟩
 
 variable (K A R) in
 /-- **Partial Frobenius endomorphisms are locally finite.** Let `K` and `Ω` be perfect fields, `A` a

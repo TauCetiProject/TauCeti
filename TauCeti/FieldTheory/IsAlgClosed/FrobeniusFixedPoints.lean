@@ -43,6 +43,12 @@ nonlinear. The proof has two steps.
   `F w = w + ∑ cᵢ vᵢ` with `vᵢ` fixed, and solving the Artin–Schreier equations
   `sᵢ ^ q - sᵢ = -cᵢ` makes `w + ∑ sᵢ vᵢ` fixed, a contradiction.
 
+The fixed vectors also span when `V` has any dimension, if `F` is injective and *locally finite*:
+every vector then lies in a finite-dimensional `F`-stable subspace, to which Lang's lemma applies.
+If `K` is a finite subfield of `k` with `q` elements, the fixed vectors form a `K`-subspace `W` of
+`V`, and `V` is the base change `k ⊗[K] W`. In this form the result gives Drinfeld's lemma for
+finite étale covers of `X × Spec k`, in `TauCeti.RingTheory.Etale.PartialFrobenius.Descent`.
+
 This is the residue-field step of the Dieudonné–Manin classification: over `k⟦π⟧` with the
 coefficientwise Frobenius, an invertible matrix `A` is likewise `B σ(B)⁻¹`, by lifting the
 solution modulo `π` through successive approximation, so that unit-root Frobenius modules are
@@ -222,13 +228,15 @@ theorem IsLocallyFinite.span_fixedPoints_eq_top_of_injective_iterateFrobenius
   obtain ⟨W, hW, hWF, hv⟩ := isLocallyFinite_iff.1 hloc v
   have : FiniteDimensional k W := Module.Finite.iff_fg.2 hW
   let F' : W →ₛₗ[_root_.iterateFrobenius k p f] W := F.restrict hWF
-  have hF' : Injective F' := fun x y h ↦ Subtype.ext (hF congr(($h : V)))
+  have hF'_apply (x : W) : (F' x : V) = F x := coe_restrict_apply hWF x
+  have hF' : Injective F' := fun x y h ↦ Subtype.ext <| hF <| by
+    rw [← hF'_apply, ← hF'_apply, h]
   have h := LinearMap.span_fixedPoints_eq_top_of_injective_iterateFrobenius hf hF'
   have hle : (span k (fixedPoints F')).map W.subtype ≤ span k (fixedPoints F) := by
     rw [map_span]
     refine span_mono ?_
     rintro _ ⟨x, hx, rfl⟩
-    exact congr(($hx : V))
+    rw [mem_fixedPoints, IsFixedPt, subtype_apply, ← hF'_apply, hx.eq]
   exact hle (h ▸ mem_map_of_mem (f := W.subtype) (r := ⟨v, hv⟩) mem_top)
 
 /-- **Lang's lemma.** Over an algebraically closed field `k` of characteristic `p`, a
