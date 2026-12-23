@@ -19,11 +19,11 @@ import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
 /-!
 # Degree of principal cycles
 
-`Scheme.Hom.map_height_div_functionFieldMap`: along a finite dominant morphism `g : X ⟶ Y` of
-integral schemes over a field, `g_* div(g^* r) = [K(X) : K(Y)] div r`. This is the case of a
-pulled-back function of `Scheme.Hom.map_height_div_eq_div_norm`, whose norm is
-`r ^ [K(X) : K(Y)]`. It reduces `AlgebraicCycle.degree_div` to the Weil divisor case on the
-normalization.
+`Scheme.Hom.map_height_div_functionFieldMap`: along a proper dominant morphism `g : X ⟶ Y` of
+integral schemes of the same dimension over a field, `g_* div(g^* r) = [K(X) : K(Y)] div r`. This is
+the case of a pulled-back function of `Scheme.Hom.map_height_div_eq_div_norm`, whose norm is
+`r ^ [K(X) : K(Y)]`. For the finite morphism from the normalization, it reduces
+`AlgebraicCycle.degree_div` to the Weil divisor case.
 
 ## References
 
@@ -43,13 +43,14 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 open TauCeti.AlgebraicGeometry.AlgebraicCycle (div)
 variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
-  (g : X ⟶ Y) [IsFinite g] [IsDominant g]
+  (g : X ⟶ Y) [IsProper g] [IsDominant g]
 
-/-- For a finite dominant map of integral schemes over a field, pushing forward the principal
-cycle of the image of a rational function under the function-field map multiplies its principal
-cycle by the function-field degree (Fulton, Proposition 1.4(b)). -/
+/-- For a proper dominant map of integral schemes of the same dimension over a field, pushing
+forward the principal cycle of the image of a rational function under the function-field map
+multiplies its principal cycle by the function-field degree (Fulton, Proposition 1.4(b)). -/
 lemma map_height_div_functionFieldMap (k : Type u) [Field k] [Y.Over (Spec (.of k))]
-    [LocallyOfFiniteType (Y ↘ Spec (.of k))] (r : Y.functionFieldˣ) :
+    [LocallyOfFiniteType (Y ↘ Spec (.of k))]
+    (hdim : topologicalKrullDim X = topologicalKrullDim Y) (r : Y.functionFieldˣ) :
     _root_.AlgebraicGeometry.AlgebraicCycle.map g height height
       (@div X _ (LocallyOfFiniteType.isLocallyNoetherian (g ≫ Y ↘ Spec (.of k)))
         (Units.map g.functionFieldMap.hom.toMonoidHom r)) =
@@ -60,8 +61,6 @@ lemma map_height_div_functionFieldMap (k : Type u) [Field k] [Y.Over (Spec (.of 
   have : g.IsOver (Spec (.of k)) := ⟨rfl⟩
   have : LocallyOfFiniteType (X ↘ Spec (.of k)) :=
     inferInstanceAs (LocallyOfFiniteType (g ≫ Y ↘ Spec (.of k)))
-  have hdim : topologicalKrullDim X = topologicalKrullDim Y := by
-    exact g.topologicalKrullDim_eq_of_isClosedMap_of_surjective g.isClosedMap
   -- The norm of a function pulled back from `K(Y)` is its power to the degree `[K(X) : K(Y)]`.
   have hnorm : Units.map (Algebra.norm Y.functionField)
       (Units.map g.functionFieldMap.hom.toMonoidHom r) = r ^ g.toRationalMap.topologicalDegree := by
@@ -100,7 +99,8 @@ lemma AlgebraicCycle.degree_div (k : Type u) [Field k] {X : Scheme.{u}} [X.Over 
   have : IsRegular Y := Scheme.IsCurveOver.isRegular_normalization k
   have : IsNoetherian Y := _root_.AlgebraicGeometry.Scheme.IsCurveOver.isNoetherian k Y
   have hdeg := IsModification.topologicalDegree_toRationalMap ν
-  have hr := ν.map_height_div_functionFieldMap k r
+  have hr := ν.map_height_div_functionFieldMap k
+    (ν.topologicalKrullDim_eq_of_isClosedMap_of_surjective ν.isClosedMap) r
   rw [hdeg, one_nsmul] at hr
   rw [← hr, degree_map_height k ν, ← AlgebraicCycle.toAlgebraicCycle_principalDivisor,
     SchemeWeilDivisor.degree_toAlgebraicCycle]

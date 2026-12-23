@@ -136,8 +136,7 @@ private lemma map_height_pullbackCartierFamily (v : X) :
   rw [← AlgebraicCycle.map_height_comp_of_isClosedImmersion]
   refine hcomp.trans ?_
   rw [pullbackCartierFamily, Scheme.CartierDivisor.map_height_toAlgebraicCycle_pullback κ, hdeg]
-  exact map_nsmul (AddMonoidHom.mk' (AlgebraicCycle.map (R := ℤ) j height height)
-    (AlgebraicCycle.map_add _ _ _)) _ _
+  exact AlgebraicCycle.map_nsmul j height height _ _
 
 omit [X.Over (Spec (.of κ))] [LocallyOfFiniteType (X ↘ Spec (.of κ))]
     [f.IsOver (Spec (.of κ))] in
@@ -165,15 +164,11 @@ theorem map_height_cartierIntersection_pullbackCartierFamily (α : AlgebraicCycl
   have hsum : cartierIntersection (pullbackCartierFamily f E) α =
       Function.locallyFinsupp.locallyFiniteSum (fun v ↦ α v • c v) hc := by
     ext x
-    rw [cartierIntersection_apply, Function.locallyFinsupp.locallyFiniteSum_apply]
-    rfl
+    simp only [cartierIntersection_apply, Function.locallyFinsupp.locallyFiniteSum_apply, c,
+      Function.locallyFinsuppWithin.coe_zsmul, Pi.smul_apply]
   have hv (v : X) (y : Y) : AlgebraicCycle.map f height height (α v • c v) y =
       α v * f.residueDegree v * e (f v) y := by
-    have h : AlgebraicCycle.map f height height (α v • c v) =
-        α v • AlgebraicCycle.map f height height (c v) :=
-      map_zsmul (AddMonoidHom.mk' (AlgebraicCycle.map (R := ℤ) f height height)
-        (AlgebraicCycle.map_add _ _ _)) _ _
-    rw [h, map_height_pullbackCartierFamily f E κ v]
+    rw [AlgebraicCycle.map_zsmul, map_height_pullbackCartierFamily f E κ v]
     simp [e, mul_assoc]
   ext y
   have hfin := Function.locallyFinsupp.finite_support_apply _

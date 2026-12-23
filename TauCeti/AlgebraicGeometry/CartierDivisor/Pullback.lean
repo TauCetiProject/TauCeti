@@ -30,8 +30,8 @@ along `f` of every line bundle on `X` by local equations.
 
 * `Scheme.CartierDivisor.pullback`: the pullback `f^* D`;
 * `Scheme.CartierDivisor.isLocalEquationAt_pullback`: its local equations;
-* `Scheme.CartierDivisor.pullback_add` and `Scheme.CartierDivisor.pullback_comp`: pullback is
-  additive and functorial;
+* `Scheme.CartierDivisor.pullback_add`, `Scheme.CartierDivisor.pullback_id` and
+  `Scheme.CartierDivisor.pullback_comp`: pullback is additive and functorial;
 * `Scheme.CartierDivisor.toLineBundleClass_pullback`: `𝒪_Y(f^* D) ≅ f^* 𝒪_X(D)`;
 * `Scheme.CartierDivisor.isLocalEquationAt_one_of_isDominant` and
   `Scheme.CartierDivisor.isLocalEquationAt_pullback_of_isDominant`: along a dominant morphism every
@@ -60,8 +60,16 @@ variable (f : Y ⟶ X)
 
 /-- The map from the units of the local ring at the image of the generic point of `Y` to the nonzero
 rational functions on `Y`. -/
-abbrev pullbackUnit : (X.presheaf.stalk (f (genericPoint Y)))ˣ →* Y.functionFieldˣ :=
+def pullbackUnit : (X.presheaf.stalk (f (genericPoint Y)))ˣ →* Y.functionFieldˣ :=
   Units.map (f.stalkMap (genericPoint Y)).hom.toMonoidHom
+
+omit [IsIntegral X] in
+/-- As a rational function on `Y`, `pullbackUnit f a` is the image of `a` under the map of
+stalks. -/
+@[simp]
+theorem coe_pullbackUnit (a : (X.presheaf.stalk (f (genericPoint Y)))ˣ) :
+    (pullbackUnit f a : Y.functionField) = f.stalkMap (genericPoint Y) a :=
+  (rfl)
 
 /-- The map from the units of the local ring at `x` to the nonzero rational functions on `X`. -/
 private abbrev toFF (x : X) : (X.presheaf.stalk x)ˣ →* X.functionFieldˣ :=
@@ -90,7 +98,7 @@ private theorem rationalUnitClass_pullbackUnit_eq {U : X.Opens} (hU : f (generic
     exact congrArg Units.val hr
   have h' := congrArg (f.stalkMap (genericPoint Y)) hab
   rw [map_mul, Scheme.Hom.germ_stalkMap_apply] at h'
-  rw [regularUnitToFunctionField_apply]
+  rw [regularUnitToFunctionField_apply, Units.val_mul, coe_pullbackUnit, coe_pullbackUnit]
   exact h'
 
 variable (f)
@@ -250,11 +258,13 @@ theorem pullback_comp {Z : Scheme.{u}} [IsIntegral Z] (g : Z ⟶ Y)
     have hc : Units.map (algebraMap (Y.presheaf.stalk (g (genericPoint Z)))
         Y.functionField).toMonoidHom c = pullbackUnit f b := by
       ext
+      rw [coe_pullbackUnit]
       exact (Scheme.Hom.stalkSpecializes_stalkMap_apply f _ _ (genericPoint_specializes _) _).symm
     refine ⟨pullbackUnit (g ≫ f) a, ?_, isLocalEquationAt_pullback h ha⟩
     convert isLocalEquationAt_pullback hg (a := c)
       (hc ▸ isLocalEquationAt_pullback hD (y := g z) (hb ▸ ha)) using 1
     ext
+    rw [coe_pullbackUnit, coe_pullbackUnit]
     exact congrArg (fun φ ↦ φ.hom a.val) (Scheme.Hom.stalkMap_comp g f (genericPoint Z))
 
 /-! ### Dominant morphisms -/
@@ -278,10 +288,21 @@ theorem isLocalEquationAt_pullback_of_isDominant (hD : D.IsLocalEquationAt (f (g
     (hg.of_specializes ((genericPoint_specializes y).map f.continuous)).exists_unit_eq hD
   convert isLocalEquationAt_pullback hD hg using 1
   ext
-  simp only [Units.coe_map, RingHom.coe_toMonoidHom]
+  simp only [Units.coe_map, RingHom.coe_toMonoidHom, coe_pullbackUnit]
   rw [Scheme.Hom.functionFieldMap_algebraMap_stalk]
   simp only [RingHom.algebraMap_toAlgebra, TopCat.Presheaf.stalkSpecializes_refl,
     CommRingCat.id_apply]
+
+/-- Pulling back a Cartier divisor along the identity does nothing. -/
+@[simp]
+theorem pullback_id (D : CartierDivisor X)
+    (h : D.IsLocalEquationAt ((𝟙 X : X ⟶ X) (genericPoint X)) 1) : D.pullback (𝟙 X) h = D :=
+  eq_of_forall_exists_isLocalEquationAt fun x ↦ by
+    obtain ⟨g, hg⟩ := D.exists_isLocalEquationAt x
+    refine ⟨g, ?_, hg⟩
+    convert isLocalEquationAt_pullback_of_isDominant h (y := x) (g := g) hg using 1
+    ext
+    simp [Scheme.Hom.functionFieldMap_id]
 
 /-- The pullback of the principal divisor of `g` along a dominant morphism `f` is the principal
 divisor of `f^* g`. -/
@@ -362,8 +383,7 @@ private theorem exists_isPullbackSection {U : X.Opens} (s : Γ(D.sheaf, U)) :
       refine ⟨f.stalkMap y c, ?_⟩
       rw [LinearEquiv.apply_symm_apply]
       refine (Scheme.Hom.stalkSpecializes_stalkMap_apply f _ _ hspec c).symm.trans ?_
-      rw [hc', map_mul]
-      rfl
+      rw [hc', map_mul, coe_pullbackUnit]
     · rw [sheafι_app_sectionMk, LinearEquiv.apply_symm_apply,
         FaithfulSMul.algebraMap_injective _ X.functionField (ha.trans hb.symm)]
   · exact ⟨0, fun h ↦ (hU h).elim⟩
@@ -469,10 +489,7 @@ private theorem epi_pullbackSheafHom : Epi (pullbackSheafHom hD) := by
   rw [Scheme.Modules.Hom.app_smul, map_smul, Scheme.Modules.Hom.naturality_apply,
     rationalFunctionsEquiv_map, pullbackSheafHom_app_pullbackSections, hsec, Algebra.smul_def,
     RingHom.algebraMap_toAlgebra, hr, mul_right_comm]
-  have h1 : (pullbackUnit f a : Y.functionField) * f.stalkMap (genericPoint Y) b = 1 :=
-    (map_mul (f.stalkMap (genericPoint Y)).hom _ b).symm.trans
-      ((congrArg _ hab).trans (map_one _))
-  rw [h1, one_mul]
+  rw [coe_pullbackUnit, ← map_mul, hab, map_one, one_mul]
 
 /-- **The line bundle of the pullback of a Cartier divisor** is the pullback of its line bundle:
 `𝒪_Y(f^* D) ≅ f^* 𝒪_X(D)`. -/
