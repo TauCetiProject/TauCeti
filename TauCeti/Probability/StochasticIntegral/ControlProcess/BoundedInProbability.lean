@@ -30,7 +30,7 @@ of `A` or `X` is needed.
 ## Main statements
 
 * `ContinuousLinearMap.IsControlProcess.measure_le_eNorm_integral_le`: if every `X t` is
-  almost everywhere strongly measurable, then for `‖V‖ ≤ c` and `0 < r < ∞`,
+  almost everywhere strongly measurable, then for `‖V‖ ≤ c` and `r ≠ 0`,
   `P(r ≤ ‖(V ●[B] X)_t‖) ≤ P(k ≤ A_t) + c² k² P(Ω) / r²`.
 * `ContinuousLinearMap.IsControlProcess.isBoundedInProbabilityAlong_integral`: if every
   `X t` is almost everywhere strongly measurable and `P` is finite, the elementary integrals at time
@@ -70,13 +70,15 @@ namespace IsControlProcess
 
 /-- **Tail estimate for elementary integrals.** Let `A` be a control process of `X`, let every `X t`
 be almost everywhere strongly measurable, and let `V` be a simple process with `‖V‖ ≤ c`. For every
-level `k` of `A` and every threshold `r` with `0 < r < ∞`,
+level `k` of `A` and every threshold `r ≠ 0` in `[0, ∞]`,
 `P(r ≤ ‖(V ●[B] X)_t‖) ≤ P(k ≤ A_t) + c² k² P(Ω) / r²`. -/
 theorem measure_le_eNorm_integral_le (hA : B.IsControlProcess X A 𝓕 P)
     (hX : ∀ t, AEStronglyMeasurable (X t) P) (V : SimpleProcess E 𝓕) {c : ℝ≥0∞}
-    (hV : ∀ᵐ ω ∂P, ∀ s, ‖V s ω‖ₑ ≤ c) (t : ι) (k : ℝ) {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ∞) :
+    (hV : ∀ᵐ ω ∂P, ∀ s, ‖V s ω‖ₑ ≤ c) (t : ι) (k : ℝ) {r : ℝ≥0∞} (hr : r ≠ 0) :
     P {ω | r ≤ ‖(V ●[B] X) t ω‖ₑ} ≤
       P {ω | k ≤ A t ω} + c ^ 2 * ENNReal.ofReal k ^ 2 * P univ / r ^ 2 := by
+  rcases eq_or_ne r ∞ with rfl | hr'
+  · simp
   let σ : Ω → WithTop ι := fun ω ↦ Function.hittingAfter (A · ω) (Ici k) ⊥
   have hA_rc (ω : Ω) (s : ι) : ContinuousWithinAt (A · ω) (Ici s) s :=
     isRightContinuous_iff_continuousWithinAt_Ici.1 (hA.isRightContinuous ω) s
@@ -154,7 +156,7 @@ theorem isBoundedInProbabilityAlong_integral [IsFiniteMeasure P]
         hA.measure_le_eNorm_integral_le hX V.val
           (ae_of_all _ fun ω s ↦ (ofReal_norm _).symm.trans_le
             (ENNReal.ofReal_le_ofReal (V.property s ω)))
-          t (k + 1) (ENNReal.ofReal_pos.2 (zero_lt_one.trans_le hR)).ne' ENNReal.ofReal_ne_top
+          t (k + 1) (ENNReal.ofReal_pos.2 (zero_lt_one.trans_le hR)).ne'
     _ ≤ ENNReal.ofReal (ε / 2) + ENNReal.ofReal (ε / 2) := add_le_add hk' hDR
     _ = ENNReal.ofReal ε := by
         rw [← ENNReal.ofReal_add (half_pos hε).le (half_pos hε).le, add_halves]

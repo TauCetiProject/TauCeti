@@ -49,12 +49,14 @@ tool with which the stochastic integral is extended from simple to predictable p
 * `ContinuousLinearMap.IsControlProcess.smul`, `neg`, `add`, `sub`: control processes of linear
   combinations. For sums and differences, one of the integrators must have almost surely
   right-continuous paths and almost everywhere strongly measurable values.
-* `ContinuousLinearMap.IsControlProcess.of_ae_exists_norm_integral_le`: a comparison of
-  elementary integrals along the paths transfers control processes from one integrator to another.
-  It gives the dependence on the increments only (`IsControlProcess.congr`), the stability under
-  stopping at any random time (`IsControlProcess.stoppedProcess`, `IsControlProcess.stopIndicator`)
-  and under linear maps (`IsControlProcess.comp_of_intertwining`,
-  `IsControlProcess.continuousLinearMap_comp`).
+* `ContinuousLinearMap.IsControlProcess.of_ae_exists_norm_integral_le_mul`: a comparison of
+  elementary integrals along the paths, up to a factor `c`, transfers control processes from one
+  integrator to another, with the factor `c`. The case `c = 1`,
+  `IsControlProcess.of_ae_exists_norm_integral_le`, gives the dependence on the increments only
+  (`IsControlProcess.congr`) and the stability under stopping at any random time
+  (`IsControlProcess.stoppedProcess`, `IsControlProcess.stopIndicator`).
+* `ContinuousLinearMap.IsControlProcess.comp_of_intertwining`, `continuousLinearMap_comp`: control
+  processes of the images of an integrator by continuous linear maps.
 * `MeasureTheory.Adapted.isControlProcess_one_add_of_lintegral_iSup_le`: for an adapted process `A`
   with nonnegative, nondecreasing and right-continuous paths, a maximal inequality without the
   factor `A_{τ-}` makes `1 + A` a control process.
@@ -73,7 +75,7 @@ Degenne: files `ControlProcess.lean`, `ControlMeasure.lean` and `Stopping.lean` 
 `BrownianMotion/Integral/`, and `SemimartingaleControl.lean`, `SquareIntegrable.lean` and
 `MartingaleControl.lean` of `BrownianMotion/SemimartingaleIntegral/`. Here the stability under
 stopping, indistinguishability and linear maps is derived from the common criterion
-`IsControlProcess.of_ae_exists_norm_integral_le`, and the control process of a sum from the
+`IsControlProcess.of_ae_exists_norm_integral_le_mul`, and the control process of a sum from the
 superadditivity of the squared control seminorm.
 -/
 
@@ -270,27 +272,49 @@ theorem mono (hA : B.IsControlProcess X A 𝓕 P) (hA'_adapted : Adapted 𝓕 A'
   lintegral_iSup_le V _ hτ := (hA.lintegral_iSup_le V hτ).trans <|
     Measure.controlNormSq_le_of_le (ae_of_all _ fun ω t ↦ h_le t ω) (ae_of_all _ h_meas) V
 
-/-- **Transfer of control processes.** If the elementary integrals of every simple process against
-`Y` are bounded, along almost every path, by values of its elementary integrals against `X` at
-earlier times, then a control process of `X` is a control process of `Y`. The two integrators may
-have different values and be paired by different bilinear maps. -/
+/-- **Transfer of control processes.** Let `c ≥ 0`. If the elementary integrals of every simple
+process against `Y` are bounded, along almost every path, by `c` times values of its elementary
+integrals against `X` at earlier or equal times, and `A` is a control process of `X`, then `c A` is
+a control process of `Y`. The two integrators may have different values and be paired by different
+bilinear maps. -/
+theorem of_ae_exists_norm_integral_le_mul {B' : E →L[ℝ] F' →L[ℝ] G'} {Y : ι → Ω → F'}
+    (hA : B.IsControlProcess X A 𝓕 P) {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ V : SimpleProcess E 𝓕, ∀ᵐ ω ∂P, ∀ t, ∃ s ≤ t,
+      ‖(V ●[B'] Y) t ω‖ ≤ c * ‖(V ●[B] X) s ω‖) :
+    B'.IsControlProcess Y (fun t ω ↦ c * A t ω) 𝓕 P where
+  adapted t := (hA.adapted t).const_mul c
+  nonneg t ω := mul_nonneg hc (hA.nonneg t ω)
+  monotone ω := (hA.monotone ω).const_mul hc
+  isRightContinuous ω := (hA.isRightContinuous ω).const_smul c
+  lintegral_iSup_le V τ hτ := by
+    rw [Measure.controlNormSq_const_mul hc]
+    refine le_trans ?_ (mul_le_mul_right (hA.lintegral_iSup_le V hτ) _)
+    rw [← lintegral_const_mul' _ _ (by simp)]
+    refine lintegral_mono_ae ?_
+    filter_upwards [h V] with ω hω
+    refine iSup₂_le fun t ht ↦ ?_
+    obtain ⟨s, hst, hs⟩ := hω t
+    calc ‖(V ●[B'] Y) t ω‖ₑ ^ 2
+        ≤ (ENNReal.ofReal c * ‖(V ●[B] X) s ω‖ₑ) ^ 2 := by
+          gcongr
+          rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul hc]
+          exact ENNReal.ofReal_le_ofReal hs
+      _ ≤ _ := by
+          rw [mul_pow]
+          gcongr
+          exact le_iSup₂_of_le s ((WithTop.coe_le_coe.2 hst).trans_lt ht) le_rfl
+
+/-- The case `c = 1` of `of_ae_exists_norm_integral_le_mul`: if the elementary integrals of every
+simple process against `Y` are bounded, along almost every path, by values of its elementary
+integrals against `X` at earlier or equal times, then a control process of `X` is a control process
+of `Y`. -/
 theorem of_ae_exists_norm_integral_le {B' : E →L[ℝ] F' →L[ℝ] G'} {Y : ι → Ω → F'}
     (hA : B.IsControlProcess X A 𝓕 P)
     (h : ∀ V : SimpleProcess E 𝓕, ∀ᵐ ω ∂P, ∀ t, ∃ s ≤ t,
       ‖(V ●[B'] Y) t ω‖ ≤ ‖(V ●[B] X) s ω‖) :
-    B'.IsControlProcess Y A 𝓕 P where
-  adapted := hA.adapted
-  nonneg := hA.nonneg
-  monotone := hA.monotone
-  isRightContinuous := hA.isRightContinuous
-  lintegral_iSup_le V τ hτ := by
-    refine (lintegral_mono_ae ?_).trans (hA.lintegral_iSup_le V hτ)
-    filter_upwards [h V] with ω hω
-    refine iSup₂_le fun t ht ↦ ?_
-    obtain ⟨s, hst, hs⟩ := hω t
-    refine le_iSup₂_of_le s ((WithTop.coe_le_coe.2 hst).trans_lt ht) ?_
-    gcongr
-    exact eNorm_le_iff_norm_le.2 hs
+    B'.IsControlProcess Y A 𝓕 P := by
+  simpa only [one_mul] using
+    hA.of_ae_exists_norm_integral_le_mul zero_le_one (by simpa only [one_mul] using h)
 
 /-! ### Increments, stopping and linear maps -/
 
@@ -319,17 +343,20 @@ theorem stopIndicator (hA : B.IsControlProcess X A 𝓕 P) (τ : Ω → WithTop 
       split_ifs <;> simp⟩
 
 /-- **Images by linear maps.** Let `L : F →L[ℝ] F'` and `M : G →L[ℝ] G'` intertwine `B` and `B'`,
-with `‖M‖ ≤ 1`. A control process of `X` for `B` is a control process of `L ∘ X` for `B'`. With
-`M` the identity, this compares integrals against `L ∘ X` for `B'` with integrals against `X`
-for `(e, x) ↦ B' e (L x)`. -/
+with `‖M‖ ≤ c`. If `A` is a control process of `X` for `B`, then `c A` is a control process of
+`L ∘ X` for `B'`. In particular this holds for `c = ‖M‖`. With `M` the identity and `c = 1`, this
+compares integrals against `L ∘ X` for `B'` with integrals against `X` for
+`(e, x) ↦ B' e (L x)`. -/
 theorem comp_of_intertwining {B' : E →L[ℝ] F' →L[ℝ] G'} (hA : B.IsControlProcess X A 𝓕 P)
-    (L : F →L[ℝ] F') (M : G →L[ℝ] G') (hM : ‖M‖ ≤ 1) (h : ∀ e x, B' e (L x) = M (B e x)) :
-    B'.IsControlProcess (fun t ω ↦ L (X t ω)) A 𝓕 P :=
-  hA.of_ae_exists_norm_integral_le fun V ↦ ae_of_all _ fun ω t ↦ ⟨t, le_rfl, by
+    (L : F →L[ℝ] F') (M : G →L[ℝ] G') {c : ℝ} (hM : ‖M‖ ≤ c)
+    (h : ∀ e x, B' e (L x) = M (B e x)) :
+    B'.IsControlProcess (fun t ω ↦ L (X t ω)) (fun t ω ↦ c * A t ω) 𝓕 P :=
+  hA.of_ae_exists_norm_integral_le_mul ((norm_nonneg M).trans hM) fun V ↦
+    ae_of_all _ fun ω t ↦ ⟨t, le_rfl, by
     have : (V ●[B'] fun t ω ↦ L (X t ω)) t ω = M ((V ●[B] X) t ω) := by
       simp only [SimpleProcess.integral_apply, ← map_sub, h, map_sum]
     rw [this]
-    simpa using M.le_of_opNorm_le hM ((V ●[B] X) t ω)⟩
+    exact M.le_of_opNorm_le hM _⟩
 
 /-- A control process of `X` for the real integrands is a control process of `L ∘ X` for the real
 integrands, for every continuous linear map `L` of norm at most `1`. -/
@@ -337,8 +364,8 @@ theorem continuousLinearMap_comp
     (hA : IsControlProcess (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F) X A 𝓕 P)
     (L : F →L[ℝ] F') (hL : ‖L‖ ≤ 1) :
     IsControlProcess (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] F' →L[ℝ] F')
-      (fun t ω ↦ L (X t ω)) A 𝓕 P :=
-  hA.comp_of_intertwining L L hL fun e x ↦ by simp
+      (fun t ω ↦ L (X t ω)) A 𝓕 P := by
+  simpa only [one_mul] using hA.comp_of_intertwining L L hL fun e x ↦ by simp
 
 /-! ### Algebra -/
 
@@ -362,18 +389,9 @@ theorem add_const (hA : B.IsControlProcess X A 𝓕 P) {c : ℝ} (hc : 0 ≤ c) 
 
 /-- If `A` is a control process for `X`, then `|c| A` is a control process for `c • X`. -/
 theorem smul (hA : B.IsControlProcess X A 𝓕 P) (c : ℝ) :
-    B.IsControlProcess (c • X) (fun t ω ↦ |c| * A t ω) 𝓕 P where
-  adapted t := (hA.adapted t).const_mul _
-  nonneg t ω := mul_nonneg (abs_nonneg c) (hA.nonneg t ω)
-  monotone ω := (hA.monotone ω).const_mul (abs_nonneg c)
-  isRightContinuous ω := (hA.isRightContinuous ω).const_smul |c|
-  lintegral_iSup_le V τ hτ := by
-    have hc : ‖c‖ₑ ^ 2 = ENNReal.ofReal |c| ^ 2 := by rw [Real.eNorm_eq_ofReal_abs]
-    simp_rw [Measure.controlNormSq_const_mul (abs_nonneg c), SimpleProcess.integral_smul_right,
-      Pi.smul_apply, eNorm_smul, mul_pow, ← ENNReal.mul_iSup, hc]
-    rw [lintegral_const_mul' _ _ (by simp)]
-    gcongr
-    exact hA.lintegral_iSup_le V hτ
+    B.IsControlProcess (c • X) (fun t ω ↦ |c| * A t ω) 𝓕 P :=
+  hA.of_ae_exists_norm_integral_le_mul (abs_nonneg c) fun V ↦ ae_of_all _ fun ω t ↦
+    ⟨t, le_rfl, by simp [SimpleProcess.integral_smul_right, norm_smul]⟩
 
 /-- If `A` is a control process for `X`, it is a control process for `-X`. -/
 theorem neg (hA : B.IsControlProcess X A 𝓕 P) : B.IsControlProcess (-X) A 𝓕 P := by
@@ -466,7 +484,7 @@ theorem add (hX₁_rc : ∀ᵐ ω ∂P, IsRightContinuous (X₁ · ω))
     calc ∫⁻ ω, S (X₁ + X₂) ω ∂P
         ≤ ∫⁻ ω, 2 * S X₁ ω + 2 * S X₂ ω ∂P := lintegral_mono h_sup
       _ = 2 * ∫⁻ ω, S X₁ ω ∂P + 2 * ∫⁻ ω, S X₂ ω ∂P := by
-        rw [lintegral_add_left' ((V.aemeasurable_iSup_eNorm_integral_sq_lt hX₁ hX₁_rc hτ).const_mul
+        rw [lintegral_add_left' ((V.aemeasurable_iSup_lt_eNorm_integral_sq hX₁ hX₁_rc hτ).const_mul
           2), lintegral_const_mul' _ _ (by simp), lintegral_const_mul' _ _ (by simp)]
       _ ≤ 2 * P.controlNormSq A₁ τ V + 2 * P.controlNormSq A₂ τ V := by
         gcongr
