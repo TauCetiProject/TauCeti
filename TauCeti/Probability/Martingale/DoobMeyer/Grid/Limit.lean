@@ -106,9 +106,6 @@ theorem exists_stdSimplex_ae_tendsto_predictablePart [Nonempty ι] (hD : IsClass
     exact ge_of_tendsto' hω fun n ↦ Finset.sum_nonneg fun m _ ↦
       smul_nonneg ((η n).nonneg m) (hpos m)
   · intro t j hj
-    have htT : t ≤ T := by
-      obtain ⟨m, hm, rfl⟩ := hj.exists
-      exact hgN m ▸ hg m hm
     -- on the grid, the compensator is the process minus a closed martingale
     have hAt (m : ℕ) (hm : j m ≤ N m ∧ g m (j m) = t) :
         A m (j m) =ᵐ[P] X t - (P[X T | ℱ t] - P[A m (N m) | ℱ t]) := by
