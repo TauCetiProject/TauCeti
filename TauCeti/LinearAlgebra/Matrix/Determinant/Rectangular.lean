@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Data.Fintype.Pigeonhole
 
@@ -32,6 +34,9 @@ maps into the column index type.
   rectangular middle factor, as a sum over maps into the middle index type.
 * `Matrix.exists_det_submatrix_ne_zero_of_det_mul_ne_zero` selects a nonzero entry in each
   row of the first factor so the corresponding rows of the second form a nonzero minor.
+* `Matrix.det_of_pow_mul_map_ne_zero`: if `B` has a nonzero minor and enough powers of `x` are
+  linearly independent, then the product of the matrix `(x ^ (l * n ^ b))` with `B` has nonzero
+  determinant.
 * `Matrix.det_submatrix_eq_zero_of_apply_eq`: a submatrix with a repeated row index has
   determinant zero.
 * `Matrix.injective_row_indices_of_det_submatrix_ne_zero` and
@@ -101,6 +106,26 @@ theorem exists_det_submatrix_ne_zero_of_det_mul_ne_zero [Fintype ι] [DecidableE
   obtain ⟨f, -, hf⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   exact ⟨f, fun i hz ↦ left_ne_zero_of_mul hf (Finset.prod_eq_zero (Finset.mem_univ i) hz),
     right_ne_zero_of_mul hf⟩
+
+/-- Let `B` be an `n × k` matrix over `R` with a nonzero `k × k` minor, and let the powers of
+`x ∈ A` of exponent less than `n ^ k` be linearly independent over `R`. Then the product of the
+`k × n` matrix with entries `x ^ (l * n ^ b)` and `B` has nonzero determinant: it is
+`∑ f, x ^ (∑ b, f b * n ^ b) * det (B.submatrix f id)`, where the exponents are the numbers less
+than `n ^ k`, each occurring once. -/
+theorem det_of_pow_mul_map_ne_zero {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    {k n : ℕ} {x : A} (hx : LinearIndependent R fun i : Fin (n ^ k) ↦ x ^ (i : ℕ))
+    {B : Matrix (Fin n) (Fin k) R} {g : Fin k → Fin n} (hg : (B.submatrix g id).det ≠ 0) :
+    ((of fun (b : Fin k) (l : Fin n) ↦ x ^ ((l : ℕ) * n ^ (b : ℕ))) *
+      B.map (algebraMap R A)).det ≠ 0 := by
+  intro h
+  rw [det_mul_eq_sum_prod_mul_det_submatrix] at h
+  have hx' := (linearIndependent_equiv finFunctionFinEquiv).2 hx
+  refine hg (Fintype.linearIndependent_iff.1 hx' (fun f ↦ (B.submatrix f id).det) ?_ g)
+  rw [← h]
+  refine Finset.sum_congr rfl fun f _ ↦ ?_
+  rw [submatrix_map, ← RingHom.mapMatrix_apply, ← RingHom.map_det, Algebra.smul_def, mul_comm,
+    Function.comp_apply, finFunctionFinEquiv_apply, ← Finset.prod_pow_eq_pow_sum]
+  simp only [of_apply]
 
 /-- A submatrix with a repeated row index has determinant zero: if `f i = f j` for `i ≠ j`, rows
 `i` and `j` of `A.submatrix f g` agree. -/

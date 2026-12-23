@@ -154,17 +154,22 @@ theorem valuation_frobenius (x : K(p, k)) :
   valuation_ringEquivOfRingEquiv (frobeniusEquiv p k)
     (IsLocalRing.map_ringEquiv_maximalIdeal (frobeniusEquiv p k)).symm x
 
+/-- For a perfect field `k`, the valuation of `K(p, k)` attached to the discrete valuation ring
+`W(k)` takes the value `exp (-1)` at `p`. -/
+theorem valuation_natCast_p :
+    (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k) (p : K(p, k)) =
+      WithZero.exp (-1) := by
+  have hp := WittVector.irreducible p (k := k)
+  rw [← map_natCast (algebraMap (WittVector p k) K(p, k)), valuation_of_algebraMap,
+    intValuation_singleton _ hp.ne_zero
+      ((TauCeti.IsDiscreteValuationRing.asIdeal_maximalIdeal _).trans hp.maximalIdeal_eq)]
+
 /-- For a perfect field `k`, `p` is a uniformizer of the valuation of `K(p, k)` attached to the
 discrete valuation ring `W(k)`. -/
 theorem isUniformizer_natCast :
     ((IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)).IsUniformizer
       (p : K(p, k)) := by
-  have hp := WittVector.irreducible p (k := k)
-  have hv : (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)
-      (p : K(p, k)) = WithZero.exp (-1) := by
-    rw [← map_natCast (algebraMap (WittVector p k) K(p, k)), valuation_of_algebraMap,
-      intValuation_singleton _ hp.ne_zero
-        ((TauCeti.IsDiscreteValuationRing.asIdeal_maximalIdeal _).trans hp.maximalIdeal_eq)]
+  have hv := valuation_natCast_p p k
   rw [Valuation.IsUniformizer.iff,
     Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_mem_range ⟨_, hv⟩, Units.val_mk0, hv]
 

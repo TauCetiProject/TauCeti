@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import TauCeti.LinearAlgebra.Submodule.FieldOfDefinition
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Fiber
+import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.InformationTheory.Coding.InformationSet
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
 import TauCeti.LinearAlgebra.LinearMap.Semiconj
@@ -45,6 +48,12 @@ sequence `0 → N' → N → N ⧸ N' → 0` to a short exact sequence of `ℚ_{
 
 * `LinearMap.exists_basis_iterate_eq_of_mapsTo`: a subspace stable under `Φ ^ r` has a decent
   basis whose coordinate functionals are coordinates of `e`.
+* `LinearMap.HasNewtonSlopes.exists_set_restrict`: the Newton slopes of a `Φ`-stable subspace are
+  a subfamily of those of `N`.
+* `LinearMap.HasNewtonSlopes.exists_restrict`: conversely, a subfamily with no slope in common with
+  its complement is the family of Newton slopes of a `Φ`-stable subspace.
+* `LinearMap.HasNewtonSlopes.exists_basis_forall_isDefinedOver`: in the coordinates of one basis,
+  all subspaces stable under a certain `Φ ^ r` are defined over the fixed field of `σ ^ r`.
 * `LinearMap.span_inf_decentFiber_eq`: a subspace stable under `Φ ^ r` is the `L`-span of its
   intersection with the decent fibre.
 * `LinearMap.map_subtype_decentFiber_restrict` and
@@ -95,6 +104,93 @@ theorem exists_basis_iterate_eq_of_mapsTo (he : ∀ i, Φ^[r] (e i) = π ^ a i �
       split_ifs with h <;> simp [h, iterate_map_one, iterate_map_zero]
   exact congrArg Subtype.val h
 
+/-- **A rational structure for all stable subspaces.** If `Φ` has Newton slopes with respect to
+`π ≠ 0`, then for some `r > 0` and some basis `e` of `N`, every subspace of `N` stable under
+`Φ ^ r`, in particular every `Φ`-stable one, is defined over the fixed field of `σ ^ r` in the
+coordinates of `e`. No valuation is needed: `e` is a decent basis, rescaled so that basis vectors
+with isomorphic lines have the same exponent. -/
+theorem HasNewtonSlopes.exists_basis_forall_isDefinedOver {t : ι → ℚ} (hπ : π ≠ 0)
+    (h : Φ.HasNewtonSlopes π t) :
+    ∃ (r : ℕ) (e : Basis ι L N), 0 < r ∧ ∀ W : Submodule L N, (∀ x ∈ W, Φ^[r] x ∈ W) →
+      (W.map e.equivFun.toLinearMap).IsDefinedOver ((σ ^ r).eqLocusField (RingHom.id L)) := by
+  obtain ⟨e, r, a, hr, -, he⟩ := hasNewtonSlopes_iff.1 h
+  -- Call `i` and `j` equivalent if some multiple `u • e i` satisfies `Φ ^ r x = π ^ a j • x`.
+  let S : Setoid ι :=
+    { r i j := ∃ u ≠ 0, σ^[r] u * π ^ a i = π ^ a j * u
+      iseqv :=
+        { refl i := ⟨1, one_ne_zero, by simp [iterate_map_one]⟩
+          symm := by
+            rintro i j ⟨u, hu, h⟩
+            refine ⟨u⁻¹, inv_ne_zero hu, ?_⟩
+            have hu' : σ^[r] u ≠ 0 := by
+              rw [← RingHom.coe_pow]
+              exact (map_ne_zero _).2 hu
+            rw [← RingHom.coe_pow] at h hu' ⊢
+            rw [map_inv₀]
+            field_simp
+            linear_combination -h
+          trans := by
+            rintro i j k ⟨u, hu, h⟩ ⟨u', hu', h'⟩
+            refine ⟨u * u', mul_ne_zero hu hu', ?_⟩
+            rw [iterate_map_mul]
+            linear_combination σ^[r] u' * h + u * h' } }
+  -- Rescale `e` so that `Φ ^ r` acts by one power of `π` on each equivalence class.
+  let q (i : ι) : ι := (Quotient.mk S i).out
+  choose u hu hq using fun i ↦ S.symm (Quotient.mk_out (s := S) i)
+  let f : Basis ι L N := e.isUnitSMul fun i ↦ (hu i).isUnit
+  have hf (i) : Φ^[r] (f i) = π ^ a (q i) • f i := by
+    rw [Basis.isUnitSMul_apply, TauCeti.iterate_map_smulₛₗ, he, smul_smul, smul_smul, hq]
+  refine ⟨r, f, hr, fun W hW ↦ ?_⟩
+  obtain ⟨s, b, -, hb⟩ := exists_basis_iterate_eq_of_mapsTo hf hW
+  rw [← b.span_range_coe, Submodule.map_span, ← Set.range_comp]
+  refine Submodule.isDefinedOver_span (Set.range_subset_iff.2 fun j i _ ↦ ?_)
+  rw [Function.comp_apply, LinearEquiv.coe_toLinearMap, Basis.equivFun_apply, SetLike.mem_coe,
+    RingHom.mem_eqLocusField, RingHom.id_apply, RingHom.coe_pow]
+  -- A nonzero coordinate of `b j` at `f i` forces `i` and `j` to be equivalent.
+  have hz := repr_iterate hf (b j) i
+  rw [hb, map_smul, smul_apply, smul_eq_mul] at hz
+  by_cases h0 : f.repr (b j) i = 0
+  · rw [h0, iterate_map_zero]
+  · have hij : q i = q j := by
+      have : S (q i) (q j) := ⟨_, h0, hz.symm⟩
+      have := Quotient.sound this
+      simp only [q, Quotient.out_eq] at this ⊢
+      rw [this]
+    rw [hij] at hz
+    exact (mul_left_cancel₀ (zpow_ne_zero _ hπ) (hz.trans (mul_comm _ _))).symm
+
+/-- **Stable subspaces with prescribed slopes.** Let `π ≠ 0`, let `σ` preserve a valuation `v` with
+`v π ≠ 1`, and let `Φ` have Newton slopes `t`. If no slope `t i` with `i ∉ s` equals a slope `t j`
+with `j ∈ s`, then some `Φ`-stable subspace has Newton slopes `t j` for `j ∈ s`. -/
+theorem HasNewtonSlopes.exists_restrict {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1) {t : ι → ℚ}
+    (h : Φ.HasNewtonSlopes π t) {s : Set ι} (hs : ∀ i ∉ s, ∀ j ∈ s, t i ≠ t j) :
+    ∃ (W : Submodule L N) (hW : ∀ x ∈ W, Φ x ∈ W),
+      (Φ.restrict hW).HasNewtonSlopes π fun j : s ↦ t j := by
+  have := Fintype.ofFinite ι
+  obtain ⟨e, r, a, hr, ha, he⟩ := hasNewtonSlopes_iff.1 h
+  -- Take the span of the vectors `e j` with `j ∈ s` of a decent basis.
+  have hli : LinearIndependent L fun j : s ↦ e j :=
+    e.linearIndependent.comp _ Subtype.val_injective
+  have hW : Submodule.span L (Set.range fun j : s ↦ e j) ≤
+      (Submodule.span L (Set.range fun j : s ↦ e j)).comap Φ := by
+    refine Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦ ?_)
+    rw [SetLike.mem_coe, Submodule.mem_comap, ← e.sum_repr (Φ (e k))]
+    refine sum_mem fun j _ ↦ ?_
+    by_cases hj : j ∈ s
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩)
+    · have hjk : a j ≠ a k := fun hjk ↦ hs j hj k k.property <| by
+        have := congrArg (Int.cast (R := ℚ)) hjk
+        rwa [ha, ha, mul_right_inj' (by positivity)] at this
+      have h0 := basisToMatrix_comp_eq_zero_of_iterate_eq hv hπ hvπ he hjk
+      rw [Basis.toMatrix_apply, Function.comp_apply] at h0
+      simp [h0]
+  refine ⟨_, hW, hasNewtonSlopes_iff.2
+    ⟨Basis.span hli, r, fun j ↦ a j, hr, fun j ↦ ha j, fun j ↦ ?_⟩⟩
+  refine Subtype.ext (((semiconj_subtype_restrict hW).iterate_right r _).trans ?_)
+  rw [Submodule.coe_subtype, Submodule.coe_smul, Basis.span_apply hli j]
+  exact he j
+
 variable (K : Type*) [CommRing K] [Module K N] [Algebra K L] [IsScalarTower K L N]
 
 /-- **Descent of stable subspaces.** If `Φ ^ r (e i) = π ^ (a i) • e i` on a finite basis `e`,
@@ -131,6 +227,15 @@ private theorem exists_basis_restrict_iterate_eq (he : ∀ i, Φ^[r] (e i) = π 
     (Set.MapsTo.iterate (f := Φ) (s := W) (fun x hx ↦ hW x hx) r)
   exact ⟨s, b, hb, fun j ↦ Subtype.ext <|
     ((semiconj_subtype_restrict hW).iterate_right r (b j)).trans (hbr j)⟩
+
+/-- **Newton slopes of a subobject.** The Newton slopes of the restriction of `Φ` to a `Φ`-stable
+subspace `W` are the members `t j`, for `j` in a set `s` of indices, of any finite tuple `t` of
+Newton slopes of `Φ`. -/
+theorem HasNewtonSlopes.exists_set_restrict {t : ι → ℚ} (h : Φ.HasNewtonSlopes π t) :
+    ∃ s : Set ι, (Φ.restrict hW).HasNewtonSlopes π fun j : s ↦ t j := by
+  obtain ⟨e, r, a, hr, ha, he⟩ := hasNewtonSlopes_iff.1 h
+  obtain ⟨s, b, -, hb⟩ := exists_basis_restrict_iterate_eq hW he
+  exact ⟨s, hasNewtonSlopes_iff.2 ⟨b, r, fun j ↦ a j, hr, fun j ↦ ha j, hb⟩⟩
 
 /-- **The decent fibre of a subobject.** Let `W` be a `Φ`-stable subspace. If `N` has a finite
 basis `e` with `Φ ^ r (e i) = π ^ (a i) • e i`, `σ` preserves a valuation `v` with `v π ≠ 1` and
