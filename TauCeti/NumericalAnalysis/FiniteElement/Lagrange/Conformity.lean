@@ -241,6 +241,7 @@ theorem coe_lagrangeEquivW1p_eq_iff (v : M.lagrangeSpace k) (u : W1p volume M.do
 
 /-- Lowering the exponent takes the Sobolev version of a Lagrange function to its Sobolev version at
 the lower exponent. -/
+@[simp]
 theorem ofExponentLEL_lagrangeEquivW1p {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
     (v : M.lagrangeSpace k) :
     W1p.ofExponentLEL hpq (M.lagrangeEquivW1p k q v : W1p volume M.domainOpens q) =

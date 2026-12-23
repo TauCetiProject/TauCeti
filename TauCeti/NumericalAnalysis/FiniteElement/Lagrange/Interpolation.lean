@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.BrambleHilbert
 public import TauCeti.Analysis.Sobolev.Wkp.ContinuousRepresentative.Evaluation
 public import TauCeti.Analysis.Sobolev.Wkp.Polynomial
 public import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
-public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
+public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -55,6 +55,11 @@ local inverse estimate `TauCeti.exists_inverse_estimate` from `L^∞`.
 * `TauCeti.exists_lagrangeInterpolation_error_le`: the local interpolation error estimate.
 * `TauCeti.exists_globalInterpolation_error_le`: the interpolation error on a shape-regular mesh,
   cell by cell.
+* `TauCeti.exists_globalInterpolation_norm_value_add_mul_norm_gradient_le`: the same error in the
+  scaled `W^{1,p}` norm of a cell, for the Sobolev version of the interpolant.
+* `TauCeti.exists_polynomial_norm_sub_le`: a function in `W^{s+1,p}` of the mesh domain is
+  approximated on a shape-regular cell by a polynomial of degree at most `s`, in the scaled
+  `W^{1,p}` norm and, for a continuous representative, pointwise on the closed cell.
 
 ## References
 
@@ -304,27 +309,27 @@ theorem exists_lagrangeInterpolation_error_le (σ : ℝ) {k r m : ℕ} (hk : 1 �
 
 /-- **Global interpolation error** of Lagrange interpolation on shape-regular meshes, cell by
 cell. Under the hypotheses of `TauCeti.exists_lagrangeInterpolation_error_le`, there is `C ≥ 0`
-such that for every mesh whose cells satisfy `h_K ≤ σ ρ_K`, every `u ∈ W^{r,p}` of the open mesh
-domain represented by a function `f` continuous on the mesh region, and every `v` in the Lagrange
-space of degree `k` agreeing with `f` at the global nodes, the restriction of `f - v` to each open
-cell `K` is represented by some `e ∈ W^{r,p}(int K)` with
+such that for every mesh, every `u ∈ W^{r,p}` of the open mesh domain represented by a function `f`
+continuous on the mesh region, and every `v` in the Lagrange space of degree `k` agreeing with `f`
+at the global nodes, the restriction of `f - v` to each open cell `K` with `h_K ≤ σ ρ_K` is
+represented by some `e ∈ W^{r,p}(int K)` with
 `|e|_{m,p} ≤ C h_K ^ (r - m) |u|_{r,p,K}`. The error is stated cell by cell because a continuous
 piecewise polynomial is in general not in `W^{2,p}` of the mesh domain. -/
 theorem exists_globalInterpolation_error_le (σ : ℝ) {k r m : ℕ} (hk : 1 ≤ k)
     (hrk : r ≤ k + 1) (hm : m ≤ r) (hsob : (d : ℝ≥0∞) < r * p ∨ (p = 1 ∧ d ≤ r)) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d,
-      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
-      ∀ (u : Wkp volume M.domainOpens p r) (f v : EuclideanSpace ℝ (Fin d) → ℝ),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (M : SimplicialMesh d)
+      (u : Wkp volume M.domainOpens p r) (f v : EuclideanSpace ℝ (Fin d) → ℝ),
         ContinuousOn f M.domain →
         ⇑(Wkp.value r u) =ᵐ[volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))] f →
         v ∈ M.lagrangeSpace k → (∀ x ∈ M.globalNodes k, v x = f x) →
-        ∀ i, ∃ e : Wkp volume (M.cell i).cellOpen p r,
+        ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball →
+        ∃ e : Wkp volume (M.cell i).cellOpen p r,
           ⇑(Wkp.value r e) =ᵐ[volume.restrict
             ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))] f - v ∧
           Wkp.seminorm r m hm e ≤ C * (M.cell i).cellDiam ^ (r - m) *
             Wkp.seminorm r r le_rfl (Wkp.restrictL (M.cellOpen_le_domainOpens i) r u) := by
   obtain ⟨C, hC, hCK⟩ := exists_lagrangeInterpolation_error_le (p := p) σ hk hrk hm hsob
-  refine ⟨C, hC, fun M hM u f v hf hu hv hvf i ↦ ?_⟩
+  refine ⟨C, hC, fun M u f v hf hu hv hvf i hσ ↦ ?_⟩
   -- On the cell, `v` is a polynomial that interpolates `f` at the nodes of the cell.
   have hvq := M.eqOn_cellPolynomial k ⟨v, hv⟩ i
   have hq : (M.cell i).IsLagrangeInterpolant k f (M.cellPolynomial k i ⟨v, hv⟩) :=
@@ -335,10 +340,125 @@ theorem exists_globalInterpolation_error_le (σ : ℝ) {k r m : ℕ} (hk : 1 ≤
       ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))] f :=
     (Wkp.value_restrictL_ae _ r u).trans (ae_restrict_of_ae_restrict_of_subset
       (SetLike.coe_subset_coe.2 (M.cellOpen_le_domainOpens i)) hu)
-  obtain ⟨e, he, heb⟩ := hCK (M.cell i) (hM i) _ f _
+  obtain ⟨e, he, heb⟩ := hCK (M.cell i) hσ _ f _
     (hf.mono (M.closedInterior_subset_domain i)) hu' hq
   refine ⟨e, he.trans ?_, heb⟩
   filter_upwards [ae_restrict_mem (M.cell i).cellOpen.isOpen.measurableSet] with x hx
   rw [Pi.sub_apply, Pi.sub_apply, ← hvq ((M.cell i).cellOpen_subset_closedInterior hx)]
+
+omit [NeZero d] in
+/-- If `f` and `g` represent `u` and `P` on the mesh domain and `w` represents `f - g` on a cell,
+then the restriction of `u - P` to the cell is `w`, as an element of `W^{1,p}`. -/
+private theorem restrictL_firstOrder_sub_eq {M : SimplicialMesh d} {i : Fin M.numCells} {s : ℕ}
+    {u : Wkp volume M.domainOpens p (s + 1)} {P : W1p volume M.domainOpens p}
+    {w : Wkp volume (M.cell i).cellOpen p (s + 1)} {f g : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hu : Wkp.value (s + 1) u =ᵐ[volume.restrict M.domainOpens] f)
+    (hP : W1p.value P =ᵐ[volume.restrict M.domainOpens] g)
+    (hw : Wkp.value (s + 1) w =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f - g) :
+    W1p.restrictL (M.cellOpen_le_domainOpens i) (Wkp.firstOrder s u - P) =
+      Wkp.firstOrder s w := by
+  refine W1p.restrictL_eq_of_value_ae_eq _ (.trans (ae_restrict_of_ae_restrict_of_subset
+    (SetLike.coe_subset_coe.2 (M.cellOpen_le_domainOpens i)) ((W1p.value_sub_ae _ _).trans ?_))
+    (Wkp.value_firstOrder s w ▸ hw.symm))
+  rw [Wkp.value_firstOrder]
+  exact hu.sub hP
+
+/-- **Global interpolation error in the scaled `W^{1,p}` norm**, cell by cell. Let `1 ≤ k`,
+`s ≤ k`, `1 ≤ p ≤ ∞`, and let `d < (s + 1) p`, or `p = 1` and `d ≤ s + 1`. For every real `σ` there
+is `C ≥ 0` such that for every mesh, every `u ∈ W^{s+1,p}` of the open mesh domain represented by a
+function `f` continuous on the mesh region, and every `v` in the Lagrange space of degree `k`
+agreeing with `f` at the global nodes, every cell `K` with `h_K ≤ σ ρ_K` satisfies
+`‖u - v‖_{Lᵖ(K)} + h_K ‖∇(u - v)‖_{Lᵖ(K)} ≤ C h_K ^ (s + 1) |u|_{s+1,p,K}`. This is
+`TauCeti.exists_globalInterpolation_error_le` at orders `0` and `1`. -/
+theorem exists_globalInterpolation_norm_value_add_mul_norm_gradient_le (σ : ℝ) {k s : ℕ}
+    (hk : 1 ≤ k) (hs : s ≤ k)
+    (hsob : (d : ℝ≥0∞) < (s + 1 : ℕ) * p ∨ (p = 1 ∧ d ≤ s + 1)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (M : SimplicialMesh d) (u : Wkp volume M.domainOpens p (s + 1))
+      {f : EuclideanSpace ℝ (Fin d) → ℝ}, ContinuousOn f M.domain →
+        Wkp.value (s + 1) u =ᵐ[volume.restrict M.domainOpens] f →
+        ∀ v : M.lagrangeSpace k, EqOn v.val f (M.globalNodes k) →
+        ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball →
+          let w := W1p.restrictL (M.cellOpen_le_domainOpens i)
+            (Wkp.firstOrder s u - (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p))
+          ‖W1p.value w‖ + (M.cell i).cellDiam * ‖W1p.gradient w‖ ≤
+            C * (M.cell i).cellDiam ^ (s + 1) * Wkp.seminorm (s + 1) (s + 1) le_rfl
+              (Wkp.restrictL (M.cellOpen_le_domainOpens i) (s + 1) u) := by
+  obtain ⟨C₀, hC₀, h₀⟩ := exists_globalInterpolation_error_le (d := d) (p := p) σ
+    (r := s + 1) hk (Nat.succ_le_succ hs) (Nat.zero_le (s + 1)) hsob
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_globalInterpolation_error_le (d := d) (p := p) σ
+    (r := s + 1) hk (Nat.succ_le_succ hs) (Nat.le_add_left 1 s) hsob
+  refine ⟨C₀ + C₁, by positivity, fun M u f hf hu v hvf i hσ ↦ ?_⟩
+  intro w
+  obtain ⟨e, he, heb⟩ := h₀ M u f v hf hu v.property hvf i hσ
+  obtain ⟨e', he', heb'⟩ := h₁ M u f v hf hu v.property hvf i hσ
+  obtain rfl : e = e' := Wkp.ext _ (Lp.ext (he.trans he'.symm))
+  have hw : w = Wkp.firstOrder s e :=
+    restrictL_firstOrder_sub_eq hu (M.value_lagrangeEquivW1p_ae v) he
+  rw [Wkp.seminorm_zero_apply, ← Wkp.value_firstOrder, Nat.sub_zero] at heb
+  rw [Wkp.seminorm_one_apply, Nat.add_sub_cancel] at heb'
+  rw [hw]
+  refine (add_le_add heb (mul_le_mul_of_nonneg_left heb' (M.cell i).cellDiam_nonneg)).trans_eq ?_
+  ring
+
+/-- **Polynomial approximation on a cell of a mesh.** Let `1 ≤ p ≤ ∞`, and let `d < (s + 1) p`, or
+`p = 1` and `d ≤ s + 1`. For every real `σ` there is `C ≥ 0` such that for every cell `K` of a mesh
+with `h_K ≤ σ ρ_K` and every `u ∈ W^{s+1,p}` of the open mesh domain, some polynomial `q` of degree
+at most `s`, with Sobolev version `P` on the whole mesh domain, satisfies
+`‖u - P‖_{Lᵖ(K)} ≤ C h_K ^ (s + 1) |u|_{s+1,p,K}` and
+`‖∇(u - P)‖_{Lᵖ(K)} ≤ C h_K ^ s |u|_{s+1,p,K}`, and
+`|f x - q x| ≤ C h_K ^ (s + 1 - d/p) |u|_{s+1,p,K}` at every point `x` of the closed cell for every
+representative `f` of `u` on `K` continuous on the closed cell. -/
+theorem exists_polynomial_norm_sub_le (σ : ℝ) {s : ℕ}
+    (hsob : (d : ℝ≥0∞) < (s + 1 : ℕ) * p ∨ (p = 1 ∧ d ≤ s + 1)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (M : SimplicialMesh d) (i : Fin M.numCells),
+      (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball →
+      ∀ u : Wkp volume M.domainOpens p (s + 1),
+        ∃ (q : polynomialsDegLE (Fin d) s) (P : W1p volume M.domainOpens p),
+          W1p.value P =ᵐ[volume.restrict M.domainOpens] q ∧
+          let z := W1p.restrictL (M.cellOpen_le_domainOpens i) (Wkp.firstOrder s u - P)
+          let t := Wkp.seminorm (s + 1) (s + 1) le_rfl
+            (Wkp.restrictL (M.cellOpen_le_domainOpens i) (s + 1) u)
+          ‖W1p.value z‖ ≤ C * (M.cell i).cellDiam ^ (s + 1) * t ∧
+          ‖W1p.gradient z‖ ≤ C * (M.cell i).cellDiam ^ s * t ∧
+          ∀ {f : EuclideanSpace ℝ (Fin d) → ℝ}, ContinuousOn f (M.cell i).closedInterior →
+            Wkp.value (s + 1) u =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f →
+            ∀ x ∈ (M.cell i).closedInterior,
+              |f x - q.val x| ≤ C * (M.cell i).cellDiam ^ ((s + 1 : ℝ) - d / p.toReal) * t := by
+  obtain ⟨C₁, hC₁, hBH⟩ := exists_bramble_hilbert_of_cellDiam_le (d := d) (p := p) σ s
+  obtain ⟨C₂, hC₂, hsup⟩ := exists_abs_le_sum_seminorm_of_mem_closedInterior σ (s + 1) hsob
+  refine ⟨max C₁ (C₂ * ((s + 2) * C₁)), hC₁.trans (le_max_left _ _), fun M i hσ u ↦ ?_⟩
+  have hle := M.cellOpen_le_domainOpens i
+  obtain ⟨q, hq, w, hw, hwj⟩ := hBH (M.cell i) hσ (Wkp.restrictL hle (s + 1) u)
+  have hΩ : Bornology.IsBounded (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) :=
+    M.isCompact_domain.isBounded.subset M.domainOpens_subset_domain
+  let P : W1p volume M.domainOpens p := Wkp.polynomialL hΩ 1 s ⟨q, hq⟩
+  have hP : W1p.value P =ᵐ[volume.restrict M.domainOpens] q := by
+    rw [← Wkp.value_one]
+    exact Wkp.value_polynomialL_ae hΩ 1 s ⟨q, hq⟩
+  -- On the cell, `u - P` is the Bramble–Hilbert remainder `w`.
+  have hwu : Wkp.value (s + 1) w =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)]
+      ⇑(Wkp.value (s + 1) u) - q :=
+    hw.trans ((Wkp.value_restrictL_ae hle (s + 1) u).sub .rfl)
+  have hzw := restrictL_firstOrder_sub_eq (.refl _ _) hP hwu
+  have h₀ := hwj 0 (Nat.zero_le _)
+  have h₁ := hwj 1 (Nat.le_add_left 1 s)
+  rw [Wkp.seminorm_zero_apply, ← Wkp.value_firstOrder, Nat.sub_zero] at h₀
+  rw [Wkp.seminorm_one_apply, Nat.add_sub_cancel] at h₁
+  have hh := (M.cell i).cellDiam_nonneg
+  refine ⟨⟨q, hq⟩, P, hP, ?_⟩
+  intro z t
+  have _ : 0 ≤ t := apply_nonneg _ _
+  refine ⟨?_, ?_, fun {f} hf hu x hx ↦ ?_⟩
+  · rw [show z = Wkp.firstOrder s w from hzw]
+    exact h₀.trans (by gcongr; exact le_max_left _ _)
+  · rw [show z = Wkp.firstOrder s w from hzw]
+    exact h₁.trans (by gcongr; exact le_max_left _ _)
+  · refine (hsup (M.cell i) hσ w (hf.sub (contDiff_of_mem_polynomialsDegLE hq
+      (n := 0)).continuous.continuousOn) (hwu.trans (hu.sub .rfl)) x hx).trans ?_
+    refine (mul_le_mul_of_nonneg_left (sum_rpow_mul_le (M.cell i).cellDiam_pos
+      fun j ↦ hwj j j.is_le) hC₂).trans ?_
+    calc _ = C₂ * ((s + 2) * C₁) * (M.cell i).cellDiam ^ ((s + 1 : ℝ) - d / p.toReal) * t := by
+          ring
+      _ ≤ _ := by gcongr; exact le_max_right _ _
 
 end TauCeti

@@ -135,6 +135,12 @@ theorem closedInterior_subset_domain (i : Fin M.numCells) :
   rw [domain]
   exact subset_iUnion (fun j : Fin M.numCells => (M.cell j).closedInterior) i
 
+/-- A closed cell meets itself, so it belongs to its own patch of neighbouring cells. -/
+theorem nonempty_closedInterior_inter_self (i : Fin M.numCells) :
+    ((M.cell i).closedInterior ∩ (M.cell i).closedInterior).Nonempty := by
+  rw [inter_self]
+  exact (M.cell i).nonempty_closedInterior
+
 theorem isCompact_domain : IsCompact M.domain := by
   rw [domain]
   exact isCompact_iUnion fun i => (M.cell i).isCompact_closedInterior
@@ -167,9 +173,10 @@ theorem interior_closedInterior_subset_domainOpens (i : Fin M.numCells) :
   rw [coe_domainOpens]
   exact interior_mono (M.closedInterior_subset_domain i)
 
-/-- The open mesh domain has finite Lebesgue measure. -/
-instance isFiniteMeasure_restrict_domainOpens :
-    IsFiniteMeasure ((volume : Measure (EuclideanSpace ℝ (Fin d))).restrict M.domainOpens) :=
+/-- The open mesh domain has finite measure for every measure finite on compact sets, in particular
+for Lebesgue measure. -/
+instance isFiniteMeasure_restrict_domainOpens {μ : Measure (EuclideanSpace ℝ (Fin d))}
+    [IsFiniteMeasureOnCompacts μ] : IsFiniteMeasure (μ.restrict M.domainOpens) :=
   isFiniteMeasure_restrict.2 (ne_top_of_le_ne_top M.isCompact_domain.measure_lt_top.ne
     (measure_mono M.domainOpens_subset_domain))
 

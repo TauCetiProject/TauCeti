@@ -111,12 +111,12 @@ theorem exists_ae_norm_gradient_sub_le_mul_meshSize (σ : ℝ) (hk : 0 < k) :
     (k := k) (r := 2) (m := 1) hk (by omega) (by decide) (by simp)
   refine ⟨C, hC, fun M hM φ v hv hn => ?_⟩
   let u := Wkp.ofTestFunctionₗ (mu := volume) (p := ∞) 2 φ
-  have herror := hCK M hM u (φ : EuclideanSpace ℝ (Fin d) → ℝ) v
+  have herror := hCK M u (φ : EuclideanSpace ℝ (Fin d) → ℝ) v
     φ.continuous.continuousOn (Wkp.value_ofTestFunctionₗ_ae 2 φ) hv hn
   rw [M.restrict_domainOpens, M.restrict_domain, Measure.ae_sum_iff]
   intro i
   let K := M.cell i
-  obtain ⟨e, he, heb⟩ := herror i
+  obtain ⟨e, he, heb⟩ := herror i (hM i)
   -- The closed cell and its topological interior carry the same restricted volume.
   rw [K.convex_closedInterior.restrict_eq_restrict_interior volume, ← K.coe_cellOpen]
   filter_upwards [ae_restrict_mem K.cellOpen.isOpen.measurableSet] with x hx

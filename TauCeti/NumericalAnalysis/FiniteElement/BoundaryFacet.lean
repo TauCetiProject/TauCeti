@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Affine.Generic
 import TauCeti.Analysis.Normed.Affine.Simplex
 import TauCeti.LinearAlgebra.AffineSpace.Basis
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 import TauCeti.Topology.Algebra.Affine.Segment
 import TauCeti.Topology.Frontier
 import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
@@ -39,8 +40,10 @@ is either a boundary facet or a shared one, and neither is possible.
 
 The same local description of a shared facet shows that two cells sharing a facet meet in the
 closure of the points of their intersection that are interior to the mesh region
-(`TauCeti.SimplicialMesh.SharesFacet.closedInterior_inter_subset_closure`). Hence functions
-continuous on the two closed cells that agree inside the region agree on the whole intersection.
+(`TauCeti.SimplicialMesh.SharesFacet.closedInterior_inter_subset_closure`). Hence functions into a
+Hausdorff space, continuous on the two closed cells, that agree inside the region agree on the whole
+intersection. A point on no closed facet lies in only one cell
+(`TauCeti.SimplicialMesh.eq_of_mem_closedInterior_of_forall_notMem`).
 
 The frontier of the mesh region is where zero boundary values of the discrete spaces of a
 conforming Galerkin method are imposed. Its description by boundary facets lets them be imposed
@@ -310,8 +313,9 @@ private theorem mem_closure_setOf_coord_pos {i : Fin M.numCells} {j : Fin (d + 1
 
 omit [NeZero d] in
 /-- Two cells sharing a facet meet in the closure of the points of their intersection that are
-interior to the mesh region. Hence an identity between functions continuous on the two closed cells
-holds on the whole intersection once it holds at the interior points of the region. -/
+interior to the mesh region. Hence an identity between functions into a Hausdorff space, continuous
+on the two closed cells, holds on the whole intersection once it holds at the interior points of the
+region. -/
 theorem SharesFacet.closedInterior_inter_subset_closure {M : SimplicialMesh d}
     {i i' : Fin M.numCells} (h : M.SharesFacet i i') :
     (M.cell i).closedInterior ∩ (M.cell i').closedInterior ⊆
@@ -327,33 +331,31 @@ theorem SharesFacet.closedInterior_inter_subset_closure {M : SimplicialMesh d}
   have hd : (range (M.cell i).points ∩ range (M.cell i').points).ncard = d := by
     rw [← M.coe_cellVertices i, ← M.coe_cellVertices i', ← Finset.coe_inter, ncard_coe_finset]
     exact (M.sharesFacet_iff_card_inter i i').1 h
-  -- Exactly one vertex `j` of the cell `i` is not a vertex of the cell `i'`.
-  obtain ⟨j, hj⟩ : ∃ j, (M.cell i).points j ∉ range (M.cell i').points := by
-    by_contra! hall
-    rw [inter_eq_left.2 (range_subset_iff.2 hall), ← image_univ,
-      ncard_image_of_injective _ (M.cell i).independent.injective, ncard_univ, Nat.card_fin] at hd
-    omega
-  have hF : range ((M.cell i).faceOpposite j).points ⊆ range (M.cell i').points := by
-    rw [Affine.Simplex.range_faceOpposite_points]
-    have hsub : range (M.cell i).points ∩ range (M.cell i').points ⊆
-        (M.cell i).points '' {j}ᶜ := by
-      rintro _ ⟨⟨m, rfl⟩, hm⟩
-      exact mem_image_of_mem _ fun hmj => hj (hmj ▸ hm)
-    have hcard : ((M.cell i).points '' {j}ᶜ).ncard ≤
-        (range (M.cell i).points ∩ range (M.cell i').points).ncard := by
-      rw [ncard_image_of_injective _ (M.cell i).independent.injective, ncard_compl,
-        ncard_singleton, Nat.card_fin, Nat.add_sub_cancel, hd]
-    exact (eq_of_subset_of_ncard_le hsub hcard (toFinite _)) ▸ inter_subset_right
-  have hxF : x ∈ ((M.cell i).faceOpposite j).closedInterior :=
-    M.mem_facet_iff.mpr ⟨M.mem_cell_iff.mp hx, le_antisymm
-      (not_lt.mp fun hpos => hj (M.points_mem_range_of_coord_pos hx hx' hpos))
-      (M.mem_cell_iff.mp hx j)⟩
+  -- The common vertices are those of the facet of the cell `i` opposite some vertex `j`.
+  obtain ⟨j, hj⟩ := (M.cell i).exists_range_faceOpposite_points_eq_of_ncard_eq inter_subset_left hd
+  have hF : range ((M.cell i).faceOpposite j).points ⊆ range (M.cell i').points :=
+    hj ▸ inter_subset_right
+  have hxF : x ∈ ((M.cell i).faceOpposite j).closedInterior := by
+    rw [← Affine.Simplex.convexHull_eq_closedInterior, hj, ← M.conforming]
+    exact ⟨hx, hx'⟩
   refine closure_mono ?_ (M.mem_closure_setOf_coord_pos hxF)
   rintro w ⟨hwj, hw⟩
   have hwi := M.mem_cell_of_coord hwj hw
   exact ⟨⟨hwi, M.closedInterior_faceOpposite_subset_iff.2 hF
     (M.mem_facet_iff.mpr ⟨M.mem_cell_iff.mp hwi, hwj⟩)⟩,
     M.coe_domainOpens ▸ M.mem_interior_domain_of_shared h.ne.symm hF hwj hw⟩
+
+/-- A cell containing a point that lies on no closed facet is the only cell containing it. -/
+theorem eq_of_mem_closedInterior_of_forall_notMem {M : SimplicialMesh d}
+    {x : EuclideanSpace ℝ (Fin d)}
+    (hface : ∀ i j, x ∉ ((M.cell i).faceOpposite j).closedInterior) {i i' : Fin M.numCells}
+    (hi : x ∈ (M.cell i).closedInterior) (hi' : x ∈ (M.cell i').closedInterior) : i = i' := by
+  have hint (l : Fin M.numCells) (hl : x ∈ (M.cell l).closedInterior) :
+      x ∈ (M.cell l).interior := by
+    rw [Affine.Simplex.closedInterior_eq_interior_union] at hl
+    exact hl.resolve_right fun h => (mem_iUnion.1 h).elim (hface l)
+  by_contra hne
+  exact disjoint_left.1 (M.disjoint_interior hne) (hint i hi) (hint i' hi')
 
 /-! ### The frontier of the mesh region -/
 

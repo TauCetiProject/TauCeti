@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Affine.Simplex
 public import TauCeti.Geometry.Convex.FullSimplex
 public import TauCeti.Geometry.Euclidean.Incenter
 public import Mathlib.MeasureTheory.Measure.Hausdorff
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.MeasureTheory.Measure.Hausdorff
@@ -69,6 +70,11 @@ simplex are determined by their almost-everywhere values for intrinsic-dimension
 measure (`Affine.Simplex.eqOn_closedInterior_of_ae_eq_hausdorffMeasure`) and lie in every
 Lᵖ for this restricted measure
 (`Affine.Simplex.memLp_hausdorffMeasure_of_continuousOn_closedInterior`).
+
+In a real normed space of dimension `d`, a cell has Haar measure at most `h_K ^ d` times that of the
+unit ball (`Affine.Simplex.measureReal_closedInterior_le`). Hence the factor `|K| ^ t`, `t ≥ 0`,
+appearing when Lebesgue exponents are compared on a cell is at most a constant times `h_K ^ (d t)`
+(`Affine.Simplex.measureReal_cellOpen_rpow_le`).
 
 A cell spanning the space contains its inscribed ball and is star-shaped with respect to every
 point of it (`Affine.Simplex.ball_subset_and_starConvex`). This is the geometric hypothesis of
@@ -507,6 +513,32 @@ theorem memLp_hausdorffMeasure_of_continuousOn_closedInterior {V P F : Type*}
     isFiniteMeasure_restrict.2 (K.hausdorffMeasure_closedInterior_lt_top le_rfl).ne
   exact (hf.memLp_top_restrict_of_subset_isCompact K.isCompact_closedInterior
     K.isClosed_closedInterior.measurableSet Subset.rfl).mono_exponent le_top
+
+section Haar
+
+variable [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V]
+  [BorelSpace V] (K : Simplex ℝ V n) (μ : Measure V) [μ.IsAddHaarMeasure]
+
+/-- The Haar measure of a closed cell `K` of a `d`-dimensional space is at most `h_K ^ d` times that
+of the unit ball. -/
+theorem measureReal_closedInterior_le :
+    μ.real K.closedInterior ≤ K.cellDiam ^ Module.finrank ℝ V * μ.real (ball 0 1) := by
+  rw [← addHaar_real_closedBall μ (K.points 0) K.cellDiam_nonneg]
+  exact measureReal_mono
+    (fun x hx ↦ K.dist_le_cellDiam hx (K.point_mem_closedInterior 0)) measure_closedBall_lt_top.ne
+
+/-- For `t ≥ 0`, the power `|K| ^ t` of the Haar measure of an open cell `K` of a `d`-dimensional
+space is at most `|B| ^ t h_K ^ (d t)`, where `B` is the unit ball. -/
+theorem measureReal_cellOpen_rpow_le {t : ℝ} (ht : 0 ≤ t) :
+    μ.real (K.cellOpen : Set V) ^ t ≤
+      μ.real (ball 0 1) ^ t * K.cellDiam ^ (Module.finrank ℝ V * t) := by
+  have hle := (measureReal_mono K.cellOpen_subset_closedInterior
+    K.isCompact_closedInterior.measure_lt_top.ne).trans (K.measureReal_closedInterior_le μ)
+  refine (Real.rpow_le_rpow measureReal_nonneg hle ht).trans_eq ?_
+  rw [Real.mul_rpow (pow_nonneg K.cellDiam_nonneg _) measureReal_nonneg, mul_comm,
+    ← Real.rpow_natCast, ← Real.rpow_mul K.cellDiam_nonneg]
+
+end Haar
 
 end Measure
 
