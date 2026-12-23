@@ -141,10 +141,8 @@ theorem adjoin_tateMeromorphicFunction_eq_top (hN : 4 ≤ N) :
     | ofQuotient p => exact ⟨p.out, by simp⟩
     | ofCusp C => simp [hβ] at hx
   refine eq_top_of_pairwise_separated_fiber β A ?_ hc fun x hx x' hx' hne ↦ ?_
-  · have hj : comap β β.holomorphic β.nonconstant coordinate =
-        Subgroup.compactifiedQuotientComap (Gamma1 N).map_sl2zToPSL2R_le_range_psl2zToPSL2R
-          ModularGroup.jMeromorphicFunction := ext fun x ↦ by simp [hβ, coordinate_apply]
-    rw [hj, ← coe_tateCoordinateHom_j hN]
+  · rw [(Gamma1 N).comap_coordinate_eq_compactifiedQuotientComap_jMeromorphicFunction,
+      ← coe_tateCoordinateHom_j hN]
     exact coe_tateCoordinateHom_mem_adjoin hN _
   · obtain ⟨z, rfl⟩ := hint x hx
     obtain ⟨z', rfl⟩ := hint x' hx'

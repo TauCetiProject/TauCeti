@@ -113,7 +113,8 @@ theorem eq_top_of_pairwise_separated_fiber (A : IntermediateField ℂ (Meromorph
   have hle : (IntermediateField.adjoin (RatFunc ℂ) {f}).toSubfield ≤ A.toSubfield :=
     IntermediateField.adjoin_le_subfield _ _ (Set.range_subset_iff.2 fun r ↦ hφ ⟨r, rfl⟩)
       (Set.singleton_subset_iff.2 hfA)
-  rw [adjoin_simple_eq_top_of_injOn_fiber β rfl f hy₀ hf hinj] at hle
+  rw [adjoin_simple_eq_top_of_injOn_fiber β rfl f hy₀ hf hinj,
+    IntermediateField.top_toSubfield] at hle
   exact eq_top_iff.mpr fun _ _ ↦ hle (Subfield.mem_top _)
 
 end TauCeti.RiemannSurface.MeromorphicFunction

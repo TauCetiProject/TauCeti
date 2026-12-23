@@ -95,7 +95,7 @@ theorem eq_of_sectionValue_complexYOnePoint_eq (hN : 4 ≤ N) {U : (complexYOne 
       (Spec.natCast_residueField_ne_zero_iff b).2 (Nat.cast_ne_zero.2 (by omega))).smooth
   refine (complexYOne N ↘ Spec (.of ℂ)).eq_of_sectionValue_points_eq (K := ℂ) fun x ↦ ?_
   have hx : x.val ≫ complexYOne N ↘ Spec (.of ℂ) = 𝟙 _ := by
-    simpa [Spec.algebraMap] using! x.property
+    rw [x.property, Spec.algebraMap, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
   obtain ⟨z, hz⟩ := exists_complexYOnePoint_eq hN hx
   rw [← hz, h]
 

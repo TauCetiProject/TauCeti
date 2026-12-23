@@ -562,7 +562,8 @@ theorem zero_prodCurveProj :
     (prodCurve B C).curve.zero ≫ prodCurveProj B C = prod.snd ≫ C.zero := by
   simp [prodCurveProj]
 
-/-- The structure morphism of `prodCurve B C` is affine when `M` is affine. -/
+/-- The structure morphism of `prodCurve B C` is affine when `M` is affine. If `B` is affine too,
+then so is the base `B × M`, by `AlgebraicGeometry.isAffine_prod`. -/
 instance isAffineHom_prodCurve_structureMap [IsAffine M] :
     IsAffineHom (prodCurve B C).structureMap :=
   MorphismProperty.of_isPullback (IsPullback.of_hasBinaryProduct' _ _).flip inferInstance
