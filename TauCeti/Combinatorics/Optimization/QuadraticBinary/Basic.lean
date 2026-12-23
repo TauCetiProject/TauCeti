@@ -229,6 +229,11 @@ theorem spin_xor (x y : ι → Bool) (i : ι) :
     spin (fun j ↦ xor (x j) (y j)) i = spin x i * spin y i :=
   boolSign_xor (x i) (y i)
 
+/-- Reading a configuration along a map of sites reads its spins along that map. -/
+@[simp]
+theorem spin_comp {κ : Type*} (x : ι → Bool) (f : κ → ι) (k : κ) : spin (x ∘ f) k = spin x (f k) :=
+  (rfl)
+
 @[simp]
 theorem spin_bitFlip_self [DecidableEq ι] (i : ι) (x : ι → Bool) :
     spin (bitFlip i x) i = -spin x i := by

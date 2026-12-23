@@ -26,6 +26,8 @@ of a configuration with the patterns determine its weight.
   it is `1` on the diagonal when there is at least one site.
 * `TauCeti.posSemidef_spinOverlap`: the overlap matrix is positive semidefinite, being `1/N` times
   the Gram matrix of the spin vectors.
+* `TauCeti.spinOverlap_comp_equiv`, `TauCeti.spinOverlap_xor`: relabelling the sites, and flipping
+  the spins on a fixed set of sites, do not change the overlap.
 -/
 
 noncomputable section
@@ -69,5 +71,22 @@ theorem posSemidef_spinOverlap :
     simp [A, spinOverlap_def, dotProduct, Matrix.mul_apply, div_eq_inv_mul]
   rw [h]
   exact (posSemidef_conjTranspose_mul_self A).smul (by positivity)
+
+/-- Relabelling the sites along a bijection does not change the overlap. -/
+@[simp]
+theorem spinOverlap_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι ≃ ι') (x y : ι' → Bool) :
+    spinOverlap (x ∘ e) (y ∘ e) = spinOverlap x y := by
+  simp only [spinOverlap_def, dotProduct, spin_comp, Fintype.card_congr e]
+  congr 1
+  exact e.sum_comp fun i ↦ spin x i * spin y i
+
+/-- Flipping the spins at the sites where `ε` is `true` does not change the overlap. -/
+@[simp]
+theorem spinOverlap_xor (ε x y : ι → Bool) :
+    spinOverlap (fun i ↦ xor (ε i) (x i)) (fun i ↦ xor (ε i) (y i)) = spinOverlap x y := by
+  simp only [spinOverlap_def, dotProduct, spin_xor]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [mul_mul_mul_comm, spin_mul_spin, one_mul]
 
 end TauCeti
