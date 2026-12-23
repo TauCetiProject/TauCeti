@@ -15,7 +15,7 @@ Let a monoid `G` act on a set `X`, and let a monoid `B` act on `X` through a hom
 `φ : B →* H` to a monoid `H` acting on `X`. For a point `x₀`, this file studies the `G`-fixed
 points of the orbit `{φ b • x₀}` of `x₀`.
 
-Let `G` also act on `B` by automorphisms, compatibly: `g • (φ b • x) = φ (g • b) • (g • x)`. Then
+Let `G` also act on `B` by endomorphisms, compatibly: `g • (φ b • x) = φ (g • b) • (g • x)`. Then
 the fixed points `Bᴳ` act on the `G`-fixed points of the orbit. Let `B` be a group and `x₀` be
 fixed by `G`, with stabilizer `S`, that is, `φ b • x₀ = x₀` exactly when `b ∈ S`. Then
 `φ b • x₀` is fixed by `G` exactly when `b⁻¹ * g • b` lies in `S` for every `g`. These are the

@@ -66,7 +66,7 @@ value of `ρ`.
 * `ConjAct.units_smul_eq_self_iff`: conjugation by a unit `u` of a monoid fixes `a` iff `u` and
   `a` commute.
 * `ConjAct.mk_eq_mk_iff_isConj`: conjugation orbits are the classes of `IsConj`.
-* `ConjAct.smul_toConjAct_smul`: conjugation is compatible with an action by automorphisms.
+* `ConjAct.smul_toConjAct_smul`: conjugation is compatible with an action by endomorphisms.
 * `ConjAct.toConjAct_smul_eq_iff_mem_centralizer`: conjugation by `b` fixes `δ` iff `b` lies in the
   centralizer of `δ`; `ConjAct.toConjAct_smul_eq_iff_mem_range` is the form for a map whose range
   is this centralizer.
@@ -127,7 +127,7 @@ theorem ConjAct.mk_eq_mk_iff_isConj {G : Type*} [Group G] {x y : G} :
       IsConj x y :=
   Quotient.eq''.trans (by rw [ConjAct.orbitRel_conjAct])
 
-/-- Conjugation is compatible with an action by automorphisms:
+/-- Conjugation is compatible with an action by endomorphisms:
 `g • (b * x * b⁻¹) = (g • b) * (g • x) * (g • b)⁻¹`. -/
 theorem ConjAct.smul_toConjAct_smul {M B : Type*} [Monoid M] [Group B] [MulDistribMulAction M B]
     (g : M) (b x : B) :
