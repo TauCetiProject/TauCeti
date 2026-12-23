@@ -95,8 +95,8 @@ variable (A B) in
 a smooth and faithfully flat algebra `T` over some `R`-algebra `A'` of finite presentation. -/
 theorem Smooth.exists_finitePresentation_faithfullyFlat [Smooth A B] [Module.FaithfullyFlat A B] :
     ∃ (A' T : Type (max u v)) (_ : CommRing A') (_ : CommRing T) (_ : Algebra R A')
-      (_ : Algebra A' A) (_ : Algebra A' T), IsScalarTower R A' A ∧ FinitePresentation R A' ∧ Smooth A' T ∧
-        Module.FaithfullyFlat A' T ∧ Nonempty (B ≃ₐ[A] A ⊗[A'] T) := by
+      (_ : Algebra A' A) (_ : Algebra A' T), IsScalarTower R A' A ∧ FinitePresentation R A' ∧
+        Smooth A' T ∧ Module.FaithfullyFlat A' T ∧ Nonempty (B ≃ₐ[A] A ⊗[A'] T) := by
   classical
   obtain ⟨A₀, B₀, _, _, hA₀, _, ⟨e⟩⟩ := Smooth.exists_subalgebra_fg ℤ A B
   -- The image of `Spec B₀ → Spec A₀` is open, so its complement is `V(I)` for an ideal `I`. Base
