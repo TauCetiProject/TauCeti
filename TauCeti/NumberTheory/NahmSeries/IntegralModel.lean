@@ -236,7 +236,7 @@ theorem mem_iff {x : R} :
 
 /-- Ring maps out of the model are determined by the descended coordinates. -/
 @[ext]
-theorem ringHom_ext {f g : nahmIntegralModel s hΔ →+* S}
+theorem ringHom_ext {T : Type*} [Ring T] {f g : nahmIntegralModel s hΔ →+* T}
     (h : ∀ i, f ((solution s hΔ).coord i) = g ((solution s hΔ).coord i)) : f = g := by
   have he : f.toIntAlgHom.comp (eval ℤ (solution s hΔ)) =
       g.toIntAlgHom.comp (eval ℤ (solution s hΔ)) := by
@@ -244,16 +244,22 @@ theorem ringHom_ext {f g : nahmIntegralModel s hΔ →+* S}
     intro i
     simpa only [AlgHom.comp_apply, NahmCoordinateRing.eval_coord, RingHom.toIntAlgHom_apply]
       using h i
+  have h₁ : IsUnit ((1 : ℕ) : R) := by simp
+  let _ := (Subring.inclusion (mono s h₁ hΔ (one_dvd Δ))).toAlgebra
+  have := isLocalizationAway s h₁ hΔ (one_dvd Δ)
+  apply IsLocalization.ringHom_ext (Submonoid.powers (Δ : nahmIntegralModel s h₁))
   apply RingHom.ext
   intro x
-  obtain ⟨n, p, hp⟩ := (mem_iff s hΔ).mp x.property
-  have hx : x * (Δ : nahmIntegralModel s hΔ) ^ n = eval ℤ (solution s hΔ) p := by
+  have hx : (x : R) ∈ (eval ℤ s).toRingHom.range := by
+    rw [← eq_range_eval]
+    exact x.property
+  obtain ⟨p, hp⟩ := hx
+  have hx : algebraMap (nahmIntegralModel s h₁) (nahmIntegralModel s hΔ) x =
+      eval ℤ (solution s hΔ) p := by
     apply Subtype.ext
-    simpa using hp
-  apply (((isUnit_natCast s hΔ).pow n).map f).mul_left_inj.mp
-  have hd : f ((Δ : nahmIntegralModel s hΔ) ^ n) = g ((Δ : nahmIntegralModel s hΔ) ^ n) := by
-    simp
-  rw [← map_mul, hx, hd, ← map_mul, hx]
+    rw [RingHom.algebraMap_toAlgebra, Subring.coe_inclusion, coe_eval]
+    exact hp.symm
+  rw [RingHom.comp_apply, RingHom.comp_apply, hx]
   simpa only [AlgHom.comp_apply, RingHom.toIntAlgHom_apply] using DFunLike.congr_fun he p
 
 end Evaluation

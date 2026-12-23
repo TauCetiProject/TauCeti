@@ -170,7 +170,8 @@ solution. -/
 -- The coordinate ring unfolds reducibly to a `Localization.Away`, so this lemma must take
 -- priority over `Localization.algHom_ext`, which is registered with priority `high`.
 @[ext high + 1]
-theorem algHom_ext {f g : NahmCoordinateRing k A ε →ₐ[k] S}
+theorem algHom_ext {U : Type*} [Semiring U] [Algebra k U]
+    {f g : NahmCoordinateRing k A ε →ₐ[k] U}
     (h : ∀ i, f ((solution k A ε).coord i) = g ((solution k A ε).coord i)) : f = g := by
   refine IsLocalization.algHom_ext (Submonoid.powers (denominator k A ε)) ?_
   refine Ideal.Quotient.algHom_ext k ?_
