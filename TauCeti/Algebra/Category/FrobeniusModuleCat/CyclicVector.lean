@@ -96,14 +96,8 @@ public theorem simple_iff_det_iterate_ne_zero (hM : ¬ Limits.IsZero M)
   have he (x : M.carrier) :
       IsCyclicVector K M.frobenius.toAddMonoidHom n x ↔
         b.det (fun i => M.frobenius^[i.val] x) ≠ 0 := by
-    refine (isCyclicVector_iff_isUnit_det b).trans ?_
-    rw [isUnit_iff_ne_zero]
-    let D : AddMonoid.End M.carrier := M.frobenius.toAddMonoidHom
-    have hpow (i : ℕ) : (D ^ i) x = M.frobenius^[i] x := by
-      rw [AddMonoid.End.coe_pow]
-      exact congrArg (fun g : M.carrier → M.carrier => g^[i] x)
-        (LinearMap.toAddMonoidHom_coe M.frobenius)
-    exact iff_of_eq (congrArg (fun f => b.det f ≠ 0) (funext fun i => hpow i.val))
+    rw [← isUnit_iff_ne_zero, ← b.is_basis_iff_det, ← LinearMap.toAddMonoidHom_coe M.frobenius]
+    exact isCyclicVector_iff_iterate
   exact ⟨fun _ x hx => (he x).mp (hr ▸ isCyclicVector_of_simple M x hx),
     fun h => simple_of_forall_isCyclicVector M hM (fun x hx => ⟨_, (he x).mpr (h x hx)⟩)⟩
 

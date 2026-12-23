@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Simple
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.RestrictScalars
 import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # Restriction of difference modules to stable submodules
@@ -356,10 +357,8 @@ theorem eq_top_of_mapsTo_frobenius {K : Type*} [Field K] {σ : K ≃+* K}
     refine Submodule.eq_of_le_of_finrank_le ?_ (M.frobeniusEquiv.submoduleMap W).finrank_eqₛₗ.le
     rw [M.toLinearMap_frobeniusEquiv, Submodule.map_le_iff_le_comap]
     exact hW
-  have hFinv : ∀ ⦃v : M.carrier⦄, v ∈ W → M.frobeniusEquiv.symm v ∈ W := by
-    intro v hv
-    obtain ⟨w, hw', rfl⟩ := (show v ∈ W.map M.frobeniusEquiv.toLinearMap by rwa [hw])
-    simpa using hw'
+  have hFinv : ∀ ⦃v : M.carrier⦄, v ∈ W → M.frobeniusEquiv.symm v ∈ W :=
+    fun v ↦ ((Submodule.map_equiv_eq_iff_mapsTo M.frobeniusEquiv W W).mp hw).2 v
   have hc : (RingHom.id K).comp (σ : K →+* K) = (σ : K →+* K).comp (RingHom.id K) := rfl
   let N := M.restrictToSubmodule (ρ := σ) (τ := σ) (RingHom.id K) hc W hW hFinv
   let j : ModuleCat.of K W ⟶ M.carrier := ModuleCat.ofHom W.subtype
