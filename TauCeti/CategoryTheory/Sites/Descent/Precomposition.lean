@@ -15,28 +15,31 @@ import TauCeti.CategoryTheory.Comma.Over.Post
 
 Let `F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat` be a pseudofunctor and `P : D ⥤ C` a functor. The restriction
 of `F` along `P` is the composite `P.op.toPseudofunctor.comp F`, whose fibre over `X` is the fibre
-of `F` over `P.obj X`. This file shows that if `F` is a prestack, respectively a stack, for a
-topology `J` on `C`, then its restriction along `P` is a prestack, respectively a stack, for a
-topology `K` on `D`, provided that `P` preserves covers and that for each `S : D` the functor
-`Over.post P : Over S ⥤ Over (P.obj S)` is an equivalence
-(`CategoryTheory.Pseudofunctor.isPrestack_comp`, `CategoryTheory.Pseudofunctor.isStack_comp`).
+of `F` over `P.obj X`. Suppose that `P` preserves covers, for a topology `K` on `D` and a topology
+`J` on `C`. This file shows the following.
 
-The condition on slices holds for equivalences, by Mathlib's instances for `Over.post`. It also
-holds for the forgetful functors `Over.forget U` of slices and for the functors
-`Over.map g : Over Y ⥤ Over X` given by a morphism `g : Y ⟶ X`: these are the instances
+* If `F` is a prestack for `J` and for each `S : D` the functor
+  `Over.post P : Over S ⥤ Over (P.obj S)` is essentially surjective and full, then the restriction
+  of `F` along `P` is a prestack for `K` (`CategoryTheory.Pseudofunctor.isPrestack_comp`).
+* If `F` is a stack for `J` and each of these functors is an equivalence, then the restriction of
+  `F` along `P` is a stack for `K` (`CategoryTheory.Pseudofunctor.isStack_comp`).
+
+The functors `Over.post P` are equivalences when `P` is an equivalence, by Mathlib's instances for
+`Over.post`. They are also equivalences for the forgetful functors `Over.forget U` of slices and for
+the functors `Over.map g : Over Y ⥤ Over X` given by a morphism `g : Y ⟶ X`: these are the instances
 `CategoryTheory.Over.isEquivalence_post_forget` and `CategoryTheory.Over.isEquivalence_post_map` of
 `TauCeti.CategoryTheory.Comma.Over.IteratedSlice`. The results for these two functors are
 `isPrestack_over`, `isStack_over`, `isPrestack_overMap` and `isStack_overMap` in
 `TauCeti.CategoryTheory.Sites.Descent.Over`. The last one is the base change of a stack on a slice:
-if `F` is a stack for `J.over X`, then its restriction along `Over.map g` is a stack for
-`J.over Y`.
+if `F` is a stack for `J.over X`, then its restriction along `Over.map g` is a stack for `J.over Y`.
 
 The proof compares descent data. For a family `f i : X i ⟶ S` of morphisms of `D`, a descent datum
 for `F` relative to the family `P.map (f i)` restricts to a descent datum for the restriction of
 `F` relative to `f` (`CategoryTheory.Pseudofunctor.DescentData.precomp`). The restriction only
-remembers the compatibility morphisms over the objects `P.map q : P.obj Z ⟶ P.obj S`. Since every
-object of `Over (P.obj S)` is isomorphic to one of this form, uniquely in `Over S`, the other
-compatibility morphisms are determined by these, and `precomp` is an equivalence.
+remembers the compatibility morphisms over the objects `P.map q : P.obj Z ⟶ P.obj S`. If
+`Over.post P` is essentially surjective and full on the slice over `S`, the other compatibility
+morphisms are pullbacks of these, and `precomp` is fully faithful. If `Over.post P` is moreover
+faithful, these pullbacks do not depend on choices, and `precomp` is an equivalence.
 
 The descent data, prestacks and stacks used here are Mathlib's `Pseudofunctor.DescentData`,
 `Pseudofunctor.IsPrestack` and `Pseudofunctor.IsStack`, by Joël Riou and Christian Merten.
@@ -244,7 +247,9 @@ end Extend
 instance faithful_precomp : (precomp P F f).Faithful where
   map_injective h := hom_ext fun i ↦ congr(DescentData.Hom.hom $h i)
 
-variable [(Over.post (X := S) P).IsEquivalence]
+section Full
+
+variable [(Over.post (X := S) P).EssSurj] [(Over.post (X := S) P).Full]
 
 variable {P F f} in
 /-- A family of morphisms between the objects of two descent data for `F` is compatible with the
@@ -279,6 +284,10 @@ instance full_precomp : (precomp P F f).Full where
     comm := fun _ q _ _ f₁ f₂ hf₁ hf₂ ↦ comm_of_forall_map φ.hom
       (fun _ _ _ z v₁ v₂ _ _ h₁ h₂ ↦ φ.comm z v₁ v₂ h₁ h₂) q f₁ f₂ hf₁ hf₂ }, rfl⟩
 
+end Full
+
+variable [(Over.post (X := S) P).IsEquivalence]
+
 instance essSurj_precomp : (precomp P F f).EssSurj where
   mem_essImage E := ⟨extend E, ⟨precompExtendIso E⟩⟩
 
@@ -292,11 +301,12 @@ end DescentData
 variable (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) {J : GrothendieckTopology C}
   {K : GrothendieckTopology D}
 
-variable {P} [∀ S : D, (Over.post (X := S) P).IsEquivalence]
+variable {P}
 
-/-- **Restriction of prestacks.** If `P : D ⥤ C` preserves covers and is an equivalence on slices,
-the restriction along `P` of a prestack is a prestack. -/
-theorem isPrestack_comp (hP : CoverPreserving K J P) [F.IsPrestack J] :
+/-- **Restriction of prestacks.** If `P : D ⥤ C` preserves covers and is essentially surjective and
+full on slices, the restriction along `P` of a prestack is a prestack. -/
+theorem isPrestack_comp [∀ S : D, (Over.post (X := S) P).EssSurj]
+    [∀ S : D, (Over.post (X := S) P).Full] (hP : CoverPreserving K J P) [F.IsPrestack J] :
     (P.op.toPseudofunctor.comp F).IsPrestack K :=
   .of_isPrestackFor fun _ R hR ↦ by
     rw [isPrestackFor_iff]
@@ -307,7 +317,8 @@ theorem isPrestack_comp (hP : CoverPreserving K J P) [F.IsPrestack J] :
 
 /-- **Restriction of stacks.** If `P : D ⥤ C` preserves covers and is an equivalence on slices, the
 restriction along `P` of a stack is a stack. -/
-theorem isStack_comp (hP : CoverPreserving K J P) [F.IsStack J] :
+theorem isStack_comp [∀ S : D, (Over.post (X := S) P).IsEquivalence]
+    (hP : CoverPreserving K J P) [F.IsStack J] :
     (P.op.toPseudofunctor.comp F).IsStack K where
   toIsPrestack := isPrestack_comp F hP
   essSurj_of_sieve R hR :=
