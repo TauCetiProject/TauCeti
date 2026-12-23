@@ -7,9 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Diagonal
 import Mathlib.FieldTheory.Galois.Basic
-import Mathlib.FieldTheory.Relrank
-import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
-import TauCeti.FieldTheory.IntermediateField.ScalarTower
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.LinearDisjoint
 
 /-!
 # The function field of `X(N)` over a subfield of `ℂ`
@@ -25,9 +23,9 @@ For the generation, let `F_N` be the field of functions with coefficients in `�
 with rational coefficients are the fixed field of `(ℤ/Nℤ)ˣ`, acting on `F_N` by `diag(1, d)`, and
 this action is faithful on the constants `ℚ(ζ_N)`. By the Galois correspondence `F_N` is generated
 by its rational functions and `ℚ(ζ_N)`, and `F_N` and `ℂ` generate the function field because `F_N`
-contains `j` and the Fricke functions. The degree over `K(j)` is at most the complex degree by
-linear disjointness (`TauCeti.finrank_adjoin_modularFunctionJ_le`), and at least the complex degree
-because extending the constants to `ℂ` cannot increase the degree of a finite extension.
+contains `j` and the Fricke functions. Since the functions with coefficients in `K` are linearly
+disjoint from `ℂ` over `K`, extending the constants to `ℂ` preserves the degree over `K(j)`, which is
+therefore the complex degree.
 
 ## Main declarations
 
@@ -98,16 +96,14 @@ theorem adjoin_coeffSubfield_eq_top (K : Subfield ℂ) :
         coe_modularFunctionFieldConst_apply]
       exact E.algebraMap_mem _
     · rw [Subfield.mem_comap, Subfield.subtype_apply, IntermediateField.mem_toSubfield]
-      refine IntermediateField.subset_adjoin _ _ ((mem_coeffSubfield _).mpr fun n ↦ ?_)
-      exact (bot_le : (⊥ : Subfield ℂ) ≤ K) ((mem_coeffSubfield _).mp hF n)
-  have hle (F : modularFunctionField N) :
-      (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient) ∈ E := by
-    have hF : F ∈ E.toSubfield.comap (modularFunctionField N).subtype := htop ▸ Subfield.mem_top F
-    rwa [Subfield.mem_comap, Subfield.subtype_apply, IntermediateField.mem_toSubfield] at hF
+      exact IntermediateField.subset_adjoin _ _ (coeffSubfield_mono _ bot_le hF)
+  have hle : modularFunctionField N ≤ E.toSubfield := Subfield.comap_subtype_eq_top.mp htop
   rw [eq_top_iff, ← adjoin_insert_image_frickeMeromorphicFunction_eq_top,
     IntermediateField.adjoin_le_iff, Set.insert_subset_iff, Set.image_subset_iff]
-  exact ⟨hle ⟨_, compactifiedQuotientComap_jMeromorphicFunction_mem_modularFunctionField⟩,
-    fun a _ ↦ hle ⟨_, frickeMeromorphicFunction_mem_modularFunctionField a⟩⟩
+  exact ⟨IntermediateField.mem_toSubfield _ _ |>.mp <|
+      hle compactifiedQuotientComap_jMeromorphicFunction_mem_modularFunctionField,
+    fun a _ ↦ IntermediateField.mem_toSubfield _ _ |>.mp <|
+      hle (frickeMeromorphicFunction_mem_modularFunctionField a)⟩
 
 /-- **The degree of the function field of `X(N)` over `K(j)`** is the projective index
 `[SL(2, ℤ) : ±Γ(N)]`, for the functions whose Laurent expansion at `∞` has coefficients in any
@@ -115,46 +111,14 @@ subfield `K` of `ℂ`. -/
 theorem finrank_adjoin_modularFunctionJ (K : Subfield ℂ) :
     Module.finrank (K⟮modularFunctionJ N K⟯) (coeffIntermediateField (cuspDatumInftyGamma N) K) =
       (Gamma N).projectiveIndex := by
-  rw [← natCard_unop_range_modularFunctionActionZMod]
-  refine le_antisymm (finrank_adjoin_modularFunctionJ_le N K) ?_
-  set M := MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient
-  set B := coeffIntermediateField (cuspDatumInftyGamma N) K
-  -- in `M`, let `A = K(j)` and let `C` be the constants, so that `AC = ℂ(j)` and `BC = M`
-  let A : Subfield M := (K⟮modularFunctionJ N K⟯).toSubfield.map B.toSubfield.subtype
-  let C : Subfield M := (algebraMap ℂ M).fieldRange
-  have hAB : A.relfinrank B.toSubfield = Module.finrank (K⟮modularFunctionJ N K⟯) B := by
-    have h := Subfield.relfinrank_map_map (K⟮modularFunctionJ N K⟯).toSubfield ⊤
-      B.toSubfield.subtype
-    rwa [Subfield.relfinrank_top_right, ← RingHom.fieldRange_eq_map,
-      Subfield.fieldRange_subtype, IntermediateField.finrank_toSubfield] at h
-  have hBC : B.toSubfield ⊔ C = ⊤ := by
-    rw [← IntermediateField.top_toSubfield (F := ℂ), ← adjoin_coeffSubfield_eq_top N K,
-      IntermediateField.adjoin_toSubfield_eq_sup, Subfield.closure_eq, sup_comm,
-      toSubfield_coeffIntermediateField]
-  have hAC : A ⊔ C ≤ (IntermediateField.adjoin ℂ {(modularFunctionJ N K : M)}).toSubfield := by
-    refine sup_le ?_ ?_
-    · rw [Subfield.map_le_iff_le_comap, IntermediateField.adjoin_toSubfield, Subfield.closure_le,
-        Set.union_subset_iff, Set.singleton_subset_iff]
-      refine ⟨?_, IntermediateField.mem_adjoin_simple_self ℂ _⟩
-      rintro _ ⟨c, rfl⟩
-      exact IntermediateField.algebraMap_mem _ (c : ℂ)
-    · rintro _ ⟨c, rfl⟩
-      exact IntermediateField.algebraMap_mem _ c
-  have hpos : A.relfinrank B.toSubfield ≠ 0 := by
-    rw [hAB]
-    exact Module.finrank_pos.ne'
-  calc Nat.card (modularFunctionActionZMod N).range.unop
-      = (IntermediateField.adjoin ℂ {(modularFunctionJ N K : M)}).toSubfield.relfinrank ⊤ := by
-        rw [Subfield.relfinrank_top_right, IntermediateField.finrank_toSubfield,
-          finrank_adjoin_coe_modularFunctionJ N K]
-    _ ≤ (A ⊔ C).relfinrank ⊤ := Subfield.relfinrank_le_of_le_left hAC (by
-        rw [← hBC]
-        exact (Subfield.relfinrank_ne_zero_iff.mpr
-          ((Subfield.relrank_sup_sup_le _ (Subfield.relfinrank_ne_zero_iff.mp hpos)).trans_lt
-            (Subfield.relfinrank_ne_zero_iff.mp hpos))))
-    _ ≤ A.relfinrank B.toSubfield := by
-        rw [← hBC]
-        exact Subfield.relfinrank_sup_sup_le C hpos
-    _ = _ := hAB
+  have h : constantCompositum (coeffIntermediateField (cuspDatumInftyGamma N) K) ℂ
+      (MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient) = ⊤ := by
+    rw [constantCompositum_eq_top_iff_adjoin_range_eq_top, ← adjoin_coeffSubfield_eq_top N K]
+    congr 1
+    ext F
+    simp
+  rw [← natCard_unop_range_modularFunctionActionZMod, ← finrank_adjoin_coe_modularFunctionJ N K,
+    ← finrank_over_adjoin_simple_eq_of_linearDisjoint
+      linearDisjoint_fieldRange_coeffIntermediateField h, IntermediateField.algebraMap_apply]
 
 end TauCeti

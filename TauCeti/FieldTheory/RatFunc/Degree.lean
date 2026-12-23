@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.RatFunc.Degree
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
+import TauCeti.FieldTheory.RatFunc.NumDenom
 
 /-!
 # Degrees of polynomial fractions
@@ -120,13 +121,11 @@ theorem mapDegree_div_of_isCoprime {p q : k[X]} (h : IsCoprime p q) :
   rcases eq_or_ne q 0 with rfl | hq
   · have hp : IsUnit p := isCoprime_zero_right.mp h
     simp [natDegree_eq_zero_of_isUnit hp]
-  set f := algebraMap k[X] (RatFunc k) p / algebraMap k[X] (RatFunc k) q with hf
-  have hcross : f.num * q = p * f.denom := (num_mul_eq_mul_denom_iff hq).2 hf
-  have hnum : Associated f.num p := associated_of_dvd_dvd (num_div_dvd p hq)
-    (h.dvd_of_dvd_mul_right (hcross ▸ dvd_mul_right p _))
-  have hdenom : Associated f.denom q := associated_of_dvd_dvd (denom_div_dvd p q)
-    (h.symm.dvd_of_dvd_mul_left (hcross ▸ dvd_mul_left q _))
-  rw [mapDegree_def, natDegree_eq_of_degree_eq (degree_eq_degree_of_associated hnum),
-    natDegree_eq_of_degree_eq (degree_eq_degree_of_associated hdenom)]
+  obtain ⟨c, hc, hp, hq'⟩ :=
+    TauCeti.RatFunc.exists_ne_zero_eq_C_mul_num_and_eq_C_mul_denom h hq rfl
+  replace hp := congrArg natDegree hp
+  replace hq' := congrArg natDegree hq'
+  rw [natDegree_C_mul hc] at hp hq'
+  rw [mapDegree_def, ← hp, ← hq']
 
 end RatFunc

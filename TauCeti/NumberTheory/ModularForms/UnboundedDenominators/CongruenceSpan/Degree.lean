@@ -17,7 +17,6 @@ import TauCeti.FieldTheory.RatFunc.Degree
 import TauCeti.NumberTheory.EulerProduct.ZetaTwo
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Rational
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Principal
-import TauCeti.NumberTheory.ModularForms.QExpansion.PolynomialRelation
 
 /-!
 # The degree of the congruence field `M₂N` over `ℚ(λ)`
@@ -80,33 +79,20 @@ private theorem mapDegree_jOfLambda : jOfLambda.mapDegree = 6 := by
 private theorem coe_ratFuncEquivLambdaField_jOfLambda (N : ℕ+) :
     (ratFuncEquivLambdaField N jOfLambda : LaurentSeries ℂ) =
       TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) j := by
-  let S := TauCeti.UpperHalfPlane.cuspMeromorphicSubalgebra (2 * (N : ℕ))
-  let l : S := ⟨fun τ ↦ modularLambda τ,
-    TauCeti.UpperHalfPlane.mem_cuspMeromorphicSubalgebra.mpr <| by
-      simpa using (isCongruenceGenerator_def.mp
-        (isCongruenceGenerator_modularLambda N)).1.meromorphicAt_cuspFunction_level⟩
-  let J : S := ⟨j, TauCeti.UpperHalfPlane.mem_cuspMeromorphicSubalgebra.mpr
-    (by simpa using meromorphicAt_cuspFunction_pnat_j (2 * N))⟩
-  have hrel : J * (l ^ 2 * (1 - l) ^ 2) = 256 * (1 - l + l ^ 2) ^ 3 := by
+  have hl : _root_.MeromorphicAt
+      (cuspFunction (2 * (N : ℕ)) fun τ : ℍ ↦ modularLambda τ) 0 := by
+    simpa using (isCongruenceGenerator_def.mp
+      (isCongruenceGenerator_modularLambda N)).1.meromorphicAt_cuspFunction_level
+  have hj : j = aeval (fun τ : ℍ ↦ modularLambda τ) (C 256 * (1 - X + X ^ 2) ^ 3 : ℚ[X]) /
+      aeval (fun τ : ℍ ↦ modularLambda τ) (X ^ 2 * (1 - X) ^ 2 : ℚ[X]) := by
     ext τ
-    have h256 : ((256 : S) : ℍ → ℂ) = 256 := map_ofNat S.val 256
-    simp only [l, J, MulMemClass.coe_mul, SubmonoidClass.coe_pow, AddSubgroupClass.coe_sub,
-      AddMemClass.coe_add, OneMemClass.coe_one, h256, Pi.mul_apply, Pi.pow_apply, Pi.sub_apply,
-      Pi.add_apply, Pi.ofNat_apply]
-    exact (eq_div_iff (mul_ne_zero (pow_ne_zero 2 (modularLambda_ne_zero τ.im_pos))
-      (pow_ne_zero 2 (sub_ne_zero.mpr (modularLambda_ne_one τ.im_pos).symm)))).mp
-        (j_eq_modularLambda τ)
-  have h := congrArg (TauCeti.UpperHalfPlane.laurentQExpansionAlgHom (2 * (N : ℕ))) hrel
-  simp only [map_mul, map_pow, map_sub, map_add, map_one, map_ofNat,
-    TauCeti.UpperHalfPlane.laurentQExpansionAlgHom_apply, l, J] at h
-  have ht := transcendental_laurentQExpansion_modularLambda N
-  rw [jOfLambda, map_div₀, Subfield.coe_div, coe_ratFuncEquivLambdaField_algebraMap,
-    coe_ratFuncEquivLambdaField_algebraMap, eq_comm]
-  refine eq_div_of_mul_eq ?_ (by simpa using h)
-  have h₁ : (1 : LaurentSeries ℂ) - TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ))
-      (fun τ ↦ modularLambda τ) ≠ 0 := fun h₀ ↦
-    ht (sub_eq_zero.mp h₀ ▸ isAlgebraic_one)
-  simpa using ⟨ht.ne_zero, h₁⟩
+    simp [j_eq_modularLambda]
+  rw [hj, TauCeti.UpperHalfPlane.laurentQExpansion_div
+      (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_aeval hl _)
+      (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_aeval hl _),
+    TauCeti.UpperHalfPlane.laurentQExpansion_aeval hl,
+    TauCeti.UpperHalfPlane.laurentQExpansion_aeval hl, jOfLambda, map_div₀, Subfield.coe_div,
+    coe_ratFuncEquivLambdaField_algebraMap, coe_ratFuncEquivLambdaField_algebraMap]
 
 /-- `[ℚ(λ) : ℚ(j)] = 6`. -/
 private theorem relfinrank_closure_j_lambdaField (N : ℕ+) :
@@ -153,9 +139,11 @@ theorem six_mul_finrank_congruenceField (N : ℕ+) :
       lambdaField N := by
     rw [Subfield.closure_le, Set.singleton_subset_iff, ← coe_ratFuncEquivLambdaField_jOfLambda]
     exact (ratFuncEquivLambdaField N jOfLambda).property
+  have hext : Subfield.extendScalars hle = congruenceField N :=
+    IntermediateField.toSubfield_injective (Subfield.extendScalars_toSubfield hle)
   have h := Subfield.relfinrank_mul_relfinrank hj hle
   rwa [relfinrank_closure_j_lambdaField, relfinrank_closure_j_congruenceField,
-    Subfield.relfinrank_eq_finrank_of_le hle] at h
+    Subfield.relfinrank_eq_finrank_of_le hle, hext] at h
 
 /-- **The degree of `M₂N` over `ℚ(λ)`** is the index `[Γ(2) : ±Γ(2 N)]`, the degree of the covering
 `X(2 N) → X(2)`. -/
