@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
+public import TauCeti.NumberTheory.ModularForms.LevelOne.FunctionField
 public import TauCeti.NumberTheory.ModularForms.LevelOne.FunctionField.UpperHalfPlane
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Comap
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
@@ -45,11 +46,6 @@ variable (H : Subgroup SL(2, ℤ)) [H.FiniteIndex]
 
 local notation "ΓH" => Subgroup.map sl2zToPSL2R H
 local notation "PullH" => Subgroup.compactifiedQuotientUpperHalfPlaneComap ΓH
-
-/-- The map from a compactified modular curve to the sphere of modular invariants. -/
-abbrev compactifiedModularJMap :=
-  jFiniteHolomorphicMap.comp
-    (compactifiedQuotientFiniteHolomorphicMap H.map_sl2zToPSL2R_le_range_psl2zToPSL2R)
 
 private abbrev ratFuncPullback :=
   (MeromorphicFunction.comap H.compactifiedModularJMap H.compactifiedModularJMap.holomorphic
