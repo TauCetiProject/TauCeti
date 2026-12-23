@@ -21,8 +21,9 @@ By `TauCeti.Algebra.Module.Lattice.ElementaryDivisors`, the elementary divisors 
 exactly when `M ≤ L`, they are at most `1` exactly when `𝔪 L ≤ M`, and their sum is the index
 `Submodule.lengthIndex L M`. Hence `M ⋖ L` holds exactly when `(L, M)` is bounded by the vector
 `(1, 0, …, 0)`, and the pairs bounded by `(2, 0, …, 0)` are those with `M ≤ L` of index `2`. For
-these bounds the chains of `Submodule.IsTypeLE.exists_between` are the lattices `N` with
-`M ⋖ N ⋖ L`. They depend on more than `M` and `L`:
+the two bounds `(1, 0, …, 0)`, whose sum is `(2, 0, …, 0)`, the chains of
+`Submodule.IsTypeLE.exists_between` are the lattices `N` with `M ⋖ N ⋖ L`. The number of these `N`
+is not determined by the bound `(2, 0, …, 0)`, that is, by the index `2` alone:
 
 * if `𝔪 L` is not contained in `M`, so that `L / M` is cyclic, then `N = M + 𝔪 L` is the only
   possibility (`Submodule.eq_sup_maximalIdeal_smul_of_covBy_of_covBy`);
@@ -32,9 +33,9 @@ these bounds the chains of `Submodule.IsTypeLE.exists_between` are the lattices 
   because the residue plane, in the form `κ ⊗[R] L`, has dimension `2` by
   `Submodule.IsFullLattice.finrank_residueField_tensorProduct`.
 
-For a plane these are the two cases: the elementary divisors are `0, 2` in the first and `1, 1` in
-the second. So the map sending a chain of two steps of length one to its end points is onto the
-pairs of index `2`, but it is not injective. The first case is
+For a plane these are the only two cases: the elementary divisors are `0, 2` in the first and `1, 1`
+in the second. So, for a plane, the map sending a chain of two steps of length one to its end points
+is onto the pairs `M ≤ L` of index `2`, but it is not injective. The first case is
 `Submodule.existsUnique_covBy_covBy`, for submodules of an arbitrary module over a local ring; this
 file states it in terms of elementary divisors.
 
