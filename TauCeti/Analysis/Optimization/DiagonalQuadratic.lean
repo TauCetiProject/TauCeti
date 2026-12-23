@@ -23,11 +23,6 @@ The diagonal quadratic `x ↦ ∑ i, d i * x i ^ 2 / 2` on `EuclideanSpace ℝ �
 at each step. It is `μ`-strongly convex when every `d i ≥ μ`, and `K`-smooth when every
 `|d i| ≤ K`. These functions are the standard test problems for the rates of first-order methods.
 
-This development generalizes to an arbitrary diagonal the one for the quadratic
-`(x₀ ^ 2 + 4 * x₁ ^ 2) / 2` in the gradient descent examples
-(`TauCeti.Examples.GradientDescent.quad`): the statements follow those given there, and the proofs
-of strong convexity and of the gradient step are adapted from the ones there.
-
 ## Main definitions
 
 * `TauCeti.euclideanDiagonalQuadratic`: the function `x ↦ ∑ i, d i * x i ^ 2 / 2` on
