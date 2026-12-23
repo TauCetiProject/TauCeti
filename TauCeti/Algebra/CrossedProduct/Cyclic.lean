@@ -51,6 +51,9 @@ product of any cocycle, `u_g ^ orderOf g` commutes with `u_g` and lies in `L`, s
   `TauCeti.CrossedProduct.basis_pow_eq_algebraMap`: for a cocycle with the carry values of `b` at
   `g` below `d`, `u_1 = 1` when `0 < d`, `u_g ^ k = u_{gᵏ}` for `k < d`, and `u_g ^ d = b` when
   `1 < d` and `g ^ d = 1`.
+* `TauCeti.CrossedProduct.exists_cyclic_generator`: the crossed product of the cyclic cocycle of `a`
+  has a unit `u` with `u x = g(x) u` and `u ^ orderOf g = a`, also when `g = 1`.
+* `TauCeti.CrossedProduct.exists_basis_apply_eq_pow`: the powers of such a unit are an `L`-basis.
 * `TauCeti.TwoCocycle.cohomologous_cyclic_of_basis_pow_eq`: a cocycle with
   `u_g ^ orderOf g = b` is cohomologous to the cyclic cocycle of `b`.
 * `TauCeti.TwoCocycle.exists_cohomologous_cyclic`: every cocycle of a finite cyclic Galois
@@ -150,17 +153,49 @@ theorem basis_pow_eq_algebraMap (hd : 1 < d) (hgd : g ^ d = 1) :
     basis_one_eq_one_of_carry hc (by omega), mul_one]
   simp
 
-omit hc in
-/-- In every crossed product, the power `u_g ^ i` is a unit of `L` times `u_{g ^ i}`. -/
-theorem exists_basis_pow_eq_smul_basis (c : TwoCocycle K L) (g : L ≃ₐ[K] L) (i : ℕ) :
-    ∃ x : Lˣ, basis c g ^ i = (x : L) • basis c (g ^ i) := by
-  induction i with
-  | zero => exact ⟨(c.toFun 1 1)⁻¹, by rw [pow_zero, pow_zero, one_def]⟩
-  | succ i ih =>
-    obtain ⟨x, hx⟩ := ih
-    exact ⟨x * c.toFun (g ^ i) g, by
-      rw [pow_succ, hx, smul_mul_assoc, basis_mul_basis, ← smul_def, smul_smul, ← pow_succ,
-        Units.val_mul]⟩
+end CrossedProduct
+
+namespace CrossedProduct
+
+variable {g : L ≃ₐ[K] L} (hg : ∀ σ, σ ∈ Subgroup.zpowers g)
+
+/-- **A generator of the cyclic algebra**: if `g` has finite order, the crossed product of the
+cyclic cocycle of `a` at `g` has a unit `u` with `u x = g(x) u` for `x ∈ L` and
+`u ^ orderOf g = a`, whose powers below `orderOf g` are the basis elements `u_{g ^ i}`. This
+includes the case `g = 1`. -/
+theorem exists_cyclic_generator (h : IsOfFinOrder g) (a : Kˣ) :
+    ∃ u : (CrossedProduct (TwoCocycle.cyclic hg a))ˣ,
+      (∀ x, (u : CrossedProduct (TwoCocycle.cyclic hg a)) * inc (TwoCocycle.cyclic hg a) x =
+        inc (TwoCocycle.cyclic hg a) (g x) * (u : CrossedProduct (TwoCocycle.cyclic hg a))) ∧
+      (u : CrossedProduct (TwoCocycle.cyclic hg a)) ^ orderOf g = algebraMap K _ (a : K) ∧
+      ∀ i < orderOf g, (u : CrossedProduct (TwoCocycle.cyclic hg a)) ^ i = basis _ (g ^ i) := by
+  have hc (i j : ℕ) (hi : i < orderOf g) (hj : j < orderOf g) :=
+    TwoCocycle.cyclic_toFun_pow hg a hi hj
+  obtain h1 | h1 := (Nat.one_le_iff_ne_zero.2 h.orderOf_pos.ne').eq_or_lt
+  · have hg1 : g = 1 := orderOf_eq_one_iff.1 h1.symm
+    refine ⟨Units.map (algebraMap K (CrossedProduct (TwoCocycle.cyclic hg a)) : K →* _) a,
+      fun x ↦ ?_, ?_, fun i hi ↦ ?_⟩
+    · have hx : g x = x := by rw [hg1, AlgEquiv.one_apply]
+      rw [hx]
+      exact Algebra.commutes (a : K) _
+    · rw [← h1, pow_one]
+      simp
+    · obtain rfl : i = 0 := by omega
+      rw [pow_zero, pow_zero, basis_one_eq_one_of_carry hc hi]
+  · refine ⟨(isUnit_basis _ g).unit, fun x ↦ ?_, ?_, fun i hi ↦ ?_⟩
+    · rw [IsUnit.unit_spec, basis_mul_inc]
+    · rw [IsUnit.unit_spec, basis_pow_eq_algebraMap hc h1 (pow_orderOf_eq_one g)]
+    · rw [IsUnit.unit_spec, basis_pow_of_lt hc hi]
+
+include hg in
+/-- **A basis of powers**: if `g` generates `Aut_K(L)` and has order `d ≠ 0`, and the powers of an
+element `u` below `d` are the basis elements `u_{g ^ i}`, then `1, u, …, u ^ (d - 1)` is an
+`L`-basis of the crossed product. -/
+theorem exists_basis_apply_eq_pow {c : TwoCocycle K L} {d : ℕ} [NeZero d] (ho : orderOf g = d)
+    {u : CrossedProduct c} (hu : ∀ i < d, u ^ i = basis c (g ^ i)) :
+    ∃ B : Module.Basis (Fin d) L (CrossedProduct c), ∀ i, B i = u ^ (i : ℕ) :=
+  ⟨(basis c).reindex (cyclicPowEquiv g hg ho).symm, fun i ↦ by
+    rw [Module.Basis.reindex_apply, Equiv.symm_symm, cyclicPowEquiv_apply, hu i i.isLt]⟩
 
 end CrossedProduct
 
@@ -210,7 +245,7 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
 include hg
 
 /-- In the crossed product of any cocycle of a finite cyclic Galois extension with generator `g`,
-the power `u_g ^ orderOf g` is an element of `Kˣ`: it lies in `L` and commutes with `u_g`. -/
+the power `u_g ^ orderOf g` is an element of `Kˣ`. -/
 theorem CrossedProduct.exists_basis_pow_orderOf_eq_algebraMap (z : TwoCocycle K L) :
     ∃ b : Kˣ, basis z g ^ orderOf g = algebraMap K (CrossedProduct z) b := by
   obtain ⟨x, hx⟩ := exists_basis_pow_eq_smul_basis z g (orderOf g)

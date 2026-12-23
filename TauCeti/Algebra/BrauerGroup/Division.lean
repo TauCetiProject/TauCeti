@@ -101,13 +101,14 @@ theorem nonempty_algEquiv_of_mk_eq_mk
     Matrix (Fin n) (Fin n) D ≃ₐ[K] Matrix (Fin n) (Fin n) D) e
 
 /-- **Central simple algebras of the same dimension in the same Brauer class are isomorphic over the
-base field.** Both are matrix algebras over central division algebras; these division algebras are
-isomorphic because the classes agree, and the matrix sizes then agree because the dimensions do. -/
+base field.** -/
 theorem nonempty_algEquiv_of_mk_eq_mk_of_finrank_eq
     {A B : Type v} [Ring A] [Algebra K A] [Algebra.IsCentral K A] [IsSimpleRing A]
     [FiniteDimensional K A] [Ring B] [Algebra K B] [Algebra.IsCentral K B] [IsSimpleRing B]
     [FiniteDimensional K B] (h : mk (CSA.of K A) = mk (CSA.of K B))
     (hdim : Module.finrank K A = Module.finrank K B) : Nonempty (A ≃ₐ[K] B) := by
+  -- Both are matrix algebras over central division algebras. These division algebras are isomorphic
+  -- because the classes agree, and the matrix sizes agree because the dimensions do.
   obtain ⟨n, hn, D, _, _, _, _, hA, ⟨eA⟩⟩ :=
     IsSimpleRing.exists_algEquiv_matrix_centralDivisionRing K A
   obtain ⟨m, hm, E, _, _, _, _, hB, ⟨eB⟩⟩ :=

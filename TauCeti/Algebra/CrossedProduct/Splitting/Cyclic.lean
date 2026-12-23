@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.CrossedProduct.Cyclic
 public import TauCeti.Algebra.CrossedProduct.Splitting.Class
-import TauCeti.GroupTheory.SpecificGroups.Cyclic.Log
 
 /-!
 # Central simple algebras split by a cyclic extension of their degree
@@ -22,9 +21,8 @@ unit `u` of `A` with
 
 such that `1, u, …, u ^ (n - 1)` is a basis of `A` as a left vector space over `L`.
 
-For a central division algebra `D` of degree `n`, the image of `L` is a maximal subfield of `D`
-that is cyclic over `K`. This is how a cyclic splitting field of degree `n` presents `D` as a cyclic
-algebra.
+In particular, a cyclic splitting field of degree `n` presents a central division algebra of degree
+`n` as a cyclic algebra.
 
 ## Main results
 
@@ -45,42 +43,6 @@ open Module
 universe u
 
 namespace TauCeti
-
-section Generator
-
-variable {K L : Type*} [CommSemiring K] [CommRing L] [Algebra K L] [Finite (L ≃ₐ[K] L)]
-  {g : L ≃ₐ[K] L}
-
-/-- The crossed product of the cyclic cocycle of `a` at `g` has a unit `u` with
-`u x u⁻¹ = g(x)` for `x ∈ L` and `u ^ d = a`, whose powers below `d` are the basis elements
-`u_{g ^ i}`, where `d` is the order of `g`. For `d > 1` it is `u_g`, and for `d = 1` it is `a`. -/
-private theorem exists_units_cyclic (hg : ∀ σ, σ ∈ Subgroup.zpowers g) (a : Kˣ) :
-    ∃ u : (CrossedProduct (TwoCocycle.cyclic hg a))ˣ,
-      (∀ x, (u : CrossedProduct (TwoCocycle.cyclic hg a)) * CrossedProduct.inc _ x *
-        (↑u⁻¹ : CrossedProduct (TwoCocycle.cyclic hg a)) = CrossedProduct.inc _ (g x)) ∧
-      (u : CrossedProduct (TwoCocycle.cyclic hg a)) ^ orderOf g = algebraMap K _ (a : K) ∧
-      ∀ i < orderOf g, (u : CrossedProduct (TwoCocycle.cyclic hg a)) ^ i =
-        CrossedProduct.basis _ (g ^ i) := by
-  have hc (i j : ℕ) (hi : i < orderOf g) (hj : j < orderOf g) :=
-    TwoCocycle.cyclic_toFun_pow hg a hi hj
-  obtain h | h := (Nat.one_le_iff_ne_zero.2 (orderOf_pos g).ne').eq_or_lt
-  · have hg1 : g = 1 := orderOf_eq_one_iff.1 h.symm
-    refine ⟨Units.map (algebraMap K (CrossedProduct (TwoCocycle.cyclic hg a)) : K →* _) a,
-      fun x ↦ (Units.mul_inv_eq_iff_eq_mul _).2 ?_, ?_, fun i hi ↦ ?_⟩
-    · have hx : g x = x := by rw [hg1, AlgEquiv.one_apply]
-      rw [hx]
-      exact Algebra.commutes (a : K) _
-    · rw [← h, pow_one]
-      simp
-    · obtain rfl : i = 0 := by omega
-      rw [pow_zero, pow_zero, CrossedProduct.basis_one_eq_one_of_carry hc hi]
-  · refine ⟨(CrossedProduct.isUnit_basis _ g).unit,
-      fun x ↦ (Units.mul_inv_eq_iff_eq_mul _).2 ?_, ?_, fun i hi ↦ ?_⟩
-    · rw [IsUnit.unit_spec, CrossedProduct.basis_mul_inc]
-    · rw [IsUnit.unit_spec, CrossedProduct.basis_pow_eq_algebraMap hc h (pow_orderOf_eq_one g)]
-    · rw [IsUnit.unit_spec, CrossedProduct.basis_pow_of_lt hc hi]
-
-end Generator
 
 -- `K`, `A` and `L` share a universe because
 -- `Algebra.IsSplittingField.exists_algEquiv_crossedProduct` uses the group law of the Brauer group.
@@ -119,19 +81,16 @@ theorem Algebra.IsSplittingField.exists_cyclic_generator
       (u : A) ^ finrank K L = algebraMap K A a ∧
       ∀ y, ∃! c : Fin (finrank K L) → L, ∑ i, f (c i) * (u : A) ^ (i : ℕ) = y := by
   obtain ⟨a, ⟨e⟩⟩ := h.exists_algEquiv_crossedProduct_cyclic hdim hg
-  obtain ⟨u, hconj, hpow, hbasis⟩ := exists_units_cyclic hg a
+  obtain ⟨u, hmul, hpow, hbasis⟩ :=
+    CrossedProduct.exists_cyclic_generator hg (isOfFinOrder_of_finite g) a
   have ho : orderOf g = finrank K L :=
     (orderOf_eq_card_of_forall_mem_zpowers hg).trans (IsGalois.card_aut_eq_finrank K L)
   have : NeZero (finrank K L) := ⟨finrank_pos.ne'⟩
-  -- the powers of `u` are the basis `u_σ`, enumerated by the exponents of `g`
-  obtain ⟨B, hB⟩ : ∃ B : Basis (Fin (finrank K L)) L (CrossedProduct (TwoCocycle.cyclic hg a)),
-      ∀ i, B i = (u : CrossedProduct (TwoCocycle.cyclic hg a)) ^ (i : ℕ) :=
-    ⟨(CrossedProduct.basis _).reindex (cyclicPowEquiv g hg ho).symm, fun i ↦ by
-      rw [Basis.reindex_apply, Equiv.symm_symm, cyclicPowEquiv_apply,
-        hbasis i (i.isLt.trans_eq ho.symm)]⟩
+  obtain ⟨B, hB⟩ := CrossedProduct.exists_basis_apply_eq_pow hg ho fun i hi ↦
+    hbasis i (hi.trans_eq ho.symm)
   refine ⟨a, e.symm.toAlgHom.comp (CrossedProduct.inc _), Units.map (e.symm : _ →* A) u, ⟨e⟩,
-    fun x ↦ ?_, ?_, fun y ↦ ?_⟩
-  · simpa using congrArg e.symm (hconj x)
+    fun x ↦ (Units.mul_inv_eq_iff_eq_mul _).2 ?_, ?_, fun y ↦ ?_⟩
+  · simpa using congrArg e.symm (hmul x)
   · simpa [ho] using congrArg e.symm hpow
   · have hsum (c : Fin (finrank K L) → L) : e.symm (B.equivFun.symm c) =
         ∑ i, e.symm (CrossedProduct.inc _ (c i)) * e.symm u ^ (i : ℕ) := by
@@ -141,8 +100,8 @@ theorem Algebra.IsSplittingField.exists_cyclic_generator
     simpa using hbij.existsUnique y
 
 /-- The case of a central division algebra `D` of degree `n` with a cyclic splitting field `L` of
-degree `n`: the image of `L` in `D` is a cyclic maximal subfield, and `D` is the cyclic algebra
-`(L/K, g, a)`. -/
+degree `n`: `D` is a cyclic algebra `(L/K, g, a)`, with an embedding of `L` and a unit `u` as in
+`Algebra.IsSplittingField.exists_cyclic_generator`. -/
 example {D : Type u} [DivisionRing D] [Algebra K D] [Algebra.IsCentral K D]
     (h : Algebra.IsSplittingField K D L) (hdim : finrank K D = finrank K L ^ 2)
     (hg : ∀ σ, σ ∈ Subgroup.zpowers g) :
