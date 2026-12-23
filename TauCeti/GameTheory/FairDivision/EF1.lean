@@ -14,17 +14,16 @@ import TauCeti.GroupTheory.Perm.Cycle.MapsTo
 /-!
 # Envy-free allocations up to one good (EF1)
 
-For a finite type of indivisible goods `α`, a type of players `ι`, and a valuation `u i` for each
-player `i`, an allocation `a : α → ι` gives player `i` the `TauCeti.FairDivision.bundle` of
-goods mapped to `i`. An allocation is envy-free up to one good (`TauCeti.FairDivision.IsEF1`) if
-whenever player `i` prefers player `j`'s bundle to its own, removing some single good from `j`'s
-bundle removes the envy.
+For a finite type of indivisible goods `α`, a type of players `ι`, and valuations `u i`, an
+allocation `a : α → ι` gives player `i` the `TauCeti.FairDivision.bundle` of goods mapped to `i`.
+It is envy-free up to one good (`TauCeti.FairDivision.IsEF1`) if whenever player `i` prefers
+player `j`'s bundle to its own, removing some single good from `j`'s bundle removes the envy.
 
-For any nonempty `ι`, finite `α`, linear order `R`, and monotone valuations `u : ι → Finset α → R`,
-an EF1 allocation exists (`TauCeti.FairDivision.exists_isEF1_of_monotone`). For finite `ι`, we
-induct on `S : Finset α`, maximize the value vector among EF1 allocations on `S`, rule out every
-player being envied via `Set.MapsTo.exists_isCycle`, and give the next good to an unenvied player;
-for infinite `ι`, an injective allocation gives each player at most one good.
+For any nonempty `ι`, finite `α`, linear order `R`, and monotone `u : ι → Finset α → R`, an EF1
+allocation exists (`TauCeti.FairDivision.exists_isEF1_of_monotone`). For finite `ι`, we induct on
+`S : Finset α`, maximize the value vector among EF1 allocations on `S`, rule out every player being
+envied via `Set.MapsTo.exists_isCycle`, and give the next good to an unenvied player; for infinite
+`ι`, an injective allocation gives each player at most one good.
 
 ## Main definitions and results
 
@@ -121,13 +120,19 @@ theorem exists_isEF1_of_monotone {ι α R : Type*} [DecidableEq ι] [Nonempty ι
       have hmono : ∀ i, u i (S.filter (a · = i)) ≤ u i ((insert g₀ S).filter (a' · = i)) := fun i =>
         by rw [hins]; split_ifs; exact hu i (Finset.subset_insert _ _); exact le_rfl
       refine ⟨a', fun i j => ?_⟩
+      by_cases hij : i = j
+      · exact Or.inl (hij ▸ le_rfl)
       by_cases hj : j = i₀
       · subst hj
-        refine Or.inr ⟨g₀, by simp [hins], ?_⟩
+        have hjeq : (insert g₀ S).filter (a' · = j) = insert g₀ (S.filter (a · = j)) := by
+          simp [hins]
         have hg₀' : g₀ ∉ S.filter (a · = j) := fun h => hg₀ (Finset.mem_filter.mp h).1
-        simp only [hins, ↓reduceIte, Finset.erase_insert hg₀']
+        refine Or.inr ⟨g₀, hjeq ▸ Finset.mem_insert_self _ _, ?_⟩
+        rw [hjeq, Finset.erase_insert hg₀']
         exact (hi₀ i).trans (hmono i)
-      · simp only [hins, Ne.symm hj, ↓reduceIte]
+      · have hjeq : (insert g₀ S).filter (a' · = j) = S.filter (a · = j) := by
+          simp [hins, Ne.symm hj]
+        rw [hjeq]
         rcases ha_ef1 i j with hle | ⟨g, hg, hle⟩
         · exact Or.inl (hle.trans (hmono i))
         · exact Or.inr ⟨g, hg, hle.trans (hmono i)⟩
