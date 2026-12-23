@@ -32,7 +32,7 @@ translation by `x` of both variables gives the partial kernel of the moved space
 (`conj_partialKernel`), and that, where the kernel sum converges, it is the sum of the partial
 kernels over the fibres of a function on the rational points
 (`hasSum_partialKernel_inter_preimage`), in particular over `Z ∩ T` and `Z \ T`
-(`partialKernel_eq_inter_add_diff`).
+(`partialKernel_eq_inter_add_sdiff`).
 
 ## Attribution
 
@@ -251,7 +251,7 @@ theorem hasSum_partialKernel_inter_preimage {k : infiniteAdelicUnitaryGroup E s 
 
 /-- **Splitting a partial kernel along a set.** Where the two sums converge, the partial kernel
 over `Z` is the sum of those over `Z ∩ T` and `Z \ T`. -/
-theorem partialKernel_eq_inter_add_diff (k : infiniteAdelicUnitaryGroup E s → ℂ)
+theorem partialKernel_eq_inter_add_sdiff (k : infiniteAdelicUnitaryGroup E s → ℂ)
     (φ : finiteAdelicUnitaryGroup E ι → ℂ) (Z T : Set (unitaryGroupOf V.gram))
     {g x : adelicUnitaryGroup E s}
     (h₁ : Summable fun γ ↦ V.kernelTerm k φ ((Z ∩ T).indicator 1) g γ x)

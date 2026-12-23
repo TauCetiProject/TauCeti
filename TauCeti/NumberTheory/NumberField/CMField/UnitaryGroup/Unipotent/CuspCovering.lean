@@ -27,10 +27,10 @@ with finite part in the principal level `K(M)`: `γ * u` lies in that set.
 * `FramedHermitianSpace.exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox`: the
   statement above, from `FramedHermitianSpace.exists_short_isotropic_matrix` and
   `FramedHermitianSpace.exists_mem_rationalPoints_mul_mem_levelBox`.
-* `FramedHermitianSpace.exists_covered_cusp_of_mul_firstMinimum_lt_one`: for natural numbers
-  `N ≠ 0` in the different and `M ≠ 0` there is `κ ≥ 1` such that every space with
-  `κ λ(V) < 1` has such a cusp with `δ ^ n = κ λ(V)` and `r R ≤ δ`: the hypothesis on the short
-  basis comes from Minkowski's second theorem
+* `FramedHermitianSpace.exists_covered_cusp_of_mul_firstMinimum_lt_one`: for a natural number
+  `M ≠ 0` there is `κ ≥ 1` such that every space with `κ λ(V) < 1` has such a cusp with
+  `δ ^ n = κ λ(V)`, where the columns of `X` and `Y` have lengths at most `r` and `R` with
+  `r R ≤ δ`: the hypothesis on the short basis comes from Minkowski's second theorem
   (`exists_basis_prod_vectorLength_sq_lt_of_mul_firstMinimum_lt_one`).
 
 ## Attribution
@@ -131,12 +131,13 @@ variable {E : Type} {ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintyp
   [DecidableEq ι]
 
 variable (E ι) in
-/-- **Covered cusps at the points of large height.** For natural numbers `N ≠ 0` in the different
-of `E` and `M ≠ 0` there is `κ ≥ 1` with the following property. If `κ λ(V) < 1`, there are
-`0 < δ ≤ 1` with `δ ^ n = κ λ(V)` and a nonzero matrix `X` of lattice vectors with `X* J X = 0`
-whose adelic unipotent radical is covered, up to `levelBox s δ K(M)`, by its rational points. -/
-theorem exists_covered_cusp_of_mul_firstMinimum_lt_one {N : ℕ}
-    (hN : N ≠ 0) (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {M : ℕ} (hM : M ≠ 0) :
+/-- **Covered cusps at the points of large height.** For a natural number `M ≠ 0` there is `κ ≥ 1`
+with the following property. If `κ λ(V) < 1`, there are `0 < δ ≤ 1` with `δ ^ n = κ λ(V)`, a
+nonzero matrix `X` of lattice vectors with `X* J X = 0` and a matrix `Y` of lattice vectors with
+`X* J Y = 0` and `Y e + f X* J = 1` for some `e`, `f`, whose columns have lengths at most `r` and
+`R` with `r R ≤ δ`, such that the adelic unipotent radical of `x⁻¹ X` is covered, up to
+`levelBox s δ K(M)`, by its rational points. -/
+theorem exists_covered_cusp_of_mul_firstMinimum_lt_one {M : ℕ} (hM : M ≠ 0) :
     ∃ κ : ℝ, 1 ≤ κ ∧ ∀ {s : ι → ℤˣ} (V : FramedHermitianSpace E s), κ * V.firstMinimum < 1 →
       ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧ δ ^ Fintype.card ι = κ * V.firstMinimum ∧
         ∃ (X Y : Matrix ι ι E) (r R : ℝ), X ≠ 0 ∧ Xᴴ * V.gram * X = 0 ∧
@@ -149,6 +150,9 @@ theorem exists_covered_cusp_of_mul_firstMinimum_lt_one {N : ℕ}
               γ * u ∈ adelicUnitaryGroup.levelBox s δ
                 (principalUnitaryLevel E ι (Ideal.span {(M : 𝓞 E)})) := by
   obtain ⟨κ₀, hκ₀, hbasis⟩ := exists_basis_prod_vectorLength_sq_lt_of_mul_firstMinimum_lt_one E ι
+  -- `N` is the norm of the different of `E`.
+  obtain ⟨N, hN, hNd⟩ : ∃ N : ℕ, N ≠ 0 ∧ (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E) :=
+    ⟨_, by rw [Ne, Ideal.absNorm_eq_zero_iff]; exact differentIdeal_ne_bot, Ideal.absNorm_mem _⟩
   set c : ℝ := max 1 (6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M)
   have hc : 1 ≤ c := le_max_left _ _
   refine ⟨c ^ Fintype.card ι * κ₀,
