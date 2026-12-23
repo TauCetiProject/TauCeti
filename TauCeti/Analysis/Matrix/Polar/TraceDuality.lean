@@ -28,8 +28,9 @@ which is a contraction (`Matrix.l2_opNorm_polarFactor_le_one`):
 
 These are the linear-map statements of
 `TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Nuclear.Maximizers`, transported
-along `Matrix.toEuclideanLin`. The polar factor is the steepest-ascent direction of the operator
-norm: the matrix form of the duality behind spectral steepest descent and the Muon optimizer.
+along `Matrix.toEuclideanLin`. For a function with gradient `A`, the maximizers are the directions
+of steepest ascent when steps are measured in the operator norm, and the polar factor is the one of
+least Frobenius norm. This is the duality behind spectral steepest descent and the Muon optimizer.
 
 ## Main results
 
