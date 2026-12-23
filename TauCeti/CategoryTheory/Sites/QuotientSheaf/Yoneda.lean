@@ -100,15 +100,27 @@ noncomputable def quotientSheaf.yonedaIso {M : C}
     (quotientSheaf.{0} J s t).obj ≅ yoneda.obj M :=
   (sheafToPresheaf _ _).mapIso (e ≪≫ (GrothendieckTopology.uliftYonedaIsoYoneda.{0, v} J).app M)
 
+/-- `quotientSheaf.yonedaIso e` is the underlying isomorphism of presheaves of `e` followed by the
+comparison of `J.uliftYoneda` with `J.yoneda`. -/
+theorem quotientSheaf.yonedaIso_def {M : C}
+    (e : quotientSheaf.{0} J s t ≅ J.uliftYoneda.{0}.obj M) :
+    quotientSheaf.yonedaIso e = (sheafToPresheaf _ _).mapIso
+      (e ≪≫ (GrothendieckTopology.uliftYonedaIsoYoneda.{0, v} J).app M) :=
+  (rfl)
+
 /-- If the projection onto the quotient sheaf followed by `e` is induced by `q : U ⟶ M`, then so is
 `quotientSheaf.yonedaπ` followed by `quotientSheaf.yonedaIso e`. -/
 theorem quotientSheaf.yonedaπ_yonedaIso_hom {M : C}
     (e : quotientSheaf.{0} J s t ≅ J.uliftYoneda.{0}.obj M) {q : U ⟶ M}
     (he : quotientSheaf.π.{0} J s t ≫ e.hom = J.uliftYoneda.{0}.map q) :
     quotientSheaf.yonedaπ J s t ≫ (quotientSheaf.yonedaIso e).hom = yoneda.map q := by
-  rw [quotientSheaf.yonedaIso, Functor.mapIso_hom, ObjectProperty.ι_map,
-    quotientSheaf.yonedaπ_comp_hom, Iso.trans_hom, Iso.app_hom, reassoc_of% he,
-    NatTrans.naturality, Iso.inv_hom_id_app_assoc, GrothendieckTopology.yoneda_map_hom]
+  let c := GrothendieckTopology.uliftYonedaIsoYoneda.{0, v} J
+  -- The identity of morphisms of sheaves, by naturality of the comparison `c`.
+  have h : c.inv.app U ≫ quotientSheaf.π.{0} J s t ≫ e.hom ≫ c.hom.app M = J.yoneda.map q := by
+    simp only [reassoc_of% he, NatTrans.naturality, Iso.inv_hom_id_app_assoc]
+  simpa only [quotientSheaf.yonedaIso_def, Functor.mapIso_hom, Iso.trans_hom, Iso.app_hom,
+    ObjectProperty.ι_map, quotientSheaf.yonedaπ_comp_hom, GrothendieckTopology.yoneda_map_hom]
+    using congrArg (·.hom) h
 
 variable {F : Cᵒᵖ ⥤ Type v} (hF : Presheaf.IsSheaf J F)
 
@@ -206,10 +218,7 @@ noncomputable def quotientSheaf.isoOfIsKernelPair (a : yoneda.obj U ⟶ F)
     have : Sheaf.IsLocallySurjective a' := by
       simpa only [a', ObjectProperty.homMk_hom]
     have hk' : IsKernelPair a' (J.yoneda.map t) (J.yoneda.map s) :=
-      IsPullback.of_map (sheafToPresheaf _ _)
-        (ObjectProperty.hom_ext _ (by
-          simpa only [a', ObjectProperty.FullSubcategory.comp_hom,
-            GrothendieckTopology.yoneda_map_hom, ObjectProperty.homMk_hom] using hk.w))
+      IsPullback.of_map_of_faithful (sheafToPresheaf _ _)
         (by simpa only [a', ObjectProperty.ι_map, GrothendieckTopology.yoneda_map_hom,
           ObjectProperty.homMk_hom] using hk)
     have := quotientSheaf.isIso_desc_of_isKernelPair (e.hom.app U ≫ a')

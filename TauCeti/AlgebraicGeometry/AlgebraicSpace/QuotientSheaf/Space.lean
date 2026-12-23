@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.AtlasRelation
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.QuotientSheaf
-public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 public import TauCeti.CategoryTheory.Sites.QuotientSheaf.Yoneda
 
 /-!
@@ -29,8 +28,8 @@ Hence `U/R` is an algebraic space if and only if its diagonal is representable b
 
 The diagonal of `U/R` is representable fppf locally: its base change along `h_{U × U} ⟶ U/R × U/R`
 is `(t, s) : R ⟶ U × U`, so for `x, y : h_T ⟶ U/R` there is an fppf covering of `T` over whose
-members the locus where `x` and `y` agree is a scheme. Its structure morphism is a monomorphism, and
-it is locally of finite type and locally quasi-finite, since these hold for `(t, s)`
+members the locus where `x` and `y` agree is a scheme. Its structure morphism is a monomorphism
+locally of finite type, since `(t, s)` is, and hence it is locally quasi-finite
 (`quotientSpace.exists_cover_isPullback_diag`).
 
 ## Main definitions

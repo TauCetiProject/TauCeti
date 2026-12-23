@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Basic
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleEquivRel
-public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Descent.Fppf
-import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Diagonal
 
 /-!
@@ -29,9 +29,6 @@ projection `s` is a base change of `a`, hence étale whenever `a` is representab
 morphisms (surjectivity of the atlas is not needed), and `t` is `s` composed with the automorphism
 of `R` exchanging the factors.
 
-An étale atlas is fppf locally surjective, because its base change along any `h_T ⟶ F` is an étale
-surjective morphism of schemes and hence an fppf covering of `T`.
-
 Conversely, let `a : h_U ⟶ F` be fppf locally surjective with kernel pair `h_R` for morphisms
 `s, t : R ⟶ U`. A morphism `h_T ⟶ F` lifts to `U` over the members of an fppf covering of `T`,
 where the base change of `a` is a base change of `s`. Being étale and being surjective descend along
@@ -46,14 +43,12 @@ members of an fppf covering of `T`.
   representable by étale morphisms of schemes is an étale equivalence relation.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleEquivRel.of_etaleAtlas`: the kernel pair of an étale
   atlas is an étale equivalence relation.
-* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.isLocallySurjective`: an étale atlas of a presheaf is
-  fppf locally surjective.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.of_isKernelPair`: a representable, fppf locally
   surjective morphism `h_U ⟶ F` whose kernel pair is `h_R` for `s, t : R ⟶ U` with `s` étale is an
   étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.exists_cover_isPullback_diag`: for such a morphism with `t`
-  locally of finite type and locally quasi-finite, the diagonal of `F` is fppf locally representable
-  by monomorphisms of schemes that are locally of finite type and locally quasi-finite.
+  locally of finite type, the diagonal of `F` is fppf locally representable by monomorphisms of
+  schemes that are locally of finite type and locally quasi-finite.
 
 ## References
 
@@ -64,7 +59,7 @@ members of an fppf covering of `T`.
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Limits
 
 namespace TauCeti.AlgebraicGeometry.Spaces
 
@@ -100,50 +95,6 @@ section LocallySurjective
 
 variable {R : Scheme.{u}} {s t : R ⟶ U}
 
-/-- **An étale atlas is fppf locally surjective.** For an étale atlas `a : h_U ⟶ F` of a presheaf
-`F`, every `T`-point of `F` lifts to `U` after pulling back along the étale surjective base change
-`U ×_F T ⟶ T`, which is an fppf covering. -/
-theorem EtaleAtlas.isLocallySurjective (ha : EtaleAtlas a) :
-    Presheaf.IsLocallySurjective Scheme.fppfTopology a where
-  imageSieve_mem {T} x := by
-    let g : yoneda.obj T ⟶ F := yonedaEquiv.symm x
-    have hr := ha.relativelyRepresentable
-    have := ha.etale_snd g
-    have := ha.surjective_snd g
-    refine Scheme.fppfTopology.superset_covering ?_ (Precoverage.generate_mem_toGrothendieck
-      (hr.snd g).singleton_mem_fppfPrecoverage)
-    rintro T' f ⟨W, b, c, ⟨⟩, rfl⟩
-    refine ⟨b ≫ hr.fst' g, ?_⟩
-    have hw := congrArg (fun φ ↦ yonedaEquiv (yoneda.map b ≫ φ)) (hr.isPullback' g).w
-    simp only [← Functor.map_comp_assoc, yonedaEquiv_comp, yonedaEquiv_yoneda_map] at hw
-    exact hw.trans (yonedaEquiv_symm_app_apply _ _ _)
-
-/-- Let `a : h_U ⟶ F` be fppf locally surjective. For two morphisms `x, y : h_T ⟶ F` there is an
-fppf covering of `T` over whose members both lift to `U`. -/
-theorem exists_fppfCover_yoneda_map_comp_eq [Presheaf.IsLocallySurjective Scheme.fppfTopology a]
-    {T : Scheme.{u}} (x y : yoneda.obj T ⟶ F) :
-    ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage T, ∀ i, ∃ v w : 𝒰.X i ⟶ U,
-      yoneda.map v ≫ a = yoneda.map (𝒰.f i) ≫ x ∧ yoneda.map w ≫ a = yoneda.map (𝒰.f i) ≫ y := by
-  -- Instance search does not find these for the infimum of the two unbundled properties.
-  have : (@Flat ⊓ @LocallyOfFinitePresentation :
-      MorphismProperty Scheme.{u}).IsStableUnderBaseChange := .inf
-  have : (@Flat ⊓ @LocallyOfFinitePresentation :
-      MorphismProperty Scheme.{u}).IsMultiplicative := .inf
-  obtain ⟨𝒰, h𝒰⟩ := Scheme.exists_cover_of_mem_grothendieckTopology
-    (P := @Flat ⊓ @LocallyOfFinitePresentation)
-    (Scheme.fppfTopology.intersection_covering
-      (Presheaf.imageSieve_mem Scheme.fppfTopology a (yonedaEquiv x))
-      (Presheaf.imageSieve_mem Scheme.fppfTopology a (yonedaEquiv y)))
-  -- A point `v` of `U` with image the restriction of `z` gives a lift of `h_T' ⟶ h_T ⟶ F`.
-  have key {T' : Scheme.{u}} {f : T' ⟶ T} {z : yoneda.obj T ⟶ F} {v : T' ⟶ U}
-      (hv : a.app (op T') v = F.map f.op (yonedaEquiv z)) :
-      yoneda.map v ≫ a = yoneda.map f ≫ z :=
-    yonedaEquiv.injective ((yonedaEquiv_comp _ _).trans
-      ((congrArg _ (yonedaEquiv_yoneda_map v)).trans (hv.trans (yonedaEquiv_naturality _ _))))
-  refine ⟨𝒰, fun i ↦ ?_⟩
-  obtain ⟨⟨v, hv⟩, w, hw⟩ := h𝒰 _ _ ⟨i⟩
-  exact ⟨v, w, key hv, key hw⟩
-
 /-- **Étale atlases from étale kernel pairs.** Let `a : h_U ⟶ F` be an fppf locally surjective
 morphism of presheaves that is representable by schemes, and whose kernel pair is `h_R` for
 morphisms `s, t : R ⟶ U` with `s` étale. Then `a` is an étale atlas. -/
@@ -154,19 +105,14 @@ theorem EtaleAtlas.of_isKernelPair [Presheaf.IsLocallySurjective Scheme.fppfTopo
       [IsZariskiLocalAtTarget P]
       [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)] (hP : P s)
       {T : Scheme.{u}} (g : yoneda.obj T ⟶ F) : P (hr.snd g) := by
-    obtain ⟨𝒰, h𝒰⟩ := exists_fppfCover_yoneda_map_comp_eq (a := a) g g
+    obtain ⟨𝒰, h𝒰⟩ := Scheme.exists_fppfCover_yoneda_map_comp_eq (a := a) g g
     refine MorphismProperty.of_pullback_snd_of_fppfCover _ 𝒰 fun i ↦ ?_
     obtain ⟨v, -, hv, -⟩ := h𝒰 i
     -- Over a member of the cover, the base change of `a` is a base change of `s`.
-    have h₁ := ((IsPullback.of_hasPullback s v).map yoneda).paste_horiz hk
-    have h₂ := ((IsPullback.of_hasPullback (hr.snd g) (𝒰.f i)).map yoneda).paste_horiz
+    have h := ((IsPullback.of_hasPullback (hr.snd g) (𝒰.f i)).map yoneda).paste_horiz
       (hr.isPullback' g)
-    rw [← hv] at h₂
-    let e := yoneda.preimageIso (h₂.isoIsPullback _ _ h₁)
-    have he : e.hom ≫ pullback.snd s v = pullback.snd (hr.snd g) (𝒰.f i) :=
-      yoneda.map_injective (by simp [e])
-    rw [← he, P.cancel_left_of_respectsIso]
-    exact P.pullback_snd _ _ hP
+    rw [← hv] at h
+    exact (MorphismProperty.relative_map (F := yoneda) hP).property _ _ _ (.of_right' h hk)
   -- Mathlib's fpqc-to-fppf descent instance is stated for a bundled `MorphismProperty`, which
   -- instance search does not unify with `@Etale` and `@Surjective`.
   let P : MorphismProperty Scheme.{u} := @Etale
@@ -183,35 +129,25 @@ theorem EtaleAtlas.of_isKernelPair [Presheaf.IsLocallySurjective Scheme.fppfTopo
 
 /-- **The diagonal is fppf locally representable.** Let `a : h_U ⟶ F` be an fppf locally surjective
 morphism of presheaves whose kernel pair is `h_R` for morphisms `s, t : R ⟶ U` with `t` locally of
-finite type and locally quasi-finite. Then for `x, y : h_T ⟶ F` there is an fppf covering of `T`
-over whose members the base change of the diagonal of `F` along `(x, y)` is a morphism of schemes.
-This morphism is a monomorphism, in particular separated, and it is locally of finite type and
-locally quasi-finite. -/
+finite type. Then for `x, y : h_T ⟶ F` there is an fppf covering of `T` over whose members the base
+change of the diagonal of `F` along `(x, y)` is a morphism of schemes. This morphism is a
+monomorphism, in particular separated, and it is locally of finite type, hence locally
+quasi-finite. -/
 theorem exists_cover_isPullback_diag [Presheaf.IsLocallySurjective Scheme.fppfTopology a]
-    [LocallyOfFiniteType t] [LocallyQuasiFinite t]
-    (hk : IsKernelPair a (yoneda.map t) (yoneda.map s))
+    [LocallyOfFiniteType t] (hk : IsKernelPair a (yoneda.map t) (yoneda.map s))
     {T : Scheme.{u}} (x y : yoneda.obj T ⟶ F) :
     ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage T, ∀ i, ∃ (Z : Scheme.{u}) (p : Z ⟶ 𝒰.X i)
       (q : yoneda.obj Z ⟶ F),
       IsPullback q (yoneda.map p) (diag F) (yoneda.map (𝒰.f i) ≫ prod.lift x y) ∧
         Mono p ∧ LocallyOfFiniteType p ∧ LocallyQuasiFinite p := by
-  obtain ⟨𝒰, h𝒰⟩ := exists_fppfCover_yoneda_map_comp_eq (a := a) x y
+  obtain ⟨𝒰, h𝒰⟩ := Scheme.exists_fppfCover_yoneda_map_comp_eq (a := a) x y
   refine ⟨𝒰, fun i ↦ ?_⟩
   obtain ⟨v, w, hv, hw⟩ := h𝒰 i
-  -- `(t, s)` is a monomorphism, since `t, s` are jointly monic as `h_R` is a kernel pair, and it is
-  -- locally of finite type and locally quasi-finite because its composite with the first
-  -- projection is `t`.
-  have : JointlyMono₂ t s := ⟨fun _ f g h₁ h₂ ↦ yoneda.map_injective (hk.hom_ext
-    (by rw [← Functor.map_comp, ← Functor.map_comp, h₁])
-    (by rw [← Functor.map_comp, ← Functor.map_comp, h₂]))⟩
+  -- `(t, s)` is locally of finite type because its composite with the first projection is `t`.
   have : LocallyOfFiniteType (prod.lift t s ≫ prod.fst) := by
     rw [prod.lift_fst]
     infer_instance
   have : LocallyOfFiniteType (prod.lift t s) := locallyOfFiniteType_of_comp _ prod.fst
-  have : LocallyQuasiFinite (prod.lift t s ≫ prod.fst) := by
-    rw [prod.lift_fst]
-    infer_instance
-  have : LocallyQuasiFinite (prod.lift t s) := .of_comp _ prod.fst
   -- The diagonal pulls back to `(t, s) : R ⟶ U × U`, and then along `(v, w)`.
   have hP : IsLimit (BinaryFan.mk (yoneda.map (prod.fst : U ⨯ U ⟶ U)) (yoneda.map prod.snd)) :=
     mapIsLimitOfPreservesOfIsLimit yoneda _ _ (prodIsProd U U)
@@ -220,9 +156,11 @@ theorem exists_cover_isPullback_diag [Presheaf.IsLocallySurjective Scheme.fppfTo
       (by rw [← Functor.map_comp, prod.lift_fst]) (by rw [← Functor.map_comp, prod.lift_snd]))
   have h₂ : yoneda.map (prod.lift v w) ≫ prod.lift (yoneda.map prod.fst ≫ a)
       (yoneda.map prod.snd ≫ a) = yoneda.map (𝒰.f i) ≫ prod.lift x y := by
-    rw [prod.comp_lift, prod.comp_lift, ← hv, ← hw, ← Functor.map_comp_assoc,
-      ← Functor.map_comp_assoc, prod.lift_fst, prod.lift_snd]
-  exact ⟨_, _, _, h₂ ▸ h₁, inferInstance, inferInstance, inferInstance⟩
+    simp only [prod.comp_lift, ← Functor.map_comp_assoc, prod.lift_fst, prod.lift_snd, hv, hw]
+  -- The base change of the diagonal is a monomorphism, hence locally quasi-finite.
+  have : Mono (pullback.snd (prod.lift t s) (prod.lift v w)) :=
+    yoneda.mono_of_mono_map h₁.mono_snd_of_mono
+  exact ⟨_, _, _, h₂ ▸ h₁, this, inferInstance, inferInstance⟩
 
 end LocallySurjective
 
