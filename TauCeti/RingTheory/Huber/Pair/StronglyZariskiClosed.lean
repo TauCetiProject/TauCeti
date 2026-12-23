@@ -28,8 +28,6 @@ closed morphism is a quotient mapping.
 
 public section
 
-open Topology
-
 namespace TauCeti.Huber.Pair.Hom
 
 section
@@ -90,23 +88,20 @@ end
 section Tate
 
 variable {A B : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-  [IsTateRing A] [CompleteSpace A] [(𝓝 (0 : A)).IsCountablyGenerated]
+  [IsTateRing A] [CompleteSpace A]
   [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B] [T0Space B]
   [BaireSpace B] {S : Pair A} {T : Pair B}
 
-/-- A strongly Zariski closed morphism from a complete first-countable Tate pair to a pair on a
-`T₀` Baire ring is a quotient mapping: its ring map is open. -/
+/-- A strongly Zariski closed morphism from a complete Tate pair to a pair on a `T₀` Baire
+ring is a quotient mapping: its ring map is open. -/
 theorem IsStronglyZariskiClosed.isQuotientMapping {f : Hom S T}
     (hf : IsStronglyZariskiClosed f) : IsQuotientMapping f := by
   algebraize [f.toRingHom]
-  have : ContinuousConstSMul A B := ⟨fun a ↦ by
-    simp only [Algebra.smul_def]
-    exact continuous_const.mul continuous_id⟩
   refine ⟨⟨hf.surjective, f.continuous_toRingHom, ?_⟩, hf.plus_eq⟩
   exact (Algebra.linearMap A B).isOpenMap_of_isTateRing hf.surjective
     f.continuous_toRingHom.continuousAt
 
-/-- On a complete first-countable Tate pair with a `T₀` Baire target, the strongly Zariski closed
+/-- On a complete Tate pair with a `T₀` Baire target, the strongly Zariski closed
 morphisms are the quotient mappings. -/
 theorem isStronglyZariskiClosed_iff_isQuotientMapping (f : Hom S T) :
     IsStronglyZariskiClosed f ↔ IsQuotientMapping f :=
