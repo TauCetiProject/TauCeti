@@ -26,8 +26,8 @@ one the equation is $V - U$, so the projection identifies the curve with the aff
 
 * `TauCeti.ModularForm.finrank_modularPolynomialCoordinateRing`: the coordinate ring is free of rank
   $ψ(n)$ over `K[X]`.
-* `TauCeti.ModularForm.modularPolynomialPlaneToSourceLine`: projection to the source $j$-line, a finite
-  flat morphism.
+* `TauCeti.ModularForm.modularPolynomialPlaneToSourceLine`: projection to the source $j$-line, a
+  finite flat morphism.
 * `TauCeti.ModularForm.topologicalKrullDim_modularPolynomialPlane`: the curve has dimension one.
 * `TauCeti.ModularForm.modularPolynomialCoordinateRingOneEquiv`: the coordinate ring at level one is
   the polynomial ring.
