@@ -25,16 +25,18 @@ in its form for one step along a direction of bounded norm and guaranteed slope
 (`TauCeti.apply_sub_smul_le_of_le_fderiv_apply`). If the derivative of
 `f` is `L`-Lipschitz, with `L ≥ 0`, along the segment from `W` to `W - η D`, then any step `D`
 with operator norm at most `ρ` that captures a fraction `κ` of the nuclear seminorm,
-`κ ‖G‖₁ ≤ ⟪G, D⟫`, decreases `f` by the explicit amount
+`κ ‖G‖₁ ≤ ⟪G, D⟫`, satisfies the explicit upper bound
 
 `f (W - η D) ≤ f W - η κ ‖G‖₁ + (L / 2) η² ρ²`
 
-for every step size `η ≥ 0` (`TauCeti.spectral_descent`). For the polar factor, `κ = ρ = 1`
-(`TauCeti.spectral_descent_polarFactor`), and for `L > 0` the step size `η = ‖G‖₁ / L` gives a
-decrease of at least `‖G‖₁² / (2 L)` (`TauCeti.spectral_descent_polarFactor_nuclear_div`).
-Approximations of the polar factor enter `TauCeti.spectral_descent` through their constants `κ`
-and `ρ`. For the five-step direction `TauCeti.muonDirection 5 G` of the Muon optimizer, when every
-nonzero singular value of `G` is at least `‖G‖_F / 270`, these are `κ = 17/25` and `ρ = 5/4`
+for every step size `η ≥ 0` (`TauCeti.spectral_descent`). This is a decrease of `f` whenever the
+linear gain `η κ ‖G‖₁` exceeds the quadratic penalty `(L / 2) η² ρ²`. For the polar factor,
+`κ = ρ = 1` (`TauCeti.spectral_descent_polarFactor`), and for `L > 0` the step size
+`η = ‖G‖₁ / L` gives a decrease of at least `‖G‖₁² / (2 L)`
+(`TauCeti.spectral_descent_polarFactor_nuclear_div`). Approximations of the polar factor enter
+`TauCeti.spectral_descent` through their constants `κ` and `ρ`. For the five-step direction
+`TauCeti.muonDirection 5 G` of the Muon optimizer, when every nonzero singular value of `G` is at
+least `‖G‖_F / 270`, these are `κ = 17/25` and `ρ = 5/4`
 (`TauCeti.spectral_descent_muonDirection_five`).
 
 ## References

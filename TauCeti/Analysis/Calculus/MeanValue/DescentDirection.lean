@@ -13,14 +13,15 @@ public import TauCeti.Analysis.Calculus.MeanValue
 Let `f` be a real function on a real normed space whose derivative is `L`-Lipschitz, with `L ≥ 0`,
 along the segment from `W` to `W - η D`, for a step size `η ≥ 0`. If the direction `D` has norm at
 most `ρ` and the slope of `f` at `W` in the direction `D` is at least `c`, the descent lemma
-`TauCeti.le_add_fderiv_add_of_lipschitz` gives the decrease
+`TauCeti.le_add_fderiv_add_of_lipschitz` gives the upper bound
 
 `f (W - η D) ≤ f W - η c + (L / 2) η² ρ²`
 
-(`TauCeti.apply_sub_smul_le_of_le_fderiv_apply`). This is the form in which steepest descent
-under a norm is analysed: the norm of the space bounds the quadratic term, while the slope is
-controlled by the dual norm of the derivative. The steepest-descent guarantees for the operator
-norm, on linear maps and on matrices, are instances.
+(`TauCeti.apply_sub_smul_le_of_le_fderiv_apply`). It guarantees a decrease of `f` for the step
+sizes at which the linear gain `η c` exceeds the quadratic penalty `(L / 2) η² ρ²`. This is the
+form in which steepest descent under a norm is analysed: the norm of the space bounds the
+quadratic term, while the slope is controlled by the dual norm of the derivative. The
+steepest-descent guarantees for the operator norm, on linear maps and on matrices, are instances.
 
 ## References
 
