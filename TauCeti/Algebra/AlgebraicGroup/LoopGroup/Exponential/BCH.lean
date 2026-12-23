@@ -33,14 +33,13 @@ The exponential also matches the levels: `exp_N d` lies in `K_M(R)` exactly when
 `t ^ M`. So it induces isomorphisms on finite jets
 `(t ^ N 𝔤_R⟦t⟧ ⧸ t ^ M 𝔤_R⟦t⟧, BCH) ≃* K_N(R) ⧸ K_M(R)`
 (`TauCeti.HopfAlgebra.congruenceLoopQuotientExpMulEquiv`), which commute with the projections from
-`K_N(R)` and with the transition maps in `N` and `M`.
+`K_N(R)` and with the transition maps in `N` and `M`; on the groups `K_N(R) ⧸ K_M(R)` these are
+Mathlib's `QuotientGroup.quotientMapSubgroupOfOfLe`.
 
 ## Main definitions
 
 * `TauCeti.HopfAlgebra.congruenceLoopExpMulEquiv`: the isomorphism `(t ^ N 𝔤_R⟦t⟧, BCH) ≃* K_N(R)`.
 * `TauCeti.HopfAlgebra.congruenceLoopQuotientExpMulEquiv`: the isomorphism on finite jets.
-* `TauCeti.HopfAlgebra.congruenceLoopQuotientMap`: the transition maps between the groups
-  `K_N(R) ⧸ K_M(R)`.
 
 ## Main results
 
@@ -94,17 +93,10 @@ private noncomputable def loopReduction (N M : ℕ) :
     rw [LieSubmodule.coe_smul, map_smul]
     simp only [AlgHom.convPostcomp_apply_ofConv, ofConv_smul, LinearMap.comp_apply,
       LinearMap.smul_apply, AlgHom.toLinearMap_apply, RingHom.id_apply]
-    exact map_smul (Ideal.Quotient.mkₐ R⟦X⟧ _) b _)
+    rw [Ideal.Quotient.mkₐ_eq_mk, ← Ideal.Quotient.mkₐ_eq_mk R⟦X⟧, map_smul])
   map_lie' {d e} := by
-    have h (x y : Derivation k H (CounitAlgebra k H R⟦X⟧)) :
-        (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
-            (Derivation.toConvLieHom ⁅x, y⁆) =
-          ⁅(Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
-              (Derivation.toConvLieHom x),
-            (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
-              (Derivation.toConvLieHom y)⁆ := by
-      simp only [LieHom.map_lie, LieRing.of_associative_ring_bracket, map_sub, map_mul]
-    exact h d e
+    simp only [LieIdeal.coe_bracket_of_module, LieSubmodule.coe_bracket, LieHom.map_lie,
+      LieRing.of_associative_ring_bracket, map_sub, map_mul]
 
 omit [Algebra ℚ R] in
 /-- `loopReduction` in the form in which the reduction of the exponential is stated. -/
@@ -135,7 +127,8 @@ theorem congruenceLoopExpEquiv_congruenceLoopBCH [NeZero N] (d e : 𝔩[N]) :
   simp only [AlgHom.toLinearMap_convMul, map_mul, convPostcomp_mkₐ_congruenceLoopExpEquiv_apply]
   -- The reduction factors through the nilpotent quotient `𝔮[N, M]`, where the BCH product is `bch`.
   have hker : LieIdeal.comap (LieIdeal.incl 𝔩[N]) 𝔩[M] ≤ (loopReduction k H R N M).ker :=
-    fun x hx => LieHom.mem_ker.2 (loopReduction_eq_zero_iff.2 hx)
+    fun x hx => LieHom.mem_ker.2 (loopReduction_eq_zero_iff.2 (by
+      rwa [LieIdeal.mem_comap, LieIdeal.incl_apply] at hx))
   have hnil : IsNilpotent ((Ideal.span {(X : R⟦X⟧) ^ N}).map
       (Ideal.Quotient.mk (Ideal.span {(X : R⟦X⟧) ^ M}))) :=
     ⟨M, by
@@ -175,8 +168,9 @@ Baker–Campbell–Hausdorff law, onto the congruence subgroup `K_N(R)` of the p
 noncomputable def congruenceLoopExpMulEquiv : CongruenceBCHGroup k H R N ≃* K[N] where
   toEquiv := CongruenceBCHGroup.log.trans (congruenceLoopExpEquiv k H R (NeZero.ne N))
   map_mul' a b := Subtype.ext <| by
-    simpa using congruenceLoopExpEquiv_congruenceLoopBCH (CongruenceBCHGroup.log a)
-      (CongruenceBCHGroup.log b)
+    simpa only [Equiv.toFun_as_coe, Equiv.trans_apply, CongruenceBCHGroup.log_mul,
+      Subgroup.coe_mul] using congruenceLoopExpEquiv_congruenceLoopBCH (CongruenceBCHGroup.log a)
+        (CongruenceBCHGroup.log b)
 
 /-- The underlying map of `congruenceLoopExpMulEquiv` is the exponential of tangent vectors. -/
 @[simp]
@@ -249,48 +243,20 @@ theorem congruenceLoopQuotientExpMulEquiv_symm_mk (M : ℕ) (g : K[N]) :
   rw [MulEquiv.symm_apply_eq, congruenceLoopQuotientExpMulEquiv_toQuotient,
     MulEquiv.apply_symm_apply]
 
-omit [Algebra ℚ R] [NeZero N] in
-variable (k H R) in
-/-- `K_N'(R) ≤ K_N(R)` for `N ≤ N'`. -/
-private theorem congruenceSubgroup_span_X_pow_le {N' : ℕ} (hN : N ≤ N') : K[N'] ≤ K[N] :=
-  congruenceSubgroup_span_X_pow_antitone k H R hN
-
-omit [Algebra ℚ R] [NeZero N] in
-/-- The inclusion `K_N'(R) → K_N(R)` carries `K_M'(R)` into `K_M(R)`. -/
-private theorem subgroupOf_le_comap_inclusion {N' M M' : ℕ} (hN : N ≤ N') (hM : M ≤ M') :
-    (K[M']).subgroupOf K[N'] ≤ ((K[M]).subgroupOf K[N]).comap
-      (Subgroup.inclusion (congruenceSubgroup_span_X_pow_le k H R hN)) := fun _ hg =>
-  Subgroup.mem_subgroupOf.2
-    (congruenceSubgroup_span_X_pow_le k H R hM (Subgroup.mem_subgroupOf.1 hg))
-
-omit [Algebra ℚ R] [NeZero N] in
-/-- The homomorphism `K_N'(R) ⧸ K_M'(R) → K_N(R) ⧸ K_M(R)` induced by the inclusion
-`K_N'(R) ≤ K_N(R)`, for `N ≤ N'` and `M ≤ M'`. For `N = N'` it is the reduction of jets. -/
-noncomputable def congruenceLoopQuotientMap {N' M M' : ℕ} (hN : N ≤ N') (hM : M ≤ M') :
-    K[N'] ⧸ (K[M']).subgroupOf K[N'] →* K[N] ⧸ (K[M]).subgroupOf K[N] :=
-  QuotientGroup.map _ _ (Subgroup.inclusion (congruenceSubgroup_span_X_pow_le k H R hN))
-    (subgroupOf_le_comap_inclusion hN hM)
-
-omit [Algebra ℚ R] [NeZero N] in
-/-- `congruenceLoopQuotientMap` sends the class of a loop to its class. -/
-@[simp]
-theorem congruenceLoopQuotientMap_mk {N' M M' : ℕ} (hN : N ≤ N') (hM : M ≤ M') (g : K[N']) :
-    congruenceLoopQuotientMap hN hM (g : K[N'] ⧸ (K[M']).subgroupOf K[N']) =
-      ((⟨g, congruenceSubgroup_span_X_pow_antitone k H R hN g.property⟩ : K[N]) :
-        K[N] ⧸ (K[M]).subgroupOf K[N]) :=
-  (rfl)
-
 /-- **The transition squares.** The exponential isomorphisms on finite jets commute with the
 transition maps for `N ≤ N'` and `M ≤ M'`. -/
 theorem congruenceLoopQuotientExpMulEquiv_quotientMap {N' : ℕ} [NeZero N'] {M M' : ℕ} (hN : N ≤ N')
     (hM : M ≤ M') (b : BCHGroup 𝔮[N', M']) :
     congruenceLoopQuotientExpMulEquiv k H R N M (CongruenceBCHGroup.quotientMap hN hM b) =
-      congruenceLoopQuotientMap hN hM (congruenceLoopQuotientExpMulEquiv k H R N' M' b) := by
+      QuotientGroup.quotientMapSubgroupOfOfLe (congruenceSubgroup_span_X_pow_antitone k H R hM)
+        (congruenceSubgroup_span_X_pow_antitone k H R hN)
+        (congruenceLoopQuotientExpMulEquiv k H R N' M' b) := by
   obtain ⟨a, rfl⟩ := CongruenceBCHGroup.toQuotient_surjective M' b
   rw [CongruenceBCHGroup.quotientMap_toQuotient, congruenceLoopQuotientExpMulEquiv_toQuotient,
-    congruenceLoopQuotientExpMulEquiv_toQuotient, congruenceLoopQuotientMap_mk]
+    congruenceLoopQuotientExpMulEquiv_toQuotient,
+    QuotientGroup.quotientMapSubgroupOfOfLe_mk]
   congr 1
-  exact Subtype.ext (coe_congruenceLoopExpMulEquiv_map_id hN a)
+  exact Subtype.ext (by rw [coe_congruenceLoopExpMulEquiv_map_id, Subgroup.coe_inclusion])
 
 end HopfAlgebra
 

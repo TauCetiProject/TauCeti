@@ -131,10 +131,13 @@ variable (k H) in
 noncomputable def congruenceTangentFiltration (I : Ideal B) :
     LieFiltration ℕ B (congruenceTangent k H I) where
   layer n := ((congruenceTangent k H (I ^ n)).comap (congruenceTangent k H I).incl).toSubmodule
-  antitone _ _ hmn _ hd := congruenceTangent_mono (Ideal.pow_le_pow_right hmn) hd
-  lie_mem {m n _ _} hd he := by
-    have := lie_mem_congruenceTangent_mul hd he
-    rwa [← pow_add] at this
+  antitone _ _ hmn _ hd := by
+    rw [LieSubmodule.mem_toSubmodule, LieIdeal.mem_comap, LieIdeal.incl_apply] at hd ⊢
+    exact congruenceTangent_mono (Ideal.pow_le_pow_right hmn) hd
+  lie_mem hd he := by
+    rw [LieSubmodule.mem_toSubmodule, LieIdeal.mem_comap, LieIdeal.incl_apply] at hd he ⊢
+    rw [LieIdeal.coe_bracket_of_module, LieSubmodule.coe_bracket, pow_add]
+    exact lie_mem_congruenceTangent_mul hd he
 
 /-- A congruence tangent vector `d` of level `I` lies in the `n`-th layer exactly when it has level
 `I ^ n`. -/
@@ -181,7 +184,9 @@ theorem lowerCentralSeries_congruenceTangent_quotient_eq_bot {K : Type*} [CommRi
         (congruenceTangent k H J).comap (congruenceTangent k H I).incl) n = ⊥ := by
     rw [← LieIdeal.lowerCentralSeries_map_eq n (LieIdeal.surjective_mkQ _),
       LieIdeal.map_eq_bot_iff, LieIdeal.mkQ_ker]
-    exact fun d hd => congruenceTangent_mono ((Ideal.pow_le_pow_right n.le_succ).trans h)
+    refine fun d hd => LieIdeal.mem_comap.2 ?_
+    rw [LieIdeal.incl_apply]
+    exact congruenceTangent_mono ((Ideal.pow_le_pow_right n.le_succ).trans h)
       (coe_mem_congruenceTangent_pow_of_mem_lowerCentralSeries hd)
   -- The terms of the lower central series do not depend on the ring of scalars.
   refine (LieSubmodule.eq_bot_iff _).2 fun x hx => (LieSubmodule.eq_bot_iff _).1 hB x ?_
@@ -238,8 +243,9 @@ noncomputable def congruenceTangentMap {C : Type*} [CommRing C] [Algebra k C] [A
       map_add' d e := Subtype.ext (map_add _ _ _) }
   map_lie' {d e} := by
     refine Subtype.ext ?_
-    exact Derivation.mapValue_lie φ (d : Derivation k H (CounitAlgebra k H B))
-      (e : Derivation k H (CounitAlgebra k H B))
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, AddMonoidHom.coe_toRatLinearMap,
+      AddMonoidHom.coe_mk, ZeroHom.coe_mk, LieIdeal.coe_bracket_of_module, LieSubmodule.coe_bracket,
+      Derivation.mapValue_lie]
 
 /-- `congruenceTangentMap φ` changes the coefficients of a tangent vector along `φ`. -/
 @[simp]

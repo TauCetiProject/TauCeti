@@ -64,9 +64,13 @@ theorem congruenceExpEquiv_bch [LieRing.IsNilpotent (congruenceTangent k H I)] (
       congruenceExpEquiv k H hI d * congruenceExpEquiv k H hI e := by
   refine toConv_toLinearMap_injective ?_
   simp only [AlgHom.toLinearMap_convMul, toConv_congruenceExpEquiv_apply]
-  simpa using (Derivation.toConvLieHom.comp (congruenceTangent k H I).incl).toRatLieHom
-    |>.exp_map_bch_of_forall_mem hI
-      (fun x h => by simpa using mem_congruenceTangent_iff.1 x.property h) d e
+  simpa only [LieHom.toRatLieHom_apply, LieHom.comp_apply, LieIdeal.incl_apply,
+    Derivation.toConvLieHom_apply] using
+    (Derivation.toConvLieHom.comp (congruenceTangent k H I).incl).toRatLieHom
+      |>.exp_map_bch_of_forall_mem hI (fun x h => by
+        rw [LieHom.toRatLieHom_apply, LieHom.comp_apply, LieIdeal.incl_apply,
+          Derivation.ofConv_toConvLieHom_apply]
+        exact mem_congruenceTangent_iff.1 x.property h) d e
 
 variable (k H) in
 /-- **The exponential isomorphism of nilpotent level.** For a nilpotent ideal `I` of a commutative
@@ -76,7 +80,8 @@ noncomputable def congruenceExpMulEquiv [LieRing.IsNilpotent (congruenceTangent 
     (hI : IsNilpotent I) : BCHGroup (congruenceTangent k H I) ≃* congruenceSubgroup k H I where
   toEquiv := BCHGroup.log.trans (congruenceExpEquiv k H hI)
   map_mul' a b := Subtype.ext <| by
-    simpa using congruenceExpEquiv_bch hI (BCHGroup.log a) (BCHGroup.log b)
+    simpa only [Equiv.toFun_as_coe, Equiv.trans_apply, BCHGroup.log_mul, Subgroup.coe_mul] using
+      congruenceExpEquiv_bch hI (BCHGroup.log a) (BCHGroup.log b)
 
 /-- The underlying map of `congruenceExpMulEquiv` is the exponential of tangent vectors. -/
 @[simp]

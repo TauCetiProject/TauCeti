@@ -88,8 +88,9 @@ instance isNilpotent_congruenceTangent_span_X_pow_quotient (N M : ℕ) [NeZero N
 difference has level `t ^ M`. -/
 private theorem mk_eq_mk_iff {N M : ℕ} {d e : 𝔩[N]} :
     (LieSubmodule.Quotient.mk d : 𝔮[N, M]) = LieSubmodule.Quotient.mk e ↔
-      ((d - e : 𝔩[N]) : Derivation k H (CounitAlgebra k H R⟦X⟧)) ∈ 𝔩[M] :=
-  Submodule.Quotient.eq _
+      ((d - e : 𝔩[N]) : Derivation k H (CounitAlgebra k H R⟦X⟧)) ∈ 𝔩[M] := by
+  simp only [← LieIdeal.mkQ_apply]
+  rw [← sub_eq_zero, ← map_sub, LieIdeal.mkQ_eq_zero, LieIdeal.mem_comap, LieIdeal.incl_apply]
 
 /-- A tangent vector of level `t ^ N` is determined by its classes modulo all levels `t ^ M`. -/
 theorem congruenceTangent_eq_of_forall_mk_eq {N : ℕ} {d e : 𝔩[N]}
@@ -98,6 +99,7 @@ theorem congruenceTangent_eq_of_forall_mk_eq {N : ℕ} {d e : 𝔩[N]}
     (CounitAlgebra.algEquivSelf k H R⟦X⟧).injective (PowerSeries.ext fun m => ?_)))
   have hm : ((d - e : 𝔩[N]) : Derivation k H (CounitAlgebra k H R⟦X⟧)) ∈ 𝔩[m + 1] :=
     mk_eq_mk_iff.1 (h (m + 1))
+  rw [LieSubmodule.coe_sub] at hm
   rw [zero_apply, map_zero, map_zero]
   exact X_pow_dvd_iff.1 (mem_congruenceTangent_span_X_pow_iff.1 hm a) m m.lt_succ_self
 
@@ -117,6 +119,16 @@ theorem X_pow_dvd_algEquivSelf_bchSeriesTerm_apply (d e : 𝔩[N]) (n : ℕ) (h 
     rw [Ideal.span_singleton_pow, ← pow_mul] at this
     exact mem_congruenceTangent_span_X_pow_iff.1 this h
 
+omit [Algebra ℚ R] in
+/-- The convolution element of a finite sum of tangent vectors of level `t ^ N` is the sum of the
+convolution elements. -/
+private theorem ofConv_toConvLieHom_sum_apply {ι : Type*} (s : Finset ι) (d : ι → 𝔩[N]) (h : H) :
+    (Derivation.toConvLieHom
+        ((∑ i ∈ s, d i : 𝔩[N]) : Derivation k H (CounitAlgebra k H R⟦X⟧))).ofConv h =
+      ∑ i ∈ s, (Derivation.toConvLieHom
+        (d i : Derivation k H (CounitAlgebra k H R⟦X⟧))).ofConv h := by
+  rw [AddSubmonoidClass.coe_finsetSum, map_sum, ofConv_sum, LinearMap.sum_apply]
+
 /-- The `t`-adic sum of the BCH series, as a linear map `H → R⟦t⟧`. -/
 private noncomputable def bchAdicSum (d e : 𝔩[N]) : WithConv (H →ₗ[k] R⟦X⟧) :=
   toConv <| adicSum fun n => (Derivation.toConvLieHom
@@ -128,9 +140,7 @@ private theorem coeff_bchAdicSum_apply (d e : 𝔩[N]) (m : ℕ) (h : H) :
       (((∑ n ∈ range (m + 1), bchSeriesTerm d e n : 𝔩[N]) :
         Derivation k H (CounitAlgebra k H R⟦X⟧)) h)) := by
   rw [bchAdicSum, ofConv_toConv, coeff_adicSum_apply, ← Derivation.ofConv_toConvLieHom_apply,
-    ← LieIdeal.incl_apply, map_sum (LieIdeal.incl _), map_sum Derivation.toConvLieHom,
-    ofConv_sum, LinearMap.sum_apply]
-  simp only [LieIdeal.incl_apply]
+    ofConv_toConvLieHom_sum_apply]
 
 /-- The Leibniz rule holds in each coefficient, where the `t`-adic sum is a finite sum of tangent
 vectors. -/
@@ -186,12 +196,10 @@ theorem congruenceLoopBCH_sub_sum_mem [NeZero N] (d e : 𝔩[N]) (M : ℕ) :
     rw [Derivation.ofConv_toConvLieHom_apply]
     exact (pow_dvd_pow X (Nat.le_mul_of_pos_left n (NeZero.pos N))).trans
       (X_pow_dvd_algEquivSelf_bchSeriesTerm_apply d e n h)
-  have hsum := X_pow_dvd_adicSum_apply_sub hterm M h
-  rw [← Derivation.ofConv_toConvLieHom_apply, ← LieIdeal.incl_apply, map_sub, map_sub,
-    LieIdeal.incl_apply, toConvLieHom_congruenceLoopBCH, map_sum (LieIdeal.incl _),
-    map_sum Derivation.toConvLieHom, ofConv_sub, LinearMap.sub_apply, ofConv_sum,
-    LinearMap.sum_apply, bchAdicSum, ofConv_toConv]
-  simpa only [LieIdeal.incl_apply] using hsum
+  rw [← Derivation.ofConv_toConvLieHom_apply, LieSubmodule.coe_sub, map_sub, ofConv_sub,
+    LinearMap.sub_apply, ofConv_toConvLieHom_sum_apply, toConvLieHom_congruenceLoopBCH, bchAdicSum,
+    ofConv_toConv]
+  exact X_pow_dvd_adicSum_apply_sub hterm M h
 
 /-- **Reduction of the BCH product.** The class of the BCH product modulo level `t ^ M` is the BCH
 product of the classes in the nilpotent Lie algebra `t ^ N 𝔤_R⟦t⟧ ⧸ t ^ M 𝔤_R⟦t⟧`. -/
@@ -234,7 +242,7 @@ theorem zero_congruenceLoopBCH [NeZero N] (d : 𝔩[N]) : congruenceLoopBCH 0 d 
 
 /-- `-d` is the inverse of `d` for the BCH product. -/
 @[simp]
-theorem congruenceLoopBCH_neg_left (d : 𝔩[N]) : congruenceLoopBCH (-d) d = 0 := by
+theorem neg_congruenceLoopBCH_cancel (d : 𝔩[N]) : congruenceLoopBCH (-d) d = 0 := by
   -- Every term of the series vanishes, so no convergence is needed.
   have hterm (n : ℕ) : bchSeriesTerm (-d) d n = 0 := by
     obtain rfl | hn := eq_or_ne n 1
@@ -341,14 +349,14 @@ noncomputable instance : Group (CongruenceBCHGroup k H R N) where
 `t ^ N 𝔤_R⟦t⟧ ⧸ t ^ M 𝔤_R⟦t⟧`. -/
 noncomputable def toQuotient (M : ℕ) : CongruenceBCHGroup k H R N →* BCHGroup 𝔮[N, M] where
   toFun a := BCHGroup.exp (LieSubmodule.Quotient.mk (log a))
-  map_one' := (congrArg BCHGroup.exp (map_zero (LieIdeal.mkQ _))).trans BCHGroup.exp_zero
+  map_one' := by simp only [log_one, ← LieIdeal.mkQ_apply, map_zero, BCHGroup.exp_zero]
   map_mul' a b := by rw [log_mul, mk_congruenceLoopBCH, BCHGroup.exp_mul_exp]
 
 /-- The projection `toQuotient M` takes the class of the logarithm modulo level `t ^ M`. -/
 @[simp]
 theorem log_toQuotient (M : ℕ) (a : CongruenceBCHGroup k H R N) :
-    BCHGroup.log (toQuotient M a) = LieSubmodule.Quotient.mk (log a) :=
-  BCHGroup.log_exp _
+    BCHGroup.log (toQuotient M a) = LieSubmodule.Quotient.mk (log a) := by
+  rw [toQuotient, MonoidHom.coe_mk, OneHom.coe_mk, BCHGroup.log_exp]
 
 /-- The projection to the BCH group of the quotient modulo level `t ^ M` is surjective. -/
 theorem toQuotient_surjective (M : ℕ) :
@@ -392,7 +400,7 @@ noncomputable def map [NeZero N'] (f : R →ₐ[k] S) (h : N ≤ N') :
     CongruenceBCHGroup k H R N' →* CongruenceBCHGroup k H S N where
   toFun a := exp (congruenceTangentMap (PowerSeries.mapAlgHom f)
     (span_X_pow_le_comap_mapAlgHom f h) (log a))
-  map_one' := congrArg exp (map_zero _)
+  map_one' := by rw [log_one, map_zero, exp_zero]
   map_mul' a b := by rw [log_mul, congruenceTangentMap_congruenceLoopBCH f h, exp_mul_exp]
 
 /-- `map f h` applies `f` to the coefficients of the values of a tangent vector. -/
@@ -400,7 +408,7 @@ noncomputable def map [NeZero N'] (f : R →ₐ[k] S) (h : N ≤ N') :
 theorem coe_log_map [NeZero N'] (f : R →ₐ[k] S) (h : N ≤ N') (a : CongruenceBCHGroup k H R N') :
     (log (map f h a) : Derivation k H (CounitAlgebra k H S⟦X⟧)) =
       Derivation.mapValue (PowerSeries.mapAlgHom f) (log a) := by
-  simp [map]
+  rw [map, MonoidHom.coe_mk, OneHom.coe_mk, log_exp, coe_congruenceTangentMap_apply]
 
 /-- With unchanged coefficients, `map (AlgHom.id k R) h` is the inclusion of the tangent vectors of
 level `t ^ N'` into those of level `t ^ N`. -/
@@ -434,8 +442,9 @@ private theorem comap_incl_le_comap_inclusion {M M' : ℕ} (hN : N ≤ N') (hM :
     LieIdeal.comap (LieIdeal.incl 𝔩[N']) 𝔩[M'] ≤
       LieIdeal.comap (LieIdeal.inclusion (congruenceTangent_span_X_pow_antitone hN))
         (LieIdeal.comap (LieIdeal.incl 𝔩[N]) 𝔩[M]) := fun d hd => by
-  rw [LieIdeal.mem_comap, LieIdeal.mem_comap]
-  exact congruenceTangent_span_X_pow_antitone hM (LieIdeal.mem_comap.1 hd)
+  rw [LieIdeal.mem_comap, LieIdeal.incl_apply] at hd
+  rw [LieIdeal.mem_comap, LieIdeal.mem_comap, LieIdeal.incl_apply, LieIdeal.coe_inclusion]
+  exact congruenceTangent_span_X_pow_antitone hM hd
 
 /-- The transition homomorphism from the BCH group of `t ^ N' 𝔤_R⟦t⟧ ⧸ t ^ M' 𝔤_R⟦t⟧` to that of
 `t ^ N 𝔤_R⟦t⟧ ⧸ t ^ M 𝔤_R⟦t⟧`, for `N ≤ N'` and `M ≤ M'`. -/
