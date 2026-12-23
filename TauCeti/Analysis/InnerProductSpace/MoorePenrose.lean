@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 public import Mathlib.Analysis.Matrix.Hermitian
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.GeneralizedInverse.Core
@@ -56,6 +57,9 @@ equivalence.
 * `LinearMap.IsMoorePenroseInverse.apply_eq_zero_iff`: the kernel of a Moore–Penrose inverse of
   `A` is the orthogonal complement of the range of `A`; for `A⁺` it is the kernel of `A†`
   (`LinearMap.moorePenroseInverse_apply_eq_zero_iff`).
+* `LinearMap.isMoorePenroseInverse_iff_forall_mem_orthogonal`: the Penrose conditions hold exactly
+  when every `B y` is orthogonal to the kernel of `A` and every residual `y - A (B y)` is
+  orthogonal to the range of `A`.
 * `LinearMap.isMoorePenroseInverse_moorePenroseInverse`: the singular-system construction
   satisfies the Penrose equations.
 * `LinearMap.isMoorePenroseInverse_iff_eq_moorePenroseInverse`: the Penrose equations
@@ -231,20 +235,9 @@ theorem isMoorePenroseInverse_iff_forall_mem_orthogonal {A : E →ₗ[𝕜] F} {
   have hABA (x : E) : A (B (A x)) = A x := (sub_mem_ker_iff.mp (hker x)).symm
   refine ⟨LinearMap.ext hABA, LinearMap.ext fun y ↦ ?_, ?_, ?_⟩
   · exact eq_of_mem_orthogonal_ker (h (A (B y))).1 (h y).1 (hABA (B y))
-  · let : (range A).HasOrthogonalProjection :=
-      ⟨fun y ↦ ⟨A (B y), mem_range_self A _, (h y).2⟩⟩
-    have hab : (range A).starProjection.toLinearMap = A ∘ₗ B :=
-      LinearMap.ext fun y ↦ Submodule.eq_starProjection_of_mem_orthogonal
-        (mem_range_self A (B y)) (h y).2
-    rw [← hab]
-    exact (range A).starProjection_isSymmetric
-  · have hx (x : E) := Submodule.le_orthogonal_orthogonal _ (hker x)
-    let : (ker A)ᗮ.HasOrthogonalProjection :=
-      ⟨fun x ↦ ⟨B (A x), (h (A x)).1, hx x⟩⟩
-    have hba : (ker A)ᗮ.starProjection.toLinearMap = B ∘ₗ A :=
-      LinearMap.ext fun x ↦ Submodule.eq_starProjection_of_mem_orthogonal (h (A x)).1 (hx x)
-    rw [← hba]
-    exact (ker A)ᗮ.starProjection_isSymmetric
+  · exact isSymmetric_of_forall_mem_orthogonal fun y ↦ ⟨mem_range_self A (B y), (h y).2⟩
+  · exact isSymmetric_of_forall_mem_orthogonal fun x ↦
+      ⟨(h (A x)).1, Submodule.le_orthogonal_orthogonal _ (hker x)⟩
 
 /-- `B` is a Moore–Penrose inverse of `A` if and only if `B†` is a Moore–Penrose inverse
 of `A†`. -/

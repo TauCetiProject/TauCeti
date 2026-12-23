@@ -42,6 +42,8 @@ squared lengths `‖P_{K i} y‖²` of the projections onto pairwise orthogonal 
   ranges of `A` and `B` are orthogonal.
 * `LinearMap.IsSymmetric.pairwise_isOrtho_range`: symmetric endomorphisms whose pairwise
   products vanish have pairwise orthogonal ranges.
+* `LinearMap.isSymmetric_of_forall_mem_orthogonal`: an endomorphism `P` with `P x ∈ U` and
+  `x - P x ∈ Uᗮ` for every `x` is symmetric.
 -/
 
 public section
@@ -103,6 +105,24 @@ theorem pairwise_isOrtho_range {ι : Type*} {A : ι → E →ₗ[𝕜] E} (hA : 
   fun _ _ hij ↦ (hA _).isOrtho_range_of_mul_eq_zero (h hij)
 
 end LinearMap.IsSymmetric
+
+namespace LinearMap
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- An endomorphism `P` that splits every vector `x` into a part `P x` in a subspace `U` and a
+residual `x - P x` orthogonal to `U` is symmetric: both `⟪P x, y⟫` and `⟪x, P y⟫` equal
+`⟪P x, P y⟫`. -/
+theorem isSymmetric_of_forall_mem_orthogonal {P : E →ₗ[𝕜] E} {U : Submodule 𝕜 E}
+    (hP : ∀ x, P x ∈ U ∧ x - P x ∈ Uᗮ) : P.IsSymmetric := by
+  intro x y
+  have h₁ : ⟪P x, y - P y⟫_𝕜 = 0 := Submodule.inner_right_of_mem_orthogonal (hP x).1 (hP y).2
+  have h₂ : ⟪x - P x, P y⟫_𝕜 = 0 := Submodule.inner_left_of_mem_orthogonal (hP y).1 (hP x).2
+  rw [inner_sub_right, sub_eq_zero] at h₁
+  rw [inner_sub_left, sub_eq_zero] at h₂
+  rw [h₁, h₂]
+
+end LinearMap
 
 namespace ContinuousLinearMap
 
