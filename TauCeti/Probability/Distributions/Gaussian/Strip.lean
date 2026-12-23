@@ -17,7 +17,7 @@ import TauCeti.Analysis.Convex.Strip
 A centered strip of half-width `w ≥ 0` has standard Gaussian measure `2 Φ(w) - 1`.
 Every nonempty proper symmetric convex set admits an enclosing strip whose half-width
 is its distance from zero to the complement. Consequently its Gaussian measure is at most
-`2 Φ(w) - 1` at that radius. In particular a symmetric convex set with at least the mass of
+`2 Φ(w) - 1` at that radius. In particular a proper symmetric convex set with at least the mass of
 a strip of half-width `a` has centered inradius at least `a`.
 
 These estimates reduce comparisons between Gaussian width and perimeter to sets enclosed
