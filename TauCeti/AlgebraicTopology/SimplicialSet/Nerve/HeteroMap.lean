@@ -1,0 +1,110 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.ULift
+
+/-!
+# Maps of nerves of functors between categories in different universes
+
+Mathlib's `CategoryTheory.nerveMap` asks that the source and the target of a functor have the same
+universes of objects and of morphisms. The category of simplices of a simplicial set
+`S : SSet.{max u v}` has its objects in `Type (max u v)` and its morphisms in `Type`, and one wants
+the map of nerves of a functor from it to a category with objects in `Type u` and morphisms in
+`Type v`. Both nerves lie in `SSet.{max u v}`, so the map makes sense:
+`CategoryTheory.nerveMapHetero F` is the map of nerves of a functor `F : A ⥤ C` for `A` with objects
+in `Type (max u v)` and morphisms in `Type`.
+
+## Main declarations
+
+* `CategoryTheory.nerveMapHetero`: the map `nerve A ⟶ nerve C` given by `F : A ⥤ C`.
+* `CategoryTheory.nerveMapHetero_eq_nerveMap`: it is `nerveMap F` when that is defined.
+* `CategoryTheory.nerveMap_comp_nerveMapHetero`, `CategoryTheory.nerveMapHetero_comp_nerveMap`:
+  compatibility with composition of functors on either side.
+* `CategoryTheory.nerveMap_asSmall_comp`: `nerveMapHetero F` is, up to the canonical isomorphisms,
+  the map of nerves of `F` seen as a functor `AsSmall A ⥤ AsSmall C`.
+-/
+
+public section
+
+open Opposite Simplicial
+
+universe v u
+
+namespace CategoryTheory
+
+variable {A : Type (max u v)} [Category.{0} A] {C : Type u} [Category.{v} C]
+
+/-- The map of nerves of a functor `F : A ⥤ C`, where `A` has its objects in `Type (max u v)` and
+its morphisms in `Type`, and `C` has its objects in `Type u` and its morphisms in `Type v`. It
+applies `F` to strings of composable arrows, as `CategoryTheory.nerveMap` does. -/
+def nerveMapHetero (F : A ⥤ C) : nerve A ⟶ nerve C where
+  app _ := ↾fun s ↦ (F.mapComposableArrows _).obj s
+
+lemma nerveMapHetero_app (F : A ⥤ C) {n : SimplexCategoryᵒᵖ} (s : (nerve A).obj n) :
+    (nerveMapHetero F).app n s = (F.mapComposableArrows n.unop.len).obj s :=
+  (rfl)
+
+@[simp]
+lemma nerve.objEquiv_nerveMapHetero_app (F : A ⥤ C) {n : ℕ} (s : (nerve A) _⦋n⦌) :
+    nerve.objEquiv ((nerveMapHetero F).app (op ⦋n⦌) s) =
+      (F.mapComposableArrows n).obj (nerve.objEquiv s) := by
+  rw [nerve.objEquiv_eq, nerve.objEquiv_eq, nerveMapHetero_app]
+
+@[simp]
+lemma nerveMapHetero_app_objEquiv_symm (F : A ⥤ C) {n : ℕ} (s : ComposableArrows A n) :
+    (nerveMapHetero F).app (op ⦋n⦌) (nerve.objEquiv.symm s) =
+      nerve.objEquiv.symm ((F.mapComposableArrows n).obj s) :=
+  nerve.objEquiv.injective (by simp)
+
+/-- The map of nerves of `F` sends the vertex of an object to the vertex of its image. -/
+@[simp]
+lemma nerveMapHetero_app_nerveEquiv_symm (F : A ⥤ C) (a : A) :
+    (nerveMapHetero F).app (op ⦋0⦌) (nerveEquiv.symm a) = nerveEquiv.symm (F.obj a) :=
+  F.mapComposableArrows_obj_mk₀ a
+
+/-- The map of nerves of `F` sends the edge of a morphism to the edge of its image. -/
+lemma nerve.edgeMk_map_nerveMapHetero_edge (F : A ⥤ C) {a b : A} (f : a ⟶ b) :
+    ((nerve.edgeMk f).map (nerveMapHetero F)).edge = (nerve.edgeMk (F.map f)).edge :=
+  F.mapComposableArrows_obj_mk₁ f
+
+/-- For a target with objects in `Type u` and morphisms in `Type`, where Mathlib's `nerveMap`
+applies, both maps of nerves agree. -/
+lemma nerveMapHetero_eq_nerveMap {A' C' : Type u} [Category.{0} A'] [Category.{0} C']
+    (F : A' ⥤ C') : nerveMapHetero.{0, u} F = nerveMap F :=
+  (rfl)
+
+/-- The map of nerves of a composite `G ⋙ F` whose first functor `G` does not change the
+universes. -/
+@[reassoc (attr := simp)]
+lemma nerveMap_comp_nerveMapHetero {A' : Type (max u v)} [Category.{0} A'] (G : A' ⥤ A)
+    (F : A ⥤ C) : nerveMap G ≫ nerveMapHetero F = nerveMapHetero (G ⋙ F) :=
+  (rfl)
+
+/-- The map of nerves of a composite `F ⋙ H` whose second functor `H` does not change the
+universes. -/
+@[reassoc (attr := simp)]
+lemma nerveMapHetero_comp_nerveMap {D : Type u} [Category.{v} D] (F : A ⥤ C) (H : C ⥤ D) :
+    nerveMapHetero F ≫ nerveMap H = nerveMapHetero (F ⋙ H) :=
+  (rfl)
+
+/-- Under the canonical isomorphisms of the nerves of `AsSmall A` and `AsSmall C` with those of `A`
+and `C`, the map of nerves of the functor `AsSmall A ⥤ AsSmall C` given by `F` is
+`nerveMapHetero F`. -/
+@[reassoc]
+lemma nerveMap_asSmall_comp (F : A ⥤ C) :
+    nerveMap ((AsSmall.down : AsSmall.{0} A ⥤ A) ⋙ F ⋙ (AsSmall.up : C ⥤ AsSmall.{0} C)) ≫
+        (nerve.asSmallZeroIso C).hom =
+      (nerve.asSmallZeroIso A).hom ≫ nerveMapHetero F := by
+  refine NatTrans.ext (funext fun ⟨n⟩ ↦ ConcreteCategory.hom_ext _ _ fun s ↦ ?_)
+  induction n using SimplexCategory.rec with | _ n
+  apply nerve.objEquiv.injective
+  -- Both sides apply `F` to the string underlying `s`, by definition.
+  simp only [NatTrans.comp_app_apply, nerve.objEquiv_nerveMapHetero_app,
+    nerve.objEquiv_asSmallZeroIso_hom_app, nerve.objEquiv_nerveMap_app]
+  rfl
+
+end CategoryTheory
