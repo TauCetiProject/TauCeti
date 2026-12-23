@@ -123,16 +123,8 @@ theorem mem_listRemainderLabels {d : ι → ℕ} {L : List ι} {a : ι} {j : ℕ
 of `L` are. -/
 theorem nodup_listRemainderLabels (d : ι → ℕ) {L : List ι} (hL : L.Nodup) :
     (listRemainderLabels d L).Nodup := by
-  induction L with
-  | nil => simp
-  | cons a L ih =>
-    rw [List.nodup_cons] at hL
-    rw [listRemainderLabels_cons, List.nodup_append]
-    refine ⟨List.nodup_range.map (Prod.mk_right_injective a), ih hL.2, ?_⟩
-    rintro _ h ⟨b, j⟩ hb rfl
-    obtain ⟨j, -, h⟩ := List.mem_map.1 h
-    obtain rfl : a = b := congrArg Prod.fst h
-    exact hL.1 (mem_listRemainderLabels.1 hb).1
+  have h := (hL.sigma fun a ↦ List.nodup_range (n := d a)).map (Equiv.sigmaEquivProd ι ℕ).injective
+  simpa [List.sigma, List.map_flatMap, Function.comp_def, listRemainderLabels] using h
 
 /-- A product over the labels `(a, j)` of the rows of `Polynomial.listRemainderMatrix F d L` of a
 function of `a` alone is the product over the indices `a` of `L` of its `d a`th powers. -/

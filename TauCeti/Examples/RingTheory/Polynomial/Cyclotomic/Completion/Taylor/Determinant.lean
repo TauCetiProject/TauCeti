@@ -15,7 +15,13 @@ import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Adjug
 The graded comparison matrices of the weights `1`, `2` and `3` are `[1]`, `[[1, 1], [2, -2]]` and
 `[[2, 2, 2], [3, 0, -3], [0, 3, -3]]`: the remainder matrices of `E_1`, `E_2` and `E_3` with the
 row of the divisor `m` of `n` multiplied by `D_{m,n/m}`, where `D_{1,2} = 1`, `D_{2,1} = 2`,
-`D_{1,3} = 2` and `D_{3,1} = 3`.
+`D_{1,3} = 2` and `D_{3,1} = 3`. They are computed from the existing examples
+`TauCeti.Examples.simultaneousRemainderMatrix_one`,
+`TauCeti.Examples.simultaneousRemainderMatrix_two` and
+`TauCeti.Examples.simultaneousRemainderMatrix_three`, which take the polynomial remainders from
+`TauCeti.Examples.remainderMatrix_one_X_sub_one`,
+`TauCeti.Examples.remainderMatrix_X_sub_one_X_add_one` and
+`TauCeti.Examples.remainderMatrix_X_sub_one_X_sq_add_X_add_one`.
 
 The absolute determinant `δ_N` of the Taylor matrix is `1, 1, 4, 216, 1327104, 99532800000` for
 `N = 1, …, 6`, by the product formula `δ_N = ∏_{1 ≤ n < N} D_1(n) D_2(n)`. At `N = 3` this agrees
@@ -33,58 +39,43 @@ open Polynomial TauCeti CycloCompletion
 
 namespace TauCeti.Examples
 
-/-- Remainders modulo `Φ_1 = q - 1` are values at `1`. -/
-private theorem modByMonic_X_sub_one (p : ℤ[X]) : p %ₘ (X - 1) = C (p.eval 1) := by
-  simpa using modByMonic_X_sub_C_eq_C_eval p 1
-
-/-- Remainders modulo `Φ_2 = q + 1` are values at `-1`. -/
-private theorem modByMonic_X_add_one (p : ℤ[X]) : p %ₘ (X + 1) = C (p.eval (-1)) := by
-  simpa using modByMonic_X_sub_C_eq_C_eval p (-1)
-
 /-- The graded comparison matrix of weight one is `[1]`. -/
 example : gradedComparisonMatrix ℤ 1 = !![1] := by
   ext r k
   fin_cases r
-  rw [gradedComparisonMatrix_apply (m := 1) (j := 0)
-    (by rw [listRemainderLabels_divisors_one]; rfl), cyclotomic_one]
+  rw [gradedComparisonMatrix_apply_eq_mul (m := 1) (j := 0)
+    (by rw [listRemainderLabels_divisors_one]; rfl), simultaneousRemainderMatrix_one]
   fin_cases k
-  simp [modByMonic_X_sub_one]
+  simp [leadingTaylorFactor_def]
 
 /-- The graded comparison matrix of weight two has rows `[1, 1]` and `[2, -2]`: the rows of the
 remainder matrix of `E_2`, multiplied by `D_{1,2} = 1` and `D_{2,1} = 2`. -/
 theorem gradedComparisonMatrix_two : gradedComparisonMatrix ℤ 2 = !![1, 1; 2, -2] := by
   ext r k
   fin_cases r
-  · rw [gradedComparisonMatrix_apply (m := 1) (j := 0)
-      (by rw [listRemainderLabels_divisors_two]; rfl), cyclotomic_one]
-    fin_cases k <;> simp [modByMonic_X_sub_one, leadingTaylorFactor_def]
-  · rw [gradedComparisonMatrix_apply (m := 2) (j := 0)
-      (by rw [listRemainderLabels_divisors_two]; rfl), cyclotomic_two]
-    fin_cases k <;> simp [modByMonic_X_add_one, leadingTaylorFactor_def]
+  · rw [gradedComparisonMatrix_apply_eq_mul (m := 1) (j := 0)
+      (by rw [listRemainderLabels_divisors_two]; rfl), simultaneousRemainderMatrix_two]
+    fin_cases k <;> simp [leadingTaylorFactor_def]
+  · rw [gradedComparisonMatrix_apply_eq_mul (m := 2) (j := 0)
+      (by rw [listRemainderLabels_divisors_two]; rfl), simultaneousRemainderMatrix_two]
+    fin_cases k <;> simp [leadingTaylorFactor_def]
 
 /-- The graded comparison matrix of weight three has rows `[2, 2, 2]`, `[3, 0, -3]` and
 `[0, 3, -3]`: the rows of the remainder matrix of `E_3`, multiplied by `D_{1,3} = 2` and
 `D_{3,1} = 3`. -/
 theorem gradedComparisonMatrix_three :
     gradedComparisonMatrix ℤ 3 = !![2, 2, 2; 3, 0, -3; 0, 3, -3] := by
-  have h3 : cyclotomic 3 ℤ = X ^ 2 + X + 1 := by simp [cyclotomic_three]
-  have hm : (X ^ 2 + X + 1 : ℤ[X]).Monic := by monicity!
-  have hlt {p : ℤ[X]} (hp : p.natDegree ≤ 1) : p %ₘ (X ^ 2 + X + 1) = p :=
-    (modByMonic_eq_self_iff hm).2 (degree_lt_degree (by
-      rw [show (X ^ 2 + X + 1 : ℤ[X]).natDegree = 2 by compute_degree!]
-      omega))
-  have h₂ : (X ^ 2 : ℤ[X]) %ₘ (X ^ 2 + X + 1) = -X - 1 :=
-    (div_modByMonic_unique 1 _ hm ⟨by ring, degree_lt_degree (by
-      rw [show (X ^ 2 + X + 1 : ℤ[X]).natDegree = 2 by compute_degree!]
-      compute_degree!)⟩).2
   ext r k
   fin_cases r
-  · rw [gradedComparisonMatrix_apply (m := 1) (j := 0)
-      (by rw [listRemainderLabels_divisors_three]; rfl), cyclotomic_one]
-    fin_cases k <;> simp [modByMonic_X_sub_one, leadingTaylorFactor_def]
-  all_goals
-    rw [gradedComparisonMatrix_apply (m := 3) (by rw [listRemainderLabels_divisors_three]; rfl), h3]
-    fin_cases k <;> simp [hlt, h₂, leadingTaylorFactor_def, coeff_one, coeff_X]
+  · rw [gradedComparisonMatrix_apply_eq_mul (m := 1) (j := 0)
+      (by rw [listRemainderLabels_divisors_three]; rfl), simultaneousRemainderMatrix_three]
+    fin_cases k <;> simp [leadingTaylorFactor_def]
+  · rw [gradedComparisonMatrix_apply_eq_mul (m := 3) (j := 0)
+      (by rw [listRemainderLabels_divisors_three]; rfl), simultaneousRemainderMatrix_three]
+    fin_cases k <;> simp [leadingTaylorFactor_def]
+  · rw [gradedComparisonMatrix_apply_eq_mul (m := 3) (j := 1)
+      (by rw [listRemainderLabels_divisors_three]; rfl), simultaneousRemainderMatrix_three]
+    fin_cases k <;> simp [leadingTaylorFactor_def]
 
 /-- The absolute determinant of the graded comparison matrix of weight two is
 `D_1(2) D_2(2) = 2 ⋅ 2 = 4`. -/
