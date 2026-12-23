@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Submersion.Basic
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.Related
+import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 import TauCeti.Geometry.Manifold.Riemannian.Distance
 
@@ -164,6 +165,26 @@ theorem comp_maximalIntegralCurve (hg : ContMDiff J 𝓘(ℝ) 2 g)
       maximalIntegralCurve (-mgradient J g) (f z) :=
   funext fun t ↦ h.apply_maximalIntegralCurve hg (hV.mem_maximalIntegralCurveInterval z t)
 
+/-- **Lifting a trajectory through a point of the fibre.** If `-grad (g ∘ f)` is complete, then
+for every global trajectory `c` of `-grad g` and every point `z` of the fibre over `c 0`, the
+maximal trajectory of `-grad (g ∘ f)` through `z` lies over `c`. -/
+theorem comp_maximalIntegralCurve_of_isMIntegralCurve (hg : ContMDiff J 𝓘(ℝ) 2 g)
+    (hV : IsCompleteVectorField (-mgradient I (g ∘ f))) {c : ℝ → N}
+    (hc : IsMIntegralCurve c (-mgradient J g)) {z : M} (hz : f z = c 0) :
+    f ∘ maximalIntegralCurve (-mgradient I (g ∘ f)) z = c := by
+  have : IsManifold J 1 N := IsManifold.of_le one_le_two
+  rw [h.comp_maximalIntegralCurve hg hV, hz]
+  -- The prescribed curve relates the unit field on the line to the negative gradient.
+  have hd : MDifferentiable 𝓘(ℝ) J c := fun r ↦ (hc r).mdifferentiableAt
+  have hrel (r : ℝ) : mfderiv 𝓘(ℝ) J c r (1 : ℝ) = (-mgradient J g) (c r) := by
+    rw [(hc r).mfderiv]
+    exact one_smul ℝ ((-mgradient J g) (c r))
+  funext t
+  rw [← flowOf_apply]
+  simpa only [flowOf_const, smul_eq_mul, mul_one, zero_add] using
+    (hd.apply_flowOf (contMDiff_neg_mgradient_one hg) hrel
+      ((isCompleteVectorField_const (1 : ℝ)).mem_flowDomain t 0)).symm
+
 /-- **Limits of lifted trajectories project to limits on the base.** If `-grad (g ∘ f)` is
 complete and its maximal trajectory through `z` tends to `z'` along a filter `l`, then the maximal
 trajectory of `-grad g` through `f z` tends to `f z'` along `l`. -/
@@ -174,21 +195,9 @@ theorem tendsto_maximalIntegralCurve_of_tendsto (hg : ContMDiff J 𝓘(ℝ) 2 g)
   rw [← h.comp_maximalIntegralCurve hg hV]
   exact (h.isSubmersion.contMDiff.continuous.tendsto z').comp hγ
 
-/-- **Lifting a trajectory through a point of the fibre.** If `-grad (g ∘ f)` is complete, then
-for every global trajectory `c` of `-grad g` and every point `z` of the fibre over `c 0`, the
-maximal trajectory of `-grad (g ∘ f)` through `z` lies over `c`. -/
-theorem comp_maximalIntegralCurve_of_isMIntegralCurve [BoundarylessManifold J N]
-    (hg : ContMDiff J 𝓘(ℝ) 2 g)
-    (hV : IsCompleteVectorField (-mgradient I (g ∘ f))) {c : ℝ → N}
-    (hc : IsMIntegralCurve c (-mgradient J g)) {z : M} (hz : f z = c 0) :
-    f ∘ maximalIntegralCurve (-mgradient I (g ∘ f)) z = c := by
-  have : IsManifold J 1 N := IsManifold.of_le one_le_two
-  rw [h.comp_maximalIntegralCurve hg hV, hz]
-  exact funext (hc.maximalIntegralCurve_eq (contMDiff_neg_mgradient_one hg))
-
 end
 
-variable [IsManifold I 2 M] [BoundarylessManifold J N]
+variable [IsManifold I 2 M]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   [T2Space M] [BoundarylessManifold I M]
 
@@ -196,7 +205,8 @@ variable [IsManifold I 2 M] [BoundarylessManifold J N]
 interval of existence, the maximal trajectory of `-grad (g ∘ f)` through `z` has the same
 Riemannian length as the maximal trajectory of `-grad g` through `f z`: their speeds are the
 lengths of the gradients, which agree since `df` is isometric on horizontal vectors. -/
-theorem pathELength_maximalIntegralCurve (hg : ContMDiff J 𝓘(ℝ) 2 g) {z : M} {a b : ℝ}
+theorem pathELength_maximalIntegralCurve [BoundarylessManifold J N]
+    (hg : ContMDiff J 𝓘(ℝ) 2 g) {z : M} {a b : ℝ}
     (hab : Icc a b ⊆ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z) :
     Manifold.pathELength I (maximalIntegralCurve (-mgradient I (g ∘ f)) z) a b =
       Manifold.pathELength J (maximalIntegralCurve (-mgradient J g) (f z)) a b := by

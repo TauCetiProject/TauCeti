@@ -37,15 +37,12 @@ no inverse of `f` is needed. Three cases are recorded separately:
   (`TauCeti.timeDependentFlowOn_restrict_opens`): the flow of the restriction of `X` to `U` is the
   flow of `X`, as long as it is defined.
 
-For a time-independent field `v`, restriction in time from the full time axis identifies the
-open-slab flow over any `J` with the maximal flow of `v` at the elapsed time:
-`(t, s, x)` lies in the two-time domain exactly when `(t - s, x)` lies in the flow domain of `v`
-and every time between `s` and `t` lies in `J`, and then the flow is `flowOf v (t - s) x`
-(`TauCeti.mem_timeDependentFlowDomainOn_const_iff`,
-`TauCeti.timeDependentFlowOn_const_eq_flowOf_of_mem`). When `J` is order-connected the two flows
-agree everywhere, junk values included
-(`TauCeti.timeDependentFlowOn_const_eq_flowOf_of_ordConnected`); for a disconnected `J` they do
-not, since the flow over `J` cannot cross a gap of `J`.
+For a time-independent field `v`, the open-slab flow over `J` is defined at `(t, s, x)` exactly
+when `(t - s, x)` lies in the flow domain of `v` and the time segment from `s` to `t` lies in `J`
+(`TauCeti.mem_timeDependentFlowDomainOn_const_iff`). Segment containment alone gives equality
+with `flowOf v (t - s) x`, including the initial-point value outside both domains
+(`TauCeti.timeDependentFlowOn_const_eq_flowOf_of_uIcc_subset`). Hence the flows agree everywhere
+when `J` is order-connected (`TauCeti.timeDependentFlowOn_const_eq_flowOf_of_ordConnected`).
 
 ## References
 
@@ -250,16 +247,15 @@ variable {v : (x : M) → TangentSpace I x}
   (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
 include hv
 
-/-- **The open-slab flow of a time-independent field.** For a `C¹` field `v`, wherever the
-open-slab flow of `v` over `J` runs from `s` to `t` at `x`, it is the maximal flow of `v` at the
-elapsed time `t - s`. -/
-theorem timeDependentFlowOn_const_eq_flowOf_of_mem
-    (h : (t, s, x) ∈ timeDependentFlowDomainOn (fun _ : J ↦ v)) :
+/-- The suspension over an open slab projects to the flow of the autonomous field whenever
+the slab contains the entire time segment, including times outside both flow domains. -/
+theorem timeDependentFlowOn_const_eq_flowOf_of_uIcc_subset (hJ : uIcc (s : ℝ) t ⊆ J) :
     timeDependentFlowOn (fun _ : J ↦ v) t s x = flowOf v ((t : ℝ) - s) x := by
   rw [timeDependentFlowOn_eq_snd_flowOf]
-  exact mdifferentiable_snd.apply_flowOf hv
+  exact mdifferentiable_snd.apply_flowOf_of_mem_imp (fun _ ↦ hv.contMDiffAt)
     (fun p ↦ by rw [mfderiv_snd]; exact timeDependentSuspensionFieldOn_snd (fun _ : J ↦ v) p)
-    (mem_timeDependentFlowDomainOn_iff.mp h)
+    fun ht ↦ mem_timeDependentFlowDomainOn_iff.mp
+      (mem_timeDependentFlowDomainOn_const_iff.mpr ⟨ht, hJ⟩)
 
 /-- **The open-slab flow of a time-independent field over an interval.** For a `C¹` field `v` and
 an order-connected open set of times `J`, the open-slab flow of `v` over `J` from `s` to `t` is the
@@ -267,11 +263,8 @@ maximal flow of `v` at the elapsed time `t - s`, everywhere. Order-connectedness
 `v = 1` on `ℝ` and `J = (0, 1) ∪ (2, 3)`, the flow over `J` from `1/2` to `5/2` is undefined and
 takes the junk value `x`, while `flowOf v 2 x = x + 2`. -/
 theorem timeDependentFlowOn_const_eq_flowOf_of_ordConnected (hJ : (J : Set ℝ).OrdConnected) :
-    timeDependentFlowOn (fun _ : J ↦ v) t s x = flowOf v ((t : ℝ) - s) x := by
-  by_cases h : (t, s, x) ∈ timeDependentFlowDomainOn (fun _ : J ↦ v)
-  · exact timeDependentFlowOn_const_eq_flowOf_of_mem hv h
-  rw [timeDependentFlowOn_of_notMem h, flowOf_of_notMem fun h' ↦
-    h (mem_timeDependentFlowDomainOn_const_iff.2 ⟨h', hJ.uIcc_subset s.property t.property⟩)]
+    timeDependentFlowOn (fun _ : J ↦ v) t s x = flowOf v ((t : ℝ) - s) x :=
+  timeDependentFlowOn_const_eq_flowOf_of_uIcc_subset hv (hJ.uIcc_subset s.property t.property)
 
 /-- On the full time axis, the slab flow of an autonomous `C¹` field is its maximal flow at
 elapsed time `t - s`, including the initial-point value outside the domain. -/
