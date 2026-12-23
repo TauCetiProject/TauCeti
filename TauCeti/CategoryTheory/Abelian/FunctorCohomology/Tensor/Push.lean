@@ -45,6 +45,12 @@ by `f ⊗ id`, and hence a push-forward homomorphism
   `M → M' → M'' → 0`, objectwise injectivity of `f ⊗ Φ(c)`, and vanishing of
   `Extᵐ(K, M'' ⊗ Φ)` for `m + 1 = n`.
 
+* `CategoryTheory.Functor.coe_tensorCoeff_map`, `CategoryTheory.Functor.isIso_tensorCoeff_map_iff`:
+  the coefficient functor sends `u` to `M ⊗ Φ(u)`, so a map of tensor coefficients is an
+  isomorphism exactly when `M ⊗ Φ(u)` is bijective.
+* `CategoryTheory.Functor.subsingleton_ext_tensorCoeff_pi`: vanishing of `Extⁿ(K, M ⊗ Φ)` passes to
+  finite products of modules `M`.
+
 ## References
 
 * [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean (commit `cf8d57980d5`, Apache 2.0,
@@ -77,6 +83,22 @@ lemma tensorCoeff_map_tmul (Φ : C ⥤ ModuleCat.{w} S) {M : Type w} [AddCommGro
     {c d : C} (u : c ⟶ d) (m : M) (x : Φ.obj c) :
     (tensorCoeff Φ M).map u (m ⊗ₜ[S] x) = m ⊗ₜ[S] (Φ.map u) x := by
   exact LinearMap.lTensor_tmul M (Φ.map u).hom m x
+
+/-- `(tensorCoeff Φ M).map u` acts as `(Φ.map u).hom.lTensor M`. -/
+lemma coe_tensorCoeff_map (Φ : C ⥤ ModuleCat.{w} S) (M : Type w) [AddCommGroup M] [Module S M]
+    {c d : C} (u : c ⟶ d) : ⇑((tensorCoeff Φ M).map u) = ⇑((Φ.map u).hom.lTensor M) := by
+  -- `tensorCoeff Φ M` is `Φ ⋙ tensorLeft M ⋙ forget₂`, which sends `u` to `M ◁ Φ.map u`, whose
+  -- underlying map is `lTensor`.
+  rfl
+
+/-- `(tensorCoeff Φ M).map u` is an isomorphism exactly when `M ⊗ Φ(u)` is bijective. -/
+lemma isIso_tensorCoeff_map_iff (Φ : C ⥤ ModuleCat.{w} S) (M : Type w) [AddCommGroup M]
+    [Module S M] {c d : C} (u : c ⟶ d) :
+    IsIso ((tensorCoeff Φ M).map u) ↔ Function.Bijective ((Φ.map u).hom.lTensor M) := by
+  rw [ConcreteCategory.isIso_iff_bijective, coe_tensorCoeff_map]
+  -- The two sides differ only in the instance paths of the module structures on `M ⊗ Φ(c)` and
+  -- `M ⊗ Φ(d)`, which agree after unfolding `ModuleCat`.
+  exact Iff.rfl
 
 variable {M M' M'' : Type w} [AddCommGroup M] [Module S M]
   [AddCommGroup M'] [Module S M'] [AddCommGroup M''] [Module S M'']
@@ -191,6 +213,22 @@ lemma tensorPush_bijective_of_bijective (K : C ⥤ AddCommGrpCat.{w}) (Φ : C �
     simp [tensorPush_apply]
   rw [h]
   exact (TauCeti.extAddEquivOfIso (Iso.refl K) (asIso (tensorCoeffMap Φ f)) n).bijective
+
+/-- If `Extⁿ(K, M i ⊗ Φ)` is zero for each `i` in a finite set, then so is
+`Extⁿ(K, (Π i, M i) ⊗ Φ)`. -/
+lemma subsingleton_ext_tensorCoeff_pi
+    (K : C ⥤ AddCommGrpCat.{w}) (Φ : C ⥤ ModuleCat.{w} S) (n : ℕ) {I : Type w} [Finite I]
+    (M : I → Type w) [∀ i, AddCommGroup (M i)] [∀ i, Module S (M i)]
+    (h : ∀ i, Subsingleton (Ext.{t} K (tensorCoeff Φ (M i)) n)) :
+    Subsingleton (Ext.{t} K (tensorCoeff Φ (Π i, M i)) n) := by
+  classical
+  have := Fintype.ofFinite I
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  rw [← tensorPush_id K Φ n x, ← LinearMap.lsum_single (R := S) (φ := M) (S := S),
+    LinearMap.lsum_apply, _root_.map_sum, _root_.sum_apply]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  rw [tensorPush_comp, Subsingleton.elim (tensorPush K Φ n (LinearMap.proj i) x) 0,
+    _root_.map_zero]
 
 /-- If `M → M' → M'' → 0` is exact via `f` and `g`, `f ⊗ id` is injective on `M ⊗[S] Φ(c)` for
 every object `c`, and `Extᵐ(K, M'' ⊗ Φ)` is subsingleton whenever `m + 1 = n`, then

@@ -38,6 +38,8 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
   coefficientwise topology.
 * `PowerSeries.WithPiTopology.continuous_expand`: the substitution `X ↦ X ^ p` is continuous for
   the coefficientwise topology.
+* `PowerSeries.WithPiTopology.continuous_rescale`: the rescaled series `f (a X)` depends
+  continuously on `a`.
 * `PowerSeries.WithPiTopology.hasProd_of_hasProd_bot`: a product converging for discrete
   coefficients converges for every coefficient topology.
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
@@ -148,6 +150,15 @@ theorem continuous_expand {R : Type*} [CommRing R] [TopologicalSpace R] (p : ℕ
   split_ifs
   · exact (continuous_coeff R _).tendsto f
   · exact tendsto_const_nhds
+
+/-- The rescaled series `f (a X)` depends continuously on `a` for the coefficientwise topology,
+since its coefficients are `aⁿ` times those of `f`. -/
+@[fun_prop]
+theorem continuous_rescale {R : Type*} [CommSemiring R] [TopologicalSpace R]
+    [IsTopologicalSemiring R] (f : R⟦X⟧) : Continuous fun a : R ↦ rescale a f := by
+  refine continuous_iff_continuousAt.mpr fun a ↦
+    (tendsto_iff_coeff_tendsto R _ _ _).mpr fun n ↦ ?_
+  simpa only [coeff_rescale] using ((continuous_pow n).mul_const (coeff n f)).tendsto a
 
 /-- A product of power series that converges for discrete coefficients converges for every
 coefficient topology, since its coefficients are eventually constant. -/

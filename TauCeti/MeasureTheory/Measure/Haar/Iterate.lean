@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Haar measure under iterates of a continuous group automorphism
@@ -17,7 +19,11 @@ The set can be arbitrary because the measure is regular.
 of a null set is null. This also applies when the automorphism changes Haar measure.
 An automorphism of finite order does not change it
 (`MeasureTheory.mulEquivHaarChar_eq_one_of_iterate_eq_id`,
-`MeasureTheory.measurePreserving_mulEquiv_of_iterate_eq_id`).
+`MeasureTheory.measurePreserving_mulEquiv_of_iterate_eq_id`). For an arbitrary Haar measure,
+regular or not, it preserves the integrals of continuous compactly supported functions
+(`MeasureTheory.integral_comp_mulEquiv_of_iterate_eq_id`), because two Haar measures integrate
+such functions in the same way up to a scalar
+(`MeasureTheory.Measure.integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport`).
 
 ## References
 
@@ -86,5 +92,41 @@ theorem measurePreserving_mulEquiv_of_iterate_eq_id
   refine ⟨D.continuous.measurable, ?_⟩
   simpa only [mulEquivHaarChar_eq_one_of_iterate_eq_id D hn hD, one_smul] using
     mulEquivHaarChar_smul_map m D
+
+omit [LocallyCompactSpace G] in
+/-- The real-valued case of `MeasureTheory.integral_comp_mulEquiv_of_iterate_eq_id`. -/
+private theorem integral_comp_mulEquiv_of_iterate_eq_id_real (μ : Measure G) [μ.IsHaarMeasure]
+    (D : G ≃ₜ* G) {n : ℕ} (hn : n ≠ 0) (hD : D^[n] = id) {f : G → ℝ} (hf : Continuous f)
+    (h'f : HasCompactSupport f) : ∫ x, f (D x) ∂μ = ∫ x, f x ∂μ := by
+  rcases h'f.eq_zero_or_locallyCompactSpace_of_group hf with rfl | _
+  · simp
+  -- Both sides integrate against a multiple of the regular Haar measure `Measure.haar`, which `D`
+  -- preserves.
+  rw [Measure.integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport μ Measure.haar
+      (f := fun x ↦ f (D x)) (hf.comp D.continuous) (h'f.comp_homeomorph D.toHomeomorph),
+    Measure.integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport μ Measure.haar hf h'f,
+    integral_smul_nnreal_measure, integral_smul_nnreal_measure,
+    (measurePreserving_mulEquiv_of_iterate_eq_id Measure.haar D hn hD).integral_comp
+      D.toHomeomorph.measurableEmbedding]
+
+omit [LocallyCompactSpace G] in
+/-- A continuous group automorphism of finite order preserves the integral of every continuous
+compactly supported function, for every Haar measure. Unlike
+`MeasureTheory.measurePreserving_mulEquiv_of_iterate_eq_id`, this asks for no regularity of the
+measure. -/
+theorem integral_comp_mulEquiv_of_iterate_eq_id {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (μ : Measure G) [μ.IsHaarMeasure] (D : G ≃ₜ* G) {n : ℕ} (hn : n ≠ 0)
+    (hD : D^[n] = id) {f : G → E} (hf : Continuous f) (h'f : HasCompactSupport f) :
+    ∫ x, f (D x) ∂μ = ∫ x, f x ∂μ := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [integral_of_not_completeSpace hE]
+  -- Both integrals are tested against the continuous linear functionals on `E`.
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun L ↦ ?_
+  have hDf : Integrable (fun x ↦ f (D x)) μ :=
+    (hf.comp D.continuous).integrable_of_hasCompactSupport (h'f.comp_homeomorph D.toHomeomorph)
+  rw [← L.integral_comp_comm hDf, ← L.integral_comp_comm (hf.integrable_of_hasCompactSupport h'f)]
+  exact integral_comp_mulEquiv_of_iterate_eq_id_real μ D hn hD (L.continuous.comp hf)
+    (h'f.comp_left L.map_zero)
 
 end MeasureTheory

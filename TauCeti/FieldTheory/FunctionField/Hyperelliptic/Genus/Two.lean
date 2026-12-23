@@ -10,6 +10,8 @@ public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.WeierstrassGaps
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
 -- Proof-only: the rational place of an affine point off the branch locus.
 import TauCeti.FieldTheory.FunctionField.Hyperelliptic.RationalPoint
+-- Proof-only: the place at infinity of `y ^ n = f(x)` for `n` prime to `deg f`.
+import TauCeti.FieldTheory.FunctionField.Radical.Infinity
 
 /-!
 # The genus-two field `y² = x⁵ - 1`
@@ -109,7 +111,8 @@ theorem adjoin_genY_eq_top : (RatFunc k)⟮genY k⟯ = ⊤ := by
 
 /-- The field extension over `k(x)` is quadratic. -/
 theorem finrank_eq_two : Module.finrank (RatFunc k) (FunctionField k) = 2 :=
-  finrank_ratFunc_eq_two_of_sq_eq_of_odd (odd_natDegree k) (adjoin_genY_eq_top k) (genY_sq k)
+  finrank_ratFunc_eq_of_pow_eq_of_coprime (odd_natDegree k).coprime_two_left
+    (adjoin_genY_eq_top k) (genY_sq k)
 
 /-- The model is finite-dimensional over the rational function field. -/
 instance : FiniteDimensional (RatFunc k) (FunctionField k) :=
@@ -145,8 +148,8 @@ instance [NeZero (2 : k)] : Algebra.IsSeparable (RatFunc k) (FunctionField k) :=
 /-- The constants of `y² = x⁵ - 1` are exactly `k` in every characteristic. -/
 theorem isIntegrallyClosedIn :
     IsIntegrallyClosedIn k (FunctionField k) := by
-  exact isIntegrallyClosedIn_of_sq_eq_of_odd
-    (odd_natDegree k) (adjoin_genY_eq_top k) (genY_sq k)
+  exact isIntegrallyClosedIn_of_pow_eq_of_coprime
+    (odd_natDegree k).coprime_two_left (adjoin_genY_eq_top k) (genY_sq k)
 
 section Different
 
@@ -175,8 +178,8 @@ theorem exists_different_eq_ofFinset (h5 : (5 : k) ≠ 0) :
         (Units.mk0 (genY k) (genY_ne_zero k))) = 5 := by
   have hf := squarefree k h5
   have hodd := odd_natDegree k
-  obtain ⟨P, hP, hdegree, -⟩ := Place.existsUnique_restrict_eq_infty_of_sq_eq_of_odd
-    hodd (adjoin_genY_eq_top k) (genY_sq k)
+  obtain ⟨P, hP, hdegree, -⟩ := Place.existsUnique_restrict_eq_infty_of_pow_eq_of_coprime
+    hodd.coprime_two_left (adjoin_genY_eq_top k) (genY_sq k)
   have hgen : (RatFunc k)⟮(Units.mk0 (genY k) (genY_ne_zero k) : FunctionField k)⟯ = ⊤ :=
     by simpa only [Units.val_mk0] using adjoin_genY_eq_top k
   refine ⟨P, hdegree, hP,
@@ -255,8 +258,8 @@ theorem weierstrassGaps_eq_of_restrict_eq_infty (h2 : (2 : k) ≠ 0) (h5 : (5 : 
     {P : Place k (FunctionField k)} (hP : P.restrict k (RatFunc k) = Place.infty k) :
     P.weierstrassGaps = {1, 3} := by
   have : NeZero (2 : k) := ⟨h2⟩
-  obtain ⟨Q, -, hQ, huniq⟩ := Place.existsUnique_restrict_eq_infty_of_sq_eq_of_odd
-    (odd_natDegree k) (adjoin_genY_eq_top k) (genY_sq k)
+  obtain ⟨Q, -, hQ, huniq⟩ := Place.existsUnique_restrict_eq_infty_of_pow_eq_of_coprime
+    (odd_natDegree k).coprime_two_left (adjoin_genY_eq_top k) (genY_sq k)
   obtain rfl := huniq P hP
   exact weierstrassGaps_eq_of_one_lt_ramificationIdx h2 h5 hQ
     ((Place.one_lt_ramificationIdx_iff_of_sq_eq h2 (squarefree k h5) (adjoin_genY_eq_top k)
