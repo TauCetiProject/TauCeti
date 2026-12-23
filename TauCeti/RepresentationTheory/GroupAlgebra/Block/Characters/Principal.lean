@@ -31,8 +31,6 @@ principal block `B₀(G)` of `k[G]`, and to no other.
 * `TauCeti.IsBlockIdempotent.one_mem_blockCharacters_iff_centerMapRingHom_eq`: the trivial
   character belongs to a block of `O[G]` exactly when that block reduces to the principal block of
   `k[G]`.
-* `TauCeti.existsUnique_isBlockIdempotent_centerMapRingHom_eq_principalBlockIdempotent`: exactly one
-  block of `O[G]` reduces to the principal block of `k[G]`.
 
 ## References
 
@@ -63,17 +61,6 @@ section Local
 
 variable {O G : Type*} [CommRing O] [IsLocalRing O] [HenselianRing O (maximalIdeal O)] [Group G]
   [Finite G]
-
-variable (O G) in
-/-- **The principal block over a Henselian local ring.** Exactly one block idempotent of `O[G]`
-reduces to the principal block idempotent of `k[G]`, for `k` the residue field of `O`. -/
-theorem existsUnique_isBlockIdempotent_centerMapRingHom_eq_principalBlockIdempotent :
-    ∃! b : Subalgebra.center O O[G], IsBlockIdempotent b ∧
-      centerMapRingHom G (residue O) b = principalBlockIdempotent (ResidueField O) G := by
-  have h := bijOn_centerMapRingHom_isBlockIdempotent (G := G) _ residue_surjective
-    (ker_residue (R := O))
-  obtain ⟨b, hb, hbk⟩ := h.surjOn (isBlockIdempotent_principalBlockIdempotent (ResidueField O) G)
-  exact ⟨b, ⟨hb, hbk⟩, fun b' hb' ↦ h.injOn hb'.1 hb (hb'.2.trans hbk.symm)⟩
 
 /-- **The trivial character characterizes the principal block.** Let `O` be a Henselian local domain
 with residue field `k`, contained in a field `K` of characteristic zero. The trivial character

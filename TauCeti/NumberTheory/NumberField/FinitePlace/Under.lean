@@ -8,8 +8,8 @@ module
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.RingTheory.IntegralClosure.Map
 import Mathlib.RingTheory.Ideal.GoingUp
-import TauCeti.RingTheory.IntegralClosure.Map
 
 /-!
 # The place of a number field below a maximal ideal of the algebraic integers
@@ -25,11 +25,13 @@ the ring `integralClosure ℤ L` of algebraic integers of `L` contracts to a non
 
 ## Main results
 
+* `TauCeti.asIdeal_heightOneSpectrumUnder`: the prime ideal of `heightOneSpectrumUnder F M` is the
+  contraction of `M` along the restriction `𝓞 F → integralClosure ℤ L` of `F → L`.
 * `TauCeti.mem_asIdeal_heightOneSpectrumUnder_iff`: an element of `𝓞 F` lies in
   `heightOneSpectrumUnder F M` exactly when its image in `L` lies in `M`.
-* `TauCeti.algebraMap_mem_maximalIdeal_heightOneSpectrumUnder_iff`: an element of `𝓞 F` lies in the
-  maximal ideal of the valuation ring of the completion of `F` at `heightOneSpectrumUnder F M`
-  exactly when its image in `L` lies in `M`.
+* `TauCeti.algebraMap_mem_maximalIdeal_adicCompletionIntegers_heightOneSpectrumUnder_iff`: an
+  element of `𝓞 F` lies in the maximal ideal of the valuation ring of the completion of `F` at
+  `heightOneSpectrumUnder F M` exactly when its image in `L` lies in `M`.
 * `TauCeti.exists_isMaximal_heightOneSpectrumUnder_eq`: every finite place of `F` is
   `heightOneSpectrumUnder F M` for some maximal ideal `M`.
 -/
@@ -42,17 +44,7 @@ open IsDedekindDomain NumberField
 
 namespace TauCeti
 
-variable (F : Type*) {L : Type*} [Field F] [Field L] [Algebra F L]
-
-variable (L) in
-private theorem isIntegral_isIntegralClosureMap :
-    (IsIntegralClosure.map (𝓞 F) (integralClosure ℤ L)
-      ((Algebra.ofId F L).restrictScalars ℤ)).toRingHom.IsIntegral :=
-  RingHom.IsIntegral.tower_top (algebraMap ℤ (𝓞 F)) _ <| by
-    rw [AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap]
-    exact algebraMap_isIntegral_iff.mpr inferInstance
-
-variable [NumberField F]
+variable (F : Type*) {L : Type*} [Field F] [NumberField F] [Field L] [Algebra F L]
 
 /-- **The place below a maximal ideal.** For a number field `F`, an extension `L` of `F` and a
 maximal ideal `M` of the algebraic integers of `L`, the finite place of `F` whose prime ideal is
@@ -64,15 +56,18 @@ def heightOneSpectrumUnder (M : Ideal (integralClosure ℤ L)) [M.IsMaximal] :
   isPrime := inferInstance
   ne_bot h := by
     have hmax := Ideal.isMaximal_comap_of_isIntegral_of_isMaximal _
-      (isIntegral_isIntegralClosureMap F L) M
+      (IsIntegralClosure.isIntegral_map (𝓞 F) (integralClosure ℤ L)
+        ((Algebra.ofId F L).restrictScalars ℤ)) M
     rw [h] at hmax
     exact RingOfIntegers.not_isField F (Ring.isField_iff_maximal_bot.mpr hmax)
 
-private theorem asIdeal_heightOneSpectrumUnder (M : Ideal (integralClosure ℤ L)) [M.IsMaximal] :
+/-- The prime ideal of the place of `F` below `M` is the contraction of `M` along the restriction of
+`F → L` to the rings of integers. -/
+theorem asIdeal_heightOneSpectrumUnder (M : Ideal (integralClosure ℤ L)) [M.IsMaximal] :
     (heightOneSpectrumUnder F M).asIdeal =
       M.comap (IsIntegralClosure.map (𝓞 F) (integralClosure ℤ L)
         ((Algebra.ofId F L).restrictScalars ℤ)).toRingHom :=
-  rfl
+  (rfl)
 
 variable {F}
 
@@ -99,8 +94,9 @@ theorem natCast_mem_asIdeal_heightOneSpectrumUnder_iff {M : Ideal (integralClosu
 /-- **The maximal ideal of the completion at the place below.** If `x ∈ 𝓞 F` and `y` is the same
 number read in `L`, then `x` lies in the maximal ideal of the valuation ring of the completion of
 `F` at `heightOneSpectrumUnder F M` exactly when `y` lies in `M`. -/
-theorem algebraMap_mem_maximalIdeal_heightOneSpectrumUnder_iff {M : Ideal (integralClosure ℤ L)}
-    [M.IsMaximal] {x : 𝓞 F} {y : integralClosure ℤ L} (h : (y : L) = algebraMap F L x) :
+theorem algebraMap_mem_maximalIdeal_adicCompletionIntegers_heightOneSpectrumUnder_iff
+    {M : Ideal (integralClosure ℤ L)} [M.IsMaximal] {x : 𝓞 F} {y : integralClosure ℤ L}
+    (h : (y : L) = algebraMap F L x) :
     algebraMap (𝓞 F) ((heightOneSpectrumUnder F M).adicCompletionIntegers F) x ∈
       IsLocalRing.maximalIdeal ((heightOneSpectrumUnder F M).adicCompletionIntegers F) ↔ y ∈ M := by
   rw [← Ideal.mem_under, HeightOneSpectrum.under_maximalIdeal_adicCompletionIntegers,
@@ -114,7 +110,8 @@ theorem exists_isMaximal_heightOneSpectrumUnder_eq (v : HeightOneSpectrum (𝓞 
   obtain ⟨M, _, h⟩ := v.asIdeal.exists_isPrime_comap_isIntegralClosure_map_eq
     (integralClosure ℤ L) (f := (Algebra.ofId F L).restrictScalars ℤ) (algebraMap F L).injective
   have hM : M.IsMaximal := Ideal.isMaximal_of_isIntegral_of_isMaximal_comap _
-    (isIntegral_isIntegralClosureMap F L) M (h ▸ v.isMaximal)
+    (IsIntegralClosure.isIntegral_map (𝓞 F) (integralClosure ℤ L)
+        ((Algebra.ofId F L).restrictScalars ℤ)) M (h ▸ v.isMaximal)
   exact ⟨M, hM, HeightOneSpectrum.ext h⟩
 
 end TauCeti

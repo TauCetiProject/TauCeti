@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.FDRep
 public import Mathlib.RingTheory.Henselian
-public import TauCeti.NumberTheory.NumberField.HeightOneSpectrumUnder
+public import TauCeti.NumberTheory.NumberField.FinitePlace.Under
 public import TauCeti.RepresentationTheory.CharacterTable.SameBlock
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Principal
@@ -42,10 +42,11 @@ Let `M` be a maximal ideal of the algebraic integers and `v` the finite place of
 (`TauCeti.heightOneSpectrumUnder F M`), and take for `K` and `O` the completion `F_v` and its
 valuation ring. The values of the central characters are algebraic integers of `F`, and such an
 integer lies in `M` exactly when it lies in the maximal ideal of `O`
-(`TauCeti.algebraMap_mem_maximalIdeal_heightOneSpectrumUnder_iff`). So the classes of `SameBlock M`
-on the irreducible complex characters are the sets `Irr(B)`, for `B` running over the blocks of
-`O[G]`, and the class of the trivial character is `Irr(B₀(G))`. Every finite place `v` of `F` lies
-below some `M` (`TauCeti.exists_isMaximal_heightOneSpectrumUnder_eq`), so every place is covered.
+(`TauCeti.algebraMap_mem_maximalIdeal_adicCompletionIntegers_heightOneSpectrumUnder_iff`).
+So the classes of `SameBlock M` on the irreducible complex characters are the sets `Irr(B)`, for `B`
+running over the blocks of `O[G]`, and the class of the trivial character is `Irr(B₀(G))`. Every
+finite place `v` of `F` lies below some `M`
+(`TauCeti.exists_isMaximal_heightOneSpectrumUnder_eq`), so every place is covered.
 
 ## Main definitions
 
@@ -231,26 +232,22 @@ theorem sameBlock_iff_exists_mem_complexBlockCharacters
     obtain ⟨_, ρ, hρ, hρχ⟩ := mem_irreducibleCharacters_iff.mp hχ
     obtain ⟨_, σ, hσ, hσψ⟩ := mem_irreducibleCharacters_iff.mp hψ
     rw [← isIntegral_algebraMap_iff (B := ℂ)]
-    have h := (Representation.isIntegral_centralCharacter_classSumCenter ρ (ConjClasses.mk g)).sub
-      (Representation.isIntegral_centralCharacter_classSumCenter σ (ConjClasses.mk g))
-    rw [Representation.centralCharacter_classSumCenter ρ rfl
-        (apply_one_ne_zero_of_mem_irreducibleCharacters <|
-          mem_irreducibleCharacters_iff.mpr ⟨_, ρ, hρ, rfl⟩),
-      Representation.centralCharacter_classSumCenter σ rfl
-        (apply_one_ne_zero_of_mem_irreducibleCharacters <|
-          mem_irreducibleCharacters_iff.mpr ⟨_, σ, hσ, rfl⟩), hρχ, hσψ] at h
-    simpa [mul_sub, mul_div_assoc] using h
+    have h := ρ.isIntegral_card_mul_character_div_sub σ g
+    rw [hρχ, hσψ] at h
+    simpa using h
   -- Such an integer `x` lies in `M` exactly when it lies in the maximal ideal of `Oᵥ`.
   obtain ⟨x, hx⟩ := (IsIntegralClosure.isIntegral_iff (A := 𝓞 F)).mp hint
   have hO : algebraMap Oᵥ Fᵥ (algebraMap (𝓞 F) Oᵥ x) = algebraMap F Fᵥ x :=
     (HeightOneSpectrum.algebraMap_adicCompletion_eq_algebraMap_adicCompletionIntegers _ x).symm
   have key : (∃ y ∈ M, (y : ℂ) = algebraMap F ℂ x) ↔
       ∃ y ∈ maximalIdeal Oᵥ, algebraMap Oᵥ Fᵥ y = algebraMap F Fᵥ x :=
-    ⟨fun ⟨_, hy, h⟩ ↦ ⟨_, (algebraMap_mem_maximalIdeal_heightOneSpectrumUnder_iff h).mpr hy, hO⟩,
+    ⟨fun ⟨_, hy, h⟩ ↦ ⟨_,
+        (algebraMap_mem_maximalIdeal_adicCompletionIntegers_heightOneSpectrumUnder_iff h).mpr hy,
+        hO⟩,
       fun ⟨z, hz, h⟩ ↦ ⟨⟨_, (RingOfIntegers.isIntegral_coe x).algebraMap⟩,
-        (algebraMap_mem_maximalIdeal_heightOneSpectrumUnder_iff rfl).mp <| by
+        (algebraMap_mem_maximalIdeal_adicCompletionIntegers_heightOneSpectrumUnder_iff rfl).mp <| by
           rwa [FaithfulSMul.algebraMap_injective Oᵥ Fᵥ (hO.trans h.symm)], rfl⟩⟩
-  rw [show (x : F) = _ from hx] at key
+  rw [RingOfIntegers.coe_eq_algebraMap, hx] at key
   simpa using key
 
 /-- **The class of a character of `B` is `Irr(B)`.** If the irreducible complex character `ψ`
