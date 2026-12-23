@@ -45,7 +45,22 @@ in positive dimension and let `g` be bounded above on the frontier.
 Quadratic subsolutions exist when
 `ν ≤ μ.restrict Ω` and `g` is bounded below on the frontier, in any dimension.
 
-The construction is adapted from the [KLS formalization](https://github.com/human-ai-mathematics/kls-lean/blob/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Convex/Dirichlet/Envelope.lean).
+## Formalization provenance
+
+The zero-boundary envelope construction is adapted from the
+[KLS formalization](https://github.com/human-ai-mathematics/kls-lean/blob/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Convex/Dirichlet/Envelope.lean).
+The maximal-subsolution properties (`sup_mem_dirichletSubsolutions` and
+`dirichletSubsolutionEnvelope_mem_dirichletSubsolutions`) adapt G. Chazareix's SexionDasso
+formalization at revision `6b54877` (`RP3/Regularity/DirichletAtomicMaximal.lean`).
+
+## References
+
+* D. Hartenstine, *The Dirichlet problem for the Monge–Ampère equation in convex (but not strictly
+  convex) domains*, Electron. J. Differential Equations 2006 (2006), no. 138, Theorem 2.1 and its
+  proof (convex extension of continuous boundary data on strictly convex domains).
+* C. E. Gutiérrez, *The Monge–Ampère Equation*, Progress in Nonlinear Differential Equations and
+  their Applications 44, Birkhäuser, 2001, Theorem 1.6.2 (convex extension of continuous boundary
+  data).
 -/
 
 public section
@@ -352,7 +367,8 @@ theorem eqOn_closure_dirichletSubsolutionEnvelope_of_mongeAmpereMeasure_eq (hΩ 
 omit [MeasurableSpace E] [BorelSpace E] [DecidablePred (· ∈ Ω)] [Nontrivial E] in
 /-- **Convex extension of boundary data.** On a bounded open convex set with strictly convex
 closure, every function continuous on the frontier extends to a function convex and continuous on
-the closure: the envelope of the convex functions with boundary values at most `g`. -/
+the closure: the envelope of the convex functions with boundary values at most `g` (Hartenstine
+2006, proof of Theorem 2.1; Gutiérrez, Theorem 1.6.2). -/
 theorem exists_convexOn_continuousOn_eqOn_frontier (hΩ : IsOpen Ω)
     (hb : Bornology.IsBounded Ω) (hΩc : Convex ℝ Ω) (hΩs : StrictConvex ℝ (closure Ω))
     (hg : ContinuousOn g (frontier Ω)) :

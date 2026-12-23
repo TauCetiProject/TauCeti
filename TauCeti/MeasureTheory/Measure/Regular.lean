@@ -63,6 +63,8 @@ measures given only through a domination bound, such as the variation of a sum o
 * `MeasureTheory.Measure.Regular.add`: the sum of two regular measures is regular.
 * `MeasureTheory.Measure.OuterRegular.le_of_isOpen`: domination by an outer regular measure
   can be checked on open sets.
+* `MeasureTheory.Measure.le_of_forall_isCompact_subset`: domination of an inner regular measure
+  carried by `U` can be checked on compact subsets of `U`.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.comap'`: compact inner regularity on sets of
   finite measure pulls back along an open embedding between Borel spaces.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.map_ofMul`: compact inner regularity on sets of

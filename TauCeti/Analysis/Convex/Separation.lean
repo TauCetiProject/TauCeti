@@ -93,6 +93,10 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
   Counterexamples*, Cambridge University Press, 2010, Theorem 2.4.7.
 * K. Fan, I. Glicksberg and A. J. Hoffman, *Systems of inequalities involving convex functions*,
   Proc. Amer. Math. Soc. **8** (1957), 617–622.
+* C. E. Gutiérrez, *The Monge–Ampère Equation*, Progress in Nonlinear Differential Equations and
+  their Applications 44, Birkhäuser, 2001, Theorem 1.6.2.
+* D. Hartenstine, *The Dirichlet problem for the Monge–Ampère equation in convex (but not strictly
+  convex) domains*, Electron. J. Differential Equations 2006 (2006), no. 138, Theorem 2.1.
 
 `TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub` is adapted from
 `CKSD/Inference/ExponentialFamilyMLE.lean` in the lean-CKSD project,
@@ -131,7 +135,8 @@ theorem Convex.subset_of_forall_exists_inner_le {E : Type*} [NormedAddCommGroup 
 
 /-- At a frontier point `z` of a bounded open convex set with strictly convex closure, continuous
 boundary data are approached from below by affine functions: for `c < g z` some affine function is
-at most `g` on the frontier and larger than `c` at `z`. -/
+at most `g` on the frontier and larger than `c` at `z` (proof of Gutiérrez, Theorem 1.6.2;
+Hartenstine 2006, Theorem 2.1). -/
 theorem TauCeti.exists_affine_le_of_strictConvex_closure {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [ProperSpace E] {Ω : Set E} {g : E → ℝ} (hΩ : IsOpen Ω)
     (hb : Bornology.IsBounded Ω) (hΩc : Convex ℝ Ω) (hΩs : StrictConvex ℝ (closure Ω))
