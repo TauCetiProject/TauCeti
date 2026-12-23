@@ -132,16 +132,14 @@ theorem CyclicData.val_inv_T {B : Type*} [Ring B] [Algebra k B]
 /-- A finite crossing commutes with the product of the two coordinates it crosses. -/
 theorem CyclicData.commute_T_X_mul_X (d : CyclicData k A q t n) (i : Fin n) :
     Commute (d.T i) (d.X i.castSucc * d.X i.succ) := by
-  let s := Units.map (algebraMap k A).toMonoidHom t
-  have hs (x : Aˣ) : Commute s x := Units.ext (Algebra.commutes (t : k) (x : A))
-  have h : d.T i * d.X i.castSucc * d.T i = s * d.X i.succ := Units.ext (d.cross i)
-  apply mul_left_cancel (a := s)
+  rw [← Commute.units_val_iff, Units.val_mul, commute_iff_eq]
+  apply (t.isUnit.map (algebraMap k A)).mul_left_cancel
   calc
-    _ = d.T i * d.X i.castSucc * (s * d.X i.succ) := by
-      simp only [mul_assoc, (hs _).left_comm]
-    _ = s * d.X i.succ * (d.X i.castSucc * d.T i) := by
-      rw [← h]; simp only [mul_assoc]
-    _ = _ := by rw [mul_assoc, (d.commute_X _ _).left_comm, mul_assoc]
+    _ = (d.T i : A) * d.X i.castSucc * (algebraMap k A t * d.X i.succ) := by
+      simp only [mul_assoc, (Algebra.commute_algebraMap_left (t : k) (_ : A)).left_comm]
+    _ = algebraMap k A t * d.X i.succ * ((d.X i.castSucc : A) * d.T i) := by
+      rw [← d.cross]; simp only [mul_assoc]
+    _ = _ := by rw [mul_assoc, (d.commute_X _ _).units_val.left_comm, mul_assoc]
 
 private def image (F : Words k n →ₐ[k] A) (a : Letter n) : Aˣ :=
   ((F : Words k n →* A).comp (MonoidAlgebra.of k _)).toHomUnits (FreeGroup.of a)

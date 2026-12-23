@@ -39,11 +39,9 @@ variable (d : CyclicData k A q t n) (c : kˣ) (m : ℤ)
 
 -- Squaring the modified rotation introduces the product of the first two coordinates,
 -- which commutes with the first crossing even though neither coordinate need do so.
-private theorem shear_wrap_T (i j : Fin n) (hi : i.val + 1 = n) (hj : j.val = 0) :
-    ((Units.map (algebraMap k A).toMonoidHom c * d.X 0) ^ m * d.π) ^ 2 * d.T i =
-      d.T j * ((Units.map (algebraMap k A).toMonoidHom c * d.X 0) ^ m * d.π) ^ 2 := by
-  let s := Units.map (algebraMap k A).toMonoidHom c
-  have hs (x : Aˣ) : Commute s x := Units.ext (Algebra.commutes (c : k) (x : A))
+private theorem shear_wrap_T (s : Aˣ) (hs : ∀ x, Commute s x)
+    (i j : Fin n) (hi : i.val + 1 = n) (hj : j.val = 0) :
+    ((s * d.X 0) ^ m * d.π) ^ 2 * d.T i = d.T j * ((s * d.X 0) ^ m * d.π) ^ 2 := by
   have h0 : j.castSucc = 0 := Fin.ext hj
   have hπ : SemiconjBy d.π (s * d.X 0) (s * d.X j.succ) := by
     rw [← h0]
@@ -59,8 +57,10 @@ private theorem shear_wrap_T (i j : Fin n) (hi : i.val + 1 = n) (hj : j.val = 0)
   rw [hsq, mul_assoc, d.wrap_T i j hi hj, (hT.zpow_right m).left_comm]
 
 private def shearData : CyclicData k A q t n :=
-  let s := Units.map (algebraMap k A).toMonoidHom c
-  have hs (x : Aˣ) : Commute s x := Units.ext (Algebra.commutes (c : k) (x : A))
+  let s := Units.map (algebraMap k A) c
+  have hs (x : Aˣ) : Commute s x := by
+    rw [← Commute.units_val_iff, Units.coe_map, MonoidHom.coe_ofClass]
+    exact Algebra.commute_algebraMap_left _ _
   have hx (j) := ((hs _).mul_left (d.commute_X 0 j)).zpow_left m
   { d with
     π := (s * d.X 0) ^ m * d.π
@@ -72,7 +72,7 @@ private def shearData : CyclicData k A q t n :=
     cyclic_T i j hij := by
       have h := d.cross_distant j 0 (by simp [Fin.ext_iff]; omega) (Fin.succ_ne_zero _).symm
       exact SemiconjBy.mul_left (((hs _).mul_left h.symm).zpow_left m) (d.cyclic_T i j hij)
-    wrap_T := d.shear_wrap_T c m }
+    wrap_T := d.shear_wrap_T m s hs }
 
 end CyclicData
 
@@ -80,22 +80,26 @@ variable (q t n) (c : kˣ) (m l : ℤ)
 
 local notation "H" => DoubleAffineHeckeAlgebra k q t n
 local notation "D" => generators q t n
-local notation "U" => Units.map (RingHom.toMonoidHom (algebraMap k H)) c * CyclicData.X D 0
+local notation "U" => Units.map (algebraMap k H : k →* H) c * CyclicData.X D 0
 
 private def shearHom : H →ₐ[k] H := lift ((D).shearData c (-m))
 
-private theorem shearHom_π : shearHom q t n c m (D).π = ↑(U ^ (-m)) * ((D).π : H) :=
-  lift_π ((D).shearData c (-m))
+private theorem shearHom_π : shearHom q t n c m (D).π = ↑(U ^ (-m)) * ((D).π : H) := by
+  simp only [shearHom, lift_π, CyclicData.shearData, Units.val_mul]
+
+private theorem shearHom_zpow_cX (b : kˣ) (i : Fin (n + 1)) (r : ℤ) :
+    shearHom q t n c m ↑((Units.map (algebraMap k H : k →* H) b * (D).X i) ^ r) =
+      ↑((Units.map (algebraMap k H : k →* H) b * (D).X i) ^ r) := by
+  apply Units.map_val_zpow
+  simp only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, map_mul,
+    AlgHom.commutes, shearHom, lift_X, CyclicData.shearData]
 
 private theorem shearHom_comp :
     (shearHom q t n c m).comp (shearHom q t n c l) = shearHom q t n c (m + l) := by
-  have hu : shearHom q t n c m ↑U = (↑U : H) := by
-    simp only [Units.val_mul, Units.coe_map, RingHom.coe_toMonoidHom, map_mul,
-      AlgHom.commutes, shearHom, lift_X, CyclicData.shearData]
   apply hom_ext
   · simp [shearHom, CyclicData.shearData]
   · simp [shearHom, CyclicData.shearData]
-  · simp only [AlgHom.comp_apply, shearHom_π, map_mul, Units.map_val_zpow hu]
+  · simp only [AlgHom.comp_apply, shearHom_π, map_mul, shearHom_zpow_cX]
     rw [neg_add_rev, zpow_add, Units.val_mul, mul_assoc]
 
 private theorem shearHom_zero : shearHom q t n c 0 = AlgHom.id k H := by
@@ -108,17 +112,21 @@ def upperShear : H ≃ₐ[k] H :=
     (by rw [shearHom_comp, add_neg_cancel, shearHom_zero])
     (by rw [shearHom_comp, neg_add_cancel, shearHom_zero])
 
+private theorem upperShear_apply (x : H) : upperShear q t n c m x = shearHom q t n c m x := by
+  rw [← AlgEquiv.toAlgHom_apply, upperShear, AlgEquiv.toAlgHom_ofAlgHom]
+
 /-- Shear parameters add under composition. -/
 theorem upperShear_add :
     upperShear q t n c (m + l) = upperShear q t n c m * upperShear q t n c l := by
   ext x
-  exact DFunLike.congr_fun (shearHom_comp q t n c m l).symm x
+  simp only [AlgEquiv.mul_apply, upperShear_apply]
+  rw [← AlgHom.comp_apply, shearHom_comp]
 
 /-- The zero shear is the identity. -/
 @[simp]
 theorem upperShear_zero : upperShear q t n c 0 = 1 := by
   ext x
-  exact DFunLike.congr_fun (shearHom_zero q t n c) x
+  rw [AlgEquiv.one_apply, upperShear_apply, shearHom_zero, AlgHom.id_apply]
 
 /-- The inverse shear has the opposite parameter. -/
 @[simp]
@@ -138,24 +146,38 @@ theorem upperShear_zpow : upperShear q t n c m ^ l = upperShear q t n c (l * m) 
 
 /-- The shear fixes each Laurent generator. -/
 @[simp]
-theorem upperShear_X (i : Fin (n + 1)) : upperShear q t n c m ((D).X i) = (D).X i :=
-  lift_X ((D).shearData c (-m)) i
+theorem upperShear_X (i : Fin (n + 1)) : upperShear q t n c m ((D).X i) = (D).X i := by
+  simp only [upperShear_apply, shearHom, lift_X, CyclicData.shearData]
 
 /-- The shear fixes the finite generators in the normalization `(T - t)(T + 1) = 0`. -/
 @[simp]
-theorem upperShear_T (i : Fin n) : upperShear q t n c m ((D).T i) = (D).T i :=
-  lift_T ((D).shearData c (-m)) i
+theorem upperShear_T (i : Fin n) : upperShear q t n c m ((D).T i) = (D).T i := by
+  simp only [upperShear_apply, shearHom, lift_T, CyclicData.shearData]
 
 /-- The rotation picks up a left factor. -/
 @[simp]
-theorem upperShear_π : upperShear q t n c m (D).π = ↑(U ^ (-m)) * ((D).π : H) :=
-  shearHom_π q t n c m
+theorem upperShear_π : upperShear q t n c m (D).π = ↑(U ^ (-m)) * ((D).π : H) := by
+  rw [upperShear_apply, shearHom_π]
 
 /-- All integral powers of the coordinates are fixed. -/
 @[simp]
 theorem upperShear_zpow_X (i : Fin (n + 1)) (r : ℤ) :
     upperShear q t n c m ↑((D).X i ^ r) = ↑((D).X i ^ r) :=
   Units.map_val_zpow (upperShear_X q t n c m i) r
+
+/-- The shear fixes every integral power of a coordinate scaled by any scalar unit. -/
+@[simp]
+theorem upperShear_zpow_cX (b : kˣ) (i : Fin (n + 1)) (r : ℤ) :
+    upperShear q t n c m ↑((Units.map (algebraMap k H : k →* H) b * (D).X i) ^ r) =
+      ↑((Units.map (algebraMap k H : k →* H) b * (D).X i) ^ r) := by
+  rw [upperShear_apply, shearHom_zpow_cX]
+
+/-- The shear fixes the inverse of a power, the simp normal form of the factor in `upperShear_π`. -/
+@[simp]
+theorem upperShear_inv_zpow_cX (b : kˣ) (i : Fin (n + 1)) (r : ℤ) :
+    upperShear q t n c m ↑((Units.map (algebraMap k H : k →* H) b * (D).X i) ^ r)⁻¹ =
+      ↑((Units.map (algebraMap k H : k →* H) b * (D).X i) ^ r)⁻¹ := by
+  simpa only [zpow_neg] using upperShear_zpow_cX q t n c m b i (-r)
 
 /-- All integral powers of the finite generators are fixed. -/
 @[simp]
@@ -179,7 +201,7 @@ theorem upperShear_inv_T (i : Fin n) :
 @[simp]
 theorem upperShear_inv_π :
     upperShear q t n c m ↑(D).π⁻¹ = (↑(D).π⁻¹ : H) * ↑(U ^ m) := by
-  refine (lift_inv_π ((D).shearData c (-m))).trans ?_
+  rw [upperShear_apply, shearHom, lift_inv_π]
   simp only [CyclicData.shearData, mul_inv_rev, zpow_neg, inv_inv, Units.val_mul]
 
 /-- The first normalized `Y` picks up a right factor, with no change in its `t` power. -/
