@@ -35,6 +35,9 @@ value at the trivial twist.
   `Γ_j(ϑ) = Γ_j(1) · (∏_{v ∈ T} N(v))^{z_*² + z₊² + z₋²} · (Λ_* Λ₊ Λ₋)²`, with `Λ_*`, `Λ₊` the
   ratio products of `p_*`, `p₊` at `ϑ` and `Λ₋` that of `p₋` at `ϑ⁻¹`.
 * `TauCeti.OneSidedBound.AdmissibleData.exchangeLValueProd_pos`: `Γ_j(ϑ) > 0`.
+* `TauCeti.CriticalPair.coe_automorphicCharacter_mul_inv_apply_of_toFiniteIdele_eq_one`: on
+  ideles with trivial finite part, twisting the character of a critical pair by the inverse of a
+  tame character does not change it.
 
 ## References
 
@@ -52,6 +55,28 @@ public noncomputable section
 open NumberField IsDedekindDomain TauCeti.GlobalNumberFields
 open TauCeti.GlobalNumberFields.HeckeCharacter
 open scoped NNReal
+
+namespace TauCeti.CriticalPair
+
+/-- On norm-one ideles with trivial finite part, the automorphic character of a critical pair
+twisted by the inverse of a tame character is that of the pair. -/
+theorem coe_automorphicCharacter_mul_inv_apply_of_toFiniteIdele_eq_one
+    {L : Type} [Field L] [NumberField L] [IsCMField L] {Ψ : CMType L}
+    {Q : Finset (HeightOneSpectrum (𝓞 L))} {t B : ℕ} (p : CriticalPair Ψ Q t B)
+    {T : Finset (HeightOneSpectrum (𝓞 L))} (ϑ : NormOneTameCharacter (maximalRealSubfield L) L T)
+    (x : normOneIdeles (maximalRealSubfield L) L)
+    (hx : IdeleGroup.toFiniteIdele (𝓞 L) L x.val = 1) :
+    ((p.automorphicCharacter * ϑ.automorphicCharacter⁻¹).val x : ℂ) =
+      ∏ w, InfinitePlace.Completion.extensionEmbedding w
+        (w.ideleInfiniteCoord x.val : w.Completion) ^
+          Ψ.weightToDefault (fun w ↦ -(p.negWeight w : ℤ)) w := by
+  rw [← p.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one ϑ x hx]
+  have hϑ : (ϑ.automorphicCharacter.val x : ℂ) = 1 := by
+    rw [NormOneTameCharacter.coe_automorphicCharacter_apply,
+      NormOneTameCharacter.apply_eq_one_of_toFiniteIdele_eq_one ϑ x hx, Circle.coe_one]
+  simp [hϑ]
+
+end TauCeti.CriticalPair
 
 namespace TauCeti.OneSidedBound.AdmissibleData
 
@@ -164,13 +189,9 @@ theorem exchangeLValueProd_pos {j : ℕ} (hj : j ≤ 2 ^ D.e)
     rw [normOnePartialLValueProd_inv he p.weightToDefault_negWeight_ne_zero hϖ hS]
     exact normOnePartialLValueProd_pos he p.weightToDefault_negWeight_ne_zero hϖ hS z
   rw [exchangeLValueProd_def]
-  refine mul_pos (mul_pos (h _ _ ?_ _) (h _ _ ?_ _)) (h _ _ (fun y hy ↦ ?_) _)
-  · exact CriticalPair.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one _ ϑ
-  · exact CriticalPair.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one _ ϑ
-  rw [Subgroup.coe_mul, mul_apply, Units.val_mul,
-    CriticalPair.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one _ y hy, Subgroup.coe_inv,
-    inv_apply, Units.val_inv_eq_inv_val, NormOneTameCharacter.coe_automorphicCharacter_apply,
-    NormOneTameCharacter.apply_eq_one_of_toFiniteIdele_eq_one ϑ y hy, Circle.coe_one, inv_one,
-    mul_one]
+  exact mul_pos (mul_pos
+    (h _ _ (CriticalPair.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one _ ϑ) _)
+    (h _ _ (CriticalPair.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one _ ϑ) _))
+    (h _ _ (CriticalPair.coe_automorphicCharacter_mul_inv_apply_of_toFiniteIdele_eq_one _ ϑ) _)
 
 end TauCeti.OneSidedBound.AdmissibleData
