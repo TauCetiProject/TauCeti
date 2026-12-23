@@ -76,8 +76,8 @@ variable {R : Type*} [LinearOrder R] [TopologicalSpace R] {S : OMinimalStructure
 
 /-- `S.IsCell n d C` says that `C ⊆ Rⁿ` is a **cell** of dimension `d` (van den Dries, Chapter 3,
 §2). A cell of `Rⁿ⁺¹` lies over a cell `D` of `Rⁿ`, and is either the graph of a continuous
-definable function on `D` or the band between two such functions, each of which may be absent (the
-bound `−∞`, resp. `+∞`). Continuity is read in the given topology of `R`. -/
+definable function on `D` or the band between two such functions `l < u` on `D`, each of which may
+be absent (the bound `−∞`, resp. `+∞`). Continuity is read in the given topology of `R`. -/
 inductive IsCell (S : OMinimalStructure R) : (n : ℕ) → ℕ → Set (Fin n → R) → Prop
   /-- The whole of `R⁰`, a single point, is a cell of dimension `0`. -/
   | zero : IsCell S 0 0 univ
@@ -85,8 +85,8 @@ inductive IsCell (S : OMinimalStructure R) : (n : ℕ) → ℕ → Set (Fin n �
   | graph {n d : ℕ} {D : Set (Fin n → R)} (f : (Fin n → R) → R) :
       IsCell S n d D → S.DefinableFunOn f D → ContinuousOn f D →
       IsCell S (n + 1) d {x | Fin.tail x ∈ D ∧ x 0 = f (Fin.tail x)}
-  /-- The band over a `d`-cell `D ⊆ Rⁿ` strictly between a lower and an upper continuous definable
-  function, either of which may be absent, is a `(d + 1)`-cell. -/
+  /-- The band over a `d`-cell `D ⊆ Rⁿ` strictly between two continuous definable functions `l < u`
+  on `D`, either of which may be absent, is a `(d + 1)`-cell. -/
   | band {n d : ℕ} {D : Set (Fin n → R)} (l u : Option ((Fin n → R) → R)) :
       IsCell S n d D →
       (∀ f ∈ l, S.DefinableFunOn f D ∧ ContinuousOn f D) →
@@ -104,8 +104,8 @@ theorem isCell_zero_iff {C : Set (Fin 0 → R)} : S.IsCell 0 d C ↔ d = 0 ∧ C
   · rintro ⟨rfl, rfl⟩
     exact .zero
 
-/-- A cell of `Rⁿ⁺¹` is the graph of a continuous definable function on a cell of `Rⁿ`, or the band
-between two such functions, each of which may be absent. -/
+/-- A cell of `Rⁿ⁺¹` is the graph of a continuous definable function on a cell `D` of `Rⁿ`, or the
+band between two such functions `l < u` on `D`, each of which may be absent. -/
 theorem isCell_succ_iff {C : Set (Fin (n + 1) → R)} :
     S.IsCell (n + 1) d C ↔
       (∃ (D : Set (Fin n → R)) (f : (Fin n → R) → R), S.IsCell n d D ∧ S.DefinableFunOn f D ∧
@@ -149,7 +149,7 @@ namespace IsCell
 section Order
 
 /-- The dimension of a cell of `Rⁿ` is at most `n`. -/
-theorem le {C : Set (Fin n → R)} (h : S.IsCell n d C) : d ≤ n := by
+theorem dim_le {C : Set (Fin n → R)} (h : S.IsCell n d C) : d ≤ n := by
   induction h with
   | zero => exact le_rfl
   | graph _ _ _ _ ih => exact ih.trans (Nat.le_succ _)
@@ -256,11 +256,10 @@ theorem isLocallyClosed {C : Set (Fin n → R)} (h : S.IsCell n d C) : IsLocally
     exact ih.of_mem_stackCells (fun _ => hf.domRestrict)
       (image_cylinder_sectionSet_mem_stackCells 0)
   | band l u _ hl hu hlu ih =>
-    obtain ⟨k, θ, j, -, hθ, h⟩ := exists_setOf_band_eq_image_cylinder_sectorSet _ hlu
+    obtain ⟨k, θ, j, hθ, -, h⟩ := exists_continuous_setOf_band_eq_image_cylinder_sectorSet _
+      (fun f hf => (hl f hf).2) (fun g hg => (hu g hg).2) hlu
     rw [h]
-    exact ih.of_mem_stackCells (fun i => continuous_of_exists_eq_domRestrict
-      (fun f hf => (hl f hf).2) (fun g hg => (hu g hg).2) (hθ i))
-        (image_cylinder_sectorSet_mem_stackCells j)
+    exact ih.of_mem_stackCells hθ (image_cylinder_sectorSet_mem_stackCells j)
 
 /-- A cell of dimension `n` in `Rⁿ` is open. -/
 theorem isOpen {C : Set (Fin n → R)} (h : S.IsCell n n C) : IsOpen C := by
@@ -268,16 +267,15 @@ theorem isOpen {C : Set (Fin n → R)} (h : S.IsCell n n C) : IsOpen C := by
   intro n d C h hd
   induction h with
   | zero => exact isOpen_univ
-  | graph f hD _ _ _ => exact absurd hD.le (by omega)
+  | graph f hD _ _ _ => exact absurd hD.dim_le (by omega)
   | @band n _ D l u _ hl hu hlu ih =>
-    obtain ⟨k, θ, j, -, hθ, h⟩ := exists_setOf_band_eq_image_cylinder_sectorSet _ hlu
+    obtain ⟨k, θ, j, hθ, -, h⟩ := exists_continuous_setOf_band_eq_image_cylinder_sectorSet _
+      (fun f hf => (hl f hf).2) (fun g hg => (hu g hg).2) hlu
     have hrange : IsOpen (range (cylinder D)) := by
       rw [range_cylinder]
       exact (ih (by omega)).preimage (f := fun x : Fin (n + 1) → R => Fin.tail x) (by fun_prop)
     rw [h]
-    exact isEmbedding_cylinder.isInducing.isOpenMap hrange _
-      (isOpen_sectorSet (fun i => continuous_of_exists_eq_domRestrict
-        (fun f hf => (hl f hf).2) (fun g hg => (hu g hg).2) (hθ i)) j)
+    exact isEmbedding_cylinder.isInducing.isOpenMap hrange _ (isOpen_sectorSet hθ j)
 
 /-- The projection of a cell onto its image, forgetting coordinate `0`, is an open map: it carries
 the neighbourhoods of a point in the cell to the neighbourhoods of its projection in the image. -/

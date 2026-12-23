@@ -26,8 +26,8 @@ bound, each of which may be absent.
   `TauCeti.image_cylinder_sectorSet_eq_setOf_tail_mem_of_eq_zero`.
 * `Set.exists_setOf_band_eq_image_cylinder_sectorSet`: every band whose lower bound is smaller than
   its upper bound is a sector of a stack formed by its bounds.
-* `TauCeti.continuous_of_exists_eq_domRestrict`: the functions of that stack are continuous if the
-  bounds are continuous on the base.
+* `Set.exists_continuous_setOf_band_eq_image_cylinder_sectorSet`: if the bounds are continuous on
+  the base, then so are the functions of that stack.
 * `Set.image_tail_graph`, `Set.image_tail_band`: a graph projects onto its base, and so does a band
   whose lower bound is smaller than its upper bound, over a nonempty dense linear order without
   endpoints.
@@ -121,8 +121,9 @@ theorem image_cylinder_sectorSet_domRestrict_pair (D : Set (Fin n → α))
 
 variable (D : Set (Fin n → α)) {l u : Option ((Fin n → α) → α)}
 
-/-- A band over `D`, each of whose bounds may be absent, is a sector of a pointwise strictly ordered
-stack over `D` whose functions are the restrictions of the bounds. -/
+/-- A band over `D` whose lower bound is smaller than its upper bound on `D`, where either bound may
+be absent, is a sector of a pointwise strictly ordered stack over `D` whose functions are the
+restrictions of the bounds. -/
 theorem exists_setOf_band_eq_image_cylinder_sectorSet
     (hlu : ∀ f ∈ l, ∀ g ∈ u, ∀ y ∈ D, f y < g y) :
     ∃ (k : ℕ) (θ : Fin k → D → α) (j : Fin (k + 1)), (∀ x, StrictMono fun i ↦ θ i x) ∧
@@ -151,7 +152,24 @@ theorem exists_setOf_band_eq_image_cylinder_sectorSet
       · simp [Fin.forall_fin_two]
       · simp [image_cylinder_sectorSet_domRestrict_pair]
 
-/-- Over a nonempty dense linear order without endpoints, a band over `D` projects onto `D`. -/
+/-- A band over `D` whose lower bound is smaller than its upper bound on `D`, where either bound may
+be absent and the bounds are continuous on `D`, is a sector of a continuous, pointwise strictly
+ordered stack over `D`. -/
+theorem exists_continuous_setOf_band_eq_image_cylinder_sectorSet [TopologicalSpace α]
+    (hl : ∀ f ∈ l, ContinuousOn f D) (hu : ∀ g ∈ u, ContinuousOn g D)
+    (hlu : ∀ f ∈ l, ∀ g ∈ u, ∀ y ∈ D, f y < g y) :
+    ∃ (k : ℕ) (θ : Fin k → D → α) (j : Fin (k + 1)), (∀ i, Continuous (θ i)) ∧
+      (∀ x, StrictMono fun i ↦ θ i x) ∧
+      {x : Fin (n + 1) → α | Fin.tail x ∈ D ∧ (∀ f ∈ l, f (Fin.tail x) < x 0) ∧
+        ∀ g ∈ u, x 0 < g (Fin.tail x)} = cylinder D '' sectorSet θ j := by
+  obtain ⟨k, θ, j, hθ, hf, h⟩ := D.exists_setOf_band_eq_image_cylinder_sectorSet hlu
+  refine ⟨k, θ, j, fun i ↦ ?_, hθ, h⟩
+  obtain ⟨f, hf, hi⟩ := hf i
+  rw [hi]
+  exact (hf.elim (hl f) (hu f)).domRestrict
+
+/-- Over a nonempty dense linear order without endpoints, a band over `D` whose lower bound is
+smaller than its upper bound on `D`, where either bound may be absent, projects onto `D`. -/
 theorem image_tail_band [Nonempty α] [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α]
     (hlu : ∀ f ∈ l, ∀ g ∈ u, ∀ y ∈ D, f y < g y) :
     Fin.tail '' {x : Fin (n + 1) → α | Fin.tail x ∈ D ∧ (∀ f ∈ l, f (Fin.tail x) < x 0) ∧
@@ -160,13 +178,3 @@ theorem image_tail_band [Nonempty α] [DenselyOrdered α] [NoMinOrder α] [NoMax
   rw [h, image_tail_of_mem_stackCells hθ (image_cylinder_sectorSet_mem_stackCells j)]
 
 end Set
-
-/-- If the bounds of a band, each of which may be absent, are continuous on `D`, then the
-restriction to `D` of either of them is continuous. This applies to the functions of the stack given
-by `Set.exists_setOf_band_eq_image_cylinder_sectorSet`. -/
-theorem TauCeti.continuous_of_exists_eq_domRestrict {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] {D : Set X} {l u : Option (X → Y)} (hl : ∀ f ∈ l, ContinuousOn f D)
-    (hu : ∀ g ∈ u, ContinuousOn g D) {θ : D → Y}
-    (hθ : ∃ f, (f ∈ l ∨ f ∈ u) ∧ θ = D.domRestrict f) : Continuous θ := by
-  obtain ⟨f, hf, rfl⟩ := hθ
-  exact (hf.elim (hl f) (hu f)).domRestrict
