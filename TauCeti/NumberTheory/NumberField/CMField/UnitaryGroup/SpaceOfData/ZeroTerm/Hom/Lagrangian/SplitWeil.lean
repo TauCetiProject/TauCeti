@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Lagrangian
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.SplitWeil
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.NamedData
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Phase
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Vacuum
 
@@ -24,11 +24,11 @@ vanish on translates of the vacuum. Here `ω` is the split Weil representation.
 
 ## Main results
 
-* `Matrix.CompleteSplitting.mixedValue_splitWeilRep_one`: in the model of a complete splitting,
+* `Matrix.CompleteSplitting.mixedValue_splitWeilRep_one_left`: in the model of a complete splitting,
   `ω(1, h)` acts by `f[X] ↦ f[h⁻¹ X]`.
 * `Matrix.IsLagrangian.exists_zeroTerm_splitWeilRep_schrodingerOp_eq`: for fixed `g` and `f`, the
   zero terms of `ω(g) (Ψ·f)` for `Ψ ≥ 0` are nonnegative multiples of one number.
-* `Matrix.IsLagrangian.zeroTerm_splitWeilRep_one`: the zero term is invariant under `ω(1, h)`.
+* `Matrix.IsLagrangian.zeroTerm_splitWeilRep_one_left`: the zero term is invariant under `ω(1, h)`.
 * `Matrix.IsLagrangian.zeroTerm_splitWeilRep_dataVacuum_ne_zero`: for `θ ≠ 0` the zero term of
   `ω(g, h) vac` is not zero, where `vac` is the vacuum.
 
@@ -98,7 +98,7 @@ include hθ in
 /-- **The group of `T` acts in the model of a complete splitting by substitution**:
 `(ω(1, h) f)[X] = f[h⁻¹ X]`, where `ω` is the split Weil representation and `f[X]` is the value
 `Matrix.CompleteSplitting.mixedValue` at `X`. -/
-theorem mixedValue_splitWeilRep_one (h : adelicUnitaryGroup E s')
+theorem mixedValue_splitWeilRep_one_left (h : adelicUnitaryGroup E s')
     (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
     (f : W.spaceOfData (pairSigns s' s)) :
     P.mixedValue T W μ θ X (W.splitWeilRep s s' h₄ h₇ (1, h) f) =
@@ -124,10 +124,10 @@ theorem mixedValue_splitWeilRep_one (h : adelicUnitaryGroup E s')
 include hθ in
 /-- The value at `0` in the model of a complete splitting is invariant under `ω(1, h)`, for the
 split Weil representation `ω`. -/
-theorem mixedValue_zero_splitWeilRep_one (h : adelicUnitaryGroup E s')
+theorem mixedValue_zero_splitWeilRep_one_left (h : adelicUnitaryGroup E s')
     (f : W.spaceOfData (pairSigns s' s)) :
     P.mixedValue T W μ θ 0 (W.splitWeilRep s s' h₄ h₇ (1, h) f) = P.mixedValue T W μ θ 0 f := by
-  simp [P.mixedValue_splitWeilRep_one T W μ hθ h₄ h₇ h 0 f, Prod.mk_zero_zero]
+  simp [P.mixedValue_splitWeilRep_one_left T W μ hθ h₄ h₇ h 0 f, Prod.mk_zero_zero]
 
 include hθ in
 /-- The value at `0` in the model of a complete splitting of a translate of the vacuum is not zero,
@@ -184,10 +184,10 @@ theorem exists_zeroTerm_splitWeilRep_schrodingerOp_eq
 include hθ in
 /-- **The zero term along a Lagrangian is invariant under the group of `T`**, acting by `ω(1, h)`
 for the split Weil representation `ω`. -/
-theorem zeroTerm_splitWeilRep_one (h : adelicUnitaryGroup E s')
+theorem zeroTerm_splitWeilRep_one_left (h : adelicUnitaryGroup E s')
     (f : W.spaceOfData (pairSigns s' s)) :
     hL.zeroTerm T W θ (W.splitWeilRep s s' h₄ h₇ (1, h) f) = hL.zeroTerm T W θ f := by
-  rw [zeroTerm_def, CompleteSplitting.mixedValue_zero_splitWeilRep_one _ T W _ hθ h₄ h₇]
+  rw [zeroTerm_def, CompleteSplitting.mixedValue_zero_splitWeilRep_one_left _ T W _ hθ h₄ h₇]
 
 include hθ in
 /-- **The zero term along a Lagrangian of a translate of the vacuum is not zero**, for a nonzero

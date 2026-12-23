@@ -7,8 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Levi
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.Iwasawa
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Fourier
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Slice
 
 /-!
 # The zero term of a translate of the vacuum is not zero
@@ -71,17 +70,15 @@ theorem zeroTerm_dataWeilRep_dataVacuum_ne_zero (h_ne : θ ≠ 0) (g : adelicUni
   obtain ⟨c, z, a, g₀, h, hh, rfl⟩ :=
     D.exists_eq_adelicUnipotent_mul_adelicLevi_mul_isAdapted h₄ h₇ hj 1 g
   -- at the adapted point `h` the zero term of the vacuum is `r |vac(0)|² vac₀`
-  have h_law := D.isMixedLaw_slice W μ hθ hθ₀
-  obtain ⟨r, hr⟩ := hh.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ h_law
-  have hr0 : r ≠ 0 := h_law.ne_zero_of_apply_dataWeilRep_dataVacuum W h₄ h₇
-    (by rw [slice_zero]; exact D.zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne) hr
+  obtain ⟨r, hr0, hr⟩ :=
+    IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum D W μ hθ h₄ h₇ hθ₀ hh h_ne
   have h_zero := hr 0
   rw [slice_zero, map_zero] at h_zero
   have h_vac : W.adelicVacuum p 0 = 1 := by
     rw [← W.dataVacuum_apply (1 : p → ℤˣ), dataVacuum_eq, vacuum_apply_zero]
   have h_inj : Function.Injective (W.dataWeilRep s₀ h₄ h₇ g₀) :=
     Function.LeftInverse.injective (g := W.dataWeilRep s₀ h₄ h₇ g₀⁻¹) fun f ↦ by
-      rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
+      simpa only [inv_inv] using W.dataWeilRep_dataWeilRep_inv h₄ h₇ g₀⁻¹ f
   rw [map_mul, mul_apply_eq_comp,
     D.zeroTerm_dataWeilRep_adelicUnipotent_mul_adelicLevi W μ hθ h₄ h₇ hθ₀ hj, h_zero]
   refine smul_ne_zero (inv_ne_zero (Units.ne_zero _)) ((map_ne_zero_iff _ h_inj).2 ?_)
