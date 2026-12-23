@@ -181,11 +181,8 @@ theorem isZero_groupCohomology_even_iff (i : ℕ) [NeZero i] (hi : Even i) :
     Limits.IsZero (groupCohomology A i) ↔
       LinearMap.ker (applyAsHom A g - 𝟙 A).hom.toLinearMap ≤
         LinearMap.range A.norm.asHom.hom.toLinearMap := by
-  rw [ModuleCat.isZero_iff_subsingleton]
-  refine ⟨fun h x hx ↦ (groupCohomologyπEven_eq_zero_iff A g hg i hi ⟨x, hx⟩).1
-    (Subsingleton.elim _ _), fun h ↦ subsingleton_of_forall_eq 0 fun c ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := groupCohomologyπEven_surjective A g hg i hi c
-  exact (groupCohomologyπEven_eq_zero_iff A g hg i hi x).2 (h x.property)
+  rw [(groupCohomologyIsoEven A g hg i hi).isZero_iff, ← ShortComplex.exact_iff_isZero_homology]
+  exact ShortComplex.moduleCat_exact_iff_ker_sub_range _
 
 include hg in
 /-- **Vanishing of odd-degree cohomology of a finite cyclic group.** In an odd degree, the
@@ -195,11 +192,8 @@ theorem isZero_groupCohomology_odd_iff (i : ℕ) (hi : Odd i) :
     Limits.IsZero (groupCohomology A i) ↔
       LinearMap.ker A.norm.asHom.hom.toLinearMap ≤
         LinearMap.range (applyAsHom A g - 𝟙 A).hom.toLinearMap := by
-  rw [ModuleCat.isZero_iff_subsingleton]
-  refine ⟨fun h x hx ↦ (groupCohomologyπOdd_eq_zero_iff A g hg i hi ⟨x, hx⟩).1
-    (Subsingleton.elim _ _), fun h ↦ subsingleton_of_forall_eq 0 fun c ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := groupCohomologyπOdd_surjective A g hg i hi c
-  exact (groupCohomologyπOdd_eq_zero_iff A g hg i hi x).2 (h x.property)
+  rw [(groupCohomologyIsoOdd A g hg i hi).isZero_iff, ← ShortComplex.exact_iff_isZero_homology]
+  exact ShortComplex.moduleCat_exact_iff_ker_sub_range _
 
 /-! ### Trivial coefficients -/
 

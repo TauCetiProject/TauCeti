@@ -46,9 +46,10 @@ Every class arises in each case (`Rep.FiniteCyclicGroup.groupCohomologyπOdd_sur
 degree vanishes exactly when every fixed point of `A` is a norm
 (`AddEquiv.isZero_groupCohomology_cyclicRep_iff_of_even`), and the cohomology in an odd degree
 vanishes exactly when every norm-zero element is `b - A b`
-(`AddEquiv.isZero_groupCohomology_cyclicRep_iff_of_odd`). For `m = 2` the even-degree cohomology
-vanishes when `A` acts on `ι → M` by `f ↦ (i ↦ c (f (τ i)))`, and, if `τ` has a fixed point, every
-fixed point of `c` is `y + c y` (`AddEquiv.isZero_groupCohomology_cyclicRep_of_apply_eq_of_even`);
+(`AddEquiv.isZero_groupCohomology_cyclicRep_iff_of_odd`). For `m = 2` the positive even-degree
+cohomology vanishes when `A` acts on `ι → M` by `f ↦ (i ↦ c (f (τ i)))`, and, if `τ` has a fixed
+point, every fixed point of `c` is `y + c y`
+(`AddEquiv.isZero_groupCohomology_cyclicRep_of_apply_eq_of_even`);
 for nonzero `M` the map `τ` is then an involution of `ι`. An exchanged pair of coordinates
 contributes nothing, and a fixed coordinate contributes the condition on `c`. This is the case of a
 real torus whose cocharacter lattice has a basis that `-σ` permutes.
@@ -108,8 +109,8 @@ multiplication by `m`, which sends `t` to the coset of `v` when `m • s = i v` 
 description of its `m`-torsion points as `(1 / m) Λ ⧸ Λ ≃ Λ ⧸ m Λ`.
 
 The last part of the file treats the action of `C₂` by negation, given by the automorphism
-`x ↦ -x` (`AddEquiv.iterate_neg_two`). Its norm `x + (-x)` vanishes, so the even-degree cohomology
-is the fixed points of negation, the `2`-torsion `T[2]`
+`x ↦ -x` (`AddEquiv.iterate_neg_two`). Its norm `x + (-x)` vanishes, so the positive even-degree
+cohomology is the fixed points of negation, the `2`-torsion `T[2]`
 (`TauCeti.groupCohomologyEvenNegEquivTorsionBy`), and the odd-degree cohomology is `T ⧸ 2 T`
 (`TauCeti.groupCohomologyOddNegEquivQuotSMulTop`). These are the cohomology groups of `C₂` acting
 on an abelian group by inversion, as in the extensions of `C₂` by a cyclic group with the dihedral
@@ -256,9 +257,9 @@ section Vanishing
 
 variable {T : Type} [AddCommGroup T] {m : ℕ} [NeZero m] (A : T ≃+ T) (hA : (⇑A)^[m] = id)
 
-/-- **Vanishing of even-degree cohomology of the cyclic representation.** In a positive even
-degree, the cohomology of the cyclic representation of `A` is zero exactly when every fixed point
-`x` of `A` is a norm `∑ j < m, A^j y`. -/
+/-- **Vanishing of positive even-degree cohomology of the cyclic representation.** In a positive
+even degree, the cohomology of the cyclic representation of `A` is zero exactly when every fixed
+point `x` of `A` is a norm `∑ j < m, A^j y`. -/
 theorem isZero_groupCohomology_cyclicRep_iff_of_even (i : ℕ) [NeZero i] (hi : Even i) :
     Limits.IsZero (groupCohomology (A.cyclicRep hA) i) ↔
       ∀ x, A x = x → ∃ y, ∑ j ∈ Finset.range m, (⇑A)^[j] y = x := by
@@ -280,11 +281,11 @@ theorem isZero_groupCohomology_cyclicRep_iff_of_odd (i : ℕ) (hi : Odd i) :
 
 end Vanishing
 
-/-- **Vanishing of even-degree cohomology for coordinates exchanged in pairs.** Let `τ` be a map of
-`ι`, and let `c` be an additive map of `M` such that, if `τ` has a fixed point, every fixed point
-`x` of `c` is `y + c y` for some `y`. Let `A` be an automorphism of `ι → M` with `A^[2] = id` and
-`A f i = c (f (τ i))`; for nonzero `M`, `τ` is then an involution. Then the cyclic representation of
-`C₂` given by `A` has zero cohomology in every positive even degree. -/
+/-- **Vanishing of positive even-degree cohomology for coordinates exchanged in pairs.** Let `τ` be
+a map of `ι`, and let `c` be an additive map of `M` such that, if `τ` has a fixed point, every
+fixed point `x` of `c` is `y + c y` for some `y`. Let `A` be an automorphism of `ι → M` with
+`A^[2] = id` and `A f i = c (f (τ i))`; for nonzero `M`, `τ` is then an involution. Then the cyclic
+representation of `C₂` given by `A` has zero cohomology in every positive even degree. -/
 theorem isZero_groupCohomology_cyclicRep_of_apply_eq_of_even {ι M : Type} [AddCommGroup M]
     (A : (ι → M) ≃+ (ι → M)) (hA : (⇑A)^[2] = id) (c : M →+ M) (τ : ι → ι)
     (hAc : ∀ f j, A f j = c (f (τ j))) (hc : ∀ j, τ j = j → ∀ x, c x = x → ∃ y, y + c y = x)
