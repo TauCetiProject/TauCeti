@@ -66,14 +66,14 @@ theorem stableCentering_one (β : ℝ) (s : ℝ≥0) (m : ℝ) (n : ℕ) :
 
 /-- One summand needs no centering. -/
 @[simp]
-theorem stableCentering_natCast_one (α β : ℝ) (s : ℝ≥0) (m : ℝ) :
+theorem stableCentering_one_right (α β : ℝ) (s : ℝ≥0) (m : ℝ) :
     stableCentering α β s m 1 = 0 := by
   simp [stableCentering]
 
 /-- The empty sum needs no centering. At the junk index `α = 0` the value is not `0` in general, as
 `0 ^ (1 / 0) = 1`. -/
 @[simp]
-theorem stableCentering_natCast_zero (hα : α ≠ 0) (β : ℝ) (s : ℝ≥0) (m : ℝ) :
+theorem stableCentering_zero_right (hα : α ≠ 0) (β : ℝ) (s : ℝ≥0) (m : ℝ) :
     stableCentering α β s m 0 = 0 := by
   simp [stableCentering, hα]
 

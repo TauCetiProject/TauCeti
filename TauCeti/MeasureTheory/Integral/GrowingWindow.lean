@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Normed.Group.Indicator
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -103,15 +104,6 @@ theorem tendsto_integral_norm_indicator_Icc_sub (ha : Tendsto a l atTop)
       (((ha.const_mul_atTop hδ).eventually_ge_atTop |u|).mono fun i hi ↦
         (Set.indicator_of_mem (s := Set.Icc (-(δ * a i)) (δ * a i)) (abs_le.1 hi) _).symm))
 
-/-- For `H ≥ 0` integrable, `∫ F ≤ ∫ (F - H)⁺ + ∫ H`, also when `F` is not integrable. -/
-private theorem integral_le_integral_max_sub_add {F H : ℝ → ℝ} (hH : Integrable H μ)
-    (hH₀ : 0 ≤ᵐ[μ] H) : ∫ u, F u ∂μ ≤ ∫ u, max (F u - H u) 0 ∂μ + ∫ u, H u ∂μ := by
-  by_cases hF : Integrable F μ
-  · exact (integral_mono hF ((hF.sub hH).pos_part.add hH) fun u ↦
-      sub_le_iff_le_add.1 (le_max_left _ _)).trans_eq (integral_add (hF.sub hH).pos_part hH)
-  · rw [integral_undef hF]
-    exact add_nonneg (integral_nonneg fun _ ↦ le_max_right _ _) (integral_nonneg_of_ae hH₀)
-
 /-- **Dominated convergence on growing windows.** Let `a i → ∞`, and let `f i u → g(u)` for almost
 every `u`. Suppose that `‖f i u‖ ≤ G(u)` for `|u| ≤ δ a i`, where `G` is integrable, and that
 `‖f i u‖ ≤ e i` for `δ a i < |u| ≤ T a i`, where `T > 0` and `a i * e i → 0`. Then
@@ -169,8 +161,8 @@ theorem tendsto_integral_norm_indicator_Ioc_sub (ha : Tendsto a l atTop)
       abs_of_nonneg hai]
     ring
   rw [← hE]
-  exact integral_le_integral_max_sub_add
+  exact Integrable.integral_le_integral_max_sub_add
     ((integrable_indicator_iff measurableSet_Ioc).2 (integrableOn_const (by simp)))
-    (.of_forall fun _ ↦ Set.indicator_nonneg (fun _ _ ↦ abs_nonneg _) _)
+    (integral_nonneg fun _ ↦ Set.indicator_nonneg (fun _ _ ↦ abs_nonneg _) _)
 
 end Filter.Tendsto

@@ -81,7 +81,7 @@ theorem hasSum_two_mul_cauchyMass_mul_cos (t : ℝ) :
     ring
 
 /-- `∑ₖ p k exp (i k t) = 1 - |sin (t / 2)|`. -/
-theorem hasSum_cauchyMass (t : ℝ) :
+theorem hasSum_cauchyMass_mul_cexp (t : ℝ) :
     HasSum (fun k : ℤ ↦ cauchyMass k * Complex.exp (t * k * Complex.I))
       (1 - |sin (t / 2)| : ℝ) := by
   have hneg (k : ℤ) : cauchyMass (-k) = cauchyMass k := by simp [cauchyMass]
@@ -113,7 +113,7 @@ theorem hasSum_cauchyMass (t : ℝ) :
 /-- The masses add up to `1`. -/
 instance : IsProbabilityMeasure cauchyLattice :=
   HasSum.isProbabilityMeasure_sum_dirac (d := id) (fun k ↦ (cauchyMass_pos k).le)
-    (Complex.hasSum_ofReal.1 (by simpa using hasSum_cauchyMass 0))
+    (Complex.hasSum_ofReal.1 (by simpa using hasSum_cauchyMass_mul_cexp 0))
 
 /-- The mass of `cauchyLattice` at `k`. -/
 @[simp]
@@ -129,7 +129,7 @@ theorem cauchyLattice_real_singleton (k : ℤ) : cauchyLattice.real {k} = cauchy
 theorem charFun_cauchyLattice (t : ℝ) :
     charFun (cauchyLattice.map (Int.cast : ℤ → ℝ)) t = (1 - |sin (t / 2)| : ℝ) := by
   rw [charFun_map_intCast_apply, cauchyLattice,
-    integral_sum_dirac fun _ ↦ ENNReal.ofReal_ne_top, ← (hasSum_cauchyMass t).tsum_eq]
+    integral_sum_dirac fun _ ↦ ENNReal.ofReal_ne_top, ← (hasSum_cauchyMass_mul_cexp t).tsum_eq]
   simp only [ENNReal.toReal_ofReal (cauchyMass_pos _).le, Complex.real_smul]
 
 /-- `cauchyLattice` has maximal span one, since it charges `0` and `1`. -/
