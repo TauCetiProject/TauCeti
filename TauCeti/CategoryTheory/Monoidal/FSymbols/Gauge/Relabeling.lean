@@ -25,14 +25,14 @@ action of the semidirect product, in which `(g, σ)` sends `P` to `g • P.reind
 
 * `TauCeti.FusionRules.gaugeGroup.reindex`: transport of normalized gauges along an isomorphism of
   fusion rules, as a group homomorphism.
-* `TauCeti.FusionRules.relabelingGaugeGroup`: the semidirect product of the normalized gauges and
+* `TauCeti.FusionRules.RelabelingGaugeGroup`: the semidirect product of the normalized gauges and
   the automorphisms of the fusion rules.
-* `TauCeti.FusionRules.relabelingGaugeGroup.instMulActionFSymbols`: its action on F-symbols.
+* `TauCeti.FusionRules.RelabelingGaugeGroup.instMulActionFSymbols`: its action on F-symbols.
 
 ## Main results
 
 * `TauCeti.FSymbols.reindex_smul`: relabeling F-symbols is equivariant for the gauge actions.
-* `TauCeti.FusionRules.relabelingGaugeGroup.smul_eq`: the pair of a gauge `g` and a relabeling `σ`
+* `TauCeti.FusionRules.RelabelingGaugeGroup.smul_eq`: the pair of a gauge `g` and a relabeling `σ`
   sends `P` to `g • P.reindex σ`.
 
 ## References
@@ -180,23 +180,23 @@ namespace FusionRules
 
 /-- The **group of relabelings and gauges** of fusion rules `N` over `R`: the semidirect product of
 the normalized gauges and the automorphisms of `N`, which act on the gauges by transport. -/
-abbrev relabelingGaugeGroup (N : FusionRules ι) (R : Type v) [Semiring R] : Type (max u v) :=
+abbrev RelabelingGaugeGroup (N : FusionRules ι) (R : Type v) [Semiring R] : Type (max u v) :=
   N.gaugeGroup R ⋊[MulDistribMulAction.toMulAut (N.Equiv N) (N.gaugeGroup R)] N.Equiv N
 
-namespace relabelingGaugeGroup
+namespace RelabelingGaugeGroup
 
 variable [Fintype ι] [DecidableEq ι] {R : Type v} [CommSemiring R]
 
 /-- Relabelings and gauges act together on F-symbols: first relabel, then change the fusion
 bases. -/
-instance instSMulFSymbols : SMul (N.relabelingGaugeGroup R) (FSymbols R N) where
+instance instSMulFSymbols : SMul (N.RelabelingGaugeGroup R) (FSymbols R N) where
   smul x P := x.left • P.reindex x.right
 
-theorem smul_eq (x : N.relabelingGaugeGroup R) (P : FSymbols R N) :
+theorem smul_eq (x : N.RelabelingGaugeGroup R) (P : FSymbols R N) :
     x • P = x.left • P.reindex x.right := (rfl)
 
 /-- The joint action of relabelings and gauges on F-symbols is a group action. -/
-instance instMulActionFSymbols : MulAction (N.relabelingGaugeGroup R) (FSymbols R N) where
+instance instMulActionFSymbols : MulAction (N.RelabelingGaugeGroup R) (FSymbols R N) where
   one_smul P := by
     rw [smul_eq, SemidirectProduct.one_left, SemidirectProduct.one_right, Equiv.one_def,
       FSymbols.reindex_refl, one_smul]
@@ -209,7 +209,7 @@ instance instMulActionFSymbols : MulAction (N.relabelingGaugeGroup R) (FSymbols 
 /-- A gauge, as an element of the combined group, acts by the gauge action. -/
 @[simp]
 theorem inl_smul (g : N.gaugeGroup R) (P : FSymbols R N) :
-    (SemidirectProduct.inl g : N.relabelingGaugeGroup R) • P = g • P := by
+    (SemidirectProduct.inl g : N.RelabelingGaugeGroup R) • P = g • P := by
   rw [smul_eq, SemidirectProduct.left_inl, SemidirectProduct.right_inl, Equiv.one_def,
     FSymbols.reindex_refl]
 
@@ -217,10 +217,10 @@ theorem inl_smul (g : N.gaugeGroup R) (P : FSymbols R N) :
 relabeling. -/
 @[simp]
 theorem inr_smul (σ : N.Equiv N) (P : FSymbols R N) :
-    (SemidirectProduct.inr σ : N.relabelingGaugeGroup R) • P = P.reindex σ := by
+    (SemidirectProduct.inr σ : N.RelabelingGaugeGroup R) • P = P.reindex σ := by
   rw [smul_eq, SemidirectProduct.left_inr, SemidirectProduct.right_inr, one_smul]
 
-end relabelingGaugeGroup
+end RelabelingGaugeGroup
 
 end FusionRules
 
