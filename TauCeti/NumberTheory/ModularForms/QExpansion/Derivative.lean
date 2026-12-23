@@ -215,6 +215,9 @@ theorem normalizedDerivOfComplex_qParam_pow (k : ℕ) :
 private def qParamPowMul (k : ℕ) (f : ℍ → ℂ) : ℍ → ℂ :=
   fun τ ↦ Function.Periodic.qParam 1 τ ^ k * f τ
 
+private theorem qParamPowMul_def (k : ℕ) (f : ℍ → ℂ) :
+    qParamPowMul k f = fun τ : ℍ ↦ Function.Periodic.qParam 1 τ ^ k * f τ := rfl
+
 private def normalizedDerivCuspModel (k : ℕ) (f : ℍ → ℂ) : ℂ → ℂ :=
   fun q ↦ q * deriv (cuspFunction 1 (qParamPowMul k f)) q -
     (k : ℂ) * cuspFunction 1 (qParamPowMul k f) q
@@ -272,7 +275,7 @@ private theorem analyticAt_cuspFunction_qParamPowMul_normalizedDeriv {f : ℍ �
       normalizedDerivCuspModel k f :=
     TauCeti.UpperHalfPlane.cuspFunction_eventuallyEq_nhds_of_continuousAt
       heq hB.continuousAt
-  simpa only [qParamPowMul, Pi.mul_apply] using ⟨hB.congr hcuspB.symm, hcuspB⟩
+  simpa only [qParamPowMul_def, Pi.mul_apply] using ⟨hB.congr hcuspB.symm, hcuspB⟩
 
 private theorem qExpansion_qParamPowMul_normalizedDeriv {f : ℍ → ℂ}
     (hf : MDiff f) (hper : Periodic (f ∘ ofComplex) 1)
@@ -322,15 +325,13 @@ theorem laurentQExpansion_normalizedDerivOfComplex_coeff {f : ℍ → ℂ}
   have hidx : ((n - -(k : ℤ)).natAbs : ℤ) = n + k := by
     rw [Int.natCast_natAbs, abs_of_nonneg (by omega)]
     omega
-  change PowerSeries.coeff (n - -(k : ℤ)).natAbs
-    (qExpansion 1 (qParamPowMul k (Derivative.normalizedDerivOfComplex f))) = _
+  simp only [qParamPowMul_def] at hqeq
   rw [hqeq, map_sub, PowerSeries.coeff_X_mul_derivative, PowerSeries.coeff_C_mul]
   have hidxC : ((n - -(k : ℤ)).natAbs : ℂ) = (n : ℂ) + k := by
     simpa only [Int.cast_add, Int.cast_natCast] using
       congrArg (fun z : ℤ ↦ (z : ℂ)) hidx
   rw [hidxC]
-  ring_nf
-  rfl
+  ring
 
 /-- The normalized derivative of a periodic holomorphic cusp-meromorphic function has zero
 constant Laurent coefficient. -/
