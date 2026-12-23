@@ -45,9 +45,10 @@ positive power equal to one, `I_S = J`
 ## References
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
-  §1.4 and §33.1.
+  §1.4, §33.1 and §38.1.
 * I. Heckenberger, *Lusztig isomorphisms for Drinfel'd doubles of bosonizations of Nichols
-  algebras of diagonal type*, J. Algebra 323 (2010), Lemmas 4.16 and 4.23.
+  algebras of diagonal type*, J. Algebra 323 (2010), Lemmas 4.16, 4.23, 4.30
+  and 4.31.
 -/
 
 public section

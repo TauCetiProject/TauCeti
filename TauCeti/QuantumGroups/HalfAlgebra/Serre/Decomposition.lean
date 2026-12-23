@@ -31,7 +31,7 @@ that every coefficient vanishes, provided these geometric sums are nonzero.
 ## Main definitions
 
 * `TauCeti.halfSerreDecomposition`: the linear equivalence `(ℕ →₀ Cᵢ) ≃ H`,
-  `c ↦ ∑ₙ cₙ θᵢⁿ`.
+  `c ↦ ∑ₙ cₙ θᵢⁿ`, if the geometric sums `1 + t + ⋯ + tⁿ` are nonzero.
 
 ## Main results
 
@@ -42,7 +42,10 @@ that every coefficient vanishes, provided these geometric sums are nonzero.
   every element of `H` is a sum `∑ₙ cₙ θᵢⁿ` with `cₙ ∈ C`.
 * `TauCeti.exists_eq_sum_mul_halfSerreGenerator_pow`: the case `C = ker Rᵢ`.
 * `TauCeti.eq_zero_of_sum_mul_halfSerreGenerator_pow_eq_zero`: such a sum vanishes only if every
-  `cₙ` does.
+  `cₙ` does, if the geometric sums `1 + t + ⋯ + tⁿ` are nonzero.
+
+The definition of `Rᵢ` on `H`, and so every statement about `ker Rᵢ`, assumes that
+`[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for all `i ≠ j`.
 
 ## References
 

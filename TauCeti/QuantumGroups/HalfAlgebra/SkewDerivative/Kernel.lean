@@ -30,9 +30,11 @@ Lusztig's form are not zero divisors.
 * `toSubmodule_mul_adjoin_halfGenerator_eq_top`: `A · R[θᵢ] = f` for a subalgebra `A` containing the
   other generators, if for every `x ∈ A` there is `y ∈ A` with `θᵢ x - y θᵢ ∈ A`.
 * `linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator`,
-  `halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top`: the factorization `ker Rᵢ ⊗ R[θᵢ] ≃ f`.
+  `halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top`: the factorization `ker Rᵢ ⊗ R[θᵢ] ≃ f`. The
+  linear disjointness assumes that the norms of the powers of `θᵢ` are not zero divisors.
 * `linearDisjoint_adjoin_halfGenerator_halfRemoveKer`,
-  `adjoin_halfGenerator_mul_halfRemoveKer_eq_top`: the factorization `R[θᵢ] ⊗ ker Lᵢ ≃ f`.
+  `adjoin_halfGenerator_mul_halfRemoveKer_eq_top`: the factorization `R[θᵢ] ⊗ ker Lᵢ ≃ f`, under
+  the same assumption for the linear disjointness.
 * `eq_halfRemoveRightKer`: a subalgebra `A ≤ ker Rᵢ` as above is all of `ker Rᵢ`, with no
   hypothesis on the norms.
 

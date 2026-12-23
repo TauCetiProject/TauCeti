@@ -30,6 +30,13 @@ derivative `Rᵢ` of a parameter matrix `χ`. They apply to the half quantum alg
   geometric sums.
 * `TauCeti.HalfQuotient.removeRight_ad_eq_zero`: the skew commutator with `θᵢ` for the scaling
   `θⱼ ↦ χᵢⱼ θⱼ` preserves the kernel of `Rᵢ`.
+
+## References
+
+* I. Heckenberger, *Lusztig isomorphisms for Drinfel'd doubles of bosonizations of Nichols
+  algebras of diagonal type*, J. Algebra 323 (2010), Lemmas 4.30 and 4.31.
+* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
+  §38.1.
 -/
 
 public section

@@ -41,6 +41,11 @@ and the Serre half algebra `H = T / I_S` (`TauCeti.HalfSerre`) are quotients of 
 * `TauCeti.HalfQuotient.remove_scale`, `TauCeti.HalfQuotient.removeRight_scale`: both skew
   derivatives are homogeneous of degree `-αᵢ`.
 * `TauCeti.HalfQuotient.reverse_mul`: the descended word reversal reverses products.
+
+## References
+
+* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
+  §§1.1–1.2.
 -/
 
 public section
