@@ -143,13 +143,17 @@ theorem pTypicalLength_mono (hT : (T : Set ℕ).Finite) (h : S ≤ T) (p d : ℕ
   · by_cases hd : d ∈ S <;> simp [pTypicalLength_def, hd, Set.infinite_univ.ncard]
   · exact Set.ncard_le_ncard (fun _ hj ↦ h hj) (finite_setOf_mul_pow_mem hp hT d)
 
-/-- The `p`-typical lengths of `S / n` are those of `S` at the multiples of `n`. -/
+/-- The `p`-typical lengths of `S / n` are those of `S` at the multiples of `n`. For `n = p`, a
+positive length of `S` at `d` drops by one, by `pTypicalLength_mul_self`. Accordingly the Frobenius
+`F_p : W_S(R) → W_{S/p}(R)` lowers the length of each `p`-typical factor by one, and the
+Verschiebung `V_p` raises it by one. -/
 @[simp]
 theorem pTypicalLength_div (S : TruncationSet) (n p d : ℕ) :
-    (S / n).pTypicalLength p d = S.pTypicalLength p (n * d) := by
-  simp only [pTypicalLength_def, mem_div, mul_assoc]
+    (S / n).pTypicalLength p d = S.pTypicalLength p (d * n) := by
+  simp only [pTypicalLength_def, mem_div, mul_comm d n, mul_assoc]
 
-/-- Multiplying `d` by `p ^ k` lowers the `p`-typical length by `k`. -/
+/-- Multiplying `d` by `p ^ k` lowers the `p`-typical length by `k`, or to `0` if it is less than
+`k`. -/
 @[simp]
 theorem pTypicalLength_mul_pow (S : TruncationSet) (p d k : ℕ) :
     S.pTypicalLength p (d * p ^ k) = S.pTypicalLength p d - k := by
@@ -162,12 +166,10 @@ theorem pTypicalLength_mul_pow (S : TruncationSet) (p d k : ℕ) :
     rw [pTypicalLength_eq_of_forall hs']
     exact pTypicalLength_eq_of_forall fun j ↦ by rw [h, hs', Nat.lt_sub_iff_add_lt]
 
-/-- Dividing `S` by `p` lowers each `p`-typical length by one. Accordingly the Frobenius
-`F_p : W_S(R) → W_{S/p}(R)` lowers the length of each `p`-typical factor by one, and the
-Verschiebung `V_p` raises it by one. -/
-theorem pTypicalLength_div_self (S : TruncationSet) (p d : ℕ) :
-    (S / p).pTypicalLength p d = S.pTypicalLength p d - 1 := by
-  rw [pTypicalLength_div, mul_comm]
+/-- Multiplying `d` by `p` lowers the `p`-typical length by one, unless it is already `0`. -/
+@[simp]
+theorem pTypicalLength_mul_self (S : TruncationSet) (p d : ℕ) :
+    S.pTypicalLength p (d * p) = S.pTypicalLength p d - 1 := by
   simpa using S.pTypicalLength_mul_pow p d 1
 
 /-- Let `d` be not divisible by `p`, and suppose that the prime-to-`p` part of `n` divides `d`.

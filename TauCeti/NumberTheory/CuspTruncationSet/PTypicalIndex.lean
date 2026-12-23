@@ -17,14 +17,15 @@ and `b` are coprime, `p` divides at most one of them, so this is no loss of gene
 `a = p ^ u * a'` with `p ∤ a'`. For `m` prime to `p` let `s` be the unique positive integer with
 `ℓ(a,b,p^(s-1) m) ≤ r < ℓ(a,b,p^s m)`, or `0` if there is none. Hesselholt and Nikolaus define
 `h(a,b,r,p,m)` to be `0` if `b ∣ m`, to be `min s u` if `a' ∣ m` but `b ∤ m`, and to be `s`
-otherwise. For a perfect field `k` of characteristic `p`, the group
-`K_{2r}(k[x,y]/(y^a - x^b),(x,y))` is the product of the `p`-typical Witt vectors `W_h(k)` over the
-`m` prime to `p`; that theorem is not proved here.
+otherwise. Their theorem, which is not proved here, says that for coprime `a, b ≥ 2` and a perfect
+field `k` of characteristic `p`, the group `K_{2r}(k[x,y]/(y^a - x^b),(x,y))` is the product of the
+`p`-typical Witt vectors `W_h(k)` over the `m` prime to `p`.
 
 The number `s` is the `p`-typical length of the cusp truncation set `S(a,b,r)` at `m`. We prove
-that `h` is the `p`-typical length of its coprime part `T(a,b,r)`, so that this product is a
-decomposition of `W_{T(a,b,r)}(k)`, and that the values of `h` add up to Sylvester's count
-`½(2r+1)(a-1)(b-1)`.
+that `h` is the `p`-typical length of its coprime part `T(a,b,r)`, and that for coprime `a` and `b`
+the values of `h` add up to Sylvester's count `½(2r+1)(a-1)(b-1)`. By the first statement, the
+product above is the one given by the `p`-typical splitting of `W_{T(a,b,r)}(k)`; that splitting is
+not proved here either.
 
 ## Main definitions
 
@@ -33,10 +34,10 @@ decomposition of `W_{T(a,b,r)}(k)`, and that the values of `h` add up to Sylvest
 ## Main results
 
 * `TauCeti.pTypicalLength_cuspTruncationSet_eq_add_one_iff`: the characterisation of `s`.
-* `TauCeti.cuspPTypicalIndex_eq_pTypicalLength`: `h(a,b,r,p,m)` is the `p`-typical length of
-  `T(a,b,r)` at `m`.
-* `TauCeti.two_mul_finsum_cuspPTypicalIndex`: `2 * ∑ h(a,b,r,p,m) = (2r+1)(a-1)(b-1)`, the sum
-  running over the `m` not divisible by `p`.
+* `TauCeti.cuspPTypicalIndex_eq_pTypicalLength_cuspCoprimeSet`: `h(a,b,r,p,m)` is the `p`-typical
+  length of `T(a,b,r)` at `m`.
+* `TauCeti.two_mul_finsum_cuspPTypicalIndex`: for coprime `a` and `b`,
+  `2 * ∑ h(a,b,r,p,m) = (2r+1)(a-1)(b-1)`, the sum running over the `m` not divisible by `p`.
 
 ## References
 
@@ -114,8 +115,8 @@ theorem cuspPTypicalIndex_of_not_dvd (hb : ¬ b ∣ m) (ha : ¬ ordCompl[p] a �
 /-- For a prime `p` dividing neither `b` nor `m`, the index `h(a,b,r,p,m)` is the `p`-typical
 length at `m` of the coprime part `T(a,b,r)` of the cusp truncation set. Here `a` and `b` need not
 be coprime. -/
-theorem cuspPTypicalIndex_eq_pTypicalLength (hp : p.Prime) (hb : ¬ p ∣ b) (hm : ¬ p ∣ m)
-    (a r : ℕ) :
+theorem cuspPTypicalIndex_eq_pTypicalLength_cuspCoprimeSet (hp : p.Prime) (hb : ¬ p ∣ b)
+    (hm : ¬ p ∣ m) (a r : ℕ) :
     cuspPTypicalIndex a b r p m = (cuspCoprimeSet a b r).pTypicalLength p m := by
   have hb₀ : 0 < b := Nat.pos_of_ne_zero fun h ↦ hb (h ▸ dvd_zero p)
   by_cases hbm : b ∣ m
@@ -145,6 +146,6 @@ theorem two_mul_finsum_cuspPTypicalIndex (hp : p.Prime) (hb : ¬ p ∣ b) (hab :
     ← finsum_pTypicalLength hp.ne_one (finite_cuspCoprimeSet ha hb₀ hab r)]
   congr 1
   exact finsum_mem_congr (s := {m | ¬ p ∣ m}) rfl fun m hm ↦
-    cuspPTypicalIndex_eq_pTypicalLength hp hb hm a r
+    cuspPTypicalIndex_eq_pTypicalLength_cuspCoprimeSet hp hb hm a r
 
 end TauCeti
