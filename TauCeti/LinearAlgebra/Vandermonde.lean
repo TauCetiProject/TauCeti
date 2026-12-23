@@ -178,7 +178,8 @@ The index type `α` may be infinite, and then the rank is `n`.
 * `TauCeti.eq_zero_of_forall_ge_sum_mul_pow_eq_zero` and
   `TauCeti.sum_mul_pow_eq_zero_of_forall_ge`: **power sums that vanish from some degree on.** If
   the power sums `∑ᵢ wᵢ θᵢ ^ m` for pairwise distinct nodes of a domain vanish for all `m ≥ m₀`,
-  then the weights at the nonzero nodes vanish, and the power sums vanish in all positive degrees.
+  then the weights at the nonzero nodes vanish. For arbitrary nodes, the power sums then vanish
+  in all positive degrees.
 * `TauCeti.mul_pow_eq_sum_inv_vandermonde_mul_sum_mul_pow_add`: **moment recovery.** For
   pairwise distinct nodes `βᵢ` of a field and arbitrary weights `cᵢ`, each weighted power
   `c_k β_k ^ n` is a fixed linear combination, with coefficients the column `k` of the inverse
@@ -755,16 +756,26 @@ theorem eq_zero_of_forall_ge_sum_mul_pow_eq_zero {ι R : Type*} [CommRing R] [Is
   simp only [pow_add, mul_assoc]
 
 /-- **Power sums that vanish from some degree on vanish in every positive degree.** Let `θ` be
-pairwise distinct on a finite set `s` of indices of a domain. If the power sums
-`∑ i ∈ s, w i * θ i ^ m` vanish for all `m ≥ m₀`, then they vanish for every `m ≠ 0`. -/
+any nodes on a finite set `s` of indices of a domain. If the power sums `∑ i ∈ s, w i * θ i ^ m`
+vanish for all `m ≥ m₀`, then they vanish for every `m ≠ 0`. Grouping the indices by their node
+reduces this to distinct nodes, where `eq_zero_of_forall_ge_sum_mul_pow_eq_zero` applies. -/
 theorem sum_mul_pow_eq_zero_of_forall_ge {ι R : Type*} [CommRing R] [IsDomain R]
-    {s : Finset ι} {θ w : ι → R} (hθ : Set.InjOn θ s) {m₀ : ℕ}
+    {s : Finset ι} {θ w : ι → R} {m₀ : ℕ}
     (h : ∀ m ≥ m₀, ∑ i ∈ s, w i * θ i ^ m = 0) {m : ℕ} (hm : m ≠ 0) :
-    ∑ i ∈ s, w i * θ i ^ m = 0 :=
-  Finset.sum_eq_zero fun i hi ↦ by
-    rcases eq_or_ne (θ i) 0 with h0 | h0
-    · simp [h0, hm]
-    · simp [eq_zero_of_forall_ge_sum_mul_pow_eq_zero hθ h hi h0]
+    ∑ i ∈ s, w i * θ i ^ m = 0 := by
+  classical
+  have key (n : ℕ) : ∑ i ∈ s, w i * θ i ^ n =
+      ∑ x ∈ s.image θ, (∑ i ∈ s with θ i = x, w i) * x ^ n := by
+    rw [← Finset.sum_fiberwise_of_maps_to fun i hi ↦ Finset.mem_image_of_mem θ hi]
+    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.mp hi).2]
+  rw [key]
+  refine Finset.sum_eq_zero fun x hx ↦ ?_
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp [hm]
+  · rw [eq_zero_of_forall_ge_sum_mul_pow_eq_zero (θ := id) (Set.injOn_id _)
+      (fun n hn ↦ (key n).symm.trans (h n hn)) hx hx0, zero_mul]
 
 /-! ### Moment recovery -/
 

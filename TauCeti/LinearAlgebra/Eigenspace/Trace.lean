@@ -215,7 +215,7 @@ theorem sum_mul_trace_pow_eq_zero_of_forall_ge {K ι : Type*} [Field K] [Fintype
     exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun μ _ ↦ by ring
   apply (algebraMap K L).injective
   rw [key, map_zero]
-  exact TauCeti.sum_mul_pow_eq_zero_of_forall_ge (θ := fun μ ↦ μ) (Set.injOn_id _)
+  exact TauCeti.sum_mul_pow_eq_zero_of_forall_ge (θ := fun μ ↦ μ)
     (fun n hn ↦ by rw [← key, h n hn, map_zero]) hm
 
 end Module.End
