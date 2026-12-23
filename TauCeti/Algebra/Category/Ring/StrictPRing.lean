@@ -27,7 +27,7 @@ ring.
 
 ## Main declarations
 
-* `CommRingCat.isStrictPRing`, `CommRingCat.isPerfectOfCharP`: the two properties of rings.
+* `CommRingCat.isStrictPRing`, `CommRingCat.isPerfectFpAlgebra`: the two properties of rings.
 * `CommRingCat.strictPRingReduction`: the functor `A ↦ A ⧸ (p)`.
 * `CommRingCat.strictPRingWittVector`: the functor `R ↦ W(R)`, the restriction of
   `CommRingCat.wittVector`.
@@ -59,7 +59,7 @@ def isStrictPRing : ObjectProperty CommRingCat.{u} := fun A ↦
 
 /-- The perfect rings of characteristic `p`: the rings in which `p = 0` and the `p`-th power map is
 bijective. The zero ring is included. -/
-def isPerfectOfCharP : ObjectProperty CommRingCat.{u} := fun R ↦ (p : R) = 0 ∧ PerfectRing R p
+def isPerfectFpAlgebra : ObjectProperty CommRingCat.{u} := fun R ↦ (p : R) = 0 ∧ PerfectRing R p
 
 variable {p}
 
@@ -70,13 +70,13 @@ theorem isStrictPRing_iff {A : CommRingCat.{u}} : isStrictPRing p A ↔
   Iff.rfl
 
 /-- The defining conditions of a perfect ring of characteristic `p`. -/
-theorem isPerfectOfCharP_iff {R : CommRingCat.{u}} :
-    isPerfectOfCharP p R ↔ (p : R) = 0 ∧ PerfectRing R p :=
+theorem isPerfectFpAlgebra_iff {R : CommRingCat.{u}} :
+    isPerfectFpAlgebra p R ↔ (p : R) = 0 ∧ PerfectRing R p :=
   Iff.rfl
 
 /-- The reduction of a strict `p`-ring is a perfect ring of characteristic `p`. -/
-theorem isPerfectOfCharP_quotient {A : CommRingCat.{u}} (hA : isStrictPRing p A) :
-    isPerfectOfCharP p (of (A ⧸ span {(p : A)})) :=
+theorem isPerfectFpAlgebra_quotient {A : CommRingCat.{u}} (hA : isStrictPRing p A) :
+    isPerfectFpAlgebra p (of (A ⧸ span {(p : A)})) :=
   ⟨(map_natCast (Ideal.Quotient.mk _) p).symm.trans
     (Ideal.Quotient.eq_zero_iff_mem.2 (mem_span_singleton_self _)), hA.2.2⟩
 
@@ -85,8 +85,8 @@ variable (p) in
 characteristic `p`. -/
 @[expose, simps! obj_obj]
 def strictPRingReduction :
-    (isStrictPRing.{u} p).FullSubcategory ⥤ (isPerfectOfCharP.{u} p).FullSubcategory where
-  obj A := ⟨of (A.obj ⧸ span {(p : A.obj)}), isPerfectOfCharP_quotient A.property⟩
+    (isStrictPRing.{u} p).FullSubcategory ⥤ (isPerfectFpAlgebra.{u} p).FullSubcategory where
+  obj A := ⟨of (A.obj ⧸ span {(p : A.obj)}), isPerfectFpAlgebra_quotient A.property⟩
   map {A B} f := ObjectProperty.homMk <| ofHom <|
     quotientMap (span {(p : B.obj)}) f.hom.hom <| (span_singleton_le_iff_mem _).2 <| by simp
   map_id A := by
@@ -109,7 +109,7 @@ section WittVector
 
 /-- The ring `W(R)` of Witt vectors of a perfect ring `R` of characteristic `p` is a strict
 `p`-ring. -/
-theorem isStrictPRing_wittVector {R : CommRingCat.{u}} (hR : isPerfectOfCharP p R) :
+theorem isStrictPRing_wittVector {R : CommRingCat.{u}} (hR : isPerfectFpAlgebra p R) :
     isStrictPRing p (of (WittVector p R)) := by
   have := hR.2
   have hquot := (WittVector.quotientPEquivOfNatCastEqZero hR.1).symm.toMulEquiv.perfectRing p
@@ -124,13 +124,13 @@ variable (p) in
 restriction of the functor `CommRingCat.wittVector`. -/
 @[expose, simps! obj_obj]
 def strictPRingWittVector :
-    (isPerfectOfCharP.{u} p).FullSubcategory ⥤ (isStrictPRing.{u} p).FullSubcategory :=
-  (isStrictPRing p).lift ((isPerfectOfCharP p).ι ⋙ wittVector p) fun R ↦
+    (isPerfectFpAlgebra.{u} p).FullSubcategory ⥤ (isStrictPRing.{u} p).FullSubcategory :=
+  (isStrictPRing p).lift ((isPerfectFpAlgebra p).ι ⋙ wittVector p) fun R ↦
     isStrictPRing_wittVector R.property
 
 /-- `strictPRingWittVector` acts on homomorphisms by applying them to the Witt coordinates. -/
 @[simp]
-theorem strictPRingWittVector_map_hom_hom {R S : (isPerfectOfCharP.{u} p).FullSubcategory}
+theorem strictPRingWittVector_map_hom_hom {R S : (isPerfectFpAlgebra.{u} p).FullSubcategory}
     (f : R ⟶ S) :
     ((strictPRingWittVector p).map f).hom.hom = WittVector.map (p := p) f.hom.hom :=
   rfl
@@ -157,7 +157,7 @@ def strictPRingWittVectorCompReductionIso :
 given explicitly so that the left side is in `simp` normal form. -/
 @[simp]
 theorem strictPRingWittVectorCompReductionIso_hom_app_mk
-    (R : (isPerfectOfCharP.{u} p).FullSubcategory) (x : WittVector p R.obj) :
+    (R : (isPerfectFpAlgebra.{u} p).FullSubcategory) (x : WittVector p R.obj) :
     Hom.hom (R := ((strictPRingReduction p).obj ((strictPRingWittVector p).obj R)).obj)
       (S := R.obj) ((strictPRingWittVectorCompReductionIso p).hom.app R).hom
       (Ideal.Quotient.mk _ x) = x.coeff 0 :=
@@ -195,7 +195,7 @@ variable (p) in
 is `CommRingCat.strictPRingWittVectorCompReductionIso`, and `A ≅ W(A ⧸ (p))` is the lift of its
 inverse for `R = A ⧸ (p)`. -/
 def strictPRingEquivalence :
-    (isStrictPRing.{u} p).FullSubcategory ≌ (isPerfectOfCharP.{u} p).FullSubcategory :=
+    (isStrictPRing.{u} p).FullSubcategory ≌ (isPerfectFpAlgebra.{u} p).FullSubcategory :=
   .mk (strictPRingReduction p) (strictPRingWittVector p)
     (NatIso.ofComponents
       (fun A ↦ (strictPRingReduction p).preimageIso
