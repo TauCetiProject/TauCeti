@@ -196,24 +196,20 @@ theorem Function.Bijective.existsUnique_algHom_of_triangularMap
   have hT (t) : Φ (iT t) = ρT t := by simpa using hΦ 1 t 1
   have hP (p) : Φ (iP p) = ρP p := by simpa using hΦ 1 1 p
   have h1 : Φ 1 = 1 := by simpa using hN 1
-  -- The elements `w` with `Φ (w * u) = Φ w * Φ u` for all `u` form a subalgebra.
-  let S : Subalgebra R W :=
-    { carrier := {w | ∀ u, Φ (w * u) = Φ w * Φ u}
-      mul_mem' := fun {a b} ha hb u => by rw [mul_assoc, ha, hb, ha, mul_assoc]
-      add_mem' := fun {a b} ha hb u => by rw [add_mul, map_add, map_add, add_mul, ha, hb]
-      algebraMap_mem' := fun r u => by
-        rw [← Algebra.smul_def, map_smul, Algebra.algebraMap_eq_smul_one, map_smul, h1,
-          smul_one_mul] }
-  have hSP : iP.range ≤ S := by
-    rw [← Algebra.map_top, ← hsP, AlgHom.map_adjoin]
-    refine Algebra.adjoin_le ?_
-    rintro _ ⟨g, hg, rfl⟩ u
-    rw [hP, map_iP_mul hΦ hsN hbij.2 hTN hPT hPN hg]
+  -- The graph of `Φ` is stable under multiplication by `(iP g, ρP g)` for `g ∈ sP`, hence for every
+  -- `g ∈ P`.
+  have hp (p) (u : W) : Φ (iP p * u) = ρP p * Φ u := by
+    have h : (iP.prod ρP p) • (u, Φ u) ∈ Φ.graph :=
+      Φ.graph.smul_mem_of_mem_adjoin (s := iP.prod ρP '' sP) (by
+        rintro _ ⟨g, hg, rfl⟩ x hx
+        rw [LinearMap.mem_graph_iff] at hx ⊢
+        simpa [hx] using (map_iP_mul hΦ hsN hbij.2 hTN hPT hPN hg x.1).symm)
+        (Algebra.adjoin_image_eq_range (iP.prod ρP) hsP ▸ ⟨p, rfl⟩) ((Φ.mem_graph_iff _).2 rfl)
+    simpa [eq_comm] using h
   have hmul (w u : W) : Φ (w * u) = Φ w * Φ u := by
     refine LinearMap.congr_fun (hbij.2.linearMap_ext_of_triangularMap
       (f := Φ ∘ₗ LinearMap.mulRight R u) (g := LinearMap.mulRight R (Φ u) ∘ₗ Φ)
       fun n t p => ?_) w
-    have hp : Φ (iP p * u) = ρP p * Φ u := hP p ▸ hSP ⟨p, rfl⟩ u
     simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, mul_assoc, hΦ,
       map_iN_mul hΦ hbij.2, map_iT_mul hΦ hsN hbij.2 hTN, hp]
   refine ⟨AlgHom.ofLinearMap Φ h1 hmul,
