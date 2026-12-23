@@ -65,9 +65,14 @@ needed.
   a contractible paracompact R₁ space.
 * `TauCeti.exists_continuous_frame_coordinate`: a continuous map from a contractible paracompact
   R₁ space to the total space of a vector bundle is a frame applied to a continuous coordinate.
+* `TauCeti.exists_continuous_ne_zero_along`: a vector bundle with nontrivial model fibre has a
+  continuous nowhere-zero section along every continuous map from a contractible paracompact R₁
+  space.
 * `TauCeti.continuous_trans_symm_of_continuous_frame`: two continuous frames of a finite-rank
   bundle along the same map differ by a continuous family of automorphisms of their common
   source, for instance the model fibre.
+* `TauCeti.continuousOn_trans_symm_of_continuousOn_frame`: the same for frames continuous over a
+  subset of the domain of the map.
 * `TauCeti.continuous_symm_apply_of_continuous_frame`: the coordinates of a continuous family of
   vectors in a continuous frame of a finite-rank bundle are continuous.
 * `TauCeti.exists_continuous_transition_of_continuous_frame`: continuous frames along two
@@ -308,6 +313,25 @@ theorem continuous_trans_symm_of_continuous_frame [CompleteSpace 𝕜] [FiniteDi
   ext v
   simp
 
+/-- **Two frames continuous over a set differ there by a continuous family of automorphisms.**
+The relative form of `TauCeti.continuous_trans_symm_of_continuous_frame`: if `φ` and `ψ` are
+frames of a finite-rank vector bundle `E` along `f`, with source a normed space `W`, continuous on
+the points of `U ×ˢ univ` for a set `U` of the domain of `f`, the transition
+`y ↦ (ψ y)⁻¹ ∘ φ y` is continuous on `U`. -/
+theorem continuousOn_trans_symm_of_continuousOn_frame [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
+    [VectorBundle 𝕜 F E] {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] {U : Set B}
+    {φ ψ : ∀ y, W ≃L[𝕜] E (f y)}
+    (hφ : ContinuousOn (fun q : B × W ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2)) (U ×ˢ univ))
+    (hψ : ContinuousOn (fun q : B × W ↦ TotalSpace.mk' F (f q.1) (ψ q.1 q.2)) (U ×ˢ univ)) :
+    ContinuousOn (fun y ↦ (((φ y).trans (ψ y).symm : W ≃L[𝕜] W) : W →L[𝕜] W)) U := by
+  rw [continuousOn_iff_continuous_domRestrict]
+  exact continuous_trans_symm_of_continuous_frame (f := fun y : U ↦ f y) (φ := fun y ↦ φ y)
+    (ψ := fun y ↦ ψ y)
+    (hφ.comp_continuous (continuous_subtypeVal.prodMap continuous_id) fun q ↦
+      mk_mem_prod q.1.property (mem_univ _))
+    (hψ.comp_continuous (continuous_subtypeVal.prodMap continuous_id) fun q ↦
+      mk_mem_prod q.1.property (mem_univ _))
+
 /-- **Transitions between frames along equal maps.** Let `φ` and `ψ` be continuous frames of a
 finite-rank vector bundle along maps `f` and `g` that agree pointwise. Then `ψ y ∘ A y` is `φ y`,
 as maps to the total space, for automorphisms `A y` of `F` that depend continuously on `y`. -/
@@ -395,6 +419,18 @@ theorem exists_continuous_frame_coordinate [NormedAlgebra ℝ 𝕜] [CompleteSpa
   obtain ⟨φ, hφ, hc⟩ := exists_continuous_frame_aux (𝕜 := 𝕜) (F := F) (E := E)
     ((FiberBundle.continuous_proj F E).comp s.continuous)
   exact ⟨φ, ⟨fun y ↦ (φ y).symm (s y).snd, hc _ s.continuous⟩, hφ, fun y ↦ by simp⟩
+
+/-- **A nowhere-zero section along a map.** A vector bundle with nontrivial model fibre has a
+continuous nowhere-zero section along every continuous map from a contractible paracompact R₁
+space: the image of a fixed nonzero vector of the model fibre under a continuous frame. -/
+theorem exists_continuous_ne_zero_along [NormedAlgebra ℝ 𝕜] [CompleteSpace F] [Nontrivial F]
+    [VectorBundle 𝕜 F E] [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul 𝕜 (E x)]
+    [R1Space B] [ParacompactSpace B] [ContractibleSpace B] (hf : Continuous f) :
+    ∃ w : ∀ y, E (f y), (Continuous fun y ↦ TotalSpace.mk' F (f y) (w y)) ∧ ∀ y, w y ≠ 0 := by
+  obtain ⟨φ, hφ⟩ := exists_continuous_frame (𝕜 := 𝕜) (F := F) (E := E) hf
+  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : F)
+  exact ⟨fun y ↦ φ y v₀, hφ.comp (continuous_id.prodMk continuous_const),
+    fun y h ↦ hv₀ ((φ y).map_eq_zero_iff.1 h)⟩
 
 end Frame
 

@@ -31,7 +31,9 @@ trivialization gives a bilinear field continuous on its base set
 (`TauCeti.continuousOn_trivializationAt_pullbackForm`), the local building block for continuous
 Riemannian metrics. Conversely, a field of bilinear forms is continuous as soon as its entries
 read in every preferred trivialization are continuous on its base set
-(`TauCeti.continuous_totalSpaceMk_bilinear_of_continuousOn`).
+(`TauCeti.continuous_totalSpaceMk_bilinear_of_continuousOn`); the same holds for forms on the fibres
+over the values of a continuous map into the base
+(`TauCeti.continuous_totalSpaceMk_bilinear_comp_of_continuousOn`).
 
 `IsCompact.exists_pos_eventually_mul_bilinear_apply_self_le_and_le_mul` gives quantitative openness:
 two families positive at one parameter on a compact set have uniform positive two-sided
@@ -98,6 +100,29 @@ theorem continuousOn_trivializationAt_pullbackForm (φ : F →L[ℝ] F →L[ℝ]
 
 variable [FiniteDimensional ℝ F]
 
+/-- Bilinear forms `A x` on the fibres over `b x`, for a continuous map `b : X → B`, depend
+continuously on `x` as elements of the bundle of bilinear forms, when for each preferred
+trivialization `e` and all `v w` in the model fibre the entry `x ↦ A x (e⁻¹ v) (e⁻¹ w)` is
+continuous on the preimage under `b` of the base set of `e`. -/
+theorem continuous_totalSpaceMk_bilinear_comp_of_continuousOn {X : Type*} [TopologicalSpace X]
+    {b : X → B} (hb : Continuous b) {A : ∀ x, V (b x) →L[ℝ] V (b x) →L[ℝ] ℝ}
+    (hA : ∀ (y : B) (v w : F), ContinuousOn
+      (fun x ↦ A x ((trivializationAt F V y).symm (b x) v) ((trivializationAt F V y).symm (b x) w))
+      (b ⁻¹' (trivializationAt F V y).baseSet)) :
+    Continuous fun x ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+      (E := fun y ↦ V y →L[ℝ] V y →L[ℝ] ℝ) (b x) (A x) := by
+  refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
+  set e := trivializationAt F V (b x₀)
+  have hU : b ⁻¹' e.baseSet ∈ 𝓝 x₀ :=
+    (e.open_baseSet.preimage hb).mem_nhds (mem_baseSet_trivializationAt F V (b x₀))
+  rw [continuousAt_hom_bundle]
+  refine ⟨hb.continuousAt, ContinuousOn.continuousAt ?_ hU⟩
+  -- Read in the chart `e` at `b x₀`, the form at `x` is `(v, w) ↦ A x (e⁻¹ v) (e⁻¹ w)`.
+  exact continuousOn_clm_apply.2 fun v ↦ continuousOn_clm_apply.2 fun w ↦
+    (hA (b x₀) v w).congr fun x hx ↦ by
+      have hx' : b x ∈ (trivializationAt F V (b x₀)).baseSet := hx
+      simp [ContinuousLinearMap.inCoordinates, hom_trivializationAt_apply, hx']
+
 /-- A field `A` of bilinear forms on the fibres is continuous, as a section of the bundle of
 bilinear forms, when for each preferred trivialization `e` and all `v w` in the model fibre the
 entry `b ↦ A b (e⁻¹ v) (e⁻¹ w)` is continuous on the base set of `e`. -/
@@ -106,19 +131,8 @@ theorem continuous_totalSpaceMk_bilinear_of_continuousOn {A : ∀ b, V b →L[�
       (fun b ↦ A b ((trivializationAt F V x).symm b v) ((trivializationAt F V x).symm b w))
       (trivializationAt F V x).baseSet) :
     Continuous fun b ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
-      (E := fun b ↦ V b →L[ℝ] V b →L[ℝ] ℝ) b (A b) := by
-  refine continuous_iff_continuousAt.2 fun x ↦ ?_
-  set e := trivializationAt F V x
-  -- Read in the chart `e` at `x`, the form at `b` is `(v, w) ↦ A b (e⁻¹ v) (e⁻¹ w)`.
-  have hU : ContinuousOn (fun b ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
-      (E := fun b ↦ V b →L[ℝ] V b →L[ℝ] ℝ) b (A b)) e.baseSet := by
-    rw [Trivialization.continuousOn_section_iff (F := F →L[ℝ] F →L[ℝ] ℝ)
-      (E := fun b ↦ V b →L[ℝ] V b →L[ℝ] ℝ) (trivializationAt _ _ x)
-      (by simp [hom_trivializationAt_baseSet, e])]
-    exact continuousOn_clm_apply.2 fun v ↦ continuousOn_clm_apply.2 fun w ↦
-      (hA x v w).congr fun b hb ↦ by
-        simp [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates, hb]
-  exact hU.continuousAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V x))
+      (E := fun b ↦ V b →L[ℝ] V b →L[ℝ] ℝ) b (A b) :=
+  continuous_totalSpaceMk_bilinear_comp_of_continuousOn continuous_id hA
 
 /-- In a finite-rank real bilinear bundle, strict positivity on nonzero diagonal vectors
 defines an open subset of the total space. The forms are not required to be symmetric. -/

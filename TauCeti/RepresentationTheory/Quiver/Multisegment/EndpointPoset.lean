@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Rank.Matching
-public import TauCeti.Order.Dilworth
+public import TauCeti.Order.Dilworth.Matching
 public import TauCeti.RepresentationTheory.Quiver.Multisegment.CutWeight
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Data.Finset.Powerset
 
 /-!
 # The endpoint order on occurrences of a multisegment
@@ -108,97 +107,90 @@ theorem le_or_le_iff_not_endpointBefore {i j : Fin q.card} :
 
 /-! ### Antichain width and matching number -/
 
-open Classical in
-/-- The largest number of occurrence labels of `q` forming an antichain for the endpoint order.
--/
+/-- The largest number of occurrence labels of `q` forming an antichain for the endpoint order,
+that is the antichain width of all labels. -/
 noncomputable def antichainWidth (q : Multisegment) : ℕ :=
-  ((univ : Finset (Fin q.card)).powerset.filter
-    fun A : Finset (Fin q.card) => IsAntichain (endpointBefore q) (A : Set (Fin q.card))).sup card
+  (univ : Finset (Fin q.card)).antichainWidth (endpointBefore q)
 
-open Classical in
 /-- The largest number of edges of a matching in the split bipartite graph of the endpoint order
-on the occurrence labels of `q`. A label may be used once as a first and once as a second
-coordinate. -/
+on the occurrence labels of `q`, that is the order matching number of all labels. A label may be
+used once as a first and once as a second coordinate. -/
 noncomputable def matchingNumber (q : Multisegment) : ℕ :=
-  ((univ : Finset (Fin q.card × Fin q.card)).powerset.filter
-    (IsSplitMatching (endpointBefore q) univ)).sup card
+  (univ : Finset (Fin q.card)).orderMatchingNumber (endpointBefore q)
+
+/-- The antichain width of the endpoint order is the antichain width of all labels. -/
+theorem antichainWidth_eq_finset_antichainWidth (q : Multisegment) :
+    antichainWidth q = (univ : Finset (Fin q.card)).antichainWidth (endpointBefore q) := by
+  rw [antichainWidth]
 
 /-- Every endpoint antichain of labels has at most `antichainWidth q` labels. -/
 theorem card_le_antichainWidth {A : Finset (Fin q.card)}
     (hA : IsAntichain (endpointBefore q) (A : Set (Fin q.card))) : #A ≤ antichainWidth q := by
-  classical
-  exact le_sup (f := card) (mem_filter.2 ⟨mem_powerset.2 (subset_univ A), hA⟩)
+  rw [antichainWidth_eq_finset_antichainWidth]
+  exact Finset.card_le_antichainWidth (subset_univ A) hA
 
 /-- Some endpoint antichain of labels has exactly `antichainWidth q` labels. -/
 theorem exists_isAntichain_card_eq_antichainWidth (q : Multisegment) :
     ∃ A : Finset (Fin q.card), IsAntichain (endpointBefore q) (A : Set (Fin q.card)) ∧
       #A = antichainWidth q := by
-  classical
-  obtain ⟨A, hA, hcard⟩ := exists_mem_eq_sup _
-    ⟨∅, (mem_filter (p := fun A : Finset (Fin q.card) =>
-      IsAntichain (endpointBefore q) (A : Set (Fin q.card)))).2
-      ⟨empty_mem_powerset _, by simp⟩⟩ (card (α := Fin q.card))
-  exact ⟨A, (mem_filter.1 hA).2, by rw [antichainWidth, hcard]⟩
+  rw [antichainWidth_eq_finset_antichainWidth]
+  obtain ⟨A, -, hA, hcard⟩ := univ.exists_isAntichain_card_eq_antichainWidth (endpointBefore q)
+  exact ⟨A, hA, hcard⟩
 
 /-- Upper bounds on `antichainWidth q` are upper bounds on all endpoint antichains of labels. -/
 theorem antichainWidth_le_iff {k : ℕ} :
     antichainWidth q ≤ k ↔
       ∀ A : Finset (Fin q.card), IsAntichain (endpointBefore q) (A : Set (Fin q.card)) →
         #A ≤ k := by
-  refine ⟨fun h A hA => (card_le_antichainWidth hA).trans h, fun h => ?_⟩
-  obtain ⟨A, hA, hcard⟩ := exists_isAntichain_card_eq_antichainWidth q
-  exact hcard ▸ h A hA
+  rw [antichainWidth_eq_finset_antichainWidth, Finset.antichainWidth_le_iff]
+  exact ⟨fun h A => h A (subset_univ A), fun h A _ => h A⟩
 
-/-- Every split-graph matching of the endpoint order has at most `matchingNumber q` edges. -/
+/-- The matching number of the endpoint order is the order matching number of all labels. -/
+theorem matchingNumber_eq_orderMatchingNumber (q : Multisegment) :
+    matchingNumber q = (univ : Finset (Fin q.card)).orderMatchingNumber (endpointBefore q) := by
+  rw [matchingNumber]
+
+/-- Every order matching of the endpoint order on all labels has at most `matchingNumber q`
+edges. -/
 theorem card_le_matchingNumber {E : Finset (Fin q.card × Fin q.card)}
-    (hE : IsSplitMatching (endpointBefore q) univ E) : #E ≤ matchingNumber q := by
-  classical
-  exact le_sup (f := card) (mem_filter.2 ⟨mem_powerset.2 (subset_univ E), hE⟩)
+    (hE : univ.IsOrderMatching (endpointBefore q) E) : #E ≤ matchingNumber q := by
+  rw [matchingNumber_eq_orderMatchingNumber]
+  exact card_le_orderMatchingNumber hE
 
-/-- Some split-graph matching of the endpoint order has exactly `matchingNumber q` edges. -/
-theorem exists_isSplitMatching_card_eq_matchingNumber (q : Multisegment) :
-    ∃ E : Finset (Fin q.card × Fin q.card), IsSplitMatching (endpointBefore q) univ E ∧
+/-- Some order matching of the endpoint order on all labels has exactly `matchingNumber q`
+edges. -/
+theorem exists_isOrderMatching_card_eq_matchingNumber (q : Multisegment) :
+    ∃ E : Finset (Fin q.card × Fin q.card), univ.IsOrderMatching (endpointBefore q) E ∧
       #E = matchingNumber q := by
-  classical
-  obtain ⟨E, hE, hcard⟩ := exists_mem_eq_sup _
-    ⟨∅, mem_filter.2 ⟨empty_mem_powerset _, IsSplitMatching.empty _ _⟩⟩
-    (card (α := Fin q.card × Fin q.card))
-  exact ⟨E, (mem_filter.1 hE).2, by rw [matchingNumber, hcard]⟩
+  rw [matchingNumber_eq_orderMatchingNumber]
+  exact univ.exists_isOrderMatching_card_eq_orderMatchingNumber (endpointBefore q)
 
-/-- Upper bounds on `matchingNumber q` are upper bounds on all split-graph matchings of the
-endpoint order. -/
+/-- Upper bounds on `matchingNumber q` are upper bounds on all order matchings of the endpoint
+order on all labels. -/
 theorem matchingNumber_le_iff {k : ℕ} :
     matchingNumber q ≤ k ↔
-      ∀ E : Finset (Fin q.card × Fin q.card), IsSplitMatching (endpointBefore q) univ E →
+      ∀ E : Finset (Fin q.card × Fin q.card), univ.IsOrderMatching (endpointBefore q) E →
         #E ≤ k := by
-  refine ⟨fun h E hE => (card_le_matchingNumber hE).trans h, fun h => ?_⟩
-  obtain ⟨E, hE, hcard⟩ := exists_isSplitMatching_card_eq_matchingNumber q
-  exact hcard ▸ h E hE
+  rw [matchingNumber_eq_orderMatchingNumber]
+  exact orderMatchingNumber_le_iff
 
 /-- The matching number and the antichain width of the endpoint order add up to the number of
 occurrences. -/
 theorem matchingNumber_add_antichainWidth (q : Multisegment) :
     matchingNumber q + antichainWidth q = q.card := by
-  refine le_antisymm ?_ ?_
-  · obtain ⟨E, hE, hEcard⟩ := exists_isSplitMatching_card_eq_matchingNumber q
-    obtain ⟨A, hA, hAcard⟩ := exists_isAntichain_card_eq_antichainWidth q
-    simpa [← hEcard, ← hAcard, add_comm] using hE.card_add_card_le_card hA (subset_univ A)
-  · obtain ⟨A, -, hA, E, hE, hcard⟩ :=
-      exists_isAntichain_isSplitMatching_card_add_card_eq (endpointBefore q) univ
-    rw [card_univ, Fintype.card_fin] at hcard
-    have := card_le_antichainWidth hA
-    have := card_le_matchingNumber hE
-    omega
+  rw [matchingNumber_eq_orderMatchingNumber, antichainWidth_eq_finset_antichainWidth]
+  simpa using (univ : Finset (Fin q.card)).orderMatchingNumber_add_antichainWidth
+    (endpointBefore q)
 
 /-- The antichain width is at most the number of occurrences. -/
 theorem antichainWidth_le_card (q : Multisegment) : antichainWidth q ≤ q.card := by
-  rw [← matchingNumber_add_antichainWidth q]
-  exact Nat.le_add_left _ _
+  rw [antichainWidth_eq_finset_antichainWidth]
+  simpa using (univ : Finset (Fin q.card)).antichainWidth_le_card (endpointBefore q)
 
 /-- The matching number is at most the number of occurrences. -/
 theorem matchingNumber_le_card (q : Multisegment) : matchingNumber q ≤ q.card := by
-  rw [← matchingNumber_add_antichainWidth q]
-  exact Nat.le_add_right _ _
+  rw [matchingNumber_eq_orderMatchingNumber]
+  simpa using (univ : Finset (Fin q.card)).orderMatchingNumber_le_card (endpointBefore q)
 
 /-- The empty multisegment has antichain width zero. -/
 @[simp]
@@ -220,26 +212,24 @@ theorem antichainWidth_le_iff_perm (σ : Equiv.Perm (Fin q.card)) {k : ℕ} :
       ∀ A : Finset (Fin q.card),
         IsAntichain (fun i j => endpointBefore q (σ i) (σ j)) (A : Set (Fin q.card)) →
           #A ≤ k := by
-  rw [antichainWidth_le_iff]
-  refine ⟨fun h A hA => ?_, fun h A hA => ?_⟩
-  · rw [← card_map σ.toEmbedding]
-    exact h _ (by simpa using hA.image σ fun _ _ => id)
-  · rw [← card_map σ.symm.toEmbedding]
-    exact h _ (by simpa using hA.image σ.symm fun _ _ => by simp)
+  let f : (fun i j => endpointBefore q (σ i) (σ j)) ↪r endpointBefore q :=
+    ⟨σ.toEmbedding, Iff.rfl⟩
+  rw [antichainWidth_eq_finset_antichainWidth,
+    ← map_univ_of_surjective (f := f.toEmbedding) σ.surjective, Finset.antichainWidth_map univ f,
+    Finset.antichainWidth_le_iff]
+  exact ⟨fun h A => h A (subset_univ A), fun h A _ => h A⟩
 
 /-- Relabeling the occurrences by a permutation `σ` does not change the matching number: the
-split-graph matchings of the endpoint order of the relabeled family `occurrenceInterval q ∘ σ` have
-the same upper bounds as those of `endpointBefore q`. -/
+order matchings of the endpoint order of the relabeled family `occurrenceInterval q ∘ σ` have the
+same upper bounds as those of `endpointBefore q`. -/
 theorem matchingNumber_le_iff_perm (σ : Equiv.Perm (Fin q.card)) {k : ℕ} :
     matchingNumber q ≤ k ↔
       ∀ E : Finset (Fin q.card × Fin q.card),
-        IsSplitMatching (fun i j => endpointBefore q (σ i) (σ j)) univ E → #E ≤ k := by
-  rw [matchingNumber_le_iff]
-  refine ⟨fun h E hE => ?_, fun h E hE => ?_⟩
-  · rw [← card_map (σ.toEmbedding.prodMap σ.toEmbedding)]
-    exact h _ (hE.map σ.toEmbedding (fun _ _ h => by simpa using h) (subset_univ _))
-  · rw [← card_map (σ.symm.toEmbedding.prodMap σ.symm.toEmbedding)]
-    exact h _ (hE.map σ.symm.toEmbedding (fun _ _ => by simp) (subset_univ _))
+        univ.IsOrderMatching (fun i j => endpointBefore q (σ i) (σ j)) E → #E ≤ k := by
+  let f : (fun i j => endpointBefore q (σ i) (σ j)) ↪r endpointBefore q :=
+    ⟨σ.toEmbedding, Iff.rfl⟩
+  rw [← orderMatchingNumber_le_iff, ← orderMatchingNumber_map univ f,
+    map_univ_of_surjective (f := f.toEmbedding) σ.surjective, matchingNumber_eq_orderMatchingNumber]
 
 /-! ### Endpoint antichains and inclusion chains -/
 
@@ -296,14 +286,14 @@ theorem rank_le_matchingNumber {K : Type*} [Field K] {A : Matrix (Fin q.card) (F
     (hA : ∀ i j, A i j ≠ 0 → endpointBefore q i j) : A.rank ≤ matchingNumber q := by
   obtain ⟨E, hE, h₁, h₂, hcard⟩ := A.exists_matching_card_eq_rank
   exact hcard ▸ card_le_matchingNumber
-    ⟨fun e _ => by simp, fun e he => hA _ _ (hE e he), h₁, h₂⟩
+    ⟨fun _ _ => mem_univ _, fun _ _ => mem_univ _, fun e he => hA _ _ (hE e he), h₁, h₂⟩
 
 /-- Some matrix over a field indexed by the occurrence labels of `q`, whose nonzero entries `(i, j)`
 all satisfy `endpointBefore q i j`, has rank exactly `matchingNumber q`. -/
 theorem exists_rank_eq_matchingNumber (K : Type*) [Field K] (q : Multisegment) :
     ∃ A : Matrix (Fin q.card) (Fin q.card) K, (∀ i j, A i j ≠ 0 → endpointBefore q i j) ∧
       A.rank = matchingNumber q := by
-  obtain ⟨E, hE, hcard⟩ := exists_isSplitMatching_card_eq_matchingNumber q
+  obtain ⟨E, hE, hcard⟩ := exists_isOrderMatching_card_eq_matchingNumber q
   obtain ⟨A, hA, hle⟩ := (Matrix.exists_le_rank_iff_exists_matching (K := K)).2
     ⟨E, hE.rel, hE.injOn_fst, hE.injOn_snd, hcard.ge⟩
   exact ⟨A, hA, le_antisymm (rank_le_matchingNumber hA) hle⟩

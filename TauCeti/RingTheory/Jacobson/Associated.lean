@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Jacobson.Ideal
 import TauCeti.RingTheory.Jacobson.Basic
+import Mathlib.RingTheory.Finiteness.Ideal
 
 /-!
 # Associated elements congruent modulo the Jacobson radical
@@ -34,3 +35,20 @@ theorem associated_of_mul_dvd_sub_of_mem_jacobson {R : Type*} [Ring R] {x y z : 
   rw [IsUnit.unit_spec, mul_add, mul_one, ← mul_assoc, ← hc, add_sub_cancel]
 
 end TauCeti
+
+/-- In a commutative ring, if a finitely generated ideal `I` is contained in the radical of
+`(a)` and in the Jacobson radical, then sufficiently high `I`-adic perturbations of `a` are
+associated to `a`. Generalizes `exists_unit_of_sub_mem` from GromovWitten,
+`GromovWitten/Algebra/SemilocalMoving.lean` (Apache 2.0), the local input to approximation of
+rational sections needed for first Chern class descent. -/
+theorem Ideal.exists_pow_associated_of_le_radical_span_singleton {R : Type*} [CommRing R]
+    (I : Ideal R) (hfg : I.FG) (hI : I ≤ Ring.jacobson R) (a : R)
+    (ha : I ≤ (Ideal.span {a}).radical) :
+    ∃ n : ℕ, ∀ c : R, c - a ∈ I ^ n → Associated a c := by
+  obtain ⟨n, hn⟩ := Ideal.exists_pow_le_of_le_radical_of_fg ha hfg
+  refine ⟨n + 1, fun c hc ↦ ?_⟩
+  have hpow : I ^ (n + 1) ≤ Ideal.span {a} * I := by
+    rw [pow_succ]
+    exact Ideal.mul_mono_left hn
+  obtain ⟨z, hz, hza⟩ := Ideal.mem_span_singleton_mul.mp (hpow hc)
+  exact TauCeti.associated_of_mul_dvd_sub_of_mem_jacobson (hI hz) (dvd_of_eq hza)

@@ -52,6 +52,9 @@ of the structure sheaf of `Spec` over basic opens
 ## Main results
 
 * `AlgebraicGeometry.Proj.map_congr`: `Proj.map f` depends only on `f`.
+* `AlgebraicGeometry.Proj.map_asHomogeneousIdeal`: the point map contracts homogeneous primes.
+* `AlgebraicGeometry.Proj.preimage_map_zeroLocus`: inverse images of zero loci are defined by
+  the images of their equations.
 * `AlgebraicGeometry.Proj.SpecMap_awayLift_awayι_eq`: the point of `Proj A` defined by `φ` on the
   chart `D₊(f)` agrees with the one defined on the chart `D₊(g)`.
 * `AlgebraicGeometry.Proj.SpecMap_awayLift_awayι_comp_map`: `Proj.map f` sends the point defined
@@ -212,6 +215,33 @@ theorem SpecMap_awayLift_awayι_comp_map {R : Type u} [CommRing R] (f : 𝒜 →
   subst hst
   rw [awayι_comp_map _ _ hd _ hs, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
     Away.lift_comp_map]
+
+section PointMap
+
+open _root_.ProjectiveSpectrum HomogeneousIdeal
+
+/-- The point map on projective spectra pulls homogeneous primes back along the graded map. -/
+@[simp]
+theorem map_asHomogeneousIdeal (f : 𝒜 →+*ᵍ ℬ)
+    (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f) (y : ProjectiveSpectrum ℬ) :
+    (Proj.map f hf y : ProjectiveSpectrum 𝒜).asHomogeneousIdeal =
+      y.asHomogeneousIdeal.comap f :=
+  -- Mathlib's `Proj.map` uses `ProjectiveSpectrum.comap f hf` as its base map,
+  -- whose `toFun` is `ProjectiveSpectrum.comapFun f hf`.
+  ProjectiveSpectrum.comapFun_asHomogeneousIdeal f hf y
+
+/-- The inverse image of a projective zero locus is cut out by the images of its equations. -/
+theorem preimage_map_zeroLocus (f : 𝒜 →+*ᵍ ℬ)
+    (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f) (I : Ideal A) :
+    Proj.map f hf ⁻¹' (zeroLocus 𝒜 I) = zeroLocus ℬ (I.map f.toRingHom) := by
+  refine Set.ext fun (y : ProjectiveSpectrum ℬ) ↦ ?_
+  refine (mem_zeroLocus 𝒜 (Proj.map f hf y) I).trans ?_
+  rw [map_asHomogeneousIdeal f hf y]
+  refine Iff.trans ?_ (mem_zeroLocus ℬ y _).symm
+  exact (Ideal.map_le_iff_le_comap (f := f.toRingHom) (I := I)
+    (K := y.asHomogeneousIdeal.toIdeal)).symm
+
+end PointMap
 
 /-- `Proj.map f` lies over `Spec` of the ring homomorphism `𝒜 0 →+* ℬ 0` induced by `f` on the
 degree-zero parts. -/

@@ -35,7 +35,8 @@ the wedge of complex-valued forms given by complex multiplication.
 ## Main declarations
 
 * `TauCeti.RoughForm.mapCoeff`, `TauCeti.SmoothForm.mapCoeff`: coefficient maps of forms.
-* `TauCeti.IsSmoothForm.mapCoeff`: coefficient maps preserve regularity.
+* `TauCeti.IsSmoothForm.mapCoeff`, `ContMDiffWithinAt.compContinuousAlternatingMap_sectionAlong`:
+  coefficient maps preserve regularity, also for forms along a map.
 * `TauCeti.SmoothForm.mapCoeff_add_left`, `TauCeti.SmoothForm.mapCoeff_smul_left`,
   `TauCeti.SmoothForm.mapCoeff_sum_left`: the coefficient map is linear in the map of
   coefficient spaces.
@@ -160,6 +161,29 @@ theorem IsSmoothForm.mapCoeff [IsManifold I 1 M] {n : WithTop ℕ∞} {φ : Roug
     exact (ContinuousLinearMap.compContinuousAlternatingMapCLM ℝ E F G (Fin k) L).contDiff
       |>.comp_contDiffWithinAt (hφ.contDiffWithinAt_inChartAt_self x)
 
+/-- Applying a fixed linear map to the values of forms along a map `b : N → M` preserves `C^n`
+regularity. For `b` the projection of the bundle of forms, this is the coefficient map as a map of
+total spaces. -/
+theorem _root_.ContMDiffWithinAt.compContinuousAlternatingMap_sectionAlong [IsManifold I 1 M]
+    {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
+    {IN : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N] {n : WithTop ℕ∞}
+    {b : N → M} {s : Set N} {z₀ : N} (L : F →L[ℝ] G)
+    {φ : ∀ z, TangentSpace I (b z) [⋀^Fin k]→L[ℝ] Bundle.Trivial M F (b z)}
+    (hφ : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun z ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Bundle.Trivial M F x) (b z) (φ z))
+      s z₀) :
+    ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] G)) n
+      (fun z ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] G)
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Bundle.Trivial M G x) (b z)
+        (L.compContinuousAlternatingMap (φ z))) s z₀ := by
+  rw [contMDiffWithinAt_continuousAlternatingMap_bundle] at hφ ⊢
+  refine ⟨hφ.1, ((ContinuousLinearMap.compContinuousAlternatingMapCLM ℝ E F G (Fin k)
+    L).contDiff.comp_contMDiffWithinAt hφ.2).congr (fun z _ ↦ ?_) ?_⟩ <;>
+  · ext v
+    simp [ContinuousAlternatingMap.inCoordinates, Bundle.Trivial.fiberBundle_trivializationAt',
+      Bundle.Trivial.continuousLinearMapAt_trivialization]
+
 /-- The exterior derivative is natural in the coefficient space, at a point where the
 coordinate expression of the form is differentiable within the set. -/
 theorem mextDerivWithin_mapCoeff (L : F →L[ℝ] G) {φ : RoughForm I M F k} {s : Set M} {x : M}
@@ -241,6 +265,12 @@ theorem mapCoeff_smul_left (c : ℝ) (L : F →L[ℝ] G) :
     mapCoeff (I := I) (M := M) (k := k) (c • L) = c • mapCoeff L :=
   LinearMap.ext fun φ ↦ Subtype.ext (by ext x v; simp)
 
+/-- The coefficient map of smooth forms commutes with negating the map of coefficient spaces. -/
+@[simp]
+theorem mapCoeff_neg_left (L : F →L[ℝ] G) :
+    mapCoeff (I := I) (M := M) (k := k) (-L) = -mapCoeff L :=
+  LinearMap.ext fun φ ↦ Subtype.ext (by ext x v; simp)
+
 /-- The coefficient map of smooth forms sends a finite sum of maps of coefficient spaces to the
 sum of their coefficient maps. -/
 @[simp]
@@ -257,6 +287,13 @@ intact under the inclusion `mapCoeff Complex.ofRealCLM`
 theorem mapCoeff_mapCoeff (L' : G →L[ℝ] G') (L : F →L[ℝ] G) (φ : SmoothForm I M F k) :
     mapCoeff L' (mapCoeff L φ) = mapCoeff (L'.comp L) φ :=
   (rfl)
+
+/-- Applying two coefficient maps in turn is applying a third one that agrees pointwise with their
+composite. -/
+theorem mapCoeff_mapCoeff_eq_mapCoeff {L' : G →L[ℝ] G'} {L : F →L[ℝ] G} {L'' : F →L[ℝ] G'}
+    (h : ∀ v, L' (L v) = L'' v) (φ : SmoothForm I M F k) :
+    mapCoeff L' (mapCoeff L φ) = mapCoeff L'' φ := by
+  rw [mapCoeff_mapCoeff, show L'.comp L = L'' from ContinuousLinearMap.ext h]
 
 /-- Coefficient maps of smooth forms commute with transport of the degree. -/
 theorem mapCoeff_cast {l : ℕ} (h : k = l) (L : F →L[ℝ] G) (φ : SmoothForm I M F k) :

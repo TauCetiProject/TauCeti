@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.CategoryTheory.Presentable.Finite
 public import TauCeti.CategoryTheory.FinitelyPresentedFunctor.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
-public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
+public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import Mathlib.Algebra.Category.ModuleCat.Projective

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.WorkedExamples.X3SubXAddOne.Torsion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.RankBound
 import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.FinitelyGenerated
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.NumberTheory.NumberField.IntegralClosure
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Cubic23.Reciprocal
 import Mathlib.Tactic.NormNum.Prime

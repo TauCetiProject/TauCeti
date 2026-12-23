@@ -406,7 +406,7 @@ theorem exists_eq_sum_compactOpenIndicator [T2Space X] {f : LocallyConstant X M}
   refine ⟨s, K, coe_injective ?_⟩
   simp_rw [hfs, ← coe_compactOpenIndicator]
   -- `coeAddMonoidHom` is the coercion to functions, as an additive monoid hom.
-  exact (map_sum (FunLike.coeAddMonoidHom (LocallyConstant X M) X fun _ => M)
+  exact (map_sum (FunLike.coeAddMonoidHom (LocallyConstant X M))
     (fun m => compactOpenIndicator (K m) m) s).symm
 
 /-- In a Hausdorff space, `C_c^∞(X, M)` is spanned by the indicators `1_K • m` of compact open

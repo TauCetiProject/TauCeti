@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Order.Prod.Lex.Basic
 public import Mathlib.Order.Sum.Order
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Nat.Factorial.BigOperators
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Logic.Equiv.Sum
@@ -156,6 +157,21 @@ theorem _root_.Finset.card_filter_forall_mem_eq_pow {ι α : Type*} [Fintype ι]
   simpa only [piFinset_univ, Finset.card_univ, Finset.prod_const, Finset.card_univ_sdiff] using
     Fintype.card_filter_piFinset_forall_eq_of_forall_mem
       (fun _ : ι ↦ (univ : Finset α)) S (a := fun i _ ↦ u i) (fun _ _ ↦ mem_univ _)
+
+/-- If every pattern on a fixed coordinate set occurs equally often, its count times
+the number of words equals the size of the sample times the size of a cylinder. -/
+theorem _root_.Finset.card_filter_mul_card_fun_of_uniform {ι α : Type*}
+    [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α] (S : Finset ι) (Y : Finset (ι → α))
+    (h : ∀ u v : ι → α, #{y ∈ Y | ∀ i ∈ S, y i = u i} = #{y ∈ Y | ∀ i ∈ S, y i = v i})
+    (u : ι → α) :
+    #{y ∈ Y | ∀ i ∈ S, y i = u i} * Fintype.card (ι → α) =
+      #Y * Fintype.card α ^ (Fintype.card ι - #S) := by
+  have hc (y : ι → α) :
+      #{v : ι → α | ∀ i ∈ S, y i = v i} = Fintype.card α ^ (Fintype.card ι - #S) := by
+    simpa only [eq_comm] using S.card_filter_forall_mem_eq_pow y
+  rw [Nat.mul_comm, ← card_univ]
+  exact card_mul_eq_card_mul (s := univ) (t := Y) (fun (v y : ι → α) ↦ ∀ i ∈ S, y i = v i)
+    (fun v _ ↦ h v u) (fun y _ ↦ hc y)
 
 /-- A product of a function of two distinct coordinates over a finite box takes each pair
 of values once for every choice of the remaining coordinates. -/

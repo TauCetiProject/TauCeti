@@ -117,6 +117,10 @@ theorem isSemistable_iff_of_iso (Z : StabilityFunction C) {X Y : C} (e : X ≅ Y
     exact hA.phase_le_of_mono (m ≫ i.inv) hW
   exact ⟨transport e, transport e.symm⟩
 
+/-- Semistability is invariant under isomorphism. -/
+instance (Z : StabilityFunction C) : ObjectProperty.IsClosedUnderIsomorphisms Z.IsSemistable :=
+  ⟨fun e h => (Z.isSemistable_iff_of_iso e).1 h⟩
+
 /-- In a short exact sequence with nonzero quotient, the subobject has phase at most that of
 the middle term if and only if the middle term has phase at most that of the quotient. -/
 theorem phase_le_phase_iff_of_shortExact (Z : StabilityFunction C) {S : ShortComplex C}

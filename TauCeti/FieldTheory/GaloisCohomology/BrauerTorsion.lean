@@ -266,12 +266,12 @@ Brauer group: injective (`TauCeti.h2KummerToUnits_injective`) with image the `n`
 def h2KummerToUnits :
     continuousCohomology 2 (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (KummerCoeff K n)) ⟶
       continuousCohomology 2 (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (UnitsCoeff K)) :=
-  ContinuousCohomology.coeffMap (kummerCoeffToUnits K n) 2
+  (continuousCohomologyFunctor _ _ 2).map (kummerCoeffToUnits K n)
 
 /-- The defining equation of `h2KummerToUnits`: it is the coefficient map of the inclusion
 `kummerCoeffToUnits K n`. -/
 theorem h2KummerToUnits_def :
-    h2KummerToUnits K n = ContinuousCohomology.coeffMap (kummerCoeffToUnits K n) 2 :=
+    h2KummerToUnits K n = (continuousCohomologyFunctor _ _ 2).map (kummerCoeffToUnits K n) :=
   (rfl)
 
 variable {K n}

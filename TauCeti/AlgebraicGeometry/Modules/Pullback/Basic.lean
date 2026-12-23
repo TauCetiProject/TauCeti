@@ -25,34 +25,19 @@ import TauCeti.AlgebraicGeometry.Restrict
 /-!
 # Pullback and restriction of modules on schemes
 
-Mathlib packages pullback of modules along scheme morphisms as a pseudofunctor
-(`AlgebraicGeometry.Scheme.Modules.pseudofunctor`), whose coherence conditions are equations of
-natural transformations. This file records them on components, in the forms used to compare
-iterated pullbacks of a single module, and shows that pullback preserves the structure sheaf
-`𝒪` compatibly with identities and composition.
+This file gives the component equations for the pullback pseudofunctor
+`AlgebraicGeometry.Scheme.Modules.pseudofunctor`. Pullback preserves the structure sheaf
+compatibly with identities and composition. The tensor comparison respects composition and
+symmetry. See `Pullback/Identity.lean` for the identity case. The comparisons for equal maps
+and commutative squares are monoidal.
 
-For a scheme morphism `f : X ⟶ Y` and an open `V ⊆ Y`, restricting the pullback `f^* M` to an
-open `W ⊆ f⁻¹ V` agrees with pulling back the restriction `M|_V` along `f.resLE V W e`. This
-compatibility lets local properties of modules, expressed on open covers, be transported along
-scheme morphisms. Being an isomorphism is such a local property: a morphism of modules is an
-isomorphism exactly when its pullbacks to the members of an open cover are.
+For `f : X ⟶ Y` and opens `V ⊆ Y`, `W ⊆ f⁻¹ V`, the restriction of `f^* M` to `W` is the pullback
+of `M|_V` along `f.resLE V W e`. Thus one can check isomorphisms on an open cover and pull
+local generators and presentations back to the preimage cover. Pullback preserves
+quasi-coherence, finite type, finite presentation and local freeness.
 
-Along an isomorphism of schemes, pullback is direct image along the inverse, both being left
-adjoint to direct image, and it is an equivalence of categories of modules.
-
-Identifying modules on the slice site at an open `U` with modules on the open subscheme `U`, and
-pulling back along an isomorphism of schemes, preserve free modules, so trivializations of a
-module by free modules can be moved between slices, open subschemes and open immersions.
-
-Pushforward of modules along a scheme morphism is lax symmetric monoidal, so pullback, its left
-adjoint, is oplax monoidal, with unit map the identification `f^* 𝒪_Y ≅ 𝒪_X` and tensor comparison
-compatible with symmetry (`pullback_map_braiding_hom_comp_δ`). These structures are compatible
-with composition: the composition isomorphism of pullbacks carries the comparison maps of
-`(f ≫ g)^*` to the composites of those of `g^*` and `f^*`.
-
-Pullback along any scheme morphism preserves quasi-coherence, finite type, finite presentation
-and local freeness of modules. Local generators and presentations on an open cover pull back to
-local data on the preimage cover.
+Pullback along an isomorphism agrees with direct image along the inverse. Pullback preserves
+free modules.
 
 ## Main declarations
 
@@ -80,31 +65,16 @@ local data on the preimage cover.
 * `AlgebraicGeometry.Scheme.Modules.pushforwardToPullback`: for a section `s` of `p`, the morphism
   `p_* ⟶ s^*`, with `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforwardToPullback_app`
   computing it on the unit of `p^* ⊣ p_*`;
-* `AlgebraicGeometry.Scheme.Modules.pullbackObjUnitIso`: the isomorphism `f^* 𝒪_Y ≅ 𝒪_X`, with
-  `pullbackObjUnitIso_id`, `pullbackObjUnitIso_comp` (with its inverse form
-  `pullbackObjUnitIso_inv_comp`), and `pullbackObjUnitIso_congr` comparing it with identity,
-  composition, and equality of scheme morphisms, and `pullbackObjUnitIso_inv_conj_comp` pulling
-  back a function factored through a pulled-back module;
-* `AlgebraicGeometry.Scheme.Modules.pushforwardLaxMonoidal` and
-  `AlgebraicGeometry.Scheme.Modules.pullbackOplaxMonoidal`: the lax monoidal structure of
-  pushforward and the oplax monoidal structure of pullback, with unit maps computed by
-  `AlgebraicGeometry.Scheme.Modules.pushforward_ε` and
-  `AlgebraicGeometry.Scheme.Modules.pullback_η`, and the tensor map of pullback by
-  `AlgebraicGeometry.Scheme.Modules.pullback_δ`;
-* `AlgebraicGeometry.Scheme.Modules.isIso_pullback_δ`: pullback preserves tensor products of
-  arbitrary module sheaves;
-* `AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom`: the canonical projection morphism
-  `M ⊗ f_* N ⟶ f_* (f^* M ⊗ N)`, natural in both factors, whose adjoint transpose is the tensor
-  comparison of pullback followed by the counit
-  (`AlgebraicGeometry.Scheme.Hom.homEquiv_symm_tensorPushforwardHom`);
-* `AlgebraicGeometry.Scheme.Modules.pullbackBraided`: pullback is strong symmetric monoidal on
-  all module sheaves, with unit comparison computed by
-  `AlgebraicGeometry.Scheme.Modules.pullback_ε`;
-* `AlgebraicGeometry.Scheme.Modules.isMonoidal_pushforwardComp_hom` and
-  `AlgebraicGeometry.Scheme.Modules.pullback_comp_δ`: the composition isomorphisms of pushforward
-  and pullback respect the lax and oplax monoidal structures;
-* `AlgebraicGeometry.Scheme.Modules.isMonoidal_pullbackComp_hom`: the canonical composition
-  isomorphism of pullback is monoidal for its strong monoidal structure;
+* `pullbackObjUnitIso` identifies the pulled-back structure sheaf with the structure sheaf.
+  It respects identity, composition and equality. Its lemma `pullbackObjUnitIso_inv_conj_comp`
+  computes pullback of a function factored through a pulled-back module.
+* `pushforwardLaxMonoidal` and `pullbackOplaxMonoidal` have structure maps
+  `pushforward_ε`, `pullback_η` and `pullback_δ`. The latter is invertible by `isIso_pullback_δ`.
+* `Scheme.Hom.tensorPushforwardHom` is the natural map `M ⊗ f_* N ⟶ f_* (f^* M ⊗ N)`.
+  Its transpose is computed by `Scheme.Hom.homEquiv_symm_tensorPushforwardHom`.
+* `pullbackBraided` gives strong symmetric monoidal pullback with unit `pullback_ε`.
+* `isMonoidal_pushforwardComp_hom`, `pullback_comp_δ` and `isMonoidal_pullbackComp_hom`
+  describe compatibility with composition.
 * `TauCeti.AlgebraicGeometry.pullbackComp_hom_app_comp_δ`: the tensor compatibility of
   `AlgebraicGeometry.Scheme.Modules.pullbackComp` with the composition isomorphism on the left,
   without its inverse, and `AlgebraicGeometry.Scheme.Modules.inv_δ_comp_pullbackComp_hom_app`, its
@@ -120,13 +90,8 @@ local data on the preimage cover.
 * `AlgebraicGeometry.Scheme.Modules.pullbackOver`: pullback read on the slice sites over `V` and
   `f⁻¹ V`, with `pullbackOverUnitIso` and `pullbackOverObjIso` comparing it with the structure
   sheaves and with the pullback of `𝒪_Y`-modules;
-* `AlgebraicGeometry.Scheme.Modules.overEquivFunctorObjFreeIso`: the identification of modules on
-  the slice at an open `U` with modules on the open subscheme `U` preserves free modules, so
-  trivializations of a module pass between the slice and the open subscheme
-  (`AlgebraicGeometry.Scheme.Modules.restrictIsoFreeOfOverIsoFree`,
-  `AlgebraicGeometry.Scheme.Modules.overIsoFreeOfRestrictIsoFree`), and a trivialization of the
-  pullback along an open immersion `f` is one of the restriction to `f.opensRange`
-  (`AlgebraicGeometry.Scheme.Modules.restrictOpensRangeIsoFree`);
+* `AlgebraicGeometry.Scheme.Modules.restrictOpensRangeIsoFree`: a trivialization of the
+  pullback along an open immersion gives one on its open image;
 * `AlgebraicGeometry.Scheme.Modules.ιFree_pullbackObjFreeIso_inv`: through Mathlib's
   `f^* 𝒪_Y^I ≅ 𝒪_X^I`, the pullback of a basis section is the basis section; multiplied by a
   global function `r`, it is the basis section multiplied by the pullback of `r`
@@ -390,6 +355,23 @@ lemma pullbackCompIsoOfCommSq_horiz_comp_hom_app
   simp only [Iso.inv_hom_id_app_assoc, Iso.inv_hom_id_app, Category.comp_id]
   rw [pullbackCongr_hom_app_comp_pullbackComp_hom_app, Iso.inv_hom_id_app_assoc]
   simp only [pullbackCongr, eqToIso.hom, eqToHom_app, eqToHom_trans]
+
+/-- Pasting two pullback comparisons horizontally and then composing the bottom pullbacks
+agrees with composing the top pullbacks first and applying the pasted comparison. -/
+@[reassoc]
+lemma pullbackComp_hom_app_comp_pullbackCompIsoOfCommSq_horiz_comp_hom_app
+    {A B C D E F : Scheme.{u}} {f : A ⟶ B} {f' : B ⟶ C} {g : A ⟶ D} {h : B ⟶ E}
+    {h' : C ⟶ F} {i : D ⟶ E} {i' : E ⟶ F}
+    (sq₁ : CommSq f g h i) (sq₂ : CommSq f' h h' i') (M : F.Modules) :
+    (pullbackComp f f').hom.app ((pullback h').obj M) ≫
+      (pullbackCompIsoOfCommSq (sq₁.horiz_comp sq₂)).hom.app M =
+    (pullback f).map ((pullbackCompIsoOfCommSq sq₂).hom.app M) ≫
+      (pullbackCompIsoOfCommSq sq₁).hom.app ((pullback i').obj M) ≫
+      (pullback g).map ((pullbackComp i i').hom.app M) := by
+  symm
+  rw [← cancel_epi ((pullbackComp f f').inv.app _), Iso.inv_hom_id_app_assoc,
+    ← pullbackCompIsoOfCommSq_horiz_comp_hom_app_assoc sq₁ sq₂ M,
+    ← (pullback g).map_comp, Iso.inv_hom_id_app, (pullback g).map_id, Category.comp_id]
 
 /-- The comparison for vertically pasted squares is the composite of the two face comparisons,
 with the pullbacks along the left and right composites identified by `pullbackComp`; a
@@ -1178,6 +1160,24 @@ lemma pullback_comp_δ (M N : Z.Modules) :
 instance isMonoidal_pullbackComp_hom : NatTrans.IsMonoidal (pullbackComp f g).hom :=
   TauCeti.SheafOfModules.isMonoidal_pullbackComp_hom g.toRingCatSheafHom f.toRingCatSheafHom
 
+instance isMonoidal_pullbackCongr_hom {X Y : Scheme.{u}} {f g : X ⟶ Y} (p : f = g) :
+    NatTrans.IsMonoidal (pullbackCongr p).hom := by
+  subst g
+  rw [pullbackCongr_refl]
+  exact inferInstanceAs (NatTrans.IsMonoidal (𝟙 _))
+
+instance isMonoidal_pullbackCompIsoOfCommSq_hom
+    {W X' Y' Z' : Scheme.{u}} {t : X' ⟶ Y'} {l : X' ⟶ W} {r : Y' ⟶ Z'} {b : W ⟶ Z'}
+    (sq : CommSq t l r b) :
+    NatTrans.IsMonoidal (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom := by
+  have h : (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom =
+      (Scheme.Modules.pullbackComp t r).hom ≫
+        (Scheme.Modules.pullbackCongr sq.w).hom ≫
+        (Scheme.Modules.pullbackComp l b).inv :=
+    NatTrans.ext (funext fun M ↦ Scheme.Modules.pullbackCompIsoOfCommSq_hom_app sq M)
+  rw [h]
+  infer_instance
+
 /-- The composition isomorphism followed by the tensor comparison for a composite pullback
 agrees with the successive tensor comparisons followed by the composition isomorphisms on
 both factors. This form does not involve the inverse composition isomorphism. -/
@@ -1332,40 +1332,12 @@ end Over
 
 section Free
 
-/-- The identification of modules on the slice site over an open `U` with modules on the open
-subscheme `U` preserves free modules. -/
-def overEquivFunctorObjFreeIso (U : X.Opens) (I : Type u) :
-    (overEquiv U).functor.obj (SheafOfModules.free I) ≅ SheafOfModules.free I :=
-  -- The functor is rebound with its type as a functor between categories of sheaves of modules,
-  -- where `SheafOfModules.mapFreeIso` seeks its colimit-preservation instance.
-  let F : SheafOfModules (X.ringCatSheaf.over U) ⥤ SheafOfModules (U : Scheme).ringCatSheaf :=
-    (overEquiv U).functor
-  have : PreservesColimitsOfShape (Discrete I) F :=
-    (overEquiv U).toAdjunction.leftAdjoint_preservesColimits.preservesColimitsOfShape
-  (SheafOfModules.mapFreeIso F I (U.sheafOfModulesEquivOverUnit X.ringCatSheaf).symm).symm
-
-/-- A trivialization of `M` on the slice site over an open `U` gives a trivialization of the
-restriction of `M` to the open subscheme `U`. -/
-def restrictIsoFreeOfOverIsoFree (M : X.Modules) (U : X.Opens) {I : Type u}
-    (e : M.over U ≅ SheafOfModules.free I) : M.restrict U.ι ≅ SheafOfModules.free I :=
-  ((overFunctorEquiv U).app M).symm ≪≫ (overEquiv U).functor.mapIso e ≪≫
-    overEquivFunctorObjFreeIso U I
-
-/-- A trivialization of the restriction of `M` to the open subscheme `U` gives a trivialization
-of `M` on the slice site over `U`. -/
-def overIsoFreeOfRestrictIsoFree (M : X.Modules) (U : X.Opens) {I : Type u}
-    (e : M.restrict U.ι ≅ SheafOfModules.free I) : M.over U ≅ SheafOfModules.free I :=
-  (overEquiv U).fullyFaithfulFunctor.preimageIso ((overFunctorEquiv U).app M ≪≫ e ≪≫
-    (overEquivFunctorObjFreeIso U I).symm)
-
 /-- A trivialization of the pullback of `M` along an open immersion `f` gives a trivialization of
 the restriction of `M` to the open image of `f`. -/
 def restrictOpensRangeIsoFree (M : Y.Modules) (f : X ⟶ Y) [IsOpenImmersion f] {I : Type u}
     (e : (pullback f).obj M ≅ SheafOfModules.free I) :
     M.restrict f.opensRange.ι ≅ SheafOfModules.free I :=
-  (restrictFunctorIsoPullback f.opensRange.ι).app M ≪≫
-    (pullbackCongr f.isoOpensRange_inv_comp).symm.app M ≪≫
-    ((pullbackComp f.isoOpensRange.inv f).app M).symm ≪≫
+  (restrictFunctorOpensRangeIsoPullback f).app M ≪≫
     (pullback f.isoOpensRange.inv).mapIso e ≪≫
     SheafOfModules.pullbackObjFreeIso f.isoOpensRange.inv.toRingCatSheafHom I
 

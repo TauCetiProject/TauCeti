@@ -66,7 +66,7 @@ Let `f : X ⟶ Y` be an affine morphism and `U` an affine open cover of `Y` whos
 intersections are affine. The preimages `f⁻¹ U i` form an affine open cover of `X` with
 affine finite intersections, and the sections of `f_* M` over a finite intersection of members of
 `U` are the sections of `M` over its preimage. So the Čech complex of `f_* M` for `U` is the Čech
-complex of `M` for `f⁻¹ U` (`TauCeti.CategoryTheory.cechComplexCompIso`), and computing both sides
+complex of `M` for `f⁻¹ U` (`CategoryTheory.Functor.cechComplexCompIso`), and computing both sides
 by Čech cohomology gives `Hⁿ(Y, f_* M) ≅ Hⁿ(X, M)`. This is the computation of cohomology along an
 affine morphism suggested by Hartshorne, Exercise III.4.1; it lets finiteness of cohomology be
 transferred from `Y` to schemes finite over `Y`. The isomorphism
@@ -101,7 +101,7 @@ variable {X : Scheme.{u}} {ι : Type u} (U : ι → X.Opens)
 include hU in
 /-- A quasi-coherent sheaf has no cohomology in positive degrees on a nonempty finite intersection
 of members of `U`, which is affine. -/
-private lemma subsingleton_cohomologyOn_inf_succ (M : X.Modules) [M.IsQuasicoherent]
+lemma subsingleton_cohomologyOn_inf_succ (M : X.Modules) [M.IsQuasicoherent]
     (s : Finset ι) (hs : s.Nonempty) (k : ℕ) : Subsingleton (cohomologyOn M (k + 1) (s.inf U)) :=
   subsingleton_cohomologyOn_succ_of_isAffineOpen M (hU s hs) k
 
@@ -176,7 +176,7 @@ private def cechComplexPushforwardIso (M : X.Modules) :
       (cechComplexFunctor fun i ↦ f ⁻¹ᵁ U i).obj
         ((SheafOfModules.toSheaf X.ringCatSheaf).obj M).obj :=
   -- the sections of `f_* M` over `V` are by definition the sections of `M` over `f⁻¹ V`
-  (TauCeti.CategoryTheory.cechComplexCompIso (Opens.map f.base) U
+  (CategoryTheory.Functor.cechComplexCompIso (Opens.map f.base) U
     ((SheafOfModules.toSheaf X.ringCatSheaf).obj M).obj
     fun _ _ ↦ inferInstance).symm
 
@@ -188,7 +188,7 @@ private lemma cechComplexPushforwardIso_naturality {M N : X.Modules} (α : M ⟶
       (cechComplexPushforwardIso f U M).hom ≫ (cechComplexFunctor fun i ↦ f ⁻¹ᵁ U i).map
         ((SheafOfModules.toSheaf X.ringCatSheaf).map α).hom :=
   (Iso.eq_inv_comp _).2 <| (Category.assoc _ _ _).symm.trans <| (Iso.comp_inv_eq _).2 <|
-    (TauCeti.CategoryTheory.cechComplexFunctor_map_comp_cechComplexCompIso_hom (Opens.map f.base)
+    (CategoryTheory.Functor.cechComplexFunctor_map_comp_cechComplexCompIso_hom (Opens.map f.base)
       U _ (fun _ _ ↦ inferInstance)
       ((SheafOfModules.toSheaf X.ringCatSheaf).map α).hom).symm
 
@@ -204,7 +204,7 @@ private lemma cechComplexPushforwardIso_hom_comp_cechComplexMap {κ : Type u} (V
           ((SheafOfModules.toSheaf Y.ringCatSheaf).obj ((pushforward f).obj M)).obj φ ≫
         (cechComplexPushforwardIso f U M).hom :=
   (Iso.inv_comp_eq _).2 <| ((Iso.eq_comp_inv _).2 <|
-    TauCeti.CategoryTheory.cechComplexMap_comp_cechComplexCompIso_hom (Opens.map f.base) U
+    CategoryTheory.Functor.cechComplexMap_comp_cechComplexCompIso_hom (Opens.map f.base) U
       ((SheafOfModules.toSheaf X.ringCatSheaf).obj M).obj (fun _ _ ↦ inferInstance) φ
       fun _ _ ↦ inferInstance).trans (Category.assoc _ _ _)
 
@@ -312,7 +312,7 @@ theorem homologyCechComplexIsoCohomology_hom_comp_cohomologyPushforwardCechIso_h
     (M : X.Modules) [M.IsQuasicoherent] (n : ℕ) :
     (homologyCechComplexIsoCohomology U (fun s hs ↦ IsAffineOpen.finset_inf s hs fun i _ ↦ hU i)
         hcover ((pushforward f).obj M) n).hom ≫ (cohomologyPushforwardCechIso f M n).hom =
-      HomologicalComplex.homologyMap (TauCeti.CategoryTheory.cechComplexCompIso (Opens.map f.base)
+      HomologicalComplex.homologyMap (CategoryTheory.Functor.cechComplexCompIso (Opens.map f.base)
           U ((SheafOfModules.toSheaf X.ringCatSheaf).obj M).obj fun _ _ ↦ inferInstance).inv n ≫
         (homologyCechComplexIsoCohomology (fun i ↦ f ⁻¹ᵁ U i)
           (f.isAffineOpen_finset_inf_preimage fun s hs ↦
@@ -341,7 +341,8 @@ theorem homologyCechComplexIsoCohomology_hom_comp_cohomologyPushforwardCechIso_h
     homologyCechComplexPreimageIsoCohomology, homologyCechComplexIsoCohomology, Iso.trans_hom,
     Iso.symm_hom, HomologicalComplex.homologyMapIso_hom]
   rw [← hX, reassoc_of% hC, reassoc_of% hY', Iso.hom_inv_id_assoc]
-  -- `cechComplexPushforwardIso` is by definition the inverse of `cechComplexCompIso`, and the two
+  -- `cechComplexPushforwardIso` is by definition the inverse of
+  -- `CategoryTheory.Functor.cechComplexCompIso`, and the two
   -- Leray comparisons for the preimages differ only in their vanishing witnesses
   rfl
 

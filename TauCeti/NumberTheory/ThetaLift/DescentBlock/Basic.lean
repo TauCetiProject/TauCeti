@@ -169,7 +169,7 @@ theorem descentBlockCharacter_apply {R : Type*} [CommMonoidWithZero R]
     (h : ∀ w, blockTriangularGroup (L w) (Sum.isLeft : ι ⊕ κ → Bool)) :
     (descentBlockCharacter χ h : R) =
       ∏ w, (χ w)⁻¹ (((h w : GL (ι ⊕ κ) (L w)) : Matrix (ι ⊕ κ) (ι ⊕ κ) (L w)).toBlocks₁₁.det) := by
-  simp only [descentBlockCharacter, MonoidHom.finsetProd_apply, MonoidHom.comp_apply,
+  simp only [descentBlockCharacter, prod_apply, MonoidHom.comp_apply,
     Pi.evalMonoidHom_apply, Units.coe_prod, MulChar.coe_toUnitHom,
     BlockTriangularGroup.val_det_diagBlock_isLeft_true]
 

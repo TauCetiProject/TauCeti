@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Gram.RCLike
 
 /-!
 # Frobenius-norm identities for compact and noncompact block parts
@@ -21,7 +23,8 @@ combining Frobenius Pythagoras with the algebraic block identity
 `Matrix.conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq`
 gives
 `‖A‖ ^ 2 = Fintype.card n + 2 * ‖noncompactPart ε A‖ ^ 2`, which governs the localization of
-discrete-series matrix coefficients near the maximal compact subgroup.
+discrete-series matrix coefficients near the maximal compact subgroup. The same block identity
+bounds the noncompact part by the determinant of the compact part.
 
 For such `A`, the distance from `A` to the identity is related to both the noncompact part and
 the real trace correction: row by row, `2 * re ((A - 1) i i)` is expressed through the noncompact
@@ -36,6 +39,8 @@ a bound on `a * ‖diagonal v * (A - 1)‖ ^ 2 + 2 * re (trace (diagonal w * (A 
   `‖A‖ ^ 2 = ‖compactPart ε A‖ ^ 2 + ‖noncompactPart ε A‖ ^ 2`.
 * `frobenius_norm_sq_eq_card_add_two_mul_norm_noncompactPart_sq_of_conjTranspose_mul_mul_eq`:
   `‖A‖ ^ 2 = Fintype.card n + 2 * ‖noncompactPart ε A‖ ^ 2`.
+* `Matrix.one_add_frobenius_norm_noncompactPart_sq_le_norm_det_compactPart_sq`:
+  `1 + ‖noncompactPart ε A‖ ^ 2 ≤ ‖det (compactPart ε A)‖ ^ 2`.
 * `TauCeti.two_mul_re_sub_one_apply_of_conjTranspose_mul_mul_eq`:
   `2 * re ((A - 1) i i) = 2 * ∑ j, ‖noncompactPart ε A i j‖ ^ 2 - ∑ j, ‖(A - 1) i j‖ ^ 2`.
 * `TauCeti.frobenius_norm_sub_one_sq_of_conjTranspose_mul_mul_eq`:
@@ -48,15 +53,25 @@ a bound on `a * ‖diagonal v * (A - 1)‖ ^ 2 + 2 * re (trace (diagonal w * (A 
   `TauCeti.frobenius_norm_noncompactPart_eq_of_conjTranspose_mul_diagonal_mul_eq`:
   invariance of `‖noncompactPart ε ·‖` under the `J`-adjoint `A ↦ J * Aᴴ * J` and under right
   inversion of a `J`-preserving matrix (`Aᴴ * J * A = J`, `A * B = 1`).
+* `TauCeti.frobenius_norm_noncompactPart_mul_of_noncompactPart_eq_zero`: invariance of
+  `‖noncompactPart ε ·‖` under left multiplication by a `J`-preserving matrix with zero noncompact
+  part.
 
 ## References
 
+* `Matrix.one_add_frobenius_norm_noncompactPart_sq_le_norm_det_compactPart_sq` is adapted from the
+  proof of `New.DiscreteSeries.norm_dsCoeff_pow_four_le` in
+  `src/New/Appendix/DiscreteSeries/Localization.lean` of
+  <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
+  which descends from grh-lean.
 * The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
   (Apache 2.0, Copyright 2026 Anthropic, PBC): adapted from `New.DiscreteSeries.noncompactPart`,
   `two_mul_re_sub_one_apply`, `norm_sub_one_sq`, `norm_sq_add_re_trace_le`, and
   `norm_noncompactPart_inv` in `src/New/Appendix/DiscreteSeries/Localization.lean`, generalized to
   arbitrary sign types, `RCLike` / seminormed star rings, and real weights.
+  `TauCeti.frobenius_norm_noncompactPart_mul_of_noncompactPart_eq_zero` is adapted from
+  `norm_noncompactPart_mul_of_mem_blockDiagAlg` in the same file.
 -/
 
 public section
@@ -84,6 +99,20 @@ theorem frobenius_norm_sq_eq_card_add_two_mul_norm_noncompactPart_sq_of_conjTran
     Matrix.frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq
       (conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq ε hA),
     two_mul, add_assoc]
+
+open scoped ComplexOrder in
+/-- **The block diagonal part controls the noncompact part.** Let `A` preserve the Hermitian form of
+signs `ε`, with block diagonal part `a` and noncompact part `y`. Then `1 + ‖y‖ ^ 2 ≤ |det a| ^ 2` in
+the Frobenius norm, because `aᴴ a = 1 + yᴴ y`. -/
+theorem one_add_frobenius_norm_noncompactPart_sq_le_norm_det_compactPart_sq {n 𝕜 : Type*}
+    [Fintype n] [DecidableEq n] [RCLike 𝕜] {ε : n → ℤˣ} {A : Matrix n n 𝕜}
+    (hA : Aᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * A = diagonal (fun i ↦ (ε i : 𝕜))) :
+    1 + ‖noncompactPart ε A‖ ^ 2 ≤ ‖(compactPart ε A).det‖ ^ 2 := by
+  have h := (posSemidef_conjTranspose_mul_self
+    (noncompactPart ε A)).one_add_re_trace_le_re_det_one_add
+  rwa [re_trace_conjTranspose_mul_self,
+    ← conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq ε hA,
+    det_conjTranspose_mul_self, RCLike.ofReal_re] at h
 
 end Matrix
 
@@ -216,5 +245,22 @@ theorem frobenius_norm_noncompactPart_eq_of_conjTranspose_mul_diagonal_mul_eq
       _ = J * Aᴴ * J := by rw [hAB, Matrix.mul_one]
   rw [hB]
   exact frobenius_norm_noncompactPart_diagonal_mul_conjTranspose_mul_diagonal ε A
+
+/-- Let `K` preserve `J = diagonal (fun i ↦ (ε i : 𝕜))` (`Kᴴ * J * K = J`) and have zero noncompact
+part, so that `K` is unitary and block diagonal. Then left multiplication by `K` does not change the
+Frobenius norm of the noncompact part. -/
+theorem frobenius_norm_noncompactPart_mul_of_noncompactPart_eq_zero
+    {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] {ε : n → ℤˣ} {K : Matrix n n 𝕜}
+    (hK : Kᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * K = diagonal (fun i ↦ (ε i : 𝕜)))
+    (h_nc : noncompactPart ε K = 0) (A : Matrix n n 𝕜) :
+    ‖noncompactPart ε (K * A)‖ = ‖noncompactPart ε A‖ := by
+  have h_c : compactPart ε K = K := by
+    simpa [h_nc] using compactPart_add_noncompactPart ε K
+  have h_unit : K ∈ unitaryGroup n 𝕜 := by
+    have h := conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq ε hK
+    rw [h_c, h_nc, Matrix.mul_zero, add_zero] at h
+    exact mem_unitaryGroup_iff'.2 h
+  rw [noncompactPart_mul_of_compactPart_eq_left h_c]
+  exact UnitaryGroup.frobenius_norm_mul_left ⟨K, h_unit⟩ _
 
 end TauCeti
