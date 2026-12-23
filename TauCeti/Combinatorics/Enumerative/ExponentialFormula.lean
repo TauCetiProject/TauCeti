@@ -55,9 +55,8 @@ finite set depends only on its size (`Finset.sum_finpartition_prod_eq_blockProdu
 
 * `TauCeti.egf`: the exponential generating function of a sequence. It is linear
   (`TauCeti.egf_add`, `TauCeti.egf_smul`), commutes with ring homomorphisms of `ℚ`-algebras
-  (`RingHom.map_egf`), turns the rescaling `X ↦ r X` into multiplication of the `n`-th term by
-  `r ^ n` (`TauCeti.rescale_egf`), sends the constant sequence `1` to `PowerSeries.exp`
-  (`TauCeti.egf_one`), and sends the binomial convolution `TauCeti.hurwitzMul`
+  (`RingHom.map_egf`), sends the constant sequence `1` to
+  `PowerSeries.exp` (`TauCeti.egf_one`), and sends the binomial convolution `TauCeti.hurwitzMul`
   of two sequences to the product of their exponential generating functions
   (`TauCeti.egf_mul_egf`); in particular `egf b = egf a * exp` exactly when
   `b n = ∑ₖ (n choose k) a k` for all `n` (`TauCeti.egf_eq_egf_mul_exp_iff`).
@@ -210,20 +209,12 @@ theorem cos_eq_egf : cos R = egf fun n => if Even n then ((-1) ^ (n / 2) : R) el
 
 end Ring
 
-/-- Substituting `r X` for `X` in an exponential generating function multiplies the `n`-th term of
-the sequence by `r ^ n`. -/
-@[simp]
-theorem rescale_egf [CommSemiring R] [Algebra ℚ R] (r : R) (a : ℕ → R) :
-    rescale r (egf a) = egf fun n => r ^ n * a n := by
-  ext n
-  rw [coeff_rescale, coeff_egf, coeff_egf, mul_left_comm]
-
 /-- The exponential series `exp (r X)` is the exponential generating function of the powers
 of `r`. -/
 theorem rescale_exp_eq_egf [CommRing R] [Algebra ℚ R] (r : R) :
     rescale r (exp R) = egf fun n => r ^ n := by
-  rw [← egf_one, rescale_egf]
-  simp
+  ext n
+  rw [coeff_rescale, coeff_exp, coeff_egf, mul_comm]
 
 /-- The series `exp X + exp (-X)`, twice the hyperbolic cosine, is the exponential generating
 function of `2, 0, 2, 0, …`. -/
