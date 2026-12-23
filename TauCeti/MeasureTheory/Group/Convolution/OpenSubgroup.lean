@@ -129,7 +129,7 @@ variable {G E 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G
   [MeasurableSpace G] [BorelSpace G] {μ : Measure G} [μ.IsMulLeftInvariant]
   [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
   [NormedAddCommGroup E] [NormedSpace ℝ E] {p : ℝ≥0∞} [Fact (1 ≤ p)] {hp : p ≠ ∞}
-  [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+  [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
 
 /-- **Open-subgroup reduction of `Lp.convolutionL` for arbitrary `f ∈ Lᵖ(G, μ)`.** When the `L¹`
 kernel comes from an open subgroup `H` via `extendByZeroComapₗᵢ`, restricting `h ⋆_G f` to `H`

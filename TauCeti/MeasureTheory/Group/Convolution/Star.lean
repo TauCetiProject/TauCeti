@@ -58,7 +58,7 @@ for `h ∈ L¹(G, μ; 𝕜)` and `f ∈ Lᵖ(G, μ; E)` (`1 ≤ p < ∞`). -/
 theorem star_convolutionL [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ]
     [μ.InnerRegularCompactLTTop] {p : ℝ≥0∞} [Fact (1 ≤ p)] {hp : p ≠ ∞}
     [NontriviallyNormedField 𝕜] [StarAddMonoid 𝕜] [NormedStarGroup 𝕜]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
     [StarAddMonoid E] [NormedStarGroup E] [StarModule ℝ E] [StarModule 𝕜 E]
     (h : Lp 𝕜 1 μ) (f : Lp E p μ) :
     star (convolutionL μ p hp h f) = convolutionL μ p hp (star h) (star f) := by
@@ -123,7 +123,8 @@ variable {G E 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G
   [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E]
   [SMulCommClass ℝ 𝕜 E] {hp : p ≠ ∞}
 
-omit [LocallyCompactSpace G] [NormedAlgebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 E] in
+omit [LocallyCompactSpace G] [NormedAlgebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 E]
+  [SMulCommClass ℝ 𝕜 E] in
 /-- Transporting along an equality of measures commutes with `Lp.convolutionL`. -/
 theorem castLpₗᵢ_convolutionL {μ' ν' : Measure G} [μ'.IsMulLeftInvariant]
     [IsLocallyFiniteMeasure μ'] [μ'.InnerRegularCompactLTTop] [ν'.IsMulLeftInvariant]
