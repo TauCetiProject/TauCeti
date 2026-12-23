@@ -149,68 +149,53 @@ theorem symm (h : IsStarPair c c') : IsStarPair c' c where
 
 /-! ### The strings of the second crystal -/
 
-/-- `x = (fᵢ')ⁿ x₀` and `εᵢ'(x₀) = 0`. -/
-private inductive IsString (c' : KashiwaraCrystal D B) (i : ι) : ℕ → B → B → Prop
-  | zero {x : B} (hx : c'.ε i x = 0) : IsString c' i 0 x x
-  | succ {n : ℕ} {x₀ x y : B} (hx : IsString c' i n x₀ x) (hy : c'.f i x = some y) :
-    IsString c' i (n + 1) x₀ y
+/-- `εᵢ'(x₀) = 0` and `x = (fᵢ')ⁿ x₀`. -/
+private def IsString (c' : KashiwaraCrystal D B) (i : ι) (n : ℕ) (x₀ x : B) : Prop :=
+  c'.ε i x₀ = 0 ∧ Option.iterate (c'.f i) n x₀ = some x
 
-private theorem IsString.of_iterate_f {i : ι} {n : ℕ} {x₀ x : B} (hx₀ : c'.ε i x₀ = 0)
-    (hx : Option.iterate (c'.f i) n x₀ = some x) : IsString c' i n x₀ x := by
-  induction n generalizing x with
-  | zero =>
-    obtain rfl := Option.some_injective _ ((Option.iterate_zero _ _).symm.trans hx)
-    exact .zero hx₀
-  | succ n ih =>
-    rw [Option.iterate_succ'] at hx
-    obtain ⟨y, hy, hyx⟩ := Option.bind_eq_some_iff.1 hx
-    exact (ih hy).succ hyx
+namespace IsString
 
-private theorem IsString.ε_eq {i : ι} {n : ℕ} {x₀ x : B} (hs : IsString c' i n x₀ x) :
-    c'.ε i x = ((n : ℤ) : WithBot ℤ) := by
-  induction hs with
-  | zero hx => simpa using hx
-  | succ _ hy ih => rw [c'.ε_of_f_eq_some hy, ih]; norm_cast
+variable {i : ι} {n m : ℕ} {x₀ y₀ x y : B}
 
-private theorem IsString.ε_zero {i : ι} {n : ℕ} {x₀ x : B} (hs : IsString c' i n x₀ x) :
-    c'.ε i x₀ = 0 := by
-  induction hs with
-  | zero hx => exact hx
-  | succ _ _ ih => exact ih
+private theorem zero_iff : IsString c' i 0 x₀ x ↔ c'.ε i x₀ = 0 ∧ x₀ = x := by
+  simp [IsString]
 
-private theorem IsString.wt_eq {i : ι} {n : ℕ} {x₀ x : B} (hs : IsString c' i n x₀ x) :
-    c'.wt x = c'.wt x₀ - n • D.root i := by
-  induction hs with
-  | zero => simp
-  | succ _ hy ih => rw [c'.wt_of_f_eq_some hy, ih, succ_nsmul, sub_sub]
+private theorem succ_iff :
+    IsString c' i (n + 1) x₀ y ↔ ∃ x, IsString c' i n x₀ x ∧ c'.f i x = some y := by
+  simp [IsString, Option.iterate_succ', Option.bind_eq_some_iff, and_assoc]
 
-private theorem IsString.φ_eq {i : ι} {n : ℕ} {x₀ x : B} (hs : IsString c' i n x₀ x) :
+private theorem zero (hx : c'.ε i x = 0) : IsString c' i 0 x x := zero_iff.2 ⟨hx, rfl⟩
+
+private theorem succ (hs : IsString c' i n x₀ x) (hy : c'.f i x = some y) :
+    IsString c' i (n + 1) x₀ y := succ_iff.2 ⟨x, hs, hy⟩
+
+private theorem ε_eq (hs : IsString c' i n x₀ x) : c'.ε i x = ((n : ℤ) : WithBot ℤ) :=
+  mod_cast c'.ε_of_iterate_f_eq_some_of_ε_eq_zero hs.2 hs.1
+
+private theorem wt_eq (hs : IsString c' i n x₀ x) : c'.wt x = c'.wt x₀ - n • D.root i := by
+  rw [sub_eq_add_neg, ← smul_neg]
+  exact Option.eq_add_nsmul_of_iterate_eq_some
+    (fun _ _ h => (c'.wt_of_f_eq_some h).trans (sub_eq_add_neg _ _)) hs.2
+
+private theorem φ_eq (hs : IsString c' i n x₀ x) :
     c'.φ i x = ((D.pairing (c'.wt x₀) (D.coroot i) - n : ℤ) : WithBot ℤ) := by
   have hwt : D.pairing (c'.wt x) (D.coroot i) = D.pairing (c'.wt x₀) (D.coroot i) - n * 2 := by
     simp [hs.wt_eq, D.pairing_root_coroot_self]
   rw [c'.φ_eq_ε_add, hs.ε_eq, hwt, ← WithBot.coe_add, WithBot.coe_inj]
   ring
 
-private theorem IsString.iterate_e {i : ι} {n : ℕ} {x₀ x : B} (hs : IsString c' i n x₀ x) :
-    Option.iterate (c'.e i) n x = some x₀ := by
-  induction hs with
-  | zero => simp
-  | succ _ hy ih => rw [Option.iterate_succ, c'.f_eq_some_iff.1 hy, Option.bind_some, ih]
+private theorem iterate_e (hs : IsString c' i n x₀ x) : Option.iterate (c'.e i) n x = some x₀ :=
+  c'.iterate_e_eq_some_iff.2 hs.2
 
-private theorem IsString.unique {i : ι} {n m : ℕ} {x₀ y₀ x : B} (hs : IsString c' i n x₀ x)
-    (hs' : IsString c' i m y₀ x) : n = m ∧ x₀ = y₀ := by
+private theorem unique (hs : IsString c' i n x₀ x) (hs' : IsString c' i m y₀ x) :
+    n = m ∧ x₀ = y₀ := by
   obtain rfl : n = m := by exact_mod_cast hs.ε_eq.symm.trans hs'.ε_eq
   exact ⟨rfl, Option.some_injective _ (hs.iterate_e.symm.trans hs'.iterate_e)⟩
 
-private theorem IsString.right_unique {i : ι} {n : ℕ} {x₀ x y : B} (hs : IsString c' i n x₀ x)
-    (hs' : IsString c' i n x₀ y) : x = y := by
-  induction hs generalizing y with
-  | zero => cases hs'; rfl
-  | succ _ hy ih =>
-    cases hs' with
-    | succ hx' hy' =>
-      obtain rfl := ih hx'
-      exact Option.some_injective _ (hy.symm.trans hy')
+private theorem right_unique (hs : IsString c' i n x₀ x) (hs' : IsString c' i n x₀ y) : x = y :=
+  Option.some_injective _ (hs.2.symm.trans hs'.2)
+
+end IsString
 
 section String
 
@@ -221,56 +206,60 @@ include h
 private theorem exists_ε_eq (i : ι) (x : B) : ∃ n : ℕ, c.ε i x = ((n : ℤ) : WithBot ℤ) :=
   ⟨_, (WithBot.coe_toNat_unbotD (h.zero_le_ε i x)).symm⟩
 
+/-- `eⱼ` vanishes where `εⱼ` does. -/
+private theorem e_eq_none (hx : c.ε j x = 0) : c.e j x = none := by
+  refine Option.eq_none_iff_forall_ne_some.2 fun y hy => ?_
+  have h1 := c.ε_of_e_eq_some hy
+  obtain ⟨n, hn⟩ := h.exists_ε_eq j y
+  rw [hn, hx] at h1
+  norm_cast at h1
+
+/-- `εⱼ` measures the length of the `eⱼ`-strings. -/
+private theorem isSome_iterate_e_iff (j : ι) (n : ℕ) (x : B) :
+    (Option.iterate (c.e j) n x).isSome ↔ (n : WithBot ℤ) ≤ c.ε j x :=
+  (Option.isSome_iterate_iff_forall c.ε_of_e_eq_some).2
+    (fun x => ⟨h.zero_le_ε j x, h.ε_eq_zero, h.e_eq_none⟩) n x
+
 /-- Every element lies on a string. -/
 private theorem exists_isString (i : ι) (x : B) : ∃ n x₀, IsString c' i n x₀ x := by
   obtain ⟨n, hn⟩ := h.symm.exists_ε_eq i x
-  induction n generalizing x with
-  | zero => exact ⟨0, x, .zero hn⟩
-  | succ n ih =>
-    cases he : c'.e i x with
-    | none =>
-      have := hn.symm.trans (h.ε_eq_zero' he)
-      norm_cast at this
-    | some y =>
-      have hy : c'.ε i y = ((n : ℤ) : WithBot ℤ) := by
-        have h1 := c'.ε_of_e_eq_some he
-        rw [hn] at h1
-        obtain ⟨m, hm⟩ := h.symm.exists_ε_eq i y
-        rw [hm] at h1 ⊢
-        norm_cast at h1 ⊢
-        omega
-      obtain ⟨m, x₀, hs⟩ := ih y hy
-      exact ⟨m + 1, x₀, hs.succ (c'.f_eq_some_iff.2 he)⟩
+  obtain ⟨x₀, hx₀⟩ := Option.isSome_iff_exists.1 ((h.symm.isSome_iterate_e_iff i n x).2 hn.ge)
+  have hx := c'.iterate_e_eq_some_iff.1 hx₀
+  refine ⟨n, x₀, ?_, hx⟩
+  obtain ⟨m, hm⟩ := h.symm.exists_ε_eq i x₀
+  have h1 := c'.ε_of_iterate_f_eq_some hx
+  rw [hn, hm] at h1
+  rw [hm]
+  norm_cast at h1 ⊢
+  omega
 
 /-- Every string is infinite. -/
 private theorem exists_isString_of_ε_eq_zero (hx : c'.ε i x₀ = 0) (n : ℕ) :
-    ∃ x, IsString c' i n x₀ x := by
-  induction n with
-  | zero => exact ⟨x₀, .zero hx⟩
-  | succ n ih =>
-    obtain ⟨x, hs⟩ := ih
-    obtain ⟨y, hy⟩ := Option.ne_none_iff_exists'.1 (h.f_ne_none' i x)
-    exact ⟨y, hs.succ hy⟩
+    ∃ x, IsString c' i n x₀ x :=
+  (Option.isSome_iff_exists.1 (Option.isSome_iterate
+    (fun x => Option.isSome_iff_ne_none.2 (h.f_ne_none' i x)) n x₀)).imp fun _ h => ⟨hx, h⟩
 
 /-- `εᵢ((fᵢ')ⁿ x₀) = max(εᵢ(x₀), n - ⟨wt x₀, hᵢ⟩)`. -/
 private theorem ε_eq_max (hs : IsString c' i n x₀ x) {a : ℕ}
     (ha : c.ε i x₀ = ((a : ℤ) : WithBot ℤ)) :
     c.ε i x = ((max (a : ℤ) (n - D.pairing (c'.wt x₀) (D.coroot i)) : ℤ) : WithBot ℤ) := by
-  induction hs with
-  | @zero x hx =>
-    have h0 := h.zero_le_add i x
+  induction n generalizing x with
+  | zero =>
+    obtain ⟨hx, rfl⟩ := IsString.zero_iff.1 hs
+    have h0 := h.zero_le_add i x₀
     rw [ha, (IsString.zero hx).φ_eq] at h0
     rw [ha]
     norm_cast at h0 ⊢
     omega
-  | @succ n z x y hs hy ih =>
-    have hx := ih ha
+  | succ n ih =>
+    obtain ⟨y, hs, hy⟩ := IsString.succ_iff.1 hs
+    have hx := ih hs
     have hφ := hs.φ_eq
-    rcases lt_or_ge ((n : ℤ) - D.pairing (c'.wt z) (D.coroot i)) (a : ℤ) with hlt | hle
+    rcases lt_or_ge ((n : ℤ) - D.pairing (c'.wt x₀) (D.coroot i)) (a : ℤ) with hlt | hle
     · rw [h.ε_of_one_le (by rw [hx, hφ]; norm_cast; omega) hy, hx]
       norm_cast
       omega
-    · have hf := h.f_eq (i := i) (x := x) (by rw [hx, hφ]; norm_cast; omega)
+    · have hf := h.f_eq (i := i) (x := y) (by rw [hx, hφ]; norm_cast; omega)
       rw [c.ε_of_f_eq_some (hf.trans hy), hx]
       norm_cast
       omega
@@ -288,16 +277,18 @@ private theorem add_eq_max (hs : IsString c' i n x₀ x) {a : ℕ}
 private theorem isString_f_of_lt (hs : IsString c' i n x₀ x) {a : ℕ}
     (ha : c.ε i x₀ = ((a : ℤ) : WithBot ℤ)) (hn : (n : ℤ) < a + D.pairing (c'.wt x₀) (D.coroot i))
     (hy : c.f i x = some y) : ∃ y₀, c.f i x₀ = some y₀ ∧ IsString c' i n y₀ y := by
-  induction hs generalizing y with
-  | zero hx =>
+  induction n generalizing x y with
+  | zero =>
+    obtain ⟨hx, rfl⟩ := IsString.zero_iff.1 hs
     refine ⟨y, hy, .zero ?_⟩
     rw [h.ε_of_one_le' ?_ hy, hx]
     rw [h.add_eq_max (.zero hx) ha]
     norm_cast
     omega
-  | @succ n x₀ x' x hs hx ih =>
+  | succ n ih =>
+    obtain ⟨x', hs, hx⟩ := IsString.succ_iff.1 hs
     obtain ⟨z, hz⟩ := Option.ne_none_iff_exists'.1 (h.f_ne_none i x')
-    obtain ⟨y₀, hy₀, hs'⟩ := ih ha (by push_cast at hn; omega) hz
+    obtain ⟨y₀, hy₀, hs'⟩ := ih hs (by push_cast at hn; omega) hz
     have hcomm := h.f_comm (i := i) (x := x') (by
       rw [h.add_eq_max hs ha]
       have h2 : (2 : ℤ) ≤ a + D.pairing (c'.wt x₀) (D.coroot i) - n := by push_cast at hn; omega
@@ -317,28 +308,22 @@ private theorem isString_f_of_le (hs : IsString c' i n x₀ x) {a : ℕ}
 /-- `fⱼ` acts on the start of the string if `j ≠ i`. -/
 private theorem isString_f_of_ne (hij : i ≠ j) (hs : IsString c' i n x₀ x)
     (hy : c.f j x = some y) : ∃ y₀, c.f j x₀ = some y₀ ∧ IsString c' i n y₀ y := by
-  induction hs generalizing y with
-  | zero hx => exact ⟨y, hy, .zero ((h.ε_of_ne' hij hy).trans hx)⟩
-  | @succ n _ x' x _ hx ih =>
+  induction n generalizing x y with
+  | zero =>
+    obtain ⟨hx, rfl⟩ := IsString.zero_iff.1 hs
+    exact ⟨y, hy, .zero ((h.ε_of_ne' hij hy).trans hx)⟩
+  | succ n ih =>
+    obtain ⟨x', hs, hx⟩ := IsString.succ_iff.1 hs
     obtain ⟨z, hz⟩ := Option.ne_none_iff_exists'.1 (h.f_ne_none j x')
-    obtain ⟨y₀, hy₀, hs'⟩ := ih hz
+    obtain ⟨y₀, hy₀, hs'⟩ := ih hs hz
     have hcomm := h.f_comm_of_ne hij x'
     rw [hx, hz, Option.bind_some, Option.bind_some, hy] at hcomm
     exact ⟨y₀, hy₀, hs'.succ hcomm.symm⟩
 
 /-- `εⱼ` is constant on the string if `j ≠ i`. -/
 private theorem ε_eq_of_ne (hij : j ≠ i) (hs : IsString c' i n x₀ x) : c.ε j x = c.ε j x₀ := by
-  induction hs with
-  | zero => rfl
-  | succ _ hy ih => rw [h.ε_of_ne hij hy, ih]
-
-/-- `eⱼ` vanishes where `εⱼ` does. -/
-private theorem e_eq_none (hx : c.ε j x = 0) : c.e j x = none := by
-  refine Option.eq_none_iff_forall_ne_some.2 fun y hy => ?_
-  have h1 := c.ε_of_e_eq_some hy
-  obtain ⟨n, hn⟩ := h.exists_ε_eq j y
-  rw [hn, hx] at h1
-  norm_cast at h1
+  simpa using Option.eq_add_nsmul_of_iterate_eq_some (s := c.ε j) (d := 0)
+    (fun _ _ hy => by rw [h.ε_of_ne hij hy, add_zero]) hs.2
 
 variable [DecidableEq ι]
 
@@ -435,7 +420,7 @@ theorem embedding_apply {n : ℕ} {x : B} (hn : c'.ε i x = ((n : ℤ) : WithBot
 theorem embedding_apply_of_iterate_f_eq_some {n : ℕ} {x₀ x : B} (hx₀ : c'.ε i x₀ = 0)
     (hx : Option.iterate (c'.f i) n x₀ = some x) :
     h.embedding i x = some (x₀, -(n : ℤ)) :=
-  h.embedding_apply_of_isString i (.of_iterate_f hx₀ hx)
+  h.embedding_apply_of_isString i ⟨hx₀, hx⟩
 
 /-- `Ψᵢ(b) = b ⊗ bᵢ(0)` if `εᵢ'(b) = 0`. -/
 theorem embedding_apply_of_ε_eq_zero {x : B} (hx : c'.ε i x = 0) :
@@ -484,7 +469,7 @@ theorem exists_embedding_eq_some_iff {y : B} {m : ℤ} :
     obtain ⟨n, x₀, hs⟩ := h.exists_isString i x
     rw [h.embedding_apply_of_isString i hs] at hx
     obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 (Option.some_injective _ hx)
-    exact ⟨hs.ε_zero, by simp⟩
+    exact ⟨hs.1, by simp⟩
   · rintro ⟨hy, hm⟩
     obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (neg_nonneg.2 hm)
     obtain ⟨x, hs⟩ := h.exists_isString_of_ε_eq_zero hy n
@@ -508,17 +493,9 @@ theorem eq_embedding {u : B}
     {ψ : Hom c (c.tensor (elementary D i))}
     (hψ : ∀ j x, (c.f j x).bind ψ = (ψ x).bind ((c.tensor (elementary D i)).f j))
     (hψu : ψ u = some (u, 0)) :
-    ψ = h.embedding i := by
-  refine Hom.ext fun x => ?_
-  induction hgen x with
-  | refl =>
-    rw [hψu, h.embedding_apply_of_ε_eq_zero i (h.ε_eq_zero_of_forall_reflTransGen' i hgen)]
-  | @tail y z _ hy ih =>
-    obtain ⟨j, hj⟩ := hy
-    have h1 := hψ j y
-    have h2 := (h.isStrict_embedding i).map_f j y
-    rw [hj, Option.bind_some] at h1 h2
-    rw [h1, h2, ih]
+    ψ = h.embedding i :=
+  Hom.ext fun x => Hom.apply_eq_of_reflTransGen hψ (h.isStrict_embedding i).map_f (hgen x) <|
+    hψu.trans (h.embedding_apply_of_ε_eq_zero i (h.ε_eq_zero_of_forall_reflTransGen' i hgen)).symm
 
 end IsStarPair
 

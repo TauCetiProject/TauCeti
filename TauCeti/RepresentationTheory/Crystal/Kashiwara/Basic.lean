@@ -53,6 +53,7 @@ determined by `wt`, `eᵢ` and `εᵢ`.
 * `TauCeti.KashiwaraCrystal.wt_of_f_eq_some`, `TauCeti.KashiwaraCrystal.ε_of_f_eq_some`,
   `TauCeti.KashiwaraCrystal.φ_of_e_eq_some`, `TauCeti.KashiwaraCrystal.φ_of_f_eq_some`: the
   shifts of weights and string functions along the root operators.
+* `TauCeti.KashiwaraCrystal.iterate_e_eq_some_iff`: `eᵢⁿ` and `fᵢⁿ` are partial inverses.
 * `TauCeti.KashiwaraCrystal.ε_of_iterate_f_eq_some`,
   `TauCeti.KashiwaraCrystal.ε_of_iterate_f_eq_some_of_ε_eq_zero`: the string function `εᵢ` along
   `fᵢⁿ`.
@@ -178,15 +179,15 @@ theorem ext {c d : KashiwaraCrystal D B} (hwt : c.wt = d.wt) (he : c.e = d.e) (h
   cases c; cases d
   simp_all
 
+/-- Powers of `eᵢ` and `fᵢ` are partial inverses. -/
+theorem iterate_e_eq_some_iff {n : ℕ} {x y : B} :
+    Option.iterate (c.e i) n x = some y ↔ Option.iterate (c.f i) n y = some x :=
+  Option.iterate_eq_some_iff_iterate_eq_some fun _ _ => c.e_eq_some_iff
+
 /-- If `fᵢⁿ x = y` then `εᵢ y = εᵢ x + n`. -/
 theorem ε_of_iterate_f_eq_some {n : ℕ} {x y : B} (h : Option.iterate (c.f i) n x = some y) :
     c.ε i y = c.ε i x + (n : WithBot ℤ) := by
-  induction n generalizing y with
-  | zero => simp_all
-  | succ n ih =>
-    rw [Option.iterate_succ', Option.bind_eq_some_iff] at h
-    obtain ⟨z, hz, hy⟩ := h
-    rw [c.ε_of_f_eq_some hy, ih hz, Nat.cast_add_one, add_assoc]
+  rw [Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => c.ε_of_f_eq_some) h, nsmul_one]
 
 /-- If `fᵢⁿ x = y` and `εᵢ x = 0`, then `εᵢ y = n`. -/
 theorem ε_of_iterate_f_eq_some_of_ε_eq_zero {n : ℕ} {x y : B}
