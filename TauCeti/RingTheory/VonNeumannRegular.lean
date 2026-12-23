@@ -30,7 +30,8 @@ for left modules. In particular, regularity is preserved by reversing
 multiplication, and regular rings have zero Jacobson radical. Over a regular
 ring, every finitely generated submodule of a projective module is a direct summand
 (`Submodule.FG.exists_isCompl`), and hence projective (`Submodule.FG.projective`);
-both are deduced from the statement for modules over `SingleObj Aᵐᵒᵖ`.
+both are deduced from the statement for modules over `SingleObj Aᵐᵒᵖ`, after factoring the
+inclusion through a finite free module in the universe of the ring.
 
 See T. Y. Lam, *A First Course in Noncommutative Rings*, §4, (4.23)–(4.24), and
 R. Wisbauer, *Foundations of Module and Ring Theory*, Gordon and Breach, 1991, 37.4, p. 315,
@@ -44,7 +45,7 @@ public section
 
 open CategoryTheory
 
-universe u
+universe v u
 
 namespace TauCeti
 
@@ -148,26 +149,63 @@ theorem _root_.Ideal.exists_isIdempotentElem_span_singleton_eq_of_fg {A : Type*}
 
 section Projective
 
-variable {A : Type u} [Ring A] [IsVonNeumannRegularRing A] {P : Type u} [AddCommGroup P]
-  [Module A P] [Module.Projective A P] {N : Submodule A P}
+variable {A : Type u} [Ring A] [IsVonNeumannRegularRing A]
 
 /-- Over a von Neumann regular ring, the inclusion of a finitely generated submodule of a
-projective module has a linear retraction. -/
-private theorem exists_comp_subtype_eq_id (hN : N.FG) :
+projective module in the universe of the ring has a linear retraction. -/
+private theorem exists_comp_subtype_eq_id_aux {P : Type u} [AddCommGroup P] [Module A P]
+    [Module.Projective A P] {N : Submodule A P} (hN : N.FG) :
     ∃ r : P →ₗ[A] N, r ∘ₗ N.subtype = LinearMap.id := by
   have := (isVonNeumannRegularCategory_singleObj_mulOpposite_iff A).mpr ‹_›
   have : Module.Finite A N := Module.Finite.iff_fg.mpr hN
   let E := moduleCatEquivModCat.{u} A
   let i : ModuleCat.of A N ⟶ ModuleCat.of A P := ModuleCat.ofHom N.subtype
-  have : Mono i := (ModuleCat.mono_iff_injective i).mpr N.injective_subtype
-  have : Projective (E.functor.obj (ModuleCat.of A P)) :=
-    (E.map_projective_iff _).mpr ((IsProjective.iff_projective P).mp ‹_›)
-  have := ModCat.isSplitMono_of_isFinitelyGeneratedFunctor (E.functor.map i)
+  have : Mono i := ModuleCat.mono_as_hom'_subtype (X := ModuleCat.of A P) N
+  have := Module.projective_iff_projective_singleObj.mp ‹Module.Projective A P›
+  have hs := ModCat.isSplitMono_of_isFinitelyGeneratedFunctor (E.functor.map i)
     ((ModuleCat.isFinitelyGeneratedFunctor_moduleCatEquivModCat_iff _).mpr ‹_›)
-  refine ⟨(E.functor.preimage (retraction (E.functor.map i))).hom, ?_⟩
-  have : i ≫ E.functor.preimage (retraction (E.functor.map i)) = 𝟙 _ :=
-    E.functor.map_injective (by simp)
-  exact congrArg ModuleCat.Hom.hom this
+  have : IsSplitMono i := (E.functor.isSplitMono_iff i).mp hs
+  exact ⟨(retraction i).hom, congrArg ModuleCat.Hom.hom (IsSplitMono.id i)⟩
+
+/-- Over a von Neumann regular ring, the inclusion of a finitely generated submodule of a
+projective module has a linear retraction. The inclusion factors, by maps fixing the submodule,
+through a finite free module `Fin n → A` in the universe of the ring. -/
+private theorem exists_comp_subtype_eq_id {P : Type v} [AddCommGroup P] [Module A P]
+    [Module.Projective A P] {N : Submodule A P} (hN : N.FG) :
+    ∃ r : P →ₗ[A] N, r ∘ₗ N.subtype = LinearMap.id := by
+  classical
+  -- `P` is a retract of `P →₀ A`, and `N` lands in the part supported on a finite set `T`.
+  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective A P›
+  obtain ⟨S, rfl⟩ := id hN
+  let T := S.biUnion fun x ↦ (s x).support
+  have hT : Submodule.span A S ≤ (Finsupp.supported A A (T : Set P)).comap s :=
+    Submodule.span_le.mpr fun y hy ↦ (Finsupp.mem_supported A (s y)).mpr
+      (Finset.coe_subset.mpr (Finset.subset_biUnion_of_mem (fun x ↦ (s x).support) hy))
+  let e := T.equivFin
+  let σ : P →ₗ[A] Fin T.card → A :=
+    LinearMap.pi fun i ↦ FunLike.evalLinearMap A (P →₀ A) (e.symm i : P) ∘ₗ s
+  let τ : (Fin T.card → A) →ₗ[A] P := Fintype.linearCombination A fun i ↦ (e.symm i : P)
+  have hστ (x : P) (hx : x ∈ Submodule.span A S) : τ (σ x) = x := by
+    calc τ (σ x) = ∑ t : T, s x t • (t : P) := by
+          simpa [τ, σ, Fintype.linearCombination_apply] using
+            e.symm.sum_comp fun t : T ↦ s x t • (t : P)
+      _ = Finsupp.linearCombination A id (s x) := by
+          rw [Finset.sum_coe_sort T fun t ↦ s x t • t, Finsupp.linearCombination_apply,
+            Finsupp.sum_of_support_subset _ (Finset.coe_subset.mp ((Finsupp.mem_supported A _).mp
+              (hT hx))) _ (by simp)]
+          rfl
+      _ = x := LinearMap.congr_fun hs x
+  -- Split `N` off `Fin n → A` and carry the retraction back along `σ` and `τ`.
+  obtain ⟨ρ, hρ⟩ := exists_comp_subtype_eq_id_aux (hN.map σ)
+  have hτ : ∀ y ∈ (Submodule.span A S).map σ, τ y ∈ Submodule.span A S := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact (hστ x hx).symm ▸ hx
+  refine ⟨τ.restrict hτ ∘ₗ ρ ∘ₗ σ, LinearMap.ext fun x ↦ Subtype.ext ?_⟩
+  have := LinearMap.congr_fun hρ ⟨σ x, Submodule.mem_map_of_mem x.property⟩
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.id_apply] at this
+  simp [LinearMap.restrict_apply, this, hστ x x.property]
+
+variable {P : Type v} [AddCommGroup P] [Module A P] [Module.Projective A P] {N : Submodule A P}
 
 /-- **Finitely generated submodules of projective modules are direct summands** over a von
 Neumann regular ring. -/

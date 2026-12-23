@@ -10,10 +10,9 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 public import TauCeti.CategoryTheory.Preadditive.VonNeumannRegular
 
 import Mathlib.CategoryTheory.Abelian.Exact
-import TauCeti.CategoryTheory.IrreducibleMorphism
-import TauCeti.CategoryTheory.Limits.Shapes.Products
-import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
+import TauCeti.CategoryTheory.Preadditive.ModCat.Projective.Basic
 import TauCeti.CategoryTheory.Projective.Images
 
 /-!
@@ -29,11 +28,11 @@ ideals of `End X` (`TauCeti.ModCat.yonedaSubmoduleOrderIso`).
 Over an essentially small category, regularity is also equivalent to every finitely generated
 submodule of a projective module being a direct summand
 (`TauCeti.ModCat.isVonNeumannRegularCategory_iff_forall_isSplitMono`). For the forward direction
-(`TauCeti.ModCat.isSplitMono_of_isFinitelyGeneratedFunctor`), a projective module is a retract of
-a free module, a finitely generated submodule lies in a finite free summand `F`, and the quotient
-of `F` by it is finitely presented, hence projective. This is the finite step in Kaplansky's
-theorem that countably generated submodules of projective modules over a regular ring are
-projective.
+(`TauCeti.ModCat.isSplitMono_of_isFinitelyGeneratedFunctor`), the inclusion of a finitely
+generated submodule of a projective module factors through a finite free module `F` by maps
+fixing the submodule, and the quotient of `F` by it is finitely presented, hence projective. This
+is the finite step in Kaplansky's theorem that countably generated submodules of projective
+modules over a regular ring are projective.
 
 See D. Simson, *On pure global dimension of locally finitely presented
 Grothendieck categories*, Theorem 1.4 (cf. the proof of Proposition 1.2), and
@@ -151,41 +150,34 @@ section Projective
 
 variable [EssentiallySmall.{v} C]
 
-/-- **Finitely generated submodules of projective modules split** over a von Neumann regular
-category: a monomorphism from a finitely generated module into a projective module is a split
-monomorphism. -/
+/-- **Finitely generated submodules of projective modules split** over an essentially small von
+Neumann regular category: a monomorphism from a finitely generated module into a projective
+module is a split monomorphism. -/
 theorem isSplitMono_of_isFinitelyGeneratedFunctor [IsVonNeumannRegularCategory C]
     {N P : ModCat.{v} C} (i : N ⟶ P) [Mono i] [Projective P]
     (hN : IsFinitelyGeneratedFunctor N.obj) : IsSplitMono i := by
-  -- Embed `P` as a retract of a free module and push `N` into a finite subcoproduct `F`.
-  obtain ⟨_, X, ⟨r⟩⟩ := exists_retract_coproduct_yoneda P
-  obtain ⟨S, g, hg⟩ :=
-    exists_factorization_through_finiteSubcoproduct_of_isFinitelyGeneratedFunctor _ hN (i ≫ r.i)
-  have : Mono g := mono_of_mono_fac hg
-  have := isSplitMono_sigmaMap' (fun j ↦ (yoneda C).obj (X j)) (Subtype.val : S → _)
-    Subtype.val_injective
+  -- Factor `i` through a finite free module `F` by maps fixing `N`.
+  obtain ⟨F, hF, s, r, hr⟩ := exists_finiteFree_factorization_fixing_map_of_projective hN i
+  have : Mono (i ≫ s) := mono_of_mono_fac (show (i ≫ s) ≫ r = i by rw [Category.assoc, hr])
   -- The quotient `F ⧸ N` is finitely presented, hence projective, so `N` splits off `F`.
-  have : Projective (cokernel g) :=
+  have : Projective (ShortComplex.cokernelSequence (i ≫ s)).X₃ :=
     isVonNeumannRegularCategory_iff_finitelyPresented_projective.mp ‹_› _
       (isFinitelyPresentedFunctor_of_isColimit_cokernelCofork (colimit.isColimit _) hN
-        (isFinitelyPresentedFunctor_of_isFiniteFree (isFiniteFree_coproduct_yoneda _)))
-  have hS : (ShortComplex.mk g (cokernel.π g) (cokernel.condition g)).ShortExact :=
-    .mk' (ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel g)) inferInstance
-      inferInstance
-  have := hS.splittingOfProjective.isSplitMono_f
-  have : IsSplitMono (i ≫ r.i) := hg ▸ inferInstance
-  exact isSplitMono_of_isSplitMono_comp i r.i
+        (isFinitelyPresentedFunctor_of_isFiniteFree hF))
+  have : IsSplitMono (i ≫ s) :=
+    (cokernelSequence_shortExact (i ≫ s)).splittingOfProjective.isSplitMono_f
+  exact isSplitMono_of_isSplitMono_comp i s
 
-/-- Over a von Neumann regular category, a finitely generated submodule of a projective module
-is projective. -/
+/-- Over an essentially small von Neumann regular category, a finitely generated submodule of a
+projective module is projective. -/
 theorem projective_of_isFinitelyGeneratedFunctor [IsVonNeumannRegularCategory C]
     {N P : ModCat.{v} C} (i : N ⟶ P) [Mono i] [Projective P]
     (hN : IsFinitelyGeneratedFunctor N.obj) : Projective N :=
   have := isSplitMono_of_isFinitelyGeneratedFunctor i hN
   Retract.projective ⟨i, retraction i, IsSplitMono.id i⟩
 
-/-- A preadditive category is von Neumann regular if and only if every finitely generated
-submodule of a projective module is a direct summand. -/
+/-- An essentially small preadditive category is von Neumann regular if and only if every finitely
+generated submodule of a projective module is a direct summand. -/
 theorem isVonNeumannRegularCategory_iff_forall_isSplitMono :
     IsVonNeumannRegularCategory C ↔
       ∀ ⦃N P : ModCat.{v} C⦄ (i : N ⟶ P) [Mono i] [Projective P],
