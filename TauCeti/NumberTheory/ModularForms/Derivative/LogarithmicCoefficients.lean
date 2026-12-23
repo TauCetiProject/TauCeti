@@ -594,16 +594,6 @@ private theorem hasSum_shiftedE2ModeTerm_fiber (w : ℕ)
     HasSum.congr_fun (hasSum_E2_shiftedFiber w A n₀ n a hw ha z) fun p ↦ by
       rw [p.property]
 
-private theorem hasSum_E2_coefficients_of_shifted (w : ℕ)
-    (A : Matrix ι ι ℂ) (n₀ : ℤ) (a : ℤ → Coeff ι)
-    (hw : 0 < w) (ha : ∀ j < n₀, a j = 0) (z : ℂ) {v : Coeff ι}
-    (hE : HasSum ((fun p : ℕ × ℤ ↦ (if p.1 = 0 then 1 else -24 * sigma 1 p.1 : ℂ) •
-      logarithmicMode w A (p.2 + (w * p.1 : ℕ)) (a p.2) z)) v) :
-    HasSum (e2CoefficientMode w A n₀ a z) v := by
-  refine HasSum.congr_fun
-    (hE.tsum_fiberwise fun p : ℕ × ℤ ↦ p.2 + (w * p.1 : ℕ)) fun n ↦ ?_
-  exact (hasSum_shiftedE2ModeTerm_fiber w A n₀ n a hw ha z).tsum_eq.symm
-
 /-- The native componentwise Serre derivative has the Laurent expansion with the exact
 `serreCoefficient` coefficient family. -/
 theorem hasSum_serreCoefficient_logarithmicMode
@@ -619,7 +609,11 @@ theorem hasSum_serreCoefficient_logarithmicMode
     hu.of_norm_bounded fun n ↦ hbound n z hz
   have hD := hasSum_normalizedDeriv_logarithmicSeries hU w A a u hu hbound hz
   have hE := hasSum_E2_smul_logarithmicSeries z w A a hw.ne' hm
-  have hEc := hasSum_E2_coefficients_of_shifted w A n₀ a hw ha (z : ℂ) hE
+  have hEc : HasSum (e2CoefficientMode w A n₀ a (z : ℂ))
+      (EisensteinSeries.E2 z • logarithmicSeries w A a (z : ℂ)) := by
+    refine HasSum.congr_fun
+      (hE.tsum_fiberwise fun p : ℕ × ℤ ↦ p.2 + (w * p.1 : ℕ)) fun n ↦ ?_
+    exact (hasSum_shiftedE2ModeTerm_fiber w A n₀ n a hw ha (z : ℂ)).tsum_eq.symm
   have hCoeff := hD.add (hEc.const_smul (-(k : ℂ) / 12))
   have hCoeff' : HasSum
       (fun n : ℤ ↦ logarithmicMode w A n (serreCoefficient w A k n₀ n a) (z : ℂ))

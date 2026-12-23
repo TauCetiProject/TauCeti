@@ -47,12 +47,15 @@ theorem componentwiseSerreDerivative_add (k : ℂ) (F G : UpperHalfPlane → ι 
   ext z i
   exact congrFun (Derivative.serreDerivative_add k (hF i) (hG i)) z
 
-/-- Constant complex scaling commutes with componentwise Serre differentiation. -/
-theorem componentwiseSerreDerivative_smul (k c : ℂ) (F : UpperHalfPlane → ι → ℂ)
-    (hF : ∀ i, MDiff fun z ↦ F z i) :
+/-- Constant complex scaling commutes with componentwise Serre differentiation,
+without a holomorphy assumption. -/
+theorem componentwiseSerreDerivative_smul (k c : ℂ) (F : UpperHalfPlane → ι → ℂ) :
     componentwiseSerreDerivative k (c • F) = c • componentwiseSerreDerivative k F := by
   ext z i
-  exact congrFun (Derivative.serreDerivative_smul k c (hF i)) z
+  simp only [componentwiseSerreDerivative_apply, Derivative.serreDerivative_apply,
+    Derivative.normalizedDerivOfComplex, Pi.smul_apply, smul_eq_mul, Function.comp_def]
+  rw [deriv_const_mul_field]
+  ring
 
 /-- The scalar-vector product obeys the Serre Leibniz rule with additive weights. -/
 theorem componentwiseSerreDerivative_mul (k₁ k₂ : ℂ) (f : UpperHalfPlane → ℂ)
@@ -82,36 +85,20 @@ private theorem closedBall_one_subset_upperHalfPlane {z : UpperHalfPlane} (hz : 
   rw [Set.mem_ofPred_eq]
   linarith [habs.1]
 
-private theorem norm_comp_ofComplex_le_exp_on_sphere {f : UpperHalfPlane → ℂ}
-    {r B C : ℝ}
-    (hA : ∀ z : UpperHalfPlane, r ≤ z.im → ‖f z‖ ≤ B * ‖Real.exp (C * z.im)‖)
-    {z : UpperHalfPlane} (hzA : r + 1 ≤ z.im) (hz2 : 1 < z.im)
-    {y : ℂ} (hy : y ∈ Metric.sphere (z : ℂ) 1) :
-    ‖(f ∘ UpperHalfPlane.ofComplex) y‖ ≤ B * Real.exp (C * z.im + |C|) := by
-  have hB : 0 ≤ B := by
-    have hprod : 0 ≤ B * Real.exp (C * z.im) := (norm_nonneg (f z)).trans
-      (by simpa [Real.norm_eq_abs, abs_exp] using hA z (by linarith))
-    exact nonneg_of_mul_nonneg_left hprod (Real.exp_pos _)
-  have hyball := Metric.sphere_subset_closedBall hy
-  have hdelta := abs_im_sub_le_one hyball
-  have habs := abs_le.mp hdelta
-  have hyim_lower : r ≤ y.im := by linarith [habs.1]
-  have hypos : 0 < y.im := by
-    simpa only [Set.mem_ofPred_eq] using closedBall_one_subset_upperHalfPlane hz2 hyball
-  rw [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hypos]
-  have hAy := hA (UpperHalfPlane.ofComplex y) (by
-    simpa [UpperHalfPlane.ofComplex_apply_of_im_pos hypos] using hyim_lower)
-  have hnorm : ‖f (UpperHalfPlane.ofComplex y)‖ ≤ B * Real.exp (C * y.im) := by
-    simpa [Real.norm_eq_abs, abs_exp,
-      UpperHalfPlane.ofComplex_apply_of_im_pos hypos] using hAy
+private theorem norm_le_exp_of_dist_le_one {f : UpperHalfPlane → ℂ} {B C : ℝ}
+    {z y : UpperHalfPlane} (hy : dist (y : ℂ) (z : ℂ) ≤ 1)
+    (hA : ‖f y‖ ≤ B * Real.exp (C * y.im)) :
+    ‖f y‖ ≤ B * Real.exp (C * z.im + |C|) := by
+  have hB : 0 ≤ B := nonneg_of_mul_nonneg_left
+    ((norm_nonneg _).trans hA) (Real.exp_pos _)
+  have hdelta := abs_im_sub_le_one (Metric.mem_closedBall.mpr hy)
   have hCd : C * (y.im - z.im) ≤ |C| := calc
     _ ≤ |C * (y.im - z.im)| := le_abs_self _
     _ = |C| * |y.im - z.im| := abs_mul _ _
-    _ ≤ |C| * 1 := mul_le_mul_of_nonneg_left hdelta (abs_nonneg _)
+    _ ≤ |C| * 1 := mul_le_mul_of_nonneg_left (by simpa using hdelta) (abs_nonneg _)
     _ = |C| := mul_one _
   have hrate : C * y.im ≤ C * z.im + |C| := by linarith
-  simpa [UpperHalfPlane.ofComplex_apply_of_im_pos hypos] using
-    hnorm.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hrate) hB)
+  exact hA.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hrate) hB)
 
 /-- The native normalized derivative preserves each real exponential growth rate.
 
@@ -136,8 +123,18 @@ theorem isBigO_exp_normalizedDerivOfComplex {f : UpperHalfPlane → ℂ} (hf : M
     ((le_max_right _ _).trans hz)
   have hsubset := closedBall_one_subset_upperHalfPlane hz2
   have hcircle (y : ℂ) (hy : y ∈ Metric.sphere (z : ℂ) 1) :
-      ‖(f ∘ UpperHalfPlane.ofComplex) y‖ ≤ B * Real.exp (C * z.im + |C|) :=
-    norm_comp_ofComplex_le_exp_on_sphere hA hzA hz2 hy
+      ‖(f ∘ UpperHalfPlane.ofComplex) y‖ ≤ B * Real.exp (C * z.im + |C|) := by
+    have hyball := Metric.sphere_subset_closedBall hy
+    have hypos : 0 < y.im := by
+      simpa only [Set.mem_ofPred_eq] using hsubset hyball
+    have hdelta := abs_le.mp (abs_im_sub_le_one hyball)
+    have hyA : r ≤ y.im := by linarith [hdelta.1]
+    let Y : UpperHalfPlane := ⟨y, hypos⟩
+    have hAy : ‖f Y‖ ≤ B * Real.exp (C * Y.im) := by
+      simpa [Real.norm_eq_abs, abs_exp] using hA Y (by simpa [Y] using hyA)
+    have hdist : dist (Y : ℂ) (z : ℂ) ≤ 1 := Metric.mem_closedBall.mp hyball
+    simpa [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hypos, Y] using
+      norm_le_exp_of_dist_le_one hdist hAy
   have hderiv := Complex.norm_cderiv_le (z := (z : ℂ)) (f := f ∘ UpperHalfPlane.ofComplex)
     (M := B * Real.exp (C * z.im + |C|)) zero_lt_one hcircle
   rw [Complex.cderiv_eq_deriv isOpen_upperHalfPlaneSet hf zero_lt_one hsubset] at hderiv
