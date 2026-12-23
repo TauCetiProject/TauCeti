@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Kernels
 public import TauCeti.AlgebraicGeometry.Modules.Unit
 public import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Basic
+import TauCeti.Topology.Sheaves.Stalks.Support
 
 /-!
 # Sections vanishing on an open subscheme
@@ -51,10 +52,13 @@ generation gives one power of the ideal.
   quasi-coherent `N`, both are quasi-coherent.
 * `AlgebraicGeometry.Scheme.Modules.supportedKernelι_app_injective` and
   `AlgebraicGeometry.Scheme.Modules.mem_range_supportedKernelι_app_iff`: over any open `W`, the
-  supported kernel is the submodule of sections of `N` vanishing on `j ''ᵁ (j ⁻¹ᵁ W)`.
+  supported kernel is the submodule of sections of `N` vanishing on `j ''ᵁ (j ⁻¹ᵁ W)`;
+  `mem_range_supportedKernelι_app_iff_of_eq` writes that open as any open equal to it.
 * `AlgebraicGeometry.Scheme.Modules.supportedQuotientπ_app_eq_zero_iff`: over any open `W`, a
   section of `N` maps to zero in the supported quotient exactly when it comes from the supported
   kernel.
+* `AlgebraicGeometry.Scheme.Modules.supportedQuotientπ_app_eq_zero_iff_forall_germ_eq_zero`:
+  equivalently, exactly when its germs at the points of `W` in the image of `j` vanish.
 * `AlgebraicGeometry.Scheme.Modules.isIso_restrictFunctor_map_supportedQuotientπ` and
   `AlgebraicGeometry.Scheme.Modules.isIso_pullback_map_supportedQuotientπ`: the projection of `N`
   onto its supported quotient is an isomorphism over `V`, and becomes one after pullback along any
@@ -147,6 +151,11 @@ theorem supportedKernelLift_ι {M : Y.Modules} (f : M ⟶ N)
     (hf : f ≫ (restrictAdjunction j).unit.app N = 0) :
     N.supportedKernelLift j f hf ≫ N.supportedKernelι j = f :=
   kernel.lift_ι _ f hf
+
+/-- The inclusion of the supported kernel is a kernel of the unit `N ⟶ j_* (N|_V)`. -/
+def isLimitSupportedKernelι :
+    IsLimit (KernelFork.ofι (N.supportedKernelι j) (N.supportedKernelι_comp_unit j)) :=
+  KernelFork.IsLimit.ofι' _ _ fun f hf ↦ ⟨N.supportedKernelLift j f hf, by simp⟩
 
 /-- The projection of `N` onto its quotient by the supported kernel along `j`, Mathlib's
 `CategoryTheory.Abelian.coimage.π` of the unit `N ⟶ j_* (N|_V)`. -/
@@ -261,6 +270,14 @@ theorem mem_range_supportedKernelι_app_iff
       (by rwa [sectionsFunctor_map_hom_apply])
     exact ⟨t, (sectionsFunctor_map_hom_apply W (kernel.ι φ) t).symm.trans ht⟩
 
+/-- `mem_range_supportedKernelι_app_iff` with the intersection `j ''ᵁ (j ⁻¹ᵁ W)` of `W` and the
+image of `j` written as any open `W'` equal to it. -/
+theorem mem_range_supportedKernelι_app_iff_of_eq {W W' : Y.Opens}
+    (h : j ''ᵁ (j ⁻¹ᵁ W) = W') (hle : W' ≤ W) (s : Γ(N, W)) :
+    s ∈ Set.range ((N.supportedKernelι j).app W) ↔ N.presheaf.map (homOfLE hle).op s = 0 := by
+  subst h
+  exact N.mem_range_supportedKernelι_app_iff j s
+
 /-- **The kernel of the projection onto the supported quotient.** Over an open `W`, a section of
 `N` maps to zero in the supported quotient exactly when it comes from the supported kernel. -/
 theorem supportedQuotientπ_app_eq_zero_iff {W : Y.Opens} (s : Γ(N, W)) :
@@ -278,6 +295,17 @@ theorem supportedQuotientπ_app_eq_zero_iff {W : Y.Opens} (s : Γ(N, W)) :
       Hom.zero_app]
     -- the zero morphism sends `t` to zero
     rfl
+
+/-- **The kernel of the projection onto the supported quotient, on germs.** Over an open `W`, a
+section of `N` maps to zero in the supported quotient exactly when its germs at the points of `W`
+in the image of `j` vanish. -/
+theorem supportedQuotientπ_app_eq_zero_iff_forall_germ_eq_zero {W : Y.Opens} (s : Γ(N, W)) :
+    (N.supportedQuotientπ j).app W s = 0 ↔
+      ∀ x (hx : x ∈ W), x ∈ j.opensRange → N.presheaf.germ W x hx s = 0 := by
+  rw [supportedQuotientπ_app_eq_zero_iff, mem_range_supportedKernelι_app_iff,
+    TopCat.Presheaf.map_eq_zero_iff_forall_germ_eq_zero ⟨N.presheaf, N.isSheaf⟩,
+    Hom.image_preimage_eq_opensRange_inf]
+  exact forall₂_congr fun x hx ↦ imp_congr_left (and_iff_left hx)
 
 /-- **Sections vanishing on a union of basic opens are power torsion.** Let `W` be a
 quasi-compact open of `Y` and `G` a finite set of sections of `𝒪_Y` over `W`. For quasi-coherent

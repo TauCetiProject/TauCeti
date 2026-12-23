@@ -11,11 +11,13 @@ public import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import Mathlib.Analysis.Normed.Lp.LpEquiv
 import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Linear isometric equivalence between `Lp` of a finite `PiLp` and `PiLp` of `Lp`
@@ -48,6 +50,14 @@ The counting-measure seminorm of a finite family is its `PiLp` norm
 including `∞` (`MeasureTheory.eLpNorm_count_le_of_exponent_le`). Weighting a finite family by
 independent identically distributed scalar coefficients multiplies the `Lᵖ` seminorm of its
 `ℓᵖ` norm by the scalar `p`-th moment (`MeasureTheory.eLpNorm_toLp_smul_pi`).
+
+For a countable type `ι` with counting measure, every slice `x ↦ f (x, i)` of a function in
+`Lᵖ(μ ⊗ count)` is in `Lᵖ(μ)` (`MeasureTheory.MemLp.comp_prodMk_right_count`); for finite `ι`
+with measurable singletons and s-finite `μ`, a family `(gᵢ)` in `Lᵖ(μ)` assembles into
+`(x, i) ↦ gᵢ x` in `Lᵖ(μ ⊗ count)` (`MeasureTheory.Lp.memLp_prod_count_uncurry`). Under the
+same hypotheses the slices identify `Lᵖ(μ ⊗ count)` linear-isometrically with
+`PiLp p (fun _ : ι ↦ Lᵖ(μ))` (`MeasureTheory.Lp.prodCountEquiv`); for `p = 2` this is the
+unitary `L²(Ω × ι) ≅ L²(Ω)^ι`.
 
 In the other direction, `TauCeti.norm_toLp_smul_setIntegral_le` bounds the `ℓᵖ` norm of the
 rescaled set integrals `(c i ∫_{A i} f)ᵢ` over pairwise disjoint cells `A i` by `‖f‖_p`, when
@@ -449,3 +459,110 @@ theorem eLpNorm_sum_smul_piLp_one_le_of_scalar_bound
       simpa only [a, coe_equiv_lpPiLp_symm] using ha
 
 end MeasureTheory
+
+/-! ### Products with a countable counting measure -/
+
+namespace MeasureTheory
+
+variable {α ι : Type*} [MeasurableSpace α] [MeasurableSpace ι] {μ : Measure α}
+
+/-- Every slice `x ↦ f (x, i)` of a function that is almost everywhere strongly measurable for
+`μ ⊗ count` is almost everywhere strongly measurable for `μ`. -/
+theorem AEStronglyMeasurable.comp_prodMk_right_count [Countable ι] {β : Type*}
+    [TopologicalSpace β] {f : α × ι → β}
+    (hf : AEStronglyMeasurable f (μ.prod (Measure.count : Measure ι))) (i : ι) :
+    AEStronglyMeasurable (fun x ↦ f (x, i)) μ :=
+  hf.comp_quasiMeasurePreserving (quasiMeasurePreserving_prodMk_right_count μ i)
+
+/-- Every slice `x ↦ f (x, i)` of a function in `Lᵖ(μ ⊗ count)` is in `Lᵖ(μ)`. -/
+theorem MemLp.comp_prodMk_right_count [Countable ι] {E : Type*} [NormedAddCommGroup E]
+    {p : ℝ≥0∞} {f : α × ι → E} (hf : MemLp f p (μ.prod (Measure.count : Measure ι))) (i : ι) :
+    MemLp (fun x ↦ f (x, i)) p μ :=
+  (hf.mono_measure (Measure.map_prodMk_right_le_prod_count μ i)).comp_of_map
+    measurable_prodMk_right.aemeasurable
+
+end MeasureTheory
+
+/-! ### `Lᵖ` of a product with a finite counting measure -/
+
+namespace MeasureTheory.Lp
+
+variable {𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+  {α : Type*} [MeasurableSpace α] {μ : Measure α} [SFinite μ] {ι : Type*} [MeasurableSpace ι]
+  [MeasurableSingletonClass ι] [Fintype ι] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+omit [Fintype ι] [Fact (1 ≤ p)] in
+/-- A finite family `(gᵢ)` in `Lᵖ(μ)` assembles into the function `(x, i) ↦ gᵢ x` in
+`Lᵖ(μ ⊗ count)`; conversely, the slices of a function in `Lᵖ(μ ⊗ count)` are in `Lᵖ(μ)`
+(`MeasureTheory.MemLp.comp_prodMk_right_count`). -/
+theorem memLp_prod_count_uncurry [Finite ι] (g : ι → Lp E p μ) :
+    MemLp (fun z : α × ι ↦ g z.2 z.1) p (μ.prod (Measure.count : Measure ι)) := by
+  have hmeas : AEStronglyMeasurable (fun z : α × ι ↦ g z.2 z.1)
+      (μ.prod (Measure.count : Measure ι)) := by
+    rw [Measure.prod_count_eq_sum_map, aestronglyMeasurable_sum_measure_iff]
+    exact fun i ↦ (measurableEmbedding_prod_mk_right i).aestronglyMeasurable_map_iff.2
+      (Lp.aestronglyMeasurable (g i))
+  rcases eq_or_ne p 0 with rfl | hp
+  · refine memLp_zero_iff.2 ⟨hmeas, ?_⟩
+    have := Fintype.ofFinite ι
+    rw [Measure.prod_count_eq_sum_map, Measure.sum_apply_of_countable, tsum_fintype]
+    refine ENNReal.sum_lt_top.2 fun i _ ↦ ?_
+    rw [(measurableEmbedding_prod_mk_right i).map_apply]
+    exact (memLp_zero_iff.1 (Lp.memLp (g i))).2
+  rw [memLp_iff_eLpNorm_of_ne_zero hp, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hmeas]
+  exact (eLpNorm_count_lt_top hp).2 fun i ↦ by simpa using (Lp.memLp (g i)).eLpNorm_lt_top
+
+variable (𝕜 E μ ι) in
+/-- **`Lᵖ` of a product with a finite counting measure.** For s-finite `μ`, the slices
+`f ↦ (x ↦ f (x, i))ᵢ` identify `Lᵖ(μ ⊗ count)` linear-isometrically with the `ℓᵖ` sum
+`PiLp p (fun _ : ι ↦ Lᵖ(μ))` (`MeasureTheory.Lp.coeFn_prodCountEquiv_apply`,
+`MeasureTheory.Lp.coeFn_prodCountEquiv_symm`). For `p = 2` it is the unitary
+`L²(Ω × ι) ≅ L²(Ω)^ι`. -/
+def prodCountEquiv :
+    Lp E p (μ.prod (Measure.count : Measure ι)) ≃ₗᵢ[𝕜] PiLp p (fun _ : ι ↦ Lp E p μ) :=
+  LinearIsometryEquiv.symm
+  { toFun g := (memLp_prod_count_uncurry fun i ↦ g i).toLp _
+    invFun f := WithLp.toLp p fun i ↦ ((Lp.memLp f).comp_prodMk_right_count i).toLp
+    map_add' g₁ g₂ := by
+      rw [← MemLp.toLp_add]
+      refine MemLp.toLp_congr _ _ (ae_prod_count_iff.2 fun i ↦ ?_)
+      filter_upwards [Lp.coeFn_add (g₁ i) (g₂ i)] with x hx
+      simpa using hx
+    map_smul' c g := by
+      rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
+      refine MemLp.toLp_congr _ _ (ae_prod_count_iff.2 fun i ↦ ?_)
+      filter_upwards [Lp.coeFn_smul c (g i)] with x hx
+      simpa using hx
+    left_inv g := by
+      ext i : 1
+      have hg := memLp_prod_count_uncurry fun i ↦ g i
+      refine Lp.ext ?_
+      filter_upwards [((Lp.memLp (hg.toLp _)).comp_prodMk_right_count i).coeFn_toLp,
+        (quasiMeasurePreserving_prodMk_right_count μ i).ae_eq_comp hg.coeFn_toLp] with x h₁ h₂
+      rw [PiLp.toLp_apply, h₁]
+      exact h₂
+    right_inv f := by
+      refine Lp.ext ((memLp_prod_count_uncurry _).coeFn_toLp.trans
+        (ae_prod_count_iff.2 fun i ↦ ?_))
+      filter_upwards [((Lp.memLp f).comp_prodMk_right_count i).coeFn_toLp] with x hx
+      simpa using hx
+    norm_map' g := by
+      rw [← ENNReal.ofReal_eq_ofReal_iff (norm_nonneg _) (norm_nonneg _), ofReal_norm, ofReal_norm]
+      refine (Lp.eNorm_toLp (memLp_prod_count_uncurry fun i ↦ g i)).trans ?_
+      rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left
+        (memLp_prod_count_uncurry fun i ↦ g i).aestronglyMeasurable]
+      simp_rw [← Lp.eNorm_def]
+      rw [eLpNorm_eNorm _ .of_discrete, eLpNorm_count_eq_enorm_toLp, WithLp.toLp_ofLp] }
+
+/-- The `i`-th coordinate of `prodCountEquiv` is the slice `x ↦ f (x, i)`. -/
+theorem coeFn_prodCountEquiv_apply (f : Lp E p (μ.prod (Measure.count : Measure ι)))
+    (i : ι) : prodCountEquiv 𝕜 E μ ι f i =ᵐ[μ] fun x ↦ f (x, i) :=
+  ((Lp.memLp f).comp_prodMk_right_count i).coeFn_toLp
+
+/-- The inverse of `prodCountEquiv` assembles a family `(gᵢ)` into `(x, i) ↦ gᵢ x`. -/
+theorem coeFn_prodCountEquiv_symm (g : PiLp p (fun _ : ι ↦ Lp E p μ)) :
+    (prodCountEquiv 𝕜 E μ ι).symm g =ᵐ[μ.prod (Measure.count : Measure ι)]
+      fun z ↦ g z.2 z.1 :=
+  (memLp_prod_count_uncurry fun i ↦ g i).coeFn_toLp
+
+end MeasureTheory.Lp
