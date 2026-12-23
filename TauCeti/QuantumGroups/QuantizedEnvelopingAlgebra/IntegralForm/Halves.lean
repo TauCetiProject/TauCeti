@@ -50,9 +50,10 @@ local notation "U⁰" => Algebra.adjoin K (Set.range (k D (laurentParameter K)))
 local notation "U⁺" => Algebra.adjoin K (Set.range (e D (laurentParameter K)))
 
 /-- The projection `ε ⊗ ε ⊗ id` of `U_v` onto `U⁺`. -/
-private theorem exists_positiveProjection (hv : v ≠ 0) :
+private theorem exists_positiveProjection :
     ∃ π : U →ₗ[K] U, ∀ x ∈ U⁻, ∀ t ∈ U⁰, ∀ y ∈ U⁺,
       π (x * (t * y)) = (counitAlgHom D v x * counitAlgHom D v t) • y := by
+  have hv : v ≠ 0 := laurentParameter_ne_zero K
   let g : U⁻ ⊗[K] (U⁰ ⊗[K] U⁺) →ₗ[K] U := (TensorProduct.lid K U).toLinearMap ∘ₗ
     TensorProduct.map ((counitAlgHom D v).comp (U⁻).val).toLinearMap
       ((TensorProduct.lid K U).toLinearMap ∘ₗ
@@ -88,7 +89,7 @@ theorem integralForm_inf_adjoin_e (hv : IsGenericQuantumParameter v) :
     integralForm D K ⊓ (U⁺).restrictScalars ℤ[T;T⁻¹] = integralFormPositive D K := by
   refine le_antisymm (fun u hu => ?_)
     (le_inf (integralFormPositive_le_integralForm D K) (integralFormPositive_le_adjoin_e D K))
-  obtain ⟨π, hπ⟩ := exists_positiveProjection (D := D) hv.ne_zero
+  obtain ⟨π, hπ⟩ := exists_positiveProjection (D := D) (K := K)
   have hu' : π u = u := by
     simpa using hπ 1 (one_mem _) 1 (one_mem _) u (Algebra.mem_inf.1 hu).2
   rw [← hu']
