@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
@@ -85,11 +84,7 @@ private theorem IsRegularlyVarying.tendsto_div_of_natCeil_of_zero
     Tendsto (fun i ↦ a (m i) / a (n i)) l (𝓝 0) := by
   have hmeas : Measurable fun x : ℝ ↦ a ⌈x⌉₊ := measurable_from_nat.comp Nat.measurable_ceil
   have ha : Tendsto a atTop atTop := by
-    refine tendsto_atTop_mono' _ ?_
-      ((tendsto_rpow_atTop (half_pos hρ)).comp tendsto_natCast_atTop_atTop)
-    filter_upwards [tendsto_natCast_atTop_atTop.eventually
-      (h.eventually_rpow_le_and_le_rpow hmeas (half_pos hρ))] with k hk
-    simpa [sub_half] using hk.1
+    simpa [Function.comp_def] using (h.tendsto_atTop hmeas hρ).comp tendsto_natCast_atTop_atTop
   -- Potter's bound for `m i ≥ x₀`, and a bound `B` of `|a k|` for the finitely many `k < x₀`.
   obtain ⟨x₀, -, hpos, hU⟩ := h.potter_bound hmeas (half_pos hρ) one_lt_two
   have hpos' {k : ℕ} (hk : ⌈x₀⌉₊ ≤ k) : 0 < a k := by simpa using hpos k (Nat.ceil_le.1 hk)
