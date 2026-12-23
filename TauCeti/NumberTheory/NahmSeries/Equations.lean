@@ -57,6 +57,7 @@ solution of the unsigned equations of a positive definite integral matrix is non
   positive root lift `y` of a solution solves the coherent equations
   `1 - y i ^ d = ∏ j, y j ^ M i j`, with integer powers.
 * `TauCeti.SignedNahmEq.map`, `TauCeti.nahmDiscriminant_map`: naturality in ring homomorphisms.
+* `TauCeti.NondegenerateNahmSolution.map_injective`: injective ring maps distinguish solutions.
 * `TauCeti.SignedNahmEq.isUnit_one_sub`: each `1 - z i` of a signed solution is a unit.
 * `TauCeti.nahmEq_map_intCast_iff`: for an integral matrix the unsigned equations are the signed
   equations with all signs `1`, on the open unit cube.
@@ -422,6 +423,16 @@ def map (f : R →+* S) (s : NondegenerateNahmSolution A ε R) : NondegenerateNa
 theorem coord_map (f : R →+* S) (s : NondegenerateNahmSolution A ε R) (i : ι) :
     (s.map f).coord i = Units.map (f : R →* S) (s.coord i) :=
   (rfl)
+
+/-- An injective ring homomorphism sends distinct nondegenerate solutions to distinct solutions. -/
+theorem map_injective {f : R →+* S} (hf : Function.Injective f) :
+    Function.Injective (map f : NondegenerateNahmSolution A ε R →
+      NondegenerateNahmSolution A ε S) := by
+  intro t u he
+  apply NondegenerateNahmSolution.ext
+  funext i
+  apply Units.map_injective (f := (f : R →* S)) hf
+  simpa only [coord_map] using congrArg (fun v ↦ v.coord i) he
 
 @[simp]
 theorem map_id (s : NondegenerateNahmSolution A ε R) : s.map (RingHom.id R) = s := by

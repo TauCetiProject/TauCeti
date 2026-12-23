@@ -143,13 +143,8 @@ theorem le_iff_exists_solution {B : Subring R} :
 theorem le_iff_existsUnique_solution {B : Subring R} :
     nahmIntegralModel s hΔ ≤ B ↔ IsUnit (Δ : B) ∧
       ∃! t : NondegenerateNahmSolution A ε B, t.map B.subtype = s := by
-  have hinj : Function.Injective (fun t : NondegenerateNahmSolution A ε B ↦ t.map B.subtype) := by
-    intro t u he
-    apply NondegenerateNahmSolution.ext
-    funext i
-    apply Units.map_injective (f := (B.subtype : B →* R)) B.subtype_injective
-    simpa only [coord_map] using congrArg (fun v ↦ v.coord i) he
-  rw [le_iff_exists_solution, hinj.existsUnique_iff_exists]
+  rw [le_iff_exists_solution, (map_injective (A := A) (ε := ε)
+    B.subtype_injective).existsUnique_iff_exists]
 
 variable {Δ' : ℕ} (hΔ' : IsUnit (Δ' : R))
 
@@ -240,12 +235,9 @@ theorem ringHom_ext {T : Type*} [Semiring T] {f g : nahmIntegralModel s hΔ →+
     (h : ∀ i, f ((solution s hΔ).coord i) = g ((solution s hΔ).coord i)) : f = g := by
   have he : f.comp (eval ℤ (solution s hΔ)).toRingHom =
       g.comp (eval ℤ (solution s hΔ)).toRingHom := by
-    apply IsLocalization.ringHom_ext (Submonoid.powers (NahmCoordinateRing.denominator ℤ A ε))
-    apply Ideal.Quotient.ringHom_ext
-    refine MvPolynomial.ringHom_ext' (RingHom.ext_int _ _) fun i ↦ ?_
-    simp only [RingHom.comp_apply, ← NahmCoordinateRing.val_coord_solution,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, NahmCoordinateRing.eval_coord]
-    exact h i
+    refine NahmCoordinateRing.ringHom_ext (RingHom.ext_int _ _) fun i ↦ ?_
+    simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+      NahmCoordinateRing.eval_coord] using h i
   have h₁ : IsUnit ((1 : ℕ) : R) := by simp
   let _ := (Subring.inclusion (mono s h₁ hΔ (one_dvd Δ))).toAlgebra
   have := isLocalizationAway s h₁ hΔ (one_dvd Δ)
