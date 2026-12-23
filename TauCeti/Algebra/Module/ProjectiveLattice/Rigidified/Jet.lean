@@ -44,7 +44,10 @@ inequality `N < h` is strict: modulo `π ^ N` the determinants `π ^ N` and `0` 
 * `TauCeti.RigidifiedLattice.jet_op_smul`: the jet of `op γ • x` is the jet of `x` times `γ`.
 * `TauCeti.RigidifiedLattice.mem_integral_iff_mem_range_jet`: for `N ≤ h`, the lattice is the
   preimage of the column span of the jet.
-* `TauCeti.RigidifiedLattice.stabilizerEquiv_symm_fst`: the matrix component of the equivalence is
+* `TauCeti.RigidifiedLattice.integral_lattice_ofDetLocus`: the lattice of a matrix in the
+  determinant locus is its column span.
+* `TauCeti.RigidifiedLattice.jet_stabilizerEquiv`,
+  `TauCeti.RigidifiedLattice.stabilizerEquiv_symm_fst`: the matrix component of the equivalence is
   the jet.
 
 ## References
@@ -232,6 +235,14 @@ theorem hasDeterminant_lattice_ofDetLocus (A : detLocus ι π N) :
   rw [ofDetLocus, lattice_ofGL, hasDeterminant_GL_smul_standard_iff]
   exact ⟨A, (IsUnit.unit_spec _).symm, mem_detLocus_iff_associated.mp A.property⟩
 
+/-- The integral vectors of the lattice of a matrix `A` in the determinant locus are the column span
+of `A`. -/
+@[simp]
+theorem integral_lattice_ofDetLocus (A : detLocus ι π N) :
+    (ofDetLocus C hπK A).lattice.integral = LinearMap.range (A : Matrix ι ι B).mulVecLin := by
+  obtain ⟨g, hg⟩ := isUnit_map_of_mem_detLocus hπK A.property
+  rw [ofDetLocus_eq_ofGL hg.symm, lattice_ofGL, integral_GL_smul_standard hg.symm]
+
 /-- The jet of the rigidified lattice of `A` is the reduction of `A`. -/
 @[simp]
 theorem jet_ofDetLocus (A : detLocus ι π N) (h : (ofDetLocus C hπK A).lattice ≤ standard B K ι) :
@@ -327,6 +338,14 @@ theorem coe_stabilizerEquiv (q : detLocusStabilizer ι ϖ N) {g : GL ι K}
     (stabilizerEquiv hC hker hπ hNh hπK hϖ s hs q).val = op q.val.2 • ofGL B C g := by
   rw [stabilizerEquiv_apply, coe_ofStabilizer, ofDetLocus_eq_ofGL hg]
 
+/-- The jet of the rigidified lattice corresponding to `(A, γ)` is `A`. -/
+@[simp]
+theorem jet_stabilizerEquiv (q : detLocusStabilizer ι ϖ N)
+    (h' : (stabilizerEquiv hC hker hπ hNh hπK hϖ s hs q).val.lattice ≤ standard B K ι) :
+    (stabilizerEquiv hC hker hπ hNh hπK hϖ s hs q).val.jet h' = q.val.1 :=
+  (jet_congr congr($(stabilizerEquiv_apply hC hker hπ hNh hπK hϖ s hs q).val) h').trans
+    (jet_ofStabilizer hC hker hπ hNh hπK hϖ s hs q)
+
 /-- The matrix component of `stabilizerEquiv` is the jet. -/
 @[simp]
 theorem stabilizerEquiv_symm_fst
@@ -334,8 +353,7 @@ theorem stabilizerEquiv_symm_fst
     ((stabilizerEquiv hC hker hπ hNh hπK hϖ s hs).symm x).val.1 =
       x.val.jet x.property.le_standard := by
   obtain ⟨q, rfl⟩ := (stabilizerEquiv hC hker hπ hNh hπK hϖ s hs).surjective x
-  rw [Equiv.symm_apply_apply, ← jet_ofStabilizer hC hker hπ hNh hπK hϖ s hs q]
-  exact jet_congr congr($(stabilizerEquiv_apply hC hker hπ hNh hπK hϖ s hs q).val).symm _
+  rw [Equiv.symm_apply_apply, jet_stabilizerEquiv]
 
 end Equiv
 

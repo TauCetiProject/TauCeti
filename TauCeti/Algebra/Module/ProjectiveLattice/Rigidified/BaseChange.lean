@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.Rigidified.Jet
 
+import Mathlib.RingTheory.TensorProduct.Pi
+
 /-!
 # Base change of rigidified lattices
 
@@ -112,10 +114,8 @@ theorem trivBaseChange_algebraMap_comp {Λ : ProjectiveLattice B K (ι → K)}
     (e : (ι → C) ≃ₗ[C] C ⊗[B] Λ.toSubmodule) (v : ι → C) :
     trivBaseChange B' K' C' S e (algebraMap C C' ∘ v) =
       reductionBaseChangeEquiv C B' C' S Λ (1 ⊗ₜ e v) := by
-  have hv : (TensorProduct.piScalarRight C C' C' ι).symm (algebraMap C C' ∘ v) = 1 ⊗ₜ v := by
-    rw [LinearEquiv.symm_apply_eq]
-    ext i
-    simp [Algebra.algebraMap_eq_smul_one]
+  have hv : (TensorProduct.piScalarRight C C' C' ι).symm (algebraMap C C' ∘ v) = 1 ⊗ₜ v :=
+    TensorProduct.piScalarRight_symm_algebraMap C C' ι v
   rw [trivBaseChange, LinearEquiv.trans_apply, hv, LinearEquiv.trans_apply,
     LinearEquiv.baseChange_tmul]
 

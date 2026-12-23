@@ -123,7 +123,7 @@ theorem ext_of_isLift [Finite ι] (hxy : x.lattice = y.lattice) (hx : x.IsLift g
     x = y :=
   ext_of_triv_single hxy fun j ↦ by
     rw [hx.triv_single, hy.triv_single, LinearEquiv.lTensor_tmul]
-    rfl
+    exact congrArg _ (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
 
 end Lift
 
@@ -145,12 +145,15 @@ theorem op_smul_mk (Λ : ProjectiveLattice B K (ι → K)) (e : (ι → C) ≃�
       (GeneralLinearGroup.toLin γ)).trans e) :=
   rfl
 
+-- The proof is `(rfl)` rather than `rfl` so that `dsimp` does not use this lemma. Otherwise `simp`
+-- would rewrite the type of `(op γ • x).triv`, and `triv_op_smul` would no longer apply.
 /-- Changing the trivialization does not change the lattice. -/
 @[simp]
 theorem lattice_op_smul : (op γ • x).lattice = x.lattice :=
-  rfl
+  (rfl)
 
 /-- The trivialization of `op γ • x` is that of `x` precomposed with `γ`. -/
+@[simp]
 theorem triv_op_smul (v : ι → C) : (op γ • x).triv v = x.triv ((γ : Matrix ι ι C) *ᵥ v) :=
   rfl
 

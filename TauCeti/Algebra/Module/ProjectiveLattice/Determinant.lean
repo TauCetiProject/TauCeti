@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
 public import TauCeti.RingTheory.FittingIdeal.Basic
 
+import TauCeti.Algebra.Regular.Basic
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.FittingIdeal.Determinant
 
@@ -194,12 +195,9 @@ theorem hasDeterminant_GL_smul_standard_iff : (g • standard B K ι).HasDetermi
       refine mem_nonZeroDivisors_of_injective (FaithfulSMul.algebraMap_injective B K) ?_
       rw [RingHom.map_det, RingHom.mapMatrix_apply, hA]
       exact (isUnits_det_units g).mem_nonZeroDivisors
-    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.mp (hd ▸ Ideal.mem_span_singleton_self A.det)
-    obtain ⟨b, hb⟩ := Ideal.mem_span_singleton.mp (hd.symm ▸ Ideal.mem_span_singleton_self d)
-    have hab : b * a = 1 := by
-      refine (mul_cancel_left_mem_nonZeroDivisors hdet).mp ?_
-      rw [← mul_assoc, ← hb, ← ha, mul_one]
-    exact ⟨⟨a, b, by rw [mul_comm, hab], hab⟩, ha.symm⟩
+    exact ((isRegular_iff_mem_nonZeroDivisors.mpr hdet).left.associated_of_dvd_dvd
+      (Ideal.span_singleton_le_span_singleton.mp hd.ge)
+      (Ideal.span_singleton_le_span_singleton.mp hd.le)).symm
   · rintro ⟨A, hA, u, hu⟩
     refine ⟨smul_standard_le_standard_iff.mpr ⟨A, hA⟩, ?_⟩
     rw [key hA, ← hu, Ideal.span_singleton_mul_right_unit u.isUnit]
@@ -233,11 +231,9 @@ has determinant the image of `d`. -/
 theorem HasDeterminant.baseChange (h : Λ.HasDeterminant d) :
     (Λ.baseChange B' S (.finitePow ι (.linearMap K K'))).HasDeterminant (algebraMap B B' d) := by
   refine ⟨?_, ?_⟩
-  · rw [← baseChange_standard (K := K) S ι]
-    intro y hy
-    have := smul_mem_baseChange (B' := B') S (.finitePow ι (.linearMap K K')) (s := (1 : B))
-      (fun v hv ↦ (one_smul B v).symm ▸ h.1 hv) hy
-    simpa using this
+  · rw [← baseChange_standard (K := K) S ι, ← toSubmodule_le_toSubmodule, toSubmodule_baseChange,
+      toSubmodule_baseChange]
+    exact Submodule.span_mono (Set.image_mono h.1)
   · rw [integral_baseChange S h.1, (IsBaseChange.finitePow ι
       (IsBaseChange.linearMap B B')).minorsIdeal_span_image, h.2, Ideal.map_span,
       Set.image_singleton]

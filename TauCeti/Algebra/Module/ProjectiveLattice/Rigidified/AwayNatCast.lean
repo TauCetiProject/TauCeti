@@ -102,9 +102,12 @@ private theorem awayNatCastBaseChange_induction
 theorem lattice_awayNatCastBaseChange (x : RigidifiedLattice B (Localization.Away (n : B)) C ι) :
     (x.awayNatCastBaseChange f φ h).lattice = x.lattice.awayNatCastBaseChange f := by
   refine awayNatCastBaseChange_induction (P := fun T ↦ (T x).lattice = _) fun _ hK _ ↦ ?_
+  have hmap : ⇑((Algebra.linearMap (Localization.Away (n : B))
+      (Localization.Away (n : B'))).compLeft ι) = (Localization.awayNatCastMap n f).compLeft ι := by
+    funext v i
+    simp [hK]
   rw [lattice_baseChange, ← toSubmodule_inj, toSubmodule_awayNatCastBaseChange,
-    toSubmodule_baseChange, ← hK]
-  rfl
+    toSubmodule_baseChange, hmap]
 
 variable (f φ h) in
 /-- The map from the reduction over `C` of the lattice of `x` to the reduction over `C'` of the
@@ -157,7 +160,8 @@ theorem triv_awayNatCastBaseChange (x : RigidifiedLattice B (Localization.Away (
     rw [reductionBaseChangeEquiv_tmul, ← Algebra.algebraMap_eq_smul_one]
     refine (hF c v _ ?_).symm
     rw [baseChangeEquiv_tmul, one_smul]
-    rfl
+    ext i
+    simp
 
 /-- The image of a lift of the trivialization of `x` lifts the trivialization of its base change. -/
 theorem IsLift.awayNatCastBaseChange {x : RigidifiedLattice B (Localization.Away (n : B)) C ι}
@@ -225,7 +229,7 @@ theorem awayNatCastBaseChange_id [FaithfulSMul B (Localization.Away (n : B))]
       have hv : (v : ι → Localization.Away (n : B)) ∈
           (x.awayNatCastBaseChange (.id B) (.id C) rfl).lattice := by simp
       rw [awayNatCastReductionMap_tmul x c v (v' := ⟨v, hv⟩) (by simp), LinearEquiv.lTensor_tmul]
-      rfl
+      exact congrArg _ (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
   exact (congrArg _ (triv_awayNatCastBaseChange x (Pi.single j 1))).trans (key _)
 
 /-- Base change along composites is the composite of base changes. -/
@@ -259,8 +263,9 @@ theorem awayNatCastBaseChange_comp [FaithfulSMul B'' (Localization.Away (n : B''
       rw [awayNatCastReductionMap_tmul x c v (v' := ⟨_, hv⟩) rfl,
         awayNatCastReductionMap_tmul _ _ _ (v' := ⟨_, hv'⟩) rfl,
         awayNatCastReductionMap_tmul x c v (v' := ⟨_, hl ▸ hv'⟩)
-          (by rw [Localization.awayNatCastMap_comp]; rfl), LinearEquiv.lTensor_tmul]
-      rfl
+          (by rw [Localization.awayNatCastMap_comp, RingHom.coe_comp, Function.comp_assoc]),
+        LinearEquiv.lTensor_tmul]
+      exact congrArg _ (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
   have hφ : φ ∘ Pi.single j (1 : C) = Pi.single j 1 := by
     ext i
     simp [Pi.single_apply, apply_ite φ]

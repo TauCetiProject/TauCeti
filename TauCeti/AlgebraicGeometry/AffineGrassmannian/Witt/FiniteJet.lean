@@ -192,6 +192,14 @@ theorem coe_stabilizerEquiv (hNh : N < h)
     (stabilizerEquiv p R ι hNh q).val = op q.val.2 • RigidifiedLattice.ofGL _ _ g :=
   RigidifiedLattice.coe_stabilizerEquiv _ _ _ hNh _ _ _ _ q hg
 
+/-- The jet of the rigidified lattice corresponding to `(A, γ)` is `A`. -/
+@[simp]
+theorem jet_stabilizerEquiv (hNh : N < h)
+    (q : detLocusStabilizer ι (p : TruncatedWittVector p h R) N)
+    (h' : (stabilizerEquiv p R ι hNh q).val.lattice ≤ ProjectiveLattice.standard _ _ ι) :
+    (stabilizerEquiv p R ι hNh q).val.jet h' = q.val.1 :=
+  RigidifiedLattice.jet_stabilizerEquiv _ _ _ hNh _ _ _ _ q h'
+
 /-- The matrix component of `stabilizerEquiv` is the jet. -/
 @[simp]
 theorem stabilizerEquiv_symm_fst (hNh : N < h) (x : {x : RigidifiedWittLattice p h R ι //
