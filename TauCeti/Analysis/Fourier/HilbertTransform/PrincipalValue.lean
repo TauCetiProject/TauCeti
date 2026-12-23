@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
-import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.InvKernel
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -44,7 +44,10 @@ outer cutoff is needed.
 ## Main results
 
 * `TauCeti.integrableOn_inv_sub_smul_of_memLp`: absolute convergence of the truncations, from
-  `MeasureTheory.MemLp.integrableOn_inv_smul` in `TauCeti.MeasureTheory.Function.Holder`.
+  `MeasureTheory.MemLp.integrableOn_inv_smul` in `TauCeti.MeasureTheory.Function.Lp.InvKernel`.
+* `TauCeti.hilbertTransform_eq_of_hasHilbertTransformAt_iff`: transfer of principal values along a
+  surjective map fixing `0`, which gives `TauCeti.hilbertTransform_congr_ae`,
+  `TauCeti.hilbertTransform_const_smul` and `TauCeti.hilbertTransform_comp_mul_add`.
 * `TauCeti.hasHilbertTransformAt_const_smul_iff`, `TauCeti.hilbertTransform_const_smul` and
   `TauCeti.hilbertTransform_neg`: the Hilbert transform commutes with scalars and negation.
 * `TauCeti.hilbertTruncated_eq_setIntegral_Ioi`: the truncations as integrals over a half line.
@@ -130,6 +133,21 @@ theorem hilbertTransform_eq_zero_of_not_exists (h : ¬∃ L, HasHilbertTransform
     hilbertTransform f x = 0 := by
   rw [hilbertTransform, dite_eq_right h]
 
+/-- Let `φ` be a surjective map of `E` with `φ 0 = 0`. If `g` has the principal value `φ L` at `x`
+exactly when `f` has the principal value `L` at `y`, then `hilbertTransform g x` is
+`φ (hilbertTransform f y)`, also where neither principal value exists. -/
+theorem hilbertTransform_eq_of_hasHilbertTransformAt_iff {y : ℝ} (φ : E → E) (hφ0 : φ 0 = 0)
+    (hφ : Function.Surjective φ)
+    (h : ∀ L, HasHilbertTransformAt g (φ L) x ↔ HasHilbertTransformAt f L y) :
+    hilbertTransform g x = φ (hilbertTransform f y) := by
+  by_cases hex : ∃ L, HasHilbertTransformAt f L y
+  · obtain ⟨L, hL⟩ := hex
+    rw [hL.hilbertTransform_eq, ((h L).2 hL).hilbertTransform_eq]
+  · rw [hilbertTransform_eq_zero_of_not_exists hex, hφ0, hilbertTransform_eq_zero_of_not_exists]
+    rintro ⟨M, hM⟩
+    obtain ⟨L, rfl⟩ := hφ M
+    exact hex ⟨L, (h L).1 hM⟩
+
 /-- The maximal Hilbert transform `sup_{ε > 0} ‖H_ε f (x)‖`, with values in `[0, ∞]`. -/
 def maximalHilbertTransform (f : ℝ → E) (x : ℝ) : ℝ≥0∞ :=
   ⨆ ε > (0 : ℝ), ‖hilbertTruncated f ε x‖ₑ
@@ -202,12 +220,8 @@ theorem hasHilbertTransformAt_congr_ae (h : f =ᵐ[volume] g) :
 theorem hilbertTransform_congr_ae (h : f =ᵐ[volume] g) :
     hilbertTransform f = hilbertTransform g := by
   funext x
-  by_cases hex : ∃ L, HasHilbertTransformAt f L x
-  · obtain ⟨L, hL⟩ := hex
-    exact hL.hilbertTransform_eq.trans
-      ((hasHilbertTransformAt_congr_ae h).1 hL).hilbertTransform_eq.symm
-  · rw [hilbertTransform_eq_zero_of_not_exists hex, hilbertTransform_eq_zero_of_not_exists]
-    simpa only [hasHilbertTransformAt_congr_ae h] using hex
+  exact hilbertTransform_eq_of_hasHilbertTransformAt_iff id rfl Function.surjective_id
+    fun _ ↦ hasHilbertTransformAt_congr_ae h
 
 /-- The maximal Hilbert transform depends only on the almost everywhere class of the function. -/
 theorem maximalHilbertTransform_congr_ae (h : f =ᵐ[volume] g) :
@@ -364,13 +378,8 @@ theorem hilbertTransform_const (c : E) (x : ℝ) : hilbertTransform (fun _ ↦ c
     hilbertTransform (fun y ↦ c • f y) x = c • hilbertTransform f x := by
   rcases eq_or_ne c 0 with rfl | hc
   · simp
-  by_cases h : ∃ L, HasHilbertTransformAt f L x
-  · obtain ⟨L, hL⟩ := h
-    rw [hL.hilbertTransform_eq, (hL.const_smul c).hilbertTransform_eq]
-  · rw [hilbertTransform_eq_zero_of_not_exists h, smul_zero, hilbertTransform_eq_zero_of_not_exists]
-    rintro ⟨L, hL⟩
-    refine h ⟨c⁻¹ • L, (hasHilbertTransformAt_const_smul_iff hc).1 ?_⟩
-    rwa [smul_inv_smul₀ hc]
+  exact hilbertTransform_eq_of_hasHilbertTransformAt_iff (c • ·) (smul_zero c)
+    (fun M ↦ ⟨c⁻¹ • M, smul_inv_smul₀ hc M⟩) fun _ ↦ hasHilbertTransformAt_const_smul_iff hc
 
 /-- The Hilbert transform commutes with negation. -/
 @[simp] theorem hilbertTransform_neg (f : ℝ → E) (x : ℝ) :
@@ -428,13 +437,8 @@ theorem hilbertTransform_comp_mul_add (f : ℝ → E) (a b x : ℝ) :
   rcases eq_or_ne a 0 with rfl | ha
   · simp
   have hs : Real.sign a ≠ 0 := by simpa [Real.sign_eq_zero_iff] using ha
-  by_cases h : ∃ L, HasHilbertTransformAt f L (a * x + b)
-  · obtain ⟨L, hL⟩ := h
-    rw [hL.hilbertTransform_eq,
-      ((hasHilbertTransformAt_comp_mul_add_iff ha).2 hL).hilbertTransform_eq]
-  · rw [hilbertTransform_eq_zero_of_not_exists h, smul_zero, hilbertTransform_eq_zero_of_not_exists]
-    rintro ⟨L, hL⟩
-    refine h ⟨(Real.sign a)⁻¹ • L, (hasHilbertTransformAt_comp_mul_add_iff ha).1 ?_⟩
-    rwa [smul_inv_smul₀ hs]
+  exact hilbertTransform_eq_of_hasHilbertTransformAt_iff (Real.sign a • ·) (smul_zero _)
+    (fun M ↦ ⟨(Real.sign a)⁻¹ • M, smul_inv_smul₀ hs M⟩)
+    fun _ ↦ hasHilbertTransformAt_comp_mul_add_iff ha
 
 end TauCeti
