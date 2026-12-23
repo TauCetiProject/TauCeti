@@ -41,9 +41,10 @@ removes that power of `p`. Over `ℤ_p` this computes the integers of the local 
 * `IsPrimitiveRoot.integralClosure_eq_adjoin_sub_one` and
   `IsPrimitiveRoot.integralClosure_eq_adjoin`: the integral closure of `R` in `L` is
   `R[ζ - 1] = R[ζ]`.
-* `IsPrimitiveRoot.isIntegralClosure_adjoin` and `IsPrimitiveRoot.isIntegrallyClosed_adjoin`
-  identify `R[ζ]` in any ambient field containing `K` as the integral closure in `K(ζ)`
-  and show that it is integrally closed.
+* `IsPrimitiveRoot.isIntegralClosure_adjoin` identifies `R[ζ]` in any ambient field containing
+  `K` as the integral closure of `R` in `K(ζ)`.
+* `IsPrimitiveRoot.isIntegrallyClosed_adjoin` shows that `R[ζ]` is integrally closed whenever
+  `ζ` lies in a domain containing `R`.
 * `IsPrimitiveRoot.subOneIntegralClosurePowerBasis`: the power basis of `integralClosure R L`
   over `R` with generator `ζ - 1` and dimension `φ(p ^ k)`.
 
@@ -175,15 +176,22 @@ theorem isIntegralClosure_adjoin (hζ : IsPrimitiveRoot ζ (p ^ k)) (hpR : Prime
     simp⟩
 
 open scoped TauCeti.IntermediateField.algebraAdjoinAdjoin in
-/-- Adjoining a primitive `p ^ k`-th root in a field containing the integrally closed
+/-- Adjoining a primitive `p ^ k`-th root in a domain containing the integrally closed
 domain `R` preserves integral closedness if the rational prime `p` stays prime in `R`. -/
-theorem isIntegrallyClosed_adjoin [FaithfulSMul R L] (hζ : IsPrimitiveRoot ζ (p ^ k))
+theorem isIntegrallyClosed_adjoin {L : Type*} [CommRing L] [IsDomain L] [Algebra R L]
+    [FaithfulSMul R L] {ζ : L} (hζ : IsPrimitiveRoot ζ (p ^ k))
     (hpR : Prime (p : R)) : IsIntegrallyClosed (Algebra.adjoin R {ζ}) := by
   have := IsDomain.of_faithfulSMul R L
-  let := FractionRing.liftAlgebra R L
-  let E := IntermediateField.adjoin (FractionRing R) {ζ}
-  have := hζ.isIntegralClosure_adjoin R (FractionRing R) hpR
-  have : IsIntegrallyClosedIn (Algebra.adjoin R {ζ}) E := .of_isIntegralClosure R
+  let ι := IsScalarTower.toAlgHom R L (FractionRing L)
+  have hι : Function.Injective ι := by
+    simpa only [ι, IsScalarTower.coe_toAlgHom'] using IsFractionRing.injective L (FractionRing L)
+  refine IsIntegrallyClosed.of_equiv
+    ((Algebra.adjoin R {ζ}).equivMapOfInjective ι hι).symm.toRingEquiv (h := ?_)
+  rw [AlgHom.map_adjoin_singleton]
+  let := FractionRing.liftAlgebra R (FractionRing L)
+  let E := IntermediateField.adjoin (FractionRing R) {ι ζ}
+  have := (hζ.map_of_injective hι).isIntegralClosure_adjoin R (FractionRing R) hpR
+  have : IsIntegrallyClosedIn (Algebra.adjoin R {ι ζ}) E := .of_isIntegralClosure R
   exact IsIntegrallyClosed.of_isIntegrallyClosedIn _ E
 
 /-- The power basis `1, ζ - 1, …, (ζ - 1) ^ (φ(p ^ k) - 1)` of the integral closure of `R` in a

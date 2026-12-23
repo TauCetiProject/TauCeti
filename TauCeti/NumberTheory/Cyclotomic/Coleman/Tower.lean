@@ -33,6 +33,9 @@ If `R` is a DVR with uniformizer `p`, each level is a DVR with uniformizer `ζ�
 When `R` is the ring of integers of a finite unramified extension of ℚₚ, Coleman power
 series interpolate norm-compatible units of these levels.
 For the local tower see Sharifi, *Iwasawa Theory*, §5.4.
+The successor inclusions, relative ranks and power bases adapt the field tower
+`TauCeti.padicCyclotomicField` and its `finrank_succ` and `relativePowerBasis` in
+`TauCeti.NumberTheory.Cyclotomic.PadicTower.Basic` to integral levels.
 -/
 
 public section
@@ -49,12 +52,19 @@ noncomputable def level (n : ℕ) : Subalgebra R Ω :=
 theorem level_def (n : ℕ) : level p R Ω n = Algebra.adjoin R {compatibleCyclotomicRoot p Ω n} :=
   (rfl)
 
+/-- A level consists of the values of polynomials over `R` at the chosen root. -/
+theorem mem_level_iff {n : ℕ} {x : Ω} :
+    x ∈ level p R Ω n ↔ ∃ f : R[X], aeval (compatibleCyclotomicRoot p Ω n) f = x := by
+  rw [level_def, Algebra.adjoin_singleton_eq_range_aeval, AlgHom.mem_range]
+
 /-- The Coleman level is the smallest `R`-subalgebra containing the chosen root. -/
 theorem level_le_iff {n : ℕ} {S : Subalgebra R Ω} :
     level p R Ω n ≤ S ↔ compatibleCyclotomicRoot p Ω n ∈ S := by
   rw [level_def, Algebra.adjoin_le_iff, Set.singleton_subset_iff, SetLike.mem_coe]
 
+-- Simplify membership before `level_two_zero` rewrites the first dyadic level to `⊥`.
 /-- The chosen root belongs to its Coleman level. -/
+@[simp↓]
 theorem compatibleCyclotomicRoot_mem (n : ℕ) :
     compatibleCyclotomicRoot p Ω n ∈ level p R Ω n :=
   (level_le_iff p R Ω).mp le_rfl
