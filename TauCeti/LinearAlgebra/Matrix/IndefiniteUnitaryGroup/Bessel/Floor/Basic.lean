@@ -79,6 +79,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
 * `TauCeti.frameMinor_eq_zero_of_mulVec_eq_zero`: a nonzero vector killed by the frame Gram matrix
   whose coefficients vanish from `j` on forces `δ_j(γ) = 0`.
+* `TauCeti.frameMinor_eq_star_of_splitGram_mul_eq`: for a hermitian middle block, if
+  `J γ' = γᴴ J`, the leading minors of `γ'` are the conjugates of those of `γ`.
 * `TauCeti.apply_eStar_eStar_of_mem_partialUnitriangularSubgroup`: for `s ∈ Q_l` and `b ≤ a` with
   `b < l`, the entry `(e*_b, e*_a)` of `s` is that of `1`.
 * `TauCeti.besselS_le_normalizer_besselU`: `S` normalises `U`, so
@@ -722,6 +724,21 @@ theorem frameMinor_eq_zero_of_mulVec_eq_zero [IsDomain R]
       fun i hi ↦ habove i (not_lt.1 hi)⟩
   rw [frameMinor_def, ← det_rowPad_lt]
   exact exists_mulVec_eq_zero_iff.1 ⟨x, hx, hpad⟩
+
+omit [DecidableEq κ] in
+/-- For a hermitian `T`, if `J γ' = γᴴ J` for the split form `J` of `T`, the leading minors of the
+frame Gram matrix of `γ'` are the conjugates of those of `γ`.
+
+Adapted from a step of `New.Filling.HasCellRank.inv`
+(`src/New/Spanning/RemainingTerms/BorderedDeterminant.lean`) in
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
+lsernau/grh-lean. -/
+theorem frameMinor_eq_star_of_splitGram_mul_eq {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
+    (hT : T.IsHermitian) {γ γ' : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
+    (h : splitGram ϱ T * γ' = γᴴ * splitGram ϱ T) (j : Fin (ϱ + 2)) :
+    frameMinor T γ' j = star (frameMinor T γ j) := by
+  rw [frameMinor_def, frameGram_eq_conjTranspose_of_splitGram_mul_eq hT h,
+    ← conjTranspose_submatrix, det_conjTranspose, ← frameMinor_def]
 
 end FrameMinor
 

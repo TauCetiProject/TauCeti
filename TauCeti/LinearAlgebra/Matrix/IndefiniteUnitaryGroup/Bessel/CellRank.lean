@@ -9,7 +9,9 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.B
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Discriminant
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SharedVectors
+import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.CornerMinor
 
 /-!
 # Cell ranks of Bessel translates
@@ -41,9 +43,6 @@ changes the two flags only by unitriangular changes of their spanning families.
 * `TauCeti.BesselHasCellRank.isLeast_besselNormOnePairOccursFrom`,
   `TauCeti.BesselHasCellRank.unique`: for self-adjoint `N`, the cell rank is the least index from
   which norm-one pairs occur; a matrix has at most one cell rank.
-* `TauCeti.frameMinor_eq_star_of_splitGram_mul_eq`,
-  `TauCeti.besselFrameDiscriminant_eq_of_splitGram_mul_eq`: if `J γ' = γᴴ J`, the leading minors
-  of `γ'` are the conjugates of those of `γ`, and the two frame discriminants agree.
 * `TauCeti.BesselHasCellRank.of_mul_eq_one`, `TauCeti.besselHasCellRank_inv_iff`: for
   self-adjoint `N`, an isometry and its inverse have the same cell ranks.
 
@@ -210,11 +209,9 @@ theorem BesselNormOnePairOccursFrom.besselFrameDiscriminant_eq_zero {N : K} (hN 
     simpa using frameGram_mulVec_eq_single_of_mulVec_eq (middleGram N) hxx'
   have hdet : (frameGram (middleGram N) γ).det = -N * x (Fin.last ϱ) *
       ((frameGram (middleGram N) γ).submatrix Fin.castSucc Fin.castSucc).det := by
-    have h1 := congrFun (congrArg ((frameGram (middleGram N) γ).adjugate *ᵥ ·) hZ) (Fin.last ϱ)
-    rw [mulVec_mulVec, adjugate_mul, smul_mulVec, one_mulVec, Pi.smul_apply, hx', smul_eq_mul,
-      mul_one, mulVec_single, Pi.smul_apply, col_apply, op_smul_eq_mul,
-      adjugate_last_last_eq_det_submatrix_castSucc] at h1
-    rw [h1, mul_comm]
+    have h1 := det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul (i := Fin.last ϱ)
+      (hZ.trans (Pi.smul_single_one _ _).symm)
+    rwa [hx', mul_one, det_updateCol_last_single] at h1
   simp only [besselFrameDiscriminant_def, hdet, star_mul', star_neg, hN]
   linear_combination
     (N ^ 2 * ((frameGram (middleGram N) γ).submatrix Fin.castSucc Fin.castSucc).det *
@@ -276,26 +273,6 @@ section Inverse
 
 variable {K : Type*} [CommRing K] [StarRing K] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 
-omit [DecidableEq κ] in
-/-- If `J γ' = γᴴ J` for the split form `J` of a hermitian `T`, the leading minors of the frame
-Gram matrix of `γ'` are the conjugates of those of `γ`. -/
-theorem frameMinor_eq_star_of_splitGram_mul_eq {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K}
-    (hT : T.IsHermitian) {γ γ' : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
-    (h : splitGram ϱ T * γ' = γᴴ * splitGram ϱ T) (j : Fin (ϱ + 2)) :
-    frameMinor T γ' j = star (frameMinor T γ j) := by
-  rw [frameMinor_def, frameGram_eq_conjTranspose_of_splitGram_mul_eq hT h,
-    ← conjTranspose_submatrix, det_conjTranspose, ← frameMinor_def]
-
-/-- If `J γ' = γᴴ J` for the split form `J` of `diag(1_κ, -N)` with `N` self-adjoint, the frame
-discriminants of `γ` and `γ'` agree. -/
-theorem besselFrameDiscriminant_eq_of_splitGram_mul_eq {N : K} (hN : star N = N)
-    {γ γ' : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
-    (h : splitGram ϱ (middleGram N) * γ' = γᴴ * splitGram ϱ (middleGram N)) :
-    besselFrameDiscriminant N γ' = besselFrameDiscriminant N γ := by
-  simp only [besselFrameDiscriminant_def, ← frameMinor_last, ← frameMinor_castSucc_last,
-    frameMinor_eq_star_of_splitGram_mul_eq (isHermitian_middleGram hN) h, star_star]
-  ring
-
 /-- For self-adjoint `N`, a cell rank of `γ` is one of `γ'` if `γ' γ = 1` and `J γ' = γᴴ J`. -/
 theorem BesselHasCellRank.of_mul_eq_one {N : K} (hN : star N = N) {j : Fin (ϱ + 2)}
     {γ γ' : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} (h : BesselHasCellRank N j γ)
@@ -317,24 +294,12 @@ theorem besselHasCellRank_inv_iff {N : K} (hN : star N = N) {j : Fin (ϱ + 2)}
         GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) ↔
       BesselHasCellRank N j ((γ : GL (BesselIndex ϱ κ) K) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) := by
-  -- `J g⁻¹ = gᴴ J` for every isometry `g` of `J`.
-  have key (g : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
-      splitGram ϱ (middleGram N) * ((g⁻¹ : GL (BesselIndex ϱ κ) K) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) =
-        ((g : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K)ᴴ *
-          splitGram ϱ (middleGram N) := by
-    have hg := mem_unitaryGroupOf_iff.1 g.property
-    calc _ = star ((g : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *
-          splitGram ϱ (middleGram N) *
-          ((g : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *
-          ((g⁻¹ : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) := by
-          rw [hg]
-      _ = _ := by rw [Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one, star_eq_conjTranspose]
+  have hJ := mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf γ.property
+  have hJ' := mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf γ.property
+  rw [star_eq_conjTranspose] at hJ hJ'
   simp only [InvMemClass.coe_inv]
-  refine ⟨fun h ↦ ?_, fun h ↦
-    h.of_mul_eq_one hN (Units.inv_mul (γ : GL (BesselIndex ϱ κ) K)) (key γ)⟩
-  simpa using
-    h.of_mul_eq_one hN (Units.mul_inv (γ : GL (BesselIndex ϱ κ) K)) (by simpa using key γ⁻¹)
+  exact ⟨fun h ↦ h.of_mul_eq_one hN (Units.mul_inv _) hJ',
+    fun h ↦ h.of_mul_eq_one hN (Units.inv_mul _) hJ⟩
 
 end Inverse
 
