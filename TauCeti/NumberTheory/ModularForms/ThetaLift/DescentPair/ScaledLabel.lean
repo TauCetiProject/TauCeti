@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.ScaleRoots
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
 public import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
+public import TauCeti.NumberTheory.SecondMoment.LabelStructure
 
 /-!
 # Scaled labels of a descent pair
@@ -32,7 +33,9 @@ multiplied by `a_w⁻¹`; it has the root `1` exactly when `c` has the root `a_w
 * `TauCeti.ThetaLift.DescentPair.thetaCharHom_namingUnit`: the naming unit names the tame part.
 * `TauCeti.ThetaLift.DescentPair.isRoot_one_scaledLabel_iff`: the scaled label has the root `1`
   iff the label has the root `a_w`.
-* `TauCeti.ThetaLift.DescentPair.natDegree_scaledLabel`: scaling keeps the degree.
+* `TauCeti.ThetaLift.DescentPair.scaledLabel_def`: the scaled label is `c.scaleRoots a_w⁻¹`.
+* `TauCeti.ThetaLift.DescentPair.isLabel_scaledLabel_iff`,
+  `TauCeti.ThetaLift.DescentPair.natDegree_scaledLabel`: scaling keeps labels and the degree.
 
 ## Attribution
 
@@ -67,6 +70,7 @@ noncomputable def namingUnit : (IsLocalRing.ResidueField (w.val.adicCompletionIn
     (MulChar.ofUnitHom (Circle.toUnits.comp (O.chosenTamePart w)))
 
 /-- The naming unit names the tame part of `O` at `w`. -/
+@[simp]
 theorem thetaCharHom_namingUnit :
     T.thetaCharHom (O.namingUnit w T hT) =
       MulChar.ofUnitHom (Circle.toUnits.comp (O.chosenTamePart w)) :=
@@ -79,6 +83,19 @@ noncomputable def scaledLabel
     (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))[X] :=
   c.scaleRoots ((O.namingUnit w T hT)⁻¹ : (IsLocalRing.ResidueField
     (w.val.adicCompletionIntegers E))ˣ)
+
+/-- The scaled label is the label with its roots scaled by the inverse of the naming unit. -/
+theorem scaledLabel_def (c : (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))[X]) :
+    O.scaledLabel w T hT c = c.scaleRoots ((O.namingUnit w T hT)⁻¹ : (IsLocalRing.ResidueField
+      (w.val.adicCompletionIntegers E))ˣ) :=
+  (rfl)
+
+/-- The scaled label is a label exactly when the label is. -/
+@[simp]
+theorem isLabel_scaledLabel_iff
+    {c : (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))[X]} :
+    SecondMoment.IsLabel (O.scaledLabel w T hT c) ↔ SecondMoment.IsLabel c :=
+  SecondMoment.isLabel_scaleRoots_iff (Units.isUnit _)
 
 /-- The scaled label has the root `1` exactly when the label has the root `a_w`. -/
 theorem isRoot_one_scaledLabel_iff

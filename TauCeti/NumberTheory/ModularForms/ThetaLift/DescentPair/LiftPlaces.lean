@@ -38,12 +38,8 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {r :
 /-- Infinitely many finite places are split and lie, together with their conjugates, off the
 level places of a descent pair. -/
 theorem infinite_liftPlaces : O.liftPlaces.Infinite := by
-  have hfin : ((O.levelPlaces : Set (HeightOneSpectrum (𝓞 E))) ∪
-      HeightOneSpectrum.conjPlace ⁻¹' O.levelPlaces).Finite :=
-    O.levelPlaces.finite_toSet.union <| O.levelPlaces.finite_toSet.preimage
-      (Function.Involutive.injective HeightOneSpectrum.conjPlace_conjPlace).injOn
-  refine ((TauCeti.NumberField.IsCMField.infinite_setOf_conjPlace_ne E).sdiff hfin).mono
-    fun w hw ↦ ?_
+  refine ((TauCeti.NumberField.IsCMField.infinite_setOf_conjPlace_ne E).sdiff
+    O.levelPlaces.finite_toSet.union_preimage_conjPlace).mono fun w hw ↦ ?_
   simp only [Set.mem_sdiff, Set.mem_ofPred_eq, Set.mem_union, Set.mem_preimage, Finset.mem_coe,
     not_or] at hw
   exact O.mem_liftPlaces.2 ⟨hw.1, hw.2.1, hw.2.2⟩
