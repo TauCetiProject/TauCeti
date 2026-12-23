@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 
@@ -68,20 +69,12 @@ theorem HasRNPWith.exists_withDensityᵥ_eq_of_forall_eNorm_le {μ : Measure S}
   · exact ⟨0, stronglyMeasurable_zero, by simp, by
       rw [hX.eq_zero_of_not_completeSpace hc ν hac, withDensityᵥ_zero]⟩
   obtain ⟨g, hg, rfl⟩ := hX.exists_density ν hac
-  -- The bound on the variation bounds the density almost everywhere; replace it by `0` elsewhere.
+  -- The bound on the variation bounds the density almost everywhere.
   have hgC : ∀ᵐ x ∂μ, ‖g x‖ₑ ≤ C := (Measure.variation_withDensityᵥ_le_smul_iff hg).1 hle
-  let g' : S → X := hg.aestronglyMeasurable.mk g
-  have hg' : StronglyMeasurable g' := hg.aestronglyMeasurable.stronglyMeasurable_mk
-  have hgg' : g =ᵐ[μ] g' := hg.aestronglyMeasurable.ae_eq_mk
-  refine ⟨{x | ‖g' x‖ ≤ C}.indicator g',
-    hg'.indicator (hg'.norm.measurable measurableSet_Iic), fun x => ?_, ?_⟩
-  · by_cases hx : ‖g' x‖ ≤ C <;> simp [hx]
-  · refine WithDensityᵥEq.congr_ae ?_
-    filter_upwards [hgg', hgC] with x hx hxC
-    have hx' : ‖g' x‖ ≤ C := by
-      rw [← hx]
-      exact_mod_cast hxC
-    simp [hx', hx]
+  obtain ⟨f, hf, hgf, hfC⟩ :=
+    hg.aestronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le (C := C)
+      (hgC.mono fun x hx => by exact_mod_cast hx)
+  exact ⟨f, hf, by simpa using hfC, WithDensityᵥEq.congr_ae hgf.symm⟩
 
 /-- **Densities of dominated vector measures.** Let `X` have the Radon–Nikodým property. A vector
 measure `ν` with `‖ν s‖ₑ ≤ μ s` for every measurable `s`, where `μ` is a finite measure on an

@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Group.Quotient
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.MeasureTheory.VectorMeasure.SeparableRange
 import TauCeti.MeasureTheory.VectorMeasure.Variation.Basic
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
@@ -229,10 +230,8 @@ theorem HasRNPWith.of_antilipschitzWith {Y : Type*} [NormedAddCommGroup Y] [Norm
   have hrange : IsClosed (L.range : Set Y) := by
     rw [LinearMap.coe_range]
     exact hL.isClosed_range L.uniformContinuous
-  let e : X ≃L[ℝ] L.range := (LinearEquiv.ofInjective L.toLinearMap hL.injective)
-    |>.toContinuousLinearEquivOfBounds ‖L‖ K L.le_opNorm fun y => by
-      obtain ⟨x, rfl⟩ := (LinearEquiv.ofInjective L.toLinearMap hL.injective).surjective y
-      simpa using L.bound_of_antilipschitz hL x
+  obtain ⟨e, -⟩ := ContinuousLinearMap.isInvertible_of_surjective_of_forall_norm_le
+    (L := L.rangeRestrict) L.toLinearMap.surjective_rangeRestrict (L.bound_of_antilipschitz hL)
   exact e.hasRNPWith_iff.2 (h.submodule _ hrange)
 
 /-- The Radon–Nikodým property with respect to `μ` passes to the restriction of `μ` to a
