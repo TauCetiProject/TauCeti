@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
-public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
@@ -66,7 +64,7 @@ manifold differential of a function to tangent vectors whose base point varies.
   the chart.
 * `ContMDiffOn.contDiffOn_mpullback_extChartAt_symm`: the inverse-chart pullback of a `C^m` vector
   field is `C^m` on the interior of the chart target, when `m + 1 ≤ n`.
-* `ContMDiffAt.contDiffAt_uncurry_mpullbackWithin_extChartAt_symm`: on a boundaryless manifold, the
+* `ContMDiffAt.contDiffAt_uncurry_mpullbackWithin_extChartAt_symm`: on a boundaryless model, the
   inverse-chart pullbacks of a jointly `C^m` time-dependent vector field are jointly `C^m`, when
   `m + 1 ≤ n`.
 * `VectorField.trivializationAt_snd_eventuallyEq_mpullbackWithin_extChartAt_symm`: near the
@@ -512,13 +510,12 @@ theorem ContMDiffOn.contDiffOn_mpullback_extChartAt_symm
     (hpb hz.1).symm
 
 /-- **Joint regularity of the chart expression of a time-dependent vector field.** On a `C^n`
-manifold without boundary points, let `X` be a time-dependent vector field which is jointly `C^m`
+manifold with a boundaryless model, let `X` be a time-dependent vector field which is jointly `C^m`
 at `(t, y)`, with `m + 1 ≤ n`, and let `q` be the chart image of `y` in an extended chart. Then the
 chart expressions `(u, z) ↦ X^e_u(z)` of the fields `X u`, their pullbacks along the inverse chart,
 form a jointly `C^m` map at `(t, q)`. -/
-theorem ContMDiffAt.contDiffAt_uncurry_mpullbackWithin_extChartAt_symm
-    [BoundarylessManifold I M] [IsManifold I n M] {X : 𝕜 → (x : M) → TangentSpace I x}
-    {t : 𝕜} {q : E}
+theorem ContMDiffAt.contDiffAt_uncurry_mpullbackWithin_extChartAt_symm [I.Boundaryless]
+    [IsManifold I n M] {X : 𝕜 → (x : M) → TangentSpace I x} {t : 𝕜} {q : E}
     (hX : ContMDiffAt (𝓘(𝕜, 𝕜).prod I) I.tangent m
       (fun p : 𝕜 × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (t, (extChartAt I x).symm q))
     (hmn : m + 1 ≤ n) (hq : q ∈ (extChartAt I x).target) :
@@ -527,9 +524,7 @@ theorem ContMDiffAt.contDiffAt_uncurry_mpullbackWithin_extChartAt_symm
       (t, q) := by
   have : IsManifold I (m + 1) M := IsManifold.of_le hmn
   have := TangentBundle.contMDiffVectorBundle (I := I) (M := M) (n := m)
-  have : IsManifold I 1 M := IsManifold.of_le (le_add_self.trans hmn)
-  have htarget : (extChartAt I x).target ∈ 𝓝 q :=
-    ((chartAt H x).isOpen_extend_target_of_mem_atlas (chart_mem_atlas H x)).mem_nhds hq
+  have htarget : (extChartAt I x).target ∈ 𝓝 q := (isOpen_extChartAt_target x).mem_nhds hq
   have hsymm : ContMDiffAt 𝓘(𝕜, E) I m (extChartAt I x).symm q :=
     ((contMDiffOn_extChartAt_symm (n := n) x).contMDiffAt htarget).of_le (le_self_add.trans hmn)
   -- The values of `X` along the inverse chart, as a jointly `C^m` map into the tangent bundle.
@@ -874,7 +869,7 @@ theorem _root_.HasMFDerivAt.hasDerivAt_extChartAt_comp_mpullbackWithin {γ : �
 
 /-- Read in the chart at `y`, the points near `y` move at time `t` with the coordinate velocity
 of `V`, the pullback of `V` to the chart. -/
-theorem eventually_hasDerivAt_extChartAt_family [BoundarylessManifold I M] {ψ : 𝕜 → M → M}
+theorem eventually_hasDerivAt_extChartAt_family [I.Boundaryless] {ψ : 𝕜 → M → M}
     {V : (x : M) → TangentSpace I x} {t : 𝕜} {y : M} (hid : ∀ᶠ x in 𝓝 y, ψ t x = x)
     (hvel : ∀ᶠ x in 𝓝 y,
       HasMFDerivAt 𝓘(𝕜, 𝕜) I (fun u ↦ ψ u x) t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (V (ψ t x)))) :
@@ -889,8 +884,7 @@ theorem eventually_hasDerivAt_extChartAt_family [BoundarylessManifold I M] {ψ :
       (p := fun x ↦ HasMFDerivAt 𝓘(𝕜, 𝕜) I (fun u ↦ ψ u x) t
         ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (V (ψ t x))) ∧ ψ t x = x)
       (by rw [extChartAt_to_inv]; exact hvel.and hid)
-  filter_upwards [extChartAt_target_mem_nhds_of_mem_interior (mem_extChartAt_target y)
-    BoundarylessManifold.isInteriorPoint, h] with z hz ⟨hzv, hzid⟩
+  filter_upwards [extChartAt_target_mem_nhds y, h] with z hz ⟨hzv, hzid⟩
   have hsrc : ψ t ((extChartAt I y).symm z) ∈ (extChartAt I y).source :=
     hzid.symm ▸ (extChartAt I y).map_target hz
   refine (HasMFDerivAt.hasDerivAt_extChartAt_comp_mpullbackWithin hzv hsrc).congr_deriv ?_

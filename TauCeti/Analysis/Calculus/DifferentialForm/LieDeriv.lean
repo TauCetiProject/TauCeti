@@ -35,8 +35,6 @@ Two characterizations follow.
 ## Main declarations
 
 * `TauCeti.lieDerivFormWithin`, `TauCeti.lieDerivForm`: the Lie derivative of a form.
-* `TauCeti.lieDerivFormWithin_of_mem_nhds`: within a neighbourhood of the point, the within-set
-  version is the full Lie derivative.
 * `TauCeti.lieDerivFormWithin_add`, `TauCeti.lieDerivFormWithin_smul`: linearity in the form.
 * `TauCeti.lieDerivFormWithin_add_left`: additivity in the vector field.
 * `TauCeti.lieDerivFormWithin_apply_vectorField`: the bracket formula.
@@ -52,7 +50,6 @@ public section
 noncomputable section
 
 open Set ContinuousAlternatingMap VectorField
-open scoped Topology
 
 namespace TauCeti
 
@@ -86,12 +83,6 @@ theorem lieDerivFormWithin_univ (V : E → E) (ω : E → E [⋀^Fin k]→L[𝕜
     lieDerivFormWithin V ω univ = lieDerivForm V ω := by
   ext x : 1
   simp [lieDerivFormWithin_def, lieDerivForm_def]
-
-/-- Within a neighbourhood of the point, the Lie derivative is the full Lie derivative. -/
-theorem lieDerivFormWithin_of_mem_nhds (V : E → E) (ω : E → E [⋀^Fin k]→L[𝕜] F) (h : s ∈ 𝓝 x) :
-    lieDerivFormWithin V ω s x = lieDerivForm V ω x := by
-  rw [lieDerivFormWithin_def, lieDerivForm_def, fderivWithin_of_mem_nhds h,
-    fderivWithin_of_mem_nhds h]
 
 /-- Evaluation of the Lie derivative on a tuple of vectors. -/
 theorem lieDerivFormWithin_apply (ω : E → E [⋀^Fin k]→L[𝕜] F) (v : Fin k → E) :

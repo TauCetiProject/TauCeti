@@ -97,7 +97,7 @@ theorem mlieDerivForm_eq_zero_of_mem_ker (hσ : σ.IsClosed)
 
 section Flow
 
-variable [FiniteDimensional ℝ E] [BoundarylessManifold I M] [T2Space M] [IsManifold I 2 M]
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I 2 M]
   (hσ : σ.IsClosed) (hV : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, V y⟩ : TangentBundle I M)))
   (hVσ : ∀ x, V x ∈ LinearMap.ker (σ.bilinFormAt x)) {t : ℝ} {x : M}
 include hσ hV hVσ

@@ -126,8 +126,8 @@ open scoped Manifold Topology ContDiff
 namespace TauCeti
 
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M] [BoundarylessManifold I M] [T2Space M] [IsManifold I 2 M]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I 2 M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
   {Z : (x : M) → TangentSpace I x} {α : RoughForm I M F k}
 
@@ -172,10 +172,10 @@ private theorem hasDerivAt_mpullback_of_eq_id_of_hasDerivAt_fderiv {ψ : ℝ →
   refine (hflat.congr_of_eventuallyEq
     (RoughForm.eventuallyEq_mpullback_compContinuousLinearMap α y
       (by rw [hid.self_of_nhds]; exact mem_extChartAt_source y) hsmooth)).congr_deriv ?_
-  rw [deriv_const, zero_add, hGt, hGt_nhds.fderiv_eq, fderiv_id, mlieDerivForm_def, ← hW]
+  rw [deriv_const, zero_add, hGt, hGt_nhds.fderiv_eq, fderiv_id, mlieDerivForm_def,
+    ← hW, I.range_eq_univ]
   -- `W` takes values in the tangent spaces of the model, which are `E` only up to unfolding.
-  erw [lieDerivFormWithin_of_mem_nhds _ _
-    (range_mem_nhds_isInteriorPoint BoundarylessManifold.isInteriorPoint)]
+  erw [lieDerivFormWithin_univ]
   ext v
   simp
 
@@ -257,7 +257,7 @@ theorem hasDerivAt_mpullback_of_eq_id_of_eventually_nhds_prod {ψ : ℝ → M �
   rw [hGt] at h
   exact h
 
-omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [IsManifold I 2 M] in
+omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless] [IsManifold I 2 M] in
 /-- **Moving the base point of pulled-back forms.** Let the maps `ψᵤ : M → N` factor near time `t`
 and near `x` as `χᵤ ∘ g` through a map `g : M → N` differentiable at `x`, with each `χᵤ : N → N`
 differentiable at `g x`. If the pullbacks `(χᵤ^* α)_{g x}` of a form `α` on `N` have velocity
@@ -280,7 +280,7 @@ theorem hasDerivAt_mpullback_of_eq_comp {E' H' N : Type*} [NormedAddCommGroup E'
     exact mpullback_apply_eq_compContinuousLinearMapCLM g _ x
   · exact (mpullback_apply_eq_compContinuousLinearMapCLM g β x).symm
 
-omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [IsManifold I 2 M] in
+omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless] [IsManifold I 2 M] in
 /-- **Pullbacks with vanishing Lie derivatives are constant.** If at every time `u` and point `x`
 the pullbacks `(ψᵤ^* α)ₓ` have velocity `(ψᵤ^* L_{Vᵤ} α)ₓ`, and every Lie derivative `L_{Vᵤ} α`
 vanishes, then `ψₛ^* α = ψₜ^* α` for all times `s` and `t`. -/

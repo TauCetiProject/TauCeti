@@ -26,10 +26,13 @@ of time preserves nonnegative and nonpositive isotopies, and a constant isotopy 
 embedding is both.
 
 An ambient diffeotopy whose time slices preserve the contact structure moves Legendrian embeddings
-through Legendrian embeddings. In particular, on a manifold without boundary points, a complete
+through Legendrian embeddings. In particular, on a manifold with a boundaryless model, a complete
 Reeb flow run for duration `a` moves every Legendrian embedding through a Legendrian isotopy. The
 contact form takes the constant value `a` on its time derivative, so the isotopy is positive for
-`0 < a`, nonnegative for `0 ≤ a`, negative for `a < 0` and nonpositive for `a ≤ 0`.
+`0 < a`, nonnegative for `0 ≤ a`, negative for `a < 0` and nonpositive for `a ≤ 0`. The formula for
+the contact velocity needs only that the manifold has no boundary points
+(`BoundarylessManifold I M`). The Legendrian statements assume the stronger `[I.Boundaryless]`,
+because the invariance of the contact distribution under the Reeb flow is proved in that setting.
 
 ## References
 
@@ -369,21 +372,23 @@ end Diffeotopy
 
 namespace SmoothForm.IsContactForm
 
-variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [BoundarylessManifold I M]
+variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
   {f : C^∞⟮J, N; I, M⟯} {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm)
   (hc : IsCompleteVectorField α.reebVectorField)
 
 /-- The contact velocity of the Reeb flow restricted to any embedded submanifold is its
 duration, since the contact form takes the value one on the Reeb vector field. -/
 @[simp high]
-theorem contactVelocity_globalFlowDiffeotopy_smoothIsotopy {n : ℕ∞} (hn : 1 ≤ n)
-    {f : C^n⟮J, N; I, M⟯} (hf : Manifold.IsSmoothEmbedding J I n f) (a : ℝ) (t : unitInterval)
-    (x : N) :
+theorem contactVelocity_globalFlowDiffeotopy_smoothIsotopy [BoundarylessManifold I M]
+    {n : ℕ∞} (hn : 1 ≤ n) {f : C^n⟮J, N; I, M⟯} (hf : Manifold.IsSmoothEmbedding J I n f) (a : ℝ)
+    (t : unitInterval) (x : N) :
     ((globalFlowDiffeotopy hn (hα.contMDiff_reebVectorField.of_le (mod_cast le_top)) hc
       a).smoothIsotopy f hf).contactVelocity α t x = a := by
   rw [Diffeotopy.contactVelocity_smoothIsotopy (mod_cast hn),
     Diffeotopy.velocity_globalFlowDiffeotopy,
     ContinuousAlternatingMap.vecCons_smul, hα.apply_reebVectorField, smul_eq_mul, mul_one]
+
+variable [I.Boundaryless]
 
 /-- Every time slice of an isotopy induced by a complete Reeb flow on a Legendrian embedding
 is again Legendrian. -/

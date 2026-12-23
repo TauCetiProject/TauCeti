@@ -230,6 +230,8 @@ theorem IsNondegenerate.apply_globalFlow_hamiltonianVectorField (h : σ.IsNondeg
 
 /-! ### Hamiltonian flows are symplectic -/
 
+variable [I.Boundaryless]
+
 /-- **Hamiltonian flows are symplectic.** For a closed two-form `σ`, the flow `ψ` of a complete
 `C¹` Hamiltonian vector field of a `C²` function satisfies `ψₜ^* σ = σ` for every time `t`, since
 `ι_X σ = df` is closed. No nondegeneracy is needed. -/
@@ -239,8 +241,6 @@ theorem IsHamiltonianVectorField.mpullback_globalFlow (hX : σ.IsHamiltonianVect
     TauCeti.mpullback I I (globalFlow X hv hc t) σ.val = σ.val :=
   TauCeti.mpullback_globalFlow_of_mextDeriv_interior_eq_zero hc hv hσ
     (by rw [isHamiltonianVectorField_iff_interior_eq.1 hX, mextDeriv_mextDeriv_ofFunction hf]) t
-
-variable [I.Boundaryless]
 
 omit [BoundarylessManifold I M] in
 /-- **Local Hamiltonian flows are symplectic.** For a closed two-form `σ` and a `C¹` Hamiltonian
@@ -531,7 +531,6 @@ namespace IsSymplectic
 variable (hσ : σ.IsSymplectic)
 include hσ
 
-omit [I.Boundaryless] in
 /-- **The time-`t` maps of a Hamiltonian flow are symplectic diffeomorphisms.** For a symplectic
 form `σ` and a smooth function `f` with complete Hamiltonian vector field, every time-`t` map
 `ψₜ` of its flow satisfies `ψₜ^* σ = σ`. -/

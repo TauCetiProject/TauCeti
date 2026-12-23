@@ -121,9 +121,8 @@ namespace TauCeti.SmoothForm
 section Flow
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M] [BoundarylessManifold I M] [T2Space M]
-  [IsManifold I (⊤ : ℕ∞) M]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I (⊤ : ℕ∞) M]
   {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2}
 
 namespace IsStableHamiltonian
@@ -131,7 +130,7 @@ namespace IsStableHamiltonian
 variable (h : α.IsStableHamiltonian ω)
 include h
 
-omit [BoundarylessManifold I M] [T2Space M] in
+omit [I.Boundaryless] [T2Space M] in
 /-- The characteristic vector field of a stable Hamiltonian structure is `C¹`. -/
 private theorem contMDiff_one_characteristicVectorField :
     ContMDiff I I.tangent 1
@@ -492,7 +491,7 @@ def kerSectionEquivKerDistribution (hgv : mvfderiv I g p (α.characteristicVecto
     (isCompl_ker_mvfderiv_span_singleton hgv)
     (isCompl_kerDistribution_span_characteristicVectorField (h.isContact p))
 
-omit [BoundarylessManifold I M] [T2Space M] in
+omit [I.Boundaryless] [T2Space M] in
 /-- `kerSectionEquivKerDistribution` evaluates by projecting onto `ξ_p` along `ℝ ∙ R(p)`. -/
 @[simp]
 theorem kerSectionEquivKerDistribution_apply
@@ -503,7 +502,7 @@ theorem kerSectionEquivKerDistribution_apply
         (isCompl_kerDistribution_span_characteristicVectorField (h.isContact p)) v :=
   Submodule.equivOfIsCompl_apply _ _ _ _ _ v
 
-omit [BoundarylessManifold I M] [T2Space M] in
+omit [I.Boundaryless] [T2Space M] in
 /-- The inverse of `kerSectionEquivKerDistribution` evaluates by projecting onto `ker dg_p` along
 `ℝ ∙ R(p)`. -/
 @[simp]

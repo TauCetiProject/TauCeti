@@ -168,8 +168,8 @@ theorem mpullback_eq_compContinuousLinearMap (ω : RoughForm I' M' F k) {f : M �
 /-- Near time `t`, the pullback of a form at `y` along a family of maps `ψᵤ` which sends `y` into
 the chart at `c` at time `t` and is jointly `C¹` at `(t, y)` is the flat pullback of its chart
 expression at `c` along the family read from the chart at `y`. -/
-theorem eventuallyEq_mpullback_compContinuousLinearMap [BoundarylessManifold I M]
-    [IsManifold I' 1 M'] (α : RoughForm I' M' F k) {ψ : ℝ → M → M'} {t : ℝ} {y : M} (c : M')
+theorem eventuallyEq_mpullback_compContinuousLinearMap [I.Boundaryless] [IsManifold I' 1 M']
+    (α : RoughForm I' M' F k) {ψ : ℝ → M → M'} {t : ℝ} {y : M} (c : M')
     (hψt : ψ t y ∈ (extChartAt I' c).source)
     (hsmooth : ContMDiffAt (𝓘(ℝ, ℝ).prod I) I' 1 (fun p : ℝ × M ↦ ψ p.1 p.2) (t, y)) :
     (fun u ↦ mpullback I I' (ψ u) α y) =ᶠ[𝓝 t] fun u ↦
@@ -191,7 +191,7 @@ theorem eventuallyEq_mpullback_compContinuousLinearMap [BoundarylessManifold I M
     hcont.preimage_mem_nhds ((isOpen_extChartAt_source c).mem_nhds hψt)
   filter_upwards [hsrc, hψ] with u hu hψu
   rw [extChartAt_to_inv, RoughForm.mpullback_eq_compContinuousLinearMap α c hψu hu,
-    fderivWithin_of_mem_nhds (range_mem_nhds_isInteriorPoint BoundarylessManifold.isInteriorPoint)]
+    I.range_eq_univ, fderivWithin_univ]
   -- The two coordinate expressions of `ψᵤ` differ only by unfolding `Function.comp`.
   rfl
 

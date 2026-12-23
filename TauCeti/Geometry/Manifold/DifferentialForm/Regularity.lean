@@ -150,13 +150,13 @@ theorem differentiableWithinAt_range_inChartAt_of_mdifferentiableAt [IsManifold 
 
 /-- On a boundaryless manifold, a section differentiable at `x` has a coordinate expression in the
 chart centred at `x` that is differentiable at the chart image of `x`. -/
-theorem differentiableAt_inChartAt [IsManifold I 1 M] [BoundarylessManifold I M]
+theorem differentiableAt_inChartAt [IsManifold I 1 M] [I.Boundaryless]
     (φ : RoughForm I M F k) {x : M}
     (hφ : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y)) x) :
-    DifferentiableAt ℝ (φ.inChartAt x) (extChartAt I x x) :=
-  (φ.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt hφ).differentiableAt
-    (range_mem_nhds_isInteriorPoint BoundarylessManifold.isInteriorPoint)
+    DifferentiableAt ℝ (φ.inChartAt x) (extChartAt I x x) := by
+  have h := φ.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt hφ
+  rwa [I.range_eq_univ, differentiableWithinAt_univ] at h
 
 /-- Section regularity within a subset implies flat regularity in the chart centred at the
 point. The derivative set is the inverse image of the subset intersected with the model range. -/

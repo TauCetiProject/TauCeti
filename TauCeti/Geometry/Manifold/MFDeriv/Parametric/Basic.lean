@@ -99,13 +99,13 @@ theorem contDiffWithinAt_extChartAt_symm_prod_of_contMDiffAt_uncurry
 
 /-- A family of maps `ψᵤ` of `M` which is jointly `C^n` at `(t, x)` and fixes `x` at time `t` is,
 read in the chart at `x`, a jointly `C^n` map of `𝕜 × E` at `(t, extChartAt I x x)`. -/
-theorem contDiffAt_extChartAt_family [BoundarylessManifold I M] {ψ : 𝕜 → M → M} (hid : ψ t x = x)
+theorem contDiffAt_extChartAt_family [I.Boundaryless] {ψ : 𝕜 → M → M} (hid : ψ t x = x)
     (hψ : ContMDiffAt (𝓘(𝕜).prod I) I n (uncurry ψ) (t, x)) :
     ContDiffAt 𝕜 n (fun p : 𝕜 × E ↦ extChartAt I x (ψ p.1 ((extChartAt I x).symm p.2)))
       (t, extChartAt I x x) := by
-  have hsymm : ContMDiffAt 𝓘(𝕜, E) I n (extChartAt I x).symm (extChartAt I x x) :=
-    (contMDiffWithinAt_extChartAt_symm_range_self (I := I) (n := n) x).contMDiffAt
-      (range_mem_nhds_isInteriorPoint BoundarylessManifold.isInteriorPoint)
+  have hsymm : ContMDiffAt 𝓘(𝕜, E) I n (extChartAt I x).symm (extChartAt I x x) := by
+    have h := contMDiffWithinAt_extChartAt_symm_range_self (I := I) (n := n) x
+    rwa [I.range_eq_univ, contMDiffWithinAt_univ] at h
   have hpair : ContMDiffAt (𝓘(𝕜).prod 𝓘(𝕜, E)) (𝓘(𝕜).prod I) n
       (fun p : 𝕜 × E ↦ (p.1, (extChartAt I x).symm p.2)) (t, extChartAt I x x) :=
     contMDiffAt_fst.prodMk (ContMDiffAt.comp (t, extChartAt I x x) hsymm contMDiffAt_snd)
@@ -118,15 +118,14 @@ theorem contDiffAt_extChartAt_family [BoundarylessManifold I M] {ψ : 𝕜 → M
 
 /-- A family of maps which is the identity near `x` at time `t`, read in the chart at `x`, is the
 identity near the image of `x` at time `t`. -/
-theorem eventuallyEq_extChartAt_family_of_eq_id [BoundarylessManifold I M] {ψ : 𝕜 → M → M}
+theorem eventuallyEq_extChartAt_family_of_eq_id [I.Boundaryless] {ψ : 𝕜 → M → M}
     (hid : ∀ᶠ y in 𝓝 x, ψ t y = y) :
     (fun z ↦ extChartAt I x (ψ t ((extChartAt I x).symm z))) =ᶠ[𝓝 (extChartAt I x x)] id := by
   have hid' : ∀ᶠ z in 𝓝 (extChartAt I x x), ψ t ((extChartAt I x).symm z) =
       (extChartAt I x).symm z :=
     (continuousAt_extChartAt_symm x).tendsto.eventually (p := fun y ↦ ψ t y = y)
       (by rwa [extChartAt_to_inv])
-  filter_upwards [extChartAt_target_mem_nhds_of_mem_interior (mem_extChartAt_target x)
-    BoundarylessManifold.isInteriorPoint, hid'] with z hz hz'
+  filter_upwards [extChartAt_target_mem_nhds x, hid'] with z hz hz'
   simp only [hz', id_eq]
   exact (extChartAt I x).right_inv hz
 
