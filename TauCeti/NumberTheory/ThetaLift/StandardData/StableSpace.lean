@@ -11,6 +11,9 @@ public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
 public import TauCeti.NumberTheory.ThetaLift.StandardData.GaussSum
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
+public import TauCeti.RepresentationTheory.Smooth.CompactSupport
+public import TauCeti.Topology.Instances.Matrix
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.Topology.Algebra.Group.Units
@@ -46,6 +49,10 @@ shear characters off `GL_b(O)` kill in the span of the shears of `Ψ_s` contains
   function.
 * `Subring.mem_of_areMatrixPartners_of_shear`: the same for a space that contains what the shear
   characters off `GL_b(O)` kill.
+* `Subring.mem_ker_of_areMatrixPartners`: the form for the kernel of a linear map on locally
+  constant functions with compact support on `n × b`, stable under `GL_n(A)` acting by `g ⊗ 1`:
+  if the kernel contains such a function with the values `0` and `Ψ_s`, it contains every function
+  that reads along `σ : b ⊕ a ≃ n` as a locally constant function with a matched function.
 
 ## References
 
@@ -65,7 +72,7 @@ public section
 
 noncomputable section
 
-open Matrix MeasureTheory Filter Topology
+open Matrix Matrix.GeneralLinearGroup MeasureTheory Filter Topology
 
 namespace Subring
 
@@ -384,5 +391,79 @@ theorem mem_of_areMatrixPartners_of_shear [T2Space A] [Finite (MaximalSpectrum O
     (fun y ↦ by simpa only [hg] using hG_val y) (by simpa only [hg, hG_one k hsk] using one_ne_zero)
 
 end Average
+
+section Kernel
+
+variable [T2Space A] {a b n : Type*} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
+  [Fintype n] [DecidableEq n]
+
+omit [TopologicalSpace A] [IsTopologicalRing A] [T2Space A] in
+/-- Read along `σ : b ⊕ a ≃ n`, the action of `(g' ⊗ 1)⁻¹` on `n × b` vectors, for `g'` the
+inverse of the reindexed `g`, is left multiplication of `(b ⊕ a) × b` matrices by `g`. -/
+private theorem kroneckerHom_inv_smul (σ : b ⊕ a ≃ n) (g : GL (b ⊕ a) A)
+    (y : Matrix (b ⊕ a) b A) :
+    (kroneckerHom ((GeneralLinearGroup.reindex A σ g)⁻¹, (1 : GL b A)))⁻¹ •
+        (fun i : n × b ↦ y (σ.symm i.1) i.2) =
+      fun i : n × b ↦ (g.val * y) (σ.symm i.1) i.2 := by
+  rw [← map_inv, Prod.inv_mk, inv_inv, inv_one]
+  funext i
+  simp [Units.smul_def, Matrix.smul_eq_mulVec, mulVec, dotProduct, Fintype.sum_prod_type,
+    kroneckerMap_apply, Matrix.mul_apply, GeneralLinearGroup.reindex, ← σ.sum_comp,
+    Matrix.one_apply]
+
+/-- **Determinants 3.4 (c), for a stable kernel.** Let `M` be a space of locally constant
+functions with compact support on `n × b` over `A`, and `𝒟` linear on it, such that the kernel of
+`𝒟` in `M` is stable under translation by `GL_n(A)` acting by `g ⊗ 1`. If the kernel contains a
+function that reads along `σ` as a function with the values `0` and the standard column datum of
+`s`, not vanishing at the first columns `x` of some `j ∈ GL_{b ⊕ a}(O)` with `s x = 1`, then it
+contains every function that reads along `σ` as a locally constant function with a matched
+function. -/
+theorem mem_ker_of_areMatrixPartners (hOc : IsCompact (O : Set A)) {ϖ : Aˣ}
+    (hϖ : Tendsto (fun c : ℕ ↦ (ϖ : A) ^ c) atTop (𝓝 0)) (σ : b ⊕ a ≃ n) {F : Type*}
+    [AddCommGroup F] [Module ℂ F]
+    {M : Submodule ℂ (LocallyConstant.compactlySupported ℂ (n × b → A) ℂ)}
+    {𝒟 : LocallyConstant.compactlySupported ℂ (n × b → A) ℂ →ₗ[ℂ] F}
+    (hM : ∀ k : GL n A, ∀ Ψ ∈ M, 𝒟 Ψ = 0 →
+      TauCeti.compactlySupportedRep ℂ (GL (n × b) A) (n × b → A) ℂ (kroneckerHom (k, 1)) Ψ ∈ M ∧
+        𝒟 (TauCeti.compactlySupportedRep ℂ (GL (n × b) A) (n × b → A) ℂ
+          (kroneckerHom (k, 1)) Ψ) = 0)
+    {χ : MulChar O ℂ} {s : Matrix b (b ⊕ a) O} {x : Matrix (b ⊕ a) b O} {j : GL (b ⊕ a) O}
+    (hj : (j : Matrix (b ⊕ a) (b ⊕ a) O).toCols₁ = x) (hsx : s * x = 1)
+    {Ψs : LocallyConstant.compactlySupported ℂ (n × b → A) ℂ} (hΨs : Ψs ∈ M) (h𝒟s : 𝒟 Ψs = 0)
+    (hs : ∀ y : Matrix (b ⊕ a) b A, Ψs.val (fun i ↦ y (σ.symm i.1) i.2) = 0 ∨
+      Ψs.val (fun i ↦ y (σ.symm i.1) i.2) = O.standardColDatum χ s y)
+    (hsx' : Ψs.val (fun i ↦ x.map Subtype.val (σ.symm i.1) i.2) ≠ 0)
+    {Φ : Matrix a (b ⊕ a) A → ℂ} {Ψ : LocallyConstant.compactlySupported ℂ (n × b → A) ℂ}
+    (hm : O.AreMatrixPartners χ Φ fun y ↦ Ψ.val fun i ↦ y (σ.symm i.1) i.2) :
+    Ψ ∈ M ∧ 𝒟 Ψ = 0 := by
+  let re (y : Matrix (b ⊕ a) b A) : n × b → A := fun i ↦ y (σ.symm i.1) i.2
+  have hre : Continuous re := continuous_pi fun i ↦ (continuous_apply i.2).comp
+    (continuous_apply (σ.symm i.1))
+  let R : LocallyConstant.compactlySupported ℂ (n × b → A) ℂ →ₗ[ℂ]
+      (Matrix (b ⊕ a) b A → ℂ) :=
+    { toFun Ψ y := Ψ.val (re y)
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl }
+  have hR_inj : Function.Injective R := fun Ψ Ψ' h ↦ Subtype.ext <| LocallyConstant.ext fun v ↦ by
+    have h' : Ψ.val (re (Matrix.of fun c l ↦ v (σ c, l))) =
+        Ψ'.val (re (Matrix.of fun c l ↦ v (σ c, l))) := congrFun h _
+    simpa [re] using h'
+  have hR_lc (Ψ' : LocallyConstant.compactlySupported ℂ (n × b → A) ℂ) : IsLocallyConstant (R Ψ') :=
+    Ψ'.val.isLocallyConstant.comp_continuous hre
+  let P := (M ⊓ LinearMap.ker 𝒟).map R
+  have hP (g : GL (b ⊕ a) A) (f : Matrix (b ⊕ a) b A → ℂ) (hf : f ∈ P) :
+      (fun y ↦ f (g.val * y)) ∈ P := by
+    obtain ⟨Ψ', ⟨hΨ'M, hΨ'𝒟⟩, rfl⟩ := hf
+    obtain ⟨h₁, h₂⟩ := hM ((GeneralLinearGroup.reindex A σ g)⁻¹) Ψ' hΨ'M hΨ'𝒟
+    refine ⟨_, ⟨h₁, h₂⟩, funext fun y ↦ ?_⟩
+    change (TauCeti.compactlySupportedRep ℂ (GL (n × b) A) (n × b → A) ℂ _ Ψ' :
+      LocallyConstant (n × b → A) ℂ) (re y) = Ψ'.val (re (g.val * y))
+    rw [TauCeti.compactlySupportedRep_apply_coe, kroneckerHom_inv_smul]
+  obtain ⟨Ψ₁, ⟨hΨ₁M, hΨ₁𝒟⟩, hΨ₁⟩ := mem_of_areMatrixPartners_of_standardColDatum hOc hϖ hP hm
+    (hR_lc Ψ) hj hsx (p := R Ψs) ⟨Ψs, ⟨hΨs, h𝒟s⟩, rfl⟩ (hR_lc Ψs) hs hsx'
+  obtain rfl := hR_inj hΨ₁
+  exact ⟨hΨ₁M, hΨ₁𝒟⟩
+
+end Kernel
 
 end Subring
