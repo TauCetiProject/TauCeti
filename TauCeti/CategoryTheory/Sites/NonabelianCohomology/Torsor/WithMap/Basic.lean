@@ -48,9 +48,10 @@ torsors, in `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over`.
   equivariant map to `X.over U`, a groupoid. For the trivial action on the terminal sheaf
   `MulActionSheaf.point G`, forgetting the map is an equivalence.
 * `CategoryTheory.Sheaf.MulActionSheaf.TorsorWithMap.trivial X x`: the trivial torsor with the orbit
-  map of a section `x` of `X`, whose morphisms are described by `TorsorWithMap.trivialHomEquiv`. A
-  torsor with a map whose torsor has a section is of this form
-  (`TorsorWithMap.nonempty_trivial_iso_of_section`).
+  map of a section `x` of `X`. The morphisms from it to `A` are the sections of `A` with image `x`
+  (`TorsorWithMap.trivialHomEquiv`); for `A = trivial X y` these are the sections `g` of `G` with
+  `g • x = y` (`TorsorWithMap.trivialHomTrivialEquiv`). A torsor with a map whose torsor has a
+  section is of this form (`TorsorWithMap.nonempty_trivial_iso_of_section`).
 * `CategoryTheory.Sheaf.MulActionSheaf.torsorWithMapPseudofunctor X`: the pseudofunctor
   `U ↦ TorsorWithMap X U`.
 * `CategoryTheory.Sheaf.MulActionSheaf.torsorWithMapForget X`: the strong transformation to
@@ -303,50 +304,6 @@ lemma trivial_hom_hom_hom_app (x : X.sheaf.obj.obj (op U)) (T : (Over U)ᵒᵖ)
     (trivial X x).hom.hom.hom.app T g = g • X.sheaf.obj.map T.unop.hom.op x :=
   (rfl)
 
-/-- An endomorphism of the trivial torsor commutes with the orbit maps of `x` and `y` if and only
-if the section `g` attached to it satisfies `g • x = y`. -/
-private lemma trivialOverEndEquiv_symm_comp_eq_iff {x y : X.sheaf.obj.obj (op U)}
-    (g : G.obj.obj (op U)) :
-    (Torsor.toMulActionSheaf _).map ((Torsor.trivialOverEndEquiv G U).symm g) ≫ (trivial X y).hom =
-      (trivial X x).hom ↔ g • x = y := by
-  have h (T : (Over U)ᵒᵖ) (p : G.obj.obj (op T.unop.left)) :
-      (trivial X y).hom.hom.hom.app T
-        (((Torsor.trivialOverEndEquiv G U).symm g).hom.hom.app T p) =
-          p • X.sheaf.obj.map T.unop.hom.op (g⁻¹ • y) := by
-    rw [Torsor.trivialOverEndEquiv_symm_hom_hom_app]
-    refine (trivial_hom_hom_hom_app y T _).trans ?_
-    rw [mul_smul, X.map_smul]
-  refine ⟨fun hf ↦ ?_, fun hg ↦ ?_⟩
-  · -- Evaluate at the unit section over the terminal object `Over.mk (𝟙 U)`.
-    have h₁ := (h (op (Over.mk (𝟙 U))) 1).symm.trans
-      ((congrArg (fun φ : (Torsor.toMulActionSheaf _).obj (Torsor.trivial (G.over U)) ⟶ X.over U ↦
-        φ.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U))) hf).trans
-          (trivial_hom_hom_hom_app x _ _))
-    simp only [Over.mk_hom, one_smul] at h₁
-    have hid (z : X.sheaf.obj.obj (op U)) : X.sheaf.obj.map (𝟙 U).op z = z :=
-      Functor.map_id_apply X.sheaf.obj (op U) z
-    exact inv_smul_eq_iff.1 ((hid _).symm.trans (h₁.trans (hid x))) |>.symm
-  · refine hom_ext ?_
-    ext T (p : G.obj.obj (op T.unop.left))
-    refine (h T p).trans ?_
-    rw [← hg, inv_smul_smul]
-    exact (trivial_hom_hom_hom_app x T p).symm
-
-/-- The morphism `trivial X x ⟶ trivial X y` given by a section `g` of `G` over `U` with
-`g • x = y`: the right multiplication by the restrictions of `g⁻¹`
-(`trivialHom_left_hom_hom_app`). -/
-def trivialHom {x y : X.sheaf.obj.obj (op U)} (g : G.obj.obj (op U)) (h : g • x = y) :
-    trivial X x ⟶ trivial X y :=
-  CostructuredArrow.homMk ((Torsor.trivialOverEndEquiv G U).symm g)
-    ((trivialOverEndEquiv_symm_comp_eq_iff g).2 h)
-
-/-- The morphism `trivialHom g h` is the right multiplication by the restrictions of `g⁻¹`. -/
-@[simp]
-lemma trivialHom_left_hom_hom_app {x y : X.sheaf.obj.obj (op U)} (g : G.obj.obj (op U))
-    (h : g • x = y) (T : (Over U)ᵒᵖ) (p : G.obj.obj (op T.unop.left)) :
-    (trivialHom g h).left.hom.hom.app T p = p * G.obj.map T.unop.hom.op g⁻¹ :=
-  Torsor.trivialOverEndEquiv_symm_hom_hom_app g T p
-
 /-- Morphisms from `trivial X x` agree if they agree on the sections of `G`. -/
 private lemma trivial_hom_ext {x : X.sheaf.obj.obj (op U)} {A : TorsorWithMap X U}
     {f f' : trivial X x ⟶ A}
@@ -355,53 +312,167 @@ private lemma trivial_hom_ext {x : X.sheaf.obj.obj (op U)} {A : TorsorWithMap X 
   CostructuredArrow.hom_ext _ _ (Torsor.hom_ext (ObjectProperty.hom_ext _ (NatTrans.ext
     (funext fun T ↦ ConcreteCategory.hom_ext _ _ (h T)))))
 
+/-- The morphism of torsors from the trivial torsor under `G.over U` that sends the unit section
+over the terminal object `Over.mk (𝟙 U)` to `s`. -/
+private def trivialLeftHom (P : Torsor (G.over U)) (s : P.sheaf.obj.obj (op (Over.mk (𝟙 U)))) :
+    Torsor.trivial (G.over U) ⟶ P :=
+  (Torsor.trivialHomEquiv P).symm (Limits.Types.sectionOfCone
+    (Limits.coneOfDiagramInitial (Limits.initialOpOfTerminal Over.mkIdTerminal) P.sheaf.obj) s)
+
+private lemma trivialLeftHom_hom_hom_app (P : Torsor (G.over U))
+    (s : P.sheaf.obj.obj (op (Over.mk (𝟙 U)))) (T : (Over U)ᵒᵖ) (p : G.obj.obj (op T.unop.left)) :
+    (trivialLeftHom P s).hom.hom.app T p =
+      HSMul.hSMul (α := (G.over U).obj.obj T) (β := P.sheaf.obj.obj T) p
+        (P.sheaf.obj.map (Over.mkIdTerminal.from T.unop).op s) :=
+  Torsor.trivialHomEquiv_symm_apply_hom_app P _ T p
+
+/-- If the image of `s` in `X` is `x`, the morphism `trivialLeftHom` of `s` commutes with the orbit
+map of `x`. -/
+private lemma map_trivialLeftHom_comp_hom (x : X.sheaf.obj.obj (op U)) (A : TorsorWithMap X U)
+    (s : A.left.sheaf.obj.obj (op (Over.mk (𝟙 U)))) (hs : A.hom.hom.hom.app _ s = x) :
+    (Torsor.toMulActionSheaf _).map (trivialLeftHom A.left s) ≫ A.hom = (trivial X x).hom := by
+  refine hom_ext ?_
+  ext T (p : G.obj.obj (op T.unop.left))
+  have hT : (Over.mkIdTerminal.from T.unop).left = T.unop.hom := by simp
+  refine (congrArg (A.hom.hom.hom.app T) (trivialLeftHom_hom_hom_app A.left s T p)).trans
+    ((A.hom.map_smul T p _).trans (Eq.trans ?_ (trivial_hom_hom_hom_app x T p).symm))
+  refine congrArg (fun y : X.sheaf.obj.obj (op T.unop.left) ↦ p • y)
+    ((NatTrans.naturality_apply A.hom.hom.hom (Over.mkIdTerminal.from T.unop).op s).trans
+      ((congrArg _ hs).trans ((Sheaf.over_obj_map_apply X.sheaf _ _).trans ?_)))
+  exact congrArg (fun a : T.unop.left ⟶ U ↦ X.sheaf.obj.map a.op x) hT
+
+/-- **Morphisms out of a trivial torsor with a map**: the morphisms `trivial X x ⟶ A` are the
+sections `s` of the torsor of `A` over the terminal object `Over.mk (𝟙 U)` whose image in `X` is
+`x`. A morphism goes to the image of the unit section, and `s` gives `p ↦ p • s`. -/
+def trivialHomEquiv (x : X.sheaf.obj.obj (op U)) (A : TorsorWithMap X U) :
+    (trivial X x ⟶ A) ≃
+      {s : A.left.sheaf.obj.obj (op (Over.mk (𝟙 U))) // A.hom.hom.hom.app _ s = x} where
+  toFun f := ⟨f.left.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U)),
+    (congrArg (fun φ : (trivial X x).left.sheaf ⟶ (X.over U).sheaf ↦
+      φ.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U))) (left_hom_comp_hom_hom f)).trans
+        ((trivial_hom_hom_hom_app x _ _).trans ((one_smul (G.obj.obj (op U))
+          (show X.sheaf.obj.obj (op U) from X.sheaf.obj.map (𝟙 U).op x)).trans
+            (Functor.map_id_apply X.sheaf.obj (op U) x)))⟩
+  invFun s := CostructuredArrow.homMk (trivialLeftHom A.left s.val)
+    (map_trivialLeftHom_comp_hom x A s.val s.property)
+  left_inv f := trivial_hom_ext fun T p ↦ by
+    -- The section of `A` given by `f` restricts to the image of the unit section over `T`.
+    refine (trivialLeftHom_hom_hom_app A.left _ T p).trans ?_
+    refine (congrArg (fun q : A.left.sheaf.obj.obj T ↦
+      HSMul.hSMul (α := (G.over U).obj.obj T) p q)
+        ((NatTrans.naturality_apply f.left.hom.hom (Over.mkIdTerminal.from T.unop).op
+          (1 : G.obj.obj (op U))).symm.trans
+            (congrArg (f.left.hom.hom.app T) (map_one (G.obj.map _).hom)))).trans ?_
+    exact (f.left.map_smul T p (1 : G.obj.obj (op T.unop.left))).symm.trans
+      (congrArg (f.left.hom.hom.app T) (mul_one p))
+  right_inv s := Subtype.ext ((trivialLeftHom_hom_hom_app A.left s.val _ 1).trans
+    ((one_smul ((G.over U).obj.obj (op (Over.mk (𝟙 U)))) (_ : A.left.sheaf.obj.obj _)).trans
+      ((congrArg (fun a : Over.mk (𝟙 U) ⟶ Over.mk (𝟙 U) ↦ A.left.sheaf.obj.map a.op s.val)
+        (Over.mkIdTerminal.hom_ext _ (𝟙 _))).trans
+          (Functor.map_id_apply A.left.sheaf.obj _ s.val))))
+
+/-- The section given by a morphism `f` out of `trivial X x` is the image under `f` of the unit
+section over the terminal object `Over.mk (𝟙 U)`. -/
+@[simp]
+lemma trivialHomEquiv_apply_coe (x : X.sheaf.obj.obj (op U)) (A : TorsorWithMap X U)
+    (f : trivial X x ⟶ A) :
+    (trivialHomEquiv x A f : A.left.sheaf.obj.obj (op (Over.mk (𝟙 U)))) =
+      f.left.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U)) :=
+  (rfl)
+
+/-- The morphism given by a section `s` of `A` sends a section `p` of `G` over `T` to `p • s|_T`. -/
+@[simp]
+lemma trivialHomEquiv_symm_apply_left_hom_hom_app (x : X.sheaf.obj.obj (op U))
+    (A : TorsorWithMap X U)
+    (s : {s : A.left.sheaf.obj.obj (op (Over.mk (𝟙 U))) // A.hom.hom.hom.app _ s = x})
+    (T : (Over U)ᵒᵖ) (p : G.obj.obj (op T.unop.left)) :
+    ((trivialHomEquiv x A).symm s).left.hom.hom.app T p =
+      HSMul.hSMul (α := (G.over U).obj.obj T) (β := A.left.sheaf.obj.obj T) p
+        (A.left.sheaf.obj.map (Over.mkIdTerminal.from T.unop).op s.val) :=
+  trivialLeftHom_hom_hom_app A.left s.val T p
+
+/-- The image in `X` of a section `s` of the trivial torsor with the orbit map of `y` is `x` if and
+only if `s⁻¹ • x = y`. -/
+private lemma trivial_hom_hom_hom_app_eq_iff {x y : X.sheaf.obj.obj (op U)}
+    (s : G.obj.obj (op U)) :
+    (trivial X y).hom.hom.hom.app (op (Over.mk (𝟙 U))) s = x ↔ s⁻¹ • x = y := by
+  have h : (trivial X y).hom.hom.hom.app (op (Over.mk (𝟙 U))) s = s • y :=
+    (trivial_hom_hom_hom_app y (op (Over.mk (𝟙 U))) s).trans
+      (congrArg (fun z : X.sheaf.obj.obj (op U) ↦ s • z) (Functor.map_id_apply X.sheaf.obj _ y))
+  have h' : s⁻¹ • x = y ↔ x = s • y := inv_smul_eq_iff
+  exact (Eq.congr_left h).trans (eq_comm.trans h'.symm)
+
+variable (X) in
+/-- The morphisms `trivial X x ⟶ trivial X y` are the sections `g` of `G` over `U` with
+`g • x = y`: this is `trivialHomEquiv` for the section `g⁻¹` of the trivial torsor. -/
+def trivialHomTrivialEquiv (x y : X.sheaf.obj.obj (op U)) :
+    (trivial X x ⟶ trivial X y) ≃ {g : G.obj.obj (op U) // g • x = y} :=
+  (trivialHomEquiv x (trivial X y)).trans
+    ((Equiv.inv (G.obj.obj (op U))).subtypeEquiv trivial_hom_hom_hom_app_eq_iff)
+
+/-- The section given by a morphism `f` is the inverse of the image under `f` of the unit section
+over the terminal object `Over.mk (𝟙 U)`. -/
+lemma trivialHomTrivialEquiv_apply_coe (x y : X.sheaf.obj.obj (op U))
+    (f : trivial X x ⟶ trivial X y) :
+    (trivialHomTrivialEquiv X x y f : G.obj.obj (op U)) =
+      (show G.obj.obj (op U) from
+        f.left.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U)))⁻¹ :=
+  (rfl)
+
+/-- The morphism `trivial X x ⟶ trivial X y` given by a section `g` of `G` over `U` with
+`g • x = y`: the right multiplication by the restrictions of `g⁻¹`
+(`trivialHom_left_hom_hom_app`). -/
+def trivialHom {x y : X.sheaf.obj.obj (op U)} (g : G.obj.obj (op U)) (h : g • x = y) :
+    trivial X x ⟶ trivial X y :=
+  (trivialHomTrivialEquiv X x y).symm ⟨g, h⟩
+
+/-- The morphism given by a section `g` with `g • x = y` is `trivialHom`. -/
+@[simp]
+lemma trivialHomTrivialEquiv_symm_apply (x y : X.sheaf.obj.obj (op U))
+    (g : {g : G.obj.obj (op U) // g • x = y}) :
+    (trivialHomTrivialEquiv X x y).symm g = trivialHom g.val g.property :=
+  (rfl)
+
+/-- The morphism `trivialHom g h` is the right multiplication by the restrictions of `g⁻¹`. -/
+@[simp]
+lemma trivialHom_left_hom_hom_app {x y : X.sheaf.obj.obj (op U)} (g : G.obj.obj (op U))
+    (h : g • x = y) (T : (Over U)ᵒᵖ) (p : G.obj.obj (op T.unop.left)) :
+    (trivialHom g h).left.hom.hom.app T p = p * G.obj.map T.unop.hom.op g⁻¹ := by
+  have hT : (Over.mkIdTerminal.from T.unop).left = T.unop.hom := by simp
+  exact (trivialHomEquiv_symm_apply_left_hom_hom_app x (trivial X y)
+    ⟨(g⁻¹ : G.obj.obj (op U)), (trivial_hom_hom_hom_app_eq_iff _).2 (by rwa [inv_inv])⟩ T p).trans
+      (congrArg (fun a : T.unop.left ⟶ U ↦ p * G.obj.map a.op g⁻¹) hT)
+
+/-- The morphism of torsors of `trivialHom g h` is the endomorphism of the trivial torsor given by
+`g`. -/
+private lemma trivialHom_left {x y : X.sheaf.obj.obj (op U)} (g : G.obj.obj (op U))
+    (h : g • x = y) :
+    (trivialHom g h).left = ((Torsor.trivialOverEndEquiv G U).symm g).asHom :=
+  Torsor.hom_ext (ObjectProperty.hom_ext _ (NatTrans.ext (funext fun T ↦
+    ConcreteCategory.hom_ext _ _ fun p ↦ (trivialHom_left_hom_hom_app g h T p).trans
+      (Torsor.trivialOverEndEquiv_symm_apply_asHom_hom_hom_app g T p).symm)))
+
 /-- The morphism of `trivialHom` for the unit is the identity. -/
 @[simp]
 lemma trivialHom_one (x : X.sheaf.obj.obj (op U)) : trivialHom (1 : G.obj.obj (op U))
     (one_smul _ x) = 𝟙 (trivial X x) :=
-  CostructuredArrow.hom_ext _ _ Torsor.trivialOverEndEquiv_symm_one
+  CostructuredArrow.hom_ext _ _ ((trivialHom_left _ _).trans
+    (congrArg End.asHom (map_one (Torsor.trivialOverEndEquiv G U).symm)))
 
 /-- The morphisms `trivialHom` compose by multiplication, in the opposite order. -/
 @[reassoc (attr := simp)]
 lemma trivialHom_comp {x y z : X.sheaf.obj.obj (op U)} (g g' : G.obj.obj (op U)) (h : g • x = y)
     (h' : g' • y = z) :
     trivialHom g h ≫ trivialHom g' h' = trivialHom (g' * g) (by rw [mul_smul, h, h']) :=
-  CostructuredArrow.hom_ext _ _ (Torsor.trivialOverEndEquiv_symm_mul g' g).symm
-
-variable (X) in
-/-- The morphisms `trivial X x ⟶ trivial X y` are the sections `g` of `G` over `U` with
-`g • x = y`, by `trivialHom`. -/
-def trivialHomEquiv (x y : X.sheaf.obj.obj (op U)) :
-    (trivial X x ⟶ trivial X y) ≃ {g : G.obj.obj (op U) // g • x = y} where
-  toFun f := ⟨Torsor.trivialOverEndEquiv G U f.left,
-    (trivialOverEndEquiv_symm_comp_eq_iff _).1
-      ((congrArg (fun k ↦ (Torsor.toMulActionSheaf _).map k ≫ (trivial X y).hom)
-        ((Torsor.trivialOverEndEquiv G U).symm_apply_apply f.left)).trans (CostructuredArrow.w f))⟩
-  invFun g := trivialHom g.val g.property
-  left_inv f := CostructuredArrow.hom_ext _ _
-    ((Torsor.trivialOverEndEquiv G U).symm_apply_apply f.left)
-  right_inv g := Subtype.ext ((Torsor.trivialOverEndEquiv G U).apply_symm_apply g.val)
-
-/-- The section given by a morphism `f` is the inverse of the image under `f` of the unit section
-over the terminal object `Over.mk (𝟙 U)`. -/
-lemma trivialHomEquiv_apply_coe (x y : X.sheaf.obj.obj (op U)) (f : trivial X x ⟶ trivial X y) :
-    (trivialHomEquiv X x y f : G.obj.obj (op U)) =
-      (show G.obj.obj (op U) from
-        f.left.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U)))⁻¹ :=
-  Torsor.trivialOverEndEquiv_apply f.left
-
-/-- The morphism given by a section `g` with `g • x = y` is `trivialHom`. -/
-@[simp]
-lemma trivialHomEquiv_symm_apply (x y : X.sheaf.obj.obj (op U))
-    (g : {g : G.obj.obj (op U) // g • x = y}) :
-    (trivialHomEquiv X x y).symm g = trivialHom g.val g.property :=
-  (rfl)
+  CostructuredArrow.hom_ext _ _ ((congrArg₂ (· ≫ ·) (trivialHom_left g h)
+    (trivialHom_left g' h')).trans ((congrArg End.asHom
+      (map_mul (Torsor.trivialOverEndEquiv G U).symm g' g)).symm.trans (trivialHom_left _ _).symm))
 
 /-- The section given by `trivialHom g h` is `g`. -/
 @[simp]
-lemma trivialHomEquiv_trivialHom {x y : X.sheaf.obj.obj (op U)} (g : G.obj.obj (op U))
-    (h : g • x = y) : (trivialHomEquiv X x y (trivialHom g h) : G.obj.obj (op U)) = g :=
-  congrArg Subtype.val ((trivialHomEquiv X x y).apply_symm_apply ⟨g, h⟩)
+lemma trivialHomTrivialEquiv_trivialHom {x y : X.sheaf.obj.obj (op U)} (g : G.obj.obj (op U))
+    (h : g • x = y) : (trivialHomTrivialEquiv X x y (trivialHom g h) : G.obj.obj (op U)) = g :=
+  congrArg Subtype.val ((trivialHomTrivialEquiv X x y).apply_symm_apply ⟨g, h⟩)
 
 /-- Two morphisms `trivialHom` given by equal sections are equal. -/
 lemma trivialHom_congr {x y : X.sheaf.obj.obj (op U)} {g g' : G.obj.obj (op U)} (h : g • x = y)
@@ -512,31 +583,14 @@ lemma trivialOverMapPullbackIso_hom_comp_overMapPullbackCompSymm_hom_app (a : V 
     exact (Torsor.overMapPullbackCompSymm_hom_app_trivial_hom_hom_app a b (b ≫ a) rfl T p).trans
       (overMapPullback_map_trivialOverMapPullbackIso_hom_left_hom_hom_app a b x y hy T p).symm
 
-open Limits in
 /-- A torsor with a map to `X` that has a section `s` over the terminal object `Over.mk (𝟙 U)` is
-the trivial torsor with the orbit map of the image of `s` in `X`. -/
+the trivial torsor with the orbit map of the image of `s` in `X`, by `trivialHomEquiv`. -/
 lemma nonempty_trivial_iso_of_section (A : TorsorWithMap X U)
     (s : A.left.sheaf.obj.obj (op (Over.mk (𝟙 U)))) :
-    Nonempty (trivial X (show X.sheaf.obj.obj (op U) from A.hom.hom.hom.app _ s) ≅ A) := by
-  let hU : IsInitial (op (Over.mk (𝟙 U))) := initialOpOfTerminal Over.mkIdTerminal
-  let σ : A.left.sheaf.obj.sections :=
-    Types.sectionOfCone (coneOfDiagramInitial hU A.left.sheaf.obj) s
-  let f : Torsor.trivial (G.over U) ⟶ A.left := (Torsor.trivialHomEquiv A.left).symm σ
-  refine ⟨CostructuredArrow.isoMk (@asIso _ _ _ _ f (IsGroupoid.all_isIso f)) (hom_ext ?_)⟩
-  ext T (g : G.obj.obj (op T.unop.left))
-  have hT : (hU.to T).unop.left = T.unop.hom := by simpa using Over.w (hU.to T).unop
-  -- The value of `σ` over `T` is the restriction of `s`.
-  have hσ : σ.val T = A.left.sheaf.obj.map (hU.to T) s := rfl
-  refine (congrArg (A.hom.hom.hom.app T)
-    (Torsor.trivialHomEquiv_symm_apply_hom_app A.left σ T g)).trans
-      ((A.hom.map_smul T g _).trans ?_)
-  rw [hσ]
-  refine Eq.trans ?_ (trivial_hom_hom_hom_app _ T g).symm
-  refine congrArg (fun y : X.sheaf.obj.obj (op T.unop.left) ↦ g • y)
-    ((NatTrans.naturality_apply A.hom.hom.hom (hU.to T) s).trans
-      ((Sheaf.over_obj_map_apply X.sheaf _ _).trans ?_))
-  exact congrArg (fun a : T.unop.left ⟶ U ↦
-    X.sheaf.obj.map a.op (show X.sheaf.obj.obj (op U) from A.hom.hom.hom.app _ s)) hT
+    Nonempty (trivial X (show X.sheaf.obj.obj (op U) from A.hom.hom.hom.app _ s) ≅ A) :=
+  let f := (trivialHomEquiv _ A).symm ⟨s, rfl⟩
+  have := IsGroupoid.all_isIso f
+  ⟨asIso f⟩
 
 end Trivial
 

@@ -13,7 +13,6 @@ public import TauCeti.CategoryTheory.Sites.Over.Basic
 public import TauCeti.CategoryTheory.Sites.PseudofunctorSheafOver
 
 import TauCeti.CategoryTheory.Bicategory.Functor.Cat
-import TauCeti.CategoryTheory.Category.Cat
 
 /-!
 # Torsors on slice sites and the pseudofunctor of torsors
@@ -53,8 +52,7 @@ isomorphisms are identities on these restrictions (`Torsor.overMapPullbackId_hom
   `CategoryTheory.Sheaf.Torsor.overMapPullbackCompSymm`: its unit and composition isomorphisms, with
   their coherence conditions.
 * `CategoryTheory.Sheaf.Torsor.trivialOverEndEquiv`: the endomorphisms of the trivial torsor under
-  `G.over U` are the sections of `G` over `U`, with composition the multiplication in the opposite
-  order (`CategoryTheory.Sheaf.Torsor.trivialOverEndEquiv_comp`).
+  `G.over U` are the sections of `G` over `U`, as monoids.
 * `CategoryTheory.Sheaf.torsorPseudofunctor`: the pseudofunctor `U ↦ Torsor (G.over U)`.
 * `CategoryTheory.Sheaf.torsorPseudofunctorForget`: the strong transformation to the pseudofunctor
   of sheaves on slices that forgets the action.
@@ -322,64 +320,30 @@ lemma overMapPullbackCompSymm_hom_app_trivial_hom_hom_app (a : V ⟶ U) (b : W �
     ab h)
 
 variable (G U) in
-/-- The endomorphisms of the trivial torsor under `G.over U` are the sections `g` of `G` over `U`,
-acting by right multiplication with `g⁻¹`. -/
-noncomputable def trivialOverEndEquiv :
-    (trivial (G.over U) ⟶ trivial (G.over U)) ≃ G.obj.obj (op U) :=
-  (trivialHomEquiv _).trans ((overSectionsMulEquiv G U).toEquiv.trans (Equiv.inv _))
+/-- The endomorphisms of the trivial torsor under `G.over U`, with the multiplication
+`φ * ψ = ψ ≫ φ`, are the sections `g` of `G` over `U`, acting by right multiplication with `g⁻¹`.
+This is `Torsor.trivialEndEquiv` on the slice site. -/
+noncomputable def trivialOverEndEquiv : End (trivial (G.over U)) ≃* G.obj.obj (op U) :=
+  (trivialEndEquiv (G.over U)).trans (overSectionsMulEquiv G U)
 
-/-- The section given by an endomorphism `f` of the trivial torsor is the inverse of the image
-under `f` of the unit section over the terminal object `Over.mk (𝟙 U)`. -/
-lemma trivialOverEndEquiv_apply (f : trivial (G.over U) ⟶ trivial (G.over U)) :
-    trivialOverEndEquiv G U f =
+/-- The section given by an endomorphism `φ` of the trivial torsor is the inverse of the image
+under `φ` of the unit section over the terminal object `Over.mk (𝟙 U)`. -/
+lemma trivialOverEndEquiv_apply (φ : End (trivial (G.over U))) :
+    trivialOverEndEquiv G U φ =
       (show G.obj.obj (op U) from
-        f.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U)))⁻¹ :=
-  congrArg (·⁻¹) ((overSectionsMulEquiv_apply G U (trivialHomEquiv _ f)).trans
-    (trivialHomEquiv_apply_coe _ f _))
+        φ.asHom.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U)))⁻¹ :=
+  (overSectionsMulEquiv_apply G U (trivialEndEquiv _ φ)).trans (trivialEndEquiv_apply_val φ _)
 
 /-- The endomorphism of the trivial torsor given by a section `g` is the right multiplication by the
 restrictions of `g⁻¹`. -/
 @[simp]
-lemma trivialOverEndEquiv_symm_hom_hom_app (g : G.obj.obj (op U)) (T : (Over U)ᵒᵖ)
+lemma trivialOverEndEquiv_symm_apply_asHom_hom_hom_app (g : G.obj.obj (op U)) (T : (Over U)ᵒᵖ)
     (p : G.obj.obj (op T.unop.left)) :
-    ((trivialOverEndEquiv G U).symm g).hom.hom.app T p = p * G.obj.map T.unop.hom.op g⁻¹ :=
-  (trivialHomEquiv_symm_apply_hom_app (trivial (G.over U))
-    ((overSectionsMulEquiv G U).symm g⁻¹) T p).trans
-    (congrArg (p * ·) (overSectionsMulEquiv_symm_apply_val G U g⁻¹ T))
-
-/-- The unit section gives the identity of the trivial torsor. -/
-@[simp]
-lemma trivialOverEndEquiv_symm_one : (trivialOverEndEquiv G U).symm 1 = 𝟙 _ := by
-  ext T (p : G.obj.obj (op T.unop.left))
-  refine (trivialOverEndEquiv_symm_hom_hom_app 1 T p).trans ?_
-  rw [inv_one, map_one, mul_one]
-  rfl
-
-/-- The product `g' * g` gives the endomorphism of `g` followed by that of `g'`: multiplication of
-sections is composition of endomorphisms in the opposite order. -/
-@[simp]
-lemma trivialOverEndEquiv_symm_mul (g' g : G.obj.obj (op U)) :
-    (trivialOverEndEquiv G U).symm (g' * g) =
-      (trivialOverEndEquiv G U).symm g ≫ (trivialOverEndEquiv G U).symm g' := by
-  ext T (p : G.obj.obj (op T.unop.left))
-  refine (trivialOverEndEquiv_symm_hom_hom_app (g' * g) T p).trans ?_
-  -- Evaluate the composite: first the endomorphism of `g`, then that of `g'`.
-  refine Eq.trans ?_ (congrArg (((trivialOverEndEquiv G U).symm g').hom.hom.app T)
-    (trivialOverEndEquiv_symm_hom_hom_app g T p)).symm
-  refine Eq.trans ?_ (trivialOverEndEquiv_symm_hom_hom_app g' T _).symm
-  rw [mul_assoc, ← map_mul, mul_inv_rev]
-
-/-- The identity of the trivial torsor is given by the unit section. -/
-@[simp]
-lemma trivialOverEndEquiv_id : trivialOverEndEquiv G U (𝟙 _) = 1 :=
-  (Equiv.symm_apply_eq _).1 trivialOverEndEquiv_symm_one |>.symm
-
-/-- The section given by a composite `f ≫ f'` is the product of the sections given by `f'` and `f`,
-in this order. -/
-@[simp]
-lemma trivialOverEndEquiv_comp (f f' : trivial (G.over U) ⟶ trivial (G.over U)) :
-    trivialOverEndEquiv G U (f ≫ f') = trivialOverEndEquiv G U f' * trivialOverEndEquiv G U f :=
-  ((Equiv.symm_apply_eq _).1 (by simp)).symm
+    ((trivialOverEndEquiv G U).symm g).asHom.hom.hom.app T p =
+      p * G.obj.map T.unop.hom.op g⁻¹ :=
+  (trivialEndEquiv_symm_apply_asHom_hom_hom_app ((overSectionsMulEquiv G U).symm g) T p).trans
+    (congrArg (p * ·) ((congrArg (·⁻¹) (overSectionsMulEquiv_symm_apply_val G U g T)).trans
+      (map_inv (G.obj.map T.unop.hom.op).hom g).symm))
 
 end Torsor
 
@@ -491,19 +455,21 @@ isomorphisms are identities. -/
 -- The body is exposed so that the components of the image of a torsor are its underlying sheaf
 -- by definition, which the descent data of torsors use.
 @[expose] def torsorPseudofunctorForget :
-    Pseudofunctor.StrongTrans (torsorPseudofunctor G) (J.pseudofunctorOver (Type w)) where
-  app U := (Torsor.toSheaf (G.over U.as.unop)).toCatHom
-  naturality f := Cat.Hom.isoMk (Torsor.overMapPullbackCompToSheaf f.as.unop)
-  naturality_naturality η := Pseudofunctor.naturality_naturality_of_locallyDiscrete
-    (torsorPseudofunctor G) (J.pseudofunctorOver (Type w))
-    (fun U ↦ (Torsor.toSheaf (G.over U.as.unop)).toCatHom)
-    (fun f ↦ Cat.Hom.isoMk (Torsor.overMapPullbackCompToSheaf f.as.unop)) η
-  naturality_id U := by
-    ext P
-    exact (torsorPseudofunctor_mapId_hom_app_hom G U P).symm
-  naturality_comp f g := by
-    ext P
-    exact (torsorPseudofunctor_mapComp_hom_app_hom G f g P).symm
+    Pseudofunctor.StrongTrans (torsorPseudofunctor G) (J.pseudofunctorOver (Type w)) :=
+  Pseudofunctor.StrongTrans.ofComponents (F := torsorPseudofunctor G)
+    (H := J.pseudofunctorOver (Type w))
+    (fun U ↦ Torsor.toSheaf (G.over U.as.unop))
+    (fun f ↦ Torsor.overMapPullbackCompToSheaf f.as.unop)
+    -- The naturality isomorphisms are identities (`overMapPullbackCompToSheaf_hom_app`).
+    (fun U P ↦ (congrArg (· ≫ _) (Torsor.overMapPullbackCompToSheaf_hom_app _ P)).trans
+      ((Category.id_comp _).trans (torsorPseudofunctor_mapId_hom_app_hom G U P).symm))
+    (fun f g P ↦ by
+      refine (congrArg (· ≫ _) (Torsor.overMapPullbackCompToSheaf_hom_app _ P)).trans
+        ((Category.id_comp _).trans ((torsorPseudofunctor_mapComp_hom_app_hom G f g P).symm.trans
+          ((Category.comp_id _).symm.trans (congrArg (_ ≫ ·) ?_))))
+      exact ((congrArg₂ (· ≫ ·) (Torsor.overMapPullbackCompToSheaf_hom_app _ _)
+        ((congrArg _ (Torsor.overMapPullbackCompToSheaf_hom_app _ P)).trans
+          (Functor.map_id _ _))).trans (Category.comp_id _)).symm)
 
 /-- The components of the forgetful strong transformation send a torsor to its sheaf. -/
 @[simp]
@@ -538,28 +504,21 @@ identities. -/
 -- which the objects of the 2-fibre products of this transformation use.
 @[expose] noncomputable def Torsor.toTorsorPseudofunctor :
     Pseudofunctor.StrongTrans (TauCeti.Stack.terminal.{max u v (w + 1), max u v w} (C := C))
-      (torsorPseudofunctor G) where
-  app U := ((Functor.const _).obj (P.restrict (J.over U.as.unop) (Over.forget U.as.unop))).toCatHom
-  naturality {U _} f := Cat.Hom.isoMk (Functor.constComp (TauCeti.Stack.terminal.obj U)
-    (P.restrict (J.over U.as.unop) (Over.forget U.as.unop)) (Torsor.overMapPullback f.as.unop)).symm
-  naturality_naturality η := Pseudofunctor.naturality_naturality_of_locallyDiscrete
-    TauCeti.Stack.terminal (torsorPseudofunctor G)
-    (fun U ↦
-      ((Functor.const _).obj (P.restrict (J.over U.as.unop) (Over.forget U.as.unop))).toCatHom)
-    (fun {U _} f ↦ Cat.Hom.isoMk (Functor.constComp (TauCeti.Stack.terminal.obj U)
+      (torsorPseudofunctor G) :=
+  Pseudofunctor.StrongTrans.ofComponents (F := TauCeti.Stack.terminal) (H := torsorPseudofunctor G)
+    (fun U ↦ (Functor.const _).obj (P.restrict (J.over U.as.unop) (Over.forget U.as.unop)))
+    (fun {U _} f ↦ (Functor.constComp (TauCeti.Stack.terminal.obj U)
       (P.restrict (J.over U.as.unop) (Over.forget U.as.unop))
-        (Torsor.overMapPullback f.as.unop)).symm) η
-  naturality_id U := Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv
-    _ _ _ fun _ ↦ (Category.id_comp _).trans (Torsor.overMapPullbackId_hom_app_restrict P _)
-  naturality_comp {_ V _} f g :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _ fun _ ↦ by
-    refine (Category.id_comp _).trans ((Torsor.overMapPullbackCompSymm_hom_app_restrict P f.as.unop
-      g.as.unop (f ≫ g).as.unop rfl).trans ?_)
-    -- The components of the terminal pseudofunctor and of the naturality isomorphisms are
-    -- identities only up to unfolding `Functor.const` and `Functor.constComp`.
-    change 𝟙 _ = 𝟙 _ ≫ 𝟙 _ ≫ (Torsor.overMapPullback g.as.unop).map
-      (𝟙 (P.restrict (J.over V.as.unop) (Over.forget V.as.unop)))
-    rw [Functor.map_id, Category.id_comp, Category.id_comp]
+        (Torsor.overMapPullback f.as.unop)).symm)
+    (fun _ _ ↦ (Category.id_comp _).trans (Torsor.overMapPullbackId_hom_app_restrict P _))
+    (fun {_ V _} f g _ ↦ by
+      refine (Category.id_comp _).trans ((Torsor.overMapPullbackCompSymm_hom_app_restrict P
+        f.as.unop g.as.unop (f ≫ g).as.unop rfl).trans ?_)
+      -- The components of the terminal pseudofunctor and of the naturality isomorphisms are
+      -- identities only up to unfolding `Functor.const` and `Functor.constComp`.
+      change 𝟙 _ = 𝟙 _ ≫ 𝟙 _ ≫ (Torsor.overMapPullback g.as.unop).map
+        (𝟙 (P.restrict (J.over V.as.unop) (Over.forget V.as.unop)))
+      rw [Functor.map_id, Category.id_comp, Category.id_comp])
 
 /-- The component over `U` of the section given by `P` is the restriction of `P` to the slice site
 over `U`. -/

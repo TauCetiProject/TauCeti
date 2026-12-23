@@ -663,14 +663,15 @@ lemma hom_ext_of_restrict {ι : Type*} {S : C} {Y : ι → C} {f : ∀ i, Y i �
     (M : Sheaf (J.over S) A) (hf : Sieve.ofArrows Y f ∈ J S) {P : Sheaf (J.over S) A} {a b : P ⟶ M}
     (h : ∀ (i : ι) (Z : Over (Y i)), a.hom.app (op ((Over.map (f i)).obj Z)) =
       b.hom.app (op ((Over.map (f i)).obj Z))) : a = b := by
-  ext ⟨T⟩
-  -- Morphisms from `P(T)` to the sections of `M` form a sheaf of types.
-  let N : Sheaf (J.over S) (Type _) :=
-    ⟨M.obj ⋙ coyoneda.obj (op (P.obj.obj (op T))),
-      (isSheaf_iff_isSheaf_of_type _ _).2 (M.property (P.obj.obj (op T)))⟩
-  refine N.eq_of_forall_map_eq (T := T) hf fun i Z r ↦ ?_
-  exact (a.hom.naturality r.op).symm.trans
-    ((congrArg (P.obj.map r.op ≫ ·) (h i Z)).trans (b.hom.naturality r.op))
+  refine (((J.coversTop_over_mk_iff f).2 hf).jointlyFaithful_overPullback A).map_injective
+    fun i ↦ ?_
+  ext ⟨W⟩
+  -- `W.left` is isomorphic to the image of `Over.mk W.hom.left` under `Over.map (f i)`.
+  let e : W.left ≅ (Over.map (f i)).obj (Over.mk W.hom.left) :=
+    Over.isoMk (Iso.refl _) (by simpa using Over.w W.hom)
+  exact (cancel_epi (P.obj.map e.hom.op)).1 ((a.hom.naturality e.hom.op).trans
+    ((congrArg (· ≫ M.obj.map e.hom.op) (h i (Over.mk W.hom.left))).trans
+      (b.hom.naturality e.hom.op).symm))
 
 /-- An isomorphism between the restrictions of two sheaves to `Over Y` restricts, along
 `f : V ⟶ Y`, to an isomorphism between their restrictions to `Over V`. -/

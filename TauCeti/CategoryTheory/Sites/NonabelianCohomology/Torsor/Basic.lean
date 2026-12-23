@@ -50,6 +50,8 @@ relative to a fixed family of objects; here no covering is chosen.
   (`CategoryTheory.Sheaf.Torsor.fullyFaithfulToMulActionSheaf`).
 * `CategoryTheory.Sheaf.Torsor.trivialHomEquiv`: morphisms from the trivial torsor to `P` are
   the global sections of `P`.
+* `CategoryTheory.Sheaf.Torsor.trivialEndEquiv`: the endomorphisms of the trivial torsor are the
+  compatible families of sections of `G`, as monoids.
 * `CategoryTheory.Sheaf.Torsor.sdiv`: the difference of two sections of a torsor, the unique
   section of `G` taking the second to the first.
 * `CategoryTheory.Sheaf.Torsor.nonempty_trivial_iso_of_isTerminal_of_section`: a torsor with a
@@ -412,6 +414,37 @@ lemma trivialHomEquiv_symm_apply_hom_app (P : Torsor G) (s : P.sheaf.obj.section
     (g : G.obj.obj U) :
     ((trivialHomEquiv P).symm s).hom.hom.app U g = g • s.val U := by
   rfl
+
+variable (G) in
+/-- The endomorphisms of the trivial torsor, with the multiplication `φ * ψ = ψ ≫ φ`, are the
+compatible families `s` of sections of `G`, acting by right multiplication with `s⁻¹`. -/
+def trivialEndEquiv : End (trivial G) ≃* (G.obj ⋙ forget GrpCat).sections where
+  toEquiv := End.homEquiv.trans ((trivialHomEquiv (trivial G)).trans
+    (Equiv.inv (G.obj ⋙ forget GrpCat).sections))
+  map_mul' φ ψ := by
+    ext U
+    -- The value over `U` of the family of `φ` is the inverse of the image of the unit section.
+    let a (χ : End (trivial G)) : G.obj.obj U := χ.asHom.hom.hom.app U (1 : G.obj.obj U)
+    have h : a (φ * ψ) = a ψ * a φ :=
+      (congrArg (φ.asHom.hom.hom.app U) (mul_one (a ψ)).symm).trans
+        (φ.asHom.map_smul U (a ψ) (1 : G.obj.obj U))
+    exact (congrArg (·⁻¹) h).trans (mul_inv_rev _ _)
+
+/-- The value over `U` of the family of sections given by an endomorphism `φ` of the trivial torsor
+is the inverse of the image under `φ` of the unit section. -/
+lemma trivialEndEquiv_apply_val (φ : End (trivial G)) (U : Cᵒᵖ) :
+    (trivialEndEquiv G φ).val U =
+      (show G.obj.obj U from φ.asHom.hom.hom.app U (1 : G.obj.obj U))⁻¹ :=
+  (rfl)
+
+/-- The endomorphism of the trivial torsor given by a compatible family `s` of sections of `G` is
+the right multiplication by `s⁻¹`. -/
+@[simp]
+lemma trivialEndEquiv_symm_apply_asHom_hom_hom_app (s : (G.obj ⋙ forget GrpCat).sections)
+    (U : Cᵒᵖ) (p : G.obj.obj U) :
+    ((trivialEndEquiv G).symm s).asHom.hom.hom.app U p =
+      p * (show G.obj.obj U from s.val U)⁻¹ :=
+  (rfl)
 
 /-- A torsor is isomorphic to the trivial torsor exactly when it has a global section. -/
 lemma nonempty_trivial_iso_iff (P : Torsor G) :

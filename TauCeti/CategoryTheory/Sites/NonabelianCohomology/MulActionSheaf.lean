@@ -136,13 +136,9 @@ instance (G : Sheaf J GrpCat.{w}) (U : Cᵒᵖ) : Unique ((point G).sheaf.obj.ob
 it. -/
 instance (Y : MulActionSheaf G) : Unique (Y ⟶ point G) where
   default :=
-    { hom := ObjectProperty.homMk
-        { app U := ↾fun _ ↦ (default : (point G).sheaf.obj.obj U)
-          naturality _ _ _ := rfl }
+    { hom := (Sheaf.isTerminalTerminal J Limits.Types.isTerminalPUnit).from Y.sheaf
       map_smul _ _ _ := rfl }
-  uniq f := by
-    ext U p
-    exact Subsingleton.elim (α := (point G).sheaf.obj.obj U) _ _
+  uniq _ := hom_ext ((Sheaf.isTerminalTerminal J Limits.Types.isTerminalPUnit).hom_ext _ _)
 
 section Restrict
 

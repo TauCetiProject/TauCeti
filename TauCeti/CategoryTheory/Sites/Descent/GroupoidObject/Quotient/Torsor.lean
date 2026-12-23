@@ -149,12 +149,12 @@ with the orbit maps of `x` and `y` are both the sections `g` of `G` with `g • 
 private def toTorsorWithMapHomEquiv {a : LocallyDiscrete Cᵒᵖ}
     (x y : (toPseudofunctor.{w'} X.actionGroupoid).obj a) :
     (x ⟶ y) ≃ (trivial X x.as ⟶ trivial X y.as) :=
-  (actionGroupoid.homEquiv (U := a.as) x y).trans (trivialHomEquiv X x.as y.as).symm
+  (actionGroupoid.homEquiv (U := a.as) x y).trans (trivialHomTrivialEquiv X x.as y.as).symm
 
 private lemma toTorsorWithMapFunctor_map_eq {a : LocallyDiscrete Cᵒᵖ}
     {x y : (toPseudofunctor.{w'} X.actionGroupoid).obj a} (φ : x ⟶ y) :
     (toTorsorWithMapFunctor X a).map φ = toTorsorWithMapHomEquiv X x y φ :=
-  (toTorsorWithMapFunctor_map X φ).trans (trivialHomEquiv_symm_apply x.as y.as _).symm
+  (toTorsorWithMapFunctor_map X φ).trans (trivialHomTrivialEquiv_symm_apply x.as y.as _).symm
 
 /-- The functor `toTorsorWithMapFunctor X a` is fully faithful: the arrows from `x` to `y` in the
 action groupoid and the morphisms between the trivial torsors with the orbit maps of `x` and `y`

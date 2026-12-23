@@ -22,6 +22,9 @@ unique equivariant map to the terminal sheaf.
 ## Main declarations
 
 * `TauCeti.Stack.classifying.toTorsor J G`: the comparison of `BG` with `G`-torsors.
+* `TauCeti.Stack.classifying.unitCompToTorsorIso J G`: its restriction to the action groupoid, and
+  `TauCeti.Stack.classifying.toTorsorObjTrivialIso J G U`: it sends the trivial torsor over `U` to
+  the trivial torsor under `G.over U`.
 * `TauCeti.Stack.classifying.torsorEquivalence J G`: the equivalence of `BG` with `G`-torsors.
 
 ## References
@@ -50,11 +53,24 @@ def toTorsor : classifying J G ⟶ torsorPseudofunctor G :=
   quotient.toTorsorWithMap J (point G) ≫ torsorWithMapForget (point G)
 
 /-- The comparison `toTorsor` is the comparison of the quotient stack with torsors with a map to the
-point, followed by forgetting the map. With `quotient.unitCompToTorsorWithMapIso` and the components
-of `torsorWithMapForget`, this computes it on the image of the action groupoid. -/
+point, followed by forgetting the map. Its values on the image of the action groupoid are given by
+`unitCompToTorsorIso`. -/
 lemma toTorsor_def : toTorsor J G =
     quotient.toTorsorWithMap J (point G) ≫ torsorWithMapForget (point G) :=
   (rfl)
+
+/-- The comparison of `BG` with torsors restricts, on the prestack of the action groupoid of the
+point, to `MulActionSheaf.toTorsorWithMap` followed by forgetting the map. -/
+def unitCompToTorsorIso : quotient.unit J (point G).actionGroupoid ≫ toTorsor J G ≅
+    MulActionSheaf.toTorsorWithMap (point G) ≫ torsorWithMapForget (point G) :=
+  (α_ _ _ _).symm ≪≫ whiskerRightIso (quotient.unitCompToTorsorWithMapIso J (point G)) _
+
+/-- The comparison of `BG` with torsors sends the trivial torsor `classifying.trivial J G U`, the
+image of the point over `U`, to the trivial torsor under `G.over U`. -/
+def toTorsorObjTrivialIso (U : C) :
+    ((toTorsor J G).app (.mk (op U))).toFunctor.obj (trivial J G U) ≅ Torsor.trivial (G.over U) :=
+  (Cat.Hom.toNatIso (StrongTrans.isoApp (unitCompToTorsorIso J G) (.mk (op U)))).app
+    (pointObj J G U)
 
 /-- The comparison of `BG` with torsors is an equivalence on fibres, for sheaves with values in
 `Type (max u v w)`. -/
