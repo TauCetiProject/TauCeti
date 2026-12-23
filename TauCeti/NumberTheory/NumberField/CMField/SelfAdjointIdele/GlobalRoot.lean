@@ -19,6 +19,7 @@ import TauCeti.Algebra.Star.SelfAdjoint.OrbitTransport
 import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.SelfAdjoint
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Eigenvalue
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.BaseChange
 import TauCeti.RingTheory.AdjoinRoot.Automorphism
 import TauCeti.RingTheory.AdjoinRoot.Factors
 
@@ -81,31 +82,29 @@ local notation "θ" q =>
 
 /-- Let `P` over `E'` be the characteristic polynomial of some unitary matrix over the finite
 adeles of `E'`, and `z` a norm root for `P` relative to `kerCompNorm E E' μ`, for any twist `τ`,
-length `k` and constant `u`. At the adelic root of a monic irreducible factor `q` of `P`, the
+length `k` and constant `u`. At the adelic root of an irreducible factor `q` of `P`, the
 value of `z` is a unit, and `μ` kills the norm of that value to `E`. -/
 theorem exists_isUnit_aeval_finiteAdele {n : Type*} [Fintype n] [DecidableEq n]
     {τ : 𝔸ᶠ[E'] →+* 𝔸ᶠ[E']} {k : ℕ} {u : 𝔸ᶠ[E']} {P : E'[X]} {z : 𝔸ᶠ[E'][X]}
     (hz : Matrix.IsNormRoot n τ k u (kerCompNorm E E' μ) (P.map (algebraMap E' 𝔸ᶠ[E'])) z)
     {γ : unitary (Matrix n n 𝔸ᶠ[E'])}
     (hγ : (γ : Matrix n n 𝔸ᶠ[E']).charpoly = P.map (algebraMap E' 𝔸ᶠ[E']))
-    {q : E'[X]} [Fact (Irreducible q)] (hqm : q.Monic) (hqP : q ∣ P) :
+    {q : E'[X]} [Fact (Irreducible q)] (hqP : q ∣ P) :
     ∃ hu : IsUnit ((θ q) z), μ (Units.map (finiteAdeleNorm E (AdjoinRoot q)) hu.unit) = 1 := by
-  have hmon : (q.map (algebraMap E' 𝔸ᶠ[E'])).Monic := hqm.map _
-  have := hmon.free_adjoinRoot
-  have := hmon.finite_adjoinRoot
-  have ha : aeval (AdjoinRoot.root (q.map (algebraMap E' 𝔸ᶠ[E'])))
-      (P.map (algebraMap E' 𝔸ᶠ[E'])) = 0 := by
-    rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_eq_zero]
-    exact Polynomial.map_dvd _ hqP
+  -- `𝔸ᶠ[AdjoinRoot q]` is free and finite over `𝔸ᶠ[E']`, as the base change of `AdjoinRoot q`
+  let e := (finiteAdeleBaseChangeAlgEquiv E' (AdjoinRoot q)).toLinearEquiv
+  have : Module.Free 𝔸ᶠ[E'] 𝔸ᶠ[AdjoinRoot q] := .of_equiv e
+  have : Module.Finite 𝔸ᶠ[E'] 𝔸ᶠ[AdjoinRoot q] := .equiv e
+  have ha := (AdjoinRoot.aeval_finiteAdele_eq_zero_iff (P.map (algebraMap E' 𝔸ᶠ[E']))).2
+    (Polynomial.map_dvd (algebraMap E' 𝔸ᶠ[E']) hqP)
   obtain ⟨d, hd, hdn⟩ := hz.exists_mem_eq_norm_aeval hγ ha
-  have hu : IsUnit ((θ q) z) := hz.isUnit_aeval hγ
-    ((AdjoinRoot.aeval_finiteAdele_eq_zero_iff _).2 (Polynomial.map_dvd _ hqP))
+  have hu : IsUnit ((θ q) z) := hz.isUnit_aeval hγ ha
   refine ⟨hu, ?_⟩
   have hN : Units.map (finiteAdeleNorm E (AdjoinRoot q)) hu.unit =
       Units.map (finiteAdeleNorm E E') d := by
     ext
     rw [Units.coe_map, Units.coe_map, IsUnit.unit_spec, ← finiteAdeleNorm_comp E E' (AdjoinRoot q),
-      MonoidHom.comp_apply, hdn, AdjoinRoot.aeval_eq, AdjoinRoot.finiteAdeleNorm_aeval_finiteAdele]
+      MonoidHom.comp_apply, hdn, finiteAdeleNorm_eq_algebraNorm (K := E') (L := AdjoinRoot q)]
   rw [hN]
   exact mem_kerCompNorm.mp hd
 
@@ -327,7 +326,7 @@ theorem IsStep.exists_isUnit_aeval_and_isRootQuotient_of_isNormRoot [IsStep E E'
       IsUnit ((θ q.val) b) ∧ IsSelfAdjoint (star ((θ q.val) b) *
         (((FiniteAdeleRing.unitEmbedding (𝓞 (AdjoinRoot q.val)) (AdjoinRoot q.val)).toOneHom y :
           (𝔸ᶠ[AdjoinRoot q.val])ˣ) * (θ q.val) (T^[Function.minimalPeriod τ q] b))) := by
-    obtain ⟨hu, hμu⟩ := exists_isUnit_aeval_finiteAdele hz hγ₀ (fac q).2.1 (fac q).2.2
+    obtain ⟨hu, hμu⟩ := exists_isUnit_aeval_finiteAdele hz hγ₀ (fac q).2.2
     obtain ⟨y, b, hb, hadj⟩ :=
       IsStep.exists_isSelfAdjoint_iterate hσ (hv_q q) hu hμu (hdvd q) (hl q)
     refine ⟨y, b, hb, ?_⟩
@@ -338,8 +337,8 @@ theorem IsStep.exists_isUnit_aeval_and_isRootQuotient_of_isNormRoot [IsStep E E'
     (fun q ↦ (τ.injective.mem_periodicPts q)) (fun q ↦ ⇑(θ q.val))
     (fun q ↦ (FiniteAdeleRing.unitEmbedding (𝓞 (AdjoinRoot q.val)) (AdjoinRoot q.val)).toOneHom)
     (fun q x ↦ (θ (τ q).val) z * finiteAdeleEquiv _ _ (g q) x)
-    (fun q {x} hx ↦ (exists_isUnit_aeval_finiteAdele hz hγ₀ (fac (τ q)).2.1
-      (fac (τ q)).2.2).1.mul (hx.map _)) hθT h_period
+    (fun q {x} hx ↦ (exists_isUnit_aeval_finiteAdele hz hγ₀ (fac (τ q)).2.2).1.mul (hx.map _))
+    hθT h_period
   -- glue the values `c₀ q` at the adelic roots into one adelic polynomial `c`, and the principal
   -- ideles `y q` into one polynomial `w` over `E'`
   obtain ⟨c, hc⟩ := AdjoinRoot.exists_forall_aeval_finiteAdele_eq fun q ↦ (θ q.val) (c₀ q)
