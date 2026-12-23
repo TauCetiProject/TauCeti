@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.OverScheme
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Pointed Weierstrass charts read over a scheme
@@ -84,17 +85,18 @@ variable (c : PointedWeierstrassChart π zero) {Y P : Scheme.{u}} {a : P ⟶ X} 
   {f : Y ⟶ c.base}
 
 /-- The ring map `c.ring ⟶ Γ(Y, ⊤)` of a morphism `f : Y ⟶ c.base`, adjoint to
-`f ≫ c.baseIso.hom : Y ⟶ Spec c.ring` under the Γ–Spec adjunction. -/
+`f ≫ c.baseIso.hom : Y ⟶ Spec c.ring` under the Γ–Spec adjunction
+(`AlgebraicGeometry.Scheme.Hom.specHomRingHom`). -/
 noncomputable def coeffRingHom (f : Y ⟶ c.base) : c.ring →+* Γ(Y, ⊤) :=
-  ((Scheme.ΓSpecIso c.ring).inv ≫ (f ≫ c.baseIso.hom).appTop).hom
+  Scheme.Hom.specHomRingHom (A := c.ring) (f ≫ c.baseIso.hom)
 
 /-- The ring map `c.coeffRingHom f` induces `f`, through `Y ⟶ Spec Γ(Y, ⊤)` and
 `c.base ≅ Spec c.ring`. -/
 @[reassoc (attr := simp)]
 theorem toSpecΓ_specMap_coeffRingHom (f : Y ⟶ c.base) :
     Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (c.coeffRingHom f)) = f ≫ c.baseIso.hom := by
-  apply (Scheme.toSpecΓ_SpecMap_eq_iff (R := c.ring)).mpr
-  exact CommRingCat.ofHom_hom ((Scheme.ΓSpecIso c.ring).inv ≫ (f ≫ c.baseIso.hom).appTop)
+  rw [Scheme.toSpecΓ_SpecMap_eq_iff, coeffRingHom, Scheme.Hom.specHomRingHom_def]
+  exact CommRingCat.ofHom_hom _
 
 /-- The ring map `c.coeffRingHom f` is the only one that induces `f`, through `Y ⟶ Spec Γ(Y, ⊤)` and
 `c.base ≅ Spec c.ring`. -/
@@ -108,9 +110,7 @@ theorem eq_coeffRingHom {φ : c.ring →+* Γ(Y, ⊤)}
 /-- The ring map of a composite `g ≫ f` is that of `f` followed by `g.appTop`. -/
 theorem coeffRingHom_comp {Y' : Scheme.{u}} (g : Y' ⟶ Y) (f : Y ⟶ c.base) :
     c.coeffRingHom (g ≫ f) = g.appTop.hom.comp (c.coeffRingHom f) := by
-  refine (c.eq_coeffRingHom ?_).symm
-  rw [CommRingCat.ofHom_comp, CommRingCat.ofHom_hom g.appTop, Spec.map_comp,
-    ← Scheme.toSpecΓ_naturality_assoc, toSpecΓ_specMap_coeffRingHom, Category.assoc]
+  rw [coeffRingHom, coeffRingHom, Category.assoc, Scheme.Hom.comp_specHomRingHom]
 
 -- The morphism from a base change `P` of `X` along `f ≫ c.baseMap` to the restriction of `X` to
 -- the base of `c`, lying over `f`.
