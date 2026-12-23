@@ -9,13 +9,15 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
+import TauCeti.CategoryTheory.Linear.Conj
 
 /-!
 # Inverting isogenies of abelian varieties with coefficients
 
 An isogeny of abelian varieties becomes an isomorphism with coefficients in any commutative
 ring in which its rank at the target identity is a unit. In particular, every isogeny becomes
-an isomorphism with rational coefficients.
+an isomorphism with rational coefficients, so an isogeny identifies the rational endomorphism
+algebras (`AbelianVariety.IsIsogeny.end0AlgEquiv`).
 
 In characteristic zero, multiplication by a nonzero integer on a positive-dimensional abelian
 variety is an isogeny, hence nonzero, so the rational endomorphism algebra `End0 A` of such an
@@ -54,6 +56,16 @@ theorem IsIsogeny.isIso_coefficientFunctor_map (R : Type v) [CommRing R] [Algebr
   have hpos : 0 < F.finrank B.zeroPoint :=
     F.one_le_finrank_iff_surjective.mpr hf.surjective B.zeroPoint
   exact hf.isIso_coefficientFunctor_map_of_isUnit_finrank R (isUnit_natCast_of_ne_zero ℚ hpos.ne')
+
+/-- **An isogeny identifies the rational endomorphism algebras**: it becomes an isomorphism with
+rational coefficients, and conjugation by that isomorphism is an algebra equivalence. -/
+noncomputable def IsIsogeny.end0AlgEquiv {f : A ⟶ B} (hf : IsIsogeny f) :
+    End0 A ≃ₐ[ℚ] End0 B :=
+  have := hf.isIso_coefficientFunctor_map ℚ
+  (WithCoefficients.endAlgEquiv ⟨A⟩).symm.trans
+    (((eqToIso (coefficientFunctor_obj ℚ A).symm ≪≫ asIso ((coefficientFunctor ℚ).map f) ≪≫
+      eqToIso (coefficientFunctor_obj ℚ B)).conjAlgEquiv ℚ).trans
+        (WithCoefficients.endAlgEquiv ⟨B⟩))
 
 /-- An endomorphism that is an isogeny maps to a unit of the scalar-extended endomorphism
 algebra if its rank is a unit in the coefficient ring. -/

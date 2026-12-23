@@ -14,6 +14,7 @@ public import Mathlib.Topology.KrullDimension
 public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 public import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
 # Abelian varieties
@@ -36,7 +37,8 @@ hypotheses we derive:
 * `AbelianVariety.isLocallyNoetherian`: the underlying scheme is locally Noetherian, since the
   structure morphism is locally of finite type; this is what makes the tangent space at the
   identity finite-dimensional downstream;
-* `AbelianVariety.dim`: the topological Krull dimension of the underlying scheme;
+* `AbelianVariety.dim`: the topological Krull dimension of the underlying scheme, unchanged by
+  extension of the ground field (`AbelianVariety.dim_baseChange`);
 * `AbelianVariety.ofGeometricallyIntegral`: a constructor from the geometrically integral package
   used by Mathlib's rigidity theorem;
 * `AbelianVariety.baseChange`: the base change of an abelian variety along a field extension
@@ -352,13 +354,23 @@ lemma baseChange_toScheme (A : AbelianVariety K) (L : Type u) [Field L] [Algebra
       Limits.pullback A.toOver.hom (Spec.map (CommRingCat.ofHom (algebraMap K L))) := by
   simp only [toScheme, baseChange_toOver, Over.pullback_obj_left]
 
-@[simp]
+/-- The dimension of a base change is the Krull dimension of the fibre product with `Spec L`.
+`dim_baseChange` computes it. -/
 lemma baseChange_dim (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
     (A.baseChange L).dim =
       topologicalKrullDim
         (Limits.pullback A.toOver.hom
           (Spec.map (CommRingCat.ofHom (algebraMap K L))) : Scheme.{u}) := by
   rw [dim, baseChange_toScheme]
+
+/-- **Extension of the ground field preserves the dimension** of an abelian variety, since the
+Krull dimension of a scheme locally of finite type over a field does not change under extension
+of the field. -/
+@[simp]
+lemma dim_baseChange (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    (A.baseChange L).dim = A.dim := by
+  rw [baseChange_dim, dim_def]
+  exact topologicalKrullDim_pullback_Spec_map_of_field A.toOver.hom
 
 end AbelianVariety
 
