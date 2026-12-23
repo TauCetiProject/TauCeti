@@ -58,9 +58,7 @@ theorem pairFlip_finEquiv_indicatorOne_preimage_conjPlace_smul
     (S : Set (HeightOneSpectrum (𝓞 E))) (z : n × n' → 𝔸ᶠ[E]) :
     (W.pairFlip hc s s').finEquiv (indicatorOne (K := E) (conjPlace ⁻¹' S) • z) =
       indicatorOne (K := E) S • (W.pairFlip hc s s').finEquiv z := by
-  funext p
-  rw [Pi.smul_apply, pairFlip_finEquiv_apply, pairFlip_finEquiv_apply, Pi.smul_apply,
-    smul_eq_mul, smul_eq_mul, star_mul', ← star_indicatorOne, star_star, mul_left_comm]
+  rw [← star_indicatorOne, pairFlip_finEquiv_smul, star_star]
 
 /-- If `Ψ` is Schwartz–Bruhat above `S`, then `y ↦ Ψ(c · y*)` is Schwartz–Bruhat above the
 conjugate of `S`. -/
@@ -70,8 +68,7 @@ theorem comp_pairFlip_finEquiv_mem_range_schrodingerCombination
       LinearMap.range (W.schrodingerCombination (n := n × n') (conjPlace ⁻¹' S)) := by
   refine (W.pairFlip hc s s').comp_finEquiv_mem_range_schrodingerCombination
     (W.pairFlip_finEquiv_indicatorOne_preimage_conjPlace_smul hc s s' S) (fun y ↦ ?_) hΨ
-  rw [star_indicatorOne, star_indicatorOne]
-  exact W.pairFlip_finEquiv_indicatorOne_preimage_conjPlace_smul hc s s' _ y
+  rw [← star_indicatorOne, star_star, pairFlip_finEquiv_smul]
 
 /-- **Named data under the flip**: let `S` be disjoint from its conjugate and `Ψ`
 Schwartz–Bruhat above `S`. If `Ψ′(y) = Ψ(c · y*)`, then `D(Ψ·f) = Ψ′·(D f)`, where `D` is the

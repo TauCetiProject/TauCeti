@@ -22,16 +22,16 @@ The flip exchanges the two members of the pair: up to a phase, the theta kernel 
 `(T, V^♭)` at `(h, g⁻)` is the theta kernel of `f` for `(V, T)` at `(g, h)`, where `g⁻ ∈ G(-s)` has
 the matrices of `g`. The characters `(a, b)` become `(b⁻¹ υ₁^{|n′|}, a⁻¹ υ₁^{|n|})`, where `υ₁` is
 the restriction of `υ` to the norm-one ideles. If `V′` is another space with `V′ · l = V^♭` for some
-`l ∈ G(-s)`, the same holds for `(T, V′)` at `(h, l g⁻)`; the phase then involves the value of
-`b⁻¹ υ₁^{|n′|}` at `det l`, so it depends on `b` but not on `a`.
+`l ∈ G(-s)`, the same holds for `(T, V′)` at `(h, l g⁻)`, with the further factor
+`(b⁻¹ υ₁^{|n′|})(det l)`; so for fixed `b` the total phase does not depend on `a`.
 
 ## Main results
 
 * `TauCeti.WeilData.exists_norm_eq_one_pairTheta_pairFlip_map`:
   `θ^♭_{b⁻¹ υ₁^{|n′|}, a⁻¹ υ₁^{|n|}}(D f; h, g⁻) = z θ_{a,b}(f; g, h)`, with `‖z‖ = 1`.
 * `TauCeti.WeilData.exists_norm_eq_one_pairTheta_pairFlip_map_of_smul_eq`:
-  `θ′_{b⁻¹ υ₁^{|n′|}, a⁻¹ υ₁^{|n|}}(D f; h, l g⁻) = z θ_{a,b}(f; g, h)`, with `‖z‖ = 1`, for a space
-  `V′` with `V′ · l = V^♭`.
+  `θ′_{b⁻¹ υ₁^{|n′|}, a⁻¹ υ₁^{|n|}}(D f; h, l g⁻) = z (b⁻¹ υ₁^{|n′|})(det l) θ_{a,b}(f; g, h)`, with
+  `‖z‖ = 1`, for a space `V′` with `V′ · l = V^♭`.
 
 ## Attribution
 
@@ -89,10 +89,11 @@ theorem exists_norm_eq_one_pairTheta_pairFlip_map
 primitive seventh root of unity. Let `V′` be a space of signs `-s` and `l ∈ G(-s)` with
 `V′ · l = V^♭`: the Gram matrix of `V′` is that of `V^♭`, and `x_{V′} l = x_{V^♭}`. For theta
 functionals `θ` of `Hom(V, T)` and `θ′` of `Hom(T, V′)`, for right-invariant probability measures
-`ν`, `ν′` on the quotients, and for every `b`, there is `z` of modulus one with
-`θ′_{b⁻¹ υ₁^{|n′|}, a⁻¹ υ₁^{|n|}}(D f; h, l g⁻) = z θ_{a,b}(f; g, h)` for all `a`, data `f` on
-`Hom(V, T)`, `g ∈ G(s)` and `h ∈ G(s′)`, where `D` is the transport along the flip and
-`g⁻ ∈ G(-s)` has the matrices of `g`. -/
+`ν`, `ν′` on the quotients, there is `z` of modulus one with
+`θ′_{b⁻¹ υ₁^{|n′|}, a⁻¹ υ₁^{|n|}}(D f; h, l g⁻) = z (b⁻¹ υ₁^{|n′|})(det l) θ_{a,b}(f; g, h)` for all
+`a`, `b`, data `f` on `Hom(V, T)`, `g ∈ G(s)` and `h ∈ G(s′)`, where `D` is the transport along the
+flip and `g⁻ ∈ G(-s)` has the matrices of `g`. The factor `(b⁻¹ υ₁^{|n′|})(det l)` has modulus one,
+so for fixed `b` the phase does not depend on `a`. -/
 theorem exists_norm_eq_one_pairTheta_pairFlip_map_of_smul_eq
     {V' : FramedHermitianSpace E (-s)} {l : adelicUnitaryGroup E (-s)}
     (hl : op l • V' = W.pairFlipSpace hc V)
@@ -104,15 +105,15 @@ theorem exists_norm_eq_one_pairTheta_pairFlip_map_of_smul_eq
       (T.hom V').rationalVectors.range)}
     [IsProbabilityMeasure ν'] [ν'.IsAddRightInvariant]
     {θ' : W.spaceOfData (pairSigns (-s) s') →L[ℂ] ℂ}
-    (hθ' : IsThetaFunctional (T.hom V').rationalVectors ν' θ')
-    (b : normOneAutomorphicCharacters E) :
-    ∃ z : ℂ, ‖z‖ = 1 ∧ ∀ (a : normOneAutomorphicCharacters E)
+    (hθ' : IsThetaFunctional (T.hom V').rationalVectors ν' θ') :
+    ∃ z : ℂ, ‖z‖ = 1 ∧ ∀ (a b : normOneAutomorphicCharacters E)
       (f : W.spaceOfData (pairSigns s' s)) (g : adelicUnitaryGroup E s)
       (h : adelicUnitaryGroup E s'),
         W.pairTheta (b⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n')
             (a⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n) h₄ h₇ θ'
             ((W.pairFlip hc s s').map f) (h, l * adelicUnitaryGroup.negEquiv E s g) =
-          z * W.pairTheta a b h₄ h₇ θ f (g, h) := by
+          z * (((b⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n').val
+            (adelicUnitaryGroup.det E (-s) l) : ℂ) * W.pairTheta a b h₄ h₇ θ f (g, h)) := by
   -- `θ′ ∘ ω(1, l)` is a theta functional of `Hom(T, V^♭)`.
   have h_moved := W.isThetaFunctional_comp_dataWeilRep h₄ h₇ (T.hom V') hθ'
     (adelicUnitaryGroup.onHom E s' (-s) (1, l))
@@ -122,14 +123,12 @@ theorem exists_norm_eq_one_pairTheta_pairFlip_map_of_smul_eq
   obtain ⟨z, hz, h_flip⟩ :=
     W.exists_norm_eq_one_pairTheta_pairFlip_map hc V T h₄ h₇ hθ (h_moved ν₁)
   -- Moving the frame by `(1, l)` costs the character of the pair at `(1, l)`, which is
-  -- `(b⁻¹ υ₁^{|n′|})(det l)` and does not involve `a`.
-  refine ⟨((b⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n').val
-    (adelicUnitaryGroup.det E (-s) l) : ℂ) * z, ?_, fun a f g h ↦ ?_⟩
-  · rw [norm_mul, hz, norm_val_apply_normOneAutomorphicCharacters, mul_one]
-  · have h_eq := h_flip a b f g h
-    rw [pairTheta_comp_dataWeilRep, inv_mul_eq_iff_eq_mul₀ (Units.ne_zero _), Prod.mk_mul_mk,
-      one_mul] at h_eq
-    rw [h_eq, mul_assoc]
-    simp only [pairCharacter_apply, map_one, inv_one, mul_one]
+  -- `(b⁻¹ υ₁^{|n′|})(det l)`.
+  refine ⟨z, hz, fun a b f g h ↦ ?_⟩
+  have h_eq := h_flip a b f g h
+  rw [pairTheta_comp_dataWeilRep, inv_mul_eq_iff_eq_mul₀ (Units.ne_zero _), Prod.mk_mul_mk,
+    one_mul] at h_eq
+  rw [h_eq, mul_left_comm]
+  simp only [pairCharacter_apply, map_one, inv_one, mul_one]
 
 end TauCeti.WeilData

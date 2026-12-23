@@ -16,8 +16,8 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.Rat
 
 Let `E` be a CM field with Weil data `(j, α, υ)`, `V = (J_V, x_V)` and `T = (J_T, x_T)` hermitian
 spaces with adelic frames of signs `s` and `s′`, and `c` a unit of `Ô` with `conj c · c = -1`. The
-flip (`TauCeti.WeilData.pairFlip`) is `Y ↦ (ε_{s′} Y_∞* ε_s, κ Y_f*)` with `κ = α c conj α⁻¹`, and
-`conj κ · κ = -1`.
+flip (`TauCeti.WeilData.pairFlip`) is `Y ↦ (ε_{s′} Y_∞* ε_s, κ Y_f*)` with `κ = α c conj α⁻¹`
+(`TauCeti.WeilData.pairFlipScalar`), and `conj κ · κ = -1`.
 
 The **flipped space** `V^♭` has Gram matrix `-J_V` and frame `(x_{V,∞}, conj κ · x_{V,f})`, of signs
 `-s`. With this frame the flip carries the rational maps `T → V^♭` onto the rational maps `V → T`:
@@ -27,11 +27,12 @@ functionals of `Hom(V, T)`, which are unique up to a phase.
 
 ## Main definitions
 
-* `TauCeti.WeilData.pairFlipScalar`: the scalar `κ = α c conj α⁻¹`.
 * `TauCeti.WeilData.pairFlipSpace`: the flipped space `V^♭ = (-J_V, (x_{V,∞}, conj κ · x_{V,f}))`.
 
 ## Main results
 
+* `TauCeti.WeilData.negEquiv_mem_rationalPoints_pairFlipSpace_iff`: `V` and `V^♭` have the same
+  rational points, under the isomorphism `G(s) ≃ G(-s)` keeping the matrices.
 * `TauCeti.WeilData.pairFlip_equiv_rationalVectors_vec`: the flip carries the rational vector of
   `γ : T → V^♭` to that of `J_T⁻¹ γ* J_V : V → T`.
 * `TauCeti.WeilData.pairFlip_equiv_mem_range_rationalVectors_iff`: the flip carries the lattice of
@@ -64,28 +65,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] {s : n → ℤˣ}
   {s' : n' → ℤˣ} {c : (integralAdeles (𝓞 E) E)ˣ} (hc : star c * c = -1)
 
-/-- The finite part `α c conj α⁻¹` of the flip `x ↦ (1, α c conj α⁻¹) · ε_{s′} x* ε_s`. -/
-noncomputable def pairFlipScalar (c : (integralAdeles (𝓞 E) E)ˣ) : 𝔸ᶠ[E] :=
-  (W.α : 𝔸ᶠ[E]) * ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) * star ((W.α⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E])
-
-/-- The scalar of the flip is `α c conj α⁻¹`. -/
-theorem pairFlipScalar_def (c : (integralAdeles (𝓞 E) E)ˣ) :
-    W.pairFlipScalar c = (W.α : 𝔸ᶠ[E]) * ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) *
-      star ((W.α⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) :=
-  (rfl)
-
-include hc in
-/-- The scalar `κ = α c conj α⁻¹` of the flip satisfies `conj κ · κ = -1`. -/
-theorem star_pairFlipScalar_mul_self :
-    star (W.pairFlipScalar c) * W.pairFlipScalar c = -1 := by
-  have hα : (W.α : 𝔸ᶠ[E]) * ((W.α⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) = 1 := W.α.mul_inv
-  have hα' := congrArg star hα
-  rw [star_mul', star_one] at hα'
-  rw [pairFlipScalar_def, star_mul', star_mul', star_star]
-  linear_combination coe_star_mul_self_eq_neg_one hc +
-    star ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) * ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) *
-      (star (W.α : 𝔸ᶠ[E]) * star ((W.α⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) * hα + hα')
-
 /-- The **flipped space** `V^♭ = (-J, (x_∞, conj κ · x_f))` of a hermitian space `V = (J, x)` with
 an adelic frame of signs `s`, for the scalar `κ = α c conj α⁻¹` of the flip: a negative of `V`
 whose finite frame is such that the flip carries the rational maps `T → V^♭` onto the rational
@@ -93,6 +72,12 @@ maps `V → T`. -/
 noncomputable def pairFlipSpace (V : FramedHermitianSpace E s) : FramedHermitianSpace E (-s) :=
   V.neg (c := star (W.pairFlipScalar c))
     (by rw [star_star, mul_comm, W.star_pairFlipScalar_mul_self hc])
+
+/-- The flipped space is the negative of `V` for the scalar `conj κ`, with `κ = α c conj α⁻¹`. -/
+theorem pairFlipSpace_def (V : FramedHermitianSpace E s) :
+    W.pairFlipSpace hc V = V.neg (c := star (W.pairFlipScalar c))
+      (by rw [star_star, mul_comm, W.star_pairFlipScalar_mul_self hc]) :=
+  (rfl)
 
 /-- The Gram matrix of the flipped space is `-J`. -/
 @[simp]
@@ -112,6 +97,15 @@ theorem val_frame_snd_pairFlipSpace (V : FramedHermitianSpace E s) :
     ((W.pairFlipSpace hc V).frame.2 : Matrix n n 𝔸ᶠ[E]) =
       star (W.pairFlipScalar c) • (V.frame.2 : Matrix n n 𝔸ᶠ[E]) :=
   V.val_frame_snd_neg _
+
+/-- **`V` and `V^♭` have the same rational points**: `g⁻ ∈ G(-s)` lies in `Γ_{V^♭}` exactly when
+`g ∈ Γ_V`. -/
+@[simp]
+theorem negEquiv_mem_rationalPoints_pairFlipSpace_iff (V : FramedHermitianSpace E s)
+    (g : adelicUnitaryGroup E s) :
+    adelicUnitaryGroup.negEquiv E s g ∈ (W.pairFlipSpace hc V).rationalPoints ↔
+      g ∈ V.rationalPoints :=
+  V.negEquiv_mem_rationalPoints_neg_iff _ g
 
 variable [DecidableEq (InfinitePlace E)] (V : FramedHermitianSpace E s)
   (T : FramedHermitianSpace E s')
@@ -149,7 +143,7 @@ theorem pairFlip_equiv_rationalVectors_vec (γ : Matrix n n' E) :
     have hV := (W.pairFlipSpace hc V).star_inv_frame_snd
     rw [star_eq_conjTranspose, gram_pairFlipSpace, val_frame_snd_pairFlipSpace,
       Matrix.map_neg _ (map_neg _)] at hV
-    simp only [Matrix.map_mul, conjTranspose_mul, hT, hV, ← pairFlipScalar_def,
+    simp only [Matrix.map_mul, conjTranspose_mul, hT, hV,
       conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
     simp only [Matrix.mul_smul, Matrix.neg_mul, Matrix.mul_neg, smul_neg, smul_smul,
       mul_comm (W.pairFlipScalar c), W.star_pairFlipScalar_mul_self hc, neg_smul, one_smul,
