@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Huber.OpenMapping
 public import TauCeti.RingTheory.Huber.Pair.StronglyZariskiClosed
 public import TauCeti.Topology.Algebra.Ring.Ideal
 
@@ -24,9 +23,7 @@ canonical factorisation, as a continuous morphism preserving the plus rings in b
 Hence a quotient mapping has the universal property of the quotient by its kernel: the morphisms
 that kill the kernel factor uniquely through it
 (`IsQuotientMapping.existsUnique_comp_eq_of_ker_le`).
-No completeness or separation hypothesis is needed for these statements. If `A` is a complete Tate
-ring and `B` is a `T₀` Baire space, the open mapping theorem shows that a strongly Zariski closed
-morphism is a quotient mapping: `IsStronglyZariskiClosed.isQuotientMapping`. The inverse uses
+No completeness or separation hypothesis is needed for these statements. The inverse uses
 Mathlib's `RingHom.quotientKerEquivOfSurjective` and the topological refinement
 `RingHom.isHomeomorph_kerLift`; the new content is preservation of the quotient plus ring.
 
@@ -108,17 +105,6 @@ theorem IsQuotientMapping.comp {f : Hom S T} {g : Hom T U}
   refine ⟨?_, (hg.isStronglyZariskiClosed.comp hf.isStronglyZariskiClosed).plus_eq⟩
   simpa only [toRingHom_comp, RingHom.coe_comp] using
     hg.isOpenQuotientMap.comp hf.isOpenQuotientMap
-
-/-- The identity of a Huber pair is strongly Zariski closed. -/
-@[simp]
-theorem isStronglyZariskiClosed_id (S : Pair A) : IsStronglyZariskiClosed (id S) :=
-  (isQuotientMapping_id S).isStronglyZariskiClosed
-
-/-- The canonical map to a quotient Huber pair is strongly Zariski closed, for every ideal. -/
-@[simp]
-theorem isStronglyZariskiClosed_quotientHom (S : Pair A) (J : Ideal A) :
-    IsStronglyZariskiClosed (Pair.quotientHom S J) :=
-  (isQuotientMapping_quotientHom S J).isStronglyZariskiClosed
 
 /-- For a quotient mapping, the inverse of the first-isomorphism-theorem ring equivalence
 is a continuous morphism of Huber pairs. The source of the inverse is the target pair, and its
@@ -237,32 +223,5 @@ theorem isQuotientMapping_of_comp_eq_id {f : Hom S T} {g : Hom T S} (hfg : f.com
       (Topology.IsQuotientMap.of_inverse g.continuous_toRingHom f.continuous_toRingHom hfg')
   · have hmem : b ∈ S.plus.map f.toRingHom := ⟨g.toRingHom b, g.map_mem_plus b hb, hfg' b⟩
     exact isIntegral_algebraMap (R := S.plus.map f.toRingHom) (x := ⟨b, hmem⟩)
-
-end TauCeti.Huber.Pair.Hom
-
-namespace TauCeti.Huber.Pair.Hom
-
-section Tate
-
-variable {A B : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-  [IsTateRing A] [CompleteSpace A]
-  [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B] [T0Space B]
-  [BaireSpace B] {S : Pair A} {T : Pair B}
-
-/-- A strongly Zariski closed morphism from a complete Tate pair to a pair on a `T₀` Baire
-ring is a quotient mapping: its ring map is open. -/
-theorem IsStronglyZariskiClosed.isQuotientMapping {f : Hom S T}
-    (hf : IsStronglyZariskiClosed f) : IsQuotientMapping f := by
-  algebraize [f.toRingHom]
-  exact (isQuotientMapping_iff f).mpr ⟨hf, (Algebra.linearMap A B).isOpenMap_of_isTateRing
-    hf.surjective f.continuous_toRingHom.continuousAt⟩
-
-/-- On a complete Tate pair with a `T₀` Baire target, the strongly Zariski closed
-morphisms are the quotient mappings. -/
-theorem isStronglyZariskiClosed_iff_isQuotientMapping (f : Hom S T) :
-    IsStronglyZariskiClosed f ↔ IsQuotientMapping f :=
-  ⟨fun hf ↦ hf.isQuotientMapping, fun hf ↦ hf.isStronglyZariskiClosed⟩
-
-end Tate
 
 end TauCeti.Huber.Pair.Hom

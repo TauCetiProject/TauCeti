@@ -15,9 +15,10 @@ surjective and `B⁺` is the integral closure of the image of `A⁺`. This is th
 behind strongly Zariski closed immersions of affinoid perfectoid spaces. It asks for no
 completeness and no openness of the ring map.
 
-`Pair.Hom.IsStronglyZariskiClosed` records the two conditions, and these morphisms compose. The
-file `TauCeti.RingTheory.Huber.QuotientMapping` compares them with quotient mappings, which ask
-in addition that the ring map is open.
+`Pair.Hom.IsStronglyZariskiClosed` records the two conditions. The identity and the canonical map
+to a quotient pair are strongly Zariski closed, and these morphisms compose. The file
+`TauCeti.RingTheory.Huber.QuotientMapping` compares them with quotient mappings, which ask in
+addition that the ring map is open.
 
 ## References
 
@@ -62,5 +63,22 @@ theorem IsStronglyZariskiClosed.comp {f : Hom S T} {g : Hom T U}
   refine (isStronglyZariskiClosed_iff_surjective_and_isIntegral _).mpr ⟨?_, fun c hc ↦ ?_⟩
   · simpa only [toRingHom_comp, RingHom.coe_comp] using hg.surjective.comp hf.surjective
   · exact isIntegral_plus_map_comp (fun _ hb ↦ hf.mem_plus_iff.mp hb) (hg.mem_plus_iff.mp hc)
+
+/-- The identity of a Huber pair is strongly Zariski closed. -/
+@[simp]
+theorem isStronglyZariskiClosed_id (S : Pair A) : IsStronglyZariskiClosed (id S) := by
+  refine (isStronglyZariskiClosed_iff_surjective_and_isIntegral _).mpr ⟨?_, fun a ha ↦ ?_⟩
+  · simpa only [toRingHom_id, RingHom.coe_id] using Function.surjective_id
+  · rw [toRingHom_id, Subring.map_id]
+    exact isIntegral_algebraMap (R := S.plus) (x := ⟨a, ha⟩)
+
+/-- The canonical map to a quotient Huber pair is strongly Zariski closed, for every ideal. -/
+@[simp]
+theorem isStronglyZariskiClosed_quotientHom (S : Pair A) (J : Ideal A) :
+    IsStronglyZariskiClosed (Pair.quotientHom S J) := by
+  constructor
+  · rw [toRingHom_quotientHom]
+    exact Ideal.Quotient.mk_surjective
+  · rw [toRingHom_quotientHom, Pair.quotient_plus]
 
 end TauCeti.Huber.Pair.Hom
