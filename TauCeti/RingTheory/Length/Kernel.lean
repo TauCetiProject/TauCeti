@@ -18,8 +18,9 @@ and the intersection of its image with the kernel of the second. Iterating the r
 length bound controls power torsion by the first torsion layer, even when the ambient module
 has infinite length. For a scalar `r` on a module of finite length, the kernel `M[r]` and the
 cokernel `M ⧸ rM` of multiplication by `r` have the same length
-(`TauCeti.length_quotSMulTop_eq_length_torsionBy`). Two comparisons of quotient lengths along a
-linear map are also recorded: by a preimage, and modulo torsion along a surjection.
+(`TauCeti.length_quotSMulTop_eq_length_torsionBy`). Comparisons of quotient lengths along a linear
+map are also recorded: by a preimage, for the ambient modules and for two submodules, and modulo
+torsion along a surjection.
 
 The scalar-power estimate is used in the length argument for the minus part of the wild
 kernel in Levent Alpöge's Riemann hypothesis formalization (`UpperTheory.V.Odd.StickBound`,
@@ -76,6 +77,15 @@ theorem length_ker_pow_le {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 end Module.End
 
 namespace Submodule
+
+/-- A linear map embeds `f⁻¹(Q) ⧸ (f⁻¹(Q) ⊓ f⁻¹(P))` in `Q ⧸ (Q ⊓ P)`. -/
+theorem length_quotient_comap_comap_le {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] (f : N →ₗ[R] M) (P Q : Submodule R M) :
+    Module.length R (Q.comap f ⧸ (P.comap f).comap (Q.comap f).subtype) ≤
+      Module.length R (Q ⧸ P.comap Q.subtype) := by
+  refine (f.submoduleComap Q).length_quotient_le_of_comap_eq ?_
+  ext x
+  simp
 
 /-- The elements killed by `a ^ n` have length at most `n` times the length of the elements
 killed by `a`, with lengths measured in `ℕ∞`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Length.Kernel
 
 /-!
 # Commensurable submodules

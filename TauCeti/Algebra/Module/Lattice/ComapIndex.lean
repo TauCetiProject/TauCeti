@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
+import TauCeti.RingTheory.Length.Kernel
 
 /-!
 # The index of the preimage of a submodule under an endomorphism
