@@ -72,10 +72,8 @@ theorem hermitianFrameMass_mul_besselOpenCellConstant_eq (D q : ℝ) (ϱ k : ℕ
   -- The exponents `k + j` for `j < 2 ϱ + 1` add up to `(2 ϱ + 1) (k + ϱ)`.
   have hsum : ∑ j ∈ range (2 * ϱ + 1), (k + j) = (2 * ϱ + 1) * (k + ϱ) := by
     have hgauss := sum_range_id_mul_two (2 * ϱ + 1)
-    rw [Nat.add_sub_cancel] at hgauss
-    rw [sum_add_distrib, sum_const, card_range, smul_eq_mul, Nat.eq_of_mul_eq_mul_right two_pos
-      (hgauss.trans (by ring) : (∑ x ∈ range (2 * ϱ + 1), x) * 2 = (2 * ϱ + 1) * ϱ * 2)]
-    ring
+    rw [sum_add_distrib, sum_const, card_range, smul_eq_mul]
+    grind
   -- The sphere masses times `vol U(k) / vol U(r)` leave `2 ^ S / D ^ (S + (2 ϱ + 1) / 2)`.
   have hcancel := prod_sphereMass_mul_unitaryGroupVolume_div k (2 * ϱ + 1) D.toNNReal
   rw [coe_toNNReal _ hD.le, hsum] at hcancel
@@ -124,8 +122,9 @@ theorem prod_hermitianFrameMass_mul_besselOpenCellConstant_eq {K : Type*} [Field
     rw [hsqrt, Real.sqrt_pow hD]
   have hvol : (GlobalNumberFields.volIntegralAdeles K : ℝ) =
       (2 / rootDiscr K) ^ Fintype.card (InfinitePlace K) := by
-    rw [GlobalNumberFields.volIntegralAdeles_def, NNReal.coe_div, NNReal.coe_pow, NNReal.coe_two,
-      Real.coe_sqrt, coe_nnNorm, Real.norm_eq_abs, hsqrt, ← hcard, div_pow]
+    rw [GlobalNumberFields.volIntegralAdeles_def]
+    push_cast [Real.norm_eq_abs]
+    rw [hsqrt, ← hcard, div_pow]
   rw [prod_hermitianFrameMass_eq_pow (fun v ↦ apply_nonneg v _) hD
     (TauCeti.NumberField.prod_different_generator_eq_rootDiscr_pow hδ), hsqrt₄, hsqrt, hvol]
   calc
