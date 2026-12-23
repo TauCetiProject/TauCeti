@@ -17,9 +17,10 @@ name: Unowned review requests
 # while it was being read, or any failed read. The only write is the one DELETE, and only for
 # `humans`.
 #
-# Nothing from the PR is checked out or run, and no PR-controlled text reaches the shell: file
-# names and branch names stay inside JSON files read by jq and Python, and CODEOWNERS is
-# fetched by commit SHA, not by branch name. The job holds only the workflow token, with
+# Nothing from the PR is checked out or run. File names stay inside JSON files read by jq and
+# Python. The base branch name reaches the shell only after jq URI-encodes each of its
+# segments, as a quoted path in the ref lookup URL; CODEOWNERS is then fetched by the
+# validated commit SHA, not by branch name. The job holds only the workflow token, with
 # pull-requests: write for the DELETE and contents: read for CODEOWNERS.
 
 on:
@@ -58,7 +59,8 @@ jobs:
           # One snapshot of the PR's state, compared again just before the DELETE. It holds
           # the commit the base branch points to, read from the branch ref because the PR's
           # own .base.sha can lag behind it, so CODEOWNERS is read at a fixed commit and a
-          # base branch update before the DELETE is noticed.
+          # base branch update before the second snapshot is noticed (see the best-effort
+          # caveat at the final check).
           state() {
             gh api "repos/$REPO/pulls/$PR" --jq '{state, head: .head.sha, base: .base.ref,
               base_sha: .base.sha, changed_files,
