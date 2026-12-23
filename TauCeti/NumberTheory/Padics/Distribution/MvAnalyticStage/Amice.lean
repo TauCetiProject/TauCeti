@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Isometry
 public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage
 public import TauCeti.NumberTheory.Padics.MahlerBasis.Pi
+import TauCeti.Topology.Algebra.MulAction.Basic
 
 /-!
 # Amice's theorem in several variables
@@ -199,8 +200,8 @@ theorem norm_amiceTerm (α : ι → ℕ) (e : E) : ‖amiceTerm p h α e‖ = �
 /-- The Mahler coefficients `(∏ᵢ ⌊αᵢ / pʰ⌋!) • c_α` of Amice's series tend to zero. -/
 private theorem tendsto_prod_factorial_smul (c : C₀(ι → ℕ, E)) :
     Tendsto (fun α ↦ (∏ i, (α i / p ^ h)!) • c α) cofinite (𝓝 0) := by
-  simpa only [Nat.cast_smul_eq_nsmul] using PadicInt.tendsto_smul_of_tendsto_zero
-    c.tendsto_cofinite fun α ↦ (((∏ i, (α i / p ^ h)!) : ℕ) : ℤ_[p])
+  simpa only [Nat.cast_smul_eq_nsmul] using tendsto_smul_zero_of_compactSpace
+    (fun α ↦ (((∏ i, (α i / p ^ h)!) : ℕ) : ℤ_[p])) c.tendsto_cofinite
 
 variable [IsUltrametricDist E] [CompleteSpace E]
   (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
