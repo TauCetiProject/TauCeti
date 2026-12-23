@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Martingale.MaximalInequality.Basic
 
 /-!
@@ -19,10 +18,11 @@ probabilistic input to selecting limits with regular paths, for instance of elem
 integrals.
 
 The time index is any linear order whose order topology is second countable: `ℕ`, `ℝ≥0`, intervals
-of `ℝ` and finite chains are covered. The approximants need only have almost surely right-continuous
-paths. No completion or right continuity of the filtration is assumed. The path-error events are
-measured by outer measure, so no literal measurability of an uncountable supremum is asserted. The
-imported norm estimate uses Mathlib's conditional Jensen inequality `norm_condExp_le`.
+of `ℝ` and finite chains are covered. The paths of the approximants need only be almost surely
+right-continuous before each horizon. No completion or right continuity of the filtration is
+assumed. The path-error events are measured by outer measure, so no literal measurability of an
+uncountable supremum is asserted. The imported norm estimate uses Mathlib's conditional Jensen
+inequality `norm_condExp_le`.
 
 ## References
 
@@ -43,13 +43,14 @@ variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFinit
   [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- Let `T` be a nondecreasing sequence of times and `M n` martingales with almost surely
-right-continuous paths, Cauchy in L¹ at each time `T k`. There is a subsequence whose uniform
-increment errors up to time `T n` exceed `2⁻ⁿ` with outer probability at most `2⁻ⁿ`. The same
-subsequence has summable error probabilities up to every time which is at most some `T k`. -/
+/-- Let `T` be a nondecreasing sequence of times and `M n` martingales, Cauchy in L¹ at each time
+`T k`, whose paths are almost surely right-continuous before each `T k`. There is a subsequence
+whose uniform increment errors up to time `T n` exceed `2⁻ⁿ` with outer probability at most `2⁻ⁿ`.
+The same subsequence has summable error probabilities up to every time which is at most some
+`T k`. -/
 theorem exists_strictMono_summable_uniform_errors {ℱ : Filtration ι mΩ}
-    {M : ℕ → ι → Ω → E} {T : ℕ → ι} (hT : Monotone T) (hM : ∀ n, Martingale (M n) ℱ μ)
-    (hcont : ∀ n, ∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ M n t ω))
+    {M : ℕ → ι → Ω → E} {T : ℕ → ι} (hM : ∀ n, Martingale (M n) ℱ μ) (hT : Monotone T)
+    (hcont : ∀ n k, ∀ᵐ ω ∂μ, ∀ t < T k, ContinuousWithinAt (fun u ↦ M n u ω) (Ioi t) t)
     (hCauchy : ∀ k, CauchySeq (fun n ↦ ((hM n).integrable (T k)).toL1 (M n (T k)))) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧
       (∀ n, μ {ω | ∃ t ≤ T n, (2 : ℝ)⁻¹ ^ n < ‖M (φ (n + 1)) t ω - M (φ n) t ω‖} ≤
@@ -72,8 +73,8 @@ theorem exists_strictMono_summable_uniform_errors {ℱ : Filtration ι mΩ}
       ENNReal.coe_ofNat, NNReal.coe_pow, NNReal.coe_inv, NNReal.coe_ofNat, Pi.sub_apply] using
       ((hM (φ (n + 1))).sub (hM (φ n))).measure_exists_le_norm_lt_le
         (T := T n) (by
-          filter_upwards [hcont (φ (n + 1)), hcont (φ n)] with ω h₁ h₂ t _
-          exact (h₁ t).sub (h₂ t))
+          filter_upwards [hcont (φ (n + 1)) n, hcont (φ n) n] with ω h₁ h₂ t ht
+          exact (h₁ t ht).sub (h₂ t ht))
         (ε := (2 : ℝ≥0)⁻¹ ^ n) (δ := (2 : ℝ≥0)⁻¹ ^ n)
         (by simpa using hdist.le)
   refine ⟨φ, hφmono, hbound, fun s k hsk ↦ ?_⟩

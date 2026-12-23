@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Probability.Martingale.UniformLimit
+import TauCeti.Probability.Martingale.Uniform.Limit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
 
 /-!
@@ -20,7 +20,7 @@ subsequence converges almost surely uniformly on every finite horizon. Continuit
 means continuity outside one common null set; the selected process need not be continuous
 on exceptional paths.
 
-The limit is that of `exists_martingale_tendstoUniformlyOn_of_cauchySeq_Lp`, which holds for
+The limit is that of `exists_isRightContinuous_martingale_of_cauchySeq_Lp`, which holds for
 right-continuous paths on a general time index; for continuous paths and time `ℝ≥0` it has a
 predictable version. In particular, this supplies the continuous-process completion
 step for elementary stochastic integrals without assuming usual filtration conditions
@@ -65,7 +65,7 @@ theorem exists_continuous_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [hp : Fact
         Continuous (fun t ↦ Y t ω) ∧ ∀ T : ℝ≥0,
           TendstoUniformlyOn (fun n t ↦ M (φ n) t ω) (fun t ↦ Y t ω) atTop (Iic T) := by
   obtain ⟨U, hU, -, hUlim, hUunif, φ, hφ, hUpath⟩ :=
-    exists_martingale_tendstoUniformlyOn_of_cauchySeq_Lp hM
+    exists_isRightContinuous_martingale_of_cauchySeq_Lp hM
       (fun n ↦ (hc n).mono fun _ hω ↦ hω.isRightContinuous) hmem hcau
   have hUc : ∀ᵐ ω ∂μ, Continuous (fun t ↦ U t ω) := by
     filter_upwards [hUpath, ae_all_iff.2 hc] with ω hω hcω

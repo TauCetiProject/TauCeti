@@ -5,17 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Order.OrderClosed
+public import Mathlib.Topology.Order.LiminfLimsup
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
-# Locally uniform convergence on a linear order
+# Locally uniform convergence from uniform convergence on order intervals
 
-On a linear order, functions converging uniformly on every interval `(-∞, b]` converge locally
-uniformly. Paths of stochastic processes are often controlled up to each finite horizon; this
-passes to the locally uniform convergence under which continuity, and the property of being
-càdlàg, are inherited by the limit (`TendstoLocallyUniformly.continuous`,
-`TendstoLocallyUniformly.isCadlag`).
+On a preorder with a topology in which every point has a neighborhood bounded above
+(`BoundedLENhdsClass`), functions converging uniformly on every interval `(-∞, b]` converge locally
+uniformly. This covers the linear orders in which the intervals `[a, ∞)` are closed, in particular
+those with the order topology, and their finite products. Paths of stochastic processes are often
+controlled up to each finite horizon; this passes to the locally uniform convergence under which
+the limit inherits continuity (`TendstoLocallyUniformly.continuous`) and, for values in a complete
+space, the property of being càdlàg (`TendstoLocallyUniformly.isCadlag`).
 -/
 
 public section
@@ -25,20 +27,19 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- On a linear order, uniform convergence on every interval `(-∞, b]` implies locally uniform
-convergence. The order may have a greatest element. -/
+/-- If every point has a neighborhood bounded above, as in a linear order with the order topology,
+then uniform convergence on every interval `(-∞, b]` implies locally uniform convergence. The order
+may have a greatest element. -/
 @[to_dual
-/-- On a linear order, uniform convergence on every interval `[b, ∞)` implies locally uniform
-convergence. The order may have a least element. -/]
+/-- If every point has a neighborhood bounded below, as in a linear order with the order topology,
+then uniform convergence on every interval `[b, ∞)` implies locally uniform convergence. The order
+may have a least element. -/]
 theorem tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic {ι X Y : Type*}
-    [TopologicalSpace X] [LinearOrder X] [ClosedIciTopology X] [UniformSpace Y]
+    [TopologicalSpace X] [Preorder X] [BoundedLENhdsClass X] [UniformSpace Y]
     {F : ι → X → Y} {f : X → Y} {l : Filter ι} (h : ∀ b, TendstoUniformlyOn F f l (Iic b)) :
     TendstoLocallyUniformly F f l := by
   intro u hu x
-  obtain ⟨b, hb⟩ : ∃ b, Iic b ∈ 𝓝 x := by
-    rcases isTop_or_exists_gt x with hx | ⟨b, hb⟩
-    · exact ⟨x, by simp [hx.Iic_eq]⟩
-    · exact ⟨b, Iic_mem_nhds hb⟩
+  obtain ⟨b, hb⟩ := isBounded_le_nhds x
   exact ⟨Iic b, hb, h b u hu⟩
 
 end TauCeti

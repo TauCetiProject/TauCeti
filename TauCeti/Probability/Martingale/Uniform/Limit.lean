@@ -9,7 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Probability.Martingale.LpLimit
-import TauCeti.Probability.Martingale.UniformApproximation
+import TauCeti.Probability.Martingale.Uniform.Approximation
 import TauCeti.Probability.Process.UniformLimit
 import TauCeti.Topology.Order.Cadlag.UniformLimit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
@@ -22,7 +22,7 @@ Let `M n` be martingales with values in a Banach space which are Cauchy in `Lᵖ
 with almost surely right-continuous paths, to which they converge in `Lᵖ` at each time, uniformly in
 probability on every interval `(-∞, T]`, and, along a subsequence, uniformly on every `(-∞, T]`
 outside a single null set
-(`exists_martingale_tendstoUniformlyOn_of_cauchySeq_Lp`). If the paths of the `M n` are almost
+(`exists_isRightContinuous_martingale_of_cauchySeq_Lp`). If the paths of the `M n` are almost
 surely càdlàg, so are those of `Y` (`exists_isCadlag_martingale_of_cauchySeq_Lp`).
 
 The time index is any linear order whose order topology is second countable, so discrete time,
@@ -59,7 +59,7 @@ time, `1 ≤ p ≤ ∞`, have a martingale limit with almost surely right-contin
 holds in `Lᵖ` at each time and uniformly in outer probability on each interval `(-∞, T]`, and one
 subsequence converges uniformly on every `(-∞, T]` outside a single null set. The filtration need
 not be complete or right-continuous. -/
-theorem exists_martingale_tendstoUniformlyOn_of_cauchySeq_Lp {p : ℝ≥0∞} [hp : Fact (1 ≤ p)]
+theorem exists_isRightContinuous_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [hp : Fact (1 ≤ p)]
     (hM : ∀ n, Martingale (M n) ℱ μ)
     (hc : ∀ n, ∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ M n t ω))
     (hmem : ∀ n t, MemLp (M n t) p μ)
@@ -84,7 +84,8 @@ theorem exists_martingale_tendstoUniformlyOn_of_cauchySeq_Lp {p : ℝ≥0∞} [h
       (memLp_one_iff_integrable.mpr (hZ.integrable t))).2 (hL1 t)
   obtain ⟨S, hSmono, hS⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
   obtain ⟨φ, hφ, -, hsum⟩ :=
-    exists_strictMono_summable_uniform_errors hSmono hM hc fun k ↦ hcau₁ (S k)
+    exists_strictMono_summable_uniform_errors hM hSmono
+      (fun n _ ↦ (hc n).mono fun ω hω t _ ↦ hω t) fun k ↦ hcau₁ (S k)
   have hgeom : Summable (fun n : ℕ ↦ (2 : ℝ)⁻¹ ^ n) :=
     summable_geometric_of_abs_lt_one (by norm_num)
   have hmeasure (t : ι) : TendstoInMeasure μ (fun n ↦ M (φ n) t) atTop (Z t) :=
@@ -95,7 +96,7 @@ theorem exists_martingale_tendstoUniformlyOn_of_cauchySeq_Lp {p : ℝ≥0∞} [h
       (fun n ↦ (hM (φ n)).stronglyAdapted) hgeom
       (fun t ↦ by
         obtain ⟨k, hk⟩ := (hS.eventually_ge_atTop t).exists
-        exact (hsum t k hk).ne) hmeasure
+        simpa only [dist_eq_norm] using (hsum t k hk).ne) hmeasure
   have hYm : Martingale Y ℱ μ := hZ.congr hY fun t ↦ (hYZ t).symm
   have heq (q : ℝ≥0∞) (n : ℕ) (t : ι) : eLpNorm (M n t - Y t) q μ = eLpNorm (M n t - Z t) q μ :=
     eLpNorm_congr_ae (EventuallyEq.rfl.sub (hYZ t))
@@ -125,7 +126,7 @@ theorem exists_isCadlag_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [Fact (1 ≤
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ ω ∂μ, ∀ T,
         TendstoUniformlyOn (fun n t ↦ M (φ n) t ω) (fun t ↦ Y t ω) atTop (Iic T) := by
   obtain ⟨Y, hY, -, hlim, hunif, φ, hφ, hpath⟩ :=
-    exists_martingale_tendstoUniformlyOn_of_cauchySeq_Lp hM
+    exists_isRightContinuous_martingale_of_cauchySeq_Lp hM
       (fun n ↦ (hc n).mono fun _ hω ↦ hω.isRightContinuous) hmem hcau
   refine ⟨Y, hY, ?_, hlim, hunif, φ, hφ, hpath⟩
   filter_upwards [hpath, ae_all_iff.2 hc] with ω hω hcω
