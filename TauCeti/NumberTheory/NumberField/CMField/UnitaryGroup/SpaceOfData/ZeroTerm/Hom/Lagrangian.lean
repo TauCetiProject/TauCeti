@@ -235,16 +235,13 @@ theorem zeroTerm_lagrangianEquiv (L₀ : {L₀ : Submodule E (n₀ → E) // V�
       (n' × (r ⊕ Fin (Module.finrank E L₀.val)) → 𝔸ᶠ[E])) ⧸ (FramedHermitianSpace.standard E
         (n' × (r ⊕ Fin (Module.finrank E L₀.val)))).rationalVectors.range) :=
     Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure μ'' := ⟨Measure.addHaarMeasure_self⟩
   let μ' : Measure (((n' × Fin (Module.finrank E L₀.val) → InfiniteAdeleRing E) ×
       (n' × Fin (Module.finrank E L₀.val) → 𝔸ᶠ[E])) ⧸ (FramedHermitianSpace.standard E
         (n' × Fin (Module.finrank E L₀.val))).rationalVectors.range) :=
     Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure μ' := ⟨Measure.addHaarMeasure_self⟩
   let ν₁ : Measure (((n' × Empty → InfiniteAdeleRing E) × (n' × Empty → 𝔸ᶠ[E])) ⧸
       ((FramedHermitianSpace.standard E Empty).hom T).rationalVectors.range) :=
     Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure ν₁ := ⟨Measure.addHaarMeasure_self⟩
   have hP : CompleteSplitting.lagrangian (D.comp P₀) = (D.lagrangianEquiv L₀).val := by
     rw [lagrangian_comp, coe_lagrangianEquiv_apply, IsLagrangian.lagrangian_chosenSplitting]
   rw [(D.lagrangianEquiv L₀).property.1.zeroTerm_eq_mixedValue_zero T W hθ (D.comp P₀) hP μ'',
