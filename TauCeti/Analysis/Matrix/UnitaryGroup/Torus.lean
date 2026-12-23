@@ -13,8 +13,11 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.Data.Fintype.Fiber
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.Basic
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # The diagonal torus of the unitary group
@@ -62,6 +65,8 @@ the union of the conjugates of a maximal torus; for `SU(2)` the same statement i
 * `TauCeti.exists_isConj_unitaryTorusHom`: every element of `U(n)` is conjugate to
   `diag (z₁, …, zₙ)` for some points `zᵢ` of the circle.
 * `Matrix.UnitaryGroup.isSquare`: every element of `U(n)` is a square.
+* `Matrix.UnitaryGroup.isConj_iff_charpoly_eq`: two elements of `U(n)` are conjugate in `U(n)`
+  exactly when they have the same characteristic polynomial.
 * `Matrix.UnitaryGroup.detCircle_unitaryTorusHom`: the determinant of `diag (z₁, …, zₙ)` is
   `∏ i, zᵢ`.
 * `Matrix.UnitaryGroup.detCircle_surjective`: for a nonempty index type the determinant of `U(n)`
@@ -234,6 +239,47 @@ theorem isSquare (g : unitaryGroup n ℂ) : IsSquare g := by
   exact (IsSquare.map (unitaryTorusHom n) ⟨y, funext hy⟩).map (MulAut.conj c)
 
 end isSquare
+
+section charpoly
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Permuting the diagonal entries of a diagonal unitary matrix gives a conjugate matrix: the
+permutation matrix of `σ` conjugates `diag (z ∘ σ)` to `diag z`. -/
+theorem isConj_unitaryTorusHom_comp_perm (z : n → Circle) (σ : Equiv.Perm n) :
+    IsConj (unitaryTorusHom n (z ∘ σ)) (unitaryTorusHom n z) := by
+  refine isConj_iff.2 ⟨permutationUnitary σ, Subtype.ext ?_⟩
+  rw [← Unitary.star_eq_inv]
+  simp only [Submonoid.coe_mul, Unitary.coe_star, coe_permutationUnitary, coe_unitaryTorusHom,
+    star_eq_conjTranspose, conjTranspose_permMatrix]
+  rw [Equiv.Perm.permMatrix, Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul,
+    PEquiv.mul_toMatrix_toPEquiv]
+  ext i j
+  simp [diagonal_apply]
+
+/-- **Conjugacy in `U(n)` is detected by the characteristic polynomial.** Two unitary matrices are
+conjugate by a unitary matrix exactly when they have the same characteristic polynomial: both are
+conjugate to the diagonal matrices of their eigenvalues, and diagonal matrices with the same
+eigenvalues differ by a permutation of the diagonal entries. -/
+theorem isConj_iff_charpoly_eq {x y : unitaryGroup n ℂ} :
+    IsConj x y ↔ (x : Matrix n n ℂ).charpoly = (y : Matrix n n ℂ).charpoly := by
+  have hconj {a b : unitaryGroup n ℂ} (h : IsConj a b) :
+      (a : Matrix n n ℂ).charpoly = (b : Matrix n n ℂ).charpoly := by
+    obtain ⟨c, rfl⟩ := isConj_iff.1 h
+    conv_rhs => rw [Submonoid.coe_mul, charpoly_mul_comm, ← Submonoid.coe_mul, inv_mul_cancel_left]
+  refine ⟨hconj, fun h ↦ ?_⟩
+  obtain ⟨z, hz⟩ := exists_isConj_unitaryTorusHom x
+  obtain ⟨w, hw⟩ := exists_isConj_unitaryTorusHom y
+  -- The eigenvalues of `x` and `y`, read off from the conjugate diagonal matrices, agree.
+  have hroots := congrArg Polynomial.roots ((hconj hz).symm.trans (h.trans (hconj hw)))
+  rw [coe_unitaryTorusHom, coe_unitaryTorusHom, roots_charpoly_diagonal,
+    roots_charpoly_diagonal] at hroots
+  obtain ⟨σ, hσ⟩ := Function.exists_perm_of_map_univ_eq (u := z) (v := w) <|
+    Multiset.map_injective (f := fun c : Circle ↦ (c : ℂ)) Circle.coe_injective <| by
+      simpa only [Multiset.map_map, Function.comp_def] using hroots
+  exact hz.trans ((hσ ▸ isConj_unitaryTorusHom_comp_perm w σ).trans hw.symm)
+
+end charpoly
 
 section detCircle
 
