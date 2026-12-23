@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import TauCeti.Algebra.Lie.Killing.CompactIdeal.NoCompactFactors
 public import TauCeti.Geometry.Lie.RealRank
 import Mathlib.Algebra.Lie.CartanCriterion
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.NoCompactFactors
-import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.RealRank
 import TauCeti.Geometry.Lie.Covering
 import TauCeti.Geometry.Lie.Prod
 
@@ -19,8 +17,8 @@ import TauCeti.Geometry.Lie.Prod
 
 Let `G` be a finite-dimensional real Lie group with semisimple Lie algebra `𝔤`, and let
 `𝔤 = ⨁ 𝔤ᵢ` be the decomposition of `𝔤` into its simple ideals. The real rank of `G` is the sum of
-the real ranks of the `𝔤ᵢ`, and a summand is zero exactly when the Killing form of `𝔤ᵢ` is negative
-definite. The group has *no compact factors* if this happens for no `i`, that is, if every simple
+the real ranks of the `𝔤ᵢ` (`TauCeti.Lie.groupRealRank_eq_sum_atoms`), and a summand is zero exactly
+when the Killing form of `𝔤ᵢ` is negative definite. The group has *no compact factors* if this happens for no `i`, that is, if every simple
 ideal has positive real rank.
 
 The connected Lie subgroups of `G` with Lie algebras `𝔤ᵢ` are the almost-simple factors of the
@@ -35,8 +33,6 @@ are local homeomorphisms.
 
 ## Main results
 
-* `TauCeti.Lie.groupRealRank_eq_sum_atoms`: the real rank is the sum of the real ranks of the simple
-  ideals of the Lie algebra.
 * `TauCeti.Lie.hasNoCompactFactors_iff_forall_realRank_pos`: no compact factors means that every
   simple ideal has positive real rank.
 * `TauCeti.Lie.hasNoCompactFactors_iff_of_isLocalHomeomorph`: invariance under homomorphisms that
@@ -45,7 +41,7 @@ are local homeomorphisms.
   `TauCeti.Lie.hasNoCompactFactors_universalCover_iff` (the universal cover),
   `TauCeti.Lie.hasNoCompactFactors_iff_of_isOpen` (open subgroups) and
   `TauCeti.Lie.hasNoCompactFactors_quotient_iff` (quotients by discrete normal subgroups).
-* `TauCeti.Lie.hasNoCompactFactors_prod_iff`: products.
+* `TauCeti.Lie.hasNoCompactFactors_prod_iff`: products, without assuming semisimplicity.
 * `TauCeti.Lie.hasNoCompactFactors_iff_subsingleton_of_compactSpace`: a compact group with
   semisimple Lie algebra has no compact factors only when its Lie algebra is zero.
 
@@ -89,17 +85,6 @@ variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
 section SimpleIdeals
 
 variable [IsSemisimple ℝ (LeftInvariantDerivation I G)]
-
-variable (I G) in
-/-- **The real rank of a real Lie group with semisimple Lie algebra is the sum of the real ranks of
-the simple ideals of the Lie algebra.** There are finitely many simple ideals
-(`LieAlgebra.IsSemisimple.finite_atoms`), so `Fintype.ofFinite` supplies the `Fintype` instance. -/
-theorem groupRealRank_eq_sum_atoms
-    [Fintype {J : LieIdeal ℝ (LeftInvariantDerivation I G) // IsAtom J}] :
-    groupRealRank I G = ∑ J : {J : LieIdeal ℝ (LeftInvariantDerivation I G) // IsAtom J},
-      realRank (J : LieIdeal ℝ (LeftInvariantDerivation I G)) :=
-  have := I.t2Space_of_lieGroup ∞ (G := G)
-  (groupRealRank_def I G).trans realRank_eq_sum_atoms
 
 /-- **A real Lie group with semisimple Lie algebra has no compact factors exactly when every simple
 ideal of the Lie algebra has positive real rank.** -/
@@ -189,15 +174,17 @@ theorem hasNoCompactFactors_universalCover_iff [IsTopologicalGroup G] [LocallyPa
 
 /-! ### Products -/
 
-/-- **A product of real Lie groups with semisimple Lie algebras has no compact factors exactly when
-neither factor has any.** -/
+/-- **A product of real Lie groups has no compact factors exactly when neither factor has any.** -/
 @[simp]
-theorem hasNoCompactFactors_prod_iff [IsSemisimple ℝ (LeftInvariantDerivation I G)]
-    [IsSemisimple ℝ (LeftInvariantDerivation I' G')] :
+theorem hasNoCompactFactors_prod_iff :
     HasNoCompactFactors (I.prod I') (G × G') ↔
       HasNoCompactFactors I G ∧ HasNoCompactFactors I' G' :=
   have := I.t2Space_of_lieGroup ∞ (G := G)
   have := I'.t2Space_of_lieGroup ∞ (G := G')
+  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  have : FiniteDimensional ℝ (LeftInvariantDerivation I' G') :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   prodLieEquiv.symm.hasNoCompactFactors_iff.symm.trans LieAlgebra.hasNoCompactFactors_prod_iff
 
 end TauCeti.Lie

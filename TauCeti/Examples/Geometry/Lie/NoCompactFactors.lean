@@ -47,7 +47,7 @@ local notation "J2" => 𝓘(ℝ, LieSubalgebra.toSubmodule (GLSpecialUnitary.lie
 theorem hasNoCompactFactors_specialLinearGroup_two_prod_self :
     HasNoCompactFactors ((I2).prod I2) (SL2 × SL2) :=
   hasNoCompactFactors_prod_iff.mpr
-    ⟨hasNoCompactFactors_specialLinearGroup 1, hasNoCompactFactors_specialLinearGroup 1⟩
+    ⟨hasNoCompactFactors_specialLinearGroup _, hasNoCompactFactors_specialLinearGroup _⟩
 
 /-- `SU(2)` has a compact factor. -/
 theorem not_hasNoCompactFactors_GLSpecialUnitary_two : ¬ HasNoCompactFactors J2 SU2 := by

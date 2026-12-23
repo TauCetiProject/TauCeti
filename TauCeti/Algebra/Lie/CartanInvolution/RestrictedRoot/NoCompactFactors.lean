@@ -17,7 +17,8 @@ import TauCeti.Algebra.Lie.Submodule.Decomposition
 /-!
 # The real rank and the compact factors
 
-A simple ideal of a real semisimple Lie algebra `L` is compact exactly when its real rank is `0`
+Let `L` be a real Lie algebra with nondegenerate Killing form, that is, a finite-dimensional real
+semisimple Lie algebra. A simple ideal of `L` is compact exactly when its real rank is `0`
 (`LieAlgebra.realRank_eq_zero_iff`). So `L` has no compact factors
 (`LieAlgebra.HasNoCompactFactors`) exactly when every simple ideal of `L` has positive real rank.
 The real rank of `L` is the sum of the real ranks of the simple ideals, so for `L` with no compact
@@ -51,8 +52,8 @@ namespace LieAlgebra
 
 variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] [IsKilling ℝ L]
 
-/-- **A real semisimple Lie algebra has no compact factors exactly when every simple ideal has
-positive real rank.** -/
+/-- **A finite-dimensional real semisimple Lie algebra has no compact factors exactly when every
+simple ideal has positive real rank.** -/
 theorem hasNoCompactFactors_iff_forall_realRank_pos :
     HasNoCompactFactors ℝ L ↔ ∀ I : LieIdeal ℝ L, IsAtom I → 0 < realRank I :=
   let ⟨_, hθ⟩ := TauCeti.exists_isCartanInvolution L
@@ -60,8 +61,8 @@ theorem hasNoCompactFactors_iff_forall_realRank_pos :
     (realRank_eq_zero_iff_of_isCartanInvolution
       (hθ.isCartanInvolution_restrictIdeal I)).not.symm.trans Nat.pos_iff_ne_zero.symm
 
-/-- The real rank of a real semisimple Lie algebra with no compact factors is at least the number of
-its simple ideals. -/
+/-- The real rank of a finite-dimensional real semisimple Lie algebra with no compact factors is at
+least the number of its simple ideals. -/
 theorem HasNoCompactFactors.card_atoms_le_realRank (h : HasNoCompactFactors ℝ L) :
     Nat.card {I : LieIdeal ℝ L // IsAtom I} ≤ realRank L := by
   have : FiniteDimensional ℝ L := TauCeti.finite_of_isKilling
@@ -69,7 +70,8 @@ theorem HasNoCompactFactors.card_atoms_le_realRank (h : HasNoCompactFactors ℝ 
   rw [realRank_eq_sum_atoms, Nat.card_eq_fintype_card, Fintype.card_eq_sum_ones]
   exact Finset.sum_le_sum fun I _ ↦ hasNoCompactFactors_iff_forall_realRank_pos.mp h I I.property
 
-/-- A nonzero real semisimple Lie algebra with no compact factors has positive real rank. -/
+/-- A nonzero finite-dimensional real semisimple Lie algebra with no compact factors has positive
+real rank. -/
 theorem HasNoCompactFactors.realRank_pos [Nontrivial L] (h : HasNoCompactFactors ℝ L) :
     0 < realRank L := by
   have : FiniteDimensional ℝ L := TauCeti.finite_of_isKilling
@@ -91,10 +93,8 @@ theorem compactIdeal_le_restrictedRootSpace_zero_inf_fixedSubalgebra (hθ : θ.I
   have := hθ.isSemisimple
   refine fun x hx ↦ ⟨Submodule.mem_restrictedRootSpace_zero.mpr fun H ↦ ?_,
     LieHom.mem_fixedSubalgebra.mpr (hθ.apply_eq_of_mem_compactIdeal hx)⟩
-  exact (LieSubmodule.mem_bot _).mp <|
-    isCompl_compactIdeal_noncompactIdeal.disjoint.le_bot <| (LieSubmodule.mem_inf _ _ _).mpr
-      ⟨lie_mem_right K L _ _ _ hx,
-        lie_mem_left K L _ _ _ (hθ.cartanP_le_noncompactIdeal (h𝔞 H.property))⟩
+  exact LieIdeal.lie_eq_zero_of_disjoint isCompl_compactIdeal_noncompactIdeal.disjoint.symm
+    (hθ.cartanP_le_noncompactIdeal (h𝔞 H.property)) hx
 
 /-- **If `𝔪 = 𝔤_0 ∩ 𝔨` is zero then there are no compact factors.** This applies to the split real
 forms. -/

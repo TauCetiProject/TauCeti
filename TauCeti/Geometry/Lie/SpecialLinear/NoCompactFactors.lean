@@ -17,7 +17,7 @@ which has no compact factors (`TauCeti.hasNoCompactFactors_sl`).
 
 ## Main results
 
-* `TauCeti.Lie.hasNoCompactFactors_specialLinearGroup`: `SL_{r+1}(ℝ)` has no compact factors.
+* `TauCeti.Lie.hasNoCompactFactors_specialLinearGroup`: `SL_n(ℝ)` has no compact factors.
 -/
 
 public section
@@ -33,10 +33,11 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 attribute [local instance 100] LieRing.ofAssociativeRing
 attribute [local instance] Matrix.linftyOpTopologicalSpace
 
-/-- **`SL_{r+1}(ℝ)` has no compact factors.** -/
-theorem hasNoCompactFactors_specialLinearGroup (r : ℕ) :
-    HasNoCompactFactors 𝓘(ℝ, Model (Fin (r + 1)) ℝ) (SpecialLinearGroup (Fin (r + 1)) ℝ) :=
+/-- **`SL_n(ℝ)` has no compact factors.** -/
+@[simp]
+theorem hasNoCompactFactors_specialLinearGroup (n : Type*) [Fintype n] [DecidableEq n] :
+    HasNoCompactFactors 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ) :=
   hasNoCompactFactors_iff.mpr <|
-    (realLieAlgebraLieEquiv _).hasNoCompactFactors_iff.mpr (hasNoCompactFactors_sl r)
+    (realLieAlgebraLieEquiv n).hasNoCompactFactors_iff.mpr (hasNoCompactFactors_sl n)
 
 end TauCeti.Lie
