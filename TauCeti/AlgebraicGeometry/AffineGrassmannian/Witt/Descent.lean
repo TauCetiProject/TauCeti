@@ -15,6 +15,7 @@ import TauCeti.Algebra.Module.ProjectiveLattice.Pi
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.RingTheory.TensorProduct.Pi
 import TauCeti.RingTheory.WittVector.BaseChange
+import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Pi
@@ -195,10 +196,6 @@ variable (p n) in
 private theorem subsingleton_and_nonempty_obj (A : (isPerfectFpAlgebra.{u} p).FullSubcategory)
     [Subsingleton A.obj] : Subsingleton ((perfectWittLatticeFunctor p n).obj A) ∧
       Nonempty ((perfectWittLatticeFunctor p n).obj A) := by
-  have : Subsingleton (WittVector p A.obj) :=
-    ⟨fun x y ↦ WittVector.ext fun _ ↦ Subsingleton.elim _ _⟩
-  have : Subsingleton (Localization.Away (p : WittVector p A.obj)) :=
-    (algebraMap (WittVector p A.obj) _).codomain_trivial
   -- By definition, the functor sends `A` to the lattices in the zero module over `W(A)`.
   have h : Unique (ProjectiveLattice (WittVector p A.obj)
     (Localization.Away (p : WittVector p A.obj))

@@ -403,7 +403,7 @@ also when `A ⊗[R] B` is the zero ring. -/
 private theorem coeff_zero_eq_zero_iff_p_dvd_tensorProduct (y : WittVector p (A ⊗[R] B)) :
     y.coeff 0 = 0 ↔ (p : WittVector p (A ⊗[R] B)) ∣ y := by
   rcases subsingleton_or_nontrivial (A ⊗[R] B) with _ | _
-  · have : y = 0 := WittVector.ext fun _ ↦ Subsingleton.elim _ _
+  · have : y = 0 := Subsingleton.elim _ _
     simp [this]
   have : CharP (A ⊗[R] B) p := TauCeti.charP_of_ringHom_of_prime (algebraMap A (A ⊗[R] B)) p
   exact coeff_zero_eq_zero_iff_p_dvd p
