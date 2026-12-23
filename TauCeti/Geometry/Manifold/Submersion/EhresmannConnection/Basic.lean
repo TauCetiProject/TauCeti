@@ -116,6 +116,14 @@ namespace IsEhresmannConnection
 
 variable {f : P → B} {D : Π x : P, Submodule 𝕜 (TangentSpace I x)}
 
+/-- An Ehresmann connection of class `C^n` is of class `C^m` for `m ≤ n`. -/
+theorem of_le (hD : IsEhresmannConnection I J n f D) {m : ℕ∞ω} (hmn : m ≤ n) :
+    IsEhresmannConnection I J m f D where
+  mdifferentiable := hD.mdifferentiable
+  isCompl_ker := hD.isCompl_ker
+  surjective_mfderiv := hD.surjective_mfderiv
+  isContMDiffDistribution := hD.isContMDiffDistribution.of_le hmn
+
 /-- Restricting an Ehresmann connection over an open subset `U` of the base gives an Ehresmann
 connection on `f ⁻¹' U → U`. Under the tangent-space identifications of open submanifolds, the
 horizontal spaces are unchanged and still complement the kernel of the differential. -/
