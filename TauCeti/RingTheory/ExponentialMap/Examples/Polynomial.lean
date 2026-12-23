@@ -40,11 +40,8 @@ variable (R : Type*) [CommRing R]
 /-- **Translation on `R[X]`**: the exponential map `f(x) ↦ f(x + t)`, whose components are the
 Hasse derivatives (`TauCeti.ExponentialMap.coeff_translate`). -/
 noncomputable def translate : ExponentialMap R R[X] :=
-  ofHasseSchmidtDerivation (HasseSchmidtDerivation.hasseDeriv R) <| by
-    -- The components of `HasseSchmidtDerivation.hasseDeriv R` are `Polynomial.hasseDeriv` by
-    -- definition, which is not exposed outside its module.
-    convert AdditiveGroup.isDividedPowerFamily_hasseDeriv (R := R) using 1
-    exact funext fun n ↦ LinearMap.ext (HasseSchmidtDerivation.hasseDeriv_apply n)
+  ofHasseSchmidtDerivation (HasseSchmidtDerivation.hasseDeriv R) <|
+    (HasseSchmidtDerivation.coe_hasseDeriv R).symm ▸ AdditiveGroup.isDividedPowerFamily_hasseDeriv
 
 variable {R}
 

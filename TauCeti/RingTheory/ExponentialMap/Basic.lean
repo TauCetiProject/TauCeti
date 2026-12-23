@@ -266,15 +266,18 @@ noncomputable def toHasseSchmidtDerivation : HasseSchmidtDerivation R A A ⊤ wh
   eq_zero_of_lt' _ hk := absurd hk not_top_lt
 
 @[simp]
+theorem coe_toHasseSchmidtDerivation : ⇑φ.toHasseSchmidtDerivation = φ.coeff :=
+  (rfl)
+
 theorem toHasseSchmidtDerivation_apply (n : ℕ) : φ.toHasseSchmidtDerivation n = φ.coeff n :=
   (rfl)
 
 /-- The Hasse–Schmidt derivation of an exponential map is a locally finite divided-power
-family. This restates `TauCeti.ExponentialMap.isDividedPowerFamily_coeff`: the two families agree
-by definition, but the definitions are not exposed to public statements. -/
+family: `TauCeti.ExponentialMap.isDividedPowerFamily_coeff` through
+`TauCeti.ExponentialMap.coe_toHasseSchmidtDerivation`. -/
 theorem isDividedPowerFamily_toHasseSchmidtDerivation :
     AdditiveGroup.IsDividedPowerFamily ⇑φ.toHasseSchmidtDerivation :=
-  φ.isDividedPowerFamily_coeff
+  φ.coe_toHasseSchmidtDerivation ▸ φ.isDividedPowerFamily_coeff
 
 /-- **The exponential map of a locally finite iterative Hasse–Schmidt derivation.** A
 Hasse–Schmidt derivation `D` of infinite order from `A` to itself whose components form a locally
@@ -293,7 +296,9 @@ noncomputable def ofHasseSchmidtDerivation (D : HasseSchmidtDerivation R A A ⊤
 theorem coeff_ofHasseSchmidtDerivation (D : HasseSchmidtDerivation R A A ⊤)
     (hD : AdditiveGroup.IsDividedPowerFamily ⇑D) (n : ℕ) :
     (ofHasseSchmidtDerivation D hD).coeff n = D n :=
-  LinearMap.ext fun a ↦ D.coeff_toAlgHomPolynomial_apply hD.finite_support a n
+  LinearMap.ext fun a ↦ by
+    rw [coeff_apply, ofHasseSchmidtDerivation, coe_mk,
+      HasseSchmidtDerivation.coeff_toAlgHomPolynomial_apply]
 
 @[simp]
 theorem ofHasseSchmidtDerivation_toHasseSchmidtDerivation :
@@ -315,7 +320,7 @@ whose components form a locally finite divided-power family, through `φ ↦ (φ
 noncomputable def equivHasseSchmidtDerivation :
     ExponentialMap R A ≃
       {D : HasseSchmidtDerivation R A A ⊤ // AdditiveGroup.IsDividedPowerFamily ⇑D} where
-  toFun φ := ⟨φ.toHasseSchmidtDerivation, φ.isDividedPowerFamily_coeff⟩
+  toFun φ := ⟨φ.toHasseSchmidtDerivation, φ.isDividedPowerFamily_toHasseSchmidtDerivation⟩
   invFun D := ofHasseSchmidtDerivation D.val D.property
   left_inv φ := φ.ofHasseSchmidtDerivation_toHasseSchmidtDerivation
   right_inv D :=

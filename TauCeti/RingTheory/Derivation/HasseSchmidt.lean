@@ -567,9 +567,11 @@ noncomputable def hasseDeriv : HasseSchmidtDerivation R R[X] R[X] ⊤ where
   leibniz' k _ f g := Polynomial.hasseDeriv_mul k f g
   eq_zero_of_lt' _ hk := absurd hk not_top_lt
 
+@[simp]
+theorem coe_hasseDeriv : ⇑(hasseDeriv R) = Polynomial.hasseDeriv := (rfl)
+
 variable {R}
 
-@[simp]
 theorem hasseDeriv_apply (k : ℕ) (f : R[X]) : hasseDeriv R k f = Polynomial.hasseDeriv k f := (rfl)
 
 end HasseDeriv
