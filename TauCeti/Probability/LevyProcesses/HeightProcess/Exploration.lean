@@ -33,7 +33,7 @@ choice of heights:
   (`TauCeti.Cadlag.leftLim_lt_of_mem_ancestorSet`), so there are countably many
   (`TauCeti.Cadlag.countable_ancestorSet`), and `t` itself is ancestral exactly when `x` jumps
   upwards at `t` (`TauCeti.Cadlag.self_mem_ancestorSet_iff`);
-* for `t ≤ t'`, the ancestral times of `t'` before `t` are the ancestral times `s` of `t` with
+* for `t ≤ t'`, the ancestral times of `t'` at or before `t` are the ancestral times `s` of `t` with
   `x (s-) < inf_{[t,t']} x` (`TauCeti.Cadlag.mem_ancestorSet_iff_of_le`);
 * the ancestral times and the exploration measure at `t` read the path on `[0, t]` only
   (`TauCeti.Cadlag.ancestorSet_congr`, `TauCeti.exploration_congr`), so they are unchanged by
@@ -47,7 +47,7 @@ choice of heights:
 * the exploration measure vanishes exactly when `t` has no ancestral times
   (`TauCeti.exploration_eq_zero_iff`), and a set has mass zero exactly when it contains none of
   the heights of the ancestral times (`TauCeti.exploration_apply_eq_zero_iff`), so its top is at
-  most any bound of these heights (`TauCeti.topHeight_exploration_le`).
+  most any nonnegative upper bound of these heights (`TauCeti.topHeight_exploration_le`).
 
 The top of a measure is nonnegative, at most every level `h ≥ 0` above which the measure has no
 mass, and, when there is such a level, the measure has no mass above its top
@@ -251,17 +251,6 @@ instance isFiniteMeasure_exploration (g : ℝ≥0 → ℝ) (x : Cadlag ℝ) (t :
     IsFiniteMeasure (exploration g x t) :=
   ⟨(exploration_apply_univ_le g x t).trans_lt ENNReal.ofReal_lt_top⟩
 
-/-- The exploration measure vanishes exactly when `t` has no ancestral times. -/
-theorem exploration_eq_zero_iff : exploration g x t = 0 ↔ x.ancestorSet t = ∅ := by
-  rw [← Measure.measure_univ_eq_zero, exploration_apply_univ, tsum_eq_zero_iff,
-    ← isEmpty_coe_sort]
-  exact ⟨fun h ↦ ⟨fun s ↦ (ENNReal.ofReal_pos.2 (sub_pos.2 s.property.2.2)).ne' (h s)⟩,
-    fun _ s ↦ isEmptyElim s⟩
-
-/-- The exploration measure at time `0` is zero. -/
-@[simp] theorem exploration_zero_right (g : ℝ≥0 → ℝ) (x : Cadlag ℝ) : exploration g x 0 = 0 :=
-  exploration_eq_zero_iff.2 (x.ancestorSet_zero)
-
 /-- The exploration measure gives no mass to a set exactly when the set contains none of the
 heights of the ancestral times. -/
 theorem exploration_apply_eq_zero_iff {B : Set ℝ} :
@@ -271,6 +260,15 @@ theorem exploration_apply_eq_zero_iff {B : Set ℝ} :
   have := h ⟨s, hs⟩
   simp only [indicator_of_mem hgs, Pi.one_apply, mul_one] at this
   exact (ENNReal.ofReal_pos.2 (sub_pos.2 hs.2.2)).ne' this
+
+/-- The exploration measure vanishes exactly when `t` has no ancestral times. -/
+theorem exploration_eq_zero_iff : exploration g x t = 0 ↔ x.ancestorSet t = ∅ := by
+  rw [← Measure.measure_univ_eq_zero, exploration_apply_eq_zero_iff]
+  simp [eq_empty_iff_forall_notMem]
+
+/-- The exploration measure at time `0` is zero. -/
+@[simp] theorem exploration_zero_right (g : ℝ≥0 → ℝ) (x : Cadlag ℝ) : exploration g x 0 = 0 :=
+  exploration_eq_zero_iff.2 (x.ancestorSet_zero)
 
 /-- The top of the exploration measure is at most any bound `h ≥ 0` of the heights of the
 ancestral times. -/
