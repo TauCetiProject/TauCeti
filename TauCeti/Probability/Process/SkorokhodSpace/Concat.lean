@@ -19,6 +19,9 @@ For a time `s` and half-line càdlàg paths `x` and `y`, this module defines the
 and the concatenation `TauCeti.Cadlag.concat s x y`, which follows `x` before `s` and then `y`
 restarted at `s`. The three formulas are càdlàg for all inputs, so no junk value is needed. Every
 path is the concatenation of its stopped path and its shift (`TauCeti.Cadlag.concat_stop_shift`).
+A concatenation is continuous at its cut time `s` exactly when `x` tends to `y 0` from the left
+at `s` (`TauCeti.Cadlag.continuousAt_coe_concat_iff`), so freezing `x` at its left limit at `s`
+removes the jump there.
 
 The three maps are Borel measurable for a second-countable state space, since each evaluation of
 an image is an evaluation of an input. They are continuous for the J1 topology at every path that
@@ -37,6 +40,7 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
 
 * `TauCeti.Cadlag.shift`, `TauCeti.Cadlag.stop`, `TauCeti.Cadlag.concat`: the three maps.
 * `TauCeti.Cadlag.concat_stop_shift`: `concat s (stop s x) (shift s x) = x`.
+* `TauCeti.Cadlag.continuousAt_coe_concat_iff`: continuity of a concatenated path at the cut time.
 * `TauCeti.Cadlag.measurable_shift`, `TauCeti.Cadlag.measurable_stop`,
   `TauCeti.Cadlag.measurable_concat`: Borel measurability.
 * `TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
@@ -158,6 +162,27 @@ theorem stop_stop_self (s : ℝ≥0) (x : Cadlag E) : stop s (stop s x) = stop s
 @[simp] theorem concat_zero (x y : Cadlag E) : concat 0 x y = y := by
   ext t
   simp
+
+/-- Concatenating twice at the same time forgets the middle path. -/
+@[simp] theorem concat_concat_self (s : ℝ≥0) (x y z : Cadlag E) :
+    concat s (concat s x y) z = concat s x z := by
+  ext t
+  rcases lt_or_ge t s with h | h <;> simp [h]
+
+/-- The concatenation is continuous at the cut time exactly when the first path tends there, from
+the left, to the initial value of the second one. -/
+theorem continuousAt_coe_concat_iff :
+    ContinuousAt (concat s x y) s ↔ Tendsto x (𝓝[<] s) (𝓝 (y 0)) := by
+  rw [continuousAt_iff_continuous_left'_right',
+    and_iff_left ((concat s x y).isCadlag.isRightContinuous s), ContinuousWithinAt,
+    concat_apply_of_le le_rfl, tsub_self]
+  exact tendsto_congr' (eventually_nhdsWithin_of_forall fun _ ↦ concat_apply_of_lt)
+
+/-- Freezing a path at its left limit at `s` makes it continuous at `s`. -/
+@[simp] theorem continuousAt_coe_concat_const_leftLim (s : ℝ≥0) (x : Cadlag E) :
+    ContinuousAt (concat s x (const (Function.leftLim x s))) s := by
+  rw [continuousAt_coe_concat_iff, const_apply]
+  exact x.isCadlag.tendsto_nhdsLT_leftLim s
 
 /-- Continuing a path by the constant path at its value at `s` stops it at `s`. -/
 theorem concat_const_eq_stop (s : ℝ≥0) (x : Cadlag E) : concat s x (const (x s)) = stop s x := by
