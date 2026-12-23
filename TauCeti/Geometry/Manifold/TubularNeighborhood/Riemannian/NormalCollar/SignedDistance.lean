@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Tube
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Riemannian.Distance.UnitGradient
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Length
 
@@ -90,15 +90,19 @@ theorem contMDiffAt_signedDistance (c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ
     (hy : y ∈ c.target) : ContMDiffAt J 𝓘(ℝ) ∞ (signedDistance c) y :=
   (contMDiffOn_signedDistance c).contMDiffAt (c.open_target.mem_nhds hy)
 
-/-- The differential of the signed distance at `c p` maps `dc (u, s)` to `s`. -/
+/-- If `c` is given by `F` on its source, the differential of the signed distance at `F p` maps
+`dF (u, s)` to `s`. -/
 theorem mvfderiv_signedDistance_mfderiv (c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞)
-    {p : M × ℝ} (hp : p ∈ c.source) (w : TangentSpace (I.prod 𝓘(ℝ, ℝ)) p) :
-    mvfderiv J (signedDistance c) (c p) (mfderiv (I.prod 𝓘(ℝ, ℝ)) J c p w) = w.2 := by
-  have hc : MDifferentiableAt (I.prod 𝓘(ℝ, ℝ)) J c p :=
-    (c.contMDiffOn_toFun.contMDiffAt (c.open_source.mem_nhds hp)).mdifferentiableAt (by simp)
-  have hr := (contMDiffAt_signedDistance c (c.map_source hp)).mdifferentiableAt (by simp)
-  have heq : signedDistance c ∘ c =ᶠ[𝓝 p] Prod.snd :=
-    Filter.eventually_of_mem (c.open_source.mem_nhds hp) fun q hq ↦ signedDistance_apply c hq
+    {F : M × ℝ → N} (hF : EqOn c F c.source) {p : M × ℝ} (hp : p ∈ c.source)
+    (w : TangentSpace (I.prod 𝓘(ℝ, ℝ)) p) :
+    mvfderiv J (signedDistance c) (F p) (mfderiv (I.prod 𝓘(ℝ, ℝ)) J F p w) = w.2 := by
+  have hc : MDifferentiableAt (I.prod 𝓘(ℝ, ℝ)) J F p :=
+    ((c.contMDiffOn_toFun.congr hF.symm).contMDiffAt
+      (c.open_source.mem_nhds hp)).mdifferentiableAt (by simp)
+  have hr := (contMDiffAt_signedDistance c (hF hp ▸ c.map_source hp)).mdifferentiableAt (by simp)
+  have heq : signedDistance c ∘ F =ᶠ[𝓝 p] Prod.snd :=
+    Filter.eventually_of_mem (c.open_source.mem_nhds hp) fun q hq ↦
+      (congrArg (signedDistance c) (hF hq).symm).trans (signedDistance_apply c hq)
   rw [← mvfderiv_comp_apply p hr hc, heq.mvfderiv_eq]
   have h : mfderiv (I.prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ) (Prod.snd : M × ℝ → ℝ) p w = w.2 := by
     rw [mfderiv_snd]
@@ -116,7 +120,7 @@ namespace IsNormalTube
 /-- The signed distance of `E (x, r) = exp_{i x} (r ν x)` is `r`. -/
 theorem signedDistance_riemannianExpAlong (h : IsNormalTube i ν ε c) {p : M × ℝ}
     (hp : p ∈ c.source) : signedDistance c (riemannianExpAlong J i ν p) = p.2 := by
-  rw [← h.coe_eq, signedDistance_apply c hp]
+  rw [← h.eqOn hp, signedDistance_apply c hp]
 
 variable [J.Boundaryless] [T2Space N]
 
@@ -150,12 +154,11 @@ theorem mgradient_signedDistance (h : IsNormalTube i ν ε c) {p : M × ℝ} (hp
   symm
   refine eq_mgradient_iff.2 fun w ↦ ?_
   -- Write `w = dE (u, s) = dE (u, 0) + s dE (0, 1)`, and use the Gauss lemma.
-  have hinv : (mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J i ν) p).IsInvertible := by
-    rw [← h.coe_eq]
-    exact c.isInvertible_mfderiv (by simp) hp
+  have hinv : (mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J i ν) p).IsInvertible :=
+    ((c.isLocalDiffeomorphAt _ _ _ hp).congr_of_eventuallyEq
+      (h.eqOn.symm.eventuallyEq_of_mem (c.open_source.mem_nhds hp))).isInvertible_mfderiv (by simp)
   obtain ⟨⟨u, s⟩, rfl⟩ := hinv.surjective w
-  have hdr := mvfderiv_signedDistance_mfderiv c hp (u, s)
-  rw [h.coe_eq] at hdr
+  have hdr := mvfderiv_signedDistance_mfderiv c h.eqOn hp (u, s)
   rw [hdr]
   have hν1 : ContMDiff I J.tangent 1 fun x ↦ (⟨i x, ν x⟩ : TangentBundle J N) :=
     h.contMDiff.of_le (by simp)

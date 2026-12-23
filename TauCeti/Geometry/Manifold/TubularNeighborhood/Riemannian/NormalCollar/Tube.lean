@@ -79,8 +79,8 @@ structure IsNormalTube (i : M → N) (ν : (x : M) → TangentSpace J (i x)) (ε
   source_eq : c.source = {p | |p.2| < ε p.1}
   /-- The normal exponential is defined on the source of the tube. -/
   source_subset : c.source ⊆ riemannianExpAlongDomain J i ν
-  /-- The tube is given by the normal exponential. -/
-  coe_eq : ⇑c = riemannianExpAlong J i ν
+  /-- The tube is given by the normal exponential on its source. -/
+  eqOn : EqOn c (riemannianExpAlong J i ν) c.source
 
 namespace IsNormalTube
 
@@ -95,16 +95,16 @@ theorem mem_source_iff (h : IsNormalTube i ν ε c) {p : M × ℝ} :
 /-- The normal exponential maps the source of a normal tube to its target. -/
 theorem riemannianExpAlong_mem_target (h : IsNormalTube i ν ε c) {p : M × ℝ}
     (hp : p ∈ c.source) : riemannianExpAlong J i ν p ∈ c.target :=
-  h.coe_eq ▸ c.map_source hp
+  h.eqOn hp ▸ c.map_source hp
 
 /-- Every point of the target of a normal tube is `E (x, r)` for some `(x, r)` in the source. -/
 theorem exists_eq_riemannianExpAlong (h : IsNormalTube i ν ε c) {y : N} (hy : y ∈ c.target) :
     ∃ p ∈ c.source, riemannianExpAlong J i ν p = y :=
-  ⟨c.invFun y, c.map_target hy, by rw [← h.coe_eq]; exact c.right_inv hy⟩
+  ⟨c.invFun y, c.map_target hy, (h.eqOn (c.map_target hy)).symm.trans (c.right_inv hy)⟩
 
 /-- The normal exponential is injective on the source of a normal tube. -/
 theorem injOn (h : IsNormalTube i ν ε c) : InjOn (riemannianExpAlong J i ν) c.source :=
-  h.coe_eq ▸ c.injOn
+  c.injOn.congr h.eqOn
 
 /-- The points `(x, 0)` lie in the source of a normal tube. -/
 theorem mk_zero_mem_source (h : IsNormalTube i ν ε c) (x : M) : (x, (0 : ℝ)) ∈ c.source := by
@@ -113,7 +113,7 @@ theorem mk_zero_mem_source (h : IsNormalTube i ν ε c) (x : M) : (x, (0 : ℝ))
 /-- The image under the normal exponential of an open part of the source is open. -/
 theorem isOpen_image (h : IsNormalTube i ν ε c) {S : Set (M × ℝ)} (hS : IsOpen S)
     (hSc : S ⊆ c.source) : IsOpen (riemannianExpAlong J i ν '' S) := by
-  rw [← h.coe_eq]
+  rw [← (h.eqOn.mono hSc).image_eq]
   exact c.toOpenPartialHomeomorph.isOpen_image_of_subset_source hS hSc
 
 /-- If the closure of the closed tube of a continuous radius `δ < ε` lies in the target of the
@@ -126,7 +126,7 @@ theorem isClosed_image_of_closure_subset (h : IsNormalTube i ν ε c) {δ : M �
     isClosed_le continuous_snd.abs (hδ.comp continuous_fst)
   have hAc : {p : M × ℝ | |p.2| ≤ δ p.1} ⊆ c.source := fun p hp ↦
     h.mem_source_iff.2 (lt_of_le_of_lt hp (hδε p.1))
-  rw [← h.coe_eq] at hcl ⊢
+  rw [← (h.eqOn.mono hAc).image_eq] at hcl ⊢
   refine isClosed_of_closure_subset fun y hy ↦ ⟨c.invFun y, ?_, c.right_inv (hcl hy)⟩
   -- The inverse of the tube is continuous at `y`, so it maps `y` into the closed set `{|r| ≤ δ}`.
   have hcont : ContinuousAt c.invFun y :=
@@ -157,7 +157,7 @@ theorem isCompact_image [CompactSpace M] (h : IsNormalTube i ν ε c) {δ : M �
     h.mem_source_iff.2 (lt_of_le_of_lt hp (hδε p.1))
   obtain ⟨b, hb⟩ := (isCompact_range hδ).bddAbove
   refine IsCompact.image_of_continuousOn ?_
-    (h.coe_eq ▸ c.contMDiffOn_toFun.continuousOn.mono hAc)
+    ((c.contMDiffOn_toFun.continuousOn.congr h.eqOn.symm).mono hAc)
   exact (isCompact_univ.prod (isCompact_Icc (a := -b) (b := b))).of_isClosed_subset
     (isClosed_le continuous_snd.abs (hδ.comp continuous_fst))
     fun p hp ↦ ⟨mem_univ _, abs_le.1 (le_trans hp (hb (mem_range_self p.1)))⟩
@@ -223,8 +223,9 @@ theorem IsNormalTube.exists_isClosed_image [FiniteDimensional ℝ E] [IsManifold
       obtain ⟨x, rfl⟩ := hy'
       exact hy (h.mem_target x))
   -- The closed tube is taken inside `{1/2 < g}`, whose closure lies in the target.
-  have hE (x : M) : ContinuousAt (riemannianExpAlong J i ν) (x, 0) := h.coe_eq ▸
-    c.contMDiffOn_toFun.continuousOn.continuousAt (c.open_source.mem_nhds (h.mk_zero_mem_source x))
+  have hE (x : M) : ContinuousAt (riemannianExpAlong J i ν) (x, 0) :=
+    (c.contMDiffOn_toFun.continuousOn.congr h.eqOn.symm).continuousAt
+      (c.open_source.mem_nhds (h.mk_zero_mem_source x))
   obtain ⟨δ, hδ, -, hδU⟩ := exists_contMDiffMap_closedBall_subset (I := I) (v₀ := (0 : ℝ))
     (U := c.source ∩ {p | 1 / 2 < g (riemannianExpAlong J i ν p)})
     (fun x ↦ Filter.inter_mem (c.open_source.mem_nhds (h.mk_zero_mem_source x)) <|
@@ -261,7 +262,7 @@ theorem _root_.Manifold.IsSmoothEmbedding.exists_isNormalTube [Nonempty M] {i : 
       IsNormalTube i ν ε c ∧ c.target ⊆ O := by
   obtain ⟨ε, c, hε, hsource, -, htarget, hdom, hc⟩ :=
     hi.exists_partialDiffeomorph_riemannianExpAlong hdim ν hν (fun x ↦ ⟨hν1 x, hperp x⟩) hO hiO
-  exact ⟨ε, c, ⟨hν, hν1, hperp, hε, hsource, hdom, hc⟩, htarget⟩
+  exact ⟨ε, c, ⟨hν, hν1, hperp, hε, hsource, hdom, fun p _ ↦ congrFun hc p⟩, htarget⟩
 
 section RegularLevel
 
@@ -284,8 +285,8 @@ theorem exists_isNormalTube_normalize_mgradient {n : ℕ} (hf : ContMDiff J 𝓘
     exists_partialDiffeomorph_riemannianExpAlong_coe_regularLevel hf hreg hn hO hfO
   exact ⟨ε, c, ⟨contMDiff_normalize_mgradient_regularLevel hf hreg hn,
     norm_normalize_mgradient_regularLevel hreg,
-    normalize_mgradient_regularLevel_mem_orthogonalNormalSpace hf hreg hn, hε, hsource, hdom, hc⟩,
-    htarget⟩
+    normalize_mgradient_regularLevel_mem_orthogonalNormalSpace hf hreg hn, hε, hsource, hdom,
+    fun p _ ↦ congrFun hc p⟩, htarget⟩
 
 /-- **Normal tubes of a regular level set, towards decreasing values.** The level set `f⁻¹(a)` at a
 regular value has a normal tube for its unit normal field `-grad f / |grad f|`, which points into
