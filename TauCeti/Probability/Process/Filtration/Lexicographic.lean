@@ -96,6 +96,18 @@ theorem le_lexicographic_block (i j : ℕ) (hj : j ≤ N) :
   rw [lexicographic_block i j hj]
   exact le_sup_of_le_left le_sup_left
 
+/-- The active inner level is contained in the lexicographic level. -/
+theorem inner_le_lexicographic_block (i j : ℕ) (hj : j ≤ N) :
+    𝒢 i j ≤ ℱ.lexicographic 𝒢 𝓛 h𝓛 N h𝒢 ((N + 1) * i + j) := by
+  rw [lexicographic_block i j hj]
+  exact le_sup_right
+
+/-- Every earlier inner experiment is contained in each level of the current block. -/
+theorem le_lexicographic_block_of_lt {k i j : ℕ} (hk : k < i) (hj : j ≤ N) :
+    𝓛 k ≤ ℱ.lexicographic 𝒢 𝓛 h𝓛 N h𝒢 ((N + 1) * i + j) := by
+  rw [lexicographic_block i j hj]
+  exact le_sup_of_le_left (le_sup_of_le_right (le_iSup₂_of_le k hk le_rfl))
+
 /-- A lexicographic level is contained in a σ-algebra exactly when the outer level,
 the earlier experiments and the active inner level are all contained in it. -/
 theorem lexicographic_block_le_iff (i j : ℕ) (hj : j ≤ N) {m : MeasurableSpace Ω} :
