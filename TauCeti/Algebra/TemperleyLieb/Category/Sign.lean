@@ -9,6 +9,7 @@ public import TauCeti.Algebra.TemperleyLieb.Category.Algebra.Basic
 public import TauCeti.Algebra.TemperleyLieb.Category.Monoidal
 public import TauCeti.Algebra.TemperleyLieb.Sign
 public import TauCeti.Combinatorics.PlanarMatching.Sign
+import TauCeti.CategoryTheory.Monoidal.Preadditive
 
 /-!
 # The Temperley–Lieb categories at opposite loop values
@@ -145,6 +146,33 @@ private theorem tensorSign_smul_signFunctorOfAddEqZero_map_tensorHom {A B A' B' 
   rw [signFunctorOfAddEqZero_map_linearize_map, smul_smul, smul_smul,
     TLDiagCat.diagram_tensorHom, mul_comm, TLDiagram.sign_tensor, mul_comm]
 
+/-- The case of a diagram in `signFunctorOfAddEqZero_map_whiskerRight`. -/
+private theorem tensorSign_smul_linearize_map_whiskerRight {A B : TLDiagCat} (f : A ⟶ B)
+    (Z : TLCat R δ) :
+    TLDiagram.tensorSign B.as Z.as • f.diagram.sign •
+        ((linearize R δ').map f ▷ (signFunctorOfAddEqZero h).obj Z) =
+      TLDiagram.tensorSign A.as Z.as •
+        (signFunctorOfAddEqZero h).map ((linearize R δ).map f ▷ Z) := by
+  have key := tensorSign_smul_signFunctorOfAddEqZero_map_tensorHom h f (𝟙 (TLDiagCat.of Z.as))
+  rw [TLDiagCat.diagram_id, TLDiagram.sign_id, mul_one, tensorHom_id, linearize_map_whiskerRight,
+    linearize_map_whiskerRight] at key
+  -- `key` has `linearize.obj (.of Z.as)` for `Z` and for its image under the sign functor. Both
+  -- functors keep the number of points: `linearize_obj_as`, `signFunctorOfAddEqZero_obj_as`.
+  exact key.symm
+
+/-- The case of a diagram in `signFunctorOfAddEqZero_map_whiskerLeft`. -/
+private theorem tensorSign_smul_whiskerLeft_linearize_map (Z : TLCat R δ) {A B : TLDiagCat}
+    (f : A ⟶ B) :
+    TLDiagram.tensorSign Z.as B.as • f.diagram.sign •
+        ((signFunctorOfAddEqZero h).obj Z ◁ (linearize R δ').map f) =
+      TLDiagram.tensorSign Z.as A.as •
+        (signFunctorOfAddEqZero h).map (Z ◁ (linearize R δ).map f) := by
+  have key := tensorSign_smul_signFunctorOfAddEqZero_map_tensorHom h (𝟙 (TLDiagCat.of Z.as)) f
+  rw [TLDiagCat.diagram_id, TLDiagram.sign_id, one_mul, id_tensorHom, linearize_map_whiskerLeft,
+    linearize_map_whiskerLeft] at key
+  -- The objects agree as in `tensorSign_smul_linearize_map_whiskerRight`.
+  exact key.symm
+
 /-- The sign functor negates the generators `e i`. The attribute is `simp↓` because `TLAlg.asHom_e`
 rewrites the left-hand side otherwise. -/
 @[simp↓]
@@ -171,14 +199,9 @@ theorem signFunctorOfAddEqZero_map_whiskerRight {X Y : TLCat R δ} (f : X ⟶ Y)
   | basis x =>
     obtain ⟨n⟩ := X
     obtain ⟨m⟩ := Y
-    obtain ⟨k⟩ := Z
-    have key := tensorSign_smul_signFunctorOfAddEqZero_map_tensorHom h
-      (TLDiagCat.Hom.mk ⟨x, 0⟩ : .of n ⟶ .of m) (𝟙 (TLDiagCat.of k))
-    rw [TLDiagCat.diagram_id, TLDiagram.sign_id, mul_one, tensorHom_id, linearize_map_whiskerRight,
-      linearize_map_whiskerRight] at key
-    rw [diagBasis_eq_linearize_map, signFunctorOfAddEqZero_map_linearize_map]
-    -- `(tensorRight (of k)).map f` is `f ▷ of k` by definition.
-    exact (congrArg _ ((tensorRight (of k)).map_units_smul _ _)).trans key.symm
+    rw [diagBasis_eq_linearize_map, signFunctorOfAddEqZero_map_linearize_map,
+      Units.smul_def (TLDiagram.sign _), zsmul_whiskerRight, ← Units.smul_def,
+      tensorSign_smul_linearize_map_whiskerRight]
 
 /-- **The sign functor and left whiskering** by `Z`: for `f : X ⟶ Y` they commute up to the signs
 `TLDiagram.tensorSign Z.as X.as = (-1) ^ (Z.as * X.as.choose 2)` at the source and
@@ -198,14 +221,9 @@ theorem signFunctorOfAddEqZero_map_whiskerLeft (Z : TLCat R δ) {X Y : TLCat R �
   | basis x =>
     obtain ⟨n⟩ := X
     obtain ⟨m⟩ := Y
-    obtain ⟨k⟩ := Z
-    have key := tensorSign_smul_signFunctorOfAddEqZero_map_tensorHom h (𝟙 (TLDiagCat.of k))
-      (TLDiagCat.Hom.mk ⟨x, 0⟩ : .of n ⟶ .of m)
-    rw [TLDiagCat.diagram_id, TLDiagram.sign_id, one_mul, id_tensorHom, linearize_map_whiskerLeft,
-      linearize_map_whiskerLeft] at key
-    rw [diagBasis_eq_linearize_map, signFunctorOfAddEqZero_map_linearize_map]
-    -- `(tensorLeft (of k)).map f` is `of k ◁ f` by definition.
-    exact (congrArg _ ((tensorLeft (of k)).map_units_smul _ _)).trans key.symm
+    rw [diagBasis_eq_linearize_map, signFunctorOfAddEqZero_map_linearize_map,
+      Units.smul_def (TLDiagram.sign _), whiskerLeft_zsmul, ← Units.smul_def,
+      tensorSign_smul_whiskerLeft_linearize_map]
 
 /-- The sign functors at `δ` and at `δ'` are inverse to each other. -/
 @[simp]
