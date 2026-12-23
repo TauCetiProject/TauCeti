@@ -46,6 +46,7 @@ spectral measures are Lebesgue measure (`TauCeti.diracSpectralMeasure_zero_poten
 public section
 
 open Complex Filter MeasureTheory Set Topology
+open scoped NNReal
 open UpperHalfPlane (upperHalfPlaneSet)
 
 namespace TauCeti
@@ -117,22 +118,24 @@ theorem isPoissonFinite_diracDirichletSpectralMeasure (hq : LocallyIntegrableOn 
 /-- **The Neumann spectral measure represents `Im m`.** On the upper half-plane,
 `Im m(z) = β Im z + P[μ_q](z)` for some `β ≥ 0`. -/
 theorem exists_im_diracWeylFunction_eq (hq : LocallyIntegrableOn q (Ici 0)) :
-    ∃ β : ℝ, 0 ≤ β ∧ ∀ z ∈ upperHalfPlaneSet,
+    ∃ β : ℝ≥0, ∀ z ∈ upperHalfPlaneSet,
       (diracWeylFunction q z).im =
-        β * z.im + upperHalfPlanePoissonIntegral (diracSpectralMeasure q) z :=
-  (isSpectralMeasureOf_diracSpectralMeasure hq).exists_im_eq
+        β * z.im + upperHalfPlanePoissonIntegral (diracSpectralMeasure q) z := by
+  obtain ⟨β, hβ, h⟩ := (isSpectralMeasureOf_diracSpectralMeasure hq).exists_im_eq
     (fun _ hz ↦ (im_diracWeylFunction_pos hq hz).le)
     fun _ hz ↦ tendsto_neg_div_diracWeylFunction hq hz
+  exact ⟨⟨β, hβ⟩, h⟩
 
 /-- **The Dirichlet spectral measure represents `Im (-1 / m)`.** On the upper half-plane,
 `Im (-1 / m(z)) = β Im z + P[μ~_q](z)` for some `β ≥ 0`. -/
 theorem exists_im_neg_inv_diracWeylFunction_eq (hq : LocallyIntegrableOn q (Ici 0)) :
-    ∃ β : ℝ, 0 ≤ β ∧ ∀ z ∈ upperHalfPlaneSet,
+    ∃ β : ℝ≥0, ∀ z ∈ upperHalfPlaneSet,
       (-(diracWeylFunction q z)⁻¹).im =
-        β * z.im + upperHalfPlanePoissonIntegral (diracDirichletSpectralMeasure q) z :=
-  (isSpectralMeasureOf_diracDirichletSpectralMeasure hq).exists_im_eq
+        β * z.im + upperHalfPlanePoissonIntegral (diracDirichletSpectralMeasure q) z := by
+  obtain ⟨β, hβ, h⟩ := (isSpectralMeasureOf_diracDirichletSpectralMeasure hq).exists_im_eq
     (fun _ hz ↦ (im_neg_inv_diracWeylFunction_pos hq hz).le)
     fun _ hz ↦ tendsto_div_neg_inv_diracWeylFunction hq hz
+  exact ⟨⟨β, hβ⟩, h⟩
 
 /-- A Poisson-finite measure `μ` with `Im m = β Im + P[μ]` on the upper half-plane is the
 Neumann spectral measure. -/
@@ -159,7 +162,7 @@ theorem eq_diracDirichletSpectralMeasure_of_im_eq (hq : LocallyIntegrableOn q (I
 /-- **The sign of the potential exchanges the spectral measures**: `μ_{-q} = μ~_q`. -/
 theorem diracSpectralMeasure_neg_potential (hq : LocallyIntegrableOn q (Ici 0)) :
     diracSpectralMeasure (-q) = diracDirichletSpectralMeasure q := by
-  obtain ⟨β, -, hβ⟩ := exists_im_neg_inv_diracWeylFunction_eq hq
+  obtain ⟨β, hβ⟩ := exists_im_neg_inv_diracWeylFunction_eq hq
   refine (eq_diracSpectralMeasure_of_im_eq hq.neg
     (isPoissonFinite_diracDirichletSpectralMeasure hq) (β := β) fun z hz ↦ ?_).symm
   rw [diracWeylFunction_neg_potential hq hz, hβ z hz]
