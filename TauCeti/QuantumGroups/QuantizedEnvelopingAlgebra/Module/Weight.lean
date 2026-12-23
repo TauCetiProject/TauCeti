@@ -70,7 +70,7 @@ direct sums, and under submodules.
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.submodule`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.submodule`: closure under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.finite_range_weightSpace`: a finite-dimensional module has
-  finitely many weight spaces, for every `q`.
+  finitely many type-1 weight spaces, counted as subspaces, for every `q`.
 
 ## References
 

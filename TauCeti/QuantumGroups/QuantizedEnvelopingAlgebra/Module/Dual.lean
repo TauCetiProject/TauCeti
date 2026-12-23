@@ -186,8 +186,8 @@ theorem mem_weightSpace_dual_neg_iff_of_isGenericQuantumParameter
 
 /-! ### The dual as a weight module -/
 
-/-- If a type-1 weight module has finitely many nonzero weight spaces, only finitely many joint
-eigenspaces of the `K_(-y)` are nonzero. -/
+/-- If a type-1 weight module has finitely many nonzero weight spaces, counted as subspaces, only
+finitely many joint eigenspaces of the `K_(-y)` are nonzero. -/
 private theorem finite_setOf_iInf_eigenspace_neg_ne_bot (hM : IsTypeOneWeightModule D q M)
     (hfin : (Set.range (weightSpace D q M)).Finite) :
     {χ : Y → K | ⨅ y, Module.End.eigenspace
