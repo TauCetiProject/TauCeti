@@ -43,8 +43,9 @@ which `ι_S` is up to `GL_n(E_S) ≃ ∏_{v ∈ S} GL_n(E_v)`. It is how a local
 
 * `IsDedekindDomain.FiniteAdeleRing.commute_extendByOneGL_star`: the element of `GL_n(𝔸_f)` with
   components `a` at `S` and `1` elsewhere commutes with the adjoint of any other such element.
-* `TauCeti.finiteAdelicUnitaryGroup.map_restrictAt_ofSplitSet`: the restriction of `ι_S(g)` to `S`
-  is `g`.
+* `TauCeti.finiteAdelicUnitaryGroup.map_restrictAt_ofSplitSet`,
+  `TauCeti.finiteAdelicUnitaryGroup.ofSplitSet_injective`: the restriction of `ι_S(g)` to `S` is
+  `g`, so `ι_S` is injective.
 * `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitSet`,
   `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_ofSplitSet`,
   `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitSet_of_notMem`: the components of `ι_S(g)`.
@@ -163,6 +164,10 @@ theorem map_restrictAt_ofSplitSet (g : GL ι (∀ v : S, v.val.adicCompletion E)
   rw [coe_ofSplitSet, map_mul, map_inv, map_restrictAt_extendByOneGL,
     map_restrictAt_eq_one fun v hv ↦ map_proj_star_extendByOneGL_of_conjPlace_notMem hS
       (hS' v hv) g, inv_one, mul_one]
+
+/-- `ι_S` is injective: restricting to `S` recovers `g`. -/
+theorem ofSplitSet_injective : Function.Injective (ofSplitSet E ι hS hS') := fun g h hgh ↦ by
+  rw [← map_restrictAt_ofSplitSet hS hS' g, hgh, map_restrictAt_ofSplitSet]
 
 /-- The component of `ι_S(g)` at a place `v ∈ S` is the component `g_v` of `g`. -/
 @[simp]
