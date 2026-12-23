@@ -72,7 +72,6 @@ class IsInnerPairing (P : W →ₗ⋆[ℂ] W →ₗ[ℂ] ℂ) : Prop where
 variable (P : W →ₗ⋆[ℂ] W →ₗ[ℂ] ℂ)
 
 /-- The type synonym of `W` carrying the inner product `P`. -/
-@[nolint unusedArguments]
 def PairingSpace (_P : W →ₗ⋆[ℂ] W →ₗ[ℂ] ℂ) : Type _ := W
 
 namespace PairingSpace
