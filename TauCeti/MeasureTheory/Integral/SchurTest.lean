@@ -312,8 +312,10 @@ theorem lintegral_lintegral_mul_mul_le [SFinite μ] [SFinite ν] {k : α → β 
     {A B : ℝ≥0∞} (hA : ∀ᵐ x ∂μ, ∫⁻ y, k x y ∂ν ≤ A) (hB : ∀ᵐ y ∂ν, ∫⁻ x, k x y ∂μ ≤ B) :
     ∫⁻ x, ∫⁻ y, f x * (k x y * g y) ∂ν ∂μ ≤
       A ^ (1 - q.toReal⁻¹) * B ^ q.toReal⁻¹ * eLpNorm f p μ * eLpNorm g q ν := by
-  by_cases hg : AEStronglyMeasurable g ν
-  · -- Measurable `g`: apply Hölder's inequality and `eLpNorm_lintegral_mul_le`.
+  -- Measurable `g`: apply Hölder's inequality and `eLpNorm_lintegral_mul_le`.
+  have key (g : β → ℝ≥0∞) (hg : AEStronglyMeasurable g ν) :
+      ∫⁻ x, ∫⁻ y, f x * (k x y * g y) ∂ν ∂μ ≤
+        A ^ (1 - q.toReal⁻¹) * B ^ q.toReal⁻¹ * eLpNorm f p μ * eLpNorm g q ν := by
     have hkg : AEMeasurable (Function.uncurry fun x y ↦ k x y * g y) (μ.prod ν) :=
       hk.mul hg.aemeasurable.comp_snd
     set H := fun x ↦ ∫⁻ y, k x y * g y ∂ν
@@ -328,36 +330,16 @@ theorem lintegral_lintegral_mul_mul_le [SFinite μ] [SFinite ν] {k : α → β 
           exact eLpNorm_lintegral_mul_le hk hg.aemeasurable
             (ENNReal.HolderConjugate.one_le (p := q) (q := p)) hA hB
       _ = _ := by ring
-  · -- Non-measurable `g`: `eLpNorm g q ν = ∞`, so either the RHS is `∞` or a factor vanishes.
-    rw [eLpNorm_of_not_aestronglyMeasurable hg]
-    by_cases h0 : A ^ (1 - q.toReal⁻¹) * B ^ q.toReal⁻¹ * eLpNorm f p μ = 0
-    · suffices ∫⁻ x, ∫⁻ y, f x * (k x y * g y) ∂ν ∂μ = 0 by simp [this]
-      rcases mul_eq_zero.1 h0 with hAB | hf0
-      · have hzero : ∀ᵐ x ∂μ, ∫⁻ y, k x y ∂ν = 0 := by
-          rcases mul_eq_zero.1 hAB with hA0 | hB0
-          · have h₁ : 0 ≤ 1 - q.toReal⁻¹ := by
-              simpa only [one_div] using ENNReal.one_sub_one_div_toReal_nonneg
-                (ENNReal.HolderConjugate.one_le (p := q) (q := p))
-            have hA' : A = 0 :=
-              ((ENNReal.rpow_eq_zero_iff.1 hA0).resolve_right fun ⟨_, h⟩ ↦ not_lt.2 h₁ h).1
-            exact hA.mono fun x hx ↦ nonpos_iff_eq_zero.1 (hx.trans_eq hA')
-          · have hB' : B = 0 := ((ENNReal.rpow_eq_zero_iff.1 hB0).resolve_right
-              fun ⟨_, h⟩ ↦ not_lt.2 (by positivity) h).1
-            refine (lintegral_eq_zero_iff' hk.lintegral_prod_right').1 ?_
-            simp only [Function.uncurry]
-            rw [lintegral_lintegral_swap hk]
-            exact nonpos_iff_eq_zero.1
-              ((lintegral_mono_ae (hB.mono fun y hy ↦ hy.trans_eq hB')).trans_eq lintegral_zero)
-        refine (lintegral_congr_ae ?_).trans lintegral_zero
-        filter_upwards [hzero, hk.prodMk_left] with x hx hkx
-        refine (lintegral_congr_ae ?_).trans lintegral_zero
-        filter_upwards [(lintegral_eq_zero_iff' hkx).1 hx] with y hy
-        simp [Function.uncurry] at hy
-        simp [hy]
-      · have hf_ae : f =ᵐ[μ] 0 :=
-          (eLpNorm_eq_zero_iff (ENNReal.HolderConjugate.ne_zero (p := p) (q := q))).1 hf0
-        exact (lintegral_congr_ae (hf_ae.mono fun x hx ↦ by simp [hx])).trans lintegral_zero
-    · rw [ENNReal.mul_top h0]; exact le_top
+  by_cases hg : AEStronglyMeasurable g ν
+  · exact key g hg
+  -- Non-measurable `g`: `eLpNorm g q ν = ∞`; if the prefactor vanishes, compare with `g = ∞`.
+  rw [eLpNorm_of_not_aestronglyMeasurable hg]
+  by_cases h0 : A ^ (1 - q.toReal⁻¹) * B ^ q.toReal⁻¹ * eLpNorm f p μ = 0
+  · calc ∫⁻ x, ∫⁻ y, f x * (k x y * g y) ∂ν ∂μ ≤ ∫⁻ x, ∫⁻ y, f x * (k x y * ∞) ∂ν ∂μ := by
+          gcongr; exact le_top
+      _ ≤ _ := key (fun _ ↦ ∞) aestronglyMeasurable_const
+      _ = _ := by rw [h0, zero_mul, zero_mul]
+  · rw [ENNReal.mul_top h0]; exact le_top
 
 /-- **Schur's test** for the bilinear form of an a.e. measurable kernel with a common bound `C`
 on both row and column integrals: for Hölder conjugate `p` and `q`,
