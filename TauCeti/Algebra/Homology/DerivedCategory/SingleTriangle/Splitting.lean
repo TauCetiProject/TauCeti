@@ -34,6 +34,10 @@ localization at a submonoid containing `r` kills that of `0 ⟶ M ⟶ M ⟶ M �
 (`IsSMulRegular.localizedModuleFunctor_mapDerivedCategory_map_singleδ_eq_zero`). The case of `ℤ`
 shows that a triangulated functor which is not injective on the relevant morphisms cannot certify
 a splitting, in the sense of `CategoryTheory.Functor.isSplitEpi_map_mor₂_iff_of_injective`.
+
+If a triangulated functor kills the first map, the rotation of the image triangle splits.
+The image of `X₃[0]` is the sum of the image of `X₂[0]` and the shift by one of the image of
+`X₁[0]` (`CategoryTheory.ShortComplex.ShortExact.nonempty_iso_obj_singleFunctor_of_map_eq_zero`).
 -/
 
 public section
@@ -52,6 +56,28 @@ sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` vanishes exactly when `X₂ ⟶ X�
 theorem singleδ_eq_zero_iff : hS.singleδ = 0 ↔ IsSplitEpi S.g := by
   rw [← (DerivedCategory.singleFunctor C 0).isSplitEpi_iff S.g, ← hS.singleTriangle_mor₂,
     ← hS.singleTriangle_mor₃, Triangle.isSplitEpi_mor₂_iff hS.singleTriangle_distinguished]
+
+open _root_.DerivedCategory in
+include hS in
+/-- If a triangulated functor kills the first map of a short exact sequence placed in
+degree zero, it sends the third stalk to the direct sum of the second stalk's image
+and the shift by one of the first stalk's image. -/
+theorem nonempty_iso_obj_singleFunctor_of_map_eq_zero
+    {D : Type*} [Category* D] [HasZeroObject D] [HasShift D ℤ] [Preadditive D]
+    [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D]
+    (F : DerivedCategory C ⥤ D) [F.CommShift ℤ] [F.IsTriangulated]
+    (h : F.map ((singleFunctor C 0).map S.f) = 0) :
+    Nonempty (F.obj ((singleFunctor C 0).obj S.X₃) ≅
+      F.obj ((singleFunctor C 0).obj S.X₂) ⊞ (F.obj ((singleFunctor C 0).obj S.X₁))⟦(1 : ℤ)⟧) := by
+  let T := F.mapTriangle.obj hS.singleTriangle
+  have ht : T ∈ distTriang D := F.map_distinguished _ hS.singleTriangle_distinguished
+  have hz : T.mor₁ = 0 := by
+    simp only [T, Functor.mapTriangle_obj, Triangle.mk_mor₁, singleTriangle_mor₁, h]
+  obtain ⟨i, _, _⟩ := exists_iso_binaryBiproduct_of_distTriang T.rotate
+    (rot_of_distTriang _ ht) (by simp [hz])
+  simpa only [Triangle.rotate_obj₁, Triangle.rotate_obj₂, Triangle.rotate_obj₃,
+    T, Functor.mapTriangle_obj, Triangle.mk_obj₁, Triangle.mk_obj₂, Triangle.mk_obj₃,
+    singleTriangle_obj₁, singleTriangle_obj₂, singleTriangle_obj₃] using Nonempty.intro i
 
 variable {D : Type u'} [Category.{v'} D] [Abelian D] [HasDerivedCategory.{w'} D]
 

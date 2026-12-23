@@ -365,17 +365,12 @@ category of towers to distinguished triangles of `D(R)`, retaining their connect
 through its commutation with the shifts. This rests on the homotopy limit sending the mapping
 cone triangle of a morphism of complexes of towers to the mapping cone triangle of its image
 (`NatTrans.mappingCoconeFunctorMapTriangleIso`). -/
-instance : (derivedLimit R).IsTriangulated where
-  map_distinguished T hT := by
-    obtain ⟨K, L, φ, ⟨e⟩⟩ := (DerivedCategory.mem_distTriang_iff T).1 hT
-    exact Pretriangulated.isomorphic_distinguished _
-      (DerivedCategory.mappingCone_triangle_distinguished ((homotopyLimitFunctor R).map φ)) _
-      ((derivedLimit R).mapTriangle.mapIso e ≪≫
-        (Functor.mapTriangleCompIso DerivedCategory.Q (derivedLimit R)).symm.app _ ≪≫
-        (Functor.mapTriangleIso (derivedLimitFactors R)).app _ ≪≫
-        (Functor.mapTriangleCompIso (homotopyLimitFunctor R) DerivedCategory.Q).app _ ≪≫
-        DerivedCategory.Q.mapTriangle.mapIso
-          (NatTrans.mappingCoconeFunctorMapTriangleIso (shiftNatTrans R) φ))
+instance : (derivedLimit R).IsTriangulated :=
+  (derivedLimit R).isTriangulated_of_mapMappingCone (homotopyLimitFunctor R)
+    (derivedLimitFactors R) fun φ ↦
+      -- homotopyLimitFunctor uses the mapping cocone functor and its shift structure.
+      -- Its complexShift is mapHomologicalComplex applied to shiftNatTrans R.
+      NatTrans.mappingCoconeFunctorMapTriangleIso (shiftNatTrans R) φ
 
 end Derived
 

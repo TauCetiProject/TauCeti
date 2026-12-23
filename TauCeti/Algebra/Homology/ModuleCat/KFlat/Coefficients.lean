@@ -18,8 +18,12 @@ import TauCeti.CategoryTheory.Linear.FullyFaithful
 /-!
 # Derived tensor and scalar extension of cyclic coefficients
 
-For positive `n`, the derived self-tensor of ℤ/n over ℤ and the derived reduction of ℤ/n
-along ℤ → ℤ/n each split as a copy of ℤ/n in degree zero and another in degree −1,
+For positive `n`, tensoring any object `Y` of `D(ℤ)` killed by `n` with ℤ/n gives
+`Y ⊞ Y⟦1⟧`. For a stalk `M[0]` killed by `n`, both degree-zero and degree −1 cohomology
+are isomorphic to `M`. The degree-zero computation holds also at `n = 0`.
+
+In particular, for positive `n` the derived self-tensor of ℤ/n over ℤ and the derived reduction
+of ℤ/n along ℤ → ℤ/n each split as a copy of ℤ/n in degree zero and another in degree −1,
 in `D(ℤ)` and `D(ℤ/n)` respectively. In both cases the image of the multiplication-by-`n`
 triangle has zero first map, so its rotation splits.
 
@@ -46,53 +50,71 @@ local notation "Xₙ" => CategoryTheory.Functor.obj (singleFunctor (ModuleCat �
 local notation "Yₙ" => CategoryTheory.Functor.obj (singleFunctor (ModuleCat (ZMod n)) 0) kₙ
 local notation "πₙ" => algebraMap ℤ (ZMod n)
 
+/-- For positive `n`, derived tensoring with ℤ/n sends an object killed by `n`
+to the direct sum of that object and its shift by one, up to isomorphism. -/
+theorem nonempty_iso_derivedTensor_zmod_of_zsmul_eq_zero
+    (Y : DerivedCategory (ModuleCat.{0} ℤ)) (h : (n : ℤ) • 𝟙 Y = 0) :
+    Nonempty (((derivedTensor (ModuleCat ℤ)).obj Y).obj Xₙ ≅ Y ⊞ Y⟦(1 : ℤ)⟧) :=
+  -- The tensor unit of ModuleCat ℤ is ModuleCat.of ℤ ℤ by definition.
+  ((derivedTensor (ModuleCat ℤ)).obj Y).nonempty_iso_map_single_zmod n
+    ((derivedTensorRightUnitor _).app Y) h
+
 /-- For positive `n`, the derived self-tensor of ℤ/n over ℤ splits as two consecutive stalks. -/
 theorem nonempty_iso_derivedTensor_zmod :
     Nonempty (((derivedTensor (ModuleCat ℤ)).obj Xₙ).obj Xₙ ≅ Xₙ ⊞ Xₙ⟦(1 : ℤ)⟧) :=
-  -- The tensor unit of ModuleCat ℤ is ModuleCat.of ℤ ℤ by definition.
-  ((derivedTensor (ModuleCat ℤ)).obj Xₙ).nonempty_iso_map_single_zmod_of_small n
-    ((derivedTensorRightUnitor _).app Xₙ) (by simp)
+  nonempty_iso_derivedTensor_zmod_of_zsmul_eq_zero n Xₙ (by simp)
+
+section
+
+variable (M : ModuleCat.{0} ℤ) (h : (n : ℤ) • 𝟙 M = 0)
+
+local notation "Xₘ" => CategoryTheory.Functor.obj (singleFunctor (ModuleCat ℤ) 0) M
+
+include h
 
 private lemma homology_derivedTensor_zmod_biprod (i : ℤ) :
-    Nonempty ((homologyFunctor _ i).obj (((derivedTensor (ModuleCat ℤ)).obj Xₙ).obj Xₙ) ≅
-      (homologyFunctor _ i).obj Xₙ ⊞
-        (homologyFunctor _ i).obj ((singleFunctor _ (-1)).obj Mₙ)) := by
-  obtain ⟨e⟩ := nonempty_iso_derivedTensor_zmod n
+    Nonempty ((homologyFunctor _ i).obj (((derivedTensor (ModuleCat ℤ)).obj Xₘ).obj Xₙ) ≅
+      (homologyFunctor _ i).obj Xₘ ⊞
+        (homologyFunctor _ i).obj ((singleFunctor _ (-1)).obj M)) := by
+  obtain ⟨e⟩ := nonempty_iso_derivedTensor_zmod_of_zsmul_eq_zero n Xₘ
+    (by simpa using congrArg (singleFunctor (ModuleCat ℤ) 0).map h)
   let H := homologyFunctor (ModuleCat.{0} ℤ) i
   have := preservesBinaryBiproducts_of_preservesBinaryProducts H
-  exact ⟨H.mapIso (e ≪≫ biprod.mapIso (Iso.refl Xₙ)
-    (((singleFunctors _).shiftIso 1 (-1) 0 rfl).app Mₙ)) ≪≫ H.mapBiprod _ _⟩
+  exact ⟨H.mapIso (e ≪≫ biprod.mapIso (Iso.refl Xₘ)
+    (((singleFunctors _).shiftIso 1 (-1) 0 rfl).app M)) ≪≫ H.mapBiprod _ _⟩
 
 omit [NeZero n] in
-/-- Degree zero of the derived self-tensor of ℤ/n is ℤ/n, including ℤ for `n = 0`. -/
+/-- If `n` kills `M`, degree-zero cohomology of `M[0] ⊗ᴸ ℤ/n` is isomorphic to `M`,
+including when `n = 0`. -/
 theorem nonempty_iso_homology_zero_derivedTensor_zmod :
-    Nonempty ((homologyFunctor _ 0).obj (((derivedTensor (ModuleCat ℤ)).obj Xₙ).obj Xₙ) ≅ Mₙ) := by
+    Nonempty ((homologyFunctor _ 0).obj (((derivedTensor (ModuleCat ℤ)).obj Xₘ).obj Xₙ) ≅ M) := by
   by_cases hn : n = 0
   · subst n
     -- ZMod 0 is ℤ, and ModuleCat.of ℤ ℤ is the tensor unit by definition.
-    exact ⟨(homologyFunctor _ 0).mapIso ((derivedTensorRightUnitor _).app
-      ((singleFunctor _ 0).obj (ModuleCat.of ℤ ℤ))) ≪≫
-      (singleFunctorCompHomologyFunctorIso _ 0).app (ModuleCat.of ℤ ℤ)⟩
+    exact ⟨(homologyFunctor _ 0).mapIso ((derivedTensorRightUnitor _).app Xₘ) ≪≫
+      (singleFunctorCompHomologyFunctorIso _ 0).app M⟩
   have : NeZero n := ⟨hn⟩
-  obtain ⟨e⟩ := homology_derivedTensor_zmod_biprod n 0
+  obtain ⟨e⟩ := homology_derivedTensor_zmod_biprod n M h 0
   exact ⟨e ≪≫
-    (isoBiprodZero (isZero_of_isLE ((singleFunctor _ (-1)).obj Mₙ) (-1) 0 (by decide))).symm ≪≫
-    (singleFunctorCompHomologyFunctorIso _ 0).app Mₙ⟩
+    (isoBiprodZero (isZero_of_isLE ((singleFunctor _ (-1)).obj M) (-1) 0 (by decide))).symm ≪≫
+    (singleFunctorCompHomologyFunctorIso _ 0).app M⟩
 
-/-- Degree minus one of the derived self-tensor of ℤ/n is ℤ/n for positive `n`. -/
+/-- If positive `n` kills `M`, degree −1 cohomology of `M[0] ⊗ᴸ ℤ/n` is isomorphic to `M`. -/
 theorem nonempty_iso_homology_neg_one_derivedTensor_zmod :
-    Nonempty ((homologyFunctor _ (-1)).obj (((derivedTensor (ModuleCat ℤ)).obj Xₙ).obj Xₙ) ≅
-      Mₙ) := by
-  obtain ⟨e⟩ := homology_derivedTensor_zmod_biprod n (-1)
-  exact ⟨e ≪≫ (isoZeroBiprod (isZero_of_isGE Xₙ 0 (-1) (by decide))).symm ≪≫
-    (singleFunctorCompHomologyFunctorIso _ (-1)).app Mₙ⟩
+    Nonempty ((homologyFunctor _ (-1)).obj (((derivedTensor (ModuleCat ℤ)).obj Xₘ).obj Xₙ) ≅
+      M) := by
+  obtain ⟨e⟩ := homology_derivedTensor_zmod_biprod n M h (-1)
+  exact ⟨e ≪≫ (isoZeroBiprod (isZero_of_isGE Xₘ 0 (-1) (by decide))).symm ≪≫
+    (singleFunctorCompHomologyFunctorIso _ (-1)).app M⟩
+
+end
 
 variable [HasDerivedCategory.{w'} (ModuleCat.{0} (ZMod n))]
 
 /-- For positive `n`, derived reduction of ℤ/n along ℤ → ℤ/n splits in the target category. -/
 theorem nonempty_iso_derivedExtendScalars_zmod :
     Nonempty ((derivedExtendScalars πₙ).obj Xₙ ≅ Yₙ ⊞ Yₙ⟦(1 : ℤ)⟧) :=
-  (derivedExtendScalars πₙ).nonempty_iso_map_single_zmod_of_small n
+  (derivedExtendScalars πₙ).nonempty_iso_map_single_zmod n
     (RingHom.derivedExtendScalarsUnitIso πₙ) (by simp)
 
 section

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
-public import TauCeti.RingTheory.Regular.Category
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.Algebra.Module.LinearMap.SMul
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 
 /-!
@@ -43,6 +45,10 @@ and acts injectively on the target module. -/
 theorem IsSMulRegular.subsingleton_hom_single_of_mem_annihilator
     {R : Type u} [Ring R] {M N : ModuleCat.{v} R} [HasDerivedCategory.{w} (ModuleCat.{v} R)]
     {r : R} (hr : IsSMulRegular M r) (hN : r ∈ Module.annihilator R N) (i : ℤ) :
-    Subsingleton ((singleFunctor _ i).obj N ⟶ (singleFunctor _ i).obj M) :=
-  ((Functor.FullyFaithful.ofFullyFaithful (singleFunctor (ModuleCat R) i)).homEquiv
-    (X := N) (Y := M)).subsingleton_congr.mp (hr.subsingleton_hom_of_mem_annihilator hN)
+    Subsingleton ((singleFunctor _ i).obj N ⟶ (singleFunctor _ i).obj M) := by
+  refine ((Functor.FullyFaithful.ofFullyFaithful (singleFunctor (ModuleCat R) i)).homEquiv
+    (X := N) (Y := M)).subsingleton_congr.mp (ModuleCat.homEquiv.subsingleton_congr.mpr ?_)
+  -- Zero acts as r on N and as zero on M, with regular difference r.
+  exact TauCeti.subsingleton_linearMap_of_smul_eq_of_isSMulRegular (z := (0 : R)) (μ := r) (ν := 0)
+    (fun x ↦ (zero_smul R x).trans (Module.mem_annihilator.mp hN x).symm)
+    (fun _ ↦ rfl) (by simpa only [sub_zero] using hr)

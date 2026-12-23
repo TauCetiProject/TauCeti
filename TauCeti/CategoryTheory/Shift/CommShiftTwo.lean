@@ -29,21 +29,6 @@ open TauCeti
 
 variable {C D E : Type*} [Category* C] [Category* D] [Category* E]
 
-/-- An additive functor's shift comparison respects the signed shifts on both sides. -/
-lemma commShift_commShiftIso_hom [Preadditive C] [Preadditive D] [HasShift C ℤ] [HasShift D ℤ]
-    [∀ a : ℤ, (shiftFunctor C a).Additive] [∀ a : ℤ, (shiftFunctor D a).Additive]
-    (F : C ⥤ D) [F.Additive] [F.CommShift ℤ] (m : ℤ) :
-    letI := shiftFunctorCommShift C m
-    letI := shiftFunctorCommShift D m
-    NatTrans.CommShift (F.commShiftIso m).hom ℤ := by
-  let := shiftFunctorCommShift C m
-  let := shiftFunctorCommShift D m
-  constructor
-  intro n
-  ext X
-  simp [commShiftIso_comp_hom_app, shiftFunctorCommShift_commShiftIso_hom_app,
-    map_shiftFunctorComm_hom_app, ← Functor.map_comp]
-
 section
 
 variable {M : Type*} [AddMonoid M] [HasShift C M] [HasShift E M]

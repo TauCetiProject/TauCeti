@@ -19,9 +19,6 @@ For a module `M` over a commutative ring `R` and an element `r` regular on `M`, 
 multiplication by `r`, is a split epimorphism exactly when `r M = M`
 (`IsSMulRegular.isSplitEpi_smulShortComplex_g_iff`).
 
-Over any ring, if `r` annihilates a module `N` and is regular on `M`, every morphism
-from `N` to `M` vanishes (`IsSMulRegular.subsingleton_hom_of_mem_annihilator`).
-
 The first two terms of this sequence are `M` itself, so they are projective when `M` is
 (`ModuleCat.smulShortComplex_X₁_projective`, `ModuleCat.smulShortComplex_X₂_projective`).
 -/
@@ -47,14 +44,6 @@ instance smulShortComplex_X₂_projective : Projective (M.smulShortComplex r).X�
 end ModuleCat
 
 namespace IsSMulRegular
-
-/-- Every morphism from a module killed by `r` to one on which `r` acts injectively vanishes. -/
-theorem subsingleton_hom_of_mem_annihilator {R : Type u} [Ring R] {M : ModuleCat.{v} R}
-    {r : R} {N : ModuleCat.{v} R} (hr : IsSMulRegular M r) (hN : r ∈ Module.annihilator R N) :
-    Subsingleton (N ⟶ M) := by
-  refine ⟨fun f g ↦ ModuleCat.hom_ext (LinearMap.ext fun x ↦ hr ?_)⟩
-  dsimp only
-  rw [← map_smul, ← map_smul, Module.mem_annihilator.mp hN x, map_zero, map_zero]
 
 variable {R : Type u} [CommRing R] {M : ModuleCat.{v} R} {r : R}
 

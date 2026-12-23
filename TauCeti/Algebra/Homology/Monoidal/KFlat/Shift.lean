@@ -90,11 +90,8 @@ def kFlatTensorShiftIso (K : CochainComplex C ℤ) [K.IsKFlat] (n : ℤ) :
     ((((MonoidalCategory.curriedTensor C).map₂CochainComplex.obj K) ⋙ DerivedCategory.Q) ⋙
       CategoryTheory.shiftFunctor (DerivedCategory C) n) _ _
     (isoWhiskerRight
-      (NatIso.ofComponents (fun A ↦ mapBifunctorShift₁Iso K A
-        (MonoidalCategory.curriedTensor C) n) (fun f ↦
-          (NatTrans.shift_app_comm
-            ((MonoidalCategory.curriedTensor C).map₂CochainComplex.flip.map f) n K).symm))
-        DerivedCategory.Q ≪≫
+      ((MonoidalCategory.curriedTensor C).map₂CochainComplex.commShiftIso₁ K n)
+      DerivedCategory.Q ≪≫
       Functor.associator _ _ _ ≪≫
       isoWhiskerLeft ((MonoidalCategory.curriedTensor C).map₂CochainComplex.obj K)
         (DerivedCategory.Q.commShiftIso n) ≪≫ (Functor.associator _ _ _).symm)
@@ -112,7 +109,7 @@ theorem kFlatTensorShiftIso_hom_app_Q (K : CochainComplex C ℤ) [K.IsKFlat]
         (CategoryTheory.shiftFunctor (DerivedCategory C) n).map
           (K.kFlatTensorModelIso.inv.app A) := by
   simp [kFlatTensorShiftIso, kFlatTensorModelIso_eq_liftingIso, Localization.Lifting.compRight_iso,
-    NatIso.ofComponents]
+    commShiftIso_map₂CochainComplex_flip_hom_app]
 
 open TauCeti DerivedCategory
 

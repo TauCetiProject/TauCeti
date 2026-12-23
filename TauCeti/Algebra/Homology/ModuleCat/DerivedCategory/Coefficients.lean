@@ -5,71 +5,65 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Basic
-import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
-import TauCeti.Algebra.Category.ModuleCat.ZModCoefficientSequence
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.Algebra.Homology.DerivedCategory.Basic
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.RingTheory.QuotSMulTop
+import Mathlib.Data.ZMod.QuotientRing
+import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle.Splitting
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
-# Cyclic coefficients in derived categories
+# Regular quotients and cyclic coefficients in derived categories
 
-Let `F` be a triangulated functor out of `D(ℤ)` with `F(ℤ[0]) ≅ Y`. If a positive
-integer `n` annihilates `Y`, the image under `F` of the multiplication-by-`n` triangle
-has zero first map. The rotated image triangle therefore splits, giving
-`F(ℤ/n[0]) ≅ Y ⊞ Y⟦1⟧`.
-
-The splitting holds in any module universe, using universe lifts of ℤ and ℤ/n.
-For small modules, `CategoryTheory.Functor.nonempty_iso_map_single_zmod_of_small`
-gives the same splitting directly for ℤ and ℤ/n.
-Multiplication by `n` kills the cyclic stalk in every degree.
+Let `r` act injectively on a module `M` over a commutative ring. If a triangulated functor
+`F` kills multiplication by `r` on `M[0]` and `F(M[0]) ≅ Y`, then `F((M/rM)[0]) ≅ Y ⊞ Y⟦1⟧`.
+For a positive integer `n` killing the image of ℤ in degree zero, this computes the image
+of ℤ/n in degree zero. Multiplication by `n` kills the cyclic stalk in every degree.
 -/
 
 public section
 
-open CategoryTheory CategoryTheory.Limits CategoryTheory.Pretriangulated DerivedCategory
+open CategoryTheory CategoryTheory.Limits DerivedCategory
 
-universe u w
+universe u v w
 
 namespace CategoryTheory.Functor
 
-variable [HasDerivedCategory.{w} (ModuleCat.{u} ℤ)]
-  {D : Type*} [Category* D] [HasZeroObject D] [HasShift D ℤ] [Preadditive D]
+variable {D : Type*} [Category* D] [HasZeroObject D] [HasShift D ℤ] [Preadditive D]
   [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D]
 
-/-- If a triangulated functor `F` sends the free generator to `Y` and a positive integer
-`n` annihilates `Y`, then `F(ℤ/n[0]) ≅ Y ⊞ Y⟦1⟧`. -/
-theorem nonempty_iso_map_single_zmod (F : DerivedCategory (ModuleCat.{u} ℤ) ⥤ D)
-    [F.CommShift ℤ] [F.IsTriangulated] (n : ℕ) [NeZero n] {Y : D}
-    (e : F.obj ((singleFunctor _ 0).obj (ModuleCat.of ℤ (ULift.{u} ℤ))) ≅ Y)
-    (h : (n : ℤ) • 𝟙 Y = 0) :
-    Nonempty (F.obj ((singleFunctor _ 0).obj (ModuleCat.of ℤ (ULift.{u} (ZMod n)))) ≅
+/-- If `r` acts injectively on `M` and a triangulated functor `F` kills multiplication by
+`r` on `M[0]`, then `F((M/rM)[0]) ≅ Y ⊞ Y⟦1⟧` for any identification `F(M[0]) ≅ Y`. -/
+theorem nonempty_iso_obj_singleFunctor_quotSMulTop_of_map_eq_zero
+    {R : Type u} [CommRing R] [HasDerivedCategory.{w} (ModuleCat.{v} R)]
+    (F : DerivedCategory (ModuleCat.{v} R) ⥤ D) [F.CommShift ℤ] [F.IsTriangulated]
+    (M : ModuleCat.{v} R) {r : R} (hr : IsSMulRegular M r)
+    (h : F.map ((singleFunctor _ 0).map (r • 𝟙 M)) = 0)
+    {Y : D} (e : F.obj ((singleFunctor _ 0).obj M) ≅ Y) :
+    Nonempty (F.obj ((singleFunctor _ 0).obj (ModuleCat.of R (QuotSMulTop r M))) ≅
       Y ⊞ Y⟦(1 : ℤ)⟧) := by
-  let T := F.mapTriangle.obj (TauCeti.zmodCoefficientSequence_shortExact.{u} n).singleTriangle
-  have ht : T ∈ distTriang D := F.map_distinguished _
-    (TauCeti.zmodCoefficientSequence_shortExact n).singleTriangle_distinguished
-  have hz : T.mor₁ = 0 := by
-    apply (cancel_mono e.hom).mp
-    simp only [T, mapTriangle_obj, ShortComplex.ShortExact.singleTriangle_mor₁,
-      TauCeti.zmodCoefficientSequence_f, zero_comp]
-    simpa using congrArg (e.hom ≫ ·) h
-  obtain ⟨i, _, _⟩ := exists_iso_binaryBiproduct_of_distTriang T.rotate
-    (rot_of_distTriang _ ht) (by simp [hz])
+  -- The terms of M.smulShortComplex r are M, M and ModuleCat.of R (QuotSMulTop r M).
+  obtain ⟨i⟩ := hr.smulShortComplex_shortExact.nonempty_iso_obj_singleFunctor_of_map_eq_zero F
+    (by rw [ModuleCat.smulShortComplex_f_eq_smul_id]; exact h)
   exact ⟨i ≪≫ biprod.mapIso e ((shiftFunctor D (1 : ℤ)).mapIso e)⟩
 
-omit [HasDerivedCategory (ModuleCat.{u} ℤ)] in
-/-- For small integer modules, if a triangulated functor sends ℤ in degree zero to `Y`
-and a positive integer `n` annihilates `Y`, its value on ℤ/n in degree zero splits as
-`Y ⊞ Y⟦1⟧` without universe lifts. -/
-theorem nonempty_iso_map_single_zmod_of_small [HasDerivedCategory.{w} (ModuleCat.{0} ℤ)]
+/-- If a triangulated functor sends ℤ in degree zero to `Y` and a positive integer
+`n` annihilates `Y`, it sends ℤ/n in degree zero to `Y ⊞ Y⟦1⟧` up to isomorphism. -/
+theorem nonempty_iso_map_single_zmod [HasDerivedCategory.{w} (ModuleCat.{0} ℤ)]
     (F : DerivedCategory (ModuleCat.{0} ℤ) ⥤ D) [F.CommShift ℤ] [F.IsTriangulated]
     (n : ℕ) [NeZero n] {Y : D} (e : F.obj ((singleFunctor _ 0).obj (ModuleCat.of ℤ ℤ)) ≅ Y)
     (h : (n : ℤ) • 𝟙 Y = 0) :
     Nonempty (F.obj ((singleFunctor _ 0).obj (ModuleCat.of ℤ (ZMod n))) ≅
       Y ⊞ Y⟦(1 : ℤ)⟧) := by
-  let G := singleFunctor (ModuleCat.{0} ℤ) 0 ⋙ F
-  let u := (ULift.moduleEquiv : ULift.{0} ℤ ≃ₗ[ℤ] ℤ).toModuleIso
-  let v := (ULift.moduleEquiv : ULift.{0} (ZMod n) ≃ₗ[ℤ] ZMod n).toModuleIso
-  obtain ⟨i⟩ := F.nonempty_iso_map_single_zmod n (G.mapIso u ≪≫ e) h
-  exact ⟨(G.mapIso v).symm ≪≫ i⟩
+  let q : QuotSMulTop (n : ℤ) ℤ ≃ₗ[ℤ] ZMod n :=
+    (QuotSMulTop.equivQuotSpanSingleton (n : ℤ)).trans
+      (Int.quotientSpanNatEquivZMod n).toAddEquiv.toIntLinearEquiv
+  obtain ⟨i⟩ := F.nonempty_iso_obj_singleFunctor_quotSMulTop_of_map_eq_zero (ModuleCat.of ℤ ℤ)
+    (.of_ne_zero (NeZero.ne (n : ℤ))) (by
+      apply (cancel_mono e.hom).mp
+      simpa using congrArg (e.hom ≫ ·) h) e
+  exact ⟨(singleFunctor _ 0 ⋙ F).mapIso q.symm.toModuleIso ≪≫ i⟩
 
 end CategoryTheory.Functor
 

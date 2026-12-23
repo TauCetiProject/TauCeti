@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.Shift
 import TauCeti.Algebra.Homology.Bifunctor.Cone
+import TauCeti.Algebra.Homology.DerivedCategory.MappingCone
 import TauCeti.Algebra.Homology.Monoidal.Tensor.Shift
 import Mathlib.Algebra.Homology.DerivedCategory.Fractions
 
@@ -34,7 +35,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory CategoryTheory.Functor CategoryTheory.Pretriangulated
+open CategoryTheory CategoryTheory.Functor
 open CochainComplex DerivedCategory
 
 namespace CochainComplex
@@ -42,20 +43,14 @@ namespace CochainComplex
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [HasDerivedCategory C] [∀ K L : CochainComplex C ℤ, HomologicalComplex.HasTensor K L]
 
--- This follows the triangulated instance for derivedLimit in
--- TauCeti.Algebra.Category.ModuleCat.Tower.DerivedLimit, with the bifunctor cone comparison
--- playing the role of Mathlib’s CochainComplex.mappingCone.mapTrianglehIso.
 /-- Tensoring on the left with a K-flat complex induces an exact functor on the derived
 category with the signed shift comparison. -/
 instance kFlatTensor_isTriangulated (P : CochainComplex C ℤ) [P.IsKFlat] :
-    P.kFlatTensor.IsTriangulated where
-  map_distinguished T hT := by
-    obtain ⟨K, L, f, ⟨e⟩⟩ := (mem_distTriang_iff T).mp hT
-    let F := (MonoidalCategory.curriedTensor C).map₂CochainComplex.obj P
-    refine isomorphic_distinguished _ (mappingCone_triangle_distinguished (F.map f)) _
-      (P.kFlatTensor.mapTriangle.mapIso e ≪≫ (mapTriangleCompIso Q P.kFlatTensor).symm.app _ ≪≫
-        (mapTriangleIso P.kFlatTensorModelIso).app _ ≪≫ (mapTriangleCompIso F Q).app _ ≪≫
-        Q.mapTriangle.mapIso ((MonoidalCategory.curriedTensor C).mapBifunctorTriangleIso P f).symm)
+    P.kFlatTensor.IsTriangulated :=
+  P.kFlatTensor.isTriangulated_of_mapMappingCone
+    ((MonoidalCategory.curriedTensor C).map₂CochainComplex.obj P) P.kFlatTensorModelIso fun f ↦
+      -- The map of the fixed-factor functor is mapBifunctorMap (𝟙 P) f.
+      ((MonoidalCategory.curriedTensor C).mapBifunctorTriangleIso P f).symm
 
 end CochainComplex
 
