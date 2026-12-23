@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Almost.BasicSetup
 public import TauCeti.RingTheory.Pure.Basic
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Almost pure linear maps
@@ -41,6 +42,9 @@ ideal is `m R`. By `TauCeti.Almost.BasicSetup.isAlmostPure_baseChange_iff` it me
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.comp`,
   `TauCeti.Almost.BasicSetup.IsAlmostPure.of_comp`: almost pure maps are closed under composition,
   and if `g ∘ f` is almost pure, then so is `f`.
+* `TauCeti.Almost.BasicSetup.IsAlmostPure.lTensor`,
+  `TauCeti.Almost.BasicSetup.IsAlmostPure.rTensor`: almost purity is stable under tensoring with a
+  module.
 * `TauCeti.Almost.BasicSetup.isAlmostPure_of_forall_exists_comp_eq_smul_id`: a map with a
   retraction up to `ε`, for every `ε ∈ m`, is almost pure.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.baseChange`,
@@ -85,7 +89,7 @@ injective. -/
 private theorem isAlmostZero_ker_lTensor_iff (f : M →ₗ[V] N) (P : Type*) [AddCommGroup P]
     [Module V P] : S.IsAlmostZero (LinearMap.ker (f.lTensor P)) ↔
       Function.Injective ((f.lTensor S.tilde).lTensor P) := by
-  rw [isAlmostZero_ker_iff_injective_lTensor_tilde, lTensor_lTensor_tilde]
+  rw [isAlmostZero_ker_iff_injective_lTensor_tilde, f.lTensor_lTensor_comm P S.tilde]
   simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.injective_comp,
     EquivLike.comp_injective]
 
@@ -180,6 +184,21 @@ theorem IsAlmostPure.of_comp {g : N →ₗ[V] Q} {f : M →ₗ[V] N} (h : S.IsAl
   rw [LinearMap.lTensor_comp] at h
   exact h.of_comp
 
+/-- **Almost purity is stable under `P ⊗[V] −`.** -/
+theorem IsAlmostPure.lTensor {f : M →ₗ[V] N} (hf : S.IsAlmostPure f) (P : Type*) [AddCommGroup P]
+    [Module V P] : S.IsAlmostPure (f.lTensor P) := by
+  rw [isAlmostPure_iff_isPure_lTensor_tilde] at hf ⊢
+  rw [f.lTensor_lTensor_comm P S.tilde]
+  exact LinearMap.IsPure.comp (LinearEquiv.isPure _)
+    (LinearMap.IsPure.comp (hf.lTensor P) (LinearEquiv.isPure _))
+
+/-- **Almost purity is stable under `− ⊗[V] P`.** -/
+theorem IsAlmostPure.rTensor {f : M →ₗ[V] N} (hf : S.IsAlmostPure f) (P : Type*) [AddCommGroup P]
+    [Module V P] : S.IsAlmostPure (f.rTensor P) := by
+  rw [← LinearMap.comm_comp_lTensor_comp_comm_eq]
+  exact (((TensorProduct.comm V P N).isPure.isAlmostPure S).comp (hf.lTensor P)).comp
+    ((TensorProduct.comm V M P).isPure.isAlmostPure S)
+
 /-- If for every `ε ∈ m` there is a map `p` with `p ∘ f = ε • id`, then `f` is almost pure. -/
 theorem isAlmostPure_of_forall_exists_comp_eq_smul_id
     (h : ∀ ε ∈ S.ideal, ∃ p : N →ₗ[V] M, p ∘ₗ f = ε • LinearMap.id) : S.IsAlmostPure f := by
@@ -215,7 +234,10 @@ theorem IsAlmostPure.baseChange {f : M →ₗ[V] N} (hf : S.IsAlmostPure f) :
   -- `P ⊗[R] (R ⊗[V] -)` is identified with `P ⊗[V] -` by `cancelBaseChange`.
   let eM := AlgebraTensorModule.cancelBaseChange V R R P M
   -- By definition, `f.baseChange R` is `AlgebraTensorModule.lTensor R R f`.
-  have hx' : AlgebraTensorModule.lTensor R P (AlgebraTensorModule.lTensor R R f) x = 0 := hx
+  have hb : f.baseChange R = AlgebraTensorModule.lTensor R R f := rfl
+  have hx' : AlgebraTensorModule.lTensor R P (AlgebraTensorModule.lTensor R R f) x = 0 := by
+    rw [AlgebraTensorModule.coe_lTensor, ← hb]
+    exact hx
   have hker : f.lTensor P (eM x) = 0 := by
     have h := LinearMap.congr_fun
       (AlgebraTensorModule.lTensor_comp_cancelBaseChange V R R (M := P) f) x
@@ -245,31 +267,15 @@ theorem IsAlmostPure.restrictScalars {X Y : Type*} [AddCommGroup X] [Module V X]
     {f : X →ₗ[R] Y} (hf : (S.baseChange R).IsAlmostPure f) :
     S.IsAlmostPure (f.restrictScalars V) := by
   refine fun P _ _ ↦ isAlmostZero_iff.mpr fun ε hε ⟨x, hx⟩ ↦ Subtype.ext ?_
-  -- `- ⊗[R] (R ⊗[V] P)` is identified with `- ⊗[V] P` by `cancelBaseChange`.
-  let eX := AlgebraTensorModule.cancelBaseChange V R R X P
-  let eY := AlgebraTensorModule.cancelBaseChange V R R Y P
-  have key (z : X ⊗[R] (R ⊗[V] P)) :
-      eY (f.rTensor (R ⊗[V] P) z) = (f.restrictScalars V).rTensor P (eX z) := by
-    induction z using TensorProduct.inductionOn with
-    | tmul m y =>
-      induction y using TensorProduct.inductionOn with
-      | tmul s p => simp [eX, eY]
-      | add y y' hy hy' => simp only [tmul_add, map_add, hy, hy']
-    | add z z' hz hz' => simp only [map_add, hz, hz']
-  obtain ⟨z, hz⟩ := eX.surjective (TensorProduct.comm V P X x)
-  have hfz : f.lTensor (R ⊗[V] P) (TensorProduct.comm R X (R ⊗[V] P) z) = 0 := by
-    have h : f.rTensor (R ⊗[V] P) z = 0 := by
-      apply eY.injective
-      rw [key, hz, map_zero, LinearMap.rTensor_comm, LinearMap.mem_ker.mp hx, map_zero]
-    rw [LinearMap.lTensor_comm, h, map_zero]
-  have hεz : algebraMap V R ε • z = 0 := by
-    apply (TensorProduct.comm R X (R ⊗[V] P)).injective
-    rw [map_smul, map_zero]
-    exact hf.algebraMap_smul_eq_zero_of_lTensor_eq_zero hfz hε
-  apply (TensorProduct.comm V P X).injective
-  have h := congrArg eX hεz
-  rw [map_smul, algebraMap_smul, hz, map_zero] at h
-  simpa using h
+  -- `P ⊗[V] -` is identified with `(R ⊗[V] P) ⊗[R] -` by `cancelBaseChangeLeft`.
+  let e := TensorProduct.cancelBaseChangeLeft V R P X
+  have h : f.lTensor (R ⊗[V] P) (e.symm x) = 0 := by
+    apply (TensorProduct.cancelBaseChangeLeft V R P Y).injective
+    rw [TensorProduct.cancelBaseChangeLeft_lTensor, map_zero, e.apply_symm_apply]
+    exact LinearMap.mem_ker.mp hx
+  have hε' := congrArg e (hf.algebraMap_smul_eq_zero_of_lTensor_eq_zero h hε)
+  rw [algebraMap_smul, map_smul, e.apply_symm_apply, map_zero] at hε'
+  simpa using hε'
 
 end BaseChange
 

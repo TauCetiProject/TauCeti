@@ -501,19 +501,12 @@ theorem IsAlmostIso.lTensor_bijective {f : M →ₗ[V] N} (hf : S.IsAlmostIso f)
     Function.Bijective (f.lTensor S.tilde) :=
   isAlmostIso_iff_lTensor_bijective.mp hf
 
-/-- Tensoring `f` with `P` and then with `m~` is, up to the exchange of the two factors, tensoring
-`f` with `m~` and then with `P`. -/
-theorem lTensor_lTensor_tilde (f : M →ₗ[V] N) (P : Type*) [AddCommGroup P] [Module V P] :
-    (f.lTensor P).lTensor S.tilde = (TensorProduct.leftComm V P S.tilde N).toLinearMap ∘ₗ
-      (f.lTensor S.tilde).lTensor P ∘ₗ (TensorProduct.leftComm V S.tilde P M).toLinearMap := by
-  ext; simp
-
 variable {S} in
 /-- **Almost isomorphisms are stable under `P ⊗[V] −`** (Gabber–Ramero (2.2.5)). -/
 theorem IsAlmostIso.lTensor {f : M →ₗ[V] N} (hf : S.IsAlmostIso f) (P : Type*) [AddCommGroup P]
     [Module V P] : S.IsAlmostIso (f.lTensor P) := by
-  rw [isAlmostIso_iff_lTensor_bijective, lTensor_lTensor_tilde, LinearMap.coe_comp,
-    LinearMap.coe_comp]
+  rw [isAlmostIso_iff_lTensor_bijective, f.lTensor_lTensor_comm P S.tilde,
+    LinearMap.coe_comp, LinearMap.coe_comp]
   refine (LinearEquiv.bijective _).comp (Function.Bijective.comp ?_ (LinearEquiv.bijective _))
   exact ((LinearEquiv.ofBijective _ hf.lTensor_bijective).lTensor P).bijective
 

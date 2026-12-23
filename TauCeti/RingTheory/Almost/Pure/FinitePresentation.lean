@@ -148,18 +148,17 @@ theorem isAlmostPure_iff_forall_exists_retraction (hfg : Function.Exact f g)
   refine ⟨fun h ε hε ↦ S.mul_induction_on hε (fun a ha b hb ↦ ?_) ?_,
     isAlmostPure_of_forall_exists_comp_eq_smul_id⟩
   · -- A section `s` up to `a` gives the retraction `a - s ∘ g` onto the range of `f`, up to `a`.
-    obtain ⟨s, hs⟩ := h.exists_comp_eq_smul hfg hg LinearMap.id ha
-    let r : N →ₗ[V] LinearMap.range f := (a • LinearMap.id - s ∘ₗ g).codRestrict _ fun x ↦
-      (hfg _).mp (by simp [← LinearMap.comp_apply g s, hs])
+    have hfg' : Function.Exact (LinearMap.range f).subtype g :=
+      LinearMap.exact_iff.mpr (by rw [hfg.linearMap_ker_eq, Submodule.range_subtype])
+    obtain ⟨r, hr'⟩ := (hfg'.exists_comp_eq_smul_id_iff (Submodule.injective_subtype _) hg a).mpr
+      (h.exists_comp_eq_smul hfg hg LinearMap.id ha)
     -- Since `b` kills the kernel of `f`, there is an inverse of `f` on its range, up to `b`.
     have hb' : LinearMap.ker f.rangeRestrict ≤ LinearMap.ker (b • LinearMap.id) := fun x hx ↦ by
       rw [LinearMap.ker_rangeRestrict] at hx
       simpa using congrArg Subtype.val (h.isAlmostZero_ker.smul_eq_zero hb ⟨x, hx⟩)
     let t := f.rangeRestrict.liftOfSurjective f.surjective_rangeRestrict ⟨_, hb'⟩
     have hr : r ∘ₗ f = a • f.rangeRestrict := by
-      refine LinearMap.ext fun x ↦ Subtype.ext ?_
-      change a • f x - s (g (f x)) = a • f x
-      rw [hfg.apply_apply_eq_zero, map_zero, sub_zero]
+      simpa [LinearMap.comp_assoc, LinearMap.smul_comp] using congrArg (· ∘ₗ f.rangeRestrict) hr'
     have ht : t ∘ₗ f.rangeRestrict = b • LinearMap.id := by
       ext x
       simp [t]
