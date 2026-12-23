@@ -320,7 +320,7 @@ theorem not_isCompl_center_derivedSeries_upperTriangularGroup :
       (LieAlgebra.derivedSeries ℝ (upperTriangularGroup (Fin 2) ℝ).linearLieSubalgebra 1) := by
   set 𝔟 := (upperTriangularGroup (Fin 2) ℝ).linearLieSubalgebra
   have hmem {X : Matrix (Fin 2) (Fin 2) ℝ} : X ∈ 𝔟 ↔ X 1 0 = 0 :=
-    (Subgroup.mem_linearLieSubalgebra_iff (isClosed_upperTriangularGroup _ _)).trans
+    Subgroup.mem_linearLieSubalgebra_iff.trans
       mem_linearLieAlgebra_upperTriangularGroup_iff
   have hlie (X Y : 𝔟) : (⁅X, Y⁆ : 𝔟).val 0 0 = 0 ∧ (⁅X, Y⁆ : 𝔟).val 1 1 = 0 := by
     have hX := hmem.1 X.property
