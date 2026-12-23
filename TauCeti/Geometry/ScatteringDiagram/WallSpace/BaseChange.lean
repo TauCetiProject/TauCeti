@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Algebra.Lie.Graded.BaseChange
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Map
 
 /-!

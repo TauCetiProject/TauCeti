@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 import Mathlib.LinearAlgebra.TensorProduct.Basis
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Dwork descent for framed period matrices

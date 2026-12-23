@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 public import TauCeti.RingTheory.Filtration.Demazure
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness

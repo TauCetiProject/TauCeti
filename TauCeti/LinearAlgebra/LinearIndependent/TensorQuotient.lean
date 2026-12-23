@@ -77,14 +77,6 @@ variable {K V W : Type*} [CommRing K] [Algebra R K] [AddCommGroup V] [Module K V
   [IsScalarTower R K V] [AddCommGroup W] [Module K W] [Module R W] [IsScalarTower R K W]
   (S : Submonoid R) [IsLocalization S K] {L : Submodule R V} {L' : Submodule R W}
 
-private theorem linearIndependent_mk_of_forall {x : ι → V} (hx : ∀ i, x i ∈ L)
-    (h : ∀ c : ι →₀ R, (c.sum fun i a => a • x i) ∈ I • L → ∀ i, c i ∈ I) :
-    LinearIndependent (R ⧸ I) fun i =>
-      (Quotient.mk (⟨x i, hx i⟩ : L) : L ⧸ (I • ⊤ : Submodule R L)) := by
-  refine Module.linearIndependent_mk_smul_top_iff.mpr fun c hc => h c ?_
-  rw [mem_smul_top_iff, ← L.subtype_apply, map_finsuppSum] at hc
-  simpa only [map_smul, subtype_apply] using hc
-
 include S in
 /-- **Independence modulo a prime ideal in a tensor product of submodules.** Let `K` be a
 localization of `R`, let `L` be a flat `R`-submodule of a `K`-module `V` and `L'` an `R`-submodule

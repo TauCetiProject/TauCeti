@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorProduct.SubmoduleImage
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Image
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.LinearAlgebra.Dual.Lattice
 public import TauCeti.LinearAlgebra.TensorProduct.Basis

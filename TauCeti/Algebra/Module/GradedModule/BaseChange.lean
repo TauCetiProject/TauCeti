@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 import TauCeti.Algebra.DirectSum.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Scalar extension of internal gradings

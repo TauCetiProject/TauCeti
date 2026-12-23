@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Invariants of a scalar extension under the automorphisms of the extension field

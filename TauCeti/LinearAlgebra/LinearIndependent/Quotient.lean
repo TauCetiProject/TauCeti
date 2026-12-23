@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 
 /-!
 # Independent families modulo the span of a subfamily
@@ -28,7 +29,9 @@ vector, the images of the other vectors form a basis indexed by `Fin n`
 
 For an ideal `I` of a commutative ring `R`, the classes of a family in `M ⧸ I M` are linearly
 independent over `R ⧸ I` if and only if every combination of the family that lies in `I M` has all
-its coefficients in `I` (`Module.linearIndependent_mk_smul_top_iff`).
+its coefficients in `I` (`Module.linearIndependent_mk_smul_top_iff`). For a family in a submodule
+`L` of `M` this condition can be stated in `M`, with `I • L` in place of `I M`
+(`Submodule.linearIndependent_mk_of_forall`).
 
 ## Main results
 
@@ -38,6 +41,7 @@ its coefficients in `I` (`Module.linearIndependent_mk_smul_top_iff`).
   the images of the other vectors form a basis.
 * `Module.linearIndependent_mk_smul_top_iff`: independence modulo an ideal, in terms of
   coefficients.
+* `Submodule.linearIndependent_mk_of_forall`: the criterion for a family in a submodule.
 -/
 
 public section
@@ -113,19 +117,27 @@ theorem Module.linearIndependent_mk_smul_top_iff :
       ∀ c : ι →₀ R, (c.sum fun i a => a • v i) ∈ (I • ⊤ : Submodule R M) → ∀ i, c i ∈ I := by
   have key (c : ι →₀ R) : Finsupp.linearCombination (R ⧸ I)
       (fun i => (Submodule.Quotient.mk (v i) : M ⧸ (I • ⊤ : Submodule R M)))
-        (c.mapRange (Ideal.Quotient.mk I) (map_zero _)) =
-      Submodule.Quotient.mk (c.sum fun i a => a • v i) := by
-    rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp),
-      ← mkQ_apply, map_finsuppSum]
-    exact Finsupp.sum_congr fun i _ => Module.Quotient.mk_smul_mk M I (c i) (v i)
+        (c.mapRange (Ideal.Quotient.mk I) (map_zero _)) = 0 ↔
+      (c.sum fun i a => a • v i) ∈ (I • ⊤ : Submodule R M) := by
+    rw [← Submodule.Quotient.mk_linearCombination_eq_linearCombination_mapRange (J := I) (v := v)
+      (fun _ => rfl), Submodule.Quotient.mk_eq_zero, Finsupp.linearCombination_apply]
   rw [linearIndependent_iff]
   refine ⟨fun h c hc i => ?_, fun h l hl => ?_⟩
-  · have h0 := h _ ((key c).trans ((Submodule.Quotient.mk_eq_zero _).mpr hc))
-    rw [← Ideal.Quotient.eq_zero_iff_mem, ← Finsupp.mapRange_apply (hf := map_zero _), h0,
-      zero_apply]
+  · simpa [Ideal.Quotient.eq_zero_iff_mem] using DFunLike.congr_fun (h _ ((key c).mpr hc)) i
   · obtain ⟨c, rfl⟩ := Finsupp.mapRange_surjective _ (map_zero _) Ideal.Quotient.mk_surjective l
     ext i
-    rw [Finsupp.mapRange_apply, zero_apply, Ideal.Quotient.eq_zero_iff_mem]
-    exact h c ((Submodule.Quotient.mk_eq_zero _).mp ((key c).symm.trans hl)) i
+    simpa [Ideal.Quotient.eq_zero_iff_mem] using h c ((key c).mp hl) i
+
+/-- Let `L` be a submodule of `M`, and let `x i ∈ L`. If every combination of the `x i` that lies in
+`I • L` has all its coefficients in `I`, then the classes of the `x i` in `L ⧸ I L` are linearly
+independent over `R ⧸ I`. -/
+theorem Submodule.linearIndependent_mk_of_forall {L : Submodule R M} {x : ι → M}
+    (hx : ∀ i, x i ∈ L)
+    (h : ∀ c : ι →₀ R, (c.sum fun i a => a • x i) ∈ I • L → ∀ i, c i ∈ I) :
+    LinearIndependent (R ⧸ I) fun i =>
+      (Quotient.mk (⟨x i, hx i⟩ : L) : L ⧸ (I • ⊤ : Submodule R L)) := by
+  refine Module.linearIndependent_mk_smul_top_iff.mpr fun c hc => h c ?_
+  rw [mem_smul_top_iff, ← L.subtype_apply, map_finsuppSum] at hc
+  simpa only [map_smul, subtype_apply] using hc
 
 end Ideal

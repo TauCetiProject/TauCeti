@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Quotient.Exact
 public import TauCeti.LinearAlgebra.TensorProduct.Range
 
 import TauCeti.Algebra.Module.Projective.Complement
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Images of quotient Grassmannian points under injections

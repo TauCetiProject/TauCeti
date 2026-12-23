@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorProduct.SubmoduleImage
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Image
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Localization.Defs
 import Mathlib.RingTheory.Flat.Localization
@@ -14,11 +14,12 @@ import Mathlib.RingTheory.Localization.BaseChange
 /-!
 # Tensor products of flat submodules over a localization
 
-Let `K` be a localization of a commutative ring `R`, let `V` and `W` be `K`-modules, with `W` flat,
-and let `L ⊆ V` and `M ⊆ W` be `R`-submodules. If `L` is flat over `R`, then `L ⊗[R] M` embeds in
-`V ⊗[K] W`, and its image is `Submodule.map₂ ((TensorProduct.mk K V W).restrictScalars₁₂ R R) L M`,
-the `R`-span of the products `x ⊗ y`. If `L` and `M` are free, then so is this span. The isomorphism
-of `L ⊗[R] M` with the image is `Submodule.tensorProductEquivOfInjective`.
+Let `K` be a localization of a commutative semiring `R`, let `V` and `W` be `K`-modules, with `W`
+flat, and let `L ⊆ V` and `M ⊆ W` be `R`-submodules. If `L` is flat over `R`, then `L ⊗[R] M` embeds
+in `V ⊗[K] W`, and its image is
+`Submodule.map₂ ((TensorProduct.mk K V W).restrictScalars₁₂ R R) L M`, the `R`-span of the products
+`x ⊗ y`. If `L` and `M` are free, then so is this span. The isomorphism of `L ⊗[R] M` with the image
+is `Submodule.tensorProductEquivOfInjective`.
 
 `Submodule.tensorProductMap_injective` is the corresponding result for a free full lattice `L`,
 which is finitely generated and spans `V`. Here neither is assumed. The main case is a free module
@@ -37,9 +38,9 @@ open Module TensorProduct
 
 namespace Submodule
 
-variable {R K V W : Type*} [CommRing R] [CommRing K] [Algebra R K]
-  [AddCommGroup V] [Module K V] [Module R V] [IsScalarTower R K V]
-  [AddCommGroup W] [Module K W] [Module R W] [IsScalarTower R K W]
+variable {R K V W : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K]
+  [AddCommMonoid V] [Module K V] [Module R V] [IsScalarTower R K V]
+  [AddCommMonoid W] [Module K W] [Module R W] [IsScalarTower R K W]
 
 variable (S : Submonoid R) [IsLocalization S K]
 
