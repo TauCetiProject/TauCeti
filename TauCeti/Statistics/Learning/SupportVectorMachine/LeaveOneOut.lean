@@ -8,6 +8,8 @@ module
 public import TauCeti.Statistics.Learning.SupportVectorMachine.Basic
 public import Mathlib.Order.Fin.Tuple
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Data.Fintype.Card.FilterOrder
 
 /-!
 # The Jaakkola–Haussler leave-one-out inequality for kernel support vector machines
@@ -100,10 +102,8 @@ theorem labelSign_mul_sum_le_loo (S : Fin (m + 1) → X × Bool) {C : ℝ}
   -- sample without `t`.
   have hsum : ∑ i ∈ univ.erase t, α i * labelSign (S i).2 * RKHS.kernel H (S t).1 (S i).1 1 =
       kernelExpansion H (fun i ↦ S (t.succAbove i)) (t.removeNth α) (S t).1 := by
-    simp only [kernelExpansion_apply, Fin.removeNth_apply]
-    exact add_left_cancel <| (add_sum_erase univ
-      (fun i ↦ α i * labelSign (S i).2 * RKHS.kernel H (S t).1 (S i).1 1) (mem_univ t)).trans
-      (Fin.sum_univ_succAbove _ t)
+    rw [← Fin.sum_univ_succAbove_eq_erase, kernelExpansion_apply]
+    simp only [Fin.removeNth_apply]
   rw [hsum]
   have hαt : α t ∈ Icc 0 C := ⟨hα.1 t, hα.2 t⟩
   have hα' : t.removeNth α ∈ Icc 0 fun _ ↦ C :=
@@ -141,9 +141,8 @@ theorem card_filter_loo_nonpos_le (S : Fin (m + 1) → X × Bool) {C : ℝ}
     #{t | labelSign (S t).2 * h' t (S t).1 ≤ 0} ≤
       #{t | labelSign (S t).2 *
         ∑ i ∈ univ.erase t, α i * labelSign (S i).2 * RKHS.kernel H (S t).1 (S i).1 1 ≤ 0} :=
-  card_le_card fun t ht ↦ by
-    rw [mem_filter] at ht ⊢
-    exact ⟨ht.1, (labelSign_mul_sum_le_loo S hα hmax t (h' t) (hh' t)).trans ht.2⟩
+  card_filter_le_card_filter_of_le (fun t ↦ labelSign_mul_sum_le_loo S hα hmax t (h' t) (hh' t))
+    (p := (· ≤ (0 : ℝ))) antitone_le
 
 end LeaveOneOut
 

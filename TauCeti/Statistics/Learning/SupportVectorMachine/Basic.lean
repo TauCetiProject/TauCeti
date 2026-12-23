@@ -124,13 +124,8 @@ averaged objective `svmObjective H λ S` divided by `2λ`. -/
 theorem cObjective_inv_eq_svmObjective_div {lam : ℝ} (hlam : lam ≠ 0) (S : ι → X × Bool)
     (h : H) :
     cObjective H (2 * lam * Fintype.card ι)⁻¹ S h = svmObjective H lam S h / (2 * lam) := by
-  rw [cObjective_def, svmObjective_def]
-  rcases (Nat.cast_nonneg (α := ℝ) (Fintype.card ι)).eq_or_lt with hn | hn
-  · have : IsEmpty ι := Fintype.card_eq_zero_iff.1 (by exact_mod_cast hn.symm)
-    simp only [univ_eq_empty, sum_empty, mul_zero, zero_div, zero_add, add_zero]
-    field_simp
-  · field_simp
-    ring
+  rw [cObjective_def, svmObjective_def, inv_mul_eq_div, div_mul_eq_div_div_swap, add_div,
+    mul_comm 2 lam, mul_div_mul_left _ _ hlam, add_comm]
 
 end Objective
 
