@@ -30,7 +30,7 @@ namespace Real
 
 /-- The infimum of `-f` is minus the supremum of `f`, for every real family. For an empty family or
 one unbounded above, both sides are `0`. -/
-theorem iInf_neg {ι : Sort*} (f : ι → ℝ) : ⨅ i, -f i = -⨆ i, f i := by
+protected theorem iInf_neg {ι : Sort*} (f : ι → ℝ) : ⨅ i, -f i = -⨆ i, f i := by
   rw [iSup, ← Real.sInf_neg, ← image_neg_eq_neg, ← range_comp, iInf, Function.comp_def]
 
 /-- If `F ≤ G + c` and `G ≤ F + c` on `U` with `c ≥ 0`, the suprema of `F` and `G` over `U` differ

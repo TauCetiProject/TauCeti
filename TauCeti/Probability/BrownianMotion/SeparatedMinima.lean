@@ -54,13 +54,16 @@ private theorem ae_iInf_Icc_ne_of_continuous (hW : IsPreBrownianReal W P)
   -- The increments after `r` and the path up to `r`, as independent random continuous paths.
   let F (ω : Ω) : C(ℝ≥0, ℝ) := ⟨fun t ↦ W (r + t) ω - W r ω, by have := hWc ω; fun_prop⟩
   let G (ω : Ω) : C(Iic r, ℝ) := ⟨fun t ↦ W t ω, by have := hWc ω; fun_prop⟩
-  have hF : Measurable F := ContinuousMap.measurable_iff_eval.2 fun t ↦
-    ((hWm _).sub (hWm _)).measurable
-  have hG : Measurable G := ContinuousMap.measurable_iff_eval.2 fun t ↦ (hWm _).measurable
+  have hF_coe : DFunLike.coe ∘ F = fun ω t ↦ W (r + t) ω - W r ω := by ext; simp [F]
+  have hG_coe : DFunLike.coe ∘ G = fun ω (t : Iic r) ↦ W t ω := by ext; simp [G]
+  have hF : Measurable F := ContinuousMap.measurable_iff_eval.2 fun t ↦ by
+    simpa [F, Pi.sub_def] using ((hWm (r + t)).sub (hWm r)).measurable
+  have hG : Measurable G := ContinuousMap.measurable_iff_eval.2 fun t ↦ by
+    simpa [G] using (hWm t).measurable
   have hFG : IndepFun G F P := by
     rw [IndepFun_iff_Indep, ContinuousMap.measurableSpace_eq_comap_coe,
       ContinuousMap.measurableSpace_eq_comap_coe, MeasurableSpace.comap_comp,
-      MeasurableSpace.comap_comp]
+      MeasurableSpace.comap_comp, hG_coe, hF_coe]
     exact (IndepFun_iff_Indep _ _ _).1 (hW.indepFun_shift r).symm
   -- The minima over `[p, q]` and `[r, s]`, both relative to `W r`, are functions of these paths.
   let g (x : C(Iic r, ℝ)) : ℝ := sInf (x '' (Subtype.val ⁻¹' Icc p q)) - x ⟨r, le_rfl⟩
@@ -73,7 +76,7 @@ private theorem ae_iInf_Icc_ne_of_continuous (hW : IsPreBrownianReal W P)
     (f := fun (x : C(ℝ≥0, ℝ)) (u : Iic (s - r)) ↦ x u) (by fun_prop)).measurable
   -- The law of the minimum of the increments has no atoms.
   have hFW : IsBrownianReal (fun t ω ↦ F ω t) P :=
-    ⟨hW.shift r, .of_forall fun ω ↦ (F ω).continuous⟩
+    ⟨by simpa [F] using hW.shift r, .of_forall fun ω ↦ (F ω).continuous⟩
   have : NullSingletonClass (P.map (f ∘ F)) :=
     hFW.nullSingletonClass_map_iInf_Iic (tsub_pos_of_lt hrs).ne'
   filter_upwards [(hFG.comp hg hf).ae_ne (hg.comp hG).aemeasurable (hf.comp hF).aemeasurable]

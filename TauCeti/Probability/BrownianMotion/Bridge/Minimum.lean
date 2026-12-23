@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Bridge.Standard
 public import TauCeti.Topology.ContinuousMap.Vervaat
-import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.BrownianMotion.Bridge.Stopped
 import TauCeti.Probability.BrownianMotion.SeparatedMinima
-import TauCeti.Topology.Order.OrderClosed
 import TauCeti.Topology.Semicontinuity.CompactInfimum
 import TauCeti.Topology.UnitInterval.NNReal
 
@@ -29,8 +27,8 @@ surely different (`TauCeti.IsBrownianBridge.ae_iInf_Icc_ne`). For `s < 1` this h
 time `s` the law of the bridge is absolutely continuous with respect to that of Brownian motion.
 With `q = r = 0` it shows that the bridge takes negative values just after time `0`, hence, by time
 reversal, just before time `1`. So its minimum over `[r, 1]` is attained before time `1`, which
-gives the case `s = 1`. Two different minimum times would be separated by times `q < r < s` in a
-countable dense set, and the minima over `[0, q]` and `[r, s]` would agree.
+gives the case `s = 1`. Two different minimum times would be separated by a time `q < 1` in a
+countable dense set, and the minima over `[0, q]` and `[q, 1]` would agree.
 
 ## References
 
@@ -79,13 +77,9 @@ private theorem IsBrownianBridge.ae_iInf_Icc_ne_of_lt_one (hb : IsBrownianBridge
 private theorem IsBrownianBridge.ae_exists_neg (hb : IsBrownianBridge b P) {r : I} (hr : r < 1) :
     ∀ᵐ ω ∂P, ∃ u ∈ Icc r 1, b ω u < 0 := by
   obtain ⟨c, hrc, hc1⟩ := exists_between hr
-  -- The time reversal of a Brownian bridge is a Brownian bridge.
-  have hrev : IsBrownianBridge (fun ω ↦ (b ω).comp ⟨σ, continuous_symm⟩) P := by
-    refine ⟨hb.1.comp_right σ, fun t ↦ hb.2.1 (σ t), fun s t ↦ (hb.2.2 (σ s) (σ t)).trans ?_⟩
-    rw [coe_symm_eq, coe_symm_eq, min_sub_sub_left]
-    linarith [min_add_max (s : ℝ) t]
-  filter_upwards [hrev.ae_iInf_Icc_ne_of_lt_one (p := 0) le_rfl (symm_one ▸ symm_lt_symm.2 hc1)
-    (symm_zero ▸ symm_lt_symm.2 (nonneg'.trans_lt hrc)), hb.ae_eval_one] with ω hω h1
+  filter_upwards [hb.comp_symm.ae_iInf_Icc_ne_of_lt_one (p := 0) le_rfl
+    (symm_one ▸ symm_lt_symm.2 hc1) (symm_zero ▸ symm_lt_symm.2 (nonneg'.trans_lt hrc)),
+    hb.ae_eval_one] with ω hω h1
   by_contra! h
   have hmin (u : I) (hu : u ≤ σ c) : (b ω).comp ⟨σ, continuous_symm⟩ 0 ≤
       (b ω).comp ⟨σ, continuous_symm⟩ u := by
@@ -120,17 +114,16 @@ theorem IsBrownianBridge.ae_iInf_Icc_ne (hb : IsBrownianBridge b P) {p q r s : I
 theorem IsBrownianBridge.ae_existsUnique_argmin (hb : IsBrownianBridge b P) :
     ∀ᵐ ω ∂P, ∃! s : I, ∀ t : I, b ω s ≤ b ω t := by
   obtain ⟨D, hDc, hD⟩ := TopologicalSpace.exists_countable_dense I
-  have hsep : ∀ᵐ ω ∂P, ∀ q ∈ D, ∀ r ∈ D, ∀ s ∈ D, q < r → r < s →
-      ⨅ u : Icc 0 q, b ω u ≠ ⨅ u : Icc r s, b ω u := by
+  have hsep : ∀ᵐ ω ∂P, ∀ q ∈ D, q < 1 → ⨅ u : Icc 0 q, b ω u ≠ ⨅ u : Icc q 1, b ω u := by
     simp only [ae_ball_iff hDc, Filter.eventually_imp_distrib_left]
-    exact fun q _ r _ s _ hqr hrs ↦ hb.ae_iInf_Icc_ne hqr.le hrs
-  filter_upwards [hsep, hb.ae_exists_neg zero_lt_one, hb.ae_eval_one] with ω hω ⟨w, _, hw⟩ h1
-  have hlt (u : I) (hu : ∀ t, b ω u ≤ b ω t) : u < 1 :=
-    lt_of_le_of_ne le_one' fun h ↦ ((hu w).trans_lt hw).ne (h ▸ h1)
+    exact fun q _ hq ↦ hb.ae_iInf_Icc_ne le_rfl hq
+  filter_upwards [hsep] with ω hω
   have huniq (u v : I) (hu : ∀ t, b ω u ≤ b ω t) (hv : ∀ t, b ω v ≤ b ω t) : ¬ u < v := fun huv ↦ by
-    obtain ⟨q, hq, r, hr, s, hs, hqr, hrs, -, h⟩ := hD.exists_iInf_Icc_eq_iInf_Icc nonneg' huv
-      (hlt v hv) (isMinOn_iff.2 fun t _ ↦ hu t) (isMinOn_iff.2 fun t _ ↦ hv t)
-    exact hω q hq r hr s hs hqr hrs h
+    obtain ⟨q, hq, huq, hqv⟩ := hD.exists_between huv
+    refine hω q hq (hqv.trans_le le_one') ?_
+    rw [IsMinOn.iInf_eq (s := Icc 0 q) ⟨nonneg', huq.le⟩ fun t _ ↦ hu t,
+      IsMinOn.iInf_eq (s := Icc q 1) ⟨hqv.le, le_one'⟩ fun t _ ↦ hv t]
+    exact (hu v).antisymm (hv u)
   exact ⟨firstArgmin (b ω), apply_firstArgmin_le (b ω), fun u hu ↦
     (firstArgmin_le hu).antisymm' (not_lt.1 (huniq _ u (apply_firstArgmin_le (b ω)) hu))⟩
 

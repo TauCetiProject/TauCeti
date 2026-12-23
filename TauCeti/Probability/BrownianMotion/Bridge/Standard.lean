@@ -77,6 +77,7 @@ The coordinate process of `standardBrownianBridgeMeasure` is a Brownian bridge.
 * `TauCeti.exists_isBrownianBridge` proves that a Brownian bridge exists.
 * `TauCeti.IsBrownianBridge.aemeasurable` gives almost everywhere measurability of the random path.
 * `TauCeti.IsBrownianBridge.hasLaw`: every Brownian bridge has law `standardBrownianBridgeMeasure`.
+* `TauCeti.IsBrownianBridge.comp_symm`: the time reversal of a Brownian bridge is a Brownian bridge.
 
 ## References
 
@@ -337,6 +338,14 @@ theorem IsBrownianBridge.ae_eval_zero (hb : IsBrownianBridge b P) : ∀ᵐ ω �
 /-- Almost every path of a Brownian bridge ends at `0`. -/
 theorem IsBrownianBridge.ae_eval_one (hb : IsBrownianBridge b P) : ∀ᵐ ω ∂P, b ω 1 = 0 :=
   hb.hasLaw.ae ae_eval_one_standardBrownianBridgeMeasure
+
+/-- The time reversal `t ↦ b (1 - t)` of a Brownian bridge `b` is a Brownian bridge. -/
+theorem IsBrownianBridge.comp_symm (hb : IsBrownianBridge b P) :
+    IsBrownianBridge (fun ω ↦ (b ω).comp ⟨σ, continuous_symm⟩) P := by
+  simp only [IsBrownianBridge, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+  refine ⟨hb.1.comp_right σ, fun t ↦ hb.2.1 (σ t), fun s t ↦ (hb.2.2 (σ s) (σ t)).trans ?_⟩
+  rw [coe_symm_eq, coe_symm_eq, min_sub_sub_left]
+  linarith [min_add_max (s : ℝ) t]
 
 end RandomPaths
 
