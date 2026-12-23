@@ -225,8 +225,8 @@ theorem psi_prod_reverse_mul_e (ω : List (Fin (n - 1))) (j : Fin n → I) :
       e (j ∘ ⇑((permCoxeterSystem n).wordProd ω)) * (ω.map psi).reverse.prod := by
   have h := e_mul_psi_prod_wordProd P ω.reverse (j ∘ ⇑((permCoxeterSystem n).wordProd ω))
   rw [CoxeterSystem.wordProd_reverse, List.map_reverse] at h
-  rw [h, Function.comp_assoc, ← Equiv.Perm.coe_mul, mul_inv_cancel, Equiv.Perm.coe_one,
-    Function.comp_id]
+  rw [h]
+  simp [Function.comp_assoc]
 
 /-- A crossing word followed by `e(i)` has the degree computed by
 `SymmetrizableDatum.wordDegree` on the source colours `i`. -/
@@ -246,9 +246,8 @@ theorem psi_prod_reverse_mul_e_mem_gradedPiece {ω : List (Fin (n - 1))}
   have h := psi_prod_mul_e_mem_gradedPiece P ω.reverse j
   rw [A.wordDegree_eq_permutationDegree _ hω.reverse, CoxeterSystem.wordProd_reverse, hprod,
     List.map_reverse] at h
-  rw [← A.permutationDegree_inv u (j ∘ u), Function.comp_assoc, ← Equiv.Perm.coe_mul,
-    mul_inv_cancel, Equiv.Perm.coe_one, Function.comp_id]
-  exact h
+  rw [← A.permutationDegree_inv u (j ∘ u)]
+  simpa [Function.comp_assoc] using h
 
 /-- A weighted homogeneous dot polynomial followed by `e(i)` has its weighted degree. -/
 theorem orderedProdEval_mul_e_mem_gradedPiece_of_isWeightedHomogeneous

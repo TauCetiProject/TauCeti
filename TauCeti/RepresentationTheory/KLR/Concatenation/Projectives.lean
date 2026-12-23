@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.DirectSum.Module
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Restriction
 public import TauCeti.RepresentationTheory.KLR.Projectives
 public import TauCeti.RingTheory.Idempotents.TensorProduct
@@ -116,6 +117,7 @@ theorem coe_concatShuffleSequenceMap_apply (j : Fin (n + m) → I)
   simp only [LinearMap.comp_apply, LinearMap.smulRight_apply, Submodule.subtype_apply,
     LinearMap.proj_apply, MulAction.compHom_smul_def, Submodule.coe_smul,
     coe_spanSingletonGenerator, smul_eq_mul]
+  -- Unfold the restricted scalar action, ideal coercion and coordinate projection.
   rfl
 
 open scoped Classical in
@@ -132,6 +134,7 @@ theorem coe_concatShuffleSequenceMap_single (j : Fin (n + m) → I)
   simp only [LinearMap.smulRight_apply, Submodule.subtype_apply,
     MulAction.compHom_smul_def, Submodule.coe_smul,
     coe_spanSingletonGenerator, smul_eq_mul]
+  -- Unfold the restricted scalar action and the ideal coercion.
   rfl
 
 open scoped Classical in
@@ -383,17 +386,20 @@ theorem coe_concatShuffleSequenceIso_inv_hom_apply (j : Fin (n + m) → I)
         (e (j ∘ u.val ∘ Fin.castAdd m) ⊗ₜ[k] e (j ∘ u.val ∘ Fin.natAdd n)) := by
   classical
   let := Module.compHom (Ideal.span {e (P := P) j}) (concat P n m).toRingHom
-  have hz := LinearMap.congr_fun
-    (congrArg GradedModuleCat.Hom.hom
-      (concatShuffleSequenceIso P ω hω hprod j).inv_hom_id) z
-  dsimp only [GradedModuleCat.hom_comp, GradedModuleCat.hom_id] at hz
-  have hz' := (LinearMap.comp_apply _ _ _).symm.trans (hz.trans (LinearMap.id_apply z))
-  rw [concatShuffleSequenceIso_hom, concatShuffleSequenceHom_hom_apply,
-    ← concatShuffleSequenceEquiv_apply ω hω hprod] at hz'
-  have h := (concatShuffleSequenceEquiv P ω hω hprod j).symm_apply_eq.2 hz'.symm
-  have hu := congrFun h u
-  rw [DirectSum.linearEquivFunOnFintype_apply] at hu
-  rw [← hu, coe_concatShuffleSequenceEquiv_symm_apply]
+  let e := (GradedModuleCat.toModuleCat.mapIso
+    (concatShuffleSequenceIso P ω hω hprod j)).toLinearEquiv
+  have he : e = (DirectSum.linearEquivFunOnFintype _ _ _).trans
+      (concatShuffleSequenceEquiv P ω hω hprod j) := by
+    ext x
+    exact (concatShuffleSequenceHom_hom_apply ω hω hprod j x).trans
+      (concatShuffleSequenceEquiv_apply ω hω hprod j _).symm
+  -- The forgetful functor and `toLinearEquiv` retain the underlying inverse map.
+  have hinv : (concatShuffleSequenceIso P ω hω hprod j).inv.hom z =
+      (DirectSum.linearEquivFunOnFintype _ _ _).symm
+        ((concatShuffleSequenceEquiv P ω hω hprod j).symm z) :=
+    (congrArg (fun f ↦ f.symm z) he).trans (LinearEquiv.symm_trans_apply z)
+  rw [hinv, DirectSum.linearEquivFunOnFintype_symm_apply,
+    coe_concatShuffleSequenceEquiv_symm_apply]
 
 end Iso
 
