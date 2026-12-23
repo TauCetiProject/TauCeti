@@ -43,6 +43,9 @@ yielding a characterization of the columns of `(rowPad p A)⁻¹` at indices `b`
   `i.val < j`).
 * `Matrix.col_inv_rowPad_eq_of_mulVec_eq_zero`: inverse-column characterization when the principal
   minor is a unit.
+* `Matrix.updateRow_rowPad_last`, `Matrix.det_updateRow_rowPad_last`: putting the last row of
+  `A : Matrix (Fin (m + 1)) (Fin (m + 1)) R` back into `rowPad (· < j) A` gives the principal minor
+  on the rows `a < j` and the last row.
 * `Matrix.mul_submatrix_adjugate_rowPad_mul_submatrix_eq_det_smul`: for rows
   `P = A.submatrix e id` and the matching columns `α` of `adj (rowPad p A)`,
   `X α P = det (rowPad p A) • X` when `X adj (rowPad p A)` vanishes off the columns of `P` kept
@@ -58,6 +61,10 @@ Adapted from `New.Filling.paddedLeading`, `New.Filling.det_paddedLeading`, and
 `New.Filling.HasCellRank.eq_zero_of_frameProducts_mulVec_eq_zero` in
 `src/New/Spanning/RemainingTerms/Denominators.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`Matrix.updateRow_rowPad_last` and `Matrix.det_updateRow_rowPad_last` are adapted from the step
+`h_rows` of `New.Filling.HasCellRank.abs_norm_subframeMinor` in
+`src/New/Spanning/RemainingTerms/BorderedDeterminant.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`.
 `Matrix.mul_submatrix_adjugate_rowPad_mul_submatrix_eq_det_smul` and
 `Matrix.mulVec_col_adjugate_rowPad_eq_zero` generalise
 `New.Filling.mul_paddedLeading_eq_submatrix_mul_isotropicRows`,
@@ -229,6 +236,25 @@ theorem col_inv_rowPad_eq_of_mulVec_eq_zero {p : n → Prop} [DecidablePred p] {
   calc (rowPad p A)⁻¹.col b = (rowPad p A)⁻¹ *ᵥ Pi.single b 1 := (mulVec_single_one _ b).symm
     _ = ((rowPad p A)⁻¹ * rowPad p A) *ᵥ v := by rw [← hmul, mulVec_mulVec]
     _ = v := by rw [nonsing_inv_mul _ (by rwa [det_rowPad]), one_mulVec]
+
+/-- Putting the last row of `A` back into `rowPad (· < j) A` keeps the rows `a < j` and the last
+row of `A`. -/
+theorem updateRow_rowPad_last {m : ℕ} (A : Matrix (Fin (m + 1)) (Fin (m + 1)) R) (j : ℕ) :
+    (rowPad (fun a : Fin (m + 1) ↦ a.val < j) A).updateRow (Fin.last m) (A (Fin.last m)) =
+      rowPad (fun a : Fin (m + 1) ↦ a.val < j ∨ a = Fin.last m) A := by
+  ext a b
+  by_cases ha : a = Fin.last m
+  · subst ha
+    simp
+  · simp [rowPad_apply, ha]
+
+/-- The determinant of `rowPad (· < j) A` with the last row of `A` put back is the principal minor
+of `A` on the rows and columns `a < j` and the last one. -/
+theorem det_updateRow_rowPad_last {m : ℕ} (A : Matrix (Fin (m + 1)) (Fin (m + 1)) R) (j : ℕ) :
+    ((rowPad (fun a : Fin (m + 1) ↦ a.val < j) A).updateRow (Fin.last m) (A (Fin.last m))).det =
+      (A.toBlock (fun a ↦ a.val < j ∨ a = Fin.last m)
+        (fun a ↦ a.val < j ∨ a = Fin.last m)).det := by
+  rw [updateRow_rowPad_last, det_rowPad]
 
 end Determinant
 
