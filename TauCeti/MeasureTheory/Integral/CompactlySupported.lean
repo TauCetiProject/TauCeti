@@ -54,6 +54,8 @@ continuous function has finite lower integral is finite on compact sets.
 * `TauCeti.isFiniteMeasureOnCompacts_of_lintegral_lt_top`: a measure against which every
   nonnegative compactly supported continuous function has finite lower integral is finite on
   compact sets.
+* `TauCeti.integrable_of_forall_lintegral_lt_top`: against such a measure, every continuous function
+  of compact support is integrable.
 * `IsOpen.measure_eq_zero_of_forall_lintegral_eq_zero`: for a regular measure, an open set is null
   if the functions supported in it have integral zero.
 * `CompactlySupportedContinuousMap.integral_extendZero`: integrals of extensions by zero along
@@ -233,6 +235,18 @@ theorem isFiniteMeasureOnCompacts_of_lintegral_lt_top {X : Type*} [TopologicalSp
   obtain ⟨g, -, hg⟩ := hK.exists_compactlySupported_nnreal_measure_le_lintegral isOpen_univ
     (Set.subset_univ K)
   exact (hg μ).trans_lt (h g)
+
+/-- If every nonnegative compactly supported continuous function has finite lower integral against
+`μ`, then every continuous function of compact support is integrable against `μ`. -/
+theorem integrable_of_forall_lintegral_lt_top {X E : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup E] {μ : Measure X}
+    (h : ∀ f : C_c(X, ℝ≥0), ∫⁻ x, f x ∂μ < ∞) {f : X → E} (hf : Continuous f)
+    (hs : HasCompactSupport f) : Integrable f μ := by
+  let g : C_c(X, ℝ≥0) := ⟨⟨fun x ↦ ‖f x‖₊, by fun_prop⟩, hs.comp_left nnNorm_zero⟩
+  have hg (x : X) : (g x : ℝ≥0∞) = ‖f x‖ₑ := by
+    simp only [g, CompactlySupportedContinuousMap.coe_mk, ContinuousMap.coe_mk, eNorm_eq_nnNorm]
+  refine ⟨(hf.stronglyMeasurable_of_hasCompactSupport hs).aestronglyMeasurable, ?_⟩
+  simpa only [HasFiniteIntegral, hg] using h g
 
 /-- **Integrability against a function that is continuous on the support.** If `a` is continuous
 and vanishes off a compact set `K`, and `p` agrees on `K` with a continuous function `p'`, then

@@ -248,15 +248,15 @@ theorem IsDisintegration.regular [PolishSpace A] [BorelSpace A] {J : Matrix ι �
 
 /-- A continuous function of compact support is integrable against each fibre of a
 disintegration. -/
-theorem IsDisintegration.integrable_of_hasCompactSupport [SecondCountableTopology A]
-    [BorelSpace A] {E : Type*} [NormedAddCommGroup E] {J : Matrix ι ι A} {μ : Measure (ι → A)}
+theorem IsDisintegration.integrable_of_hasCompactSupport [OpensMeasurableSpace (ι → A)]
+    {E : Type*} [NormedAddCommGroup E] {J : Matrix ι ι A} {μ : Measure (ι → A)}
     {l : skewAdjoint A → Measure (ι → A)} (hl : P.IsDisintegration J μ l) {f : (ι → A) → E}
     (hf : Continuous f) (hs : HasCompactSupport f) (β : skewAdjoint A) : Integrable f (l β) :=
   integrable_of_forall_lintegral_lt_top (hl.lintegral_lt_top · β) hf hs
 
 /-- For a continuous function `f` of compact support with values in `ℝ` or `ℂ` (or any `RCLike`
 field), the integral of `f` against the fibre at `β` of a disintegration is continuous in `β`. -/
-theorem IsDisintegration.continuous_integral [SecondCountableTopology A] [BorelSpace A]
+theorem IsDisintegration.continuous_integral [OpensMeasurableSpace (ι → A)]
     {J : Matrix ι ι A} {μ : Measure (ι → A)} {l : skewAdjoint A → Measure (ι → A)}
     (hl : P.IsDisintegration J μ l) {𝕜 : Type*} [RCLike 𝕜] {f : (ι → A) → 𝕜} (hf : Continuous f)
     (hs : HasCompactSupport f) : Continuous fun β ↦ ∫ x, f x ∂l β :=

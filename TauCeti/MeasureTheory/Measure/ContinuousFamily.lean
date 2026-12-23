@@ -33,8 +33,6 @@ set, this second integral is finite and continuous in `b`.
   vanishes off a compact set has finite integral.
 * `TauCeti.continuous_lintegral_of_forall_notMem_eq_zero`: the integral of `Φ (b, ·)` against a
   fixed measure is continuous in `b`.
-* `TauCeti.integrable_of_forall_lintegral_lt_top`: a continuous function of compact support is
-  integrable against each `l b`.
 * `TauCeti.continuous_integral_of_continuous_lintegral`: the integral of a continuous real or
   complex (`RCLike`) function of compact support against `l b` is continuous in `b`.
 
@@ -189,21 +187,11 @@ theorem continuous_lintegral_of_forall_notMem_eq_zero {B Y : Type*} [Topological
     (continuous_parametric_integral_of_continuous (f := fun b y ↦ (Φ (b, y)).toReal)
       (ENNReal.continuousOn_toReal.comp_continuous hΦ h_top) hK)
 
-/-- Let the integrals of nonnegative compactly supported continuous functions against `m` be finite.
-Then every continuous function of compact support is integrable against `m`. -/
-theorem integrable_of_forall_lintegral_lt_top {X E : Type*} [TopologicalSpace X] [R1Space X]
-    [LocallyCompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup E]
-    {m : Measure X} (h_top : ∀ f : C_c(X, ℝ≥0), ∫⁻ x, f x ∂m < ∞) {f : X → E}
-    (hf : Continuous f) (hs : HasCompactSupport f) : Integrable f m :=
-  have := isFiniteMeasureOnCompacts_of_lintegral_lt_top h_top
-  hf.integrable_of_hasCompactSupport hs
-
 /-- Let the integrals of nonnegative compactly supported continuous functions against `l b` be
 finite and continuous in `b`. Then the integral of a continuous function of compact support with
 values in `ℝ` or `ℂ` (or any `RCLike` field) against `l b` is continuous in `b`. -/
 theorem continuous_integral_of_continuous_lintegral {X B : Type*} [TopologicalSpace X]
-    [LocallyCompactSpace X] [R1Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
-    [TopologicalSpace B] {l : B → Measure X}
+    [MeasurableSpace X] [OpensMeasurableSpace X] [TopologicalSpace B] {l : B → Measure X}
     (h_top : ∀ (f : C_c(X, ℝ≥0)) (b : B), ∫⁻ x, f x ∂l b < ∞)
     (h_cont : ∀ f : C_c(X, ℝ≥0), Continuous fun b ↦ ∫⁻ x, f x ∂l b)
     {𝕜 : Type*} [RCLike 𝕜] {f : X → 𝕜} (hf : Continuous f) (hs : HasCompactSupport f) :
