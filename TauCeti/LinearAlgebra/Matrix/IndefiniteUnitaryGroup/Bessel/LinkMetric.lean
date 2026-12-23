@@ -130,11 +130,8 @@ theorem isHermitian_besselLinkMetric {N : K} (hN : star N = N) :
 theorem map_besselLinkMetric {L : Type*} [Field L] [StarRing L] (φ : K →+* L)
     (hφ : ∀ x, φ (star x) = star (φ x)) (N : K) :
     (besselLinkMetric (κ := κ) N).map φ = besselLinkMetric (φ N) := by
-  rw [besselLinkMetric_def, besselLinkMetric_def, Matrix.map_add _ (map_add φ),
-    Matrix.map_smul' (hf := map_mul φ), Matrix.map_smul' (hf := map_mul φ), Matrix.map_mul,
-    conjTranspose_map φ hφ, fromBlocks_map, fromBlocks_map, ← submatrix_map, map_middleGram,
-    map_inv₀, map_ofNat]
-  simp only [Matrix.map_zero _ (map_zero φ), map_inv₀]
+  simp [besselLinkMetric_def, Matrix.map_add, Matrix.map_smul', fromBlocks_map,
+    conjTranspose_map φ hφ, ← submatrix_map, map_ofNat φ 2]
 
 /-- Under an embedding `φ` into `ℂ` with `0 < φ N`, for self-adjoint `N`, the matrix
 `besselLinkMetric N` is positive definite. -/
@@ -149,8 +146,7 @@ theorem posDef_map_besselLinkMetric (φ : K →+* ℂ) {N : K} (hN : star N = N)
   have h_map : ((2⁻¹ : K) • fromBlocks (middleGram (κ := κ) (-N)) 0 0
       (middleGram (κ := κ) (-N))).map φ =
         (2⁻¹ : ℂ) • fromBlocks (middleGram (κ := κ) (-φ N)) 0 0 (middleGram (κ := κ) (-φ N)) := by
-    rw [Matrix.map_smul' (hf := map_mul φ), fromBlocks_map, map_middleGram,
-      Matrix.map_zero _ (map_zero φ), map_neg, map_inv₀, map_ofNat]
+    simp [Matrix.map_smul', fromBlocks_map, map_ofNat φ 2]
   rw [besselLinkMetric_eq hN, h_map, posDef_smul_iff_of_pos (by norm_num),
     posDef_fromBlocks_zero₁₂_zero₂₁_iff]
   exact ⟨h_mid, h_mid⟩
