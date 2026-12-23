@@ -7,16 +7,15 @@ module
 
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.RingTheory.CompositionSeries.Multiplicity
-import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Trace.Exact
 
 /-!
 # Additive functions on the submodules of a module of finite length
 
 Let `M` be a module of finite length over a ring `R`, and let `T i` be a finite family of pairwise
-non-isomorphic modules to one of which every simple `R`-module is isomorphic. Suppose that `F`
-assigns to every submodule of `M` an element of a commutative monoid, that `F ⊥ = 0`, and that
-`F P = F N + c i` whenever `0 → N → P → T i → 0` is exact. Then `F ⊤ = ∑ i, [M : T i] • c i`.
+non-isomorphic modules that contains every composition factor of `M` up to isomorphism. Suppose
+that `F` assigns to every submodule of `M` an element of a commutative monoid, that `F ⊥ = 0`, and
+that `F P = F N + c i` whenever `0 → N → P → T i → 0` is exact. Then `F ⊤ = ∑ i, [M : T i] • c i`.
 
 Only the submodules of `M` enter, so there is no universe restriction relating `M`, the family `T`
 and the ring `R`, and `F` may use structure on the submodules of `M` that a general `R`-module does
@@ -24,18 +23,20 @@ not carry. This gives the dimension and the traces of a module over a `K`-algebr
 composition factors. The multiplicative counterpart, for functions defined on all modules of a
 class, is `TauCeti.eq_prod_pow_jordanHolderMultiplicity_of_multiplicative`.
 
-Completeness of the family is stated as
-`∀ I : Ideal R, I.IsMaximal → ∃ i, Nonempty ((R ⧸ I) ≃ₗ[R] T i)`: every simple module is a
-quotient of `R` by a maximal left ideal, so this quantifies over all simple modules without fixing
-a universe for them.
+The hypothesis on composition factors is stated as: every simple subquotient `N ⧸ P`, for submodules
+`P ≤ N ≤ M`, is isomorphic to some `T i`. A family containing every simple `R`-module up to
+isomorphism has this property for all `M`, by
+`TauCeti.exists_linearEquiv_of_forall_isMaximal`.
 
 ## Main results
 
 * `TauCeti.apply_top_eq_sum_jordanHolderMultiplicity_nsmul`: the formula
   `F ⊤ = ∑ i, [M : T i] • c i`.
-* `TauCeti.finrank_eq_sum_jordanHolderMultiplicity_mul`: `dim M = ∑ i, [M : T i] * dim (T i)`.
 * `TauCeti.trace_lsmul_eq_sum_jordanHolderMultiplicity`: `tr(a | M) = ∑ i, [M : T i] • tr(a | T i)`.
   For semisimple `M` this is `IsSemisimpleModule.trace_lsmul_eq_sum`.
+
+The formula for the dimension of `M` is `TauCeti.finrank_eq_sum_jordanHolderMultiplicity_mul`, in
+`TauCeti.RingTheory.CompositionSeries.Finrank`.
 -/
 
 public section
@@ -48,14 +49,25 @@ variable {R M G ι : Type*} [Ring R] [AddCommGroup M] [Module R M] [IsNoetherian
   [IsArtinian R M] [AddCommMonoid G] [Fintype ι] {T : ι → Type*} [∀ i, AddCommGroup (T i)]
   [∀ i, Module R (T i)]
 
-/-- **An additive function is determined by its values on the composition factors.** Let `T i` be
-pairwise non-isomorphic modules containing every simple module up to isomorphism, and let `F` be a
-function on the submodules of a module `M` of finite length with `F ⊥ = 0`. If `F P = F N + c i`
-for every exact sequence `0 → N → P → T i → 0` with `N ≤ P` submodules of `M`, then
-`F ⊤ = ∑ i, [M : T i] • c i`. -/
+omit [IsNoetherian R M] [IsArtinian R M] [Fintype ι] in
+/-- A family of modules containing every quotient of `R` by a maximal left ideal, up to isomorphism,
+contains every simple module. -/
+theorem exists_linearEquiv_of_forall_isMaximal
+    (hT : ∀ I : Ideal R, I.IsMaximal → ∃ i, Nonempty ((R ⧸ I) ≃ₗ[R] T i)) [IsSimpleModule R M] :
+    ∃ i, Nonempty (M ≃ₗ[R] T i) := by
+  obtain ⟨I, hI, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.mp ‹IsSimpleModule R M›
+  obtain ⟨i, ⟨f⟩⟩ := hT I hI
+  exact ⟨i, ⟨e.trans f⟩⟩
+
+/-- **An additive function is determined by its values on the composition factors.** Let `M` be a
+module of finite length, let `T i` be pairwise non-isomorphic modules containing every simple
+subquotient of `M` up to isomorphism, and let `F` be a function on the submodules of `M` with
+`F ⊥ = 0`. If `F P = F N + c i` for every exact sequence `0 → N → P → T i → 0` with `N ≤ P`
+submodules of `M`, then `F ⊤ = ∑ i, [M : T i] • c i`. -/
 theorem apply_top_eq_sum_jordanHolderMultiplicity_nsmul
     (hT : Pairwise fun i j ↦ IsEmpty (T i ≃ₗ[R] T j))
-    (hT' : ∀ I : Ideal R, I.IsMaximal → ∃ i, Nonempty ((R ⧸ I) ≃ₗ[R] T i))
+    (hT' : ∀ (N : Submodule R M) (P : Submodule R N), IsSimpleModule R (N ⧸ P) →
+      ∃ i, Nonempty ((N ⧸ P) ≃ₗ[R] T i))
     (F : Submodule R M → G) (hF : F ⊥ = 0) (c : ι → G)
     (hc : ∀ (N P : Submodule R M) (h : N ≤ P) (i : ι) (π : P →ₗ[R] T i), Function.Surjective π →
       Function.Exact (Submodule.inclusion h) π → F P = F N + c i) :
@@ -63,9 +75,8 @@ theorem apply_top_eq_sum_jordanHolderMultiplicity_nsmul
   classical
   obtain ⟨s, hbot, htop⟩ := exists_compositionSeries_of_isNoetherian_isArtinian R M
   have hfactor (t : Fin s.length) : ∃ i, IsCompositionFactorAt s t (T i) := by
-    obtain ⟨I, hI, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.mp (isSimpleModule_subquotient s t)
-    obtain ⟨i, ⟨f⟩⟩ := hT' I hI
-    exact ⟨i, isCompositionFactorAt_iff.mpr ⟨e.trans f⟩⟩
+    obtain ⟨i, he⟩ := hT' _ _ (isSimpleModule_subquotient s t)
+    exact ⟨i, isCompositionFactorAt_iff.mpr he⟩
   choose σ hσ using hfactor
   have hFσ (t : Fin s.length) : F (s t.succ) = F (s t.castSucc) + c (σ t) := by
     obtain ⟨e⟩ := isCompositionFactorAt_iff.mp (hσ t)
@@ -105,34 +116,23 @@ end Ring
 section Algebra
 
 variable {K A M ι : Type*} [Field K] [Ring A] [Algebra K A] [AddCommGroup M] [Module K M]
-  [Module A M] [IsScalarTower K A M] [FiniteDimensional K M] [IsNoetherian A M] [IsArtinian A M]
+  [Module A M] [IsScalarTower K A M] [FiniteDimensional K M]
   [Fintype ι] {T : ι → Type*} [∀ i, AddCommGroup (T i)] [∀ i, Module K (T i)]
   [∀ i, Module A (T i)] [∀ i, IsScalarTower K A (T i)]
 
-/-- **The dimension of a module from its composition factors**: `dim M = ∑ i, [M : T i] * dim (T i)`
-for pairwise non-isomorphic modules `T i` containing every simple module up to isomorphism. -/
-theorem finrank_eq_sum_jordanHolderMultiplicity_mul
-    (hT : Pairwise fun i j ↦ IsEmpty (T i ≃ₗ[A] T j))
-    (hT' : ∀ I : Ideal A, I.IsMaximal → ∃ i, Nonempty ((A ⧸ I) ≃ₗ[A] T i)) :
-    Module.finrank K M = ∑ i, jordanHolderMultiplicity A M (T i) * Module.finrank K (T i) := by
-  have hfin (P : Submodule A M) : FiniteDimensional K P :=
-    FiniteDimensional.finiteDimensional_submodule (P.restrictScalars K)
-  have := apply_top_eq_sum_jordanHolderMultiplicity_nsmul hT hT'
-    (fun N : Submodule A M ↦ Module.finrank K N) Module.finrank_zero_of_subsingleton
-    (fun i ↦ Module.finrank K (T i)) fun N P h i π hπ hex ↦ ?_
-  · simpa [((Submodule.topEquiv (R := A) (M := M)).restrictScalars K).finrank_eq] using this
-  · have hex' : Function.Exact ((Submodule.inclusion h).restrictScalars K) (π.restrictScalars K) :=
-      hex
-    exact hex'.finrank_eq_add (Submodule.inclusion_injective h) hπ
-
 /-- **The traces of a module from its composition factors**:
 `tr(a | M) = ∑ i, [M : T i] • tr(a | T i)` for pairwise non-isomorphic modules `T i` containing
-every simple module up to isomorphism. -/
+every simple subquotient of `M` up to isomorphism. -/
 theorem trace_lsmul_eq_sum_jordanHolderMultiplicity
     (hT : Pairwise fun i j ↦ IsEmpty (T i ≃ₗ[A] T j))
-    (hT' : ∀ I : Ideal A, I.IsMaximal → ∃ i, Nonempty ((A ⧸ I) ≃ₗ[A] T i)) (a : A) :
+    (hT' : ∀ (N : Submodule A M) (P : Submodule A N), IsSimpleModule A (N ⧸ P) →
+      ∃ i, Nonempty ((N ⧸ P) ≃ₗ[A] T i)) (a : A) :
+    haveI : IsNoetherian A M := isNoetherian_of_tower K inferInstance
+    haveI : IsArtinian A M := isArtinian_of_tower K inferInstance
     LinearMap.trace K M (Algebra.lsmul K K M a) = ∑ i, jordanHolderMultiplicity A M (T i) •
       LinearMap.trace K (T i) (Algebra.lsmul K K (T i) a) := by
+  have : IsNoetherian A M := isNoetherian_of_tower K inferInstance
+  have : IsArtinian A M := isArtinian_of_tower K inferInstance
   have hfin (P : Submodule A M) : FiniteDimensional K P :=
     FiniteDimensional.finiteDimensional_submodule (P.restrictScalars K)
   have := apply_top_eq_sum_jordanHolderMultiplicity_nsmul hT hT'
