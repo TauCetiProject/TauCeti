@@ -70,6 +70,9 @@ because the oracles are (`TauCeti.IsSGD.memLp_iterate_of_strongConvexOn`).
 * `TauCeti.IsSGD.of_deterministic`, `TauCeti.IsSGD.oracle_ae_eq_gradient`: gradient descent is
   stochastic gradient descent with `σ = 0`, and conversely with `σ = 0` the oracle is almost surely
   the gradient.
+* `TauCeti.condExp_eval_index_ae_eq_gradient`, `TauCeti.condExp_norm_eval_index_sub_gradient_sq`:
+  when the gradient is a finite average of Lipschitz maps, the map selected by an independent
+  random index is conditionally unbiased, with conditional variance exactly the spread of the maps.
 * `TauCeti.IsSGD.of_indep_index`: when the gradient is a finite average of Lipschitz maps with
   spread at most `σ ^ 2`, the map selected by an independent random index forms such an oracle.
 * `TauCeti.IsSGD.memLp_iterate`, `TauCeti.IsSGD.memLp_gradient`,
@@ -128,6 +131,54 @@ structure IsSGD (ℱ : Filtration ℕ m₀) (P : Measure Ω) (f : E → ℝ) (η
   unbiased : ∀ n, P[g n | ℱ n] =ᵐ[P] fun ω ↦ ∇ f (x n ω)
   /-- The conditional variance of the oracle is at most `σ ^ 2`. -/
   variance : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] ≤ᵐ[P] fun _ ↦ σ ^ 2
+
+/-! ### Sampling one term of a finite average -/
+
+section EvalIndex
+
+variable [IsFiniteMeasure P] {ι : Type*} [Fintype ι] [MeasurableSpace ι]
+  [MeasurableSingletonClass ι] {G : ι → E → E} {L : ι → ℝ≥0} {J : Ω → ι} {p : ι → ℝ} {y : Ω → E}
+  {n : ℕ}
+
+/-- **A sampled term is unbiased.** Let `∇ f z = ∑ i, p i • G i z` with every `G i` Lipschitz, let
+the index `J` be independent of the past `ℱ n` with `P(J = i) = p i`, and let `y` be a square
+integrable point known at time `n`. Given the past, the conditional expectation of `G J y` is
+`∇ f y`. -/
+theorem condExp_eval_index_ae_eq_gradient (hG : ∀ i, LipschitzWith (L i) (G i))
+    (hJ : Measurable J) (hind : Indep (MeasurableSpace.comap J inferInstance) (ℱ n) P)
+    (hlaw : ∀ i, P.real (J ⁻¹' {i}) = p i) (hgrad : ∀ z, ∇ f z = ∑ i, p i • G i z)
+    (hy : StronglyMeasurable[ℱ n] y) (hy₂ : MemLp y 2 P) :
+    P[fun ω ↦ G (J ω) (y ω) | ℱ n] =ᵐ[P] fun ω ↦ ∇ f (y ω) := by
+  filter_upwards [Probability.condExp_eval_ae_eq_sum_of_indep (ℱ.le n) hJ hind
+    (fun i ↦ (hG i).continuous.comp_stronglyMeasurable hy)
+    fun i ↦ ((hG i).comp_memLp_of_isFiniteMeasure hy₂).integrable one_le_two] with ω hω
+  simp only [hω, hgrad, hlaw]
+
+/-- **The conditional variance of a sampled term.** Let `∇ f z = ∑ i, p i • G i z` with every
+`G i` Lipschitz, let the index `J` be independent of the past `ℱ n` with `P(J = i) = p i`, and let
+`y` be a square integrable point known at time `n`. Given the past, the conditional variance of
+`G J y` is exactly the spread `∑ i, p i * ‖G i y - ∇ f y‖ ^ 2` of the terms at `y`. -/
+theorem condExp_norm_eval_index_sub_gradient_sq
+    (hG : ∀ i, LipschitzWith (L i) (G i)) (hJ : Measurable J)
+    (hind : Indep (MeasurableSpace.comap J inferInstance) (ℱ n) P)
+    (hlaw : ∀ i, P.real (J ⁻¹' {i}) = p i) (hgrad : ∀ z, ∇ f z = ∑ i, p i • G i z)
+    (hy : StronglyMeasurable[ℱ n] y) (hy₂ : MemLp y 2 P) :
+    P[fun ω ↦ ‖G (J ω) (y ω) - ∇ f (y ω)‖ ^ 2 | ℱ n] =ᵐ[P]
+      fun ω ↦ ∑ i, p i * ‖G i (y ω) - ∇ f (y ω)‖ ^ 2 := by
+  have hGy (i : ι) : MemLp (fun ω ↦ G i (y ω)) 2 P := (hG i).comp_memLp_of_isFiniteMeasure hy₂
+  have hcont : Continuous (∇ f) :=
+    (continuous_finsetSum _ fun i _ ↦ (hG i).continuous.const_smul (p i)).congr
+      fun z ↦ (hgrad z).symm
+  have hgrady : MemLp (fun ω ↦ ∇ f (y ω)) 2 P := by
+    simp_rw [hgrad]
+    exact memLp_finsetSum _ fun i _ ↦ (hGy i).const_smul (p i)
+  filter_upwards [Probability.condExp_eval_ae_eq_sum_of_indep (ℱ.le n) hJ hind
+    (h := fun i ω ↦ ‖G i (y ω) - ∇ f (y ω)‖ ^ 2)
+    (fun i ↦ (((hG i).continuous.sub hcont).norm.pow 2).comp_stronglyMeasurable hy)
+    fun i ↦ ((hGy i).sub hgrady).integrable_norm_pow two_ne_zero] with ω hω
+  simp only [hω, hlaw, smul_eq_mul]
+
+end EvalIndex
 
 namespace IsSGD
 
@@ -192,19 +243,13 @@ theorem of_indep_index [IsFiniteMeasure P] {ι : Type*} [Fintype ι] [Measurable
     (hlaw : ∀ n i, P.real (I n ⁻¹' {i}) = p i) (hgrad : ∀ y, ∇ f y = ∑ i, p i • G i y)
     (hvar : ∀ y, ∑ i, p i * ‖G i y - ∇ f y‖ ^ 2 ≤ σ ^ 2) :
     IsSGD ℱ P f η σ x (fun n ω ↦ G (I n ω) (x n ω)) := by
-  -- Following the branch selected by an index preserves measurability and square integrability.
   have hsm {m : MeasurableSpace Ω} {y : Ω → E} {J : Ω → ι} (hy : StronglyMeasurable[m] y)
       (hJ : Measurable[m] J) : StronglyMeasurable[m] fun ω ↦ G (J ω) (y ω) :=
-    (@stronglyMeasurable_uncurry_of_countable Ω E ι _ _ _ m _ (fun i ω ↦ G i (y ω))
-      fun i ↦ (hG i).continuous.comp_stronglyMeasurable hy).comp_measurable
-      (hJ.prodMk measurable_id)
-  have hmem {y : Ω → E} {J : Ω → ι} (hy : MemLp y 2 P)
-      (hm : AEStronglyMeasurable (fun ω ↦ G (J ω) (y ω)) P) :
-      MemLp (fun ω ↦ G (J ω) (y ω)) 2 P :=
-    (memLp_finsetSum Finset.univ fun i _ ↦
-      ((hG i).comp_memLp_of_isFiniteMeasure hy).norm).of_le hm (.of_forall fun ω ↦ by
-        refine (Finset.single_le_sum (fun i _ ↦ norm_nonneg (G i (y ω)))
-          (Finset.mem_univ (J ω))).trans (Real.le_norm_self _))
+    Probability.stronglyMeasurable_eval_of_countable hJ
+      fun i ↦ (hG i).continuous.comp_stronglyMeasurable hy
+  have hI' (n : ℕ) : Measurable (I n) := (hI n).mono (ℱ.le _) le_rfl
+  have hmem {y : Ω → E} (hy : MemLp y 2 P) (n : ℕ) : MemLp (fun ω ↦ G (I n ω) (y ω)) 2 P :=
+    Probability.memLp_eval_of_finite (hI' n) fun i ↦ (hG i).comp_memLp_of_isFiniteMeasure hy
   have hadapted : StronglyAdapted ℱ x := fun n ↦ by
     induction n with
     | zero => exact hx₀
@@ -212,36 +257,18 @@ theorem of_indep_index [IsFiniteMeasure P] {ι : Type*} [Fintype ι] [Measurable
       have ih' := ih.mono (ℱ.mono n.le_succ)
       rw [funext (hstep n)]
       exact ih'.sub ((hsm ih' (hI n)).const_smul (η n))
-  have hI' (n : ℕ) : Measurable (I n) := (hI n).mono (ℱ.le _) le_rfl
   have hx₂ (n : ℕ) : MemLp (x n) 2 P := by
     induction n with
     | zero => exact hx
     | succ n ih =>
       rw [funext (hstep n)]
-      exact ih.sub ((hmem ih ((hsm ((hadapted n).mono (ℱ.le n)) (hI' n)).aestronglyMeasurable)
-        ).const_smul (η n))
-  have hGx (n : ℕ) (i : ι) : MemLp (fun ω ↦ G i (x n ω)) 2 P :=
-    (hG i).comp_memLp_of_isFiniteMeasure (hx₂ n)
-  have hcont : Continuous (∇ f) :=
-    (continuous_finsetSum _ fun i _ ↦ (hG i).continuous.const_smul (p i)).congr
-      fun y ↦ (hgrad y).symm
-  refine ⟨hstep, hadapted, fun n ↦ hsm ((hadapted n).mono (ℱ.mono n.le_succ)) (hI n),
-    fun n ↦ (hmem (hx₂ n) ((hsm ((hadapted n).mono (ℱ.le n)) (hI' n)).aestronglyMeasurable)
-      ).integrable_norm_pow two_ne_zero, fun n ↦ ?_, fun n ↦ ?_⟩
-  · filter_upwards [Probability.condExp_eval_ae_eq_sum_of_indep (ℱ.le n) (hI' n) (hind n)
-      (fun i ↦ (hG i).continuous.comp_stronglyMeasurable (hadapted n))
-      fun i ↦ (hGx n i).integrable one_le_two] with ω hω
-    rw [hω, hgrad]
-    simp only [hlaw]
-  · have hgradx : MemLp (fun ω ↦ ∇ f (x n ω)) 2 P := by
-      simp_rw [hgrad]
-      exact memLp_finsetSum _ fun i _ ↦ (hGx n i).const_smul (p i)
-    filter_upwards [Probability.condExp_eval_ae_eq_sum_of_indep (ℱ.le n) (hI' n) (hind n)
-      (h := fun i ω ↦ ‖G i (x n ω) - ∇ f (x n ω)‖ ^ 2)
-      (fun i ↦ (((hG i).continuous.sub hcont).norm.pow 2).comp_stronglyMeasurable (hadapted n))
-      fun i ↦ ((hGx n i).sub hgradx).integrable_norm_pow two_ne_zero] with ω hω
-    refine hω.trans_le ?_
-    simpa only [hlaw, smul_eq_mul] using hvar (x n ω)
+      exact ih.sub ((hmem ih n).const_smul (η n))
+  exact ⟨hstep, hadapted, fun n ↦ hsm ((hadapted n).mono (ℱ.mono n.le_succ)) (hI n),
+    fun n ↦ (hmem (hx₂ n) n).integrable_norm_pow two_ne_zero,
+    fun n ↦ condExp_eval_index_ae_eq_gradient hG (hI' n) (hind n) (hlaw n) hgrad
+      (hadapted n) (hx₂ n),
+    fun n ↦ (condExp_norm_eval_index_sub_gradient_sq hG (hI' n) (hind n) (hlaw n) hgrad
+      (hadapted n) (hx₂ n)).trans_le (.of_forall fun ω ↦ hvar (x n ω))⟩
 
 /-! ### Square integrability along the iterates -/
 

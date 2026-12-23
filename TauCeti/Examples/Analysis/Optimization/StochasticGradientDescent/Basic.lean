@@ -26,7 +26,8 @@ minimizer when `0 < μ`. If the oracle of stochastic gradient descent has condit
 exactly `σ ^ 2`, the comparison of a stochastic step with the exact gradient step towards `u = 0`
 (`TauCeti.IsSGD.condExp_norm_succ_sub_sq_le_gradientStep`) becomes an equality: the
 conditional mean square of the next iterate is `(1 - η n * μ) ^ 2 * ‖x n‖ ^ 2 + η n ^ 2 * σ ^ 2`
-(`TauCeti.Examples.StochasticGradientDescent.condExp_norm_succ_sq`). With a constant step `η` the
+(`TauCeti.Examples.StochasticGradientDescent.condExp_norm_succ_sub_sq`, stated for a gradient
+`μ • (y - c)` and the distance to its centre `c`). With a constant step `η` the
 second moments are therefore known exactly
 (`TauCeti.Examples.StochasticGradientDescent.integral_norm_sq_eq`), and these computations test the
 constants of the general theory.
@@ -110,32 +111,36 @@ end VarianceZero
 
 /-! ### An isotropic quadratic with exact conditional variance -/
 
-/-- **One step on an isotropic quadratic.** Let `∇ f y = μ • y` and let the oracle have
+/-- **One step on an isotropic quadratic.** Let `∇ f y = μ • (y - c)` and let the oracle have
 conditional variance exactly `σ ^ 2`. Then one step of stochastic gradient descent started in `L²`
-satisfies `E[‖x (n + 1)‖ ^ 2 | ℱ n] = (1 - η n * μ) ^ 2 * ‖x n‖ ^ 2 + η n ^ 2 * σ ^ 2`. -/
-theorem condExp_norm_succ_sq [IsFiniteMeasure P] {η : ℕ → ℝ} (h : IsSGD ℱ P f η σ x g)
-    (hgrad : ∀ y, ∇ f y = μ • y)
+satisfies
+`E[‖x (n + 1) - c‖ ^ 2 | ℱ n] = (1 - η n * μ) ^ 2 * ‖x n - c‖ ^ 2 + η n ^ 2 * σ ^ 2`. -/
+theorem condExp_norm_succ_sub_sq [IsFiniteMeasure P] {η : ℕ → ℝ} {c : E}
+    (h : IsSGD ℱ P f η σ x g) (hgrad : ∀ y, ∇ f y = μ • (y - c))
     (hvar : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
     (hx : MemLp (x 0) 2 P) (n : ℕ) :
-    P[fun ω ↦ ‖x (n + 1) ω‖ ^ 2 | ℱ n] =ᵐ[P] fun ω ↦
-      (1 - η n * μ) ^ 2 * ‖x n ω‖ ^ 2 + η n ^ 2 * σ ^ 2 := by
-  have hsplit := h.condExp_norm_sub_smul_oracle_sq n (h.adapted n).aestronglyMeasurable
-    (h.memLp_iterate hx n) (η n)
-  simp only [← h.step] at hsplit
+    P[fun ω ↦ ‖x (n + 1) ω - c‖ ^ 2 | ℱ n] =ᵐ[P] fun ω ↦
+      (1 - η n * μ) ^ 2 * ‖x n ω - c‖ ^ 2 + η n ^ 2 * σ ^ 2 := by
+  have hsplit := h.condExp_norm_sub_smul_oracle_sq n (y := fun ω ↦ x n ω - c)
+    ((h.adapted n).sub stronglyMeasurable_const).aestronglyMeasurable
+    ((h.memLp_iterate hx n).sub (memLp_const c)) (η n)
+  simp only [sub_right_comm _ c, ← h.step] at hsplit
   filter_upwards [hsplit, hvar n] with ω h₁ h₂
-  rw [h₁, h₂, hgrad, smul_smul, show x n ω - (η n * μ) • x n ω = (1 - η n * μ) • x n ω by
-    rw [sub_smul, one_smul], norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+  rw [h₁, h₂, hgrad, smul_smul, sub_right_comm,
+    show x n ω - c - (η n * μ) • (x n ω - c) = (1 - η n * μ) • (x n ω - c) by
+      rw [sub_smul, one_smul], norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
 
-/-- The expected squared norm of the iterates on an isotropic quadratic obeys the exact recursion
-`E[‖x (n + 1)‖ ^ 2] = (1 - η n * μ) ^ 2 * E[‖x n‖ ^ 2] + η n ^ 2 * σ ^ 2`. -/
-theorem integral_norm_succ_sq [IsProbabilityMeasure P] {η : ℕ → ℝ} (h : IsSGD ℱ P f η σ x g)
-    (hgrad : ∀ y, ∇ f y = μ • y)
+/-- The expected squared distance of the iterates to the centre `c` of an isotropic quadratic obeys
+the exact recursion
+`E[‖x (n + 1) - c‖ ^ 2] = (1 - η n * μ) ^ 2 * E[‖x n - c‖ ^ 2] + η n ^ 2 * σ ^ 2`. -/
+theorem integral_norm_succ_sub_sq [IsProbabilityMeasure P] {η : ℕ → ℝ} {c : E}
+    (h : IsSGD ℱ P f η σ x g) (hgrad : ∀ y, ∇ f y = μ • (y - c))
     (hvar : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
     (hx : MemLp (x 0) 2 P) (n : ℕ) :
-    ∫ ω, ‖x (n + 1) ω‖ ^ 2 ∂P =
-      (1 - η n * μ) ^ 2 * (∫ ω, ‖x n ω‖ ^ 2 ∂P) + η n ^ 2 * σ ^ 2 := by
-  rw [← integral_condExp (ℱ.le n), integral_congr_ae (condExp_norm_succ_sq h hgrad hvar hx n),
-    integral_add ((((h.memLp_iterate hx n).integrable_norm_pow two_ne_zero)).const_mul _)
+    ∫ ω, ‖x (n + 1) ω - c‖ ^ 2 ∂P =
+      (1 - η n * μ) ^ 2 * (∫ ω, ‖x n ω - c‖ ^ 2 ∂P) + η n ^ 2 * σ ^ 2 := by
+  rw [← integral_condExp (ℱ.le n), integral_congr_ae (condExp_norm_succ_sub_sq h hgrad hvar hx n),
+    integral_add ((h.integrable_norm_iterate_sub_sq hx c n).const_mul _)
       (integrable_const _), integral_const_mul, integral_const, probReal_univ, one_smul]
 
 /-- **The exact second moments with a constant step.** On an isotropic quadratic with exact
@@ -151,7 +156,9 @@ theorem integral_norm_sq_eq [IsProbabilityMeasure P] {η : ℝ}
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [integral_norm_succ_sq h hgrad hvar hx n, ih, sum_range_succ', pow_zero, pow_succ']
+    have hrec := integral_norm_succ_sub_sq (c := 0) h (by simpa using hgrad) hvar hx n
+    simp only [sub_zero] at hrec
+    rw [hrec, ih, sum_range_succ', pow_zero, pow_succ']
     simp only [pow_succ']
     rw [← mul_sum]
     ring
@@ -166,7 +173,9 @@ theorem integral_norm_succ_sq_of_mul_eq_one [IsProbabilityMeasure P] {η : ℕ �
     (hvar : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
     (hx : MemLp (x 0) 2 P) {n : ℕ} (hημ : η n * μ = 1) :
     ∫ ω, ‖x (n + 1) ω‖ ^ 2 ∂P = η n ^ 2 * σ ^ 2 := by
-  rw [integral_norm_succ_sq h hgrad hvar hx n, hημ]
+  have hrec := integral_norm_succ_sub_sq (c := 0) h (by simpa using hgrad) hvar hx n
+  simp only [sub_zero] at hrec
+  rw [hrec, hημ]
   ring
 
 /-- **A constant step leaves a positive floor.** On an isotropic quadratic with exact conditional
@@ -259,10 +268,10 @@ theorem condExp_succ_sq_rademacher [IsProbabilityMeasure P] (hx₀ : StronglyMea
     (n : ℕ) :
     P[fun ω ↦ x (n + 1) ω ^ 2 | ℱ n] =ᵐ[P] fun ω ↦
       (1 - η n) ^ 2 * x n ω ^ 2 + η n ^ 2 * M ^ 2 := by
-  have h := condExp_norm_succ_sq (μ := 1)
+  have h := condExp_norm_succ_sub_sq (μ := 1) (c := 0)
     (isSGD_rademacher hx₀ hx hstep hξ hξ₁ hind hmean) (by simp)
     (fun n ↦ condExp_noise_sq_rademacher hξ₁ n) hx n
-  simpa only [Real.norm_eq_abs, sq_abs, mul_one] using h
+  simpa only [sub_zero, Real.norm_eq_abs, sq_abs, mul_one] using h
 
 /-- Since the conditional variance of the Rademacher oracle is exactly `M ^ 2`, `M ^ 2` is the
 smallest admissible value of `σ ^ 2`: if the process is stochastic gradient descent with variance
@@ -326,8 +335,9 @@ example (n : ℕ) :
     ∫ ω, x (n + 1) ω ^ 2 ∂P = (1 - η n) ^ 2 * ∫ ω, x n ω ^ 2 ∂P + η n ^ 2 * M ^ 2 ∧
       η n ^ 2 * M ^ 2 ≤ ∫ ω, x (n + 1) ω ^ 2 ∂P := by
   have he : ∫ ω, x (n + 1) ω ^ 2 ∂P = (1 - η n) ^ 2 * ∫ ω, x n ω ^ 2 ∂P + η n ^ 2 * M ^ 2 := by
-    simpa only [Real.norm_eq_abs, sq_abs, mul_one] using
-      integral_norm_succ_sq (μ := 1) (isSGD_rademacher hx₀ hx hstep hξ hξ₁ hind hmean) (by simp)
+    simpa only [sub_zero, Real.norm_eq_abs, sq_abs, mul_one] using
+      integral_norm_succ_sub_sq (μ := 1) (c := 0)
+        (isSGD_rademacher hx₀ hx hstep hξ hξ₁ hind hmean) (by simp)
         (fun n ↦ condExp_noise_sq_rademacher hξ₁ n) hx n
   refine ⟨he, he ▸ le_add_of_nonneg_left (mul_nonneg (sq_nonneg _) ?_)⟩
   exact integral_nonneg fun _ ↦ sq_nonneg _

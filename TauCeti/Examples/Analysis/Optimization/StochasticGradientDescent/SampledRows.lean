@@ -9,8 +9,7 @@ public import TauCeti.Analysis.Optimization.StochasticGradientDescent
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
-import TauCeti.Probability.Independence.CondExp
+import TauCeti.Examples.Analysis.Optimization.StochasticGradientDescent.Basic
 
 /-!
 # Stochastic gradient descent on least squares with sampled rows
@@ -32,9 +31,9 @@ general theory of stochastic gradient descent says about it.
   same direction `v`, the spread is the constant `‖v‖ ^ 2` times the variance of the data
   (`TauCeti.Examples.SampledRows.spread_const`). For the rows `a = (1, 2)`, `b = (0, 0)` on `ℝ` it
   is `9 / 4 * y ^ 2` (`TauCeti.Examples.SampledRows.spread_one_two`), which is unbounded
-  (`TauCeti.Examples.SampledRows.not_bddAbove_spread_one_two`), so the bounded-variance hypothesis
-  of the general theory fails there: the conditional variance of the sampled row gradient grows
-  quadratically with the iterate.
+  (`TauCeti.Examples.SampledRows.not_bddAbove_spread_one_two`), so the uniform variance bound
+  `σ ^ 2` required by `TauCeti.IsSGD` fails there: the conditional variance of the sampled row
+  gradient grows quadratically with the iterate.
 * **Fitting a constant is the running mean.** With every row `a i = 1` on `ℝ` the loss fits a
   constant to the data `b`, its minimizer is the mean `c = (1 / m) * ∑ i, b i` of the data, and
   with the steps `1 / (n + 1)` stochastic gradient descent is the running mean of the sampled data
@@ -49,8 +48,10 @@ All declarations are in the namespace `TauCeti.Examples.SampledRows`.
 ## References
 
 * L. Bottou, F. E. Curtis and J. Nocedal, *Optimization methods for large-scale machine learning*,
-  SIAM Rev. 60 (2018), 223–311, Section 4 (sampling one term of a finite sum, and the bounded
-  variance assumption (4.8)).
+  SIAM Rev. 60 (2018), 223–311, Section 4 (sampling one term of a finite sum). The variance
+  assumption (4.8) there, a bound `M + M_V * ‖∇ F‖ ^ 2`, is weaker than the uniform bound of
+  `TauCeti.IsSGD`, which is its case `M_V = 0`. The rows `a = (1, 2)`, `b = (0, 0)` satisfy (4.8),
+  since their loss has `‖∇ F y‖ ^ 2 = 25 / 4 * y ^ 2`, but not the uniform bound.
 -/
 
 public section
@@ -68,9 +69,21 @@ variable {ι E Ω : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpac
 noncomputable def loss (a : ι → E) (b : ι → ℝ) (y : E) : ℝ :=
   ∑ i, (Fintype.card ι : ℝ)⁻¹ * ((⟪a i, y⟫ - b i) ^ 2 / 2)
 
+omit [CompleteSpace E] in
+/-- The defining formula of the least-squares loss. -/
+theorem loss_def (a : ι → E) (b : ι → ℝ) (y : E) :
+    loss a b y = ∑ i, (Fintype.card ι : ℝ)⁻¹ * ((⟪a i, y⟫ - b i) ^ 2 / 2) :=
+  (rfl)
+
 /-- The gradient `(⟪a i, y⟫ - b i) • a i` of the loss `(⟪a i, y⟫ - b i) ^ 2 / 2` of row `i`. -/
 noncomputable def rowGradient (a : ι → E) (b : ι → ℝ) (i : ι) (y : E) : E :=
   (⟪a i, y⟫ - b i) • a i
+
+omit [Fintype ι] [CompleteSpace E] in
+/-- The defining formula of the row gradient. -/
+theorem rowGradient_def (a : ι → E) (b : ι → ℝ) (i : ι) (y : E) :
+    rowGradient a b i y = (⟪a i, y⟫ - b i) • a i :=
+  (rfl)
 
 /-- The gradient of the least-squares loss is the average of the gradients of its rows. -/
 theorem hasGradientAt_loss (a : ι → E) (b : ι → ℝ) (y : E) :
@@ -84,12 +97,12 @@ theorem hasGradientAt_loss (a : ι → E) (b : ι → ℝ) (y : E) :
       ((h₁.pow 2).div_const 2 |>.const_mul c).congr_deriv (by simp)
     have h := hφ.comp_hasGradientAt (hasGradientAt_inner_const_left (𝕜 := ℝ) (a i) y)
     rw [hasGradientAt_iff_hasFDerivAt] at h
-    rw [rowGradient, smul_smul]
+    rw [rowGradient_def, smul_smul]
     exact h
   rw [hasGradientAt_iff_hasFDerivAt]
   convert HasFDerivAt.sum (u := univ) fun i _ ↦ hrow i using 1
   · ext z
-    simp [loss, c]
+    simp [loss_def, c]
   · simp
 
 /-- The gradient of the least-squares loss is the average of the gradients of its rows. -/
@@ -102,16 +115,27 @@ omit [Fintype ι] [CompleteSpace E] in
 theorem lipschitzWith_rowGradient (a : ι → E) (b : ι → ℝ) (i : ι) :
     LipschitzWith (‖a i‖₊ ^ 2) (rowGradient a b i) := by
   refine LipschitzWith.of_dist_le_mul fun y z ↦ ?_
-  rw [dist_eq_norm, dist_eq_norm, rowGradient, rowGradient, ← sub_smul, norm_smul,
-    sub_sub_sub_cancel_right, ← inner_sub_right, NNReal.coe_pow, coe_nnNorm, sq, mul_assoc,
-    mul_comm]
-  gcongr
-  exact (Real.norm_eq_abs _).trans_le (abs_real_inner_le_norm _ _)
+  calc dist (rowGradient a b i y) (rowGradient a b i z)
+      = |⟪a i, y - z⟫| * ‖a i‖ := by
+        rw [dist_eq_norm, rowGradient_def, rowGradient_def, ← sub_smul, sub_sub_sub_cancel_right,
+          ← inner_sub_right, norm_smul, Real.norm_eq_abs]
+    _ ≤ ‖a i‖ * ‖y - z‖ * ‖a i‖ := by
+        gcongr
+        exact abs_real_inner_le_norm _ _
+    _ = ↑(‖a i‖₊ ^ 2) * dist y z := by
+        rw [dist_eq_norm, NNReal.coe_pow, coe_nnNorm]
+        ring
 
 /-- The spread `(1 / m) * ∑ i, ‖rowGradient a b i y - ∇ (loss a b) y‖ ^ 2` of the row gradients
 around their average: the variance of the gradient of a uniformly sampled row. -/
 noncomputable def spread (a : ι → E) (b : ι → ℝ) (y : E) : ℝ :=
   ∑ i, (Fintype.card ι : ℝ)⁻¹ * ‖rowGradient a b i y - ∇ (loss a b) y‖ ^ 2
+
+/-- The defining formula of the spread of the row gradients. -/
+theorem spread_def (a : ι → E) (b : ι → ℝ) (y : E) :
+    spread a b y =
+      ∑ i, (Fintype.card ι : ℝ)⁻¹ * ‖rowGradient a b i y - ∇ (loss a b) y‖ ^ 2 :=
+  (rfl)
 
 /-- When every row has the same direction `v`, the spread does not depend on the point: it is
 `‖v‖ ^ 2` times the variance `(1 / m) * ∑ i, (b i - c) ^ 2` of the data around their mean
@@ -123,9 +147,9 @@ theorem spread_const [Nonempty ι] (v : E) (b : ι → ℝ) (y : E) :
   have hgrad : ∇ (loss (fun _ ↦ v) b) y =
       (⟪v, y⟫ - ∑ j, (Fintype.card ι : ℝ)⁻¹ * b j) • v := by
     rw [gradient_loss]
-    simp only [rowGradient, smul_smul, ← sum_smul, mul_sub, sum_sub_distrib, sum_const,
+    simp only [rowGradient_def, smul_smul, ← sum_smul, mul_sub, sum_sub_distrib, sum_const,
       card_univ, nsmul_eq_mul, ← mul_assoc, mul_inv_cancel₀ hm, one_mul]
-  simp only [spread, hgrad, rowGradient, ← sub_smul, norm_smul, mul_pow, Real.norm_eq_abs,
+  simp only [spread_def, hgrad, rowGradient_def, ← sub_smul, norm_smul, mul_pow, Real.norm_eq_abs,
     sq_abs, mul_sum]
   refine sum_congr rfl fun i _ ↦ ?_
   ring
@@ -133,7 +157,7 @@ theorem spread_const [Nonempty ι] (v : E) (b : ι → ℝ) (y : E) :
 /-- **Two rows of different lengths.** For the rows `a = (1, 2)` and `b = (0, 0)` on `ℝ`, the
 spread at `y` is `9 / 4 * y ^ 2`. -/
 theorem spread_one_two (y : ℝ) : spread ![(1 : ℝ), 2] 0 y = 9 / 4 * y ^ 2 := by
-  simp only [spread, gradient_loss, rowGradient, Fin.sum_univ_two, Fintype.card_fin,
+  simp only [spread_def, gradient_loss, rowGradient_def, Fin.sum_univ_two, Fintype.card_fin,
     Matrix.cons_val_zero, Matrix.cons_val_one, Pi.zero_apply, sub_zero, RCLike.inner_apply,
     conj_trivial, smul_eq_mul, Real.norm_eq_abs, sq_abs]
   ring
@@ -161,21 +185,8 @@ theorem condExp_norm_rowGradient_sub_sq [IsFiniteMeasure P] {n : ℕ} (hI : Meas
     {y : Ω → E} (hy : StronglyMeasurable[ℱ n] y) (hy₂ : MemLp y 2 P) :
     P[fun ω ↦ ‖rowGradient a b (I n ω) (y ω) - ∇ (loss a b) (y ω)‖ ^ 2 | ℱ n] =ᵐ[P]
       fun ω ↦ spread a b (y ω) := by
-  have hG (i : ι) : MemLp (fun ω ↦ rowGradient a b i (y ω)) 2 P :=
-    (lipschitzWith_rowGradient a b i).comp_memLp_of_isFiniteMeasure hy₂
-  have hcont : Continuous (∇ (loss a b)) := by
-    simp_rw [funext (gradient_loss a b)]
-    exact continuous_finsetSum _ fun i _ ↦
-      (lipschitzWith_rowGradient a b i).continuous.const_smul _
-  have hgrad : MemLp (fun ω ↦ ∇ (loss a b) (y ω)) 2 P := by
-    simp_rw [gradient_loss]
-    exact memLp_finsetSum _ fun i _ ↦ (hG i).const_smul _
-  filter_upwards [Probability.condExp_eval_ae_eq_sum_of_indep (ℱ.le n) hI hind
-    (h := fun i ω ↦ ‖rowGradient a b i (y ω) - ∇ (loss a b) (y ω)‖ ^ 2)
-    (fun i ↦ ((((lipschitzWith_rowGradient a b i).continuous.sub hcont).norm.pow 2
-      ).comp_stronglyMeasurable hy))
-    fun i ↦ ((hG i).sub hgrad).integrable_norm_pow two_ne_zero] with ω hω
-  simp only [hω, hlaw, smul_eq_mul, spread]
+  simpa only [spread_def] using condExp_norm_eval_index_sub_gradient_sq
+    (fun i ↦ lipschitzWith_rowGradient a b i) hI hind hlaw (gradient_loss a b) hy hy₂
 
 /-- **Sampled rows give stochastic gradient descent.** Let the row index `I n` be uniform on the
 rows, revealed at time `n + 1` and independent of the past `ℱ n`, and let the spread of the row
@@ -191,8 +202,7 @@ theorem isSGD [IsFiniteMeasure P] {a : ι → E} {b : ι → ℝ} (hx₀ : Stron
     (hvar : ∀ y, spread a b y ≤ σ ^ 2) :
     IsSGD ℱ P (loss a b) η σ x fun n ω ↦ rowGradient a b (I n ω) (x n ω) :=
   .of_indep_index (fun i ↦ lipschitzWith_rowGradient a b i) hx₀ hx hstep hI hind hlaw
-    (gradient_loss a b) hvar
-
+    (gradient_loss a b) fun y ↦ by simpa only [spread_def] using hvar y
 
 /-! ### Fitting a constant: the running mean -/
 
@@ -201,7 +211,7 @@ omit [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι] in
 `rowGradient a b i y = y - b i`. -/
 theorem rowGradient_one (b : ι → ℝ) (i : ι) (y : ℝ) :
     rowGradient (fun _ ↦ (1 : ℝ)) b i y = y - b i := by
-  simp [rowGradient, RCLike.inner_apply]
+  simp [rowGradient_def, RCLike.inner_apply]
 
 omit [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι] in
 /-- **Stochastic gradient descent computes the running mean.** Fitting a constant to the data `b`
@@ -247,30 +257,18 @@ theorem integral_sub_mean_sq [IsProbabilityMeasure P] [Nonempty ι] {x : ℕ →
   have h : IsSGD ℱ P (loss (fun _ ↦ (1 : ℝ)) b) (fun n ↦ (n + 1 : ℝ)⁻¹) √V x
       fun n ω ↦ rowGradient (fun _ ↦ (1 : ℝ)) b (I n ω) (x n ω) :=
     isSGD hx₀ hx hstep hI hind hlaw fun y ↦ by rw [hspread, Real.sq_sqrt hV]
-  -- One step: `E[(x (k + 1) - c) ^ 2] = (1 - η k) ^ 2 * E[(x k - c) ^ 2] + η k ^ 2 * V`.
+  have hvar (k : ℕ) : P[fun ω ↦ ‖rowGradient (fun _ ↦ (1 : ℝ)) b (I k ω) (x k ω) -
+      ∇ (loss (fun _ ↦ (1 : ℝ)) b) (x k ω)‖ ^ 2 | ℱ k] =ᵐ[P] fun _ ↦ √V ^ 2 := by
+    simpa only [hspread, Real.sq_sqrt hV] using
+      condExp_norm_rowGradient_sub_sq ((hI k).mono (ℱ.le _) le_rfl) (hind k) (hlaw k)
+        (fun _ ↦ (1 : ℝ)) b (h.adapted k) (h.memLp_iterate hx k)
+  -- One step on the quadratic of centre `c`:
+  -- `E[(x (k + 1) - c) ^ 2] = (1 - η k) ^ 2 * E[(x k - c) ^ 2] + η k ^ 2 * V`.
   have hrec (k : ℕ) : ∫ ω, (x (k + 1) ω - c) ^ 2 ∂P =
       (1 - (k + 1 : ℝ)⁻¹) ^ 2 * (∫ ω, (x k ω - c) ^ 2 ∂P) + (k + 1 : ℝ)⁻¹ ^ 2 * V := by
-    have hsplit := h.condExp_norm_sub_smul_oracle_sq k (y := fun ω ↦ x k ω - c)
-      ((h.adapted k).sub stronglyMeasurable_const).aestronglyMeasurable
-      ((h.memLp_iterate hx k).sub (memLp_const c)) (k + 1 : ℝ)⁻¹
-    have hnoise := condExp_norm_rowGradient_sub_sq ((hI k).mono (ℱ.le _) le_rfl) (hind k)
-      (hlaw k) (fun _ ↦ (1 : ℝ)) b (h.adapted k) (h.memLp_iterate hx k)
-    have hae : P[fun ω ↦ ‖(x k ω - c) - (k + 1 : ℝ)⁻¹ •
-        rowGradient (fun _ ↦ (1 : ℝ)) b (I k ω) (x k ω)‖ ^ 2 | ℱ k] =ᵐ[P]
-        fun ω ↦ (1 - (k + 1 : ℝ)⁻¹) ^ 2 * (x k ω - c) ^ 2 + (k + 1 : ℝ)⁻¹ ^ 2 * V := by
-      filter_upwards [hsplit, hnoise] with ω h₁ h₂
-      rw [h₁, h₂, hspread, hgrad, Real.norm_eq_abs, sq_abs, smul_eq_mul]
-      ring
-    have hfun : (fun ω ↦ (x (k + 1) ω - c) ^ 2) = fun ω ↦ ‖(x k ω - c) - (k + 1 : ℝ)⁻¹ •
-        rowGradient (fun _ ↦ (1 : ℝ)) b (I k ω) (x k ω)‖ ^ 2 := by
-      funext ω
-      rw [hstep, Real.norm_eq_abs, sq_abs]
-      ring
-    have hint : Integrable (fun ω ↦ (x k ω - c) ^ 2) P :=
-      ((h.memLp_iterate hx k).sub (memLp_const c)).integrable_sq
-    rw [hfun, ← integral_condExp (ℱ.le k), integral_congr_ae hae,
-      integral_add (hint.const_mul _) (integrable_const _), integral_const_mul, integral_const,
-      probReal_univ, one_smul]
+    simpa only [Real.norm_eq_abs, sq_abs, mul_one, Real.sq_sqrt hV] using
+      StochasticGradientDescent.integral_norm_succ_sub_sq (μ := 1) h (by simpa using hgrad) hvar
+        hx k
   induction n with
   | zero =>
     rw [hrec]

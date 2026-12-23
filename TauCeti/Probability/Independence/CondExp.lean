@@ -47,6 +47,9 @@ module.
   of `f (X, Y)` given `m`.
 * `TauCeti.Probability.integral_comp_prodMk_eq_integral_integral_of_indep`: its expectation,
   with `Y` integrated out first.
+* `TauCeti.Probability.stronglyMeasurable_eval_of_countable`,
+  `TauCeti.Probability.memLp_eval_of_finite`: following the branch `h y` selected by a countable,
+  respectively finite, index `Y` preserves strong measurability, respectively membership in `Lᵖ`.
 * `TauCeti.Probability.condExp_eval_ae_eq_sum_of_indep`: for `Y` with finitely many values, the
   conditional expectation of `h (Y ω) ω`, with each branch `h y` known to `m`, is the average of
   the branches against the law of `Y`.
@@ -75,6 +78,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
+open scoped ENNReal
 
 namespace TauCeti.Probability
 
@@ -132,6 +136,28 @@ theorem integral_comp_prodMk_eq_integral_integral_of_indep (hm : m ≤ mΩ) (hX 
   rw [← integral_condExp hm,
     integral_congr_ae (condExp_comp_prodMk_ae_eq_integral_of_indep hm hX hY hindep hf hint)]
 
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- Following the branch `h y` selected by a measurable countable index `Y` preserves strong
+measurability. -/
+theorem stronglyMeasurable_eval_of_countable [Countable β] [MeasurableSingletonClass β]
+    (hY : Measurable[m] Y) {h : β → Ω → E} (hh : ∀ y, StronglyMeasurable[m] (h y)) :
+    StronglyMeasurable[m] fun ω ↦ h (Y ω) ω := by
+  let : MeasurableSpace Ω := m
+  exact (stronglyMeasurable_uncurry_of_countable hh).comp_measurable (hY.prodMk measurable_id)
+
+omit [NormedSpace ℝ E] [CompleteSpace E] [IsFiniteMeasure μ] in
+/-- Following the branch `h y` selected by a measurable finite index `Y` preserves membership in
+`Lᵖ`. -/
+theorem memLp_eval_of_finite [Finite β] [MeasurableSingletonClass β] (hY : Measurable Y)
+    {h : β → Ω → E} {p : ℝ≥0∞} (hh : ∀ y, MemLp (h y) p μ) :
+    MemLp (fun ω ↦ h (Y ω) ω) p μ := by
+  classical
+  have := Fintype.ofFinite β
+  have hsum := memLp_finsetSum Finset.univ fun y _ ↦
+    (hh y).indicator (hY (measurableSet_singleton y)).nullMeasurableSet
+  refine hsum.ae_eq (.of_forall fun ω ↦ ?_)
+  simp [Set.indicator_apply]
+
 /-- **Evaluating at an independent finite index.** Let `Y` take finitely many values and be
 independent of `m`, and let each `h y` be integrable and `m`-measurable. Given `m`, the function
 `ω ↦ h (Y ω) ω`, which follows the branch `h y` selected by `Y`, has conditional expectation the
@@ -141,16 +167,13 @@ theorem condExp_eval_ae_eq_sum_of_indep [Fintype β] [MeasurableSingletonClass �
     (hh : ∀ y, StronglyMeasurable[m] (h y)) (hint : ∀ y, Integrable (h y) μ) :
     μ[fun ω ↦ h (Y ω) ω | m] =ᵐ[μ] fun ω ↦ ∑ y, μ.real (Y ⁻¹' {y}) • h y ω := by
   have hf : StronglyMeasurable[m.prod mβ] fun p : Ω × β ↦ h p.2 p.1 :=
-    (@stronglyMeasurable_uncurry_of_countable Ω E β _ _ _ m _ h hh).comp_measurable measurable_swap
+    stronglyMeasurable_eval_of_countable (m := m.prod mβ) (h := fun y p ↦ h y p.1) measurable_snd
+      fun y ↦ (hh y).comp_measurable measurable_fst
   have hint' : Integrable (fun ω ↦ h (Y ω) ω) μ :=
-    (integrable_finsetSum Finset.univ fun y _ ↦ (hint y).norm).mono'
-      (hf.comp_measurable ((measurable_id'' hm).prodMk hY)).aestronglyMeasurable
-      (.of_forall fun ω ↦ by
-        simpa only [Finset.sum_apply, norm_norm] using Finset.single_le_sum
-          (fun y _ ↦ norm_nonneg (h y ω)) (Finset.mem_univ (Y ω)))
+    memLp_one_iff_integrable.1 (memLp_eval_of_finite hY fun y ↦ memLp_one_iff_integrable.2 (hint y))
   filter_upwards [condExp_comp_prodMk_ae_eq_integral_of_indep (mα := m) (X := id) hm
     measurable_id hY hindep hf hint'] with ω hω
-  rw [show (fun ω ↦ h (Y ω) (id ω)) = fun ω ↦ h (Y ω) ω from rfl] at hω
+  simp only [id_eq] at hω
   rw [hω, integral_fintype .of_finite]
   simp [map_measureReal_apply hY (measurableSet_singleton _)]
 
