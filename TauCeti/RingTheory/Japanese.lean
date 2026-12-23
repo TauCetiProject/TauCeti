@@ -614,7 +614,8 @@ private theorem integralPowColon_one_eq_top {f : R} (hf : algebraMap R K f = 0) 
 /-- **The local step.** If the integral closure of `R_𝔭` in `K` is finite, then some ideal
 `integralPowColon f n` is not contained in `𝔭`, provided every element of `K` integral over `R`
 lies in some `integralPow f n`. -/
-private theorem exists_not_integralPowColon_le [IsNoetherianRing R] {f : R} (p : Ideal R) [p.IsPrime]
+private theorem exists_not_integralPowColon_le [IsNoetherianRing R] {f : R}
+    (p : Ideal R) [p.IsPrime]
     [Algebra (Localization.AtPrime p) K] [IsScalarTower R (Localization.AtPrime p) K]
     [Module.Finite (Localization.AtPrime p) (integralClosure (Localization.AtPrime p) K)]
     (hfK : ∀ x : K, IsIntegral R x → ∃ n, x ∈ integralPow f n) :
