@@ -141,8 +141,7 @@ private theorem mpullback_zeroSection_neg_liouvilleForm :
       (-liouvilleForm I M).val = mextDeriv (RoughForm.ofFunction I (0 : M → ℝ)) := by
   rw [NegMemClass.coe_neg, map_neg, mextDeriv_ofFunction_zero, neg_eq_zero]
   ext x v
-  rw [mpullback_apply, liouvilleForm_apply]
-  rfl
+  simp only [mpullback_apply, liouvilleForm_apply, zeroSection_snd, Pi.zero_apply, zero_apply]
 
 /-- The time-independent Hamiltonian `g ∘ π` of a `C²` function `g` on `M` is `C¹` in time and
 space. -/
