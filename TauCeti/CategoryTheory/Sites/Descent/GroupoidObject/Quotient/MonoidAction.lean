@@ -498,9 +498,7 @@ def smulUnitIso : smul.obj α c ((Obj.toObjFunctor.{w} J (toPseudofunctor G) U).
     (fun T i a T' g ↦ map_e_map g a _)
     (fun T i i' (a a' : T ⟶ U) (h : a ≫ 𝟙 U = a' ≫ 𝟙 U) ↦ by
       obtain rfl : a = a' := by simpa using h
-      exact G.c_eq_right_of_eq_e
-        (transition_self
-          (smul.obj α c ((Obj.toObjFunctor.{w} J (toPseudofunctor G) U).obj x)) a h) _))
+      simp only [transition_self, e_c']))
 
 /-- The arrows of `smulUnitIso` are identity arrows. -/
 @[simp]

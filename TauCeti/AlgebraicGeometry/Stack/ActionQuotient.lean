@@ -79,13 +79,6 @@ abbrev toFiber {T : Over S} (t : T ⟶ C) : (addActionQuotient E C).obj (.mk (op
     (GroupoidObject.toPseudofunctor (actionGroupoid E C)) T).obj
       (⟨t⟩ : GroupoidObject.Fiber (actionGroupoid E C) (op T))
 
-variable {E C} in
-/-- The projection `C ⟶ [C/E]` sends a point `t` of `C` to `toFiber t`. -/
-@[simp]
-lemma π_app_obj {T : Over S} (t : T ⟶ C) :
-    ((π E C).app (.mk (op T))).toFunctor.obj ((ofPresheaf.objEquiv (op T)).symm t) = toFiber t :=
-  TauCeti.Stack.quotient.π_app_obj _ _ _
-
 variable {E C} {E' C' : Over S} [AddGrpObj E'] [AddModObj E' C']
 
 /-- The morphism `[C/E] ⟶ [C'/E']` induced by a homomorphism `τ : E ⟶ E'` and a morphism

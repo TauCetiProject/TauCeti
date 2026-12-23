@@ -499,8 +499,7 @@ def homToUnit : A ⟶ (Obj.toObjFunctor.{w} J (toPseudofunctor.{w'} G) U).obj x 
       exact (t_r a).trans (congrArg (G.X.map (a ≫ A.f i).op) (sec_toObjFunctor_obj x j).symm))
     (fun _ _ _ a _ _ _ g ↦ map_r a g)
     (fun T i i' j j' a a' (b b' : T ⟶ U) _ _ ha hb ↦ by
-      exact (comm a a' ha).trans
-        (G.c_eq_left_of_eq_e (transition_toObjFunctor_obj x b b' hb) _).symm)
+      exact (comm a a' ha).trans (by simp only [transition_toObjFunctor_obj, c_e']))
 
 /-- The arrows of `homToUnit` are the given ones. -/
 @[simp]

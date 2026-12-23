@@ -104,7 +104,8 @@ abbrev vertexObj (T : Over X) : (coneQuotient F A).obj (.mk (op T)) :=
 lemma vertex_app_obj (T : Over X) :
     ((vertex F A).app (.mk (op T))).toFunctor.obj ((ofPresheaf.objEquiv (op T)).symm (toUnit T)) =
       vertexObj F A T :=
-  Over.addActionQuotient.π_app_obj (toUnit T ≫ gradedRelativeSpecVertex A)
+  Stack.quotient.π_app_obj (Scheme.fppfTopology.over X) (actionGroupoid 𝕍(F) 𝐒(A))
+    (toUnit T ≫ gradedRelativeSpecVertex A)
 
 end Vertex
 
@@ -152,6 +153,15 @@ def lineActionVertexIso {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X)
     ((lineAction F A).smul (U := T) a).obj (vertexObj F A T) ≅ vertexObj F A T :=
   lineActionπIso F A a _ ≪≫
     eqToIso (congrArg toFiber (smul_toUnit_comp_gradedRelativeSpecVertex A a))
+
+/-- The forward morphism of `lineActionVertexIso` is that of `lineActionπIso` at the vertex,
+followed by the identification of `a • t` with `t` for the point `t` of `C` at the vertex. -/
+@[simp]
+lemma lineActionVertexIso_hom {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) :
+    (lineActionVertexIso F A a).hom =
+      (lineActionπIso F A a (toUnit T ≫ gradedRelativeSpecVertex A)).hom ≫
+        eqToHom (congrArg toFiber (smul_toUnit_comp_gradedRelativeSpecVertex A a)) :=
+  (rfl)
 
 -- In both contraction conditions, `change` unfolds sections of representable presheaves to
 -- morphisms.
