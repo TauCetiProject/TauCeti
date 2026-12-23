@@ -182,6 +182,7 @@ theorem orientedJacobianAlong_comp {E'' H'' P : Type*} [NormedAddCommGroup E''] 
 end Pointwise
 
 /-- Along a self-map of an oriented Euclidean space `V` the Jacobian is the determinant. -/
+@[simp low]
 theorem orientedJacobianAlong_model {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     [FiniteDimensional ℝ V] (o : _root_.Orientation ℝ V (Fin n))
     (hn : Fintype.card (Fin n) = finrank ℝ V) {f : V → V}
