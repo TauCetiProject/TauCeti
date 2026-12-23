@@ -66,4 +66,22 @@ theorem functionFieldEquiv_translation (s : ℂ) (f : L.weierstrassCurve.toAffin
   rw [AlgEquiv.symm_apply_apply, ← valuation_pointEquivDegreeOnePlace_weierstrassPoint,
     ← valuation_pointEquivDegreeOnePlace_weierstrassPoint, hv]
 
+open Filter Topology in
+/-- An analytic translation multiplier is the quotient of the translated rational
+function by the original one in the function field. -/
+theorem translation_div_eq_of_add {f : ℂ → ℂ} (hf : L.IsEllipticFunction f)
+    {g : L.weierstrassCurve.toAffine.FunctionFieldˣ}
+    (hg : L.functionFieldEquiv g = hf.toMeromorphicFunction) {s u : ℂ}
+    (hu : ∀ᶠ z in codiscrete ℂ, f (z + s) = u * f z) :
+    translation L.weierstrassCurve.toAffine
+      (Point.equivBaseChangeSelf _ (L.weierstrassPoint s)) g / g =
+        algebraMap ℂ L.weierstrassCurve.toAffine.FunctionField u := by
+  rw [div_eq_iff g.ne_zero]
+  apply L.functionFieldEquiv.injective
+  rw [functionFieldEquiv_translation, map_mul, AlgEquiv.commutes, hg,
+    IsEllipticFunction.translateAlgEquiv_toMeromorphicFunction,
+    ← IsEllipticFunction.toMeromorphicFunction_const,
+    ← IsEllipticFunction.toMeromorphicFunction_mul]
+  exact IsEllipticFunction.toMeromorphicFunction_congr _ _ hu
+
 end PeriodPair

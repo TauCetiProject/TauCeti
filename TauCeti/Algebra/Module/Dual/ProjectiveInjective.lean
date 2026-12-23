@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.Injective.Dual
 import TauCeti.Algebra.Module.Injective.DivisionRing
 import TauCeti.Algebra.Module.Injective.SelfInjective
 import TauCeti.Algebra.Module.Opposite
+import TauCeti.Logic.Small.Opposite
 public import TauCeti.LinearAlgebra.Dual.RightAction
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.RingTheory.Finiteness.Small
@@ -111,7 +112,7 @@ theorem moduleInjective_of_dual_projective [Small.{t} k] [Module.Injective k E]
 
 /-- The transposed free presentation of `Q` embeds `N` into `Hom_k(A, E)ⁿ`; a splitting of this
 embedding, which exists since `N` is injective, makes `Q` a direct summand of `Aⁿ`. -/
-private theorem projective_of_injective_transpose [Small.{w} Aᵐᵒᵖ]
+private theorem projective_of_injective_transpose [Small.{w} A]
     [Module.Injective Aᵐᵒᵖ N] [Module Aᵐᵒᵖ (A →ₗ[k] E)]
     (hsmul : ∀ (c : Aᵐᵒᵖ) (ψ : A →ₗ[k] E) (x : A), (c • ψ) x = ψ (c.unop * x))
     (e : Q ≃ₗ[k] (N →ₗ[k] E))
@@ -179,7 +180,7 @@ private theorem projective_of_injective_transpose [Small.{w} Aᵐᵒᵖ]
 finitely generated left module `Q` identified with `Hom_k(N, E)` is projective, with the action
 given by precomposition. -/
 theorem moduleProjective_of_dual_injective_of_bijective [Module.Finite A Q]
-    [Small.{w} Aᵐᵒᵖ] [Module.Injective Aᵐᵒᵖ N] (e : Q ≃ₗ[k] (N →ₗ[k] E))
+    [Small.{w} A] [Module.Injective Aᵐᵒᵖ N] (e : Q ≃ₗ[k] (N →ₗ[k] E))
     (he : ∀ (a : A) (q : Q) (x : N), e (a • q) x = e q (MulOpposite.op a • x))
     (hA : Function.Bijective (LinearMap.applyₗ : A →ₗ[k] (A →ₗ[k] E) →ₗ[k] E))
     (hN : Function.Injective (LinearMap.applyₗ : N →ₗ[k] (N →ₗ[k] E) →ₗ[k] E)) :
@@ -215,7 +216,6 @@ theorem moduleInjective_iff_projective_of_dual_of_bijective [Small.{t} k] [Modul
     Module.Injective.of_ringEquiv (RingEquiv.opOp A) (opOpSemilinearEquiv (A := A))
   -- Record the transported action explicitly before reversing the evaluation pairing.
   have hsmul (a : Aᵐᵒᵖ) (q : Q) : MulOpposite.op a • q = a.unop • q := (rfl)
-  let : Small.{z} Aᵐᵒᵖᵐᵒᵖ := small_of_injective (RingEquiv.opOp A).symm.injective
   have := e.isScalarTower_of_linearMap he
   have : IsScalarTower k Aᵐᵒᵖᵐᵒᵖ Q := isScalarTower_opOpModule
   -- Reversing the pairing identifies `N` with `Hom_k(Q, E)`.
@@ -246,7 +246,6 @@ theorem moduleProjective_of_dual_injective [FiniteDimensional k A] [FiniteDimens
   obtain ⟨x, hx⟩ := exists_ne (0 : N)
   have : Small.{w} k := small_of_injective (f := fun c : k ↦ c • x) (smul_left_injective k hx)
   have : Small.{w} A := Module.Finite.small k A
-  have : Small.{w} Aᵐᵒᵖ := small_of_injective (f := MulOpposite.unop) MulOpposite.unop_injective
   have : FiniteDimensional k Q := LinearEquiv.finiteDimensional e.symm
   have := e.isScalarTower_of_linearMap he
   have : Module.Finite A Q := Module.Finite.of_restrictScalars_finite k A Q

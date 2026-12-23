@@ -106,6 +106,16 @@ theorem measurable_of_eq_sum_haarStep
   rw [funext hk]
   fun_prop
 
+/-- A combination of Haar steps of depth `d` is bounded pointwise by the sum of the
+norms of its coefficients. -/
+theorem norm_le_of_eq_sum_haarStep
+    (hk : ∀ u, k u = ∑ i ∈ Finset.range (2 ^ d), c i * haarStep (2 ^ d * u - i)) (u : ℝ) :
+    ‖k u‖ ≤ ∑ i ∈ Finset.range (2 ^ d), ‖c i‖ := by
+  rw [hk]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  rw [norm_mul, haarStep_apply]
+  split_ifs <;> simp
+
 end Depth
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

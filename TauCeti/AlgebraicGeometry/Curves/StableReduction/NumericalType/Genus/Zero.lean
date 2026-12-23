@@ -116,7 +116,7 @@ theorem arithmeticGenus_eq_zero_iff_of_card_eq_one (h : Fintype.card T.Component
     have hprod : (T.multiplicity i : ℕ) * T.weight i = 1 := by exact_mod_cast hprodInt
     have hm1 : 1 ≤ (T.multiplicity i : ℕ) := (T.multiplicity i).pos
     have hw1 : 1 ≤ (T.weight i : ℕ) := (T.weight i).pos
-    obtain ⟨hm, hw⟩ := (mul_eq_one_iff_of_one_le hm1 hw1).mp hprod
+    obtain ⟨hm, hw⟩ := (mul_eq_one_iff_of_one_le_left hm1 hw1).mp hprod
     exact ⟨PNat.eq hm, PNat.eq hw, hg⟩
   · rintro ⟨hm, hw, hg⟩
     have hm' : (T.multiplicity i : ℤ) = 1 := by exact_mod_cast congrArg PNat.val hm

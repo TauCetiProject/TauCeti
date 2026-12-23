@@ -42,6 +42,7 @@ finite basis it is identified with its dual (`Module.Basis.toDualEquiv`), and ot
 
 * `Module.Basis.oppositeDualEquiv`: a basis indexed by `ι` identifies the dual, as a module over
   the opposite semiring, with `ι → Rᵐᵒᵖ`.
+* `Module.Basis.dualBasisInt`: a finite integral basis of `N` induces a dual basis of `N →+ ℤ`.
 
 ## Main results
 
@@ -181,3 +182,34 @@ theorem natCard_dual (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R 
   Nat.card_congr (Module.Free.chooseBasis R M).toDualEquiv.toEquiv.symm
 
 end TauCeti.Module
+
+namespace Module.Basis
+
+variable {N : Type*} [AddCommGroup N]
+
+/-- The basis of integer-valued additive characters dual to a lattice basis. -/
+noncomputable def dualBasisInt {ι : Type*} [Finite ι] [DecidableEq ι]
+    (b : Module.Basis ι ℤ N) : Module.Basis ι ℤ (N →+ ℤ) :=
+  b.dualBasis.map (addMonoidHomLequivInt ℤ).symm
+
+@[simp]
+theorem dualBasisInt_apply {ι : Type*} [Finite ι] [DecidableEq ι]
+    (b : Module.Basis ι ℤ N) (k : ι) :
+    dualBasisInt b k = (b.coord k).toAddMonoidHom := by
+  ext m
+  simp only [dualBasisInt, Module.Basis.map_apply, addMonoidHomLequivInt_symm_apply,
+    LinearMap.toAddMonoidHom_coe, Module.Basis.dualBasis_apply, Module.Basis.coord_apply]
+
+/-- The coordinate of an integral character in the dual basis is its value on the primal basis. -/
+@[simp] theorem dualBasisInt_repr_apply {ι : Type*} [Finite ι] [DecidableEq ι]
+    (b : Module.Basis ι ℤ N) (m : N →+ ℤ) (i : ι) :
+    b.dualBasisInt.repr m i = m (b i) := by
+  simp [dualBasisInt]
+
+theorem dualBasisInt_reindex_coord {ι κ : Type*} [Finite κ] [DecidableEq κ]
+    (b : Module.Basis ι ℤ N) (e : ι ≃ κ) (k : κ) :
+    dualBasisInt (b.reindex e) k = (b.coord (e.symm k)).toAddMonoidHom := by classical
+  ext m; simp only [dualBasisInt_apply, LinearMap.toAddMonoidHom_coe]
+  rw [Module.Basis.coord_apply, Module.Basis.coord_apply, Module.Basis.repr_reindex_apply]
+
+end Module.Basis

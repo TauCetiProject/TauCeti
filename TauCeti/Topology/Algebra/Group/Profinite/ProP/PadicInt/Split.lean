@@ -103,7 +103,7 @@ theorem exists_continuousMulEquiv_prod_pi_padicInt_of_quotient {T : Subgroup A}
     ∃ g : A ≃ₜ* T × Multiplicative (X → ℤ_[p]),
       (∀ t : T, g t = (t, 1)) ∧ ∀ a, (g a).2 = e a := by
   let f : A →ₜ* Multiplicative (X → ℤ_[p]) :=
-    e.toContinuousMonoidHom.comp ⟨QuotientGroup.mk' T, QuotientGroup.continuous_mk⟩
+    e.toContinuousMonoidHom.comp (QuotientTopGroup.mk T)
   have hf (a : A) : f a = e a := rfl
   have hfT (a : A) : f a = 1 ↔ a ∈ T := by
     rw [hf, map_eq_one_iff e e.injective, QuotientGroup.eq_one_iff]
