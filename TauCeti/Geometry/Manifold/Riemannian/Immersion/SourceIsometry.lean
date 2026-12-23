@@ -8,6 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.MeanCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
@@ -26,18 +29,22 @@ is moreover a local Riemannian isometry, the shape operators are conjugate,
 
 The case of the inclusion `U → M` of an open subset says that the second fundamental form and,
 with the restricted metric, the mean curvature vector are local: restricting `f` to `U` does not
-change them.
+change them. This holds for every map `f`, as `B` is zero by convention where `f` is not `C²`.
 
 ## Main results
 
 * `TauCeti.immersionSecondFundamentalFormAt_comp`:
   `B^{f ∘ ψ}_{x'}(v, w) = B^f_{ψ x'}(dψ v, dψ w)`.
+* `IsLocalDiffeomorphAt.immersionSecondFundamentalFormAt_comp`: the same for a local diffeomorphism
+  `ψ` and an arbitrary map `f`.
 * `TauCeti.IsLocalRiemannianIsometry.immersionSecondFundamentalFormAt_comp`: the same for a local
   Riemannian isometry `ψ`.
 * `TauCeti.IsLocalRiemannianIsometry.mfderiv_immersionShapeOperatorAt_comp`:
   `dψ (S^{f ∘ ψ}_ν v) = S^f_ν (dψ v)`.
 * `TauCeti.IsLocalRiemannianIsometry.immersionMeanCurvatureVector_comp`:
   `H^{f ∘ ψ}(x') = H^f(ψ x')`.
+* `TauCeti.IsLocalRiemannianIsometry.immersionMeanCurvatureVector_comp_of_isLocalDiffeomorphAt`: the
+  same for an arbitrary map `f`, when `ψ` is a local diffeomorphism at `x'`.
 * `TauCeti.immersionSecondFundamentalFormAt_comp_subtypeVal`,
   `TauCeti.immersionMeanCurvatureVector_comp_subtypeVal`: restriction to an open subset preserves
   `B` and `H`.
@@ -120,6 +127,21 @@ theorem immersionSecondFundamentalFormAt_comp (hf : ContMDiffAt I J 2 f (ψ x'))
   have hN := orthogonalNormalSpace_comp hf1 (hψ.mdifferentiableAt (by norm_num)) hψx.bijective.2
   simp only [hL, hR, hN]
 
+/-- The second fundamental form under precomposition with a local diffeomorphism `ψ`, for an
+arbitrary map `f`: where `f` is not `C²`, neither is `f ∘ ψ`, and both forms are zero. -/
+theorem _root_.IsLocalDiffeomorphAt.immersionSecondFundamentalFormAt_comp
+    (hψ : IsLocalDiffeomorphAt I' I 2 ψ x') (v w : TangentSpace I' x') :
+    immersionSecondFundamentalFormAt cov (f ∘ ψ) x' v w =
+      immersionSecondFundamentalFormAt cov f (ψ x') (mfderiv I' I ψ x' v)
+        (mfderiv I' I ψ x' w) := by
+  by_cases hf : ContMDiffAt I J 2 f (ψ x')
+  · exact TauCeti.immersionSecondFundamentalFormAt_comp hf hψ.contMDiffAt
+      (hψ.eventually.mono fun _ hy ↦ hy.isInvertible_mfderiv two_ne_zero) v w
+  · rw [immersionSecondFundamentalFormAt_of_not_contMDiffAt hf,
+      immersionSecondFundamentalFormAt_of_not_contMDiffAt (f := f ∘ ψ)
+        ((hψ.contMDiffAt_comp_iff le_rfl).not.2 hf)]
+    rfl
+
 /-! ### Restriction of the second fundamental form to an open subset -/
 
 /-- **The second fundamental form is local**: restricting `f` to an open subset `U` does not
@@ -128,16 +150,8 @@ theorem immersionSecondFundamentalFormAt_comp_subtypeVal (U : TopologicalSpace.O
     (v w : TangentSpace I x) :
     immersionSecondFundamentalFormAt cov (f ∘ Subtype.val) x v w =
       immersionSecondFundamentalFormAt (I := I) cov f (x : M) v w := by
-  by_cases hf : ContMDiffAt I J 2 f (x : M)
-  swap
-  · -- Restriction preserves the `C²` locus, outside which both forms are zero.
-    rw [immersionSecondFundamentalFormAt_of_not_contMDiffAt hf,
-      immersionSecondFundamentalFormAt_of_not_contMDiffAt (f := f ∘ Subtype.val)
-        (contMDiffAt_subtype_iff.not.2 hf)]
-    rfl
-  have h := immersionSecondFundamentalFormAt_comp (cov := cov) hf
-    contMDiff_subtypeVal.contMDiffAt (Filter.Eventually.of_forall fun y ↦
-      ⟨tangentSpaceOpenEquiv (I := I) y, (mfderiv_subtype_val y).symm⟩) v w
+  have h := IsLocalDiffeomorphAt.immersionSecondFundamentalFormAt_comp (cov := cov) (f := f)
+    (isLocalDiffeomorph_subtype_val (I := I) (n := 2) x) v w
   simpa only [mfderiv_subtype_val_apply] using h
 
 /-! ### Precomposition with a local diffeomorphism or local isometry of the source -/
@@ -181,10 +195,12 @@ theorem mfderiv_immersionShapeOperatorAt_comp (hψ : IsLocalRiemannianIsometry I
   rw [hψ.inner_mfderiv, inner_immersionShapeOperatorAt, inner_immersionShapeOperatorAt,
     hψ.immersionSecondFundamentalFormAt_comp hf]
 
-/-- **The mean curvature vector under precomposition with a local isometry of the source**:
-`H^{f ∘ ψ}(x') = H^f(ψ x')`. -/
-theorem immersionMeanCurvatureVector_comp (hψ : IsLocalRiemannianIsometry I' I ψ)
-    (hf : ContMDiffAt I J 2 f (ψ x')) :
+/-- If the second fundamental form of `f ∘ ψ` at `x'` is that of `f` at `ψ x'` read through the
+differential of the local isometry `ψ`, then the mean curvature vectors agree. -/
+private theorem immersionMeanCurvatureVector_comp_of_forall (hψ : IsLocalRiemannianIsometry I' I ψ)
+    (hB : ∀ v w : TangentSpace I' x', immersionSecondFundamentalFormAt cov (f ∘ ψ) x' v w =
+      immersionSecondFundamentalFormAt cov f (ψ x') (mfderiv I' I ψ x' v)
+        (mfderiv I' I ψ x' w)) :
     immersionMeanCurvatureVector (I := I') cov (f ∘ ψ) x' =
       immersionMeanCurvatureVector (I := I) cov f (ψ x') := by
   obtain ⟨e, he⟩ := hψ.exists_linearIsometryEquiv_eq_mfderiv x'
@@ -193,7 +209,23 @@ theorem immersionMeanCurvatureVector_comp (hψ : IsLocalRiemannianIsometry I' I 
   rw [immersionMeanCurvatureVector_eq_sum b, immersionMeanCurvatureVector_eq_sum (b.map e), hdim]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [hψ.immersionSecondFundamentalFormAt_comp hf, OrthonormalBasis.map_apply, he]
+  rw [hB, OrthonormalBasis.map_apply, he]
+
+/-- **The mean curvature vector under precomposition with a local isometry of the source**:
+`H^{f ∘ ψ}(x') = H^f(ψ x')`. -/
+theorem immersionMeanCurvatureVector_comp (hψ : IsLocalRiemannianIsometry I' I ψ)
+    (hf : ContMDiffAt I J 2 f (ψ x')) :
+    immersionMeanCurvatureVector (I := I') cov (f ∘ ψ) x' =
+      immersionMeanCurvatureVector (I := I) cov f (ψ x') :=
+  hψ.immersionMeanCurvatureVector_comp_of_forall (hψ.immersionSecondFundamentalFormAt_comp hf)
+
+/-- The mean curvature vector under precomposition with a local isometry `ψ` of the source that is
+a local diffeomorphism at `x'`, for an arbitrary map `f`: `H^{f ∘ ψ}(x') = H^f(ψ x')`. -/
+theorem immersionMeanCurvatureVector_comp_of_isLocalDiffeomorphAt
+    (hψ : IsLocalRiemannianIsometry I' I ψ) (hψ' : IsLocalDiffeomorphAt I' I 2 ψ x') :
+    immersionMeanCurvatureVector (I := I') cov (f ∘ ψ) x' =
+      immersionMeanCurvatureVector (I := I) cov f (ψ x') :=
+  hψ.immersionMeanCurvatureVector_comp_of_forall hψ'.immersionSecondFundamentalFormAt_comp
 
 end IsLocalRiemannianIsometry
 
@@ -207,14 +239,9 @@ open scoped TauCeti
 restricted metric, does not change it. -/
 theorem immersionMeanCurvatureVector_comp_subtypeVal (U : TopologicalSpace.Opens M) (x : U) :
     immersionMeanCurvatureVector (I := I) cov (f ∘ Subtype.val) x =
-      immersionMeanCurvatureVector (I := I) cov f (x : M) := by
-  by_cases hf : ContMDiffAt I J 2 f (x : M)
-  · exact (IsLocalRiemannianIsometry.subtype_val (I := I) U).immersionMeanCurvatureVector_comp hf
-  · rw [immersionMeanCurvatureVector_eq_zero_of_immersionSecondFundamentalFormAt_eq_zero
-        (immersionSecondFundamentalFormAt_of_not_contMDiffAt hf),
-      immersionMeanCurvatureVector_eq_zero_of_immersionSecondFundamentalFormAt_eq_zero
-        (immersionSecondFundamentalFormAt_of_not_contMDiffAt (f := f ∘ Subtype.val)
-          (contMDiffAt_subtype_iff.not.2 hf))]
+      immersionMeanCurvatureVector (I := I) cov f (x : M) :=
+  (IsLocalRiemannianIsometry.subtype_val (I := I)
+    U).immersionMeanCurvatureVector_comp_of_isLocalDiffeomorphAt (isLocalDiffeomorph_subtype_val x)
 
 end Restriction
 
