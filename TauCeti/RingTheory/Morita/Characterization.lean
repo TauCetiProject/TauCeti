@@ -84,19 +84,15 @@ theorem isMoritaEquivalent_tfae (R : Type*) [CommRing R] (A : Type u) [Ring A] [
              ∀ (b : Bᵐᵒᵖ) z, e₂ (b • z) = b • e₂ z)] := by
   tfae_have 1 ↔ 2 :=
     (exists_linear_finiteProjectiveModules_equivalence_iff_isMoritaEquivalent A R B).symm
-  tfae_have 1 → 3 := fun h ↦ by
-    -- The image of the regular `B`-module under an equivalence `mod B ≌ mod A`.
-    obtain ⟨⟨m⟩⟩ := h.symm R
-    let e := m.eqv.finiteModulesEquivalence
-    have := e.moduleProjective_functor_obj_regular
-    have := e.isGenerator_functor_obj_regular
-    exact ⟨(e.functor.obj (FGModuleCat.of B B)).obj, inferInstance, inferInstance,
-      ModuleCat.isSeparator_of_isGenerator _, ⟨e.algEquivMulOppositeModuleEndRegular R⟩⟩
-  tfae_have 3 → 4 := fun ⟨P, _, _, hP, ⟨f⟩⟩ ↦ by
-    have := ModuleCat.isGenerator_of_isSeparator hP
-    obtain ⟨n, e, he, hfull, ⟨g⟩⟩ :=
-      exists_isIdempotentElem_matrix_full_corner_algEquiv R (A := A) P
-    exact ⟨n, e, he, hfull, ⟨f.trans g.symm⟩⟩
+  tfae_have 1 ↔ 3 := by
+    rw [isMoritaEquivalent_iff_exists_progenerator R A B]
+    refine ⟨fun ⟨P, _, _, _, _, _, _, _, hf⟩ ↦ ?_, fun ⟨P, _, _, hP, hf⟩ ↦ ?_⟩
+    · -- The `R`-action on the progenerator is the one `ModuleCat A` induces from `A`.
+      obtain rfl : ‹Module R P› = Module.compHom P (algebraMap R A) :=
+        Module.ext' _ _ fun r x ↦ (algebraMap_smul A r x).symm
+      exact ⟨.of A P, ‹_›, ‹_›, ModuleCat.isSeparator_of_isGenerator _, hf⟩
+    · exact ⟨P, inferInstance, inferInstance, inferInstance, inferInstance, ‹_›, ‹_›,
+        ModuleCat.isGenerator_of_isSeparator hP, hf⟩
   tfae_have 4 ↔ 1 := (isMoritaEquivalent_iff_exists_matrix_corner R A B).symm
   tfae_have 1 ↔ 5 := isMoritaEquivalent_iff_exists_invertible_bimodule R A B
   tfae_finish
