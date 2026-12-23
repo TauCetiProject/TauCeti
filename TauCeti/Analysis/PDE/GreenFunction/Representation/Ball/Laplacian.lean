@@ -274,23 +274,12 @@ private theorem setIntegral_ballGreenKernel_mul_laplacian_comp_add_smul
     {c : EuclideanSpace ℝ (Fin n)} {R : ℝ} (hR : 0 < R) (x : EuclideanSpace ℝ (Fin n)) :
     ∫ ζ in ball 0 1, ballGreenKernel n (R⁻¹ • (x - c)) ζ * Δ (fun ζ ↦ v (c + R • ζ)) ζ =
       ∫ y in ball c R, rescaledBallGreenKernel n c R x y * Δ v y := by
-  have hΔ : Δ (fun ζ ↦ v (c + R • ζ)) = fun ζ ↦ R ^ 2 * Δ v (c + R • ζ) := by
-    have h := laplacian_comp_smul_right R (fun y ↦ v (y + c))
-    simp only [laplacian_comp_add_right v c, smul_eq_mul] at h
-    simpa only [add_comm c] using h
-  -- Substitute `y = c + R • ζ`.
-  have hsub := Measure.setIntegral_ball_comp_add_smul volume
-    (fun y ↦ rescaledBallGreenKernel n c R x y * Δ v y) c hR
-  rw [finrank_euclideanSpace_fin, smul_eq_mul,
-    eq_inv_mul_iff_mul_eq₀ (pow_ne_zero n hR.ne')] at hsub
-  rw [← hsub, hΔ, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_ball fun ζ _ ↦ ?_
-  rw [rescaledBallGreenKernel_eq_rpow_mul_ballGreenKernel c hR, add_sub_cancel_left,
-    inv_smul_smul₀ hR.ne']
-  have hpow : R ^ n * R ^ (2 - (n : ℝ)) = R ^ 2 := by
-    rw [← Real.rpow_natCast, ← Real.rpow_add hR, add_sub_cancel, Real.rpow_two]
-  rw [← hpow]
-  ring
+  -- The Laplacian of `ζ ↦ v (c + R • ζ)` is `R² Δv(c + R • ζ)`: scaling, then translation.
+  have hΔ := laplacian_comp_smul_right R (fun y ↦ v (y + c))
+  rw [laplacian_comp_add_right v c] at hΔ
+  simp only [add_comm _ c] at hΔ
+  simp only [hΔ, setIntegral_rescaledBallGreenKernel_mul_eq hR.le, smul_eq_mul,
+    mul_left_comm _ (R ^ 2), integral_const_mul]
 
 /-- **Green's representation formula on a ball `B(c, R)`.** Let `n = 1` or `n ≥ 3`, let `v` be
 `C²` on a neighbourhood of the closed ball `closedBall c R` of `ℝⁿ`, and let `h` be harmonic in the

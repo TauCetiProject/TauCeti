@@ -55,6 +55,8 @@ binomials): in one variable, `[T^d; c choose m]` in the parameter `v^d` is an
   the `A`-span of the images of `integralToralFamily b`; in particular every full-lattice binomial
   lies in it.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormTorus_le_integralForm`: it lies in `U_A`.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_chevalleyInvolution_integralFormTorus`: the Chevalley
+  involution maps it onto itself.
 * `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_simpleTorus_mem_integralFormTorus`: the
   simple-coroot binomials `[Kᵢ; c choose m]` in `vᵢ` lie in it, for every `dᵢ` when `v` is not a
   root of unity and unconditionally when `dᵢ = 1`, and
@@ -438,6 +440,22 @@ theorem integralFormTorus_eq_adjoin
 theorem integralFormTorus_le_integralForm : integralFormTorus D K ≤ integralForm D K :=
   Algebra.adjoin_le <| Set.union_subset (Set.range_subset_iff.mpr k_mem_integralForm)
     (Set.range_subset_iff.mpr fun p => toralBinomial_mem_integralForm p.1 p.2.1 p.2.2)
+
+/-- The Chevalley involution maps `integralFormTorus D K` onto itself. -/
+@[simp]
+theorem map_chevalleyInvolution_integralFormTorus :
+    (integralFormTorus D K).map
+      ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
+        integralFormTorus D K := by
+  have h : integralFormTorus D K ≤ (integralFormTorus D K).comap
+      ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) := by
+    conv_lhs => rw [integralFormTorus_def]
+    refine Algebra.adjoin_le ?_
+    rintro _ (⟨y, rfl⟩ | ⟨p, rfl⟩)
+    · simpa using k_mem_integralFormTorus D (-y)
+    · simpa using toralBinomial_mem_integralFormTorus D (-p.1) p.2.1 p.2.2
+  refine le_antisymm (Subalgebra.map_le.mpr h) fun x hx => Subalgebra.mem_map.mpr
+    ⟨chevalleyInvolution D (laurentParameter K) x, by simpa using h hx, by simp⟩
 
 /-- `integralFormTorus D K` is the image of `integralToralSubalgebra K Y` under `K[Y] → U`,
 `e_y ↦ K_y`. -/

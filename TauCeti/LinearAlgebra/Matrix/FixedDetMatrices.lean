@@ -28,11 +28,12 @@ representatives are a set of representatives for the action by right multiplicat
 It also records that only finitely many integral matrices of a given determinant have entries
 bounded by a given constant. Restricted to the primitive matrices, those whose entries have greatest
 common divisor one, the representatives `FixedDetMatrices.primitiveReps n` are the
-`(a b; 0 d)` with `gcd(a, b, d) = 1`. At a squarefree determinant every representative is
-primitive, since a common factor of the entries would contribute its square to the determinant. At
-the square `p²` of a prime the only imprimitive one is the scalar matrix `p`: the diagonal of
-`(a b; 0 d)` is `(1, p²)`, `(p, p)` or `(p², 1)`, only `(p, p)` leaves room for a common factor,
-and then `p ∣ b` with `0 ≤ b < p` forces `b = 0`.
+`(a b; 0 d)` with `gcd(a, b, d) = 1`; among them are the diagonal matrices `(a 0; 0 d)` with
+coprime `a > 0` and `d ≠ 0` (`FixedDetMatrices.diagonal_mem_primitiveReps`). At a squarefree
+determinant every representative is primitive, since a common factor of the entries would
+contribute its square to the determinant. At the square `p²` of a prime the only imprimitive one
+is the scalar matrix `p`: the diagonal of `(a b; 0 d)` is `(1, p²)`, `(p, p)` or `(p², 1)`, only
+`(p, p)` leaves room for a common factor, and then `p ∣ b` with `0 ≤ b < p` forces `b = 0`.
 
 ## Main results
 
@@ -433,6 +434,15 @@ noncomputable def primitiveReps (n : ℤ) : Finset (FixedDetMatrix (Fin 2) ℤ n
 theorem mem_primitiveReps {A : FixedDetMatrix (Fin 2) ℤ n} :
     A ∈ primitiveReps n ↔ A ∈ reps n ∧ TauCeti.IsPrimitive A.val := by
   simp [primitiveReps]
+
+/-- A diagonal matrix `(a 0; 0 d)` with coprime `a > 0` and `d ≠ 0` is a primitive
+upper-triangular representative of determinant `a d`. -/
+theorem diagonal_mem_primitiveReps {a d : ℤ} (ha : 0 < a) (hd : d ≠ 0) (hcop : IsCoprime a d)
+    (had : a * d = n) : FixedDetMatrix.diagonal a d had ∈ primitiveReps n := by
+  obtain ⟨u, v, huv⟩ := hcop
+  refine mem_primitiveReps.2 ⟨⟨by simp, by simpa using ha, by simp, by simpa using hd⟩, ?_⟩
+  exact TauCeti.isPrimitive_def.2 ⟨u • (Matrix.entryAddMonoidHom ℤ 0 0).toIntLinearMap +
+    v • (Matrix.entryAddMonoidHom ℤ 1 1).toIntLinearMap, by simpa using huv⟩
 
 /-- **At a squarefree determinant every representative is primitive**, so `primitiveReps n` is all
 of `reps n`. -/
