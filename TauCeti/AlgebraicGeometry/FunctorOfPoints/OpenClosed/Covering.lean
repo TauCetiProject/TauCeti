@@ -33,6 +33,8 @@ ideal cutting out `U i` at `x` is not contained in `m`; any of its elements outs
 * `TauCeti.FunctorOfPoints.isZariskiLocallyTop_iSup_of_isField`,
   `TauCeti.FunctorOfPoints.jointlySurjectiveZariski_of_isField`: open subfunctors containing all
   points with values in fields form a Zariski cover.
+* `TauCeti.FunctorOfPoints.JointlySurjectiveZariski.exists_mem_of_isField`: conversely, a Zariski
+  cover contains every point with values in a field.
 
 ## References
 
@@ -84,6 +86,19 @@ theorem jointlySurjectiveZariski_iff_isZariskiLocallyTop_iSup {ι : Type*}
     rw [forget₂_commRingCat_map, CommRingCat.ofHom_apply, AlgHom.coe_toRingHom,
       principalLocalizationMap_hom_apply]
     exact IsLocalization.Away.algebraMap_isUnit (S := Localization.Away a) a
+
+/-- A point with values in a field lies in a member of every Zariski-jointly surjective family. -/
+theorem JointlySurjectiveZariski.exists_mem_of_isField {ι : Type*} {U : ι → Subfunctor F}
+    (hU : JointlySurjectiveZariski U) {K : CommAlgCat.{u} R} (hK : IsField K)
+    (x : F.obj (op (op K))) : ∃ i, x ∈ (U i).obj (op (op K)) := by
+  have := hK.nontrivial
+  obtain ⟨a, ha, h⟩ := (Subfunctor.isZariskiLocallyTop_iff _ _).1
+    ((jointlySurjectiveZariski_iff_isZariskiLocallyTop_iSup U).1 hU) K x
+    (⊥ : Ideal K) (Ring.isField_iff_maximal_bot.1 hK)
+  obtain ⟨b, hb⟩ := hK.mul_inv_cancel ha
+  have := (Subfunctor.mem_whiskerLeft_iSup_obj_iff _ U _).1
+    (h K (𝟙 K) (by rw [CategoryTheory.Functor.map_id]; exact .of_mul_eq_one b hb))
+  rwa [CategoryTheory.Functor.map_id_apply] at this
 
 /-- Open subfunctors `U i` that together contain every point with values in a field have a union
 that is Zariski-locally everything on commutative `R`-algebras. -/

@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable.Bas
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Site
 import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable.Subfunctor
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Covering
+import TauCeti.CategoryTheory.Subfunctor.Representable
 
 /-!
 # Perfect schemes as functors of points
@@ -23,8 +25,8 @@ Openness is the usual functorial condition: for every point `y ∈ F(A)` there i
 such that a map out of `A` carries `y` into the chart exactly when it sends `I` to the unit ideal.
 
 A scheme over a ring `R₀`, given by its functor of points, restricts along any ring map `R₀ → R` to
-a locally corepresentable functor on perfect `R`-algebras. Its charts are the perfections of the
-base changes to `R` of the affine charts of the scheme.
+a locally corepresentable functor on perfect `R`-algebras. The charts used in the proof are the
+perfections of the base changes to `R` of the affine charts of the scheme.
 
 ## Main definitions
 
@@ -37,10 +39,12 @@ base changes to `R` of the affine charts of the scheme.
 
 * `TauCeti.FunctorOfPoints.Perfect.IsOpenChart.sieve_mem_perfectZariskiTopology`: charts which
   contain every point over a perfect field cover `F` Zariski-locally.
+* `TauCeti.FunctorOfPoints.Perfect.isLocallyCorepresentable_of_isCorepresentable`: corepresentable
+  functors are locally corepresentable.
 * `TauCeti.FunctorOfPoints.IsLocallyRepresentable.isLocallyCorepresentable_perfect`: schemes
   restrict to perfect schemes.
-* `TauCeti.FunctorOfPoints.Perfect.IsLocallyCorepresentable.of_subsingleton`: open subschemes of
-  `Spec R` give locally corepresentable functors.
+* `TauCeti.FunctorOfPoints.Perfect.IsLocallyCorepresentable.of_nonempty_iff_map_eq_top`: open
+  subschemes of `Spec R` give locally corepresentable functors.
 
 ## References
 
@@ -73,17 +77,6 @@ structure IsOpenChart {E : PerfectFpAlgCat.{u} p R} (x : F.obj E) : Prop where
     ∀ {B : PerfectFpAlgCat.{u} p R} (φ : A ⟶ B),
       (∃ ψ : E ⟶ B, F.map ψ x = F.map φ y) ↔ I.map (φ.hom.hom : A.obj →+* B.obj) = ⊤
 
-/-- The points of a corepresentable open subfunctor `V` of `F` are the points which factor through
-the universal point of `V`. -/
-theorem exists_map_homEquiv_eq_iff_mem {V : Subfunctor F} {E : PerfectFpAlgCat.{u} p R}
-    (h : V.toFunctor.CorepresentableBy E) {A : PerfectFpAlgCat.{u} p R} {y : F.obj A} :
-    (∃ φ : E ⟶ A, F.map φ (h.homEquiv (𝟙 E)).val = y) ↔ y ∈ V.obj A := by
-  have key (φ : E ⟶ A) : F.map φ (h.homEquiv (𝟙 E)).val = (h.homEquiv φ).val :=
-    congrArg Subtype.val (h.homEquiv_eq φ).symm
-  simp only [key]
-  exact ⟨fun ⟨φ, hφ⟩ ↦ hφ ▸ (h.homEquiv φ).property,
-    fun hy ↦ ⟨h.homEquiv.symm ⟨y, hy⟩, congrArg Subtype.val (h.homEquiv.apply_symm_apply _)⟩⟩
-
 /-- The universal point of a corepresentable subfunctor `V` of `F` is an open chart of `F` when `V`
 is open. -/
 theorem IsOpenChart.of_corepresentableBy {V : Subfunctor F} {E : PerfectFpAlgCat.{u} p R}
@@ -94,7 +87,7 @@ theorem IsOpenChart.of_corepresentableBy {V : Subfunctor F} {E : PerfectFpAlgCat
     IsOpenChart (h.homEquiv (𝟙 E)).val where
   injective H := h.homEquiv.injective <| (h.homEquiv_eq _).trans <|
     (Subtype.ext H).trans (h.homEquiv_eq _).symm
-  exists_ideal y := (hV y).imp fun _ hI _ φ ↦ (exists_map_homEquiv_eq_iff_mem h).trans (hI φ)
+  exists_ideal y := (hV y).imp fun _ hI _ φ ↦ h.exists_map_homEquiv_eq_iff_mem.trans (hI φ)
 
 /-- An open chart remains one under an isomorphism of functors. -/
 theorem IsOpenChart.map_iso {G : PerfectFpAlgCat.{u} p R ⥤ Type u} (e : F ≅ G)
@@ -160,7 +153,7 @@ variable (p) in
 /-- **Schemes restrict to perfect schemes.** Let `G` be a locally representable functor on
 `R₀`-algebras, that is, an `R₀`-scheme seen as a functor of points, and let `f : R₀ → R` be a ring
 map. Then the restriction of `G` to the perfect `R`-algebras of characteristic `p` is locally
-corepresentable; its charts are the perfections of the base changes to `R` of the charts of `G`. -/
+corepresentable. -/
 theorem _root_.TauCeti.FunctorOfPoints.IsLocallyRepresentable.isLocallyCorepresentable_perfect
     (hG : IsLocallyRepresentable (unopUnop _ ⋙ G)) (f : R₀ →+* R) :
     IsLocallyCorepresentable
@@ -170,51 +163,48 @@ theorem _root_.TauCeti.FunctorOfPoints.IsLocallyRepresentable.isLocallyCoreprese
       ((isPerfectFpAlgebra.{u} (R := R) p).ι ⋙ restrictScalars f).op _
       ((isSheaf_iff_isSheaf_of_type _ _).1 hG.isSheaf)
   exists_cover := by
+    -- The charts are the perfections of the base changes to `R` of the charts of `G`.
     obtain ⟨ι, U, hopen, hrep, hcov⟩ := hG.exists_cover
     let := f.toAlgebra
     let adj := (extendRestrictScalarsAdj.{u, u, u} R₀ R).comp (perfectionAdjunction.{u} p R)
     let P := (isPerfectFpAlgebra.{u} (R := R) p).ι ⋙ restrictScalars f
-    let V (i : ι) : Subfunctor (P ⋙ G) :=
-      { obj A := (U i).obj (op (op (P.obj A)))
-        map φ := (U i).map (P.map φ).op.op }
-    let r (i : ι) : (V i).toFunctor.CorepresentableBy
-        ((perfection p R).obj ((extendScalars R₀ R).obj (U i).toFunctor.reprX.unop)) :=
-      { homEquiv {A} := (adj.homEquiv _ A).trans <|
-          (opEquiv _ _).symm.trans
-            ((U i).toFunctor.representableBy.homEquiv (X := op (P.obj A)))
-        homEquiv_comp {A B} φ ψ := by
-          exact (congrArg (fun χ ↦ (U i).toFunctor.representableBy.homEquiv (Quiver.Hom.op χ))
-            (adj.homEquiv_naturality_right ψ φ)).trans
-              (Subtype.ext (congrArg Subtype.val
-                ((U i).toFunctor.representableBy.homEquiv_comp (P.map φ).op _))) }
+    -- `Hom(X, P -)` is the restriction along `P` of the functor represented by `X`.
+    let r (i : ι) :=
+      ((adj.corepresentableBy (U i).toFunctor.reprX.unop).ofIso <|
+        Functor.isoWhiskerLeft P <| (Coyoneda.opIso.app (U i).toFunctor.reprX).symm ≪≫
+          Functor.isoWhiskerLeft (opOp _) (U i).toFunctor.reprW).ofIso
+        ((U i).whiskerLeftToFunctorIso (P ⋙ opOp _))
     refine ⟨ι, _, fun i ↦ ((r i).homEquiv (𝟙 _)).val,
       fun i ↦ .of_corepresentableBy (r i) fun y ↦ ?_, fun K hK y ↦ ?_⟩
     · obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff _).1 (hopen i) (P.obj _) y
-      exact ⟨I, fun φ ↦ hI _ (P.map φ)⟩
-    · obtain ⟨n, a, ha, h⟩ := (jointlySurjectiveZariski_iff U).1 hcov (P.obj K) y
-      obtain ⟨k, hk⟩ : ∃ k, a k ≠ 0 := by
-        have := hK.nontrivial
-        by_contra! h0
-        refine top_ne_bot (α := Ideal K.obj) (ha.symm.trans ?_)
-        rw [Ideal.span_eq_bot]
-        rintro _ ⟨k, rfl⟩
-        exact h0 k
-      obtain ⟨i, hi⟩ := h k
-      refine ⟨i, (exists_map_homEquiv_eq_iff_mem (r i)).2 ?_⟩
-      have hu : IsUnit ((𝟙 (P.obj K) : P.obj K ⟶ P.obj K) (a k)) := by
-        obtain ⟨b, hb⟩ := hK.mul_inv_cancel hk
-        rw [CommAlgCat.id_apply]
-        exact .of_mul_eq_one b hb
-      have := (U i).map (awayLift (a k) (𝟙 (P.obj K)) hu).op.op hi
-      rwa [Set.mem_preimage, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
-        principalLocalizationMap_awayLift, op_id, op_id, Functor.map_id_apply] at this
+      exact ⟨I, fun φ ↦ ((U i).mem_whiskerLeft_obj_iff _ _).trans (hI _ (P.map φ))⟩
+    · obtain ⟨i, hi⟩ := hcov.exists_mem_of_isField (K := P.obj K) hK y
+      exact ⟨i, (r i).exists_map_homEquiv_eq_iff_mem.2 (((U i).mem_whiskerLeft_obj_iff _ _).2 hi)⟩
 
 end Restrict
+
+/-- **Affine perfect schemes.** A functor corepresented by a perfect algebra is locally
+corepresentable. -/
+theorem isLocallyCorepresentable_of_isCorepresentable (F : PerfectFpAlgCat.{u} p R ⥤ Type u)
+    [F.IsCorepresentable] : IsLocallyCorepresentable F := by
+  let hι := ObjectProperty.fullyFaithfulι (isPerfectFpAlgebra.{u} (R := R) p)
+  let E := F.coreprX
+  let G : CommAlgCat.{u} R ⥤ Type u := opOp _ ⋙ yoneda.obj (op E.obj)
+  -- `F` is the restriction to perfect algebras of the functor `G` corepresented by `E`.
+  let e : ObjectProperty.ι _ ⋙ coyoneda.obj (op E.obj) ≅ coyoneda.obj (op E) :=
+    Functor.isoWhiskerLeft _ (uliftCoyonedaIsoCoyoneda.symm.app (op E.obj)) ≪≫
+      hι.homNatIso' E ≪≫ uliftCoyonedaIsoCoyoneda.app (op E)
+  let e' : restrictScalars (RingHom.id R) ⋙ G ≅ coyoneda.obj (op E.obj) :=
+    Functor.isoWhiskerRight (RingHom.commAlgCatRestrictScalarsId _ rfl) G ≪≫ G.leftUnitor ≪≫
+      Coyoneda.opIso.app (op E.obj)
+  exact ((isLocallyRepresentable_of_isRepresentable (yoneda.obj (op E.obj)))
+    |>.isLocallyCorepresentable_perfect p (G := G) (RingHom.id R)).of_iso
+      (Functor.isoWhiskerLeft _ e' ≪≫ e ≪≫ F.coreprW)
 
 /-- **Open subschemes of the base.** If `F(A)` has at most one point for every `A`, and has one
 exactly when the ideal `I` of `R` generates the unit ideal of `A`, then `F` is the restriction to
 perfect algebras of the open subscheme `D(I)` of `Spec R`, so it is locally corepresentable. -/
-theorem IsLocallyCorepresentable.of_subsingleton (I : Ideal R)
+theorem IsLocallyCorepresentable.of_nonempty_iff_map_eq_top (I : Ideal R)
     (h : ∀ A : PerfectFpAlgCat.{u} p R, Subsingleton (F.obj A))
     (hI : ∀ A : PerfectFpAlgCat.{u} p R,
       Nonempty (F.obj A) ↔ I.map (algebraMap R A.obj) = ⊤) :

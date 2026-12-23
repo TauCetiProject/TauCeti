@@ -60,8 +60,8 @@ theorem isLocallyCorepresentable_wittDemazureFunctor {ι : Type*} [Fintype ι] (
   induction n generalizing μ R Q with
   | zero =>
     have hμ (j) : μ j = 0 := Nat.le_zero.1 (hn j)
-    refine .of_subsingleton ((annihilator (𝕎 R) Q).map WittVector.constantCoeff) (fun A ↦ ?_)
-      fun A ↦ ?_
+    refine .of_nonempty_iff_map_eq_top ((annihilator (𝕎 R) Q).map WittVector.constantCoeff)
+      (fun A ↦ ?_) fun A ↦ ?_
     · refine ⟨fun F G ↦ ?_⟩
       have := Ideal.DemazureFiltration.subsingleton_of_forall_eq_zero F hμ
       exact Ideal.DemazureFiltration.ext fun i ↦ Subsingleton.elim _ _
@@ -72,7 +72,7 @@ theorem isLocallyCorepresentable_wittDemazureFunctor {ι : Type*} [Fintype ι] (
     refine .of_isFiber (π := wittDemazureToGrassmannian p μ Q)
       ((Grassmannian.isLocallyRepresentable (R := 𝕎 R) (M := Q) (k := _))
         |>.isLocallyCorepresentable_perfect p WittVector.constantCoeff) fun S g ↦ ?_
-    obtain ⟨Q', _, _, _, j, hj⟩ := exists_isFiber_wittDemazureToGrassmannian S g
-    exact ⟨_, j, hj, ih (μ - 1) Q' fun i ↦ Nat.sub_le_iff_le_add.2 (hn i)⟩
+    obtain ⟨K, _, _, j, hj, _⟩ := exists_isFiber_wittDemazureToGrassmannian S g
+    exact ⟨_, j, hj, ih (μ - 1) K fun i ↦ Nat.sub_le_iff_le_add.2 (hn i)⟩
 
 end TauCeti.AffineGrassmannian

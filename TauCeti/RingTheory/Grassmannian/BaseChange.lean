@@ -339,7 +339,7 @@ private theorem mem_span_rTensor_image_iff_of_surjective (h : g.comp φ = θ.com
           P.comap (LinearMap.toSpanSingleton B (B ⊗[R] M) (1 ⊗ₜ m)) :=
         Ideal.map_le_iff_le_comap.2 fun a ha ↦ Submodule.subset_span
           ⟨a ⊗ₜ m, by
-            have ha : f a = 0 := ha
+            have ha : f a = 0 := RingHom.mem_ker.1 ha
             simp [W, ha], by simp [smul_tmul']⟩
       simpa [smul_tmul'] using hle (hker b.property)
   rw [← hmap, ← hG, ← Submodule.mem_comap, Submodule.comap_map_eq, sup_eq_left.2 hP]

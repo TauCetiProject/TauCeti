@@ -60,23 +60,23 @@ local notation "𝕎" => WittVector p
 @[expose]
 noncomputable def wittVector : CommAlgCat.{w} R ⥤ CommAlgCat.{w} (𝕎 R) where
   obj S :=
-    letI := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
+    letI := WittVector.mapAlgebra p R S
     of (𝕎 R) (𝕎 S)
   map {S T} φ :=
-    letI := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
-    letI := (WittVector.map (p := p) (algebraMap R T)).toAlgebra
+    letI := WittVector.mapAlgebra p R S
+    letI := WittVector.mapAlgebra p R T
     ofHom ((φ.hom : S →+* T).wittVectorMapAlgHom fun x ↦ by
       ext n
       simp [RingHom.algebraMap_toAlgebra, WittVector.map_coeff])
   map_id S := by
-    let := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
+    let := WittVector.mapAlgebra p R S
     ext1
     exact DFunLike.ext _ _ fun x ↦ (RingHom.wittVectorMapAlgHom_apply _ _ x).trans
       congr($(WittVector.map_id S) x)
   map_comp {S T U} φ ψ := by
-    let := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
-    let := (WittVector.map (p := p) (algebraMap R T)).toAlgebra
-    let := (WittVector.map (p := p) (algebraMap R U)).toAlgebra
+    let := WittVector.mapAlgebra p R S
+    let := WittVector.mapAlgebra p R T
+    let := WittVector.mapAlgebra p R U
     ext1
     exact DFunLike.ext _ _ fun x ↦ (RingHom.wittVectorMapAlgHom_apply _ _ x).trans <|
       congr($(WittVector.map_comp φ.hom.toRingHom ψ.hom.toRingHom) x).trans <|
@@ -95,8 +95,8 @@ theorem algebraMap_wittVector_obj (S : CommAlgCat.{w} R) (x : 𝕎 R) :
 @[simp]
 theorem wittVector_map_hom_apply {S T : CommAlgCat.{w} R} (φ : S ⟶ T) (x : 𝕎 S) :
     ((wittVector p R).map φ).hom x = WittVector.map (φ.hom : S →+* T) x :=
-  letI := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
-  letI := (WittVector.map (p := p) (algebraMap R T)).toAlgebra
+  letI := WittVector.mapAlgebra p R S
+  letI := WittVector.mapAlgebra p R T
   RingHom.wittVectorMapAlgHom_apply (φ.hom : S →+* T) _ x
 
 variable {p} in
@@ -118,7 +118,7 @@ variable (R)
 noncomputable def wittVectorConstantCoeff :
     wittVector.{w} p R ⟶ restrictScalars (WittVector.constantCoeff : 𝕎 R →+* R) where
   app S :=
-    letI := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
+    letI := WittVector.mapAlgebra p R S
     letI := Algebra.compHom S (WittVector.constantCoeff : 𝕎 R →+* R)
     ofHom { (WittVector.constantCoeff : 𝕎 S →+* S) with
       commutes' x := WittVector.map_coeff (algebraMap R S) x 0 }
@@ -178,7 +178,7 @@ private noncomputable def wittVectorReductionObjIso (S : CommAlgCat.{w} R)
     (hS : isPerfectFpAlgebra p S) :
     (reduction (Ideal.span {(p : 𝕎 R)})).obj ((wittVector p R).obj S) ≅
       (restrictScalars WittVector.constantCoeff).obj S :=
-  letI := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
+  letI := WittVector.mapAlgebra p R S
   letI := Algebra.compHom S (WittVector.constantCoeff : 𝕎 R →+* R)
   letI f : 𝕎 S →ₐ[𝕎 R] S := ((wittVectorConstantCoeff p R).app S).hom
   isoMk ((Ideal.quotientEquivAlgOfEq (𝕎 R) (ker_constantCoeff_eq_map_span hS).symm).trans
@@ -189,7 +189,7 @@ private theorem wittVectorReductionObjIso_hom_hom_mk (S : CommAlgCat.{w} R)
     (hS : isPerfectFpAlgebra p S) (x : 𝕎 S) :
     (wittVectorReductionObjIso S hS).hom.hom (Ideal.Quotient.mk ((Ideal.span {(p : 𝕎 R)}).map
         (algebraMap (𝕎 R) ((wittVector p R).obj S))) x) = WittVector.constantCoeff x :=
-  letI := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
+  letI := WittVector.mapAlgebra p R S
   letI := Algebra.compHom S (WittVector.constantCoeff : 𝕎 R →+* R)
   letI f : 𝕎 S →ₐ[𝕎 R] S := ((wittVectorConstantCoeff p R).app S).hom
   (congrArg (Ideal.quotientKerAlgEquivOfSurjective (f := f) (WittVector.constantCoeff_surjective p))

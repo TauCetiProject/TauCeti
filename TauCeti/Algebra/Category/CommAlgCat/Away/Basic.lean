@@ -85,6 +85,11 @@ theorem isUnit_principalLocalizationMap_comp_apply {A B : CommAlgCat.{u} R} (f :
     (u : of R (Localization.Away f) ⟶ B) : IsUnit ((principalLocalizationMap A f ≫ u) f) :=
   (IsLocalization.Away.algebraMap_isUnit f).map u.hom
 
+/-- The localization map `A ⟶ A[1/f]` sends `f` to a unit. -/
+theorem isUnit_principalLocalizationMap_apply {A : CommAlgCat.{u} R} (f : A) :
+    IsUnit (principalLocalizationMap A f f) :=
+  IsLocalization.Away.algebraMap_isUnit f
+
 /-- The image of an ideal under the principal localization map is its image under the algebra
 map. -/
 @[simp]
@@ -337,7 +342,7 @@ theorem exists_restrictScalars_map_principalLocalizationMap_comp_eq {R₀ : Type
   refine ⟨restrictScalarsHomMk f (A := of R (Localization.Away a))
     (IsLocalization.Away.lift a (g := (l.hom : A →+* D)) hl) (RingHom.ext fun r ↦ ?_), ?_⟩
   · refine (congrArg _ (IsScalarTower.algebraMap_apply R A _ (f r))).trans ((hr _).trans ?_)
-    exact l.hom.commutes r
+    exact (congrArg l.hom (algebraMap_restrictScalarsObj f A r)).symm.trans (l.hom.commutes r)
   · ext b
     exact (restrictScalarsHomMk_hom_apply f _ _ _).trans
       ((congrArg _ (principalLocalizationMap_hom_apply A a b)).trans (hr b))

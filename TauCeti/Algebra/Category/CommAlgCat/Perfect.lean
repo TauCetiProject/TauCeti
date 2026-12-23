@@ -7,9 +7,11 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.Reflective
 public import Mathlib.FieldTheory.Perfect
+public import TauCeti.Algebra.Category.CommAlgCat.Away.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.Quotient
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.RingTheory.Ideal.Maps
+public import TauCeti.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.RingTheory.Perfect.Colimit
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.Localization
@@ -22,11 +24,11 @@ Let `p` be a prime and `R` a commutative ring. This file defines the property
 `CommAlgCat.isPerfectFpAlgebra p` of the commutative `R`-algebras in which `p = 0` and `x ↦ x ^ p`
 is bijective, and studies the full subcategory `TauCeti.CommAlgCat.PerfectFpAlgCat p R` of these
 algebras. It is closed under localization at an element, under quotients by radical ideals and
-under tensor products, and restriction of scalars along `R → S` takes perfect `S`-algebras to
-perfect `R`-algebras. For a perfect `R`-algebra `S`, a perfect `S`-algebra is the same as a perfect
-`R`-algebra `T` with a map `S → T`. The inclusion into all commutative `R`-algebras has a left
-adjoint, the *perfection* `A ↦ colim (A ⧸ p → A ⧸ p → ⋯)` along `x ↦ x ^ p`; neither `R` nor `A` has
-to have characteristic `p`.
+under tensor products over a perfect algebra `A` of characteristic `p`, and restriction of scalars
+along `R → S` takes perfect `S`-algebras to perfect `R`-algebras. For a perfect `R`-algebra `S`, a
+perfect `S`-algebra is the same as a perfect `R`-algebra `T` with a map `S → T`. The inclusion into
+all commutative `R`-algebras has a left adjoint, the *perfection* `A ↦ colim (A ⧸ p → A ⧸ p → ⋯)`
+along `x ↦ x ^ p`; neither `R` nor `A` has to have characteristic `p`.
 
 ## Main definitions
 
@@ -36,6 +38,7 @@ to have characteristic `p`.
   `p`.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.residueField A m`: the residue field of a perfect algebra at a
   maximal ideal.
+* `TauCeti.CommAlgCat.PerfectFpAlgCat.away A a`: the principal localization of a perfect algebra.
 * `TauCeti.CommAlgCat.perfectRestrictScalars f`: restriction of scalars between these categories.
 * `TauCeti.CommAlgCat.perfectStructureMap T`: the structure map `S → T` of a perfect `S`-algebra
   `T`, as a map of perfect `R`-algebras.
@@ -49,7 +52,9 @@ to have characteristic `p`.
 * `CommAlgCat.isPerfectFpAlgebra.isReduced`: perfect `R`-algebras of characteristic `p` are reduced.
 * `CommAlgCat.isPerfectFpAlgebra.localizationAway`, `CommAlgCat.isPerfectFpAlgebra.quotient`,
   `CommAlgCat.isPerfectFpAlgebra.tensorProduct`: closure under principal localizations, quotients by
-  radical ideals and tensor products.
+  radical ideals and tensor products over a perfect algebra of characteristic `p`.
+* `TauCeti.CommAlgCat.PerfectFpAlgCat.existsUnique_toAway_comp_eq_iff`: a map out of a perfect
+  algebra `A` factors through its localization at `a`, uniquely, exactly when it inverts `a`.
 * `TauCeti.CommAlgCat.exists_iso_perfectRestrictScalars_obj`,
   `TauCeti.CommAlgCat.exists_perfectRestrictScalars_map_eq`: every map `S → B` of perfect
   `R`-algebras is the structure map of a perfect `S`-algebra, and the maps of perfect `R`-algebras
@@ -207,14 +212,35 @@ theorem map_toResidueField_eq_top_iff {I : Ideal A.obj} :
   exact ⟨fun h hle ↦ hm.ne_top ((sup_eq_left.2 hle).symm.trans h),
     fun h ↦ hm.out.2 _ (left_lt_sup.2 h)⟩
 
-/-- An ideal of a perfect algebra which generates the unit ideal of every residue field is the unit
-ideal. -/
-theorem eq_top_of_forall_map_toResidueField_eq_top {I : Ideal A.obj}
-    (h : ∀ (m : Ideal A.obj) [m.IsMaximal],
-      I.map ((A.toResidueField m).hom.hom : A.obj →+* (A.residueField m).obj) = ⊤) : I = ⊤ := by
-  by_contra hI
-  obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal I hI
-  exact map_toResidueField_eq_top_iff.1 (h m) hle
+end PerfectFpAlgCat
+
+/-! ### Principal localizations -/
+
+namespace PerfectFpAlgCat
+
+variable [Fact p.Prime] (A : PerfectFpAlgCat.{u} p R) (a : A.obj)
+
+/-- The principal localization `A[1/a]` of a perfect algebra `A`, as a perfect algebra. -/
+abbrev away : PerfectFpAlgCat.{u} p R :=
+  ⟨of R (Localization.Away a), A.property.localizationAway a⟩
+
+/-- The localization map from a perfect algebra `A` to `A[1/a]`. -/
+noncomputable abbrev toAway : A ⟶ A.away a :=
+  ObjectProperty.homMk (principalLocalizationMap A.obj a)
+
+/-- The localization map `A ⟶ A[1/a]` sends `a` to a unit. -/
+theorem isUnit_toAway_hom_apply : IsUnit ((A.toAway a).hom a) :=
+  isUnit_principalLocalizationMap_apply a
+
+variable {A a}
+
+/-- A map of perfect algebras factors through the localization map `A ⟶ A[1/a]`, necessarily
+uniquely, exactly when it sends `a` to a unit. -/
+theorem existsUnique_toAway_comp_eq_iff {B : PerfectFpAlgCat.{u} p R} {φ : A ⟶ B} :
+    (∃! φ' : A.away a ⟶ B, A.toAway a ≫ φ' = φ) ↔ IsUnit (φ.hom a) := by
+  rw [← existsUnique_principalLocalizationMap_comp_eq_iff]
+  exact (ObjectProperty.fullyFaithfulι _).homEquiv.existsUnique_congr fun {_} ↦
+    (ObjectProperty.ι _).map_injective.eq_iff.symm
 
 end PerfectFpAlgCat
 
@@ -235,26 +261,20 @@ variable {S : PerfectFpAlgCat.{w} p R}
 perfect `R`-algebras. -/
 noncomputable def perfectStructureMap (T : PerfectFpAlgCat.{w} p S.obj) :
     S ⟶ (perfectRestrictScalars (algebraMap R S.obj)).obj T :=
-  letI := Algebra.compHom T.obj (algebraMap R S.obj)
-  haveI : IsScalarTower R S.obj T.obj := .of_algebraMap_eq' rfl
-  -- `R` acts on the restriction of `T` through `R → S`, by definition of `restrictScalarsObj`.
-  ObjectProperty.homMk (show S.obj ⟶ restrictScalarsObj (algebraMap R S.obj) T.obj from
-    ofHom (IsScalarTower.toAlgHom R S.obj T.obj))
+  ObjectProperty.homMk (structureMap T.obj)
 
 /-- The structure map acts as the algebra map. -/
 @[simp]
 theorem perfectStructureMap_hom_hom_apply (T : PerfectFpAlgCat.{w} p S.obj) (s : S.obj) :
     dsimp% (perfectStructureMap T).hom.hom s = algebraMap S.obj T.obj s :=
-  (rfl)
+  structureMap_hom_apply T.obj s
 
 /-- Structure maps are natural. -/
 @[reassoc]
 theorem perfectStructureMap_comp_map {T T' : PerfectFpAlgCat.{w} p S.obj} (φ : T ⟶ T') :
     perfectStructureMap T ≫ (perfectRestrictScalars (algebraMap R S.obj)).map φ =
-      perfectStructureMap T' := by
-  ext s
-  exact (congrArg φ.hom.hom (perfectStructureMap_hom_hom_apply T s)).trans
-    ((φ.hom.hom.commutes s).trans (perfectStructureMap_hom_hom_apply T' s).symm)
+      perfectStructureMap T' :=
+  ObjectProperty.hom_ext _ (structureMap_comp_restrictScalarsMap φ.hom)
 
 variable (S) in
 /-- A perfect `R`-algebra `S` of characteristic `p`, as a perfect algebra over itself. -/
@@ -282,13 +302,11 @@ theorem exists_iso_perfectRestrictScalars_obj {B : PerfectFpAlgCat.{w} p R} (φ 
       (e : B ≅ (perfectRestrictScalars (algebraMap R S.obj)).obj T),
       φ ≫ e.hom = perfectStructureMap T := by
   let := (φ.hom.hom : S.obj →+* B.obj).toAlgebra
-  let e := isoRestrictScalarsObjOfHom (algebraMap R S.obj) B.obj (φ.hom.hom : S.obj →+* B.obj)
-    φ.hom.hom.comp_algebraMap
-  refine ⟨⟨of S.obj B.obj, isPerfectFpAlgebra_iff.2
+  exact ⟨⟨of S.obj B.obj, isPerfectFpAlgebra_iff.2
       ⟨B.property.perfectRing, B.property.natCast_eq_zero⟩⟩,
-    (ObjectProperty.fullyFaithfulι _).preimageIso e, ?_⟩
-  ext s
-  exact isoRestrictScalarsObjOfHom_hom_hom_apply _ _ _ _ _
+    ObjectProperty.isoMk _ (isoRestrictScalarsObjOfHom (algebraMap R S.obj) B.obj
+      (φ.hom.hom : S.obj →+* B.obj) φ.hom.hom.comp_algebraMap),
+    ObjectProperty.hom_ext _ (comp_isoRestrictScalarsObjOfHom_hom φ.hom)⟩
 
 /-- A map of perfect `R`-algebras between perfect `S`-algebras which is compatible with the
 structure maps is a map of `S`-algebras. -/
@@ -296,18 +314,15 @@ theorem exists_perfectRestrictScalars_map_eq {T T' : PerfectFpAlgCat.{w} p S.obj
     (ψ : (perfectRestrictScalars (algebraMap R S.obj)).obj T ⟶
       (perfectRestrictScalars (algebraMap R S.obj)).obj T')
     (h : perfectStructureMap T ≫ ψ = perfectStructureMap T') :
-    ∃ χ : T ⟶ T', (perfectRestrictScalars (algebraMap R S.obj)).map χ = ψ := by
-  -- Restriction of scalars does not change the underlying ring.
-  let g : T.obj →+* T'.obj := ψ.hom.hom.toRingHom
-  have hg (s : S.obj) : g (algebraMap S.obj T.obj s) = algebraMap S.obj T'.obj s :=
-    (congrArg ψ.hom.hom (perfectStructureMap_hom_hom_apply T s)).symm.trans <|
-      (congrArg (fun χ ↦ χ.hom.hom s) h).trans (perfectStructureMap_hom_hom_apply T' s)
-  exact ⟨ObjectProperty.homMk (ofHom { g with commutes' := hg }), rfl⟩
+    ∃ χ : T ⟶ T', (perfectRestrictScalars (algebraMap R S.obj)).map χ = ψ :=
+  ⟨ObjectProperty.homMk (homOfRestrictScalars ψ.hom (congrArg InducedCategory.Hom.hom h)),
+    ObjectProperty.hom_ext _ (restrictScalarsMap_homOfRestrictScalars _ _)⟩
 
 instance {S : Type v} [CommRing S] (f : R →+* S) :
     (perfectRestrictScalars.{w} (p := p) f).Faithful where
   map_injective {A B φ ψ} h := by
     ext a
+    -- Both sides are values of the restrictions of `φ` and `ψ`, by `restrictScalarsMap_hom_apply`.
     exact congr($(h).hom.hom a)
 
 end StructureMap
@@ -316,24 +331,20 @@ end StructureMap
 
 section Perfection
 
-/-- `p` vanishes in `A ⧸ p`. -/
-private theorem natCast_quotient_eq_zero (A : CommAlgCat.{w} R) :
-    (p : A ⧸ Ideal.span {(p : A)}) = 0 := by
-  simpa using Ideal.Quotient.mk_singleton_self (p : A)
-
 variable [Fact p.Prime]
 
 variable (p) in
 /-- The canonical ring map from `A` to the colimit perfection of `A ⧸ p`. -/
 private noncomputable def perfectionRingHom (A : CommAlgCat.{w} R) :
-    A →+* ColimitPerfection _ p (natCast_quotient_eq_zero (p := p) A) :=
+    A →+* ColimitPerfection (A ⧸ Ideal.span {(p : A)}) p
+      (Ideal.Quotient.natCast_singleton_self p) :=
   (ColimitPerfection.of _ p _).comp (Ideal.Quotient.mk _)
 
 variable (p) in
 /-- The perfection of `A`, as a perfect `R`-algebra. -/
 private noncomputable def perfectionObj (A : CommAlgCat.{w} R) : PerfectFpAlgCat.{w} p R :=
   letI := ((perfectionRingHom p A).comp (algebraMap R A)).toAlgebra
-  ⟨of R (ColimitPerfection _ p (natCast_quotient_eq_zero (p := p) A)),
+  ⟨of R (ColimitPerfection (A ⧸ Ideal.span {(p : A)}) p (Ideal.Quotient.natCast_singleton_self p)),
     isPerfectFpAlgebra_iff.2
       ⟨ColimitPerfection.perfectRing _ _ _, ColimitPerfection.natCast_eq_zero⟩⟩
 
@@ -351,7 +362,7 @@ private noncomputable def perfectionHomEquiv (A : CommAlgCat.{w} R) (T : Perfect
     letI := ((perfectionRingHom p A).comp (algebraMap R A)).toAlgebra
     haveI := T.property.perfectRing
     ObjectProperty.homMk <| ofHom
-      { ColimitPerfection.lift (natCast_quotient_eq_zero A)
+      { ColimitPerfection.lift (Ideal.Quotient.natCast_singleton_self p)
           (Ideal.Quotient.lift (Ideal.span {(p : A)}) (g.hom : A →+* T.obj) fun a ha ↦ by
             obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 ha
             simp [T.property.natCast_eq_zero]) with
@@ -392,7 +403,7 @@ variable (p) in
 `A ⧸ p`. -/
 noncomputable def perfectionRingEquiv (A : CommAlgCat.{w} R) :
     ((perfection p R).obj A).obj ≃+* ColimitPerfection (A ⧸ Ideal.span {(p : A)}) p
-      (by simpa using Ideal.Quotient.mk_singleton_self (p : A)) :=
+      (Ideal.Quotient.natCast_singleton_self p) :=
   -- By definition `perfection p R` sends `A` to `perfectionObj p A`.
   RingEquiv.refl (perfectionObj p A).obj
 
