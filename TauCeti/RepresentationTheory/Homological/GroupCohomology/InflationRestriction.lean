@@ -1,13 +1,14 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Claude
+Authors: The Tau Ceti contributors
 -/
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.DimensionShift
 import TauCeti.GroupTheory.Index.Exact
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.LongExactSequence
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
 
@@ -45,6 +46,8 @@ extensions `K ⊆ L ⊆ M`, where `Gal(M/L) → Gal(M/K) → Gal(L/K)` and the u
 * `TauCeti.groupCohomology.HInfRes_exact`: the inflation-restriction sequence is exact.
 * `TauCeti.groupCohomology.isIso_HInfRes_f`: inflation is an isomorphism when `Hⁱ(S, A) = 0` for
   `0 < i ≤ n + 1`.
+* `TauCeti.groupCohomology.isIso_HInfRes_f_of_bijective_nsmul`: inflation is an isomorphism when
+  multiplication by the order of `S` is bijective on `A`.
 * `TauCeti.groupCohomology.natCard_groupCohomology_succ_dvd_mul`: the order of `Hⁿ⁺¹(G, A)` divides
   the product of the orders of `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(S, A)`.
 * `TauCeti.groupCohomology.map_succ_injective`,
@@ -150,6 +153,15 @@ theorem isIso_HInfRes_f (n : ℕ)
   have := mono_HInfRes_f A n fun i hi => hA i hi.le
   have := (HInfRes_exact A n fun i hi => hA i hi.le).epi_f ((hA n le_rfl).eq_of_tgt _ _)
   isIso_of_mono_of_epi _
+
+/-- **Inflation is an isomorphism in positive degrees** when multiplication by the order of the
+normal subgroup `S` is bijective on `A`, for instance when `S` is finite and its order is a unit of
+`k`. -/
+theorem isIso_HInfRes_f_of_bijective_nsmul (h : Function.Bijective fun a : A ↦ Nat.card S • a)
+    (n : ℕ) : IsIso (HInfRes A S (n + 1)).f :=
+  isIso_HInfRes_f A n fun i _ ↦
+    have := subsingleton_of_bijective_nsmul (res S.subtype A) h i
+    ModuleCat.isZero_of_subsingleton _
 
 /-- **Counting along the inflation-restriction sequence.** If `Hⁱ(S, A) = 0` for `0 < i ≤ n`, the
 order of `Hⁿ⁺¹(G, A)` divides the product of the orders of `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(S, A)`.
