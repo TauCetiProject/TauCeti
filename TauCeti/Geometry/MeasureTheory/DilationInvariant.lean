@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.MeasureTheory.ApproximateTangentSpace
+import TauCeti.Analysis.Calculus.BumpFunction.Translates
 import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 import TauCeti.Analysis.Distribution.OrderZero
 
@@ -66,8 +67,8 @@ theorem blowUp_eq_map_sub_of_forall_integral_fderiv
   have hderiv {s : ℝ} (hs : 0 < s) :
       HasDerivAt (fun s : ℝ ↦ (s ^ k)⁻¹ • ∫ y, φ (s⁻¹ • (y - x)) ∂μ) 0 s := by
     -- The hypothesis for `y ↦ φ(s⁻¹ (y - x))` evaluates the derivative of the integral.
-    have hd := h (fun y ↦ φ (s⁻¹ • (y - x))) (by fun_prop) (by
-      simpa [Function.comp_def] using hφc.comp_homeomorph (blowUpDilation x hs.ne'))
+    have hd := h (fun y ↦ φ (s⁻¹ • (y - x))) (hφ.comp_inv_smul_sub s x)
+      (hφc.comp_inv_smul_sub hs.ne' x)
     have hfd (y : E) : fderiv ℝ (fun y ↦ φ (s⁻¹ • (y - x))) y (y - x) =
         fderiv ℝ φ (s⁻¹ • (y - x)) (s⁻¹ • (y - x)) := by
       rw [fderiv_comp_sub (f := fun z ↦ φ (s⁻¹ • z)), fderiv_comp_smul]

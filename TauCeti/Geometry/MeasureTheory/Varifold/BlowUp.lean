@@ -50,7 +50,9 @@ are the limits of `V_{x,r}` as `r ↓ 0` (Simon, *Lectures on Geometric Measure 
   with the same plane (`Euclidean.blowUp_lineVarifold`); for `k = 1` the dilations of a line are
   lines, and those of a line through `x` are all the line through `0`
   (`Euclidean.blowUp_lineVarifold_one_dim`). The dilations of a half-line are given by the same
-  formulas (`Euclidean.blowUp_halfLineVarifold`, `Euclidean.blowUp_halfLineVarifold_one_dim`).
+  formulas (`Euclidean.blowUp_halfLineVarifold`, `Euclidean.blowUp_halfLineVarifold_one_dim`). Both
+  come from the formula for the image of any measure on `ℝ` under `t ↦ (a + t u, P)`
+  (`Euclidean.blowUp_map_lineVarifoldParam`).
 
 ## References
 
@@ -266,8 +268,10 @@ theorem blowUp_restrict (V : Measure (W × grassmannian ℝ E k)) (x : E) (hr : 
   ext p
   simp [blowUpMap, smul_smul, mul_inv_cancel₀ hr]
 
-/-- The dilations at a point of `W` of a varifold on `W` can be replaced by those of its restriction
-to a small ball, which are finite measures. -/
+/-- If `V` is finite on compact sets and `x ∈ W`, there is a ball `B_δ(x)` such that every dilation
+at `x`, at a scale `s > 0`, of the restriction of `V` to the pairs over `B_δ(x)` is a finite
+measure. By `Euclidean.varifoldTendsto_blowUp_restrict_iff` this restriction does not change the
+limits of the dilations at `x`. -/
 theorem exists_ball_forall_isFiniteMeasure_blowUp_restrict [IsFiniteMeasureOnCompacts V]
     (hx : x ∈ W) : ∃ δ > 0, ∀ s > 0, IsFiniteMeasure
       (blowUp (V.restrict (Prod.fst ⁻¹' (Subtype.val ⁻¹' Metric.ball x δ))) x s) := by
@@ -412,21 +416,29 @@ theorem IsStationary.blowUp {V : Measure ((⊤ : Opens E) × grassmannian ℝ E 
 
 /-! ### Lines -/
 
+/-- The dilation about `x` of the image of a measure `μ` on `ℝ` under `t ↦ (a + t u, P)` is `r⁻ᵏ`
+times the image, under `t ↦ (r⁻¹ (a - x) + t u, P)`, of the image of `μ` under `t ↦ r⁻¹ t`. -/
+theorem blowUp_map_lineVarifoldParam (μ : Measure ℝ) (a u : E) (P : grassmannian ℝ E k) (x : E)
+    (r : ℝ) :
+    blowUp (μ.map (lineVarifoldParam a u P)) x r =
+      (ENNReal.ofReal r)⁻¹ ^ k •
+        (μ.map (r⁻¹ * ·)).map (lineVarifoldParam (r⁻¹ • (a - x)) u P) := by
+  have hcomp : blowUpMap x r ∘ lineVarifoldParam a u P =
+      lineVarifoldParam (r⁻¹ • (a - x)) u P ∘ (r⁻¹ * ·) := by
+    ext t <;> simp [blowUpMap_apply, smul_sub, smul_add, smul_smul, add_sub_right_comm]
+  rw [blowUp_eq, Measure.map_map (continuous_blowUpMap x r).measurable
+      (continuous_lineVarifoldParam a u P).measurable, hcomp,
+    Measure.map_map (continuous_lineVarifoldParam _ u P).measurable (measurable_const_mul _)]
+
 /-- The dilation about `x` of the line varifold of `a + ℝu` with constant plane `P` is `r^{1-k}`
 times the line varifold of the dilated line `r⁻¹ (a - x) + ℝu` with the same plane. -/
 theorem blowUp_lineVarifold (a u : E) (P : grassmannian ℝ E k) (x : E) (hr : 0 < r) :
     blowUp (lineVarifold a u P) x r =
       ((ENNReal.ofReal r)⁻¹ ^ k * ENNReal.ofReal r) • lineVarifold (r⁻¹ • (a - x)) u P := by
-  -- The dilation maps the line `a + ℝu` onto the line `r⁻¹ (a - x) + ℝ (r⁻¹ u)`, preserving
-  -- the parameter.
-  have hcomp : blowUpMap x r ∘ lineVarifoldParam a u P =
-      lineVarifoldParam (r⁻¹ • (a - x)) (r⁻¹ • u) P := by
-    ext t <;> simp [blowUpMap_apply, smul_sub, smul_add, smul_comm r⁻¹ t, add_sub_right_comm]
-  rw [blowUp_eq, lineVarifold_def,
-    Measure.map_map (continuous_blowUpMap x r).measurable
-      (continuous_lineVarifoldParam a u P).measurable, hcomp, ← lineVarifold_def,
-    lineVarifold_smul_direction _ u P (inv_ne_zero hr.ne'), smul_smul]
-  simp [abs_of_pos hr]
+  rw [lineVarifold_def, blowUp_map_lineVarifoldParam, Real.map_volume_mul_left (inv_ne_zero hr.ne'),
+    inv_inv, abs_of_pos hr,
+    Measure.map_smul _ (continuous_lineVarifoldParam _ u P).measurable.aemeasurable,
+    ← lineVarifold_def, smul_smul]
 
 /-- **The dilations of a line are lines**: for `1`-planes, the dilation about `x` of the line
 varifold of `a + ℝu` with constant plane `P` is the line varifold of `r⁻¹ (a - x) + ℝu` with the
@@ -442,9 +454,6 @@ the same plane. -/
 theorem blowUp_halfLineVarifold (a u : E) (P : grassmannian ℝ E k) (x : E) (hr : 0 < r) :
     blowUp (halfLineVarifold a u P) x r =
       ((ENNReal.ofReal r)⁻¹ ^ k * ENNReal.ofReal r) • halfLineVarifold (r⁻¹ • (a - x)) u P := by
-  have hcomp : blowUpMap x r ∘ lineVarifoldParam a u P =
-      lineVarifoldParam (r⁻¹ • (a - x)) u P ∘ (r⁻¹ * ·) := by
-    ext t <;> simp [blowUpMap_apply, smul_sub, smul_add, smul_smul, add_sub_right_comm]
   have hpre : (r⁻¹ * ·) ⁻¹' Ioi (0 : ℝ) = Ioi 0 := by
     ext t
     simp [hr]
@@ -453,11 +462,8 @@ theorem blowUp_halfLineVarifold (a u : E) (P : grassmannian ℝ E k) (x : E) (hr
     nth_rw 1 [← hpre]
     rw [← Measure.restrict_map (measurable_const_mul _) measurableSet_Ioi,
       Real.map_volume_mul_left (inv_ne_zero hr.ne'), inv_inv, abs_of_pos hr, Measure.restrict_smul]
-  rw [blowUp_eq, halfLineVarifold_def,
-    Measure.map_map (continuous_blowUpMap x r).measurable
-      (continuous_lineVarifoldParam a u P).measurable, hcomp,
-    ← Measure.map_map (continuous_lineVarifoldParam _ u P).measurable (measurable_const_mul _),
-    hvol, Measure.map_smul _ (continuous_lineVarifoldParam _ u P).measurable.aemeasurable,
+  rw [halfLineVarifold_def, blowUp_map_lineVarifoldParam, hvol,
+    Measure.map_smul _ (continuous_lineVarifoldParam _ u P).measurable.aemeasurable,
     ← halfLineVarifold_def, smul_smul]
 
 /-- **The dilations of a half-line are half-lines**: for `1`-planes, the dilation about `x` of the
