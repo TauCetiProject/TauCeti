@@ -68,7 +68,10 @@ theorem sub_one_mem_integralAdeles_and_mul_sub_one_mem {z : FiniteAdeleRing R K}
   have h_row (p j : n) : z * D p j + (U' * D) p j ∈ integralAdeles R K := by
     have h_mul : ((z • x + U) * (D + 1) : Matrix n' n (FiniteAdeleRing R K)) (ρ p) j =
         z * (D + 1) p j + (U' * (D + 1)) p j := by
-      have hr : (z • x + U) (ρ p) = z • Pi.single p 1 + U' p := by rw [← hρ p]; rfl
+      have hr : (z • x + U) (ρ p) = z • Pi.single p 1 + U' p := by
+        ext k
+        simp only [Matrix.add_apply, Matrix.smul_apply, Pi.add_apply, Pi.smul_apply, hρ, U',
+          Matrix.submatrix_apply, id_eq]
       rw [Matrix.mul_apply', hr, add_dotProduct, smul_dotProduct, single_one_dotProduct,
         smul_eq_mul, ← Matrix.mul_apply']
     have h_eq : ((z • x + U) * (D + 1) - z • x : Matrix n' n (FiniteAdeleRing R K)) (ρ p) j -
@@ -80,20 +83,19 @@ theorem sub_one_mem_integralAdeles_and_mul_sub_one_mem {z : FiniteAdeleRing R K}
     exact h_eq ▸ sub_mem (h (ρ p) j) (hU' p j)
   -- `D` is integral where `z` is, since `G` is, and elsewhere by the column bound.
   have hv (v : HeightOneSpectrum R) (a : FiniteAdeleRing R K) :
-      Valued.v.comap (proj K v).toRingHom a ≤ 1 ↔ a v ∈ v.adicCompletionIntegers K := by
-    rw [Valuation.comap_apply, mem_adicCompletionIntegers, ← proj_apply]
-    rfl
+      Valued.v.comap (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) a ≤ 1 ↔
+        a v ∈ v.adicCompletionIntegers K := by
+    rw [Valuation.comap_apply, RingHom.coe_coe, proj_apply, mem_adicCompletionIntegers]
   have hD_int (i j : n) : D i j ∈ integralAdeles R K :=
     mem_integralAdeles.2 fun v ↦ (hv v _).1 <|
       Valuation.forall_map_le_one_of_map_mul_add_mulVec_le_one
-        (fun v : HeightOneSpectrum R ↦ Valued.v.comap (proj K v).toRingHom) (z := z) (u := U')
-        (x := fun k ↦ D k j)
+        (fun v : HeightOneSpectrum R ↦
+          Valued.v.comap (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K))
+        (z := z) (u := U') (x := fun k ↦ D k j)
         (fun v hz i ↦ (hv v _).2 <| by
-          have h_one : (1 : Matrix n n (FiniteAdeleRing R K)) i j ∈ integralAdeles R K := by
-            rw [Matrix.one_apply]
-            split_ifs
-            exacts [one_mem _, zero_mem _]
-          simpa using sub_mem (hG v ((hv v z).1 hz) i j) (mem_integralAdeles.1 h_one v))
+          have h_one := mem_integralAdeles.1
+            (one_mem (integralAdeles R K).toSubring.matrix i j) v
+          simpa using sub_mem (hG v ((hv v z).1 hz) i j) h_one)
         (fun v p k ↦ (hv v _).2 (mem_integralAdeles.1 (hU' p k) v))
         (fun v p ↦ (hv v _).2 (mem_integralAdeles.1 (h_row p j) v)) v i
   exact ⟨hD_int i j, by simpa using sub_mem (h_row i j) (Matrix.mul_apply_mem hU' hD_int i j)⟩

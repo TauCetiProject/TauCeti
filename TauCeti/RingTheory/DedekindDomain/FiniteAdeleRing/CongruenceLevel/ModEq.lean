@@ -37,9 +37,8 @@ theorem algebraMap_inv_mul_sub_one_mem_of_mem_principalLevel {r : R}
   obtain ⟨hg_int, -, hN⟩ := mem_principalLevel_iff.mp hg
   have h := (modEq_iff_inv_mul_mem h0).mp ((modEq_iff_sub_mem_completedIdeal _ _).mpr (hN i j))
   have h_one : (((1 : Matrix n n (integralAdeles R K)) i j : integralAdeles R K) :
-      FiniteAdeleRing R K) = (1 : Matrix n n (FiniteAdeleRing R K)) i j := by
-    rw [Matrix.one_apply, Matrix.one_apply]
-    split_ifs <;> simp
+      FiniteAdeleRing R K) = (1 : Matrix n n (FiniteAdeleRing R K)) i j :=
+    congrFun₂ (Matrix.map_one Subtype.val rfl rfl) i j
   rwa [h_one, ← Matrix.sub_apply] at h
 
 end IsDedekindDomain.FiniteAdeleRing
