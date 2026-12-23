@@ -8,9 +8,8 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Topology
 public import TauCeti.NumberTheory.Padics.MirabolicPsiModule.Restriction
 public import TauCeti.NumberTheory.Padics.Measure.PhiPsi
-public import TauCeti.NumberTheory.Padics.Measure.Residue
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
-import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # Measures on `ℤ_p` as a `(P(ℤ_p), φ, ψ)`-module
@@ -65,7 +64,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 namespace AbstractMeasure
 
-variable {R : Type*} [NormedCommRing R]
+variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
 
 variable (p R) in
 /-- The representation of `P(ℤ_p)` on measures on `ℤ_p` by pushforward along the affine maps
@@ -155,7 +154,7 @@ theorem phiMeasure_comp_affineRep (b : ℤ_[p]) (a : ℤ_[p]ˣ) :
 `pℤ_p` is supported on `b + pℤ_p`, which does not meet `pℤ_p`. -/
 theorem psiMeasure_comp_affineRep_comp_phiMeasure_of_isUnit (b : ℤ_[p]ˣ) :
     psiMeasure ∘ₗ affineRep p R ⟨.ofAdd (b : ℤ_[p]), 1⟩ ∘ₗ phiMeasure = 0 := by
-  ext μ f
+  refine LinearMap.ext fun μ ↦ toCLMEquiv.injective (ContinuousLinearMap.ext fun f ↦ ?_)
   have htest : ((pMultiplesIndicator p R * f.comp (PadicInt.divideByP p)).comp
       (AffineGroup.toContinuousMap ⟨.ofAdd (b : ℤ_[p]), 1⟩)).comp
         (ContinuousMap.mulLeft (p : ℤ_[p])) = 0 := by
@@ -163,9 +162,9 @@ theorem psiMeasure_comp_affineRep_comp_phiMeasure_of_isUnit (b : ℤ_[p]ˣ) :
     have hx : ¬(p : ℤ_[p]) ∣ (b : ℤ_[p]) + (p : ℤ_[p]) * x := fun h ↦
       PadicInt.not_isUnit_iff_dvd.mpr ((dvd_add_left (dvd_mul_right _ _)).mp h) b.isUnit
     simp [AffineGroup.toContinuousMap_apply, AffineGroup.smul_def, pMultiplesIndicator_eq_zero hx]
+  rw [LinearMap.zero_apply, map_zero, _root_.zero_apply, coe_toCLMEquiv]
   simp only [LinearMap.comp_apply, psiMeasure_apply, affineRep_apply, map_apply,
-    phiMeasure_apply, htest, map_zero, LinearMap.zero_apply]
-  rfl
+    phiMeasure_apply, htest, map_zero]
 
 /-- The unipotent element `u(a)` acts on measures by pushforward along `x ↦ x + a`. -/
 private theorem affineRep_ofAdd_one (a : ℤ_[p]) (μ : D(ℤ_[p], R)) :
@@ -175,35 +174,6 @@ private theorem affineRep_ofAdd_one (a : ℤ_[p]) (μ : D(ℤ_[p], R)) :
     ext x
     simp [AffineGroup.toContinuousMap_apply, AffineGroup.smul_def, add_comm]
   rw [affineRep_apply, h]
-
-/-- `φ` carries restriction to `pⁿℤ_p` after `ψ` to restriction to `p^(n + 1)ℤ_p`. -/
-private theorem phiMeasure_restrictResidue_zero_psiMeasure (n : ℕ) (μ : D(ℤ_[p], R)) :
-    phiMeasure (restrictResidue n 0 (psiMeasure μ)) = restrictResidue (n + 1) 0 μ := by
-  ext f
-  rw [phiMeasure_apply, restrictResidue_apply, psiMeasure_apply, restrictResidue_apply]
-  congr 1
-  ext x
-  simp only [_root_.mul_apply, comp_apply, fiberIndicator_apply, coe_mk,
-    ContinuousMap.coe_mulLeft]
-  by_cases hx : (p : ℤ_[p]) ∣ x
-  · obtain ⟨y, rfl⟩ := hx
-    have key : PadicInt.toZModPow n y = 0 ↔ PadicInt.toZModPow (n + 1) ((p : ℤ_[p]) * y) = 0 := by
-      rw [PadicInt.toZModPow_eq_zero_iff_dvd, PadicInt.toZModPow_eq_zero_iff_dvd, pow_succ',
-        mul_dvd_mul_iff_left (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)]
-    rw [pMultiplesIndicator_eq_one (dvd_mul_right _ _), PadicInt.divideByP_mul, one_mul]
-    exact congrArg (· * f ((p : ℤ_[p]) * y)) (if_congr key rfl rfl)
-  · have hx' : ¬(p : ℤ_[p]) ^ (n + 1) ∣ x := fun h ↦ hx ((dvd_pow_self _ n.succ_ne_zero).trans h)
-    rw [pMultiplesIndicator_eq_zero hx, zero_mul,
-      ite_eq_right ((PadicInt.toZModPow_eq_zero_iff_dvd _ _).not.mpr hx'), zero_mul]
-
-/-- On measures `φⁿ ψⁿ` is restriction to `pⁿℤ_p`. -/
-private theorem phiMeasure_pow_psiMeasure_pow (n : ℕ) (μ : D(ℤ_[p], R)) :
-    (phiMeasure ^ n) ((psiMeasure ^ n) μ) = restrictResidue n 0 μ := by
-  induction n generalizing μ with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ' phiMeasure, pow_succ psiMeasure, mul_apply_eq_comp, mul_apply_eq_comp, ih,
-      phiMeasure_restrictResidue_zero_psiMeasure]
 
 /-- Conjugating restriction to `pⁿℤ_p` by `u(a)` gives restriction to `a + pⁿℤ_p`. -/
 private theorem affineRep_restrictResidue_zero_affineRep (n : ℕ) (a : ℤ_[p]) (μ : D(ℤ_[p], R)) :
@@ -220,16 +190,15 @@ theorem sum_affineRep_comp_phiMeasure_comp_psiMeasure_comp_affineRep :
     ∑ i ∈ Finset.range p, affineRep p R ⟨.ofAdd (i : ℤ_[p]), 1⟩ ∘ₗ phiMeasure ∘ₗ psiMeasure ∘ₗ
       affineRep p R ⟨.ofAdd (-(i : ℤ_[p])), 1⟩ = LinearMap.id := by
   ext μ : 1
-  rw [LinearMap.sum_apply, LinearMap.id_apply]
-  conv_rhs => rw [← sum_restrictResidue 1 μ]
-  refine Finset.sum_nbij' (fun i ↦ (i : ZMod (p ^ 1))) (fun a ↦ a.val) (by simp)
-    (fun a _ ↦ Finset.mem_range.mpr (by simpa using ZMod.val_lt a))
-    (fun i hi ↦ by
-      rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by simpa using Finset.mem_range.mp hi)])
-    (fun a _ ↦ ZMod.natCast_zmod_val a) fun i _ ↦ ?_
-  simp only [LinearMap.comp_apply]
-  rw [← pow_one phiMeasure, ← pow_one psiMeasure, phiMeasure_pow_psiMeasure_pow,
-    affineRep_restrictResidue_zero_affineRep, map_natCast]
+  have hterm (i : ℕ) : (affineRep p R ⟨.ofAdd (i : ℤ_[p]), 1⟩ ∘ₗ phiMeasure ∘ₗ psiMeasure ∘ₗ
+      affineRep p R ⟨.ofAdd (-(i : ℤ_[p])), 1⟩) μ = restrictResidue 1 (i : ZMod (p ^ 1)) μ := by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, ← pow_one phiMeasure,
+      ← pow_one psiMeasure, phiMeasure_pow_psiMeasure_pow,
+      affineRep_restrictResidue_zero_affineRep, map_natCast]
+  rw [LinearMap.sum_apply, LinearMap.id_apply, Finset.sum_congr rfl fun i _ ↦ hterm i,
+    show Finset.range p = Finset.range (p ^ 1) by rw [pow_one],
+    ← ZMod.sum_val_eq_sum_range fun i ↦ restrictResidue 1 (i : ZMod (p ^ 1)) μ]
+  simp only [ZMod.natCast_zmod_val, sum_restrictResidue]
 
 variable (p R) in
 /-- Measures on `ℤ_p`, with the affine pushforward action of `P(ℤ_p)` and the operators `φ` and

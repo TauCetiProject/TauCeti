@@ -56,8 +56,8 @@ Finally `M` embeds in `M ⊠ ℚ_p` by `ι(z) = (φⁿ z)ₙ`, whose image is `M
   depth `n` partition the identity.
 * `TauCeti.MirabolicPhiPsiModule.ρ_resBall_apply`: `g Res_U = Res_{g U} g` for `g ∈ P(ℤ_p)`.
 * `TauCeti.MirabolicPhiPsiModule.sum_Ico_resBall_one`: `Res_{ℤ_pˣ} = id - φ ψ`, and
-  `TauCeti.MirabolicPhiPsiModule.range_id_sub_φ_comp_ψ`: its image is `ker ψ`.
-* `TauCeti.MirabolicPhiPsiModule.range_resZp`,
+  `TauCeti.MirabolicPhiPsiModule.range_sum_Ico_resBall_one`: its image is `ker ψ`.
+* `TauCeti.MirabolicPhiPsiModule.isProj_resZp`,
   `TauCeti.MirabolicPhiPsiModule.resZp_boxtimesRep_padicPhi_pow_apply`: `Res_{ℤ_p}` projects onto
   `M ⊠ ℤ_p`, and after `diag(p^k, 1)` it is `ι(x_k)`.
 
@@ -146,10 +146,8 @@ theorem φ_pow_ρ_apply (n : ℕ) (b : ℤ_[p]) (a : ℤ_[p]ˣ) (z : M) :
 /-- `ψⁿ (φⁿ z) = z`. -/
 @[simp]
 theorem ψ_pow_φ_pow_apply (n : ℕ) (z : M) : (D.ψ ^ n) ((D.φ ^ n) z) = z := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ D.ψ, pow_succ' D.φ, mul_apply_eq_comp, mul_apply_eq_comp, ψ_φ_apply, ih]
+  rw [pow_apply_eq_iterate, pow_apply_eq_iterate]
+  exact Function.LeftInverse.iterate D.ψ_φ_apply n z
 
 /-- `ψⁿ (u(pⁿ c) (φⁿ z)) = u(c) z`. -/
 theorem ψ_pow_ρ_φ_pow_apply_mul (n : ℕ) (c : ℤ_[p]) (z : M) :
@@ -168,7 +166,7 @@ theorem ψ_pow_ρ_φ_pow_apply_of_not_dvd {n : ℕ} {c : ℤ_[p]} (hc : ¬(p : �
       rw [D.ψ_ρ_apply, ψ_φ_apply]
       exact ih fun h ↦ hc (by rw [pow_succ']; exact mul_dvd_mul_left _ h)
     · have hu : IsUnit c := not_not.mp (mt PadicInt.not_isUnit_iff_dvd.mp hpc)
-      rw [show c = (hu.unit : ℤ_[p]) from rfl, ψ_ρ_φ_apply_of_isUnit, map_zero]
+      rw [← hu.unit_spec, ψ_ρ_φ_apply_of_isUnit, map_zero]
 
 /-! ### Restriction to residue balls -/
 
@@ -217,39 +215,41 @@ theorem resBall_eq_resBall {n : ℕ} {a b : ℤ_[p]}
     MirabolicPsiModule.ψ_pow_ρ_apply, ← ρ_ρ_apply D a, ← φ_pow_ρ_apply, ρ_ρ_apply D c,
     add_neg_cancel, ρ_zero_apply]
 
-/-- **`Res_U Res_V = Res_{U ∩ V}` for residue balls, the larger one applied first**: for
+/-- **`Res_U Res_V = Res_{U ∩ V}` for residue balls, the smaller one applied first**: for
 `m ≤ n`, `Res_{a + p^mℤ_p} Res_{b + pⁿℤ_p}` is `Res_{b + pⁿℤ_p}` if `b + pⁿℤ_p ⊆ a + p^mℤ_p`,
 and `0` otherwise. -/
 theorem resBall_comp_resBall_of_le {m n : ℕ} (hmn : m ≤ n) (a b : ℤ_[p]) :
     D.resBall m a ∘ₗ D.resBall n b =
       if PadicInt.toZModPow m a = PadicInt.toZModPow m b then D.resBall n b else 0 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
-  ext z
-  rw [LinearMap.comp_apply, resBall_apply, resBall_apply, ρ_ρ_apply, pow_add,
-    mul_apply_eq_comp (D.φ ^ m)]
   split_ifs with h
-  · obtain ⟨c, hc⟩ := (PadicInt.toZModPow_eq_iff_dvd_sub m).mp h
-    rw [neg_add_eq_sub, hc, ψ_pow_ρ_φ_pow_apply_mul, φ_pow_ρ_apply, ← hc, ρ_ρ_apply,
-      add_sub_cancel, ← mul_apply_eq_comp (D.φ ^ m), ← pow_add, resBall_apply]
-  · rw [ψ_pow_ρ_φ_pow_apply_of_not_dvd, map_zero, map_zero, LinearMap.zero_apply]
+  · rw [D.resBall_eq_resBall h]
+    ext z
+    rw [LinearMap.comp_apply, resBall_apply, resBall_apply, ρ_ρ_apply, neg_add_cancel,
+      ρ_zero_apply, pow_add D.φ, mul_apply_eq_comp (D.φ ^ m), ψ_pow_φ_pow_apply]
+  · ext z
+    rw [LinearMap.comp_apply, resBall_apply, resBall_apply, ρ_ρ_apply, pow_add D.φ,
+      mul_apply_eq_comp (D.φ ^ m), ψ_pow_ρ_φ_pow_apply_of_not_dvd, map_zero, map_zero,
+      LinearMap.zero_apply]
     rwa [neg_add_eq_sub, ← PadicInt.toZModPow_eq_iff_dvd_sub]
 
-/-- **`Res_U Res_V = Res_{U ∩ V}` for residue balls, the smaller one applied first**: for
+/-- **`Res_U Res_V = Res_{U ∩ V}` for residue balls, the larger one applied first**: for
 `m ≤ n`, `Res_{b + pⁿℤ_p} Res_{a + p^mℤ_p}` is `Res_{b + pⁿℤ_p}` if `b + pⁿℤ_p ⊆ a + p^mℤ_p`,
 and `0` otherwise. -/
 theorem resBall_comp_resBall_of_ge {m n : ℕ} (hmn : m ≤ n) (a b : ℤ_[p]) :
     D.resBall n b ∘ₗ D.resBall m a =
       if PadicInt.toZModPow m a = PadicInt.toZModPow m b then D.resBall n b else 0 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hmn
-  ext z
-  rw [LinearMap.comp_apply, resBall_apply, resBall_apply, ρ_ρ_apply, pow_add D.ψ,
-    mul_apply_eq_comp (D.ψ ^ k)]
   split_ifs with h
-  · obtain ⟨c, hc⟩ := (PadicInt.toZModPow_eq_iff_dvd_sub m).mp h.symm
-    rw [neg_add_eq_sub, hc, ψ_pow_ρ_φ_pow_apply_mul, ← MirabolicPsiModule.ψ_pow_ρ_apply, ← hc,
-      ρ_ρ_apply, show a - b + -a = -b by ring, ← mul_apply_eq_comp (D.ψ ^ k), ← pow_add,
-      resBall_apply]
-  · rw [ψ_pow_ρ_φ_pow_apply_of_not_dvd, map_zero, map_zero, map_zero, LinearMap.zero_apply]
+  · rw [D.resBall_eq_resBall h]
+    ext z
+    rw [LinearMap.comp_apply, resBall_apply, resBall_apply, ρ_ρ_apply, neg_add_cancel,
+      ρ_zero_apply, pow_add D.ψ, mul_apply_eq_comp (D.ψ ^ k), ψ_pow_φ_pow_apply,
+      ← mul_apply_eq_comp (D.ψ ^ k), ← pow_add, resBall_apply]
+  · ext z
+    rw [LinearMap.comp_apply, resBall_apply, resBall_apply, ρ_ρ_apply, pow_add D.ψ,
+      mul_apply_eq_comp (D.ψ ^ k), ψ_pow_ρ_φ_pow_apply_of_not_dvd, map_zero, map_zero, map_zero,
+      LinearMap.zero_apply]
     rwa [neg_add_eq_sub, ← PadicInt.toZModPow_eq_iff_dvd_sub, eq_comm]
 
 /-- Restrictions to residue balls of the same depth are orthogonal idempotents. -/
@@ -265,6 +265,12 @@ theorem resBall_comp_resBall (n : ℕ) (a b : ℤ_[p]) :
 @[simp]
 theorem resBall_comp_self (n : ℕ) (a : ℤ_[p]) : D.resBall n a ∘ₗ D.resBall n a = D.resBall n a :=
   by simp [resBall_comp_resBall]
+
+/-- Restricting twice to the same residue ball is the same as restricting once. -/
+@[simp]
+theorem resBall_resBall_apply (n : ℕ) (a : ℤ_[p]) (z : M) :
+    D.resBall n a (D.resBall n a z) = D.resBall n a z :=
+  LinearMap.congr_fun (D.resBall_comp_self n a) z
 
 /-- **Subdivision into the next depth**: `Res_{a + p^mℤ_p}` is the sum of the restrictions to the
 `p` balls `a + p^m i + p^(m + 1)ℤ_p`, `i < p`. -/
@@ -307,17 +313,21 @@ theorem sum_resBall (n : ℕ) :
 image under `x ↦ g • x` is the ball `g • c + pⁿℤ_p`. -/
 theorem ρ_resBall_apply (g : AffineGroup ℤ_[p]) (n : ℕ) (c : ℤ_[p]) (z : M) :
     D.ρ g (D.resBall n c z) = D.resBall n (g • c) (D.ρ g z) := by
-  have h₁ : g * ⟨.ofAdd c, 1⟩ = ⟨.ofAdd (g • c), 1⟩ * ⟨.ofAdd 0, g.right⟩ := by
-    ext <;> simp [smul_def]
-  have h₂ : (⟨.ofAdd 0, g.right⟩ : AffineGroup ℤ_[p]) * ⟨.ofAdd (-c), 1⟩ =
-      ⟨.ofAdd (-(g • c)), 1⟩ * g := by
-    ext <;> simp [smul_def]
+  have h₁ (y : M) :
+      D.ρ g (D.ρ ⟨.ofAdd c, 1⟩ y) = D.ρ ⟨.ofAdd (g • c), 1⟩ (D.ρ ⟨.ofAdd 0, g.right⟩ y) := by
+    have h : g * ⟨.ofAdd c, 1⟩ = ⟨.ofAdd (g • c), 1⟩ * ⟨.ofAdd 0, g.right⟩ := by
+      ext <;> simp [smul_def]
+    simpa only [map_mul, mul_apply_eq_comp] using congrArg (fun k ↦ D.ρ k y) h
+  have h₂ (y : M) :
+      D.ρ ⟨.ofAdd 0, g.right⟩ (D.ρ ⟨.ofAdd (-c), 1⟩ y) = D.ρ ⟨.ofAdd (-(g • c)), 1⟩ (D.ρ g y) := by
+    have h : (⟨.ofAdd 0, g.right⟩ : AffineGroup ℤ_[p]) * ⟨.ofAdd (-c), 1⟩ =
+        ⟨.ofAdd (-(g • c)), 1⟩ * g := by
+      ext <;> simp [smul_def]
+    simpa only [map_mul, mul_apply_eq_comp] using congrArg (fun k ↦ D.ρ k y) h
   have hφ := D.φ_pow_ρ_apply n 0 g.right
   have hψ := D.ψ_pow_ρ_apply n 0 g.right
   simp only [mul_zero] at hφ hψ
-  rw [resBall_apply, resBall_apply, ← mul_apply_eq_comp (D.ρ g), ← map_mul, h₁, map_mul,
-    mul_apply_eq_comp, ← hφ, ← hψ, ← mul_apply_eq_comp (D.ρ _) (D.ρ ⟨.ofAdd (-c), 1⟩),
-    ← map_mul, h₂, map_mul, mul_apply_eq_comp]
+  rw [resBall_apply, resBall_apply, h₁, ← hφ, ← hψ, h₂]
 
 section AddCommGroup
 
@@ -333,25 +343,20 @@ theorem sum_Ico_resBall_one :
   rw [← h, add_sub_cancel_left]
 
 /-- **The image of `Res_{ℤ_pˣ} = id - φ ψ` is the kernel of `ψ`.** -/
-theorem range_id_sub_φ_comp_ψ :
-    LinearMap.range (LinearMap.id - D.φ ∘ₗ D.ψ) = LinearMap.ker D.ψ := by
-  ext z
-  simp only [LinearMap.mem_range, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.id_apply,
-    LinearMap.comp_apply]
-  refine ⟨?_, fun h ↦ ⟨z, by rw [h, map_zero, sub_zero]⟩⟩
-  rintro ⟨y, rfl⟩
-  rw [map_sub, ψ_φ_apply, sub_self]
+theorem range_sum_Ico_resBall_one :
+    LinearMap.range (∑ i ∈ Finset.Ico 1 p, D.resBall 1 (i : ℤ_[p])) = LinearMap.ker D.ψ := by
+  rw [sum_Ico_resBall_one]
+  exact (LinearMap.ker_eq_range_of_comp_eq_id D.ψ_comp_φ).symm
 
 end AddCommGroup
 
 /-! ### The embedding `ι : M → M ⊠ ℚ_p` and restriction to `ℤ_p` -/
 
 /-- **Colmez's embedding `ι : M → M ⊠ ℚ_p`**, `ι(z) = (φⁿ z)ₙ`. -/
-def toBoxtimesQp : M →ₗ[R] D.boxtimesQp where
-  toFun z := ⟨fun n ↦ (D.φ ^ n) z, D.mem_boxtimesQp.mpr fun n ↦ by
-    rw [pow_succ' D.φ, mul_apply_eq_comp, ψ_φ_apply]⟩
-  map_add' y z := Subtype.ext <| funext fun n ↦ by simp
-  map_smul' c z := Subtype.ext <| funext fun n ↦ by simp
+def toBoxtimesQp : M →ₗ[R] D.boxtimesQp :=
+  LinearMap.codRestrict D.boxtimesQp (LinearMap.pi fun n : ℕ ↦ D.φ ^ n) fun z ↦
+    D.mem_boxtimesQp.mpr fun n ↦ by
+      rw [LinearMap.pi_apply, LinearMap.pi_apply, pow_succ' D.φ, mul_apply_eq_comp, ψ_φ_apply]
 
 /-- The `n`-th coordinate of `ι(z)` is `φⁿ z`. -/
 @[simp]
@@ -378,6 +383,10 @@ theorem boxtimesRep_map_toBoxtimesQp (h : AffineGroup ℤ_[p]) (z : M) :
 def boxtimesZp : Submodule R D.boxtimesQp :=
   LinearMap.range D.toBoxtimesQp
 
+/-- **The image of `ι` is `M ⊠ ℤ_p`.** -/
+theorem range_toBoxtimesQp : LinearMap.range D.toBoxtimesQp = D.boxtimesZp :=
+  (rfl)
+
 /-- An element of `M ⊠ ℚ_p` lies in `M ⊠ ℤ_p` exactly when its coordinates are `xₙ = φⁿ x₀`. -/
 theorem mem_boxtimesZp_iff {x : D.boxtimesQp} :
     x ∈ D.boxtimesZp ↔ ∀ n, (x : ℕ → M) n = (D.φ ^ n) ((x : ℕ → M) 0) := by
@@ -398,23 +407,33 @@ theorem resZp_apply (x : D.boxtimesQp) : D.resZp x = D.toBoxtimesQp ((x : ℕ �
 theorem resZp_toBoxtimesQp (z : M) : D.resZp (D.toBoxtimesQp z) = D.toBoxtimesQp z := by
   simp [resZp_apply]
 
+/-- **`Res_{ℤ_p}` is a projection of `M ⊠ ℚ_p` onto `M ⊠ ℤ_p`.** -/
+theorem isProj_resZp : LinearMap.IsProj D.boxtimesZp D.resZp where
+  map_mem x := by
+    rw [resZp_apply, ← range_toBoxtimesQp]
+    exact LinearMap.mem_range_self _ _
+  map_id x hx := by
+    rw [← range_toBoxtimesQp] at hx
+    obtain ⟨z, rfl⟩ := hx
+    exact D.resZp_toBoxtimesQp z
+
 /-- `Res_{ℤ_p}` is idempotent. -/
 @[simp]
-theorem resZp_comp_resZp : D.resZp ∘ₗ D.resZp = D.resZp := by
-  ext x
-  rw [LinearMap.comp_apply, D.resZp_apply x, resZp_toBoxtimesQp]
+theorem resZp_comp_resZp : D.resZp ∘ₗ D.resZp = D.resZp :=
+  D.isProj_resZp.isIdempotentElem.eq
+
+/-- Applying `Res_{ℤ_p}` twice is the same as applying it once. -/
+@[simp]
+theorem resZp_resZp_apply (x : D.boxtimesQp) : D.resZp (D.resZp x) = D.resZp x :=
+  LinearMap.congr_fun D.resZp_comp_resZp x
 
 /-- **The image of `Res_{ℤ_p}` is `M ⊠ ℤ_p`.** -/
-theorem range_resZp : LinearMap.range D.resZp = D.boxtimesZp := by
-  refine le_antisymm ?_ fun x ⟨z, hz⟩ ↦ ⟨D.toBoxtimesQp z, by rw [resZp_toBoxtimesQp, hz]⟩
-  rintro _ ⟨x, rfl⟩
-  exact ⟨_, (D.resZp_apply x).symm⟩
+theorem range_resZp : LinearMap.range D.resZp = D.boxtimesZp :=
+  D.isProj_resZp.range
 
 /-- `Res_{ℤ_p}` fixes exactly the elements of `M ⊠ ℤ_p`. -/
-theorem resZp_eq_self_iff {x : D.boxtimesQp} : D.resZp x = x ↔ x ∈ D.boxtimesZp := by
-  refine ⟨fun h ↦ h ▸ D.range_resZp ▸ LinearMap.mem_range_self _ x, ?_⟩
-  rintro ⟨z, rfl⟩
-  exact D.resZp_toBoxtimesQp z
+theorem resZp_eq_self_iff {x : D.boxtimesQp} : D.resZp x = x ↔ x ∈ D.boxtimesZp :=
+  D.isProj_resZp.mem_iff_map_id.symm
 
 /-- `Res_{ℤ_p}` commutes with `P(ℤ_p)`. -/
 theorem resZp_boxtimesRep_map (h : AffineGroup ℤ_[p]) (x : D.boxtimesQp) :
