@@ -62,9 +62,6 @@ and properness of `mostFrobeniiAt F g`, are not proved in this file.
   `mostFrobeniiAt F (j x)` converge when `j` sends neighborhoods of `x` to neighborhoods of `j x`.
 * `TauCeti.GaloisRep.eventually_mostFrobenii`: a property of all but finitely many finite places
   of `F` holds at the place of most Frobenius data.
-* `TauCeti.GaloisRep.FrobeniusDatum.exists_mem_of_mem_mostFrobeniiAt`: if most Frobenii at `σ`
-  form a proper filter, a set containing most Frobenii at `σ` has a datum off a given finite set
-  of places with Frobenius element in a given neighbourhood of `σ`.
 * `TauCeti.GaloisRep.eventually_mostFrobenii_of_isOpenEmbedding`: for an open embedding
   `φ : G_E → G_F` and a map `π` of finite places, if `p` holds for most Frobenius data over `E`,
   then for most Frobenius data `y` over `F`, `p` holds for every datum `x` over `E` with
@@ -273,17 +270,5 @@ theorem eventually_mostFrobenii_of_isOpenEmbedding {E : Type*} [Field E]
     {p : FrobeniusDatum E → Prop} (hp : ∀ᶠ x in mostFrobenii E, p x) :
     ∀ᶠ y in mostFrobenii F, ∀ x : FrobeniusDatum E, π x.place = y.place → φ x.frob = y.frob → p x :=
   eventually_mostFrobeniiOf_of_isOpenEmbedding hφ π hp
-
-/-- If most Frobenii at `σ` form a proper filter, a set `W` of Frobenius data containing most
-Frobenii at `σ` contains a datum whose place lies outside a finite set `T` and whose Frobenius
-element lies in a neighbourhood `U` of `σ`. -/
-theorem FrobeniusDatum.exists_mem_of_mem_mostFrobeniiAt {σ : Field.absoluteGaloisGroup F}
-    [NeBot (mostFrobeniiAt F σ)] {W : Set (FrobeniusDatum F)} (hW : W ∈ mostFrobeniiAt F σ)
-    {T : Set (HeightOneSpectrum (𝓞 F))} (hT : T.Finite) {U : Set (Field.absoluteGaloisGroup F)}
-    (hU : U ∈ 𝓝 σ) : ∃ x ∈ W, x.place ∉ T ∧ x.frob ∈ U := by
-  have hT' : ∀ᶠ x in mostFrobeniiAt F σ, x.place ∉ T :=
-    mostFrobeniiAt_le_mostFrobenii σ (eventually_mostFrobenii hT.compl_mem_cofinite)
-  have hU' : ∀ᶠ x in mostFrobeniiAt F σ, x.frob ∈ U := tendsto_frob_mostFrobeniiAt σ hU
-  exact ((Filter.eventually_mem_set.2 hW).and (hT'.and hU')).exists
 
 end TauCeti.GaloisRep
