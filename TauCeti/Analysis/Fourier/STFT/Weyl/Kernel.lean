@@ -57,7 +57,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 local notation "H" => Lp ℂ 2 (volume : Measure E)
 local notation "K" => Lp ℂ 2 (volume : Measure (E × E))
 
-/-- The midpoint substitution preserves product volume in both directions. -/
+/-- The inverse substitution `(q,r) ↦ (q + r/2, q - r/2)` preserves product volume. -/
 theorem measurePreserving_weylCoords_symm :
     MeasurePreserving (weylCoords (E := E)).symm volume volume := by
   have h₂ := (MeasurePreserving.id (volume : Measure E)).skew_product
@@ -70,6 +70,7 @@ theorem measurePreserving_weylCoords_symm :
   simp
   module
 
+/-- Passing from `(s,t)` to the midpoint and displacement `((s+t)/2, s-t)` preserves volume. -/
 theorem measurePreserving_weylCoords :
     MeasurePreserving (weylCoords (E := E)) volume volume :=
   measurePreserving_weylCoords_symm.symm weylCoords.symm.toHomeomorph.toMeasurableEquiv
@@ -84,14 +85,23 @@ theorem coeFn_weylKernel (a : K) :
   Lp.coeFn_compMeasurePreservingₗᵢEquiv ℂ measurePreserving_weylCoords
     measurePreserving_weylCoords_symm (Filter.Eventually.of_forall weylCoords.apply_symm_apply) _
 
+/-- Recover the symbol by writing the kernel in midpoint and displacement coordinates
+and taking the forward Fourier transform in the displacement. -/
+theorem weylKernel_symm_apply (b : K) :
+    weylKernel.symm b = Lp.inverseFourierSnd.symm
+      (Lp.compMeasurePreserving weylCoords.symm measurePreserving_weylCoords_symm b) := by
+  rw [weylKernel, LinearIsometryEquiv.symm_trans, LinearIsometryEquiv.trans_apply]
+  exact congrArg Lp.inverseFourierSnd.symm (Lp.compMeasurePreservingₗᵢEquiv_symm_apply ℂ _ _ _ b)
+
 /-- The kernel of a Wigner symbol is the product of the signal with the conjugate window. -/
 @[simp] theorem weylKernel_wignerL2 (f g : H) :
     weylKernel (wignerL2 f g) = Lp.prodMul f (star g) := by
-  rw [weylKernel, LinearIsometryEquiv.trans_apply, ← LinearIsometryEquiv.eq_symm_apply]
+  rw [← LinearIsometryEquiv.eq_symm_apply, weylKernel_symm_apply,
+    LinearIsometryEquiv.eq_symm_apply]
   refine Lp.inverseFourierSnd_eq (u := fun z ↦
     f (z.1 + (2 : ℝ)⁻¹ • z.2) * conj (g (z.1 - (2 : ℝ)⁻¹ • z.2))) ?_
     (Filter.Eventually.of_forall (integrable_wigner_slice f g)) ?_
-  · refine (Lp.coeFn_compMeasurePreservingₗᵢEquiv_symm ℂ _ _ _ _).trans ?_
+  · refine (Lp.coeFn_compMeasurePreserving _ _).trans ?_
     have he : ⇑(Lp.prodMul f (star g)) =ᵐ[volume] fun x ↦ f x.1 * conj (g x.2) := by
       filter_upwards [Lp.coeFn_prodMul f (star g),
         Measure.quasiMeasurePreserving_snd.ae_eq_comp (Lp.coeFn_star g)] with x hx hg

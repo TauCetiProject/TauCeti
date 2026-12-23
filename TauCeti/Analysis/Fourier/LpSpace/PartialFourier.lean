@@ -46,6 +46,13 @@ def inverseFourierSnd : K ≃ₗᵢ[ℂ] K :=
         (curryₗᵢ ℂ F μ volume ENNReal.ofNat_ne_top a) := by
   simp [inverseFourierSnd]
 
+/-- Recovering the original function applies the forward Fourier transform to each section. -/
+@[simp] theorem curryₗᵢ_inverseFourierSnd_symm (a : K) :
+    curryₗᵢ ℂ F μ volume ENNReal.ofNat_ne_top (inverseFourierSnd.symm a) =
+      (fourierTransformₗᵢ E F).compLpₗᵢ 2 μ
+        (curryₗᵢ ℂ F μ volume ENNReal.ofNat_ne_top a) := by
+  simp [inverseFourierSnd]
+
 /-- Identify the inverse partial transform by the ordinary Fourier integrals of
 almost every section of a proposed inverse. -/
 theorem inverseFourierSnd_eq {a b : K} {u : α × E → F}

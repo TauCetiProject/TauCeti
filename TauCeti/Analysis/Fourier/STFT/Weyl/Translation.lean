@@ -33,25 +33,26 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 local notation "H" => Lp ℂ 2 (volume : Measure E)
 local notation "K" => Lp ℂ 2 (volume : Measure (E × E))
 
-/-- Translating the symbol conjugates its Weyl operator by the corresponding shift. -/
+/-- Precomposing the symbol with addition of `z` conjugates its Weyl operator by `shift (-z)`. -/
 theorem weyl_translateLp (z : E × E) (a : K) :
-    weyl (Measure.translateLp volume 2 (-z) a) =
-      (shift z).toContinuousLinearMap ∘L weyl a ∘L (shift z).toContinuousLinearMap.adjoint := by
+    weyl (Measure.translateLp volume 2 z a) =
+      (shift (-z)).toContinuousLinearMap ∘L weyl a ∘L
+        (shift (-z)).toContinuousLinearMap.adjoint := by
   ext f : 1
-  obtain ⟨f, rfl⟩ := shift_surjective z f
+  obtain ⟨f, rfl⟩ := shift_surjective (-z) f
   refine ext_inner_left ℂ fun k ↦ ?_
-  obtain ⟨k, rfl⟩ := shift_surjective z k
-  have he : (shift z).toContinuousLinearMap.adjoint (shift z f) = f :=
-    DFunLike.congr_fun (shift z).adjoint_comp_self f
+  obtain ⟨k, rfl⟩ := shift_surjective (-z) k
+  have he : (shift (-z)).toContinuousLinearMap.adjoint (shift (-z) f) = f :=
+    DFunLike.congr_fun (shift (-z)).adjoint_comp_self f
   simp only [ContinuousLinearMap.comp_apply, he, LinearIsometry.coe_toContinuousLinearMap,
     LinearIsometry.inner_map_map, inner_weyl_eq_integral]
-  simpa only [wigner_shift_shift, sub_neg_eq_add, add_sub_cancel_right] using
-    Measure.integral_translateLp (fun w c ↦ c * wigner (shift z f) (shift z k) w) (-z) a
+  simpa only [wigner_shift_shift, sub_neg_eq_add, sub_add_cancel] using
+    Measure.integral_translateLp (fun w c ↦ c * wigner (shift (-z) f) (shift (-z) k) w) z a
 
-/-- A translated Wigner symbol quantizes to the rank-one operator of the shifted pair. -/
+/-- Precomposing a Wigner symbol with addition of `z` shifts both rank-one vectors by `-z`. -/
 @[simp] theorem weyl_translateLp_wignerL2 (z : E × E) (u v : H) :
-    weyl (Measure.translateLp volume 2 (-z) (wignerL2 u v)) =
-      InnerProductSpace.rankOne ℂ (shift z u) (shift z v) := by
+    weyl (Measure.translateLp volume 2 z (wignerL2 u v)) =
+      InnerProductSpace.rankOne ℂ (shift (-z) u) (shift (-z) v) := by
   rw [weyl_translateLp, weyl_wignerL2, InnerProductSpace.rankOne_comp,
     ContinuousLinearMap.adjoint_adjoint, InnerProductSpace.comp_rankOne]
   simp only [LinearIsometry.coe_toContinuousLinearMap]

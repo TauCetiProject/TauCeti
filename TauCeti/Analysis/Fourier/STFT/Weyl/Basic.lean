@@ -79,6 +79,7 @@ theorem isWeyl_iff_eq_weyl {a : K} {T : H →L[ℂ] H} : IsWeyl a T ↔ T = weyl
 theorem exists_weyl (a : K) : ∃! T : H →L[ℂ] H, IsWeyl a T :=
   ⟨weyl a, isWeyl_weyl a, fun _ h ↦ isWeyl_iff_eq_weyl.mp h⟩
 
+/-- The operator norm of a Weyl operator is at most the L² norm of its symbol. -/
 theorem norm_weyl_le (a : K) : ‖weyl a‖ ≤ ‖a‖ := by
   rw [weyl_apply]
   exact (norm_integralOperatorL2_apply_le _).trans_eq (weylKernel.norm_map a)
