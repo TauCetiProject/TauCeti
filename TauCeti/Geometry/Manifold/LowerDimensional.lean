@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.TangentCondition
 public import TauCeti.Geometry.Manifold.Instances.Sigma
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.ContMDiff.Sigma
 import TauCeti.Geometry.Manifold.Sard.Meagre
@@ -169,17 +170,14 @@ theorem isLowerDimensional_succ_iff : IsLowerDimensional I (d + 1) C ↔
   refine ⟨fun ⟨s, hs, hCs⟩ ↦ ?_, fun ⟨ι, _, g, hg, hCg⟩ ↦
     (hg.isLowerDimensional_range (by simp)).mono hCg⟩
   have := hs.to_subtype
-  -- A linear surjection from `ℝᵈ` raises the dimension of each parametrization to `d`.
+  -- The projection of `ℝᵈ` onto the first `k` coordinates, the adjoint of the extension by zero,
+  -- raises the dimension of each parametrization to `d`.
+  let ext (k : Fin (d + 1)) := LinearIsometry.piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb k.is_le)
   let L (k : Fin (d + 1)) : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin k) :=
-    (EuclideanSpace.equiv (Fin k) ℝ).symm.toContinuousLinearMap ∘L
-      (LinearMap.funLeft ℝ ℝ (Fin.castLE k.is_le)).toContinuousLinearMap ∘L
-        (EuclideanSpace.equiv (Fin d) ℝ).toContinuousLinearMap
-  have hL (k : Fin (d + 1)) : Surjective (L k) := by
-    simp only [L, ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe,
-      LinearMap.coe_toContinuousLinearMap']
-    exact (ContinuousLinearEquiv.surjective _).comp
-      ((LinearMap.funLeft_surjective_of_injective ℝ ℝ _ (Fin.castLE_injective _)).comp
-        (ContinuousLinearEquiv.surjective _))
+    ContinuousLinearMap.adjoint (ext k).toContinuousLinearMap
+  have hL (k : Fin (d + 1)) : Surjective (L k) := fun y ↦ ⟨ext k y, by
+    rw [EuclideanSpace.adjoint_piLpExtendByZero_castLEEmb_apply,
+      EuclideanSpace.take_piLpExtendByZero_castLEEmb]⟩
   -- Index the parametrizations by a set of natural numbers.
   obtain ⟨n, hn⟩ := exists_injective_nat s
   let φ := Equiv.ofInjective n hn
