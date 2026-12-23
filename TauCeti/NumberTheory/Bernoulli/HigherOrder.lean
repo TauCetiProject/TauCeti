@@ -179,7 +179,6 @@ theorem higherOrderBernoulli_generating_function (a x : K) :
   simp
 
 /-- The numbers `B_n^{(a)}(0)` are the coefficients of `(t/(eᵗ - 1))^a`, multiplied by `n!`. -/
-@[simp]
 theorem higherOrderBernoulli_eval_zero (a : K) (n : ℕ) :
     (higherOrderBernoulli K a n).eval 0 =
       n ! * coeff n ((bernoulliPowerSeries K).binomialPow a) := by
