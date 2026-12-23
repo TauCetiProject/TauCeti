@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
+import TauCeti.Data.Matrix.Block
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
@@ -181,6 +182,12 @@ theorem signMatrix_one : signMatrix (1 : ι → ℤˣ) = 1 := by
 @[simp]
 theorem signMatrix_neg : signMatrix (-ε) = -signMatrix ε := by
   simp only [signMatrix_eq_diagonal, Pi.neg_apply, Units.val_neg, Int.cast_neg, diagonal_neg]
+
+/-- The sign matrix of a concatenation of sign vectors is block diagonal. -/
+theorem signMatrix_sumElim {ι' : Type*} [DecidableEq ι'] (ε' : ι' → ℤˣ) :
+    signMatrix (Sum.elim ε ε') = fromBlocks (signMatrix ε) 0 0 (signMatrix ε') := by
+  simp only [signMatrix_eq_diagonal]
+  exact Matrix.diagonal_comp_sumElim (fun v : ℤˣ ↦ ((v : ℤ) : ℂ)) ε ε'
 
 /-- The projection on the coordinates of sign `σ` is `(1 + σ S) / 2`, with `S` the matrix of the
 signs. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 
 /-!
 # Tame local components of a norm-one pullback
@@ -26,7 +27,10 @@ finite part, its automorphic character there is a product of powers of the infin
 read through the default embeddings, with the exponents `TauCeti.CMType.weightToDefault`
 (`TauCeti.CMType.coe_circleNormOneAutomorphicCharacter_apply_of_toFiniteIdele_eq_one`). This is the
 form of the weight that the results on partial L-values, such as
-`TauCeti.GlobalNumberFields.HeckeCharacter.normOnePartialLValue_ne_zero`, ask for.
+`TauCeti.GlobalNumberFields.HeckeCharacter.normOnePartialLValue_ne_zero`, ask for. Read through
+`Φ`, the base change of such a character at an idele with infinite part `a` and finite part `1` is
+`∏_w (Φ_w(a_w) / |Φ_w(a_w)|)^{2 e_w}`
+(`TauCeti.CMType.HasWeightTamePart.coe_ofNormOneHom_ofInfiniteIdele`).
 
 The pullback is the one used for characters of theta lifts in
 `New.Data.charUnramifiedAt_rankTwist_of_N_mem` in `New/UpperBound/Objects/CharactersAtLevel.lean`
@@ -35,6 +39,9 @@ The values on ideles with trivial finite part are adapted from the first step of
 `New.Exchange.SplitTameChar.L_ne_zero` in `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of the
 community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0).
+The values of the base change at infinite ideles are adapted from a step of the proof of
+`New.Exchange.isPeriodIdentity` in `src/New/Determinant/Exchange/RealVectors.lean` of the same
+repository and commit.
 -/
 
 public section
@@ -185,5 +192,44 @@ theorem coe_circleNormOneAutomorphicCharacter_apply_of_toFiniteIdele_eq_one {Φ 
     GlobalNumberFields.normOneWeightCharacter_apply]
   exact (map_prod Circle.coeHom _ _).trans (Finset.prod_congr rfl fun w _ ↦
     (Circle.coe_zpow _ _).trans (congrArg (· ^ _) (InfinitePlace.coe_normOneCircleCoord w x)))
+
+/-- Division by conjugation, read through the embedding of `Φ` above `w`, squares the
+unit-modulus part of the coordinate at `w`. -/
+theorem completionEmbedding_ideleInfiniteCoord_ideleDivConj (Φ : CMType E) (w : InfinitePlace E)
+    (y : IdeleGroup (𝓞 E) E) :
+    Φ.completionEmbedding w (w.ideleInfiniteCoord (ideleDivConj y).val : w.Completion) =
+      (Φ.completionEmbedding w (w.ideleInfiniteCoord y : w.Completion) /
+        ‖Φ.completionEmbedding w (w.ideleInfiniteCoord y : w.Completion)‖) ^ 2 := by
+  classical
+  rw [Φ.completionEmbedding_def]
+  split_ifs
+  · exact w.extensionEmbedding_ideleInfiniteCoord_ideleDivConj y
+  · rw [RingHom.comp_apply, RingHom.comp_apply,
+      w.extensionEmbedding_ideleInfiniteCoord_ideleDivConj, Complex.norm_conj, map_pow,
+      map_div₀, Complex.conj_ofReal]
+
+/-- **The base change of a character with a weight at an infinite idele.** Let `χ` be a character
+of the norm-one ideles, trivial on the principal ones, with weight `e`. At the idele with infinite
+part `a` and finite part `1`, its base change `y ↦ χ(y / conj y)` is
+`∏_w (Φ_w(a_w) / |Φ_w(a_w)|)^{2 e_w}`. -/
+theorem HasWeightTamePart.coe_ofNormOneHom_ofInfiniteIdele {Φ : CMType E}
+    {Q : Finset (HeightOneSpectrum (𝓞 E))} {e : InfinitePlace E → ℤ}
+    {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
+    (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1)
+    (h : Φ.HasWeightTamePart e ψ χ) (a : (InfiniteAdeleRing E)ˣ) :
+    (ofNormOneHom (circleNormOneAutomorphicCharacter χ hχ)
+        (IdeleGroup.ofInfiniteIdele (𝓞 E) E a) : ℂ) =
+      ∏ w, (Φ.completionEmbedding w (a.val w) / ‖Φ.completionEmbedding w (a.val w)‖) ^
+        (2 * e w) := by
+  have hfin : IdeleGroup.toFiniteIdele (𝓞 E) E
+      (ideleDivConj (IdeleGroup.ofInfiniteIdele (𝓞 E) E a)).val = 1 := by
+    simp
+  rw [ofNormOneHom_apply_mk, coe_circleNormOneAutomorphicCharacter_apply,
+    h.apply_of_toFiniteIdele_eq_one _ hfin, coe_normOneWeightCharacter_apply]
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  rw [completionEmbedding_ideleInfiniteCoord_ideleDivConj, mul_comm, _root_.zpow_mul, zpow_two]
+  simp [sq, mul_zpow]
 
 end TauCeti.CMType
