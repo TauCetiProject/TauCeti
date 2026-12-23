@@ -9,8 +9,6 @@ public import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 import TauCeti.Algebra.Star.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Basic
-import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # Simple extensions of CM and totally real fields by roots on a circle

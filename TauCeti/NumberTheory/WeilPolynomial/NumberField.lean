@@ -26,11 +26,12 @@ is a Weil `q`-polynomial, then the maximal real subfield of `ℚ(π)` is `ℚ(π
 ## Main results
 
 * `TauCeti.finrank_weilNumberField`: its degree over `ℚ` is `natDegree P`.
-* `TauCeti.IsWeilPolynomial.isCMField_weilNumberField`: it is a CM field.
-* `TauCeti.IsWeilPolynomial.maximalRealSubfield_weilNumberField`: its maximal real subfield is
-  `ℚ(π + q/π)`.
-* `TauCeti.IsWeilPolynomial.two_mul_finrank_adjoin_root_add_div`: twice the degree of
-  `ℚ(π + q/π)` over `ℚ` is `natDegree P`.
+* `TauCeti.IsWeilPolynomial.isCMField_weilNumberField`: if `P` is a Weil
+  `q`-polynomial without real root, then `ℚ(π)` is a CM field.
+* `TauCeti.IsWeilPolynomial.maximalRealSubfield_weilNumberField`: for a Weil `q`-polynomial
+  `P`, the maximal real subfield of `ℚ(π)` is `ℚ(π + q/π)`.
+* `TauCeti.IsWeilPolynomial.two_mul_finrank_adjoin_root_add_div`: for a Weil `q`-polynomial
+  `P` without real root, twice the degree of `ℚ(π + q/π)` over `ℚ` is `natDegree P`.
 
 ## References
 
