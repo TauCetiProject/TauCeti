@@ -22,7 +22,8 @@ The level of a frame change is read off from injective maps on torsion. Let `g, 
 let `T`, `T'` be injective additive maps from `(𝔸_f / Ô)ⁿ` with `T [y]_g = T' [y]_h` for every
 `y ∈ Kⁿ`. Then `T` of the class of `u ∈ 𝔸_fⁿ` is `T'` of the class of `h⁻¹ g u`, as the vectors
 `g⁻¹ y` are dense and the classes are locally constant. Hence `h⁻¹ g ∈ GL_n(Ô)`, and if `T` and
-`T'` agree on the `a`-torsion, then `h⁻¹ g ∈ K(a)`.
+`T'` agree on the `a`-torsion, then `h⁻¹ g ∈ K(a)`. Conversely, if `h⁻¹ g ∈ K(a)`, then
+`[y]_h = [y]_g` whenever `[y]_g` is killed by `a`.
 
 ## Main results
 
@@ -33,6 +34,8 @@ let `T`, `T'` be injective additive maps from `(𝔸_f / Ô)ⁿ` with `T [y]_g =
 * `Matrix.GeneralLinearGroup.inv_mul_mem_range_integralGL`: `h⁻¹ g ∈ GL_n(Ô)`.
 * `Matrix.GeneralLinearGroup.inv_mul_mem_principalLevel`: `h⁻¹ g ∈ K(a)` when `T` and `T'` agree
   on the `a`-torsion.
+* `Matrix.GeneralLinearGroup.torsionClass_eq_of_inv_mul_mem_principalLevel`: if `h⁻¹ g ∈ K(a)`,
+  then `[y]_h = [y]_g` for the classes `[y]_g` killed by `a`.
 
 ## Provenance
 
@@ -190,6 +193,27 @@ theorem inv_mul_mem_principalLevel (hT : Function.Injective T) (hT' : Function.I
     exact hu j
   have h0 := (map_mk_comp_eq_map_mk_comp_mulVec hT' hgh u).symm.trans (hTa _ hs)
   exact (Submodule.Quotient.eq _).1 (congrFun (hT' h0) i)
+
+/-- **Levels fix torsion classes.** If `h⁻¹ g` lies in the principal congruence level `K(a)`,
+`a ≠ 0`, then `[y]_h = [y]_g` for every `y ∈ Kⁿ` whose class `[y]_g` is killed by `a`. -/
+theorem torsionClass_eq_of_inv_mul_mem_principalLevel {a : R} (ha : a ≠ 0)
+    (hk : h⁻¹ * g ∈ principalLevel K n (Ideal.span {a})) {y : n → K}
+    (hy : a • g.torsionClass y = 0) : h.torsionClass y = g.torsionClass y := by
+  set u : n → FiniteAdeleRing R K :=
+    (↑g⁻¹ : Matrix n n (FiniteAdeleRing R K)) *ᵥ fun j ↦ algebraMap K _ (y j)
+  have hu (j : n) : algebraMap R (FiniteAdeleRing R K) a * u j ∈ integralAdeles R K := by
+    have h1 := congrFun hy j
+    rw [Pi.smul_apply, torsionClass_apply, ← Submodule.Quotient.mk_smul, Pi.zero_apply,
+      Submodule.Quotient.mk_eq_zero, Algebra.smul_def] at h1
+    exact h1
+  have hfix := ((mem_principalLevel_span_singleton_iff ha).1 hk).2 u hu
+  funext i
+  have hhu : (↑h⁻¹ : Matrix n n (FiniteAdeleRing R K)) *ᵥ (fun j ↦ algebraMap K _ (y j)) =
+      (↑(h⁻¹ * g) : Matrix n n (FiniteAdeleRing R K)) *ᵥ u := by
+    rw [mulVec_mulVec, Units.val_mul, mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
+      mul_one]
+  rw [torsionClass_apply, torsionClass_apply, hhu]
+  exact (Submodule.Quotient.eq _).2 (hfix i)
 
 end Matrix.GeneralLinearGroup
 
