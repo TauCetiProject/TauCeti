@@ -436,7 +436,6 @@ theorem exists_mem_unitary_exponentialMap_of_mk (hι : Function.Injective ι)
     exponentialMap_of_mk hι hπ h he hx hu⟩
 
 /-- The exponential map vanishes on the image of `K₀(ℂ)` under the scalar inclusion. -/
-@[simp]
 theorem exponentialMap_comp_inl (hι : Function.Injective ι) (hπ : Function.Surjective π)
     (h : Function.Exact ι π) :
     (exponentialMap ι π hι hπ h).comp (UnitizationKZero.inl ℂ Q) = 0 :=
@@ -448,7 +447,14 @@ theorem exponentialMap_comp_inl (hι : Function.Injective ι) (hπ : Function.Su
     ext i j : 1
     simp
 
-/-- The exponential map vanishes on classes of projections over `Q⁺` that come from `A⁺`. -/
+/-- The exponential map vanishes on every class coming from `K₀(ℂ)` by the scalar inclusion. -/
+@[simp]
+theorem exponentialMap_inl (hι : Function.Injective ι) (hπ : Function.Surjective π)
+    (h : Function.Exact ι π) (q : ProjectionKZero ℂ) :
+    exponentialMap ι π hι hπ h (UnitizationKZero.inl ℂ Q q) = 0 :=
+  DFunLike.congr_fun (exponentialMap_comp_inl hι hπ h) q
+
+/-- The map `K₀(A⁺) → K₀(Q⁺)` induced by `π`, followed by the exponential map, is zero. -/
 theorem exponentialMap_comp_map_eq_zero (hι : Function.Injective ι) (hπ : Function.Surjective π)
     (h : Function.Exact ι π) :
     (exponentialMap ι π hι hπ h).comp
@@ -458,6 +464,14 @@ theorem exponentialMap_comp_map_eq_zero (hι : Function.Injective ι) (hπ : Fun
     rw [AddMonoidHom.comp_apply, ProjectionKZero.map_of_mk, zero_apply]
     exact exponentialMap_of_mk_eq_zero hι hπ h _ he.isIdempotentElem
       (by rw [NonUnitalStarRingHom.coe_ofClass])
+
+/-- The exponential map vanishes on every class of `K₀(Q⁺)` that comes from `K₀(A⁺)`. -/
+@[simp]
+theorem exponentialMap_map_eq_zero (hι : Function.Injective ι) (hπ : Function.Surjective π)
+    (h : Function.Exact ι π) (x : ProjectionKZero (Unitization ℂ A)) :
+    exponentialMap ι π hι hπ h
+      (ProjectionKZero.map (NonUnitalStarRingHom.ofClass (Unitization.starMap π)) x) = 0 :=
+  DFunLike.congr_fun (exponentialMap_comp_map_eq_zero hι hπ h) x
 
 /-- The exponential map followed by the map `π₀GL_∞(J⁺) → π₀GL_∞(A⁺)` induced by `ι` is zero. -/
 theorem map_comp_exponentialMap_eq_zero (hι : Function.Injective ι) (hπ : Function.Surjective π)
@@ -475,6 +489,17 @@ theorem map_comp_exponentialMap_eq_zero (hι : Function.Injective ι) (hπ : Fun
     rw [AddMonoidHom.comp_apply, exponentialMap_of_mk hι hπ h he hx hu, zero_apply,
       MonoidHom.toAdditive_apply_apply, toMul_ofMul, StableComponentGroup.map_mk, huE,
       StableComponentGroup.mk_eq_one_of_mem_connectedComponentOfOne (hEmem x), ofMul_one]
+
+/-- The map `π₀GL_∞(J⁺) → π₀GL_∞(A⁺)` induced by `ι` sends every value of the exponential map to
+the identity. -/
+@[simp]
+theorem map_toMul_exponentialMap_eq_one (hι : Function.Injective ι) (hπ : Function.Surjective π)
+    (h : Function.Exact ι π) (x : ProjectionKZero (Unitization ℂ Q)) :
+    StableComponentGroup.map (Unitization.starMap ι : Unitization ℂ J →+* Unitization ℂ A)
+      (Unitization.continuous_starMap ι) (exponentialMap ι π hι hπ h x).toMul = 1 :=
+  ofMul_eq_zero.1 <| by
+    simpa only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, zero_apply] using
+      DFunLike.congr_fun (map_comp_exponentialMap_eq_zero hι hπ h) x
 
 section Naturality
 
@@ -504,6 +529,19 @@ theorem exponentialMap_comp_map (hι : Function.Injective ι) (hπ : Function.Su
     · rw [← map_exp_smul, ← hu, Matrix.map_map, Unitization.starMap_comp_starMap_of_comp_eq hαβ,
         ← Matrix.map_map, Units.coe_map]
       simp
+
+/-- Naturality of the exponential map on `K₀` of unitizations, applied to a class. -/
+theorem exponentialMap_map (hι : Function.Injective ι) (hπ : Function.Surjective π)
+    (h : Function.Exact ι π) (hι' : Function.Injective ι') (hπ' : Function.Surjective π')
+    (h' : Function.Exact ι' π') (hαβ : β.comp ι = ι'.comp α) (hβγ : π'.comp β = γ.comp π)
+    (x : ProjectionKZero (Unitization ℂ Q)) :
+    exponentialMap ι' π' hι' hπ' h'
+        (ProjectionKZero.map (NonUnitalStarRingHom.ofClass (Unitization.starMap γ)) x) =
+      Additive.ofMul (StableComponentGroup.map
+        (Unitization.starMap α : Unitization ℂ J →+* Unitization ℂ J')
+        (Unitization.continuous_starMap α) (exponentialMap ι π hι hπ h x).toMul) := by
+  simpa only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply] using
+    DFunLike.congr_fun (exponentialMap_comp_map hι hπ h hι' hπ' h' hαβ hβγ) x
 
 end Naturality
 
@@ -547,20 +585,24 @@ theorem coe_toMul_exponentialMap_of_coe_eq_sub (hι : Function.Injective ι)
       exp ((2 * Real.pi * Complex.I) • x)) :
     ((exponentialMap ι π hι hπ h y).toMul : StableComponentGroup (Unitization ℂ J)) =
       StableComponentGroup.mk _ k u := by
-  have hq := DFunLike.congr_fun (ProjectionKZero.exponentialMap_comp_inl hι hπ h) q
-  rw [AddMonoidHom.comp_apply, zero_apply] at hq
-  rw [coe_toMul_exponentialMap, hy, map_sub, hq, sub_zero,
+  rw [coe_toMul_exponentialMap, hy, map_sub, ProjectionKZero.exponentialMap_inl, sub_zero,
     ProjectionKZero.exponentialMap_of_mk hι hπ h he hx hu, toMul_ofMul]
+
+/-- The exponential map `δ₀` vanishes on every class of `K₀(Q)` that comes from `K₀(A)`. -/
+@[simp]
+theorem exponentialMap_map_eq_zero (hι : Function.Injective ι) (hπ : Function.Surjective π)
+    (h : Function.Exact ι π) (x : UnitizationKZero ℂ A) :
+    exponentialMap ι π hι hπ h (map π x) = 0 := by
+  apply Additive.toMul.injective
+  ext
+  rw [coe_toMul_exponentialMap, coe_map, ProjectionKZero.exponentialMap_map_eq_zero, toMul_zero,
+    toMul_zero, OneMemClass.coe_one]
 
 /-- **`δ₀ ∘ K₀(π) = 0`.** The map `K₀(A) → K₀(Q)` followed by the exponential map is zero. -/
 theorem exponentialMap_comp_map_eq_zero (hι : Function.Injective ι) (hπ : Function.Surjective π)
-    (h : Function.Exact ι π) : (exponentialMap ι π hι hπ h).comp (map π) = 0 := by
-  ext x
-  have hx := DFunLike.congr_fun (ProjectionKZero.exponentialMap_comp_map_eq_zero hι hπ h)
-    (x : ProjectionKZero (Unitization ℂ A))
-  rw [AddMonoidHom.comp_apply, zero_apply] at hx
-  rw [AddMonoidHom.comp_apply, coe_toMul_exponentialMap, coe_map, hx, zero_apply, toMul_zero,
-    toMul_zero, OneMemClass.coe_one]
+    (h : Function.Exact ι π) : (exponentialMap ι π hι hπ h).comp (map π) = 0 :=
+  AddMonoidHom.ext fun x ↦ by
+    rw [AddMonoidHom.comp_apply, exponentialMap_map_eq_zero, zero_apply]
 
 /-- The exponential map of an extension split by a star homomorphism `s : Q → A` is zero. -/
 theorem exponentialMap_eq_zero_of_comp_eq_id (hι : Function.Injective ι)
@@ -569,36 +611,56 @@ theorem exponentialMap_eq_zero_of_comp_eq_id (hι : Function.Injective ι)
   rw [← AddMonoidHom.comp_id (exponentialMap ι π hι hπ h), ← map_id, ← hs, map_comp,
     ← AddMonoidHom.comp_assoc, exponentialMap_comp_map_eq_zero, AddMonoidHom.zero_comp]
 
+/-- The map `K₁(J) → K₁(A)` sends every value of the exponential map `δ₀` to the identity. -/
+@[simp]
+theorem map_toMul_exponentialMap_eq_one (hι : Function.Injective ι) (hπ : Function.Surjective π)
+    (h : Function.Exact ι π) (x : UnitizationKZero ℂ Q) :
+    UnitizationKOne.map ι (exponentialMap ι π hι hπ h x).toMul = 1 := by
+  ext
+  rw [UnitizationKOne.coe_map, coe_toMul_exponentialMap,
+    ProjectionKZero.map_toMul_exponentialMap_eq_one, OneMemClass.coe_one]
+
 /-- **`K₁(ι) ∘ δ₀ = 0`.** The exponential map followed by the map `K₁(J) → K₁(A)` is zero. -/
 theorem map_comp_exponentialMap_eq_zero (hι : Function.Injective ι) (hπ : Function.Surjective π)
     (h : Function.Exact ι π) :
-    (MonoidHom.toAdditive (UnitizationKOne.map ι)).comp (exponentialMap ι π hι hπ h) = 0 := by
-  ext x
-  have hx := DFunLike.congr_fun (ProjectionKZero.map_comp_exponentialMap_eq_zero hι hπ h)
-    (x : ProjectionKZero (Unitization ℂ Q))
-  rw [AddMonoidHom.comp_apply, zero_apply, MonoidHom.toAdditive_apply_apply] at hx
-  rw [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
-    UnitizationKOne.coe_map, coe_toMul_exponentialMap, ofMul_eq_zero.1 hx, zero_apply, toMul_zero,
-    OneMemClass.coe_one]
+    (MonoidHom.toAdditive (UnitizationKOne.map ι)).comp (exponentialMap ι π hι hπ h) = 0 :=
+  AddMonoidHom.ext fun x ↦ by
+    rw [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply,
+      map_toMul_exponentialMap_eq_one, ofMul_one, zero_apply]
+
+section Naturality
+
+variable {J' A' Q' : Type*} [NonUnitalCStarAlgebra J'] [NonUnitalCStarAlgebra A']
+  [NonUnitalCStarAlgebra Q'] {ι' : J' →⋆ₙₐ[ℂ] A'} {π' : A' →⋆ₙₐ[ℂ] Q'} {α : J →⋆ₙₐ[ℂ] J'}
+  {β : A →⋆ₙₐ[ℂ] A'} {γ : Q →⋆ₙₐ[ℂ] Q'}
+
+/-- Naturality of the exponential map, applied to a class: `δ₀'(K₀(γ)(x)) = K₁(α)(δ₀(x))` for a
+morphism of extensions `α : J → J'`, `β : A → A'`, `γ : Q → Q'`. -/
+theorem exponentialMap_map (hι : Function.Injective ι) (hπ : Function.Surjective π)
+    (h : Function.Exact ι π) (hι' : Function.Injective ι') (hπ' : Function.Surjective π')
+    (h' : Function.Exact ι' π') (hαβ : β.comp ι = ι'.comp α) (hβγ : π'.comp β = γ.comp π)
+    (x : UnitizationKZero ℂ Q) :
+    exponentialMap ι' π' hι' hπ' h' (map γ x) =
+      Additive.ofMul (UnitizationKOne.map α (exponentialMap ι π hι hπ h x).toMul) := by
+  apply Additive.toMul.injective
+  ext
+  rw [coe_toMul_exponentialMap, coe_map,
+    ProjectionKZero.exponentialMap_map hι hπ h hι' hπ' h' hαβ hβγ, toMul_ofMul, toMul_ofMul,
+    UnitizationKOne.coe_map, coe_toMul_exponentialMap]
 
 /-- **Naturality of the exponential map.** A morphism of extensions, given by star homomorphisms
 `α : J → J'`, `β : A → A'` and `γ : Q → Q'` with `β ∘ ι = ι' ∘ α` and `π' ∘ β = γ ∘ π`, intertwines
 the exponential maps: `δ₀' ∘ K₀(γ) = K₁(α) ∘ δ₀`. -/
-theorem exponentialMap_comp_map {J' A' Q' : Type*} [NonUnitalCStarAlgebra J']
-    [NonUnitalCStarAlgebra A'] [NonUnitalCStarAlgebra Q'] {ι' : J' →⋆ₙₐ[ℂ] A'}
-    {π' : A' →⋆ₙₐ[ℂ] Q'} {α : J →⋆ₙₐ[ℂ] J'} {β : A →⋆ₙₐ[ℂ] A'} {γ : Q →⋆ₙₐ[ℂ] Q'}
-    (hι : Function.Injective ι) (hπ : Function.Surjective π)
+theorem exponentialMap_comp_map (hι : Function.Injective ι) (hπ : Function.Surjective π)
     (h : Function.Exact ι π) (hι' : Function.Injective ι') (hπ' : Function.Surjective π')
     (h' : Function.Exact ι' π') (hαβ : β.comp ι = ι'.comp α) (hβγ : π'.comp β = γ.comp π) :
     (exponentialMap ι' π' hι' hπ' h').comp (map γ) =
-      (MonoidHom.toAdditive (UnitizationKOne.map α)).comp (exponentialMap ι π hι hπ h) := by
-  ext x
-  have hx := DFunLike.congr_fun
-    (ProjectionKZero.exponentialMap_comp_map hι hπ h hι' hπ' h' hαβ hβγ)
-    (x : ProjectionKZero (Unitization ℂ Q))
-  simp only [AddMonoidHom.comp_apply] at hx
-  simp only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
-    UnitizationKOne.coe_map, coe_toMul_exponentialMap, coe_map, hx]
+      (MonoidHom.toAdditive (UnitizationKOne.map α)).comp (exponentialMap ι π hι hπ h) :=
+  AddMonoidHom.ext fun x ↦ by
+    rw [AddMonoidHom.comp_apply, exponentialMap_map hι hπ h hι' hπ' h' hαβ hβγ,
+      AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply]
+
+end Naturality
 
 end UnitizationKZero
 
