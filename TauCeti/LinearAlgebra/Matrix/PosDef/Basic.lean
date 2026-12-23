@@ -42,9 +42,12 @@ The file also records structural criteria for `Matrix.PosDef`:
   (`Matrix.IsSymm.posDef_of_card_le_two`);
 * block-diagonal matrices (`Matrix.posDef_fromBlocks_zero₁₂_zero₂₁_iff`,
   `Matrix.posDef_blockDiagonal'_iff`, `Matrix.posDef_blockDiagonal_iff`,
-  `Matrix.posDef_iff_forall_fiber`) are positive definite exactly when their blocks are, and a
-  Hermitian block matrix `fromBlocks A B Bᴴ D` with invertible positive definite `D` is positive
-  definite exactly when its Schur complement `A - B * D⁻¹ * Bᴴ` is
+  `Matrix.posDef_iff_forall_fiber`) are positive definite exactly when their blocks are; for
+  invertible `D`, `fromBlocks A B Bᴴ D` is positive definite exactly when the block diagonal
+  matrix `fromBlocks (A - B * D⁻¹ * Bᴴ) 0 0 D` is, the two being congruent for Hermitian `D`
+  (`Matrix.posDef_fromBlocks_iff_posDef_fromBlocks_schur`); hence a Hermitian block matrix
+  `fromBlocks A B Bᴴ D` with invertible positive definite `D` is positive definite exactly when
+  its Schur complement `A - B * D⁻¹ * Bᴴ` is
   (`Matrix.posDef_fromBlocks₂₂_iff`), and that Schur complement of a positive definite block
   matrix is positive definite (`Matrix.PosDef.schur_complement₂₂`);
 * `1 + A * Aᴴ` and `1 + A * A` (for Hermitian `A`) are positive definite over a star-ordered ring
@@ -72,6 +75,9 @@ The file also records structural criteria for `Matrix.PosDef`:
   definite simultaneously.
 * `Matrix.posDef_fromBlocks_zero₁₂_zero₂₁_iff`: a block diagonal matrix is positive definite
   exactly when both diagonal blocks are.
+* `Matrix.posDef_fromBlocks_iff_posDef_fromBlocks_schur`: for invertible `D`,
+  `fromBlocks A B Bᴴ D` is positive definite exactly when the block diagonal matrix
+  `fromBlocks (A - B * D⁻¹ * Bᴴ) 0 0 D` (congruent to it for Hermitian `D`) is.
 * `Matrix.posDef_fromBlocks₂₂_iff`: a block matrix whose lower diagonal block is invertible and
   positive definite is positive definite exactly when its Schur complement is.
 * `Matrix.PosDef.schur_complement₂₂`: the Schur complement `A - B * D⁻¹ * Bᴴ` of a positive
@@ -268,12 +274,11 @@ theorem posDef_fromBlocks_zero₁₂_zero₂₁_iff {m n R : Type*} [Ring R] [Pa
   · exact add_pos_of_pos_of_nonneg (hA'.2 hl)
       ((hD.posSemidef.submatrix ((↑) : p.2 → n)).dotProduct_mulVec_nonneg _)
 
-/-- Over a finite index type, for Hermitian invertible `D`, `fromBlocks A B Bᴴ D` is congruent to
-the block diagonal matrix `fromBlocks (A - B * D⁻¹ * Bᴴ) 0 0 D`: it equals
-`L * fromBlocks (A - B * D⁻¹ * Bᴴ) 0 0 D * Lᴴ` for the invertible `L = fromBlocks 1 (B * D⁻¹) 0 1`.
-So one of them is positive definite exactly when the other is. -/
-private theorem posDef_fromBlocks_iff_posDef_fromBlocks_schur {m n R : Type*} [Finite m]
-    [Fintype n] [DecidableEq n] [CommRing R] [PartialOrder R] [StarRing R]
+/-- The finite case of `Matrix.posDef_fromBlocks_iff_posDef_fromBlocks_schur`, where
+`fromBlocks A B Bᴴ D = L * fromBlocks (A - B * D⁻¹ * Bᴴ) 0 0 D * Lᴴ` for the invertible
+`L = fromBlocks 1 (B * D⁻¹) 0 1`. -/
+private theorem posDef_fromBlocks_iff_posDef_fromBlocks_schur_of_finite {m n R : Type*}
+    [Finite m] [Fintype n] [DecidableEq n] [CommRing R] [PartialOrder R] [StarRing R]
     (A : Matrix m m R) (B : Matrix m n R) {D : Matrix n n R} (hD : D.IsHermitian)
     [Invertible D] :
     (fromBlocks A B Bᴴ D).PosDef ↔ (fromBlocks (A - B * D⁻¹ * Bᴴ) 0 0 D).PosDef := by
@@ -289,6 +294,32 @@ private theorem posDef_fromBlocks_iff_posDef_fromBlocks_schur {m n R : Type*} [F
   rw [fromBlocks_eq_of_invertible₂₂ A B Bᴴ D, ← hstarL,
     IsUnit.posDef_star_right_conjugate_iff hL, invOf_eq_nonsing_inv]
 
+/-- For invertible `D`, `fromBlocks A B Bᴴ D` is positive definite exactly when the block diagonal
+matrix `fromBlocks (A - B * D⁻¹ * Bᴴ) 0 0 D` is. For Hermitian `D` the two are congruent: when `m`
+is finite, `fromBlocks A B Bᴴ D = L * fromBlocks (A - B * D⁻¹ * Bᴴ) 0 0 D * Lᴴ` for the invertible
+`L = fromBlocks 1 (B * D⁻¹) 0 1`. Otherwise neither is positive definite, as both have `D` as a
+principal block. -/
+theorem posDef_fromBlocks_iff_posDef_fromBlocks_schur {m n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [PartialOrder R] [StarRing R]
+    (A : Matrix m m R) (B : Matrix m n R) (D : Matrix n n R) [Invertible D] :
+    (fromBlocks A B Bᴴ D).PosDef ↔ (fromBlocks (A - B * D⁻¹ * Bᴴ) 0 0 D).PosDef := by
+  by_cases hD : D.IsHermitian
+  swap
+  -- if `D` is not Hermitian, neither side is positive definite, since `D` is a block of both
+  · exact iff_of_false (fun h ↦ hD (show D.PosDef from h.submatrix Sum.inr_injective).isHermitian)
+      (fun h ↦ hD (show D.PosDef from h.submatrix Sum.inr_injective).isHermitian)
+  -- both sides are decided on the principal submatrices along `Sum.map (↑) id` for finite `s`
+  have key := fun {M : Matrix (m ⊕ n) (m ⊕ n) R} ↦ posDef_iff_submatrix_of_forall_finset (M := M)
+    (fun s : Finset m ↦ Sum.map (Subtype.val : s → m) id)
+    (fun _ ↦ Sum.map_injective.2 ⟨Subtype.coe_injective, Function.injective_id⟩)
+    (fun t ↦ ⟨t.toLeft, by rintro (_ | _) h <;> simp_all⟩)
+  rw [key, key]
+  refine forall_congr' fun s ↦ ?_
+  simp only [fromBlocks_submatrix_sumMap, submatrix_sub, Pi.sub_apply, submatrix_zero,
+    Pi.zero_apply, ← submatrix_mul_mul_submatrix B D⁻¹ Bᴴ, ← conjTranspose_submatrix,
+    submatrix_id_id]
+  exact posDef_fromBlocks_iff_posDef_fromBlocks_schur_of_finite _ _ hD
+
 /-- A Hermitian block matrix `fromBlocks A B Bᴴ D` with `D` invertible and positive definite is
 positive definite exactly when the Schur complement `A - B * D⁻¹ * Bᴴ` is. This is the positive
 definite counterpart of `Matrix.PosDef.fromBlocks₂₂`. -/
@@ -296,17 +327,8 @@ theorem posDef_fromBlocks₂₂_iff {m n R : Type*} [Fintype n] [DecidableEq n]
     [CommRing R] [PartialOrder R] [StarRing R] [AddLeftMono R]
     (A : Matrix m m R) (B : Matrix m n R) {D : Matrix n n R} (hD : D.PosDef) [Invertible D] :
     (fromBlocks A B Bᴴ D).PosDef ↔ (A - B * D⁻¹ * Bᴴ).PosDef := by
-  rw [posDef_iff_submatrix_of_forall_finset
-      (fun s : Finset m ↦ Sum.map (Subtype.val : s → m) id)
-      (fun _ ↦ Sum.map_injective.2 ⟨Subtype.coe_injective, Function.injective_id⟩)
-      (fun t ↦ ⟨t.toLeft, by rintro (_ | _) h <;> simp_all⟩),
-    posDef_iff_submatrix_finset]
-  refine forall_congr' fun s ↦ ?_
-  classical
-  simp only [fromBlocks_submatrix_sumMap, submatrix_sub, Pi.sub_apply,
-    ← submatrix_mul_mul_submatrix B D⁻¹ Bᴴ, ← conjTranspose_submatrix, submatrix_id_id]
-  rw [posDef_fromBlocks_iff_posDef_fromBlocks_schur _ _ hD.isHermitian,
-    posDef_fromBlocks_zero₁₂_zero₂₁_iff, and_iff_left hD]
+  rw [posDef_fromBlocks_iff_posDef_fromBlocks_schur, posDef_fromBlocks_zero₁₂_zero₂₁_iff,
+    and_iff_left hD]
 
 /-- **The Schur complement of a positive definite block matrix is positive definite**: if
 `fromBlocks A B Bᴴ D` is positive definite, then so is `A - B * D⁻¹ * Bᴴ`. -/
@@ -319,17 +341,9 @@ theorem PosDef.schur_complement₂₂ {m n R : Type*} [Fintype n] [DecidableEq n
   · rw [nonsing_inv_apply_not_isUnit D hD, Matrix.mul_zero, Matrix.zero_mul, sub_zero]
     exact h.submatrix Sum.inl_injective
   have := invertibleOfIsUnitDet D hD
-  have hDpos : D.PosDef := h.submatrix Sum.inr_injective
-  classical
-  -- on each finite principal block, the Schur complement is a block of a congruent matrix
-  refine posDef_iff_submatrix_finset.2 fun s ↦ ?_
-  have hs := h.submatrix (Sum.map_injective.2
-    ⟨Subtype.coe_injective (p := (· ∈ s)), Function.injective_id⟩)
-  rw [fromBlocks_submatrix_sumMap, submatrix_id_id, ← conjTranspose_submatrix,
-    posDef_fromBlocks_iff_posDef_fromBlocks_schur _ _ hDpos.isHermitian] at hs
-  rw [submatrix_sub, Pi.sub_apply, Pi.sub_apply, ← submatrix_mul_mul_submatrix B D⁻¹ Bᴴ,
-    ← conjTranspose_submatrix]
-  exact hs.submatrix Sum.inl_injective
+  -- otherwise the Schur complement is a principal block of a congruent block diagonal matrix
+  rw [posDef_fromBlocks_iff_posDef_fromBlocks_schur] at h
+  exact h.submatrix Sum.inl_injective
 
 /-- The principal submatrix along `f` of the Schur complement `A - B * D⁻¹ * Bᴴ` is the Schur
 complement of `D` in the principal submatrix of `fromBlocks A B Bᴴ D` along `Sum.map f id`, so it
