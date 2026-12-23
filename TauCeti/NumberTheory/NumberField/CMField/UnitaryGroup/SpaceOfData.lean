@@ -30,6 +30,7 @@ finite vacuum.
 ## Main definitions
 
 * `TauCeti.WeilData.adelicVacuum`: the adelic vacuum, read on `E_∞^n × 𝔸_f^n`.
+* `TauCeti.WeilData.adelicVacuum_zero`: the adelic vacuum is `1` at the origin.
 * `TauCeti.WeilData.adelicOrthogonalSum`: the adelic datum as the orthogonal sum of the Fock
   datum and the finite datum along the real and finite coordinates.
 * `TauCeti.WeilData.isVacuum_adelicVacuum`: the adelic vacuum is a vacuum for `β_s` and `μ`.
@@ -135,6 +136,14 @@ theorem adelicVacuum_coordEquiv (y : InfinitePlace E × n → ℂ) (z : n → �
   split_ifs with h
   · rw [W.finiteVacuum_of_mem (mem_piIntegralAdeles.2 h)]
   · rw [W.finiteVacuum_of_notMem (fun hz ↦ h (mem_piIntegralAdeles.1 hz)), mul_zero]
+
+omit [DecidableEq n] in
+/-- The adelic vacuum takes the value `1` at the origin. -/
+@[simp]
+theorem adelicVacuum_zero : W.adelicVacuum n 0 = 1 := by
+  rw [← map_zero (W.coordEquiv (n := n)), ← Prod.mk_zero_zero, adelicVacuum_coordEquiv,
+    Fock.gaussian_zero, W.finiteVacuum_of_mem (zero_mem _)]
+  simp [semichar_zero]
 
 /-! ### The adelic datum as an orthogonal sum -/
 
