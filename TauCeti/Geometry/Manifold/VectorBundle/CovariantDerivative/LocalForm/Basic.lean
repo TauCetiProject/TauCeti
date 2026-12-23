@@ -132,7 +132,8 @@ theorem apply_symm [ContMDiffVectorBundle 1 F V I] (h : e.HasLocalConnectionForm
     (hx : x ∈ u) (v : TangentSpace I x) (w : F) :
     (e ⟨x, D (fun y ↦ e.symm y w) x v⟩).2 = A x ![v] w := by
   have hxe := h.subset_baseSet hx
-  have hw := e.snd_apply_symm_eventuallyEq hxe w
+  have hw : (fun y ↦ (e ⟨y, e.symm y w⟩).2) =ᶠ[𝓝 x] fun _ ↦ w :=
+    e.snd_apply_symm_eventuallyEq hxe _
   have hσ := Manifold.mdifferentiableAt_symm_of_mem_baseSet (I := I) w hxe
   rw [h.apply_eq hx hσ, hw.mvfderiv_eq, hw.eq_of_nhds, mvfderiv_const]
   simp

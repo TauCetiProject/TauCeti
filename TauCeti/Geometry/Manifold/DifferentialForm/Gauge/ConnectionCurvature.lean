@@ -20,8 +20,8 @@ the manifold and `𝔸` may be infinite-dimensional.
 
 * `TauCeti.RoughForm.connectionCurvature`: the two-form `Ω = dA + A ∧ A`.
 * `TauCeti.RoughForm.connectionCurvature_apply`: `Ω(v, w) = dA(v, w) + [A(v), A(w)]`.
-* `TauCeti.gaugeCurvature_val_eq_connectionCurvature`: for smooth `A` this is the curvature
-  `dA + ½ [A ∧ A]` for the commutator bracket.
+* `TauCeti.gaugeCurvature_val_eq_roughFormConnectionCurvature`: for smooth `A` this is the
+  curvature `dA + ½ [A ∧ A]` for the commutator bracket.
 * `TauCeti.RoughForm.connectionCurvature_ofSubsingletonLIE_apply`: on a normed space it is the
   curvature `TauCeti.connectionCurvature` of `A` as a gauge potential, so that
   `Ω_x(v, w) = DA_x(v)(w) - DA_x(w)(v) + [A_x(v), A_x(w)]`.
@@ -70,8 +70,8 @@ theorem RoughForm.connectionCurvature_zero :
 
 /-- For a smooth one-form with values in a normed algebra, the curvature form `dA + A ∧ A` is the
 curvature `dA + ½ [A ∧ A]` for the commutator bracket. -/
-theorem gaugeCurvature_val_eq_connectionCurvature [IsManifold I 2 M] {β : 𝔸 →L[ℝ] 𝔸 →L[ℝ] 𝔸}
-    (hβ : ∀ a b, β a b = ⁅a, b⁆) (A : SmoothForm I M 𝔸 1) :
+theorem gaugeCurvature_val_eq_roughFormConnectionCurvature [IsManifold I 2 M]
+    {β : 𝔸 →L[ℝ] 𝔸 →L[ℝ] 𝔸} (hβ : ∀ a b, β a b = ⁅a, b⁆) (A : SmoothForm I M 𝔸 1) :
     (gaugeCurvature β A).val = RoughForm.connectionCurvature A.val := by
   ext x m
   have hm : m = ![m 0, m 1] := (FinVec.etaExpand_eq m).symm

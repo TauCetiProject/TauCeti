@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Curvature in a coordinate frame
@@ -182,8 +183,7 @@ theorem curvatureTensor_symm_trivializationAt_bundle {x : M}
       Filter.eventually_of_mem (hOopen.mem_nhds hxO) fun y hy ↦
         covariantDerivative_symm_apply_symm_bundle b eT hcov hy.1 hy.2 w v'
     have hread : ∀ᶠ y in 𝓝 x, (eV ⟨y, eV.symm y (Γ y w v')⟩).2 = Γ y w v' :=
-      Filter.eventually_of_mem (eV.open_baseSet.mem_nhds hxV) fun y hy ↦ by
-        rw [eV.apply_mk_symm hy]
+      eV.snd_apply_symm_eventuallyEq hxV _
     have hd₂ : MDiffAt (T% (fun y ↦ eV.symm y (Γ y w v'))) x :=
       (eV.mdifferentiableAt_section_iff I _ hxV).2 (hL_diff.congr_of_eventuallyEq hread)
     have hd₁ : MDiffAt (T% (fun y ↦ cov (fun z ↦ eV.symm z w) y (eT.symm y v'))) x :=

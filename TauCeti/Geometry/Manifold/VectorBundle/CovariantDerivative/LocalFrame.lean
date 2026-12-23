@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Covariant derivatives read in a local frame
@@ -568,7 +569,7 @@ theorem covariantDerivative_symm_comp_apply_symm_bundle
     cov (fun y ↦ e.symm y (g y)) x (eT.symm x u) =
       e.symm x (mvfderiv I g x (eT.symm x u) + bundleChristoffelMap b eT hcov x (g x) u) := by
   have hread : ∀ᶠ y in 𝓝 x, (e ⟨y, e.symm y (g y)⟩).2 = g y :=
-    Filter.eventually_of_mem (e.open_baseSet.mem_nhds hx) fun y hy ↦ by rw [e.apply_mk_symm hy]
+    e.snd_apply_symm_eventuallyEq hx g
   have hσ : MDiffAt (T% (fun y ↦ e.symm y (g y))) x :=
     (e.mdifferentiableAt_section_iff I _ hx).2 (hg.congr_of_eventuallyEq hread)
   have hcoeff (i : ι) :
@@ -965,8 +966,7 @@ theorem christoffelMap_congr
   by_cases hx : x ∈ e.baseSet
   · ext v u
     have hread : (fun y ↦ (e ⟨y, e.symm y v⟩).2) =ᶠ[𝓝 x] fun _ ↦ v :=
-      Filter.eventually_of_mem (e.open_baseSet.mem_nhds hx) fun y hy ↦ by
-        dsimp only; rw [e.apply_mk_symm hy]
+      e.snd_apply_symm_eventuallyEq hx _
     have hσ : MDiffAt (T% (fun y ↦ e.symm y v)) x := (e.mdifferentiableAt_section_iff I _ hx).2
       (mdifferentiableAt_const.congr_of_eventuallyEq hread)
     simpa only [e.apply_mk_symm hx] using congrArg (fun w ↦ (e ⟨x, w⟩).2)

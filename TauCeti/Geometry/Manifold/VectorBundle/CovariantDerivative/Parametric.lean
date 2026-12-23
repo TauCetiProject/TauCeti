@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFr
 public import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 import TauCeti.Geometry.Manifold.VectorField.Parametric
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Covariant derivatives of one-parameter families of vector fields
@@ -110,7 +111,7 @@ theorem hasDerivAt_apply_of_contMDiffAt
       (hg : MDifferentiableAt I 𝓘(ℝ, E) g x) (heq : ∀ᶠ y in 𝓝 x, σ y = e.symm y (g y)) :
       cov σ x v = e.symm x (mvfderiv I g x v + christoffelMap b hcov x (g x) u) := by
     have hread : ∀ᶠ y in 𝓝 x, (e ⟨y, e.symm y (g y)⟩).2 = g y :=
-      eventually_of_mem (e.open_baseSet.mem_nhds hx) fun y hy ↦ by rw [e.apply_mk_symm hy]
+      e.snd_apply_symm_eventuallyEq hx g
     have hσ' : MDiffAt (T% (fun y ↦ e.symm y (g y))) x :=
       (e.mdifferentiableAt_section_iff I _ hx).2 (hg.congr_of_eventuallyEq hread)
     rw [hcov.congr_of_eventuallyEq hσ hσ' (e.open_baseSet.mem_nhds hx) heq, ← hv,
