@@ -497,18 +497,18 @@ private theorem isInvariant_bott_unstableSet_inter_stableSet :
   rw [hX.isBottAdaptedPseudoGradient_flow]
   exact hX.flow.isInvariant_unstableSet_inter_stableSet a b
 
-/-- **Levels are transverse to connecting trajectories.** At a point `y` of `W^u(a) ∩ W^s(b)` with
-`a ≠ b`, the tangent space of `W^u(a) ∩ W^s(b)` and the kernel of `df_y`, the tangent space of the
-level of `f` through `y`, span the tangent space of `M`. -/
+/-- **Levels are transverse to connecting trajectories.** At a point `y` of `W^u(a) ∩ W^s(b)`, the
+tangent space of `W^u(a) ∩ W^s(b)` and the kernel of `df_y` span the tangent space of `M`. When
+`a ≠ b`, `f` is not critical at `y`, and the kernel is the tangent space of the level of `f` through
+`y`. -/
 theorem span_mtangentConeAt_unstableSet_inter_stableSet_sup_ker_eq_top
-    (hab : a ≠ b) (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) :
+    (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) :
     Submodule.span ℝ
         (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a ∩ hX.flow.stableSet b) y) ⊔
       (mvfderiv 𝓘(ℝ, E) f y).ker = ⊤ :=
   -- This is the Morse–Bott statement for the invariant set `W^u(a) ∩ W^s(b)`.
   hX.isBottAdaptedPseudoGradient.span_mtangentConeAt_sup_ker_eq_top_of_isInvariant
     hX.isInvariant_bott_unstableSet_inter_stableSet hy
-    (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy)
 
 /-- Under transversality, the level slice through `y` is cut out of `W^u(a) ∩ W^s(b)` by a
 transverse regular level set: it is flattened by a chart of the maximal atlas, and its tangent
