@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.StepMatching
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseChange.Integral
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.BaseChange
+public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.RepresentationTheory.FunLeft
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
@@ -32,9 +33,8 @@ the other places above the places below `V`.
 ## Main definitions
 
 * `TauCeti.NumberField.IsCMField.otherConjugates`: the places outside `V` above a place below `V`.
-* `TauCeti.NumberField.IsCMField.IsBiInvariantAt`: invariance on both sides under the elements
-  integral at `V`.
-* `TauCeti.NumberField.IsCMField.biInvariantPairs`: the bi-invariant pairs at `V`.
+* `TauCeti.NumberField.IsCMField.biInvariantPairs`: the bi-invariant pairs at `V`, for the
+  functions `Subgroup.BiInvariant` under the elements integral at `V`.
 * `TauCeti.NumberField.IsCMField.IsHeckeStableAt`: stability under the Hecke operators
   `(T_{w,j}, T_{u,j})` of left translation.
 * `TauCeti.NumberField.IsCMField.IsHeckeStableMatching`: a Hecke-stable set of matching pairs.
@@ -144,31 +144,20 @@ theorem integralOn_placesAboveConj_image (V : Set (HeightOneSpectrum (𝓞 E')))
 
 variable {A : Type*} [CommSemiring A]
 
-/-- `F` is invariant on both sides under the elements integral at `V`. -/
-def IsBiInvariantAt (V : Set (HeightOneSpectrum (𝓞 E')))
-    (F : finiteAdelicUnitaryGroup E' (Fin n) → A) : Prop :=
-  ∀ k ∈ integralOn E' (Fin n) V, ∀ g, F (k * g) = F g ∧ F (g * k) = F g
-
-omit [CommSemiring A] in
-/-- The defining condition of bi-invariance. -/
-theorem isBiInvariantAt_iff {V : Set (HeightOneSpectrum (𝓞 E'))}
-    {F : finiteAdelicUnitaryGroup E' (Fin n) → A} :
-    IsBiInvariantAt V F ↔ ∀ k ∈ integralOn E' (Fin n) V, ∀ g, F (k * g) = F g ∧ F (g * k) = F g :=
-  Iff.rfl
-
 variable (E n A) in
 /-- The pairs `(F ∘ baseChange, 1_K · F)` with `F` bi-invariant at `V` and `K` the elements
 integral at `otherConjugates E V`. -/
 def biInvariantPairs (V : Set (HeightOneSpectrum (𝓞 E'))) :
     Set ((finiteAdelicUnitaryGroup E (Fin n) → A) × (finiteAdelicUnitaryGroup E' (Fin n) → A)) :=
-  {x | ∃ F, IsBiInvariantAt V F ∧ x = (F ∘ baseChange E E' (Fin n),
+  {x | ∃ F, (integralOn E' (Fin n) V).BiInvariant F ∧ x = (F ∘ baseChange E E' (Fin n),
     fun g ↦ (integralOn E' (Fin n) (otherConjugates E V) : Set _).indicator 1 g * F g)}
 
 /-- The defining condition of the bi-invariant pairs. -/
 theorem mem_biInvariantPairs_iff {V : Set (HeightOneSpectrum (𝓞 E'))}
     {x : (finiteAdelicUnitaryGroup E (Fin n) → A) × (finiteAdelicUnitaryGroup E' (Fin n) → A)} :
-    x ∈ biInvariantPairs E n A V ↔ ∃ F, IsBiInvariantAt V F ∧ x = (F ∘ baseChange E E' (Fin n),
-      fun g ↦ (integralOn E' (Fin n) (otherConjugates E V) : Set _).indicator 1 g * F g) :=
+    x ∈ biInvariantPairs E n A V ↔ ∃ F, (integralOn E' (Fin n) V).BiInvariant F ∧
+      x = (F ∘ baseChange E E' (Fin n),
+        fun g ↦ (integralOn E' (Fin n) (otherConjugates E V) : Set _).indicator 1 g * F g) :=
   Iff.rfl
 
 end
@@ -230,25 +219,17 @@ theorem map_proj_one_add_indicatorOne_smul (S : Set (HeightOneSpectrum (𝓞 E')
 variable {M : Type*} [CommGroup M]
 
 omit [IsCMField E'] in
-/-- In a step, every `σ ≠ 1` has order `[E' : E]`. -/
-theorem IsStep.orderOf_eq_finrank (μ : (𝔸ᶠ[E])ˣ →* M) [IsStep E E' μ] {σ : E' ≃ₐ[E] E'}
-    (hσ : σ ≠ 1) : orderOf σ = Module.finrank E E' := by
-  have hp : (Nat.card (E' ≃ₐ[E] E')).Prime := by
-    rw [IsGalois.card_aut_eq_finrank]
-    exact Fact.out
-  rcases (Nat.dvd_prime hp).1 (orderOf_dvd_natCard σ) with h | h
-  · exact absurd (orderOf_eq_one_iff.1 h) hσ
-  · rw [h, IsGalois.card_aut_eq_finrank]
-
-omit [IsCMField E'] in
 /-- In a step, every `σ ≠ 1` generates `Gal(E' / E)`. -/
 theorem IsStep.mem_zpowers (μ : (𝔸ᶠ[E])ˣ →* M) [IsStep E E' μ] {σ : E' ≃ₐ[E] E'}
-    (hσ : σ ≠ 1) (τ : E' ≃ₐ[E] E') : τ ∈ Subgroup.zpowers σ := by
-  have : Fact (Nat.card (E' ≃ₐ[E] E')).Prime := ⟨by
-    rw [IsGalois.card_aut_eq_finrank]
-    exact Fact.out⟩
-  rw [zpowers_eq_top_of_prime_card rfl hσ]
-  exact Subgroup.mem_top τ
+    (hσ : σ ≠ 1) (τ : E' ≃ₐ[E] E') : τ ∈ Subgroup.zpowers σ :=
+  mem_zpowers_of_prime_card (IsGalois.card_aut_eq_finrank E E') hσ
+
+omit [IsCMField E'] in
+/-- In a step, every `σ ≠ 1` has order `[E' : E]`. -/
+theorem IsStep.orderOf_eq_finrank (μ : (𝔸ᶠ[E])ˣ →* M) [IsStep E E' μ] {σ : E' ≃ₐ[E] E'}
+    (hσ : σ ≠ 1) : orderOf σ = Module.finrank E E' :=
+  (orderOf_eq_card_of_forall_mem_zpowers (IsStep.mem_zpowers μ hσ)).trans
+    (IsGalois.card_aut_eq_finrank E E')
 
 omit [NumberField E] [IsCMField E] [NumberField E'] [IsCMField E'] in
 /-- If `Gal(E' / E)` acts freely on a set `V` of places meeting each fibre at most once, then at
@@ -323,7 +304,7 @@ variable {A : Type*} [CommSemiring A]
 /-- The functions `1_K · F` of `biInvariantPairs` are invariant under twisted conjugation by the
 elements integral at the places above `V` and their conjugates. -/
 theorem indicator_mul_twisted_conj_eq (σ : E' ≃ₐ[E] E') {V : Set (HeightOneSpectrum (𝓞 E'))}
-    {F : finiteAdelicUnitaryGroup E' (Fin n) → A} (hF : IsBiInvariantAt V F)
+    {F : finiteAdelicUnitaryGroup E' (Fin n) → A} (hF : (integralOn E' (Fin n) V).BiInvariant F)
     {k : finiteAdelicUnitaryGroup E' (Fin n)}
     (hk : k ∈ integralOn E' (Fin n) (placesAboveConj E E' (under (𝓞 E) '' V)))
     (δ : finiteAdelicUnitaryGroup E' (Fin n)) :
@@ -331,14 +312,13 @@ theorem indicator_mul_twisted_conj_eq (σ : E' ≃ₐ[E] E') {V : Set (HeightOne
         (k⁻¹ * δ * galoisAction E (Fin n) σ k) * F (k⁻¹ * δ * galoisAction E (Fin n) σ k) =
       (integralOn E' (Fin n) (otherConjugates E V) : Set _).indicator 1 δ * F δ := by
   classical
-  rw [isBiInvariantAt_iff] at hF
   have hσk := galoisAction_mem_integralOn_placesAboveConj σ hk
   rw [integralOn_placesAboveConj_image, Subgroup.mem_inf] at hk hσk
   have hmem : k⁻¹ * δ * galoisAction E (Fin n) σ k ∈ integralOn E' (Fin n) (otherConjugates E V) ↔
       δ ∈ integralOn E' (Fin n) (otherConjugates E V) := by
     rw [Subgroup.mul_mem_cancel_right _ hσk.2, Subgroup.mul_mem_cancel_left _ (inv_mem hk.2)]
   have hF' : F (k⁻¹ * δ * galoisAction E (Fin n) σ k) = F δ := by
-    rw [(hF _ hσk.1 _).2, (hF _ (inv_mem hk.1) _).1]
+    rw [hF.mul_right _ hσk.1, hF.mul_left _ (inv_mem hk.1)]
   simp only [Set.indicator_apply, SetLike.mem_coe, hmem, hF', Pi.one_apply]
 
 /-- The membership condition of the matching pairs `biInvariantPairs`: if `a` is `1` at
@@ -451,10 +431,9 @@ theorem IsStep.isMatchingPairAbove_of_mem_biInvariantPairs (μ : (𝔸ᶠ[E])ˣ 
   obtain ⟨γ, rfl⟩ := unitarySubgroupUnitsEquiv.surjective γ
   obtain ⟨a, rfl⟩ := unitarySubgroupUnitsEquiv.surjective a
   obtain ⟨haA, hγaV⟩ := mem_integralOn_of_isRootQuotient (h_at _ _ ha)
-  rw [isBiInvariantAt_iff] at hF
   refine ⟨fun g hg _ ↦ ?_, fun δ hδN hδ0 ↦ ?_⟩
   · have hg' : baseChange E E' (Fin n) g = γ := unitarySubgroupUnitsEquiv.injective hg
-    have hFa : F a = F γ := by rw [← mul_inv_cancel_left γ a, (hF _ hγaV _).2]
+    have hFa : F a = F γ := by rw [← mul_inv_cancel_left γ a, hF.mul_right _ hγaV]
     simp only [Function.comp_apply, MulEquiv.symm_apply_apply, hg', Set.indicator_apply,
       SetLike.mem_coe, haA, ↓reduceIte, Pi.one_apply, one_mul, hFa]
   obtain ⟨δ, rfl⟩ := unitarySubgroupUnitsEquiv.surjective δ
@@ -582,7 +561,6 @@ theorem isHeckeStableAt_biInvariantPairs {V : Set (HeightOneSpectrum (𝓞 E'))}
   classical
   rintro _ hx hw hu j
   obtain ⟨F, hF, rfl⟩ := mem_biInvariantPairs_iff.1 hx
-  rw [isBiInvariantAt_iff] at hF
   set ρ' := funLeft (trivial A (finiteAdelicUnitaryGroup E' (Fin n)) A)
     (finiteAdelicUnitaryGroup E' (Fin n)) with hρ'
   have hL' (k g : finiteAdelicUnitaryGroup E' (Fin n))
@@ -599,26 +577,34 @@ theorem isHeckeStableAt_biInvariantPairs {V : Set (HeightOneSpectrum (𝓞 E'))}
   have hF_sph : F ∈ ρ'.splitSphericalVectors u hu := by
     refine (mem_splitSphericalVectors_iff hu).2 fun g hg ↦ funext fun x ↦ ?_
     rw [hL']
-    exact (hF _ (integralAdelicUnitaryGroup_le_integralOn _ <|
-      sphericalSubgroup_le_integralAdelicUnitaryGroup hu (inv_mem hg)) x).1
+    exact hF.mul_left x (integralAdelicUnitaryGroup_le_integralOn _ <|
+      sphericalSubgroup_le_integralAdelicUnitaryGroup hu (inv_mem hg))
   set B := integralOn E' (Fin n) (otherConjugates E V)
   refine mem_biInvariantPairs_iff.2 ⟨ρ'.splitHeckeOperator u hu j F,
-    isBiInvariantAt_iff.2 fun k hk g ↦ ⟨?_, ?_⟩, Prod.ext ?_ ?_⟩
-  · have h := splitHeckeOperator_apply_comm_of_proj_mem hu hF_sph (h_at_u (inv_mem hk)) j
-    rw [show ρ' k⁻¹ F = F from funext fun x ↦ by
-      rw [hL', inv_inv]; exact (hF k hk x).1] at h
-    have := congrFun h g
-    rw [hL', inv_inv] at this
-    exact this.symm
-  · have h := map_splitHeckeOperator_apply (ρ := ρ') (ρ' := ρ') hu
-      (LinearMap.funLeft A A (· * k)) (fun x y ↦ by ext; simp [hL', mul_assoc]) j F
-    rw [show LinearMap.funLeft A A (· * k) F = F from funext fun x ↦ (hF k hk x).2] at h
-    exact congrFun h g
+    Subgroup.biInvariant_iff.2 fun a b g ↦ ?_, Prod.ext ?_ ?_⟩
+  · have h_left (k : finiteAdelicUnitaryGroup E' (Fin n)) (hk : k ∈ integralOn E' (Fin n) V)
+        (g : finiteAdelicUnitaryGroup E' (Fin n)) :
+        ρ'.splitHeckeOperator u hu j F (k * g) = ρ'.splitHeckeOperator u hu j F g := by
+      have h := splitHeckeOperator_apply_comm_of_proj_mem hu hF_sph (h_at_u (inv_mem hk)) j
+      rw [show ρ' k⁻¹ F = F from funext fun x ↦ by
+        rw [hL', inv_inv]; exact hF.mul_left x hk] at h
+      have := congrFun h g
+      rw [hL', inv_inv] at this
+      exact this.symm
+    have h_right (k : finiteAdelicUnitaryGroup E' (Fin n)) (hk : k ∈ integralOn E' (Fin n) V)
+        (g : finiteAdelicUnitaryGroup E' (Fin n)) :
+        ρ'.splitHeckeOperator u hu j F (g * k) = ρ'.splitHeckeOperator u hu j F g := by
+      have h := map_splitHeckeOperator_apply (ρ := ρ') (ρ' := ρ') hu
+        (LinearMap.funLeft A A (· * k)) (fun x y ↦ by ext; simp [hL', mul_assoc]) j F
+      rw [show LinearMap.funLeft A A (· * k) F = F from funext fun x ↦ hF.mul_right x hk] at h
+      exact congrFun h g
+    rw [h_right _ b.property, h_left _ a.property]
   · dsimp only
     rw [splitHeckeOperator_funLeft_comp, splitHeckeOperator_comp_baseChange_apply hu hw hbij
       hF_sph (fun k hk ↦ funext fun x ↦ by
         rw [hL']
-        exact (hF _ (inv_mem (supportedOn_sdiff_le_integralOn hV_inj hV_side hu_conj hk)) x).1) j]
+        exact hF.mul_left x
+          (inv_mem (supportedOn_sdiff_le_integralOn hV_inj hV_side hu_conj hk))) j]
   · -- multiplication by the indicator of `B` commutes with translations at `u`
     have h := map_splitHeckeOperator_apply (ρ := ρ') (ρ' := ρ') hu
       (LinearMap.mulLeft A ((B : Set _).indicator 1)) (fun x y ↦ by
@@ -678,12 +664,11 @@ theorem IsStep.exists_isHeckeStableMatching (μ : (𝔸ᶠ[E])ˣ →* M) [IsStep
     ∃ St, IsHeckeStableMatching A σ μ S (integralOn E' (Fin n) (placesAboveConj E E' S)) St := by
   classical
   obtain ⟨V, hV, hV_inj, hV_side, hV_conj⟩ := exists_places_above_one_side (E' := E') h_split
-  have h_ind : IsBiInvariantAt V ((integralOn E' (Fin n) V :
+  have h_ind : (integralOn E' (Fin n) V).BiInvariant ((integralOn E' (Fin n) V :
       Set (finiteAdelicUnitaryGroup E' (Fin n))).indicator
-      (1 : finiteAdelicUnitaryGroup E' (Fin n) → A)) :=
-    isBiInvariantAt_iff.2 fun k hk g ↦ by
-      simp only [Set.indicator_apply, SetLike.mem_coe, Subgroup.mul_mem_cancel_left _ hk,
-        Subgroup.mul_mem_cancel_right _ hk, and_self, Pi.one_apply]
+      (1 : finiteAdelicUnitaryGroup E' (Fin n) → A)) := Subgroup.biInvariant_iff.2 fun a b g ↦ by
+    simp only [Set.indicator_apply, SetLike.mem_coe, Subgroup.mul_mem_cancel_left _ a.property,
+      Subgroup.mul_mem_cancel_right _ b.property, Pi.one_apply]
   -- an element from `E` integral at `V` is integral at the other conjugates
   have h_int (g : finiteAdelicUnitaryGroup E (Fin n))
       (hg : baseChange E E' (Fin n) g ∈ integralOn E' (Fin n) V) :

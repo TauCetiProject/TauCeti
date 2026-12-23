@@ -508,15 +508,7 @@ theorem under_equivOfRingEquiv_mapRingEquiv (σ : L ≃ₐ[K] L) (u : HeightOneS
     (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv σ.toRingEquiv) u).under
         (𝓞 K) =
       u.under (𝓞 K) := by
-  have h (x : 𝓞 K) : (RingOfIntegers.mapRingEquiv σ.toRingEquiv).symm (algebraMap _ _ x) =
-      algebraMap (𝓞 K) (𝓞 L) x :=
-    RingOfIntegers.ext (σ.symm.commutes (x : K))
-  refine HeightOneSpectrum.ext (Ideal.ext fun x ↦ ?_)
-  simp only [HeightOneSpectrum.under_asIdeal, Ideal.under, Ideal.mem_comap,
-    HeightOneSpectrum.equivOfRingEquiv_apply]
-  -- membership in the transported place is membership of the image under `σ⁻¹`
-  change (RingOfIntegers.mapRingEquiv σ.toRingEquiv).symm (algebraMap _ _ x) ∈ u.asIdeal ↔ _
-  rw [h]
+  rw [HeightOneSpectrum.equivOfRingEquiv_mapRingEquiv_toRingEquiv, HeightOneSpectrum.under_smul]
 
 variable {K L} in
 /-- Transport along an automorphism of `L` over `K` fixes the indicator of the finite places of

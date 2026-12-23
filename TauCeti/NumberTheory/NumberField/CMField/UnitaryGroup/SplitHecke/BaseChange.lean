@@ -53,13 +53,10 @@ theorem irreducible_adicCompletionIntegersExtension
     (hbij : Function.Bijective (adicCompletionExtension E E' (u.under (𝓞 E)) u))
     {ϖ : (u.under (𝓞 E)).adicCompletionIntegers E} (hϖ : Irreducible ϖ) :
     Irreducible (adicCompletionIntegersExtension E E' (u.under (𝓞 E)) u ϖ) := by
-  have hinj : Function.Injective (adicCompletionIntegersExtension E E' (u.under (𝓞 E)) u) :=
-    fun a b h ↦ Subtype.ext <| hbij.1 <| by
-      simpa only [coe_adicCompletionIntegersExtension] using congrArg Subtype.val h
   have hsurj := adicCompletionIntegersExtension_surjective_of_surjective E E' (u.under (𝓞 E)) u
     hbij.2
-  exact (MulEquiv.irreducible_iff
-    (RingEquiv.ofBijective _ ⟨hinj, hsurj⟩).toMulEquiv).2 hϖ
+  exact (MulEquiv.irreducible_iff (RingEquiv.ofBijective _
+    ⟨adicCompletionIntegersExtension_injective E E' (u.under (𝓞 E)) u, hsurj⟩).toMulEquiv).2 hϖ
 
 omit [IsCMField E] [IsCMField E'] in
 variable (E n) in
