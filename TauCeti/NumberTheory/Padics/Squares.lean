@@ -109,17 +109,15 @@ theorem isSquare_of_isUnit_of_mul_pow_eq_sq {a s : ℤ_[p]} (ha : IsUnit a) {n :
 /-- At an odd prime, a `p`-adic number at distance less than one from `1` is a square. -/
 theorem _root_.Padic.isSquare_of_norm_sub_one_lt (hp : p ≠ 2) {x : ℚ_[p]} (hx : ‖x - 1‖ < 1) :
     IsSquare x := by
-  have hx1 : ‖x‖ ≤ 1 := by
-    simpa using (Padic.nonarchimedean (x - 1) 1).trans (max_le hx.le norm_one.le)
-  let z : ℤ_[p] := ⟨x, hx1⟩
-  have hmem : z - 1 ∈ IsLocalRing.maximalIdeal ℤ_[p] := by
-    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits, norm_def, coe_sub, coe_one]
+  have hx1 : ‖x‖ = 1 := by
+    simpa using Padic.norm_eq_of_norm_sub_lt_right (z1 := x) (z2 := 1) (by simpa using hx)
+  have hmem : (mkUnits hx1 : ℤ_[p]) - 1 ∈ IsLocalRing.maximalIdeal ℤ_[p] := by
+    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits, norm_def, coe_sub, coe_one, mkUnits_eq]
     exact hx
-  have hz : toZMod z = 1 := by
+  have hz : toZMod (mkUnits hx1 : ℤ_[p]) = 1 := by
     rwa [← ker_toZMod, RingHom.mem_ker, map_sub, map_one, sub_eq_zero] at hmem
-  have hunit : IsUnit z := IsLocalRing.isUnit_of_mem_nonunits_one_sub_self z <| by
-    rwa [← IsLocalRing.mem_maximalIdeal, ← neg_sub, neg_mem_iff]
-  have h : IsSquare z := (isSquare_iff_isSquare_toZMod hp hunit).mpr (hz ▸ IsSquare.one)
-  exact h.map Coe.ringHom
+  have h : IsSquare (mkUnits hx1 : ℤ_[p]) :=
+    (isSquare_iff_isSquare_toZMod hp (mkUnits hx1).isUnit).mpr (hz ▸ IsSquare.one)
+  simpa only [Coe.ringHom_apply, mkUnits_eq] using h.map Coe.ringHom
 
 end PadicInt

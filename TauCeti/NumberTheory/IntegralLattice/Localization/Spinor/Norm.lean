@@ -34,6 +34,8 @@ units.
 
 ## Main results
 
+* `TauCeti.IntegralLattice.localSpinorNormImage_eq_map_comap_integralOrthogonalSubgroup`: at every
+  prime, `H_p(L)` through the integral orthogonal subgroup of any `ℤ_p`-basis of `L_p`.
 * `TauCeti.IntegralLattice.localSpinorNormImage_eq_closure`: `H_p(L)` when the diagonal entries
   have pairwise distinct valuations.
 * `TauCeti.IntegralLattice.localSpinorNormImage_eq_sup`: `H_p(L)` when two diagonal entries have
@@ -63,11 +65,12 @@ variable {V : Type*} [AddCommGroup V] [Module ℚ V] (L : IntegralLattice V) [L.
 
 section Diagonal
 
-variable {ι : Type*} [Finite ι] {c : Basis ι ℤ_[p] (L.LocalCarrier p)} {a : ι → ℚ_[p]ˣ}
+variable {ι : Type*} {c : Basis ι ℤ_[p] (L.LocalCarrier p)} {a : ι → ℚ_[p]ˣ}
 
-omit [Finite ι] in
-/-- The local spinor-norm image in terms of the integral orthogonal subgroup of a basis of `L_p`. -/
-private theorem localSpinorNormImage_eq_map [Fintype ι] [DecidableEq ι]
+/-- **The local spinor-norm image through a basis.** At every prime `p` and for every `ℤ_p`-basis
+`c` of `L_p`, the group `H_p(L)` consists of the spinor norms of the proper isometries in the
+integral orthogonal subgroup of the basis of `V_p` given by the image of `c`. -/
+theorem localSpinorNormImage_eq_map_comap_integralOrthogonalSubgroup [Fintype ι] [DecidableEq ι]
     (c : Basis ι ℤ_[p] (L.LocalCarrier p)) :
     L.orthogonalCompactOpens.localSpinorNormImage L.nondegenerate_norm p =
       ((integralOrthogonalSubgroup (L.norm.baseChange ℚ_[p])
@@ -75,12 +78,34 @@ private theorem localSpinorNormImage_eq_map [Fintype ι] [DecidableEq ι]
           (_root_.QuadraticMap.specialOrthogonalToOrthogonal _)).map
         (CliffordAlgebra.spinorNorm (L.norm.baseChange ℚ_[p])
           (QuadraticForm.Nondegenerate.baseChange L.nondegenerate_norm)) := by
-  ext x
-  rw [OrthogonalCompactOpens.mem_localSpinorNormImage_iff, Subgroup.mem_map,
+  rw [OrthogonalCompactOpens.localSpinorNormImage_eq_map,
     ← L.localStabilizer_eq_integralOrthogonalSubgroup_basis p c,
     ← L.orthogonalCompactOpens_orthogonal p]
-  simp only [Subgroup.mem_comap, ← OrthogonalCompactOpens.mem_specialOrthogonal_iff]
-  exact ⟨fun ⟨g, hg⟩ ↦ ⟨g, g.property, hg⟩, fun ⟨g, hg, hgx⟩ ↦ ⟨⟨g, hg⟩, hgx⟩⟩
+  congr 1
+  ext g
+  exact L.orthogonalCompactOpens.mem_specialOrthogonal_iff p g
+
+omit [L.IsNondegenerate] [FiniteDimensional ℚ V] in
+/-- An orthogonal basis `c` of `L_p` with diagonal entries `a i` is carried to an orthogonal family
+of `V_p` with values `a i`, and two of these values have the same norm exactly when the diagonal
+entries have the same valuation. -/
+private theorem diagonal_basis_completion (hc : (L.localIntegralForm p).iIsOrtho c)
+    (ha : ∀ i, (L.localIntegralForm p (c i) (c i) : ℚ_[p]) = a i) :
+    let b := (L.isBaseChange_localizationToCompletion p).basis c
+    (QuadraticMap.associated (L.norm.baseChange ℚ_[p])).IsOrthoᵢ b ∧
+      (∀ i, L.norm.baseChange ℚ_[p] (b i) = a i) ∧
+      ∀ i j, ‖L.norm.baseChange ℚ_[p] (b i)‖ = ‖L.norm.baseChange ℚ_[p] (b j)‖ ↔
+        (L.localIntegralForm p (c i) (c i)).valuation =
+          (L.localIntegralForm p (c j) (c j)).valuation := by
+  intro b
+  have hb : ⇑b = L.localizationToCompletion p ∘ c :=
+    funext ((L.isBaseChange_localizationToCompletion p).basis_apply c)
+  have hne (i : ι) : L.localIntegralForm p (c i) (c i) ≠ 0 :=
+    PadicInt.coe_ne_zero.mp (ha i ▸ (a i).ne_zero)
+  rw [hb]
+  refine ⟨L.isOrthoᵢ_associated_localizationToCompletion p hc, fun i ↦ ?_, fun i j ↦
+    L.norm_norm_localizationToCompletion_eq_iff p (hne i) (hne j)⟩
+  rw [Function.comp_apply, norm_baseChange_localizationToCompletion, PadicInt.algebraMap_apply, ha]
 
 /-- **Local spinor norms when all scales are distinct.** Let `p` be an odd prime and let `c` be an
 orthogonal basis of `L_p` with diagonal entries `a i` of pairwise distinct valuations. Then the
@@ -93,19 +118,12 @@ theorem localSpinorNormImage_eq_closure (hp : (p : ℕ) ≠ 2)
     L.orthogonalCompactOpens.localSpinorNormImage L.nondegenerate_norm p =
       Subgroup.closure (Set.range fun ij : ι × ι ↦ squareClassHom (a ij.1 * a ij.2)) := by
   classical
+  have := c.linearIndependent.finite
   have := Fintype.ofFinite ι
-  rw [L.localSpinorNormImage_eq_map c]
-  have hne (i : ι) : L.localIntegralForm p (c i) (c i) ≠ 0 :=
-    PadicInt.coe_ne_zero.mp (ha i ▸ (a i).ne_zero)
-  refine map_spinorNorm_comap_integralOrthogonalSubgroup_eq_closure
-    (fun i j hij ↦ by
-      simpa only [Function.onFun, IsBaseChange.basis_apply, Function.comp_apply] using
-        L.isOrthoᵢ_associated_localizationToCompletion p hc hij) _ (fun i ↦ ?_) hp
-    fun i j hij ↦ hinj ?_
-  · rw [IsBaseChange.basis_apply, norm_baseChange_localizationToCompletion,
-      PadicInt.algebraMap_apply, ha]
-  · simp only [IsBaseChange.basis_apply] at hij
-    exact (L.norm_norm_localizationToCompletion_eq_iff p (hne i) (hne j)).mp hij
+  obtain ⟨hb, hQb, hnorm⟩ := L.diagonal_basis_completion hc ha
+  rw [L.localSpinorNormImage_eq_map_comap_integralOrthogonalSubgroup c]
+  exact hb.map_spinorNorm_comap_integralOrthogonalSubgroup_eq_closure _ hQb hp
+    fun i j hij ↦ hinj ((hnorm i j).mp hij)
 
 /-- **Local spinor norms when a scale is repeated.** Let `p` be an odd prime and let `c` be an
 orthogonal basis of `L_p` with nonzero diagonal entries `a i`, two of which have the same valuation.
@@ -119,18 +137,12 @@ theorem localSpinorNormImage_eq_sup (hp : (p : ℕ) ≠ 2) (hc : (L.localIntegra
       unitSquareClasses ℚ_[p] ⊔
         Subgroup.closure (Set.range fun ij : ι × ι ↦ squareClassHom (a ij.1 * a ij.2)) := by
   classical
+  have := c.linearIndependent.finite
   have := Fintype.ofFinite ι
-  rw [L.localSpinorNormImage_eq_map c]
-  have hne (i : ι) : L.localIntegralForm p (c i) (c i) ≠ 0 :=
-    PadicInt.coe_ne_zero.mp (ha i ▸ (a i).ne_zero)
-  refine map_spinorNorm_comap_integralOrthogonalSubgroup_eq_sup
-    (fun i j hij ↦ by
-      simpa only [Function.onFun, IsBaseChange.basis_apply, Function.comp_apply] using
-        L.isOrthoᵢ_associated_localizationToCompletion p hc hij) _ (fun i ↦ ?_) hp hij ?_
-  · rw [IsBaseChange.basis_apply, norm_baseChange_localizationToCompletion,
-      PadicInt.algebraMap_apply, ha]
-  · simp only [IsBaseChange.basis_apply]
-    exact (L.norm_norm_localizationToCompletion_eq_iff p (hne i) (hne j)).mpr hval
+  obtain ⟨hb, hQb, hnorm⟩ := L.diagonal_basis_completion hc ha
+  rw [L.localSpinorNormImage_eq_map_comap_integralOrthogonalSubgroup c]
+  exact hb.map_spinorNorm_comap_integralOrthogonalSubgroup_eq_sup _ hQb hp hij
+    ((hnorm i j).mpr hval)
 
 end Diagonal
 
@@ -170,16 +182,14 @@ theorem localSpinorNormImage_eq_unitSquareClasses (hp : (p : ℕ) ≠ 2)
     by_contra h
     refine hdet ((dvd_pow_self _ fun hsum ↦ h ?_).trans hdvd)
     exact Finset.sum_eq_zero_iff.mp hsum i (Finset.mem_univ i)
-  rw [L.localSpinorNormImage_eq_sup hp hc
+  -- So the image of the basis in `V_p` has unit norms, and the lattice is unimodular.
+  obtain ⟨hb, hQb, -⟩ := L.diagonal_basis_completion hc
     (a := fun i ↦ Units.mk0 _ (PadicInt.coe_ne_zero.mpr (h0 i))) (fun _ ↦ rfl)
-    (i := ⟨0, by omega⟩) (j := ⟨1, by omega⟩) (by simp) (by rw [hval, hval]),
-    sup_eq_left, Subgroup.closure_le]
-  rintro _ ⟨⟨i, j⟩, rfl⟩
-  beta_reduce
-  rw [SetLike.mem_coe, squareClassHom_apply, mk_mem_unitSquareClasses_padic_iff, Units.val_mul,
-    Units.val_mk0, Units.val_mk0, Padic.valuation_mul (PadicInt.coe_ne_zero.mpr (h0 i))
-      (PadicInt.coe_ne_zero.mpr (h0 j)), PadicInt.valuation_coe, PadicInt.valuation_coe, hval, hval]
-  simp
+  have : Nontrivial (Fin (finrank ℤ L)) := Fin.nontrivial_iff_two_le.mpr hL
+  rw [L.localSpinorNormImage_eq_map_comap_integralOrthogonalSubgroup c]
+  refine map_spinorNorm_comap_integralOrthogonalSubgroup_eq_unitSquareClasses hb (fun i ↦ ?_) _ hp
+  rw [hQb, Units.val_mk0, PadicInt.norm_coe,
+    PadicInt.norm_eq_zpow_neg_valuation (h0 i), hval, Nat.cast_zero, neg_zero, zpow_zero]
 
 end Determinant
 

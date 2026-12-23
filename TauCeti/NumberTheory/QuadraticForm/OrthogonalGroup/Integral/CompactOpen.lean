@@ -141,11 +141,11 @@ theorem eventually_localSpinorNormImage_eq_unitSquareClasses {Q : QuadraticForm 
     rw [Basis.baseChange_apply, QuadraticForm.baseChange_tmul, mul_one, Rat.smul_one_eq_cast]
     exact hnorm i
   rw [← map_spinorNorm_comap_integralOrthogonalSubgroup_eq_unitSquareClasses hcb hcu
-    (QuadraticForm.Nondegenerate.baseChange hQ) hp, ← hbc, ← hUp]
-  ext x
-  rw [mem_localSpinorNormImage_iff, Subgroup.mem_map]
-  exact ⟨fun ⟨g, hg⟩ ↦ ⟨g, (U.mem_specialOrthogonal_iff p g).mp g.property, hg⟩,
-    fun ⟨g, hg, hgx⟩ ↦ ⟨⟨g, (U.mem_specialOrthogonal_iff p g).mpr hg⟩, hgx⟩⟩
+    (QuadraticForm.Nondegenerate.baseChange hQ) hp, ← hbc, ← hUp,
+    localSpinorNormImage_eq_map]
+  congr 1
+  ext g
+  exact U.mem_specialOrthogonal_iff p g
 
 variable [FiniteDimensional ℚ V] in
 /-- At almost every prime, the local spinor-norm image of the integral family of a rational basis

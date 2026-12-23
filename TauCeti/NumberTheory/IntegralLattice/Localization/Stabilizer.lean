@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Norm
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Basic
 public import TauCeti.NumberTheory.QuadraticForm.OrthogonalGroup.Integral.CompactOpen
 import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.RangeSpan
 import TauCeti.Logic.Equiv.Set
 import TauCeti.NumberTheory.Padics.RatCast
@@ -177,20 +178,12 @@ theorem localStabilizer_eq_integralOrthogonalSubgroup_basis {ι : Type*} [Fintyp
       ((L.isBaseChange_localizationToCompletion p).basis c) := by
   set b := (L.isBaseChange_localizationToCompletion p).basis c
   have hspan : (Submodule.span (PadicInt.subring p) (Set.range b) : Set (ℚ_[p] ⊗[ℚ] V)) =
-      LinearMap.range (L.localizationToCompletion p) := Set.ext fun x ↦ by
-    rw [SetLike.mem_coe, SetLike.mem_coe, Basis.mem_span_iff_repr_mem]
-    constructor
-    · intro h
-      have hint (i : ι) : ∃ z : ℤ_[p], (z : ℚ_[p]) = b.repr x i :=
-        let ⟨a, ha⟩ := h i
-        ⟨⟨a, (PadicInt.mem_subring_iff p).mp a.property⟩, ha⟩
-      choose a ha using hint
-      refine ⟨c.equivFun.symm a, b.ext_elem fun i ↦ ?_⟩
-      rw [IsBaseChange.basis_repr_comp_apply, ← c.equivFun_apply, LinearEquiv.apply_symm_apply,
-        PadicInt.algebraMap_apply, ha]
-    · rintro ⟨y, rfl⟩ i
-      rw [IsBaseChange.basis_repr_comp_apply]
-      exact ⟨c.repr y i, rfl⟩
+      LinearMap.range (L.localizationToCompletion p) := by
+    have hb : ⇑b = L.localizationToCompletion p ∘ c :=
+      funext ((L.isBaseChange_localizationToCompletion p).basis_apply c)
+    rw [c.range_eq_span_comp (L.localizationToCompletion p), ← hb]
+    -- The scalars of `PadicInt.subring p` are those of `ℤ_[p]`.
+    rfl
   ext g
   rw [mem_localStabilizer_iff, mem_integralOrthogonalSubgroup_iff_mem_span]
   refine (Equiv.forall_apply_mem_iff_iff_mapsTo (g : ℚ_[p] ⊗[ℚ] V ≃ₗ[ℚ_[p]] ℚ_[p] ⊗[ℚ] V).toEquiv

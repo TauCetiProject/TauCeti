@@ -352,6 +352,7 @@ theorem nondegenerate_completedRationalForm_iff :
   rw [completedRationalForm, L.form.nondegenerate_baseChange_iff L.rationalBasis]
 
 /-- The norm form of `V_p` on the image of a vector `x` of `L_p` is the self-pairing of `x`. -/
+@[simp]
 theorem norm_baseChange_localizationToCompletion (x : L.LocalCarrier p) :
     L.norm.baseChange ℚ_[p] (L.localizationToCompletion p x) =
       algebraMap ℤ_[p] ℚ_[p] (L.localIntegralForm p x x) := by
@@ -378,11 +379,10 @@ theorem norm_norm_localizationToCompletion_eq_iff {x y : L.LocalCarrier p}
         ‖L.norm.baseChange ℚ_[p] (L.localizationToCompletion p y)‖ ↔
       (L.localIntegralForm p x x).valuation = (L.localIntegralForm p y y).valuation := by
   have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
-  rw [norm_baseChange_localizationToCompletion, norm_baseChange_localizationToCompletion,
-    PadicInt.algebraMap_apply, PadicInt.algebraMap_apply, ← PadicInt.norm_def,
-    ← PadicInt.norm_def, PadicInt.norm_eq_zpow_neg_valuation hx,
-    PadicInt.norm_eq_zpow_neg_valuation hy, zpow_right_inj₀ (zero_lt_one.trans hp) hp.ne',
-    neg_inj, Nat.cast_inj]
+  simp only [norm_baseChange_localizationToCompletion, PadicInt.algebraMap_apply,
+    PadicInt.norm_coe]
+  rw [PadicInt.norm_eq_zpow_neg_valuation hx, PadicInt.norm_eq_zpow_neg_valuation hy,
+    zpow_right_inj₀ (zero_lt_one.trans hp) hp.ne', neg_inj, Nat.cast_inj]
 
 section LocalIsometry
 
