@@ -216,12 +216,6 @@ section Ring
 
 variable {R : Type*} [Ring R] [Algebra ℤ[T;T⁻¹] R]
 
-/-- The map `ℤ[v, v⁻¹] → R` is evaluation at the unit given by the image of `v`. -/
-theorem algebraMap_eq_laurentEval (p : ℤ[T;T⁻¹]) : algebraMap ℤ[T;T⁻¹] R p =
-    laurentEval (laurentEvalEquiv.symm (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom) p :=
-  (DFunLike.congr_fun (laurentEval_laurentEvalEquiv_symm (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom)
-    p).symm
-
 /-- Evaluation at `T^d` in `ℤ[v, v⁻¹]`, followed by `ℤ[v, v⁻¹] → R`, is evaluation at the `d`-th
 power of the unit given by the image of `v`. -/
 theorem algebraMap_laurentEval_genericUnit_pow_eq (d : ℕ) (p : ℤ[T;T⁻¹]) :

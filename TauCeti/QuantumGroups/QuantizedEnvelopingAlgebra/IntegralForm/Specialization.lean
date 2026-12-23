@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 
 import TauCeti.Algebra.Module.Basic
+import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 
 /-!
 # The specialized integral form
@@ -47,6 +48,7 @@ before they are specialized.
   which `A` embeds.
 * `one_tmul_eq_sum_smul`: a linear relation over `A` between elements of `U_A`, checked in `U_v`,
   holds in `U_R`.
+* `specializedToralBinomial_add_one`: the Pascal recurrence for the toral binomials in `U_R`.
 
 ## References
 
@@ -197,6 +199,26 @@ theorem specializedToralBinomial_mul_specializedDividedF (y : Y) (c : ℤ) (m : 
     Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul]
   exact congrArg _ (Subtype.ext (toralBinomial_mul_quantumDividedPower_f _ _ _ _ _ _))
 
+/-- `[K_y; c + 1 choose t + 1] = v^(t+1) [K_y; c choose t + 1] + v^(t-c) K_y⁻¹ [K_y; c choose t]` in
+the specialized integral form. -/
+theorem specializedToralBinomial_add_one (y : Y) (c : ℤ) (t : ℕ) :
+    specializedToralBinomial D R y (c + 1) (t + 1) =
+      algebraMap ℤ[T;T⁻¹] R (T ((t : ℤ) + 1)) • specializedToralBinomial D R y c (t + 1) +
+        algebraMap ℤ[T;T⁻¹] R (T ((t : ℤ) - c)) •
+          (specializedK D R (-y) * specializedToralBinomial D R y c t) := by
+  have ht := zpow_sub_zpow_neg_ne_zero
+    (isGenericQuantumParameter_laurentParameter (FractionRing ℤ[T;T⁻¹])) t
+  have h : (⟨_, toralBinomial_mem_integralForm y (c + 1) (t + 1)⟩ :
+      integralForm D (FractionRing ℤ[T;T⁻¹])) =
+      T (R := ℤ) ((t : ℤ) + 1) • ⟨_, toralBinomial_mem_integralForm y c (t + 1)⟩ +
+        T (R := ℤ) ((t : ℤ) - c) • (⟨_, k_mem_integralForm (-y)⟩ *
+          ⟨_, toralBinomial_mem_integralForm y c t⟩) := by
+    refine Subtype.ext ((toralBinomial_add_one D _ ht y c).trans ?_)
+    simp only [Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_mul,
+      ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
+  simp only [specializedToralBinomial_def, specializedK_def, h, Algebra.TensorProduct.tmul_mul_tmul,
+    one_mul, TensorProduct.tmul_add, TensorProduct.tmul_smul, algebraMap_smul]
+
 /-! ### The family of toral generators and its values at a weight -/
 
 /-- The indices of the toral generators of `U_R`: `K_y`, `[K_y; c choose n]` and
@@ -284,9 +306,11 @@ theorem specializedToralValue_eq_laurentEval (μ : X) {q : Rˣ}
           (signedLaurentQuantumBinomial (D.pairing μ (D.coroot p.1)) p.2)) := by
   subst hq
   funext a
+  have h := algebraMap_eq_laurentEval _
+    (laurentEvalEquiv_symm_apply (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom).symm
   rcases a with y | ⟨y, c, n⟩ | ⟨i, n⟩
-  · exact (algebraMap_eq_laurentEval _).trans (laurentEval_T _ _)
-  · exact algebraMap_eq_laurentEval _
+  · exact (h _).trans (laurentEval_T _ _)
+  · exact h _
   · exact algebraMap_laurentEval_genericUnit_pow_eq _ _
 
 /-- The values at the toral generators attached to the weight `μ` over a field, in terms of the

@@ -44,13 +44,9 @@ theorem isCentralIsogeny_iff_geometricCharacterMap_injective_and_finite_quotient
   rw [← CommHopfAlgCat.isCentralIsogeny_baseChangeMap_iff (L := AlgebraicClosure k) f]
   simpa only [CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike] using
     (DiagonalizableGroup.isCentralIsogeny_iff_mapGroupLike_injective_and_finite_quotient
-    ((Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top).mp
-      ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-        ((multiplicativeTypeCommHopfAlgProperty_iff k H).mp hH)))
+    hH.span_groupLike_algebraicClosure_eq_top
     linearIndep_groupLikeVal
-    ((Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top).mp
-      ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-        ((multiplicativeTypeCommHopfAlgProperty_iff k K).mp hK)))
+    hK.span_groupLike_algebraicClosure_eq_top
     (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k) f))
 
 end TauCeti.multiplicativeTypeCommHopfAlgProperty
