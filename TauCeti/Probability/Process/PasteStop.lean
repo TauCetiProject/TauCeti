@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Probability.Process.LocalProperty
 
 /-!
@@ -17,25 +16,26 @@ processes with finite variation. Nothing relates the decompositions for differen
 stages `M n` need not be the stopped versions of a single process. Pasting repairs this without
 appealing to any uniqueness of the decomposition.
 
-For processes `A n`, `MeasureTheory.pasteStop τ A n` is the process that starts from
-`1_{τ 0 > ⊥} (A 0)^{τ 0}` and then follows the increments of `A (k + 1)` between the times `τ k` and
-`τ (k + 1)`, for `k < n` (`MeasureTheory.pasteStop_succ_sub_pasteStop_succ`). For a nondecreasing
-sequence `τ`:
+For processes `A n`, `MeasureTheory.pasteStop τ A n` is the sum of `1_{τ 0 > ⊥} (A 0)^{τ 0}` and
+of the differences `1_{τ (k + 1) > ⊥} (A (k + 1))^{τ (k + 1)} - 1_{τ k > ⊥} (A (k + 1))^{τ k}`, for
+`k < n`. So it follows the increments of `A (k + 1)` between the times `τ k` and `τ (k + 1)`
+(`MeasureTheory.pasteStop_succ_sub_pasteStop_succ`); if `τ k = ⊥ < τ (k + 1)`, then the initial
+value of `A (k + 1)` is added as well. For a nondecreasing sequence `τ`:
 
 * the pasted stages are compatible: stopping the stage `m` at `τ n`, for `n ≤ m`, gives the stage
   `n` (`MeasureTheory.stopIndicator_pasteStop_apply_of_le`, and
   `MeasureTheory.stopIndicator_pasteStop_indist` for almost surely nondecreasing times);
 * pasting is additive in `A` (`MeasureTheory.pasteStop_add`), and pasting the stopped versions of
   one process gives them back (`MeasureTheory.pasteStop_stopIndicator_apply`);
-* pasting preserves stable properties which are closed under differences
-  (`ProbabilityTheory.IsStable.pasteStop`).
+* if every `τ n` is a stopping time, pasting preserves stable properties which are closed under
+  differences (`ProbabilityTheory.IsStable.pasteStop`).
 
 Hence a process which is locally a sum of a process satisfying `p` and one satisfying `q` has, along
 a localizing sequence, compatible decompositions of this kind
-(`ProbabilityTheory.Locally.exists_compatible_add`). On a right-continuous filtration, it is enough
-that `1_{σ > ⊥} X^σ` is such a sum for stopping times `σ` which exceed any given time outside events
-of arbitrarily small measure
-(`ProbabilityTheory.exists_compatible_add_of_forall_exists_measure_le`).
+(`ProbabilityTheory.Locally.exists_compatible_add`). On a right-continuous filtration indexed by a
+time order with countable cofinality, it is enough that `1_{σ > ⊥} X^σ` is such a sum for stopping
+times `σ` which exceed any given time outside events of arbitrarily small measure
+(`ProbabilityTheory.IsStable.exists_compatible_add_of_forall_exists_measure_le`).
 
 ## References
 
@@ -64,8 +64,11 @@ variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [AddCommGroup E]
   {τ : ℕ → Ω → WithTop ι} {A B : ℕ → ι → Ω → E} {ω : Ω}
 
 /-- The processes `A n` pasted along the random times `τ n`: `pasteStop τ A 0` is
-`1_{τ 0 > ⊥} (A 0)^{τ 0}`, and `pasteStop τ A (n + 1)` adds to `pasteStop τ A n` the increment of
-`A (n + 1)` between the times `τ n` and `τ (n + 1)`. -/
+`1_{τ 0 > ⊥} (A 0)^{τ 0}`, and `pasteStop τ A (n + 1)` adds to `pasteStop τ A n` the difference
+`1_{τ (n + 1) > ⊥} (A (n + 1))^{τ (n + 1)} - 1_{τ n > ⊥} (A (n + 1))^{τ n}`. At a sample point where
+`⊥ < τ n ≤ τ (n + 1)`, this is the increment of `A (n + 1)` from `τ n` to `τ (n + 1)`, up to the
+current time. Where `τ n = ⊥`, the second term vanishes, so the initial value of `A (n + 1)` is not
+subtracted. -/
 noncomputable def pasteStop (τ : ℕ → Ω → WithTop ι) (A : ℕ → ι → Ω → E) : ℕ → ι → Ω → E
   | 0 => stopIndicator (τ 0) (A 0)
   | n + 1 => pasteStop τ A n +
@@ -82,19 +85,20 @@ theorem pasteStop_succ (τ : ℕ → Ω → WithTop ι) (A : ℕ → ι → Ω �
       (stopIndicator (τ (n + 1)) (A (n + 1)) - stopIndicator (τ n) (A (n + 1))) := by
   rw [pasteStop]
 
-/-- The value of `pasteStop τ A n` at a sample point depends only on the paths of `A 0`, …, `A n` at
-that point. -/
-theorem pasteStop_apply_congr {n : ℕ} (h : ∀ k ≤ n, ∀ s, A k s ω = B k s ω) (t : ι) :
+/-- The value of `pasteStop τ A n` at a sample point and a time `t` depends only on the paths of
+`A 0`, …, `A n` at that point up to time `t`. -/
+theorem pasteStop_apply_congr {n : ℕ} {t : ι} (h : ∀ k ≤ n, ∀ s ≤ t, A k s ω = B k s ω) :
     pasteStop τ A n t ω = pasteStop τ B n t ω := by
   induction n with
-  | zero => simpa using stopIndicator_apply_congr rfl fun s _ ↦ h 0 le_rfl s
+  | zero => simpa using stopIndicator_apply_congr rfl (h 0 le_rfl)
   | succ n ih =>
     simp only [pasteStop_succ, Pi.add_apply, Pi.sub_apply]
     rw [ih fun k hk ↦ h k (hk.trans n.le_succ),
-      stopIndicator_apply_congr rfl fun s _ ↦ h (n + 1) le_rfl s,
-      stopIndicator_apply_congr rfl fun s _ ↦ h (n + 1) le_rfl s]
+      stopIndicator_apply_congr rfl (h (n + 1) le_rfl),
+      stopIndicator_apply_congr rfl (h (n + 1) le_rfl)]
 
 /-- Pasting is additive in the pasted processes. -/
+@[simp]
 theorem pasteStop_add (τ : ℕ → Ω → WithTop ι) (A B : ℕ → ι → Ω → E) (n : ℕ) :
     pasteStop τ (A + B) n = pasteStop τ A n + pasteStop τ B n := by
   induction n with
@@ -202,16 +206,6 @@ theorem IsStable.pasteStop (hp : IsStable ℱ p) (hp_sub : ∀ Y Z, p Y → p Z 
     rw [pasteStop_succ, ← neg_sub, ← sub_eq_add_neg]
     exact hp_sub _ _ ih (hp_sub _ _ (hstop _ _) (hstop _ _))
 
-/-- If `p` and `q` are stable, then so is the property of being indistinguishable from the sum of a
-process satisfying `p` and a process satisfying `q`. -/
-theorem IsStable.exists_indist_add (hp : IsStable ℱ p) (hq : IsStable ℱ q) :
-    IsStable ℱ fun Y ↦ ∃ M A, p M ∧ q A ∧ Y ≡ᵐ[P] M + A := by
-  refine isStable_iff_stopIndicator.2 fun Y ⟨M, A, hM, hA, hY⟩ τ hτ ↦
-    ⟨stopIndicator τ M, stopIndicator τ A, isStable_iff_stopIndicator.1 hp _ hM _ hτ,
-      isStable_iff_stopIndicator.1 hq _ hA _ hτ, ?_⟩
-  rw [← stopIndicator_add]
-  exact hY.mono fun ω hω t ↦ stopIndicator_apply_congr rfl fun s _ ↦ hω s
-
 /-- **Compatible decompositions along a localizing sequence.** Let `p` and `q` be stable properties
 closed under differences. If `X` is locally the sum of a process satisfying `p` and a process
 satisfying `q`, then there are a localizing sequence `τ` and decompositions
@@ -234,15 +228,16 @@ theorem Locally.exists_compatible_add [TopologicalSpace ι] [OrderTopology ι] {
     fun _ _ hnm ↦ stopIndicator_pasteStop_indist hτ.mono A hnm⟩
   filter_upwards [hτ.mono, ae_all_iff.2 hMA] with ω hmono hω t
   rw [← pasteStop_add, ← pasteStop_stopIndicator_apply hmono X n t]
-  exact pasteStop_apply_congr (fun k _ ↦ hω k) t
+  exact pasteStop_apply_congr fun k _ s _ ↦ hω k s
 
 /-- **Compatible decompositions from stopping times of small probability.** Let `p` and `q` be
-stable properties closed under differences, for a right-continuous filtration. Suppose that, for
-every time `T` and every `δ > 0`, there is a stopping time `σ` with `P {σ ≤ T} ≤ δ` such that
-`1_{σ > ⊥} X^σ` is the sum of a process satisfying `p` and a process satisfying `q`. Then there
-are a localizing sequence `τ` and compatible decompositions `1_{τ n > ⊥} X^{τ n} = M n + A n` of
-this kind, as in `ProbabilityTheory.Locally.exists_compatible_add`. -/
-theorem exists_compatible_add_of_forall_exists_measure_le {ι : Type*}
+stable properties closed under differences, for a right-continuous filtration indexed by a time
+order with countable cofinality. Suppose that, for every time `T` and every `δ > 0`, there is a
+stopping time `σ` with `P {σ ≤ T} ≤ δ` such that `1_{σ > ⊥} X^σ` is the sum of a process satisfying
+`p` and a process satisfying `q`. Then there are a localizing sequence `τ` and compatible
+decompositions `1_{τ n > ⊥} X^{τ n} = M n + A n` of this kind, as in
+`ProbabilityTheory.Locally.exists_compatible_add`. -/
+theorem IsStable.exists_compatible_add_of_forall_exists_measure_le {ι : Type*}
     [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
     [FirstCountableTopology ι] [(atTop : Filter ι).IsCountablyGenerated]
     {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] {X : ι → Ω → E} {p q : (ι → Ω → E) → Prop}

@@ -71,13 +71,19 @@ greatest element, so they cover `ℕ`, `ℝ≥0`, closed intervals and finite ch
   principles `ProbabilityTheory.IsStable.locally_induction'` and
   `ProbabilityTheory.IsStable.locally_induction₂'`.
 
+If two properties are stable, then so is that of being indistinguishable from a sum of processes
+satisfying them (`ProbabilityTheory.IsStable.exists_indist_add`).
+
 Along a pre-localizing sequence `τ` for a finite measure, the measure of `{τ n ≤ T}` tends to `0`
-for every time `T` (`ProbabilityTheory.IsPreLocalizingSequence.tendsto_measure_le`). Conversely, by
-the Borel–Cantelli lemma, stopping times which exceed any given time outside events of arbitrarily
-small measure can be arranged into a pre-localizing sequence
-(`ProbabilityTheory.exists_isPreLocalizingSequence_of_forall_exists_measure_le`). Hence a stable
-property holds locally as soon as, for every time `T`, it holds for `1_{σ > ⊥} X^σ` with stopping
-times `σ` for which `{σ ≤ T}` has arbitrarily small measure
+for every time `T` (`ProbabilityTheory.IsPreLocalizingSequence.tendsto_measure_le`). Conversely, if
+the time order has countable cofinality, then by the Borel–Cantelli lemma, stopping times which
+exceed any given time outside events of arbitrarily small measure can be arranged into a
+pre-localizing sequence
+(`ProbabilityTheory.exists_isPreLocalizingSequence_of_forall_exists_measure_le`). Hence, on a
+first-countable conditionally complete linear order with a bottom element and countable cofinality,
+and for a right-continuous filtration, a stable property holds locally as soon as, for every time
+`T`, it holds for `1_{σ > ⊥} X^σ` with stopping times `σ` for which `{σ ≤ T}` has arbitrarily small
+measure
 (`ProbabilityTheory.IsStable.locally_of_forall_exists_measure_le`), and for a finite measure this
 characterizes locality (`ProbabilityTheory.IsStable.locally_iff_forall_exists_measure_le`).
 
@@ -262,6 +268,18 @@ end ProbabilityTheory.Locally
 
 namespace ProbabilityTheory.IsStable
 
+/-- If `p` and `q` are stable, then so is the property of being indistinguishable from the sum of a
+process satisfying `p` and a process satisfying `q`. -/
+theorem exists_indist_add {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [AddZeroClass E]
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι mΩ}
+    {p q : (ι → Ω → E) → Prop} (hp : IsStable ℱ p) (hq : IsStable ℱ q) :
+    IsStable ℱ fun Y ↦ ∃ M A, p M ∧ q A ∧ Y ≡ᵐ[P] M + A := by
+  refine isStable_iff_stopIndicator.2 fun Y ⟨M, A, hM, hA, hY⟩ τ hτ ↦
+    ⟨stopIndicator τ M, stopIndicator τ A, isStable_iff_stopIndicator.1 hp _ hM _ hτ,
+      isStable_iff_stopIndicator.1 hq _ hA _ hτ, ?_⟩
+  rw [← stopIndicator_add]
+  exact hY.mono fun ω hω t ↦ stopIndicator_apply_congr rfl fun s _ ↦ hω s
+
 /-- Adding a stable property already satisfied by a process does not change locality. -/
 theorem locally_and_iff_of_prop
     {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
@@ -355,24 +373,26 @@ end Extraction
 
 section SmallMeasure
 
-variable {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
-  {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι mΩ}
+variable {ι Ω : Type*} [TopologicalSpace ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 /-- Along a pre-localizing sequence `τ` for a finite measure, the measure of the event that `τ n`
 is at most a fixed time tends to `0`. -/
-theorem IsPreLocalizingSequence.tendsto_measure_le [IsFiniteMeasure P] {τ : ℕ → Ω → WithTop ι}
+theorem IsPreLocalizingSequence.tendsto_measure_le [Preorder ι] [OrderTopology ι]
+    [IsFiniteMeasure P] {ℱ : Filtration ι mΩ} {τ : ℕ → Ω → WithTop ι}
     (hτ : IsPreLocalizingSequence ℱ τ P) (T : ι) :
     Tendsto (fun n ↦ P {ω | τ n ω ≤ T}) atTop (𝓝 0) := by
   simpa only [compl_compl] using tendsto_measure_compl_of_ae_eventually_mem
     (G := fun n ↦ {ω | τ n ω ≤ T}ᶜ) (fun n ↦ (ℱ.le T _ (hτ.isStoppingTime n T)).compl)
     (hτ.tendsto_top.mono fun ω hω ↦
-      (hω.eventually (lt_mem_nhds (WithTop.coe_lt_top T))).mono fun n hn ↦ not_le.2 hn)
+      (hω.eventually (lt_mem_nhds (WithTop.coe_lt_top T))).mono fun n hn ↦ not_le_of_gt hn)
 
-/-- **Pre-localizing sequences from the Borel–Cantelli lemma.** If, for every time `T` and every
-`δ > 0`, there is a stopping time `σ` satisfying `q` with `P {σ ≤ T} ≤ δ`, then there is a
-pre-localizing sequence all of whose terms satisfy `q`. -/
-theorem exists_isPreLocalizingSequence_of_forall_exists_measure_le [Nonempty ι]
-    [(atTop : Filter ι).IsCountablyGenerated] {q : (Ω → WithTop ι) → Prop}
+/-- **Pre-localizing sequences from the Borel–Cantelli lemma.** Suppose that the time order has
+countable cofinality. If, for every time `T` and every `δ > 0`, there is a stopping time `σ`
+satisfying `q` with `P {σ ≤ T} ≤ δ`, then there is a pre-localizing sequence all of whose terms
+satisfy `q`. -/
+theorem exists_isPreLocalizingSequence_of_forall_exists_measure_le [LinearOrder ι]
+    [OrderTopology ι] [Nonempty ι] [(atTop : Filter ι).IsCountablyGenerated]
+    {ℱ : Filtration ι mΩ} {q : (Ω → WithTop ι) → Prop}
     (h : ∀ T : ι, ∀ δ : ℝ≥0∞, 0 < δ →
       ∃ σ : Ω → WithTop ι, IsStoppingTime ℱ σ ∧ P {ω | σ ω ≤ T} ≤ δ ∧ q σ) :
     ∃ τ : ℕ → Ω → WithTop ι, IsPreLocalizingSequence ℱ τ P ∧ ∀ n, q (τ n) := by
@@ -430,9 +450,9 @@ theorem IsStable.locally_of_isPreLocalizingSequence' [Zero E] [FirstCountableTop
   congr with ω
   exact ⟨fun h ↦ ⟨h, h.trans_le <| (iInf_le _ n).trans (iInf_le _ le_rfl)⟩, fun h ↦ h.1⟩
 
-/-- On a right-continuous filtration, a process `X` satisfies a stable property `p` locally as soon
-as, for every time `T` and every `δ > 0`, there is a stopping time `σ` with `P {σ ≤ T} ≤ δ` such
-that `1_{σ > ⊥} X^σ` satisfies `p`. -/
+/-- On a right-continuous filtration indexed by a time order with countable cofinality, a process
+`X` satisfies a stable property `p` locally as soon as, for every time `T` and every `δ > 0`, there
+is a stopping time `σ` with `P {σ ≤ T} ≤ δ` such that `1_{σ > ⊥} X^σ` satisfies `p`. -/
 theorem IsStable.locally_of_forall_exists_measure_le [Zero E] [FirstCountableTopology ι]
     [(atTop : Filter ι).IsCountablyGenerated] [ℱ.IsRightContinuous] (hp : IsStable ℱ p)
     (h : ∀ T : ι, ∀ δ : ℝ≥0∞, 0 < δ →
@@ -441,9 +461,10 @@ theorem IsStable.locally_of_forall_exists_measure_le [Zero E] [FirstCountableTop
   obtain ⟨τ, hτ, hτp⟩ := exists_isPreLocalizingSequence_of_forall_exists_measure_le h
   exact hp.locally_of_isPreLocalizingSequence' hτ fun n ↦ stopIndicator_def (τ n) X ▸ hτp n
 
-/-- On a right-continuous filtration and for a finite measure, a process `X` satisfies a stable
-property `p` locally if and only if, for every time `T` and every `δ > 0`, there is a stopping time
-`σ` with `P {σ ≤ T} ≤ δ` such that `1_{σ > ⊥} X^σ` satisfies `p`. -/
+/-- On a right-continuous filtration indexed by a time order with countable cofinality, and for a
+finite measure, a process `X` satisfies a stable property `p` locally if and only if, for every time
+`T` and every `δ > 0`, there is a stopping time `σ` with `P {σ ≤ T} ≤ δ` such that `1_{σ > ⊥} X^σ`
+satisfies `p`. -/
 theorem IsStable.locally_iff_forall_exists_measure_le [Zero E] [FirstCountableTopology ι]
     [(atTop : Filter ι).IsCountablyGenerated] [ℱ.IsRightContinuous] [IsFiniteMeasure P]
     (hp : IsStable ℱ p) :
