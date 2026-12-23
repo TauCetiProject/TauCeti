@@ -36,6 +36,8 @@ measure, whose polynomial growth makes negative powers of the norm integrable.
 * `TauCeti.lintegral_ofReal_rpow_neg_le_of_measure_le_rpow`: the bound
   `∫⁻ u ^ (-A) ≤ A / (A - ε) * C`.
 * `TauCeti.integrable_rpow_neg_of_measure_le_rpow`: integrability of `u ^ (-A)` for finite `C`.
+* `TauCeti.tsum_mul_ofReal_rpow_neg_le_of_tsum_indicator_le_rpow`: the same bound for a weighted
+  sum, `Σ w_i v_i ^ (-A) ≤ A / (A - ε) * C`.
 
 ## Provenance
 
@@ -48,6 +50,10 @@ measure, whose polynomial growth makes negative powers of the norm integrable.
 assumes `u ≥ 1` everywhere and a growth bound of the form `(K R ^ e) ^ d V` with natural exponents
 and an auxiliary constant `c ≥ A / (A - e d)`; here `u ≥ 1` almost everywhere, the growth
 exponent `ε` is real, and the constant is the exact value `A / (A - ε)` of the layer-cake integral.
+`TauCeti.tsum_mul_ofReal_rpow_neg_le_of_tsum_indicator_le_rpow` is adapted from
+`New.tsum_mul_inv_pow_le_of_layers` (`src/New/Spanning/Unfolding/AmplitudeSums.lean`) in
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
+grh-lean; there `v ≥ 1` everywhere and the growth bound is `(K R ^ e) ^ d` with natural exponents.
 
 ## References
 
@@ -125,5 +131,31 @@ theorem integrable_rpow_neg_of_measure_le_rpow (hu : AEMeasurable u ν)
     (hu₁.mono fun x hx ↦ Real.rpow_nonneg (zero_le_one.trans hx) _)]
   exact (lintegral_ofReal_rpow_neg_le_of_measure_le_rpow hu₁ hA hεA h).trans_lt
     (by finiteness)
+
+/-- **Weighted sums by layers.** Let `w` be weights on a type `ι` and `v ≥ 1` wherever `w ≠ 0`.
+If the points with `v ≤ R` have total weight at most `R ^ ε * C` for every `R ≥ 1`, then for
+`0 < A` and `ε < A` the weighted sum of `v ^ (-A)` is at most `A / (A - ε) * C`. This is
+`TauCeti.lintegral_ofReal_rpow_neg_le_of_measure_le_rpow` for the measure with mass `w i` at
+`i`. -/
+theorem tsum_mul_ofReal_rpow_neg_le_of_tsum_indicator_le_rpow {ι : Type*} {w : ι → ℝ≥0∞}
+    {v : ι → ℝ} (hv₁ : ∀ i, w i ≠ 0 → 1 ≤ v i) (hA : 0 < A) (hεA : ε < A)
+    (h : ∀ R, 1 ≤ R → ∑' i, {i | v i ≤ R}.indicator w i ≤ ENNReal.ofReal (R ^ ε) * C) :
+    ∑' i, w i * ENNReal.ofReal (v i ^ (-A)) ≤ ENNReal.ofReal (A / (A - ε)) * C := by
+  let _ : MeasurableSpace ι := ⊤
+  have hμ (s : Set ι) : Measure.count.withDensity w s = ∑' i, s.indicator w i := by
+    rw [withDensity_apply _ MeasurableSpace.measurableSet_top,
+      ← lintegral_indicator MeasurableSpace.measurableSet_top, lintegral_count]
+  have hae : ∀ᵐ i ∂(Measure.count.withDensity w), 1 ≤ v i := by
+    rw [ae_iff, hμ]
+    refine tsum_eq_zero_iff.2 fun i ↦ indicator_apply_eq_zero.2 fun hi ↦ ?_
+    by_contra hw
+    exact hi (hv₁ i hw)
+  calc ∑' i, w i * ENNReal.ofReal (v i ^ (-A))
+      = ∫⁻ i, ENNReal.ofReal (v i ^ (-A)) ∂(Measure.count.withDensity w) := by
+        rw [lintegral_withDensity_eq_lintegral_mul _ measurable_from_top measurable_from_top,
+          lintegral_count]
+        rfl
+    _ ≤ _ := lintegral_ofReal_rpow_neg_le_of_measure_le_rpow hae hA hεA fun R hR ↦
+        (hμ _).trans_le (h R hR)
 
 end TauCeti

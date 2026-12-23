@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 public import TauCeti.Topology.MetricSpace.ProperSpace
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 

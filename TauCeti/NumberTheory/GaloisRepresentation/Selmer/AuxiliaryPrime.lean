@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.FromU1
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
-public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator
+public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator.Basic
 
 /-!
 # Auxiliary sets and auxiliary prime data

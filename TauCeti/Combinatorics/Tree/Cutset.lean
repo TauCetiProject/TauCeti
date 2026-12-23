@@ -31,6 +31,8 @@ contains a finite one.
 * `TauCeti.LocallyFiniteTree.exists_isRay_forall_mem`: an infinite prefix-closed set of vertices
   contains a ray, by Mathlib's König lemma for inverse systems.
 * `TauCeti.LocallyFiniteTree.exists_isRay_iff`: König's lemma.
+* `TauCeti.LocallyFiniteTree.subsingleton_setOf_isRay_iff`: a tree has at most one ray exactly when
+  it is finite or has exactly one ray.
 * `TauCeti.LocallyFiniteTree.IsCutset.exists_level`: a cutset cuts off a whole generation.
 * `TauCeti.LocallyFiniteTree.IsCutset.exists_finite_subset`: a cutset contains a finite cutset.
 * `TauCeti.LocallyFiniteTree.isCutset_empty_iff`: the empty set is a cutset exactly when the tree
@@ -148,6 +150,13 @@ theorem exists_isRay_iff : (∃ r, T.IsRay r) ↔ ¬T.IsFinite := by
     obtain ⟨r, hr, -⟩ := T.exists_isRay_forall_mem (U := {x | T.IsVertex x}) (fun _ hx ↦ hx)
       (fun _ _ hxy hy ↦ IsVertex.of_prefix hxy hy) (by rwa [isFinite_iff] at hinf)
     exact ⟨r, hr⟩
+
+/-- A locally finite tree has at most one ray exactly when it is finite or has exactly one ray. -/
+theorem subsingleton_setOf_isRay_iff :
+    {r | T.IsRay r}.Subsingleton ↔ T.IsFinite ∨ ∃! r, T.IsRay r := by
+  rw [Set.subsingleton_iff_eq_empty_or_singleton, Set.singleton_iff_unique_mem,
+    ← Set.not_nonempty_iff_eq_empty, Set.nonempty_def]
+  simp only [Set.mem_ofPred_eq, T.exists_isRay_iff, not_not]
 
 /-! ### Cutsets -/
 

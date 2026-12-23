@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.BilinearMap.GramCongruence
+public import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Hyperbolic
 public import Mathlib.RingTheory.Artinian.Module
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm

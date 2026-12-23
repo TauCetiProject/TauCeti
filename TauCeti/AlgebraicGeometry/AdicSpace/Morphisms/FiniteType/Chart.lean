@@ -222,8 +222,8 @@ theorem locallyOfFiniteType_comapOfPair {A B : Type u} [CommRing A] [Topological
 with discrete underlying rings and `comapOfPair hS hT φ` is locally of finite type, then the
 underlying ring homomorphism `φ.toRingHom` is of finite type (`RingHom.FiniteType`). -/
 theorem LocallyOfFiniteType.finiteType_of_discreteTopology {A B : Type u} [CommRing A]
-    [TopologicalSpace A] [IsTopologicalRing A] [DiscreteTopology A] [CommRing B]
-    [TopologicalSpace B] [IsTopologicalRing B] [DiscreteTopology B] {S : Pair A} {T : Pair B}
+    [TopologicalSpace A] [DiscreteTopology A] [CommRing B] [TopologicalSpace B]
+    [DiscreteTopology B] {S : Pair A} {T : Pair B}
     {hS : IsSheafyForEveryPresentation S.plus} {hT : IsSheafyForEveryPresentation T.plus}
     {φ : Pair.Hom S T} (hf : LocallyOfFiniteType (comapOfPair hS hT φ)) :
     φ.toRingHom.FiniteType := by
@@ -252,8 +252,8 @@ maximal plus subrings `Pair.discrete A` and `Pair.discrete B`, the affinoid morp
 ring homomorphism `φ.toRingHom : A →+* B` is of finite type (`RingHom.FiniteType`). -/
 @[simp]
 theorem locallyOfFiniteType_comapOfPair_discrete_iff {A B : Type u} [CommRing A]
-    [TopologicalSpace A] [IsTopologicalRing A] [DiscreteTopology A] [CommRing B]
-    [TopologicalSpace B] [IsTopologicalRing B] [DiscreteTopology B]
+    [TopologicalSpace A] [DiscreteTopology A] [CommRing B] [TopologicalSpace B]
+    [DiscreteTopology B]
     (hS : IsSheafyForEveryPresentation (Pair.discrete A).plus)
     (hT : IsSheafyForEveryPresentation (Pair.discrete B).plus)
     (φ : Pair.Hom (Pair.discrete A) (Pair.discrete B)) :

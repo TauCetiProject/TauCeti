@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Functor
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
@@ -24,6 +24,11 @@ is represented by a closed affine subgroup scheme, without a smoothness, finite-
 field, or reductivity assumption. For a finite-type ambient group its coordinate algebra
 is again of finite type. This does not assert smoothness or properness of the homogeneous
 space, nor that the dynamic unipotent subgroup is the unipotent radical.
+
+A cocharacter factors through its own dynamic parabolic (`BialgHom.parabolicCocharacter`).
+Universal conjugation is natural in the group
+(`BialgHom.coeff_conjugationAlgHom_map`) and fixes characters
+(`BialgHom.conjugationAlgHom_groupLike`).
 
 ## References
 
@@ -56,6 +61,23 @@ theorem coeff_conjugate (l : H →ₐc[R] LaurentPolynomial R)
   have hc := congrArg (fun p : WithConv (H →ₐ[R] LaurentPolynomial A) ↦
     (p.ofConv h).coeff n) heq
   simpa only [AddMonoidAlgebra.coeff_mapAlgHom, AlgHom.comp_apply, conjugationAlgHom] using hc.symm
+
+/-- Universal conjugation is natural in the group: its coefficients on `φ h` are the images of the
+coefficients of `h` for the cocharacter `l.comp φ`. -/
+theorem _root_.BialgHom.coeff_conjugationAlgHom_map {K : Type*} [CommRing K] [HopfAlgebra R K]
+    (φ : H →ₐc[R] K) (l : K →ₐc[R] LaurentPolynomial R) (h : H) (n : ℤ) :
+    (conjugationAlgHom l (φ h)).coeff n = φ ((conjugationAlgHom (l.comp φ) h).coeff n) := by
+  rw [conjugationAlgHom, ← BialgHom.mapDomain_apply_apply, mapDomain_conjugate, coeff_conjugate]
+  simp
+
+/-- Universal conjugation by a cocharacter sends a group-like element to a constant Laurent
+polynomial, because characters are unchanged by conjugation. -/
+@[simp]
+theorem _root_.BialgHom.conjugationAlgHom_groupLike (l : H →ₐc[R] LaurentPolynomial R)
+    (χ : GroupLike R H) :
+    conjugationAlgHom l χ = LaurentPolynomial.C χ.val := by
+  rw [conjugationAlgHom]
+  simp
 
 /-- The `j`-th coefficient of universal conjugation by a cocharacter, as a linear map: the
 function `g ↦ cⱼ(h)(g)` on the group is the coefficient of `tʲ` in `h(l(t) g l(t)⁻¹)`. -/
@@ -150,6 +172,15 @@ theorem quotientPointsSubgroup_parabolicDefiningHopfIdeal
   rw [hker, parabolicDefiningHopfIdeal_toIdeal]
   exact negativeCoefficientIdeal_le_ker_iff l g
 
+/-- The universal point of the closed subgroup defined by the coefficient ideal lies in the dynamic
+parabolic. -/
+theorem toConv_mkQuotient_mem_parabolic (l : H →ₐc[R] LaurentPolynomial R) :
+    toConv (CommHopfAlgCat.mkQuotient (.of R H) (parabolicDefiningHopfIdeal l)).hom.toAlgHom ∈
+      parabolic (CommHopfAlgCat.quotient (.of R H) (parabolicDefiningHopfIdeal l)) l := by
+  rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+  exact fun h ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff (.of R H) _ h).mpr
+
 /-- The coefficient ideal is the smallest Hopf ideal containing all the negative coefficients. -/
 theorem parabolicDefiningHopfIdeal_le_iff (l : H →ₐc[R] LaurentPolynomial R)
     (I : HopfIdeal R H) :
@@ -208,6 +239,35 @@ namespace BialgHom
 open TauCeti TauCeti.Cocharacter
 
 variable {R : Type*} {H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+
+/-- A cocharacter factors through its dynamic parabolic, so it kills every function vanishing
+there. -/
+theorem parabolicDefiningHopfIdeal_le_ker (l : H →ₐc[R] LaurentPolynomial R) :
+    (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom := by
+  have h : genericPoint R l ∈ parabolic (LaurentPolynomial R) l :=
+    levi_le_parabolic (genericPoint_mem_levi l)
+  rwa [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, l.genericPoint_self,
+    ofConv_toConv] at h
+
+/-- A cocharacter `l` of `G`, regarded as a cocharacter of its dynamic parabolic `P(l)`. -/
+noncomputable def parabolicCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
+    H ⧸ (parabolicDefiningHopfIdeal l).toIdeal →ₐc[R] LaurentPolynomial R :=
+  Bialgebra.Quotient.liftBialgHom (parabolicDefiningHopfIdeal l).toIdeal l
+    l.parabolicDefiningHopfIdeal_le_ker
+
+/-- Composing `l.parabolicCocharacter` with the inclusion `P(l) → G` gives back `l`. -/
+@[simp]
+theorem parabolicCocharacter_comp_mkBialgHom (l : H →ₐc[R] LaurentPolynomial R) :
+    l.parabolicCocharacter.comp
+      (Bialgebra.Quotient.mkBialgHom (parabolicDefiningHopfIdeal l).toIdeal) = l :=
+  Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom _ l l.parabolicDefiningHopfIdeal_le_ker
+
+/-- On the class of `h`, the cocharacter `l.parabolicCocharacter` takes the value `l h`. -/
+@[simp]
+theorem parabolicCocharacter_mk (l : H →ₐc[R] LaurentPolynomial R) (h : H) :
+    l.parabolicCocharacter (Ideal.Quotient.mk (parabolicDefiningHopfIdeal l).toIdeal h) = l h :=
+  Bialgebra.Quotient.liftBialgHom_mk _ l l.parabolicDefiningHopfIdeal_le_ker h
 
 /-- If the dynamic parabolic of a cocharacter is the whole group, then its points over every
 value algebra are all the points. -/
