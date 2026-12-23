@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.HighDimensional.SparseRecovery.Nullspace
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # Null space properties and stable recovery by basis pursuit
@@ -15,7 +16,10 @@ properties of compressive sensing beyond exact recovery.
 
 * If `X` has the restricted nullspace property for every set of at most `s` coordinates and
   `2s ≤ |ι|`, then `X` has at least `2s` rows: every `2s`-sparse kernel vector vanishes, so any
-  `2s` columns are linearly independent.
+  `2s` columns are linearly independent. Without the hypothesis `2s ≤ |ι|`, it has at least
+  `min (2s) |ι|` rows.
+* For `p ≥ 1`, a bound `‖v‖_p ≤ d ‖v‖₁` on the kernel gives the restricted nullspace property for
+  every set `S` with `2 |S| ^ (1 - 1/p) d < 1`, by Hölder's inequality on `S`.
 * The *stable* null space property with constant `ρ` asks `‖v_S‖₁ ≤ ρ ‖v_{Sᶜ}‖₁` for every
   kernel vector `v`. For `-1 ≤ ρ < 1` it is equivalent to the comparison inequality
   `‖z - x‖₁ ≤ (1 + ρ)/(1 - ρ) (‖z‖₁ - ‖x‖₁ + 2 ‖x_{Sᶜ}‖₁)` for all `x`, `z` with the same
@@ -34,6 +38,10 @@ properties of compressive sensing beyond exact recovery.
 * `Matrix.eq_zero_of_hasRestrictedNullspace`: under the restricted nullspace property for all
   sets of at most `s` coordinates, a kernel vector supported on at most `2s` coordinates is `0`.
 * `Matrix.two_mul_le_of_hasRestrictedNullspace`: then `2s ≤ |m|` when `2s ≤ |ι|`.
+* `Matrix.min_two_mul_le_of_hasRestrictedNullspace`: and `min (2s) |ι| ≤ |m|` with no size
+  hypothesis.
+* `Matrix.hasRestrictedNullspace_of_norm_le_mul_restrictedL1Norm`: the restricted nullspace
+  property from a bound `‖v‖_p ≤ d ‖v‖₁` on the kernel.
 * `Matrix.hasStableNullspace_iff`: the comparison inequality.
 * `Matrix.restrictedL1Norm_sub_le_of_hasStableNullspace`: stability of basis pursuit.
 * `Matrix.exists_hasStableNullspace`: the restricted nullspace property gives the stable one.
@@ -54,6 +62,7 @@ public section
 noncomputable section
 
 open Finset EuclideanSpace
+open scoped ENNReal
 
 namespace Matrix
 
@@ -105,6 +114,43 @@ theorem two_mul_le_of_hasRestrictedNullspace [Fintype m] {X : Matrix m ι ℝ} {
     have h0 := eq_zero_of_hasRestrictedNullspace hX hXv hT.le fun k hk ↦ by simp [hcoord, hk]
     simpa [h0, hcoord] using (hcoord j).symm
   simpa [hT] using hli.fintype_card_le_finrank
+
+/-- If `X` has the restricted nullspace property for every set of at most `s` coordinates, then
+`X` has at least `min (2s) |ι|` rows: for `|ι| < 2s` every kernel vector vanishes, so `X` is
+injective. -/
+theorem min_two_mul_le_of_hasRestrictedNullspace [Fintype m] {X : Matrix m ι ℝ} {s : ℕ}
+    (hX : ∀ S : Finset ι, #S ≤ s → X.HasRestrictedNullspace S) :
+    min (2 * s) (Fintype.card ι) ≤ Fintype.card m := by
+  rcases le_total (2 * s) (Fintype.card ι) with hsN | hNs
+  · exact (min_eq_left hsN).trans_le (two_mul_le_of_hasRestrictedNullspace hsN hX)
+  have hinj : Function.Injective (toEuclideanLin X) := by
+    refine (injective_iff_map_eq_zero _).2 fun v hv ↦
+      eq_zero_of_hasRestrictedNullspace hX hv (T := univ) (by simpa using hNs) (by simp)
+  simpa [hNs] using LinearMap.finrank_le_finrank_of_injective hinj
+
+/-- **The null space property from a norm comparison on the kernel.** For `p ≥ 1`, if every
+kernel vector `v` of `A` satisfies `‖v‖_p ≤ d ‖v‖₁` and `2 |S| ^ (1 - 1/p) d < 1`, then `A` has
+the restricted nullspace property with respect to `S`. -/
+theorem hasRestrictedNullspace_of_norm_le_mul_restrictedL1Norm {A : Matrix m ι ℝ}
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] {d : ℝ} {S : Finset ι}
+    (hd : 2 * (#S : ℝ) ^ (1 - 1 / p.toReal) * d < 1)
+    (h : ∀ v : EuclideanSpace ℝ ι, toEuclideanLin A v = 0 →
+      ‖WithLp.toLp p (WithLp.ofLp v)‖ ≤ d * v.restrictedL1Norm univ) :
+    A.HasRestrictedNullspace S := by
+  rw [hasRestrictedNullspace_def]
+  intro v hv hcone
+  set c : ℝ := (#S : ℝ) ^ (1 - 1 / p.toReal)
+  have hc : 0 ≤ c := by positivity
+  have hS : v.restrictedL1Norm S ≤ c * (d * v.restrictedL1Norm univ) := by
+    have hHolder := PiLp.sum_norm_le_card_rpow_mul_norm (WithLp.toLp p (WithLp.ofLp v)) S
+    simp only [Real.norm_eq_abs] at hHolder
+    rw [restrictedL1Norm_def]
+    exact hHolder.trans (mul_le_mul_of_nonneg_left (h v hv) hc)
+  have hsplit := v.restrictedL1Norm_add_restrictedL1Norm_compl S
+  have h0 : v.restrictedL1Norm univ ≤ 0 := by nlinarith [v.restrictedL1Norm_nonneg univ]
+  have hzero := restrictedL1Norm_eq_zero_iff.1 (h0.antisymm (v.restrictedL1Norm_nonneg univ))
+  ext j
+  exact hzero j (mem_univ j)
 
 /-! ### The stable null space property -/
 

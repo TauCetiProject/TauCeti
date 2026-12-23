@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
-public import TauCeti.Analysis.Normed.Module.TypeCotype.ExponentTwo
+public import TauCeti.Analysis.Normed.Module.TypeCotype.Exponent.Two
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Probability.RandomSums.Norm.Map

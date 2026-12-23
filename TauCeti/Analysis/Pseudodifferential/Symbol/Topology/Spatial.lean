@@ -103,7 +103,7 @@ theorem continuous_ofSpatial_of_contDiff {P : Type*} [NormedAddCommGroup P] [Nor
   refine ((continuous_eval_const fun i ↦ EuclideanSpace.single (α.get i) 1).comp h).congr
     fun q ↦ ?_
   exact (coordinateDeriv_eq_iteratedFDeriv α
-    ((hf.comp (contDiff_const.prodMk contDiff_id)).of_le (by simp)) q.2).symm
+    ((hf.comp (contDiff_const.prodMk contDiff_id)).of_le (by simp)).contDiffAt).symm
 
 end Symbol
 
