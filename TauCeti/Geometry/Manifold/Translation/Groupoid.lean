@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
-public import TauCeti.Geometry.Manifold.SMulGroupoid
+public import TauCeti.Geometry.Manifold.SMulGroupoid.Basic
 public import TauCeti.Topology.Algebra.ConstMulAction.TypeTags
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
