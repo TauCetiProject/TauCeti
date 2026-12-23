@@ -16,10 +16,10 @@ import TauCeti.Topology.VectorBundle.Bilinear
 /-!
 # Extending bilinear forms and metrics from a regular domain
 
-Every intrinsic bilinear tensor field of class `C^k` on a regular sublevel extends to the
-ambient manifold, with equality tested on the differential of the inclusion. In particular
-every Riemannian metric on the domain is induced by some ambient Riemannian metric of the
-same regularity. This allows one to realise the domain isometrically in a manifold without
+Every intrinsic bilinear tensor field of class `C^k` on a regular sublevel of a `C^(k+1)`
+function extends to the ambient manifold, with equality tested on the differential of the inclusion.
+In particular, every `C^k` Riemannian metric on the domain is induced by an ambient metric of
+the same regularity. This realises the domain isometrically in a manifold without
 boundary while retaining its given embedding.
 
 The differential is invertible even at the boundary. Transport by its inverse gives a section
@@ -46,40 +46,43 @@ open TauCeti.Manifold
 variable {n : ℕ} {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
-  {k : ℕ∞} {f : M → ℝ} {a : ℝ}
-  (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hreg : IsRegularValue I 𝓘(ℝ) f a) (hn : finrank ℝ E = n + 1)
+  {k : ℕ∞} {m : ℕ∞ω} {f : M → ℝ} {a : ℝ}
+  (hf : ContMDiff I 𝓘(ℝ) m f) (hk : (k : ℕ∞ω) + 1 ≤ m)
+  (hreg : IsRegularValue I 𝓘(ℝ) f a) (hn : finrank ℝ E = n + 1)
 
 /-- Every intrinsic `C^k` covariant two-tensor on a regular sublevel is the pullback of an
 ambient `C^k` covariant two-tensor by the inclusion. No symmetry is required. -/
 theorem exists_bilinearSection_extension_scalarRegularSublevel
-    (b : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-      haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+    (b : letI := scalarRegularSublevelChartedSpace (hf.of_le (le_add_self.trans hk)) hreg hn
+      haveI := isManifold_scalarRegularSublevel hreg hn le_rfl (hf.of_le (le_add_self.trans hk))
       BilinearSection (𝓡∂ (n + 1)) (EuclideanSpace ℝ (Fin (n + 1)))
         (TangentSpace (𝓡∂ (n + 1)) : {x | f x ≤ a} → Type _) ℝ k) :
-    letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-    haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+    letI := scalarRegularSublevelChartedSpace (hf.of_le (le_add_self.trans hk)) hreg hn
+    haveI := isManifold_scalarRegularSublevel hreg hn le_rfl (hf.of_le (le_add_self.trans hk))
     ∃ B : BilinearSection I E (TangentSpace I : M → Type _) ℝ k,
       ∀ (x : {x | f x ≤ a}) (v w : TangentSpace (𝓡∂ (n + 1)) x),
         B x (mfderiv (𝓡∂ (n + 1)) I Subtype.val x v)
           (mfderiv (𝓡∂ (n + 1)) I Subtype.val x w) = b x v w := by
-  let := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-  have := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+  let := scalarRegularSublevelChartedSpace (hf.of_le (le_add_self.trans hk)) hreg hn
+  have := isManifold_scalarRegularSublevel hreg hn le_rfl (hf.of_le (le_add_self.trans hk))
   let d := mfderiv (𝓡∂ (n + 1)) I (Subtype.val : {x | f x ≤ a} → M)
   have hi := isInvertible_mfderiv_subtypeVal_scalarRegularSublevel
-    (hf.of_le ENat.LEInfty.out) hreg hn
-  have hj := contMDiff_subtypeVal_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+    (hf.of_le (le_add_self.trans hk)) hreg hn
+  have : IsManifold I ((k : ℕ∞ω) + 1) M :=
+    IsManifold.of_le (n := ∞) (by exact_mod_cast (le_top : k + 1 ≤ (⊤ : ℕ∞)))
+  have hj := contMDiff_subtypeVal_scalarRegularSublevel hreg hn le_add_self (hf.of_le hk)
   let s (x : {x | f x ≤ a}) :=
     (ContinuousLinearMap.precomp ℝ (d x).inverse).comp ((b x).comp (d x).inverse)
   -- Supply the fibre instances before elaborating the iterated hom bundle.
   have : ∀ y : M, ContinuousAdd (TangentSpace I y →L[ℝ] ℝ) := fun _ ↦ inferInstance
   let : ∀ y : M, AddCommGroup (TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) :=
     fun _ ↦ inferInstance
-  have hk : (k : ℕ∞ω) + 1 ≤ ∞ := by exact_mod_cast (le_top : k + 1 ≤ (⊤ : ℕ∞))
-  obtain ⟨B, hB⟩ := exists_contMDiffSection_extension_scalarRegularSublevel hf hreg hn
+  obtain ⟨B, hB⟩ := exists_contMDiffSection_extension_scalarRegularSublevel
+    (le_add_self.trans hk) hf hreg hn (le_self_add.trans hk)
     (k := k) (F := E →L[ℝ] E →L[ℝ] ℝ)
     (V := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) s
     (fun x ↦ (b.contMDiff x).bilinearForm_comp_inverse_mfderiv
-      ((hj x).of_le hk) (hi x))
+      (hj x) (hi x))
   refine ⟨B, fun x v w ↦ ?_⟩
   rw [hB x]
   simp only [s, d, ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply,
@@ -88,19 +91,19 @@ theorem exists_bilinearSection_extension_scalarRegularSublevel
 /-- Every `C^k` Riemannian metric on a regular sublevel is induced by a `C^k` Riemannian
 metric on the entire ambient manifold, including when the sublevel is noncompact. -/
 theorem exists_contMDiffRiemannianMetric_extension_scalarRegularSublevel
-    (g : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-      haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+    (g : letI := scalarRegularSublevelChartedSpace (hf.of_le (le_add_self.trans hk)) hreg hn
+      haveI := isManifold_scalarRegularSublevel hreg hn le_rfl (hf.of_le (le_add_self.trans hk))
       ContMDiffRiemannianMetric (𝓡∂ (n + 1)) k (EuclideanSpace ℝ (Fin (n + 1)))
         (TangentSpace (𝓡∂ (n + 1)) : {x | f x ≤ a} → Type _)) :
-    letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-    haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+    letI := scalarRegularSublevelChartedSpace (hf.of_le (le_add_self.trans hk)) hreg hn
+    haveI := isManifold_scalarRegularSublevel hreg hn le_rfl (hf.of_le (le_add_self.trans hk))
     ∃ G : ContMDiffRiemannianMetric I k E (TangentSpace I : M → Type _),
       ∀ (x : {x | f x ≤ a}) (v w : TangentSpace (𝓡∂ (n + 1)) x),
         G.inner x (mfderiv (𝓡∂ (n + 1)) I Subtype.val x v)
           (mfderiv (𝓡∂ (n + 1)) I Subtype.val x w) = g.inner x v w := by
-  let := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-  have := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
-  obtain ⟨B, hB⟩ := exists_bilinearSection_extension_scalarRegularSublevel hf hreg hn
+  let := scalarRegularSublevelChartedSpace (hf.of_le (le_add_self.trans hk)) hreg hn
+  have := isManifold_scalarRegularSublevel hreg hn le_rfl (hf.of_le (le_add_self.trans hk))
+  obtain ⟨B, hB⟩ := exists_bilinearSection_extension_scalarRegularSublevel hf hk hreg hn
     (k := k) g.toBilinearSection
   let β := symmetrizeBilinearSection B
   let d := mfderiv (𝓡∂ (n + 1)) I (Subtype.val : {x | f x ≤ a} → M)
@@ -116,7 +119,7 @@ theorem exists_contMDiffRiemannianMetric_extension_scalarRegularSublevel
     intro y hy v hv
     let x : {x | f x ≤ a} := ⟨y, hy⟩
     have hi := isInvertible_mfderiv_subtypeVal_scalarRegularSublevel
-      (hf.of_le ENat.LEInfty.out) hreg hn x
+      (hf.of_le (le_add_self.trans hk)) hreg hn x
     obtain ⟨w, rfl⟩ := hi.surjective v
     exact (heq x w w).symm ▸ g.pos x w (by rintro rfl; exact hv (map_zero _))
   have hs := (mem_symmetricBilinearSections β).mp (symmetrizeBilinearSection_mem B)

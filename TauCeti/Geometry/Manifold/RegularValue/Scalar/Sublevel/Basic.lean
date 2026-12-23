@@ -664,6 +664,19 @@ private theorem forall_mem_atlas_scalarRegularSublevel {m : ℕ∞ω} [IsManifol
   obtain ⟨x, rfl⟩ := he
   exact exists_scalarRegularSublevelChartAt_eq_halfSpaceChart hreg hn hm hfm x
 
+/-- The preferred extended chart of a regular sublevel of a `C^m` function agrees near its
+centre with a `C^m` map on an ambient open neighbourhood. -/
+theorem exists_contMDiffOn_extChartAt_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M]
+    (hm : 1 ≤ m) (hfm : ContMDiff I 𝓘(ℝ) m f) (x : {x | f x ≤ a}) :
+    letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+    ∃ W : Set M, IsOpen W ∧ (x : M) ∈ W ∧ ∃ φ : M → EuclideanSpace ℝ (Fin (n + 1)),
+      ContMDiffOn I (𝓡 (n + 1)) m φ W ∧
+      φ ∘ Subtype.val =ᶠ[𝓝 x] extChartAt (𝓡∂ (n + 1)) x := by
+  let := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+  obtain ⟨e, hc, -, hx, heq⟩ := exists_eventuallyEq_extChartAt_of_forall_mem_atlas_halfSpaceChart
+    (forall_mem_atlas_scalarRegularSublevel hreg hn hm hfm) x
+  exact ⟨e.source, e.open_source, hx, e, hc, heq⟩
+
 /-- **A sublevel at a regular value is a manifold with boundary.** If `f` is `C^m`, `m ≥ 1`, and
 `a` is a regular value of `f`, then the sublevel `{x | f x ≤ a}` is a `C^m` manifold with boundary
 for its preferred atlas `TauCeti.scalarRegularSublevelChartedSpace`, modelled on the half-space

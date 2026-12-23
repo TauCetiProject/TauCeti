@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
-import TauCeti.Topology.VectorBundle.Coordinates
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # Transporting bilinear forms by an invertible differential
@@ -42,16 +42,12 @@ theorem ContMDiffAt.bilinearForm_comp_inverse_mfderiv
         (E := fun z : N ↦ TangentSpace J z →L[ℝ] TangentSpace J z →L[ℝ] ℝ) (f y)
         ((ContinuousLinearMap.precomp ℝ (mfderiv I J f y).inverse).comp
           ((b y).comp (mfderiv I J f y).inverse))) x := by
-  have hinv : (inTangentCoordinates I J id f (mfderiv I J f) x x).IsInvertible :=
-    (ContinuousLinearMap.isInvertible_inCoordinates_iff
-      (mem_baseSet_trivializationAt E (TangentSpace I) x)
-      (mem_baseSet_trivializationAt F (TangentSpace J) (f x))).2 hi
   have hL : ContMDiffAt I 𝓘(ℝ, F →L[ℝ] E) k
       (inTangentCoordinates J I f id (fun y ↦ (mfderiv I J f y).inverse) x) x := by
-    refine ((hinv.contDiffAt_map_inverse (n := k)).contMDiffAt.comp x
-      (hf.mfderiv_const le_rfl)).congr_of_eventuallyEq ?_
-    exact Filter.Eventually.of_forall fun y ↦
-      ContinuousLinearMap.inCoordinates_inverse (mfderiv I J f y)
+    have hd := hf.mfderiv_const (m := k) le_rfl
+    simp +unfoldPartialApp only [inTangentCoordinates] at hd ⊢
+    exact ContMDiffWithinAt.clm_inverse_of_inCoordinates
+      (b₁ := id) (b₂ := f) (ϕ := mfderiv I J f) hd hi
   refine contMDiffAt_totalSpace_iff.mpr ⟨hf.of_le le_self_add, ?_⟩
   exact contMDiffAt_trivializationAt_bilinearForm_pullback (f := id) (b := b)
     hf.continuousAt hb hL

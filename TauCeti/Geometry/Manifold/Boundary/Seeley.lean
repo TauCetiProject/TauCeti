@@ -64,6 +64,7 @@ theorem ContMDiffOn.exists_contDiff_comp_extChartAt_eventuallyEq_halfSpace
     extChartAt_source_mem_nhds (I := I) x] with y hy hy'
   have hpos : L.symm (e y) ∈ upperHalfSpace (Fin n → ℝ) := by
     rw [mem_upperHalfSpace, euclideanFinConsEquiv_symm_apply_fst]
-    exact (chartAt (EuclideanHalfSpace (n + 1)) x y).property
+    have hyI := extChartAt_target_subset_range (I := I) x (e.map_source hy')
+    simpa only [I, range_modelWithCornersEuclideanHalfSpace, mem_ofPred_eq] using hyI
   exact (heq ⟨hy, hpos⟩).trans (congrArg g (by simp only [comp_apply,
     L.apply_symm_apply, e.left_inv hy']))
