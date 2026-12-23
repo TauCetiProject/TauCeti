@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
-import TauCeti.Probability.RandomSums.Norm.Endpoints
+import TauCeti.Analysis.Normed.Module.TypeCotype.Endpoints
 import TauCeti.MeasureTheory.Integral.RieszThorin
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 
@@ -71,8 +71,8 @@ theorem typeAt_le_rpow_of_typeAt_two_le [p.HolderConjugate q]
       eLpNorm (synthesis ν n f) ∞ (Measure.pi fun _ ↦ ν) ≤
         (1 : ℝ≥0) * eLpNorm f 1 Measure.count := by
     rw [eLpNorm_synthesis, eLpNorm_count_eq_enorm_toLp, ← ofReal_norm]
-    simpa only [ENNReal.coe_one, one_mul, PiLp.norm_eq_of_L1] using
-      lawNorm_le_sum_norm_of_ae_norm_le_one hν (fun i ↦ f i)
+    exact (lawNorm_le_typeAt_mul (fun i ↦ f i)).trans
+      (by gcongr; exact_mod_cast typeAt_one_le_one_of_ae_norm_le_one hν)
   have h₁ (f : SimpleFunc (Fin n) E) :
       eLpNorm (synthesis ν n f) 2 (Measure.pi fun _ ↦ ν) ≤
         C * eLpNorm f 2 Measure.count := by

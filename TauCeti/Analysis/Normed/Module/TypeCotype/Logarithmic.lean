@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
 import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.Analysis.RCLike.Pi
 
 /-!
 # Logarithmic upper bounds for type of finite supremum products
@@ -170,6 +171,16 @@ theorem tau_pi_rademacherMeasure_le_log_rpow (hE : HasType E 2 C)
   rw [ENNReal.coe_nnreal_eq] at h
   exact h
 
+/-- The phase type-`p` constant of a finite supremum product of complex type-two spaces
+satisfies the same interpolated logarithmic bound as its real-sign constant, at every moment
+up to the conjugate exponent. -/
+theorem tau_pi_phaseLaw_le_log_rpow (hE : HasType E 2 C)
+    {p q s : ℝ≥0∞} [p.HolderConjugate q] (hq : 2 ≤ q) (hs : s ≤ q) :
+    tau (κ → E) phaseLaw p s ≤
+      ENNReal.ofReal (C * Real.sqrt
+        (max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ)))) ^ (2 * (q⁻¹).toReal) :=
+  tau_phaseLaw_le_rademacherMeasure.trans (tau_pi_rademacherMeasure_le_log_rpow hE hq hs)
+
 omit [NormedAddCommGroup E] [NormedSpace ℂ E] in
 /-- For `1 ≤ p ≤ 2`, the real-sign type-`p` constant of complex scalar `ℓ∞` with `N`
 coordinates is at most `max(2, 2 * exp 1 * log N) ^ (1 / p')`. The bound holds at every
@@ -206,15 +217,7 @@ theorem tau_real_pi_rademacherMeasure_le_log_rpow {p q s : ℝ≥0∞}
     tau (κ → ℝ) Probability.rademacherMeasure p s ≤
       ENNReal.ofReal ((max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ))) ^
         (q⁻¹).toReal) := by
-  let J : (κ → ℝ) →ₗᵢ[ℝ] (κ → ℂ) :=
-    { toLinearMap := LinearMap.pi fun j ↦ Complex.ofRealLI.toLinearMap.comp (LinearMap.proj j)
-      norm_map' x := by
-        simpa only [PiLp.norm_toLp, LinearMap.pi, LinearMap.coe_mk, AddHom.coe_mk,
-          LinearMap.comp_apply,
-          LinearMap.proj_apply, LinearIsometry.coe_toLinearMap, Complex.ofRealLI_apply] using
-          (PiLp.norm_eq_of_forall_norm_eq (x := WithLp.toLp ∞ (fun j ↦ (x j : ℂ)))
-            (y := WithLp.toLp ∞ x) fun j ↦ Complex.norm_real (x j)) }
-  exact J.tau_le.trans (tau_complex_pi_rademacherMeasure_le_log_rpow hq hs)
+  exact (piOfRealLI ℂ κ).tau_le.trans (tau_complex_pi_rademacherMeasure_le_log_rpow hq hs)
 
 end TypeCotype
 
