@@ -18,6 +18,8 @@ public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Calculus.ContDiff.Matrix
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Analytic dual frames and vector-valued weak forms
@@ -74,9 +76,9 @@ private theorem inv_mulVec_smul_mulVec {d : ℕ} {M R A : Matrix (Fin d) (Fin d)
     M⁻¹ *ᵥ (c • (R *ᵥ v)) = A⁻¹ *ᵥ v := by
   have hAdet : A.det ≠ 0 := fun hA ↦ hMdet (by rw [hM, det_smul, det_mul, hA, mul_zero, mul_zero])
   have hv : c • (R *ᵥ v) = M *ᵥ (A⁻¹ *ᵥ v) := by
-    rw [mulVec_mulVec, hM, smul_mul_assoc, mul_assoc,
-      mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hAdet), mul_one, smul_mulVec]
-  rw [hv, mulVec_mulVec, nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hMdet), one_mulVec]
+    rw [hM, smul_mulVec, ← mulVec_mulVec,
+      mulVec_nonsing_inv_mulVec (isUnit_iff_ne_zero.mpr hAdet)]
+  rw [hv, nonsing_inv_mulVec_mulVec (isUnit_iff_ne_zero.mpr hMdet)]
 
 /-- A holomorphic matrix frame on the upper half-plane: entrywise holomorphic with nowhere-vanishing
 determinant. -/
@@ -327,11 +329,8 @@ theorem sum_coeff_mul_inverseSeries_coeff (n : ℕ) :
     filter_upwards [Metric.eball_mem_nhds 0 hr] with q hq
     exact (Ring.mul_inverse_cancel _ (hunit q hq)).symm
   rw [← g.hasFPowerSeriesAt_gauge.coeff_mul g.hasFPowerSeriesAt_inverseGauge hprod n]
-  rcases n with _ | n
-  · simp only [↓reduceIte]
-    exact (hasFPowerSeriesAt_const (e := (0 : ℂ))).coeff_zero 1
-  · simp only [Nat.succ_ne_zero, ↓reduceIte, FormalMultilinearSeries.coeff,
-      constFormalMultilinearSeries_apply_succ, zero_apply]
+  rw [← (hasFPowerSeriesAt_const (e := (0 : ℂ))).coeff_taylorSeries, taylorSeries_const,
+    PowerSeries.coeff_C]
 
 /-- The recursive formula for the Taylor coefficients of `H⁻¹`, derived from `H H⁻¹ = 1`. -/
 theorem inverseSeries_coeff_succ (n : ℕ) :
@@ -407,16 +406,11 @@ theorem exists_hasSum_dual :
 theorem dual_apply (τ : ℍ) (i j : Fin d) :
     Φ.dual τ i j = Complex.exp (-2 * Real.pi * Complex.I * (c.lambda i : ℂ) * (τ : ℂ)) *
       c.gauge.inverseGauge (Function.Periodic.qParam 1 (τ : ℂ)) j i := by
-  let v : Fin d → ℂ := fun b ↦ Complex.exp (2 * Real.pi * Complex.I * (c.lambda b : ℂ) * (τ : ℂ))
-  have hv : IsUnit v := Pi.isUnit_iff.mpr fun b ↦ isUnit_iff_ne_zero.mpr (Complex.exp_ne_zero _)
-  have hvi : Ring.inverse v i =
-      Complex.exp (-2 * Real.pi * Complex.I * (c.lambda i : ℂ) * (τ : ℂ)) := by
-    rw [eq_inv_of_mul_eq_one_left (congrFun (Ring.inverse_mul_cancel v hv) i), ← Complex.exp_neg]
-    congr 1
-    ring
-  rw [c.dual_factorization τ, diagonalExponential, inv_diagonal, diagonal_transpose,
-    diagonal_mul, transpose_apply, nonsing_inv_eq_ringInverse]
-  exact congrArg (· * _) hvi
+  rw [c.dual_factorization τ, diagonalExponential,
+    inv_diagonal_of_ne_zero (fun _ ↦ Complex.exp_ne_zero _), diagonal_transpose,
+    diagonal_mul, Pi.inv_apply, ← Complex.exp_neg, transpose_apply, nonsing_inv_eq_ringInverse]
+  congr 2
+  ring
 
 /-- At the cusp `i∞`, the entries of the contragredient frame grow at most exponentially, by the
 real exponents and the continuity of the inverse gauge at `0`. -/
@@ -456,22 +450,19 @@ end CuspFactorization
 
 /-- A polynomial in the modular invariant `j` is a level-one weak form of weight zero. -/
 theorem polynomialJ_isWeakForm (P : ℂ[X]) :
-    IsWeakForm ⊤ 0 fun τ : ℍ ↦ aeval (ModularForm.j τ) P where
-  mdifferentiable := Polynomial.mdifferentiable_aeval_j P
-  slash_eq γ _ := by
+    IsWeakForm ⊤ 0 fun τ : ℍ ↦ aeval (ModularForm.j τ) P := by
+  have hslash (g : SL(2, ℤ)) :
+      (fun τ : ℍ ↦ aeval (ModularForm.j τ) P) ∣[(0 : ℤ)] g = fun τ ↦ aeval (ModularForm.j τ) P := by
     rw [ModularForm.SL_slash_zero]
     funext τ
     simp only [ModularForm.j_smul_SL2Z]
-  exists_isBigO_exp g := by
-    have hper : Periodic ((fun τ : ℍ ↦ aeval (ModularForm.j τ) P) ∘
-        UpperHalfPlane.ofComplex) 1 := fun z ↦ by
-      simp only [Function.comp_apply]
-      exact congrArg (fun w ↦ aeval w P) (ModularForm.periodic_j_comp_ofComplex z)
-    obtain ⟨C, hC⟩ := UpperHalfPlane.exists_isBigO_exp_of_meromorphicAt_cuspFunction
-      one_pos hper (Polynomial.meromorphicAt_cuspFunction_aeval_j P)
-    refine ⟨C, ?_⟩
-    rw [ModularForm.SL_slash_zero]
-    simpa only [ModularForm.j_smul_SL2Z] using hC
+  refine isWeakForm_iff_meromorphicAt_cuspFunction.mpr
+    ⟨Polynomial.mdifferentiable_aeval_j P, fun g _ ↦ hslash g, fun g ↦ ⟨1, one_pos, ?_, ?_⟩⟩
+  · rw [hslash, Nat.cast_one]
+    intro z
+    exact congrArg (fun w ↦ aeval w P) (ModularForm.periodic_j_comp_ofComplex z)
+  · rw [hslash, Nat.cast_one]
+    exact Polynomial.meromorphicAt_cuspFunction_aeval_j P
 
 /-- A level-one weak form of weight zero is a polynomial in the modular invariant `j`. -/
 theorem exists_aeval_j_eq_of_isWeakForm {f : ℍ → ℂ} (hf : IsWeakForm ⊤ 0 f) :

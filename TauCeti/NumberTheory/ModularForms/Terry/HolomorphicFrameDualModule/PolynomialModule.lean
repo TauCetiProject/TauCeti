@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.Terry.HolomorphicFrameDualModule
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Weak-form modules of a frame are free over `ℂ[j]`
@@ -133,8 +134,8 @@ theorem polynomialWeakForm_toFun (P : Fin d → ℂ[X]) (τ : ℍ) :
 /-- The frame coordinates of `Φ.polynomialWeakForm P` are the values of `P` at `j`. -/
 theorem coordinates_polynomialWeakForm (P : Fin d → ℂ[X]) (τ : ℍ) :
     (Φ.polynomialWeakForm P).coordinates τ = fun a ↦ aeval (ModularForm.j τ) (P a) := by
-  rw [CovariantWeakForm.coordinates, polynomialWeakForm_toFun, mulVec_mulVec,
-    nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr (Φ.det_ne_zero τ)), one_mulVec]
+  rw [CovariantWeakForm.coordinates, polynomialWeakForm_toFun,
+    nonsing_inv_mulVec_mulVec (isUnit_iff_ne_zero.mpr (Φ.det_ne_zero τ))]
 
 /-- Distinct polynomial coordinates give distinct covariant weak forms. -/
 theorem polynomialWeakForm_injective : Injective Φ.polynomialWeakForm := by
@@ -153,8 +154,8 @@ theorem polynomialWeakForm_surjective (h : Φ.DualGrowth) : Surjective Φ.polyno
   refine ⟨P, VectorWeakForm.ext (funext fun τ ↦ ?_)⟩
   rw [polynomialWeakForm_toFun,
     show (fun a ↦ aeval (ModularForm.j τ) (P a)) = F.coordinates τ from funext fun a ↦ hP a τ,
-    CovariantWeakForm.coordinates, mulVec_mulVec,
-    mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr (Φ.det_ne_zero τ)), one_mulVec]
+    CovariantWeakForm.coordinates, mulVec_nonsing_inv_mulVec
+      (isUnit_iff_ne_zero.mpr (Φ.det_ne_zero τ))]
 
 /-- Polynomial coordinates in the frame, as a `ℂ[X]`-linear equivalence onto the covariant weak
 forms. -/
@@ -203,13 +204,12 @@ theorem aeval_polynomialPairing (h : Φ.DualGrowth) (F : CovariantWeakForm Φ)
     aeval (ModularForm.j τ) (Φ.polynomialPairing h F G) = F.toFun τ ⬝ᵥ G.toFun τ := by
   obtain ⟨P, rfl⟩ := Φ.polynomialWeakForm_surjective h F
   obtain ⟨Q, rfl⟩ := (Φ.dualFrame h).polynomialWeakForm_surjective (Φ.dualGrowth_dualFrame h) G
-  have hΦ : (Φ.toFun τ)ᵀ * Φ.dual τ = 1 := by
-    rw [HolomorphicFrame.dual, ← transpose_mul,
-      nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr (Φ.det_ne_zero τ)), transpose_one]
+  have hdet : IsUnit (Φ.toFun τ)ᵀ.det :=
+    isUnit_iff_ne_zero.mpr (by rw [det_transpose]; exact Φ.det_ne_zero τ)
   rw [polynomialPairing_polynomialWeakForm, polynomialWeakForm_toFun, polynomialWeakForm_toFun]
   change _ = _ ⬝ᵥ (Φ.dual τ *ᵥ _)
-  rw [dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose,
-    mulVec_mulVec, hΦ, one_mulVec]
+  rw [dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose, HolomorphicFrame.dual,
+    transpose_nonsing_inv, mulVec_nonsing_inv_mulVec hdet]
   simp [dotProduct, mul_comm]
 
 end WeakFrame
