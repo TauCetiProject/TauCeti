@@ -45,9 +45,11 @@ powers in a finitely generated subgroup of the multiplicative group of a number 
 in `M(μ_{p ^ e})` is returned to `M`. When `p = 2` and `i ∉ M`, the root is first returned to
 `M(i)` by this file and then to `M` by `TauCeti.exists_pow_eq_of_forall_not_isPrimitiveRoot`.
 
-For an arbitrary exponent `n` and an arbitrary field `M`, an `n`-th power `x` in `M(μ_n)` need not
-be an `n`-th power in `M`, but `x ^ d` is one for some `d ∣ n` with `μ_d ⊆ M`
-(`TauCeti.exists_pow_eq_pow_of_isCyclotomicExtension`). In the example above, `d = 2` and
+Now let `M` be a field and `n` an exponent that is nonzero in `M`. An `n`-th power `x` in `M(μ_n)`
+need not be an `n`-th power in `M`, but `x ^ d` is one for some `d ∣ n` with `μ_d ⊆ M`
+(`TauCeti.exists_pow_eq_pow_of_isCyclotomicExtension`). If the characteristic of `M` divides `n`,
+there is no primitive `n`-th root of unity, hence no `n`-th cyclotomic extension in the sense of
+`IsCyclotomicExtension`, and the theorem says nothing. In the example above, `d = 2` and
 `16 ^ 2 = 2 ^ 8`. The proof takes for `d` the order of the class of `x` in `Mˣ / (Mˣ) ^ n`. Let
 `x = y ^ n`, and let an automorphism `σ` raise a primitive `n`-th root of unity `ζ` to the power
 `c`. The Galois group is abelian, so `σ y / y ^ c` is fixed by it and lies in `M`. Hence the class
@@ -59,8 +61,9 @@ of `x` is equal to its `c`-th power, and `c ≡ 1 (mod d)`. So `σ` fixes `ζ ^ 
   of the `p`-power cyclotomic tower above `K ∋ μ_{p ^ h}`, `p ^ h > 2`.
 * `TauCeti.exists_pow_eq_of_isCyclotomicExtension`: a `p ^ E`-th root, `E ≥ e`, descends from
   `M(μ_{p ^ e})` to `M` when `p` is odd or `i ∈ M`.
-* `TauCeti.exists_pow_eq_pow_of_isCyclotomicExtension`: if `x ∈ M` is an `n`-th power in `M(μ_n)`,
-  then `x ^ d` is an `n`-th power in `M` for some `d ∣ n` with `μ_d ⊆ M`.
+* `TauCeti.exists_pow_eq_pow_of_isCyclotomicExtension`: if `n` is nonzero in `M` and `x ∈ M` is an
+  `n`-th power in `M(μ_n)`, then `x ^ d` is an `n`-th power in `M` for some `d ∣ n` with
+  `μ_d ⊆ M`.
 
 ## References
 
@@ -303,9 +306,10 @@ private theorem exists_pow_mul_pow_eq_of_pow_eq_apply {M L : Type*} [Field M] [F
   rw [map_mul, map_pow, map_pow, hw, ← hy, div_pow, hσ, pow_right_comm y c n,
     div_mul_cancel₀ _ (pow_ne_zero _ (pow_ne_zero _ hy0))]
 
-/-- **Cyclotomic descent of roots of arbitrary exponent.** Let `L` be an `n`-th cyclotomic extension
+/-- **Cyclotomic descent of roots of composite exponent.** Let `L` be an `n`-th cyclotomic extension
 of a field `M`, and let `x ∈ M` be an `n`-th power in `L`. Then there is a divisor `d` of `n` such
-that `M` contains a primitive `d`-th root of unity and `x ^ d` is an `n`-th power in `M`. -/
+that `M` contains a primitive `d`-th root of unity and `x ^ d` is an `n`-th power in `M`. Such an
+extension `L` contains a primitive `n`-th root of unity, so `n` is nonzero in `M`. -/
 theorem exists_pow_eq_pow_of_isCyclotomicExtension {M L : Type*} [Field M] [Field L] [Algebra M L]
     {n : ℕ} [NeZero n] [IsCyclotomicExtension {n} M L] {x : M} {y : L}
     (hy : y ^ n = algebraMap M L x) :
