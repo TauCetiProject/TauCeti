@@ -51,6 +51,8 @@ class of `l` in `Λ ⧸ rΛ`, so this class does not depend on the representativ
   bijective on `M₂`.
 * `LinearMap.orbitRelQuotientTorsionByδ`: the connecting map `(E / f(Λ))[r] → Λ ⧸ rΛ` of the orbit
   space of an injective map `f : Λ → E`.
+* `LinearMap.orbitRelQuotientTorsionByδEquiv`: the connecting map of an orbit space as an
+  isomorphism, when multiplication by `r` is bijective on `E`.
 
 ## Main results
 
@@ -68,8 +70,13 @@ class of `l` in `Λ ⧸ rΛ`, so this class does not depend on the representativ
 * `LinearMap.orbitRelQuotientTorsionByδ_eq`, `LinearMap.quotSMulTop_mk_eq_mk_of_smul_eq`: the
   connecting map of an orbit space sends `[β]` to the class of `l` when `r • β = f l`, and this
   class is independent of the representative `β`.
-* `LinearMap.injective_orbitRelQuotientTorsionByδ`: the connecting map of an orbit space is
-  injective when multiplication by `r` is injective on `E`.
+* `LinearMap.injective_orbitRelQuotientTorsionByδ`,
+  `LinearMap.surjective_orbitRelQuotientTorsionByδ`: the connecting map of an orbit space is
+  injective (resp. surjective) when multiplication by `r` is injective (resp. surjective) on `E`.
+* `LinearMap.orbitRelQuotientTorsionByδEquiv_symm_mk`: the inverse of the connecting isomorphism
+  of an orbit space sends the class of `l` to the class of `β` when `r • β = f l`.
+* `LinearMap.orbitRelQuotientTorsionByδ_torsionByMap`: naturality of the connecting map of orbit
+  spaces in maps of the lattices and of the ambient groups.
 -/
 
 public section
@@ -299,6 +306,59 @@ theorem mk_mem_torsionBy_orbitRelQuotient_iff {β : E} :
 theorem injective_orbitRelQuotientTorsionByδ (hr : Injective fun v : E ↦ r • v) :
     Injective (f.orbitRelQuotientTorsionByδ hf r) :=
   injective_torsionByδ _ hf _ hr
+
+/-- The connecting map of an orbit space is surjective when multiplication by `r` is surjective on
+`E`, as for a real vector space and `r ≠ 0`. -/
+theorem surjective_orbitRelQuotientTorsionByδ (hr : Surjective fun v : E ↦ r • v) :
+    Surjective (f.orbitRelQuotientTorsionByδ hf r) :=
+  surjective_torsionByδ _ hf _ hr
+
+/-- **The connecting isomorphism of an orbit space** `(E / f(Λ))[r] ≃ Λ ⧸ rΛ`, when
+multiplication by `r` is bijective on `E`: for a lattice `Λ` in a real vector space `E` and
+`r ≠ 0`, the `r`-torsion points of the torus `E / Λ` are the lattice modulo `r`. -/
+noncomputable def orbitRelQuotientTorsionByδEquiv (hr : Bijective fun v : E ↦ r • v) :
+    torsionBy ℤ (AddAction.orbitRel.Quotient (range f) E) r ≃ₗ[ℤ] QuotSMulTop r Λ :=
+  torsionByδEquiv r (g := (range f).orbitRelQuotientMkHom.toIntLinearMap)
+    (exact_orbitRelQuotientMkHom_range f) hf (range f).orbitRelQuotientMkHom_surjective hr
+
+/-- The connecting isomorphism of an orbit space is the connecting map. -/
+@[simp]
+theorem orbitRelQuotientTorsionByδEquiv_apply (hr : Bijective fun v : E ↦ r • v)
+    (x : torsionBy ℤ (AddAction.orbitRel.Quotient (range f) E) r) :
+    f.orbitRelQuotientTorsionByδEquiv hf r hr x = f.orbitRelQuotientTorsionByδ hf r x :=
+  (rfl)
+
+/-- The inverse of the connecting isomorphism of an orbit space sends the class of `l` to the
+class of any `β` with `r • β = f l`. -/
+theorem orbitRelQuotientTorsionByδEquiv_symm_mk (hr : Bijective fun v : E ↦ r • v) {l : Λ}
+    {β : E} (hl : f l = r • β) :
+    ((f.orbitRelQuotientTorsionByδEquiv hf r hr).symm (Submodule.Quotient.mk l) :
+        AddAction.orbitRel.Quotient (range f) E) = Quotient.mk _ β := by
+  have hx := (f.mk_mem_torsionBy_orbitRelQuotient_iff r).2 ⟨l, hl⟩
+  have h : (f.orbitRelQuotientTorsionByδEquiv hf r hr).symm (Submodule.Quotient.mk l) =
+      ⟨_, hx⟩ := by
+    rw [LinearEquiv.symm_apply_eq, orbitRelQuotientTorsionByδEquiv_apply,
+      f.orbitRelQuotientTorsionByδ_eq hf r ⟨_, hx⟩ rfl hl]
+  rw [h]
+
+/-- **Naturality of the connecting map of orbit spaces.** Let `f : Λ → E` and `f' : Λ' → E'` be
+injective, and let `φ : E → E'` and `ψ : Λ → Λ'` be additive with `φ ∘ f = f' ∘ ψ`, so that `φ`
+induces an additive map `E / f(Λ) → E' / f'(Λ')` of orbit spaces. On `r`-torsion, this map
+corresponds to `ψ` modulo `r`. -/
+theorem orbitRelQuotientTorsionByδ_torsionByMap {Λ' E' : Type*} [AddCommGroup Λ'] [AddCommGroup E']
+    {f' : Λ' →ₗ[ℤ] E'} (hf' : Injective f') {φ : E →ₗ[ℤ] E'} {ψ : Λ →ₗ[ℤ] Λ'}
+    (hle : range f ≤ (range f').comap φ) (h : ∀ l, φ (f l) = f' (ψ l))
+    (x : torsionBy ℤ (AddAction.orbitRel.Quotient (range f) E) r) :
+    f'.orbitRelQuotientTorsionByδ hf' r
+        (torsionByMap r ((range f).orbitRelQuotientMap (range f') φ hle).toIntLinearMap x) =
+      QuotSMulTop.map r ψ (f.orbitRelQuotientTorsionByδ hf r x) := by
+  obtain ⟨x, hx⟩ := x
+  obtain ⟨β, rfl⟩ := Quotient.mk_surjective x
+  obtain ⟨l, hl⟩ := (f.mk_mem_torsionBy_orbitRelQuotient_iff r).1 hx
+  rw [f.orbitRelQuotientTorsionByδ_eq hf r ⟨_, hx⟩ rfl hl, QuotSMulTop.map_apply_mk]
+  refine f'.orbitRelQuotientTorsionByδ_eq hf' r _ (β := φ β) ?_ ?_
+  · simp
+  · rw [← h, hl, map_zsmul]
 
 include hf in
 /-- **Independence of the lift.** If `β₁` and `β₂` represent the same point of the orbit space
