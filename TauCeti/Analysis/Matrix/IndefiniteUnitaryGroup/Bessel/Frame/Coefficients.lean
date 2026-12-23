@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Length
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 import TauCeti.Analysis.Matrix.DeterminantBound
 
@@ -25,6 +26,8 @@ coordinates of `u y v`, and Cramer's rule inverts it with bounded entries.
   and the moved frame vectors have norm at most `R`, every coefficient of `v = ∑ x_l y⁻¹ f_l` has
   norm at most `(ϱ + 1) ϱ! (L R) ^ ϱ L ‖v‖`. It applies to the unipotent Bessel group, which
   lies in `S` (`TauCeti.besselU_le_partialUnitriangularSubgroup`).
+* `TauCeti.norm_apply_le_mul_norm_mulVec_of_rightCosetLength_le`: the same bound with `L = ℓ` when
+  the right coset length of `y` for `S` is at most `ℓ`.
 
 ## References
 
@@ -39,6 +42,7 @@ Bessel length of `y`; here `L`, `R` and the constant are explicit.
 public section
 
 open Matrix WithLp
+open scoped Matrix.Norms.L2Operator
 
 namespace TauCeti
 
@@ -101,5 +105,26 @@ theorem norm_apply_le_mul_norm_mulVec_of_mem_besselS {u y : unitaryGroupOf (spli
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
         push_cast
         ring
+
+/-- **Coefficients of a combination of the moved frame, by the Bessel length.** Let the right
+coset length of `y` for the Bessel subgroup `S` be at most `ℓ`, and let the moved frame vectors
+`y⁻¹ f_l` have norm at most `R`. Then every coefficient of a combination `v = ∑ x_l y⁻¹ f_l` has
+norm at most `(ϱ + 1) ϱ! (ℓ R) ^ ϱ ℓ ‖v‖`: some `s y` with `s ∈ S` has operator norm below `ℓ`. -/
+theorem norm_apply_le_mul_norm_mulVec_of_rightCosetLength_le
+    {y : unitaryGroupOf (splitGram ϱ T)} {ℓ R : ℝ}
+    (hy : (besselS ϱ T).rightCosetLength y ≤ ℓ)
+    (hR : ∀ l, ‖toLp 2 (⌜y⁻¹⌝.col (besselFrame l))‖ ≤ R) (x : Fin (ϱ + 1) → 𝕜)
+    (a : Fin (ϱ + 1)) :
+    ‖x a‖ ≤ (ϱ + 1) * (ϱ.factorial * (ℓ * R) ^ ϱ) *
+      (ℓ * ‖toLp 2 (⌜y⁻¹⌝.submatrix id besselFrame *ᵥ x)‖) := by
+  have hlt : (besselS ϱ T).rightCosetOpNorm y < ℓ := by
+    rw [Subgroup.rightCosetLength_def] at hy
+    linarith
+  rw [Subgroup.rightCosetOpNorm_def] at hlt
+  obtain ⟨s, hs⟩ := exists_lt_of_ciInf_lt hlt
+  refine norm_apply_le_mul_norm_mulVec_of_mem_besselS s.property (fun w ↦ ?_) hR x a
+  have h := l2_opNorm_mulVec ⌜s.val * y⌝ w
+  rw [Units.val_mul] at h
+  exact h.trans (mul_le_mul_of_nonneg_right hs.le (norm_nonneg _))
 
 end TauCeti
