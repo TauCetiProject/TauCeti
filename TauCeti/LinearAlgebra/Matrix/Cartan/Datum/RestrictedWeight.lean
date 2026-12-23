@@ -114,12 +114,6 @@ theorem IsRestricted.eq_and_eq_of_add_eq_add (hD : Function.Injective D.coweight
 
 /-! ### The decomposition `λ = λ₀ + L λ₁` -/
 
-variable (D) in
-/-- The multiple `L λ` of a weight has coweights divisible by `L`. -/
-theorem dvd_coweight_nsmul (L : ℕ) (mu : X) (i : ι) : (L : ℤ) ∣ D.coweight (L • mu) i := by
-  rw [coweight_nsmul, nsmul_eq_mul]
-  exact dvd_mul_right _ _
-
 /-- If `0 < L`, and every family of integers is `(⟨λ, hᵢ⟩)ᵢ` for some weight `λ`, then every weight
 is `λ₀ + L λ₁` with `0 ≤ ⟨λ₀, hᵢ⟩ < L` for every `i`. -/
 theorem exists_isRestricted_add_nsmul (hL : 0 < L) (hD : Function.Surjective D.coweight) (lam : X) :
