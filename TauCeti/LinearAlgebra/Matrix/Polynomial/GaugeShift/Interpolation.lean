@@ -8,7 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift.Basic
 public import TauCeti.LinearAlgebra.Matrix.Rank.Kernel.Row
 
-import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.Matrix.Range
 import Mathlib.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Polynomial.RightFactor
 
@@ -83,6 +84,18 @@ theorem existsUnique_sub_inv_smul_mem_iff (C : Matrix n n K) (z : n → Kˣ)
   rw [forall_existsUnique_mulVec_sub_inv_smul_apply_eq_zero_iff_isUnit,
     isUnit_iff_iInf_eq_bot_of_mulVec_apply_eq_zero C H hH]
 
+omit [Fintype n] [DecidableEq n] in
+/-- Sections with prescribed values in a family of hyperplanes are uniquely determined
+by their value at infinity exactly when the hyperplanes intersect trivially. -/
+theorem existsUnique_sub_inv_smul_mem_iff_of_finrank_quotient_eq_one [Finite n]
+    (H : n → Submodule K (n → K)) (u : n → Kˣ)
+    (hH : ∀ i, Module.finrank K ((n → K) ⧸ H i) = 1) :
+    (∀ x : n → K, ∃! y : n → K, ∀ i, x - (u i : K)⁻¹ • y ∈ H i) ↔
+      ⨅ i, H i = ⊥ := by
+  let := Fintype.ofFinite n
+  obtain ⟨C, hC⟩ := exists_matrix_mulVec_apply_eq_zero_iff_of_finrank_quotient_eq_one H hH
+  exact existsUnique_sub_inv_smul_mem_iff C u H hC
+
 omit [DecidableEq n] in
 /-- For families of corank-one matrices, the obstruction to unique interpolation is exactly
 the common image intersection. The interpolation nodes may be prescribed separately. -/
@@ -92,8 +105,10 @@ theorem existsUnique_sub_inv_smul_mem_range_iff (M : n → Matrix n n K)
     (∀ x : n → K, ∃! y : n → K, ∀ i, x - (u i : K)⁻¹ • y ∈
       LinearMap.range (M i).mulVecLin) ↔
       ⨅ i, LinearMap.range (M i).mulVecLin = ⊥ := by
-  obtain ⟨C, hC⟩ := exists_matrix_mem_range_iff_of_finrank_ker_eq_one M hM
-  exact existsUnique_sub_inv_smul_mem_iff C u _ hC
+  apply existsUnique_sub_inv_smul_mem_iff_of_finrank_quotient_eq_one
+  intro i
+  rw [LinearMap.finrank_quotient_range_eq_finrank_ker]
+  exact hM i
 
 namespace GeneralLinearGroup
 
@@ -133,6 +148,16 @@ end GeneralLinearGroup
 
 open GeneralLinearGroup
 
+/-- Hyperplanes with trivial intersection determine a unique normalized gauge at
+any prescribed nonzero nodes, including repeated nodes. -/
+theorem existsUnique_rightFactorGauge_mulVec_mem
+    (H : n → Submodule K (n → K)) (u : n → Kˣ)
+    (hH : ∀ i, Module.finrank K ((n → K) ⧸ H i) = 1) (h : ⨅ i, H i = ⊥) :
+    ∃! B : Matrix n n K, ∀ i x, rightFactorGauge (u i : K) B *ᵥ x ∈ H i := by
+  obtain ⟨V, hC⟩ := exists_gl_mulVec_apply_eq_zero_iff_of_finrank_quotient_eq_one H hH h
+  simp_rw [hC, forall_mulVec_rightFactorGauge_mulVec_apply_eq_zero_iff V u]
+  exact existsUnique_eq
+
 /-- At families of corank-one matrices with trivial image intersection the normalized gauge
 interpolating the images at any prescribed nonzero nodes exists and is unique. -/
 theorem existsUnique_rightFactorGauge_mulVec_mem_range (M : n → Matrix n n K)
@@ -141,9 +166,9 @@ theorem existsUnique_rightFactorGauge_mulVec_mem_range (M : n → Matrix n n K)
     (h : ⨅ i, LinearMap.range (M i).mulVecLin = ⊥) :
     ∃! B : Matrix n n K, ∀ i x, rightFactorGauge (u i : K) B *ᵥ x ∈
       LinearMap.range (M i).mulVecLin := by
-  obtain ⟨V, hC⟩ := exists_gl_mem_range_iff_of_finrank_ker_eq_one M hM h
-  simp_rw [hC, forall_mulVec_rightFactorGauge_mulVec_apply_eq_zero_iff V u]
-  exact existsUnique_eq
+  exact existsUnique_rightFactorGauge_mulVec_mem _ u (fun i ↦ by
+    rw [LinearMap.finrank_quotient_range_eq_finrank_ker]
+    exact hM i) h
 
 /-- Interpolation at the shifted points determines a left linear factor. -/
 theorem exists_eq_charmatrix_mul_of_rightFactorGauge_mulVec_mem_range

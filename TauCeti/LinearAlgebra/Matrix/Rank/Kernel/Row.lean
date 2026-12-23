@@ -61,13 +61,22 @@ theorem exists_matrix_mem_range_iff_of_finrank_ker_eq_one
   rw [LinearMap.finrank_quotient_range_eq_finrank_ker]
   exact hM i
 
+/-- Hyperplanes with trivial intersection are the row kernels of an invertible matrix. -/
+theorem exists_gl_mulVec_apply_eq_zero_iff_of_finrank_quotient_eq_one
+    (H : n → Submodule K (n → K)) (hH : ∀ i, Module.finrank K ((n → K) ⧸ H i) = 1)
+    (h : ⨅ i, H i = ⊥) :
+    ∃ V : GL n K, ∀ i x, x ∈ H i ↔ (V.val *ᵥ x) i = 0 := by
+  obtain ⟨C, hC⟩ := exists_matrix_mulVec_apply_eq_zero_iff_of_finrank_quotient_eq_one H hH
+  exact ⟨((isUnit_iff_iInf_eq_bot_of_mulVec_apply_eq_zero C _ hC).mpr h).unit, hC⟩
+
 /-- If the images intersect trivially, the defining rows form a basis. -/
 theorem exists_gl_mem_range_iff_of_finrank_ker_eq_one (M : n → Matrix n n K)
     (hM : ∀ i, Module.finrank K (LinearMap.ker (M i).mulVecLin) = 1)
     (h : ⨅ i, LinearMap.range (M i).mulVecLin = ⊥) :
     ∃ V : GL n K, ∀ i x,
       x ∈ LinearMap.range (M i).mulVecLin ↔ (V.val *ᵥ x) i = 0 := by
-  obtain ⟨C, hC⟩ := exists_matrix_mem_range_iff_of_finrank_ker_eq_one M hM
-  exact ⟨((isUnit_iff_iInf_eq_bot_of_mulVec_apply_eq_zero C _ hC).mpr h).unit, hC⟩
+  exact exists_gl_mulVec_apply_eq_zero_iff_of_finrank_quotient_eq_one _ (fun i ↦ by
+    rw [LinearMap.finrank_quotient_range_eq_finrank_ker]
+    exact hM i) h
 
 end Matrix
