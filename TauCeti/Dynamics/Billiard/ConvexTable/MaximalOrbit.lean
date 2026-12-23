@@ -62,36 +62,6 @@ theorem exists_isMaxOn_configurationPerimeter (hp : 0 < p) (hpq : p < q) :
     (mem_closedBirkhoffConfigurations.1 hs').1 0 n]
   exact hmax ⟨configurationShift_mem_closedBirkhoffConfigurations 0 n hs', hn⟩
 
-/-- The configuration obtained by moving the vertices `s_j`, `j ≡ 1 mod q`, by `t`. -/
-private def moveVertex (q : ℕ) (s : ℤ → ℝ) (t : ℝ) : ℤ → ℝ :=
-  fun j => s j + if (q : ℤ) ∣ j - 1 then t else 0
-
-private theorem moveVertex_one (q : ℕ) (s : ℤ → ℝ) (t : ℝ) : moveVertex q s t 1 = s 1 + t := by
-  simp [moveVertex]
-
-private theorem moveVertex_of_lt {j : ℕ} (hq : 2 ≤ q) (hj : j ≠ 1) (hjq : j ≤ q) (s : ℤ → ℝ)
-    (t : ℝ) : moveVertex q s t j = s j := by
-  have h : ¬(q : ℤ) ∣ j - 1 := by
-    intro h
-    rcases Nat.lt_or_ge j 1 with hj' | hj'
-    · obtain rfl : j = 0 := by omega
-      rw [Nat.cast_zero, zero_sub, dvd_neg] at h
-      have := Int.le_of_dvd one_pos h
-      omega
-    · have := Int.le_of_dvd (by omega) h
-      omega
-  simp [moveVertex, h]
-
-private theorem moveVertex_mem_quasiPeriodicSequences {ℓ : ℝ}
-    (hs : s ∈ quasiPeriodicSequences ℓ p q) (t : ℝ) :
-    moveVertex q s t ∈ quasiPeriodicSequences ℓ p q := by
-  rw [mem_quasiPeriodicSequences] at hs ⊢
-  intro j
-  have h : (q : ℤ) ∣ j + q - 1 ↔ (q : ℤ) ∣ j - 1 := by
-    rw [add_sub_right_comm, dvd_add_left dvd_rfl]
-  simp only [moveVertex, hs j, h]
-  ring
-
 /-- The vertices `s₀`, `s₁`, `γ(s₂)` read off the inscribed polygon with vertices `γ(s_k)`,
 `k ∈ ℤ/q`, at the indices `1 - 1`, `1` and `1 + 1`. -/
 private theorem apply_val_zmod [Fact (1 < q)] (hs : s ∈ quasiPeriodicSequences ℓ p q) :
@@ -102,6 +72,26 @@ private theorem apply_val_zmod [Fact (1 < q)] (hs : s ∈ quasiPeriodicSequences
   refine ⟨by simp, by simp [ZMod.val_one], ?_⟩
   rw [one_add_one_eq_two, h]
 
+/-- Changing the vertex `s₁` of a quasi-periodic sequence, through its coordinates
+`s₀, …, s_{q-1}`, does not change its other vertices `s_j`, `0 ≤ j ≤ q`. -/
+private theorem quasiPeriodicExtend_update_apply [NeZero q] {ℓ : ℝ}
+    (hs : s ∈ quasiPeriodicSequences ℓ p q) (hq : 1 < q) (r : ℝ) {j : ℕ} (hj : j ≠ 1)
+    (hjq : j ≤ q) :
+    quasiPeriodicExtend ℓ p (update (fun i : Fin q => s (i : ℕ)) ⟨1, hq⟩ r) j = s j := by
+  have hlt {i : ℕ} (hi : i ≠ 1) (hiq : i < q) :
+      quasiPeriodicExtend ℓ p (update (fun i : Fin q => s (i : ℕ)) ⟨1, hq⟩ r) i = s i :=
+    (quasiPeriodicExtend_coe _ ⟨i, hiq⟩).trans
+      (update_of_ne (fun h => hi (congrArg Fin.val h)) _ _)
+  rcases hjq.eq_or_lt with h | h
+  · have h₀ := hlt zero_ne_one (NeZero.pos q)
+    have h₁ := mem_quasiPeriodicSequences.1 (quasiPeriodicExtend_mem_quasiPeriodicSequences
+      (ℓ := ℓ) (p := p) (update (fun i : Fin q => s (i : ℕ)) ⟨1, hq⟩ r)) 0
+    have h₂ := mem_quasiPeriodicSequences.1 hs 0
+    rw [Nat.cast_zero] at h₀
+    rw [zero_add] at h₁ h₂
+    rw [h, h₁, h₂, h₀]
+  · exact hlt hj h
+
 /-- At a maximiser, moving the vertex `s₁` to `r` between its neighbours does not lengthen the
 inscribed polygon with vertices `γ(s₀), …, γ(s_{q-1})`. -/
 private theorem inscribedPerimeter_update_le [NeZero q] (hq : 2 ≤ q)
@@ -111,20 +101,23 @@ private theorem inscribedPerimeter_update_le [NeZero q] (hq : 2 ≤ q)
     inscribedPerimeter T (update (fun k : ZMod q => s k.val) 1 r) ≤
       inscribedPerimeter T (fun k : ZMod q => s k.val) := by
   have : Fact (1 < q) := ⟨hq⟩
-  set s' := moveVertex q s (r - s 1) with hs'
-  have h1 : s' 1 = r := by rw [hs', moveVertex_one, add_sub_cancel]
-  have hj {j : ℕ} (hj : j ≠ 1) (hjq : j ≤ q) : s' j = s j := moveVertex_of_lt hq hj hjq s _
-  have h0 : s' 0 = s 0 := hj (j := 0) zero_ne_one (Nat.zero_le q)
-  have h2 : s' 2 = s 2 := hj (j := 2) (by omega) hq
   obtain ⟨hs₁, hs₂⟩ := mem_closedBirkhoffConfigurations.1 hs
-  have hper := moveVertex_mem_quasiPeriodicSequences hs₁ (r - s 1)
+  -- The quasi-periodic sequence with the values of `s` at `0, …, q - 1`, except for `r` at `1`.
+  set s' := quasiPeriodicExtend ℓ p (update (fun i : Fin q => s (i : ℕ)) ⟨1, hq⟩ r)
+  have hper : s' ∈ quasiPeriodicSequences ℓ p q := quasiPeriodicExtend_mem_quasiPeriodicSequences _
+  have h1 : s' 1 = r := by
+    simpa using quasiPeriodicExtend_coe (ℓ := ℓ) (p := p)
+      (update (fun i : Fin q => s (i : ℕ)) ⟨1, hq⟩ r) ⟨1, hq⟩
+  have hj {j : ℕ} (hj : j ≠ 1) (hjq : j ≤ q) : s' j = s j :=
+    quasiPeriodicExtend_update_apply hs₁ hq r hj hjq
+  have h0 : s' 0 = s 0 := by simpa using hj (j := 0) zero_ne_one (Nat.zero_le q)
+  have h2 : s' 2 = s 2 := by simpa using hj (j := 2) (by omega) hq
   have hmem : s' ∈ closedBirkhoffConfigurations ℓ p q := by
     refine mem_closedBirkhoffConfigurations.2 ⟨hper, ?_⟩
     have key := forall_iff_forall_lt_of_mem_quasiPeriodicSequences (by omega) hper
       (P := (· ∈ Icc 0 ℓ))
     have hiff (j : ℤ) : s' (j + 1) - s' j ∈ Icc 0 ℓ ↔ s' (j + 1) ∈ Icc (s' j) (s' j + ℓ) := by
       simp only [mem_Icc, sub_nonneg, sub_le_iff_le_add']
-    rw [← hs'] at key
     simp only [hiff] at key
     refine key.2 fun j hjq => ?_
     match j with
@@ -259,7 +252,8 @@ private theorem inner_deriv_chordDir_eq_of_isMaxOn (hq : 2 ≤ q)
   have : Fact (1 < q) := ⟨hq⟩
   have h₀ : s 1 ∈ Ioo (s 0) (s 0 + ℓ) := by
     simpa using (mem_birkhoffConfigurations.1 hs).2 0
-  have h₂ : s 2 ∈ Ioo (s 1) (s 1 + ℓ) := (mem_birkhoffConfigurations.1 hs).2 1
+  have h₂ : s 2 ∈ Ioo (s 1) (s 1 + ℓ) := by
+    simpa using (mem_birkhoffConfigurations.1 hs).2 1
   obtain ⟨hσ₀, hσ₁, hσ₂⟩ := T.apply_val_zmod (mem_birkhoffConfigurations.1 hs).1
   -- The perimeter of the inscribed polygon, as a function of its vertex `1`, is maximal at `s₁`.
   have hloc : IsLocalMax (fun r => inscribedPerimeter T (update (fun k : ZMod q => s k.val) 1 r))
@@ -272,11 +266,11 @@ private theorem inner_deriv_chordDir_eq_of_isMaxOn (hq : 2 ≤ q)
       (birkhoffConfigurations_subset_closedBirkhoffConfigurations hs) hmax
       (Ioo_subset_Icc_self hr) ⟨h1.le, by linarith⟩
   have hk₁ : T (s ((1 : ZMod q).val)) ≠ T (s ((1 - 1 : ZMod q).val)) := by
-    rw [hσ₀, hσ₁, ← sub_ne_zero, ← norm_pos_iff, ← chordLength_def]
-    exact T.chordLength_pos h₀
+    rw [hσ₀, hσ₁]
+    exact T.apply_ne_of_mem_Ioo h₀
   have hk₂ : T (s ((1 + 1 : ZMod q).val)) ≠ T (s ((1 : ZMod q).val)) := by
-    rw [hσ₁, hσ₂, ← sub_ne_zero, ← norm_pos_iff, ← chordLength_def]
-    exact T.chordLength_pos h₂
+    rw [hσ₁, hσ₂]
+    exact T.apply_ne_of_mem_Ioo h₂
   have hd := hasDerivAt_inscribedPerimeter_update (χ := T) (s := fun k : ZMod q => s k.val)
     (k := 1) (T.hasDerivAt _).differentiableAt hk₁ hk₂
   have h := hloc.hasDerivAt_eq_zero hd
@@ -313,9 +307,9 @@ theorem exists_minimalPeriod_billiardMap_eq (hp : 0 < p) (hpq : p < q) (hc : p.C
       T.billiardLift^[q] (s, δ) = (s + p * ℓ, δ) ∧
       minimalPeriod T.billiardMap ((s : AddCircle ℓ), δ) = q := by
   obtain ⟨s, hs, -⟩ := T.exists_isPeriodicConfiguration_isMaxOn hp hpq
-  have h := hs.iterate_billiardLift_configurationState_zero
+  have h := hs.iterate_billiardLift_configurationState_period 0
   rw [configurationState_def, Prod.mk_add_mk, add_zero] at h
-  have hmin := hs.minimalPeriod_billiardMap hc
+  have hmin := hs.minimalPeriod_billiardMap hc 0
   rw [configurationPhase_def] at hmin
   exact ⟨s 0, _, T.chordAngle_mem_Ioo _ _, h, hmin⟩
 

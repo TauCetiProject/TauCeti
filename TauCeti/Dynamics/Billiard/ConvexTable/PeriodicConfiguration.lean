@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import TauCeti.Dynamics.Billiard.Configuration.Basic
 public import TauCeti.Dynamics.Billiard.ConvexTable.ChordLength
+import TauCeti.Algebra.AddCircle
 
 /-!
 # Periodic configurations and periodic billiard orbits
@@ -31,9 +32,9 @@ billiard map on the phase cylinder (`TauCeti.ConvexTable.billiardMap`). A sequen
 
 * `F(x_j) = x_{j+1}`
   (`TauCeti.ConvexTable.IsPeriodicConfiguration.billiardLift_configurationState`) and
-  `F^q(x_0) = x_0 + (p ℓ, 0)`
-  (`TauCeti.ConvexTable.IsPeriodicConfiguration.iterate_billiardLift_configurationState_zero`);
-* for coprime `p` and `q`, the state `x_0` has least period `q` on the phase cylinder
+  `F^q(x_j) = x_j + (p ℓ, 0)`
+  (`TauCeti.ConvexTable.IsPeriodicConfiguration.iterate_billiardLift_configurationState_period`);
+* for coprime `p` and `q`, every state `x_j` has least period `q` on the phase cylinder
   (`TauCeti.ConvexTable.IsPeriodicConfiguration.minimalPeriod_billiardMap`);
 * two periodic configurations of type `(p, q)` give the same orbit on the phase cylinder exactly
   when they differ by a shift of the index and a translation by a multiple of `ℓ`
@@ -198,17 +199,15 @@ theorem configurationPhase_def (s : ℤ → ℝ) (j : ℤ) :
   (rfl)
 
 theorem configurationPhase_mem (s : ℤ → ℝ) (j : ℤ) :
-    T.configurationPhase s j ∈ (univ : Set (AddCircle ℓ)) ×ˢ Ioo 0 Real.pi :=
-  ⟨mem_univ _, T.chordAngle_mem_Ioo _ _⟩
+    T.configurationPhase s j ∈ (univ : Set (AddCircle ℓ)) ×ˢ Ioo 0 Real.pi := by
+  rw [configurationPhase_def]
+  exact ⟨mem_univ _, T.chordAngle_mem_Ioo _ _⟩
 
 /-- Shifts and translations of a configuration only relabel its states on the phase cylinder. -/
 theorem configurationPhase_configurationShift (m n : ℤ) (s : ℤ → ℝ) (j : ℤ) :
     T.configurationPhase (configurationShift ℓ m n s) j = T.configurationPhase s (j + m) := by
-  have h : ((s (j + m) + n * ℓ : ℝ) : AddCircle ℓ) = s (j + m) := by
-    rw [AddCircle.coe_add, add_eq_left, AddCircle.coe_eq_zero_iff]
-    exact ⟨n, by simp⟩
-  simp only [configurationPhase_def, configurationShift_apply, chordAngle_add_int_mul, h,
-    add_right_comm j 1 m]
+  simp only [configurationPhase_def, configurationShift_apply, chordAngle_add_int_mul,
+    AddCircle.coe_add_int_mul_period, add_right_comm j 1 m]
 
 /-- On the phase cylinder the states of a configuration of type `(p, q)` are `q`-periodic. -/
 theorem configurationPhase_add_mul (hs : s ∈ quasiPeriodicSequences ℓ p q) (j a : ℤ) :
@@ -239,14 +238,14 @@ theorem iterate_billiardLift_configurationState (h : T.IsPeriodicConfiguration p
   simpa using (hu.iterate_right n j).symm
 
 /-- **A periodic configuration of type `(p, q)` gives a periodic orbit of type `(p, q)`**:
-`F^q(x_0) = x_0 + (p ℓ, 0)`. -/
-theorem iterate_billiardLift_configurationState_zero (h : T.IsPeriodicConfiguration p q s) :
-    T.billiardLift^[q] (T.configurationState s 0) = T.configurationState s 0 + (p * ℓ, 0) := by
-  have h₀ := h.apply_add_natCast 0
-  have ha := T.chordAngle_add_natCast_of_mem_quasiPeriodicSequences h.mem_quasiPeriodicSequences 0 1
-  rw [zero_add] at ha
+`F^q(x_j) = x_j + (p ℓ, 0)` for every `j`. -/
+theorem iterate_billiardLift_configurationState_period (h : T.IsPeriodicConfiguration p q s)
+    (j : ℤ) :
+    T.billiardLift^[q] (T.configurationState s j) = T.configurationState s j + (p * ℓ, 0) := by
   rw [h.iterate_billiardLift_configurationState, configurationState_def, configurationState_def,
-    zero_add, zero_add, add_comm (q : ℤ) 1, ha, Prod.mk_add_mk, add_zero, ← h₀, zero_add]
+    add_right_comm j q 1,
+    T.chordAngle_add_natCast_of_mem_quasiPeriodicSequences h.mem_quasiPeriodicSequences,
+    h.apply_add_natCast, Prod.mk_add_mk, add_zero]
 
 theorem billiardMap_configurationPhase (h : T.IsPeriodicConfiguration p q s) (j : ℤ) :
     T.billiardMap (T.configurationPhase s j) = T.configurationPhase s (j + 1) := by
@@ -275,7 +274,7 @@ theorem eq_of_configurationState_zero_eq (h : T.IsPeriodicConfiguration p q s)
     have := congrArg (T.billiardLift^[n]) h₀
     rw [h.iterate_billiardLift_configurationState, h'.iterate_billiardLift_configurationState,
       zero_add] at this
-    exact congrArg Prod.fst this
+    simpa only [configurationState_def] using congrArg Prod.fst this
   have : NeZero q := ⟨h.q_pos.ne'⟩
   rw [← quasiPeriodicExtend_restrict h.mem_quasiPeriodicSequences,
     ← quasiPeriodicExtend_restrict h'.mem_quasiPeriodicSequences]
@@ -289,24 +288,27 @@ theorem exists_configurationShift_eq (h : T.IsPeriodicConfiguration p q s)
     ∃ n : ℤ, TauCeti.configurationShift ℓ m n s = s' := by
   obtain ⟨h₁, h₂⟩ := Prod.ext_iff.1 hm
   simp only [configurationPhase_def] at h₁ h₂
-  obtain ⟨n, hn⟩ := (AddCircle.coe_eq_zero_iff ℓ).1
-    (show ((s' 0 - s m : ℝ) : AddCircle ℓ) = 0 by rw [AddCircle.coe_sub, h₁, sub_self])
+  obtain ⟨n, hn⟩ := AddCircle.coe_eq_coe_iff_exists_zsmul.1 h₁.symm
   refine ⟨n, (h.configurationShift m n).eq_of_configurationState_zero_eq h' ?_⟩
   rw [zsmul_eq_mul] at hn
   simp only [configurationState_def, configurationShift_apply, chordAngle_add_int_mul]
   rw [zero_add, zero_add, add_comm 1 m, h₂]
   exact Prod.ext (by simp only; linarith) (by simp only [zero_add])
 
-/-- **The least period.** For coprime `p` and `q`, the orbit of a periodic configuration of type
+/-- **The least period.** For coprime `p` and `q`, every state of a periodic configuration of type
 `(p, q)` has least period `q` on the phase cylinder. -/
-theorem minimalPeriod_billiardMap (h : T.IsPeriodicConfiguration p q s) (hpq : p.Coprime q) :
-    minimalPeriod T.billiardMap (T.configurationPhase s 0) = q := by
-  refine Nat.dvd_antisymm (h.isPeriodicPt_billiardMap 0).minimalPeriod_dvd ?_
-  have hm := iterate_minimalPeriod (f := T.billiardMap) (x := T.configurationPhase s 0)
-  rw [h.iterate_billiardMap_configurationPhase, zero_add] at hm
-  obtain ⟨n, hn⟩ := h.exists_configurationShift_eq h hm
-  obtain ⟨a, ha, -⟩ := (configurationShift_eq_self_iff (Fact.out : 0 < ℓ).ne' h.q_pos hpq
-    h.mem_quasiPeriodicSequences).1 hn
+theorem minimalPeriod_billiardMap (h : T.IsPeriodicConfiguration p q s) (hpq : p.Coprime q)
+    (j : ℤ) : minimalPeriod T.billiardMap (T.configurationPhase s j) = q := by
+  -- The state `x_j` of `s` is the state `x_0` of the shift of `s` by `j`.
+  have ht := h.configurationShift j 0
+  rw [← zero_add j, ← T.configurationPhase_configurationShift j 0 s]
+  generalize TauCeti.configurationShift ℓ j 0 s = t at ht ⊢
+  refine Nat.dvd_antisymm (ht.isPeriodicPt_billiardMap 0).minimalPeriod_dvd ?_
+  have hm := iterate_minimalPeriod (f := T.billiardMap) (x := T.configurationPhase t 0)
+  rw [ht.iterate_billiardMap_configurationPhase, zero_add] at hm
+  obtain ⟨n, hn⟩ := ht.exists_configurationShift_eq ht hm
+  obtain ⟨a, ha, -⟩ := (configurationShift_eq_self_iff (Fact.out : 0 < ℓ).ne' ht.q_pos hpq
+    ht.mem_quasiPeriodicSequences).1 hn
   exact Int.natCast_dvd_natCast.1 ⟨a, by rw [ha, mul_comm]⟩
 
 /-- **Two periodic configurations of type `(p, q)` give the same orbit** on the phase cylinder

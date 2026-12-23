@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Billiard.Configuration.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Homotopy.Equiv
+import TauCeti.Algebra.AddCircle
 
 /-!
 # Configurations modulo shifts and translations
@@ -370,8 +371,7 @@ def mean : C(ConfigurationQuotient ℓ p q, AddCircle (ℓ / q)) where
     fun s s' h => by
       obtain ⟨m, n, h⟩ := mk_eq_mk_iff.1 (Quotient.sound h)
       rw [h, configurationMean_configurationShift (mem_birkhoffConfigurations.1 s'.property).1,
-        AddCircle.coe_add, add_eq_left, AddCircle.coe_eq_zero_iff]
-      exact ⟨_, zsmul_eq_mul _ _⟩
+        AddCircle.coe_add_int_mul_period]
   continuous_toFun := isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2
     ((AddCircle.continuous_mk' _).comp
       (continuous_configurationMean.comp continuous_subtypeVal))
