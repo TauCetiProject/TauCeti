@@ -56,7 +56,7 @@ theorem toAdd_splitCharacterMap_scale_comp {k L H : Type*} [CommSemiring k] [Com
   rw [scale_def, toDiagonalizable_def, BialgHom.splitCharacterMap_mapDomainBialgHom_comp]
   simp
 
-variable {k L H : Type*} [Field k] [Field L] [Algebra k L] [CommRing H] [HopfAlgebra k H]
+variable {k L H : Type*} [Field k] [Field L] [Algebra k L] [CommSemiring H] [HopfAlgebra k H]
   [Module.Finite ℤ (Additive (GroupLike L (L ⊗[k] H)))]
 
 /-- Rational cocharacters are homomorphisms from characters to `ℚ`, written multiplicatively. -/

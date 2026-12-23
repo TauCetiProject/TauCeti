@@ -44,7 +44,8 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-variable (k L H : Type*) [CommRing k] [CommRing L] [Algebra k L] [CommRing H] [HopfAlgebra k H]
+variable (k L H : Type*) [CommSemiring k] [CommSemiring L] [Algebra k L] [CommSemiring H]
+  [HopfAlgebra k H]
 
 /-- The Galois action on the rational cocharacters `X_*(T) ⊗ ℚ` of a group `T` of multiplicative
 type with coordinate Hopf algebra `H`: contragredient to the action on the characters of `T` over
