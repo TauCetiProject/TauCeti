@@ -148,7 +148,8 @@ include hφ hp in
 private theorem exists_pointCoeffMap_eq_zero_ne_zero :
     ∃ P : W₁.PointCoeff, (ofIsogeny φ).pointCoeffMap P = 0 ∧ P ≠ 0 := by
   obtain ⟨P, hP, hP0⟩ :=
-    AddSubgroup.exists_ne_zero_of_natCard_eq_prime (φ.natCard_kerTorsionCoeff hφ hp)
+    AddSubgroup.exists_ne_zero_of_natCard_ne_one
+      ((φ.natCard_kerTorsionCoeff hφ hp).trans_ne hp'.out.ne_one)
   exact ⟨P, Hom.mem_kerTorsionCoeff.1 hP, fun h ↦ hP0 (Subtype.ext h)⟩
 
 /-- **The kernel character** `φ_C : G_K → (ℤ/p)ˣ` of an isogeny `φ` of prime degree `p` invertible
@@ -372,8 +373,8 @@ theorem quotientCharacter_baseChange (g : AbsoluteGaloisGroup L) :
   · rw [hφQ, ← pointCoeffBaseChange_smul, φ.smul_pointCoeffMap_eq_quotientCharacter_nsmul hφ hp,
       _root_.map_nsmul]
 
-/-- **The dual of a base change exchanges the local characters**: the kernel character of the base
-change of `φ̂` to `L` is the quotient character of the base change of `φ`. -/
+/-- **The base change of the dual exchanges the local characters**: the kernel character of the
+base change of `φ̂` to `L` is the quotient character of the base change of `φ`. -/
 theorem kernelCharacter_baseChange_dual :
     (φ.dual.baseChange L).kernelCharacter
         (φ.dual.degree_baseChange.trans (φ.degree_dual.trans hφ)) hpL =
@@ -386,7 +387,7 @@ theorem kernelCharacter_baseChange_dual :
     φ.kernelCharacter_dual hφ hp,
     φ.quotientCharacter_baseChange hφ hp τ]
 
-/-- **The dual of a base change exchanges the local characters**: the quotient character of the
+/-- **The base change of the dual exchanges the local characters**: the quotient character of the
 base change of `φ̂` to `L` is the kernel character of the base change of `φ`. -/
 theorem quotientCharacter_baseChange_dual :
     (φ.dual.baseChange L).quotientCharacter
