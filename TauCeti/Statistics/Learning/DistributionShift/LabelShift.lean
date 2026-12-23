@@ -109,6 +109,30 @@ private theorem integrable_and_nonneg_weighted_posterior [IsMarkovKernel κ] (q 
     (hqS l s hs) ▸ measureReal_nonneg] with x hx
   exact mul_nonneg (div_nonneg measureReal_nonneg measureReal_nonneg) hx
 
+/-- For a Markov kernel and a source posterior `q`, the target feature law is the source feature
+law with density `x ↦ ∑_l (pT {l} / pS {l}) q x l`. -/
+private theorem AbsolutelyContinuous.map_snd_compProd_eq_withDensity [Fintype ι]
+    (hac : pT ≪ pS) [IsMarkovKernel κ] (q : X → ι → ℝ) (hqS : ∀ j (B : Set X), MeasurableSet B →
+      (pS ⊗ₘ κ).real ({j} ×ˢ B) = ∫ x in B, q x j ∂((pS ⊗ₘ κ).map Prod.snd)) :
+    (pT ⊗ₘ κ).map Prod.snd = ((pS ⊗ₘ κ).map Prod.snd).withDensity
+      fun x ↦ ENNReal.ofReal (∑ l, pT.real {l} / pS.real {l} * q x l) := by
+  have hfst (l : ι) : MeasurableSet (Prod.fst ⁻¹' {l} : Set (ι × X)) :=
+    measurable_fst (measurableSet_singleton l)
+  have hterm := integrable_and_nonneg_weighted_posterior (pT := pT) q hqS
+  set D : X → ℝ := fun x ↦ ∑ l, pT.real {l} / pS.real {l} * q x l
+  have hDint : Integrable D ((pS ⊗ₘ κ).map Prod.snd) :=
+    integrable_finsetSum _ fun l _ ↦ (hterm l).1
+  have hD0 : 0 ≤ᵐ[(pS ⊗ₘ κ).map Prod.snd] D :=
+    (ae_all_iff.mpr fun l ↦ (hterm l).2).mono fun x hx ↦ Finset.sum_nonneg fun l _ ↦ hx l
+  ext B hB
+  rw [map_apply measurable_snd hB, withDensity_apply _ hB,
+    ← ofReal_integral_eq_lintegral_ofReal hDint.integrableOn (ae_restrict_of_ae hD0),
+    ← ofReal_measureReal (measure_ne_top _ _),
+    ← sum_measureReal_preimage_singleton_inter hfst _ (measure_ne_top _ _),
+    integral_finsetSum _ fun l _ ↦ (hterm l).1.integrableOn]
+  refine congrArg ENNReal.ofReal (Finset.sum_congr rfl fun l _ ↦ ?_)
+  rw [hac.measureReal_compProd_inter_eq_mul, ← Set.prod_eq, hqS l B hB, integral_const_mul]
+
 /-- **The posterior correction under label shift** (Quiñonero-Candela et al., §1.5, (1.9)). Let
 `pT ≪ pS` be finite class laws, `κ` a Markov kernel, and `q` a source posterior:
 `pS ⊗ₘ κ ({j} ×ˢ B) = ∫_B q x j dPS_X` for every class `j` and measurable `B`, with `PS_X` the
@@ -125,24 +149,12 @@ theorem AbsolutelyContinuous.measureReal_compProd_singleton_prod_eq_setIntegral 
   set PS := (pS ⊗ₘ κ).map Prod.snd
   set w : ι → ℝ := fun l ↦ pT.real {l} / pS.real {l}
   set D : X → ℝ := fun x ↦ ∑ l, w l * q x l
-  have hfst (l : ι) : MeasurableSet (Prod.fst ⁻¹' {l} : Set (ι × X)) :=
-    measurable_fst (measurableSet_singleton l)
   have hterm := integrable_and_nonneg_weighted_posterior (pT := pT) q hqS
   have hDint : Integrable D PS := integrable_finsetSum _ fun l _ ↦ (hterm l).1
   have hD0 : ∀ᵐ x ∂PS, ∀ l, 0 ≤ w l * q x l := ae_all_iff.mpr fun l ↦ (hterm l).2
-  -- the target feature law has density `D` with respect to the source one
-  have hX : (pT ⊗ₘ κ).map Prod.snd = PS.withDensity fun x ↦ ENNReal.ofReal (D x) := by
-    ext B hB
-    rw [map_apply measurable_snd hB, withDensity_apply _ hB,
-      ← ofReal_integral_eq_lintegral_ofReal hDint.integrableOn (ae_restrict_of_ae
-        (hD0.mono fun x hx ↦ Finset.sum_nonneg fun l _ ↦ hx l)),
-      ← ofReal_measureReal (measure_ne_top _ _),
-      ← sum_measureReal_preimage_singleton_inter hfst _ (measure_ne_top _ _),
-      integral_finsetSum _ fun l _ ↦ (hterm l).1.integrableOn]
-    refine congrArg ENNReal.ofReal (Finset.sum_congr rfl fun l _ ↦ ?_)
-    rw [hac.measureReal_compProd_inter_eq_mul, ← Set.prod_eq, hqS l B hB, integral_const_mul]
   rw [Set.prod_eq, hac.measureReal_compProd_inter_eq_mul, ← Set.prod_eq, hqS j B hB,
-    ← integral_const_mul, hX, setIntegral_withDensity_eq_setIntegral_toReal_smul₀
+    ← integral_const_mul, hac.map_snd_compProd_eq_withDensity q hqS,
+    setIntegral_withDensity_eq_setIntegral_toReal_smul₀
       (f := fun x ↦ ENNReal.ofReal (D x))
       (ENNReal.measurable_ofReal.comp_aemeasurable hDint.aemeasurable).restrict
       (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) _ hB]
