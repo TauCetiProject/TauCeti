@@ -9,6 +9,7 @@ public import TauCeti.Algebra.MonoidAlgebra.PiTensor
 public import TauCeti.NumberTheory.SecondMoment.AllowedLabel
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Idempotent
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Basic
+public import TauCeti.RingTheory.CentralIdempotent
 
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Degree.Bounds
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Irreducible
@@ -339,6 +340,16 @@ theorem orthogonalIdempotents_tupleIdempotent [∀ w, IsAlgClosed (K w)] (T : �
     OrthogonalIdempotents (tupleIdempotent (k := k) T n) :=
   MonoidAlgebra.orthogonalIdempotents_piTensor fun w ↦
     orthogonalIdempotents_labelIdempotent (k := k w) (T w) (hT w)
+
+/-- Under the hypotheses of `orthogonalIdempotents_tupleIdempotent`, each `tupleIdempotent T n c`
+is a central idempotent of `ℂ[∏_w GL n (k w)]`. -/
+theorem tupleIdempotent_mem_centralIdempotents [∀ w, IsAlgClosed (K w)]
+    (T : ∀ w, MulChar (K w) ℂ) {n : Type*} [Fintype n] [DecidableEq n]
+    (hT : ∀ w (P : (k w)[X]), Irreducible P → P.natDegree ≤ Fintype.card n →
+      Set.InjOn (T w) {x | x ^ (Nat.card (k w) ^ P.natDegree - 1) = 1}) (c : ∀ w, (k w)[X]) :
+    tupleIdempotent T n c ∈ centralIdempotents (MonoidAlgebra ℂ (∀ w, GL n (k w))) :=
+  mem_centralIdempotents.2 ⟨(orthogonalIdempotents_tupleIdempotent T hT).idem c,
+    Subring.mem_center_iff.2 (Subalgebra.mem_center_iff.1 (tupleIdempotent_mem_center T n c))⟩
 
 end TupleIdempotent
 
