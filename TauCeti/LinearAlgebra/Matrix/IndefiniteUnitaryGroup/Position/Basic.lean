@@ -250,11 +250,7 @@ theorem mul_left (hP : IsUnitaryPosition J J' d v i₀) {J₁ : Matrix n n K} {p
     (hp_inj : Function.Injective p.mulVec) (hp : pᴴ * J₁ * p = J) :
     IsUnitaryPosition J₁ J' d (p * v) (p * i₀) where
   card_eq := hP.card_eq
-  linearIndependent := by
-    have hcol : (p * v).col = p.mulVecLin ∘ v.col :=
-      funext fun j ↦ by simp [Matrix.col_mul_eq_mulVec_col]
-    rw [hcol]
-    exact hP.linearIndependent.map' p.mulVecLin (LinearMap.ker_eq_bot.mpr hp_inj)
+  linearIndependent := linearIndependent_col_mul hP.linearIndependent hp_inj
   gram_eq_zero a b hab := by
     rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hp]; exact hP.gram_eq_zero a b hab
   gram_last := by rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hp]; exact hP.gram_last
