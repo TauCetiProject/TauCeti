@@ -139,7 +139,7 @@ end Comodule
 namespace Comodule
 
 variable {k : Type u} [Field k] {C : Type v} [Semiring C] [Algebra k C] [Coalgebra k C]
-  [Module.Projective k C]
+  [Module.Flat k C]
   {M : Type w} [AddCommGroup M] [Module k M] [Comodule k C M]
   {Ω : Type x} [Field Ω] [IsAlgClosed Ω] [Algebra k Ω]
 
@@ -150,6 +150,8 @@ theorem biSup_maxGenEigenspace_endOfPoint_eq_top_of_forall_finite (g : C →ₐ[
     (h : ∀ N : Subcomodule k C M, Module.Finite k N.toSubmodule →
       ∀ μ, Module.End.HasEigenvalue (endOfPoint N g) μ → μ ∈ S) :
     ⨆ μ ∈ S, Module.End.maxGenEigenspace (endOfPoint M g) μ = ⊤ := by
+  -- As a vector space over `k`, the coalgebra `C` is projective.
+  let _ : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
   refine eq_top_iff.mpr fun z _ ↦ ?_
   obtain ⟨N, hN, hz⟩ := Subcomodule.exists_finite_subcomodule_subset_range (C := C) {z}
     (Set.finite_singleton z)

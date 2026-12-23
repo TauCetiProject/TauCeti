@@ -55,11 +55,12 @@ is compact (`TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`).
 * `Representation.weightMultiset_prod_apply`, `Representation.weightMultiset_tprod_apply`,
   `Representation.weightMultiset_dual_apply`: their weights.
 * `Representation.isMixed_apply_iff_of_finite_image_ker`,
-  `Representation.weightMultiset_apply_eq_of_finite_image_ker`: with finite inertia image, elements
-  of the same degree are mixed together and have the same weights.
-* `Representation.isGeometric_iff_isMixed_apply`: with finite inertia image, a representation is
-  geometric exactly when one element whose degree generates the degrees acts by a mixed
-  endomorphism.
+  `Representation.weightMultiset_apply_eq_of_finite_image_ker`: if `ρ` has finite image on the
+  kernel of a homomorphism `d`, elements with the same image under `d` are mixed together and have
+  the same weights.
+* `Representation.isGeometric_iff_isMixed_apply`: if `ρ` has finite image on the kernel of `d`, it
+  is geometric exactly when `ρ(Φ)` is mixed for one element `Φ` for which `d Φ` generates the image
+  of `d`.
 
 ## References
 
