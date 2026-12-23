@@ -18,12 +18,13 @@ restriction of `χ` and of `χ`, to the projection that kills the generators out
 `f`. So it preserves the forms and the radicals, and gives an embedding of half algebras.
 
 A map `f` that is not injective still maps the radical for the pullback of `χ` into the radical for
-`χ`, but it can also map an element outside the radical to `0`: if `f i = f j` with `i ≠ j`, then
-`θᵢ - θⱼ` maps to `0`.
+`χ`, so it also induces a map of half algebras. But that map need not be injective, and need not
+preserve the forms: if `f i = f j` with `i ≠ j`, then `θᵢ - θⱼ` maps to `0`.
 
 ## Main definitions
 
-* `TauCeti.halfRename`: the algebra map of half algebras induced by an injection of index types.
+* `TauCeti.halfRename`: the algebra map of half algebras induced by a map of index types,
+  injective or not.
 
 ## Main results
 
@@ -34,8 +35,8 @@ A map `f` that is not injective still maps the radical for the pullback of `χ` 
   is in the radical exactly when its image is.
 * `TauCeti.lift_comp_eq_zero_of_mem_halfRadical`: a family that satisfies the relations of `χ`
   satisfies those of its pullback after composition with a map of index types.
-* `TauCeti.halfRename_injective`, `TauCeti.halfPairing_halfRename`: the map of half algebras
-  is injective and preserves the forms.
+* `TauCeti.halfRename_injective`, `TauCeti.halfPairing_halfRename`: for an injection, the map of
+  half algebras is injective and preserves the forms.
 
 ## References
 
@@ -171,25 +172,26 @@ end Semiring
 
 variable [CommRing R] (χ : L → L → R) (hχ : ∀ a b, χ a b = χ b a) {f : I → L}
 
-/-- The algebra map of half algebras `θᵢ ↦ θ_(f i)` induced by an injection `f` of index types. -/
-def halfRename (hf : Function.Injective f) :
+/-- The algebra map of half algebras `θᵢ ↦ θ_(f i)` induced by a map `f` of index types, injective
+or not. It is defined on the half algebra of the pullback of `χ` along `f`. -/
+def halfRename (f : I → L) :
     Half (fun a b => χ (f a) (f b)) (fun a b => hχ (f a) (f b)) →ₐ[R] Half χ hχ :=
   halfLift _ _ ((halfMk χ hχ).comp (lift R (ι R ∘ f))) fun _ hx =>
-    (halfMk_eq_zero_iff χ hχ _).2 ((lift_ι_comp_mem_halfRadical_iff hf).2 hx)
+    (halfMk_eq_zero_iff χ hχ _).2 (lift_ι_comp_mem_halfRadical f hx)
 
 @[simp]
-theorem halfRename_halfMk (hf : Function.Injective f) (x : FreeAlgebra R I) :
-    halfRename χ hχ hf (halfMk _ _ x) = halfMk χ hχ (lift R (ι R ∘ f) x) :=
+theorem halfRename_halfMk (f : I → L) (x : FreeAlgebra R I) :
+    halfRename χ hχ f (halfMk _ _ x) = halfMk χ hχ (lift R (ι R ∘ f) x) :=
   halfLift_halfMk ..
 
 @[simp]
-theorem halfRename_generator (hf : Function.Injective f) (i : I) :
-    halfRename χ hχ hf (halfGenerator _ _ i) = halfGenerator χ hχ (f i) := by
+theorem halfRename_generator (f : I → L) (i : I) :
+    halfRename χ hχ f (halfGenerator _ _ i) = halfGenerator χ hχ (f i) := by
   rw [← halfMk_ι, halfRename_halfMk, lift_ι_apply, Function.comp_apply, halfMk_ι]
 
 /-- The map of half algebras induced by an injection of index types is injective. -/
 theorem halfRename_injective (hf : Function.Injective f) :
-    Function.Injective (halfRename χ hχ hf) := by
+    Function.Injective (halfRename χ hχ f) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx => ?_
   obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
   rwa [halfRename_halfMk, halfMk_eq_zero_iff, lift_ι_comp_mem_halfRadical_iff hf,
@@ -199,7 +201,7 @@ theorem halfRename_injective (hf : Function.Injective f) :
 @[simp]
 theorem halfPairing_halfRename (hf : Function.Injective f)
     (x y : Half (fun a b => χ (f a) (f b)) fun a b => hχ (f a) (f b)) :
-    halfPairing χ hχ (halfRename χ hχ hf x) (halfRename χ hχ hf y) =
+    halfPairing χ hχ (halfRename χ hχ f x) (halfRename χ hχ f y) =
       halfPairing _ _ x y := by
   obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
   obtain ⟨y, rfl⟩ := halfMk_surjective _ _ y
