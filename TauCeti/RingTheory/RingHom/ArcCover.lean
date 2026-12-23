@@ -60,7 +60,7 @@ arc-cover.
 
 ## Main results
 
-* `RingHom.HasArcLift.of_comp`, `RingHom.HasArcLift.comp`, `RingHom.HasArcLift.tensorProduct`:
+* `RingHom.HasArcLift.of_comp`, `RingHom.HasArcLift.comp`, `RingHom.HasArcLift.baseChange`:
   restriction, composition and base change of a single lift.
 * `RingHom.IsArcCover.id`, `RingHom.IsArcCover.comp`, `RingHom.IsArcCover.of_comp`: identities
   are arc-covers, arc-covers compose, and a map through which an arc-cover factors is one.
@@ -156,7 +156,7 @@ protected theorem comp {f : A →+* B} {g : B →+* C} {φ : A →+* V} (hf : f.
 open scoped TensorProduct in
 /-- Base change of lifts: if the restriction of `φ : C →+* V` to `A` lifts along `A →+* B`, then `φ`
 lifts along `C →+* C ⊗[A] B`. -/
-theorem tensorProduct [Algebra A B] [Algebra A C] {φ : C →+* V}
+theorem baseChange [Algebra A B] [Algebra A C] {φ : C →+* V}
     (h : (algebraMap A B).HasArcLift (φ.comp (algebraMap A C))) :
     (algebraMap C (C ⊗[A] B)).HasArcLift φ := by
   obtain ⟨W, i₁, i₂, i₃, i₄, e, ψ, he, he', hψ⟩ := hasArcLift_iff.mp h
@@ -239,7 +239,7 @@ theorem respectsIso : RespectsIso IsArcCover :=
 theorem isStableUnderBaseChange : IsStableUnderBaseChange IsArcCover := by
   refine IsStableUnderBaseChange.mk respectsIso ?_
   introv h
-  exact fun V _ _ _ _ φ ↦ (h V _).tensorProduct
+  exact fun V _ _ _ _ φ ↦ (h V _).baseChange
 
 /-- A surjective ring homomorphism whose kernel consists of nilpotent elements is an arc-cover,
 since every homomorphism to a domain kills nilpotent elements. For instance the reduction

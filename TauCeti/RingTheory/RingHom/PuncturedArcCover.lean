@@ -40,7 +40,7 @@ arc-cover.
   becomes an arc-cover after the boundary factors `A ⧸ I` and `A[1/gⱼ]` are adjoined.
 * `RingHom.IsArcCover.isPuncturedArcCover`: an arc-cover is an arc_I-cover for every `I`.
 * `RingHom.IsPuncturedArcCover.id`, `RingHom.IsPuncturedArcCover.comp`,
-  `RingHom.IsPuncturedArcCover.of_comp`, `RingHom.IsPuncturedArcCover.tensorProduct`: identities,
+  `RingHom.IsPuncturedArcCover.of_comp`, `RingHom.IsPuncturedArcCover.baseChange`: identities,
   composition, cancellation and base change.
 * `RingHom.isPuncturedArcCover_congr_radical`: the notion depends only on the radical of `I`.
 * `RingHom.isPuncturedArcCover_bot`, `RingHom.isPuncturedArcCover_top`: for the zero ideal and for
@@ -139,12 +139,12 @@ theorem of_comp {f : A →+* B} {g : B →+* C} {I : Ideal A}
 /-- **Arc_I-covers are stable under base change.** If `A →+* B` is an arc_I-cover, then
 `C →+* C ⊗[A] B` is a punctured arc-cover for the extended ideal `I C`, for every `A`-algebra
 `C`. -/
-theorem tensorProduct [Algebra A B] [Algebra A C] {I : Ideal A}
+theorem baseChange [Algebra A B] [Algebra A C] {I : Ideal A}
     (h : (algebraMap A B).IsPuncturedArcCover I) :
     (algebraMap C (C ⊗[A] B)).IsPuncturedArcCover (I.map (algebraMap A C)) := by
   intro V _ _ _ _ φ h0 h1
   rw [Ideal.map_map] at h0 h1
-  exact (h V _ h0 h1).tensorProduct
+  exact (h V _ h0 h1).baseChange
 
 /-- If some homomorphism from `A` to a valuation domain of rank at most one is a test for `I`,
 then an arc_I-cover does not carry `I` to the unit ideal. In particular, if `A` is itself a
