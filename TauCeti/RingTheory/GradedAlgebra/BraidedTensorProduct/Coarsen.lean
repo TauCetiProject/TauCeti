@@ -16,14 +16,14 @@ their braided tensor product for `χ'`, where both algebras are graded by `H` th
 graded homomorphism to the first, such as a braided coproduct, gives one to the second. The
 isomorphism is defined for two homomorphisms `φ` and `ψ`, one for each factor.
 
-The construction of `coarsen` follows that of
+The construction of `coarsenAlgEquiv` follows that of
 `TauCeti.BraidedTensorProduct.equivGradedTensorProduct`, the comparison with Mathlib's graded tensor
 product: the identity of the underlying tensor product is multiplicative because it agrees with the
 homomorphism given by the universal property of the braided tensor product.
 
 ## Main definitions
 
-* `TauCeti.BraidedTensorProduct.coarsen`: the comparison isomorphism `a ⊗ b ↦ a ⊗ b`.
+* `TauCeti.BraidedTensorProduct.coarsenAlgEquiv`: the comparison isomorphism `a ⊗ b ↦ a ⊗ b`.
 * `TauCeti.BraidedTensorProduct.coarsenHom`: a graded homomorphism to a braided tensor product,
   regraded through `φ`.
 -/
@@ -46,7 +46,7 @@ variable {R G₁ G₂ H₁ H₂ A B : Type*} [CommSemiring R] [AddMonoid G₁] [
 include hχ in
 /-- The linear isomorphism `a ⊗ b ↦ a ⊗ b` respects multiplication, as it is given by the universal
 property of the braided tensor product. The proof follows that of `equivGradedTensorProduct`. -/
-private theorem coarsen_mul (x y : BraidedTensorProduct R 𝒜 ℬ χ) :
+private theorem coarsenAlgEquiv_mul (x y : BraidedTensorProduct R 𝒜 ℬ χ) :
     ((ofLinearEquiv 𝒜 ℬ χ).symm.trans
         (ofLinearEquiv (coarsenGrading 𝒜 φ) (coarsenGrading ℬ ψ) χ')) (x * y) =
       ((ofLinearEquiv 𝒜 ℬ χ).symm.trans
@@ -73,35 +73,35 @@ private theorem coarsen_mul (x y : BraidedTensorProduct R 𝒜 ℬ χ) :
 /-- The isomorphism `a ⊗ b ↦ a ⊗ b` from the braided tensor product for the pullback of a
 bicharacter along `φ` and `ψ` to the braided tensor product of the algebras regraded through `φ`
 and `ψ`. -/
-def coarsen : BraidedTensorProduct R 𝒜 ℬ χ ≃ₐ[R]
+def coarsenAlgEquiv : BraidedTensorProduct R 𝒜 ℬ χ ≃ₐ[R]
     BraidedTensorProduct R (coarsenGrading 𝒜 φ) (coarsenGrading ℬ ψ) χ' :=
   AlgEquiv.ofLinearEquiv ((ofLinearEquiv 𝒜 ℬ χ).symm.trans (ofLinearEquiv _ _ χ'))
-    (coarsen_mul 𝒜 ℬ hχ)
+    (coarsenAlgEquiv_mul 𝒜 ℬ hχ)
 
 /-- The comparison isomorphism is the identity on the underlying tensor product. -/
 @[simp]
-theorem toTensorProduct_coarsen (x : BraidedTensorProduct R 𝒜 ℬ χ) :
-    (coarsen 𝒜 ℬ hχ x).toTensorProduct = x.toTensorProduct := by
-  simp [coarsen]
+theorem toTensorProduct_coarsenAlgEquiv (x : BraidedTensorProduct R 𝒜 ℬ χ) :
+    (coarsenAlgEquiv 𝒜 ℬ hχ x).toTensorProduct = x.toTensorProduct := by
+  simp [coarsenAlgEquiv]
 
 /-- The inverse of the comparison isomorphism is the identity on the underlying tensor product. -/
 @[simp]
-theorem toTensorProduct_coarsen_symm
+theorem toTensorProduct_coarsenAlgEquiv_symm
     (x : BraidedTensorProduct R (coarsenGrading 𝒜 φ) (coarsenGrading ℬ ψ) χ') :
-    ((coarsen 𝒜 ℬ hχ).symm x).toTensorProduct = x.toTensorProduct := by
-  rw [← toTensorProduct_coarsen 𝒜 ℬ hχ, AlgEquiv.apply_symm_apply]
+    ((coarsenAlgEquiv 𝒜 ℬ hχ).symm x).toTensorProduct = x.toTensorProduct := by
+  rw [← toTensorProduct_coarsenAlgEquiv 𝒜 ℬ hχ, AlgEquiv.apply_symm_apply]
 
 @[simp]
-theorem coarsen_tmul (a : A) (b : B) : coarsen 𝒜 ℬ hχ (tmul 𝒜 ℬ χ a b) =
+theorem coarsenAlgEquiv_tmul (a : A) (b : B) : coarsenAlgEquiv 𝒜 ℬ hχ (tmul 𝒜 ℬ χ a b) =
     tmul (coarsenGrading 𝒜 φ) (coarsenGrading ℬ ψ) χ' a b := by
   apply ext
   simp
 
 @[simp]
-theorem coarsen_symm_tmul (a : A) (b : B) :
-    (coarsen 𝒜 ℬ hχ).symm (tmul (coarsenGrading 𝒜 φ) (coarsenGrading ℬ ψ) χ' a b) =
+theorem coarsenAlgEquiv_symm_tmul (a : A) (b : B) :
+    (coarsenAlgEquiv 𝒜 ℬ hχ).symm (tmul (coarsenGrading 𝒜 φ) (coarsenGrading ℬ ψ) χ' a b) =
       tmul 𝒜 ℬ χ a b := by
-  rw [AlgEquiv.symm_apply_eq, coarsen_tmul]
+  rw [AlgEquiv.symm_apply_eq, coarsenAlgEquiv_tmul]
 
 end Coarsen
 
@@ -115,11 +115,11 @@ variable {R G H A B : Type*} [CommSemiring R] [AddMonoid G] [AddMonoid H]
 
 /-- The comparison isomorphism carries total degree `g` to total degree `φ g`. The grading monoids
 need not be commutative. -/
-theorem coarsen_mem_grading {g : G} {x : BraidedTensorProduct R 𝒜 ℬ χ}
+theorem coarsenAlgEquiv_mem_grading {g : G} {x : BraidedTensorProduct R 𝒜 ℬ χ}
     (hx : x ∈ grading 𝒜 ℬ χ g) :
-    coarsen 𝒜 ℬ hχ x ∈ grading (coarsenGrading 𝒜 φ) (coarsenGrading ℬ φ) χ' (φ g) := by
+    coarsenAlgEquiv 𝒜 ℬ hχ x ∈ grading (coarsenGrading 𝒜 φ) (coarsenGrading ℬ φ) χ' (φ g) := by
   refine grading_induction hx (fun i j hij a ha b hb ↦ ?_) (by simp) fun y z hy hz ↦ ?_
-  · rw [coarsen_tmul, ← hij, map_add]
+  · rw [coarsenAlgEquiv_tmul, ← hij, map_add]
     exact tmul_mem_grading _ _ χ' (mem_coarsenGrading_of_mem φ ha) (mem_coarsenGrading_of_mem φ hb)
   · simpa only [map_add] using Submodule.add_mem _ hy hz
 
@@ -138,17 +138,17 @@ variable {R G H A B C : Type*} [CommSemiring R] [AddCommMonoid G] [AddCommMonoid
 /-- A graded homomorphism to a braided tensor product, regraded through `φ`. -/
 def coarsenHom (Δ : 𝒞 →ₐᵍ[R] grading 𝒜 ℬ χ) :
     coarsenGrading 𝒞 φ →ₐᵍ[R] grading (coarsenGrading 𝒜 φ) (coarsenGrading ℬ φ) χ' where
-  toAlgHom := (coarsen 𝒜 ℬ hχ).toAlgHom.comp Δ.toAlgHom
+  toAlgHom := (coarsenAlgEquiv 𝒜 ℬ hχ).toAlgHom.comp Δ.toAlgHom
   map_mem {k x} hx := by
     rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.comp_apply]
     refine coarsenGrading_induction hx (fun i hi y hy ↦ ?_) (by simp) fun y z hy hz ↦ ?_
     · rw [← hi]
-      exact coarsen_mem_grading 𝒜 ℬ hχ (Δ.map_mem hy)
+      exact coarsenAlgEquiv_mem_grading 𝒜 ℬ hχ (Δ.map_mem hy)
     · simpa only [map_add] using Submodule.add_mem _ hy hz
 
 @[simp]
 theorem coarsenHom_apply (Δ : 𝒞 →ₐᵍ[R] grading 𝒜 ℬ χ) (c : C) :
-    coarsenHom hχ Δ c = coarsen 𝒜 ℬ hχ (Δ c) :=
+    coarsenHom hχ Δ c = coarsenAlgEquiv 𝒜 ℬ hχ (Δ c) :=
   (rfl)
 
 end Hom
