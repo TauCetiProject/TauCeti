@@ -73,11 +73,9 @@ theorem comp_conjAbsoluteGaloisGroup (hρ : ρ.IsAttached P j)
   · rw [FrobeniusDatum.place_map, ← RingOfIntegers.mapRingEquiv_symm,
       ← HeightOneSpectrum.equivOfRingEquiv_symm,
       Equiv.apply_symm_apply]
-  · rw [FrobeniusDatum.frob_map, conjAbsoluteGaloisGroup,
-      ← RingEquiv.algAutCongrContinuousMulEquiv_symm τ σ hσ]
+  · rw [FrobeniusDatum.frob_map, ← conjAbsoluteGaloisGroup_symm]
     exact c.apply_symm_apply _
-  · rw [FrobeniusDatum.frob_map, ← hx, Function.comp_apply, conjAbsoluteGaloisGroup,
-      ← RingEquiv.algAutCongrContinuousMulEquiv_symm τ σ hσ]
+  · rw [FrobeniusDatum.frob_map, ← hx, Function.comp_apply, ← conjAbsoluteGaloisGroup_symm]
     exact (c.symm_apply_apply _).symm
 
 end TauCeti.ContinuousRep.IsAttached

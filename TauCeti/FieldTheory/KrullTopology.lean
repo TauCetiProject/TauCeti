@@ -63,7 +63,8 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   `RingEquiv.topologicalAbelianizationCongr_algAutCongrContinuousMulEquiv_mk` for its action on
   classes in the topological abelianization.
 * `TauCeti.GaloisRep.conjAbsoluteGaloisGroup`: that conjugation for a ring automorphism of
-  `AlgebraicClosure F` preserving `F`, as an automorphism of `Field.absoluteGaloisGroup F`.
+  `AlgebraicClosure F` preserving `F`, as an automorphism of `Field.absoluteGaloisGroup F`, with
+  inverse `TauCeti.GaloisRep.conjAbsoluteGaloisGroup_symm`.
 * `AlgEquiv.eq_of_eq_on_basis`: a `K`-algebra automorphism of `E` fixing `algebraMap F E (b i)`
   for every vector of a `K`-basis `b` of `F` fixes `algebraMap F E` pointwise.
 * `AlgEquiv.eventually_fix_algebraMap_of_finite`: for a finite-dimensional extension `F/K` inside
@@ -289,6 +290,16 @@ theorem RingEquiv.algAutCongrContinuousMulEquiv_symm {K' L' : Type*} [Field K'] 
     (algAutCongrContinuousMulEquiv e eL heL).symm =
       algAutCongrContinuousMulEquiv e.symm eL.symm (symm_apply_algebraMap_of_compat heL) :=
   ContinuousMulEquiv.ext fun g ↦ DFunLike.congr_fun (algAutCongr_symm e eL heL) g
+
+/-- The inverse of the conjugation by `σ` on `G_F` is the conjugation by `σ⁻¹`. -/
+@[simp]
+theorem TauCeti.GaloisRep.conjAbsoluteGaloisGroup_symm {F : Type*} [Field F]
+    (τ : F ≃+* F) (σ : AlgebraicClosure F ≃+* AlgebraicClosure F)
+    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x)) :
+    (TauCeti.GaloisRep.conjAbsoluteGaloisGroup τ σ hσ).symm =
+      TauCeti.GaloisRep.conjAbsoluteGaloisGroup τ.symm σ.symm
+        (RingEquiv.symm_apply_algebraMap_of_compat hσ) :=
+  RingEquiv.algAutCongrContinuousMulEquiv_symm τ σ hσ
 
 /-- The automorphism of `TopologicalAbelianization Gal(L/K)` induced by
 `RingEquiv.algAutCongrContinuousMulEquiv` sends the class of `g` to the class of
