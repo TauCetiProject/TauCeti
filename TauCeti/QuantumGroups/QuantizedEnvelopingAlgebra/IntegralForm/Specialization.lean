@@ -37,6 +37,7 @@ before they are specialized.
 * `specializedDividedE_mul_specializedDividedE`, `specializedDividedF_mul_specializedDividedF`:
   `Eᵢ^(a) Eᵢ^(b) = [a + b choose a]ᵢ Eᵢ^(a+b)` in `U_R`, and the same for `Fᵢ`, where the
   coefficient is the image in `R` of the Gaussian binomial in `vᵢ = v^(dᵢ)`.
+* `specializedToralBinomial_add_one`: the Pascal recurrence for the toral binomials in `U_R`.
 
 ## References
 
@@ -160,6 +161,26 @@ theorem specializedK_add (y z : Y) :
 @[simp] theorem specializedDividedF_zero (i : ι) : specializedDividedF D R i 0 = 1 := by
   rw [specializedDividedF_def, Algebra.TensorProduct.one_def]
   exact congrArg _ (Subtype.ext (quantumDividedPower_zero _ _))
+
+/-- `[K_y; c + 1 choose t + 1] = v^(t+1) [K_y; c choose t + 1] + v^(t-c) K_y⁻¹ [K_y; c choose t]` in
+the specialized integral form. -/
+theorem specializedToralBinomial_add_one (y : Y) (c : ℤ) (t : ℕ) :
+    specializedToralBinomial D R y (c + 1) (t + 1) =
+      algebraMap ℤ[T;T⁻¹] R (T ((t : ℤ) + 1)) • specializedToralBinomial D R y c (t + 1) +
+        algebraMap ℤ[T;T⁻¹] R (T ((t : ℤ) - c)) •
+          (specializedK D R (-y) * specializedToralBinomial D R y c t) := by
+  have ht := zpow_sub_zpow_neg_ne_zero
+    (isGenericQuantumParameter_laurentParameter (FractionRing ℤ[T;T⁻¹])) t
+  have h : (⟨_, toralBinomial_mem_integralForm y (c + 1) (t + 1)⟩ :
+      integralForm D (FractionRing ℤ[T;T⁻¹])) =
+      T (R := ℤ) ((t : ℤ) + 1) • ⟨_, toralBinomial_mem_integralForm y c (t + 1)⟩ +
+        T (R := ℤ) ((t : ℤ) - c) • (⟨_, k_mem_integralForm (-y)⟩ *
+          ⟨_, toralBinomial_mem_integralForm y c t⟩) := by
+    refine Subtype.ext ((toralBinomial_add_one D _ ht y c).trans ?_)
+    simp only [Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_mul,
+      ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
+  simp only [specializedToralBinomial_def, specializedK_def, h, Algebra.TensorProduct.tmul_mul_tmul,
+    one_mul, TensorProduct.tmul_add, TensorProduct.tmul_smul, algebraMap_smul]
 
 variable {D R}
 
