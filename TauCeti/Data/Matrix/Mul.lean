@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Mul
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Matrix.Basic
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # Matrix products: positivity of powers, nonvanishing of factors and opposite rings
@@ -387,13 +388,8 @@ theorem eq_iff_eq_of_mul_units_eq_units_mul {R l m : Type*} [Semiring R] [Fintyp
     [DecidableEq l] [DecidableEq m]
     {A A' B B' : Matrix l m R} (U : (Matrix l l R)ˣ) (V : (Matrix m m R)ˣ)
     (hA : A' * V.val = U.val * A) (hB : B' * V.val = U.val * B) : A' = B' ↔ A = B := by
-  constructor
-  · intro h
-    have h' : U.val * A = U.val * B := by rw [← hA, ← hB, h]
-    simpa [← Matrix.mul_assoc] using congrArg (U.inv * ·) h'
-  · intro h
-    have h' : A' * V.val = B' * V.val := by rw [hA, hB, h]
-    simpa [Matrix.mul_assoc] using congrArg (· * V.inv) h'
+  rw [← (mul_left_injective_of_inv V.val V.inv V.val_inv).eq_iff, hA, hB]
+  exact (mul_right_injective_of_inv U.inv U.val U.inv_val).eq_iff
 
 /-- Changing rows and columns by invertible matrices preserves one-sided inverses: if `A * B = 1`,
 then `U * A * V'` has the right inverse `V * B * U'`, where `V' * V = 1` and `U * U' = 1`. -/

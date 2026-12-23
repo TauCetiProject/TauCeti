@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
-import TauCeti.Data.Matrix.Block.Kronecker
+import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
 
 /-!
 # The hexagon equations as matrix identities
@@ -90,32 +90,17 @@ theorem hexagonForwardAt_iff_mul (a b c : ι) :
     X.HexagonForwardAt a b c ↔ ∀ d,
       P.F a b c d * X.braidTensorRight a b c d * P.F b c a d =
         X.braidWhiskerRight a b c d * P.F b a c d * X.braidWhiskerLeft b a c d := by
-  have key (d e g : ι) (i : Fin (N.N a b e)) (j : Fin (N.N e c d)) (n : Fin (N.N c a g))
-      (o : Fin (N.N b g d)) :
-      ((P.F a b c d * X.braidTensorRight a b c d * P.F b c a d) ⟨e, i, j⟩ ⟨g, n, o⟩ =
-        ∑ f : ι, ∑ k : Fin (N.N b c f), ∑ l : Fin (N.N a f d), ∑ m : Fin (N.N f a d),
-          P.F a b c d ⟨e, i, j⟩ ⟨f, k, l⟩ * X.R a f d l m * P.F b c a d ⟨f, k, m⟩ ⟨g, n, o⟩) ∧
-      ((X.braidWhiskerRight a b c d * P.F b a c d * X.braidWhiskerLeft b a c d) ⟨e, i, j⟩
-          ⟨g, n, o⟩ =
-        ∑ p : Fin (N.N b a e), ∑ q : Fin (N.N a c g),
-          X.R a b e i p * P.F b a c d ⟨e, p, j⟩ ⟨g, q, o⟩ * X.R a c g q n) := by
-    constructor
-    · rw [Matrix.mul_apply, Fintype.sum_sigma]
-      refine Fintype.sum_congr _ _ fun f ↦ ?_
-      rw [Fintype.sum_prod_type]
-      refine Fintype.sum_congr _ _ fun k ↦ ?_
-      rw [Finset.sum_comm]
-      refine Fintype.sum_congr _ _ fun m ↦ ?_
-      rw [braidTensorRight, mul_blockDiagonal'_one_kronecker_apply, Finset.sum_mul]
-    · rw [braidWhiskerLeft, mul_blockDiagonal'_kronecker_one_apply, Finset.sum_comm]
-      refine Fintype.sum_congr _ _ fun q ↦ ?_
-      rw [braidWhiskerRight, blockDiagonal'_kronecker_one_mul_apply, Finset.sum_mul]
   rw [hexagonForwardAt_iff]
   refine ⟨fun h d ↦ ?_, fun h d e g i j n o ↦ ?_⟩
   · ext ⟨e, i, j⟩ ⟨g, n, o⟩
-    rw [(key ..).1, (key ..).2]
+    rw [braidTensorRight, braidWhiskerRight, braidWhiskerLeft,
+      mul_blockDiagonal'_one_kronecker_mul_apply,
+      blockDiagonal'_kronecker_one_mul_mul_blockDiagonal'_kronecker_one_apply]
     exact h d e g i j n o
-  · rw [← (key ..).1, ← (key ..).2, h d]
+  · have h' := congr_fun₂ (h d) ⟨e, i, j⟩ ⟨g, n, o⟩
+    rwa [braidTensorRight, braidWhiskerRight, braidWhiskerLeft,
+      mul_blockDiagonal'_one_kronecker_mul_apply,
+      blockDiagonal'_kronecker_one_mul_mul_blockDiagonal'_kronecker_one_apply] at h'
 
 /-- **The reverse hexagon as a matrix identity.** The left side braids `a ⊗ b` past `c` between two
 inverse F-matrices, and the right side braids `b` past `c` and then `a` past `c`. -/
@@ -123,32 +108,16 @@ theorem hexagonReverseAt_iff_mul (a b c : ι) :
     X.HexagonReverseAt a b c ↔ ∀ d,
       P.Finv a b c d * X.braidTensorLeft a b c d * P.Finv c a b d =
         X.braidWhiskerLeft a b c d * P.Finv a c b d * X.braidWhiskerRight a c b d := by
-  have key (d f g : ι) (k : Fin (N.N b c f)) (l : Fin (N.N a f d)) (n : Fin (N.N c a g))
-      (o : Fin (N.N g b d)) :
-      ((P.Finv a b c d * X.braidTensorLeft a b c d * P.Finv c a b d) ⟨f, k, l⟩ ⟨g, n, o⟩ =
-        ∑ e : ι, ∑ i : Fin (N.N a b e), ∑ j : Fin (N.N e c d), ∑ m : Fin (N.N c e d),
-          P.Finv a b c d ⟨f, k, l⟩ ⟨e, i, j⟩ * X.R e c d j m *
-            P.Finv c a b d ⟨e, i, m⟩ ⟨g, n, o⟩) ∧
-      ((X.braidWhiskerLeft a b c d * P.Finv a c b d * X.braidWhiskerRight a c b d) ⟨f, k, l⟩
-          ⟨g, n, o⟩ =
-        ∑ p : Fin (N.N c b f), ∑ q : Fin (N.N a c g),
-          X.R b c f k p * P.Finv a c b d ⟨f, p, l⟩ ⟨g, q, o⟩ * X.R a c g q n) := by
-    constructor
-    · rw [Matrix.mul_apply, Fintype.sum_sigma]
-      refine Fintype.sum_congr _ _ fun e ↦ ?_
-      rw [Fintype.sum_prod_type]
-      refine Fintype.sum_congr _ _ fun i ↦ ?_
-      rw [Finset.sum_comm]
-      refine Fintype.sum_congr _ _ fun m ↦ ?_
-      rw [braidTensorLeft, mul_blockDiagonal'_one_kronecker_apply, Finset.sum_mul]
-    · rw [braidWhiskerRight, mul_blockDiagonal'_kronecker_one_apply, Finset.sum_comm]
-      refine Fintype.sum_congr _ _ fun q ↦ ?_
-      rw [braidWhiskerLeft, blockDiagonal'_kronecker_one_mul_apply, Finset.sum_mul]
   rw [hexagonReverseAt_iff]
   refine ⟨fun h d ↦ ?_, fun h d f g k l n o ↦ ?_⟩
   · ext ⟨f, k, l⟩ ⟨g, n, o⟩
-    rw [(key ..).1, (key ..).2]
+    rw [braidTensorLeft, braidWhiskerLeft, braidWhiskerRight,
+      mul_blockDiagonal'_one_kronecker_mul_apply,
+      blockDiagonal'_kronecker_one_mul_mul_blockDiagonal'_kronecker_one_apply]
     exact h d f g k l n o
-  · rw [← (key ..).1, ← (key ..).2, h d]
+  · have h' := congr_fun₂ (h d) ⟨f, k, l⟩ ⟨g, n, o⟩
+    rwa [braidTensorLeft, braidWhiskerLeft, braidWhiskerRight,
+      mul_blockDiagonal'_one_kronecker_mul_apply,
+      blockDiagonal'_kronecker_one_mul_mul_blockDiagonal'_kronecker_one_apply] at h'
 
 end TauCeti.PreRSymbols
