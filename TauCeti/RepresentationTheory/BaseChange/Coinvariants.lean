@@ -9,7 +9,6 @@ public import Mathlib.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Rep.CoefficientChange
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.RepresentationTheory.Coinvariants
 
 /-!
 # Coinvariants commute with scalar extension
