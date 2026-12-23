@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.ExactPairing
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Functoriality
 
 import Mathlib.LinearAlgebra.TensorProduct.Projective
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.LinearAlgebra.Coevaluation
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -95,8 +96,7 @@ variable {k A B : Type*} [CommSemiring k] [Semiring A] [Bialgebra k A] [Semiring
 theorem contractionEquiv_one_iff (θ : B ⊗[k] A) :
     contractionEquiv θ 1 = 1 ↔ Bialgebra.TensorProduct.projectLeft (R := k) θ = 1 := by
   have h : contractionEquiv θ 1 = Bialgebra.TensorProduct.projectLeft (R := k) θ := by
-    have h1 : (1 : ConvolutionDual k A).ofConv = Coalgebra.counit := LinearMap.ext fun a ↦ by simp
-    rw [contractionEquiv_apply, h1, LinearMap.tensorComponent_def]
+    rw [contractionEquiv_apply, LinearMap.ofConv_one_eq_counit, LinearMap.tensorComponent_def]
     exact (LinearMap.congr_fun Bialgebra.TensorProduct.projectLeft_toLinearMap θ).symm
   rw [h]
 

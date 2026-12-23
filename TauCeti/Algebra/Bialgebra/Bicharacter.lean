@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.TensorProduct
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Bicharacters of bialgebras
@@ -87,12 +88,8 @@ theorem IsBicharacter.comm {θ : B ⊗[k] A} (h : IsBicharacter θ) :
   comul_right := by
     rw [← Algebra.TensorProduct.comm_comp_map_apply, h.comul_left, map_mul,
       Algebra.TensorProduct.comm_comp_map_apply, Algebra.TensorProduct.comm_comp_map_apply]
-  counit_left := by
-    simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom, h.counit_right]
-      using AlgHom.congr_fun (Bialgebra.TensorProduct.projectRight_comp_comm (R := k)) θ
-  counit_right := by
-    simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom, h.counit_left]
-      using AlgHom.congr_fun (Bialgebra.TensorProduct.projectLeft_comp_comm (R := k)) θ
+  counit_left := by rw [Bialgebra.TensorProduct.projectRight_comm_apply, h.counit_right]
+  counit_right := by rw [Bialgebra.TensorProduct.projectLeft_comm_apply, h.counit_left]
 
 /-- A tensor is a bicharacter if and only if the tensor with exchanged factors is one. -/
 @[simp]
@@ -110,35 +107,31 @@ theorem IsBicharacter.map {θ : B ⊗[k] A} (h : IsBicharacter θ) (f : B →ₐ
     IsBicharacter (Algebra.TensorProduct.map (f : B →ₐ[k] B') (g : A →ₐ[k] A') θ) where
   comul_left := by
     -- `f ⊗ f` commutes with the comultiplication and with both inclusions of the factors.
-    have hcomp {F : B →ₐ[k] B'} {G : A →ₐ[k] A'} {u : B →ₐ[k] B ⊗[k] B}
-        {u' : B' →ₐ[k] B' ⊗[k] B'} (hu : (Algebra.TensorProduct.map F F).comp u = u'.comp F)
-        (z : B ⊗[k] A) :
-        Algebra.TensorProduct.map u' (AlgHom.id k A') (Algebra.TensorProduct.map F G z) =
-          Algebra.TensorProduct.map (Algebra.TensorProduct.map F F) G
-            (Algebra.TensorProduct.map u (AlgHom.id k A) z) := by
-      simp only [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, hu, AlgHom.id_comp,
-        AlgHom.comp_id]
-    rw [hcomp (BialgHom.map_comp_comulAlgHom f), h.comul_left, map_mul,
-      ← hcomp (Algebra.TensorProduct.map_comp_includeLeft _ _),
-      ← hcomp (Algebra.TensorProduct.map_comp_includeRight _ _)]
+    have hΔ := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_left
+      (g : A →ₐ[k] A') (BialgHom.map_comp_comulAlgHom f)) θ
+    have hl := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_left
+      (g : A →ₐ[k] A') (Algebra.TensorProduct.map_comp_includeLeft
+        (f : B →ₐ[k] B') (f : B →ₐ[k] B'))) θ
+    have hr := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_left
+      (g : A →ₐ[k] A') (Algebra.TensorProduct.map_comp_includeRight
+        (f : B →ₐ[k] B') (f : B →ₐ[k] B'))) θ
+    simp only [AlgHom.comp_apply] at hΔ hl hr
+    rw [hΔ, h.comul_left, map_mul, hl, hr]
   comul_right := by
     -- `g ⊗ g` commutes with the comultiplication and with both inclusions of the factors.
-    have hcomp {F : B →ₐ[k] B'} {G : A →ₐ[k] A'} {u : A →ₐ[k] A ⊗[k] A}
-        {u' : A' →ₐ[k] A' ⊗[k] A'} (hu : (Algebra.TensorProduct.map G G).comp u = u'.comp G)
-        (z : B ⊗[k] A) :
-        Algebra.TensorProduct.map (AlgHom.id k B') u' (Algebra.TensorProduct.map F G z) =
-          Algebra.TensorProduct.map F (Algebra.TensorProduct.map G G)
-            (Algebra.TensorProduct.map (AlgHom.id k B) u z) := by
-      simp only [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, hu, AlgHom.id_comp,
-        AlgHom.comp_id]
-    rw [hcomp (BialgHom.map_comp_comulAlgHom g), h.comul_right, map_mul,
-      ← hcomp (Algebra.TensorProduct.map_comp_includeLeft _ _),
-      ← hcomp (Algebra.TensorProduct.map_comp_includeRight _ _)]
+    have hΔ := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_right
+      (f : B →ₐ[k] B') (BialgHom.map_comp_comulAlgHom g)) θ
+    have hl := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_right
+      (f : B →ₐ[k] B') (Algebra.TensorProduct.map_comp_includeLeft
+        (g : A →ₐ[k] A') (g : A →ₐ[k] A'))) θ
+    have hr := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_right
+      (f : B →ₐ[k] B') (Algebra.TensorProduct.map_comp_includeRight
+        (g : A →ₐ[k] A') (g : A →ₐ[k] A'))) θ
+    simp only [AlgHom.comp_apply] at hΔ hl hr
+    rw [hΔ, h.comul_right, map_mul, hl, hr]
   counit_left := by
-    simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, h.counit_left, map_one] using
-      AlgHom.congr_fun (Bialgebra.TensorProduct.projectRight_comp_map f (g : A →ₐ[k] A')) θ
+    rw [Bialgebra.TensorProduct.projectRight_map_apply, h.counit_left, map_one]
   counit_right := by
-    simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, h.counit_right, map_one] using
-      AlgHom.congr_fun (Bialgebra.TensorProduct.projectLeft_comp_map (f : B →ₐ[k] B') g) θ
+    rw [Bialgebra.TensorProduct.projectLeft_map_apply, h.counit_right, map_one]
 
 end TauCeti

@@ -60,27 +60,38 @@ theorem exists_exactPairing_coevaluation_eq_iff (θ : M ⊗[R] N) :
         (LinearMap.congr_fun (dualTensorHom_comm_lTensor_coevaluation M (Y := N)) m)
     · have h := congrArg (fun f ↦ (λ_ N).hom.hom (f.hom (n ⊗ₜ[R] (1 : R))))
         (ExactPairing.coevaluation_evaluation M N)
-      simp only [hom_comp, LinearMap.comp_apply, Iso.inv_hom_id_apply,
-        MonoidalCategory.rightUnitor_hom_apply, one_smul] at h
+      simp only [hom_comp, LinearMap.comp_apply, MonoidalCategory.whiskerLeft_apply,
+        hom_whiskerRight, hom_inv_associator, hom_hom_leftUnitor, hom_inv_leftUnitor,
+        MonoidalCategory.rightUnitor_hom_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.apply_symm_apply, one_smul] at h
       exact h
   · rintro ⟨e, h₁, h₂⟩
+    -- The two triangle identities as equations of linear maps.
+    have hN : (e.rTensor N ∘ₗ (TensorProduct.assoc R N M N).symm.toLinearMap) ∘ₗ
+        (LinearMap.toSpanSingleton R (M ⊗[R] N) θ).lTensor N =
+          (TensorProduct.lid R N).symm.toLinearMap ∘ₗ (TensorProduct.rid R N).toLinearMap := by
+      refine TensorProduct.ext' fun n r ↦ (TensorProduct.lid R N).injective ?_
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.lTensor_tmul,
+        LinearMap.toSpanSingleton_apply, TensorProduct.rid_tmul, TensorProduct.tmul_smul, map_smul,
+        h₂, LinearEquiv.apply_symm_apply]
+    have hM : (e.lTensor M ∘ₗ (TensorProduct.assoc R M N M).toLinearMap) ∘ₗ
+        (LinearMap.toSpanSingleton R (M ⊗[R] N) θ).rTensor M =
+          (TensorProduct.rid R M).symm.toLinearMap ∘ₗ (TensorProduct.lid R M).toLinearMap := by
+      refine TensorProduct.ext' fun r m ↦ (TensorProduct.rid R M).injective ?_
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.rTensor_tmul,
+        LinearMap.toSpanSingleton_apply, TensorProduct.lid_tmul, ← TensorProduct.smul_tmul',
+        map_smul, h₁, LinearEquiv.apply_symm_apply]
     refine ⟨{
       coevaluation' := ofHom (LinearMap.toSpanSingleton R (M ⊗[R] N) θ)
       evaluation' := ofHom e
-      coevaluation_evaluation' := ?_
-      evaluation_coevaluation' := ?_ }, LinearMap.toSpanSingleton_apply_one R _ θ⟩
-    · refine hom_ext (TensorProduct.ext' fun n r ↦ (TensorProduct.lid R N).injective ?_)
-      -- The composites in `ModuleCat R` are the corresponding linear maps by definition.
-      change TensorProduct.lid R N (e.rTensor N ((TensorProduct.assoc R N M N).symm
-        (n ⊗ₜ[R] (r • θ)))) = TensorProduct.lid R N ((TensorProduct.lid R N).symm (r • n))
-      rw [TensorProduct.tmul_smul, map_smul, map_smul, map_smul, h₂,
-        LinearEquiv.apply_symm_apply]
-    · refine hom_ext (TensorProduct.ext' fun r m ↦ (TensorProduct.rid R M).injective ?_)
-      -- The composites in `ModuleCat R` are the corresponding linear maps by definition.
-      change TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M
-        ((r • θ) ⊗ₜ[R] m))) = TensorProduct.rid R M ((TensorProduct.rid R M).symm (r • m))
-      rw [← TensorProduct.smul_tmul', map_smul, map_smul, map_smul, h₁,
-        LinearEquiv.apply_symm_apply]
+      coevaluation_evaluation' := hom_ext ?_
+      evaluation_coevaluation' := hom_ext ?_ }, LinearMap.toSpanSingleton_apply_one R _ θ⟩
+    · simp only [hom_comp, hom_whiskerLeft, hom_whiskerRight, hom_inv_associator, hom_ofHom,
+        hom_hom_rightUnitor, hom_inv_leftUnitor]
+      exact hN
+    · simp only [hom_comp, hom_whiskerLeft, hom_whiskerRight, hom_hom_associator, hom_ofHom,
+        hom_hom_leftUnitor, hom_inv_rightUnitor]
+      exact hM
 
 /-- **The unit of a duality of modules is detected by contraction.** For a projective module `N`,
 a tensor `θ : M ⊗ N` is the coevaluation of an exact pairing in `ModuleCat R` if and only if

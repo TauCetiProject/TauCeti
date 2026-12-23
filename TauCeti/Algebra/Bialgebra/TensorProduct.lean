@@ -204,6 +204,36 @@ theorem projectRight_comp_map {A B C D : Type*} [Semiring A] [Semiring B] [Semir
       ψ.comp (projectRight (R := R) (H₁ := A) (H₂ := C)).toAlgHom :=
   Algebra.TensorProduct.ext' fun x y ↦ by simp
 
+/-- The left projection of a tensor with exchanged factors is its right projection. -/
+@[simp]
+theorem projectLeft_comm_apply (x : H₁ ⊗[R] H₂) :
+    projectLeft (R := R) (Algebra.TensorProduct.comm R H₁ H₂ x) = projectRight (R := R) x :=
+  AlgHom.congr_fun projectLeft_comp_comm x
+
+/-- The right projection of a tensor with exchanged factors is its left projection. -/
+@[simp]
+theorem projectRight_comm_apply (x : H₁ ⊗[R] H₂) :
+    projectRight (R := R) (Algebra.TensorProduct.comm R H₁ H₂ x) = projectLeft (R := R) x :=
+  AlgHom.congr_fun projectRight_comp_comm x
+
+/-- The left projection is natural, on elements. -/
+@[simp]
+theorem projectLeft_map_apply {A B C D : Type*} [Semiring A] [Semiring B] [Semiring C] [Semiring D]
+    [_root_.Bialgebra R A] [_root_.Bialgebra R B] [_root_.Bialgebra R C] [_root_.Bialgebra R D]
+    (φ : A →ₐ[R] B) (ψ : C →ₐc[R] D) (x : A ⊗[R] C) :
+    projectLeft (R := R) (Algebra.TensorProduct.map φ (ψ : C →ₐ[R] D) x) =
+      φ (projectLeft (R := R) x) :=
+  AlgHom.congr_fun (projectLeft_comp_map φ ψ) x
+
+/-- The right projection is natural, on elements. -/
+@[simp]
+theorem projectRight_map_apply {A B C D : Type*} [Semiring A] [Semiring B] [Semiring C] [Semiring D]
+    [_root_.Bialgebra R A] [_root_.Bialgebra R B] [_root_.Bialgebra R C] [_root_.Bialgebra R D]
+    (φ : A →ₐc[R] B) (ψ : C →ₐ[R] D) (x : A ⊗[R] C) :
+    projectRight (R := R) (Algebra.TensorProduct.map (φ : A →ₐ[R] B) ψ x) =
+      ψ (projectRight (R := R) x) :=
+  AlgHom.congr_fun (projectRight_comp_map φ ψ) x
+
 section MulBialgHom
 
 variable {H : Type*} [CommSemiring H] [_root_.Bialgebra R H]
