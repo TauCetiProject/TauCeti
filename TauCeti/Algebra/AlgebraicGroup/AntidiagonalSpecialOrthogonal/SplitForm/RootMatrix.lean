@@ -33,7 +33,11 @@ differ from those of `SO_l^J` (`TauCeti.AntidiagonalSpecialOrthogonal.shortRootM
 * `TauCeti.AntidiagonalSpecialOrthogonal.SplitFormRootIndex`: a long or a short root index.
 * `TauCeti.AntidiagonalSpecialOrthogonal.splitFormRootMatrix`: the root matrix `x_α(a)`.
 * `TauCeti.AntidiagonalSpecialOrthogonal.splitForm_splitFormRootMatrix_mulVec` and
-  `TauCeti.AntidiagonalSpecialOrthogonal.det_splitFormRootMatrix`: `x_α(a)` lies in `SO(q_l)`.
+  `TauCeti.AntidiagonalSpecialOrthogonal.det_splitFormRootMatrix`: `x_α(a)` lies in
+  `ker(det) ⊆ O(q_l)`, which is `SO(q_l)` for odd `l`. For even `l ≥ 2`, where `SO(q_l)` is the
+  kernel of the Dickson invariant, membership is
+  `splitEvenDickson_splitPointsMulEquiv_eq_zero_of_eq_splitFormRootHom` in
+  `SplitForm/RootSubgroup/Even.lean`.
 * `TauCeti.AntidiagonalSpecialOrthogonal.diagonal_mul_splitFormRootMatrix_mul_diagonal_inv`: the
   action of the torus.
 * `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_splitFormShortRootMatrix` and
@@ -335,7 +339,7 @@ theorem det_splitFormRootMatrix (a : A) : (splitFormRootMatrix α a).det = 1 := 
 
 /-- The entry of `x_α(a)` at `(j', i')` is `-a`, for long and short roots. -/
 @[simp]
-theorem splitFormRootMatrix_apply_rev (a : A) :
+theorem splitFormRootMatrix_apply_rev_rev (a : A) :
     splitFormRootMatrix α a α.j.rev α.i.rev = -a := by
   cases α with
   | long r => simp

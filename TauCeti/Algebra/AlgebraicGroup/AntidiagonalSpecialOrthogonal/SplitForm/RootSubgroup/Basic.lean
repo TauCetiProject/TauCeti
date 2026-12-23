@@ -183,6 +183,9 @@ theorem mapPointsFunctor_splitFormRootSubgroupCoordinateMap_app (A : CommAlgCat.
       splitFormRootSubgroupPoints α R p := by
   rw [splitFormRootSubgroupCoordinateMap, CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app,
     splitFormRootSubgroupPointsMap_app]
+  -- Applying `GrpCat.ofHom (splitFormRootSubgroupPoints α R)` is applying
+  -- `splitFormRootSubgroupPoints α R`; `GrpCat.ofHom_apply` does not fire because the source is
+  -- spelled `pointsFunctor.obj`.
   refine (mapValue_splitFormRootSubgroupPoints α R p.ofConv _).trans ?_
   rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
 
@@ -240,7 +243,7 @@ theorem splitFormRootSubgroupCoordinateMap_surjective :
   refine (map_neg _ _).trans ?_
   refine (congrArg Neg.neg
     (splitFormRootSubgroupCoordinateMap_mkQuotient_genericMatrix α R _ _)).trans ?_
-  rw [splitFormRootMatrix_apply_rev, neg_neg]
+  rw [splitFormRootMatrix_apply_rev_rev, neg_neg]
 
 /-- **The root subgroup** `x_α : 𝔾ₐ → ker(det) ⊆ O(q_l)`, as a morphism of affine group schemes over
 the base ring. For odd `l` its target is `SO(q_l)`. -/
