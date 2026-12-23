@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Derivation.CoefficientIdeal.Basic
 public import TauCeti.RingTheory.Derivation.Order.Basic
 public import Mathlib.RingTheory.Ideal.Colon
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.RingTheory.RegularLocalRing.AssociatedGraded
 
 /-!
@@ -25,19 +26,11 @@ the order of `I` is at most `a` at every point; the hypothesis `a = max-ord(I)` 
 enters only through this bound. Characteristic zero is needed: over `𝔽_p`, `I = (x)` has
 `D(I) = R` while `G_j((x), 1) = (x^j)` and `D((x^p)) = (x^p) ≠ (x^{p - 1})`.
 
-The proof is local in nature. If `x ∈ G_1 = D^{a - 1}(I)` and `δ` is a `k`-derivation, then
-differentiating `x^{n + 1} f ∈ G_{t + n + 1}` for `f ∈ G_t` and inducting on `t` puts
-`(δ x)^{t + 1} x^n f` in `D(G_{t + n + 1})` (Kollár's proof of Proposition 99 (3)). So the ideal
-of elements `r` with `r G_s ≤ D(G_{s + 1})` contains `G_1` and a power of every `δ x`; its
-radical therefore contains `D(G_1) = D^a(I) = R`, so it is the unit ideal.
+No localization, regularity or finiteness hypothesis on `R` is needed for this equality.
 
 Consequently `D^t(G_{s + t}) = G_s`. In particular `D^s(G_s) = R`, so `G_s` again has maximal
 order at most `s`, and `D^{s - 1}(G_s) = D^{a - 1}(I)` for `s ≥ 1`: the ideal whose order-one
-elements are the maximal contact elements is the same for `(G_s, s)` as for `(I, a)`. Also
-`D^{s - 1}(G_s) · D(G_s) ≤ G_s`, which says that `G_s` is *MC-invariant*: by Kollár's
-Proposition 94 this is what makes `G_s` invariant under the coordinate changes `x ↦ x + b` with
-`b` in the maximal contact ideal, the basis of the independence of the weighted resolution
-invariant from the choice of a hypersurface of maximal contact.
+elements are the maximal contact elements is the same for `(G_s, s)` as for `(I, a)`.
 
 Finally, at a prime `p` with regular localization, over a field of characteristic zero and with
 finitely generated projective differentials, if `I` has order exactly `a ≥ 1` at `p` then
@@ -51,15 +44,13 @@ finitely generated projective differentials, if `I` has order exactly `a ≥ 1` 
 * `Ideal.iterate_derivativeIdeal_coefficientFiltration_ideal_self`: `D^s(G_s) = R`.
 * `Ideal.iterate_derivativeIdeal_coefficientFiltration_ideal_sub_one`:
   `D^{s - 1}(G_s) = D^{a - 1}(I)` for `s ≠ 0`.
-* `Ideal.iterate_derivativeIdeal_sub_one_mul_derivativeIdeal_coefficientFiltration_ideal_le`:
-  `D^{s - 1}(G_s) · D(G_s) ≤ G_s`.
 * `Ideal.orderAt_coefficientFiltration_ideal`: at a regular prime where `I` has order `a ≠ 0`,
   `G_s(I, a)` has order `s`.
 
 ## References
 
-* J. Kollár, *Resolution of singularities – Seattle lecture*, arXiv:math/0508332, Proposition 94
-  and Proposition 99 with its proof.
+* J. Kollár, *Resolution of singularities – Seattle lecture*, arXiv:math/0508332, Proposition 99
+  with its proof.
 * M. H. Quek, *Logarithmic resolution via weighted toroidal blow-ups*, Algebr. Geom. 9 (2022),
   Lemma 5.4 (iii)–(v) and (viii).
 * D. Abramovich, M. Temkin and J. Włodarczyk, *Functorial embedded resolution via weighted
@@ -96,9 +87,8 @@ private theorem pow_mul_pow_mul_mem_derivativeIdeal_of_mem {x f : R}
     simp only [smul_eq_mul, nsmul_eq_mul, add_tsub_cancel_right]
     ring
   rw [hexp] at hδ
-  have hunit : IsUnit ((n + 1 : ℕ) : R) := by
-    simpa using (IsUnit.mk0 ((n + 1 : ℕ) : ℚ) (by positivity)).map (algebraMap ℚ R)
-  exact (unit_mul_mem_iff_mem _ hunit).mp ((Submodule.add_mem_iff_right _ h).mp hδ)
+  exact (unit_mul_mem_iff_mem _ (TauCeti.isUnit_natCast_of_ne_zero ℚ n.succ_ne_zero)).mp
+    ((Submodule.add_mem_iff_right _ h).mp hδ)
 
 /-- For `x ∈ G_1(I, a)`, a `k`-derivation `δ` and `f ∈ G_t(I, a)`,
 `(δ x)^{t + 1} x^n f ∈ D(G_{t + n + 1}(I, a))` (Kollár's proof of Proposition 99 (3)). -/
@@ -128,7 +118,9 @@ private theorem coefficientFiltration_ideal_le_derivativeIdeal (ha : a ≠ 0)
     (I.coefficientFiltration k a).ideal s ≤
       ((I.coefficientFiltration k a).ideal (s + 1)).derivativeIdeal k := by
   set F := I.coefficientFiltration k a
-  -- The elements `r` with `r G_s ≤ D(G_{s + 1})`; its radical contains `D(G_1) = D^a(I)`.
+  -- The elements `r` with `r G_s ≤ D(G_{s + 1})`. It contains `G_1 = D^{a - 1}(I)` and, by
+  -- `pow_mul_pow_mul_mem_derivativeIdeal`, a power of `δ x` for every `x ∈ G_1` and every
+  -- `k`-derivation `δ`; so its radical contains `D(G_1) = D^a(I) = R`.
   set Q := (F.ideal (s + 1)).derivativeIdeal k |>.colon (F.ideal s : Set R)
   have hJ : (derivativeIdeal k)^[a - 1] I ≤ F.ideal 1 := (coefficientFiltration_ideal_one ha).ge
   have hQ : (derivativeIdeal k)^[a - 1 + 1] I ≤ Q.radical := by
@@ -180,21 +172,6 @@ theorem iterate_derivativeIdeal_coefficientFiltration_ideal_sub_one (ha : a ≠ 
   have h := iterate_derivativeIdeal_coefficientFiltration_ideal_add ha hI 1 (s - 1)
   rwa [Nat.add_sub_cancel' (Nat.one_le_iff_ne_zero.mpr hs), coefficientFiltration_ideal_one ha]
     at h
-
-/-- **The pieces of the coefficient filtration are MC-invariant.** If `D^a(I) = R` with `a ≠ 0`,
-in a `ℚ`-algebra, then `D^{s - 1}(G_s(I, a)) · D(G_s(I, a)) ≤ G_s(I, a)`. -/
-theorem iterate_derivativeIdeal_sub_one_mul_derivativeIdeal_coefficientFiltration_ideal_le
-    (ha : a ≠ 0) (hI : (derivativeIdeal k)^[a] I = ⊤) (s : ℕ) :
-    (derivativeIdeal k)^[s - 1] ((I.coefficientFiltration k a).ideal s) *
-        ((I.coefficientFiltration k a).ideal s).derivativeIdeal k ≤
-      (I.coefficientFiltration k a).ideal s := by
-  set F := I.coefficientFiltration k a
-  rcases s with _ | s
-  · simp [F]
-  · rw [iterate_derivativeIdeal_coefficientFiltration_ideal_sub_one ha hI s.succ_ne_zero,
-      ← coefficientFiltration_ideal_one ha, derivativeIdeal_coefficientFiltration_ideal_succ ha hI,
-      add_comm s 1]
-    exact F.ideal_mul_le 1 s
 
 end RatAlgebra
 

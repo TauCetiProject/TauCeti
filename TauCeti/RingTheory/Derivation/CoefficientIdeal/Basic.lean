@@ -46,7 +46,12 @@ form a decreasing multiplicative filtration of `R` starting with `G_0 = R`, whic
   `Ideal.coefficientAlgebra_fg`: it is finitely generated when the ideals `D^i(I)` with `i < a`
   are, for instance when `R` is Noetherian.
 * `Ideal.coefficientFiltration_ideal_one`: `G_1(I, a) = D^{a - 1}(I)` for `a ≠ 0`.
-* `Ideal.derivativeIdeal_coefficientFiltration_ideal_succ_le`: `D(G_{j + 1}) ≤ G_j`.
+* `Ideal.derivativeIdeal_coefficientFiltration_ideal_succ_le`: `D(G_{j + 1}) ≤ G_j`, and
+  `Ideal.iterate_derivativeIdeal_coefficientFiltration_ideal_add_le`: `D^t(G_{j + t}) ≤ G_j`.
+* `Ideal.iterate_derivativeIdeal_sub_one_mul_derivativeIdeal_coefficientFiltration_ideal_le`:
+  `D^{j - 1}(G_j) · D(G_j) ≤ G_j`, which says that `G_j` is *MC-invariant*: by Kollár's
+  Proposition 94 this is what makes `G_j` invariant under the coordinate changes `x ↦ x + b` with
+  `b` in the maximal contact ideal.
 * `Ideal.coefficientFiltration_ideal_mono`, `Ideal.coefficientIdeal_mono`,
   `Ideal.coefficientAlgebra_mono`: all three grow with `I`.
 * `Ideal.coefficientFiltration_one`, `Ideal.coefficientIdeal_one`: `G_j(I, 1) = I^j` and
@@ -63,7 +68,8 @@ form a decreasing multiplicative filtration of `R` starting with `G_0 = R`, whic
   blowings up*, Algebra Number Theory (2024), Definition 4.1.1.
 * M. H. Quek, *Logarithmic resolution via weighted toroidal blow-ups*, Algebr. Geom. 9 (2022),
   §5.2, Lemma 5.2 and Definition 5.6.
-* J. Kollár, *Resolution of singularities – Seattle lecture*, arXiv:math/0508332, Definition 98.
+* J. Kollár, *Resolution of singularities – Seattle lecture*, arXiv:math/0508332, Proposition 94
+  and Definition 98.
 -/
 
 public section
@@ -246,6 +252,35 @@ theorem derivativeIdeal_coefficientFiltration_ideal_succ_le (j : ℕ) :
   rw [coefficientFiltration_ideal]
   simp only [derivativeIdeal_iSup, iSup_le_iff]
   exact fun s hs ↦ (key s).2.trans (F.antitone (by omega))
+
+/-- Iterating the derivative ideal lowers the pieces of the coefficient filtration:
+`D^t(G_{j + t}(I, a)) ≤ G_j(I, a)`. -/
+theorem iterate_derivativeIdeal_coefficientFiltration_ideal_add_le (j t : ℕ) :
+    (derivativeIdeal k)^[t] ((I.coefficientFiltration k a).ideal (j + t)) ≤
+      (I.coefficientFiltration k a).ideal j := by
+  induction t generalizing j with
+  | zero => exact le_rfl
+  | succ t ih =>
+    rw [Function.iterate_succ_apply, ← add_assoc]
+    exact ((derivativeIdeal_mono k).iterate t
+      (derivativeIdeal_coefficientFiltration_ideal_succ_le _)).trans (ih j)
+
+/-- **The pieces of the coefficient filtration are MC-invariant**:
+`D^{j - 1}(G_j(I, a)) · D(G_j(I, a)) ≤ G_j(I, a)`. -/
+theorem iterate_derivativeIdeal_sub_one_mul_derivativeIdeal_coefficientFiltration_ideal_le
+    (j : ℕ) :
+    (derivativeIdeal k)^[j - 1] ((I.coefficientFiltration k a).ideal j) *
+        ((I.coefficientFiltration k a).ideal j).derivativeIdeal k ≤
+      (I.coefficientFiltration k a).ideal j := by
+  set F := I.coefficientFiltration k a
+  rcases j with _ | j
+  · simp [F]
+  · -- `D^j(G_{j + 1}) ≤ G_1` and `D(G_{j + 1}) ≤ G_j`.
+    have h1 : (derivativeIdeal k)^[j] (F.ideal (j + 1)) ≤ F.ideal 1 := by
+      simpa only [add_comm 1 j] using iterate_derivativeIdeal_coefficientFiltration_ideal_add_le 1 j
+    rw [Nat.add_sub_cancel]
+    exact (mul_mono h1 (derivativeIdeal_coefficientFiltration_ideal_succ_le j)).trans
+      ((F.ideal_mul_le 1 j).trans (F.antitone (by omega)))
 
 /-- For `a = 1`, the coefficient filtration is the `I`-adic filtration: `G_j(I, 1) = I ^ j`. -/
 @[simp]
