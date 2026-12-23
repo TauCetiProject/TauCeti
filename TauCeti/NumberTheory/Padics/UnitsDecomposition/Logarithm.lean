@@ -56,8 +56,6 @@ At `p = 2` the modulus `q = 4` cannot be lowered to `2`: `-1` has order two, so
 * `TauCeti.unitsPrincipalLogEquiv p`: the logarithm `1 + qℤ_p ≃ₜ* ℤ_p`, `u ↦ log u / q`.
 * `TauCeti.LogNormalization p`: a choice of group isomorphism, supplied by
   `TauCeti.LogNormalization.nonempty`.
-* `MulEquiv.pow_dvd_toAdd_iff_mem_unitsPrincipal`: at every admissible depth, any such
-  group isomorphism identifies the principal unit filtration with the shifted power filtration.
 * `TauCeti.padicUnitsGenerator p`: the unit `γ = exp q`, with
   `TauCeti.topologicalClosure_zpowers_padicUnitsGenerator`,
   `TauCeti.topologicallyGenerates_padicUnitsGenerator` (inside the subgroup `1 + qℤ_p`),
@@ -310,36 +308,6 @@ theorem LogNormalization.nonempty : Nonempty (LogNormalization ℓ) :=
   ⟨(unitsPrincipalLogEquiv ℓ).toMulEquiv⟩
 
 end
-
-/-- At any positive depth `f` (at least two for `p = 2`), every group isomorphism to
-`ℤ_p` identifies the principal unit filtration with the power filtration shifted by `f`. -/
-theorem _root_.MulEquiv.pow_dvd_toAdd_iff_mem_unitsPrincipal
-    {f : ℕ} (hf : 0 < f) (hf₂ : p = 2 → 2 ≤ f)
-    (L : unitsPrincipal p f ≃* Multiplicative ℤ_[p])
-    (u : unitsPrincipal p f) (k : ℕ) :
-    (p : ℤ_[p]) ^ k ∣ (L u).toAdd ↔
-      (u : ℤ_[p]ˣ) ∈ unitsPrincipal p (f + k) := by
-  constructor
-  · rintro ⟨x, hx⟩
-    let v := L.symm (.ofAdd x)
-    have hu : u = v ^ p ^ k := by
-      apply L.injective
-      apply Multiplicative.toAdd.injective
-      rw [hx, map_pow, toAdd_pow, nsmul_eq_mul, Nat.cast_pow]
-      simp [v]
-    rw [hu, Subgroup.coe_pow]
-    exact pow_pow_mem_unitsPrincipal hf v.property k
-  · induction k generalizing u with
-    | zero => simp
-    | succ k ih =>
-      rw [← Nat.add_assoc, ← map_powMonoidHom_unitsPrincipal (Nat.add_pos_left hf k)
-        (fun h => (hf₂ h).trans (Nat.le_add_right _ _))]
-      rintro ⟨v, hv, he⟩
-      let w : unitsPrincipal p f :=
-        ⟨v, unitsPrincipal_antitone p (Nat.le_add_right _ k) hv⟩
-      have hu : u = w ^ p := Subtype.ext he.symm
-      rw [hu, map_pow, toAdd_pow, nsmul_eq_mul, pow_succ']
-      exact mul_dvd_mul_left _ (ih w hv)
 
 /-! ### The generator `γ = exp q` -/
 

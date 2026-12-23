@@ -19,7 +19,8 @@ whole graph is infinite.
 * `TauCeti.DecoratedGraph` stores the generators and directed labels.
 * `TauCeti.DecoratedGraph.Iso` preserves this data and fixes both distinguished vertices.
   Equality of canonical representatives compares labels across dependent moduli.
-  The levels are preserved, so this loses no information.
+  The cast lemmas and `TauCeti.DecoratedGraph.Iso.ofCast` express preservation in the
+  residue rings at the source levels.
 -/
 
 public section
@@ -151,6 +152,58 @@ theorem val_labelOne_apply (e : Iso Φ Ψ) (v : V) : (Ψ.labelOne (e v)).val = (
 @[simp]
 theorem val_labelTwo_apply (e : Iso Φ Ψ) (v : V) : (Ψ.labelTwo (e v)).val = (Φ.labelTwo v).val :=
   e.val_labelTwo_apply' v
+
+@[simp]
+theorem cast_gen_apply (e : Iso Φ Ψ) (v : V) :
+    (ZMod.cast (Ψ.gen (e v) : ZMod (ℓ ^ level' (e v))) : ZMod (ℓ ^ level v)) = Φ.gen v := by
+  rw [ZMod.cast_eq_val, e.val_gen_apply, ZMod.natCast_zmod_val]
+
+@[simp]
+theorem cast_label_apply (e : Iso Φ Ψ) (v w : V) :
+    (ZMod.cast (Ψ.label (e v) (e w)) : ZMod (ℓ ^ min (level v) (level w))) = Φ.label v w := by
+  rw [ZMod.cast_eq_val, e.val_label_apply, ZMod.natCast_zmod_val]
+
+@[simp]
+theorem cast_labelOne_apply (e : Iso Φ Ψ) (v : V) :
+    (ZMod.cast (Ψ.labelOne (e v)) : ZMod (ℓ ^ level v)) = Φ.labelOne v := by
+  rw [ZMod.cast_eq_val, e.val_labelOne_apply, ZMod.natCast_zmod_val]
+
+@[simp]
+theorem cast_labelTwo_apply (e : Iso Φ Ψ) (v : V) :
+    (ZMod.cast (Ψ.labelTwo (e v)) : ZMod (ℓ ^ level v)) = Φ.labelTwo v := by
+  rw [ZMod.cast_eq_val, e.val_labelTwo_apply, ZMod.natCast_zmod_val]
+
+private theorem val_eq_of_cast_eq {m n : ℕ} (h : m = n) {x : ZMod m} {y : ZMod n}
+    (hxy : ZMod.cast x = y) : x.val = y.val := by
+  subst n
+  rw [ZMod.cast_id] at hxy
+  exact congrArg ZMod.val hxy
+
+/-- Construct an isomorphism by comparing the generators and labels in the source rings. -/
+def ofCast (e : V ≃ W) (hl : ∀ v, level' (e v) = level v)
+    (hg : ∀ v, (ZMod.cast (Ψ.gen (e v) : ZMod (ℓ ^ level' (e v))) : ZMod (ℓ ^ level v)) =
+      Φ.gen v)
+    (ha : ∀ v w, (ZMod.cast (Ψ.label (e v) (e w)) : ZMod (ℓ ^ min (level v) (level w))) =
+      Φ.label v w)
+    (h₁ : ∀ v, (ZMod.cast (Ψ.labelOne (e v)) : ZMod (ℓ ^ level v)) = Φ.labelOne v)
+    (h₂ : ∀ v, (ZMod.cast (Ψ.labelTwo (e v)) : ZMod (ℓ ^ level v)) = Φ.labelTwo v) :
+    Iso Φ Ψ where
+  toEquiv := e
+  level_apply' := hl
+  val_gen_apply' v := val_eq_of_cast_eq (by rw [hl]) (hg v)
+  val_label_apply' v w := val_eq_of_cast_eq (by rw [hl, hl]) (ha v w)
+  val_labelOne_apply' v := val_eq_of_cast_eq (by rw [hl]) (h₁ v)
+  val_labelTwo_apply' v := val_eq_of_cast_eq (by rw [hl]) (h₂ v)
+
+@[simp]
+theorem ofCast_apply (e : V ≃ W) (hl : ∀ v, level' (e v) = level v)
+    (hg : ∀ v, (ZMod.cast (Ψ.gen (e v) : ZMod (ℓ ^ level' (e v))) : ZMod (ℓ ^ level v)) =
+      Φ.gen v)
+    (ha : ∀ v w, (ZMod.cast (Ψ.label (e v) (e w)) : ZMod (ℓ ^ min (level v) (level w))) =
+      Φ.label v w)
+    (h₁ : ∀ v, (ZMod.cast (Ψ.labelOne (e v)) : ZMod (ℓ ^ level v)) = Φ.labelOne v)
+    (h₂ : ∀ v, (ZMod.cast (Ψ.labelTwo (e v)) : ZMod (ℓ ^ level v)) = Φ.labelTwo v) (v : V) :
+    ofCast (Φ := Φ) (Ψ := Ψ) e hl hg ha h₁ h₂ v = e v := (rfl)
 
 /-- The identity on a decorated graph. -/
 def refl (Φ : DecoratedGraph ℓ L V level) : Iso Φ Φ where
