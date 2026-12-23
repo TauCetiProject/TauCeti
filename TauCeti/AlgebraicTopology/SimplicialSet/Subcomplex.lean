@@ -40,6 +40,8 @@ sequence, compatible maps out of its members glue to a map out of the simplicial
   range, the isomorphism `X ≅ Y` through which `f` factors as `g`.
 * `SSet.Subcomplex.exists_comp_eq_iff_range_le`: a map factors through a monomorphism `g` exactly
   when its range is contained in that of `g`.
+* `SSet.Subcomplex.homEquiv`: maps into a subcomplex `B` of `Y` are the maps into `Y` whose range
+  is contained in `B`.
 * `SSet.Subcomplex.lift_lift_ι_comp_lift`, `SSet.Subcomplex.lift_ι_comp_homOfLE`: the inclusions
   between subcomplexes contained in each other compose to the identity, also when one of them is an
   iterated subcomplex.
@@ -138,6 +140,24 @@ lemma exists_comp_eq_iff_range_le (f : X ⟶ Z) (g : Y ⟶ Z) [Mono g] :
   · have hg : inv (toRange g) ≫ g = (range g).ι := by
       rw [IsIso.inv_comp_eq, toRange_ι]
     rw [Category.assoc, hg, lift_ι]
+
+/-- Maps into a subcomplex `B` of `Y` are the maps into `Y` whose range is contained in `B`. -/
+def homEquiv (X : SSet.{u}) (B : Y.Subcomplex) : (X ⟶ B) ≃ {f : X ⟶ Y // range f ≤ B} where
+  toFun φ := ⟨φ ≫ B.ι, (Subfunctor.range_comp_le φ B.ι).trans_eq (Subfunctor.range_ι B)⟩
+  invFun f := lift f.val f.property
+  left_inv φ := by rw [← cancel_mono B.ι, lift_ι]
+  right_inv f := Subtype.ext (lift_ι _ _)
+
+/-- The map into `Y` corresponding to a map into `B` is its composite with the inclusion. -/
+@[simp]
+lemma homEquiv_apply_coe {B : Y.Subcomplex} (φ : X ⟶ B) : (homEquiv X B φ).val = φ ≫ B.ι :=
+  (rfl)
+
+/-- The map into `B` corresponding to a map into `Y` with range in `B` is its lift. -/
+@[simp]
+lemma homEquiv_symm_apply {B : Y.Subcomplex} (f : {f : X ⟶ Y // range f ≤ B}) :
+    (homEquiv X B).symm f = lift f.val f.property :=
+  (rfl)
 
 /-- If `A` lies in a subcomplex `C` of `B`, and `C` lies in `A`, then the inclusions of `A` into `C`
 and of `C` into `A` compose to the identity. -/

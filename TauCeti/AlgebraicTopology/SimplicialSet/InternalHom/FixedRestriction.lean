@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Composition
+public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 public import TauCeti.CategoryTheory.Monoidal.Mono
 import TauCeti.CategoryTheory.Monoidal.Epi
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
@@ -119,21 +120,14 @@ lemma ι_comp_pre (i : A ⟶ X) (a : A ⟶ K) :
 /-- Maps into the mapping space with prescribed restriction are the families of maps whose
 restriction along `i` is constant at `a`. -/
 noncomputable def homEquiv (i : A ⟶ X) (a : A ⟶ K) {P : SSet.{u}} :
-    (P ⟶ fixedRestriction i a) ≃ {φ : X ⊗ P ⟶ K // i ▷ P ≫ φ = fst A P ≫ a} where
-  toFun v := ⟨uncurry (v ≫ (fixedRestriction i a).ι),
-    (range_le_fixedRestriction_iff i a _).1 (by
-      rintro n _ ⟨z, rfl⟩
-      exact (v.app n z).property)⟩
-  invFun φ := Subcomplex.lift (curry φ.val)
-    ((range_le_fixedRestriction_iff i a _).2 (by rw [uncurry_curry, φ.property]))
-  left_inv v := by
-    rw [← cancel_mono (fixedRestriction i a).ι, Subcomplex.lift_ι, curry_uncurry]
-  right_inv φ := Subtype.ext (by simp only [Subcomplex.lift_ι, uncurry_curry])
+    (P ⟶ fixedRestriction i a) ≃ {φ : X ⊗ P ⟶ K // i ▷ P ≫ φ = fst A P ≫ a} :=
+  (Subcomplex.homEquiv P _).trans <|
+    ((ihom.adjunction X).homEquiv P K).symm.subtypeEquiv (range_le_fixedRestriction_iff i a)
 
 /-- The family classified by a map is its underlying uncurried map. -/
 lemma homEquiv_apply_coe (i : A ⟶ X) (a : A ⟶ K) {P : SSet.{u}} (v : P ⟶ fixedRestriction i a) :
     (homEquiv i a v).val = uncurry (v ≫ (fixedRestriction i a).ι) :=
-  (rfl)
+  congrArg uncurry (Subcomplex.homEquiv_apply_coe v)
 
 /-- Forgetting the prescribed restriction of the map classifying a family gives the curried
 family. -/
@@ -141,7 +135,8 @@ family. -/
 lemma homEquiv_symm_apply_ι (i : A ⟶ X) (a : A ⟶ K) {P : SSet.{u}}
     (φ : {φ : X ⊗ P ⟶ K // i ▷ P ≫ φ = fst A P ≫ a}) :
     (homEquiv i a).symm φ ≫ (fixedRestriction i a).ι = curry φ.val := by
-  simp only [homEquiv, Equiv.coe_fn_symm_mk, Subcomplex.lift_ι]
+  apply uncurry_injective
+  rw [← homEquiv_apply_coe, Equiv.apply_symm_apply, uncurry_curry]
 
 /-- The family description is natural in the parameter. -/
 @[simp]
@@ -360,35 +355,26 @@ instance quasicategory [Mono i] [InnerFibration q] :
 family at `a`. -/
 noncomputable def homEquiv :
     (Z ⟶ fixedRestriction i a) ≃
-      {g : X ⊗ Z ⟶ Y // g ≫ q = fst X Z ≫ p ∧ i ▷ Z ≫ g = fst A Z ≫ a.val} where
-  toFun φ := ⟨(ihomOver.homEquiv (φ ≫ (fixedRestriction i a).ι)).val,
-    (ihomOver.homEquiv (φ ≫ (fixedRestriction i a).ι)).property,
-    (range_le_fixedRestriction_iff i a _).1 (by
-      rintro n _ ⟨z, rfl⟩
-      exact (φ.app n z).property)⟩
-  invFun g := Subcomplex.lift (ihomOver.homEquiv.symm ⟨g.val, g.property.1⟩)
-    ((range_le_fixedRestriction_iff i a _).2 (by
-      rw [Equiv.apply_symm_apply]
-      exact g.property.2))
-  left_inv φ := by
-    rw [← cancel_mono (fixedRestriction i a).ι]
-    simp only [Subcomplex.lift_ι]
-    exact ihomOver.homEquiv.symm_apply_apply _
-  right_inv g := Subtype.ext (by simp only [Subcomplex.lift_ι, Equiv.apply_symm_apply])
+      {g : X ⊗ Z ⟶ Y // g ≫ q = fst X Z ≫ p ∧ i ▷ Z ≫ g = fst A Z ≫ a.val} :=
+  (Subcomplex.homEquiv Z _).trans <|
+    (ihomOver.homEquiv.subtypeEquiv (range_le_fixedRestriction_iff i a)).trans <|
+      Equiv.subtypeSubtypeEquivSubtypeInter _ fun g ↦ i ▷ Z ≫ g = fst A Z ≫ a.val
 
 /-- The family classified by a map is its underlying relative family. -/
 lemma homEquiv_apply_coe (φ : Z ⟶ fixedRestriction i a) :
     (homEquiv i a φ).val =
       (ihomOver.homEquiv (φ ≫ (fixedRestriction i a).ι)).val :=
-  (rfl)
+  congrArg (fun ψ ↦ (ihomOver.homEquiv ψ).val) (Subcomplex.homEquiv_apply_coe φ)
 
 /-- Forgetting fixed restriction in a classified family recovers the relative family. -/
 @[reassoc (attr := simp)]
 lemma homEquiv_symm_apply_ι
     (g : {g : X ⊗ Z ⟶ Y // g ≫ q = fst X Z ≫ p ∧ i ▷ Z ≫ g = fst A Z ≫ a.val}) :
     (homEquiv i a).symm g ≫ (fixedRestriction i a).ι =
-      ihomOver.homEquiv.symm ⟨g.val, g.property.1⟩ :=
-  (rfl)
+      ihomOver.homEquiv.symm ⟨g.val, g.property.1⟩ := by
+  apply ihomOver.homEquiv.injective
+  apply Subtype.ext
+  rw [← homEquiv_apply_coe, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
 /-- The family description is natural in the parameter. -/
 @[simp]

@@ -116,12 +116,10 @@ theorem isWeakHomotopyEquivalence_precomp (f : X ⟶ X') (g : A ⟶ A') [Mono i]
 fixed-boundary mapping spaces into a Kan complex. -/
 lemma bijective_mapπ₀_precomp (f : X ⟶ X') (g : A ⟶ A') [Mono i] [Mono j]
     [IsWeakHomotopyEquivalence f] [IsWeakHomotopyEquivalence g] (w : i ≫ f = g ≫ j)
-    (h : g ≫ b = a) [KanComplex K] : Function.Bijective (mapπ₀ (precomp f g w h)) := by
-  obtain ⟨k, ⟨H⟩, ⟨H'⟩⟩ := (isWeakHomotopyEquivalence_iff_exists_homotopy_inverse _).1
-    (isWeakHomotopyEquivalence_precomp f g w h)
-  exact Function.bijective_iff_has_inverse.2 ⟨mapπ₀ k,
-    fun c ↦ by rw [← mapπ₀_comp_apply, H.mapπ₀_eq, mapπ₀_id_apply],
-    fun c ↦ by rw [← mapπ₀_comp_apply, H'.mapπ₀_eq, mapπ₀_id_apply]⟩
+    (h : g ≫ b = a) [KanComplex K] : Function.Bijective (mapπ₀ (precomp f g w h)) :=
+  bijective_mapπ₀_of_exists_homotopy_inverse
+    ((isWeakHomotopyEquivalence_iff_exists_homotopy_inverse _).1
+      (isWeakHomotopyEquivalence_precomp f g w h))
 
 end fixedRestriction
 
