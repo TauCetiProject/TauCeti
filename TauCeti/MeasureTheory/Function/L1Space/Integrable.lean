@@ -28,7 +28,9 @@ import TauCeti.Topology.MetricSpace.HausdorffDistance
 Taking the absolute value of an almost everywhere measurable real coefficient does not change
 integrability of its scalar product with a real normed-space-valued function, even when that
 function is not measurable by itself. The equivalence permits signed Jacobians in oriented
-change of variables for arbitrary rough-form coefficients.
+change of variables for arbitrary rough-form coefficients. Against an almost everywhere
+nonnegative real weight `w`, integrability of `w • f` gives that of the weighted norm `w ‖f‖`
+(`MeasureTheory.Integrable.mul_norm_of_smul`).
 
 An integrable function weights singletons summably by the norms of its values
 (`MeasureTheory.summable_measureReal_mul_norm_of_integrable`), so the singleton masses of a finite
@@ -108,6 +110,9 @@ unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`). A weight fixi
 vector `v` under an integrated family of linear isometries, `∫ k x • A x v = v`, is integrable
 when the orbit `x ↦ A x v` is a.e. strongly measurable
 (`TauCeti.integrable_kernel_of_integral_smul_eq_self`).
+
+Over a finite measure, a function at finite `Lᵖ` distance from an integrable one is integrable, for
+`p ≥ 1` (`MeasureTheory.Integrable.of_eLpNorm_sub_lt_top`).
 
 The reciprocal of a density over a finite base measure is integrable under the weighted measure,
 even when that measure is infinite (`AEMeasurable.integrable_inv_toReal_withDensity`).
@@ -197,6 +202,16 @@ theorem Integrable.norm_sub_sq_mul {α E : Type*} [MeasurableSpace α] {μ : Mea
     simpa using TauCeti.norm_sub_sq_le_two_mul (G x) (H x) 0
   simp only [Pi.add_apply, Real.norm_eq_abs, abs_mul, abs_pow, abs_norm]
   exact (mul_le_mul_of_nonneg_right h1 (abs_nonneg (f x))).trans_eq (by ring)
+
+/-- The weighted norm `w ‖f‖` against an almost everywhere nonnegative real weight `w` is
+integrable when the scalar product `w • f` is. -/
+theorem Integrable.mul_norm_of_smul {X F : Type*} [MeasurableSpace X] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {μ : Measure X} {w : X → ℝ} {f : X → F}
+    (h : Integrable (fun x ↦ w x • f x) μ) (hw : 0 ≤ᵐ[μ] w) :
+    Integrable (fun x ↦ w x * ‖f x‖) μ := by
+  refine h.norm.congr ?_
+  filter_upwards [hw] with x hx
+  rw [norm_smul, Real.norm_of_nonneg hx]
 
 /-- Multiplication by an almost everywhere measurable real coefficient preserves integrability
 exactly when its absolute value does, without assuming measurability of the vector-valued `f`. -/
@@ -499,6 +514,14 @@ theorem integrable_of_forall_notMem_eq_zero_of_norm_le {α E : Type*} [Measurabl
     (hf0 : ∀ x ∉ s, f x = 0) (hfg : ∀ x ∈ s, ‖f x‖ ≤ g x) : Integrable f μ :=
   IntegrableOn.integrable_of_forall_notMem_eq_zero
     (hg.mono' hf (ae_restrict_of_forall_mem hs hfg)) hf0
+
+/-- Over a finite measure, a function at finite `Lᵖ` distance from an integrable one is integrable,
+for `p ≥ 1`. -/
+theorem Integrable.of_eLpNorm_sub_lt_top {X E : Type*} [MeasurableSpace X] {μ : Measure X}
+    [IsFiniteMeasure μ] [NormedAddCommGroup E] {f g : X → E} {p : ℝ≥0∞} (hg : Integrable g μ)
+    (hp : 1 ≤ p) (h : eLpNorm (fun x ↦ f x - g x) p μ < ∞) : Integrable f μ := by
+  have hfg := ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 h).integrable hp
+  exact (hfg.add hg).congr (.of_forall fun x ↦ sub_add_cancel (f x) (g x))
 
 open Filter Topology in
 /-- For a finite measure, a function that is approximated almost everywhere to within every
