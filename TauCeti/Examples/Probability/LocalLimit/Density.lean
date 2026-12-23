@@ -14,9 +14,9 @@ import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.Probability.Distributions.Exponential.CharFun
 import TauCeti.Probability.Distributions.Gamma.PDF
-import TauCeti.Probability.Distributions.Gamma.Sum
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Distributions.Gaussian.Sum.Real
+import TauCeti.Probability.Distributions.Sums
 import TauCeti.Probability.Distributions.Uniform.Affine
 import TauCeti.Probability.Distributions.Uniform.CharFun
 import TauCeti.Probability.HasLaw
@@ -24,8 +24,9 @@ import TauCeti.Probability.HasLaw
 /-!
 # Exact densities for the local limit theorem for densities
 
-`TauCeti.Probability.localLimit_density` says that, under the smoothing condition, the inversion
-densities of the normalized sums `Zₙ = (Sₙ - n m) / √n` converge uniformly to a normal density. For
+`TauCeti.Probability.localLimit_density` says that, for independent identically distributed real
+summands with mean `m` satisfying the smoothing condition, the inversion densities of the normalized
+sums `Zₙ = (Sₙ - n m) / √n` converge uniformly to a normal density. For
 three families of summands the density of `Zₙ` is known exactly, and the theorem becomes a statement
 about explicit functions.
 
@@ -38,12 +39,15 @@ about explicit functions.
 * Uniform summands on an interval of length `ℓ`: for `n ≥ 2` the density of `Zₙ` is a rescaled
   Irwin–Hall density (`charFunDensity_uniform`), so rescaled Irwin–Hall densities converge uniformly
   to the normal density with variance `ℓ² / 12`
-  (`eventually_abs_irwinHallPDFReal_sub_gaussianPDFReal_le`). At `n = 1` the inversion density is
-  the zero function, although `Z₁` has a density: the exponent `ν = 2` of the smoothing condition
-  cannot be replaced by `1`.
+  (`eventually_abs_irwinHallPDFReal_sub_gaussianPDFReal_le`). At `n = 1 < ν = 2` the inversion
+  density is the zero function although `Z₁` has a density, so the conclusion needs `n ≥ ν`; here
+  `ν = 1` is unavailable because the characteristic function of a uniform law is not integrable
+  (`not_integrable_charFun_uniformMeasure`).
 
-For Bernoulli summands the smoothing condition fails, the inversion density of every `Zₙ` is the
-zero function, and the conclusion of the local limit theorem fails with it.
+For Bernoulli summands the smoothing condition fails
+(`not_integrable_norm_charFun_bernoulliMeasure_pow`) and the inversion density of every `Zₙ` is the
+zero function. For nondegenerate Bernoulli summands, with `0 < p < 1`, the conclusion of the local
+limit theorem therefore fails (`not_localLimit_density_bernoulli`).
 
 ## References
 
@@ -59,6 +63,23 @@ open scoped NNReal
 namespace TauCeti.Examples.LocalLimitDensity
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → ℝ}
+
+/-- For a probability law `μ` satisfying the smoothing condition there is an independent sequence
+with law `μ`, and for it the local limit theorem for densities holds with the mean and variance of
+`μ`. -/
+private theorem exists_iid_localLimit_density {μ : Measure ℝ} [IsProbabilityMeasure μ] {ν : ℕ}
+    (hν : Integrable fun t ↦ ‖charFun μ t‖ ^ ν) :
+    ∃ Ω : Type, ∃ _ : MeasurableSpace Ω, ∃ P : Measure Ω, ∃ X : ℕ → Ω → ℝ,
+      iIndepFun X P ∧ (∀ i, HasLaw (X i) μ P) ∧
+      ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ x : ℝ,
+        |Measure.charFunDensity
+            (P.map fun ω ↦ (√(n : ℝ))⁻¹ * (∑ i ∈ Finset.range n, X i ω - n * ∫ y, y ∂μ)) x -
+          gaussianPDFReal 0 (Var[id; μ]).toNNReal x| ≤ ε := by
+  obtain ⟨Ω, _, P, X, -, hX, hindep, _⟩ := exists_iid ℕ μ
+  rw [← (hX 0).map_eq] at hν
+  refine ⟨Ω, _, P, X, hindep, hX, ?_⟩
+  simpa only [(hX 0).integral_eq, (hX 0).variance_eq] using
+    (localLimit_density _ hindep (fun i ↦ (hX i).identDistrib (hX 0)) ν hν).2
 
 /-! ## Gaussian summands -/
 
@@ -95,17 +116,17 @@ theorem charFunDensity_exponential {r : ℝ} (hindep : iIndepFun X P)
   have := hindep.isProbabilityMeasure
   have hr := pos_of_hasLaw_expMeasure (hX 0)
   have hn₁ : (1 : ℝ) < n := by exact_mod_cast hn
-  -- Mathlib defines the exponential law as the Gamma law of shape `1`.
-  have hsum := hindep.hasLaw_sum_gammaMeasure (a := fun _ ↦ (1 : ℝ)) (s := Finset.range n) hr
-    (Finset.nonempty_range_iff.2 (by omega)) (fun _ _ ↦ one_pos)
-    (fun i _ ↦ by simpa only [expMeasure] using hX i)
-  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one] at hsum
+  have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
+  have hsum := iIndepFun.hasLaw_sum_expMeasure
+    (hindep.precomp (Fin.val_injective (n := n))) hr fun i ↦ hX i
+  have hrange : (fun ω ↦ ∑ i ∈ Finset.range n, X i ω) = fun ω ↦ ∑ i : Fin n, X i ω :=
+    funext fun ω ↦ Finset.sum_range _
   refine charFunDensity_map_inv_sqrt_mul_sum_sub X hindep (fun i ↦ (hX i).identDistrib (hX 0))
     (ν := 2) ?_ _ hn (continuous_gammaPDFReal hn₁ r)
     (gammaPDFReal_nonneg (one_pos.trans hn₁) hr) ?_
   · rw [(hX 0).map_eq]
     exact integrable_norm_charFun_expMeasure_sq r
-  · rw [hsum.map_eq, gammaMeasure_eq_withDensity_ofReal]
+  · rw [hrange, hsum.map_eq, Fintype.card_fin, gammaMeasure_eq_withDensity_ofReal]
 
 /-- The density of `Zₙ` for exponential summands of rate `1`, written out: on `[-√n, ∞)` it is
 `√n (n + √n x)^(n - 1) exp (-(n + √n x)) / (n - 1)!`. -/
@@ -130,14 +151,11 @@ theorem eventually_abs_gammaPDFReal_sub_gaussianPDFReal_le {r : ℝ} (hr : 0 < r
         gaussianPDFReal 0 (r⁻¹ ^ 2).toNNReal x| ≤ ε := by
   intro ε hε
   have := isProbabilityMeasure_expMeasure hr
-  obtain ⟨Ω, _, P, X, -, hX, hindep, _⟩ := exists_iid ℕ (expMeasure r)
-  have hν := integrable_norm_charFun_expMeasure_sq r
-  rw [← (hX 0).map_eq] at hν
-  have h := (localLimit_density _ hindep (fun i ↦ (hX i).identDistrib (hX 0)) 2 hν).2 ε hε
-  rw [(hX 0).integral_eq, integral_id_expMeasure hr, (hX 0).variance_eq,
-    variance_id_expMeasure hr] at h
-  filter_upwards [h, eventually_ge_atTop 2] with n hn hn₂ x
-  simpa [charFunDensity_exponential hindep hX hn₂] using hn x
+  obtain ⟨Ω, _, P, X, hindep, hX, h⟩ :=
+    exists_iid_localLimit_density (integrable_norm_charFun_expMeasure_sq r)
+  rw [integral_id_expMeasure hr, variance_id_expMeasure hr, ← inv_pow] at h
+  filter_upwards [h ε hε, eventually_ge_atTop 2] with n hn hn₂ x
+  simpa only [charFunDensity_exponential hindep hX hn₂] using hn x
 
 /-! ## Uniform summands -/
 
@@ -174,13 +192,10 @@ theorem eventually_abs_irwinHallPDFReal_sub_gaussianPDFReal_le {ℓ : ℝ} (hℓ
         gaussianPDFReal 0 (ℓ ^ 2 / 12).toNNReal x| ≤ ε := by
   intro ε hε
   have := isProbabilityMeasure_uniformMeasure hℓ
-  obtain ⟨Ω, _, P, X, -, hX, hindep, _⟩ := exists_iid ℕ (uniformMeasure 0 ℓ)
-  have hν := integrable_norm_charFun_uniformMeasure_sq 0 ℓ
-  rw [← (hX 0).map_eq] at hν
-  have h := (localLimit_density _ hindep (fun i ↦ (hX i).identDistrib (hX 0)) 2 hν).2 ε hε
-  rw [(hX 0).integral_eq, integral_id_uniformMeasure hℓ, (hX 0).variance_eq,
-    variance_id_uniformMeasure hℓ.le] at h
-  filter_upwards [h, eventually_ge_atTop 2] with n hn hn₂ x
+  obtain ⟨Ω, _, P, X, hindep, hX, h⟩ :=
+    exists_iid_localLimit_density (integrable_norm_charFun_uniformMeasure_sq 0 ℓ)
+  rw [integral_id_uniformMeasure hℓ, variance_id_uniformMeasure hℓ.le] at h
+  filter_upwards [h ε hε, eventually_ge_atTop 2] with n hn hn₂ x
   simpa only [charFunDensity_uniform hindep hX hn₂, sub_zero] using hn x
 
 /-- For two uniform summands on `(-√3, √3]`, which have variance `1`, the density of `Z₂` at `0` is
@@ -200,10 +215,7 @@ example {a b : ℝ} (hab : a < b) {Y : Ω → ℝ} (hY : HasLaw Y (uniformMeasur
         volume.withDensity (fun x ↦ ENNReal.ofReal (uniformPDFReal (a - m) (b - m) x)) ∧
       Measure.charFunDensity (P.map fun ω ↦ Y ω - m) = 0 := by
   have hlaw : P.map (fun ω ↦ Y ω - m) = uniformMeasure (a - m) (b - m) := by
-    have h := uniformMeasure_map_affine_pos a b (-m) one_pos
-    simp only [one_mul, neg_add_eq_sub] at h
-    rw [← h, ← hY.map_eq, AEMeasurable.map_map_of_aemeasurable (by fun_prop) hY.aemeasurable]
-    rfl
+    simpa only [one_mul, neg_add_eq_sub] using (hY.affine_pos_uniformMeasure (-m) one_pos).map_eq
   rw [hlaw]
   refine ⟨?_, funext (Measure.charFunDensity_of_not_integrable
     (not_integrable_charFun_uniformMeasure (sub_lt_sub_right hab m)))⟩
@@ -246,15 +258,18 @@ theorem not_localLimit_density_bernoulli {p : I} (hp₀ : 0 < (p : ℝ))
   rw [charFunDensity_bernoulli hX, Pi.zero_apply, zero_sub, abs_neg, abs_of_pos hpos] at h₀
   linarith
 
-/-- No power of the modulus of the characteristic function of a nondegenerate Bernoulli law is
-integrable: otherwise the local limit theorem for densities would apply. -/
-theorem not_integrable_norm_charFun_bernoulliMeasure_pow {p : I} (hp₀ : 0 < (p : ℝ))
-    (hp₁ : (p : ℝ) < 1) (ν : ℕ) :
+/-- No power of the modulus of the characteristic function of a Bernoulli law is integrable:
+otherwise the local limit theorem for densities would give the normalized sums of independent
+Bernoulli variables their inversion density, which vanishes, as a density. -/
+theorem not_integrable_norm_charFun_bernoulliMeasure_pow (p : I) (ν : ℕ) :
     ¬ Integrable fun t ↦ ‖charFun Ber((1 : ℝ), 0, p) t‖ ^ ν := by
   intro hν
   obtain ⟨Ω, _, P, X, -, hX, hindep, _⟩ := exists_iid ℕ Ber((1 : ℝ), 0, p)
   rw [← (hX 0).map_eq] at hν
-  exact not_localLimit_density_bernoulli hp₀ hp₁ hX
-    (localLimit_density _ hindep (fun i ↦ (hX i).identDistrib (hX 0)) ν hν).2
+  have h := (localLimit_density _ hindep (fun i ↦ (hX i).identDistrib (hX 0)) ν hν).1 ν le_rfl
+  -- The law of the normalized sum is a probability measure, but its density is `0`.
+  simp only [charFunDensity_bernoulli hX, Pi.zero_apply, ENNReal.ofReal_zero,
+    ← Pi.zero_def, withDensity_zero] at h
+  exact NeZero.ne _ h
 
 end TauCeti.Examples.LocalLimitDensity

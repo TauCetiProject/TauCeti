@@ -116,10 +116,10 @@ theorem not_absolutelyContinuous_map_of_ae_mem_countable {α β : Type*} [Measur
     (measure_eq_zero_iff_ae_notMem.1 (hs.measure_zero ν))).and h).exists
   exact hx hx'
 
-/-- Any function of a finite sum of almost surely integer-valued real variables takes values in a
-countable set, so its law is not absolutely continuous with respect to a measure that vanishes on
-singletons, such as Lebesgue measure. No independence is needed, and `f` need not be measurable:
-on the integers it agrees with the measurable function `y ↦ f ⌊y⌋`. -/
+/-- Any function of a finite sum of almost surely integer-valued real variables almost surely takes
+values in a countable set, so its law is not absolutely continuous with respect to a measure that
+vanishes on singletons, such as Lebesgue measure. No independence is needed, and `f` need not be
+measurable: on the integers it agrees with the measurable function `y ↦ f ⌊y⌋`. -/
 theorem not_absolutelyContinuous_map_comp_sum_of_ae_int {α β ι : Type*} [MeasurableSpace α]
     [MeasurableSpace β] {μ : Measure α} [NeZero μ] {ν : Measure β} [NullSingletonClass ν]
     {X : ι → α → ℝ} {s : Finset ι} (hX : ∀ i ∈ s, AEMeasurable (X i) μ)
