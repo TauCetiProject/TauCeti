@@ -144,46 +144,6 @@ theorem tensor_eq_of_forall_dualDistrib_eq {P : Type*} [AddCommMonoid P] [Module
 
 end TensorProduct
 
-namespace Submodule
-
-variable {R M N : Type*} [CommSemiring R]
-  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Module.Projective R N]
-
-/-- A tensor lies in the tensor product with a submodule exactly when all its contractions
-against linear functionals on the projective right factor lie in that submodule. -/
-theorem tensor_mem_range_iff_forall_tensorComponent_mem (S : Submodule R M) (z : M ⊗[R] N) :
-    z ∈ LinearMap.range (TensorProduct.map S.subtype (LinearMap.id : N →ₗ[R] N)) ↔
-      ∀ f : N →ₗ[R] R, LinearMap.tensorComponent f z ∈ S := by
-  constructor
-  · rintro ⟨w, hw⟩ f
-    rw [← hw]
-    have h := LinearMap.tensorComponent_map f S.subtype (LinearMap.id : N →ₗ[R] N) w
-    rw [LinearMap.comp_id] at h
-    rw [h]
-    exact (LinearMap.tensorComponent f w).property
-  · intro h
-    classical
-    -- Embed `N` into a free module by `s`, and rebuild `z` from the coordinates of its image.
-    obtain ⟨s, hs⟩ := Module.projective_def'.mp (inferInstance : Module.Projective R N)
-    let b := Finsupp.basisSingleOne (R := R) (ι := N)
-    let c := TensorProduct.equivFinsuppOfBasisRight b (TensorProduct.map LinearMap.id s z)
-    have hc (i : N) : c i ∈ S := by
-      rw [TensorProduct.equivFinsuppOfBasisRight_apply_eq_tensorComponent,
-        LinearMap.tensorComponent_map, LinearMap.id_apply]
-      exact h _
-    have hz : z = ∑ i ∈ c.support, c i ⊗ₜ[R] i := by
-      have hsz := (TensorProduct.equivFinsuppOfBasisRight b).symm_apply_apply
-        (TensorProduct.map LinearMap.id s z)
-      rw [TensorProduct.equivFinsuppOfBasisRight_symm_apply] at hsz
-      have := congrArg (TensorProduct.map LinearMap.id (Finsupp.linearCombination R id)) hsz
-      rw [TensorProduct.map_map, hs, LinearMap.id_comp, TensorProduct.map_id, LinearMap.id_apply,
-        Finsupp.sum, map_sum] at this
-      simpa [b] using this.symm
-    rw [hz]
-    exact sum_mem fun i _ ↦ ⟨⟨c i, hc i⟩ ⊗ₜ i, by simp⟩
-
-end Submodule
-
 namespace Module.Basis
 
 universe u v w
@@ -308,6 +268,40 @@ theorem forall_lTensor_eq_zero_iff_mem_range [Module.Projective R M] (f : ι →
       LinearMap.zero_apply]
 
 end TensorProduct
+
+namespace Submodule
+
+variable {R M N : Type*} [CommSemiring R]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Module.Projective R N]
+
+/-- A tensor lies in the tensor product with a submodule exactly when all its contractions
+against linear functionals on the projective right factor lie in that submodule. -/
+theorem tensor_mem_range_iff_forall_tensorComponent_mem (S : Submodule R M) (z : M ⊗[R] N) :
+    z ∈ LinearMap.range (TensorProduct.map S.subtype (LinearMap.id : N →ₗ[R] N)) ↔
+      ∀ f : N →ₗ[R] R, LinearMap.tensorComponent f z ∈ S := by
+  constructor
+  · rintro ⟨w, hw⟩ f
+    rw [← hw]
+    have h := LinearMap.tensorComponent_map f S.subtype (LinearMap.id : N →ₗ[R] N) w
+    rw [LinearMap.comp_id] at h
+    rw [h]
+    exact (LinearMap.tensorComponent f w).property
+  · intro h
+    classical
+    -- Push `z` into `M ⊗ (N →₀ R)`, where membership is read off in a basis, and pull the witness
+    -- back along the retraction of `N →₀ R` onto `N`.
+    obtain ⟨s, hs⟩ := Module.projective_def'.mp (inferInstance : Module.Projective R N)
+    obtain ⟨w, hw⟩ := (Finsupp.basisSingleOne.mem_range_lTensor_subtype_iff S
+      (TensorProduct.comm R M (N →₀ R) (s.lTensor M z))).mpr fun i ↦ by
+        rw [TensorProduct.equivFinsuppOfBasisLeft_apply, LinearMap.rTensor_comm,
+          TensorProduct.lid_comm, ← LinearMap.lTensor_comp_apply]
+        simpa only [LinearMap.tensorComponent_def, LinearMap.comp_apply,
+          LinearEquiv.coe_toLinearMap] using h (Finsupp.basisSingleOne.coord i ∘ₗ s)
+    refine ⟨(Finsupp.linearCombination R id).lTensor S (TensorProduct.comm R _ _ w), ?_⟩
+    rw [← LinearMap.rTensor_def, ← LinearMap.lTensor_rTensor_comm, LinearMap.rTensor_comm, hw,
+      TensorProduct.comm_comm, ← LinearMap.lTensor_comp_apply, hs, LinearMap.lTensor_id_apply]
+
+end Submodule
 
 namespace Module.Basis
 

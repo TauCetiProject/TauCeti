@@ -269,7 +269,8 @@ theorem isExternalTensorResolution_corestrict_freeResolution
         ((freeResolution.{u, max v₁ v₂, w} R (D₁ ⊗[R] D₂)).obj V))
       ((corestrict (Coalgebra.TensorProduct.map i₁ i₂)).map
         (freeResolutionAugmentation.{u, max v₁ v₂, w} V)) where
-  toIsLeftResolution := (freeResolution_isLeftResolution.{u, max v₁ v₂, w} V).corestrict _
+  toIsLeftResolution :=
+    (isLeftResolution_freeResolutionAugmentation.{u, max v₁ v₂, w} V).corestrict _
   isExternalTensor_X n := by
     obtain ⟨K, _, _, ⟨e⟩⟩ := exists_freeResolution_X_iso.{u, max v₁ v₂, w} V n
     rw [freeOnUnderlying_obj] at e

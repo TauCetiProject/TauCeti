@@ -28,7 +28,8 @@ The complex is Mathlib's `CategoryTheory.Abelian.LeftResolution.chainComplexFunc
 * `TauCeti.ComoduleCat.freeCover`: comodules as quotients of free comodules, functorially.
 * `TauCeti.ComoduleCat.freeResolution`: the free resolution, as a functor to chain complexes.
 * `TauCeti.ComoduleCat.freeResolutionAugmentation`: its natural augmentation.
-* `TauCeti.ComoduleCat.freeResolution_isLeftResolution`: exactness of the augmented complex.
+* `TauCeti.ComoduleCat.isLeftResolution_freeResolutionAugmentation`: exactness of the augmented
+  complex.
 * `TauCeti.ComoduleCat.exists_freeResolution_X_iso`: the terms for a finite projective comodule.
 
 ## References
@@ -113,7 +114,7 @@ theorem freeResolution_map_f_zero_comp_augmentation {V W : ComoduleCat.{u, v, ma
   exact h
 
 /-- The free resolution of `V`, with its augmentation, is a left resolution of `V`. -/
-theorem freeResolution_isLeftResolution (V : ComoduleCat.{u, v, max u v w} R C) :
+theorem isLeftResolution_freeResolutionAugmentation (V : ComoduleCat.{u, v, max u v w} R C) :
     IsLeftResolution (freeResolutionAugmentation.{u, v, w} V) where
   surjective := by
     rw [freeResolutionAugmentation_def]

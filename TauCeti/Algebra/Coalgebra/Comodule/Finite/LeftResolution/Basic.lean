@@ -54,8 +54,9 @@ variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C] [
 
 /-- An augmented chain complex `⋯ → K₂ → K₁ → K₀ → V` of finitely generated comodules is a **left
 resolution** of `V` when it is one as a complex of comodules, that is, when the sequence of
-underlying modules `⋯ → K₂ → K₁ → K₀ → V → 0` is exact (`isLeftResolution_iff`). -/
-def IsLeftResolution {K : ChainComplex (FGComoduleCat.{u, v, w} R C) ℕ}
+underlying modules `⋯ → K₂ → K₁ → K₀ → V → 0` is exact (`isLeftResolution_iff`). It is an
+abbreviation, so the fields and lemmas of `ComoduleCat.IsLeftResolution` apply to it. -/
+abbrev IsLeftResolution {K : ChainComplex (FGComoduleCat.{u, v, w} R C) ℕ}
     {V : FGComoduleCat.{u, v, w} R C} (ε : K.X 0 ⟶ V) : Prop :=
   ComoduleCat.IsLeftResolution (K := (incl.mapHomologicalComplex _).obj K) (incl.map ε)
 

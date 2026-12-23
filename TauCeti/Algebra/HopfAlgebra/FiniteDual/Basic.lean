@@ -285,8 +285,8 @@ noncomputable instance instCoalgebra : Coalgebra k (ConvolutionDual k H) where
     simp only [mul_one, TensorProduct.rid_tmul, LinearMap.flip_apply,
       TensorProduct.mk_apply, one_smul]
 
-/-- The comparison `WithConv.mulTensorEquiv` of duals sends the finite-dual comultiplication of `phi`
-to the transpose of multiplication on `H`, as an element of the convolution algebra. -/
+/-- The comparison `WithConv.mulTensorEquiv` of duals sends the finite-dual comultiplication of
+`phi` to the transpose of multiplication on `H`, as an element of the convolution algebra. -/
 theorem mulTensorEquiv_comul (phi : ConvolutionDual k H) :
     WithConv.mulTensorEquiv k H H (Coalgebra.comul phi) =
       WithConv.toConv (phi.ofConv.comp (LinearMap.mul' k H)) := by

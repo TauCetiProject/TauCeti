@@ -13,8 +13,8 @@ import TauCeti.LinearAlgebra.TensorProduct.Basis
 # Matrix coefficients of external tensor products
 
 The matrix coefficient of the external tensor product `M ⊠ N` at `φ ⊗ ψ` and `m ⊗ n` is
-`c(φ, m) ⊗ c(ψ, n)`. If `M` is projective over `R`, and `M` and `N` have their matrix coefficients in
-submodules `E ≤ B` and `F ≤ C`, then `M ⊠ N` has its matrix coefficients in the image of `E ⊗ F`.
+`c(φ, m) ⊗ c(ψ, n)`. If `M` is projective over `R`, and `M` and `N` have their matrix coefficients
+in submodules `E ≤ B` and `F ≤ C`, then `M ⊠ N` has its matrix coefficients in the image of `E ⊗ F`.
 
 ## Main results
 
@@ -53,8 +53,8 @@ theorem matrixCoefficient_externalTensor (φ : Module.Dual R M) (ψ : Module.Dua
     | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
     | tmul n c => simp [← TensorProduct.smul_tmul', smul_smul, mul_comm]
 
-/-- If comodules `M` and `N`, with `M` projective over `R`, have their matrix coefficients in `E` and
-`F`, then their external tensor product has its matrix coefficients in the image of `E ⊗ F`. -/
+/-- If comodules `M` and `N`, with `M` projective over `R`, have their matrix coefficients in `E`
+and `F`, then their external tensor product has its matrix coefficients in the image of `E ⊗ F`. -/
 theorem matrixCoefficient_externalTensor_mem_range_mapIncl [Module.Projective R M]
     {E : Submodule R B} {F : Submodule R C}
     (hM : ∀ (φ : Module.Dual R M) (m : M), matrixCoefficient φ m ∈ E)

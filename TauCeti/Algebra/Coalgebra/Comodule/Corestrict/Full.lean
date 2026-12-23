@@ -25,8 +25,8 @@ of the coalgebras or of the comodules is needed.
   injective for every `N`.
 * `TauCeti.ComoduleCat.full_corestrict_of_leftInverse`: the case of a map with a linear retraction.
 * `TauCeti.ComoduleCat.exists_corestrict_iso_of_map_injective`,
-  `TauCeti.ComoduleCat.exists_corestrict_iso_of_leftInverse`: sufficient conditions for a comodule to
-  lie in the essential image.
+  `TauCeti.ComoduleCat.exists_corestrict_iso_of_leftInverse`: sufficient conditions for a comodule
+  to lie in the essential image.
 
 ## References
 
@@ -46,8 +46,8 @@ variable {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C] [Module R 
   {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D] {f : C →ₗc[R] D}
   {r : D →ₗ[R] C}
 
-/-- Corestriction along a coalgebra map `f` is full if `N ⊗ f` is injective for every module `N`, for
-instance if `f` has a linear retraction (`full_corestrict_of_leftInverse`). -/
+/-- Corestriction along a coalgebra map `f` is full if `N ⊗ f` is injective for every module `N`,
+for instance if `f` has a linear retraction (`full_corestrict_of_leftInverse`). -/
 theorem full_corestrict_of_lTensor_injective
     (hf : ∀ (N : Type x) [AddCommMonoid N] [Module R N],
       Function.Injective (f.toLinearMap.lTensor N)) :
@@ -62,7 +62,8 @@ theorem full_corestrict_of_lTensor_injective
       -- (`Comodule.corestrict_coact`), on the same carrier.
       exact LinearMap.ext fun m ↦ (g.map_coact_apply m).symm
     -- `LinearMap.rTensor_def` gives the form of `Comodule.Hom.map_coact`.
-    exact ⟨⟨l, by rwa [LinearMap.rTensor_def] at hl⟩, hom_ext _ _ fun m ↦ corestrict_map_apply f _ m⟩
+    exact ⟨⟨l, by rwa [LinearMap.rTensor_def] at hl⟩,
+      hom_ext _ _ fun m ↦ corestrict_map_apply f _ m⟩
 
 /-- Corestriction along a coalgebra map with a linear retraction is full. -/
 theorem full_corestrict_of_leftInverse (hr : Function.LeftInverse r f) :
