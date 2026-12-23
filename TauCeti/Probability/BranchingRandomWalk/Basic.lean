@@ -539,6 +539,22 @@ theorem lintegral_childMeasure (f : Family) (g : ℝ → ENNReal) :
   congr 1 with i
   cases f i <;> simp [lintegral_dirac]
 
+/-- The point measure of a family gives a set, measurable or not, the number of children whose
+displacement lies in it. -/
+theorem childMeasure_apply (f : Family) (s : Set ℝ) :
+    childMeasure f s = {i | ∃ x ∈ s, f i = some x}.encard := by
+  rw [childMeasure, Measure.sum_apply_of_countable, ← ENNReal.tsum_set_one,
+    tsum_subtype _ fun _ ↦ (1 : ENNReal)]
+  congr 1 with i
+  cases h : f i with
+  | none => simp [h]
+  | some x => by_cases hx : x ∈ s <;> simp [h, hx]
+
+/-- The total mass of the point measure of a family is its number of children. -/
+@[simp]
+theorem childMeasure_univ (f : Family) : childMeasure f univ = numChildren f := by
+  simp [childMeasure_apply, numChildren_def, Option.ne_none_iff_exists']
+
 /-- The first population is the point measure of the root family. -/
 theorem population_one (ω : Environment) : population 1 ω = childMeasure (ω []) := by
   rw [childMeasure_def]

@@ -32,12 +32,10 @@ def constEnv (f : Family) : Environment := fun _ ↦ f
 theorem population_one_twins (s : ℝ) :
     population 1 (constEnv (twins s)) = 2 • Measure.dirac s := by
   ext t ht
-  rw [population_one, childMeasure_def, Measure.sum_apply _ ht,
-    tsum_eq_sum (s := Finset.range 2)]
-  · simp [constEnv, twins, Finset.sum_range_succ, two_smul]
-  · intro i hi
-    have hi2 : ¬ i < 2 := by simpa using hi
-    simp [constEnv, twins, hi2]
+  have h : {i | ∃ x ∈ t, twins s i = some x} = {i | s ∈ t ∧ (i = 0 ∨ i = 1)} := by
+    ext (_ | _ | i) <;> simp [twins]
+  rw [population_one, constEnv, childMeasure_apply, h]
+  by_cases hs : s ∈ t <;> simp [hs, ht, Set.ofPred_or, Set.encard_pair]
 
 /-- Twins at displacement `1` or `-1`, with probability one half each. -/
 noncomputable def sharedSign : Measure Family :=
@@ -70,12 +68,10 @@ displacements. -/
 theorem childMeasure_pair (x y : ℝ) :
     childMeasure (pair x y) = Measure.dirac x + Measure.dirac y := by
   ext t ht
-  rw [childMeasure_def, Measure.sum_apply _ ht, tsum_eq_sum (s := Finset.range 2)]
-  · simp [pair, Finset.sum_range_succ]
-  · intro i hi
-    have hi0 : i ≠ 0 := by rintro rfl; simp at hi
-    have hi1 : i ≠ 1 := by rintro rfl; simp at hi
-    simp [pair, hi0, hi1]
+  have h : {i | ∃ z ∈ t, pair x y i = some z} = {i | i = 0 ∧ x ∈ t} ∪ {i | i = 1 ∧ y ∈ t} := by
+    ext (_ | _ | i) <;> simp [pair]
+  rw [childMeasure_apply, h, Set.encard_union_eq (by simp +contextual [Set.disjoint_left])]
+  by_cases hx : x ∈ t <;> by_cases hy : y ∈ t <;> simp [hx, hy, ht]
 
 /-- Two children at independent fair signs. -/
 noncomputable def independentSigns : Measure Family :=
