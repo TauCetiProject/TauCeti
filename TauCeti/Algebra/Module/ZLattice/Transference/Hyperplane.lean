@@ -58,8 +58,8 @@ theorem exists_add_smul_mem_dual_of_mem_dual_orthogonal
 
 /-- Dual tests descend to the hyperplane section without increasing the error `ε`.
 The squared test radius must accommodate the squared length of the normal in addition
-to that of the test vector. The separation condition keeps the two lifted pairings
-within `ε` of the same integer. -/
+to that of the test vector. The normal `w ∈ dual L` must satisfy `⟪w, z⟫ = 1` for some
+`z ∈ L` and `|⟪w, x⟫| + 2 * ε < 1`. -/
 theorem exists_int_abs_inner_orthogonalProjectionOnto_sub_le_of_mem_dual
     (hw : w ∈ dual L) (hz : z ∈ L) (hwz : ⟪w, z⟫ = 1)
     {ε R : ℝ} (hgap : |⟪w, x⟫| + 2 * ε < 1)
