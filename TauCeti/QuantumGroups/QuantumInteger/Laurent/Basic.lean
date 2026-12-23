@@ -46,6 +46,7 @@ classical specialization at `v = 1` at the same time.
 * `TauCeti.laurentEval_laurentQuantumInteger`: the value at a unit `q` of a field with
   `q - q⁻¹ ≠ 0` is the quantum integer `[r]_q`.
 * `TauCeti.laurentEval_one_laurentQuantumInteger`: the value at `v = 1` is `r`.
+* `TauCeti.laurentQuantumInteger_ne_zero`: `[n]_v` is nonzero for `n ≠ 0`.
 * `TauCeti.laurentQuantumInteger_add`: the addition formula `[a + b]_v = v^a [b]_v + v^(-b) [a]_v`.
 * `Units.laurentEval_laurentQuantumInteger_mul`: the product formula
   `[m n]_u = [m]_u [n]_{u^m}` at a unit `u` of a ring.
@@ -124,6 +125,11 @@ theorem laurentEval_one_laurentQuantumInteger {A : Type*} [Ring A] (r : ℤ) :
   -- Evaluation at `v = 1` sends `v + v⁻¹` to `2`, and `S_n(2) = n + 1`.
   rw [← AlgHom.coe_toRingHom, laurentQuantumInteger, Polynomial.hom_eval₂]
   simp [one_add_one_eq_two, S_eval_two]
+
+/-- The Laurent quantum integer `[n]_v` is nonzero for `n ≠ 0`, since its value at `v = 1` is
+`n`. -/
+theorem laurentQuantumInteger_ne_zero {n : ℤ} (hn : n ≠ 0) : laurentQuantumInteger n ≠ 0 :=
+  fun h => hn (by simpa using congrArg (laurentEval (1 : ℤˣ)) h)
 
 /-- The value of `[r]_v` at a unit `q` of a ring satisfies
 `(q - q⁻¹) [r]_q = q^r - q^(-r)`. -/
@@ -223,8 +229,6 @@ theorem laurentQuantumInteger_add (a b : ℤ) :
   simp only [map_add, map_mul, laurentEval_T, laurentEval_laurentQuantumInteger hu,
     Units.val_zpow_eq_zpow_val, quantumInteger_add]
 
--- The statement and the proof of `Units.laurentEval_laurentQuantumInteger_mul` are shared with
--- https://github.com/TauCetiProject/TauCeti/pull/65331, which adds the same theorem.
 /-- **The product formula for quantum integers**: `[m n]_u = [m]_u [n]_{u^m}` at a unit `u` of a
 ring. -/
 theorem _root_.Units.laurentEval_laurentQuantumInteger_mul {A : Type*} [Ring A] (u : Aˣ)

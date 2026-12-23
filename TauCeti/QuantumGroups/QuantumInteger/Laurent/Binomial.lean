@@ -149,6 +149,15 @@ theorem laurentEval_laurentQuantumBinomial {K : Type*} [Field K] (u : Kˣ) (n r 
       · rw [← Nat.cast_sub h, zpow_natCast]
       · simp [quantumBinomial_eq_zero_of_lt _ (by omega : n < r)]
 
+/-- Substituting `T ↦ T^d` in a Laurent Gaussian and specializing at `u` gives the Gaussian
+coefficient at `u ^ d`. -/
+theorem laurentEval_mapDomainAlgHom_mulRight_laurentQuantumBinomial {K : Type*} [Field K] (u : Kˣ)
+    (d : ℤ) (n r : ℕ) :
+    laurentEval u (AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight d)
+      (laurentQuantumBinomial n r)) = quantumBinomial ((u : K) ^ d) n r := by
+  rw [← AlgHom.comp_apply, laurentEval_comp_mapDomainAlgHom_mulRight,
+    laurentEval_laurentQuantumBinomial, Units.val_zpow_eq_zpow_val]
+
 /-- Specialization at `1` gives ordinary binomial coefficients over any ring. -/
 @[simp]
 theorem laurentEval_one_laurentQuantumBinomial {R : Type*} [Ring R] (n r : ℕ) :
@@ -279,6 +288,17 @@ theorem signedLaurentQuantumBinomial_mul_laurentQuantumFactorial (m : ℤ) (r : 
     push_cast
     ring
 
+/-- The absorption identity `[m choose r + 1]_v [r + 1]_v = [m choose r]_v [m - r]_v`, for every
+integer `m`. -/
+theorem signedLaurentQuantumBinomial_succ_right_eq (m : ℤ) (r : ℕ) :
+    signedLaurentQuantumBinomial m (r + 1) * laurentQuantumInteger (r + 1) =
+      signedLaurentQuantumBinomial m r * laurentQuantumInteger (m - r) := by
+  refine mul_right_cancel₀ (laurentQuantumFactorial_ne_zero r) ?_
+  have h := signedLaurentQuantumBinomial_mul_laurentQuantumFactorial m (r + 1)
+  rw [prod_range_succ, ← signedLaurentQuantumBinomial_mul_laurentQuantumFactorial,
+    laurentQuantumFactorial_succ] at h
+  linear_combination h
+
 /-- The reflection identity `[-m choose r]_v = (-1)^r [m + r - 1 choose r]_v` for every integer
 `m`. -/
 theorem signedLaurentQuantumBinomial_neg (m : ℤ) (r : ℕ) :
@@ -343,9 +363,7 @@ theorem laurentQuantumBinomial_mul_right (m : ℕ) {n : ℕ} (hn : n ≠ 0) :
   rcases m with _ | m
   · simp
   obtain ⟨N, hN⟩ : ∃ N, (m + 1) * (r + 1) = N + 1 := ⟨m * (r + 1) + r, by ring⟩
-  have h0 : laurentQuantumInteger ((r : ℤ) + 1) ≠ 0 := fun h =>
-    laurentQuantumFactorial_ne_zero (r + 1) (by rw [laurentQuantumFactorial_succ, h, mul_zero])
-  refine mul_right_cancel₀ h0 ?_
+  refine mul_right_cancel₀ (laurentQuantumInteger_ne_zero (n := r + 1) (by omega)) ?_
   have h : laurentQuantumInteger ((N + 1 : ℕ) : ℤ) =
       laurentEval (genericUnit ℤ ^ (r + 1)) (laurentQuantumInteger (m + 1 : ℕ)) *
         laurentQuantumInteger (r + 1 : ℕ) := by
