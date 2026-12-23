@@ -101,21 +101,21 @@ theorem satisfiesWeightLaws_iff_of_laurentParameter_eq_one (w : X → Submodule 
         Ring.choose (D.pairing μ (D.coroot i)) n • m) ∧
       (∀ i r, specializedDividedE D k i r • m ∈ w (μ + r • D.root i)) ∧
       ∀ i r, specializedDividedF D k i r • m ∈ w (μ - r • D.root i) := by
-  have hT : algebraMap ℤ[T;T⁻¹] k (T 1) = 1 := (laurentParameter_def k).symm.trans hq
-  have hu (d : ℕ) : laurentParameterUnit k ^ d = 1 := by
-    rw [Units.val_eq_one.mp ((val_laurentParameterUnit k).trans hq), one_pow]
+  have hv : laurentParameterUnit k = 1 :=
+    Units.val_eq_one.mp ((val_laurentParameterUnit k).trans hq)
   refine ⟨fun h μ m hm => ⟨fun y => ?_, fun y n => ?_, fun i n => ?_, h.dividedE_smul_mem hm,
     h.dividedF_smul_mem hm⟩, fun h => ⟨fun hm y => ?_, fun hm y c n => ?_, fun hm i n => ?_,
       fun hm => (h _ _ hm).2.2.2.1, fun hm => (h _ _ hm).2.2.2.2⟩⟩
   · rw [h.k_smul hm, hq, one_zpow, one_smul]
-  · rw [h.toralBinomial_smul hm, add_zero, algebraMap_signedLaurentQuantumBinomial_of_eq_one hT,
-      Int.cast_smul_eq_zsmul]
-  · rw [h.simpleToralBinomial_smul hm, laurentEval_signedLaurentQuantumBinomial_of_eq_one (hu _),
+  · rw [h.toralBinomial_smul hm, add_zero, algebraMap_eq_laurentEval_laurentParameter, hv,
+      laurentEval_one_signedLaurentQuantumBinomial, Int.cast_smul_eq_zsmul]
+  · rw [h.simpleToralBinomial_smul hm, hv, one_pow, laurentEval_one_signedLaurentQuantumBinomial,
       Int.cast_smul_eq_zsmul]
   · rw [(h _ _ hm).1, hq, one_zpow, one_smul]
   · rw [toralBinomial_smul_of_zero hq (h _ _ hm).1 ((h _ _ hm).2.1 y),
-      algebraMap_signedLaurentQuantumBinomial_of_eq_one hT, Int.cast_smul_eq_zsmul]
-  · rw [(h _ _ hm).2.2.1, laurentEval_signedLaurentQuantumBinomial_of_eq_one (hu _),
+      algebraMap_eq_laurentEval_laurentParameter, hv, laurentEval_one_signedLaurentQuantumBinomial,
+      Int.cast_smul_eq_zsmul]
+  · rw [(h _ _ hm).2.2.1, hv, one_pow, laurentEval_one_signedLaurentQuantumBinomial,
       Int.cast_smul_eq_zsmul]
 
 include hq in
