@@ -93,6 +93,7 @@ whose entry in row `i` and column `j` is the iterated Serre derivative `∂_k^[j
 def modularWronskian {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ) : ℍ → ℂ :=
   fun τ ↦ (of fun i j : Fin s ↦ serreIter k j (F i) τ).det
 
+/-- Evaluating the modular Wronskian gives the determinant of the Serre-iterate matrix. -/
 theorem modularWronskian_apply {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ) (τ : ℍ) :
     modularWronskian k F τ = (of fun i j : Fin s ↦ serreIter k j (F i) τ).det :=
   (rfl)
