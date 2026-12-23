@@ -1041,9 +1041,7 @@ theorem circleBundleTransitionClass_mem_range_iff_exists_equivariant_pullback
         𝟙 (TopCat.of N) := by
       ext y
       exact hfg y
-    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp,
-      ← TopCat.singularCohomologyMap_comp, h, TopCat.singularCohomologyMap_id,
-      CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
+    exact TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id h c
   rw [← circleBundleTransitionClass_eq_iff_exists_equivariant,
     circleBundleTransitionClass_pullback f, circleBundleTransitionClass_pullback g]
   refine ⟨?_, fun h ↦ ⟨_, h.symm⟩⟩

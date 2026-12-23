@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Coset.Defs
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
@@ -46,6 +47,9 @@ part of the pinned type-`A` graph automorphism.
   preserves the invertible matrices that come from a subring.
 * `Matrix.GeneralLinearGroup.bijective_coe_inv_of_isSymm`: the inverses of symmetric
   representatives of the left cosets of `GLₙ(s)` again visit each left coset exactly once.
+* `Matrix.GeneralLinearGroup.inverseTranspose_fromBlocksGL` and
+  `Matrix.GeneralLinearGroup.inverseTranspose_reindexGL`: inverse transpose acts blockwise on
+  block-diagonal matrices and commutes with reindexing.
 * `Subgroup.map_inverseTranspose_eq_self`: a subgroup stable under inverse transpose is its own
   image.
 * `Subgroup.inverseTranspose_mem_of_star_mem`: when `star` is trivial on the coefficients, a
@@ -202,6 +206,30 @@ theorem bijective_coe_inv_of_isSymm {S : Type*} [CommRing S] {s : Subring S}
     exact hpq
   · have h := (heq (r _) (inverseTranspose q.out)).mpr (hr _)
     rwa [inverseTranspose_inverseTranspose, QuotientGroup.out_eq', hinv] at h
+
+section Block
+
+open TauCeti
+
+variable {m k : Type*} [Fintype m] [DecidableEq m] [Fintype k] [DecidableEq k]
+
+/-- The inverse transpose of a block-diagonal invertible matrix is the block-diagonal matrix of
+the inverse transposes of the blocks. -/
+@[simp]
+theorem inverseTranspose_fromBlocksGL (u : GL m A × GL k A) :
+    inverseTranspose (fromBlocksGL u) =
+      fromBlocksGL (inverseTranspose u.1, inverseTranspose u.2) := by
+  refine Units.ext ?_
+  simp [coe_inverseTranspose, ← map_inv, coe_fromBlocksGL, fromBlocks_transpose]
+
+/-- The inverse transpose commutes with reindexing. -/
+@[simp]
+theorem inverseTranspose_reindexGL (e : m ≃ n) (u : GL m A) :
+    inverseTranspose (e.reindexGL A u) = e.reindexGL A (inverseTranspose u) := by
+  refine Units.ext ?_
+  simp [coe_inverseTranspose, ← map_inv, Equiv.coe_reindexGL, transpose_submatrix]
+
+end Block
 
 end Matrix.GeneralLinearGroup
 
