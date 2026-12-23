@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LocalField.InertiaDegree
 public import TauCeti.NumberTheory.LocalField.Padic
-public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Maximal
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 public import TauCeti.NumberTheory.Padics.Complex.Basic
@@ -36,8 +35,6 @@ We also record the norm characterization of Frobenius elements
 (`TauCeti.PadicAlgCl.isFrob_of_smul_rootOfUnity`),
 inertia membership for automorphisms fixing `K^{ur}`
 (`TauCeti.PadicAlgCl.mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one`),
-in particular for elements of `inertiaSubgroup ℚ_[p]`
-(`TauCeti.PadicAlgCl.mem_inertiaGroup_of_mem_inertiaSubgroup`),
 and density of `{φ ^ k * i | k : ℕ, i ∈ K.fixingSubgroup ∩ I}` in `K.fixingSubgroup`
 (`IntermediateField.exists_isFrob_and_fixingSubgroup_subset_closure`).
 
@@ -157,16 +154,6 @@ theorem mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one
   simpa [AlgEquiv.smul_def] using hσζ
 
 end LocalField
-
-/-- An element of the inertia subgroup `inertiaSubgroup ℚ_[p]` of the absolute Galois group of
-`ℚ_[p]` lies in the inertia group of `𝒪[PadicAlgCl p]`. -/
-theorem mem_inertiaGroup_of_mem_inertiaSubgroup {σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p}
-    (hσ : σ ∈ inertiaSubgroup ℚ_[p]) :
-    σ ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
-      (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) := by
-  rw [inertiaSubgroup_def, ← IntermediateField.restrictNormalHom_ker] at hσ
-  exact mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one
-    (MonoidHom.mem_ker.1 hσ)
 
 /-- For a finite extension `K / ℚ_[p]` inside `PadicAlgCl p`, there is a Frobenius element
 `φ ∈ K.fixingSubgroup` for `p ^ f`, for some `f ≠ 0`, such that `K.fixingSubgroup` is contained

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
-public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator
+public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator.Basic
 import TauCeti.Algebra.CharP.Quotient
 import TauCeti.NumberTheory.LocalField.Tame.Character
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
