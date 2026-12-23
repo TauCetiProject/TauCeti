@@ -14,6 +14,7 @@ import TauCeti.Algebra.Group.Submonoid.Pointwise
 import TauCeti.MeasureTheory.Group.Convolution.Countable
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
+import TauCeti.Probability.Kernel.Reachability
 import TauCeti.Probability.MarkovChain.Equilibrium
 
 /-!
@@ -87,7 +88,7 @@ theorem isIrreducible_count_multiplicativeWalk_iff (μ : Measure G) :
   set S := {g | μ {g} ≠ 0}
   constructor
   · refine fun h ↦ Subgroup.eq_top_iff' _ |>.2 fun g ↦ ?_
-    obtain ⟨n, hn⟩ := h.irreducible (measurableSet_singleton g) (by simp) 1
+    obtain ⟨n, hn⟩ := Kernel.exists_pos_pow_apply_singleton (κ := multiplicativeWalk μ) 1 g
     rw [multiplicativeWalk_pow_apply_singleton, inv_one, one_mul] at hn
     exact Subgroup.pow_subset Subgroup.subset_closure
       ((mconvolutionPower_apply_singleton_ne_zero_iff μ n g).1 hn.ne')
@@ -98,10 +99,8 @@ theorem isIrreducible_count_multiplicativeWalk_iff (μ : Measure G) :
         rw [← Subgroup.closure_toSubmonoid_of_finite, h]
         exact Subgroup.mem_top g
       exact Set.mem_iUnion.1 ((Submonoid.coe_closure_eq_iUnion_pow S).subset hg)
-    refine ⟨fun A _ hA x ↦ ?_⟩
-    obtain ⟨y, hy⟩ := nonempty_of_measure_ne_zero hA.ne'
-    obtain ⟨n, hn⟩ := hword (x⁻¹ * y)
-    refine ⟨n, lt_of_lt_of_le ?_ (measure_mono (Set.singleton_subset_iff.2 hy))⟩
+    refine Kernel.isIrreducible_count_iff_forall_reaches.2 fun x y ↦
+      (Kernel.reaches_def x y).2 <| (hword (x⁻¹ * y)).imp fun n hn ↦ ?_
     rw [multiplicativeWalk_pow_apply_singleton]
     exact pos_iff_ne_zero.2 ((mconvolutionPower_apply_singleton_ne_zero_iff μ n _).2 hn)
 
@@ -119,8 +118,7 @@ theorem isAperiodic_multiplicativeWalk (μ : Measure G) [NeZero μ]
   have hpos {n : ℕ} {g : G} : 0 < (κ ^ n) 1 {g} ↔ g ∈ S ^ n := by
     rw [multiplicativeWalk_pow_apply_singleton, inv_one, one_mul, pos_iff_ne_zero,
       mconvolutionPower_apply_singleton_ne_zero_iff]
-  have hreach (x y : G) : ∃ n, 0 < (κ ^ n) x {y} :=
-    this.irreducible (measurableSet_singleton y) (by simp) x
+  have hreach (x y : G) : ∃ n, 0 < (κ ^ n) x {y} := Kernel.exists_pos_pow_apply_singleton x y
   set d := κ.period 1
   -- Two words representing the same element have lengths congruent modulo `d`.
   have hmod {a b : ℕ} {g : G} (ha : g ∈ S ^ a) (hb : g ∈ S ^ b) : (a : ZMod d) = b := by
