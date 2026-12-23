@@ -51,6 +51,8 @@ finite vacuum.
   unitary.
 * `TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp_eq_smul_swap`:
   `ϱ_f(x) ϱ_f(y) = ψ₀(y* x) · ϱ_f(y) ϱ_f(x)`, for the self-dual character `ψ₀` of `𝔸_f`.
+* `TauCeti.WeilData.selfDualAddChar_eq_one_of_innerSL_ne_zero`: if `ϱ_f(y)` fixes `f` and `u` and
+  `⟨ϱ_f(e) f, u⟩ ≠ 0`, then `ψ₀(e* y) = 1`.
 * `TauCeti.WeilData.innerSL_finHeisenbergOp_dataVacuum`: `⟨ϱ_f(y) vac, vac⟩` is the indicator of
   `Ôⁿ` at `y`, and `ϱ_f(y) vac = vac` for `y ∈ Ôⁿ` (`TauCeti.WeilData.finHeisenbergOp_dataVacuum`).
 * `TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp`: `ϱ_f(x) ϱ_f(y)` is a scalar multiple of
@@ -95,6 +97,9 @@ span of the translates of the vacuum by representatives are ported from
 `New.Space.Splitting.IsAdapted.omega_projReal_of_isMixedLaw` and
 `New.Space.Splitting.IsAdapted.map_apply_omega_projReal_eq_integral` in
 `src/Lib/Weil/MixedModel/RealTheta.lean` of the community repository at `bc0e48a9c6`.
+`selfDualAddChar_eq_one_of_innerSL_ne_zero` is adapted from
+`New.SiegelWeil.selfDualAddChar_eq_one_of_dataInner_ne_zero` in
+`src/Lib/SiegelWeil/RallisInner/DualDatum.lean` of the community repository at `bc0e48a9c6`.
 
 ## References
 
@@ -402,6 +407,21 @@ theorem finHeisenbergOp_finHeisenbergOp_eq_smul_swap (s : n → ℤˣ) (x y : n 
   calc _ = (W.semichar x * W.semichar y * W.finiteDatum n x y : ℂ) *
         (W.finiteDatum n x y * W.finiteDatum n y x) := by rw [hswap, mul_one]; ring
     _ = _ := by ring
+
+/-- **Heisenberg characters at a nonzero inner product**: if `ϱ_f(y)` fixes `f` and `u`, and
+`⟨ϱ_f(e) f, u⟩ ≠ 0`, then `ψ₀(e* y) = 1`. -/
+theorem selfDualAddChar_eq_one_of_innerSL_ne_zero {s : n → ℤˣ} {e y : n → 𝔸ᶠ[E]}
+    {f u : W.spaceOfData s} (hf : W.finHeisenbergOp s y f = f)
+    (hu : W.finHeisenbergOp s y u = u)
+    (h_ne : ReproducingModel.innerSL (W.finHeisenbergOp s e f) u ≠ 0) :
+    W.selfDualAddChar (star e ⬝ᵥ y) = 1 := by
+  -- `ϱ_f(y)` multiplies `ϱ_f(e) f` by `ψ₀(e* y)` and preserves the inner product
+  have h := W.innerSL_finHeisenbergOp s y (W.finHeisenbergOp s e f) u
+  rw [finHeisenbergOp_finHeisenbergOp_eq_smul_swap, hf, hu, map_smulₛₗ,
+    smul_apply, smul_eq_mul] at h
+  have h_conj := (mul_eq_right₀ h_ne).1 h
+  ext
+  simpa using congrArg (starRingEnd ℂ) h_conj
 
 open scoped Classical in
 /-- **The vacuum coefficient**: `⟨ϱ_f(y) vac, vac⟩` is `1` if `y ∈ Ôⁿ` and `0` otherwise. -/
