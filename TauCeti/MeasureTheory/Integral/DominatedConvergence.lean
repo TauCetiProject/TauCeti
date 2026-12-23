@@ -47,6 +47,9 @@ the integral of the paired sum.
   `h → 0⁺`.
 * `TauCeti.tendsto_integral_smul_of_eq_one_ball`: integrals against `[0, 1]`-valued cutoffs equal
   to one on `ball 0 (R i)` with `R i → ∞` tend to the integral over the whole space.
+* `MeasureTheory.IntegrableOn.tendsto_setIntegral_of_eventually_mem_iff`: if measurable sets `S u`
+  converge pointwise almost everywhere to `S₀` inside a set on which `f` is integrable, then the
+  integrals of `f` over `S u` converge to the one over `S₀`.
 * `TauCeti.tendsto_setIntegral_compl_ball`: the integral of an integrable function outside
   `ball x R` tends to zero as `R → ∞`.
 * `TauCeti.tendsto_setIntegral_setOf_le`: the integral of an integrable function over the
@@ -384,6 +387,31 @@ theorem tendsto_integral_smul_of_eq_one_ball {E F : Type*} [NormedAddCommGroup E
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [hR.eventually_gt_atTop ‖x‖] with i hi
     rw [hχ1 i x hi, one_smul]
+
+/-- **Dominated convergence for integrals over varying sets.** If almost every point is eventually
+in `S u` exactly when it is in `S₀`, and `S u` is eventually measurable and contained in a
+measurable set on which `f` is integrable, then the integrals of `f` over `S u` tend to its integral
+over `S₀`. -/
+theorem _root_.MeasureTheory.IntegrableOn.tendsto_setIntegral_of_eventually_mem_iff
+    {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {l : Filter ι} [l.IsCountablyGenerated]
+    {f : α → F} {S : ι → Set α} {S₀ B : Set α} (hf : IntegrableOn f B μ) (hB : MeasurableSet B)
+    (hSm : ∀ᶠ u in l, MeasurableSet (S u)) (hS₀ : MeasurableSet S₀)
+    (hS : ∀ᵐ x ∂μ, ∀ᶠ u in l, x ∈ S u ↔ x ∈ S₀) (hSB : ∀ᶠ u in l, S u ⊆ B) :
+    Tendsto (fun u ↦ ∫ x in S u, f x ∂μ) l (𝓝 (∫ x in S₀, f x ∂μ)) := by
+  rw [← integral_indicator hS₀]
+  refine Tendsto.congr' (hSm.mono fun u hu ↦ integral_indicator hu) ?_
+  refine tendsto_integral_filter_of_dominated_convergence (B.indicator fun x ↦ ‖f x‖) ?_ ?_
+    (IntegrableOn.integrable_indicator (f := fun x ↦ ‖f x‖) hf.norm hB) ?_
+  · filter_upwards [hSm, hSB] with u hum hu
+    exact ((hf.mono_set hu).integrable_indicator hum).aestronglyMeasurable
+  · filter_upwards [hSB] with u hu
+    refine ae_of_all _ fun x ↦ ?_
+    rw [norm_indicator_eq_indicator_norm]
+    exact indicator_le_indicator_of_subset hu (fun _ ↦ norm_nonneg _) x
+  · filter_upwards [hS] with x hx
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hx] with u hu
+    by_cases hx₀ : x ∈ S₀ <;> simp [hx₀, hu]
 
 /-- **Tails of an integral over superlevel sets vanish.** For integrable `g` and measurable
 `ν : X → ℝ`, the integral of `g` over `{y | R ≤ ν y}` tends to `0` as `R → ∞`. -/

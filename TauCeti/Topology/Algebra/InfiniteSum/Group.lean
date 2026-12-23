@@ -8,10 +8,12 @@ module
 public import Mathlib.Topology.Algebra.InfiniteSum.Group
 
 /-!
-# Tail restriction and splitting off the zero term of infinite products and sums
+# Restriction to subsets and splitting off the zero term of infinite products and sums
 
 In a complete commutative uniform group, a family that is multipliable (or summable) outside a
-finite index set `S` remains multipliable (or summable) outside any larger finite set `T ⊇ S`.
+finite index set `S` remains multipliable (or summable) outside any larger finite set `T ⊇ S`. The
+product (or sum) of a multipliable (or summable) family over a subset depends continuously on the
+subset, for pointwise convergence.
 
 For a family indexed by a group with zero `G₀`, the product (or sum) over the units `G₀ˣ` is the
 product over `G₀` with the factor at `0` replaced by `1` (or the term at `0` by `0`), and in a
@@ -22,6 +24,9 @@ over `G₀` is its value at `0` times (or plus) its product (or sum) over `G₀�
 
 * `TauCeti.multipliable_notMem_of_subset`, `TauCeti.summable_notMem_of_subset`: restricting a
   multipliable or summable family from `{i // i ∉ S}` to `{i // i ∉ T}` for `S ⊆ T`.
+* `Multipliable.tendsto_tprod_subtype`, `Summable.tendsto_tsum_subtype`: if the sets `S u`
+  converge pointwise to `S₀` inside a set on which `φ` is multipliable or summable, then the
+  products or sums of `φ` over `S u` converge to the one over `S₀`.
 * `TauCeti.tprod_units_eq_tprod_update_zero`, `TauCeti.tsum_units_eq_tsum_update_zero`: the
   product or sum over the units of a group with zero, with no convergence hypothesis.
 * `Multipliable.tprod_eq_mul_tprod_units`, `Summable.tsum_eq_add_tsum_units` (in the root
@@ -43,6 +48,47 @@ theorem multipliable_notMem_of_subset {ι α : Type*} [CommGroup α] [UniformSpa
     Multipliable fun i : {i // i ∉ T} ↦ g i.val :=
   let incl : {i // i ∉ T} → {i // i ∉ S} := fun i ↦ ⟨i.val, fun h ↦ i.property (hST h)⟩
   hconv.comp_injective (i := incl) fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
+
+end TauCeti
+
+open Filter Set Topology in
+/-- If each index is eventually in `S u` exactly when it is in `S₀`, and `S u` is eventually
+contained in a set on which `φ` is multipliable, then the products of `φ` over `S u` tend to its
+product over `S₀`. -/
+@[to_additive /-- If each index is eventually in `S u` exactly when it is in `S₀`, and `S u` is
+eventually contained in a set on which `φ` is summable, then the sums of `φ` over `S u` tend to its
+sum over `S₀`. Absolute summability is not needed. -/]
+theorem Multipliable.tendsto_tprod_subtype {α ι M : Type*} [CommGroup M] [UniformSpace M]
+    [IsUniformGroup M] [CompleteSpace M] [T2Space M] {l : Filter α} {S : α → Set ι} {S₀ B : Set ι}
+    {φ : ι → M} (hφ : Multipliable fun s : B ↦ φ s) (hS : ∀ s, ∀ᶠ u in l, s ∈ S u ↔ s ∈ S₀)
+    (hB : ∀ᶠ u in l, S u ⊆ B) :
+    Tendsto (fun u ↦ ∏' s : S u, φ s) l (𝓝 (∏' s : S₀, φ s)) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  have hS₀ : S₀ ⊆ B := fun s hs ↦ by
+    obtain ⟨u, hu, huB⟩ := ((hS s).and hB).exists
+    exact huB (hu.2 hs)
+  have hψ : Multipliable (B.mulIndicator φ) := multipliable_subtype_iff_mulIndicator.1 hφ
+  have hφψ {A : Set ι} (hA : A ⊆ B) : ∏' s : A, φ s = ∏' s : A, B.mulIndicator φ s :=
+    tprod_congr fun s ↦ (mulIndicator_of_mem (hA s.property) φ).symm
+  rw [hφψ hS₀, ← tendsto_div_nhds_one_iff]
+  intro e he
+  obtain ⟨d, hd, hde⟩ := exists_nhds_split_inv he
+  obtain ⟨T, hT⟩ := hψ.tprod_vanishing hd
+  -- Split off the factors in the finite set `T`, outside which all products are small.
+  have hsplit (A : Set ι) : ∏' s : A, B.mulIndicator φ s =
+      (∏' s : ↥(A ∩ T), B.mulIndicator φ s) * ∏' s : ↥(A \ T), B.mulIndicator φ s := by
+    rw [← (hψ.subtype _).tprod_union_of_disjoint disjoint_sdiff_inter.symm (hψ.subtype _),
+      inter_union_sdiff]
+  rw [mem_map]
+  filter_upwards [hB, T.eventually_all.2 fun s _ ↦ hS s] with u huB huT
+  have hinter : S u ∩ T = S₀ ∩ T := by
+    ext s
+    exact and_congr_left fun hs ↦ huT s hs
+  rw [mem_preimage, hφψ huB, hsplit (S u), hsplit S₀, hinter, mul_div_mul_left_eq_div]
+  exact hde _ (hT _ disjoint_sdiff_left) _ (hT _ disjoint_sdiff_left)
+
+namespace TauCeti
 
 section Units
 

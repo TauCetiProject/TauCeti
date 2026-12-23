@@ -10,12 +10,20 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Topology.Algebra.InfiniteSum.Group
 
 /-!
-# Dominated convergence: `ℓ^r` norms, suprema and power series
+# Dominated convergence: varying sets, `ℓ^r` norms, suprema and power series
 
 Tannery's theorem (`tendsto_tsum_of_dominated_convergence`) passes a limit through a series whose
-terms are dominated by a summable sequence. This file records its consequences in two groups.
+terms are dominated by a summable sequence. This file records its consequences in three groups.
+
+## Sums over varying sets
+
+If the sets `S u` converge pointwise to `S₀` inside a set on which an `ℝ≥0∞`-valued family has a
+finite sum, then its sums over `S u` converge to its sum over `S₀`
+(`ENNReal.tendsto_tsum_subtype_of_ne_top`). The version for summable families in a complete group is
+`Summable.tendsto_tsum_subtype`.
 
 ## `ℓ^r` norms and suprema
 
@@ -42,6 +50,27 @@ to their limiting entire functions.
 -/
 
 public section
+
+open Filter Set Topology ENNReal in
+/-- **Dominated convergence for `ℝ≥0∞`-valued sums over a varying set.** If each index is eventually
+in `S u` exactly when it is in `S₀`, and `S u` is eventually contained in a set on which `φ` has a
+finite sum, then the sums of `φ` over `S u` tend to its sum over `S₀`. -/
+theorem ENNReal.tendsto_tsum_subtype_of_ne_top {α ι : Type*} {l : Filter α} {S : α → Set ι}
+    {S₀ B : Set ι} {φ : ι → ℝ≥0∞} (hφ : ∑' s : B, φ s ≠ ∞)
+    (hS : ∀ s, ∀ᶠ u in l, s ∈ S u ↔ s ∈ S₀) (hB : ∀ᶠ u in l, S u ⊆ B) :
+    Tendsto (fun u ↦ ∑' s : S u, φ s) l (𝓝 (∑' s : S₀, φ s)) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  have hS₀ : S₀ ⊆ B := fun s hs ↦ by
+    obtain ⟨u, hu, huB⟩ := ((hS s).and hB).exists
+    exact huB (hu.2 hs)
+  have key {A : Set ι} (hA : A ⊆ B) :
+      ENNReal.ofReal (∑' s : A, (φ s).toReal) = ∑' s : A, φ s := by
+    have hA' : ∑' s : A, φ s ≠ ∞ := ne_top_of_le_ne_top hφ (tsum_mono_subtype φ hA)
+    rw [← ENNReal.tsum_toReal_eq (_root_.ne_top_of_tsum_ne_top hA'), ENNReal.ofReal_toReal hA']
+  rw [← key hS₀]
+  refine Tendsto.congr' (hB.mono fun u hu ↦ key hu) (ENNReal.tendsto_ofReal ?_)
+  exact (ENNReal.summable_toReal hφ).tendsto_tsum_subtype (φ := fun s ↦ (φ s).toReal) hS hB
 
 open Filter Topology in
 /-- **Dominated convergence for `ℓ^r` norms.** If `0 ≤ b t j ≤ a j` with `∑ⱼ (a j)^r < ∞`, `r > 0`,

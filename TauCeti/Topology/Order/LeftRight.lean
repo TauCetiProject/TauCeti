@@ -10,7 +10,7 @@ public import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.Topology.Closure
 
 /-!
-# Right-continuous functions on dense subsets
+# One-sided limits on ordered spaces
 
 A function `g` that is right-continuous at every point before `T` exceeds a level `a` at some
 time `t ≤ T` only if it already exceeds `a` at `T`, at some point of a given dense set `D` below
@@ -27,8 +27,14 @@ densely ordered linear order with the order topology, this implies that a functi
 on `[a, t)` visits an open set `U` somewhere in `[a, t]` if and only if either `f t ∈ U` or `f`
 visits `U` at some point of `D ∩ [a, t]`.
 
+The file also records that the initial segments `Iic u` converge pointwise to `Iic t` as `u`
+decreases to `t`, and to `Iio t` as `u` increases to `t`.
+
 ## Main declarations
 
+* `TauCeti.eventually_nhdsGT_mem_Iic_iff`, `TauCeti.eventually_nhdsLT_mem_Iic_iff`: each `s` is
+  eventually in `Iic u` exactly when it is in `Iic t`, along `𝓝[>] t`, or in `Iio t`, along
+  `𝓝[<] t`.
 * `Dense.exists_mem_insert_inter_Iic_lt`: a value of `g` above `a` at a time `t ≤ T` is matched
   by a value above `a` at `T` or at a point of `(D ∪ C) ∩ (-∞, T]`.
 * `TopologicalSpace.exists_countable_subset_Iic_exists_mem_lt`: in a second countable space,
@@ -56,6 +62,35 @@ visits `U` at some point of `D ∩ [a, t]`.
 public section
 
 open Set
+
+section InitialSegments
+
+open Filter
+open scoped Topology
+
+variable {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
+
+/-- As `u` decreases to `t`, each point `s` is eventually in `Iic u` exactly when it is in
+`Iic t`. -/
+theorem TauCeti.eventually_nhdsGT_mem_Iic_iff [ClosedIciTopology ι] (t s : ι) :
+    ∀ᶠ u in 𝓝[>] t, s ∈ Iic u ↔ s ∈ Iic t := by
+  rcases le_or_gt s t with hst | hts
+  · filter_upwards [self_mem_nhdsWithin] with u hu
+    simp [hst, hst.trans (le_of_lt hu)]
+  · filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hts)] with u hu
+    simp [not_le.2 hts, not_le.2 hu]
+
+/-- As `u` increases to `t`, each point `s` is eventually in `Iic u` exactly when it is in
+`Iio t`. -/
+theorem TauCeti.eventually_nhdsLT_mem_Iic_iff [ClosedIicTopology ι] (t s : ι) :
+    ∀ᶠ u in 𝓝[<] t, s ∈ Iic u ↔ s ∈ Iio t := by
+  rcases lt_or_ge s t with hst | hts
+  · filter_upwards [mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hst)] with u hu
+    simp [hst, le_of_lt hu]
+  · filter_upwards [self_mem_nhdsWithin] with u hu
+    simp [not_lt.2 hts, not_le.2 (lt_of_lt_of_le hu hts)]
+
+end InitialSegments
 
 section OrderTopology
 

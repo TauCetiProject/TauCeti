@@ -7,7 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Topology.Order.LeftRight
 
 /-!
 # Cumulative Bochner integrals on ordered spaces
@@ -59,57 +60,29 @@ theorem Integrable.continuous_integral_Iic [FirstCountableTopology ι] [NullSing
       filter_upwards [Iio_mem_nhds hts] with u hu
       simp [not_le.mpr hu]
 
-omit [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [OpensMeasurableSpace ι] in
-/-- If each point is eventually in `S u` exactly when it is in `S₀`, and `S u` is eventually
-contained in a set on which `f` is integrable, then the integrals of `f` over `S u` tend to its
-integral over `S₀`. -/
-private theorem tendsto_setIntegral_of_eventually_mem_iff {α : Type*} {l : Filter α}
-    [l.IsCountablyGenerated] {S : α → Set ι} {S₀ B : Set ι} (hB : MeasurableSet B)
-    (hf : IntegrableOn f B μ) (hSm : ∀ u, MeasurableSet (S u)) (hS₀ : MeasurableSet S₀)
-    (hS : ∀ s, ∀ᶠ u in l, s ∈ S u ↔ s ∈ S₀) (hSB : ∀ᶠ u in l, S u ⊆ B) :
-    Tendsto (fun u ↦ ∫ s in S u, f s ∂μ) l (𝓝 (∫ s in S₀, f s ∂μ)) := by
-  simp_rw [← integral_indicator (hSm _), ← integral_indicator hS₀]
-  refine tendsto_integral_filter_of_dominated_convergence (B.indicator fun s ↦ ‖f s‖) ?_ ?_
-    (IntegrableOn.integrable_indicator (f := fun s ↦ ‖f s‖) hf.norm hB)
-    (ae_of_all _ fun s ↦ tendsto_const_nhds.congr' ?_)
-  · filter_upwards [hSB] with u hu
-    exact ((hf.mono_set hu).integrable_indicator (hSm u)).aestronglyMeasurable
-  · filter_upwards [hSB] with u hu
-    refine ae_of_all _ fun s ↦ ?_
-    rw [norm_indicator_eq_indicator_norm]
-    exact indicator_le_indicator_of_subset hu (fun _ ↦ norm_nonneg _) s
-  · filter_upwards [hS s] with u hu
-    by_cases hs : s ∈ S₀ <;> simp [hs, hu]
-
+omit [OrderTopology ι] in
 /-- A cumulative Bochner integral is right-continuous at `t` if the function is integrable up to
 some point after `t`. Atoms are allowed. -/
-theorem IntegrableOn.tendsto_integral_Iic_nhdsGT [FirstCountableTopology ι] {t T : ι}
-    (hf : IntegrableOn f (Iic T) μ) (htT : t < T) :
+theorem IntegrableOn.tendsto_integral_Iic_nhdsGT [OrderClosedTopology ι] {t T : ι}
+    [(𝓝[>] t).IsCountablyGenerated] (hf : IntegrableOn f (Iic T) μ) (htT : t < T) :
     Tendsto (fun u ↦ ∫ s in Iic u, f s ∂μ) (𝓝[>] t) (𝓝 (∫ s in Iic t, f s ∂μ)) := by
-  refine tendsto_setIntegral_of_eventually_mem_iff measurableSet_Iic hf
-    (fun _ ↦ measurableSet_Iic) measurableSet_Iic (fun s ↦ ?_) ?_
-  · rcases le_or_gt s t with hst | hts
-    · filter_upwards [self_mem_nhdsWithin] with u hu
-      simp [hst, hst.trans (le_of_lt hu)]
-    · filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hts)] with u hu
-      simp [not_le.2 hts, not_le.2 hu]
-  · filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htT)] with u hu
-    exact Iic_subset_Iic.2 (le_of_lt hu)
+  refine hf.tendsto_setIntegral_of_eventually_mem_iff measurableSet_Iic
+    (.of_forall fun _ ↦ measurableSet_Iic) measurableSet_Iic
+    (ae_of_all _ (TauCeti.eventually_nhdsGT_mem_Iic_iff t)) ?_
+  filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htT)] with u hu
+  exact Iic_subset_Iic.2 (le_of_lt hu)
 
+omit [OrderTopology ι] in
 /-- The limit from the left at `t` of a cumulative Bochner integral is the integral over the points
 strictly before `t`. Atoms are allowed. -/
-theorem IntegrableOn.tendsto_integral_Iic_nhdsLT [FirstCountableTopology ι] {t : ι}
-    (hf : IntegrableOn f (Iio t) μ) :
+theorem IntegrableOn.tendsto_integral_Iic_nhdsLT [OrderClosedTopology ι] {t : ι}
+    [(𝓝[<] t).IsCountablyGenerated] (hf : IntegrableOn f (Iio t) μ) :
     Tendsto (fun u ↦ ∫ s in Iic u, f s ∂μ) (𝓝[<] t) (𝓝 (∫ s in Iio t, f s ∂μ)) := by
-  refine tendsto_setIntegral_of_eventually_mem_iff measurableSet_Iio hf
-    (fun _ ↦ measurableSet_Iic) measurableSet_Iio (fun s ↦ ?_) ?_
-  · rcases lt_or_ge s t with hst | hts
-    · filter_upwards [mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hst)] with u hu
-      simp [hst, le_of_lt hu]
-    · filter_upwards [self_mem_nhdsWithin] with u hu
-      simp [not_lt.2 hts, not_le.2 (lt_of_lt_of_le hu hts)]
-  · filter_upwards [self_mem_nhdsWithin] with u hu
-    exact Iic_subset_Iio.2 hu
+  refine hf.tendsto_setIntegral_of_eventually_mem_iff measurableSet_Iio
+    (.of_forall fun _ ↦ measurableSet_Iic) measurableSet_Iio
+    (ae_of_all _ (TauCeti.eventually_nhdsLT_mem_Iic_iff t)) ?_
+  filter_upwards [self_mem_nhdsWithin] with u hu
+  exact Iic_subset_Iio.2 hu
 
 /-- The total variation of a cumulative Bochner integral is bounded by the integral of the
 norm. Atoms are allowed. -/
@@ -170,31 +143,27 @@ theorem continuous_integral_Ioc [FirstCountableTopology ι] [NullSingletonClass 
       exact le_of_not_gt (fun hu ↦ ht ⟨u, hu⟩)
     exact ((hf t).continuousOn_integral_Ioc t le_rfl).continuousAt (by rw [htop]; exact univ_mem)
 
+omit [OrderTopology ι] in
 /-- An accumulated integral over `(a, u]` is right-continuous in `u` at `t` if the function is
 integrable on `(a, T]` for some `T` after `t`. Atoms are allowed. -/
-theorem IntegrableOn.tendsto_integral_Ioc_nhdsGT [FirstCountableTopology ι] {a t T : ι}
-    (hf : IntegrableOn f (Ioc a T) μ) (htT : t < T) :
+theorem IntegrableOn.tendsto_integral_Ioc_nhdsGT [OrderClosedTopology ι] {a t T : ι}
+    [(𝓝[>] t).IsCountablyGenerated] (hf : IntegrableOn f (Ioc a T) μ) (htT : t < T) :
     Tendsto (fun u ↦ ∫ s in Ioc a u, f s ∂μ) (𝓝[>] t) (𝓝 (∫ s in Ioc a t, f s ∂μ)) := by
-  have h := (Integrable.integrableOn (s := Iic T) hf).tendsto_integral_Iic_nhdsGT htT
-  simp only [Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ioc_of_le htT.le] at h
-  refine h.congr' ?_
-  filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htT)] with u hu
-  rw [Iic_inter_Ioc_of_le (le_of_lt hu)]
+  have h : IntegrableOn f (Iic T) (μ.restrict (Ioi a)) := by
+    rwa [IntegrableOn, Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ioi]
+  simpa only [Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ioi] using
+    h.tendsto_integral_Iic_nhdsGT htT
 
+omit [OrderTopology ι] in
 /-- The limit from the left at `t` of an accumulated integral over `(a, u]` is the integral over
 `(a, t)`. Atoms are allowed. -/
-theorem IntegrableOn.tendsto_integral_Ioc_nhdsLT [FirstCountableTopology ι] {a t : ι}
-    (hf : IntegrableOn f (Ioo a t) μ) :
+theorem IntegrableOn.tendsto_integral_Ioc_nhdsLT [OrderClosedTopology ι] {a t : ι}
+    [(𝓝[<] t).IsCountablyGenerated] (hf : IntegrableOn f (Ioo a t) μ) :
     Tendsto (fun u ↦ ∫ s in Ioc a u, f s ∂μ) (𝓝[<] t) (𝓝 (∫ s in Ioo a t, f s ∂μ)) := by
-  have h := (Integrable.integrableOn (s := Iio t) hf).tendsto_integral_Iic_nhdsLT
-  rw [Measure.restrict_restrict measurableSet_Iio,
-    inter_eq_right.2 (Ioo_subset_Iio_self : Ioo a t ⊆ Iio t)] at h
-  refine h.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with u hu
-  have hset : Iic u ∩ Ioo a t = Ioc a u := by
-    ext s
-    exact ⟨fun hs ↦ ⟨hs.2.1, hs.1⟩, fun hs ↦ ⟨hs.2, hs.1, lt_of_le_of_lt hs.2 hu⟩⟩
-  rw [Measure.restrict_restrict measurableSet_Iic, hset]
+  have h : IntegrableOn f (Iio t) (μ.restrict (Ioi a)) := by
+    rwa [IntegrableOn, Measure.restrict_restrict measurableSet_Iio, Iio_inter_Ioi]
+  simpa only [Measure.restrict_restrict measurableSet_Iic, Measure.restrict_restrict
+    measurableSet_Iio, Iic_inter_Ioi, Iio_inter_Ioi] using h.tendsto_integral_Iic_nhdsLT
 
 /-- The variation of an accumulated integral on a finite horizon is bounded by its pathwise
 integral norm. No atomlessness or integrability outside the horizon is required. -/
