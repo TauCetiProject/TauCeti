@@ -114,6 +114,15 @@ theorem exists_sub_algebraMap_mem_map_of_reducedMap_surjective {B : Type v} [Com
     ∃ r : R, b - algebraMap R B r ∈ I.map (algebraMap R B) :=
   Ideal.exists_sub_mem_of_surjective_quotient_mk_comp (hB.comp Ideal.Quotient.mk_surjective) b
 
+/-- If the reduced map is bijective, the extension of a maximal ideal is maximal: its quotient is
+the residue field `R ⧸ I`. -/
+theorem isMaximal_map_of_reducedMap_bijective [I.IsMaximal] {B : Type v} [CommRing B]
+    [Algebra R B] (hB : Function.Bijective (reducedMap I B)) :
+    (I.map (algebraMap R B)).IsMaximal := by
+  rw [Ideal.Quotient.maximal_ideal_iff_isField_quotient]
+  exact (RingEquiv.ofBijective _ hB).symm.toMulEquiv.isField
+    ((Ideal.Quotient.maximal_ideal_iff_isField_quotient I).mp ‹_›)
+
 /-- Two maps out of an algebra whose reduced map is surjective (for instance, a neighbourhood)
 agree after quotienting their target by the extended ideal. -/
 theorem quotient_mk_eq_of_reducedMap_surjective {B : Type v} {C : Type*} [CommRing B] [CommRing C]

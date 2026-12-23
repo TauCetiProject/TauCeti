@@ -64,12 +64,6 @@ public section
 
 open TensorProduct
 
-/-- An ideal `I` of `A` lies in the contraction of its extension `I B` to an `A`-algebra `B`, with
-the structure map written as `Algebra.ofId`, the form in which `AdicCompletion.mapₐ` takes it. -/
-theorem Ideal.le_comap_ofId_map {A B : Type*} [CommSemiring A] [Semiring B] [Algebra A B]
-    (I : Ideal A) : I ≤ (I.map (algebraMap A B)).comap (Algebra.ofId A B) :=
-  fun _ hx ↦ Ideal.mem_map_of_mem _ hx
-
 variable {R R' A : Type*} [CommRing R] [CommRing R'] [CommRing A] [Algebra R R'] [Algebra R A]
 
 namespace AdicCompletion
@@ -87,7 +81,9 @@ include hJ h𝔪 in
 private theorem quotientMap_pow_tensorProduct_bijective (n : ℕ) :
     Function.Bijective (Ideal.quotientMap ((𝔪.map (algebraMap A (A ⊗[R] R'))) ^ n)
       (Algebra.ofId A (A ⊗[R] R')).toRingHom
-      ((Ideal.pow_right_mono 𝔪.le_comap_ofId_map n).trans (Ideal.le_comap_pow _ n))) := by
+      ((Ideal.pow_right_mono (Ideal.le_comap_map :
+        𝔪 ≤ (𝔪.map (algebraMap A (A ⊗[R] R'))).comap (Algebra.ofId A (A ⊗[R] R'))) n).trans
+        (Ideal.le_comap_pow _ n))) := by
   have hle : (J ^ n).map (algebraMap R A) ≤ 𝔪 ^ n := by
     rw [Ideal.map_pow]
     exact Ideal.pow_right_mono h𝔪 n
@@ -105,22 +101,25 @@ along `𝔪` is canonically isomorphic to the completion of `A ⊗[R] R'` along 
 noncomputable def equivTensorProduct :
     AdicCompletion 𝔪 A ≃ₐ[A]
       AdicCompletion (𝔪.map (algebraMap A (A ⊗[R] R'))) (A ⊗[R] R') :=
-  mapEquivOfBijective (Algebra.ofId A (A ⊗[R] R')) 𝔪.le_comap_ofId_map
+  mapEquivOfBijective (Algebra.ofId A (A ⊗[R] R')) Ideal.le_comap_map
     (quotientMap_pow_tensorProduct_bijective hJ 𝔪 h𝔪)
 
 /-- Applying `equivTensorProduct` agrees with `mapₐ (Algebra.ofId A (A ⊗[R] R'))`. -/
 @[simp]
 theorem equivTensorProduct_apply (x : AdicCompletion 𝔪 A) :
     equivTensorProduct hJ 𝔪 h𝔪 x =
-      mapₐ (Algebra.ofId A (A ⊗[R] R')) 𝔪.le_comap_ofId_map x :=
+      mapₐ (I' := 𝔪.map (algebraMap A (A ⊗[R] R'))) (Algebra.ofId A (A ⊗[R] R'))
+        Ideal.le_comap_map x :=
   mapEquivOfBijective_apply _ _ _ x
 
 /-- `equivTensorProduct` extends `a ↦ a ⊗ₜ 1` along `AdicCompletion.of`. -/
 theorem equivTensorProduct_of (a : A) :
     equivTensorProduct hJ 𝔪 h𝔪 (of 𝔪 A a) =
       of (𝔪.map (algebraMap A (A ⊗[R] R'))) (A ⊗[R] R') (a ⊗ₜ 1) := by
-  rw [equivTensorProduct_apply, mapₐ_of, Algebra.ofId_apply,
-    Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+  rw [equivTensorProduct_apply]
+  refine (mapₐ_of _ _ a).trans ?_
+  rw [Algebra.ofId_apply, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self,
+    RingHom.id_apply]
 
 end AdicCompletion
 
@@ -133,13 +132,12 @@ theorem IsMaximal.map_tensorProduct {J : Ideal R}
     (hJ : Function.Bijective
       (quotientMap (J.map (algebraMap R R')) (algebraMap R R') le_comap_map))
     {𝔪 : Ideal A} [𝔪.IsMaximal] (h𝔪 : J.map (algebraMap R A) ≤ 𝔪) :
-    (𝔪.map (algebraMap A (A ⊗[R] R'))).IsMaximal := by
-  have h := TauCeti.Henselization.reducedMap_bijective_of_le _ h𝔪 _
-    (TauCeti.Henselization.reducedMap_bijective_baseChange J A R'
-      (by rwa [TauCeti.Henselization.reducedMap_eq_quotientMap]))
+    (𝔪.map (algebraMap A (A ⊗[R] R'))).IsMaximal :=
   -- the residue ring of `𝔪 (A ⊗[R] R')` is isomorphic to the field `A ⧸ 𝔪`
-  exact Quotient.maximal_of_isField _
-    ((RingEquiv.ofBijective _ h).symm.toMulEquiv.isField (Quotient.field 𝔪).toIsField)
+  TauCeti.Henselization.isMaximal_map_of_reducedMap_bijective 𝔪 <|
+    TauCeti.Henselization.reducedMap_bijective_of_le _ h𝔪 _
+      (TauCeti.Henselization.reducedMap_bijective_baseChange J A R'
+        (by rwa [TauCeti.Henselization.reducedMap_eq_quotientMap]))
 
 /-- For a finitely generated ideal `J` of `R` and a maximal ideal `𝔪` of an `R`-algebra `A`
 containing `J A`, the ideal `𝔪 (A ⊗[R] R̂)` of the base change to the `J`-adic completion `R̂` is
