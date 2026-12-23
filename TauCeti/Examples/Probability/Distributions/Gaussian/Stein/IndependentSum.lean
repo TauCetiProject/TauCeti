@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Stein.IndependentSum
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import Mathlib.Probability.Distributions.Bernoulli
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Probability.Distributions.PoissonBinomial.NormalApproximation
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -21,23 +22,15 @@ Let `γ = gaussianReal 0 1`. The bound
 * `n ≥ 1` independent Rademacher signs scaled by `1/√n`: each summand has `E Xᵢ² = 1/n`,
   `E|Xᵢ| = 1/√n` and `E|Xᵢ|³ = 1/(n √n)`, so the bound is `3/√n`. One sign gives `3`, and nine
   signs scaled by `1/3` give `1`.
-* Independent Bernoulli variables `Bᵢ` with success probabilities `pᵢ`, centred and scaled by
-  `σ = √(∑ pᵢ qᵢ)`, where `qᵢ = 1 - pᵢ`: the summand `Xᵢ = (Bᵢ - pᵢ) / σ` has
-  `E Xᵢ² = pᵢ qᵢ / σ²`, `E|Xᵢ| = 2 pᵢ qᵢ / σ` and `E|Xᵢ|³ = pᵢ qᵢ (pᵢ² + qᵢ²) / σ³`, so the
-  bound is `σ⁻³ ∑ pᵢ qᵢ (1 + 2 pᵢ qᵢ)`. For `n` variables with the same `p ∈ (0, 1)` this is
-  `(1 + 2 p q) / √(n p q)`, which is `3/√n` for `p = 1/2`. For `n = 4` and `p = 1/5` it is
-  `33/20 = 1.65`, where the cruder bound `3 ∑ E|Xᵢ|³ = 3 (1 - 2 p q) / √(n p q)` of
+* Independent Bernoulli variables `Bᵢ` with a common success probability `p` and `q = 1 - p`,
+  centred and scaled by `√(n p q)`: the bound is `(1 + 2 p q) / √(n p q)`
+  (`TauCeti.Probability.wassersteinEDist_map_sum_bernoulli_const_le`). For `n = 4` and
+  `p = 1/5` it is `33/20 = 1.65`, where the cruder bound
+  `3 ∑ E|Xᵢ|³ = 3 (1 - 2 p q) / √(n p q)` of
   `TauCeti.Probability.wassersteinEDist_map_sum_le_three_mul` is `51/20 = 2.55`.
 * A single standard normal variable: the distance is `0`, but the bound is
   `2 E|Z| + E|Z|³ = 4 √(2/π) > 3`, since `E|Z| = √(2/π)` and `E|Z|³ = 2 √(2/π)`. The bound does
   not vanish at the normal law.
-
-## Main results
-
-* `TauCeti.Examples.SteinIndependentSum.wassersteinEDist_map_sum_bernoulli_le`: the standardised
-  sum of independent Bernoulli variables is within `σ⁻³ ∑ pᵢ qᵢ (1 + 2 pᵢ qᵢ)` of `γ` in `W₁`.
-* `TauCeti.Examples.SteinIndependentSum.wassersteinEDist_map_sum_bernoulli_const_le`: the case of
-  a common success probability, with the bound `(1 + 2 p q) / √(n p q)`.
 -/
 
 open MeasureTheory ProbabilityTheory Real TauCeti.Probability
@@ -86,92 +79,6 @@ example [Nonempty ι] {ε : ι → Ω → ℝ} (hindep : iIndepFun ε P)
   congr 1
   field_simp
   ring
-
-omit [IsProbabilityMeasure P] in
-/-- **Centred Bernoulli variables.** Let the `Bᵢ` be independent Bernoulli variables with success
-probabilities `pᵢ`, write `qᵢ = 1 - pᵢ`, and let `σ² = ∑ pᵢ qᵢ`, the variance of `∑ Bᵢ`, be
-positive. Then the law of the standardised sum `(∑ Bᵢ - ∑ pᵢ) / σ` is within
-`σ⁻³ ∑ pᵢ qᵢ (1 + 2 pᵢ qᵢ)` of the standard normal law in `W₁`. -/
-theorem wassersteinEDist_map_sum_bernoulli_le {p : ι → unitInterval} {B : ι → Ω → ℝ}
-    (hindep : iIndepFun B P) (hB : ∀ i, HasLaw (B i) Ber(1, 0, p i) P)
-    (hσ : 0 < ∑ i, (p i : ℝ) * (1 - p i)) :
-    wassersteinEDist 1
-        (P.map fun ω => (∑ i, B i ω - ∑ i, (p i : ℝ)) / √(∑ i, (p i : ℝ) * (1 - p i)))
-        (gaussianReal 0 1) ≤
-      ENNReal.ofReal ((∑ i, (p i : ℝ) * (1 - p i) * (1 + 2 * (p i * (1 - p i)))) /
-        √(∑ i, (p i : ℝ) * (1 - p i)) ^ 3) := by
-  set c := √(∑ i, (p i : ℝ) * (1 - p i))
-  have hc : 0 < c := Real.sqrt_pos.2 hσ
-  have hc2 : c ^ 2 = ∑ i, (p i : ℝ) * (1 - p i) := Real.sq_sqrt hσ.le
-  obtain ⟨i₀, -, -⟩ := Finset.exists_ne_zero_of_sum_ne_zero hσ.ne'
-  have := (hB i₀).isProbabilityMeasure
-  have hp0 (i : ι) : (0 : ℝ) ≤ p i := unitInterval.nonneg _
-  have hp1 (i : ι) : (0 : ℝ) ≤ 1 - p i := unitInterval.one_sub_nonneg _
-  -- the summands are `Xᵢ = (Bᵢ - pᵢ) / σ`, which take the values `qᵢ / σ` and `-pᵢ / σ`
-  have hint (i : ι) (g : ℝ → ℝ) :
-      ∫ ω, g ((B i ω - p i) / c) ∂P = p i * g ((1 - p i) / c) + (1 - p i) * g (-p i / c) := by
-    have h := (hB i).integral_comp (f := fun x => g ((x - p i) / c))
-      (integrable_bernoulliMeasure _ _ _ _).aestronglyMeasurable
-    rw [integral_bernoulliMeasure] at h
-    simpa only [Function.comp_apply, smul_eq_mul, zero_sub] using h
-  have h1 (i : ι) : ∫ ω, (B i ω - p i) / c ∂P = 0 := (hint i id).trans (by simp only [id]; ring)
-  have h2 (i : ι) : ∫ ω, ((B i ω - p i) / c) ^ 2 ∂P = p i * (1 - p i) / c ^ 2 :=
-    (hint i (· ^ 2)).trans (by field_simp; ring)
-  have h3 (i : ι) : ∫ ω, |(B i ω - p i) / c| ∂P = 2 * (p i * (1 - p i)) / c :=
-    (hint i (|·|)).trans (by
-      simp only [abs_div, abs_neg, abs_of_nonneg (hp0 i), abs_of_nonneg (hp1 i), abs_of_pos hc]
-      ring)
-  have h4 (i : ι) : ∫ ω, |(B i ω - p i) / c| ^ 3 ∂P =
-      p i * (1 - p i) * (p i ^ 2 + (1 - p i) ^ 2) / c ^ 3 :=
-    (hint i (|·| ^ 3)).trans (by
-      simp only [abs_div, abs_neg, abs_of_nonneg (hp0 i), abs_of_nonneg (hp1 i), abs_of_pos hc]
-      field_simp
-      ring)
-  -- each summand is bounded by `1 / σ`
-  have hX (i : ι) : MemLp (fun ω => (B i ω - p i) / c) 3 P := by
-    have hb : ∀ᵐ y ∂Ber((1 : ℝ), 0, p i), ‖(y - p i) / c‖ ≤ 1 / c := by
-      rw [ae_iff, bernoulliMeasure_apply_of_notMem_of_notMem]
-      · exact (measurableSet_le (f := fun y : ℝ ↦ ‖(y - p i) / c‖) (by fun_prop)
-          measurable_const).compl
-      all_goals
-        simp only [Set.mem_ofPred_eq, not_not, Real.norm_eq_abs, abs_div, abs_of_pos hc]
-        refine div_le_div_of_nonneg_right (abs_le.2 ⟨?_, ?_⟩) hc.le <;>
-          linarith [hp0 i, hp1 i]
-    exact (hB i).memLp_comp (f := fun y => (y - p i) / c) (.of_bound (by fun_prop) _ hb)
-  have hvar : ∑ i, ∫ ω, ((B i ω - p i) / c) ^ 2 ∂P = 1 := by
-    rw [Finset.sum_congr rfl fun i _ => h2 i, ← Finset.sum_div, ← hc2]
-    exact div_self (by positivity)
-  simp only [← Finset.sum_sub_distrib, Finset.sum_div]
-  refine (wassersteinEDist_map_sum_le (X := fun i ω => (B i ω - p i) / c)
-    (hindep.comp (fun i x => (x - p i) / c) fun _ => by fun_prop) hX h1 hvar).trans_eq ?_
-  simp only [h2, h3, h4]
-  congr 1
-  rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  field_simp
-  ring
-
-omit [IsProbabilityMeasure P] in
-/-- **Identically distributed centred Bernoulli variables.** For `n ≥ 1` independent Bernoulli
-variables `Bᵢ` with success probability `p ∈ (0, 1)` and `q = 1 - p`, the law of
-`(∑ Bᵢ - n p) / √(n p q)` is within `(1 + 2 p q) / √(n p q)` of the standard normal law in `W₁`.
-For `p = 1/2` this is `3 / √n`, the bound for `n` Rademacher signs. -/
-theorem wassersteinEDist_map_sum_bernoulli_const_le [Nonempty ι] {p : unitInterval}
-    (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) < 1) {B : ι → Ω → ℝ} (hindep : iIndepFun B P)
-    (hB : ∀ i, HasLaw (B i) Ber(1, 0, p) P) :
-    wassersteinEDist 1
-        (P.map fun ω => (∑ i, B i ω - Fintype.card ι * p) / √(Fintype.card ι * (p * (1 - p))))
-        (gaussianReal 0 1) ≤
-      ENNReal.ofReal ((1 + 2 * (p * (1 - p))) / √(Fintype.card ι * (p * (1 - p)))) := by
-  have hv : 0 < (Fintype.card ι : ℝ) * (p * (1 - p)) :=
-    mul_pos (Nat.cast_pos.2 Fintype.card_pos) (mul_pos hp₀ (sub_pos.2 hp₁))
-  have h := wassersteinEDist_map_sum_bernoulli_le (p := fun _ => p) hindep hB
-    (by simpa only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using hv)
-  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h
-  refine h.trans_eq (congrArg ENNReal.ofReal ?_)
-  rw [pow_succ, Real.sq_sqrt hv.le]
-  have := Real.sqrt_pos.2 hv
-  field_simp
 
 omit [IsProbabilityMeasure P] in
 /-- **Four centred Bernoulli variables with `p = 1/5`.** Here `n p q = 16/25`, so the
