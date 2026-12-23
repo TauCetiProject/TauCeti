@@ -620,13 +620,10 @@ theorem IsGlued.indicator_eq_sum {V : DividedSplitting r n N m a} {varpi : R}
       ∑ Y : scalarStabilizer r varpi,
         if V.IsBlockNormalized varpi s (x * ((Y : GL r R) : Matrix r r R)) then c else 0 := by
   classical
-  split_ifs with hx
-  · obtain ⟨Y, hY, h_unique⟩ := hL.existsUnique x hx
-    rw [Finset.sum_eq_single Y fun Y' _ h_ne ↦
-      ite_eq_right (mt (h_unique Y') h_ne), ite_eq_left hY]
-    simp
-  · rw [Finset.sum_eq_zero fun Y _ ↦
-      ite_eq_right (mt (hL.mul_eq_of_isBlockNormalized x Y) hx)]
+  rw [Fintype.sum_ite_eq_ite_exists _ fun Y Y' hY hY' ↦
+    (hL.existsUnique x (hL.mul_eq_of_isBlockNormalized x Y hY)).unique hY hY']
+  exact if_congr ⟨fun hx ↦ (hL.existsUnique x hx).exists,
+    fun ⟨Y, hY⟩ ↦ hL.mul_eq_of_isBlockNormalized x Y hY⟩ rfl rfl
 
 end DividedSplitting
 
