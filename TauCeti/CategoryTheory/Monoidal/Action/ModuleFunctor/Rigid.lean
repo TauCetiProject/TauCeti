@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Adjunction.Linear
-public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor
+public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.RigidAdjunction
 
 /-!
@@ -14,19 +14,22 @@ public import TauCeti.CategoryTheory.Monoidal.Action.RigidAdjunction
 
 Module endofunctors of a category `M` with a left action of a monoidal category `C` form the
 monoidal category `ModuleFunctor R C M M`, with tensor product `F ⊗ G = G ⋙ F`; it underlies the
-dual category `C*_M`. This file shows that duals in it are adjoints, with evaluation and
-coevaluation the unit and counit:
+dual category `C*_M`. This file shows that duals in it are adjoints, with evaluation the counit and
+coevaluation the unit:
 
 * `ModuleFunctor.exactPairingOfAdjunction`: an adjunction `F ⊣ G` of module endofunctors with
   left-linear unit and counit is an exact pairing of `G` with `F`, and conversely
   `ModuleFunctor.adjunctionOfExactPairing` turns an exact pairing of `G` with `F` into an
   adjunction `F ⊣ G` of the underlying functors.
 * `ModuleFunctor.rightAdjoint` and `ModuleFunctor.leftAdjoint`: over a right (left) rigid
-  category, the right (left) adjoint of a module functor `M ⥤ N` is a module functor, and the
-  unit and counit are morphisms of module functors.
+  category, the right (left) adjoint of a module functor `M ⥤ N` is a module functor (with
+  lineators `ModuleFunctor.rightAdjoint_μₗ`, `ModuleFunctor.rightAdjoint_δₗ`,
+  `ModuleFunctor.leftAdjoint_μₗ`, `ModuleFunctor.leftAdjoint_δₗ`), and the unit and counit are
+  morphisms of module functors.
 * `ModuleFunctor.hasLeftDual`, `ModuleFunctor.hasRightDual`: the left dual of a module endofunctor
   is its right adjoint and the right dual is its left adjoint
-  (`ModuleFunctor.leftDual_toFunctor`, `ModuleFunctor.rightDual_toFunctor`). Dual morphisms are
+  (`ModuleFunctor.leftDual_eq_rightAdjoint`, `ModuleFunctor.rightDual_eq_leftAdjoint`,
+  `ModuleFunctor.leftDual_toFunctor`, `ModuleFunctor.rightDual_toFunctor`). Dual morphisms are
   the conjugate transformations of the adjunctions (`ModuleFunctor.leftAdjointMate_val`,
   `ModuleFunctor.rightAdjointMate_val`).
 * `ModuleFunctor.rigidCategory`: over a rigid category, module endofunctors form a rigid category
@@ -129,6 +132,21 @@ lineators of `Adjunction.rightAdjointLeftLinear`. -/
 /-- The underlying functor of `F.rightAdjoint adj` is the given right adjoint. -/
 @[simp] theorem rightAdjoint_toFunctor : (F.rightAdjoint adj).toFunctor = G := (rfl)
 
+/-- The lax lineators of `F.rightAdjoint adj` are those of `Adjunction.rightAdjointLeftLinear`. -/
+@[simp] theorem rightAdjoint_μₗ (c : C) (y : N) :
+    Functor.LaxLeftLinear.μₗ (F.rightAdjoint adj).toFunctor c y =
+      adj.homEquiv _ _ (Functor.OplaxLeftLinear.δₗ F.toFunctor c (G.obj y) ≫
+        c ⊴ₗ adj.counit.app y) :=
+  adj.rightAdjointLeftLinear_μₗ c y
+
+/-- The oplax lineators of `F.rightAdjoint adj` are those of
+`Adjunction.rightAdjointLeftLinear`. -/
+@[simp] theorem rightAdjoint_δₗ (c : C) (y : N) :
+    Functor.OplaxLeftLinear.δₗ (F.rightAdjoint adj).toFunctor c y =
+      CategoryTheory.inv (adj.homEquiv _ _
+        (Functor.OplaxLeftLinear.δₗ F.toFunctor c (G.obj y) ≫ c ⊴ₗ adj.counit.app y)) :=
+  adj.rightAdjointLeftLinear_δₗ c y
+
 /-- The unit of `adj` as a morphism of module functors `id ⟶ comp F (F.rightAdjoint adj)`. -/
 def rightAdjointUnit : (id : ModuleFunctor R C M M) ⟶ comp F (F.rightAdjoint adj) :=
   ⟨adj.unit, by
@@ -165,6 +183,18 @@ lineators of `Adjunction.leftAdjointLeftLinear`. -/
 
 /-- The underlying functor of `G.leftAdjoint adj` is the given left adjoint. -/
 @[simp] theorem leftAdjoint_toFunctor : (G.leftAdjoint adj).toFunctor = F := (rfl)
+
+/-- The lax lineators of `G.leftAdjoint adj` are the inverses of the mates `adj.linearityMate`. -/
+@[simp] theorem leftAdjoint_μₗ (c : C) (x : M) :
+    Functor.LaxLeftLinear.μₗ (G.leftAdjoint adj).toFunctor c x =
+      CategoryTheory.inv (adj.linearityMate c x) :=
+  adj.leftAdjointLeftLinear_μₗ c x
+
+/-- The oplax lineators of `G.leftAdjoint adj` are the mates `adj.linearityMate`. -/
+@[simp] theorem leftAdjoint_δₗ (c : C) (x : M) :
+    Functor.OplaxLeftLinear.δₗ (G.leftAdjoint adj).toFunctor c x =
+      adj.linearityMate c x :=
+  adj.leftAdjointLeftLinear_δₗ c x
 
 /-- The unit of `adj` as a morphism of module functors `id ⟶ comp (G.leftAdjoint adj) G`. -/
 def leftAdjointUnit : (id : ModuleFunctor R C M M) ⟶ comp (G.leftAdjoint adj) G :=
@@ -240,6 +270,16 @@ instance hasRightDual [LeftRigidCategory C] (G : ModuleFunctor R C M M)
   rightDual := G.leftAdjoint (Adjunction.ofIsRightAdjoint G.toFunctor)
   exact := exactPairingLeftAdjoint G _
 
+/-- The left dual of a module endofunctor is its right adjoint module functor. -/
+theorem leftDual_eq_rightAdjoint [RightRigidCategory C] (F : ModuleFunctor R C M M)
+    [F.toFunctor.IsLeftAdjoint] :
+    (ᘁF : ModuleFunctor R C M M) = F.rightAdjoint (Adjunction.ofIsLeftAdjoint F.toFunctor) := (rfl)
+
+/-- The right dual of a module endofunctor is its left adjoint module functor. -/
+theorem rightDual_eq_leftAdjoint [LeftRigidCategory C] (G : ModuleFunctor R C M M)
+    [G.toFunctor.IsRightAdjoint] :
+    (Gᘁ : ModuleFunctor R C M M) = G.leftAdjoint (Adjunction.ofIsRightAdjoint G.toFunctor) := (rfl)
+
 /-- The left dual of a module endofunctor is its right adjoint. -/
 @[simp] theorem leftDual_toFunctor [RightRigidCategory C] (F : ModuleFunctor R C M M)
     [F.toFunctor.IsLeftAdjoint] : (ᘁF : ModuleFunctor R C M M).toFunctor =
@@ -270,41 +310,53 @@ instance hasRightDual [LeftRigidCategory C] (G : ModuleFunctor R C M M)
     [G.toFunctor.IsRightAdjoint] :
     (ε_ G Gᘁ).val = (Adjunction.ofIsRightAdjoint G.toFunctor).counit := (rfl)
 
+/-- The adjunction induced by the canonical left-dual pairing of `F` is
+`Adjunction.ofIsLeftAdjoint F.toFunctor`. -/
+@[simp] theorem adjunctionOfExactPairing_leftDual [RightRigidCategory C]
+    (F : ModuleFunctor R C M M) [F.toFunctor.IsLeftAdjoint] :
+    adjunctionOfExactPairing (ᘁF) F = Adjunction.ofIsLeftAdjoint F.toFunctor :=
+  Adjunction.ext (leftDual_coevaluation_val F)
+
+/-- The adjunction induced by the canonical right-dual pairing of `G` is
+`Adjunction.ofIsRightAdjoint G.toFunctor`. -/
+@[simp] theorem adjunctionOfExactPairing_rightDual [LeftRigidCategory C]
+    (G : ModuleFunctor R C M M) [G.toFunctor.IsRightAdjoint] :
+    adjunctionOfExactPairing G Gᘁ = Adjunction.ofIsRightAdjoint G.toFunctor :=
+  Adjunction.ext (rightDual_coevaluation_val G)
+
 /-- The left dual `ᘁf : ᘁF' ⟶ ᘁF` of a morphism of module endofunctors is the conjugate of `f`
-between the right adjoints. -/
-theorem leftAdjointMate_val [RightRigidCategory C] {F F' : ModuleFunctor R C M M}
-    [F.toFunctor.IsLeftAdjoint] [F'.toFunctor.IsLeftAdjoint] (f : F ⟶ F') :
-    (ᘁf).val = conjugateEquiv (Adjunction.ofIsLeftAdjoint F'.toFunctor)
-      (Adjunction.ofIsLeftAdjoint F.toFunctor) f.val := by
+along the adjunctions induced by the left-dual pairings. -/
+@[simp] theorem leftAdjointMate_val {F F' : ModuleFunctor R C M M}
+    [HasLeftDual F] [HasLeftDual F'] (f : F ⟶ F') :
+    (ᘁf).val = conjugateEquiv (adjunctionOfExactPairing (ᘁF') F')
+      (adjunctionOfExactPairing (ᘁF) F) f.val := by
   ext x
   simp only [leftAdjointMate, comp_val, NatTrans.comp_app, whiskerLeft_val, whiskerRight_val,
-    leftUnitor_inv_val, rightUnitor_hom_val, associator_hom_val, leftDual_coevaluation_val,
-    leftDual_evaluation_val, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+    leftUnitor_inv_val, rightUnitor_hom_val, associator_hom_val,
+    Functor.whiskerLeft_app, Functor.whiskerRight_app,
     Functor.associator_inv_app, Functor.rightUnitor_inv_app, Functor.leftUnitor_hom_app,
-    conjugateEquiv_apply_app]
+    conjugateEquiv_apply_app, adjunctionOfExactPairing_unit, adjunctionOfExactPairing_counit]
   -- The unitor and associator components are identities at objects written with the tensor
   -- product of module functors, which agree with the composite-functor objects of the
-  -- neighbouring maps only up to unfolding `ModuleFunctor.monoidalCategory`; for the same
-  -- reason the whiskering components are closed by `rfl` rather than by `simp`.
+  -- neighbouring maps only up to unfolding `ModuleFunctor.monoidalCategory`.
   erw [Category.id_comp, Category.id_comp, Category.comp_id]
-  rfl
 
 /-- The right dual `fᘁ : G'ᘁ ⟶ Gᘁ` of a morphism of module endofunctors is the conjugate of `f`
-between the left adjoints. -/
-theorem rightAdjointMate_val [LeftRigidCategory C] {G G' : ModuleFunctor R C M M}
-    [G.toFunctor.IsRightAdjoint] [G'.toFunctor.IsRightAdjoint] (f : G ⟶ G') :
-    (fᘁ).val = (conjugateEquiv (Adjunction.ofIsRightAdjoint G.toFunctor)
-      (Adjunction.ofIsRightAdjoint G'.toFunctor)).symm f.val := by
+along the adjunctions induced by the right-dual pairings. -/
+@[simp] theorem rightAdjointMate_val {G G' : ModuleFunctor R C M M}
+    [HasRightDual G] [HasRightDual G'] (f : G ⟶ G') :
+    (fᘁ).val = (conjugateEquiv (adjunctionOfExactPairing G Gᘁ)
+      (adjunctionOfExactPairing G' G'ᘁ)).symm f.val := by
   ext x
   simp only [rightAdjointMate, comp_val, NatTrans.comp_app, whiskerLeft_val, whiskerRight_val,
-    rightUnitor_inv_val, leftUnitor_hom_val, associator_inv_val, rightDual_coevaluation_val,
-    rightDual_evaluation_val, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+    rightUnitor_inv_val, leftUnitor_hom_val, associator_inv_val,
+    Functor.whiskerLeft_app, Functor.whiskerRight_app,
     Functor.associator_hom_app, Functor.leftUnitor_inv_app, Functor.rightUnitor_hom_app,
-    conjugateEquiv_symm_apply_app]
+    conjugateEquiv_symm_apply_app, adjunctionOfExactPairing_unit,
+    adjunctionOfExactPairing_counit]
   -- As in `leftAdjointMate_val`, the identity components sit at objects written with the tensor
   -- product of module functors.
   erw [Category.id_comp, Category.id_comp, Category.comp_id]
-  rfl
 
 /-- Over a left rigid category, module endofunctors form a right rigid category as soon as every
 module endofunctor is a right adjoint. -/
