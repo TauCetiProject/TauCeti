@@ -6,18 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
-public import Mathlib.Basic.Real.Basic
-import Mathlib.FieldTheory.IsRealClosed.Real
+public import Mathlib.FieldTheory.IsRealClosed.Basic
 import TauCeti.FieldTheory.RealClosure.AbstractRolle
 import TauCeti.LinearAlgebra.HermiteInterpolation
 
 /-!
 # Polynomial majorants and minorants of a step function
 
-Let `x 0 < x 1 < ⋯ < x n` be `n + 1` real nodes and `j` one of them. Hermite interpolation gives
+Let `R` be a real closed field, such as `ℝ`, and let `x 0 < x 1 < ⋯ < x n` be `n + 1` nodes in
+`R` and `j` one of them. Hermite interpolation gives
 a polynomial of degree at most `2n` that takes the value `1` at the nodes `x i` with `i ≤ j` and
 `0` at the others, and whose derivative vanishes at every node other than `x j`. This polynomial
-lies above the indicator of `(-∞, x j]` on the whole real line. Reflecting it gives a polynomial of
+lies above the indicator of `(-∞, x j]` on all of `R`. Reflecting it gives a polynomial of
 degree at most `2n` with the values of the indicator of `(-∞, x j)` at the nodes that lies below
 that indicator.
 
@@ -58,28 +58,31 @@ open Set
 
 namespace Polynomial
 
+variable {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
+
 namespace StepInterpolation
 
+omit [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R] in
 /-- The Hermite interpolant with the step values `if i ≤ j then 1 else 0` at the nodes and with
 derivative zero at the nodes other than `x j`, of degree at most `2n`. -/
-private theorem exists_interpolant {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : Function.Injective x)
-    (j : Fin (n + 1)) :
-    ∃ p : ℝ[X], p.natDegree ≤ 2 * n ∧ (∀ i, p.eval (x i) = if i ≤ j then 1 else 0) ∧
+private theorem exists_interpolant [CharZero R] {n : ℕ} {x : Fin (n + 1) → R}
+    (hx : Function.Injective x) (j : Fin (n + 1)) :
+    ∃ p : R[X], p.natDegree ≤ 2 * n ∧ (∀ i, p.eval (x i) = if i ≤ j then 1 else 0) ∧
       ∀ i, i ≠ j → p.derivative.eval (x i) = 0 := by
   let m (i : Fin (n + 1)) : ℕ := if i = j then 1 else 2
-  let jet (i : Fin (n + 1)) (k : Fin (m i)) : ℝ :=
+  let jet (i : Fin (n + 1)) (k : Fin (m i)) : R :=
     if k.val = 0 then (if i ≤ j then 1 else 0) else 0
   obtain ⟨p, hp⟩ := (ordinaryHermiteJet_bijective hx m
-    (fun _ k _ => isUnit_iff_ne_zero.mpr (by positivity : (k.factorial : ℝ) ≠ 0))).2 jet
+    (fun _ k _ => isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr k.factorial_ne_zero))).2 jet
   have hm : (∑ i, m i) = 2 * n + 1 := by
     simp only [m, Finset.sum_ite, Finset.filter_eq', Finset.filter_ne', Finset.mem_univ,
       ↓reduceIte, Finset.sum_const, Finset.card_singleton, Finset.card_erase_of_mem,
       Finset.card_univ, Fintype.card_fin, add_tsub_cancel_right, smul_eq_mul, mul_one]
     omega
-  have hdeg : (p : ℝ[X]).degree < ((2 * n + 1 : ℕ) : WithBot ℕ) :=
+  have hdeg : (p : R[X]).degree < ((2 * n + 1 : ℕ) : WithBot ℕ) :=
     (mem_degreeLT.mp p.property).trans_le (WithBot.coe_le_coe.mpr hm.le)
   refine ⟨p, ?_, fun i => ?_, fun i hi => ?_⟩
-  · by_cases hz : (p : ℝ[X]) = 0
+  · by_cases hz : (p : R[X]) = 0
     · simp [hz]
     · exact Nat.lt_succ_iff.mp ((natDegree_lt_iff_degree_lt hz).mpr hdeg)
   · have hk : 0 < m i := by simp only [m]; split_ifs <;> decide
@@ -87,23 +90,26 @@ private theorem exists_interpolant {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : Fun
   · have hk : 1 < m i := by simp [m, hi]
     simpa [ordinaryHermiteJet_apply, jet] using congrFun (congrFun hp i) ⟨1, hk⟩
 
+omit [Field R] [IsStrictOrderedRing R] [IsRealClosed R] in
 /-- A point strictly inside the gap `(x i, x (i + 1))` is not a node. -/
-private theorem gap_point_ne_node {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : Monotone x)
-    {i : Fin n} {z : ℝ} (hz : z ∈ Ioo (x i.castSucc) (x i.succ)) (k : Fin (n + 1)) :
+private theorem gap_point_ne_node {n : ℕ} {x : Fin (n + 1) → R} (hx : Monotone x)
+    {i : Fin n} {z : R} (hz : z ∈ Ioo (x i.castSucc) (x i.succ)) (k : Fin (n + 1)) :
     z ≠ x k := by
   rcases le_or_gt k i.castSucc with hk | hk
   · exact ((hx hk).trans_lt hz.1).ne'
   · exact (hz.2.trans_le (hx (Fin.castSucc_lt_iff_succ_le.mp hk))).ne
 
+omit [Field R] [IsStrictOrderedRing R] [IsRealClosed R] in
 /-- Points in two different gaps are ordered as the gaps. -/
-private theorem gap_point_lt {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : Monotone x)
-    {i k : Fin n} (hik : i < k) {u v : ℝ} (hu : u ∈ Ioo (x i.castSucc) (x i.succ))
+private theorem gap_point_lt {n : ℕ} {x : Fin (n + 1) → R} (hx : Monotone x)
+    {i k : Fin n} (hik : i < k) {u v : R} (hu : u ∈ Ioo (x i.castSucc) (x i.succ))
     (hv : v ∈ Ioo (x k.castSucc) (x k.succ)) : u < v :=
   hu.2.trans_le ((hx (Fin.succ_le_castSucc_iff.mpr hik)).trans hv.1.le)
 
+omit [IsRealClosed R] in
 /-- For `t` in the gap of `i` and `c` in the gap of `k ≠ i`, `(t - x k) (t - c) > 0`. -/
-private theorem pair_pos_of_other_gap {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : Monotone x)
-    {i k : Fin n} {t c : ℝ} (ht : t ∈ Ioo (x i.castSucc) (x i.succ))
+private theorem pair_pos_of_other_gap {n : ℕ} {x : Fin (n + 1) → R} (hx : Monotone x)
+    {i k : Fin n} {t c : R} (ht : t ∈ Ioo (x i.castSucc) (x i.succ))
     (hc : c ∈ Ioo (x k.castSucc) (x k.succ)) (hki : k ≠ i) :
     0 < (t - x k.castSucc) * (t - c) := by
   rcases lt_or_gt_of_ne hki with hk | hk
@@ -115,26 +121,28 @@ private theorem pair_pos_of_other_gap {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : 
 
 /-- By the mean value theorem, `p'` is negative somewhere in the gap of `j`, where the values
 drop from `1` to `0`. -/
-private theorem exists_derivative_neg {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : StrictMono x)
-    {p : ℝ[X]} {j : Fin n} (hv : ∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0) :
+private theorem exists_derivative_neg {n : ℕ} {x : Fin (n + 1) → R} {j : Fin n}
+    (hlt : x j.castSucc < x j.succ) {p : R[X]}
+    (hv : ∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0) :
     ∃ z ∈ Ioo (x j.castSucc) (x j.succ), p.derivative.eval z < 0 := by
-  have hlt : x j.castSucc < x j.succ := hx Fin.castSucc_lt_succ
   obtain ⟨z, hz, hd⟩ := p.exists_eval_sub_eq_derivative_eval_mul hlt
   rw [hv, hv, ite_eq_left le_rfl, ite_eq_right Fin.castSucc_lt_succ.not_ge] at hd
   refine ⟨z, hz, neg_of_mul_neg_left ?_ (sub_nonneg.mpr hlt.le)⟩
   rw [← hd]
   norm_num
 
+omit [IsStrictOrderedRing R] [IsRealClosed R] in
 /-- The derivative of the interpolant for the node `x j.castSucc`, written through its
 `2n - 1` known roots: the nodes other than `x j.castSucc` and one Rolle point `c i` in every gap
 `i ≠ j`. -/
-private theorem derivative_eval_eq_prod {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : StrictMono x)
-    {p : ℝ[X]} {j : Fin n} (hv : ∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0)
-    (hd : ∀ i, i ≠ j.castSucc → p.derivative.eval (x i) = 0)
-    (hdeg : p.natDegree ≤ 2 * n) {c : Fin n → ℝ}
+private theorem derivative_eval_eq_prod {n : ℕ} {x : Fin (n + 1) → R} (hx : StrictMono x)
+    {p : R[X]} {j : Fin n} (hd : ∀ i, i ≠ j.castSucc → p.derivative.eval (x i) = 0)
+    (hdeg : p.natDegree ≤ 2 * n) {c : Fin n → R}
     (hc : ∀ i, i ≠ j → c i ∈ Ioo (x i.castSucc) (x i.succ) ∧ p.derivative.eval (c i) = 0) :
     ∀ z, p.derivative.eval z = p.derivative.leadingCoeff *
       (z - x (Fin.last n)) * ∏ i ∈ Finset.univ.erase j, (z - x i.castSucc) * (z - c i) := by
+  rcases eq_or_ne p.derivative 0 with h0 | h0
+  · simp [h0]
   set I := Finset.univ.erase j
   set A := I.image (fun i => x i.castSucc)
   set B := I.image c
@@ -164,7 +172,7 @@ private theorem derivative_eval_eq_prod {n : ℕ} {x : Fin (n + 1) → ℝ} (hx 
       Finset.card_image_of_injOn hA, Finset.card_image_of_injOn hB, I,
       Finset.card_erase_of_mem (Finset.mem_univ j), Finset.card_univ, Fintype.card_fin]
     omega
-  have hzero (z : ℝ) (hz : z ∈ S) : p.derivative.eval z = 0 := by
+  have hzero (z : R) (hz : z ∈ S) : p.derivative.eval z = 0 := by
     rcases Finset.mem_insert.mp hz with rfl | hz
     · exact hd _ (Fin.castSucc_lt_last j).ne'
     rcases Finset.mem_union.mp hz with hz | hz
@@ -172,10 +180,9 @@ private theorem derivative_eval_eq_prod {n : ℕ} {x : Fin (n + 1) → ℝ} (hx 
       exact hd _ fun h => (Finset.mem_erase.mp hi).1 (Fin.castSucc_injective _ h)
     · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hz
       exact (hc i (Finset.mem_erase.mp hi).1).2
-  obtain ⟨w, -, hneg⟩ := exists_derivative_neg hx hv
   have hle : p.derivative.natDegree ≤ S.card :=
     hcard ▸ (natDegree_derivative_le p).trans (Nat.sub_le_sub_right hdeg 1)
-  have hr := roots_eq_of_natDegree_le_card_of_ne_zero hzero hle fun h0 => by simp [h0] at hneg
+  have hr := roots_eq_of_natDegree_le_card_of_ne_zero hzero hle h0
   have hsplit : p.derivative.Splits := splits_iff_card_roots.mpr (by
     rw [hr, Finset.card_val]
     exact le_antisymm (by simpa only [hr, Finset.card_val] using card_roots' p.derivative) hle)
@@ -187,13 +194,13 @@ private theorem derivative_eval_eq_prod {n : ℕ} {x : Fin (n + 1) → ℝ} (hx 
 
 /-- The leading coefficient of `p'` is positive: in the gap of `j` all the paired factors are
 positive, `z - x n` is negative, and `p'` is negative somewhere there. -/
-private theorem leadingCoeff_derivative_pos {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : StrictMono x)
-    {p : ℝ[X]} {j : Fin n} (hv : ∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0)
-    {c : Fin n → ℝ} (hc : ∀ i, i ≠ j → c i ∈ Ioo (x i.castSucc) (x i.succ))
+private theorem leadingCoeff_derivative_pos {n : ℕ} {x : Fin (n + 1) → R} (hx : StrictMono x)
+    {p : R[X]} {j : Fin n} (hv : ∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0)
+    {c : Fin n → R} (hc : ∀ i, i ≠ j → c i ∈ Ioo (x i.castSucc) (x i.succ))
     (hfactor : ∀ z, p.derivative.eval z = p.derivative.leadingCoeff * (z - x (Fin.last n)) *
       ∏ i ∈ Finset.univ.erase j, (z - x i.castSucc) * (z - c i)) :
     0 < p.derivative.leadingCoeff := by
-  obtain ⟨z, hz, hneg⟩ := exists_derivative_neg hx hv
+  obtain ⟨z, hz, hneg⟩ := exists_derivative_neg (hx Fin.castSucc_lt_succ) hv
   rw [hfactor] at hneg
   have hprod : 0 < ∏ i ∈ Finset.univ.erase j, (z - x i.castSucc) * (z - c i) :=
     Finset.prod_pos fun i hi => pair_pos_of_other_gap hx.monotone hz
@@ -203,12 +210,13 @@ private theorem leadingCoeff_derivative_pos {n : ℕ} {x : Fin (n + 1) → ℝ} 
   by_contra! hle
   exact hneg.not_ge (mul_nonneg (mul_nonneg_of_nonpos_of_nonpos hle hright.le) hprod.le)
 
+omit [IsRealClosed R] in
 /-- Left of `x n`, `p'` is nonpositive wherever all the paired factors are nonnegative. -/
-private theorem derivative_eval_nonpos {n : ℕ} {x : Fin (n + 1) → ℝ} {p : ℝ[X]} {j : Fin n}
-    {c : Fin n → ℝ}
+private theorem derivative_eval_nonpos {n : ℕ} {x : Fin (n + 1) → R} {p : R[X]} {j : Fin n}
+    {c : Fin n → R}
     (hfactor : ∀ z, p.derivative.eval z = p.derivative.leadingCoeff * (z - x (Fin.last n)) *
       ∏ i ∈ Finset.univ.erase j, (z - x i.castSucc) * (z - c i))
-    (hlead : 0 < p.derivative.leadingCoeff) {t : ℝ} (ht : t ≤ x (Fin.last n))
+    (hlead : 0 < p.derivative.leadingCoeff) {t : R} (ht : t ≤ x (Fin.last n))
     (h : ∀ i, i ≠ j → 0 ≤ (t - x i.castSucc) * (t - c i)) :
     p.derivative.eval t ≤ 0 := by
   rw [hfactor]
@@ -218,14 +226,14 @@ private theorem derivative_eval_nonpos {n : ℕ} {x : Fin (n + 1) → ℝ} {p : 
 
 /-- On a gap `i ≠ j`, where the values at both ends agree, `p` stays above the value at the left
 end: it increases up to the Rolle point `c i` and decreases after it. -/
-private theorem eval_ge_of_mem_gap {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : Monotone x)
-    {p : ℝ[X]} {j : Fin n} (hv : ∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0)
-    {c : Fin n → ℝ} (hc : ∀ i, i ≠ j → c i ∈ Ioo (x i.castSucc) (x i.succ))
+private theorem eval_ge_of_mem_gap {n : ℕ} {x : Fin (n + 1) → R} (hx : Monotone x)
+    {p : R[X]} {j : Fin n} (hv : ∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0)
+    {c : Fin n → R} (hc : ∀ i, i ≠ j → c i ∈ Ioo (x i.castSucc) (x i.succ))
     (hfactor : ∀ z, p.derivative.eval z = p.derivative.leadingCoeff * (z - x (Fin.last n)) *
       ∏ i ∈ Finset.univ.erase j, (z - x i.castSucc) * (z - c i))
-    (hlead : 0 < p.derivative.leadingCoeff) {i : Fin n} (hij : i ≠ j) {t : ℝ}
+    (hlead : 0 < p.derivative.leadingCoeff) {i : Fin n} (hij : i ≠ j) {t : R}
     (ht : t ∈ Icc (x i.castSucc) (x i.succ)) :
-    (if i.castSucc ≤ j.castSucc then (1 : ℝ) else 0) ≤ p.eval t := by
+    (if i.castSucc ≤ j.castSucc then (1 : R) else 0) ≤ p.eval t := by
   have hi := hc i hij
   have hiright : x i.succ ≤ x (Fin.last n) := hx (Fin.le_last _)
   rcases le_or_gt t (c i) with htc | htc
@@ -251,19 +259,19 @@ private theorem eval_ge_of_mem_gap {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : Mon
       · exact mul_nonneg (sub_nonneg.mpr (hi.1.trans hz.1).le) (sub_nonneg.mpr hz.1.le)
       · exact (pair_pos_of_other_gap hx ⟨hi.1.trans hz.1, hz.2⟩ (hc k hkj) hki).le
     -- the value at the left end of the gap equals the value at the right end
-    have hval : (if i.castSucc ≤ j.castSucc then (1 : ℝ) else 0) = p.eval (x i.succ) := by
+    have hval : (if i.castSucc ≤ j.castSucc then (1 : R) else 0) = p.eval (x i.succ) := by
       rw [hv]
       simp only [Fin.castSucc_le_castSucc_iff, Fin.succ_le_castSucc_iff, Ne.le_iff_lt hij]
     rw [hval]
     exact hm ⟨htc.le, ht.2⟩ ⟨hi.2.le, le_rfl⟩ ht.2
 
 /-- Left of the first node `p ≥ 1`: `p` decreases there and `p (x 0) = 1`. -/
-private theorem one_le_eval_of_le_first {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : Monotone x)
-    {p : ℝ[X]} {j : Fin n} (hv : ∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0)
-    {c : Fin n → ℝ} (hc : ∀ i, i ≠ j → c i ∈ Ioo (x i.castSucc) (x i.succ))
+private theorem one_le_eval_of_le_first {n : ℕ} {x : Fin (n + 1) → R} (hx : Monotone x)
+    {p : R[X]} {j : Fin n} (hv : ∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0)
+    {c : Fin n → R} (hc : ∀ i, i ≠ j → c i ∈ Ioo (x i.castSucc) (x i.succ))
     (hfactor : ∀ z, p.derivative.eval z = p.derivative.leadingCoeff * (z - x (Fin.last n)) *
       ∏ i ∈ Finset.univ.erase j, (z - x i.castSucc) * (z - c i))
-    (hlead : 0 < p.derivative.leadingCoeff) {t : ℝ} (ht : t ≤ x 0) : 1 ≤ p.eval t := by
+    (hlead : 0 < p.derivative.leadingCoeff) {t : R} (ht : t ≤ x 0) : 1 ≤ p.eval t := by
   have hm : AntitoneOn (fun z => p.eval z) (Icc t (x 0)) := by
     refine p.antitoneOn_of_derivative_nonpos fun z hz => ?_
     have hz0 (k : Fin (n + 1)) : z ≤ x k := hz.2.le.trans (hx (Fin.zero_le _))
@@ -275,12 +283,12 @@ private theorem one_le_eval_of_le_first {n : ℕ} {x : Fin (n + 1) → ℝ} (hx 
   exact hm ⟨le_rfl, ht⟩ ⟨ht, le_rfl⟩ ht
 
 /-- Right of the last node `p ≥ 0`: `p` increases there and `p (x n) = 0`. -/
-private theorem eval_nonneg_of_last_le {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : Monotone x)
-    {p : ℝ[X]} {j : Fin n} (hv : ∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0)
-    {c : Fin n → ℝ} (hc : ∀ i, i ≠ j → c i ∈ Ioo (x i.castSucc) (x i.succ))
+private theorem eval_nonneg_of_last_le {n : ℕ} {x : Fin (n + 1) → R} (hx : Monotone x)
+    {p : R[X]} {j : Fin n} (hv : ∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0)
+    {c : Fin n → R} (hc : ∀ i, i ≠ j → c i ∈ Ioo (x i.castSucc) (x i.succ))
     (hfactor : ∀ z, p.derivative.eval z = p.derivative.leadingCoeff * (z - x (Fin.last n)) *
       ∏ i ∈ Finset.univ.erase j, (z - x i.castSucc) * (z - c i))
-    (hlead : 0 < p.derivative.leadingCoeff) {t : ℝ} (ht : x (Fin.last n) ≤ t) :
+    (hlead : 0 < p.derivative.leadingCoeff) {t : R} (ht : x (Fin.last n) ≤ t) :
     0 ≤ p.eval t := by
   have hm : MonotoneOn (fun z => p.eval z) (Icc (x (Fin.last n)) t) := by
     refine p.monotoneOn_of_derivative_nonneg fun z hz => ?_
@@ -298,12 +306,12 @@ private theorem eval_nonneg_of_last_le {n : ℕ} {x : Fin (n + 1) → ℝ} (hx :
   exact hm ⟨le_rfl, ht⟩ ⟨ht, le_rfl⟩ ht
 
 /-- On every gap, `p` lies above the indicator of `(-∞, x j.castSucc]`. -/
-private theorem indicator_le_eval_of_mem_gap {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : StrictMono x)
-    {p : ℝ[X]} {j : Fin n} (hv : ∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0)
-    {c : Fin n → ℝ} (hc : ∀ i, i ≠ j → c i ∈ Ioo (x i.castSucc) (x i.succ))
+private theorem indicator_le_eval_of_mem_gap {n : ℕ} {x : Fin (n + 1) → R} (hx : StrictMono x)
+    {p : R[X]} {j : Fin n} (hv : ∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0)
+    {c : Fin n → R} (hc : ∀ i, i ≠ j → c i ∈ Ioo (x i.castSucc) (x i.succ))
     (hfactor : ∀ z, p.derivative.eval z = p.derivative.leadingCoeff * (z - x (Fin.last n)) *
       ∏ i ∈ Finset.univ.erase j, (z - x i.castSucc) * (z - c i))
-    (hlead : 0 < p.derivative.leadingCoeff) {i : Fin n} {t : ℝ}
+    (hlead : 0 < p.derivative.leadingCoeff) {i : Fin n} {t : R}
     (ht : t ∈ Icc (x i.castSucc) (x i.succ)) :
     (if t ≤ x j.castSucc then 1 else 0) ≤ p.eval t := by
   rcases lt_trichotomy i j with hij | rfl | hij
@@ -327,10 +335,10 @@ private theorem indicator_le_eval_of_mem_gap {n : ℕ} {x : Fin (n + 1) → ℝ}
     rwa [ite_eq_right ((hx hcast).trans_le ht.1).not_ge]
 
 /-- The majorant for a node other than the last one. -/
-private theorem exists_majorant_castSucc {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : StrictMono x)
-    (j : Fin n) : ∃ p : ℝ[X], p.natDegree ≤ 2 * n ∧
+private theorem exists_majorant_castSucc {n : ℕ} {x : Fin (n + 1) → R} (hx : StrictMono x)
+    (j : Fin n) : ∃ p : R[X], p.natDegree ≤ 2 * n ∧
       (∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0) ∧
-      ∀ t : ℝ, (if t ≤ x j.castSucc then 1 else 0) ≤ p.eval t := by
+      ∀ t : R, (if t ≤ x j.castSucc then 1 else 0) ≤ p.eval t := by
   obtain ⟨p, hdeg, hv, hd⟩ := exists_interpolant hx.injective j.castSucc
   -- a Rolle point in every gap other than that of `j`
   have hgap (i : Fin n) :
@@ -343,7 +351,7 @@ private theorem exists_majorant_castSucc {n : ℕ} {x : Fin (n + 1) → ℝ} (hx
       obtain ⟨z, hz⟩ := p.exists_derivative_root (hx Fin.castSucc_lt_succ) heq
       exact ⟨z, fun _ => hz⟩
   choose c hc using hgap
-  have hfactor := derivative_eval_eq_prod hx hv hd hdeg hc
+  have hfactor := derivative_eval_eq_prod hx hd hdeg hc
   have hmem i hi := (hc i hi).1
   have hlead := leadingCoeff_derivative_pos hx hv hmem hfactor
   refine ⟨p, hdeg, hv, fun t => ?_⟩
@@ -370,27 +378,27 @@ end StepInterpolation
 open StepInterpolation in
 /-- **A polynomial majorant of a step function.** For `n + 1` increasing nodes `x i` and a node
 `x j`, some polynomial of degree at most `2n` takes the value `1` at the nodes `x i` with `i ≤ j`
-and `0` at the others, and lies above the indicator of `(-∞, x j]` on the whole real line. -/
-theorem exists_step_majorant {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : StrictMono x)
-    (j : Fin (n + 1)) : ∃ p : ℝ[X], p.natDegree ≤ 2 * n ∧
+and `0` at the others, and lies above the indicator of `(-∞, x j]` on all of `R`. -/
+theorem exists_step_majorant {n : ℕ} {x : Fin (n + 1) → R} (hx : StrictMono x)
+    (j : Fin (n + 1)) : ∃ p : R[X], p.natDegree ≤ 2 * n ∧
       (∀ i, p.eval (x i) = if i ≤ j then 1 else 0) ∧
-      ∀ t : ℝ, (if t ≤ x j then 1 else 0) ≤ p.eval t := by
+      ∀ t : R, (if t ≤ x j then 1 else 0) ≤ p.eval t := by
   induction j using Fin.lastCases with
   | last => exact ⟨1, by simp, fun i => by simp [Fin.le_last], fun t => by simp [ite_le_one]⟩
   | cast k => exact exists_majorant_castSucc hx k
 
 /-- **A polynomial minorant of a step function.** For `n + 1` increasing nodes `x i` and a node
 `x j`, some polynomial of degree at most `2n` takes the value `1` at the nodes `x i` with `i < j`
-and `0` at the others, and lies below the indicator of `(-∞, x j)` on the whole real line. -/
-theorem exists_step_minorant {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : StrictMono x)
-    (j : Fin (n + 1)) : ∃ p : ℝ[X], p.natDegree ≤ 2 * n ∧
+and `0` at the others, and lies below the indicator of `(-∞, x j)` on all of `R`. -/
+theorem exists_step_minorant {n : ℕ} {x : Fin (n + 1) → R} (hx : StrictMono x)
+    (j : Fin (n + 1)) : ∃ p : R[X], p.natDegree ≤ 2 * n ∧
       (∀ i, p.eval (x i) = if i < j then 1 else 0) ∧
-      ∀ t : ℝ, p.eval t ≤ (if t < x j then 1 else 0) := by
+      ∀ t : R, p.eval t ≤ (if t < x j then 1 else 0) := by
   -- reflect: `1 - q (-t)` for the majorant `q` of the reflected nodes `-x (rev i)`
   have hy : StrictMono fun i => -x (Fin.rev i) := fun _ _ h =>
     neg_lt_neg (hx (Fin.rev_lt_rev.mpr h))
   obtain ⟨q, hdeg, hnodes, hq⟩ := exists_step_majorant hy (Fin.rev j)
-  have heval (t : ℝ) : (1 - q.comp (-X)).eval t = 1 - q.eval (-t) := by simp
+  have heval (t : R) : (1 - q.comp (-X)).eval t = 1 - q.eval (-t) := by simp
   refine ⟨1 - q.comp (-X), ?_, fun i => ?_, fun t => ?_⟩
   · refine (natDegree_sub_le _ _).trans (max_le (by simp) (natDegree_comp_le.trans ?_))
     simpa using hdeg

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.GaussQuadrature
+import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Analysis.Polynomial.StepInterpolation
 import TauCeti.NumericalAnalysis.Quadrature.Steklov
 
