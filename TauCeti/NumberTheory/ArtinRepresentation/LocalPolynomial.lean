@@ -13,6 +13,8 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Bas
 import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.Data.Multiset.Fintype
 import TauCeti.LinearAlgebra.End.FiniteOrder
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
@@ -26,7 +28,8 @@ invariants, and changing the prime above the given finite place conjugates the o
 
 The local polynomial is a product of linear factors `1 - α T` with `α` a root of unity. It
 depends only on the isomorphism class of the representation, is multiplicative in direct sums,
-equals `(1 - T) ^ dim V` for a trivial representation, and for a linear character `χ` is
+equals `(1 - c T) ^ dim V` where it is unramified and Frobenius acts by the scalar `c` (so
+`(1 - T) ^ dim V` for a trivial representation), and for a linear character `χ` is
 `1 - χ(Φ) T` where `χ` is unramified and `1` where it is ramified.
 
 See J. W. Cogdell, *On Artin L-functions*, p. 12 (local factors and their properties).
@@ -212,6 +215,11 @@ theorem isOfFinOrder_of_isRoot_localPolynomial (ρ : ArtinRep F V) (v : HeightOn
     (hz.resolve_left (pow_ne_zero _ hz0))).exists_pow_eq_one
   exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, by simpa only [inv_pow, inv_eq_one] using hpow⟩
 
+/-- The Artin local polynomial has no zero in the open unit disc. -/
+theorem eval_localPolynomial_ne_zero (ρ : ArtinRep F V) (v : HeightOneSpectrum (𝓞 F)) {z : ℂ}
+    (hz : ‖z‖ < 1) : (ρ.localPolynomial v).eval z ≠ 0 := fun h ↦
+  hz.ne (ρ.isOfFinOrder_of_isRoot_localPolynomial v h).norm_eq_one
+
 /-- The degree of the Artin local polynomial is the dimension of inertia invariants at any
 prime above the given finite place. -/
 theorem natDegree_localPolynomial (ρ : ArtinRep F V) (v : HeightOneSpectrum (𝓞 F))
@@ -251,25 +259,16 @@ theorem localPolynomial_eq_one_iff (ρ : ArtinRep F V) (v : HeightOneSpectrum (�
 theorem exists_localPolynomial_eq_prod (ρ : ArtinRep F V) (v : HeightOneSpectrum (𝓞 F)) :
     ∃ α : Fin (ρ.localPolynomial v).natDegree → ℂ, (∀ i, IsOfFinOrder (α i)) ∧
       ρ.localPolynomial v = ∏ i, (1 - C (α i) * X) := by
-  obtain ⟨Q, hQ, hv, σ, hσ⟩ := exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
-  have : Q.IsPrime := hQ
-  let f := ρ.frobeniusOnInertiaInvariants hσ
-  have hs := IsAlgClosed.splits f.charpoly
-  obtain ⟨l, hl⟩ := Quot.exists_rep f.charpoly.roots
-  replace hl : (l : Multiset ℂ) = f.charpoly.roots := hl
-  have hlen : l.length = (ρ.localPolynomial v).natDegree := by
-    rw [ρ.natDegree_localPolynomial v hv, ← f.charpoly_natDegree, hs.natDegree_eq_card_roots,
-      ← hl, Multiset.coe_card]
-  rw [← hlen]
-  refine ⟨l.get, fun i ↦ Module.End.isOfFinOrder_of_isRoot_charpoly
-    (ρ.isOfFinOrder_frobeniusOnInertiaInvariants hσ) (isRoot_of_mem_roots ?_), ?_⟩
-  · rw [← hl]
-    exact Multiset.mem_coe.mpr (l.get_mem i)
-  · rw [ρ.localPolynomial_eq_reverse_charpoly v hv hσ,
-      hs.eq_prod_roots_of_monic f.charpoly_monic,
-      reverse_multiset_prod_of_monic (by simp [monic_X_sub_C]), Multiset.map_map, ← hl]
-    have h (a : ℂ) : (X - C a).reverse = 1 - C a * X := by simpa using reverse_X_sub_C_pow a 1
-    simpa [h] using (Fin.prod_univ_fun_getElem l fun a ↦ 1 - C a * X).symm
+  have hs := IsAlgClosed.splits (ρ.localPolynomial v)
+  obtain ⟨β, hβ⟩ := Multiset.exists_fin_univ_val_map_eq hs.natDegree_eq_card_roots.symm
+  refine ⟨fun i ↦ (β i)⁻¹, fun i ↦ ?_, ?_⟩
+  · obtain ⟨n, hn, hpow⟩ := (ρ.isOfFinOrder_of_isRoot_localPolynomial v
+      (isRoot_of_mem_roots (hβ ▸ Multiset.mem_map_of_mem β
+        (Finset.mem_univ_val i)))).exists_pow_eq_one
+    exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, by simpa only [inv_pow, inv_eq_one] using hpow⟩
+  refine (hs.eq_prod_roots_of_coeff_zero_eq_one (ρ.localPolynomial_coeff_zero v)).trans ?_
+  rw [← hβ, Multiset.map_map]
+  rfl
 
 /-! ### Isomorphisms, direct sums and lines -/
 
@@ -304,7 +303,7 @@ private theorem charpoly_frobeniusOnInertiaInvariants_eq_of_equiv {ρ : ArtinRep
   simp only [e, LinearEquiv.ofSubmodules_apply, coe_frobeniusOnInertiaInvariants_apply, hφ]
 
 /-- The Artin local polynomial depends only on the isomorphism class of the representation. -/
-theorem localPolynomial_eq_of_equiv {ρ : ArtinRep F V} {τ : ArtinRep F W}
+theorem localPolynomial_eq_of_equiv (ρ : ArtinRep F V) {τ : ArtinRep F W}
     (φ : ρ.toRepresentation.Equiv τ.toRepresentation) (v : HeightOneSpectrum (𝓞 F)) :
     ρ.localPolynomial v = τ.localPolynomial v := by
   obtain ⟨Q, hQ, hv, σ, hσ⟩ := exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
@@ -342,18 +341,30 @@ the ramified places. -/
 
 end Operations
 
+/-- At a place where the representation is unramified and arithmetic Frobenius acts by the scalar
+`c`, the local polynomial is `(1 - c T) ^ dim V`. -/
+theorem localPolynomial_eq_one_sub_C_mul_X_pow (ρ : ArtinRep F V) (v : HeightOneSpectrum (𝓞 F))
+    {Q : Ideal O} [Q.IsPrime] (hQ : Q.under (𝓞 F) = v.asIdeal) {σ : Field.absoluteGaloisGroup F}
+    (hσ : IsArithFrobAtIntegralPrime σ Q) (hρ : inertiaGroup F Q ≤ ρ.ker) {c : ℂ}
+    (hc : ρ.toRepresentation σ = c • LinearMap.id) :
+    ρ.localPolynomial v = (1 - C c * X) ^ Module.finrank ℂ V := by
+  have htop : ρ.inertiaInvariants Q = ⊤ := by
+    refine eq_top_iff.mpr fun x _ ↦ ρ.mem_inertiaInvariants_iff.mpr fun s hs ↦ ?_
+    simp [mem_ker.mp (hρ hs)]
+  have hid : ρ.frobeniusOnInertiaInvariants hσ = c • LinearMap.id := by
+    ext x : 1
+    apply Subtype.ext
+    exact (ρ.coe_frobeniusOnInertiaInvariants_apply hσ x).trans (LinearMap.congr_fun hc x)
+  rw [ρ.localPolynomial_eq_reverse_charpoly v hQ hσ, hid, LinearMap.reverse_charpoly_smul_id,
+    htop, finrank_top]
+
 /-- The Artin local polynomial of a trivial representation is `(1 - T) ^ dim V`. -/
 @[simp] theorem localPolynomial_trivial (v : HeightOneSpectrum (𝓞 F)) :
     (trivial F V).localPolynomial v = (1 - X) ^ Module.finrank ℂ V := by
   obtain ⟨Q, hQ, hv, σ, hσ⟩ := exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
   have : Q.IsPrime := hQ
-  have htop : (trivial F V).inertiaInvariants Q = ⊤ := by ext; simp
-  have hid : (trivial F V).frobeniusOnInertiaInvariants hσ = (1 : ℂ) • LinearMap.id := by
-    ext x : 1
-    apply Subtype.ext
-    simp
-  rw [localPolynomial_eq_reverse_charpoly _ v hv hσ, hid, LinearMap.reverse_charpoly_smul_id,
-    htop, finrank_top, C_1, one_mul]
+  rw [(trivial F V).localPolynomial_eq_one_sub_C_mul_X_pow v hv hσ (c := 1) (by simp [ker_trivial])
+    (by ext; simp), C_1, one_mul]
 
 /-- At a place where the linear character `χ` is unramified, the local polynomial of its line is
 `1 - χ(Φ) T`, for any arithmetic Frobenius lift `Φ`. -/
@@ -362,17 +373,8 @@ theorem localPolynomial_ofLinearCharacter_of_le_ker (χ : Field.absoluteGaloisGr
     {σ : Field.absoluteGaloisGroup F} (hσ : IsArithFrobAtIntegralPrime σ Q)
     (hχ : inertiaGroup F Q ≤ χ.ker) :
     (ofLinearCharacter χ).localPolynomial v = 1 - C (χ σ : ℂ) * X := by
-  have htop : (ofLinearCharacter χ).inertiaInvariants Q = ⊤ := by
-    refine eq_top_iff.mpr fun x _ ↦ (mem_inertiaInvariants_iff _).mpr fun s hs ↦ ?_
-    have h : χ s = 1 := hχ hs
-    simp [h]
-  have hid : (ofLinearCharacter χ).frobeniusOnInertiaInvariants hσ =
-      (χ σ : ℂ) • LinearMap.id := by
-    ext x : 1
-    apply Subtype.ext
-    simp
-  rw [localPolynomial_eq_reverse_charpoly _ v hQ hσ, hid, LinearMap.reverse_charpoly_smul_id,
-    htop, finrank_top, Module.finrank_self, pow_one]
+  rw [(ofLinearCharacter χ).localPolynomial_eq_one_sub_C_mul_X_pow v hQ hσ (c := χ σ)
+    (by rwa [ker_ofLinearCharacter]) (by ext; simp), Module.finrank_self, pow_one]
 
 /-- At a place where the linear character `χ` is ramified, the local polynomial of its line
 is `1`. -/

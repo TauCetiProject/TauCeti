@@ -52,6 +52,9 @@ product of the Dedekind zeta function.
 * `IsDedekindDomain.HeightOneSpectrum.one_lt_norm_absNorm_cpow` and
   `IsDedekindDomain.HeightOneSpectrum.absNorm_cpow_sub_one_ne_zero`: analytic bounds for the
   complex powers of prime-ideal norms on the right half-plane.
+* `IsDedekindDomain.HeightOneSpectrum.norm_absNorm_cpow_neg` and
+  `IsDedekindDomain.HeightOneSpectrum.absNorm_rpow_neg_lt_one`: the norm of the Euler-factor
+  parameter `N(𝔭) ^ (-s)`, and its bound by one.
 * `IsDedekindDomain.HeightOneSpectrum.logDeriv_one_sub_absNorm_cpow_neg`: the logarithmic
   derivative of a deleted Euler factor.
 
@@ -82,12 +85,24 @@ theorem one_lt_norm_absNorm_cpow (P : HeightOneSpectrum (𝓞 K)) {s : ℂ}
   rw [Complex.norm_natCast_cpow_of_pos (by omega)]
   exact Real.one_lt_rpow (by exact_mod_cast hP) hs
 
+/-- The parameter `N(𝔭) ^ (-s)` has norm `N(𝔭) ^ (-Re s)`. -/
+theorem norm_absNorm_cpow_neg (P : HeightOneSpectrum (𝓞 K)) (s : ℂ) :
+    ‖(Ideal.absNorm P.asIdeal : ℂ) ^ (-s)‖ = (Ideal.absNorm P.asIdeal : ℝ) ^ (-s.re) := by
+  rw [Complex.norm_natCast_cpow_of_pos
+    (zero_lt_one.trans (Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top)), Complex.neg_re]
+
+/-- For `x > 0`, `N(𝔭) ^ (-x)` is less than one. -/
+theorem absNorm_rpow_neg_lt_one (P : HeightOneSpectrum (𝓞 K)) {x : ℝ} (hx : 0 < x) :
+    (Ideal.absNorm P.asIdeal : ℝ) ^ (-x) < 1 :=
+  Real.rpow_lt_one_of_one_lt_of_neg
+    (by exact_mod_cast Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top) (neg_neg_of_pos hx)
+
 /-- The parameter `N(𝔭) ^ (-s)` strictly decreases in norm as `Re s` increases. -/
 theorem norm_absNorm_cpow_neg_lt (P : HeightOneSpectrum (𝓞 K)) {s t : ℂ} (h : s.re < t.re) :
     ‖(Ideal.absNorm P.asIdeal : ℂ) ^ (-t)‖ < ‖(Ideal.absNorm P.asIdeal : ℂ) ^ (-s)‖ := by
   have hP := Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top
-  rw [Complex.norm_natCast_cpow_of_pos (by omega), Complex.norm_natCast_cpow_of_pos (by omega)]
-  exact Real.rpow_lt_rpow_of_exponent_lt (by exact_mod_cast hP) (by simpa using h)
+  rw [P.norm_absNorm_cpow_neg, P.norm_absNorm_cpow_neg]
+  exact Real.rpow_lt_rpow_of_exponent_lt (by exact_mod_cast hP) (neg_lt_neg h)
 
 /-- On `Re s > 0`, `N(𝔭) ^ s - 1` is nonzero. -/
 theorem absNorm_cpow_sub_one_ne_zero (P : HeightOneSpectrum (𝓞 K)) {s : ℂ}
