@@ -62,9 +62,6 @@ of which vanishes because `Δ = (E₄³ - E₆²) / 1728` has no zeros.
 * `TauCeti.ModularForm.meromorphicAt_cuspFunction_j`,
   `TauCeti.ModularForm.meromorphicOrderAt_cuspFunction_j`: `j` is meromorphic in its width-one
   q-coordinate, with a simple pole at zero.
-* `TauCeti.ModularForm.meromorphicAt_cuspFunction_pnat_j`: `j` is meromorphic in its width-`n`
-  q-coordinate for every positive integer `n`, with Laurent expansion
-  `TauCeti.ModularForm.laurentQExpansion_pnat_j`.
 * `TauCeti.ModularForm.hasSum_j_sub_inv_qParam`: the `q`-expansion `j = q⁻¹ + ∑ₘ cₘ₊₁ qᵐ`, with
   `cₘ` the coefficients of `q j`.
 * `TauCeti.ModularForm.qExpansion_qParam_mul_j_coeff_one`,
@@ -384,21 +381,6 @@ theorem cuspFunction_j_eventuallyEq :
 theorem meromorphicAt_cuspFunction_j : _root_.MeromorphicAt (cuspFunction 1 j) 0 :=
   (analyticAt_cuspFunction_qParam_mul_j.meromorphicAt.div analyticAt_id.meromorphicAt).congr
     cuspFunction_j_eventuallyEq.symm
-
-/-- The modular invariant is meromorphic at zero in its width-`n` q-coordinate, for every positive
-integer `n`. -/
-theorem meromorphicAt_cuspFunction_pnat_j (n : ℕ+) :
-    _root_.MeromorphicAt (cuspFunction (n : ℕ) j) 0 := by
-  simpa using UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul one_pos periodic_j_comp_ofComplex
-    meromorphicAt_cuspFunction_j n
-
-/-- The Laurent expansion of `j` at period `n` is its Laurent `q`-expansion in the variable
-`q ^ n`, for every positive integer `n`. -/
-theorem laurentQExpansion_pnat_j (n : ℕ+) :
-    UpperHalfPlane.laurentQExpansion (n : ℕ) j =
-      LaurentSeries.expand ℂ n (UpperHalfPlane.laurentQExpansion 1 j) := by
-  simpa using UpperHalfPlane.laurentQExpansion_pnat_mul periodic_j_comp_ofComplex
-    meromorphicAt_cuspFunction_j n
 
 /-- The modular invariant has order exactly `-1` at zero in its width-one q-coordinate. -/
 @[simp]
