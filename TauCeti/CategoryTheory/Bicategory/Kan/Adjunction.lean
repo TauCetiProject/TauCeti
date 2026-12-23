@@ -23,6 +23,8 @@ the candidate for the counit. This file gives criteria for `f` to be a left adjo
 
 * `RightLift.IsKan.adjunction`, `RightLift.IsAbsKan.adjunction`: if the right Kan lift `t`
   commutes with `f`, or is absolute, then `f ⊣ t.lift` with counit `t.counit`.
+* `RightLift.IsKan.adjunctionOfUnit`: the same adjunction from a given unit that satisfies the
+  triangle identity for `f`.
 * `RightLift.IsKan.isLeftAdjoint_tfae`: it suffices that the 2-morphisms `𝟙 a ⟶ f ≫ t.lift` map
   onto the 2-morphisms `𝟙 a ≫ f ⟶ f ≫ 𝟙 b`, or only that the canonical 2-isomorphism is in the
   image.
@@ -102,10 +104,24 @@ variable {f : a ⟶ b} {t : RightLift f (𝟙 b)}
 
 /-- The adjunction `f ⊣ t.lift` with counit `t.counit`, given by a 2-morphism `η` that satisfies
 the triangle identity for `f`. -/
-private def IsKan.adjunctionOfUnit (H : t.IsKan) (η : 𝟙 a ⟶ f ≫ t.lift)
+def IsKan.adjunctionOfUnit (H : t.IsKan) (η : 𝟙 a ⟶ f ≫ t.lift)
     (h : η ▷ f ≫ (t.whisker f).counit = (λ_ f).hom ≫ (ρ_ f).inv) : f ⊣ t.lift :=
   .mkOfLeftTriangle η t.counit (by rw [leftZigzag_eq, ← h, whisker_counit])
     (fun _ _ h ↦ H.hom_ext h)
+
+/-- The counit of the adjunction `IsKan.adjunctionOfUnit` is the counit of the Kan lift. -/
+@[simp]
+lemma IsKan.adjunctionOfUnit_counit (H : t.IsKan) (η : 𝟙 a ⟶ f ≫ t.lift)
+    (h : η ▷ f ≫ (t.whisker f).counit = (λ_ f).hom ≫ (ρ_ f).inv) :
+    (H.adjunctionOfUnit η h).counit = t.counit :=
+  Adjunction.mkOfLeftTriangle_counit ..
+
+/-- The unit of the adjunction `IsKan.adjunctionOfUnit` is the given 2-morphism. -/
+@[simp]
+lemma IsKan.adjunctionOfUnit_unit (H : t.IsKan) (η : 𝟙 a ⟶ f ≫ t.lift)
+    (h : η ▷ f ≫ (t.whisker f).counit = (λ_ f).hom ≫ (ρ_ f).inv) :
+    (H.adjunctionOfUnit η h).unit = η :=
+  Adjunction.mkOfLeftTriangle_unit ..
 
 /-- A right Kan lift `t` of the identity along `f` that commutes with `f`, in the sense that
 `t.whisker f` is a right Kan lift, is a right adjoint of `f`. The counit of this adjunction is
@@ -117,14 +133,14 @@ def IsKan.adjunction (H : t.IsKan) (H' : (t.whisker f).IsKan) : f ⊣ t.lift :=
 @[simp]
 lemma IsKan.adjunction_counit (H : t.IsKan) (H' : (t.whisker f).IsKan) :
     (H.adjunction H').counit = t.counit :=
-  Adjunction.mkOfLeftTriangle_counit ..
+  H.adjunctionOfUnit_counit ..
 
 /-- The unit of the adjunction `IsKan.adjunction` is the 2-morphism that the Kan lift `t.whisker f`
 induces from the canonical 2-isomorphism `𝟙 a ≫ f ≅ f ≫ 𝟙 b`. -/
 @[simp]
 lemma IsKan.adjunction_unit (H : t.IsKan) (H' : (t.whisker f).IsKan) :
     (H.adjunction H').unit = H'.desc (.mk _ ((λ_ f).hom ≫ (ρ_ f).inv)) :=
-  Adjunction.mkOfLeftTriangle_unit ..
+  H.adjunctionOfUnit_unit ..
 
 /-- An absolute right Kan lift of the identity along `f` is a right adjoint of `f`. The counit of
 this adjunction is the counit of the Kan lift. -/
@@ -135,6 +151,13 @@ def IsAbsKan.adjunction (H : t.IsAbsKan) : f ⊣ t.lift :=
 @[simp]
 lemma IsAbsKan.adjunction_counit (H : t.IsAbsKan) : H.adjunction.counit = t.counit :=
   H.isKan.adjunction_counit (H f)
+
+/-- The unit of the adjunction `IsAbsKan.adjunction` is the 2-morphism that the Kan lift
+`t.whisker f` induces from the canonical 2-isomorphism `𝟙 a ≫ f ≅ f ≫ 𝟙 b`. -/
+@[simp]
+lemma IsAbsKan.adjunction_unit (H : t.IsAbsKan) :
+    H.adjunction.unit = (H f).desc (.mk _ ((λ_ f).hom ≫ (ρ_ f).inv)) :=
+  H.isKan.adjunction_unit (H f)
 
 /-- Let `t` be a right Kan lift of the identity along `f`. Then `f` is a left adjoint if and only
 if `t.lift` is its right adjoint with counit `t.counit`, if and only if `t` commutes with `f`.
@@ -154,7 +177,7 @@ theorem IsKan.isLeftAdjoint_tfae (H : t.IsKan) :
   tfae_have 5 → 6 := fun h ↦ h _
   tfae_have 3 → 2 := fun ⟨H'⟩ ↦ ⟨H.adjunction H', H.adjunction_counit H'⟩
   tfae_have 6 → 2 := fun ⟨η, h⟩ ↦
-    ⟨H.adjunctionOfUnit η h, Adjunction.mkOfLeftTriangle_counit ..⟩
+    ⟨H.adjunctionOfUnit η h, H.adjunctionOfUnit_counit η h⟩
   tfae_have 2 → 1 := fun ⟨adj, _⟩ ↦ .mk adj
   tfae_finish
 
