@@ -79,9 +79,12 @@ def reindex (σ : N.Equiv N') : N.gaugeGroup R →* N'.gaugeGroup R where
   map_one' := Subtype.ext <| funext fun a ↦ funext fun b ↦ funext fun c ↦ map_one _
   map_mul' g h := Subtype.ext <| funext fun a ↦ funext fun b ↦ funext fun c ↦ map_mul _ _ _
 
-private theorem reindex_apply (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c : ι') :
+/-- The invertible matrices of a transported gauge: the original ones, with the index sets of the
+fusion spaces identified along `σ⁻¹`. -/
+theorem reindex_apply (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c : ι') :
     (reindex σ g).val a b c = (finCongr (σ.symm.map_N a b c)).reindexGL R
-      (g.val (σ.symm a) (σ.symm b) (σ.symm c)) := rfl
+      (g.val (σ.symm a) (σ.symm b) (σ.symm c)) :=
+  (rfl)
 
 /-- The matrices of a transported gauge. -/
 @[simp]
@@ -204,14 +207,8 @@ theorem smul_eq (x : N.RelabelingGaugeGroup R) (P : FSymbols R N) :
 
 /-- The joint action of relabelings and gauges on F-symbols is a group action. -/
 instance instMulActionFSymbols : MulAction (N.RelabelingGaugeGroup R) (FSymbols R N) where
-  one_smul P := by
-    rw [smul_eq, SemidirectProduct.one_left, SemidirectProduct.one_right,
-      FSymbols.reindex_one, one_smul]
-  mul_smul x y P := by
-    rw [smul_eq, smul_eq, smul_eq, SemidirectProduct.mul_left, SemidirectProduct.mul_right,
-      MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
-      gaugeGroup.smul_eq_reindex, Equiv.mul_def, mul_smul, FSymbols.reindex_smul,
-      FSymbols.reindex_reindex]
+  one_smul P := by simp [smul_eq]
+  mul_smul x y P := by simp [smul_eq, Equiv.mul_def, mul_smul]
 
 /-- A gauge, as an element of the combined group, acts by the gauge action. -/
 @[simp]
