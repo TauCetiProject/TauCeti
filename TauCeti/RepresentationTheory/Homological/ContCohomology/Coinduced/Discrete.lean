@@ -357,6 +357,11 @@ theorem mapHom_apply [SeparatelyContinuousMul G] (φ : A →+ B)
     (hφ : ∀ (u : U) (a : A), φ (u • a) = u • φ a) (a : DiscreteCoind G U A) (g : G) :
     mapHom φ hφ a g = φ (a g) := (rfl)
 
+/-- `TauCeti.DiscreteCoind.mapHom` is `TauCeti.DiscreteCoind.map` over `ℤ`. -/
+theorem mapHom_eq_map [SeparatelyContinuousMul G] (φ : A →+ B)
+    (hφ : ∀ (u : U) (a : A), φ (u • a) = u • φ a) (a : DiscreteCoind G U A) :
+    mapHom φ hφ a = map φ.toIntLinearMap hφ a := (rfl)
+
 @[simp]
 theorem mapHom_id [SeparatelyContinuousMul G] :
     mapHom (G := G) (U := U) (AddMonoidHom.id A) (fun _ _ => rfl) = DistribMulActionHom.id G :=
@@ -522,9 +527,8 @@ theorem map_unit (f : M →ₗ[R] N) (hf : ∀ (g : G) (m : M), f (g • m) = g 
 @[simp]
 theorem mapHom_unit (φ : M →+[G] N) (m : M) :
     mapHom (φ : M →+ N) (fun u => _root_.map_smul φ (u : G)) (unit G U M m) =
-      unit G U N (φ m) := by
-  ext x
-  rw [mapHom_apply, unit_apply, unit_apply, DistribMulActionHom.coe_fn_coe, _root_.map_smul]
+      unit G U N (φ m) :=
+  (mapHom_eq_map _ _ _).trans (map_unit (φ : M →+ N).toIntLinearMap (_root_.map_smul φ) m)
 
 end Naturality
 

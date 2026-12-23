@@ -40,8 +40,9 @@ range over the `n` invertible in `F`, so that `μ_n` is étale and determined by
 ## Main definitions
 
 * `TauCeti.KalethaGroup.Index`: the pairs `(E, n)`, ordered by inclusion and divisibility.
-* `TauCeti.KalethaGroup.Level`: the finite `Γ`-module `u_{E/F,n}`, with the classes
-  `TauCeti.KalethaGroup.Level.single` that generate it.
+* `TauCeti.KalethaGroup.Level`: the finite `Γ`-module `u_{E/F,n}`, an abbreviation for a
+  `TauCeti.ContCohomology.CoindQuotient`, with the classes `TauCeti.KalethaGroup.Level.single`
+  that generate it.
 * `TauCeti.KalethaGroup.transition`: the transition maps.
 * `TauCeti.KalethaGroup`: the profinite `Γ`-module `u`, as the group of compatible families.
 * `TauCeti.KalethaGroup.proj`: the projections `u → u_{E/F,n}`, and `TauCeti.KalethaGroup.lift`:
@@ -125,90 +126,40 @@ end Index
 
 /-- **The finite level `u_{E/F,n} = Res_{E/F} μ_n / μ_n`** of Kaletha's group, through its points in
 the separable closure: the quotient `Coind_{Γ_E}^Γ μ_n ⧸ μ_n`, a finite discrete `Γ`-module. -/
-@[expose] def Level (i : Index F) : Type _ :=
+abbrev Level (i : Index F) : Type _ :=
   CoindQuotient (AbsoluteGaloisGroup F) i.subgroup (KummerCoeff F i.exponent)
 
 namespace Level
 
 variable (i : Index F)
 
-instance : AddCommGroup (Level i) :=
-  inferInstanceAs (AddCommGroup (CoindQuotient _ i.subgroup (KummerCoeff F i.exponent)))
-
-instance : TopologicalSpace (Level i) := ⊥
-
-instance : DiscreteTopology (Level i) := ⟨rfl⟩
-
-instance : DistribMulAction (AbsoluteGaloisGroup F) (Level i) :=
-  inferInstanceAs
-    (DistribMulAction _ (CoindQuotient _ i.subgroup (KummerCoeff F i.exponent)))
-
-instance : ContinuousSMul (AbsoluteGaloisGroup F) (Level i) :=
-  inferInstanceAs
-    (ContinuousSMul _ (CoindQuotient _ i.subgroup (KummerCoeff F i.exponent)))
-
 instance : Finite (Level i) :=
   have : Finite (KummerCoeff F i.exponent) :=
     inferInstanceAs (Finite (Additive (rootsOfUnity i.exponent (SeparableClosure F))))
   inferInstanceAs (Finite (CoindQuotient _ i.subgroup (KummerCoeff F i.exponent)))
 
-/-- The class in `u_{E/F,n} = Res_{E/F} μ_n / μ_n` of an element of `Res_{E/F} μ_n`. -/
-def mk : DiscreteCoind (AbsoluteGaloisGroup F) i.subgroup (KummerCoeff F i.exponent) →+
-    Level i :=
-  CoindQuotient.mk _ _ _
-
-/-- `Level.mk` is the projection onto the quotient `CoindQuotient` that defines `Level`. -/
-theorem mk_apply
-    (f : DiscreteCoind (AbsoluteGaloisGroup F) i.subgroup (KummerCoeff F i.exponent)) :
-    mk i f = CoindQuotient.mk _ _ _ f := (rfl)
-
 /-- The class in `u_{E/F,n}` of the coinduced function supported on `Γ_E * g` with value `ζ`
 at `g`. -/
 def single (g : AbsoluteGaloisGroup F) : KummerCoeff F i.exponent →+ Level i :=
-  (mk i).comp (DiscreteCoind.single _ _ _ i.isOpen_subgroup g)
+  (CoindQuotient.mk _ _ _).comp (DiscreteCoind.single _ _ _ i.isOpen_subgroup g)
 
 variable {i}
 
-theorem mk_surjective : Function.Surjective (mk i) := CoindQuotient.mk_surjective
-
-/-- An element of `Res_{E/F} μ_n` dies in `u_{E/F,n}` exactly when it is in the diagonal `μ_n`. -/
-@[simp]
-theorem mk_eq_zero_iff
-    {f : DiscreteCoind (AbsoluteGaloisGroup F) i.subgroup (KummerCoeff F i.exponent)} :
-    mk i f = 0 ↔ f ∈ (DiscreteCoind.unit (AbsoluteGaloisGroup F) i.subgroup
-      (KummerCoeff F i.exponent)).toAddMonoidHom.range :=
-  CoindQuotient.mk_eq_zero_iff
-
-@[simp]
-theorem mk_unit (ζ : KummerCoeff F i.exponent) : mk i (DiscreteCoind.unit _ _ _ ζ) = 0 :=
-  CoindQuotient.mk_unit ζ
-
-@[simp]
-theorem mk_smul (σ : AbsoluteGaloisGroup F)
-    (f : DiscreteCoind (AbsoluteGaloisGroup F) i.subgroup (KummerCoeff F i.exponent)) :
-    mk i (σ • f) = σ • mk i f :=
-  CoindQuotient.mk_smul σ f
-
-@[simp]
-theorem mk_single (g : AbsoluteGaloisGroup F) (ζ : KummerCoeff F i.exponent) :
-    mk i (DiscreteCoind.single _ _ _ i.isOpen_subgroup g ζ) = single i g ζ := (rfl)
+/-- `Level.single` is the class of `DiscreteCoind.single`. -/
+theorem single_apply (g : AbsoluteGaloisGroup F) (ζ : KummerCoeff F i.exponent) :
+    single i g ζ = CoindQuotient.mk _ _ _ (DiscreteCoind.single _ _ _ i.isOpen_subgroup g ζ) :=
+  (rfl)
 
 @[simp]
 theorem smul_single (σ g : AbsoluteGaloisGroup F) (ζ : KummerCoeff F i.exponent) :
     σ • single i g ζ = single i (g * σ⁻¹) ζ := by
-  rw [← mk_single, ← mk_smul, DiscreteCoind.smul_single, mk_single]
+  rw [single_apply, ← CoindQuotient.mk_smul, DiscreteCoind.smul_single, single_apply]
 
 /-- Moving the base point along `Γ_E` twists the value. -/
 @[simp]
 theorem single_mul (u : i.subgroup) (g : AbsoluteGaloisGroup F) (ζ : KummerCoeff F i.exponent) :
     single i ((u : AbsoluteGaloisGroup F) * g) ζ = single i g (u⁻¹ • ζ) := by
-  rw [← mk_single, DiscreteCoind.single_mul, mk_single]
-
-/-- Additive homomorphisms out of `u_{E/F,n}` are determined by their values on the classes
-`TauCeti.KalethaGroup.Level.single`. -/
-theorem addMonoidHom_ext_single {A : Type*} [AddCommMonoid A] {f f' : Level i →+ A}
-    (h : ∀ g ζ, f (single i g ζ) = f' (single i g ζ)) : f = f' :=
-  CoindQuotient.addMonoidHom_ext_single i.isOpen_subgroup h
+  rw [single_apply, DiscreteCoind.single_mul, single_apply]
 
 end Level
 
@@ -216,6 +167,10 @@ end Level
 the norm of `E' / E` followed by the `n' / n`-th power. -/
 def transition {i j : Index F} (h : i ≤ j) : Level j →+[AbsoluteGaloisGroup F] Level i :=
   CoindQuotient.trace (Index.subgroup_le h) (kummerCoeffPow F h.2)
+
+/-- The transition map is by definition the trace between cokernels of units. -/
+theorem transition_eq_trace {i j : Index F} (h : i ≤ j) :
+    transition h = CoindQuotient.trace (Index.subgroup_le h) (kummerCoeffPow F h.2) := (rfl)
 
 /-- The transition map sends the class of the coinduced function supported on `Γ_{E'} * g` with
 value `ζ` at `g` to the class of the one supported on `Γ_E * g` with value `ζ ^ (n' / n)`. -/

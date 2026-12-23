@@ -130,9 +130,7 @@ coinduced elements. -/
 @[ext]
 theorem addMonoidHom_ext {f f' : CoindQuotient G U M →+ N}
     (h : f.comp (mk G U M) = f'.comp (mk G U M)) : f = f' :=
-  AddMonoidHom.ext fun q => by
-    induction q using QuotientAddGroup.induction_on with
-    | H a => exact DFunLike.congr_fun h a
+  QuotientAddGroup.addMonoidHom_ext _ h
 
 /-- **Additive homomorphisms out of `Coind_U^G M ⧸ M` are determined by the classes of singles**,
 for an open subgroup `U` of finite index. -/

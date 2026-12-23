@@ -112,6 +112,7 @@ theorem relativeTrace_mapHom {B : Type*} [AddCommGroup B] [DistribMulAction U B]
   simp only [relativeTrace_apply_eq_sum, mapHom_apply, _root_.map_sum, hφU]
 
 /-- The relative trace from `U` to itself is the identity. -/
+@[simp]
 theorem relativeTrace_self [(U.subgroupOf U).FiniteIndex]
     (hsmulU : ∀ (v : U.subgroupOf U) (w : U) (a : A), ((v : U) : G) = (w : G) → w • a = v • a)
     (f : DiscreteCoind G U A) : relativeTrace U U le_rfl A hsmulU hU f = f := by

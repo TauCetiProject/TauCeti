@@ -81,7 +81,7 @@ theorem levelHomEquiv_apply (i : Index F)
     (ζ : KummerCoeff F i.exponent) :
     (levelHomEquiv N i ψ).val.val.toAddMonoidHom ζ =
       ψ.val.toAddMonoidHom (Level.single i 1 ζ) := by
-  rw [← Level.mk_single, Level.mk_apply]
+  rw [Level.single_apply]
   exact CoindQuotient.invariantHomEquiv_apply _ ψ ζ
 
 /-- The homomorphism `u_{E/F,n} → Z` attached to a `Γ_E`-equivariant `φ : μ_n → Z` of norm zero
@@ -91,11 +91,10 @@ theorem levelHomEquiv_symm_apply_mk (i : Index F)
     (φ : (explicitCor0 (AbsoluteGaloisGroup F)
       (InternalHom (AbsoluteGaloisGroup F) (KummerCoeff F i.exponent) N) i.subgroup).ker)
     (f : DiscreteCoind (AbsoluteGaloisGroup F) i.subgroup (KummerCoeff F i.exponent)) :
-    ((levelHomEquiv N i).symm φ).val.toAddMonoidHom (Level.mk i f) =
+    ((levelHomEquiv N i).symm φ).val.toAddMonoidHom (CoindQuotient.mk _ _ _ f) =
       ∑ x : AbsoluteGaloisGroup F ⧸ i.subgroup,
-        x.out • φ.val.val.toAddMonoidHom (f x.out⁻¹) := by
-  rw [Level.mk_apply]
-  exact CoindQuotient.invariantHomEquiv_symm_apply_mk _ φ f
+        x.out • φ.val.val.toAddMonoidHom (f x.out⁻¹) :=
+  CoindQuotient.invariantHomEquiv_symm_apply_mk _ φ f
 
 /-- **Naturality of (3.3) in the level**: composition with the transition map
 `u_{E'/F,n'} → u_{E/F,n}` corresponds to composition with the power map `μ_{n'} → μ_n`. -/
@@ -104,11 +103,10 @@ theorem levelHomEquiv_precomp_transition {i j : Index F} (h : i ≤ j)
     (levelHomEquiv N j (explicitCoeff0 _ _
         (InternalHom.precomp _ (transition h)) ψ)).val.val.toAddMonoidHom =
       (levelHomEquiv N i ψ).val.val.toAddMonoidHom.comp
-        (kummerCoeffPow F h.2 : KummerCoeff F j.exponent →+ KummerCoeff F i.exponent) :=
-  AddMonoidHom.ext fun ζ => by
-    rw [levelHomEquiv_apply, coe_explicitCoeff0, InternalHom.toAddMonoidHom_precomp,
-      AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, levelHomEquiv_apply]
-    exact congrArg ψ.val.toAddMonoidHom (transition_single h 1 ζ)
+        (kummerCoeffPow F h.2 : KummerCoeff F j.exponent →+ KummerCoeff F i.exponent) := by
+  rw [transition_eq_trace]
+  exact CoindQuotient.invariantHomEquiv_precomp_trace j.isOpen_subgroup (Index.subgroup_le h)
+    (kummerCoeffPow F h.2) ψ
 
 end LevelHom
 

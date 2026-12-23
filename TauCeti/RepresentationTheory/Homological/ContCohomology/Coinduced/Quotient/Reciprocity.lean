@@ -62,7 +62,7 @@ variable [ContinuousMul G] {U : Subgroup G} [U.FiniteIndex]
 private theorem traceComp_unit_eq_norm (φ : H0 U (InternalHom G M N)) (m : M) :
     DiscreteCoind.traceComp (InternalHom.fixedPointsSubgroupEquiv U φ) (DiscreteCoind.unit G U M m) =
       (explicitCor0 G (InternalHom G M N) U φ).val.toAddMonoidHom m := by
-  rw [DiscreteCoind.traceComp_apply, coe_explicitCor0,
+  rw [DiscreteCoind.traceComp_unit, coe_explicitCor0,
     ← InternalHom.evalPairing_apply (∑ x : G ⧸ U, x.out • (φ : InternalHom G M N)), map_sum,
     sum_apply]
   simp

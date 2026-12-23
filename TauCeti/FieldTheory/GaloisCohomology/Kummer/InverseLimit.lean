@@ -14,12 +14,13 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLim
 
 For a nonzero natural number `p`, the coefficient tower `μ₁ ← μ_p ← μ_{p²} ← ⋯`
 has the power maps as transitions, and these are surjective.
-Its degree-zero cohomology groups are finite, so their first derived limit vanishes, and Tate's
-inverse-limit theorem identifies the first continuous cohomology of the compact limit
-representation with the inverse limit of the finite-level cohomology groups.
+Its degree-zero cohomology groups are finite, so their first derived limit vanishes.
+For `p` invertible in the field, Tate's inverse-limit theorem identifies the first continuous
+cohomology of the compact limit representation with the inverse limit of the finite-level
+cohomology groups.
 
-For `p` invertible in the field the degree-one transitions are also surjective, by finite-level
-Kummer theory, even when the groups themselves are infinite. Consequently the same comparison is bijective in
+For such `p` the degree-one transitions are also surjective, by finite-level Kummer theory, even
+when the groups themselves are infinite. Consequently the same comparison is bijective in
 degree two. All comparisons use Mathlib's continuous cohomology and send a class to its
 coefficient projections; no finite-generation assumption on the field's units is made.
 
