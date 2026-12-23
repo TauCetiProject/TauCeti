@@ -12,6 +12,15 @@ import Mathlib.Tactic.Ring
 /-!
 # The normalized finite-place mass bound
 
+Let `z` be the value of the floor-zero form with the trivial twist.
+The volumes of the full integral group, the intermediate subgroup, and the
+principal congruence subgroup are `full`, `subgroup`, and `level`, respectively.
+The full group's mass integral is `integral`, and `unipotent` is the product of the
+unipotent floor moduli below the top floor. The forms are divided by the common
+mass `subgroup * level / unipotent ^ 2`. After dividing, the norm bound has the
+shape of the bottom-form hypothesis `hbottom` of
+`TauCeti.SieveSystem.of_floor_descent`.
+
 Adapted from `norm_floorForm_zero_div_massRatio_le` in
 `New/Spanning/MainTerm/FiniteSieveSystem.lean` of leanprover-community/riemann-hypothesis
 at `bc0e48a9c6`, from lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic, PBC).

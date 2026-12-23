@@ -11,6 +11,10 @@ import Mathlib.Topology.Instances.ENNReal.Lemmas
 /-!
 # Extended norm bounds for quotients
 
+For finite `D`, an extended norm bound `‖z‖ₑ ≤ D * m` gives the real bound
+`‖z / m.toReal‖ ≤ D.toReal`. This converts extended-real mass estimates into
+norm bounds for forms normalized by a mass.
+
 Adapted from `norm_div_massRatio_le` in `New/Spanning/MainTerm/FiniteSieveSystem.lean`
 of leanprover-community/riemann-hypothesis at `bc0e48a9c6`, from lsernau/grh-lean
 (Apache 2.0, Copyright 2026 Anthropic, PBC).
