@@ -28,7 +28,9 @@ decomposition is a function `g ∈ Lᵖ` exactly when its sum agrees with `g` al
 the intersection, so form a map of Lebesgue couples
 (`TauCeti.CompatibleCouple.lebesgue_fstToSum_eq_sndToSum`), and then `T₀ f₀ + T₁ f₁` depends
 only on `f₀ + f₁` almost everywhere
-(`TauCeti.CompatibleCouple.lebesgue_coeFn_add_ae_eq_of_ae_eq_add`). At the
+(`TauCeti.CompatibleCouple.lebesgue_coeFn_add_ae_eq_of_ae_eq_add`). Composition with a
+measure-preserving map is such a map of couples, and
+`TauCeti.CompatibleCouple.lebesgueSumCompMeasurePreserving` is its extension to the sums. At the
 exponents `1` and `∞` the couple has the same decompositions as `TauCeti.CompatibleCouple.l1Linfty`,
 so the embedding of its sum space into `L¹ + L^∞` is a surjective isometry
 (`TauCeti.CompatibleCouple.lebesgue_one_top_sumSpaceEmbed_surjective`,
@@ -150,6 +152,40 @@ theorem lebesgue_coeFn_add_ae_eq_of_ae_eq_add {F β : Type*} [NormedAddCommGroup
   refine (lebesgue_fstToSum_add_sndToSum_eq_iff (𝕜 := 𝕜)).1 ?_
   rw [← hS₀, ← hS₁, ← hS₀, ← hS₁, ← map_add, ← map_add,
     lebesgue_fstToSum_add_sndToSum_eq_iff.2 hfg]
+
+section CompMeasurePreserving
+
+variable {β : Type*} {mβ : MeasurableSpace β} {ν : Measure β} {T : α → β}
+
+/-- Composition with a measure-preserving map, as a continuous linear map
+`L^{p₀}(ν) + L^{p₁}(ν) → L^{p₀}(μ) + L^{p₁}(μ)` between the sums of the Lebesgue couples. -/
+def lebesgueSumCompMeasurePreserving (hT : MeasurePreserving T μ ν) :
+    (lebesgue 𝕜 E ν p₀ p₁).SumSpace →L[𝕜] (lebesgue 𝕜 E μ p₀ p₁).SumSpace :=
+  (lebesgue 𝕜 E ν p₀ p₁).sumLift
+    ((lebesgue 𝕜 E μ p₀ p₁).fstToSum.comp
+      (Lp.compMeasurePreservingₗᵢ 𝕜 T hT).toContinuousLinearMap)
+    ((lebesgue 𝕜 E μ p₀ p₁).sndToSum.comp
+      (Lp.compMeasurePreservingₗᵢ 𝕜 T hT).toContinuousLinearMap)
+    (lebesgue_fstToSum_eq_sndToSum _ _ fun f g hfg ↦
+      (Lp.coeFn_compMeasurePreserving f hT).trans
+        ((hT.quasiMeasurePreserving.ae_eq_comp hfg).trans
+          (Lp.coeFn_compMeasurePreserving g hT).symm))
+
+@[simp]
+theorem lebesgueSumCompMeasurePreserving_fstToSum (hT : MeasurePreserving T μ ν)
+    (f : Lp E p₀ ν) :
+    lebesgueSumCompMeasurePreserving hT ((lebesgue 𝕜 E ν p₀ p₁).fstToSum f) =
+      (lebesgue 𝕜 E μ p₀ p₁).fstToSum (Lp.compMeasurePreservingₗᵢ 𝕜 T hT f) :=
+  sumLift_fstToSum _ _ _ _ f
+
+@[simp]
+theorem lebesgueSumCompMeasurePreserving_sndToSum (hT : MeasurePreserving T μ ν)
+    (f : Lp E p₁ ν) :
+    lebesgueSumCompMeasurePreserving hT ((lebesgue 𝕜 E ν p₀ p₁).sndToSum f) =
+      (lebesgue 𝕜 E μ p₀ p₁).sndToSum (Lp.compMeasurePreservingₗᵢ 𝕜 T hT f) :=
+  sumLift_sndToSum _ _ _ _ f
+
+end CompMeasurePreserving
 
 /-- The Lebesgue couple `(L¹, L^∞)` and `l1Linfty` have the same decompositions: the embedding of
 the sum space of the former into `L¹ + L^∞` sends `g + h` to `g + h`. -/
