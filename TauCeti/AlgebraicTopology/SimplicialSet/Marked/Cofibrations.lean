@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Marked.Anodyne
 public import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 import Mathlib.CategoryTheory.LiftingProperties.Adjunction
+import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 
 /-!
 # Generators for monomorphisms of marked simplicial sets
@@ -243,10 +244,8 @@ instance isWeakFactorizationSystem_monomorphisms :
 /-- Every marked anodyne extension is a monomorphism. -/
 theorem markedAnodyneExtensions_le_monomorphisms :
     markedAnodyneExtensions.{u} ≤ monomorphisms _ := by
-  rw [markedAnodyneExtensions_eq_llp_rlp, ← llp_rlp_markedCofibrationGenerators]
-  apply antitone_llp
-  rw [← rlp_monomorphisms]
-  apply antitone_rlp
+  rw [markedAnodyneExtensions_eq_llp_rlp, ← llp_rlp_markedCofibrationGenerators,
+    llp_rlp_le_llp_iff, llp_rlp_markedCofibrationGenerators]
   intro _ _ i hi
   rw [monomorphisms_iff_hom]
   cases hi with
