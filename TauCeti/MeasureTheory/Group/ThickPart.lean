@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Action
-public import TauCeti.MeasureTheory.Group.OrbitImage
+public import TauCeti.MeasureTheory.Group.ModularCharacter.DiscreteStabilizer
 public import TauCeti.Topology.Algebra.GroupAction.ThickPart
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 import Mathlib.Topology.Metrizable.Urysohn
 import Mathlib.Topology.Baire.LocallyCompactRegular
 
@@ -18,16 +19,16 @@ For a continuous action on a Hausdorff space, the points fixed by a
 nonidentity element in a prescribed set form a measurable set when
 the nonidentity elements form a countable union of compact sets.
 
-Suppose the group has an inversion-invariant Haar measure and acts continuously
-and transitively on a space with a finite nonzero invariant measure.
-Then `isCompact_compl_thinPart` gives compactness of the thick part for each open
-neighborhood `U` of the identity. This is the set of points whose stabilizer
-has no nonidentity element in `U`. For the version that derives unimodularity
-from a discrete stabilizer, see `isCompact_compl_thinPart_of_discreteTopology_stabilizer`.
+Suppose the group acts continuously and transitively on a space with a finite
+nonzero invariant measure. Then `isCompact_compl_thinPart` gives compactness of the
+thick part for each open identity neighborhood `U`. If this set is nonempty, any
+point in it has discrete stabilizer. Hence the group is unimodular. Injective orbit
+charts of uniform size have equal positive measure, which gives compactness.
 
-The lemma `MulAction.exists_isCompact_forall_mem_compl_thinPart_injOn_smul` gives
-a compact identity neighborhood. The open orbit maps give chart images of
-positive measure.
+## References
+
+* M. S. Raghunathan, *Discrete Subgroups of Lie Groups*, Ch. I, for the
+  compactness criterion.
 -/
 
 public section
@@ -43,33 +44,10 @@ theorem measurableSet_thinPart {V X : Type*} [One V] [TopologicalSpace V]
     [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
     [SMul V X] [ContinuousSMul V X] {U : Set V} (hU : IsSigmaCompact (U \ {1})) :
     MeasurableSet (thinPart X U) := by
-  obtain ⟨K, hK, h⟩ := hU
-  let E (n : ℕ) : Set X := {x | ∃ v ∈ K n, v • x = x}
-  have hE (n : ℕ) : IsClosed (E n) := by
-    have : CompactSpace (K n) := isCompact_iff_compactSpace.mp (hK n)
-    have hc : IsClosed {p : X × K n | (p.2 : V) • p.1 = p.1} :=
-      isClosed_eq ((continuous_subtypeVal.comp continuous_snd).smul continuous_fst)
-        continuous_fst
-    convert isClosedMap_fst_of_compactSpace _ hc using 1
-    ext x
-    constructor
-    · rintro ⟨v, hv, he⟩
-      exact ⟨(x, ⟨v, hv⟩), he, rfl⟩
-    · rintro ⟨⟨y, v⟩, he, rfl⟩
-      exact ⟨v, v.property, he⟩
-  have heq : thinPart X U = ⋃ n, E n := by
-    ext x
-    rw [mem_thinPart_iff, mem_iUnion]
-    constructor
-    · rintro ⟨v, hv, hn, he⟩
-      have hv' : v ∈ ⋃ n, K n := h.symm ▸ (show v ∈ U \ {1} from ⟨hv, hn⟩)
-      obtain ⟨n, hk⟩ := mem_iUnion.mp hv'
-      exact ⟨n, v, hk, he⟩
-    · rintro ⟨n, v, hv, he⟩
-      have hv' : v ∈ U \ {1} := h ▸ mem_iUnion.mpr ⟨n, hv⟩
-      exact ⟨v, hv'.1, hv'.2, he⟩
-  rw [heq]
-  exact MeasurableSet.iUnion fun n ↦ (hE n).measurableSet
+  convert hU.measurableSet_setOf_exists_mem (f := fun v (x : X) ↦ (v • x, x)) (by fun_prop)
+    isClosed_diagonal using 1
+  ext x
+  simp [and_assoc]
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [TopologicalSpace X] [MulAction G X] [ContinuousSMul G X]
@@ -80,20 +58,32 @@ variable [LocallyCompactSpace G] [LocallyCompactSpace X] [SecondCountableTopolog
   [MeasurableSpace X] [BorelSpace X] (μ : Measure X) [NeZero μ]
   [SMulInvariantMeasure G X μ]
 
-variable [IsFiniteMeasure μ] [MeasurableSpace G] [BorelSpace G] (m : Measure G)
-  [m.IsHaarMeasure] [m.IsInvInvariant]
+variable [IsFiniteMeasure μ]
 
-include μ m in
-/-- Suppose the group has an inversion-invariant Haar measure and acts transitively
-on a space of finite nonzero invariant volume. The points whose stabilizers meet
-the open identity neighborhood `U` only at the identity form a compact set. -/
+include μ in
+/-- For a continuous transitive action with finite nonzero invariant measure, the points
+whose stabilizers meet an open identity neighborhood `U` only at the identity form
+a compact set. -/
 theorem isCompact_compl_thinPart {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
     IsCompact (thinPart X U)ᶜ := by
+  rcases (thinPart X U)ᶜ.eq_empty_or_nonempty with he | ⟨x, hx⟩
+  · exact he.symm ▸ isCompact_empty
+  have hu : (Subtype.val : stabilizer G x → G) ⁻¹' U = {1} :=
+    Set.Subset.antisymm (fun g hg ↦ Subtype.ext (mem_compl_thinPart_iff.mp hx g hg g.property))
+      (singleton_subset_iff.mpr h1)
+  have : DiscreteTopology (stabilizer G x) :=
+    discreteTopology_of_isOpen_singleton_one (hu ▸ ho.preimage continuous_subtypeVal)
+  borelize G
+  let m : Measure G := Measure.haar
+  have hm := modularCharacter_eq_one_of_discreteTopology_stabilizer (G := G) μ x
+  have : m.IsInvInvariant := by
+    constructor
+    rw [Measure.inv_eq_withDensity_modularCharacter_of_regular, hm]
+    simp only [one_apply, ENNReal.coe_one]
+    exact withDensity_one
   have : m.IsMulRightInvariant := by
     rw [← Measure.inv_eq_self m]
     infer_instance
-  rcases (thinPart X U)ᶜ.eq_empty_or_nonempty with he | ⟨x, hx⟩
-  · exact he.symm ▸ isCompact_empty
   obtain ⟨K, hK, hK1, hinj⟩ :=
     exists_isCompact_forall_mem_compl_thinPart_injOn_smul (X := X) (ho.mem_nhds h1)
   have hr : m (interior K) ≠ 0 := (isOpen_interior.measure_pos m ⟨1, hK1⟩).ne'

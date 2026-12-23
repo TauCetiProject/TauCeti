@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.ThickPart
+public import Mathlib.MeasureTheory.Group.Action
+public import TauCeti.Topology.Algebra.GroupAction.ThickPart
 public import TauCeti.MeasureTheory.Group.OrbitImage.ModularCharacter
 import TauCeti.Dynamics.Ergodic.Action.Recurrence
 import Mathlib.Topology.Algebra.Group.OpenMapping
@@ -20,17 +21,14 @@ is trivial on a discrete stabilizer.
 
 For a transitive action with a finite nonzero invariant measure and a discrete
 stabilizer, `Measure.isMulRightInvariant_of_discreteTopology_stabilizer` gives unimodularity.
-Thus `isCompact_compl_thinPart_of_discreteTopology_stabilizer` gives compact thick parts
-without the separate invariance assumption of `isCompact_compl_thinPart`.
-These compact sets control escape of mass in homogeneous dynamics.
+The compactness proof in `MeasureTheory.Group.ThickPart` obtains such a stabilizer
+from any point of the thick part.
 
 ## References
 
 * R. Boutonnet, [*Lattices in semi-simple Lie groups*](
   https://www.math.u-bordeaux.fr/~rboutonnet/Lecture_notes_2019.pdf),
   Corollary 1.18, for unimodularity.
-* M. S. Raghunathan, *Discrete Subgroups of Lie Groups*, Ch. I, for the
-  compactness criterion.
 -/
 
 public section
@@ -121,23 +119,5 @@ theorem Measure.isMulRightInvariant_of_discreteTopology_stabilizer [m.Regular] (
   intro g
   rw [Measure.map_right_mul_eq_modularCharacter_smul_of_regular m, hm,
     one_apply, one_smul]
-
-include μ in
-omit [MeasurableSpace G] [BorelSpace G] in
-/-- Suppose a transitive action has a finite nonzero invariant measure and a discrete
-stabilizer. For each open neighborhood `U` of the identity, the set of points whose
-stabilizer meets `U` only at the identity is compact. -/
-theorem isCompact_compl_thinPart_of_discreteTopology_stabilizer
-    (x : X) [DiscreteTopology (MulAction.stabilizer G x)]
-    (ho : IsOpen U) (h1 : 1 ∈ U) : IsCompact (thinPart X U)ᶜ := by
-  borelize G
-  let ν : Measure G := Measure.haar
-  have hm := modularCharacter_eq_one_of_discreteTopology_stabilizer (G := G) μ x
-  have : ν.IsInvInvariant := by
-    constructor
-    rw [Measure.inv_eq_withDensity_modularCharacter_of_regular, hm]
-    simp only [one_apply, ENNReal.coe_one]
-    exact withDensity_one
-  exact isCompact_compl_thinPart μ ν ho h1
 
 end MeasureTheory
