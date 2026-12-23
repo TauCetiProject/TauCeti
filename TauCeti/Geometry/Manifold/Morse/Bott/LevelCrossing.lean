@@ -49,9 +49,10 @@ In the namespace `TauCeti.IsBottAdaptedPseudoGradient`:
 * `span_mtangentConeAt_sup_ker_eq_top_of_isInvariant`,
   `finrank_span_mtangentConeAt_inf_ker_add_one_of_isInvariant`,
   `exists_isSliceChart_inter_level_of_isInvariant` and
-  `span_mtangentConeAt_inter_level_of_isInvariant`: a level cuts a flow-invariant set
-  transversally and, at a noncritical point, in a slice flattened by a chart and of one dimension
-  less.
+  `span_mtangentConeAt_inter_level_of_isInvariant`: the tangent space of a flow-invariant set and
+  `ker df_y` span the tangent space of `M`. At a noncritical point the level therefore cuts the set
+  transversally, in one dimension less, and a chart flattens the slice if `f` is smooth and a chart
+  flattens the set.
 
 ## References
 
@@ -172,18 +173,18 @@ theorem exists_forall_exists_flow_eq (hC : ∀ p ∈ C, f p = c) (hD : ∀ q ∈
       (hX.existsUnique_flow_eq_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hC hD hz he.1
         he.2).exists⟩
 
-/-- **Levels are transverse to invariant sets.** At a point `y` of a set `T` invariant under the
-flow, the tangent space of `T` and the kernel of `df_y`, the tangent space of the level of `f`
-through `y` when `f` is not critical there, span the tangent space of `M`: the velocity `X y` is
-tangent to `T`, and `df_y (X y) < 0`. If `f` is critical at `y`, the kernel is everything. An
-example of `T` is `W^u(C) ∩ W^s(D)`
+/-- **The tangent space of an invariant set and `ker df_y` span.** At a point `y` of a set `T`
+invariant under the flow, the tangent space of `T` and the kernel of `df_y` span the tangent space
+of `M`. If `f` is not critical at `y`, the kernel is the tangent space of the level of `f` through
+`y`, so the level is transverse to `T`: the velocity `X y` is tangent to `T`, and `df_y (X y) < 0`.
+If `f` is critical at `y`, the kernel is everything. An example of `T` is `W^u(C) ∩ W^s(D)`
 (`Flow.isInvariant_biUnion_unstableSet_inter_biUnion_stableSet`). -/
 theorem span_mtangentConeAt_sup_ker_eq_top_of_isInvariant {T : Set M}
     (hT : IsInvariant hX.flow T) (hyT : y ∈ T) :
     Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) T y) ⊔ (mvfderiv 𝓘(ℝ, E) f y).ker = ⊤ := by
   by_cases hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0
-  · rw [mvfderiv_eq_zero_iff.2 hy]
-    exact (congrArg (_ ⊔ ·) LinearMap.ker_zero).trans (sup_top_eq _)
+  · rw [mvfderiv_eq_zero_iff.2 hy, ContinuousLinearMap.toLinearMap_zero, LinearMap.ker_zero]
+    exact sup_top_eq _
   have hmem := Submodule.subset_span (R := ℝ) (hX.mem_mtangentConeAt_of_isInvariant hT hyT)
   exact top_unique ((LinearMap.span_singleton_sup_ker_eq_top _
     (hX.mvfderiv_apply_lt_zero y hy).ne).ge.trans
