@@ -51,6 +51,11 @@ for `A' → A''` exactly when it holds for `A → A''`
 A homomorphism of local rings that reaches every residue class of its target is local
 (`IsLocalHom.of_forall_exists_sub_mem_maximalIdeal`): its composite with the residue map is a
 surjection onto a field, whose kernel can only be the maximal ideal.
+
+Along a local homomorphism of local rings only the unit ideal extends to the unit ideal
+(`TauCeti.IsLocalRing.map_eq_top_iff_of_isLocalHom`). Hence, in a commutative square
+`ψ ∘ f = e ∘ φ` with `e` such a homomorphism, an ideal extends to the unit ideal along `ψ ∘ f`
+exactly when it does so along `φ` (`TauCeti.IsLocalRing.map_map_eq_top_iff_of_isLocalHom`).
 -/
 
 public section
@@ -187,6 +192,23 @@ theorem radical_map_maximalIdeal_iff_of_isScalarTower {A'' : Type*} [CommRing A'
           (algebraMap A' A'')).radical).radical := Ideal.radical_mono (Ideal.map_radical_le _)
     _ = ((IsLocalRing.maximalIdeal A).map (algebraMap A A'')).radical := by
       rw [Ideal.radical_idem, hmap]
+
+/-- An ideal extends to the unit ideal along a local homomorphism of local rings if and only if it
+is the unit ideal. -/
+theorem map_eq_top_iff_of_isLocalHom {V W : Type*} [CommSemiring V] [IsLocalRing V]
+    [CommSemiring W] [IsLocalRing W] (e : V →+* W) [IsLocalHom e] {J : Ideal V} :
+    J.map e = ⊤ ↔ J = ⊤ :=
+  ⟨fun h ↦ by_contra fun hJ ↦ ((Ideal.map_mono (IsLocalRing.le_maximalIdeal hJ)).trans_lt
+    (IsLocalRing.map_maximalIdeal_lt_top e)).ne h, fun h ↦ by rw [h, Ideal.map_top]⟩
+
+/-- In a commutative square `ψ ∘ f = e ∘ φ` of ring homomorphisms with `e` a local homomorphism of
+local rings, an ideal `I` extends to the unit ideal along `ψ ∘ f` if and only if it extends to the
+unit ideal along `φ`. -/
+theorem map_map_eq_top_iff_of_isLocalHom {R S V W : Type*} [Semiring R] [Semiring S]
+    [CommSemiring V] [IsLocalRing V] [CommSemiring W] [IsLocalRing W] {f : R →+* S} {φ : R →+* V}
+    {e : V →+* W} {ψ : S →+* W} [IsLocalHom e] (h : ψ.comp f = e.comp φ) {I : Ideal R} :
+    (I.map f).map ψ = ⊤ ↔ I.map φ = ⊤ := by
+  rw [Ideal.map_map, h, ← Ideal.map_map, map_eq_top_iff_of_isLocalHom]
 
 end TauCeti.IsLocalRing
 

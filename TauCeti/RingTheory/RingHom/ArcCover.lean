@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.Algebra.Algebra.Prod
 import TauCeti.RingTheory.KrullDimension.Basic
+import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.Valuation.Extension
 import TauCeti.RingTheory.Valuation.PrimeSplitting
 
@@ -54,13 +55,15 @@ arc-cover.
 ## Main definitions
 
 * `RingHom.HasArcLift`: one test homomorphism lifts, up to an extension of valuation domains of rank
-  at most one.
+  at most one; `RingHom.hasArcLift_iff` characterizes it by the data of a lift.
 * `RingHom.IsArcCover`: the rank-at-most-one valuative lifting property of a ring homomorphism.
 
 ## Main results
 
 * `RingHom.HasArcLift.of_comp`, `RingHom.HasArcLift.comp`, `RingHom.HasArcLift.tensorProduct`:
   restriction, composition and base change of a single lift.
+* `RingHom.isArcCover_iff_forall_hasArcLift`: an arc-cover is a homomorphism along which every test
+  homomorphism lifts.
 * `RingHom.IsArcCover.id`, `RingHom.IsArcCover.comp`, `RingHom.IsArcCover.of_comp`: identities
   are arc-covers, arc-covers compose, and a map through which an arc-cover factors is one.
 * `RingHom.IsArcCover.of_comp_eq_id`, `RingHom.IsArcCover.of_bijective`: a homomorphism with a
@@ -103,15 +106,23 @@ namespace RingHom
 
 variable {A B C : Type u} [CommRing A] [CommRing B] [CommRing C]
 
--- An abbreviation, so that a lift can be given and taken apart directly as its data.
 /-- The homomorphism `φ : A →+* V` lifts along `f : A →+* B` *up to an extension of valuation
 domains of rank at most one*: there are an injective local homomorphism `e : V →+* W` to a valuation
 domain `W` of rank at most one and `ψ : B →+* W` with `ψ ∘ f = e ∘ φ`. This is the condition that
 arc-covers, and their variants with fewer tests, impose on each test homomorphism `φ`. -/
-abbrev HasArcLift (f : A →+* B) {V : Type u} [CommRing V] (φ : A →+* V) : Prop :=
+def HasArcLift (f : A →+* B) {V : Type u} [CommRing V] (φ : A →+* V) : Prop :=
   ∃ (W : Type u) (_ : CommRing W) (_ : IsDomain W) (_ : ValuationRing W)
     (_ : Ring.KrullDimLE 1 W) (e : V →+* W) (ψ : B →+* W),
     Function.Injective e ∧ IsLocalHom e ∧ ψ.comp f = e.comp φ
+
+/-- A lift of `φ` along `f` consists of a valuation domain `W` of rank at most one, an injective
+local homomorphism `e : V →+* W` and a homomorphism `ψ : B →+* W` with `ψ ∘ f = e ∘ φ`. -/
+theorem hasArcLift_iff {f : A →+* B} {V : Type u} [CommRing V] {φ : A →+* V} :
+    f.HasArcLift φ ↔
+      ∃ (W : Type u) (_ : CommRing W) (_ : IsDomain W) (_ : ValuationRing W)
+        (_ : Ring.KrullDimLE 1 W) (e : V →+* W) (ψ : B →+* W),
+        Function.Injective e ∧ IsLocalHom e ∧ ψ.comp f = e.comp φ :=
+  Iff.rfl
 
 namespace HasArcLift
 
@@ -120,13 +131,15 @@ variable {V : Type u} [CommRing V]
 /-- A homomorphism that extends along `f` without enlarging the valuation domain lifts. -/
 theorem of_comp_eq [IsDomain V] [ValuationRing V] [Ring.KrullDimLE 1 V] {f : A →+* B}
     {φ : A →+* V} (ψ : B →+* V) (h : ψ.comp f = φ) : f.HasArcLift φ :=
-  ⟨V, ‹_›, ‹_›, ‹_›, ‹_›, RingHom.id V, ψ, Function.injective_id, inferInstance, by simpa using h⟩
+  hasArcLift_iff.mpr ⟨V, ‹_›, ‹_›, ‹_›, ‹_›, RingHom.id V, ψ, Function.injective_id, inferInstance,
+    by simpa using h⟩
 
 /-- Restriction of lifts: a homomorphism that lifts along `g ∘ f` lifts along `f`. -/
 theorem of_comp {f : A →+* B} {g : B →+* C} {φ : A →+* V} (h : (g.comp f).HasArcLift φ) :
     f.HasArcLift φ := by
-  obtain ⟨W, i₁, i₂, i₃, i₄, e, ψ, he, he', hψ⟩ := h
-  exact ⟨W, i₁, i₂, i₃, i₄, e, ψ.comp g, he, he', by rw [RingHom.comp_assoc, hψ]⟩
+  obtain ⟨W, i₁, i₂, i₃, i₄, e, ψ, he, he', hψ⟩ := hasArcLift_iff.mp h
+  exact hasArcLift_iff.mpr
+    ⟨W, i₁, i₂, i₃, i₄, e, ψ.comp g, he, he', by rw [RingHom.comp_assoc, hψ]⟩
 
 /-- Composition of lifts: if `φ` lifts along `f` and each such lift `ψ` lifts along `g`, then `φ`
 lifts along `g ∘ f`. -/
@@ -135,9 +148,11 @@ protected theorem comp {f : A →+* B} {g : B →+* C} {φ : A →+* V} (hf : f.
       (e : V →+* W) (ψ : B →+* W), Function.Injective e → IsLocalHom e → ψ.comp f = e.comp φ →
         g.HasArcLift ψ) :
     (g.comp f).HasArcLift φ := by
-  obtain ⟨W₁, _, _, _, _, e₁, ψ₁, he₁, he₁', hψ₁⟩ := hf
-  obtain ⟨W₂, i₁, i₂, i₃, i₄, e₂, ψ₂, he₂, _, hψ₂⟩ := hg W₁ e₁ ψ₁ he₁ he₁' hψ₁
-  refine ⟨W₂, i₁, i₂, i₃, i₄, e₂.comp e₁, ψ₂, he₂.comp he₁, inferInstance, ?_⟩
+  obtain ⟨W₁, _, _, _, _, e₁, ψ₁, he₁, he₁', hψ₁⟩ := hasArcLift_iff.mp hf
+  obtain ⟨W₂, i₁, i₂, i₃, i₄, e₂, ψ₂, he₂, _, hψ₂⟩ :=
+    hasArcLift_iff.mp (hg W₁ e₁ ψ₁ he₁ he₁' hψ₁)
+  refine hasArcLift_iff.mpr
+    ⟨W₂, i₁, i₂, i₃, i₄, e₂.comp e₁, ψ₂, he₂.comp he₁, inferInstance, ?_⟩
   rw [← RingHom.comp_assoc, hψ₂, RingHom.comp_assoc, hψ₁, RingHom.comp_assoc]
 
 open scoped TensorProduct in
@@ -146,13 +161,11 @@ lifts along `C →+* C ⊗[A] B`. -/
 theorem tensorProduct [Algebra A B] [Algebra A C] {φ : C →+* V}
     (h : (algebraMap A B).HasArcLift (φ.comp (algebraMap A C))) :
     (algebraMap C (C ⊗[A] B)).HasArcLift φ := by
-  obtain ⟨W, i₁, i₂, i₃, i₄, e, ψ, he, he', hψ⟩ := h
-  let : Algebra A W := ((e.comp φ).comp (algebraMap A C)).toAlgebra
-  let φ' : C →ₐ[A] W := { e.comp φ with commutes' := fun _ ↦ rfl }
-  let ψ' : B →ₐ[A] W := { ψ with commutes' := fun a ↦ congr($hψ a) }
-  refine ⟨W, i₁, i₂, i₃, i₄, e, (Algebra.TensorProduct.productMap φ' ψ').toRingHom, he, he', ?_⟩
+  obtain ⟨W, i₁, i₂, i₃, i₄, e, ψ, he, he', hψ⟩ := hasArcLift_iff.mp h
+  refine hasArcLift_iff.mpr ⟨W, i₁, i₂, i₃, i₄, e, Algebra.TensorProduct.liftRingHom (e.comp φ) ψ
+    (by rw [hψ, RingHom.comp_assoc]), he, he', ?_⟩
   ext c
-  simp [Algebra.TensorProduct.algebraMap_apply, φ', ψ']
+  simp [Algebra.TensorProduct.algebraMap_apply]
 
 end HasArcLift
 
@@ -171,8 +184,16 @@ theorem isArcCover_iff (f : A →+* B) :
         (φ : A →+* V),
         ∃ (W : Type u) (_ : CommRing W) (_ : IsDomain W) (_ : ValuationRing W)
           (_ : Ring.KrullDimLE 1 W) (e : V →+* W) (ψ : B →+* W),
-          Function.Injective e ∧ IsLocalHom e ∧ ψ.comp f = e.comp φ :=
-  Iff.rfl
+          Function.Injective e ∧ IsLocalHom e ∧ ψ.comp f = e.comp φ := by
+  simp only [IsArcCover, hasArcLift_iff]
+
+/-- A homomorphism `f : A →+* B` is an arc-cover if and only if every homomorphism from `A` to a
+valuation domain of rank at most one lifts along `f` in the sense of `RingHom.HasArcLift`. -/
+theorem isArcCover_iff_forall_hasArcLift (f : A →+* B) :
+    f.IsArcCover ↔
+      ∀ (V : Type u) [CommRing V] [IsDomain V] [ValuationRing V] [Ring.KrullDimLE 1 V]
+        (φ : A →+* V), f.HasArcLift φ := by
+  simp only [isArcCover_iff, hasArcLift_iff]
 
 namespace IsArcCover
 
@@ -246,7 +267,8 @@ theorem of_surjective_of_ker_le_nilradical {f : A →+* B}
 theorem comap_surjective {f : A →+* B} (h : f.IsArcCover) :
     Function.Surjective (PrimeSpectrum.comap f) := by
   intro p
-  obtain ⟨W, _, _, _, _, e, ψ, he, _, hψ⟩ := h p.asIdeal.ResidueField (algebraMap A _)
+  obtain ⟨W, _, _, _, _, e, ψ, he, _, hψ⟩ :=
+    hasArcLift_iff.mp (h p.asIdeal.ResidueField (algebraMap A _))
   refine ⟨⟨RingHom.ker ψ, RingHom.ker_isPrime ψ⟩, PrimeSpectrum.ext ?_⟩
   -- The preimage of `ker ψ` is `ker (ψ ∘ f) = ker (e ∘ φ) = ker φ = p`, as `e` is injective.
   rw [PrimeSpectrum.comap_asIdeal, RingHom.comap_ker, hψ, RingHom.ker_comp_of_injective _ he,
@@ -341,7 +363,7 @@ theorem IsVCover.isArcCover {f : A →+* B} (hf : f.IsVCover) : f.IsArcCover := 
   intro V _ _ _ _ φ
   obtain ⟨W, _, _, _, e, ψ, he, _, hψ⟩ := (isVCover_iff f).mp hf V φ
   obtain ⟨W', i₁, i₂, i₃, i₄, g, hg, hg'⟩ := exists_krullDimLE_one_injective_isLocalHom_comp e he
-  exact ⟨W', i₁, i₂, i₃, i₄, g.comp e, g.comp ψ, hg, hg',
+  exact hasArcLift_iff.mpr ⟨W', i₁, i₂, i₃, i₄, g.comp e, g.comp ψ, hg, hg',
     by rw [RingHom.comp_assoc, hψ, RingHom.comp_assoc]⟩
 
 variable [IsDomain A] [ValuationRing A] [Ring.KrullDimLE 1 A]
@@ -349,7 +371,7 @@ variable [IsDomain A] [ValuationRing A] [Ring.KrullDimLE 1 A]
 /-- An arc-cover out of a valuation domain of rank at most one is a v-cover. -/
 theorem IsArcCover.isVCover {f : A →+* B} (hf : f.IsArcCover) : f.IsVCover := by
   -- Lifting the identity of `A` factors an extension `A →+* W`, which is a v-cover, through `f`.
-  obtain ⟨W, _, _, _, _, e, ψ, he, _, hψ⟩ := hf A (RingHom.id A)
+  obtain ⟨W, _, _, _, _, e, ψ, he, _, hψ⟩ := hasArcLift_iff.mp (hf A (RingHom.id A))
   rw [RingHom.comp_id] at hψ
   exact IsVCover.of_comp (g := ψ) (hψ ▸ IsVCover.of_injective_of_isLocalHom he)
 
@@ -428,9 +450,10 @@ theorem isArcCover_iff_forall_isPure (f : A →+* B) :
   · -- Lift the identity of `V` along `V →+* V ⊗[A] B` and restrict the lift to `B`.
     let := φ.toAlgebra
     let := f.toAlgebra
-    obtain ⟨W, i₁, i₂, i₃, i₄, e, ψ, he, he', hψ⟩ := (h V φ).isArcCover V (RingHom.id V)
-    refine ⟨W, i₁, i₂, i₃, i₄, e, ψ.comp Algebra.TensorProduct.includeRight.toRingHom, he, he',
-      RingHom.ext fun a ↦ ?_⟩
+    obtain ⟨W, i₁, i₂, i₃, i₄, e, ψ, he, he', hψ⟩ :=
+      hasArcLift_iff.mp ((h V φ).isArcCover V (RingHom.id V))
+    refine hasArcLift_iff.mpr ⟨W, i₁, i₂, i₃, i₄, e,
+      ψ.comp Algebra.TensorProduct.includeRight.toRingHom, he, he', RingHom.ext fun a ↦ ?_⟩
     have := RingHom.congr_fun hψ (φ a)
     simp only [RingHom.comp_apply, RingHom.id_apply] at this ⊢
     rw [← this]
