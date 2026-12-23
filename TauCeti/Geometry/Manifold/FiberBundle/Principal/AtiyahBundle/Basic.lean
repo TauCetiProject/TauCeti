@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Diffeomorph.Tangent
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AtiyahBundle.Coordinates
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
-import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Maps.LocalSections
 
 /-!
@@ -25,8 +24,9 @@ The bundle is glued from the invariant coordinates of
 `EB × 𝔤`, for the model space `EB` of the base, and its chart at `b` lives over the common domain of
 the preferred charts at `b` of `P` and of `B`. That it is the quotient of `TP` by the action is then
 a theorem. The map `TP → TP ⧸ G` is smooth, surjective and open, its fibres are the orbits of `G`,
-and it has smooth local sections through every point. So `TP ⧸ G` has the quotient topology, and a
-map out of it is smooth exactly when its composite with `TP → TP ⧸ G` is.
+and through every tangent vector `v` it has a local section which is smooth at the class of `v`. So
+`TP ⧸ G` has the quotient topology, and a map out of it is smooth exactly when its composite with
+`TP → TP ⧸ G` is.
 
 ## Main definitions
 
@@ -44,13 +44,18 @@ map out of it is smooth exactly when its composite with `TP → TP ⧸ G` is.
 * `TauCeti.AtiyahBundle.contMDiff_quotientMk` and
   `TauCeti.AtiyahBundle.isOpenQuotientMap_quotientMk`: the quotient map is smooth, and it is an open
   quotient map.
-* `TauCeti.AtiyahBundle.exists_contMDiffAt_quotientMk_eq`: smooth local sections.
+* `TauCeti.AtiyahBundle.exists_contMDiffAt_quotientMk_eq`: local sections through every tangent
+  vector `v`, smooth at the class of `v`.
 * `TauCeti.AtiyahBundle.contMDiff_comp_quotientMk_iff`: smooth descent.
 
 ## References
 
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
   Theorem 10.18(1)–(2), pp. 98–99.
+* The construction follows the formal model of associated bundles in
+  `TauCeti.Topology.FiberBundle.Associated.Basic`: a bundle glued from the charts of `P`, the class
+  map `TauCeti.AssociatedBundle.mk` into it, and the comparison
+  `TauCeti.AssociatedBundle.quotientHomeomorph` with the orbit space.
 -/
 
 public section
@@ -59,8 +64,7 @@ noncomputable section
 
 open Bundle Filter Function Manifold MulOpposite Set
 open scoped ContDiff Manifold Topology
-open TauCeti.ManifoldTotalSpace (proj fiberCoord contMDiffAt_fiberCoord mdifferentiableAt_proj
-  eventually_mem_baseSet_trivializationAt)
+open TauCeti.ManifoldTotalSpace (proj fiberCoord)
 open TauCeti.Lie (AdjointModule)
 
 namespace TauCeti
@@ -73,13 +77,17 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
-  [IsManifold IB ∞ B] [LieGroup IG ∞ G]
+  [LieGroup IG ∞ G]
 
 /-! ### Transitions between invariant coordinates -/
 
 section Transition
 
 open PrincipalBundle
+
+section Pointwise
+
+variable [IsManifold IB 1 B]
 
 omit [PrincipalBundle G P] in
 variable (IB IG G P) in
@@ -90,7 +98,15 @@ def invariantCoordChange (b b' y : B) :
     EB × AdjointModule IG G →L[ℝ] EB × AdjointModule IG G :=
   (invariantCoord IB IG b' (preferredSection G P b y)).comp (invariantLift IB IG G P b y)
 
-variable [ContMDiffFiberBundle ∞ G P IB IG]
+omit [PrincipalBundle G P] in
+/-- The value of a transition: the coordinates at `b'` of the tangent vector along the preferred
+section at `b` with the given coordinates at `b`. -/
+theorem invariantCoordChange_apply (b b' y : B) (c : EB × AdjointModule IG G) :
+    invariantCoordChange IB IG G P b b' y c =
+      invariantCoord IB IG b' (preferredSection G P b y) (invariantLift IB IG G P b y c) :=
+  (rfl)
+
+variable [ContMDiffFiberBundle 1 G P IB IG]
 
 /-- The transitions convert between invariant coordinates of any tangent vector over the point. -/
 theorem invariantCoordChange_invariantCoord {b b' : B} {x : ManifoldTotalSpace G P}
@@ -107,12 +123,16 @@ theorem invariantCoordChange_invariantCoord {b b' : B} {x : ManifoldTotalSpace G
         invariantCoord IB IG b' z w from
     key x (op_fiberCoord_smul_preferredSection hb.1) v
   rintro _ rfl w
-  obtain ⟨u, rfl⟩ := ((Diffeomorph.constSmul (IB.prod IG) ∞ (op (fiberCoord G P b x))
+  obtain ⟨u, rfl⟩ := ((Diffeomorph.constSmul (IB.prod IG) 1 (op (fiberCoord G P b x))
     ).mfderivToContinuousLinearEquiv (by simp) s).surjective w
   rw [Diffeomorph.mfderivToContinuousLinearEquiv_apply, Diffeomorph.coe_constSmul]
   rw [invariantCoord_mfderiv_op_smul (by rw [hsx]; exact hb.1),
-    invariantCoord_mfderiv_op_smul (by rw [hsx]; exact hb'), invariantCoordChange,
-    ContinuousLinearMap.comp_apply, invariantLift_invariantCoord hb.1 hb.2]
+    invariantCoord_mfderiv_op_smul (by rw [hsx]; exact hb'), invariantCoordChange_apply,
+    invariantLift_invariantCoord hb.1 hb.2]
+
+end Pointwise
+
+variable [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG]
 
 /-- The transitions between invariant coordinates are smooth in the base point. -/
 theorem contMDiffOn_invariantCoordChange [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
@@ -133,7 +153,8 @@ end Transition
 
 /-! ### The Atiyah bundle -/
 
-variable [ContMDiffFiberBundle ∞ G P IB IG] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
+variable [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG]
+  [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
 
 open PrincipalBundle
 
@@ -187,11 +208,6 @@ abbrev AtiyahBundle : B → Type _ :=
 
 namespace AtiyahBundle
 
-/-- The Atiyah bundle is a smooth vector bundle. -/
-theorem contMDiffVectorBundle :
-    ContMDiffVectorBundle ∞ (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) IB :=
-  inferInstance
-
 /-- The preferred trivialization of the Atiyah bundle at `b` lives over the common domain of the
 preferred charts at `b` of `P` and of the base. -/
 @[simp]
@@ -212,9 +228,7 @@ def mk (x : ManifoldTotalSpace G P) :
         (mem_chart_source HB (proj G P x)))
       ((LinearEquiv.refl ℝ EB).prodCongr
         (AdjointModule.of (I := IG) (G := G)).toLinearEquiv).finrank_eq
-  { L with
-    continuous_toFun := (invariantCoord IB IG (proj G P x) x).continuous
-    continuous_invFun := L.symm.toLinearMap.continuous_of_finiteDimensional }
+  L.toContinuousLinearEquiv
 
 /-- The class of a tangent vector in the model coordinates of the preferred chart at its base
 point. -/
@@ -227,9 +241,11 @@ coordinates. -/
 theorem trivializationAt_mk {b : B} {x : ManifoldTotalSpace G P}
     (hx : proj G P x ∈ (trivializationAt G P b).baseSet) (v : TangentSpace (IB.prod IG) x) :
     trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) b
-        ⟨proj G P x, mk IB IG x v⟩ = (proj G P x, invariantCoord IB IG b x v) :=
-  Prod.ext rfl (invariantCoordChange_invariantCoord
-    ⟨mem_baseSet_trivializationAt G P (proj G P x), mem_chart_source HB (proj G P x)⟩ hx v)
+        ⟨proj G P x, mk IB IG x v⟩ = (proj G P x, invariantCoord IB IG b x v) := by
+  rw [VectorBundleCore.trivializationAt, VectorBundleCore.localTrivAt,
+    VectorBundleCore.localTriv_apply, atiyahBundleCore_indexAt, atiyahBundleCore_indexAt,
+    atiyahBundleCore_coordChange, mk_def, invariantCoordChange_invariantCoord
+      ⟨mem_baseSet_trivializationAt G P (proj G P x), mem_chart_source HB (proj G P x)⟩ hx]
 
 variable (IB IG G P) in
 /-- The quotient map from the tangent bundle of the total space of `P` to the Atiyah bundle. -/
@@ -238,6 +254,7 @@ def quotientMk (v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P)) :
   ⟨proj G P v.proj, mk IB IG v.proj v.snd⟩
 
 /-- The quotient map sends a tangent vector to its class in the fibre over its base point. -/
+@[simp]
 theorem quotientMk_mk (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x) :
     quotientMk IB IG G P ⟨x, v⟩ = ⟨proj G P x, mk IB IG x v⟩ :=
   (rfl)
@@ -257,8 +274,9 @@ theorem trivializationAt_quotientMk {b : B}
         (quotientMk IB IG G P v) = (proj G P v.proj, invariantCoord IB IG b v.proj v.snd) :=
   trivializationAt_mk hv v.snd
 
-/-- **The class of a tangent vector is invariant under the right action.** -/
-@[simp]
+/-- **The class of a tangent vector is invariant under the right action.** It is a `simp↓` lemma so
+that it fires before the action on an explicit tangent vector is unfolded. -/
+@[simp↓]
 theorem quotientMk_smul (g : Gᵐᵒᵖ) (v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P)) :
     quotientMk IB IG G P (g • v) = quotientMk IB IG G P v := by
   obtain ⟨x, v⟩ := v
@@ -329,7 +347,8 @@ theorem quotientMk_invariantLift {b y : B} (hy : y ∈ (trivializationAt G P b).
   rw [e.coe_coe, e.apply_symm_apply hmem, trivializationAt_quotientMk (by rwa [hs]), hs,
     invariantCoord_invariantLift hy hy']
 
-/-- **Smooth local sections of the quotient map** pass through every tangent vector. -/
+/-- **Local sections of the quotient map** pass through every tangent vector `v`. The section is
+smooth at the class of `v`. -/
 theorem exists_contMDiffAt_quotientMk_eq
     (v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P)) :
     ∃ σ : TotalSpace (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) →
@@ -403,30 +422,20 @@ theorem isOpenQuotientMap_quotientMk : IsOpenQuotientMap (quotientMk IB IG G P) 
     let ⟨σ, hσ, hv, h⟩ := exists_contMDiffAt_quotientMk_eq v
     ⟨σ, hσ.continuousAt, hv, h⟩
 
-/-- The orbit relation of the right action on the tangent bundle is the kernel of the quotient map
-to the Atiyah bundle. -/
-theorem orbitRel_eq_ker :
-    MulAction.orbitRel Gᵐᵒᵖ (TangentBundle (IB.prod IG) (ManifoldTotalSpace G P)) =
-      Setoid.ker (quotientMk IB IG G P) :=
-  Setoid.ext fun _ _ ↦ (MulAction.orbitRel_apply.trans MulAction.mem_orbit_iff).trans
-    (quotientMk_eq_iff.symm.trans eq_comm)
-
 variable (IB IG G P) in
 /-- The quotient of the tangent bundle of the total space of `P` by the right action is
 homeomorphic to the total space of the Atiyah bundle. -/
 def quotientHomeomorph :
     MulAction.orbitRel.Quotient Gᵐᵒᵖ (TangentBundle (IB.prod IG) (ManifoldTotalSpace G P)) ≃ₜ
       TotalSpace (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) :=
-  (Homeomorph.Quotient.congrRight (Setoid.ext_iff.1 orbitRel_eq_ker)).trans
-    (Topology.IsQuotientMap.homeomorph
-      (f := ⟨quotientMk IB IG G P, (contMDiff_quotientMk IB IG G P).continuous⟩)
-        (isOpenQuotientMap_quotientMk IB IG G P).isQuotientMap)
+  (isOpenQuotientMap_quotientMk IB IG G P).isQuotientMap.orbitRelQuotientHomeomorph
+    fun _ _ ↦ eq_comm.trans (quotientMk_eq_iff.trans MulAction.mem_orbit_iff.symm)
 
 /-- The homeomorphism sends the orbit of a tangent vector to its class. -/
 @[simp]
 theorem quotientHomeomorph_mk (v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P)) :
     quotientHomeomorph IB IG G P (Quotient.mk _ v) = quotientMk IB IG G P v :=
-  (rfl)
+  Topology.IsQuotientMap.orbitRelQuotientHomeomorph_mk _ _ v
 
 /-- **Smooth descent.** A map out of the Atiyah bundle is smooth exactly when its composite with
 the quotient map from the tangent bundle is. -/

@@ -8,9 +8,8 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.FundamentalVectorField
 import TauCeti.Geometry.Lie.MaurerCartan.Right
-import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
-import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # Invariant coordinates on the tangent bundle of a principal bundle
@@ -60,9 +59,8 @@ noncomputable section
 
 open Bundle Filter Function Manifold MulOpposite Set
 open scoped ContDiff Manifold Topology
-open TauCeti.ManifoldTotalSpace (proj fiberCoord contMDiffAt_fiberCoord mdifferentiableAt_proj
-  eventually_mem_baseSet_trivializationAt)
-open TauCeti.Lie (AdjointModule mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField)
+open TauCeti.ManifoldTotalSpace (proj fiberCoord contMDiffAt_fiberCoord)
+open TauCeti.Lie (AdjointModule)
 
 namespace TauCeti.PrincipalBundle
 
@@ -74,7 +72,11 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
-  [IsManifold IB ∞ B] [LieGroup IG ∞ G]
+  [LieGroup IG ∞ G]
+
+section Pointwise
+
+variable [IsManifold IB 1 B]
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 variable (IB IG) in
@@ -103,7 +105,7 @@ theorem invariantCoord_apply (b : B) (x : ManifoldTotalSpace G P)
             (mfderiv (IB.prod IG) IG (fiberCoord G P b) x v))) :=
   (rfl)
 
-variable [ContMDiffFiberBundle ∞ G P IB IG]
+variable [ContMDiffFiberBundle 1 G P IB IG]
 
 /-- **Invariance.** The coordinates do not change under the right action. -/
 theorem invariantCoord_mfderiv_op_smul {b : B} {x : ManifoldTotalSpace G P}
@@ -112,7 +114,6 @@ theorem invariantCoord_mfderiv_op_smul {b : B} {x : ManifoldTotalSpace G P}
     invariantCoord IB IG b (op g • x)
         (mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x v) =
       invariantCoord IB IG b x v := by
-  have : ContMDiffFiberBundle 1 G P IB IG := .of_le (n := ∞) (by simp)
   rw [invariantCoord_apply, invariantCoord_apply, mfderiv_proj_mfderiv_op_smul,
     ManifoldTotalSpace.proj_smul, mfderiv_fiberCoord_mfderiv_op_smul hx, fiberCoord_op_smul hx,
     mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul_right]
@@ -123,10 +124,10 @@ theorem invariantCoord_rightFundamentalVectorField {b : B} {x : ManifoldTotalSpa
     (hx : proj G P x ∈ (trivializationAt G P b).baseSet) (ξ : GroupLieAlgebra IG G) :
     invariantCoord IB IG b x (rightFundamentalVectorField (IB.prod IG) ξ x) =
       (0, fiberCoord G P b x • AdjointModule.of ξ) := by
-  have : ContMDiffFiberBundle 1 G P IB IG := .of_le (n := ∞) (by simp)
   rw [invariantCoord_apply, mfderiv_proj_rightFundamentalVectorField,
     mfderiv_fiberCoord_rightFundamentalVectorField hx,
-    mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField, map_zero, AdjointModule.smul_of]
+    GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField, map_zero,
+    AdjointModule.smul_of]
 
 /-- Over the domain of the charts at `b` a tangent vector at a given point is determined by its
 invariant coordinates. -/
@@ -134,7 +135,6 @@ theorem invariantCoord_injective {b : B} {x : ManifoldTotalSpace G P}
     (hx : proj G P x ∈ (trivializationAt G P b).baseSet)
     (hx' : proj G P x ∈ (chartAt HB b).source) :
     Injective (invariantCoord IB IG b x) := by
-  have : ContMDiffFiberBundle 1 G P IB IG := .of_le (n := ∞) (by simp)
   refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
   have h₁ : mfderiv (IB.prod IG) IB (proj G P) x v = 0 := by
     have h := congrArg Prod.fst hv
@@ -151,45 +151,9 @@ theorem invariantCoord_injective {b : B} {x : ManifoldTotalSpace G P}
   rw [Prod.snd_zero, smul_eq_zero_iff_eq, map_eq_zero_iff _ AdjointModule.of.injective] at h
   rw [rightFundamentalLinearMap_apply, h, rightFundamentalVectorField_zero, Pi.zero_apply]
 
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
-/-- The invariant coordinates are smooth functions on the tangent bundle of the total space, over
-the domain of the charts at `b`. -/
-theorem contMDiffAt_invariantCoord {b : B} {v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P)}
-    (hv : proj G P v.proj ∈ (trivializationAt G P b).baseSet)
-    (hv' : proj G P v.proj ∈ (chartAt HB b).source) :
-    ContMDiffAt (IB.prod IG).tangent 𝓘(ℝ, EB × AdjointModule IG G) ∞
-      (fun w : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
-        invariantCoord IB IG b w.proj w.snd) v := by
-  rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
-  refine ContMDiffAt.prodMk ?_ ?_
-  · have h₁ := (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).contMDiff_tangentMap (m := ∞)
-      (by simp)
-    have hmem : tangentMap (IB.prod IG) IB (proj G P) v ∈
-        (trivializationAt EB (TangentSpace IB) b).source := by
-      rw [Trivialization.mem_source]
-      simpa using hv'
-    have h₂ := (((trivializationAt EB (TangentSpace IB) b).contMDiffOn (IB := IB) (n := ∞)
-      ).contMDiffAt ((trivializationAt EB (TangentSpace IB) b).open_source.mem_nhds hmem)).snd
-    refine (h₂.comp v (h₁ v)).congr_of_eventuallyEq ?_
-    have hU : ∀ᶠ w in 𝓝 v, proj G P w.proj ∈ (chartAt HB b).source :=
-      (h₁.continuous.continuousAt.eventually
-        (((chartAt HB b).open_source.preimage
-          (FiberBundle.continuous_proj EB (TangentSpace IB))).mem_nhds hv'))
-    filter_upwards [hU] with w hw
-    exact Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ)
-      (e := trivializationAt EB (TangentSpace IB) b) (by simpa using hw) _
-  · have h₁ : ContMDiffAt (IB.prod IG).tangent IG.tangent ∞
-        (tangentMap (IB.prod IG) IG (fiberCoord G P b)) v :=
-      (contMDiffAt_fiberCoord (n := ∞) hv).contMDiffAt_tangentMap (by simp)
-    -- The Lie algebra is the model space `EG` by definition.
-    exact (show EG →L[ℝ] AdjointModule IG G from
-      (AdjointModule.of (I := IG) (G := G)).toContinuousLinearMap).contMDiff.contMDiffAt.comp v
-      ((contMDiff_mulRightInvariantVectorFieldEquiv_symm (I := IG) (G := G)).contMDiffAt.comp v h₁)
-
 /-! ### Tangent vectors with given invariant coordinates -/
 
-omit [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
-  [PrincipalBundle G P] in
+omit [LieGroup IG ∞ G] [ContMDiffFiberBundle 1 G P IB IG] [PrincipalBundle G P] in
 variable (IB IG G P) in
 /-- The tangent vector with invariant coordinates `(u, X)` at the point over `y` of the preferred
 section `s` at `b`: the sum of the image under `ds` of the vector of `T_y B` with coordinates `u`
@@ -201,7 +165,7 @@ def invariantLift (b y : B) :
   ((mfderiv IG (IB.prod IG) (fun g : G ↦ op g • preferredSection G P b y) 1).comp
     (AdjointModule.of (I := IG) (G := G)).symm.toContinuousLinearMap)
 
-omit [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P] in
+omit [LieGroup IG ∞ G] [ContMDiffFiberBundle 1 G P IB IG] [PrincipalBundle G P] in
 /-- The vector with coordinates `c` is the sum of a vector tangent to the preferred section and of a
 fundamental vector. -/
 theorem invariantLift_apply (b y : B) (c : EB × AdjointModule IG G) :
@@ -218,27 +182,13 @@ theorem invariantLift_apply (b y : B) (c : EB × AdjointModule IG G) :
 theorem invariantCoord_invariantLift {b y : B} (hy : y ∈ (trivializationAt G P b).baseSet)
     (hy' : y ∈ (chartAt HB b).source) (c : EB × AdjointModule IG G) :
     invariantCoord IB IG b (preferredSection G P b y) (invariantLift IB IG G P b y c) = c := by
-  have : ContMDiffFiberBundle 1 G P IB IG := .of_le (n := ∞) (by simp)
   have hs : proj G P (preferredSection G P b y) = y := proj_preferredSection hy
   have hsmem : proj G P (preferredSection G P b y) ∈ (trivializationAt G P b).baseSet := by
     rwa [hs]
   rw [invariantLift_apply, map_add, invariantCoord_rightFundamentalVectorField hsmem,
     fiberCoord_preferredSection hy, one_smul, ContinuousLinearEquiv.apply_symm_apply]
-  -- The fibre coordinate is constant along the preferred section.
-  have hconst : fiberCoord G P b ∘ preferredSection G P b =ᶠ[𝓝 y] fun _ ↦ 1 := by
-    filter_upwards [(trivializationAt G P b).open_baseSet.mem_nhds hy] with z hz
-    exact fiberCoord_preferredSection hz
-  have hd : mfderiv (IB.prod IG) IG (fiberCoord G P b) (preferredSection G P b y)
-      (mfderiv IB (IB.prod IG) (preferredSection G P b) y
-        ((trivializationAt EB (TangentSpace IB) b).symmL ℝ y c.1)) = 0 := by
-    have h := mfderiv_comp_apply y ((contMDiffAt_fiberCoord (n := 1) (IB := IB) (IF := IG)
-      hsmem).mdifferentiableAt one_ne_zero)
-      (((contMDiffOn_preferredSection (n := 1) (IB := IB) (IG := IG) b).contMDiffAt
-        ((trivializationAt G P b).open_baseSet.mem_nhds hy)).mdifferentiableAt one_ne_zero)
-      ((trivializationAt EB (TangentSpace IB) b).symmL ℝ y c.1)
-    rw [hconst.mfderiv_eq, mfderiv_const] at h
-    exact h.symm
-  rw [invariantCoord_apply, mfderiv_proj_mfderiv_preferredSection hy, hd, map_zero, map_zero, hs,
+  rw [invariantCoord_apply, mfderiv_proj_mfderiv_preferredSection hy,
+    mfderiv_fiberCoord_mfderiv_preferredSection hy, map_zero, map_zero, hs,
     Trivialization.continuousLinearMapAt_symmL _ (by simpa using hy')]
   simp
 
@@ -249,6 +199,41 @@ theorem invariantLift_invariantCoord {b y : B} (hy : y ∈ (trivializationAt G P
     invariantLift IB IG G P b y (invariantCoord IB IG b (preferredSection G P b y) v) = v :=
   invariantCoord_injective (by rwa [proj_preferredSection hy]) (by rwa [proj_preferredSection hy])
     (invariantCoord_invariantLift hy hy' _)
+
+end Pointwise
+
+/-! ### Smoothness -/
+
+section Smooth
+
+variable [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG]
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- The invariant coordinates are smooth functions on the tangent bundle of the total space, over
+the domain of the charts at `b`. -/
+theorem contMDiffAt_invariantCoord {b : B} {v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P)}
+    (hv : proj G P v.proj ∈ (trivializationAt G P b).baseSet)
+    (hv' : proj G P v.proj ∈ (chartAt HB b).source) :
+    ContMDiffAt (IB.prod IG).tangent 𝓘(ℝ, EB × AdjointModule IG G) ∞
+      (fun w : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
+        invariantCoord IB IG b w.proj w.snd) v := by
+  rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
+  refine ContMDiffAt.prodMk ?_ ?_
+  · have h₁ := (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).contMDiff_tangentMap (m := ∞)
+      (by simp)
+    refine (TauCeti.Manifold.contMDiffAt_sectionCoord
+      (fun w : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦ proj G P w.proj)
+      (fun w ↦ mfderiv (IB.prod IG) IB (proj G P) w.proj w.snd) (h₁ v)
+      (by simpa using hv')).congr_of_eventuallyEq (.of_forall fun w ↦ ?_)
+    rw [TauCeti.Manifold.sectionCoord_apply]
+    exact ContinuousLinearMap.comp_apply _ _ _
+  · have h₁ : ContMDiffAt (IB.prod IG).tangent IG.tangent ∞
+        (tangentMap (IB.prod IG) IG (fiberCoord G P b)) v :=
+      (contMDiffAt_fiberCoord (n := ∞) hv).contMDiffAt_tangentMap (by simp)
+    -- The Lie algebra is the model space `EG` by definition.
+    exact (show EG →L[ℝ] AdjointModule IG G from
+      (AdjointModule.of (I := IG) (G := G)).toContinuousLinearMap).contMDiff.contMDiffAt.comp v
+      ((contMDiff_mulRightInvariantVectorFieldEquiv_symm (I := IG) (G := G)).contMDiffAt.comp v h₁)
 
 /-- The tangent vector with given invariant coordinates depends smoothly on the base point and on
 the coordinates. -/
@@ -297,14 +282,13 @@ theorem contMDiffAt_invariantLift {b y : B} (hy : y ∈ (trivializationAt G P b)
   have hadd := mfderiv_prod_eq_add_apply (v := w) ((hΨ hq 1).mdifferentiableAt (by simp))
   -- The curve `z ↦ Ψ (z, 1)` is the preferred section; the derivatives are compared in the model
   -- space, since the tangent spaces in which they lie depend on the map.
-  have hΨ₁ (f : B → ManifoldTotalSpace G P) (hf : preferredSection G P b = f) (u : EB) :
-      (show EB × EG from mfderiv IB (IB.prod IG) (preferredSection G P b) q.1 u) =
-        (show EB × EG from mfderiv IB (IB.prod IG) f q.1 u) := by
-    subst hf
-    rfl
+  have hΨ₁ : preferredSection G P b = fun z ↦ Ψ (z, 1) := funext fun z ↦ by simp [Ψ]
   refine TotalSpace.ext (by simp [Ψ, tangentMap]) (@heq_of_eq (EB × EG) _ _ ?_)
   rw [invariantLift_apply, rightFundamentalVectorField_apply]
   exact (congrArg₂ (HAdd.hAdd (α := EB × EG) (β := EB × EG))
-    (hΨ₁ (fun z ↦ Ψ (z, 1)) (funext fun z ↦ by simp [Ψ]) _) rfl).trans hadd.symm
+    (DFunLike.congr_fun (mfderiv_congr (I := IB) (I' := IB.prod IG) (x := q.1) hΨ₁) _)
+      rfl).trans hadd.symm
+
+end Smooth
 
 end TauCeti.PrincipalBundle

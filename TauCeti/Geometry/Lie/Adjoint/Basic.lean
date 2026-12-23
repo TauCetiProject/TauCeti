@@ -40,7 +40,7 @@ The construction works over any nontrivially normed field. Its differential only
   left-invariant vector field of `X` to that of `Ad_{g⁻¹} X`.
 * `TauCeti.Lie.mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint`: the
   left-invariant vector field of `X` at `g` is the right-invariant vector field of `Ad_g X` at `g`;
-  `TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField` states this after
+  `GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField` states this after
   translation back to the identity.
 * `TauCeti.Lie.mfderiv_mul_left_mfderiv_inv`: translated back to the identity, the derivative of
   inversion at `g` is `-Ad_g`.
@@ -407,7 +407,7 @@ theorem mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint
 
 /-- Translated back to the identity from the right, the left-invariant vector field of `X` takes
 the value `Ad_g X` at `g`. -/
-theorem mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField
+theorem _root_.GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField
     (X : GroupLieAlgebra I G) (g : G) :
     (mulRightInvariantVectorFieldEquiv I g).symm (mulInvariantVectorField X g) =
       adjointContinuousLinearMap (I := I) g X := by

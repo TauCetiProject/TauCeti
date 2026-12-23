@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.MaurerCartan
 import TauCeti.Geometry.Lie.Adjoint.Smooth
-import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.TangentBundle
+import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 
 /-!
 # Right translation to the identity and the Maurer–Cartan form
@@ -49,7 +49,7 @@ theorem mulRightInvariantVectorFieldEquiv_symm_eq_adjoint_leftMaurerCartanForm (
     (mulRightInvariantVectorFieldEquiv I g).symm v =
       Lie.adjointContinuousLinearMap (I := I) g ((leftMaurerCartanForm I G).val g ![v]) := by
   obtain ⟨ξ, rfl⟩ := exists_mulInvariantVectorField_eq (I := I) (G := G) (g := g) v
-  rw [Lie.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField,
+  rw [GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField,
     leftMaurerCartanForm_apply_mulInvariantVectorField]
 
 /-- **Right translation to the identity is a smooth function on the tangent bundle** of the

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AtiyahBundle.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 
@@ -153,6 +152,14 @@ def sectionOfField (X : ∀ x : ManifoldTotalSpace G P, TangentSpace (IB.prod IG
   -- The fibre is a type synonym of the model fibre of the preferred chart at `b`.
   invariantCoord IB IG b (preferredSection G P b b) (X (preferredSection G P b b))
 
+/-- The value at `b` of the section of a vector field `X`: the invariant coordinates at `b` of the
+value of `X` at the point of the preferred section over `b`. -/
+theorem sectionOfField_apply (X : ∀ x : ManifoldTotalSpace G P, TangentSpace (IB.prod IG) x)
+    (b : B) :
+    sectionOfField X b =
+      invariantCoord IB IG b (preferredSection G P b b) (X (preferredSection G P b b)) :=
+  (rfl)
+
 /-- The section of an invariant vector field `X` takes the value `[X x]` at `π x`. -/
 theorem sectionOfField_proj {X : ∀ x : ManifoldTotalSpace G P, TangentSpace (IB.prod IG) x}
     (hX : ∀ (g : G) (x : ManifoldTotalSpace G P),
@@ -177,15 +184,9 @@ theorem contMDiff_sectionOfField {X : ∀ x : ManifoldTotalSpace G P, TangentSpa
       (fun x ↦ (⟨x, X x⟩ : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P)))) :
     ContMDiff IB (IB.prod 𝓘(ℝ, EB × AdjointModule IG G)) ∞
       (fun b ↦ TotalSpace.mk' (EB × AdjointModule IG G) b (sectionOfField X b)) := by
-  intro b
-  have hU := (trivializationAt G P b).open_baseSet.mem_nhds (mem_baseSet_trivializationAt G P b)
-  -- Near `b` the section is the class of the field along the preferred section at `b`.
-  refine (((contMDiff_quotientMk IB IG G P).comp hXs).contMDiffAt.comp b
-    ((contMDiffOn_preferredSection (n := ∞) (IB := IB) (IG := IG) b).contMDiffAt
-      hU)).congr_of_eventuallyEq ?_
-  filter_upwards [hU] with y hy
-  rw [Function.comp_apply, Function.comp_apply, quotientMk_mk, ← sectionOfField_proj hX,
-    proj_preferredSection hy]
+  refine (ManifoldTotalSpace.contMDiff_comp_proj_iff (F := G) (E := P) (IF := IG)).1
+    (((contMDiff_quotientMk IB IG G P).comp hXs).congr fun x ↦ ?_)
+  rw [Function.comp_apply, quotientMk_mk, ← sectionOfField_proj hX]
 
 /-! ### The equivalence -/
 

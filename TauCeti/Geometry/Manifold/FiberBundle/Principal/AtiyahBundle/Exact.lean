@@ -208,4 +208,10 @@ theorem exact_adjointInclusion_anchor (b : B) :
     rw [adjointInclusion_mk, ← map_neg] at hw
     rw [← (mk IB IG x).injective hw, map_neg, mfderiv_proj_rightFundamentalVectorField, neg_zero]
 
+/-- The anchor vanishes on the adjoint bundle. -/
+@[simp]
+theorem anchor_adjointInclusion (b : B) (ξ : AdjointBundle IG G P b) :
+    anchor b (adjointInclusion (IB := IB) b ξ) = 0 :=
+  (exact_adjointInclusion_anchor b).apply_apply_eq_zero ξ
+
 end TauCeti.AtiyahBundle

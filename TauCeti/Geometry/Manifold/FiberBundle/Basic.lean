@@ -1098,8 +1098,9 @@ theorem fiberCoord_trivial (b : B) :
     fiberCoord F (Bundle.Trivial B F) b = trivialFiberCoord B F := by
   funext x
   obtain ⟨⟨y, f⟩, rfl⟩ := (homeomorph F (Bundle.Trivial B F)).surjective x
-  rw [fiberCoord_homeomorph, trivialFiberCoord_homeomorph]
-  rfl
+  rw [fiberCoord_homeomorph, trivialFiberCoord_homeomorph,
+    Bundle.Trivial.eq_trivialization B F (trivializationAt F (Bundle.Trivial B F) b),
+    Bundle.Trivial.trivialization_apply]
 
 /-- Along the unit section, the fibre coordinate is constantly `1`. -/
 @[simp]

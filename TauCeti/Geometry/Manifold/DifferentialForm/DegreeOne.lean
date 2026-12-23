@@ -53,6 +53,8 @@ derivative applies.
   field that is `C^n` at a point (resp. everywhere) is `C^n` there.
   `TauCeti.SmoothForm.contMDiff_apply_vectorField_uncurry` is the same for a jointly `C^n`
   parametrized family of vector fields, such as a time-dependent one.
+* `TauCeti.SmoothForm.contMDiff_apply_tangentBundle`: a smooth one-form is a smooth function on the
+  total space of the tangent bundle.
 * `TauCeti.SmoothForm.degreeOneEquiv_apply_inj`: a smooth one-form at `x` is determined by its
   section at `x`.
 * `TauCeti.SmoothForm.tsupport_degreeOneEquiv`: a smooth one-form and its section have the same
@@ -331,6 +333,21 @@ theorem contMDiff_apply_vectorField {n : WithTop ℕ∞} [ENat.LEInfty n] (φ : 
     {V : Π x : M, TangentSpace I x} (hV : ContMDiff I I.tangent n (T% V)) :
     ContMDiff I 𝓘(ℝ) n fun x ↦ φ.val x ![V x] := fun x ↦
   φ.contMDiffAt_apply_vectorField (hV x)
+
+/-- **A smooth one-form is a smooth function on the tangent bundle**: `v ↦ φ (v)` is smooth on the
+total space of the tangent bundle. -/
+theorem contMDiff_apply_tangentBundle (φ : SmoothForm I M F 1) :
+    ContMDiff I.tangent 𝓘(ℝ, F) ∞ (fun v : TangentBundle I M ↦ φ.val v.proj ![v.snd]) := by
+  intro v₀
+  have hφ : ContMDiffAt I.tangent (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞
+      (fun v : TangentBundle I M ↦ TotalSpace.mk' (E →L[ℝ] F)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] Trivial M F x) v.proj
+        (degreeOneEquiv φ v.proj)) v₀ :=
+    ((degreeOneEquiv φ).contMDiff v₀.proj).comp v₀ (contMDiffAt_proj (TangentSpace I))
+  have h := ContMDiffAt.clm_bundle_apply (E₂ := Trivial M F) hφ
+    (v := fun v : TangentBundle I M ↦ v.snd) contMDiffAt_id
+  rw [contMDiffAt_totalSpace_iff] at h
+  simpa using h.2
 
 /-- A family of smooth one-forms `α m`, evaluated along a map `b : N → M`, is `C^n` at `m₀` as a
 section of the bundle of linear maps exactly when it is `C^n` as a section of the bundle of

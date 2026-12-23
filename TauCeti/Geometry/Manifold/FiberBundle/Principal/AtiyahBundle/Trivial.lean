@@ -112,9 +112,16 @@ theorem trivializationAt_trivialEquiv {a b : B} (hb : b ∈ (chartAt HB a).sourc
           ⟨b, trivialEquiv IB IG G b w⟩).2 =
       (trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G (Bundle.Trivial B G)) a
         ⟨b, w⟩).2 := by
-  refine Prod.ext ?_ (trivializationAt_snd_eq_trivialEquiv a b w).symm
-  rw [← trivializationAt_anchor (mem_univ b) hb w, ← trivialEquiv_apply_fst]
-  rfl
+  have hb' : b ∈ (trivializationAt EB (TangentSpace IB) a).baseSet := by simpa using hb
+  have he := Bundle.Trivial.eq_trivialization B (AdjointModule IG G)
+    (trivializationAt (AdjointModule IG G) (Bundle.Trivial B (AdjointModule IG G)) a)
+  rw [FiberBundle.trivializationAt_prod, ← Prod.mk.eta (p := trivialEquiv IB IG G b w),
+    Trivialization.prod_apply' ℝ hb' (he ▸ mem_univ b),
+    Trivialization.continuousLinearEquivAt_apply, Trivialization.continuousLinearEquivAt_apply]
+  dsimp only
+  refine Prod.ext ?_ ?_
+  · rw [trivialEquiv_apply_fst, trivializationAt_anchor (mem_univ b) hb w]
+  · rw [he, Bundle.Trivial.trivialization_apply, trivializationAt_snd_eq_trivialEquiv]
 
 variable (IB IG G B) in
 /-- The isomorphism from the Atiyah bundle of the trivial bundle `B × G` to `TB ⊕ (B × 𝔤)` is
@@ -141,13 +148,7 @@ theorem contMDiff_trivialEquiv_symm :
           (fun b : B ↦ TangentSpace IB b × Bundle.Trivial B (AdjointModule IG G) b) ↦
         TotalSpace.mk' (EB × AdjointModule IG G) (E := AtiyahBundle IB IG G (Bundle.Trivial B G))
           w.proj ((trivialEquiv IB IG G w.proj).symm w.snd)) :=
-  contMDiff_bundleMap_of_constant_coordinates (fun b ↦ (trivialEquiv IB IG G b).symm)
-    (ContinuousLinearMap.id ℝ (EB × AdjointModule IG G)) fun a b hb w ↦ by
-      have hb' := hb.2
-      rw [baseSet_trivializationAt (IB := IB) (IG := IG)] at hb'
-      have h := trivializationAt_trivialEquiv hb'.2 ((trivialEquiv IB IG G b).symm w)
-      rw [ContinuousLinearEquiv.apply_symm_apply] at h
-      exact h.symm
+  contMDiff_bundle_symm (trivialEquiv IB IG G) (contMDiff_trivialEquiv IB IG G B)
 
 /-- For a trivial bundle the inclusion of the adjoint bundle takes values in the summand `𝔤`: the
 class `[x, X]` goes to `(0, -Ad_g X)`, where `g` is the component of `x` in `G`. -/
@@ -174,23 +175,17 @@ theorem quotientMk_mfderiv_unitSection (b : B) (u : TangentSpace IB b) :
     quotientMk IB IG G (Bundle.Trivial B G)
         ⟨unitSection B G b, mfderiv IB (IB.prod IG) (unitSection B G) b u⟩ =
       ⟨b, (trivialEquiv IB IG G b).symm (u, 0)⟩ := by
-  have hs : MDifferentiableAt IB (IB.prod IG) (unitSection B G) b :=
-    (ManifoldTotalSpace.contMDiff_unitSection (n := 1)).mdifferentiableAt one_ne_zero
-  set v := mfderiv IB (IB.prod IG) (unitSection B G) b u
-  have h₁ : (show EB from mfderiv (IB.prod IG) IB (proj G (Bundle.Trivial B G))
-      (unitSection B G b) v) = u := by
-    have h := mfderiv_comp_apply b ((ManifoldTotalSpace.contMDiff_proj 1 G (Bundle.Trivial B G)
-      IB IG).mdifferentiableAt one_ne_zero) hs u
-    rw [show proj G (Bundle.Trivial B G) ∘ unitSection B G = id from
-      funext ManifoldTotalSpace.proj_unitSection, mfderiv_id] at h
-    exact h.symm
-  have h₂ : mfderiv (IB.prod IG) IG (trivialFiberCoord B G) (unitSection B G b) v = 0 := by
-    have h := mfderiv_comp_apply b ((ManifoldTotalSpace.contMDiff_trivialFiberCoord (n := 1)
-      (IB := IB) (IF := IG)).mdifferentiableAt one_ne_zero) hs u
-    rw [show trivialFiberCoord B G ∘ unitSection B G = fun _ ↦ 1 from
-      funext ManifoldTotalSpace.trivialFiberCoord_unitSection, mfderiv_const] at h
-    exact h.symm
-  -- The base point of the class is `b` only propositionally.
+  -- The unit section is the preferred section of the trivial bundle.
+  rw [← preferredSection_trivial (G := G) b]
+  set v := mfderiv IB (IB.prod IG) (preferredSection G (Bundle.Trivial B G) b) b u
+  have h₁ := mfderiv_proj_mfderiv_preferredSection (G := G) (P := Bundle.Trivial B G) (IG := IG)
+    (x := b) (mem_univ b) u
+  have h₂ := mfderiv_fiberCoord_mfderiv_preferredSection (G := G) (P := Bundle.Trivial B G)
+    (IG := IG) (x := b) (mem_univ b) u
+  rw [ManifoldTotalSpace.fiberCoord_trivial] at h₂
+  -- The base point `b'` of the class is `b` only propositionally, so its image under `trivialEquiv`
+  -- lies in `T_{b'} B × 𝔤` and `(u, 0)` in `T_b B × 𝔤`. Both are the model fibre `EB × 𝔤` by
+  -- definition of the tangent space, and there they are compared.
   have key : ∀ b' : B, b' = b → ∀ w : AtiyahBundle IB IG G (Bundle.Trivial B G) b',
       (show EB × AdjointModule IG G from trivialEquiv IB IG G b' w) = ((show EB from u), 0) →
       TotalSpace.mk' (EB × AdjointModule IG G) b' w =
@@ -198,7 +193,7 @@ theorem quotientMk_mfderiv_unitSection (b : B) (u : TangentSpace IB b) :
     rintro _ rfl w hw
     exact congrArg _ ((ContinuousLinearEquiv.eq_symm_apply _).2 hw)
   rw [quotientMk_mk]
-  refine key _ (ManifoldTotalSpace.proj_unitSection b) _ ?_
+  refine key _ (proj_preferredSection (mem_univ b)) _ ?_
   rw [trivialEquiv_mk, h₂, map_zero, map_zero]
   exact Prod.ext h₁ rfl
 
