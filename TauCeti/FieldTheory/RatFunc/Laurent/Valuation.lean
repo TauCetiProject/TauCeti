@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.FieldTheory.RatFunc.Laurent.Regular
+import Mathlib.Algebra.Ring.Semireal.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Ring.IsFormallyReal
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -34,9 +35,10 @@ open LaurentPolynomial
 namespace TauCeti
 
 /-- The valuation at infinity of `k(T)`, for a formally real field `k`, restricted to a fraction
-field of `ℤ[T;T⁻¹]`. -/
+field of `ℤ[T;T⁻¹]`. It is used for `k = ℚ`, but stated for a variable `k`, because instance
+search finds a `ℚ`-algebra structure on `RatFunc ℚ` other than the one in `laurentToRatFunc`. -/
 private theorem exists_valuation_isFormallyReal_residueField_and_forall_le_one_iff_of_field
-    (k K : Type*) [Field k] [CharZero k] [IsFormallyReal k] [Field K]
+    (k K : Type*) [Field k] [IsFormallyReal k] [Field K]
     [Algebra ℤ[T;T⁻¹] K] [IsFractionRing ℤ[T;T⁻¹] K] :
     ∃ w : Valuation K (WithZero (Multiplicative ℤ)),
       IsFormallyReal (IsLocalRing.ResidueField w.valuationSubring) ∧
