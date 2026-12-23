@@ -9,8 +9,6 @@ public import Mathlib.Analysis.Normed.Module.WeakDual
 public import TauCeti.Analysis.LocallyConvex.Polar
 public import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import Mathlib.Analysis.LocallyConvex.Basic
-import Mathlib.Topology.Algebra.Equicontinuity
-import Mathlib.Topology.MetricSpace.Equicontinuity
 
 /-!
 # The Alaoglu–Bourbaki theorem for topological vector spaces
@@ -23,8 +21,8 @@ origin are absorbing and linear maps bounded on a neighbourhood of zero are cont
 In a topological vector space the polars of neighbourhoods of zero are exactly the
 equicontinuous sets of continuous linear functionals, up to taking subsets. Bourbaki's form of
 the theorem says that equicontinuous sets are relatively weak-star compact; together with the
-companion facts below, it lets later arguments pass between equicontinuity, weak-star compactness
-and strong boundedness in the dual.
+companion facts below and in `TauCeti.Analysis.LocallyConvex.Polar`, it lets later arguments pass
+between equicontinuity, weak-star compactness and strong boundedness in the dual.
 
 This file provides:
 
@@ -33,18 +31,14 @@ This file provides:
 * `WeakDual.isCompact_polar_of_mem_nhds`: the **Banach–Alaoglu theorem** for topological vector
   spaces over proper nontrivially normed fields: `WeakDual.polar 𝕜 s` is weak-star compact for
   every neighbourhood `s` of `0`.
-* `StrongDual.equicontinuous_iff_exists_range_subset_polar` and its weak-star form
-  `WeakDual.equicontinuous_iff_exists_range_subset_polar`: a family of continuous linear
-  functionals is equicontinuous if and only if it lies in the polar of a neighbourhood of `0`.
-  The two directions are `StrongDual.exists_mem_nhds_range_subset_polar`, which needs only
-  equicontinuity at `0` and no compatibility of the topology with the linear structure, and
-  `StrongDual.equicontinuous_of_range_subset_polar`.
+* `WeakDual.equicontinuous_iff_exists_range_subset_polar`: the weak-star form of
+  `StrongDual.equicontinuous_iff_exists_range_subset_polar` (in
+  `TauCeti.Analysis.LocallyConvex.Polar`), a family in `WeakDual 𝕜 E` is equicontinuous if and
+  only if it lies in the polar of a neighbourhood of `0`.
 * `WeakDual.isCompact_closure_range_of_equicontinuous`: the **Alaoglu–Bourbaki theorem**, an
   equicontinuous family is relatively compact in the weak-star topology.
 * `WeakDual.equicontinuous_closedAbsConvexHull_range`: over `ℝ` or `ℂ`, the weak-star closed
   absolutely convex hull of an equicontinuous family is equicontinuous.
-* `StrongDual.isVonNBounded_range_of_equicontinuousAt`: an equicontinuous family is bounded in the
-  strong dual.
 
 ## References
 
@@ -117,70 +111,13 @@ theorem isCompact_polar_of_mem_nhds [ProperSpace 𝕜] {s : Set E} (hs : s ∈ �
 
 end BanachAlaoglu
 
-end WeakDual
-
-namespace StrongDual
-
 section Equicontinuous
 
 variable {𝕜 E ι : Type*}
 
-/-- A family of continuous linear functionals that is equicontinuous at zero lies in the polar of
-some neighbourhood of zero. -/
-theorem exists_mem_nhds_range_subset_polar [NormedField 𝕜] [AddCommMonoid E] [Module 𝕜 E]
-    [TopologicalSpace E] {f : ι → StrongDual 𝕜 E} (hf : EquicontinuousAt ((↑) ∘ f) 0) :
-    ∃ U ∈ 𝓝 (0 : E), range f ⊆ polar 𝕜 U := by
-  refine ⟨_, Metric.equicontinuousAt_iff_right.1 hf 1 one_pos, ?_⟩
-  rintro _ ⟨i, rfl⟩
-  refine ((topDualPairing 𝕜 E).flip.polar_mem_iff _ _).2 fun x hx ↦ ?_
-  simpa only [LinearMap.flip_apply, topDualPairing_apply, Function.comp_apply, map_zero,
-    dist_zero_left] using (hx i).le
-
-/-- A family of continuous linear functionals lying in the polar of a neighbourhood of zero is
-equicontinuous. -/
-theorem equicontinuous_of_range_subset_polar [NontriviallyNormedField 𝕜] [AddCommGroup E]
-    [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E]
-    {f : ι → StrongDual 𝕜 E} {U : Set E} (hU : U ∈ 𝓝 (0 : E)) (hf : range f ⊆ polar 𝕜 U) :
-    Equicontinuous ((↑) ∘ f) := by
-  refine equicontinuous_of_equicontinuousAt_zero f <| Metric.equicontinuousAt_iff_right.2
-    fun ε hε ↦ ?_
-  -- On `c • U` with `‖c‖ < ε`, every `f i` has norm at most `‖c‖ < ε`.
-  obtain ⟨c, hc0, hcε⟩ := NormedField.exists_norm_lt 𝕜 hε
-  filter_upwards [(set_smul_mem_nhds_zero_iff (norm_pos_iff.1 hc0)).2 hU]
-  rintro _ ⟨u, hu, rfl⟩ i
-  have hfu : ‖f i u‖ ≤ 1 := (mem_polar_iff 𝕜 U).1 (hf ⟨i, rfl⟩) u hu
-  rw [Function.comp_apply, map_zero, dist_zero_left, map_smul, smul_eq_mul, norm_mul]
-  exact (mul_le_of_le_one_right (norm_nonneg c) hfu).trans_lt hcε
-
-/-- A family of continuous linear functionals on a topological vector space is equicontinuous if
-and only if it lies in the polar of some neighbourhood of zero. -/
-theorem equicontinuous_iff_exists_range_subset_polar [NontriviallyNormedField 𝕜] [AddCommGroup E]
-    [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E]
-    {f : ι → StrongDual 𝕜 E} :
-    Equicontinuous ((↑) ∘ f) ↔ ∃ U ∈ 𝓝 (0 : E), range f ⊆ polar 𝕜 U :=
-  ⟨fun hf ↦ exists_mem_nhds_range_subset_polar (hf 0), fun ⟨_, hU, hf⟩ ↦
-    equicontinuous_of_range_subset_polar hU hf⟩
-
-/-- A family of continuous linear functionals that is equicontinuous at zero, in particular an
-equicontinuous family, is bounded in the strong dual. -/
-theorem isVonNBounded_range_of_equicontinuousAt [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
-    [TopologicalSpace E] {f : ι → StrongDual 𝕜 E} (hf : EquicontinuousAt ((↑) ∘ f) 0) :
-    Bornology.IsVonNBounded 𝕜 (range f) :=
-  let ⟨_, hU, hfU⟩ := exists_mem_nhds_range_subset_polar hf
-  (isVonNBounded_polar hU).subset hfU
-
-end Equicontinuous
-
-end StrongDual
-
-namespace WeakDual
-
-section Equicontinuous
-
-variable {𝕜 E ι : Type*}
-
-/-- A family of weak-star continuous linear functionals on a topological vector space is
-equicontinuous if and only if it lies in the polar of some neighbourhood of zero. -/
+/-- A family in `WeakDual 𝕜 E` of continuous linear functionals on a topological vector space `E`
+is equicontinuous (for the topology of `E`) if and only if it lies in `WeakDual.polar 𝕜 U` for some
+neighbourhood `U` of zero. -/
 theorem equicontinuous_iff_exists_range_subset_polar [NontriviallyNormedField 𝕜] [AddCommGroup E]
     [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E]
     {f : ι → WeakDual 𝕜 E} :
@@ -211,9 +148,7 @@ theorem equicontinuous_closedAbsConvexHull_range [RCLike 𝕜] [AddCommGroup E] 
   obtain ⟨U, hU, hfU⟩ := equicontinuous_iff_exists_range_subset_polar.1 hf
   refine equicontinuous_iff_exists_range_subset_polar.2 ⟨U, hU, ?_⟩
   rw [Subtype.range_coe]
-  -- `WeakDual.polar 𝕜 U` is the polar of `U` for the pairing `(topDualPairing 𝕜 E).flip`.
-  exact closedAbsConvexHull_min hfU ((topDualPairing 𝕜 E).flip.absConvex_polar U)
-    (isClosed_polar 𝕜 U)
+  exact closedAbsConvexHull_min hfU (absConvex_polar U) (isClosed_polar 𝕜 U)
 
 end Equicontinuous
 
