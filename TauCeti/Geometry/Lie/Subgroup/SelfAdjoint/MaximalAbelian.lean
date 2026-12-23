@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Algebra.Lie.MaximalCommuting
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Normalizer
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
 import TauCeti.Analysis.Matrix.Hermitian.Commutator
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Maximal abelian subspaces of the symmetric matrices in a matrix Lie algebra
@@ -49,6 +52,10 @@ and `1` is not. The line through `diag(1, -1)` is abelian but not maximal, as it
 * `Subgroup.isRegularElement_bot`: `0` is a regular element of `𝔞 = 0`.
 * `Subgroup.IsRegularElement.mem_iff_commute`: a regular `H₀` determines `𝔞`, as the symmetric
   elements of `𝔤` commuting with `H₀`.
+* `Subgroup.IsMaximalAbelianSymmetric.linearLieSubalgebra_le_of_forall_eigenvector`: the
+  eigenvectors of `ad H₀` in `𝔤` span it, for `H₀ ∈ 𝔞`.
+* `Subgroup.IsMaximalAbelianSymmetric.mem_orthogonalNormalizer_of_commute`: an orthogonal `w ∈ G`
+  normalizes `𝔞` as soon as `w⁻¹ * H₀ * w` commutes with a regular `H₀`.
 
 ## References
 
@@ -60,7 +67,7 @@ public section
 
 noncomputable section
 
-open Matrix Module
+open Matrix Matrix.GeneralLinearGroup Module
 
 open scoped Matrix.Norms.L2Operator
 
@@ -146,6 +153,19 @@ theorem mem_of_forall_commute (Z : Matrix m m ℝ) (hZ : Z ∈ G.linearLieAlgebr
   Submodule.IsMaximalAbelianIn.mem_of_forall_lie_eq_zero h𝔞
     (mem_hermitianLieSubmodule_iff_isSymm.2 ⟨hs, hZ⟩) fun H hH ↦ commute_iff_lie_eq.1 (hc H hH).symm
 
+/-- For `H₀ ∈ 𝔞`, the Lie algebra of `G` is spanned by eigenvectors of `ad H₀`: a subspace of
+matrices containing all of them contains the Lie algebra. -/
+theorem linearLieSubalgebra_le_of_forall_eigenvector (hH₀ : H₀ ∈ 𝔞)
+    {S : Submodule ℝ (Matrix m m ℝ)}
+    (hS : ∀ (c : ℝ), ∀ Z ∈ G.linearLieSubalgebra, H₀ * Z - Z * H₀ = c • Z → Z ∈ S) :
+    G.linearLieSubalgebra.toSubmodule ≤ S := by
+  let X : G.linearLieSubalgebra :=
+    ⟨H₀, mem_linearLieSubalgebra_iff.2 (h𝔞.mem_linearLieAlgebra H₀ hH₀)⟩
+  have hX : (X : Matrix m m ℝ).IsHermitian := h𝔞.isHermitian hH₀
+  refine Submodule.comap_subtype_eq_top.1 (eq_top_iff.2 (hX.iSup_eigenspace_ad_eq_top.ge.trans ?_))
+  exact iSup_le fun c Z hZ ↦
+    hS c Z Z.property (congrArg Subtype.val (End.mem_eigenspace_iff.1 hZ))
+
 end IsMaximalAbelianSymmetric
 
 /-- **Maximal abelian subspaces exist**: every symmetric element of the Lie algebra of
@@ -176,6 +196,32 @@ theorem IsRegularElement.mem_iff_commute (hH₀ : G.IsRegularElement 𝔞 H₀)
     Z ∈ 𝔞 ↔ Z ∈ G.linearLieAlgebra ∧ Z.IsSymm ∧ Commute Z H₀ :=
   ⟨fun hZ ↦ ⟨h𝔞.mem_linearLieAlgebra Z hZ, h𝔞.isSymm Z hZ, h𝔞.commute Z hZ H₀ hH₀.mem⟩,
     fun ⟨hZ, hs, hc⟩ ↦ h𝔞.mem_of_forall_commute Z hZ hs (hH₀.commute_of_commute Z hZ hc)⟩
+
+/-- For a regular element `H₀` of `𝔞`, an orthogonal element `w` of `G` normalizes `𝔞` as soon as
+`w⁻¹ * H₀ * w` commutes with `H₀`. -/
+theorem IsMaximalAbelianSymmetric.mem_orthogonalNormalizer_of_commute
+    (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) (hH₀ : G.IsRegularElement 𝔞 H₀) {w : GL m ℝ}
+    (hwG : w ∈ G) (hwK : w ∈ unitarySubgroup (GL m ℝ))
+    (hw : Commute (((w⁻¹ : GL m ℝ) : Matrix m m ℝ) * H₀ * w) H₀) :
+    w ∈ G.orthogonalNormalizer 𝔞 := by
+  have hwT := TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup hwK
+  have hconj {v : GL m ℝ} (hv : v ∈ G) {Z : Matrix m m ℝ} (hZ : Z ∈ G.linearLieAlgebra) :
+      (v : Matrix m m ℝ) * Z * ((v⁻¹ : GL m ℝ) : Matrix m m ℝ) ∈ G.linearLieAlgebra :=
+    mem_linearLieSubalgebra_iff.1
+      (conj_mem_linearLieSubalgebra hv (mem_linearLieSubalgebra_iff.2 hZ))
+  have hW : innerAut w⁻¹ H₀ ∈ 𝔞 := by
+    rw [innerAut_apply, inv_inv]
+    refine (hH₀.mem_iff_commute h𝔞).2 ⟨?_, ?_, hw⟩
+    · simpa only [inv_inv] using hconj (inv_mem hwG) (h𝔞.mem_linearLieAlgebra H₀ hH₀.mem)
+    · simpa only [hwT, transpose_transpose] using
+        (h𝔞.isSymm H₀ hH₀.mem).mul_mul_transpose (w : Matrix m m ℝ)ᵀ
+  refine mem_orthogonalNormalizer.2 ⟨hwG, hwK, fun H hH ↦ (hH₀.mem_iff_commute h𝔞).2 ⟨?_, ?_, ?_⟩⟩
+  · rw [← hwT]
+    exact hconj hwG (h𝔞.mem_linearLieAlgebra H hH)
+  · exact (h𝔞.isSymm H hH).mul_mul_transpose _
+  · -- Conjugate by `w` the relation that `H` commutes with `w⁻¹ * H₀ * w`.
+    have h := (h𝔞.commute H hH _ hW).map (innerAut w)
+    rwa [innerAut_apply_innerAut_inv, innerAut_apply, hwT] at h
 
 /-- `𝔞`, read inside the Lie algebra of `G`. -/
 private abbrev inner (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :

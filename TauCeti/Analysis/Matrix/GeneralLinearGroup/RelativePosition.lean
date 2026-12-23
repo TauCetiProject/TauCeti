@@ -9,22 +9,19 @@ public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Dynamic
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Geometry.Lie.Exponential.Units.Basic
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Data.Fintype.Sort
 import TauCeti.Geometry.Lie.Exponential.OneParameter
-import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import TauCeti.LinearAlgebra.Matrix.Permutation
-import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Limits of a one-parameter group on the flag variety of a symmetric matrix
 
 Let `X` be a symmetric real matrix and `Q` its dynamic parabolic subgroup in `GL m ℝ`, the block
 upper triangular group in an eigenbasis of `X`. This file describes the limit points of the family
-`exp (-t X) * g * Q` in `GL m ℝ ⧸ Q` as `t → ∞`: if `w` is orthogonal and `w * Q` is one, then
-`w⁻¹ * X * w` commutes with `X`.
+`exp (-t X) * g * Q` in `GL m ℝ ⧸ Q` as `t → ∞`: if `w * Q` is one and `w⁻¹ * X * w` is symmetric,
+for instance for orthogonal `w`, then `w⁻¹ * X * w` commutes with `X`.
 
 The input is the Bruhat decomposition of `GL m ℝ`, which gives `g = q * s * q'` with `q, q' ∈ Q` and
 `s⁻¹ * X * s` commuting with `X`: take for `s` a permutation matrix of the eigenbasis. The factor
@@ -36,10 +33,12 @@ is constant and equal to `w * Q`, but `w⁻¹ * X * w = E₁₁ + E₁₂` does 
 
 ## Main results
 
-* `Subgroup.exists_mul_mul_eq_and_commute`: the decomposition `g = q * s * q'`.
-* `Subgroup.commute_of_forall_expUnit_mem_dynamicParabolic`: a symmetric matrix whose exponential
-  line lies in `Q` commutes with `X`.
-* `Subgroup.commute_inv_mul_mul_of_tendsto`: the statement on limit points.
+* `Matrix.GeneralLinearGroup.exists_mul_mul_eq_and_commute_conj_diagonal`: the decomposition
+  `g = q * s * q'`, for every real diagonalizable `X`; `Matrix.IsSymm.exists_mul_mul_eq_and_commute`
+  is the case of a symmetric `X`.
+* `Matrix.IsSymm.commute_of_forall_expUnit_mem_dynamicParabolic`: a symmetric matrix whose
+  exponential line lies in `Q` commutes with `X`.
+* `Matrix.IsSymm.commute_inv_mul_mul_of_tendsto`: the statement on limit points.
 
 ## References
 
@@ -51,24 +50,27 @@ public section
 
 noncomputable section
 
-open Matrix Matrix.GeneralLinearGroup Filter Topology
+open Matrix Matrix.GeneralLinearGroup Subgroup Filter Topology
 
 open scoped Matrix.Norms.L2Operator
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
 
-namespace Subgroup
-
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
-/-- **The Bruhat decomposition relative to a symmetric matrix.** For a symmetric real matrix `X`
-with dynamic parabolic subgroup `Q` in `GL m ℝ`, every `g` is `q * s * q'` with `q, q' ∈ Q` and
-`s⁻¹ * X * s` commuting with `X`. -/
-theorem exists_mul_mul_eq_and_commute {X : Matrix m m ℝ} (hX : X.IsSymm) (g : GL m ℝ) :
-    ∃ q ∈ (⊤ : Subgroup (GL m ℝ)).dynamicParabolic X,
-      ∃ q' ∈ (⊤ : Subgroup (GL m ℝ)).dynamicParabolic X, ∃ s : GL m ℝ, q * s * q' = g ∧
-        Commute (((s⁻¹ : GL m ℝ) : Matrix m m ℝ) * X * s) X := by
-  obtain ⟨O, d, -, rfl⟩ := hX.exists_orthogonal_diagonal
+/-- **The Bruhat decomposition relative to a diagonalizable matrix.** For a real matrix
+`X = O * diagonal d * O⁻¹` with dynamic parabolic subgroup `Q` in `GL m ℝ`, every `g` is
+`q * s * q'` with `q, q' ∈ Q` and `s⁻¹ * X * s` commuting with `X`. -/
+theorem Matrix.GeneralLinearGroup.exists_mul_mul_eq_and_commute_conj_diagonal (O : GL m ℝ)
+    (d : m → ℝ) (g : GL m ℝ) :
+    ∃ q ∈ (⊤ : Subgroup (GL m ℝ)).dynamicParabolic
+        (O * diagonal d * ((O⁻¹ : GL m ℝ) : Matrix m m ℝ)),
+      ∃ q' ∈ (⊤ : Subgroup (GL m ℝ)).dynamicParabolic
+          (O * diagonal d * ((O⁻¹ : GL m ℝ) : Matrix m m ℝ)),
+        ∃ s : GL m ℝ, q * s * q' = g ∧
+          Commute (((s⁻¹ : GL m ℝ) : Matrix m m ℝ) *
+            (O * diagonal d * ((O⁻¹ : GL m ℝ) : Matrix m m ℝ)) * s)
+            (O * diagonal d * ((O⁻¹ : GL m ℝ) : Matrix m m ℝ)) := by
   -- Order the eigenbasis by decreasing eigenvalue.
   obtain ⟨e, he⟩ := Fintype.exists_equiv_fin_antitone_comp_symm d
   have hd {i j : m} (h : d i < d j) : e j < e i :=
@@ -80,7 +82,7 @@ theorem exists_mul_mul_eq_and_commute {X : Matrix m m ℝ} (hX : X.IsSymm) (g : 
       (hc : c ∈ TauCeti.upperTriangularGroup (Fin (Fintype.card m)) ℝ) :
       O * R c * O⁻¹ ∈ (⊤ : Subgroup (GL m ℝ)).dynamicParabolic
         (O * diagonal d * ((O⁻¹ : GL m ℝ) : Matrix m m ℝ)) := by
-    refine mem_dynamicParabolic_units_conj_diagonal_iff.2 ⟨mem_top _, fun i j hij ↦ ?_⟩
+    refine mem_dynamicParabolic_units_conj_diagonal_iff.2 ⟨Subgroup.mem_top _, fun i j hij ↦ ?_⟩
     rw [← Units.val_mul, ← Units.val_mul, show O⁻¹ * (O * R c * O⁻¹) * O = R c by group]
     simpa [R] using TauCeti.UpperTriangularGroup.mem_iff.1 hc (hd hij)
   refine ⟨_, hQ hb, _, hQ hb', O * R (TauCeti.permutationGL τ) * O⁻¹, ?_, ?_⟩
@@ -104,11 +106,20 @@ theorem exists_mul_mul_eq_and_commute {X : Matrix m m ℝ} (hX : X.IsSymm) (g : 
       rw [mul_assoc, Units.inv_mul_eq_iff_eq_mul]
       simp only [Units.val_mul, mul_assoc, Units.inv_mul_cancel_left]
       rw [← mul_assoc (diagonal d), hR, mul_assoc]
-    rw [hs, commute_iff_eq]
-    simp only [mul_assoc, Units.inv_mul_cancel_left]
-    rw [← mul_assoc (diagonal _) (diagonal d), ← mul_assoc (diagonal d) (diagonal _),
-      diagonal_mul_diagonal, diagonal_mul_diagonal]
-    simp only [mul_comm]
+    rw [hs]
+    simpa only [innerAut_apply] using (Matrix.commute_diagonal _ _).map (innerAut O)
+
+namespace Matrix.IsSymm
+
+/-- **The Bruhat decomposition relative to a symmetric matrix.** For a symmetric real matrix `X`
+with dynamic parabolic subgroup `Q` in `GL m ℝ`, every `g` is `q * s * q'` with `q, q' ∈ Q` and
+`s⁻¹ * X * s` commuting with `X`. -/
+theorem exists_mul_mul_eq_and_commute {X : Matrix m m ℝ} (hX : X.IsSymm) (g : GL m ℝ) :
+    ∃ q ∈ (⊤ : Subgroup (GL m ℝ)).dynamicParabolic X,
+      ∃ q' ∈ (⊤ : Subgroup (GL m ℝ)).dynamicParabolic X, ∃ s : GL m ℝ, q * s * q' = g ∧
+        Commute (((s⁻¹ : GL m ℝ) : Matrix m m ℝ) * X * s) X := by
+  obtain ⟨O, d, -, rfl⟩ := hX.exists_orthogonal_diagonal
+  exact exists_mul_mul_eq_and_commute_conj_diagonal O d g
 
 /-- If `X` and `W` are symmetric real matrices and every `exp (r W)` lies in the dynamic parabolic
 subgroup of `X`, then `W` commutes with `X`. -/
@@ -116,31 +127,30 @@ theorem commute_of_forall_expUnit_mem_dynamicParabolic {X W : Matrix m m ℝ} (h
     (hW : W.IsSymm)
     (h : ∀ r : ℝ, TauCeti.expUnit (r • W) ∈ (⊤ : Subgroup (GL m ℝ)).dynamicParabolic X) :
     Commute W X := by
-  -- `exp (r W)` is its own transpose, so it lies in the Levi subgroup.
+  -- `exp (r W)` is symmetric, so it lies in the Levi subgroup.
   refine (TauCeti.forall_commute_exp_smul_iff.1 fun r ↦ ?_).symm
   have h1 : TauCeti.expUnit (r • W) ∈ (⊤ : Subgroup (GL m ℝ)).dynamicLevi X := by
     rw [← dynamicParabolic_inf_map_inverseTranspose (fun _ _ ↦ mem_top _) hX]
-    refine mem_inf.2 ⟨h r, mem_map.2 ⟨TauCeti.expUnit ((-r) • W), h (-r), ?_⟩⟩
-    ext1
-    rw [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, coe_inverseTranspose,
-      ← TauCeti.expUnit_neg, TauCeti.expUnit_coe, TauCeti.expUnit_coe, neg_smul, neg_neg,
-      ← exp_transpose, transpose_smul, hW]
+    refine mem_inf.2 ⟨h r, mem_map.2
+      ⟨(TauCeti.expUnit (r • W))⁻¹, inv_mem (h r), inverseTranspose_inv_eq_iff_isSymm.2 ?_⟩⟩
+    rw [TauCeti.expUnit_coe]
+    exact (hW.smul r).exp
   have h2 := (mem_dynamicLevi.1 h1).2
   rw [TauCeti.expUnit_coe] at h2
   exact h2.symm
 
 /-- **Limit points of a one-parameter group on the flag variety.** Let `X` be a symmetric real
-matrix with dynamic parabolic subgroup `Q` in `GL m ℝ`, and let `k i` tend to an orthogonal matrix
-`w` along a filter along which `t i → ∞`. If every `exp (-t i X) * g` lies in `k i * Q`, then
-`w⁻¹ * X * w` commutes with `X`. -/
+matrix with dynamic parabolic subgroup `Q` in `GL m ℝ`, and let `k i` tend to `w` along a filter
+along which `t i → ∞`, where `w⁻¹ * X * w` is symmetric, for instance because `w` is orthogonal. If
+`exp (-t i X) * g` eventually lies in `k i * Q`, then `w⁻¹ * X * w` commutes with `X`. -/
 theorem commute_inv_mul_mul_of_tendsto {X : Matrix m m ℝ} (hX : X.IsSymm) {ι : Type*}
     {l : Filter ι} [l.NeBot] {t : ι → ℝ} (ht : Tendsto t l atTop) {g w : GL m ℝ} {k : ι → GL m ℝ}
-    (hk : Tendsto k l (𝓝 w)) (hw : w ∈ unitarySubgroup (GL m ℝ))
-    (hg : ∀ i, (k i)⁻¹ * (TauCeti.expUnit ((-t i) • X) * g) ∈
+    (hk : Tendsto k l (𝓝 w)) (hw : (((w⁻¹ : GL m ℝ) : Matrix m m ℝ) * X * w).IsSymm)
+    (hg : ∀ᶠ i in l, (k i)⁻¹ * (TauCeti.expUnit ((-t i) • X) * g) ∈
       (⊤ : Subgroup (GL m ℝ)).dynamicParabolic X) :
     Commute (((w⁻¹ : GL m ℝ) : Matrix m m ℝ) * X * w) X := by
   set Q := (⊤ : Subgroup (GL m ℝ)).dynamicParabolic X
-  obtain ⟨q, hq, q', hq', s, rfl, hs⟩ := exists_mul_mul_eq_and_commute hX g
+  obtain ⟨q, hq, q', hq', s, rfl, hs⟩ := hX.exists_mul_mul_eq_and_commute g
   obtain ⟨⟨a, u⟩, ⟨ha, hu, rfl⟩, -⟩ := existsUnique_dynamicLevi_mul_dynamicUnipotent
     isClosed_univ hX (exists_mem_top_eq_exp_mul_mul_exp X) hq
   -- The conjugates of `q = a * u` by `exp (t X)` tend to its Levi factor `a`.
@@ -156,14 +166,15 @@ theorem commute_inv_mul_mul_of_tendsto {X : Matrix m m ℝ} (hX : X.IsSymm) {ι 
     refine dynamicLevi_le_dynamicParabolic _ _ (mem_dynamicLevi.2 ⟨mem_top _, ?_⟩)
     rw [← TauCeti.expUnit_units_conj', TauCeti.expUnit_coe, mul_smul_comm, smul_mul_assoc]
     exact (hs.smul_left r).exp_left
-  have hkc (i : ι) : (k i)⁻¹ * c i * s ∈ Q := by
-    have h := mul_mem (mul_mem (hg i) (inv_mem hq')) (inv_mem (hsQ (-t i)))
+  have hkc : ∀ᶠ i in l, (k i)⁻¹ * c i * s ∈ Q := by
+    filter_upwards [hg] with i hi
+    have h := mul_mem (mul_mem hi (inv_mem hq')) (inv_mem (hsQ (-t i)))
     convert h using 1
     simp only [c]
     group
   have hQc : IsClosed (Q : Set (GL m ℝ)) := isClosed_dynamicParabolic isClosed_univ hX
-  have hlim : w⁻¹ * a * s ∈ Q := hQc.mem_of_tendsto ((hk.inv.mul hc).mul tendsto_const_nhds)
-    (Eventually.of_forall hkc)
+  have hlim : w⁻¹ * a * s ∈ Q :=
+    hQc.mem_of_tendsto ((hk.inv.mul hc).mul tendsto_const_nhds) hkc
   -- So every `exp (r w⁻¹ X w)` lies in `Q`. As it is symmetric, it commutes with `X`.
   have hWQ (r : ℝ) : w⁻¹ * TauCeti.expUnit (r • X) * w ∈ Q := by
     have haX : a⁻¹ * TauCeti.expUnit (r • X) * a = TauCeti.expUnit (r • X) := by
@@ -179,9 +190,6 @@ theorem commute_inv_mul_mul_of_tendsto {X : Matrix m m ℝ} (hX : X.IsSymm) {ι 
   set W := ((w⁻¹ : GL m ℝ) : Matrix m m ℝ) * X * w
   have hWe (r : ℝ) : TauCeti.expUnit (r • W) = w⁻¹ * TauCeti.expUnit (r • X) * w := by
     rw [← TauCeti.expUnit_units_conj', mul_smul_comm, smul_mul_assoc]
-  have hWs : W.IsSymm := by
-    simpa only [W, TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup hw, transpose_transpose]
-      using hX.mul_mul_transpose (w : Matrix m m ℝ)ᵀ
-  exact commute_of_forall_expUnit_mem_dynamicParabolic hX hWs fun r ↦ hWe r ▸ hWQ r
+  exact hX.commute_of_forall_expUnit_mem_dynamicParabolic hw fun r ↦ hWe r ▸ hWQ r
 
-end Subgroup
+end Matrix.IsSymm
