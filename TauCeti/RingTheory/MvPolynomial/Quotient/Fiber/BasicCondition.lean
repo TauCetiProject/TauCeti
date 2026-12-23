@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Quotient.Fiber
+public import TauCeti.RingTheory.MvPolynomial.Quotient.Fiber.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.BasicCondition
 
 /-!
@@ -36,6 +36,7 @@ variable {σ A : Type*} [CommRing A] {c : BasicCondition A} {p : PrimeSpectrum A
 
 /-- Specializing a polynomial to the residue field of a prime of the condition factors through
 the coordinate ring of the condition. -/
+@[simp]
 theorem map_toResidueField_map_coefficientMap (hp : p ∈ c.carrier) (f : MvPolynomial σ A) :
     map (c.toResidueField p hp) (map c.coefficientMap f) =
       map (algebraMap A p.asIdeal.ResidueField) f := by

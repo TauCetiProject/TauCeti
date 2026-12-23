@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Localization
-public import TauCeti.RingTheory.MvPolynomial.Quotient.FiberBasicCondition
+public import TauCeti.RingTheory.MvPolynomial.Quotient.Fiber.BasicCondition
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import TauCeti.Order.Disjoint
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
@@ -175,10 +175,7 @@ open TauCeti
 
 /-- **Spreading out at a prime.** Let `p` be a prime of `A` and `t ∉ p`. In finitely many
 variables, there are `s ∉ p` divisible by `t` and a finite subset `G` of `I` consisting of
-numerators of a reduced basis on the chart of the condition `V(p) ∩ D(s)`.
-
-The reduced basis is the spreading out of the reduced Gröbner basis of the generic fibre of `I`
-over `A ⧸ p`, and `G` consists of numerators of its elements, lifted from `(A ⧸ p)[σ]` to `I`. -/
+numerators of a reduced basis on the chart of the condition `V(p) ∩ D(s)`. -/
 theorem exists_isChartNumerators [Finite σ] (m : MonomialOrder σ) (I : Ideal (MvPolynomial σ A))
     (p : Ideal A) [p.IsPrime] {t : A} (ht : t ∉ p) :
     ∃ s ∉ p, t ∣ s ∧ ∃ G : Finset (MvPolynomial σ A), (G : Set (MvPolynomial σ A)) ⊆ I ∧
@@ -227,10 +224,10 @@ theorem exists_isChartNumerators [Finite σ] (m : MonomialOrder σ) (I : Ideal (
     refine Set.image_congr fun h hh ↦ ?_
     have hs : ψ (algebraMap (A ⧸ p) _ (Ideal.Quotient.mk p s')) = c.coefficientMap s' := by
       rw [← hψ, RingHom.comp_apply, RingHom.comp_apply]
-    -- The numerator of `h` maps to `s' * h` on the chart.
+    -- The numerator of `h` maps to `s' * h` on the chart; the goal has `c` unfolded.
     have hnum : map c.coefficientMap (num h) = C (c.coefficientMap s') * map ψ h := by
       rw [hmap, hnumh h hh, map_mul (map ψ), map_C, hs]
-    change map c.coefficientMap (C t * num h) = C (c.coefficientMap (s' * t)) * map ψ h
+    simp only [c] at hnum
     simp only [map_mul, map_C, hnum]
     ring
 
