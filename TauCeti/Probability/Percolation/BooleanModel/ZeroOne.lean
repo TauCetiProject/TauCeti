@@ -26,14 +26,17 @@ independent. Kolmogorov's zero-one law applies.
 Percolation is monotone in the intensity: by independent thinning, a Poisson point process with
 intensity `Λ' ≤ Λ` has the law of a part of a Poisson point process with intensity `Λ`,
 and adding points preserves percolation. With the zero-one law this gives the two phases of the
-stationary Poisson Boolean model in `ℝ^d`: percolation has probability `0` below the threshold
-`z_d = criticalIntensity d` and `1` above it.
+stationary Poisson Boolean model in `ℝ^d`. For radius `r`, percolation has probability `0` below
+`criticalIntensityAt d r` and `1` above it.
 
 ## Main results
 
 * `TauCeti.Probability.IsPoissonPointProcess.measure_percolates_eq_zero_or_one`: the zero-one law.
 * `TauCeti.Probability.IsPoissonPointProcess.measure_percolates_le`: monotonicity in the
   intensity.
+* `IsPoissonPointProcess.measure_percolates_eq_zero_of_lt_criticalIntensityAt` and
+  `IsPoissonPointProcess.measure_percolates_eq_one_of_criticalIntensityAt_lt`: the two phases
+  for any radius in `ℝ^d`.
 * `TauCeti.poisson_percolates_zero_one`: the zero-one law and the two phases in `ℝ^d`.
 
 ## References
@@ -157,6 +160,29 @@ theorem IsPoissonPointProcess.measure_percolates_le {Ω' : Type*} [MeasurableSpa
   rw [PointMeasure.toMeasure_mk, ← hz]
   exact Measure.le_add_right le_rfl
 
+variable {d : ℕ} {z : ℝ≥0} {r : ℝ}
+  {Q : Measure (PointMeasure (EuclideanSpace ℝ (Fin d)))}
+
+/-- Below the threshold for radius `r`, Poisson Boolean percolation has probability zero. -/
+theorem IsPoissonPointProcess.measure_percolates_eq_zero_of_lt_criticalIntensityAt
+    (hQ : IsPoissonPointProcess Q id ((z : ℝ≥0∞) • volume))
+    (hz : (z : ℝ≥0∞) < criticalIntensityAt d r) :
+    Q {γ | Percolates r γ} = 0 := by
+  by_contra hne
+  exact hz.not_ge (criticalIntensityAt_le hQ (pos_iff_ne_zero.2 hne))
+
+/-- Above the threshold for radius `r`, Poisson Boolean percolation has probability one. -/
+theorem IsPoissonPointProcess.measure_percolates_eq_one_of_criticalIntensityAt_lt
+    (hQ : IsPoissonPointProcess Q id ((z : ℝ≥0∞) • volume))
+    (hz : criticalIntensityAt d r < z) :
+    Q {γ | Percolates r γ} = 1 := by
+  refine (hQ.measure_percolates_eq_zero_or_one r).resolve_left fun h0 ↦ ?_
+  -- Above the threshold some smaller intensity `z'` percolates with positive probability.
+  rw [criticalIntensityAt_def] at hz
+  obtain ⟨_, ⟨z', ⟨Q', hQ', hpos⟩, rfl⟩, hz'⟩ := sInf_lt_iff.1 hz
+  have hle := hQ.measure_percolates_le (fun s ↦ mul_le_mul_left hz'.le (volume s)) hQ' r
+  exact hpos.ne' (le_antisymm (hle.trans_eq h0) zero_le)
+
 end TauCeti.Probability
 
 namespace TauCeti
@@ -176,15 +202,9 @@ theorem poisson_percolates_zero_one {d : ℕ} {z : ℝ≥0}
         Q {γ : PointMeasure (EuclideanSpace ℝ (Fin d)) | Percolates (1 / 2) γ} = 0) ∧
         (criticalIntensity d < z →
           Q {γ : PointMeasure (EuclideanSpace ℝ (Fin d)) | Percolates (1 / 2) γ} = 1) := by
-  have h01 := hQ.measure_percolates_eq_zero_or_one (1 / 2)
   rw [criticalIntensity_def]
-  refine ⟨h01, fun hz ↦ ?_, fun hz ↦ h01.resolve_left fun h0 ↦ ?_⟩
-  · by_contra hne
-    exact hz.not_ge (criticalIntensityAt_le hQ (pos_iff_ne_zero.2 hne))
-  -- Above the threshold some smaller intensity `z'` percolates with positive probability.
-  rw [criticalIntensityAt_def] at hz
-  obtain ⟨_, ⟨z', ⟨Q', hQ', hpos⟩, rfl⟩, hz'⟩ := sInf_lt_iff.1 hz
-  have hle := hQ.measure_percolates_le (fun s ↦ mul_le_mul_left hz'.le (volume s)) hQ' (1 / 2)
-  exact hpos.ne' (le_antisymm (hle.trans_eq h0) zero_le)
+  exact ⟨hQ.measure_percolates_eq_zero_or_one (1 / 2),
+    hQ.measure_percolates_eq_zero_of_lt_criticalIntensityAt,
+    hQ.measure_percolates_eq_one_of_criticalIntensityAt_lt⟩
 
 end TauCeti
