@@ -65,6 +65,10 @@ Ported from `New.modKernel_block_right`, `New.modKernel_sum_right` and `New.modK
 descends from https://github.com/lsernau/grh-lean). There the theta functionals are fixed by the
 spaces and the constant is `1`; here they are arbitrary. The splitting of the source along an
 arbitrary bijection is added here.
+`TauCeti.WeilData.exists_norm_eq_one_modKernel_sum_mul_of_source_blocks` is adapted from the use of
+`New.modKernel_sum_left` over the sum of `leftSideSeries` coordinates in
+`New.Data.stdClassSum_thirdExchangeKernel_productDatum`, in
+`src/New/OneLift/ComparisonOperator/ThreeExchanges.lean` of the same repository and commit.
 
 The product laws follow the compatibility of the splittings of the Weil representation with
 orthogonal sums in M. Harris, S. S. Kudla and W. J. Sweet, *Theta dichotomy for unitary groups*,
