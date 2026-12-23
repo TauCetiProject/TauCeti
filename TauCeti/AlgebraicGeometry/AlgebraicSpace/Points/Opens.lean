@@ -88,9 +88,7 @@ it represents lies in `W`. -/
 theorem mem_opensSubfunctor_iff_mk_mem {W : Opens (pointSet F)} {K : Type u} [Field K]
     {x : F.obj (op (Spec (.of K)))} :
     x ∈ (opensSubfunctor W).obj (op (Spec (.of K))) ↔ pointSet.mk x ∈ W := by
-  obtain ⟨s⟩ : Nonempty (Spec (.of K)) := inferInstance
-  exact ⟨fun h ↦ pointSet.ofHom_yonedaEquiv_symm x s ▸ h s,
-    fun h t ↦ (pointSet.ofHom_yonedaEquiv_symm x t).symm ▸ h⟩
+  simp only [mem_opensSubfunctor_iff, pointSet.ofHom_yonedaEquiv_symm, forall_const]
 
 @[simp]
 theorem opensSubfunctor_le_iff {W W' : Opens (pointSet F)} :

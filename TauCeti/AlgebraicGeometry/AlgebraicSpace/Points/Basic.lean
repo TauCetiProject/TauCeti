@@ -276,6 +276,7 @@ theorem ofHom_apply_eq_mk (a : yoneda.obj U ⟶ F) {K : Type u} [Field K] (p : S
   exact congrArg _ h
 
 /-- A point represented by `x : F(Spec K)` is the image of the point of `Spec K`. -/
+@[simp]
 theorem ofHom_yonedaEquiv_symm {K : Type u} [Field K] (x : F.obj (op (Spec (.of K))))
     (s : Spec (.of K)) : ofHom (yonedaEquiv.symm x) s = mk x := by
   simpa [yonedaEquiv_symm_app_apply] using ofHom_apply_eq_mk (yonedaEquiv.symm x) (𝟙 _) s
