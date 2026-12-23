@@ -46,11 +46,7 @@ theorem trace_mul_smul_aeval_eq_of_trace_mul_smul_apply_eq
       map_smul' := fun a B ↦ by
         simp [trace_smul, smul_eq_mul] }
   have hP : (P.map e.toRingHom).map e.symm.toRingHom = P := by
-    rw [Polynomial.map_map]
-    have hcomp : e.symm.toRingHom.comp e.toRingHom = RingHom.id k := by
-      ext x
-      exact e.symm_apply_apply x
-    rw [hcomp, Polynomial.map_id]
+    rw [Polynomial.map_map, e.symm_toRingHom_comp_toRingHom, Polynomial.map_id]
   have hφ (B : Matrix ι ι K) : φ B = e.symm (B * T * M).trace := rfl
   simpa only [hP, hφ, one_mul] using
     LinearMap.smul_aeval_apply_eq_of_smul_apply_eq φ U y F h (P.map e.toRingHom)
