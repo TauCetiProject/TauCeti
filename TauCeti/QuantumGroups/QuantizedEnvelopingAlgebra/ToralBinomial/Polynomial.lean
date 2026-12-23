@@ -47,8 +47,8 @@ identities among these polynomials, evaluated at units of `K`-algebras.
   `[N + c choose m]_v ∈ ℤ[v, v⁻¹]` (`laurentEval_zpow_toralBinomialPolynomial_laurentParameter`).
 * `laurentEval_toralBinomialPolynomial_succ`: the value at a unit `x`, one factor at a time, and
   `smul_laurentEval_toralBinomialPolynomial_succ`, the same with the denominator cleared.
-* `laurentEval_zpow_mul_toralBinomialPolynomial`: for a unit `x` of a commutative
-  `K`-algebra, `[u^d x; c choose m]_u = [x; c + d choose m]_u`.
+* `laurentEval_zpow_mul_toralBinomialPolynomial`: for a unit `x` of a `K`-algebra,
+  `[u^d x; c choose m]_u = [x; c + d choose m]_u`.
 * `laurentEval_mul_toralBinomialPolynomial`: the `q`-Vandermonde identity
   `[xy; c choose m]_u = ∑_{a+b=m} u^(cb) [x; c choose a]_u x^b y^(-a) [y; 0 choose b]_u` for units
   `x`, `y` of a commutative `K`-algebra, when `u^s ≠ u^(-s)` for `1 ≤ s ≤ m`.
@@ -266,19 +266,26 @@ theorem laurentEval_neg_toralBinomialPolynomial (w : Kˣ) (u : K) (c : ℤ) (n :
 
 /-- **The shift of the toral binomial**: multiplying the point of evaluation by `u^d` adds `d` to
 `c`, that is, `[u^d x; c choose m]_u = [x; c + d choose m]_u`. -/
-theorem laurentEval_zpow_mul_toralBinomialPolynomial {A : Type*} [CommRing A] [Algebra K A]
+theorem laurentEval_zpow_mul_toralBinomialPolynomial {A : Type*} [Ring A] [Algebra K A]
     (u : Kˣ) (d c : ℤ) (m : ℕ) (x : Aˣ) :
     laurentEval (Units.map (algebraMap K A : K →* A) (u ^ d) * x)
         (toralBinomialPolynomial (u : K) c m) =
       laurentEval x (toralBinomialPolynomial (u : K) (c + d) m) := by
-  rw [toralBinomialPolynomial_eq_C_mul_prod, toralBinomialPolynomial_eq_C_mul_prod]
-  simp only [map_mul, map_prod, map_sub, AlgHom.apply_laurentPolynomial_C, laurentEval_T, zpow_one,
-    zpow_neg_one, mul_inv, Units.val_mul, ← map_inv, Units.coe_map, MonoidHom.coe_ofClass,
-    ← zpow_neg, Units.val_zpow_eq_zpow_val, ← mul_assoc]
-  congr 1
-  refine prod_congr rfl fun s _ => ?_
-  rw [← map_mul, ← map_mul, ← zpow_add₀ u.ne_zero, ← zpow_add₀ u.ne_zero,
-    show c - s + d = c + d - s by ring, show (s : ℤ) - c + -d = s - (c + d) by ring]
+  have hw (e : ℤ) : ((Units.map (algebraMap K A : K →* A) (u ^ e) : Aˣ) : A) =
+      algebraMap K A ((u : K) ^ e) := by
+    rw [Units.coe_map, Units.val_zpow_eq_zpow_val, MonoidHom.coe_ofClass]
+  have hval : ((Units.map (algebraMap K A : K →* A) (u ^ d) * x : Aˣ) : A) =
+      (u : K) ^ d • (x : A) := by
+    rw [Units.val_mul, hw, Algebra.smul_def]
+  have hinv : (((Units.map (algebraMap K A : K →* A) (u ^ d) * x)⁻¹ : Aˣ) : A) =
+      (u : K) ^ (-d) • ((x⁻¹ : Aˣ) : A) := by
+    rw [mul_inv_rev, ← map_inv, ← zpow_neg, Units.val_mul, hw, Algebra.smul_def, Algebra.commutes]
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [laurentEval_toralBinomialPolynomial_succ, laurentEval_toralBinomialPolynomial_succ, ih,
+      hval, hinv, smul_smul, smul_smul, ← zpow_add₀ u.ne_zero, ← zpow_add₀ u.ne_zero,
+      sub_add_eq_add_sub, ← sub_eq_add_neg, sub_sub]
 
 variable {R : Type*} [CommRing R] [Algebra K R]
 

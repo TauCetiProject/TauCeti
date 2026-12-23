@@ -102,13 +102,13 @@ variable {K R} in
 /-- The class of a pure tensor `r ⊗ t` is `r` times the image of `t`. -/
 theorem mk_tmul (r : R) (t : integralToralSubalgebra K Y) :
     (Ideal.Quotient.mk _ (r ⊗ₜ[ℤ[T;T⁻¹]] t) : ToralAtOne K Y R) = r • ofToral R t := by
-  rw [TensorProduct.tmul_eq_smul_one_tmul, ofToral_def]
-  exact map_smul (Ideal.Quotient.mkₐ R _) r _
+  rw [TensorProduct.tmul_eq_smul_one_tmul, ofToral_def, ← Ideal.Quotient.mkₐ_eq_mk R, map_smul]
 
 variable {K} in
 @[simp] theorem ofToral_single (y : Y) :
-    ofToral R (⟨_, single_mem_integralToralSubalgebra y⟩ : integralToralSubalgebra K Y) = 1 :=
-  Ideal.Quotient.eq.mpr (Ideal.subset_span ⟨y, rfl⟩)
+    ofToral R (⟨_, single_mem_integralToralSubalgebra y⟩ : integralToralSubalgebra K Y) = 1 := by
+  rw [ofToral_def, ← map_one (Ideal.Quotient.mk _), Ideal.Quotient.eq]
+  exact Ideal.subset_span ⟨y, rfl⟩
 
 /-- The image of the binomial `[e_y; c choose m]` in the quotient at `v = 1`. -/
 noncomputable def binomial (y : Y) (c : ℤ) (m : ℕ) : ToralAtOne K Y R :=
@@ -133,17 +133,20 @@ the integral form with `φ(e_y) = 1` for all `y` extends to the quotient. -/
 noncomputable def lift (φ : integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] B)
     (h : ∀ y, φ ⟨_, single_mem_integralToralSubalgebra y⟩ = 1) : ToralAtOne K Y R →ₐ[R] B :=
   Ideal.Quotient.liftₐ _ (AlgHom.liftEquiv ℤ[T;T⁻¹] R _ _ φ) fun a ha => by
-    refine (Ideal.span_le
-      (I := RingHom.ker (AlgHom.liftEquiv ℤ[T;T⁻¹] R _ _ φ).toRingHom)).mpr ?_ ha
-    rintro _ ⟨y, rfl⟩
-    simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-      map_sub, map_one, AlgHom.liftEquiv_tmul, one_smul, h, sub_self]
+    induction ha using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨y, rfl⟩ := hx
+      simp only [map_sub, map_one, AlgHom.liftEquiv_tmul, one_smul, h, sub_self]
+    | zero => exact map_zero _
+    | add x y _ _ hx hy => rw [map_add, hx, hy, add_zero]
+    | smul c x _ hx => rw [smul_eq_mul, map_mul, hx, mul_zero]
 
 @[simp] theorem lift_ofToral (φ : integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] B)
     (h : ∀ y, φ ⟨_, single_mem_integralToralSubalgebra y⟩ = 1) (t : integralToralSubalgebra K Y) :
     lift φ h (ofToral R t) = φ t := by
-  rw [ofToral_def]
-  exact (Ideal.Quotient.lift_mk _ _ _).trans (by simp)
+  rw [lift, ofToral_def, ← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply,
+    Ideal.Quotient.liftₐ_comp]
+  simp
 
 @[simp] theorem lift_binomial (φ : integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] B)
     (h : ∀ y, φ ⟨_, single_mem_integralToralSubalgebra y⟩ = 1) (y : Y) (c : ℤ) (m : ℕ) :
@@ -220,7 +223,9 @@ private theorem span_monomial : Submodule.span R (Set.range (monomial K (R := R)
         integralToralSubalgebra K Y) - 1))).toLinearMap) (Ideal.Quotient.mkₐ_surjective R _)
   refine eq_top_iff.mpr (h.ge.trans (Submodule.span_mono ?_))
   rintro _ ⟨_, ⟨p, rfl⟩, rfl⟩
-  exact ⟨p.2, (ofToral_integralToralBasis_eq_monomial K b p).symm⟩
+  rw [AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, ← ofToral_def,
+    ofToral_integralToralBasis_eq_monomial]
+  exact ⟨p.2, rfl⟩
 
 /-! ### Characters -/
 
@@ -337,12 +342,15 @@ private theorem toralBinomial_add {m : ℕ}
         laurentEval x (toralBinomialPolynomial (laurentParameter K) (c + d) m) := by
     simpa only [val_laurentParameterUnit] using
       laurentEval_zpow_mul_toralBinomialPolynomial (laurentParameterUnit K) d c m x
+  have hval : (((w * groupAlgebraUnit K z)⁻¹ : (AddMonoidAlgebra K Y)ˣ) : AddMonoidAlgebra K Y) =
+      laurentParameter K ^ (-d) • AddMonoidAlgebra.single (-z) (1 : K) := by
+    rw [mul_inv, ← groupAlgebraUnit_neg, hw, ← map_inv, ← zpow_neg, Algebra.smul_def]
+    simp only [Units.val_mul, val_groupAlgebraUnit, Units.coe_map, MonoidHom.coe_ofClass,
+      Units.val_zpow_eq_zpow_val, val_laurentParameterUnit]
   have hinv (a : ℕ) : (((w * groupAlgebraUnit K z)⁻¹ : (AddMonoidAlgebra K Y)ˣ) :
       AddMonoidAlgebra K Y) ^ a =
         laurentParameter K ^ (-(d * a)) • AddMonoidAlgebra.single (-z) (1 : K) ^ a := by
-    rw [mul_inv, ← groupAlgebraUnit_neg, Units.val_mul, val_groupAlgebraUnit, hw, ← map_inv,
-      ← zpow_neg, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def, smul_pow,
-      Units.val_zpow_eq_zpow_val, val_laurentParameterUnit, ← zpow_natCast, ← zpow_mul, neg_mul]
+    rw [hval, smul_pow, ← zpow_natCast, ← zpow_mul, neg_mul]
   have hV := laurentEval_mul_toralBinomialPolynomial hm c (groupAlgebraUnit K y)
     (w * groupAlgebraUnit K z)
   rw [mul_left_comm, hshift, ← groupAlgebraUnit_add] at hV
