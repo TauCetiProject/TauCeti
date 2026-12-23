@@ -64,8 +64,8 @@ def determinant (r : ℕ) : FixedRank X r ⥤ InvertibleSheaf X :=
     (FixedRank.toFiniteLocallyFree X r ⋙ (Scheme.Modules.isFiniteLocallyFree X).ι ⋙
       SheafOfModules.exteriorPower X.sheaf r)
     fun E ↦ exteriorPower_obj_obj r E.obj ▸
-      (isInvertible_iff_forall_rank_eq_one ((exteriorPower X r).obj E.obj)).mpr fun x ↦ by
-        rw [rank_exteriorPower_apply, FixedRank.rank_apply, Nat.choose_self]
+      (isInvertible_iff_forall_rank_eq_one ((exteriorPower X r).obj E.obj)).mpr
+        (rank_exteriorPower_eq_one E.rank_apply)
 
 variable {X}
 

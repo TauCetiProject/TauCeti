@@ -84,9 +84,8 @@ variable {p} [Fact p.Prime]
 /-- For a reduced ring `A` with `p = 0`, `W(A)` embeds in `W(A)[1/p]`. -/
 instance (A : (isReducedFpAlgebra.{u} p).FullSubcategory) :
     FaithfulSMul (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) :=
-  have h := isReducedFpAlgebra_iff.mp A.property
-  have := h.1
-  WittVector.faithfulSMul_away_p h.2
+  have := (isReducedFpAlgebra_iff.mp A.property).1
+  WittVector.faithfulSMul_away_p
 
 variable (p) (n : ℕ)
 

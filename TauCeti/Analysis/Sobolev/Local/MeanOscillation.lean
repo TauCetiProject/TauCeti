@@ -47,8 +47,10 @@ mollification of `u` at a point, lies near `K`:
 
 Hence all such averages over small enough balls centred in a compact set lie in a prescribed
 neighbourhood of `K`. For a compact submanifold `K`, the mollifications of `u` therefore lie in a
-tubular neighbourhood of `K`, where the nearest-point retraction onto `K` is smooth; composing with
-it gives `K`-valued maps, the candidates for smooth approximations of `u`.
+tubular neighbourhood of `K`, where the nearest-point retraction onto `K` is smooth, and composing
+with it gives `K`-valued maps. On every open `U` whose closure is compact and contained in `Ω`, `u`
+is the `W^{1,d}(U)`-limit of `K`-valued maps that are smooth on `U`, obtained by this construction
+along a subsequence of scales (`TauCeti.MemW1pLoc.exists_seq_contDiffOn_mapsTo_tendsto`).
 
 ## Main declarations
 
