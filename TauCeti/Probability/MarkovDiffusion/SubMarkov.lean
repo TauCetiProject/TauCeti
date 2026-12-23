@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovDiffusion.Semigroup
+import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Nonexpansive
 import TauCeti.Probability.MarkovDiffusion.NormalContraction
 
@@ -53,8 +54,8 @@ normal contraction that fixes `u` (`TauCeti.DiffusionTriple.compLp_semigroup_eq_
   University Press, 1989: Theorems 1.3.2 and 1.3.3.
 * D. Chafaï, *MarkovDiffusionOperators*, a Lean formalization of Bakry–Gentil–Ledoux,
   [github.com/djalilchafai/MarkovDiffusionOperators](https://github.com/djalilchafai/MarkovDiffusionOperators)
-  (Apache-2.0), which proves positivity and the sub-Markov property by the same variational argument
-  in its file `BGL/Semigroup/Markov.lean`.
+  (Apache-2.0), whose file `BGL/Semigroup/Markov.lean` proves positivity and the sub-Markov property
+  by a related argument, comparison in the resolvent equation.
 -/
 
 public section
@@ -112,8 +113,7 @@ theorem semigroup_mono (t : ℝ≥0) : Monotone (T.semigroup t) :=
 
 /-- The semigroup dominates its action on absolute values: `|P_t u| ≤ P_t |u|`. -/
 theorem abs_semigroup_le (t : ℝ≥0) (u : Lp ℝ 2 T.μ) : |T.semigroup t u| ≤ T.semigroup t |u| :=
-  abs_le'.2 ⟨semigroup_mono T t (le_abs_self u), by
-    simpa using semigroup_mono T t (neg_le_abs u)⟩
+  abs_apply_le_apply_abs (T.semigroup t) (semigroup_mono T t) u
 
 /-- The semigroup preserves the intervals `[a, b]` with `a ≤ 0 ≤ b`: if `a ≤ u ≤ b` almost
 everywhere, then `a ≤ P_t u ≤ b` almost everywhere. For `a = 0` and `b = 1` this is the
