@@ -93,7 +93,7 @@ theorem nonempty_equiv_standardRepresentation (hu : 3 * u = 1) {W : Type*} [AddC
       (centerMapRingHom S₃ (algebraMap ℤ_[2] ℚ_[2]) (1 - smulRotationSumS₃ u)) ≠ 0) :
     Nonempty (ψ.Equiv (standardRepresentation ℚ_[2] (Fin 3))) :=
   (isBlockIdempotent_one_sub_smulRotationSumS₃
-    hu).nonempty_equiv_of_isDefectGroup_centerMapRingHom_bot
+    hu).nonempty_equiv_of_isAbsolutelyIrreducible_of_isDefectGroup_centerMapRingHom_bot
     isAbsolutelyIrreducible_standardRepresentation_fin_three
     (asAlgebraHom_one_sub_smulRotationSumS₃_ne_zero u)
     (isDefectGroup_one_sub_smulRotationSumS₃_bot hu) hψ h
