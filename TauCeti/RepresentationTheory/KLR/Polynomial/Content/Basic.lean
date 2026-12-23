@@ -247,7 +247,7 @@ attached to the colours, the weights `∏ r, t (j r) ^ e(j, c) r` of the basis m
 summand `j` sum to `∏_y [ν y]_(t y)!`, the product of the q-factorials of the colour
 multiplicities. When the variable `y_r` of the summand `j` has degree `2 d_(j r)`, the basis
 monomials are homogeneous, and for `t y = q ^ (2 d_y)` the right side, summed over `j`, is the
-graded rank of `Pol(ν)` over the invariant families. -/
+graded rank of `Pol(ν)` over the invariant families, over a nonzero ring. -/
 theorem exists_basis_contentPolynomialInvariants_eq_single_prod_X_pow [DecidableEq I] :
     ∃ (κ : Type) (_ : Fintype κ)
       (b : Basis (Seq ν × κ) (contentPolynomialInvariants ν k)

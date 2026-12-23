@@ -21,8 +21,9 @@ generating function
 `∑_(w ∈ Sₙ, i ∈ Seq ν) q ^ deg(ψ_w e(i)) * ∏_j [ν j]_(q ^ (2 d_j))!`,
 with `[m]_t! = ∏_(r < m) (1 + t + ⋯ + t ^ r)` the q-factorial
 (`TauCeti.qFactorial`). As `[m]_(q ^ (2 d))! = q ^ (d m (m - 1) / 2) [m]_d!`, with `[m]_d!` the
-symmetric quantum factorial at `q ^ d`, this is the generating function
-`∑_(i, w) q ^ deg(ψ_w e(i)) ∏_j q_j ^ (ν_j (ν_j - 1) / 2) [ν_j]_j!` of Khovanov and Lauda.
+symmetric quantum factorial at `q ^ d`, this equals
+`∑_(i, w) q ^ deg(ψ_w e(i)) ∏_j q_j ^ (ν_j (ν_j - 1) / 2) [ν_j]_j!` in terms of symmetric
+quantum factorials.
 
 The basis consists of the normal forms `ψ_w y ^ a e(i)`, where for each sequence `i` the dot
 monomials `y ^ a` run through a monomial basis of the polynomials over the invariants of the
@@ -30,7 +31,7 @@ Young subgroup of `i`
 (`TauCeti.KLR.exists_basis_contentPolynomialInvariants_eq_single_prod_X_pow`). The statement
 holds for all parameters; for homogeneous parameters, when the homogeneous pieces form a
 decomposition of `R(ν)` and `Z(ν)` is graded with the dots in degree `2 d`, the generating
-function is the graded rank of `R(ν)` over its centre.
+function is, over a nonzero ring, the graded rank of `R(ν)` over its centre.
 
 ## Main results
 
@@ -40,7 +41,8 @@ function is the graded rank of `R(ν)` over its centre.
 ## References
 
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
-  Represent. Theory 13 (2009), 309–347, §2.3 (Theorem 2.9 and Corollary 2.10).
+  Represent. Theory 13 (2009), 309–347, §2.3 (Theorem 2.9 and Corollary 2.10: the centre and the
+  freeness of rank `(n!)²`, in the simply laced case).
 -/
 
 public section
