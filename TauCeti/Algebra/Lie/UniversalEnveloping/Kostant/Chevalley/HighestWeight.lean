@@ -32,8 +32,13 @@ The orbit is spanned over `ℤ` by the images of `v` under the ordered products 
 the root vectors of the negative roots, in any fixed order of these roots. If `V` is
 finite-dimensional, every root vector acts nilpotently, so only finitely many ordered products of
 divided powers are nonzero on `V` and `U_ℤ v` is finitely generated; if moreover `v` generates `V`,
-it is a full lattice. It is stable under the binomial coefficients of `H_y` for every `y : Y`, and
-it is the direct sum of its weight sublattices, whose weights are `λ` minus sums of simple roots.
+it is a full lattice. It is the direct sum of its weight sublattices, whose weights are `λ` minus
+sums of simple roots.
+
+The orbit is stable under `U_ℤ` by `Subring.apply_mem_orbitOfRep_of_mem`. This includes the divided
+powers of all root vectors, by `TauCeti.UniversalEnvelopingAlgebra.dividedPower_mem_kostantForm`,
+and the binomial coefficients of `H_y` for every `y : Y`, by
+`RootPairing.ChevalleyLieAlgebra.ringChoose_cartan_mem_kostantForm`.
 
 No highest-weight condition is needed for finite generation, fullness and the weight decomposition:
 they are proved for every `v` that has a weight in `X`. Finite generation still requires `V` to be
@@ -54,9 +59,6 @@ span `Y`, and `P` may have no roots.
   `RootPairing.ChevalleyLieAlgebra.isFullLattice_orbitOfRep_kostantForm_of_isIrreducible`: it is a
   full lattice when `V` is finite-dimensional and `v` generates `V`, in particular when `V` is
   finite-dimensional and irreducible and `v ≠ 0`.
-* `RootPairing.ChevalleyLieAlgebra.dividedPower_root_apply_mem_orbitOfRep` and
-  `RootPairing.ChevalleyLieAlgebra.ringChoose_cartan_apply_mem_orbitOfRep`: stability under the
-  divided powers of all root vectors and the binomial coefficients of all cocharacters.
 * `RootPairing.ChevalleyLieAlgebra.isInternal_weightSublattice_orbitOfRep` and
   `RootPairing.ChevalleyLieAlgebra.exists_weightBasis_orbitOfRep_kostantForm`: the weight
   decomposition, and a finite integral basis of weight vectors when `V` is finite-dimensional.
@@ -374,28 +376,6 @@ theorem isFullLattice_orbitOfRep_kostantForm_of_isIrreducible [LieRingModule L�
     (exists_representation_apply_eq_of_lieSpan_eq_top (lieSpan_singleton_eq_top_of_ne_zero hv0))
 
 end Full
-
-/-! ### Stability -/
-
-section Stability
-
-variable (ρ) (S : Set V) {x : V}
-
-/-- An orbit under the Kostant form of all root vectors is stable under the divided powers of the
-root vector of every root. -/
-theorem dividedPower_root_apply_mem_orbitOfRep (i : ι) (n : ℕ)
-    (hx : x ∈ Subring.orbitOfRep (kostantForm E H) ρ S) :
-    ρ (dividedPower n e[i]) x ∈ Subring.orbitOfRep (kostantForm E H) ρ S :=
-  Subring.apply_mem_orbitOfRep_of_mem _ _ _ (dividedPower_mem_kostantForm E H i n) hx
-
-/-- An orbit under the Kostant form over the full cocharacter lattice is stable under the binomial
-coefficients of the Cartan vector of every cocharacter, also of one that is no member of `bY`. -/
-theorem ringChoose_cartan_apply_mem_orbitOfRep (y : Y) (n : ℕ)
-    (hx : x ∈ Subring.orbitOfRep (kostantForm E H) ρ S) :
-    ρ (Ring.choose h[y] n) x ∈ Subring.orbitOfRep (kostantForm E H) ρ S :=
-  Subring.apply_mem_orbitOfRep_of_mem _ _ _ (ringChoose_cartan_mem_kostantForm c bY y n) hx
-
-end Stability
 
 /-! ### The weight decomposition -/
 
