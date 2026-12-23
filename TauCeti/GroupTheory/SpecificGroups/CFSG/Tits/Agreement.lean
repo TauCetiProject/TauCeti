@@ -57,9 +57,12 @@ namespace TauCeti.TitsLieIndex
 
 variable (d : TitsLieIndex)
 
+-- A high-priority pre-simplification lemma: the F₄-level `simp↓` lemma on the same left-hand side
+-- would otherwise rewrite it to the carrier's form, which the index's simp lemmas do not match.
 /-- **The comparison on the positive simple root subgroups of the Tits index**: the positive
 simple root element of `G_sc(F₄)` at the node of `i` goes to the index's positive simple root
 element at `i`, with the same parameter. -/
+@[simp↓ high]
 theorem f4ShortRootComparison_eq_simpleRootSubgroup (i : Fin d.val.rank)
     (u : Multiplicative d.val.Closure) :
     f4ShortRootComparison valid_F4 d.val.Closure
@@ -70,9 +73,12 @@ theorem f4ShortRootComparison_eq_simpleRootSubgroup (i : Fin d.val.rank)
   rw [simpleRootSubgroup_def]
   exact f4ShortRootComparison_rootSubgroupPoints_simpleIndex _ u
 
+-- A high-priority pre-simplification lemma: the F₄-level `simp↓` lemma on the same left-hand side
+-- would otherwise rewrite it to the carrier's form, which the index's simp lemmas do not match.
 /-- **The comparison on the negative simple root subgroups of the Tits index**: the negative
 simple root element of `G_sc(F₄)` at the node of `i` goes to the index's negative simple root
 element at `i`, with the same parameter. -/
+@[simp↓ high]
 theorem f4ShortRootComparison_eq_negativeSimpleRootSubgroup (i : Fin d.val.rank)
     (u : Multiplicative d.val.Closure) :
     f4ShortRootComparison valid_F4 d.val.Closure
@@ -85,9 +91,12 @@ theorem f4ShortRootComparison_eq_negativeSimpleRootSubgroup (i : Fin d.val.rank)
   rw [negativeSimpleRootSubgroup_def]
   exact f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex _ u
 
+-- A high-priority pre-simplification lemma: the F₄-level `simp↓` lemma on the same left-hand side
+-- would otherwise rewrite it to the carrier's form, which the index's simp lemmas do not match.
 /-- **The comparison on the torus of the Tits index**: the torus point of `G_sc(F₄)` whose
 fundamental-weight coordinates are those of `s`, read through the rank identification, goes to
 the index's weight torus point at `s`. -/
+@[simp↓ high]
 theorem f4ShortRootComparison_eq_weightTorus (s : Fin d.val.rank → d.val.Closureˣ) :
     f4ShortRootComparison valid_F4 d.val.Closure
         (F4.scElementaryTorusPoints valid_F4 d.val.Closure
