@@ -261,7 +261,7 @@ theorem packingNumber_le_of_subset_closedBall (hA : A ⊆ closedBall x r) :
         linarith [dist_triangle a x b]
       · have : Subsingleton E := Module.finrank_zero_iff.1 (not_not.1 hd)
         rw [Subsingleton.elim a b, dist_self]
-    refine (packingNumber_le_of_forall_finset_card_le ENNReal.one_ne_top fun s hsA hs ↦ ?_).trans
+    refine (packingNumber_le_of_forall_finset_card_le fun s hsA hs ↦ ?_).trans
       (one_le_pow₀ le_self_add)
     refine Nat.cast_le_one.2 (Finset.card_le_one.2 fun a ha b hb ↦ ?_)
     by_contra hab
@@ -274,8 +274,7 @@ theorem packingNumber_le_of_subset_closedBall (hA : A ⊆ closedBall x r) :
     have h : (1 + 2 * r / ε : ℝ) = ((1 + 2 * r / ε : ℝ≥0) : ℝ) := by simp
     rw [ENNReal.ofReal_pow (by positivity), h, ENNReal.ofReal_coe_nnreal]
     simp [ENNReal.coe_div hε]
-  refine packingNumber_le_of_forall_finset_card_le (hB ▸ ENNReal.ofReal_ne_top)
-    fun s hsA hs ↦ ?_
+  refine packingNumber_le_of_forall_finset_card_le fun s hsA hs ↦ ?_
   rw [← hB, ← ENNReal.ofReal_natCast]
   exact ENNReal.ofReal_le_ofReal
     (card_le_of_isSeparated_of_subset_closedBall hε hs (hsA.trans hA))
