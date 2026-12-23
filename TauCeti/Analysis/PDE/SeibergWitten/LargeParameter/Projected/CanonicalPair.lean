@@ -127,7 +127,7 @@ private theorem inner_roughLaplacian_smul_add_smul_eq
       ((hs x).mdifferentiableAt (by simp)) (congrFun hJpar x) v
   have hΔJu : cov.roughLaplacian LC Ju x = J x (cov.roughLaplacian LC u x) := by
     rw [roughLaplacian_clm_apply LC cov cov hJs hu x b, hJpar,
-      roughLaplacian_eq_zero_of_apply_eq_zero (cov.hom cov) LC hJs hJpar]
+      roughLaplacian_eq_zero_of_apply_eq_zero (cov.hom cov) LC hJpar]
     simp
   -- The twisted rough Laplacians of `u` and `J u`, up to multiples of `J u` and `J² u`.
   obtain ⟨c₁, hc₁⟩ := exists_roughLaplacian_addOneForm_smulRightOneForm_eq cov LC θ hJs hu
