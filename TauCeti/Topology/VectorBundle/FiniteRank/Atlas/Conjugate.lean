@@ -60,6 +60,7 @@ variable {X : Type u} [TopologicalSpace X]
 instance CoordinateFunctor.instAdditiveAtlasFunctorConjugate :
     (CoordinateFunctor.conjugate.atlasFunctor X).Additive :=
   CoordinateFunctor.conjugate.atlasFunctor_additive fun f g ↦
+    -- `conjugate.map` is the intrinsic star by definition.
     congrArg ofConv (star_add (toConv f) (toConv g))
 
 namespace FiniteRankAtlas
@@ -69,6 +70,7 @@ private theorem conjugate_map_kronecker {m m' n n' : ℕ} (f : (Fin m → ℂ) �
     (g : (Fin n → ℂ) →L[ℂ] (Fin n' → ℂ)) :
     CoordinateFunctor.conjugate.map (f.kronecker g) =
       (CoordinateFunctor.conjugate.map f).kronecker (CoordinateFunctor.conjugate.map g) :=
+  -- `conjugate.map` is the intrinsic star by definition.
   congrArg ofConv (ContinuousLinearMap.intrinsicStar_kronecker f g)
 
 /-- **Conjugation commutes with tensor products**: `conj (A ⊗ D) ≅ conj A ⊗ conj D`, by the
@@ -209,7 +211,8 @@ noncomputable def realifyConjugateIso (A : FiniteRankAtlas ℂ X) :
       (ContinuousLinearMap.realConjCoords_realifyCoords_intrinsicStar (f.fiberCLM x))
 
 /-- **The complexification of a realification.** The complexification of the real bundle underlying
-a complex bundle `A` is `A ⊕ conj A`, by `a + i b ↦ (a + I b, a - I b)` in real coordinates. -/
+a complex bundle `A` is `A ⊕ conj A`, by `(a, b) ↦ (a + I b, a - I b)` on the two blocks of the
+fibre coordinates (`TauCeti.complexifiedRealCoords`). -/
 noncomputable def complexifyRealifyIso (A : FiniteRankAtlas ℂ X) :
     CoordinateFunctor.complexify.mapAtlas (CoordinateFunctor.realify.mapAtlas A) ≅
       whitneySum A (CoordinateFunctor.conjugate.mapAtlas A) :=

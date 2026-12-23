@@ -50,7 +50,9 @@ variable {X : Type u} [TopologicalSpace X]
 sums. -/
 instance CoordinateFunctor.instAdditiveAtlasFunctorComplexify :
     (CoordinateFunctor.complexify.atlasFunctor X).Additive :=
-  CoordinateFunctor.complexify.atlasFunctor_additive ContinuousLinearMap.complexifyCoords_add
+  CoordinateFunctor.complexify.atlasFunctor_additive
+    -- `complexify.map` is `complexifyCoords` by definition.
+    ContinuousLinearMap.complexifyCoords_add
 
 namespace FiniteRankAtlas
 
@@ -61,7 +63,7 @@ noncomputable def complexifyTensorIso (A D : FiniteRankAtlas ℝ X) :
       CoordinateFunctor.complexify.mapAtlas A ⊗ CoordinateFunctor.complexify.mapAtlas D :=
   CoordinateFunctor.complexify.mapAtlasTensorIso
     (fun m n ↦ ContinuousLinearEquiv.refl ℂ (Fin (m * n) → ℂ))
-    -- Composing with the identity on either side is definitional.
+    -- `complexify.map` is `complexifyCoords` by definition, and the identities cancel.
     (fun f g ↦ ContinuousLinearMap.complexifyCoords_kronecker f g) A D
 
 /-- The isomorphism `complexifyTensorIso` is the identity on every fibre. -/

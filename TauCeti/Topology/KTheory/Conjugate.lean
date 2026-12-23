@@ -85,8 +85,8 @@ noncomputable def conjugate : TopologicalKZero ℂ X ≃+* TopologicalKZero ℂ 
 /-- Conjugation on `K⁰` is the map `TauCeti.CoordinateFunctor.kZeroMap` induced by the coordinate
 functor `TauCeti.CoordinateFunctor.conjugate`. -/
 theorem conjugate_eq_kZeroMap (a : TopologicalKZero ℂ X) :
-    conjugate X a = CoordinateFunctor.conjugate.kZeroMap X a :=
-  conjugateRingHom_apply a
+    conjugate X a = CoordinateFunctor.conjugate.kZeroMap X a := by
+  rw [conjugate, RingEquiv.ofRingHom_apply, conjugateRingHom_apply]
 
 /-- The conjugate of the class of a bundle is the class of the conjugate bundle. -/
 @[simp]

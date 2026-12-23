@@ -48,19 +48,14 @@ variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {𝕜' : Type w} [Nontri
 `TauCeti.CoordinateFunctor.kZeroMap` as a unital ring homomorphism, when `Φ` preserves rank one and
 its bundle operation commutes with tensor products up to isomorphism. -/
 noncomputable def kZeroRingHom : TopologicalKZero 𝕜 X →+* TopologicalKZero 𝕜' X :=
-  SplitK0.liftRingHom (SplitK0.lift.symm (Φ.kZeroMap X))
-    (by
-      rw [SplitK0.lift_symm_apply_obj, kZeroMap_of, SplitK0.one_def]
-      exact SplitK0.of_congr (Φ.mapAtlasTensorUnitIso X h₁))
-    fun A D ↦ by
-      simp only [SplitK0.lift_symm_apply_obj, kZeroMap_of, SplitK0.of_mul_of]
-      exact (hmul A D).elim SplitK0.of_congr
+  SplitK0.mapRingHomOfIso (Φ.atlasFunctor X) ⟨Φ.mapAtlasTensorUnitIso X h₁⟩ hmul
 
 /-- The additive homomorphism underlying `Φ.kZeroRingHom X h₁ hmul` is `Φ.kZeroMap X`. -/
 @[simp]
 theorem kZeroRingHom_toAddMonoidHom :
     (Φ.kZeroRingHom X h₁ hmul : TopologicalKZero 𝕜 X →+ TopologicalKZero 𝕜' X) = Φ.kZeroMap X :=
-  (SplitK0.liftRingHom_toAddMonoidHom _ _ _).trans (SplitK0.lift.apply_symm_apply _)
+  SplitK0.hom_ext fun A ↦
+    (SplitK0.mapRingHomOfIso_of (Φ.atlasFunctor X) _ _ A).trans (Φ.kZeroMap_of A).symm
 
 /-- The ring homomorphism `Φ.kZeroRingHom X h₁ hmul` is `Φ.kZeroMap X`. -/
 @[simp]
