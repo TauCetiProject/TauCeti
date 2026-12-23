@@ -146,12 +146,10 @@ theorem quadraticSeq_diagonal_one_two_of_two_le {φ : ℕ → ℝ} (hφ : φ 0 �
     (hk : 2 ≤ k) :
     quadraticSeq (diagonal ![1, 2]) ![1, 1] φ 0 1 k =
       ((diagonal ![1, 2])⁻¹ *ᵥ ![1, 1], (diagonal ![1, 2])⁻¹) := by
-  induction k, hk using Nat.le_induction with
-  | base => exact quadraticSeq_diagonal_one_two_two hφ
-  | succ k _ ih =>
-    rw [quadraticSeq_succ, ih, quadraticStep_eq_self_of_mulVec_eq_zero]
-    rw [inv_diagonal_of_ne_zero (by simp [Fin.forall_fin_two])]
-    ext i; fin_cases i <;> norm_num [mulVec_diagonal, vecHead, vecTail]
+  rw [quadraticSeq_eq_of_le_of_mulVec_eq_zero φ hk, quadraticSeq_diagonal_one_two_two hφ]
+  rw [quadraticSeq_diagonal_one_two_two hφ,
+    inv_diagonal_of_ne_zero (by simp [Fin.forall_fin_two])]
+  ext i; fin_cases i <;> norm_num [mulVec_diagonal, vecHead, vecTail]
 
 /-- **The parameter `-9` stalls the method on `diag(1, 2)`.** If `φ₀ = -9`, the matrix after the
 first step is the singular `[[1/3, 1/3], [1/3, 1/3]]`, which sends the gradient
@@ -160,13 +158,13 @@ theorem quadraticSeq_diagonal_one_two_of_eq_neg_nine {φ : ℕ → ℝ} (hφ : �
     (hk : 1 ≤ k) :
     quadraticSeq (diagonal ![1, 2]) ![1, 1] φ 0 1 k =
       (![2 / 3, 2 / 3], !![1 / 3, 1 / 3; 1 / 3, 1 / 3]) := by
-  induction k, hk using Nat.le_induction with
-  | base =>
+  have h1 : quadraticSeq (diagonal ![1, 2]) ![1, 1] φ 0 1 1 =
+      (![2 / 3, 2 / 3], !![1 / 3, 1 / 3; 1 / 3, 1 / 3]) := by
     rw [quadraticSeq_diagonal_one_two_one, hφ]
     norm_num
-  | succ k _ ih =>
-    rw [quadraticSeq_succ, ih, quadraticStep_eq_self_of_mulVec_eq_zero]
-    ext i; fin_cases i <;> norm_num [mulVec, dotProduct, Fin.sum_univ_two]
+  rw [quadraticSeq_eq_of_le_of_mulVec_eq_zero φ hk, h1]
+  rw [h1]
+  ext i; fin_cases i <;> norm_num [mulVec, dotProduct, Fin.sum_univ_two]
 
 /-- **Quadratic termination on `diag(1, 2)` holds exactly when `φ₀ ≠ -9`.** Some iterate of the
 method on the quadratic with `A = diag(1, 2)` and `b = (1, 1)` is the minimizer `A⁻¹ b` if and only
@@ -191,8 +189,7 @@ quadratic with `A = diag(1, 3)` and `b = (1, 0)` from `x₀ = 0` and `H₀ = 1` 
 with `H₁ = 1` and stays there: the first gradient `(-1, 0)` is an eigenvector of `A`. -/
 theorem quadraticSeq_diagonal_one_three {φ : ℕ → ℝ} {k : ℕ} (hk : 1 ≤ k) :
     quadraticSeq (diagonal ![1, 3]) ![1, 0] φ 0 1 k = (![1, 0], 1) := by
-  induction k, hk using Nat.le_induction with
-  | base =>
+  have h1 : quadraticSeq (diagonal ![1, 3]) ![1, 0] φ 0 1 1 = (![1, 0], 1) := by
     rw [quadraticSeq_succ, quadraticSeq_zero,
       quadraticStep_def _ _ _ _ (g := ![-1, 0]) (d := ![-1, 0]) (s := ![1, 0])
         (by ext i; fin_cases i <;> simp)
@@ -208,9 +205,9 @@ theorem quadraticSeq_diagonal_one_three {φ : ℕ → ℝ} {k : ℕ} (hk : 1 ≤
       norm_num [broydenInvUpdate_def, dfpInvUpdate_def, bfgsInvUpdate_def, bfgsUpdate_def,
         dfpUpdate_def, dotProduct, Fin.sum_univ_two, Matrix.mul_apply,
         Matrix.one_apply, vecMulVec_apply, vecMul, mulVec]
-  | succ k _ ih =>
-    rw [quadraticSeq_succ, ih, quadraticStep_eq_self_of_mulVec_eq_zero]
-    ext i; fin_cases i <;> norm_num [mulVec_diagonal, vecHead, vecTail]
+  rw [quadraticSeq_eq_of_le_of_mulVec_eq_zero φ hk, h1]
+  rw [h1]
+  ext i; fin_cases i <;> norm_num [mulVec_diagonal, vecHead, vecTail]
 
 /-- **Early termination on `diag(1, 3)`.** The first step on the quadratic with `A = diag(1, 3)`
 and `b = (1, 0)` reaches the minimizer: `x₁ = A⁻¹ b`, for any parameters. -/
