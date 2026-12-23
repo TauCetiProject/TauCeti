@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import TauCeti.RingTheory.AdicCompletion.Algebra
@@ -99,6 +100,8 @@ of it.
   `B⁺_max →+* B'⁺_max` of `σ` (the localization of `AMax.map`, fixing `1 / p`), its Frobenius, and
   its rationalized Fontaine homomorphism `θ : B⁺_max →+* A[1/p]`, which on `W(A♭)` is Fontaine's
   map followed by `A → A[1/p]`.
+* `TauCeti.Perfectoid.BMaxPlus.isLocalizedModule_toAlgHom`: `A_max → B⁺_max` is the localization
+  at the powers of `p`, as a linear map over any ring `R` with `Algebra R A_max`.
 
 ## Provenance
 
@@ -613,6 +616,15 @@ theorem isUnit_natCast (ε : S) : IsUnit (p : BMaxPlus p ε) := by
 theorem algebraMap_injective (ε : S) :
     Function.Injective (algebraMap (AMax p ε) (BMaxPlus p ε)) :=
   IsLocalization.injective _ (Submonoid.powers_le.mpr (AMax.natCast_mem_nonZeroDivisors p ε))
+
+/-- `B⁺_max` is the localization of `A_max` at the powers of `p`, as a module over any ring `R`
+with an algebra structure on `A_max` (`R` acts on the localization `B⁺_max` through `A_max`). -/
+theorem isLocalizedModule_toAlgHom (ε : S) (R : Type*) [CommSemiring R] [Algebra R (AMax p ε)] :
+    IsLocalizedModule (Submonoid.powers (p : R))
+      (IsScalarTower.toAlgHom R (AMax p ε) (BMaxPlus p ε)).toLinearMap := by
+  refine isLocalizedModule_iff_isLocalization.mpr ?_
+  rw [Algebra.algebraMapSubmonoid, Submonoid.map_powers, map_natCast]
+  infer_instance
 
 section Map
 

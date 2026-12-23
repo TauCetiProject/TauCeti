@@ -61,8 +61,6 @@ that the extended coordinates of `c.adicBasis` take their values in `S_B`, and t
 * `TauCeti.Perfectoid.Chart.adjoin_E_div_p_le_SB`, `TauCeti.Perfectoid.Chart.inv_natCast_mem_SB`,
   `TauCeti.Perfectoid.Chart.inv_frobenius_E_mem_SB`, `TauCeti.Perfectoid.Chart.frobenius_mem_SB`:
   `S[E/p] ⊆ S_B`, `1/p ∈ S_B`, `1/φ(E) ∈ S_B` and `φ(S_B) ⊆ S_B`.
-* `TauCeti.Perfectoid.Chart.uniformizer_ne_zero_of_associated`: `ϖ♭ ≠ 0` when `ξ` is regular
-  modulo `p` and `E` is associated to `ξ`.
 * `TauCeti.Perfectoid.Chart.eventually_exists_sub_sum_extendedCoord_eq_natCast_pow_mul`: expansion
   of `B⁺_max` in the extended coordinates, modulo `p ^ m A_max`.
 * `TauCeti.Perfectoid.Chart.eventually_exists_natCast_pow_mul_eq_add_z_mul`: `p ^ m y = w + z x`
@@ -366,22 +364,6 @@ theorem inv_frobenius_E_mem_SB :
   refine Subalgebra.inv_mem_lmulCentralizer c.S ?_
   rw [IsUnit.unit_spec]
   exact c.algebraMap_mem_SB ε (c.frobenius_mem_S c.E_mem_S)
-
-include hξ hE in
-/-- If `ξ` is regular modulo `p` and `E` is associated to `ξ`, then the uniformizer `ϖ♭` of the
-chart is nonzero: otherwise `E = p` and `ξ` would be zero modulo `p`. -/
-theorem uniformizer_ne_zero_of_associated : c.uniformizer ≠ 0 := by
-  intro h0
-  have hnp : ¬IsUnit (p : WittVector p (PreTilt A p)) := fun h ↦
-    (Fact.out : ¬IsUnit (p : A)) (by simpa using h.map (fontaineTheta A p))
-  obtain ⟨u, hu⟩ := hE
-  rw [c.E_def, c.z_def, h0, teichmuller_zero, zero_pow c.e_ne_zero, zero_mul, zero_add] at hu
-  refine hnp (Ideal.span_singleton_eq_top.mp (Ideal.eq_top_of_isUnit_mem _
-    (Ideal.Quotient.eq_zero_iff_mem.mp (hξ ?_)) isUnit_one))
-  dsimp only
-  rw [smul_zero, ← hu, Algebra.smul_def, map_one, mul_one, Ideal.Quotient.algebraMap_eq,
-    Ideal.Quotient.eq_zero_iff_mem]
-  exact Ideal.mul_mem_right _ _ (Ideal.subset_span rfl)
 
 variable [IsDomain (PreTilt A p)]
 

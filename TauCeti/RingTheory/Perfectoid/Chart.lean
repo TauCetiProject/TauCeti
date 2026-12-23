@@ -66,6 +66,8 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
 * `TauCeti.Perfectoid.Chart.isDistinguished_E`: `E` is distinguished.
 * `TauCeti.Perfectoid.Chart.uniformizer_ne_zero`, `TauCeti.Perfectoid.Chart.z_ne_zero`:
   when `(p : A) ≠ 0`, both `ϖ♭` and `z` are nonzero.
+* `TauCeti.Perfectoid.Chart.uniformizer_ne_zero_of_associated`: `ϖ♭ ≠ 0` when `ξ` is regular
+  modulo `p` and `E` is associated to `ξ`.
 * `TauCeti.Perfectoid.Chart.z_dvd_E_sub_p`, `TauCeti.Perfectoid.Chart.z_pow_mem_span_natCast_E`,
   `TauCeti.Perfectoid.Chart.z_pow_mem_span_E_p`,
   `TauCeti.Perfectoid.Chart.seriesMap_eq_const_add_z_mul`,
@@ -333,6 +335,23 @@ theorem uniformizer_ne_zero (hp : (p : A) ≠ 0) : c.uniformizer ≠ 0 := by
   have h := c.untilt_pow_mul_fontaineTheta_unitSeries
   rw [h0, PreTilt.untilt_zero, zero_pow c.e_ne_zero, zero_mul] at h
   exact hp (neg_eq_zero.mp h.symm)
+
+/-- If `ξ` is regular modulo `p` and `E` is associated to `ξ`, then the uniformizer `ϖ♭` of the
+chart is nonzero: otherwise `E = p` and `ξ` would be zero modulo `p`. -/
+theorem uniformizer_ne_zero_of_associated {ε : PreTilt A p}
+    (hξ : IsSMulRegular (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))})
+      (xi p ε)) (hE : Associated c.E (xi p ε)) : c.uniformizer ≠ 0 := by
+  intro h0
+  have hnp : ¬IsUnit (p : WittVector p (PreTilt A p)) := fun h ↦
+    (Fact.out : ¬IsUnit (p : A)) (by simpa using h.map (fontaineTheta A p))
+  obtain ⟨u, hu⟩ := hE
+  rw [c.E_def, c.z_def, h0, teichmuller_zero, zero_pow c.e_ne_zero, zero_mul, zero_add] at hu
+  refine hnp (Ideal.span_singleton_eq_top.mp (Ideal.eq_top_of_isUnit_mem _
+    (Ideal.Quotient.eq_zero_iff_mem.mp (hξ ?_)) isUnit_one))
+  dsimp only
+  rw [smul_zero, ← hu, Algebra.smul_def, map_one, mul_one, Ideal.Quotient.algebraMap_eq,
+    Ideal.Quotient.eq_zero_iff_mem]
+  exact Ideal.mul_mem_right _ _ (Ideal.subset_span rfl)
 
 /-- When `(p : A) ≠ 0`, the Teichmüller element `z = [ϖ♭]` of a chart is nonzero. -/
 theorem z_ne_zero (hp : (p : A) ≠ 0) : c.z ≠ 0 :=
