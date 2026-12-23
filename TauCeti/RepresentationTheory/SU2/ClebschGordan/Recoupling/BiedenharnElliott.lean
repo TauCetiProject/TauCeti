@@ -120,8 +120,22 @@ private theorem recouplingCoefficient_mul_recouplingCoefficient_mul_recouplingCo
           Real.sqrt ((x + 1) * (l₁ + 1))) *
         (sixJ j₁ j₁' x j₂' j₂ j₃ * sixJ l₃ l₃' x j₁' j₁ l₂ * sixJ l₃ l₃' x j₂' j₂ l₁) := by ring
     _ = _ := by
-      rw [neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_of_even j₁ j₂ j₃ l₁ l₂ l₃ j₁' j₂' l₃' x
-        t.2.1.even t.2.2.1.even t.2.2.2.even, hsqrt]
+      -- The triples of `{j₁ j₁' j; j₂' j₂ j₃}` fix the sign: with their sums written `k + k`, the
+      -- exponents differ by the even number `j₃ + l₁ + l₂`; `omega` sees only these witnesses.
+      obtain ⟨k₁, hk₁⟩ := t.2.1.even
+      obtain ⟨k₂, hk₂⟩ := t.2.2.1.even
+      obtain ⟨k₃, hk₃⟩ := t.2.2.2.even
+      have hE : (j₃ + j₂' + l₃' + l₂) / 2 + (j₁ + j₂ + l₁ + l₂) / 2 +
+          (j₁ + j₂ + j₃ + j₁' + j₂' + l₁ + l₂) / 2 + (l₃ + l₃' + x) / 2 =
+            (j₁ + j₂ + j₂' + j₁') / 2 + (j₁ + x + l₃' + l₂) / 2 + (j₂ + j₂' + l₃' + l₃) / 2 +
+              2 * ((j₃ + l₁ + l₂) / 2) := by
+        omega
+      have hsign : (-1 : ℝ) ^ ((j₁ + j₂ + j₂' + j₁') / 2) * (-1) ^ ((j₁ + x + l₃' + l₂) / 2) *
+          (-1) ^ ((j₂ + j₂' + l₃' + l₃) / 2) =
+            (-1) ^ ((j₃ + j₂' + l₃' + l₂) / 2 + (j₁ + j₂ + l₁ + l₂) / 2) *
+              (-1) ^ ((j₁ + j₂ + j₃ + j₁' + j₂' + l₁ + l₂) / 2) * (-1) ^ ((l₃ + l₃' + x) / 2) := by
+        simp only [← pow_add, hE, neg_one_pow_add_two_mul]
+      rw [hsign, hsqrt]
       ring
 
 /-- **The Biedenharn–Elliott identity** [Edmonds, (6.2.12)]; DLMF 34.5.16; [VK, §8.4.8]:

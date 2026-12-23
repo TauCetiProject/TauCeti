@@ -24,12 +24,7 @@ records that a power of `-1` moves to the front of a product, that multiplying b
 `(-1)^{n - 1}` combine to `-1` for `n ≠ 0`: `(-a)^n (-1)^{n - 1} = -a^n`. Two parity identities
 record the signs relating the Hodge star to the exterior derivative and the codifferential:
 `(-1)^{m (k + 2) + 1} (-1)^{(l + 1) k} = (-1)^{k + 1}` for `k + 1 + l = m`, and
-`(-1)^{k + 1} (-1)^{m (l + 2) + 1} (-1)^{k (l + 1)} = 1` for `k + (l + 1) = m`. A third
-records the sign of a term of the Biedenharn–Elliott identity for the 6-j symbol: if
-`j₁ + j₂ + j₃`, `j₂' + j₁' + j₃` and `j₂' + j₂ + x` are even, then
-`(-1)^{(j₁ + j₂ + j₂' + j₁')/2} (-1)^{(j₁ + x + l₃' + l₂)/2} (-1)^{(j₂ + j₂' + l₃' + l₃)/2}` is
-`(-1)^{(j₃ + j₂' + l₃' + l₂)/2 + (j₁ + j₂ + l₁ + l₂)/2}
-(-1)^{(j₁ + j₂ + j₃ + j₁' + j₂' + l₁ + l₂)/2} (-1)^{(l₃ + l₃' + x)/2}`.
+`(-1)^{k + 1} (-1)^{m (l + 2) + 1} (-1)^{k (l + 1)} = 1` for `k + (l + 1) = m`.
 
 Finally, it records that a nonzero even element keeps `2` nonzero: `Even.two_ne_zero_of_ne_zero`.
 Combined with `Even.intCast`, a hypothesis `(n : R) ≠ 0` on an even integer `n` yields
@@ -142,30 +137,6 @@ theorem neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_one {k l m : ℕ} (hkl : 
   refine Even.neg_one_pow ?_
   simp only [Nat.even_add, Nat.even_mul, Nat.even_add_one]
   tauto
-
-/-- If `j₁ + j₂ + j₃`, `j₂' + j₁' + j₃` and `j₂' + j₂ + x` are even, then
-`(-1)^{(j₁ + j₂ + j₂' + j₁')/2} (-1)^{(j₁ + x + l₃' + l₂)/2} (-1)^{(j₂ + j₂' + l₃' + l₃)/2}` is
-`(-1)^{(j₃ + j₂' + l₃' + l₂)/2 + (j₁ + j₂ + l₁ + l₂)/2}
-(-1)^{(j₁ + j₂ + j₃ + j₁' + j₂' + l₁ + l₂)/2} (-1)^{(l₃ + l₃' + x)/2}`; this is the sign of a
-term of the Biedenharn–Elliott identity for the 6-j symbol, in doubled spins. -/
-theorem neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_of_even
-    (j₁ j₂ j₃ l₁ l₂ l₃ j₁' j₂' l₃' x : ℕ) (h₁ : Even (j₁ + j₂ + j₃))
-    (h₂ : Even (j₂' + j₁' + j₃)) (h₃ : Even (j₂' + j₂ + x)) :
-    (-1 : α) ^ ((j₁ + j₂ + j₂' + j₁') / 2) * (-1) ^ ((j₁ + x + l₃' + l₂) / 2) *
-        (-1) ^ ((j₂ + j₂' + l₃' + l₃) / 2) =
-      (-1) ^ ((j₃ + j₂' + l₃' + l₂) / 2 + (j₁ + j₂ + l₁ + l₂) / 2) *
-        (-1) ^ ((j₁ + j₂ + j₃ + j₁' + j₂' + l₁ + l₂) / 2) * (-1) ^ ((l₃ + l₃' + x) / 2) := by
-  -- With the three sums written `k + k`, the exponents differ by the even number
-  -- `j₃ + l₁ + l₂`; `omega` sees only these three witnesses.
-  obtain ⟨k₁, hk₁⟩ := h₁
-  obtain ⟨k₂, hk₂⟩ := h₂
-  obtain ⟨k₃, hk₃⟩ := h₃
-  have hE : (j₃ + j₂' + l₃' + l₂) / 2 + (j₁ + j₂ + l₁ + l₂) / 2 +
-      (j₁ + j₂ + j₃ + j₁' + j₂' + l₁ + l₂) / 2 + (l₃ + l₃' + x) / 2 =
-        (j₁ + j₂ + j₂' + j₁') / 2 + (j₁ + x + l₃' + l₂) / 2 + (j₂ + j₂' + l₃' + l₃) / 2 +
-          2 * ((j₃ + l₁ + l₂) / 2) := by
-    omega
-  simp only [← pow_add, hE, neg_one_pow_add_two_mul]
 
 end NegOnePow
 
