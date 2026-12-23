@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.Algebra.Lie.Nilpotent
-public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Algebra.Lie.CartanCriterion
+import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.Algebra.Lie.BaseChange.Radical
 import TauCeti.Algebra.Lie.Derivation.BaseChange
 import TauCeti.Algebra.Lie.Derivation.JordanChevalley
 import TauCeti.Algebra.Lie.Derivation.Solvable
+import TauCeti.Algebra.Lie.Killing.AdNilpotent
+import TauCeti.LinearAlgebra.Submodule.EqOn
 import TauCeti.RepresentationTheory.Lie.AdNilpotent
 
 /-!
@@ -26,16 +28,12 @@ the same generalized eigenspaces, so `L` is the sum of the eigenspaces of `S`, n
 eigenvalue `0`. The Killing form of `L` vanishes: for eigenvectors `x` and `y` with eigenvalues `a`
 and `b`, the operator `ad x ∘ ad y` is an eigenvector of the derivation `[S, ·]` of `End L` with
 eigenvalue `a + b`, hence nilpotent if `a + b ≠ 0`, while for `a + b = 0` the bracket `[x, y]` is
-killed by `S`, hence zero, and `ad x` is a nilpotent operator commuting with `ad y`. By Cartan's
-criterion `L` is solvable. A derivation of a solvable Lie algebra takes values in the nilradical,
-and `S` is surjective, so `L` is nilpotent. The general case follows by base change.
+killed by `S`, hence zero, and the ad-nilpotent `x` is Killing-orthogonal to its centralizer. By
+Cartan's criterion `L` is solvable. A derivation of a solvable Lie algebra takes values in the
+nilradical, and `S` is surjective, so `L` is nilpotent. The general case follows by base change.
 
 ## Main results
 
-* `LieDerivation.lieRing_isNilpotent_of_injective_of_iSup_eigenspace_eq_top`: the case of a
-  diagonalizable derivation.
-* `LieDerivation.lieRing_isNilpotent_of_injective_of_iSup_maxGenEigenspace_eq_top`: the case of a
-  derivation whose generalized eigenspaces span.
 * `LieDerivation.lieRing_isNilpotent_of_injective`: Jacobson's theorem, that a finite-dimensional
   Lie algebra over a field of characteristic zero with an injective derivation is nilpotent.
 
@@ -59,7 +57,7 @@ variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [Fini
 
 /-- **A Lie algebra with an injective diagonalizable derivation is nilpotent**, in finite dimension
 over a field of characteristic zero. -/
-theorem lieRing_isNilpotent_of_injective_of_iSup_eigenspace_eq_top (D : LieDerivation K L L)
+private theorem lieRing_isNilpotent_of_injective_of_iSup_eigenspace_eq_top (D : LieDerivation K L L)
     (hinj : Function.Injective D) (hD : ⨆ c, eigenspace (D : Module.End K L) c = ⊤) :
     LieRing.IsNilpotent L := by
   set T : Module.End K L := (D : L →ₗ[K] L)
@@ -76,34 +74,23 @@ theorem lieRing_isNilpotent_of_injective_of_iSup_eigenspace_eq_top (D : LieDeriv
   -- the Killing form vanishes on pairs of eigenvectors
   have hκ {x y : L} {a b : K} (hx : D x = a • x) (hy : D y = b • y) :
       killingForm K L x y = 0 := by
-    rw [killingForm_apply_apply, ← Module.End.mul_eq_comp]
-    refine (LinearMap.isNilpotent_trace_of_isNilpotent ?_).eq_zero
     by_cases hab : a + b = 0
-    · -- `[x, y]` is killed by `D`, so `ad x` and `ad y` commute
+    · -- `[x, y]` is killed by `D`, so `x` and `y` commute
       have hxy : ⁅x, y⁆ = 0 := hinj <| by
         rw [map_zero, D.apply_lie_eq_add, hx, hy, lie_smul, smul_lie, ← add_smul, add_comm, hab,
           zero_smul]
-      have hcomm : Commute (LieAlgebra.ad K L x) (LieAlgebra.ad K L y) := by
-        rw [commute_iff_lie_eq, ← LieHom.map_lie, hxy, map_zero]
       by_cases ha : a = 0
       · have hx0 : x = 0 := hinj (by rw [hx, ha, zero_smul, map_zero])
         simp [hx0]
-      · exact hcomm.isNilpotent_mul_right (hnil ha (hbr hx))
-    · refine hnil hab ?_
+      · exact TauCeti.killingForm_eq_zero_of_isNilpotent_ad_of_lie_eq_zero (hnil ha (hbr hx)) hxy
+    · rw [killingForm_apply_apply, ← Module.End.mul_eq_comp]
+      refine (LinearMap.isNilpotent_trace_of_isNilpotent (hnil hab ?_)).eq_zero
       rw [add_smul, ← smul_mul_assoc, ← mul_smul_comm, ← hbr hx, ← hbr hy]
       noncomm_ring
-  have hκ0 : killingForm K L = 0 := by
-    ext x y
-    have hx : x ∈ ⨆ c, eigenspace T c := hD ▸ Submodule.mem_top
-    have hy : y ∈ ⨆ c, eigenspace T c := hD ▸ Submodule.mem_top
-    induction hx using Submodule.iSup_induction' with
-    | mem a x hx =>
-      induction hy using Submodule.iSup_induction' with
-      | mem b y hy => exact hκ (mem_eigenspace_iff.1 hx) (mem_eigenspace_iff.1 hy)
-      | zero => simp
-      | add _ _ _ _ h h' => simpa [h] using h'
-    | zero => simp
-    | add _ _ _ _ h h' => simpa [h] using h'
+  have hκ0 : killingForm K L = 0 :=
+    Submodule.hom_ext_of_iSup_eq_top hD fun a x hx ↦
+      Submodule.hom_ext_of_iSup_eq_top hD fun b y hy ↦
+        hκ (mem_eigenspace_iff.1 hx) (mem_eigenspace_iff.1 hy)
   have : IsSolvable L := isSolvable_of_killingForm_apply_lie_eq_zero (R := K) (by simp [hκ0])
   -- `D` is surjective with values in the nilradical
   refine (TauCeti.LieAlgebra.nilradical_eq_top_iff K L).1 (eq_top_iff.2 fun x _ ↦ ?_)
@@ -112,8 +99,8 @@ theorem lieRing_isNilpotent_of_injective_of_iSup_eigenspace_eq_top (D : LieDeriv
 
 /-- **A Lie algebra with an injective split derivation is nilpotent**: it suffices that the
 generalized eigenspaces of the derivation span. -/
-theorem lieRing_isNilpotent_of_injective_of_iSup_maxGenEigenspace_eq_top (D : LieDerivation K L L)
-    (hinj : Function.Injective D)
+private theorem lieRing_isNilpotent_of_injective_of_iSup_maxGenEigenspace_eq_top
+    (D : LieDerivation K L L) (hinj : Function.Injective D)
     (hD : ⨆ c, maxGenEigenspace (D : Module.End K L) c = ⊤) : LieRing.IsNilpotent L := by
   obtain ⟨N, S, hN, hS, hNnil, hSss, hNS⟩ :=
     D.exists_isNilpotent_isSemisimple_of_iSup_maxGenEigenspace_eq_top hD

@@ -46,10 +46,8 @@ theorem exists_filtration_of_forall_isNilpotent (𝔫 : LieSubalgebra R (End R V
     simp only [F, LieSubmodule.mem_toSubmodule, LieSubmodule.ucs_succ, LieSubmodule.mem_normalizer,
       hbr, Subtype.forall]
   have hFmono : Monotone F := monotone_nat_of_le_succ fun k ↦ by
-    intro v hv
-    refine hFs.2 fun x hx ↦ ?_
-    have h := ((⊥ : LieSubmodule R 𝔫 V).ucs k).lie_mem (x := ⟨x, hx⟩) hv
-    rwa [hbr] at h
+    simpa only [F, LieSubmodule.ucs_succ, LieSubmodule.toSubmodule_le_toSubmodule] using
+      LieSubmodule.le_normalizer _
   have : LieModule.IsNilpotent 𝔫 V :=
     (LieModule.isNilpotent_iff_forall' (R := R)).2 fun x ↦ by
       rw [LieSubalgebra.toEnd_eq, LieModule.toEnd_module_end, LieHom.id_apply]

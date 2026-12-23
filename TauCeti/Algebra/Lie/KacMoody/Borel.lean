@@ -87,13 +87,8 @@ theorem positiveSubalgebra_le_borelSubalgebra : positiveSubalgebra R ≤ borelSu
 
 /-- The Borel subalgebra is also the join in the lattice of Lie subalgebras. -/
 theorem borelSubalgebra_eq_sup :
-    borelSubalgebra R = cartanSubalgebra R ⊔ positiveSubalgebra R := by
-  refine le_antisymm ?_ (sup_le (cartanSubalgebra_le_borelSubalgebra R)
-    (positiveSubalgebra_le_borelSubalgebra R))
-  intro z hz
-  obtain ⟨h, hh, p, hp, rfl⟩ := (mem_borelSubalgebra_iff R).1 hz
-  exact add_mem (le_sup_left (a := cartanSubalgebra R) hh)
-    (le_sup_right (b := positiveSubalgebra R) hp)
+    borelSubalgebra R = cartanSubalgebra R ⊔ positiveSubalgebra R :=
+  LieSubalgebra.supOfLieMem_eq_sup _ _
 
 /-- The positive subalgebra is stable under the adjoint action of the Borel subalgebra. -/
 theorem lie_mem_positiveSubalgebra_of_mem_borelSubalgebra

@@ -133,9 +133,6 @@ theorem mem_iwasawaData_chamber {X : LeftInvariantDerivation I G} :
   -- `H₀`. The type of the positive roots depends on the subspace, so this cannot be a rewrite.
   (IwasawaData.mem_chamber _).trans <| exists_congr fun _ ↦ forall_congr' fun _ ↦ and_imp
 
-theorem mem_iwasawaData_A {g : G} :
-    g ∈ (θ.iwasawaData h𝔞 hH₀ 𝔫 h𝔫 hc).A ↔ ∃ X ∈ 𝔞, lieExp X = g := IwasawaData.mem_A _
-
 /-- The subgroup `N` of `θ.iwasawaData` is `exp 𝔫`. -/
 @[simp]
 theorem mem_iwasawaData_N {g : G} :
@@ -179,10 +176,6 @@ theorem positiveIwasawaData_𝔞 : (θ.positiveIwasawaData h𝔞 hH₀).𝔞 = �
 
 @[simp]
 theorem positiveIwasawaData_K : (θ.positiveIwasawaData h𝔞 hH₀).K = θ.fixedSubgroup := (rfl)
-
-theorem mem_positiveIwasawaData_A {g : G} :
-    g ∈ (θ.positiveIwasawaData h𝔞 hH₀).A ↔ ∃ X ∈ 𝔞, lieExp X = g :=
-  θ.mem_iwasawaData_A h𝔞 hH₀ _ _
 
 @[simp]
 theorem mem_positiveIwasawaData_N {g : G} :

@@ -15,7 +15,9 @@ complementary inside it. This transports the Borel decompositions used by both t
 and Kac–Moody triangular PBW constructions.
 
 The sum of a Lie subalgebra `𝔫` and an abelian subspace `𝔞` normalizing it is a Lie subalgebra,
-`LieSubalgebra.supOfLieMem`, whose brackets lie in `𝔫`.
+`LieSubalgebra.supOfLieMem`, whose brackets lie in `𝔫`. It is the smallest Lie subalgebra containing
+`𝔞` and `𝔫` (`LieSubalgebra.supOfLieMem_le_iff`), so it is the join `𝔞 ⊔ 𝔫` of Lie subalgebras when
+`𝔞` is one (`LieSubalgebra.supOfLieMem_eq_sup`).
 -/
 
 public section
@@ -63,6 +65,21 @@ theorem toSubmodule_supOfLieMem : (supOfLieMem 𝔞 𝔫 hab h).toSubmodule = �
 @[simp]
 theorem mem_supOfLieMem {x : L} : x ∈ supOfLieMem 𝔞 𝔫 hab h ↔ x ∈ 𝔞 ⊔ 𝔫.toSubmodule := by
   rw [← mem_toSubmodule, toSubmodule_supOfLieMem]
+
+/-- `𝔞 + 𝔫` is the smallest Lie subalgebra containing `𝔞` and `𝔫`. -/
+@[simp]
+theorem supOfLieMem_le_iff {C : LieSubalgebra R L} :
+    supOfLieMem 𝔞 𝔫 hab h ≤ C ↔ 𝔞 ≤ C.toSubmodule ∧ 𝔫 ≤ C := by
+  rw [← toSubmodule_le_toSubmodule, toSubmodule_supOfLieMem, sup_le_iff,
+    toSubmodule_le_toSubmodule]
+
+/-- For an abelian Lie subalgebra `A` normalizing `𝔫`, the sum `A + 𝔫` is the join `A ⊔ 𝔫` in the
+lattice of Lie subalgebras. -/
+theorem supOfLieMem_eq_sup (hab : ∀ x ∈ A.toSubmodule, ∀ y ∈ A.toSubmodule, ⁅x, y⁆ = 0)
+    (h : ∀ x ∈ A.toSubmodule, ∀ y ∈ 𝔫, ⁅x, y⁆ ∈ 𝔫) :
+    supOfLieMem A.toSubmodule 𝔫 hab h = A ⊔ 𝔫 :=
+  eq_of_forall_ge_iff fun C ↦ by
+    rw [supOfLieMem_le_iff, toSubmodule_le_toSubmodule, sup_le_iff]
 
 /-- `[𝔞 + 𝔫, 𝔞 + 𝔫] ⊆ 𝔫`. -/
 theorem lie_mem_of_mem_supOfLieMem {x y : L} (hx : x ∈ supOfLieMem 𝔞 𝔫 hab h)

@@ -553,12 +553,8 @@ theorem positiveNilradical_le_borelSubalgebra :
 /-- The Borel subalgebra is the join `H ⊔ n⁺` of the Cartan subalgebra and the positive nilradical
 in the lattice of Lie subalgebras: no closure is needed, the submodule sum `H + n⁺` being already
 a Lie subalgebra. -/
-theorem borelSubalgebra_eq_sup : borelSubalgebra H b = H ⊔ positiveNilradical H b := by
-  refine le_antisymm (fun x hx => ?_)
-    (sup_le (le_borelSubalgebra H b) (positiveNilradical_le_borelSubalgebra H b))
-  rw [← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule, Submodule.mem_sup] at hx
-  obtain ⟨u, hu, m, hm, rfl⟩ := hx
-  exact add_mem (le_sup_left (a := H) hu) (le_sup_right (a := H) hm)
+theorem borelSubalgebra_eq_sup : borelSubalgebra H b = H ⊔ positiveNilradical H b :=
+  LieSubalgebra.supOfLieMem_eq_sup _ _
 
 @[simp]
 theorem mem_borelSubalgebra (x : L) :

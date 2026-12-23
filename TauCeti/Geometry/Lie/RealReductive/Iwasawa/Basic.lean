@@ -143,9 +143,6 @@ theorem mem_N {g : G} : g ∈ D.N ↔ ∃ Y ∈ D.𝔫, lieExp Y = g := by
   rw [← SetLike.mem_coe, D.coe_N]
   rfl
 
-theorem lieExp_mem_N {Y : LeftInvariantDerivation I G} (hY : Y ∈ D.𝔫) : lieExp Y ∈ D.N :=
-  D.mem_N.2 ⟨Y, hY, rfl⟩
-
 /-- The exponential is injective on `𝔞`. -/
 theorem injOn_lieExp_𝔞 : Set.InjOn (lieExp (I := I) (G := G)) D.𝔞 :=
   D.cartan.injOn_lieExp_cartanP.mono D.isMaximalAbelianInP.le_cartanP

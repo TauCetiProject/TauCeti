@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Geometry.Lie.RealReductive.Basic
-import Mathlib.Topology.Separation.Connected
+import Mathlib.Topology.Connected.TotallyDisconnected
+import Mathlib.Topology.Separation.Hausdorff
 import TauCeti.Geometry.Lie.Exponential.LocalInverse
 import TauCeti.Geometry.Lie.Exponential.Smoothness
 import TauCeti.Geometry.Lie.Iwasawa.Logarithm
@@ -109,15 +110,10 @@ private theorem exists_log :
   have hc : Continuous c := hg.mul
     (contMDiff_lieExp.continuous.comp (continuous_subtypeVal.comp (huc.comp hg))).inv
   have hφc (t : ℝ) : φ (c t) = 1 := by simp only [c, map_mul, map_inv, hφg, mul_inv_cancel]
-  have hfin : (Set.range c).Finite := by
-    refine Set.Finite.subset (s := ((φ : G →* GL (Fin n) ℝ).ker : Set G)) hker ?_
-    rintro _ ⟨t, rfl⟩
-    exact MonoidHom.mem_ker.2 (hφc t)
-  have hsub : (Set.range c).Subsingleton := by
-    by_contra h
-    exact (isPreconnected_range hc).infinite_of_nontrivial (Set.not_subsingleton_iff.1 h) hfin
   have hc0 : c 0 = 1 := by simp [c, g, hu hY (hexp Y).symm]
-  have hc1 : c 1 = 1 := (hsub ⟨1, rfl⟩ ⟨0, rfl⟩).trans hc0
+  have hc1 : c 1 = 1 := .trans (isPreconnected_univ.constant_of_mapsTo
+    (T := ((φ : G →* GL (Fin n) ℝ).ker : Set G)) (Set.Finite.isDiscrete hker) hc.continuousOn
+    (fun t _ ↦ MonoidHom.mem_ker.2 (hφc t)) (Set.mem_univ 1) (Set.mem_univ 0)) hc0
   refine ⟨u (g 1), (u (g 1)).property, ?_⟩
   exact (mul_inv_eq_one.1 hc1).symm.trans (by simp [g])
 
@@ -154,15 +150,11 @@ theorem mem_expSubgroup {g : G} :
 /-- The subgroup `exp 𝔫` is closed. -/
 theorem isClosed_expSubgroup : IsClosed (θ.expSubgroup 𝔫 h𝔞 hab h𝔫 h0 : Set G) := by
   obtain ⟨u, huc, hu𝔫, hu, -⟩ := θ.exists_log 𝔫 h𝔞 hab h𝔫 h0
-  have h : (θ.expSubgroup 𝔫 h𝔞 hab h𝔫 h0 : Set G) = {g | lieExp (u g) = g} := by
-    ext g
-    rw [SetLike.mem_coe, mem_expSubgroup]
-    constructor
-    · rintro ⟨Y, hY, rfl⟩
-      rw [Set.mem_ofPred_eq, hu Y hY]
-    · exact fun hg ↦ ⟨u g, hu𝔫 g, hg⟩
-  rw [h]
-  exact isClosed_eq (contMDiff_lieExp.continuous.comp huc) continuous_id
+  -- `u` is a continuous left inverse of `exp` on `𝔫`
+  rw [coe_expSubgroup, ← Set.range_domRestrict]
+  exact Function.LeftInverse.isClosed_range (f := fun g ↦ (⟨u g, hu𝔫 g⟩ : 𝔫))
+    (fun Y ↦ Subtype.ext (hu Y Y.property)) (huc.subtype_mk hu𝔫)
+    (contMDiff_lieExp.continuous.comp continuous_subtypeVal)
 
 /-- The subgroup `exp 𝔫` is connected. -/
 theorem isConnected_expSubgroup : IsConnected (θ.expSubgroup 𝔫 h𝔞 hab h𝔫 h0 : Set G) := by

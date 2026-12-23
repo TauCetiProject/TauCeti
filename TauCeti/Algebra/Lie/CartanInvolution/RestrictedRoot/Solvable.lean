@@ -20,8 +20,7 @@ Let `𝔞` be an abelian subspace of a finite-dimensional Lie algebra `L` over a
 characteristic zero whose restricted root spaces span `L`, and let `𝔫` be a Lie subalgebra of `L`
 normalized by `𝔞` which meets the centralizer `𝔤_0` of `𝔞` trivially. Then
 
-* some `H ∈ 𝔞` acts injectively on `𝔫` (`Submodule.exists_mem_forall_lie_eq_zero_imp_eq_zero`),
-  and `𝔫` is a nilpotent Lie algebra
+* some `H ∈ 𝔞` acts injectively on `𝔫`, and `𝔫` is a nilpotent Lie algebra
   (`LieSubalgebra.lieRing_isNilpotent_of_disjoint_restrictedRootSpace_zero`);
 * `𝔞 + 𝔫` is a solvable Lie subalgebra
   (`LieSubalgebra.isSolvable_supOfLieMem_of_disjoint_restrictedRootSpace_zero`);
@@ -46,17 +45,6 @@ public section
 
 open LieAlgebra Module
 
-/-- Over an infinite field, if the restricted root spaces of `𝔞` span `L` and the subspace `𝔫` meets
-the centralizer of `𝔞` trivially, some element of `𝔞` acts injectively on `𝔫`. -/
-theorem Submodule.exists_mem_forall_lie_eq_zero_imp_eq_zero {K L : Type*} [Field K] [Infinite K]
-    [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] {𝔞 𝔫 : Submodule K L}
-    (hspan : ⨆ μ : Dual K 𝔞, 𝔞.restrictedRootSpace μ = ⊤)
-    (h0 : Disjoint (𝔞.restrictedRootSpace 0) 𝔫) : ∃ H ∈ 𝔞, ∀ y ∈ 𝔫, ⁅H, y⁆ = 0 → y = 0 := by
-  -- any element on which no restricted root vanishes will do
-  obtain ⟨H, hH⟩ := 𝔞.exists_forall_restrictedRoots_apply_ne_zero
-  refine ⟨H, H.property, fun y hy hHy ↦ Submodule.disjoint_def.1 h0 y ?_ hy⟩
-  rwa [← Submodule.ker_ad_eq_restrictedRootSpace_zero hspan hH, LinearMap.mem_ker, ad_apply]
-
 namespace LieSubalgebra
 
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
@@ -70,12 +58,14 @@ include hspan h h0 in
 endomorphism `f` of `𝔫`. -/
 private theorem exists_mem_injective_restrict_ad [Infinite K] :
     ∃ H ∈ 𝔞, ∃ f : 𝔫 →ₗ[K] 𝔫, Function.Injective f ∧ ∀ x : 𝔫, (f x : L) = ⁅H, (x : L)⁆ := by
-  obtain ⟨H, hH, hinj⟩ := Submodule.exists_mem_forall_lie_eq_zero_imp_eq_zero hspan h0
-  let f : 𝔫 →ₗ[K] 𝔫 := (ad K L H).restrict (p := 𝔫.toSubmodule) (q := 𝔫.toSubmodule) (h H hH)
-  have hf (x : 𝔫) : (f x : L) = ⁅H, (x : L)⁆ :=
-    (LinearMap.coe_restrict_apply (h H hH) x).trans (ad_apply K L H (x : L))
-  exact ⟨H, hH, f, (injective_iff_map_eq_zero f).2 fun x hx ↦
-    Subtype.ext (hinj x x.property (by rw [← hf, hx, ZeroMemClass.coe_zero])), hf⟩
+  -- any element on which no restricted root vanishes will do
+  obtain ⟨H, hH⟩ := 𝔞.exists_forall_restrictedRoots_apply_ne_zero
+  have hH𝔫 := h H H.property
+  refine ⟨H, H.property, (ad K L (H : L)).restrict (p := 𝔫.toSubmodule) (q := 𝔫.toSubmodule) hH𝔫,
+    (LinearMap.injective_restrict_iff hH𝔫).2 ?_, fun x ↦
+      (LinearMap.coe_restrict_apply hH𝔫 x).trans (ad_apply K L (H : L) (x : L))⟩
+  rw [Submodule.ker_ad_eq_restrictedRootSpace_zero hspan hH]
+  exact h0.symm
 
 variable [CharZero K]
 
@@ -129,20 +119,3 @@ theorem isNilpotent_toEnd_of_disjoint_restrictedRootSpace_zero
   rwa [LieSubalgebra.toEnd_eq, coe_bracket, hyx] at hnil
 
 end LieSubalgebra
-
-namespace LieEquiv.IsMaximalAbelianInP
-
-variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] {θ : L ≃ₗ⁅R⁆ L}
-  {𝔞 𝔫 : Submodule R L}
-
-/-- **A complement of `𝔨 + 𝔞` has no zero weight.** If `𝔞` is maximal abelian in `𝔭`, a
-subspace meeting `𝔨 + 𝔞` trivially meets the centralizer `𝔤_0` of `𝔞` trivially. -/
-theorem disjoint_restrictedRootSpace_zero_of_disjoint (h𝔞 : θ.IsMaximalAbelianInP 𝔞)
-    (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ)
-    (h : Disjoint (θ.toLieHom.fixedSubalgebra.toSubmodule ⊔ 𝔞) 𝔫) :
-    Disjoint (𝔞.restrictedRootSpace 0) 𝔫 :=
-  -- `𝔤_0 = 𝔪 + 𝔞 ⊆ 𝔨 + 𝔞`
-  h.mono_left <| (h𝔞.restrictedRootSpace_zero_eq_sup h2 hθ).trans_le <|
-    sup_le_sup_right inf_le_right _
-
-end LieEquiv.IsMaximalAbelianInP

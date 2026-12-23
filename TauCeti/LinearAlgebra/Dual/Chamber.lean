@@ -8,8 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Order.Bounds.Lattice
 import Mathlib.Data.Set.Finite.Lattice
+import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -77,10 +77,8 @@ theorem exists_eq_setOf_pos_iff {Φ P : Set (Dual K V)} (hΦ : Φ.Finite) (h0 : 
     -- every `μ ∈ P` is positive somewhere on the chamber; add up such points
     have hex : ∀ μ ∈ P, ∃ X : V, (∀ ν ∈ P, 0 ≤ ν X) ∧ 0 < μ X := fun μ hμ ↦ by
       by_contra! h
-      refine h0 μ (hP hμ) (LinearMap.ext fun X ↦ ?_)
-      have hle : Submodule.span K {X : V | ∀ ν ∈ P, 0 ≤ ν X} ≤ LinearMap.ker μ :=
-        Submodule.span_le.2 fun X hX ↦ le_antisymm (h X hX) (hX μ hμ)
-      exact LinearMap.mem_ker.1 (hle (hspan ▸ Submodule.mem_top))
+      exact h0 μ (hP hμ) <| (Submodule.linearMap_eq_zero_iff_of_span_eq_top μ hspan).2 fun X ↦
+        le_antisymm (h X X.property) (X.property μ hμ)
     choose! X hX hpos using hex
     have hPfin : P.Finite := hΦ.subset hP
     have hH₀ : ∀ μ ∈ P, 0 < μ (∑ ν ∈ hPfin.toFinset, X ν) := fun μ hμ ↦ by
