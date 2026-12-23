@@ -14,7 +14,6 @@ import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Reciprocity
 import TauCeti.NumberTheory.NumberField.Kummer.Ramification
-import TauCeti.NumberTheory.NumberField.SplittingField
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Product
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
@@ -27,9 +26,9 @@ its power residue symbols are the values of a ray class character outside the pr
 `n a`. The modulus is obtained from the conductor of the radical extension by including those
 primes. The character is the Kummer character of the radical composed with ray class reciprocity.
 
-`exists_rayClassCharacter_powerResidueSymbolIdeal` supplies such a character. The product and
-power laws identify characters with numerators that are related multiplicatively after inducing
-them to a common modulus.
+`RingHom.exists_rayClassCharacter_powerResidueSymbolIdeal` supplies such a character. The
+product and power laws identify characters with numerators that are related multiplicatively
+after inducing them to a common modulus.
 
 ## References
 
@@ -64,21 +63,23 @@ theorem RayClassCharacter.coe_idealClass_eq_powerResidueSymbolIdeal_of_prime
     (I : integralIdealsPrimeTo 𝔪) :
     (χ (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
       (Ideal.Quotient.mk _ a)) := by
-  obtain ⟨I, hI⟩ := I
-  refine Ideal.IsPrimeTo.induction_on (motive := fun I ↦
-    ∀ hI : I ∈ integralIdealsPrimeTo 𝔪, (χ (idealClass 𝔪 ⟨I, hI⟩) : ℂ) =
-      ι (powerResidueSymbolIdeal I n (Ideal.Quotient.mk I a)))
-    (NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mp hI) (fun hI ↦ ?_)
-    (fun v I hv hIS ih hvI ↦ ?_) hI
-  · have h1 : (⟨⊤, hI⟩ : integralIdealsPrimeTo 𝔪) = 1 := Subtype.ext Ideal.one_eq_top.symm
-    simp [h1]
-  · have hI := NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mpr hIS
-    let P : integralIdealsPrimeTo 𝔪 := ⟨v.asIdeal,
-      NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mpr
-        (Ideal.isPrimeTo_asIdeal_iff.mpr hv)⟩
-    have hmul : (⟨v.asIdeal * I, hvI⟩ : integralIdealsPrimeTo 𝔪) = P * ⟨I, hI⟩ := rfl
-    rw [hmul, map_mul, map_mul, Units.val_mul, hprime v hv P.property, ih hI,
-      powerResidueSymbolIdeal_mul_right v.ne_bot (Ideal.isPrimeTo_iff.mp hIS).1, map_mul]
+  let symbol : integralIdealsPrimeTo 𝔪 →* ℂ :=
+    { toFun := fun J ↦ ι (powerResidueSymbolIdeal (J : Ideal (𝓞 K)) n (Ideal.Quotient.mk _ a))
+      map_one' := by
+        rw [Submonoid.coe_one, Ideal.one_eq_top, powerResidueSymbolIdeal_top, map_one]
+      map_mul' := fun J J' ↦ by
+        rw [Submonoid.coe_mul, powerResidueSymbolIdeal_mul_right
+          (NumberFieldArithmetic.mem_integralIdealsAway_iff.mp J.property).1
+          (NumberFieldArithmetic.mem_integralIdealsAway_iff.mp J'.property).1, map_mul] }
+  have heq : (Units.coeHom ℂ).comp χ.onIdeals = symbol := by
+    apply NumberFieldArithmetic.integralIdealsAway_hom_ext
+    intro v hv
+    simp only [MonoidHom.comp_apply, Units.coeHom_apply, onIdeals_apply, symbol,
+      MonoidHom.coe_mk, OneHom.coe_mk]
+    exact hprime v (Ideal.isPrimeTo_asIdeal_iff.mp
+      (NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mp hv)) hv
+  simpa only [MonoidHom.comp_apply, Units.coeHom_apply, onIdeals_apply, symbol,
+    MonoidHom.coe_mk, OneHom.coe_mk] using DFunLike.congr_fun heq I
 
 end Character
 
@@ -87,10 +88,10 @@ section Reciprocity
 variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
   {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity (𝓞 K) n]
 
-/-- The Kummer character of an integral radical, composed with ray class reciprocity, agrees
-with the fixed-numerator power residue symbol on integral ideals prime to the modulus, when
-all primes dividing the exponent or radicand are in its support. -/
-theorem exists_rayClassCharacter_of_pow_eq [IsAbelianGalois K L]
+/-- For an integral radical, an admissible modulus whose support contains all primes dividing
+the exponent or radicand admits a ray class character agreeing with the fixed-numerator power
+residue symbol on every integral ideal prime to the modulus. -/
+theorem _root_.RingHom.exists_rayClassCharacter_of_pow_eq [IsAbelianGalois K L]
     (ι : 𝓞 K →+* ℂ) {a : 𝓞 K} (ha : a ≠ 0) {β : 𝓞 L}
     (hβ : β ^ n = algebraMap (𝓞 K) (𝓞 L) a) {𝔪 : Modulus K}
     (hm : IsAdmissibleModulus K L 𝔪)
@@ -147,7 +148,7 @@ open Polynomial in
 residue symbols with numerator `a` are the values of a ray class character. Its modulus has
 finite support exactly the primes dividing `n a`, and its infinite part is empty when `n > 2`.
 Every nonzero integral ideal prime to `n a` is therefore in the domain of the displayed formula. -/
-theorem exists_rayClassCharacter_powerResidueSymbolIdeal (ι : 𝓞 K →+* ℂ)
+theorem _root_.RingHom.exists_rayClassCharacter_powerResidueSymbolIdeal (ι : 𝓞 K →+* ℂ)
     {a : 𝓞 K} (ha : a ≠ 0) :
     ∃ (𝔪 : Modulus K) (χ : RayClassCharacter 𝔪),
       (∀ v : HeightOneSpectrum (𝓞 K),
@@ -191,7 +192,7 @@ theorem exists_rayClassCharacter_powerResidueSymbolIdeal (ι : 𝓞 K →+* ℂ)
     by_contra hn
     exact (notMem_support_abelianConductor_iff.mpr
       (TauCeti.NumberField.isUnramifiedIn_of_pow_eq hgen hβ hn)) hv
-  obtain ⟨χ, hχ⟩ := exists_rayClassCharacter_of_pow_eq ι ha hβ
+  obtain ⟨χ, hχ⟩ := ι.exists_rayClassCharacter_of_pow_eq ha hβ
     ((isAdmissibleModulus_abelianConductor K M).of_dvd (Modulus.dvd_mul_right 𝔣 𝔯))
     (fun v ↦ (hs v).mpr)
   refine ⟨𝔪, χ, hs, fun hn ↦ ?_, hχ⟩
@@ -212,15 +213,14 @@ of their numerators. Characters originally at different moduli can be induced to
 multiple using `RayClassCharacter.induced`. -/
 theorem RayClassCharacter.coe_mul_idealClass_eq_powerResidueSymbolIdeal
     {𝔪 : Modulus K} (χ ψ : RayClassCharacter 𝔪) (ι : 𝓞 K →+* ℂ) {a b : 𝓞 K}
-    (hχ : ∀ I : integralIdealsPrimeTo 𝔪,
-      (χ (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
-        (Ideal.Quotient.mk _ a)))
-    (hψ : ∀ I : integralIdealsPrimeTo 𝔪,
-      (ψ (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
-        (Ideal.Quotient.mk _ b))) (I : integralIdealsPrimeTo 𝔪) :
+    (I : integralIdealsPrimeTo 𝔪)
+    (hχ : (χ (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
+      (Ideal.Quotient.mk _ a)))
+    (hψ : (ψ (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
+      (Ideal.Quotient.mk _ b))) :
     ((χ * ψ) (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
       (Ideal.Quotient.mk _ (a * b))) := by
-  rw [mul_apply, Units.val_mul, hχ I, hψ I, map_mul, map_mul, map_mul]
+  rw [mul_apply, Units.val_mul, hχ, hψ, map_mul, map_mul, map_mul]
 
 /-- Multiplying the numerator by an `n`-th power leaves its ray class character unchanged on a
 common modulus. -/

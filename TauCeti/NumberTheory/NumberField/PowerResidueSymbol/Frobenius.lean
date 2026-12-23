@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Frobenius
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Basic
 import TauCeti.FieldTheory.Kummer.Degree
-import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.RingTheory.Frobenius.PowerResidue
 
 /-!
 # Frobenius action on radicals
@@ -72,16 +72,14 @@ theorem apply_eq_powerResidueSymbol_mul {P : Ideal (𝓞 K)} [P.IsMaximal]
     rw [map_pow, h, zero_pow (NeZero.ne n), eq_comm, Ideal.Quotient.eq_zero_iff_mem] at h'
     exact ha ((Ideal.mem_of_liesOver Q P _).mpr h')
   -- Reduce the Frobenius action modulo Q and cancel the nonzero reduction of β.
-  have hfrob := hσ.mk_apply β
-  rw [MulSemiringAction.toAlgHom_apply, huInt, map_mul,
+  have hdvd : n ∣ Nat.card (𝓞 K ⧸ Q.under (𝓞 K)) - 1 := by
+    rw [← (Ideal.LiesOver.over (P := Q) (p := P)), ← Submodule.cardQuot_apply,
+      ← Ideal.absNorm_apply]
+    exact NumberField.dvd_absNorm_sub_one hP
+  have hfrob := Ideal.Quotient.eq.mpr (hσ.sub_pow_mul_mem hdvd hβ)
+  rw [MulSemiringAction.toAlgHom_apply, huInt, map_mul, map_mul, map_pow,
     ← (Ideal.LiesOver.over (P := Q) (p := P)), ← Submodule.cardQuot_apply,
     ← Ideal.absNorm_apply] at hfrob
-  have hqpos : 0 < absNorm P :=
-    pos_iff_ne_zero.mpr (absNorm_eq_zero_iff.not.mpr (Ideal.IsMaximal.ne_bot_of_isIntegral_int P))
-  have hpow : n * ((absNorm P - 1) / n) + 1 = absNorm P := by
-    rw [Nat.mul_div_cancel' (NumberField.dvd_absNorm_sub_one hP)]
-    omega
-  rw [← hpow, pow_add, pow_mul, ← map_pow, hβ, pow_one] at hfrob
   have hquot := mul_right_cancel₀ hβQ hfrob
   have heq : powerResidueSymbol P n (Ideal.Quotient.mk P a) = (u : 𝓞 K) := by
     apply (powerResidueSymbol_eq_iff hP huPow).2
