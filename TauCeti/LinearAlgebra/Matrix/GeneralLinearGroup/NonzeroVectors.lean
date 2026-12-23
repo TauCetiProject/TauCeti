@@ -48,6 +48,7 @@ two-dimensional worked case, `GL₂(𝔽₂) ≅ S₃`, is in
 
 * `TauCeti.nonZeroSubMulEquivFinThree`: a numbering of the three nonzero vectors in dimension two
   over a semiring with two elements.
+* `TauCeti.rowFixer`: the invertible matrices whose row `k₀` is that of the identity.
 
 ## Main results
 
@@ -64,6 +65,9 @@ two-dimensional worked case, `GL₂(𝔽₂) ≅ S₃`, is in
   in `GL n D` of a nonzero vector has index `Nat.card D ^ Fintype.card n - 1` (counting the
   nonzero vectors when `D` is finite, and equal to `0` when `D` is infinite since `Subgroup.index`
   returns `0` for an infinite quotient).
+* `TauCeti.mem_rowFixer_iff`, `TauCeti.index_rowFixer`: membership in `TauCeti.rowFixer k₀`
+  reads row `k₀`; over a field `K` it has index `Nat.card K ^ Fintype.card n - 1`, as the
+  stabilizer of `e_{k₀}` under the inverse transpose.
 
 ## Provenance
 
@@ -72,7 +76,9 @@ adapted from `New.index_stabilizer_GL_vector` in
 `grh/src/Lib/General/LinearAlgebra/TensorChains.lean`
 (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/LinearAlgebra/TensorChains.lean)
 of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from finite fields to
-arbitrary division rings.
+arbitrary division rings. `TauCeti.rowFixer` and `TauCeti.index_rowFixer` follow
+`New.Data.reducedRowStabilizer` and its index in `New.Data.relIndex_latticeStabilizer`, in
+`grh/src/New/Spanning/Unfolding/FillingAdmissible.lean` of the same formalization.
 -/
 
 public section
@@ -188,5 +194,37 @@ theorem exists_specialLinearGroup_smul_eq_of_ne_zero (hn : Fintype.card n ≠ 1)
     simpa only [Units.smul_def, Matrix.smul_eq_mulVec] using hg₂
 
 end Field
+
+section RowFixer
+
+variable {F : Type*} [CommRing F]
+
+/-- The invertible matrices whose row `k₀` is that of the identity, that is the `g` with
+`e_{k₀}ᵀ g = e_{k₀}ᵀ`: those whose inverse transpose fixes the basis vector `e_{k₀}`. -/
+def rowFixer (k₀ : n) : Subgroup (GL n F) :=
+  (MulAction.stabilizer (GL n F) (Pi.single k₀ 1 : n → F)).comap
+    ((GeneralLinearGroup.transposeMulEquiv n (R := F)).trans
+      (MulEquiv.inv' (GL n F)).symm).toMonoidHom
+
+/-- `g` lies in `rowFixer k₀` exactly when row `k₀` of `g` is that of the identity. -/
+theorem mem_rowFixer_iff {k₀ : n} {g : GL n F} :
+    g ∈ rowFixer k₀ ↔ ∀ j, (g : Matrix n n F) k₀ j = (1 : Matrix n n F) k₀ j := by
+  change ((GeneralLinearGroup.transposeMulEquiv n g).unop)⁻¹ • (Pi.single k₀ 1 : n → F) =
+    Pi.single k₀ 1 ↔ _
+  -- `(gᵀ)⁻¹ e = e` iff `gᵀ e = e` iff row `k₀` of `g` is `e_{k₀}ᵀ`.
+  rw [inv_smul_eq_iff, eq_comm, funext_iff]
+  refine forall_congr' fun j ↦ ?_
+  rcases eq_or_ne k₀ j with rfl | hj
+  · simp [Units.smul_def, mulVec, dotProduct, Pi.single_apply, eq_comm]
+  · simp [Units.smul_def, mulVec, dotProduct, Pi.single_apply, one_apply_ne hj, hj.symm]
+
+/-- Over a field `K`, the invertible matrices whose row `k₀` is that of the identity have index
+`Nat.card K ^ Fintype.card n - 1` in `GL n K`. -/
+theorem index_rowFixer {K : Type*} [Field K] (k₀ : n) :
+    (rowFixer (F := K) k₀).index = Nat.card K ^ Fintype.card n - 1 := by
+  rw [rowFixer, Subgroup.index_comap_of_surjective _ (MulEquiv.surjective _),
+    index_stabilizer_vector_eq_card_pow_sub_one (Pi.single_ne_zero_iff.mpr one_ne_zero)]
+
+end RowFixer
 
 end TauCeti
