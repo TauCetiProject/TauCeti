@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
-public import Mathlib.RingTheory.Bialgebra.TensorProduct
-public import Mathlib.RingTheory.TensorProduct.Finite
+public import TauCeti.Algebra.Bialgebra.BaseChange
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Functoriality
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.BaseChange.Algebra
 
@@ -33,6 +32,9 @@ transport Cartier duality for finite locally free commutative group schemes over
 * `TauCeti.ConvolutionDual.baseChangeBialgEquiv_tmul_apply_tmul`: the equivalence's value on pure
   tensors.
 * `TauCeti.ConvolutionDual.baseChangeBialgEquiv_naturality`: compatibility with finite-dual maps.
+* `baseChangeBialgEquiv_tower`: extending the dual in stages agrees with
+  direct extension after identifying the two tensor products.
+* `baseChangeBialgEquiv_comp_evalBialgEquiv`: scalar extension commutes with evaluation.
 
 ## References
 
@@ -50,6 +52,18 @@ universe u v w x
 
 variable {k : Type u} {K : Type v} {H : Type w}
 variable [CommSemiring k] [CommSemiring K] [Algebra k K]
+
+/-- A pairing of scalar extensions is determined by its values on tensors with scalar factor one.
+The algebra and coalgebra structures need not be compatible. -/
+theorem baseChange_ext [Semiring H] [Algebra k H] [Coalgebra k H]
+    {A : Type x} [Semiring A] [Algebra k A] [CoalgebraStruct k A]
+    [Module.Finite K (K ⊗[k] H)] [Module.Projective K (K ⊗[k] H)]
+    {p q : K ⊗[k] A →ₐc[K] ConvolutionDual K (K ⊗[k] H)}
+    (h : ∀ (x : A) (y : H), (p (1 ⊗ₜ[k] x)).ofConv (1 ⊗ₜ[k] y) =
+      (q (1 ⊗ₜ[k] x)).ofConv (1 ⊗ₜ[k] y)) : p = q := by
+  apply BialgHom.coe_linearMap_injective
+  exact LinearMap.ext_one_tmul fun x ↦ WithConv.ext (LinearMap.ext_one_tmul (h x))
+
 variable [Semiring H] [Bialgebra k H]
 
 variable [Module.Finite k H] [Module.Projective k H]
@@ -164,5 +178,36 @@ theorem baseChangeBialgEquiv_naturality {H' : Type x} [Semiring H'] [Bialgebra k
       apply WithConv.ext
       refine TensorProduct.AlgebraTensorModule.ext fun b x => ?_
       simp
+
+open TauCeti.Bialgebra.TensorProduct
+
+variable (k K H)
+
+/-- Extending the finite dual in stages gives the direct comparison after inserting
+the intermediate unit in the functional and its argument. -/
+theorem baseChangeBialgEquiv_tower (L : Type*) [CommSemiring L]
+    [Algebra k L] [Algebra L K] [IsScalarTower k L K] :
+    (((map K (baseChangeTowerBialgEquiv k L H K).symm.toBialgHom).comp
+      (baseChangeBialgEquiv L K (L ⊗[k] H)).toBialgHom).comp
+        (Bialgebra.TensorProduct.map (BialgHom.id K K)
+          (baseChangeBialgEquiv k L H).toBialgHom)).comp
+          (baseChangeTowerBialgEquiv k L (ConvolutionDual k H) K).symm.toBialgHom =
+      (baseChangeBialgEquiv k K H).toBialgHom := by
+  refine baseChange_ext fun φ x ↦ ?_
+  simp only [BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, map_apply_apply,
+    baseChangeTowerBialgEquiv_symm_tmul, Bialgebra.TensorProduct.map_tmul,
+    BialgHom.id_apply, baseChangeBialgEquiv_tmul_apply_tmul, one_mul,
+    IsScalarTower.algebraMap_apply k L K]
+
+/-- Extending double dual evaluation agrees with evaluating on extended functionals. -/
+theorem baseChangeBialgEquiv_comp_evalBialgEquiv :
+    (baseChangeBialgEquiv k K (ConvolutionDual k H)).toBialgHom.comp
+        (Bialgebra.TensorProduct.map (BialgHom.id K K) (evalBialgEquiv k H).toBialgHom) =
+      (map K (baseChangeBialgEquiv k K H).toBialgHom).comp
+        (evalBialgEquiv K (K ⊗[k] H)).toBialgHom := by
+  refine baseChange_ext fun x φ ↦ ?_
+  simp only [BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, map_apply_apply,
+    Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply, baseChangeBialgEquiv_tmul_apply_tmul,
+    evalBialgEquiv_apply_apply]
 
 end TauCeti.ConvolutionDual

@@ -390,6 +390,12 @@ theorem pullback_map_mapComp_inv_app_left_comp {X S S' S'' : C}
     · simp [Category.assoc]
     · apply Limits.pullback.hom_ext <;> simp [Category.assoc]
 
+/-- The underlying morphism of the identity pullback comparison is the first projection. -/
+@[simp]
+theorem pullbackId_hom_app_left {X : C} (A : Over X) :
+    (Over.pullbackId.hom.app A).left = pullback.fst A.hom (𝟙 X) := by
+  simp [Over.pullbackId, Over.mapId]
+
 /-- Base change along `f : X ⟶ Y` of the identification `pullbackId` of base change along the
 identity is the composition isomorphism `pullbackComp f (𝟙 Y)`, up to the equality
 `f ≫ 𝟙 Y = f`. -/

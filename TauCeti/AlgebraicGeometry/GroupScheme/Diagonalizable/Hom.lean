@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable
-import Mathlib.AlgebraicGeometry.Gluing
+import Mathlib.AlgebraicGeometry.Sites.BigZariski
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike.Coefficient
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
-import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Sites.Hypercover.Zero.IsMonHom
 
 /-!
 # Homomorphisms between diagonalizable group schemes
@@ -195,8 +195,8 @@ theorem diagonalizableMap_surjective [PreconnectedSpace S] :
     · exact ⟨0, fun s ↦ hS.elim s⟩
     · exact ⟨φ s₀, fun s ↦ hloc.apply_eq_of_preconnectedSpace s s₀⟩
   have := ht
-  exact ⟨φ₀, (Scheme.OpenCover.grp_hom_ext (Scheme.Cover.mkOfCovers (P := @IsOpenImmersion) S T t
-    fun s ↦ ⟨s, hs s⟩) fun s ↦ hφ₀ s ▸ hφ s).symm⟩
+  let 𝒰 := Scheme.Cover.mkOfCovers (P := @IsOpenImmersion) S T t fun s ↦ ⟨s, hs s⟩
+  exact ⟨φ₀, (𝒰.grp_hom_ext fun s ↦ hφ₀ s ▸ hφ s).symm⟩
 
 variable (S) in
 /-- **Homomorphisms of diagonalizable groups over a connected base** (SGA 3, Exp. VIII, 1.6):

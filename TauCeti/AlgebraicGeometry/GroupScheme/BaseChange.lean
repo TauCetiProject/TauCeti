@@ -18,8 +18,6 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
-import TauCeti.AlgebraicGeometry.Cover.Open
-
 /-!
 # Points of the base change of a group scheme
 
@@ -32,6 +30,8 @@ of group schemes preserves finite limits, and affineness, flatness, local finite
 local finiteness of type and smoothness over the base, and base change of a homomorphism preserves
 being an open immersion. Homomorphisms of group schemes over `S` that agree after base change to
 the members of an open cover of `S` are equal.
+For the open-cover criterion, see `CategoryTheory.Precoverage.ZeroHypercover.grp_hom_ext` in
+`TauCeti.CategoryTheory.Sites.Hypercover.Zero.IsMonHom`.
 
 ## Main declarations
 
@@ -56,8 +56,6 @@ the members of an open cover of `S` are equal.
   smoothness.
 * `TauCeti.GroupScheme.isOpenImmersion_pullback_mapGrp_map`: the base change of a homomorphism
   of group schemes that is an open immersion is an open immersion.
-* `AlgebraicGeometry.Scheme.OpenCover.grp_hom_ext`: homomorphisms of group schemes are determined
-  by their base changes to the members of an open cover of the base.
 
 The naturality lemma in the test scheme is adapted from Axel Delaval, Jie Xu, and Shitan Xu's
 Jacobian library, release `baef7723da528551b7d2f93bd9a9a53303b04dbc`,
@@ -78,7 +76,7 @@ namespace TauCeti.GroupScheme
 
 open _root_.AlgebraicGeometry
 
-universe u v
+universe u
 
 variable {X Y : Scheme.{u}}
 
@@ -251,20 +249,3 @@ instance smooth_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X)) [Smoo
   inferInstanceAs (Smooth (Limits.pullback.snd G.X.hom s))
 
 end TauCeti.GroupScheme
-
-namespace AlgebraicGeometry.Scheme.OpenCover
-
-/-- Homomorphisms of group schemes over `S` that agree after base change to the members of an open
-cover `𝒰` of `S` are equal. -/
-theorem grp_hom_ext {S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) {G H : Grp (Over S)} {a b : G ⟶ H}
-    (h : ∀ i, (Over.pullback (𝒰.f i)).mapGrp.map a = (Over.pullback (𝒰.f i)).mapGrp.map b) :
-    a = b := by
-  apply Grp.hom_ext
-  refine 𝒰.hom_ext_of_counit fun i ↦ ?_
-  have ha := (Over.mapPullbackAdj (𝒰.f i)).counit.naturality a.hom.hom
-  have hb := (Over.mapPullbackAdj (𝒰.f i)).counit.naturality b.hom.hom
-  rw [Functor.id_map] at ha hb
-  rw [← ha, ← hb]
-  exact congr((Over.map (𝒰.f i)).map $(h i).hom.hom ≫ _)
-
-end AlgebraicGeometry.Scheme.OpenCover
