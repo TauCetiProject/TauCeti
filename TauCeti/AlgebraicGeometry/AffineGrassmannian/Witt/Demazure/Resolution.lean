@@ -153,6 +153,15 @@ noncomputable def wittDemazureResolutionToSchubert :
     rw [wittDemazureResolutionToLattice_app_apply]
     exact lattice_mem_schubertWittLatticeSubfunctor x
 
+variable (p n μ) in
+/-- The map `D_μ → Gr_{≤μ}` followed by the inclusion of `Gr_{≤μ}` is the natural map from `D_μ` to
+the functor of Witt vector lattices. -/
+@[reassoc (attr := simp)]
+theorem wittDemazureResolutionToSchubert_ι :
+    wittDemazureResolutionToSchubert.{u} p n μ ≫ (schubertWittLatticeSubfunctor p n μ).ι =
+      wittDemazureResolutionToLattice p n μ :=
+  Subfunctor.lift_ι _ _
+
 @[simp]
 theorem coe_wittDemazureResolutionToSchubert_app_apply (x : (wittDemazureResolution p n μ).obj A) :
     dsimp% ((wittDemazureResolutionToSchubert p n μ).app A x).val = x.lattice :=
