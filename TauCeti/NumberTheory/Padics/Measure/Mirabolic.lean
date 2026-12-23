@@ -168,7 +168,7 @@ theorem psiMeasure_comp_affineRep_comp_phiMeasure_of_isUnit (b : ℤ_[p]ˣ) :
     restrictMultiples_eq_weight, ← map_weight, hind, weight_zero, map_zero]
 
 /-- The unipotent element `u(a)` acts on measures by pushforward along `x ↦ x + a`. -/
-private theorem affineRep_ofAdd_one (a : ℤ_[p]) (μ : D(ℤ_[p], R)) :
+theorem affineRep_ofAdd_one (a : ℤ_[p]) (μ : D(ℤ_[p], R)) :
     affineRep p R ⟨.ofAdd a, 1⟩ μ = map (ContinuousMap.addRight a) μ := by
   have h : (AffineGroup.toContinuousMap ⟨.ofAdd a, 1⟩ : C(ℤ_[p], ℤ_[p])) =
       ContinuousMap.addRight a := by
@@ -201,11 +201,11 @@ theorem sum_affineRep_comp_phiMeasure_comp_psiMeasure_comp_affineRep :
     ← ZMod.sum_val_eq_sum_range fun i ↦ restrictResidue 1 (i : ZMod (p ^ 1)) μ]
   simp only [ZMod.natCast_zmod_val, sum_restrictResidue]
 
+-- Exposed so that, in importing modules, its parent `(P(ℤ_p), ψ)`-module unfolds to
+-- `mirabolicPsiModule p R`, the module whose `M ⊠ ℚ_p` contains `diracQp` (defined below).
 variable (p R) in
 /-- Measures on `ℤ_p`, with the affine pushforward action of `P(ℤ_p)` and the operators `φ` and
-`ψ`, form a `(P(ℤ_p), φ, ψ)`-module. It is exposed so that its parent
-`(P(ℤ_p), ψ)`-module is definitionally `AbstractMeasure.mirabolicPsiModule` in importing modules,
-where `AbstractMeasure.diracQp` lives. -/
+`ψ`, form a `(P(ℤ_p), φ, ψ)`-module. -/
 @[expose] def mirabolicPhiPsiModule : MirabolicPhiPsiModule p R D(ℤ_[p], R) where
   toMirabolicPsiModule := mirabolicPsiModule p R
   φ := phiMeasure

@@ -38,7 +38,7 @@ Finally `M` embeds in `M ⊠ ℚ_p` by `ι(z) = (φⁿ z)ₙ`, whose image is `M
 ## Main definitions
 
 * `TauCeti.MirabolicPhiPsiModule`: a `(P(ℤ_p), ψ)`-module with an operator `φ` satisfying
-  Colmez's three additional laws.
+  Colmez's four additional laws.
 * `TauCeti.MirabolicPhiPsiModule.resBall`: the restriction `Res_{a + pⁿℤ_p} = u(a) φⁿ ψⁿ u(-a)`.
 * `TauCeti.MirabolicPhiPsiModule.toBoxtimesQp`: the embedding `ι : M → M ⊠ ℚ_p`.
 * `TauCeti.MirabolicPhiPsiModule.boxtimesZp`: its image `M ⊠ ℤ_p`.
