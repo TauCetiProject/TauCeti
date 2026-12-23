@@ -76,7 +76,8 @@ namespace TauCeti
 /-- **The frozen equation as a real Cauchy–Riemann equation.** Let `p, q` be finite with
 `1/p + 1/q ≤ 1`. If `u` solves `∂ₛu + A ∂ₜu = f` weakly with exponent `q` on `Ω`, with
 `A ∈ W^{1,p}_loc` of weak derivative `DA`, then `u` is a weak solution of the real Cauchy–Riemann
-equation with coefficients `(A, DA, 0)` and right side `f`, in the sense of `TauCeti.IsWeakCRSolution`. -/
+equation with coefficients `(A, DA, 0)` and right side `f`, in the sense of
+`TauCeti.IsWeakCRSolution`. -/
 theorem IsWeakCauchyRiemannOn.isWeakCRSolution {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {Ω : Opens ℂ} {p q : ℝ≥0}
     (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ ≤ 1)
