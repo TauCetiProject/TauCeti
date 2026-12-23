@@ -178,13 +178,15 @@ private theorem even_serre_sign {r t d m p w a : ℤ} {cr ct cN : ℤ} (hcN : cN
 parity of `dᵢaᵢⱼ`, then the quantum Serre sum at `-q` of the family `xᵢ s_(zᵢ)` is, up to a sign and
 a factor `s_z`, the one at `q` of the family `xᵢ`. -/
 theorem SignCommutes.serreSum_twist (hx : SignCommutes D K s x) (q : K) (z : ι → Y) {i j : ι}
-    (hij : i ≠ j) (hi : Even (D.pairing (D.root i) (z i)))
+    (hi : Even (D.pairing (D.root i) (z i)))
     (hz : Even (D.pairing (D.root j) (z i) + D.pairing (D.root i) (z j) -
       D.symmetrizer i * D.cartan i j)) :
     serreSum D (-q) (fun l => x l * s (.ofAdd (z l))) i j =
       (-1 : K) ^ ((D.symmetrizer i * (D.serreLength i j).choose 2 : ℕ) +
           D.serreLength i j * D.pairing (D.root i) (z j)) •
         (serreSum D q x i j * s (.ofAdd (D.serreLength i j • z i + z j))) := by
+  obtain rfl | hij := eq_or_ne i j
+  · simp [serreSum_def, mul_assoc]
   rw [serreSum_def, serreSum_def, sum_mul, smul_sum]
   refine sum_congr rfl fun r hr => ?_
   obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.mp (mem_range.mp hr))
@@ -413,7 +415,7 @@ private theorem serreSum_comparison {x : ι → QuantizedEnvelopingAlgebra D q}
     {i j : ι} (hij : i ≠ j) (h0 : serreSum D q x i j = 0) :
     serreSum D (-q) (fun l => twistScalar K D (g (C l)) l •
       (ρ (x l) * s (.ofAdd (signTorus D (g (C l)) l)))) i j = 0 := by
-  rw [serreSum_smul, hx.serreSum_twist q (fun l => signTorus D (g (C l)) l) hij
+  rw [serreSum_smul, hx.serreSum_twist q (fun l => signTorus D (g (C l)) l)
     (even_pairing_signTorus _ i) (even_pairing_signTorus_add C hij g hg), ← map_serreSum, h0,
     map_zero, zero_mul, smul_zero, smul_zero]
 
