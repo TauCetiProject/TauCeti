@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.BaseChange
 public import Mathlib.CategoryTheory.Subfunctor.Image
 
-import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 /-!
 # Families of zero loci
@@ -87,13 +87,9 @@ lemma antitone : Antitone U := by
 `Z`. -/
 lemma preimage {Z : CommRingCat.{u} ⥤ Type (max w u)} (p : Z ⟶ Y) :
     IsZeroLocusFamily fun a ↦ (U a).preimage p where
-  relativelyRepresentable_ι a := by
+  relativelyRepresentable_ι a :=
     -- `(U a).preimage p ⊆ Z` is the base change of `U a ⊆ Y` along `p`
-    exact MorphismProperty.of_isPullback (P := uliftCoyoneda.{w}.relativelyRepresentable)
-      (IsPullback.of_forall_isPullback_app fun B ↦ (Limits.Types.isPullback_iff _ _ _ _).2
-        ⟨NatTrans.congr_app ((U a).fromPreimage_ι p) B, fun _ _ h ↦ Subtype.ext h.2,
-          fun y z h ↦ ⟨⟨z, show p.app B z ∈ (U a).obj B from h ▸ y.property⟩,
-          Subtype.ext h.symm, rfl⟩⟩)
+    MorphismProperty.of_isPullback ((U a).isPullback_fromPreimage p).flip
       (hU.relativelyRepresentable_ι a)
   mem_sSup_iff := hU.mem_sSup_iff
   subsingleton_of_mem_top hx := hU.subsingleton_of_mem_top hx
