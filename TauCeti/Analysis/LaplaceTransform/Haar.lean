@@ -27,9 +27,9 @@ and likewise `f` from `F`. Haar's method compares `q` with a known `f` through t
 moreover locally integrable on the line, the Bromwich integral of `Q - F` converges absolutely,
 so that `q(t) - f(t) = (2π)⁻¹ e^{ct} ∫ e^{itτ} (Q - F)(c + iτ) dτ`; otherwise
 `q(t) = f(t) = 0` for all sufficiently large `t`. Either way, by the Riemann–Lebesgue lemma,
-`q(t) = f(t) + o(e^{ct})` as `t → +∞` (DLMF 2.4.8). If moreover the derivatives of `Q - F` of
-order at most `m` are integrable on the line, integrating by parts `m` times improves this to
-`q(t) = f(t) + o(t^{-m} e^{ct})` (DLMF 2.4.9).
+`q(t) = f(t) + o(e^{ct})` as `t → +∞` (DLMF 2.4.8). If moreover the derivatives of `Q - F` below
+order `m` are differentiable along the line and those of order at most `m` are integrable there,
+integrating by parts `m` times improves this to `q(t) = f(t) + o(t^{-m} e^{ct})` (DLMF 2.4.9).
 
 ## Main results
 
