@@ -41,6 +41,8 @@ multiple of `ω_V(g) vac`.
 
 * `TauCeti.WeilData.dataWeilRep_projOn`: `ω_V(g) P^S = P^S ω_V(g)` if `g_w ∈ GL_n(𝒪_w)` for
   every `w ∈ S`.
+* `TauCeti.WeilData.finHeisenbergOp_projectPlaces_smul_dataWeilRep`: if `P^S f = f`, then
+  `ω_V(g) f` is fixed by `ϱ_f` of `g_f y` cut to `S ∪ conj S`, for every `y ∈ Ôⁿ`.
 * `TauCeti.WeilData.projOn_dataWeilRep_ofFinite`: if `g ∈ G_f` is `1` outside `S ∪ conj S` and
   `P^S f = f`, then `P^S ω_V(g) f = (conj Δ_f(g))⁻¹ · f`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_eq_self`: if moreover `g ∈ K₀`, then `ω_V(g) f = f`.
@@ -74,6 +76,10 @@ through the component of `g` on `S ∪ conj S`; here through the cut of `g_f` al
 `dataWeilRep_ofFinite_dataVacuum_eq_finsum_units_smul` is adapted from
 `New.Space.finsum_finHeisenbergOp_unit_smul` in `src/Lib/Weil/DualPair/GaloisLaw.lean` of the
 community Riemann Hypothesis repository at the same commit.
+
+`finHeisenbergOp_projectPlaces_smul_dataWeilRep` is adapted from
+`New.SiegelWeil.finHeisenbergOp_omega_of_projOn` in `src/Lib/SiegelWeil/RallisInner/DualDatum.lean`
+of the community Riemann Hypothesis repository at the same commit.
 
 `dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum` is adapted from
 `New.Parameters.omega_finHeisenbergOp_intVacuum` in
@@ -137,6 +143,22 @@ theorem dataWeilRep_projOn {S : Set (HeightOneSpectrum (𝓞 E))} {g : adelicUni
   exact hmp.setIntegral_preimage_emb
     (Homeomorph.smul (α := n → 𝔸ᶠ[E]) (k : GL n 𝔸ᶠ[E])).measurableEmbedding
     (fun y ↦ W.finHeisenbergOp s (projectPlaces T y) (W.dataWeilRep s h₄ h₇ g f)) _
+
+/-- **Moved vacua are fixed by moved integral vectors**: if `P^S f = f`, then for every `g ∈ G(s)`
+and every integral vector `y`, `ω_V(g) f` is fixed by `ϱ_f` of `g_f y` cut to `S ∪ conj S`. -/
+theorem finHeisenbergOp_projectPlaces_smul_dataWeilRep {S : Set (HeightOneSpectrum (𝓞 E))}
+    {f : W.spaceOfData s} (hf : W.projOn s S f = f) (g : adelicUnitaryGroup E s) {y : n → 𝔸ᶠ[E]}
+    (hy : y ∈ Ôⁿ) :
+    W.finHeisenbergOp s
+        (projectPlaces (S ∪ conjPlace ⁻¹' S) (adelicUnitaryGroup.finitePart E s g • y))
+        (W.dataWeilRep s h₄ h₇ g f) =
+      W.dataWeilRep s h₄ h₇ g f := by
+  have h_fix : W.finHeisenbergOp s (projectPlaces (S ∪ conjPlace ⁻¹' S) y) f = f := by
+    rw [← hf, W.finHeisenbergOp_projOn hy]
+  conv_rhs => rw [← h_fix]
+  rw [dataWeilRep_finHeisenbergOp, projectPlaces_eq_smul, projectPlaces_eq_smul,
+    Subgroup.smul_def, Subgroup.smul_def, Units.smul_def, Units.smul_def, Matrix.smul_eq_mulVec,
+    Matrix.smul_eq_mulVec, Matrix.mulVec_smul]
 
 /-- If `g ∈ G_f` is `1` outside `S ∪ conj S`, then `P^S ω_V(g) vac = (conj Δ_f(g))⁻¹ · vac`. -/
 theorem projOn_dataWeilRep_ofFinite_dataVacuum {S : Set (HeightOneSpectrum (𝓞 E))}
