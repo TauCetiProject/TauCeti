@@ -58,10 +58,9 @@ def derivCLM (U : Opens ℂ) : holomorphicFunctions U →L[ℂ] holomorphicFunct
     simp [deriv_add hf hg]
   map_smul' c f := by
     ext z
-    have h : extend (c • f) =ᶠ[𝓝 (z : ℂ)] c • extend f := by
-      filter_upwards [U.isOpen.mem_nhds z.property] with w hw
+    have h : EqOn (extend (c • f)) (c • extend f) U := fun w hw => by
       simp [extend_apply _ ⟨w, hw⟩]
-    simp [h.deriv_eq, deriv_const_smul_field]
+    simp [h.deriv U.isOpen z.property, deriv_const_smul_field]
   cont := by
     refine continuous_iff_continuousAt.mpr fun f => tendsto_iff_tendstoLocallyUniformlyOn.mpr ?_
     have h := (tendsto_iff_tendstoLocallyUniformlyOn.mp (tendsto_id (x := 𝓝 f))).deriv
@@ -85,9 +84,8 @@ theorem extend_derivCLM (f : holomorphicFunctions U) :
 theorem derivCLM_of (g : ℂ → ℂ) (hg : DifferentiableOn ℂ g U) :
     derivCLM U (of U g hg) = of U (deriv g) (hg.deriv U.isOpen) := by
   ext z
-  have h : extend (of U g hg) =ᶠ[𝓝 (z : ℂ)] g :=
-    eventuallyEq_of_mem (U.isOpen.mem_nhds z.property) fun _ => extend_of hg
-  simp [h.deriv_eq]
+  have h : EqOn (extend (of U g hg)) g U := fun _ => extend_of hg
+  simp [h.deriv U.isOpen z.property]
 
 /-- Constant functions have derivative zero. -/
 @[simp]
@@ -104,12 +102,12 @@ theorem derivCLM_one : derivCLM U 1 = 0 := by
 @[simp]
 theorem derivCLM_coordinate : derivCLM U (coordinate U) = 1 := by
   ext z
-  have h : extend (coordinate U) =ᶠ[𝓝 (z : ℂ)] id :=
-    eventuallyEq_of_mem (U.isOpen.mem_nhds z.property) fun w hw => by
-      simp [extend_apply _ ⟨w, hw⟩]
-  simp [h.deriv_eq]
+  have h : EqOn (extend (coordinate U)) id U := fun w hw => by
+    simp [extend_apply _ ⟨w, hw⟩]
+  simp [h.deriv U.isOpen z.property]
 
 /-- **Leibniz rule** in the algebra of holomorphic functions. -/
+@[simp]
 theorem derivCLM_mul (f g : holomorphicFunctions U) :
     derivCLM U (f * g) = derivCLM U f * g + f * derivCLM U g := by
   ext z
@@ -122,20 +120,19 @@ theorem derivCLM_mul (f g : holomorphicFunctions U) :
 theorem derivCLM_restrict (h : V ≤ U) (f : holomorphicFunctions U) :
     derivCLM V (restrict h f) = restrict h (derivCLM U f) := by
   ext z
-  have he : extend (restrict h f) =ᶠ[𝓝 (z : ℂ)] extend f :=
-    eventuallyEq_of_mem (V.isOpen.mem_nhds z.property) fun _ => extend_restrict h f
-  simp [he.deriv_eq]
+  have he : EqOn (extend (restrict h f)) (extend f) V := fun _ => extend_restrict h f
+  simp [he.deriv V.isOpen z.property]
 
 /-- **Chain rule** for precomposition along a holomorphic map from `U` into `V`. -/
+@[simp]
 theorem derivCLM_comp (f : holomorphicFunctions U) (hf : MapsTo (extend f) U V)
     (g : holomorphicFunctions V) :
     derivCLM U (comp f hf g) = comp f hf (derivCLM V g) * derivCLM U f := by
   ext z
-  have he : extend (comp f hf g) =ᶠ[𝓝 (z : ℂ)] extend g ∘ extend f :=
-    eventuallyEq_of_mem (U.isOpen.mem_nhds z.property) fun _ => extend_comp f hf g
+  have he : EqOn (extend (comp f hf g)) (extend g ∘ extend f) U := fun _ => extend_comp f hf g
   have hg := (differentiableOn_extend g).differentiableAt (V.isOpen.mem_nhds (hf z.property))
   have hf' := (differentiableOn_extend f).differentiableAt (U.isOpen.mem_nhds z.property)
-  simp [he.deriv_eq, deriv_comp _ hg hf']
+  simp [he.deriv U.isOpen z.property, deriv_comp _ hg hf']
 
 /-- The powers of `derivCLM` are the iterated derivatives. -/
 theorem derivCLM_pow_apply (n : ℕ) (f : holomorphicFunctions U) (z : U) :
@@ -143,10 +140,8 @@ theorem derivCLM_pow_apply (n : ℕ) (f : holomorphicFunctions U) (z : U) :
   induction n generalizing f with
   | zero => simp
   | succ n ih =>
-    have he : extend (derivCLM U f) =ᶠ[𝓝 (z : ℂ)] deriv (extend f) :=
-      (extend_derivCLM f).eventuallyEq_of_mem (U.isOpen.mem_nhds z.property)
     rw [pow_succ, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, ih,
-      he.iteratedDeriv_eq, iteratedDeriv_succ']
+      (extend_derivCLM f).iteratedDeriv_of_isOpen U.isOpen n z.property, iteratedDeriv_succ']
 
 /-- Finite jets at a point of the domain are continuous for the compact-open topology. -/
 @[continuity, fun_prop]
@@ -188,9 +183,11 @@ theorem not_tendstoUniformlyOn_deriv_pow_div :
     (Ioo_mem_nhdsLT (zero_lt_one' ℝ))).exists
   have hball : (x : ℂ) ∈ Metric.ball (0 : ℂ) 1 := by
     rwa [mem_ball_zero_iff, Complex.norm_of_nonneg hx0.le]
+  have hderiv : deriv (fun z : ℂ => z ^ n / n) = fun z => z ^ (n - 1) := by
+    ext
+    simp [hn0']
   have hd := hn x hball
-  rw [Pi.zero_apply, dist_zero_left, deriv_div_const, deriv_pow_field,
-    mul_div_cancel_left₀ _ hn0', norm_pow, Complex.norm_of_nonneg hx0.le] at hd
-  exact hd.not_gt hx
+  rw [hderiv] at hd
+  exact hx.not_gt (by simpa [abs_of_pos hx0, -one_div] using hd)
 
 end TauCeti.HolomorphicFunctions
