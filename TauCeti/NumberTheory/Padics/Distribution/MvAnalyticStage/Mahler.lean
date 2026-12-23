@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage.Amice
 public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage.LocallyAnalytic
-import TauCeti.Order.Filter.Cofinite.Basic
+import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 
 /-!
 # Analytic stages of `ℤ_pᶥ` in Mahler coordinates and Lazard's criterion

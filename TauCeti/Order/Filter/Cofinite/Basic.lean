@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.Sub.Defs
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Basic.Finite.Sigma
-import Mathlib.Order.Northcott
-import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 
 /-!
 # Convergence along the cofinite filter
@@ -25,9 +22,7 @@ function takes only finitely many values below each bound is Mathlib's Northcott
 
 In an order with finite lower sets `Iic a` and a truncated subtraction, subtracting a constant has
 finite fibres, so it maps the cofinite filter into itself (`Filter.tendsto_tsub_const_cofinite`);
-for instance, shifting the multi-indices `n : σ →₀ ℕ` down by a fixed `d`. On the tuples
-`α : ι → ℕ` of a finite type `ι`, the total degree `∑ᵢ αᵢ` tends to `atTop` along the cofinite
-filter (`Filter.tendsto_sum_cofinite_atTop`), since only finitely many tuples have bounded degree.
+for instance, shifting the multi-indices `n : σ →₀ ℕ` down by a fixed `d`.
 
 Extending a function along any map preserves convergence along the cofinite filter if the
 fallback has the same limit (`Filter.Tendsto.extend_cofinite_of_tendsto`). For instance, the
@@ -42,12 +37,6 @@ into a finite sum of coefficient models tend to zero when they do on each summan
 public section
 
 open Filter
-
-/-- The total degree `∑ᵢ αᵢ` of the tuples `α : ι → ℕ` of a finite type `ι` tends to infinity along
-the cofinite filter: only finitely many tuples have bounded total degree. -/
-theorem Filter.tendsto_sum_cofinite_atTop {ι : Type*} [Fintype ι] :
-    Tendsto (fun α : ι → ℕ ↦ ∑ i, α i) cofinite atTop :=
-  (northcott_iff_tendsto _).mp ⟨TauCeti.finite_setOf_sum_le ι⟩
 
 /-- In an order whose lower sets `Iic a` are finite, subtracting a constant `d` has finite fibres
 (`n - d = m` forces `n ≤ m + d`), so it maps the cofinite filter into itself. -/

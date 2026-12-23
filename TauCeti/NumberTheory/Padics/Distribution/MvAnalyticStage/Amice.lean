@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Isometry
 public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage
 public import TauCeti.NumberTheory.Padics.MahlerBasis.Pi
-import TauCeti.Topology.Algebra.MulAction.Basic
 
 /-!
 # Amice's theorem in several variables
@@ -199,9 +198,10 @@ theorem norm_amiceTerm (α : ι → ℕ) (e : E) : ‖amiceTerm p h α e‖ = �
 
 /-- The Mahler coefficients `(∏ᵢ ⌊αᵢ / pʰ⌋!) • c_α` of Amice's series tend to zero. -/
 private theorem tendsto_prod_factorial_smul (c : C₀(ι → ℕ, E)) :
-    Tendsto (fun α ↦ (∏ i, (α i / p ^ h)!) • c α) cofinite (𝓝 0) := by
-  simpa only [Nat.cast_smul_eq_nsmul] using tendsto_smul_zero_of_compactSpace
-    (fun α ↦ (((∏ i, (α i / p ^ h)!) : ℕ) : ℤ_[p])) c.tendsto_cofinite
+    Tendsto (fun α ↦ (∏ i, (α i / p ^ h)!) • c α) cofinite (𝓝 0) :=
+  squeeze_zero_norm (fun α ↦ by
+    rw [← Nat.cast_smul_eq_nsmul ℤ_[p]]
+    exact PadicInt.norm_smul_le_norm _ _) (tendsto_zero_iff_norm_tendsto_zero.mp c.tendsto_cofinite)
 
 variable [IsUltrametricDist E] [CompleteSpace E]
   (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
@@ -324,7 +324,12 @@ theorem norm_amiceMap (c : C₀(ι → ℕ, E)) : ‖amiceMap p h S c‖ = ‖c�
     simpa using amiceKey_injective (congrFun (toLex.injective hxy) (Fintype.equivFin ι i))
   let _ : LinearOrder (ι → ZMod (p ^ h) × ℕ) := LinearOrder.lift' ord hord
   have hlow (x y) (hyx : y < x) : ‖M x y‖ < 1 := by
-    obtain ⟨k, -, hk⟩ := hyx
+    -- `LinearOrder.lift'` defines `y < x` as `ord y < ord x`.
+    have hord_lt : ord y < ord x := hyx
+    -- The lexicographic `<` holds when the first differing coordinate `k` is smaller.
+    have hlex : ∃ k, (∀ j < k, ofLex (ord y) j = ofLex (ord x) j) ∧
+        ofLex (ord y) k < ofLex (ord x) k := hord_lt
+    obtain ⟨k, -, hk⟩ := hlex
     set i := (Fintype.equivFin ι).symm k
     have hi : ‖(amicePolynomial p h ((Nat.residueClassesEquiv (p ^ h)).symm (y i))
         ((x i).1.val : ℤ_[p])).coeff (x i).2‖ < 1 :=
