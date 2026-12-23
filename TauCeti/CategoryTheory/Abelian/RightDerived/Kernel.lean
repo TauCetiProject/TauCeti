@@ -132,9 +132,8 @@ theorem comp_π_rightDerivedOneIsoCokernelApp_hom [PreservesFiniteLimits F] {S :
     (y ≫ G.map φ.τ₂) x ?_ ?_
   · rw [Category.assoc, ← G.map_comp, φ.comm₂₃, G.map_comp, reassoc_of% hy, Category.assoc,
       α.naturality]
-  · have hf : S.f ≫ φ.τ₂ = (injectiveCokernelSequence S.X₁).f := by
-      rw [← φ.comm₁₂, hφ, Category.id_comp]
-    rw [← hf, K.map_comp, reassoc_of% hx, Category.assoc, β.naturality]
+  · rw [← Category.id_comp (injectiveCokernelSequence S.X₁).f, ← hS.f_homOfInjective_τ₂,
+      K.map_comp, reassoc_of% hx, Category.assoc, β.naturality]
 
 /-- The isomorphism `coker (β.app X) ≅ R¹F(X)` is natural in `X`. -/
 @[reassoc]
@@ -170,8 +169,8 @@ theorem rightDerivedOneIsoCokernelApp_inv_naturality {X Y : C} (f : X ⟶ Y) :
     (y ≫ G.map φ.τ₂) (x ≫ K.map f) ?_ ?_).trans (Category.assoc _ _ _)).symm
   · rw [Category.assoc, ← G.map_comp, φ.comm₂₃, G.map_comp, reassoc_of% hy, Category.assoc,
       α.naturality]
-  · rw [Category.assoc, ← K.map_comp, ← hφ, φ.comm₁₂, K.map_comp, reassoc_of% hx, Category.assoc,
-      β.naturality]
+  · rw [Category.assoc, ← K.map_comp, ← hX.f_homOfInjective_τ₂ (T := injectiveCokernelSequence Y) f,
+      K.map_comp, reassoc_of% hx, Category.assoc, β.naturality]
 
 include hαβ hβ in
 /-- Let `F` be the kernel of a map `β : G ⟶ K`, with `G` exact and `K` left exact, for which
