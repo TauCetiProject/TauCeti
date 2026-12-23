@@ -48,14 +48,13 @@ theorem span_range_one_tmul_fundSystem [Ring A] [Module ℚ A] :
   rw [← Set.image_univ, ← Set.image_image (fun x : Additive (𝓞 L)ˣ ↦ (1 : A) ⊗ₜ[ℤ] x),
     Set.image_univ]
   refine span_one_tmul_eq_top_of_isOfFinAddOrder fun x ↦ ?_
-  obtain ⟨⟨ζ, n⟩, hx, -⟩ := exist_unique_eq_mul_prod L x.toMul
-  refine ⟨∑ i, n i • Additive.ofMul (fundSystem L i), AddSubgroup.sum_mem _ fun i _ ↦
-    AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (Set.mem_range_self i)) _, ?_⟩
-  have hx' : x = Additive.ofMul (ζ : (𝓞 L)ˣ) + ∑ i, n i • Additive.ofMul (fundSystem L i) := by
-    rw [← ofMul_toMul x, hx]
-    simp [ofMul_prod, ofMul_zpow]
-  rw [hx', add_sub_cancel_right, isOfFinAddOrder_ofMul_iff]
-  exact (CommGroup.mem_torsion _).1 ζ.property
+  obtain ⟨y, hy, ζ, hζ, hx⟩ := Subgroup.mem_sup.1
+    ((closure_fundSystem_sup_torsion_eq_top L).ge (Subgroup.mem_top x.toMul))
+  have hy' : Additive.ofMul y ∈ (Subgroup.closure (Set.range (fundSystem L))).toAddSubgroup := hy
+  rw [Subgroup.toAddSubgroup_closure] at hy'
+  refine ⟨Additive.ofMul y, hy', ?_⟩
+  rw [← ofMul_toMul x, ← hx, ofMul_mul, add_sub_cancel_left, isOfFinAddOrder_ofMul_iff]
+  exact (CommGroup.mem_torsion _).1 hζ
 
 /-- The vectors `1 ⊗ ε` for a fundamental system of units `ε` are linearly independent over every
 ring `A`: modulo torsion they are the base change to `A` of a `ℤ`-basis. -/
