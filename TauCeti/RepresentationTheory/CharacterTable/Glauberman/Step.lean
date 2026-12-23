@@ -150,7 +150,7 @@ theorem glaubermanStep_comap_mk' {N : Subgroup S} [N.Normal] {U T : Subgroup (S 
       (FixedPoints.subgroup N Γ).subtype =
         FixedPoints.subgroup ((U.comap π).subgroupOf (T.comap π)) Γ := by
     rw [FixedPoints.subgroup_subgroupOf hUT, FixedPoints.subgroup_subgroupOf (comap_mono hUT),
-      FixedPoints.map_subtype_subgroup_quotient]
+      FixedPoints.subgroup_quotient_map_subtype_eq_comap_mk']
   let f : FixedPoints.subgroup ((U.comap π).subgroupOf (T.comap π)) Γ ≃*
       FixedPoints.subgroup (U.subgroupOf T) (FixedPoints.subgroup N Γ) :=
     ((equivMapOfInjective _ _ (FixedPoints.subgroup N Γ).subtype_injective).trans
@@ -175,7 +175,7 @@ theorem glaubermanStep_comap_mk' {N : Subgroup S} [N.Normal] {U T : Subgroup (S 
   have hmem : (x : Γ) ∈ FixedPoints.subgroup ((U.comap π).subgroupOf (T.comap π)) Γ ↔
       x ∈ FixedPoints.subgroup (U.subgroupOf T) (FixedPoints.subgroup N Γ) := by
     rw [FixedPoints.subgroup_subgroupOf hUT, FixedPoints.subgroup_subgroupOf (comap_mono hUT),
-      FixedPoints.mem_subgroup_comap_mk'_iff]
+      FixedPoints.mem_subgroup_quotient_iff_comap_mk']
   by_cases hx : (x : Γ) ∈ FixedPoints.subgroup ((U.comap π).subgroupOf (T.comap π)) Γ
   · rw [glaubermanStep_apply_of_equivariant (φ := e.toMonoidHom)
       (μ' := fun y : FixedPoints.subgroup N Γ ↦ μ y) hcop e.surjective hf hμ

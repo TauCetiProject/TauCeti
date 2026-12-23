@@ -50,30 +50,10 @@ namespace TauCeti
 
 variable {k Γ S : Type*} [Field k] [Group Γ] [Group S] [MulDistribMulAction S Γ]
 
-/-- The extension by zero of a function on a subgroup vanishes off the subgroup. -/
-private theorem extend_coe_apply_of_notMem {H : Subgroup Γ} (f : H → k) {x : Γ} (hx : x ∉ H) :
-    Function.extend (fun y : H ↦ (y : Γ)) f 0 x = 0 :=
-  Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
-
-/-- A step depends only on the two subgroups, not on the proof of normality. -/
-private theorem glaubermanStep_congr_subgroup {U T U' T' : Subgroup S}
-    {_ : (U.subgroupOf T).Normal} [(U'.subgroupOf T').Normal] (hU : U = U') (hT : T = T')
-    (μ : Γ → k) : glaubermanStep U T μ = glaubermanStep U' T' μ := by
-  subst hU hT
-  rfl
-
 namespace GroupCompositionSeries
 
 variable [IsAlgClosed k] [CharZero k] [Finite Γ] [Group.IsSolvable S]
   {T : Subgroup S} [T.Normal]
-
-omit [Finite Γ] [Group.IsSolvable S] [CharZero k] [IsAlgClosed k] in
-/-- An irreducible character of `C_Γ(S)`, read on the fixed points of `S ⧸ T` in `C_Γ(T)`. -/
-private theorem comp_subgroupQuotientEquiv_mem {θ : FixedPoints.subgroup S Γ → k}
-    (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) :
-    (fun x ↦ θ (FixedPoints.subgroupQuotientEquiv (H := T) x)) ∈
-      irreducibleCharacters k (FixedPoints.subgroup (S ⧸ T) (FixedPoints.subgroup T Γ)) :=
-  (FixedPoints.subgroupQuotientEquiv (H := T) (α := Γ)).comp_mem_irreducibleCharacters_iff.2 hθ
 
 /-- **The upper stages along an extension of series**: between `S` and `T`, the stages along
 `t.extension q` are those of the series `q` of `S ⧸ T` acting on `C_Γ(T)`, extended by zero. -/
@@ -87,7 +67,9 @@ theorem glaubermanStage_extension_natAdd (t : GroupCompositionSeries T)
   have := (t.extension q).finite
   have hval : Function.Injective fun x : FixedPoints.subgroup T Γ ↦ (x : Γ) :=
     Subtype.val_injective
-  have hθ' := comp_subgroupQuotientEquiv_mem (T := T) hθ
+  have hθ' : (fun x ↦ θ (FixedPoints.subgroupQuotientEquiv (H := T) x)) ∈
+      irreducibleCharacters k (FixedPoints.subgroup (S ⧸ T) (FixedPoints.subgroup T Γ)) :=
+    FixedPoints.subgroupQuotientEquiv.comp_mem_irreducibleCharacters_iff.2 hθ
   induction i using Fin.reverseInduction with
   | last =>
     refine ((t.extension q).glaubermanStage_last θ).trans (funext fun x ↦ ?_)
@@ -99,9 +81,9 @@ theorem glaubermanStage_extension_natAdd (t : GroupCompositionSeries T)
         refine .trans ?_ (q.glaubermanStage_last_apply _ y).symm
         have h := Subtype.val_injective.extend_apply θ 0 (FixedPoints.subgroupQuotientEquiv y)
         rwa [FixedPoints.coe_subgroupQuotientEquiv] at h
-      · rw [extend_coe_apply_of_notMem θ hx, q.glaubermanStage_last_apply_of_notMem _
+      · rw [Function.extend_val_apply' hx, Pi.zero_apply, q.glaubermanStage_last_apply_of_notMem _
           fun h ↦ hx (FixedPoints.mem_subgroup_quotient_iff.1 h)]
-    · rw [extend_coe_apply_of_notMem _ hxT, extend_coe_apply_of_notMem θ fun hx ↦ hxT <|
+    · rw [Function.extend_val_apply' hxT, Function.extend_val_apply' fun hx ↦ hxT <|
         (FixedPoints.mem_subgroup T Γ x).2 fun a ↦ (FixedPoints.mem_subgroup S Γ x).1 hx a]
   | cast i ih =>
     have := q.isCyclic_quotient i
@@ -118,7 +100,7 @@ theorem glaubermanStage_extension_natAdd (t : GroupCompositionSeries T)
         (by simpa only [hval.extend_apply] using hμ) ⟨x, hx⟩).trans ?_
       refine .trans ?_ (hval.extend_apply (q.glaubermanStage _ _) 0 ⟨x, hx⟩).symm
       simp only [hval.extend_apply, glaubermanStage_castSucc]
-    · rw [extend_coe_apply_of_notMem _ hx]
+    · rw [Function.extend_val_apply' hx, Pi.zero_apply]
       exact glaubermanStep_apply_of_notMem_fixedPoints (comap_mono hle) _
         fun h ↦ hx (fixedPoints_subgroup_antitone S Γ (QuotientGroup.le_comap_mk' T _) h)
 
@@ -133,8 +115,11 @@ theorem glaubermanStage_extension_castLE (t : GroupCompositionSeries T)
       t.glaubermanStage
         (q.glaubermanLift fun x ↦ θ (FixedPoints.subgroupQuotientEquiv x)) i := by
   have := (t.extension q).finite
+  have hθ' : (fun x ↦ θ (FixedPoints.subgroupQuotientEquiv (H := T) x)) ∈
+      irreducibleCharacters k (FixedPoints.subgroup (S ⧸ T) (FixedPoints.subgroup T Γ)) :=
+    FixedPoints.subgroupQuotientEquiv.comp_mem_irreducibleCharacters_iff.2 hθ
   have hη := q.glaubermanLift_mem_irreducibleCharacters
-    (FixedPoints.coprime_natCard_quotient hcop) (comp_subgroupQuotientEquiv_mem (T := T) hθ)
+    (FixedPoints.coprime_natCard_quotient hcop) hθ'
   have hcopT := hcop.coprime_dvd_right T.card_subgroup_dvd_card
   induction i using Fin.reverseInduction with
   | last =>
@@ -189,7 +174,9 @@ theorem glaubermanLift_eq_cyclicCorrespondentInv_cyclicCorrespondentInv [IsCycli
   obtain ⟨t⟩ := nonempty_groupCompositionSeries (G := T)
   obtain ⟨q⟩ := nonempty_groupCompositionSeries (G := S ⧸ T)
   have hcopQ := FixedPoints.coprime_natCard_quotient (α := Γ) (H := T) hcop
-  have hθ' := comp_subgroupQuotientEquiv_mem (T := T) hθ
+  have hθ' : (fun x ↦ θ (FixedPoints.subgroupQuotientEquiv (H := T) x)) ∈
+      irreducibleCharacters k (FixedPoints.subgroup (S ⧸ T) (FixedPoints.subgroup T Γ)) :=
+    FixedPoints.subgroupQuotientEquiv.comp_mem_irreducibleCharacters_iff.2 hθ
   rw [s.glaubermanLift_eq_glaubermanLift_glaubermanLift t q hcop hθ,
     ← q.glaubermanLift_eq_cyclicCorrespondentInv hcopQ hθ',
     t.glaubermanLift_eq_cyclicCorrespondentInv (hcop.coprime_dvd_right T.card_subgroup_dvd_card)
