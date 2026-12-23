@@ -17,6 +17,10 @@ We prove this first as an equality of ideal sheaves, then construct the canonica
 isomorphism between the image after base change and the base change of the image.
 The isomorphism respects both the closed immersion and the map from the source.
 
+As a consequence of the same preservation of scheme-theoretic dominance under flat base change,
+the inverse image of a dense open of a reduced scheme along a flat morphism is dense, if the
+inclusion of the open is quasi-compact (`AlgebraicGeometry.Scheme.Hom.dense_preimage_of_flat`).
+
 In particular, schematic closures can be compared after localization or completion
 without discarding nilpotents. No reducedness or Noetherian hypothesis is needed.
 
@@ -55,6 +59,18 @@ theorem ker_eq_comap_of_isPullback_of_flat (f : X ⟶ Y) {g : Y' ⟶ Y}
       simpa only [Scheme.IdealSheafData.ker_subschemeι] using
         Scheme.IdealSheafData.ker_eq_comap_of_isPullback f.imageι
           (IsPullback.of_hasPullback f.imageι g).flip
+
+/-- The inverse image along a flat morphism `g : X' ⟶ X` of a dense open `U` of a reduced scheme
+`X` is dense, if the inclusion of `U` is quasi-compact (for instance, if `X` is locally
+Noetherian). -/
+theorem dense_preimage_of_flat [IsReduced X] (g : X' ⟶ X) [Flat g] {U : X.Opens}
+    [QuasiCompact U.ι] (hU : Dense (U : Set X)) : Dense (g ⁻¹ᵁ U : Set X') := by
+  have := Opens.isDominant_ι hU
+  have := IsSchemeTheoreticallyDominant.of_isDominant U.ι
+  have H := isPullback_morphismRestrict g U
+  have := IsSchemeTheoreticallyDominant.of_isPullback H
+  have : QuasiCompact (g ⁻¹ᵁ U).ι := MorphismProperty.of_isPullback H ‹QuasiCompact U.ι›
+  simpa [DenseRange] using (g ⁻¹ᵁ U).ι.denseRange
 
 variable (f : X ⟶ Y) (g : Y' ⟶ Y) [QuasiCompact f] [Flat g]
 
