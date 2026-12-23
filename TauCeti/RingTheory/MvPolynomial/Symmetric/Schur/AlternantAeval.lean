@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.MonicCoeff
 import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 
 /-!
 # Weyl alternants against Schur polynomials in the coefficients
@@ -48,20 +49,6 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] {a : ℕ}
 
-/-- Evaluation at the coefficients of a monic `Q` of degree `a` sends the generic monic polynomial
-of degree `a` to `Q`. -/
-private theorem map_freeMonic_aeval_coeff {Q : K[X]} (hQ : Q.Monic) (hdeg : Q.natDegree = a) :
-    (freeMonic ℤ a).map
-      ((MvPolynomial.aeval fun i : Fin a ↦ Q.coeff i : MvPolynomial (Fin a) ℤ →ₐ[ℤ] K) :
-        MvPolynomial (Fin a) ℤ →+* K) = Q := by
-  ext k
-  rw [coeff_map, coeff_freeMonic]
-  split_ifs with h₁ h₂
-  · simp
-  · subst h₂
-    rw [map_one, ← hdeg, hQ.coeff_natDegree]
-  · rw [map_zero, coeff_eq_zero_of_natDegree_lt (by omega)]
-
 /-- For odd `a`, `(-c_0) ^ m` takes the value `(∏ r) ^ m` at the coefficients of
 `∏ (X - r t)`. -/
 theorem aeval_coeff_prod_neg_X_zero_pow [NeZero a] (ha : Odd a) (r : Fin a → K) (m : ℕ) :
@@ -89,7 +76,7 @@ private theorem aeval_mul_det_vandermonde {Q : K[X]} (hQ : Q.Monic) (hdeg : Q.na
     MvPolynomial.aeval (fun i : Fin a ↦ Q.coeff i) (monicAlternantQuotient ℤ l) *
         (vandermonde r).det = (of fun i j : Fin a ↦ r i ^ l j).det :=
   map_monicAlternantQuotient_mul_det_vandermonde l r _
-    (by rw [map_freeMonic_aeval_coeff hQ hdeg, hr])
+    ((map_aeval_coeff_freeMonic (R := ℤ) hQ hdeg).trans hr)
 
 /-- The cast of `a - 1 - b` for `b : Fin a`. -/
 private theorem natCast_sub_one_sub (b : Fin a) : ((a - 1 - b : ℕ) : ℤ) = a - 1 - b := by
