@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.Minpoly.Primitive
 public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Convergents
 public import TauCeti.NumberTheory.DiophantineApproximation.SimultaneousExponent
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.BestApproximation
 import TauCeti.NumberTheory.DiophantineApproximation.Dirichlet
 
 /-!
@@ -30,8 +31,12 @@ inequality makes every real quadratic irrational badly approximable
 (`badlyApproximable_of_natDegree_minpoly_eq_two`); in particular `√2` is
 (`badlyApproximable_sqrt_two`).
 
-The rational lower bound applied to the convergents shows that the partial quotients of
-a badly approximable number are bounded (`BadlyApproximable.exists_partQuot_le`).
+An irrational number is badly approximable exactly when its partial quotients are bounded
+(`Irrational.badlyApproximable_iff_exists_partQuot_le`). The rational lower bound applied to the
+convergents bounds the partial quotients (`BadlyApproximable.exists_partQuot_le`). Conversely,
+partial quotients at most `K` give `q ‖q ξ‖ > 1 / (K + 2)` for every `q ≥ 1`
+(`Irrational.one_div_add_two_lt_mul_abs_mul_sub_round`), by the best approximation property of
+the convergents.
 
 Littlewood's conjecture asserts that `inf_{y ≥ 1} y ‖y α‖ ‖y β‖ = 0` for all real `α`, `β`. It is
 open, and is recorded here only as the proposition `LittlewoodConjecture`. It holds for `α`, `β`
@@ -52,8 +57,8 @@ that `y ‖y α‖ ‖y β‖ ≤ 1` for infinitely many `y ≥ 1` (`Real.infini
 * J.-H. Evertse, *Diophantine Approximation*, lecture notes (2019), Chapter 2, §2.2,
   Exercises 2.6 and 2.7 and p. 23.
 * D. Glasscock, C. Merriman, D. Robertson and C. Smyth, *Ergodic Theory with Applications to
-  Continued Fractions*, Lesson 10, §2.5, Exercise 2.20, for the implication from bad
-  approximability to bounded partial quotients.
+  Continued Fractions*, Lesson 10, §2.5, Exercise 2.20, for the equivalence of bad
+  approximability and bounded partial quotients.
 -/
 
 public section
@@ -127,6 +132,30 @@ theorem BadlyApproximable.exists_partQuot_le {α : ℝ} (hα : BadlyApproximable
   have ha := zero_lt_one.trans_le (GenContFract.of_one_le_get?_partDen hd)
   apply (le_one_div ha hc).mpr
   exact (div_le_div_iff_of_pos_right (by positivity)).mp ((h (α.convergent k)).trans hu)
+
+/-- If every partial quotient of an irrational `ξ` is at most `K`, then
+`q |q ξ - round (q ξ)| > 1 / (K + 2)` for every `q ≥ 1`. -/
+theorem _root_.Irrational.one_div_add_two_lt_mul_abs_mul_sub_round {ξ : ℝ} (hξ : Irrational ξ)
+    {K : ℕ} (hK : ∀ k, ξ.partQuot k ≤ K) {q : ℕ} (hq : 0 < q) :
+    1 / (K + 2 : ℝ) < q * |q * ξ - round (q * ξ)| := by
+  -- Choose the least `n` with `q < qₙ₊₁`; then `qₙ ≤ q`, since `q₀ = 1`.
+  have hex : ∃ n, q < ξ.convDen (n + 1) := by
+    simpa only [Real.convDen_def, Function.comp_apply] using (((Real.tendsto_den_convergent hξ).comp
+      (tendsto_add_atTop_nat 1)).eventually_gt_atTop q).exists
+  have hqn : ξ.convDen (Nat.find hex) ≤ q := by
+    rcases h : Nat.find hex with _ | n
+    · rw [Real.convDen_zero]
+      exact hq
+    · exact not_lt.mp (Nat.find_min hex (by omega : n < Nat.find hex))
+  refine (one_div_le_one_div_of_le (by positivity) ?_).trans_lt
+    (Real.one_div_partQuot_add_two_lt_mul_abs_mul_sub_round hqn (Nat.find_spec hex))
+  exact_mod_cast Nat.add_le_add_right (hK _) 2
+
+/-- An irrational number is badly approximable exactly when its partial quotients are bounded. -/
+theorem _root_.Irrational.badlyApproximable_iff_exists_partQuot_le {ξ : ℝ} (hξ : Irrational ξ) :
+    BadlyApproximable ξ ↔ ∃ K : ℕ, ∀ k, ξ.partQuot k ≤ K :=
+  ⟨BadlyApproximable.exists_partQuot_le, fun ⟨K, hK⟩ ↦ ⟨hξ, 1 / (K + 2), by positivity,
+    fun _ hq ↦ (hξ.one_div_add_two_lt_mul_abs_mul_sub_round hK hq).le⟩⟩
 
 /-- A badly approximable number is not a Liouville number with any exponent `p > 2`. -/
 theorem BadlyApproximable.not_liouvilleWith {ξ p : ℝ} (h : BadlyApproximable ξ) (hp : 2 < p) :
