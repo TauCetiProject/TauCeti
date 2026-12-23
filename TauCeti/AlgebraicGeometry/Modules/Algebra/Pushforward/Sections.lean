@@ -236,14 +236,16 @@ noncomputable def pullbackFromSpecMapAlgHom :
 
 /-- The ring map underlying `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMapAlgHom` is the map
 of global functions of `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap`. -/
+@[simp]
 theorem ofHom_pullbackFromSpecMapAlgHom :
     letI := f.pullbackFromSpecRestrictionAlgebra hV h
-    CommRingCat.ofHom (f.pullbackFromSpecMapAlgHom hU hV h).toRingHom =
+    CommRingCat.ofHom (f.pullbackFromSpecMapAlgHom hU hV h : _ →+* _) =
       (f.pullbackFromSpecMap hU hV h).appTop :=
   (rfl)
 
 /-- `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMapAlgHom` applies the map of global functions
 of `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap`. -/
+@[simp]
 theorem pullbackFromSpecMapAlgHom_apply (x : Γ(pullback f hU.fromSpec, ⊤)) :
     letI := f.pullbackFromSpecRestrictionAlgebra hV h
     f.pullbackFromSpecMapAlgHom hU hV h x = (f.pullbackFromSpecMap hU hV h).appTop x :=

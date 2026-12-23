@@ -260,7 +260,7 @@ private theorem mapSnd_grassmannianPullbackChartHom :
   · rw [Category.assoc, Category.assoc, grassmannianPullbackChartHom_snd,
       IsBaseChange.grassmannianPullbackHom_snd, grassmannianPullbackChartHom_snd_assoc,
       reassoc_of% mapSnd_grassmannianPullbackToPullbackFromSpec (f := f) k h,
-      ofHom_pullbackFromSpecMapAlgHom f U.property V.property h]
+      AlgHom.toRingHom_eq_coe, ofHom_pullbackFromSpecMapAlgHom f U.property V.property h]
     exact congrArg (_ ≫ ·) (Scheme.isoSpec_hom_naturality _).symm
 
 end Restrict
