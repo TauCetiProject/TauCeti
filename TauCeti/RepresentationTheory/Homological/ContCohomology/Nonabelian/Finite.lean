@@ -111,7 +111,8 @@ set. Then the classes with the same images as the class of `c` for all `i` form 
 theorem finite_setOf_forall_map_eq_of_twist (ψ : ∀ i, H i →ₜ* G) (φ : ∀ i, A →ₜ* B i)
     (hφ : ∀ i (g : H i) (a : A), φ i (ψ i g • a) = g • φ i a) (c : Cocycle G A)
     (hc : {y : NonabelianH1 G (Twist c) | ∀ i,
-      map (ψ i) (Twist.map c (ψ i) (φ i) (hφ i)) (Twist.map_smul (ψ i) (φ i) (hφ i)) y = 1}.Finite) :
+      map (ψ i) (Twist.map c (ψ i) (φ i) (hφ i)) (Twist.map_smul (ψ i) (φ i) (hφ i)) y =
+        1}.Finite) :
     {x' | ∀ i, map (ψ i) (φ i) (hφ i) x' = map (ψ i) (φ i) (hφ i) (mk c)}.Finite := by
   refine (hc.image (ofTwistEquiv c)).subset fun x' hx' ↦
     ⟨(ofTwistEquiv c).symm x', fun i ↦ ?_, (ofTwistEquiv c).apply_symm_apply x'⟩
