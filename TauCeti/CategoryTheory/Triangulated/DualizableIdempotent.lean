@@ -102,14 +102,14 @@ theorem existsUnique_iso_binaryBiproduct_of_distTriang (hT : Triangle.mk i u δ 
   dsimp only [Triangle.mk_obj₁, Triangle.mk_obj₂, Triangle.mk_obj₃, Triangle.mk_mor₁,
     Triangle.mk_mor₂] at e he he'
   refine ⟨e, ⟨he, he'.symm⟩, fun e' ⟨h₁, h₂⟩ ↦ ?_⟩
-  have hu : e.inv ≫ u = biprod.snd := by rw [he', e.inv_hom_id_assoc]
-  have hu' : e'.inv ≫ u = biprod.snd := by rw [← h₂, e'.inv_hom_id_assoc]
+  have hu : e.inv ≫ u = biprod.snd := e.inv_comp_eq.2 he'
+  have hu' : e'.inv ≫ u = biprod.snd := e'.inv_comp_eq.2 h₂.symm
   -- Composition with `u` is injective on morphisms from `A`, because `Hom(A, I) = 0`.
   have key : biprod.inr ≫ e'.inv = biprod.inr ≫ e.inv :=
     Triangle.comp_mor₂_injective _ hT
       (fun g ↦ (isZero_tensorObj_of_distTriang hT).eq_zero_of_tensorObj Aᘁ g)
       (by simp [hu, hu'])
-  refine Iso.ext ((Iso.inv_eq_inv _ _).1 ?_)
+  apply Iso.ext_inv
   refine biprod.hom_ext' _ _ ?_ key
   exact ((Iso.eq_comp_inv e').2 h₁).symm.trans ((Iso.eq_comp_inv e).2 he)
 

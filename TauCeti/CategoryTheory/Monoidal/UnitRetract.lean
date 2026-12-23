@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Category
-import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
 import Mathlib.CategoryTheory.EpiMono
+import TauCeti.CategoryTheory.Monoidal.Scalar
 
 /-!
 # Retracts of the tensor unit
@@ -35,9 +35,9 @@ theorem isIso_whiskerLeft_of_comp_eq_id {I : C} {i : I ⟶ 𝟙_ C} {p : 𝟙_ C
     IsIso (I ◁ p) := by
   let s : SplitMono i := ⟨p, hp⟩
   refine ⟨I ◁ i, ?_, (s.map (tensorLeft I)).id⟩
-  -- The morphism `i ▷ 𝟙_ C` is a split monomorphism, and it carries `I ◁ (p ≫ i)` to `p ≫ i`.
-  have : Mono (i ▷ 𝟙_ C) := (s.map (tensorRight (𝟙_ C))).mono
-  rw [← cancel_mono (i ▷ 𝟙_ C), ← whiskerLeft_comp, whisker_exchange]
-  simp [unitors_equal, unitors_inv_equal, reassoc_of% hp]
+  -- After composing with the monomorphism `(ρ_ I).hom ≫ i`, the scalar `p ≫ i` moves past it.
+  have : Mono i := s.mono
+  rw [← cancel_mono ((ρ_ I).hom ≫ i), ← whiskerLeft_comp, whiskerLeft_scalar_comp]
+  simp [reassoc_of% hp]
 
 end TauCeti
