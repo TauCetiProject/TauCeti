@@ -33,6 +33,7 @@ target. The file also computes limits from the left of functions stopped at a co
   strict left limit also converges from the right to the same limit.
 * `Filter.Tendsto.comp_min_const_nhdsLT`: the limit from the left of a function stopped at a
   constant.
+* `TauCeti.leftLim_congr`: the strict left limit at `t` reads the function on `(-∞, t]` only.
 * `TauCeti.leftLim_le_of_forall_le` and `TauCeti.upperBounds_image_Iic_subset_leftLim`: upper bounds
   on `(-∞, t]` or `(-∞, T]` are preserved by `Function.leftLim` in any preorder with closed lower
   rays.
@@ -171,6 +172,18 @@ theorem Filter.Tendsto.leftLim_nhdsGT {X Y : Type*} [LinearOrder X] [Topological
   · simpa [leftLim_eq_of_not_tendsto f hr_lim] using hu hr
 
 namespace TauCeti
+
+/-- The strict left limit at `t` reads the function on `(-∞, t]` only: two functions that agree
+there have the same left limit at `t`, including in the fallback cases. -/
+theorem leftLim_congr {X Y : Type*} [LinearOrder X] [TopologicalSpace Y] {f g : X → Y} {t : X}
+    (h : EqOn f g (Iic t)) : f.leftLim t = g.leftLim t := by
+  -- `Function.leftLim` is defined through the order topology `Preorder.topology X`.
+  let _ : TopologicalSpace X := Preorder.topology X
+  have hmap : map f (𝓝[<] t) = map g (𝓝[<] t) :=
+    map_congr (eventuallyEq_of_mem self_mem_nhdsWithin fun _ hu ↦ h (le_of_lt hu))
+  have hft : f t = g t := h (mem_Iic.2 le_rfl)
+  simp only [leftLim, Tendsto, limUnder]
+  split_ifs <;> simp_all
 
 /-- An upper bound on `g` over `(-∞, t]` is preserved by its strict left limit at `t`, in any
 preorder with closed lower rays. No càdlàg hypothesis is required. -/
