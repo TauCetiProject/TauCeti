@@ -150,7 +150,8 @@ private lemma isRepresentableBySpace_of_ofPresheaf {F : SchemePresheaf.{u}}
     small_moduliFunctor hq'
   -- `Q` is equivalent, through `ψ`, to the discrete pseudofunctor of a presheaf `G` over `F`.
   let ψ := Pseudofunctor.toModuliPresheaf.{u + 1} Q
-  obtain ⟨α, ⟨eα⟩⟩ := q.existsUnique_nonempty_toModuliPresheaf_comp_ofPresheafMap_iso.exists
+  obtain ⟨α, ⟨eα⟩⟩ := (Pseudofunctor.StrongTrans.existsUnique_nonempty_comp_ofPresheafMap_iso
+    (J := ⊥) ψ (Presheaf.isSheaf_bot F) q).exists
   have hαrep : IsRepresentableBySpaces (ofPresheafMap.{u + 1} α) :=
     (isRepresentableBySpaces_iff_of_sourceEquiv ψ eα.symm).1 hq
   -- The base change of G along a point t of F is that of Q.

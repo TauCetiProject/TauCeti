@@ -21,7 +21,7 @@ Hence the sheafification of the base `P` of a relative gerbe is determined by `X
 sheaf factors through `q`, uniquely up to isomorphism
 (`StrongTrans.existsUnique_nonempty_comp_ofPresheafMap_iso`). For the trivial topology this
 applies to the comparison of a groupoid-valued pseudofunctor with its small presheaf of isomorphism
-classes (`StrongTrans.existsUnique_nonempty_toModuliPresheaf_comp_ofPresheafMap_iso`). Two
+classes, which is a relative gerbe (`StrongTrans.isRelativeGerbe_toModuliPresheaf`). Two
 relative gerbes from `X` over sheaves are identified by a unique isomorphism of their bases
 (`StrongTrans.existsUnique_iso_nonempty_comp_ofPresheafMap_iso`); and a base which is a sheaf is
 the sheafification of the presheaf of isomorphism classes of `X`, up to a change of universe
@@ -32,10 +32,9 @@ space is attached to the gerbe (Stacks, Lemma 101.28.2).
 
 * `CategoryTheory.Pseudofunctor.StrongTrans.existsUnique_nonempty_comp_ofPresheafMap_iso`: the
   universal property of the base of a relative gerbe.
-* `StrongTrans.existsUnique_nonempty_toModuliPresheaf_comp_ofPresheafMap_iso`:
-  the universal factorization of transformations from a groupoid-valued pseudofunctor to discrete
-  pseudofunctors through the comparison `toModuliPresheaf` to its shrunk presheaf of isomorphism
-  classes.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_toModuliPresheaf`: the comparison
+  `toModuliPresheaf` of a groupoid-valued pseudofunctor with its shrunk presheaf of isomorphism
+  classes is a relative gerbe for the trivial topology.
 * `CategoryTheory.Pseudofunctor.StrongTrans.existsUnique_iso_nonempty_comp_ofPresheafMap_iso`:
   uniqueness of the base of a relative gerbe.
 * `CategoryTheory.Pseudofunctor.StrongTrans.moduliSheafIsoOfIsRelativeGerbe`: the moduli sheaf of
@@ -88,16 +87,6 @@ instance isRelativeGerbe_toModuliPresheaf [FunctorToTypes.Small.{w} X.moduliFunc
   (isRelativeGerbe_bot_iff _).2 ⟨fun _ ↦ inferInstance, fun U _ _ b ↦
     ⟨asIso (((toModuliPresheaf X).app (.mk (op U))).toFunctor.preimage b.hom),
       Functor.map_preimage _ _⟩⟩
-
-/-- A strong transformation from a groupoid-valued pseudofunctor to a discrete pseudofunctor
-factors, up to isomorphism, through the comparison to its shrunk moduli presheaf, by a unique
-morphism of presheaves. -/
-theorem existsUnique_nonempty_toModuliPresheaf_comp_ofPresheafMap_iso
-    [FunctorToTypes.Small.{w} X.moduliFunctor] [∀ a, IsGroupoid (X.obj a)]
-    (q : X ⟶ ofPresheaf.{w'} P) :
-    ∃! α : FunctorToTypes.shrink.{w} X.moduliFunctor ⟶ P,
-      Nonempty (toModuliPresheaf X ≫ ofPresheafMap.{w'} α ≅ q) :=
-  existsUnique_nonempty_comp_ofPresheafMap_iso (J := ⊥) _ (Presheaf.isSheaf_bot P) q
 
 /-- **Uniqueness of the base of a relative gerbe.** Two relative gerbes `q : X ⟶ ofPresheaf P`
 and `q' : X ⟶ ofPresheaf Q` over sheaves are identified by a unique isomorphism `e : P ≅ Q` with
