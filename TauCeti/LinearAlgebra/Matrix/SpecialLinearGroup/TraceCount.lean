@@ -14,8 +14,10 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 import Mathlib.GroupTheory.Abelianization.Defs
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.FieldTheory.Finite.Hyperbola
 import TauCeti.GroupTheory.Coset.Avoidance
+import TauCeti.GroupTheory.IsPerfect
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
@@ -169,12 +171,12 @@ theorem exists_forall_separable_charpoly_of_surjective {Γ ι : Type*} [Group Γ
   (exists_forall_trace_ne_two_and_ne_neg_two_of_surjective ρ hρ hF).imp fun γ h i ↦
     (separable_charpoly_iff_of_det_eq_one_fin_two (ρ i γ).det_coe).2 (h i)
 
-/-- **A commutator whose conjugates all have distinct eigenvalues.** Let `ι : H →* G` be injective
-with normal image of finite index `d`, and let `ρ : H →* GL₂(F)` have image containing `SL₂(F)`,
-where `F` has at least four elements and `2 d < q = Nat.card F` (so `F` is finite). Then some `τ`
-in the commutator subgroup of `H` has the following property: every conjugate `γ (ι τ) γ⁻¹` by
-`γ ∈ G` is `ι ψ` for some `ψ` in the commutator subgroup of `H` such that `ρ ψ` has separable
-characteristic polynomial, that is, distinct eigenvalues. -/
+/-- **An element of the commutator subgroup whose conjugates all have distinct eigenvalues.** Let
+`ι : H →* G` be injective with normal image of finite index `d`, and let `ρ : H →* GL₂(F)` have
+image containing `SL₂(F)`, where `F` has at least four elements and `2 d < q = Nat.card F` (so `F`
+is finite). Then some `τ` in the commutator subgroup of `H` has the following property: every
+conjugate `γ (ι τ) γ⁻¹` by `γ ∈ G` is `ι ψ` for some `ψ` in the commutator subgroup of `H` such
+that `ρ ψ` has separable characteristic polynomial, that is, distinct eigenvalues. -/
 theorem exists_mem_commutator_forall_exists_separable_charpoly {G H : Type*} [Group G] [Group H]
     {ι : H →* G} (hι : Function.Injective ι) [ι.range.Normal] [ι.range.FiniteIndex]
     {ρ : H →* GL (Fin 2) F} (hρ : SpecialLinearGroup.toGL.range ≤ ρ.range)
@@ -200,17 +202,12 @@ theorem exists_mem_commutator_forall_exists_separable_charpoly {G H : Type*} [Gr
       (((ρ.comp (α g).toMonoidHom).comp (commutator H).subtype).codRestrict _ (hdet g))
   have hs (g : G) (x : commutator H) : SpecialLinearGroup.toGL (s g x) = ρ (α g x) :=
     MonoidHom.apply_ofInjective_symm SpecialLinearGroup.toGL_injective _
-  -- `SL₂(F)` is perfect and lies in the image of `ρ ∘ α g`, so it is the image of commutators.
+  -- `SL₂(F)` is perfect and lies in the image of `ρ ∘ α g`, so in that of the commutator subgroup.
   have hsurj (g : G) : Function.Surjective (s g) := by
     intro A
-    have hle : SpecialLinearGroup.toGL.range ≤ (⊤ : Subgroup H).map (ρ.comp (α g).toMonoidHom) := by
-      rw [← MonoidHom.range_eq_map, MonoidHom.range_comp,
-        MonoidHom.range_eq_top_of_surjective (α g).toMonoidHom (α g).surjective,
-        ← MonoidHom.range_eq_map]
-      exact hρ
-    obtain ⟨x, hx, hxA⟩ := (Subgroup.commutator_eq_self
-      (H := SpecialLinearGroup.toGL.range)).ge.trans
-        (Subgroup.commutator_le_map_commutator hle hle) ⟨A, rfl⟩
+    have hle : SpecialLinearGroup.toGL.range ≤ (ρ.comp (α g).toMonoidHom).range := by
+      rwa [MonoidHom.range_comp_of_surjective _ _ (α g).surjective]
+    obtain ⟨x, hx, hxA⟩ := Group.IsPerfect.le_map_commutator hle ⟨A, rfl⟩
     exact ⟨⟨x, hx⟩, SpecialLinearGroup.toGL_injective ((hs g _).trans hxA)⟩
   -- One element is regular for the conjugations by all coset representatives at once.
   obtain ⟨x, hx⟩ := exists_forall_separable_charpoly_of_surjective
@@ -219,9 +216,7 @@ theorem exists_mem_commutator_forall_exists_separable_charpoly {G H : Type*} [Gr
   -- Write `γ = g (ι h)⁻¹` with `g` the representative of `γ`, and conjugate `x` by `h` first.
   obtain ⟨⟨_, h, rfl⟩, hh⟩ := QuotientGroup.mk_out_eq_mul ι.range γ
   set g := (QuotientGroup.mk γ : G ⧸ ι.range).out
-  have hcomm (f : H →* H) {y : H} (hy : y ∈ commutator H) : f y ∈ commutator H :=
-    Subgroup.commutator_mono le_top le_top (map_commutator_eq f ▸ Subgroup.mem_map_of_mem f hy)
-  refine ⟨α g (h⁻¹ * x * h), hcomm (α g).toMonoidHom
+  refine ⟨α g (h⁻¹ * x * h), Subgroup.characteristic_iff_le_comap.mp inferInstance (α g)
     ((inferInstance : (commutator H).Normal).conj_mem' _ x.property h),
     by simp [hα, hh, mul_assoc], ?_⟩
   simpa [map_mul, map_inv, Matrix.coe_units_inv, Matrix.charpoly_units_conj', ← hs] using
