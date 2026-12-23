@@ -81,7 +81,7 @@ private theorem not_range_le_range {p : Ideal R} [p.IsMaximal] {n : ℕ} (hn : f
     have hxM i : (x i : F) ∈ M := mem_sup_left (x i).property
     obtain ⟨c, j, hj, hc⟩ := exists_sum_smul_mem_smul_top p
       (hn ▸ M.finrank_le : finrank R M ≤ n) (N.submoduleOf M) hpN
-      ⟨e, mem_sup_right (mem_span_singleton_self e)⟩ (mt mem_submoduleOf.1 he)
+      (mt submoduleOf_eq_top.1 fun h ↦ he (h (mem_sup_right (mem_span_singleton_self e))))
       (fun i ↦ ⟨x i, hxM i⟩) fun i ↦ mem_submoduleOf.2 (x i).property
     have := Submodule.mem_map_of_mem (f := exteriorPower.map n M.subtype)
       (ιMulti_mem_smul_top_of_sum_smul_mem hj hc)

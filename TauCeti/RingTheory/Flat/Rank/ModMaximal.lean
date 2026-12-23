@@ -51,8 +51,7 @@ dependent modulo `p • M`: some linear combination of them lies in `p • M`, w
 outside `p`. -/
 theorem exists_sum_smul_mem_smul_top [IsDomain R] [Module.Finite R M] [Module.Flat R M]
     (p : Ideal R) [p.IsMaximal] {n : ℕ} (hn : Module.finrank R M ≤ n) (N : Submodule R M)
-    (hpN : p • ⊤ ≤ N) (e : M) (he : e ∉ N)
-    (x : Fin n → M) (hx : ∀ i, x i ∈ N) :
+    (hpN : p • ⊤ ≤ N) (hN : N ≠ ⊤) (x : Fin n → M) (hx : ∀ i, x i ∈ N) :
     ∃ (c : Fin n → R) (j : Fin n), c j ∉ p ∧ ∑ i, c i • x i ∈ p • (⊤ : Submodule R M) := by
   let := Ideal.Quotient.field p
   have h0 (m : M) : (1 : R ⧸ p) ⊗ₜ[R] m = 0 ↔ m ∈ p • (⊤ : Submodule R M) := by
@@ -65,6 +64,7 @@ theorem exists_sum_smul_mem_smul_top [IsDomain R] [Module.Finite R M] [Module.Fl
     rw [← Ideal.Quotient.algebraMap_eq, algebraMap_smul, tmul_smul]
   have hdep : ¬ LinearIndependent (R ⧸ p) fun i ↦ (1 : R ⧸ p) ⊗ₜ[R] x i := by
     intro hli
+    obtain ⟨e, he⟩ := SetLike.exists_notMem_of_ne_top N hN
     have hdim := Module.finrank_quotient_tensorProduct_eq_finrank M p
     have htop := hli.span_eq_top_of_card_eq_finrank' <| le_antisymm
       hli.fintype_card_le_finrank (by rw [hdim, Fintype.card_fin]; exact hn)
