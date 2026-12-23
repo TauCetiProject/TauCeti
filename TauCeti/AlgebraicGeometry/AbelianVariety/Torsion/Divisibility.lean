@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
+public import TauCeti.GroupTheory.Divisible.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Divisibility
@@ -35,9 +36,9 @@ positive integer is nonzero in `K`, so `A.primeToCharTorsion` is then the whole 
   and `AbelianVariety.primaryComponent_le_primeToCharTorsion`: `A.primeToCharTorsion` consists of
   torsion points, is all of the torsion in characteristic zero, and contains the `ℓ`-primary
   component for every `ℓ` that is nonzero in `K`.
-* `AbelianVariety.exists_mem_primeToCharTorsion_pow_eq`: `A.primeToCharTorsion` is divisible.
-* `AbelianVariety.exists_mem_primaryComponent_pow_eq`: the `ℓ`-primary component of the rational
-  points is divisible for every `ℓ` that is nonzero in `K`.
+* `AbelianVariety.isRootable_primeToCharTorsion`: `A.primeToCharTorsion` is rootable.
+* `AbelianVariety.isRootable_primaryComponent`: the `ℓ`-primary component of the rational
+  points is rootable for every `ℓ` that is nonzero in `K`.
 -/
 
 public section
@@ -113,13 +114,13 @@ theorem primaryComponent_le_primeToCharTorsion {ℓ : ℕ} (hℓK : (ℓ : K) �
   obtain ⟨k, hk⟩ := CommGroup.mem_primaryComponent.1 hx
   exact mem_primeToCharTorsion_iff.2 ⟨ℓ ^ k, by rw [Nat.cast_pow]; exact pow_ne_zero k hℓK, hk⟩
 
-variable [IsSepClosed K]
+variable [IsSepClosed K] (A)
 
-/-- Over a separably closed field, `A.primeToCharTorsion` is a divisible group. -/
-theorem exists_mem_primeToCharTorsion_pow_eq {x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver}
-    (hx : x ∈ A.primeToCharTorsion) {m : ℕ} (hm : 0 < m) :
-    ∃ y ∈ A.primeToCharTorsion, y ^ m = x := by
-  refine exists_mem_pow_eq_of_forall_prime (fun r hr x hx ↦ ?_) hm x hx
+/-- Over a separably closed field, `A.primeToCharTorsion` is rootable: each of its points is an
+`m`-th power of one of its points for every `m ≠ 0`. -/
+theorem isRootable_primeToCharTorsion : A.primeToCharTorsion.IsRootable := by
+  refine Subgroup.isRootable_def.2 fun m hm ↦
+    exists_mem_pow_eq_of_forall_prime (fun r hr x hx ↦ ?_) (Nat.pos_of_ne_zero hm)
   obtain ⟨k, hk, hxk⟩ := hx
   by_cases hrK : (r : K) = 0
   · -- `r` is the characteristic, so it is coprime to `k`.
@@ -131,13 +132,12 @@ theorem exists_mem_primeToCharTorsion_pow_eq {x : 𝟙_ (Over (Spec (.of K))) �
   · obtain ⟨y, rfl⟩ := exists_pow_eq_of_natCast_ne_zero A hrK x
     exact ⟨y, ⟨r * k, by rw [Nat.cast_mul]; exact mul_ne_zero hrK hk, by rw [pow_mul, hxk]⟩, rfl⟩
 
-/-- Over a separably closed field, the `ℓ`-primary component of the rational points is a
-divisible group for every `ℓ` that is nonzero in the field. -/
-theorem exists_mem_primaryComponent_pow_eq {ℓ : ℕ} (hℓK : (ℓ : K) ≠ 0)
-    {x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver} (hx : x ∈ CommGroup.primaryComponent _ ℓ)
-    {m : ℕ} (hm : 0 < m) : ∃ y ∈ CommGroup.primaryComponent _ ℓ, y ^ m = x := by
-  refine TauCeti.CommGroup.exists_mem_primaryComponent_pow_eq_of_surjective_prime_pow ℓ
-    (fun q _ hqℓ y ↦ ?_) hm x hx
+/-- Over a separably closed field, the `ℓ`-primary component of the rational points is rootable
+for every `ℓ` that is nonzero in the field. -/
+theorem isRootable_primaryComponent {ℓ : ℕ} (hℓK : (ℓ : K) ≠ 0) :
+    (CommGroup.primaryComponent (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) ℓ).IsRootable := by
+  refine TauCeti.CommGroup.isRootable_primaryComponent_of_surjective_prime_pow ℓ
+    fun q _ hqℓ y ↦ ?_
   obtain ⟨c, rfl⟩ := hqℓ
   exact exists_pow_eq_of_natCast_ne_zero A (fun h ↦ hℓK (by rw [Nat.cast_mul, h, zero_mul])) y
 
