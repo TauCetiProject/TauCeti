@@ -9,9 +9,10 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Calculus.ParametricIntegral
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Convex.Thickening
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.Probability.Distributions.Gaussian.Density
 
 /-!
@@ -58,27 +59,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace TauCeti.Probability
 
-/-- For `t > 0`, the image of the standard Gaussian under `y ↦ t⁻¹ • y` has density
-`(2π)^(-d/2) t^d exp (-t² ‖x‖² / 2)`. -/
-private theorem map_inv_smul_stdGaussian {t : ℝ} (ht : 0 < t) :
-    (stdGaussian E).map (t⁻¹ • ·) =
-      volume.withDensity fun x ↦ ENNReal.ofReal
-        ((2 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2) * t ^ Module.finrank ℝ E *
-          exp (-(t ^ 2 * ‖x‖ ^ 2) / 2)) := by
-  rw [map_smul_stdGaussian_eq_withDensity_norm E (inv_ne_zero ht.ne')]
-  refine withDensity_congr_ae (.of_forall fun x ↦ congrArg ENNReal.ofReal ?_)
-  have hpow : (2 * π * t⁻¹ ^ 2) ^ (-(Module.finrank ℝ E : ℝ) / 2) =
-      (2 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2) * t ^ Module.finrank ℝ E := by
-    rw [Real.mul_rpow (by positivity) (by positivity), inv_pow, Real.inv_rpow (by positivity),
-      ← Real.rpow_neg (by positivity), neg_div, neg_neg, ← Real.rpow_natCast t 2,
-      ← Real.rpow_mul ht.le, ← Real.rpow_natCast t (Module.finrank ℝ E)]
-    congr 2
-    push_cast
-    ring
-  rw [hpow]
-  congr 2
-  field_simp
-
 /-- **Change of variables for a dilate under the standard Gaussian.** For `t > 0`, every set `s`
 and every function `g`, the integral of `g` over `t • s` against the standard Gaussian is the
 integral over `s` of `g (t • x)` against the density `(2π)^(-d/2) t^d exp (-t² ‖x‖² / 2)`. -/
@@ -87,20 +67,20 @@ theorem setIntegral_smul_set_stdGaussian {F : Type*} [NormedAddCommGroup F] [Nor
     ∫ y in t • s, g y ∂stdGaussian E =
       ∫ x in s, ((2 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2) * t ^ Module.finrank ℝ E *
         exp (-(t ^ 2 * ‖x‖ ^ 2) / 2)) • g (t • x) := by
-  let e : E ≃ᵐ E := MeasurableEquiv.smul₀ t⁻¹ (inv_ne_zero ht.ne')
-  have he : ⇑e = (t⁻¹ • ·) := MeasurableEquiv.coe_smul₀ _
-  have hpre : e ⁻¹' s = t • s := by rw [he, Set.preimage_smul_inv₀ ht.ne']
-  calc ∫ y in t • s, g y ∂stdGaussian E = ∫ y in e ⁻¹' s, g (t • e y) ∂stdGaussian E := by
-        rw [hpre]
-        congr 1 with y
-        simp [he, smul_smul, ht.ne']
-    _ = ∫ x in s, g (t • x) ∂(stdGaussian E).map e :=
-        (setIntegral_map_equiv e (fun x ↦ g (t • x)) s).symm
-    _ = _ := by
-        rw [he, map_inv_smul_stdGaussian ht, setIntegral_withDensity_eq_setIntegral_toReal_smul' s
-          (by fun_prop) (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-        congr 1 with x
-        rw [ENNReal.toReal_ofReal (by positivity)]
+  rw [stdGaussian_eq_withDensity_norm,
+    setIntegral_withDensity_eq_setIntegral_toReal_smul' _ (by fun_prop)
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+  simp only [ENNReal.toReal_ofReal (by positivity : 0 ≤
+    (2 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2) * exp (-‖_‖ ^ 2 / 2))]
+  have hdilate := TauCeti.setIntegral_inv_pow_finrank_smul_comp_inv_smul (μ := volume)
+    (inv_pos.2 ht) (fun x : E ↦
+      ((2 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2) * exp (-‖x‖ ^ 2 / 2)) • g x) s
+  simp only [inv_pow, inv_inv] at hdilate
+  rw [← hdilate]
+  simp only [norm_smul, Real.norm_of_nonneg ht.le, mul_pow, smul_smul]
+  congr 1 with x
+  congr 1
+  ring
 
 /-- **Gaussian measure of a dilate.** For `t > 0` and every set `s`,
 `γ (t • s) = ∫ x in s, (2π)^(-d/2) t^d exp (-t² ‖x‖² / 2) dx`. -/
@@ -109,22 +89,6 @@ theorem measureReal_smul_set_stdGaussian {t : ℝ} (ht : 0 < t) (s : Set E) :
       ∫ x in s, (2 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2) * t ^ Module.finrank ℝ E *
         exp (-(t ^ 2 * ‖x‖ ^ 2) / 2) := by
   simpa using setIntegral_smul_set_stdGaussian ht s fun _ ↦ (1 : ℝ)
-
-/-- The derivative in `τ > 0` of the dilated Gaussian density `c τ^d exp (-τ² r / 2)`. -/
-private theorem hasDerivAt_mul_pow_mul_exp (c r : ℝ) (d : ℕ) {τ : ℝ} (hτ : 0 < τ) :
-    HasDerivAt (fun τ ↦ c * τ ^ d * exp (-(τ ^ 2 * r) / 2))
-      (τ⁻¹ * (c * τ ^ d * exp (-(τ ^ 2 * r) / 2) * (d - τ ^ 2 * r))) τ := by
-  have h1 := ((hasDerivAt_pow d τ).const_mul c).mul
-    ((((hasDerivAt_pow 2 τ).mul_const r).neg.div_const 2).exp)
-  convert h1 using 1
-  have hpow : (d : ℝ) * τ ^ (d - 1) * τ = d * τ ^ d := by
-    rcases Nat.eq_zero_or_pos d with h | h
-    · simp [h]
-    · rw [mul_assoc, ← pow_succ, Nat.sub_add_cancel h]
-  simp only [Pi.neg_apply]
-  generalize exp (-(τ ^ 2 * r) / 2) = X
-  field_simp
-  linear_combination (-(2 : ℝ)) * c * X * hpow
 
 /-- For `t / 2 < τ < 3 t / 2`, the derivative of the dilated Gaussian density is dominated by
 `2 / t * c * (3 t / 2)^d * exp (-(t² / 8) r) * (d + (3 t / 2)² r)`. -/
@@ -153,14 +117,6 @@ private theorem abs_inv_mul_mul_pow_mul_exp_le {c r t τ : ℝ} (d : ℕ) (hc : 
           (d + (3 * t / 2) ^ 2 * r) := by gcongr
     _ = _ := by ring
 
-/-- For `b > 0`, the function `x ↦ K * exp (-b ‖x‖²) * (a + M ‖x‖²)` is integrable. -/
-private theorem integrable_mul_exp_neg_mul_sq_norm_mul_add {b : ℝ} (hb : 0 < b) (K a M : ℝ) :
-    Integrable fun x : E ↦ K * exp (-b * ‖x‖ ^ 2) * (a + M * ‖x‖ ^ 2) := by
-  have h := TauCeti.integrable_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (E := E) hb
-  refine ((h 0).const_mul (K * a)).add ((h 1).const_mul (K * M)) |>.congr (.of_forall fun x ↦ ?_)
-  simp only [mul_zero, pow_zero, mul_one, Pi.add_apply]
-  ring
-
 /-- **Differentiability of the Gaussian measure of dilates.** For every set `s` and `t > 0`, the
 function `τ ↦ γ (τ • s)` is differentiable at `t`, with derivative
 `t⁻¹ ∫ y in t • s, (d - ‖y‖²) dγ(y)`, where `d` is the dimension. -/
@@ -175,8 +131,8 @@ theorem hasDerivAt_measureReal_smul_set_stdGaussian {t : ℝ} (ht : 0 < t) (s : 
     rw [Real.ball_eq_Ioo] at hτ
     exact ⟨by linarith [hτ.1], by linarith [hτ.2]⟩
   have hF_int : Integrable (F t) := by
-    refine (integrable_mul_exp_neg_mul_sq_norm_mul_add (E := E) (b := t ^ 2 / 2) (by positivity)
-      (c * t ^ d) 1 0).congr (.of_forall fun x ↦ ?_)
+    refine (TauCeti.integrable_mul_exp_neg_mul_sq_norm_mul_add (E := E) (b := t ^ 2 / 2)
+      (by positivity) (c * t ^ d) 1 0).congr (.of_forall fun x ↦ ?_)
     simp only [hF, zero_mul, add_zero, mul_one]
     congr 2
     ring
@@ -187,8 +143,8 @@ theorem hasDerivAt_measureReal_smul_set_stdGaussian {t : ℝ} (ht : 0 < t) (s : 
     (by simp only [hF', hF]; fun_prop)
     (.of_forall fun x τ hτ ↦ abs_inv_mul_mul_pow_mul_exp_le d (by positivity) (sq_nonneg ‖x‖)
       (hpos τ hτ).1 (hpos τ hτ).2)
-    (integrable_mul_exp_neg_mul_sq_norm_mul_add (by positivity) _ _ _).integrableOn
-    (.of_forall fun x τ hτ ↦ hasDerivAt_mul_pow_mul_exp c _ d (by linarith [(hpos τ hτ).1]))
+    (TauCeti.integrable_mul_exp_neg_mul_sq_norm_mul_add (by positivity) _ _ _).integrableOn
+    (.of_forall fun x τ hτ ↦ TauCeti.hasDerivAt_mul_pow_mul_exp c _ d (by linarith [(hpos τ hτ).1]))
   have heq : (fun τ ↦ (stdGaussian E).real (τ • s)) =ᶠ[𝓝 t] fun τ ↦ ∫ x in s, F τ x := by
     filter_upwards [lt_mem_nhds ht] with τ hτ
     exact measureReal_smul_set_stdGaussian hτ s
@@ -212,4 +168,5 @@ theorem Convex.mul_le_integral_of_hasDerivWithinAt_stdGaussian_cthickening {C : 
   have h := (TauCeti.Probability.hasDerivAt_measureReal_smul_set_stdGaussian one_pos C
     (E := E)).hasDerivWithinAt (s := Ici 1)
   simp only [inv_one, one_mul, one_smul] at h
-  exact hC.mul_le_of_hasDerivWithinAt_measureReal_cthickening hw hball _ hD h
+  exact hC.mul_le_of_hasDerivWithinAt_measureReal_cthickening hw hball _
+    (.of_forall fun _ ↦ measure_ne_top _ _) hD h

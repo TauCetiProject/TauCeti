@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Slope
-public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.MeasureTheory.Measure.Real
-import Mathlib.Topology.MetricSpace.Thickening
+public import TauCeti.Analysis.Normed.Module.Convex
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Thickenings of convex sets containing a ball
@@ -16,12 +18,12 @@ import Mathlib.Topology.MetricSpace.Thickening
 If a convex set `C` in a real normed space contains the open ball of radius `w > 0` about the
 origin, then its open `h`-thickening is contained in the dilate `(1 + h / w) • C`
 (`Convex.thickening_subset_smul`): a point within `h` of `c ∈ C` is `c` plus `h / w` times a point
-of the ball. For `h ≥ 0` the closed `h`-thickening lies in `(1 + h' / w) • C` for every `h' > h`
+of the ball. The closed `h`-thickening lies in `(1 + h' / w) • C` for every `h' > max h 0`
 (`Convex.cthickening_subset_smul`).
 
-Comparing measures along these inclusions bounds the growth of a finite measure `μ` under
-thickening by its growth under dilation: if `h ↦ μ (cthickening h C)` has right derivative `D` at
-`0` and `t ↦ μ (t • C)` has right derivative `D'` at `1`, then `w * D ≤ D'`
+Comparing measures along these inclusions bounds the growth of a measure `μ`, finite on nearby
+dilates, under thickening by its growth under dilation: if `h ↦ μ (cthickening h C)` has right
+derivative `D` at `0` and `t ↦ μ (t • C)` has right derivative `D'` at `1`, then `w * D ≤ D'`
 (`Convex.mul_le_of_hasDerivWithinAt_measureReal_cthickening`). For the standard Gaussian measure,
 `D` is the outer Gaussian Minkowski content of `C`; with `w` the inradius of a symmetric convex
 set, this comparison of its boundary measure with the derivative of its dilations is the step
@@ -36,80 +38,55 @@ from perimeter bounds to dilation inequalities for Gaussian measures of symmetri
 public section
 
 open Filter Metric MeasureTheory Set Topology
-open scoped Pointwise
+open scoped ENNReal Pointwise
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {C : Set E} {w : ℝ}
 
 namespace Convex
 
-/-- A convex set containing the ball of radius `w > 0` about the origin contains its open
-`h`-thickening after dilation by `1 + h / w`. -/
-theorem thickening_subset_smul (hC : Convex ℝ C) (hw : 0 < w) (hball : ball (0 : E) w ⊆ C)
-    (h : ℝ) : Metric.thickening h C ⊆ (1 + h / w) • C := by
-  intro x hx
-  obtain ⟨c, hc, hxc⟩ := mem_thickening_iff.1 hx
-  have hh : 0 < h := dist_nonneg.trans_lt hxc
-  have hy : (w / h) • (x - c) ∈ C := hball <| by
-    rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg (by positivity), ← dist_eq_norm]
-    calc w / h * dist x c < w / h * h := by gcongr
-      _ = w := div_mul_cancel₀ w hh.ne'
-  rw [hC.add_smul zero_le_one (by positivity), one_smul]
-  refine Set.mem_add.2 ⟨c, hc, (h / w) • (w / h) • (x - c), Set.smul_mem_smul_set hy, ?_⟩
-  have hhw : h / w * (w / h) = 1 := by field_simp
-  rw [smul_smul, hhw, one_smul, add_sub_cancel]
-
-/-- A convex set containing the ball of radius `w > 0` about the origin contains its closed
-`h`-thickening, `h ≥ 0`, after dilation by `1 + h' / w`, for every `h' > h`. -/
-theorem cthickening_subset_smul (hC : Convex ℝ C) (hw : 0 < w) (hball : ball (0 : E) w ⊆ C)
-    {h h' : ℝ} (hh : 0 ≤ h) (hh' : h < h') : Metric.cthickening h C ⊆ (1 + h' / w) • C :=
-  (cthickening_subset_thickening' (hh.trans_lt hh') hh' C).trans
-    (hC.thickening_subset_smul hw hball h')
-
 /-- **Thickening against dilation.** Let `C` be a convex set containing the ball of radius
-`w > 0` about the origin and `μ` a finite measure. If `h ↦ μ (cthickening h C)` has right
-derivative `D` at `0` and `t ↦ μ (t • C)` has right derivative `D'` at `1`, then `w * D ≤ D'`. -/
+`w > 0` about the origin and `μ` a measure finite on nearby dilates `t • C` for `t > 1`. If
+`h ↦ μ (cthickening h C)` has right derivative `D` at `0` and `t ↦ μ (t • C)` has right derivative
+`D'` at `1`, then `w * D ≤ D'`. -/
 theorem mul_le_of_hasDerivWithinAt_measureReal_cthickening [MeasurableSpace E] (hC : Convex ℝ C)
-    (hw : 0 < w) (hball : ball (0 : E) w ⊆ C) (μ : Measure E) [IsFiniteMeasure μ] {D D' : ℝ}
+    (hw : 0 < w) (hball : ball (0 : E) w ⊆ C) (μ : Measure E)
+    (hfin : ∀ᶠ t in 𝓝[>] (1 : ℝ), μ (t • C) ≠ ∞) {D D' : ℝ}
     (hD : HasDerivWithinAt (fun h ↦ μ.real (Metric.cthickening h C)) D (Ici 0) 0)
     (hD' : HasDerivWithinAt (fun t : ℝ ↦ μ.real (t • C)) D' (Ici 1) 1) :
     w * D ≤ D' := by
-  -- For each `ε > 0`, compare slopes along `cthickening h C ⊆ (1 + (1 + ε) * h / w) • C`.
-  have key : ∀ ε > 0, w * D ≤ (1 + ε) * D' := by
-    intro ε hε
-    set k : ℝ → ℝ := fun h ↦ (1 + ε) * h / w with hk
-    have hD_t : Tendsto (slope (fun h ↦ μ.real (Metric.cthickening h C)) 0) (𝓝[>] 0) (𝓝 D) := by
-      simpa [Ici_sdiff_left] using hasDerivWithinAt_iff_tendsto_slope.1 hD
-    have hk_t : Tendsto (fun h ↦ 1 + k h) (𝓝[>] 0) (𝓝[Ici 1 \ {1}] 1) := by
-      refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-      · have : Continuous fun h ↦ 1 + k h := by fun_prop
-        simpa [hk] using this.continuousWithinAt.tendsto (x := 0) (s := Ioi 0)
-      · filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
-        have : 0 < k h := by positivity
-        exact ⟨by simp only [mem_Ici]; linarith, by simp only [mem_singleton_iff]; linarith⟩
-    have hD'_t : Tendsto (fun h ↦ (1 + ε) / w * slope (fun t : ℝ ↦ μ.real (t • C)) 1 (1 + k h))
-        (𝓝[>] 0) (𝓝 ((1 + ε) / w * D')) :=
-      ((hasDerivWithinAt_iff_tendsto_slope.1 hD').comp hk_t).const_mul _
-    have hle : D ≤ (1 + ε) / w * D' := by
-      refine le_of_tendsto_of_tendsto hD_t hD'_t ?_
-      filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
-      have h0 : μ.real C ≤ μ.real (Metric.cthickening 0 C) := by
-        rw [cthickening_zero]
-        exact measureReal_mono subset_closure
-      have h1 : μ.real (Metric.cthickening h C) ≤ μ.real ((1 + k h) • C) :=
-        measureReal_mono (hC.cthickening_subset_smul hw hball hh.le (h' := (1 + ε) * h)
-          (by nlinarith [mul_pos hε hh]))
-      rw [slope_def_field, slope_def_field, one_smul, add_sub_cancel_left, sub_zero]
-      calc (μ.real (Metric.cthickening h C) - μ.real (Metric.cthickening 0 C)) / h
-          ≤ (μ.real ((1 + k h) • C) - μ.real C) / h := by gcongr
-        _ = (1 + ε) / w * ((μ.real ((1 + k h) • C) - μ.real C) / k h) := by
-          simp only [hk]
-          field_simp
-    calc w * D ≤ w * ((1 + ε) / w * D') := by gcongr
-      _ = (1 + ε) * D' := by field_simp
-  -- Let `ε → 0`.
-  have hlim : Tendsto (fun ε : ℝ ↦ (1 + ε) * D') (𝓝[>] 0) (𝓝 D') := by
-    have : Continuous fun ε : ℝ ↦ (1 + ε) * D' := by fun_prop
-    simpa using this.continuousWithinAt.tendsto (x := 0) (s := Ioi 0)
-  exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall key)
+  let k : ℝ → ℝ := fun h ↦ 1 + (h + h ^ 2) / w
+  have hk : HasDerivAt k (1 / w) 0 := by
+    convert (((hasDerivAt_id (0 : ℝ)).add (hasDerivAt_pow 2 0)).div_const w).const_add 1 using 1 <;>
+      norm_num [k]
+  have hk_mem : ∀ h > 0, 1 < k h := fun h hh ↦ by
+    have : 0 < (h + h ^ 2) / w := div_pos (by positivity) hw
+    dsimp [k]
+    linarith
+  have hk_t : Tendsto k (𝓝[>] 0) (𝓝[>] 1) := by
+    apply tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within
+    · simpa [k] using hk.continuousAt.continuousWithinAt.tendsto (s := Ioi 0)
+    · exact eventually_nhdsWithin_of_forall hk_mem
+  have hcomp := hD'.comp_of_eq 0 (hk.hasDerivWithinAt (s := Ici 0))
+    (fun h (hh : 0 ≤ h) ↦ by dsimp [k]; exact le_add_of_nonneg_right (by positivity)) (by simp [k])
+  have hfin_k := hk_t.eventually hfin
+  have hzero_fin : μ (Metric.cthickening 0 C) ≠ ∞ := by
+    obtain ⟨h, hf, hh⟩ := (hfin_k.and self_mem_nhdsWithin).exists
+    exact ne_top_of_le_ne_top hf (measure_mono
+      (hC.cthickening_subset_smul hw hball (h := 0) (h' := h + h ^ 2) (by positivity)
+        (by nlinarith [sq_pos_of_pos hh])))
+  have hle : D ≤ D' * (1 / w) := by
+    apply le_of_tendsto_of_tendsto
+      (by simpa [Ici_sdiff_left] using hasDerivWithinAt_iff_tendsto_slope.1 hD)
+      (by simpa [Ici_sdiff_left] using hasDerivWithinAt_iff_tendsto_slope.1 hcomp)
+    filter_upwards [self_mem_nhdsWithin, hfin_k] with h (hh : 0 < h) hf
+    have h0 := measureReal_mono (μ := μ) (self_subset_cthickening (δ := 0) C) hzero_fin
+    have h1 := measureReal_mono (μ := μ)
+      (hC.cthickening_subset_smul hw hball (h := h) (h' := h + h ^ 2) (by positivity)
+        (by nlinarith [sq_pos_of_pos hh])) hf
+    simp only [slope_def_field, Function.comp_apply, k, zero_pow two_ne_zero,
+      zero_div, add_zero, one_smul, sub_zero]
+    exact div_le_div_of_nonneg_right (sub_le_sub h1 h0) hh.le
+  calc w * D ≤ w * (D' * (1 / w)) := mul_le_mul_of_nonneg_left hle hw.le
+    _ = D' := by field_simp
 
 end Convex
