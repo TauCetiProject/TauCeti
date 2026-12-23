@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Image
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 
@@ -45,8 +44,8 @@ be an isogeny.
   `TauCeti.AlgebraicGeometry.AbelianVariety`: a retract of `A` with coefficients in a
   localization of `ℤ` at integers nonzero in the field is isogenous to an abelian subvariety of
   `A`.
-* `TauCeti.AlgebraicGeometry.AbelianVariety.exists_isIsogeny_isClosedImmersion_of_retract`: in
-  characteristic zero, the same for a retract with rational coefficients.
+* `CategoryTheory.Retract.exists_isIsogeny_isClosedImmersion`: in characteristic zero, the same
+  for a retract with rational coefficients.
 -/
 
 public section
@@ -103,14 +102,24 @@ theorem exists_isIsogeny_isClosedImmersion_of_retract_of_isLocalization (R : Typ
   obtain ⟨B', u, i, hu, hi, -⟩ := exists_isIsogeny_isClosedImmersion_of_isIsogeny_comp f r hiso
   exact ⟨B', u, i, hu, hi⟩
 
+end TauCeti.AlgebraicGeometry.AbelianVariety
+
+namespace CategoryTheory.Retract
+
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety
+
+universe u
+
+variable {K : Type u} [Field K] {A B : AbelianVariety K}
+
 /-- In characteristic zero, a retract `B` of `A` in the category of abelian varieties with
 rational homomorphisms is isogenous to an abelian subvariety of `A`: there are an abelian
 subvariety `i : B' ⟶ A` and an isogeny `B ⟶ B'`. -/
-theorem exists_isIsogeny_isClosedImmersion_of_retract [CharZero K]
+theorem exists_isIsogeny_isClosedImmersion [CharZero K]
     (ρ : Retract ((coefficientFunctor ℚ).obj B) ((coefficientFunctor ℚ).obj A)) :
     ∃ (B' : AbelianVariety K) (u : B ⟶ B') (i : B' ⟶ A),
       IsIsogeny u ∧ IsClosedImmersion (Hom.toSchemeHom i) :=
   exists_isIsogeny_isClosedImmersion_of_retract_of_isLocalization ℚ ℤ⁰
     (fun _ hn ↦ Int.cast_ne_zero.mpr (nonZeroDivisors.ne_zero hn)) ρ
 
-end TauCeti.AlgebraicGeometry.AbelianVariety
+end CategoryTheory.Retract
