@@ -69,15 +69,8 @@ private theorem natCast_mul_natCard_star_dotProduct_self_eq [DecidableEq F]
   have := Fintype.ofFinite F
   induction r generalizing c with
   | zero =>
-    split_ifs with h
-    · subst h
-      have : Unique {v : Fin 0 → F // star v ⬝ᵥ v = 0} :=
-        ⟨⟨⟨0, by simp⟩⟩, fun _ ↦ Subsingleton.elim _ _⟩
-      simp
-    · have : IsEmpty {v : Fin 0 → F // star v ⬝ᵥ v = c} :=
-        ⟨fun v ↦ h (by simpa using v.property.symm)⟩
-      rw [Nat.card_of_isEmpty]
-      simp
+    rw [Nat.card_subtype_of_forall_eq (a := 0) fun _ ↦ Subsingleton.elim _ _]
+    by_cases h : c = 0 <;> simp [h, eq_comm]
   | succ r ih =>
     -- Sum over the first coordinate `x`; the remaining form takes the value `c - star x * x`.
     rw [Nat.card_congr (starDotProductSelfConsEquiv r c), Nat.card_sigma, Nat.cast_sum,
@@ -137,8 +130,10 @@ theorem natCard_star_dotProduct_mulVec_eq_of_star_eq_pow [DecidableEq F] {m : Ty
   let em : m ≃ Fin (k + 1) := Fintype.equivFinOfCardEq hm
   have e₂ : {u : m → F // star u ⬝ᵥ u = c} ≃ {w : Fin (k + 1) → F // star w ⬝ᵥ w = c} :=
     (em.arrowCongr (Equiv.refl F)).subtypeEquiv fun u ↦ by
-      rw [← comp_equiv_dotProduct_comp_equiv (star u) u em.symm]
-      rfl
+      have he : em.arrowCongr (Equiv.refl F) u = u ∘ em.symm := funext fun _ ↦ by
+        rw [Equiv.arrowCongr_apply, Equiv.coe_refl, Function.id_comp]
+      have hu : star (u ∘ em.symm) = star u ∘ em.symm := funext fun _ ↦ Pi.star_apply _ _
+      rw [he, hu, comp_equiv_dotProduct_comp_equiv]
   rw [← hGc, Nat.card_congr e₂]
   have hq0 : (q : ℤ) ≠ 0 := by
     norm_cast; rintro rfl; simpa using hstar 0
@@ -178,10 +173,16 @@ theorem hermitianEmbeddingCount_of_unique_of_star_eq_pow (hF : Nat.card F = q ^ 
   have hrep := hermitianRepresentationCount_of_unique_of_star_eq_pow hF hstar hG hdet hm hB
   split_ifs at hrep ⊢ with h
   · -- the embeddings of the zero form are the isotropic vectors other than `0`
-    have h0 : Nat.card {v : m → F // star v ⬝ᵥ G *ᵥ v = B default default ∧ v ≠ 0} + 1 =
-        Nat.card {v : m → F // star v ⬝ᵥ G *ᵥ v = B default default} :=
-      Set.ncard_sdiff_singleton_add_one (s := {v | star v ⬝ᵥ G *ᵥ v = B default default})
-        (by simp [hB0.1 h])
+    have hsdiff (p : (m → F) → Prop) (hp : p 0) :
+        Nat.card {v // p v ∧ v ≠ 0} + 1 = Nat.card {v // p v} := by
+      have hs := Set.ncard_sdiff_singleton_add_one (s := {v | p v}) hp
+      rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq] at hs
+      rwa [Nat.card_congr (Equiv.subtypeEquivRight fun v ↦ by
+          rw [Set.mem_sdiff, Set.mem_ofPred, Set.mem_singleton_iff] :
+            {v // p v ∧ v ≠ 0} ≃ ↥({v | p v} \ {0})),
+        Nat.card_congr (Equiv.subtypeEquivRight fun v ↦ Set.mem_ofPred.symm :
+          {v // p v} ≃ ↥{v | p v})]
+    have h0 := hsdiff (fun v ↦ star v ⬝ᵥ G *ᵥ v = B default default) (by simp [hB0.1 h])
     rw [hermitianRepresentationCount_eq_natCard_star_dotProduct_mulVec, ← h0] at hrep
     rw [hermitianEmbeddingCount_eq_natCard_star_dotProduct_mulVec]
     push_cast at hrep
