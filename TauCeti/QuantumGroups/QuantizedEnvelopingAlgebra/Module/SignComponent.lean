@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Signed
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
 # Sign components of modules over the quantized enveloping algebra
@@ -32,6 +34,7 @@ used.
   `K_y` with eigenvalues in `±q^ℤ` lies in a signed weight space.
 * `TauCeti.QuantizedEnvelopingAlgebra.isSignedWeightModule_signComponent`: `M^σ` is signed of
   sign `σ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_mem_signComponent`: `U`-linear maps send `M^σ` to `N^σ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isInternal_signComponent`: the decomposition into sign
   components.
 
@@ -64,19 +67,15 @@ private theorem smul_mem_iSup_signedWeightSpace {σ : Multiplicative Y →* ℤ�
     | mem lam m hm => exact Submodule.mem_iSup_of_mem _ (h lam m hm)
     | zero => rw [smul_zero]; exact zero_mem _
     | add a b _ _ ha hb => rw [smul_add]; exact add_mem ha hb
-  induction u using induction generalizing m with
-  | algebraMap' c =>
-    rw [algebraMap_smul]
-    exact Submodule.smul_mem _ _ hm
-  | e i => exact key _ _ (fun _ _ hm => e_smul_mem_signedWeightSpace hm i) hm
-  | f i => exact key _ _ (fun _ _ hm => f_smul_mem_signedWeightSpace hm i) hm
-  | k y => exact key _ id (fun _ _ hm => k_smul_mem_signedWeightSpace hm y) hm
-  | add u v hu hv =>
-    rw [add_smul]
-    exact add_mem (hu hm) (hv hm)
-  | mul u v hu hv =>
-    rw [mul_smul]
-    exact hu (hv hm)
+  refine Submodule.smul_mem_of_mem_adjoin _ (s := Set.range (generator D q)) ?_
+    (adjoin_range_generator D q ▸ Algebra.mem_top) hm
+  rintro _ ⟨i | i | y, rfl⟩ m hm
+  · rw [generator_e]
+    exact key _ _ (fun _ _ hm => e_smul_mem_signedWeightSpace hm i) hm
+  · rw [generator_f]
+    exact key _ _ (fun _ _ hm => f_smul_mem_signedWeightSpace hm i) hm
+  · rw [generator_k]
+    exact key _ id (fun _ _ hm => k_smul_mem_signedWeightSpace hm y) hm
 
 /-! ### The sign components -/
 
@@ -104,6 +103,7 @@ theorem restrictScalars_signComponent : (signComponent D q M σ).restrictScalars
   (rfl)
 
 /-- A module is signed of sign `σ` if and only if it is its own sign component. -/
+@[simp]
 theorem signComponent_eq_top_iff :
     signComponent D q M σ = ⊤ ↔ IsSignedWeightModule D q M σ := by
   rw [isSignedWeightModule_iff, ← restrictScalars_signComponent,
@@ -126,22 +126,29 @@ theorem isSignedWeightModule_signComponent :
   | zero => exact zero_mem _
   | add a b ha hb iha ihb => exact add_mem (iha ha) (ihb hb)
 
+/-- A `U`-linear map `M → N` sends the sign component `M^σ` to `N^σ`. -/
+theorem map_mem_signComponent {N : Type*} [AddCommGroup N] [Module K N]
+    [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
+    (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) {m : M} (hm : m ∈ signComponent D q M σ) :
+    g m ∈ signComponent D q N σ := by
+  have key : ⨆ lam : X, signedWeightSpace D q M σ lam ≤
+      ((signComponent D q N σ).restrictScalars K).comap (g.restrictScalars K) :=
+    iSup_le fun lam x hx =>
+      mem_signComponent_of_mem_signedWeightSpace (map_mem_signedWeightSpace g hx)
+  exact key (mem_signComponent.mp hm)
+
 /-- The sign component `M^σ` contains every signed submodule of sign `σ`. -/
 theorem le_signComponent {S : Submodule (QuantizedEnvelopingAlgebra D q) M}
-    (hS : IsSignedWeightModule D q S σ) : S ≤ signComponent D q M σ := fun m hm => by
-  have h : (⟨m, hm⟩ : S) ∈ ⨆ lam : X, signedWeightSpace D q S σ lam :=
-    (isSignedWeightModule_iff.mp hS).symm ▸ Submodule.mem_top
-  have key : ⨆ lam : X, signedWeightSpace D q S σ lam ≤
-      ((signComponent D q M σ).restrictScalars K).comap (S.subtype.restrictScalars K) :=
-    iSup_le fun lam x hx =>
-      mem_signComponent_of_mem_signedWeightSpace (map_mem_signedWeightSpace S.subtype hx)
-  exact key h
+    (hS : IsSignedWeightModule D q S σ) : S ≤ signComponent D q M σ := fun m hm =>
+  map_mem_signComponent S.subtype (m := ⟨m, hm⟩)
+    (signComponent_eq_top_iff.mpr hS ▸ Submodule.mem_top)
 
 /-- At a generic parameter in characteristic different from two, the sign components are
 independent. -/
 theorem iSupIndep_signComponent [NeZero (2 : K)] (hq : IsGenericQuantumParameter q) :
     iSupIndep (signComponent D q M) := by
   rw [← Submodule.iSupIndep_restrictScalars_iff K]
+  simp only [restrictScalars_signComponent]
   intro σ
   have h : Disjoint (⨆ p ∈ {p : (Multiplicative Y →* ℤˣ) × X | p.1 = σ},
         signedWeightSpace D q M p.1 p.2)
@@ -160,40 +167,6 @@ end Component
 /-! ### Joint eigenvectors with eigenvalues in `±q^ℤ` -/
 
 section Eigenvector
-
-omit [DecidableEq ι] in
-/-- A function `Y → K` that is multiplicative, with values in `±q^ℤ`, has the form
-`y ↦ σ(y) q^⟨λ, y⟩`, for generic `q`. -/
-private theorem exists_eq_sign_mul_zpow_pairing (hq : IsGenericQuantumParameter q) {χ : Y → K}
-    (hadd : ∀ y z, χ (y + z) = χ y * χ z)
-    (hχ : ∀ y, ∃ (ε : ℤˣ) (n : ℤ), χ y = ((ε : ℤ) : K) * q ^ n) :
-    ∃ (σ : Multiplicative Y →* ℤˣ) (lam : X),
-      ∀ y, χ y = ((σ (.ofAdd y) : ℤ) : K) * q ^ D.pairing lam y := by
-  -- It suffices to choose signs and exponents that are additive in `y`.
-  suffices h : ∃ (ε : Y → ℤˣ) (n : Y → ℤ), (∀ y z, ε (y + z) = ε y * ε z) ∧
-      (∀ y z, n (y + z) = n y + n z) ∧ ∀ y, χ y = ((ε y : ℤ) : K) * q ^ n y by
-    obtain ⟨ε, n, hε, hn, h⟩ := h
-    obtain ⟨lam, hlam⟩ := (LinearMap.IsPerfPair.bijective_left D.pairing).surjective
-      (AddMonoidHom.mk' n hn).toIntLinearMap
-    exact ⟨MonoidHom.mk' (fun y => ε y.toAdd) fun _ _ => hε _ _, lam, fun y => by
-      rw [h y, hlam]; rfl⟩
-  choose ε n h using hχ
-  by_cases h2 : (2 : K) = 0
-  · -- In characteristic two every sign acts as `1`.
-    have h1 (δ : ℤˣ) : ((δ : ℤ) : K) = 1 := by
-      rcases Int.units_eq_one_or δ with rfl | rfl
-      · simp
-      · simpa [neg_eq_iff_add_eq_zero, one_add_one_eq_two] using h2
-    simp_rw [h1, one_mul] at h
-    exact ⟨1, n, fun _ _ => by simp, fun y z => hq.zpow_injective <| by
-      beta_reduce
-      rw [← h, hadd, h, h, zpow_add₀ hq.ne_zero], fun y => by simp [h y]⟩
-  · have : NeZero (2 : K) := ⟨h2⟩
-    have key (y z : Y) : ε (y + z) = ε y * ε z ∧ n (y + z) = n y + n z :=
-      hq.units_mul_zpow_inj.mp <| by
-        rw [← h, hadd, h, h, Units.val_mul, Int.cast_mul, zpow_add₀ hq.ne_zero]
-        ring
-    exact ⟨ε, n, fun y z => (key y z).1, fun y z => (key y z).2, h⟩
 
 /-- At a generic parameter, a nonzero joint eigenvector of the `K_y` with eigenvalues in `±q^ℤ` lies
 in a signed weight space. -/
@@ -223,12 +196,10 @@ theorem iSup_signedWeightSpace_eq_top [Module.Finite K M] (hq : IsGenericQuantum
   -- An eigenvalue that is not in `±q^ℤ` has no eigenvectors, as the eigenspaces are independent.
   have hχ {χ : Y → K} {m : M} (hm : m ∈ ⨅ y, (g y).eigenspace (χ y)) (hm0 : m ≠ 0) (y : Y) :
       ∃ (ε : ℤˣ) (n : ℤ), χ y = ((ε : ℤ) : K) * q ^ n := by
-    have hset : ⨆ μ ∈ Set.range fun p : ℤˣ × ℤ => ((p.1 : ℤ) : K) * q ^ p.2,
-        (g y).eigenspace μ = ⊤ := by
-      rw [iSup_range, iSup_prod]
-      exact h y
-    obtain ⟨⟨ε, n⟩, hp⟩ := (g y).eigenspaces_iSupIndep.mem_of_biSup_eq_top hset
-      ((Submodule.ne_bot_iff _).mpr ⟨m, (Submodule.mem_iInf _).mp hm y, hm0⟩)
+    obtain ⟨⟨ε, n⟩, -, hp⟩ := End.exists_ne_bot_and_eq_of_iSup_eq_top
+      (W := fun p : ℤˣ × ℤ => (g y).eigenspace (((p.1 : ℤ) : K) * q ^ p.2))
+      (by rw [iSup_prod]; exact h y) (fun _ => le_rfl) hm0
+      (End.mem_eigenspace_iff.mp ((Submodule.mem_iInf _).mp hm y))
     exact ⟨ε, n, hp.symm⟩
   refine iSup_le fun χ m hm => ?_
   rcases eq_or_ne m 0 with rfl | hm0
@@ -249,7 +220,7 @@ theorem isInternal_signComponent [DecidableEq (Multiplicative Y →* ℤˣ)] [Ne
   refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
     (iSupIndep_signComponent hq) ?_
   rw [← Submodule.restrictScalars_eq_top_iff K, Submodule.restrictScalars_iSup]
-  exact iSup_signedWeightSpace_eq_top hq h
+  simpa only [restrictScalars_signComponent] using iSup_signedWeightSpace_eq_top hq h
 
 end Eigenvector
 
