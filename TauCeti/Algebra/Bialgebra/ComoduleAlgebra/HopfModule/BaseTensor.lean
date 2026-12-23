@@ -152,6 +152,33 @@ private theorem combine_assoc (x : M ⊗[R] H) (y : N ⊗[R] H) (z : P ⊗[R] H)
     simp [mul_assoc]
   exact LinearMap.congr_fun h ((x ⊗ₜ y) ⊗ₜ z)
 
+/-- Over the base semiring `R`, `combine` is `tensorCombine`. -/
+private theorem combine_self :
+    combine R H R M N = (tensorCombine : _ →ₗ[R] (M ⊗[R] N) ⊗[R] H) := by
+  have h : mapOfCompatibleSMul R R R M N = LinearMap.id := TensorProduct.ext' fun _ _ ↦ by simp
+  rw [combine, h, LinearMap.rTensor_id, LinearMap.id_comp]
+
+/-- The cancellation `M ⊗[B] (B ⊗[S] N) → M ⊗[S] N` turns two applications of `combine` into an
+action on the first factor followed by one application of `combine`. -/
+private theorem combine_cancelBaseChange {S B : Type*} [CommSemiring S] [Algebra R S]
+    [CommSemiring B] [Algebra R B] [Algebra S B] [IsScalarTower R S B]
+    [Module B M] [IsScalarTower R B M] [Module S M] [IsScalarTower R S M] [IsScalarTower S B M]
+    [Module S N] [IsScalarTower R S N]
+    (x : B ⊗[R] H) (y : M ⊗[R] H) (z : N ⊗[R] H) :
+    ((TensorProduct.AlgebraTensorModule.cancelBaseChange S B B M N).toLinearMap
+        |>.restrictScalars R).rTensor H
+        (combine R H B M (B ⊗[S] N) (y ⊗ₜ combine R H S B N (x ⊗ₜ z))) =
+      combine R H S M N (tensorSMul R H B M x y ⊗ₜ z) := by
+  have h : ((TensorProduct.AlgebraTensorModule.cancelBaseChange S B B M N).toLinearMap
+        |>.restrictScalars R).rTensor H ∘ₗ combine R H B M (B ⊗[S] N) ∘ₗ
+        (combine R H S B N).lTensor (M ⊗[R] H) ∘ₗ
+        (TensorProduct.leftComm R _ _ _).toLinearMap =
+      combine R H S M N ∘ₗ (TensorProduct.lift (tensorSMul R H B M)).rTensor (N ⊗[R] H) ∘ₗ
+        (TensorProduct.assoc R _ _ _).symm.toLinearMap := by
+    ext b h m h₁ n h₂
+    simp [mul_assoc, mul_left_comm]
+  exact LinearMap.congr_fun h (x ⊗ₜ (y ⊗ₜ z))
+
 end Combine
 
 variable {R H A M N P M' N' : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
@@ -396,10 +423,10 @@ end Assoc
 
 section BaseChange
 
-variable (A' : Type*) [CommSemiring A'] [Algebra R A'] [ComoduleAlgebra R H A'] [Algebra A A']
+variable (A' : Type*) [Semiring A'] [Algebra R A'] [ComoduleAlgebra R H A'] [Algebra A A']
   [IsScalarTower R A A'] [IsRelativeHopfModule R H A A']
 
-/-- **Base change of a relative Hopf module.** Let `A'` be a commutative comodule algebra over
+/-- **Base change of a relative Hopf module.** Let `A'` be a comodule algebra over
 `A` whose coaction is compatible with the action of `A`. Then `A' ⊗[A] N`, with the diagonal
 coaction, is a relative Hopf module over `A'`. -/
 theorem isRelativeHopfModule_baseChange :
@@ -428,24 +455,10 @@ noncomputable def baseTensorCancelBaseChange :
     induction w with
     | add z w hz hw => simp only [TensorProduct.tmul_add, map_add, hz, hw]
     | tmul a n =>
-      have h (x : A' ⊗[R] H) (y : M ⊗[R] H) (z : N ⊗[R] H) :
-          ((TensorProduct.AlgebraTensorModule.cancelBaseChange A A' A' M N).toLinearMap
-              |>.restrictScalars R).rTensor H
-              (combine R H A' M (A' ⊗[A] N) (y ⊗ₜ combine R H A A' N (x ⊗ₜ z))) =
-            combine R H A M N (tensorSMul R H A' M x y ⊗ₜ z) := by
-        have h' : ((TensorProduct.AlgebraTensorModule.cancelBaseChange A A' A' M N).toLinearMap
-              |>.restrictScalars R).rTensor H ∘ₗ combine R H A' M (A' ⊗[A] N) ∘ₗ
-              (combine R H A A' N).lTensor (M ⊗[R] H) ∘ₗ
-              (TensorProduct.leftComm R _ _ _).toLinearMap =
-            combine R H A M N ∘ₗ (TensorProduct.lift (tensorSMul R H A' M)).rTensor (N ⊗[R] H) ∘ₗ
-              (TensorProduct.assoc R _ _ _).symm.toLinearMap := by
-          ext a h m h₁ n h₂
-          simp [mul_assoc, mul_left_comm]
-        exact LinearMap.congr_fun h' (x ⊗ₜ (y ⊗ₜ z))
       rw [LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, baseTensor_coact,
         baseTensor_coact, baseTensorCoact_tmul_eq_combine, baseTensorCoact_tmul_eq_combine,
-        coact_smul_eq_tensorSMul, h]
+        coact_smul_eq_tensorSMul, combine_cancelBaseChange]
 
 @[simp]
 theorem baseTensorCancelBaseChange_toLinearMap :
@@ -485,15 +498,7 @@ noncomputable def baseTensorCancelFree :
               |>.restrictScalars R).rTensor H
               (combine R H A M (A ⊗[R] V) (y ⊗ₜ tensorCombine (x ⊗ₜ z))) =
             tensorCombine (tensorSMul R H A M x y ⊗ₜ z) := by
-        have h' : ((TensorProduct.AlgebraTensorModule.cancelBaseChange R A A M V).toLinearMap
-              |>.restrictScalars R).rTensor H ∘ₗ combine R H A M (A ⊗[R] V) ∘ₗ
-              (tensorCombine (R := R) (C := H) (M := A) (N := V)).lTensor (M ⊗[R] H) ∘ₗ
-              (TensorProduct.leftComm R _ _ _).toLinearMap =
-            tensorCombine ∘ₗ (TensorProduct.lift (tensorSMul R H A M)).rTensor (V ⊗[R] H) ∘ₗ
-              (TensorProduct.assoc R _ _ _).symm.toLinearMap := by
-          ext a h m h₁ v h₂
-          simp [mul_assoc, mul_left_comm]
-        exact LinearMap.congr_fun h' (x ⊗ₜ (y ⊗ₜ z))
+        simpa only [combine_self] using combine_cancelBaseChange (S := R) (N := V) x y z
       rw [LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul]
       simp only [Comodule.tensor_coact, Comodule.tensorCoact_tmul]
