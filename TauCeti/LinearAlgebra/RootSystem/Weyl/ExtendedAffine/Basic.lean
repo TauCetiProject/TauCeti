@@ -199,13 +199,13 @@ theorem exists_mul_affineCoreflection_mul_inv_eq {f : N ≃ᵃ[R] N}
   have hc := P.apply_coroot_eq_of_root'_apply_eq hf.1 hj'
   obtain ⟨m, hm⟩ := P.mem_coweightLattice.mp hf.2 j
   refine ⟨j, k + m, ?_⟩
-  rw [mul_inv_eq_iff_eq_mul]
   ext x
-  simp only [AffineEquiv.coe_mul, comp_apply, affineCoreflection_apply_eq_sub]
-  rw [AffineEquiv.apply_eq_linear_add f, AffineEquiv.apply_eq_linear_add f x, map_sub, map_smul,
-    hc, map_add, hj', hm]
-  push_cast
-  module
+  have hx : P.root' i (f.symm x) + m = P.root' j x := by
+    rw [← hj', ← hm, ← map_add, ← AffineEquiv.apply_eq_linear_add, AffineEquiv.apply_symm_apply]
+  rw [f.mul_mul_inv_apply_of_apply_eq_sub_smul
+    ((P.root' i).toAffineMap - AffineMap.const R N (k : R)) (P.coroot i)
+    (fun y ↦ by simp [affineCoreflection_apply_eq_sub]), hc, affineCoreflection_apply_eq_sub, ← hx]
+  simp
 
 /-- Over an ordered ring, the extended affine Weyl group preserves the relation of lying on the
 same side of each affine root hyperplane `αⱼ = m`: if `x` and `y` are on the same side of every
@@ -508,12 +508,8 @@ theorem cocharacterTranslation_injective : Injective P.cocharacterTranslation :=
 under its linear part. -/
 theorem mul_cocharacterTranslation_mul_inv (f : P.extendedAffineWeylGroup) (x : N) :
     f * P.cocharacterTranslation (.ofAdd x) * f⁻¹ =
-      P.cocharacterTranslation (.ofAdd (f.val.linear x)) := by
-  rw [mul_inv_eq_iff_eq_mul]
-  refine Subtype.ext (AffineEquiv.ext fun y ↦ ?_)
-  simp only [Subgroup.coe_mul, coe_cocharacterTranslation, AffineEquiv.coe_mul, comp_apply,
-    toAdd_ofAdd, AffineEquiv.constVAdd_apply]
-  exact f.val.map_vadd y x
+      P.cocharacterTranslation (.ofAdd (f.val.linear x)) :=
+  Subtype.ext (by simp)
 
 /-- The lattice component of an element of `N ⋊ W` is its value at `0`. -/
 @[simp]
