@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Calculus.IteratedDeriv.SymmetricSquare
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
+import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 import TauCeti.Analysis.SpecialFunctions.Airy.Equation
 
 /-!
@@ -53,6 +55,10 @@ solutions of the product equation.
 * `TauCeti.linearIndependent_airyAi_sq_airyAi_mul_airyBi_airyBi_sq`,
   `TauCeti.exists_eq_airy_product_combination_of_productEquation`: `Ai²`, `Ai Bi` and `Bi²`
   form a basis of the entire solutions of the product equation.
+* `TauCeti.productEquation_firstIntegral_eq_zero`,
+  `TauCeti.eq_zero_of_productEquation_of_tendsto`: for a real solution on `ℝ`, the first integral
+  `2 w w'' - w' ^ 2 - 4 x w ^ 2` vanishes if `x w`, `w'`, `w''` tend to zero at `+∞`; if also
+  `w 0 = 0`, then `w = 0`.
 
 ## References
 
@@ -213,5 +219,93 @@ theorem exists_eq_airy_product_combination_of_productEquation {w : ℂ → ℂ}
     ∃ a b c : ℂ, w = fun z => a * airyAi z ^ 2 + b * (airyAi z * airyBi z) + c * airyBi z ^ 2 :=
   exists_eq_product_combination_of_productEquation differentiable_airyAi differentiable_airyBi
     airyAi_ode airyBi_ode (by rw [wronskian_airyAi_airyBi]; simp [Real.pi_ne_zero]) hw hwe
+
+/-! ### Real solutions that decrease at infinity -/
+
+section Decay
+
+open Filter Set
+open scoped Matrix Topology
+
+/-- **The first integral of the product equation.** For a real solution `w` of
+`w''' = 4 x w' + 2 w` (DLMF 9.11.1) on `ℝ`, with derivatives `w₁ = w'` and `w₂ = w''`, the quadratic
+first integral `2 w w'' - w' ^ 2 - 4 x w ^ 2` is constant. It is zero if `x w`, `w'` and `w''`
+tend to zero at `+∞` (then so does `w`). -/
+theorem productEquation_firstIntegral_eq_zero {w w₁ w₂ : ℝ → ℝ} (h₀ : ∀ x, HasDerivAt w (w₁ x) x)
+    (h₁ : ∀ x, HasDerivAt w₁ (w₂ x) x) (h₂ : ∀ x, HasDerivAt w₂ (4 * x * w₁ x + 2 * w x) x)
+    (lx : Tendsto (fun x ↦ x * w x) atTop (𝓝 0))
+    (l₁ : Tendsto w₁ atTop (𝓝 0)) (l₂ : Tendsto w₂ atTop (𝓝 0)) (x : ℝ) :
+    2 * w x * w₂ x - w₁ x ^ 2 - 4 * (x * w x) * w x = 0 := by
+  -- `w = (x w) / x` tends to zero with `x w`
+  have l₀ : Tendsto w atTop (𝓝 0) := by
+    have h := lx.mul tendsto_inv_atTop_zero
+    rw [mul_zero] at h
+    exact h.congr' ((eventually_ne_atTop 0).mono fun x hx ↦ by field_simp)
+  have hd (y : ℝ) : HasDerivAt
+      (fun x ↦ 2 * w x * w₂ x - w₁ x ^ 2 - 4 * (x * w x) * w x) 0 y := by
+    refine ((((h₀ y).const_mul 2).fun_mul (h₂ y)).fun_sub ((h₁ y).fun_pow 2)).fun_sub
+      ((((hasDerivAt_id y).fun_mul (h₀ y)).const_mul 4).fun_mul (h₀ y)) |>.congr_deriv ?_
+    simp only [id]
+    ring
+  have hlim : Tendsto (fun x ↦ 2 * w x * w₂ x - w₁ x ^ 2 - 4 * (x * w x) * w x) atTop (𝓝 0) := by
+    simpa using (((l₀.const_mul 2).mul l₂).sub (l₁.pow 2)).sub ((lx.const_mul 4).mul l₀)
+  have hconst := is_const_of_deriv_eq_zero (fun y ↦ (hd y).differentiableAt) fun y ↦ (hd y).deriv
+  exact tendsto_nhds_unique (tendsto_const_nhds.congr fun y ↦ hconst x y) hlim
+
+/-- **Uniqueness for decaying real solutions of the product equation.** A real solution `w` of
+`w''' = 4 x w' + 2 w` (DLMF 9.11.1) on `ℝ`, with derivatives `w₁ = w'` and `w₂ = w''`, such that
+`w 0 = 0` and `x w`, `w'` and `w''` tend to zero at `+∞`, is zero. -/
+theorem eq_zero_of_productEquation_of_tendsto {w w₁ w₂ : ℝ → ℝ} (h₀ : ∀ x, HasDerivAt w (w₁ x) x)
+    (h₁ : ∀ x, HasDerivAt w₁ (w₂ x) x)
+    (h₂ : ∀ x, HasDerivAt w₂ (4 * x * w₁ x + 2 * w x) x) (hw : w 0 = 0)
+    (lx : Tendsto (fun x ↦ x * w x) atTop (𝓝 0))
+    (l₁ : Tendsto w₁ atTop (𝓝 0)) (l₂ : Tendsto w₂ atTop (𝓝 0)) : w = 0 := by
+  have hE := productEquation_firstIntegral_eq_zero h₀ h₁ h₂ lx l₁ l₂
+  -- `w = (x w) / x` tends to zero with `x w`
+  have l₀ : Tendsto w atTop (𝓝 0) := by
+    have h := lx.mul tendsto_inv_atTop_zero
+    rw [mul_zero] at h
+    exact h.congr' ((eventually_ne_atTop 0).mono fun x hx ↦ by field_simp)
+  -- Hence `w * w'` is monotone on `[0, ∞)`; it is zero at `0` and tends to zero.
+  have hd (x : ℝ) : HasDerivAt (fun x ↦ w x * w₁ x) (w₁ x * w₁ x + w x * w₂ x) x :=
+    (h₀ x).fun_mul (h₁ x)
+  have hmono : MonotoneOn (fun x ↦ w x * w₁ x) (Ici 0) :=
+    monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
+      (fun x _ ↦ (hd x).continuousAt.continuousWithinAt) (fun x _ ↦ (hd x).hasDerivWithinAt)
+      fun x hx ↦ by
+        rw [interior_Ici] at hx
+        nlinarith [hE x, mul_nonneg (mem_Ioi.1 hx).le (sq_nonneg (w x)), sq_nonneg (w₁ x)]
+  have hzero : ∀ x ∈ Ici (0 : ℝ), w x * w₁ x = 0 := fun x hx ↦ by
+    refine le_antisymm ?_ (by simpa [hw] using hmono self_mem_Ici hx hx)
+    refine ge_of_tendsto (by simpa using l₀.mul l₁) ?_
+    filter_upwards [eventually_ge_atTop x] with y hy using hmono hx (mem_Ici.2 (hx.trans hy)) hy
+  -- Hence `w ^ 2` is constant on `[0, ∞)`, with value `0`.
+  have hw0 : ∀ x ∈ Ici (0 : ℝ), w x = 0 := fun x hx ↦ by
+    have h := isPreconnected_Ici.eq_of_hasDerivWithinAt_zero (f := fun x ↦ w x ^ 2)
+      (fun y hy ↦ (((h₀ y).fun_pow 2).congr_deriv (by
+        simpa [mul_assoc] using hzero y hy)).hasDerivWithinAt) hx self_mem_Ici
+    simpa [hw] using h
+  -- The initial data at `1` are zero, and the linear equation has unique solutions.
+  have e₀ : ∀ x ∈ Ioi (0 : ℝ), w₁ x = 0 := fun x hx ↦
+    (h₀ x).unique ((hasDerivAt_const x 0).congr_of_eventuallyEq
+      (eventually_of_mem (Ioi_mem_nhds hx) fun y hy ↦ hw0 y (mem_Ioi.1 hy).le))
+  have e₁ : ∀ x ∈ Ioi (0 : ℝ), w₂ x = 0 := fun x hx ↦
+    (h₁ x).unique ((hasDerivAt_const x 0).congr_of_eventuallyEq
+      (eventually_of_mem (Ioi_mem_nhds hx) e₀))
+  have huniq := isOpen_univ.eqOn_of_hasDerivAt_mulVec isPreconnected_univ
+    (M := fun x : ℝ ↦ !![0, 1, 0; 0, 0, 1; 2, 4 * x, 0]) (v := fun x ↦ ![w x, w₁ x, w₂ x]) (w := 0)
+    (fun i j ↦ Continuous.continuousOn (by
+      fin_cases i <;> fin_cases j <;>
+        first | exact continuous_const | exact continuous_const_mul 4))
+    (fun x _ ↦ hasDerivAt_pi.2 fun i ↦ by
+      fin_cases i
+      · simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three] using h₀ x
+      · simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three] using h₁ x
+      · simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three, add_comm] using h₂ x)
+    (fun x _ ↦ by simp) (mem_univ 1)
+    (by ext i; fin_cases i <;> simp [hw0 1 zero_le_one, e₀ 1 one_pos, e₁ 1 one_pos])
+  exact funext fun x ↦ congrFun (huniq (mem_univ x)) 0
+
+end Decay
 
 end TauCeti
