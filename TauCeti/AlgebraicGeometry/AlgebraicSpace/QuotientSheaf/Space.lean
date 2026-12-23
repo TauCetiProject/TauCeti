@@ -6,18 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.AtlasRelation
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.QuotientSheaf
 public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
-public import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
 public import TauCeti.CategoryTheory.Sites.QuotientSheaf.Represented
 
 /-!
 # Quotients of schemes by étale equivalence relations
 
 Let `s, t : R ⟶ U` be a pre-relation of schemes. An algebraic space is a presheaf with values in
-`Type u`. The big fppf site has cofinal `u`-small covers, so presheaves of `Type u` on it have an
-fppf sheafification, and the quotient sheaf `TauCeti.CategoryTheory.quotientSheaf.{0}` of the
-pre-relation has values in `Type u`. Its underlying presheaf is `quotientSpace s t`, the quotient
-`U/R`, with a projection `quotientSpace.π s t : h_U ⟶ U/R`. The projection is fppf locally
+`Type u`, and so is the underlying presheaf `quotientSpace s t` of the quotient sheaf
+`TauCeti.AlgebraicGeometry.Spaces.quotientSheaf s t`. It is the quotient `U/R`, with a projection
+`quotientSpace.π s t : h_U ⟶ U/R`, where `h_U` is `yoneda.obj U`. The projection is fppf locally
 surjective, it is universal among the `R`-invariant morphisms from `h_U` to an fppf sheaf, and for
 an equivalence relation its kernel pair is `h_R`.
 
@@ -41,7 +40,9 @@ it is locally of finite type and locally quasi-finite, since these hold for `(t,
 * `TauCeti.AlgebraicGeometry.Spaces.quotientSpace.π`, `quotientSpace.desc`: the projection, and the
   factorisation of invariant morphisms through it.
 * `TauCeti.AlgebraicGeometry.Spaces.quotientSpace.sheafIso`: the identification of `U/R` with the
-  quotient sheaf `TauCeti.CategoryTheory.quotientSheaf.{0}`.
+  quotient sheaf `TauCeti.AlgebraicGeometry.Spaces.quotientSheaf s t`.
+* `TauCeti.AlgebraicGeometry.Spaces.quotientSpace.isoOfQuotientSheafIso`: an isomorphism of the
+  quotient sheaf with the representable sheaf of `M`, as an isomorphism `U/R ≅ h_M`.
 * `TauCeti.AlgebraicGeometry.Spaces.quotientSpace.isoOfIsKernelPair`: a sheaf `F` with a locally
   surjective morphism `h_U ⟶ F` with kernel pair `h_R` is `U/R`.
 
@@ -79,28 +80,26 @@ variable {R U : Scheme.{u}} (s t : R ⟶ U)
 
 /-- The quotient `U/R` of a pre-relation `s, t : R ⟶ U` of schemes for the fppf topology, as a
 presheaf of `Type u` on schemes: the underlying presheaf of the quotient sheaf
-`TauCeti.CategoryTheory.quotientSheaf.{0} Scheme.fppfTopology s t`, which has values in `Type u`
-since the big fppf site has cofinal `u`-small covers. -/
+`TauCeti.AlgebraicGeometry.Spaces.quotientSheaf s t`. -/
 noncomputable def quotientSpace : SchemePresheaf.{u} :=
-  (TauCeti.CategoryTheory.quotientSheaf.{0} Scheme.fppfTopology s t).obj
+  (quotientSheaf s t).obj
 
-/-- `quotientSpace s t` is the underlying presheaf of the quotient sheaf with values in `Type u`. -/
-theorem quotientSpace_def :
-    quotientSpace s t = (TauCeti.CategoryTheory.quotientSheaf.{0} Scheme.fppfTopology s t).obj :=
+/-- `quotientSpace s t` is the underlying presheaf of the quotient sheaf. -/
+theorem quotientSpace_def : quotientSpace s t = (quotientSheaf s t).obj :=
   (rfl)
 
 /-- The quotient `U/R` is an fppf sheaf. -/
 theorem isSheaf_quotientSpace : Presheaf.IsSheaf Scheme.fppfTopology (quotientSpace s t) :=
-  (TauCeti.CategoryTheory.quotientSheaf.{0} Scheme.fppfTopology s t).property
+  (quotientSheaf s t).property
 
 /-- The fppf sheaf `quotientSpace s t` is the quotient sheaf
-`TauCeti.CategoryTheory.quotientSheaf.{0} Scheme.fppfTopology s t`. Constructions on quotient
-sheaves transport to `quotientSpace s t` along this isomorphism, which is compatible with the
-projections (`quotientSpace.π_sheafIso_hom`) and with the factorisations of invariant morphisms
+`TauCeti.AlgebraicGeometry.Spaces.quotientSheaf s t`. Constructions on quotient sheaves
+transport to `quotientSpace s t` along this isomorphism, which is compatible with the projections
+(`quotientSpace.π_sheafIso_hom`) and with the factorisations of invariant morphisms
 (`quotientSpace.sheafIso_inv_desc`). -/
 noncomputable def quotientSpace.sheafIso :
     (⟨quotientSpace s t, isSheaf_quotientSpace s t⟩ : Sheaf Scheme.fppfTopology (Type u)) ≅
-      TauCeti.CategoryTheory.quotientSheaf.{0} Scheme.fppfTopology s t :=
+      quotientSheaf s t :=
   Iso.refl _
 
 /-- The projection `h_U ⟶ U/R` onto the quotient, sending a point of `U` to its class. -/
@@ -183,6 +182,28 @@ theorem quotientSpace.condition :
     yoneda.map t ≫ quotientSpace.π s t = yoneda.map s ≫ quotientSpace.π s t := by
   rw [quotientSpace.map_comp_π, quotientSpace.map_comp_π,
     TauCeti.CategoryTheory.quotientSheaf.condition]
+
+/-- An isomorphism of the quotient sheaf `quotientSheaf s t` with the representable sheaf of a
+scheme `M`, for instance `quotientSheaf.kernelPairIso` or `quotientSheaf.torsorIso`, as an
+isomorphism `U/R ≅ h_M` of presheaves. -/
+noncomputable def quotientSpace.isoOfQuotientSheafIso {M : Scheme.{u}}
+    (e : quotientSheaf s t ≅ Scheme.fppfTopology.uliftYoneda.{0}.obj M) :
+    quotientSpace s t ≅ yoneda.obj M :=
+  (sheafToPresheaf _ _).mapIso
+    (e ≪≫ (GrothendieckTopology.uliftYonedaIsoYoneda.{0, u} Scheme.fppfTopology).app M)
+
+/-- If the projection onto the quotient sheaf followed by `e` is induced by `q : U ⟶ M`, then so is
+the projection `h_U ⟶ U/R` followed by `quotientSpace.isoOfQuotientSheafIso e`. -/
+theorem quotientSpace.π_isoOfQuotientSheafIso_hom {M : Scheme.{u}}
+    (e : quotientSheaf s t ≅ Scheme.fppfTopology.uliftYoneda.{0}.obj M) {q : U ⟶ M}
+    (he : TauCeti.CategoryTheory.quotientSheaf.π Scheme.fppfTopology s t ≫ e.hom =
+      Scheme.fppfTopology.uliftYoneda.{0}.map q) :
+    quotientSpace.π s t ≫ (quotientSpace.isoOfQuotientSheafIso e).hom = yoneda.map q := by
+  -- By definition the isomorphism is the underlying morphism of presheaves of the composite.
+  refine (quotientSpace.π_comp_hom s t (e.hom ≫
+    (GrothendieckTopology.uliftYonedaIsoYoneda.{0, u} Scheme.fppfTopology).hom.app M)).trans ?_
+  rw [reassoc_of% he, NatTrans.naturality, Iso.inv_hom_id_app_assoc,
+    GrothendieckTopology.yoneda_map_hom]
 
 variable {F : SchemePresheaf.{u}} (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
 
