@@ -91,15 +91,6 @@ theorem ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd {q r : k[X]} (hq : I
     (h : ¬q ∣ r) : (adicOfIrreducible hq).ord (algebraMap k[X] (RatFunc k) r) = 0 := by
   rw [ord_adicOfIrreducible_algebraMap hq, multiplicity_eq_zero_of_not_dvd h, Nat.cast_zero]
 
-/-- A linear factor with nonzero root has order zero at the origin. -/
-@[simp]
-theorem ord_adicOfIrreducible_X_X_sub_C (a : kˣ) :
-    (adicOfIrreducible (irreducible_X (R := k))).ord
-      (RatFunc.X - RatFunc.C a.val) = 0 := by
-  rw [← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub]
-  apply ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd
-  simp [X_dvd_iff]
-
 open scoped Classical in
 /-- An irreducible polynomial has order one at the finite place defined by an associated
 polynomial, and order zero at every other finite place. -/
@@ -272,6 +263,20 @@ theorem ord_X_sub_C_eq_zero_of_ne (a : k) {P : Place k (RatFunc k)}
   · exact absurd rfl hPinf
   · exact ord_adicOfIrreducible_X_sub_C_of_not_associated hq fun h ↦
       hPa ((adicOfIrreducible_eq_adicOfIrreducible_iff hq (irreducible_X_sub_C a)).mpr h)
+
+/-- The order of a linear factor at a distinct rational point is zero. -/
+@[simp]
+theorem ord_adicOfIrreducible_X_sub_C_X_sub_C {a b : k} (h : a ≠ b) :
+    (adicOfIrreducible (irreducible_X_sub_C b)).ord (RatFunc.X - RatFunc.C a) = 0 :=
+  ord_X_sub_C_eq_zero_of_ne a (adicOfIrreducible_X_sub_C_injective.ne h.symm)
+    (adicOfIrreducible_ne_infty _)
+
+/-- A linear factor with nonzero root has order zero at the origin. -/
+@[simp]
+theorem ord_adicOfIrreducible_X_X_sub_C (a : kˣ) :
+    (adicOfIrreducible (irreducible_X (R := k))).ord
+      (RatFunc.X - RatFunc.C a.val) = 0 := by
+  simpa using ord_adicOfIrreducible_X_sub_C_X_sub_C a.ne_zero
 
 /-- **`X = a` is the only zero of `X - a`**: a place of `k(X)` is the place `X = a` exactly when
 `X - a` has positive order there. -/

@@ -24,7 +24,10 @@ norm of the residue of a polynomial `r` is the norm of `r` in `k[X] / (q)`, whic
 
 ## Main results
 
-* `coe_normResidueOrOne_adicOfIrreducible_X_polyUnit` gives the constant term at zero.
+* `coe_normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit` gives the value at any rational
+  point where the polynomial does not vanish.
+* `normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit_X_sub_C` evaluates a linear factor
+  at a distinct rational point as a unit.
 * `normResidueOrOne_infty_polyUnit_div_polyUnit_eq_one_of_monic` gives one at infinity for
   the quotient of monic polynomials, including the default branch.
 * `TauCeti.Place.coe_normResidueOrOne_adicOfIrreducible`: at the place of a monic irreducible `q`,
@@ -100,25 +103,43 @@ theorem coe_normResidueOrOne_adicOfIrreducible_polyUnit {q p : k[X]}
     (by simpa using hu), RatFunc.coe_polyUnit, RatFunc.num_algebraMap, RatFunc.denom_algebraMap]
   simp
 
+/-- At the rational point `a`, the residue norm of a polynomial nonvanishing there
+is its value at `a`. -/
+theorem coe_normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit (a : k) {p : k[X]}
+    (hp : p.eval a ≠ 0) :
+    ((adicOfIrreducible (irreducible_X_sub_C a)).normResidueOrOne
+      (RatFunc.polyUnit p (fun h ↦ hp (by simp [h]))) : k) = p.eval a := by
+  have hd : ¬ X - C a ∣ p := fun h ↦ hp (dvd_iff_isRoot.mp h)
+  rw [coe_normResidueOrOne_adicOfIrreducible_polyUnit (irreducible_X_sub_C a)
+    (monic_X_sub_C a) hd, natDegree_X_sub_C, resultant_X_sub_C_left _ _ _ le_rfl]
+
 /-- The local norm at zero of a polynomial nonvanishing there equals its constant term. -/
 theorem coe_normResidueOrOne_adicOfIrreducible_X_polyUnit {p : k[X]} (hp : ¬ X ∣ p) :
     ((adicOfIrreducible irreducible_X).normResidueOrOne
-      (RatFunc.polyUnit p (fun h ↦ hp (h ▸ dvd_zero _))) : k) =
-      p.coeff 0 := by
-  rw [coe_normResidueOrOne_adicOfIrreducible_polyUnit irreducible_X monic_X hp]
-  have h := resultant_X_pow_left p 1 p.natDegree le_rfl
-  rw [pow_one, pow_one] at h
-  simp [h]
+      (RatFunc.polyUnit p (fun h ↦ hp (h ▸ dvd_zero _))) : k) = p.coeff 0 := by
+  have h : p.eval 0 ≠ 0 := by simpa [X_dvd_iff, coeff_zero_eq_eval_zero] using hp
+  simpa [coeff_zero_eq_eval_zero] using coe_normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit 0 h
+
+/-- The residue norm of `X - a` at a different rational point `b` is the unit `b - a`. -/
+theorem normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit_X_sub_C {a b : k} (h : a ≠ b) :
+    (adicOfIrreducible (irreducible_X_sub_C b)).normResidueOrOne
+      (RatFunc.polyUnit (X - C a) (X_sub_C_ne_zero _)) =
+        Units.mk0 (b - a) (sub_ne_zero.mpr h.symm) := by
+  apply Units.ext
+  have he : (X - C a).eval b ≠ 0 := by simp [sub_ne_zero.mpr h.symm]
+  rw [coe_normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit b he]
+  simp
 
 /-- The residue norm of a linear factor at the origin is minus its nonzero root. -/
 @[simp high] -- Evaluate before the generic `normResidueOrOne_of_ord_eq_zero`.
 theorem normResidueOrOne_adicOfIrreducible_X_polyUnit_X_sub_C (a : kˣ) :
     (adicOfIrreducible (irreducible_X (R := k))).normResidueOrOne
       (RatFunc.polyUnit (X - C a.val) (X_sub_C_ne_zero _)) = -a := by
-  apply Units.ext
-  have h : ¬ X ∣ X - C a.val := by simp [X_dvd_iff]
-  rw [coe_normResidueOrOne_adicOfIrreducible_X_polyUnit h]
-  simp
+  have he : Units.mk0 ((0 : k) - a.val) (sub_ne_zero.mpr a.ne_zero.symm) = -a := by
+    ext
+    simp
+  simpa only [map_zero, sub_zero, he] using
+    normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit_X_sub_C a.ne_zero
 
 /-- **The local factor of `k(x)` at infinity.** A function of degree `0` takes at the place at
 infinity the value `lc(f.num)`, the denominator being monic; this is the norm of its residue,
