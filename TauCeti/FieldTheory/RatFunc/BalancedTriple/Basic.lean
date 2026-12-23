@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Polynomial.Laurent.RatFunc
 public import TauCeti.FieldTheory.RatFunc.RegularAlgebra
 import TauCeti.FieldTheory.RatFunc.LatticeApproximation
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Balanced triples
@@ -38,7 +39,7 @@ the triple is balanced when that cohomology vanishes.
 ## Main results
 
 * `TauCeti.isBalancedTriple_iff_disjoint_and_sup_eq`: the criterion by the decomposition of `Q`.
-* `TauCeti.isBalancedTriple_iff_bijective_latticeSectionsToInfty`: the criterion at infinity.
+* `TauCeti.isBalancedTriple_iff_bijective_latticeSectionsToInftyLattice`: the criterion at infinity.
 
 ## References
 
@@ -184,43 +185,6 @@ private theorem IsBalancedAt.form_le (h : IsLatticePair τ Q L M) (hb : IsBalanc
 
 end Core
 
-/-! ### Submodules modulo a uniformizer
-
-The two quotients `L₀ / T L₀` and `L_∞ / T⁻¹ L_∞` are of the form `L / ϖ L`, for a submodule `L`
-over a ring `R` and `ϖ ∈ R`. -/
-
-section Quotient
-
-variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {ϖ : R} {L : Submodule R V}
-
-/-- Two elements of `L` agree in `L / ϖ L` when they differ by `ϖ` times an element of `L`. -/
-private theorem quotSMulTop_mk_eq_iff {x y : L} :
-    (Submodule.Quotient.mk x : QuotSMulTop ϖ L) = Submodule.Quotient.mk y ↔
-      ∃ w ∈ L, (x : V) = y + ϖ • w := by
-  rw [Submodule.Quotient.eq, ← Submodule.ideal_span_singleton_smul, Submodule.mem_smul_top_iff,
-    Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
-  simp only [Submodule.coe_sub, eq_sub_iff_add_eq', eq_comm]
-
-/-- A linear map `E → L / ϖ L` induced by an inclusion `E ⊆ L` is bijective when no nonzero element
-of `E` lies in `ϖ L`, and `L = E + ϖ L`. -/
-private theorem bijective_quotSMulTop_iff {K : Type*} [Field K] [Module K V]
-    [Module K (QuotSMulTop ϖ L)] {E : Submodule K V} {i : E → L} (hi : ∀ e, (i e : V) = e)
-    {f : E →ₗ[K] QuotSMulTop ϖ L} (hf : ∀ e, f e = Submodule.Quotient.mk (i e)) :
-    Function.Bijective f ↔ (∀ e ∈ E, ∀ w ∈ L, e = ϖ • w → e = 0) ∧
-      ∀ x ∈ L, ∃ e ∈ E, ∃ w ∈ L, x = e + ϖ • w := by
-  refine and_congr ?_ ?_
-  · rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    simp only [hf, ← Submodule.Quotient.mk_zero, quotSMulTop_mk_eq_iff, Subtype.forall, hi,
-      Submodule.coe_zero, zero_add, Submodule.mk_eq_zero, forall_exists_index, and_imp]
-  · simp only [Function.Surjective, (Submodule.Quotient.mk_surjective _).forall, hf,
-      Subtype.forall, Subtype.exists]
-    refine forall₂_congr fun x hx => exists_congr fun e => ?_
-    rw [← exists_prop]
-    refine exists_congr fun he => ?_
-    rw [eq_comm, quotSMulTop_mk_eq_iff, hi]
-
-end Quotient
-
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module (RatFunc K) V] [Module K V]
   [IsScalarTower K (RatFunc K) V]
 
@@ -247,12 +211,12 @@ noncomputable def latticeSectionsInclForm : latticeSections Q L₀ L_inf →ₗ[
     fun _ hx => (mem_latticeSections.1 hx).1)
 
 /-- The inclusion of `E = Q ∩ L₀ ∩ L_∞` in `L₀`. -/
-noncomputable def latticeSectionsInclZero : latticeSections Q L₀ L_inf →ₗ[K] L₀ :=
+noncomputable def latticeSectionsInclZeroLattice : latticeSections Q L₀ L_inf →ₗ[K] L₀ :=
   Submodule.inclusion (show latticeSections Q L₀ L_inf ≤ L₀.restrictScalars K from
     fun _ hx => (mem_latticeSections.1 hx).2.1)
 
 /-- The inclusion of `E = Q ∩ L₀ ∩ L_∞` in `L_∞`. -/
-noncomputable def latticeSectionsInclInfty : latticeSections Q L₀ L_inf →ₗ[K] L_inf :=
+noncomputable def latticeSectionsInclInftyLattice : latticeSections Q L₀ L_inf →ₗ[K] L_inf :=
   Submodule.inclusion (show latticeSections Q L₀ L_inf ≤ L_inf.restrictScalars K from
     fun _ hx => (mem_latticeSections.1 hx).2.2)
 
@@ -260,41 +224,41 @@ noncomputable def latticeSectionsInclInfty : latticeSections Q L₀ L_inf →ₗ
 theorem coe_latticeSectionsInclForm (x : latticeSections Q L₀ L_inf) :
     (latticeSectionsInclForm Q L₀ L_inf x : V) = x := by
   rw [latticeSectionsInclForm]
-  rfl
+  exact Submodule.coe_inclusion _ x
 
 @[simp]
-theorem coe_latticeSectionsInclZero (x : latticeSections Q L₀ L_inf) :
-    (latticeSectionsInclZero Q L₀ L_inf x : V) = x := by
-  rw [latticeSectionsInclZero]
-  rfl
+theorem coe_latticeSectionsInclZeroLattice (x : latticeSections Q L₀ L_inf) :
+    (latticeSectionsInclZeroLattice Q L₀ L_inf x : V) = x := by
+  rw [latticeSectionsInclZeroLattice]
+  exact Submodule.coe_inclusion _ x
 
 @[simp]
-theorem coe_latticeSectionsInclInfty (x : latticeSections Q L₀ L_inf) :
-    (latticeSectionsInclInfty Q L₀ L_inf x : V) = x := by
-  rw [latticeSectionsInclInfty]
-  rfl
+theorem coe_latticeSectionsInclInftyLattice (x : latticeSections Q L₀ L_inf) :
+    (latticeSectionsInclInftyLattice Q L₀ L_inf x : V) = x := by
+  rw [latticeSectionsInclInftyLattice]
+  exact Submodule.coe_inclusion _ x
 
 /-- The map `E → L₀ / T L₀`, for `E = Q ∩ L₀ ∩ L_∞`. -/
-noncomputable def latticeSectionsToZero :
+noncomputable def latticeSectionsToZeroLattice :
     latticeSections Q L₀ L_inf →ₗ[K] QuotSMulTop (zeroUniformizer K) L₀ :=
   ((zeroUniformizer K • (⊤ : Submodule (regularSubring (0 : K)) L₀)).mkQ.restrictScalars K).comp
-    (latticeSectionsInclZero Q L₀ L_inf)
+    (latticeSectionsInclZeroLattice Q L₀ L_inf)
 
 /-- The map `E → L_∞ / T⁻¹ L_∞`, for `E = Q ∩ L₀ ∩ L_∞`. -/
-noncomputable def latticeSectionsToInfty :
+noncomputable def latticeSectionsToInftyLattice :
     latticeSections Q L₀ L_inf →ₗ[K] QuotSMulTop (inftyUniformizer K) L_inf :=
   ((inftyUniformizer K • (⊤ : Submodule (Place.infty K).integers L_inf)).mkQ.restrictScalars K).comp
-    (latticeSectionsInclInfty Q L₀ L_inf)
+    (latticeSectionsInclInftyLattice Q L₀ L_inf)
 
-theorem latticeSectionsToZero_apply (x : latticeSections Q L₀ L_inf) :
-    latticeSectionsToZero Q L₀ L_inf x =
-      Submodule.Quotient.mk (latticeSectionsInclZero Q L₀ L_inf x) := by
-  simp [latticeSectionsToZero]
+theorem latticeSectionsToZeroLattice_apply (x : latticeSections Q L₀ L_inf) :
+    latticeSectionsToZeroLattice Q L₀ L_inf x =
+      Submodule.Quotient.mk (latticeSectionsInclZeroLattice Q L₀ L_inf x) := by
+  simp [latticeSectionsToZeroLattice]
 
-theorem latticeSectionsToInfty_apply (x : latticeSections Q L₀ L_inf) :
-    latticeSectionsToInfty Q L₀ L_inf x =
-      Submodule.Quotient.mk (latticeSectionsInclInfty Q L₀ L_inf x) := by
-  simp [latticeSectionsToInfty]
+theorem latticeSectionsToInftyLattice_apply (x : latticeSections Q L₀ L_inf) :
+    latticeSectionsToInftyLattice Q L₀ L_inf x =
+      Submodule.Quotient.mk (latticeSectionsInclInftyLattice Q L₀ L_inf x) := by
+  simp [latticeSectionsToInftyLattice]
 
 /-- **Balanced triples** (Kashiwara). The triple `(Q, L₀, L_∞)` is balanced if each of its members
 spans `V` over `K(T)` and the map from `Q ∩ L₀ ∩ L_∞` to `L₀ / T L₀` is bijective.
@@ -305,11 +269,12 @@ structure IsBalancedTriple : Prop where
   /-- `Q` spans `V`. -/
   span_form : Submodule.span (RatFunc K) (Q : Set V) = ⊤
   /-- `L₀` spans `V`. -/
-  span_zero : Submodule.span (RatFunc K) (L₀ : Set V) = ⊤
+  span_zeroLattice : Submodule.span (RatFunc K) (L₀ : Set V) = ⊤
   /-- `L_∞` spans `V`. -/
-  span_infty : Submodule.span (RatFunc K) (L_inf : Set V) = ⊤
+  span_inftyLattice : Submodule.span (RatFunc K) (L_inf : Set V) = ⊤
   /-- The map from `Q ∩ L₀ ∩ L_∞` to `L₀ / T L₀` is bijective. -/
-  bijective_latticeSectionsToZero : Function.Bijective (latticeSectionsToZero Q L₀ L_inf)
+  bijective_latticeSectionsToZeroLattice :
+    Function.Bijective (latticeSectionsToZeroLattice Q L₀ L_inf)
 
 end Defs
 
@@ -321,7 +286,7 @@ omit [Module K V] [IsScalarTower K (RatFunc K) V] in
 theorem quotSMulTop_zeroUniformizer_mk_eq_iff {x y : L₀} :
     (Submodule.Quotient.mk x : QuotSMulTop (zeroUniformizer K) L₀) = Submodule.Quotient.mk y ↔
       ∃ w ∈ L₀, (x : V) = y + (RatFunc.X : RatFunc K) • w := by
-  simp only [quotSMulTop_mk_eq_iff, zeroUniformizer_smul]
+  simp only [QuotSMulTop.mk_eq_iff, zeroUniformizer_smul]
 
 omit [Module K V] [IsScalarTower K (RatFunc K) V] in
 /-- Two elements of `L_∞` agree in `L_∞ / T⁻¹ L_∞` when they differ by `T⁻¹` times an element of
@@ -330,7 +295,7 @@ theorem quotSMulTop_inftyUniformizer_mk_eq_iff {x y : L_inf} :
     (Submodule.Quotient.mk x : QuotSMulTop (inftyUniformizer K) L_inf) =
         Submodule.Quotient.mk y ↔
       ∃ w ∈ L_inf, (x : V) = y + (RatFunc.X : RatFunc K)⁻¹ • w := by
-  simp only [quotSMulTop_mk_eq_iff, inftyUniformizer_smul]
+  simp only [QuotSMulTop.mk_eq_iff, inftyUniformizer_smul]
 
 /-! ### The criteria -/
 
@@ -339,7 +304,8 @@ variable (K V) in
 private noncomputable def mulX : V ≃ₗ[K] V :=
   (LinearEquiv.smulOfNeZero (RatFunc K) V RatFunc.X RatFunc.X_ne_zero).restrictScalars K
 
-private theorem mulX_apply (x : V) : mulX K V x = (RatFunc.X : RatFunc K) • x := rfl
+private theorem mulX_apply (x : V) : mulX K V x = (RatFunc.X : RatFunc K) • x := by
+  rw [mulX, LinearEquiv.restrictScalars_apply, LinearEquiv.smulOfNeZero_apply]
 
 private theorem mulX_symm_apply (x : V) :
     (mulX K V).symm x = (RatFunc.X : RatFunc K)⁻¹ • x := by
@@ -355,30 +321,40 @@ private theorem iterate_mulX_symm (n : ℕ) (x : V) :
     smul_iterate_apply]
 
 omit [Module K V] [IsScalarTower K (RatFunc K) V] in
-theorem X_smul_mem_form {x : V} (hx : x ∈ Q) : (RatFunc.X : RatFunc K) • x ∈ Q :=
-  Q.smul_mem (⟨_, LaurentPolynomial.T 1, by simp⟩ : (laurentToRatFunc K).range) hx
+/-- A module over the Laurent polynomials is stable under `T`. -/
+theorem _root_.Submodule.ratFunc_X_smul_mem_form {x : V} (hx : x ∈ Q) :
+    (RatFunc.X : RatFunc K) • x ∈ Q := by
+  simpa only [Subalgebra.smul_def, laurentToRatFunc_T, zpow_one] using
+    Q.smul_mem ⟨laurentToRatFunc K (LaurentPolynomial.T 1), AlgHom.mem_range_self _ _⟩ hx
 
 omit [Module K V] [IsScalarTower K (RatFunc K) V] in
-theorem X_inv_smul_mem_form {x : V} (hx : x ∈ Q) : (RatFunc.X : RatFunc K)⁻¹ • x ∈ Q :=
-  Q.smul_mem (⟨_, LaurentPolynomial.T (-1), by simp⟩ : (laurentToRatFunc K).range) hx
+/-- A module over the Laurent polynomials is stable under `T⁻¹`. -/
+theorem _root_.Submodule.ratFunc_X_inv_smul_mem_form {x : V} (hx : x ∈ Q) :
+    (RatFunc.X : RatFunc K)⁻¹ • x ∈ Q := by
+  simpa only [Subalgebra.smul_def, laurentToRatFunc_T, zpow_neg_one] using
+    Q.smul_mem ⟨laurentToRatFunc K (LaurentPolynomial.T (-1)), AlgHom.mem_range_self _ _⟩ hx
 
 omit [Module K V] [IsScalarTower K (RatFunc K) V] in
-theorem X_smul_mem_zero {x : V} (hx : x ∈ L₀) : (RatFunc.X : RatFunc K) • x ∈ L₀ :=
-  L₀.smul_mem (⟨_, X_mem_regularSubring_zero⟩ : regularSubring (0 : K)) hx
+/-- A module over the functions regular at `T = 0` is stable under `T`. -/
+theorem _root_.Submodule.ratFunc_X_smul_mem_zeroLattice {x : V} (hx : x ∈ L₀) :
+    (RatFunc.X : RatFunc K) • x ∈ L₀ := by
+  simpa only [zeroUniformizer_smul] using L₀.smul_mem (zeroUniformizer K) hx
 
 omit [Module K V] [IsScalarTower K (RatFunc K) V] in
-theorem X_inv_smul_mem_infty {x : V} (hx : x ∈ L_inf) : (RatFunc.X : RatFunc K)⁻¹ • x ∈ L_inf :=
-  L_inf.smul_mem (⟨_, Place.inv_X_mem_integers_infty⟩ : (Place.infty K).integers) hx
+/-- A module over the functions regular at `T = ∞` is stable under `T⁻¹`. -/
+theorem _root_.Submodule.ratFunc_X_inv_smul_mem_inftyLattice {x : V} (hx : x ∈ L_inf) :
+    (RatFunc.X : RatFunc K)⁻¹ • x ∈ L_inf := by
+  simpa only [inftyUniformizer_smul] using L_inf.smul_mem (inftyUniformizer K) hx
 
 private theorem isLatticePair (hQ : Submodule.span (RatFunc K) (Q : Set V) = ⊤)
     (h₀ : Submodule.span (RatFunc K) (L₀ : Set V) = ⊤)
     (h_inf : Submodule.span (RatFunc K) (L_inf : Set V) = ⊤) :
     IsLatticePair (mulX K V) (Q.restrictScalars K) (L₀.restrictScalars K)
       (L_inf.restrictScalars K) where
-  form _ hx := X_smul_mem_form hx
-  form_symm _ hx := by rw [mulX_symm_apply]; exact X_inv_smul_mem_form hx
-  zero _ hx := X_smul_mem_zero hx
-  infty _ hx := by rw [mulX_symm_apply]; exact X_inv_smul_mem_infty hx
+  form _ hx := by rw [mulX_apply]; exact Submodule.ratFunc_X_smul_mem_form hx
+  form_symm _ hx := by rw [mulX_symm_apply]; exact Submodule.ratFunc_X_inv_smul_mem_form hx
+  zero _ hx := by rw [mulX_apply]; exact Submodule.ratFunc_X_smul_mem_zeroLattice hx
+  infty _ hx := by rw [mulX_symm_apply]; exact Submodule.ratFunc_X_inv_smul_mem_inftyLattice hx
   exists_zero x _ := by
     simpa only [iterate_mulX, Submodule.restrictScalars_mem] using
       L₀.exists_ratFunc_X_pow_smul_mem h₀ x
@@ -394,34 +370,35 @@ private theorem isLatticePair (hQ : Submodule.span (RatFunc K) (Q : Set V) = ⊤
 
 /-- The map `E → L₀ / T L₀` is bijective when no nonzero element of `E = Q ∩ L₀ ∩ L_∞` lies in
 `T L₀`, and `L₀ = E + T L₀`. -/
-theorem bijective_latticeSectionsToZero_iff :
-    Function.Bijective (latticeSectionsToZero Q L₀ L_inf) ↔
+theorem bijective_latticeSectionsToZeroLattice_iff :
+    Function.Bijective (latticeSectionsToZeroLattice Q L₀ L_inf) ↔
       (∀ e ∈ latticeSections Q L₀ L_inf, ∀ w ∈ L₀, e = (RatFunc.X : RatFunc K) • w → e = 0) ∧
         ∀ x ∈ L₀, ∃ e ∈ latticeSections Q L₀ L_inf, ∃ w ∈ L₀,
           x = e + (RatFunc.X : RatFunc K) • w := by
-  simpa only [zeroUniformizer_smul] using bijective_quotSMulTop_iff
-    (coe_latticeSectionsInclZero Q L₀ L_inf) (latticeSectionsToZero_apply Q L₀ L_inf)
+  simpa only [zeroUniformizer_smul] using QuotSMulTop.bijective_iff
+    (coe_latticeSectionsInclZeroLattice Q L₀ L_inf) (latticeSectionsToZeroLattice_apply Q L₀ L_inf)
 
 /-- The map `E → L_∞ / T⁻¹ L_∞` is bijective when no nonzero element of `E = Q ∩ L₀ ∩ L_∞` lies in
 `T⁻¹ L_∞`, and `L_∞ = E + T⁻¹ L_∞`. -/
-theorem bijective_latticeSectionsToInfty_iff :
-    Function.Bijective (latticeSectionsToInfty Q L₀ L_inf) ↔
+theorem bijective_latticeSectionsToInftyLattice_iff :
+    Function.Bijective (latticeSectionsToInftyLattice Q L₀ L_inf) ↔
       (∀ e ∈ latticeSections Q L₀ L_inf, ∀ w ∈ L_inf,
         e = (RatFunc.X : RatFunc K)⁻¹ • w → e = 0) ∧
         ∀ x ∈ L_inf, ∃ e ∈ latticeSections Q L₀ L_inf, ∃ w ∈ L_inf,
           x = e + (RatFunc.X : RatFunc K)⁻¹ • w := by
-  simpa only [inftyUniformizer_smul] using bijective_quotSMulTop_iff
-    (coe_latticeSectionsInclInfty Q L₀ L_inf) (latticeSectionsToInfty_apply Q L₀ L_inf)
+  simpa only [inftyUniformizer_smul] using QuotSMulTop.bijective_iff
+    (coe_latticeSectionsInclInftyLattice Q L₀ L_inf)
+    (latticeSectionsToInftyLattice_apply Q L₀ L_inf)
 
-private theorem bijective_latticeSectionsToZero_iff_isBalancedAt :
-    Function.Bijective (latticeSectionsToZero Q L₀ L_inf) ↔ IsBalancedAt (mulX K V)
+private theorem bijective_latticeSectionsToZeroLattice_iff_isBalancedAt :
+    Function.Bijective (latticeSectionsToZeroLattice Q L₀ L_inf) ↔ IsBalancedAt (mulX K V)
       (Q.restrictScalars K) (L₀.restrictScalars K) (L_inf.restrictScalars K) := by
-  simp [bijective_latticeSectionsToZero_iff, IsBalancedAt, mulX_apply, and_assoc]
+  simp [bijective_latticeSectionsToZeroLattice_iff, IsBalancedAt, mulX_apply, and_assoc]
 
-private theorem bijective_latticeSectionsToInfty_iff_isBalancedAt :
-    Function.Bijective (latticeSectionsToInfty Q L₀ L_inf) ↔ IsBalancedAt (mulX K V).symm
+private theorem bijective_latticeSectionsToInftyLattice_iff_isBalancedAt :
+    Function.Bijective (latticeSectionsToInftyLattice Q L₀ L_inf) ↔ IsBalancedAt (mulX K V).symm
       (Q.restrictScalars K) (L_inf.restrictScalars K) (L₀.restrictScalars K) := by
-  simp only [bijective_latticeSectionsToInfty_iff, IsBalancedAt, mulX_symm_apply,
+  simp only [bijective_latticeSectionsToInftyLattice_iff, IsBalancedAt, mulX_symm_apply,
     mem_latticeSections, Submodule.restrictScalars_mem, and_assoc, and_imp]
   exact and_congr (forall₂_congr fun e _ => forall_comm)
     (forall₂_congr fun x _ => exists_congr fun e => and_congr_right fun _ => and_left_comm)
@@ -436,17 +413,18 @@ include hQ h₀ h_inf
 
 /-- If `Q`, `L₀` and `L_∞` span `V`, then the triple is balanced exactly when
 `Q ∩ L₀ ∩ L_∞ → L₀ / T L₀` is bijective. -/
-theorem isBalancedTriple_iff_bijective_latticeSectionsToZero :
-    IsBalancedTriple Q L₀ L_inf ↔ Function.Bijective (latticeSectionsToZero Q L₀ L_inf) :=
-  ⟨fun h => h.bijective_latticeSectionsToZero, fun h => ⟨hQ, h₀, h_inf, h⟩⟩
+theorem isBalancedTriple_iff_bijective_latticeSectionsToZeroLattice :
+    IsBalancedTriple Q L₀ L_inf ↔ Function.Bijective (latticeSectionsToZeroLattice Q L₀ L_inf) :=
+  ⟨fun h => h.bijective_latticeSectionsToZeroLattice, fun h => ⟨hQ, h₀, h_inf, h⟩⟩
 
 /-- **The criterion at infinity.** If `Q`, `L₀` and `L_∞` span `V`, then the triple is balanced
 exactly when `Q ∩ L₀ ∩ L_∞ → L_∞ / T⁻¹ L_∞` is bijective. -/
-theorem isBalancedTriple_iff_bijective_latticeSectionsToInfty :
-    IsBalancedTriple Q L₀ L_inf ↔ Function.Bijective (latticeSectionsToInfty Q L₀ L_inf) := by
-  rw [isBalancedTriple_iff_bijective_latticeSectionsToZero hQ h₀ h_inf,
-    bijective_latticeSectionsToZero_iff_isBalancedAt,
-    bijective_latticeSectionsToInfty_iff_isBalancedAt,
+theorem isBalancedTriple_iff_bijective_latticeSectionsToInftyLattice :
+    IsBalancedTriple Q L₀ L_inf ↔
+      Function.Bijective (latticeSectionsToInftyLattice Q L₀ L_inf) := by
+  rw [isBalancedTriple_iff_bijective_latticeSectionsToZeroLattice hQ h₀ h_inf,
+    bijective_latticeSectionsToZeroLattice_iff_isBalancedAt,
+    bijective_latticeSectionsToInftyLattice_iff_isBalancedAt,
     isBalancedAt_symm_iff (isLatticePair hQ h₀ h_inf)]
 
 /-- **The cohomological criterion, on elements.** If `Q`, `L₀` and `L_∞` span `V`, then the triple
@@ -457,10 +435,10 @@ theorem isBalancedTriple_iff_forall_exists_add :
       (∀ x ∈ Q, x ∈ L₀ → (RatFunc.X : RatFunc K) • x ∈ L_inf → x = 0) ∧
         ∀ x ∈ Q, ∃ a ∈ Q, ∃ b ∈ Q,
           a ∈ L₀ ∧ (RatFunc.X : RatFunc K) • b ∈ L_inf ∧ x = a + b := by
-  rw [isBalancedTriple_iff_bijective_latticeSectionsToZero hQ h₀ h_inf,
-    bijective_latticeSectionsToZero_iff_isBalancedAt,
+  rw [isBalancedTriple_iff_bijective_latticeSectionsToZeroLattice hQ h₀ h_inf,
+    bijective_latticeSectionsToZeroLattice_iff_isBalancedAt,
     isBalancedAt_iff_isSplit (isLatticePair hQ h₀ h_inf)]
-  rfl
+  simp only [IsSplit, mulX_apply, Submodule.restrictScalars_mem]
 
 /-- **The cohomological criterion.** If `Q`, `L₀` and `L_∞` span `V`, then the triple is balanced
 exactly when `Q` is the direct sum of `Q ∩ L₀` and `Q ∩ T⁻¹ L_∞`. -/
@@ -493,13 +471,13 @@ polynomials. -/
 theorem IsBalancedTriple.span_latticeSections_form (h : IsBalancedTriple Q L₀ L_inf) :
     Submodule.span (laurentToRatFunc K).range (latticeSections Q L₀ L_inf : Set V) = Q := by
   refine le_antisymm (Submodule.span_le.2 fun x hx => (mem_latticeSections.1 hx).1) ?_
-  refine (bijective_latticeSectionsToZero_iff_isBalancedAt.1
-    h.bijective_latticeSectionsToZero).form_le
-    (isLatticePair h.span_form h.span_zero h.span_infty)
+  refine (bijective_latticeSectionsToZeroLattice_iff_isBalancedAt.1
+    h.bijective_latticeSectionsToZeroLattice).form_le
+    (isLatticePair h.span_form h.span_zeroLattice h.span_inftyLattice)
     (S := (Submodule.span (laurentToRatFunc K).range
       (latticeSections Q L₀ L_inf : Set V)).restrictScalars K)
-    (fun x hx => X_smul_mem_form hx)
-    (fun x hx => by rw [mulX_symm_apply]; exact X_inv_smul_mem_form hx)
+    (fun x hx => by rw [mulX_apply]; exact Submodule.ratFunc_X_smul_mem_form hx)
+    (fun x hx => by rw [mulX_symm_apply]; exact Submodule.ratFunc_X_inv_smul_mem_form hx)
     fun x hx hx₀ hx' => Submodule.subset_span (mem_latticeSections.2 ⟨hx, hx₀, hx'⟩)
 
 /-! ### The global basis map -/
@@ -508,24 +486,25 @@ theorem IsBalancedTriple.span_latticeSections_form (h : IsBalancedTriple Q L₀ 
 `Q ∩ L₀ ∩ L_∞` to `L₀ / T L₀`. -/
 noncomputable def IsBalancedTriple.globalBasis (h : IsBalancedTriple Q L₀ L_inf) :
     QuotSMulTop (zeroUniformizer K) L₀ ≃ₗ[K] latticeSections Q L₀ L_inf :=
-  (LinearEquiv.ofBijective _ h.bijective_latticeSectionsToZero).symm
+  (LinearEquiv.ofBijective _ h.bijective_latticeSectionsToZeroLattice).symm
 
 @[simp]
-theorem IsBalancedTriple.latticeSectionsToZero_globalBasis (h : IsBalancedTriple Q L₀ L_inf)
+theorem IsBalancedTriple.latticeSectionsToZeroLattice_globalBasis (h : IsBalancedTriple Q L₀ L_inf)
     (x : QuotSMulTop (zeroUniformizer K) L₀) :
-    latticeSectionsToZero Q L₀ L_inf (h.globalBasis x) = x :=
-  (LinearEquiv.ofBijective _ h.bijective_latticeSectionsToZero).apply_symm_apply x
+    latticeSectionsToZeroLattice Q L₀ L_inf (h.globalBasis x) = x := by
+  rw [globalBasis, ← LinearEquiv.ofBijective_apply (hf := h.bijective_latticeSectionsToZeroLattice),
+    LinearEquiv.apply_symm_apply]
 
 @[simp]
-theorem IsBalancedTriple.globalBasis_latticeSectionsToZero (h : IsBalancedTriple Q L₀ L_inf)
+theorem IsBalancedTriple.globalBasis_latticeSectionsToZeroLattice (h : IsBalancedTriple Q L₀ L_inf)
     (x : latticeSections Q L₀ L_inf) :
-    h.globalBasis (latticeSectionsToZero Q L₀ L_inf x) = x :=
-  (LinearEquiv.ofBijective _ h.bijective_latticeSectionsToZero).symm_apply_apply x
+    h.globalBasis (latticeSectionsToZeroLattice Q L₀ L_inf x) = x := by
+  rw [globalBasis, LinearEquiv.ofBijective_symm_apply_apply]
 
 /-- `G(x)` is the only element of `Q ∩ L₀ ∩ L_∞` whose class in `L₀ / T L₀` is `x`. -/
 theorem IsBalancedTriple.globalBasis_eq_iff (h : IsBalancedTriple Q L₀ L_inf)
     {x : QuotSMulTop (zeroUniformizer K) L₀} {y : latticeSections Q L₀ L_inf} :
-    h.globalBasis x = y ↔ latticeSectionsToZero Q L₀ L_inf y = x := by
+    h.globalBasis x = y ↔ latticeSectionsToZeroLattice Q L₀ L_inf y = x := by
   refine ⟨?_, ?_⟩ <;> rintro rfl <;> simp
 
 end TauCeti

@@ -62,6 +62,9 @@ domain, an element `r` not divisible by a prime `π` is regular on `R ⧸ (π ^ 
 ## Main results
 
 * `QuotSMulTop.mk_smul_mk`: `[r] • [m] = [r • m]` in `M ⧸ x M`.
+* `QuotSMulTop.mk_eq_iff`: for a submodule `L`, two elements agree in `L ⧸ x L` exactly when they
+  differ by `x` times an element of `L`; `QuotSMulTop.bijective_iff` is the resulting criterion for
+  a map `E → L ⧸ x L` induced by an inclusion `E ⊆ L` to be bijective.
 * `QuotSMulTop.subsingleton_of_isUnit`: `M ⧸ x M` is trivial for a unit `x`.
 * `QuotSMulTop.subsingleton_iff_smul_right_surjective`: `M ⧸ x M` is trivial exactly when
   multiplication by `x` on `M` is surjective.
@@ -680,6 +683,39 @@ theorem natCard_eq_pow_finrank (r : R) (M : Type*) [AddCommGroup M] [Module R M]
     TensorProduct.piScalarRight R R (R ⧸ Ideal.span {r}) _
   rw [Nat.card_congr e.toEquiv, Nat.card_fun, Module.finrank_eq_card_chooseBasisIndex,
     Nat.card_eq_fintype_card (α := Module.Free.ChooseBasisIndex R M)]
+
+section Submodule
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {ϖ : R} {L : Submodule R V}
+
+/-- Two elements of `L` agree in `L ⧸ ϖ L` exactly when they differ by `ϖ` times an element of
+`L`. -/
+theorem mk_eq_iff {x y : L} :
+    (Submodule.Quotient.mk x : QuotSMulTop ϖ L) = Submodule.Quotient.mk y ↔
+      ∃ w ∈ L, (x : V) = y + ϖ • w := by
+  rw [Submodule.Quotient.eq, ← Submodule.ideal_span_singleton_smul, Submodule.mem_smul_top_iff,
+    Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
+  simp only [Submodule.coe_sub, eq_sub_iff_add_eq', eq_comm]
+
+/-- A linear map `E → L ⧸ ϖ L` induced by an inclusion `E ⊆ L` is bijective exactly when no nonzero
+element of `E` lies in `ϖ L`, and `L = E + ϖ L`. The submodule `E` may be over another ring `K`. -/
+theorem bijective_iff {K : Type*} [Ring K] [Module K V] [Module K (QuotSMulTop ϖ L)]
+    {E : Submodule K V} {i : E → L} (hi : ∀ e, (i e : V) = e)
+    {f : E →ₗ[K] QuotSMulTop ϖ L} (hf : ∀ e, f e = Submodule.Quotient.mk (i e)) :
+    Function.Bijective f ↔ (∀ e ∈ E, ∀ w ∈ L, e = ϖ • w → e = 0) ∧
+      ∀ x ∈ L, ∃ e ∈ E, ∃ w ∈ L, x = e + ϖ • w := by
+  refine and_congr ?_ ?_
+  · rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    simp only [hf, ← Submodule.Quotient.mk_zero, mk_eq_iff, Subtype.forall, hi,
+      Submodule.coe_zero, zero_add, Submodule.mk_eq_zero, forall_exists_index, and_imp]
+  · simp only [Function.Surjective, (Submodule.Quotient.mk_surjective _).forall, hf,
+      Subtype.forall, Subtype.exists]
+    refine forall₂_congr fun x hx => exists_congr fun e => ?_
+    rw [← exists_prop]
+    refine exists_congr fun he => ?_
+    rw [eq_comm, mk_eq_iff, hi]
+
+end Submodule
 
 end QuotSMulTop
 

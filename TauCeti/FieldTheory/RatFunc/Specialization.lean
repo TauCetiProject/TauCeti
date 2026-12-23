@@ -274,12 +274,19 @@ instance (t : K) : IsScalarTower K (regularSubring t) (RatFunc K) :=
   inferInstanceAs
     (IsScalarTower K (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers (RatFunc K))
 
+/-- A module over `K(T)` that is compatible with the constants is compatible with them as a module
+over the functions regular at `t`. -/
+instance (t : K) {V : Type*} [AddCommGroup V] [Module (RatFunc K) V] [Module K V]
+    [IsScalarTower K (RatFunc K) V] : IsScalarTower K (regularSubring t) V :=
+  IsScalarTower.to₁₂₄ K (regularSubring t) (RatFunc K) V
+
 /-- A constant, viewed as a function regular at `t`, is that constant. -/
 @[simp, norm_cast]
 theorem coe_algebraMap_regularSubring (t a : K) :
     ((algebraMap K (regularSubring t) a : regularSubring t) : RatFunc K) =
       algebraMap K (RatFunc K) a := by
-  rfl
+  rw [IsScalarTower.algebraMap_apply K (regularSubring t) (RatFunc K),
+    Algebra.algebraMap_ofSubring, Subring.subtype_apply]
 
 /-- The maximal ideal of the local ring `Rₜ` is the kernel of evaluation at `t`. -/
 theorem maximalIdeal_regularSubring (t : K) :
