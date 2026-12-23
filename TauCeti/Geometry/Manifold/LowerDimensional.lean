@@ -21,14 +21,14 @@ covered by the images of countably many smooth maps from Euclidean spaces of dim
 avoids quantifying over manifolds, and it is right for `d = 0`: there is no manifold of negative
 dimension, so only the empty set is lower-dimensional for `0`. The two descriptions agree:
 
-* `ContMDiff.isLowerDimensional_range`: the image of a smooth map from a Lindelöf manifold of
-  dimension `< d` is lower-dimensional for `d`;
+* `ContMDiff.isLowerDimensional_range`: the image of a smooth map from a Lindelöf manifold
+  without boundary of dimension `< d` is lower-dimensional for `d`;
 * `TauCeti.isLowerDimensional_succ_iff`: a set which is lower-dimensional for `d + 1` is contained
   in the image of a single smooth map from a countable disjoint union of copies of `ℝᵈ`.
 
 No regularity of `C` is asked: a smooth map from a lower-dimensional manifold can have a wild
-image. But a lower-dimensional set for `d ≤ dim M` is meagre
-(`TauCeti.IsLowerDimensional.isMeagre`).
+image. But if `d ≤ dim M` and the model of `M` has no boundary, then a lower-dimensional set for `d`
+is meagre (`TauCeti.IsLowerDimensional.isMeagre`).
 
 ## References
 
@@ -145,9 +145,9 @@ theorem _root_.Set.Countable.isLowerDimensional (hC : C.Countable) (hd : 0 < d) 
 
 /-- An embedded submanifold of dimension `< d` of a second-countable manifold is lower-dimensional
 for `d`. -/
-theorem IsEmbeddedSubmanifold.isLowerDimensional [SecondCountableTopology M] {k : ℕ}
+theorem IsEmbeddedSubmanifoldWith.isLowerDimensional [SecondCountableTopology M] {k : ℕ}
     {P : ∀ x : M, Submodule ℝ (TangentSpace I x) → Prop} {S : Set M}
-    (h : IsEmbeddedSubmanifold I k P S) (hk : k < d) : IsLowerDimensional I d S := by
+    (h : IsEmbeddedSubmanifoldWith I k P S) (hk : k < d) : IsLowerDimensional I d S := by
   have h' (x : S) : ∃ U : Set M, IsOpen U ∧ ↑x ∈ U ∧ IsLowerDimensional I d (S ∩ U) := by
     obtain ⟨-, U, hU, hxU, f, hf, hfU, -⟩ :=
       TauCeti.mem_submanifoldLocus.1 (h.mem_submanifoldLocus x.property)
@@ -191,8 +191,8 @@ theorem isLowerDimensional_succ_iff : IsLowerDimensional I (d + 1) C ↔
   have hg : g (φ ⟨h, hhs⟩) = h := by simp only [g, Equiv.symm_apply_apply]
   exact ⟨⟨φ ⟨h, hhs⟩, z⟩, by dsimp only; rw [hg]⟩
 
-/-- **Lower-dimensional sets are meagre.** In a manifold of dimension at least `d`, a
-lower-dimensional set for `d` is meagre. -/
+/-- **Lower-dimensional sets are meagre.** In a manifold of dimension at least `d` whose model has
+no boundary, a lower-dimensional set for `d` is meagre. -/
 theorem IsLowerDimensional.isMeagre [I.Boundaryless] [IsManifold I ∞ M]
     (h : IsLowerDimensional I d C) (hd : d ≤ finrank ℝ E) : IsMeagre C := by
   obtain ⟨s, hs, hCs⟩ := h

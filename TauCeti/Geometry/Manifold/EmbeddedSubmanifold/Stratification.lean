@@ -40,7 +40,7 @@ structure IsSubmanifoldStratification {ι : Type*} (S : ι → Set M) (dim : ι 
   /-- The strata cover `A`. -/
   iUnion_eq : ⋃ i, S i = A
   /-- Each stratum is an embedded submanifold. -/
-  isEmbeddedSubmanifold (i : ι) : IsEmbeddedSubmanifold I (dim i) P (S i)
+  isEmbeddedSubmanifoldWith (i : ι) : IsEmbeddedSubmanifoldWith I (dim i) P (S i)
   /-- The closure of a stratum meets the other strata only in smaller dimension. -/
   dim_lt {i j : ι} : i ≠ j → (closure (S i) ∩ S j).Nonempty → dim j < dim i
 

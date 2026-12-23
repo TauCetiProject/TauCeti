@@ -26,27 +26,30 @@ spaces satisfy `P`. "Near `x`" means in some open neighbourhood `U` of `x` in `M
 the submanifold `S ∩ U` is presented as the image of a smooth embedding of `ℝᵈ`. This says of a
 subset that it is a submanifold without putting a manifold structure on it.
 
-A set is an embedded submanifold (`TauCeti.IsEmbeddedSubmanifold`) when it is equal to its
+A set is an embedded submanifold (`TauCeti.IsEmbeddedSubmanifoldWith`) when it is equal to its
 submanifold locus. Such a set need not be closed. An embedded submanifold of an open subset of `M`
 is one of `M`, so for a closed set `C` the embedded submanifolds of `M ∖ C` are the
 embedded submanifolds of `M` disjoint from `C`.
 
 The regular locus `TauCeti.regularLocus I r d S` is defined by slice charts, for any class `C^r` and
-any field, and has no condition on tangent spaces. Over the reals the submanifold locus is contained
-in the `C^∞` regular locus, whatever `P` is (`TauCeti.submanifoldLocus_subset_regularLocus`).
+any field, and has no condition on tangent spaces. In a real manifold whose model has no boundary,
+the submanifold locus is contained in the `C^∞` regular locus, whatever `P` is
+(`TauCeti.submanifoldLocus_subset_regularLocus`).
 
 ## Main declarations
 
-* `TauCeti.submanifoldLocus`, `TauCeti.IsEmbeddedSubmanifold`.
-* `Manifold.IsSmoothEmbedding.isEmbeddedSubmanifold_range`: the image of a smooth embedding of a
-  `d`-manifold is an embedded submanifold;
-  `Manifold.IsSmoothEmbedding.isEmbeddedSubmanifold_range_of_finiteDimensional` assumes that the
+* `TauCeti.submanifoldLocus`, `TauCeti.IsEmbeddedSubmanifoldWith`.
+* `Manifold.IsSmoothEmbedding.isEmbeddedSubmanifoldWith_range`: the image of a smooth embedding of a
+  `d`-manifold without boundary, whose tangent images satisfy `P`, is an embedded submanifold;
+  `Manifold.IsSmoothEmbedding.isEmbeddedSubmanifoldWith_range_of_finiteDimensional` assumes that the
   ambient manifold, instead of the source, is finite-dimensional.
-* `TauCeti.submanifoldLocus_subset_regularLocus`: points of the locus are regular points.
+* `TauCeti.submanifoldLocus_subset_regularLocus`: if the model of `M` has no boundary, points of the
+  locus are regular points.
 * `TauCeti.submanifoldLocus_inter_of_isOpen`: the locus is local in the ambient manifold.
 * `TauCeti.exists_isOpen_submanifoldLocus_eq_inter`: the locus of `S` is open in `S`.
-* `TauCeti.isEmbeddedSubmanifold_submanifoldLocus`: the locus is an embedded submanifold.
-* `Diffeomorph.submanifoldLocus_image`: the locus is transported by diffeomorphisms.
+* `TauCeti.isEmbeddedSubmanifoldWith_submanifoldLocus`: the locus is an embedded submanifold.
+* `Diffeomorph.submanifoldLocus_image`: the locus is transported by diffeomorphisms whose
+  differential matches the conditions on tangent spaces.
 -/
 
 public section
@@ -79,7 +82,7 @@ variable (I d) in
 spaces satisfying `P` when every point of `S` has an open neighbourhood `U` in `M` for which
 `S ∩ U` is the image of a smooth embedding of `ℝᵈ` whose tangent images satisfy `P`. The set `S`
 need not be closed in `M`, and the empty set is an embedded submanifold of every dimension. -/
-def IsEmbeddedSubmanifold (P : ∀ x : M, Submodule ℝ (TangentSpace I x) → Prop) (S : Set M) :
+def IsEmbeddedSubmanifoldWith (P : ∀ x : M, Submodule ℝ (TangentSpace I x) → Prop) (S : Set M) :
     Prop :=
   S ⊆ submanifoldLocus I d P S
 
@@ -97,29 +100,29 @@ theorem submanifoldLocus_subset : submanifoldLocus I d P S ⊆ S :=
   sep_subset _ _
 
 /-- A set is an embedded submanifold exactly when it is contained in its submanifold locus. -/
-theorem isEmbeddedSubmanifold_iff_subset :
-    IsEmbeddedSubmanifold I d P S ↔ S ⊆ submanifoldLocus I d P S :=
+theorem isEmbeddedSubmanifoldWith_iff_subset :
+    IsEmbeddedSubmanifoldWith I d P S ↔ S ⊆ submanifoldLocus I d P S :=
   Iff.rfl
 
 /-- Every point of an embedded submanifold lies in its submanifold locus. -/
-theorem IsEmbeddedSubmanifold.mem_submanifoldLocus (h : IsEmbeddedSubmanifold I d P S)
+theorem IsEmbeddedSubmanifoldWith.mem_submanifoldLocus (h : IsEmbeddedSubmanifoldWith I d P S)
     (hx : x ∈ S) : x ∈ submanifoldLocus I d P S :=
   h hx
 
 /-- A set is an embedded submanifold exactly when it is its own submanifold locus. -/
-theorem isEmbeddedSubmanifold_iff_eq :
-    IsEmbeddedSubmanifold I d P S ↔ submanifoldLocus I d P S = S :=
+theorem isEmbeddedSubmanifoldWith_iff_eq :
+    IsEmbeddedSubmanifoldWith I d P S ↔ submanifoldLocus I d P S = S :=
   ⟨submanifoldLocus_subset.antisymm, fun h ↦ h.ge⟩
 
 /-- The submanifold locus of an embedded submanifold is the whole set. -/
-theorem IsEmbeddedSubmanifold.submanifoldLocus_eq (h : IsEmbeddedSubmanifold I d P S) :
+theorem IsEmbeddedSubmanifoldWith.submanifoldLocus_eq (h : IsEmbeddedSubmanifoldWith I d P S) :
     submanifoldLocus I d P S = S :=
-  isEmbeddedSubmanifold_iff_eq.1 h
+  isEmbeddedSubmanifoldWith_iff_eq.1 h
 
 variable (I d P) in
 /-- The empty set is an embedded submanifold of every dimension. -/
 @[simp]
-theorem isEmbeddedSubmanifold_empty : IsEmbeddedSubmanifold I d P (∅ : Set M) :=
+theorem isEmbeddedSubmanifoldWith_empty : IsEmbeddedSubmanifoldWith I d P (∅ : Set M) :=
   empty_subset _
 
 /-- Weakening the condition on `d`-dimensional tangent spaces enlarges the submanifold locus. -/
@@ -138,8 +141,9 @@ theorem submanifoldLocus_congr
   (submanifoldLocus_mono_condition fun x L hL ↦ (h x L hL).1).antisymm
     (submanifoldLocus_mono_condition fun x L hL ↦ (h x L hL).2)
 
-/-- Points of the submanifold locus, for any condition on the tangent spaces, are points near which
-the set is a `C^∞` embedded submanifold in the sense of slice charts. -/
+/-- In a manifold whose model has no boundary, points of the submanifold locus, for any condition on
+the tangent spaces, are points near which the set is a `C^∞` embedded submanifold in the sense of
+slice charts. -/
 theorem submanifoldLocus_subset_regularLocus [I.Boundaryless] :
     submanifoldLocus I d P S ⊆ regularLocus I ∞ d S := by
   rintro x ⟨hxS, U, hU, hxU, f, hf, hfU, -⟩
@@ -150,9 +154,9 @@ theorem submanifoldLocus_subset_regularLocus [I.Boundaryless] :
 
 /-! ### Images of smooth embeddings, and locality -/
 
-/-- If `S` agrees with the image of a smooth embedding `f` of a `d`-manifold on an open set
-containing `f x`, and the tangent images of `f` satisfy `P`, then `f x` lies in the submanifold
-locus of `S`. -/
+/-- If `S` agrees with the image of a smooth embedding `f` of a `d`-manifold without boundary on an
+open set containing `f x`, and the tangent images of `f` satisfy `P`, then `f x` lies in the
+submanifold locus of `S`. -/
 theorem _root_.Manifold.IsSmoothEmbedding.mem_submanifoldLocus {f : N → M}
     (hf : Manifold.IsSmoothEmbedding J I ∞ f) (hd : finrank ℝ E' = d)
     (hP : ∀ y, P (f y) (mfderiv J I f y).range) (hU : IsOpen U)
@@ -176,27 +180,29 @@ theorem _root_.Manifold.IsSmoothEmbedding.mem_submanifoldLocus {f : N → M}
   · rw [(hpJ y).range_mfderiv_comp (by simp)]
     exact hP (p y)
 
-/-- **The image of a smooth embedding is an embedded submanifold.** -/
-theorem _root_.Manifold.IsSmoothEmbedding.isEmbeddedSubmanifold_range {f : N → M}
+/-- **The image of a smooth embedding is an embedded submanifold.** The source is a `d`-manifold
+without boundary, and the tangent images of the embedding satisfy `P`. -/
+theorem _root_.Manifold.IsSmoothEmbedding.isEmbeddedSubmanifoldWith_range {f : N → M}
     (hf : Manifold.IsSmoothEmbedding J I ∞ f) (hd : finrank ℝ E' = d)
-    (hP : ∀ y, P (f y) (mfderiv J I f y).range) : IsEmbeddedSubmanifold I d P (range f) := by
+    (hP : ∀ y, P (f y) (mfderiv J I f y).range) : IsEmbeddedSubmanifoldWith I d P (range f) := by
   rintro _ ⟨x, rfl⟩
   exact hf.mem_submanifoldLocus hd hP isOpen_univ rfl (mem_univ _)
 
 omit [FiniteDimensional ℝ E'] in
 /-- **The image of a smooth embedding into a finite-dimensional manifold is an embedded
-submanifold.** The model space of the source need not be assumed finite-dimensional, and its
-dimension matters only when the source is nonempty. -/
-theorem _root_.Manifold.IsSmoothEmbedding.isEmbeddedSubmanifold_range_of_finiteDimensional
+submanifold.** The source is a manifold without boundary, and the tangent images of the embedding
+satisfy `P`. The model space of the source need not be assumed finite-dimensional, and its dimension
+matters only when the source is nonempty. -/
+theorem _root_.Manifold.IsSmoothEmbedding.isEmbeddedSubmanifoldWith_range_of_finiteDimensional
     [FiniteDimensional ℝ E] {f : N → M} (hf : Manifold.IsSmoothEmbedding J I ∞ f)
     (hd : Nonempty N → finrank ℝ E' = d) (hP : ∀ y, P (f y) (mfderiv J I f y).range) :
-    IsEmbeddedSubmanifold I d P (range f) := by
+    IsEmbeddedSubmanifoldWith I d P (range f) := by
   obtain _ | hN := isEmpty_or_nonempty N
   · rw [range_eq_empty]
-    exact isEmbeddedSubmanifold_empty ..
+    exact isEmbeddedSubmanifoldWith_empty ..
   · have : FiniteDimensional ℝ E' :=
       hf.isImmersion.finiteDimensional_tangentSpace (Classical.arbitrary N) (by simp)
-    exact hf.isEmbeddedSubmanifold_range (hd hN) hP
+    exact hf.isEmbeddedSubmanifoldWith_range (hd hN) hP
 
 /-- **The submanifold locus is local.** If `S` and `T` agree on an open set `U`, then so do their
 submanifold loci. -/
@@ -218,9 +224,9 @@ theorem submanifoldLocus_inter_of_isOpen (hU : IsOpen U) :
   exact (inter_eq_left.2 (submanifoldLocus_subset.trans inter_subset_right)).symm
 
 /-- The intersection of an embedded submanifold with an open set is an embedded submanifold. -/
-theorem IsEmbeddedSubmanifold.inter_of_isOpen (h : IsEmbeddedSubmanifold I d P S)
-    (hU : IsOpen U) : IsEmbeddedSubmanifold I d P (S ∩ U) := by
-  rw [isEmbeddedSubmanifold_iff_eq, submanifoldLocus_inter_of_isOpen hU, h.submanifoldLocus_eq]
+theorem IsEmbeddedSubmanifoldWith.inter_of_isOpen (h : IsEmbeddedSubmanifoldWith I d P S)
+    (hU : IsOpen U) : IsEmbeddedSubmanifoldWith I d P (S ∩ U) := by
+  rw [isEmbeddedSubmanifoldWith_iff_eq, submanifoldLocus_inter_of_isOpen hU, h.submanifoldLocus_eq]
 
 /-- **The submanifold locus of `S` is open in `S`.** -/
 theorem exists_isOpen_submanifoldLocus_eq_inter :
@@ -234,10 +240,10 @@ theorem exists_isOpen_submanifoldLocus_eq_inter :
     exact hU.2 ⟨hxS, hxU⟩
 
 /-- **The submanifold locus is an embedded submanifold.** -/
-theorem isEmbeddedSubmanifold_submanifoldLocus :
-    IsEmbeddedSubmanifold I d P (submanifoldLocus I d P S) := by
+theorem isEmbeddedSubmanifoldWith_submanifoldLocus :
+    IsEmbeddedSubmanifoldWith I d P (submanifoldLocus I d P S) := by
   obtain ⟨U, hU, h⟩ := exists_isOpen_submanifoldLocus_eq_inter (I := I) (d := d) (P := P) (S := S)
-  rw [isEmbeddedSubmanifold_iff_eq, h, submanifoldLocus_inter_of_isOpen hU, h, inter_assoc,
+  rw [isEmbeddedSubmanifoldWith_iff_eq, h, submanifoldLocus_inter_of_isOpen hU, h, inter_assoc,
     inter_self]
 
 /-- The complement in a closed set of its submanifold locus is closed. -/
@@ -249,10 +255,10 @@ theorem _root_.IsClosed.sdiff_submanifoldLocus (hS : IsClosed S) :
 
 /-- **The submanifold locus is the largest submanifold part.** If `C` is closed and `S \ C` is an
 embedded submanifold, then `S \ C` is contained in the submanifold locus of `S`. -/
-theorem IsEmbeddedSubmanifold.sdiff_subset_submanifoldLocus {C : Set M} (hC : IsClosed C)
-    (h : IsEmbeddedSubmanifold I d P (S \ C)) : S \ C ⊆ submanifoldLocus I d P S := by
-  rw [isEmbeddedSubmanifold_iff_subset, sdiff_eq, submanifoldLocus_inter_of_isOpen hC.isOpen_compl]
-    at h
+theorem IsEmbeddedSubmanifoldWith.sdiff_subset_submanifoldLocus {C : Set M} (hC : IsClosed C)
+    (h : IsEmbeddedSubmanifoldWith I d P (S \ C)) : S \ C ⊆ submanifoldLocus I d P S := by
+  rw [isEmbeddedSubmanifoldWith_iff_subset, sdiff_eq,
+    submanifoldLocus_inter_of_isOpen hC.isOpen_compl] at h
   exact h.trans inter_subset_left
 
 /-! ### Transport by diffeomorphisms -/

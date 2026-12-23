@@ -16,10 +16,10 @@ import TauCeti.Geometry.Manifold.Immersion.Differential
 Let `P` be a condition on the subspaces of the tangent spaces of a manifold `M`. A closed subset
 `A` of `M` is **mostly a `d`-dimensional submanifold** with tangent spaces satisfying `P`
 (`TauCeti.IsMostlySubmanifold I d P A`) when `A = (A ∖ C) ∪ C` for a closed set `C` which is
-contained in the image of a smooth map from a second-countable manifold of dimension `< d`, and
-`A ∖ C` is an embedded `d`-dimensional submanifold with tangent spaces satisfying `P`. Mostly
-Lagrangian subsets of symplectic manifolds and mostly Legendrian subsets of contact manifolds are
-the cases of interest (`TauCeti.Geometry.Symplectic.Lagrangian.Mostly` and
+contained in the image of a smooth map from a second-countable manifold without boundary of
+dimension `< d`, and `A ∖ C` is an embedded `d`-dimensional submanifold with tangent spaces
+satisfying `P`. Mostly Lagrangian subsets of symplectic manifolds and mostly Legendrian subsets of
+contact manifolds are the cases of interest (`TauCeti.Geometry.Symplectic.Lagrangian.Mostly` and
 `TauCeti.Geometry.Contact.Legendrian.Mostly`).
 
 The decomposition is not unique, but there is one with the largest submanifold part: that part is
@@ -27,9 +27,9 @@ the submanifold locus of `A` (`TauCeti.submanifoldLocus`). So `A` is mostly a su
 when the complement in `A` of its submanifold locus is lower-dimensional
 (`TauCeti.isMostlySubmanifold_iff_isLowerDimensional`).
 
-A closed set with a finite stratification by submanifolds of dimension at most `d` satisfying `P`,
-in which the closure of a stratum meets other strata only in strictly smaller dimension
-(`TauCeti.IsSubmanifoldStratification`), is mostly a submanifold
+A closed subset of a second-countable manifold with a finite stratification by submanifolds of
+dimension at most `d` satisfying `P`, in which the closure of a stratum meets other strata only in
+strictly smaller dimension (`TauCeti.IsSubmanifoldStratification`), is mostly a submanifold
 (`TauCeti.IsSubmanifoldStratification.isMostlySubmanifold`).
 
 ## Main declarations
@@ -37,10 +37,12 @@ in which the closure of a stratum meets other strata only in strictly smaller di
 * `TauCeti.IsMostlySubmanifold`, `TauCeti.isMostlySubmanifold_iff_isLowerDimensional`.
 * `TauCeti.IsMostlySubmanifold.union`: unions of two such sets with lower-dimensional
   intersection.
-* `TauCeti.isMostlySubmanifold_zero_iff`: for `d = 0` these are the closed discrete subsets.
-* `TauCeti.IsMostlySubmanifold.interior_eq_empty`: for `d < dim M` they have empty interior.
-* `TauCeti.IsSubmanifoldStratification.isMostlySubmanifold`: closed sets with a finite
-  stratification by submanifolds.
+* `TauCeti.isMostlySubmanifold_zero_iff`: for `d = 0`, if the zero subspaces satisfy `P` and `M` is
+  finite-dimensional and its model has no boundary, these are the closed discrete subsets.
+* `TauCeti.IsMostlySubmanifold.interior_eq_empty`: for `d < dim M`, if the model of `M` has no
+  boundary, they have empty interior.
+* `TauCeti.IsSubmanifoldStratification.isMostlySubmanifold`: closed subsets of a second-countable
+  manifold with a finite stratification by submanifolds of dimension at most `d`.
 
 ## References
 
@@ -62,15 +64,16 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 variable (I d) in
 /-- A subset `A` of a manifold `M` is **mostly a submanifold** of dimension `d` with tangent spaces
 satisfying `P` when it is closed and has a closed subset `C`, contained in the image of a smooth
-map from a second-countable manifold of dimension `< d`, for which `A \ C` is an embedded
-submanifold of dimension `d` with tangent spaces satisfying `P`. -/
+map from a second-countable manifold without boundary of dimension `< d`, for which `A \ C` is an
+embedded submanifold of dimension `d` with tangent spaces satisfying `P`. -/
 def IsMostlySubmanifold (P : ∀ x : M, Submodule ℝ (TangentSpace I x) → Prop) (A : Set M) : Prop :=
-  IsClosed A ∧ ∃ C ⊆ A, IsClosed C ∧ IsLowerDimensional I d C ∧ IsEmbeddedSubmanifold I d P (A \ C)
+  IsClosed A ∧ ∃ C ⊆ A, IsClosed C ∧ IsLowerDimensional I d C ∧
+    IsEmbeddedSubmanifoldWith I d P (A \ C)
 
 /-- The defining property of `TauCeti.IsMostlySubmanifold`. -/
 theorem isMostlySubmanifold_iff : IsMostlySubmanifold I d P A ↔
     IsClosed A ∧ ∃ C ⊆ A, IsClosed C ∧ IsLowerDimensional I d C ∧
-      IsEmbeddedSubmanifold I d P (A \ C) :=
+      IsEmbeddedSubmanifoldWith I d P (A \ C) :=
   Iff.rfl
 
 /-- A set which is mostly a submanifold is closed. -/
@@ -80,14 +83,14 @@ theorem IsMostlySubmanifold.isClosed (h : IsMostlySubmanifold I d P A) : IsClose
 /-- **The largest decomposition.** A closed set is mostly a submanifold exactly when the complement
 of its submanifold locus is lower-dimensional. The submanifold locus is then the largest
 submanifold part of a decomposition, by
-`TauCeti.IsEmbeddedSubmanifold.sdiff_subset_submanifoldLocus`. -/
+`TauCeti.IsEmbeddedSubmanifoldWith.sdiff_subset_submanifoldLocus`. -/
 theorem isMostlySubmanifold_iff_isLowerDimensional : IsMostlySubmanifold I d P A ↔
     IsClosed A ∧ IsLowerDimensional I d (A \ submanifoldLocus I d P A) := by
   refine and_congr_right fun hA ↦ ⟨fun ⟨C, _, hC, hCd, h⟩ ↦ hCd.mono ?_, fun h ↦
     ⟨_, sdiff_subset, hA.sdiff_submanifoldLocus, h, ?_⟩⟩
   · exact sdiff_subset_comm.1 (h.sdiff_subset_submanifoldLocus hC)
   · rw [sdiff_sdiff_cancel_left submanifoldLocus_subset]
-    exact isEmbeddedSubmanifold_submanifoldLocus
+    exact isEmbeddedSubmanifoldWith_submanifoldLocus
 
 /-- The complement of the submanifold locus in a set which is mostly a submanifold is
 lower-dimensional. -/
@@ -102,7 +105,7 @@ theorem isMostlySubmanifold_congr
   simp only [isMostlySubmanifold_iff_isLowerDimensional, submanifoldLocus_congr h]
 
 /-- A closed embedded submanifold is mostly a submanifold, with empty lower-dimensional part. -/
-theorem IsEmbeddedSubmanifold.isMostlySubmanifold (h : IsEmbeddedSubmanifold I d P A)
+theorem IsEmbeddedSubmanifoldWith.isMostlySubmanifold (h : IsEmbeddedSubmanifoldWith I d P A)
     (hA : IsClosed A) : IsMostlySubmanifold I d P A := by
   rw [isMostlySubmanifold_iff_isLowerDimensional, h.submanifoldLocus_eq, sdiff_self]
   exact ⟨hA, isLowerDimensional_empty I d⟩
@@ -111,7 +114,7 @@ variable (I d P) in
 /-- The empty set is mostly a submanifold of every dimension. -/
 @[simp]
 theorem isMostlySubmanifold_empty : IsMostlySubmanifold I d P (∅ : Set M) :=
-  (isEmbeddedSubmanifold_empty I d P).isMostlySubmanifold isClosed_empty
+  (isEmbeddedSubmanifoldWith_empty I d P).isMostlySubmanifold isClosed_empty
 
 /-- A closed lower-dimensional set is mostly a submanifold, with empty submanifold part. -/
 theorem IsLowerDimensional.isMostlySubmanifold (h : IsLowerDimensional I d A) (hA : IsClosed A) :
@@ -157,8 +160,9 @@ theorem _root_.Diffeomorph.isMostlySubmanifold_image_iff {M₂ : Type*} [Topolog
 
 /-! ### Dimension -/
 
-/-- **Dimension zero.** If the zero subspace of every tangent space satisfies `P`, then the sets
-which are mostly a submanifold of dimension `0` are the closed discrete subsets. -/
+/-- **Dimension zero.** In a finite-dimensional manifold whose model has no boundary, if the zero
+subspace of every tangent space satisfies `P`, then the sets which are mostly a submanifold of
+dimension `0` are the closed discrete subsets. -/
 theorem isMostlySubmanifold_zero_iff [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M]
     (hP : ∀ x : M, P x ⊥) :
     IsMostlySubmanifold I 0 P A ↔ IsClosed A ∧ IsDiscrete A := by
@@ -183,8 +187,8 @@ theorem isMostlySubmanifold_zero_iff [FiniteDimensional ℝ E] [I.Boundaryless] 
     · rw [mfderiv_const, ContinuousLinearMap.toLinearMap_zero, LinearMap.range_zero]
       exact hP x
 
-/-- **Empty interior.** In a manifold of dimension greater than `d`, a set which is mostly a
-submanifold of dimension `d` has empty interior. -/
+/-- **Empty interior.** In a manifold of dimension greater than `d` whose model has no boundary, a
+set which is mostly a submanifold of dimension `d` has empty interior. -/
 theorem IsMostlySubmanifold.interior_eq_empty [I.Boundaryless] [IsManifold I ∞ M]
     (h : IsMostlySubmanifold I d P A) (hd : d < finrank ℝ E) : interior A = ∅ := by
   have : FiniteDimensional ℝ E := .of_finrank_pos (d.zero_le.trans_lt hd)
@@ -222,7 +226,7 @@ theorem isMostlySubmanifold [Finite ι] [SecondCountableTopology M]
     (hd : ∀ i, (S i).Nonempty → dim i ≤ d) : IsMostlySubmanifold I d P A := by
   rw [isMostlySubmanifold_iff_isLowerDimensional]
   refine ⟨hA, (isLowerDimensional_iUnion_iff.2 fun i : {i // dim i < d} ↦
-    (h.isEmbeddedSubmanifold i).isLowerDimensional i.property).mono ?_⟩
+    (h.isEmbeddedSubmanifoldWith i).isLowerDimensional i.property).mono ?_⟩
   rintro x ⟨hxA, hx⟩
   obtain ⟨i, hxi⟩ := mem_iUnion.1 (h.iUnion_eq.superset hxA)
   refine mem_iUnion.2 ⟨⟨i, (hd i ⟨x, hxi⟩).lt_of_ne fun hid ↦ hx ?_⟩, hxi⟩
@@ -233,7 +237,7 @@ theorem isMostlySubmanifold [Finite ι] [SecondCountableTopology M]
   have hxU : x ∈ ⋂ j : {j // j ≠ i}, (closure (S j))ᶜ := mem_iInter.2 fun j hxj ↦
     (h.dim_lt j.property ⟨x, hxj, hxi⟩).not_ge (hd j (closure_nonempty_iff.1 ⟨x, hxj⟩))
   refine ((submanifoldLocus_inter_congr hU ?_).subset
-    ⟨(h.isEmbeddedSubmanifold i).mem_submanifoldLocus hxi, hxU⟩).1
+    ⟨(h.isEmbeddedSubmanifoldWith i).mem_submanifoldLocus hxi, hxU⟩).1
   rw [← h.iUnion_eq, iUnion_inter]
   refine (subset_iUnion (fun j ↦ S j ∩ _) i).antisymm (iUnion_subset fun j y hy ↦ ?_)
   by_cases hji : j = i

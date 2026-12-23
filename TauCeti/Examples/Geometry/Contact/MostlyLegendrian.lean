@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Contact.Legendrian.Mostly
 /-!
 # Check: mostly Legendrian subsets of a contact line
 
-On a contact manifold of dimension one, such as the line, a mostly Legendrian subset is closed and
-discrete, so `{0} ∪ {1 / (k + 1) | k : ℕ}` is closed but not mostly Legendrian.
+On a contact manifold of dimension one without boundary, such as the line, a mostly Legendrian
+subset is closed and discrete, so `{0} ∪ {1 / (k + 1) | k : ℕ}` is closed but not mostly Legendrian.
 
 ## References
 

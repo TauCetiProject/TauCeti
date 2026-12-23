@@ -14,8 +14,8 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Basic
 Let `σ` be a nondegenerate two-form on a manifold `M` of dimension `2n`. A closed subset `A` of `M`
 is **mostly Lagrangian** (`TauCeti.SmoothTwoForm.IsNondegenerate.IsMostlyLagrangian`) when it is
 the union of a closed set `C`, contained in the image of a smooth map from a second-countable
-manifold of dimension `< n`, and a Lagrangian submanifold `A \ C` of `M \ C`. The skeleton of a
-Weinstein manifold with properly embedded critical cocores is of this kind.
+manifold without boundary of dimension `< n`, and a Lagrangian submanifold `A \ C` of `M \ C`. The
+skeleton of a Weinstein manifold with properly embedded critical cocores is of this kind.
 
 The **Lagrangian locus** of `A` (`TauCeti.SmoothTwoForm.IsNondegenerate.lagrangianLocus`) is the
 set of points of `A` near which `A` is an embedded Lagrangian submanifold. It is the largest
@@ -24,17 +24,18 @@ Lagrangian part among all the decompositions of `A` as above.
 Both notions are the Lagrangian case of `TauCeti.IsMostlySubmanifold` and
 `TauCeti.submanifoldLocus`, and are reducible to them, so the lemmas on those notions apply: for
 instance `TauCeti.isMostlySubmanifold_iff_isLowerDimensional`,
-`TauCeti.IsEmbeddedSubmanifold.sdiff_subset_submanifoldLocus`,
+`TauCeti.IsEmbeddedSubmanifoldWith.sdiff_subset_submanifoldLocus`,
 `TauCeti.IsMostlySubmanifold.union` and `TauCeti.IsMostlySubmanifold.interior_eq_empty`.
 
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsNondegenerate.mem_lagrangianLocus_iff`: the Lagrangian locus in terms of
   Lagrangian embeddings.
-* `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianEmbedding.isMostlyLagrangian_range`: a closed
-  embedded Lagrangian submanifold is mostly Lagrangian.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianEmbedding.isMostlyLagrangian_range`: the closed
+  image of a Lagrangian embedding of a manifold without boundary is mostly Lagrangian.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isMostlyLagrangian_of_isSubmanifoldStratification`: a
-  closed set with a finite stratification by isotropic submanifolds is mostly Lagrangian.
+  closed subset of a second-countable manifold with a finite stratification by isotropic
+  submanifolds is mostly Lagrangian.
 * `Diffeomorph.isMostlyLagrangian_image_iff`: invariance under symplectomorphisms.
 
 ## References
@@ -61,7 +62,8 @@ noncomputable abbrev lagrangianLocus (S : Set M) : Set M :=
 
 /-- A closed subset `A` of a `2n`-manifold with a nondegenerate two-form is **mostly Lagrangian**
 when it is the union of a closed set `C` contained in the image of a smooth map from a
-second-countable manifold of dimension `< n`, and of a Lagrangian submanifold of `M \ C`. -/
+second-countable manifold without boundary of dimension `< n`, and of a Lagrangian submanifold of
+`M \ C`. -/
 abbrev IsMostlyLagrangian (A : Set M) : Prop :=
   IsMostlySubmanifold I (finrank ℝ E / 2) (fun x L ↦ (hσ.symplecticFormAt x).IsLagrangian L) A
 
@@ -82,32 +84,33 @@ theorem mem_lagrangianLocus_iff : x ∈ hσ.lagrangianLocus S ↔
 
 variable [FiniteDimensional ℝ E]
 
-/-- The image of a Lagrangian embedding is an embedded submanifold with Lagrangian tangent
-spaces. -/
-theorem IsLagrangianEmbedding.isEmbeddedSubmanifold_range {E' H' N : Type*}
+/-- The image of a Lagrangian embedding of a manifold without boundary is an embedded submanifold
+with Lagrangian tangent spaces. -/
+theorem IsLagrangianEmbedding.isEmbeddedSubmanifoldWith_range {E' H' N : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
     {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace N] [ChartedSpace H' N]
     [IsManifold J ∞ N] {f : N → M} (hf : hσ.IsLagrangianEmbedding J f) :
-    IsEmbeddedSubmanifold I (finrank ℝ E / 2)
+    IsEmbeddedSubmanifoldWith I (finrank ℝ E / 2)
       (fun x L ↦ (hσ.symplecticFormAt x).IsLagrangian L) (range f) :=
-  hf.isSmoothEmbedding.isEmbeddedSubmanifold_range_of_finiteDimensional
+  hf.isSmoothEmbedding.isEmbeddedSubmanifoldWith_range_of_finiteDimensional
     (fun _ ↦ by
       have := (isLagrangianEmbedding_iff_isIsotropicMap_and_finrank hf.isSmoothEmbedding).1 hf
       omega)
     (isLagrangianMap_iff_forall.1 hf.isLagrangianMap)
 
-/-- **Closed Lagrangian submanifolds are mostly Lagrangian.** -/
+/-- **Closed Lagrangian submanifolds are mostly Lagrangian.** If the image of a Lagrangian embedding
+of a manifold without boundary is closed, then it is mostly Lagrangian. -/
 theorem IsLagrangianEmbedding.isMostlyLagrangian_range {E' H' N : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
     {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace N] [ChartedSpace H' N]
     [IsManifold J ∞ N] {f : N → M} (hf : hσ.IsLagrangianEmbedding J f)
     (hclosed : IsClosed (range f)) : hσ.IsMostlyLagrangian (range f) :=
-  hf.isEmbeddedSubmanifold_range.isMostlySubmanifold hclosed
+  hf.isEmbeddedSubmanifoldWith_range.isMostlySubmanifold hclosed
 
 /-- A nonempty embedded submanifold with isotropic tangent spaces has at most half the ambient
 dimension. -/
-theorem _root_.TauCeti.IsEmbeddedSubmanifold.le_finrank_div_two_of_isIsotropic {k : ℕ}
-    (h : IsEmbeddedSubmanifold I k (fun x L ↦ (hσ.symplecticFormAt x).IsIsotropic L) S)
+theorem _root_.TauCeti.IsEmbeddedSubmanifoldWith.le_finrank_div_two_of_isIsotropic {k : ℕ}
+    (h : IsEmbeddedSubmanifoldWith I k (fun x L ↦ (hσ.symplecticFormAt x).IsIsotropic L) S)
     (hS : S.Nonempty) : k ≤ finrank ℝ E / 2 := by
   obtain ⟨x, hx⟩ := hS
   obtain ⟨-, -, -, -, f, hf, -, hL⟩ := TauCeti.mem_submanifoldLocus.1 (h.mem_submanifoldLocus hx)
@@ -125,7 +128,7 @@ theorem isMostlyLagrangian_of_isSubmanifoldStratification [SecondCountableTopolo
     (h : IsSubmanifoldStratification I (fun x L ↦ (hσ.symplecticFormAt x).IsIsotropic L) S dim A)
     (hA : IsClosed A) : hσ.IsMostlyLagrangian A := by
   refine (isMostlySubmanifold_congr fun x L hL ↦ ?_).1 (h.isMostlySubmanifold hA fun i ↦
-    (h.isEmbeddedSubmanifold i).le_finrank_div_two_of_isIsotropic)
+    (h.isEmbeddedSubmanifoldWith i).le_finrank_div_two_of_isIsotropic)
   -- A half-dimensional subspace of a tangent space is isotropic exactly when it is Lagrangian.
   have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
   have hE := (hσ.symplecticFormAt x).even_finrank

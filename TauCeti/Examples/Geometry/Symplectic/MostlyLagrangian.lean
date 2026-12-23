@@ -18,8 +18,8 @@ import TauCeti.Topology.VectorBundle.ZeroSection
 * The union of the two coordinate axes of `ℂ` is mostly Lagrangian: off the origin it is a
   Lagrangian submanifold, and the origin is a point.
 * A closed disc of positive radius in `ℂ` is not mostly Lagrangian: its interior is two-dimensional.
-* In the cotangent bundle of a manifold, the union of the zero section and one fibre is mostly
-  Lagrangian.
+* In the cotangent bundle of a finite-dimensional manifold whose model has no boundary, the union of
+  the zero section and one fibre is mostly Lagrangian.
 
 ## References
 
@@ -43,12 +43,14 @@ variable {σ : SmoothTwoForm 𝓘(ℝ, ℂ) ℂ} (hσ : σ.IsNondegenerate)
 /-- A real line through the origin of `ℂ` is mostly Lagrangian. -/
 theorem isMostlyLagrangian_range_smul {v : ℂ} (hv : v ≠ 0) :
     hσ.IsMostlyLagrangian (range fun t : ℝ ↦ t • v) := by
-  let L : ℝ →L[ℝ] ℂ := (ContinuousLinearMap.id ℝ ℝ).smulRight v
-  have hL : Function.Injective L := smul_left_injective ℝ hv
-  exact (SmoothTwoForm.IsNondegenerate.isLagrangianEmbedding_of_finrank_eq_one
-    (L.isSmoothEmbedding_of_injective hL) (finrank_self ℝ)
-    Complex.finrank_real_complex).isMostlyLagrangian_range (LinearMap.isClosedEmbedding_of_injective
-      (f := L.toLinearMap) (LinearMap.ker_eq_bot.2 hL)).isClosed_range
+  have hL : ⇑(ContinuousLinearMap.toSpanSingleton ℝ v) = fun t : ℝ ↦ t • v :=
+    funext (ContinuousLinearMap.toSpanSingleton_apply ℝ v)
+  have hf := (ContinuousLinearMap.toSpanSingleton ℝ v).isSmoothEmbedding_of_injective (n := ∞)
+    (hL ▸ smul_left_injective ℝ hv)
+  rw [hL] at hf
+  exact (SmoothTwoForm.IsNondegenerate.isLagrangianEmbedding_of_finrank_eq_one hf (finrank_self ℝ)
+    Complex.finrank_real_complex).isMostlyLagrangian_range
+      (isClosedEmbedding_smul_left hv).isClosed_range
 
 /-- **The union of the two axes of `ℂ` is mostly Lagrangian**, although it is not a submanifold at
 the origin. -/
@@ -104,15 +106,17 @@ theorem isMostlyLagrangian_zeroSection_union_fiber (q : M) :
     rw [union_eq_self_of_subset_right]
     · exact hzero.isMostlyLagrangian_range hclosed
     · rintro _ ⟨p, rfl⟩
-      exact ⟨q, by rw [Subsingleton.elim p 0]; rfl⟩
+      exact ⟨q, by
+        rw [Subsingleton.elim p 0]
+        exact TotalSpace.ext (zeroSection_proj _ _ q) (heq_of_eq (zeroSection_snd _ _ q))⟩
   -- The zero section meets the fibre in one point.
   refine (hzero.isMostlyLagrangian_range hclosed).union
     (hfiber.isMostlyLagrangian_range hclosed')
     (((countable_singleton (zeroSection (E →L[ℝ] ℝ)
       (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q)).mono ?_).isLowerDimensional ?_)
   · rintro _ ⟨⟨x, rfl⟩, p, hp⟩
-    obtain rfl : q = x := congrArg TotalSpace.proj hp
-    rfl
+    obtain rfl : q = x := (congrArg TotalSpace.proj hp).trans (zeroSection_proj _ _ x)
+    exact mem_singleton _
   · have := finrank_pos (R := ℝ) (M := E)
     rw [finrank_prod, ContinuousLinearMap.dual_finrank_eq]
     omega

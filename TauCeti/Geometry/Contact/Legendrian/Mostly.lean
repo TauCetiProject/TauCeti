@@ -13,9 +13,10 @@ public import TauCeti.Geometry.Manifold.MostlySubmanifold.Basic
 
 Let `D` be a contact structure on a manifold `M` of dimension `2n + 1`. A closed subset `A` of `M`
 is **mostly Legendrian** (`TauCeti.IsMostlyLegendrian`) when it is the union of a closed set `C`,
-contained in the image of a smooth map from a second-countable manifold of dimension `< n`, and a
-Legendrian submanifold `A \ C` of `M \ C`. These sets are the stops of partially wrapped Fukaya
-categories for which the theorems on stop removal and generation are stated.
+contained in the image of a smooth map from a second-countable manifold without boundary of
+dimension `< n`, and a Legendrian submanifold `A \ C` of `M \ C`. These sets are the
+stops of partially wrapped Fukaya categories for which the theorems on stop removal and generation
+are stated.
 
 The **Legendrian locus** of `A` (`TauCeti.legendrianLocus`) is the set of points of `A` near which
 `A` is an embedded Legendrian submanifold. It is the largest Legendrian part among all the
@@ -24,18 +25,19 @@ decompositions of `A` as above.
 Both notions are the case of `TauCeti.IsMostlySubmanifold` and `TauCeti.submanifoldLocus` in which
 the tangent spaces lie in `D`, and are reducible to them, so the lemmas on those notions apply: for
 instance `TauCeti.isMostlySubmanifold_iff_isLowerDimensional`,
-`TauCeti.IsEmbeddedSubmanifold.sdiff_subset_submanifoldLocus`,
+`TauCeti.IsEmbeddedSubmanifoldWith.sdiff_subset_submanifoldLocus`,
 `TauCeti.IsMostlySubmanifold.union` and `TauCeti.IsMostlySubmanifold.interior_eq_empty`.
 
 ## Main results
 
 * `TauCeti.mem_legendrianLocus_iff`: the Legendrian locus in terms of Legendrian embeddings.
-* `TauCeti.IsLegendrianEmbedding.isMostlyLegendrian_range`: a closed embedded Legendrian
-  submanifold is mostly Legendrian.
-* `TauCeti.IsContactDistribution.isMostlyLegendrian_of_isSubmanifoldStratification`: a closed set
-  with a finite stratification by isotropic submanifolds is mostly Legendrian.
-* `TauCeti.isMostlyLegendrian_iff_of_finrank_eq_one`: in dimension one the mostly Legendrian
-  subsets are the closed discrete ones.
+* `TauCeti.IsLegendrianEmbedding.isMostlyLegendrian_range`: the closed image of a Legendrian
+  embedding of a manifold without boundary is mostly Legendrian.
+* `TauCeti.IsContactDistribution.isMostlyLegendrian_of_isSubmanifoldStratification`: a closed
+  subset of a second-countable contact manifold with a finite stratification by isotropic
+  submanifolds is mostly Legendrian.
+* `TauCeti.isMostlyLegendrian_iff_of_finrank_eq_one`: in dimension one, if the model has no
+  boundary, the mostly Legendrian subsets are the closed discrete ones.
 * `Diffeomorph.isMostlyLegendrian_image_iff`: invariance under contactomorphisms.
 
 ## References
@@ -64,12 +66,13 @@ noncomputable abbrev legendrianLocus (D : Π x : M, Submodule ℝ (TangentSpace 
 
 /-- A closed subset `A` of a contact manifold `M` of dimension `2 n + 1` is **mostly Legendrian**
 when it is the union of a closed set `C` contained in the image of a smooth map from a
-second-countable manifold of dimension `< n`, and of a Legendrian submanifold of `M \ C`. -/
+second-countable manifold without boundary of dimension `< n`, and of a Legendrian submanifold of
+`M \ C`. -/
 abbrev IsMostlyLegendrian (D : Π x : M, Submodule ℝ (TangentSpace I x)) (A : Set M) : Prop :=
   IsMostlySubmanifold I (finrank ℝ E / 2) (fun x L ↦ L ≤ D x) A
 
-/-- **Dimension one.** In a one-dimensional contact manifold the mostly Legendrian subsets are the
-closed discrete subsets. -/
+/-- **Dimension one.** In a one-dimensional contact manifold whose model has no boundary, the mostly
+Legendrian subsets are the closed discrete subsets. -/
 theorem isMostlyLegendrian_iff_of_finrank_eq_one [I.Boundaryless] [IsManifold I ∞ M]
     (hE : finrank ℝ E = 1) : IsMostlyLegendrian D A ↔ IsClosed A ∧ IsDiscrete A := by
   have : FiniteDimensional ℝ E := .of_finrank_eq_succ hE
@@ -112,25 +115,26 @@ variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace N]
   [ChartedSpace H' N] [IsManifold J ∞ N] {f : N → M}
 
-/-- The image of a Legendrian embedding is an embedded submanifold tangent to the contact
-structure. -/
-theorem IsLegendrianEmbedding.isEmbeddedSubmanifold_range (hf : IsLegendrianEmbedding J D f) :
-    IsEmbeddedSubmanifold I (finrank ℝ E / 2) (fun x L ↦ L ≤ D x) (range f) :=
-  hf.isSmoothEmbedding.isEmbeddedSubmanifold_range_of_finiteDimensional
+/-- The image of a Legendrian embedding of a manifold without boundary is an embedded submanifold
+tangent to the contact structure. -/
+theorem IsLegendrianEmbedding.isEmbeddedSubmanifoldWith_range (hf : IsLegendrianEmbedding J D f) :
+    IsEmbeddedSubmanifoldWith I (finrank ℝ E / 2) (fun x L ↦ L ≤ D x) (range f) :=
+  hf.isSmoothEmbedding.isEmbeddedSubmanifoldWith_range_of_finiteDimensional
     (fun _ ↦ by have := hf.two_mul_finrank_add_one; omega)
     (isHorizontalMap_iff_range_mfderiv_le.1 hf.isHorizontalMap)
 
-/-- **Closed Legendrian submanifolds are mostly Legendrian.** -/
+/-- **Closed Legendrian submanifolds are mostly Legendrian.** If the image of a Legendrian embedding
+of a manifold without boundary is closed, then it is mostly Legendrian. -/
 theorem IsLegendrianEmbedding.isMostlyLegendrian_range (hf : IsLegendrianEmbedding J D f)
     (hclosed : IsClosed (range f)) : IsMostlyLegendrian D (range f) :=
-  hf.isEmbeddedSubmanifold_range.isMostlySubmanifold hclosed
+  hf.isEmbeddedSubmanifoldWith_range.isMostlySubmanifold hclosed
 
 end Range
 
 /-- A nonempty embedded submanifold tangent to a contact structure on a manifold of dimension
 `2 n + 1` has dimension at most `n`. -/
-theorem IsEmbeddedSubmanifold.le_finrank_div_two_of_isContactDistribution {k : ℕ}
-    (h : IsEmbeddedSubmanifold I k (fun x L ↦ L ≤ D x) S) (hD : IsContactDistribution I 1 D)
+theorem IsEmbeddedSubmanifoldWith.le_finrank_div_two_of_isContactDistribution {k : ℕ}
+    (h : IsEmbeddedSubmanifoldWith I k (fun x L ↦ L ≤ D x) S) (hD : IsContactDistribution I 1 D)
     (hS : S.Nonempty) : k ≤ finrank ℝ E / 2 := by
   obtain ⟨x, hx⟩ := hS
   obtain ⟨-, -, -, -, f, hf, -, hL⟩ := TauCeti.mem_submanifoldLocus.1 (h.mem_submanifoldLocus hx)
@@ -150,6 +154,6 @@ theorem IsContactDistribution.isMostlyLegendrian_of_isSubmanifoldStratification
     (h : IsSubmanifoldStratification I (fun x L ↦ L ≤ D x) S dim A) (hA : IsClosed A) :
     IsMostlyLegendrian D A :=
   h.isMostlySubmanifold hA fun i ↦
-    (h.isEmbeddedSubmanifold i).le_finrank_div_two_of_isContactDistribution hD
+    (h.isEmbeddedSubmanifoldWith i).le_finrank_div_two_of_isContactDistribution hD
 
 end TauCeti
