@@ -59,15 +59,11 @@ theorem laurentQExpansion_scaledJMeromorphicFunction :
 of the complex numbers. -/
 theorem scaledJMeromorphicFunction_mem_coeffSubfield (K : Subfield ℂ) :
     scaledJMeromorphicFunction n ∈ coeffSubfield (cuspDatumGamma0 n 1) K := by
-  refine (mem_coeffSubfield _).mpr fun i ↦ ?_
+  have hj := jMeromorphicFunction_mem_coeffSubfield K
+  rw [mem_coeffSubfield, ← LaurentSeries.mem_coeffSubfield,
+    LaurentSeries.mem_coeffSubfield_iff_mem_coeffSubring] at hj ⊢
+  rw [laurentQExpansion_jMeromorphicFunction] at hj
   rw [laurentQExpansion_scaledJMeromorphicFunction]
-  set d : ℕ+ := ⟨n, NeZero.pos n⟩
-  by_cases hi : (d : ℤ) ∣ i
-  · obtain ⟨m, rfl⟩ := hi
-    obtain ⟨z, hz⟩ := ModularForm.exists_laurentQExpansion_j_coeff_eq_intCast m
-    rw [LaurentSeries.coeff_expand_mul, hz]
-    exact intCast_mem K z
-  · rw [LaurentSeries.coeff_expand_of_not_dvd d _ hi]
-    exact K.zero_mem
+  exact (LaurentSeries.expand_mem_coeffSubring_iff _).mpr hj
 
 end TauCeti.ModularGroup
