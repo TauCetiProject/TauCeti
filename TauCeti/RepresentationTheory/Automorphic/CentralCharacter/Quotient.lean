@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.Pi
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.GroupTheory.Coset.Defs
+public import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter
 
 /-!
@@ -64,22 +65,20 @@ variable (k Z) in
 /-- **Functions with trivial central character are functions on `G ⧸ Z`.** -/
 def centralCharacterSubmoduleOneEquiv :
     centralCharacterSubmodule Z (1 : Z →* kˣ) ≃ₗ[k] (G ⧸ Z → k) where
-  toFun f := Quotient.lift (f : G → k) fun a b h ↦ by
-    have := hasCentralCharacter_one_iff.1 (mem_centralCharacterSubmodule.1 f.property)
-      ⟨a⁻¹ * b, QuotientGroup.leftRel_apply.1 h⟩ a
-    simpa using this.symm
-  map_add' _ _ := by ext x; induction x using QuotientGroup.induction_on; rfl
-  map_smul' _ _ := by ext x; induction x using QuotientGroup.induction_on; rfl
+  toFun f := QuotientGroup.liftPeriodic Z (f : G → k) fun a v hv ↦
+    hasCentralCharacter_one_iff.1 (mem_centralCharacterSubmodule.1 f.property) ⟨v, hv⟩ a
+  map_add' _ _ := by ext x; induction x using QuotientGroup.induction_on; simp
+  map_smul' _ _ := by ext x; induction x using QuotientGroup.induction_on; simp
   invFun F := ⟨fun g ↦ F g, mem_centralCharacterSubmodule.2 <|
     hasCentralCharacter_one_iff.2 fun z g ↦ by rw [QuotientGroup.mk_mul_of_mem g z.property]⟩
-  left_inv _ := rfl
-  right_inv _ := by ext x; induction x using QuotientGroup.induction_on; rfl
+  left_inv _ := by ext g; simp
+  right_inv _ := ((QuotientGroup.eq_liftPeriodic_iff _ _).2 rfl).symm
 
 @[simp]
 theorem centralCharacterSubmoduleOneEquiv_apply_mk
     (f : centralCharacterSubmodule Z (1 : Z →* kˣ)) (g : G) :
     centralCharacterSubmoduleOneEquiv k Z f (g : G ⧸ Z) = (f : G → k) g :=
-  (rfl)
+  QuotientGroup.liftPeriodic_mk ..
 
 @[simp]
 theorem coe_centralCharacterSubmoduleOneEquiv_symm_apply (F : G ⧸ Z → k) (g : G) :
@@ -121,7 +120,7 @@ def centralCharacterPairing (hχ : ∀ z, (χ z : k) ∈ unitary k) :
 theorem centralCharacterPairing_apply_mk (hχ : ∀ z, (χ z : k) ∈ unitary k)
     (f f' : centralCharacterSubmodule Z χ) (g : G) :
     centralCharacterPairing hχ f f' (g : G ⧸ Z) = star ((f : G → k) g) * (f' : G → k) g :=
-  (rfl)
+  centralCharacterSubmoduleOneEquiv_apply_mk ..
 
 /-- For central `Z`, right translation by `y ∈ G` carries the pairing to its right translate, which
 is well defined on `G ⧸ Z`. -/
@@ -165,7 +164,7 @@ def normQuotient (hf : HasCentralCharacter Z χ f) (hχ : ∀ z, ‖(χ z : k)�
 @[simp]
 theorem normQuotient_mk (hf : HasCentralCharacter Z χ f) (hχ : ∀ z, ‖(χ z : k)‖ = 1) (g : G) :
     hf.normQuotient hχ (g : G ⧸ Z) = ‖f g‖ :=
-  (rfl)
+  centralCharacterSubmoduleOneEquiv_apply_mk ..
 
 end HasCentralCharacter
 
