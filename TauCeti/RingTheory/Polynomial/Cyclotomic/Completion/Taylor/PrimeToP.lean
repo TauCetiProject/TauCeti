@@ -69,7 +69,8 @@ variable (R : Type*) [CommRing R] (p : ℕ) [hp : Fact p.Prime] [IsAdicComplete 
 
 include hp
 
-private theorem isCoprime_cyclotomic_of_mem_pChain (m n : {m : ℕ // ¬p ∣ m}) (hmn : m ≠ n) :
+private theorem isCoprime_cyclotomic_of_mem_range_mul_prime_pow (m n : {m : ℕ // ¬p ∣ m})
+    (hmn : m ≠ n) :
     ∀ a ∈ Set.range fun k ↦ (m : ℕ) * p ^ k, ∀ b ∈ Set.range fun k ↦ (n : ℕ) * p ^ k,
       IsCoprime (cyclotomic a R) (cyclotomic b R) := by
   rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
@@ -83,21 +84,22 @@ omit hp in
 private theorem pos_of_not_dvd (m : {m : ℕ // ¬p ∣ m}) : 0 < (m : ℕ) :=
   Nat.pos_of_ne_zero fun h ↦ m.property (h ▸ dvd_zero p)
 
-private theorem pChain_subset (m : {m : ℕ // ¬p ∣ m}) :
+private theorem range_mul_prime_pow_subset (m : {m : ℕ // ¬p ∣ m}) :
     (Set.range fun k ↦ (m : ℕ) * p ^ k) ⊆ {n | 0 < n} := by
   rintro _ ⟨k, rfl⟩
   exact Nat.mul_pos (pos_of_not_dvd p m) (pow_pos hp.out.pos k)
 
-private theorem subset_iUnion_pChain :
+private theorem subset_iUnion_range_mul_prime_pow :
     {n | 0 < n} ⊆ ⋃ m : {m : ℕ // ¬p ∣ m}, Set.range fun k ↦ (m : ℕ) * p ^ k := fun n hn ↦ by
   obtain ⟨k, m, hm, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hn.ne' p hp.out.ne_one
   exact Set.mem_iUnion.2 ⟨⟨m, hm⟩, k, mul_comm _ _⟩
 
-private theorem taylorAt_pChain_bijective (m : {m : ℕ // ¬p ∣ m}) :
+private theorem taylorAt_range_mul_prime_pow_bijective (m : {m : ℕ // ¬p ∣ m}) :
     Function.Bijective (taylorAt (S := Set.range fun k ↦ (m : ℕ) * p ^ k) ⟨0, by simp⟩ _
       (aeval_root_cyclotomic R R m)) :=
   taylorAt_root_bijective_of_forall_dvd_pow _
-    (exists_cyclotomic_dvd_pow_of_mem_pChain _ hp.out (mem_span_singleton_self (p : R)))
+    (exists_cyclotomic_dvd_pow_of_mem_range_mul_prime_pow _ hp.out
+      (mem_span_singleton_self (p : R)))
     (separable_cyclotomic_of_isUnit (Ring.isUnit_natCast_of_coprime_of_mem_jacobson
       (IsAdicComplete.le_jacobson _ (mem_span_singleton_self _))
       (hp.out.coprime_iff_not_dvd.2 m.property)))
@@ -108,9 +110,10 @@ expansions at the classes `z_m` of `q` in `A_m = R[q]/(Φ_m)`, for the orders `m
 noncomputable def primeToPTaylorEquiv :
     CycloCompletion R {n | 0 < n} ≃ₐ[R]
       ∀ m : {m : ℕ // ¬p ∣ m}, (AdjoinRoot (cyclotomic (m : ℕ) R))⟦X⟧ :=
-  (comaximalEquiv (isCoprime_cyclotomic_of_mem_pChain R p) (pChain_subset p)
-    (subset_iUnion_pChain p)).toAlgEquiv.trans
-      (AlgEquiv.piCongrRight fun m ↦ AlgEquiv.ofBijective _ (taylorAt_pChain_bijective R p m))
+  (comaximalEquiv (isCoprime_cyclotomic_of_mem_range_mul_prime_pow R p)
+    (range_mul_prime_pow_subset p) (subset_iUnion_range_mul_prime_pow p)).toAlgEquiv.trans
+      (AlgEquiv.piCongrRight fun m ↦
+        AlgEquiv.ofBijective _ (taylorAt_range_mul_prime_pow_bijective R p m))
 
 /-- The components of the splitting are the Taylor expansions. -/
 @[simp]
@@ -121,7 +124,7 @@ theorem primeToPTaylorEquiv_apply (x : CycloCompletion R {n | 0 < n}) (m : {m : 
         (aeval_root_cyclotomic R R m) x := by
   simp only [primeToPTaylorEquiv, AlgEquiv.trans_apply, AlgEquiv.piCongrRight_apply,
     ContinuousAlgEquiv.coe_toAlgEquiv, comaximalEquiv_apply, AlgEquiv.ofBijective_apply]
-  exact taylorAt_restrict (pChain_subset p m) _ _ x
+  exact taylorAt_restrict (range_mul_prime_pow_subset p m) _ _ x
 
 /-- The element of `R[q]^{>0}` with prescribed Taylor expansions at the orders prime to `p`. -/
 @[simp]

@@ -8,8 +8,6 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.MixedAdic
 import TauCeti.Algebra.Polynomial.Map.Basic
-import TauCeti.RingTheory.AdicCompletion.AlgHom
-import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 
@@ -25,8 +23,8 @@ restriction to any smaller set of orders containing `n` is an isomorphism
 
 The main example is a `p`-chain `S = {n p ^ k | k ≥ 0}`, for a prime `p ∈ J`. There
 `Φ_{n p ^ k}` is a power of `Φ_n` modulo `p`, so `R[q]^S` is the `(Φ_n, J)`-adic completion
-(`TauCeti.CycloCompletion.pChainMixedAdicEquiv`). This holds for every `n`, also if `p` divides `n`.
-Over `ℤ_p` with `J = (p)`, it is the `(p, Φ_n)`-adic completion of `ℤ_p[q]`.
+(`TauCeti.CycloCompletion.mulPrimePowMixedAdicEquiv`). This holds for every `n`, also if `p`
+divides `n`. Over `ℤ_p` with `J = (p)`, it is the `(p, Φ_n)`-adic completion of `ℤ_p[q]`.
 
 The two topologies on `R[q]` differ. For `R = ℤ_p` and `n = 1` the scalar `p` lies in
 `(p, q - 1)`, but no power of `p` is divisible by `q - 1`. The two completions agree since the
@@ -36,7 +34,7 @@ quotients of `ℤ_p[q]` by products of cyclotomic polynomials are already `p`-ad
 
 * `TauCeti.CycloCompletion.mixedAdicEquiv`: the isomorphism of `R[q]^S` with the `(Φ_n, J)`-adic
   completion of `R[q]`.
-* `TauCeti.CycloCompletion.pChainMixedAdicEquiv`: the case of a `p`-chain.
+* `TauCeti.CycloCompletion.mulPrimePowMixedAdicEquiv`: the case of a `p`-chain.
 
 ## Main results
 
@@ -44,8 +42,10 @@ quotients of `ℤ_p[q]` by products of cyclotomic polynomials are already `p`-ad
 * `TauCeti.CycloCompletion.mixedAdicEquiv_restrict`: compatibility with restriction of orders.
 * `TauCeti.CycloCompletion.restrict_bijective_of_forall_dvd_pow`: the restriction between two sets
   of orders as above is bijective.
-* `TauCeti.CycloCompletion.exists_cyclotomic_dvd_pow_of_mem_pChain`: `p`-chains satisfy the
-  hypothesis.
+* `TauCeti.CycloCompletion.evalₐ_mulPrimePowMixedAdicEquiv_of_proj_eq_mk`,
+  `TauCeti.CycloCompletion.mulPrimePowMixedAdicEquiv_fromPoly`,
+  `TauCeti.CycloCompletion.mulPrimePowMixedAdicEquiv_symm_of`: the coordinates of the isomorphism
+  for a `p`-chain, and its values and those of its inverse on polynomials.
 
 ## References
 
@@ -141,30 +141,42 @@ theorem restrict_bijective_of_forall_dvd_pow (hTS : T ⊆ S) (hnT : n ∈ T) :
 
 end MixedAdic
 
-section PChain
+section MulPrimePow
 
 variable {p : ℕ}
-
-omit [IsAdicComplete J R] in
-/-- If the prime `p` lies in `J`, then modulo `J` every `Φ_m` with `m` in the `p`-chain
-`{n p ^ k | k ≥ 0}` divides a power of `Φ_n`; in fact it is a power of `Φ_n`. -/
-theorem exists_cyclotomic_dvd_pow_of_mem_pChain (n : ℕ) (hp : p.Prime) (hpJ : (p : R) ∈ J) :
-    ∀ m ∈ Set.range fun k ↦ n * p ^ k,
-      ∃ d, cyclotomic m (R ⧸ J) ∣ cyclotomic n (R ⧸ J) ^ d := by
-  rintro _ ⟨k, rfl⟩
-  obtain ⟨d, -, hd⟩ := exists_C_dvd_cyclotomic_mul_prime_pow_sub_pow (R := R ⧸ J) n hp k
-  have hp0 : (p : R ⧸ J) = 0 := by simpa using Ideal.Quotient.eq_zero_iff_mem.2 hpJ
-  rw [hp0, C_0, zero_dvd_iff, sub_eq_zero] at hd
-  exact ⟨d, hd.dvd⟩
 
 /-- **The completion along a `p`-chain.** Let `R` be `J`-adically complete and let `p ∈ J` be prime.
 The cyclotomic completion of `R[q]` at the orders `n p ^ k`, `k ≥ 0`, is the `(Φ_n, J)`-adic
 completion. For `R = ℤ_p` and `J = (p)` it is the `(p, Φ_n)`-adic completion of `ℤ_p[q]`. -/
-noncomputable abbrev pChainMixedAdicEquiv (n : ℕ) (hp : p.Prime) (hpJ : (p : R) ∈ J) :
+noncomputable def mulPrimePowMixedAdicEquiv (n : ℕ) (hp : p.Prime) (hpJ : (p : R) ∈ J) :
     CycloCompletion R (Set.range fun k ↦ n * p ^ k) ≃ₐ[R]
       AdicCompletion (span {cyclotomic n R} ⊔ J.map C) R[X] :=
-  mixedAdicEquiv ⟨0, by simp⟩ (exists_cyclotomic_dvd_pow_of_mem_pChain n hp hpJ)
+  mixedAdicEquiv ⟨0, by simp⟩ (exists_cyclotomic_dvd_pow_of_mem_range_mul_prime_pow n hp hpJ)
 
-end PChain
+variable (hp : p.Prime) (hpJ : (p : R) ∈ J)
+
+/-- The coordinate equation along a `p`-chain: for an index `f` in the `N`-th power of `(Φ_n, J)`,
+a polynomial representing `x` modulo `f` represents the image of `x` modulo that power. -/
+theorem evalₐ_mulPrimePowMixedAdicEquiv_of_proj_eq_mk
+    {f : cycloIndex R (Set.range fun k ↦ n * p ^ k)} {N : ℕ}
+    (hf : (f : R[X]) ∈ (span {cyclotomic n R} ⊔ J.map C) ^ N)
+    {x : CycloCompletion R (Set.range fun k ↦ n * p ^ k)} {g : R[X]}
+    (hg : proj f x = AdjoinRoot.mk (f : R[X]) g) :
+    AdicCompletion.evalₐ _ N (mulPrimePowMixedAdicEquiv n hp hpJ x) = Ideal.Quotient.mk _ g :=
+  evalₐ_mixedAdicEquiv_of_proj_eq_mk _ _ hf hg
+
+/-- The isomorphism along a `p`-chain extends the identity of `R[q]`. -/
+@[simp]
+theorem mulPrimePowMixedAdicEquiv_fromPoly (f : R[X]) :
+    mulPrimePowMixedAdicEquiv n hp hpJ (fromPoly R _ f) = AdicCompletion.of _ R[X] f :=
+  mixedAdicEquiv_fromPoly _ _ f
+
+/-- The inverse isomorphism along a `p`-chain extends the identity of `R[q]`. -/
+@[simp]
+theorem mulPrimePowMixedAdicEquiv_symm_of (f : R[X]) :
+    (mulPrimePowMixedAdicEquiv n hp hpJ).symm (AdicCompletion.of _ R[X] f) = fromPoly R _ f :=
+  mixedAdicEquiv_symm_of _ _ f
+
+end MulPrimePow
 
 end TauCeti.CycloCompletion

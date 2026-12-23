@@ -68,6 +68,8 @@ while `{1}` and `{6}` are the two classes of `{1, 6}`.
   `TauCeti.C_dvd_cyclotomic_mul_prime_pow_sub_pow_of_dvd`: the congruence
   `Φ_{n p ^ e} ≡ Φ_n ^ d (mod p)`, with some `d ≠ 0` in either case
   (`TauCeti.exists_C_dvd_cyclotomic_mul_prime_pow_sub_pow`).
+* `TauCeti.exists_cyclotomic_dvd_pow_of_mem_range_mul_prime_pow`: modulo an ideal containing `p`,
+  each `Φ_{n p ^ k}` divides a power of `Φ_n`.
 * `TauCeti.C_eval_one_cyclotomic_mem_span_cyclotomic_mul`: `Φ_m(1) ∈ (Φ_n, Φ_{n m})`; in
   particular `p ∈ (Φ_n, Φ_{n p ^ e})`.
 * `TauCeti.cyclotomic_mul_prime_pow_mem_span`: `Φ_{n p ^ e} ∈ (p, Φ_n)`.
@@ -179,6 +181,18 @@ theorem cyclotomic_mul_prime_pow_mem_span (n : ℕ) {p : ℕ} (hp : p.Prime) (e 
   rw [← sub_add_cancel (cyclotomic (n * p ^ e) R) (cyclotomic n R ^ d)]
   exact Ideal.add_mem _ (Ideal.mem_of_dvd _ hdvd (Ideal.subset_span (by simp)))
     (Ideal.pow_mem_of_mem _ (Ideal.subset_span (by simp)) d (Nat.pos_of_ne_zero hd))
+
+/-- If the prime `p` lies in the ideal `J`, then modulo `J` every `Φ_m` with `m` in the `p`-chain
+`{n p ^ k | k ≥ 0}` divides a power of `Φ_n`. -/
+theorem exists_cyclotomic_dvd_pow_of_mem_range_mul_prime_pow {J : Ideal R} (n : ℕ) {p : ℕ}
+    (hp : p.Prime) (hpJ : (p : R) ∈ J) :
+    ∀ m ∈ Set.range fun k ↦ n * p ^ k,
+      ∃ d, cyclotomic m (R ⧸ J) ∣ cyclotomic n (R ⧸ J) ^ d := by
+  rintro _ ⟨k, rfl⟩
+  obtain ⟨d, -, hd⟩ := exists_C_dvd_cyclotomic_mul_prime_pow_sub_pow (R := R ⧸ J) n hp k
+  have hp0 : (p : R ⧸ J) = 0 := by simpa using Ideal.Quotient.eq_zero_iff_mem.2 hpJ
+  rw [hp0, C_0, zero_dvd_iff, sub_eq_zero] at hd
+  exact ⟨d, hd.dvd⟩
 
 /-- If `m` does not divide `n`, then modulo `Φ_n` the cyclotomic polynomial `Φ_m` is a multiple of
 the adjacency index of `n` and `m`. -/
