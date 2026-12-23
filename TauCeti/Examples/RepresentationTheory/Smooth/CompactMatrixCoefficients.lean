@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.Padics.PadicNumbers
-public import TauCeti.RepresentationTheory.Smooth.CompactCoefficients
+public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 
 /-!
 # Examples of representations with compactly supported matrix coefficients
@@ -27,27 +27,27 @@ namespace TauCeti
 /-- Every representation of a finite discrete group is compact. -/
 example {A G V : Type*} [CommSemiring A] [Group G] [Finite G] [TopologicalSpace G]
     [DiscreteTopology G] [AddCommMonoid V] [Module A V] (ρ : Representation A G V) :
-    HasCompactCoefficients ρ :=
+    HasCompactMatrixCoefficients ρ :=
   have : IsSmooth ρ := ⟨fun _ ↦ isOpen_discrete _⟩
   inferInstance
 
 /-- The zero representation is compact. -/
 example {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
-    (ρ : Representation A G PUnit) : HasCompactCoefficients ρ :=
+    (ρ : Representation A G PUnit) : HasCompactMatrixCoefficients ρ :=
   inferInstance
 
 /-- The trivial line is compact exactly when the group is compact. -/
 example {k G : Type*} [Field k] [Group G] [TopologicalSpace G] [IsTopologicalGroup G] :
-    HasCompactCoefficients (trivial k G k) ↔ CompactSpace G :=
-  hasCompactCoefficients_iff_compactSpace_of_isTrivial
+    HasCompactMatrixCoefficients (trivial k G k) ↔ CompactSpace G :=
+  hasCompactMatrixCoefficients_iff_compactSpace_of_isTrivial
 
 /-- **The two compactness conditions differ**: the trivial line of `ℚ_pˣ` is compact modulo the
 centre, but not compact. -/
 example (p : ℕ) [Fact p.Prime] :
-    HasCompactCoefficientsModCenter (trivial ℂ ℚ_[p]ˣ ℂ) ∧
-      ¬HasCompactCoefficients (trivial ℂ ℚ_[p]ˣ ℂ) := by
+    HasCompactMatrixCoefficientsModCenter (trivial ℂ ℚ_[p]ˣ ℂ) ∧
+      ¬HasCompactMatrixCoefficients (trivial ℂ ℚ_[p]ˣ ℂ) := by
   refine ⟨inferInstance, fun h ↦ ?_⟩
-  have := hasCompactCoefficients_iff_compactSpace_of_isTrivial.1 h
+  have := hasCompactMatrixCoefficients_iff_compactSpace_of_isTrivial.1 h
   -- The norm of `ℚ_pˣ` is unbounded.
   obtain ⟨C, hC⟩ := (isCompact_range (continuous_norm.comp
     (Units.continuous_val (M := ℚ_[p])))).bddAbove

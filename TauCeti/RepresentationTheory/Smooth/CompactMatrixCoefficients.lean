@@ -20,10 +20,10 @@ Let `ρ` be a smooth representation of a topological group `G` on `V`. The *matr
 linear form `l` and a vector `v` is the function `g ↦ l (ρ(g) v)` on `G`
 (`Representation.matrixCoefficient`); for a topological group, replacing `g` by `g⁻¹` does not
 affect any of the conditions below. The representation is *compact*
-(`Representation.HasCompactCoefficients`) when the matrix coefficients of all smooth linear forms
-are compactly supported, and *compact modulo the centre*
-(`Representation.HasCompactCoefficientsModCenter`) when the support of every such coefficient has
-relatively compact image in `G ⧸ Z(G)`. The second is the condition satisfied by the cuspidal
+(`Representation.HasCompactMatrixCoefficients`) when the matrix coefficients of all smooth linear
+forms are compactly supported, and *compact modulo the centre*
+(`Representation.HasCompactMatrixCoefficientsModCenter`) when the support of every such coefficient
+has relatively compact image in `G ⧸ Z(G)`. The second is the condition satisfied by the cuspidal
 representations of a reductive `p`-adic group; it is weaker, since every smooth representation of a
 commutative group is compact modulo the centre, while a nonzero trivial representation on a
 projective module (for instance over a field) is compact only when `G` is compact.
@@ -38,26 +38,27 @@ admissible.
 
 ## Main definitions
 
-* `Representation.HasCompactCoefficients`: smooth with compactly supported matrix coefficients.
-* `Representation.HasCompactCoefficientsModCenter`: smooth with matrix coefficients supported in
-  sets that are relatively compact modulo the centre.
+* `Representation.HasCompactMatrixCoefficients`: smooth with compactly supported matrix
+  coefficients.
+* `Representation.HasCompactMatrixCoefficientsModCenter`: smooth with matrix coefficients supported
+  in sets that are relatively compact modulo the centre.
 
 ## Main results
 
-* `Representation.hasCompactCoefficients_iff_hasCompactSupport_smoothAverage`: the description by
-  the functions `g ↦ e_K (ρ(g) v)`.
-* `Representation.HasCompactCoefficients.finiteDimensional_span_smoothAverage`: the values of
+* `Representation.hasCompactMatrixCoefficients_iff_hasCompactSupport_smoothAverage`: the
+  description by the functions `g ↦ e_K (ρ(g) v)`.
+* `Representation.HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage`: the values of
   `g ↦ e_K (ρ(g) v)` span a finite-dimensional space.
-* `Representation.HasCompactCoefficients.isAdmissible`: a finitely generated compact representation
-  is admissible.
-* `Representation.HasCompactCoefficients.of_surjective`: quotients of compact representations are
-  compact.
-* `Representation.HasCompactCoefficients.of_injective`: subrepresentations of compact
+* `Representation.HasCompactMatrixCoefficients.isAdmissible`: a finitely generated compact
+  representation is admissible.
+* `Representation.HasCompactMatrixCoefficients.of_surjective`: quotients of compact representations
+  are compact.
+* `Representation.HasCompactMatrixCoefficients.of_injective`: subrepresentations of compact
   representations are compact, under the assumption on `G` and `k` above.
-* `Representation.HasCompactCoefficientsModCenter.of_surjective` and
-  `Representation.HasCompactCoefficientsModCenter.of_injective`: the same for compactness modulo
-  the centre.
-* `Representation.hasCompactCoefficients_iff_compactSpace_of_isTrivial`: a nonzero trivial
+* `Representation.HasCompactMatrixCoefficientsModCenter.of_surjective` and
+  `Representation.HasCompactMatrixCoefficientsModCenter.of_injective`: the same for compactness
+  modulo the centre.
+* `Representation.hasCompactMatrixCoefficients_iff_compactSpace_of_isTrivial`: a nonzero trivial
   representation on a projective module (for instance over a field) is compact exactly when the
   group is compact.
 
@@ -81,38 +82,39 @@ variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
 
 /-- A smooth representation is *compact* when the matrix coefficients `g ↦ l (ρ(g) v)` of all
 smooth linear forms `l` and all vectors `v` are compactly supported. -/
-class HasCompactCoefficients : Prop extends IsSmooth ρ where
+class HasCompactMatrixCoefficients : Prop extends IsSmooth ρ where
   hasCompactSupport_matrixCoefficient {l : Dual A V} (hl : l ∈ ρ.dual.smoothVectors) (v : V) :
     HasCompactSupport (ρ.matrixCoefficient l v)
 
 /-- A smooth representation is *compact modulo the centre* when the support of the matrix
 coefficient of every smooth linear form `l` and every vector `v` has relatively compact image in
 `G ⧸ Z(G)`. -/
-class HasCompactCoefficientsModCenter : Prop extends IsSmooth ρ where
+class HasCompactMatrixCoefficientsModCenter : Prop extends IsSmooth ρ where
   isCompact_closure_image_support_matrixCoefficient {l : Dual A V} (hl : l ∈ ρ.dual.smoothVectors)
     (v : V) : IsCompact (closure
       ((QuotientGroup.mk : G → G ⧸ Subgroup.center G) '' support (ρ.matrixCoefficient l v)))
 
-theorem hasCompactCoefficients_iff :
-    HasCompactCoefficients ρ ↔
+theorem hasCompactMatrixCoefficients_iff :
+    HasCompactMatrixCoefficients ρ ↔
       IsSmooth ρ ∧ ∀ l ∈ ρ.dual.smoothVectors, ∀ v, HasCompactSupport (ρ.matrixCoefficient l v) :=
   ⟨fun h ↦ ⟨h.toIsSmooth, fun _ ↦ h.hasCompactSupport_matrixCoefficient⟩,
     fun ⟨_, h⟩ ↦ ⟨fun hl ↦ h _ hl⟩⟩
 
-theorem hasCompactCoefficientsModCenter_iff :
-    HasCompactCoefficientsModCenter ρ ↔
+theorem hasCompactMatrixCoefficientsModCenter_iff :
+    HasCompactMatrixCoefficientsModCenter ρ ↔
       IsSmooth ρ ∧ ∀ l ∈ ρ.dual.smoothVectors, ∀ v, IsCompact (closure
         ((QuotientGroup.mk : G → G ⧸ Subgroup.center G) '' support (ρ.matrixCoefficient l v))) :=
   ⟨fun h ↦ ⟨h.toIsSmooth, fun _ ↦ h.isCompact_closure_image_support_matrixCoefficient⟩,
     fun ⟨_, h⟩ ↦ ⟨fun hl ↦ h _ hl⟩⟩
 
 /-- Every smooth representation of a compact group, for instance of a finite group, is compact. -/
-instance HasCompactCoefficients.of_compactSpace [CompactSpace G] [IsSmooth ρ] :
-    HasCompactCoefficients ρ :=
+instance HasCompactMatrixCoefficients.of_compactSpace [CompactSpace G] [IsSmooth ρ] :
+    HasCompactMatrixCoefficients ρ :=
   ⟨fun _ _ ↦ .of_compactSpace _⟩
 
 /-- The zero representation is compact. -/
-instance HasCompactCoefficients.of_subsingleton [Subsingleton V] : HasCompactCoefficients ρ :=
+instance HasCompactMatrixCoefficients.of_subsingleton [Subsingleton V] :
+    HasCompactMatrixCoefficients ρ :=
   ⟨fun {l} _ v ↦ by
     have h : ρ.matrixCoefficient l v = 0 := funext fun g ↦ by
       rw [Subsingleton.elim v 0, matrixCoefficient_zero_right, Pi.zero_apply]
@@ -120,14 +122,14 @@ instance HasCompactCoefficients.of_subsingleton [Subsingleton V] : HasCompactCoe
 
 /-- A smooth representation of a group with compact central quotient, for instance of a commutative
 group, is compact modulo the centre. -/
-instance HasCompactCoefficientsModCenter.of_compactSpace_quotient_center
-    [CompactSpace (G ⧸ Subgroup.center G)] [IsSmooth ρ] : HasCompactCoefficientsModCenter ρ :=
+instance HasCompactMatrixCoefficientsModCenter.of_compactSpace_quotient_center
+    [CompactSpace (G ⧸ Subgroup.center G)] [IsSmooth ρ] : HasCompactMatrixCoefficientsModCenter ρ :=
   ⟨fun _ _ ↦ isClosed_closure.isCompact⟩
 
 /-- Every smooth representation of a commutative group is compact modulo the centre. -/
-instance HasCompactCoefficientsModCenter.of_commGroup {G : Type*} [CommGroup G]
+instance HasCompactMatrixCoefficientsModCenter.of_commGroup {G : Type*} [CommGroup G]
     [TopologicalSpace G] [SeparatelyContinuousMul G] (ρ : Representation A G V) [IsSmooth ρ] :
-    HasCompactCoefficientsModCenter ρ :=
+    HasCompactMatrixCoefficientsModCenter ρ :=
   have : Subsingleton (G ⧸ Subgroup.center G) :=
     QuotientGroup.subsingleton_iff.2 (CommGroup.center_eq_top (G := G))
   inferInstance
@@ -140,10 +142,11 @@ variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopo
   [AddCommMonoid V] [Module A V] (ρ : Representation A G V)
 
 /-- A compact representation is compact modulo the centre. -/
-instance HasCompactCoefficients.hasCompactCoefficientsModCenter [HasCompactCoefficients ρ] :
-    HasCompactCoefficientsModCenter ρ :=
-  ⟨fun hl v ↦ ((HasCompactCoefficients.hasCompactSupport_matrixCoefficient hl v).isCompact.image
-    QuotientGroup.continuous_mk).closure_of_subset (image_mono subset_closure)⟩
+instance HasCompactMatrixCoefficients.hasCompactMatrixCoefficientsModCenter
+    [HasCompactMatrixCoefficients ρ] : HasCompactMatrixCoefficientsModCenter ρ :=
+  ⟨fun hl v ↦
+    ((HasCompactMatrixCoefficients.hasCompactSupport_matrixCoefficient hl v).isCompact.image
+      QuotientGroup.continuous_mk).closure_of_subset (image_mono subset_closure)⟩
 
 end ModCenter
 
@@ -154,8 +157,8 @@ variable {A G V W : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
   {ρ : Representation A G V} {σ : Representation A G W}
 
 /-- A quotient of a compact representation is compact. -/
-theorem HasCompactCoefficients.of_surjective [HasCompactCoefficients ρ] (f : ρ.IntertwiningMap σ)
-    (hf : Surjective f) : HasCompactCoefficients σ where
+theorem HasCompactMatrixCoefficients.of_surjective [HasCompactMatrixCoefficients ρ]
+    (f : ρ.IntertwiningMap σ) (hf : Surjective f) : HasCompactMatrixCoefficients σ where
   toIsSmooth := .of_surjective f hf
   hasCompactSupport_matrixCoefficient hl w := by
     obtain ⟨v, rfl⟩ := hf w
@@ -163,14 +166,15 @@ theorem HasCompactCoefficients.of_surjective [HasCompactCoefficients ρ] (f : ρ
     exact hasCompactSupport_matrixCoefficient (f.dualMap_mem_smoothVectors hl) v
 
 /-- Compactness is invariant under equivalence of representations. -/
-theorem Equiv.hasCompactCoefficients_iff (e : ρ.Equiv σ) :
-    HasCompactCoefficients ρ ↔ HasCompactCoefficients σ :=
+theorem Equiv.hasCompactMatrixCoefficients_iff (e : ρ.Equiv σ) :
+    HasCompactMatrixCoefficients ρ ↔ HasCompactMatrixCoefficients σ :=
   ⟨fun _ ↦ .of_surjective e.toIntertwiningMap e.surjective,
     fun _ ↦ .of_surjective e.symm.toIntertwiningMap e.symm.surjective⟩
 
 /-- A quotient of a representation that is compact modulo the centre is again so. -/
-theorem HasCompactCoefficientsModCenter.of_surjective [HasCompactCoefficientsModCenter ρ]
-    (f : ρ.IntertwiningMap σ) (hf : Surjective f) : HasCompactCoefficientsModCenter σ where
+theorem HasCompactMatrixCoefficientsModCenter.of_surjective
+    [HasCompactMatrixCoefficientsModCenter ρ] (f : ρ.IntertwiningMap σ) (hf : Surjective f) :
+    HasCompactMatrixCoefficientsModCenter σ where
   toIsSmooth := .of_surjective f hf
   isCompact_closure_image_support_matrixCoefficient hl w := by
     obtain ⟨v, rfl⟩ := hf w
@@ -178,14 +182,14 @@ theorem HasCompactCoefficientsModCenter.of_surjective [HasCompactCoefficientsMod
     exact isCompact_closure_image_support_matrixCoefficient (f.dualMap_mem_smoothVectors hl) v
 
 /-- Compactness modulo the centre is invariant under equivalence of representations. -/
-theorem Equiv.hasCompactCoefficientsModCenter_iff (e : ρ.Equiv σ) :
-    HasCompactCoefficientsModCenter ρ ↔ HasCompactCoefficientsModCenter σ :=
+theorem Equiv.hasCompactMatrixCoefficientsModCenter_iff (e : ρ.Equiv σ) :
+    HasCompactMatrixCoefficientsModCenter ρ ↔ HasCompactMatrixCoefficientsModCenter σ :=
   ⟨fun _ ↦ .of_surjective e.toIntertwiningMap e.surjective,
     fun _ ↦ .of_surjective e.symm.toIntertwiningMap e.symm.surjective⟩
 
 /-- The direct sum of two compact representations is compact. -/
-instance HasCompactCoefficients.prod [HasCompactCoefficients ρ] [HasCompactCoefficients σ] :
-    HasCompactCoefficients (ρ.prod σ) where
+instance HasCompactMatrixCoefficients.prod [HasCompactMatrixCoefficients ρ]
+    [HasCompactMatrixCoefficients σ] : HasCompactMatrixCoefficients (ρ.prod σ) where
   hasCompactSupport_matrixCoefficient {l} hl x := by
     rw [matrixCoefficient_prod]
     exact (hasCompactSupport_matrixCoefficient
@@ -194,8 +198,9 @@ instance HasCompactCoefficients.prod [HasCompactCoefficients ρ] [HasCompactCoef
         ((IntertwiningMap.inr A ρ σ).dualMap_mem_smoothVectors hl) x.2)
 
 /-- The direct sum of two representations that are compact modulo the centre is again so. -/
-instance HasCompactCoefficientsModCenter.prod [HasCompactCoefficientsModCenter ρ]
-    [HasCompactCoefficientsModCenter σ] : HasCompactCoefficientsModCenter (ρ.prod σ) where
+instance HasCompactMatrixCoefficientsModCenter.prod [HasCompactMatrixCoefficientsModCenter ρ]
+    [HasCompactMatrixCoefficientsModCenter σ] :
+    HasCompactMatrixCoefficientsModCenter (ρ.prod σ) where
   isCompact_closure_image_support_matrixCoefficient {l} hl x := by
     rw [matrixCoefficient_prod]
     refine ((isCompact_closure_image_support_matrixCoefficient
@@ -215,11 +220,11 @@ variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G]
 
 /-- If all the functions `g ↦ e_K (ρ(g) v)` are compactly supported, then the representation is
 compact. -/
-theorem HasCompactCoefficients.of_hasCompactSupport_smoothAverage
+theorem HasCompactMatrixCoefficients.of_hasCompactSupport_smoothAverage
     (hG : TauCeti.HasCofinalUnitProOrder A G)
     (h : ∀ (K : OpenSubgroup G) [CompactSpace K] (hK : TauCeti.HasUnitProOrder A K) (v : V),
       HasCompactSupport fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v)) :
-    HasCompactCoefficients ρ where
+    HasCompactMatrixCoefficients ρ where
   hasCompactSupport_matrixCoefficient {l} hl v := by
     obtain ⟨K, hKc, hK, hKl⟩ := hG.exists_openSubgroup_subset
       ((mem_smoothVectors_iff.1 hl).mem_nhds (Subgroup.one_mem _))
@@ -243,12 +248,12 @@ variable {k G V W : Type*} [Field k] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
   {ρ : Representation k G V} {σ : Representation k G W}
 
-namespace HasCompactCoefficients
+namespace HasCompactMatrixCoefficients
 
 /-- **The averaged orbit of a vector of a compact representation spans a finite-dimensional
 space.** For a compact open subgroup `K` of invertible pro-order, the vectors `e_K (ρ(g) v)`,
 `g ∈ G`, span a finite-dimensional subspace of `V^K`. -/
-theorem finiteDimensional_span_smoothAverage [HasCompactCoefficients ρ] (K : OpenSubgroup G)
+theorem finiteDimensional_span_smoothAverage [HasCompactMatrixCoefficients ρ] (K : OpenSubgroup G)
     [CompactSpace K] (hK : TauCeti.HasUnitProOrder k K) (v : V) :
     FiniteDimensional k (Submodule.span k
       (range fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v))) := by
@@ -277,7 +282,7 @@ theorem finiteDimensional_span_smoothAverage [HasCompactCoefficients ρ] (K : Op
 
 /-- For a compact representation and a compact open subgroup `K` of invertible pro-order, the
 function `g ↦ e_K (ρ(g) v)` is compactly supported. -/
-theorem hasCompactSupport_smoothAverage [HasCompactCoefficients ρ] (K : OpenSubgroup G)
+theorem hasCompactSupport_smoothAverage [HasCompactMatrixCoefficients ρ] (K : OpenSubgroup G)
     [CompactSpace K] (hK : TauCeti.HasUnitProOrder k K) (v : V) :
     HasCompactSupport fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v) := by
   set φ : G → V := fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v)
@@ -301,7 +306,7 @@ theorem hasCompactSupport_smoothAverage [HasCompactCoefficients ρ] (K : OpenSub
 
 /-- **Finitely generated compact representations are admissible**, over a field in which the
 compact open subgroups of `G` of invertible pro-order form a neighbourhood basis of `1`. -/
-theorem isAdmissible [HasCompactCoefficients ρ] [Module.Finite k[G] ρ.asModule]
+theorem isAdmissible [HasCompactMatrixCoefficients ρ] [Module.Finite k[G] ρ.asModule]
     (hG : TauCeti.HasCofinalUnitProOrder k G) : IsAdmissible ρ := by
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := k[G]) (M := ρ.asModule)
   refine .of_forall_le (p := fun K : OpenSubgroup G ↦
@@ -330,22 +335,22 @@ theorem isAdmissible [HasCompactCoefficients ρ] [Module.Finite k[G] ρ.asModule
 /-- A representation embedding into a compact one is compact, over a field in which the compact
 open subgroups of `G` of invertible pro-order form a neighbourhood basis of `1`: smooth linear forms
 then extend to smooth linear forms. -/
-theorem of_injective [HasCompactCoefficients σ] (hG : TauCeti.HasCofinalUnitProOrder k G)
-    (f : ρ.IntertwiningMap σ) (hf : Injective f) : HasCompactCoefficients ρ where
+theorem of_injective [HasCompactMatrixCoefficients σ] (hG : TauCeti.HasCofinalUnitProOrder k G)
+    (f : ρ.IntertwiningMap σ) (hf : Injective f) : HasCompactMatrixCoefficients ρ where
   toIsSmooth := .of_injective f hf
   hasCompactSupport_matrixCoefficient {l} hl v := by
     obtain ⟨m, hm, rfl⟩ := f.exists_dualMap_eq_of_injective hf hG hl
     rw [f.matrixCoefficient_dualMap]
     exact hasCompactSupport_matrixCoefficient hm (f v)
 
-end HasCompactCoefficients
+end HasCompactMatrixCoefficients
 
 /-- A representation embedding into one that is compact modulo the centre is again so, over a field
 in which the compact open subgroups of `G` of invertible pro-order form a neighbourhood basis of
 `1`. -/
-theorem HasCompactCoefficientsModCenter.of_injective [HasCompactCoefficientsModCenter σ]
+theorem HasCompactMatrixCoefficientsModCenter.of_injective [HasCompactMatrixCoefficientsModCenter σ]
     (hG : TauCeti.HasCofinalUnitProOrder k G) (f : ρ.IntertwiningMap σ) (hf : Injective f) :
-    HasCompactCoefficientsModCenter ρ where
+    HasCompactMatrixCoefficientsModCenter ρ where
   toIsSmooth := .of_injective f hf
   isCompact_closure_image_support_matrixCoefficient {l} hl v := by
     obtain ⟨m, hm, rfl⟩ := f.exists_dualMap_eq_of_injective hf hG hl
@@ -356,12 +361,12 @@ theorem HasCompactCoefficientsModCenter.of_injective [HasCompactCoefficientsModC
 invertible pro-order in the field `k` form a neighbourhood basis of `1`. A smooth representation is
 compact if and only if the function `g ↦ e_K (ρ(g) v)` is compactly supported for every vector
 `v` and every such subgroup `K`, with averaging projector `e_K`. -/
-theorem hasCompactCoefficients_iff_hasCompactSupport_smoothAverage [IsSmooth ρ]
+theorem hasCompactMatrixCoefficients_iff_hasCompactSupport_smoothAverage [IsSmooth ρ]
     (hG : TauCeti.HasCofinalUnitProOrder k G) :
-    HasCompactCoefficients ρ ↔
+    HasCompactMatrixCoefficients ρ ↔
       ∀ (K : OpenSubgroup G) [CompactSpace K] (hK : TauCeti.HasUnitProOrder k K) (v : V),
         HasCompactSupport fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v) :=
-  ⟨fun _ K _ hK v ↦ HasCompactCoefficients.hasCompactSupport_smoothAverage K hK v,
+  ⟨fun _ K _ hK v ↦ HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage K hK v,
     fun h ↦ .of_hasCompactSupport_smoothAverage hG h⟩
 
 end Field
@@ -375,8 +380,9 @@ variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
 matrix coefficients are nonzero constants. The representation space is assumed projective, which is
 automatic over a field; this provides a linear form that does not vanish at a given nonzero
 vector. -/
-theorem hasCompactCoefficients_iff_compactSpace_of_isTrivial [Module.Projective A V] [Nontrivial V]
-    {ρ : Representation A G V} [ρ.IsTrivial] : HasCompactCoefficients ρ ↔ CompactSpace G := by
+theorem hasCompactMatrixCoefficients_iff_compactSpace_of_isTrivial [Module.Projective A V]
+    [Nontrivial V] {ρ : Representation A G V} [ρ.IsTrivial] :
+    HasCompactMatrixCoefficients ρ ↔ CompactSpace G := by
   refine ⟨fun h ↦ ?_, fun _ ↦ inferInstance⟩
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   obtain ⟨l, hl⟩ := Module.Projective.exists_dual_ne_zero A hv
@@ -385,7 +391,7 @@ theorem hasCompactCoefficients_iff_compactSpace_of_isTrivial [Module.Projective 
     exact Submodule.mem_top
   have hsupp : support (ρ.matrixCoefficient l v) = univ :=
     eq_univ_of_forall fun g ↦ by rwa [mem_support, matrixCoefficient_apply, isTrivial_apply]
-  have hc := (HasCompactCoefficients.hasCompactSupport_matrixCoefficient hls v).isCompact
+  have hc := (HasCompactMatrixCoefficients.hasCompactSupport_matrixCoefficient hls v).isCompact
   rw [tsupport, hsupp, closure_univ] at hc
   exact ⟨hc⟩
 
