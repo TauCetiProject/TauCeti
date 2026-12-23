@@ -19,8 +19,8 @@ The standard split forms `TauCeti.splitEvenForm` and `TauCeti.splitOddForm` are 
 the sense of `QuadraticForm.IsDiscrNondegenerate` over every commutative ring, with no
 invertibility of `2`. In the basis of `M* × M` given by the dual coordinate functionals and the
 coordinate vectors, the polar form of `(f, x) ↦ f x` has Gram matrix `fromBlocks 0 1 1 0`, of
-determinant `±1`. The form `((f, x), z) ↦ f x + z²` is `xᵀ A x` for the block-diagonal matrix with
-blocks `fromBlocks 0 1 0 0` and `1`, so its half-discriminant is `det (fromBlocks 0 1 1 0) * 1`.
+determinant `±1`. The form `((f, x), z) ↦ f x + z²` is the orthogonal sum of this form of even rank
+and `z²`, so it is nondegenerate too (`QuadraticForm.isDiscrNondegenerate_prod_iff`).
 
 This nondegeneracy gives a criterion for an even-rank form to be split. Let `q` be a quadratic
 form on a free module of rank `2n` with `n` mutually orthogonal hyperbolic pairs `(eᵢ, fᵢ)`, and
@@ -39,10 +39,9 @@ split form to `q`, and it is bijective because the split form is nondegenerate
 ## Main results
 
 * `TauCeti.isDiscrNondegenerate_splitEvenForm`: the standard split even form is nondegenerate.
-* `TauCeti.isDiscrNondegenerate_splitForm_two_mul`: so is its coordinate version `q_{2n}`.
 * `TauCeti.isDiscrNondegenerate_splitOddForm`: the standard split odd form is nondegenerate.
-* `TauCeti.splitFormOddIsometryEquiv`: the coordinate version `q_{2n+1}` of the split odd form.
-* `TauCeti.isDiscrNondegenerate_splitForm`: the split form `q_l` is nondegenerate in every rank.
+* `TauCeti.isDiscrNondegenerate_splitForm`: the coordinate split form `q_l` is nondegenerate in
+  every rank.
 * `QuadraticMap.IsHyperbolicFamily.equivalent_splitEvenForm`: a full hyperbolic family splits a
   quadratic form.
 
@@ -66,98 +65,20 @@ theorem isDiscrNondegenerate_splitEvenForm : IsDiscrNondegenerate (splitEvenForm
     toMatrix_polarBilin_splitEvenForm]
   simpa using isUnit_neg_one.pow n
 
-/-- The split form `q_{2n}(x) = Σ_{i < n} x_i x_{2n-1-i}` on `K^{2n}` is nondegenerate over every
-commutative ring. -/
-theorem isDiscrNondegenerate_splitForm_two_mul :
-    IsDiscrNondegenerate (QuadraticForm.splitForm K (2 * n)) :=
-  (isDiscrNondegenerate_splitEvenForm K n).of_equivalent ⟨(splitFormIsometryEquiv K n).symm⟩
-
 /-- The standard split odd form is nondegenerate over every commutative ring. -/
 theorem isDiscrNondegenerate_splitOddForm : IsDiscrNondegenerate (splitOddForm K n) := by
-  let B : LinearMap.BilinForm K (SplitOddSpace K n) :=
-    LinearMap.mk₂ K (fun u v => u.1.1 v.1.2 + u.2 * v.2) (by intros; simp; ring)
-      (by intros; simp; ring) (by intros; simp; ring) (by intros; simp; ring)
-  have hB : B.toQuadraticMap = splitOddForm K n := by ext; simp [B]
-  let b := (splitEvenDualBasis K n).prod (Basis.singleton Unit K)
-  rw [isDiscrNondegenerate_iff_of_odd b (by simp [Fintype.card_sum, ← two_mul]),
-    halfDiscr_eq_halfDet b hB]
-  have hM : LinearMap.BilinForm.toMatrix b B =
-      fromBlocks (fromBlocks 0 1 0 0) 0 0 (of fun _ _ => 1) := by
-    ext ((i | i) | i) ((j | j) | j) <;>
-      simp [b, B, LinearMap.BilinForm.toMatrix_apply, Matrix.one_apply, Pi.single_apply]
-  rw [hM, halfDet_fromBlocks_zero₁₂_zero₂₁ (by simp), halfDet_unique,
-    fromBlocks_transpose, fromBlocks_add]
-  simpa using isUnit_neg_one.pow n
-
-/-- The index `n` of the middle coordinate of `K^{2n+1}`. -/
-private def middle : Fin (2 * n + 1) := ⟨n, by omega⟩
-
-private theorem rev_middle : (middle n).rev = middle n := by
-  ext
-  simp only [middle, Fin.val_rev]
-  omega
-
-/-- The split form `q_{2n+1}` is `q_{2n}` in the outer coordinates plus the square of the middle
-one. -/
-private theorem splitForm_two_mul_add_one_apply (x : Fin (2 * n + 1) → K) :
-    QuadraticForm.splitForm K (2 * n + 1) x =
-      QuadraticForm.splitForm K (2 * n) (fun i ↦ x ((middle n).succAbove i)) +
-        x (middle n) * x (middle n) := by
-  have hlt (i : Fin (2 * n)) :
-      2 * ((middle n).succAbove i : ℕ) < 2 * n + 1 ↔ 2 * (i : ℕ) < 2 * n := by
-    simp only [Fin.succAbove, middle, Fin.lt_def, Fin.val_castSucc]
-    split_ifs with h
-    · simp only [Fin.val_castSucc]
-      omega
-    · simp only [Fin.val_succ]
-      omega
-  have hrev (i : Fin (2 * n)) :
-      ((middle n).succAbove i).rev = (middle n).succAbove i.rev := by
-    rw [Fin.rev_succAbove, rev_middle]
-  rw [QuadraticForm.splitForm_apply, QuadraticForm.splitForm_apply,
-    Fin.sum_univ_succAbove _ (middle n), rev_middle, ite_eq_left (by simp [middle]), add_comm]
-  simp only [hlt, hrev]
-
-/-- **The split form `q_{2n+1}` in coordinates.** The isometry from
-`q_{2n+1}(x) = Σ_{i < n} x_i x_{2n-i} + x_n²` to the split odd form on `(M* × M) × K`, `M = Kⁿ`: the
-isometry `TauCeti.splitFormIsometryEquiv` on the outer coordinates, and the middle coordinate. -/
-noncomputable def splitFormOddIsometryEquiv :
-    (QuadraticForm.splitForm K (2 * n + 1)).IsometryEquiv (splitOddForm K n) where
-  toFun x := (splitFormIsometryEquiv K n fun i ↦ x ((middle n).succAbove i), x (middle n))
-  invFun p := (middle n).insertNth (α := fun _ ↦ K) p.2 ((splitFormIsometryEquiv K n).symm p.1)
-  map_add' x y := Prod.ext (map_add (splitFormIsometryEquiv K n) _ _) rfl
-  map_smul' c x := Prod.ext (map_smul (splitFormIsometryEquiv K n) c _) rfl
-  left_inv x := by
-    dsimp only
-    rw [QuadraticMap.IsometryEquiv.symm_apply_apply]
-    exact Fin.insertNth_self_removeNth _ x
-  right_inv p := by
-    simp only [Fin.insertNth_apply_succAbove, Fin.insertNth_apply_same,
-      QuadraticMap.IsometryEquiv.apply_symm_apply]
-  map_app' x := by
-    refine (splitOddForm_apply K n _).trans ?_
-    rw [splitForm_two_mul_add_one_apply, ← (splitFormIsometryEquiv K n).map_app,
-      splitEvenForm_apply]
-
-/-- The even part of the image of `x` is the image of its outer coordinates. -/
-@[simp]
-theorem splitFormOddIsometryEquiv_apply_fst (x : Fin (2 * n + 1) → K) :
-    (splitFormOddIsometryEquiv K n x).1 =
-      splitFormIsometryEquiv K n fun i ↦ x ((⟨n, by omega⟩ : Fin (2 * n + 1)).succAbove i) :=
-  (rfl)
-
-/-- The remaining coordinate of the image of `x` is its middle coordinate. -/
-@[simp]
-theorem splitFormOddIsometryEquiv_apply_snd (x : Fin (2 * n + 1) → K) :
-    (splitFormOddIsometryEquiv K n x).2 = x ⟨n, by omega⟩ :=
-  (rfl)
+  rw [splitOddForm_eq_prod, isDiscrNondegenerate_prod_iff (by simp) (splitEvenDualBasis K n)
+    (Basis.singleton Unit K)]
+  exact ⟨isDiscrNondegenerate_splitEvenForm K n, by
+    simpa using isDiscrNondegenerate_smul_sq_iff.mpr (isUnit_one (M := K))⟩
 
 /-- The split form `q_l(x) = Σ_{2i < l} x_i x_{l-1-i}` on `Kˡ` is nondegenerate over every
 commutative ring, in every rank. -/
 theorem isDiscrNondegenerate_splitForm (l : ℕ) :
     IsDiscrNondegenerate (QuadraticForm.splitForm K l) := by
   obtain ⟨n, rfl | rfl⟩ := l.even_or_odd'
-  · exact isDiscrNondegenerate_splitForm_two_mul K n
+  · exact (isDiscrNondegenerate_splitEvenForm K n).of_equivalent
+      ⟨(splitFormIsometryEquiv K n).symm⟩
   · exact (isDiscrNondegenerate_splitOddForm K n).of_equivalent
       ⟨(splitFormOddIsometryEquiv K n).symm⟩
 

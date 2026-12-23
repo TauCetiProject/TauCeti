@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 public import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 
@@ -39,7 +38,6 @@ invertibility of `2`.
 * `QuadraticForm.normalizedDiscr_baseChangeForm`: the normalized discriminant of `q_A`.
 * `QuadraticForm.IsDiscrNondegenerate.baseChangeForm`: `q_A` is nondegenerate if `q` is.
 * `QuadraticForm.IsDiscrNondegenerate.of_baseChangeForm`: the converse, if `R → A` reflects units.
-* `QuadraticForm.halfDiscr_prod_smul_sq`: the half-discriminant of `q ⊥ a x²`, for `q` of even rank.
 -/
 
 public section
@@ -146,38 +144,5 @@ theorem IsDiscrNondegenerate.of_baseChangeForm {q : QuadraticForm R (ι → R)} 
     (hq : IsDiscrNondegenerate (QuadraticForm.baseChangeForm q A)) : IsDiscrNondegenerate q := by
   rw [isDiscrNondegenerate_iff (Pi.basisFun A ι), normalizedDiscr_baseChangeForm] at hq
   exact (isDiscrNondegenerate_iff (Pi.basisFun R ι)).mpr (hq.of_map (algebraMap R A))
-
-/-- **The half-discriminant of `q ⊥ a x²`**, for `q` of even rank, is `disc(q) a`. -/
-theorem halfDiscr_prod_smul_sq {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (hκ : Even (Fintype.card κ)) (q : QuadraticForm R V) (b : Module.Basis κ R V) (a : R) :
-    halfDiscr (q.prod (a • QuadraticMap.sq)) (b.prod (Module.Basis.singleton Unit R)) =
-      polarDiscr q b * a := by
-  have := Module.Free.of_basis b
-  obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective q
-  let C : BilinForm R (V × R) :=
-    B.compl₁₂ (LinearMap.fst R V R) (LinearMap.fst R V R) +
-      a • (LinearMap.mul R R).compl₁₂ (LinearMap.snd R V R) (LinearMap.snd R V R)
-  have hC : C.toQuadraticMap = q.prod (a • QuadraticMap.sq) := by
-    ext x
-    simp [C, ← hB]
-  have hM : BilinForm.toMatrix (b.prod (Module.Basis.singleton Unit R)) C =
-      fromBlocks (BilinForm.toMatrix b B) 0 0 (of fun _ _ ↦ a) := by
-    ext (i | i) (j | j) <;> simp [C, BilinForm.toMatrix_apply]
-  have hpol : BilinForm.toMatrix b B + (BilinForm.toMatrix b B)ᵀ =
-      BilinForm.toMatrix b (QuadraticMap.polarBilin q) := by
-    ext i j
-    simp [BilinForm.toMatrix_apply, ← hB, LinearMap.BilinMap.polar_toQuadraticMap]
-  rw [halfDiscr_eq_halfDet _ hC, hM, halfDet_fromBlocks_zero₁₂_zero₂₁ hκ, halfDet_unique, hpol,
-    polarDiscr_def, of_apply]
-
-/-- For `q` of even rank, the form `q ⊥ a x²` is nondegenerate exactly when `q` is nondegenerate
-and `a` is a unit. -/
-theorem isDiscrNondegenerate_prod_smul_sq_iff {κ : Type*} [Fintype κ]
-    (hκ : Even (Fintype.card κ)) {q : QuadraticForm R V} (b : Module.Basis κ R V) {a : R} :
-    IsDiscrNondegenerate (q.prod (a • QuadraticMap.sq)) ↔ IsDiscrNondegenerate q ∧ IsUnit a := by
-  classical
-  rw [isDiscrNondegenerate_iff_of_odd (b.prod (Module.Basis.singleton Unit R))
-      (by rw [Fintype.card_sum, Fintype.card_unit]; exact hκ.add_one),
-    halfDiscr_prod_smul_sq hκ, IsUnit.mul_iff, isDiscrNondegenerate_iff_of_even b hκ]
 
 end QuadraticForm

@@ -11,9 +11,11 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Basis
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
+public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Half
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.BilinearForm.Prod
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
@@ -57,6 +59,11 @@ nondegenerate although its polar form is zero.
   discriminants by the square of the determinant of the matrix of `f`.
 * `QuadraticForm.bijective_of_isUnit_normalizedDiscr_comp`: so a linear map between free modules
   of the same finite rank along which `q` pulls back to a nondegenerate form is bijective.
+* `QuadraticForm.polarDiscr_prod`, `QuadraticForm.halfDiscr_prod`,
+  `QuadraticForm.normalizedDiscr_prod`: the discriminants of an orthogonal sum `q ⊥ q'`, the last
+  two for `q` of even rank.
+* `QuadraticForm.isDiscrNondegenerate_prod_iff`: for `q` of even rank, `q ⊥ q'` is nondegenerate
+  exactly when `q` and `q'` are.
 * `QuadraticForm.polarDiscr_baseChange`, `QuadraticForm.halfDiscr_baseChange`,
   `QuadraticForm.IsDiscrNondegenerate.baseChange`: compatibility with base change.
 * `QuadraticForm.isDiscrNondegenerate_iff`: nondegeneracy can be read in any basis;
@@ -67,6 +74,8 @@ nondegenerate although its polar form is zero.
 * `QuadraticMap.Equivalent.isDiscrNondegenerate_iff`: nondegeneracy is invariant under isometry.
 * `QuadraticForm.IsDiscrNondegenerate.det_sq_eq_one`: an isometry of a nondegenerate form has
   determinant squaring to one, with no assumption on `2`.
+* `QuadraticForm.halfDiscr_smul_sq`, `QuadraticForm.isDiscrNondegenerate_smul_sq_iff`: `a x²` has
+  `disc' = a`, so it is nondegenerate exactly when `a` is a unit.
 * `QuadraticForm.halfDiscr_sq`, `QuadraticForm.halfDiscr_proj_add_proj`: `x²` has `disc' = 1` and
   `z² + xy` has `disc' = -1`.
 
@@ -133,16 +142,50 @@ theorem halfDiscr_of_not_odd (hι : ¬Odd (Fintype.card ι)) (q : QuadraticForm 
     (b : Basis ι R M) : halfDiscr q b = 0 := by
   rw [halfDiscr, halfDet_of_not_odd hι]
 
+/-- The discriminant can be computed from any bilinear form `B` with `B(x, x) = q(x)`: if `A` is its
+Gram matrix, then `disc(q) = det (A + Aᵀ)`. -/
+theorem polarDiscr_eq_det_add_transpose {q : QuadraticForm R M} (b : Basis ι R M)
+    {B : BilinForm R M} (hB : B.toQuadraticMap = q) :
+    polarDiscr q b = (BilinForm.toMatrix b B + (BilinForm.toMatrix b B)ᵀ).det := by
+  have hflip : (BilinForm.toMatrix b B)ᵀ = BilinForm.toMatrix b (LinearMap.flip B) := by
+    ext i j
+    simp [LinearMap.BilinForm.toMatrix_apply]
+  rw [polarDiscr, ← hB, LinearMap.BilinMap.polarBilin_toQuadraticMap, map_add, hflip]
+
 /-- In odd rank, `2 disc'(q) = disc(q)`. -/
 theorem two_mul_halfDiscr (hι : Odd (Fintype.card ι)) (q : QuadraticForm R M)
     (b : Basis ι R M) : 2 * halfDiscr q b = polarDiscr q b := by
   have := Module.Free.of_basis b
   obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (N := R) q
-  have hflip : (BilinForm.toMatrix b B)ᵀ = BilinForm.toMatrix b B.flip := by
-    ext i j
-    simp [LinearMap.BilinForm.toMatrix_apply]
-  rw [halfDiscr_eq_halfDet b hB, two_mul_halfDet hι, polarDiscr, ← hB,
-    LinearMap.BilinMap.polarBilin_toQuadraticMap, map_add, hflip]
+  rw [halfDiscr_eq_halfDet b hB, two_mul_halfDet hι, polarDiscr_eq_det_add_transpose b hB]
+
+/-- The discriminant of an orthogonal sum is the product of the discriminants. -/
+theorem polarDiscr_prod {N : Type*} [AddCommGroup N] [Module R N] (q : QuadraticForm R M)
+    (q' : QuadraticForm R N) (b : Basis ι R M) (b' : Basis κ R N) :
+    polarDiscr (q.prod q') (b.prod b') = polarDiscr q b * polarDiscr q' b' := by
+  have := Module.Free.of_basis b
+  have := Module.Free.of_basis b'
+  obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (N := R) q
+  obtain ⟨B', hB'⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (N := R) q'
+  rw [polarDiscr_eq_det_add_transpose _ (B := BilinForm.prod B B')
+      (by rw [LinearMap.BilinForm.toQuadraticMap_prod, hB, hB']),
+    LinearMap.BilinForm.toMatrix_prod, fromBlocks_transpose, fromBlocks_add, transpose_zero,
+    transpose_zero, add_zero, add_zero, det_fromBlocks_zero₂₁,
+    polarDiscr_eq_det_add_transpose b hB, polarDiscr_eq_det_add_transpose b' hB']
+
+/-- **The half-discriminant of an orthogonal sum** `q ⊥ q'`, for `q` of even rank, is
+`disc(q) disc'(q')`. -/
+theorem halfDiscr_prod (hι : Even (Fintype.card ι)) {N : Type*} [AddCommGroup N] [Module R N]
+    (q : QuadraticForm R M) (q' : QuadraticForm R N) (b : Basis ι R M) (b' : Basis κ R N) :
+    halfDiscr (q.prod q') (b.prod b') = polarDiscr q b * halfDiscr q' b' := by
+  have := Module.Free.of_basis b
+  have := Module.Free.of_basis b'
+  obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (N := R) q
+  obtain ⟨B', hB'⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (N := R) q'
+  rw [halfDiscr_eq_halfDet _ (B := BilinForm.prod B B')
+      (by rw [LinearMap.BilinForm.toQuadraticMap_prod, hB, hB']),
+    LinearMap.BilinForm.toMatrix_prod, halfDet_fromBlocks_zero₁₂_zero₂₁ hι,
+    polarDiscr_eq_det_add_transpose b hB, halfDiscr_eq_halfDet b' hB']
 
 /-- Pulling `q` back along a linear map `f` multiplies `disc(q)` by the square of the determinant
 of the matrix of `f`. For `f = id` this is `QuadraticForm.polarDiscr_basis_change`. -/
@@ -241,6 +284,18 @@ theorem normalizedDiscr_of_odd (hι : Odd (Fintype.card ι)) (q : QuadraticForm 
     (b : Basis ι R M) : normalizedDiscr q b = halfDiscr q b := by
   simp [normalizedDiscr, Nat.not_even_iff_odd.mpr hι]
 
+/-- The normalized discriminant of an orthogonal sum `q ⊥ q'`, for `q` of even rank, is the product
+of the normalized discriminants. -/
+theorem normalizedDiscr_prod (hι : Even (Fintype.card ι)) {N : Type*} [AddCommGroup N] [Module R N]
+    (q : QuadraticForm R M) (q' : QuadraticForm R N) (b : Basis ι R M) (b' : Basis κ R N) :
+    normalizedDiscr (q.prod q') (b.prod b') = normalizedDiscr q b * normalizedDiscr q' b' := by
+  rw [normalizedDiscr_of_even hι]
+  rcases Nat.even_or_odd (Fintype.card κ) with hκ | hκ
+  · rw [normalizedDiscr_of_even hκ, normalizedDiscr_of_even (by simpa using hι.add hκ),
+      polarDiscr_prod]
+  · rw [normalizedDiscr_of_odd hκ, normalizedDiscr_of_odd (by simpa using hι.add_odd hκ),
+      halfDiscr_prod hι]
+
 /-- Pulling `q` back along a linear map `f` multiplies `normalizedDiscr` by the square of the
 determinant of the matrix of `f`. -/
 theorem normalizedDiscr_comp {N : Type*} [AddCommGroup N] [Module R N] (q : QuadraticForm R M)
@@ -326,6 +381,18 @@ theorem isDiscrNondegenerate_iff_of_odd {q : QuadraticForm R M} (b : Basis ι R 
     (hι : Odd (Fintype.card ι)) : IsDiscrNondegenerate q ↔ IsUnit (halfDiscr q b) := by
   rw [isDiscrNondegenerate_iff b, normalizedDiscr_of_odd hι]
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
+/-- **Nondegeneracy of an orthogonal sum**: for `q` of even rank, `q ⊥ q'` is nondegenerate exactly
+when `q` and `q'` are. -/
+theorem isDiscrNondegenerate_prod_iff [Finite κ] (hι : Even (Fintype.card ι)) {N : Type*}
+    [AddCommGroup N] [Module R N] {q : QuadraticForm R M} {q' : QuadraticForm R N} (b : Basis ι R M)
+    (b' : Basis κ R N) :
+    IsDiscrNondegenerate (q.prod q') ↔ IsDiscrNondegenerate q ∧ IsDiscrNondegenerate q' := by
+  classical
+  have := Fintype.ofFinite κ
+  rw [isDiscrNondegenerate_iff (b.prod b'), normalizedDiscr_prod hι, IsUnit.mul_iff,
+    ← isDiscrNondegenerate_iff, ← isDiscrNondegenerate_iff]
+
 /-- Nondegeneracy is transported along an isometry. -/
 theorem IsDiscrNondegenerate.of_equivalent {N : Type*} [AddCommGroup N] [Module R N]
     {q : QuadraticForm R M} {q' : QuadraticForm R N} (hq : IsDiscrNondegenerate q)
@@ -366,11 +433,21 @@ theorem IsDiscrNondegenerate.det_sq_eq_one {q : QuadraticForm R M} (hq : IsDiscr
   refine hb.mul_eq_right.mp ?_
   rw [← LinearMap.det_toMatrix b, ← normalizedDiscr_comp, hf]
 
+/-- The form `a x²` on `R` has half-discriminant `a`. -/
+theorem halfDiscr_smul_sq (a : R) :
+    halfDiscr (a • QuadraticMap.sq : QuadraticForm R R) (Basis.singleton Unit R) = a := by
+  rw [halfDiscr_eq_halfDet _ (B := a • LinearMap.mul R R) (by ext; simp), halfDet_unique]
+  simp [LinearMap.BilinForm.toMatrix_apply]
+
+/-- The form `a x²` on `R` is nondegenerate exactly when `a` is a unit. -/
+theorem isDiscrNondegenerate_smul_sq_iff {a : R} :
+    IsDiscrNondegenerate (a • QuadraticMap.sq : QuadraticForm R R) ↔ IsUnit a := by
+  rw [isDiscrNondegenerate_iff_of_odd (Basis.singleton Unit R) (by simp), halfDiscr_smul_sq]
+
 /-- The form `x²` on `R` has half-discriminant `1`. -/
 theorem halfDiscr_sq :
     halfDiscr (QuadraticMap.sq : QuadraticForm R R) (Basis.singleton Unit R) = 1 := by
-  rw [halfDiscr_eq_halfDet _ (B := LinearMap.mul R R) (by ext; simp), halfDet_unique]
-  simp [LinearMap.BilinForm.toMatrix_apply]
+  simpa using halfDiscr_smul_sq (1 : R)
 
 /-- The form `z² + xy` on `R³` has half-discriminant `-1`. -/
 theorem halfDiscr_proj_add_proj :

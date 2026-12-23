@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.EtaleNormalForm
-public import TauCeti.RepresentationTheory.Spin.Polarization.Split.Odd
-import Mathlib.RingTheory.AdjoinRoot
+public import TauCeti.LinearAlgebra.QuadraticForm.FlatLocallySplit
 import Mathlib.RingTheory.Etale.Pi
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.LinearAlgebra.BilinearForm.LocalRing
 import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
+import TauCeti.LinearAlgebra.QuadraticForm.Prod
+import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.RepresentationTheory.Spin.Polarization.Split.Nondegenerate
+import TauCeti.RingTheory.AdjoinRoot.FaithfullyFlat
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -36,7 +38,8 @@ The proof has three steps.
   `v₁, …, v_{2n}` whose polar values have nonzero determinant, and a vector `w` orthogonal to them
   with `q(w) ≠ 0`. If `2 ≠ 0`, take for `w` any vector with `q(w) ≠ 0` and for `v` a basis of its
   orthogonal complement. In characteristic two, take for `w` a nonzero vector in the kernel of the
-  polar form, which is alternating of odd rank, and for `v` a basis of a complement of its line.
+  polar form, which is alternating on a space of odd dimension, and for `v` a basis of a complement
+  of its line.
 * A frame over `R ⧸ m`, for `m` maximal, lifts to vectors over `R` for which the orthogonality
   relations hold exactly. They form a frame over a principal localization `R[1/s]` with `s ∉ m`.
   Finitely many of these cover the spectrum, and their product is a faithfully flat étale algebra.
@@ -49,8 +52,12 @@ The proof has three steps.
   nondegenerate form of rank `2n + 1` is étale locally `q_{2n} ⊥ a z²` with `a` a unit.
 * `QuadraticForm.IsDiscrNondegenerate.exists_faithfullyFlat_equivalent_splitForm`: a nondegenerate
   form of any rank is split over a faithfully flat algebra of finite presentation.
-* `QuadraticForm.isDiscrNondegenerate_iff_exists_faithfullyFlat_equivalent_splitForm`: the forms
-  which are split over a faithfully flat algebra are the nondegenerate ones.
+* `QuadraticForm.isFlatLocallySplit_iff_isDiscrNondegenerate`: a form of any rank is split over
+  some faithfully flat algebra exactly when it is nondegenerate. So the Dickson invariant
+  `TauCeti.QuadraticOrthogonal.dicksonMap` and the group scheme
+  `TauCeti.QuadraticOrthogonal.dicksonKernelGroupScheme` of `SO(q)` are defined for every
+  nondegenerate form of rank `2n ≥ 2`.
+* `QuadraticForm.isFlatLocallySplit_iff_isUnit_discrim`: the case of binary forms.
 
 ## References
 
@@ -60,7 +67,7 @@ The proof has three steps.
 public section
 
 open Matrix Module QuadraticMap TauCeti
-open TauCeti.QuadraticForm (splitForm)
+open TauCeti.QuadraticForm (splitForm splitFormTwoMulAddOneIsometryEquiv)
 
 namespace QuadraticForm
 
@@ -84,13 +91,9 @@ private theorem exists_isOrthogonalFrame_of_two_eq_zero (h2 : (2 : k) = 0)
     (hq : q.IsDiscrNondegenerate) (hn : finrank k M = 2 * n + 1) :
     ∃ (v : Fin (2 * n) → M) (w : M), IsOrthogonalFrame q v w := by
   have := hq.finite
-  have : CharP k 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
   let b : Basis (Fin (2 * n + 1)) k M := finBasisOfFinrankEq k M hn
   have hdet : (LinearMap.BilinForm.toMatrix b q.polarBilin).det = 0 := by
-    refine det_eq_zero_of_isSymm_of_diag_eq_zero (by simp) ?_ fun i ↦ ?_
-    · ext i j
-      simp [LinearMap.BilinForm.toMatrix_apply, polar_comm q (b j)]
-    · simp [LinearMap.BilinForm.toMatrix_apply, polar_self, h2]
+    rw [← polarDiscr_def, ← two_mul_halfDiscr (by simp), h2, zero_mul]
   obtain ⟨w, hw, hw0⟩ : ∃ w ∈ LinearMap.ker q.polarBilin, w ≠ 0 := by
     refine Submodule.exists_mem_ne_zero_of_ne_bot fun hker ↦ ?_
     exact (LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b).mp
@@ -104,25 +107,26 @@ private theorem exists_isOrthogonalFrame_of_two_eq_zero (h2 : (2 : k) = 0)
     rw [finrank_span_singleton hw0, hn] at h
     omega
   let t : Basis (Fin (2 * n)) k W := finBasisOfFinrankEq k W hrank
-  let e : (W × k) ≃ₗ[k] M :=
-    ((LinearEquiv.refl k W).prodCongr (LinearEquiv.toSpanNonzeroSingleton k M w hw0)).trans
-      (Submodule.prodEquivOfIsCompl W (k ∙ w) hW.symm)
-  have he (x : W × k) : e x = x.1 + x.2 • w := by
-    simp [e]
+  have horth : ∀ x ∈ W, ∀ y ∈ k ∙ w, polar q x y = 0 := fun x _ y hy ↦ by
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hy
+    rw [polar_smul_right, hpol, smul_zero]
+  let line : (q w • (QuadraticMap.sq : QuadraticForm k k)).IsometryEquiv (q.restrict (k ∙ w)) :=
+    { toLinearEquiv := LinearEquiv.toSpanNonzeroSingleton k M w hw0
+      map_app' := fun c ↦ by
+        rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, restrict_apply,
+          LinearEquiv.toSpanNonzeroSingleton_apply, QuadraticMap.map_smul]
+        simp [mul_comm] }
   have hequiv : ((q.restrict W).prod (q w • QuadraticMap.sq)).Equivalent q :=
-    ⟨{ e with
-      map_app' := fun x ↦ by
-        change q (e x) = _
-        rw [he, QuadraticMap.map_add q, polar_smul_right, hpol, QuadraticMap.map_smul]
-        simp [mul_comm] }⟩
-  obtain ⟨hW, hw⟩ := (isDiscrNondegenerate_prod_smul_sq_iff (by simp) t).mp
+    ⟨((IsometryEquiv.refl _).prod line).trans
+      (IsometryEquiv.prodRestrictOfIsCompl q hW.symm horth)⟩
+  obtain ⟨hW, hw⟩ := (isDiscrNondegenerate_prod_iff (by simp) t (Basis.singleton Unit k)).mp
     (hq.of_equivalent hequiv.symm)
-  rw [isDiscrNondegenerate_iff_of_even t (by simp), polarDiscr_def] at hW
-  refine ⟨fun i ↦ t i, w, fun i ↦ hpol _, ?_, hw⟩
+  rw [isDiscrNondegenerate_iff_of_even t (by simp), polarDiscr_def, polarBilin_restrict] at hW
+  refine ⟨fun i ↦ t i, w, fun i ↦ hpol _, ?_, isDiscrNondegenerate_smul_sq_iff.mp hw⟩
   convert hW using 2
   ext i j
-  rw [of_apply, LinearMap.BilinForm.toMatrix_apply, polarBilin_apply_apply]
-  rfl
+  rw [of_apply, LinearMap.BilinForm.toMatrix_apply, LinearMap.domRestrict₁₂_apply,
+    polarBilin_apply_apply]
 
 /-- A nondegenerate form of odd rank over a field has an orthogonal frame. -/
 private theorem exists_isOrthogonalFrame_of_field (hq : q.IsDiscrNondegenerate)
@@ -139,14 +143,14 @@ private theorem exists_isOrthogonalFrame_of_field (hq : q.IsDiscrNondegenerate)
     rw [show Set.range q = {0} from Set.eq_singleton_iff_unique_mem.mpr
       ⟨⟨0, map_zero q⟩, by rintro _ ⟨x, rfl⟩; exact h x⟩, Ideal.span_singleton_zero] at h1
     exact bot_ne_top h1
-  have hsymm : LinearMap.BilinForm.IsSymm q.polarBilin := ⟨fun x y ↦ polar_comm q x y⟩
   have hdet : IsUnit (LinearMap.BilinForm.toMatrix b q.polarBilin).det := by
     rw [← polarDiscr_def, ← two_mul_halfDiscr (by simp)]
     exact (isUnit_iff_ne_zero.mpr h2).mul ((isDiscrNondegenerate_iff_of_odd b (by simp)).mp hq)
   have hww : IsUnit (q.polarBilin w w) := by
     rw [polarBilin_apply_apply, polar_self]
     exact isUnit_iff_ne_zero.mpr (by simpa using ⟨h2, hw⟩)
-  obtain ⟨t, ht⟩ := hsymm.exists_basis_orthogonal_span_singleton_isUnit_det b hdet hww
+  obtain ⟨t, ht⟩ :=
+    (isSymm_polarBilin q).exists_basis_orthogonal_span_singleton_isUnit_det b hdet hww
   refine ⟨fun i ↦ t i, w, fun i ↦ ?_, ?_, isUnit_iff_ne_zero.mpr hw⟩
   · rw [polar_comm]
     exact (t i).property w (Submodule.mem_span_singleton_self w)
@@ -158,6 +162,19 @@ end Field
 
 variable {R : Type u} [CommRing R] {n : ℕ} {q : QuadraticForm R (Fin (2 * n + 1) → R)}
 
+/-- If a ring map `φ` carries the polar form of `Q` to that of `Q'`, it carries Gram determinants of
+the first to Gram determinants of the second. -/
+private theorem det_polar_comp {A B F ι κ : Type*} [CommRing A] [CommRing B] [FunLike F A B]
+    [RingHomClass F A B] [Fintype κ] [DecidableEq κ] {Q : QuadraticForm A (ι → A)}
+    {Q' : QuadraticForm B (ι → B)} (φ : F)
+    (h : ∀ x y, polar Q' (φ ∘ x) (φ ∘ y) = φ (polar Q x y)) (v : κ → ι → A) :
+    (of fun i j ↦ polar Q' (φ ∘ v i) (φ ∘ v j)).det = φ (of fun i j ↦ polar Q (v i) (v j)).det := by
+  rw [← RingHom.coe_coe φ, RingHom.map_det]
+  congr 1
+  ext i j
+  rw [of_apply, RingHom.coe_coe, h, RingHom.mapMatrix_apply, Matrix.map_apply, of_apply,
+    RingHom.coe_coe]
+
 /-- The image of an orthogonal frame under a map of `R`-algebras is an orthogonal frame. -/
 private theorem IsOrthogonalFrame.map {A B : Type*} [CommRing A] [Algebra R A] [CommRing B]
     [Algebra R B] {v : Fin (2 * n) → Fin (2 * n + 1) → A} {w : Fin (2 * n + 1) → A}
@@ -165,11 +182,8 @@ private theorem IsOrthogonalFrame.map {A B : Type*} [CommRing A] [Algebra R A] [
     IsOrthogonalFrame (baseChangeForm q B) (fun i ↦ φ ∘ v i) (φ ∘ w) where
   polar_eq_zero i := by rw [polar_baseChangeForm_algHom_comp, h.polar_eq_zero, map_zero]
   isUnit_det := by
-    have := h.isUnit_det.map φ
-    rw [AlgHom.map_det] at this
-    convert this using 2
-    ext i j
-    simp only [of_apply, polar_baseChangeForm_algHom_comp, AlgHom.mapMatrix_apply, Matrix.map_apply]
+    rw [det_polar_comp φ (polar_baseChangeForm_algHom_comp q φ)]
+    exact h.isUnit_det.map φ
   isUnit_apply := by
     rw [baseChangeForm_algHom_comp]
     exact h.isUnit_apply.map φ
@@ -186,10 +200,7 @@ private theorem IsOrthogonalFrame.pi {κ : Type*} {A : κ → Type*} [∀ s, Com
     rwa [polar_baseChangeForm_algHom_comp] at this
   isUnit_det := Pi.isUnit_iff.mpr fun s ↦ by
     have := (h s).isUnit_det
-    refine (congrArg IsUnit ((Pi.evalAlgHom R A s).map_det _)).mpr ?_
-    convert this using 2
-    ext i j
-    simp only [of_apply, polar_baseChangeForm_algHom_comp, AlgHom.mapMatrix_apply, Matrix.map_apply]
+    rwa [det_polar_comp _ (polar_baseChangeForm_algHom_comp q (Pi.evalAlgHom R A s))] at this
   isUnit_apply := Pi.isUnit_iff.mpr fun s ↦ by
     have := (h s).isUnit_apply
     rwa [baseChangeForm_algHom_comp] at this
@@ -200,12 +211,10 @@ private theorem isOrthogonalFrame_algebraMap_comp {v : Fin (2 * n) → Fin (2 * 
     {w : Fin (2 * n + 1) → R} (h : ∀ i, polar q (v i) w = 0) (A : Type*) [CommRing A] [Algebra R A]
     (hA : IsUnit (algebraMap R A ((of fun i j ↦ polar q (v i) (v j)).det * q w))) :
     IsOrthogonalFrame (baseChangeForm q A) (fun i ↦ algebraMap R A ∘ v i) (algebraMap R A ∘ w) := by
-  rw [map_mul, IsUnit.mul_iff, RingHom.map_det] at hA
+  rw [map_mul, IsUnit.mul_iff] at hA
   refine ⟨fun i ↦ by rw [polar_baseChangeForm_algebraMap_comp, h, map_zero], ?_, ?_⟩
-  · convert hA.1 using 2
-    ext i j
-    simp only [of_apply, polar_baseChangeForm_algebraMap_comp, RingHom.mapMatrix_apply,
-      Matrix.map_apply]
+  · rw [det_polar_comp _ (polar_baseChangeForm_algebraMap_comp q A)]
+    exact hA.1
   · rw [baseChangeForm_algebraMap_comp]
     exact hA.2
 
@@ -219,8 +228,11 @@ private theorem exists_vectors_notMem (hq : q.IsDiscrNondegenerate) (m : Ideal R
   let _ : Field (R ⧸ m) := Ideal.Quotient.field m
   obtain ⟨v₀, w₀, h⟩ := exists_isOrthogonalFrame_of_field (n := n)
     (hq.baseChangeForm (R ⧸ m)) (by simp)
-  choose v hv using fun i j ↦ Ideal.Quotient.mk_surjective (v₀ i j)
-  choose w hw using fun j ↦ Ideal.Quotient.mk_surjective (w₀ j)
+  have hsurj : Function.Surjective (algebraMap R (R ⧸ m)) := by
+    rw [Ideal.Quotient.algebraMap_eq]
+    exact Ideal.Quotient.mk_surjective
+  choose v hv using fun i j ↦ hsurj (v₀ i j)
+  choose w hw using fun j ↦ hsurj (w₀ j)
   have hv' (i) : algebraMap R (R ⧸ m) ∘ v i = v₀ i := funext (hv i)
   have hw' : algebraMap R (R ⧸ m) ∘ w = w₀ := funext hw
   let G : Matrix (Fin (2 * n)) (Fin (2 * n)) R := of fun i j ↦ polar q (v i) (v j)
@@ -228,32 +240,32 @@ private theorem exists_vectors_notMem (hq : q.IsDiscrNondegenerate) (m : Ideal R
   let w' : Fin (2 * n + 1) → R := G.det • w - ∑ j, (G.adjugate *ᵥ c) j • v j
   have hG : algebraMap R (R ⧸ m) G.det = (of fun i j ↦ polar (baseChangeForm q (R ⧸ m)) (v₀ i)
       (v₀ j)).det := by
-    rw [RingHom.map_det]
-    congr 1
-    ext i j
-    simp only [G, RingHom.mapMatrix_apply, Matrix.map_apply, of_apply, ← hv',
-      polar_baseChangeForm_algebraMap_comp]
+    simp only [← hv']
+    exact (det_polar_comp _ (polar_baseChangeForm_algebraMap_comp q _) v).symm
   have hc (i) : algebraMap R (R ⧸ m) (c i) = 0 := by
     rw [← polar_baseChangeForm_algebraMap_comp, hv', hw', h.polar_eq_zero]
   have hw'₀ : algebraMap R (R ⧸ m) ∘ w' = algebraMap R (R ⧸ m) G.det • w₀ := by
     rw [← hw']
-    have hc' (i) : Ideal.Quotient.mk m (c i) = 0 := hc i
+    have hc' (i) : Ideal.Quotient.mk m (c i) = 0 := by
+      rw [← Ideal.Quotient.algebraMap_eq, hc]
     ext j
     simp [w', mulVec, dotProduct, hc']
   refine ⟨v, w', fun i ↦ ?_, fun hmem ↦ ?_⟩
   · have hsum : polar q (v i) (∑ j, (G.adjugate *ᵥ c) j • v j) = G.det * c i := by
       rw [← polarBilin_apply_apply, map_sum]
-      simp only [map_smul, polarBilin_apply_apply, smul_eq_mul]
-      have := congrFun (mulVec_mulVec c G G.adjugate) i
-      rw [mul_adjugate, smul_mulVec, one_mulVec] at this
-      exact (Finset.sum_congr rfl fun x _ ↦ mul_comm _ _).trans this
+      have hcramer := congrFun (mulVec_cramer G c) i
+      rw [cramer_eq_adjugate_mulVec, Pi.smul_apply, smul_eq_mul, mulVec, dotProduct] at hcramer
+      rw [← hcramer]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [map_smul, polarBilin_apply_apply, smul_eq_mul, mul_comm]
+      simp only [G, of_apply]
     rw [polar_sub_right, hsum, polar_smul_right, smul_eq_mul, sub_self]
   · rw [← Ideal.Quotient.eq_zero_iff_mem, ← Ideal.Quotient.algebraMap_eq, map_mul,
       ← baseChangeForm_algebraMap_comp, hw'₀, QuadraticMap.map_smul, hG] at hmem
     exact (h.isUnit_det.mul ((h.isUnit_det.mul h.isUnit_det).mul h.isUnit_apply)).ne_zero hmem
 
-/-- A nondegenerate form of odd rank has an orthogonal frame over a finite product of principal
-localizations covering the spectrum. -/
+/-- A nondegenerate form of odd rank has an orthogonal frame over a faithfully flat étale
+algebra. -/
 private theorem exists_faithfullyFlat_etale_isOrthogonalFrame (hq : q.IsDiscrNondegenerate) :
     ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S) (_ : Module.FaithfullyFlat R S)
       (_ : Algebra.Etale R S) (v : Fin (2 * n) → Fin (2 * n + 1) → S) (w : Fin (2 * n + 1) → S),
@@ -289,10 +301,13 @@ private theorem equivalent_prod_smul_sq_of_comp_eq {T : Type*} [CommRing T]
     refine bijective_of_isUnit_normalizedDiscr_comp Q
       (b.reindex (Fintype.equivFinOfCardEq (by simp))) (Pi.basisFun T _) f ?_
     rw [hf, ← isDiscrNondegenerate_iff,
-      isDiscrNondegenerate_prod_smul_sq_iff (by simp) (Pi.basisFun T _)]
-    exact ⟨isDiscrNondegenerate_splitForm_two_mul T n, ha⟩
+      isDiscrNondegenerate_prod_iff (by simp) (Pi.basisFun T _) (Basis.singleton Unit T)]
+    exact ⟨isDiscrNondegenerate_splitForm T (2 * n), isDiscrNondegenerate_smul_sq_iff.mpr ha⟩
   exact ⟨QuadraticMap.IsometryEquiv.symm
-    { LinearEquiv.ofBijective f hbij with map_app' := fun x ↦ DFunLike.congr_fun hf x }⟩
+    { toLinearEquiv := LinearEquiv.ofBijective f hbij
+      map_app' := fun x ↦ by
+        rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply,
+          ← hf, QuadraticMap.comp_apply] }⟩
 
 /-- **A form with an orthogonal frame is étale locally `q_{2n} ⊥ a x²`**, for `a = Q(w)`. The form
 is nondegenerate of even rank on the span of the vectors `v i`, so it is split there after an étale
@@ -306,8 +321,8 @@ private theorem IsOrthogonalFrame.exists_faithfullyFlat_etale {S : Type u} [Comm
   let V : Matrix (Fin (2 * n + 1)) (Fin (2 * n)) S := (of v)ᵀ
   let q₀ : QuadraticForm S (Fin (2 * n) → S) := Q.comp V.mulVecLin
   have hV (i) : V *ᵥ Pi.single i 1 = v i := by
-    rw [mulVec_single_one]
-    rfl
+    ext j
+    simp [V]
   have hq₀ : q₀.IsDiscrNondegenerate := by
     rw [isDiscrNondegenerate_iff_of_even (Pi.basisFun S _) (by simp), polarDiscr_def]
     convert h.isUnit_det using 2
@@ -320,52 +335,29 @@ private theorem IsOrthogonalFrame.exists_faithfullyFlat_etale {S : Type u} [Comm
   set a := algebraMap S T (Q w)
   let V' : Matrix (Fin (2 * n + 1)) (Fin (2 * n)) T := V.map (algebraMap S T)
   have hV' (x) : Q.baseChangeForm T (V' *ᵥ x) = q₀.baseChangeForm T x :=
-    baseChangeForm_map_mulVec (fun _ ↦ rfl) T x
+    baseChangeForm_map_mulVec (fun x ↦ by rw [QuadraticMap.comp_apply, mulVecLin_apply]) T x
+  have hcol (j) : V'ᵀ j = algebraMap S T ∘ v j := by
+    ext i
+    simp [V', V]
   have horth (x) : polar (Q.baseChangeForm T) (V' *ᵥ x) (algebraMap S T ∘ w) = 0 := by
     rw [mulVec_eq_sum, ← polarBilin_apply_apply, map_sum, LinearMap.sum_apply]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    rw [op_smul_eq_smul, map_smul, LinearMap.smul_apply, polarBilin_apply_apply]
-    refine (congrArg (x j • ·) ((polar_baseChangeForm_algebraMap_comp Q T (v j) w).trans ?_)).trans
-      (smul_zero _)
-    rw [h.polar_eq_zero, map_zero]
+    rw [op_smul_eq_smul, map_smul, LinearMap.smul_apply, polarBilin_apply_apply, hcol,
+      polar_baseChangeForm_algebraMap_comp, h.polar_eq_zero, map_zero, smul_zero]
   let f : ((Fin (2 * n) → T) × T) →ₗ[T] (Fin (2 * n + 1) → T) :=
     (V'.mulVecLin ∘ₗ (e.symm.toLinearEquiv : (Fin (2 * n) → T) →ₗ[T] _)).coprod
       (LinearMap.toSpanSingleton T _ (algebraMap S T ∘ w))
   have hf : (Q.baseChangeForm T).comp f =
       (splitForm T (2 * n)).prod (a • (QuadraticMap.sq : QuadraticForm T T)) := by
     ext ⟨x, c⟩
-    have hfx : f (x, c) = V' *ᵥ e.symm x + c • (algebraMap S T ∘ w) := rfl
+    have hfx : f (x, c) = V' *ᵥ e.symm x + c • (algebraMap S T ∘ w) := by
+      simp only [f, LinearMap.coprod_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        IsometryEquiv.coe_toLinearEquiv, mulVecLin_apply, LinearMap.toSpanSingleton_apply]
     rw [QuadraticMap.comp_apply, hfx, QuadraticMap.map_add (Q.baseChangeForm T),
       polar_smul_right, horth, smul_zero, add_zero, hV', e.symm.map_app,
       QuadraticMap.map_smul, baseChangeForm_algebraMap_comp]
     simp [a, Algebra.smul_def, mul_comm]
   exact equivalent_prod_smul_sq_of_comp_eq (h.isUnit_apply.map _) hf
-
-/-- Over a free algebra of rank two, a unit has a square root. -/
-private theorem exists_faithfullyFlat_finitePresentation_sq_eq {S : Type u} [CommRing S] {a : S}
-    (ha : IsUnit a) :
-    ∃ (T : Type u) (_ : CommRing T) (_ : Algebra S T) (_ : Module.FaithfullyFlat S T)
-      (_ : Algebra.FinitePresentation S T) (s : T), IsUnit s ∧ s ^ 2 = algebraMap S T a := by
-  obtain _ | _ := subsingleton_or_nontrivial S
-  · exact ⟨S, inferInstance, inferInstance, inferInstance, inferInstance, 1, isUnit_one,
-      Subsingleton.elim _ _⟩
-  set f : Polynomial S := .X ^ 2 - .C a with hf
-  have hmonic : f.Monic := Polynomial.monic_X_pow_sub_C _ two_ne_zero
-  have := hmonic.free_adjoinRoot
-  have : Nontrivial (AdjoinRoot f) := (AdjoinRoot.nontrivial_iff_of_monic hmonic).mpr
-    (Polynomial.natDegree_pos_iff_degree_pos.mp (by
-      rw [hf, Polynomial.natDegree_X_pow_sub_C]
-      exact two_pos))
-  have : Algebra.FinitePresentation S (AdjoinRoot f) :=
-    .quotient (Submodule.fg_span_singleton f)
-  have hroot : AdjoinRoot.root f ^ 2 = algebraMap S (AdjoinRoot f) a := by
-    have h := AdjoinRoot.eval₂_root f
-    simp only [hf, Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C] at h
-    exact sub_eq_zero.mp h
-  refine ⟨AdjoinRoot f, inferInstance, inferInstance, inferInstance, inferInstance,
-    AdjoinRoot.root f, ?_, hroot⟩
-  rw [← isUnit_pow_iff two_ne_zero, hroot]
-  exact ha.map _
 
 /-- **Nondegenerate quadratic forms of odd rank are étale locally `q_{2n} ⊥ a x²`.** If `q` is a
 nondegenerate quadratic form on `R^{2n+1}`, that is, its half-discriminant is a unit, there are a
@@ -396,7 +388,7 @@ private theorem IsDiscrNondegenerate.exists_faithfullyFlat_equivalent_splitForm_
   obtain ⟨S₀, _, _, _, _, v₀, w₀, h₀⟩ := exists_faithfullyFlat_etale_isOrthogonalFrame hq
   -- rescale `w` by a square root of its value
   obtain ⟨S, _, _, _, _, s, hs, hsq⟩ :=
-    exists_faithfullyFlat_finitePresentation_sq_eq h₀.isUnit_apply
+    exists_faithfullyFlat_finitePresentation_isUnit_pow_eq h₀.isUnit_apply two_ne_zero
   let _ : Algebra R S := ((algebraMap S₀ S).comp (algebraMap R S₀)).toAlgebra
   have : IsScalarTower R S₀ S := .of_algebraMap_eq fun _ ↦ rfl
   have h₁ := h₀.map (IsScalarTower.toAlgHom R S₀ S)
@@ -416,13 +408,8 @@ private theorem IsDiscrNondegenerate.exists_faithfullyFlat_equivalent_splitForm_
   have : Module.FaithfullyFlat R S := .trans R S₀ S
   have : Algebra.FinitePresentation R S := .trans R S₀ S
   rw [baseChangeForm_baseChangeForm, hw, map_one, one_smul] at hT
-  refine ⟨T, inferInstance, inferInstance, .trans R S T, .trans R S T, hT.trans ?_⟩
-  let e : ((splitForm T (2 * n)).prod QuadraticMap.sq).IsometryEquiv (splitOddForm T n) :=
-    { (splitFormIsometryEquiv T n).toLinearEquiv.prodCongr (.refl T T) with
-      map_app' := fun x ↦ (splitOddForm_apply T n _).trans <| by
-        rw [QuadraticMap.prod_apply, ← (splitFormIsometryEquiv T n).map_app, splitEvenForm_apply]
-        rfl }
-  exact ⟨e.trans (splitFormOddIsometryEquiv T n).symm⟩
+  refine ⟨T, inferInstance, inferInstance, .trans R S T, .trans R S T,
+    hT.trans ⟨(splitFormTwoMulAddOneIsometryEquiv T n).symm⟩⟩
 
 /-- **Nondegenerate quadratic forms are split fppf-locally**, in every rank `l`. If `q` is a
 nondegenerate quadratic form on `Rˡ`, there is a faithfully flat `R`-algebra `T` of finite
@@ -438,15 +425,31 @@ theorem IsDiscrNondegenerate.exists_faithfullyFlat_equivalent_splitForm {l : ℕ
     exact ⟨T, inferInstance, inferInstance, inferInstance, inferInstance, h⟩
   · exact hq.exists_faithfullyFlat_equivalent_splitForm_odd
 
-/-- **The quadratic forms on `Rˡ` which are split over a faithfully flat algebra are the
-nondegenerate ones**, in every rank `l`. The algebra can then be taken of finite presentation. -/
-theorem isDiscrNondegenerate_iff_exists_faithfullyFlat_equivalent_splitForm {l : ℕ}
-    {q : QuadraticForm R (Fin l → R)} :
-    q.IsDiscrNondegenerate ↔ ∃ (T : Type u) (_ : CommRing T) (_ : Algebra R T),
-      Module.FaithfullyFlat R T ∧ (q.baseChangeForm T).Equivalent (splitForm T l) := by
-  refine ⟨fun hq ↦ ?_, fun ⟨T, _, _, _, h⟩ ↦ ?_⟩
-  · obtain ⟨T, _, _, _, _, h⟩ := hq.exists_faithfullyFlat_equivalent_splitForm
-    exact ⟨T, inferInstance, inferInstance, inferInstance, h⟩
-  · exact .of_baseChangeForm T ((isDiscrNondegenerate_splitForm T l).of_equivalent h.symm)
+/-- **A nondegenerate quadratic form is flat-locally split**, in every rank. By
+`QuadraticForm.IsDiscrNondegenerate.exists_faithfullyFlat_equivalent_splitForm`, the faithfully flat
+algebra which splits it can be taken of finite presentation, and étale in even rank. -/
+theorem IsDiscrNondegenerate.isFlatLocallySplit {l : ℕ} {q : QuadraticForm R (Fin l → R)}
+    (hq : q.IsDiscrNondegenerate) : IsFlatLocallySplit q := by
+  obtain ⟨T, _, _, _, _, h⟩ := hq.exists_faithfullyFlat_equivalent_splitForm
+  obtain ⟨P, hP⟩ := exists_isSplitting_iff_equivalent.mpr h
+  exact hP.isFlatLocallySplit
+
+/-- **The flat-locally split forms on `Rˡ` are the nondegenerate ones**, in every rank `l`. -/
+theorem isFlatLocallySplit_iff_isDiscrNondegenerate {l : ℕ} {q : QuadraticForm R (Fin l → R)} :
+    IsFlatLocallySplit q ↔ q.IsDiscrNondegenerate := by
+  refine ⟨fun h ↦ ?_, fun hq ↦ hq.isFlatLocallySplit⟩
+  obtain ⟨T, _, _, P, _, hP⟩ := isFlatLocallySplit_iff.mp h
+  exact .of_baseChangeForm T <| (isDiscrNondegenerate_splitForm T l).of_equivalent
+    (exists_isSplitting_iff_equivalent.mp ⟨P, hP⟩).symm
+
+/-- **A binary form is flat-locally split exactly when its discriminant is a unit**: the form
+`a x² + b x y + c y²` splits over a faithfully flat algebra if and only if `b² - 4 a c` is a unit.
+No coefficient need be a unit. -/
+theorem isFlatLocallySplit_iff_isUnit_discrim {q : QuadraticForm R (Fin 2 → R)} :
+    IsFlatLocallySplit q ↔ IsUnit (discrim (q (Pi.single 0 1))
+      (polar q (Pi.single 0 1) (Pi.single 1 1)) (q (Pi.single 1 1))) := by
+  rw [isFlatLocallySplit_iff_isDiscrNondegenerate,
+    isDiscrNondegenerate_iff_of_even (Pi.basisFun R (Fin 2)) (by simp), polarDiscr_fin_two,
+    IsUnit.neg_iff, Pi.basisFun_apply, Pi.basisFun_apply]
 
 end QuadraticForm
