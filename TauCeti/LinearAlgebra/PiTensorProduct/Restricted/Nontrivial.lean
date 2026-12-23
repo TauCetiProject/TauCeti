@@ -16,7 +16,11 @@ Over a field a pure tensor is nonzero exactly when all entries are nonzero.
 The reference vectors need only be nonzero almost everywhere. The statement
 about varying one component also allows zero references at exceptional places.
 
-See AutomorphicFormsOnReductiveGroups §3.4.
+## References
+
+* D. Flath, *Decomposition of representations into tensor products*,
+  Proc. Sympos. Pure Math. 33, Part 1 (1979), §2, pp. 180–181,
+  for restricted tensor products in the factorization of admissible representations.
 -/
 
 public section
