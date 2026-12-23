@@ -18,7 +18,9 @@ public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 A coefficient in degree `k` of component `i` has weight `k + w i`. The filtration by
 lower bounds on these weights is complete along every positive arithmetic progression.
 On each lattice `1 - T` is bijective when `T` raises weights by a uniform positive amount.
-For a negative shift, use the inverse to compute the precise target lattice.
+If an invertible operator shifts cutoffs by a fixed nonzero `d`, its difference from the
+identity maps cutoff `c` bijectively to cutoff `c + min 0 d`. For a finite index type
+this difference is also bijective on the whole space.
 
 The coefficients form an additive commutative monoid with semiring action.
 Subtraction and convergence of successive differences use an additive group. The index type
@@ -122,14 +124,6 @@ end Monoid
 
 variable {S} {c : Γ} {w : ι → Γ} [AddCommGroup V] [Module S V]
 
-/-- Weighted lattices are closed under subtraction even for a semiring of scalars. -/
-theorem sub_mem_weightedLattice {x y : ι → HahnSeries ℤ V}
-    (hx : x ∈ weightedLattice S w c) (hy : y ∈ weightedLattice S w c) :
-    x - y ∈ weightedLattice S w c := by
-  simp only [mem_weightedLattice_iff] at hx hy ⊢
-  intro i k hk
-  rw [Pi.sub_apply, coeff_sub, hx i k hk, hy i k hk, sub_zero]
-
 variable [Archimedean Γ]
 
 /-- Any positive arithmetic progression of cutoffs gives a complete filtration. -/
@@ -169,8 +163,8 @@ variable (T : Module.End S (ι → HahnSeries ℤ V))
     (hT : ∀ a : Γ, ∀ x ∈ weightedLattice S w a, T x ∈ weightedLattice S w (a + d))
 
 include hT in
-/-- Subtracting a strictly weight-raising operator from the identity is bijective on
-every weighted lattice, with no finiteness assumption on the index type. -/
+/-- If `T` raises every cutoff by at least the same `d > 0`, then `1 - T` is bijective on
+each weighted lattice, even for an infinite index type. -/
 theorem _root_.Module.End.bijOn_one_sub_weightedLattice_of_pos (hd : 0 < d) (c : Γ) :
     Set.BijOn (fun x ↦ x - T x) (weightedLattice S (V := V) w c : Set (ι → HahnSeries ℤ V))
       (weightedLattice S (V := V) w c) := by
@@ -182,9 +176,7 @@ theorem _root_.Module.End.bijOn_one_sub_weightedLattice_of_pos (hd : 0 < d) (c :
     rintro _ ⟨x, hx, rfl⟩
     simp only [he, L, Nat.cast_succ, add_mul, one_mul, ← add_assoc]
     have hh := hT (c + n * d) x
-    change x ∈ (weightedLattice S (V := V) w (c + n * d) : Set (ι → HahnSeries ℤ V)) →
-      T x ∈ (weightedLattice S (V := V) w (c + n * d + d) : Set (ι → HahnSeries ℤ V)) at hh
-    simp only [coe_weightedLattice_eq S _ _ ℤ] at hh
+    simp only [← SetLike.mem_coe, coe_weightedLattice_eq S _ _ ℤ] at hh
     exact hh hx
   have hzero : (L 0 : Set (ι → HahnSeries ℤ V)) =
       (weightedLattice S (V := V) w c : Set (ι → HahnSeries ℤ V)) := by
@@ -257,7 +249,8 @@ theorem bijOn_monomialRescaleEquiv (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : 
       (weightedLattice R (V := R) w (c + d)) := by
   apply bijOn_weightedLattice_of_coeff (monomialRescaleEquiv σ e a q).toEquiv σ e hw
   intro x i k
-  rw [LinearEquiv.coe_toEquiv, monomialRescaleEquiv_apply, coeff_single_mul, add_sub_cancel_right,
+  rw [LinearEquiv.coe_toEquiv, monomialRescaleEquiv_apply_apply, coeff_single_mul,
+    add_sub_cancel_right,
     coeff_rescale, (a i).isUnit.mul_right_eq_zero, (q i ^ k).isUnit.mul_right_eq_zero]
 
 

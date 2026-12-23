@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Data.Rat.Defs
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.Order
 import TauCeti.Data.ZMod.ValMinAbs
@@ -15,7 +18,7 @@ import TauCeti.Data.ZMod.ValMinAbs
 /-!
 # Integers read in `ZMod p`
 
-Five facts about the cast of integers into `ZMod p`. The least nonnegative residue of an integer
+Facts about the cast of integers into `ZMod p`. The least nonnegative residue of an integer
 modulo `p` reduces to that integer in `ZMod p` (`ZMod.natCast_toNat_emod`). Bézout's identity
 `c q + d p = 1`, read in `ZMod p`, says that `c` is an inverse of `q`
 (`ZMod.intCast_mul_intCast_eq_one`). Weighting each
@@ -26,11 +29,26 @@ integer of absolute value less than `p` stays nonzero in `ZMod p`
 all stay nonzero in `ZMod p` for every large enough `p` (`ZMod.exists_forall_intCast_ne_zero`).
 A prime `p` at which a nonzero integer vanishes in `ZMod p` is one of its prime factors
 (`ZMod.mem_primeFactors_natAbs_of_intCast_eq_zero`).
+`ZMod.ediv_add_val_div` recovers the translated fractional position from the integer
+quotient and the least nonnegative residue.
 -/
 
 public section
 
 namespace ZMod
+
+/-- The whole and fractional parts of a translated cyclic index recover its signed weight. -/
+theorem ediv_add_val_div {m : ℕ} [NeZero m] (a : ℤ) (i : ZMod m) :
+    (((a + i.val) / m : ℤ) : ℚ) + ((i + a).val : ℚ) / m = (i.val : ℚ) / m + (a : ℚ) / m := by
+  have he : ((i + a).val : ℤ) + m * ((a + i.val) / (m : ℤ)) = a + i.val := by
+    have h := ZMod.val_intCast (n := m) (a + i.val)
+    rw [Int.cast_add, Int.cast_natCast, ZMod.natCast_zmod_val, add_comm (a : ZMod m)] at h
+    rw [h, Int.emod_add_mul_ediv]
+  have hq := congrArg (Int.cast : ℤ → ℚ) he
+  push_cast at hq
+  have hm : (m : ℚ) ≠ 0 := by exact_mod_cast NeZero.ne m
+  field_simp
+  linarith
 
 variable {p : ℕ}
 

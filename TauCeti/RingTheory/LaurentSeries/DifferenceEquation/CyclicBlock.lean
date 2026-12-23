@@ -10,7 +10,9 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.FieldSimp
 import TauCeti.LinearAlgebra.Monomial
-public import TauCeti.LinearAlgebra.Matrix.Curry
+import TauCeti.Data.ZMod.IntCast
+public import Mathlib.Data.Matrix.Basic
+public import Mathlib.Algebra.Module.Equiv.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
 import Mathlib.Tactic.Linarith
 
@@ -18,10 +20,10 @@ import Mathlib.Tactic.Linarith
 # Formal difference equations between cyclic blocks
 
 The monomial matrix of a cyclic block sends `e i` to a unit times the Laurent monomial
-of degree `(a + i.val) / m` times `e (i + a)`. For blocks of slopes `a/m` and `b/n`,
+of degree `⌊(a + i.val) / m⌋` times `e (i + a)`. For blocks of slopes `a/m` and `b/n`,
 the operation `X ↦ A X(qz) B⁻¹` shifts every weight by `a/m - b/n`. Its difference
 from the identity is bijective for unequal slopes, both globally and between the precise
-weighted lattices. A uniform weight offset `s` amounts to decreasing the cutoff by `s`.
+weighted lattices.
 
 The exponents may be signed. Neither slope needs to be reduced, and the dilation may be
 of finite order. Specializing to `q = 1` gives ordinary left and right multiplication.
@@ -39,16 +41,40 @@ open scoped LaurentSeries
 
 namespace TauCeti.LaurentSeries
 
+section Curry
+
+variable (S : Type*) [Semiring S] {V : Type*} [AddCommMonoid V] [Module S V]
+  (ι κ : Type*)
+
+/-- Linear equivalence between arrays indexed by pairs and matrices, with row index first.
+The column-major convention is used by `Matrix.vecLinearEquiv`. -/
+private def curryMatrixLinearEquiv : (ι × κ → V) ≃ₗ[S] Matrix ι κ V :=
+  (LinearEquiv.curry S _ _ _).trans (Matrix.ofLinearEquiv S)
+
+/-- The forward map curries the array. -/
+private theorem curryMatrixLinearEquiv_apply (x : ι × κ → V) :
+    curryMatrixLinearEquiv S ι κ x = Matrix.of (Function.curry x) := by
+  ext i j
+  simp [curryMatrixLinearEquiv]
+
+/-- The inverse map uncurries the entries. -/
+private theorem curryMatrixLinearEquiv_symm_apply (X : Matrix ι κ V) :
+    (curryMatrixLinearEquiv S ι κ).symm X = Function.uncurry X := by
+  funext ⟨i, j⟩
+  simp [curryMatrixLinearEquiv, Function.uncurry]
+
+end Curry
+
 variable {R : Type*} [CommSemiring R]
 variable {m n : ℕ} [NeZero m] [NeZero n]
 
-/-- Weight offset of a matrix position for ranks `m` and `n`, including a common shift `s`. -/
-def cyclicWeight (m n : ℕ) (s : ℚ) (i : ZMod m × ZMod n) : ℚ :=
-  (i.1.val : ℚ) / m - (i.2.val : ℚ) / n + s
+/-- Weight offset of a matrix position for ranks `m` and `n`. -/
+def cyclicWeight (m n : ℕ) (i : ZMod m × ZMod n) : ℚ :=
+  (i.1.val : ℚ) / m - (i.2.val : ℚ) / n
 
-/-- The uniform offset is added to the difference of the two fractional positions. -/
-@[simp] theorem cyclicWeight_apply (m n : ℕ) (s : ℚ) (i : ZMod m × ZMod n) :
-    cyclicWeight m n s i = (i.1.val : ℚ) / m - (i.2.val : ℚ) / n + s := (rfl)
+/-- The weight is the difference of the two fractional positions. -/
+@[simp] theorem cyclicWeight_apply (m n : ℕ) (i : ZMod m × ZMod n) :
+    cyclicWeight m n i = (i.1.val : ℚ) / m - (i.2.val : ℚ) / n := (rfl)
 
 /-- Move the entry at `(i,j)` to `(i + a,j + b)` after dilating by `q (i,j)` and
 multiplying by `u (i,j)` times the monomial of degree the difference of the two carries. -/
@@ -59,56 +85,43 @@ noncomputable def cyclicBlockShift (a b : ℤ) (u q : ZMod m × ZMod n → Rˣ) 
 
 omit [NeZero m] [NeZero n] in
 /-- The shifted entry of an array. -/
-@[simp] theorem cyclicBlockShift_apply (a b : ℤ) (u q : ZMod m × ZMod n → Rˣ)
+@[simp] theorem cyclicBlockShift_apply_add (a b : ℤ) (u q : ZMod m × ZMod n → Rˣ)
     (x : ZMod m × ZMod n → R⸨X⸩) (i : ZMod m) (j : ZMod n) :
     cyclicBlockShift a b u q x (i + a, j + b) =
       single ((a + i.val) / (m : ℤ) - (b + j.val) / (n : ℤ)) (u (i, j) : R) *
         rescale (q (i, j)) (x (i, j)) :=
-  monomialRescaleEquiv_apply _ _ _ _ _ (i, j)
+  monomialRescaleEquiv_apply_apply _ _ _ _ _ (i, j)
 
 omit [NeZero m] [NeZero n] in
 /-- Evaluate the shifted matrix at an arbitrary pair of indices. -/
-theorem cyclicBlockShift_apply_at (a b : ℤ) (u q : ZMod m × ZMod n → Rˣ)
+theorem cyclicBlockShift_apply (a b : ℤ) (u q : ZMod m × ZMod n → Rˣ)
     (x : ZMod m × ZMod n → R⸨X⸩) (i : ZMod m) (j : ZMod n) :
     cyclicBlockShift a b u q x (i, j) =
       single ((a + (i - a).val) / (m : ℤ) - (b + (j - b).val) / (n : ℤ))
         (u (i - a, j - b) : R) * rescale (q (i - a, j - b)) (x (i - a, j - b)) := by
-  simpa only [sub_add_cancel] using cyclicBlockShift_apply a b u q x (i - a) (j - b)
-
-/-- The whole and fractional parts of a translated cyclic index recover its signed weight. -/
-private theorem ediv_add_zmod_val_div (a : ℤ) (i : ZMod m) :
-    (((a + i.val) / m : ℤ) : ℚ) + ((i + a).val : ℚ) / m = (i.val : ℚ) / m + (a : ℚ) / m := by
-  have he : ((i + a).val : ℤ) + m * ((a + i.val) / (m : ℤ)) = a + i.val := by
-    have h := ZMod.val_intCast (n := m) (a + i.val)
-    rw [Int.cast_add, Int.cast_natCast, ZMod.natCast_zmod_val, add_comm (a : ZMod m)] at h
-    rw [h, Int.emod_add_mul_ediv]
-  have hq := congrArg (Int.cast : ℤ → ℚ) he
-  push_cast at hq
-  have hm : (m : ℚ) ≠ 0 := by exact_mod_cast NeZero.ne m
-  field_simp
-  linarith
+  simpa only [sub_add_cancel] using cyclicBlockShift_apply_add a b u q x (i - a) (j - b)
 
 /-- The cyclic block shift changes the weight cutoff by the difference of the two slopes. -/
-theorem bijOn_cyclicBlockShift (a b : ℤ) (u q : ZMod m × ZMod n → Rˣ) (s c : ℚ) :
-    Set.BijOn (cyclicBlockShift a b u q) (weightedLattice R (V := R) (cyclicWeight m n s) c)
-      (weightedLattice R (V := R) (cyclicWeight m n s) (c + ((a : ℚ) / m - (b : ℚ) / n))) := by
+theorem bijOn_cyclicBlockShift (a b : ℤ) (u q : ZMod m × ZMod n → Rˣ) (c : ℚ) :
+    Set.BijOn (cyclicBlockShift a b u q) (weightedLattice R (V := R) (cyclicWeight m n) c)
+      (weightedLattice R (V := R) (cyclicWeight m n) (c + ((a : ℚ) / m - (b : ℚ) / n))) := by
   apply bijOn_monomialRescaleEquiv
   intro i
   simp only [Int.cast_sub, cyclicWeight, Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd,
     Equiv.coe_addRight]
-  linarith [ediv_add_zmod_val_div a i.1, ediv_add_zmod_val_div b i.2]
+  linarith [ZMod.ediv_add_val_div a i.1, ZMod.ediv_add_val_div b i.2]
 
 /-- The difference equation on an array with unequal slopes has a unique solution at
 the indicated cutoffs. -/
 theorem bijOn_one_sub_cyclicBlockShift {R : Type*} [CommRing R]
     (a b : ℤ) (u q : ZMod m × ZMod n → Rˣ)
-    (hne : (a : ℚ) / m ≠ (b : ℚ) / n) (s c : ℚ) :
+    (hne : (a : ℚ) / m ≠ (b : ℚ) / n) (c : ℚ) :
     Set.BijOn (fun x ↦ x - cyclicBlockShift a b u q x)
-      (weightedLattice R (V := R) (cyclicWeight m n s) c)
-      (weightedLattice R (V := R) (cyclicWeight m n s)
+      (weightedLattice R (V := R) (cyclicWeight m n) c)
+      (weightedLattice R (V := R) (cyclicWeight m n)
         (c + min 0 ((a : ℚ) / m - (b : ℚ) / n))) :=
   LinearEquiv.bijOn_one_sub_weightedLattice_of_ne_zero _ (sub_ne_zero.mpr hne)
-    (bijOn_cyclicBlockShift a b u q s) c
+    (bijOn_cyclicBlockShift a b u q) c
 
 open Matrix
 
@@ -151,7 +164,7 @@ theorem of_curry_cyclicBlockShift_mul_cyclicMonomialMatrix
   simp only [Matrix.mul_apply, cyclicMonomialMatrix_apply, Equiv.coe_addRight, mul_ite_zero,
     ite_zero_mul, add_left_inj, Finset.sum_ite_eq, Finset.sum_ite_eq', Finset.mem_univ,
     ↓reduceIte, of_apply, Function.curry_apply, Matrix.map_apply]
-  rw [cyclicBlockShift_apply a b _ _ x i j, mul_right_comm, single_mul_single]
+  rw [cyclicBlockShift_apply_add a b _ _ x i j, mul_right_comm, single_mul_single]
   simp [mul_assoc]
 
 /-- A cyclic monomial matrix is invertible over Laurent series over any commutative semiring. -/
@@ -177,33 +190,33 @@ section Lattice
 
 variable (S : Type*) [Semiring S] {V : Type*} [AddCommMonoid V] [Module S V]
 
-/-- Matrices supported on terms of weight at least `c` with uniform offset `s`. -/
-def cyclicMatrixLattice (m n : ℕ) (s c : ℚ) :
+/-- Matrices supported on terms of weight at least `c`. -/
+def cyclicMatrixLattice (m n : ℕ) (c : ℚ) :
     Submodule S (Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V)) :=
-  (weightedLattice S (V := V) (cyclicWeight m n s) c).comap
+  (weightedLattice S (V := V) (cyclicWeight m n) c).comap
     (curryMatrixLinearEquiv S (ZMod m) (ZMod n)).symm.toLinearMap
 
 omit [NeZero m] [NeZero n] in
 /-- Uncurrying identifies the matrix filtration with the weighted array filtration. -/
-theorem mem_cyclicMatrixLattice_iff_uncurry (s c : ℚ)
+theorem mem_cyclicMatrixLattice_iff_uncurry (c : ℚ)
     (X : Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V)) :
-    X ∈ cyclicMatrixLattice S m n s c ↔
-      Function.uncurry X ∈ weightedLattice S (cyclicWeight m n s) c := by
+    X ∈ cyclicMatrixLattice S m n c ↔
+      Function.uncurry X ∈ weightedLattice S (cyclicWeight m n) c := by
   rw [cyclicMatrixLattice, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
     curryMatrixLinearEquiv_symm_apply]
 
 omit [NeZero m] [NeZero n] in
 /-- Entrywise support criterion for the cyclic matrix lattice. -/
-theorem mem_cyclicMatrixLattice_iff (s c : ℚ) (X : Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V)) :
-    X ∈ cyclicMatrixLattice S m n s c ↔
-      ∀ i j (k : ℤ), (k : ℚ) + ((i.val : ℚ) / m - (j.val : ℚ) / n + s) < c →
+theorem mem_cyclicMatrixLattice_iff (c : ℚ) (X : Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V)) :
+    X ∈ cyclicMatrixLattice S m n c ↔
+      ∀ i j (k : ℤ), (k : ℚ) + ((i.val : ℚ) / m - (j.val : ℚ) / n) < c →
         (X i j).coeff k = 0 := by
   simp only [mem_cyclicMatrixLattice_iff_uncurry, mem_weightedLattice_iff, Prod.forall,
     cyclicWeight_apply, Function.uncurry]
 
 /-- Every Laurent matrix is contained in some cyclic matrix lattice. -/
-theorem exists_mem_cyclicMatrixLattice (s : ℚ) (X : Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V)) :
-    ∃ c, X ∈ cyclicMatrixLattice S m n s c := by
+theorem exists_mem_cyclicMatrixLattice (X : Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V)) :
+    ∃ c, X ∈ cyclicMatrixLattice S m n c := by
   simp_rw [mem_cyclicMatrixLattice_iff_uncurry]
   exact exists_mem_weightedLattice S _ _
 
@@ -226,17 +239,19 @@ private theorem transport_shift (a b : ℤ) (u : ZMod m → Rˣ) (v : ZMod n →
 bijectively onto the lattice shifted by the minimum of zero and the slope difference. -/
 theorem bijOn_sub_cyclicMonomialMatrix_mul_map_rescale_mul_inv (a b : ℤ)
     (u : ZMod m → Rˣ) (v : ZMod n → Rˣ)
-    (q : Rˣ) (hne : (a : ℚ) / m ≠ (b : ℚ) / n) (s c : ℚ) :
+    (q : Rˣ) (hne : (a : ℚ) / m ≠ (b : ℚ) / n) (c : ℚ) :
     Set.BijOn (fun X : Matrix (ZMod m) (ZMod n) R⸨X⸩ ↦ X - cyclicMonomialMatrix a u *
         X.map (rescale q) *
-      (cyclicMonomialMatrix b v)⁻¹) (cyclicMatrixLattice R (V := R) m n s c)
-        (cyclicMatrixLattice R (V := R) m n s (c + min 0 ((a : ℚ) / m - (b : ℚ) / n))) := by
+      (cyclicMonomialMatrix b v)⁻¹) (cyclicMatrixLattice R (V := R) m n c)
+        (cyclicMatrixLattice R (V := R) m n (c + min 0 ((a : ℚ) / m - (b : ℚ) / n))) := by
   let e := curryMatrixLinearEquiv R (V := R⸨X⸩) (ZMod m) (ZMod n)
-  have he (z : ℚ) : Set.BijOn e.symm.toEquiv (cyclicMatrixLattice R (V := R) m n s z)
-      (weightedLattice R (V := R) (cyclicWeight m n s) z) :=
-    e.symm.bijective.bijOn_preimage
+  have he (z : ℚ) : Set.BijOn e.symm.toEquiv (cyclicMatrixLattice R (V := R) m n z)
+      (weightedLattice R (V := R) (cyclicWeight m n) z) :=
+    e.symm.toEquiv.bijOn fun X ↦ by
+      simp only [SetLike.mem_coe, LinearEquiv.coe_toEquiv, e, curryMatrixLinearEquiv_symm_apply,
+        mem_cyclicMatrixLattice_iff_uncurry]
   have ht := bijOn_one_sub_cyclicBlockShift a b (fun i ↦ u i.1 * (v i.2)⁻¹)
-    (fun _ ↦ q) hne s c
+    (fun _ ↦ q) hne c
   rw [← transport_shift a b u v q]
   exact (he _).equiv_symm.comp (ht.comp (he c))
 
@@ -248,7 +263,7 @@ theorem sub_cyclicMonomialMatrix_mul_map_rescale_mul_inv_bijective
       X - cyclicMonomialMatrix a u * X.map (rescale q) * (cyclicMonomialMatrix b v)⁻¹) := by
   let e := curryMatrixLinearEquiv R (V := R⸨X⸩) (ZMod m) (ZMod n)
   have ht := LinearEquiv.one_sub_bijective_of_weightedLattice_shift _ (sub_ne_zero.mpr hne)
-    (bijOn_cyclicBlockShift a b (fun i ↦ u i.1 * (v i.2)⁻¹) (fun _ ↦ q) 0)
+    (bijOn_cyclicBlockShift a b (fun i ↦ u i.1 * (v i.2)⁻¹) (fun _ ↦ q))
   rw [← transport_shift a b u v q]
   exact e.bijective.comp (ht.comp e.symm.bijective)
 

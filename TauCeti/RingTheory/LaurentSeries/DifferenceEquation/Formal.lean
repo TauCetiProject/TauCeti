@@ -33,14 +33,16 @@ open scoped LaurentSeries Kronecker
 
 namespace TauCeti.LaurentSeries
 
-variable {K ι : Type*} [Ring K] [Finite ι]
+section Additive
 
-private theorem sub_one_bijective_of_mem_lattice_succ (T : Module.End ℤ (ι → K⸨X⸩))
-    (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
-      ∀ i, T x i ∈ lattice K K (a + 1)) :
+variable {S V ι : Type*} [Semiring S] [AddCommGroup V] [Module S V] [Finite ι]
+
+private theorem sub_one_bijective_of_mem_lattice_succ (T : Module.End ℤ (ι → HahnSeries ℤ V))
+    (hT : ∀ (a : ℤ) (x : ι → HahnSeries ℤ V), (∀ i, x i ∈ lattice S V a) →
+      ∀ i, T x i ∈ lattice S V (a + 1)) :
     Function.Bijective ⇑(T - 1) := by
-  have hs (a : ℤ) (x : ι → K⸨X⸩) :
-      x ∈ weightedLattice ℤ (fun _ ↦ (0 : ℤ)) a ↔ ∀ i, x i ∈ lattice K K a := by
+  have hs (a : ℤ) (x : ι → HahnSeries ℤ V) :
+      x ∈ weightedLattice ℤ (fun _ ↦ (0 : ℤ)) a ↔ ∀ i, x i ∈ lattice S V a := by
     simp [mem_weightedLattice_iff_forall_mem_lattice, mem_lattice_iff]
   have h := T.bijOn_one_sub_weightedLattice_of_pos (w := fun _ ↦ (0 : ℤ))
     (fun a x hx ↦ (hs _ _).mpr (hT a x ((hs a x).mp hx))) (show (0 : ℤ) < 1 by decide)
@@ -54,11 +56,15 @@ private theorem sub_one_bijective_of_mem_lattice_succ (T : Module.End ℤ (ι �
 /-- If a positive iterate of a Laurent-series operator raises every lower bound on exponents,
 subtracting the identity from the operator gives a bijection. -/
 theorem _root_.Module.End.sub_one_bijective_of_pow_mem_lattice_succ
-    (T : Module.End ℤ (ι → K⸨X⸩)) (r : ℕ)
-    (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
-      ∀ i, (T ^ r) x i ∈ lattice K K (a + 1)) :
+    (T : Module.End ℤ (ι → HahnSeries ℤ V)) (r : ℕ)
+    (hT : ∀ (a : ℤ) (x : ι → HahnSeries ℤ V), (∀ i, x i ∈ lattice S V a) →
+      ∀ i, (T ^ r) x i ∈ lattice S V (a + 1)) :
     Function.Bijective ⇑(T - 1) :=
   T.sub_one_bijective_of_pow_sub_one_bijective (sub_one_bijective_of_mem_lattice_succ (T ^ r) hT)
+
+end Additive
+
+variable {K ι : Type*} [Ring K] [Finite ι]
 
 /-- If an iterate of an additive endomorphism raises Laurent order in a finite basis,
 subtracting the identity from the endomorphism gives a bijection. -/

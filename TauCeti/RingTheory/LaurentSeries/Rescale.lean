@@ -279,7 +279,7 @@ noncomputable def monomialRescaleEquiv (σ : Equiv.Perm ι) (e : ι → ℤ) (a 
       unitX ^ e i) σ).restrictScalars R)
 
 /-- The output at the permuted index uses the monomial and dilation of the input index. -/
-@[simp] theorem monomialRescaleEquiv_apply (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ)
+@[simp] theorem monomialRescaleEquiv_apply_apply (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ)
     (x : ι → R⸨X⸩) (i : ι) :
     monomialRescaleEquiv σ e a q x (σ i) =
       single (e i) (a i : R) * rescale (q i) (x i) := by
@@ -287,10 +287,10 @@ noncomputable def monomialRescaleEquiv (σ : Equiv.Perm ι) (e : ι → ℤ) (a 
     C_apply, single_mul_single]
 
 /-- Evaluate at any output index by taking its inverse image under the permutation. -/
-theorem monomialRescaleEquiv_apply_at (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ)
+theorem monomialRescaleEquiv_apply (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ)
     (x : ι → R⸨X⸩) (i : ι) :
     monomialRescaleEquiv σ e a q x i = single (e (σ.symm i)) (a (σ.symm i) : R) *
       rescale (q (σ.symm i)) (x (σ.symm i)) := by
-  simpa only [Equiv.apply_symm_apply] using monomialRescaleEquiv_apply σ e a q x (σ.symm i)
+  simpa only [Equiv.apply_symm_apply] using monomialRescaleEquiv_apply_apply σ e a q x (σ.symm i)
 
 end TauCeti.LaurentSeries
