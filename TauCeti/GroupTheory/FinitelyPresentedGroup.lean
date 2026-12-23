@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.SemidirectProduct
 import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.GroupTheory.FreeGroup.Basis
+import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # Finite normal generation of kernels, and extensions of finitely presented groups
@@ -36,8 +37,8 @@ in the generators of the subgroup.
 * `Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker`: a homomorphism from a finitely
   generated group onto a finitely presented group has a finitely normally generated kernel.
 * `Subgroup.IsFinitelyNormallyGenerated.ker_right_of_ker_comp`: finite normal generation of the
-  kernel of `f ∘ π` passes to the kernel of `π` when `π` is a surjection from a finitely generated
-  group and the kernel of `f` is finitely presented.
+  kernel of `f ∘ π` passes to the kernel of `π` when the source of `π` is finitely generated and
+  the kernel of `f` is finitely presented and lies in the range of `π`.
 * `Group.IsFinitelyPresented.of_ker`, `Group.IsFinitelyPresented.of_quotient`: an extension of a
   finitely presented group by a finitely presented group is finitely presented. Semidirect products
   and products are special cases.
@@ -92,35 +93,29 @@ theorem ker_of_ker_comp {f : P →* G} {π : Q →* P} (hπ : Surjective π)
   rw [← MonoidHom.comap_ker] at h
   simpa [map_comap_eq_self_of_surjective hπ] using h.map hπ
 
-/-- Let `π : P →* G` be surjective, and let `P` be finitely generated. If the kernel of `f` is
-finitely presented and the kernel of `f ∘ π` is the normal closure of a finite set, then the kernel
-of `π` is the normal closure of a finite set.
-
-The relators of `π` are the relators of `f.ker`, and one relator for each `k` in a finite set `E`,
-which says that `k` is equal to a word in the generators of `f.ker`. The set `E` contains the
-relators of `f ∘ π` and the conjugates of the generators of `f.ker` by the generators of `P` and by
-their inverses. In the proof, `s` lifts the generators of `f.ker` to `P`, and `s (w k)` is the word
-for `k`. -/
-theorem ker_right_of_ker_comp [Group.FG P] {f : G →* Q} {π : P →* G} (hπ : Surjective π)
+/-- Let `P` be finitely generated, and let the range of `π : P →* G` contain the kernel of `f`. If
+the kernel of `f` is finitely presented and the kernel of `f ∘ π` is the normal closure of a finite
+set, then the kernel of `π` is the normal closure of a finite set. -/
+theorem ker_right_of_ker_comp [Group.FG P] {f : G →* Q} {π : P →* G} (hπ : f.ker ≤ π.range)
     [Group.IsFinitelyPresented f.ker] (h : (f.comp π).ker.IsFinitelyNormallyGenerated) :
     π.ker.IsFinitelyNormallyGenerated := by
+  -- `s` lifts the generators of `f.ker` to `P`. The relators of `π` are those of `f.ker`, and one
+  -- relator `(s (w k))⁻¹ * k` for each `k` in a finite set `E`, with a word `w k`. The set `E`
+  -- contains the relators of `f ∘ π` and the conjugates of the lifted generators.
   obtain ⟨n, ψ, hψ, R, hR, hRψ⟩ := Group.IsFinitelyPresented.out (G := f.ker)
   obtain ⟨T, hT, hTf⟩ := Group.fg_iff.1 ‹Group.FG P›
   obtain ⟨C, hC, hCπ⟩ := h
-  obtain ⟨s, hs'⟩ := (FreeGroupBasis.ofFreeGroup (Fin n)).exists_comp_eq_of_surjective hπ
-    (f.ker.subtype.comp ψ)
-  have hs (v) : π (s v) = ψ v := DFunLike.congr_fun hs' v
-  have hw (k : P) : ∃ v, f (π k) = 1 → π (s v) = π k := by
-    by_cases hk : f (π k) = 1
-    · exact (hψ ⟨π k, MonoidHom.mem_ker.mpr hk⟩).imp fun v hv _ ↦ by rw [hs, hv]
-    · exact ⟨1, fun h ↦ (hk h).elim⟩
-  choose w hw using hw
-  let E := C ∪ (Set.image2 (fun g i ↦ g * s (.of i) * g⁻¹) T .univ ∪
-    Set.image2 (fun g i ↦ g⁻¹ * s (.of i) * g) T .univ)
+  obtain ⟨s, hs'⟩ := (FreeGroupBasis.ofFreeGroup (Fin n)).exists_comp_eq_of_surjective
+    π.rangeRestrict_surjective ((inclusion hπ).comp ψ)
+  have hs (v) : π (s v) = ψ v := by simpa using congrArg Subtype.val (DFunLike.congr_fun hs' v)
+  have hw (k : P) (hk : f (π k) = 1) : ∃ v, π (s v) = π k :=
+    (hψ ⟨π k, MonoidHom.mem_ker.mpr hk⟩).imp fun v hv ↦ by rw [hs, hv]
+  choose! w hw using hw
+  let E := C ∪ Set.image2 (fun g i ↦ g * s (.of i) * g⁻¹) (T ∪ Inv.inv '' T) .univ
   have hEf : ∀ k ∈ E, f (π k) = 1 := by
-    rintro k (hk | ⟨g, -, i, -, rfl⟩ | ⟨g, -, i, -, rfl⟩)
+    rintro k (hk | ⟨g, -, i, -, rfl⟩)
     · exact MonoidHom.mem_ker.mp (hCπ ▸ subset_normalClosure hk : k ∈ (f.comp π).ker)
-    all_goals simp [hs, MonoidHom.mem_ker.mp (ψ (.of i)).property]
+    · simp [hs, MonoidHom.mem_ker.mp (ψ (.of i)).property]
   let M := normalClosure (s '' R ∪ (fun k ↦ (s (w k))⁻¹ * k) '' E)
   let q := QuotientGroup.mk' M
   have hq {k} (hk : k ∈ E) : q k ∈ (q.comp s).range :=
@@ -131,16 +126,16 @@ theorem ker_right_of_ker_comp [Group.FG P] {f : G →* Q} {π : P →* G} (hπ :
     · rintro _ ⟨g, hg, rfl⟩ i
       constructor
       · simpa only [MonoidHom.comp_apply, map_mul, map_inv] using
-          hq (k := g * s (.of i) * g⁻¹) (.inr (.inl ⟨g, hg, i, trivial, rfl⟩))
-      · simpa only [MonoidHom.comp_apply, map_mul, map_inv] using
-          hq (k := g⁻¹ * s (.of i) * g) (.inr (.inr ⟨g, hg, i, trivial, rfl⟩))
+          hq (k := g * s (.of i) * g⁻¹) (.inr ⟨g, .inl hg, i, trivial, rfl⟩)
+      · simpa only [MonoidHom.comp_apply, map_mul, map_inv, inv_inv] using
+          hq (k := g⁻¹ * s (.of i) * g⁻¹⁻¹) (.inr ⟨g⁻¹, .inr ⟨g, hg, rfl⟩, i, trivial, rfl⟩)
   have hM : M ≤ π.ker := normalClosure_le_normal <| by
     rintro _ (⟨r, hr, rfl⟩ | ⟨k, hk, rfl⟩)
     · have := MonoidHom.mem_ker.mp (hRψ ▸ subset_normalClosure hr : r ∈ ψ.ker)
       simp [MonoidHom.mem_ker, hs, this]
     · simp [MonoidHom.mem_ker, hw k (hEf k hk)]
   have hE : E.Finite :=
-    hC.union ((hTf.image2 _ Set.finite_univ).union (hTf.image2 _ Set.finite_univ))
+    hC.union ((hTf.union (hTf.image _)).image2 _ Set.finite_univ)
   refine ⟨_, (hR.image s).union (hE.image _), hM.antisymm fun x hx ↦ ?_⟩
   have hxC : x ∈ normalClosure C := hCπ ▸ by simp [MonoidHom.mem_ker, MonoidHom.mem_ker.1 hx]
   obtain ⟨v, hv⟩ : q x ∈ (q.comp s).range :=
@@ -183,11 +178,11 @@ theorem of_ker {f : G →* Q} (hf : Surjective f) [IsFinitelyPresented f.ker]
   have := fg Q
   have := fg f.ker
   have : Group.FG (G ⧸ f.ker) :=
-    let e := (QuotientGroup.quotientKerEquivOfSurjective f hf).symm
-    Group.fg_of_surjective (f := e.toMonoidHom) e.surjective
+    (isMulFG_congr (QuotientGroup.quotientKerEquivOfSurjective f hf)).mpr (fg Q)
   have : Group.FG G := .of_subgroup_quotient f.ker
   obtain ⟨α, _, π, hπ⟩ := Group.fg_iff_exists_freeGroup_hom_surjective_finite.mp ‹Group.FG G›
-  exact .of_surjective π hπ <| .ker_right_of_ker_comp hπ <|
+  have hle : f.ker ≤ π.range := by simp [MonoidHom.range_eq_top.mpr hπ]
+  exact .of_surjective π hπ <| .ker_right_of_ker_comp hle <|
     isFinitelyNormallyGenerated_ker (hf.comp hπ)
 
 /-- An extension of a finitely presented group by a finitely presented group is finitely
@@ -202,8 +197,7 @@ theorem of_quotient (N : Subgroup G) [N.Normal] [IsFinitelyPresented N]
 instance semidirectProduct {φ : Q →* MulAut P} [IsFinitelyPresented P] [IsFinitelyPresented Q] :
     IsFinitelyPresented (P ⋊[φ] Q) :=
   have : IsFinitelyPresented (SemidirectProduct.rightHom (φ := φ)).ker :=
-    .equiv ((MonoidHom.ofInjective SemidirectProduct.inl_injective).trans
-      (MulEquiv.subgroupCongr SemidirectProduct.range_inl_eq_ker_rightHom))
+    .equiv (SemidirectProduct.mulEquivKerRightHom (φ := φ))
   of_ker SemidirectProduct.rightHom_surjective
 
 /-- A product of two finitely presented groups is finitely presented. -/
