@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.RingHom.Smooth
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
+import TauCeti.RingTheory.Ideal.Radical
 
 /-!
 # Formally smooth and formally étale morphisms of schemes
@@ -508,8 +509,7 @@ theorem exists_lift_of_formallySmooth_appLE {T T' : Scheme.{u}} (i : T ⟶ T') (
   have : IsThickening i := (isThickening_iff_ker_le_nilradical i).2 <|
     Scheme.IdealSheafData.le_of_isAffine <| by
       rw [← i.ker_appTop_eq_ideal_ker, Scheme.nilradical_ideal]
-      obtain ⟨n, hn⟩ := hi
-      exact fun x hx ↦ ⟨n, by simpa [hn] using Ideal.pow_mem_pow hx n⟩
+      exact Ideal.le_nilradical_of_isNilpotent hi
   have hh : Set.range h ⊆ U := by
     rintro _ ⟨p, rfl⟩
     obtain ⟨q, rfl⟩ := i.surjective p

@@ -70,11 +70,9 @@ theorem Smooth.exists_opens_forall_exists_lift [Smooth f] (a : X) :
       IsNilpotent (RingHom.ker ψ.hom) → ∀ (t : Spec C ⟶ S) (x : Spec D ⟶ X),
         Set.range x ⊆ V → x ≫ f = Spec.map ψ ≫ t →
           ∃ y : Spec C ⟶ X, Spec.map ψ ≫ y = x ∧ y ≫ f = t := by
-  obtain ⟨U, hU, haU, -⟩ :=
-    exists_isAffineOpen_mem_and_subset (show f a ∈ (⊤ : S.Opens) from trivial)
-  obtain ⟨V, hV, haV, hVU⟩ := exists_isAffineOpen_mem_and_subset (show a ∈ f ⁻¹ᵁ U from haU)
+  obtain ⟨U, hU, V, hV, haV, hVU, -⟩ := Smooth.exists_isStandardSmooth f a
   exact ⟨V, haV, fun _ _ _ hψ hψ_nil t x hx h ↦
-    IsAffineOpen.exists_lift_of_smooth f hU hV (fun _ h ↦ hVU h) hψ hψ_nil t x hx h⟩
+    IsAffineOpen.exists_lift_of_smooth f hU hV hVU hψ hψ_nil t x hx h⟩
 
 /-- **Infinitesimal lifting of local points.** Let `f : X ⟶ S` be smooth and `ψ : C ⟶ D` a
 surjective ring map with nilpotent kernel onto a local ring. Every point `x : Spec D ⟶ X` lying
