@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LiftWeightCompatibility
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetLattice
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AutomorphicOfTame
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.ModulusIdeal
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.TameModulus
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Nonempty
@@ -24,6 +26,8 @@ and an exponent `c : ℕ`, the *twist modulus* is the ideal
 
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus`: the ideal
   `span {D.auxiliaryLevelFactor} ^ c * ξ.modulusIdeal`.
+* `TauCeti.OneSidedBound.AdmissibleData.liftChar`: the twisted lift character `μ_j⁰ ξ`, the
+  untwisted lift character times the character of `ξ`.
 
 ## Main results
 
@@ -32,6 +36,9 @@ and an exponent `c : ℕ`, the *twist modulus* is the ideal
   for `c ≠ 0`.
 * `TauCeti.OneSidedBound.AdmissibleData.disjoint_auxiliaryPrimePlaces_modulus`: the auxiliary
   places of `D` are disjoint from the modulus of `ξ`.
+* `TauCeti.OneSidedBound.AdmissibleData.disjoint_union_complexConj_auxiliaryPrimePlaces`: the
+  auxiliary places together with the places of `ξ` contain no conjugate pair and no place fixed
+  by conjugation.
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus_le_asIdeal_iff`: for `c ≠ 0`, the primes
   dividing `D.twistModulus ξ c` are precisely `D.auxiliaryPrimePlaces ∪ ξ.modulus`.
 * `TauCeti.OneSidedBound.AdmissibleData.modulusNorm_mul_auxiliaryLevel_pow_mem_twistModulus`:
@@ -42,6 +49,8 @@ and an exponent `c : ℕ`, the *twist modulus* is the ideal
   tame for `D.twistModulus ξ c` for every `c ≠ 0`.
 * `TauCeti.OneSidedBound.AdmissibleData.isTameFor_twistModulus_of_chainTamePart`: specialization
   to the lift tame part `D.chainTamePart ξ j` for `1 ≤ j ≤ 2 ^ D.e`.
+* `TauCeti.OneSidedBound.AdmissibleData.hasWeightTamePart_liftChar`: `μ_j⁰ ξ` has weight `-κ_j`
+  and tame part `ω ^ j` times the residue characters of `ξ`.
 
 ## Provenance
 
@@ -52,13 +61,22 @@ and `New.Data.normQ_mul_M_pow_mem_modulus` in
 (https://github.com/lsernau/grh-lean, revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
 PBC). Here the modulus and tameness theorems are stated directly for `MFoldTwist` and
 `TauCeti.CMType.IsTameFor` at arbitrary multiplicity `m`.
+
+The twisted lift character `liftChar`, with `hasWeightTamePart_liftChar`, and
+`disjoint_union_complexConj_auxiliaryPrimePlaces` are adapted from `New.Data.liftChar`,
+`New.Data.liftTamePart` and `New.Data.hasWeight_liftChar` in
+`src/New/Reduction/Data/LevelAndTwists.lean` and from `New.Data.levelPlaces` in
+`src/New/UpperBound/Objects/Rows.lean` of leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0),
+which descends from `grh-lean`. There the twist is a tame character whose modulus avoids
+`p₀ p₁ N`; here it is an `m`-fold twist at level `p₀ p₁ N`.
 -/
 
 public section
 noncomputable section
 
 open Ideal IsDedekindDomain NumberField TauCeti.GlobalNumberFields
-open scoped NNReal
+open scoped NNReal Pointwise
 
 namespace TauCeti.OneSidedBound.AdmissibleData
 
@@ -100,6 +118,20 @@ theorem twistModulus_def {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
   refine hsep.mono_left fun w hw ↦ ?_
   simpa only [Set.mem_ofPred_eq, Nat.cast_mul] using
     w.asIdeal.mul_mem_right _ (D.natCast_mem_of_mem_auxiliaryPrimePlaces hw)
+
+/-- The auxiliary places of `D` together with the places of a twist at level `p₀ p₁ N` contain no
+conjugate pair and no place fixed by conjugation. -/
+theorem disjoint_union_complexConj_auxiliaryPrimePlaces {m : ℕ}
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
+    Disjoint ((D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _))
+      (IsCMField.complexConj E •
+        ((D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _))) := by
+  refine (NormOneTameCharacter.isMFoldTwist_iff.mp ξ.isMFoldTwist).1.disjoint_union_complexConj
+    (fun w hw ↦ ?_) (Set.disjoint_left.mpr fun w hw hconj ↦ ?_)
+  · rw [Nat.cast_mul]
+    exact w.asIdeal.mul_mem_right _ (D.natCast_mem_of_mem_auxiliaryPrimePlaces hw)
+  · obtain ⟨v, hv, rfl⟩ := Set.mem_smul_set.mp hconj
+    exact D.conjPlace_notMem_auxiliaryPrimePlaces hv (by rwa [HeightOneSpectrum.conjPlace_eq_smul])
 
 /-- For `c ≠ 0`, the prime ideals dividing `D.twistModulus ξ c` are precisely the auxiliary
 places of `D` together with the places in `ξ.modulus`. -/
@@ -220,5 +252,42 @@ theorem isTameFor_twistModulus_of_chainTamePart [DecidableEq (HeightOneSpectrum 
     rintro _ _ rfl _ _ rfl _ _ ht; exact ht
   have hI : D.twistModulus (ξ.pow j hj₀ hj1) c = D.twistModulus ξ c := by simp [twistModulus_def]
   exact hcongr hI (by simp) h
+
+/-! ### The twisted lift character -/
+
+local notation "s" => 22 * D.e
+
+local notation "U" => MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
+  (ideleNormMap (maximalRealSubfield (P.hostField (22 * D.e))) (P.hostField (22 * D.e))))
+
+/-- The twisted lift character `μ_j⁰ ξ` of the norm-one ideles: the untwisted lift character
+`D.untwistedLiftChar υ j` times the character of the twist `ξ`. -/
+def liftChar {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (υ : U →ₜ* Circle) (j : ℕ) :
+    U →ₜ* Circle :=
+  D.untwistedLiftChar υ j * ξ.toTameCharacter.toContinuousMonoidHom
+
+/-- The defining formula of `liftChar`. -/
+theorem liftChar_def {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (υ : U →ₜ* Circle)
+    (j : ℕ) :
+    D.liftChar ξ υ j = D.untwistedLiftChar υ j * ξ.toTameCharacter.toContinuousMonoidHom :=
+  (rfl)
+
+/-- If `υ` has weight one and trivial tame part, `μ_j⁰ ξ` has weight `-κ_j` and, on any set `S` of
+places containing the auxiliary places and the modulus of `ξ`, tame part `ω ^ j` times the residue
+characters of `ξ`, both extended by `1` to `S`. -/
+theorem hasWeightTamePart_liftChar {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    {υ : U →ₜ* Circle}
+    (hυ : (P.hostCMType s).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) 1 1 υ) (j : ℕ)
+    {S : Finset (HeightOneSpectrum (𝓞 E))} (hauxS : D.auxiliaryPrimePlaces ⊆ S)
+    (hξS : ξ.modulus ⊆ S) :
+    (P.hostCMType s).HasWeightTamePart
+      (fun w ↦ -(D.liftWeight j (P.hostPlaceEquiv s w) : ℤ))
+      (CMType.extendTamePart (S := S)
+          (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j) *
+        CMType.extendTamePart (S := S) ξ.toTameCharacter.residueCharacter)
+      (D.liftChar ξ υ j) := by
+  have h := ((D.hasWeightTamePart_untwistedLiftChar hυ j).extendTamePart hauxS).mul
+    ((ξ.toTameCharacter.hasWeightTamePart (P.hostCMType s)).extendTamePart hξS)
+  rwa [add_zero] at h
 
 end TauCeti.OneSidedBound.AdmissibleData
