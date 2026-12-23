@@ -147,7 +147,10 @@ theorem componentIndexEquiv_lt_rank_iff (b : P.Base) (C : P.Component) (i : C.su
   rw [← b.componentIndexEquiv_mem_support_iff C i, DynkinType.mem_support_simplyConnectedBase]
 
 /-- The simple roots in an irreducible component are the nodes of the diagram of its Dynkin type:
-this is the restriction of `RootPairing.Base.componentIndexEquiv` to the simple roots. -/
+this is the restriction of `RootPairing.Base.componentIndexEquiv` to the simple roots. The bijection
+is an arbitrary choice among those that match the Cartan matrices
+(`RootPairing.Base.cartanMatrix_componentSupportEquiv`), which differ by automorphisms of the
+diagram. -/
 noncomputable def componentSupportEquiv (b : P.Base) (C : P.Component) :
     {i : b.support // P.componentOf i = C} ≃ Fin (b.componentDynkinType C).rank where
   toFun i := ⟨b.componentIndexEquiv C ⟨i, i.property⟩,

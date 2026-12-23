@@ -8,12 +8,14 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.ModPAbelian.Type
 
 /-!
-# The test nodes in types `B₃`, `C₂` and `D₄`
+# The dominance test in types `C₂`, `D₄^ℍ` and `B₃`
 
 `TauCeti.ModPAbelianType.nonneg_of_forall_mem_testNodes` decides the coroot order below a coweight
-of mod `p` abelian type at a few test nodes. The examples show that these nodes cannot be replaced
-or omitted. In each of them `x` lists the coefficients of a difference `μ - ν` in the simple
-coroots, where `μ` is of mod `p` abelian type and `ν` is dominant.
+of mod `p` abelian type at a few test nodes. The first two examples show that the test node in type
+`C₂` cannot be replaced by the other node, and that none of the three test nodes in type `D₄^ℍ` can
+be omitted. The third shows that the two coweights must lie in the same coset of the coroot lattice.
+In the first two, `x` lists the coefficients of a difference `μ - ν` in the simple coroots, where
+`μ` is of mod `p` abelian type and `ν` is dominant.
 
 * In type `C₂`, take `μ = 2ϖ₂^∨` and `ν = 2ϖ₁^∨`. Then `μ - ν = -α₁^∨`, that is `x = (-1, 0)`, so
   `ν ≤ μ` fails. The test node `1` detects this, and the node `2` does not.
