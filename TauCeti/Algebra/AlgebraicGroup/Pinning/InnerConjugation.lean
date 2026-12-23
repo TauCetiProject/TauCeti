@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Conjugation
 
 /-!
@@ -38,7 +37,9 @@ with coordinate map `δ ≪≫ θ` is `δ ∘ θ`.
 * `TauCeti.Pinning.comapOfIso_trans_eq_rescale_reindex`: the lattice action and the multipliers of
   a composite automorphism.
 * `TauCeti.Pinning.comapOfIso_innerConjugationIso_trans`: the pinning data of a pinned automorphism
-  followed by conjugation by a torus point at which all simple roots have the same value.
+  followed by conjugation by a torus point.
+* `TauCeti.Pinning.comapOfIso_innerConjugationIso_trans_of_forall_eq`: the case of a torus point at
+  which all simple roots have the same value.
 
 ## References
 
@@ -79,10 +80,8 @@ theorem comapOfIso_innerConjugationIso
   · rw [comapOfIso_borel, rescale_borel]
     refine Eq.trans ?_ (HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup
       P.borel (g := BialgHom.mapDomain P.torus.coordinateMap.hom s) ?_)
-    · ext x
-      rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_conjugate,
-        ← CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
-      rfl
+    · simp only [HopfIdeal.conjugate_eq_comapOfSurjective,
+        CommHopfAlgCat.innerConjugationIso_hom_hom]
     · -- A function vanishing on the Borel subgroup vanishes on the torus, hence at `s`.
       rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
       intro x hx
@@ -90,13 +89,8 @@ theorem comapOfIso_innerConjugationIso
       rw [BialgHom.mapDomain_apply]
       exact (congrArg s.ofConv hx').trans (map_zero _)
   · rw [comapOfIso_rootVector, rescale_rootVector, Units.smul_def,
-      DiagonalizableGroup.charOfPoint_apply_coe]
-    have hconj (g : WithConv (H →ₐ[R] R)) : (H.innerConjugationIso g).hom.hom =
-        (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom :=
-      BialgHom.coe_toAlgHom_injective
-        ((CommHopfAlgCat.innerConjugationIso_hom_toAlgHom H g).trans
-          (HopfAlgebra.pointConjugationBialgEquiv_toAlgHom g).symm)
-    rw [hconj]
+      DiagonalizableGroup.charOfPoint_apply_coe,
+      CommHopfAlgCat.innerConjugationIso_hom_hom]
     exact Derivation.dualCotangentMap_pointConjugationBialgEquiv_of_mem_adjointWeightSpace
       P.torus.coordinateMap.hom s
       (P.rootVector_mem ⟨α, (P.isSimpleRoot_rescale_iff _ α).mp hα⟩)
@@ -119,21 +113,34 @@ theorem comapOfIso_trans_eq_rescale_reindex {c d : (ULift.{u} (Fin r) →₀ ℤ
   rw [reindex_rescale, reindex_reindex, rescale_rescale]
 
 /-- **A pinned automorphism followed by conjugation by a torus point.** Let `θ` be pinned with
-lattice action `φ`, and let `s` be a rational point of the torus at which every simple root has the
-value `u`. Then `Ad(s) ∘ θ` has lattice action `φ` and multiplies every simple root vector by `u`.
-For `u = -1` and the Chevalley involution `θ`, this is the Chevalley involution with its inner
-sign. -/
+lattice action `φ`, and let `s` be a rational point of the torus. Then `Ad(s) ∘ θ` has lattice
+action `φ`, and its multiplier at `α` is the value of the character `φ.symm α` at `s`. -/
 theorem comapOfIso_innerConjugationIso_trans (hθ : P.comapOfIso θ = P.reindex φ)
+    (s : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] R)) :
+    P.comapOfIso (H.innerConjugationIso (BialgHom.mapDomain P.torus.coordinateMap.hom s) ≪≫ θ) =
+      (P.reindex φ).rescale fun α ↦
+        DiagonalizableGroup.charOfPoint s.ofConv (Multiplicative.ofAdd (φ.symm α)) := by
+  have hσ : P.comapOfIso θ = (P.reindex φ).rescale 1 := by rw [hθ, rescale_one]
+  have hτ : P.comapOfIso (H.innerConjugationIso
+      (BialgHom.mapDomain P.torus.coordinateMap.hom s)) =
+        (P.reindex (AddEquiv.refl _)).rescale fun α ↦
+          DiagonalizableGroup.charOfPoint s.ofConv (Multiplicative.ofAdd α) := by
+    rw [comapOfIso_innerConjugationIso, reindex_refl]
+  rw [comapOfIso_trans_eq_rescale_reindex hσ hτ, mul_one, ← reindex_reindex, reindex_refl,
+    Function.comp_def]
+
+/-- **The case of equal values at the simple roots.** Let `θ` be pinned with lattice action `φ`, and
+let `s` be a rational point of the torus at which every simple root has the value `u`. Then
+`Ad(s) ∘ θ` has lattice action `φ` and multiplies every simple root vector by `u`. For `u = -1` and
+the Chevalley involution `θ`, this is the Chevalley involution with its inner sign. -/
+theorem comapOfIso_innerConjugationIso_trans_of_forall_eq (hθ : P.comapOfIso θ = P.reindex φ)
     (s : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] R)) {u : Rˣ}
     (hs : ∀ α, P.torus.IsSimpleRoot P.borel α →
       DiagonalizableGroup.charOfPoint s.ofConv (Multiplicative.ofAdd α) = u) :
     P.comapOfIso (H.innerConjugationIso (BialgHom.mapDomain P.torus.coordinateMap.hom s) ≪≫ θ) =
       (P.reindex φ).rescale fun _ ↦ u := by
-  have hδ : P.comapOfIso (H.innerConjugationIso
-      (BialgHom.mapDomain P.torus.coordinateMap.hom s)) = P.rescale fun _ ↦ u :=
-    (P.comapOfIso_innerConjugationIso s).trans ((P.rescale_eq_rescale_iff _ _).mpr hs)
-  rw [← comapOfIso_comapOfIso, hθ, comapOfIso_reindex, hδ, reindex_rescale]
-  exact congrArg (P.reindex φ).rescale (funext fun _ ↦ Function.comp_apply)
+  rw [comapOfIso_innerConjugationIso_trans hθ, rescale_eq_rescale_iff]
+  exact fun α hα ↦ hs _ ((P.isSimpleRoot_reindex_iff φ α).mp hα)
 
 end Pinning
 

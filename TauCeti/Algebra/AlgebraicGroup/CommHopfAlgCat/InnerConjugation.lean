@@ -28,6 +28,8 @@ H --conj#--> H ⊗ H --(g ⊗ id)--> H.
 
 * `CommHopfAlgCat.innerConjugationIso`: the corresponding coordinate Hopf-algebra
   automorphism.
+* `CommHopfAlgCat.innerConjugationIso_hom_hom`: its coordinate map is the bialgebra automorphism
+  `HopfAlgebra.pointConjugationBialgEquiv`.
 * `CommHopfAlgCat.innerConjugationIso_hom_toAlgHom`: its explicit coordinate formula.
 * `CommHopfAlgCat.innerAut`: the action of the group of `R`-valued points by inner automorphisms.
 * `CommHopfAlgCat.Hom.innerConjugationIso_hom_comp`: naturality in the coordinate algebra,
@@ -64,14 +66,20 @@ noncomputable def innerConjugationIso
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) : H ≅ H :=
   _root_.CommHopfAlgCat.isoMk (HopfAlgebra.pointConjugationBialgEquiv g)
 
+/-- The coordinate map of inner conjugation is the point-conjugation bialgebra automorphism. -/
+-- Not a `simp` lemma: it would rewrite the left side of `innerConjugationIso_hom_toAlgHom`.
+theorem innerConjugationIso_hom_hom
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    (innerConjugationIso H g).hom.hom = (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom := by
+  rw [innerConjugationIso, _root_.CommHopfAlgCat.isoMk_hom, _root_.CommHopfAlgCat.hom_ofHom]
+
 /-- The coordinate algebra map of inner conjugation is the point-conjugation algebra map. -/
 @[simp]
 theorem innerConjugationIso_hom_toAlgHom
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
     (innerConjugationIso H g).hom.hom.toAlgHom =
       HopfAlgebra.pointConjugationAlgHom g := by
-  simp only [innerConjugationIso, _root_.CommHopfAlgCat.isoMk_hom,
-    _root_.CommHopfAlgCat.hom_ofHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
+  rw [innerConjugationIso_hom_hom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
 
 /-- Conjugation by the identity point is the identity coordinate Hopf-algebra automorphism. -/
 @[simp]
