@@ -401,8 +401,8 @@ theorem isIso_homMk_iff {X Y M : C} {p : M ⟶ X} {hp : E.IsDeflation p} {i : M 
       (f := inv (ofDeflation p hp ≫ ofInflation i hi) ≫ ofDeflation p hp)
       (by rw [Category.assoc, IsIso.inv_hom_id])⟩
   · rintro ⟨_, _⟩
-    have hi' : E.IsInflation p := E.inflations.of_isIso p
-    have hp' : E.IsDeflation i := E.deflations.of_isIso i
+    have hi' : E.IsInflation p := E.isInflation_of_isIso p
+    have hp' : E.IsDeflation i := E.isDeflation_of_isIso i
     refine ⟨homMk i hp' p hi', ?_, ?_⟩
     · rw [homMk_comp_homMk _ _ _ _ (IsPullback.of_horiz_isIso (fst := 𝟙 M) (snd := 𝟙 M) ⟨rfl⟩)]
       simp
@@ -424,19 +424,19 @@ theorem isIso_ofDeflation_iff {X Y : C} {p : X ⟶ Y} {hp : E.IsDeflation p} :
 /-- The isomorphism of the Q-construction attached to an isomorphism `e` of `C`: the Q-morphism
 of the inflation `e.hom`, with inverse the Q-morphism of the inflation `e.inv`. -/
 noncomputable def ofIso {X Y : C} (e : X ≅ Y) : mk E X ≅ mk E Y where
-  hom := ofInflation e.hom (E.inflations.of_isIso _)
-  inv := ofInflation e.inv (E.inflations.of_isIso _)
+  hom := ofInflation e.hom (E.isInflation_of_isIso _)
+  inv := ofInflation e.inv (E.isInflation_of_isIso _)
   hom_inv_id := by simp [← ofInflation_comp]
   inv_hom_id := by simp [← ofInflation_comp]
 
 @[simp]
 theorem ofIso_hom {X Y : C} (e : X ≅ Y) :
-    (ofIso e : mk E X ≅ mk E Y).hom = ofInflation e.hom (E.inflations.of_isIso _) :=
+    (ofIso e : mk E X ≅ mk E Y).hom = ofInflation e.hom (E.isInflation_of_isIso _) :=
   (rfl)
 
 @[simp]
 theorem ofIso_inv {X Y : C} (e : X ≅ Y) :
-    (ofIso e : mk E X ≅ mk E Y).inv = ofInflation e.inv (E.inflations.of_isIso _) :=
+    (ofIso e : mk E X ≅ mk E Y).inv = ofInflation e.inv (E.isInflation_of_isIso _) :=
   (rfl)
 
 /-- `ofIso` sends the identity isomorphism to the identity. -/
@@ -462,14 +462,14 @@ theorem ofIso_symm {X Y : C} (e : X ≅ Y) :
 /-- For an isomorphism `e` of `C`, the reversed deflation `e.hom` is the inverse of `ofIso e`. -/
 @[simp]
 theorem ofDeflation_hom {X Y : C} (e : X ≅ Y) :
-    ofDeflation e.hom (E.deflations.of_isIso _) = (ofIso e : mk E X ≅ mk E Y).inv := by
+    ofDeflation e.hom (E.isDeflation_of_isIso _) = (ofIso e : mk E X ≅ mk E Y).inv := by
   rw [ofDeflation, ofIso_inv, ofInflation, homMk_eq_homMk_iff]
   exact ⟨e, by simp, by simp⟩
 
 /-- For an isomorphism `e` of `C`, the reversed deflation `e.inv` is `ofIso e`. -/
 @[simp]
 theorem ofDeflation_inv {X Y : C} (e : X ≅ Y) :
-    ofDeflation e.inv (E.deflations.of_isIso _) = (ofIso e : mk E X ≅ mk E Y).hom := by
+    ofDeflation e.inv (E.isDeflation_of_isIso _) = (ofIso e : mk E X ≅ mk E Y).hom := by
   rw [ofDeflation, ofIso_hom, ofInflation, homMk_eq_homMk_iff]
   exact ⟨e.symm, by simp, by simp⟩
 
@@ -495,7 +495,7 @@ private noncomputable def toAdmissibleSubobject {Y : C} :
       have := hi.mono
       ⟨Subobject.mk i, by
         rw [← Subobject.underlyingIso_hom_comp_eq_mk]
-        exact E.isInflation_comp _ _ (E.inflations.of_isIso _) hi⟩)
+        exact E.isInflation_comp _ _ (E.isInflation_of_isIso _) hi⟩)
     fun _ _ e _ _ _ hi _ _ _ hi' _ he => by
       have := hi.mono
       have := hi'.mono

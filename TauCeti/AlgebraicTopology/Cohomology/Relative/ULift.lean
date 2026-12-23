@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.ULift
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
@@ -21,6 +22,9 @@ commutes with the maps induced by maps of pairs
 cohomology, it agrees with reading only the values in `ℤ`, once the chains are read back with
 coefficients `ULift ℤ`
 (`TopPair.uliftIntCoeffMap_comp_singularCohomologyπ_comp_singularCohomologyChainCoefficientMap`).
+Its Kronecker pairing with an integral relative homology class is the pairing of the original class
+with the same class read with chain coefficients `ULift ℤ`
+(`TopPair.singularKronecker_uliftIntCoeffMap_apply`).
 -/
 
 public section
@@ -108,6 +112,21 @@ instance : IsIso (P.uliftIntCoeffMap n) := by
     -- Both sides are the identity of `Hⁿ(P; ℤ)`, with `ℤ` written as `ModuleCat.of ℤ ℤ` on the
     -- left and as `𝟙_ (ModuleCat ℤ)` on the right; the two are equal by definition.
     rfl
+
+/-- **Kronecker pairings under the change to integral coefficients.** The integral image of a
+class `c ∈ Hⁿ(P; ULift ℤ)` pairs with an integral class `z ∈ Hₙ(P; ℤ)` as `c` pairs with `z` read
+with chain coefficients `ULift ℤ`. -/
+theorem singularKronecker_uliftIntCoeffMap_apply
+    (c : P.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n)
+    (z : (P.singularHomology (𝟙_ (ModuleCat.{0} ℤ)) n : ModuleCat.{0} ℤ)) :
+    P.singularKronecker ℤ n (P.uliftIntCoeffMap n c) z =
+      (P.singularKronecker ℤ n c (P.singularHomologyCoefficientMap uliftIntIso.inv n z)).down := by
+  rw [uliftIntCoeffMap_def, ConcreteCategory.comp_apply]
+  -- `erw`: the values `ℤ` are written `𝟙_ (ModuleCat ℤ)` in the statement and `ModuleCat.of ℤ ℤ` in
+  -- the change of values; they are equal by definition.
+  erw [singularKronecker_coefficient_naturality, ConcreteCategory.comp_apply,
+    singularKronecker_singularCohomologyChainCoefficientMap, ConcreteCategory.comp_apply]
+  exact uliftIntIso_hom_apply _
 
 end Coefficients
 
