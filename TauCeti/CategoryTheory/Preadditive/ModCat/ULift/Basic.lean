@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Category.Grp.Ulift
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
-import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Universe lifting for modules over a preadditive category
@@ -133,16 +132,18 @@ theorem uliftFunctorCompιIso_hom_naturality_app {F G : ModCat.{w} C} (f : F ⟶
 /-- The module lift preserves limits of any shape admitting limits in the original
 value category. -/
 noncomputable instance {J : Type b} [Category.{a} J] [HasLimitsOfShape J AddCommGrpCat.{w}] :
-    PreservesLimitsOfShape J (uliftFunctor.{w, v, u, t} (C := C)) :=
-  -- `uliftFunctor` is defined as `ObjectProperty.lift` of pointwise universe lifting.
-  inferInstanceAs (PreservesLimitsOfShape J (ObjectProperty.lift _ _ _))
+    PreservesLimitsOfShape J (uliftFunctor.{w, v, u, t} (C := C)) := by
+  let I := (additiveFunctor Cᵒᵖ AddCommGrpCat.{max t w}).ι
+  have := preservesLimitsOfShape_of_natIso (J := J) (uliftFunctorCompιIso (C := C)).symm
+  exact preservesLimitsOfShape_of_reflects_of_preserves _ I
 
 /-- The module lift preserves colimits of any shape admitting colimits in the original
 value category. -/
 noncomputable instance {J : Type b} [Category.{a} J] [HasColimitsOfShape J AddCommGrpCat.{w}] :
-    PreservesColimitsOfShape J (uliftFunctor.{w, v, u, t} (C := C)) :=
-  -- As above, `uliftFunctor` is by definition a lift.
-  inferInstanceAs (PreservesColimitsOfShape J (ObjectProperty.lift _ _ _))
+    PreservesColimitsOfShape J (uliftFunctor.{w, v, u, t} (C := C)) := by
+  let I := (additiveFunctor Cᵒᵖ AddCommGrpCat.{max t w}).ι
+  have := preservesColimitsOfShape_of_natIso (J := J) (uliftFunctorCompιIso (C := C)).symm
+  exact preservesColimitsOfShape_of_reflects_of_preserves _ I
 
 /-- The module lift preserves limits whose diagram object universe fits in the original
 module-value universe, with no restriction on the diagram hom universe. -/

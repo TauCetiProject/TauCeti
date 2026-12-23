@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Limits
 public import TauCeti.CategoryTheory.Extensive
-import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Exactness of base change and of geometric fibre functors
@@ -47,14 +46,18 @@ namespace TauCeti.FiniteEtaleScheme
 variable {S T : Scheme.{u}}
 
 /-- Base change of finite étale schemes preserves finite limits. -/
-instance (f : T ⟶ S) : PreservesFiniteLimits (pullback f) :=
-  -- `pullback f` is defined as `ObjectProperty.lift` of base change of schemes over `S`.
-  inferInstanceAs (PreservesFiniteLimits (ObjectProperty.lift _ _ _))
+instance (f : T ⟶ S) : PreservesFiniteLimits (pullback f) := by
+  have : PreservesFiniteLimits (pullback f ⋙ (finiteEtaleSchemeProperty T).ι) := by
+    rw [pullback_comp_ι]
+    infer_instance
+  exact preservesFiniteLimits_of_reflects_of_preserves _ (finiteEtaleSchemeProperty T).ι
 
 /-- Base change of finite étale schemes preserves finite coproducts. -/
-instance (f : T ⟶ S) : PreservesFiniteCoproducts (pullback f) :=
-  -- As above, `pullback f` is by definition a lift.
-  inferInstanceAs (PreservesFiniteCoproducts (ObjectProperty.lift _ _ _))
+instance (f : T ⟶ S) : PreservesFiniteCoproducts (pullback f) := by
+  have : PreservesFiniteCoproducts (pullback f ⋙ (finiteEtaleSchemeProperty T).ι) := by
+    rw [pullback_comp_ι]
+    exact ⟨fun _ ↦ inferInstance⟩
+  exact preservesFiniteCoproducts_of_reflects_of_preserves _ (finiteEtaleSchemeProperty T).ι
 
 /-- Base change of finite étale schemes preserves epimorphisms. -/
 instance (f : T ⟶ S) : (pullback f).PreservesEpimorphisms where

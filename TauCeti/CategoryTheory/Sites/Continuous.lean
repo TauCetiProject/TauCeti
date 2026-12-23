@@ -17,8 +17,6 @@ public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.PreservesLocallyBijective
 public import TauCeti.CategoryTheory.Sites.Abelian.LocallySurjective
 
-import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
-
 /-!
 # Exactness properties of the pushforward along a continuous functor
 
@@ -64,10 +62,10 @@ instance [Preadditive A] : (u.sheafPushforwardContinuous A J K).Additive where
 has, since limits of sheaves are computed on the underlying presheaves. -/
 instance preservesLimitsOfShape_sheafPushforwardContinuous {I : Type*} [Category* I]
     [HasLimitsOfShape I A] :
-    PreservesLimitsOfShape I (u.sheafPushforwardContinuous A J K) :=
-  -- The pushforward is defined as `ObjectProperty.lift` of this composite.
-  inferInstanceAs (PreservesLimitsOfShape I (ObjectProperty.lift _
-    (sheafToPresheaf K A ⋙ (Functor.whiskeringLeft _ _ _).obj u.op) _))
+    PreservesLimitsOfShape I (u.sheafPushforwardContinuous A J K) := by
+  have : PreservesLimitsOfShape I (u.sheafPushforwardContinuous A J K ⋙ sheafToPresheaf J A) :=
+    preservesLimitsOfShape_of_natIso (u.sheafPushforwardContinuousCompSheafToPresheafIso A J K).symm
+  exact preservesLimitsOfShape_of_reflects_of_preserves _ (sheafToPresheaf J A)
 
 /-- The pushforward of sheaves along a continuous functor preserves finite limits, since limits
 of sheaves are computed on the underlying presheaves. -/

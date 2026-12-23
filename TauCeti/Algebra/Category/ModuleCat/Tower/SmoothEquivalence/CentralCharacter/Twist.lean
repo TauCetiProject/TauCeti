@@ -171,9 +171,10 @@ theorem smoothCentralCharacterTwist_comp_ι :
 /-- Twisting smooth modules with a central character preserves finite limits, in particular
 kernels. -/
 instance preservesFiniteLimits_smoothCentralCharacterTwist :
-    PreservesFiniteLimits (smoothCentralCharacterTwist.{w} hJr χ hIr α β hαβ hβ) :=
+    PreservesFiniteLimits (smoothCentralCharacterTwist.{w} hJr χ hIr α β hαβ hβ) where
   -- The twist is defined as `ObjectProperty.lift` of restriction of scalars.
-  inferInstanceAs (PreservesFiniteLimits (ObjectProperty.lift _ _ _))
+  preservesFiniteLimits _ _ _ :=
+    inferInstanceAs (PreservesLimitsOfShape _ (ObjectProperty.lift _ _ _))
 
 /-- Twisting smooth modules with a central character preserves the colimits of every shape which
 exist for abelian groups, in particular direct sums. -/

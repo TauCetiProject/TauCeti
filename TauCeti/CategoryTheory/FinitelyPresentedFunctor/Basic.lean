@@ -14,7 +14,6 @@ public import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
-public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 public import TauCeti.CategoryTheory.Preadditive.Yoneda
 
@@ -279,10 +278,12 @@ abbrev modYoneda : C ⥤ (isFinitelyPresentedFunctor C).FullSubcategory :=
     isFinitelyPresentedFunctor_preadditiveYoneda_obj
 
 /-- The Yoneda embedding of `C` into `mod C` preserves small limits, since `preadditiveYoneda`
-does. -/
-example (J : Type*) [Category* J] [Small.{v} J] :
+does and the inclusion of `mod C` into the functor category reflects them. -/
+instance (J : Type*) [Category* J] [Small.{v} J] :
     PreservesLimitsOfShape J (modYoneda : C ⥤ (isFinitelyPresentedFunctor C).FullSubcategory) :=
-  inferInstance
+  have : PreservesLimitsOfShape J ((modYoneda : C ⥤ _) ⋙ (isFinitelyPresentedFunctor C).ι) :=
+    inferInstanceAs (PreservesLimitsOfShape J (preadditiveYoneda : C ⥤ Cᵒᵖ ⥤ AddCommGrpCat.{v}))
+  preservesLimitsOfShape_of_reflects_of_preserves _ (isFinitelyPresentedFunctor C).ι
 
 /-- The zero functor is finitely presented, as the empty sum of representable functors. -/
 instance : (isFinitelyPresentedFunctor C).ContainsZero where

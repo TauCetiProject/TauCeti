@@ -250,9 +250,10 @@ theorem discreteCentralCharacterTwist_comp_ι (e : A ≃ₐ[R] B) (he : Continuo
 /-- Twisting strict discrete character fibers preserves finite limits, in particular kernels. -/
 instance preservesFiniteLimits_discreteCentralCharacterTwist (e : A ≃ₐ[R] B)
     (he : Continuous e.symm) :
-    PreservesFiniteLimits (discreteCentralCharacterTwist.{v} χ e he) :=
+    PreservesFiniteLimits (discreteCentralCharacterTwist.{v} χ e he) where
   -- The twist is defined as `ObjectProperty.lift` of restriction of scalars.
-  inferInstanceAs (PreservesFiniteLimits (ObjectProperty.lift _ _ _))
+  preservesFiniteLimits _ _ _ :=
+    inferInstanceAs (PreservesLimitsOfShape _ (ObjectProperty.lift _ _ _))
 
 /-- Twisting strict discrete character fibers preserves the colimits of every shape which exist
 for abelian groups, in particular direct sums. -/

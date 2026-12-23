@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 import Mathlib.CategoryTheory.Limits.Yoneda
-import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # The category of algebraic spaces
@@ -134,8 +133,9 @@ fully faithful inclusion into presheaves is the Yoneda embedding. In particular 
 of schemes is a fibre product of algebraic spaces. Adapted from David Roe's
 [Tau Ceti PR #48078](https://github.com/TauCetiProject/TauCeti/pull/48078). -/
 instance : PreservesLimitsOfSize.{w, w'} ofScheme.{u} :=
-  -- `ofScheme` is defined as `ObjectProperty.lift` of the Yoneda embedding.
-  inferInstanceAs (PreservesLimitsOfSize.{w, w'} (ObjectProperty.lift _ _ _))
+  have : PreservesLimitsOfSize.{w, w'} (ofScheme.{u} ⋙ toPresheaf) :=
+    preservesLimits_of_natIso ofSchemeCompToPresheafIso.symm
+  preservesLimits_of_reflects_of_preserves _ toPresheaf
 
 /-- A terminal scheme remains terminal as an algebraic space. -/
 noncomputable def isTerminalOfScheme {X : Scheme.{u}} (hX : IsTerminal X) :

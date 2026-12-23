@@ -32,14 +32,7 @@ The objects in the range of the inclusion are exactly those satisfying the prope
   essentially surjective exactly when the property is contained in the essential image of `F`.
 * `CategoryTheory.ObjectProperty.preservesLimitsOfShape_lift`,
   `CategoryTheory.ObjectProperty.preservesColimitsOfShape_lift`: a lift of `F` through a full
-  subcategory preserves the limits and colimits of every shape which `F` preserves. There are
-  corresponding instances for all limits or colimits of a given size
-  (`CategoryTheory.ObjectProperty.preservesLimitsOfSize_lift`,
-  `CategoryTheory.ObjectProperty.preservesColimitsOfSize_lift`), for finite limits and colimits
-  (`CategoryTheory.ObjectProperty.preservesFiniteLimits_lift`,
-  `CategoryTheory.ObjectProperty.preservesFiniteColimits_lift`), and for finite products and
-  coproducts (`CategoryTheory.ObjectProperty.preservesFiniteProducts_lift`,
-  `CategoryTheory.ObjectProperty.preservesFiniteCoproducts_lift`).
+  subcategory preserves the limits and colimits of every shape which `F` preserves.
 
 ## Morphisms and instances
 
@@ -79,8 +72,6 @@ For `h : P ≤ Q`, the inclusion `ιOfLE h` is, after such a comparison, the inc
 -/
 
 public section
-
-universe w w'
 
 namespace CategoryTheory.ObjectProperty
 
@@ -286,36 +277,6 @@ instance preservesColimitsOfShape_lift (J : Type*) [Category* J] [PreservesColim
     PreservesColimitsOfShape J (P.lift F hF) :=
   have := preservesColimitsOfShape_of_natIso (J := J) (P.liftCompιIso F hF).symm
   preservesColimitsOfShape_of_reflects_of_preserves _ P.ι
-
-/-- A lift through a full subcategory of a functor preserving all limits of a given size preserves
-them. -/
-instance preservesLimitsOfSize_lift [PreservesLimitsOfSize.{w, w'} F] :
-    PreservesLimitsOfSize.{w, w'} (P.lift F hF) where
-
-/-- A lift through a full subcategory of a functor preserving all colimits of a given size
-preserves them. -/
-instance preservesColimitsOfSize_lift [PreservesColimitsOfSize.{w, w'} F] :
-    PreservesColimitsOfSize.{w, w'} (P.lift F hF) where
-
-/-- A lift through a full subcategory of a functor preserving finite limits preserves them. -/
-instance preservesFiniteLimits_lift [PreservesFiniteLimits F] :
-    PreservesFiniteLimits (P.lift F hF) where
-  preservesFiniteLimits _ _ _ := inferInstance
-
-/-- A lift through a full subcategory of a functor preserving finite colimits preserves them. -/
-instance preservesFiniteColimits_lift [PreservesFiniteColimits F] :
-    PreservesFiniteColimits (P.lift F hF) where
-  preservesFiniteColimits _ _ _ := inferInstance
-
-/-- A lift through a full subcategory of a functor preserving finite products preserves them. -/
-instance preservesFiniteProducts_lift [PreservesFiniteProducts F] :
-    PreservesFiniteProducts (P.lift F hF) where
-  preserves _ := inferInstance
-
-/-- A lift through a full subcategory of a functor preserving finite coproducts preserves them. -/
-instance preservesFiniteCoproducts_lift [PreservesFiniteCoproducts F] :
-    PreservesFiniteCoproducts (P.lift F hF) where
-  preserves _ := inferInstance
 
 end Lift
 

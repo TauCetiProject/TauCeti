@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
-public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
@@ -58,8 +57,10 @@ instance : (isFG σ).IsClosedUnderFiniteProducts := by
   infer_instance
 
 /-- The forgetful functor on finitely generated linearized modules preserves finite colimits. -/
-example : PreservesFiniteColimits (forgetFG σ) :=
-  inferInstance
+instance : PreservesFiniteColimits (forgetFG σ) :=
+  have : PreservesFiniteColimits (forgetFG σ ⋙ (ModuleCat.isFG R).ι) :=
+    inferInstanceAs (PreservesFiniteColimits ((isFG σ).ι ⋙ forget σ))
+  preservesFiniteColimits_of_reflects_of_preserves _ (ModuleCat.isFG R).ι
 
 /-- Finite projective linearized modules contain the zero object. -/
 instance : (isFiniteProjective σ).ContainsZero := by
@@ -87,8 +88,10 @@ instance [IsNoetherianRing R] : (isFG σ).IsClosedUnderSubobjects := by
 
 /-- The forgetful functor on finitely generated linearized modules over a Noetherian ring
 preserves finite limits. -/
-example [IsNoetherianRing R] : PreservesFiniteLimits (forgetFG σ) :=
-  inferInstance
+instance [IsNoetherianRing R] : PreservesFiniteLimits (forgetFG σ) :=
+  have : PreservesFiniteLimits (forgetFG σ ⋙ (ModuleCat.isFG R).ι) :=
+    inferInstanceAs (PreservesFiniteLimits ((isFG σ).ι ⋙ forget σ))
+  preservesFiniteLimits_of_reflects_of_preserves _ (ModuleCat.isFG R).ι
 
 /-- Finite projectivity of the underlying module is closed under extensions. -/
 instance : (isFiniteProjective σ).IsClosedUnderExtensions := by
