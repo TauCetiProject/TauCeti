@@ -64,6 +64,8 @@ derived completeness for `Ideal.span s` may be tested on the generators in `s` (
   `lim¹`.
 * `TauCeti.isDerivedComplete_span_iff`, `TauCeti.isDerivedComplete_span_singleton_iff`: `M` is
   derived `(Ideal.span s)`-complete if and only if the telescope map of every `f ∈ s` is bijective.
+* `TauCeti.isDerivedComplete_map_iff`: derived completeness for an extended ideal may be tested over
+  the base ring.
 * `TauCeti.IsDerivedComplete.ker`, `TauCeti.IsDerivedComplete.quotient_range`,
   `TauCeti.IsDerivedComplete.range`, `TauCeti.IsDerivedComplete.of_exact`: kernels, cokernels,
   images and extensions of derived complete modules are derived complete;
@@ -308,6 +310,18 @@ theorem isDerivedComplete_iff_lim_eq_bot_and_subsingleton_limOne :
     ModuleTower.shift_smulTower]
   rfl
 
+/-- Derived completeness of an `S`-module `M` for `I.map (algebraMap W S)` is derived completeness
+for `I` as a `W`-module. -/
+theorem isDerivedComplete_map_iff {W S M' : Type*} [CommRing W] [CommRing S] [Algebra W S]
+    [AddCommGroup M'] [Module W M'] [Module S M'] [IsScalarTower W S M'] {I : Ideal W} :
+    IsDerivedComplete (I.map (algebraMap W S)) M' ↔ IsDerivedComplete I M' := by
+  have htel (f : W) : (telescope M' (algebraMap W S f) : (ℕ → M') → (ℕ → M')) =
+      telescope M' f := by
+    ext x n
+    simp only [telescope_apply, algebraMap_smul]
+  rw [Ideal.map, isDerivedComplete_span_iff, Set.forall_mem_image, isDerivedComplete_iff]
+  simp only [htel, SetLike.mem_coe]
+
 namespace IsDerivedComplete
 
 /-- For `f ∈ I`, the telescope map of `f` on a derived `I`-complete module is bijective. -/
@@ -328,15 +342,8 @@ completeness for `I` as a `W`-module. -/
 theorem of_map {W S M' : Type*} [CommRing W] [CommRing S] [Algebra W S]
     [AddCommGroup M'] [Module W M'] [Module S M'] [IsScalarTower W S M'] {I : Ideal W}
     (h : IsDerivedComplete (I.map (algebraMap W S)) M') :
-    IsDerivedComplete I M' := by
-  rw [isDerivedComplete_iff]
-  intro f hf
-  have hmem : algebraMap W S f ∈ I.map (algebraMap W S) := Ideal.mem_map_of_mem _ hf
-  have htel : (telescope M' f : (ℕ → M') → (ℕ → M')) =
-      (telescope M' (algebraMap W S f) : (ℕ → M') → (ℕ → M')) := by
-    ext x n
-    simp only [telescope_apply, algebraMap_smul]
-  exact htel.symm ▸ h.bijective hmem
+    IsDerivedComplete I M' :=
+  isDerivedComplete_map_iff.1 h
 
 /-- Kernels of maps between derived complete modules are derived complete. -/
 theorem ker (hM : IsDerivedComplete I M) (hN : IsDerivedComplete I N) (g : M →ₗ[R] N) :
