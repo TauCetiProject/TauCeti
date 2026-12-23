@@ -12,6 +12,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Coproduct
 import TauCeti.Algebra.Coalgebra.Graded.Primitive
 import TauCeti.Algebra.DirectSum.Supported
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
+import TauCeti.QuantumGroups.HalfAlgebra.Serre.Decomposition
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Obstruction
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Pairing
 
@@ -27,6 +28,9 @@ make this impossible. The argument works over fields of arbitrary characteristic
 The resulting algebra isomorphism intertwines the braided coproduct of the Serre presentation
 with the braided coproduct of Lusztig's half. The comparison map preserves the multidegree
 (`TauCeti.halfSerreToHalf_mem_halfGradedPiece`).
+
+At generic simple-root parameters, right multiplication by a simple generator is injective on the
+Serre presentation, hence on Lusztig's half (`TauCeti.isRightRegular_halfGenerator`).
 
 See G. Lusztig, *Introduction to Quantum Groups*, §1.2 and Theorem 33.1.3, for the radical
 construction and the Serre presentation over the rational function field.
@@ -186,6 +190,18 @@ theorem halfSerreEquivHalf_symm_halfGenerator
         (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i) =
       halfSerreGenerator D q i :=
   (halfSerreEquivHalf D q hgen).symm_apply_eq.mpr (by simp)
+
+/-- At generic simple-root parameters, right multiplication by a simple generator is injective on
+Lusztig's half. -/
+theorem isRightRegular_halfGenerator (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (i : I) : IsRightRegular (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i) := by
+  intro x y hxy
+  apply (halfSerreEquivHalf D q hgen).symm.injective
+  refine isRightRegular_halfSerreGenerator
+    (fun i j _ => quantumFactorial_ne_zero (hgen i) (D.serreLength i j)) i
+    (geom_sum_cartanBraiding_self_ne_zero (hgen i)) ?_
+  simpa only [map_mul, halfSerreEquivHalf_symm_halfGenerator] using
+    congrArg (halfSerreEquivHalf D q hgen).symm hxy
 
 section Coproduct
 
