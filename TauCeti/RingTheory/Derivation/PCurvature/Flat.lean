@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Connection.Flat
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
 public import TauCeti.RingTheory.Kaehler.DualDerivation
+import TauCeti.Algebra.Lie.AdjointAction.Frobenius
 import TauCeti.RingTheory.Derivation.Basic
 
 /-!
@@ -173,24 +174,50 @@ theorem IsFlat.commute_evalDerivation_pCurvature_dualDerivation [Finite ι] (hc 
     simp only [mul_apply_eq_comp, map_smul, LinearMap.smul_apply,
       LinearMap.restrictScalars_apply, h]
 
-/-- **The `p`-curvature is horizontal** (Katz, (5.2.3)). If `Ω[A⁄R]` has a finite basis of exact
-differentials, the `p`-curvature `ψ(D)` of a flat connection commutes with every covariant
-derivative `∇_E`. -/
-theorem IsFlat.commute_evalDerivation_pCurvature [Finite ι] (hc : c.IsFlat)
+end Coordinates
+
+section Horizontality
+
+variable [ExpChar A p]
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- **The `p`-curvature is horizontal** (Katz, (5.2.3)). For any flat connection `c`, the
+`p`-curvature `ψ(D)` commutes with every covariant derivative `∇_E`. -/
+theorem IsFlat.commute_evalDerivation_pCurvature (hc : c.IsFlat)
     (D E : Derivation R A A) :
     Commute (c.evalDerivation E) ((c.pCurvature p D).restrictScalars R) := by
   obtain _ | ⟨hp⟩ := ‹ExpChar A p›
   · simp
-  · cases nonempty_fintype ι
-    -- With `ψ(D) = ∑ i, D (s i) ^ p • ψ(∂_i)`, the scalars `D (s i) ^ p` are killed by `E`.
-    ext m
-    rw [mul_apply_eq_comp, mul_apply_eq_comp, LinearMap.restrictScalars_apply,
-      LinearMap.restrictScalars_apply, hc.pCurvature_eq_sum_smul hs p D]
-    simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, c.evalDerivation_leibniz,
-      E.map_pow_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p), zero_smul, add_zero]
-    refine Finset.sum_congr rfl fun i _ ↦ congrArg (D (s i) ^ p • ·) ?_
-    exact congr($((hc.commute_evalDerivation_pCurvature_dualDerivation hs p E i).eq) m)
+  · by_cases hsub : Subsingleton M
+    · ext m
+      exact Subsingleton.elim _ _
+    · have : Nontrivial M := not_subsingleton_iff_nontrivial.mp hsub
+      have hchar : CharP (Module.End R M) p := (CharP.charP_iff_prime_eq_zero hp).mpr <| by
+        ext m
+        simp [← Nat.cast_smul_eq_nsmul A p]
+      have : ExpChar (Module.End R M) p := ExpChar.prime hp
+      have had : ∀ k : ℕ,
+          (LieAlgebra.ad R (Module.End R M) (c.evalDerivation D) ^ k) (c.evalDerivation E) =
+            c.evalDerivation ((LieAlgebra.ad R (Derivation R A A) D ^ k) E) := by
+        intro k
+        induction k with
+        | zero => simp
+        | succ k ih =>
+          rw [pow_succ', mul_apply_eq_comp, ih, pow_succ', mul_apply_eq_comp,
+            LieAlgebra.ad_apply, LieAlgebra.ad_apply, hc.evalDerivation_lie]
+      have hpow := had p
+      rw [show p = p ^ 1 from (pow_one p).symm,
+        TauCeti.LieAlgebra.ad_pow_expChar_pow_apply p (c.evalDerivation D) (c.evalDerivation E) 1,
+        pow_one, ← Derivation.ad_pPow p D, LieAlgebra.ad_apply, hc.evalDerivation_lie,
+        Ring.lie_def] at hpow
+      change c.evalDerivation E * (c.pCurvature p D).restrictScalars R =
+        (c.pCurvature p D).restrictScalars R * c.evalDerivation E
+      rw [pCurvature_restrictScalars, mul_sub, sub_mul]
+      rw [← sub_eq_zero] at hpow ⊢
+      rw [← neg_eq_zero, ← hpow]
+      abel
 
-end Coordinates
+end Horizontality
 
 end TauCeti.ModuleConnection

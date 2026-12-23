@@ -5,18 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 public import TauCeti.RingTheory.Derivation.PCurvature.Flat
 
 /-!
 # Nilpotent `p`-curvature connections and the canonical `p`-curvature filtration
 
-This file takes Katz's product-vanishing criterion ([Kat70, Proposition 5.7]; see also
-[Kat72, (3.1.2)–(3.1.3)]) as the definition: a connection
-`c : ModuleConnection (KaehlerDifferential.D R A) M` in exponential characteristic `p` is
-**nilpotent of exponent `≤ ν`** (`c.IsNilpotentPCurvature p ν`) if every `ν`-fold composition
-`ψ(D₁) ∘ ⋯ ∘ ψ(D_ν)` of its `p`-curvature endomorphisms vanishes. Under flatness and a finite
-basis of exact differentials, Katz's filtration definition ([Kat70, Definition 5.6]) is recovered
-by `isNilpotentPCurvature_iff_exists_horizontal_filtration`.
+This file defines nilpotent `p`-curvature of exponent `≤ ν` (`c.IsNilpotentPCurvature p ν`) for a
+connection `c : ModuleConnection (KaehlerDifferential.D R A) M` in exponential characteristic `p`
+via `Module.End.wordKer (c.pCurvature p) ν = ⊤`, equivalently vanishing of every `ν`-fold
+composition `ψ(D₁) ∘ ⋯ ∘ ψ(D_ν)` of its `p`-curvature endomorphisms ([Kat70, Proposition 5.7];
+see also [Kat72, (3.1.2)–(3.1.3)]). For any flat connection (with no coordinate or basis
+assumption), Katz's filtration definition ([Kat70, Definition 5.6]) is recovered by
+`isNilpotentPCurvature_iff_exists_horizontal_filtration`.
 
 This file develops the basic API for `IsNilpotentPCurvature` and constructs the canonical
 decreasing `p`-curvature filtration `pCurvatureFiltration c p : ℕ → Submodule A M`, defined by
@@ -24,8 +25,8 @@ decreasing `p`-curvature filtration `pCurvatureFiltration c p : ℕ → Submodul
 
 ## Main definitions
 
-* `TauCeti.ModuleConnection.IsNilpotentPCurvature`: vanishing of all `ν`-fold products of
-  `p`-curvature endomorphisms.
+* `TauCeti.ModuleConnection.IsNilpotentPCurvature`: `Module.End.wordKer (c.pCurvature p) ν = ⊤`
+  (equivalently, vanishing of all `ν`-fold products of `p`-curvature endomorphisms).
 * `TauCeti.ModuleConnection.pCurvatureFiltration`: the canonical decreasing filtration by iterated
   `p`-curvature images.
 
@@ -50,11 +51,11 @@ decreasing `p`-curvature filtration `pCurvatureFiltration c p : ℕ → Submodul
 * `TauCeti.ModuleConnection.pCurvatureFiltration_eq_span`: span characterization of
   `pCurvatureFiltration c p k`.
 * `TauCeti.ModuleConnection.pCurvatureFiltration_eq_bot_iff`: `F^ν = ⊥ ↔ IsNilpotentPCurvature p ν`.
-* `TauCeti.ModuleConnection.evalDerivation_mem_pCurvatureFiltration`: for a flat connection over
-  an algebra with a finite basis of exact differentials, every `F^i` is horizontal.
+* `TauCeti.ModuleConnection.evalDerivation_mem_pCurvatureFiltration`: for any flat connection,
+  every `F^i` is horizontal.
 * `TauCeti.ModuleConnection.isNilpotentPCurvature_iff_exists_horizontal_filtration`: Katz's
-  characterization of nilpotent connections by finite horizontal filtrations with vanishing graded
-  `p`-curvature ([Kat70, Proposition 5.7]).
+  characterization of nilpotent flat connections by finite horizontal filtrations with vanishing
+  graded `p`-curvature ([Kat70, Proposition 5.7]).
 
 ## References
 
@@ -76,14 +77,15 @@ variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
   [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
 
-/-- A connection `c` has **nilpotent `p`-curvature of exponent `≤ ν`** if every `ν`-fold product
-of `p`-curvature endomorphisms `c.pCurvature p D` vanishes in `Module.End A M`. This takes Katz's
-product characterization ([Kat70, Proposition 5.7]) as the definition; the horizontal-filtration
-definition of [Kat70, Definition 5.6] is recovered under flatness and a finite basis of exact
-differentials by `isNilpotentPCurvature_iff_exists_horizontal_filtration`. -/
+/-- A connection `c` has **nilpotent `p`-curvature of exponent `≤ ν`** if
+`Module.End.wordKer (c.pCurvature p) ν = ⊤`, equivalently every `ν`-fold product of `p`-curvature
+endomorphisms `c.pCurvature p D` vanishes in `Module.End A M`. This takes Katz's product
+characterization ([Kat70, Proposition 5.7]) as the definition; for any flat connection, the
+horizontal-filtration definition of [Kat70, Definition 5.6] is recovered by
+`isNilpotentPCurvature_iff_exists_horizontal_filtration`. -/
 def IsNilpotentPCurvature (c : ModuleConnection (KaehlerDifferential.D R A) M)
     (p ν : ℕ) [ExpChar A p] : Prop :=
-  ∀ l : List (Derivation R A A), l.length = ν → (l.map (c.pCurvature p)).prod = 0
+  Module.End.wordKer (c.pCurvature p) ν = ⊤
 
 variable (c : ModuleConnection (KaehlerDifferential.D R A) M) (p : ℕ) [ExpChar A p]
 
@@ -91,8 +93,10 @@ variable (c : ModuleConnection (KaehlerDifferential.D R A) M) (p : ℕ) [ExpChar
 `p`-curvature endomorphisms. -/
 theorem isNilpotentPCurvature_iff (ν : ℕ) :
     c.IsNilpotentPCurvature p ν ↔
-      ∀ l : List (Derivation R A A), l.length = ν → (l.map (c.pCurvature p)).prod = 0 :=
-  Iff.rfl
+      ∀ l : List (Derivation R A A), l.length = ν → (l.map (c.pCurvature p)).prod = 0 := by
+  rw [IsNilpotentPCurvature, Submodule.eq_top_iff']
+  simp only [Module.End.mem_wordKer_iff, LinearMap.ext_iff, LinearMap.zero_apply]
+  exact ⟨fun h l hl m ↦ h m l hl, fun h m l hl ↦ h l hl m⟩
 
 /-- Elimination lemma for `IsNilpotentPCurvature`: every `ν`-fold product of `p`-curvature
 endomorphisms vanishes. -/
@@ -100,32 +104,24 @@ theorem IsNilpotentPCurvature.prod_eq_zero {c : ModuleConnection (KaehlerDiffere
     {p ν : ℕ} [ExpChar A p] (hc : c.IsNilpotentPCurvature p ν)
     {l : List (Derivation R A A)} (hl : l.length = ν) :
     (l.map (c.pCurvature p)).prod = 0 :=
-  hc l hl
+  (c.isNilpotentPCurvature_iff p ν).mp hc l hl
 
 /-- Nilpotence of exponent `0` holds if and only if the underlying module is trivial
 (`Subsingleton M`). -/
 @[simp]
 theorem isNilpotentPCurvature_zero_iff :
     c.IsNilpotentPCurvature p 0 ↔ Subsingleton M := by
-  constructor
-  · intro h
-    have h1 : (1 : Module.End A M) = 0 := by
-      simpa using h.prod_eq_zero (l := []) rfl
-    refine ⟨fun x y ↦ ?_⟩
-    have hx : x = 0 := by simpa using LinearMap.congr_fun h1 x
-    have hy : y = 0 := by simpa using LinearMap.congr_fun h1 y
-    rw [hx, hy]
-  · intro h l _
-    ext m
-    exact Subsingleton.elim _ _
+  rw [IsNilpotentPCurvature, Module.End.wordKer_zero, eq_comm, Submodule.eq_bot_iff]
+  exact ⟨fun h ↦ ⟨fun x y ↦ by rw [h x trivial, h y trivial]⟩, fun _ x _ ↦ Subsingleton.elim x 0⟩
 
 /-- Nilpotence of exponent `1` holds if and only if the `p`-curvature vanishes identically. -/
 @[simp]
 theorem isNilpotentPCurvature_one_iff :
     c.IsNilpotentPCurvature p 1 ↔ ∀ D : Derivation R A A, c.pCurvature p D = 0 := by
+  rw [isNilpotentPCurvature_iff]
   constructor
   · intro h D
-    simpa using h.prod_eq_zero (l := [D]) rfl
+    simpa using h [D] rfl
   · intro h l hl
     rcases List.length_eq_one_iff.mp hl with ⟨D, rfl⟩
     simp [h D]
@@ -134,10 +130,8 @@ variable {c p}
 
 /-- Nilpotence of `p`-curvature is monotone in the exponent `ν`. -/
 theorem IsNilpotentPCurvature.mono {ν₁ ν₂ : ℕ} (h : ν₁ ≤ ν₂)
-    (hc : c.IsNilpotentPCurvature p ν₁) : c.IsNilpotentPCurvature p ν₂ := by
-  intro l hl
-  have hsplit : l = l.take ν₁ ++ l.drop ν₁ := (List.take_append_drop ν₁ l).symm
-  rw [hsplit, List.map_append, List.prod_append, hc.prod_eq_zero (by simp [hl, h]), zero_mul]
+    (hc : c.IsNilpotentPCurvature p ν₁) : c.IsNilpotentPCurvature p ν₂ :=
+  top_le_iff.mp (hc.ge.trans (Module.End.monotone_wordKer _ h))
 
 /-- If `f : M →ₗ[A] N` is an injective horizontal map and `c'` is nilpotent of exponent `≤ ν`,
 then `c` is nilpotent of exponent `≤ ν`. -/
@@ -145,11 +139,10 @@ theorem IsNilpotentPCurvature.of_horizontal_injective
     {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
     (hf : c.IsHorizontal c' f) (hinj : Function.Injective f) {ν : ℕ}
     (hc' : c'.IsNilpotentPCurvature p ν) : c.IsNilpotentPCurvature p ν := by
-  intro l hl
-  ext m
-  apply hinj
-  rw [LinearMap.zero_apply, map_zero, ← hf.prod_pCurvature p l m, hc'.prod_eq_zero hl,
-    LinearMap.zero_apply]
+  have hg : ∀ D, f ∘ₗ c.pCurvature p D = c'.pCurvature p D ∘ₗ f :=
+    fun D ↦ LinearMap.ext fun m ↦ (hf.pCurvature p D m).symm
+  rw [IsNilpotentPCurvature, ← Module.End.comap_wordKer_of_injective hg hinj, hc',
+    Submodule.comap_top]
 
 /-- If `f : M →ₗ[A] N` is a surjective horizontal map and `c` is nilpotent of exponent `≤ ν`,
 then `c'` is nilpotent of exponent `≤ ν`. -/
@@ -157,11 +150,11 @@ theorem IsNilpotentPCurvature.of_horizontal_surjective
     {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
     (hf : c.IsHorizontal c' f) (hsurj : Function.Surjective f) {ν : ℕ}
     (hc : c.IsNilpotentPCurvature p ν) : c'.IsNilpotentPCurvature p ν := by
-  intro l hl
-  ext n
-  rcases hsurj n with ⟨m, rfl⟩
-  rw [hf.prod_pCurvature p l m, hc.prod_eq_zero hl, LinearMap.zero_apply, map_zero,
-    LinearMap.zero_apply]
+  have hg : ∀ D, f ∘ₗ c.pCurvature p D = c'.pCurvature p D ∘ₗ f :=
+    fun D ↦ LinearMap.ext fun m ↦ (hf.pCurvature p D m).symm
+  have hle := Module.End.map_wordKer_le hg ν
+  rw [hc, Submodule.map_top, LinearMap.range_eq_top.mpr hsurj] at hle
+  exact top_le_iff.mp hle
 
 variable (c p)
 
@@ -266,13 +259,10 @@ theorem isNilpotentPCurvature_of_filtration {ν : ℕ} (F : ℕ → Submodule A 
   rw [← pCurvatureFiltration_eq_bot_iff, eq_bot_iff, ← hν]
   exact c.pCurvatureFiltration_le p F h0 hshift ν le_rfl
 
-/-- For a flat connection over an algebra whose Kähler differentials admit a finite basis of exact
-differentials, every step of `pCurvatureFiltration` is **horizontal** (stable under all covariant
-derivatives `c.evalDerivation E`). -/
-theorem evalDerivation_mem_pCurvatureFiltration {ι : Type*} [Finite ι]
-    {b : Module.Basis ι A Ω[A⁄R]} {s : ι → A} (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i)
-    (hc : c.IsFlat) (i : ℕ) (E : Derivation R A A) {m : M}
-    (hm : m ∈ c.pCurvatureFiltration p i) :
+/-- For any flat connection, every step of `pCurvatureFiltration` is **horizontal** (stable under
+all covariant derivatives `c.evalDerivation E`). -/
+theorem evalDerivation_mem_pCurvatureFiltration (hc : c.IsFlat) (i : ℕ) (E : Derivation R A A)
+    {m : M} (hm : m ∈ c.pCurvatureFiltration p i) :
     c.evalDerivation E m ∈ c.pCurvatureFiltration p i := by
   induction i generalizing m with
   | zero => exact Submodule.mem_top
@@ -284,7 +274,7 @@ theorem evalDerivation_mem_pCurvatureFiltration {ι : Type*} [Finite ι]
           (c.pCurvatureFiltration p i).map (c.pCurvature p D)) hm
       (fun D y hy ↦ ?_) (by simp) (fun x y ihx ihy ↦ ?_)
     · rcases hy with ⟨z, hz, rfl⟩
-      have hcomm := hc.commute_evalDerivation_pCurvature hs p D E
+      have hcomm := hc.commute_evalDerivation_pCurvature (p := p) D E
       have heq : c.evalDerivation E (c.pCurvature p D z) =
           c.pCurvature p D (c.evalDerivation E z) := by
         simpa only [mul_apply_eq_comp, LinearMap.restrictScalars_apply] using
@@ -294,14 +284,11 @@ theorem evalDerivation_mem_pCurvatureFiltration {ι : Type*} [Finite ι]
     · rw [map_add]
       exact Submodule.add_mem _ ihx ihy
 
-/-- **Katz's characterization of nilpotent connections** ([Kat70, Proposition 5.7]): for a flat
-connection over an algebra with a finite basis of exact differentials, `c` has nilpotent
-`p`-curvature of exponent `≤ ν` if and only if `M` admits a finite decreasing horizontal filtration
-`F` with `F 0 = ⊤`, `F ν = ⊥`, and `(F i).map (c.pCurvature p D) ≤ F (i + 1)` for all `i < ν` and
-all `D`. -/
-theorem isNilpotentPCurvature_iff_exists_horizontal_filtration {ι : Type*} [Finite ι]
-    {b : Module.Basis ι A Ω[A⁄R]} {s : ι → A} (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i)
-    (hc : c.IsFlat) (ν : ℕ) :
+/-- **Katz's characterization of nilpotent connections** ([Kat70, Proposition 5.7]): for any flat
+connection `c`, `c` has nilpotent `p`-curvature of exponent `≤ ν` if and only if `M` admits a
+finite decreasing horizontal filtration `F` with `F 0 = ⊤`, `F ν = ⊥`, and
+`(F i).map (c.pCurvature p D) ≤ F (i + 1)` for all `i < ν` and all `D`. -/
+theorem isNilpotentPCurvature_iff_exists_horizontal_filtration (hc : c.IsFlat) (ν : ℕ) :
     c.IsNilpotentPCurvature p ν ↔
       ∃ F : ℕ → Submodule A M,
         Antitone F ∧ F 0 = ⊤ ∧ F ν = ⊥ ∧
@@ -311,7 +298,7 @@ theorem isNilpotentPCurvature_iff_exists_horizontal_filtration {ι : Type*} [Fin
   · intro hnilp
     refine ⟨c.pCurvatureFiltration p, c.pCurvatureFiltration_antitone p,
       c.pCurvatureFiltration_zero p, (c.pCurvatureFiltration_eq_bot_iff p ν).mpr hnilp,
-      fun i E m hm ↦ c.evalDerivation_mem_pCurvatureFiltration p hs hc i E hm,
+      fun i E m hm ↦ c.evalDerivation_mem_pCurvatureFiltration p hc i E hm,
       fun i _ D ↦ c.map_pCurvature_le_pCurvatureFiltration_succ p i D⟩
   · rintro ⟨F, _, h0, hν, _, hshift⟩
     exact isNilpotentPCurvature_of_filtration c p F h0 hν hshift
