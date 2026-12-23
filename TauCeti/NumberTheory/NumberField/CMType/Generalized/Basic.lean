@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Sub.Basic
 public import Mathlib.Data.Finsupp.Basic
+public import TauCeti.Algebra.Ring.Aut
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
 
 /-!
@@ -165,10 +166,10 @@ noncomputable def ofCMType (Φ : CMType E) : GeneralizedCMType E 1 where
     simp only [Finsupp.coe_equivFunOnFinite_symm, CMType.star_mem_iff]
     split_ifs <;> simp
 
-open Classical in
-theorem ofCMType_apply (Φ : CMType E) (τ : E →+* ℂ) :
-    ofCMType Φ τ = if τ ∈ Φ then 1 else 0 :=
-  (rfl)
+theorem ofCMType_apply (Φ : CMType E) (τ : E →+* ℂ) [Decidable (τ ∈ Φ)] :
+    ofCMType Φ τ = if τ ∈ Φ then 1 else 0 := by
+  simp only [ofCMType, coe_mk, Finsupp.coe_equivFunOnFinite_symm]
+  congr
 
 /-- The embeddings of a CM type are those with coefficient one in its generalized CM type. -/
 @[simp]
@@ -215,29 +216,28 @@ variable [CMType.StarCompCommute E]
 that of `Ψ` at `σ⁻¹ ∘ ψ`. -/
 noncomputable instance : SMul (RingAut ℂ) (GeneralizedCMType E N) where
   smul σ Ψ :=
-    { toFinsupp := Ψ.toFinsupp.equivMapDomain
-        { toFun := (σ : ℂ →+* ℂ).comp
-          invFun := (σ.symm : ℂ →+* ℂ).comp
-          left_inv := fun _ ↦ RingHom.ext fun _ ↦ by simp
-          right_inv := fun _ ↦ RingHom.ext fun _ ↦ by simp }
+    { toFinsupp := Ψ.toFinsupp.equivMapDomain (RingAut.toPermRingHom E ℂ σ)
       apply_add_apply_star' ψ := by
-        simp only [Finsupp.equivMapDomain_apply, Equiv.coe_fn_symm_mk,
-          ← CMType.StarCompCommute.star_comp]
+        simp only [Finsupp.equivMapDomain_apply, RingAut.toPermRingHom_symm_apply,
+          RingEquiv.toRingHom_eq_coe, ← CMType.StarCompCommute.star_comp]
         exact Ψ.apply_add_apply_star _ }
+
+/-- The coefficient of `σΨ` at `ψ` is that of `Ψ` at the inverse permutation applied to `ψ`. -/
+private theorem smul_apply_eq_symm_apply (σ : RingAut ℂ) (Ψ : GeneralizedCMType E N)
+    (ψ : E →+* ℂ) : (σ • Ψ) ψ = Ψ ((RingAut.toPermRingHom E ℂ σ).symm ψ) :=
+  Finsupp.equivMapDomain_apply _ _ _
 
 /-- The coefficient of `σΨ` at `ψ` is the coefficient of `Ψ` at `σ⁻¹ ∘ ψ`. -/
 theorem smul_apply (σ : RingAut ℂ) (Ψ : GeneralizedCMType E N) (ψ : E →+* ℂ) :
-    (σ • Ψ) ψ = Ψ ((σ.symm : ℂ →+* ℂ).comp ψ) :=
-  (rfl)
+    (σ • Ψ) ψ = Ψ ((σ.symm : ℂ →+* ℂ).comp ψ) := by
+  rw [smul_apply_eq_symm_apply, RingAut.toPermRingHom_symm_apply, RingEquiv.toRingHom_eq_coe]
 
 /-- **Galois transport of coefficients**: `(σΨ)(σ ∘ τ) = Ψ(τ)`. -/
 @[simp]
 theorem smul_apply_comp (σ : RingAut ℂ) (Ψ : GeneralizedCMType E N) (τ : E →+* ℂ) :
     (σ • Ψ) ((σ : ℂ →+* ℂ).comp τ) = Ψ τ := by
-  rw [smul_apply, ← RingHom.comp_assoc]
-  congr 1
-  ext
-  simp
+  rw [smul_apply_eq_symm_apply, ← RingEquiv.toRingHom_eq_coe, ← RingAut.toPermRingHom_apply,
+    Equiv.symm_apply_apply]
 
 /-- The action `σΨ = ∑_τ r_τ (σ ∘ τ)` of `Aut(ℂ)` on generalized CM types. -/
 noncomputable instance : MulAction (RingAut ℂ) (GeneralizedCMType E N) where
@@ -246,19 +246,18 @@ noncomputable instance : MulAction (RingAut ℂ) (GeneralizedCMType E N) where
     simp [smul_apply, RingAut.one_eq_refl]
   mul_smul σ σ' Ψ := by
     ext ψ
-    simp only [smul_apply]
-    -- `(σ * σ')⁻¹ = σ'⁻¹ * σ⁻¹`, and multiplication in `RingAut ℂ` is composition.
-    congr 1
+    have h : ((σ * σ').symm : ℂ →+* ℂ).comp ψ =
+        (σ'.symm : ℂ →+* ℂ).comp ((σ.symm : ℂ →+* ℂ).comp ψ) := by
+      ext; simp [← RingAut.inv_apply]
+    rw [smul_apply, smul_apply, smul_apply, h]
 
 /-- `σ` fixes `Ψ` exactly when `Ψ(σ ∘ τ) = Ψ(τ)` for every embedding `τ`. -/
 theorem smul_eq_self_iff {σ : RingAut ℂ} {Ψ : GeneralizedCMType E N} :
     σ • Ψ = Ψ ↔ ∀ τ : E →+* ℂ, Ψ ((σ : ℂ →+* ℂ).comp τ) = Ψ τ := by
   refine ⟨fun h τ ↦ ?_, fun h ↦ ext fun ψ ↦ ?_⟩
   · conv_rhs => rw [← smul_apply_comp σ Ψ τ, h]
-  · rw [smul_apply, ← h, ← RingHom.comp_assoc]
-    congr 1
-    ext
-    simp
+  · rw [smul_apply_eq_symm_apply, ← h, ← RingEquiv.toRingHom_eq_coe,
+      ← RingAut.toPermRingHom_apply, Equiv.apply_symm_apply]
 
 /-- The CM type of `σΨ` is `σ` applied to the CM type of `Ψ`. -/
 @[simp]
@@ -335,12 +334,12 @@ theorem nsmulSubAddStar_apply_star_self (Φ : CMType E) {τ : E →+* ℂ} (hτ 
   rw [apply_star, nsmulSubAddStar_apply_self]
   omega
 
-open Classical in
 /-- Away from `τ` and `conj ∘ τ`, the coefficient of `NΦ - τ + conj ∘ τ` is `N` on `Φ` and `0` off
 `Φ`. -/
 theorem nsmulSubAddStar_apply_of_ne (Φ : CMType E) {τ : E →+* ℂ} (hτ : τ ∈ Φ) (N : ℕ)
-    (hN : N ≠ 0) {ψ : E →+* ℂ} (h₁ : ψ ≠ τ) (h₂ : ψ ≠ star τ) :
+    (hN : N ≠ 0) {ψ : E →+* ℂ} (h₁ : ψ ≠ τ) (h₂ : ψ ≠ star τ) [Decidable (ψ ∈ Φ)] :
     nsmulSubAddStar Φ hτ N hN ψ = if ψ ∈ Φ then N else 0 := by
+  classical
   rw [← coe_toFinsupp, toFinsupp_nsmulSubAddStar, nsmulSubAddStar_aux_apply]
   simp only [h₁, h₂, ite_false]
   split_ifs <;> simp
