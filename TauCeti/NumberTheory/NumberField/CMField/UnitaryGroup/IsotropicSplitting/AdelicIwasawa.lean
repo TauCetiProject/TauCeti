@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MaxCompact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.ParabolicAction
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.FiniteIwasawa
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.InfiniteIwasawa
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 
 /-!
 # The Iwasawa decomposition of the adelic unitary group
