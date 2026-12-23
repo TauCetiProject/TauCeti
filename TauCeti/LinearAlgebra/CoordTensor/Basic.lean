@@ -573,11 +573,13 @@ theorem antisymmRel_restrictLE_add_mul (s t u : CoordTensor F ι) :
   split_ifs with hs ht ht
   · -- With no party, both blocks are the whole tensor and the identity is `add_mul`.
     rw [add_mul, ht_block ht, coeff_mul s u]
-    -- The `s`-blocks agree by `rfl`.
-    congr 1
-  · -- The `s`-block: both sides read the same coordinates, so `congr 1` closes it by `rfl`.
+    -- The `s`-blocks read the same coordinates.
+    refine congrArg (· + _) (congrArg₂ (· * ·) (coeff_congr _ fun p => ?_)
+      (coeff_congr _ fun p => ?_)) <;> simp [Fin.coe_divNat, Fin.coe_modNat]
+  · -- The `s`-block: both sides read the same coordinates.
     rw [add_zero, add_zero, coeff_mul]
-    congr 1
+    exact congrArg₂ (· * ·) (coeff_congr _ fun p => by simp [Fin.coe_divNat])
+      (coeff_congr _ fun p => by simp [Fin.coe_modNat])
   · rw [zero_add, zero_add, ht_block ht]
   · -- Neither block: both sides vanish.
     rw [add_zero, zero_mul]
