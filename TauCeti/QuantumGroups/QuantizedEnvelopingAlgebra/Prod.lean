@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Prod
 public import TauCeti.QuantumGroups.HalfAlgebra.OrthogonalSum
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
-import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Algebra.Algebra.Subalgebra.Commute
 
 /-!
 # The quantized enveloping algebra of a product of Cartan data
@@ -54,6 +54,18 @@ private theorem cartanBraiding_prod_inr :
   ext i j
   simp
 
+/-- If a family satisfies the relations of `χ`, then its composition with an injection `g` satisfies
+the relations of the restriction of `χ` along `g`. -/
+private theorem lift_comp_eq_zero_of_mem_halfRadical {I J A : Type*} [DecidableEq I]
+    [DecidableEq J] [Ring A] [Algebra K A] {g : I → J} (hg : Function.Injective g)
+    {χ : J → J → K} {ψ : I → I → K} (h : (fun i j => χ (g i) (g j)) = ψ) {a : J → A}
+    (ha : ∀ x ∈ halfRadical χ, FreeAlgebra.lift K a x = 0) {x : FreeAlgebra K I}
+    (hx : x ∈ halfRadical ψ) : FreeAlgebra.lift K (fun i => a (g i)) x = 0 := by
+  subst h
+  have hcomp : FreeAlgebra.lift K (fun i => a (g i)) =
+      (FreeAlgebra.lift K a).comp (FreeAlgebra.lift K (FreeAlgebra.ι K ∘ g)) := by ext; simp
+  rw [hcomp, AlgHom.comp_apply, ha _ ((lift_ι_comp_mem_halfRadical_iff hg).2 hx)]
+
 /-! ### The maps from the two factors -/
 
 /-- The algebra map from the quantized enveloping algebra of the first factor. -/
@@ -71,16 +83,12 @@ def prodInl : QuantizedEnvelopingAlgebra D q →ₐ[K] QuantizedEnvelopingAlgebr
           e_mul_f_sub_f_mul_e_self (D.prod D') q (.inl i)
       commutator_ne hij :=
         e_mul_f_sub_f_mul_e_of_ne (D.prod D') q (Sum.inl_injective.ne hij)
-      radical_e x hx := by
-        rw [← cartanBraiding_prod_inl D D' q] at hx
-        simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
-          freeAlgebraLift_e_eq_zero_of_mem_halfRadical
-            ((lift_ι_comp_mem_halfRadical_iff Sum.inl_injective).2 hx)
-      radical_f x hx := by
-        rw [← cartanBraiding_prod_inl D D' q] at hx
-        simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
-          freeAlgebraLift_f_eq_zero_of_mem_halfRadical
-            ((lift_ι_comp_mem_halfRadical_iff Sum.inl_injective).2 hx) }
+      radical_e _ := lift_comp_eq_zero_of_mem_halfRadical Sum.inl_injective
+        (cartanBraiding_prod_inl D D' q)
+        fun _ => freeAlgebraLift_e_eq_zero_of_mem_halfRadical
+      radical_f _ := lift_comp_eq_zero_of_mem_halfRadical Sum.inl_injective
+        (cartanBraiding_prod_inl D D' q)
+        fun _ => freeAlgebraLift_f_eq_zero_of_mem_halfRadical }
 
 /-- The algebra map from the quantized enveloping algebra of the second factor. -/
 def prodInr : QuantizedEnvelopingAlgebra D' q →ₐ[K] QuantizedEnvelopingAlgebra (D.prod D') q :=
@@ -97,16 +105,12 @@ def prodInr : QuantizedEnvelopingAlgebra D' q →ₐ[K] QuantizedEnvelopingAlgeb
           e_mul_f_sub_f_mul_e_self (D.prod D') q (.inr j)
       commutator_ne hij :=
         e_mul_f_sub_f_mul_e_of_ne (D.prod D') q (Sum.inr_injective.ne hij)
-      radical_e x hx := by
-        rw [← cartanBraiding_prod_inr D D' q] at hx
-        simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
-          freeAlgebraLift_e_eq_zero_of_mem_halfRadical
-            ((lift_ι_comp_mem_halfRadical_iff Sum.inr_injective).2 hx)
-      radical_f x hx := by
-        rw [← cartanBraiding_prod_inr D D' q] at hx
-        simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
-          freeAlgebraLift_f_eq_zero_of_mem_halfRadical
-            ((lift_ι_comp_mem_halfRadical_iff Sum.inr_injective).2 hx) }
+      radical_e _ := lift_comp_eq_zero_of_mem_halfRadical Sum.inr_injective
+        (cartanBraiding_prod_inr D D' q)
+        fun _ => freeAlgebraLift_e_eq_zero_of_mem_halfRadical
+      radical_f _ := lift_comp_eq_zero_of_mem_halfRadical Sum.inr_injective
+        (cartanBraiding_prod_inr D D' q)
+        fun _ => freeAlgebraLift_f_eq_zero_of_mem_halfRadical }
 
 @[simp] theorem prodInl_e (i : ι) : prodInl D D' q (e D q i) = e _ q (.inl i) := lift_e _ i
 @[simp] theorem prodInl_f (i : ι) : prodInl D D' q (f D q i) = f _ q (.inl i) := lift_f _ i
@@ -115,55 +119,27 @@ def prodInr : QuantizedEnvelopingAlgebra D' q →ₐ[K] QuantizedEnvelopingAlgeb
 @[simp] theorem prodInr_f (j : κ) : prodInr D D' q (f D' q j) = f _ q (.inr j) := lift_f _ j
 @[simp] theorem prodInr_k (y : Y') : prodInr D D' q (k D' q y) = k _ q (0, y) := lift_k _ y
 
-omit [DecidableEq ι] [DecidableEq κ] in
-private theorem cartanBraiding_inl_inr (i : ι) (j : κ) :
-    cartanBraiding (D.prod D') q (.inl i) (.inr j) = 1 := by simp
-
-private theorem commute_of_forall_mem_halfRadical {A : Type*} [Ring A] [Algebra K A]
-    {x : ι ⊕ κ → A}
-    (hx : ∀ a ∈ halfRadical (cartanBraiding (D.prod D') q), FreeAlgebra.lift K x a = 0) (i : ι)
-    (j : κ) : Commute (x (.inl i)) (x (.inr j)) := by
-  have h := hx _ (ι_mul_ι_sub_mem_halfRadical (cartanBraiding_inl_inr D D' q i j)
-    ((cartanBraiding_symm _ q _ _).trans (cartanBraiding_inl_inr D D' q i j)))
-  exact (commute_iff_eq _ _).2 (by simpa [sub_eq_zero] using h)
-
 /-- The images of the two factors commute. -/
 theorem commute_prodInl_prodInr (u : QuantizedEnvelopingAlgebra D q)
     (w : QuantizedEnvelopingAlgebra D' q) : Commute (prodInl D D' q u) (prodInr D D' q w) := by
-  induction u using QuantizedEnvelopingAlgebra.induction with
-  | algebraMap' c => rw [AlgHom.commutes]; exact Algebra.commute_algebraMap_left c _
-  | add a b ha hb => simpa using ha.add_left hb
-  | mul a b ha hb => simpa using ha.mul_left hb
-  | e i =>
-    induction w using QuantizedEnvelopingAlgebra.induction with
-    | algebraMap' c => rw [AlgHom.commutes]; exact Algebra.commute_algebraMap_right c _
-    | add a b ha hb => simpa using ha.add_right hb
-    | mul a b ha hb => simpa using ha.mul_right hb
-    | e j =>
-      simpa using commute_of_forall_mem_halfRadical D D' q
-        (fun _ => freeAlgebraLift_e_eq_zero_of_mem_halfRadical) i j
-    | f j => simpa using commute_e_f _ q Sum.inl_ne_inr
-    | k y => simpa [Commute, SemiconjBy] using e_mul_k (D.prod D') q (0, y) (.inl i)
-  | f i =>
-    induction w using QuantizedEnvelopingAlgebra.induction with
-    | algebraMap' c => rw [AlgHom.commutes]; exact Algebra.commute_algebraMap_right c _
-    | add a b ha hb => simpa using ha.add_right hb
-    | mul a b ha hb => simpa using ha.mul_right hb
-    | e j => simpa using (commute_e_f _ q Sum.inr_ne_inl).symm
-    | f j =>
-      simpa using commute_of_forall_mem_halfRadical D D' q
-        (fun _ => freeAlgebraLift_f_eq_zero_of_mem_halfRadical) i j
-    | k y => simpa [Commute, SemiconjBy] using f_mul_k (D.prod D') q (0, y) (.inl i)
-  | k y =>
-    induction w using QuantizedEnvelopingAlgebra.induction with
-    | algebraMap' c => rw [AlgHom.commutes]; exact Algebra.commute_algebraMap_right c _
-    | add a b ha hb => simpa using ha.add_right hb
-    | mul a b ha hb => simpa using ha.mul_right hb
-    | e j => simpa [Commute, SemiconjBy] using k_mul_e (D.prod D') q (y, 0) (.inr j)
-    | f j => simpa [Commute, SemiconjBy] using k_mul_f (D.prod D') q (y, 0) (.inr j)
-    | k z => simpa using commute_k_k (D.prod D') q (y, 0) (0, z)
+  refine AlgHom.commute_of_adjoin_eq_top (adjoin_range_generator D q)
+    (adjoin_range_generator D' q) ?_ u w
+  rintro _ ⟨i | i | y, rfl⟩ _ ⟨j | j | z, rfl⟩
+  · simpa using commute_e_e_of_cartan_eq_zero (D.prod D') q (i := .inl i) (j := .inr j) (by simp)
+  · simpa using commute_e_f (D.prod D') q (i := .inl i) (j := .inr j) Sum.inl_ne_inr
+  · simpa [Commute, SemiconjBy] using e_mul_k (D.prod D') q (0, z) (.inl i)
+  · simpa using (commute_e_f (D.prod D') q (i := .inr j) (j := .inl i) Sum.inr_ne_inl).symm
+  · simpa using commute_f_f_of_cartan_eq_zero (D.prod D') q (i := .inl i) (j := .inr j) (by simp)
+  · simpa [Commute, SemiconjBy] using f_mul_k (D.prod D') q (0, z) (.inl i)
+  · simpa [Commute, SemiconjBy] using k_mul_e (D.prod D') q (y, 0) (.inr j)
+  · simpa [Commute, SemiconjBy] using k_mul_f (D.prod D') q (y, 0) (.inr j)
+  · simpa using commute_k_k (D.prod D') q (y, 0) (0, z)
 
 /-! ### The isomorphism with the tensor product -/
+
+omit [DecidableEq ι] [DecidableEq κ] in
+private theorem cartanBraiding_inl_inr (i : ι) (j : κ) :
+    cartanBraiding (D.prod D') q (.inl i) (.inr j) = 1 := by simp
 
 private theorem lift_sumElim_tmul_eq_zero {A B : Type*} [Ring A] [Algebra K A] [Ring B]
     [Algebra K B] {a : ι → A} {b : κ → B}
