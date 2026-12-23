@@ -19,7 +19,7 @@ exceptional sets in codimension one are finite.
 
 public section
 
-open CategoryTheory TopologicalSpace Filter
+open CategoryTheory TopologicalSpace Filter Module
 open scoped AlgebraicGeometry Topology
 
 universe u
@@ -94,6 +94,26 @@ theorem isOpen_setOf_localLattice_eq_span {s : Set ((genericFiber X).obj E).obj}
     Submodule.span_le]
   rfl
 
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+instance free_localLattice (x : X) : Module.Free (X.stalkSubring x) (E.localLattice x) := by
+  rw [localLattice_def]
+  exact Module.Free.of_equiv (LinearEquiv.ofInjective _ (E.stalkToGenericFiber_injective x))
+
+variable {ι : Type*}
+
+/-- At any point a given generic basis can be replaced by one spanning the local lattice. -/
+theorem exists_basis_localLattice_eq_span (x : X)
+    (b : Basis ι X.functionField ((genericFiber X).obj E).obj) :
+    ∃ c : Basis ι X.functionField ((genericFiber X).obj E).obj,
+      E.localLattice x = Submodule.span (X.stalkSubring x) (Set.range c) := by
+  let L := E.localLattice x
+  let a := Free.chooseBasis (X.stalkSubring x) L
+  let d := a.reindex ((a.extendOfIsFullLattice X.functionField).indexEquiv b)
+  refine ⟨d.extendOfIsFullLattice X.functionField, ?_⟩
+  have he : ⇑(d.extendOfIsFullLattice X.functionField) = L.subtype ∘ d :=
+    funext fun i ↦ Basis.extendOfIsFullLattice_apply _ _ _
+  rw [he, Set.range_comp, ← Submodule.map_span, d.span_eq, Submodule.map_subtype_top]
+
 variable [NoetherianSpace X]
 
 private theorem finite_bad {p : X → Prop} (ho : IsOpen {x | p x})
@@ -135,5 +155,25 @@ theorem finite_setOf_localLattice_ne_span {s : Set ((genericFiber X).obj E).obj}
     fun a ↦ ⟨⟨a, ht ▸ trivial⟩, rfl⟩
   rw [E.localLattice_eq_top_of_coheight_eq_zero h, ← Submodule.restrictScalars_span _ _ hsur,
     he, Submodule.restrictScalars_top]
+
+/-- Choose a basis spanning the lattice at every point, retaining the given rational basis
+away from finitely many codimension-one points. The choices are pointwise. -/
+theorem exists_basis_localLattice_eq_span_finite
+    (b : Basis ι X.functionField ((genericFiber X).obj E).obj) :
+    ∃ c : X → Basis ι X.functionField ((genericFiber X).obj E).obj,
+      (∀ x, E.localLattice x = Submodule.span (X.stalkSubring x) (Set.range (c x))) ∧
+      {x : CodimensionOnePoint X | c x ≠ b}.Finite := by
+  classical
+  have := Module.Finite.finite_basis b
+  choose a ha using fun x ↦ E.exists_basis_localLattice_eq_span x b
+  let p (x : X) := E.localLattice x = Submodule.span (X.stalkSubring x) (Set.range b)
+  refine ⟨fun x ↦ if p x then b else a x, fun x ↦ ?_, ?_⟩
+  · dsimp only
+    split
+    · assumption
+    · exact ha x
+  · refine (E.finite_setOf_localLattice_ne_span (Set.finite_range b) b.span_eq).subset ?_
+    intro x h hx
+    exact h (ite_eq_left (show p x from hx))
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
