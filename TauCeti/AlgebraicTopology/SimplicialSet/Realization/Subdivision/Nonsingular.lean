@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Homotopy
-public import TauCeti.Topology.Homeomorph.EqOn
-public import TauCeti.Topology.Homotopy.Homotopic.Rel
 public import Mathlib.AlgebraicTopology.SimplicialSet.NonsingularColimit
 
 /-!
@@ -23,19 +21,16 @@ them to the realized last-vertex maps glue to a homotopy `SSet.sdRealizationHomo
 from that homeomorphism to the realization of the last-vertex map `sd X ⟶ X`. Both are
 compatible with monomorphisms of nonsingular simplicial sets, in particular with
 subcomplex inclusions. For any map `f : Y ⟶ X` the barycentric homeomorphism carries
-the realization of `sd.map f` onto the realization of `f`
-(`SSet.sdRealizationHomeomorph_image_range`), and for a map `g` constant on the realization of
-`f` the precompositions of `g` with the barycentric homeomorphism and with the realized
-last-vertex map are homotopic, relative to the realization of `sd.map f`
+the image of the realization of `sd.map f` onto the image of the realization of `f`
+(`SSet.sdRealizationHomeomorph_image_range`); this compares the images only, not the realized
+maps. For a map `g` constant on the image of the realization of `f`, the precompositions of `g`
+with the barycentric homeomorphism and with the realized last-vertex map are homotopic, relative
+to the image of the realization of `sd.map f`
 (`SSet.homotopicRel_comp_sdRealizationHomeomorph`).
 
-For a subcomplex `A` of `X`, precomposition with the realized last-vertex map is then a
-bijection between homotopy classes of maps `|X| → T` that are constant on `|A|`, relative to
-`|A|`, and homotopy classes of maps `|sd X| → T` that are constant on `|sd A|`, relative to
-`|sd A|` (`SSet.Subcomplex.lastVertexRelativeHomotopyClassEquiv`). This extends the pointed
-case (the same value on every facet) of the comparison for a single standard simplex and its
-boundary in `TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Relative` to an
-arbitrary nonsingular simplicial set and subcomplex.
+The resulting bijection of relative homotopy classes, for any number of subdivisions, is
+`SSet.lastVertexIterRelativeHomotopyClassEquiv` in
+`TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Iterate`.
 
 The gluing follows the treatment of nonsingular (polyhedral) simplicial sets in
 J. F. Jardine, *Simplicial approximation*, Theory Appl. Categ. 12 (2004), and the
@@ -254,56 +249,46 @@ namespace SSet
 
 section Range
 
-variable {X Y : SSet.{u}} (f : Y ⟶ X)
+variable {X Y : SSet.{u}} (f : Y ⟶ X) [X.Nonsingular]
 
-/-- The realized last-vertex map sends the realization of a subdivided map into the
-realization of the map. -/
-theorem mapsTo_toTop_map_lastVertex :
-    Set.MapsTo (toTop.map (TauCeti.SSet.lastVertex.app X))
-      (Set.range (toTop.map (sd.map f))) (Set.range (toTop.map f)) := by
-  rintro _ ⟨w, rfl⟩
-  exact ⟨toTop.map (TauCeti.SSet.lastVertex.app Y) w,
-    (TauCeti.SSet.toTop_map_lastVertex_naturality_apply f w).symm⟩
-
-variable [X.Nonsingular]
-
-/-- The barycentric homeomorphism carries the realization of a subdivided map onto the
-realization of the map. -/
+/-- The barycentric homeomorphism carries the image of the realization of a subdivided map onto
+the image of the realization of the map. -/
 theorem sdRealizationHomeomorph_image_range :
     X.sdRealizationHomeomorph '' Set.range (toTop.map (sd.map f)) =
       Set.range (toTop.map f) := by
   -- Both images only depend on the range of `f`, a nonsingular subcomplex of `X`.
   let A := Subcomplex.range f
   have h : Set.range (toTop.map (sd.map A.ι)) = Set.range (toTop.map (sd.map f)) :=
-    range_map_range_ι (sd ⋙ toTop) f
-  rw [← h, ← range_map_range_ι toTop f, ← Set.range_comp,
+    (sd ⋙ toTop).range_map_range_ι f
+  rw [← h, ← toTop.range_map_range_ι f, ← Set.range_comp,
     show X.sdRealizationHomeomorph ∘ toTop.map (sd.map A.ι) =
       toTop.map A.ι ∘ (A : SSet).sdRealizationHomeomorph from
     funext (sdRealizationHomeomorph_naturality A.ι),
     (A : SSet).sdRealizationHomeomorph.surjective.range_comp]
 
-/-- A point lies in the realization of a subdivided map exactly when its barycentric image lies
-in the realization of the map. -/
+/-- A point lies in the image of the realization of a subdivided map exactly when its image under
+the barycentric homeomorphism lies in the image of the realization of the map. -/
 theorem sdRealizationHomeomorph_preimage_range :
     X.sdRealizationHomeomorph ⁻¹' Set.range (toTop.map f) =
       Set.range (toTop.map (sd.map f)) := by
   rw [← sdRealizationHomeomorph_image_range f, Homeomorph.preimage_image]
 
-/-- The homotopy from the barycentric homeomorphism to the realized last-vertex map keeps the
-realization of a subdivided map in the realization of the map. -/
+/-- The homotopy from the barycentric homeomorphism to the realized last-vertex map sends the
+image of the realization of a subdivided map into the image of the realization of the map. -/
 theorem mapsTo_sdRealizationHomotopy (t : unitInterval) :
     Set.MapsTo (fun z ↦ X.sdRealizationHomotopy (t, z)) (Set.range (toTop.map (sd.map f)))
       (Set.range (toTop.map f)) := by
   let A := Subcomplex.range f
   have h : Set.range (toTop.map (sd.map A.ι)) = Set.range (toTop.map (sd.map f)) :=
-    range_map_range_ι (sd ⋙ toTop) f
-  rw [← h, ← range_map_range_ι toTop f]
+    (sd ⋙ toTop).range_map_range_ι f
+  rw [← h, ← toTop.range_map_range_ι f]
   rintro _ ⟨w, rfl⟩
   exact ⟨_, (sdRealizationHomotopy_naturality A.ι t w).symm⟩
 
-/-- Let `g` be constant on the realization of a map `f` into a nonsingular simplicial set. The
-precompositions of `g` with the barycentric homeomorphism and with the realized last-vertex map
-are homotopic, relative to the realization of the subdivision of `f`. -/
+/-- Let `g` be constant on the image of the realization of a map `f` into a nonsingular simplicial
+set. The precompositions of `g` with the barycentric homeomorphism and with the realized
+last-vertex map are homotopic, relative to the image of the realization of the subdivision of
+`f`. -/
 theorem homotopicRel_comp_sdRealizationHomeomorph {T : Type v} [TopologicalSpace T]
     {b : T} (g : C(toTop.obj X, T)) (hg : Set.EqOn g (fun _ ↦ b) (Set.range (toTop.map f))) :
     (g.comp (ContinuousMap.ofClass X.sdRealizationHomeomorph)).HomotopicRel
@@ -312,7 +297,7 @@ theorem homotopicRel_comp_sdRealizationHomeomorph {T : Type v} [TopologicalSpace
   refine ⟨{ toHomotopy := (ContinuousMap.Homotopy.refl g).comp X.sdRealizationHomotopy
             prop' := fun t z hz ↦ ?_ }⟩
   -- On the subdivided source both the homotopy and the barycentric homeomorphism land in
-  -- the realized image of `f`, where `g` is constant.
+  -- the image of the realization of `f`, where `g` is constant.
   have hz' : X.sdRealizationHomeomorph z ∈ Set.range (toTop.map f) := by
     rwa [← Set.mem_preimage, sdRealizationHomeomorph_preimage_range]
   exact (hg (mapsTo_sdRealizationHomotopy f t hz)).trans (hg hz').symm
@@ -320,48 +305,3 @@ theorem homotopicRel_comp_sdRealizationHomeomorph {T : Type v} [TopologicalSpace
 end Range
 
 end SSet
-
-namespace SSet.Subcomplex
-
-variable {X : SSet.{u}} (A : X.Subcomplex) [X.Nonsingular]
-
-variable {T : Type v} [TopologicalSpace T] (b : T)
-
-/-- Precomposition with the realized last-vertex map is a bijection between homotopy classes
-of maps constant on the realization of a subcomplex, relative to that realization, and
-homotopy classes of maps constant on the realization of the subdivided subcomplex, relative
-to it. The inverse precomposes with the inverse barycentric homeomorphism. -/
-def lastVertexRelativeHomotopyClassEquiv :
-    Quot (fun g h : {g : C(toTop.obj X, T) //
-        Set.EqOn g (fun _ ↦ b) (Set.range (toTop.map A.ι))} ↦
-      g.val.HomotopicRel h.val (Set.range (toTop.map A.ι))) ≃
-    Quot (fun F G : {F : C(toTop.obj (sd.obj X), T) //
-        Set.EqOn F (fun _ ↦ b) (Set.range (toTop.map (sd.map A.ι)))} ↦
-      F.val.HomotopicRel G.val (Set.range (toTop.map (sd.map A.ι)))) :=
-  X.sdRealizationHomeomorph.homotopicRelQuotCongr (sdRealizationHomeomorph_preimage_range A.ι)
-    fun g ↦ X.sdRealizationHomeomorph.eqOn_const_iff_comp
-      (sdRealizationHomeomorph_image_range A.ι) g b
-
-/-- On representatives, the class bijection is precomposition with the realized last-vertex
-map. -/
-@[simp]
-theorem lastVertexRelativeHomotopyClassEquiv_mk (g : C(toTop.obj X, T))
-    (hg : Set.EqOn g (fun _ ↦ b) (Set.range (toTop.map A.ι))) :
-    A.lastVertexRelativeHomotopyClassEquiv b (Quot.mk _ ⟨g, hg⟩) =
-      Quot.mk _ ⟨g.comp (toTop.map (TauCeti.SSet.lastVertex.app X)).hom,
-        hg.comp_right (mapsTo_toTop_map_lastVertex A.ι)⟩ := by
-  rw [lastVertexRelativeHomotopyClassEquiv, Homeomorph.homotopicRelQuotCongr_mk]
-  exact Quot.sound (homotopicRel_comp_sdRealizationHomeomorph A.ι g hg)
-
-/-- The inverse class bijection precomposes a subdivided representative with the inverse
-barycentric homeomorphism. -/
-@[simp]
-theorem lastVertexRelativeHomotopyClassEquiv_symm_mk (F : C(toTop.obj (sd.obj X), T))
-    (hF : Set.EqOn F (fun _ ↦ b) (Set.range (toTop.map (sd.map A.ι)))) :
-    (A.lastVertexRelativeHomotopyClassEquiv b).symm (Quot.mk _ ⟨F, hF⟩) =
-      Quot.mk _ ⟨F.comp X.sdRealizationHomeomorph.symm.toContinuousMap,
-        (X.sdRealizationHomeomorph.symm.eqOn_const_iff_comp (by
-          rw [Homeomorph.image_symm, sdRealizationHomeomorph_preimage_range]) F b).1 hF⟩ := by
-  rw [lastVertexRelativeHomotopyClassEquiv, Homeomorph.homotopicRelQuotCongr_symm_mk]
-
-end SSet.Subcomplex

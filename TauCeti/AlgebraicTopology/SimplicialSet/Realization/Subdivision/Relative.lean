@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Homotopy
-public import TauCeti.Topology.Homeomorph.EqOn
+public import TauCeti.Topology.ContinuousMap.EqOn
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 /-!
@@ -43,7 +43,7 @@ private theorem eqOn_facets_iff {n : ℕ} (b : Fin (n + 2) → X)
       ∀ i, Set.EqOn (g.comp (sdRealizationHomeomorph.{u} (n + 1)).toContinuousMap) (fun _ ↦ b i)
         (Set.range (toTop.map (sd.map (_root_.SSet.stdSimplex.map (SimplexCategory.δ i))))) :=
   forall_congr' fun i ↦
-    (sdRealizationHomeomorph.{u} (n + 1)).eqOn_const_iff_comp
+    (sdRealizationHomeomorph.{u} (n + 1)).toContinuousMap.eqOn_const_iff_comp
       (sdRealizationHomeomorph_image_facet i) g (b i)
 
 /-- Last-vertex precomposition gives a bijection on continuous homotopy classes

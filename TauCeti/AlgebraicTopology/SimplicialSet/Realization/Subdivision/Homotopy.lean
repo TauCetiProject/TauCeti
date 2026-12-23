@@ -49,6 +49,29 @@ theorem toTop_map_lastVertex_naturality_apply {X Y : SSet.{u}} (f : X ⟶ Y)
 
 end TauCeti.SSet
 
+namespace SSet
+
+open TauCeti.SSet
+
+/-- The realized last-vertex map sends the image of the realization of a subdivided map into the
+image of the realization of the map. -/
+theorem mapsTo_toTop_map_lastVertex {X Y : SSet.{u}} (f : Y ⟶ X) :
+    Set.MapsTo (toTop.map (lastVertex.app X))
+      (Set.range (toTop.map (sd.map f))) (Set.range (toTop.map f)) := by
+  rintro _ ⟨w, rfl⟩
+  exact ⟨toTop.map (lastVertex.app Y) w, (toTop_map_lastVertex_naturality_apply f w).symm⟩
+
+/-- The realized iterated last-vertex map sends the image of the realization of an iterated
+subdivided map into the image of the realization of the map. -/
+theorem mapsTo_toTop_map_lastVertexIter {X Y : SSet.{u}} (f : Y ⟶ X) (r : ℕ) :
+    Set.MapsTo (toTop.map ((lastVertexIter r).app X))
+      (Set.range (toTop.map ((sdIter r).map f))) (Set.range (toTop.map f)) := by
+  rintro _ ⟨w, rfl⟩
+  exact ⟨toTop.map ((lastVertexIter r).app Y) w,
+    ((Functor.whiskerRight (lastVertexIter r) toTop).naturality_apply f w).symm⟩
+
+end SSet
+
 namespace TauCeti.SSet.stdSimplex
 
 open _root_.SSet

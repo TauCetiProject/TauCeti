@@ -37,7 +37,7 @@ disjoint union of the topological simplices of its simplices
 nondegenerate simplices (`SSet.compactSpace_toTop_of_finite`).
 
 The image of a realized map only depends on the range of the map, also after applying a functor
-preserving epimorphisms (`SSet.range_map_range_ι`).
+preserving epimorphisms (`CategoryTheory.Functor.range_map_range_ι`).
 
 ## References
 
@@ -53,17 +53,21 @@ open CategoryTheory Limits Opposite Simplicial Convexity
 
 universe v u
 
-namespace SSet
+namespace CategoryTheory.Functor
 
 /-- A functor to topological spaces preserving epimorphisms, for instance the realization of an
 iterated subdivision, sends a map of simplicial sets and the inclusion of its range to maps with the
 same image. -/
-lemma range_map_range_ι {X Y : SSet.{u}} (G : SSet.{u} ⥤ TopCat.{v}) [G.PreservesEpimorphisms]
+lemma range_map_range_ι (G : SSet.{u} ⥤ TopCat.{v}) [G.PreservesEpimorphisms] {X Y : SSet.{u}}
     (f : Y ⟶ X) :
-    Set.range (G.map (Subcomplex.range f).ι) = Set.range (G.map f) := by
-  have h : Function.Surjective (G.map (Subcomplex.toRange f)) :=
+    Set.range (G.map (SSet.Subcomplex.range f).ι) = Set.range (G.map f) := by
+  have h : Function.Surjective (G.map (SSet.Subcomplex.toRange f)) :=
     (TopCat.epi_iff_surjective _).1 inferInstance
-  conv_rhs => rw [← Subcomplex.toRange_ι f, G.map_comp, TopCat.coe_comp, h.range_comp]
+  conv_rhs => rw [← SSet.Subcomplex.toRange_ι f, G.map_comp, TopCat.coe_comp, h.range_comp]
+
+end CategoryTheory.Functor
+
+namespace SSet
 
 section Points
 

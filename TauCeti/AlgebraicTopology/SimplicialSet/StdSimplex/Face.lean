@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplex
-public import Mathlib.CategoryTheory.Functor.EpiMono
 
 /-!
 # Faces of standard simplices under simplex operators
 
 A simplex operator `f : ⦋n⦌ ⟶ ⦋m⦌` induces a map of standard simplices `Δ[n] ⟶ Δ[m]`. This map
 carries the face spanned by a set of vertices onto the face spanned by the image of that set
-(`SSet.stdSimplex.face_image_map`), and it is a monomorphism when `f` is one
-(`SSet.stdSimplex.preservesMonomorphisms`).
+(`SSet.stdSimplex.face_image_map`).
 -/
 
 public section
@@ -24,11 +22,6 @@ universe u
 open CategoryTheory Simplicial
 
 namespace SSet.stdSimplex
-
-/-- The standard simplex functor `SimplexCategory ⥤ SSet` preserves monomorphisms: injective
-simplex operators induce monomorphisms of standard simplices. -/
-instance preservesMonomorphisms : stdSimplex.{u}.PreservesMonomorphisms :=
-  inferInstanceAs uliftYoneda.{u}.PreservesMonomorphisms
 
 /-- A map of standard simplices carries the face spanned by `S` onto the face spanned by the
 image of `S`. -/
@@ -43,22 +36,15 @@ lemma face_image_map {n m : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌) (S : Finset (Fin (n +
   · rintro ⟨y, hy, rfl⟩ i
     exact ⟨y i, hy i, rfl⟩
   · intro hx
-    -- Lift each vertex of `x` to the least vertex of `S` above it; this lift is monotone.
-    have hne (i : Fin (k + 1)) : (S.filter (fun a ↦ f a = x i)).Nonempty := by
-      obtain ⟨a, ha, h⟩ := hx i
-      exact ⟨a, Finset.mem_filter.2 ⟨ha, h⟩⟩
-    let y (i : Fin (k + 1)) : Fin (n + 1) := (S.filter (fun a ↦ f a = x i)).min' (hne i)
-    have hy (i : Fin (k + 1)) : y i ∈ S ∧ f (y i) = x i :=
-      Finset.mem_filter.1 (Finset.min'_mem _ _)
-    refine ⟨objMk ⟨y, fun i j hij ↦ ?_⟩, fun i ↦ (hy i).1, ?_⟩
-    · by_contra h
-      have hle : x j ≤ x i := by
-        rw [← (hy i).2, ← (hy j).2]
-        exact f.toOrderHom.monotone (not_le.1 h).le
-      have heq : x i = x j := le_antisymm ((objEquiv x).toOrderHom.monotone hij) hle
-      exact h (le_of_eq (by simp only [y, heq]))
-    · apply stdSimplex.ext
-      intro i
-      exact (hy i).2
+    -- Lift the vertices of `x` along a section of `f` over the image of `S`, which is monotone.
+    have hx' (i : Fin (k + 1)) : x i ∈ f '' ↑S := (hx i).imp fun _ h ↦ h
+    let s := Function.invFunOn f ↑S
+    have hfs : Set.RightInvOn s f (f '' ↑S) := (Set.surjOn_image f ↑S).rightInvOn_invFunOn
+    have hs : Set.MapsTo s (f '' ↑S) ↑S := (Set.surjOn_image f ↑S).mapsTo_invFunOn
+    have hsm : MonotoneOn s (f '' ↑S) :=
+      Function.monotoneOn_of_rightInvOn_of_mapsTo (f.toOrderHom.monotone.monotoneOn _) hfs hs
+    exact ⟨objMk ⟨fun i ↦ s (x i), fun i j hij ↦
+        hsm (hx' i) (hx' j) ((objEquiv x).toOrderHom.monotone hij)⟩,
+      fun i ↦ hs (hx' i), stdSimplex.ext _ _ fun i ↦ hfs (hx' i)⟩
 
 end SSet.stdSimplex
