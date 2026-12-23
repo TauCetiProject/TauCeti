@@ -56,6 +56,11 @@ with `φ` locally constant and `z ↦ t(ρ(z) w)` continuous for every `w`. Ever
 * `TauCeti.FramedHermitianSpace.besselSourceFn_mul_besselLeviSection`:
   `𝒲_F(u σ(a)) = ψ_U(u) F(a)`, in particular `𝒲_F(σ(a)) = F(a)`
   (`TauCeti.FramedHermitianSpace.besselSourceFn_besselLeviSection`).
+* `TauCeti.FramedHermitianSpace.besselSourceFn_mul_of_eq_mul_besselLeviSection`,
+  `TauCeti.FramedHermitianSpace.besselSourceFn_mul_eq_of_eq_mul_besselLeviSection`: right
+  translation by `u σ(a)`, `u ∈ U`, multiplies `𝒲_F(r)` by `ψ_U(u)` and moves the argument of `F`
+  from `p(r)` to `p(r) a`; so `𝒲_F` is right invariant under `u σ(a)` when `ψ_U(u) = 1` and `F` is
+  right invariant under `a`.
 * `TauCeti.FramedHermitianSpace.isBesselEquivariant_besselSourceFn`,
   `TauCeti.FramedHermitianSpace.IsBesselEquivariant.eq_besselSourceFn`: existence and uniqueness of
   the equivariant function with given values on `U(X)(𝔸)`, for odd string length and `N ≠ 0`.
@@ -296,6 +301,52 @@ theorem besselSourceFn_mul_besselLeviSection (F : adelicUnitaryGroup E (1 : X �
   rw [V.besselSourceFn_mul_besselLeviSection Y ψ F (one_mem _) a
     (r := ⟨_, V.besselLeviSection_mem_besselGroup Y a⟩) (one_mul _).symm,
     besselUnipotentChar_one, one_mul]
+
+/-- For a string of odd length and `N ≠ 0`, right translation of `𝒲_F` by `k = u σ(a)` with `u ∈ U`
+multiplies it by `ψ_U(u)` and moves the argument of `F` from `p(r)` to `p(r) a`:
+`𝒲_F(r k) = ψ_U(u) ψ_U(r σ(p(r))⁻¹) F(p(r) a)`. -/
+theorem besselSourceFn_mul_of_eq_mul_besselLeviSection (hm : Odd m) (hN : N ≠ 0)
+    (F : adelicUnitaryGroup E (1 : X → ℤˣ) → M) {u : adelicUnitaryGroup E s}
+    (hu : u ∈ V.besselUnipotent Y) (a : adelicUnitaryGroup E (1 : X → ℤˣ))
+    (r k : V.besselGroup Y) (hk : (k : adelicUnitaryGroup E s) = u * V.besselLeviSection Y a) :
+    V.besselSourceFn Y ψ F (r * k) =
+      V.besselUnipotentChar Y ψ u *
+        (V.besselUnipotentChar Y ψ ((r : adelicUnitaryGroup E s) *
+          (V.besselLeviSection Y (V.besselLevi Y r))⁻¹) * F (V.besselLevi Y r * a)) := by
+  have hU : V.besselUnipotent Y ≤ V.besselUnipotentFiltration Y 2 :=
+    (V.besselUnipotentFiltration_two Y hm).ge
+  have hpk : V.besselLevi Y k = a := by
+    have hk' : k = ⟨u, V.besselUnipotent_le_besselGroup Y hu⟩ *
+        ⟨V.besselLeviSection Y a, V.besselLeviSection_mem_besselGroup Y a⟩ := Subtype.ext hk
+    rw [hk', map_mul, besselLevi_besselLeviSection,
+      V.besselLevi_eq_one_of_mem_besselUnipotent Y hu, one_mul]
+  have hn : (r : adelicUnitaryGroup E s) * (V.besselLeviSection Y (V.besselLevi Y r))⁻¹ ∈
+      V.besselUnipotent Y :=
+    (V.mem_besselUnipotent_iff Y).2
+      (V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN r)
+  -- `r k σ(p(r k))⁻¹ = (r σ(p(r))⁻¹) (σ(p(r)) u σ(p(r))⁻¹)`, both factors in `U = U^{≥2}`.
+  have key : ((r * k : V.besselGroup Y) : adelicUnitaryGroup E s) *
+      (V.besselLeviSection Y (V.besselLevi Y (r * k)))⁻¹ =
+        ((r : adelicUnitaryGroup E s) * (V.besselLeviSection Y (V.besselLevi Y r))⁻¹) *
+          (V.besselLeviSection Y (V.besselLevi Y r) * u *
+            (V.besselLeviSection Y (V.besselLevi Y r))⁻¹) := by
+    rw [map_mul, hpk, Subgroup.coe_mul, hk, map_mul]
+    group
+  rw [besselSourceFn_apply, key, V.besselUnipotentChar_mul Y ψ (by norm_num) (hU hn)
+    (V.besselLeviSection_mul_mul_inv_mem_besselUnipotentFiltration Y _ (hU hu)),
+    besselUnipotentChar_besselLeviSection_mul_mul_inv, map_mul, hpk]
+  ac_rfl
+
+/-- For a string of odd length and `N ≠ 0`, `𝒲_F` is right invariant under `k = u σ(a)` when
+`u ∈ U` has `ψ_U(u) = 1` and `F` is right invariant under `a`. -/
+theorem besselSourceFn_mul_eq_of_eq_mul_besselLeviSection (hm : Odd m) (hN : N ≠ 0)
+    (F : adelicUnitaryGroup E (1 : X → ℤˣ) → M) {u : adelicUnitaryGroup E s}
+    (hu : u ∈ V.besselUnipotent Y) (hψu : V.besselUnipotentChar Y ψ u = 1)
+    (a : adelicUnitaryGroup E (1 : X → ℤˣ)) (hFa : ∀ b, F (b * a) = F b)
+    (r k : V.besselGroup Y) (hk : (k : adelicUnitaryGroup E s) = u * V.besselLeviSection Y a) :
+    V.besselSourceFn Y ψ F (r * k) = V.besselSourceFn Y ψ F r := by
+  rw [V.besselSourceFn_mul_of_eq_mul_besselLeviSection Y ψ hm hN F hu a r k hk, hψu, one_mul,
+    hFa, besselSourceFn_apply]
 
 variable {ψ} in
 /-- For a string of odd length and `N ≠ 0`, every equivariant function `W` with `W(σ(a)) = F(a)`
