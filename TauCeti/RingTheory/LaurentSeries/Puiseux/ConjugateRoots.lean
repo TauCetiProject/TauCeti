@@ -24,7 +24,7 @@ level `d`, which generates the Galois group of that level.
 
 A squarefree polynomial over `K⸨X⸩` that splits over the Puiseux field has one such cycle of roots
 for each of its irreducible factors. For `K` algebraically closed of characteristic zero this
-applies to an irreducible polynomial over `K⟮X⟯`, for instance the minimal polynomial over `K⟮X⟯`
+applies to a separable polynomial over `K⟮X⟯`, for instance the minimal polynomial over `K⟮X⟯`
 of an algebraic power series: it may become reducible over `K⸨X⸩`, and its roots form pairwise
 disjoint cycles whose sizes, the degrees of its factors over `K⸨X⸩`, add up to its degree.
 
@@ -37,8 +37,8 @@ disjoint cycles whose sizes, the degrees of its factors over `K⸨X⸩`, add up 
 * `TauCeti.puiseuxField.nodup_aroots_of_irreducible`: they are simple.
 * `TauCeti.puiseuxField.exists_aroots_eq_sum_map_range_levelKummer`: the roots of a squarefree
   polynomial that splits over the Puiseux field form one cycle for each irreducible factor.
-* `TauCeti.puiseuxField.exists_aroots_ratFunc_eq_sum_map_range_levelKummer`: the case of an
-  irreducible polynomial over `K⟮X⟯`.
+* `TauCeti.puiseuxField.exists_aroots_ratFunc_eq_sum_map_range_levelKummer`: the case of a
+  separable polynomial over `K⟮X⟯`.
 
 ## References
 
@@ -168,14 +168,14 @@ theorem exists_aroots_eq_sum_map_range_levelKummer [∀ n : ℕ+, HasEnoughRoots
   · rw [aroots_eq_sum_primeFactors hP, Finset.sum_congr rfl horbit]
 
 /-- **Cycles of roots of an algebraic series.** Let `K` be algebraically closed of characteristic
-zero, and let `P` be an irreducible polynomial over `K⟮X⟯`, for instance the minimal polynomial of a
+zero, and let `P` be a separable polynomial over `K⟮X⟯`, for instance the minimal polynomial of a
 Laurent series algebraic over `K⟮X⟯`. The degrees of the irreducible factors `Q` of `P` over `K⸨X⸩`
 add up to the degree of `P`, and the roots of `P` in the Puiseux field form pairwise disjoint
 cycles, one of size `Q.natDegree` for each factor `Q`: the images of a root `η Q` of `Q` in level
 `Q.natDegree` under the Kummer automorphisms attached to the powers of a primitive root of unity
 `ζ Q` of order `Q.natDegree`. -/
 theorem exists_aroots_ratFunc_eq_sum_map_range_levelKummer [IsAlgClosed K] [CharZero K]
-    [DecidableEq K⸨X⸩] {P : K⟮X⟯[X]} (hP : Irreducible P) :
+    [DecidableEq K⸨X⸩] {P : K⟮X⟯[X]} (hP : P.Separable) :
     ∑ Q ∈ primeFactors (P.map (algebraMap K⟮X⟯ K⸨X⸩)), Q.natDegree = P.natDegree ∧
     ∃ η : (Q : K⸨X⸩[X]) → level K Q.natDegree.toPNat',
       (∀ Q ∈ primeFactors (P.map (algebraMap K⟮X⟯ K⸨X⸩)), aeval (η Q : puiseuxField K) Q = 0) ∧
@@ -188,7 +188,7 @@ theorem exists_aroots_ratFunc_eq_sum_map_range_levelKummer [IsAlgClosed K] [Char
         P.aroots (puiseuxField K) = ∑ Q ∈ primeFactors (P.map (algebraMap K⟮X⟯ K⸨X⸩)),
           (Multiset.range Q.natDegree).map fun j ↦
             (levelKummer K _ (ζ Q ^ j) (η Q) : puiseuxField K) := by
-  have hsq : Squarefree (P.map (algebraMap K⟮X⟯ K⸨X⸩)) := hP.separable.map.squarefree
+  have hsq : Squarefree (P.map (algebraMap K⟮X⟯ K⸨X⸩)) := hP.map.squarefree
   refine ⟨?_, ?_⟩
   · rw [← toFinset_normalizedFactors, sum_natDegree_toFinset_normalizedFactors hsq, natDegree_map]
   · rw [← aroots_map (puiseuxField K) K⸨X⸩]

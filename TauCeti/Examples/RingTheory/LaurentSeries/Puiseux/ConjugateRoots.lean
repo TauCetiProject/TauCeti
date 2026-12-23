@@ -36,11 +36,6 @@ namespace TauCeti.ConjugateRootsExample
 
 variable {K : Type*} [Field K]
 
-/-- The level parameter is the monomial `t ^ (1 / n)`. -/
-private theorem coe_levelParameter (n : ℕ+) :
-    (levelParameter K n : puiseuxField K) = single K (n : ℚ)⁻¹ 1 :=
-  Subtype.ext ((coe_levelPowerBasis_gen K n).trans (coe_single _ _).symm)
-
 /-- The roots of `Y ^ n - t` are the monomials `ζ ^ j t ^ (1 / n)`, `0 ≤ j < n`. -/
 theorem aroots_X_pow_sub_C_single {n : ℕ+} {ζ : K} (hζ : IsPrimitiveRoot ζ n) :
     (X ^ (n : ℕ) - C (HahnSeries.single 1 1) : K⸨X⸩[X]).aroots (puiseuxField K) =
@@ -61,16 +56,15 @@ theorem aroots_X_sq_sub_C_single (h2 : (2 : K) ≠ 0) :
     (X ^ 2 - C (HahnSeries.single 1 1) : K⸨X⸩[X]).aroots (puiseuxField K) =
       {single K (1 / 2) 1, single K (1 / 2) (-1)} := by
   have h := aroots_X_pow_sub_C_single (n := 2) (IsPrimitiveRoot.neg_one_iff.2 h2)
-  rw [show Multiset.range (2 : ℕ+) = {0, 1} from rfl] at h
-  simpa using h
+  rw [Multiset.pair_comm]
+  simpa [Multiset.range_succ] using h
 
 /-- The three roots of `Y ^ 3 - t` form one cycle. -/
 example {ζ : K} (hζ : IsPrimitiveRoot ζ 3) :
     (X ^ 3 - C (HahnSeries.single 1 1) : K⸨X⸩[X]).aroots (puiseuxField K) =
       {single K (1 / 3) 1, single K (1 / 3) ζ, single K (1 / 3) (ζ ^ 2)} := by
   have h := aroots_X_pow_sub_C_single (n := 3) hζ
-  rw [show Multiset.range (3 : ℕ+) = {0, 1, 2} from rfl] at h
-  simpa using h
+  simpa [Multiset.range_succ, Multiset.cons_swap, ← Multiset.cons_zero] using h
 
 /-- The roots of `(Y ^ 2 - t) ^ 2` are double. -/
 example (h2 : (2 : K) ≠ 0) :
@@ -125,8 +119,8 @@ example [DecidableEq K⸨X⸩] (h2 : (2 : K) ≠ 0) :
   · have hlin (a : K⸨X⸩) : primeFactors (X - C a) = {X - C a} := by
       rw [← toFinset_normalizedFactors, normalizedFactors_irreducible (irreducible_X_sub_C a),
         (monic_X_sub_C a).normalize_eq_self, Multiset.toFinset_singleton]
-    rw [hmap, primeFactors_mul_eq_union (X_sub_C_ne_zero s) (X_sub_C_ne_zero (-s)), hlin, hlin]
-    rfl
+    rw [hmap, primeFactors_mul_eq_union (X_sub_C_ne_zero s) (X_sub_C_ne_zero (-s)), hlin, hlin,
+      Finset.insert_eq]
 
 /-- In characteristic other than two, `Y ^ 2 - (t + t ^ 2)` is irreducible over `K⸨X⸩`, and its
 roots `± t ^ (1 / 2) s`, where `s ^ 2 = 1 + t`, form one cycle. -/
@@ -165,16 +159,17 @@ example (h2 : (2 : K) ≠ 0) :
     rw [map_sub, map_pow, aeval_X, aeval_C, hηp, mul_pow, hsq, hts, map_mul, map_pow, sub_self]
   have hζ : IsPrimitiveRoot (-1 : K) 2 := IsPrimitiveRoot.neg_one_iff.2 h2
   let ζ : rootsOfUnity (2 : ℕ+) K := IsPrimitiveRoot.toRootsOfUnity (n := (2 : ℕ+)) hζ
-  have hconj : levelKummer K 2 ζ η = -η := by
-    rw [map_mul, AlgEquiv.commutes, levelKummer_levelParameter,
-      show ((ζ : Kˣ) : K) = -1 from IsPrimitiveRoot.val_toRootsOfUnity_coe _, map_neg, map_neg,
-      map_one, map_one, neg_one_mul, neg_mul]
+  have hconj (j : ℕ) : (levelKummer K 2 (ζ ^ j) η : puiseuxField K) =
+      (-1) ^ j * (single K (1 / 2) 1 * algebraMap K⸨X⸩ (puiseuxField K) s) := by
+    have hζj : (((ζ ^ j : rootsOfUnity (2 : ℕ+) K) : Kˣ) : K) = (-1) ^ j := by
+      rw [SubmonoidClass.coe_pow, Units.val_pow_eq_pow_val,
+        show ((ζ : Kˣ) : K) = -1 from IsPrimitiveRoot.val_toRootsOfUnity_coe _]
+    rw [map_mul, AlgEquiv.commutes, levelKummer_levelParameter, hζj, mul_assoc,
+      MulMemClass.coe_mul, hηp]
+    simp
   have h := aroots_eq_map_range_levelKummer hirr (ζ := ζ)
     (IsPrimitiveRoot.coe_units_iff.mp hζ) hroot
-  rw [natDegree_X_pow_sub_C, show Multiset.range 2 = {0, 1} from rfl, Multiset.insert_eq_cons,
-    Multiset.map_cons, Multiset.map_singleton, pow_zero, pow_one, map_one (levelKummer K 2),
-    AlgEquiv.one_apply,
-    hconj, NegMemClass.coe_neg, hηp] at h
-  exact h
+  rw [h, natDegree_X_pow_sub_C, Multiset.map_congr rfl fun j _ ↦ hconj j, Multiset.pair_comm]
+  simp [Multiset.range_succ]
 
 end TauCeti.ConjugateRootsExample
