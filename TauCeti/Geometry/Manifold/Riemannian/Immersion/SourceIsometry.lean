@@ -125,9 +125,16 @@ theorem immersionSecondFundamentalFormAt_comp (hf : ContMDiffAt I J 2 f (ψ x'))
 /-- **The second fundamental form is local**: restricting `f` to an open subset `U` does not
 change it. -/
 theorem immersionSecondFundamentalFormAt_comp_subtypeVal (U : TopologicalSpace.Opens M) {x : U}
-    (hf : ContMDiffAt I J 2 f (x : M)) (v w : TangentSpace I x) :
+    (v w : TangentSpace I x) :
     immersionSecondFundamentalFormAt cov (f ∘ Subtype.val) x v w =
       immersionSecondFundamentalFormAt (I := I) cov f (x : M) v w := by
+  by_cases hf : ContMDiffAt I J 2 f (x : M)
+  swap
+  · -- Restriction preserves the `C²` locus, outside which both forms are zero.
+    rw [immersionSecondFundamentalFormAt_of_not_contMDiffAt hf,
+      immersionSecondFundamentalFormAt_of_not_contMDiffAt (f := f ∘ Subtype.val)
+        (contMDiffAt_subtype_iff.not.2 hf)]
+    rfl
   have h := immersionSecondFundamentalFormAt_comp (cov := cov) hf
     contMDiff_subtypeVal.contMDiffAt (Filter.Eventually.of_forall fun y ↦
       ⟨tangentSpaceOpenEquiv (I := I) y, (mfderiv_subtype_val y).symm⟩) v w
@@ -198,11 +205,16 @@ open scoped TauCeti
 
 /-- **The mean curvature vector is local**: restricting `f` to an open subset `U`, with the
 restricted metric, does not change it. -/
-theorem immersionMeanCurvatureVector_comp_subtypeVal (U : TopologicalSpace.Opens M) {x : U}
-    (hf : ContMDiffAt I J 2 f (x : M)) :
+theorem immersionMeanCurvatureVector_comp_subtypeVal (U : TopologicalSpace.Opens M) (x : U) :
     immersionMeanCurvatureVector (I := I) cov (f ∘ Subtype.val) x =
-      immersionMeanCurvatureVector (I := I) cov f (x : M) :=
-  (IsLocalRiemannianIsometry.subtype_val (I := I) U).immersionMeanCurvatureVector_comp hf
+      immersionMeanCurvatureVector (I := I) cov f (x : M) := by
+  by_cases hf : ContMDiffAt I J 2 f (x : M)
+  · exact (IsLocalRiemannianIsometry.subtype_val (I := I) U).immersionMeanCurvatureVector_comp hf
+  · rw [immersionMeanCurvatureVector_eq_zero_of_immersionSecondFundamentalFormAt_eq_zero
+        (immersionSecondFundamentalFormAt_of_not_contMDiffAt hf),
+      immersionMeanCurvatureVector_eq_zero_of_immersionSecondFundamentalFormAt_eq_zero
+        (immersionSecondFundamentalFormAt_of_not_contMDiffAt (f := f ∘ Subtype.val)
+          (contMDiffAt_subtype_iff.not.2 hf))]
 
 end Restriction
 
