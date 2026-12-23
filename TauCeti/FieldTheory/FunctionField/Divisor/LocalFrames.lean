@@ -53,7 +53,7 @@ theorem finite_setOf_cartanExponents_ne_zero (G : LocalFrames k F n) :
   (RestrictedProduct.eventually _ _ G).mono fun P h ↦
     (cartanExponents_eq_zero_iff (R := P.integers) (G P)).mpr h
 
-/-- The singular support counts places with cancelling nonzero exponents as well. -/
+/-- The finite set of places with at least one nonzero Smith exponent, even if the sum vanishes. -/
 def singularSupport (G : LocalFrames k F n) : Finset (Place k F) :=
   G.finite_setOf_cartanExponents_ne_zero.toFinset
 
@@ -62,20 +62,10 @@ theorem mem_singularSupport (G : LocalFrames k F n) (P : Place k F) :
     P ∈ G.singularSupport ↔ (G P).cartanExponents P.integers ≠ 0 :=
   Set.Finite.mem_toFinset _
 
-private theorem eventually_mem_range (hF : IsFunctionField k F) (A : GL (Fin n) F) :
-    ∀ᶠ (P : Place k F) in cofinite,
-      A ∈ (Matrix.GeneralLinearGroup.map (algebraMap P.integers F)).range := by
-  have h : ∀ᶠ (P : Place k F) in cofinite, ∀ i j, A.val i j ∈ P.integers := by
-    refine eventually_all.mpr fun i ↦ eventually_all.mpr fun j ↦ ?_
-    filter_upwards [(Place.finite_setOf_ord_neg hF (A.val i j)).compl_mem_cofinite] with P hP
-    exact P.mem_integers_iff_ord_nonneg.mpr (le_of_not_gt hP)
-  filter_upwards [h, (Place.finite_setOf_ord_ne_zero hF A.val.det).compl_mem_cofinite] with P hP hd
-  rw [← cartanExponents_eq_zero_iff]
-  exact P.cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero A hP (not_not.mp hd)
-
 /-- A single rational change of frame at every place. -/
 def diagonal (hF : IsFunctionField k F) : GL (Fin n) F →* LocalFrames k F n :=
-  rationalDiagonal (fun _ ↦ MonoidHom.id _) _ (eventually_mem_range hF)
+  rationalDiagonal (fun _ ↦ MonoidHom.id _) _
+    (Place.eventually_mem_range_map_algebraMap_integers hF)
 
 @[simp]
 theorem diagonal_apply (hF : IsFunctionField k F) (A : GL (Fin n) F) (P : Place k F) :
@@ -112,6 +102,7 @@ def detDivisor (G : LocalFrames k F n) : Divisor k F :=
   IdeleGroup.divisor (detIdele G)
 
 /-- Each coefficient is the sum of the ordered Cartan exponents at that place. -/
+@[simp]
 theorem coeff_detDivisor (G : LocalFrames k F n) (P : Place k F) :
     (detDivisor G).coeff P = ∑ i, (G P).cartanExponents P.integers i := by
   rw [detDivisor, IdeleGroup.coeff_divisor, P.sum_cartanExponents_eq_ord_det]
@@ -149,9 +140,28 @@ def transport : LocalFrames k F n →* LocalFrames k F n :=
 
 @[simp]
 theorem transport_apply (G : LocalFrames k F n) (P : Place k F) :
-    transport σ G P = Matrix.GeneralLinearGroup.map (σ : F →+* F) (G (σ⁻¹ • P)) := by rfl
+    transport σ G P = Matrix.GeneralLinearGroup.map (σ : F →+* F) (G (σ⁻¹ • P)) := by
+  rw [transport, RestrictedProduct.mapAlongMonoidHom_apply]
 
-/-- Pullback carries the full ordered Smith type from the inverse image place. -/
+@[simp]
+theorem transport_one :
+    transport (1 : F ≃ₐ[k] F) = MonoidHom.id (LocalFrames k F n) := by
+  ext G : 1
+  ext P : 1
+  rw [transport_apply, MonoidHom.id_apply, inv_one, one_smul]
+  ext i j
+  exact AlgEquiv.one_apply (R := k) ((G P).val i j)
+
+theorem transport_mul (τ : F ≃ₐ[k] F) :
+    transport (n := n) (σ * τ) = (transport σ).comp (transport τ) := by
+  ext G : 1
+  ext P : 1
+  rw [MonoidHom.comp_apply, transport_apply, transport_apply, transport_apply,
+    _root_.mul_inv_rev, mul_smul]
+  ext i j
+  exact AlgEquiv.mul_apply σ τ _
+
+/-- At `P`, the transported family has the ordered Smith exponents of `G` at `σ⁻¹ • P`. -/
 theorem cartanExponents_transport_apply (G : LocalFrames k F n) (P : Place k F) :
     (transport σ G P).cartanExponents P.integers =
       (G (σ⁻¹ • P)).cartanExponents (σ⁻¹ • P).integers :=

@@ -8,7 +8,9 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
+public import TauCeti.FieldTheory.FunctionField.Place.Zeros
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
@@ -54,7 +56,7 @@ theorem cartanExponents_map (g : GL (Fin n) F) :
   conv_lhs => rw [hg, map_mul, map_mul, hmap, hmap, map_diagGL]
   rw [cartanExponents_mul_map_right, cartanExponents_mul_map_left]
   have hu : Units.map ((e : F →+* E) : F →* E) (Units.mk0 t ht.ne_zero) =
-      Units.mk0 (e t) he.ne_zero := Units.ext rfl
+      Units.mk0 (e t) he.ne_zero := Units.ext (by simp [Units.coe_map, Units.val_mk0])
   simp_rw [map_zpow, hu]
   exact cartanExponents_diagGL_zpow hψ hτ
     (g.monotone_cartanExponents (R := P.integers))
@@ -70,6 +72,20 @@ theorem cartanExponents_map_smul_inv (σ : F ≃ₐ[k] F) (P : Place k F) (g : G
 end Transport
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F] {n : ℕ}
+
+open Filter
+
+/-- A rational invertible matrix and its inverse are integral at all but finitely many places. -/
+theorem eventually_mem_range_map_algebraMap_integers
+    (hF : IsFunctionField K F) (A : GL (Fin n) F) :
+    ∀ᶠ (P : Place K F) in cofinite,
+      A ∈ (Matrix.GeneralLinearGroup.map (algebraMap P.integers F)).range := by
+  have h (g : GL (Fin n) F) : ∀ᶠ (P : Place K F) in cofinite, ∀ i j, g.val i j ∈ P.integers := by
+    refine eventually_all.mpr fun i ↦ eventually_all.mpr fun j ↦ ?_
+    filter_upwards [(finite_setOf_ord_neg hF (g.val i j)).compl_mem_cofinite] with P hP
+    exact P.mem_integers_iff_ord_nonneg.mpr (le_of_not_gt hP)
+  filter_upwards [h A, h A⁻¹] with P hA hB
+  exact (Matrix.GeneralLinearGroup.mem_range_map_subtype_iff P.integers.toSubring).mpr ⟨hA, hB⟩
 
 /-- The sum of the Cartan exponents at a place is the order of the determinant. -/
 theorem sum_cartanExponents_eq_ord_det (P : Place K F) (g : GL (Fin n) F) :
