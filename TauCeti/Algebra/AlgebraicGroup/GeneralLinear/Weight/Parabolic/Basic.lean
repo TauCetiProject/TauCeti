@@ -36,6 +36,8 @@ block-triangular invertible matrix is block triangular.
 * `TauCeti.GeneralLinear.blockTriangular_map_weightParabolicCoordinateMap_genericMatrix`:
   restricted to the weight parabolic, the generic matrix is block triangular; it is lower
   triangular for a strictly increasing ranking.
+* `TauCeti.GeneralLinear.weightParabolicDefiningHopfIdeal_eq_bot`: equal weights give the whole
+  group.
 * `TauCeti.GeneralLinear.weightParabolicDefiningHopfIdeal_eq_bot_iff`: the weight parabolic is the
   whole group, over a nontrivial commutative ring, exactly when all weights are equal.
 * `TauCeti.GeneralLinear.weightParabolicGroupScheme`: the resulting closed subgroup scheme.
@@ -334,6 +336,14 @@ theorem mem_weightParabolicDefiningPointsSubgroup_iff_blockTriangular (w : Fin N
       ← pointToGeneralLinear_apply, ← pointsMulEquiv_apply]
     exact h hij
 
+/-- If all weights are equal, the weight parabolic is the whole group `GL_N`. -/
+theorem weightParabolicDefiningHopfIdeal_eq_bot (w : Fin N → α) (h : ∀ i j, w i = w j) :
+    weightParabolicDefiningHopfIdeal R w = ⊥ := by
+  have hker := weightParabolicDefiningHopfIdeal_toIdeal_le_ker R w
+    (RingHom.id (coordinateHopfAlgebra R N)) fun i j hij ↦ absurd (h i j) hij.ne
+  exact (HopfIdeal.toIdeal_le_ker_iff_of_injective (f := RingHom.id (coordinateHopfAlgebra R N))
+    Function.injective_id).mp hker
+
 /-- Over a nontrivial commutative ring, the weight parabolic is the whole group `GL_N` exactly when
 all weights are equal. -/
 @[simp]
@@ -355,11 +365,7 @@ theorem weightParabolicDefiningHopfIdeal_eq_bot_iff [Nontrivial R] (w : Fin N �
       have h0 := hmem (OrderDual.toDual_lt_toDual.mpr hij)
       simp at h0
     exact fun i j ↦ le_antisymm (hle j i) (hle i j)
-  · intro h
-    have hker := weightParabolicDefiningHopfIdeal_toIdeal_le_ker R w
-      (RingHom.id (coordinateHopfAlgebra R N)) fun i j hij ↦ absurd (h i j) hij.ne
-    exact (HopfIdeal.toIdeal_le_ker_iff_of_injective (f := RingHom.id (coordinateHopfAlgebra R N))
-      Function.injective_id).mp hker
+  · exact weightParabolicDefiningHopfIdeal_eq_bot R w
 
 variable (w : Fin N → α)
 

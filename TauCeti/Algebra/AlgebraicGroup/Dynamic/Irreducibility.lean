@@ -80,10 +80,7 @@ theorem IsGIrreducible.map_conj {Γ : Subgroup (WithConv (H →ₐ[k] k))}
     (h : IsGIrreducible Γ) (g : WithConv (H →ₐ[k] k)) :
     IsGIrreducible (Γ.map (MulAut.conj g).toMonoidHom) := by
   intro l hl
-  have hbot := h (l.conjCocharacter g⁻¹) fun x hx ↦ by
-    rw [mem_parabolic_conjCocharacter_iff_inv_mul_mul_mem, inv_inv]
-    simpa only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply] using
-      hl (Subgroup.mem_map_of_mem (MulAut.conj g).toMonoidHom hx)
+  have hbot := h (l.conjCocharacter g⁻¹) (map_conj_le_parabolic_iff.mp hl)
   rw [parabolicDefiningHopfIdeal_conjCocharacter] at hbot
   exact HopfIdeal.conjugate_eq_bot_iff.mp hbot
 
@@ -96,10 +93,7 @@ theorem isGIrreducible_map_conj_iff (Γ : Subgroup (WithConv (H →ₐ[k] k)))
   rw [← MulEquiv.toMonoidHom_eq_coe]
   refine ⟨fun h ↦ ?_, fun h ↦ h.map_conj g⟩
   have h' := h.map_conj g⁻¹
-  rw [Subgroup.map_conj_map_conj, inv_mul_cancel, map_one] at h'
-  have h1 : (1 : MulAut (WithConv (H →ₐ[k] k))).toMonoidHom = MonoidHom.id _ :=
-    MonoidHom.ext fun x ↦ MulAut.one_apply _ x
-  rwa [h1, Subgroup.map_id] at h'
+  rwa [Subgroup.map_conj_inv_map_conj] at h'
 
 end CommRing
 

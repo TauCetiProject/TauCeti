@@ -236,6 +236,16 @@ theorem mem_parabolic_conjCocharacter_iff_inv_mul_mul_mem {l : H →ₐc[R] Laur
     x ∈ parabolic R (l.conjCocharacter g) ↔ g⁻¹ * x * g ∈ parabolic R l := by
   rw [mem_parabolic_conjCocharacter_iff, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
 
+/-- A conjugate `gΓg⁻¹` of a subgroup of rational points lies in `P(λ)` exactly when `Γ` lies in
+`P(g⁻¹λg)`. -/
+theorem map_conj_le_parabolic_iff {l : H →ₐc[R] LaurentPolynomial R}
+    {Γ : Subgroup (WithConv (H →ₐ[R] R))} {g : WithConv (H →ₐ[R] R)} :
+    Γ.map (MulAut.conj g).toMonoidHom ≤ parabolic R l ↔
+      Γ ≤ parabolic R (l.conjCocharacter g⁻¹) := by
+  simp only [IsMemLE.le_iff_mem_imp_mem, Subgroup.mem_map, forall_exists_index, and_imp,
+    forall_apply_eq_imp_iff₂, mem_parabolic_conjCocharacter_iff_inv_mul_mul_mem, inv_inv,
+    MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+
 /-- The rational points of `Z(gλg⁻¹)`, for a rational point `g`, are the `x` with `g⁻¹ x g` in
 `Z(λ)`. -/
 theorem mem_levi_conjCocharacter_iff_inv_mul_mul_mem {l : H →ₐc[R] LaurentPolynomial R}

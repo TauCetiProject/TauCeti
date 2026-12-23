@@ -69,18 +69,19 @@ theorem MonoidHom.parabolicDefiningHopfIdeal_eq_bot_of_isIrreducible_ofGL (ρ : 
   have hle (i j : Fin n) : w j ≤ w i := by
     -- The span of the basis vectors of weight at least `w j` is stable, so it is everything.
     let W : Subrepresentation (Representation.ofGL ρ) :=
-      ⟨span k (b '' {m | w j ≤ w m}), fun g v hv ↦ by
-        refine (b.map_span_image_le_iff (Representation.ofGL ρ g)).2 (fun m hm i hi ↦ ?_)
-          (mem_map_of_mem hv)
+      Subrepresentation.ofBasis b {m | w j ≤ w m} fun g m hm i hi ↦ by
         rw [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
         exact (mem_parabolic_conjCocharacter_weightCocharacter_iff_repr w P (ρ g)).1
-          (hl g) i m ((not_le.mp hi).trans_le hm)⟩
-    have hj : b j ∈ W.toSubmodule := subset_span ⟨j, le_refl (w j), rfl⟩
+          (hl g) i m ((not_le.mp hi).trans_le hm)
+    have hj : b j ∈ W.toSubmodule := by
+      rw [Subrepresentation.toSubmodule_ofBasis]
+      exact subset_span ⟨j, le_refl (w j), rfl⟩
     have hW : W = ⊤ := (eq_bot_or_eq_top W).resolve_left fun h ↦ b.ne_zero j (by
       rwa [h, Subrepresentation.toSubmodule_bot, Submodule.mem_bot] at hj)
     have hi : b i ∈ W.toSubmodule := by
       rw [hW, Subrepresentation.toSubmodule_top]
       exact Submodule.mem_top
+    rw [Subrepresentation.toSubmodule_ofBasis] at hi
     by_contra hij
     simpa using b.mem_span_image_iff_repr_eq_zero.1 hi i hij
   exact fun i j ↦ le_antisymm (hle j i) (hle i j)

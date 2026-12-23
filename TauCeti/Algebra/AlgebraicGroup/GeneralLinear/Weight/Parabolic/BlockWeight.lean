@@ -270,14 +270,8 @@ theorem weightParabolicDefiningHopfIdeal_standardWeight_le_upperTriangular
 /-- The full label imposes no equations, so it defines the whole general linear group. -/
 @[simp]
 theorem weightParabolicDefiningHopfIdeal_standardWeight_univ :
-    weightParabolicDefiningHopfIdeal R (standardWeight (Finset.univ : Finset (Fin n))) = ⊥ := by
-  have hrel : weightParabolicRelationSet R
-      (standardWeight (Finset.univ : Finset (Fin n))) = ∅ := by
-    ext x
-    simp
-  apply le_bot_iff.mp
-  rw [← HopfIdeal.toIdeal_le_toIdeal]
-  simp [weightParabolicDefiningHopfIdeal_toIdeal, hrel]
+    weightParabolicDefiningHopfIdeal R (standardWeight (Finset.univ : Finset (Fin n))) = ⊥ :=
+  weightParabolicDefiningHopfIdeal_eq_bot R _ (by simp [standardWeight_univ])
 
 /-- The defining-ideal order detects the Levi labels over any nontrivial base ring.
 The order is reversed because larger closed subgroups have smaller ideals. -/

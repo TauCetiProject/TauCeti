@@ -82,10 +82,7 @@ theorem IsGCompletelyReducible.map_conj {Γ : Subgroup (WithConv (H →ₐ[k] k)
     (h : IsGCompletelyReducible Γ) (g : WithConv (H →ₐ[k] k)) :
     IsGCompletelyReducible (Γ.map (MulAut.conj g).toMonoidHom) := by
   intro l hl
-  obtain ⟨p, hp, hΓ⟩ := h (l.conjCocharacter g⁻¹) fun x hx ↦ by
-    rw [mem_parabolic_conjCocharacter_iff_inv_mul_mul_mem, inv_inv]
-    simpa only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply] using
-      hl (Subgroup.mem_map_of_mem (MulAut.conj g).toMonoidHom hx)
+  obtain ⟨p, hp, hΓ⟩ := h (l.conjCocharacter g⁻¹) (map_conj_le_parabolic_iff.mp hl)
   rw [mem_parabolic_conjCocharacter_iff_inv_mul_mul_mem, inv_inv] at hp
   refine ⟨g * p * g⁻¹, hp, ?_⟩
   rintro _ ⟨x, hx, rfl⟩
@@ -105,10 +102,7 @@ theorem isGCompletelyReducible_map_conj_iff (Γ : Subgroup (WithConv (H →ₐ[k
   rw [← MulEquiv.toMonoidHom_eq_coe]
   refine ⟨fun h ↦ ?_, fun h ↦ h.map_conj g⟩
   have h' := h.map_conj g⁻¹
-  rw [Subgroup.map_conj_map_conj, inv_mul_cancel, map_one] at h'
-  -- The automorphism `1` is the identity map by definition.
-  have h1 : Γ.map (1 : MulAut (WithConv (H →ₐ[k] k))).toMonoidHom = Γ := Subgroup.map_id Γ
-  rwa [h1] at h'
+  rwa [Subgroup.map_conj_inv_map_conj] at h'
 
 /-- **The criterion by limits.** A subgroup `Γ` is completely reducible exactly when, for each
 `P(λ)` that contains `Γ`, the limit map agrees on `Γ` with conjugation by a point of `P(λ)`. -/
