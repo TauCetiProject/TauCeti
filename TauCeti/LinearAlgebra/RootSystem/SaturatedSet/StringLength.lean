@@ -31,7 +31,7 @@ The reflection in `α` reverses the string through `x`, which gives `k_α = ⟨x
 * `RootPairing.dominantRepresentative_sub_nsmul_root_rootLE_iff`: the string length is the largest
   `n` for which the dominant representative of `x - n α_i` lies below `μ`.
 * `RootPairing.saturatedStringLength_eq_add_reflectionPerm_self`: the identity
-  `k_α = ⟨x, α^∨⟩ + k_{-α}`.
+  `k_α = ⟨x, α^∨⟩ + k_{-α}` for a member `x` of the saturated set.
 * `RootPairing.saturatedStringLength_weylGroup_smul`: equivariance under the Weyl group.
 * `RootPairing.saturatedStringLength_self_of_mem_posRoots` and
   `RootPairing.saturatedStringLength_self_of_mem_negRoots`: at `x = μ` the length is `⟨μ, α^∨⟩` for
@@ -67,11 +67,26 @@ variable {P b} {μ ν x : M} {i : ι}
 -- Not `@[simp]`: `simp` rewrites `P.weylGroupToPerm w i` to `(w : P.Aut).indexEquiv i` on the
 -- left-hand side, so `simpNF` rejects it.
 /-- **The string length is equivariant under the Weyl group.** -/
+@[grind =]
 theorem saturatedStringLength_weylGroup_smul (w : P.weylGroup) :
     P.saturatedStringLength b μ (w • x) (P.weylGroupToPerm w i) =
       P.saturatedStringLength b μ x i := by
   simp only [saturatedStringLength, ← P.weylGroup_apply_root, smul_comm _ w, ← smul_sub,
     weylGroup_smul_mem_saturatedSet_iff]
+
+/-- The string length is `n` as soon as the `n`-th step of the string lies in the saturated set and
+the next one does not. -/
+theorem saturatedStringLength_eq_of_mem_of_notMem {n : ℕ}
+    (hn : x - n • P.root i ∈ P.saturatedSet b μ)
+    (hn' : x - (n + 1) • P.root i ∉ P.saturatedSet b μ) :
+    P.saturatedStringLength b μ x i = n := by
+  refine IsGreatest.csSup_eq ⟨hn, fun k hk ↦ ?_⟩
+  by_contra! hlt
+  -- the step `n + 1` lies between the members `n` and `k` of the string
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_lt hlt
+  rw [Set.mem_ofPred_eq, add_assoc, add_smul, ← sub_sub] at hk
+  rw [add_smul, ← sub_sub] at hn'
+  exact hn' (sub_nsmul_root_mem_saturatedSet_of_le (by omega) hn hk)
 
 variable [CharZero R]
 
@@ -81,19 +96,19 @@ theorem bddAbove_setOf_sub_nsmul_root_mem_saturatedSet (μ x : M) (i : ι) :
     BddAbove {n : ℕ | x - n • P.root i ∈ P.saturatedSet b μ} := by
   obtain hpos | hneg := mem_posRoots_or_mem_negRoots P b i
   · -- the reflected string `sᵢ x + n α` increases
-    refine (P.bddAbove_setOf_nsmul_root_rootLE b hpos (μ - P.reflection i x)).mono fun n hn ↦ ?_
+    refine (P.bddAbove_setOf_nsmul_rootLE b (root_mem_posRootCone_of_mem_posRoots P b hpos)
+      (P.ne_zero i) (μ - P.reflection i x)).mono fun n hn ↦ ?_
     have h := rootLE_of_mem_saturatedSet (reflection_mem_saturatedSet_iff (i := i).mpr hn)
     rw [map_sub, map_nsmul, P.reflection_apply_self, smul_neg, sub_neg_eq_add,
       rootLE_iff_sub_mem_posRootCone] at h
     rwa [Set.mem_ofPred_eq, rootLE_iff_sub_mem_posRootCone, sub_sub]
   · -- the string `x + n (-α)` increases
-    refine (P.bddAbove_setOf_nsmul_root_rootLE b
-      ((reflectionPerm_self_mem_posRoots_iff_mem_negRoots P b i).mpr hneg) (μ - x)).mono
-        fun n hn ↦ ?_
+    refine (P.bddAbove_setOf_nsmul_rootLE b
+      (neg_root_mem_posRootCone_iff.mpr ((mem_negRoots P b i).mp hneg))
+      (neg_ne_zero.mpr (P.ne_zero i)) (μ - x)).mono fun n hn ↦ ?_
     have h := rootLE_of_mem_saturatedSet hn
     rw [rootLE_iff_sub_mem_posRootCone] at h
-    rwa [Set.mem_ofPred_eq, rootLE_iff_sub_mem_posRootCone, P.root_reflectionPerm_self, smul_neg,
-      sub_neg_eq_add, sub_add]
+    rwa [Set.mem_ofPred_eq, rootLE_iff_sub_mem_posRootCone, smul_neg, sub_neg_eq_add, sub_add]
 
 /-- A step of the string which lies in the saturated set is counted by the string length. -/
 theorem le_saturatedStringLength {n : ℕ} (hn : x - n • P.root i ∈ P.saturatedSet b μ) :
@@ -106,22 +121,6 @@ theorem sub_nsmul_root_mem_saturatedSet_iff (hx : x ∈ P.saturatedSet b μ) {n 
     x - n • P.root i ∈ P.saturatedSet b μ ↔ n ≤ P.saturatedStringLength b μ x i := by
   refine ⟨le_saturatedStringLength, fun h ↦ sub_nsmul_root_mem_saturatedSet_of_le h hx ?_⟩
   exact Nat.sSup_mem ⟨0, by simpa using hx⟩ (bddAbove_setOf_sub_nsmul_root_mem_saturatedSet μ x i)
-
-/-- The string length is `n` as soon as the `n`-th step of the string lies in the saturated set and
-the next one does not. -/
-theorem saturatedStringLength_eq_of_mem_of_notMem {n : ℕ}
-    (hn : x - n • P.root i ∈ P.saturatedSet b μ)
-    (hn' : x - (n + 1) • P.root i ∉ P.saturatedSet b μ) :
-    P.saturatedStringLength b μ x i = n := by
-  refine le_antisymm ?_ (le_saturatedStringLength hn)
-  by_contra! hlt
-  -- the step `n + 1` lies between the members `n` and `k` of the string
-  have hk := Nat.sSup_mem ⟨n, hn⟩ (bddAbove_setOf_sub_nsmul_root_mem_saturatedSet μ x i)
-  obtain ⟨l, hl⟩ := Nat.exists_eq_add_of_lt hlt
-  rw [saturatedStringLength] at hl
-  rw [Set.mem_ofPred_eq, hl, add_assoc, add_smul, ← sub_sub] at hk
-  rw [add_smul, ← sub_sub] at hn'
-  exact hn' (sub_nsmul_root_mem_saturatedSet_of_le (by omega) hn hk)
 
 /-- The string length grows with `μ`. -/
 theorem saturatedStringLength_mono (h : P.rootLE b μ ν) :
@@ -148,8 +147,8 @@ private theorem add_saturatedStringLength_reflectionPerm_self_le (hx : x ∈ P.s
   rw [hn]
   exact_mod_cast le_saturatedStringLength (heq ▸ hmem)
 
-/-- **The string lengths of opposite roots differ by the coroot pairing**:
-`k_α = ⟨x, α^∨⟩ + k_{-α}`. -/
+/-- **The string lengths of opposite roots differ by the coroot pairing**: for a member `x` of the
+saturated set of `μ`, `k_α = ⟨x, α^∨⟩ + k_{-α}`. -/
 theorem saturatedStringLength_eq_add_reflectionPerm_self (hx : x ∈ P.saturatedSet b μ) {m : ℤ}
     (hm : P.coroot' i x = m) :
     (P.saturatedStringLength b μ x i : ℤ) =
@@ -177,6 +176,7 @@ section Reduced
 
 variable [Finite ι] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
+omit [CharZero R] in
 /-- **The string length in terms of dominant representatives**: for a member `x` of the
 saturated set of `μ`, the string length is the largest `n` for which the dominant weight in the Weyl
 orbit of `x - n α_i` lies below `μ`. -/

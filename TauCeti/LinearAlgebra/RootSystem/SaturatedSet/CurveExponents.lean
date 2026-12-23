@@ -11,15 +11,16 @@ import TauCeti.LinearAlgebra.RootSystem.Reduced
 /-!
 # The root and exponent pairs of the affine root curves
 
-Let `x` be a member of the saturated set of a dominant `μ` for a root datum. For a root `α` with
-string length `k_α = P.saturatedStringLength b μ x i` and `1 ≤ j ≤ k_α`, the affine root curve
-`a ↦ t^x x_α(t^{-j} a)` in the Schubert variety of `μ` has tangent vector `t^{⟨x, α^∨⟩ - j} X_α` at
-`t^x`. This file defines the finite set of pairs `(α, ⟨x, α^∨⟩ - j)` which occur, writing roots by
-their indices, and describes the exponents attached to each root as the interval
-`-k_{-α} ≤ n < ⟨x, α^∨⟩`.
+Let `λ` be a coweight of a reductive group in the saturated set of a dominant coweight `μ`. For a
+root `α` with string length `k_α` and `1 ≤ j ≤ k_α`, the affine root curve `a ↦ t^λ x_α(t^{-j} a)`
+in the Schubert variety of `μ` has tangent vector `t^{⟨λ, α⟩ - j} X_α` at `t^λ`. This file is about
+the finite set of pairs `(α, ⟨λ, α⟩ - j)` which occur.
 
-As everywhere in this directory `x` and `μ` are weights of `P`. The affine root curves of a group
-with root datum `P` are obtained by applying the construction to `P.flip` and `b.flip`.
+As everywhere in this directory, the statements are about weights `x` and `μ` of a root datum `P`.
+So the pairs are `(α, ⟨x, α^∨⟩ - j)` with `1 ≤ j ≤ k_α = P.saturatedStringLength b μ x i`, where the
+root `α` is written by its index `i`. For `x` in the saturated set of `μ`, the exponents attached to
+`α` form the interval `-k_{-α} ≤ n < ⟨x, α^∨⟩`. The affine root curves of a group with root datum
+`P` are obtained by applying the construction to `P.flip` and `b.flip`.
 
 ## Main definitions
 
@@ -28,6 +29,7 @@ with root datum `P` are obtained by applying the construction to `P.flip` and `b
 
 ## Main results
 
+* `RootPairing.mem_affineRootCurveExponents_iff_exists`: membership in terms of the steps `j`.
 * `RootPairing.mem_affineRootCurveExponents_iff`: the interval description.
 * `RootPairing.finite_affineRootCurveExponents` and `RootPairing.ncard_affineRootCurveExponents`:
   the set is finite, with as many members as the sum of the string lengths.
@@ -55,41 +57,50 @@ def affineRootCurveExponents (μ x : X) : Set (ι × ℤ) :=
 
 variable {P b} {μ ν x : X} {i : ι} {n : ℤ}
 
+/-- Membership in the exponent set: `n` is `⟨x, α_i^∨⟩ - j` for some `j` with `1 ≤ j ≤ k_{α_i}`. -/
+theorem mem_affineRootCurveExponents_iff_exists :
+    (i, n) ∈ P.affineRootCurveExponents b μ x ↔
+      ∃ j : ℕ, 1 ≤ j ∧ j ≤ P.saturatedStringLength b μ x i ∧ n = P.coroot' i x - j := by
+  simp only [affineRootCurveExponents, Set.mem_ofPred_eq, Finset.mem_Icc, and_assoc]
+
 -- Not `@[simp]`: `simp` unfolds `P.coroot' i x` on the left-hand side, so `simpNF` rejects it.
 /-- The pair attached to a step `j` of a string is a member exactly when `1 ≤ j ≤ k_{α_i}`. -/
 theorem mk_coroot'_sub_mem_affineRootCurveExponents_iff {j : ℕ} :
     (i, P.coroot' i x - j) ∈ P.affineRootCurveExponents b μ x ↔
       1 ≤ j ∧ j ≤ P.saturatedStringLength b μ x i := by
-  simp [affineRootCurveExponents]
+  simp [mem_affineRootCurveExponents_iff_exists]
 
 -- Not `@[simp]`: `simp` rewrites `P.weylGroupToPerm w i` to `(w : P.Aut).indexEquiv i` on the
 -- left-hand side, so `simpNF` rejects it.
 /-- The exponent set is equivariant under the Weyl group. -/
+@[grind =]
 theorem weylGroup_smul_mem_affineRootCurveExponents_iff (w : P.weylGroup) :
     (P.weylGroupToPerm w i, n) ∈ P.affineRootCurveExponents b μ (w • x) ↔
       (i, n) ∈ P.affineRootCurveExponents b μ x := by
-  simp only [affineRootCurveExponents, Set.mem_ofPred_eq, saturatedStringLength_weylGroup_smul,
+  simp only [mem_affineRootCurveExponents_iff_exists, saturatedStringLength_weylGroup_smul,
     coroot'_weylGroupToPerm_smul]
 
-/-- **The exponents attached to a root form an interval**: `(α, n)` occurs exactly when
-`-k_{-α} ≤ n < ⟨x, α^∨⟩`. -/
+/-- **The exponents attached to a root form an interval**: for a member `x` of the saturated set of
+`μ`, the pair `(α, n)` occurs exactly when `-k_{-α} ≤ n < ⟨x, α^∨⟩`. -/
 theorem mem_affineRootCurveExponents_iff (hx : x ∈ P.saturatedSet b μ) :
     (i, n) ∈ P.affineRootCurveExponents b μ x ↔
       -(P.saturatedStringLength b μ x (P.reflectionPerm i i) : ℤ) ≤ n ∧ n < P.coroot' i x := by
   have h := saturatedStringLength_eq_add_reflectionPerm_self hx (i := i) (m := P.coroot' i x)
     (Int.cast_id).symm
-  simp only [affineRootCurveExponents, Finset.mem_Icc, Set.mem_ofPred_eq]
+  rw [mem_affineRootCurveExponents_iff_exists]
   constructor
-  · rintro ⟨j, hj, rfl⟩
+  · rintro ⟨j, hj1, hj, rfl⟩
     omega
   · intro hn
-    exact ⟨(P.coroot' i x - n).toNat, by omega, by omega⟩
+    exact ⟨(P.coroot' i x - n).toNat, by omega, by omega, by omega⟩
 
 /-- The exponent set grows with `μ`. -/
 theorem affineRootCurveExponents_mono (h : P.rootLE b μ ν) :
     P.affineRootCurveExponents b μ x ⊆ P.affineRootCurveExponents b ν x := by
-  rintro ⟨i, n⟩ ⟨j, hj, hn⟩
-  exact ⟨j, Finset.Icc_subset_Icc_right (saturatedStringLength_mono h) hj, hn⟩
+  rintro ⟨i, n⟩ hn
+  obtain ⟨j, hj1, hj, hn⟩ := mem_affineRootCurveExponents_iff_exists.mp hn
+  exact mem_affineRootCurveExponents_iff_exists.mpr
+    ⟨j, hj1, hj.trans (saturatedStringLength_mono h), hn⟩
 
 /-- The exponent set as the image of the finite set of pairs of a root and a step of its string. -/
 private theorem affineRootCurveExponents_eq_image [Fintype ι] :
@@ -97,7 +108,7 @@ private theorem affineRootCurveExponents_eq_image [Fintype ι] :
       (fun p : Σ _ : ι, ℕ ↦ (p.1, P.coroot' p.1 x - p.2)) ''
         (Finset.univ.sigma fun i ↦ Finset.Icc 1 (P.saturatedStringLength b μ x i)) := by
   ext ⟨i, n⟩
-  simp [affineRootCurveExponents, eq_comm, and_assoc]
+  simp [mem_affineRootCurveExponents_iff_exists, eq_comm, and_assoc]
 
 variable (P b) in
 /-- **Only finitely many pairs of a root and an exponent occur.** -/

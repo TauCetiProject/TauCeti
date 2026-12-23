@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.StringLength
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Transvection
+import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
 # The affine root curves of `GLₙ` contained in a Schubert variety
@@ -83,12 +84,14 @@ theorem cartanExponents_diagGL_zpow_mul_transvectionUnit_mem_saturatedSet_iff (h
           (((π ^ (-m : ℤ) : Kˣ) : K) * algebraMap R K u)).cartanExponents R i.down) ∈
         (diagonalRootDatum.{u} n).flip.saturatedSet b μ ↔
       m ≤ (diagonalRootDatum.{u} n).flip.saturatedStringLength b μ lam p := by
+  have hpair : (diagonalRootDatum.{u} n).flip.coroot' p lam = lam p.val.1 - lam p.val.2 := by
+    rw [← flip_root', RootPairing.flip_flip, diagonalRootDatum_root'_apply]
   obtain hm | hm := le_total (m : ℤ) (lam p.val.1 - lam p.val.2)
   · refine iff_of_true ((cartanExponents_mem_saturatedSet_iff hϖ hπ
       (diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_self hπ
         (ULift.down_injective.ne p.property) (a := fun l ↦ lam (ULift.up l)) hm _)).mpr hlam) ?_
     have h := saturatedStringLength_eq_add_reflectionPerm_self hlam (i := p)
-      (m := lam p.val.1 - lam p.val.2) (diagonalRootDatum_root'_apply p lam)
+      (m := lam p.val.1 - lam p.val.2) (hpair.trans Int.cast_id.symm)
     omega
   · rw [← sub_nsmul_root_mem_saturatedSet_iff hlam]
     refine cartanExponents_mem_saturatedSet_iff hϖ hπ ?_
