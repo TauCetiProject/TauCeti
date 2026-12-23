@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 public import TauCeti.Data.Set.Image
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Idempotent
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 import TauCeti.Topology.Compactness.Compact
@@ -90,6 +91,10 @@ the canonical cut along `S ∪ conj S`.
 * `TauCeti.finiteAdelicUnitaryGroup.det_cutGL_mem_integralUnits`: for `g ∈ K₀`, the determinant
   of the cut of `g` along an idempotent finite adele, such as the indicator of a set of places, is
   an everywhere-integral unit.
+* `TauCeti.finiteAdelicUnitaryGroup.star_cutGL_preimage_conjPlace` and
+  `TauCeti.finiteAdelicUnitaryGroup.star_det_cutGL_preimage_conjPlace`: for `g ∈ G_f`, the
+  conjugate transpose of the cut of `g` along `conj S` is the inverse of the cut along `S`, and
+  the conjugate of its determinant is the inverse of that determinant.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite
   places, every `g ∈ G_f` is a product `a * b` with `a` supported on `S ∪ conj S` and `b` trivial
   there, with `a, b ∈ K₀` when `g ∈ K₀`.
@@ -100,7 +105,8 @@ the canonical cut along `S ∪ conj S`.
 `TauCeti.finiteAdelicUnitaryGroup.mem_integralAdelicUnitaryGroup_iff_of_mem_supportedOn_iUnion_pair`
   it lies in `K₀` exactly when its component at every `wᵢ` lies in `GL_n(𝒪_{wᵢ})`.
 * `TauCeti.finiteAdelicUnitaryGroup.eventually_proj_mem_range`: `g_w ∈ GL_n(𝒪_w)` for all but
-  finitely many finite places `w`.
+  finitely many finite places `w`; `eventually_forall_mem_proj_mem_range` is the statement for all
+  elements of a compact set at once.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_finset_forall_cut_mem_integralAdelicUnitaryGroup`: the
   cuts of `g` along the conjugation-stable sets disjoint from some finite set of places lie in `K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.eq_top_of_integralAdelicUnitaryGroup_le`: a subgroup of `G_f`
@@ -122,6 +128,12 @@ the canonical cut along `S ∪ conj S`.
   Chapter 5.
 
 ## Attribution
+
+`TauCeti.finiteAdelicUnitaryGroup.eventually_forall_mem_proj_mem_range` is adapted from
+`New.eventually_mem_spanOn_atPlace_mem_localIntGL` in
+`src/Lib/Adelic/TraceFormula/CuspidalComparison.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+descended from https://github.com/lsernau/grh-lean).
 
 The statements on supports, `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq` and
 `TauCeti.finiteAdelicUnitaryGroup.eq_top_of_integralAdelicUnitaryGroup_le`, are those of
@@ -289,6 +301,30 @@ theorem cutGL_indicatorOne_eq_one_of_mem_supportedOn {S T : Set (HeightOneSpectr
   simp only [IsIdempotentElem.cutGL_cutGL, IsIdempotentElem.val_cutGL,
     FiniteAdeleRing.indicatorOne_mul_indicatorOne_of_disjoint hST, zero_smul, sub_zero, one_smul,
     zero_add, Units.val_one]
+
+/-- For `g ∈ G_f`, `(g_{conj S})* = g_S⁻¹`, where `g_S` is the matrix equal to `g` at the places
+of `S` and to `1` elsewhere and `h*` is the conjugate transpose of `h`. -/
+theorem star_cutGL_preimage_conjPlace (S : Set (HeightOneSpectrum (𝓞 E)))
+    (g : finiteAdelicUnitaryGroup E ι) :
+    star ((FiniteAdeleRing.isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL
+      (g : GL ι 𝔸ᶠ[E])) =
+      ((FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL (g : GL ι 𝔸ᶠ[E]))⁻¹ := by
+  rw [IsIdempotentElem.star_cutGL_of_mem_unitarySubgroup _ g.property]
+  congr 1
+  ext : 1
+  rw [IsIdempotentElem.val_cutGL, IsIdempotentElem.val_cutGL, FiniteAdeleRing.star_indicatorOne,
+    Function.Involutive.preimage conjPlace_conjPlace S]
+
+/-- For `g ∈ G_f`, `conj (det g_{conj S}) = (det g_S)⁻¹`, where `g_S` is the matrix equal to `g` at
+the places of `S` and to `1` elsewhere. -/
+theorem star_det_cutGL_preimage_conjPlace
+    (S : Set (HeightOneSpectrum (𝓞 E))) (g : finiteAdelicUnitaryGroup E ι) :
+    star (GeneralLinearGroup.det
+        ((FiniteAdeleRing.isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL
+          (g : GL ι 𝔸ᶠ[E]))) =
+      (GeneralLinearGroup.det
+        ((FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL (g : GL ι 𝔸ᶠ[E])))⁻¹ := by
+  rw [← map_inv, ← star_cutGL_preimage_conjPlace, GeneralLinearGroup.det_star]
 
 /-- For `g ∈ K₀`, the determinant of the cut of `g` along an idempotent finite adele `e`, such as
 the indicator `e_S` of a set `S` of finite places, is an everywhere-integral finite idele. -/
@@ -570,15 +606,25 @@ end Pairs
 
 /-! ### Almost all components are integral, and local generation -/
 
+/-- **The elements of a compact set are integral at almost all places**: for a compact subset `C` of
+`G_f` and all but finitely many finite places `w`, the component `g_w` of every `g ∈ C` lies in
+`GL_n(𝒪_w)`. This is the case of `G_f` of
+`IsDedekindDomain.FiniteAdeleRing.eventually_forall_mem_map_proj_mem_range`. -/
+theorem eventually_forall_mem_proj_mem_range {C : Set (finiteAdelicUnitaryGroup E ι)}
+    (hC : IsCompact C) :
+    ∀ᶠ w in Filter.cofinite, ∀ g ∈ C, proj E ι w g ∈
+      (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
+  filter_upwards [FiniteAdeleRing.eventually_forall_mem_map_proj_mem_range
+    (hC.image continuous_subtypeVal)] with w h g hg
+  convert h g ⟨g, hg, rfl⟩ using 1
+  exact GeneralLinearGroup.ext fun i j ↦ by simp
+
 /-- **Almost all components are integral**: for `g ∈ G_f`, the component `g_w` lies in
-`GL_n(𝒪_w)` at all but finitely many finite places `w`. This is the case of `G_f` of
-`IsDedekindDomain.FiniteAdeleRing.eventually_map_proj_mem_range`. -/
+`GL_n(𝒪_w)` at all but finitely many finite places `w`. -/
 theorem eventually_proj_mem_range (g : finiteAdelicUnitaryGroup E ι) :
     ∀ᶠ w in Filter.cofinite, proj E ι w g ∈
-      (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
-  filter_upwards [FiniteAdeleRing.eventually_map_proj_mem_range (g : GL ι 𝔸ᶠ[E])] with w hw
-  convert hw using 1
-  exact GeneralLinearGroup.ext fun i j ↦ by simp
+      (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range :=
+  (eventually_forall_mem_proj_mem_range isCompact_singleton).mono fun _ h ↦ h g rfl
 
 /-- **Cuts away from finitely many places are integral.** For `g ∈ G_f` there is a finite set `T` of
 finite places such that the cut of `g` along every conjugation-stable set of places disjoint from
@@ -704,12 +750,8 @@ theorem eventually_inf_supportedOn_le {H : Subgroup (finiteAdelicUnitaryGroup E 
     ∀ᶠ w in Filter.cofinite,
       integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι {w, w.conjPlace} ≤ H := by
   obtain ⟨S, -, hS⟩ := exists_finset_inf_supportedOn_compl_le_and_forall_iff hH
-  have hgood : ∀ᶠ w in Filter.cofinite, w ∉ S := S.finite_toSet.compl_mem_cofinite
-  have hconj := (Function.Involutive.injective
-    (conjPlace_conjPlace : Function.Involutive (conjPlace (E := E)))).tendsto_cofinite
-  filter_upwards [hgood, hconj.eventually hgood]
-    with w hw hw'
-  exact (hS w).2 ⟨hw, hw'⟩
+  filter_upwards [S.finite_toSet.union_preimage_conjPlace.compl_mem_cofinite] with w hw
+  exact (hS w).2 (not_or.1 hw)
 
 /-! ### Local retractions -/
 

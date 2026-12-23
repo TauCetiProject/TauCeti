@@ -15,6 +15,7 @@ public import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 public import TauCeti.RingTheory.Valuation.AbsoluteValue
 public import TauCeti.Topology.Algebra.Valued.NormedValued
 import Mathlib.RingTheory.Localization.NumDen
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
 # The valuation subring of a nonarchimedean absolute value
@@ -43,7 +44,8 @@ explicit argument, as in `AbsoluteValue.nonarchRpow`, rather than an instance.
   elements with `w x < 1` and its units are the elements with `w x = 1`.
 * `AbsoluteValue.residue_eq_zero_iff`, `AbsoluteValue.charP_residueField`: the residue map kills
   exactly the elements with `w x < 1`, so the residue field has characteristic `p` when
-  `w p < 1` for a prime `p`.
+  `w p < 1` for a prime `p`. Two elements have the same residue exactly when `w (a - b) < 1`
+  (`AbsoluteValue.residue_eq_residue_iff_sub_lt_one`).
 * `AbsoluteValue.valuationSubring_eq_top_iff`: the valuation subring is the whole field if and only
   if `w` is trivial.
 * `AbsoluteValue.exists_mul_algebraMap_eq_of_mem_valuationSubring`: if `K` is the field of
@@ -137,6 +139,15 @@ theorem isUnit_valuationSubring_iff (hw : IsNonarchimedean w) {a : w.valuationSu
 theorem residue_eq_zero_iff (hw : IsNonarchimedean w) {a : w.valuationSubring hw} :
     residue (w.valuationSubring hw) a = 0 ↔ w a < 1 := by
   rw [IsLocalRing.residue_eq_zero_iff, mem_maximalIdeal_valuationSubring_iff]
+
+/-- Two elements of the valuation subring of `w` have the same residue exactly when their
+difference has `w (a - b) < 1`: the form of `TauCeti.residue_eq_residue_iff` for an absolute
+value. -/
+theorem residue_eq_residue_iff_sub_lt_one (hw : IsNonarchimedean w)
+    {a b : w.valuationSubring hw} :
+    residue (w.valuationSubring hw) a = residue (w.valuationSubring hw) b ↔ w (a - b : K) < 1 := by
+  rw [TauCeti.residue_eq_residue_iff, mem_maximalIdeal_valuationSubring_iff,
+    AddSubgroupClass.coe_sub]
 
 /-- If `w p < 1` for a prime `p`, then the residue field of the valuation subring of `w` has
 characteristic `p`. -/

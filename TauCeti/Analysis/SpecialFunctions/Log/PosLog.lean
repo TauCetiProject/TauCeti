@@ -36,6 +36,8 @@ Since `|log t| = log⁺ t + log⁺ t⁻¹`, the bound `log (1 + t) ≤ log⁺ t 
 
 * `Real.posLog_le_exp_neg_one_mul`: `log⁺ x ≤ exp (-1) * x` for `0 ≤ x`.
 * `Real.lipschitzWith_posLog`: `|log⁺ x - log⁺ y| ≤ |x - y|`.
+* `Real.lipschitzWith_posLog_norm` and `Real.abs_posLog_norm_sub_posLog_norm_le`:
+  `|log⁺ ‖a‖ - log⁺ ‖b‖| ≤ ‖a - b‖` in a normed group.
 * `Real.mul_one_add_posLog_div_mono`: `x * (1 + log⁺ (y / x)) ≤ x' * (1 + log⁺ (y' / x'))` for
   `0 ≤ x ≤ x'` and `0 ≤ y ≤ y'`.
 * `Real.mul_one_add_posLog_div_le_one_add`: `x * (1 + log⁺ (y / x)) ≤ 1 + x * (1 + log⁺ y)` for
@@ -78,6 +80,16 @@ theorem lipschitzWith_posLog : LipschitzWith 1 log⁺ := by
     rw [max_comm 1 |x|, max_comm 1 |y|]
     exact (abs_max_sub_max_le_abs _ _ _).trans (abs_abs_sub_abs_le _ _)
   exact (abs_log_sub_log_le (le_max_left _ _) (le_max_left _ _)).trans hmax
+
+/-- The function `a ↦ log⁺ ‖a‖` on a normed group is `1`-Lipschitz. -/
+theorem lipschitzWith_posLog_norm {E : Type*} [SeminormedAddCommGroup E] :
+    LipschitzWith 1 fun a : E ↦ log⁺ ‖a‖ := by
+  simpa [Function.comp_def] using lipschitzWith_posLog.comp lipschitzWith_one_norm
+
+/-- `|log⁺ ‖a‖ - log⁺ ‖b‖| ≤ ‖a - b‖` in a normed group. -/
+theorem abs_posLog_norm_sub_posLog_norm_le {E : Type*} [SeminormedAddCommGroup E] (a b : E) :
+    |log⁺ ‖a‖ - log⁺ ‖b‖| ≤ ‖a - b‖ := by
+  simpa using lipschitzWith_posLog_norm.norm_sub_le a b
 
 /-- The function `(x, y) ↦ x * (1 + log⁺ (y / x))` is nondecreasing in both variables on
 `[0, ∞)`. At `x = 0` it is `0`. -/
