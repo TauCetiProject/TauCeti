@@ -7,10 +7,12 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import TauCeti.Algebra.GroupAction.TypeTags
+public import TauCeti.Algebra.Module.LinearMap.End
 public import TauCeti.Algebra.Module.ZMod.SMulCommClass
 public import TauCeti.GroupTheory.GroupAction.Regular.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.AffineGroup.Subgroups
 public import TauCeti.LinearAlgebra.AffineSpace.AffineGroup.Irreducible
+public import TauCeti.LinearAlgebra.AffineSpace.RestrictScalars
 import Mathlib.Algebra.Module.TransferInstance
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.Finiteness
@@ -72,6 +74,9 @@ irreducible, in the second it is transitive on the nonzero vectors.
 
 * `Subgroup.regularAffineHom_apply`, `Subgroup.regularAffineHom_apply_regularEquiv_symm`: the
   affine map of `g` is the action of `g` in coordinates.
+* `Subgroup.restrictScalarsMulEquiv_comp_regularAffineHom`: if the `S`-linear and `K`-linear
+  endomorphisms coincide and conjugation is `S`-linear, restriction of scalars from `S` to `K`
+  identifies the affine representations at the same base point.
 * `Subgroup.linear_regularAffineHom_apply`: its linear part is conjugation by `g`.
 * `Subgroup.regularAffineHom_coe`, `Subgroup.map_regularAffineHom`: the elements of `N` act as
   translations, and `N` maps onto the group of all translations.
@@ -164,6 +169,25 @@ noncomputable def regularAffineHom : G →* (Additive N ≃ᵃ[K] Additive N) wh
 theorem regularAffineHom_apply (g : G) (v : Additive N) :
     regularAffineHom K N a g v = ofMul ((regularEquiv N a).symm (g • v.toMul • a)) := by
   simp [regularAffineHom]
+
+omit [SMulCommClass (ConjAct G) K (Additive N)] in
+/-- Let `N` be a commutative regular normal subgroup of `G` and let `Additive N` be a module over
+two rings `K` and `S`. Suppose every endomorphism linear over either ring is linear over the other.
+If conjugation by `G` is `S`-linear, it is therefore also `K`-linear, and restricting scalars from
+`S` to `K` sends the affine representation at `a` over `S` to the one at `a` over `K`.
+
+In particular, for `S = ZMod p` and `K = ℤ`, the compatibility follows from the instances in
+Mathlib and `TauCeti.Algebra.Module.ZMod.CompatibleSMul`. -/
+@[simp]
+theorem restrictScalarsMulEquiv_comp_regularAffineHom (S : Type*) [Ring S]
+    [Module S (Additive N)] [SMulCommClass (ConjAct G) S (Additive N)]
+    [LinearMap.CompatibleSMul (Additive N) (Additive N) K S]
+    [LinearMap.CompatibleSMul (Additive N) (Additive N) S K] :
+    haveI : SMulCommClass (ConjAct G) K (Additive N) := .of_compatibleSMul S
+    (MonoidHom.ofClass (restrictScalarsMulEquiv K S (Additive N))).comp
+      (regularAffineHom S N a) = regularAffineHom K N a := by
+  ext g v
+  simp
 
 /-- The coordinates `x ↦ Additive.ofMul ((MulAction.regularEquiv N a).symm x)` carry the action
 of `g` on `Ω` to the affine map `regularAffineHom K N a g`. -/
