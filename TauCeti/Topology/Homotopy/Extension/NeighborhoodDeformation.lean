@@ -27,7 +27,6 @@ does every subset with the homotopy extension property, closed or not
 * `TauCeti.NeighborhoodDeformation A`: the deformations of a neighbourhood of `A` into `A`.
 * `TauCeti.NeighborhoodDeformation.endpoint`, `TauCeti.NeighborhoodDeformation.homotopy`: the map at
   time `1` and the homotopy to it from the identity.
-* `TauCeti.NDRPair.homotopyRel`: the deformation of an NDR pair, as a homotopy relative to `A`.
 * `TauCeti.NDRPair.neighborhoodDeformation`: the neighbourhood deformation of an NDR pair.
 
 ## References
@@ -50,6 +49,7 @@ variable {X : Type u} [TopologicalSpace X] {A : Set X}
 
 /-- A **neighbourhood deformation** of `A ⊆ X`: a deformation `H : I × X → X` of the identity which
 carries `A` into itself at every time and a neighbourhood of `A` into `A` at time `1`. -/
+@[ext]
 structure NeighborhoodDeformation (A : Set X) where
   /-- The deformation of `X`, starting at the identity. -/
   deformation : C(I × X, X)
@@ -90,18 +90,6 @@ end NeighborhoodDeformation
 namespace NDRPair
 
 variable (N : NDRPair A)
-
-/-- The deformation of an NDR pair, as a homotopy relative to `A` from the identity to the map at
-time `1`. -/
-def homotopyRel : (ContinuousMap.id X).HomotopyRel
-    (N.deformation.comp (.prodMk (.const X 1) (.id X))) A where
-  toContinuousMap := N.deformation
-  map_zero_left := N.deformation_zero
-  map_one_left _ := rfl
-  prop' t _ hx := N.deformation_of_mem t hx
-
-@[simp]
-theorem homotopyRel_apply (p : I × X) : N.homotopyRel p = N.deformation p := (rfl)
 
 /-- The deformation of an NDR pair carries a neighbourhood of `A` into `A`. -/
 def neighborhoodDeformation : NeighborhoodDeformation A where

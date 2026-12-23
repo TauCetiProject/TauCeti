@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Hom
 public import TauCeti.AlgebraicTopology.Singular.Excision
 
 /-!
-# The Künneth theorem for a product of excisive pairs in singular homology
+# The Künneth theorem for a product of pairs with an excisive couple in singular homology
 
 For subsets `A ⊆ X` and `B ⊆ Y`, the relative cubical chains of the product of the pairs
 `P = (X, A)` and `Q = (Y, B)` are the complex `N(P × Q) = N(X × Y) ⧸ (N(A × Y) + N(X × B))`
@@ -90,7 +90,7 @@ absolute cubical and simplicial cross products agree on homology
   classes the Künneth map is the singular cross product.
 * `TauCeti.isIso_singularHomologyKunnethPair_of_isSemisimpleRing`,
   `TauCeti.isIso_singularHomologyKunnethPair_of_projective`: the Künneth theorem for a product of
-  excisive pairs.
+  pairs `(X, A)` and `(Y, B)` such that `A × Y` and `X × B` are an excisive couple.
 
 ## References
 
@@ -196,8 +196,8 @@ private theorem prodLeftToTotalPair_comp_totalToOuter :
 the product of the pairs `P = (X, A)` and `Q = (Y, B)` map to the relative singular chains of
 `(X × Y, A × Y ∪ X × B)`: the comparison of relative cubical with relative singular chains of
 `(X × Y, X × B)`, followed by the quotient modulo the chains of `A × Y ∪ X × B`, vanishes on the
-chains of `A × Y`. It is a quasi-isomorphism when the two pairs are excisive, as for open `A` and
-`B` (`TauCeti.quasiIso_cubicalChainComplexProdToSingular`). -/
+chains of `A × Y`. It is a quasi-isomorphism when `A × Y` and `X × B` are an excisive couple, as
+for open `A` and `B` (`TauCeti.quasiIso_cubicalChainComplexProdToSingular`). -/
 def cubicalChainComplexProdToSingular :
     (ofSubset A).cubicalChainComplexProd k (ofSubset B) ⟶
       (ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularChainComplex (ModuleCat.of k k) :=
@@ -233,9 +233,9 @@ private def prodComparisonShortComplexMap :
 
 variable {A B}
 
-/-- **The small-chain theorem for a product of excisive pairs**: for `A ⊆ X` and `B ⊆ Y` such that
-the excision map `(A × Y, A × B) ⟶ (A × Y ∪ X × B, X × B)` induces isomorphisms on relative singular
-homology, for instance when `A` and `B` are open
+/-- **The small-chain theorem for a product of pairs with an excisive couple**: for `A ⊆ X` and
+`B ⊆ Y` such that the excision map `(A × Y, A × B) ⟶ (A × Y ∪ X × B, X × B)` induces isomorphisms on
+relative singular homology, for instance when `A` and `B` are open
 (`TopPair.isIso_singularHomologyMap_prodExcisionMap_of_isOpen`), the comparison
 `N(P × Q) ⟶ C(X × Y, A × Y ∪ X × B)` of the relative cubical chains of the product of the pairs
 `P = (X, A)` and `Q = (Y, B)` with relative singular chains is a quasi-isomorphism. -/
@@ -264,8 +264,9 @@ theorem quasiIso_cubicalChainComplexProdToSingular
     ((ofSubset A).shortExact_cubicalChainComplexProdShortComplex k (ofSubset B))
     ((prodUnionTripleSnd A B).shortExact_singularChainComplexShortComplex _) ‹_› ‹_›
 
-/-- **The homology of the cubical chains of a product of excisive pairs** `P = (X, A)` and
-`Q = (Y, B)` is the relative singular homology of `(X × Y, A × Y ∪ X × B)`. -/
+/-- **The homology of the cubical chains of a product of pairs** `P = (X, A)` and `Q = (Y, B)` such
+that `A × Y` and `X × B` are an excisive couple is the relative singular homology of
+`(X × Y, A × Y ∪ X × B)`. -/
 def cubicalChainComplexProdHomologyIso
     (h : ∀ n, IsIso (TopPair.singularHomologyMap ((ofSubset A).prodExcisionMap (ofSubset B))
       (ModuleCat.of k k) n)) (n : ℕ) :
@@ -354,7 +355,8 @@ variable (k : Type u) [CommRing k] {X Y : TopCat.{u}} (A : Set X) (B : Set Y)
 `⨁_{p + q = n} Hₚ(X, A; k) ⊗ H_q(Y, B; k) ⟶ Hₙ(X × Y, A × Y ∪ X × B; k)`: the cubical Künneth map of
 the product of the pairs `(X, A)` and `(Y, B)`, read in singular homology through the comparison
 isomorphisms of the factors and the comparison of the cubical chains of the product of pairs with
-singular chains. For excisive pairs, as for open `A` and `B`, it is an isomorphism over a field
+singular chains. When `A × Y` and `X × B` are an excisive couple, as for open `A` and `B`, it is an
+isomorphism over a field
 (`TauCeti.isIso_singularHomologyKunnethPair_of_isSemisimpleRing`), and over any commutative ring
 when the relative homology of `(X, A)` is projective
 (`TauCeti.isIso_singularHomologyKunnethPair_of_projective`). -/
@@ -551,9 +553,10 @@ theorem tensorHom_ι_cubicalHomologyKunnethPair_comp_cubicalChainComplexProdToSi
     TopPair.singularCubicalHomologyIso_hom_naturality, ← tensorHom_comp_tensorHom_assoc,
     ι_singularHomologyKunnethPair, ι_cubicalHomologyKunnethPair_assoc]
 
-/-- **The Künneth theorem for a product of excisive pairs** in singular homology: for `A ⊆ X` and
-`B ⊆ Y` such that the excision map `(A × Y, A × B) ⟶ (A × Y ∪ X × B, X × B)` induces isomorphisms on
-relative singular homology, the Künneth map
+/-- **The Künneth theorem for a product of pairs with an excisive couple** in singular
+homology: for `A ⊆ X` and `B ⊆ Y` such that the excision map
+`(A × Y, A × B) ⟶ (A × Y ∪ X × B, X × B)` induces isomorphisms on relative singular homology, the
+Künneth map
 `⨁_{p + q = n} Hₚ(X, A; k) ⊗ H_q(Y, B; k) ⟶ Hₙ(X × Y, A × Y ∪ X × B; k)` is an isomorphism as
 soon as the cubical Künneth map of the product of the pairs is. -/
 theorem isIso_singularHomologyKunnethPair
@@ -574,9 +577,9 @@ theorem isIso_singularHomologyKunnethPair
   rw [singularHomologyKunnethPair]
   infer_instance
 
-/-- **The Künneth theorem for a product of excisive pairs over a field**: for `A ⊆ X` and `B ⊆ Y`
-such that the excision map `(A × Y, A × B) ⟶ (A × Y ∪ X × B, X × B)` induces isomorphisms on
-relative singular homology, and a commutative semisimple ring `k`,
+/-- **The Künneth theorem for a product of pairs with an excisive couple over a field**: for
+`A ⊆ X` and `B ⊆ Y` such that the excision map `(A × Y, A × B) ⟶ (A × Y ∪ X × B, X × B)` induces
+isomorphisms on relative singular homology, and a commutative semisimple ring `k`,
 `⨁_{p + q = n} Hₚ(X, A; k) ⊗ H_q(Y, B; k) ≅ Hₙ(X × Y, A × Y ∪ X × B; k)`. -/
 theorem isIso_singularHomologyKunnethPair_of_isSemisimpleRing [IsSemisimpleRing k]
     (h : ∀ n, IsIso (TopPair.singularHomologyMap ((ofSubset A).prodExcisionMap (ofSubset B))
@@ -584,9 +587,10 @@ theorem isIso_singularHomologyKunnethPair_of_isSemisimpleRing [IsSemisimpleRing 
     IsIso (singularHomologyKunnethPair k A B n) :=
   isIso_singularHomologyKunnethPair k h n
 
-/-- **The Künneth theorem for a product of excisive pairs with projective homology**: for `A ⊆ X`
-and `B ⊆ Y` such that the excision map `(A × Y, A × B) ⟶ (A × Y ∪ X × B, X × B)` induces
-isomorphisms on relative singular homology, if the modules `Hₚ(X, A; k)` are all projective, then
+/-- **The Künneth theorem for a product of pairs with an excisive couple and projective
+homology**: for `A ⊆ X` and `B ⊆ Y` such that the excision map
+`(A × Y, A × B) ⟶ (A × Y ∪ X × B, X × B)` induces isomorphisms on relative singular homology, if the
+modules `Hₚ(X, A; k)` are all projective, then
 `⨁_{p + q = n} Hₚ(X, A; k) ⊗ H_q(Y, B; k) ≅ Hₙ(X × Y, A × Y ∪ X × B; k)`. No condition is placed on
 the homology of `(Y, B)`. This applies over `ℤ` to the local homology of manifolds, which is free.
 -/

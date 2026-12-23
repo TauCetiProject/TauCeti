@@ -182,7 +182,7 @@ theorem isQuotientMap_filtrationMulLetter (h : IsClosed ({x₀} : Set X)) (r : �
       ((continuous_mk (continuous_pi fun i ↦ (continuous_apply i.castSucc).comp
         g.continuous)).subtype_mk _).prodMk ((continuous_apply _).comp g.continuous)⟩
   refine ⟨g'.toGeneratedBy fun K : CompHaus.{u} ↦ K, fun t ↦ ?_⟩
-  rw [coe_filtrationMulLetter, ContinuousMap.toGeneratedBy_apply, Equiv.apply_symm_apply]
+  rw [coe_filtrationMulLetter, ContinuousMap.equiv_toGeneratedBy_apply]
   exact (mk_snoc _ _).symm.trans (congrArg mk (Fin.snoc_init_self _))
 
 /-! ### The homology of a stage relative to the previous one -/
@@ -280,7 +280,7 @@ theorem isIso_singularHomologyMap_filtrationMulLetterPair (h : IsClosed ({x₀} 
     ⟨fun p ↦ (D (p.1, (e p.2).1), N.deformation (p.1, (e p.2).2)), by fun_prop⟩
   let H := f.toGeneratedBy fun K : CompHaus.{u} ↦ K
   have hH (p : I × filtrationProdLetter X x₀ (r + 1)) : e (H p) = f p :=
-    (congrArg e (f.toGeneratedBy_apply p)).trans (e.apply_symm_apply _)
+    f.equiv_toGeneratedBy_apply p
   let B : Set (filtration X x₀ (r + 1 + 1)) :=
     {w | (w : JamesReducedProduct X x₀) ∈ filtration X x₀ (r + 1)}
   have hB : IsClosed B := (isClosed_filtration h (r + 1)).preimage continuous_subtypeVal
@@ -338,7 +338,8 @@ def filtrationProdPairHomologyIso (r n : ℕ) :
 
 /-- On the compactly generated product, the isomorphism is induced by multiplication by a letter. -/
 @[reassoc (attr := simp)]
-theorem singularHomologyMap_counitPair_comp_filtrationProdPairHomologyIso_hom (r n : ℕ) :
+theorem singularHomologyMap_filtrationProdCounitPair_comp_filtrationProdPairHomologyIso_hom
+    (r n : ℕ) :
     TopPair.singularHomologyMap (filtrationProdCounitPair X x₀ r) R n ≫
         (filtrationProdPairHomologyIso R h hx₀ r n).hom =
       TopPair.singularHomologyMap (filtrationMulLetterPair X x₀ r) R n := by
@@ -361,58 +362,24 @@ theorem singularHomologyMap_comp_filtrationProdPairHomologyIso_hom {r : ℕ} {Z 
       TopPair.singularHomologyMap (TopPair.ofSubsetMap φ hφS) R n := by
   let g' : Z ⟶ TopCat.of (filtrationProdLetter X x₀ (r + 1)) :=
     TopCat.ofHom (g.hom.toGeneratedBy fun K : CompHaus.{u} ↦ K)
-  have hg' : g' ≫ filtrationProdCounit X x₀ r = g :=
-    TopCat.hom_ext g.hom.counit_comp_toGeneratedBy
-  have hg'S : MapsTo g' S (filtrationProdCounit X x₀ r ⁻¹' filtrationProdSubspace X x₀ r) :=
-    fun z hz ↦ mem_preimage.2 <| by
-      rw [← ConcreteCategory.comp_apply, hg']
-      exact hg hz
-  have hz (z : Z) : WithGeneratedByTopology.equiv (X := fun K : CompHaus.{u} ↦ K) (g' z) = g z :=
-    (filtrationProdCounit_apply _).symm.trans (ConcreteCategory.congr_hom hg' z)
-  have hφ' : g' ≫ TopCat.ofHom (filtrationMulLetter X x₀ (r + 1)) = φ :=
-    TopCat.ext fun z ↦ Subtype.ext <| (coe_filtrationMulLetter _).trans <|
-      (congrArg (fun p : filtration X x₀ (r + 1) × X ↦
-        (p.1 : JamesReducedProduct X x₀) * letter p.2) (hz z)).trans (hφ z).symm
-  rw [← TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq hg'S (mapsTo_preimage _ _) hg hg',
-    ← TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq hg'S
-      (mapsTo_filtrationMulLetter r) hφS hφ',
-    TopPair.singularHomologyMap_comp, TopPair.singularHomologyMap_comp, Category.assoc]
-  exact congrArg (_ ≫ ·) (singularHomologyMap_counitPair_comp_filtrationProdPairHomologyIso_hom ..)
+  have hg' : MapsTo g' S (filtrationProdCounit X x₀ r ⁻¹' filtrationProdSubspace X x₀ r) :=
+    TopPair.mapsTo_toGeneratedBy _ g hg
+  have h₁ : TopPair.ofSubsetMap g' hg' ≫ filtrationProdCounitPair X x₀ r =
+      TopPair.ofSubsetMap g hg :=
+    TopPair.ofSubsetMap_toGeneratedBy_comp_ofSubsetMap_counit _ g hg
+  have h₂ : TopPair.ofSubsetMap g' hg' ≫ filtrationMulLetterPair X x₀ r =
+      TopPair.ofSubsetMap φ hφS :=
+    TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ hφS <| TopCat.ext fun z ↦ Subtype.ext <|
+      (coe_filtrationMulLetter _).trans <| (congrArg (fun p : filtration X x₀ (r + 1) × X ↦
+        (p.1 : JamesReducedProduct X x₀) * letter p.2)
+          (g.hom.equiv_toGeneratedBy_apply z)).trans (hφ z).symm
+  rw [← h₁, ← h₂, TopPair.singularHomologyMap_comp, TopPair.singularHomologyMap_comp,
+    Category.assoc,
+    singularHomologyMap_filtrationProdCounitPair_comp_filtrationProdPairHomologyIso_hom]
 
 section Naturality
 
 variable {Y : Type u} [TopologicalSpace Y] {y₀ : Y} (f : C(X, Y)) (hf : f x₀ = y₀)
-
-/-- The map of stages induced by a pointed map carries `J_r X` into `J_r Y`. -/
-theorem mapsTo_filtrationMap (r : ℕ) :
-    MapsTo (TopCat.ofHom (filtrationMap f hf (r + 1)))
-      {w | (w : JamesReducedProduct X x₀) ∈ filtration X x₀ r}
-      {w | (w : JamesReducedProduct Y y₀) ∈ filtration Y y₀ r} :=
-  fun w hw ↦ (congrArg (· ∈ filtration Y y₀ r) (coe_filtrationMap f hf (r + 1) w)).mpr
-    (mapsTo_map_filtration f hf r hw)
-
-/-- The map of pairs `(J_(r+1) X, J_r X) ⟶ (J_(r+1) Y, J_r Y)` induced by a pointed map. -/
-def filtrationPairMap (r : ℕ) : filtrationPair X x₀ r ⟶ filtrationPair Y y₀ r :=
-  TopPair.ofSubsetMap (TopCat.ofHom (filtrationMap f hf (r + 1))) (mapsTo_filtrationMap f hf r)
-
-theorem filtrationPairMap_fst (r : ℕ) : TopPair.Hom.fst (filtrationPairMap f hf r) =
-    TopCat.ofHom (filtrationMap f hf (r + 1)) :=
-  TopPair.ofSubsetMap_fst _ _
-
-@[simp]
-theorem filtrationPairMap_id (r : ℕ) :
-    filtrationPairMap (ContinuousMap.id X) (ContinuousMap.id_apply x₀) r =
-      𝟙 (filtrationPair X x₀ r) :=
-  TopPair.hom_ext_of_fst _ <| (filtrationPairMap_fst _ _ r).trans
-    (congrArg TopCat.ofHom (filtrationMap_id (r + 1)))
-
-theorem filtrationPairMap_comp {Z : Type u} [TopologicalSpace Z] {z₀ : Z} (g : C(Y, Z))
-    (hg : g y₀ = z₀) (r : ℕ) :
-    filtrationPairMap (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg]) r =
-      filtrationPairMap f hf r ≫ filtrationPairMap g hg r :=
-  TopPair.hom_ext_of_fst _ <| by
-    rw [TopPair.Hom.fst_comp, filtrationPairMap_fst, filtrationPairMap_fst, filtrationPairMap_fst,
-      filtrationMap_comp g hg f hf, TopCat.ofHom_comp]
 
 /-- The product of the maps induced by a pointed map `f` carries `J_r X × X ∪ J_(r+1) X × {x₀}` into
 `J_r Y × Y ∪ J_(r+1) Y × {y₀}`. -/
@@ -443,9 +410,9 @@ theorem filtrationProdPairHomologyIso_hom_naturality (hy : IsClosed ({y₀} : Se
       {w | (w : JamesReducedProduct Y y₀) ∈ filtration Y y₀ (r + 1)} := fun _ hz ↦
     mapsTo_filtrationMap f hf (r + 1) (mapsTo_filtrationMulLetter r hz)
   rw [← cancel_epi (TopPair.singularHomologyMap (filtrationProdCounitPair X x₀ r) R n),
-    singularHomologyMap_counitPair_comp_filtrationProdPairHomologyIso_hom_assoc,
+    singularHomologyMap_filtrationProdCounitPair_comp_filtrationProdPairHomologyIso_hom_assoc,
     ← TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMap_comp_assoc,
-    filtrationProdCounitPair, filtrationMulLetterPair, filtrationPairMap,
+    filtrationProdCounitPair, filtrationMulLetterPair, filtrationPairMap_eq_ofSubsetMap,
     TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ hc rfl,
     TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ hm rfl]
   refine singularHomologyMap_comp_filtrationProdPairHomologyIso_hom R hy hy₀ _ hc _ hm
@@ -487,7 +454,7 @@ theorem isHomeomorph_filtrationLetter : IsHomeomorph (filtrationLetter X x₀) :
       WithGeneratedByTopology.equiv.injective (letter_injective (congrArg Subtype.val hz))⟩
   let g' : C(S, X) := ⟨fun t ↦ g t 0, (continuous_apply 0).comp g.continuous⟩
   refine ⟨g'.toGeneratedBy fun K : CompHaus.{u} ↦ K, fun t ↦ ?_⟩
-  rw [coe_filtrationLetter, ContinuousMap.toGeneratedBy_apply, Equiv.apply_symm_apply]
+  rw [coe_filtrationLetter, ContinuousMap.equiv_toGeneratedBy_apply]
   exact (mk_fin_one (g t)).symm
 
 /-- A letter is the empty word exactly when it is the basepoint. -/
@@ -551,19 +518,15 @@ theorem singularHomologyMap_comp_letterHomologyIso_hom {Z : TopCat.{u}}
       TopPair.singularHomologyMap (TopPair.ofSubsetMap φ hφS) R n := by
   let g' : Z ⟶ TopCat.of (WithGeneratedByTopology (fun K : CompHaus.{u} ↦ K) X) :=
     TopCat.ofHom (g.hom.toGeneratedBy fun K : CompHaus.{u} ↦ K)
-  have hz (z : Z) : WithGeneratedByTopology.equiv (X := fun K : CompHaus.{u} ↦ K) (g' z) = g z :=
-    (congrArg _ (g.hom.toGeneratedBy_apply z)).trans
-      (WithGeneratedByTopology.equiv.apply_symm_apply _)
-  have hg'S : MapsTo g' S (WithGeneratedByTopology.counit (fun K : CompHaus.{u} ↦ K) X ⁻¹' {x₀}) :=
-    fun z hs ↦ mem_preimage.2 <| mem_singleton_iff.2 <|
-      ((WithGeneratedByTopology.counit_apply (X := X) _ _).trans (hz z)).trans (hg hs)
-  have h₁ : TopPair.ofSubsetMap g' hg'S ≫ letterCounitPair X x₀ = TopPair.ofSubsetMap g hg :=
-    TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ hg
-      (TopCat.ext fun z ↦ (WithGeneratedByTopology.counit_apply (X := X) _ _).trans (hz z))
-  have h₂ : TopPair.ofSubsetMap g' hg'S ≫ (letterPairIso h).hom = TopPair.ofSubsetMap φ hφS := by
+  have hg' : MapsTo g' S (WithGeneratedByTopology.counit (fun K : CompHaus.{u} ↦ K) X ⁻¹' {x₀}) :=
+    TopPair.mapsTo_toGeneratedBy _ g hg
+  have h₁ : TopPair.ofSubsetMap g' hg' ≫ letterCounitPair X x₀ = TopPair.ofSubsetMap g hg :=
+    TopPair.ofSubsetMap_toGeneratedBy_comp_ofSubsetMap_counit _ g hg
+  have h₂ : TopPair.ofSubsetMap g' hg' ≫ (letterPairIso h).hom = TopPair.ofSubsetMap φ hφS := by
     rw [letterPairIso_hom]
     exact TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ hφS (TopCat.ext fun z ↦ Subtype.ext <|
-      (coe_filtrationLetter _).trans ((congrArg letter (hz z)).trans (hφ z).symm))
+      (coe_filtrationLetter _).trans
+        ((congrArg letter (g.hom.equiv_toGeneratedBy_apply z)).trans (hφ z).symm))
   have := isIso_singularHomologyMap_letterCounitPair (x₀ := x₀) R n
   rw [← h₁, ← h₂, TopPair.singularHomologyMap_comp, TopPair.singularHomologyMap_comp,
     Category.assoc]
@@ -634,13 +597,14 @@ theorem filtrationHomologyMul_naturality {Y : Type u} [TopologicalSpace Y] {y₀
     (TopCat.ofHom (filtrationMap f hf (r + 1))) (TopCat.ofHom f) (mapsTo_filtrationMap f hf r)
     (mapsTo_singleton.2 hf : MapsTo (TopCat.ofHom f) {x₀} {y₀}) n
   rw [filtrationHomologyMul, filtrationHomologyMul, Category.assoc,
-    ← filtrationProdPairHomologyIso_hom_naturality (ModuleCat.of k k) h hx₀ f hf hy hy₀]
+    ← filtrationProdPairHomologyIso_hom_naturality (ModuleCat.of k k) h hx₀ f hf hy hy₀,
+    filtrationPairMap_eq_ofSubsetMap]
   exact (reassoc_of% hK) _
 
 /-- On the images of absolute classes `a ∈ Hₚ(J_(r+1) X; k)` and `b ∈ H_q(X; k)`, the product on the
 relative homology of the word-length filtration is the image of the cross product `a × b` under the
 isomorphism induced by multiplication by a letter. -/
-theorem filtrationHomologyMul_singularHomologyπ_tmul (r p q n : ℕ) (hpq : p + q = n)
+theorem ι_filtrationHomologyMul_singularHomologyπ_tmul (r p q n : ℕ) (hpq : p + q = n)
     (a : ((singularChains k).obj (TopCat.of (filtration X x₀ (r + 1)))).homology p)
     (b : ((singularChains k).obj (TopCat.of X)).homology q) :
     (GradedObject.Monoidal.ιTensorObj

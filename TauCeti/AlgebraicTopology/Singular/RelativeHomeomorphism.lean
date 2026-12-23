@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Excision
 public import TauCeti.Topology.Homotopy.Extension.NeighborhoodDeformation
-import Mathlib.CategoryTheory.MorphismProperty.Retract
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 
 /-!
@@ -58,30 +57,6 @@ universe w v u
 namespace TopPair
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
-
-/-- **Retracts up to homotopy of maps of pairs.** Let `f` be a retract of a map of pairs `g`, by
-maps `i, r` of the sources and `i', r'` of the targets whose composites `i ≫ r` and `i' ≫ r'` are
-homotopic to identities. If `g` induces an isomorphism on relative singular homology in degree `n`,
-so does `f`. -/
-theorem isIso_singularHomologyMap_of_retract {P P' Q Q' : TopPair.{w}} {f : P ⟶ P'} {g : Q ⟶ Q'}
-    {i : P ⟶ Q} {r : Q ⟶ P} {i' : P' ⟶ Q'} {r' : Q' ⟶ P'} (hi : i ≫ g = f ≫ i')
-    (hr : r ≫ f = g ≫ r') (H : Homotopic (i ≫ r) (𝟙 P)) (H' : Homotopic (i' ≫ r') (𝟙 P')) (n : ℕ)
-    [hg : IsIso (TopPair.singularHomologyMap g R n)] :
-    IsIso (TopPair.singularHomologyMap f R n) := by
-  have key {P Q : TopPair.{w}} {i : P ⟶ Q} {r : Q ⟶ P} (H : Homotopic (i ≫ r) (𝟙 P)) :
-      TopPair.singularHomologyMap i R n ≫ TopPair.singularHomologyMap r R n = 𝟙 _ := by
-    rw [← singularHomologyMap_comp, H.some.congr_singularHomologyMap R n, singularHomologyMap_id]
-  refine MorphismProperty.of_retract (P := .isomorphisms C) (g := TopPair.singularHomologyMap g R n)
-    { i := Arrow.homMk (TopPair.singularHomologyMap i R n) (TopPair.singularHomologyMap i' R n) ?_
-      r := Arrow.homMk (TopPair.singularHomologyMap r R n) (TopPair.singularHomologyMap r' R n) ?_
-      retract := ?_ } hg
-  · exact (singularHomologyMap_comp ..).symm.trans
-      ((congrArg (TopPair.singularHomologyMap · R n) hi).trans (singularHomologyMap_comp ..))
-  · exact (singularHomologyMap_comp ..).symm.trans
-      ((congrArg (TopPair.singularHomologyMap · R n) hr).trans (singularHomologyMap_comp ..))
-  · ext
-    · exact key H
-    · exact key H'
 
 variable {X Y : TopCat.{w}} (f : X ⟶ Y) {A : Set X} {B V : Set Y}
 
@@ -140,9 +115,9 @@ theorem isIso_singularHomologyMap_ofSubsetMap_of_neighborhoodDeformation (hA : M
   let FY : (𝟙 Y : Y ⟶ Y).hom.Homotopy (𝟙 Y ≫ r').hom := N.homotopy
   have hFY (t : I) (y : Y) (hy : y ∈ B) : FY (t, y) ∈ B :=
     (N.homotopy_apply (t, y)).symm ▸ N.mapsTo_deformation t hy
-  refine isIso_singularHomologyMap_of_retract R
+  refine isIso_singularHomologyMap_of_retract
     (g := ofSubsetMap f (mapsTo_preimage f V)) (i := ofSubsetMap (𝟙 X) hiX) (r := ofSubsetMap r hrX)
-    (i' := ofSubsetMap (𝟙 Y) hiY) (r' := ofSubsetMap r' hrY) ?_ ?_ ?_ ?_ n
+    (i' := ofSubsetMap (𝟙 Y) hiY) (r' := ofSubsetMap r' hrY) ?_ ?_ ?_ ?_ R n
   · exact ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _ (by simp)
   · exact ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _ hr.symm
   · rw [ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ (hrX.comp hiX) rfl,

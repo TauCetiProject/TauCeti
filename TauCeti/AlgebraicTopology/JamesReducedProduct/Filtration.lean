@@ -40,7 +40,8 @@ Both quotients are formed with `TopPair.ordinaryPairQuotient`, for the pairs
 ## Main definitions
 
 * `TauCeti.JamesReducedProduct.filtrationMk`: the reduction of words `Xʳ → J_r X`.
-* `TauCeti.JamesReducedProduct.filtrationPair`: the pair `(J_(r+1) X, J_r X)`.
+* `TauCeti.JamesReducedProduct.filtrationPair`: the pair `(J_(r+1) X, J_r X)`, functorial in pointed
+  maps by `TauCeti.JamesReducedProduct.filtrationPairMap`.
 * `TauCeti.JamesReducedProduct.filtrationQuotientHomeomorph`: the homeomorphism
   `Xʳ⁺¹ / fat wedge ≃ₜ J_(r+1) X / J_r X` induced by the reduction of words.
 
@@ -235,6 +236,54 @@ abbrev filtrationPair (r : ℕ) : TopPair.{u} :=
 
 instance (r : ℕ) : Nonempty (filtrationPair X x₀ r).snd :=
   ⟨⟨⟨1, one_mem_filtration _⟩, one_mem_filtration _⟩⟩
+
+section Map
+
+open CategoryTheory
+
+variable {Y : Type u} [TopologicalSpace Y] {y₀ : Y} (f : C(X, Y)) (hf : f x₀ = y₀)
+
+/-- The map of stages induced by a pointed map carries `J_r X` into `J_r Y`. -/
+theorem mapsTo_filtrationMap (r : ℕ) :
+    MapsTo (TopCat.ofHom (filtrationMap f hf (r + 1)))
+      {w | (w : JamesReducedProduct X x₀) ∈ filtration X x₀ r}
+      {w | (w : JamesReducedProduct Y y₀) ∈ filtration Y y₀ r} :=
+  fun w hw ↦ (congrArg (· ∈ filtration Y y₀ r) (coe_filtrationMap f hf (r + 1) w)).mpr
+    (mapsTo_map_filtration f hf r hw)
+
+/-- The map of pairs `(J_(r+1) X, J_r X) ⟶ (J_(r+1) Y, J_r Y)` induced by a pointed map. -/
+def filtrationPairMap (r : ℕ) : filtrationPair X x₀ r ⟶ filtrationPair Y y₀ r :=
+  TopPair.ofSubsetMap (TopCat.ofHom (filtrationMap f hf (r + 1))) (mapsTo_filtrationMap f hf r)
+
+theorem filtrationPairMap_eq_ofSubsetMap (r : ℕ) : filtrationPairMap f hf r =
+    TopPair.ofSubsetMap (TopCat.ofHom (filtrationMap f hf (r + 1))) (mapsTo_filtrationMap f hf r) :=
+  (rfl)
+
+@[simp]
+theorem filtrationPairMap_fst_apply (r : ℕ) (w : filtration X x₀ (r + 1)) :
+    TopPair.Hom.fst (filtrationPairMap f hf r) w = filtrationMap f hf (r + 1) w :=
+  TopPair.ofSubsetMap_fst_apply _ _ _
+
+theorem filtrationPairMap_fst (r : ℕ) : TopPair.Hom.fst (filtrationPairMap f hf r) =
+    TopCat.ofHom (filtrationMap f hf (r + 1)) :=
+  TopPair.ofSubsetMap_fst _ _
+
+@[simp]
+theorem filtrationPairMap_id (r : ℕ) :
+    filtrationPairMap (ContinuousMap.id X) (ContinuousMap.id_apply x₀) r =
+      𝟙 (filtrationPair X x₀ r) :=
+  TopPair.hom_ext_of_fst _ <| (filtrationPairMap_fst _ _ r).trans
+    (congrArg TopCat.ofHom (filtrationMap_id (r + 1)))
+
+theorem filtrationPairMap_comp {Z : Type u} [TopologicalSpace Z] {z₀ : Z} (g : C(Y, Z))
+    (hg : g y₀ = z₀) (r : ℕ) :
+    filtrationPairMap (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg]) r =
+      filtrationPairMap f hf r ≫ filtrationPairMap g hg r :=
+  TopPair.hom_ext_of_fst _ <| by
+    rw [TopPair.Hom.fst_comp, filtrationPairMap_fst, filtrationPairMap_fst, filtrationPairMap_fst,
+      filtrationMap_comp g hg f hf, TopCat.ofHom_comp]
+
+end Map
 
 variable (h : IsClosed ({x₀} : Set X)) (r : ℕ) [UCompactlyGeneratedSpace.{u} (Fin (r + 1) → X)]
 
