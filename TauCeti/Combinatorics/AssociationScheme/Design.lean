@@ -33,13 +33,14 @@ has vanishing transform on the primitive idempotents `E_1, …, E_t`. This file 
 * `TauCeti.isDesign_iff_sum_Iic_mulVec_eq`: a subset is a Delsarte `t`-design exactly when
   the sum of the first `t + 1` primitive idempotents has the same action on its
   characteristic vector as `E_0`.
-* `TauCeti.isDesign_iff_forall_sum_eq`: a subset is a Delsarte `t`-design exactly when it has
-  the ambient density against every function in the column space of `E_0 + ⋯ + E_t`.
+* `TauCeti.isDesign_iff_forall_sum_eq`: a subset `Y` of `X` is a Delsarte `t`-design exactly
+  when `∑ x ∈ Y, f x = (|Y| / |X|) * ∑ x, f x` for every function `f` in the column space of
+  `E_0 + ⋯ + E_t`.
 
 ## References
 
 * W. J. Martin and H. Tanaka, *Commutative association schemes*, European J. Combin. 30 (2009),
-  1497–1525, §5, Example 5.1.
+  1497–1525, §5.
 -/
 
 public section
@@ -128,7 +129,7 @@ private lemma apply_zero_mulVec_indicator {rel : X → X → Fin (d + 1)}
     Finset.univ_inter, div_eq_inv_mul]
 
 /-- Pairing the centered characteristic vector of `Y` with `f` gives the difference between
-the sample sum and the ambient density times the full sum. -/
+the sum of `f` over `Y` and the density `|Y| / |X|` of `Y` in `X` times the sum of `f` over `X`. -/
 private lemma dotProduct_indicator_sub_apply_zero {rel : X → X → Fin (d + 1)}
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E) (Y : Finset X)
     (f : X → ℝ) :
@@ -170,8 +171,9 @@ theorem isDesign_iff_sum_Iic_mulVec_eq {rel : X → X → Fin (d + 1)} (h : IsAs
     rw [h0] at h1
     simp at h1
 
-/-- A subset `Y` of a scheme is a Delsarte `t`-design exactly when it has the density of the
-ambient space against every function in the column space of `E_0 + ⋯ + E_t`. -/
+/-- A subset `Y` of a scheme is a Delsarte `t`-design exactly when
+`∑ x ∈ Y, f x = (|Y| / |X|) * ∑ x, f x` for every function `f` in the column space of
+`E_0 + ⋯ + E_t`; here `|Y| / |X|` is the density of `Y` in `X`. -/
 theorem isDesign_iff_forall_sum_eq {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
     {t : ℕ} (ht : t ≤ d) (Y : Finset X) :
