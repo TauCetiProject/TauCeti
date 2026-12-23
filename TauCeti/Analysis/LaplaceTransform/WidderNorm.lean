@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.PostWidder
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Probability.Distributions.Gamma.Lipschitz
 
 /-!
@@ -25,6 +26,8 @@ the Laplace–Stieltjes transform of `Φ`, then `‖r‖_W` is the best Lipschit
 
 * `TauCeti.widderNorm_def`, `TauCeti.ofReal_le_widderNorm`, `TauCeti.widderNorm_le_coe_iff`,
   `TauCeti.widderNorm_congr`, `TauCeti.widderNorm_zero`: basic properties.
+* `TauCeti.widderNorm_const_smul`, `TauCeti.widderNorm_neg`, `TauCeti.widderNorm_add_le`:
+  homogeneity, invariance under negation and the triangle inequality.
 * `TauCeti.widderNorm_le_of_lipschitzOnWith`: if `Φ` is `K`-Lipschitz on `[0, ∞)` and `Φ 0 = 0`,
   then `‖r‖_W ≤ K`.
 * `TauCeti.lipschitzOnWith_of_widderNorm_le`: if `‖r‖_W ≤ K`, then `Φ` is `K`-Lipschitz on
@@ -91,6 +94,37 @@ theorem widderNorm_congr {r₁ r₂ : ℝ → E} (h : EqOn r₁ r₂ (Ioi 0)) :
 @[simp]
 theorem widderNorm_zero : widderNorm (0 : ℝ → E) = 0 := by
   simp [widderNorm_def]
+
+/-- The Widder norm is homogeneous: `‖c • r‖_W = ‖c‖ₑ * ‖r‖_W`. -/
+theorem widderNorm_const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (r : ℝ → E) :
+    widderNorm (c • r) = ‖c‖ₑ * widderNorm r := by
+  simp only [widderNorm_def, ENNReal.mul_iSup, iteratedDeriv_const_smul_field, norm_smul]
+  refine iSup_congr fun x ↦ iSup_congr fun _ ↦ iSup_congr fun k ↦ ?_
+  rw [mul_left_comm, ENNReal.ofReal_mul (norm_nonneg c), ofReal_norm]
+
+/-- The Widder norm is invariant under negation. -/
+@[simp]
+theorem widderNorm_neg (r : ℝ → E) : widderNorm (-r) = widderNorm r := by
+  simp [widderNorm_def]
+
+/-- **Triangle inequality** for the Widder norm of functions smooth on `(0, ∞)`. -/
+theorem widderNorm_add_le {r₁ r₂ : ℝ → E} (h₁ : ContDiffOn ℝ (⊤ : ℕ∞) r₁ (Ioi 0))
+    (h₂ : ContDiffOn ℝ (⊤ : ℕ∞) r₂ (Ioi 0)) :
+    widderNorm (r₁ + r₂) ≤ widderNorm r₁ + widderNorm r₂ := by
+  refine iSup₂_le fun x hx ↦ iSup_le fun k ↦ ?_
+  have hd {r : ℝ → E} (h : ContDiffOn ℝ (⊤ : ℕ∞) r (Ioi 0)) : ContDiffAt ℝ k r x :=
+    contDiffAt_infty.1 (h.contDiffAt (Ioi_mem_nhds hx)) k
+  rw [iteratedDeriv_add (hd h₁) (hd h₂)]
+  calc ENNReal.ofReal (x ^ (k + 1) / k ! * ‖iteratedDeriv k r₁ x + iteratedDeriv k r₂ x‖)
+      ≤ ENNReal.ofReal (x ^ (k + 1) / k ! * ‖iteratedDeriv k r₁ x‖ +
+          x ^ (k + 1) / k ! * ‖iteratedDeriv k r₂ x‖) := by
+        rw [← mul_add]
+        gcongr
+        exact norm_add_le _ _
+    _ ≤ widderNorm r₁ + widderNorm r₂ := by
+        rw [ENNReal.ofReal_add (by positivity) (by positivity)]
+        exact add_le_add (ofReal_le_widderNorm r₁ hx k) (ofReal_le_widderNorm r₂ hx k)
 
 end Norm
 
@@ -201,12 +235,6 @@ private theorem hasDerivAt_integral_gammaMeasure_comp_mul
   field_simp
   ring
 
-/-- A sign does not change the norm of a nonnegative multiple of a vector. -/
-private theorem norm_neg_one_pow_mul_smul (k : ℕ) {a w : ℝ} (ha : 0 ≤ a) (hw : 0 ≤ w) (v : E) :
-    ‖((-1) ^ k * (a * w) : ℝ) • v‖ = a * (w * ‖v‖) := by
-  rw [norm_smul, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul,
-    Real.norm_of_nonneg (mul_nonneg ha hw), mul_assoc]
-
 /-! ### The norm and the Lipschitz constant -/
 
 /-- If `Φ` is `K`-Lipschitz on `[0, ∞)` with `Φ 0 = 0`, and `r x = x * (𝓛Φ)(x)` for `x > 0`, then
@@ -233,8 +261,8 @@ theorem widderNorm_le_of_lipschitzOnWith {K : ℝ≥0} (hΦ : LipschitzOnWith K 
       (C := K * (k + 1 : ℕ)) (by positivity) (eventually_of_mem (Ioi_mem_nhds hx') fun t ht ↦ by
         simpa using Probability.norm_integral_gammaMeasure_comp_mul_sub_le
           (a := (k + 1 : ℕ)) (by positivity) zero_le_one hΦ hx'.le (mem_Ioi.1 ht).le)
-    rw [inv_inv, norm_neg_one_pow_mul_smul _ (by positivity) (by positivity),
-      mul_comm (K : ℝ)] at h
+    rw [inv_inv, mul_smul, norm_neg_one_pow_smul, norm_smul_of_nonneg (by positivity),
+      mul_assoc, mul_comm (K : ℝ)] at h
     exact le_of_mul_le_mul_left h (by positivity)
 
 /-- If `Φ` is Lipschitz on `[0, ∞)`, `r x = x * (𝓛Φ)(x)` for `x > 0`, and the Widder norm of `r` is
@@ -258,7 +286,7 @@ theorem lipschitzOnWith_of_widderNorm_le [CompleteSpace E] {K₀ K : ℝ≥0}
   · rwa [← sub_div, norm_div, Real.norm_of_nonneg hn.le, mul_comm _ (K : ℝ), mul_assoc,
       mul_div_cancel₀ _ hn.ne'] at h
   · rw [mem_Ioi] at hu
-    rw [norm_neg_one_pow_mul_smul _ (by positivity) (by positivity)]
+    rw [mul_smul, norm_neg_one_pow_smul, norm_smul_of_nonneg (by positivity), mul_assoc]
     gcongr
     exact widderNorm_le_coe_iff.1 hK _ (inv_pos.2 hu) (n + 1)
 
