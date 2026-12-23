@@ -52,11 +52,12 @@ Checks: `V_A(0) = A v_0` for every `K` (`weylLattice_zero`). When `A → K` is i
 on `V_A(0)` by its counit (`smul_eq_integralFormCounit_smul_of_mem_weylLattice_zero`), and in rank
 one, with `⟨λ, hᵢ⟩ = n ≥ 0`, `V_A(λ)` is free over `A` with basis `Fᵢ^(j) v_λ`, `0 ≤ j ≤ n`, for
 every pair of lattices `X`, `Y` (`weylLatticeBasisOfSubsingleton`), with examples for `A₁` on
-`X = ℤω` and on `X = ℤω ⊕ ℤ`. Without simple roots, `V_A(λ) = A v_λ` for every `λ ∈ X` and every
-`K` (`weylLattice_eq_span_of_isEmpty`), which is free of rank one when `A → K` is injective
-(`weylLatticeEquivOfIsEmpty`). The weight `λ` is retained by the action of `U_A`: when `v` is not a
-root of unity, a nonzero `U_A`-linear map `V_A(λ) → V_A(μ)` exists only for `λ = μ`
-(`eq_of_linearMap_weylLattice_ne_zero_of_isEmpty`).
+`X = ℤω` and on `X = ℤω ⊕ ℤ`. When `⟨λ, hᵢ⟩ = 0` for every `i`, in particular for every `λ ∈ X`
+when there are no simple roots, `V_A(λ) = A v_λ` for every `K`
+(`weylLattice_eq_span_of_coweight_eq_zero`), which is free of rank one when `A → K` is injective
+(`weylLatticeEquivOfCoweightEqZero`). The weight is retained by the action of `U_A`: when `v` is not
+a root of unity and `⟨μ, hᵢ⟩ = 0` for every `i`, a nonzero `U_A`-linear map `V_A(λ) → V_A(μ)` exists
+only for `λ = μ` (`eq_of_linearMap_weylLattice_ne_zero_of_coweight_eq_zero`).
 
 Freeness of `V_A(λ)` and its rank `dim V(λ)` in general finite type are not proved here: they need
 the upper bound on the fibre dimensions at every maximal ideal of `A`, for instance from global
@@ -401,20 +402,133 @@ theorem weylLatticeBaseChangeEquiv_tmul (c : K)
 
 end FractionField
 
-/-! ### The checks: `λ = 0` and rank one -/
+/-! ### The checks: weights orthogonal to the simple coroots, and rank one -/
+
+section Orthogonal
+
+/-- When `⟨λ, hᵢ⟩ = 0`, the simple-coroot binomial `[Kᵢ; 0 choose n + 1]` kills `v_λ`. -/
+private theorem simpleToralBinomial_succ_smul_highestVector_eq_zero {i : ι}
+    (hi : D.coweight lam i = 0) (n : ℕ) :
+    simpleToralBinomial D v i (n + 1) • highestVector D v lam = 0 := by
+  have hk : k D v (D.simpleTorus i) • highestVector D v lam =
+      ((1 : Kˣ) : K) • highestVector D v lam := by
+    rw [k_smul_highestVector, D.simpleTorus_def, map_nsmul, ← D.coweight_def, hi, smul_zero,
+      zpow_zero, Units.val_one]
+  rw [simpleToralBinomial_def, toralBinomial_smul_of_k_smul D v hk,
+    laurentEval_toralBinomialPolynomial, Finset.prod_range_succ']
+  simp
+
+variable (D K) in
+/-- **Check (weights orthogonal to the simple coroots)**: when `⟨λ, hᵢ⟩ = 0` for every `i`,
+`V_A(λ) = A v_λ`, for every parameter `v`. For a datum without simple roots this is every
+`λ ∈ X`. -/
+theorem weylLattice_eq_span_of_coweight_eq_zero (h : ∀ i, D.coweight lam i = 0) :
+    (weylLattice D K lam).restrictScalars ℤ[T;T⁻¹] = ℤ[T;T⁻¹] ∙ highestVector D v lam := by
+  refine le_antisymm (fun w hw => ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
+    highestVector_mem_weylLattice)
+  obtain ⟨x, hx, rfl⟩ := mem_weylLattice_iff.mp hw
+  -- An element of `U_v` acting on `v_λ` by a scalar in `A` preserves `A v_λ`.
+  have hstable {g : U} (hg : ∃ a : ℤ[T;T⁻¹], g • highestVector D v lam =
+      algebraMap ℤ[T;T⁻¹] K a • highestVector D v lam) :
+      ∀ w ∈ ℤ[T;T⁻¹] ∙ highestVector D v lam, g • w ∈ ℤ[T;T⁻¹] ∙ highestVector D v lam := by
+    intro w hw
+    obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.mp hw
+    obtain ⟨a, ha⟩ := hg
+    rw [← algebraMap_smul K b, smul_comm, ha, algebraMap_smul, algebraMap_smul]
+    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
+  have htorus {g : U} (hg : g ∈ integralFormTorus D K) :=
+    hstable (exists_smul_eq_of_mem_integralFormTorus highestVector_mem_weightSpace hg)
+  refine smul_mem_of_mem_integralForm _ ((integralFormGenerators_subset_iff D K).mpr
+    ⟨fun i n => hstable ?_, fun i n => hstable ?_, fun y => htorus (k_mem_integralFormTorus D y),
+      fun i n => hstable ?_, fun y c n => htorus (toralBinomial_mem_integralFormTorus D y c n)⟩) hx
+    (Submodule.mem_span_singleton_self _)
+  all_goals
+    rcases n with _ | n
+    · exact ⟨1, by simp⟩
+    refine ⟨0, ?_⟩
+    rw [map_zero, zero_smul]
+  · exact quantumDividedPower_e_succ_smul_eq_zero (e_smul_highestVector i) n _
+  · rw [quantumDividedPower_def, smul_assoc, pow_smul_eq_zero_of_le (Nat.le_add_left 1 n)
+      (f_pow_succ_smul_highestVector_eq_zero (n := 0) (h i)), smul_zero]
+  · exact simpleToralBinomial_succ_smul_highestVector_eq_zero (h i) n
+
+variable (D K) in
+/-- **Check (weights orthogonal to the simple coroots)**: when `⟨λ, hᵢ⟩ = 0` for every `i` and
+`A → K` is injective, the map `a ↦ a v_λ` is an isomorphism `A ≃ V_A(λ)` of modules over
+`A = ℤ[v, v⁻¹]`. -/
+noncomputable def weylLatticeEquivOfCoweightEqZero [FaithfulSMul ℤ[T;T⁻¹] K]
+    (h : ∀ i, D.coweight lam i = 0) :
+    ℤ[T;T⁻¹] ≃ₗ[ℤ[T;T⁻¹]] (weylLattice D K lam).restrictScalars ℤ[T;T⁻¹] :=
+  (LinearEquiv.toSpanNonzeroSingleton ℤ[T;T⁻¹] _ (highestVector D v lam)
+    (highestVector_ne_zero (isGenericQuantumParameter_laurentParameter K).ne_zero
+      (D.isDominant_iff.mpr fun i => (h i).ge))).trans
+    (LinearEquiv.ofEq _ _ (weylLattice_eq_span_of_coweight_eq_zero D K h).symm)
+
+variable (D K) in
+@[simp]
+theorem coe_weylLatticeEquivOfCoweightEqZero_apply [FaithfulSMul ℤ[T;T⁻¹] K]
+    (h : ∀ i, D.coweight lam i = 0) (a : ℤ[T;T⁻¹]) :
+    (weylLatticeEquivOfCoweightEqZero D K h a : IrreducibleIntegrable D v lam) =
+      a • highestVector D v lam := by
+  rw [weylLatticeEquivOfCoweightEqZero, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearEquiv.toSpanNonzeroSingleton_apply]
+
+/-- A vector `w` of `V_A(λ)` has weight `ν` exactly when `K_y w = v^⟨ν, y⟩ w` in the `U_A`-module
+`V_A(λ)`, for every `y`. -/
+private theorem coe_mem_weightSpace_iff {nu : X} {w : weylLattice D K lam} :
+    (w : IrreducibleIntegrable D v lam) ∈ weightSpace D v (IrreducibleIntegrable D v lam) nu ↔
+      ∀ y, (⟨k D v y, k_mem_integralForm y⟩ : integralForm D K) • w =
+        (T (D.pairing nu y) : ℤ[T;T⁻¹]) • w := by
+  refine mem_weightSpace.trans (forall_congr' fun y => ?_)
+  rw [Subtype.ext_iff, Submodule.coe_smul, Submodule.coe_smul_of_tower, Subalgebra.smul_def,
+    ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
+
+/-- **Check (weights orthogonal to the simple coroots)**: when `v` is not a root of unity and
+`⟨μ, hᵢ⟩ = 0` for every `i`, a nonzero `U_A`-linear map `V_A(λ) → V_A(μ)` exists only for `λ = μ`.
+So, for such `v`, the `U_A`-module `V_A(μ)` determines `μ`. -/
+theorem eq_of_linearMap_weylLattice_ne_zero_of_coweight_eq_zero (hv : IsGenericQuantumParameter v)
+    {mu : X} (hmu : ∀ i, D.coweight mu i = 0)
+    {φ : weylLattice D K lam →ₗ[integralForm D K] weylLattice D K mu} (hφ : φ ≠ 0) : lam = mu := by
+  let x : weylLattice D K lam := ⟨highestVector D v lam, highestVector_mem_weylLattice⟩
+  have hx : φ x ≠ 0 := fun h => hφ <| LinearMap.ext fun ⟨w, hw⟩ => by
+    obtain ⟨u, hu, rfl⟩ := mem_weylLattice_iff.mp hw
+    exact (φ.map_smul ⟨u, hu⟩ x).trans (by rw [h, smul_zero, LinearMap.zero_apply])
+  -- The image of `v_λ` has weight `λ`, and every vector of `V_A(μ) = A v_μ` has weight `μ`.
+  have hlam : (φ x : IrreducibleIntegrable D v mu) ∈ weightSpace D v _ lam :=
+    coe_mem_weightSpace_iff.mpr fun y => by
+      rw [← map_smul, coe_mem_weightSpace_iff.mp highestVector_mem_weightSpace y,
+        LinearMap.map_smul_of_tower]
+  have hmu' : (φ x : IrreducibleIntegrable D v mu) ∈ weightSpace D v _ mu := by
+    have h : (φ x : IrreducibleIntegrable D v mu) ∈
+        (weylLattice D K mu).restrictScalars ℤ[T;T⁻¹] := (φ x).property
+    rw [weylLattice_eq_span_of_coweight_eq_zero D K hmu, Submodule.mem_span_singleton] at h
+    obtain ⟨a, ha⟩ := h
+    rw [← ha, ← algebraMap_smul K a]
+    exact Submodule.smul_mem _ _ highestVector_mem_weightSpace
+  by_contra hne
+  exact hx (Subtype.ext (Submodule.disjoint_def.mp ((iSupIndep_weightSpace hv).pairwiseDisjoint hne)
+    _ hlam hmu'))
+
+/-- **Check (torus)**: for a datum without simple roots, `V_A(λ) = A v_λ` for every `λ ∈ X`. -/
+example [IsEmpty ι] (lam : X) :
+    (weylLattice D K lam).restrictScalars ℤ[T;T⁻¹] = ℤ[T;T⁻¹] ∙ highestVector D v lam :=
+  weylLattice_eq_span_of_coweight_eq_zero D K isEmptyElim
+
+/-- **Check (torus)**: for a datum without simple roots and `v` not a root of unity, the
+`U_A`-module `V_A(λ)` determines `λ`. -/
+example [IsEmpty ι] (hv : IsGenericQuantumParameter v) {lam mu : X}
+    (φ : weylLattice D K lam →ₗ[integralForm D K] weylLattice D K mu) (hφ : φ ≠ 0) : lam = mu :=
+  eq_of_linearMap_weylLattice_ne_zero_of_coweight_eq_zero hv isEmptyElim hφ
+
+end Orthogonal
 
 section Zero
 
 /-- **Check `λ = 0`**: `V_A(0) = A v_0`. -/
 theorem weylLattice_zero :
     (weylLattice D K (0 : X)).restrictScalars ℤ[T;T⁻¹] =
-      ℤ[T;T⁻¹] ∙ highestVector D (laurentParameter K) (0 : X) := by
-  refine le_antisymm (fun w hw => ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
-    highestVector_mem_weylLattice)
-  obtain ⟨x, hx, rfl⟩ := mem_weylLattice_iff.mp hw
-  obtain ⟨a, ha⟩ := counitAlgHom_mem_range_of_mem_integralForm hx
-  rw [smul_highestVector_zero_eq_counitAlgHom_smul, ← ha, algebraMap_smul]
-  exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
+      ℤ[T;T⁻¹] ∙ highestVector D (laurentParameter K) (0 : X) :=
+  weylLattice_eq_span_of_coweight_eq_zero D K D.coweight_zero
 
 /-- `U_A` acts on `V_A(0)` by the counit `U_A → A`, which is defined when `A → K` is injective. -/
 theorem smul_eq_integralFormCounit_smul_of_mem_weylLattice_zero [FaithfulSMul ℤ[T;T⁻¹] K]
@@ -508,77 +622,6 @@ theorem coe_weylLatticeBasisOfSubsingleton_apply (i : ι) {n : ℕ} (hn : D.cowe
 
 end RankOne
 
-section Torus
-
-variable [IsEmpty ι]
-
-variable (D K) in
-/-- **Check (torus)**: for a datum without simple roots, `V_A(λ) = A v_λ` for every `λ ∈ X` and
-every parameter `v`. -/
-theorem weylLattice_eq_span_of_isEmpty (lam : X) :
-    (weylLattice D K lam).restrictScalars ℤ[T;T⁻¹] = ℤ[T;T⁻¹] ∙ highestVector D v lam := by
-  refine le_antisymm (fun w hw => ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
-    highestVector_mem_weylLattice)
-  obtain ⟨x, hx, rfl⟩ := mem_weylLattice_iff.mp hw
-  -- Without simple roots, `U_A` is generated by its toral part, which acts on `v_λ` by scalars.
-  have hT : integralForm D K ≤ integralFormTorus D K :=
-    integralForm_le D K <| (integralFormGenerators_subset_iff D K).mpr
-      ⟨isEmptyElim, isEmptyElim, k_mem_integralFormTorus D, isEmptyElim,
-        toralBinomial_mem_integralFormTorus D⟩
-  obtain ⟨a, ha⟩ := exists_smul_eq_of_mem_integralFormTorus highestVector_mem_weightSpace (hT hx)
-  rw [ha, algebraMap_smul]
-  exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
-
-variable (D K) in
-/-- **Check (torus)**: for a datum without simple roots and every `λ ∈ X`, the map `a ↦ a v_λ` is an
-isomorphism `A ≃ V_A(λ)` of modules over `A = ℤ[v, v⁻¹]`, when `A → K` is injective. -/
-noncomputable def weylLatticeEquivOfIsEmpty [FaithfulSMul ℤ[T;T⁻¹] K] (lam : X) :
-    ℤ[T;T⁻¹] ≃ₗ[ℤ[T;T⁻¹]] (weylLattice D K lam).restrictScalars ℤ[T;T⁻¹] :=
-  (LinearEquiv.toSpanNonzeroSingleton ℤ[T;T⁻¹] _ (highestVector D v lam)
-    (highestVector_ne_zero (isGenericQuantumParameter_laurentParameter K).ne_zero
-      (D.isDominant_iff.mpr isEmptyElim))).trans
-    (LinearEquiv.ofEq _ _ (weylLattice_eq_span_of_isEmpty D K lam).symm)
-
-@[simp]
-theorem coe_weylLatticeEquivOfIsEmpty_apply [FaithfulSMul ℤ[T;T⁻¹] K] (a : ℤ[T;T⁻¹]) :
-    (weylLatticeEquivOfIsEmpty D K lam a : IrreducibleIntegrable D v lam) =
-      a • highestVector D v lam := by
-  rw [weylLatticeEquivOfIsEmpty, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    LinearEquiv.toSpanNonzeroSingleton_apply]
-
-/-- **Check (torus)**: for a datum without simple roots, the `U_A`-module `V_A(λ)` determines
-`λ`. When `v` is not a root of unity, a nonzero `U_A`-linear map `V_A(λ) → V_A(μ)` exists only for
-`λ = μ`. -/
-theorem eq_of_linearMap_weylLattice_ne_zero_of_isEmpty (hv : IsGenericQuantumParameter v) {mu : X}
-    {φ : weylLattice D K lam →ₗ[integralForm D K] weylLattice D K mu} (hφ : φ ≠ 0) : lam = mu := by
-  let x : weylLattice D K lam := ⟨highestVector D v lam, highestVector_mem_weylLattice⟩
-  have hx : φ x ≠ 0 := fun h => hφ <| LinearMap.ext fun ⟨w, hw⟩ => by
-    obtain ⟨u, hu, rfl⟩ := mem_weylLattice_iff.mp hw
-    exact (φ.map_smul ⟨u, hu⟩ x).trans (by rw [h, smul_zero, LinearMap.zero_apply])
-  -- The image of `v_λ` has weight `λ`, and every vector of `V_A(μ)` has weight `μ`.
-  have hlam : (φ x : IrreducibleIntegrable D v mu) ∈ weightSpace D v _ lam :=
-    mem_weightSpace.mpr fun y => by
-      have h : (⟨k D v y, k_mem_integralForm y⟩ : integralForm D K) • x =
-          (T (D.pairing lam y) : ℤ[T;T⁻¹]) • x := Subtype.ext <| by
-        rw [Submodule.coe_smul, Submodule.coe_smul_of_tower, Subalgebra.smul_def,
-          k_smul_highestVector, ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
-      have h' := congrArg Subtype.val (congrArg φ h)
-      rw [map_smul, LinearMap.map_smul_of_tower, Submodule.coe_smul, Submodule.coe_smul_of_tower,
-        Subalgebra.smul_def] at h'
-      rw [h', ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
-  have hmu : (φ x : IrreducibleIntegrable D v mu) ∈ weightSpace D v _ mu := by
-    have h : (φ x : IrreducibleIntegrable D v mu) ∈
-        (weylLattice D K mu).restrictScalars ℤ[T;T⁻¹] := (φ x).property
-    rw [weylLattice_eq_span_of_isEmpty, Submodule.mem_span_singleton] at h
-    obtain ⟨a, ha⟩ := h
-    rw [← ha, ← algebraMap_smul K a]
-    exact Submodule.smul_mem _ _ highestVector_mem_weightSpace
-  by_contra hne
-  exact hx (Subtype.ext (Submodule.disjoint_def.mp ((iSupIndep_weightSpace hv).pairwiseDisjoint hne)
-    _ hlam hmu))
-
-end Torus
-
 /-! ### Checks on `A₁` -/
 
 section A₁
@@ -611,6 +654,18 @@ example (n : ℕ) :
   intro D₂ ω
   have hn : D₂.coweight (n • ω) () = n := by simp [D₂, ω, CartanDatum.coweight_def]
   exact ⟨weylLatticeBasisOfSubsingleton () hn, fun j => by simp [D₂]⟩
+
+/-- `A₁` with a central direction, `X = ℤω ⊕ ℤ`: for the central character `λ = e₂*`,
+`V_A(λ) = A v_λ`. -/
+example :
+    let D₂ := CartanDatum.rankOne
+      (2 • LinearMap.proj (R := ℤ) (φ := fun _ : Fin 2 ↦ ℤ) 0 : Module.Dual ℤ (Fin 2 → ℤ))
+      (Pi.single 0 1) (by simp)
+    let c : Module.Dual ℤ (Fin 2 → ℤ) := LinearMap.proj 1
+    (weylLattice D₂ K c).restrictScalars ℤ[T;T⁻¹] = ℤ[T;T⁻¹] ∙ highestVector D₂ v c := by
+  intro D₂ c
+  exact weylLattice_eq_span_of_coweight_eq_zero D₂ K fun _ => by
+    simp [D₂, c, CartanDatum.coweight_def]
 
 /-- `A₁`, `λ = ω`: `E (F v_ω) = v_ω`. -/
 example :
