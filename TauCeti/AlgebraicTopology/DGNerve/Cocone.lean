@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicTopology.DGNerve.Nerve
 public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
 public import TauCeti.CategoryTheory.ComposableArrows.Basic
 import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Finset.Image
+import TauCeti.Order.Interval.Finset.Fin
 
 /-!
 # Cocones of a simplex of the differential graded nerve
@@ -90,13 +92,6 @@ theorem CoconeCoherences.congr {X : Fin (n + 1) → C} {Y : C} (g : CoconeCohere
   subst h
   rfl
 
-private theorem filter_lt_subset_Ioo_of_subset_Ioi {i : Fin (n + 1)} {S : Finset (Fin (n + 1))}
-    (hS : S ⊆ Ioi i) (t : Fin (n + 1)) : {s ∈ S | s < t} ⊆ Ioo i t := fun _ hs ↦
-  mem_Ioo.2 ⟨mem_Ioi.1 (hS (mem_filter.1 hs).1), (mem_filter.1 hs).2⟩
-
-private theorem filter_gt_subset_Ioi (S : Finset (Fin (n + 1))) (t : Fin (n + 1)) :
-    {s ∈ S | t < s} ⊆ Ioi t := fun _ hs ↦ mem_Ioi.2 (mem_filter.1 hs).2
-
 /-- The right-hand side of the equation defining the cocones of a simplex with coherences `f`. For
 a vertex `i` and a set `S` of later vertices, writing `σ t = (-1) ^ #{s ∈ S | t ≤ s}`, it is
 `∑_{t ∈ S} σ t • (g_{i, S \ {t}} - g_{t, S>t} ∘ f_{i, S<t, t})`, where
@@ -110,7 +105,7 @@ noncomputable def coconeBoundary {X : Fin (n + 1) → C} {Y : C} (f : Coherences
       (#{s ∈ S | s < t.val} * #{s ∈ S | t.val < s} : ℤ).negOnePow •
         dgComp R
           (f i t {s ∈ S | s < t.val} _ (mem_Ioi.1 (hS t.property)).le
-            (filter_lt_subset_Ioo_of_subset_Ioi hS _) (neg_add_cancel _))
+            (filter_lt_subset_Ioo_of_subset_Ioi hS) (neg_add_cancel _))
           (g t {s ∈ S | t.val < s} _ (filter_gt_subset_Ioi S _) (neg_add_cancel _))
           (neg_card_filter_lt_add_neg_card_filter_gt t.property hd))
 
@@ -127,7 +122,7 @@ theorem coconeBoundary_def {X : Fin (n + 1) → C} {Y : C} (f : Coherences R X)
           (#{s ∈ S | s < t.val} * #{s ∈ S | t.val < s} : ℤ).negOnePow •
             dgComp R
               (f i t {s ∈ S | s < t.val} _ (mem_Ioi.1 (hS t.property)).le
-                (by exact filter_lt_subset_Ioo_of_subset_Ioi hS _) (neg_add_cancel _))
+                (by exact filter_lt_subset_Ioo_of_subset_Ioi hS) (neg_add_cancel _))
               (g t {s ∈ S | t.val < s} _ (by exact filter_gt_subset_Ioi S _) (neg_add_cancel _))
               (by exact neg_card_filter_lt_add_neg_card_filter_gt t.property hd)) := by
   rw [coconeBoundary]
@@ -142,42 +137,22 @@ theorem coconeBoundary_empty {X : Fin (n + 1) → C} {Y : C} (f : Coherences R X
 
 /-! ### The last column of the coherences on a string -/
 
-private theorem image_castSucc_subset_Ioo_iff {i : Fin (n + 1)} {S : Finset (Fin (n + 1))} :
-    S.image Fin.castSucc ⊆ Ioo i.castSucc (Fin.last (n + 1)) ↔ S ⊆ Ioi i := by
-  rw [← Fin.map_castSuccEmb_Ioi, ← Fin.coe_castSuccEmb, ← map_eq_image, map_subset_map]
-
-/-- The degree condition on a set of vertices of `[n]` and on its image in `[n + 1]` agree. -/
-private theorem add_card_image_castSucc_eq_zero_iff {S : Finset (Fin (n + 1))} {d : ℤ} :
-    d + #(S.image Fin.castSucc) = 0 ↔ d + #S = 0 := by
-  rw [card_image_of_injective _ (Fin.castSucc_injective _)]
-
-/-- A set of vertices between a vertex of `[n]` and the last vertex of `[n + 1]` is the image of a
-set of vertices of `[n]`. -/
-private theorem exists_image_castSucc_eq {i : Fin (n + 1)} {S : Finset (Fin (n + 2))}
-    (hS : S ⊆ Ioo i.castSucc (Fin.last (n + 1))) :
-    ∃ T : Finset (Fin (n + 1)), T ⊆ Ioi i ∧ T.image Fin.castSucc = S := by
-  rw [← Fin.map_castSuccEmb_Ioi, map_eq_image, subset_image_iff] at hS
-  exact hS
-
-/-- A vertex of `[n + 1]` before `j.castSucc` and a set of vertices between them come from `[n]`. -/
-private theorem exists_castSucc_eq {i : Fin (n + 2)} {j : Fin (n + 1)} {S : Finset (Fin (n + 2))}
-    (hij : i ≤ j.castSucc) (hS : S ⊆ Ioo i j.castSucc) :
-    ∃ (i₀ : Fin (n + 1)) (T : Finset (Fin (n + 1))),
-      i₀ ≤ j ∧ T ⊆ Ioo i₀ j ∧ i₀.castSucc = i ∧ T.image Fin.castSucc = S := by
-  have hj := Fin.castSucc_lt_last j
-  obtain ⟨i₀, j₀, T, rfl, hj', rfl, h, hT⟩ :=
-    Fin.strictMono_castSucc.exists_image_eq_of_subset_Ioo hij hS
-      (Fin.exists_castSucc_eq.2 (hij.trans_lt hj).ne) (Fin.exists_castSucc_eq.2 hj.ne)
-      fun s hs ↦ Fin.exists_castSucc_eq.2 ((mem_Ioo.1 (hS hs)).2.trans hj).ne
-  obtain rfl := Fin.castSucc_injective _ hj'
-  exact ⟨i₀, T, h, hT, rfl, rfl⟩
-
 /-- The coherences into the last vertex of a string, as coherences from the other vertices to the
 last object. -/
 private def Coherences.lastColumn {X : Fin (n + 2) → C} (f : Coherences R X) :
     CoconeCoherences R (X ∘ Fin.castSucc) (X (Fin.last (n + 1))) := fun i S d hS hd ↦
   f i.castSucc (Fin.last (n + 1)) (S.image Fin.castSucc) d (Fin.le_last _)
-    (image_castSucc_subset_Ioo_iff.2 hS) (add_card_image_castSucc_eq_zero_iff.2 hd)
+    (Fin.image_castSucc_subset_Ioo_last_iff.2 hS)
+    ((add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 hd)
+
+private theorem Coherences.lastColumn_apply {X : Fin (n + 2) → C} (f : Coherences R X)
+    {i : Fin (n + 1)} {S : Finset (Fin (n + 1))} {d : ℤ} (hS : S ⊆ Ioi i) (hd : d + #S = 0)
+    (h₁ : i.castSucc ≤ Fin.last (n + 1))
+    (h₂ : S.image Fin.castSucc ⊆ Ioo i.castSucc (Fin.last (n + 1)))
+    (h₃ : d + #(S.image Fin.castSucc) = 0) :
+    f.lastColumn i S d hS hd =
+      f i.castSucc (Fin.last (n + 1)) (S.image Fin.castSucc) d h₁ h₂ h₃ :=
+  rfl
 
 /-- The equation of the differential graded nerve for a coherence into the last vertex is the
 equation of a cocone. -/
@@ -211,8 +186,8 @@ private theorem boundary_image_castSucc_last {X : Fin (n + 2) → C} (f : Cohere
   · rw [hlt, hgt, card_image_of_injective _ hinj, card_image_of_injective _ hinj]
   · rw [Coherences.comap_apply f _ _ _ _ (Fin.castSucc_le_castSucc_iff.2
       (mem_Ioi.1 (hS t.property)).le)
-      (Fin.strictMono_castSucc.image_subset_Ioo (filter_lt_subset_Ioo_of_subset_Ioi hS _))
-      (add_card_image_castSucc_eq_zero_iff.2 (neg_add_cancel _))]
+      (Fin.strictMono_castSucc.image_subset_Ioo (filter_lt_subset_Ioo_of_subset_Ioi hS))
+      ((add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 (neg_add_cancel _))]
     exact Coherences.dgComp_congr f hlt.symm hgt.symm
 
 /-- Coherences on the first `n + 1` objects of a string together with coherences from them to the
@@ -234,25 +209,22 @@ section snocCoh
 variable {X : Fin (n + 2) → C} (f : Coherences R (X ∘ Fin.castSucc))
   (g : CoconeCoherences R (X ∘ Fin.castSucc) (X (Fin.last (n + 1))))
 
-private theorem preimage_image_castSucc (S : Finset (Fin (n + 1))) :
-    (S.image Fin.castSucc).preimage Fin.castSucc (Fin.castSucc_injective _).injOn = S := by
-  ext s
-  simp
-
 private theorem snocCoh_comap : (snocCoh f g).comap Fin.strictMono_castSucc = f := by
   funext i j S d hij hS hd
   rw [Coherences.comap_apply _ _ _ _ _ (Fin.castSucc_le_castSucc_iff.2 hij)
     (Fin.strictMono_castSucc.image_subset_Ioo hS)
-    (add_card_image_castSucc_eq_zero_iff.2 hd)]
+    ((add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 hd)]
   simp only [snocCoh, Fin.lastCases_castSucc]
-  rw [dite_eq_left ⟨hij, by rwa [preimage_image_castSucc], by rwa [preimage_image_castSucc]⟩]
-  exact Coherences.congr f (preimage_image_castSucc S)
+  rw [dite_eq_left ⟨hij, by rwa [preimage_image_eq _ (Fin.castSucc_injective _)],
+    by rwa [preimage_image_eq _ (Fin.castSucc_injective _)]⟩]
+  exact Coherences.congr f (preimage_image_eq S (Fin.castSucc_injective _))
 
 private theorem snocCoh_lastColumn : (snocCoh f g).lastColumn = g := by
   funext i S d hS hd
   simp only [Coherences.lastColumn, snocCoh, Fin.lastCases_castSucc, Fin.lastCases_last]
-  rw [dite_eq_left ⟨by rwa [preimage_image_castSucc], by rwa [preimage_image_castSucc]⟩]
-  exact CoconeCoherences.congr g (preimage_image_castSucc S)
+  rw [dite_eq_left ⟨by rwa [preimage_image_eq _ (Fin.castSucc_injective _)],
+    by rwa [preimage_image_eq _ (Fin.castSucc_injective _)]⟩]
+  exact CoconeCoherences.congr g (preimage_image_eq S (Fin.castSucc_injective _))
 
 private theorem snocCoh_last_last {S : Finset (Fin (n + 2))} {h₁ h₂ h₃} :
     snocCoh f g (Fin.last (n + 1)) (Fin.last (n + 1)) S 0 h₁ h₂ h₃ = dgId R _ := by
@@ -287,13 +259,13 @@ private theorem dgDifferential_snocCoh (i j : Fin (n + 2)) (S : Finset (Fin (n +
       obtain rfl : d = 0 := by simpa using hd
       rw [snocCoh_last_last, boundary_empty, dgDifferential_dgId]
     | cast i =>
-      obtain ⟨T, hT, rfl⟩ := exists_image_castSucc_eq hS
-      have hd' : d + #T = 0 := add_card_image_castSucc_eq_zero_iff.1 hd
-      rw [boundary_image_castSucc_last _ hT hd', snocCoh_comap, snocCoh_lastColumn, ← hg]
-      exact congrArg _ (congrFun₂ (congrFun₂ (congrFun (snocCoh_lastColumn f g) i) T d) hT hd')
+      obtain ⟨T, hT, rfl⟩ := subset_image_iff.1 (hS.trans_eq (Fin.finsetImage_castSucc_Ioi i).symm)
+      have hd' : d + #T = 0 := (add_card_image_eq_zero_iff (Fin.castSucc_injective _)).1 hd
+      rw [boundary_image_castSucc_last _ hT hd', snocCoh_comap,
+        ← (snocCoh f g).lastColumn_apply hT hd', snocCoh_lastColumn, hg]
   | cast j =>
-    obtain ⟨i, T, hij', hT, rfl, rfl⟩ := exists_castSucc_eq hij hS
-    have hd' : d + #T = 0 := add_card_image_castSucc_eq_zero_iff.1 hd
+    obtain ⟨i, T, rfl, rfl, hij', hT⟩ := Fin.exists_image_castSucc_eq_of_subset_Ioo hij hS
+    have hd' : d + #T = 0 := (add_card_image_eq_zero_iff (Fin.castSucc_injective _)).1 hd
     rw [← Coherences.comap_apply (snocCoh f g) Fin.strictMono_castSucc hij' hT hd',
       ← boundary_comap (snocCoh f g) Fin.strictMono_castSucc hij' hT hd', snocCoh_comap]
     exact hf i j T d hij' hT hd'
@@ -323,8 +295,8 @@ theorem Simplex.ext_castSucc_last {y y' : Simplex R C (n + 1)}
       rw [y.coh_self, y'.coh_self, hlast]
     | cast i => exact hcoh i S d hij hS hd
   | cast j =>
-    obtain ⟨i, T, hij', hT, rfl, rfl⟩ := exists_castSucc_eq hij hS
-    have hd' : d + #T = 0 := add_card_image_castSucc_eq_zero_iff.1 hd
+    obtain ⟨i, T, rfl, rfl, hij', hT⟩ := Fin.exists_image_castSucc_eq_of_subset_Ioo hij hS
+    have hd' : d + #T = 0 := (add_card_image_eq_zero_iff (Fin.castSucc_injective _)).1 hd
     have key (z : Simplex R C (n + 1)) := z.map_coh_of_strictMono
       Fin.castSuccOrderEmb.toOrderHom Fin.strictMono_castSucc hij' hT hd' hS
     exact (heq_of_eq (key y).symm).trans ((congr_arg_heq
@@ -367,6 +339,14 @@ theorem cast_coh_heq {x' : Simplex R C n} {Y' : C} (c : Cocone x Y) (hx : x = x'
   subst hx hY
   rfl
 
+/-- Transporting a cocone twice is transporting it along the composite equalities. -/
+@[simp]
+theorem cast_cast {x' x'' : Simplex R C n} {Y' Y'' : C} (c : Cocone x Y) (hx : x = x')
+    (hY : Y = Y') (hx' : x' = x'') (hY' : Y' = Y'') :
+    (c.cast hx hY).cast hx' hY' = c.cast (hx.trans hx') (hY.trans hY') := by
+  subst hx hY hx' hY'
+  rfl
+
 /-! ### The simplex of a cocone -/
 
 /-- The simplex on a string of objects `X` assembled from the coherences `f` of a simplex on its
@@ -395,6 +375,14 @@ noncomputable def toSimplex (c : Cocone x Y) : Simplex R C (n + 1) :=
   snoc X (x.copy _ hx).coh c'.coh (x.copy _ hx).coh_self (x.copy _ hx).dgDifferential_coh
     c'.dgDifferential_coh
 
+/-- The coherences of the simplex of a cocone, on the string of objects `Fin.snoc x.obj Y`. -/
+private theorem toSimplex_coh (c : Cocone x Y)
+    (hx : x.obj = Fin.snoc (α := fun _ ↦ C) x.obj Y ∘ Fin.castSucc)
+    (hY : Y = Fin.snoc (α := fun _ ↦ C) x.obj Y (Fin.last (n + 1))) :
+    c.toSimplex.coh = snocCoh (X := Fin.snoc (α := fun _ ↦ C) x.obj Y) (x.copy _ hx).coh
+      (c.cast (x.copy_eq _ hx).symm hY).coh :=
+  rfl
+
 /-- The last object of the simplex of a cocone is the apex. -/
 @[simp]
 theorem toSimplex_obj_last (c : Cocone x Y) : c.toSimplex.obj (Fin.last (n + 1)) = Y :=
@@ -414,9 +402,8 @@ theorem toSimplex_map_castSucc (c : Cocone x Y) :
     Fin.strictMono_castSucc hij hS hd (Fin.strictMono_castSucc.image_subset_Ioo hS)).trans ?_
   refine (Coherences.comap_apply c.toSimplex.coh Fin.strictMono_castSucc hij hS hd _ _ _).symm.trans
     ?_
-  exact congrFun₂ (congrFun₂ (congrFun₂ (congrFun
-    (snocCoh_comap (X := Fin.snoc (α := fun _ ↦ C) x.obj Y) (x.copy _ hx).coh _) i) j S) d hij)
-      hS hd
+  rw [c.toSimplex_coh hx (Fin.snoc_last (α := fun _ ↦ C) Y x.obj).symm]
+  exact congrFun₂ (congrFun₂ (congrFun₂ (congrFun (snocCoh_comap _ _) i) j S) d hij) hS hd
 
 /-- The face of the simplex of a cocone of `x` opposite to the last vertex is `x`. -/
 @[simp]
@@ -438,9 +425,15 @@ theorem toSimplex_coh_last_heq (c : Cocone x Y) {i : Fin (n + 1)} {S : Finset (F
     (h₂ : S.image Fin.castSucc ⊆ Ioo i.castSucc (Fin.last (n + 1)))
     (h₃ : d + #(S.image Fin.castSucc) = 0) :
     c.toSimplex.coh i.castSucc (Fin.last (n + 1)) (S.image Fin.castSucc) d h₁ h₂ h₃ ≍
-      c.coh i S d hS hd :=
-  (heq_of_eq (congrFun₂ (congrFun₂ (congrFun (snocCoh_lastColumn _ _) i) S d) hS hd)).trans
-    (c.cast_coh_heq _ _ hS hd)
+      c.coh i S d hS hd := by
+  have hx : x.obj = Fin.snoc (α := fun _ ↦ C) x.obj Y ∘ Fin.castSucc :=
+    (Fin.snoc_comp_castSucc (α := C)).symm
+  have hY : Y = Fin.snoc (α := fun _ ↦ C) x.obj Y (Fin.last (n + 1)) :=
+    (Fin.snoc_last (α := fun _ ↦ C) Y x.obj).symm
+  rw [c.toSimplex_coh hx hY]
+  refine (heq_of_eq ?_).trans (c.cast_coh_heq (x.copy_eq _ hx).symm hY hS hd)
+  exact ((snocCoh _ _).lastColumn_apply hS hd h₁ h₂ h₃).symm.trans
+    (congrFun₂ (congrFun₂ (congrFun (snocCoh_lastColumn _ _) i) S d) hS hd)
 
 /-- The coherences of the simplex of a cocone of `x` that do not end in the last vertex are those
 of `x`. -/
@@ -492,7 +485,7 @@ theorem ofSimplex_coh_heq (y : Simplex R C (n + 1))
     (h₃ : d + #(S.image Fin.castSucc) = 0) :
     (ofSimplex y hx hY).coh i S d hS hd ≍
       y.coh i.castSucc (Fin.last (n + 1)) (S.image Fin.castSucc) d h₁ h₂ h₃ :=
-  cast_coh_heq _ hx hY hS hd
+  (cast_coh_heq _ hx hY hS hd).trans (heq_of_eq (y.coh.lastColumn_apply hS hd h₁ h₂ h₃))
 
 /-- A coherence of the cocone of a simplex vanishes if the corresponding coherence of the simplex
 does. -/
@@ -505,7 +498,7 @@ private theorem ofSimplex_coh_eq_zero (y : Simplex R C (n + 1))
     (h : y.coh i.castSucc (Fin.last (n + 1)) (S.image Fin.castSucc) d h₁ h₂ h₃ = 0) :
     (ofSimplex y hx hY).coh i S d hS hd = 0 := by
   subst hx hY
-  exact h
+  exact (y.coh.lastColumn_apply hS hd h₁ h₂ h₃).trans h
 
 /-- The cocone of the simplex of a cocone is the original one. -/
 @[simp]
@@ -513,7 +506,8 @@ theorem ofSimplex_toSimplex (c : Cocone x Y) :
     ofSimplex c.toSimplex c.toSimplex_map_castSucc c.toSimplex_obj_last = c := by
   ext i S d hS hd
   exact eq_of_heq ((ofSimplex_coh_heq _ _ _ hS hd (Fin.le_last _)
-    (image_castSucc_subset_Ioo_iff.2 hS) (add_card_image_castSucc_eq_zero_iff.2 hd)).trans
+    (Fin.image_castSucc_subset_Ioo_last_iff.2 hS)
+    ((add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 hd)).trans
       (c.toSimplex_coh_last_heq hS hd _ _ _))
 
 /-- The simplex of the cocone of a simplex is the original one. -/
@@ -523,8 +517,8 @@ theorem toSimplex_ofSimplex (y : Simplex R C (n + 1))
     (ofSimplex y hx hY).toSimplex = y := by
   refine Simplex.ext_castSucc_last (by rw [toSimplex_map_castSucc, hx])
     (by rw [toSimplex_obj_last, hY]) fun i S d hij hS hd ↦ ?_
-  obtain ⟨T, hT, rfl⟩ := exists_image_castSucc_eq hS
-  have hd' : d + #T = 0 := add_card_image_castSucc_eq_zero_iff.1 hd
+  obtain ⟨T, hT, rfl⟩ := subset_image_iff.1 (hS.trans_eq (Fin.finsetImage_castSucc_Ioi i).symm)
+  have hd' : d + #T = 0 := (add_card_image_eq_zero_iff (Fin.castSucc_injective _)).1 hd
   exact (toSimplex_coh_last_heq _ hT hd' _ _ _).trans (ofSimplex_coh_heq y hx hY hT hd' _ _ _)
 
 variable (x Y) in
@@ -626,6 +620,14 @@ theorem map_map {k : ℕ} (c : Cocone x Y) (α : Fin (m + 1) →o Fin (n + 1))
     c.toSimplex.map f.toOrderHom) (SimplexCategory.joinVertex.map_comp
       (SimplexCategory.Hom.mk β : ⦋k⦌ ⟶ ⦋m⦌) (SimplexCategory.Hom.mk α : ⦋m⦌ ⟶ ⦋n⦌)))).symm
 
+/-- Restricting a transported cocone is transporting the restricted cocone. -/
+@[simp]
+theorem map_cast {x' : Simplex R C n} {Y' : C} (c : Cocone x Y) (hx : x = x') (hY : Y = Y')
+    (α : Fin (m + 1) →o Fin (n + 1)) :
+    (c.cast hx hY).map α = (c.map α).cast (congrArg (Simplex.map · α) hx) hY := by
+  subst hx hY
+  rfl
+
 private theorem image_extendLast (α : Fin (m + 1) →o Fin (n + 1)) (S : Finset (Fin (m + 1))) :
     (S.image Fin.castSucc).image (extendLast α) = (S.image α).image Fin.castSucc := by
   rw [image_image, image_image]
@@ -641,7 +643,7 @@ private theorem extendLast_condition_iff (α : Fin (m + 1) →o Fin (n + 1)) {i 
       #(S.image α) = #S ∧ S.image α ⊆ Ioi (α i) := by
   have hinj := Fin.castSucc_injective
   rw [image_extendLast, card_image_of_injective _ (hinj _), card_image_of_injective _ (hinj _),
-    extendLast_castSucc, extendLast_last, image_castSucc_subset_Ioo_iff]
+    extendLast_castSucc, extendLast_last, Fin.image_castSucc_subset_Ioo_last_iff]
 
 /-- Where `α` is injective on `S` with image after `α i`, the coherence of the restricted cocone
 from `i` indexed by `S` is the coherence of the images. -/
@@ -651,11 +653,13 @@ theorem map_coh_eq_coh (c : Cocone x Y) (α : Fin (m + 1) →o Fin (n + 1)) {i :
     (c.map α).coh i S d hS hd = c.coh (α i) (S.image α) d h.2 (by rw [h.1]; exact hd) := by
   have hd' : d + #(S.image α) = 0 := by rw [h.1]; exact hd
   refine eq_of_heq ((ofSimplex_coh_heq _ _ _ hS hd (Fin.le_last _)
-    (image_castSucc_subset_Ioo_iff.2 hS) (add_card_image_castSucc_eq_zero_iff.2 hd)).trans ?_)
+    (Fin.image_castSucc_subset_Ioo_last_iff.2 hS)
+    ((add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 hd)).trans ?_)
   rw [Simplex.map_coh, Simplex.mapCoh_eq_coh _ _ ((extendLast_condition_iff α).2 h)]
   exact (c.toSimplex.coh_heq (extendLast_castSucc α i) (extendLast_last α)
-    (image_extendLast α S) (h₁' := Fin.le_last _) (h₂' := image_castSucc_subset_Ioo_iff.2 h.2)
-    (h₃' := add_card_image_castSucc_eq_zero_iff.2 hd')).trans
+    (image_extendLast α S) (h₁' := Fin.le_last _)
+    (h₂' := Fin.image_castSucc_subset_Ioo_last_iff.2 h.2)
+    (h₃' := (add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 hd')).trans
       (c.toSimplex_coh_last_heq h.2 hd' _ _ _)
 
 /-- Where `α` is not injective on `S`, or its image is not after `α i`, the coherence of the
@@ -665,8 +669,8 @@ theorem map_coh_eq_zero (c : Cocone x Y) (α : Fin (m + 1) →o Fin (n + 1)) {i 
     (h : ¬ (#(S.image α) = #S ∧ S.image α ⊆ Ioi (α i))) :
     (c.map α).coh i S d hS hd = 0 := by
   refine ofSimplex_coh_eq_zero _ _ _ hS hd (h₁ := Fin.le_last _)
-    (h₂ := image_castSucc_subset_Ioo_iff.2 hS)
-    (h₃ := add_card_image_castSucc_eq_zero_iff.2 hd) ?_
+    (h₂ := Fin.image_castSucc_subset_Ioo_last_iff.2 hS)
+    (h₃ := (add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 hd) ?_
   rw [Simplex.map_coh]
   exact Simplex.mapCoh_eq_zero _ _ (mt (extendLast_condition_iff α).1 h)
 
@@ -732,8 +736,9 @@ theorem ofComposableArrows_coh_empty (i : Fin (n + 1)) :
 theorem ofComposableArrows_coh_of_ne_empty {i : Fin (n + 1)} {S : Finset (Fin (n + 1))} {d : ℤ}
     {hS : S ⊆ Ioi i} {hd : d + #S = 0} (h : S ≠ ∅) :
     (ofComposableArrows F g).coh i S d hS hd = 0 :=
-  ofSimplex_coh_eq_zero _ _ _ hS hd (h₁ := Fin.le_last _) (h₂ := image_castSucc_subset_Ioo_iff.2 hS)
-    (h₃ := add_card_image_castSucc_eq_zero_iff.2 hd)
+  ofSimplex_coh_eq_zero _ _ _ hS hd (h₁ := Fin.le_last _)
+    (h₂ := Fin.image_castSucc_subset_Ioo_last_iff.2 hS)
+    (h₃ := (add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 hd)
     (Simplex.ofComposableArrows_coh_of_ne_empty _ (by rwa [Ne, image_eq_empty]))
 
 /-- The leg of a strict cocone at `i` is the composite of the morphism of the string from `i` to
