@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.Order.Group.MinMax
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!
@@ -82,21 +81,22 @@ private theorem garment_pair (a b l : ℝ) :
   unfold garmentShare
   constructor <;> (simp only [min_def, max_def]; split_ifs <;> linarith)
 
-/-- Some level `l ≥ 0` makes the awards `min (d i / 2) l` add up to `c`, for nonnegative claims
-and `0 ≤ c ≤ ∑ i, d i / 2`. -/
-private theorem exists_sum_min_half_eq (hd : ∀ i, 0 ≤ d i) {c : ℝ} (hc0 : 0 ≤ c)
+/-- Some level `l ≥ 0` makes the awards `min (d i / 2) l` add up to `c`, when
+`0 ≤ c ≤ ∑ i, d i / 2`. -/
+private theorem exists_sum_min_half_eq {c : ℝ} (hc0 : 0 ≤ c)
     (hc : c ≤ ∑ i, d i / 2) :
     ∃ l, 0 ≤ l ∧ ∑ i, min (d i / 2) l = c := by
-  have hB : 0 ≤ ∑ i, d i / 2 := Finset.sum_nonneg fun i _ ↦ by linarith [hd i]
-  have h0 : ∑ i, min (d i / 2) 0 = 0 :=
-    Finset.sum_eq_zero fun i _ ↦ min_eq_right (by linarith [hd i])
-  have htop : ∑ i, min (d i / 2) (∑ j, d j / 2) = ∑ i, d i / 2 :=
-    Finset.sum_congr rfl fun i _ ↦ min_eq_left
-      (Finset.single_le_sum (fun j _ ↦ by linarith [hd j]) (Finset.mem_univ i))
+  have hB : 0 ≤ ∑ i, max (d i / 2) 0 := Finset.sum_nonneg fun i _ ↦ le_max_right _ _
+  have h0 : ∑ i, min (d i / 2) 0 ≤ 0 :=
+    Finset.sum_nonpos fun i _ ↦ min_le_right _ _
+  have htop : ∑ i, min (d i / 2) (∑ j, max (d j / 2) 0) = ∑ i, d i / 2 :=
+    Finset.sum_congr rfl fun i _ ↦ min_eq_left <| (le_max_left _ _).trans
+      (Finset.single_le_sum (f := fun j ↦ max (d j / 2) 0) (fun j _ ↦ le_max_right _ _)
+        (Finset.mem_univ i))
   have hcont : Continuous fun l : ℝ ↦ ∑ i, min (d i / 2) l := by fun_prop
   obtain ⟨l, hlmem, hl⟩ := intermediate_value_Icc hB hcont.continuousOn
-    (show c ∈ Set.Icc (∑ i, min (d i / 2) 0) (∑ i, min (d i / 2) (∑ j, d j / 2)) by
-      rw [h0, htop]; exact ⟨hc0, hc⟩)
+    (show c ∈ Set.Icc (∑ i, min (d i / 2) 0) (∑ i, min (d i / 2) (∑ j, max (d j / 2) 0)) by
+      rw [htop]; exact ⟨h0.trans hc0, hc⟩)
   exact ⟨l, hlmem.1, hl⟩
 
 /-- **Aumann–Maschler.** For nonnegative claims `d` and an estate `E` between `0` and the total
@@ -105,7 +105,7 @@ theorem existsUnique_isDivision_isGarmentConsistent (hd : ∀ i, 0 ≤ d i) (hE 
     (hED : E ≤ ∑ i, d i) :
     ∃! x : ι → ℝ, IsDivision d E x ∧ IsGarmentConsistent d x := by
   have hhalf : ∑ i, d i / 2 = (∑ i, d i) / 2 := (Finset.sum_div _ _ _).symm
-  obtain ⟨l, hl0, hl⟩ := exists_sum_min_half_eq hd (c := min E ((∑ i, d i) - E))
+  obtain ⟨l, hl0, hl⟩ := exists_sum_min_half_eq (c := min E ((∑ i, d i) - E))
     (le_min hE (sub_nonneg.2 hED))
     (by rw [hhalf]; exact min_le_iff.2 (by cases le_total (2 * E) (∑ i, d i) <;> linarith))
   set x : ι → ℝ :=
