@@ -29,9 +29,9 @@ drift step.
 
 * `TauCeti.milsteinScheme_zero_diffusion`, `TauCeti.milsteinScheme_const_succ`: the special cases
   `g = 0` and `g` constant.
-* `TauCeti.measurable_milsteinScheme`: `u_n` is known at time `n h`.
-* `TauCeti.integral_milsteinScheme_one`: one step from `x₀` has mean `x₀ + f(x₀) h`, for a
-  pre-Brownian motion `B` (`ProbabilityTheory.IsPreBrownianReal`).
+* `MeasureTheory.Adapted.measurable_milsteinScheme`: `u_n` is known at time `n h`.
+* `ProbabilityTheory.IsPreBrownianReal.integral_milsteinScheme_one`: one step from `x₀` has mean
+  `x₀ + f(x₀) h`, for a pre-Brownian motion `B`.
 
 ## References
 
@@ -39,6 +39,10 @@ drift step.
   Cambridge University Press, 2014, Definition 8.24, p. 333, and p. 334.
 * P. E. Kloeden, E. Platen, *Numerical Solution of Stochastic Differential Equations*,
   Springer, 1992, §10.3, (3.1), p. 345.
+* B. Braams, `lean-NASC` (<https://github.com/bjbraams/lean-NASC>), file
+  `NASC/StochasticEquations/TimeStepping.lean`: its strong error bound for the Milstein scheme
+  (`NASC.exists_milstein_strong_error_bound`) states the recursion of the scheme, without a proof.
+  The definition here follows that recursion; the results and proofs of this file are new.
 -/
 
 public section
@@ -99,8 +103,9 @@ variable {mΩ : MeasurableSpace Ω} {F : Filtration ℝ≥0 mΩ} {P : Measure Ω
 
 /-- For measurable coefficients and an adapted process `B`, the iterate `u_n` of the Milstein scheme
 is known at time `n h`. -/
-theorem measurable_milsteinScheme (hB : Adapted F B) (hf : Measurable f) (hg : Measurable g)
-    (n : ℕ) : Measurable[F (n * h)] (milsteinScheme f g h B x₀ n) := by
+theorem _root_.MeasureTheory.Adapted.measurable_milsteinScheme (hB : Adapted F B)
+    (hf : Measurable f) (hg : Measurable g) (n : ℕ) :
+    Measurable[F (n * h)] (milsteinScheme f g h B x₀ n) := by
   induction n with
   | zero => exact measurable_const
   | succ n ih =>
@@ -113,8 +118,9 @@ theorem measurable_milsteinScheme (hB : Adapted F B) (hf : Measurable f) (hg : M
 
 /-- **One Milstein step has the mean of the drift step**: from `x₀` its mean is `x₀ + f(x₀) h`,
 since the increment `ΔB` over the step has mean `0` and mean square `h`. -/
-theorem integral_milsteinScheme_one (hB : IsPreBrownianReal B P) (f g : ℝ → ℝ) (h : ℝ≥0)
-    (x₀ : ℝ) : ∫ ω, milsteinScheme f g h B x₀ 1 ω ∂P = x₀ + f x₀ * h := by
+theorem _root_.ProbabilityTheory.IsPreBrownianReal.integral_milsteinScheme_one
+    (hB : IsPreBrownianReal B P) (f g : ℝ → ℝ) (h : ℝ≥0) (x₀ : ℝ) :
+    ∫ ω, milsteinScheme f g h B x₀ 1 ω ∂P = x₀ + f x₀ * h := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   have hD (ω : Ω) : B ((0 + 1 : ℕ) * h) ω - B ((0 : ℕ) * h) ω = B h ω - B 0 ω := by simp
   have hi (k : ℕ) : Integrable (fun ω ↦ (B h ω - B 0 ω) ^ k) P := hB.integrable_pow_sub _ _ k
