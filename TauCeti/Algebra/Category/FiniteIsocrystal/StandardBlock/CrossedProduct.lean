@@ -264,40 +264,44 @@ theorem isSimpleRing_end_standardBlock_of_algebraMap_eq_zpow
   .of_ringEquiv (standardBlockCrossedProductEquiv τ hg ho hτ b hb hσπ).toRingEquiv inferInstance
 
 omit [NeZero r] in
+include hg ho in
+/-- A generator of order `r` of a Galois extension forces `r ≠ 0`. -/
+private theorem neZero_of_generator [IsGalois E (fixedField (Subgroup.zpowers (σ ^ r)))] :
+    NeZero r := by
+  have := IsGalois.finiteDimensional_of_zpowers_eq_top τ ((Subgroup.eq_top_iff' _).2 hg)
+  exact ⟨ho ▸ (orderOf_pos τ).ne'⟩
+
+omit [NeZero r] in
 include hg hτ in
 /-- `π` lies in the field fixed by `σ^r` and is fixed by `τ`, so `π^(-s)` is the image of a unit of
 the base field. -/
 private theorem exists_units_algebraMap_eq_zpow_neg
     [IsGalois E (fixedField (Subgroup.zpowers (σ ^ r)))] (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ) :
     ∃ b : Eˣ, algebraMap E L (b : E) = π ^ (-s) := by
-  have hmem : π ∈ fixedField (Subgroup.zpowers (σ ^ r)) :=
-    (mem_fixedField_zpowers_iff _ π).2 (by
-      rw [AlgEquiv.coe_pow]
-      exact Function.iterate_fixed hσπ r)
-  have h0 : (⟨π, hmem⟩ : fixedField (Subgroup.zpowers (σ ^ r))) ≠ 0 :=
-    fun h ↦ hπ (congrArg Subtype.val h)
-  obtain ⟨a, ha⟩ := exists_unitsMap_eq_of_smul_eq hg (x := Units.mk0 _ h0)
-    (Units.ext (Subtype.ext ((hτ _).trans hσπ)))
-  have hπa : algebraMap E L (a : E) = π := congrArg
-    (fun y : (fixedField (Subgroup.zpowers (σ ^ r)))ˣ ↦
-      ((y : fixedField (Subgroup.zpowers (σ ^ r))) : L)) ha
-  exact ⟨a ^ (-s), by rw [Units.val_zpow_eq_zpow_val, map_zpow₀, hπa]⟩
+  obtain ⟨a, ha⟩ := σ.mem_range_algebraMap_of_fixedField_pow r ((Subgroup.eq_top_iff' _).2 hg)
+    hτ hσπ
+  have ha0 : a ≠ 0 := fun h ↦ hπ (by rw [← ha, h, map_zero])
+  exact ⟨Units.mk0 a ha0 ^ (-s), by rw [Units.val_zpow_eq_zpow_val, map_zpow₀, Units.val_mk0, ha]⟩
 
+omit [NeZero r] in
 include hg ho hτ in
 /-- **The endomorphism algebra of `D(s,r)` is a simple ring**, when the field fixed by `σ^r` is
 Galois over the base field and the restriction `τ` of `σ` to it generates its Galois group and has
 order `r`. The integers `s` and `r` need not be coprime. -/
 theorem isSimpleRing_end_standardBlock [IsGalois E (fixedField (Subgroup.zpowers (σ ^ r)))]
     (hσπ : σ π = π) : IsSimpleRing (End (standardBlock σ hπ s r)) :=
+  have := neZero_of_generator τ hg ho
   let ⟨b, hb⟩ := exists_units_algebraMap_eq_zpow_neg τ hg hτ hπ hσπ s
   isSimpleRing_end_standardBlock_of_algebraMap_eq_zpow τ hg ho hτ b hb hσπ
 
+omit [NeZero r] in
 include hg ho hτ in
 /-- **The endomorphism algebra of `D(s,r)` is central** over the base field, when the field fixed by
 `σ^r` is Galois over the base field and the restriction `τ` of `σ` to it generates its Galois group
 and has order `r`. The integers `s` and `r` need not be coprime. -/
 theorem isCentral_end_standardBlock [IsGalois E (fixedField (Subgroup.zpowers (σ ^ r)))]
     (hσπ : σ π = π) : Algebra.IsCentral E (End (standardBlock σ hπ s r)) := by
+  have := neZero_of_generator τ hg ho
   obtain ⟨b, hb⟩ := exists_units_algebraMap_eq_zpow_neg τ hg hτ hπ hσπ s
   exact .of_algEquiv E _ _ (standardBlockCrossedProductEquiv τ hg ho hτ b hb hσπ)
 
