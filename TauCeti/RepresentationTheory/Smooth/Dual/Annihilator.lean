@@ -44,10 +44,10 @@ irreducible exactly when `V` is.
   `Representation.IsIrreducible.smoothDual`: the smooth dual of an admissible representation is
   irreducible exactly when the representation is.
 
-The smooth dual of an admissible representation is admissible by
-`Representation.IsAdmissible.smoothDual`. The isomorphism `V ≅ V^∨∨` for admissible `V` is
-`Representation.smoothDualEval_bijective_iff_isAdmissible`, and the simplicity of `V^K` over the
-Hecke algebra of level `K` is `TauCeti.HeckeAlgebraLevel.isSimpleModule_invariants`.
+Under the same hypothesis on `G`, the smooth dual of an admissible representation is admissible by
+`Representation.IsAdmissible.smoothDual`, and the isomorphism `V ≅ V^∨∨` for admissible `V` is
+`Representation.smoothDualEval_bijective_iff_isAdmissible`. The simplicity of `V^K` over the Hecke
+algebra of level `K` is `TauCeti.HeckeAlgebraLevel.isSimpleModule_invariants`.
 
 ## References
 

@@ -22,9 +22,10 @@ When such subgroups form a neighbourhood basis, the smooth dual separates points
 representation on a projective module. Over a field, evaluation into the smooth bidual is
 bijective exactly for admissible representations.
 
-Over a noetherian ring, the smooth dual of an admissible representation is admissible
-(`Representation.IsAdmissible.smoothDual`), and a smooth representation on a projective module is
-admissible exactly when its smooth dual is (`Representation.isAdmissible_smoothDual_iff`).
+Over a noetherian ring, and again when such subgroups form a neighbourhood basis of `1`, the smooth
+dual of an admissible representation is admissible (`Representation.IsAdmissible.smoothDual`), and a
+smooth representation on a projective module is admissible exactly when its smooth dual is
+(`Representation.isAdmissible_smoothDual_iff`).
 
 ## References
 
