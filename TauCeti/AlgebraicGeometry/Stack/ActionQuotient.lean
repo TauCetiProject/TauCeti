@@ -28,7 +28,7 @@ a cone.
 * `CategoryTheory.Over.actionQuotient G X`: the quotient stack `[X/G]`.
 * `CategoryTheory.Over.addActionQuotient E C`: the quotient stack `[C/E]` of an additive action.
 * `CategoryTheory.Over.addActionQuotient.π`: the projection `C ⟶ [C/E]`, with value
-  `CategoryTheory.Over.addActionQuotient.toFiber t` at a point `t` of `C`.
+  `CategoryTheory.Over.addActionQuotient.point t` at a point `t` of `C`.
 * `CategoryTheory.Over.addActionQuotient.map τ f h`: the morphism `[C/E] ⟶ [C'/E']` induced by an
   equivariant pair, with `CategoryTheory.Over.addActionQuotient.mapId` and
   `CategoryTheory.Over.addActionQuotient.mapComp`.
@@ -74,7 +74,7 @@ variable {E C} in
 /-- The object of `[C/E]` over `T` which is the image of a point `T ⟶ C`. It abbreviates a value of
 `TauCeti.Stack.Stackification.Obj.toObjFunctor`, so lemmas such as
 `TauCeti.Stack.quotient.sec_toObjFunctor_obj` apply to it. -/
-abbrev toFiber {T : Over S} (t : T ⟶ C) : (addActionQuotient E C).obj (.mk (op T)) :=
+abbrev point {T : Over S} (t : T ⟶ C) : (addActionQuotient E C).obj (.mk (op T)) :=
   (TauCeti.Stack.Stackification.Obj.toObjFunctor (Scheme.fppfTopology.over S)
     (GroupoidObject.toPseudofunctor (actionGroupoid E C)) T).obj
       (⟨t⟩ : GroupoidObject.Fiber (actionGroupoid E C) (op T))

@@ -60,7 +60,7 @@ universe u
 open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory Opposite
   Bicategory Pseudofunctor
 open _root_.AlgebraicGeometry (Scheme AffineSpace)
-open Over.addActionQuotient (toFiber)
+open Over.addActionQuotient (point)
 open scoped Pseudofunctor.StrongTrans
 open TauCeti.CategoryTheory TauCeti.CategoryTheory.AddModObj
 
@@ -97,7 +97,7 @@ def vertex : ofPresheaf.{u + 1} (yoneda.obj (𝟙_ (Over X))) ⟶ coneQuotient F
 /-- The vertex of `[C/E]` as an object of its fibre over `T`: the image of the point
 `T ⟶ X ⟶ C` through the vertex of the cone. -/
 abbrev vertexObj (T : Over X) : (coneQuotient F A).obj (.mk (op T)) :=
-  toFiber (toUnit T ≫ gradedRelativeSpecVertex A)
+  point (toUnit T ≫ gradedRelativeSpecVertex A)
 
 /-- The value of the vertex `X ⟶ [C/E]` at the structure morphism of `T` is `vertexObj F A T`. -/
 @[simp]
@@ -134,7 +134,7 @@ def lineAction : Stack.MonoidAction (yonedaMonObj (𝔸(PUnit.{u + 1}; X).asOver
 /-- Scaling by `a` the image in `[C/E]` of a point `t` of `C` gives an object isomorphic to the
 image of `a • t`. -/
 def lineActionπIso {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) (t : T ⟶ 𝐒(A)) :
-    ((lineAction F A).smul (U := T) a).obj (toFiber t) ≅ toFiber (a • t) :=
+    ((lineAction F A).smul (U := T) a).obj (point t) ≅ point (a • t) :=
   (Stack.quotient.toObjFunctorSmulIso (Scheme.fppfTopology.over X) (actionGroupoidLineAction F A)
     (U := T) a).app ⟨t⟩
 
@@ -153,7 +153,7 @@ variable [IsIso A.obj.toMon.one]
 def lineActionVertexIso {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) :
     ((lineAction F A).smul (U := T) a).obj (vertexObj F A T) ≅ vertexObj F A T :=
   lineActionπIso F A a _ ≪≫
-    eqToIso (congrArg toFiber (smul_toUnit_comp_gradedRelativeSpecVertex A a))
+    eqToIso (congrArg point (smul_toUnit_comp_gradedRelativeSpecVertex A a))
 
 /-- The forward morphism of `lineActionVertexIso` is that of `lineActionπIso` at the vertex,
 followed by the identification of `a • t` with `t` for the point `t` of `C` at the vertex. -/
@@ -161,7 +161,7 @@ followed by the identification of `a • t` with `t` for the point `t` of `C` at
 lemma lineActionVertexIso_hom {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) :
     (lineActionVertexIso F A a).hom =
       (lineActionπIso F A a (toUnit T ≫ gradedRelativeSpecVertex A)).hom ≫
-        eqToHom (congrArg toFiber (smul_toUnit_comp_gradedRelativeSpecVertex A a)) :=
+        eqToHom (congrArg point (smul_toUnit_comp_gradedRelativeSpecVertex A a)) :=
   (rfl)
 
 -- In both contraction conditions, `change` unfolds sections of representable presheaves to
