@@ -30,7 +30,7 @@ step lowers the weight or fixes it, and strong linkage is a partial order
   orbit of `W_ℓ`.**
 
 If `K` is an Archimedean linearly ordered field, the theorem
-`RootPairing.Base.StronglyLinked.of_smul_eq`, on the conjugates of a reflected weight, applies to
+`RootPairing.Base.StronglyLinked.of_eq_smul`, on the conjugates of a reflected weight, applies to
 the levels `ℓ_β`: they are constant on the orbits of the Weyl group by
 `RootPairing.IsSymmetrizer.rootLevel_reflectionPerm`.
 

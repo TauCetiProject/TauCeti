@@ -24,7 +24,7 @@ This is the order of the strong linkage principle. For `r_β = p` it is Jantzen'
 reductive group in characteristic `p`, and for `r_β = ℓ / gcd(ℓ, d_β)` it is the order for the
 quantum group at a root of unity.
 
-The main theorem, `RootPairing.Base.StronglyLinked.of_smul_eq`, compares the order with the Weyl
+The main theorem, `RootPairing.Base.StronglyLinked.of_eq_smul`, compares the order with the Weyl
 group, for `r` constant on its orbits. Let `x + ρ` be dominant and `w` in the Weyl group, and
 reflect `w (x + ρ)` once, in a hyperplane `⟨u, β^∨⟩ = n r_β` with `0 ≤ n` and
 `n r_β ≤ ⟨w (x + ρ), β^∨⟩`. If `y + ρ` is a conjugate of the result, for example the dominant one,
@@ -48,7 +48,7 @@ for the simple root `β` of `s`.
   so it is a partial order.
 * `RootPairing.Base.stronglyLinked_sub_smul_root`: `x - n r_β β ↑ x` for `β > 0` and `n ≥ 0`, over
   an Archimedean ring.
-* `RootPairing.Base.StronglyLinked.of_smul_eq`: for `x + ρ` dominant, the conjugates under the Weyl
+* `RootPairing.Base.StronglyLinked.of_eq_smul`: for `x + ρ` dominant, the conjugates under the Weyl
   group of one reflection of `w (x + ρ)` with `0 ≤ n` and `n r_β ≤ ⟨w (x + ρ), β^∨⟩` are strongly
   linked to `x`. The pairing is finite, reduced and crystallographic over an Archimedean ring, and
   `r` is constant on the orbits of the Weyl group on the roots.
@@ -137,7 +137,7 @@ theorem StronglyLinked.add_right {x y χ : M} (h : b.StronglyLinked r ρ y x)
 
 /-- If `y` is strongly linked to `x` and `x + ρ` is integral on every coroot, then so is `y + ρ`.
 -/
-theorem StronglyLinked.exists_intCast_eq [P.IsCrystallographic] {x y : M}
+theorem StronglyLinked.exists_coroot'_apply_eq_intCast [P.IsCrystallographic] {x y : M}
     (h : b.StronglyLinked r ρ y x) (hx : ∀ i, ∃ m : ℤ, P.coroot' i (x + ρ) = m) (i : ι) :
     ∃ m : ℤ, P.coroot' i (y + ρ) = m := by
   revert i
@@ -177,7 +177,7 @@ theorem StronglyLinked.rootLE [P.IsCrystallographic] {x y : M} (h : b.StronglyLi
     (hx : ∀ i, ∃ m : ℤ, P.coroot' i (x + ρ) = m) : P.rootLE b y x := by
   refine h.induction_on (P.rootLE_refl b x) fun y z hy hyz ih ↦ P.rootLE_trans b ?_ ih
   obtain ⟨i, hi, n, hn, rfl⟩ := hyz
-  obtain ⟨a, ha⟩ := hy.exists_intCast_eq hx i
+  obtain ⟨a, ha⟩ := hy.exists_coroot'_apply_eq_intCast hx i
   rw [ha] at hn ⊢
   obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (a := a - n * r i)
     (sub_nonneg.mpr (by exact_mod_cast hn))
@@ -318,7 +318,7 @@ strongly linked to `x`.
 The case of interest is that of the `w'` for which `y + ρ` is dominant. The hypothesis on `n` cannot
 be dropped: for the root system of rank one, `r = 5` and `⟨x + ρ, β^∨⟩ = 1`, reflecting `-1` at
 `n = -1` gives `-9`, whose dominant conjugate `9` exceeds `1`. -/
-theorem StronglyLinked.of_smul_eq [Archimedean R] [Finite ι] [P.IsCrystallographic]
+theorem StronglyLinked.of_eq_smul [Archimedean R] [Finite ι] [P.IsCrystallographic]
     [P.IsReduced] (hr : ∀ i j, r (P.reflectionPerm i j) = r j) {x y : M}
     (hx : x + ρ ∈ dominantChamber P b) (w w' : P.weylGroup) {i : ι} {n : ℤ} (hn : 0 ≤ n)
     (hle : (n : R) * r i ≤ P.coroot' i (w • (x + ρ)))
