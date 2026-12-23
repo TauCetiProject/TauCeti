@@ -13,8 +13,8 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Biproduct
 # Exact pairings of orthogonal biproducts
 
 Orthogonality removes the cross terms in closed loops through tensor products of inclusions.
-Consequently the closed loops of the pairing of orthogonal limit bicones are the sums of the
-closed loops of the summand pairings.
+The dagger of the evaluation of the pairing of orthogonal limit bicones is expressed using
+the inclusions and the daggers of the summand evaluations.
 -/
 
 public section
@@ -41,16 +41,6 @@ theorem CategoryTheory.Limits.Bicone.IsOrthogonal.sum_comp_tensorHom_comp_dagger
     simp [ho.ι_comp_dagger_ι_of_ne (Ne.symm hj)]
   · simp
 
-/-- For orthogonal limit bicones, the closed loop `η ≫ dagger η` of the pairing of the bicone
-points is the sum of the closed loops of the summands. -/
-theorem CategoryTheory.Limits.Bicone.IsBilimit.coevaluation_exactPairing_comp_dagger
-    [∀ i, ExactPairing (X i) (Y i)] (hc : c.IsBilimit) (hc' : c'.IsBilimit)
-    (ho : c.IsOrthogonal) (ho' : c'.IsOrthogonal) :
-    @ExactPairing.coevaluation C _ _ _ _ (hc.exactPairing hc') ≫
-        dagger (@ExactPairing.coevaluation C _ _ _ _ (hc.exactPairing hc')) =
-      ∑ i, η_ (X i) (Y i) ≫ dagger (η_ (X i) (Y i)) := by
-  rw [hc.exactPairing_coevaluation, ho.sum_comp_tensorHom_comp_dagger_sum ho']
-
 /-- For orthogonal limit bicones, the dagger of the evaluation of the pairing of the bicone points
 is the sum of the daggers of the evaluations of the summands, followed by the inclusions. -/
 theorem CategoryTheory.Limits.Bicone.IsBilimit.dagger_evaluation_exactPairing
@@ -59,16 +49,3 @@ theorem CategoryTheory.Limits.Bicone.IsBilimit.dagger_evaluation_exactPairing
     dagger (@ExactPairing.evaluation C _ _ _ _ (hc.exactPairing hc')) =
       ∑ i, dagger (ε_ (X i) (Y i)) ≫ (c'.ι i ⊗ₘ c.ι i) := by
   simp [hc.exactPairing_evaluation, dagger_sum, ho.dagger_π, ho'.dagger_π]
-
-/-- For orthogonal limit bicones, the closed loop `dagger ε ≫ ε` of the pairing of the bicone
-points is the sum of the closed loops of the summands. -/
-theorem CategoryTheory.Limits.Bicone.IsBilimit.dagger_comp_evaluation_exactPairing
-    [∀ i, ExactPairing (X i) (Y i)] (hc : c.IsBilimit) (hc' : c'.IsBilimit)
-    (ho : c.IsOrthogonal) (ho' : c'.IsOrthogonal) :
-    dagger (@ExactPairing.evaluation C _ _ _ _ (hc.exactPairing hc')) ≫
-        @ExactPairing.evaluation C _ _ _ _ (hc.exactPairing hc') =
-      ∑ i, dagger (ε_ (X i) (Y i)) ≫ ε_ (X i) (Y i) := by
-  have h := ho'.sum_comp_tensorHom_comp_dagger_sum ho fun i ↦ dagger (ε_ (X i) (Y i))
-  rw [← hc.dagger_evaluation_exactPairing hc' ho ho'] at h
-  simpa using h
-
