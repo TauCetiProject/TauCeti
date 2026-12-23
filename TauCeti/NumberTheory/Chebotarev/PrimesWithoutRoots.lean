@@ -78,10 +78,9 @@ private theorem infinite_setOf_forall_eval_notMem_of_monic {f : (𝓞 K)[X]} (hf
           Subtype.val_injective (fun x ↦ Multiset.mem_toFinset.1 (Finset.mem_coe.1 x.property))
           (by rw [natDegree_map, card_rootSet_eq_natDegree hsep (SplittingField.splits g)])
   -- The product of the differences of distinct roots, and its norm.
-  set D : 𝓞 L := ∏ xy ∈ (Finset.univ : Finset (g.rootSet L × g.rootSet L)).filter
-    (fun xy ↦ xy.1 ≠ xy.2), (ι xy.1 - ι xy.2)
+  set D : 𝓞 L := ∏ xy ∈ (Finset.univ : Finset (g.rootSet L)).offDiag, (ι xy.1 - ι xy.2)
   have hD : D ≠ 0 := Finset.prod_ne_zero_iff.2 fun xy hxy ↦ sub_ne_zero.2 fun h ↦
-    (Finset.mem_filter.1 hxy).2 (Subtype.ext (congrArg (fun y : 𝓞 L ↦ (y : L)) h))
+    (Finset.mem_offDiag.1 hxy).2.2 (Subtype.ext (congrArg (fun y : 𝓞 L ↦ (y : L)) h))
   have he : Algebra.intNorm (𝓞 K) (𝓞 L) D ≠ 0 := by simpa using hD
   refine Set.Infinite.mono ?_ ((NumberField.Chebotarev.infinite_frobeniusPrimeSet K L
     (ConjClasses.mk σ)).sdiff (finite_setOf_mem_asIdeal he))
@@ -100,8 +99,9 @@ private theorem infinite_setOf_forall_eval_notMem_of_monic {f : (𝓞 K)[X]} (hf
       map_sub, AlgHom.commutes] at h
   have hdiff : ι x - ι (σ • x) ∈ Q :=
     sub_sub_sub_cancel_left (ι (σ • x)) (ι x) _ ▸ Q.sub_mem hσQ (by simpa using hx)
-  have hDQ : D ∈ Q := Ideal.mem_of_dvd _ (Finset.dvd_prod_of_mem _ (Finset.mem_filter.2
-    ⟨Finset.mem_univ (x, σ • x), (hσ x).symm⟩)) hdiff
+  have hDQ : D ∈ Q := Ideal.mem_of_dvd _ (Finset.dvd_prod_of_mem _
+    (Finset.mem_offDiag (x := (x, σ • x)).2 ⟨Finset.mem_univ _, Finset.mem_univ _, (hσ x).symm⟩))
+    hdiff
   rw [Set.mem_ofPred_eq, hover]
   exact Ideal.mem_comap.2 (Ideal.mem_of_dvd _ (Algebra.dvd_algebraMap_intNorm_self _ _ D) hDQ)
 

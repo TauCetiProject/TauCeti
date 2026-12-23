@@ -86,7 +86,7 @@ theorem primeDivisors_neg (f : ℚ[X]) : primeDivisors (-f) = primeDivisors f :=
   · rw [Int.cast_neg, hz]
 
 /-- A nonzero power of a polynomial has the same prime divisors: a rational number whose power is
-an integer is an integer. -/
+an integer is an integer, since `ℤ` is integrally closed. -/
 theorem primeDivisors_pow (f : ℚ[X]) {k : ℕ} (hk : k ≠ 0) :
     primeDivisors (f ^ k) = primeDivisors f := by
   ext p
@@ -94,14 +94,11 @@ theorem primeDivisors_pow (f : ℚ[X]) {k : ℕ} (hk : k ≠ 0) :
   refine and_congr_right fun hp ↦ ⟨fun ⟨n, z, hz, hz0, hpz⟩ ↦ ?_,
     fun ⟨n, z, hz, hz0, hpz⟩ ↦ ⟨n, z ^ k, by rw [hz, Int.cast_pow], pow_ne_zero _ hz0,
       dvd_pow hpz hk⟩⟩
-  have hden : (f.eval (n : ℚ)).den = 1 := by
-    have h := congrArg Rat.den hz
-    rw [Rat.den_pow, Rat.den_intCast] at h
-    exact (Nat.pow_eq_one.1 h).resolve_right hk
-  set m := (f.eval (n : ℚ)).num
-  have hm : f.eval (n : ℚ) = m := (Rat.intCast_num_of_den_eq_one hden).symm
-  have hmz : m ^ k = z := by exact_mod_cast hm ▸ hz
-  refine ⟨n, m, hm, fun h0 ↦ hz0 (by rw [← hmz, h0, zero_pow hk]), ?_⟩
+  obtain ⟨m, hm⟩ := IsIntegrallyClosed.exists_algebraMap_eq_of_isIntegral_pow (R := ℤ) (K := ℚ)
+    (Nat.pos_of_ne_zero hk) (by rw [hz]; simpa using isIntegral_algebraMap (A := ℚ) (x := z))
+  rw [algebraMap_int_eq, eq_intCast] at hm
+  have hmz : m ^ k = z := by rw [← hm] at hz; exact_mod_cast hz
+  refine ⟨n, m, hm.symm, fun h0 ↦ hz0 (by rw [← hmz, h0, zero_pow hk]), ?_⟩
   exact (Nat.prime_iff_prime_int.1 hp).dvd_of_dvd_pow (hmz ▸ hpz)
 
 /-- For `f ∈ ℤ[X]`, a prime `p` is a prime divisor of `f` exactly when `p ∣ f(n)` for some

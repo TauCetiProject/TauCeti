@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Group.Action.Sigma
 public import Mathlib.Algebra.Group.Action.Sum
 public import Mathlib.Data.Set.Card
 import Mathlib.Logic.Equiv.Sigma
+import TauCeti.GroupTheory.FrobeniusKernel
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.Subgroup.ConjugatesOfSet
 import TauCeti.SetTheory.Cardinal.Finite
@@ -254,15 +255,13 @@ theorem exists_forall_smul_ne {G α : Type*} [Group G] [MulAction G α] [IsPretr
   obtain ⟨a⟩ := Nat.card_pos_iff.mp (show 0 < Nat.card α by omega) |>.1
   have hi := index_stabilizer_of_transitive G a
   have : (stabilizer G a).FiniteIndex := ⟨by rw [hi]; omega⟩
-  by_contra! h
-  have htop : stabilizer G a = ⊤ := by
-    refine Subgroup.conjugatesOfSet_eq_univ_iff.mp (Set.eq_univ_of_forall fun g ↦ ?_)
-    obtain ⟨b, hb⟩ := h g
-    obtain ⟨c, rfl⟩ := exists_smul_eq G a b
-    refine Group.mem_conjugatesOfSet_iff.mpr
-      ⟨c⁻¹ * g * c, ?_, isConj_iff.mpr ⟨c, by simp [mul_assoc]⟩⟩
-    exact mem_stabilizer_iff.mpr (by rw [mul_smul, mul_smul, hb, inv_smul_smul])
-  rw [htop, Subgroup.index_top] at hi
-  exact hα.ne hi
+  have hne : stabilizer G a ≠ ⊤ := fun h ↦ by rw [h, Subgroup.index_top] at hi; omega
+  -- Some `g` has no conjugate in the stabilizer, so it lies in its Frobenius kernel.
+  obtain ⟨g, hg⟩ := Set.ne_univ_iff_exists_notMem _ |>.mp
+    (mt Subgroup.conjugatesOfSet_eq_univ_iff.mp hne)
+  refine ⟨g, (mem_frobeniusKernel_stabilizer_iff_of_isPretransitive.1
+    (by rw [frobeniusKernel_def]; exact Set.mem_union_right _ hg)).resolve_left ?_⟩
+  rintro rfl
+  exact hg (Group.subset_conjugatesOfSet (one_mem _))
 
 end TauCeti
