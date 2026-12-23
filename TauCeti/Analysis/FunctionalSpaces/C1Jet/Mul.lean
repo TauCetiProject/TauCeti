@@ -186,6 +186,14 @@ theorem deriv_intCast (n : ℤ) : (n : C1Jet 𝕜 K A).deriv = 0 := by
   | ofNat n => simp
   | negSucc n => simp [Int.cast_negSucc, -Nat.cast_add]
 
+@[simp]
+theorem value_ofNat (n : ℕ) [n.AtLeastTwo] : (ofNat(n) : C1Jet 𝕜 K A).value = ofNat(n) :=
+  value_natCast n
+
+@[simp]
+theorem deriv_ofNat (n : ℕ) [n.AtLeastTwo] : (ofNat(n) : C1Jet 𝕜 K A).deriv = 0 :=
+  deriv_natCast n
+
 /-- The derivative part of the Leibniz bound: `‖D (f g)‖_∞ ≤ ‖f‖_∞ ‖Dg‖_∞ + ‖Df‖_∞ ‖g‖_∞`. -/
 theorem norm_deriv_mul_le (j k : C1Jet 𝕜 K A) :
     ‖(j * k).deriv‖ ≤ ‖j.value‖ * ‖k.deriv‖ + ‖j.deriv‖ * ‖k.value‖ := by
@@ -214,10 +222,7 @@ instance instNormedRing : NormedRing (C1Jet 𝕜 K A) where
 /-- On a nonempty set, the constant jet `1` has norm `1`. -/
 instance instNormOneClass [Nonempty K] [NormOneClass A] : NormOneClass (C1Jet 𝕜 K A) where
   norm_one := by
-    have h : ‖(1 : C1Jet 𝕜 K A).deriv‖ = 0 :=
-      le_antisymm ((ContinuousMap.norm_le _ le_rfl).2 fun x ↦ by simp)
-        (norm_nonneg (1 : C1Jet 𝕜 K A).deriv)
-    rw [norm_def, h, value_one, norm_one, add_zero]
+    rw [norm_def, value_one, deriv_one, norm_one, norm_zero (E := C(K, E →L[ℝ] A)), add_zero]
 
 /-- The jet of a product of functions that are `C¹` on `K` is the product of their jets. -/
 theorem ofContDiffOn_mul [CompleteSpace A] (hKu : UniqueDiffOn ℝ K) {f g : E → A}
@@ -269,6 +274,16 @@ instance instNormedAlgebra : NormedAlgebra 𝕜 (C1Jet 𝕜 K A) where
       · ext v
         simp [smul_add])
   norm_smul_le := norm_smul_le
+
+@[simp]
+theorem value_algebraMap (c : 𝕜) :
+    (algebraMap 𝕜 (C1Jet 𝕜 K A) c).value = algebraMap 𝕜 C(K, A) c := by
+  rw [Algebra.algebraMap_eq_smul_one, value_smul, value_one, Algebra.algebraMap_eq_smul_one]
+
+@[simp]
+theorem deriv_algebraMap (c : 𝕜) : (algebraMap 𝕜 (C1Jet 𝕜 K A) c).deriv = 0 := by
+  ext x : 1
+  simp [Algebra.algebraMap_eq_smul_one]
 
 end Algebra
 
