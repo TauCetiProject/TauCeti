@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Huber.Pair
+public import TauCeti.RingTheory.Huber.OpenMapping
+public import TauCeti.RingTheory.Huber.Pair.StronglyZariskiClosed
 public import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!
@@ -23,7 +24,9 @@ canonical factorisation, as a continuous morphism preserving the plus rings in b
 Hence a quotient mapping has the universal property of the quotient by its kernel: the morphisms
 that kill the kernel factor uniquely through it
 (`IsQuotientMapping.existsUnique_comp_eq_of_ker_le`).
-No completeness or separation hypothesis is needed for these statements. The inverse uses
+No completeness or separation hypothesis is needed for these statements. If `A` is a complete Tate
+ring and `B` is a `T₀` Baire space, the open mapping theorem shows that a strongly Zariski closed
+morphism is a quotient mapping: `IsStronglyZariskiClosed.isQuotientMapping`. The inverse uses
 Mathlib's `RingHom.quotientKerEquivOfSurjective` and the topological refinement
 `RingHom.isHomeomorph_kerLift`; the new content is preservation of the quotient plus ring.
 
@@ -51,10 +54,21 @@ structure IsQuotientMapping (f : Hom S T) : Prop where
   /-- The plus ring has the quotient-pair integral closure. -/
   plus_eq : T.plus = (integralClosure (S.plus.map f.toRingHom) B).toSubring
 
+/-- A quotient mapping of Huber pairs is strongly Zariski closed. -/
+theorem IsQuotientMapping.isStronglyZariskiClosed {f : Hom S T} (hf : IsQuotientMapping f) :
+    IsStronglyZariskiClosed f :=
+  ⟨hf.isOpenQuotientMap.surjective, hf.plus_eq⟩
+
+/-- A quotient mapping is the same as a strongly Zariski closed morphism with open ring map. -/
+theorem isQuotientMapping_iff (f : Hom S T) :
+    IsQuotientMapping f ↔ IsStronglyZariskiClosed f ∧ IsOpenMap f.toRingHom :=
+  ⟨fun hf ↦ ⟨hf.isStronglyZariskiClosed, hf.isOpenQuotientMap.isOpenMap⟩, fun ⟨h, hopen⟩ ↦
+    ⟨⟨h.surjective, f.continuous_toRingHom, hopen⟩, h.plus_eq⟩⟩
+
 /-- Membership in the target plus ring is integrality over the image of the source plus ring. -/
 theorem IsQuotientMapping.mem_plus_iff {f : Hom S T} (hf : IsQuotientMapping f) {b : B} :
-    b ∈ T.plus ↔ IsIntegral (S.plus.map f.toRingHom) b := by
-  rw [hf.plus_eq, Subalgebra.mem_toSubring, mem_integralClosure_iff]
+    b ∈ T.plus ↔ IsIntegral (S.plus.map f.toRingHom) b :=
+  hf.isStronglyZariskiClosed.mem_plus_iff
 
 /-- A pair morphism that is an open quotient map is a quotient mapping if every target plus
 ring element is integral over the image plus ring. The other inclusion is automatic. -/
@@ -65,7 +79,8 @@ theorem isQuotientMapping_iff_isOpenQuotientMap_and_isIntegral (f : Hom S T) :
   · intro hf
     exact ⟨hf.isOpenQuotientMap, fun _ hb ↦ hf.mem_plus_iff.mp hb⟩
   · rintro ⟨hopen, hint⟩
-    exact ⟨hopen, le_antisymm (fun b hb ↦ hint b hb) fun _ hb ↦ f.mem_plus_of_isIntegral hb⟩
+    exact ⟨hopen, ((isStronglyZariskiClosed_iff_surjective_and_isIntegral f).mpr
+      ⟨hopen.surjective, hint⟩).plus_eq⟩
 
 /-- The identity of a Huber pair is a quotient mapping. -/
 @[simp]
@@ -90,11 +105,20 @@ theorem isQuotientMapping_quotientHom (S : Pair A) (J : Ideal A) :
 have the same integral closure condition as their composite presentation. -/
 theorem IsQuotientMapping.comp {f : Hom S T} {g : Hom T U}
     (hg : IsQuotientMapping g) (hf : IsQuotientMapping f) : IsQuotientMapping (g.comp f) := by
-  apply (isQuotientMapping_iff_isOpenQuotientMap_and_isIntegral _).mpr
-  refine ⟨?_, fun c hc ↦ ?_⟩
-  · simpa only [toRingHom_comp, RingHom.coe_comp] using
-      hg.isOpenQuotientMap.comp hf.isOpenQuotientMap
-  · exact isIntegral_plus_map_comp (fun _ hb ↦ hf.mem_plus_iff.mp hb) (hg.mem_plus_iff.mp hc)
+  refine ⟨?_, (hg.isStronglyZariskiClosed.comp hf.isStronglyZariskiClosed).plus_eq⟩
+  simpa only [toRingHom_comp, RingHom.coe_comp] using
+    hg.isOpenQuotientMap.comp hf.isOpenQuotientMap
+
+/-- The identity of a Huber pair is strongly Zariski closed. -/
+@[simp]
+theorem isStronglyZariskiClosed_id (S : Pair A) : IsStronglyZariskiClosed (id S) :=
+  (isQuotientMapping_id S).isStronglyZariskiClosed
+
+/-- The canonical map to a quotient Huber pair is strongly Zariski closed, for every ideal. -/
+@[simp]
+theorem isStronglyZariskiClosed_quotientHom (S : Pair A) (J : Ideal A) :
+    IsStronglyZariskiClosed (Pair.quotientHom S J) :=
+  (isQuotientMapping_quotientHom S J).isStronglyZariskiClosed
 
 /-- For a quotient mapping, the inverse of the first-isomorphism-theorem ring equivalence
 is a continuous morphism of Huber pairs. The source of the inverse is the target pair, and its
@@ -213,5 +237,32 @@ theorem isQuotientMapping_of_comp_eq_id {f : Hom S T} {g : Hom T S} (hfg : f.com
       (Topology.IsQuotientMap.of_inverse g.continuous_toRingHom f.continuous_toRingHom hfg')
   · have hmem : b ∈ S.plus.map f.toRingHom := ⟨g.toRingHom b, g.map_mem_plus b hb, hfg' b⟩
     exact isIntegral_algebraMap (R := S.plus.map f.toRingHom) (x := ⟨b, hmem⟩)
+
+end TauCeti.Huber.Pair.Hom
+
+namespace TauCeti.Huber.Pair.Hom
+
+section Tate
+
+variable {A B : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
+  [IsTateRing A] [CompleteSpace A]
+  [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B] [T0Space B]
+  [BaireSpace B] {S : Pair A} {T : Pair B}
+
+/-- A strongly Zariski closed morphism from a complete Tate pair to a pair on a `T₀` Baire
+ring is a quotient mapping: its ring map is open. -/
+theorem IsStronglyZariskiClosed.isQuotientMapping {f : Hom S T}
+    (hf : IsStronglyZariskiClosed f) : IsQuotientMapping f := by
+  algebraize [f.toRingHom]
+  exact (isQuotientMapping_iff f).mpr ⟨hf, (Algebra.linearMap A B).isOpenMap_of_isTateRing
+    hf.surjective f.continuous_toRingHom.continuousAt⟩
+
+/-- On a complete Tate pair with a `T₀` Baire target, the strongly Zariski closed
+morphisms are the quotient mappings. -/
+theorem isStronglyZariskiClosed_iff_isQuotientMapping (f : Hom S T) :
+    IsStronglyZariskiClosed f ↔ IsQuotientMapping f :=
+  ⟨fun hf ↦ hf.isQuotientMapping, fun hf ↦ hf.isStronglyZariskiClosed⟩
+
+end Tate
 
 end TauCeti.Huber.Pair.Hom
