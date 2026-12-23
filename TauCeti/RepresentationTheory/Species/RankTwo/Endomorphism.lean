@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Species.RankTwo.Survival
-import TauCeti.Algebra.Category.FGModuleCat.End
+import TauCeti.Algebra.Category.FGModuleCat.Regular
 import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.CategoryTheory.Comma.Projection
 
@@ -56,7 +56,7 @@ theorem nonempty_ringEquiv_end_mulOpposite_left_rightDualIterate
     ((RingEquiv.ofBijective _ hb).trans ?_))⟩
   rw [snd_obj, atSink_right]
   -- The carrier of the regular object is the division ring itself.
-  exact (FGModuleCat.endRingEquiv (of N.left N.left)).trans (RingEquiv.moduleEndSelf N.left).symm
+  exact (regularEnd N.left).symm
 
 /-- At the last position one obtains the original source division ring. -/
 theorem nonempty_ringEquiv_right_left_rightDualIterate (k : ℕ)
@@ -76,8 +76,7 @@ theorem nonempty_ringEquiv_right_left_rightDualIterate (k : ℕ)
     rw [Functor.mapEndRingHom_bijective_iff]
     exact fst_map_bijective_of_isTerminal hz.isTerminal hz.isTerminal
   -- Project the source simple to its regular left module.
-  let a := (RingEquiv.moduleEndSelf M.right).trans
-    (FGModuleCat.endRingEquiv (of M.right M.right)).symm
+  let a := regularEnd M.right
   exact ⟨RingEquiv.unop (a.trans ((RingEquiv.ofBijective _ hb).symm.trans e))⟩
 
 /-- If the number of indecomposable classes is odd, the two vertex division rings
