@@ -20,10 +20,12 @@ acting by `ι x ↦ A x`, is closed, and when `K = H`, which scalars are its res
 
 * **Closedness.** If `D` is complete, the partial operator is closed when the norm of `D` is
   bounded by the graph norm, `‖x‖ ≤ C (‖ι x‖ + ‖A x‖)`
-  (`ContinuousLinearMap.isClosed_domainOperator_of_norm_le`), and if `H` and `K` are complete as
-  well, only then (`ContinuousLinearMap.isClosed_domainOperator_iff`). Closedness survives
-  perturbations `B` of `A` of relative bound less than one, `‖B x - A x‖ ≤ a ‖ι x‖ + b ‖A x‖` with
-  `b < 1` (`ContinuousLinearMap.isClosed_domainOperator_of_norm_sub_le`).
+  (`ContinuousLinearMap.isClosed_domainOperator_of_norm_le`), as the range of
+  `x ↦ (ι x, A x)` is then closed (`ContinuousLinearMap.isClosed_range_prod_of_norm_le`), and if
+  `H` and `K` are complete as well, only then (`ContinuousLinearMap.isClosed_domainOperator_iff`).
+  Closedness survives perturbations `B` of `A` of relative bound less than one,
+  `‖B x - A x‖ ≤ a ‖ι x‖ + b ‖A x‖` with `b < 1`
+  (`ContinuousLinearMap.isClosed_domainOperator_of_norm_sub_le`).
 * **Resolvent.** For complete `D` and `H`, `c` is a resolvent point exactly when
   `c • ι - A : D → H` is invertible
   (`ContinuousLinearMap.mem_continuousResolventSet_domainOperator_iff`).
@@ -57,11 +59,9 @@ theorem mem_continuousResolventSet_domainOperator_iff [CompleteSpace D] [Complet
     mem_continuousResolventSet_domainOperator⟩
 
 /-- If `D` is complete and its norm is bounded by the graph norm, `‖x‖ ≤ C (‖ι x‖ + ‖A x‖)`, then
-`LinearMap.domainOperator ι A hι` is closed. -/
-theorem isClosed_domainOperator_of_norm_le [CompleteSpace D] {ι : D →L[𝕜] H} {A : D →L[𝕜] K}
-    {hι : Injective ι} {C : ℝ} (hC : ∀ x, ‖x‖ ≤ C * (‖ι x‖ + ‖A x‖)) :
-    (ι.toLinearMap.domainOperator A.toLinearMap hι).IsClosed := by
-  rw [isClosed_domainOperator_iff_isClosed_range]
+the range of `x ↦ (ι x, A x)` is closed. -/
+theorem isClosed_range_prod_of_norm_le [CompleteSpace D] {ι : D →L[𝕜] H} {A : D →L[𝕜] K}
+    {C : ℝ} (hC : ∀ x, ‖x‖ ≤ C * (‖ι x‖ + ‖A x‖)) : IsClosed (Set.range (ι.prod A)) := by
   have hbound : ∀ x, ‖x‖ ≤ (2 * max C 0).toNNReal * ‖ι.prod A x‖ := fun x ↦ by
     have h₁ : ‖ι x‖ ≤ ‖ι.prod A x‖ := norm_fst_le (ι.prod A x)
     have h₂ : ‖A x‖ ≤ ‖ι.prod A x‖ := norm_snd_le (ι.prod A x)
@@ -71,6 +71,13 @@ theorem isClosed_domainOperator_of_norm_le [CompleteSpace D] {ι : D →L[𝕜] 
       _ ≤ max C 0 * (2 * ‖ι.prod A x‖) := by gcongr; linarith
       _ = 2 * max C 0 * ‖ι.prod A x‖ := by ring
   exact ((ι.prod A).antilipschitz_of_bound hbound).isClosed_range (ι.prod A).uniformContinuous
+
+/-- If `D` is complete and its norm is bounded by the graph norm, `‖x‖ ≤ C (‖ι x‖ + ‖A x‖)`, then
+`LinearMap.domainOperator ι A hι` is closed. -/
+theorem isClosed_domainOperator_of_norm_le [CompleteSpace D] {ι : D →L[𝕜] H} {A : D →L[𝕜] K}
+    {hι : Injective ι} {C : ℝ} (hC : ∀ x, ‖x‖ ≤ C * (‖ι x‖ + ‖A x‖)) :
+    (ι.toLinearMap.domainOperator A.toLinearMap hι).IsClosed :=
+  isClosed_domainOperator_iff_isClosed_range.2 (isClosed_range_prod_of_norm_le hC)
 
 /-- For complete `D`, `H` and `K`, `LinearMap.domainOperator ι A hι` is closed exactly when the
 norm of `D` is bounded by the graph norm, `‖x‖ ≤ C (‖ι x‖ + ‖A x‖)` for some `C`. -/

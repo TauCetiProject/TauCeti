@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Mahler
+public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Topology
 public import TauCeti.NumberTheory.Padics.MahlerBasis.Polynomial
 
 /-!
@@ -29,6 +30,10 @@ carries the dense set of finitely supported null sequences onto these vectors, w
 therefore dense. The density is for the Gauss norm of the stage, which bounds the supremum norm
 of the functions.
 
+Since every locally analytic function lies in some stage and the stages map continuously into
+`LA(ℤ_p, E)`, the polynomial functions are also dense in `LA(ℤ_p, E)` for its inductive limit
+topology.
+
 ## Main results
 
 * `TauCeti.AnalyticStage.eval_mem_polynomialFunctions_iff`: a coefficient vector defines a
@@ -37,6 +42,8 @@ of the functions.
   analytic on the discs of every level.
 * `TauCeti.AnalyticStage.dense_setOf_eval_mem_polynomialFunctions`: the coefficient vectors of
   polynomial functions are dense in every analytic stage.
+* `TauCeti.LocallyAnalytic.dense_setOf_eval_mem_polynomialFunctions`: the polynomial functions are
+  dense in the locally analytic functions.
 
 ## References
 
@@ -90,3 +97,22 @@ theorem dense_setOf_eval_mem_polynomialFunctions :
   exact eventually_cofinite.mpr hd
 
 end TauCeti.AnalyticStage
+
+namespace TauCeti.LocallyAnalytic
+
+variable {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E]
+  [IsUltrametricDist E] [CompleteSpace E] [Module ℚ_[p] E]
+  (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
+
+/-- **Density of polynomials in the locally analytic functions.** The polynomial functions on `ℤ_p`
+are dense in `LA(ℤ_p, E)` for its inductive limit topology: each stage maps continuously into it,
+and the polynomial functions are dense in each stage. -/
+theorem dense_setOf_eval_mem_polynomialFunctions :
+    Dense {f : LocallyAnalytic p S E | eval S f ∈ ContinuousMap.polynomialFunctions ℤ_[p] E} := by
+  intro f
+  obtain ⟨h, c, rfl⟩ := exists_ofStage S f
+  refine map_mem_closure (continuous_ofStage S h)
+    (AnalyticStage.dense_setOf_eval_mem_polynomialFunctions S c) fun d hd ↦ ?_
+  simpa only [Set.mem_ofPred_eq, eval_ofStage] using hd
+
+end TauCeti.LocallyAnalytic

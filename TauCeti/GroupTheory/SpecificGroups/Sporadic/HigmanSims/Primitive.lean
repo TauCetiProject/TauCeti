@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.HigmanSims.Orbits
 public import Mathlib.GroupTheory.GroupAction.Primitive
+import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 
 /-!
 # Primitivity of the Higman--Sims action
@@ -46,7 +47,7 @@ public section
 
 namespace TauCeti.Sporadic.HS
 
-open MulAction
+open _root_.MulAction
 open scoped Pointwise
 
 local notation "S" => HS.stabilizerChain pointSequence 1
@@ -140,18 +141,19 @@ theorem ncard_orbit_stabilizerChain_one_four :
   rw [orbit_stabilizerChain_one_four, Set.ncard_coe_finset]
   decide +kernel
 
+/-- The stabilizer of `0` in the Higman--Sims model has the same orbits as the second member of
+the stabilizer chain of the model along `pointSequence`. -/
+theorem orbit_stabilizer_zero (x : Fin 100) :
+    orbit (stabilizer HS (0 : Fin 100)) x = orbit S x := by
+  have h0 : pointSequence 0 = 0 := by
+    rw [pointSequence_apply]
+    decide
+  rw [Subgroup.orbit_stabilizerChain_succ, Subgroup.stabilizerChain_zero, h0]
+
 -- A block through zero is invariant under its point stabilizer.
 private theorem orbit_subset_block (B : Set (Fin 100)) (h0 : 0 ∈ B) (hB : IsBlock HS B)
-    {x : Fin 100} (hx : x ∈ B) : orbit S x ⊆ B := by
-  intro y hy
-  obtain ⟨g, rfl⟩ := mem_orbit_iff.mp hy
-  have hg := mem_stabilizerChain_one_iff.mp g.property
-  let g' : HS := ⟨g, hg.1⟩
-  have hg' : g' ∈ stabilizer HS (0 : Fin 100) := by
-    simpa only [mem_stabilizer_iff, g', Subgroup.mk_smul, Equiv.Perm.smul_def] using hg.2
-  have hfix := mem_stabilizer_iff.mp (hB.stabilizer_le h0 hg')
-  rw [Subgroup.smul_def, ← Subgroup.mk_smul _ hg.1, ← hfix]
-  exact Set.smul_mem_smul_set hx
+    {x : Fin 100} (hx : x ∈ B) : orbit S x ⊆ B :=
+  orbit_stabilizer_zero x ▸ hB.orbit_stabilizer_subset h0 hx
 
 -- Membership is constant on each of the two nontrivial stabilizer orbits.
 private theorem mem_block_iff (B : Set (Fin 100)) (h0 : 0 ∈ B) (hB : IsBlock HS B)
@@ -258,15 +260,6 @@ private theorem restWords_apply : ∀ i,
 private theorem exists_restPoints_eq : ∀ x ∈ ({4, 8, 9, 10, 11, 12, 26, 28, 32, 38, 39, 40, 44,
     47, 49, 50, 52, 66, 67, 70, 71, 91} : Finset (Fin 100)), x ≠ 4 → ∃ i, restPoints i = x := by
   decide +kernel
-
-/-- The stabilizer of `0` in the Higman--Sims model has the same orbits as the second member of
-the stabilizer chain of the model along `pointSequence`. -/
-theorem orbit_stabilizer_zero (x : Fin 100) :
-    orbit (stabilizer HS (0 : Fin 100)) x = orbit S x := by
-  have h0 : pointSequence 0 = 0 := by
-    rw [pointSequence_apply]
-    decide
-  rw [Subgroup.orbit_stabilizerChain_succ, Subgroup.stabilizerChain_zero, h0]
 
 /-- The stabilizer of `0` in the Higman--Sims model acts doubly transitively on its 22-point
 orbit, the orbit of `4`. -/

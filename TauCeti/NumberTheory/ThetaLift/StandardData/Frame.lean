@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.IntegralFrame
 public import TauCeti.NumberTheory.ThetaLift.StandardData.Basic
 import Mathlib.LinearAlgebra.Determinant
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
-import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Standard row data in integral frames
@@ -26,6 +26,9 @@ under integral changes of frame, and evaluates it on block triangular matrices.
   block `(Y_b, Y_m)` of `x`, where `c₁`, `c₃` are the diagonal entries of `x` on the two lines,
   provided the other entries of the two lines and of the core rows are integral; otherwise it is
   `0`.
+* If `s` is the block `L^∨` of dual rows of an integral frame `(K | I | L)`
+  (`TauCeti.IntegralFrame`), the datum is, up to the value of `χ` at a unit, the function
+  `x ↦ χ⁻¹ (det (x (K | I)))` on integral `x`, extended by zero.
 
 ## Main definitions
 
@@ -35,6 +38,9 @@ under integral changes of frame, and evaluates it on block triangular matrices.
 
 * `Subring.standardRowDatum_mul_mul`: the datum in new frames of the rows and columns.
 * `Subring.standardRowDatum_triangular`: the datum at a block triangular matrix.
+* `Subring.exists_standardRowDatum_eq_stdDatum`: the datum of a block of an integral frame.
+* `Subring.exists_mul_fromCols_mul_eq_one_of_standardRowDatum_ne_zero`: on the support of the datum
+  of the block `L^∨`, the matrix `x (K | I)` has a right inverse.
 
 ## References
 
@@ -47,6 +53,11 @@ descended from https://github.com/lsernau/grh-lean). There they are stated for t
 `χ⁻¹ det` of square matrices over a semilocal field, with one order of the blocks for each of the
 two terms along the line; here they are stated for the row datum over any subring, and one
 triangular shape covers both terms.
+
+The datum of a block of an integral frame is adapted from
+`New.Exchange.IntegralFrame.exists_stdRowDatum_eq_stdDatum` in
+`src/New/Determinant/Exchange/StableSpacesStandardData.lean` of the same repository and commit,
+where the constant is only known to have absolute value one; here it is identified.
 -/
 
 public section
@@ -216,5 +227,77 @@ theorem standardRowDatum_triangular (y : Matrix b (b ⊕ m) O) (c₁ c₂ c₃ :
     · rw [invExtend_of_notMem O χ hc₁, mul_zero, zero_mul, zero_mul]
     · rw [invExtend_of_notMem O χ hc₃, mul_zero, zero_mul]
     · rw [dite_eq_right hY, mul_zero]
+
+/-! ### The datum of a block of an integral frame -/
+
+section IntegralFrame
+
+variable {p a n : Type*} [Fintype p] [DecidableEq p] [Fintype a] [DecidableEq a] [Fintype n]
+  [DecidableEq n]
+
+/-- **The standard row datum of a block of an integral frame.** Let `(K | I | L)` be an integral
+frame of `A^(p + a)`, with dual rows `K^∨, I^∨, L^∨`, and let `e` identify `a` with the columns
+`p + n` of `(K | I)`. The determinant `u` of `(L | K | I)` is a unit of `O`, and the standard row
+datum of `s = L^∨` is `x ↦ χ (u) χ⁻¹ (det (x (K | I)))` on integral `x`, and `0` elsewhere. -/
+theorem exists_standardRowDatum_eq_stdDatum (F : TauCeti.IntegralFrame O (p ⊕ a) n p)
+    (e : a ≃ p ⊕ n) {s : Matrix p (p ⊕ a) O} (hs : s.map Subtype.val = F.dualL) :
+    ∃ u : Oˣ, (u : A) = (fromCols F.L ((fromCols F.K F.I).submatrix id e)).det ∧
+      O.standardRowDatum χ s =
+        F.stdDatum fun x : Matrix a (p ⊕ n) A ↦ χ u * O.invExtend χ (x.submatrix id e).det := by
+  obtain ⟨u, hu⟩ := F.exists_unit_eq_det e
+  refine ⟨u, hu, funext fun x ↦ ?_⟩
+  rw [standardRowDatum_eq_dite, TauCeti.IntegralFrame.stdDatum_apply]
+  split_ifs with hx
+  · obtain ⟨x₀, hx₀, hx₀x⟩ : ∃ x₀ : Matrix a (p ⊕ a) O,
+        x₀ = of (fun i j ↦ ⟨x i j, hx i j⟩) ∧ x₀.map Subtype.val = x := ⟨_, rfl, by ext; simp⟩
+    have hrows : ((fromRows s x₀).det : A) = (fromRows F.dualL x).det := by
+      rw [← hs, ← hx₀x, ← fromRows_map]
+      exact RingHom.map_det O.subtype _
+    have hdet : ((x * fromCols F.K F.I).submatrix id e).det = ((fromRows s x₀).det * u : O) := by
+      rw [← F.det_fromRows_dualL_mul_det e x, Subring.coe_mul, hrows, hu]
+    have hχu : χ u ≠ 0 := MulChar.apply_ne_zero_iff.mpr u.isUnit
+    rw [← hx₀, hdet, invExtend_coe]
+    simp [hχu]
+  · rfl
+
+end IntegralFrame
+
+/-! ### The support of the datum of a block of an integral frame -/
+
+section Support
+
+variable {p a m n : Type*} [Fintype p] [DecidableEq p] [Fintype a] [DecidableEq a] [Fintype m]
+  [DecidableEq m] [Fintype n] [DecidableEq n]
+
+/-- **The support of the datum of a block of an integral frame.** Let `(K | I | L)` be an integral
+frame with dual rows `K^∨, I^∨, L^∨`. If the standard row datum of `s = L^∨`, for an ordering `σ`
+of the columns, does not vanish at `x`, then `x (K | I)` has a right inverse. -/
+theorem exists_mul_fromCols_mul_eq_one_of_standardRowDatum_ne_zero
+    (F : TauCeti.IntegralFrame O m n p) (σ : p ⊕ a ≃ m) {s : Matrix p m O}
+    (hs : s.map Subtype.val = F.dualL) {x : Matrix a m A}
+    (hx : O.standardRowDatum χ (s.submatrix id σ) (x.submatrix id σ) ≠ 0) :
+    ∃ R : Matrix (p ⊕ n) a A, x * fromCols F.K F.I * R = 1 := by
+  obtain ⟨x₀, hx₀, hdet⟩ := (O.standardRowDatum_ne_zero_iff χ _).1 hx
+  -- The last columns `C` of the inverse of `(s; x)` satisfy `s C = 0` and `x C = 1`.
+  obtain ⟨C, hsC, hxC⟩ : ∃ C : Matrix (p ⊕ a) a O, s.submatrix id σ * C = 0 ∧ x₀ * C = 1 := by
+    have h := mul_nonsing_inv _ hdet
+    rw [← fromCols_toCols (fromRows (s.submatrix id σ) x₀)⁻¹, fromRows_mul_fromCols,
+      ← fromBlocks_one, fromBlocks_inj] at h
+    exact ⟨_, h.2.1, h.2.2.2⟩
+  -- Reorder the rows of `C` by `σ⁻¹`, to multiply it by matrices with columns in the order of `F`.
+  have hL : F.dualL * (C.map Subtype.val).submatrix σ.symm id = 0 := by
+    rw [← submatrix_id_mul_right, submatrix_id_id, ← hs, submatrix_map, ← map_val_mul, hsC,
+      Matrix.map_zero _ O.coe_zero]
+  have h_one : x * (C.map Subtype.val).submatrix σ.symm id = 1 := by
+    rw [← submatrix_id_mul_right, submatrix_id_id, ← hx₀, ← map_val_mul, hxC,
+      Matrix.map_one _ O.coe_zero O.coe_one]
+  -- Expand `x` in the frame: the component along `L^∨` kills `C`.
+  refine ⟨fromRows F.dualK F.dualI * (C.map Subtype.val).submatrix σ.symm id, ?_⟩
+  have h := congrArg (· * (C.map Subtype.val).submatrix σ.symm id)
+    (F.mul_K_mul_dualK_add_mul_I_mul_dualI_add_mul_L_mul_dualL x)
+  simp only [Matrix.add_mul, Matrix.mul_assoc, hL, h_one, Matrix.mul_zero, add_zero] at h
+  simpa only [mul_fromCols, ← Matrix.mul_assoc, fromCols_mul_fromRows, Matrix.add_mul] using h
+
+end Support
 
 end Subring

@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Bialgebra.Basic
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.TensorProduct.Module
+import TauCeti.Algebra.Group.Action.List
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Coproduct actions on tensor products of modules
@@ -201,6 +203,64 @@ theorem tensorEquiv_smul_of_comul_eq_tmul {a : H} (ha : Coalgebra.comul (R := R)
   induction tensorEquiv R H M N x using TensorProduct.inductionOn with
   | tmul m n => simp
   | add y z hy hz => simp only [map_add, hy, hz]
+
+/-- If `h` acts locally nilpotently on the pure tensors, then it acts locally nilpotently on the
+coproduct tensor product. -/
+theorem exists_pow_smul_eq_zero_of_tmul {h : H}
+    (hmn : ∀ (m : M) (n : N), ∃ r : ℕ, h ^ r • tmul R H m n = 0) (x : Tensor R H M N) :
+    ∃ r : ℕ, h ^ r • x = 0 := by
+  induction x using Tensor.inductionOn with
+  | htmul m n => exact hmn m n
+  | hadd x y hx hy =>
+    obtain ⟨r, hr⟩ := hx
+    obtain ⟨s, hs⟩ := hy
+    exact ⟨r + s, by rw [smul_add, pow_smul_eq_zero_of_le (by omega) hr,
+      pow_smul_eq_zero_of_le (by omega) hs, add_zero]⟩
+
+/-- Suppose that `Δ(g i) = g i ⊗ b i + a i ⊗ g i` for `i ∈ S`, and that for `i, j ∈ S` the element
+`g i` commutes with `a j` and with `b j` up to a scalar. If all words of length `r` in the `g i`,
+`i ∈ S`, kill `m`, and all those of length `s` kill `n`, then all those of length at least
+`r + s - 1` kill `m ⊗ n`. -/
+theorem list_prod_map_smul_tmul_eq_zero {ι : Type*} {g a b : ι → H} {S : Set ι}
+    (hg : ∀ i ∈ S, Coalgebra.comul (R := R) (g i) = g i ⊗ₜ[R] b i + a i ⊗ₜ[R] g i)
+    (ha : ∀ i ∈ S, ∀ j ∈ S, ∃ c : R, g i * a j = c • (a j * g i))
+    (hb : ∀ i ∈ S, ∀ j ∈ S, ∃ c : R, g i * b j = c • (b j * g i)) {r s : ℕ} {m : M} {n : N}
+    (hm : ∀ w : List ι, (∀ i ∈ w, i ∈ S) → w.length = r → (w.map g).prod • m = 0)
+    (hn : ∀ w : List ι, (∀ i ∈ w, i ∈ S) → w.length = s → (w.map g).prod • n = 0)
+    (w : List ι) (hS : ∀ i ∈ w, i ∈ S) (hw : r + s ≤ w.length + 1) :
+    (w.map g).prod • tmul R H m n = 0 := by
+  have hm0 (h : r = 0) : m = 0 := by simpa using hm [] (by simp) h.symm
+  have hn0 (h : s = 0) : n = 0 := by simpa using hn [] (by simp) h.symm
+  induction w using List.reverseRecOn generalizing r s m n with
+  | nil =>
+    obtain h | h : r = 0 ∨ s = 0 := by simp at hw; omega
+    · simp [hm0 h]
+    · simp [hn0 h]
+  | append_singleton w i ih =>
+    have hi : i ∈ S := hS i (by simp)
+    have hSw : ∀ j ∈ w, j ∈ S := fun j hj ↦ hS j (by simp [hj])
+    have hi' : g i • tmul R H m n = tmul R H (g i • m) (b i • n) + tmul R H (a i • m) (g i • n) :=
+      (tensorEquiv R H M N).injective (by simp [tensorAction_apply, hg i hi])
+    simp only [List.length_append, List.length_singleton] at hw
+    have h1 : (w.map g).prod • tmul R H (g i • m) (b i • n) = 0 := by
+      rcases r with _ | r
+      · simp [hm0 rfl]
+      · have hm' := list_prod_map_smul_smul_eq_zero hi hm
+        have hn' (v : List ι) (hv : ∀ j ∈ v, j ∈ S) (hvs : v.length = s) :=
+          list_prod_map_smul_smul_eq_zero_of_mul_eq_smul R (fun j hj ↦ hb j (hv j hj) i hi)
+            (hn v hv hvs)
+        exact ih hm' hn' hSw (by omega) (fun h ↦ by simpa using hm' [] (by simp) h.symm)
+          fun h ↦ by simp [hn0 h]
+    have h2 : (w.map g).prod • tmul R H (a i • m) (g i • n) = 0 := by
+      rcases s with _ | s
+      · simp [hn0 rfl]
+      · have hn' := list_prod_map_smul_smul_eq_zero hi hn
+        have hm' (v : List ι) (hv : ∀ j ∈ v, j ∈ S) (hvr : v.length = r) :=
+          list_prod_map_smul_smul_eq_zero_of_mul_eq_smul R (fun j hj ↦ ha j (hv j hj) i hi)
+            (hm v hv hvr)
+        exact ih hm' hn' hSw (by omega) (fun h ↦ by simp [hm0 h])
+          fun h ↦ by simpa using hn' [] (by simp) h.symm
+    simp [mul_smul, hi', smul_add, h1, h2]
 
 end Induction
 
