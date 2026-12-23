@@ -541,7 +541,7 @@ defined over preconnected sets `s` and `s'` that both contain points `x` and `y`
 coordinate change from `e` to `e'` has positive determinant at `x` but negative determinant at
 `y`, then the bundle has no orientation: each chart reads an orientation as a single orientation
 of the model fibre, and these two readings would have to agree at `x` and be opposite at `y`. -/
-theorem isEmpty_of_det_coordChangeL_pos_of_neg [FiniteDimensional ℝ F]
+theorem isEmpty_of_det_coordChangeL_pos_of_neg
     (hι : Fintype.card ι = finrank ℝ F) (e e' : Trivialization F (π F E))
     [MemTrivializationAtlas e] [MemTrivializationAtlas e'] {s s' : Set B} (hs : IsPreconnected s)
     (hs' : IsPreconnected s') (hse : s ⊆ e.baseSet) (hse' : s' ⊆ e'.baseSet) {x y : B}
@@ -554,7 +554,7 @@ theorem isEmpty_of_det_coordChangeL_pos_of_neg [FiniteDimensional ℝ F]
   have h' := o.mapOrientation_eq_of_isPreconnected hι e' hs' hse' hx' hy'
   rw [Trivialization.mapOrientation_eq_map_coordChangeL e e' (hse hx) (hse' hx'),
     Trivialization.mapOrientation_eq_map_coordChangeL e e' (hse hy) (hse' hy'),
-    (Orientation.map_eq_iff_det_pos _ _ hι).2 hpos,
+    (Orientation.map_eq_iff_det_pos_of_card_eq_finrank _ _ hι).2 hpos,
     (Orientation.map_eq_neg_iff_det_neg _ _ hι).2 hneg, h] at h'
   exact Module.Ray.ne_neg_self _ h'
 
