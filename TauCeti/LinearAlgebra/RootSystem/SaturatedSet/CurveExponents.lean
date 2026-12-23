@@ -11,8 +11,8 @@ import TauCeti.LinearAlgebra.RootSystem.Reduced
 /-!
 # The root and exponent pairs of the affine root curves
 
-Let `x` be a member of the saturated set of `μ` for a root datum. For a root `α` with string length
-`k_α = P.saturatedStringLength b μ x i` and `1 ≤ j ≤ k_α`, the affine root curve
+Let `x` be a member of the saturated set of a dominant `μ` for a root datum. For a root `α` with
+string length `k_α = P.saturatedStringLength b μ x i` and `1 ≤ j ≤ k_α`, the affine root curve
 `a ↦ t^x x_α(t^{-j} a)` in the Schubert variety of `μ` has tangent vector `t^{⟨x, α^∨⟩ - j} X_α` at
 `t^x`. This file defines the finite set of pairs `(α, ⟨x, α^∨⟩ - j)` which occur, writing roots by
 their indices, and describes the exponents attached to each root as the interval

@@ -16,8 +16,8 @@ For a base `b` of a root pairing `P` and a weight `μ`, `RootPairing.saturatedSe
 of weights `x` such that `w x ≤ μ` in integral root dominance for every `w` in the Weyl group. When
 `μ` is dominant integral it is the saturated set of weights with highest weight `μ`, that is the
 set of weights of the irreducible representation with that highest weight in characteristic zero.
-For coweights, taken with `P.flip` and `b.flip`, it consists of the `ν` whose translation elements
-`t^ν` lie in the Schubert variety attached to `μ`.
+For a dominant coweight `μ`, taken with `P.flip` and `b.flip`, it consists of the coweights `ν`
+whose translation elements `t^ν` lie in the Schubert variety attached to `μ`.
 
 The definition needs no order on the coefficient ring. For an integral weight it has the usual
 form: the dominant weight in the Weyl orbit of `x` lies below `μ`.

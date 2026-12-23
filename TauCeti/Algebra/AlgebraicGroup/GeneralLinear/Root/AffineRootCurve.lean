@@ -9,33 +9,33 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Datum
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.StringLength
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Transvection
 
 /-!
 # The affine root curves of `GLₙ` contained in a Schubert variety
 
 Let `R` be a discrete valuation ring with fraction field `K` and uniformizer `ϖ`, for instance
-`R = k[[t]]` and `ϖ = t`. The Schubert variety of a coweight `μ` of `GLₙ` consists of the classes
-of the `g ∈ GLₙ(K)` whose Cartan exponents, viewed as a coweight, belong to the saturated set of
-`μ` for the coroot order.
+`R = k[[t]]` and `ϖ = t`. The Schubert variety of a dominant coweight `μ` of `GLₙ` consists of the
+classes of the `g ∈ GLₙ(K)` whose Cartan exponents, viewed as a coweight, belong to the saturated
+set of `μ` for the coroot order.
 
-For a coweight `λ` in that set, a root `α = eᵢ - eⱼ` and `m ≥ 0`, this file decides for which `m`
-the points `ϖ^λ xᵢⱼ(ϖ^(-m) c)` with `c ∈ R` lie in the Schubert variety of `μ`: all of them do
-exactly when `m ≤ k_α`, where `k_α` is the string length
+For a coweight `λ` in the saturated set of `μ`, a root `α = eᵢ - eⱼ` and `m ≥ 0`, this file decides
+for which `m` the points `ϖ^λ xᵢⱼ(ϖ^(-m) c)` with `c ∈ R` have their Cartan exponents in that set:
+all of them do exactly when `m ≤ k_α`, where `k_α` is the string length
 `RootPairing.saturatedStringLength` for the dual root datum. For a unit `c` the single point
-already decides this. This is the statement on points behind the affine root curves
-`c ↦ t^λ x_α(t^(-m) c)` of Kisin, Pappas and Zhou.
+already decides this. The statements hold for any `μ`. For dominant `μ` they say which points of the
+affine root curves `c ↦ t^λ x_α(t^(-m) c)` of Kisin, Pappas and Zhou lie in the Schubert variety
+of `μ`.
 
 ## Main results
 
-* `TauCeti.GeneralLinear.mem_saturatedSet_flip_comp_perm_iff`: permuting the entries of a coweight
-  of `GLₙ` does not affect membership in a saturated set.
 * `TauCeti.GeneralLinear.cartanExponents_mem_saturatedSet_iff`: an element of the double coset of
   `ϖ^λ` has its exponents in the saturated set exactly when `λ` is a member.
 * `TauCeti.GeneralLinear.cartanExponents_transvectionUnit_mem_saturatedSet_iff`: for a unit `u`,
-  `ϖ^λ x_α(ϖ^(-m) u)` lies in the Schubert variety of `μ` exactly when `m ≤ k_α`.
+  `ϖ^λ x_α(ϖ^(-m) u)` has its exponents in the saturated set of `μ` exactly when `m ≤ k_α`.
 * `TauCeti.GeneralLinear.forall_cartanExponents_transvectionUnit_mem_saturatedSet_iff`: the same
-  condition characterizes that `ϖ^λ x_α(ϖ^(-m) c)` lies there for all `c ∈ R`.
+  condition characterizes that `ϖ^λ x_α(ϖ^(-m) c)` has its exponents there for all `c ∈ R`.
 
 ## References
 
@@ -52,21 +52,6 @@ namespace TauCeti.GeneralLinear
 universe u
 
 variable {n : ℕ} {b : (diagonalRootDatum.{u} n).flip.Base} {μ lam : ULift.{u} (Fin n) → ℤ}
-
-/-- **Permuting the entries of a coweight of `GLₙ` does not affect membership in a saturated
-set.** -/
-theorem mem_saturatedSet_flip_comp_perm_iff (σ : Equiv.Perm (ULift.{u} (Fin n))) :
-    lam ∘ σ ∈ (diagonalRootDatum.{u} n).flip.saturatedSet b μ ↔
-      lam ∈ (diagonalRootDatum.{u} n).flip.saturatedSet b μ := by
-  induction σ using Equiv.Perm.swap_induction_on generalizing lam with
-  | one => simp
-  | swap_mul τ i j hij ih =>
-    have hswap : lam ∘ Equiv.swap i j =
-        (diagonalRootDatum.{u} n).flip.reflection ⟨(i, j), hij⟩ lam := by
-      ext a
-      rw [← coreflection_eq_flip_reflection, diagonalRootDatum_coreflection_apply,
-        Function.comp_apply]
-    rw [Equiv.Perm.coe_mul, ← Function.comp_assoc, ih, hswap, reflection_mem_saturatedSet_iff]
 
 variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Field K]
   [Algebra R K] [IsFractionRing R K] {ϖ : R} {π : Kˣ}

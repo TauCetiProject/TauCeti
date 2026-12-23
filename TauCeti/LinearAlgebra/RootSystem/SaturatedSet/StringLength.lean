@@ -10,19 +10,19 @@ public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.Basic
 /-!
 # The length of a root string inside a saturated set of weights
 
-Let `x` be a weight all of whose Weyl conjugates lie below `μ`, and let `α` be a root. The weights
-`x, x - α, x - 2α, …` stay in `RootPairing.saturatedSet P b μ` up to a last one, and
-`RootPairing.saturatedStringLength P b μ x i` is the number `k_α` of steps to it, for `α` the root
-of index `i`. For coweights (that is, for `P.flip` and `b.flip`) this is the integer
-`k_α = max {j ≥ 0 : (λ - j α^∨)^dom ≤ μ}` which bounds the pole order of the affine root curves
-`a ↦ t^λ x_α(t^{-j} a)` contained in the Schubert variety of `μ`.
+Let `x` be a weight all of whose Weyl conjugates lie below `μ`, and let `α` be a root. In
+characteristic zero the weights `x, x - α, x - 2α, …` stay in `RootPairing.saturatedSet P b μ` up to
+a last one, and `RootPairing.saturatedStringLength P b μ x i` is the number `k_α` of steps to it,
+for `α` the root of index `i`. For a dominant coweight `μ` (that is, for `P.flip` and `b.flip`) this
+is the integer `k_α = max {j ≥ 0 : (λ - j α^∨)^dom ≤ μ}` which bounds the pole order of the affine
+root curves `a ↦ t^λ x_α(t^{-j} a)` contained in the Schubert variety of `μ`.
 
 The reflection in `α` reverses the string through `x`, which gives `k_α = ⟨x, α^∨⟩ + k_{-α}`.
 
 ## Main definitions
 
-* `RootPairing.saturatedStringLength P b μ x i`: the largest `n` with `x - n α_i` in the saturated
-  set of `μ`.
+* `RootPairing.saturatedStringLength P b μ x i`: in characteristic zero and for `x` in the saturated
+  set of `μ`, the largest `n` with `x - n α_i` in that set.
 
 ## Main results
 
@@ -55,8 +55,10 @@ namespace RootPairing
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] (P : RootPairing ι R M N) (b : P.Base)
 
-/-- The largest `n` for which `x - n α_i` lies in the saturated set of `μ`. It is meant for `x` in
-the saturated set. -/
+/-- The supremum in `ℕ` of the `n` for which `x - n α_i` lies in the saturated set of `μ`. It is
+meant for a coefficient ring of characteristic zero and `x` in the saturated set, where it is the
+largest such `n`. If there is no such `n`, or if the coefficient ring does not have characteristic
+zero, so that the string is periodic, it takes the default value `0`. -/
 noncomputable def saturatedStringLength (μ x : M) (i : ι) : ℕ :=
   sSup {n : ℕ | x - n • P.root i ∈ P.saturatedSet b μ}
 
