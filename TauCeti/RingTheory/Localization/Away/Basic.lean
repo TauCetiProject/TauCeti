@@ -740,6 +740,24 @@ theorem awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S
       algebraMap S (Localization.Away (n : S)) (f x) :=
   IsLocalization.map_eq _ x
 
+/-- A map respecting scalars from `R` respects scalars from `R[1/n]` after inverting `n`. -/
+theorem awayNatCastMap_algebraMap_of_isLocalization {R K A B : Type*}
+    [CommSemiring R] [CommSemiring K] [CommSemiring A] [CommSemiring B]
+    [Algebra R K] (n : ℕ) [IsLocalization.Away (n : R) K] [Algebra R A] [Algebra R B]
+    [Algebra K (Localization.Away (n : A))] [Algebra K (Localization.Away (n : B))]
+    [IsScalarTower R K (Localization.Away (n : A))]
+    [IsScalarTower R K (Localization.Away (n : B))]
+    (f : A →+* B) (hf : ∀ r, f (algebraMap R A r) = algebraMap R B r) (a : K) :
+    awayNatCastMap n f (algebraMap K (Localization.Away (n : A)) a) =
+      algebraMap K (Localization.Away (n : B)) a := by
+  let g : Localization.Away (n : A) →ₐ[R] Localization.Away (n : B) :=
+    { Localization.awayNatCastMap n f with
+      commutes' := fun z ↦ by
+        rw [IsScalarTower.algebraMap_apply R A (Localization.Away (n : A)),
+          IsScalarTower.algebraMap_apply R B (Localization.Away (n : B)), ← hf]
+        exact Localization.awayNatCastMap_algebraMap n f _ }
+  exact (g.extendScalarsOfIsLocalization K (.powers (n : R))).commutes a
+
 /-- `awayNatCastMap n f` is semilinear over `f`. -/
 @[simp]
 theorem awayNatCastMap_smul {R S : Type*} [CommSemiring R] [CommSemiring S]

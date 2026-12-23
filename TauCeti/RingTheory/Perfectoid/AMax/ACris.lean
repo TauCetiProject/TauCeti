@@ -399,6 +399,16 @@ variable {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
 noncomputable def frobeniusToACris : AMax p e →+* ACris p R :=
   (ACris.presentation p he).symm.toRingHom.comp (frobeniusToACrisPrincipal p e)
 
+/-- On the dense image of the maximal pre-ring, Frobenius is given by the inverse
+presentation of the uncompleted envelope followed by completion. -/
+@[simp]
+theorem frobeniusToACris_of (y : AMaxPre p e) :
+    frobeniusToACris p he (algebraMap (AMaxPre p e) (AMax p e) y) =
+      algebraMap (periodPDEnvelopeOfIdeal p (RingHom.ker (fontaineTheta R p))) (ACris p R)
+        ((periodPDEnvelopeOfIdeal.presentation p he).symm (frobeniusToACrisPre p e y)) := by
+  rw [frobeniusToACris, RingHom.comp_apply, frobeniusToACrisPrincipal_of]
+  exact ACris.presentation_symm_of p he _
+
 /-- When `xi p e` generates `ker θ`, localizing `frobeniusToACris` at p gives the map from
 `BMaxPlus p e` to `BCrisPlus p R` factoring `BMaxPlus.frobenius`. -/
 noncomputable def frobeniusToBCrisPlus : BMaxPlus p e →+* BCrisPlus p R :=

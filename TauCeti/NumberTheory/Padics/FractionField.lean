@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.RingHoms
-public import TauCeti.RingTheory.Localization.Away.Basic
+public import Mathlib.RingTheory.Localization.Away.Basic
 
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
@@ -37,7 +37,6 @@ The interval rings `B^I` of the period domain of the Fargues–Fontaine curve ar
 ## Main results
 
 * `PadicInt.isLocalization_away_p`: `ℚ_[p]` is the localization `ℤ_[p][1/p]`.
-* `PadicInt.awayNatCastMap_padic` gives compatibility with rational scalars after inverting p.
 * `PadicInt.isUnit_map_of_ne_zero`: a ring homomorphism out of `ℤ_[p]` inverting `p` inverts
   every nonzero element.
 * `PadicInt.isUnit_natCast_of_isUnit`, `PadicInt.isUnit_factorial_of_isUnit`,
@@ -82,25 +81,6 @@ instance isLocalization_away_p : IsLocalization.Away (p : ℤ_[p]) ℚ_[p] :=
   have : IsHausdorff (Ideal.span {(p : ℤ_[p])}) ℤ_[p] :=
     maximalIdeal_eq_span_p (p := p) ▸ inferInstance
   TauCeti.PreValuationRing.isLocalization_away_of_isFractionRing prime_p.ne_zero ℚ_[p]
-
-variable (p) in
-/-- Localizing a map that respects p-adic integer scalars gives a map respecting p-adic
-rational scalars. -/
-theorem awayNatCastMap_padic {A B : Type*} [CommSemiring A] [CommSemiring B]
-    [Algebra ℤ_[p] A] [Algebra ℤ_[p] B]
-    [Algebra ℚ_[p] (Localization.Away (p : A))] [Algebra ℚ_[p] (Localization.Away (p : B))]
-    [IsScalarTower ℤ_[p] ℚ_[p] (Localization.Away (p : A))]
-    [IsScalarTower ℤ_[p] ℚ_[p] (Localization.Away (p : B))]
-    (f : A →+* B) (hf : ∀ z, f (algebraMap ℤ_[p] A z) = algebraMap ℤ_[p] B z) (a : ℚ_[p]) :
-    Localization.awayNatCastMap p f (algebraMap ℚ_[p] (Localization.Away (p : A)) a) =
-      algebraMap ℚ_[p] (Localization.Away (p : B)) a := by
-  let g : Localization.Away (p : A) →ₐ[ℤ_[p]] Localization.Away (p : B) :=
-    { Localization.awayNatCastMap p f with
-      commutes' := fun z ↦ by
-        rw [IsScalarTower.algebraMap_apply ℤ_[p] A (Localization.Away (p : A)),
-          IsScalarTower.algebraMap_apply ℤ_[p] B (Localization.Away (p : B)), ← hf]
-        exact Localization.awayNatCastMap_algebraMap p f _ }
-  exact (g.extendScalarsOfIsLocalization ℚ_[p] (.powers (p : ℤ_[p]))).commutes a
 
 variable (p A) in
 /-- Every factorial is a unit of the localization `A[1/p]` of a `ℤ_[p]`-algebra `A`. -/
