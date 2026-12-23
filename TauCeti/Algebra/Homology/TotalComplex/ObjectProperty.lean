@@ -100,14 +100,14 @@ theorem prop_totalComplex_of_shifted_columns
       dsimp only [S, Functor.stupidTruncShortComplex_map_evaluation]
       exact (CochainComplex.stupidTruncShortComplexSplitting (F.obj j) a p).map _
     refine he (S.shortExact_totalComplex (.up ℤ) σ)
-      (fun j ↦ S.isSplitMono_totalComplex_f_app_f (.up ℤ) j (σ j))
+      (fun j n ↦ HomologicalComplex₂.isSplitMono_total_map_f (.up ℤ) (S.f.app j) n
+        fun p q _ ↦ (σ j p q).isSplitMono_f)
       (ih (a + 1) S.X₁ h₁ ?_) (P.prop_of_iso (S.X₃.shiftIsoTotalComplexOfIsZero a h₃) ?_)
     · intro p hp hp'
       have : ∀ j, IsIso ((Functor.whiskerRight S.f (HomologicalComplex.eval _ _ p)).app j) :=
         fun j ↦ by
           dsimp [S]
-          exact (F.obj j).isIso_ιStupidTrunc_f
-            (ComplexShape.embeddingUpIntGE (a + 1)) (i := (p - (a + 1)).toNat) (by simp; omega)
+          exact CochainComplex.isIso_ιStupidTrunc_embeddingUpIntGE_f (F.obj j) (a + 1) p hp
       have := NatIso.isIso_of_isIso_app (Functor.whiskerRight S.f (HomologicalComplex.eval _ _ p))
       exact P.prop_of_iso (Functor.isoWhiskerRight (asIso (Functor.whiskerRight S.f _)).symm _)
         (hcol p (by omega) (by omega))
@@ -131,10 +131,11 @@ cochain complexes `F_p = (F -).X p` whose adjacent maps compose to zero, and sup
 diagram of total complexes `j ↦ Tot (F j)`. -/
 theorem prop_totalComplex
     (F : J ⥤ HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
-    [∀ j, (F.obj j).HasTotal (ComplexShape.up ℤ)] (a b : ℤ)
+    (a b : ℤ)
     (hF : ∀ j p, p < a ∨ b < p → IsZero ((F.obj j).X p))
     (hcol : ∀ p, a ≤ p → p ≤ b → P (F ⋙ HomologicalComplex.eval _ _ p)) :
-    P (F.totalComplex (ComplexShape.up ℤ)) :=
+    P (@Functor.totalComplex _ _ _ _ _ _ _ _ _ (.up ℤ) _ _ _ F
+      (fun j ↦ HomologicalComplex₂.hasTotal_of_isZero_X _ a b (hF j))) :=
   P.prop_totalComplex_of_shifted_columns (fun hS _ ↦ P.prop_X₂_of_shortExact hS)
     (b - a).toNat a F (fun j p hp ↦ hF j p (by omega)) fun p hp _ ↦
       hshift _ (-p) (if h : p ≤ b then hcol p hp h

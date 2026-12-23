@@ -55,22 +55,17 @@ theorem isKFlat_total_of_finite_columns [∀ K L : CochainComplex C ℤ, HasTens
   -- At the sole object of the constant diagram, totalization and shifts evaluate
   -- by definition to the total and shifts of the given complexes.
   let j : Discrete PUnit.{1} := ⟨⟨⟩⟩
-  let P : ObjectProperty (Discrete PUnit.{1} ⥤ CochainComplex C ℤ) :=
-    fun F ↦ IsKFlat (F.obj j)
-  have : P.IsClosedUnderIsomorphisms := by
-    constructor
-    intro X Y e h
-    have : IsKFlat (X.obj j) := h
-    exact isKFlat_of_iso (e.app j)
+  let E := (evaluation _ (CochainComplex C ℤ)).obj j
+  let P := (CochainComplex.kFlat C).inverseImage E
+  rw [← kFlat_iff]
   refine P.prop_totalComplex_of_shifted_columns ?_ n a ((Functor.const _).obj K)
-    (fun _ ↦ hb) (fun p hp hp' ↦ (isKFlat_shift_iff _ _).2 (hc p hp hp'))
+    (fun _ ↦ hb) (fun p hp hp' ↦ (kFlat_iff _).2 ((isKFlat_shift_iff _ _).2 (hc p hp hp')))
   intro S hS hs h₁ h₃
   -- Evaluation sends the maps of S to their components at j.
-  let E := (evaluation _ (CochainComplex C ℤ)).obj j
   have : ∀ i, IsSplitMono ((S.map E).f.f i) := hs j
-  have : IsKFlat (S.map E).X₁ := h₁
-  have : IsKFlat (S.map E).X₃ := h₃
-  exact (hS.map_of_exact E).isKFlat_X₂
+  have : IsKFlat (S.map E).X₁ := (kFlat_iff _).1 h₁
+  have : IsKFlat (S.map E).X₃ := (kFlat_iff _).1 h₃
+  exact (kFlat_iff _).2 (hS.map_of_exact E).isKFlat_X₂
 
 attribute [local instance]
   hasCountableCoproducts_of_hasFiniteCoproducts_and_hasSequentialColimits in
@@ -119,7 +114,6 @@ theorem isKFlat_of_bounded_flat [∀ K L : CochainComplex C ℤ, HasTensor K L]
     apply (single C (.up ℤ) 0).map_isZero
     exact hp.elim (fun h ↦ K.isZero_of_isStrictlyGE a p h)
       fun _ ↦ K.isZero_of_isStrictlyLE b p (by omega)
-  have := hasTotal_of_isZero_X K.singleRow _ _ hb
   have := K.singleRow.isKFlat_total_of_finite_columns _ _ hb fun p _ _ ↦ by
     rw [singleRow_X]
     exact isKFlat_single_of_flat (K.X p) 0

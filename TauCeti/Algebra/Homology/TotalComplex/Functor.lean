@@ -35,8 +35,6 @@ each bidegree at each object of `J` induces a short exact sequence of diagrams o
 * `CategoryTheory.ShortComplex.totalComplex`, `CategoryTheory.ShortComplex.shortExact_totalComplex`:
   the short complex of diagrams of total complexes of a short complex of diagrams of double
   complexes, short exact when the latter is split in each bidegree.
-* `CategoryTheory.ShortComplex.isSplitMono_totalComplex_f_app_f`: bidegreewise splittings at
-  one object give degreewise split inclusions there, already in a preadditive category.
 * `CategoryTheory.Functor.shiftIsoTotalComplexOfIsZero`: for a diagram of double complexes
   indexed by `ℤ × ℤ` concentrated in the column `c`, the diagram of total complexes is the diagram
   of the columns `c` shifted by `-c`.
@@ -131,21 +129,6 @@ theorem Functor.shiftIsoTotalComplexOfIsZero_hom_app (c : ℤ)
   (rfl)
 
 end Int
-
-/-- If a short complex of diagrams splits in every bidegree at `j`, the first map of
-the total complexes at `j` is a split monomorphism in every degree. -/
-theorem ShortComplex.isSplitMono_totalComplex_f_app_f
-    (S : ShortComplex (J ⥤ HomologicalComplex₂ C c₁ c₂))
-    [h₁ : ∀ j, (S.X₁.obj j).HasTotal c₁₂]
-    [h₂ : ∀ j, (S.X₂.obj j).HasTotal c₁₂]
-    [h₃ : ∀ j, (S.X₃.obj j).HasTotal c₁₂]
-    (j : J) (σ : ∀ i₁ i₂, (((S.map ((evaluation J _).obj j)).map
-      (HomologicalComplex.eval _ c₁ i₁)).map (HomologicalComplex.eval C c₂ i₂)).Splitting)
-    (n : I₁₂) : IsSplitMono (((S.totalComplex c₁₂).f.app j).f n) :=
-  -- By `NatTrans.totalComplex_app`, evaluation takes the first map to the total of `S.f.app j`.
-  -- The three totals are those of the terms evaluated at `j`.
-  (@HomologicalComplex₂.totalShortComplexSplitting _ _ _ _ _ _ _ _ c₁₂ _ _
-    (S.map ((evaluation J _).obj j)) (h₁ j) (h₂ j) (h₃ j) σ n).isSplitMono_f
 
 end Preadditive
 

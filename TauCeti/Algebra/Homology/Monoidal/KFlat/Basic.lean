@@ -48,8 +48,9 @@ preservation conditions for the associator hold for `P`, `Q` and each test compl
 In particular, iterated tensor products of K-flat models in the monoidal category of
 cochain complexes need no further K-flat resolutions of the intermediate products.
 
-## Main results
+## Main definitions and results
 
+* `CochainComplex.kFlat`: the object property of K-flat complexes, closed under isomorphisms.
 * `CategoryTheory.Limits.IsZero.isKFlat`: every zero complex is K-flat.
 * `CochainComplex.isKFlat_of_homotopyEquiv`, `CochainComplex.isKFlat_shift_iff`: invariance
   under homotopy equivalence and shifts.
@@ -116,6 +117,21 @@ lemma isKFlat_of_iso {K L : CochainComplex C ℤ} (e : K ≅ L) [K.IsKFlat] :
   intro A hA i
   exact ExactAt.of_iso (IsKFlat.acyclic_tensor A hA i)
     (((curriedTensor C).map₂CochainComplex.flip.obj A).mapIso e)
+
+variable (C) in
+/-- The object property on `CochainComplex C ℤ` selecting K-flat complexes. -/
+protected def kFlat : ObjectProperty (CochainComplex C ℤ) :=
+  fun K ↦ K.IsKFlat
+
+@[simp]
+lemma kFlat_iff (K : CochainComplex C ℤ) :
+    CochainComplex.kFlat C K ↔ K.IsKFlat := (Iff.rfl)
+
+variable (C) in
+instance : (CochainComplex.kFlat C).IsClosedUnderIsomorphisms where
+  of_iso e hK := by
+    rw [kFlat_iff] at hK ⊢
+    exact isKFlat_of_iso e
 
 /-- K-flatness is invariant under homotopy equivalence, so it is a property of objects of the
 homotopy category. -/

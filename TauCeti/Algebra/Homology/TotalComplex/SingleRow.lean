@@ -13,8 +13,8 @@ import TauCeti.Algebra.Homology.TotalComplex.AcyclicAssembly
 # A cochain complex in row zero
 
 The double complex `CochainComplex.singleRow` has the given complex in row zero and
-zero elsewhere. In a preadditive category with a zero object, its total complex,
-when it exists, is naturally isomorphic to the original complex via
+zero elsewhere. In a preadditive category with a zero object, its total complex
+exists and is naturally isomorphic to the original complex via
 `CochainComplex.singleRowTotalIso`.
 -/
 
@@ -42,7 +42,20 @@ lemma isZero_singleRow_flip_X [HasZeroMorphisms C] [HasZeroObject C] (K : Cochai
   exact isZero_single_obj_X _ _ _ _ hp
 
 variable [Preadditive C] [HasZeroObject C] (K : CochainComplex C ℤ)
-  [HasTotal K.singleRow (.up ℤ)]
+
+/-- Each antidiagonal of a single row has at most one nonzero summand, so its total exists. -/
+instance hasTotal_singleRow : HasTotal K.singleRow (.up ℤ) := by
+  intro n
+  let i : ComplexShape.π (.up ℤ) (.up ℤ) (.up ℤ) ⁻¹' {n} := ⟨(n, 0), by simp⟩
+  refine ⟨⟨Cofan.mk _ (Pi.single i (𝟙 _)),
+    Cofan.IsColimit.mk _ (fun s ↦ s.inj i) (fun s j ↦ ?_) (fun s m hm ↦ ?_)⟩⟩
+  · rcases j with ⟨⟨p, q⟩, hpq⟩
+    by_cases hq : q = 0
+    · subst q
+      obtain rfl : p = n := by simpa using hpq
+      simp [i]
+    · exact (isZero_single_obj_X (.up ℤ) 0 (K.X p) q hq).eq_of_src _ _
+  · simpa using hm i
 
 /-- The total of a complex placed in row zero is canonically isomorphic to that complex. -/
 noncomputable def singleRowTotalIso : K.singleRow.total (.up ℤ) ≅ K :=
@@ -73,7 +86,7 @@ lemma ιTotal_singleRowTotalIso_hom_f (n : ℤ) :
   rw [← cancel_epi (singleObjXSelf (.up ℤ) 0 (K.X n)).inv, ← Category.assoc,
     ← singleRowTotalIso_inv_f, inv_hom_id_f, Iso.inv_hom_id]
 
-variable {K} {L : CochainComplex C ℤ} [HasTotal L.singleRow (.up ℤ)]
+variable {K} {L : CochainComplex C ℤ}
 
 /-- The inclusion of row zero into the total is natural in the cochain complex. -/
 @[reassoc]
