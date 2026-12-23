@@ -9,10 +9,10 @@ public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.NumberTheory.WeilNumber.Norm
 public import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+import Mathlib.Data.Nat.Factorization.PrimePow
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.RamificationInertia.Bijective
 import TauCeti.RingTheory.RamificationInertia.Ramification
 
 /-!
@@ -49,8 +49,8 @@ two real places, and `1 + 2 / 2 = 2` is the number of infinite places.
   their invariants.
 * `TauCeti.tateInvariant_of_not_prime`: the invariant is `0` at an ideal that is not a nonzero
   prime.
-* `TauCeti.tateInvariant_map_ringEquiv`: for an automorphism `σ` of `S`, the invariant of `σ π` at
-  `σ v` is the invariant of `π` at `v`.
+* `TauCeti.tateInvariant_map_ringEquiv`: for an isomorphism `σ` of Dedekind domains, the invariant
+  of `σ π` at `σ v` is the invariant of `π` at `v`.
 * `TauCeti.tateInvariant_eq_mul_div`: if `p ≠ 0` in `S`, then for an ideal `v` over `p` the
   invariant is `e(v) f(v) ord_v(π) / ord_v(p ^ a)`.
 * `TauCeti.tateInvariant_pow`: in the same ring `S` and at the same ideal `v`, replacing `π` and `a`
@@ -84,8 +84,8 @@ variable {S : Type*} [CommRing S] [IsDedekindDomain S] {p a : ℕ} {π : S} {v :
 open scoped Classical in
 /-- Tate's local invariant `f(v) ord_v(π) / a` of `π` at the prime ideal `v`, for a finite field
 with `p ^ a` elements. Here `f(v)` is the residue degree of `v` over `ℤ` and `ord_v(π)` is the
-multiplicity of `v` in the factorization of the ideal `(π)`. The value is `0` if `π = 0`, if
-`a = 0` or if `v` is not a nonzero prime ideal. -/
+number of times that `v` occurs in the prime factorization of the ideal `(π)`. The value is `0` if
+`π = 0`, if `a = 0` or if `v` is not a nonzero prime ideal. -/
 noncomputable def tateInvariant (a : ℕ) (π : S) (v : Ideal S) : ℚ :=
   v.inertiaDeg ℤ * (normalizedFactors (span {π})).count v / a
 
@@ -166,18 +166,20 @@ theorem tateInvariant_eq_zero_of_dvd_pow {n : ℕ} (hπ : π ∣ (p : S) ^ n) (h
       (v.mem_of_dvd hπ hπv)
   simp [tateInvariant_def, hcount]
 
-open scoped Pointwise in
-/-- For an automorphism `σ` of `S`, Tate's invariant of `σ π` at `σ v` is that of `π` at `v`. -/
-theorem tateInvariant_map_ringEquiv (σ : S ≃+* S) (a : ℕ) (π : S) (v : Ideal S) :
+/-- For an isomorphism `σ` of Dedekind domains, Tate's invariant of `σ π` at `σ v` is that of `π`
+at `v`. -/
+@[simp]
+theorem tateInvariant_map_ringEquiv {T : Type*} [CommRing T] [IsDedekindDomain T] (σ : S ≃+* T)
+    (a : ℕ) (π : S) (v : Ideal S) :
     tateInvariant a (σ π) (v.map σ) = tateInvariant a π v := by
   classical
-  have hcount : (normalizedFactors (span {σ π})).count (v.map (σ : S →+* S)) =
+  have hcount : (normalizedFactors (span {σ π})).count (v.map (σ : S →+* T)) =
       (normalizedFactors (span {π})).count v := by
     rw [← count_normalizedFactors_map_of_ringEquiv σ v, map_span, Set.image_singleton,
       RingHom.coe_coe]
-  have hdeg : (v.map (σ : S →+* S)).inertiaDeg ℤ = v.inertiaDeg ℤ := by
-    have := inertiaDeg_smul ℤ v (σ : RingAut S)
-    rwa [Ideal.pointwise_smul_def] at this
+  have hσ : (σ.toIntAlgEquiv : S →+* T) = σ := RingHom.ext fun x ↦ by simp
+  have hdeg : (v.map (σ : S →+* T)).inertiaDeg ℤ = v.inertiaDeg ℤ := by
+    rw [← hσ, inertiaDeg_map_algEquiv]
   rw [tateInvariant_def, tateInvariant_def, hcount, hdeg]
 
 section LiesOver
@@ -191,14 +193,15 @@ theorem tateInvariant_eq_mul_div [DecidableEq (Ideal S)] (hp : (p : S) ≠ 0) (a
     tateInvariant a π v =
       (v.ramificationIdx ℤ * v.inertiaDeg ℤ : ℕ) * (normalizedFactors (span {π})).count v /
         (normalizedFactors (span {(p : S) ^ a})).count v := by
-  -- If `v` does not divide `(π)`, for example if `v` is not prime, both sides are `0`.
+  -- If `v` does not occur in the prime factorization of `(π)`, for example if `v` is not prime,
+  -- both sides are `0`.
   by_cases hv : (normalizedFactors (span {π})).count v = 0
   · simp [tateInvariant_def, hv]
   have hprime : v.IsPrime :=
     isPrime_of_prime (prime_of_normalized_factor v (Multiset.count_ne_zero.1 hv))
   have he : v.ramificationIdx ℤ ≠ 0 :=
     (ramificationIdx_pos_of_isDedekindDomain (p := span {(p : ℤ)}) v
-      (by simpa [map_span] using hp)).ne'
+      (by simpa [map_span_natCast] using hp)).ne'
   rw [tateInvariant_def, ← span_singleton_pow, normalizedFactors_pow, Multiset.count_nsmul,
     ← ramificationIdx_int_eq_count hp]
   push_cast
@@ -281,8 +284,8 @@ theorem IsWeilNumber.sum_tateInvariant {n : ℕ} (hp : p.Prime)
   have h : IsWeilNumber ((p ^ a : ℕ) : ℝ) n (π : K) := by exact_mod_cast hπ
   have hsq := h.absNorm_span_singleton_sq
   rw [← pow_mul] at hsq
-  obtain ⟨c, -, hc⟩ := (Nat.dvd_prime_pow hp).1
-    ((dvd_pow_self _ two_ne_zero).trans hsq.dvd)
+  obtain ⟨c, hc⟩ :=
+    Nat.exists_base_eq_prime_pow_of_prime_pow_eq_base_pow hp two_ne_zero hsq.symm
   rw [hc, ← pow_mul] at hsq
   have hexp : c * 2 = a * (n * Module.finrank ℚ K) := Nat.pow_right_injective hp.two_le hsq
   have ha : a ≠ 0 := by

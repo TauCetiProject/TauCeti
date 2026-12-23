@@ -198,16 +198,18 @@ open _root_.IsDedekindDomain UniqueFactorizationMonoid in
 /-- The number of times `Ideal.map e p` occurs among the normalized factors of `Ideal.map e I`,
 for a ring isomorphism `e`, is the number of times `p` occurs among those of `I`. Both sides are
 `0` when `p` is not prime or `I = ⊥`. -/
+@[simp]
 theorem count_normalizedFactors_map_of_ringEquiv [DecidableEq (Ideal R)] [DecidableEq (Ideal R')]
     (e : R ≃+* R') (p I : Ideal R) :
     (normalizedFactors (I.map (e : R →+* R'))).count (p.map (e : R →+* R')) =
       (normalizedFactors I).count p := by
   -- `e` induces a multiplicative equivalence of the ideals.
-  let f : Ideal R ≃* Ideal R' :=
-    { e.idealComapOrderIso.symm.toEquiv with
-      map_mul' := fun I J ↦ by exact Ideal.map_mul (e : R →+* R') I J }
-  have hf (J : Ideal R) : J.map (e : R →+* R') = f J := rfl
-  rw [hf, hf, normalizedFactors_map_mulEquiv fun J ↦ by rw [normalize_eq, normalize_eq],
+  have hmap (J : Ideal R) : e.idealComapOrderIso.symm.toEquiv J = J.map (e : R →+* R') := by
+    rw [OrderIso.coe_toEquiv, RingEquiv.idealComapOrderIso_symm_apply]
+  obtain ⟨f, hf⟩ : ∃ f : Ideal R ≃* Ideal R', ∀ J, f J = J.map (e : R →+* R') :=
+    ⟨.mk' e.idealComapOrderIso.symm.toEquiv fun I J ↦ by
+      rw [hmap, hmap, hmap, Ideal.map_mul], hmap⟩
+  rw [← hf I, ← hf p, normalizedFactors_map_mulEquiv fun J ↦ by rw [normalize_eq, normalize_eq],
     Multiset.count_map_eq_count' f _ f.injective]
 
 end RingEquivDedekind
