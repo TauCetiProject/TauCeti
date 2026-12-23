@@ -218,9 +218,9 @@ theorem nonvanishingLocus_eq_of_thetaEval_eq (h : HasThetaCoordinates M s φ D �
   -- `u = u' + (u - u')` lies in that of `u'`
   have key {u u' : Γ(M, ⊤)} (huu' : h.thetaEval u = h.thetaEval u') :
       M.nonvanishingLocus u ≤ M.nonvanishingLocus u' := by
-    have h0 := h.nonvanishingLocus_eq_bot_of_thetaEval_eq_zero hφ
-      ((map_sub h.thetaEvalHom u u').trans (sub_eq_zero.2 huu'))
-    simpa [h0] using M.nonvanishingLocus_add_le u' (u - u')
+    have hsub : h.thetaEval (u - u') = 0 := by simpa [huu'] using map_sub h.thetaEvalHom u u'
+    simpa [h.nonvanishingLocus_eq_bot_of_thetaEval_eq_zero hφ hsub] using
+      M.nonvanishingLocus_add_le u' (u - u')
   exact (key htt').antisymm (key htt'.symm)
 
 /-- **The theta evaluation is injective.** On a reduced scheme `X`, let `φ` be a family of complex
