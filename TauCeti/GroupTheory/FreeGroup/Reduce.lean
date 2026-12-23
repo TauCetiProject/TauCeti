@@ -20,9 +20,9 @@ import Mathlib.GroupTheory.FreeGroup.CyclicallyReduced
 # Reduced words in free groups
 
 Elementary facts about reduced words complementing `Mathlib.GroupTheory.FreeGroup.Reduce`:
-the formal inverse and the reduced word of a one-letter word, injectivity of letters
-(`FreeGroup.mk_singleton_injective`), uniqueness of reduced representatives, reducedness of
-formal inverses and of words of constant sign, powers of a letter, emptiness of formal inverses
+the formal inverse, the reduced word and the word length of a one-letter word, injectivity of
+letters (`FreeGroup.mk_singleton_injective`), uniqueness of reduced representatives, reducedness
+of formal inverses and of words of constant sign, powers of a letter, emptiness of formal inverses
 (`FreeGroup.invRev_eq_nil_iff`), compatibility of formal inversion with subwords, concatenation
 of lists of words (`FreeGroup.invRev_flatten`) and of powers of a word
 (`FreeGroup.invRev_flatten_replicate`; so a word is a power `uⁿ`, `n ≥ 2`, exactly when its
@@ -114,6 +114,11 @@ theorem inv_mk_singleton (w : α × Bool) : (mk [w])⁻¹ = mk [(w.1, !w.2)] := 
 @[simp]
 theorem toWord_mk_singleton [DecidableEq α] (x : α × Bool) : (mk [x]).toWord = [x] := by
   rw [toWord_mk, IsReduced.singleton.reduce_eq]
+
+/-- The letter `mk [x]` has word length one. -/
+@[simp]
+theorem norm_mk_singleton [DecidableEq α] (x : α × Bool) : norm (mk [x]) = 1 := by
+  simp [norm]
 
 /-- Distinct letters are distinct elements of the free group. -/
 theorem mk_singleton_injective : Function.Injective fun x : α × Bool ↦ mk [x] := fun x y h ↦ by

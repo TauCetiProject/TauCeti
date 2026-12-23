@@ -76,7 +76,7 @@ theorem sphere_one : sphere 1 = univ.map ⟨fun x : α × Bool ↦ mk [x], mk_si
     obtain ⟨x, hx⟩ := List.length_eq_one_iff.1 hg
     exact ⟨x, by rw [← hx, mk_toWord]⟩
   · rintro ⟨x, rfl⟩
-    simp [norm]
+    exact norm_mk_singleton x
 
 /-- The sphere of radius one has `2 |α|` elements. -/
 theorem card_sphere_one : #(sphere 1 : Finset (FreeGroup α)) = 2 * Fintype.card α := by
