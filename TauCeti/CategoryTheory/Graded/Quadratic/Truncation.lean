@@ -53,16 +53,6 @@ theorem truncate_mk (z : Square R (reverseDual R V) (e j) (e i)) :
 theorem truncate_surjective : Function.Surjective (truncate e i j L) :=
   (orthogonal L).mapQ_surjective _ _ _ (proj_surjective e (reverseDual R V) R j i)
 
-theorem truncate_path (x : κ) (a : Dual R (V (e i) (e x))) (b : Dual R (V (e x) (e j))) :
-    truncate e i j L (Submodule.Quotient.mk (path (V := reverseDual R V) R (e x) a b)) =
-      Submodule.Quotient.mk (path (V := reverseDual R (restrictArrows e V)) R x a b) := by
-  rw [truncate_mk, proj_path]
-
-theorem truncate_path_of_notMem {x : ι} (hx : x ∉ Set.range e)
-    (a : Dual R (V (e i) x)) (b : Dual R (V x (e j))) :
-    truncate e i j L (Submodule.Quotient.mk (path (V := reverseDual R V) R x a b)) = 0 := by
-  rw [truncate_mk, proj_path_of_notMem e _ _ _ _ hx, Submodule.Quotient.mk_zero]
-
 section Iterated
 
 variable {σ : Type*} (f : σ ↪ κ) (u v : σ)
@@ -77,6 +67,8 @@ theorem truncate_trans
       truncate f u v (N.comap (incl e V R (f u) (f v))) (truncate e (f u) (f v) N t) := by
   obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ t
   rw [truncate_mk, truncate_mk]
+  -- Both this rewrite and the final use of `proj_trans` identify the endpoints
+  -- (f.trans e) u and e (f u), and similarly for v, by unfolding the embedding.
   erw [truncate_mk (f.trans e) u v N z]
   rw [Submodule.quotEquivOfEq_mk]
   exact congrArg Submodule.Quotient.mk

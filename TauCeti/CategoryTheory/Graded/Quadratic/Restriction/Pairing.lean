@@ -51,11 +51,8 @@ theorem pairing_incl_path_of_notMem
     (z : Square R (reverseDual R (restrictArrows e V)) j i)
     {x : ι} (hx : x ∉ Set.range e) (a : V x (e j)) (b : V (e i) x) :
     pairing R V (e i) (e j) (incl e (reverseDual R V) R j i z) (path R x a b) = 0 := by
-  induction z using path_induction_on with
-  | zero => simp
-  | pair u f g =>
-    rw [incl_path, pairing_path_path_of_ne R (show e u ≠ x from fun h => hx ⟨u, h⟩)]
-  | add _ _ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂, add_zero]
+  rw [pairing_path, incl_apply_of_notMem e _ _ _ _ _ hx, map_zero, map_zero,
+    LinearMap.zero_apply]
 
 private theorem exists_block {x : ι} [Module.Finite R (V x (e j))]
     [Projective R (V x (e j))] (φ : Dual R (Square R V (e i) (e j))) :

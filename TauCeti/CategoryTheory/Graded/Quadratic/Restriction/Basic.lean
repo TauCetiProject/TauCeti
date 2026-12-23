@@ -85,6 +85,22 @@ theorem proj_incl (t : Square R (restrictArrows e V) i j) :
     proj e V R i j (incl e V R i j t) = t :=
   DFunLike.congr_fun (proj_comp_incl e V R i j) t
 
+@[simp]
+theorem incl_apply (t : Square R (restrictArrows e V) i j) (x : κ) :
+    incl e V R i j t (e x) = t x := by
+  rw [← proj_apply e V R i j, proj_incl]
+
+@[simp]
+theorem incl_apply_of_notMem (t : Square R (restrictArrows e V) i j)
+    {x : ι} (hx : x ∉ Set.range e) : incl e V R i j t x = 0 := by
+  classical
+  induction t using path_induction_on with
+  | zero => rw [map_zero]; rfl
+  | pair y a b =>
+    rw [incl_path, path_eq_lof, lof_eq_of, of_eq_of_ne _ _ _ (show x ≠ e y from
+      fun h => hx ⟨y, h.symm⟩)]
+  | add _ _ h₁ h₂ => rw [map_add, DFinsupp.add_apply, h₁, h₂, add_zero]
+
 theorem incl_injective : Function.Injective (incl e V R i j) :=
   Function.LeftInverse.injective (proj_incl e V R i j)
 
@@ -148,6 +164,8 @@ theorem proj_trans :
     proj (f.trans e) V R u v =
       proj f (restrictArrows e V) R u v ∘ₗ proj e V R (f u) (f v) := by
   ext t x
+  -- Unfold `Embedding.trans` and `restrictArrows` to match both the component
+  -- index (f.trans e) x = e (f x) and the types of the squares.
   erw [LinearMap.comp_apply, proj_apply, proj_apply, proj_apply]
 
 /-- Taking the inverse image of the relations in two stages gives the same
