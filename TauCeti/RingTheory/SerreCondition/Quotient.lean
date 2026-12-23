@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.SerreCondition.Basic
+import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.RegularLocalRing.OfQuotient
 import TauCeti.RingTheory.SerreCondition.Normal
 
@@ -30,8 +31,6 @@ discrete valuation ring with uniformizer `b` is seen to be normal from its two f
 
 ## Main results
 
-* `TauCeti.height_eq_height_quotient_span_singleton_add_one`: a prime of `R` under a prime `Q` of
-  `R ⧸ (b)` has height `ht Q + 1`.
 * `Module.satisfiesSerreS_quotient_span_singleton_iff`: `(S_n)` for `R ⧸ (b)` is `(S_{n+1})` for `R`
   at the primes containing `b`.
 * `Module.SatisfiesSerreS.quotient_span_singleton`: if `R` satisfies `(S_{n+1})`, then `R ⧸ (b)`
@@ -80,10 +79,9 @@ private lemma mem_of_liesOver_quotient (b : R) (p : Ideal R) (Q : Ideal (R ⧸ s
 /-- A prime of `R` containing `b` lies under a prime of `R ⧸ (b)`. -/
 private lemma exists_liesOver_quotient {b : R} {p : Ideal R} [p.IsPrime] (hbp : b ∈ p) :
     ∃ Q : Ideal (R ⧸ span {b}), Q.IsPrime ∧ Q.LiesOver p := by
-  have hle : RingHom.ker (Ideal.Quotient.mk (span {b})) ≤ p := by simpa using hbp
-  refine ⟨_, map_isPrime_of_surjective Ideal.Quotient.mk_surjective hle, ⟨?_⟩⟩
-  rw [under_def, Ideal.Quotient.algebraMap_eq,
-    comap_map_of_surjective' _ Ideal.Quotient.mk_surjective, sup_eq_left.mpr hle]
+  have hle : span {b} ≤ p := (span_singleton_le_iff_mem p).mpr hbp
+  exact ⟨_, isPrime_map_quotientMk_of_isPrime hle,
+    ⟨by rw [under_def, Ideal.Quotient.algebraMap_eq, comap_map_mk hle]⟩⟩
 
 variable [IsNoetherianRing R] {n : ℕ} {b : R}
 
@@ -105,16 +103,6 @@ private lemma depth_localization_of_liesOver (hb : b ∈ R⁰) (p : Ideal R) [p.
     depth_quotient_span_singleton_add_one_eq_depth
       (isRegular_iff_mem_nonZeroDivisors.mpr hreg).isSMulRegular
       ((IsLocalization.AtPrime.to_map_mem_maximal_iff _ p b).mpr (mem_of_liesOver_quotient b p Q))]
-
-/-- For a nonzerodivisor `b` of a Noetherian ring `R`, a prime of `R` lying under a prime `Q` of
-`R ⧸ (b)` has height `ht Q + 1`. -/
-theorem TauCeti.height_eq_height_quotient_span_singleton_add_one (hb : b ∈ R⁰) (p : Ideal R)
-    [p.IsPrime] (Q : Ideal (R ⧸ span {b})) [Q.IsPrime] [Q.LiesOver p] :
-    p.height = Q.height + 1 := by
-  have h := ringKrullDim_localization_of_liesOver hb p Q
-  rw [IsLocalization.AtPrime.ringKrullDim_eq_height Q (Localization.AtPrime Q),
-    IsLocalization.AtPrime.ringKrullDim_eq_height p (Localization.AtPrime p)] at h
-  exact_mod_cast h
 
 namespace Module
 
@@ -173,10 +161,12 @@ theorem Ring.SatisfiesSerreR.of_quotient_span_singleton (h : Ring.SatisfiesSerre
   Ring.satisfiesSerreR_iff.mpr fun p _ hp ↦ by
     by_cases hbp : b ∈ p
     · obtain ⟨Q, _, hQ⟩ := exists_liesOver_quotient hbp
-      rw [TauCeti.height_eq_height_quotient_span_singleton_add_one hb p Q, Nat.cast_add,
-        Nat.cast_one, ENat.add_le_add_iff_right ENat.one_ne_top] at hp
+      obtain rfl : p = Q.comap (Ideal.Quotient.mk (span {b})) := by
+        rw [hQ.over, under_def, Ideal.Quotient.algebraMap_eq]
+      rw [← height_map_quotientMk_span_singleton_add_one hb _ hbp,
+        map_comap_of_surjective _ Ideal.Quotient.mk_surjective, Nat.cast_add, Nat.cast_one,
+        ENat.add_le_add_iff_right ENat.one_ne_top] at hp
       have := Ring.satisfiesSerreR_iff.mp h Q hp
-      obtain rfl : p = Q.comap (Ideal.Quotient.mk (span {b})) := hQ.over
       exact TauCeti.IsRegularLocalRing.localization_of_quotient_nonZeroDivisor hb Q
     · exact h' p hbp hp
 

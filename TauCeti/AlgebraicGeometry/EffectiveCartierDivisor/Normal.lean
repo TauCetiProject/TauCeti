@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
+import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.MinimalPrimes
@@ -83,10 +84,7 @@ theorem IdealSheafData.IsEffectiveCartier.isNormalScheme_of_isReduced_subscheme
   -- A prime `p` not containing `a` is a point of `U` outside the divisor.
   let q : Spec Γ(X, U) := ⟨p, ‹_›⟩
   have hq : U.property.fromSpec q ∉ I.support := fun hmem ↦ by
-    have hz : q ∈ U.property.fromSpec ⁻¹' X.zeroLocus (I.ideal U : Set Γ(X, U)) :=
-      (IdealSheafData.mem_support_iff_of_mem
-        (U.property.range_fromSpec.le (Set.mem_range_self q))).mp hmem
-    rw [U.property.fromSpec_preimage_zeroLocus] at hz
+    have hz := (I.fromSpec_preimage_support U.property).le hmem
     exact hap (hz (hUa ▸ Ideal.mem_span_singleton_self a))
   have := U.property.isOpenImmersion_fromSpec
   obtain ⟨_, _⟩ := (U.property.fromSpec.isDomain_and_isIntegrallyClosed_stalk_iff_of_isOpenImmersion
