@@ -284,7 +284,7 @@ private theorem exists_norm_charFun_pow_le_exp_of_tendsto {α θ : ℝ}
   rw [Nat.cast_ofNat] at hb
   have hr1 : (1 : ℝ) < 2 ^ α⁻¹ :=
     hν.isStableLaw.one_lt_of_iidSumLaw_eq_map one_lt_two (by positivity) hb
-  have hα : 0 < α := by simpa using (Real.one_lt_rpow_iff_of_pos two_pos).1 hr1
+  have hα := hν.index_pos
   wlog hθ0 : 0 ≤ θ generalizing θ
   · -- For `θ < 0`, the case `θ = 0` is stronger, since `|t| ^ (θ α) ≤ 1`.
     obtain ⟨δ, hδ, c, hc, hbound⟩ := this one_pos le_rfl

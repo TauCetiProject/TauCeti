@@ -137,8 +137,8 @@ theorem tendsto_abs_atTop_of_tendsto_norm_charFun_pow [IsProbabilityMeasure μ]
   have ha0 : ∀ᶠ n in atTop, a n ≠ 0 :=
     ((h t₁).eventually_ne ht₁).mono fun n hn h0 ↦ hn (by simp [h0])
   by_contra hcon
-  have hdeg := μ.isDegenerate_of_eventually_norm_charFun_eq_one
-    (eventually_norm_charFun_eq_one h ha0 hcon)
+  have hdeg := isDegenerate_of_frequently_norm_charFun_eq_one μ
+    ((eventually_norm_charFun_eq_one h ha0 hcon).filter_mono nhdsWithin_le_nhds).frequently
   exact ht₁ (tendsto_nhds_unique (h t₁) (by simp [hdeg.norm_charFun_eq_one]))
 
 /-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` at `t = 0`, where `ν` is a probability law, then

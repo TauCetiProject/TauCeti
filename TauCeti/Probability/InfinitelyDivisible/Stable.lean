@@ -286,28 +286,16 @@ not enter. For nonnegative real exponents see
 `TauCeti.IsStableLawWithIndex.norm_charFun_rpow_mul`. -/
 private theorem IsStableLawWithIndex.norm_charFun_pow (h : IsStableLawWithIndex α μ) {n : ℕ}
     (hn : 0 < n) (t : ℝ) : ‖charFun μ t‖ ^ n = ‖charFun μ ((n : ℝ) ^ α⁻¹ * t)‖ := by
-  obtain ⟨b, hb⟩ := (isStableLawWithIndex_iff_charFun.1 h).2.2 n hn
-  rw [← norm_pow, hb, norm_mul, ← ofReal_mul, norm_exp_ofReal_mul_I, one_mul]
+  have := h.isProbabilityMeasure
+  obtain ⟨b, hb⟩ := h.exists_iidSumLaw_eq_map hn
+  exact norm_charFun_pow_of_iidSumLaw_eq_map hb t
 
 /-- The index of a stable law is positive. -/
 theorem IsStableLawWithIndex.index_pos (h : IsStableLawWithIndex α μ) : 0 < α := by
-  have := h.isProbabilityMeasure
-  by_contra! hα
-  refine h.not_isDegenerate (isDegenerate_of_forall_norm_charFun_eq_one μ fun t ↦ ?_)
-  -- `‖φ(n ^ (1 / α) t)‖ = ‖φ(t)‖ ^ n` stays away from `0`, as `n ^ (1 / α) t` stays in
-  -- `[-|t|, |t|]`.
-  obtain ⟨s, -, hs⟩ := (isCompact_Icc (a := -|t|) (b := |t|)).exists_isMinOn
-    ⟨0, by simp⟩ (continuous_charFun_of_opensMeasurableSpace (μ := μ)).norm.continuousOn
-  by_contra ht
-  have hlt : ‖charFun μ t‖ < 1 := (norm_charFun_le_one t).lt_of_ne ht
-  refine (norm_pos_iff.2 (h.isStableLaw.isInfinitelyDivisible.charFun_ne_zero s)).not_ge ?_
-  refine ge_of_tendsto (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _) hlt) ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  rw [h.norm_charFun_pow hn]
-  refine hs (abs_le.1 ?_)
-  rw [abs_mul, abs_of_nonneg (by positivity)]
-  exact mul_le_of_le_one_left (abs_nonneg t)
-    (Real.rpow_le_one_of_one_le_of_nonpos (Nat.one_le_cast.2 hn) (inv_nonpos.2 hα))
+  obtain ⟨b, hb⟩ := h.exists_iidSumLaw_eq_map two_pos
+  have hr := h.isStableLaw.one_lt_of_iidSumLaw_eq_map one_lt_two (by positivity) hb
+  rw [Nat.cast_ofNat] at hr
+  simpa using (Real.one_lt_rpow_iff_of_pos two_pos).1 hr
 
 /-- If `μ` is stable with index `α` and characteristic function `φ`, then
 `‖φ(r ^ (1 / α) t)‖ = ‖φ(t)‖ ^ r` for every real `r ≥ 0`. -/
@@ -350,9 +338,8 @@ theorem IsStableLawWithIndex.exists_norm_charFun_eq (h : IsStableLawWithIndex α
   have habs (t : ℝ) : ‖charFun μ t‖ = ‖charFun μ 1‖ ^ (|t| ^ α) := by
     rw [← h.norm_charFun_rpow_mul (by positivity), Real.rpow_rpow_inv (abs_nonneg t) hα.ne',
       mul_one, Measure.norm_charFun_abs]
-  have hlt : ‖charFun μ 1‖ < 1 := (norm_charFun_le_one 1).lt_of_ne fun h1 ↦
-    h.not_isDegenerate (isDegenerate_of_forall_norm_charFun_eq_one μ fun t ↦ by simp [habs t, h1])
-  refine ⟨-Real.log ‖charFun μ 1‖, neg_pos.2 (Real.log_neg hpos hlt), fun t ↦ ?_⟩
+  refine ⟨-Real.log ‖charFun μ 1‖,
+    neg_pos.2 (Real.log_neg hpos (h.isStableLaw.norm_charFun_lt_one one_ne_zero)), fun t ↦ ?_⟩
   rw [habs, Real.rpow_def_of_pos hpos, neg_mul, neg_neg]
 
 /-! ### Examples -/

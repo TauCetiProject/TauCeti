@@ -35,8 +35,6 @@ degenerate, then `a n → a₀ > 0`, `b n → b₀` and `ν₀ = affineMap μ₀
 
 * `TauCeti.isDegenerate_of_norm_charFun_eq_one`: a probability law on `ℝ` whose characteristic
   function has modulus one at two frequencies with irrational ratio is degenerate.
-* `MeasureTheory.Measure.isDegenerate_of_eventually_norm_charFun_eq_one`: a measure on `ℝ` whose
-  characteristic function has modulus one near `0` is degenerate.
 * `TauCeti.IsDegenerate.norm_charFun_eq_one`: the characteristic function of a degenerate measure
   has modulus one.
 * `TauCeti.isDegenerate_of_frequently_norm_charFun_eq_one`: a measure on `ℝ` whose characteristic
@@ -101,24 +99,12 @@ theorem isDegenerate_of_norm_charFun_eq_one (μ : Measure ℝ) [IsProbabilityMea
   have h1 : ∀ᵐ x ∂μ, x ∈ ({x₀} : Set ℝ) := hS.mono fun x hx ↦ hsub hx hx₀
   exact (prob_compl_eq_zero_iff (measurableSet_singleton x₀)).1 (mem_ae_iff.1 h1)
 
-/-- A measure on `ℝ` whose characteristic function has modulus one near `0` is degenerate. Its total
-mass is then `‖charFun μ 0‖ = 1`. -/
-theorem _root_.MeasureTheory.Measure.isDegenerate_of_eventually_norm_charFun_eq_one
-    (μ : Measure ℝ) (h : ∀ᶠ t in 𝓝 0, ‖charFun μ t‖ = 1) : IsDegenerate μ := by
-  have : IsProbabilityMeasure μ := μ.norm_charFun_zero_eq_one_iff.1 h.self_of_nhds
-  have hmul : Tendsto (fun t : ℝ ↦ √2 * t) (𝓝 0) (𝓝 0) := by
-    simpa using (continuous_const_mul √2).tendsto 0
-  -- Near `0` there are two such frequencies with ratio `√2`.
-  obtain ⟨t, ⟨h1, h2⟩, ht⟩ : ∃ t, (‖charFun μ t‖ = 1 ∧ ‖charFun μ (√2 * t)‖ = 1) ∧ t ≠ 0 :=
-    (((h.and (hmul.eventually h)).filter_mono nhdsWithin_le_nhds).and
-      (self_mem_nhdsWithin (a := (0 : ℝ)) (s := {0}ᶜ))).exists
-  exact isDegenerate_of_norm_charFun_eq_one μ h2 h1 (by simpa [ht] using irrational_sqrt_two)
-
 /-- A measure on `ℝ` whose characteristic function has modulus one everywhere is degenerate. Its
 total mass is then `‖charFun μ 0‖ = 1`. -/
 theorem isDegenerate_of_forall_norm_charFun_eq_one (μ : Measure ℝ)
-    (h : ∀ t, ‖charFun μ t‖ = 1) : IsDegenerate μ :=
-  μ.isDegenerate_of_eventually_norm_charFun_eq_one (.of_forall h)
+    (h : ∀ t, ‖charFun μ t‖ = 1) : IsDegenerate μ := by
+  have : IsProbabilityMeasure μ := μ.norm_charFun_zero_eq_one_iff.1 (h 0)
+  exact isDegenerate_of_norm_charFun_eq_one μ (h √2) (h 1) (by simpa using irrational_sqrt_two)
 
 /-- A measure on `ℝ` whose characteristic function has modulus one at nonzero frequencies
 arbitrarily close to `0` is degenerate. -/
@@ -128,8 +114,7 @@ theorem isDegenerate_of_frequently_norm_charFun_eq_one (μ : Measure ℝ)
     isClosed_eq continuous_charFun_of_opensMeasurableSpace.norm continuous_const
   have h0 : ‖charFun μ 0‖ = 1 :=
     hclosed.mem_of_frequently_of_tendsto h (tendsto_id.mono_left nhdsWithin_le_nhds)
-  rw [charFun_zero, Complex.norm_real, Real.norm_of_nonneg measureReal_nonneg] at h0
-  have : IsProbabilityMeasure μ := ⟨(ENNReal.toReal_eq_one_iff _).1 h0⟩
+  have : IsProbabilityMeasure μ := μ.norm_charFun_zero_eq_one_iff.1 h0
   -- The frequencies at which the modulus is one form a subgroup, which is dense and closed.
   let S : AddSubgroup ℝ := AddSubgroup.ofSub {t | ‖charFun μ t‖ = 1} ⟨0, by simp⟩
     fun s hs t ht ↦ by
