@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.ContractedProduct
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Restrict
-import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.MonoidalRestriction
+import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Monoidal.Restriction
 
 /-!
 # Restriction of products of torsor classes

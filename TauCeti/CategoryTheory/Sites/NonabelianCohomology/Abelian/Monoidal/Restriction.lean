@@ -21,7 +21,7 @@ commutativity and the unit isomorphisms of the contracted product, the latter th
 for the symmetric monoidal structures of the contracted product.
 
 The pullbacks of the stack of torsors are treated in
-`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.MonoidalOver`.
+`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Monoidal.Over`.
 
 ## Main declarations
 

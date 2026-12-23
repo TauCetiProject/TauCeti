@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.MonoidalRestriction
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Monoidal.Restriction
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
 
 import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
