@@ -9,7 +9,10 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MinimalParabolic
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.RelativePosition
 import TauCeti.Geometry.Lie.Subgroup.ProductNeighborhood
+import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # The Bruhat decomposition of a self-adjoint linear group
@@ -128,18 +131,17 @@ theorem mem_orthogonalNormalizer_of_commute (hH₀ : G.IsRegularElement 𝔞 H�
   have hwT := TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup hwK
   have hconj {v : GL m ℝ} (hv : v ∈ G) {Z : Matrix m m ℝ} (hZ : Z ∈ G.linearLieAlgebra) :
       (v : Matrix m m ℝ) * Z * ((v⁻¹ : GL m ℝ) : Matrix m m ℝ) ∈ G.linearLieAlgebra :=
-    mem_linearLieAlgebra_iff.2 fun t ↦ by
-      rw [← smul_mul_assoc, ← mul_smul_comm, TauCeti.expUnit_units_conj]
-      exact mul_mem (mul_mem hv (mem_linearLieAlgebra_iff.1 hZ t)) (inv_mem hv)
+    mem_linearLieSubalgebra_iff.1
+      (conj_mem_linearLieSubalgebra hv (mem_linearLieSubalgebra_iff.2 hZ))
   have hW : ((w⁻¹ : GL m ℝ) : Matrix m m ℝ) * H₀ * w ∈ 𝔞 := by
     refine (hH₀.mem_iff_commute h𝔞).2 ⟨?_, ?_, hw⟩
     · simpa only [inv_inv] using hconj (inv_mem hwG) (h𝔞.mem_linearLieAlgebra H₀ hH₀.mem)
-    · rw [IsSymm, hwT, transpose_mul, transpose_mul, transpose_transpose, h𝔞.isSymm H₀ hH₀.mem,
-        mul_assoc]
+    · simpa only [hwT, transpose_transpose] using
+        (h𝔞.isSymm H₀ hH₀.mem).mul_mul_transpose (w : Matrix m m ℝ)ᵀ
   refine mem_orthogonalNormalizer.2 ⟨hwG, hwK, fun H hH ↦ (hH₀.mem_iff_commute h𝔞).2 ⟨?_, ?_, ?_⟩⟩
   · rw [← hwT]
     exact hconj hwG (h𝔞.mem_linearLieAlgebra H hH)
-  · rw [IsSymm, transpose_mul, transpose_mul, transpose_transpose, h𝔞.isSymm H hH, mul_assoc]
+  · exact (h𝔞.isSymm H hH).mul_mul_transpose _
   · -- Conjugate by `w` the relation that `H` commutes with `w⁻¹ * H₀ * w`.
     have h := congrArg (fun A ↦ (w : Matrix m m ℝ) * A * ((w⁻¹ : GL m ℝ) : Matrix m m ℝ))
       (h𝔞.commute H hH _ hW).eq
@@ -159,13 +161,10 @@ private theorem eq_and_eq_of_mul_eq (hH₀ : H₀ ∈ 𝔞) {v v' p p' : GL m �
     (hv : v ∈ G.dynamicUnipotent (-H₀)) (hv' : v' ∈ G.dynamicUnipotent (-H₀))
     (hp : p ∈ G.minimalParabolic 𝔞 H₀) (hp' : p' ∈ G.minimalParabolic 𝔞 H₀)
     (h : v * p = v' * p') : v = v' ∧ p = p' := by
-  have h1 : v'⁻¹ * v = p' * p⁻¹ := by
-    rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, ← h, mul_inv_cancel_right]
-  have h2 : v'⁻¹ * v ∈ G.dynamicUnipotent (-H₀) ⊓ G.minimalParabolic 𝔞 H₀ :=
-    mem_inf.2 ⟨mul_mem (inv_mem hv') hv, h1 ▸ mul_mem hp' (inv_mem hp)⟩
-  rw [h𝔞.dynamicUnipotent_neg_inf_minimalParabolic hH₀, mem_bot, inv_mul_eq_one] at h2
-  obtain rfl := h2
-  exact ⟨rfl, mul_left_cancel h⟩
+  have h1 := mul_injective_of_disjoint
+    (_root_.disjoint_iff.2 (h𝔞.dynamicUnipotent_neg_inf_minimalParabolic hH₀))
+    (a₁ := (⟨v, hv⟩, ⟨p, hp⟩)) (a₂ := (⟨v', hv'⟩, ⟨p', hp'⟩)) h
+  simpa using h1
 
 /-- `M * exp 𝔞` normalizes the dynamic unipotent subgroup of each element of `𝔞`. -/
 private theorem conj_mem_dynamicUnipotent {X : Matrix m m ℝ} (hX : X ∈ 𝔞) {k : GL m ℝ}
@@ -330,9 +329,8 @@ theorem iUnion_doubleCoset_minimalParabolic (hG : IsClosed (G : Set (GL m ℝ)))
   simp only [Set.mem_iUnion, exists_prop, SetLike.mem_coe]
   refine ⟨?_, fun hg ↦ h𝔞.exists_mem_doubleCoset_minimalParabolic hG hstar hexp hH₀ hg⟩
   rintro ⟨k, hk, hg⟩
-  obtain ⟨p, hp, p', hp', rfl⟩ := DoubleCoset.mem_doubleCoset.1 hg
-  have hP := h𝔞.minimalParabolic_le hH₀.mem
-  exact mul_mem (mul_mem (hP hp) (mem_orthogonalNormalizer.1 hk).1) (hP hp')
+  exact Submonoid.mem_of_mem_doubleCoset (Δ := G.toSubmonoid) (h𝔞.minimalParabolic_le hH₀.mem)
+    (h𝔞.minimalParabolic_le hH₀.mem) (mem_orthogonalNormalizer.1 hk).1 hg
 
 /-- If `u * k * p = u' * k' * p'` with `k, k' ∈ N_K(𝔞)`, `u, u' ∈ N` and `p, p' ∈ P`, then
 `k⁻¹ * k' ∈ M`. Here `H₀` can be any element of `𝔞`, regular or not. -/
@@ -421,9 +419,10 @@ theorem existsUnique_dynamicUnipotent_mul_mul_minimalParabolic
     ∃! q : GL m ℝ × GL m ℝ, (q.1 ∈ G.dynamicUnipotent H₀ ∧
       k⁻¹ * q.1 * k ∈ G.dynamicUnipotent (-H₀)) ∧ q.2 ∈ G.minimalParabolic 𝔞 H₀ ∧
         q.1 * k * q.2 = g := by
+  have hgG : g ∈ G := Submonoid.mem_of_mem_doubleCoset (Δ := G.toSubmonoid)
+    (h𝔞.minimalParabolic_le hH₀.mem) (h𝔞.minimalParabolic_le hH₀.mem)
+    (mem_orthogonalNormalizer.1 hk).1 hg
   obtain ⟨u, hu, p, hp, rfl⟩ := (h𝔞.mem_doubleCoset_minimalParabolic_iff hH₀.mem hk).1 hg
-  have hgG : u * k * p ∈ G := mul_mem (mul_mem (dynamicUnipotent_le _ _ hu)
-    (mem_orthogonalNormalizer.1 hk).1) (h𝔞.minimalParabolic_le hH₀.mem hp)
   obtain ⟨k', hk', u', hu', p', hp', hv, he⟩ :=
     h𝔞.exists_dynamicUnipotent_mul_mul_eq hG hstar hexp hH₀ hgG
   -- `k' = k * a` with `a ∈ M`, so `u' * k' * p' = u' * k * (a * p')`.
@@ -468,10 +467,9 @@ theorem mem_dynamicParabolic_iff_exists_mem_doubleCoset (hG : IsClosed (G : Set 
     have hkQ : k ∈ G.dynamicParabolic H₀ :=
       (mul_mem_cancel_left (hPQ hp)).1 ((mul_mem_cancel_right (hPQ hp')).1 hg)
     -- `k` is its own inverse transpose, so it lies in the Levi subgroup.
-    have hθ : inverseTranspose k = k := by
-      ext1
-      rw [coe_inverseTranspose, TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup
-        (mem_orthogonalNormalizer.1 hk).2.1, transpose_transpose]
+    have hθ : inverseTranspose k = k :=
+      (TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq_self k).1
+        (mem_orthogonalNormalizer.1 hk).2.1
     have hkL : k ∈ (⊤ : Subgroup (GL m ℝ)).dynamicLevi H₀ := by
       rw [← dynamicParabolic_inf_map_inverseTranspose (fun _ _ ↦ mem_top _)
         (h𝔞.isSymm H₀ hH₀.mem)]
@@ -479,9 +477,9 @@ theorem mem_dynamicParabolic_iff_exists_mem_doubleCoset (hG : IsClosed (G : Set 
       exact mem_inf.2 ⟨h, mem_map.2 ⟨k, h, hθ⟩⟩
     exact (mem_dynamicLevi.1 hkL).2
   · rintro ⟨k, hk, hkH, hg⟩
-    obtain ⟨p, hp, p', hp', rfl⟩ := DoubleCoset.mem_doubleCoset.1 hg
-    exact mul_mem (mul_mem (hPQ hp) (dynamicLevi_le_dynamicParabolic G H₀
-      (mem_dynamicLevi.2 ⟨(mem_orthogonalNormalizer.1 hk).1, hkH⟩))) (hPQ hp')
+    exact Submonoid.mem_of_mem_doubleCoset (Δ := (G.dynamicParabolic H₀).toSubmonoid) hPQ hPQ
+      (dynamicLevi_le_dynamicParabolic G H₀
+        (mem_dynamicLevi.2 ⟨(mem_orthogonalNormalizer.1 hk).1, hkH⟩)) hg
 
 end IsMaximalAbelianSymmetric
 

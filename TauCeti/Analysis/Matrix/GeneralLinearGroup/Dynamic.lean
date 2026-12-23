@@ -618,19 +618,30 @@ private lemma continuous_diagonalPart (d : m → ℝ) : Continuous (diagonalPart
   · exact continuous_id.matrix_elem i j
   · exact continuous_const
 
+/-- If the conjugates of `B` under `diagonal d` tend to `1` along a filter on which `t → +∞`, then
+`B` has the entries of `1` at the positions `(a, b)` with `d a ≤ d b`. -/
+private lemma apply_eq_one_apply_of_tendsto_flow_diagonal {B : Matrix m m ℝ} {ι : Type*}
+    {l : Filter ι} [l.NeBot] {t : ι → ℝ} (ht : Tendsto t l atTop)
+    (h : Tendsto (fun i ↦ flow (diagonal d) B (t i)) l (𝓝 1)) {a b : m} (hab : d a ≤ d b) :
+    B a b = (1 : Matrix m m ℝ) a b := by
+  have h1 := Matrix.tendsto_iff_tendsto_apply.1 h a b
+  simp only [flow_diagonal_apply] at h1
+  rcases hab.lt_or_eq with hlt | heq
+  · -- The factor `e^{t (d b - d a)}` tends to `∞`, so `B a b = 0`.
+    have h0 : Tendsto (fun i ↦ Real.exp (-(t i * (d b - d a)))) l (𝓝 0) :=
+      Real.tendsto_exp_neg_atTop_nhds_zero.comp (ht.atTop_mul_const (sub_pos.2 hlt))
+    have h2 := h0.mul h1
+    simp only [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul,
+      zero_mul] at h2
+    rw [tendsto_nhds_unique tendsto_const_nhds h2,
+      Matrix.one_apply_ne fun e ↦ hlt.ne (congrArg d e)]
+  · simp only [heq, sub_self, mul_zero, Real.exp_zero, one_mul] at h1
+    exact tendsto_nhds_unique tendsto_const_nhds h1
+
 private lemma tendsto_flow_diagonal_one_iff (B : Matrix m m ℝ) :
     Tendsto (flow (diagonal d) B) atTop (𝓝 1) ↔
       ∀ i j, d i ≤ d j → B i j = (1 : Matrix m m ℝ) i j := by
-  constructor
-  · intro hB i j hij
-    have hij' := Matrix.tendsto_iff_tendsto_apply.1 hB i j
-    simp only [flow_diagonal_apply] at hij'
-    rcases hij.lt_or_eq with hlt | heq
-    · rw [Matrix.one_apply_ne fun e ↦ hlt.ne (congrArg d e)]
-      exact TauCeti.eq_zero_of_eventually_abs_exp_mul_le (sub_pos.2 hlt)
-        ((hij'.abs.eventually (gt_mem_nhds (lt_add_one _))).mono fun t ht ↦ ht.le)
-    · simp only [heq, sub_self, mul_zero, Real.exp_zero, one_mul] at hij'
-      exact tendsto_nhds_unique tendsto_const_nhds hij'
+  refine ⟨fun hB i j hij ↦ apply_eq_one_apply_of_tendsto_flow_diagonal tendsto_id hB hij, ?_⟩
   · intro h
     have h0 (i j : m) (hij : d i < d j) : B i j = 0 :=
       (h i j hij.le).trans (Matrix.one_apply_ne fun e ↦ hij.ne (congrArg d e))
@@ -777,26 +788,12 @@ theorem mem_dynamicUnipotent_of_tendsto (hX : X.IsSymm) {g : GL m ℝ} (hg : g �
     g ∈ G.dynamicUnipotent X := by
   obtain ⟨O, d, -, rfl⟩ := hX.exists_orthogonal_diagonal
   refine mem_dynamicUnipotent_units_conj_diagonal_iff.2 ⟨hg, fun a b hab ↦ ?_⟩
-  set B : Matrix m m ℝ := ((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * g * O
-  -- Read in the eigenbasis, the `(a, b)` entries of the conjugates are `e^{t (d b - d a)} B a b`.
-  have h1 : Tendsto (fun i ↦ Real.exp (t i * (d b - d a)) * B a b) l
-      (𝓝 ((1 : Matrix m m ℝ) a b)) := by
-    have h2 := (tendsto_const_nhds (x := ((O⁻¹ : GL m ℝ) : Matrix m m ℝ))).mul h |>.mul
-      (tendsto_const_nhds (x := (O : Matrix m m ℝ)))
-    rw [Matrix.mul_one, Units.inv_mul] at h2
-    refine (Matrix.tendsto_iff_tendsto_apply.1 h2 a b).congr fun i ↦ ?_
-    rw [← flow_diagonal_apply, flow_diagonal_eq rfl, flow]
-  rcases hab.lt_or_eq with hlt | heq
-  · -- The factor `e^{t (d b - d a)}` tends to `∞`, so `B a b = 0`.
-    have h0 : Tendsto (fun i ↦ Real.exp (-(t i * (d b - d a)))) l (𝓝 0) :=
-      Real.tendsto_exp_neg_atTop_nhds_zero.comp (ht.atTop_mul_const (sub_pos.2 hlt))
-    have h2 := h0.mul h1
-    simp only [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul,
-      zero_mul] at h2
-    rw [tendsto_nhds_unique tendsto_const_nhds h2,
-      Matrix.one_apply_ne fun e ↦ hlt.ne (congrArg d e)]
-  · simp only [heq, sub_self, mul_zero, Real.exp_zero, one_mul] at h1
-    exact tendsto_nhds_unique tendsto_const_nhds h1
+  -- Read in the eigenbasis, the conjugates still tend to `1`.
+  have h1 := (tendsto_const_nhds (x := ((O⁻¹ : GL m ℝ) : Matrix m m ℝ))).mul h |>.mul
+    (tendsto_const_nhds (x := (O : Matrix m m ℝ)))
+  rw [Matrix.mul_one, Units.inv_mul] at h1
+  refine apply_eq_one_apply_of_tendsto_flow_diagonal ht (h1.congr fun i ↦ ?_) hab
+  rw [flow_diagonal_eq rfl, flow]
 
 /-- For symmetric `X`, the dynamic parabolic subgroup of `X` meets the dynamic unipotent subgroup of
 `-X` trivially. For `GL₂(ℝ)` and `X = diag(1, 0)` these are the upper triangular and the lower

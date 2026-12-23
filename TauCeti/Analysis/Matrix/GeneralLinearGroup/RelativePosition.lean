@@ -8,13 +8,15 @@ module
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Dynamic
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Geometry.Lie.Exponential.Units.Basic
-import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Data.Fintype.Sort
 import TauCeti.Geometry.Lie.Exponential.OneParameter
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.Permutation
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Limits of a one-parameter group on the flag variety of a symmetric matrix
@@ -59,20 +61,6 @@ namespace Subgroup
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
-/-- A diagonal matrix moved across a permutation matrix. -/
-private theorem diagonal_mul_permutationGL {n : Type*} [Fintype n] [DecidableEq n] (f : n → ℝ)
-    (τ : Equiv.Perm n) :
-    diagonal f * (TauCeti.permutationGL (k := ℝ) τ : Matrix n n ℝ) =
-      TauCeti.permutationGL (k := ℝ) τ * diagonal (f ∘ τ) := by
-  ext i j
-  rw [diagonal_mul, mul_diagonal, TauCeti.permutationGL_coe, Equiv.Perm.permMatrix,
-    PEquiv.toMatrix_toPEquiv_apply, mul_comm]
-  by_cases h : τ⁻¹ i = j
-  · subst h
-    simp
-  · have h' : j ≠ τ.symm i := fun hj ↦ h hj.symm
-    simp [h']
-
 /-- **The Bruhat decomposition relative to a symmetric matrix.** For a symmetric real matrix `X`
 with dynamic parabolic subgroup `Q` in `GL m ℝ`, every `g` is `q * s * q'` with `q, q' ∈ Q` and
 `s⁻¹ * X * s` commuting with `X`. -/
@@ -82,15 +70,9 @@ theorem exists_mul_mul_eq_and_commute {X : Matrix m m ℝ} (hX : X.IsSymm) (g : 
         Commute (((s⁻¹ : GL m ℝ) : Matrix m m ℝ) * X * s) X := by
   obtain ⟨O, d, -, rfl⟩ := hX.exists_orthogonal_diagonal
   -- Order the eigenbasis by decreasing eigenvalue.
-  let e₀ := Fintype.equivFin m
-  let f : Fin (Fintype.card m) → ℝ := fun i ↦ -d (e₀.symm i)
-  let e : m ≃ Fin (Fintype.card m) := e₀.trans (Tuple.sort f).symm
-  have hd {i j : m} (h : d i < d j) : e j < e i := by
-    by_contra! hle
-    have h1 := Tuple.monotone_sort f hle
-    simp only [f, e, Function.comp_apply, Equiv.trans_apply, Equiv.apply_symm_apply,
-      Equiv.symm_apply_apply, neg_le_neg_iff] at h1
-    exact h1.not_gt h
+  obtain ⟨e, he⟩ := Fintype.exists_equiv_fin_antitone_comp_symm d
+  have hd {i j : m} (h : d i < d j) : e j < e i :=
+    he.reflect_lt (a := e i) (b := e j) (by simpa using h)
   let R := (e.reindexGL ℝ).symm
   obtain ⟨τ, hτ⟩ := TauCeti.exists_mem_doubleCoset_permutationGL (e.reindexGL ℝ (O⁻¹ * g * O))
   obtain ⟨b, hb, b', hb', hbb⟩ := DoubleCoset.mem_doubleCoset.1 hτ
@@ -111,7 +93,8 @@ theorem exists_mul_mul_eq_and_commute {X : Matrix m m ℝ} (hX : X.IsSymm) (g : 
     have hR : diagonal d * (R (TauCeti.permutationGL τ) : Matrix m m ℝ) =
         R (TauCeti.permutationGL τ) * diagonal (d ∘ e.symm ∘ τ ∘ e) := by
       have h := congrArg (fun A ↦ A.submatrix e e)
-        (diagonal_mul_permutationGL (d ∘ e.symm) τ)
+        (diagonal_mul_permMatrix τ⁻¹ (d ∘ e.symm))
+      rw [← TauCeti.permutationGL_coe] at h
       simp only [← submatrix_mul_equiv _ _ _ e, submatrix_diagonal_equiv] at h
       simpa [R, Function.comp_def] using h
     have hs : (((O * R (TauCeti.permutationGL τ) * O⁻¹)⁻¹ : GL m ℝ) : Matrix m m ℝ) *
@@ -197,10 +180,8 @@ theorem commute_inv_mul_mul_of_tendsto {X : Matrix m m ℝ} (hX : X.IsSymm) {ι 
   have hWe (r : ℝ) : TauCeti.expUnit (r • W) = w⁻¹ * TauCeti.expUnit (r • X) * w := by
     rw [← TauCeti.expUnit_units_conj', mul_smul_comm, smul_mul_assoc]
   have hWs : W.IsSymm := by
-    have h : (w : Matrix m m ℝ)ᵀ = ((w⁻¹ : GL m ℝ) : Matrix m m ℝ) :=
-      (TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup hw).symm
-    have h' : ((w⁻¹ : GL m ℝ) : Matrix m m ℝ)ᵀ = w := by rw [← h, transpose_transpose]
-    rw [IsSymm, transpose_mul, transpose_mul, h, h', hX, ← mul_assoc]
+    simpa only [W, TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup hw, transpose_transpose]
+      using hX.mul_mul_transpose (w : Matrix m m ℝ)ᵀ
   exact commute_of_forall_expUnit_mem_dynamicParabolic hX hWs fun r ↦ hWe r ▸ hWQ r
 
 end Subgroup
