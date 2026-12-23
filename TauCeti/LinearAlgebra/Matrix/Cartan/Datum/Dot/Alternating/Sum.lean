@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DotAction
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Action
 
 /-!
 # Functions alternating for the dot action
