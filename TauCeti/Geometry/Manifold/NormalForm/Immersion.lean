@@ -14,9 +14,9 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 /-!
 # Immersions from normal-form charts
 
-Let `f : M → N` be a map between manifolds. If `f` has normal-form charts at `x`
-(`TauCeti.NormalFormAt`) whose linear part `T` is injective, then on Banach spaces the singular
-part vanishes and the normal form is `u ↦ T u`. Up to the continuous linear equivalence
+Let `f : M → N` be a map between manifolds with boundaryless models on Banach spaces. If `f` has
+normal-form charts at `x` (`TauCeti.NormalFormAt`) whose linear part `T` is injective, then the
+singular part vanishes and the normal form is `u ↦ T u`. Up to the continuous linear equivalence
 `(u, q) ↦ T u + q` from `E × Coker` onto the model space of `N`, this is the inclusion
 `u ↦ (u, 0)`, so `f` is an immersion at `x` in the sense of Mathlib, and the complement is the
 cokernel of the normal form.
@@ -30,8 +30,9 @@ complement of its range. The version without a complement is
 
 ## Main results
 
-* `TauCeti.NormalFormAt.isImmersionAtOfComplement`: normal-form charts with injective linear part
-  exhibit the map as an immersion at `x`, with the cokernel of the normal form as complement.
+* `TauCeti.NormalFormAt.isImmersionAtOfComplement`: on Banach spaces and boundaryless models,
+  normal-form charts with injective linear part exhibit the map as an immersion at `x`, with the
+  cokernel of the normal form as complement.
 * `ContMDiffOn.isImmersionAtOfComplement_of_isTopCompl`: a map whose derivative at `x` has a left
   inverse is an immersion at `x` with any prescribed closed complement of the range of the
   derivative as complement.
@@ -65,8 +66,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 E' G} [I.Boundaryless] [J.Boundaryless]
   {n : WithTop ℕ∞} [IsManifold I n M] [IsManifold J n N] {f : M → N} {x : M}
 
-/-- On Banach spaces, a map with normal-form charts at `x` whose linear part is injective is an
-immersion at `x`, with the cokernel of the normal form as complement
+/-- On Banach spaces and boundaryless models, a map with normal-form charts at `x` whose linear part
+is injective is an immersion at `x`, with the cokernel of the normal form as complement
 [Diez–Rudolph, Proposition 3.3(2)]. -/
 theorem isImmersionAtOfComplement [CompleteSpace E] [CompleteSpace E']
     (h : NormalFormAt I J n f x) (hker : h.normalForm.linear.ker = ⊥) :

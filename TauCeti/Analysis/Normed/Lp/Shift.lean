@@ -54,6 +54,8 @@ Fredholmness and index formulas for the unilateral shifts and their powers live 
 * `lp.kerLeftShiftEquiv`, `lp.cokerRightShiftEquiv`, `lp.kerLeftShiftPowEquiv`,
   `lp.cokerRightShiftPowEquiv`: linear equivalences identifying `ker (leftShift ^ m)` and
   `coker (rightShift ^ m)` with `E` (for `m = 1`) and `Fin m → E`.
+* `lp.isTopCompl_range_single_range_rightShift`: the sequences supported at `0` form a topological
+  complement of the range of the right shift.
 * `lp.rightShift_comp_leftShift_comp_rightShift`, `lp.leftShift_comp_rightShift_comp_leftShift`,
   `lp.hasGeneralizedInverse_rightShift`: the left shift is a reflexive generalized inverse of the
   right shift.
@@ -427,6 +429,15 @@ theorem ker_leftShift :
   refine ⟨fun hf ↦ ⟨f 0, (eq_single_zero_of_leftShift_eq_zero 𝕜 E p hf).symm⟩, ?_⟩
   rintro ⟨x, rfl⟩
   exact leftShift_single_zero 𝕜 E p x
+
+/-- The image of the `0`-th coordinate inclusion is a topological complement of the range of the
+unilateral right shift. -/
+theorem isTopCompl_range_single_range_rightShift :
+    (LinearMap.range (singleContinuousLinearMap 𝕜 (fun _ : ℕ ↦ E) p 0).toLinearMap).IsTopCompl
+      (LinearMap.range (rightShift 𝕜 E p).toLinearMap) := by
+  rw [← ker_leftShift]
+  exact ((rightShift 𝕜 E p).isTopCompl_range_ker_of_leftInverse (leftShift 𝕜 E p)
+    (leftInverse_leftShift_rightShift 𝕜 E p)).symm
 
 /-- The kernel of `leftShift` is linearly isomorphic to the fiber `E` via evaluation at `0`. -/
 noncomputable def kerLeftShiftEquiv :
