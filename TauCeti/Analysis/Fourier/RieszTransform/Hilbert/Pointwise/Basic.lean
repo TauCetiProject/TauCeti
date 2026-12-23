@@ -275,19 +275,30 @@ theorem maximalHilbertTransform_neg (f : ℝ → E) (x : ℝ) :
 
 section Smul
 
-variable {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
+variable {𝕜 : Type*} [NormedDivisionRing 𝕜] [DistribMulAction 𝕜 E] [NormSMulClass 𝕜 E]
 
 @[simp]
 theorem hilbertTruncated_const_smul (c : 𝕜) (f : ℝ → E) (ε x : ℝ) :
     hilbertTruncated (c • f) ε x = c • hilbertTruncated f ε x := by
-  -- Scalar multiplication by `c` is continuous and additive, hence `ℝ`-linear.
-  have : SMulCommClass ℝ 𝕜 E :=
-    ⟨fun r a v ↦
-      (map_real_smul (DistribSMul.toAddMonoidHom E a) (continuous_const_smul a) r v).symm⟩
-  simp only [hilbertTruncated_def, Pi.smul_apply, smul_comm _ c, integral_smul]
+  rcases eq_or_ne c 0 with rfl | hc
+  · -- `0 • v = 0`, since `‖0 • v‖ = 0`.
+    have h0 (v : E) : (0 : 𝕜) • v = 0 := norm_eq_zero.1 (by rw [norm_smul, norm_zero, zero_mul])
+    simp only [hilbertTruncated_def, Pi.smul_apply, h0, smul_zero, integral_zero]
+  -- `c • ·` is additive and bounded with bounded inverse, hence an `ℝ`-linear homeomorphism.
+  have hcont (a : 𝕜) : Continuous (a • · : E → E) :=
+    AddMonoidHomClass.continuous_of_bound (DistribSMul.toAddMonoidHom E a) ‖a‖
+      fun v ↦ (norm_smul a v).le
+  let e := (DistribMulAction.toAddEquiv E (Units.mk0 c hc)).toRealLinearEquiv (hcont c)
+    (hcont c⁻¹)
+  have he (v : E) : c • v = e v := rfl
+  simp only [hilbertTruncated_def, Pi.smul_apply, he, ← map_smul, e.integral_comp_comm]
 
 theorem HasHilbertTransformAt.const_smul (h : HasHilbertTransformAt f L x) (c : 𝕜) :
     HasHilbertTransformAt (c • f) (c • L) x := by
+  -- `c • ·` is additive and bounded, hence continuous.
+  have : ContinuousConstSMul 𝕜 E := ⟨fun a ↦
+    AddMonoidHomClass.continuous_of_bound (DistribSMul.toAddMonoidHom E a) ‖a‖
+      fun v ↦ (norm_smul a v).le⟩
   simpa only [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_const_smul] using
     (hasHilbertTransformAt_iff_tendsto.1 h).const_smul c
 
@@ -297,7 +308,9 @@ theorem hilbertTransform_const_smul (c : 𝕜) (f : ℝ → E) (x : ℝ) :
   by_cases h : ∃ L, HasHilbertTransformAt f L x
   · exact ((hasHilbertTransformAt_hilbertTransform_iff.2 h).const_smul c).hilbertTransform_eq
   rcases eq_or_ne c 0 with rfl | hc
-  · rw [zero_smul, zero_smul, hilbertTransform_zero]
+  · -- `0 • v = 0`, since `‖0 • v‖ = 0`.
+    have h0 (v : E) : (0 : 𝕜) • v = 0 := norm_eq_zero.1 (by rw [norm_smul, norm_zero, zero_mul])
+    rw [show (0 : 𝕜) • f = 0 from funext fun y ↦ h0 (f y), h0, hilbertTransform_zero]
   · have h' : ¬∃ L, HasHilbertTransformAt (c • f) L x := fun ⟨L, hL⟩ ↦
       h ⟨c⁻¹ • L, by simpa only [smul_smul, inv_mul_cancel₀ hc, one_smul] using hL.const_smul c⁻¹⟩
     rw [hilbertTransform_eq_zero_of_not_exists h, hilbertTransform_eq_zero_of_not_exists h',
@@ -373,10 +386,7 @@ theorem integrableOn_inv_sub_smul_of_memLp {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' 
     (hf : MemLp f p) (x : ℝ) (hε : 0 < ε) :
     IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} := by
   have : p.HolderConjugate p.conjExponent := ENNReal.HolderConjugate.conjExponent hp
-  have hq : 1 < p.conjExponent := by
-    rw [ENNReal.conjExponent]
-    exact ENNReal.lt_add_right ENNReal.one_ne_top
-      (ENNReal.inv_ne_zero.2 (ENNReal.sub_ne_top hp'))
+  have hq : 1 < p.conjExponent := (ENNReal.HolderConjugate.lt_top_iff_one_lt p _).1 hp'.lt_top
   have hconv := ConvolutionExists.of_memLp_memLp (L := ContinuousLinearMap.lsmul ℝ ℝ)
     (memLp_indicator_inv_of_one_lt hε hq) hf x
   refine integrableOn_inv_sub_smul_iff.2 (hconv.integrable.congr (.of_forall fun t ↦ ?_))
