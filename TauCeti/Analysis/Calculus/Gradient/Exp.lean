@@ -8,16 +8,15 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.Analysis.Calculus.Gradient
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 
 /-!
 # Gradients of exponential compositions
 
-For a real function `φ` on a real Hilbert space `E` and a scalar `c : ℝ`, the chain rule
-`∇ (fun y ↦ exp (c * φ y)) x = (c * exp (c * φ x)) • ∇ φ x` holds without any differentiability
-hypothesis on `φ`. When `c = 0` the weight is the constant `1` and both sides vanish. When
-`c ≠ 0` and `φ` is not differentiable at `x`, both sides vanish as well, since then
-`φ = c⁻¹ * log (exp (c * φ))` shows that the weight is not differentiable at `x` either.
+For a real function `φ` on a real Hilbert space `E`, the chain rule
+`∇ (fun y ↦ exp (φ y)) x = exp (φ x) • ∇ φ x` holds without any differentiability hypothesis on
+`φ`: when `φ` is not differentiable at `x`, neither is `exp ∘ φ` (since `φ = log ∘ exp ∘ φ`), so
+both sides vanish. Combined with `TauCeti.gradient_const_mul`, this yields the scaled rule
+`∇ (fun y ↦ exp (c * φ y)) x = (c * exp (c * φ x)) • ∇ φ x` for any `c : ℝ`.
 
 This is the Euclidean analogue of `Manifold.mgradient_exp_const_mul` (without a differentiability
 hypothesis), and specializes to `TauCeti.gradient_exp_inner` (the case `φ = inner ℝ u`),
@@ -56,7 +55,7 @@ sides vanish. -/
 
 /-- Pointwise gradient chain rule for an exponential weight `y ↦ exp (c * φ y)`:
 `∇ (fun y ↦ exp (c * φ y)) x = (c * exp (c * φ x)) • ∇ φ x`, with no differentiability
-hypothesis on `φ`. Derived from `TauCeti.gradient_exp`.
+hypothesis on `φ`. Derived from `TauCeti.gradient_exp` and `TauCeti.gradient_const_mul`.
 
 This is the Euclidean analogue of `Manifold.mgradient_exp_const_mul` (without a differentiability
 hypothesis), and specializes to `TauCeti.gradient_exp_inner` (the case `φ = inner ℝ u`).
@@ -64,20 +63,7 @@ The `[CompleteSpace E]` assumption is required by the definition of `gradient` v
 representation. -/
 theorem gradient_exp_const_mul (φ : E → ℝ) (c : ℝ) (x : E) :
     ∇ (fun y ↦ Real.exp (c * φ y)) x = (c * Real.exp (c * φ x)) • ∇ φ x := by
-  by_cases hc : c = 0
-  · subst hc
-    simp only [zero_mul, Real.exp_zero, zero_smul]
-    exact gradient_const (c := (1 : ℝ)) (x := x)
-  have hlin : ∇ (fun y ↦ c * φ y) x = c • ∇ φ x := by
-    by_cases hφ : DifferentiableAt ℝ φ x
-    · simpa [Function.comp_def] using
-        (((hasDerivAt_id (φ x)).const_mul c).comp_hasGradientAt hφ.hasGradientAt).gradient
-    · have hng : ¬ DifferentiableAt ℝ (fun y ↦ c * φ y) x := fun hg ↦
-        hφ <| (hg.const_mul c⁻¹).congr_of_eventuallyEq
-          (.of_forall fun y ↦ by simp [inv_mul_cancel_left₀ hc])
-      rw [gradient_eq_zero_of_not_differentiableAt hng,
-        gradient_eq_zero_of_not_differentiableAt hφ, smul_zero]
-  rw [gradient_exp, hlin, smul_smul, mul_comm]
+  rw [gradient_exp, gradient_const_mul, RCLike.conj_to_real, smul_smul, mul_comm]
 
 /-- The gradient of the exponential barrier `y ↦ exp (α ⟪u, y⟫)` is `α exp (α ⟪u, x⟫) • u`. -/
 theorem gradient_exp_inner (α : ℝ) (u x : E) :

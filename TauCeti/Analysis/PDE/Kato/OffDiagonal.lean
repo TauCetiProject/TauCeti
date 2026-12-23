@@ -111,10 +111,12 @@ theorem sub_le_re_inner_smul_add_ofRealCLM {ι : Type*} [Fintype ι] {lam Lam ψ
 
 /-- Integrated Davies–Gaffney weighted energy estimate for `ψ(x) = exp (2 * (c / t) * φ(x))`
 with `c = daviesGaffneyRate lam Lam`: if `0 ≤ lam`, `lam * ‖gu x‖ ^ 2 ≤ (⟪w x, gu x⟫_ℂ).re`
-a.e., `‖w x‖ ≤ Lam * ‖gu x‖` a.e., `‖∇ φ x‖ ≤ 1` a.e., and the weighted `L²` norm of `u` and
-the weighted form integrand are integrable with respect to `μ`, then
+a.e., `‖w x‖ ≤ Lam * ‖gu x‖` a.e., `‖∇ φ x‖ ≤ 1` a.e., the weighted `L²` norm of `u` and
+the weighted form integrand are integrable with respect to `μ`, and the weighted gradient density
+`ψ ‖gu‖²` is a.e. strongly measurable with respect to `μ`, then
 `(3 / 4) * ∫ ψ ‖u‖² + (3 * lam / 4) * t² * ∫ ψ ‖gu‖² ≤ ∫ ψ ‖u‖² + t² * ∫ Re ⟪w, ψ • gu + u • ∇ψ⟫`.
-No integrability of the weighted gradient term `ψ ‖gu‖²` is assumed.
+Integrability of `(3 * lam / 4) * t² * (ψ ‖gu‖²)` (and hence of `ψ ‖gu‖²` whenever `0 < lam` and
+`t ≠ 0`) is deduced from `hgu_meas` and the pointwise domination rather than assumed.
 
 This is the energy step of Davies' exponential-conjugation argument for off-diagonal bounds of
 the resolvent of a uniformly elliptic operator `L = -div A ∇`. With `w = A ∇u` and `gu = ∇u`,
@@ -135,7 +137,9 @@ theorem daviesGaffney_weighted_energy_le {ι : Type*} [Fintype ι]
     (hform_int : MeasureTheory.Integrable (fun x ↦ (⟪w x,
       (Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x) : ℂ) • gu x +
       u x • EuclideanSpace.ofRealCLM
-        (∇ (fun y ↦ Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ y)) x)⟫_ℂ).re) μ) :
+        (∇ (fun y ↦ Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ y)) x)⟫_ℂ).re) μ)
+    (hgu_meas : MeasureTheory.AEStronglyMeasurable
+      (fun x ↦ Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x) * ‖gu x‖ ^ 2) μ) :
     (3 / 4) * ∫ x, Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x) * ‖u x‖ ^ 2 ∂μ +
       (3 * lam / 4) * t ^ 2 *
         ∫ x, Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x) * ‖gu x‖ ^ 2 ∂μ ≤
@@ -162,8 +166,10 @@ theorem daviesGaffney_weighted_energy_le {ι : Type*} [Fintype ι]
       rw [abs_div, abs_of_nonneg (daviesGaffneyRate_nonneg lam hLam), ← sq_abs t]
       exact two_mul_daviesGaffneyRate_div_le hlam
     linarith [mul_le_mul_of_nonneg_left hamgm hψ, mul_le_mul_of_nonneg_left hcoerc (sq_nonneg t)]
-  have hint := MeasureTheory.integral_mono_of_nonneg
-    (.of_forall fun x ↦ by positivity) ((hu_int.const_mul (1 / 4)).add (hform_int.const_mul _)) hpt
+  have hrhs_int := (hu_int.const_mul (1 / 4)).add (hform_int.const_mul (t ^ 2))
+  have hlhs_int := hrhs_int.mono' (hgu_meas.const_mul _)
+    (hpt.mono fun x hx ↦ (Real.norm_of_nonneg (by positivity)).le.trans hx)
+  have hint := MeasureTheory.integral_mono_ae hlhs_int hrhs_int hpt
   simp only [Pi.add_apply] at hint
   rw [MeasureTheory.integral_const_mul, MeasureTheory.integral_add (hu_int.const_mul _)
     (hform_int.const_mul _), MeasureTheory.integral_const_mul,
