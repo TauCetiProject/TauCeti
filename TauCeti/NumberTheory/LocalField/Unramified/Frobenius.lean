@@ -121,14 +121,6 @@ theorem coe_integerFrobenius_apply (x : 𝒪[Breve E]) :
     (integerFrobenius E x : Breve E) = frobenius E (x : Breve E) :=
   (frobenius E).coe_integerAlgEquivOfMemInteger_apply frobenius_mem_integer_iff x
 
-/-- The Frobenius of `Breve E` extends the Frobenius of its ring of integers. This is
-`coe_integerFrobenius_apply` with `algebraMap 𝒪[Breve E] (Breve E)` in place of the coercion. -/
-@[simp]
-theorem frobenius_algebraMap_integer (x : 𝒪[Breve E]) :
-    frobenius E (algebraMap 𝒪[Breve E] (Breve E) x) =
-      algebraMap 𝒪[Breve E] (Breve E) (integerFrobenius E x) := by
-  simp only [Algebra.algebraMap_ofSubsemiring_apply, coe_integerFrobenius_apply]
-
 /-- `(integerFrobenius E).symm` agrees with `(frobenius E).symm` upon coercion to `Breve E`. -/
 @[simp]
 theorem coe_integerFrobenius_symm_apply (x : 𝒪[Breve E]) :

@@ -73,7 +73,8 @@ theorem existsUnique_isNewtonVector_hasNewtonSlopes {π : 𝒪[E]} (hπ : Irredu
     ← Algebra.algebraMap_ofSubsemiring_apply]
   exact LinearMap.existsUnique_isNewtonVector_hasNewtonSlopes (O := 𝒪[Breve E])
     (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (σ := (frobenius E : Breve E →+* Breve E)) (by simp) hf hφ
+    (σ := (frobenius E : Breve E →+* Breve E))
+    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ
     hπ.algebraMap_integer_breve (by simp) hΦ hn
 
 /-- Each `σ`-conjugacy class has exactly one Newton vector, and each Newton vector occurs for
@@ -94,7 +95,8 @@ private theorem exists_equiv_forall_mk_eq_iff {π : 𝒪[E]} (hπ : Irreducible 
     ← Algebra.algebraMap_ofSubsemiring_apply]
   exact ⟨_, fun b ν ↦ IsDiscreteValuationRing.newtonVectorEquiv_mk_eq_iff (O := 𝒪[Breve E])
     (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (σ := (frobenius E : Breve E →+* Breve E)) (by simp) hf hφ
+    (σ := (frobenius E : Breve E →+* Breve E))
+    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ
     hπ.algebraMap_integer_breve (by simp)⟩
 
 /-- **Classification of the `σ`-conjugacy classes in `GL_n(Breve E)` by Newton vectors.** Let `π` be

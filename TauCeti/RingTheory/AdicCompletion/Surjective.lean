@@ -153,14 +153,12 @@ theorem surjective_of_forall_exists_sub_eq_smul {R S M N : Type*} [CommRing R] [
   have hb : algebraMap ℤ[X] S X = b := by simp [RingHom.algebraMap_toAlgebra]
   have hX (x : M) : f ((X : ℤ[X]) • x) = (X : ℤ[X]) • f x := by
     rw [← algebraMap_smul R X x, ← algebraMap_smul S X (f x), ha, hb, hf]
-  let F : M →ₗ[ℤ[X]] N :=
-    { f with
-      map_smul' q x := by
-        change f (q • x) = q • f x
-        induction q using Polynomial.induction_on generalizing x with
-        | C n => simp only [eq_intCast, Int.cast_smul_eq_zsmul, map_zsmul]
-        | add q r hq hr => simp only [add_smul, map_add, hq, hr]
-        | monomial n c h => rw [pow_succ, ← mul_assoc, mul_smul, h, hX, ← mul_smul] }
+  have hq (q : ℤ[X]) (x : M) : f (q • x) = q • f x := by
+    induction q using Polynomial.induction_on generalizing x with
+    | C n => simp only [eq_intCast, Int.cast_smul_eq_zsmul, map_zsmul]
+    | add q r hq hr => simp only [add_smul, map_add, hq, hr]
+    | monomial n c h => rw [pow_succ, ← mul_assoc, mul_smul, h, hX, ← mul_smul]
+  let F : M →ₗ[ℤ[X]] N := { f with map_smul' := hq }
   have : IsPrecomplete (Ideal.span {(X : ℤ[X])}) M :=
     IsPrecomplete.map_algebraMap_iff (S := R).1 (by simpa [Ideal.map_span, ha])
   have : IsHausdorff (Ideal.span {(X : ℤ[X])}) N :=

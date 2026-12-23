@@ -16,7 +16,8 @@ import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.LinearAlgebra.LinearIndependent.Iterate
-import TauCeti.LinearAlgebra.LinearMap.Companion
+import TauCeti.LinearAlgebra.Matrix.Companion.Basic
+import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.SemilinearFixedPoints
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
@@ -35,8 +36,8 @@ This is the first step of the Dieudonné–Manin classification, and `c / r` is 
 The proof works over `L` itself, without adjoining a root of `π`.
 
 * Let `w, Φ w, …, Φ ^ n w` be linearly independent with `Φ ^ (n + 1) w = ∑ aᵢ Φ ^ i w`. In these
-  coordinates `Φ` is the companion map `C` of `a` (`LinearMap.companionMap`), a semilinear
-  endomorphism of `L ^ (n + 1)`.
+  coordinates `Φ` is the semilinear endomorphism `C : x ↦ A σ(x)` of `L ^ (n + 1)`, where `A` is
+  the companion matrix with last column `a` (`Matrix.companion`).
 * Choose the smallest index `i₀` for which `|a i₀| ^ (1 / (n + 1 - i₀))` is largest. Put
   `r = n + 1 - i₀` and let `c` be the order of `a i₀`; the slope will be `c / r`. For the norm
   `max |xᵢ| |a i₀| ^ (i / r)` on `L ^ (n + 1)`, the map `C` increases lengths by at most the factor
@@ -65,6 +66,7 @@ The proof works over `L` itself, without adjoining a root of `π`.
 public section
 
 open Finset Function IsLocalRing Module
+open Matrix (mulVecSemilinear_apply companion_mulVec_zero companion_mulVec_succ)
 open scoped WithZero
 
 namespace LinearMap
@@ -126,9 +128,9 @@ private theorem weight_succ_map (hσ : ∀ x, v (σ x) = v x) {α : Γ₀} (i : 
   rw [weight, weight, hσ, Fin.val_succ, pow_succ', Fin.val_castSucc, mul_left_comm]
 
 private theorem weight_map_mul (hσ : ∀ x, v (σ x) = v x) (i : Fin (n + 1)) (y : L) :
-    weight v i₀ (v (a i₀)) i (σ y * a i) =
+    weight v i₀ (v (a i₀)) i (a i * σ y) =
       v y ^ (n + 1 - i₀ : ℕ) * (v (a i) ^ (n + 1 - i₀ : ℕ) * v (a i₀) ^ (i : ℕ)) := by
-  rw [weight_mul, hσ, weight]
+  rw [mul_comm (a i), weight_mul, hσ, weight]
 
 private theorem mul_weight_last {α : Γ₀} (i : Fin (n + 1)) (y : L) :
     α * weight v i₀ α (Fin.last n) y =
@@ -139,14 +141,14 @@ private theorem mul_weight_last {α : Γ₀} (i : Fin (n + 1)) (y : L) :
 
 private theorem weight_map_mul_le (hσ : ∀ x, v (σ x) = v x)
     (hle : ∀ i, v (a i) ^ (n + 1 - i₀ : ℕ) ≤ v (a i₀) ^ (n + 1 - i : ℕ)) (i : Fin (n + 1)) (y : L) :
-    weight v i₀ (v (a i₀)) i (σ y * a i) ≤ v (a i₀) * weight v i₀ (v (a i₀)) (Fin.last n) y := by
+    weight v i₀ (v (a i₀)) i (a i * σ y) ≤ v (a i₀) * weight v i₀ (v (a i₀)) (Fin.last n) y := by
   rw [weight_map_mul hσ, mul_weight_last i]
   exact mul_le_mul_right (mul_le_mul_left (hle i) _) _
 
 private theorem weight_map_mul_lt (hσ : ∀ x, v (σ x) = v x) (hα : a i₀ ≠ 0)
     (hlt : ∀ i < i₀, v (a i) ^ (n + 1 - i₀ : ℕ) < v (a i₀) ^ (n + 1 - i : ℕ)) {i : Fin (n + 1)}
     (hi : i < i₀) {y : L} (hy : y ≠ 0) :
-    weight v i₀ (v (a i₀)) i (σ y * a i) < v (a i₀) * weight v i₀ (v (a i₀)) (Fin.last n) y := by
+    weight v i₀ (v (a i₀)) i (a i * σ y) < v (a i₀) * weight v i₀ (v (a i₀)) (Fin.last n) y := by
   have hpos {c : L} (hc : c ≠ 0) (m : ℕ) : 0 < v c ^ m :=
     pow_pos (pos_iff_ne_zero.2 (v.ne_zero_iff.2 hc)) m
   rw [weight_map_mul hσ, mul_weight_last i, mul_lt_mul_iff_right₀ (hpos hy _),
@@ -154,29 +156,29 @@ private theorem weight_map_mul_lt (hσ : ∀ x, v (σ x) = v x) (hα : a i₀ �
   exact hlt i hi
 
 private theorem weight_map_mul_eq (hσ : ∀ x, v (σ x) = v x) (y : L) :
-    weight v i₀ (v (a i₀)) i₀ (σ y * a i₀) = v (a i₀) * weight v i₀ (v (a i₀)) (Fin.last n) y := by
+    weight v i₀ (v (a i₀)) i₀ (a i₀ * σ y) = v (a i₀) * weight v i₀ (v (a i₀)) (Fin.last n) y := by
   rw [weight_map_mul hσ, mul_weight_last i₀]
 
-private theorem weight_companionMap_le (hσ : ∀ x, v (σ x) = v x)
+private theorem weight_companion_le (hσ : ∀ x, v (σ x) = v x)
     (hle : ∀ i, v (a i) ^ (n + 1 - i₀ : ℕ) ≤ v (a i₀) ^ (n + 1 - i : ℕ))
     (hx : ∀ i, weight v i₀ (v (a i₀)) i (x i) ≤ γ) (i : Fin (n + 1)) :
-    weight v i₀ (v (a i₀)) i (companionMap σ a x i) ≤ v (a i₀) * γ := by
+    weight v i₀ (v (a i₀)) i ((Matrix.companion a).mulVecSemilinear σ x i) ≤ v (a i₀) * γ := by
   have hlast := (weight_map_mul_le hσ hle i (x (Fin.last n))).trans (mul_le_mul_right (hx _) _)
   cases i using Fin.cases with
-  | zero => rwa [companionMap_apply_zero]
+  | zero => rwa [mulVecSemilinear_apply, companion_mulVec_zero, Function.comp_apply]
   | succ i =>
-    rw [companionMap_apply_succ]
+    simp only [mulVecSemilinear_apply, companion_mulVec_succ, Function.comp_apply]
     refine weight_add_le_max.trans (max_le ?_ hlast)
     rw [weight_succ_map hσ]
     exact mul_le_mul_right (hx _) _
 
-/-- The image of an extremal vector of weight `γ` under the companion map is extremal of weight
-`v (a i₀) * γ`. -/
-private theorem IsExtremal.companionMap (hσ : ∀ x, v (σ x) = v x) (hα : a i₀ ≠ 0)
+/-- The image of an extremal vector of weight `γ` under `x ↦ A σ(x)`, for the companion matrix
+`A` with last column `a`, is extremal of weight `v (a i₀) * γ`. -/
+private theorem IsExtremal.companion (hσ : ∀ x, v (σ x) = v x) (hα : a i₀ ≠ 0)
     (hle : ∀ i, v (a i) ^ (n + 1 - i₀ : ℕ) ≤ v (a i₀) ^ (n + 1 - i : ℕ))
-    (hlt : ∀ i < i₀, v (a i) ^ (n + 1 - i₀ : ℕ) < v (a i₀) ^ (n + 1 - i : ℕ)) (hγ : γ ≠ 0)
+    (hlt : ∀ i < i₀, v (a i) ^ (n + 1 - i₀ : ℕ) < v (a i₀) ^ (n + 1 - i : ℕ))
     (hx : IsExtremal v i₀ (v (a i₀)) γ x) :
-    IsExtremal v i₀ (v (a i₀)) (v (a i₀) * γ) (companionMap σ a x) := by
+    IsExtremal v i₀ (v (a i₀)) (v (a i₀) * γ) ((Matrix.companion a).mulVecSemilinear σ x) := by
   have hα' : v (a i₀) ≠ 0 := v.ne_zero_iff.2 hα
   have hmul {b c : Γ₀} (h : b < c) : v (a i₀) * b < v (a i₀) * c :=
     (mul_lt_mul_iff_right₀ (pos_iff_ne_zero.2 hα')).2 h
@@ -186,27 +188,31 @@ private theorem IsExtremal.companionMap (hσ : ∀ x, v (σ x) = v x) (hα : a i
     rw [weight_succ_map hσ]
     exact hmul (hx.lt _ hi)
   have hlast (i : Fin (n + 1)) (hi : i < i₀) :
-      weight v i₀ (v (a i₀)) i (σ (x (Fin.last n)) * a i) < v (a i₀) * γ := by
+      weight v i₀ (v (a i₀)) i (a i * σ (x (Fin.last n))) < v (a i₀) * γ := by
     rcases eq_or_ne (x (Fin.last n)) 0 with h | h
-    · rw [h, map_zero, zero_mul, weight_zero]
-      exact pos_iff_ne_zero.2 (mul_ne_zero hα' hγ)
+    · rw [h, map_zero, mul_zero, weight_zero]
+      exact pos_iff_ne_zero.2 (mul_ne_zero hα' (zero_le.trans_lt (hx.lt i hi)).ne')
     · exact (weight_map_mul_lt hσ hα hlt hi h).trans_le (mul_le_mul_right (hx.le _) _)
-  refine ⟨weight_companionMap_le hσ hle hx.le, fun i hi => ?_, ?_⟩
+  refine ⟨weight_companion_le hσ hle hx.le, fun i hi => ?_, ?_⟩
   · cases i using Fin.cases with
-    | zero => simpa only [companionMap_apply_zero] using hlast 0 hi
+    | zero =>
+      simpa only [mulVecSemilinear_apply, companion_mulVec_zero, Function.comp_apply]
+        using hlast 0 hi
     | succ i =>
-      rw [companionMap_apply_succ]
+      simp only [mulVecSemilinear_apply, companion_mulVec_succ, Function.comp_apply]
       exact weight_add_le_max.trans_lt
         (max_lt (hshift i (i.castSucc_lt_succ.trans hi)) (hlast _ hi))
   · rcases (hx.le (Fin.last n)).eq_or_lt with h | h
     · -- the last coordinate has the largest weight, and so has the coordinate `i₀` of the image
       have key (i : Fin (n + 1)) (hi : i ≤ i₀)
-          (h : weight v i₀ (v (a i₀)) i (σ (x (Fin.last n)) * a i) = v (a i₀) * γ) :
-          weight v i₀ (v (a i₀)) i (LinearMap.companionMap σ a x i) = v (a i₀) * γ := by
+          (h : weight v i₀ (v (a i₀)) i (a i * σ (x (Fin.last n))) = v (a i₀) * γ) :
+          weight v i₀ (v (a i₀)) i ((Matrix.companion a).mulVecSemilinear σ x i) =
+            v (a i₀) * γ := by
         cases i using Fin.cases with
-        | zero => rwa [companionMap_apply_zero]
+        | zero => rwa [mulVecSemilinear_apply, companion_mulVec_zero, Function.comp_apply]
         | succ i =>
-          rwa [companionMap_apply_succ, add_comm, weight_add_eq_of_lt hα']
+          simp only [mulVecSemilinear_apply, companion_mulVec_succ, Function.comp_apply]
+          rwa [add_comm, weight_add_eq_of_lt hα']
           rw [h]
           exact hshift i (i.castSucc_lt_succ.trans_le hi)
       exact ⟨i₀, le_rfl, key i₀ le_rfl (by rw [weight_map_mul_eq hσ, h])⟩
@@ -218,30 +224,33 @@ private theorem IsExtremal.companionMap (hσ : ∀ x, v (σ x) = v x) (hα : a i
       refine ⟨i.succ, hi.trans i.castSucc_lt_succ.le, ?_⟩
       have h₁ : weight v i₀ (v (a i₀)) i.succ (σ (x i.castSucc)) = v (a i₀) * γ := by
         rw [weight_succ_map hσ, hiγ]
-      rw [companionMap_apply_succ, weight_add_eq_of_lt hα', h₁]
+      simp only [mulVecSemilinear_apply, companion_mulVec_succ, Function.comp_apply]
+      rw [weight_add_eq_of_lt hα', h₁]
       rw [h₁]
       exact (weight_map_mul_le hσ hle _ _).trans_lt (hmul h)
 
-private theorem weight_iterate_companionMap_le (hσ : ∀ x, v (σ x) = v x)
+private theorem weight_iterate_companion_le (hσ : ∀ x, v (σ x) = v x)
     (hle : ∀ i, v (a i) ^ (n + 1 - i₀ : ℕ) ≤ v (a i₀) ^ (n + 1 - i : ℕ))
     (hx : ∀ i, weight v i₀ (v (a i₀)) i (x i) ≤ γ) (m : ℕ) (i : Fin (n + 1)) :
-    weight v i₀ (v (a i₀)) i ((companionMap σ a)^[m] x i) ≤ v (a i₀) ^ m * γ := by
+    weight v i₀ (v (a i₀)) i (((Matrix.companion a).mulVecSemilinear σ)^[m] x i) ≤
+      v (a i₀) ^ m * γ := by
   induction m generalizing i with
   | zero => simpa using hx i
   | succ m ih =>
     rw [iterate_succ_apply', pow_succ', mul_assoc]
-    exact weight_companionMap_le hσ hle ih i
+    exact weight_companion_le hσ hle ih i
 
-private theorem IsExtremal.iterate_companionMap (hσ : ∀ x, v (σ x) = v x) (hα : a i₀ ≠ 0)
+private theorem IsExtremal.iterate_companion (hσ : ∀ x, v (σ x) = v x) (hα : a i₀ ≠ 0)
     (hle : ∀ i, v (a i) ^ (n + 1 - i₀ : ℕ) ≤ v (a i₀) ^ (n + 1 - i : ℕ))
-    (hlt : ∀ i < i₀, v (a i) ^ (n + 1 - i₀ : ℕ) < v (a i₀) ^ (n + 1 - i : ℕ)) (hγ : γ ≠ 0)
+    (hlt : ∀ i < i₀, v (a i) ^ (n + 1 - i₀ : ℕ) < v (a i₀) ^ (n + 1 - i : ℕ))
     (hx : IsExtremal v i₀ (v (a i₀)) γ x) (m : ℕ) :
-    IsExtremal v i₀ (v (a i₀)) (v (a i₀) ^ m * γ) ((LinearMap.companionMap σ a)^[m] x) := by
+    IsExtremal v i₀ (v (a i₀)) (v (a i₀) ^ m * γ)
+      (((Matrix.companion a).mulVecSemilinear σ)^[m] x) := by
   induction m with
   | zero => simpa using hx
   | succ m ih =>
     rw [iterate_succ_apply', pow_succ', mul_assoc]
-    exact ih.companionMap hσ hα hle hlt (mul_ne_zero (pow_ne_zero m (v.ne_zero_iff.2 hα)) hγ)
+    exact ih.companion hσ hα hle hlt
 
 private theorem IsExtremal.smul {α : Γ₀} (hx : IsExtremal v i₀ α γ x) {c : L} (hc : c ≠ 0) :
     IsExtremal v i₀ α (v c ^ (n + 1 - i₀ : ℕ) * γ) (c • x) where
@@ -362,29 +371,32 @@ variable {p f : ℕ} [Fact p.Prime] [CharP (ResidueField O) p] [IsAlgClosed (Res
   [IsAdicComplete (maximalIdeal O) O] {φ : O →+* O} {σ : L →+* L} {π : O}
 
 /-- Let `i₀` select the slope `c / r`, with `r = n + 1 - i₀` and `c` the order of `a i₀`. Then
-`π ^ (-c) C ^ r` has a nonzero fixed vector, for the companion map `C`. -/
-private theorem exists_iterate_companionMap_eq_of_slope
+`π ^ (-c) C ^ r` has a nonzero fixed vector, for the map `C : x ↦ A σ(x)` given by the companion
+matrix `A` with last column `a`. -/
+private theorem exists_iterate_companion_eq_of_slope
     (hσ : ∀ x, σ (algebraMap O L x) = algebraMap O L (φ x)) (hf : f ≠ 0)
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hπ : Irreducible π) (hφπ : φ π = π)
-    {n : ℕ} {a : Fin (n + 1) → L} {i₀ : Fin (n + 1)} (hα : a i₀ ≠ 0)
+    {n : ℕ} {a : Fin (n + 1) → L} {i₀ : Fin (n + 1)}
     (hle : ∀ i, (IsDiscreteValuationRing.maximalIdeal O).valuation L (a i) ^ (n + 1 - i₀ : ℕ) ≤
       (IsDiscreteValuationRing.maximalIdeal O).valuation L (a i₀) ^ (n + 1 - i : ℕ))
     (hlt : ∀ i < i₀, (IsDiscreteValuationRing.maximalIdeal O).valuation L (a i) ^ (n + 1 - i₀ : ℕ) <
       (IsDiscreteValuationRing.maximalIdeal O).valuation L (a i₀) ^ (n + 1 - i : ℕ)) {c : ℤ}
     (hc : (IsDiscreteValuationRing.maximalIdeal O).valuation L (a i₀) = WithZero.exp (-c)) :
-    ∃ x ≠ 0, (companionMap σ a)^[n + 1 - i₀] x = algebraMap O L π ^ c • x := by
+    ∃ x ≠ 0, ((Matrix.companion a).mulVecSemilinear σ)^[n + 1 - i₀] x =
+      algebraMap O L π ^ c • x := by
   set v := (IsDiscreteValuationRing.maximalIdeal O).valuation L
+  have hα : a i₀ ≠ 0 := v.ne_zero_iff.1 (hc ▸ WithZero.exp_ne_zero)
   have hσv (x : L) : v (σ x) = v x :=
     valuation_map_eq_of_irreducible hσ (hφπ.symm ▸ hπ : Irreducible (φ π)) x
   have hϖ : algebraMap O L π ≠ 0 := by simpa using hπ.ne_zero
-  -- the companion map, as a `φ`-semilinear map of `O`-modules
+  -- the map `x ↦ A σ(x)`, as a `φ`-semilinear map of `O`-modules
   let C : (Fin (n + 1) → L) →ₛₗ[φ] (Fin (n + 1) → L) :=
-    { toFun := companionMap σ a
+    { toFun := (Matrix.companion a).mulVecSemilinear σ
       map_add' := map_add _
       map_smul' := map_smulₛₗ_of_tower_of_map_algebraMap hσ _ }
   let Ψ := algebraMap O L π ^ (-c) • C.semilinearIterate (RingHom.coe_pow φ (n + 1 - i₀)).symm
   have hΨ (x : Fin (n + 1) → L) :
-      Ψ x = algebraMap O L π ^ (-c) • (companionMap σ a)^[n + 1 - i₀] x := by
+      Ψ x = algebraMap O L π ^ (-c) • ((Matrix.companion a).mulVecSemilinear σ)^[n + 1 - i₀] x := by
     rw [LinearMap.smul_apply, semilinearIterate_apply, LinearMap.coe_mk, AddHom.coe_mk]
   -- `Ψ` preserves the weights of extremal vectors, and does not increase the largest weight of the
   -- coordinates of any vector
@@ -399,8 +411,7 @@ private theorem exists_iterate_companionMap_eq_of_slope
     | zero => exact hc ▸ hw
     | succ m ih =>
       rw [iterate_succ_apply', hΨ, ← hscale γ]
-      exact (ih.iterate_companionMap hσv hα hle hlt (zero_le.trans_lt hγr).ne' _).smul
-        (zpow_ne_zero _ hϖ)
+      exact (ih.iterate_companion hσv hα hle hlt _).smul (zpow_ne_zero _ hϖ)
   -- the unit ball is a lattice, stable under `Ψ`, and no `Ψ ^ m w` lies in `𝔪` times it
   let Λ : Submodule O (Fin (n + 1) → L) := unitBall n i₀ (v (a i₀))
   have hΛ : Λ.FG := fg_unitBall hα
@@ -411,19 +422,19 @@ private theorem exists_iterate_companionMap_eq_of_slope
     (fun x => by rw [(residue O).map_pow_endomorphism_apply hφ, ← pow_mul]) Ψ hΛ
     (fun x hx i => by
       rw [hΨ, Pi.smul_apply, smul_eq_mul, weight_mul, ← hscale 1]
-      exact mul_le_mul_right (weight_iterate_companionMap_le hσv hle hx _ i) _)
+      exact mul_le_mul_right (weight_iterate_companion_le hσv hle hx _ i) _)
     (w := w) (fun i => ((hw 0).le i).trans hγ1) fun m =>
       (hw m).notMem_smul_unitBall hπ hγr
   refine ⟨x, fun h => hx0 (h ▸ zero_mem _), ?_⟩
   rw [IsFixedPt, hΨ, zpow_neg, inv_smul_eq_iff₀ (zpow_ne_zero _ hϖ)] at hx
   exact hx
 
-private theorem exists_iterate_companionMap_eq
+private theorem exists_iterate_companion_eq
     (hσ : ∀ x, σ (algebraMap O L x) = algebraMap O L (φ x)) (hf : f ≠ 0)
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hπ : Irreducible π) (hφπ : φ π = π)
     {n : ℕ} {a : Fin (n + 1) → L} (ha : ∃ i, a i ≠ 0) :
     ∃ x ≠ 0, ∃ (r : ℕ) (c : ℤ), 0 < r ∧
-      (companionMap σ a)^[r] x = algebraMap O L π ^ c • x := by
+      ((Matrix.companion a).mulVecSemilinear σ)^[r] x = algebraMap O L π ^ c • x := by
   let v := (IsDiscreteValuationRing.maximalIdeal O).valuation L
   obtain ⟨i₀, hle, hlt⟩ := TauCeti.exists_forall_pow_le_pow_and_forall_lt_pow_lt_pow
     (c := fun i => v (a i)) (fun _ => zero_le) (d := fun i => n + 1 - i) (fun i => by omega)
@@ -432,9 +443,8 @@ private theorem exists_iterate_companionMap_eq
     have := hle i
     rw [h, zero_pow (by omega), nonpos_iff_eq_zero] at this
     exact hi (v.zero_iff.1 (eq_zero_of_pow_eq_zero this))
-  obtain ⟨x, hx0, hx⟩ := exists_iterate_companionMap_eq_of_slope hσ hf hφ hπ hφπ
-    (v.ne_zero_iff.1 hi₀) hle hlt (c := -WithZero.log (v (a i₀))) (by
-      rw [neg_neg, WithZero.exp_log hi₀])
+  obtain ⟨x, hx0, hx⟩ := exists_iterate_companion_eq_of_slope hσ hf hφ hπ hφπ hle hlt
+    (c := -WithZero.log (v (a i₀))) (by rw [neg_neg, WithZero.exp_log hi₀])
   exact ⟨x, hx0, _, _, by omega, hx⟩
 
 /-- **Existence of an eigenvector.** Let `O` be a complete discrete valuation ring with
@@ -455,12 +465,12 @@ theorem exists_ne_zero_iterate_eq_zpow_smul
   have ha0 : ∃ i, a i ≠ 0 := by
     by_contra! h
     exact hw (n + 1) (by simp [← ha, h])
-  obtain ⟨x, hx0, r, c, hr, hx⟩ := exists_iterate_companionMap_eq hσ hf hφ hπ hφπ ha0
+  obtain ⟨x, hx0, r, c, hr, hx⟩ := exists_iterate_companion_eq hσ hf hφ hπ hφπ ha0
   -- the coordinates `x` give the vector `T x` of `V`
   let T : (Fin (n + 1) → L) →ₗ[L] V := Fintype.linearCombination L fun i => Φ^[i] w
   have hT (x : Fin (n + 1) → L) : T x = ∑ i, x i • Φ^[i] w := Fintype.linearCombination_apply ..
-  have hsemi : Semiconj T (companionMap σ a) Φ := fun x => by
-    rw [hT, hT, sum_companionMap_smul Φ ha]
+  have hsemi : Semiconj T ((Matrix.companion a).mulVecSemilinear σ) Φ := fun x => by
+    rw [hT, hT, mulVecSemilinear_apply, sum_companion_mulVec_smul Φ ha]
   refine ⟨T x, fun h => hx0 ?_, r, c, hr, ?_⟩
   · exact funext (Fintype.linearIndependent_iff.1 hli x (by rw [← hT, h]))
   · rw [← hsemi.iterate_right r x, hx, map_smul]
