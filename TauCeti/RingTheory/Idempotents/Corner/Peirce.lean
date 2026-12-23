@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.RingTheory.Idempotents.LinearIndependent
+import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
 # The two-sided Peirce decomposition
@@ -30,7 +31,6 @@ decomposition `M = ⨁ᵢ eᵢ M` of a module, is `TauCeti.isInternal_smul_top`.
 
 ## Main results
 
-* `TauCeti.sum_sum_mul_mul_eq_self`: if `∑ᵢ eᵢ = 1`, then `x = ∑ᵢ ∑ⱼ eᵢ x eⱼ`.
 * `TauCeti.blockLinear_mul_blockLinear`: for idempotents summing to `1`, cutting into blocks turns
   multiplication in `A` into matrix multiplication.
 * `OrthogonalIdempotents.mul_coeLinearMap_cornerSubmodule_mul`: cutting a sum of elements
@@ -83,12 +83,6 @@ theorem mul_coeLinearMap_cornerSubmodule_mul [DecidableEq ι] (he : OrthogonalId
     rw [map_add, mul_add, add_mul, hz, hw, DFinsupp.add_apply, Submodule.coe_add]
 
 end OrthogonalIdempotents
-
-/-- Every element is the sum of its cuts by a finite family summing to `1`, such as a complete
-family of orthogonal idempotents: `x = ∑ᵢ ∑ⱼ eᵢ x eⱼ`. -/
-theorem TauCeti.sum_sum_mul_mul_eq_self {A ι : Type*} [NonAssocSemiring A] [Fintype ι] {e : ι → A}
-    (he : ∑ i, e i = 1) (x : A) : ∑ i, ∑ j, e i * x * e j = x := by
-  simp_rw [← Finset.mul_sum, ← Finset.sum_mul, he, one_mul, mul_one]
 
 namespace CompleteOrthogonalIdempotents
 
