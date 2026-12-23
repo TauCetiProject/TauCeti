@@ -41,8 +41,11 @@ quotients `M[q]/f M[q]`. The proof has two parts.
   property induces an isomorphism of derived Habiro completions. The same holds for
   `M[q] → M[q,q⁻¹]`, as `q` is coprime to `q ^ m - 1`.
 
-The comparison is special to polynomial coefficients. On the module `𝔽₂` with `q` acting as `1`,
-`q - 1` acts as zero, and the derived quotient by `q - 1` has cohomology in two degrees.
+The comparison fails for a general `R[q]`-module in place of `M[q]`. Take `R = ℚ` and
+`N = ℚ[q, (q - 1)⁻¹] / ℚ[q]`. Every product `f` of cyclotomic polynomials acts surjectively on `N`,
+so the quotients `N/f N` and the ordinary completion `lim_f N/f N` are zero. The derived Habiro
+completion of `N` is not zero: it is the module of power series `ℚ⟦q - 1⟧`, placed in cohomological
+degree `-1`.
 
 ## Main definitions
 
@@ -146,10 +149,11 @@ theorem derivedCompleteAt_singleFunctor_obj :
   exact isHabiroComplete R _ M
 
 /-- Every map from `M[q]`, placed in degree zero, to a Habiro-complete object factors uniquely
-through `M[q] → M[q]^{ℕ_{>0}}`: every `q ^ m - 1`, being a product of cyclotomic polynomials, acts
-bijectively on the kernel and the cokernel of this map. -/
+through `M[q] → M[q]^{ℕ_{>0}}`. -/
 theorem isLocal_singleFunctor_map_ofHom : (derivedCompleteAt (xPowSubOneSubmonoid R)).isLocal
     ((singleFunctor (ModuleCat.{u} R[X]) 0).map (ofHom R M)) := by
+  -- Every `q ^ m - 1` is a product of cyclotomic polynomials, and these act bijectively on the
+  -- kernel and the cokernel of the map.
   have hle : xPowSubOneSubmonoid R ≤ cycloIndex R {n | 0 < n} :=
     (xPowSubOneSubmonoid_le_iff R).2 fun n ↦ X_pow_sub_one_mem_cycloIndex n.succ_pos
       (Nat.coe_divisors_subset_setOf_pos _)
