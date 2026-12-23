@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Discriminant.Different
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.System
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameMass
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.StandardFiniteAdeleHaar
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.NumberTheory.NumberField.Discriminant.Archimedean
 
 /-!
@@ -68,39 +68,36 @@ theorem hermitianFrameMass_mul_besselOpenCellConstant_eq (D q : ℝ) (ϱ k : ℕ
     rw [hermitianFrameMass_def, prod_eq_zero hk (hermitianSphereMass_eq_zero_of_nonpos hD k),
       sqrt_eq_zero'.mpr hD]
     simp
-  obtain ⟨s, hs₀, rfl⟩ : ∃ s, 0 < s ∧ D = s ^ 2 := ⟨√D, sqrt_pos.mpr hD, (sq_sqrt hD.le).symm⟩
-  rw [sqrt_sq hs₀.le]
-  have hs : s ≠ 0 := hs₀.ne'
-  -- Each sphere mass is the sphere area `2 π ^ (j + 1) / j!` times `(2 / D) ^ j / √D`.
-  have hsph (j : ℕ) :
-      hermitianSphereMass (s ^ 2) j = 2 * π ^ (j + 1) / j ! * ((2 / s ^ 2) ^ j / s) := by
-    rw [hermitianSphereMass_def, rpow_add (by positivity), rpow_natCast, ← sqrt_eq_rpow,
-      sqrt_sq hs₀.le, div_pow, mul_pow]
-    field_simp
-    ring
-  -- The sphere areas from rank `k + 1` to `r` make up `vol U(r) / vol U(k)`.
-  have hU : unitaryGroupVolume (k + (2 * ϱ + 1)) =
-      unitaryGroupVolume k * ∏ j ∈ Ico k (k + (2 * ϱ + 1)), 2 * π ^ (j + 1) / j ! := by
-    rw [unitaryGroupVolume_add, prod_Ico_eq_prod_range, Nat.add_sub_cancel_left]
-  -- The exponents `j` for `k ≤ j < r` add up to `(2 ϱ + 1) (k + ϱ)`.
-  have hsum : ∑ j ∈ Ico k (k + (2 * ϱ + 1)), j = (2 * ϱ + 1) * (k + ϱ) := by
+  -- The exponents `k + j` for `j < 2 ϱ + 1` add up to `(2 ϱ + 1) (k + ϱ)`.
+  have hsum : ∑ j ∈ range (2 * ϱ + 1), (k + j) = (2 * ϱ + 1) * (k + ϱ) := by
     have hgauss := sum_range_id_mul_two (2 * ϱ + 1)
     rw [Nat.add_sub_cancel] at hgauss
-    rw [sum_Ico_eq_sum_range, Nat.add_sub_cancel_left, sum_add_distrib, sum_const, card_range,
-      smul_eq_mul, Nat.eq_of_mul_eq_mul_right two_pos (hgauss.trans (by ring) :
-        (∑ x ∈ range (2 * ϱ + 1), x) * 2 = (2 * ϱ + 1) * ϱ * 2)]
+    rw [sum_add_distrib, sum_const, card_range, smul_eq_mul, Nat.eq_of_mul_eq_mul_right two_pos
+      (hgauss.trans (by ring) : (∑ x ∈ range (2 * ϱ + 1), x) * 2 = (2 * ϱ + 1) * ϱ * 2)]
     ring
-  have hP : ∏ j ∈ Ico k (k + (2 * ϱ + 1)), (2 / s ^ 2) ^ j / s =
-      (2 / s ^ 2) ^ ((2 * ϱ + 1) * (k + ϱ)) / s ^ (2 * ϱ + 1) := by
-    rw [prod_div_distrib, prod_pow_eq_pow_sum, hsum, prod_const, Nat.card_Ico,
-      Nat.add_sub_cancel_left]
+  -- The sphere masses times `vol U(k) / vol U(r)` leave `2 ^ S / D ^ (S + (2 ϱ + 1) / 2)`.
+  have hcancel := prod_sphereMass_mul_unitaryGroupVolume_div k (2 * ϱ + 1) D.toNNReal
+  rw [coe_toNNReal _ hD.le, hsum] at hcancel
+  have hsph : ∏ j ∈ Ico k (k + (2 * ϱ + 1)), hermitianSphereMass D j =
+      ∏ j ∈ range (2 * ϱ + 1), (2 * π) ^ (k + j + 1) / (k + j)! /
+        D ^ ((↑(k + j) : ℝ) + 1 / 2) := by
+    rw [prod_Ico_eq_prod_range, Nat.add_sub_cancel_left]
+    exact prod_congr rfl fun j _ ↦ by rw [hermitianSphereMass_def, div_div, mul_comm (D ^ _)]
+  have hpow : D ^ ((↑((2 * ϱ + 1) * (k + ϱ)) : ℝ) + (↑(2 * ϱ + 1) : ℝ) / 2) =
+      D ^ ((2 * ϱ + 1) * (k + ϱ)) * D ^ ϱ * √D := by
+    rw [show (↑(2 * ϱ + 1) : ℝ) / 2 = (ϱ : ℝ) + 1 / 2 by push_cast; ring, rpow_add hD,
+      rpow_add hD, rpow_natCast, rpow_natCast, ← sqrt_eq_rpow, mul_assoc]
   have hexp : k + ϱ + 1 + 2 * ϱ * (ϱ + k) = (2 * ϱ + 1) * (k + ϱ) + 1 := by ring
-  have hUk := (unitaryGroupVolume_pos k).ne'
-  rw [hermitianFrameMass_def, prod_congr rfl fun j _ ↦ hsph j, prod_mul_distrib, hP, hexp,
-    besselOpenCellConstant_def, hU]
-  simp only [div_pow]
-  field_simp
-  ring
+  rw [hermitianFrameMass_def, hsph, besselOpenCellConstant_def, hexp, div_pow]
+  calc _ = q * ((∏ j ∈ range (2 * ϱ + 1), (2 * π) ^ (k + j + 1) / (k + j)! /
+        D ^ ((↑(k + j) : ℝ) + 1 / 2)) *
+          (unitaryGroupVolume k / unitaryGroupVolume (k + (2 * ϱ + 1)))) *
+        (2 * (π ^ k / (k - 1)!)) * D ^ ϱ := by ring
+    _ = _ := by
+      rw [hcancel, hpow]
+      field_simp
+      rw [sq_sqrt hD.le]
+      ring
 
 /-- **Frame masses against the constant of the open cell.** Let `K` be a totally complex number
 field with `f` infinite places, `δ` a generator of its different and `fr_v` the frame mass from
@@ -120,15 +117,10 @@ theorem prod_hermitianFrameMass_mul_besselOpenCellConstant_eq {K : Type*} [Field
   have hD : 0 ≤ rootDiscr K := by rw [rootDiscr_def]; positivity
   have hcard : Fintype.card (InfinitePlace K) = nrComplexPlaces K := by
     rw [card_eq_nrRealPlaces_add_nrComplexPlaces, IsTotallyComplex.nrRealPlaces_eq_zero, zero_add]
-  -- `|d_K| = D ^ (2 f)` and `vol(Ô) = (2 / D) ^ f` for the root discriminant `D`.
-  have hdisc : |(discr K : ℝ)| = (rootDiscr K ^ Fintype.card (InfinitePlace K)) ^ 2 := by
-    rw [← pow_mul, hcard, mul_comm, ← IsTotallyComplex.finrank, rootDiscr_def,
-      Int.cast_abs, rpow_inv_natCast_pow (abs_nonneg _) Module.finrank_pos.ne']
-  have hsqrt : √|(discr K : ℝ)| = rootDiscr K ^ Fintype.card (InfinitePlace K) := by
-    rw [hdisc, sqrt_sq (pow_nonneg hD _)]
+  -- `√|d_K| = D ^ f` and `vol(Ô) = (2 / D) ^ f` for the root discriminant `D`.
+  have hsqrt := TauCeti.NumberField.sqrt_abs_discr_eq_rootDiscr_pow (K := K)
   have hsqrt₄ : √√|(discr K : ℝ)| = √(rootDiscr K) ^ Fintype.card (InfinitePlace K) := by
-    rw [hsqrt, ← sqrt_sq (pow_nonneg (sqrt_nonneg _) _), ← pow_mul, mul_comm, pow_mul,
-      sq_sqrt hD]
+    rw [hsqrt, Real.sqrt_pow hD]
   have hvol : (GlobalNumberFields.volIntegralAdeles K : ℝ) =
       (2 / rootDiscr K) ^ Fintype.card (InfinitePlace K) := by
     rw [GlobalNumberFields.volIntegralAdeles_def, NNReal.coe_div, NNReal.coe_pow, NNReal.coe_two,

@@ -69,6 +69,18 @@ theorem prod_different_generator_eq_rootDiscr_pow [IsTotallyComplex K] {δ : �
   apply (pow_left_inj₀ hp (pow_nonneg hr _) two_ne_zero).mp
   rwa [← pow_mul, ← hdegree]
 
+/-- In a totally complex field with `f` infinite places, `√|d_K| = rd_K ^ f`, as
+`rd_K ^ (2 f) = |d_K|`. -/
+theorem sqrt_abs_discr_eq_rootDiscr_pow [IsTotallyComplex K] :
+    √|(discr K : ℝ)| = rootDiscr K ^ Fintype.card (InfinitePlace K) := by
+  have hr : 0 ≤ rootDiscr K := by rw [rootDiscr_def, Int.cast_abs]; positivity
+  have hdegree : finrank ℚ K = 2 * Fintype.card (InfinitePlace K) := by
+    simpa [IsTotallyComplex.mult_eq, mul_comm] using (sum_mult_eq (K := K)).symm
+  have hpow : rootDiscr K ^ (2 * Fintype.card (InfinitePlace K)) = |(discr K : ℝ)| := by
+    rw [rootDiscr_def, ← hdegree, Int.cast_abs]
+    exact rpow_inv_natCast_pow (abs_nonneg _) finrank_pos.ne'
+  rw [← hpow, pow_mul', sqrt_sq (pow_nonneg hr _)]
+
 /-- The logarithm of the root discriminant is the archimedean weighted average of the
 logarithmic sizes of a different generator, with weight two at complex places. -/
 theorem log_rootDiscr_eq_sum_mult_mul_log_div_finrank {δ : 𝓞 K}
