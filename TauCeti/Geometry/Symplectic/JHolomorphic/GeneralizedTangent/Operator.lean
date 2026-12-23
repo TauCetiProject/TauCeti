@@ -290,8 +290,7 @@ theorem isRealCauchyRiemannOperator_generalizedTangentCauchyRiemannOperator :
 
 /-- **The tangential operator is smooth**: it sends smooth sections of `(T_u, J)` to smooth
 one-forms with values in `(T_u, J)`. -/
-theorem contMDiffCovariantDerivativeOn_generalizedTangentCauchyRiemannOperator
-    [T2Space S] [SigmaCompactSpace S] :
+theorem contMDiffCovariantDerivativeOn_generalizedTangentCauchyRiemannOperator :
     letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
     letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
     letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
@@ -306,7 +305,7 @@ theorem contMDiffCovariantDerivativeOn_generalizedTangentCauchyRiemannOperator
   let := VectorBundle.restrictScalars ℝ ℂ (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber
   have := contMDiffVectorBundle_generalizedTangentComplexStructure hJu hne G
   have : FiniteDimensional ℝ G := .complexToReal G
-  exact contMDiffCovariantDerivativeOn_operatorCompression (k := ⊤)
+  exact contMDiffCovariantDerivativeOn_operatorCompression (k := ∞)
     (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator u J (Fin (finrank ℝ E / 2) → ℂ)
       hJu)
     ((contMDiff_generalizedTangentInclusion hJu hne G (Fin (finrank ℝ E / 2) → ℂ)).of_le (by simp))

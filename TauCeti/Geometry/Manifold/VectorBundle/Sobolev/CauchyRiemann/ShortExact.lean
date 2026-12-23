@@ -42,10 +42,7 @@ snake lemma gives the six-term sequence
 
 `0 → ker D₁ → ker D₂ → ker D₃ -δ→ coker D₁ → coker D₂ → coker D₃ → 0`,
 
-proved exact at its four inner terms; that `ker D₁ → ker D₂` is injective and
-`coker D₂ → coker D₃` is surjective comes from the injectivity of the top row
-(`TauCeti.BundleShortExact.bundleMapL_injective`) and the surjectivity of the bottom row
-(`TauCeti.ComplexBundleShortExact.zeroOneBundleMapL_surjective`). For `1 < p < ∞`, where the
+proved exact at all six terms. For `1 < p < ∞`, where the
 realizations are Fredholm, it also gives the additivity of the index, and an isomorphism of
 determinant lines `det D₂ ≃ det D₁ ⊗ det D₃` that does not depend on a splitting.
 
@@ -65,11 +62,13 @@ bundles.
 
 * `TauCeti.CauchyRiemannShortExact.connectingMap_apply`: `δ` sends `ζ` with `D₃ ζ = 0` to the
   class of `η`, where `ζ = q ξ` and `D₂ ξ = j η`.
-* `TauCeti.CauchyRiemannShortExact.exact_ker`,
+* `TauCeti.CauchyRiemannShortExact.ker_map_injective`,
+  `TauCeti.CauchyRiemannShortExact.exact_ker`,
   `TauCeti.CauchyRiemannShortExact.exact_ker_connectingMap`,
-  `TauCeti.CauchyRiemannShortExact.exact_connectingMap_coker` and
-  `TauCeti.CauchyRiemannShortExact.exact_coker`: exactness of the six-term sequence at its four
-  inner terms.
+  `TauCeti.CauchyRiemannShortExact.exact_connectingMap_coker`,
+  `TauCeti.CauchyRiemannShortExact.exact_coker` and
+  `TauCeti.CauchyRiemannShortExact.coker_map_surjective`: exactness of the six-term sequence at
+  each of its terms, from `ker D₁` to `coker D₃`.
 * `TauCeti.CauchyRiemannShortExact.index_eq_add`: `index D₂ = index D₁ + index D₃`, for
   `1 < p < ∞`.
 * `TauCeti.CauchyRiemannShortExact.detLineEquiv_eq_detLineEquivOfExact`: the isomorphism of
@@ -179,8 +178,16 @@ theorem toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right (hp : p ≠ ⊤) :
   congrArg ContinuousLinearMap.toLinearMap
     (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
 
-/-- **Exactness at `ker D₂`**: the sequence `ker D₁ → ker D₂ → ker D₃` is exact. The first map is
-injective, as a restriction of `TauCeti.BundleShortExact.bundleMapL_injective`. -/
+/-- **Exactness at `ker D₁`**: the map `ker D₁ → ker D₂` is injective. -/
+theorem ker_map_injective (hp : p ≠ ⊤) :
+    Injective
+      ((SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p (k + 1)).toLinearMap.restrict
+        fun _ ↦ LinearMap.map_mem_ker_of_comp_eq _
+          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s
+            hp)) :=
+  LinearMap.injective_restrict (hS.bundleMapL_injective A h₂ μ p (k + 1)) _
+
+/-- **Exactness at `ker D₂`**: the sequence `ker D₁ → ker D₂ → ker D₃` is exact. -/
 theorem exact_ker (hp : p ≠ ⊤) :
     Exact
       ((SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p (k + 1)).toLinearMap.restrict
@@ -252,9 +259,7 @@ theorem exact_connectingMap_coker (hp : p ≠ ⊤) :
             hp))) :=
   Exact.snakeδ_mapQ_range _ _ _ _ _ _
 
-/-- **Exactness at `coker D₂`**: the sequence `coker D₁ → coker D₂ → coker D₃` is exact. The last
-map is surjective, as it is induced by the map of
-`TauCeti.ComplexBundleShortExact.zeroOneBundleMapL_surjective`. -/
+/-- **Exactness at `coker D₂`**: the sequence `coker D₁ → coker D₂ → coker D₃` is exact. -/
 theorem exact_coker (hp : p ≠ ⊤) :
     Exact
       (Submodule.mapQ _ _ (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k).toLinearMap
@@ -270,6 +275,16 @@ theorem exact_coker (hp : p ≠ ⊤) :
     (hS.bundleMapL_surjective A h₂ h₃ μ p (k + 1))
     (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
     (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
+
+/-- **Exactness at `coker D₃`**: the map `coker D₂ → coker D₃` is surjective. -/
+theorem coker_map_surjective (hp : p ≠ ⊤) :
+    Surjective
+      (Submodule.mapQ _ _
+        (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k).toLinearMap
+        (LinearMap.range_le_comap_range_of_comp_eq
+          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃
+            hD₃s hp))) :=
+  Submodule.mapQ_surjective _ _ _ _ (hS.zeroOneBundleMapL_surjective A h₂ h₃ μ p k)
 
 /-! ### The index and the determinant line -/
 

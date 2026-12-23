@@ -28,11 +28,13 @@ realizations `W^{k+1,p} → W^{k,p}`: for `1 ≤ p < ∞` they give the six-term
 
 `0 → ker D_u^T → ker D_u → ker D_u^N → coker D_u^T → coker D_u → coker D_u^N → 0`
 
-with its connecting map (`TauCeti.CauchyRiemannShortExact.connectingMap`), exact at its four inner
-terms (`TauCeti.CauchyRiemannShortExact.exact_ker`,
+with its connecting map (`TauCeti.CauchyRiemannShortExact.connectingMap`), exact at all six terms
+(`TauCeti.CauchyRiemannShortExact.ker_map_injective`,
+`TauCeti.CauchyRiemannShortExact.exact_ker`,
 `TauCeti.CauchyRiemannShortExact.exact_ker_connectingMap`,
 `TauCeti.CauchyRiemannShortExact.exact_connectingMap_coker`,
-`TauCeti.CauchyRiemannShortExact.exact_coker`). For `1 < p < ∞`, where the realizations are
+`TauCeti.CauchyRiemannShortExact.exact_coker`,
+`TauCeti.CauchyRiemannShortExact.coker_map_surjective`). For `1 < p < ∞`, where the realizations are
 Fredholm, they also give the isomorphism
 `det D_u ≃ det D_u^T ⊗ det D_u^N` (`TauCeti.CauchyRiemannShortExact.detLineEquiv`), and
 

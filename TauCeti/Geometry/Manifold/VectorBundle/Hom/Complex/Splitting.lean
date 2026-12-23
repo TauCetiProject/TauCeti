@@ -7,30 +7,23 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
-import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Basic
 import TauCeti.Topology.VectorBundle.RestrictScalars
 
 /-!
-# Smooth complex linear inverses of complex vector bundle maps
+# Smooth complex linear splittings of short exact sequences of complex vector bundles
 
-Let `V` and `W` be complex vector bundles of finite rank over a real manifold, smooth as real
-vector bundles, and let `Φ` be a smooth bundle map `V → W` that is complex linear in every fibre.
-If `Φ` is fibrewise surjective, it has a smooth complex linear right inverse
-(`ContMDiff.exists_contMDiff_clm_bundle_complexRightInverse`), and if it is fibrewise injective, it
-has a smooth complex linear left inverse
-(`ContMDiff.exists_contMDiff_clm_bundle_complexLeftInverse`). So a short exact sequence of smooth
-complex vector bundles (`TauCeti.ComplexBundleShortExact`) has a smooth complex linear splitting
+A short exact sequence `0 → V → W → X → 0` of complex vector bundles of finite rank over a real
+manifold, smooth as real vector bundles, with smooth maps that are complex linear in every fibre
+(`TauCeti.ComplexBundleShortExact`), has a smooth complex linear splitting
 (`TauCeti.ComplexBundleShortExact.exists_complexSplitting`).
 
-A smooth real linear inverse `r` exists by `ContMDiff.exists_contMDiff_clm_bundle_rightInverse` and
-`ContMDiff.exists_contMDiff_clm_bundle_leftInverse`, and a smooth real linear splitting by
-`TauCeti.BundleShortExact.exists_splitting`. The complex linear part `w ↦ ½ (r w - i • r (i • w))`
-of `r` (`ContinuousLinearMap.complexLinearPart`) is smooth
-(`ContMDiff.clm_bundle_complexLinearPart`), and it is still an inverse because taking complex linear
-parts commutes with composition by the complex linear map `Φ`. The same holds for the two maps of a
-splitting.
+A smooth real linear splitting exists by `TauCeti.BundleShortExact.exists_splitting`. The complex
+linear part `w ↦ ½ (r w - i • r (i • w))` of a smooth family of real linear maps `r`
+(`ContinuousLinearMap.complexLinearPart`) is smooth (`ContMDiff.clm_bundle_complexLinearPart`), and
+the complex linear parts of the two maps of a real splitting are again a splitting, because taking
+complex linear parts commutes with composition by the complex linear maps of the sequence.
 -/
 
 public noncomputable section
@@ -54,61 +47,6 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
   [∀ x, Module ℝ (W x)] [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
   [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
   [FiberBundle G W] [VectorBundle ℝ G W] [VectorBundle ℂ G W]
-
-omit [FiniteDimensional ℝ F] in
-/-- **Smooth complex linear right inverses.** A smooth bundle map between complex vector bundles
-of finite rank over a real manifold that is complex linear and surjective in every fibre has a
-smooth right inverse that is complex linear in every fibre. -/
-theorem ContMDiff.exists_contMDiff_clm_bundle_complexRightInverse {n : ℕ∞}
-    [ContMDiffVectorBundle n F V I] [ContMDiffVectorBundle n G W I] {p : ∀ x, V x →L[ℂ] W x}
-    (hp : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
-        ((p x).restrictScalars ℝ)))
-    (h : ∀ x, Function.Surjective (p x)) :
-    ∃ s : ∀ x, W x →L[ℂ] V x,
-      ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] F)) n
-        (fun x ↦ TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] V x) x
-          ((s x).restrictScalars ℝ)) ∧
-      ∀ x v, p x (s x v) = v := by
-  have (x : B) : ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V x
-  have (x : B) : ContinuousSMul ℂ (W x) := VectorBundle.continuousSMul ℂ G W x
-  have (x : B) : FiniteDimensional ℝ (W x) := VectorBundle.finiteDimensional ℝ G W x
-  have (x : B) : T2Space (W x) := FiberBundle.t2Space G W x
-  obtain ⟨s, hs, hps⟩ := hp.exists_contMDiff_clm_bundle_rightInverse fun x ↦
-    ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional
-      (f := (p x).restrictScalars ℝ) (h x)
-  have hps' (x : B) : (p x).comp (s x).complexLinearPart = ContinuousLinearMap.id ℂ (W x) := by
-    rw [← ContinuousLinearMap.complexLinearPart_restrictScalars_comp, hps,
-      ContinuousLinearMap.complexLinearPart_id]
-  exact ⟨fun x ↦ (s x).complexLinearPart, hs.clm_bundle_complexLinearPart,
-    fun x ↦ DFunLike.congr_fun (hps' x)⟩
-
-/-- **Smooth complex linear left inverses.** A smooth bundle map between complex vector bundles
-of finite rank over a real manifold that is complex linear and injective in every fibre has a
-smooth left inverse that is complex linear in every fibre. -/
-theorem ContMDiff.exists_contMDiff_clm_bundle_complexLeftInverse {n : ℕ∞}
-    [ContMDiffVectorBundle n F V I] [ContMDiffVectorBundle n G W I] {i : ∀ x, V x →L[ℂ] W x}
-    (hi : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
-        ((i x).restrictScalars ℝ)))
-    (h : ∀ x, Function.Injective (i x)) :
-    ∃ r : ∀ x, W x →L[ℂ] V x,
-      ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] F)) n
-        (fun x ↦ TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] V x) x
-          ((r x).restrictScalars ℝ)) ∧
-      ∀ x v, r x (i x v) = v := by
-  have (x : B) : ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V x
-  have (x : B) : ContinuousSMul ℂ (W x) := VectorBundle.continuousSMul ℂ G W x
-  have (x : B) : FiniteDimensional ℝ (W x) := VectorBundle.finiteDimensional ℝ G W x
-  have (x : B) : T2Space (W x) := FiberBundle.t2Space G W x
-  obtain ⟨r, hr, hri⟩ := hi.exists_contMDiff_clm_bundle_leftInverse fun x ↦
-    ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional
-      (f := (i x).restrictScalars ℝ) (h x)
-  have hri' (x : B) : (r x).complexLinearPart.comp (i x) = ContinuousLinearMap.id ℂ (V x) := by
-    rw [← ContinuousLinearMap.complexLinearPart_comp_restrictScalars, hri,
-      ContinuousLinearMap.complexLinearPart_id]
-  exact ⟨fun x ↦ (r x).complexLinearPart, hr.clm_bundle_complexLinearPart,
-    fun x ↦ DFunLike.congr_fun (hri' x)⟩
 
 namespace TauCeti
 
