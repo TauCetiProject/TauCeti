@@ -10,6 +10,7 @@ import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # The Newton–Kantorovich theorem
@@ -128,8 +129,8 @@ whenever `L ≠ 0` and `2 b L ≤ 1`. Unlike the defining formula, it is defined
 `L = 0`, where it equals `b`. -/
 theorem kantorovichRadius_eq_two_mul_div (hL : L ≠ 0) (h : 2 * b * L ≤ 1) :
     kantorovichRadius L b = 2 * b / (1 + √(1 - 2 * b * L)) := by
-  rw [kantorovichRadius_def, div_eq_div_iff hL (by positivity)]
-  linear_combination -Real.sq_sqrt (sub_nonneg.mpr h)
+  rw [kantorovichRadius_def, Real.one_sub_sqrt_one_sub_eq_div h, div_right_comm,
+    mul_div_cancel_right₀ _ hL]
 
 /-- As `L → 0` with `L ≠ 0`, the Kantorovich radius tends to the residual bound `b`. -/
 theorem tendsto_kantorovichRadius_nhdsNE_zero (b : ℝ) :
