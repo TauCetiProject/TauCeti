@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Nilpotent
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
-public import TauCeti.LinearAlgebra.End.Exp
 
 /-!
 # Exponentials of adjoint actions on the enveloping algebra

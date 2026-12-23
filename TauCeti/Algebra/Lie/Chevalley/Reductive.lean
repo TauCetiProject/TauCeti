@@ -281,7 +281,7 @@ private theorem baseChangeEquiv_lie_root_reflectionPerm_fst
   | add x z hx hz => simp [hx, hz, TensorProduct.add_tmul]
 
 /-- The bracket with a scalar-extended Cartan vector has no toral coordinate. -/
-theorem baseChangeEquiv_tmul_cartan_lie_fst (y : Y) (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
+@[simp] theorem baseChangeEquiv_tmul_cartan_lie_fst (y : Y) (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
     (baseChangeEquiv c A ⁅(1 : A) ⊗ₜ[ℤ] cartan c y, x⁆).1 = 0 := by
   have hfst (z : ChevalleyLieAlgebra c) : (equivProd c ⁅cartan c y, z⁆).1 = 0 := by
     let f : ChevalleyLieAlgebra c →ₗ[ℤ] Y := (LinearMap.fst ℤ Y (ι →₀ ℤ)) ∘ₗ
@@ -293,8 +293,9 @@ theorem baseChangeEquiv_tmul_cartan_lie_fst (y : Y) (x : A ⊗[ℤ] ChevalleyLie
 
 /-- The bracket with the scalar-extended Cartan vector of `y` multiplies the coordinate at the root
 `αᵢ` by `⟨αᵢ, y⟩`. -/
-theorem baseChangeEquiv_tmul_cartan_lie_snd_apply (y : Y) (x : A ⊗[ℤ] ChevalleyLieAlgebra c)
-    (i : ι) : (baseChangeEquiv c A ⁅(1 : A) ⊗ₜ[ℤ] cartan c y, x⁆).2 i =
+@[simp] theorem baseChangeEquiv_tmul_cartan_lie_snd_apply (y : Y)
+    (x : A ⊗[ℤ] ChevalleyLieAlgebra c) (i : ι) :
+    (baseChangeEquiv c A ⁅(1 : A) ⊗ₜ[ℤ] cartan c y, x⁆).2 i =
       (P.root' i y : A) * (baseChangeEquiv c A x).2 i := by
   induction x using TensorProduct.inductionOn with
   | tmul a x => simp [equivProd_cartan_lie_snd, mul_comm, mul_left_comm]

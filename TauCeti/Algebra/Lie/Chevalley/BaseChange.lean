@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Chevalley.Basic
-public import Mathlib.Algebra.Lie.BaseChange
-public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Algebra.Lie.Sl2
 import TauCeti.Algebra.Lie.Chevalley.Reductive
 

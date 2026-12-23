@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DividedPowers.Associative
-public import Mathlib.Algebra.Ring.Subring.Basic
 
 /-!
 # Divided powers in subrings of an associative algebra

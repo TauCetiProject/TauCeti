@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.Sl2.Weyl.Automorphism
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
-public import TauCeti.RingTheory.DividedPowers.Associative
 import TauCeti.Algebra.Lie.AdjointAction.AssociativeDividedPower
 import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Exponential
 import TauCeti.RingTheory.DividedPowers.Associative.Subring

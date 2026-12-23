@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 
 /-!
