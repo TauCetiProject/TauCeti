@@ -36,8 +36,9 @@ the weight-`n` Möbius factor, so its analytic slash restricts on `L_n(R)` to th
 of the matrices `σ_i(γ)` (`TauCeti.algWeightToRestricted_algWeightMatrixRep_mapMatrix`). Twisting
 both sides by `ψ(det γ)`, for a character `ψ` of the multiplicative monoid of `O`, the integral
 action `TauCeti.algWeightSigma0Action` of `Σ₀(I)` on `L_n(R)` is the restriction of the slash of
-the twisted analytic weight (`TauCeti.algWeightToRestricted_algWeightSigma0Action`); for `ψ` the
-normalized determinant character this is the analytic weight `(∏_i σ_i^{n_i}, ∏_i σ_i^{s_i})`.
+the twisted analytic weight, multiplied by the nebentypus `ε(d mod I)`
+(`TauCeti.algWeightToRestricted_algWeightSigma0Action`); for `ψ` the normalized determinant
+character this is the analytic weight `(∏_i σ_i^{n_i}, ∏_i σ_i^{s_i})`.
 This is how classical coefficient modules, and through them classical forms, sit inside the
 analytic ones of `p`-adic families.
 
@@ -57,7 +58,8 @@ analytic ones of `p`-adic families.
 * `TauCeti.algWeightToRestricted_algWeightMatrixRep_mapMatrix`: the analytic slash of the
   algebraic weight restricts to the algebraic slash.
 * `TauCeti.algWeightToRestricted_algWeightSigma0Action`: the twisted analytic slash of the
-  algebraic weight restricts to the integral action of `Σ₀(I)`.
+  algebraic weight, multiplied by the nebentypus `ε(d mod I)`, restricts to the integral action
+  of `Σ₀(I)`.
 
 ## References
 
@@ -193,8 +195,8 @@ theorem algWeightToRestricted_algWeightMatrixRep_mapMatrix (n : Fin k → ℕ)
 a character `ψ` of the multiplicative monoid of `O`, the inclusion of `L_n(R)` into `R⟨z⟩` carries
 the integral action of `γ` with determinant character `ψ` and nebentypus `ε` to the slash of `γ`
 for the analytic weight `u ↦ ∏_i σ_i(u)^{n_i}` twisted by `ψ(det γ)`, multiplied by
-`ε(d mod I)`. For `ψ` the normalized determinant character `TauCeti.algWeightNormDetChar`, this is
-the slash of the analytic weight `(∏_i σ_i^{n_i}, ∏_i σ_i^{s_i})`. -/
+`ε(d mod I)`. For `ψ` the normalized determinant character `TauCeti.algWeightNormalizedChar`,
+this is the slash of the analytic weight `(∏_i σ_i^{n_i}, ∏_i σ_i^{s_i})`. -/
 theorem algWeightToRestricted_algWeightSigma0Action (n : Fin k → ℕ) (ψ : O →* R)
     (ε : (O ⧸ I)ˣ →* Rˣ) (hσ : ∀ i x, ‖σ i x‖ ≤ 1) (hσI : ∀ i, ∀ y ∈ I, ‖σ i y‖ ≤ r i)
     (hr : ∀ i, r i < 1) (γ : sigma0Submonoid I hI) (P : algWeightModule R n) :
