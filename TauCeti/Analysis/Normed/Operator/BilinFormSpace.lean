@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
-import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Module.TensorProduct.InjectiveSeminorm
 import TauCeti.Analysis.Normed.Operator.Bilinear
 
 /-!
@@ -41,7 +41,7 @@ which exclude the inner product of an infinite-dimensional space.
 
 * `TauCeti.BilinFormSpace₂.norm_evalL_apply_apply`: `β ↦ β u v` has norm `‖u‖ * ‖v‖`.
 * `TauCeti.norm_crossBilinFormL_apply`: `crossBilinFormL F F'` preserves the norm.
-* `TauCeti.evalL_comp_crossBilinFormL`: composing the evaluation at `(z, z')` with
+* `WithLp.evalL_comp_crossBilinFormL`: composing the evaluation at `(z, z')` with
   `crossBilinFormL F F'` gives the evaluation at `(z.fst, z'.snd)`.
 
 ## References
@@ -62,6 +62,8 @@ public section
 
 noncomputable section
 
+open scoped TensorProduct
+
 namespace TauCeti
 
 section Defs
@@ -72,7 +74,7 @@ variable (F F' : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCom
 /-- The normed space of continuous bilinear forms on `F × F'`, a type synonym for
 `F →L[ℝ] F' →L[ℝ] ℝ`. Instance search finds the norm of its continuous dual, which it does not find
 for `(F →L[ℝ] F' →L[ℝ] ℝ) →L[ℝ] ℝ`. -/
-@[expose] def BilinFormSpace₂ : Type _ := F →L[ℝ] F' →L[ℝ] ℝ
+def BilinFormSpace₂ : Type _ := F →L[ℝ] F' →L[ℝ] ℝ
 
 /-- The normed space of continuous bilinear forms on `F`. -/
 abbrev BilinFormSpace : Type _ := BilinFormSpace₂ F F
@@ -119,15 +121,8 @@ theorem norm_of_symm_apply_apply_le (β : BilinFormSpace₂ F F') (u : F) (v : F
 /-- The evaluation `β ↦ β u v` of continuous bilinear forms at a pair of vectors, as a continuous
 bilinear map in `(u, v)`. -/
 def evalL : F →L[ℝ] F' →L[ℝ] BilinFormSpace₂ F F' →L[ℝ] ℝ :=
-  LinearMap.mkContinuous₂
-    (LinearMap.mk₂ ℝ
-      (fun u v ↦ ((ContinuousLinearMap.apply ℝ ℝ v).comp
-        (ContinuousLinearMap.apply ℝ (F' →L[ℝ] ℝ) u)).comp
-          (of F F').symm.toLinearIsometry.toContinuousLinearMap)
-      (fun _ _ _ ↦ by ext; simp) (fun _ _ _ ↦ by ext; simp)
-      (fun _ _ _ ↦ by ext; simp) (fun _ _ _ ↦ by ext; simp))
-    1 fun u v ↦ ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun β ↦ by
-      simpa [mul_comm, mul_left_comm, mul_assoc] using norm_of_symm_apply_apply_le β u v
+  (ContinuousLinearMap.flipₗᵢ ℝ (BilinFormSpace₂ F F') F' ℝ).toLinearIsometry.toContinuousLinearMap
+    ∘L (of F F').symm.toLinearIsometry.toContinuousLinearMap.flip
 
 @[simp]
 theorem evalL_apply (u : F) (v : F') (β : BilinFormSpace₂ F F') :
@@ -136,17 +131,17 @@ theorem evalL_apply (u : F) (v : F') (β : BilinFormSpace₂ F F') :
 /-- The evaluation of continuous bilinear forms at `(u, v)` has norm `‖u‖ * ‖v‖`. -/
 @[simp]
 theorem norm_evalL_apply_apply (u : F) (v : F') : ‖evalL u v‖ = ‖u‖ * ‖v‖ := by
-  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun β ↦ ?_) ?_
-  · simpa [mul_comm, mul_left_comm, mul_assoc] using norm_of_symm_apply_apply_le β u v
-  -- Test the evaluation on the form `(x, y) ↦ g x * h y`, with `g` and `h` norming `u` and `v`.
-  obtain ⟨g, hg, hgu⟩ := exists_dual_vector'' ℝ u
-  obtain ⟨h, hh, hhv⟩ := exists_dual_vector'' ℝ v
-  have hβ : ‖of F F' (g.smulRight h)‖ ≤ 1 := by
-    rw [LinearIsometryEquiv.norm_map, ContinuousLinearMap.norm_smulRight_apply]
-    exact (mul_le_mul hg hh (norm_nonneg h) zero_le_one).trans (one_mul 1).le
-  calc ‖u‖ * ‖v‖ = ‖evalL u v (of F F' (g.smulRight h))‖ := by
-        simp [hgu, hhv]
-    _ ≤ ‖evalL u v‖ := (evalL u v).unit_le_opNorm _ hβ
+  -- Bilinear forms are the dual of the projective tensor product, and the evaluation at `(u, v)`
+  -- is the image of the pure tensor `u ⊗ₜ v` in the double dual.
+  have h := ContinuousLinearMap.opNorm_comp_linearIsometryEquiv
+    (F := StrongDual ℝ (ProjectiveTensor ℝ F F'))
+    (NormedSpace.inclusionInDoubleDualLi ℝ (⟨u ⊗ₜ v⟩ : ProjectiveTensor ℝ F F'))
+    ((of F F').symm.trans (ProjectiveTensor.liftIsometry ℝ F F' ℝ))
+  rw [LinearIsometry.norm_map, ProjectiveTensor.norm_mk_tmul] at h
+  rw [← h]
+  congr 1
+  ext β
+  exact (ProjectiveTensor.liftIsometry_apply_tmul ((of F F').symm β) u v).symm
 
 /-- The bilinear map sending `(u, v)` to the evaluation at `(u, v)` has norm at most `1`. -/
 theorem norm_evalL_le_one : ‖(evalL : F →L[ℝ] F' →L[ℝ] BilinFormSpace₂ F F' →L[ℝ] ℝ)‖ ≤ 1 :=
@@ -178,9 +173,8 @@ theorem norm_crossBilinFormL_apply (β : BilinFormSpace₂ F F') :
   refine le_antisymm ?_ ?_
   · refine ContinuousLinearMap.opNorm_le_bound₂ _ (by positivity) fun z z' ↦ ?_
     rw [of_symm_crossBilinFormL_apply]
-    refine (ContinuousLinearMap.le_opNorm₂ _ _ _).trans ?_
-    gcongr
-    exacts [WithLp.norm_fst_le _ z, WithLp.norm_snd_le _ z']
+    exact ((of F F').symm β).le_of_opNorm₂_le_of_le le_rfl (WithLp.norm_fst_le _ z)
+      (WithLp.norm_snd_le _ z')
   · refine ContinuousLinearMap.opNorm_le_bound₂ _ (by positivity) fun x y ↦ ?_
     simpa using ((of _ _).symm (crossBilinFormL F F' β)).le_opNorm₂
       (WithLp.toLp 2 (x, 0)) (WithLp.toLp 2 (0, y))
@@ -193,7 +187,7 @@ theorem norm_crossBilinFormL_le_one : ‖crossBilinFormL F F'‖ ≤ 1 :=
 /-- Composing with `crossBilinFormL` turns the evaluation at a pair `(z, z')` of vectors of the
 product into the evaluation at `(z.fst, z'.snd)`. -/
 @[simp]
-theorem evalL_comp_crossBilinFormL (z z' : WithLp 2 (F × F')) :
+theorem _root_.WithLp.evalL_comp_crossBilinFormL (z z' : WithLp 2 (F × F')) :
     (evalL z z').comp (crossBilinFormL F F') = evalL z.fst z'.snd := by
   ext β
   simp
