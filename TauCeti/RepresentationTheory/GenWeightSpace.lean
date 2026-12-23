@@ -9,9 +9,9 @@ public import TauCeti.LinearAlgebra.Eigenspace.PrimaryComponent
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.MonoidAlgebra.Adjoin
-import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
-import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Basic
 
 /-!
 # Generalized weight spaces of a commutative group
@@ -74,7 +74,8 @@ open scoped Pointwise
 
 namespace Representation
 
-variable {R S Z V : Type*} [CommRing R] [CommRing S] [Algebra R S] [AddCommGroup V] [Module R V]
+variable {R S Z V : Type*} [CommSemiring R] [CommRing S] [Algebra R S] [AddCommMonoid V]
+  [Module R V]
 
 section Monoid
 
@@ -101,38 +102,13 @@ theorem mem_genWeightSpace_iff {c : Z →* S} {x : S ⊗[R] V} :
       (MonoidAlgebra.lift R S Z c).maxGenEigenspace ρ.asModule := by
   rw [genWeightSpace_def, Submodule.mem_map_equiv]
 
-/-- The generalized eigenspaces of the basis element of `z` correspond to those of
-`ρ.baseChange S z`. -/
-private theorem map_genEigenspace_lsmul_of (z : Z) (μ : S) (k : ℕ∞) :
-    (End.genEigenspace
-      ((Algebra.lsmul R R ρ.asModule (MonoidAlgebra.of R Z z)).baseChange S) μ k).map
-        (ρ.asModuleEquiv.baseChange R S _ _).toLinearMap =
-      End.genEigenspace (ρ.baseChange S z) μ k := by
-  rw [TauCeti.map_genEigenspace_eq_of_intertwine (LinearEquiv.injective _)
-    (ρ.baseChange_asModuleEquiv_lsmul (MonoidAlgebra.of R Z z)), LinearEquiv.range, top_inf_eq,
-    asAlgebraHom_of, baseChange_apply]
-
-/-- The joint generalized eigenspaces of the basis elements indexed by `s` correspond to those of
-the operators `ρ.baseChange S z` for `z ∈ s`. -/
-private theorem map_biInf_genEigenspace_lsmul_of (c : Z →* S) (s : Set Z) (k : ℕ∞) :
-    (⨅ a ∈ MonoidAlgebra.of R Z '' s, End.genEigenspace
-      ((Algebra.lsmul R R ρ.asModule a).baseChange S) (MonoidAlgebra.lift R S Z c a) k).map
-        (ρ.asModuleEquiv.baseChange R S _ _).toLinearMap =
-      ⨅ z ∈ s, End.genEigenspace (ρ.baseChange S z) (c z) k := by
-  rw [iInf_image]
-  simp only [Submodule.map_equiv_eq_comap_symm, Submodule.comap_iInf]
-  refine iInf_congr fun z ↦ iInf_congr fun _ ↦ ?_
-  rw [← Submodule.map_equiv_eq_comap_symm, MonoidAlgebra.lift_of]
-  exact ρ.map_genEigenspace_lsmul_of z (c z) k
-
-/-- A vector of the generalized weight space of `c` is a generalized eigenvector of every `z` for
+/-- The generalized weight space of `c` lies in the maximal generalized eigenspace of every `z` for
 the eigenvalue `c z`. -/
 theorem genWeightSpace_le (c : Z →* S) (z : Z) :
     ρ.genWeightSpace c ≤ End.maxGenEigenspace (ρ.baseChange S z) (c z) := by
   refine (Submodule.map_mono ((MonoidAlgebra.lift R S Z c).maxGenEigenspace_le
     (MonoidAlgebra.of R Z z))).trans ?_
-  rw [MonoidAlgebra.lift_of]
-  exact (ρ.map_genEigenspace_lsmul_of z (c z) ⊤).le
+  rw [MonoidAlgebra.lift_of, map_genEigenspace_baseChange_lsmul, asAlgebraHom_of, baseChange_apply]
 
 /-- For a finitely generated commutative monoid `Z`, the generalized weight space of `c` is the
 intersection, over any set of generators `z` of `Z`, of the maximal generalized eigenspaces of `z`
@@ -142,7 +118,8 @@ theorem genWeightSpace_eq_biInf_of_closure_eq_top [IsMulFG Z] (c : Z →* S) {s 
     (hs : Submonoid.closure s = ⊤) :
     ρ.genWeightSpace c = ⨅ z ∈ s, End.maxGenEigenspace (ρ.baseChange S z) (c z) := by
   rw [genWeightSpace_def, AlgHom.maxGenEigenspace_eq_biInf_of_adjoin_eq_top _
-    (MonoidAlgebra.adjoin_image_of_eq_top hs), map_biInf_genEigenspace_lsmul_of]
+    (MonoidAlgebra.adjoin_image_of_eq_top hs), iInf_image]
+  simp only [MonoidAlgebra.lift_of, map_biInf_genEigenspace_baseChange_lsmul_of]
 
 /-- If `S ⊗[R] V` is a Noetherian `S[Z]`-module, for instance if it is a Noetherian `S`-module, the
 generalized weight space of `c` is the intersection, over any set of generators `z` of the monoid
@@ -154,17 +131,21 @@ theorem genWeightSpace_eq_biInf_of_closure_eq_top_of_isNoetherian
     ρ.genWeightSpace c = ⨅ z ∈ s, End.maxGenEigenspace (ρ.baseChange S z) (c z) := by
   have := (ρ.isNoetherian_asModule_baseChange_iff (A := S)).mp inferInstance
   rw [genWeightSpace_def, AlgHom.maxGenEigenspace_eq_biInf_of_adjoin_eq_top_of_isNoetherian _
-    (MonoidAlgebra.adjoin_image_of_eq_top hs), map_biInf_genEigenspace_lsmul_of]
+    (MonoidAlgebra.adjoin_image_of_eq_top hs), iInf_image]
+  simp only [MonoidAlgebra.lift_of, map_biInf_genEigenspace_baseChange_lsmul_of]
 
 /-- The vectors on which `Z` acts through `c` lie in the generalized weight space of `c`. -/
 theorem weightSpace_baseChange_le_genWeightSpace (c : Z →* S) :
     (ρ.baseChange S).weightSpace c ≤ ρ.genWeightSpace c := by
-  rw [weightSpace_eq_iInf_eigenspace, ← iInf_univ, ← ρ.map_biInf_genEigenspace_lsmul_of]
-  exact Submodule.map_mono (AlgHom.biInf_eigenspace_le_maxGenEigenspace_of_adjoin_eq_top _
-    (MonoidAlgebra.adjoin_image_of_eq_top Submonoid.closure_univ))
+  rw [weightSpace_eq_iInf_eigenspace, ← iInf_univ,
+    ← ρ.map_biInf_genEigenspace_baseChange_lsmul_of]
+  have h := AlgHom.biInf_eigenspace_le_maxGenEigenspace_of_adjoin_eq_top (M := ρ.asModule)
+    (MonoidAlgebra.lift R S Z c) (MonoidAlgebra.adjoin_image_of_eq_top Submonoid.closure_univ)
+  simp only [iInf_image, MonoidAlgebra.lift_of] at h
+  exact Submodule.map_mono h
 
 /-- An intertwining map carries the generalized weight space of `c` into that of the target. -/
-theorem IntertwiningMap.baseChange_mem_genWeightSpace {W : Type*} [AddCommGroup W] [Module R W]
+theorem IntertwiningMap.baseChange_mem_genWeightSpace {W : Type*} [AddCommMonoid W] [Module R W]
     {ρ : Representation R Z V} {σ : Representation R Z W} (f : ρ.IntertwiningMap σ) {c : Z →* S}
     {x : S ⊗[R] V} (hx : x ∈ ρ.genWeightSpace c) :
     f.baseChange S x ∈ σ.genWeightSpace c := by
@@ -213,7 +194,7 @@ theorem isInternal_genWeightSpace {K : Type*} [Field K] [Algebra R K]
   rintro _ ⟨z, hz, rfl⟩
   rw [← Submodule.map_eq_top_iff (e := ρ.asModuleEquiv.baseChange R K _ _), Submodule.map_iSup,
     ← htri z hz]
-  exact iSup_congr fun μ ↦ ρ.map_genEigenspace_lsmul_of z μ ⊤
+  simp only [map_genEigenspace_baseChange_lsmul, asAlgebraHom_of, baseChange_apply]
 
 /-- If `K` is an algebraically closed field and `K ⊗[R] V` is finite-dimensional, then `K ⊗[R] V` is
 the internal direct sum of the generalized weight spaces of the characters `Z →* K`. -/
@@ -244,8 +225,8 @@ private theorem genWeightSpace_algebraMap_comp_aux (c : Z →* S)
       (AlgebraTensorModule.cancelBaseChange R S T T ρ.asModule).toLinearMap =
         (AlgebraTensorModule.cancelBaseChange R S T T V).toLinearMap ∘ₗ
           (ρ.asModuleEquiv.baseChange R S _ _).toLinearMap.baseChange T := by
-    ext v
-    simp [-asModuleEquiv_apply]
+    simpa only [LinearEquiv.coe_baseChange, AlgebraTensorModule.lTensor_eq_baseChange] using
+      AlgebraTensorModule.lTensor_comp_cancelBaseChange R S T (M := T) ρ.asModuleEquiv.toLinearMap
   rw [genWeightSpace_def, genWeightSpace_def, hc, h, ← Submodule.map_comp, he,
     Submodule.map_comp, Submodule.baseChange_map]
 
@@ -274,20 +255,7 @@ end Monoid
 
 section Group
 
-variable [CommGroup Z] (ρ : Representation R Z V) {U : Type*} [AddCommGroup U] [Module S U]
-
-/-- The joint maximal generalized eigenspace of a set `s` of elements of a group does not change
-when the inverses of the elements of `s` are added. -/
-private theorem biInf_maxGenEigenspace_union_inv (σ : Representation S Z U) (c : Z →* S)
-    (s : Set Z) :
-    ⨅ z ∈ s ∪ s⁻¹, End.maxGenEigenspace (σ z) (c z) =
-      ⨅ z ∈ s, End.maxGenEigenspace (σ z) (c z) := by
-  have h (z : Z) : End.maxGenEigenspace (σ z⁻¹) (c z⁻¹) = End.maxGenEigenspace (σ z) (c z) := by
-    have := LinearMap.GeneralLinearGroup.genEigenspace_inv_units (MonoidHom.toHomUnits σ z)
-      (MonoidHom.toHomUnits c z) ⊤
-    simpa only [← map_inv, MonoidHom.coe_toHomUnits] using this
-  rw [iInf_union, ← Set.image_inv_eq_inv, iInf_image]
-  simp only [h, inf_idem]
+variable [CommGroup Z] (ρ : Representation R Z V)
 
 /-- For a finitely generated commutative group `Z`, the generalized weight space of `c` is the
 intersection, over any set of generators `z` of the group `Z`, of the maximal generalized
@@ -297,7 +265,7 @@ theorem genWeightSpace_eq_biInf_of_subgroupClosure_eq_top [IsMulFG Z] (c : Z →
     ρ.genWeightSpace c = ⨅ z ∈ s, End.maxGenEigenspace (ρ.baseChange S z) (c z) := by
   rw [ρ.genWeightSpace_eq_biInf_of_closure_eq_top c (s := s ∪ s⁻¹)
     (by rw [← Subgroup.closure_toSubmonoid, hs, Subgroup.top_toSubmonoid]),
-    biInf_maxGenEigenspace_union_inv]
+    biInf_genEigenspace_union_inv]
 
 /-- If `S ⊗[R] V` is a Noetherian `S[Z]`-module, for instance if it is a Noetherian `S`-module, the
 generalized weight space of `c` is the intersection, over any set of generators `z` of the
@@ -308,7 +276,7 @@ theorem genWeightSpace_eq_biInf_of_subgroupClosure_eq_top_of_isNoetherian
     ρ.genWeightSpace c = ⨅ z ∈ s, End.maxGenEigenspace (ρ.baseChange S z) (c z) := by
   rw [ρ.genWeightSpace_eq_biInf_of_closure_eq_top_of_isNoetherian c (s := s ∪ s⁻¹)
     (by rw [← Subgroup.closure_toSubmonoid, hs, Subgroup.top_toSubmonoid]),
-    biInf_maxGenEigenspace_union_inv]
+    biInf_genEigenspace_union_inv]
 
 end Group
 

@@ -68,7 +68,8 @@ theorem ker_eq_span_image_sub_algebraMap_of_adjoin_eq_top {R A : Type*} [CommSem
   rw [← h]
   refine le_antisymm (fun a ha ↦ Ideal.subset_span ?_)
     (Ideal.span_le.mpr <| Set.range_subset_iff.mpr x.sub_algebraMap_apply_mem_ker)
-  exact ⟨a, by simp [show x a = 0 from RingHom.mem_ker.mp ha]⟩
+  simp only [RingHom.mem_ker, coe_toRingHom] at ha
+  exact ⟨a, by simp [ha]⟩
 
 /-- If `A` is of finite type over `R`, the kernel of any `R`-algebra augmentation `x : A →ₐ[R] R`
 is finitely generated. -/

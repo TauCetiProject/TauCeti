@@ -92,8 +92,8 @@ theorem genEigenspace_inv_units {R M : Type*} [CommRing R] [AddCommGroup M] [Mod
   have h : ((g : End R M) - (μ : R) • 1) *
       ((-((μ⁻¹ : Rˣ) : R)) • ((g⁻¹ : GeneralLinearGroup R M) : End R M)) =
         ((g⁻¹ : GeneralLinearGroup R M) : End R M) - ((μ⁻¹ : Rˣ) : R) • 1 := by
-    rw [mul_smul_comm, sub_mul, Units.mul_inv, smul_mul_assoc, one_mul, smul_sub, smul_smul,
-      neg_mul, Units.inv_mul]
+    rw [mul_smul_comm, sub_mul, Units.mul_inv, smul_mul_assoc, one_mul]
+    simp only [smul_sub, smul_smul, neg_mul, Units.inv_mul]
     module
   have hle := (g.commute_coe_inv.smul_right (-((μ⁻¹ : Rˣ) : R))).genEigenspace_le_sub_smul_mul
     (μ : R) k

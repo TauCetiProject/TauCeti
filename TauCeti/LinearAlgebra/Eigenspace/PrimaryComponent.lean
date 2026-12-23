@@ -19,21 +19,22 @@ import TauCeti.RingTheory.TensorProduct.LiftEquiv
 /-!
 # Generalized eigenspaces of a character of a commutative algebra
 
-Let `A` be a commutative algebra over a commutative ring `R`, acting on an `R`-module `M`, and let
-`χ : A →ₐ[R] S` be a character with values in a commutative `R`-algebra `S`. The character extends
-to a surjection `S ⊗[R] A → S`, `s ⊗ a ↦ s * χ a`, with kernel `𝔪_χ`, and `S ⊗[R] A` acts on
+Let `A` be a commutative algebra over a commutative semiring `R`, acting on an `R`-module `M`, and
+let `χ : A →ₐ[R] S` be a character with values in a commutative ring `S` over `R`. The character
+extends to a surjection `S ⊗[R] A → S`, `s ⊗ a ↦ s * χ a`, with kernel `𝔪_χ`, and `S ⊗[R] A` acts on
 `S ⊗[R] M`. The *generalized `χ`-eigenspace* `χ.maxGenEigenspace M` is the `𝔪_χ`-primary component
 of `S ⊗[R] M`: the vectors killed by a power of the ideal `𝔪_χ`. The typical `A` is a commutative
 algebra of Hecke operators acting on a space of automorphic forms, or on the cohomology of a moduli
 space, defined over a field `R`, with eigenvalues in an extension `S` of `R`.
 
-Every such vector `x` is a generalized eigenvector of each `a : A` for the eigenvalue `χ a`. The
-converse holds when `𝔪_χ` is finitely generated, for instance when `A` is of finite type over `R`,
-or when `S ⊗[R] M` is a Noetherian `S ⊗[R] A`-module, for instance a Noetherian `S`-module; then
-the generalized `χ`-eigenspace is the intersection of the generalized eigenspaces of a set of
-generators of `A`. In general it is smaller: for `A = R[t₁, t₂, …]`, `S = R` and `χ` the evaluation
-at the origin, so that `χ tₙ = 0` for every `n`, a vector killed by `tₙ ^ (n + 1)` but not by
-`tₙ ^ n`, for every `n`, is not killed by a power of `ker χ = (t₁, t₂, …)`.
+Every such vector lies in the maximal generalized eigenspace of each `a : A` for the eigenvalue
+`χ a`. The converse holds when `𝔪_χ` is finitely generated, for instance when `A` is of finite type
+over `R`, or when `S ⊗[R] M` is a Noetherian `S ⊗[R] A`-module, for instance a Noetherian
+`S`-module; then the generalized `χ`-eigenspace is the intersection of the maximal generalized
+eigenspaces of a set of generators of `A`. In general it is smaller: for `A = R[t₁, t₂, …]`, `S = R`
+and `χ` the evaluation at the origin, so that `χ tₙ = 0` for every `n`, a vector killed by
+`tₙ ^ (n + 1)` but not by `tₙ ^ n`, for every `n`, is not killed by a power of
+`ker χ = (t₁, t₂, …)`.
 
 For a tower `R → S → T` with `T` projective over `S`, for instance for a tower of fields, the
 generalized eigenspace of `χ` viewed as a character with values in `T` is the extension of scalars
@@ -128,12 +129,12 @@ private theorem exists_pow_smul_eq_zero_of_mem_maxGenCharSpace {χ : A →ₐ[R]
     (hm : m ∈ (Algebra.lsmul R R M).maxGenCharSpace χ) {a : A}
     (ha : a ∈ RingHom.ker (χ : A →+* R)) : ∃ n : ℕ, a ^ n • m = 0 := by
   have h := maxGenCharSpace_le _ χ a hm
-  rwa [← End.restrictScalars_primaryComponent_span_sub_algebraMap,
-    show χ a = 0 from RingHom.mem_ker.mp ha, map_zero, sub_zero,
+  simp only [RingHom.mem_ker, coe_toRingHom] at ha
+  rwa [← End.restrictScalars_primaryComponent_span_sub_algebraMap, ha, map_zero, sub_zero,
     Submodule.restrictScalars_mem, Ideal.mem_primaryComponent_span_singleton_iff] at h
 
-/-- A vector killed by a power of the kernel of a character `χ : A →ₐ[R] R` is a generalized
-eigenvector of every `a : A` for the eigenvalue `χ a`. -/
+/-- A vector killed by a power of the kernel of a character `χ : A →ₐ[R] R` lies in the maximal
+generalized eigenspace of every `a : A` for the eigenvalue `χ a`. -/
 theorem restrictScalars_primaryComponent_ker_le_maxGenCharSpace (χ : A →ₐ[R] R) :
     ((RingHom.ker (χ : A →+* R)).primaryComponent M).restrictScalars R ≤
       (Algebra.lsmul R R M).maxGenCharSpace χ := by
@@ -147,9 +148,9 @@ theorem restrictScalars_primaryComponent_ker_le_maxGenCharSpace (χ : A →ₐ[R
     ⟨_, Ideal.pow_mem_pow (χ.sub_algebraMap_apply_mem_ker a) n⟩
 
 /-- If the kernel of a character `χ : A →ₐ[R] R` is finitely generated, its primary component is the
-generalized character space of `χ`: a vector which is a generalized eigenvector of every `a : A` for
-`χ a` is killed by a power of `ker χ`. For `A` of finite type the kernel is finitely generated, by
-`AlgHom.fg_ker_of_finiteType`. -/
+generalized character space of `χ`: a vector in the maximal generalized eigenspace of every `a : A`
+for `χ a` is killed by a power of `ker χ`. For `A` of finite type the kernel is finitely generated,
+by `AlgHom.fg_ker_of_finiteType`. -/
 theorem restrictScalars_primaryComponent_ker_eq_maxGenCharSpace (χ : A →ₐ[R] R)
     (hχ : (RingHom.ker (χ : A →+* R)).FG) :
     ((RingHom.ker (χ : A →+* R)).primaryComponent M).restrictScalars R =
@@ -177,11 +178,11 @@ section BaseChange
 
 attribute [local instance low] TauCeti.CentralBaseChange.module
 
-variable {R A S : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing S] [Algebra R S]
+variable {R A S : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [CommRing S] [Algebra R S]
 
 section Def
 
-variable (M : Type*) [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+variable (M : Type*) [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
 
 /-- The **generalized `χ`-eigenspace** of an `A`-module `M`, for a character `χ : A →ₐ[R] S`: the
 vectors of `S ⊗[R] M` killed by a power of the kernel of the extension `S ⊗[R] A → S` of `χ`.
@@ -216,7 +217,7 @@ theorem maxGenEigenspace_le_maxGenCharSpace (χ : A →ₐ[R] S) :
 
 /-- If the kernel of `S ⊗[R] A → S` is finitely generated, the generalized `χ`-eigenspace is the
 generalized character space of the action of `S ⊗[R] A` on `S ⊗[R] M`. For `A` of finite type the
-kernel is finitely generated, by `AlgHom.fg_ker_of_finiteType`. -/
+kernel is finitely generated, by `AlgHom.fg_ker_liftEquiv_of_finiteType`. -/
 theorem maxGenEigenspace_eq_maxGenCharSpace (χ : A →ₐ[R] S)
     (hχ : (RingHom.ker (χ.liftEquiv R S A S : S ⊗[R] A →+* S)).FG) :
     χ.maxGenEigenspace M =
@@ -233,16 +234,6 @@ theorem maxGenEigenspace_eq_maxGenCharSpace_of_isNoetherian
   rw [maxGenEigenspace_def, ← TauCeti.CentralBaseChange.algebraLsmul_eq_lsmul]
   exact restrictScalars_primaryComponent_ker_eq_maxGenCharSpace_of_isNoetherian _
 
-/-- The generalized character space of `S ⊗[R] A` acting on `S ⊗[R] M` is cut out by generators of
-`A`. -/
-private theorem maxGenCharSpace_lsmul_liftEquiv (χ : A →ₐ[R] S) {s : Set A}
-    (hs : Algebra.adjoin R s = ⊤) :
-    (TauCeti.CentralBaseChange.lsmul R S A M).maxGenCharSpace (χ.liftEquiv R S A S) =
-      ⨅ a ∈ s, End.maxGenEigenspace ((Algebra.lsmul R R M a).baseChange S) (χ a) := by
-  rw [maxGenCharSpace_eq_biInf_of_adjoin_eq_top _ (fun a b ↦ (Commute.all a b).map _)
-    (Algebra.TensorProduct.adjoin_one_tmul_image_eq_top s hs), iInf_image]
-  simp [TauCeti.CentralBaseChange.lsmul_tmul]
-
 /-- If the kernel of `S ⊗[R] A → S` is finitely generated, the generalized `χ`-eigenspace is the
 intersection, over any set of generators `a` of `A`, of the maximal generalized eigenspaces of `a`
 for the eigenvalue `χ a`. -/
@@ -251,7 +242,8 @@ theorem maxGenEigenspace_eq_biInf_of_adjoin_eq_top_of_fg_ker (χ : A →ₐ[R] S
     (hs : Algebra.adjoin R s = ⊤) :
     χ.maxGenEigenspace M =
       ⨅ a ∈ s, End.maxGenEigenspace ((Algebra.lsmul R R M a).baseChange S) (χ a) :=
-  (χ.maxGenEigenspace_eq_maxGenCharSpace hχ).trans (χ.maxGenCharSpace_lsmul_liftEquiv hs)
+  (χ.maxGenEigenspace_eq_maxGenCharSpace hχ).trans
+    (χ.maxGenCharSpace_lsmul_liftEquiv_eq_biInf_of_adjoin_eq_top hs)
 
 /-- For `A` of finite type over `R`, the generalized `χ`-eigenspace is the intersection, over any
 set of generators `a` of `A`, of the maximal generalized eigenspaces of `a` for the eigenvalue `χ
@@ -261,7 +253,7 @@ theorem maxGenEigenspace_eq_biInf_of_adjoin_eq_top [Algebra.FiniteType R A] (χ 
     χ.maxGenEigenspace M =
       ⨅ a ∈ s, End.maxGenEigenspace ((Algebra.lsmul R R M a).baseChange S) (χ a) :=
   χ.maxGenEigenspace_eq_biInf_of_adjoin_eq_top_of_fg_ker
-    (χ.liftEquiv R S A S).fg_ker_of_finiteType hs
+    χ.fg_ker_liftEquiv_of_finiteType hs
 
 /-- If `S ⊗[R] M` is a Noetherian `S ⊗[R] A`-module, for instance if it is a Noetherian `S`-module,
 the generalized `χ`-eigenspace is the intersection, over any set of generators `a` of `A`, of the
@@ -271,15 +263,15 @@ theorem maxGenEigenspace_eq_biInf_of_adjoin_eq_top_of_isNoetherian
     χ.maxGenEigenspace M =
       ⨅ a ∈ s, End.maxGenEigenspace ((Algebra.lsmul R R M a).baseChange S) (χ a) :=
   χ.maxGenEigenspace_eq_maxGenCharSpace_of_isNoetherian.trans
-    (χ.maxGenCharSpace_lsmul_liftEquiv hs)
+    (χ.maxGenCharSpace_lsmul_liftEquiv_eq_biInf_of_adjoin_eq_top hs)
 
-/-- A vector of the generalized `χ`-eigenspace is a generalized eigenvector of every `a : A` for the
-eigenvalue `χ a`. -/
+/-- The generalized `χ`-eigenspace lies in the maximal generalized eigenspace of every `a : A` for
+the eigenvalue `χ a`. -/
 theorem maxGenEigenspace_le (χ : A →ₐ[R] S) (a : A) :
     χ.maxGenEigenspace M ≤
       End.maxGenEigenspace ((Algebra.lsmul R R M a).baseChange S) (χ a) := by
   refine χ.maxGenEigenspace_le_maxGenCharSpace.trans ?_
-  rw [χ.maxGenCharSpace_lsmul_liftEquiv (Algebra.adjoin_univ R A)]
+  rw [χ.maxGenCharSpace_lsmul_liftEquiv_eq_biInf_of_adjoin_eq_top (Algebra.adjoin_univ R A)]
   exact iInf₂_le a (Set.mem_univ a)
 
 /-- If `s` generates `A`, a vector on which every `a ∈ s` acts by the scalar `χ a` lies in the
@@ -298,7 +290,7 @@ theorem biInf_eigenspace_le_maxGenEigenspace_of_adjoin_eq_top (χ : A →ₐ[R] 
     hx a ha]
 
 /-- An `A`-linear map carries the generalized `χ`-eigenspace of `M` into that of `N`. -/
-theorem _root_.LinearMap.baseChange_mem_maxGenEigenspace {N : Type*} [AddCommGroup N] [Module R N]
+theorem _root_.LinearMap.baseChange_mem_maxGenEigenspace {N : Type*} [AddCommMonoid N] [Module R N]
     [Module A N] [IsScalarTower R A N] {χ : A →ₐ[R] S} (g : M →ₗ[A] N) {x : S ⊗[R] M}
     (hx : x ∈ χ.maxGenEigenspace M) :
     (g.restrictScalars R).baseChange S x ∈ χ.maxGenEigenspace N := by
@@ -308,7 +300,8 @@ theorem _root_.LinearMap.baseChange_mem_maxGenEigenspace {N : Type*} [AddCommGro
 
 /-- For a character with values in the base ring `R`, the generalized `χ`-eigenspace corresponds
 under `R ⊗[R] M ≃ M` to the primary component of `ker χ` in `M`. -/
-theorem map_lid_maxGenEigenspace (χ : A →ₐ[R] R) :
+theorem map_lid_maxGenEigenspace {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M] (χ : A →ₐ[R] R) :
     (χ.maxGenEigenspace M).map (TensorProduct.lid R M).toLinearMap =
       ((RingHom.ker (χ : A →+* R)).primaryComponent M).restrictScalars R := by
   have hker : RingHom.ker (χ.liftEquiv R R A R : R ⊗[R] A →+* R) =
@@ -329,7 +322,7 @@ end Def
 
 section Independence
 
-variable {M : Type*} [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+variable {M : Type*} [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
 
 /-- If `S` is a domain and `S ⊗[R] M` is torsion-free over `S`, the generalized eigenspaces of
 distinct characters `A →ₐ[R] S` are independent. -/
@@ -371,7 +364,7 @@ end Independence
 section Tower
 
 variable (T : Type*) [CommRing T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
-  {M : Type*} [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+  {M : Type*} [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
 
 /-- **Generalized eigenspaces commute with extension of the coefficients.** Let `R → S → T` be a
 tower with `T` projective over `S`, for instance a tower of fields. The generalized eigenspace of `χ
@@ -409,7 +402,7 @@ theorem maxGenEigenspace_comp_toAlgHom_of_flat [Module.Flat S T] [Algebra.Finite
       ((χ.maxGenEigenspace M).baseChange T).map
         (AlgebraTensorModule.cancelBaseChange R S T T M).toLinearMap :=
   χ.maxGenEigenspace_comp_toAlgHom_of_flat_of_fg_ker T
-    (χ.liftEquiv R S A S).fg_ker_of_finiteType
+    χ.fg_ker_liftEquiv_of_finiteType
 
 end Tower
 end BaseChange

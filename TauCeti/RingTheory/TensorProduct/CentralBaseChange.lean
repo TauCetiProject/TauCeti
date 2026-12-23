@@ -48,8 +48,9 @@ multiplication of `S ⊗[A] Λ` on itself is still found first. Mathlib's
 `TensorProduct.Algebra.module` builds the same kind of action from commuting `S`- and
 `Λ`-actions, but `S ⊗[A] M` carries no `Λ`-action instance, so the two actions are packaged
 together here as an `S`-algebra map `TauCeti.CentralBaseChange.lsmul` into
-`Module.End S (S ⊗[A] M)`. The action and `TauCeti.CentralBaseChange.includeRight` need only
-commutative semirings `A` and `S`, a semiring `Λ`, and an additive monoid `M`.
+`Module.End S (S ⊗[A] M)`. The action, `TauCeti.CentralBaseChange.includeRight`, the functoriality
+in `M` and the comparisons for products and finite powers of `Λ` need only commutative semirings `A`
+and `S`, a semiring `Λ`, and additive monoids as modules.
 
 For a right `Λ`-module, `TauCeti.CentralBaseChange.rightModule` extends the action to
 `(S ⊗[A] Λ)ᵐᵒᵖ` using the compatibility of scalar extension with opposite algebras.
@@ -279,16 +280,18 @@ scoped instance actionComm : SMulCommClass (S ⊗[A] Λ) (S ⊗[A] Λ)ᵐᵒᵖ 
 
 end RightAction
 
-variable {A : Type*} [CommRing A] {S : Type*} [CommRing S] [Algebra A S]
-  {Λ : Type*} [Ring Λ] [Algebra A Λ]
-  {M : Type*} [AddCommGroup M] [Module A M] [Module Λ M] [IsScalarTower A Λ M]
+section Map
+
+variable {A : Type*} [CommSemiring A] {S : Type*} [CommSemiring S] [Algebra A S]
+  {Λ : Type*} [Semiring Λ] [Algebra A Λ]
+  {M : Type*} [AddCommMonoid M] [Module A M] [Module Λ M] [IsScalarTower A Λ M]
 
 attribute [local instance low] module
 
 /-- An `S ⊗[A] Λ`-linear map out of `S ⊗[A] M` is determined by its values on the tensors
 `1 ⊗ m`. -/
 @[ext]
-theorem hom_ext {P : Type*} [AddCommGroup P] [Module (S ⊗[A] Λ) P]
+theorem hom_ext {P : Type*} [AddCommMonoid P] [Module (S ⊗[A] Λ) P]
     {f g : S ⊗[A] M →ₗ[S ⊗[A] Λ] P} (h : ∀ m, f ((1 : S) ⊗ₜ m) = g ((1 : S) ⊗ₜ m)) : f = g := by
   ext x
   induction x using TensorProduct.inductionOn with
@@ -297,8 +300,8 @@ theorem hom_ext {P : Type*} [AddCommGroup P] [Module (S ⊗[A] Λ) P]
     rw [hs, map_smul, map_smul, h]
   | add x y hx hy => rw [map_add, map_add, hx, hy]
 
-variable {N : Type*} [AddCommGroup N] [Module A N] [Module Λ N] [IsScalarTower A Λ N]
-  {P : Type*} [AddCommGroup P] [Module A P] [Module Λ P] [IsScalarTower A Λ P]
+variable {N : Type*} [AddCommMonoid N] [Module A N] [Module Λ N] [IsScalarTower A Λ N]
+  {P : Type*} [AddCommMonoid P] [Module A P] [Module Λ P] [IsScalarTower A Λ P]
 
 variable (S) in
 /-- The `S ⊗[A] Λ`-linear map `S ⊗[A] M → S ⊗[A] N`, `s ⊗ m ↦ s ⊗ φ m`, induced by a `Λ`-linear
@@ -490,6 +493,18 @@ instance {ι : Type*} [Finite ι] : Module.Free (S ⊗[A] Λ) (S ⊗[A] (ι → 
 
 end Free
 
+end Map
+
+section Ring
+
+variable {A : Type*} [CommRing A] {S : Type*} [CommRing S] [Algebra A S]
+  {Λ : Type*} [Ring Λ] [Algebra A Λ]
+  {M : Type*} [AddCommGroup M] [Module A M] [Module Λ M] [IsScalarTower A Λ M]
+  {N : Type*} [AddCommGroup N] [Module A N] [Module Λ N] [IsScalarTower A Λ N]
+  {P : Type*} [AddCommGroup P] [Module A P] [Module Λ P] [IsScalarTower A Λ P]
+
+attribute [local instance low] module
+
 section Flat
 
 variable [Module.Flat A S]
@@ -668,5 +683,7 @@ theorem projective_of_forall_projective_of_forall_subsingleton {M : Type v} [Add
   obtain ⟨σ, hσ⟩ := LinearMap.range_eq_top.mp (Submodule.Quotient.subsingleton_iff.mp
     (hS _ (subsingleton_lTensor_cokernel_compRight S hπ))) LinearMap.id
   exact Module.Projective.of_split σ π hσ
+
+end Ring
 
 end TauCeti.CentralBaseChange
