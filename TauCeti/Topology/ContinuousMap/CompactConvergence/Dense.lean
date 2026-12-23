@@ -21,7 +21,7 @@ identifies this property with density in the compact-open topology.
 
 The functions approximated by a family uniformly on every compact set form its closure for the
 topology of uniform convergence on compact sets (`mem_closureOnCompacts_iff_mem_closure`), and lie
-in its closure for pointwise convergence (`closureOnCompacts_subset_closure`). The closure on
+in its closure for pointwise convergence (`Set.closureOnCompacts_subset_closure`). The closure on
 compact sets is idempotent, contains the uniform-on-compacta limits of its members, is a submodule
 when the family is one, and inherits every invariance of the family under continuous
 reparametrization.
@@ -99,11 +99,11 @@ theorem mem_closureOnCompacts_iff_mem_closure {S : Set (X → Y)} {f : X → Y} 
 
 /-- The closure on compact sets is contained in the closure for pointwise convergence, the product
 topology on `X → Y`. -/
-theorem closureOnCompacts_subset_closure (S : Set (X → Y)) : closureOnCompacts S ⊆ closure S := by
+theorem _root_.Set.closureOnCompacts_subset_closure (S : Set (X → Y)) :
+    closureOnCompacts S ⊆ closure S := by
   intro f hf
   have hcont : Continuous (UniformOnFun.toFun {K : Set X | IsCompact K} : _ → X → Y) :=
-    (UniformOnFun.uniformContinuous_toFun
-      (Set.sUnion_eq_univ_iff.mpr fun x => ⟨{x}, isCompact_singleton, rfl⟩)).continuous
+    (UniformOnFun.uniformContinuous_toFun Set.sUnion_isCompact_eq_univ).continuous
   simpa only [UniformOnFun.toFun_ofFun] using
     map_mem_closure (t := S) hcont (mem_closureOnCompacts_iff_mem_closure.mp hf)
       (by rintro _ ⟨g, hg, rfl⟩; simpa only [UniformOnFun.toFun_ofFun] using hg)

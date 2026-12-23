@@ -116,11 +116,12 @@ theorem denseOnCompacts_shallowNetFunctions_real {σ : ℝ → ℝ} (hσ : Conti
   · refine denseOnCompacts_polynomial_eval.of_approx ?_
     rintro _ ⟨p, rfl⟩
     rw [← coe_shallowNetSubmodule, ← (shallowNetSubmodule σ ℝ).coe_closureOnCompacts]
-    have hp : (fun t : ℝ => p.eval t) = ∑ k ∈ p.support, p.coeff k • fun t : ℝ => t ^ k := by
+    have hp : (fun t : ℝ => p.eval t) = p.aeval fun t : ℝ => t := by
+      rw [Polynomial.aeval_pi_apply]
       ext t
-      simp [Polynomial.eval_eq_sum, Polynomial.sum_def, Finset.sum_apply]
+      simp
     dsimp only
-    rw [hp]
+    rw [hp, Polynomial.aeval_eq_sum_range]
     exact (shallowNetSubmodule σ ℝ).closureOnCompacts.sum_mem fun k _ =>
       (shallowNetSubmodule σ ℝ).closureOnCompacts.smul_mem _ (hmon k)
   · exfalso

@@ -15,8 +15,10 @@ public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.SetTheory.Cardinal.ENat
 public import TauCeti.RingTheory.MvPolynomial.Dehomogenization
+import Mathlib.Data.Fin.Tuple.Reflection
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.Algebra.MvPolynomial.Fin.Two.Specialization
 import TauCeti.Algebra.MvPolynomial.Monomial
 
 /-!
@@ -464,22 +466,17 @@ theorem eq_zero_of_infinite_lines {S : Set (Fin 2 → K)}
       · simpa only [Set.mem_ofPred_eq, hv'] using hφ v hv (b / v 1)
       · simp only [hv']
         exact Submodule.span_singleton_smul_eq (IsUnit.mk0 _ (div_ne_zero hb hv1)) _
-  have : Infinite K := (Set.infinite_coe_iff.mpr (hroots one_ne_zero)).of_injective _
-    Subtype.val_injective
+  have : Infinite K := (hroots one_ne_zero).to_type
   refine funext_set ![Set.univ, {0}ᶜ] (fun i ↦ ?_) fun v hv ↦ ?_
   · fin_cases i
     · exact Set.infinite_univ
     · exact (Set.finite_singleton _).infinite_compl
   have hv1 : v 1 ≠ 0 := hv 1 trivial
-  have heval (a : K) : (aeval ![Polynomial.X, Polynomial.C (v 1)] φ).eval a =
-      eval ![a, v 1] φ := by
-    rw [← Polynomial.coe_aeval_eq_eval, comp_aeval_apply, aeval_eq_eval]
-    congr 2
-    ext i; fin_cases i <;> simp
   have hzero : aeval ![Polynomial.X, Polynomial.C (v 1)] φ = 0 :=
-    Polynomial.eq_zero_of_infinite_isRoot _ ((hroots hv1).mono fun a ha ↦ (heval a).trans ha)
-  have hv' : v = ![v 0, v 1] := by ext i; fin_cases i <;> rfl
-  rw [hv', ← heval, hzero, Polynomial.eval_zero, map_zero]
+    Polynomial.eq_zero_of_infinite_isRoot _
+      ((hroots hv1).mono fun a ha ↦ (eval_aeval_X_C a (v 1) φ).trans ha)
+  have hv' : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
+  rw [hv', ← eval_aeval_X_C, hzero, Polynomial.eval_zero, map_zero]
 
 end Lines
 

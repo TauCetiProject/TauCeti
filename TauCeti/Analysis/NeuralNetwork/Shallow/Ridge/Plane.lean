@@ -10,8 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import TauCeti.Algebra.MvPolynomial.Fin.Two
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
-import TauCeti.RingTheory.MvPolynomial.Polarization
+import TauCeti.Analysis.MvPolynomial.InnerProductSpace
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Polynomial
 
 /-!
@@ -30,7 +29,7 @@ infinitely many lines. Each direction is proved in greater generality:
 
 ## Main results
 
-* `TauCeti.denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero`: the criterion for density.
+* `OrthonormalBasis.denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero`: the criterion for density.
 * `TauCeti.not_denseOnCompacts_ridgeSpan_of_subset_iUnion`: the obstruction to density.
 * `TauCeti.not_denseOnCompacts_ridgeSpan_of_finite_lines`: finitely many lines do not suffice in
   dimension at least two.
@@ -55,30 +54,20 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 only polynomial in the coordinates `⟪u i, x⟫` that vanishes at every real multiple `t • a` of every
 `a ∈ Ω`, then the ridge functions with directions in `Ω` span a subspace that is dense on compact
 sets. -/
-theorem denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero {ι : Type*} [Fintype ι]
+theorem _root_.OrthonormalBasis.denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero {ι : Type*}
+    [Fintype ι]
     (u : OrthonormalBasis ι ℝ E) {Ω : Set E}
     (hΩ : ∀ q : MvPolynomial ι ℝ,
       (∀ a ∈ Ω, ∀ t : ℝ, MvPolynomial.eval (fun i => ⟪u i, t • a⟫) q = 0) → q = 0) :
     DenseOnCompacts (ridgeSpan Ω : Set (E → ℝ)) := by
-  -- Evaluation in the coordinates of `u`; it maps powers of linear forms to ridge functions.
-  let ev : MvPolynomial ι ℝ →ₗ[ℝ] E → ℝ :=
-    LinearMap.pi fun x => (MvPolynomial.aeval fun i => ⟪u i, x⟫).toLinearMap
-  have hev (c : E) (n : ℕ) :
-      ev ((∑ i, ⟪u i, c⟫ • MvPolynomial.X i) ^ n) = fun x => ⟪c, x⟫ ^ n := by
-    ext x
-    simp [ev, ← u.sum_inner_mul_inner c x, real_inner_comm c]
   -- By polarization every power of every linear form lies in the span.
   have hpow (c : E) (n : ℕ) : (fun x => ⟪c, x⟫ ^ n) ∈ ridgeSpan Ω := by
-    have hspan := MvPolynomial.span_sum_smul_X_pow_eq_homogeneousSubmodule
-      ((fun a i => ⟪u i, a⟫) '' ((Set.univ : Set ℝ) • Ω))
-      (fun q hq => hΩ q fun a ha t => hq _ ⟨t • a, Set.smul_mem_smul trivial ha, rfl⟩) n
-    rw [← hev]
-    refine Submodule.map_le_iff_le_comap.mp ?_
-      (sum_smul_X_pow_mem_homogeneousSubmodule (fun i => ⟪u i, c⟫) n)
-    rw [← hspan, Submodule.map_span, Submodule.span_le, ← ridgeSpan_univ_smul]
-    rintro _ ⟨_, ⟨_, ⟨a, ha, rfl⟩, rfl⟩, rfl⟩
-    simp only [hev]
-    exact compInner_mem_ridgeSpan ha (continuous_pow n)
+    rw [← ridgeSpan_univ_smul]
+    refine Submodule.span_le.mpr ?_
+      ((u.pow_inner_mem_span_pow_inner_iff ((Set.univ : Set ℝ) • Ω) c n).mpr fun q _ hq => ?_)
+    · rintro _ ⟨a, ha, rfl⟩
+      exact compInner_mem_ridgeSpan ha (continuous_pow n)
+    · rw [hΩ q fun a ha t => hq _ (Set.smul_mem_smul (Set.mem_univ t) ha), map_zero]
   -- Every ridge function is approximated by polynomials in the same linear form.
   have hle : ridgeSpan (Set.univ : Set E) ≤ (ridgeSpan Ω).closureOnCompacts := by
     refine ridgeSpan_le_iff.mpr fun c _ h hh => ?_
@@ -86,12 +75,12 @@ theorem denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero {ι : Type*} [Fintype �
       comp_mem_closureOnCompacts (e := fun x : E => ⟪c, x⟫) (by fun_prop) ?_
         (denseOnCompacts_polynomial_eval.mem_closureOnCompacts hh)
     rintro _ ⟨p, rfl⟩
-    have hp : (fun t => p.eval t) ∘ (fun x => ⟪c, x⟫) =
-        ∑ n ∈ p.support, p.coeff n • fun x => ⟪c, x⟫ ^ n := by
+    have hp : (fun t => p.eval t) ∘ (fun x => ⟪c, x⟫) = p.aeval fun x => ⟪c, x⟫ := by
+      rw [Polynomial.aeval_pi_apply]
       ext x
-      simp [Polynomial.eval_eq_sum, Polynomial.sum_def]
+      simp
     beta_reduce
-    rw [SetLike.mem_coe, hp]
+    rw [SetLike.mem_coe, hp, Polynomial.aeval_eq_sum_range]
     exact Submodule.sum_smul_mem _ _ fun n _ => hpow c n
   exact denseOnCompacts_span_ridge.of_approx <| by
     simpa only [Submodule.coe_closureOnCompacts] using SetLike.coe_subset_coe.mpr hle
@@ -129,9 +118,11 @@ theorem not_denseOnCompacts_ridgeSpan_of_subset_iUnion {ι : Type*} [Finite ι]
   have hexp : L (fun x => Real.exp (w x)) = ∏ i, (1 - Real.exp (w (v i))) := by
     simp only [sub_eq_add_neg, Finset.prod_one_add, Finset.powerset_univ, hL, map_sum,
       Real.exp_sum, Finset.prod_neg]
+  have hEq : Set.EqOn L (fun _ => 0) (ridgeSpan Ω : Set (E → ℝ)) := fun g hg =>
+    LinearMap.mem_ker.mp (hker hg)
   have hzero : L (fun x => Real.exp (w x)) = 0 :=
-    closure_minimal hker (isClosed_singleton.preimage hLcont)
-      (closureOnCompacts_subset_closure _ (hdense.mem_closureOnCompacts (by fun_prop)))
+    hEq.closure hLcont continuous_const
+      (Set.closureOnCompacts_subset_closure _ (hdense.mem_closureOnCompacts (by fun_prop)))
   rw [hexp, Finset.prod_eq_zero_iff] at hzero
   obtain ⟨i, -, hi⟩ := hzero
   exact hw i (Real.exp_eq_one_iff _ |>.mp (sub_eq_zero.mp hi).symm)
@@ -149,10 +140,7 @@ theorem not_denseOnCompacts_ridgeSpan_of_finite_lines (hE : 1 < Module.rank ℝ 
       rcases l.property with hl | ⟨a, -, hl⟩
       exacts [⟨0, (Submodule.span_zero_singleton ℝ).trans hl.symm⟩, ⟨a, hl⟩]
     rw [← ha, Ne, Submodule.orthogonal_eq_bot_iff]
-    intro htop
-    have h1 := rank_span_le (R := ℝ) ({a} : Set E)
-    rw [htop, rank_top, Cardinal.mk_singleton] at h1
-    exact h1.not_gt hE
+    exact fun htop => hE.not_ge (Module.rank_le_one_iff_top_isPrincipal.mpr ⟨a, htop.symm⟩)
   · rcases eq_or_ne a 0 with rfl | ha0
     · exact Set.mem_iUnion.mpr ⟨⟨⊥, Set.mem_insert _ _⟩, Submodule.zero_mem _⟩
     · exact Set.mem_iUnion.mpr ⟨⟨_, Set.mem_insert_of_mem _ ⟨a, ⟨ha, ha0⟩, rfl⟩⟩,
@@ -171,7 +159,7 @@ theorem denseOnCompacts_ridgeSpan_iff_infinite_lines (hE : Module.finrank ℝ E 
   have hu (x : E) : u.toBasis.equivFun x = fun i => ⟪u i, x⟫ := by
     ext i
     simp [u.repr_apply_apply]
-  refine denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero u fun q hq =>
+  refine u.denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero fun q hq =>
     MvPolynomial.eq_zero_of_infinite_lines (S := u.toBasis.equivFun '' (Ω \ {0})) ?_ ?_
   · convert h.image (Submodule.map_injective_of_injective u.toBasis.equivFun.injective).injOn
       using 1
