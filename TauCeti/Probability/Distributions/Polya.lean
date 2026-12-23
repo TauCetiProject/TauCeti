@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Group.Measure
 
@@ -35,12 +36,19 @@ The Pólya law here is unrelated to the Pólya urn and to the Pólya–Eggenberg
 ## Main declarations
 
 * `TauCeti.Probability.polyaMeasure`: the Pólya law of parameter `L`.
+* `TauCeti.Probability.polyaMeasure_of_nonpos`: it is the zero measure for `L ≤ 0`.
 * `TauCeti.Probability.measureReal_polyaMeasure`: the mass of a set is the integral of the density.
 * `TauCeti.Probability.isProbabilityMeasure_polyaMeasure`: it is a probability measure for `L > 0`.
 * `TauCeti.Probability.charFun_polyaMeasure`: its characteristic function is `(1 - |t| / L)⁺`.
+* `TauCeti.Probability.charFun_polyaMeasure_of_le_abs`,
+  `TauCeti.Probability.integrable_charFun_polyaMeasure`: for every `L` it vanishes outside
+  `(-L, L)` and is integrable.
 * `TauCeti.Probability.isNegInvariant_polyaMeasure`: it is invariant under `x ↦ -x`.
-* `TauCeti.Probability.measureReal_polyaMeasure_tail_le`: its mass on `{x | a ≤ |x|}` is at most
-  `4 / (π L a)`.
+* `TauCeti.Probability.integrable_charFun_conv_polyaMeasure`: convolving a measure with it
+  gives an integrable characteristic function.
+* `TauCeti.Probability.measureReal_polyaMeasure_tail_le`,
+  `TauCeti.Probability.measureReal_polyaMeasure_compl_Icc_le`: its mass on `{x | a ≤ |x|}`, hence
+  also outside `[-a, a]`, is at most `4 / (π L a)`.
 * `TauCeti.Probability.polya_density_charFun_tail`: the three facts for the density
   `(1 - cos (L x)) / (π L x²)` itself.
 
@@ -70,6 +78,14 @@ def polyaMeasure (L : ℝ) : Measure ℝ :=
 theorem polyaMeasure_def (L : ℝ) :
     polyaMeasure L = volume.withDensity fun x ↦ ENNReal.ofReal (squaredSinc (L / 2) x) := (rfl)
 
+/-- For a parameter `L ≤ 0` the density is nonpositive, and `polyaMeasure L` is the zero measure. -/
+@[simp]
+theorem polyaMeasure_of_nonpos (hL : L ≤ 0) : polyaMeasure L = 0 := by
+  have h (x : ℝ) : squaredSinc (L / 2) x ≤ 0 := by
+    have := squaredSinc_nonneg (ell := -(L / 2)) (by linarith) x
+    rwa [squaredSinc_neg_left, neg_nonneg] at this
+  simp [polyaMeasure_def, ENNReal.ofReal_of_nonpos (h _)]
+
 /-- Integration against the Pólya law of a parameter `L ≥ 0` is integration against its density. -/
 theorem integral_polyaMeasure_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (hL : 0 ≤ L) (g : ℝ → E) :
@@ -89,6 +105,14 @@ theorem isProbabilityMeasure_polyaMeasure (hL : 0 < L) : IsProbabilityMeasure (p
   TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
     (ae_of_all _ (squaredSinc_nonneg (by positivity))) (squaredSinc_mass (by positivity))
 
+/-- The Pólya law of every parameter `L` is a finite measure. -/
+instance isFiniteMeasure_polyaMeasure (L : ℝ) : IsFiniteMeasure (polyaMeasure L) := by
+  rcases le_or_gt L 0 with hL | hL
+  · rw [polyaMeasure_of_nonpos hL]
+    infer_instance
+  · have := isProbabilityMeasure_polyaMeasure hL
+    infer_instance
+
 /-- **The characteristic function of the Pólya law** of a parameter `L > 0` is the triangle
 `(1 - |t| / L)⁺`. -/
 theorem charFun_polyaMeasure (hL : 0 < L) (t : ℝ) :
@@ -99,6 +123,33 @@ theorem charFun_polyaMeasure (hL : 0 < L) (t : ℝ) :
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   simp only [Complex.real_smul]
   ring
+
+/-- The characteristic function of the Pólya law of parameter `L` vanishes outside `(-L, L)`. -/
+theorem charFun_polyaMeasure_of_le_abs {t : ℝ} (ht : L ≤ |t|) : charFun (polyaMeasure L) t = 0 := by
+  rcases le_or_gt L 0 with hL | hL
+  · simp [polyaMeasure_of_nonpos hL]
+  · rw [charFun_polyaMeasure hL, max_eq_left (by rwa [sub_nonpos, one_le_div hL]),
+      Complex.ofReal_zero]
+
+/-- The characteristic function of the Pólya law of every parameter `L` is integrable. -/
+theorem integrable_charFun_polyaMeasure (L : ℝ) : Integrable (charFun (polyaMeasure L)) := by
+  rcases le_or_gt L 0 with hL | hL
+  · refine (integrable_zero ℝ ℂ volume).congr (.of_forall fun t ↦ ?_)
+    simp [polyaMeasure_of_nonpos hL]
+  have hc : Continuous (charFun (polyaMeasure L)) := by
+    rw [funext (charFun_polyaMeasure hL)]
+    fun_prop
+  exact hc.integrable_of_hasCompactSupport (.intro (isCompact_Icc (a := -L) (b := L))
+    fun t ht ↦ charFun_polyaMeasure_of_le_abs (not_le.1 fun h ↦ ht (abs_le.1 h)).le)
+
+/-- Convolving any measure with a Pólya law gives an integrable characteristic function. If the
+measure is infinite, this function is zero. -/
+theorem integrable_charFun_conv_polyaMeasure (μ : Measure ℝ) (L : ℝ) :
+    Integrable (charFun (μ ∗ polyaMeasure L)) := by
+  rw [funext fun t ↦ TauCeti.charFun_conv_of_isFiniteMeasure_right μ (polyaMeasure L) t]
+  exact (integrable_charFun_polyaMeasure L).bdd_mul (c := μ.real univ)
+    TauCeti.continuous_charFun_of_opensMeasurableSpace.aestronglyMeasurable
+    (.of_forall norm_charFun_le)
 
 /-- The Pólya law of every parameter `L` is invariant under `x ↦ -x`, since its density is even. -/
 instance isNegInvariant_polyaMeasure (L : ℝ) : (polyaMeasure L).IsNegInvariant :=
@@ -113,6 +164,12 @@ theorem measureReal_polyaMeasure_tail_le (hL : 0 ≤ L) {a : ℝ} (ha : 0 < a) :
   calc ∫ x in {x | a ≤ |x|}, squaredSinc (L / 2) x
       ≤ 2 / (π * (L / 2) * a) := integral_squaredSinc_tail_le (by positivity) ha
     _ = 4 / (π * L * a) := by ring
+
+/-- The mass of the Pólya law of parameter `L ≥ 0` outside `[-a, a]` is at most `4 / (π L a)`. -/
+theorem measureReal_polyaMeasure_compl_Icc_le (hL : 0 ≤ L) {a : ℝ} (ha : 0 < a) :
+    (polyaMeasure L).real (Icc (-a) a)ᶜ ≤ 4 / (π * L * a) := by
+  refine (measureReal_mono fun x hx ↦ ?_).trans (measureReal_polyaMeasure_tail_le hL ha)
+  exact (not_le.1 fun h ↦ hx (abs_le.1 h)).le
 
 /-- **The Pólya density.** For `L > 0`, `h(x) = (1 - cos (L x)) / (π L x²)` is a probability
 density on `ℝ` with characteristic function `(1 - |t| / L)⁺`, and its mass outside `[-a, a]` is at

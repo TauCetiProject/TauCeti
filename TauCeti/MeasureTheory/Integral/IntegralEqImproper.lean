@@ -79,6 +79,9 @@ truncations `[a, n] × T` of a half-strip `[a, ∞) × T` are eventually at most
 the half-strip with integral at most `C`
 (`TauCeti.integrableOn_Ici_prod_and_setIntegral_le_of_setIntegral_Icc_prod_le`).
 
+The truncations of an integrable function to the sets of an exhaustion converge to it in `L¹`
+(`MeasureTheory.AECover.tendsto_integral_norm_indicator_sub`).
+
 The preimages of the balls `closedBall x₀ (r i)` under a continuous map exhaust the space as the
 radii `r i` tend to infinity (`TauCeti.aecover_preimage_closedBall`), so the integrals of an
 integrable function over them converge to its integral. A nonnegative function whose integrals over
@@ -515,6 +518,20 @@ theorem integrable_and_integral_le_of_setIntegral_le_add (hφ : AECover μ l φ)
     exact hi.trans (add_le_add (setIntegral_le_integral hgi hg) hei.le)
   refine ⟨hfint, le_of_tendsto_of_tendsto (hφ.integral_tendsto_of_countably_generated hfint) ?_ hle⟩
   simpa using (hφ.integral_tendsto_of_countably_generated hgi).add he
+
+omit [l.NeBot] in
+/-- **Truncations converge in `L¹`.** If `φ` covers `μ`-almost everything along `l` and `f` is
+integrable, then the truncations of `f` to `φ i` converge to `f` in `L¹`. -/
+theorem tendsto_integral_norm_indicator_sub {E : Type*} [NormedAddCommGroup E]
+    (hφ : AECover μ l φ) {f : α → E} (hf : Integrable f μ) :
+    Tendsto (fun i ↦ ∫ x, ‖(φ i).indicator f x - f x‖ ∂μ) l (𝓝 0) := by
+  have h (i : ι) : ∫ x, ‖(φ i).indicator f x - f x‖ ∂μ =
+      ∫ x, ‖f x‖ ∂μ - ∫ x in φ i, ‖f x‖ ∂μ := by
+    rw [← setIntegral_compl (hφ.measurableSet i) hf.norm,
+      ← integral_indicator (hφ.measurableSet i).compl]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    by_cases hx : x ∈ φ i <;> simp [hx]
+  simpa [h] using (hφ.integral_tendsto_of_countably_generated hf.norm).const_sub (∫ x, ‖f x‖ ∂μ)
 
 end MeasureTheory.AECover
 

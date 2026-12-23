@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 import Mathlib.MeasureTheory.Group.IntegralConvolution
-import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 
 /-!
 # Measures on the real line with uniformly bounded interval masses
@@ -18,7 +18,9 @@ import Mathlib.MeasureTheory.Integral.Prod
 A measure `ν` on `ℝ` whose translates of a fixed interval `[a, b]` all have mass at most `B`
 integrates every translate of a function dominated by `C` times the indicator of `[a, b]` to at
 most `C * B`. Consequently, convolving such a measure with a finite measure gives a locally
-finite measure, even when neither factor is compactly supported.
+finite measure, even when neither factor is compactly supported. It also bounds the effect of a
+perturbation: convolving with a law `ρ` changes the mass of an interval by the masses near its two
+ends, plus at most `B` times the mass of `ρ` away from the origin.
 
 For a finite measure `μ` on `ℝ≥0` and a compactly supported continuous `f`, the function
 `ψ z = ∫ f (x + z) dμ(x)` need not be compactly supported, but it is integrable against every
@@ -33,6 +35,10 @@ measures with uniformly bounded interval masses carries over to `ψ`.
   function dominated by `C` times the indicator of `[a, b]` is at most `C * B`.
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_conv_of_measure_Icc_le`: the convolution of a
   finite measure with a measure of uniformly bounded interval masses is locally finite.
+* `MeasureTheory.Measure.measureReal_Icc_mul_le_conv_real_Icc` and
+  `MeasureTheory.Measure.conv_real_Icc_le_of_forall_measureReal_Icc_le`: the mass of an interval
+  under `μ ∗ ρ` against the masses under `μ` of the interval shortened or lengthened by `r`, up to
+  the mass of `ρ` outside `[-r, r]`; the second needs the uniform bound for `μ`.
 * `MeasureTheory.integral_map_coe_conv`: integrating `f` against `μ ∗ ν` is integrating
   `z ↦ ∫ f (x + z) dμ(x)` against `ν`.
 * `MeasureTheory.tendsto_integral_integral_comp_add`: convergence of the integrals of compactly
@@ -82,6 +88,42 @@ theorem isLocallyFiniteMeasure_conv_of_measure_Icc_le {ρ η : Measure ℝ} [IsF
     _ < ∞ := by
         rw [lintegral_const, one_mul]
         exact ENNReal.mul_lt_top hB.lt_top (measure_lt_top ρ _)
+
+/-- Widening `[a, b]` by `r` on both sides absorbs a perturbation of size at most `r`: the mass of
+`[a, b]` under `μ` times the mass of `[-r, r]` under `ρ` is at most the mass of `[a - r, b + r]`
+under `μ ∗ ρ`. -/
+theorem measureReal_Icc_mul_le_conv_real_Icc (μ ρ : Measure ℝ) [IsFiniteMeasure μ]
+    [IsFiniteMeasure ρ] (a b r : ℝ) :
+    μ.real (Icc a b) * ρ.real (Icc (-r) r) ≤ (μ ∗ ρ).real (Icc (a - r) (b + r)) := by
+  rw [conv, map_measureReal_apply (by fun_prop) measurableSet_Icc, ← measureReal_prod_prod]
+  refine measureReal_mono fun p hp ↦ ?_
+  obtain ⟨⟨h₁, h₂⟩, h₃, h₄⟩ := hp
+  exact ⟨by linarith, by linarith⟩
+
+/-- A perturbation of size at most `r` moves the mass of `[a, b]` inside `[a - r, b + r]`, and a
+larger one contributes at most `C` times its probability, when `C` bounds the masses of all
+translates of `[a, b]` under `μ`. -/
+theorem conv_real_Icc_le_of_forall_measureReal_Icc_le {μ ρ : Measure ℝ} [IsLocallyFiniteMeasure μ]
+    [IsFiniteMeasure ρ] {a b C : ℝ} (hμ : ∀ c, μ.real (Icc (c + a) (c + b)) ≤ C) (r : ℝ) :
+    (μ ∗ ρ).real (Icc a b) ≤
+      μ.real (Icc (a - r) (b + r)) * ρ.real (Icc (-r) r) + C * ρ.real (Icc (-r) r)ᶜ := by
+  have hC : 0 ≤ C := measureReal_nonneg.trans (hμ 0)
+  have hslice (y : ℝ) : {x | x + y ∈ Icc a b} = Icc (-y + a) (-y + b) := by
+    simpa only [neg_add_eq_sub, preimage] using preimage_add_const_Icc y a b
+  have key : (μ ∗ ρ) (Icc a b) ≤
+      μ (Icc (a - r) (b + r)) * ρ (Icc (-r) r) + ENNReal.ofReal C * ρ (Icc (-r) r)ᶜ := by
+    rw [conv_apply_eq_lintegral measurableSet_Icc, ← lintegral_add_compl _ measurableSet_Icc,
+      ← setLIntegral_const, ← setLIntegral_const]
+    refine add_le_add (setLIntegral_mono measurable_const fun y hy ↦ ?_)
+      (lintegral_mono fun y ↦ ?_)
+    · rw [hslice]
+      exact measure_mono (Icc_subset_Icc (by linarith [hy.2]) (by linarith [hy.1]))
+    · rw [hslice, ← ofReal_measureReal]
+      exact ENNReal.ofReal_le_ofReal (hμ _)
+  refine (ENNReal.toReal_mono (by finiteness) key).trans_eq ?_
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul, ENNReal.toReal_mul,
+    ENNReal.toReal_ofReal hC]
+  simp only [measureReal_def]
 
 end Measure
 

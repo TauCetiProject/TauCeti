@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 
 /-!
 # Characteristic functions: kernel integrability, linearity, vanishing and continuity
@@ -19,11 +20,13 @@ characteristic function of a measure that is not finite is zero
 it scales with the measure (`TauCeti.charFun_smul_measure`,
 `TauCeti.charFun_smul_nnreal_measure`) and is additive on finite measures
 (`TauCeti.charFun_add_measure`), so the characteristic function of a mixture is the mixture of
-the characteristic functions. On a real inner product space whose open sets are measurable
-(`[OpensMeasurableSpace E]`), the characteristic function of every measure is continuous
-(`TauCeti.continuous_charFun_of_opensMeasurableSpace`), so the product of one characteristic
-function with the conjugate of another, and the squared distance between two characteristic
-functions, are integrable against every finite measure
+the characteristic functions. The characteristic function of a convolution `μ ∗ ν` is the product
+of the characteristic functions as soon as `ν` is finite
+(`TauCeti.charFun_conv_of_isFiniteMeasure_right`). On a real inner product space whose open sets
+are measurable (`[OpensMeasurableSpace E]`), the characteristic function of every measure is
+continuous (`TauCeti.continuous_charFun_of_opensMeasurableSpace`), so the product of one
+characteristic function with the conjugate of another, and the squared distance between two
+characteristic functions, are integrable against every finite measure
 (`TauCeti.integrable_charFun_mul_conj_charFun`, `TauCeti.integrable_norm_charFun_sub_sq`).
 There, the integral of `cos ⟪x, t⟫` against a finite measure is the real part of its
 characteristic function at `t` (`TauCeti.integral_cos_inner_eq_re_charFun`). On the real line,
@@ -110,6 +113,22 @@ theorem _root_.MeasureTheory.Measure.norm_charFun_le_of_le {P ν : Measure E} [I
 end Inner
 
 section InnerProductSpace
+
+/-- The characteristic function of a convolution is the product of the characteristic functions,
+for any measure on the left and a finite measure on the right. Mathlib's
+`MeasureTheory.charFun_conv` asks for two finite measures. -/
+theorem charFun_conv_of_isFiniteMeasure_right {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    (μ ν : Measure E) [IsFiniteMeasure ν] (t : E) :
+    charFun (μ ∗ ν) t = charFun μ t * charFun ν t := by
+  by_cases hμ : IsFiniteMeasure μ
+  · exact charFun_conv t
+  rcases eq_or_ne ν 0 with rfl | hν
+  · simp
+  have hconv : ¬ IsFiniteMeasure (μ ∗ ν) := by
+    rw [not_isFiniteMeasure_iff] at hμ ⊢
+    rw [Measure.conv_apply_univ, hμ, ENNReal.top_mul (Measure.measure_univ_ne_zero.2 hν)]
+  simp [charFun_of_not_isFiniteMeasure hμ, charFun_of_not_isFiniteMeasure hconv]
 
 /-- The conjugate of the plane wave `x ↦ exp(i⟪x, t⟫)` is the plane wave with frequency `-t`. -/
 theorem conj_exp_inner_mul_I {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
