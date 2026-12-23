@@ -107,9 +107,11 @@ private theorem forgetShort : (S.map (TauCeti.FrobeniusModuleCat.forget σ)).Sho
 include hS in
 /-- The underlying sequence stays exact over the fixed ring. -/
 theorem exact_restrictScalarsHom_of_shortExact :
-    Function.Exact (restrictScalarsHom S.f).hom (restrictScalarsHom S.g).hom :=
-  (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
-    (forgetShort hS).exact
+    Function.Exact (restrictScalarsHom S.f).hom (restrictScalarsHom S.g).hom := by
+  rw [coe_restrictScalarsHom, coe_restrictScalarsHom]
+  have h := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (forgetShort hS).exact
+  simp only [ShortComplex.map_f, ShortComplex.map_g, forget_map] at h
+  exact h
 
 include hS in
 /-- The first arrow is injective on the underlying modules. -/
@@ -127,7 +129,8 @@ def frobeniusConnecting :
       S.X₁.carrier ⧸ LinearMap.range S.X₁.frobeniusSubOne :=
   (exact_restrictScalarsHom_of_shortExact hS).snakeδ
     (exact_restrictScalarsHom_of_shortExact hS)
-    (surjective_g_of_shortExact hS) (injective_f_of_shortExact hS)
+    ((surjective_restrictScalarsHom_iff S.g).mpr (surjective_g_of_shortExact hS))
+    ((injective_restrictScalarsHom_iff S.f).mpr (injective_f_of_shortExact hS))
     (restrictScalarsHom_comp_frobeniusSubOne S.f) (restrictScalarsHom_comp_frobeniusSubOne S.g)
 
 /-- Exactness at the fixed vectors of the quotient. -/
@@ -136,7 +139,8 @@ theorem exact_kerMap_frobeniusConnecting :
   rw [kerMap_def]
   exact (exact_restrictScalarsHom_of_shortExact hS).restrict_ker_snakeδ
     (exact_restrictScalarsHom_of_shortExact hS)
-    (surjective_g_of_shortExact hS) (injective_f_of_shortExact hS)
+    ((surjective_restrictScalarsHom_iff S.g).mpr (surjective_g_of_shortExact hS))
+    ((injective_restrictScalarsHom_iff S.f).mpr (injective_f_of_shortExact hS))
     (restrictScalarsHom_comp_frobeniusSubOne S.f)
     (restrictScalarsHom_comp_frobeniusSubOne S.g)
 
@@ -146,7 +150,8 @@ theorem exact_frobeniusConnecting_cokerMap :
   rw [cokerMap_def]
   exact (exact_restrictScalarsHom_of_shortExact hS).snakeδ_mapQ_range
     (exact_restrictScalarsHom_of_shortExact hS)
-    (surjective_g_of_shortExact hS) (injective_f_of_shortExact hS)
+    ((surjective_restrictScalarsHom_iff S.g).mpr (surjective_g_of_shortExact hS))
+    ((injective_restrictScalarsHom_iff S.f).mpr (injective_f_of_shortExact hS))
     (restrictScalarsHom_comp_frobeniusSubOne S.f)
     (restrictScalarsHom_comp_frobeniusSubOne S.g)
 
@@ -156,7 +161,8 @@ theorem frobeniusConnecting_apply (x : LinearMap.ker S.X₃.frobeniusSubOne) (y 
     frobeniusConnecting hS x = Submodule.Quotient.mk z :=
   (exact_restrictScalarsHom_of_shortExact hS).snakeδ_apply
     (exact_restrictScalarsHom_of_shortExact hS)
-    (surjective_g_of_shortExact hS) (injective_f_of_shortExact hS)
+    ((surjective_restrictScalarsHom_iff S.g).mpr (surjective_g_of_shortExact hS))
+    ((injective_restrictScalarsHom_iff S.f).mpr (injective_f_of_shortExact hS))
     (restrictScalarsHom_comp_frobeniusSubOne S.f)
     (restrictScalarsHom_comp_frobeniusSubOne S.g) x y
       ((restrictScalarsHom_apply _ _).trans hy) z
