@@ -56,7 +56,7 @@ Theory*, §1.7.
   pullback sends cycles rationally equivalent to zero to cycles rationally equivalent to zero.
 * `Chow.ChowGroup.flatPullback k f n`: the flat pullback `f^* : CH_m(Y) →+ CH_{m+n}(X)` on Chow
   groups, with `Chow.ChowGroup.flatPullback_id` and the functoriality `(g f)^* = f^* g^*`
-  (`Chow.ChowGroup.flatPullback_comp`), up to the identification `Chow.ChowGroup.equivOfEq` of the
+  (`Chow.ChowGroup.flatPullback_comp`), up to the identification `AddEquiv.cast` of the
   dimensions `m + d` and `m + n' + n`.
 -/
 
@@ -407,26 +407,27 @@ lemma flatPullback_cycleClass (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of k))] (
 /-- Flat pullback along the identity, of pure relative dimension zero, is the identification
 `CH_m(X) ≃ CH_{m+0}(X)`. -/
 lemma flatPullback_id {m : ℤ} :
-    flatPullback k (𝟙 X) 0 (m := m) = (equivOfEq (by simp)).toAddMonoidHom := by
+    flatPullback k (𝟙 X) 0 (m := m) =
+      (AddEquiv.cast (M := ChowGroup X) (by simp)).toAddMonoidHom := by
   ext α
   simp only [AddMonoidHom.comp_apply, flatPullback_cycleClass, AddEquiv.coe_toAddMonoidHom,
-    equivOfEq_cycleClass]
+    addEquivCast_cycleClass]
   exact congrArg cycleClass (Subtype.ext (coe_cyclesPullback_id α))
 
 /-- **Functoriality of flat pullback** `(g ∘ f)^* = f^* g^*` on Chow groups (Fulton, *Intersection
 Theory*, §1.7). For `f : X ⟶ Y` and `g : Y ⟶ Z` flat of pure relative dimensions `n` and `n'`,
 and `f ≫ g` of pure relative dimension `d = n + n'`, the pullback
 `(g ∘ f)^* : CH_m(Z) → CH_{m+d}(X)` is the composite `f^* g^* : CH_m(Z) → CH_{m+n'+n}(X)`,
-up to the identification `ChowGroup.equivOfEq` of the two dimensions. -/
+up to the identification `AddEquiv.cast` of the two dimensions. -/
 lemma flatPullback_comp (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of k))] (g : Y ⟶ Z) [Flat g]
     [g.IsOver (Spec (.of k))] (n n' d : ℕ) [PureRelativeDimension n f]
     [PureRelativeDimension n' g] [PureRelativeDimension d (f ≫ g)] (hd : d = n + n') {m : ℤ} :
     flatPullback k (f ≫ g) d (m := m) =
-      (equivOfEq (by rw [hd]; push_cast; ring)).toAddMonoidHom.comp
+      (AddEquiv.cast (M := ChowGroup X) (by rw [hd]; push_cast; ring)).toAddMonoidHom.comp
         ((flatPullback k f n).comp (flatPullback k g n')) := by
   ext α
   simp only [AddMonoidHom.comp_apply, flatPullback_cycleClass, AddEquiv.coe_toAddMonoidHom,
-    equivOfEq_cycleClass]
+    addEquivCast_cycleClass]
   exact congrArg cycleClass (Subtype.ext (coe_cyclesPullback_comp f g n n' d α))
 
 end ChowGroup

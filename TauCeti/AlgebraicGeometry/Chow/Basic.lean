@@ -51,8 +51,9 @@ Theory*, §1.3.
   infinite family of copies of one subscheme with `r_j = 1` is not allowed.
 * `Chow.ChowGroup X k`: the Chow group `CH_k(X) = Z_k(X) / RatEquiv X k`, with the class map
   `Chow.cycleClass` and its universal property `Chow.ChowGroup.lift`. For `k = l` the groups
-  `CH_k(X)` and `CH_l(X)` are identified by `Chow.ChowGroup.equivOfEq`, which compares maps whose
-  dimension shifts agree only propositionally.
+  `CH_k(X)` and `CH_l(X)` are identified by Mathlib's `AddEquiv.cast`, which compares maps whose
+  dimension shifts agree only propositionally; it sends cycle classes to cycle classes
+  (`Chow.ChowGroup.addEquivCast_cycleClass`).
 
 No quasi-compactness or separation is imposed. For `X` locally of finite type over a field the
 dimension formula shows that every sum `Σ_j (i_j)_* div(r_j)` as above is itself a `k`-cycle, so
@@ -483,37 +484,14 @@ lemma hom_ext {k : ℤ} {A : Type*} [AddMonoid A] {f g : ChowGroup X k →+ A}
     (h : f.comp cycleClass = g.comp cycleClass) : f = g :=
   QuotientAddGroup.addMonoidHom_ext _ h
 
-/-- The identification `CH_k(X) ≃ CH_l(X)` for `k = l`. It compares maps of Chow groups whose
-dimension shifts agree only up to an equality of integers that does not hold by definition, such
-as the shifts `m + d` and `m + n' + n` of a flat pullback `(g ∘ f)^*` and of the composite
+/-- Mathlib's identification `AddEquiv.cast h : CH_k(X) ≃+ CH_l(X)` along `h : k = l` sends the
+class of a cycle to the class of the same cycle. This identification compares maps of Chow groups
+whose dimension shifts agree only up to an equality of integers that does not hold by definition,
+such as the shifts `m + d` and `m + n' + n` of a flat pullback `(g ∘ f)^*` and of the composite
 `f^* g^*`. -/
-def equivOfEq {k l : ℤ} (h : k = l) : ChowGroup X k ≃+ ChowGroup X l :=
-  h ▸ AddEquiv.refl _
-
-/-- The identification along `k = k` is the identity. -/
-@[simp]
-lemma equivOfEq_rfl {k : ℤ} : equivOfEq (X := X) (rfl : k = k) = AddEquiv.refl _ :=
-  (rfl)
-
-/-- The identification `CH_k(X) ≃ CH_l(X)` sends the class of a cycle to the class of the same
-cycle. -/
-@[simp]
-lemma equivOfEq_cycleClass {k l : ℤ} (h : k = l) (α : cyclesOfDimension X k) :
-    equivOfEq h (cycleClass α) = cycleClass ⟨α, h ▸ α.property⟩ := by
+lemma addEquivCast_cycleClass {k l : ℤ} (h : k = l) (α : cyclesOfDimension X k) :
+    AddEquiv.cast (M := ChowGroup X) h (cycleClass α) = cycleClass ⟨α, h ▸ α.property⟩ := by
   subst h
-  rfl
-
-/-- The inverse of the identification along `k = l` is the identification along `l = k`. -/
-@[simp]
-lemma symm_equivOfEq {k l : ℤ} (h : k = l) : (equivOfEq (X := X) h).symm = equivOfEq h.symm := by
-  subst h
-  rfl
-
-/-- The identifications along `k = l` and `l = p` compose to the one along `k = p`. -/
-@[simp]
-lemma equivOfEq_trans {k l p : ℤ} (h : k = l) (h' : l = p) :
-    (equivOfEq (X := X) h).trans (equivOfEq h') = equivOfEq (h.trans h') := by
-  subst h h'
   rfl
 
 variable (X)
