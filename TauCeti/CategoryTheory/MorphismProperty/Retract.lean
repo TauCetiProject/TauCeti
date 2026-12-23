@@ -28,12 +28,14 @@ section Comma
 variable {C : Type u} [Category.{v} C] (W : MorphismProperty C) [W.IsStableUnderRetracts] (X : C)
 
 /-- If `W` is stable under retracts, then so is the class it induces on `Over X`. -/
-instance IsStableUnderRetracts.over : (W.over (X := X)).IsStableUnderRetracts :=
-  inferInstanceAs (W.inverseImage (CategoryTheory.Over.forget X)).IsStableUnderRetracts
+instance IsStableUnderRetracts.over : (W.over (X := X)).IsStableUnderRetracts := by
+  rw [over_eq_inverseImage]
+  infer_instance
 
 /-- If `W` is stable under retracts, then so is the class it induces on `Under X`. -/
-instance IsStableUnderRetracts.under : (W.under (X := X)).IsStableUnderRetracts :=
-  inferInstanceAs (W.inverseImage (CategoryTheory.Under.forget X)).IsStableUnderRetracts
+instance IsStableUnderRetracts.under : (W.under (X := X)).IsStableUnderRetracts := by
+  rw [under_eq_inverseImage]
+  infer_instance
 
 end Comma
 

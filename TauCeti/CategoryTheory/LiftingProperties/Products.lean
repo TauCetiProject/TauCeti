@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.LiftingProperties.Basic
-public import Mathlib.CategoryTheory.Pi.Basic
-public import Mathlib.CategoryTheory.Products.Basic
 
 /-!
 # Lifting properties in product categories

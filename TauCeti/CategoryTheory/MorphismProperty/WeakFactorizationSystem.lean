@@ -21,12 +21,18 @@ For a class of morphisms `T`, if every morphism factors as a morphism in `T.rlp.
 one in `T.rlp`, then these two classes form a weak factorization system
 (`CategoryTheory.MorphismProperty.isWeakFactorizationSystem_llp_rlp`).
 
-A weak factorization system `(L, R)` is determined by any choice of factorizations: its classes
-consist of the retracts of the left parts and of the right parts of the chosen factorizations
-(`IsWeakFactorizationSystem.retracts_ofHoms_i` and `IsWeakFactorizationSystem.retracts_ofHoms_p`,
-in the namespace `CategoryTheory.MorphismProperty`). For a functorial factorization `h`, these
-apply to `h.factorizationData`. In particular, a functorial factorization realizes at most one weak
-factorization system (`IsWeakFactorizationSystem.eq_and_eq_of_hasFactorization_inf`).
+Suppose that factorizations of all morphisms as a morphism in `L` followed by one in `R` are chosen,
+and that the morphisms in `L` have the left lifting property against those in `R`. If `L` is stable
+under retracts, then it consists of the retracts of the left parts of the chosen factorizations
+(`FactorizationData.retracts_ofHoms_i`, in the namespace `CategoryTheory.MorphismProperty`), and if
+`R` is stable under retracts, then it consists of the retracts of the right parts
+(`FactorizationData.retracts_ofHoms_p`).
+
+Hence a weak factorization system `(L, R)` is determined by any choice of factorizations
+(`IsWeakFactorizationSystem.retracts_ofHoms_i` and `IsWeakFactorizationSystem.retracts_ofHoms_p`).
+For a functorial factorization `h`, these apply to `h.factorizationData`. In particular, a
+functorial factorization realizes at most one weak factorization system
+(`IsWeakFactorizationSystem.eq_and_eq_of_hasFactorization_inf`).
 
 A weak factorization system `(L, R)` on `C` induces weak factorization systems
 
@@ -58,6 +64,32 @@ lemma isWeakFactorizationSystem_llp_rlp (T : MorphismProperty C)
     [HasFactorization T.rlp.llp T.rlp] : IsWeakFactorizationSystem T.rlp.llp T.rlp :=
   { rlp := rlp_llp_rlp T, llp := rfl }
 
+namespace FactorizationData
+
+variable {L R : MorphismProperty C}
+
+/-- If `L` is stable under retracts and its morphisms have the left lifting property against `R`,
+then `L` consists of the retracts of the left parts of any chosen factorizations of all morphisms
+as a morphism in `L` followed by one in `R`. -/
+lemma retracts_ofHoms_i [L.IsStableUnderRetracts] (h : FactorizationData L R) (hLR : L ≤ R.llp) :
+    (ofHoms fun f : CategoryTheory.Arrow C ↦ (h f.hom).i).retracts = L := by
+  refine le_antisymm (retracts_le_iff.2 ((ofHoms_le_iff _ _).2 fun f ↦ (h f.hom).hi))
+    fun X Y f hf ↦ ?_
+  have := hLR f hf (h f).p (h f).hp
+  exact ⟨_, _, _, .ofLeftLiftingProperty (h f).fac, ⟨CategoryTheory.Arrow.mk f⟩⟩
+
+/-- If `R` is stable under retracts and its morphisms have the right lifting property against `L`,
+then `R` consists of the retracts of the right parts of any chosen factorizations of all morphisms
+as a morphism in `L` followed by one in `R`. -/
+lemma retracts_ofHoms_p [R.IsStableUnderRetracts] (h : FactorizationData L R) (hRL : R ≤ L.rlp) :
+    (ofHoms fun f : CategoryTheory.Arrow C ↦ (h f.hom).p).retracts = R := by
+  refine le_antisymm (retracts_le_iff.2 ((ofHoms_le_iff _ _).2 fun f ↦ (h f.hom).hp))
+    fun X Y f hf ↦ ?_
+  have := hRL f hf (h f).i (h f).hi
+  exact ⟨_, _, _, .ofRightLiftingProperty (h f).fac, ⟨CategoryTheory.Arrow.mk f⟩⟩
+
+end FactorizationData
+
 namespace IsWeakFactorizationSystem
 
 variable (L R : MorphismProperty C) [IsWeakFactorizationSystem L R]
@@ -83,20 +115,14 @@ chosen factorizations. -/
 lemma retracts_ofHoms_i (h : FactorizationData L R) :
     (ofHoms fun f : CategoryTheory.Arrow C ↦ (h f.hom).i).retracts = L := by
   have := isStableUnderRetracts_left L R
-  refine le_antisymm (retracts_le_iff.2 ((ofHoms_le_iff _ _).2 fun f ↦ (h f.hom).hi))
-    fun X Y f hf ↦ ?_
-  have := hasLiftingProperty_of_wfs f (h f).p hf (h f).hp
-  exact ⟨_, _, _, .ofLeftLiftingProperty (h f).fac, ⟨CategoryTheory.Arrow.mk f⟩⟩
+  exact h.retracts_ofHoms_i (llp_eq_of_wfs L R).ge
 
 /-- The right class of a weak factorization system consists of the retracts of the right parts of
 any chosen factorizations. -/
 lemma retracts_ofHoms_p (h : FactorizationData L R) :
     (ofHoms fun f : CategoryTheory.Arrow C ↦ (h f.hom).p).retracts = R := by
   have := isStableUnderRetracts_right L R
-  refine le_antisymm (retracts_le_iff.2 ((ofHoms_le_iff _ _).2 fun f ↦ (h f.hom).hp))
-    fun X Y f hf ↦ ?_
-  have := hasLiftingProperty_of_wfs (h f).i f (h f).hi hf
-  exact ⟨_, _, _, .ofRightLiftingProperty (h f).fac, ⟨CategoryTheory.Arrow.mk f⟩⟩
+  exact h.retracts_ofHoms_p (rlp_eq_of_wfs L R).ge
 
 /-- If every morphism has a factorization which is suitable for both of the weak factorization
 systems `(L, R)` and `(L', R')`, then these are equal. In particular, a functorial factorization
