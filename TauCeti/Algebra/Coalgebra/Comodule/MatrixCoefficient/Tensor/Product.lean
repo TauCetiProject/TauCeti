@@ -9,6 +9,9 @@ public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.ExternalTensor
+import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.External
 
 /-!
 # Matrix coefficients of a tensor product of comodules
@@ -74,29 +77,6 @@ variable [AddCommMonoid N] [Module R N] [Comodule R C N]
 -- `matrixCoefficient (M := M ⊗[R] N)` resolves to it throughout this file.
 attribute [local instance] tensor
 
-omit [Comodule R C M] [Comodule R C N] in
-/-- The combining map underlying the tensor coaction turns the coefficient computation on the
-tensor product into the product of the two component computations. This is the linear-algebra
-core of `matrixCoefficient_tensor`, stated for arbitrary elements `x : M ⊗ C` and `y : N ⊗ C`
-so that it can be applied to the two component coactions. -/
-private theorem lid_map_dualDistrib_tensorCombine (φ : M →ₗ[R] R) (ψ : N →ₗ[R] R)
-    (x : M ⊗[R] C) (y : N ⊗[R] C) :
-    TensorProduct.lid R C
-        (TensorProduct.map (TensorProduct.dualDistrib R M N (φ ⊗ₜ[R] ψ)) LinearMap.id
-          (tensorCombine (R := R) (C := C) (M := M) (N := N) (x ⊗ₜ[R] y))) =
-      TensorProduct.lid R C (TensorProduct.map φ LinearMap.id x) *
-        TensorProduct.lid R C (TensorProduct.map ψ LinearMap.id y) := by
-  induction x using TensorProduct.inductionOn with
-  | add x₁ x₂ hx₁ hx₂ => simp only [add_tmul, map_add, add_mul, hx₁, hx₂]
-  | tmul m c =>
-    induction y using TensorProduct.inductionOn with
-    | add y₁ y₂ hy₁ hy₂ => simp only [tmul_add, map_add, mul_add, hy₁, hy₂]
-    | tmul n d =>
-      rw [tensorCombine_tmul_tmul]
-      simp only [TensorProduct.map_tmul, LinearMap.id_coe, id_eq, TensorProduct.lid_tmul,
-        TensorProduct.dualDistrib_apply]
-      exact (smul_mul_smul_comm (φ m) c (ψ n) d).symm
-
 /-- **Matrix coefficients multiply on a tensor product of comodules.** For the diagonal
 coaction on `M ⊗[R] N`, the matrix coefficient of the product functional
 `TensorProduct.dualDistrib R M N (φ ⊗ₜ ψ)` (which sends `m ⊗ n ↦ φ m · ψ n`) evaluated at
@@ -106,10 +86,14 @@ theorem matrixCoefficient_tensor (φ : M →ₗ[R] R) (ψ : N →ₗ[R] R) (m : 
     matrixCoefficient (R := R) (C := C) (M := M ⊗[R] N)
         (TensorProduct.dualDistrib R M N (φ ⊗ₜ[R] ψ)) (m ⊗ₜ[R] n) =
       matrixCoefficient (R := R) (C := C) φ m * matrixCoefficient (R := R) (C := C) ψ n := by
-  simp only [matrixCoefficient_def]
-  rw [tensor_coact, tensorCoact_tmul]
-  exact lid_map_dualDistrib_tensorCombine φ ψ
-    (coact (R := R) (C := C) (M := M) m) (coact (R := R) (C := C) (M := N) n)
+  -- The diagonal coaction is the external one followed by the multiplication of `C`.
+  let : Comodule R (C ⊗[R] C) (M ⊗[R] N) := externalTensor
+  have h := (Bialgebra.mulCoalgHom R C).matrixCoefficient_eq_of_coact_eq (σ := tensor R C M N)
+    (tensor_coact.trans <| externalTensor_coact (R := R) (B := C) (C := C) (M := M) (N := N) ▸
+      lTensor_mulCoalgHom_comp_externalCoact.symm)
+    (TensorProduct.dualDistrib R M N (φ ⊗ₜ[R] ψ)) (m ⊗ₜ[R] n)
+  rw [matrixCoefficient_externalTensor] at h
+  simpa using h
 
 /-- The product of a matrix coefficient of `M` and a matrix coefficient of `N` is a matrix
 coefficient of the tensor product `M ⊗[R] N`, realized on the product functional and the
