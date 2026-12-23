@@ -24,7 +24,6 @@ rigidified lattices of invertible matrices and with jets.
 * `TauCeti.RigidifiedLattice.reductionBaseChangeEquiv`: the reduction over `C'` of the base change
   of a lattice is the base change along `C → C'` of its reduction over `C`.
 * `TauCeti.RigidifiedLattice.baseChange`: base change of rigidified lattices.
-
 * `TauCeti.RigidifiedLattice.trivBaseChange`: base change of a trivialization.
 
 ## Main results
@@ -152,15 +151,16 @@ variable {S}
 change of `x`. -/
 theorem IsLift.baseChange {x : RigidifiedLattice B K C ι} {g : Matrix ι ι K} (hg : x.IsLift g) :
     (x.baseChange B' K' C' S).IsLift (g.map (algebraMap K K')) := by
+  obtain ⟨Λ, e⟩ := x
+  rw [baseChange_mk]
   refine isLift_iff.mpr fun j ↦ ?_
-  have hcol : (x.lattice.baseChangeEquiv B' S (.finitePow ι (.linearMap K K'))
+  have hcol : (Λ.baseChangeEquiv B' S (.finitePow ι (.linearMap K K'))
       (1 ⊗ₜ ⟨g.col j, hg.col_mem j⟩) : ι → K') = (g.map (algebraMap K K')).col j := by
     rw [ProjectiveLattice.baseChangeEquiv_tmul, one_smul]
     ext i
     simp
   refine ⟨hcol ▸ Subtype.property _, ?_⟩
-  refine (trivBaseChange_single S x.triv j).trans ?_
-  rw [hg.triv_single, reductionBaseChangeEquiv_tmul, one_smul]
+  rw [trivBaseChange_single, hg.triv_single, reductionBaseChangeEquiv_tmul, one_smul]
   exact congrArg _ (Subtype.ext hcol)
 
 variable (S)
@@ -197,6 +197,7 @@ theorem jet_baseChange [FaithfulSMul B K]
     (h' : (x.baseChange B' K' C' S).lattice ≤ ProjectiveLattice.standard B' K' ι) :
     (x.baseChange B' K' C' S).jet h' = (x.jet h).map (algebraMap C C') := by
   obtain ⟨Λ, e⟩ := x
+  -- The jet depends on `h'`, whose type changes with the rewriting.
   revert h'
   rw [baseChange_mk]
   intro h'

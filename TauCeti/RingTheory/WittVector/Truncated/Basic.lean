@@ -136,7 +136,7 @@ theorem map_wittVector_truncate (n : ℕ) (f : A →+* B) (x : WittVector p A) :
 theorem map_comp_algebraMap (n : ℕ) (f : A →+* B) :
     (map n f).comp (algebraMap (WittVector p A) (TruncatedWittVector p n A)) =
       (algebraMap (WittVector p B) (TruncatedWittVector p n B)).comp (WittVector.map f) :=
-  RingHom.ext fun x ↦ map_wittVector_truncate n f x
+  RingHom.ext fun x ↦ by simp
 
 /-- Coefficient change applies the coefficient homomorphism in every coordinate. -/
 @[simp]

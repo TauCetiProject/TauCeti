@@ -162,6 +162,7 @@ theorem jet_map [FaithfulSMul (WittVector p R) (Localization.Away (p : WittVecto
     (hx : x.lattice ≤ ProjectiveLattice.standard _ _ ι)
     (hx' : (x.map f).lattice ≤ ProjectiveLattice.standard _ _ ι) :
     (x.map f).jet hx' = (x.jet hx).map (TruncatedWittVector.map h f) := by
+  -- The jet depends on `hx'`, whose type changes with the rewriting.
   revert hx'
   rw [map_eq_awayNatCastBaseChange]
   exact x.jet_awayNatCastBaseChange hx
@@ -202,8 +203,8 @@ theorem coe_stabilizerEquiv (hNh : N < h)
     (q : detLocusStabilizer ι (p : TruncatedWittVector p h R) N)
     {g : GL ι (Localization.Away (p : WittVector p R))}
     (hg : (q.val.1.map TruncatedWittVector.out).map (algebraMap _ _) = g.val) :
-    (stabilizerEquiv p R ι hNh q).val = op q.val.2 • RigidifiedLattice.ofGL _ _ g :=
-  RigidifiedLattice.coe_stabilizerEquiv _ _ _ hNh _ _ _ _ q hg
+    (stabilizerEquiv p R ι hNh q).val = op q.val.2 • RigidifiedLattice.ofGL _ _ g := by
+  rw [stabilizerEquiv, RigidifiedLattice.coe_stabilizerEquiv _ _ _ hNh _ _ _ _ q hg]
 
 /-- The jet of the rigidified lattice corresponding to `(A, γ)` is `A`. -/
 @[simp]
@@ -217,8 +218,8 @@ theorem jet_stabilizerEquiv (hNh : N < h)
 @[simp]
 theorem stabilizerEquiv_symm_fst (hNh : N < h) (x : {x : RigidifiedWittLattice p h R ι //
       x.lattice.HasDeterminant ((p : WittVector p R) ^ N)}) :
-    ((stabilizerEquiv p R ι hNh).symm x).val.1 = x.val.jet x.property.le_standard :=
-  RigidifiedLattice.stabilizerEquiv_symm_fst _ _ _ hNh _ _ _ _ x
+    ((stabilizerEquiv p R ι hNh).symm x).val.1 = x.val.jet x.property.le_standard := by
+  rw [stabilizerEquiv, RigidifiedLattice.stabilizerEquiv_symm_fst]
 
 /-- The equivalence `stabilizerEquiv` is natural in the perfect ring `R`. -/
 theorem map_stabilizerEquiv [CharP R' p] [PerfectRing R' p] (hNh : N < h) (f : R →+* R')

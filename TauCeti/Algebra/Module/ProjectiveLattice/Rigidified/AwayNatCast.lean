@@ -32,7 +32,9 @@ the transition maps of the functor of rigidified Witt vector lattices.
 
 ## Main results
 
-* `TauCeti.RigidifiedLattice.triv_awayNatCastBaseChange`: the trivialization of the base change.
+* `TauCeti.RigidifiedLattice.triv_awayNatCastBaseChange`,
+  `TauCeti.RigidifiedLattice.triv_awayNatCastBaseChange_single`: the trivialization of the base
+  change.
 * `TauCeti.RigidifiedLattice.awayNatCastBaseChange_id`,
   `TauCeti.RigidifiedLattice.awayNatCastBaseChange_comp`: functoriality.
 * `TauCeti.RigidifiedLattice.IsLift.awayNatCastBaseChange`,
@@ -146,6 +148,10 @@ image of `x.triv w`. -/
 theorem triv_awayNatCastBaseChange (x : RigidifiedLattice B (Localization.Away (n : B)) C ι)
     (w : ι → C) :
     (x.awayNatCastBaseChange f φ h).triv (φ ∘ w) = awayNatCastReductionMap f φ h x (x.triv w) := by
+  -- The type of `awayNatCastReductionMap f φ h x` mentions `x.awayNatCastBaseChange f φ h`, which
+  -- the induction principle replaces by a general `T x`. The property `P` therefore quantifies over
+  -- all semilinear maps `F` into the reduction of `(T x).lattice` with the values on pure tensors
+  -- given by `awayNatCastReductionMap_tmul`, which determine `F`.
   refine awayNatCastBaseChange_induction (f := f) (φ := φ) (h := h)
     (P := fun T ↦ ∀ F : C ⊗[B] x.lattice.toSubmodule →ₛₗ[f] C' ⊗[B'] (T x).lattice.toSubmodule,
       (∀ (c : C) (v : x.lattice.toSubmodule) (v' : (T x).lattice.toSubmodule),
@@ -164,6 +170,13 @@ theorem triv_awayNatCastBaseChange (x : RigidifiedLattice B (Localization.Away (
     rw [baseChangeEquiv_tmul, one_smul]
     ext i
     simp
+
+/-- The trivialization of the base change of `x` on the standard basis vectors. -/
+theorem triv_awayNatCastBaseChange_single
+    (x : RigidifiedLattice B (Localization.Away (n : B)) C ι) (j : ι) :
+    (x.awayNatCastBaseChange f φ h).triv (Pi.single j 1) =
+      awayNatCastReductionMap f φ h x (x.triv (Pi.single j 1)) := by
+  rw [← triv_awayNatCastBaseChange, map_comp_single, map_one]
 
 /-- The image of a lift of the trivialization of `x` lifts the trivialization of its base change. -/
 theorem IsLift.awayNatCastBaseChange {x : RigidifiedLattice B (Localization.Away (n : B)) C ι}
@@ -232,9 +245,7 @@ theorem awayNatCastBaseChange_id [FaithfulSMul B (Localization.Away (n : B))]
           (x.awayNatCastBaseChange (.id B) (.id C) rfl).lattice := by simp
       rw [awayNatCastReductionMap_tmul x c v (v' := ⟨v, hv⟩) (by simp), LinearEquiv.lTensor_tmul]
       exact congrArg _ (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
-  have h₁ := triv_awayNatCastBaseChange (f := .id B) (φ := .id C) (h := rfl) x (Pi.single j 1)
-  rw [map_comp_single, map_one] at h₁
-  rw [h₁, key]
+  rw [triv_awayNatCastBaseChange_single, key]
 
 /-- Base change along composites is the composite of base changes. -/
 theorem awayNatCastBaseChange_comp [FaithfulSMul B'' (Localization.Away (n : B''))]
@@ -270,11 +281,7 @@ theorem awayNatCastBaseChange_comp [FaithfulSMul B'' (Localization.Away (n : B''
           (by rw [Localization.awayNatCastMap_comp, RingHom.coe_comp, Function.comp_assoc]),
         LinearEquiv.lTensor_tmul]
       exact congrArg _ (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
-  have h₁ := triv_awayNatCastBaseChange (h := hgf) x (Pi.single j 1)
-  have h₂ := triv_awayNatCastBaseChange (h := h') (x.awayNatCastBaseChange f φ h) (Pi.single j 1)
-  have h₃ := triv_awayNatCastBaseChange (h := h) x (Pi.single j 1)
-  rw [map_comp_single, map_one] at h₁ h₂ h₃
-  rw [h₃] at h₂
-  rw [h₁, h₂, key]
+  rw [triv_awayNatCastBaseChange_single, key, triv_awayNatCastBaseChange_single,
+    triv_awayNatCastBaseChange_single]
 
 end TauCeti.RigidifiedLattice

@@ -205,19 +205,23 @@ theorem existsUnique_op_smul_eq_iff : (∃! γ : GL ι C, op γ • x = y) ↔ x
 lifts the trivialization of `op γ • x`. -/
 theorem IsLift.op_smul {g : Matrix ι ι K} (hg : x.IsLift g) {M : Matrix ι ι B}
     (hM : M.map (algebraMap B C) = γ) : (op γ • x).IsLift (g * M.map (algebraMap B K)) := by
-  intro j
+  obtain ⟨Λ, e⟩ := x
+  rw [op_smul_mk]
+  refine isLift_iff.mpr fun j ↦ ?_
   have hcol : (g * M.map (algebraMap B K)).col j =
-      ((∑ i, M i j • ⟨g.col i, hg.col_mem i⟩ : x.lattice.toSubmodule) : ι → K) := by
+      ((∑ i, M i j • ⟨g.col i, hg.col_mem i⟩ : Λ.toSubmodule) : ι → K) := by
     ext i
     simp [Matrix.mul_apply, Algebra.smul_def, mul_comm]
-  have hmem : (g * M.map (algebraMap B K)).col j ∈ x.lattice := hcol ▸ Subtype.property _
+  have hmem : (g * M.map (algebraMap B K)).col j ∈ Λ := hcol ▸ Subtype.property _
   refine ⟨hmem, ?_⟩
   have hsum : (γ : Matrix ι ι C) *ᵥ Pi.single j 1 =
       ∑ i, algebraMap B C (M i j) • Pi.single i (1 : C) := by
     ext i
     simp [← hM, Pi.single_apply, Algebra.algebraMap_eq_smul_one]
-  rw [triv_op_smul, hsum, map_sum, show (⟨_, hmem⟩ : x.lattice.toSubmodule) = _ from
-    Subtype.ext hcol, TensorProduct.tmul_sum]
+  simp only [LinearEquiv.trans_apply, LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv,
+    GeneralLinearGroup.coe_toLin, mulVecLin_apply]
+  rw [hsum, map_sum, show (⟨_, hmem⟩ : Λ.toSubmodule) = _ from Subtype.ext hcol,
+    TensorProduct.tmul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_smul, hg.triv_single, algebraMap_smul, TensorProduct.tmul_smul]
 

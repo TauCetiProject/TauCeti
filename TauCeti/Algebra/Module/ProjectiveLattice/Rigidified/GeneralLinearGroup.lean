@@ -138,7 +138,7 @@ by `γ` on the right. -/
 theorem op_map_smul_ofGL (g : GL ι K) (γ : GL ι B) :
     op (GeneralLinearGroup.map (algebraMap B C) γ) • ofGL B C g =
       ofGL B C (g * GeneralLinearGroup.map (algebraMap B K) γ) := by
-  refine ext_of_isLift ?_ ((isLift_ofGL g).op_smul (M := γ) rfl) (isLift_ofGL _)
+  refine ext_of_isLift ?_ ((isLift_ofGL g).op_smul (M := γ) (by ext; simp)) (isLift_ofGL _)
   rw [lattice_op_smul, lattice_ofGL, lattice_ofGL, ProjectiveLattice.mul_map_smul_standard]
 
 /-- Two invertible matrices over `K` define the same rigidified lattice exactly when they differ by

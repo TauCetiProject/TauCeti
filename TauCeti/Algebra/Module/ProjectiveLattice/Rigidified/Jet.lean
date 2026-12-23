@@ -153,8 +153,7 @@ theorem exists_ofGL_eq_of_hasDeterminant (hC : Function.Surjective (algebraMap B
   exact ⟨A, mem_detLocus_iff_associated.mpr hdet, g, hA, rfl⟩
 
 /-- Let `B → C` be surjective with kernel in the Jacobson radical of `B`. If the lattice of `x` has
-determinant `π ^ N`, the jet of `x` lies in the determinant locus of
-`C` for the image of `π`. -/
+determinant `π ^ N`, the jet of `x` lies in the determinant locus of `C` for the image of `π`. -/
 theorem jet_mem_detLocus (hC : Function.Surjective (algebraMap B C))
     (hker : RingHom.ker (algebraMap B C) ≤ Ring.jacobson B)
     (hx : x.lattice.HasDeterminant (π ^ N)) :
@@ -174,8 +173,9 @@ theorem mem_integral_iff_mem_range_jet (hC : Function.Surjective (algebraMap B C
   constructor
   · intro hv
     obtain ⟨w, hw⟩ := x.triv.surjective (1 ⊗ₜ ⟨algebraMap B K ∘ v, mem_integral.mp hv⟩)
-    exact ⟨w, (jet_mulVec_of_triv_eq _ hw).trans (by rw [toPi_eq hx.le_standard rfl])⟩
+    exact ⟨w, by rw [mulVecLin_apply, jet_mulVec_of_triv_eq _ hw, toPi_eq hx.le_standard rfl]⟩
   · rintro ⟨w, hw⟩
+    rw [mulVecLin_apply] at hw
     obtain ⟨u, hu⟩ := TensorProduct.mk_surjective B x.lattice.toSubmodule C hC (x.triv w)
     have huv : algebraMap B C ∘ x.lattice.toPi hx.le_standard u = algebraMap B C ∘ v :=
       (jet_mulVec_of_triv_eq _ hu.symm).symm.trans hw
