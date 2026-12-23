@@ -15,8 +15,8 @@ Let `W` be a weakly separated state whose contact pairs form a matching and are 
 free motion of `W` is strictly separated at the positive times of a set `J` and that of its contact
 scattering `σ_M W` at the negative times of `J`, then the path that follows the free motion of
 `σ_M W` before time `0` and that of `W` from time `0` on is a hard-sphere trajectory on `J`
-(`TauCeti.HardSphere.isTrajectory_freeFlow_ite`). These trajectories show that the notion of
-trajectory is not empty in the presence of contacts, and describe the motion of two spheres.
+(`TauCeti.HardSphere.isTrajectory_freeFlow_ite`). So there are trajectories with
+contacts; an example is the head-on collision of two spheres in `ℝᵈ`.
 -/
 
 public section
@@ -31,8 +31,9 @@ variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [Measure
   [BorelSpace X] [FlatPositionSpace d X] {ε : ℝ} {J : Set ℝ}
   {W : Fin N → X × EuclideanSpace ℝ (Fin d)}
 
-/-- Between the times `0` and `a`, the velocities of the free motion of `U` before time `0` and of
-`V` from time `0` on are those of the side of `0` where `a` lies. -/
+/-- The velocities of the free motion of `U` before time `0` and of `V` from time `0` on are
+interval integrable between `0` and `a`, and their integral is `a` times the velocity of `U` if
+`a < 0`, and of `V` otherwise. -/
 private theorem integral_freeFlow_ite_snd (U V : Fin N → X × EuclideanSpace ℝ (Fin d)) (a : ℝ)
     (i : Fin N) :
     IntervalIntegrable (fun r ↦ (freeFlow d X N r (if r < 0 then U else V) i).2) volume 0 a ∧

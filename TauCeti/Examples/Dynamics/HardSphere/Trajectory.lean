@@ -263,9 +263,7 @@ theorem isTrajectory_outside (u : EuclideanSpace ℝ (Fin d)) :
     IsTrajectory d 1 (Icc 0 1) Z ∧ contactScatter d 1 (Z 0) 0 = (0, 0) := by
   intro Z
   have h : IsTrajectory d 1 (Icc 0 1) fun t ↦ freeFlow d (EuclideanSpace ℝ (Fin d)) 1 t (Z 0) :=
-    isTrajectory_freeFlow fun t _ ↦ by
-      rw [mem_openHardCoreSet_iff_norm]
-      exact fun i j hij ↦ absurd (Subsingleton.elim i j) hij
+    isTrajectory_freeFlow fun t _ ↦ by simp [openHardCoreSet_eq_univ_of_le_one]
   refine ⟨h.congr ordConnected_Icc fun t ht ↦ funext fun i ↦ ?_, ?_⟩
   · simp [Z, ht.1.not_gt]
   · have h0 : contactPairs (1 : ℝ) (Z 0) = ∅ := by
