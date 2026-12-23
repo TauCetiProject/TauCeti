@@ -12,6 +12,7 @@ import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Int.Log
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.LinearIndependent.Extraction.Estimates
+import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ConvexBody
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MeasurePi
@@ -68,7 +69,6 @@ All declarations are in the namespace `Matrix.GeneralLinearGroup`.
 
 ## Main results
 
-* `ideleNorm_det_mul_covolume_mixedLattice_le`: the covolume bound.
 * `ideleNorm_det_mul_covolume_mixedLattice`: the covolume,
   `|det y|_𝔸 · covol = (2^{-r₂} √|d_K|) ^ n`.
 * `ideleNorm_det_mul_prod_successiveMin_mixedLattice_le`: the product of the successive minima.
@@ -115,21 +115,24 @@ variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι] [Decida
 
 variable (y : GL ι 𝔸[K])
 
+/-- The finite components of `y⁻¹ w` are `y_f⁻¹` applied to the finite components of `w`. -/
+private theorem inv_mulVec_apply_snd (w : ι → 𝔸[K]) (i : ι) :
+    (((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ w) i).2 =
+      ((↑(map (RingHom.snd K∞ 𝔸ᶠ[K]) y)⁻¹ : Matrix ι ι 𝔸ᶠ[K]) *ᵥ fun j ↦ (w j).2) i := by
+  have hmap : (↑(map (RingHom.snd K∞ 𝔸ᶠ[K]) y⁻¹) : Matrix ι ι 𝔸ᶠ[K]) =
+      (↑y⁻¹ : Matrix ι ι 𝔸[K]).map (RingHom.snd K∞ 𝔸ᶠ[K]) :=
+    Matrix.ext fun i j ↦ Matrix.GeneralLinearGroup.map_apply _ i j _
+  rw [← map_inv, hmap]
+  exact RingHom.map_mulVec (RingHom.snd K∞ 𝔸ᶠ[K]) _ w i
+
 /-- A rational vector `ξ` lies in `Kⁿ ∩ y_f Ôⁿ`, the frame lattice of the finite component of `y`,
 exactly when every finite component of `y⁻¹ ξ` is integral. -/
 theorem mem_frameLattice_map_snd_iff {ξ : ι → K} :
     ξ ∈ (map (RingHom.snd K∞ 𝔸ᶠ[K]) y).frameLattice ↔
       ∀ i, (((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ ξ)) i).2 ∈
         FiniteAdeleRing.integralAdeles (𝓞 K) K := by
-  rw [mem_frameLattice_iff, ← map_inv]
-  refine forall_congr' fun i ↦ ?_
-  -- the finite component of `y⁻¹ ξ` is `y_f⁻¹ ξ`: `.2` is `RingHom.snd`, which commutes with `*ᵥ`
-  have hξ : (fun j ↦ algebraMap K 𝔸ᶠ[K] (ξ j)) = RingHom.snd K∞ 𝔸ᶠ[K] ∘ (algebraMap K 𝔸[K] ∘ ξ) :=
-    funext fun j ↦ (AdeleRing.algebraMap_snd_def _ _ (ξ j)).symm
-  have hmap : (↑(map (RingHom.snd K∞ 𝔸ᶠ[K]) y⁻¹) : Matrix ι ι 𝔸ᶠ[K]) =
-      (↑y⁻¹ : Matrix ι ι 𝔸[K]).map (RingHom.snd K∞ 𝔸ᶠ[K]) :=
-    Matrix.ext fun i j ↦ Matrix.GeneralLinearGroup.map_apply _ i j _
-  rw [hξ, hmap, ← RingHom.map_mulVec, RingHom.coe_snd]
+  simp only [mem_frameLattice_iff, inv_mulVec_apply_snd, Function.comp_apply,
+    AdeleRing.algebraMap_snd_def]
 
 open scoped Classical in
 /-- The action `z ↦ y_∞ z` of the infinite component of `y` on `(ℝ^{r₁} × ℂ^{r₂})ⁿ`, the mixed
@@ -302,21 +305,11 @@ private theorem encard_setOf_inv_mulVec_add_mem_fundamentalDomain_le_one {κ : T
   have h0 : mixedCoord y (ξ₁ - ξ₂) = 0 := congrArg Subtype.val (hw₁.trans hw₀.symm)
   exact sub_eq_zero.1 ((mixedCoord_injective y).eq_iff.1 (h0.trans (map_zero _).symm))
 
-/-- The finite components of `y⁻¹ w` are `y_f⁻¹` applied to the finite components of `w`. -/
-private theorem inv_mulVec_apply_snd (w : ι → 𝔸[K]) (i : ι) :
-    (((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ w) i).2 =
-      ((↑(map (RingHom.snd K∞ 𝔸ᶠ[K]) y)⁻¹ : Matrix ι ι 𝔸ᶠ[K]) *ᵥ fun j ↦ (w j).2) i := by
-  have hmap : (↑(map (RingHom.snd K∞ 𝔸ᶠ[K]) y⁻¹) : Matrix ι ι 𝔸ᶠ[K]) =
-      (↑y⁻¹ : Matrix ι ι 𝔸[K]).map (RingHom.snd K∞ 𝔸ᶠ[K]) :=
-    Matrix.ext fun i j ↦ Matrix.GeneralLinearGroup.map_apply _ i j _
-  rw [← map_inv, hmap]
-  exact RingHom.map_mulVec (RingHom.snd K∞ 𝔸ᶠ[K]) _ w i
-
 open scoped Classical in
 /-- Let `b` be a real basis of `(ℝ^{r₁} × ℂ^{r₂})ⁿ` whose integral span lies in `mixedLattice y`.
 For every `v ∈ 𝔸ⁿ`, some `ξ ∈ Kⁿ` has `y⁻¹ (ξ + v)` with infinite components, read in the mixed
 space, in the fundamental domain of `b` and with integral finite components. -/
-private theorem exists_inv_mulVec_add_mem_fundamentalDomain {κ : Type*} [Finite κ]
+private theorem exists_inv_mulVec_add_mem_fundamentalDomain {κ : Type*}
     {b : Module.Basis κ ℝ (ι → mixedSpace K)}
     (hb : Submodule.span ℤ (Set.range b) ≤ mixedLattice y) (v : ι → 𝔸[K]) :
     ∃ ξ : ι → K, (fun i ↦ ringEquiv_mixedSpace K
@@ -324,6 +317,7 @@ private theorem exists_inv_mulVec_add_mem_fundamentalDomain {κ : Type*} [Finite
           ZSpan.fundamentalDomain b ∧
       ∀ i, (((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ ξ + v)) i).2 ∈
         FiniteAdeleRing.integralAdeles (𝓞 K) K := by
+  have : Finite κ := Module.Finite.finite_basis b
   set g := map (RingHom.snd K∞ 𝔸ᶠ[K]) y
   -- a rational `ξ₀` with `y_f⁻¹ (ξ₀ + v_f)` integral: `ξ₀` has the torsion class of `-v_f`
   obtain ⟨ξ₀, hξ₀⟩ := g.torsionClass_surjective fun i ↦
@@ -331,7 +325,7 @@ private theorem exists_inv_mulVec_add_mem_fundamentalDomain {κ : Type*} [Finite
   have h_fin₀ (i : ι) : (((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ ξ₀ + v)) i).2 ∈
       FiniteAdeleRing.integralAdeles (𝓞 K) K := by
     have h := congrFun hξ₀ i
-    rw [torsionClass_apply, Submodule.Quotient.eq, sub_neg_eq_add] at h
+    rw [torsionClass_apply, Submodule.Quotient.eq, sub_neg_eq_add, Subalgebra.mem_toSubmodule] at h
     have h_arg : (fun j ↦ ((algebraMap K 𝔸[K] ∘ ξ₀ + v) j).2) =
         (fun j ↦ algebraMap K 𝔸ᶠ[K] (ξ₀ j)) + fun j ↦ (v j).2 := by
       ext1 j
@@ -360,14 +354,14 @@ open scoped Classical in
 vectors `x ∈ 𝔸ⁿ` such that `y⁻¹ x` has infinite components, read in the mixed space, in the
 fundamental domain of `b` and integral finite components, form a fundamental domain of `Kⁿ`: each
 translate contains exactly one rational vector. -/
-private theorem isAddFundamentalDomain_preimage_inv_mulVec {κ : Type*} [Finite κ]
+private theorem isAddFundamentalDomain_preimage_inv_mulVec {κ : Type*}
     {b : Module.Basis κ ℝ (ι → mixedSpace K)} (hb : Submodule.span ℤ (Set.range b) = mixedLattice y)
     (μ : Measure (ι → 𝔸[K])) :
     IsAddFundamentalDomain (AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K)
       ((fun v ↦ ((y⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) *ᵥ v) ⁻¹'
         {x | (fun i ↦ ringEquiv_mixedSpace K (x i).1) ∈ ZSpan.fundamentalDomain b ∧
           ∀ i, (x i).2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}) μ := by
-  set Γ := AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K
+  have : Finite κ := Module.Finite.finite_basis b
   have ht : MeasurableSet ((fun v ↦ ((y⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) *ᵥ v) ⁻¹'
       {x : ι → 𝔸[K] | (fun i ↦ ringEquiv_mixedSpace K (x i).1) ∈ ZSpan.fundamentalDomain b ∧
         ∀ i, (x i).2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}) :=
@@ -375,27 +369,16 @@ private theorem isAddFundamentalDomain_preimage_inv_mulVec {κ : Type*} [Finite 
       (ZSpan.fundamentalDomain_measurableSet b)
       (FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K).measurableSet).preimage
         (Continuous.matrix_mulVec continuous_const continuous_id).measurable
-  -- every point of `Γ` is a rational vector `c g`
-  have hΓ (g : Γ) : ∃ ξ : ι → K, algebraMap K 𝔸[K] ∘ ξ = g := by
-    choose ξ hξ using fun i ↦ RingHom.mem_range.mp (g.property i (Set.mem_univ i))
-    exact ⟨ξ, funext hξ⟩
-  choose c hc using hΓ
-  refine .mk' ht.nullMeasurableSet fun v ↦ ?_
-  obtain ⟨ξ, hξ⟩ := exists_inv_mulVec_add_mem_fundamentalDomain y hb.le v
-  refine ⟨⟨_, fun i _ ↦ ⟨ξ i, rfl⟩⟩, hξ, fun g hg ↦ Subtype.ext ?_⟩
-  -- two rational vectors in the same translate are equal
-  have hg' : c g ∈ {ξ : ι → K | (fun i ↦ ringEquiv_mixedSpace K
-      (((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ ξ + v)) i).1) ∈
-        ZSpan.fundamentalDomain b ∧ ∀ i, (((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ
-          (algebraMap K 𝔸[K] ∘ ξ + v)) i).2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K} := by
-    rw [Set.mem_ofPred_eq, hc]
-    exact hg
-  have h_eq : c g = ξ :=
-    Set.encard_le_one_iff.1 (encard_setOf_inv_mulVec_add_mem_fundamentalDomain_le_one y hb.ge v)
-      _ _ hg' hξ
-  -- both sides are `ξ` read in the adeles
-  rw [← hc g, h_eq]
-  rfl
+  refine .of_existsUnique_sub (fun ξ : ι → K ↦ -(algebraMap K 𝔸[K] ∘ ξ)) (fun g ↦ ?_)
+    ht.nullMeasurableSet fun v ↦ ?_
+  · -- `Kⁿ` is the set of the vectors `-ξ` for `ξ ∈ Kⁿ`
+    rw [mem_pi_principalSubgroup_iff]
+    constructor <;> rintro ⟨ξ, rfl⟩ <;> exact ⟨-ξ, by ext1 i; simp⟩
+  · -- one rational vector `ξ` with `y⁻¹ (ξ + v)` in the domain exists, and at most one
+    simp only [sub_neg_eq_add, Set.mem_preimage, Set.mem_ofPred_eq, add_comm v]
+    obtain ⟨ξ, hξ⟩ := exists_inv_mulVec_add_mem_fundamentalDomain y hb.le v
+    exact ⟨ξ, hξ, fun ξ' hξ' ↦ Set.encard_le_one_iff.1
+      (encard_setOf_inv_mulVec_add_mem_fundamentalDomain_le_one y hb.ge v) _ _ hξ' hξ⟩
 
 open scoped Classical Pointwise in
 /-- **The covolume of the lattice of infinite components.** For `y ∈ GL_ι(𝔸_K)`,
@@ -422,39 +405,19 @@ theorem ideleNorm_det_mul_covolume_mixedLattice :
         (μ := μf)).ne⟩
   have hμS : μ S = volume F * μf Ô ^ n :=
     measure_pi_setOf_ringEquiv_mixedSpace_mem_and_snd_mem μf F Ô
-  -- the translate `t = y S` has measure `|det y| μ(S)` and is a fundamental domain of `Kⁿ`
-  set t : Set (ι → 𝔸[K]) := (fun v ↦ ((y⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) *ᵥ v) ⁻¹' S
-  have hμt : μ t = ideleNorm (det y) * μ S := by
-    have : t = y • S := by
-      rw [← Set.preimage_smul_inv]
-      simp only [Units.smul_def, Matrix.smul_eq_mulVec, t]
-    rw [this, Measure.addHaar_smul_adeleRing]
-  -- `Kⁿ` is countable
-  have : Countable (AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K) := by
-    refine Function.Injective.countable (f := fun g i ↦ (g.property i (Set.mem_univ i)).choose)
-      fun g g' h ↦ Subtype.ext (funext fun i ↦ ?_)
-    rw [← (g.property i (Set.mem_univ i)).choose_spec,
-      ← (g'.property i (Set.mem_univ i)).choose_spec]
-    exact congrArg (algebraMap K 𝔸[K]) (congrFun h i)
-  have h_eq := (isAddFundamentalDomain_preimage_inv_mulVec y
-    ((Module.Free.chooseBasis ℤ L).ofZLatticeBasis_span ℝ L) μ).measure_eq
-      (isAddFundamentalDomain_pi_adeleFundamentalDomain K μ)
-  -- the left side is the measure of `t`, written out
-  change μ t = _ at h_eq
-  rw [hμt, hμS, measure_pi_adeleFundamentalDomain, ← mul_assoc, mul_pow] at h_eq
+  -- `y S` is a fundamental domain of `Kⁿ`, of measure `|det y| μ(S)`
+  have h_eq : μ ((fun v ↦ ((y⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) *ᵥ v) ⁻¹' S) =
+      μ (Set.univ.pi fun _ ↦ adeleFundamentalDomain K) :=
+    (isAddFundamentalDomain_preimage_inv_mulVec y
+      ((Module.Free.chooseBasis ℤ L).ofZLatticeBasis_span ℝ L)
+        μ).measure_eq_pi_adeleFundamentalDomain
+  rw [Measure.addHaar_preimage_inv_mulVec_adeleRing, hμS, measure_pi_adeleFundamentalDomain,
+    ← mul_assoc, mul_pow] at h_eq
   rw [ENNReal.mul_left_inj (pow_ne_zero n hÔ.1) (ENNReal.pow_ne_top hÔ.2)] at h_eq
   have h := congrArg ENNReal.toReal h_eq
   rw [ENNReal.toReal_mul, ENNReal.coe_toReal, ← measureReal_def] at h
   refine h.trans ?_
   simp [Int.norm_eq_abs, n]
-
-open scoped Classical in
-/-- **The covolume bound.** For `y ∈ GL_ι(𝔸_K)`,
-`|det y|_𝔸 · covol(mixedLattice y) ≤ (2^{-r₂} √|d_K|) ^ #ι`. -/
-theorem ideleNorm_det_mul_covolume_mixedLattice_le :
-    ((ideleNorm (det y) : ℝ≥0) : ℝ) * ZLattice.covolume (mixedLattice y) ≤
-      ((2 : ℝ)⁻¹ ^ InfinitePlace.nrComplexPlaces K * √|(discr K : ℝ)|) ^ Fintype.card ι :=
-  (ideleNorm_det_mul_covolume_mixedLattice y).le
 
 open scoped Classical in
 /-- **Product of the successive minima of the lattice of infinite components.** For
@@ -495,7 +458,7 @@ theorem ideleNorm_det_mul_prod_successiveMin_mixedLattice_le :
     _ ≤ 2 ^ finrank ℝ (ι → mixedSpace K) *
           ((2 : ℝ)⁻¹ ^ InfinitePlace.nrComplexPlaces K * √|(discr K : ℝ)|) ^ n := by
         gcongr
-        exact ideleNorm_det_mul_covolume_mixedLattice_le y
+        exact (ideleNorm_det_mul_covolume_mixedLattice y).le
     _ = √|(discr K : ℝ)| ^ n * t ^ n := by
         have h1 : (2 : ℝ) ^ InfinitePlace.nrComplexPlaces K *
             2⁻¹ ^ InfinitePlace.nrComplexPlaces K = 1 := by
