@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DiscreteValuationRing.ValuedFractionField
 
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.DiscreteValuationRing.MinimalPrime
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Valuation.AdicSeparated
 
 /-!

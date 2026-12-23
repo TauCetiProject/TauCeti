@@ -19,7 +19,7 @@ import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 import TauCeti.LinearAlgebra.LinearMap.Companion
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.SemilinearFixedPoints
-import TauCeti.RingTheory.DiscreteValuationRing.ValuedFractionField
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 
 /-!
 # Eigenvectors of semilinear maps over a complete discretely valued field

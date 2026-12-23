@@ -18,7 +18,7 @@ import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
 import TauCeti.LinearAlgebra.LinearMap.Semiconj
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
-import TauCeti.RingTheory.DiscreteValuationRing.ValuedFractionField
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Eigenvector
 
 /-!

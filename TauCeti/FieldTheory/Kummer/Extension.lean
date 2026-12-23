@@ -15,7 +15,7 @@ import Mathlib.FieldTheory.SeparableDegree
 import TauCeti.FieldTheory.Minpoly
 import TauCeti.FieldTheory.Minpoly.DegreeBound
 import TauCeti.RingTheory.AdjoinRoot.Basic
-import TauCeti.RingTheory.DiscreteValuationRing.ValuedFractionField
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 
 /-!
 # Binomial extensions and valuative irreducibility

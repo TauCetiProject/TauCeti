@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Operations
 
 import TauCeti.RingTheory.Ideal.Maps
@@ -133,6 +134,9 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   (products of) spanned ideals on a submodule by checking generators.
 * `Submodule.map_subtype_smul_top_inf_comap`: for submodules `N₀` and `L` and a left ideal `J`,
   pushing `J • ⊤ ⊓ L.comap N₀.subtype` forward along the inclusion `N₀ → M` gives `J • N₀ ⊓ L`.
+* `Submodule.smul_top_le_comap_smul_topₛₗ`, `Submodule.pow_smul_top_le_comap_pow_smul_topₛₗ`: if
+  `φ` maps `I` into `J`, then a `φ`-semilinear map `M → N` maps `I • M` into `J • N`, and
+  `I ^ n • M` into `J ^ n • N`.
 * `Submodule.comap_subtype_smul`: inside a submodule `N`, the preimage of `I • N` is `I • ⊤`.
 * `Subalgebra.toSubmodule_sup_pow_restrictScalars_eq_top`: if a subalgebra and a principal left
   ideal additively span the ambient algebra, and the subalgebra contains a generator of the
@@ -559,6 +563,28 @@ theorem comap_subtype_smul (I : Ideal R) (N : Submodule R M) :
     (I • N).comap N.subtype = I • ⊤ := by
   rw [← comap_map_eq_of_injective N.subtype_injective (I • ⊤), map_smul'', map_top,
     range_subtype]
+
+end Submodule
+
+namespace Submodule
+
+variable {R S M N : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [AddCommMonoid N]
+  [Module R M] [Module S N] {φ : R →+* S} {I : Ideal R} {J : Ideal S}
+
+/-- If `φ` maps the ideal `I` into the ideal `J`, then a `φ`-semilinear map `f : M → N` maps `I M`
+into `J N`. For linear maps and `I = J` this is `Submodule.smul_top_le_comap_smul_top`. -/
+theorem smul_top_le_comap_smul_topₛₗ (h : I.map φ ≤ J) (f : M →ₛₗ[φ] N) :
+    (I • ⊤ : Submodule R M) ≤ (J • ⊤ : Submodule S N).comap f :=
+  smul_le.2 fun c hc x _ => by
+    rw [mem_comap, map_smulₛₗ]
+    exact smul_mem_smul (h (Ideal.mem_map_of_mem φ hc)) mem_top
+
+/-- If `φ` maps the ideal `I` into the ideal `J`, then a `φ`-semilinear map `f : M → N` maps
+`I ^ n M` into `J ^ n N`. -/
+theorem pow_smul_top_le_comap_pow_smul_topₛₗ (h : I.map φ ≤ J) (f : M →ₛₗ[φ] N) (n : ℕ) :
+    (I ^ n • ⊤ : Submodule R M) ≤ (J ^ n • ⊤ : Submodule S N).comap f :=
+  smul_top_le_comap_smul_topₛₗ (Ideal.map_le_iff_le_comap.2 <|
+    Ideal.pow_le_comap_pow_of_le_comap φ (Ideal.map_le_iff_le_comap.1 h) n) f
 
 end Submodule
 

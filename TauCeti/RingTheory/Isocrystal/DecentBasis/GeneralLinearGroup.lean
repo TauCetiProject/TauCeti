@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.GroupTheory.Perm.Semiconj
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
-import TauCeti.RingTheory.DiscreteValuationRing.ValuedFractionField
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization

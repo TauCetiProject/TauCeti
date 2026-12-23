@@ -16,7 +16,8 @@ import TauCeti.FieldTheory.IsAlgClosed.FrobeniusFixedPoints
 import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
 import TauCeti.LinearAlgebra.LinearMap.Semiconj
 import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
-import TauCeti.RingTheory.Ideal.SemilinearMap
+import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.LocalRing.ResidueField.Semilinear
 
 /-!

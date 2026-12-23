@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-import TauCeti.RingTheory.Ideal.SemilinearMap
+import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.LocalRing.ResidueField.Map
 
 /-!
 # Reduction of semilinear maps modulo the maximal ideal
@@ -26,8 +27,6 @@ the reduction of `f` is a Frobenius-semilinear map, to which Lang's lemma applie
 
 * `IsLocalRing.ResidueField.residue_smul_quotient`: the residue class of `c` acts on `M / 𝔪 M` as
   `c` does.
-* `IsLocalRing.map_maximalIdeal_le_of_residue_eq`: a homomorphism which induces a map of residue
-  fields maps the maximal ideal into the maximal ideal.
 * `LinearMap.mapResidueField`: the reduction of a semilinear map.
 * `LinearMap.semiconj_mkQ_mapResidueField`: the quotient map `M → M / 𝔪 M` intertwines a semilinear
   endomorphism with its reduction.
@@ -65,14 +64,6 @@ theorem residue_smul_quotient (c : R) (y : M ⧸ (maximalIdeal R • ⊤ : Submo
   algebraMap_smul (ResidueField R) c y
 
 end ResidueField
-
-/-- A homomorphism of local rings which induces a map of the residue fields maps the maximal ideal
-into the maximal ideal. -/
-theorem map_maximalIdeal_le_of_residue_eq {S : Type*} [CommRing S] [IsLocalRing S] {φ : R →+* S}
-    {τ : ResidueField R →+* ResidueField S} (hφ : ∀ x, residue S (φ x) = τ (residue R x)) :
-    (maximalIdeal R).map φ ≤ maximalIdeal S :=
-  Ideal.map_le_iff_le_comap.2 fun x hx => by
-    rw [Ideal.mem_comap, ← residue_eq_zero_iff, hφ, (residue_eq_zero_iff x).2 hx, map_zero]
 
 end IsLocalRing
 

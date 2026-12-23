@@ -108,8 +108,9 @@ example (n : ℕ) :
     TauCeti.isNewtonVector_iff_antitone_and_forall_den_dvd), fun b s ↦ ?_⟩
   rw [Equiv.trans_apply, ← Equiv.eq_symm_apply, newtonVectorEquiv_mk_eq_iff,
     LinearMap.hasNewtonSlopes_iff]
-  -- the two sides differ only in `Φ.toLinearMap` and `Φ`, which have the same values by definition
-  rfl
+  have hΦ : ⇑(Isocrystal.frobenius p k (V := MatrixIsocrystal p k b)).toLinearMap = Φ(p, k) :=
+    LinearEquiv.coe_toLinearMap _
+  rw [Equiv.subtypeEquivRight_symm_apply_coe, hΦ]
 
 -- The tuple `(1/2, 1/2)` belongs to a class, and the tuple `(1/2, 0)` does not.
 example :

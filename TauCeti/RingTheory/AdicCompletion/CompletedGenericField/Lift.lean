@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.AdicCompletion.CompletedGenericField.Basic
 
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Algebra
-import TauCeti.RingTheory.DiscreteValuationRing.ValuedFractionField
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Valuation.Integers
 import Mathlib.GroupTheory.ArchimedeanDensely
 

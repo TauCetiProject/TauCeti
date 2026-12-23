@@ -8,8 +8,9 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Algebra.Module.Pi
-public import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import TauCeti.LinearAlgebra.Matrix.SemilinearMap
+import TauCeti.LinearAlgebra.Matrix.WeightedShift
 
 /-!
 # Semilinear companion maps
@@ -18,8 +19,8 @@ Let `Φ` be a `σ`-semilinear endomorphism of an `R`-module `V`, and let `w ∈ 
 `Φ ^ (n + 1) w = ∑ aᵢ Φ ^ i w`, where `i` runs from `0` to `n`. Then `Φ` maps the span of
 `w, Φ w, …, Φ ^ n w` into itself. On the coefficients of linear combinations of these vectors it is
 given by the *companion map* of `a`, the `σ`-semilinear endomorphism
-`x ↦ (σ xₙ a₀, σ x₀ + σ xₙ a₁, …, σ xₙ₋₁ + σ xₙ aₙ)` of `R ^ (n + 1)`. For `σ = id` this is
-multiplication by the companion matrix of `X ^ (n + 1) - ∑ aᵢ X ^ i`.
+`x ↦ (σ xₙ a₀, σ x₀ + σ xₙ a₁, …, σ xₙ₋₁ + σ xₙ aₙ)` of `R ^ (n + 1)`. This is `x ↦ C σ(x)` for the
+companion matrix `C` of `X ^ (n + 1) - ∑ aᵢ X ^ i`.
 
 If `w` is a cyclic vector, that is, if `w, Φ w, …, Φ ^ n w` is a basis of `V`, then the companion
 map is `Φ` in coordinates.
@@ -37,32 +38,27 @@ open Finset Function
 
 namespace LinearMap
 
-variable {R : Type*} [Semiring R] {σ : R →+* R} {n : ℕ} {a : Fin (n + 1) → R}
+variable {R : Type*} [CommSemiring R] {σ : R →+* R} {n : ℕ} {a : Fin (n + 1) → R}
 
 /-- The semilinear companion map of `a`: the action of `Φ` on the coefficients of linear
 combinations of `w, Φ w, …, Φ ^ n w`, for a `σ`-semilinear map `Φ` with
-`Φ ^ (n + 1) w = ∑ aᵢ Φ ^ i w`. -/
-def companionMap (σ : R →+* R) (a : Fin (n + 1) → R) :
-    (Fin (n + 1) → R) →ₛₗ[σ] (Fin (n + 1) → R) where
-  toFun x := Fin.cons 0 (fun i => σ (x i.castSucc)) + σ (x (Fin.last n)) • a
-  map_add' x y := by
-    ext i
-    cases i using Fin.cases <;> simp [add_mul, add_add_add_comm]
-  map_smul' c x := by
-    ext i
-    cases i using Fin.cases <;> simp [mul_add, mul_assoc]
+`Φ ^ (n + 1) w = ∑ aᵢ Φ ^ i w`. It is `x ↦ C σ(x)` for the companion matrix `C`, which has ones on
+the subdiagonal and last column `a`. -/
+noncomputable def companionMap (σ : R →+* R) (a : Fin (n + 1) → R) :
+    (Fin (n + 1) → R) →ₛₗ[σ] (Fin (n + 1) → R) :=
+  ((Matrix.weightedShift (n + 1) 0).updateCol (Fin.last n) a).mulVecSemilinear σ
 
 /-- The coordinate of index `0` of the companion map. -/
 @[simp]
 theorem companionMap_apply_zero (x : Fin (n + 1) → R) :
     companionMap σ a x 0 = σ (x (Fin.last n)) * a 0 := by
-  simp [companionMap]
+  simp [companionMap, Matrix.mulVec, dotProduct, Fin.sum_univ_castSucc, mul_comm]
 
 /-- The coordinates of positive index of the companion map. -/
 @[simp]
 theorem companionMap_apply_succ (x : Fin (n + 1) → R) (i : Fin n) :
     companionMap σ a x i.succ = σ (x i.castSucc) + σ (x (Fin.last n)) * a i.succ := by
-  simp [companionMap]
+  simp [companionMap, Matrix.mulVec, dotProduct, Fin.sum_univ_castSucc, mul_comm, ← Fin.ext_iff]
 
 /-- If `Φ ^ (n + 1) w = ∑ aᵢ Φ ^ i w`, then the map `x ↦ ∑ xᵢ Φ ^ i w` intertwines the companion
 map of `a` with `Φ`. -/
