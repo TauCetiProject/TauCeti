@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.Topology.NoetherianSpace
 public import Mathlib.Topology.Sober
 import TauCeti.AlgebraicGeometry.Fibers.Basic
+import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.Topology.Sober
 
 /-!
@@ -39,6 +40,8 @@ a point has dimension that of the closure of its image plus `n`
 * `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_of_isPreimmersion` and
   `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_comp_iff_of_isOpenImmersion`: behaviour under
   preimmersions and restriction to open subschemes.
+* `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_iff_of_isPullback`: generic points of fibres
+  under base change along a preimmersion.
 * `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_of_injective`: if `f` is injective on points,
   every point is a generic point of its fibre.
 * `AlgebraicGeometry.Scheme.Hom.finite_setOf_mem_and_apply_eq_and_isFiberGenericPoint`: a
@@ -133,6 +136,20 @@ lemma isFiberGenericPoint_comp_iff_of_isOpenImmersion {U : Scheme.{u}} (j : U �
     rw [h z hw (j.isOpenEmbedding.isInducing.specializes_iff.mp hwu)]
   · intro h z hz hzu
     exact j.isOpenEmbedding.injective (h (j z) hz (hzu.map j.continuous))
+
+/-- In a cartesian square with `g` a preimmersion, `x'` is a generic point of its fibre under the
+base change `f'` exactly when its image is a generic point of its fibre under `f`. -/
+theorem isFiberGenericPoint_iff_of_isPullback {X' Y' : Scheme.{u}} {g' : X' ⟶ X} {f' : X' ⟶ Y'}
+    {f : X ⟶ Y} {g : Y' ⟶ Y} [IsPreimmersion g] (H : IsPullback g' f' f g) (x' : X') :
+    f'.IsFiberGenericPoint x' ↔ f.IsFiberGenericPoint (g' x') := by
+  have : IsPreimmersion g' := MorphismProperty.of_isPullback H.flip ‹_›
+  have hw (z : X') : f (g' z) = g (f' z) := by
+    rw [← Scheme.Hom.comp_apply, H.w, Scheme.Hom.comp_apply]
+  rw [isFiberGenericPoint_iff_forall_specializes, isFiberGenericPoint_iff_forall_specializes]
+  refine ⟨fun h z hz hzx ↦ ?_, fun h z hz hzx ↦
+    g'.isEmbedding.injective (h _ (by rw [hw, hw, hz]) (hzx.map g'.continuous))⟩
+  obtain ⟨z', rfl, hz'⟩ := Scheme.exists_preimage_of_isPullback H z (f' x') (hz.trans (hw x'))
+  rw [h z' hz' (g'.isEmbedding.isInducing.specializes_iff.mp hzx)]
 
 /-- An open subset `U` of `X` that is a Noetherian space contains only finitely many generic
 points of the fibre of `f` over a given point. -/
