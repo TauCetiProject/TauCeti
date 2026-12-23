@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Modular.Abelianization
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
+import TauCeti.NumberTheory.Modular.FiniteImage
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
 
 /-!
@@ -188,12 +189,10 @@ theorem Gamma_twelve_le_ker (f : SL(2, ℤ) →* G) : Gamma 12 ≤ f.ker := fun 
 A homomorphism `f` from `SL(2, ℤ)` to a commutative group is trivial on `Γ(N)` if and only if
 the order of `f T` divides `N`. -/
 theorem Gamma_le_ker_iff_orderOf_dvd (f : SL(2, ℤ) →* G) {N : ℕ} :
-    Gamma N ≤ f.ker ↔ orderOf (f T) ∣ N := by
-  refine ⟨fun h ↦ orderOf_dvd_of_pow_eq_one ?_, fun h ↦ (Gamma_le_Gamma_of_dvd h).trans ?_⟩
-  · rw [← map_pow, ← mem_ker]
-    exact h (by simpa using ModularGroup_T_pow_mem_Gamma N N dvd_rfl)
-  · exact Gamma_le_of_normal_of_T_pow_mem (ν := 12)
-      (by rw [mem_ker, map_pow, pow_orderOf_eq_one]) f.Gamma_twelve_le_ker
+    Gamma N ≤ f.ker ↔ orderOf (f T) ∣ N :=
+  ⟨fun h ↦ orderOf_dvd_of_pow_eq_one (pow_T_eq_one_of_Gamma_le_ker h),
+    fun h ↦ (Gamma_le_Gamma_of_dvd h).trans <| Gamma_le_of_normal_of_T_pow_mem (ν := 12)
+      (by rw [mem_ker, map_pow, pow_orderOf_eq_one]) f.Gamma_twelve_le_ker⟩
 
 /-- The kernel of a character of `SL(2, ℤ)` is a congruence subgroup. -/
 theorem isCongruenceSubgroup_ker (f : SL(2, ℤ) →* G) : IsCongruenceSubgroup f.ker :=
