@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
-public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Topology.Algebra.Module.ModuleTopology
@@ -16,12 +15,10 @@ import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 For a finite `ℤ_p`-module `M` with its module topology, which is the `p`-adic topology, the
 multiples `pⁿ M` are open (`PadicInt.isOpen_span_smul_top`), because the ideals `pⁿ ℤ_p` are
-open (`PadicInt.isOpen_span_pow`). Moreover `p` lies in the Jacobson radical of `ℤ_p`
-(`PadicInt.p_mem_jacobson`), which gives the hypothesis
-`PadicInt.exists_mem_powers_mem_jacobson` on the powers of `p`. These are the hypotheses on `M`
-and on the powers of `p` of the finite-module results about `TauCeti.latticeTopology` on
-`ℚ_p ⊗[ℤ_p] M`: `TauCeti.isOpenLattice_range`, `TauCeti.t2Space_latticeTopology` and
-`TauCeti.isModuleTopology_latticeTopology`.
+open (`PadicInt.isOpen_span_pow`). This is the hypothesis on `M` of the finite-module results
+about `TauCeti.latticeTopology` on `ℚ_p ⊗[ℤ_p] M`: `TauCeti.isOpenLattice_range`,
+`TauCeti.t2Space_latticeTopology` and `TauCeti.isModuleTopology_latticeTopology`. Their
+hypothesis on the powers of `p` is `PadicInt.exists_mem_powers_mem_jacobson`.
 -/
 
 public section
@@ -39,12 +36,5 @@ theorem isOpen_span_smul_top (M : Type*) [AddCommGroup M] [Module ℤ_[p] M] [To
   refine IsModuleTopology.isOpen_smul_top ?_
   rw [← hn]
   exact isOpen_span_pow n
-
-/-- Some power of `p`, namely `p` itself, lies in the Jacobson radical of `ℤ_p`. This is the
-hypothesis on `S = {pⁿ}` in `TauCeti.t2Space_latticeTopology` and
-`TauCeti.isModuleTopology_latticeTopology`. -/
-theorem exists_mem_powers_mem_jacobson :
-    ∃ s ∈ Submonoid.powers (p : ℤ_[p]), s ∈ Ring.jacobson ℤ_[p] :=
-  ⟨p, Submonoid.mem_powers _, p_mem_jacobson⟩
 
 end PadicInt

@@ -63,6 +63,9 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `PadicInt.isOpen_span_pow`: the ideals `pⁿ ℤ_p` are open, being powers of the maximal
   ideal.
 * `PadicInt.p_mem_jacobson`: `p` lies in the Jacobson radical of the local ring `ℤ_p`.
+* `PadicInt.exists_mem_powers_mem_jacobson`: hence some power of `p` lies in that radical, the
+  hypothesis on the powers of `p` of `TauCeti.t2Space_latticeTopology` and
+  `TauCeti.isModuleTopology_latticeTopology`.
 * `PadicInt.isUnit_one_add_of_dvd`: `1 + x` is a unit of `ℤ_[p]` whenever `p ∣ x`.
 * `PadicInt.isUnit_of_dvd_one_sub_sq`: `d` is a unit of `ℤ_[p]` whenever `p ∣ 1 - d ^ 2`.
 * `PadicInt.isUnit_two`: `2` is a unit of `ℤ_[p]` for odd `p`.
@@ -234,6 +237,14 @@ theorem isOpen_span_pow (n : ℕ) : IsOpen (Ideal.span {(p : ℤ_[p]) ^ n} : Set
 theorem p_mem_jacobson : (p : ℤ_[p]) ∈ Ring.jacobson ℤ_[p] := by
   rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
   exact p_nonunit
+
+variable (p) in
+/-- Some power of `p`, namely `p` itself, lies in the Jacobson radical of `ℤ_p`. This is the
+hypothesis on `S = {pⁿ}` in `TauCeti.t2Space_latticeTopology` and
+`TauCeti.isModuleTopology_latticeTopology`. -/
+theorem exists_mem_powers_mem_jacobson :
+    ∃ s ∈ Submonoid.powers (p : ℤ_[p]), s ∈ Ring.jacobson ℤ_[p] :=
+  ⟨p, Submonoid.mem_powers _, p_mem_jacobson⟩
 
 /-- On `ι × ℕ` with `ι` finite, the weights `‖p‖ ^ j * C` tend to zero along the cofinite
 filter. -/

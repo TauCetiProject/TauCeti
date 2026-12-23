@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.ProperSpace
 public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.NumberTheory.Padics.FractionField
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.NumberTheory.Padics.PadicInt.ModuleTopology
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.LatticeTopology
 public import TauCeti.RepresentationTheory.Continuous.IntegralModel.LatticeBaseChange
