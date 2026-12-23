@@ -17,10 +17,11 @@ import TauCeti.AlgebraicGeometry.Descent.Saturation
 /-!
 # Effective descent along finite locally free covers
 
-Let `p : S' ⟶ S` be a finite, flat and surjective morphism locally of finite presentation, with `S`
-affine, and let `D` be a descent datum relative to `p` on a scheme `X ⟶ S'`, with action
-`D.act : S' ×_S X ⟶ X`, `(s, x) ↦ s · x`. The *orbit* of a point `x` of `X` is the image under
-`D.act` of the fibre over `x` of the second projection `S' ×_S X ⟶ X`. It is finite, since `p` is.
+Let `p : S' ⟶ S` be a finite, flat, surjective and universally open morphism (for instance one
+locally of finite presentation), with `S` affine, and let `D` be a descent datum relative to `p` on
+a scheme `X ⟶ S'`, with action `D.act : S' ×_S X ⟶ X`, `(s, x) ↦ s · x`. The *orbit* of a point
+`x` of `X` is the image under `D.act` of the fibre over `x` of the second projection
+`S' ×_S X ⟶ X`. It is finite, since `p` is.
 This file shows that `D` is effective as soon as every orbit lies in an affine open of `X`
 (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_isFinite`, SGA 1, Exposé VIII,
 Corollaire 7.6). In particular every descent datum on a scheme in which finite sets of points lie
@@ -98,12 +99,13 @@ theorem isStable_fiberSubsetOpen_preimage_act [UniversallyClosed p] (U : X.left.
   rwa [Scheme.Hom.mem_preimage, h₁] at h
 
 /-- **Effective descent along finite locally free covers** (SGA 1, Exposé VIII, Corollaire 7.6).
-Let `p : S' ⟶ S` be finite, flat, surjective and locally of finite presentation, with `S` affine,
-and let `D` be a descent datum relative to `p` on a scheme `X` over `S'`. If the orbit
-`{s · x}` of every point `x` of `X` lies in an affine open, then `D` is effective: it is isomorphic
-to the canonical descent datum on the base change of a scheme over `S`. -/
+Let `p : S' ⟶ S` be finite, flat, surjective and universally open, with `S` affine, for instance
+finite locally free and surjective, and let `D` be a descent datum relative to `p` on a scheme `X`
+over `S'`. If the orbit `{s · x}` of every point `x` of `X` lies in an affine open, then `D` is
+effective: it is isomorphic to the canonical descent datum on the base change of a scheme over `S`.
+-/
 theorem exists_baseChange_hom_isIso_of_isFinite [IsAffine S] [IsFinite p] [Flat p]
-    [LocallyOfFinitePresentation p] [Surjective p]
+    [UniversallyOpen p] [Surjective p]
     (h : ∀ x : X.left, ∃ U : X.left.Opens, IsAffineOpen U ∧ D.act '' (r ⁻¹' {x}) ⊆ U) :
     ∃ (Y : Over S) (g : Hom (baseChange p Y) D), IsIso g.hom := by
   have : IsAffine S' := isAffine_of_isAffineHom p
