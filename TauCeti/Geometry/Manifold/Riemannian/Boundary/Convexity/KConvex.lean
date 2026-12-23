@@ -277,14 +277,9 @@ theorem IsUniformlyKConvexAt.mono (h : IsUniformlyKConvexAt k β q) (hβ : 0 < �
 `k` smallest principal curvatures is at most the average of all of them. -/
 theorem IsUniformlyKConvexAt.mul_le (h : IsUniformlyKConvexAt k β q) (hk : k ≤ n) :
     β * n ≤ k := by
-  rw [isUniformlyKConvexAt_iff_sum] at h
-  have hav := (monotone_boundaryPrincipalCurvatures_rev q).nsmul_prefixSum_le_nsmul_prefixSum
-    hk le_rfl
-  rw [prefixSum_boundaryPrincipalCurvatures_rev_of_le le_rfl, nsmul_eq_mul, nsmul_eq_mul] at hav
-  refine le_of_mul_le_mul_right ?_ h.1
-  calc β * n * ∑ i, boundaryPrincipalCurvatures q i
-      = n * (β * ∑ i, boundaryPrincipalCurvatures q i) := by ring
-    _ ≤ _ := (mul_le_mul_of_nonneg_left h.2 (Nat.cast_nonneg _)).trans hav
+  rw [isUniformlyKConvexAt_iff_sum,
+    ← prefixSum_boundaryPrincipalCurvatures_rev_of_le le_rfl] at h
+  exact (monotone_boundaryPrincipalCurvatures_rev q).mul_le_of_mul_prefixSum_le hk h.1 h.2
 
 /-- **Umbilic points.** If the Weingarten map at `q` is `c • id` with `c > 0`, then for `n ≥ 1` and
 `k ≤ n` the boundary is `β`-uniformly `k`-convex at `q` exactly when `β ≤ k / n`. -/

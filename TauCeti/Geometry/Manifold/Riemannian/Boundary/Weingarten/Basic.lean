@@ -45,6 +45,8 @@ curvatures `1` and `H = 1`.
   (`TauCeti.boundarySecondFundamentalForm_boundaryPrincipalDirection`), so that
   `II_q(u, u) = ∑ᵢ κᵢ uᵢ²` and `h_q(u, u) = ∑ᵢ uᵢ²`
   (`TauCeti.boundarySecondFundamentalForm_self_eq_sum`, `TauCeti.boundaryInducedForm_self_eq_sum`).
+* `TauCeti.boundaryPrincipalCurvatures_def`: the principal curvatures are the sorted eigenvalues
+  of the self-adjoint endomorphism `TauCeti.boundaryWeingartenTangent`.
 * `TauCeti.boundaryPrincipalCurvatures_eq_of_eigenbasis`: a decreasing family of eigenvalues of
   `S_q` on any basis of `T_q∂M`, orthonormal or not, is the family of principal curvatures.
 * `TauCeti.boundaryMeanCurvature`: the mean curvature `H(q) = tr S_q / n`, with

@@ -317,15 +317,9 @@ of the `k` smallest principal curvatures is at most the average of all of them. 
 theorem IsImmersionUniformlyKConvexAt.mul_finrank_le {ht : cov.IsTorsionFree}
     (h : IsImmersionUniformlyKConvexAt I f x ht k β ν) (hk : k ≤ finrank ℝ E) :
     β * finrank ℝ E ≤ k := by
-  rw [isImmersionUniformlyKConvexAt_iff_sum ht rfl] at h
-  have hav := (monotone_immersionPrincipalCurvatures_rev (I := I) ht rfl
-    ν).nsmul_prefixSum_le_nsmul_prefixSum hk le_rfl
-  rw [prefixSum_immersionPrincipalCurvatures_rev_of_le ht rfl le_rfl, nsmul_eq_mul,
-    nsmul_eq_mul] at hav
-  refine le_of_mul_le_mul_right ?_ h.1
-  calc β * finrank ℝ E * ∑ i, immersionPrincipalCurvatures I f x ht rfl ν i
-      = finrank ℝ E * (β * ∑ i, immersionPrincipalCurvatures I f x ht rfl ν i) := by ring
-    _ ≤ _ := (mul_le_mul_of_nonneg_left h.2 (Nat.cast_nonneg _)).trans hav
+  rw [isImmersionUniformlyKConvexAt_iff_sum ht rfl,
+    ← prefixSum_immersionPrincipalCurvatures_rev_of_le ht rfl le_rfl] at h
+  exact (monotone_immersionPrincipalCurvatures_rev ht rfl ν).mul_le_of_mul_prefixSum_le hk h.1 h.2
 
 /-- **Umbilic points.** If `S_ν = c • id` with `c > 0`, then for `dim M ≥ 1` and `k ≤ dim M`, `f`
 is `β`-uniformly `k`-convex at `x` in the direction `ν` exactly when `β ≤ k / dim M`. -/
@@ -445,8 +439,8 @@ theorem isImmersionUniformlyKConvexAt_comp_iff (hΦ : IsLocalRiemannianIsometry 
         (mfderiv J J' Φ (f x) ν) ↔
       IsImmersionUniformlyKConvexAt I f x
         ((cov.isTorsionFree_iff_torsion_eq_zero).2 hcov.torsion) k β ν := by
-  rw [isImmersionUniformlyKConvexAt_iff_sum _ rfl, hΦ.immersionPrincipalCurvatures_comp hcov hcov' hf,
-    isImmersionUniformlyKConvexAt_iff_sum _ rfl]
+  rw [isImmersionUniformlyKConvexAt_iff_sum _ rfl,
+    hΦ.immersionPrincipalCurvatures_comp hcov hcov' hf, isImmersionUniformlyKConvexAt_iff_sum _ rfl]
 
 end IsLocalRiemannianIsometry
 

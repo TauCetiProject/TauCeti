@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Monoid.Defs
+public import Mathlib.Algebra.Order.Ring.Defs
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
+import Mathlib.Data.Nat.Cast.Order.Ring
+import Mathlib.Tactic.Ring
 
 /-!
 # Prefix sums of a monotone tuple
@@ -27,6 +29,8 @@ is positive (or nonnegative, for `k ≠ 0`), so is the sum of the `l` smallest e
   longer one.
 * `Monotone.prefixSum_nonneg_of_le`, `Monotone.prefixSum_pos_of_le`: nonnegativity and positivity
   of a prefix sum pass to longer ones.
+* `Monotone.mul_le_of_mul_prefixSum_le`: if the sum of the `k ≤ n` smallest entries is at least
+  `β` times a positive total, then `β n ≤ k`.
 -/
 
 public section
@@ -54,6 +58,17 @@ theorem nsmul_prefixSum_le_nsmul_prefixSum [Preorder M] [IsOrderedAddMonoid M] (
   | succ l hkl ih =>
     rw [succ_nsmul, prefixSum_succ hl, nsmul_add]
     exact add_le_add (ih (Nat.le_of_succ_le hl)) (hy.prefixSum_le_nsmul hkl)
+
+/-- If the sum of the `k ≤ n` smallest entries of a monotone tuple is at least `β` times the total
+sum, and the total sum is positive, then `β n ≤ k`. -/
+theorem mul_le_of_mul_prefixSum_le {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {y : Fin n → R} (hy : Monotone y) (hk : k ≤ n) {β : R}
+    (hpos : 0 < prefixSum n y) (h : β * prefixSum n y ≤ prefixSum k y) : β * n ≤ k := by
+  have hav := hy.nsmul_prefixSum_le_nsmul_prefixSum hk le_rfl
+  rw [nsmul_eq_mul, nsmul_eq_mul] at hav
+  refine le_of_mul_le_mul_right ?_ hpos
+  calc β * n * prefixSum n y = n * (β * prefixSum n y) := by ring
+    _ ≤ _ := (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg n)).trans hav
 
 variable [LinearOrder M] [IsOrderedCancelAddMonoid M]
 

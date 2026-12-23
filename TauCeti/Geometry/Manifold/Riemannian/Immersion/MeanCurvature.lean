@@ -77,6 +77,8 @@ form `B_x : T_xM × T_xM → T_{f x}N` (`TauCeti.immersionSecondFundamentalFormA
   eigenvalues of `S_ν`, and a decreasing diagonalization of `S_ν` computes them.
 * `TauCeti.immersionPrincipalCurvatures_neg`: reversing `ν` negates the principal curvatures and
   reverses their order.
+* `TauCeti.immersionPrincipalCurvatures_smul`: scaling `ν` by `c ≥ 0` scales the principal
+  curvatures by `c`.
 * `TauCeti.det_immersionShapeOperatorAt`: `det S_ν` is the product of the principal curvatures.
 * `TauCeti.immersionMeanCurvatureVector_eq_sum`: `H = (1 / m) ∑ᵢ B_x(eᵢ, eᵢ)` in any orthonormal
   basis.
