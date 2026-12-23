@@ -238,7 +238,8 @@ theorem finite_setOf_apply_ne_zero_of_intertwining {ι : Type*}
     have hd := congrArg Subtype.val (D.apply_symm_apply x)
     rw [hB, LinearMap.comp_apply, Submodule.subtype_apply, h]
     -- D acts by T on the orbit span, with the same underlying vector.
-    have hx : T (D.symm x).val = x.val := hd
+    have hx : T (D.symm x).val = x.val := by
+      simpa only [D, LinearEquiv.coe_ofInjectiveEndo, LinearMap.restrict_apply] using hd
     rw [hx, LinearMap.smul_apply, LinearMap.comp_apply, Submodule.subtype_apply]
   · intro he
     exact hi (LinearMap.congr_fun he (⟨v,Submodule.subset_span ⟨0,rfl⟩⟩ : S))

@@ -436,8 +436,7 @@ private theorem laurentCoeffVector_apply (n : ℤ) (x : M.carrier) (i : ι) :
     laurentCoeffVector M b n x i = (laurentSeries 0 (b.repr x i)).coeff n := by
   -- Restricting scalars leaves the carriers of both M and the germ field unchanged.
   erw [laurentCoeffVector, LinearMap.comp_apply, vectorLaurentCoeff_apply, LinearMap.pi_apply,
-    ModuleCat.restrictScalarsLinearMap_apply]
-  rfl
+    ModuleCat.restrictScalarsLinearMap_apply, Basis.coord_apply]
 
 private def laurentCoeffCoord (i : ι) (n : ℤ) : ((restrictBase).obj M.carrier) →ₗ[𝕜] 𝕜 :=
   (LinearMap.proj i).comp (laurentCoeffVector M b n)
@@ -456,6 +455,7 @@ theorem orbitOp_smul (f : K) (v : M.carrier) :
   by
     -- Restriction along the constant field retains the original germ action.
     rw [orbitOp_eq_semilinear, orbitOp_eq_semilinear, map_smulₛₗ]
+    -- The ring hom underlying the ring equivalence of rescale acts by rescale itself.
     rfl
 
 /-- Expand a normalized iterate on the finite support of the input coordinates. -/
