@@ -151,6 +151,7 @@ instance (X : Scheme.{u}) : (X.affineEtaleSource).IsClosedUnderLimitsOfShape Wal
 /-- Base change along an affine morphism preserves pairwise pullbacks of affine sources. -/
 instance Hom.preservesPullbacks_affineEtaleSourceBaseChange {X Y : Scheme.{u}} (f : X ⟶ Y)
     [IsAffineHom f] : PreservesLimitsOfShape WalkingCospan f.affineEtaleSourceBaseChange :=
+  -- The base change is defined as `ObjectProperty.lift` of base change on all étale schemes.
   inferInstanceAs (PreservesLimitsOfShape WalkingCospan (ObjectProperty.lift _ _ _))
 
 end AlgebraicGeometry.Scheme

@@ -19,6 +19,7 @@ import Mathlib.CategoryTheory.Limits.Preserves.Opposites
 import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 import TauCeti.CategoryTheory.Linear.LinearFunctor
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import TauCeti.CategoryTheory.Preadditive.Yoneda
 
 /-!
@@ -140,9 +141,8 @@ instance : PreservesFiniteLimits (dual (C := C) R E) := by
   have := preservesFiniteLimits_op (AdditiveFunctor.liftToModuleCatFunctor.{w} Cᵒᵖ R)
   have : HasLimitsOfSize.{0, 0} (ModuleCat.{w} R)ᵒᵖ := inferInstance
   have : PreservesFiniteLimits (dualUnderlying (C := C) R E) := ⟨fun _ _ _ ↦ inferInstance⟩
-  have := preservesFiniteLimits_of_natIso (dualCompInclusionIso (C := C) R E).symm
-  exact preservesFiniteLimits_of_reflects_of_preserves _
-    (additiveFunctor Cᵒᵖᵒᵖ AddCommGrpCat.{w}).ι
+  -- `dual R E` is defined as `ObjectProperty.lift` of `dualUnderlying R E`.
+  exact inferInstanceAs (PreservesFiniteLimits (ObjectProperty.lift _ (dualUnderlying R E) _))
 
 /-- For injective `E`, the dual takes finite colimits in the opposite module category to finite
 colimits. Together with finite limit preservation, this makes the contravariant dual exact. -/
@@ -153,9 +153,8 @@ instance [Injective E] : PreservesFiniteColimits (dual (C := C) R E) := by
     infer_instance
   have : HasColimitsOfSize.{0, 0} (ModuleCat.{w} R)ᵒᵖ := inferInstance
   have : PreservesFiniteColimits (dualUnderlying (C := C) R E) := ⟨fun _ _ _ ↦ inferInstance⟩
-  have := preservesFiniteColimits_of_natIso (dualCompInclusionIso (C := C) R E).symm
-  exact preservesFiniteColimits_of_reflects_of_preserves _
-    (additiveFunctor Cᵒᵖᵒᵖ AddCommGrpCat.{w}).ι
+  -- `dual R E` is defined as `ObjectProperty.lift` of `dualUnderlying R E`.
+  exact inferInstanceAs (PreservesFiniteColimits (ObjectProperty.lift _ (dualUnderlying R E) _))
 
 /-- A cogenerator of scalar modules makes the dual faithful. -/
 theorem dual_faithful (hE : IsCoseparator E) : (dual (C := C) R E).Faithful := by

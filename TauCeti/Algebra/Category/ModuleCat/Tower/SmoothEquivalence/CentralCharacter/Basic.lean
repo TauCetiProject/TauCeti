@@ -181,8 +181,8 @@ instance : (smoothCentralCharacterModules.{w} hJr χ).IsClosedUnderFiniteLimits 
 /-- An `A`-module spanned by the images of linear maps out of smooth modules with central
 character `χ` is smooth with central character `χ`. -/
 theorem smoothCentralCharacterModules_of_iSup_range_eq_top {κ : Type*}
-    {M : κ → ModuleCat.{w'} A} {N : ModuleCat.{w} A} (f : ∀ k, M k →ₗ[A] N) (hf : ⨆ k, LinearMap.range (f k) = ⊤)
-    (hM : ∀ k, smoothCentralCharacterModules hJr χ (M k)) :
+    {M : κ → ModuleCat.{w'} A} {N : ModuleCat.{w} A} (f : ∀ k, M k →ₗ[A] N)
+    (hf : ⨆ k, LinearMap.range (f k) = ⊤) (hM : ∀ k, smoothCentralCharacterModules hJr χ (M k)) :
     smoothCentralCharacterModules hJr χ N := by
   have hN := smoothModules_of_iSup_range_eq_top hJ.directed_ge f hf fun k ↦ (hM k).choose
   refine ⟨hN, fun z n ↦ ?_⟩

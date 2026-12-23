@@ -242,8 +242,8 @@ def leftLinearSmoothModulesToDiscrete :
         (congrArg (c ⊴ₗ (smoothModulesToDiscrete hJr).map f).hom (hδ c M x)).symm
     δₗ_associativity c c' M := by
       ext x
-      exact (congrArg (αₗ c c' ((smoothModulesToDiscrete hJr).obj M)).hom.hom (hδ (c ⊗ c') M x)).trans
-        ((hδ c' M _).trans (hδ c (c' ⊙ₗ M) _)).symm
+      exact (congrArg (αₗ c c' ((smoothModulesToDiscrete hJr).obj M)).hom.hom
+        (hδ (c ⊗ c') M x)).trans ((hδ c' M _).trans (hδ c (c' ⊙ₗ M) _)).symm
     δₗ_unitality_inv M := by
       ext x
       exact (hδ (𝟙_ _) M _).symm

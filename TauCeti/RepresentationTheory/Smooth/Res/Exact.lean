@@ -66,6 +66,7 @@ variable (A : Type u) [Ring A] (φ : H →ₜ* G)
 instance preservesFiniteLimits_resFunctor : PreservesFiniteLimits (resFunctor.{w} A φ) :=
   have : PreservesFiniteLimits (Rep.resFunctor.{w} (k := A) (φ : H →* G)) :=
     PreservesLimitsOfSize.preservesFiniteLimits _
+  -- `resFunctor A φ` is defined as `ObjectProperty.lift` of restriction of all representations.
   inferInstanceAs (PreservesFiniteLimits (ObjectProperty.lift _ (ι A G ⋙ _) _))
 
 variable [SeparatelyContinuousMul G]
@@ -73,6 +74,7 @@ variable [SeparatelyContinuousMul G]
 /-- **Restriction of smooth representations preserves colimits.** -/
 instance preservesColimitsOfSize_resFunctor :
     PreservesColimitsOfSize.{w, w} (resFunctor.{w} A φ) where
+  -- As above, `resFunctor A φ` is by definition a lift.
   preservesColimitsOfShape :=
     inferInstanceAs (PreservesColimitsOfShape _ (ObjectProperty.lift _ (ι A G ⋙ _) _))
 

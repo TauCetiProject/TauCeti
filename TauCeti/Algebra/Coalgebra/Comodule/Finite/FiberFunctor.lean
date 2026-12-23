@@ -111,6 +111,7 @@ instance : (forget₂ (FGComoduleCat.{u, v, w} R C) (FGModuleCat.{w} R)).Linear 
 
 /-- The forgetful functor from finite comodules to finite modules preserves finite colimits. -/
 instance : PreservesFiniteColimits (forget₂ (FGComoduleCat.{u, v, w} R C) (FGModuleCat.{w} R)) :=
+  -- This forgetful functor is defined as the lift of the one to `ModuleCat R`.
   inferInstanceAs (PreservesFiniteColimits ((ModuleCat.isFG R).lift
     (forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)) _))
 
@@ -119,6 +120,7 @@ variable [IsNoetherianRing R] [Module.Flat R C]
 /-- Over a Noetherian base and a flat coalgebra, the forgetful functor from finite comodules to
 finite modules preserves finite limits. -/
 instance : PreservesFiniteLimits (forget₂ (FGComoduleCat.{u, v, w} R C) (FGModuleCat.{w} R)) :=
+  -- This forgetful functor is defined as the lift of the one to `ModuleCat R`.
   inferInstanceAs (PreservesFiniteLimits ((ModuleCat.isFG R).lift
     (forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)) _))
 

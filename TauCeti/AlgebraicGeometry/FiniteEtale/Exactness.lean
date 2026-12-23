@@ -48,10 +48,12 @@ variable {S T : Scheme.{u}}
 
 /-- Base change of finite étale schemes preserves finite limits. -/
 instance (f : T ⟶ S) : PreservesFiniteLimits (pullback f) :=
+  -- `pullback f` is defined as `ObjectProperty.lift` of base change of schemes over `S`.
   inferInstanceAs (PreservesFiniteLimits (ObjectProperty.lift _ _ _))
 
 /-- Base change of finite étale schemes preserves finite coproducts. -/
 instance (f : T ⟶ S) : PreservesFiniteCoproducts (pullback f) where
+  -- As above, `pullback f` is by definition a lift.
   preserves _ := inferInstanceAs (PreservesColimitsOfShape _ (ObjectProperty.lift _ _ _))
 
 /-- Base change of finite étale schemes preserves epimorphisms. -/
