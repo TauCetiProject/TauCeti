@@ -39,8 +39,7 @@ open scoped NumberField
 
 namespace TauCeti.Multiquadratic
 
-variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Finite ι]
-  {d : ι → ℤ} {r : ι → K}
+variable {K : Type*} [Field K] [NumberField K] {ι : Type*} {d : ι → ℤ} {r : ι → K}
 
 open Classical in
 /-- **The dyadic decomposition identity, without square-class independence.** The number of

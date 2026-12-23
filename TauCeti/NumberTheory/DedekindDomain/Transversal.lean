@@ -65,7 +65,6 @@ theorem exists_transversal_family (σ : R ≃+* R) (S : Finset (IsDedekindDomain
   have hn := TauCeti.ncard_setOf_mul_map_eq_prod (σ := (σ : R →+* R))
     (S := S.image IsDedekindDomain.HeightOneSpectrum.asIdeal)
     (Finset.forall_mem_image.mpr fun p _ ↦ p.isPrime)
-    (Finset.forall_mem_image.mpr fun p _ ↦ p.ne_bot)
     (Finset.forall_mem_image.mpr fun p hp ↦ Finset.mem_image.mpr ⟨_, hinv p hp, (hmap p).symm⟩)
     (Finset.forall_mem_image.mpr fun p hp ↦ by rw [hmap, hmap, hinvol p hp])
     (Finset.forall_mem_image.mpr fun p hp h ↦

@@ -91,7 +91,7 @@ decomposition law above `2` in that case.
   the criterion in terms of integer squarefree parts of subset products.
 * `TauCeti.Multiquadratic.inertiaDeg_eq_two_iff_exists_prod_mod_eight_eq_five_of_not_four_dvd_prod`
   and `inertiaDeg_eq_one_iff_forall_prod_mod_eight_ne_five_of_not_four_dvd_prod`:
-  when no subset product is divisible by four, finite tests on the subset products modulo eight.
+  when no subset product is divisible by four, tests on the subset products modulo eight.
 
 ## References
 
@@ -523,9 +523,10 @@ include hr htop
 integers `d i`, and let `Q` be a prime of `𝓞 K` above `2`, ramified or not. Then `Q` has residue
 degree `2` exactly when some subset product `∏_{i ∈ T} dᵢ` lies in the rational square class of an
 integer that is `5` modulo `8`. -/
-theorem inertiaDeg_eq_two_iff_exists_prod_eq_mod_eight_eq_five_mul_sq [Finite ι] :
+theorem inertiaDeg_eq_two_iff_exists_prod_eq_mod_eight_eq_five_mul_sq :
     Q.inertiaDeg ℤ = 2 ↔ ∃ (T : Finset ι) (c : ℤ) (q : ℚ),
       c % 8 = 5 ∧ q ≠ 0 ∧ ∏ i ∈ T, (d i : ℚ) = c * q ^ 2 := by
+  classical
   have := isGalois_rat hr htop
   have hr' (i : ι) : r i ^ 2 = algebraMap ℚ K (d i) := by rw [hr i]; simp
   rw [inertiaDeg_eq_two_iff_exists_sq_eq_mod_eight_eq_five
@@ -533,9 +534,14 @@ theorem inertiaDeg_eq_two_iff_exists_prod_eq_mod_eight_eq_five_mul_sq [Finite ι
       (aut_pow_two_eq_one_of_adjoin_eq_top (d := fun i => (d i : ℚ)) hr' htop)) Q]
   constructor
   · rintro ⟨x, c, hx, hc⟩
+    -- Only finitely many of the roots are needed to express `x`.
+    obtain ⟨F, hF, hxF⟩ := IntermediateField.exists_finset_of_mem_adjoin
+      (htop ▸ IntermediateField.mem_top : x ∈ IntermediateField.adjoin ℚ (Set.range r))
+    rw [← Set.image_univ] at hF
+    obtain ⟨S, -, rfl⟩ := Finset.subset_set_image_iff.mp hF
     -- Square-class descent writes `c` as a rational square times a subset product.
-    obtain ⟨T, s, hcs⟩ := squareClass_of_sq_mem_fintype (fun i => (d i : ℚ)) r hr'
-      (r := (c : ℚ)) (by rw [hx]; simp) (by rw [htop]; trivial)
+    obtain ⟨T, -, s, hcs⟩ := squareClass_of_sq_mem_finset (fun i => (d i : ℚ)) r S
+      (fun i _ => hr' i) (r := (c : ℚ)) (by rw [hx]; simp) (by rwa [← Finset.coe_image])
     have hs : s ≠ 0 := by
       rintro rfl
       have : (c : ℚ) = 0 := by simpa using hcs
@@ -554,7 +560,7 @@ theorem inertiaDeg_eq_two_iff_exists_prod_eq_mod_eight_eq_five_mul_sq [Finite ι
 integers `d i`, and let `Q` be a prime of `𝓞 K` above `2`, ramified or not. Then `Q` has residue
 degree `1` exactly when no subset product `∏_{i ∈ T} dᵢ` lies in the rational square class of an
 integer that is `5` modulo `8`. -/
-theorem inertiaDeg_eq_one_iff_not_exists_prod_eq_mod_eight_eq_five_mul_sq [Finite ι] :
+theorem inertiaDeg_eq_one_iff_not_exists_prod_eq_mod_eight_eq_five_mul_sq :
     Q.inertiaDeg ℤ = 1 ↔ ¬ ∃ (T : Finset ι) (c : ℤ) (q : ℚ),
       c % 8 = 5 ∧ q ≠ 0 ∧ ∏ i ∈ T, (d i : ℚ) = c * q ^ 2 := by
   rw [← inertiaDeg_eq_two_iff_exists_prod_eq_mod_eight_eq_five_mul_sq hr htop Q]
@@ -563,7 +569,7 @@ theorem inertiaDeg_eq_one_iff_not_exists_prod_eq_mod_eight_eq_five_mul_sq [Finit
 
 /-- The residue degree above two is two exactly when the squarefree part of some subset
 product is congruent to five modulo eight. All factors in this criterion are integers. -/
-theorem inertiaDeg_eq_two_iff_exists_squarefree_prod_eq_mod_eight_eq_five_mul_sq [Finite ι] :
+theorem inertiaDeg_eq_two_iff_exists_squarefree_prod_eq_mod_eight_eq_five_mul_sq :
     Q.inertiaDeg ℤ = 2 ↔ ∃ (T : Finset ι) (s b : ℤ),
       Squarefree s ∧ b ≠ 0 ∧ ∏ i ∈ T, d i = s * b ^ 2 ∧ s % 8 = 5 := by
   rw [inertiaDeg_eq_two_iff_exists_prod_eq_mod_eight_eq_five_mul_sq hr htop Q]
@@ -572,9 +578,8 @@ theorem inertiaDeg_eq_two_iff_exists_squarefree_prod_eq_mod_eight_eq_five_mul_sq
       (by decide : ¬ (4 : ℤ) ∣ 5)]
 
 /-- When no subset product of the integer radicands is divisible by four, the residue degree
-above two is two exactly when one of the finitely many subset products is congruent to five
-modulo eight. -/
-theorem inertiaDeg_eq_two_iff_exists_prod_mod_eight_eq_five_of_not_four_dvd_prod [Finite ι]
+above two is two exactly when some subset product is congruent to five modulo eight. -/
+theorem inertiaDeg_eq_two_iff_exists_prod_mod_eight_eq_five_of_not_four_dvd_prod
     (hd : ∀ T : Finset ι, ¬ (4 : ℤ) ∣ ∏ i ∈ T, d i) :
     Q.inertiaDeg ℤ = 2 ↔ ∃ T : Finset ι, (∏ i ∈ T, d i) % 8 = 5 := by
   rw [inertiaDeg_eq_two_iff_exists_prod_eq_mod_eight_eq_five_mul_sq hr htop Q]
@@ -588,7 +593,7 @@ theorem inertiaDeg_eq_two_iff_exists_prod_mod_eight_eq_five_of_not_four_dvd_prod
 
 /-- When no subset product of the integer radicands is divisible by four, the residue degree
 above two is one exactly when every subset product is not congruent to five modulo eight. -/
-theorem inertiaDeg_eq_one_iff_forall_prod_mod_eight_ne_five_of_not_four_dvd_prod [Finite ι]
+theorem inertiaDeg_eq_one_iff_forall_prod_mod_eight_ne_five_of_not_four_dvd_prod
     (hd : ∀ T : Finset ι, ¬ (4 : ℤ) ∣ ∏ i ∈ T, d i) :
     Q.inertiaDeg ℤ = 1 ↔ ∀ T : Finset ι, (∏ i ∈ T, d i) % 8 ≠ 5 := by
   rw [← not_exists, ← inertiaDeg_eq_two_iff_exists_prod_mod_eight_eq_five_of_not_four_dvd_prod

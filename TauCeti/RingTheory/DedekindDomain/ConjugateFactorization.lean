@@ -107,13 +107,14 @@ theorem mul_map_eq_prod_iff (hprime : ∀ p ∈ S, p.IsPrime) (hbot : ∀ p ∈ 
     exact hT.prod_mul_prod_comp (fun p => p) hmaps hinvol
 
 /-- **The conjugate factorization count.** If a ring endomorphism `σ` acts involutively and
-without fixed points on a finite set `S` of nonzero primes, then there are exactly `2 ^ (#S / 2)`
+without fixed points on a finite set `S` of primes, then there are exactly `2 ^ (#S / 2)`
 factorizations `A * σ A = ∏ p ∈ S, p`, one for each choice of a prime from each conjugate
-pair. -/
-theorem ncard_setOf_mul_map_eq_prod (hprime : ∀ p ∈ S, p.IsPrime) (hbot : ∀ p ∈ S, p ≠ ⊥)
+pair. The primes in `S` are nonzero because `σ` fixes the zero ideal. -/
+theorem ncard_setOf_mul_map_eq_prod (hprime : ∀ p ∈ S, p.IsPrime)
     (hmaps : ∀ p ∈ S, Ideal.map σ p ∈ S) (hinvol : ∀ p ∈ S, Ideal.map σ (Ideal.map σ p) = p)
     (hfree : ∀ p ∈ S, Ideal.map σ p ≠ p) :
     {A : Ideal R | A * Ideal.map σ A = ∏ p ∈ S, p}.ncard = 2 ^ (S.card / 2) := by
+  have hbot : ∀ p ∈ S, p ≠ ⊥ := fun p hpS h ↦ hfree p hpS (by rw [h, Ideal.map_bot])
   have hp : ∀ p ∈ S, Prime p :=
     fun p hpS => (Ideal.prime_iff_isPrime (hbot p hpS)).2 (hprime p hpS)
   have hinj : Set.InjOn (fun T : Finset (Ideal R) => ∏ p ∈ T, p)
