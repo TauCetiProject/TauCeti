@@ -51,6 +51,11 @@ Apache 2.0, Copyright 2026 Anthropic, PBC). There `𝒜(V)` is built for the spe
 admissible data; here `V`, the kernel `e` and the places `w` are arbitrary, and the action is
 `Representation.residueLevelRepresentation`. The target forms `New.Data.targetForms` and their
 dimension `New.Data.targetDim` are the good forms of the specific space `Y_0`, not defined here.
+
+`range_tupleIdempotent_le_goodForms` is adapted from `New.Data.range_tupleIdem_le` in
+`src/New/Determinant/Chain/NormOfChain.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
+which descends from grh-lean.
 -/
 
 public section

@@ -49,6 +49,12 @@ elements are orthogonal idempotents, so `e₀` is idempotent; under the same hyp
   `New.Data.hyperplaneSum_mul_e₀`) in grh-lean
   (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic PBC).
+* `TauCeti.SecondMoment.tupleIdempotent_mul_goodIdempotent`,
+  `TauCeti.SecondMoment.goodIdempotent_mul_tupleIdempotent` and
+  `TauCeti.SecondMoment.range_tupleIdempotent_le_range_goodIdempotent` are adapted from
+  `New.Data.range_tupleIdem_le` in `src/New/Determinant/Chain/NormOfChain.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
+  which descends from grh-lean.
 -/
 
 public section
@@ -141,10 +147,9 @@ theorem tupleIdempotent_mul_goodIdempotent [∀ w, IsAlgClosed (K w)] (T : ∀ w
   -- A factor of wrong degree vanishes, and with it the tuple idempotent.
   obtain ⟨w, hw⟩ := not_forall.mp hdeg
   have h0 : tupleIdempotent T n c = 0 := by
-    ext g
-    simpa using Finset.prod_eq_zero (Finset.mem_univ w)
-      (by simp [labelIdempotent_eq_zero_of_natDegree_ne (T w) hw] :
-        (labelIdempotent (T w) n (c w)).coeff (g w) = 0)
+    simpa [tupleIdempotent_def] using MonoidAlgebra.piTensor_mul_eq_zero
+      (x := fun v ↦ labelIdempotent (T v) n (c v)) (y := 1) w
+      (by simp [labelIdempotent_eq_zero_of_natDegree_ne (T w) hw])
   rw [h0, zero_mul]
 
 /-- The good idempotent absorbs good tuple idempotents from the left as well, being central:
