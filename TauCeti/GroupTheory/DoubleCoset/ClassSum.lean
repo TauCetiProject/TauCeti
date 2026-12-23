@@ -609,6 +609,21 @@ theorem relIndex_smul_classIntegral_smul {R : Type*} [Semiring R] [IsDomain R] [
     mul_inv_cancel₀ (Nat.cast_ne_zero.mpr Subgroup.relIndex_ne_zero), one_smul,
     doubleCosetClassSum_smul]
 
+/-- **Scalar multiplication commutes with the class integral**, for a scalar ring without zero
+divisors acting on `W` without torsion. No invariance of `f` is needed: a nonzero scalar does not
+change the stabiliser of `f`. -/
+@[simp]
+theorem classIntegral_smul {R : Type*} [Semiring R] [IsDomain R] [Module R W]
+    [Module.IsTorsionFree R W] (c : R) (f : G → W) :
+    classIntegral Γ K (c • f) = c • classIntegral Γ K f := by
+  obtain rfl | hc := eq_or_ne c 0
+  · simp [classIntegral_def, doubleCosetClassSum_def]
+  have hstab : rightTranslationStabilizer (c • f) = rightTranslationStabilizer f := by
+    ext k
+    simp only [mem_rightTranslationStabilizer, Pi.smul_apply]
+    exact forall_congr' fun g ↦ (smul_right_injective W hc).eq_iff
+  rw [classIntegral_def, classIntegral_def, hstab, doubleCosetClassSum_smul, smul_comm]
+
 /-- If `K` fixes `f`, the class integral is the class sum. -/
 theorem classIntegral_eq_doubleCosetClassSum {f : G → W} (hK : K ≤ rightTranslationStabilizer f) :
     classIntegral Γ K f = doubleCosetClassSum Γ K f := by

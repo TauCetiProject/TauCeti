@@ -44,7 +44,8 @@ evaluated on `K`-algebras.
   morphism descends along a faithfully flat extension of the base ring.
 * `CommHopfAlgCat.baseChangeFunctor`: functorial base change on commutative Hopf algebras.
 * `CommHopfAlgCat.baseChangeTowerIso` and `CommHopfAlgCat.baseChangeSelfIso`: base change
-  composes in stages and is trivial along the identity.
+  composes in stages and is trivial along the identity. The tower comparison is natural by
+  `CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality`.
 * `CommHopfAlgCat.baseChangeTensorProductIso`: the base change of a tensor product is the tensor
   product of the base changes, compatibly with the inclusions of the factors.
 * `CommHopfAlgCat.baseChangeTensorProductDesc` and
@@ -264,6 +265,23 @@ lemma hom_baseChangeTowerIso_hom (H : _root_.CommHopfAlgCat.{v} k) :
     (baseChangeTowerIso (E := E) k K H).hom.hom =
       (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k E H K).toBialgHom :=
   (rfl)
+
+/-- The inverse tower comparison is the inverse of the bialgebra tower equivalence. -/
+lemma hom_baseChangeTowerIso_inv (H : _root_.CommHopfAlgCat.{v} k) :
+    (baseChangeTowerIso (E := E) k K H).inv.hom =
+      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k E H K).symm.toBialgHom := by
+  rw [baseChangeTowerIso, _root_.CommHopfAlgCat.isoMk_inv, _root_.CommHopfAlgCat.hom_ofHom]
+
+variable {k K} in
+/-- The tower comparison commutes with scalar extension of a Hopf algebra morphism. -/
+@[reassoc (attr := simp)]
+theorem _root_.CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality
+    {A B : _root_.CommHopfAlgCat.{v} k} (f : A ⟶ B) :
+    baseChangeMap (K := K) (baseChangeMap (K := E) f) ≫ (baseChangeTowerIso k K B).hom =
+      (baseChangeTowerIso (E := E) k K A).hom ≫ baseChangeMap (K := K) f := by
+  apply _root_.CommHopfAlgCat.hom_ext
+  simp only [_root_.CommHopfAlgCat.hom_comp, hom_baseChangeTowerIso_hom, hom_baseChangeMap]
+  exact TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_naturality E K f.hom
 
 /-- The tower comparison sends `1 ⊗ x` to the base change of `x ∈ E ⊗[k] H` along `E → K`. -/
 lemma baseChangeTowerIso_hom_one_tmul (H : _root_.CommHopfAlgCat.{v} k) (x : E ⊗[k] H) :
