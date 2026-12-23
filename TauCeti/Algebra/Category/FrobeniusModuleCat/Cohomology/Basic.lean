@@ -127,7 +127,9 @@ variable {k : Type*} [CommRing k] [Algebra k S]
 noncomputable def frobeniusSubOneOfAlgebra : Module.End k M.carrier where
   toFun := M.frobeniusSubOne
   map_add' := map_add _
-  map_smul' t x := M.frobeniusSubOne.map_smul ⟨algebraMap k S t, hσ t⟩ x
+  map_smul' t x := by
+    simp only [frobeniusSubOne_apply, RingHom.id_apply, ← IsScalarTower.algebraMap_smul S t,
+      LinearMap.map_smulₛₗ, hσ, smul_sub]
 
 @[simp]
 theorem frobeniusSubOneOfAlgebra_apply (m : M.carrier) :
@@ -136,8 +138,8 @@ theorem frobeniusSubOneOfAlgebra_apply (m : M.carrier) :
 
 /-- Restricting the differential to constants preserves the fixed-vector criterion. -/
 theorem mem_ker_frobeniusSubOneOfAlgebra {m : M.carrier} :
-    m ∈ LinearMap.ker (M.frobeniusSubOneOfAlgebra hσ) ↔ M.frobenius m = m :=
-  M.mem_ker_frobeniusSubOne
+    m ∈ LinearMap.ker (M.frobeniusSubOneOfAlgebra hσ) ↔ M.frobenius m = m := by
+  rw [LinearMap.mem_ker, frobeniusSubOneOfAlgebra_apply, sub_eq_zero]
 
 end Constants
 
