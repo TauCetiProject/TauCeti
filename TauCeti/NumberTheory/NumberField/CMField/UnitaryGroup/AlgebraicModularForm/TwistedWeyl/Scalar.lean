@@ -58,10 +58,6 @@ section Quadratic
 
 variable {K₀ : Type*} [Field K₀] [NumberField K₀] [IsCMField K₀]
 
-/-- A complex embedding of an imaginary quadratic field differs from its conjugate. -/
-theorem star_ringHom_ne_self (s₀ : K₀ →+* ℂ) : star s₀ ≠ s₀ :=
-  CMType.nonempty_iff.1 inferInstance s₀
-
 variable [Algebra.IsQuadraticExtension ℚ K₀]
 
 /-- The complex embeddings of an imaginary quadratic field are `s₀` and its conjugate. -/
@@ -69,9 +65,11 @@ theorem eq_or_eq_star_of_quadratic (s₀ s : K₀ →+* ℂ) : s = s₀ ∨ s = 
   classical
   by_contra h
   simp only [not_or] at h
+  have hs₀ : star s₀ ≠ s₀ := fun h ↦
+    IsTotallyComplex.complexEmbedding_not_isReal s₀ (ComplexEmbedding.isReal_iff.2 h)
   have hcard : ({s, s₀, star s₀} : Finset (K₀ →+* ℂ)).card = 3 := by
     rw [Finset.card_insert_of_notMem (by simp [h.1, h.2]),
-      Finset.card_pair (star_ringHom_ne_self s₀).symm]
+      Finset.card_pair hs₀.symm]
   have hle := Finset.card_le_univ ({s, s₀, star s₀} : Finset (K₀ →+* ℂ))
   rw [hcard, NumberField.Embeddings.card, Algebra.IsQuadraticExtension.finrank_eq_two ℚ K₀] at hle
   omega
@@ -81,7 +79,9 @@ factors at `s₀` and at its conjugate. -/
 theorem prod_ringHom_eq_mul_star {M : Type*} [CommMonoid M] (s₀ : K₀ →+* ℂ)
     (f : (K₀ →+* ℂ) → M) : ∏ s, f s = f s₀ * f (star s₀) := by
   classical
-  rw [← Finset.prod_pair (star_ringHom_ne_self s₀).symm]
+  have hs₀ : star s₀ ≠ s₀ := fun h ↦
+    IsTotallyComplex.complexEmbedding_not_isReal s₀ (ComplexEmbedding.isReal_iff.2 h)
+  rw [← Finset.prod_pair hs₀.symm]
   refine (Finset.prod_subset (Finset.subset_univ _) fun s _ hs ↦ ?_).symm
   rcases eq_or_eq_star_of_quadratic s₀ s with rfl | rfl <;> simp at hs
 
@@ -93,17 +93,14 @@ section Norm
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
-/-- A complex embedding of a CM field commutes with the conjugations. -/
-theorem apply_star (σ : E →+* ℂ) (x : E) : σ (star x) = star (σ x) :=
-  IsCMField.complexEmbedding_complexConj E σ x
-
 /-- For `d` with `d * star d = 1`, the product of the `σ d` over all complex embeddings is `1`. -/
 theorem prod_ringHom_eq_one_of_mul_star {d : E} (hd : d * star d = 1) :
     ∏ σ : E →+* ℂ, σ d = 1 := by
   obtain ⟨Ψ⟩ : Nonempty (CMType E) := inferInstance
   rw [Ψ.prod_ringHom_eq_prod_infinitePlace]
   refine Finset.prod_eq_one fun v _ ↦ ?_
-  rw [RingHom.star_apply, ← apply_star, ← map_mul, hd, map_one]
+  rw [RingHom.star_apply, Complex.star_def, ← IsCMField.complexEmbedding_complexConj E,
+    ← IsCMField.star_eq_complexConj, ← map_mul, hd, map_one]
 
 end Norm
 
@@ -153,18 +150,18 @@ theorem twistedWeylRep_map_star (p : InfinitePlace E → Prop) [DecidablePred p]
     Φ.twistedWeylRep κ p m (GeneralLinearGroup.map (starRingEnd E) (w : GL (Fin a) E)) =
       Φ.schurWeightRep a (fun v ↦ (κ v).detShiftShape) (fun v ↦ (κ v).detShift)
         ((FramedHermitianSpace.standard E (Fin a)).infiniteRationalEmbedding w) := by
-  have hu : star ((w : GL (Fin a) E) : Matrix (Fin a) (Fin a) E) * (w : GL (Fin a) E) = 1 := by
-    simpa using mem_unitaryGroupOf_iff.1 w.prop
+  have hw : (w : GL (Fin a) E) ∈ unitarySubgroup (GL (Fin a) E) := by
+    rw [← unitaryGroupOf_one, ← FramedHermitianSpace.gram_standard (E := E) (ι := Fin a)]
+    exact w.prop
+  have hu : star ((w : GL (Fin a) E) : Matrix (Fin a) (Fin a) E) * (w : GL (Fin a) E) = 1 :=
+    congrArg Units.val (Unitary.star_mul_self_of_mem hw)
   have hwinv : (((w : GL (Fin a) E)⁻¹ : GL (Fin a) E) : Matrix (Fin a) (Fin a) E) =
       star ((w : GL (Fin a) E) : Matrix (Fin a) (Fin a) E) := by
     rw [coe_units_inv]
     exact inv_eq_left_inv hu
   set d := ((w : GL (Fin a) E) : Matrix (Fin a) (Fin a) E).det
-  have hd : d * star d = 1 := by
-    have h := congrArg det hu
-    rw [det_mul, star_eq_conjTranspose, det_conjTranspose, det_one] at h
-    rw [mul_comm]
-    exact h
+  have hd : d * star d = 1 :=
+    Unitary.mul_star_self_of_mem (det_of_mem_unitary (mem_unitaryGroup_iff'.2 hu))
   -- The determinant of `(conj w)⁻¹` is `det w`.
   have hdet : (((GeneralLinearGroup.map (starRingEnd E) (w : GL (Fin a) E))⁻¹ : GL (Fin a) E) :
       Matrix (Fin a) (Fin a) E).det = d := by
@@ -176,7 +173,7 @@ theorem twistedWeylRep_map_star (p : InfinitePlace E → Prop) [DecidablePred p]
   refine LinearMap.ext fun x ↦ DualWeylModule.WeylCoord.ext ?_
   rw [coords_twistedWeylRep, coords_schurWeightRep_apply]
   congr 1
-  simp only [twistedWeylMatrix, MonoidHom.coe_mk, OneHom.coe_mk, hdet,
+  simp only [twistedWeylMatrix_apply, hdet,
     prod_ringHom_eq_one_of_mul_star hd, one_pow, one_smul]
   refine congrArg (fun g ↦ (DualWeylModule.prodSchurRep (N := fun _ ↦ a)
     (fun v ↦ (κ v).detShiftShape) (fun v ↦ (κ v).detShift) g).val)
@@ -191,11 +188,10 @@ theorem twistedWeylRep_map_star (p : InfinitePlace E → Prop) [DecidablePred p]
   rw [hR, Φ.extendedEmbedding_apply]
   split_ifs
   · rw [GeneralLinearGroup.map_apply, GeneralLinearGroup.map_apply]
-    exact apply_star _ _
-  · rw [GeneralLinearGroup.coe_inverseTranspose, transpose_apply, ← GeneralLinearGroup.map_inv,
-      ← GeneralLinearGroup.map_inv, GeneralLinearGroup.map_apply, GeneralLinearGroup.map_apply,
-      hwinv, Matrix.star_apply, RingHom.star_apply, starRingEnd_apply, star_star]
-    rfl
+    exact IsCMField.complexEmbedding_complexConj E _ _
+  · rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+      inverseTranspose_map_comp_star_of_mem_unitarySubgroup _ hw, GeneralLinearGroup.map_apply,
+      RingHom.star_apply, starRingEnd_apply]
 
 /-! ### Scalar matrices -/
 
@@ -224,29 +220,18 @@ private theorem coe_extendedEmbedding_scalar (i : K₀ →+* E) (s₀ : K₀ →
     ((Φ.extendedEmbedding (fun v ↦ (Φ.embedding v).comp i = s₀)
       (GeneralLinearGroup.scalar (Fin a) (Units.map ((starRingEnd E).comp i).toMonoidHom x)) v :
         GL (Fin a) ℂ) : Matrix (Fin a) (Fin a) ℂ) = star s₀ x ^ ε v • 1 := by
-  set z := GeneralLinearGroup.scalar (Fin a) (Units.map ((starRingEnd E).comp i).toMonoidHom x)
   have hcomp := Φ.embedding_apply_eq_ite i s₀ v (x : K₀)
-  set S := s₀ x
-  set T := star s₀ x
-  have hTS' : starRingEnd ℂ S = T := rfl
-  rw [Φ.extendedEmbedding_apply]
-  ext k l
-  have h1 : Φ.embedding v ((starRingEnd E) (i x)) = star (Φ.embedding v (i x)) := apply_star _ _
+  have h1 : Φ.embedding v ((starRingEnd E) (i x)) = star (Φ.embedding v (i x)) :=
+    IsCMField.complexEmbedding_complexConj E _ _
+  rw [Φ.extendedEmbedding_apply, smul_one_eq_diagonal]
   by_cases hv : (Φ.embedding v).comp i = s₀
-  · rw [ite_eq_left hv]
-    by_cases hkl : k = l
-    · subst hkl
-      simp [z, hε₁ v hv, hv, GeneralLinearGroup.map_apply, h1, hcomp, hTS']
-    · simp [z, hε₁ v hv, GeneralLinearGroup.map_apply, hkl]
+  · rw [ite_eq_left hv, GeneralLinearGroup.map_scalar, GeneralLinearGroup.coe_scalar,
+      Matrix.scalar_apply]
+    simp [hε₁ v hv, hv, h1, hcomp, RingHom.star_apply]
   · rw [ite_eq_right hv, GeneralLinearGroup.coe_inverseTranspose, ← GeneralLinearGroup.map_inv,
-      show z⁻¹ = GeneralLinearGroup.scalar (Fin a)
-        (Units.map ((starRingEnd E).comp i).toMonoidHom x)⁻¹ from (map_inv _ _).symm]
-    rw [transpose_apply, GeneralLinearGroup.map_apply, GeneralLinearGroup.coe_scalar,
-      Matrix.scalar_apply, diagonal_apply]
-    by_cases hkl : l = k
-    · subst hkl
-      simp [hε₂ v hv, hv, RingHom.star_apply, h1, hcomp]
-    · simp [hkl, Ne.symm hkl]
+      ← map_inv, GeneralLinearGroup.map_scalar, GeneralLinearGroup.coe_scalar, Matrix.scalar_apply,
+      diagonal_transpose]
+    simp [hε₂ v hv, hv, h1, hcomp, RingHom.star_apply]
 
 omit [DecidableEq (InfinitePlace E)] in
 /-- The norm of the determinant of the inverse of the scalar `conj(i(x))` is
@@ -258,15 +243,17 @@ private theorem prod_det_scalar_inv (i : K₀ →+* E) (s₀ : K₀ →+* ℂ) (
   classical
   have hpair (v : InfinitePlace E) :
       Φ.embedding v (star (i x)) * star (Φ.embedding v) (star (i x)) = s₀ x * star s₀ x := by
-    rw [RingHom.star_apply, apply_star, star_star, Φ.embedding_apply_eq_ite i s₀ v]
+    rw [RingHom.star_apply, IsCMField.star_eq_complexConj, IsCMField.complexEmbedding_complexConj,
+      Complex.star_def, Complex.conj_conj, Φ.embedding_apply_eq_ite i s₀ v, RingHom.star_apply,
+      Complex.star_def]
     split_ifs
     · rw [mul_comm]
-      rfl
-    · exact congrArg (· * _) (star_star (s₀ x))
+    · rw [Complex.conj_conj]
   have hz : (((GeneralLinearGroup.scalar (Fin a)
       (Units.map ((starRingEnd E).comp i).toMonoidHom x))⁻¹ : GL (Fin a) E) :
         Matrix (Fin a) (Fin a) E).det = (star (i x))⁻¹ ^ a := by
-    simp [← map_inv, Matrix.scalar_apply, det_diagonal, starRingEnd_apply]
+    rw [← GeneralLinearGroup.val_det_apply, ← map_inv, GeneralLinearGroup.det_scalar]
+    simp [starRingEnd_apply]
   simp only [hz, map_pow, map_inv₀, Finset.prod_pow, Finset.prod_inv_distrib]
   rw [Φ.prod_ringHom_eq_prod_infinitePlace, Finset.prod_congr rfl fun v _ ↦ hpair v,
     Finset.prod_const, Finset.card_univ, card_infinitePlace]
@@ -301,11 +288,13 @@ theorem exists_twistedWeylRep_scalar (i : K₀ →+* E) (s₀ : K₀ →+* ℂ) 
       _root_.zpow_neg, zpow_natCast, zpow_natCast, ← mul_assoc, ← mul_inv, ← mul_pow, hμ, inv_pow,
       inv_pow, ← pow_mul, ← pow_mul, show Nat.card Φ * (a * m) = m * a * Nat.card Φ by ring]
   refine twistedWeylRep_eq_smul_id Φ κ (p := p) ?_
-  simp only [twistedWeylMatrix, MonoidHom.coe_mk, OneHom.coe_mk, hN]
+  simp only [twistedWeylMatrix_apply, hN]
   refine (congrArg (fun M ↦ (((S * T) ^ Nat.card Φ)⁻¹ ^ a) ^ m • M)
     (by convert hP : _ = T ^ B • (1 : Matrix _ _ ℂ))).trans ?_
   rw [smul_smul, prod_ringHom_eq_mul_star s₀, ite_eq_left rfl,
-    ite_eq_right (star_ringHom_ne_self s₀), ← hSdef, ← hTdef, key]
+    ite_eq_right fun h ↦
+      IsTotallyComplex.complexEmbedding_not_isReal s₀ (ComplexEmbedding.isReal_iff.2 h),
+    ← hSdef, ← hTdef, key]
 
 end CMType
 

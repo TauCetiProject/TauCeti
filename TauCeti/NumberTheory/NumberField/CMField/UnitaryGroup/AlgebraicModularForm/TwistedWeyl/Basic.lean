@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.AlternantAeval
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScalarTwist
 public import TauCeti.NumberTheory.NumberField.CMType.WeightJumps
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
@@ -14,6 +15,7 @@ public import TauCeti.RepresentationTheory.Intertwining.Transport
 public import TauCeti.RepresentationTheory.OfGL
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
 import TauCeti.RingTheory.Polynomial.RootEnumeration
 
 /-!
@@ -37,8 +39,11 @@ exponents are `m` plus the jumps of `κ` at that embedding (`TauCeti.CMType.weig
 ## Main definitions
 
 * `TauCeti.CMType.extendedEmbedding Φ p`: the extended embedding `GL_a(E) → ∏_v GL_a(ℂ)`.
-* `TauCeti.CMType.twistedWeylMatrix`, `TauCeti.CMType.twistedWeylRep`: the twisted Weyl
-  representation, as matrices and on `TauCeti.DualWeylModule.WeylCoord`.
+* `TauCeti.CMType.normDetInvPow E a m`: the character `z ↦ (∏_σ σ(det z))⁻¹ ^ m` of `GL_a(E)`.
+* `TauCeti.CMType.twistedWeylHom`, `TauCeti.CMType.twistedWeylMatrix`,
+  `TauCeti.CMType.twistedWeylRep`: the twisted Weyl representation, as the scalar twist
+  (`MonoidHom.scalarTwist`) by `normDetInvPow` of the representation of weight `κ` along the
+  extended embedding, as matrices and on `TauCeti.DualWeylModule.WeylCoord`.
 * `TauCeti.CMType.weightExponent Φ κ σ`: the jumps of `κ` at `σ`, as a vector.
 * `TauCeti.CMType.coeffPoly Φ κ p m σ`: the polynomial `q_σ`.
 
@@ -74,10 +79,6 @@ open Matrix Polynomial NumberField Finset
 namespace TauCeti.CMType
 
 variable {E : Type*} [Field E] (Φ : CMType E) {a : ℕ}
-
-/-- An embedding and its conjugate define the same infinite place. -/
-theorem mk_star (σ : E →+* ℂ) : InfinitePlace.mk (star σ) = InfinitePlace.mk σ :=
-  InfinitePlace.mk_conjugate_eq σ
 
 /-! ### The twisted Weyl representation -/
 
@@ -159,10 +160,11 @@ theorem prod_ringHom_eq_prod_infinitePlace {M : Type*} [CommMonoid M] (f : (E �
       (fun σ hσ ↦ Φ.embedding_mk (Finset.mem_filter.1 hσ).2) (fun v _ ↦ Φ.mk_embedding v)
       (fun σ hσ ↦ by rw [Φ.embedding_mk (Finset.mem_filter.1 hσ).2])
   · have h (σ : E →+* ℂ) (hσ : σ ∉ Φ) : star (Φ.embedding (InfinitePlace.mk σ)) = σ := by
-      rw [← mk_star, Φ.embedding_mk ((Φ.star_mem_iff σ).2 hσ), star_star]
+      rw [← InfinitePlace.mk_conjugate_eq σ, Φ.embedding_mk ((Φ.star_mem_iff σ).2 hσ), star_star]
     refine Finset.prod_nbij' InfinitePlace.mk (fun v ↦ star (Φ.embedding v)) (by simp)
       (by simp [Φ.star_mem_iff, Φ.embedding_mem])
-      (fun σ hσ ↦ h σ (Finset.mem_filter.1 hσ).2) (fun v _ ↦ by rw [mk_star, Φ.mk_embedding])
+      (fun σ hσ ↦ h σ (Finset.mem_filter.1 hσ).2)
+      (fun v _ ↦ by rw [InfinitePlace.mk_conjugate_eq, Φ.mk_embedding])
       (fun σ hσ ↦ by rw [h σ (Finset.mem_filter.1 hσ).2])
 
 /-- The number of infinite places is the size of the CM type. -/
@@ -171,30 +173,22 @@ theorem card_infinitePlace : Fintype.card (InfinitePlace E) = Nat.card Φ := by
 
 /-! ### Roots of the characteristic polynomial -/
 
+omit [NumberField E] in
 /-- For `y` with separable characteristic polynomial and an embedding `σ`, the image of the
 characteristic polynomial is `∏ (X - r t)` for distinct nonzero `r t` with product `σ (det y)`. -/
 private theorem exists_roots {y : GL (Fin a) E}
     (hy : (y : Matrix (Fin a) (Fin a) E).charpoly.Separable) (σ : E →+* ℂ) :
     ∃ r : Fin a → ℂ, (y : Matrix (Fin a) (Fin a) E).charpoly.map σ = ∏ t, (X - C (r t)) ∧
       Function.Injective r ∧ (∀ t, r t ≠ 0) ∧ σ (y : Matrix (Fin a) (Fin a) E).det = ∏ t, r t := by
-  set Q := (y : Matrix (Fin a) (Fin a) E).charpoly.map σ with hQ_def
-  have hmon : Q.Monic := (charpoly_monic _).map σ
-  have hdeg : Q.natDegree = a := by
-    rw [hQ_def, (charpoly_monic _).natDegree_map, charpoly_natDegree_eq_dim, Fintype.card_fin]
-  obtain ⟨r, hr⟩ := hmon.exists_isRootEnumeration (E := ℂ) (ι := Fin a)
-    (by rw [hdeg, Fintype.card_fin])
-  have hprod : Q = ∏ t, (X - C (r t)) := by
-    have := hr.map_eq_C_mul_prod_X_sub_C (by rw [hdeg, Fintype.card_fin])
-    simpa [hmon.leadingCoeff] using this
+  obtain ⟨r, hr⟩ := exists_isEigenvalueEnumeration ((y : Matrix (Fin a) (Fin a) E).map σ)
+  have hprod := isEigenvalueEnumeration_iff_charpoly_eq_prod.1 hr
+  rw [charpoly_map] at hprod
   have hinj : Function.Injective r :=
-    (hr.injective_iff_separable (by rw [hdeg, Fintype.card_fin]) hmon.ne_zero).2 hy.map
+    ((isEigenvalueEnumeration_iff_isRootEnumeration.1 hr).injective_iff_separable
+      (by rw [charpoly_natDegree_eq_dim]) (charpoly_monic _).ne_zero).2
+      (by rw [charpoly_map]; exact hy.map)
   have hdet : σ (y : Matrix (Fin a) (Fin a) E).det = ∏ t, r t := by
-    rw [det_eq_sign_charpoly_coeff, map_mul, map_pow, map_neg, map_one, ← coeff_map, ← hQ_def,
-      hprod, coeff_zero_eq_eval_zero, eval_prod]
-    simp only [eval_sub, eval_X, eval_C, zero_sub, Finset.prod_neg, Finset.card_univ,
-      Fintype.card_fin, Fintype.card_fin]
-    rw [← mul_assoc, ← mul_pow]
-    norm_num
+    rw [hr.prod_eq_det, RingHom.map_det, RingHom.mapMatrix_apply]
   have hdet₀ : σ (y : Matrix (Fin a) (Fin a) E).det ≠ 0 :=
     (map_ne_zero σ).2 ((Matrix.isUnit_iff_isUnit_det _).1 y.isUnit).ne_zero
   exact ⟨r, hprod, hinj, fun t ↦ Finset.prod_ne_zero_iff.1 (hdet ▸ hdet₀) t (mem_univ t), hdet⟩
@@ -214,9 +208,9 @@ private theorem isRoot_charpoly_extendedEmbedding_inv_of_pos (p : InfinitePlace 
     Matrix.mem_spectrum_iff_isRoot_charpoly]
   simp only [Units.val_mk0]
   rw [show ((GeneralLinearGroup.map (Φ.embedding v) y : GL (Fin a) ℂ) :
-      Matrix (Fin a) (Fin a) ℂ) = (y : Matrix (Fin a) (Fin a) E).map (Φ.embedding v) from rfl,
-    charpoly_map, hr]
-  simp [Polynomial.eval_prod, Finset.prod_eq_zero_iff, sub_eq_zero]
+      Matrix (Fin a) (Fin a) ℂ) = (y : Matrix (Fin a) (Fin a) E).map (Φ.embedding v) from rfl]
+  exact IsRoot.def.2 ((isEigenvalueEnumeration_iff_charpoly_eq_prod.2
+    (by rw [charpoly_map, hr])).eval_charpoly i)
 
 omit [NumberField E] in
 /-- If not `p v`, the component at `v` of the extended embedding of `y⁻¹` is the transpose of
@@ -232,41 +226,51 @@ private theorem isRoot_charpoly_extendedEmbedding_inv_of_neg (p : InfinitePlace 
   rw [Φ.extendedEmbedding_apply, ite_eq_right hv, GeneralLinearGroup.coe_inverseTranspose,
     charpoly_transpose, ← GeneralLinearGroup.map_inv, inv_inv,
     show ((GeneralLinearGroup.map σ y : GL (Fin a) ℂ) : Matrix (Fin a) (Fin a) ℂ) =
-      (y : Matrix (Fin a) (Fin a) E).map σ from rfl, charpoly_map, hr]
-  simp [Polynomial.eval_prod, Finset.prod_eq_zero_iff, sub_eq_zero]
-
-/-- The polynomial part and the determinant shift of a dominant weight add up to it. -/
-private theorem detShift_add_rowLen (w : DominantWeight a) (b : Fin a) :
-    w.detShift + ((w.detShiftShape.rowLen b : ℕ) : ℤ) = w.val b := by
-  rw [add_comm]
-  exact w.natCast_rowLen_detShiftShape_add_detShift b
+      (y : Matrix (Fin a) (Fin a) E).map σ from rfl]
+  exact IsRoot.def.2 ((isEigenvalueEnumeration_iff_charpoly_eq_prod.2
+    (by rw [charpoly_map, hr])).eval_charpoly i)
 
 /-! ### The representation -/
 
 variable [DecidableEq (InfinitePlace E)] [∀ v, DecidableEq (BoundedSSYT a (κ v).detShiftShape)]
 
-/-- The matrices of the **twisted Weyl representation**: the representation of weight `κ`
-(`TauCeti.DualWeylModule.prodSchurRep` of the polynomial parts and determinant shifts of the
-`κ_v`) at the extended embedding of `z`, times the `m`-th power of `∏_σ σ(det z⁻¹)`. -/
+variable (E) in
+/-- The character `z ↦ (∏_σ σ(det z))⁻¹ ^ m` of `GL_a(E)`: the `-m`-th power of the norm of the
+determinant, with the product over the complex embeddings `σ` of `E`. -/
 @[expose]
-noncomputable def twistedWeylMatrix (p : InfinitePlace E → Prop) [DecidablePred p] (m : ℕ) :
-    GL (Fin a) E →* Matrix (∀ v : InfinitePlace E, BoundedSSYT a (κ v).detShiftShape)
-      (∀ v : InfinitePlace E, BoundedSSYT a (κ v).detShiftShape) ℂ where
-  toFun z := (∏ σ : E →+* ℂ, σ ((z⁻¹ : GL (Fin a) E) : Matrix (Fin a) (Fin a) E).det) ^ m •
-    (DualWeylModule.prodSchurRep (N := fun _ ↦ a) (fun v ↦ (κ v).detShiftShape)
-      (fun v ↦ (κ v).detShift) (Φ.extendedEmbedding p z) : Matrix _ _ ℂ)
-  map_one' := by simp
-  map_mul' x y := by
-    simp only [_root_.mul_inv_rev, Units.val_mul, det_mul, map_mul, Finset.prod_mul_distrib,
-      mul_pow, smul_mul_smul_comm]
-    congr 1
-    ring
+noncomputable def normDetInvPow (a m : ℕ) : GL (Fin a) E →* ℂˣ :=
+  (∏ σ : E →+* ℂ, (Units.map σ.toMonoidHom).comp GeneralLinearGroup.det)⁻¹ ^ m
 
-/-- The twisted Weyl representation as a homomorphism to the general linear group. -/
+/-- The **twisted Weyl representation** as a homomorphism to the general linear group: the
+representation of weight `κ` (`TauCeti.DualWeylModule.prodSchurRep` of the polynomial parts and
+determinant shifts of the `κ_v`) along the extended embedding, twisted by the scalar character
+`normDetInvPow E a m`. -/
 @[expose]
 noncomputable def twistedWeylHom (p : InfinitePlace E → Prop) [DecidablePred p] (m : ℕ) :
     GL (Fin a) E →* GL (∀ v : InfinitePlace E, BoundedSSYT a (κ v).detShiftShape) ℂ :=
-  (Φ.twistedWeylMatrix κ p m).toHomUnits
+  (normDetInvPow E a m).scalarTwist
+    ((DualWeylModule.prodSchurRep (N := fun _ ↦ a) (fun v ↦ (κ v).detShiftShape)
+      (fun v ↦ (κ v).detShift)).comp (Φ.extendedEmbedding p))
+
+/-- The matrices of the twisted Weyl representation `twistedWeylHom`. -/
+@[expose]
+noncomputable def twistedWeylMatrix (p : InfinitePlace E → Prop) [DecidablePred p] (m : ℕ) :
+    GL (Fin a) E →* Matrix (∀ v : InfinitePlace E, BoundedSSYT a (κ v).detShiftShape)
+      (∀ v : InfinitePlace E, BoundedSSYT a (κ v).detShiftShape) ℂ :=
+  (Units.coeHom _).comp (Φ.twistedWeylHom κ p m)
+
+/-- The matrix of the twisted Weyl representation at `z`: the representation of weight `κ` at the
+extended embedding of `z`, times the `m`-th power of `∏_σ σ(det z⁻¹)`. -/
+theorem twistedWeylMatrix_apply (p : InfinitePlace E → Prop) [DecidablePred p] (m : ℕ)
+    (z : GL (Fin a) E) :
+    Φ.twistedWeylMatrix κ p m z =
+      (∏ σ : E →+* ℂ, σ ((z⁻¹ : GL (Fin a) E) : Matrix (Fin a) (Fin a) E).det) ^ m •
+        (DualWeylModule.prodSchurRep (N := fun _ ↦ a) (fun v ↦ (κ v).detShiftShape)
+          (fun v ↦ (κ v).detShift) (Φ.extendedEmbedding p z) : Matrix _ _ ℂ) := by
+  rw [twistedWeylMatrix, MonoidHom.comp_apply, Units.coeHom_apply, twistedWeylHom,
+    MonoidHom.coe_scalarTwist_apply, MonoidHom.comp_apply]
+  congr 1
+  simp [normDetInvPow]
 
 /-- The **twisted Weyl representation** of `GL_a(E)` on the coordinate space
 `TauCeti.DualWeylModule.WeylCoord` of the weight `κ`, given by `twistedWeylMatrix`. -/
@@ -283,7 +287,7 @@ theorem coords_twistedWeylRep (p : InfinitePlace E → Prop) [DecidablePred p] (
     (z : GL (Fin a) E)
     (x : DualWeylModule.WeylCoord (fun _ : InfinitePlace E ↦ a) fun v ↦ (κ v).detShiftShape) :
     (Φ.twistedWeylRep κ p m z x).coords = Φ.twistedWeylMatrix κ p m z *ᵥ x.coords := by
-  simp [twistedWeylRep, twistedWeylHom, Representation.transport_apply]
+  simp [twistedWeylRep, twistedWeylMatrix, Representation.transport_apply]
 
 /-- The trace of `twistedWeylRep z` is the trace of the matrix `twistedWeylMatrix z`. -/
 theorem trace_twistedWeylRep (p : InfinitePlace E → Prop) [DecidablePred p] (m : ℕ)
@@ -297,8 +301,7 @@ theorem trace_twistedWeylRep (p : InfinitePlace E → Prop) [DecidablePred p] (m
     LinearMap.ext fun x ↦ by simp [twistedWeylRep, Representation.transport_apply, e,
       LinearEquiv.conj_apply]
   rw [h, LinearMap.trace_conj', Representation.ofGL_apply, Matrix.toLin'_apply',
-    Matrix.trace_mulVecLin_eq]
-  rfl
+    Matrix.trace_mulVecLin_eq, twistedWeylMatrix, MonoidHom.comp_apply, Units.coeHom_apply]
 
 /-! ### The character -/
 
@@ -315,7 +318,7 @@ theorem trace_twistedWeylRep_inv [NeZero a] (ha : Odd a) (p : InfinitePlace E �
   classical
   choose r hr hinj hne hdet using fun σ ↦ exists_roots hy σ
   rw [trace_twistedWeylRep]
-  simp only [twistedWeylMatrix, MonoidHom.coe_mk, OneHom.coe_mk, inv_inv, trace_smul, smul_eq_mul,
+  simp only [twistedWeylMatrix_apply, inv_inv, trace_smul, smul_eq_mul,
     DualWeylModule.trace_prodSchurRep_eq_prodSchurChar, DualWeylModule.prodSchurChar_def]
   rw [Φ.prod_ringHom_eq_prod_infinitePlace (fun σ ↦ σ (y : Matrix (Fin a) (Fin a) E).det),
     Φ.prod_ringHom_eq_prod_infinitePlace, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
@@ -324,8 +327,9 @@ theorem trace_twistedWeylRep_inv [NeZero a] (ha : Odd a) (p : InfinitePlace E �
   have hmem : Φ.embedding v ∈ Φ := Φ.embedding_mem v
   have hstar : star (Φ.embedding v) ∉ Φ := by simp [Φ.star_mem_iff, hmem]
   have hmk : InfinitePlace.mk (Φ.embedding v) = v := Φ.mk_embedding v
-  have hmk' : InfinitePlace.mk (star (Φ.embedding v)) = v := by rw [mk_star, hmk]
-  have hρ := detShift_add_rowLen (κ v)
+  have hmk' : InfinitePlace.mk (star (Φ.embedding v)) = v := by
+    rw [InfinitePlace.mk_conjugate_eq, hmk]
+  have hρ := (κ v).natCast_rowLen_detShiftShape_add_detShift
   by_cases hv : p v
   · -- At `v` the component is `Φ_v(y⁻¹)`: its eigenvalues are the inverses of the `r (Φ_v)`.
     set σ := Φ.embedding v
