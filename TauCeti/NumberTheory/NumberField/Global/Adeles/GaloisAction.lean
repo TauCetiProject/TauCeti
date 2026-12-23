@@ -25,7 +25,11 @@ group; the former is the finite component of the latter. Transport of finite ade
 integral finite adeles (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_mem_integralAdeles_iff`),
 inducing `TauCeti.GlobalNumberFields.integralAdeleEquiv` on `integralAdeles`. Transport along
 automorphisms of `K` and `L` compatible with `K → L` commutes with the extension of adeles
-(`TauCeti.GlobalNumberFields.adeleEquiv_adeleExtension`).
+(`TauCeti.GlobalNumberFields.adeleEquiv_adeleExtension`); for finite adeles this also holds
+along isomorphisms `K ≃+* K'` and `L ≃+* L'`
+(`TauCeti.GlobalNumberFields.finiteAdeleEquiv_finiteAdeleExtension`), and so with evaluating
+polynomials over the finite adeles of `K` at finite adeles of `L`
+(`TauCeti.GlobalNumberFields.finiteAdeleEquiv_aeval`).
 
 Place by place, a field isomorphism `e : K ≃+* L` carries a finite place `w` of `K` to the finite
 place `e w` of `L`, the unique finite place with `|e x|_{e w} = |x|_w` for `x ∈ K`
@@ -584,6 +588,43 @@ adeles. -/
 theorem adeleGaloisAction_fst (σ : L ≃ₐ[K] L) (a : AdeleRing (𝓞 L) L) :
     (adeleGaloisAction K L σ a).1 = infiniteAdeleGaloisAction K L σ a.1 :=
   (rfl)
+
+/-- **Transport commutes with extension of finite adeles.** If ring isomorphisms `e : K ≃+* K'` and
+`f : L ≃+* L'` are compatible with `K → L` and `K' → L'`, then transporting the extension of a
+finite adele `a` along `f` is extending the transport of `a` along `e`. Adapted from the step `θ_T`
+of `New.exists_isSelfAdjoint_principalIdele_of_forall_minimalPeriod` and the step `T_conj` of
+`New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow` in
+`src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of `riemann-hypothesis`
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0,
+Copyright 2026 Anthropic, PBC). -/
+theorem finiteAdeleEquiv_finiteAdeleExtension [NumberField K] {K' L' : Type*} [Field K']
+    [NumberField K'] [Field L'] [NumberField L'] [Algebra K' L'] {e : K ≃+* K'} {f : L ≃+* L'}
+    (hef : ∀ x, f (algebraMap K L x) = algebraMap K' L' (e x)) (a : FiniteAdeleRing (𝓞 K) K) :
+    finiteAdeleEquiv L L' f (finiteAdeleExtension (𝓞 K) K (𝓞 L) L a) =
+      finiteAdeleExtension (𝓞 K') K' (𝓞 L') L' (finiteAdeleEquiv K K' e a) :=
+  congrFun ((FiniteAdeleRing.denseRange_algebraMap (𝓞 K) K).equalizer
+    ((continuous_finiteAdeleEquiv L L' f).comp (continuous_finiteAdeleExtension ..))
+    ((continuous_finiteAdeleExtension ..).comp (continuous_finiteAdeleEquiv K K' e))
+    (funext fun x ↦ by simp [finiteAdeleEquiv_algebraMap, finiteAdeleExtension_algebraMap, hef]))
+    a
+
+open scoped NumberField.AdeleRing FiniteAdeleExtension in
+/-- **Transport commutes with evaluation of extended polynomials.** If ring isomorphisms
+`e : K ≃+* K'` and `f : L ≃+* L'` are compatible with `K → L` and `K' → L'`, then transporting the
+value at a finite adele `y` of `L` of a polynomial `q` over the finite adeles of `K` along `f` is
+the value at the transport of `y` of `q` with `e` applied to its coefficients. -/
+theorem finiteAdeleEquiv_aeval [NumberField K] {K' L' : Type*} [Field K'] [NumberField K']
+    [Field L'] [NumberField L'] [Algebra K' L'] {e : K ≃+* K'} {f : L ≃+* L'}
+    (hef : ∀ x, f (algebraMap K L x) = algebraMap K' L' (e x)) (y : 𝔸ᶠ[L]) (q : Polynomial 𝔸ᶠ[K]) :
+    finiteAdeleEquiv L L' f (Polynomial.aeval y q) =
+      Polynomial.aeval (finiteAdeleEquiv L L' f y)
+        (q.map (finiteAdeleEquiv K K' e : 𝔸ᶠ[K] →+* 𝔸ᶠ[K'])) := by
+  have h : (algebraMap 𝔸ᶠ[K'] 𝔸ᶠ[L']).comp (finiteAdeleEquiv K K' e : 𝔸ᶠ[K] →+* 𝔸ᶠ[K']) =
+      (finiteAdeleEquiv L L' f : 𝔸ᶠ[L] →+* 𝔸ᶠ[L']).comp (algebraMap 𝔸ᶠ[K] 𝔸ᶠ[L]) :=
+    RingHom.ext fun a ↦ by
+      simpa only [RingHom.comp_apply, RingHom.coe_coe, algebraMap_finiteAdeleExtensionAlgebra] using
+        (finiteAdeleEquiv_finiteAdeleExtension K L hef a).symm
+  exact Polynomial.map_aeval_eq_aeval_map h q y
 
 /-- **Transport commutes with extension of adeles.** If ring automorphisms `e` of `K` and `f` of
 `L` are compatible with `K → L`, then transporting the extension of an adele `a` along `f` is

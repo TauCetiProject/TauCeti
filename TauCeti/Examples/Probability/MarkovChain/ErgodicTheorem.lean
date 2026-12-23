@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Kernel.Invariance
 public import TauCeti.Probability.MarkovChain.Examples.Cycle
-public import TauCeti.Probability.MarkovChain.Occupation.Ergodic
+public import TauCeti.Probability.MarkovChain.RatioLimit
 
 /-!
 # Examples: time averages of Markov chains on two states
@@ -53,8 +53,8 @@ example (ν : Measure (Fin 2)) :
     rw [integral_indicator_one (measurableSet_singleton 0)]
     simp [measureReal_def, uniformOn_univ]
   simpa only [hmean] using
-    (cycleKernel_invariant_uniformOn 2).ae_tendsto_inv_smul_sum_range_markovChainLaw ν
-      (({0} : Set (Fin 2)).indicator (1 : Fin 2 → ℝ))
+    (cycleKernel_invariant_uniformOn 2).ae_tendsto_inv_smul_sum_range_markovChainLaw
+      (f := ({0} : Set (Fin 2)).indicator (1 : Fin 2 → ℝ)) Integrable.of_finite ν
 
 -- Started at `0`, the law at time `k` is the point mass at `k mod 2`.
 example (k : ℕ) :

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.Algebras
 public import TauCeti.AlgebraicTopology.Quasicategory.SymmetricMonoidal
-import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Composition
 import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Equivalence
+import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Comparison
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HornFilling
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Nerve
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Uniqueness
@@ -469,22 +469,7 @@ theorem IsTensorClosed.isCoCartesian_iff [CoCartesianFibration q]
   -- Compare `f` with a `q`-coCartesian edge of `C^⊗_P` over the same edge of `N(Fin_*)`.
   obtain ⟨y', f', hf', hf'e⟩ :=
     hT.exists_isCoCartesian_lift hP (f.map ((fullSubcategory q P).ι ≫ q))
-  let r := (fullSubcategory q P).ι ≫ q
-  let t := r.app _ y
-  have hy' : r.app _ y' = t :=
-    (f'.map r).tgt_eq.symm.trans ((congrArg _ hf'e).trans (f.map r).tgt_eq)
-  obtain ⟨g, hg, c, -⟩ := Edge.IsCoCartesian.exists_isEquivalence (p := r)
-    (y := fiber.basePoint r hy') (y' := fiber.basePoint r (rfl : r.app _ y = t))
-    (f := f'.ofEq rfl (fiber.coe_basePoint r hy').symm)
-    (f' := f.ofEq rfl (fiber.coe_basePoint r rfl).symm)
-    ((Edge.IsCoCartesian.of_map_fullEnhancedSubcategory_ι hf').of_edge_eq rfl)
-    (hf.of_edge_eq rfl) hf'e.symm
-  -- The comparison edge is an equivalence of `C^⊗`, hence `q`-coCartesian.
-  have hg' : ((g.map (fiber r t).ι).map (fullSubcategory q P).ι).IsCoCartesian q :=
-    ((hg.map _).map _).isCoCartesian q
-  have h₁ : ((f'.ofEq rfl (fiber.coe_basePoint r hy').symm).map
-      (fullSubcategory q P).ι).IsCoCartesian q := hf'.of_edge_eq rfl
-  exact (h₁.of_compStruct hg' (c.map (fullSubcategory q P).ι)).of_edge_eq rfl
+  exact hf.map_of_same_base (Edge.IsCoCartesian.of_map_fullEnhancedSubcategory_ι hf') hf' hf'e
 
 /-- **The inclusion of `C^⊗_P` is a symmetric monoidal functor** when `P` is closed under the
 tensor product. -/

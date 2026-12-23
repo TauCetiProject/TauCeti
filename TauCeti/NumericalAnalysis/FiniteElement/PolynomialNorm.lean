@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Euclidean.Volume.Measure
-public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
+public import TauCeti.Analysis.MvPolynomial.RaviartThomasTrace
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
@@ -15,7 +15,6 @@ import TauCeti.LinearAlgebra.BilinearForm.Prod
 import TauCeti.MeasureTheory.Function.L2Space.BilinForm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
 
 /-!
 # Intrinsic Lᵖ norms of polynomials on simplices
@@ -51,9 +50,9 @@ normalized Euclidean Hausdorff measure in the dimension of the simplex. -/
 theorem memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE
     (K : Simplex ℝ (EuclideanSpace ℝ ι) n) {k : ℕ} {f : EuclideanSpace ℝ ι → ℝ}
     (hf : f ∈ polynomialsDegLE ι k) (p : ℝ≥0∞) :
-    MemLp f p (μHE[n].restrict K.closedInterior) := by
-  rw [Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul]
-  exact (K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hf p).smul_measure_nnreal
+    MemLp f p (μHE[n].restrict K.closedInterior) :=
+  K.memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior
+    (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn p
 
 section Pairing
 
@@ -119,6 +118,25 @@ theorem polynomialGradientForm_eq_setIntegral (p q : MvPolynomial ι ℝ) :
     inner_sum, inner_smul_right, inner_gradient_left, p.fderiv_polynomialEvalₗ_single,
     mul_comm (polynomialEvalₗ ι (pderiv _ q) _)]
   exact (integral_finsetSum _ fun _ _ ↦ K.integrableOn_polynomialEvalₗ_mul _ _).symm
+
+variable [NeZero n]
+
+/-- The derivative in the direction of the outward unit normal opposite vertex `a`,
+as an ambient polynomial. -/
+noncomputable def normalDerivPoly (a : Fin (n + 1)) : Module.End ℝ (MvPolynomial ι ℝ) :=
+  ∑ l, K.facetNormal a l • (pderiv l).toLinearMap
+
+theorem normalDerivPoly_apply (a : Fin (n + 1)) (p : MvPolynomial ι ℝ) :
+    K.normalDerivPoly a p = ∑ l, K.facetNormal a l • pderiv l p := by
+  simp only [normalDerivPoly, LinearMap.sum_apply, LinearMap.smul_apply, Derivation.coeFn_coe]
+
+@[simp]
+theorem polynomialEvalₗ_normalDerivPoly (a : Fin (n + 1)) (p : MvPolynomial ι ℝ) :
+    polynomialEvalₗ ι (K.normalDerivPoly a p) =
+      normalComp (polyGradient p) (K.facetNormal a) := by
+  ext x
+  simp only [normalDerivPoly_apply, map_sum, map_smul, Finset.sum_apply, Pi.smul_apply,
+    smul_eq_mul, normalComp_def, polyGradient_apply]
 
 end Pairing
 

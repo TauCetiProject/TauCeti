@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # The L² pairing induced by a linear map
@@ -27,21 +28,19 @@ variable {X V : Type*} [MeasurableSpace X] {μ : Measure X} [AddCommMonoid V] [M
 
 /-- The L² pairing of the functions represented by two vectors through `E`. -/
 noncomputable def integralMulBilinForm : LinearMap.BilinForm ℝ V :=
-  mk₂ ℝ (fun u v ↦ ∫ x, E u x * E v x ∂μ)
-    (fun u u' v ↦ by
-      simp only [map_add, Pi.add_apply, add_mul]
-      exact integral_add ((hE u).integrable_mul (hE v)) ((hE u').integrable_mul (hE v)))
-    (fun c u v ↦ by
-      simp only [map_smul, Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul])
-    (fun u v v' ↦ by
-      simp only [map_add, Pi.add_apply, mul_add]
-      exact integral_add ((hE u).integrable_mul (hE v)) ((hE u).integrable_mul (hE v')))
-    (fun c u v ↦ by
-      simp only [map_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c, integral_const_mul])
+  let L : V →ₗ[ℝ] Lp ℝ 2 μ :=
+    { toFun := fun v ↦ (hE v).toLp (E v)
+      map_add' := fun u v ↦ by
+        rw [← MemLp.toLp_add]
+        exact MemLp.toLp_congr _ _ (.of_eq (map_add E u v))
+      map_smul' := fun c v ↦ by
+        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
+        exact MemLp.toLp_congr _ _ (.of_eq (map_smul E c v)) }
+  ((ContinuousLinearMap.mul ℝ ℝ).lpPairing μ 2 2).toBilinForm.compl₁₂ L L
 
 @[simp]
 theorem integralMulBilinForm_apply (u v : V) :
     E.integralMulBilinForm hE u v = ∫ x, E u x * E v x ∂μ := by
-  rw [integralMulBilinForm, mk₂_apply]
+  exact ContinuousLinearMap.lpPairing_mul_toLp_toLp_eq_integral (𝕜 := ℝ) (hE u) (hE v)
 
 end LinearMap
