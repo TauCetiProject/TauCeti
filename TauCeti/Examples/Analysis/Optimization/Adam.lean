@@ -15,6 +15,12 @@ On constant gradients `g t = c` the bias-corrected moments of Adam are exactly `
 so Adam moves by `α * c / (|c| + ε)` at every round. At `t = 1` the constant `C` of the step
 bound of Adam is `1`. When `ε = 0`, the step bound of RMSProp is attained in the first step, in
 every coordinate in which the first queried gradient is nonzero.
+
+Without momentum, `β₁ = 0`, the first moment at round `t ≥ 1` is the latest gradient `g t`, the
+ratio `r = β₁ ^ 2 / β₂` is `0`, and the constant of the step bound of Adam is
+`√((1 - β₂ ^ t) / (1 - β₂))`. The step bound then reads `|g t i| ≤ √(v t i / (1 - β₂))`. This also
+follows directly from `(1 - β₂) * g t i ^ 2 ≤ v t i`, for every `0 ≤ β₂ < 1`, and it is an equality
+at `t = 1`.
 -/
 
 open TauCeti Finset
@@ -71,5 +77,47 @@ example {ι : Type*} {α β₂ : ℝ} (h₁ : β₂ < 1) (G : ℕ → (ι → �
   rw [Real.sqrt_mul hpos.le, Real.sqrt_sq_eq_abs, abs_div, abs_mul, abs_mul,
     abs_of_pos (Real.sqrt_pos.2 hpos), abs_abs]
   field_simp
+
+/-! ### Adam without momentum -/
+
+/-- Without momentum the first moment at round `t + 1` is the latest gradient. -/
+example {M : Type*} [AddCommMonoid M] [Module ℝ M] (g : ℕ → M) (t : ℕ) :
+    adamFirstMoment 0 g (t + 1) = g (t + 1) := by
+  simp
+
+/-- Without momentum, and at every round `t ≥ 1`, the constant of the step bound of Adam is
+`√((1 - β₂ ^ t) / (1 - β₂))`. -/
+example {β₂ : ℝ} {t : ℕ} (ht : t ≠ 0) :
+    (1 - 0) / (1 - 0 ^ t) * √((1 - β₂ ^ t) / (1 - β₂)) *
+      √((1 - (0 ^ 2 / β₂) ^ t) / (1 - 0 ^ 2 / β₂)) = √((1 - β₂ ^ t) / (1 - β₂)) := by
+  simp [zero_pow ht]
+
+/-- Without momentum, the step bound of Adam at round `t + 1` reads
+`|g (t + 1) i| ≤ √(v (t + 1) i / (1 - β₂))`. -/
+example {ι : Type*} {β₂ : ℝ} (h₀ : 0 < β₂) (h₁ : β₂ < 1) (g : ℕ → ι → ℝ) (t : ℕ) (i : ι) :
+    |g (t + 1) i| ≤ √(adamSecondMoment β₂ g (t + 1) i / (1 - β₂)) := by
+  have hpos : 0 < 1 - β₂ ^ (t + 1) := sub_pos.2 (pow_lt_one₀ h₀.le h₁ t.succ_ne_zero)
+  calc |g (t + 1) i| = |adamFirstMoment 0 g (t + 1) i / (1 - 0 ^ (t + 1))| := by simp
+    _ ≤ _ := adam_step_le h₁ (by simpa using h₀) g (t + 1) i
+    _ = √(adamSecondMoment β₂ g (t + 1) i / (1 - β₂)) := by
+      simp only [ne_eq, Nat.add_one_ne_zero, not_false_eq_true, zero_pow, zero_div, sub_zero,
+        div_one, Real.sqrt_one, one_mul, mul_one]
+      rw [← Real.sqrt_mul (div_pos hpos (sub_pos.2 h₁)).le]
+      congr 1
+      field_simp
+
+/-- Without momentum, the step bound of Adam follows from `(1 - β₂) * g t i ^ 2 ≤ v t i`, for
+every `0 ≤ β₂ < 1`. -/
+example {ι : Type*} {β₂ : ℝ} (h₀ : 0 ≤ β₂) (h₁ : β₂ < 1) (g : ℕ → ι → ℝ) (t : ℕ) (i : ι) :
+    |g (t + 1) i| ≤ √(adamSecondMoment β₂ g (t + 1) i / (1 - β₂)) := by
+  refine Real.abs_le_sqrt ?_
+  rw [le_div_iff₀ (sub_pos.2 h₁), mul_comm]
+  exact one_sub_mul_sq_le_adamSecondMoment_succ h₀ h₁.le g t i
+
+/-- Without momentum, the step bound of Adam is an equality at the first round. -/
+example {ι : Type*} {β₂ : ℝ} (h₁ : β₂ < 1) (g : ℕ → ι → ℝ) (i : ι) :
+    |g 1 i| = √(adamSecondMoment β₂ g 1 i / (1 - β₂)) := by
+  rw [adamSecondMoment_succ, adamSecondMoment_zero, Pi.zero_apply, mul_zero, zero_add,
+    mul_div_cancel_left₀ _ (sub_pos.2 h₁).ne', Real.sqrt_sq_eq_abs]
 
 end TauCeti.Examples

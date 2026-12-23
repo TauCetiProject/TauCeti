@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Discriminant
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.IsogenyFormalGroup
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.IntegralCoefficients
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Pullback
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -36,6 +37,14 @@ Finally,
 shows that for `δ ≠ 0`, a degree-`N` self-isogeny `conj δ` of `L`, and `δ * v ∈ Λ`, rescaling
 `T_v θ` lies in `θ ^ N · 𝒪⟦y⟧`.
 
+Over a field `K` of characteristic zero, let `h_c` be the homomorphism of formal group laws in
+the parameter `y` from `L` to `L'` with linear coefficient `c`
+(`TauCeti.FormalGroupHom.ofCoeffOne`), so that `h_c(y_L(z)) = y_{L'}(c z)`
+(`PeriodPair.IsNormalizedPointed.subst_ofCoeffOne_map_taylorSeries_translatedY`). If `L` and `L'`
+are CM lattices and `a • Λ ≤ Λ'`, the series of `y_{L'}(a z)` in `y_L` with coefficients in `𝒪`
+is `h_{ι a}`, so `h_{ι a}` has coefficients in `𝒪`
+(`PeriodPair.IsCMLattice.coeff_toPowerSeries_ofCoeffOne_mem_unitClosedBall`).
+
 ## Provenance
 
 The underlying integrality of formal-group expansions of isogenies of elliptic curves with good
@@ -46,7 +55,9 @@ Chapter VII). The CM theta-series formulation and proofs here are adapted from
 `exists_rescale_twistedTranslate_eq_theta_pow_mul` in `Lib/CM/Integrality/IsogenyIntegrality.lean`
 of [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), generalized to `PeriodPair.IsCMLattice` (squarefree `d ≡ 7 mod 8`)
-and any ultrametric normed field `K`.
+and any ultrametric normed field `K`. The integrality of `h_{ι a}` has no counterpart there: it
+combines the pullback of `y` above with the uniqueness of `h_c`
+(`PeriodPair.IsNormalizedPointed.toPowerSeries_ofCoeffOne_eq_of_subst_eq`).
 -/
 
 public section
@@ -147,12 +158,9 @@ theorem rescale_map_taylorSeries_translatedY_mem_substSubring (h : L.IsCMLattice
       exact h'.isNormalizedPointed.norm_twistedTranslate_cubicSection_zero_le_one ι
         (h'.norm_map_pow_four_sub_sixty_four_eq_one hd hsq ι) hn hnu
   rw [hcube_eq] at hcube
-  have hθ (P : PeriodPair) {s : ℂ} (hs : s ∉ P.lattice) :
-      constantCoeff ((taylorSeries (P.translatedTheta s) 0).map ι) = 1 := by
-    rw [PowerSeries.constantCoeff_map, constantCoeff_taylorSeries, P.translatedTheta_zero hs,
-      map_one]
   exact PowerSeries.rescale_mem_substSubring_of_mul_pow
-    (hθ L h.isNormalizedPointed.notMem) (hθ L' h'.isNormalizedPointed.notMem)
+    (L.constantCoeff_map_taylorSeries_translatedTheta h.isNormalizedPointed.notMem ι)
+    (L'.constantCoeff_map_taylorSeries_translatedTheta h'.isNormalizedPointed.notMem ι)
     (h.exists_rescale_map_taylorSeries_translatedTheta_eq_pow_mul h'.isCMPoint hd hsq ι hiso) hcube
 
 /-- For a multiplier `α` of a CM lattice `L` (squarefree `d ≡ 7 mod 8`), the rescaled series of `y`
@@ -194,10 +202,7 @@ theorem exists_rescale_map_taylorSeries_twistedTranslate_translatedTheta_eq_pow_
           (L.translatedTheta t)) 0).map ι).rescale (ι (conj δ)) =
         ((taylorSeries (L.translatedTheta t) 0).map ι) ^ N * u := by
   have hdisc := h.norm_map_pow_four_sub_sixty_four_eq_one hd hsq ι
-  have hN : conj δ * δ = N := by
-    have hnorm : ‖conj δ‖ ^ 2 = (N : ℝ) := mul_right_cancel₀
-      (ZLattice.covolume_pos L.lattice MeasureTheory.volume).ne' hiso.norm_sq_mul_covolume
-    rw [Complex.conj_mul', ← Complex.ofReal_pow, ← norm_conj, hnorm, Complex.ofReal_natCast]
+  have hN : conj δ * δ = N := by rw [← hiso.mul_conj_eq_degree, Complex.conj_conj]
   have hN_ne : N ≠ 0 := fun h0 ↦ by simp [h0, hδ] at hN
   have hNv : (N : ℂ) * v ∈ L.lattice := by rw [← hN, mul_assoc]; exact hiso.mul_mem hv
   have hres := h.isNormalizedPointed.exists_map_taylorSeries_eq_translatedTheta_pow_mul ι hdisc
@@ -216,5 +221,30 @@ theorem exists_rescale_map_taylorSeries_twistedTranslate_translatedTheta_eq_pow_
   simpa only [taylorSeries_comp_mul_left_zero
     (((ZLattice.sigmaSignData L.lattice).differentiable_twistedTranslate v
       (L.differentiable_translatedTheta t)).analyticAt 0), ← PowerSeries.rescale_map] using hres
+
+/-- The formal group law of `y² + c x y = x³ + x` in the parameter `y` at `(0, 0)`. -/
+local notation "Ey[" c "]" =>
+  WeierstrassCurve.formalTranslate (WeierstrassCurve.orderTwoForm c)
+      (WeierstrassCurve.isUnit_orderTwoForm_a₄ c) •
+    WeierstrassCurve.formalGroup (WeierstrassCurve.orderTwoForm c)
+
+/-- **The formal homomorphism of a CM isogeny is integral.** Let `L`, `L'` be CM lattices for
+squarefree `d ≡ 7 mod 8` with `a • L.lattice ≤ L'.lattice`, and `ι : ℂ →+* K` a ring homomorphism
+into an ultrametric normed field `K` that is a `ℚ`-algebra. Every coefficient of the homomorphism
+`h_{ι a}` of formal group laws in the parameter `y` from `L` to `L'` with linear coefficient `ι a`
+has norm at most `1`: `h_{ι a}` is the series in `y_L` with coefficients in `𝒪` that gives
+`y_{L'}(a z)`. -/
+theorem coeff_toPowerSeries_ofCoeffOne_mem_unitClosedBall [Algebra ℚ K] (h : L.IsCMLattice d t a₁)
+    {L' : PeriodPair} {t' a₁' : ℂ} (h' : L'.IsCMLattice d t' a₁') (hd : d % 8 = 7)
+    (hsq : Squarefree d) (ι : ℂ →+* K) {a : ℂ} (ha : a • L.lattice ≤ L'.lattice) (n : ℕ) :
+    coeff n (FormalGroupHom.ofCoeffOne Ey[ι a₁] Ey[ι a₁'] (ι a)).toPowerSeries ∈
+      Subring.unitClosedBall K := by
+  -- `y_{L'}(a z) = g(y_L(z))` for some `g` with coefficients in `𝒪`, and `h_{ι a}` is the only
+  -- series with this property.
+  obtain ⟨g, hg⟩ := PowerSeries.mem_substSubring_iff.mp
+    (h.rescale_map_taylorSeries_translatedY_mem_substSubring h' hd hsq ι ha)
+  rw [h.isNormalizedPointed.toPowerSeries_ofCoeffOne_eq_of_subst_eq h'.isNormalizedPointed ι hg,
+    coeff_map]
+  exact (coeff n g).property
 
 end PeriodPair.IsCMLattice

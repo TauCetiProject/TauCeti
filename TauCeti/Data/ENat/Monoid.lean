@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ENat.Monoid
+import Mathlib.Order.SuccPred.ENat
 
 /-!
 # Successor bounds and cancellation in extended natural numbers
@@ -13,6 +14,9 @@ public import Mathlib.Data.ENat.Monoid
 Krull dimensions take values in `WithBot ℕ∞`, and a dimension formula often has the shape
 `c + 1 = k` for a natural number `k`. In `WithBot ℕ∞` the inequality `c < c + 1` fails for
 `c = ⊥` and `c = ⊤`, but a successor equal to a natural number rules both cases out, so `c < k`.
+
+Away from `a = ⊤` and `b = ⊥`, the bounds `a + 1 ≤ b` and `a < b` are equivalent in
+`WithBot ℕ∞`, which turns an additive dimension bound into a strict one.
 
 A successor bound in `ℕ∞` also gives a nonzero order after coercion to `WithTop ℕ∞`.
 
@@ -23,6 +27,8 @@ Additive cancellation fails in `WithBot ℕ∞` in general, because of `⊥` and
 ## Main results
 
 * `ENat.coe_ne_zero_of_add_one_le`: a successor bound gives a nonzero extended order.
+* `ENat.WithBot.add_one_le_iff_of_ne_top`: for `a ≠ ⊤` and `b ≠ ⊥` in `WithBot ℕ∞`,
+  `a + 1 ≤ b ↔ a < b`.
 * `ENat.WithBot.lt_natCast_of_add_one_eq`: if `c + 1 = k` with `k : ℕ`, then `c < k`.
 * `ENat.WithBot.le_iff_le_of_add_eq`: if `a + b = N = a' + b'` with `0 ≤ N < ⊤`, then
   `a ≤ a' ↔ b' ≤ b`.
@@ -41,6 +47,19 @@ theorem coe_ne_zero_of_add_one_le {n r : ℕ∞} (h : n + 1 ≤ r) : (r : WithTo
 end ENat
 
 namespace ENat.WithBot
+
+/-- In `WithBot ℕ∞`, for `a ≠ ⊤` and `b ≠ ⊥`, the successor bound `a + 1 ≤ b` is equivalent to
+`a < b`. -/
+theorem add_one_le_iff_of_ne_top {a b : WithBot ℕ∞} (ha : a ≠ ⊤) (hb : b ≠ ⊥) :
+    a + 1 ≤ b ↔ a < b := by
+  cases a with
+  | bot => simp [bot_lt_iff_ne_bot, hb]
+  | coe a =>
+    cases b with
+    | bot => exact absurd rfl hb
+    | coe b =>
+      rw [← WithBot.coe_one, ← WithBot.coe_add, WithBot.coe_le_coe, WithBot.coe_lt_coe]
+      exact ENat.add_one_le_iff (by simpa [← WithBot.coe_top] using ha)
 
 /-- In `WithBot ℕ∞`, an element whose successor is a natural number is smaller than it. -/
 theorem lt_natCast_of_add_one_eq {c : WithBot ℕ∞} {k : ℕ} (h : c + 1 = k) : c < k :=

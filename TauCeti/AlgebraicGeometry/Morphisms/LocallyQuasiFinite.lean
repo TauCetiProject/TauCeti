@@ -73,6 +73,11 @@ of the chart is mapped into a hypersurface.
 * `AlgebraicGeometry.Scheme.IsQuasiAffine.of_locallyQuasiFinite`: a quasi-compact scheme with a
   separated, locally quasi-finite morphism locally of finite type to an affine scheme is
   quasi-affine, by Zariski's main theorem.
+* `isStableUnderBaseChange_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated` and
+  `isZariskiLocalAtTarget_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated`:
+  separated morphisms which are locally of finite type and locally quasi-finite, locally
+  quasi-finite in the sense of the Stacks Project, form a class of morphisms stable under base
+  change and local on the target.
 
 ## References
 
@@ -350,5 +355,27 @@ theorem Scheme.Hom.exists_ne_zero_image_subset_zeroLocus {R : Type u} [CommRing 
   refine (PrimeSpectrum.mem_zeroLocus _ _).mpr (Set.singleton_subset_iff.mpr ?_)
   rw [hπz]
   exact (PrimeSpectrum.mem_vanishingIdeal _ _).mp hh _ ((hmem z).mpr hz)
+
+/-! Instance search does not apply Mathlib's instances for `⊓` and `HasRingHomProperty` to the
+intersection of these three properties, so the two instances are stated for it directly. -/
+
+/-- Separated morphisms which are locally of finite type and locally quasi-finite are stable under
+base change. -/
+instance isStableUnderBaseChange_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated :
+    MorphismProperty.IsStableUnderBaseChange
+      (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite ⊓ @IsSeparated) :=
+  have : MorphismProperty.IsStableUnderBaseChange
+      (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite) := .inf
+  .inf
+
+/-- Being separated, locally of finite type and locally quasi-finite is local on the target. -/
+instance isZariskiLocalAtTarget_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated :
+    IsZariskiLocalAtTarget (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite ⊓ @IsSeparated) :=
+  have : IsZariskiLocalAtTarget @LocallyOfFiniteType.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFiniteType
+  have : IsZariskiLocalAtTarget @LocallyQuasiFinite.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyQuasiFinite
+  have : IsZariskiLocalAtTarget (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite) := .inf _ _
+  .inf _ _
 
 end AlgebraicGeometry
