@@ -128,12 +128,9 @@ theorem exists_conj_mem_dilationGroup [Finite m] {A : InfinitePlace E → Matrix
       Matrix ι ι ℂ := ((p w : GL ι ℂ) : Matrix ι ι ℂ)
   have hf : Topology.IsInducing f := .piMap fun _ ↦
     (unitaryGroupOf.isClosedEmbedding_val (isUnit_diagonal_intCast_units s)).isInducing
-  have h1 : ofPlaces s (1 : InfinitePlace E → unitaryGroupOf _) = 1 := by
-    exact (congrArg (ofPlaces s) (funext fun w ↦ (map_one (proj s w)).symm)).trans
-      (ofPlaces_proj 1)
   have hW' : ofPlaces s ⁻¹' W ∈ 𝓝 1 :=
     ((placeEquiv E s).symm.continuous.congr placeEquiv_symm_apply).continuousAt.preimage_mem_nhds
-      (by rwa [h1])
+      (by rwa [← placeEquiv_symm_apply, map_one])
   rw [hf.nhds_eq_comap] at hW'
   obtain ⟨V, hV, hVW⟩ := hW'
   obtain ⟨δ, hδ, hδV⟩ := Metric.mem_nhds_iff.1 hV
