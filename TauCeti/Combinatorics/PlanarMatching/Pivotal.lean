@@ -161,6 +161,12 @@ theorem isIso_iff_eq_id {X : TLDiagCat} (f : X ⟶ X) : IsIso f ↔ f = 𝟙 X :
   · rintro rfl
     infer_instance
 
+/-- Every isomorphism between equal objects of `TLDiagCat` is the transport along the equality. -/
+theorem eq_eqToHom_of_isIso {X Y : TLDiagCat} (h : X = Y) (f : X ⟶ Y) [IsIso f] :
+    f = eqToHom h := by
+  subst h
+  exact (isIso_iff_eq_id f).mp inferInstance
+
 /-! ### The pivotal structure -/
 
 open Functor.LaxMonoidal in
