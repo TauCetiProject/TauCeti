@@ -51,6 +51,16 @@ its `p`-free factor.
 * `TauCeti.pFreePart_conj`, `TauCeti.pPart_conj`: conjugation transports both factors.
 * `TauCeti.map_pFreePart`, `TauCeti.map_pPart`: group homomorphisms transport both factors of an
   element of finite order.
+* `TauCeti.exists_normal_pow_mem_not_dvd_natCard`: in a finite group, a central element `z` has a
+  power `z ^ ℓ ^ j` generating a normal subgroup of order prime to `ℓ`.
+
+## Provenance
+
+`TauCeti.exists_normal_pow_mem_not_dvd_natCard` is adapted from
+`New.DiscreteModule.exists_normal_pow_mem_not_dvd_card` in `src/Lib/General/Algebra/CartanMap.lean`
+of https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
+which descends from https://github.com/lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic,
+PBC). There the group is a finite quotient of a profinite group.
 
 ## References
 
@@ -314,5 +324,19 @@ theorem map_pFreePart {H : Type*} [Group H] (f : G →* H) (hx : IsOfFinOrder x)
     ← mul_inv_eq_iff_eq_mul.2 (pFreePart_mul_pPart p (f x)).symm]
 
 end Order
+
+/-- In a finite group, a central element `z` has a power `z ^ ℓ ^ j` whose cyclic subgroup is
+normal of order prime to the prime `ℓ`. -/
+theorem exists_normal_pow_mem_not_dvd_natCard {Q : Type*} [Group Q] [Finite Q] {ℓ : ℕ}
+    (hℓ : ℓ.Prime) {z : Q} (hz : ∀ g : Q, Commute z g) :
+    ∃ (S : Subgroup Q) (j : ℕ), S.Normal ∧ z ^ ℓ ^ j ∈ S ∧ ¬ℓ ∣ Nat.card S := by
+  -- `z` has order `ℓ ^ j * n` with `n` prime to `ℓ`; its power `z ^ ℓ ^ j` has order `n`
+  obtain ⟨j, n, hn, h_order⟩ : ∃ j n : ℕ, ¬ℓ ∣ n ∧ orderOf z = ℓ ^ j * n :=
+    Nat.exists_eq_pow_mul_and_not_dvd (orderOf_pos z).ne' ℓ hℓ.one_lt.ne'
+  refine ⟨Subgroup.zpowers (z ^ ℓ ^ j), j, ⟨?_⟩, Subgroup.mem_zpowers _, ?_⟩
+  · rintro _ ⟨i, rfl⟩ g
+    exact ⟨i, by rw [← (((hz g).pow_left _).zpow_left i).eq, mul_inv_cancel_right]⟩
+  · rwa [Nat.card_zpowers, orderOf_pow' z (pow_ne_zero j hℓ.ne_zero), h_order,
+      Nat.gcd_eq_right (Nat.dvd_mul_right _ _), Nat.mul_div_cancel_left _ (pow_pos hℓ.pos j)]
 
 end TauCeti

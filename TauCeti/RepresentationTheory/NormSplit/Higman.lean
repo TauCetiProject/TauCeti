@@ -49,6 +49,9 @@ acts through a quotient `R → k`, satisfies Higman's criterion exactly when it 
   function moved by `g` up to a constant `c` into an element moved by `g` exactly by `c`.
 * `TauCeti.isHigmanProjective_iff_id_mem_range_norm_linHom`: for a module killed by `n`, the
   criterion says that the identity is a norm for the conjugation action on `End_{ZMod n}(P)`.
+* `TauCeti.isHigmanProjective_of_sum_eq_one`: functions `Y → A` on a `Δ`-set with the diagonal
+  action, with `A` killed by `ℓ`, are Higman-projective when some `a : Y → ZMod ℓ` has
+  `∑ g, a (g⁻¹ • y) = 1` for every `y`.
 * `TauCeti.isHigmanProjective_of_moduleProjective`: a projective `k[Δ]`-module is
   Higman-projective.
 * `TauCeti.isHigmanProjective_iff_moduleProjective`: over a formally unramified `ZMod n`-algebra
@@ -66,6 +69,14 @@ acts through a quotient `R → k`, satisfies Higman's criterion exactly when it 
 Apache 2.0, Copyright 2026 Anthropic, PBC). There it is stated for a `Representation ℤ Δ V`; here
 `R[Δ]` acts distributively on `P`, for instance through an `R[Δ]`-module structure, and for a
 module the trace condition is the witness of `TauCeti.IsHigmanProjective`.
+
+`TauCeti.isHigmanProjective_of_sum_eq_one` is adapted from
+`New.DiscreteModule.isHigmanProjective_diagonalPermModule` in
+`src/Lib/General/Algebra/CartanMap.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
+which descends from https://github.com/lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic,
+PBC). There `Y` is a quotient of a profinite group and `a` the indicator of a
+set of representatives, divided by its size.
 
 ## References
 
@@ -169,6 +180,39 @@ theorem isHigmanProjective_iff_id_mem_range_norm_linHom (n : ℕ) [Module (ZMod 
       RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, Module.toModuleEnd_apply,
       DistribSMul.toLinearMap_apply] at h
     exact h
+
+/-- **Higman's criterion for a module of functions.** Let `R[Δ]` act on an abelian group `A`
+killed by `ℓ`, and on `P`, identified by `e` with the functions `Y → A` on a `Δ`-set `Y` with the
+diagonal action. If some `a : Y → ℤ/ℓ` has `∑ g, a (g⁻¹ • y) = 1` for every `y`, then `P` is
+Higman-projective: the trace condition holds for multiplication of the values by `a`. -/
+theorem isHigmanProjective_of_sum_eq_one {Y A : Type*} [MulAction Δ Y] [AddCommGroup A]
+    [Module R[Δ] A] {ℓ : ℕ}
+    (hℓ : ∀ x : A, ℓ • x = 0) (e : P ≃+ (Y → A))
+    (he : ∀ (g : Δ) (p : P) (y : Y),
+      e (MonoidAlgebra.of R Δ g • p) y = MonoidAlgebra.of R Δ g • e p (g⁻¹ • y))
+    (a : Y → ZMod ℓ) (ha : ∀ y : Y, ∑ g : Δ, a (g⁻¹ • y) = 1) :
+    IsHigmanProjective R Δ P := by
+  let : Module (ZMod ℓ) A := AddCommGroup.zmodModule hℓ
+  -- multiply the values by `a`
+  let m : (Y → A) →+ (Y → A) :=
+    { toFun := fun f y ↦ a y • f y
+      map_zero' := funext fun _ ↦ smul_zero _
+      map_add' := fun _ _ ↦ funext fun _ ↦ smul_add _ _ _ }
+  refine (isHigmanProjective_iff R Δ P).2
+    ⟨e.symm.toAddMonoidHom.comp (m.comp e.toAddMonoidHom), fun p ↦ e.injective ?_⟩
+  funext y
+  have hterm (g : Δ) :
+      e (MonoidAlgebra.of R Δ g • e.symm (m (e (MonoidAlgebra.of R Δ g⁻¹ • p)))) y =
+        a (g⁻¹ • y) • e p y := by
+    rw [he, AddEquiv.apply_symm_apply]
+    -- `m` multiplies the value at `g⁻¹ • y` by `a (g⁻¹ • y)`
+    change MonoidAlgebra.of R Δ g • (a (g⁻¹ • y) • e (MonoidAlgebra.of R Δ g⁻¹ • p) (g⁻¹ • y)) = _
+    rw [he, inv_inv, smul_inv_smul,
+      ← DistribSMul.toAddMonoidHom_apply (A := A) (MonoidAlgebra.of R Δ g), ZMod.map_smul,
+      DistribSMul.toAddMonoidHom_apply, ← mul_smul, ← map_mul, mul_inv_cancel, map_one,
+      one_smul]
+  simp only [AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom, Function.comp_apply, map_sum,
+    Finset.sum_apply, hterm, ← Finset.sum_smul, ha, one_smul]
 
 section Projective
 

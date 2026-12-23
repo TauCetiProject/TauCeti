@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.RingTheory.Nilpotent.Defs
+public import Mathlib.Algebra.Group.Hom.End
 
 /-!
 # Unipotent elements and `p`-power order in characteristic `p`
@@ -26,6 +27,17 @@ exponential characteristic `1`: in a `ℚ`-algebra containing a nonzero element 
 
 * `TauCeti.isNilpotent_sub_one_of_pow_expChar_pow_eq_one`: an element of `p`-power order is
   unipotent.
+* `AddMonoid.End.injective_pow_prime_pow_sub_one`: on an abelian group killed by a prime `ℓ`,
+  `T ^ ℓ ^ j - 1 = (T - 1) ^ ℓ ^ j` is injective when `T - 1` is.
+
+## Provenance
+
+`AddMonoid.End.injective_pow_prime_pow_sub_one` is adapted from the injectivity step of
+`New.DiscreteModule.FiniteKilledFixedInj.diagonalPermModule` in
+`src/Lib/General/Algebra/CartanMap.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
+which descends from https://github.com/lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic,
+PBC).
 
 ## References
 
@@ -47,3 +59,19 @@ theorem isNilpotent_sub_one_of_pow_expChar_pow_eq_one {p n : ℕ} [ExpChar R p]
   ⟨p ^ n, by simp [sub_pow_expChar_pow_of_commute p n (.one_right x), h]⟩
 
 end TauCeti
+
+/-- Let `ℓ` be a prime killing the abelian group `A`. If `T - 1` is injective for an additive
+endomorphism `T` of `A`, so is `T ^ ℓ ^ j - 1`, which equals `(T - 1) ^ ℓ ^ j`. -/
+theorem AddMonoid.End.injective_pow_prime_pow_sub_one {A : Type*} [AddCommGroup A] {ℓ : ℕ}
+    (hℓ : ℓ.Prime) (h : ∀ x : A, ℓ • x = 0) {T : AddMonoid.End A}
+    (hT : Function.Injective ⇑(T - 1 : AddMonoid.End A)) (j : ℕ) :
+    Function.Injective ⇑(T ^ ℓ ^ j - 1 : AddMonoid.End A) := by
+  have hℓ0 : (ℓ : AddMonoid.End A) = 0 := by
+    ext x
+    simp [h]
+  have hpow : T ^ ℓ ^ j - 1 = (T - 1) ^ ℓ ^ j := by
+    have hS := (Commute.one_right (T - 1)).add_pow_prime_pow_eq' hℓ j
+    rw [sub_add_cancel, one_pow, hℓ0, zero_mul, add_zero] at hS
+    rw [hS, add_sub_cancel_right]
+  rw [hpow, AddMonoid.End.coe_pow]
+  exact hT.iterate _
