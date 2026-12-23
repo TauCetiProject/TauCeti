@@ -38,8 +38,10 @@ can feed the generation half of `isNormalClosure`, `d.embedding`, and the Galois
 
 * `TauCeti.NumberField.NormalClosureData.isGalois`: such an `M` is Galois over `ℚ`.
 
-* `IntermediateField.exists_common_galois_model`: two embedded number fields admit copies in
+* `IntermediateField.exists_common_galois_model`: two embedded number fields have copies in
   one finite Galois overfield that preserve their inclusion relation.
+* `TauCeti.exists_isGalois_tower`: two finite separable extensions `F/K` and `M/K` lie in one
+  finite Galois extension of `K` containing `F`.
 
 ## References
 
@@ -116,5 +118,45 @@ theorem exists_common_galois_model (E F : IntermediateField K Ω)
     lift_restrict, lift_restrict]
 
 end IntermediateField
+
+namespace TauCeti
+
+universe u
+
+/-- **A common finite Galois extension.** Finite separable extensions `F/K` and `M/K` lie in a
+field `L`, in the universe of `F`, that is finite Galois over `K` and Galois over `F`: the normal
+closure over `K` of the compositum of `F` and `M` in `Fᵃˡᵍ`. -/
+theorem exists_isGalois_tower (K : Type*) [Field K] (F : Type u) [Field F] [Algebra K F]
+    [FiniteDimensional K F] [Algebra.IsSeparable K F] (M : Type*) [Field M] [Algebra K M]
+    [FiniteDimensional K M] [Algebra.IsSeparable K M] :
+    ∃ (L : Type u) (_ : Field L) (_ : Algebra K L) (_ : Algebra F L) (_ : IsScalarTower K F L)
+      (_ : FiniteDimensional K L) (_ : IsGalois K L) (_ : IsGalois F L),
+      Nonempty (M →ₐ[K] L) := by
+  let Ω := AlgebraicClosure F
+  have : Algebra.IsAlgebraic K Ω := Algebra.IsAlgebraic.trans K F Ω
+  have : IsAlgClosure K Ω := ⟨inferInstance, inferInstance⟩
+  let iF : F →ₐ[K] Ω := IsScalarTower.toAlgHom K F Ω
+  let iM : M →ₐ[K] Ω := IsAlgClosed.lift
+  have : FiniteDimensional K iF.fieldRange := iF.toLinearMap.finiteDimensional_range
+  have : FiniteDimensional K iM.fieldRange := iM.toLinearMap.finiteDimensional_range
+  have : Algebra.IsSeparable K iF.fieldRange :=
+    Algebra.IsSeparable.of_algHom K F (AlgEquiv.ofInjectiveField iF).symm.toAlgHom
+  have : Algebra.IsSeparable K iM.fieldRange :=
+    Algebra.IsSeparable.of_algHom K M (AlgEquiv.ofInjectiveField iM).symm.toAlgHom
+  let E₀ : IntermediateField K Ω := iF.fieldRange ⊔ iM.fieldRange
+  let L₀ := IntermediateField.normalClosure K E₀ Ω
+  have hE : E₀ ≤ L₀ := IntermediateField.le_normalClosure E₀
+  have hF : ∀ x : F, algebraMap F Ω x ∈ L₀ := fun x ↦ hE (le_sup_left (a := iF.fieldRange)
+    (AlgHom.mem_fieldRange.2 ⟨x, rfl⟩))
+  have hM : iM.fieldRange ≤ L₀ := le_sup_right.trans hE
+  let : Algebra F L₀ := ((algebraMap F Ω).codRestrict L₀ hF).toAlgebra
+  have : IsScalarTower K F L₀ := IsScalarTower.of_algebraMap_eq fun k ↦
+    Subtype.ext (IsScalarTower.algebraMap_apply K F Ω k)
+  have : IsGalois F L₀ := IsGalois.tower_top_of_isGalois K F L₀
+  exact ⟨L₀, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance,
+    ⟨(IntermediateField.inclusion hM).comp (AlgEquiv.ofInjectiveField iM).toAlgHom⟩⟩
+
+end TauCeti
 
 end

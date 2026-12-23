@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.ArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Norm
-import Mathlib.FieldTheory.Normal.Closure
+import TauCeti.NumberTheory.NumberField.NormalClosure
 
 /-!
 # Norm functoriality of the absolute global Artin map
@@ -29,10 +29,11 @@ where `res : G_F^ab → G_K^ab` is induced by `mapOfAlgebra K F`
 
 An element of `G_K^ab` is determined by its restrictions to the finite abelian extensions `M/K`
 (`absoluteGlobalArtinMap_eq_mk_of_forall_decompositionRestrict`). Given `M`, put `F` and `M` into a
-number field `L` that is Galois over `K` (`exists_isGalois_tower`, the normal closure of the
-compositum in `Fᵃˡᵍ`). In `Gal(L/K)^ab` the finite form of the statement holds
-(`globalArtinMap_ideleClassNormMap`), and restricting it to `M` gives the statement at `M`
-(`globalArtinMap_ideleClassNormMap_of_le`).
+number field `L` that is Galois over `K` (`TauCeti.exists_isGalois_tower`, the normal closure of
+the compositum in `Fᵃˡᵍ`). In `Gal(L/K)^ab` the finite form of the statement holds
+(`globalArtinMap_ideleClassNormMap`), and restricting it to `M`
+(`map_restrictNormalHom_map_restrictScalarsHom_decompositionRestrict`) gives the statement at `M`
+(`globalArtinMap_ideleClassNormMap_eq_decompositionRestrict`).
 
 ## Main results
 
@@ -40,6 +41,8 @@ compositum in `Fᵃˡᵍ`). In `Gal(L/K)^ab` the finite form of the statement ho
   of `N_{F/K}(c)` is the image in `G_K^ab` of the absolute Artin symbol of `c`.
 * `TauCeti.ClassFieldTheory.finiteIdeleArtinMap_unitsMap_finiteAdeleNorm`: the same for the global
   Artin maps on finite ideles.
+* `TauCeti.ClassFieldTheory.globalArtinMap_ideleClassNormMap_eq_decompositionRestrict`: the same
+  for the Artin symbol of a finite Galois extension `M/K`.
 
 ## References
 
@@ -55,41 +58,11 @@ open IsDedekindDomain NumberField TauCeti.GlobalNumberFields
 
 namespace TauCeti.ClassFieldTheory
 
-section Restrict
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-
-/-- Restricting `G_F^ab` to a finite Galois layer `L/F`, reading the result in `Gal(L/K)^ab` and
-restricting along `f : M →ₐ[K] L` to a finite normal `M/K` is restricting `G_F^ab` to
-`Gal(M/K)^ab`. -/
-theorem map_restrictNormalHom_map_restrictScalarsHom_decompositionRestrict
-    {L : Type*} [Field L] [Algebra K L] [Algebra F L] [IsScalarTower K F L] [FiniteDimensional F L]
-    [Normal F L]
-    {M : Type*} [Field M] [Algebra K M] [FiniteDimensional K M] [Normal K M] (f : M →ₐ[K] L)
-    (x : Field.absoluteGaloisGroupAbelianization F) :
-    Group.Abelianization.map f.restrictNormalHom
-        (Group.Abelianization.map (AlgEquiv.restrictScalarsHom K)
-          (decompositionRestrict F F L x)) =
-      decompositionRestrict K F M x := by
-  obtain ⟨τ, rfl⟩ := QuotientGroup.mk_surjective x
-  let j : L →ₐ[F] AlgebraicClosure F := IsAlgClosed.lift
-  have hj := decompositionRestrict_mk_eq_restrictNormalHom j τ
-  rw [show (QuotientGroup.mk τ : Field.absoluteGaloisGroupAbelianization F) = (τ : _) from rfl,
-    hj, Group.Abelianization.map_of, Group.Abelianization.map_of]
-  refine (decompositionRestrict_mk ((j.restrictScalars K).comp f) τ _ fun y ↦ ?_).symm
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.restrictNormalHom_commutes,
-    AlgEquiv.restrictScalarsHom_apply, AlgHom.restrictScalars_apply, AlgEquiv.restrictScalars_apply,
-    AlgHom.restrictNormalHom_commutes]
-  rfl
-
-end Restrict
-
 variable {K : Type} [Field K] [NumberField K] {F : Type} [Field F] [NumberField F] [Algebra K F]
 
-/-- In a tower `K ⊆ F ⊆ L` with `L/K` finite Galois and `f : M →ₐ[K] L` from a finite normal `M/K`,
-the Artin symbol of `M/K` at `N_{F/K}(c)` is the restriction to `M` of the absolute Artin symbol of
-`c ∈ C_F`. -/
-theorem globalArtinMap_ideleClassNormMap_of_le
+/-- `globalArtinMap_ideleClassNormMap_eq_decompositionRestrict`, through a field `L` Galois over `K`
+and over `F` that receives `M`. -/
+private theorem globalArtinMap_ideleClassNormMap_of_algHom
     (L : Type) [Field L] [NumberField L] [Algebra K L] [Algebra F L] [IsScalarTower K F L]
     [IsGalois K L] [IsGalois F L]
     {M : Type} [Field M] [NumberField M] [Algebra K M] [IsGalois K M] (f : M →ₐ[K] L)
@@ -108,35 +81,19 @@ theorem globalArtinMap_ideleClassNormMap_of_le
     ← MonoidHom.comp_apply, decompositionRestrict_comp] at h
   rw [← decompositionRestrict_absoluteGlobalArtinMap_apply, h]
 
-variable (K F) in
-/-- A finite extension `F/K` and a finite extension `M/K` of number fields lie in a common number
-field `L` that is Galois over `K` and over `F`. -/
-theorem exists_isGalois_tower (M : Type) [Field M] [NumberField M] [Algebra K M] :
-    ∃ (L : Type) (_ : Field L) (_ : NumberField L) (_ : Algebra K L) (_ : Algebra F L)
-      (_ : IsScalarTower K F L) (_ : IsGalois K L) (_ : IsGalois F L), Nonempty (M →ₐ[K] L) := by
+/-- For a finite extension `F/K` of number fields and a finite Galois extension `M/K`, the Artin
+symbol of `M/K` at `N_{F/K}(c)` is the restriction to `M` of the absolute Artin symbol of
+`c ∈ C_F`. -/
+theorem globalArtinMap_ideleClassNormMap_eq_decompositionRestrict
+    {M : Type} [Field M] [NumberField M] [Algebra K M] [IsGalois K M]
+    (c : IdeleClassGroup (𝓞 F) F) :
+    (globalArtinMap K M IsSepClosed.lift (.ofMul (ideleClassNormMap K F c))).toMul =
+      decompositionRestrict K F M (absoluteGlobalArtinMap F c) := by
   have : FiniteDimensional K M := Module.Finite.of_restrictScalars_finite ℚ K M
   have : FiniteDimensional K F := Module.Finite.of_restrictScalars_finite ℚ K F
-  let Ω := AlgebraicClosure F
-  let iF : F →ₐ[K] Ω := IsScalarTower.toAlgHom K F Ω
-  let iM : M →ₐ[K] Ω := IsAlgClosed.lift
-  let E₀ : IntermediateField K Ω := iF.fieldRange ⊔ iM.fieldRange
-  have : FiniteDimensional K iF.fieldRange := iF.toLinearMap.finiteDimensional_range
-  have : FiniteDimensional K iM.fieldRange := iM.toLinearMap.finiteDimensional_range
-  have : Normal K Ω := inferInstance
-  let L₀ := IntermediateField.normalClosure K E₀ Ω
-  have hE : E₀ ≤ L₀ := IntermediateField.le_normalClosure E₀
-  have hF : ∀ x : F, algebraMap F Ω x ∈ L₀ := fun x ↦ hE (le_sup_left (a := iF.fieldRange)
-    (AlgHom.mem_fieldRange.2 ⟨x, rfl⟩))
-  have hM : iM.fieldRange ≤ L₀ := le_sup_right.trans hE
-  let : Algebra F L₀ := ((algebraMap F Ω).codRestrict L₀ hF).toAlgebra
-  have : IsScalarTower K F L₀ := IsScalarTower.of_algebraMap_eq fun k ↦
-    Subtype.ext (IsScalarTower.algebraMap_apply K F Ω k)
-  have : IsGalois K L₀ := ⟨⟩
-  have : IsGalois F L₀ := IsGalois.tower_top_of_isGalois K F L₀
-  have : NumberField L₀ := NumberField.of_module_finite K L₀
-  exact ⟨L₀, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance,
-    ⟨(IntermediateField.inclusion hM).comp (AlgEquiv.ofInjectiveField iM).toAlgHom⟩⟩
+  obtain ⟨L, _, _, _, _, _, _, _, ⟨f⟩⟩ := exists_isGalois_tower K F M
+  have : NumberField L := NumberField.of_module_finite K L
+  exact globalArtinMap_ideleClassNormMap_of_algHom L f c
 
 /-- **Norm functoriality of the absolute global Artin map.** For a finite extension `F/K` of
 number fields, with algebraic closures compatibly embedded, and `σ ∈ G_F` representing the
@@ -151,9 +108,8 @@ theorem absoluteGlobalArtinMap_ideleClassNormMap
       (Field.absoluteGaloisGroup.mapOfAlgebra K F σ :
         Field.absoluteGaloisGroupAbelianization K) := by
   refine absoluteGlobalArtinMap_eq_mk_of_forall_decompositionRestrict _ σ fun M _ _ _ _ ↦ ?_
-  obtain ⟨L, _, _, _, _, _, _, _, ⟨f⟩⟩ := exists_isGalois_tower K F M
   rw [hσ]
-  exact globalArtinMap_ideleClassNormMap_of_le L f c
+  exact globalArtinMap_ideleClassNormMap_eq_decompositionRestrict c
 
 /-- **Norm functoriality of the global Artin map on finite ideles.** For a finite extension `F/K`
 of number fields, with algebraic closures compatibly embedded, and `σ ∈ G_F` representing
@@ -171,9 +127,8 @@ theorem finiteIdeleArtinMap_unitsMap_finiteAdeleNorm
   have h := absoluteGlobalArtinMap_ideleClassNormMap (K := K)
     (IdeleGroup.ofFiniteIdele (𝓞 F) F a : IdeleClassGroup (𝓞 F) F) σ⁻¹ (by
       rw [← inv_inv (absoluteGlobalArtinMap F _), ← hσ]
-      rfl)
+      exact QuotientGroup.mk_inv _ _)
   rw [ideleClassNormMap_mk, Units.ideleNormMap_ofFiniteIdele] at h
-  rw [h, map_inv]
-  rfl
+  rw [h, map_inv, QuotientGroup.mk_inv, inv_inv]
 
 end TauCeti.ClassFieldTheory
