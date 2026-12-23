@@ -39,10 +39,9 @@ even of degree two, `x ≡ ± u` modulo `N`, so `M` is the reduction of the unit
 (`TauCeti.mem_unitPeriodMatrixSubgroup_of_weightedG2_single_vecMul_eq`). At the exceptional
 points this yields the larger unit groups of `ℤ[i]` and `ℤ[(1 + √-3) / 2]`, not just `± 1`.
 
-The matrix of a unit with image `c` divides every division value at `τ` by `c²`
-(`TauCeti.EisensteinSeries.weightedG2_single_vecMul_unitPeriodMatrixHom_apply`). Conversely, the
-same argument applies to a general `g ∈ GL(2, ℤ/Nℤ)` that divides every division value at `τ` by
-`c²` for some `c` preserving `ℤ τ + ℤ`: it is the reduction of a unit
+The same argument applies to a general `g ∈ GL(2, ℤ/Nℤ)` that divides every division value at
+`τ` by `c²` for some `c` preserving `ℤ τ + ℤ`, as the matrix of the unit with image `c` does: it
+is the reduction of a unit
 (`TauCeti.exists_mem_unitPeriodMatrixSubgroup_coe_eq_of_weightedG2_single_vecMul_eq_div`). At the
 exceptional points, where the Fricke values vanish, the matrices preserving the values of the
 regularized products `f_a f_b / (j - 1728)`, respectively `f_a f_b² / j`, are therefore exactly
@@ -177,26 +176,6 @@ private theorem exists_lattice_smul_eq_and_weightedG2_eq_div {τ : ℍ}
       coe_frickeModularFunction, frickeMeromorphicFunction_ofQuotient_mk,
       OnePoint.coe_eq_coe] at hF
     exact ⟨1, by rw [one_smul], by simp [(frickeFunction_apply_eq_iff h₄ h₆ _ _).mp hF]⟩
-
-/-- **The matrix of a unit rescales division values.** Let `τ ∈ ℍ` satisfy `τ² + B τ + C = 0` and
-let `u` be a unit of `QuadraticAlgebra ℤ (-C) (-B)`, with image `s = u.re + u.im τ`. Its
-level-`N` matrix `unitPeriodMatrixHom (-C) (-B) N u` divides every division value at `τ` by
-`s²`. -/
-theorem EisensteinSeries.weightedG2_single_vecMul_unitPeriodMatrixHom_apply {τ : ℍ} {B C : ℤ}
-    (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) (u : (QuadraticAlgebra ℤ (-C) (-B))ˣ)
-    (a : Fin 2 → ZMod N) :
-    EisensteinSeries.weightedG2
-        (Pi.single (a ᵥ* ((unitPeriodMatrixHom (-C) (-B) N u : GL (Fin 2) (ZMod N)) :
-          Matrix (Fin 2) (Fin 2) (ZMod N))) (1 : ℂ)) τ =
-      EisensteinSeries.weightedG2 (Pi.single a (1 : ℂ)) τ /
-        (((u : QuadraticAlgebra ℤ (-C) (-B)).re : ℂ) +
-          (u : QuadraticAlgebra ℤ (-C) (-B)).im * τ) ^ 2 := by
-  have hU : ((unitPeriodMatrixHom (-C) (-B) N u : GL (Fin 2) (ZMod N)) :
-      Matrix (Fin 2) (Fin 2) (ZMod N)) =
-        (u : QuadraticAlgebra ℤ (-C) (-B)).periodMulMatrix.map (Int.castRingHom (ZMod N)) := by
-    simp [coe_unitPeriodMatrixHom]
-  rw [hU, EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply_of_isUnit hτ
-    u.isUnit]
 
 /-- **The common stabilizer of the values at a quadratic point.** Let `τ ∈ ℍ` satisfy
 `τ² + B τ + C = 0`. A level-`N` multiplication matrix `M` in the basis `(τ, 1)` satisfies
