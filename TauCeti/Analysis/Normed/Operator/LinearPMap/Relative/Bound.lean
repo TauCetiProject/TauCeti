@@ -135,24 +135,10 @@ theorem cauchy_map_apply (h : V.IsRelativelyBounded A a b) {ι : Type*} {l : Fil
   have : NeBot l := (Filter.map_neBot_iff (fun i ↦ (z i : E))).1 hz.1
   have hE := tendsto_uniformity_iff_dist_tendsto_zero.mp (cauchy_map_iff'.mp hz)
   have hF := tendsto_uniformity_iff_dist_tendsto_zero.mp (cauchy_map_iff'.mp hAz)
-  have hu : Tendsto (fun p : ι × ι ↦ (z p.1 - z p.2 : A.domain).val)
-      (l ×ˢ l) (𝓝 (0 : E)) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    simpa only [sub_zero, Submodule.coe_sub, dist_eq_norm] using hE
-  have hAu : Tendsto (fun p : ι × ι ↦ A (z p.1 - z p.2))
-      (l ×ˢ l) (𝓝 (A (0 : A.domain))) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    simpa only [map_sub, map_zero, sub_zero, dist_eq_norm] using hF
-  let v : A.domain →ₗ[R] V.domain := Submodule.inclusion h.domain_le
-  have hV : Tendsto (fun p : ι × ι ↦ V (v (z p.1 - z p.2)))
-      (l ×ˢ l) (𝓝 (V (v 0))) := by
-    simpa only [v, Submodule.inclusion_apply] using h.tendsto_apply hu hAu
-  apply cauchy_map_iff'.mpr
-  apply tendsto_uniformity_iff_dist_tendsto_zero.mpr
-  have hv := hV.norm
-  simp only [_root_.map_sub, LinearPMap.map_sub, _root_.map_zero,
-    LinearPMap.map_zero, norm_zero] at hv
-  simpa only [dist_eq_norm, v, Submodule.inclusion_apply] using hv
+  exact cauchy_map_iff'.2 <| tendsto_uniformity_iff_dist_tendsto_zero.2 <|
+    squeeze_zero (fun _ ↦ dist_nonneg) (fun p ↦ by
+      simpa only [dist_eq_norm] using h.norm_sub_apply_le (z p.1) (z p.2))
+      (by simpa [dist_eq_norm] using (hE.const_mul a).add (hF.const_mul b))
 
 /-- Relative bounds add under the sum of two partial linear maps. -/
 theorem add (hV : V.IsRelativelyBounded A a b) (hW : W.IsRelativelyBounded A a' b') :

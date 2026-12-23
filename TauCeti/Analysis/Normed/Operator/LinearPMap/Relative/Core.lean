@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Bound
-public import TauCeti.Analysis.Normed.Operator.LinearPMap.Core
+public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
 
 /-!
 # Relative bounds on graph-dense restrictions and cores
@@ -90,8 +91,11 @@ theorem isRelativelyBounded_of_graph_subset_closure (A : E →ₗ.[R] F)
     have hsnd := hlim.snd_nhds
     have hC := hbound.cauchy_map_apply (fun s : T.domain ↦ s)
       hfst.cauchy_map hsnd.cauchy_map
-    obtain ⟨hx, hy⟩ := A.exists_mem_domain_tendsto_of_cauchy_graph_map
-      hbound.domain_le hB x hC
+    obtain ⟨y, hy⟩ := cauchy_map_iff_exists_tendsto.mp hC
+    have hgraph := hB.mem_of_tendsto (hfst.prodMk_nhds hy)
+      (.of_forall fun s : T.domain ↦ B.mem_graph ⟨s, hbound.domain_le s.property⟩)
+    obtain ⟨hx, hvalue⟩ := B.exists_apply_eq_iff_mem_graph.mpr hgraph
+    rw [← hvalue] at hy
     have hR : Tendsto (fun s : T.domain ↦ a * ‖(s : E)‖ + b * ‖T s‖) M
         (𝓝 (a * ‖(x : E)‖ + b * ‖A x‖)) :=
       (hfst.norm.const_mul a).add (hsnd.norm.const_mul b)
