@@ -9,8 +9,6 @@ public import TauCeti.AlgebraicGeometry.CyclicCover.FunctionField
 public import TauCeti.FieldTheory.FunctionField.AffineModel.IntegrallyClosed
 -- Proof-only: the finite chart of a model integral over `K[x]`.
 import TauCeti.FieldTheory.FunctionField.Place.Extension.RatFunc
--- Proof-only: a totally ramified place is alone in its fibre.
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
 
 /-!
 # The affine ring of a cyclic cover is the coordinate ring of the curve minus `∞`
@@ -38,8 +36,9 @@ If `n` is coprime to `deg f`, then `C` has a single point `∞` above infinity, 
 `K`-rational (`TauCeti.CyclicCover.existsUnique_restrict_eq_infty`). Then, when `R` is integrally
 closed, the image of `R` is the ring of functions regular on `C ∖ {∞}`
 (`TauCeti.CyclicCover.range_toAlgHom_eq_holomorphyRing_compl`): `R` is the coordinate ring of the
-affine curve `C ∖ {∞}`. This is the chart on which the ideal classes of `R` compute the divisor
-classes of `C` supported away from `∞`. Since `R` is integral over `K[x]`, the instance
+affine curve `C ∖ {∞}`. When `R` is a Dedekind domain, its ideal class group `Cl(R)` therefore
+computes the divisor classes on `C ∖ {∞}`, equivalently `Pic⁰(C)`, because `∞` has degree one.
+Since `R` is integral over `K[x]`, the instance
 `TauCeti.isIntegral_adjoin_algebraMap_X` also makes
 `TauCeti.AlgebraicGeometry.twoChartModel.ιSpec` apply to `R` and `x` when `R` is integrally
 closed, embedding `Spec R` as the finite chart of the projective model of `F` built from `x`.
