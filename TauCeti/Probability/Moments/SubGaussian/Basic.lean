@@ -168,20 +168,14 @@ theorem integrable_of_sub_const {Ω : Type*} [MeasurableSpace Ω] {μ : Measure 
   have := h.isFiniteMeasure
   simpa only [sub_add_cancel] using h.integrable.fun_add (integrable_const a)
 
-/-- The one-sided tail bound with a real variance proxy `v`: if `X` is sub-Gaussian with proxy
-`max v 0`, then `X > u` has measure at most `exp (-u² / (2v))` for `u ≥ 0`. For `v ≤ 0` the right
-side is at least `1`. -/
-theorem measure_gt_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ} {v : ℝ}
-    (h : HasSubgaussianMGF X v.toNNReal μ) {u : ℝ} (hu : 0 ≤ u) :
-    μ {ω | u < X ω} ≤ ENNReal.ofReal (exp (-u ^ 2 / (2 * v))) := by
+/-- The one-sided sub-Gaussian tail bound for a strict inequality, in measure form. -/
+theorem measure_gt_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ} {c : ℝ≥0}
+    (h : HasSubgaussianMGF X c μ) {u : ℝ} (hu : 0 ≤ u) :
+    μ {ω | u < X ω} ≤ ENNReal.ofReal (exp (-u ^ 2 / (2 * c))) := by
   have := h.isFiniteMeasure
   refine (measure_mono (Set.ofPred_subset_ofPred_of_imp fun ω ↦ le_of_lt)).trans ?_
   rw [← ofReal_measureReal (s := {ω | u ≤ X ω})]
-  refine ENNReal.ofReal_le_ofReal ((h.measure_ge_le hu).trans (exp_le_exp.2 ?_))
-  rcases le_total 0 v with hv | hv
-  · rw [coe_toNNReal v hv]
-  · rw [toNNReal_of_nonpos hv, NNReal.coe_zero, mul_zero, div_zero]
-    exact div_nonneg_of_nonpos (neg_nonpos.2 (sq_nonneg u)) (by linarith)
+  exact ENNReal.ofReal_le_ofReal (h.measure_ge_le hu)
 
 /-- **From a quantile to the mean.** If `Y` minus its mean is sub-Gaussian with variance proxy
 `c` and `Y ≤ a` with probability more than `exp (-ε² / (2 c))` for some `ε ≥ 0`, then the mean of

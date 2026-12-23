@@ -58,7 +58,7 @@ the finite-dimensional law of the field; its tail form for Gaussian vectors is
 For almost surely continuous paths on a separable space, restriction to a countable dense
 set gives the same bound (`borell_tis_of_continuous`). On a countable set, applying the bound
 to both signs of the field gives exponential square integrability of the absolute supremum
-(`integrable_exp_mul_sq_iSup_abs`).
+(`integrable_exp_mul_sq_iSup_abs` and `exists_integrable_exp_sq_iSup_abs`).
 
 ## Implementation notes
 
@@ -351,7 +351,9 @@ private theorem borell_tis_of_hasSubgaussianMGF (hf : IsGaussianProcess f P)
   have := hf.isProbabilityMeasure
   have hb := hf.bddAbove_range_integral_sq h0 hbdd
   have key := h _ (hf.variance_le_iSup_integral_sq h0 hb)
-  exact ⟨key.integrable_of_sub_const, hb, fun u hu ↦ key.measure_gt_le hu⟩
+  refine ⟨key.integrable_of_sub_const, hb, fun u hu ↦ ?_⟩
+  have tail := key.measure_gt_le hu
+  rwa [Real.coe_toNNReal _ (Real.iSup_nonneg fun t ↦ integral_nonneg fun ω ↦ sq_nonneg _)] at tail
 
 /-- **The Borell–TIS inequality** with centring at the mean: for a centred Gaussian field on a
 countable set, almost surely bounded above, the supremum is integrable, the variances are bounded,
@@ -429,7 +431,7 @@ theorem integrable_exp_mul_sq_iSup_abs [Countable T] (hf : IsGaussianProcess f P
 
 /-- For a centred Gaussian field on a countable set with almost surely bounded paths,
 `exp (α (sup |f|)²)` is integrable for some `α > 0`. -/
-theorem integrable_exp_sq_iSup_abs [Countable T] (hf : IsGaussianProcess f P)
+theorem exists_integrable_exp_sq_iSup_abs [Countable T] (hf : IsGaussianProcess f P)
     (h0 : ∀ t, P[f t] = 0) (hbdd : ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ |f t ω|)) :
     ∃ α : ℝ, 0 < α ∧ Integrable (fun ω ↦ Real.exp (α * (⨆ t, |f t ω|) ^ 2)) P := by
   have hσ : 0 ≤ ⨆ t, ∫ ω, f t ω ^ 2 ∂P :=
