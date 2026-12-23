@@ -41,7 +41,9 @@ For finite nonzero exponents `p` and `q`, the same identification turns a compar
 Consequently a function in `Lᵖ` for `p ≠ 0` is finite almost everywhere
 (`MeasureTheory.MemLp.ae_enorm_lt_top`), including for `p = ∞`. For a real exponent `p > 0`, a
 function in `L^{ofReal p}` has finite `p`-th power integral `∫⁻ ‖f‖ₑ ^ p ∂μ`
-(`MeasureTheory.MemLp.lintegral_enorm_rpow_ne_top`).
+(`MeasureTheory.MemLp.lintegral_enorm_rpow_ne_top`). Conversely, for `p ≥ 0`, an almost everywhere
+strongly measurable function whose `p`-th power integral is finite is in `L^{ofReal p}`
+(`MeasureTheory.AEStronglyMeasurable.memLp_ofReal_of_lintegral_rpow_eNorm_lt_top`).
 
 For an almost everywhere strongly measurable function, square integrability is equivalent to
 finiteness of the lower integral of its squared extended norm
@@ -108,6 +110,17 @@ theorem AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top
   rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
     (by norm_num) (by norm_num) hf]
   norm_num only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
+
+/-- For a real exponent `p ≥ 0`, an almost everywhere strongly measurable function whose `p`-th
+power integral `∫⁻ ‖f‖ₑ ^ p ∂μ` is finite is in `L^{ofReal p}`. -/
+theorem AEStronglyMeasurable.memLp_ofReal_of_lintegral_rpow_eNorm_lt_top
+    {ε : Type*} [TopologicalSpace ε] [ENorm ε] {f : α → ε} (hf : AEStronglyMeasurable f μ) {p : ℝ}
+    (hp : 0 ≤ p) (h : ∫⁻ x, ‖f x‖ₑ ^ p ∂μ < ∞) : MemLp f (.ofReal p) μ := by
+  rcases hp.eq_or_lt with rfl | hp
+  · rw [ENNReal.ofReal_zero, memLp_zero_iff]
+    exact ⟨hf, (measure_mono (Set.subset_univ _)).trans_lt (by simpa using h)⟩
+  · rwa [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top
+      hf, ENNReal.toReal_ofReal hp.le]
 
 /-- If an almost everywhere strongly measurable `f` is not in `L²` and `g` is, then `f + g` is not
 in `L²` either: the lower integral of its squared extended norm is `∞`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
@@ -34,9 +35,9 @@ central moments.
 
 * `MeasureTheory.MemLp.integral_sq_mul_integral_abs_le_integral_abs_pow_three`:
   `E[X²] · E|X| ≤ E|X|³`.
-* `MeasureTheory.memLp_three_and_integral_abs_sub_integral_pow_three_le`: for an almost
-  everywhere strongly measurable `X`, a bound `C` on the lower integral of `|X|³` gives a finite
-  third moment and `E|X - E[X]|³ ≤ 8 C`.
+* `MeasureTheory.AEStronglyMeasurable.memLp_three_and_integral_abs_sub_integral_pow_three_le`: for
+  an almost everywhere strongly measurable `X`, a bound `C` on the lower integral of `|X|³` gives a
+  finite third moment and `E|X - E[X]|³ ≤ 8 C`.
 -/
 
 public section
@@ -85,13 +86,15 @@ namespace MeasureTheory
 /-- Let `X` be an almost everywhere strongly measurable real function on a probability space. If the
 lower integral of `|X|³` is at most `C`, then `X` has a finite third moment, and its third absolute
 central moment is at most `8 C`. -/
-theorem memLp_three_and_integral_abs_sub_integral_pow_three_le {Ω : Type*}
+theorem AEStronglyMeasurable.memLp_three_and_integral_abs_sub_integral_pow_three_le {Ω : Type*}
     {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ}
     (hX : AEStronglyMeasurable X μ) {C : ℝ≥0} (hC : ∫⁻ ω, ‖X ω‖ₑ ^ 3 ∂μ ≤ C) :
     MemLp X 3 μ ∧ ∫ ω, |X ω - ∫ ω', X ω' ∂μ| ^ 3 ∂μ ≤ 8 * C := by
   constructor
-  · rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num) hX]
-    simpa using hC.trans_lt ENNReal.coe_lt_top
+  · have h : ∫⁻ ω, ‖X ω‖ₑ ^ (3 : ℝ) ∂μ < ⊤ := by
+      simpa only [ENNReal.rpow_ofNat] using hC.trans_lt ENNReal.coe_lt_top
+    simpa only [ENNReal.ofReal_ofNat] using
+      hX.memLp_ofReal_of_lintegral_rpow_eNorm_lt_top (by norm_num) h
   -- The mean oscillation bound with exponent `3`, on the whole space and about the constant `0`.
   have hosc := TauCeti.setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul (μ := μ)
     (s := Set.univ) (f := X) (γ := 3) (measure_ne_top _ _) (by norm_num) (by simpa using hX) 0

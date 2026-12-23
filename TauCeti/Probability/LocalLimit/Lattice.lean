@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.LocalLimit.MaximalSpan.One
-import Mathlib.Probability.HasLawExists
 import TauCeti.Analysis.Bochner.CharFun.Inversion
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
@@ -71,11 +70,11 @@ bound is at most `(2π)⁻¹ √(2π / M) + √n ηⁿ`, which is eventually as 
 
 ## Main results
 
-* `ProbabilityTheory.iIndepFun.abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le`: the error of
-  the normal approximation at a fixed `n` is bounded, uniformly in `k`, by an `L¹` distance
-  between characteristic functions;
-  `TauCeti.Probability.abs_sqrt_mul_convolutionPower_real_singleton_sub_gaussianPDFReal_le` is the
-  same bound for the convolution powers of a law on `ℤ`.
+* `TauCeti.Probability.abs_sqrt_mul_convolutionPower_real_singleton_sub_gaussianPDFReal_le`: the
+  error of the normal approximation of the `n`-th convolution power of a finite measure on `ℤ` is
+  bounded, uniformly over the integers, by an `L¹` distance between characteristic functions;
+  `ProbabilityTheory.iIndepFun.abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le` is the same
+  bound for a sum of `n` independent identically distributed variables.
 * `TauCeti.Probability.abs_sqrt_div_mul_sub_gaussianPDFReal_eq`: how the error of a local
   approximation changes under an affine change of the lattice.
 * `TauCeti.Probability.localLimit_lattice`: Gnedenko's local limit theorem for independent
@@ -107,13 +106,12 @@ namespace TauCeti.Probability
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-- Inversion on the integers after the substitution `t = u / √n`: if the characteristic function
-of `X 0` is `exp (i t m) χ(t)`, then
-`√n · P(Sₙ = k) = (2π)⁻¹ ∫_{-π√n}^{π√n} exp (-i u x) χ(u / √n)ⁿ du` with `x = (k - n m) / √n`. -/
-private theorem sqrt_mul_measureReal_sum_eq_integral [IsFiniteMeasure P] {X : ℕ → Ω → ℤ}
-    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {m : ℝ} {χ : ℝ → ℂ}
-    (hφ : ∀ t, charFun ((P.map (X 0)).map (Int.cast : ℤ → ℝ)) t = cexp (t * m * I) * χ t)
-    (n : ℕ) (k : ℤ) :
-    ((√n * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} : ℝ) : ℂ) = (2 * π : ℂ)⁻¹ *
+of a finite measure `μ` on `ℤ` is `exp (i t m) χ(t)`, then
+`√n · μ^{*n} {k} = (2π)⁻¹ ∫_{-π√n}^{π√n} exp (-i u x) χ(u / √n)ⁿ du` with `x = (k - n m) / √n`. -/
+private theorem sqrt_mul_convolutionPower_real_singleton_eq_integral {μ : Measure ℤ}
+    [IsFiniteMeasure μ] {m : ℝ} {χ : ℝ → ℂ}
+    (hφ : ∀ t, charFun (μ.map (Int.cast : ℤ → ℝ)) t = cexp (t * m * I) * χ t) (n : ℕ) (k : ℤ) :
+    ((√n * (μ.convolutionPower n).real {k} : ℝ) : ℂ) = (2 * π : ℂ)⁻¹ *
       ∫ u in -(π * √n)..π * √n, cexp (-(u * ((k - n * m) / √n : ℝ) * I)) * χ (u / √n) ^ n := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
@@ -122,7 +120,11 @@ private theorem sqrt_mul_measureReal_sum_eq_integral [IsFiniteMeasure P] {X : �
   have hsub := intervalIntegral.integral_comp_div
     (fun t : ℝ ↦ cexp (-(t * (k - n * m) * I)) * χ t ^ n) (a := -(π * √n)) (b := π * √n) hsn
   rw [neg_div, mul_div_cancel_right₀ _ hsn] at hsub
-  rw [Complex.ofReal_mul, hindep.measureReal_sum_range_eq_integral_charFun_pow hident]
+  have hpow (t : ℝ) : charFun ((μ.convolutionPower n).map (Int.cast : ℤ → ℝ)) t =
+      charFun (μ.map (Int.cast : ℤ → ℝ)) t ^ n := by
+    rw [← Measure.charFun_convolutionPower]
+    exact congrArg (charFun · t) (Measure.map_convolutionPower μ (Int.castAddHom ℝ) .of_discrete n)
+  rw [Complex.ofReal_mul, measureReal_singleton_eq_integral_charFun_map_intCast]
   have hint : (∫ u in -(π * √n)..π * √n,
       cexp (-(u * ((k - n * m) / √n : ℝ) * I)) * χ (u / √n) ^ n) =
       ∫ u in -(π * √n)..π * √n, cexp (-(((u / √n : ℝ) : ℂ) * (k - n * m) * I)) *
@@ -131,13 +133,53 @@ private theorem sqrt_mul_measureReal_sum_eq_integral [IsFiniteMeasure P] {X : �
     push_cast
     ring_nf
   have hφn : (∫ t in -π..π, cexp (-(t * k * I)) *
-      charFun ((P.map (X 0)).map (Int.cast : ℤ → ℝ)) t ^ n) =
+      charFun ((μ.convolutionPower n).map (Int.cast : ℤ → ℝ)) t) =
       ∫ t in -π..π, cexp (-(t * (k - n * m) * I)) * χ t ^ n := by
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    simp only [hφ, mul_pow, ← Complex.exp_natCast_mul, ← mul_assoc, ← Complex.exp_add]
+    simp only [hpow, hφ, mul_pow, ← Complex.exp_natCast_mul, ← mul_assoc, ← Complex.exp_add]
     ring_nf
   rw [hint, hsub, hφn, real_smul]
   ring
+
+/-- For a finite measure `μ` on `ℤ` whose characteristic function is `exp (i t m) χ(t)`, the error
+of the approximation of `√n · μ^{*n} {k}` by the density at `(k - n m) / √n` of the centred normal
+law of variance `v > 0` is bounded, for every `n` and independently of `k`, by
+`(2π)⁻¹ ∫ ‖1_{|u| ≤ π√n} χ(u / √n)ⁿ - charFun (gaussianReal 0 v) u‖ du`. -/
+theorem abs_sqrt_mul_convolutionPower_real_singleton_sub_gaussianPDFReal_le {μ : Measure ℤ}
+    [IsFiniteMeasure μ] {m : ℝ} {χ : ℝ → ℂ}
+    (hφ : ∀ t, charFun (μ.map (Int.cast : ℤ → ℝ)) t = cexp (t * m * I) * χ t)
+    {v : ℝ≥0} (hv : v ≠ 0) (n : ℕ) (k : ℤ) :
+    |√n * (μ.convolutionPower n).real {k} - gaussianPDFReal 0 v ((k - n * m) / √n)| ≤
+      (2 * π)⁻¹ * ∫ u, ‖(Set.Ioc (-(π * √n)) (π * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u -
+        charFun (gaussianReal 0 v) u‖ := by
+  -- `χ` is continuous, as the product of a characteristic function and a phase.
+  have hχ : Continuous χ := by
+    have h : χ = fun t : ℝ ↦
+        charFun (μ.map (Int.cast : ℤ → ℝ)) t * cexp (-(t * m * I)) := by
+      ext t
+      rw [hφ, mul_right_comm, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul]
+    rw [h]
+    fun_prop
+  set x : ℝ := (k - n * m) / √n
+  set T := Set.Ioc (-(π * √n)) (π * √n)
+  have hT : IntegrableOn (fun u : ℝ ↦ cexp (-(u * x * I)) * χ (u / √n) ^ n) T :=
+    (by fun_prop : Continuous fun u : ℝ ↦ cexp (-(u * x * I)) * χ (u / √n) ^ n).integrableOn_Ioc
+  have hG := (Measure.integrable_cexp_mul_charFun_iff (μ := gaussianReal 0 v) x).2
+    (integrable_charFun_gaussianReal 0 hv)
+  have h := sqrt_mul_convolutionPower_real_singleton_eq_integral hφ n k
+  rw [intervalIntegral.integral_of_le (neg_le_self (by positivity)),
+    ← integral_indicator measurableSet_Ioc] at h
+  rw [← Real.norm_eq_abs, ← Complex.norm_real, Complex.ofReal_sub, h,
+    gaussianPDFReal_eq_integral_cexp_mul_charFun, ← mul_sub,
+    ← integral_sub (hT.integrable_indicator measurableSet_Ioc) hG, norm_mul]
+  have h2π : ‖(2 * π : ℂ)⁻¹‖ = (2 * π)⁻¹ := by
+    rw [norm_inv, show (2 * π : ℂ) = ((2 * π : ℝ) : ℂ) by push_cast; rfl, Complex.norm_real,
+      Real.norm_of_nonneg (by positivity)]
+  rw [h2π]
+  gcongr
+  refine (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae (.of_forall fun u ↦ ?_))
+  simp only [Set.indicator_mul_right _ (fun u : ℝ ↦ cexp (-(u * x * I))), ← mul_sub, norm_mul]
+  simp [Complex.norm_exp]
 
 /-- For independent identically distributed integer random variables `X 0, X 1, …` whose common
 characteristic function is `exp (i t m) χ(t)`, and `Sₙ = X 0 + ⋯ + X (n - 1)`, the error of the
@@ -154,53 +196,12 @@ theorem _root_.ProbabilityTheory.iIndepFun.abs_sqrt_mul_measureReal_sum_sub_gaus
       (2 * π)⁻¹ * ∫ u, ‖(Set.Ioc (-(π * √n)) (π * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u -
         charFun (gaussianReal 0 v) u‖ := by
   have := hindep.isProbabilityMeasure
-  -- `χ` is continuous, as the product of a characteristic function and a phase.
-  have hχ : Continuous χ := by
-    have h : χ = fun t : ℝ ↦
-        charFun ((P.map (X 0)).map (Int.cast : ℤ → ℝ)) t * cexp (-(t * m * I)) := by
-      ext t
-      rw [hφ, mul_right_comm, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul]
-    rw [h]
-    fun_prop
-  set x : ℝ := (k - n * m) / √n
-  set T := Set.Ioc (-(π * √n)) (π * √n)
-  have hT : IntegrableOn (fun u : ℝ ↦ cexp (-(u * x * I)) * χ (u / √n) ^ n) T :=
-    (by fun_prop : Continuous fun u : ℝ ↦ cexp (-(u * x * I)) * χ (u / √n) ^ n).integrableOn_Ioc
-  have hG := (Measure.integrable_cexp_mul_charFun_iff (μ := gaussianReal 0 v) x).2
-    (integrable_charFun_gaussianReal 0 hv)
-  have h := sqrt_mul_measureReal_sum_eq_integral hindep hident hφ n k
-  rw [intervalIntegral.integral_of_le (neg_le_self (by positivity)),
-    ← integral_indicator measurableSet_Ioc] at h
-  rw [← Real.norm_eq_abs, ← Complex.norm_real, Complex.ofReal_sub, h,
-    gaussianPDFReal_eq_integral_cexp_mul_charFun, ← mul_sub,
-    ← integral_sub (hT.integrable_indicator measurableSet_Ioc) hG, norm_mul]
-  have h2π : ‖(2 * π : ℂ)⁻¹‖ = (2 * π)⁻¹ := by
-    rw [norm_inv, show (2 * π : ℂ) = ((2 * π : ℝ) : ℂ) by push_cast; rfl, Complex.norm_real,
-      Real.norm_of_nonneg (by positivity)]
-  rw [h2π]
-  gcongr
-  refine (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae (.of_forall fun u ↦ ?_))
-  simp only [Set.indicator_mul_right _ (fun u : ℝ ↦ cexp (-(u * x * I))), ← mul_sub, norm_mul]
-  simp [Complex.norm_exp]
-
-/-- For a law `μ` on `ℤ` whose characteristic function is `exp (i t m) χ(t)`, the error of the
-approximation of `√n · μ^{*n} {k}` by the density at `(k - n m) / √n` of the centred normal law of
-variance `v > 0` is bounded, for every `n` and independently of `k`, by
-`(2π)⁻¹ ∫ ‖1_{|u| ≤ π√n} χ(u / √n)ⁿ - charFun (gaussianReal 0 v) u‖ du`. -/
-theorem abs_sqrt_mul_convolutionPower_real_singleton_sub_gaussianPDFReal_le {μ : Measure ℤ}
-    [IsProbabilityMeasure μ] {m : ℝ} {χ : ℝ → ℂ}
-    (hφ : ∀ t, charFun (μ.map (Int.cast : ℤ → ℝ)) t = cexp (t * m * I) * χ t)
-    {v : ℝ≥0} (hv : v ≠ 0) (n : ℕ) (k : ℤ) :
-    |√n * (μ.convolutionPower n).real {k} - gaussianPDFReal 0 v ((k - n * m) / √n)| ≤
-      (2 * π)⁻¹ * ∫ u, ‖(Set.Ioc (-(π * √n)) (π * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u -
-        charFun (gaussianReal 0 v) u‖ := by
-  obtain ⟨Ω, _, P, X, -, hlaw, hindep, -⟩ := exists_iid ℕ μ
-  have hsum := (hindep.hasLaw_finset_sum_convolutionPower hlaw (Finset.range n)).measureReal_eq
+  have hsum := (hindep.hasLaw_finset_sum_convolutionPower
+    (fun i ↦ ⟨(hident i).aemeasurable_fst, (hident i).map_eq⟩) (Finset.range n)).measureReal_eq
     (p := (· = k)) (measurableSet_singleton k)
   simp only [Finset.card_range, Finset.sum_apply, Set.ofPred_eq_eq_singleton] at hsum
-  rw [← hsum]
-  exact hindep.abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le
-    (fun i ↦ (hlaw i).identDistrib (hlaw 0)) (by rwa [(hlaw 0).map_eq]) hv n k
+  rw [hsum]
+  exact abs_sqrt_mul_convolutionPower_real_singleton_sub_gaussianPDFReal_le hφ hv n k
 
 /-- **Affine change of variable in the error of a local approximation.** For `h > 0`, the error of
 the approximation of `√n / h` times a real number `p` by `gaussianPDFReal 0 (h² v)` at

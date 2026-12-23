@@ -42,6 +42,8 @@ any coset representative, and most of the API below is the case `d = 1` of the s
   `c + dℤ`, the image under `k ↦ (k - c) / d` determines the measure and, if `d ≠ 0`, the masses
   of its points and of the points of its convolution powers are those of the measure at the
   corresponding points.
+* `MeasureTheory.Measure.map_intCast_eq_map_affine`: on the real line, a measure on `c + dℤ` is the
+  image under `x ↦ c + d x` of its image under `k ↦ (k - c) / d`.
 * `MeasureTheory.Measure.lintegral_eNorm_pow_three_map_sub_ediv_le`: the third absolute moment of
   the image of any measure on `ℤ` under `k ↦ (k - c) / d` is bounded, uniformly in `d`, by the
   third absolute moment of the measure, `|c|³` and the total mass.
@@ -153,6 +155,17 @@ theorem map_add_mul_map_sub_ediv (h : ∀ᵐ k ∂μ, d ∣ k - c) :
   refine Measure.map_congr ?_
   filter_upwards [h] with k hk
   simp [Int.mul_ediv_cancel' hk]
+
+/-- On the real line, a measure on `c + dℤ` is the image under `x ↦ c + d x` of its image under
+`k ↦ (k - c) / d`. -/
+theorem map_intCast_eq_map_affine (h : ∀ᵐ k ∂μ, d ∣ k - c) :
+    μ.map (Int.cast : ℤ → ℝ) =
+      ((μ.map fun k ↦ (k - c) / d).map (Int.cast : ℤ → ℝ)).map fun x ↦ (c : ℝ) + d * x := by
+  rw [← congrArg (Measure.map Int.cast) (map_add_mul_map_sub_ediv h),
+    Measure.map_map (f := fun j ↦ c + d * j) .of_discrete .of_discrete,
+    Measure.map_map (g := fun x : ℝ ↦ c + d * x) (by fun_prop) .of_discrete]
+  congr 1 with j
+  simp
 
 /-- For `d ≠ 0`, the image of a measure on `c + dℤ` under `k ↦ (k - c) / d` gives `j` the mass of
 `c + d j`. -/

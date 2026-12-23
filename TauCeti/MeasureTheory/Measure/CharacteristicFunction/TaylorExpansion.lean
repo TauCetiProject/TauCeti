@@ -45,8 +45,6 @@ third absolute central moments makes this expansion uniform over the rows of a t
   quadratic Taylor remainder.
 * `MeasureTheory.MemLp.norm_charFun_sub_le_cube`: for a centred probability law with a finite
   third moment, `‖φ(t) - (1 - t² E[X²] / 2)‖ ≤ |t|³ E|X|³ / 6` for every real `t`.
-* `MeasureTheory.charFun_mul_cexp_neg_mul_I`: removing the phase `exp (i t m)` from the
-  characteristic function of a measure on `ℝ` gives that of its translate by `-m`.
 * `MeasureTheory.MemLp.norm_charFun_mul_exp_neg_sub_le_cube`: for a probability law with a
   finite third moment, removing the mean phase leaves `1 - t² Var[X] / 2` with error at most
   `|t|³ E|X - E[X]|³ / 6` for every real `t`.
@@ -160,13 +158,6 @@ theorem MemLp.norm_charFun_sub_le_cube {μ : Measure ℝ} [IsProbabilityMeasure 
   have h := TauCeti.norm_exp_ofReal_mul_I_sub_le_cube (t * x)
   rwa [abs_mul, mul_pow, mul_div_right_comm] at h
 
-/-- Multiplying the characteristic function of a measure `μ` on `ℝ` by the phase `exp (-i t m)`
-gives the characteristic function of the translate of `μ` by `-m`. -/
-theorem charFun_mul_cexp_neg_mul_I (μ : Measure ℝ) (m t : ℝ) :
-    charFun μ t * cexp (-(t * m) * I) = charFun (μ.map (· + -m)) t := by
-  rw [charFun_map_add_const]
-  simp
-
 /-- For a probability law `μ` on `ℝ` with a finite third moment, removing its mean phase from the
 characteristic function leaves the quadratic approximation `1 - t² Var[id; μ] / 2`, with error at
 most `|t|³` times its third absolute central moment divided by `6`. The phase-adjusted function
@@ -183,7 +174,7 @@ theorem MemLp.norm_charFun_mul_exp_neg_sub_le_cube {μ : Measure ℝ} [IsProbabi
     rw [integral_map hm (by fun_prop)]
     simpa only [average_eq_integral, id_eq, ← hm_def] using integral_sub_average μ id
   have hchar : charFun (μ.map (fun x ↦ x - m)) t = charFun μ t * cexp (-(t * m) * I) := by
-    simp only [charFun_mul_cexp_neg_mul_I, sub_eq_add_neg]
+    simp only [μ.charFun_mul_exp_neg_eq_charFun_map_add_const, sub_eq_add_neg]
   have hvar : (∫ x, x ^ 2 ∂μ.map (fun x ↦ x - m)) = Var[id; μ] := by
     rw [integral_map hm (by fun_prop), ProbabilityTheory.variance_eq_integral (by fun_prop)]
     simp only [id_eq, ← hm_def]
@@ -207,7 +198,7 @@ theorem MemLp.norm_charFun_le_exp_neg_mul_sq {μ : Measure ℝ} [IsProbabilityMe
     rw [← sq_abs t]
     nlinarith [mul_le_mul_of_nonneg_left ht' (sq_nonneg |t|)]
   have h := (hμ.norm_charFun_mul_exp_neg_sub_le_cube t).trans hcube
-  rw [charFun_mul_cexp_neg_mul_I] at h
+  rw [μ.charFun_mul_exp_neg_eq_charFun_map_add_const] at h
   rw [← Measure.norm_charFun_map_add_const μ (-∫ x, x ∂μ)]
   refine (norm_le_exp_neg_half_of_norm_sub_one_sub_le (a := t ^ 2 * V / 2)
     (by linarith) ?_).trans_eq (by ring_nf)

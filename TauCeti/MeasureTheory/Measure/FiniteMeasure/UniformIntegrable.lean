@@ -44,7 +44,7 @@ sufficiency of the tail condition; the necessity needs `∫⁻ g ∂μ ≠ ∞`.
   exponential moments `∫⁻ e^{2 t x}` gives convergence of the exponential moments `∫⁻ e^{t x}`;
 * `TauCeti.tendsto_integral_of_rpow_bound` — the same for the integrals of a continuous real
   function `f` under an eventual uniform bound on `∫⁻ ‖f‖ₑ ^ p`;
-* `TauCeti.memLp_of_tendsto_of_rpow_bound` — an eventual uniform bound on `∫⁻ ‖f‖ₑ ^ p` for a
+* `Continuous.memLp_of_tendsto_of_rpow_bound` — an eventual uniform bound on `∫⁻ ‖f‖ₑ ^ p` for a
   continuous `f` passes to the weak limit along a nontrivial filter: `f` belongs to `Lᵖ` of the
   limit;
 * `TauCeti.exists_setLIntegral_le_of_tendsto_lintegral` — conversely, convergence of the
@@ -272,10 +272,12 @@ theorem tendsto_lintegral_ofReal_exp_mul_of_bound {ρs : γ → FiniteMeasure �
     one_lt_two (by simpa only [hsq] using hC)
 
 /-- **Weak limits inherit bounded moments.** If finite measures `μᵢ → μ` weakly along a nontrivial
-filter and `∫⁻ ‖f‖ₑ ^ p ∂μᵢ` is eventually at most `C` for a continuous real function `f`, then `f`
-belongs to `Lᵖ(μ)`. The content is in the case `p > 0`: the exponent `ENNReal.ofReal p` is `0` for
-`p ≤ 0`, and every continuous function belongs to `L⁰(μ)` as `μ` is finite. -/
-theorem memLp_of_tendsto_of_rpow_bound [L.NeBot] {f : Ω → ℝ} (hf : Continuous f)
+filter and `∫⁻ ‖f‖ₑ ^ p ∂μᵢ` is eventually at most `C` for a continuous function `f` with values in
+a seminormed group, then `f` belongs to `Lᵖ(μ)`. The content is in the case `p > 0`: the exponent
+`ENNReal.ofReal p` is `0` for `p ≤ 0`, and every continuous function belongs to `L⁰(μ)` as `μ` is
+finite. -/
+theorem _root_.Continuous.memLp_of_tendsto_of_rpow_bound [L.NeBot] {E : Type*}
+    [SeminormedAddCommGroup E] [SecondCountableTopologyEither Ω E] {f : Ω → E} (hf : Continuous f)
     (h : Tendsto μs L (𝓝 μ)) {p : ℝ} {C : ℝ≥0}
     (hC : ∀ᶠ i in L, ∫⁻ x, ‖f x‖ₑ ^ p ∂(μs i : Measure Ω) ≤ C) :
     MemLp f (.ofReal p) (μ : Measure Ω) := by
@@ -284,9 +286,8 @@ theorem memLp_of_tendsto_of_rpow_bound [L.NeBot] {f : Ω → ℝ} (hf : Continuo
     exact ⟨hf.aestronglyMeasurable, measure_lt_top _ _⟩
   have hcoe (x : Ω) : ((‖f x‖₊ ^ p : ℝ≥0) : ℝ≥0∞) = ‖f x‖ₑ ^ p := by
     rw [ENNReal.coe_rpow_of_nonneg _ hp.le, eNorm_eq_nnNorm]
-  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top
-    hf.aestronglyMeasurable, ENNReal.toReal_ofReal hp.le]
-  refine lt_of_le_of_lt ?_ (ENNReal.coe_lt_top (r := C))
+  refine hf.aestronglyMeasurable.memLp_ofReal_of_lintegral_rpow_eNorm_lt_top hp.le
+    (lt_of_le_of_lt ?_ (ENNReal.coe_lt_top (r := C)))
   -- The integrals of `‖f‖ₑ ^ p` can only drop in the limit.
   by_contra! hlt
   obtain ⟨i, hi, hiC⟩ := ((eventually_lt_lintegral (g := fun x ↦ ‖f x‖₊ ^ p)
@@ -309,12 +310,9 @@ theorem tendsto_integral_of_rpow_bound {f : Ω → ℝ} (hf : Continuous f) (h :
   -- A finite `p`-th moment makes `f` integrable against a finite measure.
   have hp' : 1 ≤ ENNReal.ofReal p := by simpa using hp.le
   have hint {ρ : Measure Ω} [IsFiniteMeasure ρ] (hρ : ∫⁻ x, ‖f x‖ₑ ^ p ∂ρ ≤ C) :
-      Integrable f ρ := by
-    refine MemLp.integrable hp' ?_
-    rw [memLp_iff_lintegral_rpow_eNorm_lt_top
-      (by simpa using zero_lt_one.trans hp) ENNReal.ofReal_ne_top hf.aestronglyMeasurable,
-      ENNReal.toReal_ofReal hp₀]
-    exact hρ.trans_lt ENNReal.coe_lt_top
+      Integrable f ρ :=
+    (hf.aestronglyMeasurable.memLp_ofReal_of_lintegral_rpow_eNorm_lt_top hp₀
+      (hρ.trans_lt ENNReal.coe_lt_top)).integrable hp'
   -- The positive and negative parts are dominated by `|f|`, so their integrals converge.
   have hpart {g : Ω → ℝ} (hg : Continuous g) (hgf : ∀ x, g x ≤ |f x|) :
       Tendsto (fun i ↦ ∫⁻ x, ENNReal.ofReal (g x) ∂(μs i : Measure Ω)) L
@@ -325,7 +323,7 @@ theorem tendsto_integral_of_rpow_bound {f : Ω → ℝ} (hf : Continuous f) (h :
     rw [Real.eNorm_eq_ofReal_abs]
     exact ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal (hgf x)) hp₀
   have hμi : Integrable f (μ : Measure Ω) :=
-    (memLp_of_tendsto_of_rpow_bound hf h hC).integrable hp'
+    (hf.memLp_of_tendsto_of_rpow_bound h hC).integrable hp'
   rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hμi]
   refine (((ENNReal.tendsto_toReal hμi.lintegral_lt_top.ne).comp
     (hpart hf fun x ↦ le_abs_self _)).sub ((ENNReal.tendsto_toReal hμi.neg.lintegral_lt_top.ne).comp

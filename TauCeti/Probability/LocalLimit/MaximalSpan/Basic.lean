@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Bernoulli
-public import Mathlib.Probability.Moments.Variance
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 

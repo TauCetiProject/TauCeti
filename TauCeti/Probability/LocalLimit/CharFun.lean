@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Probability.LocalLimit.MaximalSpan.One
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import Mathlib.Topology.Algebra.IsUniformGroup.Order
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # The characteristic function of an integer law of maximal span one
@@ -123,9 +125,7 @@ theorem HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le (hμ : μ.HasMaxi
 
 /-- The frequencies `δ ≤ |t| ≤ π` form a compact set. -/
 private theorem isCompact_setOf_le_abs_le_pi (δ : ℝ) : IsCompact {t : ℝ | δ ≤ |t| ∧ |t| ≤ π} := by
-  convert (isCompact_closedBall (0 : ℝ) π).diff (Metric.isOpen_ball (x := 0) (ε := δ)) using 1
-  ext t
-  simp [Real.norm_eq_abs, and_comm]
+  simpa only [sub_zero, Real.norm_eq_abs] using TauCeti.isCompact_setOf_le_norm_sub_le (0 : ℝ) δ π
 
 /-- A frequency with `0 < |t| ≤ π` is not an integer multiple of `2π`. -/
 private theorem ne_intCast_mul_two_pi {t : ℝ} (ht : 0 < |t|) (htπ : |t| ≤ π) (j : ℤ) :
@@ -163,14 +163,10 @@ theorem HasMaximalSpanOne.exists_lt_one_eventually_forall_norm_charFun_le_of_ten
     (TauCeti.tendstoLocallyUniformly_charFun
       (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ h
         hcont)).tendstoLocallyUniformlyOn
-  refine ⟨(1 + η) / 2, by linarith, ?_⟩
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hunif ((1 - η) / 2) (by linarith)] with i hi t ht
-  have hd := hi t ht
-  rw [dist_comm, dist_eq_norm, ProbabilityMeasure.toMeasure_map,
-    ProbabilityMeasure.toMeasure_map] at hd
-  linarith [norm_le_norm_add_norm_sub'
-    (charFun ((μ i : Measure ℤ).map (Int.cast : ℤ → ℝ)) t)
-    (charFun ((ν : Measure ℤ).map (Int.cast : ℤ → ℝ)) t), hle t ht]
+  simp only [ProbabilityMeasure.toMeasure_map] at hunif
+  obtain ⟨η', hη', hη'₁⟩ := exists_between hη
+  exact ⟨η', hη'₁,
+    (uniformContinuous_norm.comp_tendstoUniformlyOn hunif).eventually_forall_le hη' hle⟩
 
 /-- Let laws `μ i` on `ℤ` converge weakly to a law `ν` of maximal span one. For every `δ > 0`, the
 characteristic functions of the `μ i` are eventually bounded on `δ ≤ |t| ≤ π` by one constant

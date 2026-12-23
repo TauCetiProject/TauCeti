@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LocalLimit.Lattice
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
@@ -104,9 +105,8 @@ private theorem eventually_memLp_and_integral_abs_sub_integral_pow_three_le
         8 * C := by
   filter_upwards [hC] with i hi
   have hcast : Measurable (Int.cast : ℤ → ℝ) := .of_discrete
-  have : IsProbabilityMeasure ((μ i).map (Int.cast : ℤ → ℝ)) :=
-    (Measure.isProbabilityMeasure_map_iff hcast.aemeasurable).2 inferInstance
-  refine memLp_three_and_integral_abs_sub_integral_pow_three_le (X := id) (by fun_prop) ?_
+  refine AEStronglyMeasurable.memLp_three_and_integral_abs_sub_integral_pow_three_le (X := id)
+    (by fun_prop) ?_
   rwa [lintegral_map (by fun_prop) hcast]
 
 /-- Under weak convergence to a law of maximal span one, with bounded third absolute moments, the
@@ -122,7 +122,7 @@ private theorem variance_pos_and_tendsto_variance [l.NeBot] {μ : ι → Probabi
     simpa only [ENNReal.rpow_ofNat] using hC
   constructor
   · have hmem : MemLp (fun j : ℤ ↦ (j : ℝ)) (.ofReal 3) (ν : Measure ℤ) :=
-      memLp_of_tendsto_of_rpow_bound hcont
+      hcont.memLp_of_tendsto_of_rpow_bound
         ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1 hμ) hC'
     refine Measure.HasMaximalSpan.variance_pos (X := id) (c := 0) (d := 1)
       (by rwa [Measure.map_id, Measure.hasMaximalSpan_one_iff]) (hmem.mono_exponent ?_)
@@ -150,8 +150,6 @@ theorem localLimit_lattice_triangularArray [l.IsCountablyGenerated]
   rcases l.eq_or_neBot with rfl | _
   · exact eventually_bot
   have hcast : Measurable (Int.cast : ℤ → ℝ) := .of_discrete
-  have hprob (i : ι) : IsProbabilityMeasure ((μ i).map (Int.cast : ℤ → ℝ)) :=
-    (Measure.isProbabilityMeasure_map_iff hcast.aemeasurable).2 inferInstance
   let μ' (i : ι) : ProbabilityMeasure ℤ := ⟨μ i, inferInstance⟩
   let ν' : ProbabilityMeasure ℤ := ⟨ν, inferInstance⟩
   have hweak : Tendsto μ' l (𝓝 ν') :=
@@ -170,7 +168,8 @@ theorem localLimit_lattice_triangularArray [l.IsCountablyGenerated]
     cexp (-(t * m i) * I)
   have hχ (i : ι) : Continuous (χ i) := by fun_prop
   have hnorm (i : ι) (t : ℝ) : ‖χ i t‖ = ‖charFun ((μ i).map (Int.cast : ℤ → ℝ)) t‖ := by
-    simp only [χ, charFun_mul_cexp_neg_mul_I, Measure.norm_charFun_map_add_const]
+    simp only [χ, Measure.charFun_mul_exp_neg_eq_charFun_map_add_const,
+      Measure.norm_charFun_map_add_const]
   have hφ (i : ι) (t : ℝ) : charFun ((μ i).map (Int.cast : ℤ → ℝ)) t =
       cexp (t * m i * I) * χ i t := by
     rw [mul_left_comm, ← Complex.exp_add, neg_mul, add_neg_cancel, Complex.exp_zero, mul_one]
@@ -199,17 +198,6 @@ theorem localLimit_lattice_triangularArray [l.IsCountablyGenerated]
 
 /-! ### Arbitrary span -/
 
-/-- On the real line, a measure on `c + dℤ` is the image under `x ↦ c + d x` of its image under
-`k ↦ (k - c) / d`. -/
-private theorem map_intCast_eq_map_affine {ρ : Measure ℤ} {c d : ℤ} (h : ∀ᵐ k ∂ρ, d ∣ k - c) :
-    ρ.map (Int.cast : ℤ → ℝ) =
-      ((ρ.map fun k ↦ (k - c) / d).map (Int.cast : ℤ → ℝ)).map fun x ↦ (c : ℝ) + d * x := by
-  rw [← congrArg (Measure.map Int.cast) (Measure.map_add_mul_map_sub_ediv h),
-    Measure.map_map (f := fun j ↦ c + d * j) .of_discrete .of_discrete,
-    Measure.map_map (g := fun x : ℝ ↦ c + d * x) (by fun_prop) .of_discrete]
-  congr 1 with j
-  simp
-
 /-- **The local limit theorem for triangular arrays, limit law of maximal span `d`.** Let `μ i` be
 laws on `ℤ` carried by `c + dℤ`, whose masses converge to those of a law `ν` of maximal span `d` on
 `c + dℤ`, with bounded third absolute moments, and let `N i → ∞`. Then, uniformly in the integer
@@ -231,13 +219,8 @@ theorem localLimit_lattice_triangularArray_of_hasMaximalSpan [l.IsCountablyGener
   have hd' : (0 : ℝ) < d := by exact_mod_cast hν.pos
   set f : ℤ → ℤ := fun k ↦ (k - c) / (d : ℤ)
   have hcast : Measurable (Int.cast : ℤ → ℝ) := .of_discrete
-  have hprob (ρ : Measure ℤ) [IsProbabilityMeasure ρ] : IsProbabilityMeasure (ρ.map f) :=
-    (Measure.isProbabilityMeasure_map_iff Measurable.of_discrete.aemeasurable).2 inferInstance
-  have hprob' (ρ : Measure ℤ) [IsProbabilityMeasure ρ] :
-      IsProbabilityMeasure (ρ.map (Int.cast : ℤ → ℝ)) :=
-    (Measure.isProbabilityMeasure_map_iff hcast.aemeasurable).2 inferInstance
   have hvar : Var[fun j : ℤ ↦ (j : ℝ); ν] = d ^ 2 * Var[fun j : ℤ ↦ (j : ℝ); ν.map f] := by
-    rw [← variance_id_map hcast.aemeasurable, map_intCast_eq_map_affine hν.ae_dvd_sub,
+    rw [← variance_id_map hcast.aemeasurable, Measure.map_intCast_eq_map_affine hν.ae_dvd_sub,
       variance_id_map_affine, variance_id_map hcast.aemeasurable, Int.cast_natCast]
   have hμ' (j : ℤ) : Tendsto (fun i ↦ (μ i).map f {j}) l (𝓝 (ν.map f {j})) := by
     rw [Measure.map_sub_ediv_singleton hd hν.ae_dvd_sub]
@@ -257,7 +240,7 @@ theorem localLimit_lattice_triangularArray_of_hasMaximalSpan [l.IsCountablyGener
   have hmean : ∫ j, (j : ℝ) ∂μ i = c + d * ∫ j, (j : ℝ) ∂(μ i).map f := by
     have hid (ρ : Measure ℤ) : ∫ j, (j : ℝ) ∂ρ = ∫ x, x ∂ρ.map (Int.cast : ℤ → ℝ) :=
       (integral_map (f := fun x : ℝ ↦ x) hcast.aemeasurable (by fun_prop)).symm
-    rw [hid, map_intCast_eq_map_affine hdi,
+    rw [hid, Measure.map_intCast_eq_map_affine hdi,
       integral_id_map_affine (hmem.1.integrable (by norm_num)), ← hid, Int.cast_natCast]
   rw [measureReal_def, ← Measure.convolutionPower_map_sub_ediv_singleton hd hdi, ← measureReal_def,
     hvar, hmean, abs_sqrt_div_mul_sub_gaussianPDFReal_eq hd', inv_mul_le_iff₀ hd']

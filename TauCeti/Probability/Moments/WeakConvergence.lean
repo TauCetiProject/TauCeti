@@ -8,7 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.Moments.Determinacy
 import Mathlib.MeasureTheory.Measure.Prokhorov
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Tight.Moment
@@ -96,12 +98,6 @@ private theorem lintegral_ofReal_pow_two_mul_le {ρ : Measure ℝ} {k : ℕ} {C 
   rw [← ofReal_integral_eq_lintegral_ofReal h (ae_of_all _ fun x ↦ (even_two_mul k).pow_nonneg x)]
   exact ENNReal.ofReal_le_ofReal hC
 
-/-- The power `2k` of the extended norm of a real number `x` is `x²ᵏ`. -/
-private theorem enorm_rpow_two_mul (x : ℝ) (k : ℕ) :
-    ‖x‖ₑ ^ ((2 * k : ℕ) : ℝ) = ENNReal.ofReal (x ^ (2 * k)) := by
-  rw [ENNReal.rpow_natCast, Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg x),
-    (even_two_mul k).pow_abs]
-
 /-- If `|p - f| ≤ δ` almost everywhere for a probability measure `μ`, then
 `|∫ p dμ - ∫ f dμ| ≤ δ`. -/
 theorem abs_integral_eval_sub_le {μ : Measure ℝ} [IsProbabilityMeasure μ]
@@ -133,10 +129,10 @@ theorem integrable_pow_two_mul_of_tendsto [l.NeBot] {μs : ι → FiniteMeasure 
     (hint : ∀ᶠ i in l, Integrable (fun x : ℝ ↦ x ^ (2 * k)) (μs i : Measure ℝ))
     (hC : ∀ᶠ i in l, ∫ x, x ^ (2 * k) ∂(μs i : Measure ℝ) ≤ C) :
     Integrable (fun x : ℝ ↦ x ^ (2 * k)) (μ : Measure ℝ) := by
-  have hmem := memLp_of_tendsto_of_rpow_bound continuous_id h (p := ((2 * k : ℕ) : ℝ))
+  have hmem := continuous_id.memLp_of_tendsto_of_rpow_bound h (p := ((2 * k : ℕ) : ℝ))
     (C := C.toNNReal) ((hint.and hC).mono fun i hi ↦ by
-      simpa only [id_eq, enorm_rpow_two_mul, ENNReal.ofNNReal_toNNReal] using
-        lintegral_ofReal_pow_two_mul_le hi.1 hi.2)
+      simpa only [id_eq, ENNReal.rpow_natCast, Real.eNorm_pow_of_even _ (even_two_mul k),
+        ENNReal.ofNNReal_toNNReal] using lintegral_ofReal_pow_two_mul_le hi.1 hi.2)
   rw [ENNReal.ofReal_natCast] at hmem
   simpa only [id_eq, Real.norm_eq_abs, (even_two_mul k).pow_abs] using hmem.integrable_norm_pow'
 
@@ -177,7 +173,7 @@ variable {ι : Type*} {l : Filter ι}
 
 section Variance
 
-variable {Ω : Type*} [PseudoMetricSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω]
+variable {Ω : Type*} [TopologicalSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω]
   {μs : ι → ProbabilityMeasure Ω} {μ : ProbabilityMeasure Ω} {f : Ω → ℝ} {p : ℝ} {C : ℝ≥0}
 
 /-- **Variances along weak convergence.** If probability measures `μᵢ → μ` weakly and
@@ -202,14 +198,13 @@ theorem tendsto_variance_of_tendsto_of_rpow_bound (h : Tendsto μs l (𝓝 μ)) 
       push_cast
       ring)
   have hμ : MemLp f (.ofReal p) (μ : Measure Ω) :=
-    memLp_of_tendsto_of_rpow_bound hf h' hC
+    hf.memLp_of_tendsto_of_rpow_bound h' hC
   rw [variance_eq_sub (hμ.mono_exponent hp2)]
   refine (hsq.sub (hmean.pow 2)).congr' ?_
   filter_upwards [hC] with i hi
-  have hmem : MemLp f (.ofReal p) (μs i : Measure Ω) := by
-    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 (by linarith)).ne'
-      ENNReal.ofReal_ne_top hf.aestronglyMeasurable, ENNReal.toReal_ofReal (by linarith)]
-    exact hi.trans_lt ENNReal.coe_lt_top
+  have hmem : MemLp f (.ofReal p) (μs i : Measure Ω) :=
+    hf.aestronglyMeasurable.memLp_ofReal_of_lintegral_rpow_eNorm_lt_top (by linarith)
+      (hi.trans_lt ENNReal.coe_lt_top)
   exact (variance_eq_sub (hmem.mono_exponent hp2)).symm
 
 end Variance
