@@ -72,27 +72,6 @@ open scoped NumberField.AdeleRing FiniteAdeleExtension
 
 namespace TauCeti.NumberField.IsCMField
 
-section Root
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {q : E[X]} [Fact (Irreducible q)]
-  [IsCMField (AdjoinRoot q)]
-
-/-- If `v` represents the conjugate of the root of `q` and `q` divides a power of
-`X * N'(v) - N`, where `N'` conjugates the coefficients of `N`, then at the root of `q` in the
-finite adeles of `E[X]/(q)` the value of `N` is the root times the conjugate of that value. -/
-theorem root_mul_star_aeval_eq_of_dvd_pow {v : E[X]}
-    (hv : AdjoinRoot.mk q v = star (AdjoinRoot.root q)) {N : 𝔸ᶠ[E][X]} {m : ℕ}
-    (h : q.map (algebraMap E 𝔸ᶠ[E]) ∣
-      (X * (N.map (starRingEnd 𝔸ᶠ[E])).comp (v.map (algebraMap E 𝔸ᶠ[E])) - N) ^ m) :
-    algebraMap (AdjoinRoot q) 𝔸ᶠ[AdjoinRoot q] (AdjoinRoot.root q) *
-        star (aeval (algebraMap (AdjoinRoot q) 𝔸ᶠ[AdjoinRoot q] (AdjoinRoot.root q)) N) =
-      aeval (algebraMap (AdjoinRoot q) 𝔸ᶠ[AdjoinRoot q] (AdjoinRoot.root q)) N := by
-  rw [← AdjoinRoot.aeval_finiteAdele_eq_zero_iff, map_pow] at h
-  have h0 := eq_zero_of_pow_eq_zero h
-  rwa [map_sub, map_mul, aeval_X, AdjoinRoot.aeval_finiteAdele_map_star_comp hv, sub_eq_zero] at h0
-
-end Root
-
 section Step
 
 variable {E E' : Type} [Field E] [NumberField E] [IsCMField E] [Field E'] [NumberField E']
@@ -243,32 +222,6 @@ theorem IsStep.exists_isSelfAdjoint_iterate [IsStep E E' μ] {σ : Gal(E'/E)} (h
     rw [hit, map_one, star_one, one_mul]
     exact hy
 
-omit [IsCMField E'] in
-open scoped Classical in
-/-- An element `σ` of the Galois group of a step that fixes `P` permutes the prime factors of `P`
-with minimal period `1`, at a factor fixed by `σ`, or the degree of the step. -/
-theorem IsStep.minimalPeriod_primeFactorsPermOfMapEq [IsStep E E' μ] {σ : Gal(E'/E)} {P : E'[X]}
-    (hP : P.map (σ.toRingEquiv : E' →+* E') = P) (q : UniqueFactorizationMonoid.primeFactors P) :
-    q.val.map (σ : E' →+* E') = q.val ∧
-        Function.minimalPeriod (primeFactorsPermOfMapEq σ.toRingEquiv hP) q = 1 ∨
-      Function.minimalPeriod (primeFactorsPermOfMapEq σ.toRingEquiv hP) q =
-        Module.finrank E E' := by
-  let τ := primeFactorsPermOfMapEq σ.toRingEquiv hP
-  have hσp : σ ^ Module.finrank E E' = 1 := by
-    rw [← IsGalois.card_aut_eq_finrank]
-    exact pow_card_eq_one'
-  have hper : Function.IsPeriodicPt τ (Module.finrank E E') q := by
-    unfold Function.IsPeriodicPt Function.IsFixedPt
-    rw [Equiv.Perm.iterate_eq_pow]
-    apply Subtype.ext
-    rw [coe_primeFactorsPermOfMapEq_pow, ← AlgEquiv.toRingEquiv_pow, hσp]
-    exact Polynomial.map_id
-  rcases (IsStep.prime_finrank E' μ).eq_one_or_self_of_dvd _ hper.minimalPeriod_dvd with h | h
-  · refine .inl ⟨?_, h⟩
-    have := congrArg Subtype.val (Function.minimalPeriod_eq_one_iff_isFixedPt.mp h)
-    simpa [τ] using this
-  · exact .inr h
-
 open UniqueFactorizationMonoid in
 open scoped Classical in
 /-- **Global norm roots.** Let `E'/E` be a step with character `μ`, `σ ≠ 1` in its Galois group,
@@ -323,7 +276,10 @@ theorem IsStep.exists_global_root [IsStep E E' μ] {n : Type*} [Fintype n] [Deci
   -- `σ` permutes the prime factors of `P`, with period `1` or the prime degree
   have hP' : P.map (σ.toRingEquiv : E' →+* E') = P := hP
   let τ := primeFactorsPermOfMapEq σ.toRingEquiv hP'
-  have hl := IsStep.minimalPeriod_primeFactorsPermOfMapEq (μ := μ) hP'
+  have hσp : σ.toRingEquiv ^ Module.finrank E E' = 1 := by
+    rw [← AlgEquiv.toRingEquiv_pow, ← IsGalois.card_aut_eq_finrank, pow_card_eq_one',
+      AlgEquiv.toRingEquiv_one, RingAut.one_eq_refl]
+  have hl := minimalPeriod_primeFactorsPermOfMapEq (IsStep.prime_finrank E' μ) hσp hP'
   -- `σ` carries `E'[X]/(q)` to `E'[X]/(τ q)`, and `T` to a twisted multiplication by `z`
   have hassoc (q : primeFactors P) : Associated (q.val.map (σ : E' →+* E')) (τ q).val :=
     .of_eq (coe_primeFactorsPermOfMapEq _ hP' q).symm

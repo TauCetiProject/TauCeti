@@ -160,7 +160,7 @@ theorem finiteAdeleNorm_aeval_finiteAdele (q : 𝔸ᶠ[E][X]) :
 /-- Let `σ` be an automorphism of `E` over `F` and `Q` associated to `σ(P)`. At the diagonal root
 of `Q`, the value of `σ(b)` is the transport of the value of `b` at the diagonal root of `P` along
 the isomorphism `E[X]/(P) ≃ E[X]/(Q)` induced by `σ`. -/
-theorem aeval_finiteAdele_map_finiteAdeleEquiv {F : Type*} [Field F] [Algebra F E]
+theorem aeval_finiteAdele_map_finiteAdeleEquiv {F : Type*} [CommRing F] [Algebra F E]
     {σ : E ≃ₐ[F] E} {Q : E[X]} [Fact (Irreducible Q)] (h : Associated (P.map (σ : E →+* E)) Q)
     (b : 𝔸ᶠ[E][X]) :
     aeval (algebraMap (AdjoinRoot Q) 𝔸ᶠ[AdjoinRoot Q] (root Q))
