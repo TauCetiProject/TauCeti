@@ -20,7 +20,7 @@ import TauCeti.RepresentationTheory.Cyclic.Norm
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
 import TauCeti.RepresentationTheory.Homological.Resolution
-import TauCeti.RepresentationTheory.Rep.Free
+import TauCeti.RepresentationTheory.OfMulAction
 import TauCeti.RingTheory.QuotSMulTop
 
 /-!

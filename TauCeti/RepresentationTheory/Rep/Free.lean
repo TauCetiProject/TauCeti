@@ -27,11 +27,9 @@ representations (`Rep.asModuleBasisOfIsoFree_repr_toModuleMonoidAlgebra_map`). T
 of free representations, such as the cellular chains of a regular cover, becomes a based complex
 over the group algebra.
 
-The free representation on every type is projective (`Rep.projective_free`). A morphism out of the
-left regular representation is determined by the image of `1`
-(`Rep.leftRegularHom_hom_single_one`, `Rep.leftRegularHomEquiv_leftRegularHom`), and
-`Rep.leftRegularHom_comp` computes a composite with it. The coordinates of such a morphism to a free
-representation are right multiplications (`Rep.leftRegularHom_free_hom_apply`).
+The free representation on every type is projective (`Rep.projective_free`). The coordinates of a
+morphism from the left regular representation to a free representation are right multiplications
+(`Rep.leftRegularHom_free_hom_apply`).
 -/
 
 public section
@@ -41,26 +39,6 @@ universe u v w
 namespace Rep
 
 open CategoryTheory
-
-section Ring
-
-variable {k : Type u} {G : Type v} [Ring k] [Monoid G]
-
-/-- The morphism `k[G] ⟶ A` with `1 ↦ x` sends the basis vector at `1` to `x`. -/
-theorem leftRegularHom_hom_single_one {A : Rep.{max u v} k G} (x : A) :
-    (leftRegularHom A x).hom (.single 1 1) = x := by
-  rw [leftRegularHom_hom_single, one_smul, map_one, one_apply_eq_self]
-
-/-- The composite of the morphism `k[G] ⟶ A` with `1 ↦ x` and a morphism `f : A ⟶ B` is the morphism
-with `1 ↦ f x`. This is not a simp lemma: `Rep.augmentation` unfolds to a `leftRegularHom`, so the
-rule would rewrite the left side of `Rep.augmentationι_comp_augmentation`. -/
-@[reassoc]
-theorem leftRegularHom_comp {A B : Rep.{max u v} k G} (x : A) (f : A ⟶ B) :
-    leftRegularHom A x ≫ f = leftRegularHom B (f.hom x) := by
-  ext g
-  simp [hom_comm_apply]
-
-end Ring
 
 variable {k : Type u} {G : Type v} [CommRing k] [Monoid G]
 
@@ -90,13 +68,6 @@ instance projective_free (α : Type w) : Projective (free k G α) where
     choose s hs using (epi_iff_surjective p).1 inferInstance
     exact ⟨freeLift k G _ fun i ↦ s (f.hom (.single i (.single 1 1))),
       free_ext k G _ _ _ fun i ↦ by simp [hs]⟩
-
-/-- `Rep.leftRegularHomEquiv` sends the morphism with `1 ↦ x` to `x`. -/
-theorem leftRegularHomEquiv_leftRegularHom {A : Rep.{max u v} k G} (x : A) :
-    leftRegularHomEquiv A (leftRegularHom A x) = x := by
-  have h : leftRegularHomEquiv A (leftRegularHom A x) = (leftRegularHom A x).hom (.single 1 1) := by
-    simp [homEquiv]
-  rw [h, leftRegularHom_hom_single_one]
 
 /-- The coordinates of a morphism from the left regular representation to a free representation are
 the right multiplications by the coordinates of the image of `1`. The universe of `k` contains that

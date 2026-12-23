@@ -15,6 +15,7 @@ import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 import TauCeti.Algebra.MonoidAlgebra.Eigenvector
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Augmentation
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
+import TauCeti.RepresentationTheory.OfMulAction
 import TauCeti.RepresentationTheory.Rep.Free
 
 /-!
