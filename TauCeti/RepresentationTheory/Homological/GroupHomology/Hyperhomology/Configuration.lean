@@ -186,7 +186,7 @@ and an injection `f : X → Y` equivariant along `φ`. -/
 @[reassoc]
 lemma groupHyperhomologyMap_comp_groupHyperhomologyAugmentation (f : X →ₑ[φ] Y)
     (hf : Function.Injective f) (n : ℕ) :
-    groupHyperhomologyMap φ (configurationComplex.map k f hf) n ≫
+    φ.groupHyperhomologyMap (configurationComplex.map k f hf) n ≫
         groupHyperhomologyAugmentation k H Y n =
       groupHyperhomologyAugmentation k G X n ≫
         groupHomology.map φ (𝟙 (Rep.trivial k G k)) n := by
@@ -204,8 +204,9 @@ lemma groupHyperhomologyMap_comp_groupHyperhomologyAugmentation (f : X →ₑ[φ
         -- The trivial representation of `G` is by definition the restriction of that of `H`.
         exact congrArg _ (Category.id_comp _).symm
   rw [groupHyperhomologyAugmentation_def, groupHyperhomologyAugmentation_def,
-    groupHyperhomologyMap_comp_groupHyperhomologyFunctor_map_assoc, h,
-    ← groupHyperhomologyFunctor_map_comp_groupHyperhomologyMap, Category.assoc, Category.assoc]
+    MonoidHom.groupHyperhomologyMap_comp_groupHyperhomologyFunctor_map_assoc, h,
+    ← MonoidHom.groupHyperhomologyFunctor_map_comp_groupHyperhomologyMap, Category.assoc,
+    Category.assoc]
   exact congrArg _ (Rep.groupHyperhomologySingleIso_hom_naturality (B := Rep.trivial k H k) φ
     (𝟙 (Rep.trivial k G k)) n)
 
@@ -216,12 +217,12 @@ lemma groupHomologyMap_comp_groupHomologyToCoinvariants [Infinite X] [Infinite Y
     (hf : Function.Injective f) (n : ℕ) :
     groupHomology.map φ (𝟙 (Rep.trivial k G k)) n ≫ groupHomologyToCoinvariants k H Y n =
       groupHomologyToCoinvariants k G X n ≫
-        homologyMap (coinvariantsMap φ (configurationComplex.map k f hf)) n := by
+        homologyMap (φ.coinvariantsMap (configurationComplex.map k f hf)) n := by
   rw [← cancel_epi (groupHyperhomologyAugmentation k G X n),
     ← groupHyperhomologyMap_comp_groupHyperhomologyAugmentation_assoc f hf,
     groupHyperhomologyAugmentation_comp_groupHomologyToCoinvariants,
     groupHyperhomologyAugmentation_comp_groupHomologyToCoinvariants_assoc,
-    groupHyperhomologyMap_comp_groupHyperhomologyToCoinvariants]
+    MonoidHom.groupHyperhomologyMap_comp_groupHyperhomologyToCoinvariants]
 
 end Naturality
 
