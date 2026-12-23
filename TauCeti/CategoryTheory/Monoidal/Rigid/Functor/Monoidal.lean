@@ -19,10 +19,6 @@ The comparison uses the existing `CategoryTheory.Functor.mapRightDualIso` and
 `CategoryTheory.Functor.mapDoubleRightDualNatIso`. No pivotal structure is assumed. In
 particular, transporting a pivotal structure along a monoidal equivalence can use this
 monoidal natural isomorphism directly.
-
-The image of the pairing of the unit with itself is computed in terms of the unit comparison of
-the functor in `CategoryTheory.Functor.mapExactPairing_unit_coevaluation` and
-`CategoryTheory.Functor.mapExactPairing_unit_evaluation`.
 -/
 
 public section
@@ -40,22 +36,6 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
 
 variable (F : C ⥤ D) [F.Monoidal]
-
-/-- The image of the unit pairing `(𝟙_ C, 𝟙_ C)` under `F` has as coevaluation the inverse right
-unitor followed by the tensor square of the unit comparison of `F`. -/
-theorem mapExactPairing_unit_coevaluation :
-    @ExactPairing.coevaluation D _ _ (F.obj (𝟙_ C)) (F.obj (𝟙_ C))
-        (F.mapExactPairing (𝟙_ C) (𝟙_ C)) = (ρ_ (𝟙_ D)).inv ≫ (ε F ⊗ₘ ε F) := by
-  rw [mapExactPairing_coevaluation, TauCeti.ExactPairing.unit_coevaluation, map_rightUnitor_inv]
-  simp [tensorHom_def]
-
-/-- The image of the unit pairing `(𝟙_ C, 𝟙_ C)` under `F` has as evaluation the tensor square of
-the inverse unit comparison of `F` followed by the right unitor. -/
-theorem mapExactPairing_unit_evaluation :
-    @ExactPairing.evaluation D _ _ (F.obj (𝟙_ C)) (F.obj (𝟙_ C))
-        (F.mapExactPairing (𝟙_ C) (𝟙_ C)) = (η F ⊗ₘ η F) ≫ (ρ_ (𝟙_ D)).hom := by
-  rw [mapExactPairing_evaluation, TauCeti.ExactPairing.unit_evaluation, map_rightUnitor]
-  simp [tensorHom_def']
 
 /-- The right-dual comparison at `X ⊗ Y`, followed by the mate of the tensor comparison and the
 tensor-dual isomorphism, equals the image tensor-dual isomorphism followed by the inverse tensor

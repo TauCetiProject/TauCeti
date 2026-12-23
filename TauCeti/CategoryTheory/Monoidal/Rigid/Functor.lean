@@ -73,6 +73,9 @@ equivalence.
   functor, with evaluation and coevaluation computed by
   `CategoryTheory.Functor.mapExactPairing_evaluation` and
   `CategoryTheory.Functor.mapExactPairing_coevaluation`;
+* `CategoryTheory.Functor.mapExactPairing_unit_coevaluation` and
+  `CategoryTheory.Functor.mapExactPairing_unit_evaluation`: the image of the pairing of the unit
+  with itself, in terms of the unit comparison of `F`;
 * `CategoryTheory.Functor.tensorHom_δ_comp_tensor_evaluation`: `F` carries the evaluation of a
   tensor product pairing to that of the image pairings;
 * `CategoryTheory.Functor.map_tensorLeftAdjunction_counit_app`: `F` carries the counit of the
@@ -177,6 +180,22 @@ theorem mapExactPairing_coevaluation (X Y : C) [ExactPairing X Y] :
     @ExactPairing.coevaluation D _ _ (F.obj X) (F.obj Y) (F.mapExactPairing X Y) =
       ε F ≫ F.map (η_ X Y) ≫ δ F X Y :=
   (rfl)
+
+/-- The image of the unit pairing `(𝟙_ C, 𝟙_ C)` under `F` has as coevaluation the inverse right
+unitor followed by the tensor square of the unit comparison of `F`. -/
+theorem mapExactPairing_unit_coevaluation :
+    @ExactPairing.coevaluation D _ _ (F.obj (𝟙_ C)) (F.obj (𝟙_ C))
+        (F.mapExactPairing (𝟙_ C) (𝟙_ C)) = (ρ_ (𝟙_ D)).inv ≫ (ε F ⊗ₘ ε F) := by
+  rw [mapExactPairing_coevaluation, TauCeti.ExactPairing.unit_coevaluation, map_rightUnitor_inv]
+  simp [tensorHom_def]
+
+/-- The image of the unit pairing `(𝟙_ C, 𝟙_ C)` under `F` has as evaluation the tensor square of
+the inverse unit comparison of `F` followed by the right unitor. -/
+theorem mapExactPairing_unit_evaluation :
+    @ExactPairing.evaluation D _ _ (F.obj (𝟙_ C)) (F.obj (𝟙_ C))
+        (F.mapExactPairing (𝟙_ C) (𝟙_ C)) = (η F ⊗ₘ η F) ≫ (ρ_ (𝟙_ D)).hom := by
+  rw [mapExactPairing_evaluation, TauCeti.ExactPairing.unit_evaluation, map_rightUnitor]
+  simp [tensorHom_def']
 
 /-- **A strong monoidal functor carries the evaluation of a tensor product pairing to that of the
 image pairings**: if exact pairings `q₁` of `(F.obj X₁, F.obj Y₁)` and `q₂` of

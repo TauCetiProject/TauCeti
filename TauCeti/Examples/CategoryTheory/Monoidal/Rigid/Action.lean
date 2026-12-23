@@ -7,16 +7,15 @@ module
 
 import TauCeti.Algebra.Category.FGModuleCat.Pivotal
 import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Action
-import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Monoidal
 
 /-!
 # Checks for exact pairings under monoidal functors
 
-The identity functor sends an exact pairing to itself. For vector spaces the coefficient of the
-coevaluation and the braided evaluation is the dimension, which is `2` for `ℚ²`. If `Γ` acts on `X`
-by a character `χ`, then the coefficient at `(γ₁, γ₂)` is `χ (γ₁ * γ₂⁻¹) • (a ≫ b)`, the value on
-the diagonal scaled by `χ (γ₁ * γ₂⁻¹)`. So in general it is not constant: it is invariant under the
-diagonal of `Γ × Γ` only.
+The identity functor sends an exact pairing to itself. For finite-dimensional vector spaces the
+coevaluation followed by the braided evaluation is the dimension, which is `2` for `ℚ²`. If `Γ` acts
+on `X` by a character `χ`, then the coefficient at `(γ₁, γ₂)` is `χ (γ₁ * γ₂⁻¹) • (a ≫ b)`, the
+value on the diagonal scaled by `χ (γ₁ * γ₂⁻¹)`. So in general it is not constant: it is invariant
+under the diagonal of `Γ × Γ` only.
 -/
 
 open CategoryTheory MonoidalCategory

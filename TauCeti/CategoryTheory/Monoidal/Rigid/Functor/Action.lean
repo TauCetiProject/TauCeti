@@ -20,9 +20,11 @@ functor from `C` to `V`. For morphisms `a : 𝟙 ⟶ X ⊗ Y` and `b : X ⊗ Y �
 The case of interest is an exact pairing `(X, Y)` in a braided category, with `a` the coevaluation
 and `b` the braiding followed by the evaluation. Their images are the coevaluation of the pairing
 `T.mapExactPairing X Y` and the evaluation of the image of the swapped pairing `(Y, X)`
-(`CategoryTheory.Functor.twoLegCoefficient_exactPairing`). The composite `a ≫ b` is the dimension
-of `X`, and its image is the value of `twoLegCoefficient` at `γ₁ = γ₂`
-(`CategoryTheory.Functor.twoLegCoefficient_self`).
+(`CategoryTheory.Functor.twoLegCoefficient_exactPairing`). The image of the composite `a ≫ b` is the
+value of `twoLegCoefficient` at `γ₁ = γ₂` (`CategoryTheory.Functor.twoLegCoefficient_self`). For
+`Y = Xᘁ` in a symmetric rigid category with its canonical pivotal structure, such as the category of
+finite-dimensional vector spaces, `a ≫ b` is the dimension of `X`, that is, the trace of `𝟙 X`
+(`TauCeti.trace_eq_braiding`).
 
 If `V` is the category of endofunctors of `D`, then the underlying functors of `T.obj X` and
 `T.obj Y` are adjoint, and the unit and the counit of the adjunction are equivariant

@@ -235,7 +235,9 @@ theorem twoLegCoefficient_tensorUnit (a : 𝟙_ C ⟶ 𝟙_ C ⊗ 𝟙_ C) (b : 
   simp only [h]
 
 /-- If `a ≫ b` is multiplication by a scalar `r` and `T` is linear, then `twoLegCoefficient` on the
-diagonal is multiplication by `r`. For an exact pairing, `r` is the dimension of `X`. -/
+diagonal is multiplication by `r`. For example, let `X` be a finite-dimensional vector space, `a`
+the coevaluation of `(X, Xᘁ)` and `b` the braiding followed by the evaluation. Then `r` is the
+dimension of `X`. -/
 theorem twoLegCoefficient_self_eq_smul {R : Type*} [Semiring R] [Preadditive C]
     [CategoryTheory.Linear R C] [Preadditive V] [CategoryTheory.Linear R V] [T.Linear R]
     {a : 𝟙_ C ⟶ X ⊗ Y} {b : X ⊗ Y ⟶ 𝟙_ C} {r : R} (h : a ≫ b = r • 𝟙 (𝟙_ C)) (γ : Γ) :

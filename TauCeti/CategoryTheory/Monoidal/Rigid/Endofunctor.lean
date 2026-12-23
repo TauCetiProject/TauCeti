@@ -47,8 +47,8 @@ functor to `D ⥤ D` is instead a right action.
 * `CategoryTheory.Functor.isRightAdjoint_obj_of_hasLeftDual` and
   `CategoryTheory.Functor.isLeftAdjoint_obj_of_hasLeftDual`: if `X` has a left dual, then
   `T.obj X` is a right adjoint, and for braided `C` also a left adjoint.
-* `CategoryTheory.Functor.isEquivalence_obj_of_exactPairing`: `T.obj X` is an equivalence if the
-  coevaluation and the evaluation are isomorphisms.
+* `CategoryTheory.Functor.isEquivalence_obj_of_isIso_coevaluation_of_isIso_evaluation`:
+  `T.obj X` is an equivalence if the coevaluation and the evaluation are isomorphisms.
 
 ## References
 
@@ -162,8 +162,8 @@ theorem exactPairingAdjunction_counit :
 
 /-- If the coevaluation and the evaluation of an exact pairing `(X, Y)` are isomorphisms, then
 `T.obj X` is an equivalence. -/
-theorem isEquivalence_obj_of_exactPairing [IsIso (η_ X Y)] [IsIso (ε_ X Y)] :
-    (T.obj X).IsEquivalence := by
+theorem isEquivalence_obj_of_isIso_coevaluation_of_isIso_evaluation [IsIso (η_ X Y)]
+    [IsIso (ε_ X Y)] : (T.obj X).IsEquivalence := by
   have : IsIso (T.exactPairingAdjunction X Y).unit := by
     rw [exactPairingAdjunction_unit]
     infer_instance

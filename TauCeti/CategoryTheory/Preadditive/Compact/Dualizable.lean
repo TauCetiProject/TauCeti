@@ -41,9 +41,9 @@ or a right dual.
 * `TauCeti.isCompactForCoproducts_unit_iff_forall_hasRightDual` and
   `TauCeti.isCompactForCoproducts_unit_iff_forall_hasLeftDual`: the hypothesis on the unit is
   necessary.
-* `TauCeti.IsCompactForCoproducts.obj_of_exactPairing`: for a strong monoidal functor
-  `T : C ⥤ (D ⥤ D)`, the functor `T.obj X` preserves compact objects if `(X, Y)` is an exact pairing
-  and `Y` has a right dual.
+* `TauCeti.IsCompactForCoproducts.obj_of_exactPairing_of_hasRightDual`: for a strong monoidal
+  functor `T : C ⥤ (D ⥤ D)`, the functor `T.obj X` preserves compact objects if `(X, Y)` is an exact
+  pairing and `Y` has a right dual.
 * `TauCeti.IsCompactForCoproducts.obj_of_hasRightDual` and
   `TauCeti.IsCompactForCoproducts.obj_of_hasLeftDual`: for braided `C`, the functor `T.obj X`
   preserves compact objects if `X` has a right or a left dual.
@@ -126,8 +126,9 @@ variable {D : Type u} [Category.{v} D] [Preadditive D] {C : Type*} [Category* C]
 /-- For a strong monoidal functor `T : C ⥤ (D ⥤ D)` and an exact pairing `(X, Y)` such that `Y` has
 a right dual, the functor `T.obj X` preserves compact objects: its right adjoint `T.obj Y` is also a
 left adjoint, so it preserves coproducts. -/
-theorem obj_of_exactPairing (hA : IsCompactForCoproducts A) (T : C ⥤ (D ⥤ D)) [T.Monoidal]
-    (X Y : C) [ExactPairing X Y] [HasRightDual Y] : IsCompactForCoproducts ((T.obj X).obj A) :=
+theorem obj_of_exactPairing_of_hasRightDual (hA : IsCompactForCoproducts A) (T : C ⥤ (D ⥤ D))
+    [T.Monoidal] (X Y : C) [ExactPairing X Y] [HasRightDual Y] :
+    IsCompactForCoproducts ((T.obj X).obj A) :=
   have := T.isLeftAdjoint_obj_of_hasRightDual Y
   hA.map_of_adjunction (T.exactPairingAdjunction X Y)
 
@@ -138,7 +139,7 @@ dual, the functor `T.obj X` preserves compact objects. -/
 theorem obj_of_hasLeftDual (hA : IsCompactForCoproducts A) (T : C ⥤ (D ⥤ D)) [T.Monoidal]
     (X : C) [HasLeftDual X] : IsCompactForCoproducts ((T.obj X).obj A) :=
   letI := BraidedCategory.exactPairing_swap (ᘁX) X
-  hA.obj_of_exactPairing T X (ᘁX)
+  hA.obj_of_exactPairing_of_hasRightDual T X (ᘁX)
 
 /-- For a strong monoidal functor `T : C ⥤ (D ⥤ D)` with `C` braided and an object `X` with a right
 dual, the functor `T.obj X` preserves compact objects. -/
