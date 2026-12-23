@@ -299,7 +299,7 @@ theorem blockSecondMoment_eq_zero_iff [IsProbabilityMeasure ρ]
   rw [blockSecondMoment, integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
     (memLp_finsetSum _ fun x _ ↦ h2 x).integrable_sq]
   simp only [Filter.EventuallyEq, Pi.zero_apply, sq_eq_zero_iff]
-  rw [ae_boxGibbs_iff hZ (measurableSet_eq_fun (by fun_prop) (by fun_prop))]
+  rw [ae_finiteVolumeGibbs_iff hZ (measurableSet_eq_fun (by fun_prop) (by fun_prop))]
   constructor
   · intro h
     -- An open half-line at `0` is `ρ`-null: otherwise all spins lie in it with positive

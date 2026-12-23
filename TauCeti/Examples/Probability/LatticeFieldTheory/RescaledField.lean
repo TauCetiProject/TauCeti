@@ -35,7 +35,7 @@ variable {d : ℕ}
 /-- Independent signs have second moments. -/
 theorem memLp_apply_boxGibbs_zero_rademacherMeasure (R : ℕ) (x : Fin d → ℤ) :
     MemLp (fun ω ↦ ω x) 2 (boxGibbs d 0 rademacherMeasure R) := by
-  refine memLp_apply_boxGibbs (fun x ↦ ?_) x
+  refine memLp_apply_finiteVolumeGibbs (fun x ↦ ?_) x
   rw [Pi.zero_comp, gibbsMeasure_zero_left]
   exact (measurePreserving_eval (fun _ ↦ rademacherMeasure) x).hasLaw.memLp_rademacherMeasure 2
 
@@ -43,7 +43,7 @@ theorem memLp_apply_boxGibbs_zero_rademacherMeasure (R : ℕ) (x : Fin d → ℤ
 theorem integral_mul_boxGibbs_zero_rademacherMeasure {R : ℕ} {x y : Fin d → ℤ}
     (hx : x ∈ Finset.Icc (-(R : Fin d → ℤ)) R) (hy : y ∈ Finset.Icc (-(R : Fin d → ℤ)) R) :
     ∫ ω, ω x * ω y ∂boxGibbs d 0 rademacherMeasure R = if x = y then 1 else 0 := by
-  rw [boxGibbs_zero_left, integral_map (by fun_prop) (by fun_prop)]
+  rw [boxGibbs, finiteVolumeGibbs_zero_left, integral_map (by fun_prop) (by fun_prop)]
   simp_rw [Function.extend_val_apply hx, Function.extend_val_apply hy]
   have hε : HasKWiseIndepSigns
       (Measure.pi fun _ : Finset.Icc (-(R : Fin d → ℤ)) R ↦ rademacherMeasure) (fun ω ↦ ω) 2 :=
