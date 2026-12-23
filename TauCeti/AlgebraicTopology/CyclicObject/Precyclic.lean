@@ -37,7 +37,8 @@ see `TauCeti.cyclicOperator`, `TauCeti.cyclicNorm` and `TauCeti.barCoboundary`.
 ## Main definitions
 
 * `TauCeti.PrecyclicObject`: precyclic objects, with their category structure.
-* `TauCeti.CyclicObject.toPrecyclic`: the precyclic object underlying a cyclic object.
+* `TauCeti.CyclicObject.toPrecyclic`, `TauCeti.CyclicObject.toPrecyclicFunctor`: the precyclic
+  object underlying a cyclic object, and the forgetful functor.
 * `TauCeti.PrecyclicObject.cyclicOperator`, `TauCeti.PrecyclicObject.cyclicNorm`: the signed
   operator `T` and the norm `N`.
 * `TauCeti.PrecyclicObject.hochschildComplex`, `TauCeti.PrecyclicObject.barComplex`: the chain
@@ -522,46 +523,36 @@ def toPrecyclic (X : CyclicObject C) : PrecyclicObject C where
   t_comp_δ_zero := X.t_comp_δ_zero
   t_comp_δ_succ := X.t_comp_δ_succ
 
-/-- A map of the simplicial objects underlying two cyclic objects which commutes with the cyclic
-operators induces a map of precyclic objects. -/
-def toPrecyclicMap {X Y : CyclicObject C} (f : X.toSimplicial ⟶ Y.toSimplicial)
-    (hf : ∀ n, (X.t n).asHom ≫ f.app (.op ⦋n⦌) = f.app (.op ⦋n⦌) ≫ (Y.t n).asHom) :
-    X.toPrecyclic ⟶ Y.toPrecyclic where
-  app n := f.app (.op ⦋n⦌)
-  comm_δ i := SimplicialObject.δ_naturality f i
-  comm_t := hf
+/-- The map of underlying precyclic objects induced by a morphism of cyclic objects. -/
+def toPrecyclicMap {X Y : CyclicObject C} (f : X ⟶ Y) : X.toPrecyclic ⟶ Y.toPrecyclic where
+  app n := f.toSimplicial.app (.op ⦋n⦌)
+  comm_δ i := SimplicialObject.δ_naturality f.toSimplicial i
+  comm_t := f.t_comp_app
 
 /-- The components of `toPrecyclicMap` are those of the map of simplicial objects. -/
 @[simp]
-lemma toPrecyclicMap_app {X Y : CyclicObject C} (f : X.toSimplicial ⟶ Y.toSimplicial)
-    (hf : ∀ n, (X.t n).asHom ≫ f.app (.op ⦋n⦌) = f.app (.op ⦋n⦌) ≫ (Y.t n).asHom) (n : ℕ) :
-    (toPrecyclicMap f hf).app n = f.app (.op ⦋n⦌) :=
+lemma toPrecyclicMap_app {X Y : CyclicObject C} (f : X ⟶ Y) (n : ℕ) :
+    (toPrecyclicMap f).app n = f.toSimplicial.app (.op ⦋n⦌) :=
   (rfl)
 
 @[simp]
-lemma toPrecyclicMap_id (X : CyclicObject C) :
-    toPrecyclicMap (𝟙 X.toSimplicial) (by simp) = 𝟙 X.toPrecyclic := by
+lemma toPrecyclicMap_id (X : CyclicObject C) : toPrecyclicMap (𝟙 X) = 𝟙 X.toPrecyclic := by
   ext n
   simp
 
 @[reassoc]
-lemma toPrecyclicMap_comp {X Y Z : CyclicObject C} (f : X.toSimplicial ⟶ Y.toSimplicial)
-    (hf : ∀ n, (X.t n).asHom ≫ f.app (.op ⦋n⦌) = f.app (.op ⦋n⦌) ≫ (Y.t n).asHom)
-    (g : Y.toSimplicial ⟶ Z.toSimplicial)
-    (hg : ∀ n, (Y.t n).asHom ≫ g.app (.op ⦋n⦌) = g.app (.op ⦋n⦌) ≫ (Z.t n).asHom) :
-    toPrecyclicMap (f ≫ g) (fun n ↦ by simp [reassoc_of% hf n, hg n]) =
-      toPrecyclicMap f hf ≫ toPrecyclicMap g hg := by
+lemma toPrecyclicMap_comp {X Y Z : CyclicObject C} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    toPrecyclicMap (f ≫ g) = toPrecyclicMap f ≫ toPrecyclicMap g := by
   ext n
   simp
 
-/-- The faces of the constant cyclic object are the identity. -/
-lemma const_toPrecyclic_δ (A : C) {n : ℕ} (i : Fin (n + 2)) :
-    (const A).toPrecyclic.δ i = 𝟙 A := by
-  simp [SimplicialObject.δ]
-
-/-- The cyclic operators of the constant cyclic object are the identity. -/
-lemma const_toPrecyclic_t (A : C) (n : ℕ) : ((const A).toPrecyclic.t n).asHom = 𝟙 A :=
-  (rfl)
+variable (C) in
+/-- The functor from cyclic objects to precyclic objects which forgets the degeneracies. -/
+@[expose, simps]
+def toPrecyclicFunctor : CyclicObject C ⥤ PrecyclicObject C where
+  obj X := X.toPrecyclic
+  map f := toPrecyclicMap f
+  map_comp := toPrecyclicMap_comp
 
 /-! ### The extra degeneracy -/
 
@@ -599,12 +590,12 @@ lemma extraDegeneracy_comp_δ_last :
   rw [extraDegeneracy, Category.assoc, ← Fin.succ_last, t_comp_δ_succ,
     SimplicialObject.δ_comp_σ_self_assoc]
 
-/-- A map of cyclic objects commutes with the extra degeneracies. -/
+/-- A morphism of cyclic objects commutes with the extra degeneracies. -/
 @[reassoc]
-lemma extraDegeneracy_naturality {X Y : CyclicObject C} (f : X.toSimplicial ⟶ Y.toSimplicial)
-    (hf : ∀ n, (X.t n).asHom ≫ f.app (.op ⦋n⦌) = f.app (.op ⦋n⦌) ≫ (Y.t n).asHom) :
-    X.extraDegeneracy n ≫ f.app (.op ⦋n + 1⦌) = f.app (.op ⦋n⦌) ≫ Y.extraDegeneracy n := by
-  rw [extraDegeneracy, extraDegeneracy, Category.assoc, hf,
+lemma extraDegeneracy_naturality {X Y : CyclicObject C} (f : X ⟶ Y) :
+    X.extraDegeneracy n ≫ f.toSimplicial.app (.op ⦋n + 1⦌) =
+      f.toSimplicial.app (.op ⦋n⦌) ≫ Y.extraDegeneracy n := by
+  rw [extraDegeneracy, extraDegeneracy, Category.assoc, f.t_comp_app,
     SimplicialObject.σ_naturality_assoc]
 
 end ToPrecyclic

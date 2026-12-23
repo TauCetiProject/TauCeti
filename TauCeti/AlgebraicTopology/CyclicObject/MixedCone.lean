@@ -40,7 +40,8 @@ Everything is graded by `ℤ`, with zero terms in negative degrees.
 * `TauCeti.PrecyclicObject.inHochschild`, `TauCeti.PrecyclicObject.inBar`: the inclusions of `Xₙ`
   in the terms of degrees `n` and `n + 1`.
 * `TauCeti.PrecyclicObject.mixedConeXSuccIso`: the term of degree `n + 1` is `Xₙ₊₁ ⊞ Xₙ`.
-* `TauCeti.CyclicObject.mixedComplex`: the mixed complex `(X, b, B)` of a cyclic object.
+* `TauCeti.CyclicObject.mixedComplex`, `TauCeti.CyclicObject.mixedComplexFunctor`: the mixed
+  complex `(X, b, B)` of a cyclic object, as an object and as a functor.
 * `TauCeti.CyclicObject.mixedConeComparison`: the comparison between the two.
 * `TauCeti.CyclicObject.mixedConeHomologyIso`: the homology of the mixed cone of a cyclic object is
   that of its Hochschild complex.
@@ -361,14 +362,13 @@ lemma mixedComplex_B :
   simp [-Nat.cast_add]
 
 variable {X} in
-/-- A map of cyclic objects commutes with the contractions of their extended bar complexes. -/
+/-- A morphism of cyclic objects commutes with the contractions of their extended bar complexes. -/
 lemma extendMap_barComplexMap_comp_extendBarContraction {Y : CyclicObject C}
-    (f : X.toSimplicial ⟶ Y.toSimplicial)
-    (hf : ∀ n, (X.t n).asHom ≫ f.app (.op ⦋n⦌) = f.app (.op ⦋n⦌) ≫ (Y.t n).asHom) (i j : ℤ) :
-    (extendMap (PrecyclicObject.barComplexMap (toPrecyclicMap f hf)) e).f i ≫
+    (f : X ⟶ Y) (i j : ℤ) :
+    (extendMap (PrecyclicObject.barComplexMap (toPrecyclicMap f)) e).f i ≫
         Y.extendBarContraction.hom i j =
       X.extendBarContraction.hom i j ≫
-        (extendMap (PrecyclicObject.barComplexMap (toPrecyclicMap f hf)) e).f j := by
+        (extendMap (PrecyclicObject.barComplexMap (toPrecyclicMap f)) e).f j := by
   by_cases hij : (ComplexShape.down ℤ).Rel j i
   · obtain ⟨n, rfl⟩ | hi := (le_or_gt 0 i).imp_left Int.eq_ofNat_of_zero_le
     · obtain rfl : j = (n + 1 : ℕ) := hij.symm
@@ -377,49 +377,49 @@ lemma extendMap_barComplexMap_comp_extendBarContraction {Y : CyclicObject C}
         extendMap_f _ e (embeddingDownNatDownInt_f (n + 1)), PrecyclicObject.barComplexMap_f,
         PrecyclicObject.barComplexMap_f, toPrecyclicMap_app, toPrecyclicMap_app]
       simp only [Category.assoc, Iso.inv_hom_id_assoc]
-      rw [extraDegeneracy_naturality_assoc n f hf]
+      rw [extraDegeneracy_naturality_assoc]
     · exact (isZero_extend_embeddingDownNatDownInt_X _ hi).eq_of_src _ _
   · rw [Homotopy.zero _ _ _ hij, Homotopy.zero _ _ _ hij, zero_comp, comp_zero]
 
 variable {X} in
-/-- A map of the simplicial objects underlying two cyclic objects which commutes with the cyclic
-operators induces a map of mixed complexes. -/
-noncomputable def mixedComplexMap {Y : CyclicObject C} (f : X.toSimplicial ⟶ Y.toSimplicial)
-    (hf : ∀ n, (X.t n).asHom ≫ f.app (.op ⦋n⦌) = f.app (.op ⦋n⦌) ≫ (Y.t n).asHom) :
+/-- The map of mixed complexes induced by a morphism of cyclic objects. -/
+noncomputable def mixedComplexMap {Y : CyclicObject C} (f : X ⟶ Y) :
     X.mixedComplex ⟶ Y.mixedComplex :=
   MixedComplex.ofContractionMap _ _ _ _ _ _ _
-    (extendMap (PrecyclicObject.barComplexMap (toPrecyclicMap f hf)) e)
-    (extendMap (PrecyclicObject.hochschildComplexMap (toPrecyclicMap f hf)) e)
+    (extendMap (PrecyclicObject.barComplexMap (toPrecyclicMap f)) e)
+    (extendMap (PrecyclicObject.hochschildComplexMap (toPrecyclicMap f)) e)
     (by rw [← extendMap_comp, ← extendMap_comp,
       PrecyclicObject.barComplexMap_comp_oneSubCyclicOperatorHom])
     (by rw [← extendMap_comp, ← extendMap_comp,
       PrecyclicObject.hochschildComplexMap_comp_cyclicNormHom])
-    (extendMap_barComplexMap_comp_extendBarContraction f hf)
+    (extendMap_barComplexMap_comp_extendBarContraction f)
 
 /-- The chain map underlying `mixedComplexMap` is the extension by zero of the induced map of
 Hochschild complexes. -/
 @[simp]
-lemma mixedComplexMap_hom {X Y : CyclicObject C} (f : X.toSimplicial ⟶ Y.toSimplicial)
-    (hf : ∀ n, (X.t n).asHom ≫ f.app (.op ⦋n⦌) = f.app (.op ⦋n⦌) ≫ (Y.t n).asHom) :
-    (mixedComplexMap f hf).hom =
-      extendMap (PrecyclicObject.hochschildComplexMap (toPrecyclicMap f hf)) e :=
+lemma mixedComplexMap_hom {X Y : CyclicObject C} (f : X ⟶ Y) :
+    (mixedComplexMap f).hom =
+      extendMap (PrecyclicObject.hochschildComplexMap (toPrecyclicMap f)) e :=
   MixedComplex.ofContractionMap_hom ..
 
 @[simp]
-lemma mixedComplexMap_id :
-    mixedComplexMap (𝟙 X.toSimplicial) (by simp) = 𝟙 X.mixedComplex :=
+lemma mixedComplexMap_id : mixedComplexMap (𝟙 X) = 𝟙 X.mixedComplex :=
   MixedComplex.hom_ext (by simp [mixedComplex])
 
 @[reassoc]
-lemma mixedComplexMap_comp {X Y Z : CyclicObject C} (f : X.toSimplicial ⟶ Y.toSimplicial)
-    (hf : ∀ n, (X.t n).asHom ≫ f.app (.op ⦋n⦌) = f.app (.op ⦋n⦌) ≫ (Y.t n).asHom)
-    (g : Y.toSimplicial ⟶ Z.toSimplicial)
-    (hg : ∀ n, (Y.t n).asHom ≫ g.app (.op ⦋n⦌) = g.app (.op ⦋n⦌) ≫ (Z.t n).asHom) :
-    mixedComplexMap (f ≫ g) (fun n ↦ by simp [reassoc_of% hf n, hg n]) =
-      mixedComplexMap f hf ≫ mixedComplexMap g hg :=
+lemma mixedComplexMap_comp {X Y Z : CyclicObject C} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    mixedComplexMap (f ≫ g) = mixedComplexMap f ≫ mixedComplexMap g :=
   MixedComplex.hom_ext (by
-    simp only [mixedComplexMap_hom, MixedComplex.comp_hom, toPrecyclicMap_comp f hf g hg,
+    simp only [mixedComplexMap_hom, MixedComplex.comp_hom, toPrecyclicMap_comp,
       PrecyclicObject.hochschildComplexMap_comp, extendMap_comp])
+
+variable (C) in
+/-- The mixed complex `(X, b, B)` as a functor from cyclic objects to mixed complexes. -/
+@[expose, simps]
+noncomputable def mixedComplexFunctor : CyclicObject C ⥤ MixedComplex C where
+  obj X := X.mixedComplex
+  map f := mixedComplexMap f
+  map_comp := mixedComplexMap_comp
 
 variable [HasBinaryBiproducts C]
 
@@ -476,13 +476,12 @@ lemma mixedConeHomologyIso_hom [CategoryWithHomology C] :
   (rfl)
 
 variable {X} in
-/-- The comparison from the mixed cone to the mixed complex is natural for maps of cyclic
+/-- The comparison from the mixed cone to the mixed complex is natural for morphisms of cyclic
 objects. -/
 @[reassoc]
-lemma mixedConeComparison_naturality {Y : CyclicObject C} (f : X.toSimplicial ⟶ Y.toSimplicial)
-    (hf : ∀ n, (X.t n).asHom ≫ f.app (.op ⦋n⦌) = f.app (.op ⦋n⦌) ≫ (Y.t n).asHom) :
-    PrecyclicObject.mixedConeMap (toPrecyclicMap f hf) ≫ Y.mixedConeComparison =
-      X.mixedConeComparison ≫ mixedComplexMap f hf :=
+lemma mixedConeComparison_naturality {Y : CyclicObject C} (f : X ⟶ Y) :
+    PrecyclicObject.mixedConeMap (toPrecyclicMap f) ≫ Y.mixedConeComparison =
+      X.mixedConeComparison ≫ mixedComplexMap f :=
   MixedComplex.cofiberMap_comp_cofiberToOfContraction ..
 
 end CyclicObject

@@ -31,8 +31,10 @@ equivalences between full submodules to linear equivalences of their ambient mod
 that surjective linear maps preserve full lattices over fraction fields, as do finite
 products and translation by a group acting linearly over both scalar rings. Injective linear
 maps pull back full lattices over localizations of Noetherian commutative rings. Over a ring
-inside a field, the span of a vector spanning the ambient space is a full lattice. Scalar
-extension of a free full lattice recovers its ambient module. Over a discrete valuation ring
+inside a field, the span of a vector spanning the ambient space is a full lattice. The image of a
+finite module in a localization at `S` is a full lattice over any localization of the scalars at
+`S`, with no field or domain hypothesis. Scalar extension of a free full lattice recovers its
+ambient module. Over a discrete valuation ring
 with maximal ideal `𝔪`, the maximal ideal and every nonzero scalar of the fraction field
 translate submodules as powers of a uniformizer do, so no homothety moves a submodule between
 `𝔪 N` and `N` to another
@@ -109,6 +111,8 @@ of `L`.
   extension of an equivalence `N ≃ M` and `r ∈ R`.
 * `Submodule.rationalizationEquiv`: the canonical equivalence from the scalar extension
   of a free full lattice submodule to its ambient module.
+* `IsLocalizedModule.isFullLattice_range`: the image of a finite module in a localization at `S`
+  is a full lattice over the localization of the scalars at `S`.
 * `Submodule.IsLattice.exists_ne_zero_smul_mem`: some nonzero multiple of every ambient vector
   lies in a submodule spanning the ambient space over the fraction field, such as a full lattice.
 * `Submodule.exists_ne_zero_smul_mem_baseChange`: the same holds for every element of a scalar
@@ -1044,6 +1048,28 @@ end Stabilizer
 
 end Submodule
 
+namespace IsLocalizedModule
+
+variable {R : Type u} {K : Type v} {M : Type w} {V : Type*} [CommRing R] (S : Submonoid R)
+  [CommRing K] [Algebra R K] [IsLocalization S K] [AddCommMonoid M] [Module R M]
+  [Module.Finite R M] [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
+
+/-- **The image of a finite module is a full lattice in its localization.** For a localization
+`f : M → V` at `S` of a finite `R`-module, with `V` a module over a localization `K` of `R` at
+`S`, the image of `f` is a full `R`-lattice in `V`: it is finitely generated, spans `V` over `K`,
+and `R`-linear independence in `V` implies `K`-linear independence. -/
+theorem isFullLattice_range (f : M →ₗ[R] V) [IsLocalizedModule S f] :
+    (LinearMap.range f).IsFullLattice K where
+  fg := by
+    rw [LinearMap.range_eq_map]
+    exact Module.Finite.fg_top.map f
+  linearIndepOn _ _ h := h.localization K S
+  span_eq_top := by
+    rw [LinearMap.coe_range, ← Set.image_univ]
+    exact span_eq_top_of_isLocalizedModule K S f Submodule.span_univ
+
+end IsLocalizedModule
+
 namespace TensorProduct
 
 variable {R : Type u} {K : Type v} {M : Type w}
@@ -1054,18 +1080,8 @@ variable [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
 
 /-- The unit pure tensors form a full lattice in the scalar extension of a finite module. -/
 instance isFullLattice_range_mk_one [AddCommMonoid M] [Module R M] [Module.Finite R M] :
-    (LinearMap.range (TensorProduct.mk R K M 1)).IsFullLattice K where
-  __ := Submodule.IsLattice.of_fg K (by
-    rw [LinearMap.range_eq_map]
-    exact Module.Finite.fg_top.map _)
-  span_eq_top := by
-    rw [eq_top_iff]
-    rintro x -
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => exact add_mem hx hy
-    | tmul k m =>
-      rw [tmul_eq_smul_one_tmul]
-      exact Submodule.smul_mem _ k (Submodule.subset_span ⟨m, rfl⟩)
+    (LinearMap.range (TensorProduct.mk R K M 1)).IsFullLattice K :=
+  IsLocalizedModule.isFullLattice_range (nonZeroDivisors R) _
 
 end CommRing
 

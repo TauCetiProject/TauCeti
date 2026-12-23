@@ -52,13 +52,13 @@ noncomputable def precyclicBarSelfIso :
     (fun n ↦ (constantBaseRingEquiv (Fin (n + 1)) R).toLinearEquiv.toModuleIso)
     (fun n i ↦ precyclicBar.hom_ext fun a ↦ by
       rw [ModuleCat.hom_comp, LinearMap.comp_apply, precyclicBar.δ_tprod,
-        CyclicObject.const_toPrecyclic_δ]
+        show (CyclicObject.const (ModuleCat.of R R)).toPrecyclic.δ i = 𝟙 _ by simp]
       refine (toModuleIso_constantBaseRingEquiv_hom_tprod R n _).trans ?_
       rw [prod_hochschildFace]
       exact (toModuleIso_constantBaseRingEquiv_hom_tprod R (n + 1) a).symm)
     (fun n ↦ precyclicBar.hom_ext fun a ↦ by
       rw [ModuleCat.hom_comp, LinearMap.comp_apply, precyclicBar.t_tprod,
-        CyclicObject.const_toPrecyclic_t]
+        CyclicObject.toPrecyclic_t, CyclicObject.const_t, End.one_asHom]
       refine (toModuleIso_constantBaseRingEquiv_hom_tprod R n _).trans ?_
       refine (Equiv.prod_comp (finRotate (n + 1)).symm a).trans ?_
       exact (toModuleIso_constantBaseRingEquiv_hom_tprod R n a).symm)
