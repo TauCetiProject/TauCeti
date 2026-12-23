@@ -18,7 +18,8 @@ indices, the polynomial identities behind the arithmetic of quantum integers:
 * the addition formula `S_{m+n} = Sₘ Sₙ - S_{m-1} S_{n-1}`, which is
   `[m + n + 1] = [m + 1] [n + 1] - [m] [n]`;
 * the product with the rescaled Chebyshev polynomial of the first kind,
-  `Cₘ Sₙ = S_{n+m} + S_{n-m}`, the analogue of Mathlib's `Polynomial.Chebyshev.C_mul_C`;
+  `Cₘ Sₙ = S_{n+m} + S_{n-m}`, the analogue of Mathlib's `Polynomial.Chebyshev.C_mul_C`, which for
+  `n = 0` writes `Cₘ = Sₘ - S_{m-2}` in terms of the second kind;
 * the multiplication formula `S_{mn-1} = S_{m-1} · (S_{n-1} ∘ Cₘ)`, which is
   `[mn]_u = [m]_u [n]_{uᵐ}`, since `Cₘ(u + u⁻¹) = uᵐ + u⁻ᵐ`;
 * hence the divisibility `S_{m-1} ∣ S_{n-1}` whenever `m ∣ n`, that is `[m] ∣ [n]`.
@@ -30,6 +31,7 @@ integers at an arbitrary loop parameter `δ = u + u⁻¹`.
 
 * `Polynomial.Chebyshev.S_add`: `S_{m+n} = Sₘ Sₙ - S_{m-1} S_{n-1}`.
 * `Polynomial.Chebyshev.C_mul_S`: `Cₘ Sₙ = S_{n+m} + S_{n-m}`.
+* `Polynomial.Chebyshev.C_eq_S_sub_S`: `Cₙ = Sₙ - S_{n-2}`.
 * `Polynomial.Chebyshev.S_mul_sub_one`: `S_{mn-1} = S_{m-1} · (S_{n-1} ∘ Cₘ)`.
 * `Polynomial.Chebyshev.S_sub_one_dvd_S_sub_one`: `m ∣ n → S_{m-1} ∣ S_{n-1}`.
 
@@ -81,6 +83,12 @@ theorem C_mul_S (m n : ℤ) : C R m * S R n = S R (n + m) + S R (n - m) := by
     have h₂ := S_add_two R (n - m - 1)
     have h₃ := S_sub_two R (n + m + 1)
     linear_combination (norm := ring_nf) S R n * h₁ - h₂ - h₃ + (X : R[X]) * ih1 - ih2
+
+/-- `Cₙ = Sₙ - Sₙ₋₂`: the rescaled Chebyshev polynomials of the first kind are differences of those
+of the second kind. -/
+theorem C_eq_S_sub_S (n : ℤ) : C R n = S R n - S R (n - 2) := by
+  have h := C_mul_S R n 0
+  rwa [S_zero, mul_one, zero_add, zero_sub, S_neg, ← sub_eq_add_neg] at h
 
 /-- **Multiplication formula** for the rescaled Chebyshev polynomials of the second kind:
 `S_{mn-1} = S_{m-1} · (S_{n-1} ∘ Cₘ)`. In quantum-integer form, since

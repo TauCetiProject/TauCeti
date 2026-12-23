@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.CoordTensor.MatrixMultiplication
+public import TauCeti.LinearAlgebra.CoordTensor.MatMulExponent
+import Mathlib.Data.Nat.Choose.Bounds
+import TauCeti.Analysis.SpecificLimits.NatPowLe
 
 /-!
-# Bini's theorem: the finite rank estimate and the approximation of `⟨2, 2, 3⟩`
+# Bini's theorem and the bound `ω ≤ 3 log₁₂ 10` of Bini, Capovani, Lotti and Romani
 
 Over any commutative semiring, a degree-`h` approximation with `r` terms for multiplying an
 `a × b` matrix by a `b × c` matrix bounds the tensor rank of square multiplication of side
@@ -16,8 +18,8 @@ Over any commutative semiring, a degree-`h` approximation with `r` terms for mul
 
 Combining the three cyclic rotations by Kronecker products gives a square approximation
 of degree `3 * h` with `r ^ 3` terms. Taking powers before interpolation keeps the extra
-factor quadratic in `s` for fixed positive `h` and equal to one for `h = 0`. Over a field,
-this estimate bounds the cost of square products in the proof of Bini's exponent bound.
+factor quadratic in `s` for fixed positive `h` and equal to one for `h = 0`. This estimate
+bounds the cost of square products in the proof of Bini's theorem below.
 
 The approximation to which Bini, Capovani, Lotti and Romani apply it multiplies a `2 × 2`
 matrix `(aᵢⱼ)` by a `2 × 3` matrix `(bⱼₖ)`. Five products, with linear polynomials in `X` as
@@ -25,7 +27,15 @@ coefficients, approximate three of the four entries of a `2 × 2` matrix product
 in `X`. Two copies of them, one on the rows `0, 1` and columns `0, 1` and one on the rows
 `1, 0` and columns `2, 1`, cover the six entries of the product. Over every commutative ring
 this gives an approximate decomposition of `⟨2, 2, 3⟩` of degree one with ten terms, so its
-border rank is at most `10`. Bini's theorem turns this bound into `12 ^ (ω / 3) ≤ 10`.
+border rank is at most `10`.
+
+Bini's theorem says that border rank bounds the exponent `ω` of matrix multiplication: over a
+nontrivial commutative semiring, `(a * b * c) ^ (ω / 3)` is at most the border rank `r` of
+`⟨a, b, c⟩`. Combined with the lower bound `N ^ ω ≤ R(⟨N, N, N⟩)` on the tensor rank, the finite
+estimate gives `(a * b * c) ^ (ω * s) ≤ (3 * h * s + 2).choose 2 * r ^ (3 * s)` for every `s`,
+and the binomial coefficient, polynomial in `s`, disappears on taking `3 * s`-th roots as `s`
+grows. With the ten terms for `⟨2, 2, 3⟩` this gives `12 ^ (ω / 3) ≤ 10`, that is,
+`ω ≤ 3 log₁₂ 10 < 2.78`.
 
 ## Main results
 
@@ -37,6 +47,12 @@ border rank is at most `10`. Bini's theorem turns this bound into `12 ^ (ω / 3)
   ring, `⟨2, 2, 3⟩` has an approximate decomposition of degree one with ten terms.
 * `TauCeti.CoordTensor.borderRank_mmRect_two_two_three_le`: over every commutative ring, the
   border rank of `⟨2, 2, 3⟩` is at most `10`.
+* `TauCeti.CoordTensor.rpow_matMulExponent_div_three_le_borderRank_mmRect`: **Bini's theorem**,
+  over every nontrivial commutative semiring `(a * b * c) ^ (ω / 3)` is at most the border rank
+  of `⟨a, b, c⟩`.
+* `TauCeti.CoordTensor.twelve_rpow_matMulExponent_div_three_le_ten`,
+  `TauCeti.CoordTensor.matMulExponent_le_three_mul_logb_twelve_ten`: over every commutative
+  ring, `12 ^ (ω / 3) ≤ 10`, that is, `ω ≤ 3 log₁₂ 10`.
 
 ## References
 
@@ -188,5 +204,59 @@ tensor `⟨2, 2, 3⟩` of multiplying a `2 × 2` by a `2 × 3` matrix is at most
 theorem borderRank_mmRect_two_two_three_le (F : Type*) [CommRing F] :
     (mmRect F 2 2 3).borderRank ≤ 10 :=
   (hasBorderDecomposition_mmRect_two_two_three F).borderRank_le
+
+/-! ### Bini's theorem -/
+
+open Filter
+
+/-- **Bini's theorem.** Over a nontrivial commutative semiring, `(a * b * c) ^ (ω / 3)` is at most
+the border rank of `⟨a, b, c⟩`, where `ω` is the exponent of matrix multiplication. -/
+theorem rpow_matMulExponent_div_three_le_borderRank_mmRect (F : Type*) [CommSemiring F]
+    [Nontrivial F] (a b c : ℕ) :
+    ((a * b * c : ℕ) : ℝ) ^ (matMulExponent F / 3) ≤ (mmRect F a b c).borderRank := by
+  obtain ⟨h, ht⟩ := borderRank_le_iff.1 (le_refl (mmRect F a b c).borderRank)
+  set r := (mmRect F a b c).borderRank
+  set N := a * b * c
+  -- For `s ≥ 1`, `(N ^ ω) ^ s ≤ R(⟨N ^ s, N ^ s, N ^ s⟩) ≤ (3 * h + 2) ^ 2 * s ^ 2 * (r ^ 3) ^ s`.
+  have hcube : (N : ℝ) ^ matMulExponent F ≤ (r : ℝ) ^ 3 := by
+    refine Real.le_of_eventually_pow_le_mul_pow_mul_pow (C := ((3 * h + 2) ^ 2 : ℕ)) (k := 2)
+      (by positivity) ?_
+    filter_upwards [eventually_ge_atTop 1] with s hs
+    have hchoose : (3 * h * s + 2).choose 2 ≤ (3 * h + 2) ^ 2 * s ^ 2 := by
+      refine (Nat.choose_le_pow _ 2).trans ?_
+      rw [← mul_pow]
+      gcongr
+      nlinarith
+    have hR : (mmTensor F (N ^ s)).tensorRank ≤ (3 * h + 2) ^ 2 * s ^ 2 * (r ^ 3) ^ s := by
+      rw [mmTensor_eq_mmRect, ← pow_mul]
+      exact (ht.tensorRank_mmRect_pow_le s).trans (Nat.mul_le_mul_right _ hchoose)
+    calc ((N : ℝ) ^ matMulExponent F) ^ s = ((N ^ s : ℕ) : ℝ) ^ matMulExponent F := by
+          rw [Nat.cast_pow, Real.rpow_pow_comm (Nat.cast_nonneg N)]
+      _ ≤ (mmTensor F (N ^ s)).tensorRank := rpow_matMulExponent_le_tensorRank_mmTensor F _
+      _ ≤ _ := by exact_mod_cast hR
+  -- Take cube roots.
+  refine le_of_pow_le_pow_left₀ three_ne_zero (Nat.cast_nonneg r) ?_
+  rwa [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg N), Nat.cast_ofNat,
+    div_mul_cancel₀ _ three_ne_zero]
+
+/-- **Bini, Capovani, Lotti and Romani.** Over a commutative ring, `12 ^ (ω / 3) ≤ 10`, where `ω`
+is the exponent of matrix multiplication. -/
+theorem twelve_rpow_matMulExponent_div_three_le_ten (F : Type*) [CommRing F] :
+    (12 : ℝ) ^ (matMulExponent F / 3) ≤ 10 := by
+  rcases subsingleton_or_nontrivial F with hF | hF
+  · -- Over a trivial ring `ω = 0`.
+    rw [matMulExponent_of_subsingleton]
+    norm_num
+  · have h := rpow_matMulExponent_div_three_le_borderRank_mmRect F 2 2 3
+    rw [show ((2 * 2 * 3 : ℕ) : ℝ) = 12 by norm_num] at h
+    exact h.trans (by exact_mod_cast borderRank_mmRect_two_two_three_le F)
+
+/-- **Bini, Capovani, Lotti and Romani.** Over a commutative ring, the exponent of matrix
+multiplication satisfies `ω ≤ 3 log₁₂ 10`. -/
+theorem matMulExponent_le_three_mul_logb_twelve_ten (F : Type*) [CommRing F] :
+    matMulExponent F ≤ 3 * Real.logb 12 10 := by
+  have := (Real.le_logb_iff_rpow_le (by norm_num) (by norm_num)).2
+    (twelve_rpow_matMulExponent_div_three_le_ten F)
+  linarith
 
 end TauCeti.CoordTensor
