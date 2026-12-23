@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.E
 import TauCeti.NumberTheory.LocalField.Unramified.Kummer
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 import TauCeti.Topology.Algebra.GroupAction.InternalHom.FixedPoints
 
 /-!
@@ -43,11 +45,11 @@ The equality is transported from the completion `K_v`
 isomorphism of topological groups `G_{K_v} ≃ D_A`
 (`TauCeti.PadicAlgCl.absoluteGaloisGroupEquivDecompositionSubgroup`). The roots of unity
 correspond through the embedding `Ω → K_vᵃˡᵍ` that this isomorphism intertwines: both `μₙ(Ω)` and
-`μₙ(K_vˢᵉᵖ)` map bijectively onto `μₙ(K_vᵃˡᵍ)`, each having `n` elements. The isomorphism matches
-the inertia groups
-(`TauCeti.PadicAlgCl.mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem`),
-so an element of `I_A` fixes `μₙ(Ω)`, and the equivariant homomorphisms `M → μₙ(Ω)` are bounded by
-`#ker(γ - 1)` (`TauCeti.InternalHom.natCard_fixedPoints_le_natCard_ker`).
+`μₙ(K_vˢᵉᵖ)` map bijectively onto `μₙ(K_vᵃˡᵍ)`, each having `n` elements. The residue
+characteristic of `A` is `p`, so `n` is a unit at `A` and an element of `I_A` fixes `μₙ(Ω)`
+(`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one`, applied at `A` itself). Hence the
+equivariant homomorphisms `M → μₙ(Ω)` are bounded by `#ker(γ - 1)`
+(`TauCeti.InternalHom.natCard_fixedPoints_le_natCard_ker`).
 
 For the algebraic closure of `K`, every place `A` above `v` is of the form `e⁻¹(𝒪_{ℚ_pᵃˡᵍ})`
 (`ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq`), so the statements hold at
@@ -200,21 +202,27 @@ theorem natCard_H1_decompositionSubgroup_le_natCard_H0_mul_natCard_ker
     Nat.card (H1 D M) ≤
       Nat.card (H0 D M) * Nat.card (DistribSMul.toAddMonoidHom M γ - AddMonoidHom.id M).ker := by
   have : NeZero n := ⟨fun h ↦ hpn (h ▸ dvd_zero p)⟩
-  have := TauCeti.charP_residueField Kᵥ p
   have : CharZero Kᵥ := charZero_of_injective_algebraMap (algebraMap K Kᵥ).injective
   have hn : (n : Kᵥ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
   rw [natCard_H1_decompositionSubgroup_eq_natCard_H0_mul_natCard_H0_internalHom K e hpn hM]
-  -- `γ` corresponds to an element of inertia of `G_{K_v}`, which fixes `μₙ`.
-  obtain ⟨τ, rfl⟩ := (absoluteGaloisGroupEquiv K e).surjective γ
-  have hτ : τ ∈ separableClosureInertiaSubgroup Kᵥ := by
-    rw [← (absoluteGaloisGroupRestrictEquiv Kᵥ).apply_symm_apply τ,
-      absoluteGaloisGroupRestrictEquiv_mem_separableClosureInertiaSubgroup_iff,
-      mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem]
-    exact hγ
-  have hγμ (y : Additive (rootsOfUnity n Ω)) : absoluteGaloisGroupEquiv K e τ • y = y := by
-    obtain ⟨x, rfl⟩ := (kummerCoeffEquivRootsOfUnity K e).surjective y
-    rw [← kummerCoeffEquivRootsOfUnity_smul,
-      smul_kummerCoeff_eq_self_of_mem_separableClosureInertiaSubgroup (by rwa [ringChar.eq _ p]) hτ]
+  -- `γ` lies in the inertia group of `A` in `Gal(Ω/K)`, and `n` is a unit at `A` since the residue
+  -- characteristic of `A` is `p`, so `γ` fixes `μₙ(Ω)`.
+  have hγA : (γ : Ω ≃ₐ[K] Ω) ∈
+      ((PadicAlgCl.integerValuationSubring p).comap e).inertiaGroup (Ω ≃ₐ[K] Ω) :=
+    ((PadicAlgCl.integerValuationSubring p).comap e).inertiaGroup_algEquiv_eq_map_inertiaSubgroup.ge
+      ⟨γ, hγ, rfl⟩
+  have : CharP (IsLocalRing.ResidueField ((PadicAlgCl.integerValuationSubring p).comap e)) p :=
+    (IsLocalRing.charP_residueField_iff Fact.out).mpr
+      ((ValuationSubring.valuation_lt_one_iff _ _).mpr (by
+        simpa using ValuationSubring.valuation_comap_integerValuationSubring_natCast_lt_one p e))
+  have hnA : ((PadicAlgCl.integerValuationSubring p).comap e).valuation n = 1 := by
+    rwa [ValuationSubring.valuation_natCast_eq_one_iff, ringChar.eq _ p]
+  have hγμ (y : Additive (rootsOfUnity n Ω)) : γ • y = y := by
+    refine Additive.toMul.injective (Subtype.ext (Units.ext ?_))
+    simp only [Additive.toMul_smul, rootsOfUnity.coe_smul, Subgroup.smul_def,
+      AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass]
+    exact ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one _ _ hγA hnA
+      ((mem_rootsOfUnity' n _).mp y.toMul.property)
   exact Nat.mul_le_mul_left _ (InternalHom.natCard_fixedPoints_le_natCard_ker
     ((kummerCoeffEquivRootsOfUnity K e).symm.trans (kummerCoeffAddEquivZMod hn.isUnit)) hγμ)
 
@@ -223,7 +231,7 @@ be moreover a module over a local ring `O`, on which `D_A` acts `O`-linearly. Fo
 with `p ∤ n` and any `γ` in the inertia group `I_A`,
 `length_O H¹(D_A, M) ≤ length_O H⁰(D_A, M) + length_O ker(γ - 1)`, where `H⁰(D_A, M) = M^{D_A}` is
 the `O`-submodule of invariants. -/
-theorem length_H1_decompositionSubgroup_le_length_invariants_add_length_ker (O : Type)
+theorem length_H1_decompositionSubgroup_le_length_invariants_add_length_ker (O : Type*)
     [CommRing O] [IsLocalRing O] [Module O M] [SMulCommClass D O M] [ContinuousConstSMul O M]
     (hpn : ¬ p ∣ n) (hM : ∀ x : M, n • x = 0) {γ : D}
     (hγ : γ ∈ ((PadicAlgCl.integerValuationSubring p).comap e).inertiaSubgroup K) :
@@ -286,7 +294,7 @@ local ring `O`, on which `D_A` acts `O`-linearly. For a place `A` of `Kᵃˡᵍ`
 `v` of `K` above `p`, `M` killed by `n` with `p ∤ n`, and any `γ` in the inertia group `I_A`,
 `length_O H¹(D_A, M) ≤ length_O H⁰(D_A, M) + length_O ker(γ - 1)`, where `H⁰(D_A, M) = M^{D_A}` is
 the `O`-submodule of invariants. -/
-theorem length_H1_decompositionSubgroup_le_length_invariants_add_length_ker (O : Type)
+theorem length_H1_decompositionSubgroup_le_length_invariants_add_length_ker (O : Type*)
     [CommRing O] [IsLocalRing O] [Module O M]
     [SMulCommClass (A.decompositionSubgroup K) O M] [ContinuousConstSMul O M]
     (hA : A.LiesOver v) (hv : (p : 𝓞 K) ∈ v.asIdeal) (hpn : ¬ p ∣ n)

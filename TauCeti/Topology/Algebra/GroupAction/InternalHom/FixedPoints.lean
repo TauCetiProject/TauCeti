@@ -45,7 +45,7 @@ variable {G : Type*} [Group G] {M : Type*} [AddCommGroup M] [DistribMulAction G 
 
 /-- **An invariant homomorphism into a module fixed by `γ` kills `(γ - 1)M`.** If `γ` acts
 trivially on `N` and `f : M → N` is `G`-equivariant, then `f (γ m - m) = 0`. -/
-theorem range_smulSubId_le_ker {γ : G} (hγ : ∀ y : N, γ • y = y)
+theorem range_toAddMonoidHom_sub_id_le_ker {γ : G} (hγ : ∀ y : N, γ • y = y)
     {f : InternalHom G M N} (hf : f ∈ FixedPoints.addSubgroup G (InternalHom G M N)) :
     (DistribSMul.toAddMonoidHom M γ - AddMonoidHom.id M).range ≤ f.toAddMonoidHom.ker := by
   rintro _ ⟨m, rfl⟩
@@ -66,7 +66,7 @@ theorem natCard_fixedPoints_le_natCard_ker [Finite M] {n : ℕ} (e : N ≃+ ZMod
   let res : FixedPoints.addSubgroup G (InternalHom G M N) →
       (AddMonoidHom.domRestrictHom R N).ker := fun f ↦
     ⟨f.val.toAddMonoidHom, AddMonoidHom.domRestrict_eq_zero_iff.mpr fun _ hm ↦
-      range_smulSubId_le_ker hγ f.property hm⟩
+      range_toAddMonoidHom_sub_id_le_ker hγ f.property hm⟩
   have hres : Function.Injective res := fun f g hfg ↦
     Subtype.ext (InternalHom.ext (congrArg Subtype.val hfg))
   have : Finite (M ⧸ R →+ N) :=

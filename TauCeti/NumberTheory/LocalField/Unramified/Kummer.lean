@@ -38,8 +38,6 @@ zero exactly when inertia fixes `α`.
 
 ## Main results
 
-* `TauCeti.smul_kummerCoeff_eq_self_of_mem_separableClosureInertiaSubgroup`: inertia fixes `μₙ`
-  for `n` prime to the residue characteristic.
 * `TauCeti.kummerMap_mem_unramifiedH1_iff`: the Kummer class of `a` is unramified exactly when `n`
   divides the normalized valuation of `a`.
 * `TauCeti.mem_unramifiedH1_iff_exists_kummerMap`: the unramified classes of `H¹(G_K, μₙ)` are
@@ -62,10 +60,9 @@ open ContCohomology _root_.ValuativeRel
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   {n : ℕ}
 
-/-- **Inertia fixes the roots of unity of order prime to the residue characteristic.** Every
-element of the inertia subgroup of `AbsoluteGaloisGroup K` acts trivially on `μₙ` when `n` is prime
-to the residue characteristic. -/
-theorem smul_kummerCoeff_eq_self_of_mem_separableClosureInertiaSubgroup
+/-- Inertia in `AbsoluteGaloisGroup K` acts trivially on `μₙ` when `n` is prime to the residue
+characteristic. -/
+private theorem smul_kummerCoeff_eq_self_of_mem_separableClosureInertiaSubgroup
     (hp : ¬ ringChar 𝓀[K] ∣ n) {τ : AbsoluteGaloisGroup K}
     (hτ : τ ∈ separableClosureInertiaSubgroup K) (x : KummerCoeff K n) : τ • x = x := by
   obtain ⟨σ, rfl⟩ := (absoluteGaloisGroupRestrictEquiv K).surjective τ

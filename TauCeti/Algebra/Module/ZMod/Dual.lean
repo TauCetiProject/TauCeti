@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.ZMod
 
 import Mathlib.GroupTheory.FiniteAbelian.Duality
 import Mathlib.LinearAlgebra.FreeModule.ModN
+import TauCeti.Algebra.Group.Torsion
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.Module.ZMod.Extend
 import TauCeti.Algebra.Module.ZMod.Injective
@@ -89,13 +90,6 @@ theorem natCard_addMonoidHom_zmod (hM : ∀ x : M, n • x = 0) :
           exact hf (by rw [map_sub, sub_eq_zero]; exact congr_fun hab f)
       exact not_finite M
     rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
-
-/-- The only additive homomorphism from a finite group to the torsion-free group `ZMod 0 = ℤ` is
-`0`. -/
-instance subsingleton_addMonoidHom_zmod_zero [Finite M] : Subsingleton (M →+ ZMod 0) :=
-  ⟨fun f g ↦ AddMonoidHom.ext fun m ↦
-    ((f.isOfFinAddOrder (isOfFinAddOrder_of_finite m)).eq_zero').trans
-      ((g.isOfFinAddOrder (isOfFinAddOrder_of_finite m)).eq_zero').symm⟩
 
 /-- A finite additive commutative group has finitely many additive homomorphisms to `ZMod m`. -/
 instance finite_addMonoidHom_zmod {m : ℕ} [Finite M] : Finite (M →+ ZMod m) := by
