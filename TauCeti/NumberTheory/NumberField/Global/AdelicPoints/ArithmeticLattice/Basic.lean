@@ -12,6 +12,7 @@ import TauCeti.GroupTheory.Commensurable
 import TauCeti.MeasureTheory.Group.Conjugation
 import TauCeti.MeasureTheory.Group.Lattice.Commensurable
 import TauCeti.MeasureTheory.Group.Lattice.Map
+import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
@@ -225,10 +226,10 @@ theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
   ext g
   constructor
   · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-    exact ⟨x.val, hx, rfl⟩
+    exact ⟨x.val, hx, (coe_ofSurjective_hom_apply H hH f hf hk x).symm⟩
   · rintro ⟨x, hx, rfl⟩
     have hx' : x ∈ connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ)) := by simp
-    exact ⟨_, ⟨⟨x, hx'⟩, hx, rfl⟩, rfl⟩
+    exact ⟨_, ⟨⟨x, hx'⟩, hx, rfl⟩, coe_ofSurjective_hom_apply H hH f hf hk ⟨x, hx'⟩⟩
 
 /-- Transport of a rational semisimple presentation along an isomorphism of topological groups. -/
 @[expose] noncomputable def map (e : G ≃ₜ* G') : RationalSemisimplePresentation G' where
@@ -241,9 +242,8 @@ theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
   isCompact_ker_hom := by
     have h : ((ContinuousMonoidHom.ofClass e.connectedComponentOfOneCongr).comp
         C.hom).toMonoidHom.ker = C.hom.toMonoidHom.ker := by
-      rw [ContinuousMonoidHom.coe_toMonoidHom, ContinuousMonoidHom.toMonoidHom_comp,
-        ContinuousMonoidHom.toMonoidHom_ofClass, ContinuousMonoidHom.coe_toMonoidHom]
-      exact MonoidHom.ker_comp_of_injective _ _ e.connectedComponentOfOneCongr.injective
+      ext x
+      simp
     exact h ▸ C.isCompact_ker_hom
 
 /-- The coordinate Hopf algebra of a transported presentation is unchanged. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.Lattice
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
 
 /-!
 # Images of lattices under isomorphisms
@@ -21,8 +22,6 @@ lattices.
 
 * `Subgroup.IsLattice.map`: the image of a lattice, for the image measure.
 * `Subgroup.IsUniformLattice.map`: the same for uniform lattices.
-* `ContinuousMulEquiv.map_iff_of_isHaarMeasure`: the general transport principle for properties of
-  a subgroup that do not depend on the Haar measure.
 * `ContinuousMulEquiv.isLattice_map_iff`: `e(Γ)` is a lattice exactly when `Γ` is, for arbitrary
   Haar measures on the two groups.
 * `ContinuousMulEquiv.isUniformLattice_map_iff`: the same for uniform lattices.
@@ -70,30 +69,6 @@ theorem Subgroup.IsUniformLattice.map (h : Γ.IsUniformLattice μ) (e : G ≃ₜ
     e.surjective.range_eq]
 
 namespace ContinuousMulEquiv
-
-/-- **Transport of properties independent of the Haar measure.** Let `P` and `P'` be properties of
-a subgroup and a measure, on `G` and on `G'`, such as being a lattice. If an isomorphism `e` and
-its inverse transport them for the image measures (`map`, `map_symm`), and neither depends on the
-choice of Haar measure (`congr`, `congr'`), then `P'` holds for `e(Γ)` exactly when `P` holds for
-`Γ`, for arbitrary Haar measures on the two groups. The countability and compactness assumptions
-are made on `G` only, and are available on `G'` in `congr'`. -/
-theorem map_iff_of_isHaarMeasure [LocallyCompactSpace G] [SecondCountableTopology G]
-    (e : G ≃ₜ* G') [μ.IsHaarMeasure] {ν : Measure G'} [ν.IsHaarMeasure]
-    {P : Subgroup G → Measure G → Prop} {P' : Subgroup G' → Measure G' → Prop}
-    (map : P Γ μ → P' (Γ.map (e : G →* G')) (μ.map e))
-    (map_symm : P' (Γ.map (e : G →* G')) ν →
-      P ((Γ.map (e : G →* G')).map (e.symm : G' →* G)) (ν.map e.symm))
-    (congr : ∀ {ρ : Measure G} [ρ.IsHaarMeasure], P Γ ρ → P Γ μ)
-    (congr' : ∀ [LocallyCompactSpace G'] [SecondCountableTopology G'] {ρ : Measure G'}
-      [ρ.IsHaarMeasure], P' (Γ.map (e : G →* G')) ρ → P' (Γ.map (e : G →* G')) ν) :
-    P' (Γ.map (e : G →* G')) ν ↔ P Γ μ := by
-  have : LocallyCompactSpace G' := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
-  have : SecondCountableTopology G' := e.symm.toHomeomorph.secondCountableTopology
-  have := e.isHaarMeasure_map μ
-  have := e.symm.isHaarMeasure_map ν
-  have he : (Γ.map (e : G →* G')).map (e.symm : G' →* G) = Γ :=
-    (Subgroup.map_symm_eq_iff_map_eq (e := e.toMulEquiv) Γ).mpr rfl
-  exact ⟨fun h ↦ congr (he ▸ map_symm h), fun h ↦ congr' (map h)⟩
 
 /-- **An isomorphism of topological groups preserves and reflects lattices.** The Haar measures on
 the two groups are arbitrary. -/

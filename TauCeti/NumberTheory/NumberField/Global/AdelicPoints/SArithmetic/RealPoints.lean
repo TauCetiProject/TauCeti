@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SArithmetic
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
+import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Topology
 import TauCeti.Topology.Algebra.PointTopology.RealComponents
 import TauCeti.Topology.Algebra.PointTopology.Separation
 
@@ -36,7 +37,7 @@ coordinates are integers. The identity component `G(ℝ)⁰` has finite index in
 
 public section
 
-open IsDedekindDomain TensorProduct
+open IsDedekindDomain
 open TauCeti.IntegralModel (SIntegerModel)
 
 namespace TauCeti.AdelicPoints
@@ -69,41 +70,25 @@ private theorem discreteTopology_map_globalPoints
       (rationalToReal ℚ H)) := by
   have := M.finitePresentation
   let A := (∅ : Set (HeightOneSpectrum ℤ)).integer ℚ
-  let B := Set.integerSubalgebra ℚ (subset_rfl : (∅ : Set (HeightOneSpectrum ℤ)) ⊆ ∅)
-  -- Restricting real points to the coordinate ring of `M` is a homeomorphism.
-  let c := (M.genericFiberEquiv.mapDomainContinuousMulEquiv (R := ℝ)).toHomeomorph.trans
-    (baseChangeConvHomeomorph A ℚ M.coord ℝ)
-  have hc (y : WithConv (H →ₐ[ℚ] ℝ)) (a : M.coord) :
-      (c y).ofConv a = y.ofConv (M.genericFiberEquiv (1 ⊗ₜ a)) := by
-    refine (baseChangeConvHomeomorph_apply _ a).trans ((congrArg
-      (fun z : WithConv (ℚ ⊗[A] M.coord →ₐ[ℚ] ℝ) ↦ z.ofConv (1 ⊗ₜ a))
-      (M.genericFiberEquiv.mapDomainContinuousMulEquiv_apply y)).trans ?_)
-    rw [BialgHom.mapDomain_apply]
-    -- Both sides are `y` applied to `M.genericFiberEquiv (1 ⊗ₜ a)`: this is `AlgHom.comp_apply`.
-    -- The two sides reach the algebra structure of `ℚ ⊗[A] M.coord` through different instances,
-    -- equal only after unfolding, so `rw [AlgHom.comp_apply]` fails and `rfl` is needed.
-    rfl
-  -- The integral points restrict to points with values in `ℤ`, and those form a discrete set.
-  let ψ : B →ₐ[A] ℝ := (IsScalarTower.toAlgHom A ℚ ℝ).comp B.val
-  have hψ : Function.Injective ψ :=
-    (algebraMap ℚ ℝ).injective.comp Subtype.val_injective
-  have hψr : Set.range ψ ⊆ Set.range ((↑) : ℤ → ℝ) := by
-    rintro _ ⟨b, rfl⟩
-    obtain ⟨m, hm⟩ := (Set.mem_integer_empty_iff ℚ).1 ((Set.mem_integerSubalgebra ℚ _).1 b.property)
-    exact ⟨m, by simp [ψ, ← hm]⟩
-  have hd : IsDiscrete (Set.range ψ) :=
-    Int.isClosedEmbedding_coe_real.isInducing.isDiscrete_range.mono hψr
-  have h := (AlgHom.isDiscrete_range_mapValue (H := M.coord) hψ hd).preimage
-    c.continuous.continuousOn c.injective
+  -- The integral points are the points of `M` with values in the image `B` of `ℤ` in `ℝ`.
+  let B : Subalgebra A ℝ := (Set.integerSubalgebra ℚ
+    (subset_rfl : (∅ : Set (HeightOneSpectrum ℤ)) ⊆ ∅)).map (IsScalarTower.toAlgHom A ℚ ℝ)
+  have hB : (B : Set ℝ) ⊆ Set.range ((↑) : ℤ → ℝ) := by
+    rintro _ ⟨b, hb, rfl⟩
+    obtain ⟨m, hm⟩ := (Set.mem_integer_empty_iff ℚ).1 ((Set.mem_integerSubalgebra ℚ _).1 hb)
+    exact ⟨m, by simp [← hm]⟩
+  have : DiscreteTopology B :=
+    (Int.isClosedEmbedding_coe_real.isInducing.isDiscrete_range.mono hB).to_subtype
+  have : DiscreteTopology (M.coord →ₐ[A] B) := discreteTopology_of_finiteType
+  have : DiscreteTopology (WithConv (M.coord →ₐ[A] B)) :=
+    isHomeomorph_ofConv.isEmbedding.discreteTopology
   rw [← SetLike.isDiscrete_iff_discreteTopology]
-  refine h.mono ?_
+  have hemb := IntegralModel.isEmbedding_pointsMap M.genericFiberEquiv B
+  refine hemb.isInducing.isDiscrete_range.mono ?_
   rintro _ ⟨g, hg, rfl⟩
-  obtain ⟨x, hx⟩ := (M.globalPointsMulEquiv subset_rfl).surjective ⟨g, hg⟩
-  refine ⟨x, WithConv.ofConv_injective (AlgHom.ext fun a ↦ ?_)⟩
-  have h₁ := M.globalPointsMulEquiv_apply_one_tmul subset_rfl x a
-  rw [hx] at h₁
-  rw [hc, rationalToReal_def, AlgHom.mapValue_apply, AlgHom.mapValue_apply]
-  exact congrArg (algebraMap ℚ ℝ) h₁.symm
+  refine (IntegralModel.mem_mrange_pointsMap_iff M.genericFiberEquiv B).2 fun a ↦ ?_
+  rw [rationalToReal_apply_apply]
+  exact ⟨_, (Set.mem_integerSubalgebra ℚ _).2 ((M.mem_globalPoints_iff subset_rfl).1 hg a), rfl⟩
 
 /-- **Arithmetic subgroups are discrete in the real points.** If `Γ` is an arithmetic subgroup of
 the rational points of an affine group over `ℚ`, then its image in the real points is discrete. -/
