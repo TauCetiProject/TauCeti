@@ -28,6 +28,9 @@ necessarily unital: a functional `φ` of `B` is a pure state if and only if `φ 
 of `A`. This produces pure states of `A` from those of its quotients, for instance pure extensions
 of states through evaluation maps.
 
+Finally, a state is pure exactly when every positive functional it dominates is a multiple of it.
+This needs no unit.
+
 ## Main results
 
 * `TauCeti.eq_of_mem_stateSpace_of_map_one_sub_eq_zero`: a state vanishing at `1 - p` is `ω`.
@@ -37,17 +40,21 @@ of states through evaluation maps.
   surjective star homomorphism is pure.
 * `TauCeti.pullbackFunctional_mem_extremePoints_stateSpace_iff`: a functional is a pure state if
   and only if its pullback along a surjective star homomorphism is a pure state.
+* `PositiveContinuousLinearMap.toWeakDual_mem_extremePoints_stateSpace_iff`: a positive functional
+  is a pure state if and only if it has norm one and every positive functional dominated by it is a
+  multiple of it.
 
 ## References
 
 * B. Blackadar, *Operator Algebras*, Encyclopaedia of Mathematical Sciences 122, Springer (2006),
   II.6.3.
+* G. J. Murphy, *C⋆-Algebras and Operator Theory*, §5.1.
 -/
 
 public section
 
 open WeakDual
-open scoped ComplexOrder
+open scoped ComplexOrder NNReal
 
 namespace TauCeti
 
@@ -155,5 +162,83 @@ theorem pullbackFunctional_mem_extremePoints_stateSpace_iff (f : F) (hf : Functi
     pullbackFunctional_injective_of_surjective f hf e₂⟩
 
 end Pullback
+
+section Domination
+
+variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  {ω g : A →P[ℂ] ℂ}
+
+/-- **A positive functional dominated by a pure state is a multiple of it.** The factor is the norm
+of the dominated functional. -/
+theorem _root_.PositiveContinuousLinearMap.eq_nnNorm_smul_of_mem_extremePoints_stateSpace
+    (hω : StrongDual.toWeakDual (ω : A →L[ℂ] ℂ) ∈ (stateSpace A).extremePoints ℝ)
+    (hg : ∀ a, 0 ≤ a → g a ≤ ω a) : g = ‖(g : A →L[ℂ] ℂ)‖₊ • ω := by
+  -- Write `ω = g + h` with `h` positive; the norms of `g` and `h` add up to `1`.
+  let h : A →P[ℂ] ℂ := .mk₀ ((ω : A →L[ℂ] ℂ) - g) fun a ha => by simpa using hg a ha
+  have hh (a : A) : h a = ω a - g a := by simp [h, PositiveContinuousLinearMap.mk₀_apply]
+  have hsum : ω = g + h := PositiveContinuousLinearMap.ext fun a => by simp [hh]
+  have hnorm : ‖(g : A →L[ℂ] ℂ)‖ + ‖(h : A →L[ℂ] ℂ)‖ = 1 := by
+    rw [← PositiveContinuousLinearMap.opNorm_add, ← hsum]
+    exact ω.toWeakDual_mem_stateSpace_iff.1 hω.1
+  by_cases hg₀ : (g : A →L[ℂ] ℂ) = 0
+  · ext a
+    have ha : g a = 0 := by simpa using DFunLike.congr_fun hg₀ a
+    simp [hg₀, ha]
+  by_cases hh₀ : (h : A →L[ℂ] ℂ) = 0
+  · have hg₁ : ‖(g : A →L[ℂ] ℂ)‖₊ = 1 := NNReal.eq (by simpa [hh₀] using hnorm)
+    ext a
+    have := DFunLike.congr_fun hh₀ a
+    simp only [PositiveContinuousLinearMap.coe_toContinuousLinearMap, hh, zero_apply,
+      sub_eq_zero] at this
+    rw [hg₁, one_smul, this]
+  -- Otherwise `ω` lies strictly between the normalizations of `g` and `h`.
+  have hg₁ := norm_pos_iff.2 hg₀
+  have hh₁ := norm_pos_iff.2 hh₀
+  have hseg : StrongDual.toWeakDual (ω : A →L[ℂ] ℂ) ∈
+      openSegment ℝ (StrongDual.toWeakDual (g.normalize : A →L[ℂ] ℂ))
+        (StrongDual.toWeakDual (h.normalize : A →L[ℂ] ℂ)) := by
+    refine ⟨_, _, hg₁, hh₁, hnorm, DFunLike.ext _ _ fun a => ?_⟩
+    simp [hg₁.ne', hh₁.ne', hh]
+  have heq := ((mem_extremePoints.1 hω).2 _
+    ((g.normalize).toWeakDual_mem_stateSpace_iff.2 (g.opNorm_normalize hg₀)) _
+    ((h.normalize).toWeakDual_mem_stateSpace_iff.2 (h.opNorm_normalize hh₀)) hseg).1
+  ext a
+  have ha : g.normalize a = ω a := by simpa using DFunLike.congr_fun heq a
+  rw [smul_apply, ← ha, PositiveContinuousLinearMap.normalize_apply, NNReal.smul_def, coe_nnNorm,
+    Complex.real_smul, ← mul_assoc, ← Complex.ofReal_mul, mul_inv_cancel₀ hg₁.ne',
+    Complex.ofReal_one, one_mul]
+
+/-- **Pure states and domination.** A positive functional is a pure state exactly when it has norm
+one and every positive functional dominated by it is a multiple of it. -/
+theorem _root_.PositiveContinuousLinearMap.toWeakDual_mem_extremePoints_stateSpace_iff :
+    StrongDual.toWeakDual (ω : A →L[ℂ] ℂ) ∈ (stateSpace A).extremePoints ℝ ↔
+      ‖(ω : A →L[ℂ] ℂ)‖ = 1 ∧
+        ∀ g : A →P[ℂ] ℂ, (∀ a, 0 ≤ a → g a ≤ ω a) → ∃ c : ℝ≥0, g = c • ω := by
+  refine ⟨fun hω => ⟨ω.toWeakDual_mem_stateSpace_iff.1 hω.1, fun g hg =>
+    ⟨_, PositiveContinuousLinearMap.eq_nnNorm_smul_of_mem_extremePoints_stateSpace hω hg⟩⟩,
+    fun ⟨hω, h⟩ => ⟨ω.toWeakDual_mem_stateSpace_iff.2 hω, ?_⟩⟩
+  rintro ψ₁ hψ₁ ψ₂ hψ₂ ⟨s, t, hs, ht, -, hst⟩
+  lift s to ℝ≥0 using hs.le
+  -- The functional `s • ψ₁` is dominated by `ω`, and comparing norms gives the factor `s`.
+  let g₁ : A →P[ℂ] ℂ := .ofClass (StateSpace.toPositiveLinearMap ⟨ψ₁, hψ₁⟩)
+  have hg₁ (a : A) : g₁ a = ψ₁ a := by simp [g₁]
+  have hg₁n : ‖(g₁ : A →L[ℂ] ℂ)‖ = 1 := by
+    simp [g₁, norm_toStrongDual_of_mem_stateSpace hψ₁]
+  obtain ⟨c, hc⟩ := h (s • g₁) fun a ha => by
+    have hωa : ω a = s * ψ₁ a + t * ψ₂ a := by simpa using (DFunLike.congr_fun hst a).symm
+    rw [smul_apply, hg₁, hωa, NNReal.smul_def, Complex.real_smul]
+    exact le_add_of_nonneg_right
+      (mul_nonneg (Complex.zero_le_real.2 ht.le) (map_nonneg_of_mem_stateSpace hψ₂ ha))
+  have hcs : s = c := NNReal.eq <| by
+    simpa only [PositiveContinuousLinearMap.opNorm_smul, hg₁n, hω, mul_one] using
+      congrArg (fun φ : A →P[ℂ] ℂ => ‖(φ : A →L[ℂ] ℂ)‖) hc
+  have hs₀ : s ≠ 0 := by exact_mod_cast hs.ne'
+  rw [← hcs] at hc
+  refine DFunLike.ext _ _ fun a => ?_
+  have ha := DFunLike.congr_fun hc a
+  rw [smul_apply, smul_apply, smul_right_inj hs₀, hg₁] at ha
+  simpa using ha
+
+end Domination
 
 end TauCeti

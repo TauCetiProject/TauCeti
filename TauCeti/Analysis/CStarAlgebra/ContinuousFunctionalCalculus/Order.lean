@@ -36,6 +36,8 @@ algebras with a real continuous functional calculus (`IsStrictlyPositive.add_non
 * `TauCeti.convex_setOf_isStrictlyPositive`: `{p : A | IsStrictlyPositive p}` is convex over `ℝ`.
 * `IsSelfAdjoint.le_norm_smul_one`: a self-adjoint element of a unital C⋆-algebra is at most
   its norm times `1`.
+* `StarSubalgebra.le_of_forall_nonneg_mem`: inclusion of star subalgebras of a unital C⋆-algebra
+  can be tested on nonnegative elements.
 -/
 
 public section
@@ -117,6 +119,25 @@ theorem IsSelfAdjoint.le_norm_smul_one {A : Type*} [CStarAlgebra A] [PartialOrde
     [StarOrderedRing A] {a : A} (ha : IsSelfAdjoint a) : a ≤ ‖a‖ • (1 : A) := by
   rw [← Algebra.algebraMap_eq_smul_one]
   exact ha.le_algebraMap_norm_self
+
+open scoped ComplexStarModule in
+/-- Inclusion of star subalgebras of a unital C⋆-algebra can be tested on nonnegative elements. The
+subalgebras need not be closed. -/
+theorem StarSubalgebra.le_of_forall_nonneg_mem {A : Type*} [CStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] {S T : StarSubalgebra ℂ A} (h : ∀ x ∈ S, 0 ≤ x → x ∈ T) : S ≤ T := by
+  -- A self-adjoint `y` is the difference of the nonnegative elements `‖y‖ • 1` and `‖y‖ • 1 - y`.
+  have hsa {y : A} (hy : IsSelfAdjoint y) (hyS : y ∈ S) : y ∈ T := by
+    have hS : algebraMap ℂ A ‖y‖ - y ∈ S := sub_mem (algebraMap_mem S _) hyS
+    have hle : y ≤ algebraMap ℂ A ‖y‖ := by
+      simpa [Algebra.algebraMap_eq_smul_one] using hy.le_norm_smul_one
+    simpa using sub_mem (algebraMap_mem T (‖y‖ : ℂ)) (h _ hS (sub_nonneg.2 hle))
+  intro x hx
+  rw [← realPart_add_I_smul_imaginaryPart x]
+  refine add_mem (hsa (ℜ x).property ?_) (T.smul_mem (hsa (ℑ x).property ?_) _)
+  · rw [realPart_apply_coe, ← Complex.coe_smul]
+    exact S.smul_mem (add_mem hx (star_mem hx)) _
+  · rw [imaginaryPart_apply_coe, ← Complex.coe_smul (2 : ℝ)⁻¹]
+    exact S.smul_mem (S.smul_mem (sub_mem hx (star_mem hx)) _) _
 
 /-- A nonnegative scalar in a complex C⋆-algebra is the image of its norm. -/
 theorem TauCeti.eq_algebraMap_norm_of_nonneg {A : Type*} [CStarAlgebra A] [PartialOrder A]
