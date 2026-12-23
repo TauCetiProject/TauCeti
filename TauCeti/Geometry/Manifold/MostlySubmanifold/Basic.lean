@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Stratification
 public import TauCeti.Geometry.Manifold.LowerDimensional
 import TauCeti.Geometry.Manifold.Baire
 import TauCeti.Geometry.Manifold.Immersion.Differential
@@ -38,8 +39,8 @@ in which the closure of a stratum meets other strata only in strictly smaller di
   intersection.
 * `TauCeti.isMostlySubmanifold_zero_iff`: for `d = 0` these are the closed discrete subsets.
 * `TauCeti.IsMostlySubmanifold.interior_eq_empty`: for `d < dim M` they have empty interior.
-* `TauCeti.IsSubmanifoldStratification` and
-  `TauCeti.IsSubmanifoldStratification.isMostlySubmanifold`.
+* `TauCeti.IsSubmanifoldStratification.isMostlySubmanifold`: closed sets with a finite
+  stratification by submanifolds.
 
 ## References
 
@@ -209,34 +210,9 @@ theorem IsMostlySubmanifold.interior_eq_empty [I.Boundaryless] [IsManifold I ∞
 
 /-! ### Stratified sets -/
 
-variable (I P) in
-/-- A family `S` of subsets of `M` is a **stratification by submanifolds** of `A`, of dimensions
-`dim i` and with tangent spaces satisfying `P`, when its members, the strata, cover `A`, each `S i`
-is an embedded submanifold of dimension `dim i` with tangent spaces satisfying `P`, and the closure
-of each stratum meets the other strata only in strata of strictly smaller dimension. The strata are
-then pairwise disjoint (`TauCeti.IsSubmanifoldStratification.pairwise_disjoint`). -/
-structure IsSubmanifoldStratification {ι : Type*} (S : ι → Set M) (dim : ι → ℕ) (A : Set M) :
-    Prop where
-  /-- The strata cover `A`. -/
-  iUnion_eq : ⋃ i, S i = A
-  /-- Each stratum is an embedded submanifold. -/
-  isEmbeddedSubmanifold (i : ι) : IsEmbeddedSubmanifold I (dim i) P (S i)
-  /-- The closure of a stratum meets the other strata only in smaller dimension. -/
-  dim_lt {i j : ι} : i ≠ j → (closure (S i) ∩ S j).Nonempty → dim j < dim i
-
 namespace IsSubmanifoldStratification
 
 variable {ι : Type*} {S : ι → Set M} {dim : ι → ℕ}
-
-/-- The strata are pairwise disjoint. -/
-theorem pairwise_disjoint (h : IsSubmanifoldStratification I P S dim A) :
-    Pairwise (Disjoint on S) := by
-  intro i j hij
-  rw [onFun, disjoint_iff_inter_eq_empty, ← not_nonempty_iff_eq_empty]
-  intro hne
-  have hji := h.dim_lt hij (hne.mono (inter_subset_inter_left _ subset_closure))
-  rw [inter_comm] at hne
-  exact hji.asymm (h.dim_lt hij.symm (hne.mono (inter_subset_inter_left _ subset_closure)))
 
 /-- **Stratified sets are mostly submanifolds.** Let `A` be a closed subset of a second-countable
 manifold with a finite stratification by submanifolds with tangent spaces satisfying `P`. If the
