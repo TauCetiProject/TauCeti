@@ -108,9 +108,8 @@ theorem residueSignRayClass_eq_one_iff_of_finiteUnitsMap_eq_one (h : 𝔪 ∣ �
   rw [← ker_unitsResidueSignHom, MonoidHom.mem_ker]
   refine Prod.ext ?_ (funext fun w ↦ ?_)
   · rw [← finiteUnitsMap_unitsResidueSignHom_fst (Modulus.dvd_iff.mp h).1, ha₁, Prod.fst_one]
-  · have hw := ha₂ ⟨w.val, (Modulus.dvd_iff.mp h).2 w.property⟩ w.property
-    rw [unitsResidueSignHom_snd_apply] at hw
-    rw [unitsResidueSignHom_snd_apply, hw, Prod.snd_one, Pi.one_apply]
+  · exact (unitsResidueSignHom_snd_of_mem u ⟨w.val, (Modulus.dvd_iff.mp h).2 w.property⟩
+      w.property).symm.trans (ha₂ _ w.property)
 
 /-! ### Transition maps that add no real place -/
 
@@ -121,10 +120,8 @@ private theorem unitsResidueSignHom_of_mem_unitsCongruenceSubgroup
     unitsResidueSignHom 𝔫 u = (Units.map (Ideal.Quotient.mk 𝔫.finitePart : 𝓞 K →* _) u, 1) := by
   rw [← ker_unitsResidueSignHom, MonoidHom.mem_ker] at hu
   refine Prod.ext (unitsResidueSignHom_fst 𝔫 u) (funext fun w ↦ ?_)
-  have hw := congrFun (congrArg Prod.snd hu) ⟨w.val, hinf w.property⟩
-  rw [unitsResidueSignHom_snd_apply, Prod.snd_one, Pi.one_apply] at hw
-  rw [unitsResidueSignHom_snd_apply]
-  exact hw
+  exact (unitsResidueSignHom_snd_of_mem u w (hinf w.property)).trans
+    (congrFun (congrArg Prod.snd hu) ⟨w.val, hinf w.property⟩)
 
 /-- **The kernel of a transition map that adds no real place.** When `𝔪 ∣ 𝔫` and every real place
 of `𝔫` is a real place of `𝔪`, the kernel of `classMap : Cl_𝔫 → Cl_𝔪` is the image under

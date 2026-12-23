@@ -62,10 +62,11 @@ the input to the ray class number formula.
   signs) commutes with transition of ray class groups.
 * `TauCeti.GlobalNumberFields.unitsResidueSignHom_fst`: the finite component of
   `unitsResidueSignHom` is reduction modulo `𝔪.finitePart`.
-* `TauCeti.GlobalNumberFields.unitsResidueSignHom_snd_apply` and
-  `TauCeti.GlobalNumberFields.finiteUnitsMap_unitsResidueSignHom_fst`: its infinite component
-  records the signs of the unit, and its finite component is compatible with reduction to a
-  divisor of the finite part.
+* `TauCeti.GlobalNumberFields.unitsResidueSignHom_snd_apply`,
+  `TauCeti.GlobalNumberFields.finiteUnitsMap_unitsResidueSignHom_fst` and
+  `TauCeti.GlobalNumberFields.unitsResidueSignHom_snd_of_mem`: its infinite component
+  records the signs of the unit, and both components are compatible with passing to a divisor
+  of the modulus.
 * `TauCeti.GlobalNumberFields.ker_unitsResidueSignHom`,
   `TauCeti.GlobalNumberFields.ker_residueSignRayClass` and
   `TauCeti.GlobalNumberFields.range_residueSignRayClass`: the three nontrivial exactness statements
@@ -328,6 +329,13 @@ theorem finiteUnitsMap_unitsResidueSignHom_fst {𝔪 𝔫 : Modulus K}
   rw [coe_finiteUnitsMap, Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass,
     MonoidHom.coe_ofClass, Ideal.Quotient.factor_mk]
 
+/-- The sign of an integer unit at a real place of `𝔫` that is also a real place of `𝔪` is its
+sign there for `𝔪`. -/
+theorem unitsResidueSignHom_snd_of_mem {𝔪 𝔫 : Modulus K} (u : (𝓞 K)ˣ) (w : 𝔫.infinitePart)
+    (hw : w.val ∈ 𝔪.infinitePart) :
+    (unitsResidueSignHom 𝔫 u).2 w = (unitsResidueSignHom 𝔪 u).2 ⟨w.val, hw⟩ := by
+  rw [unitsResidueSignHom_snd_apply, unitsResidueSignHom_snd_apply]
+
 /-- **Exactness at the integer units**: a unit has trivial residue and trivial signs exactly when
 it is congruent to one modulo `𝔪`. -/
 theorem ker_unitsResidueSignHom (𝔪 : Modulus K) :
@@ -525,10 +533,9 @@ theorem classMap_eq_one_iff {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫) (c : Ray
     refine ⟨b * (unitsResidueSignHom 𝔫 u)⁻¹, ?_, fun w hw ↦ ?_, ?_⟩
     · rw [Prod.fst_mul, Prod.fst_inv, map_mul, map_inv, finiteUnitsMap_unitsResidueSignHom_fst,
         hu, mul_inv_cancel]
-    · have hw' := congrFun (congrArg Prod.snd hu) ⟨w.val, hw⟩
-      rw [unitsResidueSignHom_snd_apply] at hw'
-      rw [Prod.snd_mul, Prod.snd_inv, Pi.mul_apply, Pi.inv_apply, unitsResidueSignHom_snd_apply,
-        hw', mul_inv_cancel]
+    · rw [Prod.snd_mul, Prod.snd_inv, Pi.mul_apply, Pi.inv_apply,
+        unitsResidueSignHom_snd_of_mem u w hw, congrFun (congrArg Prod.snd hu) ⟨w.val, hw⟩,
+        mul_inv_cancel]
     · rw [map_mul, map_inv, MonoidHom.mem_ker.mp
         ((ker_residueSignRayClass 𝔫).ge ⟨u, rfl⟩), inv_one, mul_one]
   · rintro ⟨a, ha₁, ha₂, rfl⟩
