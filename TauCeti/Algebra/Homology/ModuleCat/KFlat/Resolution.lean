@@ -39,7 +39,7 @@ variable {R : Type u} [CommRing R]
 /-- Every possibly unbounded complex of modules over a commutative ring admits a
 quasi-isomorphism from a K-flat complex with flat terms. The terms of a K-flat complex need not be
 flat in general. -/
-theorem exists_quasiIso_isKFlat_flat_moduleCat (K : CochainComplex (ModuleCat.{u} R) ℤ) :
+theorem exists_quasiIso_isKFlat_moduleCat (K : CochainComplex (ModuleCat.{u} R) ℤ) :
     ∃ (P : CochainComplex (ModuleCat.{u} R) ℤ) (π : P ⟶ K),
       QuasiIso π ∧ P.IsKFlat ∧ ∀ n, Module.Flat R (P.X n) := by
   -- sequential colimits of modules are exact, also for the small index category `ℕ`
@@ -51,12 +51,5 @@ theorem exists_quasiIso_isKFlat_flat_moduleCat (K : CochainComplex (ModuleCat.{u
     (ModuleCat.epi_iff_surjective _).2 (Finsupp.linearCombination_id_surjective R X)
   exact ⟨kFlatResolution _ p K, kFlatResolution.π _ p K, inferInstance, inferInstance, fun n ↦
     (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).2 inferInstance⟩
-
-/-- Every possibly unbounded complex of modules over a commutative ring admits a
-quasi-isomorphism from a K-flat complex. -/
-theorem exists_quasiIso_isKFlat_moduleCat (K : CochainComplex (ModuleCat.{u} R) ℤ) :
-    ∃ (P : CochainComplex (ModuleCat.{u} R) ℤ) (π : P ⟶ K), QuasiIso π ∧ P.IsKFlat :=
-  let ⟨P, π, hπ, hP, _⟩ := exists_quasiIso_isKFlat_flat_moduleCat K
-  ⟨P, π, hπ, hP⟩
 
 end CochainComplex

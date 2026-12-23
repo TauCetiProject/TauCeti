@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.Linear
 import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
@@ -13,8 +14,8 @@ import Mathlib.Algebra.Homology.HomologySequenceLemmas
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Regular.IsSMulRegular
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Quotient
-import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 import TauCeti.Algebra.Homology.DerivedCategory.Linear
+import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
 
 /-!
@@ -139,7 +140,7 @@ theorem isIso_derivedExtendScalarsCounit_app (hf : f ∈ A⁰)
     {K : CochainComplex (ModuleCat.{u} A) ℤ} (hK : ∀ n, IsSMulRegular (K.X n) f) :
     IsIso ((derivedExtendScalarsCounit.{u, w, w'} (Ideal.Quotient.mk (Ideal.span {f}))).app K) := by
   set φ := Ideal.Quotient.mk (Ideal.span {f})
-  obtain ⟨P, π, _, _, _⟩ := CochainComplex.exists_quasiIso_isKFlat_flat_moduleCat K
+  obtain ⟨P, π, _, _, _⟩ := CochainComplex.exists_quasiIso_isKFlat_moduleCat K
   -- the reduction of `π` is a quasi-isomorphism, by the five lemma
   have hres : QuasiIso (((ModuleCat.restrictScalars.{u} φ).mapHomologicalComplex (.up ℤ)).map
       ((complexBaseChange φ).map π)) :=
@@ -186,7 +187,7 @@ theorem exists_distTriang_smul_unit (hf : f ∈ A⁰) (M : DerivedCategory (Modu
         distTriang _ := by
   set φ := Ideal.Quotient.mk (Ideal.span {f})
   obtain ⟨P, π, _, _, _⟩ :=
-    CochainComplex.exists_quasiIso_isKFlat_flat_moduleCat (Q.objPreimage M)
+    CochainComplex.exists_quasiIso_isKFlat_moduleCat (Q.objPreimage M)
   let e : Q.obj P ≅ M := asIso (Q.map π) ≪≫ Q.objObjPreimageIso M
   have hS : (complexReduction f P).ShortExact :=
     complexReduction_shortExact fun _ ↦ Module.Flat.isSMulRegular_of_nonZeroDivisors hf
@@ -231,6 +232,16 @@ def homologyReduction (M : DerivedCategory (ModuleCat.{u} A)) (i : ℤ) :
       ((derivedExtendScalarsAdj.{u, w, w'} (Ideal.Quotient.mk I)).unit.app M) ≫
     ((ModuleCat.restrictScalars.{u}
       (Ideal.Quotient.mk I)).mapDerivedCategoryCompHomologyFunctorIso i).hom.app _
+
+/-- The reduction map on cohomology is the map induced by the unit `M ⟶ M ⊗^L_A A/I`, followed by
+the identification of the cohomology of a restriction of scalars. -/
+theorem homologyReduction_def (M : DerivedCategory (ModuleCat.{u} A)) (i : ℤ) :
+    homologyReduction.{w, w'} I M i =
+      (homologyFunctor (ModuleCat.{u} A) i).map
+          ((derivedExtendScalarsAdj.{u, w, w'} (Ideal.Quotient.mk I)).unit.app M) ≫
+        ((ModuleCat.restrictScalars.{u}
+          (Ideal.Quotient.mk I)).mapDerivedCategoryCompHomologyFunctorIso i).hom.app _ :=
+  (rfl)
 
 /-- The reduction map on cohomology is natural. -/
 @[reassoc]

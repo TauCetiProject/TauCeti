@@ -224,7 +224,7 @@ def derivedReductionCompletionIso (hf : f ∈ B⁰) :
 
 /-- Under `derivedReductionCompletionIso`, the unit `Ê ⟶ Ê ⊗^L_B B/f` is the reduction map `Ê → D`,
 `x ↦ ε̂ (1 ⊗ x)`, for the marking `ε̂` of `Ê`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem unit_app_comp_derivedReductionCompletionIso (hf : f ∈ B⁰) :
     (derivedExtendScalarsAdj.{u, w, w'} (Ideal.Quotient.mk (Ideal.span {f}))).unit.app
         ((singleFunctor _ 0).obj (ModuleCat.of B L.completion)) ≫
