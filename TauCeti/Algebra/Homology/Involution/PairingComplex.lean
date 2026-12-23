@@ -172,6 +172,33 @@ private lemma pairing_congr_right {n : ℤ} (f : J.Pairings K L n) {B : Type*}
   subst hb
   rfl
 
+variable (J K L) in
+/-- The differential of pairings vanishes between degrees that are not adjacent. -/
+private lemma pairingD_eq_zero {n m : ℤ} (hnm : ¬(down ℤ).Rel n m) : J.pairingD K L n m = 0 := by
+  simp only [down_Rel] at hnm
+  ext f p q ⟨h⟩ x y
+  rw [pairingD_apply, K.shape p (-q - n) (by simp only [down_Rel]; omega),
+    L.shape q (-p - n) (by simp only [down_Rel]; omega)]
+  simp only [ModuleCat.hom_zero, LinearMap.zero_apply, map_zero, smul_zero, add_zero, zero_apply,
+    Pi.zero_apply]
+
+variable (J K L) in
+/-- The differential of pairings squares to zero. -/
+private lemma pairingD_comp_pairingD {n m l : ℤ} (hnm : (down ℤ).Rel n m)
+    (hml : (down ℤ).Rel m l) : (J.pairingD K L m l).comp (J.pairingD K L n m) = 0 := by
+  simp only [down_Rel] at hnm hml
+  subst hnm hml
+  ext f p q ⟨h⟩ x y
+  simp only [AddMonoidHom.comp_apply, pairingD_apply, d_comp_d_apply, map_zero, zero_apply,
+    smul_zero, zero_add, add_zero, smul_smul, ← Int.negOnePow_add]
+  -- The two remaining terms are the values of `f` on `(d x, d y)`, with opposite signs.
+  rw [pairing_congr_left f (fun a ↦ (K.d p a).hom)
+      (show -q - (l + 1) = -(-p - (l + 1)) - (l + 1 + 1) by omega) _ (by omega),
+    pairing_congr_right f (fun b ↦ (L.d q b).hom)
+      (show -(-q - (l + 1)) - (l + 1 + 1) = -p - (l + 1) by omega) _ (by omega),
+    show p + q + q = q + (p + (-p - (l + 1))) + 1 by omega, Int.negOnePow_succ]
+  simp only [Units.neg_smul, add_neg_cancel, Pi.zero_apply, LinearMap.zero_apply, zero_apply]
+
 end Pairings
 
 /-! ### The complex of pairings -/
@@ -186,37 +213,15 @@ differential `(d f)(x, y) = (-1)^q f (x, d y) + (-1)^(p + q) f (d x, y)` for `x`
 @[expose] def pairingComplex : ChainComplex AddCommGrpCat.{v} ℤ where
   X n := AddCommGrpCat.of (J.Pairings K L n)
   d n m := AddCommGrpCat.ofHom (J.pairingD K L n m)
-  shape n m hnm := by
-    simp only [down_Rel] at hnm
-    ext f p q ⟨h⟩ x y
-    rw [AddCommGrpCat.hom_ofHom, pairingD_apply,
-      K.shape p (-q - n) (by simp only [down_Rel]; omega),
-      L.shape q (-p - n) (by simp only [down_Rel]; omega)]
-    simp only [ModuleCat.hom_zero, LinearMap.zero_apply, map_zero, smul_zero, zero_apply,
-      add_zero]
-    -- The zero morphism of abelian groups sends `f` to the zero pairing.
-    rfl
-  d_comp_d' n m l hnm hml := by
-    simp only [down_Rel] at hnm hml
-    subst hnm hml
-    ext f p q ⟨h⟩ x y
-    simp only [AddCommGrpCat.hom_comp, AddCommGrpCat.hom_ofHom, AddMonoidHom.comp_apply,
-      pairingD_apply, d_comp_d_apply, map_zero, zero_apply, smul_zero, zero_add, add_zero,
-      smul_smul, ← Int.negOnePow_add]
-    -- The two remaining terms are the values of `f` on `(d x, d y)`, with opposite signs.
-    rw [pairing_congr_left f (fun a ↦ (K.d p a).hom)
-        (show -q - (l + 1) = -(-p - (l + 1)) - (l + 1 + 1) by omega) _ (by omega),
-      pairing_congr_right f (fun b ↦ (L.d q b).hom)
-        (show -(-q - (l + 1)) - (l + 1 + 1) = -p - (l + 1) by omega) _ (by omega),
-      show p + q + q = q + (p + (-p - (l + 1))) + 1 by omega, Int.negOnePow_succ]
-    simp only [Units.neg_smul, add_neg_cancel]
-    -- The zero morphism of abelian groups sends `f` to the zero pairing.
-    rfl
+  -- The proofs are tactic blocks, which may use private lemmas although the definition is exposed.
+  shape _ _ hnm := by exact AddCommGrpCat.hom_ext (J.pairingD_eq_zero K L hnm)
+  d_comp_d' _ _ _ hnm hml := by exact AddCommGrpCat.hom_ext (J.pairingD_comp_pairingD K L hnm hml)
 
 variable {J K L} {K' L' K'' L'' : ChainComplex (ModuleCat.{v} R) ℤ}
 
 /-- **The differential of the complex of pairings.** For `x` of degree `p` and `y` of degree `q`,
 `(d f)(x, y) = (-1)^q f (x, d y) + (-1)^(p + q) f (d x, y)`. -/
+@[simp]
 theorem pairingComplex_d_apply (n m : ℤ) (f : (J.pairingComplex K L).X n) (p q : ℤ)
     (h : p + q + m = 0) (x : K.X p) (y : L.X q) :
     ((J.pairingComplex K L).d n m).hom f p q ⟨h⟩ x y =
@@ -236,6 +241,24 @@ theorem pairingComplex_X_ext {n : ℤ} {f g : (J.pairingComplex K L).X n}
 @[simp]
 theorem pairingComplex_X_add_apply {n : ℤ} (f g : (J.pairingComplex K L).X n) (p q : ℤ)
     (h : PLift (p + q + n = 0)) : (f + g) p q h = f p q h + g p q h :=
+  rfl
+
+/-- The zero pairing vanishes everywhere. -/
+@[simp]
+theorem pairingComplex_X_zero_apply {n : ℤ} (p q : ℤ) (h : PLift (p + q + n = 0)) :
+    (0 : (J.pairingComplex K L).X n) p q h = 0 :=
+  rfl
+
+/-- Pairings of the same degree are negated valuewise. -/
+@[simp]
+theorem pairingComplex_X_neg_apply {n : ℤ} (f : (J.pairingComplex K L).X n) (p q : ℤ)
+    (h : PLift (p + q + n = 0)) : (-f) p q h = -f p q h :=
+  rfl
+
+/-- Pairings of the same degree are subtracted valuewise. -/
+@[simp]
+theorem pairingComplex_X_sub_apply {n : ℤ} (f g : (J.pairingComplex K L).X n) (p q : ℤ)
+    (h : PLift (p + q + n = 0)) : (f - g) p q h = f p q h - g p q h :=
   rfl
 
 /-! ### Pullback of pairings -/
@@ -434,6 +457,31 @@ private def rightHomotopy {ψ₁ ψ₂ : L' ⟶ L} (h : Homotopy ψ₁ ψ₂) :
       Category.comp_id]
   (J.leftHomotopy K h).compLeftRightOfEq _ _ (e ψ₁) (e ψ₂)
 
+/-- The components of the homotopy between pullbacks along homotopic maps of the first complex. -/
+private lemma leftHomotopy_hom_apply {φ₁ φ₂ : K' ⟶ K} (h : Homotopy φ₁ φ₂) {i j : ℤ}
+    (hij : i + 1 = j) (f : (J.pairingComplex K L).X i) (p q : ℤ) (hpq : p + q + j = 0)
+    (x : K'.X p) (y : L.X q) :
+    ((J.leftHomotopy L h).hom i j).hom f p q ⟨hpq⟩ x y =
+      i.negOnePow • f (p + 1) q ⟨by omega⟩ ((h.hom p (p + 1)).hom x) y := by
+  simp only [leftHomotopy, Homotopy.trans_hom, Homotopy.ofEq_hom, Homotopy.add_hom,
+    Homotopy.nullHomotopy'_hom, Homotopy.refl_hom, down_Rel, hij, ↓reduceDIte, Pi.zero_apply,
+    zero_add, add_zero, leftHomotopyHom_apply]
+
+/-- The components of the homotopy between pullbacks along homotopic maps of the second complex.
+-/
+private lemma rightHomotopy_hom_apply {ψ₁ ψ₂ : L' ⟶ L} (h : Homotopy ψ₁ ψ₂) {i j : ℤ}
+    (hij : i + 1 = j) (f : (J.pairingComplex K L).X i) (p q : ℤ) (hpq : p + q + j = 0)
+    (x : K.X p) (y : L'.X q) :
+    ((J.rightHomotopy K h).hom i j).hom f p q ⟨hpq⟩ x y =
+      (i + p).negOnePow • f p (q + 1) ⟨by omega⟩ x ((h.hom q (q + 1)).hom y) := by
+  simp only [rightHomotopy, Homotopy.compLeftRightOfEq_hom, AddCommGrpCat.hom_comp,
+    AddMonoidHom.comp_apply, pairingTranspose_f_apply, leftHomotopy_hom_apply _ hij,
+    map_zsmul_unit, apply_apply, smul_smul, ← Int.negOnePow_add]
+  -- The sign `(-1)^(p q + i + (q + 1) p)` is `(-1)^(i + p)`.
+  congr 1
+  rw [Int.negOnePow_eq_iff]
+  exact ⟨p * q, by ring⟩
+
 /-- Pulling back along `φ` and `ψ` is pulling back along `ψ` in the second variable, then along `φ`
 in the first. -/
 private lemma pairingComplexMap_eq_comp (φ : K' ⟶ K) (ψ : L' ⟶ L) :
@@ -468,19 +516,11 @@ theorem pairingComplexMap_hom_apply {φ₁ φ₂ : K' ⟶ K} {ψ₁ ψ₂ : L' �
     ((h₁.pairingComplexMap h₂ J).hom i j).hom f p q ⟨h⟩ x y =
       (i + p).negOnePow • f p (q + 1) ⟨by omega⟩ ((φ₁.f p).hom x) ((h₂.hom q (q + 1)).hom y) +
         i.negOnePow • f (p + 1) q ⟨by omega⟩ ((h₁.hom p (p + 1)).hom x) ((ψ₂.f q).hom y) := by
-  simp only [Homotopy.pairingComplexMap, Homotopy.comp, rightHomotopy, leftHomotopy,
-    Homotopy.add, Homotopy.nullHomotopy', Homotopy.nullHomotopy, Homotopy.refl, down_Rel, hij,
-    ↓reduceDIte, trans_hom, ofEq_hom, compRight_hom, compLeft_hom, compLeftRightOfEq_hom,
-    Pi.zero_apply, Pi.add_apply, add_zero, zero_add, Category.assoc, AddCommGrpCat.hom_add,
-    AddCommGrpCat.hom_comp, add_apply, AddMonoidHom.coe_comp, Function.comp_apply,
-    pairingComplex_X_add_apply, LinearMap.add_apply, pairingComplexMap_f_apply,
-    HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_coe, id_eq, pairingTranspose_f_apply,
-    leftHomotopyHom_apply, map_zsmul_unit, apply_apply, add_left_inj, smul_smul,
-    ← Int.negOnePow_add]
-  -- The sign `(-1)^(p q + i + (q + 1) p)` of the first term is `(-1)^(i + p)`.
-  congr 1
-  rw [Int.negOnePow_eq_iff]
-  exact ⟨p * q, by ring⟩
+  simp only [Homotopy.pairingComplexMap, trans_hom, ofEq_hom, comp_hom, Pi.zero_apply, zero_add,
+    add_zero, AddCommGrpCat.hom_add, AddCommGrpCat.hom_comp, add_apply,
+    AddMonoidHom.comp_apply, pairingComplex_X_add_apply, LinearMap.add_apply,
+    pairingComplexMap_f_apply, leftHomotopy_hom_apply _ hij, rightHomotopy_hom_apply _ hij,
+    HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply]
 
 end Homotopy
 
@@ -546,14 +586,14 @@ def symmetricPairingComplexMap (φ : K' ⟶ K) :
     (J.pairingComplexMap_comp_pairingTranspose φ φ).symm
 
 variable (K) in
-/-- Pulling back symmetric structures along the identity is the identity. -/
+/-- Pulling back elements of `Hom_R(K, DK)^{hC₂}` along the identity is the identity. -/
 @[simp]
 theorem symmetricPairingComplexMap_id : J.symmetricPairingComplexMap (𝟙 K) = 𝟙 _ := by
   simp only [symmetricPairingComplexMap, pairingComplexMap_id]
   exact ChainComplex.homotopyFixedPointsMap_id _
 
-/-- Pulling back symmetric structures along a composite is the composite of the pullbacks, in the
-opposite order. -/
+/-- Pulling back elements of `Hom_R(K, DK)^{hC₂}` along a composite is the composite of the
+pullbacks, in the opposite order. -/
 @[reassoc]
 theorem symmetricPairingComplexMap_comp (φ : K'' ⟶ K') (φ' : K' ⟶ K) :
     J.symmetricPairingComplexMap (φ ≫ φ') =
@@ -561,8 +601,8 @@ theorem symmetricPairingComplexMap_comp (φ : K'' ⟶ K') (φ' : K' ⟶ K) :
   simp only [symmetricPairingComplexMap, pairingComplexMap_comp]
   exact ChainComplex.homotopyFixedPointsMap_comp _ _ _ _
 
-/-- The pullback of a symmetric structure has as underlying pairing the pullback of the underlying
-pairing. -/
+/-- The pullback of an element of `Hom_R(K, DK)^{hC₂}` has as underlying pairing the pullback of
+the underlying pairing. -/
 @[reassoc (attr := simp)]
 theorem symmetricPairingComplexMap_comp_homotopyFixedPointsπ (φ : K' ⟶ K) :
     J.symmetricPairingComplexMap φ ≫
@@ -572,7 +612,7 @@ theorem symmetricPairingComplexMap_comp_homotopyFixedPointsπ (φ : K' ⟶ K) :
           (J.pairingTranspose_comp_pairingTranspose K K) ≫ J.pairingComplexMap φ φ :=
   ChainComplex.homotopyFixedPointsMap_comp_homotopyFixedPointsπ _ _
 
-/-- The coefficients of the pullback of a symmetric structure are the pullbacks of its
+/-- The coefficients of the pullback of an element of `Hom_R(K, DK)^{hC₂}` are the pullbacks of its
 coefficients. -/
 @[reassoc (attr := simp)]
 theorem symmetricPairingComplexMap_f_coeff (φ : K' ⟶ K) (n : ℤ) (s : ℕ) :
@@ -584,18 +624,20 @@ theorem symmetricPairingComplexMap_f_coeff (φ : K' ⟶ K) (n : ℤ) (s : ℕ) :
         (J.pairingComplexMap φ φ).f (n + s) :=
   ChainComplex.homotopyFixedPointsMap_f_coeff _ _ n s
 
-/-- **Homotopy invariance of symmetric structure classes.** A homotopy equivalence `K' ≃ K` induces
-a quasi-isomorphism `Hom_R(K, DK)^{hC₂} ⟶ Hom_R(K', DK')^{hC₂}`, although the homotopies witnessing
-the equivalence of complexes of pairings need not commute with transposition. -/
+/-- **Homotopy invariance of the homotopy fixed points of the transposition.** A homotopy
+equivalence `K' ≃ K` induces a quasi-isomorphism `Hom_R(K, DK)^{hC₂} ⟶ Hom_R(K', DK')^{hC₂}`,
+although the homotopies witnessing the equivalence of complexes of pairings need not commute with
+transposition. -/
 theorem quasiIso_symmetricPairingComplexMap (e : HomotopyEquiv K' K) :
     QuasiIso (J.symmetricPairingComplexMap e.hom) :=
   have : QuasiIso (J.pairingComplexMap e.hom e.hom) := (e.pairingComplex e J).quasiIso_hom
   ChainComplex.quasiIso_homotopyFixedPointsMap _ _ _ _
 
-/-- **The groups of symmetric structure classes of a complex depend only on its homotopy type.**
+/-- **The homology of `Hom_R(DC, DDC)^{hC₂}` depends only on the homotopy type of `C`.**
 A homotopy equivalence `C' ≃ C` induces a quasi-isomorphism
 `Hom_R(DC', DDC')^{hC₂} ⟶ Hom_R(DC, DDC)^{hC₂}`, by pulling back pairings along the dual map
-`DC ⟶ DC'`. -/
+`DC ⟶ DC'`. When the bidual maps are isomorphisms, these are the groups of Ranicki's symmetric
+structure classes. -/
 theorem quasiIso_symmetricPairingComplexMap_formDualComplexMap
     {C C' : ChainComplex (ModuleCat.{v} R) ℤ} (e : HomotopyEquiv C' C) :
     QuasiIso (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) := by
