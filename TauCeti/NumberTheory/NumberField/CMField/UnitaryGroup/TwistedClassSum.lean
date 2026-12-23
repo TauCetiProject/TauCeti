@@ -95,7 +95,7 @@ theorem exists_normOneTameCharacter_apply_detNormOneIdele
   have hN : (∏ v ∈ S, v.asIdeal) ≠ ⊥ := Finset.prod_ne_zero_iff.2 fun v _ ↦ v.ne_bot
   have hcont : Continuous χ₀ := by
     refine continuous_of_continuousAt_one χ₀ (tendsto_const_nhds.congr' ?_)
-    filter_upwards [continuous_ofNormOne.continuousAt.preimage_mem_nhds
+    filter_upwards [(continuous_ofNormOne (ι := Unit)).continuousAt.preimage_mem_nhds
       ((isOpen_principalUnitaryLevel hN).mem_nhds (by simp))] with x hx
     exact (map_one χ₀).trans (hχ₀ x (hK hx)).symm
   -- On integral ideles, `χ₀` factors through the reduction at the places of `S`.

@@ -133,20 +133,21 @@ instance : IsMulCommutative (finiteAdelicUnitaryGroup E Unit) :=
     exact GeneralLinearGroup.scalar_commute _ _⟩⟩
 
 variable (E) in
-/-- The finite part `u ↦ u_f` of a norm-one idele, as a point of `U(1)(𝔸_f)`. -/
-def ofNormOne : normOneIdeles (maximalRealSubfield E) E →* finiteAdelicUnitaryGroup E Unit :=
-  ((GeneralLinearGroup.scalar Unit).comp
+/-- The finite part `u ↦ u_f` of a norm-one idele, as a scalar point of `G_f`; in rank one, a point
+of `U(1)(𝔸_f)`. -/
+def ofNormOne : normOneIdeles (maximalRealSubfield E) E →* finiteAdelicUnitaryGroup E ι :=
+  ((GeneralLinearGroup.scalar ι).comp
       ((IdeleGroup.toFiniteIdele (𝓞 E) E).comp (normOneIdeles _ E).subtype)).codRestrict _
     fun x ↦ mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 <| by
       simpa [GeneralLinearGroup.coe_scalar] using
-        (Matrix.UnitaryGroup.scalarHom Unit 𝔸ᶠ[E]
+        (Matrix.UnitaryGroup.scalarHom ι 𝔸ᶠ[E]
           ⟨_, toFiniteIdele_mem_unitary_of_mem_normOneIdeles x.property⟩).property
 
 /-- The point `ofNormOne E u` is the scalar matrix of the finite part of `u`. -/
 @[simp]
 theorem coe_ofNormOne (x : normOneIdeles (maximalRealSubfield E) E) :
-    (ofNormOne E x : GL Unit 𝔸ᶠ[E]) =
-      GeneralLinearGroup.scalar Unit (IdeleGroup.toFiniteIdele (𝓞 E) E x.val) :=
+    (ofNormOne E (ι := ι) x : GL ι 𝔸ᶠ[E]) =
+      GeneralLinearGroup.scalar ι (IdeleGroup.toFiniteIdele (𝓞 E) E x.val) :=
   (rfl)
 
 /-- The finite part of the determinant of a point of `U(1)(𝔸_f)` is the point itself. -/
@@ -158,7 +159,8 @@ theorem ofNormOne_detNormOneIdele (g : finiteAdelicUnitaryGroup E Unit) :
   exact (GeneralLinearGroup.eq_scalar_det _).symm
 
 /-- The finite part `u ↦ u_f` of a norm-one idele is continuous. -/
-theorem continuous_ofNormOne : Continuous (ofNormOne E) := by
+theorem continuous_ofNormOne :
+    Continuous (ofNormOne E : _ →* finiteAdelicUnitaryGroup E ι) := by
   have hf : Continuous fun x : normOneIdeles (maximalRealSubfield E) E ↦
       IdeleGroup.toFiniteIdele (𝓞 E) E x.val :=
     (IdeleGroup.continuous_toFiniteIdele (𝓞 E) E).comp continuous_subtypeVal

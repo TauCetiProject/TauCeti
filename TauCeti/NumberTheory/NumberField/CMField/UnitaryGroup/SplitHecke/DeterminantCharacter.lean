@@ -22,6 +22,9 @@ In particular the polynomial for a fixed vector has the geometric progression of
 `1, q, …, q^(n-1)` for residue cardinality `q`.
 
 In rank one every invertible matrix is the scalar of its determinant, so a vector on which
+`U(1)(𝔸_f)` acts by a character `χ`, trivial on the unit scalars at `w`, has Hecke polynomial
+`X - χ(ι_w ϖ)` at `w` for any `ϖ` of valuation `exp (-1)`
+(`Representation.hasSplitHeckePolynomialAt_of_character`); in particular a vector on which
 `U(1)(𝔸_f)` acts by a character and which is spherical at `w` has a Hecke polynomial at `w`
 (`Representation.exists_hasSplitHeckePolynomialAt_of_character`).
 
@@ -128,6 +131,46 @@ end Polynomial
 
 section RankOne
 
+section Character
+
+variable {B M : Type*} [CommRing B] [AddCommMonoid M] [Module B M]
+  {τ : Representation B (finiteAdelicUnitaryGroup E (Fin 1)) M}
+  {χ : finiteAdelicUnitaryGroup E (Fin 1) →* Bˣ} {m : M}
+
+/-- **The Hecke polynomial from a character, in rank one.** A vector on which `U(1)(𝔸_f)` acts by
+a character `χ`, trivial on the unit scalars at the split place `w`, has Hecke polynomial
+`X - χ(ι_w ϖ)` at `w`, for every `ϖ` of valuation `exp (-1)`. -/
+theorem hasSplitHeckePolynomialAt_of_character (hχ : ∀ g, τ g m = (χ g : B) • m)
+    (h1 : ∀ ξ : (w.adicCompletion E)ˣ, Valued.v (ξ : w.adicCompletion E) = 1 →
+      χ (ofSplitPlace E (Fin 1) w hw (GeneralLinearGroup.scalar (Fin 1) ξ)) = 1)
+    (ϖ : (w.adicCompletion E)ˣ) (hϖ : Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1)) :
+    τ.HasSplitHeckePolynomialAt w hw m (Polynomial.X - Polynomial.C
+      (χ (ofSplitPlace E (Fin 1) w hw (GeneralLinearGroup.scalar (Fin 1) ϖ)) : B)) := by
+  obtain ⟨ϖ₀, π, hϖ₀, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (w.adicCompletionIntegers E) (w.adicCompletion E)
+  have hv₀ : Valued.v (π : w.adicCompletion E) = WithZero.exp (-1) := by
+    rw [← hπ]
+    exact w.valued_algebraMap_eq_exp_neg_one_of_irreducible hϖ₀
+  let ψ : (w.adicCompletion E)ˣ →* B := (Units.coeHom B).comp
+    ((χ.comp (ofSplitPlace E (Fin 1) w hw)).comp (GeneralLinearGroup.scalar (Fin 1)))
+  have h := τ.hasSplitHeckePolynomialAt_of_det_character (v := m) (hw := hw) ψ (fun a ↦ ?_)
+    (fun g ↦ ?_) hϖ₀ hπ
+  · rw [Finset.prod_range_one, pow_zero, mul_one] at h
+    -- `ϖ / π` is a unit scalar, so `χ` takes the same value at `ϖ` and at `π`.
+    have hq : Valued.v ((ϖ * π⁻¹ : (w.adicCompletion E)ˣ) : w.adicCompletion E) = 1 := by
+      rw [Units.val_mul, map_mul, Units.val_inv_eq_inv_val, map_inv₀, hϖ, hv₀,
+        mul_inv_cancel₀ WithZero.exp_ne_zero]
+    convert h using 3
+    simp only [ψ, MonoidHom.comp_apply, Units.coeHom_apply]
+    rw [show ϖ = ϖ * π⁻¹ * π by group, map_mul, map_mul, map_mul, h1 _ hq, one_mul]
+  · simp only [ψ, MonoidHom.comp_apply, Units.coeHom_apply]
+    rw [h1 _ (HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.1 a.isUnit),
+      Units.val_one]
+  · rw [hχ]
+    simp only [ψ, MonoidHom.comp_apply, Units.coeHom_apply, ← GeneralLinearGroup.eq_scalar_det]
+
+end Character
+
 variable {B M : Type*} [CommRing B] [IsDomain B] [AddCommGroup M] [Module B M]
   [Module.IsTorsionFree B M] {τ : Representation B (finiteAdelicUnitaryGroup E (Fin 1)) M}
   {χ : finiteAdelicUnitaryGroup E (Fin 1) →* Bˣ} {m : M}
@@ -141,15 +184,18 @@ theorem exists_hasSplitHeckePolynomialAt_of_character
   · exact ⟨_, τ.hasSplitHeckePolynomialAt_of_fixed fun g ↦ by simp⟩
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
     (w.adicCompletionIntegers E) (w.adicCompletion E)
-  let ψ : (w.adicCompletion E)ˣ →* B := (Units.coeHom B).comp
-    ((χ.comp (ofSplitPlace E (Fin 1) w hw)).comp (GeneralLinearGroup.scalar (Fin 1)))
-  refine ⟨_, τ.hasSplitHeckePolynomialAt_of_det_character ψ (fun a ↦ ?_) (fun g ↦ ?_) hϖ hπ⟩
-  · have h := hK _ <| (ofSplitPlace_mem_sphericalSubgroup_iff hw).2
-      ⟨GeneralLinearGroup.scalar (Fin 1) a, GeneralLinearGroup.map_scalar _ a⟩
-    rw [hχ] at h
-    exact smul_left_injective B hm (h.trans (one_smul B m).symm)
-  · rw [hχ]
-    simp only [ψ, MonoidHom.comp_apply, Units.coeHom_apply, ← GeneralLinearGroup.eq_scalar_det]
+  have hv : Valued.v (π : w.adicCompletion E) = WithZero.exp (-1) := by
+    rw [← hπ]
+    exact w.valued_algebraMap_eq_exp_neg_one_of_irreducible hϖ
+  refine ⟨_, hasSplitHeckePolynomialAt_of_character hχ (fun ξ hξ ↦ ?_) π hv⟩
+  have hu : IsUnit (⟨ξ, (HeightOneSpectrum.mem_adicCompletionIntegers _ _ _).2 hξ.le⟩ :
+      w.adicCompletionIntegers E) :=
+    HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.2 hξ
+  have h := hK (ofSplitPlace E (Fin 1) w hw (GeneralLinearGroup.scalar (Fin 1) ξ)) <|
+    (ofSplitPlace_mem_sphericalSubgroup_iff hw).2 ⟨GeneralLinearGroup.scalar (Fin 1) hu.unit,
+      (GeneralLinearGroup.map_scalar _ _).trans (congrArg _ (Units.ext rfl))⟩
+  rw [hχ] at h
+  exact Units.ext (smul_left_injective B hm (h.trans (one_smul B m).symm))
 
 end RankOne
 
