@@ -130,11 +130,8 @@ theorem BMaxAwayPeriod.nontrivial [IsDomain A] (ε : PreTilt A p)
     (hker : RingHom.ker (WittVector.fontaineTheta A p) = Ideal.span {xi p ε})
     (hε : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε) ≠ 1) :
     Nontrivial (BMaxAwayPeriod p ε) := by
-  have hθ : WittVector.fontaineTheta A p (xi p ε) = 0 := by
-    rw [← RingHom.mem_ker, hker]
-    exact Ideal.mem_span_singleton_self _
   have := nontrivial_of_ne _ _ (toBMaxPlus_cyclotomicLogarithm_ne_zero p ε
-    (ε.isSMulRegular_xi_of_untilt_ne_one hε) hθ hε)
+    (ε.isSMulRegular_xi_of_untilt_ne_one hε) (PreTilt.fontaineTheta_xi_eq_zero_of_ker hker) hε)
   exact (algebraMap_injective p ε hker hε).nontrivial
 
 end Tilt
