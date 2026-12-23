@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Predictable
-public import Mathlib.Probability.Process.Stopping
-public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.StopIndicator
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Data.Finsupp.Single
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -67,6 +66,9 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.stronglyAdapted_integral`,
   `TauCeti.SimpleProcess.isRightContinuous_integral`: the elementary integral of an adapted
   (resp. right-continuous) process is adapted (resp. right-continuous).
+* `TauCeti.SimpleProcess.aemeasurable_iSup_eNorm_integral_sq_lt`: against a right-continuous
+  process, the supremum of the squared norm of the elementary integral strictly before a stopping
+  time is almost everywhere measurable.
 * `TauCeti.SimpleProcess.tendsto_nhdsLT_integral`: if the path of `X` tends to `l` from the left of
   `t`, the path of `V ●[B] X` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`.
 * `TauCeti.SimpleProcess.isCadlag_integral`, `TauCeti.SimpleProcess.continuous_integral`: the
@@ -591,6 +593,42 @@ theorem isRightContinuous_integral [TopologicalSpace ι] [OrderClosedTopology ι
   simp only [integral_apply]
   exact tendsto_finsetSum _ fun p _ ↦
     ((hmin p.2).sub (hmin p.1)).continuous_comp (B (V.value p ω)).continuous t
+
+/-- Let `X` have almost surely right-continuous paths and almost everywhere strongly measurable
+values. The supremum, strictly before a stopping time, of the squared norm of an elementary integral
+against `X` is almost everywhere measurable. -/
+theorem aemeasurable_iSup_eNorm_integral_sq_lt [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {P : Measure Ω}
+    (hX : ∀ t, AEStronglyMeasurable (X t) P) (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) :
+    AEMeasurable (fun ω ↦ ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ‖(V ●[B] X) t ω‖ₑ ^ 2) P := by
+  -- the process `f` is right-continuous, and vanishes from `τ` on
+  let f (t : ι) (ω : Ω) : ℝ≥0∞ :=
+    {ω | (t : WithTop ι) < τ ω}.indicator (fun ω ↦ ‖(V ●[B] X) t ω‖ₑ ^ 2) ω
+  have hf_iSup (ω : Ω) :
+      ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ‖(V ●[B] X) t ω‖ₑ ^ 2 = ⨆ t, f t ω := by
+    refine iSup_congr fun t ↦ ?_
+    by_cases ht : (t : WithTop ι) < τ ω <;> simp [f, ht]
+  have hf_meas (t : ι) : AEMeasurable (f t) P :=
+    ((V.aestronglyMeasurable_integral hX t).eNorm.pow_const 2).indicator
+      (𝓕.le t _ (hτ.measurableSet_gt t))
+  have hf_rc : ∀ᵐ ω ∂P, ∀ t, ContinuousWithinAt (f · ω) (Set.Ioi t) t := by
+    filter_upwards [hX_rc] with ω hω t
+    rcases lt_or_ge (t : WithTop ι) (τ ω) with ht | ht
+    · have h_cont : IsRightContinuous fun s ↦ ‖(V ●[B] X) s ω‖ₑ ^ 2 :=
+        (V.isRightContinuous_integral hω).continuous_comp
+          ((ENNReal.continuous_pow 2).comp continuous_eNorm)
+      refine (h_cont t).congr_of_eventuallyEq ?_ (by simp [f, ht])
+      filter_upwards [mem_nhdsWithin_of_mem_nhds
+        (WithTop.continuous_coe.continuousAt.preimage_mem_nhds (Iio_mem_nhds ht))] with s hs
+      exact Set.indicator_of_mem (s := {ω | (s : WithTop ι) < τ ω}) hs _
+    · have h_zero {s : ι} (hs : t ≤ s) : f s ω = 0 :=
+        Set.indicator_of_notMem (s := {ω | (s : WithTop ι) < τ ω})
+          (not_lt.2 (ht.trans (WithTop.coe_le_coe.2 hs))) _
+      exact continuousWithinAt_const.congr (fun s hs ↦ h_zero (le_of_lt hs)) (h_zero le_rfl)
+  simp_rw [hf_iSup]
+  exact aemeasurable_iSup_of_forall_biSup_le fun T ↦ aemeasurable_iSup_le (fun t _ ↦ hf_meas t)
+    (hf_rc.mono fun ω hω t _ ↦ hω t)
 
 /-- **Left limits of the elementary integral.** If the path of `X` at `ω` tends to `l` from the
 left of `t`, then the path of `V ●[B] X` at `ω` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`

@@ -39,6 +39,8 @@ reaches `ε` if and only if its values on `(-∞, T]` admit a uniform upper boun
 (`IsCadlag.forall_lt_and_leftLim_lt_iff_exists_le`), yielding the conditionally complete supremum
 criterion `IsCadlag.exists_le_or_le_leftLim_iff_le_sSup` and its complete-order form
 `IsCadlag.exists_le_or_le_leftLim_iff_le_biSup`.
+
+The step functions `x 1_{[a, ∞)}` are càdlàg (`TauCeti.isCadlag_indicator_Ici`).
 -/
 
 public section
@@ -100,6 +102,14 @@ theorem isCadlag_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
     · refine ⟨y, tendsto_const_nhds.congr' ?_⟩
       filter_upwards [self_mem_nhdsWithin] with s hs
       simp [not_le.mpr (hs.trans_le (le_of_not_gt hat))]
+
+/-- The step function `x 1_{[a, ∞)}` is càdlàg. -/
+theorem isCadlag_indicator_Ici {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderClosedTopology ι] [TopologicalSpace E] [Zero E] (a : ι) (x : E) :
+    IsCadlag ((Ici a).indicator fun _ ↦ x) := by
+  classical
+  convert isCadlag_ite_le a x 0 using 2 with t
+  exact indicator_apply _ _ _
 
 /-- A function into a discrete space is right-continuous exactly when, at each point, it
 eventually takes its value there on the right. -/

@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.HittingTime
-public import Mathlib.Topology.Instances.ENNReal.Lemmas
-public import Mathlib.Topology.Order.LeftRightLim
+public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 
 /-!
 # The left value of a process at a random time
@@ -42,6 +41,8 @@ Taking `A_{τ-}` rather than `A_τ` is what makes the hitting time `τ` of `[k, 
   predecessor.
 * `TauCeti.leftValue_hittingAfter_Ici_le`: the left value of `A` at the hitting time of `[c, ∞]` by
   a process dominating `A ∨ 0` is at most `c`.
+* `TauCeti.stieltjesMeasureOfMono_setOf_le_leftValue`: the Stieltjes measure of a path with
+  `A_⊥ ≥ 0` gives mass at most `A_{τ-}` to `(⊥, τ)`.
 
 ## References
 
@@ -148,5 +149,20 @@ theorem leftValue_hittingAfter_Ici_le {Y : ι → Ω → ℝ≥0∞}
     (hAY t).trans (not_le.1 (Function.notMem_of_lt_hittingAfter bot_le ht)).le
 
 end HittingTime
+
+section Stieltjes
+
+variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι] {A : ι → Ω → ℝ} {ω : Ω}
+
+/-- If the path of `A` is nonnegative at `⊥`, its Stieltjes measure gives mass at most the left
+value `A_{τ-}` to the times strictly between `⊥` and `τ`. The path need not be monotone or
+right-continuous: its Stieltjes measure is `0` if it is not. -/
+theorem stieltjesMeasureOfMono_setOf_le_leftValue (hA : 0 ≤ A ⊥ ω) (τ : Ω → WithTop ι) :
+    stieltjesMeasureOfMono (A · ω) {s | ⊥ < s ∧ (s : WithTop ι) < τ ω} ≤ leftValue A τ ω :=
+  (stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le (A · ω) (τ ω)).trans <| iSup₂_le fun _ ht ↦
+    (ENNReal.ofReal_le_ofReal (sub_le_self _ hA)).trans (le_leftValue ht)
+
+end Stieltjes
 
 end TauCeti

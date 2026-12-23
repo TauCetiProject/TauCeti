@@ -14,10 +14,12 @@ import TauCeti.Probability.Process.LevelLocalizer
 /-!
 # Elementary integrals of controlled processes are bounded in probability
 
-Let `A` be a control process of `X` for a continuous bilinear map `B` (`TauCeti.IsControlProcess`).
-This file proves that, at every time `t`, the elementary integrals `(V ●[B] X) t` of the simple
-processes `V` with `‖V‖ ≤ c` are bounded in probability: `X` is a good integrator in the sense of
-the Bichteler–Dellacherie theorem.
+Let `A` be a control process of `X` for a continuous bilinear map `B`
+(`ContinuousLinearMap.IsControlProcess`).
+If every `X t` is almost everywhere strongly measurable and `P` is finite, this file proves that, at
+every time `t`, the elementary integrals `(V ●[B] X) t` of the simple processes `V` with `‖V‖ ≤ c`
+are bounded in probability: `X` is a good integrator in the sense of the Bichteler–Dellacherie
+theorem.
 
 The proof localizes at the first time `σ` at which `A` reaches a level `k`. Strictly before `σ` the
 process `A` is below `k`, even if it jumps above `k` at `σ`, and `(⊥, σ)` has `dA`-mass at most `k`.
@@ -27,9 +29,11 @@ of `A` or `X` is needed.
 
 ## Main statements
 
-* `TauCeti.IsControlProcess.measure_le_eNorm_integral_le`: for `‖V‖ ≤ c`,
+* `ContinuousLinearMap.IsControlProcess.measure_le_eNorm_integral_le`: if every `X t` is
+  almost everywhere strongly measurable, then for `‖V‖ ≤ c` and `0 < r < ∞`,
   `P(r ≤ ‖(V ●[B] X)_t‖) ≤ P(k ≤ A_t) + c² k² P(Ω) / r²`.
-* `TauCeti.IsControlProcess.isBoundedInProbabilityAlong_integral`: the elementary integrals at time
+* `ContinuousLinearMap.IsControlProcess.isBoundedInProbabilityAlong_integral`: if every
+  `X t` is almost everywhere strongly measurable and `P` is finite, the elementary integrals at time
   `t` of the simple processes bounded by `c` are bounded in probability.
 
 ## References
@@ -50,10 +54,10 @@ proofs here were written for this file.
 
 public section
 
-open Filter MeasureTheory Set
+open Filter MeasureTheory Set TauCeti
 open scoped ENNReal Topology TauCeti.SimpleProcess
 
-namespace TauCeti
+namespace ContinuousLinearMap
 
 variable {ι Ω E F G : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι]
@@ -64,10 +68,11 @@ variable {ι Ω E F G : Type*} [ConditionallyCompleteLinearOrderBot ι] [Topolog
 
 namespace IsControlProcess
 
-/-- **Tail estimate for elementary integrals.** Let `A` be a control process of `X` and `V` a simple
-process with `‖V‖ ≤ c`. For every level `k` of `A` and every threshold `r`,
+/-- **Tail estimate for elementary integrals.** Let `A` be a control process of `X`, let every `X t`
+be almost everywhere strongly measurable, and let `V` be a simple process with `‖V‖ ≤ c`. For every
+level `k` of `A` and every threshold `r` with `0 < r < ∞`,
 `P(r ≤ ‖(V ●[B] X)_t‖) ≤ P(k ≤ A_t) + c² k² P(Ω) / r²`. -/
-theorem measure_le_eNorm_integral_le (hA : IsControlProcess B X A 𝓕 P)
+theorem measure_le_eNorm_integral_le (hA : B.IsControlProcess X A 𝓕 P)
     (hX : ∀ t, AEStronglyMeasurable (X t) P) (V : SimpleProcess E 𝓕) {c : ℝ≥0∞}
     (hV : ∀ᵐ ω ∂P, ∀ s, ‖V s ω‖ₑ ≤ c) (t : ι) (k : ℝ) {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ∞) :
     P {ω | r ≤ ‖(V ●[B] X) t ω‖ₑ} ≤
@@ -84,8 +89,7 @@ theorem measure_le_eNorm_integral_le (hA : IsControlProcess B X A 𝓕 P)
   have h_control : ∫⁻ ω, {ω | A t ω < k}.indicator (fun ω ↦ ‖(V ●[B] X) t ω‖ₑ ^ 2) ω ∂P ≤
       c ^ 2 * ENNReal.ofReal k ^ 2 * P univ := by
     refine (lintegral_mono fun ω ↦ ?_).trans <| (hA.lintegral_iSup_le V hσ).trans <|
-      controlNormSq_le_of_forall_le (ae_of_all _ (hA.nonneg ⊥)) (ae_of_all _ hA.monotone)
-        (ae_of_all _ hA.isRightContinuous)
+      Measure.controlNormSq_le_of_forall_le (ae_of_all _ (hA.nonneg ⊥))
         (ae_of_all _ fun ω s hs ↦ ENNReal.ofReal_le_ofReal ((hσ_iff s ω).1 hs).le)
         (hV.mono fun ω hω s _ _ ↦ hω s)
     refine indicator_apply_le' (fun hω ↦ ?_) fun _ ↦ zero_le
@@ -109,11 +113,12 @@ theorem measure_le_eNorm_integral_le (hA : IsControlProcess B X A 𝓕 P)
         exact (meas_ge_le_lintegral_div h_meas (by simpa using hr) (by finiteness)).trans
           (ENNReal.div_le_div_right h_control _)
 
-/-- **Processes with a control process are good integrators.** If `X` has a control process, then at
-every time `t` the elementary integrals `(V ●[B] X) t` of the simple processes `V` bounded by `c`
-are bounded in probability, uniformly in `V`. -/
+/-- **Processes with a control process are good integrators.** Let `P` be a finite measure and let
+every `X t` be almost everywhere strongly measurable. If `X` has a control process, then at every
+time `t` the elementary integrals `(V ●[B] X) t` of the simple processes `V` bounded by `c` are
+bounded in probability, uniformly in `V`. -/
 theorem isBoundedInProbabilityAlong_integral [IsFiniteMeasure P]
-    (hA : IsControlProcess B X A 𝓕 P) (hX : ∀ t, AEStronglyMeasurable (X t) P) (c : ℝ) (t : ι) :
+    (hA : B.IsControlProcess X A 𝓕 P) (hX : ∀ t, AEStronglyMeasurable (X t) P) (c : ℝ) (t : ι) :
     IsBoundedInProbabilityAlong (fun _ : {V : SimpleProcess E 𝓕 // ∀ s ω, ‖V s ω‖ ≤ c} ↦ P)
       (fun V ↦ (V.val ●[B] X) t) ⊤ := by
   refine isBoundedInProbabilityAlong_iff.2 fun ε hε ↦ ?_
@@ -156,4 +161,4 @@ theorem isBoundedInProbabilityAlong_integral [IsFiniteMeasure P]
 
 end IsControlProcess
 
-end TauCeti
+end ContinuousLinearMap
