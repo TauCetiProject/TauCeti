@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
@@ -56,26 +57,6 @@ open Module TensorProduct
 
 namespace TauCeti
 
-section Span
-
-variable {Γ L A B D : Type*} [Monoid Γ] [CommRing L] [CommRing A] [CommRing B] [Algebra L B]
-  [Algebra A B] [MulSemiringAction Γ A] [MulSemiringAction Γ B] [SMulDistribClass Γ A B]
-  [SMulCommClass L Γ B] [AddCommGroup D] [Module L D]
-
-/-- The `A`-span of a set `S` in `B ⊗[L] D` is stable under `Γ` if `Γ` maps `S` into it. -/
-theorem smul_mem_span_of_forall_smul_mem {S : Set (B ⊗[L] D)}
-    (hS : ∀ (g : Γ), ∀ v ∈ S, g • v ∈ Submodule.span A S) (g : Γ) {v : B ⊗[L] D}
-    (hv : v ∈ Submodule.span A S) : g • v ∈ Submodule.span A S := by
-  induction hv using Submodule.span_induction with
-  | mem v hv => exact hS g v hv
-  | zero => simp
-  | add v w _ _ hv hw => rw [smul_add]; exact add_mem hv hw
-  | smul a v _ hv =>
-    rw [← algebraMap_smul B a v, smul_distrib_smul, ← algebraMap.smul', algebraMap_smul]
-    exact Submodule.smul_mem _ _ hv
-
-end Span
-
 section Invariants
 
 variable {Γ L A B D ι : Type*} [Monoid Γ] [CommRing L] [CommRing A] [CommRing B]
@@ -87,8 +68,9 @@ variable (hinv : ∀ (S : Submodule A B) (x : B), (∀ g : Γ, g • x - x ∈ S
 
 include hinv
 
-/-- The form of `exists_sub_one_tmul_mem_of_forall_smul_sub_mem` used in its proof: the vector `d`
-can be chosen with the same support in a given basis of `D` as `z`. -/
+/-- If `N` is a `Γ`-stable submodule and the class of `z` modulo `N` is `Γ`-invariant, then
+`z - 1 ⊗ d ∈ N` for some `d` whose coordinates in the basis `b` vanish outside any given finite set
+`s` outside which those of `z` vanish. -/
 private theorem exists_sub_one_tmul_mem_of_basis (b : Basis ι L D)
     (N : Submodule A (B ⊗[L] D)) (hN : ∀ (g : Γ), ∀ v ∈ N, g • v ∈ N) (s : Finset ι) :
     ∀ z : B ⊗[L] D, (∀ i ∉ s, (b.baseChange B).repr z i = 0) → (∀ g : Γ, g • z - z ∈ N) →
@@ -137,16 +119,18 @@ each `Γ`-invariant class of `B ⊗[L] D` comes from `D`. -/
 theorem exists_sub_one_tmul_mem_of_forall_smul_sub_mem [MulSemiringAction Γ A]
     [SMulDistribClass Γ A B] {N : Submodule A (B ⊗[L] D)} {z : B ⊗[L] D}
     (hz : ∀ g : Γ, g • z - z ∈ N) : ∃ d : D, z - 1 ⊗ₜ[L] d ∈ N := by
+  have := MulSemiringAction.smulDistribClass_of_isScalarTower A B Γ (B ⊗[L] D)
   -- The span `N'` of the differences `g • z - z` is contained in `N`, and it is stable.
   let N' : Submodule A (B ⊗[L] D) := Submodule.span A (Set.range fun g : Γ ↦ g • z - z)
   have hz' (g : Γ) : g • z - z ∈ N' := Submodule.subset_span ⟨g, rfl⟩
-  have hN' (g : Γ) : ∀ v ∈ N', g • v ∈ N' := fun v ↦ smul_mem_span_of_forall_smul_mem (by
-    rintro g _ ⟨h, rfl⟩
-    have : g • (h • z - z) = ((g * h) • z - z) - (g • z - z) := by
-      rw [smul_sub, mul_smul, sub_sub_sub_cancel_right]
-    dsimp only
-    rw [this]
-    exact sub_mem (hz' _) (hz' g)) g
+  have hN' (g : Γ) : ∀ v ∈ N', g • v ∈ N' := fun v ↦
+    DistribMulAction.smul_mem_span_of_forall_smul_mem (by
+      rintro g _ ⟨h, rfl⟩
+      have : g • (h • z - z) = ((g * h) • z - z) - (g • z - z) := by
+        rw [smul_sub, mul_smul, sub_sub_sub_cancel_right]
+      dsimp only
+      rw [this]
+      exact sub_mem (hz' _) (hz' g)) g
   suffices h : ∃ d : D, z - 1 ⊗ₜ[L] d ∈ N' from
     h.imp fun d hd ↦ Submodule.span_le.mpr (by rintro _ ⟨g, rfl⟩; exact hz g) hd
   -- Pull everything back along a surjection onto `D` from a free module.
@@ -179,16 +163,21 @@ coefficient `x` of a pure tensor `x ⊗ d` by a unit of `A`. -/
 theorem smul_mem_span_of_forall_mem_exists_tmul_eq {S : Set (B ⊗[L] D)}
     (hS : ∀ v ∈ S, ∃ (x : B) (d : D), x ⊗ₜ[L] d = v) (g : Γ) {v : B ⊗[L] D}
     (hv : v ∈ Submodule.span A S) : g • v ∈ Submodule.span A S := by
-  refine smul_mem_span_of_forall_smul_mem (fun g v hv ↦ ?_) g hv
+  have := MulSemiringAction.smulDistribClass_of_isScalarTower A B Γ (B ⊗[L] D)
+  refine DistribMulAction.smul_mem_span_of_forall_smul_mem (fun g v hv ↦ ?_) g hv
   obtain ⟨x, d, rfl⟩ := hS v hv
   obtain ⟨u, hu⟩ := IsDiscreteValuationRing.exists_smul_eq_units_smul (R := A) g x
   rw [smul_tmul', hu, Units.smul_def, ← smul_tmul']
   exact Submodule.smul_mem _ _ (Submodule.subset_span hv)
 
-/-- For a `Γ`-stable `A`-submodule `N` of `B ⊗[L] D` and a scalar `x` of `B`, the submodule of the
-`v` with `x • v ∈ N` is `Γ`-stable, although `Γ` need not fix `x`. -/
-theorem smul_smul_mem {N : Submodule A (B ⊗[L] D)} (hN : ∀ (g : Γ), ∀ v ∈ N, g • v ∈ N)
-    (g : Γ) (x : B) {v : B ⊗[L] D} (hv : x • v ∈ N) : x • g • v ∈ N := by
+omit [Algebra L B] [SMulCommClass L Γ B] [AddCommGroup D] [Module L D] in
+/-- Let `M` be a vector space over `B` on which `Γ` acts semilinearly. For a `Γ`-stable
+`A`-submodule `N` of `M` and a scalar `x` of `B`, the submodule of the `v` with `x • v ∈ N` is
+`Γ`-stable, although `Γ` need not fix `x`. -/
+theorem smul_smul_mem {M : Type*} [AddCommGroup M] [Module A M] [Module B M] [IsScalarTower A B M]
+    [DistribMulAction Γ M] [SMulDistribClass Γ B M] {N : Submodule A M}
+    (hN : ∀ (g : Γ), ∀ v ∈ N, g • v ∈ N) (g : Γ) (x : B) {v : M} (hv : x • v ∈ N) :
+    x • g • v ∈ N := by
   obtain ⟨u, hu⟩ := IsDiscreteValuationRing.exists_smul_eq_units_smul (R := A) g x
   have h := hN g _ hv
   rw [smul_distrib_smul, hu, Units.smul_def, smul_assoc] at h

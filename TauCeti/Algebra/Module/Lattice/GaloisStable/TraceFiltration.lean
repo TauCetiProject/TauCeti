@@ -9,7 +9,10 @@ public import TauCeti.Algebra.Module.Lattice.GaloisStable.Filtration
 public import TauCeti.Algebra.Module.Lattice.StandardLattice
 public import TauCeti.Algebra.Module.Lattice.TraceFiltration
 import Mathlib.RingTheory.Finiteness.Descent
+import TauCeti.Algebra.Algebra.SMulDistribClass
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.Data.Multiset.CountLE
+import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
 
 /-!
 # The trace filtration of a Galois-stable lattice
@@ -76,7 +79,8 @@ variable {L A B D Γ : Type*} [Monoid Γ] [CommRing L] [CommRing A] [CommRing B]
 theorem smul_mem_standardLattice (g : Γ) {v : B ⊗[L] D} (hv : v ∈ standardLattice L A B D) :
     g • v ∈ standardLattice L A B D := by
   rw [standardLattice_eq_span] at hv ⊢
-  refine smul_mem_span_of_forall_smul_mem (fun g v hv ↦ ?_) g hv
+  have := MulSemiringAction.smulDistribClass_of_isScalarTower A B Γ (B ⊗[L] D)
+  refine DistribMulAction.smul_mem_span_of_forall_smul_mem (fun g v hv ↦ ?_) g hv
   obtain ⟨d, rfl⟩ := hv
   rw [smul_tmul', smul_one]
   exact Submodule.subset_span ⟨d, rfl⟩
@@ -85,10 +89,13 @@ end Action
 
 section TraceFiltration
 
-variable {L A B D : Type*} [Field L] [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
+section CommRing
+
+variable {L A B D : Type*} [CommRing L] [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
   [Field B] [Algebra L A] [Algebra L B] [Algebra A B] [IsScalarTower L A B] [IsFractionRing A B]
   [AddCommGroup D] [Module L D]
 
+omit [Algebra L A] [IsScalarTower L A B] in
 /-- A vector of the standard lattice lies in `𝔪` times the standard lattice exactly when `ϖ⁻¹` times
 it lies in the standard lattice. -/
 private theorem mem_maximalIdeal_smul_top_iff {ϖ : A} (hϖ : Irreducible ϖ)
@@ -97,12 +104,12 @@ private theorem mem_maximalIdeal_smul_top_iff {ϖ : A} (hϖ : Irreducible ϖ)
       (algebraMap A B ϖ)⁻¹ • (v : B ⊗[L] D) ∈ standardLattice L A B D := by
   have h0 : algebraMap A B ϖ ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective A B)).mpr hϖ.ne_zero
-  rw [Submodule.mem_smul_top_iff, hϖ.maximalIdeal_eq,
-    Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
-  refine ⟨?_, fun h ↦ ⟨_, h, ?_⟩⟩
-  · rintro ⟨w, hw, h⟩
-    rwa [← h, ← algebraMap_smul B ϖ, inv_smul_smul₀ h0]
-  · rw [← algebraMap_smul B ϖ, smul_inv_smul₀ h0]
+  have hπ : (Units.mk0 _ h0 : B) = algebraMap A B ϖ := Units.val_mk0 h0
+  rw [Submodule.mem_smul_top_iff, Submodule.maximalIdeal_smul_eq_units_smul hϖ hπ]
+  -- As in `mem_rationalFiltration_iff_one_tmul_mem`, the two actions of the units of `B` agree only
+  -- after unfolding, so the general lemma is not used by `rw`.
+  refine Submodule.mem_pointwise_smul_iff_inv_smul_mem.trans ?_
+  rw [Units.smul_def, Units.val_inv_eq_inv_val, hπ]
 
 omit [IsFractionRing A B] in
 /-- If `tⁱ Λ` contains `a ⊗ d` with `a ∈ A`, then the class of `a ⊗ d` in the residue space is
@@ -139,17 +146,10 @@ theorem mk_toStandardLattice_mem_traceFiltration {ϖ : A} (hϖ : Irreducible ϖ)
   exact (Submodule.mem_traceFiltration_iff hϖ hπ).mpr
     ⟨_, by rwa [coe_toStandardLattice, ← mem_rationalFiltration_iff_one_tmul_mem hπ], rfl⟩
 
-section Full
-
-variable {ϖ : A} {Λ : Submodule A (B ⊗[L] D)} [Λ.IsFullLattice B]
-
-section FiniteDimensional
-
-variable [FiniteDimensional L D]
-
 /-- The filtration induced by a full lattice is everything at the indices `i` for which every
 elementary divisor is at most `-i`. -/
-theorem rationalFiltration_eq_top_of_forall_le (hϖ : Irreducible ϖ) {i : ℤ}
+theorem rationalFiltration_eq_top_of_forall_le [Module.Finite L D] {ϖ : A}
+    {Λ : Submodule A (B ⊗[L] D)} [Λ.IsFullLattice B] (hϖ : Irreducible ϖ) {i : ℤ}
     (h : ∀ a ∈ (standardLattice L A B D).latticeElementaryDivisors B Λ, a ≤ -i) :
     rationalFiltration ϖ Λ i = ⊤ := by
   have h0 : algebraMap A B ϖ ≠ 0 :=
@@ -158,17 +158,25 @@ theorem rationalFiltration_eq_top_of_forall_le (hϖ : Irreducible ϖ) {i : ℤ}
   exact eq_top_iff.mpr fun d _ ↦ (mem_rationalFiltration_iff_one_tmul_mem hπ).mpr
     (Submodule.le_zpow_smul_of_forall_le hϖ hπ h (one_tmul_mem_standardLattice L A B d))
 
+end CommRing
+
+variable {L A B D : Type*} [Field L] [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
+  [Field B] [Algebra L A] [Algebra L B] [Algebra A B] [IsScalarTower L A B] [IsFractionRing A B]
+  [AddCommGroup D] [Module L D]
+
+section Full
+
+variable {ϖ : A} {Λ : Submodule A (B ⊗[L] D)} [Λ.IsFullLattice B]
+
 /-- The filtration induced by a full lattice vanishes at the indices `i` for which every
 elementary divisor is greater than `-i`. -/
-theorem rationalFiltration_eq_bot_of_forall_lt (hϖ : Irreducible ϖ) {i : ℤ}
+theorem rationalFiltration_eq_bot_of_forall_lt [FiniteDimensional L D] (hϖ : Irreducible ϖ) {i : ℤ}
     (h : ∀ a ∈ (standardLattice L A B D).latticeElementaryDivisors B Λ, -i < a) :
     rationalFiltration ϖ Λ i = ⊥ := by
   refine eq_bot_iff.mpr fun d hd ↦ ?_
   have hd := mk_toStandardLattice_mem_traceFiltration hϖ hd
   rwa [Submodule.traceFiltration_eq_bot_of_forall_lt h, Submodule.mem_bot,
     Submodule.Quotient.mk_eq_zero, toStandardLattice_mem_smul_top_iff] at hd
-
-end FiniteDimensional
 
 /-- The filtration induced by a full lattice is exhaustive. -/
 theorem iSup_rationalFiltration (hϖ : Irreducible ϖ) : ⨆ i, rationalFiltration ϖ Λ i = ⊤ := by
@@ -216,7 +224,8 @@ theorem mk_toStandardLattice_mem_traceFiltration_iff (hϖ : Irreducible ϖ)
   have hπ : (Units.mk0 _ h0 : B) = algebraMap A B ϖ := Units.val_mk0 h0
   obtain ⟨v, hv, hvd⟩ := (Submodule.mem_traceFiltration_iff hϖ hπ).mp hd
   -- `v` represents the class of `1 ⊗ d`, and lies in `tⁱ Λ`.
-  replace hv := (mem_zpow_smul_iff_zpow_neg_smul_mem hπ).mp hv
+  replace hv := Submodule.mem_zpow_smul_iff_zpow_neg_smul_mem.mp hv
+  rw [hπ] at hv
   replace hvd : (algebraMap A B ϖ)⁻¹ • ((v : B ⊗[L] D) - 1 ⊗ₜ[L] d) ∈ standardLattice L A B D := by
     rwa [Submodule.Quotient.eq, mem_maximalIdeal_smul_top_iff hϖ, Submodule.coe_sub,
       coe_toStandardLattice] at hvd
@@ -296,7 +305,7 @@ theorem traceFiltration_standardLattice_eq_span (hϖ : Irreducible ϖ)
   intro x hx
   obtain ⟨v, hv, rfl⟩ := (Submodule.mem_traceFiltration_iff hϖ hπ).mp hx
   replace hv : (v : B ⊗[L] D) ∈ N :=
-    (hN _).mpr ⟨v.property, (mem_zpow_smul_iff_zpow_neg_smul_mem hπ).mp hv⟩
+    (hN _).mpr ⟨v.property, hπ ▸ Submodule.mem_zpow_smul_iff_zpow_neg_smul_mem.mp hv⟩
   obtain ⟨w, hw, hwv⟩ := hle hv
   rwa [Subtype.ext hwv, SetLike.mem_coe, Submodule.mem_comap, Submodule.mkQ_apply,
     Submodule.restrictScalars_mem] at hw

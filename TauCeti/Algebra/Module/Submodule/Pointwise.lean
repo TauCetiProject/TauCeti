@@ -88,6 +88,8 @@ This file collects lemmas about Mathlib's pointwise scalar action on `Submodule`
   translation.
 * `Submodule.units_smul_eq_smul_of_val_eq`: a unit of an `R`-algebra coming from `c : R`
   translates submodules as `c` does.
+* `Submodule.mem_zpow_smul_iff_zpow_neg_smul_mem`: `x ∈ aⁿ N` exactly when `a⁻ⁿ x ∈ N`, for a unit
+  `a` of a division semiring.
 * `Submodule.zpow_smul_le_zpow_smul`: translates of a submodule by powers of such a unit shrink
   as the exponent grows.
 * `Subalgebra.smul_toSubmodule_eq_smul_toSubmodule_iff`: translates `s C` and `t C` by ambient
@@ -276,6 +278,14 @@ theorem units_smul_eq_smul_of_val_eq {R A M : Type*} [CommSemiring R] [Semiring 
     (h : (a : A) = algebraMap R A c) (N : Submodule R M) : a • N = c • N := by
   ext x
   simp only [mem_smul_pointwise_iff_exists, Units.smul_def, h, algebraMap_smul]
+
+/-- Membership in the translate `aⁿ N` of a submodule by an integer power of a unit `a` of a
+division semiring `A` is tested by the scalar `a⁻ⁿ` of `A`. -/
+theorem mem_zpow_smul_iff_zpow_neg_smul_mem {R A M : Type*} [Semiring R] [DivisionSemiring A]
+    [AddCommMonoid M] [Module R M] [Module A M] [SMulCommClass A R M] {a : Aˣ} {n : ℤ}
+    {N : Submodule R M} {x : M} : x ∈ a ^ n • N ↔ (a : A) ^ (-n) • x ∈ N :=
+  mem_pointwise_smul_iff_inv_smul_mem.trans
+    (by rw [← zpow_neg, Units.smul_def, Units.val_zpow_eq_zpow_val])
 
 /-- If `a` is the image in `Aˣ` of `c : R`, the translates `aⁿ N` of a submodule `N` shrink as the
 exponent `n` grows: `a ^ n • N ≤ a ^ m • N` for `m ≤ n`. -/

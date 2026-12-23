@@ -83,21 +83,14 @@ theorem mem_rationalFiltration {i : ℤ} {d : D} :
 theorem rationalFiltration_mono (h : Λ ≤ Λ') : rationalFiltration ϖ Λ ≤ rationalFiltration ϖ Λ' :=
   fun _ _ hd ↦ mem_rationalFiltration.mpr (h (mem_rationalFiltration.mp hd))
 
-/-- A vector `v` lies in `tⁱ Λ` exactly when `t⁻ⁱ v` lies in `Λ`, where the unit `t` of `B` is the
-image of `ϖ`. -/
-theorem mem_zpow_smul_iff_zpow_neg_smul_mem {π : Bˣ} (hπ : (π : B) = algebraMap A B ϖ) {i : ℤ}
-    {v : B ⊗[L] D} : v ∈ π ^ i • Λ ↔ (algebraMap A B ϖ ^ (-i)) • v ∈ Λ := by
-  -- The units of `B` act on `B ⊗[L] D` both through the left factor and through the `B`-module
-  -- structure. The two agree only after unfolding, so the general lemma is not used by `rw`.
-  refine Submodule.mem_pointwise_smul_iff_inv_smul_mem.trans ?_
-  rw [← zpow_neg, Units.smul_def, Units.val_zpow_eq_zpow_val, hπ]
-
 /-- A vector `d` lies in the `i`-th step of the filtration induced by `Λ` exactly when
 `1 ⊗ d ∈ tⁱ Λ`. -/
 theorem mem_rationalFiltration_iff_one_tmul_mem {π : Bˣ} (hπ : (π : B) = algebraMap A B ϖ) {i : ℤ}
     {d : D} : d ∈ rationalFiltration ϖ Λ i ↔ (1 : B) ⊗ₜ[L] d ∈ π ^ i • Λ := by
-  rw [mem_rationalFiltration, mem_zpow_smul_iff_zpow_neg_smul_mem hπ, smul_tmul', smul_eq_mul,
-    mul_one]
+  -- The units of `B` act on `B ⊗[L] D` both through the left factor and through the `B`-module
+  -- structure. The two agree only after unfolding, so the general lemma is not used by `rw`.
+  refine Iff.trans ?_ Submodule.mem_zpow_smul_iff_zpow_neg_smul_mem.symm
+  rw [mem_rationalFiltration, hπ, smul_tmul', smul_eq_mul, mul_one]
 
 /-- Replacing `Λ` by `tⁿ Λ` shifts the filtration by `n`. -/
 theorem rationalFiltration_zpow_smul {π : Bˣ} (hπ : (π : B) = algebraMap A B ϖ) (n i : ℤ) :

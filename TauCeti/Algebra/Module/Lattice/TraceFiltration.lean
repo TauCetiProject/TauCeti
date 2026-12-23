@@ -51,8 +51,6 @@ with `L₁ = R` and `L₂ = t ^ a R`, the space `trFil^i` is the whole residue f
   classes of the `bⱼ` with `aⱼ ≤ -i`.
 * `Submodule.finrank_traceFiltration`: the dimension of `trFil^i` is the number of elementary
   divisors at most `-i`.
-* `Submodule.le_zpow_smul_of_forall_le`: `L₁ ⊆ t ^ i L₂` when every elementary divisor is at most
-  `-i`.
 * `Submodule.traceFiltration_eq_top_of_forall_le`, `Submodule.traceFiltration_eq_bot_of_forall_lt`:
   the filtration is exhaustive and separated, with all jumps in the interval spanned by the negated
   elementary divisors.
@@ -123,18 +121,6 @@ theorem traceFiltration_zpow_smul {ϖ : R} (hϖ : Irreducible ϖ) {π : Kˣ}
     L.traceFiltration K (π ^ n • M) i = L.traceFiltration K M (i + n) := by
   rw [← restrictScalars_inj R, restrictScalars_traceFiltration hϖ hπ,
     restrictScalars_traceFiltration hϖ hπ, smul_smul, ← zpow_add]
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
-/-- If `t ^ aⱼ • bⱼ` is a basis of `L₂` for a basis `b` of `L₁`, then `bⱼ` lies in `t ^ i L₂`
-whenever `aⱼ ≤ -i`. -/
-private theorem coe_mem_zpow_smul_of_le {ι : Type*} {ϖ : R} {π : Kˣ}
-    (hπ : (π : K) = algebraMap R K ϖ) (b : Basis ι R L) (c : Basis ι R M) (a : ι → ℤ)
-    (h : ∀ j, (c j : V) = algebraMap R K ϖ ^ a j • (b j : V)) {i : ℤ} {j : ι} (hj : a j ≤ -i) :
-    (b j : V) ∈ π ^ i • M := by
-  -- `bⱼ = π ^ (-aⱼ) • cⱼ` lies in `π ^ (-aⱼ) L₂`, which is contained in `π ^ i L₂`.
-  have hb : (b j : V) ∈ π ^ (-a j) • M :=
-    mem_pointwise_smul_iff_inv_smul_mem.2 (by simp [Units.smul_def, hπ, ← h])
-  exact zpow_smul_le_zpow_smul hπ (by omega) M hb
 
 variable (K) in
 /-- If `t ^ aⱼ • bⱼ` is a basis of `L₂` for a basis `b` of `L₁`, the coordinate along `bⱼ` of a
@@ -226,16 +212,6 @@ theorem finrank_traceFiltration (i : ℤ) :
   refine (finrank_span_eq_card ((b.linearIndependent_mk_smul_top _).comp _
     Subtype.val_injective)).trans ?_
   simp [Multiset.filter_map, ← Finset.filter_val, Fintype.card_subtype, -Fin.univ_val_map]
-
-/-- The first lattice is contained in `t ^ i L₂` when every elementary divisor is at most `-i`. -/
-theorem le_zpow_smul_of_forall_le {ϖ : R} (hϖ : Irreducible ϖ) {π : Kˣ}
-    (hπ : (π : K) = algebraMap R K ϖ) {i : ℤ}
-    (h : ∀ a ∈ L.latticeElementaryDivisors K M, a ≤ -i) : L ≤ π ^ i • M := by
-  obtain ⟨a, b, c, -, hD, hc⟩ := L.exists_basis_latticeElementaryDivisors M hϖ (K := K)
-  rw [← map_subtype_top L, ← b.span_eq, map_span, span_le]
-  rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
-  exact coe_mem_zpow_smul_of_le hπ b c a hc
-    (h _ (hD ▸ Multiset.mem_map_of_mem _ (Finset.mem_univ_val j)))
 
 /-- The trace filtration is everything at indices `i` with every elementary divisor at most
 `-i`. -/
