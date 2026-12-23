@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Prod.Support
 import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.Algebra.Support.Prod
 
@@ -271,8 +271,8 @@ theorem neg_iff : HasOffDiagKernel (-B) (-K) μ ↔ HasOffDiagKernel B K μ :=
 
 /-- The rank-one form `B f g = (∫ y, a y * f y ∂μ) * ∫ x, c x * g x ∂μ` has off-diagonal kernel
 `(x, y) ↦ c x * a y`: the first argument of `B` is paired with the second variable. -/
-theorem smulRight_integralCLM [BorelSpace V] [SecondCountableTopology V] [μ.HasTemperateGrowth]
-    {a c : V → ℂ} (ha : a.HasTemperateGrowth) (hc : c.HasTemperateGrowth) :
+theorem _root_.Function.HasTemperateGrowth.hasOffDiagKernel_smulRight_integralCLM [BorelSpace V]
+    [SecondCountableTopology V] [μ.HasTemperateGrowth] {a c : V → ℂ} (ha : a.HasTemperateGrowth) (hc : c.HasTemperateGrowth) :
     HasOffDiagKernel ((integralCLM ℂ μ ∘L smulLeftCLM ℂ a).toLinearMap.smulRight
       (integralCLM ℂ μ ∘L smulLeftCLM ℂ c).toLinearMap) (fun x y ↦ c x * a y) μ := by
   refine ⟨fun f g _ _ _ ↦ ?_⟩
@@ -296,9 +296,8 @@ theorem flip (h : HasOffDiagKernel B K μ)
   rw [integral_integral_swap_of_hasCompactSupport
     (by simpa only [smul_eq_mul, ← mul_assoc] using
       hK.continuous_uncurry_smul_smul g.continuous f.continuous hdisj.symm)
-    (.intro (hf.isCompact.prod hg.isCompact) fun p hp ↦ by_contra fun h ↦
-      hp ⟨subset_tsupport _ (right_ne_zero_of_mul h),
-        subset_tsupport _ (right_ne_zero_of_mul (left_ne_zero_of_mul h))⟩)]
+    (by simpa only [Function.uncurry_def, Pi.mul_def, mul_assoc, mul_comm, mul_left_comm] using
+      (hasCompactSupport_fst_mul_snd hf hg).mul_left (f := Function.uncurry K))]
   exact integral_congr_ae₂ (ae_of_all _ fun x ↦ ae_of_all _ fun y ↦ mul_right_comm _ _ _)
 
 /-- If `K` is continuous off the diagonal, the transpose `B.flip` has off-diagonal kernel
@@ -320,22 +319,21 @@ theorem add (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
   rw [LinearMap.add_apply, LinearMap.add_apply, h₁.eq_integral f g hf hg hdisj,
     h₂.eq_integral f g hf hg hdisj]
-  -- Both integrals of each summand are integrals of continuous compactly supported functions.
-  have hint {K : V → V → ℂ} (hK : ContinuousOn (Function.uncurry K) {p | p.1 ≠ p.2}) :
-      (∀ x, Integrable (fun y ↦ K x y * f y * g x) μ) ∧
-        Integrable (fun x ↦ ∫ y, K x y * f y * g x ∂μ) μ := by
-    have hc : Continuous (Function.uncurry fun x y ↦ K x y * f y * g x) := by
-      simpa only [smul_eq_mul, ← mul_assoc] using
-        hK.continuous_uncurry_smul_smul f.continuous g.continuous hdisj
-    have hy (x y : V) (h : y ∉ tsupport f) : K x y * f y * g x = 0 := by
-      simp [image_eq_zero_of_notMem_tsupport h]
-    refine ⟨fun x ↦ (hc.comp (.prodMk_right x)).integrable_of_hasCompactSupport (.intro hf (hy x)),
-      Continuous.integrable_of_hasCompactSupport ?_ (.intro hg fun x h ↦ by
-        simp [image_eq_zero_of_notMem_tsupport h])⟩
-    exact continuous_integral_of_compact_support μ hf hc fun x y h ↦ by_contra (h <| hy x y ·)
-  rw [← integral_add (hint hK₁).2 (hint hK₂).2]
+  -- Each summand of the integrand is continuous and compactly supported on `V × V`.
+  have hc {K : V → V → ℂ} (hK : ContinuousOn (Function.uncurry K) {p | p.1 ≠ p.2}) :
+      Continuous (Function.uncurry fun x y ↦ K x y * f y * g x) := by
+    simpa only [smul_eq_mul, ← mul_assoc] using
+      hK.continuous_uncurry_smul_smul f.continuous g.continuous hdisj
+  have hs (K : V → V → ℂ) :
+      HasCompactSupport (Function.uncurry fun x y ↦ K x y * f y * g x) := by
+    simpa only [Function.uncurry_def, Pi.mul_def, mul_assoc, mul_comm, mul_left_comm] using
+      (hasCompactSupport_fst_mul_snd hg hf).mul_left (f := Function.uncurry K)
+  rw [← integral_add ((hc hK₁).integrable_integral_of_hasCompactSupport_uncurry (hs K₁))
+    ((hc hK₂).integrable_integral_of_hasCompactSupport_uncurry (hs K₂))]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simpa only [Pi.add_apply, add_mul] using (integral_add ((hint hK₁).1 x) ((hint hK₂).1 x)).symm
+  simpa only [Pi.add_apply, add_mul] using
+    (integral_add ((hc hK₁).integrable_section_of_hasCompactSupport_uncurry (hs K₁) x)
+      ((hc hK₂).integrable_section_of_hasCompactSupport_uncurry (hs K₂) x)).symm
 
 /-- If `B₁`, `B₂` have off-diagonal kernels `K₁`, `K₂` that are continuous off the diagonal, then
 `B₁ - B₂` has off-diagonal kernel `K₁ - K₂`. -/
