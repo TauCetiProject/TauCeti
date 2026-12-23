@@ -69,9 +69,7 @@ theorem res_eq_one_of_forall_res_eq_one [T1Space A] {N : Subgroup G} {ι : Type*
     exact Cocycle.apply_eq_one_of_res_eq_one (hc i) hrD (hN i r ⟨hrN, hrD⟩)
   rw [res_mk, mk_eq_one_iff]
   refine ⟨1, fun n ↦ ?_⟩
-  have hn := closure_minimal (fun γ hγ ↦ by simpa using h1 γ hγ)
-    (isClosed_singleton.preimage f.continuous) (hD n.property)
-  simpa using hn
+  simpa using f.continuous.continuousWithinAt.eq_const_of_mem_closure (hD n.property) h1
 
 /-- **Classes trivial on a dense family of subgroups are inflated.** Let `N` be normal, let each
 `N ∩ D i` act trivially on the T1 group `A`, and let `N` lie in the closure of the normal closure
