@@ -12,9 +12,7 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Topology.UrysohnsLemma
 import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
-import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
-import TauCeti.Analysis.Normed.Operator.Exponential
 
 /-!
 # The Kempf–Ness theorem for split tori, and separation of closed invariant sets
@@ -334,7 +332,7 @@ private theorem eq_of_mem_closure_expOrbit (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A
     (hx : x ∈ closure (expOrbit 𝔱 v)) (hy : y ∈ closure (expOrbit 𝔱 v))
     (hx' : x ∈ (𝔱.expSubgroup hC).minimalVectors) (hy' : y ∈ (𝔱.expSubgroup hC).minimalVectors) :
     x = y := by
-  obtain ⟨b, α, hb⟩ := exists_orthonormalBasis_repr_exp_apply_eq_of_pairwise_commute hs hC
+  obtain ⟨b, α, -, hb⟩ := exists_orthonormalBasis_repr_exp_apply_eq_of_pairwise_commute hs hC
     (Fintype.card_fin _)
   -- Each of the two vectors lies in the closure of the orbit of the other.
   have key {x y : V} (hx : x ∈ closure (expOrbit 𝔱 v)) (hy : y ∈ closure (expOrbit 𝔱 v))
@@ -457,7 +455,7 @@ theorem norm_toMinimalVector_le (v : V) : ‖𝔱.toMinimalVector hs hC v‖ ≤
 
 /-- **The retraction onto the minimal vectors is continuous.** -/
 theorem continuous_toMinimalVector : Continuous (𝔱.toMinimalVector hs hC) := by
-  obtain ⟨b, α, hb⟩ := exists_orthonormalBasis_repr_exp_apply_eq_of_pairwise_commute hs hC
+  obtain ⟨b, α, -, hb⟩ := exists_orthonormalBasis_repr_exp_apply_eq_of_pairwise_commute hs hC
     (Fintype.card_fin _)
   refine continuous_iff_continuousAt.2 fun v ↦ tendsto_of_subseq_tendsto fun u hu ↦ ?_
   -- The minimal vectors of a convergent sequence are bounded; let `w` be a limit point.
@@ -499,7 +497,7 @@ theorem isClosed_orbit_expSubgroup_iff (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A) (v
   refine ⟨fun h ↦ ⟨𝔱.toMinimalVector hs hC v, ?_, toMinimalVector_mem_minimalVectors hs v⟩, ?_⟩
   · simpa only [h.closure_eq] using toMinimalVector_mem_closure_orbit (hC := hC) hs v
   rintro ⟨m, hmv, hm⟩
-  obtain ⟨b, α, hb⟩ := exists_orthonormalBasis_repr_exp_apply_eq_of_pairwise_commute hs hC
+  obtain ⟨b, α, -, hb⟩ := exists_orthonormalBasis_repr_exp_apply_eq_of_pairwise_commute hs hC
     (Fintype.card_fin _)
   rw [← MulAction.orbit_eq_iff.2 hmv, orbit_expSubgroup]
   refine isClosed_of_closure_subset fun z hz ↦ ?_
@@ -544,7 +542,7 @@ theorem existsUnique_isClosed_orbit_subset_closure (hs : ∀ A ∈ 𝔱, IsSelfA
   have hmin := toMinimalVector_mem_minimalVectors (hC := hC) hs v
   refine ⟨MulAction.orbit (𝔱.expSubgroup hC) (𝔱.toMinimalVector hs hC v), ⟨⟨_, rfl,
     (isClosed_orbit_expSubgroup_iff hs _).2 ⟨_, MulAction.mem_orbit_self _, hmin⟩⟩, ?_⟩, ?_⟩
-  · obtain ⟨b, α, hb⟩ := exists_orthonormalBasis_repr_exp_apply_eq_of_pairwise_commute hs hC
+  · obtain ⟨b, α, -, hb⟩ := exists_orthonormalBasis_repr_exp_apply_eq_of_pairwise_commute hs hC
       (Fintype.card_fin _)
     simp only [orbit_expSubgroup] at hmem ⊢
     exact subset_closure.trans (closure_expOrbit_subset hb hmem)

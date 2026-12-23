@@ -102,25 +102,29 @@ variable {E κ : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finite
 
 /-- **Simultaneous diagonalization of exponentials.** Let `𝔱` be a subspace of pairwise commuting
 self-adjoint operators on a finite-dimensional real inner product space. There are an orthonormal
-basis `b` and a linear map `α` from operators to weights such that for every `A ∈ 𝔱`, `exp A`
-multiplies the `i`-th coordinate in `b` by `Real.exp (α A i)`. Here `α A i = ⟪b i, A (b i)⟫` is the
-eigenvalue of `A` at `b i`. -/
+basis `b` and a linear map `α` from operators to weights such that every `A ∈ 𝔱` has eigenvector
+`b i` with eigenvalue `α A i`, and `exp A` multiplies the `i`-th coordinate in `b` by
+`Real.exp (α A i)`. -/
 theorem exists_orthonormalBasis_repr_exp_apply_eq_of_pairwise_commute
     {𝔱 : Submodule ℝ (E →L[ℝ] E)} (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
     (hC : (𝔱 : Set (E →L[ℝ] E)).Pairwise Commute) (hκ : Fintype.card κ = Module.finrank ℝ E) :
     ∃ (b : OrthonormalBasis κ ℝ E) (α : (E →L[ℝ] E) →ₗ[ℝ] κ → ℝ),
-      ∀ A ∈ 𝔱, ∀ v i, b.repr (exp A v) i = Real.exp (α A i) * b.repr v i := by
+      (∀ A ∈ 𝔱, ∀ i, A (b i) = α A i • b i) ∧
+        ∀ A ∈ 𝔱, ∀ v i, b.repr (exp A v) i = Real.exp (α A i) * b.repr v i := by
   obtain ⟨b, μ, hμ⟩ :=
     LinearMap.IsSymmetric.exists_orthonormalBasis_apply_eq_smul_of_pairwise_commute
       (T := fun A : 𝔱 ↦ (A.val : E →ₗ[ℝ] E)) (fun A ↦ (hs A A.property).isSymmetric)
       (fun A B hAB ↦ ContinuousLinearMap.coe_injective.eq_iff.2
         (hC A.property B.property (Subtype.coe_injective.ne hAB))) hκ
-  refine ⟨b, LinearMap.pi fun i ↦ (innerSL ℝ (b i)).toLinearMap ∘ₗ
-    (ContinuousLinearMap.apply ℝ E (b i)).toLinearMap, fun A hA v i ↦ ?_⟩
-  have hAi : A (b i) = μ ⟨A, hA⟩ i • b i := hμ ⟨A, hA⟩ i
+  -- The weights are `α A i = ⟪b i, A (b i)⟫`, which is linear in `A`.
+  obtain ⟨α, hα⟩ : ∃ α : (E →L[ℝ] E) →ₗ[ℝ] κ → ℝ, ∀ A ∈ 𝔱, ∀ i, A (b i) = α A i • b i := by
+    refine ⟨LinearMap.pi fun i ↦ (innerSL ℝ (b i)).toLinearMap ∘ₗ
+      (ContinuousLinearMap.apply ℝ E (b i)).toLinearMap, fun A hA i ↦ ?_⟩
+    have hAi : A (b i) = μ ⟨A, hA⟩ i • b i := hμ ⟨A, hA⟩ i
+    simp [hAi, real_inner_smul_right]
+  refine ⟨b, α, hα, fun A hA v i ↦ ?_⟩
   have hsymm := (hs A hA).exp.isSymmetric (b i) v
-  rw [ContinuousLinearMap.coe_coe, A.exp_apply_of_apply_eq_smul hAi] at hsymm
-  simp [b.repr_apply_apply, ← hsymm, hAi, real_inner_smul_left, real_inner_smul_right,
-    Real.exp_eq_exp_ℝ]
+  rw [ContinuousLinearMap.coe_coe, A.exp_apply_of_apply_eq_smul (hα A hA i)] at hsymm
+  simp [b.repr_apply_apply, ← hsymm, real_inner_smul_left, Real.exp_eq_exp_ℝ]
 
 end Submodule
