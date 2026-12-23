@@ -36,11 +36,6 @@ The counts also hold for `I = 0` with the convention that `Nat.card` of an infin
   `I`-torsion of `𝔸_f/Ô` has `N(I)` elements, so it is finite for `I ≠ 0`.
 * `IsDedekindDomain.FiniteAdeleRing.natCard_dvd_absNorm_pow_of_forall_smul_eq_zero`: a subgroup
   of `(𝔸_f/Ô)ⁿ` killed by `x ∈ 𝓞_E` has order dividing `N(x) ^ |n|`.
-* `IsDedekindDomain.FiniteAdeleRing.natCard_nsmul_eq_zero_pi_adeleQuotient`: the `m`-torsion of
-  `(𝔸_f/Ô)ⁿ` has `m ^ ([E : ℚ] · |n|)` elements.
-* `IsDedekindDomain.FiniteAdeleRing.exists_apply_eq_of_nsmul_eq_zero`: an injective homomorphism
-  from `(𝔸_f/Ô)ⁿ` to an abelian group whose `m`-torsion has `m ^ ([E : ℚ] · |n|)` elements,
-  `m ≠ 0`, takes every `m`-torsion element as a value.
 
 ## References
 
@@ -49,11 +44,6 @@ The counts also hold for `I = 0` with the convention that `Nat.card` of an infin
   `natCard_dvd_absNorm_pow_of_forall_smul_eq_zero` is the first step of
   `New.Variety.coprime_card_of_le_torsionBySet` in
   `Lib/Shimura/IntegralModel/PELDataExistence.lean`).
-* `natCard_nsmul_eq_zero_pi_adeleQuotient` and `exists_apply_eq_of_nsmul_eq_zero` are adapted
-  from the counting step of `New.ThetaObject.exists_apply_eq_of_torsion` in
-  `src/Lib/Shimura/HeckeTower/Model.lean` of
-  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-  descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -122,43 +112,5 @@ theorem natCard_dvd_absNorm_pow_of_forall_smul_eq_zero {E : Type*} [Field E] [Nu
     Ideal.submodule_span_eq]
   -- a submodule and its additive subgroup have the same carrier
   rfl
-
-/-- **The `m`-torsion of `(𝔸_f/Ô)ⁿ` has `m ^ ([E : ℚ] · |n|)` elements**, for a number field `E`,
-a natural number `m` and a finite type `n`. For `m = 0` and `n` nonempty both sides are `0`. -/
-theorem natCard_nsmul_eq_zero_pi_adeleQuotient {E : Type*} [Field E] [NumberField E]
-    {n : Type*} [Fintype n] (m : ℕ) :
-    Nat.card {l : n → AdeleQuotient (𝓞 E) E // m • l = 0} =
-      m ^ (Module.finrank ℚ E * Fintype.card n) := by
-  have hN : Ideal.absNorm (Ideal.span {(m : 𝓞 E)}) = m ^ Module.finrank ℚ E := by
-    rw [Ideal.absNorm_span_singleton, ← map_natCast (algebraMap ℤ (𝓞 E)),
-      Algebra.norm_algebraMap, NumberField.RingOfIntegers.rank, Int.natAbs_pow,
-      Int.natAbs_natCast]
-  have h := natCard_torsionBySet_pi_adeleQuotient_eq_absNorm_pow (E := E) n
-    (Ideal.span {(m : 𝓞 E)})
-  rw [hN, ← pow_mul] at h
-  rw [← h]
-  refine Nat.card_congr (Equiv.subtypeEquivRight fun l ↦ ?_)
-  rw [← SetLike.mem_coe, torsionBySet_span_singleton_eq, SetLike.mem_coe, mem_torsionBy_iff,
-    Nat.cast_smul_eq_nsmul]
-
-/-- **An injection of `(𝔸_f/Ô)ⁿ` meets all torsion of the same size.** Let `f` be an injective
-homomorphism from `(𝔸_f/Ô)ⁿ` to an abelian group `G` whose `m`-torsion has
-`m ^ ([E : ℚ] · |n|)` elements for some `m ≠ 0`. Then every `y ∈ G` with `m • y = 0` is a value
-of `f`. -/
-theorem exists_apply_eq_of_nsmul_eq_zero {E : Type*} [Field E] [NumberField E] {n : Type*}
-    [Fintype n] {G : Type*} [AddCommGroup G] (f : (n → AdeleQuotient (𝓞 E) E) →+ G)
-    (hf : Function.Injective f) {m : ℕ} (hm : m ≠ 0)
-    (hG : Nat.card {y : G // m • y = 0} = m ^ (Module.finrank ℚ E * Fintype.card n)) {y : G}
-    (hy : m • y = 0) : ∃ l, f l = y := by
-  -- `f` maps the `m`-torsion of `(𝔸_f/Ô)ⁿ` injectively into the `m`-torsion of `G`, which has
-  -- the same finite number of elements.
-  let g : {l : n → AdeleQuotient (𝓞 E) E // m • l = 0} → {y : G // m • y = 0} :=
-    fun l ↦ ⟨f l, by rw [← map_nsmul, l.prop, map_zero]⟩
-  have hg : Function.Injective g := fun a b hab ↦ Subtype.ext (hf (congrArg Subtype.val hab))
-  have : Finite {y : G // m • y = 0} :=
-    Nat.finite_of_card_ne_zero (by rw [hG]; exact pow_ne_zero _ hm)
-  obtain ⟨l, hl⟩ := (hg.bijective_of_nat_card_le
-    (by rw [natCard_nsmul_eq_zero_pi_adeleQuotient, hG])).2 ⟨y, hy⟩
-  exact ⟨l, congrArg Subtype.val hl⟩
 
 end IsDedekindDomain.FiniteAdeleRing

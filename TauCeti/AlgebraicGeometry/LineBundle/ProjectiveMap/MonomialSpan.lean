@@ -141,21 +141,15 @@ theorem exists_mul_pow_mem_span_pow {T : Scheme.{u}} [Algebra k Γ(T, ⊤)] {x :
   set U := L.obj.nonvanishingLocus (s j)
   have hU : ⊤ ≤ x ⁻¹ᵁ U := by
     rw [h.preimage_nonvanishingLocus j, T.basicOpen_of_isUnit hvj]
-  -- On `U`, the section `t` is a multiple `f • (s j)ᵐ`.
-  have hle : U ≤ (TauCeti.tensorPow L.obj m).nonvanishingLocus
-      ((TauCeti.tensorPow L.obj m).presheaf.map (homOfLE (le_top : U ≤ ⊤)).op
-        (Scheme.Modules.tensorPowSection (s j) m)) := by
-    rw [Scheme.Modules.nonvanishingLocus_map]
-    refine le_inf le_rfl ?_
-    rcases Nat.eq_zero_or_pos m with rfl | hm
-    · -- The zeroth power is the function `1`, which vanishes nowhere.
-      rw [Scheme.Modules.tensorPowSection_zero]
-      have h1 := Scheme.Modules.nonvanishingLocus_unit (X := X) (1 : Γ(X, ⊤))
-      rw [X.basicOpen_of_isUnit isUnit_one] at h1
-      exact le_top.trans h1.ge
-    · rw [Scheme.Modules.nonvanishingLocus_tensorPowSection _ hm]
-  obtain ⟨f, hf⟩ := Scheme.Modules.surjective_smul_of_le_nonvanishingLocus hle
+  -- On `U`, the section `t` is a multiple `f • (s j)ᵐ`, as `(s j)ᵐ` generates `Lᵐ` there.
+  have he (W : X.Opens) (i : W ⟶ U) : Function.Bijective fun r : Γ(X, W) ↦
+      r • L.obj.presheaf.map i.op (L.obj.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op (s j)) := by
+    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp]
+    exact (Scheme.Modules.le_nonvanishingLocus_iff (s j) (homOfLE le_top)).mp le_rfl W i
+  obtain ⟨f, hf⟩ := (Scheme.Modules.bijective_smul_tensorPowSection _ he m U (𝟙 U)).2
     ((TauCeti.tensorPow L.obj m).presheaf.map (homOfLE (le_top : U ≤ ⊤)).op t)
+  rw [← Scheme.Modules.map_tensorPowSection] at hf
+  simp only [op_id, CategoryTheory.Functor.map_id, ConcreteCategory.id_apply] at hf
   have hΨt : Ψ t = x.appLE U ⊤ hU f * v j ^ m := by
     rw [hΨ.apply_eq_appLE_smul hU hf.symm]
     exact (Scheme.Modules.unit_smul_eq_mul _ _ _ _).trans (by rw [hΨj])
