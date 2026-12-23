@@ -161,7 +161,7 @@ private theorem regularizedAppellF1_euler_fst (a b b' c x y : ℂ) :
       deriv_fst_eq_zero_of_notMem_appellDomain1 hL₀ x y h, mul_zero, add_zero]
   have hF := analyticOnNhd_regularizedAppellF1 a b b' c
   rw [← sub_eq_zero]
-  refine eq_zero_on_appellDomain1_of_eqOn_appellBidisc (P := fun p =>
+  refine AnalyticOnNhd.eq_zero_on_appellDomain1_of_eqOn_appellBidisc (P := fun p =>
     c * deriv (fun s => F s p.2) p.1 + p.1 * deriv (fun s => deriv (fun s' => F s' p.2) s) p.1 +
       p.2 * deriv (fun t => deriv (fun s => F s t) p.1) p.2 -
       (b * L p.1 p.2 + p.1 * deriv (fun s => L s p.2) p.1)) (fun p hp => ?_) ?_ h
@@ -256,7 +256,7 @@ theorem regularizedAppellF1_pde_mixed (a b b' c x y : ℂ) :
       deriv_left_eq_zero_of_notMem a b b' c x y h, deriv_right_eq_zero_of_notMem a b b' c x y h,
       mul_zero, sub_zero, add_zero]
   have hF := analyticOnNhd_regularizedAppellF1 a b b' c
-  refine eq_zero_on_appellDomain1_of_eqOn_appellBidisc (P := fun p =>
+  refine AnalyticOnNhd.eq_zero_on_appellDomain1_of_eqOn_appellBidisc (P := fun p =>
     (p.1 - p.2) * deriv (fun s => deriv (fun t => F s t) p.2) p.1 -
       b' * deriv (fun s => F s p.2) p.1 + b * deriv (fun t => F p.1 t) p.2) (fun p hp => ?_) ?_ h
   · have h₁ : AnalyticAt ℂ (fun q : ℂ × ℂ => q.1) p := analyticAt_fst
