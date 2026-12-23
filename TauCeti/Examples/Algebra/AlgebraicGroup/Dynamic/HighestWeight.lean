@@ -14,7 +14,6 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.OffDiagonal
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.Basic
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Unipotent.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Weight
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
@@ -91,23 +90,6 @@ theorem mem_leviDefiningHopfIdeal_gl2Cocharacter (h : coordinateHopfAlgebra R 2)
     mem_diagonalTorusDefiningIdeal]
   exact hh
 
-/-- On the dynamic unipotent subgroup of `t ↦ diag(t, 1)`, the matrix entries other than the upper
-right one are those of the identity matrix. -/
-private theorem mk_genericMatrix_apply {i j : Fin 2} (hij : (i, j) ≠ (0, 1)) :
-    Ideal.Quotient.mkₐ R
-        ((gl2Torus R).cocharacter gl2Cocharacter).unipotentDefiningHopfIdeal.toIdeal
-        (genericMatrix R 2 i j) = if i = j then 1 else 0 := by
-  have hw : UpperTriangular.weights 2 i ≤ UpperTriangular.weights 2 j := by
-    fin_cases i <;> fin_cases j <;> simp_all
-  have hideal : ((gl2Torus R).cocharacter gl2Cocharacter).unipotentDefiningHopfIdeal.toIdeal =
-      Ideal.span (weightUnipotentRelationSet R (UpperTriangular.weights 2)) := by
-    rw [cocharacter_gl2Cocharacter, Dynamic.GL2.dynamicCocharacter_eq_weightCocharacter,
-      Dynamic.unipotentDefiningHopfIdeal_weightCocharacter,
-      weightUnipotentDefiningHopfIdeal_toIdeal]
-  apply (Ideal.quotientEquivAlgOfEq R hideal).injective
-  simpa only [Ideal.Quotient.mkₐ_eq_mk, Ideal.quotientEquivAlgOfEq_mk, Matrix.one_apply, apply_ite,
-    map_one, map_zero] using quotient_genericMatrix_apply_of_le R _ hw
-
 /-- The weights `(1, 0)` and `(0, 1)` are the weights of the standard basis vectors. -/
 private theorem weightCharacter_single (i : Fin 2) :
     (Multiplicative.ofAdd (Finsupp.single (ULift.up i) 1) :
@@ -153,14 +135,21 @@ representation of `GL₂`. -/
 theorem isHighestWeightVector_standardComodule [Nontrivial R] :
     (gl2Torus R).IsHighestWeightVector gl2Cocharacter (gl2Weight 1 0)
       (Pi.single 0 1 : Fin 2 → R) := by
-  refine ⟨by simp, ?_, ?_⟩
-  · have h := weightCharacter_single 0
+  have hv : (Pi.single 0 1 : Fin 2 → R) ∈
+      weightSpace (Fin 2 → R) (gl2Torus R).toCoalgHom (gl2Weight 1 0) := by
+    have h := weightCharacter_single 0
     rw [Matrix.cons_val_zero] at h
     exact h ▸ single_mem_weightSpace_diagonalTorus 0
-  · rw [standardComodule_coact, standardCoact_apply_basisFun, map_sum, Fin.sum_univ_two]
-    simp only [← genericMatrix_apply, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply]
-    rw [mk_genericMatrix_apply R (by simp), mk_genericMatrix_apply R (by simp)]
-    simp
+  -- The weights `(1, 0)` and `(0, 1)` pair with the cocharacter to `1` and `0`.
+  have hpair (i : Fin 2) :
+      pairing (![gl2Weight 1 0, gl2Weight 0 1] i) gl2Cocharacter.{u} = ![1, 0] i := by
+    rw [← weightCharacter_single, pairing_def, ← SplitTorus.cocharEquiv_apply,
+      Equiv.apply_symm_apply]
+  refine ⟨by simp, hv, (gl2Torus R).lTensor_coact_eq_tmul_one_of_forall_pairing_le gl2Cocharacter
+    (fun _ hh ↦ Ideal.Quotient.eq_zero_iff_mem.mpr hh) hv fun y hy ↦ ?_⟩
+  obtain rfl | rfl := (weightSpace_standardComodule_ne_bot_iff R y).mp hy
+  · exact le_rfl
+  · exact (hpair 1).trans_le (zero_le_one.trans_eq (hpair 0).symm)
 
 /-- The standard representation of `GL₂` has the highest weight `(1, 0)` and no other. -/
 theorem isHighestWeight_standardComodule_iff (k : Type u) [Field k]
@@ -195,16 +184,19 @@ theorem isHighestWeight_determinant_iff [Nontrivial R]
       simp [hw, MonoidAlgebra.single_mul_single]
     rw [mem_weightSpace, hcoact, TensorProduct.map_tmul]
     exact congrArg (c ⊗ₜ[R] ·) hdet
+  -- So `(1, 1)` is the only weight, and in particular the greatest.
+  have huniq {y : Multiplicative (ULift.{u} (Fin 2) →₀ ℤ)} {c : R} (hc₀ : c ≠ 0)
+      (hc : c ∈ weightSpace R (gl2Torus R).toCoalgHom y) : y = gl2Weight 1 1 :=
+    eq_of_mem_weightSpace hc₀ hc (hweight c)
   have h : (gl2Torus R).IsHighestWeightVector gl2Cocharacter (gl2Weight 1 1) (1 : R) := by
-    refine ⟨one_ne_zero, hweight 1, ?_⟩
-    simp only [hcoact, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, ← det_genericMatrix,
-      Matrix.det_fin_two, map_sub, map_mul, mk_genericMatrix_apply R (i := 0) (j := 0) (by simp),
-      mk_genericMatrix_apply R (i := 1) (j := 0) (by simp),
-      mk_genericMatrix_apply R (i := 1) (j := 1) (by simp)]
-    simp
+    refine ⟨one_ne_zero, hweight 1,
+      (gl2Torus R).lTensor_coact_eq_tmul_one_of_forall_pairing_le gl2Cocharacter
+        (fun _ hh ↦ Ideal.Quotient.eq_zero_iff_mem.mpr hh) (hweight 1) fun y hy ↦ ?_⟩
+    obtain ⟨c, hc, hc₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hy
+    rw [huniq hc₀ hc]
   refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ h.isHighestWeight⟩
   obtain ⟨c, hc⟩ := BialgHom.isHighestWeight_iff.mp hx
-  exact eq_of_mem_weightSpace hc.ne_zero hc.mem_weightSpace (hweight c)
+  exact huniq hc.ne_zero hc.mem_weightSpace
 
 end GL2
 
