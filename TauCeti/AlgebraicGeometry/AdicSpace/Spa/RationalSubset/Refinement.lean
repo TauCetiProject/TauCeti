@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 import TauCeti.AlgebraicGeometry.AdicSpace.SpvOfIdeal.Spectral
 import TauCeti.RingTheory.Huber.OpenIdeal
 import TauCeti.RingTheory.Valuation.ValuativeRel.BigOperators
+import TauCeti.RingTheory.Valuation.ValuativeRel.RefinementProducts
 
 /-!
 # Standard rational refinements of covers of the adic spectrum
@@ -86,20 +87,6 @@ section Products
 
 variable {ι : Type*} [DecidableEq A] [Fintype ι] [DecidableEq ι]
 
-/- The products `∏ i, σ i` with `σ i ∈ insert (s i) (T i)` for all `i` and some `σ k = s k`. -/
-private def refinementProducts (T : ι → Finset A) (s : ι → A) : Finset A :=
-  {σ ∈ Fintype.piFinset fun i ↦ insert (s i) (T i) | ∃ i, σ i = s i}.image fun σ ↦ ∏ i, σ i
-
-private theorem mem_refinementProducts {T : ι → Finset A} {s : ι → A} {f : A} :
-    f ∈ refinementProducts T s ↔ ∃ σ : ι → A, (∀ i, σ i ∈ insert (s i) (T i)) ∧ (∃ i, σ i = s i) ∧
-      ∏ i, σ i = f := by
-  simp [refinementProducts, and_assoc]
-
-private theorem prod_update_update_mem_refinementProducts {T : ι → Finset A} {s : ι → A} {σ : ι → A}
-    (hσ : ∀ i, σ i ∈ insert (s i) (T i)) {l k : ι} (hlk : l ≠ k) {t : A} (ht : t ∈ T k) :
-    ∏ i, Function.update (Function.update σ l (s l)) k t i ∈ refinementProducts T s :=
-  mem_refinementProducts.mpr ⟨_, fun i ↦ by grind, ⟨l, by simp [hlk]⟩, rfl⟩
-
 private theorem rationalSubset_refinementProducts_subset [TopologicalSpace A] (Aplus : Subring A)
     {T : ι → Finset A} {s : ι → A} (hcov : spa Aplus ⊆ ⋃ i, rationalSubset Aplus (T i) (s i))
     {σ : ι → A} (hσ : ∀ i, σ i ∈ insert (s i) (T i)) {k : ι} (hk : σ k = s k) :
@@ -107,19 +94,11 @@ private theorem rationalSubset_refinementProducts_subset [TopologicalSpace A] (A
       rationalSubset Aplus (T k) (s k) := by
   intro v hv
   let _ := v.toValuativeRel
-  obtain ⟨hvspa, hvle, hv0 : 0 <ᵥ ∏ i, σ i⟩ := (mem_rationalSubset_iff _ _ _ v).mp hv
+  obtain ⟨hvspa, hvle, hv0⟩ := (mem_rationalSubset_iff _ _ _ v).mp hv
   obtain ⟨l, hl⟩ := Set.mem_iUnion.mp (hcov hvspa)
-  rcases eq_or_ne l k with rfl | hlk
-  · exact hl
-  -- putting `s l` in the `l`-th slot does not lower the value of the product
-  have hle := ValuativeRel.prod_vle_prod_update (s := Finset.univ) <|
-    (Finset.mem_insert.mp (hσ l)).elim (· ▸ .rfl) (((mem_rationalSubset_iff _ _ _ v).mp hl).2.1 _)
-  refine (mem_rationalSubset_iff _ _ _ v).mpr ⟨hvspa, fun t ht ↦ ?_,
-    hk ▸ ValuativeRel.zero_vlt_prod_iff.mp hv0 k (Finset.mem_univ k)⟩
-  -- with `s l` in the `l`-th slot, the `k`-th slot may hold any `t ∈ T k`
-  simpa [hk, hlk.symm] using (ValuativeRel.prod_update_vle_prod_iff (fun i hi _ ↦
-    ValuativeRel.zero_vlt_prod_iff.mp (hv0.trans_vle hle) i hi) (Finset.mem_univ k)).mp
-    ((hvle _ (prod_update_update_mem_refinementProducts hσ hlk ht)).trans hle)
+  obtain ⟨hk0, hkT⟩ := ValuativeRel.zero_vlt_and_forall_vle_of_refinementProducts_vle hσ hk hv0
+    hvle ((mem_rationalSubset_iff _ _ _ v).mp hl).2.1
+  exact (mem_rationalSubset_iff _ _ _ v).mpr ⟨hvspa, hkT, hk0⟩
 
 end Products
 

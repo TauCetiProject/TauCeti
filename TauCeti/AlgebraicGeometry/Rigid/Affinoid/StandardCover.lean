@@ -119,6 +119,7 @@ noncomputable def standardCover {T : Finset A} (hspan : Ideal.span (T : Set A) =
 
 /-- A point lies in the standard rational domain `R(T/t)` exactly when `|t(x)| ≠ 0` and
 `|t'(x)| ≤ |t(x)|` for every `t' ∈ T`. -/
+@[simp]
 theorem mem_standardCover_iff {T : Finset A} (hspan : Ideal.span (T : Set A) = ⊤) (t : T)
     (x : MaximalSpectrum A) : x ∈ standardCover K hspan t ↔
       pointNorm K x t ≠ 0 ∧ ∀ t' ∈ T, pointNorm K x t' ≤ pointNorm K x t := by
@@ -127,6 +128,13 @@ theorem mem_standardCover_iff {T : Finset A} (hspan : Ideal.span (T : Set A) = �
   refine and_congr_right fun _ ↦ ⟨fun h t' ht' ↦ ?_, fun h j ↦ h _ (T.equivFin.symm j).property⟩
   obtain ⟨j, rfl⟩ : t' ∈ Set.range T.equivFin.symm.asEmbedding := hg ▸ Finset.mem_coe.mpr ht'
   exact h j
+
+/-- The standard rational domain `R(T/t)` as a set of points of `Sp A`. -/
+@[simp]
+theorem coe_standardCover {T : Finset A} (hspan : Ideal.span (T : Set A) = ⊤) (t : T) :
+    (standardCover K hspan t : Set (MaximalSpectrum A)) =
+      {x | pointNorm K x (t : A) ≠ 0 ∧ ∀ t' ∈ T, pointNorm K x t' ≤ pointNorm K x (t : A)} :=
+  Set.ext (mem_standardCover_iff hspan t)
 
 /-- The standard rational domains `R(T/t)`, `t ∈ T`, cover `Sp A`. -/
 theorem exists_mem_standardCover {T : Finset A} (hspan : Ideal.span (T : Set A) = ⊤)

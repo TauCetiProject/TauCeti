@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Separated
 public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.StandardCover
-public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Subdomain
 public import TauCeti.RingTheory.Affinoid.Subdomain.Rational.Refinement
 
 import TauCeti.CategoryTheory.Sites.IsSheafFor
@@ -28,6 +27,16 @@ the standard rational cover `TauCeti.AffinoidSubdomain.standardCover`
 (`TauCeti.AffinoidSubdomain.isSheafFor_ofArrows_of_span_eq_top`) and
 separatedness for finite affinoid covers
 (`TauCeti.AffinoidSubdomain.isSeparatedFor_of_finite_cover`).
+
+The argument is adapted from the adic gluing along rational covers,
+`TauCeti.ValuationSpectrum.isSheafFor_ofArrows_spaRationalOpens_of_iSup_eq_of_laurentGluing`, in
+its case of a cover of the whole spectrum, proved in
+`TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Rational.Cover`: refine by a standard
+rational cover, glue along it, and conclude by `Presieve.isSheafFor_ofArrows_of_factorsThru`. What
+changed: the points are the classical points of `Sp A`, the refinement is the classical one above,
+and separatedness on each member comes from
+`TauCeti.AffinoidSubdomain.isSeparatedFor_of_finite_cover` instead of from gluing along the
+restricted standard cover.
 
 ## Main results
 
