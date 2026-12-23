@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Ring.Int.Units
@@ -50,6 +51,10 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `s : n → ℤˣ` is a unit over any ring.
 * `TauCeti.diagonal_intCast_units_mul_self`: the diagonal sign matrix
   `J = diagonal (fun i ↦ (ε i : R))` satisfies `J * J = 1`.
+* `TauCeti.isUnit_of_star_mul_map_mul_eq_diagonal`,
+  `TauCeti.isHermitian_of_star_mul_map_mul_eq_diagonal`: a matrix `J` over a field with
+  `X* J X = diag(s)` over a nontrivial commutative ring is invertible, and hermitian when the map
+  commutes with `star`.
 * `TauCeti.diagonal_vec2_one_mul_mul_diagonal_vec2_one_inv`: conjugating a `2 × 2` matrix by
   `diag(1, c⁻¹)` multiplies its upper right entry by `c⁻¹` and its lower left entry by `c`.
 * `Matrix.range_mulVecLin_mul_diagonal_mul`: for `V` invertible, the image of `U * diagonal d * V`
@@ -99,7 +104,7 @@ theorem diagonal_zpow_mul_diagonal_zpow_neg (f : m → K) (μ : m → ℤ) (h : 
   rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
   congr 1
   funext i
-  simpa only [neg_neg] using zpow_neg_mul_zpow_self (-μ i) (h i)
+  simpa only [neg_neg] using _root_.zpow_neg_mul_zpow_self (-μ i) (h i)
 
 /-- The same cancellation with the negative powers on the left. -/
 theorem diagonal_zpow_neg_mul_diagonal_zpow (f : m → K) (μ : m → ℤ) (h : ∀ i, f i ≠ 0) :
@@ -107,7 +112,7 @@ theorem diagonal_zpow_neg_mul_diagonal_zpow (f : m → K) (μ : m → ℤ) (h : 
   rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
   congr 1
   funext i
-  exact zpow_neg_mul_zpow_self _ (h i)
+  exact _root_.zpow_neg_mul_zpow_self _ (h i)
 
 /-- Solve an intertwining identity by right multiplication by the inverse diagonal. -/
 theorem eq_diagonal_zpow_mul_mul_diagonal_zpow_neg {μ : m → ℤ}
@@ -189,6 +194,30 @@ theorem diagonal_intCast_units_mul_self {R : Type*} [NonAssocRing R] (ε : n →
   congr 1
   ext i
   rw [← Int.cast_mul, Int.isUnit_mul_self (ε i).isUnit, Int.cast_one]
+
+/-- **A matrix pulled back to a sign matrix is invertible.** If `X* J X = diag(s)` over `R` for a
+square matrix `J` over a field `K`, a ring homomorphism `f : K → R` to a nontrivial commutative
+ring and a sign vector `s`, then `J` is invertible. -/
+theorem isUnit_of_star_mul_map_mul_eq_diagonal {K R : Type*} [Field K] [CommRing R] [StarRing R]
+    [Nontrivial R] (f : K →+* R) {J : Matrix m m K} {X : Matrix m m R} (s : m → ℤˣ)
+    (h : star X * J.map f * X = diagonal fun i ↦ ((s i : ℤ) : R)) : IsUnit J := by
+  have hu := isUnit_diagonal_intCast_units (R := R) s
+  rw [← h, isUnit_iff_isUnit_det, det_mul, det_mul,
+    show (J.map f).det = f J.det from (RingHom.map_det f J).symm] at hu
+  rw [isUnit_iff_isUnit_det]
+  exact (isUnit_map_iff f _).1 (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 hu).1).2
+
+/-- **A matrix pulled back to a sign matrix is hermitian.** If `X* J X = diag(s)` over `R` for a
+square matrix `J` over a star field `K`, a ring homomorphism `f : K → R` to a nontrivial
+commutative star ring that commutes with `star`, and a sign vector `s`, then `J` is hermitian. -/
+theorem isHermitian_of_star_mul_map_mul_eq_diagonal {K R : Type*} [Field K] [StarRing K]
+    [CommRing R] [StarRing R] [Nontrivial R] (f : K →+* R) (hf : ∀ k, f (star k) = star (f k))
+    {J : Matrix m m K} {X : Matrix m m R} (s : m → ℤˣ)
+    (h : star X * J.map f * X = diagonal fun i ↦ ((s i : ℤ) : R)) : J.IsHermitian := by
+  have hX : IsUnit X := isUnit_of_mul_isUnit_right (h ▸ isUnit_diagonal_intCast_units s)
+  refine (isHermitian_map_iff hf f.injective).1 (hX.isSelfAdjoint_conjugate_iff'.1 ?_)
+  rw [h]
+  exact isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ star_intCast _)
 
 /-- Conjugating a `2 × 2` matrix by `diag(1, c⁻¹)` multiplies its upper right entry by `c⁻¹` and
 its lower left entry by `c`. -/

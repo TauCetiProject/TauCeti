@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSpl
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.SiegelBracket
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.ParabolicAction
 import TauCeti.LinearAlgebra.Matrix.Diagonal
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Landherr
 
 /-!
@@ -73,25 +72,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
   {j : Eˣ} (hj : star (j : E) = -j) {f : adelicUnitaryGroup E s → ℂ}
   (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g) (hf : Continuous f)
-
-/-- A matrix `β` over `E` with `x* β x = diag(t)` over the infinite adeles, for a sign vector `t`
-and some `x ∈ GL_p(E_∞)`, is hermitian and invertible. -/
-private theorem isHermitian_and_isUnit_of_star_mul_map_mul_eq_diagonal {t : p → ℤˣ}
-    {β : Matrix p p E} (x : GL p (InfiniteAdeleRing E))
-    (hx : star (x : Matrix p p (InfiniteAdeleRing E)) *
-      β.map (algebraMap E (InfiniteAdeleRing E)) * x =
-        diagonal fun i ↦ ((t i : ℤ) : InfiniteAdeleRing E)) :
-    β.IsHermitian ∧ IsUnit β := by
-  have h : IsSelfAdjoint (star (x : Matrix p p (InfiniteAdeleRing E)) *
-      β.map (algebraMap E (InfiniteAdeleRing E)) * x) := by
-    rw [hx]
-    exact isHermitian_diagonal_of_self_adjoint _ (funext fun i ↦ by simp)
-  have hu := isUnit_diagonal_intCast_units (R := InfiniteAdeleRing E) t
-  rw [← hx] at hu
-  exact ⟨(isHermitian_map_iff (fun r ↦ algebraMap_star_comm r)
-      (algebraMap E (InfiniteAdeleRing E)).injective).1 (x.isUnit.isSelfAdjoint_conjugate_iff'.1 h),
-    (Matrix.isUnit_map_iff (algebraMap E (InfiniteAdeleRing E)) β).1
-      (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 hu).1).2⟩
 
 include hΓ hf
 
@@ -161,7 +141,9 @@ theorem centerCoeff_j_smul_eq_zero_of_agreesOnCut {Φ : CMType E} (W : WeilData 
     (hγS' : (W.siegelBracket (W.j • β) γ)⁻¹ ∈ (sIntegralAdeles (𝓞 E) E Sᶜ).matrix) :
     D.centerCoeff (W.j • β) f X = 0 := by
   -- `β` is hermitian and invertible, as it has the frame `x` at the infinite places
-  obtain ⟨hβh, hβu⟩ := isHermitian_and_isUnit_of_star_mul_map_mul_eq_diagonal x hx
+  have hβh := isHermitian_of_star_mul_map_mul_eq_diagonal (algebraMap E (InfiniteAdeleRing E))
+    (fun r ↦ algebraMap_star_comm r) _ hx
+  have hβu := isUnit_of_star_mul_map_mul_eq_diagonal (algebraMap E (InfiniteAdeleRing E)) _ hx
   have hdet : (W.j • β).det ≠ 0 := by
     rw [det_smul]
     exact mul_ne_zero (pow_ne_zero _ W.j_ne_zero) ((isUnit_iff_isUnit_det β).1 hβu).ne_zero
