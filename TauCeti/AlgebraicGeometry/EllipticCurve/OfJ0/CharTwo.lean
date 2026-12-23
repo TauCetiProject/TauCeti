@@ -10,9 +10,9 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Aut
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.FieldTheory.IsSepClosed
 
 /-!
 # The automorphisms of `y² + y = x³` in characteristic two
@@ -200,24 +200,11 @@ theorem ker_autGroupToPermRootSetΨ₃_ofJ0 :
 
 /-! ### The image of the action -/
 
-/-- In characteristic two the roots of `x⁴ = x` are `0`, `1` and the roots of `x² + x + 1`. -/
-private lemma pow_four_eq_self_iff {x : R} :
-    x ^ 4 = x ↔ x = 0 ∨ x = 1 ∨ x ^ 2 + x + 1 = 0 := by
-  refine ⟨fun hx ↦ ?_, ?_⟩
-  · have h : x * ((x - 1) * (x ^ 2 + x + 1)) = 0 := by grobner
-    simpa only [mul_eq_zero, sub_eq_zero] using h
-  · rintro (h | h | h) <;> grobner
-
-/-- Given a root `ω` of `x² + x + 1`, the roots of `x⁴ = x` are `0`, `1`, `ω` and `ω²`. -/
-private lemma pow_four_eq_self_iff_of_sq_add_add_one {ω : R} (hω : ω ^ 2 + ω + 1 = 0) {x : R} :
-    x ^ 4 = x ↔ x = 0 ∨ x = 1 ∨ x = ω ∨ x = ω ^ 2 := by
-  rw [pow_four_eq_self_iff, TauCeti.sq_add_add_one_eq_zero_iff_eq_or_eq_sq hω]
-
 /-- With a root `ω` of `x² + x + 1`, every root `s` of `x⁴ = x` has `s³ ∈ {0, 1}`, so
 `t² + t = s³` has a solution `t ∈ {0, ω}`. -/
 private lemma exists_sq_add_eq_pow_three {ω : R} (hω : ω ^ 2 + ω + 1 = 0) {s : R}
     (hs : s ^ 4 = s) : ∃ t : R, t ^ 2 + t = s ^ 3 := by
-  rcases (pow_four_eq_self_iff_of_sq_add_add_one hω).mp hs with h | h | h | h
+  rcases (TauCeti.pow_four_eq_self_iff_of_sq_add_add_one hω).mp hs with h | h | h | h
   · exact ⟨0, by rw [h]; ring⟩
   all_goals exact ⟨ω, by rw [h]; grobner⟩
 
@@ -229,7 +216,7 @@ theorem natCard_rootSet_ofJ0_Ψ₃_of_char_two (h : ∃ ω : R, ω ^ 2 + ω + 1 
   obtain ⟨ω, hω⟩ := h
   have h10 : (1 : R) ≠ 0 := one_ne_zero
   rw [Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ mem_rootSet_ofJ0_Ψ₃_iff_of_char_two.trans
-      ((pow_four_eq_self_iff_of_sq_add_add_one hω).trans
+      ((TauCeti.pow_four_eq_self_iff_of_sq_add_add_one hω).trans
         (by simp : _ ↔ x ∈ ({0, 1, ω, ω ^ 2} : Set R)))), Nat.card_coe_set_eq,
     Set.ncard_insert_of_notMem, Set.ncard_insert_of_notMem, Set.ncard_pair]
   -- The four roots are distinct: any coincidence forces `1 = 0`.
@@ -295,13 +282,13 @@ private lemma autGroupToPermRootSetΨ₃_ofJ0_eq_one (h : ∀ ω : R, ω ^ 2 + �
   have hv : (((C : VariableChange R).u⁻¹ : Rˣ) : R) * (C : VariableChange R).u = 1 :=
     Units.inv_mul _
   have hu1 : ((C : VariableChange R).u : R) = 1 := by
-    rcases (pow_four_eq_self_iff (x := ((C : VariableChange R).u : R))).mp (by grobner) with
+    rcases (TauCeti.pow_four_eq_self_iff (x := ((C : VariableChange R).u : R))).mp (by grobner) with
       h0 | h1 | hω
     · exact absurd (by rw [← hu', h0]; ring) (one_ne_zero (α := R)).symm
     · exact h1
     · exact absurd hω (h _)
   have hs0 : (C : VariableChange R).s = 0 := by
-    rcases (pow_four_eq_self_iff (x := (C : VariableChange R).s)).mp hs with h0 | h1 | hω
+    rcases (TauCeti.pow_four_eq_self_iff (x := (C : VariableChange R).s)).mp hs with h0 | h1 | hω
     · exact h0
     · exact absurd (by rw [h1] at ht; linear_combination ht + h2) (h (C : VariableChange R).t)
     · exact absurd hω (h _)
@@ -313,7 +300,7 @@ two roots `0` and `1`. -/
 private lemma natCard_rootSet_ofJ0_Ψ₃_of_forall_ne (h : ∀ ω : R, ω ^ 2 + ω + 1 ≠ 0) :
     Nat.card ((ofJ0 R).Ψ₃.rootSet R) = 2 := by
   rw [Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ mem_rootSet_ofJ0_Ψ₃_iff_of_char_two.trans
-      (pow_four_eq_self_iff.trans ((or_congr_right (or_iff_left (h x))).trans
+      (TauCeti.pow_four_eq_self_iff.trans ((or_congr_right (or_iff_left (h x))).trans
         (by simp : _ ↔ x ∈ ({0, 1} : Set R))))),
     Nat.card_coe_set_eq, Set.ncard_pair zero_ne_one]
 
@@ -382,21 +369,10 @@ section IsSepClosed
 
 variable {K : Type*} [Field K] [CharP K 2] [IsSepClosed K]
 
-/-- A separably closed field of characteristic two contains a primitive cube root of unity `ω`,
-a root of `x² + x + 1`. -/
-private lemma exists_sq_add_add_one_eq_zero : ∃ ω : K, ω ^ 2 + ω + 1 = 0 := by
-  -- `3 = 1` in characteristic two, so `K` has enough cube roots of unity.
-  have h2 : (2 : K) = 0 := CharP.ofNat_eq_zero K 2
-  have : NeZero ((3 : ℕ) : K) :=
-    ⟨fun h ↦ one_ne_zero (α := K) (by push_cast at h; linear_combination h - h2)⟩
-  obtain ⟨ω, hω⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K 3
-  exact ⟨ω, TauCeti.sq_add_add_one_eq_zero_of_pow_three_eq_one hω.pow_eq_one
-    (hω.ne_one (by norm_num))⟩
-
 /-- **Over a separably closed field of characteristic two, `y² + y = x³` has `24`
 automorphisms.** -/
 theorem card_autGroup_ofJ0_of_isSepClosed : Nat.card (ofJ0 K).autGroup = 24 :=
-  card_autGroup_ofJ0_of_char_two exists_sq_add_add_one_eq_zero
+  card_autGroup_ofJ0_of_char_two (IsSepClosed.exists_sq_add_add_one_eq_zero K)
 
 end IsSepClosed
 
