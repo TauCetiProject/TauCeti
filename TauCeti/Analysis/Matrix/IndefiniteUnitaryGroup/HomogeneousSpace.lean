@@ -152,12 +152,12 @@ noncomputable def quotientHomeomorphBall :
   isQuotientMap_ballHomeomorph_origin.quotientGroupHomeomorph ballHomeomorph_origin_eq_iff
 
 /-- The homeomorphism `quotientHomeomorphBall` is induced by the orbit map of the origin. -/
+@[simp]
 theorem quotientHomeomorphBall_mk (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) :
     quotientHomeomorphBall 𝕜 q g = ballHomeomorph 𝕜 q g origin :=
   isQuotientMap_ballHomeomorph_origin.quotientGroupHomeomorph_mk _ g
 
 /-- The homeomorphism `quotientHomeomorphBall` is induced by the orbit map of the origin. -/
-@[simp]
 theorem coe_quotientHomeomorphBall_mk (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) :
     (quotientHomeomorphBall 𝕜 q g : EuclideanSpace 𝕜 q) = ballMap (g : GL (Fin 1 ⊕ q) 𝕜) 0 := by
   rw [quotientHomeomorphBall_mk, coe_ballHomeomorph_apply, coe_origin]

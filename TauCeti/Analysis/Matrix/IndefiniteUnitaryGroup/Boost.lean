@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.SpecialFunctions.Artanh
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
@@ -69,14 +70,6 @@ variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
 
 /-! ### The matrix of a boost -/
 
-omit [DecidableEq q] in
-/-- The product of the row `uᴴ` and the column `u` is `‖u‖²`. -/
-private theorem conjTranspose_replicateCol_mul_self (u : EuclideanSpace 𝕜 q) :
-    (replicateCol (Fin 1) u.ofLp)ᴴ * replicateCol (Fin 1) u.ofLp =
-      ((‖u‖ ^ 2 : ℝ) : 𝕜) • (1 : Matrix (Fin 1) (Fin 1) 𝕜) := by
-  rw [conjTranspose_replicateCol_mul_replicateCol, dotProduct_comm,
-    ← EuclideanSpace.inner_eq_star_dotProduct, inner_self_eq_norm_sq_to_K, RCLike.ofReal_pow]
-
 /-- The matrix `[[c, uᴴ], [u, 1 + (1 + c)⁻¹ u uᴴ]]`, where `c = √(1 + ‖u‖²)`. -/
 private noncomputable def boostMatrix (u : EuclideanSpace 𝕜 q) :
     Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜 :=
@@ -97,7 +90,8 @@ private theorem boostMatrix_mul_boostMatrix_neg (u : EuclideanSpace 𝕜 q) :
   set U : Matrix q (Fin 1) 𝕜 := replicateCol (Fin 1) u.ofLp with hU
   have hneg : replicateCol (Fin 1) (-u).ofLp = -U := by ext; simp [hU]
   have hUU : Uᴴ * U = ((c ^ 2 - 1 : ℝ) : 𝕜) • 1 := by
-    rw [hU, conjTranspose_replicateCol_mul_self, hc2]
+    rw [hU, conjTranspose_replicateCol_mul_replicateCol,
+      EuclideanSpace.star_dotProduct_self_eq_norm_sq, hc2]
     simp
   have hUUU : U * Uᴴ * U = ((c ^ 2 - 1 : ℝ) : 𝕜) • U := by
     rw [Matrix.mul_assoc, hUU, Matrix.mul_smul, Matrix.mul_one]
@@ -310,7 +304,8 @@ theorem val_boost_sinh_smul_eq_exp {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ = 1
     ((boost ((Real.sinh t : 𝕜) • v) : GL (Fin 1 ⊕ q) 𝕜) : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) =
       NormedSpace.exp ((t : 𝕜) • boostGenerator v) := by
   have hVV : (replicateCol (Fin 1) v.ofLp)ᴴ * replicateCol (Fin 1) v.ofLp = 1 := by
-    rw [conjTranspose_replicateCol_mul_self, hv]
+    rw [conjTranspose_replicateCol_mul_replicateCol,
+      EuclideanSpace.star_dotProduct_self_eq_norm_sq, hv]
     simp
   have hY : boostGenerator v * boostGenerator v * boostGenerator v = boostGenerator v := by
     rw [boostGenerator, fromBlocks_multiply, fromBlocks_multiply]

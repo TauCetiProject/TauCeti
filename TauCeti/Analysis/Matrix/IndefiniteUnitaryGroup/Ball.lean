@@ -698,6 +698,7 @@ theorem ballMap_zero_eq_zero_iff_exists_linearIsometryEquiv
 
 /-- The block-diagonal element `diag(a, D)` of `U(1, q)` acts on the ball by norm-preserving
 maps. -/
+@[simp]
 theorem norm_ballMap_fromBlocksHom (x : unitaryGroup (Fin 1) 𝕜 × unitaryGroup q 𝕜)
     (w : EuclideanSpace 𝕜 q) :
     ‖ballMap (fromBlocksHom (Fin 1) q 𝕜 x : GL (Fin 1 ⊕ q) 𝕜) w‖ = ‖w‖ := by
