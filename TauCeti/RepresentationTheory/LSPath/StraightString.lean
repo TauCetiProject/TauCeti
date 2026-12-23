@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.LSPath.Word
+public import TauCeti.RepresentationTheory.LSPath.StringLength
 
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import TauCeti.LinearAlgebra.Reflection
-import TauCeti.RepresentationTheory.LSPath.Concatenation
+import TauCeti.RepresentationTheory.LSPath.CappedReflection
 
 /-!
 # The lowering string of a straight path
@@ -50,49 +47,16 @@ straight path along `v` exactly `n` times reflects its initial part of relative 
 theorem lowerIter_straight (hx : f x = 2) {n : ℕ} (hn : (n : 𝕜) ≤ f v) :
     lowerIter f x n (straight 𝕜 v) =
       some (straight 𝕜 ((n / f v) • preReflection x f v) * straight 𝕜 ((1 - n / f v) • v)) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    push_cast at hn ⊢
-    have hn0 : (0 : 𝕜) ≤ n := n.cast_nonneg
-    have hc : 0 < f v := by linarith
-    have hd : f v - n ≠ 0 := by linarith
-    have hp : f ((n / f v) • preReflection x f v) = -n := by
-      rw [map_smul, apply_preReflection hx, smul_eq_mul]
-      field_simp
-    have hq : f ((1 - n / f v) • v) = f v - n := by
-      rw [map_smul, smul_eq_mul]
-      field_simp
-    -- The operator acts on the second piece only.
-    have hmin : f (straight 𝕜 ((n / f v) • preReflection x f v)).endpoint -
-        (straight 𝕜 ((n / f v) • preReflection x f v)).minHeight f ≤
-          -(straight 𝕜 ((1 - n / f v) • v)).minHeight f := by
-      simp only [endpoint_straight, minHeight_straight, hp, hq]
-      rw [min_eq_right (by linarith), min_eq_left (by linarith)]
-      simp
-    have hlow : lowerIter f x (n + 1) (straight 𝕜 v) =
-        some (straight 𝕜 ((n / f v) • preReflection x f v) *
-          (straight 𝕜 (preReflection x f ((f v - n)⁻¹ • (1 - n / f v) • v)) *
-            straight 𝕜 ((1 - (f v - n)⁻¹) • (1 - n / f v) • v))) := by
-      rw [lowerIter_succ', ih (by linarith), Option.bind_some, lower_mul_of_le hmin,
-        lower_straight (by rw [hq]; linarith), hq, Option.map_some]
-    -- The reflected part of the second piece continues the first piece.
-    have h1 : preReflection x f ((f v - n)⁻¹ • (1 - n / f v) • v) =
-        (f v)⁻¹ • preReflection x f v := by
-      rw [smul_smul, map_smul]
-      congr 1
-      field_simp
-    have h2 : (1 - (f v - n)⁻¹) • (1 - n / f v) • v = (1 - (n + 1) / f v) • v := by
-      rw [smul_smul]
-      congr 1
-      field_simp
-      ring
-    have h3 : straight 𝕜 ((n / f v) • preReflection x f v) *
-        straight 𝕜 ((f v)⁻¹ • preReflection x f v) =
-          straight 𝕜 (((n + 1) / f v) • preReflection x f v) := by
-      rw [straight_smul_mul_straight_smul (div_nonneg hn0 hc.le) (inv_nonneg.2 hc.le), add_div,
-        one_div]
-    rw [hlow, h1, h2, ← mul_assoc, h3]
+  have hv : 0 ≤ f v := n.cast_nonneg.trans hn
+  rw [lowerIter_eq_some_cappedReflection hx _ (by simpa [min_eq_left hv] using hn),
+    minHeight_straight, min_eq_left hv, zero_add]
+  rcases n.eq_zero_or_pos with rfl | h0
+  · simp [min_eq_left hv]
+  · have hmin : min (f v + listMinHeight f []) (n : 𝕜) = n := by
+      rw [listMinHeight_nil, add_zero, min_eq_right hn]
+    rw [straight_def, cappedReflection_ofSegments,
+      reflectRecords_cons_of_pos (by rw [hmin]; exact_mod_cast h0), hmin, reflectRecords_nil,
+      ofSegments_cons, map_smul, straight_def, straight_def]
 
 /-- Lowering the straight path along `v` with `f v = 1` gives the straight path along `v - x`. -/
 theorem lower_straight_of_eq_one (hv : f v = 1) :

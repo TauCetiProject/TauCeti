@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import TauCeti.RepresentationTheory.LSPath.StraightString
+public import TauCeti.RepresentationTheory.LSPath.Word
 
 import Mathlib.Data.List.Permutation
 import Mathlib.Tactic.Linarith
