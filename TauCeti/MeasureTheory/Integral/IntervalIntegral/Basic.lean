@@ -62,6 +62,9 @@ not belong to any particular application.
   `T⁻¹ ∫₀ᵀ c dt` tend to `0` vanishes.
 * `TauCeti.intervalIntegral.integral_eq_integral_Ioo_of_le`: for `a ≤ b` and a measure vanishing
   on singletons, the integral over `a..b` is the integral over `Ioo a b`.
+* `TauCeti.intervalIntegral.integral_eq_integral_of_support_subset_Icc`: for `a ≤ b` and a measure
+  vanishing on singletons, the integral of a function supported in `Icc a b` is its integral over
+  `a..b`.
 * `TauCeti.intervalIntegral.integral_eq_zero_of_forall_lt`: for `b ≤ a` and a measure vanishing
   on singletons, the integral over `a..b` of a function vanishing on `(-∞, a)` is zero.
 * `TauCeti.intervalIntegral_sub_intervalAverage`: subtracting its average over `a..b` from a
@@ -210,6 +213,14 @@ theorem integral_Icc_eq_intervalIntegral {E : Type*} [NormedAddCommGroup E] [Nor
     {μ : Measure ℝ} [NullSingletonClass μ] {a b : ℝ} (hab : a ≤ b) {f : ℝ → E} :
     ∫ x in Icc a b, f x ∂μ = ∫ x in a..b, f x ∂μ :=
   integral_Icc_eq_integral_Ioc.trans (intervalIntegral.integral_of_le hab).symm
+
+/-- For a measure for which points are null, the interval integral over `a..b` of a function
+supported in `[a, b]` is its integral over the whole line. -/
+theorem integral_eq_integral_of_support_subset_Icc {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure ℝ} [NullSingletonClass μ] {f : ℝ → E} {a b : ℝ} (hab : a ≤ b)
+    (h : Function.support f ⊆ Icc a b) : ∫ x in a..b, f x ∂μ = ∫ x, f x ∂μ := by
+  rw [← integral_Icc_eq_intervalIntegral hab]
+  exact setIntegral_eq_integral_of_forall_compl_eq_zero (Function.support_subset_iff'.1 h)
 
 open Filter in
 /-- If `f` is not interval integrable on `a..b` with `a ≤ b`, then its primitive from `a`

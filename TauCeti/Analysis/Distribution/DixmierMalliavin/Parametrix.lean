@@ -13,9 +13,9 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Calculus.ContDiff.SequentialLimit
+import TauCeti.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.Distribution.DixmierMalliavin.ExponentialKernel
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Support
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.Algebra.Support.Tendsto
 
 /-!
