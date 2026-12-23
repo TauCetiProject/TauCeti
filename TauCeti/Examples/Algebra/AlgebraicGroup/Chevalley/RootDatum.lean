@@ -11,10 +11,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.OfBasis
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Datum
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Basic
 import TauCeti.Algebra.Lie.Chevalley.Transport
+import TauCeti.Algebra.Lie.RestrictScalars
 import TauCeti.LinearAlgebra.RootSystem.Basic
+import TauCeti.LinearAlgebra.RootSystem.TwoRoots
 
 /-!
-# Realizations of root data of rank one
+# Realizations of root data with at most two roots
 
 The realizations of this file are defined for an arbitrary table of Chevalley constants.
 
@@ -129,31 +131,6 @@ section Roots
 variable (P)
 
 omit [Finite ι] in
-include s in
-private theorem root_one : P.root (s 1) = -P.root (s 0) := by
-  rw [P.eq_reflectionPerm_self_of_equiv_fin_two s, P.root_reflectionPerm, P.reflection_apply_self,
-    neg_neg]
-
-omit [Finite ι] in
-include s in
-private theorem coroot_one : P.coroot (s 1) = -P.coroot (s 0) := by
-  rw [P.eq_reflectionPerm_self_of_equiv_fin_two s, P.coroot_reflectionPerm,
-    P.coreflection_apply_self, neg_neg]
-
-omit [Finite ι] in
-/-- The two roots, with their pairings with the coroot of the first. -/
-private theorem eq_and_pairing (i : ι) :
-    (i = s 0 ∧ P.toLinearMap (P.root i) (P.coroot (s 0)) = 2) ∨
-      (i = s 1 ∧ P.toLinearMap (P.root i) (P.coroot (s 0)) = -2) := by
-  obtain ⟨a, rfl⟩ := s.surjective i
-  fin_cases a
-  · exact .inl ⟨rfl, P.root_coroot_two (s 0)⟩
-  · refine .inr ⟨rfl, ?_⟩
-    have h := P.root_coroot_two (s 0)
-    simp only [Fin.mk_one, Fin.isValue, root_one P s, map_neg, LinearMap.neg_apply]
-    rw [h]
-
-omit [Finite ι] in
 include hroot hcoroot in
 private theorem toLinearMap_one_coroot : P.toLinearMap (μ 1) (P.coroot (s 0)) = -1 := by
   have h := P.root_coroot_two (s 0)
@@ -177,19 +154,20 @@ include hroot in
 private theorem lie_cartanMatrix_rootMatrix (y : Y) (i : ι) :
     ⁅cartanMatrix (P := P) μ y, rootMatrix (s.symm i)⁆ =
       P.toLinearMap (P.root i) y • rootMatrix (s.symm i) := by
-  rcases eq_and_pairing P s i with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> ext a b <;>
+  rcases P.eq_and_pairing_eq_of_equiv_fin_two s i with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> ext a b <;>
     fin_cases a <;> fin_cases b <;>
-    simp [cartanMatrix, rootMatrix, LieRing.of_associative_ring_bracket, root_one P s, hroot]
+    simp [cartanMatrix, rootMatrix, LieRing.of_associative_ring_bracket,
+      P.root_one_of_equiv_fin_two s, hroot]
 
 omit [Finite ι] in
 include hroot hcoroot in
 private theorem lie_rootMatrix_of_add_eq_zero {i j : ι} (h : P.root i + P.root j = 0) :
     ⁅rootMatrix (s.symm i), rootMatrix (s.symm j)⁆ = cartanMatrix (P := P) μ (P.coroot i) := by
-  have h' := congrArg (fun x ↦ P.toLinearMap x (P.coroot (s 0))) h
-  simp only [map_add, LinearMap.add_apply, map_zero, LinearMap.zero_apply] at h'
+  have h' := congrArg (P.coroot' (s 0)) h
+  simp only [map_add, map_zero, root_coroot'_eq_pairing] at h'
   have h1 := toLinearMap_one_coroot P s μ hroot hcoroot
-  rcases eq_and_pairing P s i with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;>
-    rcases eq_and_pairing P s j with ⟨rfl, _⟩ | ⟨rfl, _⟩
+  rcases P.eq_and_pairing_eq_of_equiv_fin_two s i with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;>
+    rcases P.eq_and_pairing_eq_of_equiv_fin_two s j with ⟨rfl, _⟩ | ⟨rfl, _⟩
   · omega
   · ext a b
     fin_cases a <;> fin_cases b <;>
@@ -197,28 +175,17 @@ private theorem lie_rootMatrix_of_add_eq_zero {i j : ι} (h : P.root i + P.root 
   · ext a b
     fin_cases a <;> fin_cases b <;>
       simp [cartanMatrix, rootMatrix, LieRing.of_associative_ring_bracket, hcoroot, h1,
-        coroot_one P s]
+        P.coroot_one_of_equiv_fin_two s]
   · omega
-
-omit [Finite ι] in
-include s in
-/-- No root of a datum with two roots is a sum of two roots. -/
-private theorem root_ne_root_add_root (i j k : ι) : P.root k ≠ P.root i + P.root j := by
-  intro h
-  have h' := congrArg (fun x ↦ P.toLinearMap x (P.coroot (s 0))) h
-  simp only [map_add, LinearMap.add_apply] at h'
-  rcases eq_and_pairing P s i with ⟨-, _⟩ | ⟨-, _⟩ <;>
-    rcases eq_and_pairing P s j with ⟨-, _⟩ | ⟨-, _⟩ <;>
-    rcases eq_and_pairing P s k with ⟨-, _⟩ | ⟨-, _⟩ <;> omega
 
 omit [Finite ι] in
 private theorem lie_rootMatrix_of_add_ne_zero {i j : ι} (h : P.root i + P.root j ≠ 0) :
     ⁅rootMatrix (s.symm i), rootMatrix (s.symm j)⁆ = 0 := by
-  rcases eq_and_pairing P s i with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
-    rcases eq_and_pairing P s j with ⟨rfl, -⟩ | ⟨rfl, -⟩
+  rcases P.eq_and_pairing_eq_of_equiv_fin_two s i with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+    rcases P.eq_and_pairing_eq_of_equiv_fin_two s j with ⟨rfl, -⟩ | ⟨rfl, -⟩
   · exact lie_self _
-  · exact absurd (by rw [root_one P s, add_neg_cancel]) h
-  · exact absurd (by rw [root_one P s, neg_add_cancel]) h
+  · exact absurd (by rw [P.root_one_of_equiv_fin_two s, add_neg_cancel]) h
+  · exact absurd (by rw [P.root_one_of_equiv_fin_two s, neg_add_cancel]) h
   · exact lie_self _
 
 /-- The standard representation, by matrices. -/
@@ -231,40 +198,49 @@ private noncomputable def standardMatrixLieHom :
         simp [cartanMatrix, LieRing.of_associative_ring_bracket, mul_comm])
     (lie_cartanMatrix_rootMatrix s μ hroot)
     (lie_rootMatrix_of_add_eq_zero s μ hroot hcoroot)
-    (fun h ↦ absurd h (root_ne_root_add_root s _ _ _))
+    (fun h ↦ absurd h (P.root_ne_root_add_root_of_equiv_fin_two s _ _ _))
     (fun _ h ↦ lie_rootMatrix_of_add_ne_zero s h)
 
 private theorem single_mulVecLin_basisFun (i j a : Fin 2) :
     (Matrix.single i j (1 : ℚ)).mulVecLin (Pi.basisFun ℚ (Fin 2) a) =
       if a = j then Pi.basisFun ℚ (Fin 2) i else 0 := by
+  rw [Matrix.mulVecLin_apply, Pi.basisFun_apply, Matrix.mulVec_single_one]
   ext b
-  fin_cases i <;> fin_cases j <;> fin_cases a <;> fin_cases b <;> simp
+  rcases eq_or_ne a j with rfl | h
+  · simp [Matrix.single_apply, Pi.single_apply, eq_comm]
+  · simp [h, h.symm]
 
 /-- The standard representation of the Chevalley Lie algebra on `ℚ²`. -/
 noncomputable def standardLieHom : ChevalleyLieAlgebra c →ₗ⁅ℤ⁆ Module.End ℚ (Fin 2 → ℚ) :=
   ((Matrix.toLinAlgEquiv' (R := ℚ) (n := Fin 2)).toAlgHom.restrictScalars ℤ).toLieHom.comp
     (standardMatrixLieHom c s μ hroot hcoroot)
 
+/-- The standard representation is given by the matrices of `standardMatrixLieHom`. -/
+private theorem standardLieHom_apply (x : ChevalleyLieAlgebra c) :
+    standardLieHom c s μ hroot hcoroot x =
+      (standardMatrixLieHom c s μ hroot hcoroot x).mulVecLin :=
+  LinearMap.ext fun v ↦ Matrix.toLinAlgEquiv'_apply _ v
+
 /-- The Cartan vectors act on the standard module by the diagonal matrices of the weights. -/
 theorem standardLieHom_cartan (y : Y) :
     standardLieHom c s μ hroot hcoroot (cartan c y) =
       (Matrix.diagonal fun a ↦ (P.toLinearMap (μ a) y : ℚ)).mulVecLin := by
-  simp [standardLieHom, standardMatrixLieHom, cartanMatrix]
-  rfl
+  rw [standardLieHom_apply]
+  simp [standardMatrixLieHom, cartanMatrix]
 
 /-- The root vector of the first root acts on the standard module by `E₀₁`. -/
 theorem standardLieHom_root_zero :
     standardLieHom c s μ hroot hcoroot (ChevalleyLieAlgebra.root c (s 0)) =
       (Matrix.single 0 1 1).mulVecLin := by
-  simp [standardLieHom, standardMatrixLieHom, rootMatrix]
-  rfl
+  rw [standardLieHom_apply]
+  simp [standardMatrixLieHom, rootMatrix]
 
 /-- The root vector of the second root acts on the standard module by `E₁₀`. -/
 theorem standardLieHom_root_one :
     standardLieHom c s μ hroot hcoroot (ChevalleyLieAlgebra.root c (s 1)) =
       (Matrix.single 1 0 1).mulVecLin := by
-  simp [standardLieHom, standardMatrixLieHom, rootMatrix]
-  rfl
+  rw [standardLieHom_apply]
+  simp [standardMatrixLieHom, rootMatrix]
 
 /-- The divided powers of the root operators preserve the standard lattice. -/
 theorem dividedPower_standardLieHom_mem (i : ι) (k : ℕ) (a : Fin 2) :
@@ -273,27 +249,27 @@ theorem dividedPower_standardLieHom_mem (i : ι) (k : ℕ) (a : Fin 2) :
   have hmem (a : Fin 2) : Pi.basisFun ℚ (Fin 2) a ∈
       Submodule.span ℤ (Set.range (Pi.basisFun ℚ (Fin 2))) :=
     Submodule.subset_span (Set.mem_range_self a)
-  match k with
-  | 0 => simpa using hmem a
-  | 1 =>
-    rw [Associative.dividedPower_one]
-    rcases eq_and_pairing P s i with ⟨rfl, -⟩ | ⟨rfl, -⟩
+  have hsq : standardLieHom c s μ hroot hcoroot (ChevalleyLieAlgebra.root c i) ^ 2 = 0 := by
+    rcases P.eq_and_pairing_eq_of_equiv_fin_two s i with ⟨rfl, -⟩ | ⟨rfl, -⟩
+    · rw [standardLieHom_root_zero, pow_two]
+      exact (Matrix.mulVecLin_mul _ _).symm.trans (by simp)
+    · rw [standardLieHom_root_one, pow_two]
+      exact (Matrix.mulVecLin_mul _ _).symm.trans (by simp)
+  refine Associative.dividedPower_apply_mem_of_pow_two_eq_zero _
+    (Submodule.span ℤ (Set.range (Pi.basisFun ℚ (Fin 2)))) hsq (fun {v} hv ↦ ?_) k (hmem a)
+  induction hv using Submodule.span_induction with
+  | mem v hv =>
+    obtain ⟨a, rfl⟩ := hv
+    rcases P.eq_and_pairing_eq_of_equiv_fin_two s i with ⟨rfl, -⟩ | ⟨rfl, -⟩
     · rw [standardLieHom_root_zero, single_mulVecLin_basisFun]
       split_ifs
       exacts [hmem 0, zero_mem _]
     · rw [standardLieHom_root_one, single_mulVecLin_basisFun]
       split_ifs
       exacts [hmem 1, zero_mem _]
-  | k + 2 =>
-    have hsq : standardLieHom c s μ hroot hcoroot (ChevalleyLieAlgebra.root c i) ^ 2 = 0 := by
-      rcases eq_and_pairing P s i with ⟨rfl, -⟩ | ⟨rfl, -⟩
-      · rw [standardLieHom_root_zero, pow_two]
-        exact (Matrix.mulVecLin_mul _ _).symm.trans (by simp)
-      · rw [standardLieHom_root_one, pow_two]
-        exact (Matrix.mulVecLin_mul _ _).symm.trans (by simp)
-    rw [Associative.dividedPower_def, pow_eq_zero_of_le (by omega) hsq, smul_zero,
-      LinearMap.zero_apply]
-    exact zero_mem _
+  | zero => rw [map_zero]; exact zero_mem _
+  | add v w _ _ hv hw => rw [map_add]; exact add_mem hv hw
+  | smul n v _ hv => rw [map_zsmul]; exact zsmul_mem hv n
 
 variable {J : Type*} (bY : Basis J ℤ Y)
 
@@ -329,6 +305,11 @@ theorem coe_standardRealization_basis (a : Fin 2) :
       (standardRealization c s μ hroot hcoroot bY).carrier) = Pi.basisFun ℚ (Fin 2) a :=
   Realization.coe_ofBasis_basis ..
 
+/-- The weights of the standard module are `μ₀` and `μ₁`. -/
+theorem weight_standardRealization (a : Fin 2) :
+    (standardRealization c s μ hroot hcoroot bY).weight a = μ a :=
+  Realization.ofBasis_weight ..
+
 /-- The weight lattice of the standard module is generated by the two weights. -/
 theorem weightLattice_standardRealization :
     (standardRealization c s μ hroot hcoroot bY).weightLattice =
@@ -352,13 +333,16 @@ theorem coe_rootSubgroupPoints_standardRealization {J : Type} [Finite J] (bY : B
   · ext a b
     fin_cases a <;> fin_cases b <;> simp [Matrix.transvection]
 
-/-- **The torus acts on the root subgroup of the standard module** through the root. -/
-theorem torusPoints_standardRealization {J : Type} [Fintype J] (bY : Basis J ℤ Y)
+/-- **A point of the torus acts on the standard module** by the diagonal matrix of the values of the
+weights `μ₀` and `μ₁`. -/
+theorem coe_torusPoints_standardRealization {J : Type} [Fintype J] (bY : Basis J ℤ Y)
     (A : Type*) [CommRing A] (t : J → Aˣ) :
     ((standardRealization c s μ hroot hcoroot bY).torusPoints A t).val.val =
       Matrix.diagonal fun a ↦ ((∏ j, t j ^ P.toLinearMap (μ a) (bY j) : Aˣ) : A) := by
-  rw [Realization.coe_torusPoints]
-  rfl
+  rw [Realization.coe_torusPoints, Matrix.GeneralLinearGroup.coe_diagonal_apply]
+  exact congrArg Matrix.diagonal (funext fun a ↦
+    congrArg (fun x ↦ ((∏ j, t j ^ P.toLinearMap x (bY j) : Aˣ) : A))
+      (weight_standardRealization c s μ hroot hcoroot bY a))
 
 end Standard
 
@@ -546,13 +530,9 @@ variable {ι Y : Type} {X : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y]
 
 /-- The adjoint representation of the integral Chevalley Lie algebra on its rational extension. -/
 noncomputable def adjointLieHom :
-    ChevalleyLieAlgebra c →ₗ⁅ℤ⁆ Module.End ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c) where
-  toFun x := LieAlgebra.ad ℚ _ (1 ⊗ₜ x)
-  map_add' x y := by rw [TensorProduct.tmul_add, map_add]
-  map_smul' n x := by
-    rw [TensorProduct.tmul_smul, eq_intCast, Int.cast_id, map_zsmul]
-  map_lie' {x y} := by
-    rw [← LieHom.map_lie, LieAlgebra.ExtendScalars.bracket_tmul, one_mul]
+    ChevalleyLieAlgebra c →ₗ⁅ℤ⁆ Module.End ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c) :=
+  ((LieAlgebra.ad ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c) : _ →ₗ⁅ℚ⁆ _).restrictScalars ℤ).comp
+    (TauCeti.LieAlgebra.includeRight ℤ (ChevalleyLieAlgebra c) ℚ)
 
 theorem adjointLieHom_apply_tmul (x y : ChevalleyLieAlgebra c) :
     adjointLieHom c x (1 ⊗ₜ y) = 1 ⊗ₜ ⁅x, y⁆ := by
@@ -592,8 +572,8 @@ private theorem tmul_mem_span_adjointBasis (x : ChevalleyLieAlgebra c) :
   | smul n x _ hx => rw [TensorProduct.tmul_smul]; exact Submodule.smul_mem _ _ hx
 
 include s in
-/-- The half square of a root operator preserves the integral Chevalley Lie algebra on the
-vectors of the adjoint basis, and its cube vanishes on them. -/
+/-- For a Cartan vector or a root vector `x`, the double bracket `⁅e i, ⁅e i, x⁆⁆` with the root
+vector `e i` is twice an integral multiple of `e i`. -/
 private theorem exists_root_lie_root_lie (i : ι) (x : ChevalleyLieAlgebra c)
     (hx : (∃ y, x = cartan c y) ∨ ∃ j, x = ChevalleyLieAlgebra.root c j) :
     ∃ n : ℤ, ⁅ChevalleyLieAlgebra.root c i, ⁅ChevalleyLieAlgebra.root c i, x⁆⁆ =
@@ -607,7 +587,8 @@ private theorem exists_root_lie_root_lie (i : ι) (x : ChevalleyLieAlgebra c)
       fin_cases a <;> fin_cases b
       · exact .inl rfl
       · exact .inr (P.root.injective
-          (by rw [P.root_reflectionPerm, P.reflection_apply_self]; exact root_one P s))
+          (by rw [P.root_reflectionPerm, P.reflection_apply_self]
+              exact P.root_one_of_equiv_fin_two s))
       · exact .inr h0
       · exact .inl rfl
     rcases hj with rfl | rfl
@@ -682,10 +663,10 @@ theorem mem_weightLattice_adjointRealization_typeAOne
       obtain ⟨i, rfl⟩ := hx
       obtain ⟨a, rfl⟩ := typeAOneRoots.surjective i
       fin_cases a
-      · exact ⟨1, typeAOne_root_apply 0⟩
+      · exact ⟨1, by rw [Fin.zero_eta, typeAOne_root_apply]; norm_num⟩
       · refine ⟨-1, ?_⟩
-        have := congrFun (root_one (typeASimplyConnectedRootDatum 1) typeAOneRoots) 0
-        exact this.trans (by rw [Pi.neg_apply, typeAOne_root_apply]; rfl)
+        rw [Fin.mk_one, root_one_of_equiv_fin_two, Pi.neg_apply, typeAOne_root_apply]
+        norm_num
     | zero => exact Even.zero
     | add x y _ _ hx hy => exact hx.add hy
     | smul n x _ hx => exact hx.mul_left n

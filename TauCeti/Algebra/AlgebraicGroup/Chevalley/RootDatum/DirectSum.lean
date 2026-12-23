@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.Realization
+public import TauCeti.LinearAlgebra.Basis.AddSubgroupProd
 
 /-!
 # The direct sum of two realizations of a root datum
@@ -43,30 +44,6 @@ variable {ι X Y J : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y]
   {P : RootPairing ι ℤ X Y} {c : P.ChevalleyConstants} {bY : Basis J ℤ Y}
   (D D' : Realization c bY)
 
-section Basis
-
-variable {V W : Type*} [AddCommGroup V] [AddCommGroup W] {A : AddSubgroup V} {B : AddSubgroup W}
-  {m n : ℕ}
-
-/-- The two bases side by side, as a basis of the direct sum of the two lattices. -/
-private noncomputable abbrev prodBasis (b : Basis (Fin m) ℤ A) (b' : Basis (Fin n) ℤ B) :
-    Basis (Fin (m + n)) ℤ (A.prod B) :=
-  ((b.prod b').map (A.prodEquiv B).symm.toIntLinearEquiv).reindex finSumFinEquiv
-
-private theorem coe_prodEquiv_symm_apply (p : A × B) :
-    (((A.prodEquiv B).symm p : A.prod B) : V × W) = (↑p.1, ↑p.2) :=
-  rfl
-
-private theorem coe_prodBasis_castAdd (b : Basis (Fin m) ℤ A) (b' : Basis (Fin n) ℤ B)
-    (a : Fin m) : (prodBasis b b' (Fin.castAdd n a) : V × W) = (↑(b a), 0) := by
-  simp [coe_prodEquiv_symm_apply]
-
-private theorem coe_prodBasis_natAdd (b : Basis (Fin m) ℤ A) (b' : Basis (Fin n) ℤ B)
-    (a : Fin n) : (prodBasis b b' (Fin.natAdd m a) : V × W) = (0, ↑(b' a)) := by
-  simp [coe_prodEquiv_symm_apply]
-
-end Basis
-
 /-- The **direct sum** of two realizations: the direct sum of the representations, with the direct
 sum of the lattices, the two weight bases side by side and the weights of both.
 
@@ -84,14 +61,13 @@ on the rank. -/
       Submodule.span_prod_eq (R := ℚ) D.lattice.zero_mem D'.lattice.zero_mem,
       D.span_lattice_eq_top, D'.span_lattice_eq_top, Submodule.prod_top]
   dim := D.dim + D'.dim
-  basis := ((D.basis.prod D'.basis).map
-    (D.lattice.prodEquiv D'.lattice).symm.toIntLinearEquiv).reindex finSumFinEquiv
+  basis := (D.basis.addSubgroupProd D'.basis).reindex finSumFinEquiv
   weight := Fin.append D.weight D'.weight
   representation_cartan_basis y a := by
     refine Fin.addCases (fun a ↦ ?_) (fun a ↦ ?_) a
-    · simpa [coe_prodEquiv_symm_apply, -UniversalEnvelopingAlgebra.ι_apply] using
+    · simpa [-UniversalEnvelopingAlgebra.ι_apply] using
         D.representation_cartan_basis y a
-    · simpa [coe_prodEquiv_symm_apply, -UniversalEnvelopingAlgebra.ι_apply] using
+    · simpa [-UniversalEnvelopingAlgebra.ι_apply] using
         D'.representation_cartan_basis y a
 
 /-- The enveloping algebra acts on the direct sum componentwise. -/
@@ -111,14 +87,18 @@ theorem mem_prod_lattice {v : (D.prod D').carrier} :
 /-- The first basis vectors of the direct sum are those of the first realization. -/
 @[simp]
 theorem coe_prod_basis_castAdd (a : Fin D.dim) :
-    ((D.prod D').basis (Fin.castAdd D'.dim a) : (D.prod D').carrier) = (↑(D.basis a), 0) :=
-  coe_prodBasis_castAdd D.basis D'.basis a
+    ((D.prod D').basis (Fin.castAdd D'.dim a) : (D.prod D').carrier) = (↑(D.basis a), 0) := by
+  have h := D.basis.coe_addSubgroupProd_inl D'.basis a
+  rw [← finSumFinEquiv_symm_apply_castAdd, ← Basis.reindex_apply] at h
+  exact h
 
 /-- The last basis vectors of the direct sum are those of the second realization. -/
 @[simp]
 theorem coe_prod_basis_natAdd (a : Fin D'.dim) :
-    ((D.prod D').basis (Fin.natAdd D.dim a) : (D.prod D').carrier) = (0, ↑(D'.basis a)) :=
-  coe_prodBasis_natAdd D.basis D'.basis a
+    ((D.prod D').basis (Fin.natAdd D.dim a) : (D.prod D').carrier) = (0, ↑(D'.basis a)) := by
+  have h := D.basis.coe_addSubgroupProd_inr D'.basis a
+  rw [← finSumFinEquiv_symm_apply_natAdd, ← Basis.reindex_apply] at h
+  exact h
 
 /-- The first weights of the direct sum are those of the first realization. -/
 @[simp]

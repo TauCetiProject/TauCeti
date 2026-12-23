@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Sl2
 public import TauCeti.Algebra.Lie.Chevalley.Reductive
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Weight.Basis
-public import TauCeti.LinearAlgebra.RootSystem.CharacterCoordinates
+public import TauCeti.LinearAlgebra.PerfectPairing.Coordinates
 import TauCeti.Algebra.Lie.Chevalley.BaseChange
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -45,7 +45,7 @@ generate, and a realization whose weight lattice is all of `X` is faithful.
   acts nilpotently.
 * `RootPairing.ChevalleyConstants.Realization.representation_root_ne_zero`: if the weights generate
   `X`, then every root vector acts by a nonzero operator.
-* `RootPairing.ChevalleyConstants.Realization.injective_representation_ι`: if the weights generate
+* `RootPairing.ChevalleyConstants.Realization.representation_ι_injective`: if the weights generate
   `X`, then the Lie algebra acts faithfully.
 * `RootPairing.ChevalleyConstants.Realization.isSl2Triple_representation_root`: the operators of a
   root vector and of the opposite root vector then belong to an `sl₂` triple.
@@ -118,15 +118,15 @@ local notation "H" => (fun j : J ↦ (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))
 /-- The basis vectors are weight vectors for the Cartan vectors of `bY`, and their weights are the
 coordinates of the weights in `X`. -/
 theorem isCartanWeightVector_basis (a : Fin D.dim) :
-    IsCartanWeightVector H D.representation (P.characterCoordinates bY (D.weight a))
+    IsCartanWeightVector H D.representation (P.toLinearMap.basisCoordinates bY (D.weight a))
       (D.basis a : D.carrier) :=
   (isCartanWeightVector_iff _ _).2 fun j ↦ by
-    rw [D.representation_cartan_basis, characterCoordinates_apply, Int.cast_smul_eq_zsmul]
+    rw [D.representation_cartan_basis, LinearMap.basisCoordinates_apply, Int.cast_smul_eq_zsmul]
 
 variable (bY) in
 /-- The Cartan vectors of `bY` act on the root vector of a root by the coordinates of the root. -/
 theorem cartan_basis_lie_root (i : ι) (j : J) :
-    ⁅H j, E i⁆ = (P.characterCoordinates bY (P.root i) j : ℚ) • E i := by
+    ⁅H j, E i⁆ = (P.toLinearMap.basisCoordinates bY (P.root i) j : ℚ) • E i := by
   simp [LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_smul, Int.cast_smul_eq_zsmul]
 
 /-- The weight basis of the lattice spans the representation space over `ℚ`. -/
@@ -159,13 +159,13 @@ theorem weight_mem_weightLattice (a : Fin D.dim) : D.weight a ∈ D.weightLattic
   Submodule.subset_span ⟨a, rfl⟩
 
 /-- The weights generate `X` exactly when their coordinates generate `J → ℤ`. -/
-theorem span_range_characterCoordinates_weight_eq_top_iff :
-    Submodule.span ℤ (Set.range fun a ↦ P.characterCoordinates bY (D.weight a)) = ⊤ ↔
+theorem span_range_basisCoordinates_weight_eq_top_iff :
+    Submodule.span ℤ (Set.range fun a ↦ P.toLinearMap.basisCoordinates bY (D.weight a)) = ⊤ ↔
       D.weightLattice = ⊤ := by
-  have h : Submodule.span ℤ (Set.range fun a ↦ P.characterCoordinates bY (D.weight a)) =
-      D.weightLattice.map (P.characterCoordinates bY).toLinearMap := by
-    rw [weightLattice_def, Submodule.map_span, ← Set.range_comp]
-    rfl
+  have h : Submodule.span ℤ (Set.range fun a ↦ P.toLinearMap.basisCoordinates bY (D.weight a)) =
+      D.weightLattice.map (P.toLinearMap.basisCoordinates bY).toLinearMap := by
+    simp only [weightLattice_def, Submodule.map_span, ← Set.range_comp, LinearEquiv.coe_toLinearMap,
+      Function.comp_def]
   rw [h, Submodule.map_eq_top_iff]
 
 /-- An element of `ℚ ⊗ Y` acts on a basis vector by its pairing with the weight. -/
@@ -176,9 +176,8 @@ theorem representation_baseChange_cartan_basis (z : ℚ ⊗[ℤ] Y) (a : Fin D.d
   | tmul q y =>
     have h : q ⊗ₜ[ℤ] cartan c y = q • ((1 : ℚ) ⊗ₜ[ℤ] cartan c y) := by
       rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-    rw [LinearMap.baseChange_tmul, h, map_smul, map_smul, LinearMap.smul_apply,
-      D.representation_cartan_basis, Module.Dual.baseChange_apply_tmul, ← Int.cast_smul_eq_zsmul ℚ,
-      smul_smul, zsmul_eq_mul, mul_comm]
+    simp [h, D.representation_cartan_basis, ← Int.cast_smul_eq_zsmul ℚ, smul_smul, mul_comm,
+      -_root_.UniversalEnvelopingAlgebra.ι_apply]
   | add z w hz hw => simp only [map_add, LinearMap.add_apply, hz, hw, add_smul]
 
 variable {D}
@@ -198,8 +197,8 @@ theorem eq_zero_of_forall_baseChange_weight_eq_zero (hD : D.weightLattice = ⊤)
   refine (bY.baseChange ℚ).ext_elem fun j ↦ ?_
   -- The coordinate at `j` is the pairing with the element of `X` dual to `bY j`.
   have hcoord : bY.coord j =
-      P.toLinearMap ((P.characterCoordinates bY).symm fun k ↦ bY.coord j (bY k)) :=
-    bY.ext fun k ↦ by rw [toLinearMap_characterCoordinates_symm_apply]
+      P.toLinearMap ((P.toLinearMap.basisCoordinates bY).symm fun k ↦ bY.coord j (bY k)) :=
+    bY.ext fun k ↦ by rw [LinearMap.apply_basisCoordinates_symm]
   have hrepr (w : ℚ ⊗[ℤ] Y) :
       (bY.baseChange ℚ).repr w j = Module.Dual.baseChange ℚ (bY.coord j) w := by
     induction w using TensorProduct.inductionOn with
@@ -273,8 +272,8 @@ private theorem parts_apply_eq_zero {z : ℚ ⊗[ℤ] Y} {f : ι →₀ ℚ}
   let := Fintype.ofFinite ι
   -- The weights `μ` and `μ + α` for the roots `α`, indexed by `Option ι`, are pairwise distinct.
   let ν : Option ι → X := fun o ↦ D.weight a + o.elim 0 P.root
-  have hν : Function.Injective fun o ↦ P.characterCoordinates bY (ν o) := by
-    refine (P.characterCoordinates bY).injective.comp ((add_right_injective _).comp ?_)
+  have hν : Function.Injective fun o ↦ P.toLinearMap.basisCoordinates bY (ν o) := by
+    refine (P.toLinearMap.basisCoordinates bY).injective.comp ((add_right_injective _).comp ?_)
     rintro (_ | i) (_ | j) hij
     · rfl
     · exact (P.ne_zero j hij.symm).elim
@@ -284,7 +283,7 @@ private theorem parts_apply_eq_zero {z : ℚ ⊗[ℤ] Y} {f : ι →₀ ℚ}
     (Module.Dual.baseChange ℚ (P.toLinearMap (D.weight a)) z • (D.basis a : D.carrier))
     fun i ↦ f i • D.representation (ιU (E i)) (D.basis a : D.carrier)
   have hw (o : Option ι) :
-      w o ∈ jointWeightSpace H D.representation (P.characterCoordinates bY (ν o)) := by
+      w o ∈ jointWeightSpace H D.representation (P.toLinearMap.basisCoordinates bY (ν o)) := by
     rw [mem_jointWeightSpace_iff]
     rcases o with _ | i
     · simpa [w, ν] using (D.isCartanWeightVector_basis a).smul _
@@ -294,17 +293,11 @@ private theorem parts_apply_eq_zero {z : ℚ ⊗[ℤ] Y} {f : ι →₀ ℚ}
       exact hi.smul _
   have hsum : ∑ o, w o = 0 := by
     have h0 := congr($h (D.basis a : D.carrier))
-    rw [ChevalleyLieAlgebra.baseChangeEquiv_symm_apply, map_add, map_add, LinearMap.add_apply,
-      representation_baseChange_cartan_basis,
-      Finsupp.sum_fintype f (fun i q ↦ q ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i) fun _ ↦
-        TensorProduct.zero_tmul _ _, map_sum, map_sum, LinearMap.sum_apply,
-      LinearMap.zero_apply] at h0
-    rw [Fintype.sum_option]
-    refine (congrArg₂ _ rfl (Finset.sum_congr rfl fun i _ ↦ ?_)).trans h0
-    have hi : f i ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i = f i • E i := by
+    have hi (i : ι) : f i ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i = f i • E i := by
       rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-    rw [hi, map_smul, map_smul, LinearMap.smul_apply]
-    rfl
+    simpa [w, hi, Finsupp.sum_fintype, representation_baseChange_cartan_basis,
+      ChevalleyLieAlgebra.baseChangeEquiv_symm_apply,
+      -_root_.UniversalEnvelopingAlgebra.ι_apply] using h0
   have hzero := (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).1
     ((iSupIndep_jointWeightSpace H D.representation).comp hν) Finset.univ w
     (fun o _ ↦ hw o) hsum
@@ -312,7 +305,7 @@ private theorem parts_apply_eq_zero {z : ℚ ⊗[ℤ] Y} {f : ι →₀ ℚ}
 
 /-- **A realization whose weights generate `X` is faithful** on the Chevalley Lie algebra over `ℚ`,
 with its full Cartan subalgebra `ℚ ⊗ Y`. -/
-theorem injective_representation_ι (hD : D.weightLattice = ⊤) :
+theorem representation_ι_injective (hD : D.weightLattice = ⊤) :
     Function.Injective fun x : ℚ ⊗[ℤ] ChevalleyLieAlgebra c ↦ D.representation (ιU x) := by
   intro x y hxy
   obtain ⟨⟨z, f⟩, hzf⟩ := (ChevalleyLieAlgebra.baseChangeEquiv c ℚ).symm.surjective (x - y)

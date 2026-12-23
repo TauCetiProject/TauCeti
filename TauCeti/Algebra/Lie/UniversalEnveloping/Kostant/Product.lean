@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Torus.Basic
+public import TauCeti.LinearAlgebra.Basis.AddSubgroupProd
 public import TauCeti.LinearAlgebra.End.IntegralExp
 public import TauCeti.LinearAlgebra.End.Prod
-public import Mathlib.LinearAlgebra.Basis.Prod
 
 /-!
 # Direct sums of Kostant-stable lattices
@@ -68,14 +68,8 @@ theorem isCartanWeightVector_prod_basis {η θ : Type*}
     (hc : ∀ j, IsCartanWeightVector h σ (wt' j) (c j : W)) (i : η ⊕ θ) :
     IsCartanWeightVector h ((LinearMap.prodMapAlgHom ℚ V W).comp (ρ.prod σ))
       (Sum.elim wt wt' i)
-      (((b.prod c).map (M.prodEquiv N).toIntLinearEquiv.symm i : M.prod N) : V × W) := by
-  -- Compute the carrier of the subgroup equivalence explicitly: its coercion API does not
-  -- otherwise reduce the transported product basis to the two summands.
-  have hcoe (p : M × N) :
-      (((M.prodEquiv N).symm p : M.prod N) : V × W) =
-        ((p.1 : V), (p.2 : W)) := rfl
-  rw [Module.Basis.map_apply, AddEquiv.coe_symm_toIntLinearEquiv, hcoe,
-    isCartanWeightVector_prod_iff]
+      (b.addSubgroupProd c i : V × W) := by
+  rw [isCartanWeightVector_prod_iff]
   cases i with
   | inl i =>
       simpa using And.intro (hb i) (IsCartanWeightVector.zero (h := h) (ρ := σ) (wt i))
