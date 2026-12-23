@@ -112,7 +112,7 @@ def linearIsometryEquivOfMod0MeasureIso (e : Mod0MeasureIso α β μ ν) :
 theorem linearIsometryEquivOfMod0MeasureIso_apply (e : Mod0MeasureIso α β μ ν)
     (u : WeakLp E p μ) :
     linearIsometryEquivOfMod0MeasureIso e u = e.measurePreserving_invFun.weakLpPullback u :=
-  rfl
+  by simp [linearIsometryEquivOfMod0MeasureIso]
 
 @[simp]
 theorem linearIsometryEquivOfMod0MeasureIso_symm_apply (e : Mod0MeasureIso α β μ ν)
