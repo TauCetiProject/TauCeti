@@ -313,10 +313,9 @@ theorem exists_schwartzMap_exp_smul_coordinateDeriv {F : Type*} [NormedAddCommGr
       have hφ : HasFDerivAt (fun y ↦ -(τ * innerSL ℝ (WithLp.toLp 2 θ : CoordinateSpace d) y))
           (-(τ • innerSL ℝ (WithLp.toLp 2 θ : CoordinateSpace d))) x :=
         ((innerSL ℝ (WithLp.toLp 2 θ)).hasFDerivAt.const_mul τ).neg
-      rw [coordinateDeriv_cons, hl, fderiv_exp_smul_apply hφ v.differentiableAt, ← hθ,
-        smul_smul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_smul, sub_apply, smul_apply,
-        lineDerivOp_apply_eq_fderiv, Complex.coe_smul]
-      simp [sub_eq_add_neg, EuclideanSpace.inner_single_right]
+      rw [coordinateDeriv_cons, hl, fderiv_exp_smul_apply hφ v.differentiableAt, ← hθ]
+      simp [smul_smul, Real.exp_neg, lineDerivOp_apply_eq_fderiv, -Complex.ofReal_mul,
+        Complex.coe_smul, sub_eq_add_neg, EuclideanSpace.inner_single_right]
     · rw [fourier_sub, fourier_smul, sub_apply, smul_apply, fourier_lineDerivOp_apply, hvξ,
         EuclideanSpace.inner_single_right, List.map_cons, List.prod_cons, smul_smul, smul_smul,
         ← sub_smul]
@@ -327,6 +326,12 @@ theorem exists_schwartzMap_exp_smul_coordinateDeriv {F : Type*} [NormedAddCommGr
 end TauCeti
 
 namespace MvPolynomial
+
+/-- Multiplying the product of `f` over a word by `c ^ (length of the word)` puts a factor `c` on
+every letter. -/
+private theorem pow_length_mul_prod_map {ι M : Type*} [CommMonoid M] (c : M) (f : ι → M)
+    (l : List ι) : c ^ l.length * (l.map f).prod = (l.map fun j ↦ c * f j).prod := by
+  simp [List.prod_map_mul]
 
 /-- **The Fourier–Laplace transform of `P(D)u`.** If `w = e^{τ⟨·, θ⟩} u` is a Schwartz function,
 then so is `e^{τ⟨·, θ⟩} P(D)u`, and its Fourier transform is `P(2πξ + iτθ) 𝓕 w(ξ)`. -/
@@ -345,11 +350,10 @@ theorem exists_schwartzMap_exp_smul_constCoeffOp (P : MvPolynomial (Fin d) ℂ) 
     ring
   · rw [fourier_sum, sum_apply, eval_eq, Finset.sum_smul]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
-    have hlen : α.toMultiset.toList.length = α.degree := by
+    have hlen : α.degree = α.toMultiset.toList.length := by
       rw [Multiset.length_toList, Finsupp.card_toMultiset_eq_degree]
-    rw [fourier_smul, smul_apply, hvξ, smul_smul, mul_assoc, ← hlen, ← List.prod_replicate,
-      ← List.map_const', ← List.prod_map_mul, Multiset.prod_map_toList,
-      Finsupp.prod_map_toMultiset, Finsupp.prod]
+    rw [fourier_smul, smul_apply, hvξ, smul_smul, mul_assoc, hlen, pow_length_mul_prod_map,
+      Multiset.prod_map_toList, Finsupp.prod_map_toMultiset, Finsupp.prod]
     congr 2
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     congr 1
