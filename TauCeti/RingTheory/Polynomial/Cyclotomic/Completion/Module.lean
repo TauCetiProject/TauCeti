@@ -157,6 +157,12 @@ noncomputable def map (φ : M →ₗ[R] M') :
     CycloCompletionModule R S M →ₗ[CycloCompletion R S] CycloCompletionModule R S M' :=
   PolyFamilyLimitModule.map _ (PolynomialModule.mapLinear φ)
 
+/-- The induced map is the map of polynomial-family limits induced by applying `φ` to every
+coefficient. -/
+theorem map_def (φ : M →ₗ[R] M') :
+    map (S := S) φ = PolyFamilyLimitModule.map _ (PolynomialModule.mapLinear φ) :=
+  (rfl)
+
 /-- The coordinate at an index `f` of the induced map is the map `M[q]/f M[q] → M'[q]/f M'[q]`
 induced by `φ`. -/
 @[simp]

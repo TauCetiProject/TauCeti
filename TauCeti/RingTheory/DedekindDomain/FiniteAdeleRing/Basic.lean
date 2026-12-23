@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Algebra
 public import TauCeti.RingTheory.Valuation.Pair
 public import TauCeti.Topology.Algebra.Algebra.Subalgebra
 public import TauCeti.Topology.Algebra.RestrictedProduct.TopologicalSpace
+import TauCeti.Topology.Algebra.RestrictedProduct.Reduced
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Approximation
 import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 
@@ -23,7 +24,8 @@ Mathlib's `IsDedekindDomain.FiniteAdeleRing R K` is the restricted product of th
 about it that are not stated in Mathlib:
 
 * the finite adele ring is Hausdorff, since each completion is;
-* addition, subtraction, multiplication, and the multiplicative unit are computed place by place;
+* addition, subtraction, multiplication, powers, and the multiplicative unit are computed place by
+  place, and the finite adele ring is reduced, as a restricted product of fields;
 * the finite adeles integral at every place form an open `R`-subalgebra `∏_v 𝒪_v`, the integral
   finite adeles, onto which the product of the local integer rings embeds continuously;
 * an element of `K` is integral at every finite place exactly when it lies in `R`, so the integral
@@ -61,8 +63,9 @@ approximates `a`.
   the local integer rings into the finite adeles, with range `integralAdeles`.
 * `IsDedekindDomain.FiniteAdeleRing.isValuationPair_integralAdeles`: the integral finite adeles
   form a valuation pair (`Subring.IsValuationPair`) inside the finite adeles.
-* `IsDedekindDomain.FiniteAdeleRing.one_apply`, `add_apply`, `neg_apply`, `sub_apply`, and
-  `mul_apply`: the corresponding operations are computed place by place.
+* `IsDedekindDomain.FiniteAdeleRing.one_apply`, `add_apply`, `neg_apply`, `sub_apply`,
+  `mul_apply`, and `pow_apply`: the corresponding operations are computed place by place.
+* The instance `IsReduced (FiniteAdeleRing R K)`, from `RestrictedProduct.instIsReduced`.
 * `IsDedekindDomain.FiniteAdeleRing.continuous_ofAdicCompletion`: the embedding of the completion
   at a finite place into the finite adeles is continuous.
 * `IsDedekindDomain.FiniteAdeleRing.sIntegralAdeles`: the `R`-subalgebra of `S`-integral finite
@@ -110,6 +113,12 @@ approximates `a`.
   `grh/src/Lib/Adelic/Adeles/StrongApproximation.lean`:
   `eq_zero_of_forall_algebraMap_mul_mem_integralAdeles` is adapted from
   `New.eq_zero_of_forall_mul_integral`, stated there for the finite adeles of a number field.
+* riemann-hypothesis (https://github.com/leanprover-community/riemann-hypothesis at commit
+  `bc0e48a9c6`, Apache 2.0, descended from grh-lean, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean`: the `IsReduced (FiniteAdeleRing R K)` instance
+  is adapted from the step `h_reduced` of
+  `New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow`, stated there for the finite adeles
+  of a number field.
 -/
 
 public section
@@ -153,6 +162,17 @@ variable {R K}
 /-- Multiplication of finite adeles is computed place by place. -/
 @[simp] theorem mul_apply (a b : FiniteAdeleRing R K) (v : HeightOneSpectrum R) :
     (a * b) v = a v * b v := rfl
+
+/-- Powers of finite adeles are computed place by place. -/
+@[simp] theorem pow_apply (a : FiniteAdeleRing R K) (n : ℕ) (v : HeightOneSpectrum R) :
+    (a ^ n) v = a v ^ n := rfl
+
+/-- The finite adele ring is reduced, as a restricted product of completions, which are reduced
+(`RestrictedProduct.instIsReduced`). -/
+instance : IsReduced (FiniteAdeleRing R K) :=
+  inferInstanceAs <| IsReduced <|
+    RestrictedProduct (fun v : HeightOneSpectrum R ↦ v.adicCompletion K)
+      (fun v ↦ v.adicCompletionIntegers K) Filter.cofinite
 
 variable (R K) in
 /-- The **integral finite adeles** `∏_v 𝒪_v`: the finite adeles that are integral at every finite

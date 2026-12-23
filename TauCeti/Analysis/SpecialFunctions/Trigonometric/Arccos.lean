@@ -43,6 +43,8 @@ sides: they have the shape `arccos x ≤ y ↔ cos y ≤ x` where the `arcsin` f
 * `Real.lt_iff_lt_cos_arccos`, `Real.lt_iff_cos_arccos_lt` — `arccos` clamps its argument to
   `[-1, 1]`: for `t ∈ [-1, 1]` other than `cos (arccos x)`, comparing `t` with `x` is comparing it
   with `cos (arccos x)`.
+* `Real.abs_sub_cos_arccos_le` — in the same sense, every `t ∈ [-1, 1]` is at least as close to
+  `cos (arccos x)` as to `x`.
 * `Real.lt_cos_of_mem_Icc` — the unimodality corollary: `cos` has no interior minimum on
   `[-π, π]`. For `-π ≤ a`, `b ≤ π` and `θ ∈ [a, b]`, if `k < cos a` and `k < cos b` then
   `k < cos θ`; nothing is assumed of `k`.
@@ -193,6 +195,20 @@ theorem lt_iff_cos_arccos_lt {x t : ℝ} (ht : t ∈ Icc (-1) 1) (hne : t ≠ co
     rintro rfl
     exact hne (cos_arccos ht.1 ht.2).symm
   rw [← not_le, ← not_le, htx.le_iff_lt, hne.le_iff_lt, lt_iff_lt_cos_arccos ht hne]
+
+/-- **`arccos` clamps its argument to `[-1, 1]`.** Every `t ∈ [-1, 1]` is at least as close to
+`cos (arccos x)`, the value `x` clamped to `[-1, 1]`, as it is to `x`. -/
+theorem abs_sub_cos_arccos_le {x t : ℝ} (ht : t ∈ Icc (-1) 1) :
+    |t - cos (arccos x)| ≤ |t - x| := by
+  rcases lt_or_ge x (-1) with h | h
+  · rw [arccos_of_le_neg_one h.le, cos_pi, abs_of_nonneg (by linarith [ht.1]),
+      abs_of_nonneg (by linarith [ht.1])]
+    linarith
+  rcases le_or_gt x 1 with h' | h'
+  · rw [cos_arccos h h']
+  · rw [arccos_of_one_le h'.le, cos_zero, abs_of_nonpos (by linarith [ht.2]),
+      abs_of_nonpos (by linarith [ht.2])]
+    linarith
 
 /-- **The cosine has no interior minimum on `[-π, π]`.** If `k < cos a` and `k < cos b`, with
 `-π ≤ a` and `b ≤ π`, then `k < cos θ` for every `θ ∈ [a, b]`.
