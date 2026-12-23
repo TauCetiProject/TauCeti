@@ -65,13 +65,13 @@ private theorem toCircleMap_eq_extendZero (f : CStarSuspension A) :
 @[simp]
 theorem toCircleMap_apply_coe (f : CStarSuspension A) (t : Ioo (0 : ℝ) 1) :
     toCircleMap f ((t : ℝ) : UnitAddCircle) = f t := by
-  rw [toCircleMap_eq_extendZero]
+  rw [toCircleMap_eq_extendZero, ZeroAtInftyContinuousMap.coe_toContinuousMap]
   exact ZeroAtInftyContinuousMap.extendZero_apply isOpenEmbedding_coe f t
 
 /-- The loop of `f` vanishes at `0`. -/
 @[simp]
 theorem toCircleMap_apply_zero (f : CStarSuspension A) : toCircleMap f 0 = 0 := by
-  rw [toCircleMap_eq_extendZero]
+  rw [toCircleMap_eq_extendZero, ZeroAtInftyContinuousMap.coe_toContinuousMap]
   exact ZeroAtInftyContinuousMap.extendZero_apply_of_notMem_range isOpenEmbedding_coe f
     fun h ↦ mem_range_coe_iff.1 h rfl
 

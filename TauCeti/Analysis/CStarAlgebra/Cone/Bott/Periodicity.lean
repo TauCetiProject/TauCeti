@@ -178,6 +178,10 @@ private theorem continuous_toLoop : Continuous (toLoop A) :=
 private abbrev mapGL {R S : Type*} [Ring R] [Ring S] (f : R →+* S) : GL n R →* GL n S :=
   Units.map (f.mapMatrix (m := n)).toMonoidHom
 
+private theorem continuous_mapGL {R S : Type*} [Ring R] [Ring S] [TopologicalSpace R]
+    [TopologicalSpace S] {f : R →+* S} (hf : Continuous f) : Continuous (mapGL f (n := n)) :=
+  Continuous.units_map _ ((continuous_id.matrix_map hf).congr fun M ↦ by simp)
+
 /-- An invertible matrix of loops comes from the unitized suspension when the scalar part of its
 values is constant, equal to the value at `0`. -/
 private theorem exists_mapGL_toLoop_eq {g : GL n C(UnitAddCircle, Unitization ℂ A)}
@@ -207,11 +211,11 @@ private def loopRetract (g : GL n C(UnitAddCircle, Unitization ℂ A)) :
 
 private theorem continuous_loopRetract :
     Continuous (loopRetract (A := A) (n := n)) := by
-  have h1 : Continuous (mapGL (loopBase A) (n := n)) :=
-    (continuous_id.matrix_map (ContinuousMap.continuous_constRingHom.comp
-      (ContinuousMap.continuous_evalRingHom 0))).units_map
+  have h1 : Continuous (mapGL (loopBase A) (n := n)) := continuous_mapGL <| by
+    simpa only [RingHom.coe_comp] using
+      ContinuousMap.continuous_constRingHom.comp (ContinuousMap.continuous_evalRingHom 0)
   have h2 : Continuous (mapGL (loopScalarPart A) (n := n)) :=
-    (continuous_id.matrix_map (RingHom.continuous_compLeftContinuous _ _ _)).units_map
+    continuous_mapGL (RingHom.continuous_compLeftContinuous _ _ _)
   exact (continuous_id.mul h1.inv).mul (h2.comp (continuous_id.mul h1.inv)).inv
 
 private theorem mapGL_loopBase_loopBase (g : GL n C(UnitAddCircle, Unitization ℂ A)) :
@@ -254,9 +258,15 @@ private theorem mem_connectedComponentOfOne_of_mapGL_toLoop
     (hv : v ∈ unitizationGLFstOne ℂ (CStarSuspension A) n)
     (h : mapGL (toLoop A) v ∈ Subgroup.connectedComponentOfOne _) :
     v ∈ Subgroup.connectedComponentOfOne (GL n (Unitization ℂ (CStarSuspension A))) := by
-  have hind : IsInducing (mapGL (toLoop A) (n := n)) :=
-    (CStarSuspension.isometry_unitizationToCircleMap (A := A)).isUniformInducing.isInducing
-      |>.matrix_map.units_map
+  have hloop : IsInducing (toLoop A) := by
+    simpa only [RingHom.coe_coe] using
+      (CStarSuspension.isometry_unitizationToCircleMap (A := A)).isUniformInducing.isInducing
+  have hcoe : ⇑((toLoop A).mapMatrix (m := n)).toMonoidHom = fun M ↦ M.map (toLoop A) :=
+    funext fun M ↦ by simp
+  have hind : IsInducing (mapGL (toLoop A) (n := n)) := by
+    refine IsInducing.units_map ?_
+    rw [hcoe]
+    exact hloop.matrix_map
   let K : Set (GL n C(UnitAddCircle, Unitization ℂ A)) := loopRetract '' connectedComponent 1
   have hK : IsPreconnected K :=
     isPreconnected_connectedComponent.image _ continuous_loopRetract.continuousOn

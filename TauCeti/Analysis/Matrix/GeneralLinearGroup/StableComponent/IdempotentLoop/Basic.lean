@@ -343,11 +343,16 @@ theorem map_idempotentLoopHom {C : Type*} [Ring C] [TopologicalSpace C] [IsTopol
   refine GrothendieckAddGroup.addHom_ext (G := Additive (StableComponentGroup C(AddCircle T, C)))
     fun y ↦ ?_
   induction y using IdempotentMonoid.ind with | mk k e he => ?_
+  -- Mathlib has no lemma for this coercion.
+  have hcoe : ⇑(φ : B →+* C).toNonUnitalRingHom = φ := rfl
+  have hu : (Units.map (((φ : B →+* C).compLeftContinuous (AddCircle T) hφ).mapMatrix
+      (m := Fin k)).toMonoidHom (he.isUnit_linearLoop T).unit).val =
+        linearLoop T (e.map (φ : B →+* C).toNonUnitalRingHom) := by
+    simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      RingHom.mapMatrix_apply, IsUnit.unit_spec, hcoe] using linearLoop_map φ hφ e
   simp only [AddMonoidHom.comp_apply, GrothendieckAddGroup.lift_apply_of, IdempotentMonoid.map_mk]
   rw [idempotentLoopHom_of_mk he (he.isUnit_linearLoop T).unit_spec,
-    idempotentLoopHom_of_mk (e := e.map (φ : B →+* C).toNonUnitalRingHom)
-      (u := Units.map (((φ : B →+* C).compLeftContinuous (AddCircle T) hφ).mapMatrix
-        (m := Fin k)).toMonoidHom (he.isUnit_linearLoop T).unit) _ (linearLoop_map φ hφ e)]
+    idempotentLoopHom_of_mk _ hu]
   simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, map_mk]
 
 /-- The loops of idempotents have the value `1` at the base point, so their classes vanish under

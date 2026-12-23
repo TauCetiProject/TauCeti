@@ -286,7 +286,9 @@ when its value at every point of `X` is an invertible matrix over `A`. -/
 theorem isUnit_continuousMap_iff_forall_isUnit {X n A : Type*} [TopologicalSpace X] [Fintype n]
     [DecidableEq n] [SeminormedRing A] {M : Matrix n n C(X, A)} :
     IsUnit M ↔ ∀ x, IsUnit (M.map (FunLike.evalRingHom _ x)) := by
-  refine ⟨fun h x ↦ h.map (FunLike.evalRingHom (β := fun _ ↦ A) C(X, A) x).mapMatrix, fun h ↦ ?_⟩
+  refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
+  · simpa only [RingHom.mapMatrix_apply] using
+      h.map (FunLike.evalRingHom (β := fun _ ↦ A) C(X, A) x).mapMatrix
   -- The inverse matrices depend continuously on the point.
   have hM : Continuous fun x ↦ M.map (FunLike.evalRingHom _ x) :=
     continuous_matrix fun i j ↦ by simpa using (M i j).continuous

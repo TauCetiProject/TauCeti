@@ -75,8 +75,9 @@ private theorem exists_nsmul_add_mk_eq_of_joined {n : ℕ} {e f : Matrix (Fin n)
     exact hij.eval continuous_fst
   open scoped Matrix.Norms.Operator in
   exact he.exists_nsmul_add_mk_eq_of_homotopy hf hγ
-    (fun x s ↦ (γ s).isUnit.map
-      (FunLike.evalRingHom (β := fun _ ↦ B) C(AddCircle T, B) x).mapMatrix)
+    (fun x s ↦ by
+      simpa only [RingHom.mapMatrix_apply] using (γ s).isUnit.map
+        (FunLike.evalRingHom (β := fun _ ↦ B) C(AddCircle T, B) x).mapMatrix)
     (fun x ↦ by simp [hu]) (fun x ↦ by simp [hv])
 
 /-- Idempotents of the same size, whose loops are joined by a path of invertible matrices, have the

@@ -153,7 +153,7 @@ private def pencilIdempotent (d : ℕ) (p : R[X]) : Matrix (Fin (d + 1)) (Fin (d
 
 private theorem isIdempotentElem_pencilIdempotent (d : ℕ) (p : R[X]) :
     IsIdempotentElem (pencilIdempotent d p) :=
-  isIdempotentElem_linearLoopIdempotent _
+  pencilIdempotent.eq_def d p ▸ isIdempotentElem_linearLoopIdempotent _
 
 /-- The idempotent of a polynomial loop is natural in the Banach algebra. -/
 private theorem IsLoop.pencilIdempotent_map {S : Type*} [NormedRing S] [NormedAlgebra ℂ S]
@@ -188,8 +188,10 @@ private theorem mk_pencilIdempotent_eq {p : I → R[X]} (hp : ∀ s, IsLoop d (p
     obtain ⟨u, hu⟩ := (hp s).isUnit_companionPencil_one
     exact ContinuousAt.comp (f := fun s ↦ companionPencil d (p s) (1 : R))
       (hu ▸ NormedRing.inverse_continuousAt u) hP.continuousAt
-  obtain ⟨u, hu⟩ := (hy.linearLoopIdempotent fun s ↦ (hp s).re_ne_half).isConj_of_isIdempotentElem
-    (fun s ↦ isIdempotentElem_pencilIdempotent d (p s)) 0 1
+  have he : Continuous fun s ↦ pencilIdempotent d (p s) := by
+    simp only [pencilIdempotent]
+    exact hy.linearLoopIdempotent fun s ↦ (hp s).re_ne_half
+  obtain ⟨u, hu⟩ := he.isConj_of_isIdempotentElem (fun s ↦ isIdempotentElem_pencilIdempotent d (p s)) 0 1
   rw [← IdempotentMonoid.mk_conj_units _ _ u]
   refine IdempotentMonoid.mk_congr_matrix _ _ ?_
   exact (Units.mul_inv_eq_iff_eq_mul u).2 hu.eq
