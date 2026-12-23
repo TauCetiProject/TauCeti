@@ -14,15 +14,16 @@ import Mathlib.RingTheory.RingHom.Finite
 /-!
 # Centralizers under separable isogenies
 
-For an isogeny `π : G → G'` of affine groups with étale kernel, the differential
-identifies their Lie algebras. The centralizer of `x` in `G` is the scheme-theoretic inverse
-image of the centralizer of `dπ(x)` in `G'`. This gives a comparison of the actual defining
-ideals, and therefore of their points over every coefficient algebra.
+For an isogeny `π : G → G'` with étale kernel between affine groups with finite-dimensional
+cotangent spaces (automatic for groups of finite type), the differential identifies their Lie
+algebras. The centralizer of `x` in `G` is the scheme-theoretic inverse image of the centralizer
+of `dπ(x)` in `G'`. This gives a comparison of the actual defining ideals, and therefore of their
+points over every coefficient algebra.
 
-In characteristic zero, Cartier's theorem makes the finite kernel étale, so no hypothesis on the
-kernel is required. Centrality, connectedness and
-semisimplicity are not needed either. In particular the comparison applies to central
-isogenies of semisimple complex groups.
+In characteristic zero, under the same finite-dimensional cotangent space hypothesis, Cartier's
+theorem makes the finite kernel étale, so no hypothesis on the kernel is required. Neither group
+needs to be smooth, and centrality, connectedness and semisimplicity are not needed either. In
+particular the comparison applies to central isogenies of semisimple complex groups.
 
 The restricted map `BialgHom.centralizerMap` is itself an isogeny: it is the base change of
 `π` along the closed immersion of the target centralizer. This does not identify the two
