@@ -27,6 +27,8 @@ generators is a module over `U_A` (`integralFormSubmodule`).
 
 ## Main definitions
 
+* `TauCeti.QuantizedEnvelopingAlgebra.laurentQuantumBinomialAt D i n r`: the Gaussian binomial
+  `[n choose r]` in `vᵢ`, as an element of `A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormGenerators D K`: the generating set.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralForm D K`: the `A`-subalgebra `U_A` it generates,
   with the induction principle `integralForm_induction`.
@@ -49,6 +51,8 @@ generators is a module over `U_A` (`integralFormSubmodule`).
 * `antipodeLinearEquiv_mem_integralForm`, `chevalleyInvolution_mem_integralForm`,
   `reverse_mem_integralForm`: `U_A` is stable under the antipode, the Chevalley involution and the
   anti-involution `reverse`.
+* `map_chevalleyInvolution_integralFormPositive`: the Chevalley involution maps `U_A^+` onto
+  `U_A^-`; and `map_chevalleyInvolution_integralFormNegative`: it maps `U_A^-` onto `U_A^+`.
 * `counitAlgHom_toralBinomial_laurentParameter`: `ε([K_y; c choose m]) = [c choose m]_v`, the
   signed Laurent Gaussian, when `[m]_v! ≠ 0`, and `counitAlgHom_mem_range_of_mem_integralForm`:
   `ε(U_A)` lies in the image of `A`.
@@ -67,6 +71,52 @@ open Finset LaurentPolynomial
 namespace TauCeti
 
 namespace QuantizedEnvelopingAlgebra
+
+/-! ### Gaussian binomials in `vᵢ` -/
+
+section LaurentQuantumBinomialAt
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
+
+/-- The Gaussian binomial `[n choose r]` in `vᵢ = v^(dᵢ)`, as an element of `ℤ[v, v⁻¹]`. -/
+noncomputable def laurentQuantumBinomialAt (i : ι) (n r : ℕ) : ℤ[T;T⁻¹] :=
+  laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit) (laurentQuantumBinomial n r)
+
+theorem laurentQuantumBinomialAt_def (i : ι) (n r : ℕ) :
+    laurentQuantumBinomialAt D i n r =
+      laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit) (laurentQuantumBinomial n r) :=
+  (rfl)
+
+@[simp]
+theorem laurentQuantumBinomialAt_zero_right (i : ι) (n : ℕ) :
+    laurentQuantumBinomialAt D i n 0 = 1 := by
+  simp [laurentQuantumBinomialAt_def]
+
+@[simp]
+theorem laurentQuantumBinomialAt_self (i : ι) (n : ℕ) :
+    laurentQuantumBinomialAt D i n n = 1 := by
+  simp [laurentQuantumBinomialAt_def]
+
+/-- The Gaussian binomial `[n choose r]` in `vᵢ` vanishes for `n < r`. -/
+@[simp]
+theorem laurentQuantumBinomialAt_eq_zero_of_lt (i : ι) {n r : ℕ} (h : n < r) :
+    laurentQuantumBinomialAt D i n r = 0 := by
+  simp [laurentQuantumBinomialAt_def, h]
+
+/-- In a field, `[n choose r]` in `vᵢ` is the quantum binomial at `v^(dᵢ)`. -/
+@[simp]
+theorem algebraMap_laurentQuantumBinomialAt (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K] (i : ι)
+    (n r : ℕ) :
+    algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomialAt D i n r) =
+      quantumBinomial (laurentParameter K ^ D.symmetrizer i) n r := by
+  have h := DFunLike.congr_fun (comp_laurentEval (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
+    (isUnit_T (R := ℤ) (D.symmetrizer i)).unit) (laurentQuantumBinomial n r)
+  rw [laurentQuantumBinomialAt_def]
+  refine h.trans ?_
+  rw [laurentEval_laurentQuantumBinomial]
+  simp
+
+end LaurentQuantumBinomialAt
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
@@ -432,6 +482,31 @@ theorem reverse_mem_integralForm
     exact Subalgebra.algebraMap_mem _ a
   · rw [map_add]; exact add_mem hx hy
   · rw [reverse_mul]; exact mul_mem hy hx
+
+variable (D K) in
+/-- **The Chevalley involution maps `U_A^+` onto `U_A^-`.** -/
+@[simp]
+theorem map_chevalleyInvolution_integralFormPositive :
+    (integralFormPositive D K).map
+        ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
+      integralFormNegative D K := by
+  rw [integralFormPositive_def, integralFormNegative_def, AlgHom.map_adjoin, ← Set.range_comp]
+  congr 2
+  funext p
+  simp
+
+variable (D K) in
+/-- **The Chevalley involution maps `U_A^-` onto `U_A^+`.** -/
+@[simp]
+theorem map_chevalleyInvolution_integralFormNegative :
+    (integralFormNegative D K).map
+        ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
+      integralFormPositive D K := by
+  have h : AlgHom.comp
+      ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹])
+      ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
+        AlgHom.id ℤ[T;T⁻¹] _ := AlgHom.ext fun x => by simp
+  rw [← map_chevalleyInvolution_integralFormPositive, Subalgebra.map_map, h, Subalgebra.map_id]
 
 /-! ### The counit -/
 
