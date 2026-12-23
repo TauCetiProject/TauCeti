@@ -26,7 +26,7 @@ positive period in that frame (`Subgroup.exists_isLeast_pos_dilationPeriods_of_t
 
 public section
 
-open Matrix.ProjectiveSpecialLinearGroup (continuous_dilationHom dilationHom dilationHom_apply)
+open Matrix.ProjectiveSpecialLinearGroup (dilationHom)
 open Matrix.SpecialLinearGroup (dilation)
 open TauCeti (translationLength)
 open TauCeti.UpperHalfPlane
@@ -56,8 +56,8 @@ instance discreteTopology_dilationPeriods [DiscreteTopology Γ] (p : PSL(2, ℝ)
   rw [← SetLike.isDiscrete_iff_discreteTopology, hcarrier, isDiscrete_iff_discreteTopology]
   refine DiscreteTopology.preimage_of_continuous_injective (Γ : Set PSL(2, ℝ)) ?_
     (conj_dilation_injective p)
-  simpa only [Function.comp_def, dilationHom_apply, toAdd_ofAdd] using
-    (IsTopologicalGroup.continuous_conj p).comp continuous_dilationHom
+  exact (IsTopologicalGroup.continuous_conj p).comp
+    Matrix.ProjectiveSpecialLinearGroup.continuous_dilation
 
 /-- A hyperbolic element in a discrete subgroup has a frame in which its positive translation
 length is a dilation period, and the frame has a least positive dilation period. -/

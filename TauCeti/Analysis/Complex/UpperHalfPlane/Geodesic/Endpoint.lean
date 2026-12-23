@@ -61,8 +61,8 @@ dilation to itself or to its inverse either is a dilation or exchanges `0` and `
   ideal points `0` and `∞`.
 * `TauCeti.UpperHalfPlane.fixedBy_dilation` and `fixedBy_conj_dilation` give the ideal fixed
   point sets of a nontrivial dilation and its conjugates.
-* `TauCeti.UpperHalfPlane.sq_eq_one_of_smul_zero_eq_infty_of_smul_infty_eq_zero` gives the
-  square of an element exchanging `0` and `∞`.
+* `TauCeti.UpperHalfPlane.sq_eq_one_of_swaps_ideal_points` says that an element exchanging two
+  distinct ideal points squares to the identity.
 * `TauCeti.UpperHalfPlane.exists_eq_conj_dilation_of_two_lt_abs_trace`: the hyperbolic normal form,
   every hyperbolic element of `PSL(2, ℝ)` is conjugate to a nontrivial dilation.
 * `TauCeti.UpperHalfPlane.exists_eq_dilation_or_antidiag_of_conj_dilation`: an element normalizing
@@ -458,7 +458,7 @@ theorem exists_eq_dilation_of_smul_zero_of_smul_infty {k : PSL(2, ℝ)}
 
 /-- A projective transformation exchanging the ideal points `0` and `∞` squares to the
 identity. -/
-theorem sq_eq_one_of_smul_zero_eq_infty_of_smul_infty_eq_zero {k : PSL(2, ℝ)}
+private theorem sq_eq_one_of_smul_zero_eq_infty_of_smul_infty_eq_zero {k : PSL(2, ℝ)}
     (h₀ : k • ((0 : ℝ) : OnePoint ℝ) = ∞) (h₁ : k • (∞ : OnePoint ℝ) = ((0 : ℝ) : OnePoint ℝ)) :
     k ^ 2 = 1 := by
   obtain ⟨s, hs⟩ := exists_eq_dilation_of_smul_zero_of_smul_infty (k := k * pslS)
@@ -471,6 +471,16 @@ theorem sq_eq_one_of_smul_zero_eq_infty_of_smul_infty_eq_zero {k : PSL(2, ℝ)}
     _ = ↑(dilation (s + -s)) := by
       rw [pslS_mul_dilation_mul_pslS, dilation_add, QuotientGroup.mk_mul]
     _ = 1 := by simp
+
+/-- An element of `PSL(2, ℝ)` exchanging two distinct ideal points squares to the identity. -/
+theorem sq_eq_one_of_swaps_ideal_points {k : PSL(2, ℝ)} {ξ η : OnePoint ℝ}
+    (hne : ξ ≠ η) (h₀ : k • ξ = η) (h₁ : k • η = ξ) : k ^ 2 = 1 := by
+  obtain ⟨g, rfl, rfl⟩ := OnePoint.exists_psl_smul_zero_infty_eq hne
+  apply (MulAut.conj g⁻¹).injective
+  rw [map_pow, map_one]
+  apply sq_eq_one_of_smul_zero_eq_infty_of_smul_infty_eq_zero
+  · simp only [MulAut.conj_apply, inv_inv, mul_smul, h₀, inv_smul_smul]
+  · simp only [MulAut.conj_apply, inv_inv, mul_smul, h₁, inv_smul_smul]
 
 /-- Two elements with the same backward and the same forward endpoint differ by a dilation on the
 right: their geodesic lines are reparametrisations of each other. -/
