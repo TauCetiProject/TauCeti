@@ -11,6 +11,7 @@ public import Mathlib.Order.CompleteBooleanAlgebra
 import Mathlib.Data.Nat.Pairing
 import Mathlib.Data.Finset.Lattice.Prod
 import Mathlib.Order.CompleteLattice.Finset
+import Mathlib.Order.Minimal
 
 /-!
 # Finite and disjoint joins of intersection-stable families
@@ -35,6 +36,8 @@ The two lemmas on products are adapted from brownian-motion
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/Choquet/CompactSystem.lean` by Rémy Degenne, where the second one is stated for a
 family `p` which contains `∅`.
+Under the ascending chain condition, a nonempty sup-closed set has a greatest element
+(`SupClosed.exists_isGreatest`).
 -/
 
 public section
@@ -122,6 +125,12 @@ theorem fst_image_mem_insert_empty_of_mem_supClosure_image2_prod {α β : Type*}
     exact hp_insert ht ht'
 
 end SupClosed
+/-- Under the ascending chain condition, a nonempty set which is closed under binary joins has a
+greatest element. -/
+theorem SupClosed.exists_isGreatest {α : Type*} [SemilatticeSup α] [WellFoundedGT α] {s : Set α}
+    (hs : SupClosed s) (hne : s.Nonempty) : ∃ a, IsGreatest s a :=
+  have ⟨a, ha⟩ := exists_maximal_of_wellFoundedGT (· ∈ s) hne
+  ⟨a, hs.directedOn.maximal_iff_isGreatest.1 ha⟩
 
 namespace InfClosed
 

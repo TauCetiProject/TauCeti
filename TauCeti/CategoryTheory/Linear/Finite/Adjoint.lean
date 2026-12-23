@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Order.SupClosed
 
 /-!
 # Right adjoints from finite generators
@@ -81,15 +82,9 @@ lemma map_sup_arrow_comp_eq_zero {A : C} {Y : D} (e : F.obj A ⟶ Y)
 /-- On a Noetherian object there is a greatest subobject killed by evaluation. -/
 theorem exists_isGreatest_killedSubobject {A : C} [IsNoetherianObject A] {Y : D}
     (e : F.obj A ⟶ Y) :
-    ∃ S : Subobject A, IsGreatest {T | F.map T.arrow ≫ e = 0} S := by
-  let K : Set (Subobject A) := {S | F.map S.arrow ≫ e = 0}
-  have hK : K.Nonempty := ⟨⊥, by simp [K]⟩
-  let S := Function.argmaxOn (fun S : Subobject A ↦ S) K hK
-  have hS : S ∈ K := Function.argmaxOn_mem _ K hK
-  refine ⟨S, hS, fun T hT ↦ ?_⟩
-  have hST : S ⊔ T ∈ K := F.map_sup_arrow_comp_eq_zero e S T hS hT
-  have hmax : ¬ S < S ⊔ T := Function.not_argmaxOn_lt (fun S : Subobject A ↦ S) K hST
-  exact le_sup_right.trans_eq (eq_of_le_of_not_lt le_sup_left hmax).symm
+    ∃ S : Subobject A, IsGreatest {T | F.map T.arrow ≫ e = 0} S :=
+  SupClosed.exists_isGreatest (fun S hS T hT ↦ F.map_sup_arrow_comp_eq_zero e S T hS hT)
+    ⟨⊥, by simp⟩
 
 variable {A : C} [IsNoetherianObject A] {Y : D}
 

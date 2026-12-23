@@ -67,11 +67,8 @@ theorem sum_range_of_cokernel_ofLE {c : ℕ → Subobject A} (hc : Monotone c) (
 the class `[B] + [K]`. -/
 theorem of_preimage {Y : C} (P : SubquotientPresentation A Y) (K : Subobject Y) :
     (of (P.preimage K : C) : AbelianK0 C) = of (P.B : C) + of (K : C) := by
-  have h := of_eq_sub_of_subquotientPresentation (P.subquotient ⊥ K bot_le)
-  rw [of_cokernel_ofLE, of_eq_zero_of_isZero ((isZero_zero C).of_iso Subobject.botCoeIsoZero),
-    sub_zero, SubquotientPresentation.subquotient_Z, SubquotientPresentation.subquotient_B,
-    SubquotientPresentation.preimage_bot] at h
-  rw [h, add_sub_cancel]
+  simpa [sub_eq_iff_eq_add'] using
+    (of_eq_sub_of_subquotientPresentation (P.trans (.ofMono K.arrow))).symm
 
 /-- If the values of an additive invariant `f` on the subobjects of `A` form a well-founded set, so
 do its values on the subobjects of a subquotient `Y` of `A`. For the quotient of `A` by an
