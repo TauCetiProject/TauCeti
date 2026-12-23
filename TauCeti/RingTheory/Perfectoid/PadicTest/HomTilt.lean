@@ -146,13 +146,15 @@ noncomputable def homTiltIso :
     exact homTiltEquiv_map hR k hk π f
 
 /-- The components of `homTiltIso` are `homTiltEquiv`. -/
-theorem homTiltIso_hom_app (c : PadicTest p R) (f : (homTilt k).obj c) :
-    (homTiltIso hR k hk).hom.app c f = homTiltEquiv hR k hk c f :=
+@[simp]
+theorem homTiltIso_hom_app (c : PadicTest p R) :
+    (homTiltIso hR k hk).hom.app c = TypeCat.ofHom (homTiltEquiv hR k hk c) :=
   (rfl)
 
 /-- The components of the inverse of `homTiltIso` are the inverses of `homTiltEquiv`. -/
-theorem homTiltIso_inv_app (c : PadicTest p R) (g : homTiltCorepr p R k ⟶ algFunctor.obj c) :
-    (homTiltIso hR k hk).inv.app c g = (homTiltEquiv hR k hk c).symm g :=
+@[simp]
+theorem homTiltIso_inv_app (c : PadicTest p R) :
+    (homTiltIso hR k hk).inv.app c = TypeCat.ofHom (homTiltEquiv hR k hk c).symm :=
   (rfl)
 
 end TauCeti.PadicTest

@@ -96,11 +96,14 @@ theorem tilt_map_baseOfHom (φ : Per c →ₐ[PreTilt R p] d.TiltRing) :
       CommAlgCat.ofHom (φ.comp (periodicSequences.const (PreTilt R p) c.TiltRing)) := by
   rw [tilt_map, baseOfHom, tiltAlgHom_tiltAlgHomEquiv_symm_apply]
 
-/-- The tilt of `baseOfHom φ` is `φ` on constant sequences. -/
+/-- The tilt of `baseOfHom φ` is `φ` on constant sequences. The underlying ring map of
+`baseOfHom φ` is written as a coercion, which is its `simp`-normal form. -/
+@[simp]
 theorem preTiltMap_baseOfHom_apply (φ : Per c →ₐ[PreTilt R p] d.TiltRing) (y : c.TiltRing) :
-    PreTilt.map p (baseOfHom φ).toRingHom y =
+    PreTilt.map p (RingHomClass.toRingHom (F := c.ProdRing →ₐ[R] d.ProdRing) (baseOfHom φ)) y =
       φ (periodicSequences.const (PreTilt R p) c.TiltRing y) := by
-  rw [← tiltAlgHom_apply, baseOfHom, tiltAlgHom_tiltAlgHomEquiv_symm_apply, AlgHom.comp_apply]
+  rw [← AlgHom.toRingHom_eq_coe, ← tiltAlgHom_apply, baseOfHom,
+    tiltAlgHom_tiltAlgHomEquiv_symm_apply, AlgHom.comp_apply]
 
 /-- `baseOfHom φ` is the map of tests whose tilt agrees with `φ` on constant sequences. -/
 theorem baseOfHom_eq_of_forall {φ : Per c →ₐ[PreTilt R p] d.TiltRing} {f : c ⟶ d}
@@ -115,9 +118,11 @@ theorem baseOfHom_eq_of_forall {φ : Per c →ₐ[PreTilt R p] d.TiltRing} {f : 
 theorem baseOfHom_comp_shift (φ : Per c →ₐ[PreTilt R p] d.TiltRing) :
     baseOfHom (φ.comp (periodicSequences.shift (PreTilt R p) c.TiltRing)) = baseOfHom φ :=
   baseOfHom_eq_of_forall fun y ↦ by
-    rw [AlgHom.comp_apply, periodicSequences.shift_const, preTiltMap_baseOfHom_apply]
+    rw [AlgHom.comp_apply, periodicSequences.shift_const, AlgHom.toRingHom_eq_coe,
+      preTiltMap_baseOfHom_apply]
 
 /-- `baseOfHom` is natural in the target test. -/
+@[simp]
 theorem baseOfHom_comp (φ : Per c →ₐ[PreTilt R p] d.TiltRing) (f : d ⟶ e) :
     baseOfHom ((d.tiltAlgHom f).comp φ) = baseOfHom φ ≫ f :=
   baseOfHom_eq_of_forall fun y ↦ by
@@ -219,8 +224,7 @@ theorem existsUnique_baseOfHom_eq_and_untilt_eq (r : Multiplicative ℚ≥0 →*
         (PreTilt.map p (Pi.evalRingHom d.Cell j)).comp ψ'.toRingHom = ϕ j := by
       refine h_unique j _ ⟨RingHom.ext fun y ↦ ?_, fun n ↦ ?_⟩
       · simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-        rw [← preTiltMap_baseOfHom_apply, PreTilt.map_comp, RingHom.comp_apply,
-          AlgHom.toRingHom_eq_coe]
+        rw [← preTiltMap_baseOfHom_apply, PreTilt.map_comp, RingHom.comp_apply]
       · rw [RingHom.comp_apply, PreTilt.untilt_natural]
         exact congrFun (hψ' n) j
     refine AlgHom.ext fun y ↦ (PreTilt.piEquiv (A := d.Cell) p).injective (funext fun j ↦ ?_)
@@ -301,6 +305,7 @@ theorem rootSystemOfHom_ofAdd_one {r : Multiplicative ℚ≥0 →* c.ProdRing}
   simpa using untilt_map_eq_mul_of_forall φ _ (x (ofAdd 1)) 1 h
 
 /-- `rootSystemOfHom` is natural in the target test. -/
+@[simp]
 theorem rootSystemOfHom_comp {r : Multiplicative ℚ≥0 →* c.ProdRing}
     {x : Multiplicative ℚ≥0 → Per c} (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ),
       ((x n).val k).untilt = c.structureMap (ω n) ^ k * r n)
