@@ -32,6 +32,8 @@ Together with the inequality `aₙ(V X W) ≤ ‖V‖ aₙ(X) ‖W‖` and the a
 * `‖X†‖_p = ‖X‖_p` (`TauCeti.schattenGauge_adjoint`);
 * `‖U X W†‖_p = ‖X‖_p` for isometries `U`, `W`, in particular `‖U X U†‖_p = ‖X‖_p`
   (`TauCeti.schattenGauge_linearIsometry_comp_comp_adjoint`): `X = U†(U X W†)W`;
+* `‖U X W⁻¹‖_p = ‖X‖_p` for linear isometric equivalences `U`, `W`
+  (`TauCeti.schattenGauge_linearIsometryEquiv_comp_comp_symm`);
 * finite-rank operators lie in every `S_p` (`TauCeti.schattenGauge_lt_top_of_rank_le`), their
   approximation numbers vanishing from the rank on;
 * if the Gram operator `X† X` lies in `S_p`, then `X` lies in `S_q` for every `q ≥ 2p`
@@ -169,6 +171,14 @@ theorem schattenGauge_linearIsometry_comp_comp_adjoint (U : F →ₗᵢ[𝕜] F'
             W.toContinuousLinearMap) := congrArg _ hX
     _ ≤ _ := schattenGauge_comp_comp_le_of_norm_le_one p U.norm_adjoint_toContinuousLinearMap_le
         W.norm_toContinuousLinearMap_le _
+
+/-- **Unitary invariance.** For linear isometric equivalences `U` and `W`,
+`‖U X W⁻¹‖_p = ‖X‖_p`. -/
+theorem schattenGauge_linearIsometryEquiv_comp_comp_symm (U : F ≃ₗᵢ[𝕜] F') (X : E →L[𝕜] F)
+    (W : E ≃ₗᵢ[𝕜] E') :
+    schattenGauge p ((U : F →L[𝕜] F') ∘L X ∘L (W.symm : E' →L[𝕜] E)) = schattenGauge p X := by
+  rw [← LinearIsometryEquiv.adjoint_eq_symm]
+  exact schattenGauge_linearIsometry_comp_comp_adjoint p U.toLinearIsometry X W.toLinearIsometry
 
 /-- **Finite-rank operators lie in every Schatten class.** -/
 theorem schattenGauge_lt_top_of_rank_le {X : E →L[𝕜] F} {k : ℕ} (hX : X.rank ≤ k) :

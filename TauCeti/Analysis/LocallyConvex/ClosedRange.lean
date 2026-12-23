@@ -21,7 +21,7 @@ import TauCeti.Analysis.LocallyConvex.Transpose
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
-import TauCeti.Topology.Algebra.OpenMapping.Henkel
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Closed-range transposition for Fréchet spaces and strong-dual open mapping
@@ -460,14 +460,10 @@ noncomputable def equivOfBijectiveStrongDual
     refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := 𝕜) fun ψ ↦ ?_
     obtain ⟨φ, rfl⟩ := hT.surjective ψ
     rw [← hST, precomp_apply, comp_apply, hy, map_zero]
-  have hS_quot : IsQuotientMap S :=
-    TauCeti.HasZeroSequenceOfUnits.isQuotientMap S hS_surj S.continuous.continuousAt
-      fun x ↦ (continuous_smul.comp (continuous_id.prodMk continuous_const)).continuousAt
-  let eS : F₂ ≃L[𝕜] F₁ := ContinuousLinearEquiv.ofIsHomeomorph
-    (LinearEquiv.ofBijective S.toLinearMap ⟨hS_inj, hS_surj⟩)
-    (isHomeomorph_iff_isQuotientMap_injective.2 ⟨hS_quot, hS_inj⟩)
-  -- Both equivalence constructors take their forward map from `S`.
-  have heS (y : F₂) : eS y = S y := rfl
+  let eS : F₂ ≃L[𝕜] F₁ :=
+    ContinuousLinearEquiv.ofBijectiveOfHasZeroSequenceOfUnits S ⟨hS_inj, hS_surj⟩
+  have heS (y : F₂) : eS y = S y :=
+    congrFun (ContinuousLinearEquiv.coeFn_ofBijectiveOfHasZeroSequenceOfUnits S _) y
   refine ContinuousLinearEquiv.ofContinuousLinearMap T (eS.symm.toContinuousLinearMap.precomp 𝕜)
     ?_ ?_
   · ext ψ y
