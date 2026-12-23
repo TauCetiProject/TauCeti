@@ -146,9 +146,10 @@ functions on `X`. -/
 def pluriformMul (m n : ℕ) :
     pluriformSections R X hE m →ₗ[Γ(X, ⊤)] pluriformSections R X hE n →ₗ[Γ(X, ⊤)]
       pluriformSections R X hE (n + m) :=
-  (TensorProduct.mk Γ(X, ⊤) _ _).compr₂
-    ((TauCeti.tensorPowAddIso (logCanonical R X hE).obj m n).hom.appₗ ⊤ ∘ₗ
-      (Functor.LaxMonoidal.μ (sectionsFunctor ⊤) _ _).hom)
+  ((sectionsFunctor ⊤ ⋙ ModuleCat.equivalenceSemimoduleCat.functor).tensorMk
+    (TauCeti.tensorPow (logCanonical R X hE).obj m)
+    (TauCeti.tensorPow (logCanonical R X hE).obj n)).compr₂
+      ((TauCeti.tensorPowAddIso (logCanonical R X hE).obj m n).hom.appₗ ⊤)
 
 variable {R X hE}
 
@@ -158,8 +159,8 @@ lemma pluriformMul_apply {m n : ℕ} (s : pluriformSections R X hE m)
     pluriformMul R X hE m n s t =
       (TauCeti.tensorPowAddIso (logCanonical R X hE).obj m n).hom.app ⊤
         (tmulRight (TauCeti.tensorPow (logCanonical R X hE).obj m) t s) := by
-  rw [tmulRight_apply, pluriformMul, LinearMap.compr₂_apply, TensorProduct.mk_apply]
-  exact Hom.appₗ_apply _ _ _
+  rw [tmulRight_eq_tensorMk, pluriformMul]
+  exact (LinearMap.compr₂_apply _ _ s t).trans (Hom.appₗ_apply _ _ _)
 
 /-- Multiplying by a pluriform of degree zero is multiplication by the corresponding regular
 function. -/

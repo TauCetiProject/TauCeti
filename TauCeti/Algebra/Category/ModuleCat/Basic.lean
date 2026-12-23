@@ -56,6 +56,12 @@ universe u v
 theorem equivalenceSemimoduleCat_map_hom {R : Type u} [Ring R] {M N : ModuleCat.{v} R}
     (f : M ⟶ N) : (equivalenceSemimoduleCat.functor.map f).hom = f.hom := (rfl)
 
+-- Not a `simp` lemma: `equivalenceSemimoduleCat_map_hom` already simplifies its left side.
+/-- The forward module-to-semimodule functor keeps the value of a morphism at each element. -/
+theorem equivalenceSemimoduleCat_map_apply {R : Type u} [Ring R] {M N : ModuleCat.{v} R}
+    (f : M ⟶ N) (x : M) : equivalenceSemimoduleCat.functor.map f x = f x :=
+  congr($(equivalenceSemimoduleCat_map_hom f) x)
+
 /-- A submodule whose only element is zero is a zero object of `ModuleCat R`. -/
 theorem isZero_of_forall_mem_eq_zero {R : Type u} [Ring R] {M : Type v} [AddCommGroup M]
     [Module R M] {p : Submodule R M} (h : ∀ x ∈ p, x = 0) : IsZero (ModuleCat.of R p) :=

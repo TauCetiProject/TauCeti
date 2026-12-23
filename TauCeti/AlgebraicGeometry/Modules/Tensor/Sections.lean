@@ -9,9 +9,11 @@ public import TauCeti.AlgebraicGeometry.Modules.Restriction.Tensor
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
+public import TauCeti.Algebra.Category.SemimoduleCat.Monoidal.PureTensor
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Stalk
+import TauCeti.Algebra.Category.ModuleCat.Basic
 
 /-!
 # Tensoring sections of `𝒪_X`-modules with a section
@@ -23,6 +25,13 @@ with `e` is the `Γ(X, U)`-linear map `Γ(F, U) → Γ(F ⊗ L, U)`, `t ↦ t �
 `t ↦ t ⊗ eⁿ` into `Γ(F ⊗ Lⁿ, U)`. If `e` is a basis of `L` over `U`, that is, on every open
 `W ≤ U` every section of `L` is a unique regular multiple of the restriction of `e`, then these
 maps are bijective: over `U`, tensoring with `L` does not change the sections.
+
+The maps `tmulRight` and the sections `tensorPowSection` are the pure tensors of
+`TauCeti/Algebra/Category/SemimoduleCat/Monoidal/PureTensor.lean` for the lax monoidal functor
+`Scheme.Modules.sectionsFunctor U`, composed with `ModuleCat.equivalenceSemimoduleCat` to take
+values in semimodules: `tmulRight` is `x ↦ x ⊗ y` for the fixed section `y = e`, and
+`tensorPowSection` is the tensor of the constant family `e, …, e`. That file also covers
+tensors `e₁ ⊗ ⋯ ⊗ eₙ` of different sections.
 
 These maps describe the sections of twists of a module by powers of a line bundle; see
 `TauCeti/AlgebraicGeometry/LineBundle/Twisted/Sections.lean` for their use over the nonvanishing
@@ -45,6 +54,10 @@ of sections.
 * `AlgebraicGeometry.Scheme.Modules.surjective_sectionsFunctor_μ_iff_of_iso`: whether products of
   sections generate the sections of a tensor product depends only on the isomorphism classes of
   the factors.
+* `AlgebraicGeometry.Scheme.Modules.sectionsFunctor_comp_equivalenceSemimoduleCat_map_apply` and
+  `AlgebraicGeometry.Scheme.Modules.sectionsFunctor_comp_equivalenceSemimoduleCat_ε_apply`: the
+  functor of sections, read as a functor to semimodules, sends a morphism to its component, and its
+  unit map is the identity.
 * `AlgebraicGeometry.Scheme.Modules.tensorUnderlyingIso_hom_app_tmulRight` and
   `AlgebraicGeometry.Scheme.Modules.tensorUnderlyingIso_hom_comp_app_tmulRight`: under the
   comparison with the sheafification of the sectionwise tensor product, `t ⊗ e` is the image of
@@ -54,6 +67,8 @@ of sections.
 * `AlgebraicGeometry.Scheme.Modules.bijective_tmulRight` and
   `AlgebraicGeometry.Scheme.Modules.bijective_tmulRight_tensorPowSection`: `t ↦ t ⊗ eⁿ` is bijective
   when `e` is a basis of `L` over `U`.
+* `AlgebraicGeometry.Scheme.Modules.map_mapTensorPowMk`: the tensor `e₁ ⊗ ⋯ ⊗ eₙ` of `n` sections
+  commutes with restriction.
 * `AlgebraicGeometry.Scheme.Modules.bijective_smul_tensorPowSection`: if `e` is a basis of `L`
   over `U`, then `eⁿ` is a basis of `Lⁿ` over `U`.
 * `AlgebraicGeometry.Scheme.Modules.tmulRight_tensorPowSection_add`: tensoring `t ⊗ eᵐ` with `eⁿ`
@@ -81,17 +96,53 @@ variable {X : Scheme.{u}} (F : X.Modules) {L : X.Modules}
 
 /-! ### Tensoring sections with a section of `L` -/
 
+/-- `Γₛ(U)` is the functor of sections over `U` with values in semimodules, so that
+`CategoryTheory.Functor.tensorMk` and `CategoryTheory.Functor.mapTensorPowMk` apply to it. -/
+local notation "Γₛ(" U ")" =>
+  sectionsFunctor U ⋙ ModuleCat.equivalenceSemimoduleCat.functor
+
+-- The next two are not `simp` lemmas: `Functor.comp_map` and `LaxMonoidal.comp_ε` already simplify
+-- their left sides.
+/-- The functor of sections over `U`, read as a functor to semimodules, sends a morphism to its
+component over `U`. -/
+theorem sectionsFunctor_comp_equivalenceSemimoduleCat_map_apply {U : X.Opens} {M N : X.Modules}
+    (φ : M ⟶ N) (s : Γ(M, U)) : (Γₛ(U)).map φ s = φ.app U s :=
+  (ModuleCat.equivalenceSemimoduleCat_map_apply ((sectionsFunctor U).map φ) s).trans
+    (sectionsFunctor_map_hom_apply U φ s)
+
+/-- The unit map of the functor of sections over `U`, read as a functor to semimodules, is the
+identity on regular functions. -/
+theorem sectionsFunctor_comp_equivalenceSemimoduleCat_ε_apply {U : X.Opens} (r : Γ(X, U)) :
+    Functor.LaxMonoidal.ε Γₛ(U) r = r := by
+  refine (Functor.ε_comp_equivalenceSemimoduleCat_apply (sectionsFunctor U) r).trans ?_
+  rw [sectionsFunctor_ε]
+  exact ModuleCat.id_apply (ModuleCat.of Γ(X, U) Γ(X, U)) r
+
 /-- Tensoring with a section `e` of `L` over `U`: the `Γ(X, U)`-linear map
 `Γ(F, U) → Γ(F ⊗ L, U)`, `t ↦ t ⊗ e`, through the tensor map of sections
 `Γ(F, U) ⊗ Γ(L, U) → Γ(F ⊗ L, U)` of `Scheme.Modules.sectionsFunctor`. -/
 def tmulRight {U : X.Opens} (e : Γ(L, U)) : Γ(F, U) →ₗ[Γ(X, U)] Γ(F ⊗ L, U) :=
-  (Functor.LaxMonoidal.μ (sectionsFunctor U) F L).hom ∘ₗ
-    (TensorProduct.mk Γ(X, U) Γ(F, U) Γ(L, U)).flip e
+  ((Γₛ(U)).tensorMk F L).flip e
+
+/-- `tmulRight F e t` is the pure tensor of `t` and `e` for the functor of sections over `U`, read
+as a functor to semimodules. -/
+theorem tmulRight_eq_tensorMk {U : X.Opens} (e : Γ(L, U)) (t : Γ(F, U)) :
+    tmulRight F e t = (Γₛ(U)).tensorMk F L t e :=
+  (rfl)
 
 /-- `tmulRight F e t` is the image of `t ⊗ e` under the tensor map of sections. -/
 theorem tmulRight_apply {U : X.Opens} (e : Γ(L, U)) (t : Γ(F, U)) :
-    tmulRight F e t = Functor.LaxMonoidal.μ (sectionsFunctor U) F L (t ⊗ₜ e) :=
-  (rfl)
+    tmulRight F e t = Functor.LaxMonoidal.μ (sectionsFunctor U) F L (t ⊗ₜ e) := by
+  rw [tmulRight_eq_tensorMk]
+  exact Functor.comp_equivalenceSemimoduleCat_tensorMk_apply (sectionsFunctor U) F L t e
+
+/-- A morphism `φ` acts on `t ⊗ e` as its image under the functor `Γₛ(U)` acts on the pure tensor of
+`t` and `e`. -/
+private theorem app_tmulRight_eq_map_tensorMk {P : X.Modules} (φ : F ⊗ L ⟶ P) {U : X.Opens}
+    (e : Γ(L, U)) (t : Γ(F, U)) :
+    φ.app U (tmulRight F e t) = (Γₛ(U)).map φ ((Γₛ(U)).tensorMk F L t e) := by
+  rw [tmulRight_eq_tensorMk]
+  exact (sectionsFunctor_comp_equivalenceSemimoduleCat_map_apply φ _).symm
 
 /-- Whether products of sections over `U` generate the sections of a tensor product depends only on
 the isomorphism classes of the factors: the tensor map `Γ(M, U) ⊗ Γ(N, U) → Γ(M ⊗ N, U)` is
@@ -154,26 +205,27 @@ theorem tensorStalkEquiv_germ_tmulRight {N : X.Modules} {U : X.Opens}
 @[simp]
 theorem tmulRight_smul {U : X.Opens} (r : Γ(X, U)) (e : Γ(L, U)) (t : Γ(F, U)) :
     tmulRight F (r • e) t = r • tmulRight F e t := by
-  rw [tmulRight, LinearMap.map_smul]
-  exact (Functor.LaxMonoidal.μ (sectionsFunctor U) F L).hom.map_smul r _
+  rw [tmulRight_eq_tensorMk, tmulRight_eq_tensorMk]
+  exact ((Γₛ(U)).tensorMk F L t).map_smul r e
 
 /-- Tensoring with `e` is additive in `e`. -/
 theorem tmulRight_add {U : X.Opens} (e₁ e₂ : Γ(L, U)) (t : Γ(F, U)) :
     tmulRight F (e₁ + e₂) t = tmulRight F e₁ t + tmulRight F e₂ t := by
-  rw [tmulRight_apply, tmulRight_apply, tmulRight_apply]
-  exact (congrArg _ (TensorProduct.tmul_add t e₁ e₂)).trans (map_add _ _ _)
+  rw [tmulRight_eq_tensorMk, tmulRight_eq_tensorMk, tmulRight_eq_tensorMk]
+  exact ((Γₛ(U)).tensorMk F L t).map_add e₁ e₂
 
 /-- Tensoring with the zero section gives zero. -/
 @[simp]
 theorem tmulRight_zero {U : X.Opens} (t : Γ(F, U)) :
     tmulRight F (0 : Γ(L, U)) t = 0 := by
-  rw [tmulRight_apply]
-  exact (congrArg _ (TensorProduct.tmul_zero _ t)).trans (map_zero _)
+  rw [tmulRight_eq_tensorMk]
+  exact ((Γₛ(U)).tensorMk F L t).map_zero
 
 /-- Tensoring with `e` commutes with restriction. -/
 theorem map_tmulRight {U W : X.Opens} (i : W ⟶ U) (e : Γ(L, U)) (t : Γ(F, U)) :
     (F ⊗ L).presheaf.map i.op (tmulRight F e t) =
       tmulRight F (L.presheaf.map i.op e) (F.presheaf.map i.op t) := by
+  rw [tmulRight_apply, tmulRight_apply]
   let G : X.Modules ⥤ PresheafOfModulesOfCommRing.{u} X.presheaf := SheafOfModules.forget _
   let _ : G.LaxMonoidal := TauCeti.SheafOfModules.forgetLaxMonoidal X.sheaf
   -- The tensor map of sections is the component of the tensor map of the underlying presheaves,
@@ -184,52 +236,39 @@ theorem map_tmulRight {U W : X.Opens} (i : W ⟶ U) (e : Γ(L, U)) (t : Γ(F, U)
 /-- A morphism `g : L ⟶ L'` acts on `t ⊗ e` through `e`: `(F ◁ g) (t ⊗ e) = t ⊗ g e`. -/
 theorem whiskerLeft_app_tmulRight {L' : X.Modules} (g : L ⟶ L') {U : X.Opens} (e : Γ(L, U))
     (t : Γ(F, U)) : (F ◁ g).app U (tmulRight F e t) = tmulRight F (g.app U e) t := by
-  have h := congrArg (fun φ ↦ φ.hom (t ⊗ₜ e))
-    (Functor.LaxMonoidal.μ_natural_right (sectionsFunctor U) F g)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h
-  -- The associator and whiskerings of `ModuleCat` act on pure tensors as expected, and the
-  -- sections functor applies `Hom.app`, so `h` is the claim with `tmulRight` unfolded.
-  exact h.symm
+  rw [app_tmulRight_eq_map_tensorMk, tmulRight_eq_tensorMk,
+    ← sectionsFunctor_comp_equivalenceSemimoduleCat_map_apply g e]
+  exact (Γₛ(U)).map_whiskerLeft_tensorMk g t e
 
 /-- A morphism `g : F ⟶ F'` acts on `t ⊗ e` through `t`: `(g ▷ L) (t ⊗ e) = g t ⊗ e`. -/
 theorem whiskerRight_app_tmulRight {F' : X.Modules} (g : F ⟶ F') {U : X.Opens} (e : Γ(L, U))
     (t : Γ(F, U)) : (g ▷ L).app U (tmulRight F e t) = tmulRight F' e (g.app U t) := by
-  have h := congrArg (fun φ ↦ φ.hom (t ⊗ₜ e))
-    (Functor.LaxMonoidal.μ_natural_left (sectionsFunctor U) g L)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h
-  -- As in `whiskerLeft_app_tmulRight`, `h` is the claim with `tmulRight` unfolded.
-  exact h.symm
+  rw [app_tmulRight_eq_map_tensorMk, tmulRight_eq_tensorMk,
+    ← sectionsFunctor_comp_equivalenceSemimoduleCat_map_apply g t]
+  exact (Γₛ(U)).map_whiskerRight_tensorMk g t e
 
 /-- The right unitor `F ⊗ 𝒪_X ≅ F` sends `t ⊗ r` to `r • t`. -/
 theorem rightUnitor_hom_app_tmulRight {U : X.Opens} (r : Γ(X, U)) (t : Γ(F, U)) :
     (ρ_ F).hom.app U (tmulRight F (L := 𝟙_ X.Modules) r t) = r • t := by
-  have h := congrArg (fun φ ↦ φ.hom (t ⊗ₜ r))
-    (Functor.LaxMonoidal.right_unitality (sectionsFunctor U) F)
-  simp only [sectionsFunctor_ε, ModuleCat.hom_comp, LinearMap.comp_apply] at h
-  -- The left unitor of `ModuleCat` is `TensorProduct.lid`, so `h` reads `r • e` on the right, and
-  -- the sections functor applies `Hom.app`.
-  exact h.symm
+  refine (app_tmulRight_eq_map_tensorMk F (ρ_ F).hom r t).trans ?_
+  have h := (Γₛ(U)).map_rightUnitor_hom_tensorMk t r
+  rwa [sectionsFunctor_comp_equivalenceSemimoduleCat_ε_apply r] at h
 
 /-- The inverse right unitor `F ≅ F ⊗ 𝒪_X` sends `t` to `t ⊗ 1`. -/
 theorem rightUnitor_inv_app_eq_tmulRight {U : X.Opens} (t : Γ(F, U)) :
     (ρ_ F).inv.app U t = tmulRight F (L := 𝟙_ X.Modules) (1 : Γ(X, U)) t := by
-  have h := rightUnitor_hom_app_tmulRight F (1 : Γ(X, U)) t
-  rw [one_smul] at h
-  conv_lhs => rw [← h]
-  rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, Iso.hom_inv_id, Hom.id_app]
-  -- The identity of `Γ(F, U)` in `AddCommGrpCat` acts as the identity function.
-  rfl
+  have h := (Γₛ(U)).map_rightUnitor_inv_apply t
+  rw [sectionsFunctor_comp_equivalenceSemimoduleCat_map_apply (ρ_ F).inv t,
+    sectionsFunctor_comp_equivalenceSemimoduleCat_ε_apply 1] at h
+  exact h.trans (tmulRight_eq_tensorMk F (L := 𝟙_ X.Modules) (1 : Γ(X, U)) t).symm
 
 /-- The left unitor `𝒪_X ⊗ L ≅ L` sends `r ⊗ e` to `r • e`. -/
 @[simp]
 theorem leftUnitor_hom_app_tmulRight {U : X.Opens} (r : Γ(X, U)) (e : Γ(L, U)) :
     (λ_ L).hom.app U (tmulRight (𝟙_ X.Modules) e r) = r • e := by
-  have h := congrArg (fun φ ↦ φ.hom (r ⊗ₜ e))
-    (Functor.LaxMonoidal.left_unitality (sectionsFunctor U) L)
-  simp only [sectionsFunctor_ε, ModuleCat.hom_comp, LinearMap.comp_apply] at h
-  -- The left unitor of `ModuleCat` is `TensorProduct.lid`, so `h` reads `r • e` on the right, and
-  -- the sections functor applies `Hom.app`.
-  exact h.symm
+  refine (app_tmulRight_eq_map_tensorMk (𝟙_ X.Modules) (λ_ L).hom e r).trans ?_
+  have h := (Γₛ(U)).map_leftUnitor_hom_tensorMk r e
+  rwa [sectionsFunctor_comp_equivalenceSemimoduleCat_ε_apply r] at h
 
 /-- The associator `(F ⊗ L) ⊗ G ≅ F ⊗ (L ⊗ G)` sends `(t ⊗ e) ⊗ e'` to `t ⊗ (e ⊗ e')`. -/
 @[simp]
@@ -237,12 +276,16 @@ theorem associator_hom_app_tmulRight {G : X.Modules} {U : X.Opens} (e' : Γ(G, U
     (e : Γ(L, U)) (t : Γ(F, U)) :
     (α_ F L G).hom.app U (tmulRight (F ⊗ L) e' (tmulRight F e t)) =
       tmulRight F (tmulRight L e' e) t := by
-  have h := congrArg (fun φ ↦ φ.hom ((t ⊗ₜ e) ⊗ₜ e'))
-    (Functor.LaxMonoidal.associativity (sectionsFunctor U) F L G)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h
-  -- The associator and whiskerings of `ModuleCat` act on pure tensors as expected, and the
-  -- sections functor applies `Hom.app`, so `h` is the claim with `tmulRight` unfolded.
-  exact h
+  rw [app_tmulRight_eq_map_tensorMk, tmulRight_eq_tensorMk, tmulRight_eq_tensorMk,
+    tmulRight_eq_tensorMk]
+  exact (Γₛ(U)).map_associator_hom_tensorMk t e e'
+
+/-- The braiding `F ⊗ L ≅ L ⊗ F` sends `t ⊗ e` to `e ⊗ t`. -/
+@[simp]
+theorem braiding_hom_app_tmulRight {U : X.Opens} (e : Γ(L, U)) (t : Γ(F, U)) :
+    (β_ F L).hom.app U (tmulRight F e t) = tmulRight L t e := by
+  rw [app_tmulRight_eq_map_tensorMk, tmulRight_eq_tensorMk]
+  exact (Γₛ(U)).map_braiding_hom_tensorMk t e
 
 /-- Restriction to an open subscheme commutes with tensoring sections: the tensor map
 `F|_Y ⊗ L|_Y ⟶ (F ⊗ L)|_Y` of the restriction along an open immersion `j : Y ⟶ X` sends `t ⊗ e`
@@ -250,8 +293,10 @@ to `t ⊗ e`. -/
 theorem restrictFunctor_μ_app_tmulRight {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j]
     {W : Y.Opens} (e : Γ(L.restrict j, W)) (t : Γ(F.restrict j, W)) :
     (Functor.LaxMonoidal.μ (restrictFunctor j) F L).app W (tmulRight (F.restrict j) e t) =
-      tmulRight F (L := L) (U := j ''ᵁ W) e t :=
-  SheafOfModules.pushforward_μ_app_tmul (restrictRingCatSheafHom j) F L (op W) t e
+      tmulRight F (L := L) (U := j ''ᵁ W) e t := by
+  rw [tmulRight_apply]
+  exact (SheafOfModules.pushforward_μ_app_tmul (restrictRingCatSheafHom j) F L (op W) t e).trans
+    (tmulRight_apply F (L := L) (U := j ''ᵁ W) e t).symm
 
 /-! ### Tensoring with a global section -/
 
@@ -400,39 +445,67 @@ theorem bijective_tmulRight {U : X.Opens} (e : Γ(L, U))
 /-! ### Tensor powers of a section -/
 
 /-- The tensor powers `eⁿ ∈ Γ(Lⁿ, U)` of a section `e` of `L` over `U`, for the tensor powers
-`Lⁿ = TauCeti.tensorPow L n` nested to the right: `e⁰ = 1` and `eⁿ⁺¹ = e ⊗ eⁿ`. -/
-def tensorPowSection {U : X.Opens} (e : Γ(L, U)) : (n : ℕ) → Γ(tensorPow L n, U)
-  | 0 => (1 : Γ(X, U))
-  | n + 1 => tmulRight L (tensorPowSection e n) e
+`Lⁿ = TauCeti.tensorPow L n` nested to the right: `e⁰ = 1` and `eⁿ⁺¹ = e ⊗ eⁿ`. It is the pure
+tensor `CategoryTheory.Functor.mapTensorPowMk` of the constant family `e`. -/
+def tensorPowSection {U : X.Opens} (e : Γ(L, U)) (n : ℕ) : Γ(tensorPow L n, U) :=
+  (Γₛ(U)).mapTensorPowMk L n fun _ ↦ e
+
+/-- `tensorPowSection e n` is the pure tensor `e ⊗ ⋯ ⊗ e` for the functor of sections over
+`U`, read as a functor to semimodules. -/
+theorem tensorPowSection_eq_mapTensorPowMk {U : X.Opens} (e : Γ(L, U)) (n : ℕ) :
+    tensorPowSection e n = (Γₛ(U)).mapTensorPowMk L n fun _ ↦ e :=
+  (rfl)
 
 /-- The zeroth tensor power of a section is the unit section `1` of `𝒪_X`. -/
 @[simp]
 theorem tensorPowSection_zero {U : X.Opens} (e : Γ(L, U)) :
-    tensorPowSection e 0 = (1 : Γ(X, U)) :=
-  (rfl)
+    tensorPowSection e 0 = (1 : Γ(X, U)) := by
+  rw [tensorPowSection_eq_mapTensorPowMk]
+  exact ((Γₛ(U)).mapTensorPowMk_zero_apply L fun _ ↦ e).trans
+    (sectionsFunctor_comp_equivalenceSemimoduleCat_ε_apply 1)
 
 /-- The tensor power `eⁿ⁺¹` is `e ⊗ eⁿ`. -/
 theorem tensorPowSection_succ {U : X.Opens} (e : Γ(L, U)) (n : ℕ) :
-    tensorPowSection e (n + 1) = tmulRight L (tensorPowSection e n) e :=
-  (rfl)
+    tensorPowSection e (n + 1) = tmulRight L (tensorPowSection e n) e := by
+  rw [tmulRight_eq_tensorMk, tensorPowSection_eq_mapTensorPowMk,
+    tensorPowSection_eq_mapTensorPowMk]
+  -- The tail of a constant family is constant, by definition of `Fin.tail`.
+  exact (Γₛ(U)).mapTensorPowMk_succ_apply L n fun _ ↦ e
 
 /-- The tensor powers of `r • e` are `(r • e)ⁿ = rⁿ • eⁿ`. -/
 theorem tensorPowSection_smul {U : X.Opens} (r : Γ(X, U)) (e : Γ(L, U)) (n : ℕ) :
     tensorPowSection (r • e) n = r ^ n • tensorPowSection e n := by
+  rw [tensorPowSection_eq_mapTensorPowMk, tensorPowSection_eq_mapTensorPowMk, ← Fin.prod_const]
+  exact ((Γₛ(U)).mapTensorPowMk L n).map_smul_univ (fun _ ↦ r) fun _ ↦ e
+
+/-- Restriction to a smaller open sends `x₁ ⊗ ⋯ ⊗ xₙ` to the tensor of the restrictions. -/
+theorem map_mapTensorPowMk {U W : X.Opens} (i : W ⟶ U) (n : ℕ) (x : Fin n → Γ(L, U)) :
+    (tensorPow L n).presheaf.map i.op ((Γₛ(U)).mapTensorPowMk L n x) =
+      (Γₛ(W)).mapTensorPowMk L n fun j ↦ L.presheaf.map i.op (x j) := by
   induction n with
-  | zero => rw [pow_zero, one_smul, tensorPowSection_zero, tensorPowSection_zero]
+  | zero =>
+    have h (V : X.Opens) (y : Fin 0 → Γ(L, V)) :
+        (Γₛ(V)).mapTensorPowMk L 0 y = (1 : Γ(X, V)) :=
+      ((Γₛ(V)).mapTensorPowMk_zero_apply L y).trans
+        (sectionsFunctor_comp_equivalenceSemimoduleCat_ε_apply 1)
+    rw [h U x, h W]
+    -- The restriction maps of the unit `𝒪_X` are those of the structure sheaf, which preserve `1`.
+    exact map_one (X.presheaf.map i.op).hom
   | succ n ih =>
-    rw [tensorPowSection_succ, tensorPowSection_succ, ih, tmulRight_smul, LinearMap.map_smul,
-      smul_smul, pow_succ]
+    have h (V : X.Opens) (y : Fin (n + 1) → Γ(L, V)) : (Γₛ(V)).mapTensorPowMk L (n + 1) y =
+        tmulRight L ((Γₛ(V)).mapTensorPowMk L n (Fin.tail y)) (y 0) :=
+      ((Γₛ(V)).mapTensorPowMk_succ_apply L n y).trans (tmulRight_eq_tensorMk L _ (y 0)).symm
+    rw [h U x, h W]
+    refine (map_tmulRight L i _ (x 0)).trans ?_
+    -- Restriction of a family commutes with `Fin.tail`, by definition.
+    exact congrArg (fun z ↦ tmulRight L z (L.presheaf.map i.op (x 0))) (ih (Fin.tail x))
 
 /-- Tensor powers of sections commute with restriction. -/
 theorem map_tensorPowSection {U W : X.Opens} (i : W ⟶ U) (e : Γ(L, U)) (n : ℕ) :
     (tensorPow L n).presheaf.map i.op (tensorPowSection e n) =
       tensorPowSection (L.presheaf.map i.op e) n := by
-  induction n with
-  -- The restriction maps of the unit `𝒪_X` are those of the structure sheaf, which preserve `1`.
-  | zero => exact map_one (X.presheaf.map i.op).hom
-  | succ n ih => rw [tensorPowSection_succ, map_tmulRight, ih, tensorPowSection_succ]
+  rw [tensorPowSection_eq_mapTensorPowMk, tensorPowSection_eq_mapTensorPowMk]
+  exact map_mapTensorPowMk i n fun _ ↦ e
 
 /-- Tensoring with `eⁿ` commutes with restriction. -/
 theorem map_tmulRight_tensorPowSection {U W : X.Opens} (i : W ⟶ U) (e : Γ(L, U)) (n : ℕ)
@@ -455,16 +528,13 @@ theorem tensorPowAddIso_hom_app_tmulRight_tensorPowSection {U : X.Opens} (e : Γ
     (tensorPowAddIso L m n).hom.app U
         (tmulRight (tensorPow L m) (tensorPowSection e n) (tensorPowSection e m)) =
       tensorPowSection e (n + m) := by
-  induction m with
-  | zero =>
-    rw [tensorPowAddIso_zero]
-    exact (leftUnitor_hom_app_tmulRight (1 : Γ(X, U)) (tensorPowSection e n)).trans
-      (one_smul _ _)
-  | succ m ih =>
-    rw [tensorPowAddIso_succ_hom, Hom.comp_app, ConcreteCategory.comp_apply,
-      tensorPowSection_succ, associator_hom_app_tmulRight, whiskerLeft_app_tmulRight, ih]
-    -- `n + (m + 1)` is definitionally `n + m + 1`, the index of the recursive step.
-    rfl
+  -- Joining two constant families gives a constant family.
+  have h : Fin.append (fun _ : Fin m ↦ e) (fun _ : Fin n ↦ e) = fun _ ↦ e :=
+    Fin.append_castAdd_natAdd (f := fun _ ↦ e)
+  rw [app_tmulRight_eq_map_tensorMk, tensorPowSection_eq_mapTensorPowMk,
+    tensorPowSection_eq_mapTensorPowMk, tensorPowSection_eq_mapTensorPowMk]
+  refine ((Γₛ(U)).map_tensorPowAddIso_hom_tensorMk m n (fun _ ↦ e) fun _ ↦ e).trans ?_
+  exact congrArg (fun x ↦ (Γₛ(U)).mapTensorPowMk L (n + m) (x ∘ Fin.cast (Nat.add_comm n m))) h
 
 /-- **Tensoring with powers of a section is multiplicative.** Tensoring `t ⊗ eᵐ` further with
 `eⁿ` gives `t ⊗ eⁿ⁺ᵐ`, after the identification `(F ⊗ Lᵐ) ⊗ Lⁿ ≅ F ⊗ Lⁿ⁺ᵐ` given by the
@@ -489,6 +559,7 @@ theorem bijective_smul_tensorPowSection {U : X.Opens} (e : Γ(L, U))
     have hfun : (fun r : Γ(X, W) ↦ r • (tensorPow L 0).presheaf.map i.op
         (tensorPowSection e 0)) = id := by
       funext r
+      rw [tensorPowSection_zero]
       -- On sections of the unit `𝒪_X`, the scalar action is multiplication of functions.
       exact (congrArg (r • ·) (map_one (X.presheaf.map i.op).hom)).trans (mul_one r)
     rw [hfun]
