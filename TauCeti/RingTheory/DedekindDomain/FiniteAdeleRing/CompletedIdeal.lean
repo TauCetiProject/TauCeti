@@ -45,6 +45,8 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
 * `IsDedekindDomain.FiniteAdeleRing.integralAdelesToQuotient`: the reduction `Ô → R ⧸ N`
   extending `R → R ⧸ N`, with kernel `NÔ`, for `N ≠ ⊥`.
 * `IsDedekindDomain.FiniteAdeleRing.cardQuot_completedIdeal`: `[Ô : NÔ] = [R : N]` for `N ≠ ⊥`.
+* `IsDedekindDomain.FiniteAdeleRing.natCard_quotient_completedIdeal`: `#(Ô ⧸ NÔ) = N(N)` for
+  `N ≠ ⊥`.
 * `IsDedekindDomain.FiniteAdeleRing.valued_le_of_mem_completedIdeal`: if `N ⊆ vᵏ`, every element
   of `NÔ` has `v`-adic valuation at most `exp (-k)`.
 * `IsDedekindDomain.FiniteAdeleRing.mem_completedIdeal_iff_forall_valued_le`: these local
@@ -329,6 +331,12 @@ theorem cardQuot_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) :
     (completedIdeal K N).cardQuot = N.cardQuot := by
   rw [Submodule.cardQuot_apply, Submodule.cardQuot_apply,
     Nat.card_congr (quotientEquivQuotientCompletedIdeal K hN).toEquiv]
+
+variable (K) in
+/-- For `N ≠ ⊥`, the quotient `Ô ⧸ NÔ` has `Ideal.absNorm N` elements. -/
+theorem natCard_quotient_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) :
+    Nat.card (integralAdeles R K ⧸ completedIdeal K N) = Ideal.absNorm N := by
+  rw [← Submodule.cardQuot_apply, cardQuot_completedIdeal K hN, Ideal.absNorm_of_ne_bot hN]
 
 variable (K) in
 /-- For `N ≠ ⊥` with `R ⧸ N` finite, for instance over the ring of integers of a number field,

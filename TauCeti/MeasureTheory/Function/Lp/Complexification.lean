@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.MeasureTheory.Function.Lp.RCLike
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Complex Lebesgue spaces as complexifications of real ones
@@ -29,7 +30,9 @@ with its inclusion into `Lᵖ(μ; ℝ)`, becomes a complex space of complex func
 The equivalence is not isometric for `p ≠ 2`: the `L²` complexification carries the norm
 `√(‖f‖ₚ² + ‖g‖ₚ²)`, which is within a factor `√2` of `‖f + i g‖ₚ`
 (`MeasureTheory.Lp.norm_complexificationEquiv_le`,
-`MeasureTheory.Lp.norm_complexificationEquiv_symm_le`).
+`MeasureTheory.Lp.norm_complexificationEquiv_symm_le`). For `p = 2`, it is isometric
+(`MeasureTheory.Lp.norm_complexificationEquiv_two`,
+`MeasureTheory.Lp.norm_complexificationEquiv_symm_two`).
 
 ## Main declarations
 
@@ -195,5 +198,30 @@ theorem norm_complexificationEquiv_le (z : WithLp 2 (Complexification (Lp ℝ p 
 theorem norm_complexificationEquiv_symm_le (F : Lp ℂ p μ) :
     ‖(complexificationEquiv p μ).symm F‖ ≤ √2 * ‖F‖ :=
   norm_toComplexificationₗ_le F
+
+omit [Fact (1 ≤ p)] in
+/-- For `p = 2`, `MeasureTheory.Lp.complexificationEquiv` is isometric:
+`‖complexificationEquiv 2 μ z‖ = ‖z‖`. -/
+@[simp]
+theorem norm_complexificationEquiv_two (z : WithLp 2 (Complexification (Lp ℝ 2 μ))) :
+    ‖complexificationEquiv 2 μ z‖ = ‖z‖ := by
+  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  rw [← Lp.integral_norm_sq_eq_norm_sq (complexificationEquiv 2 μ z),
+    WithLp.complexification_norm_sq_eq,
+    ← Lp.integral_norm_sq_eq_norm_sq z.ofLp.re,
+    ← Lp.integral_norm_sq_eq_norm_sq z.ofLp.im,
+    ← integral_add (Lp.memLp z.ofLp.re).norm.integrable_sq
+      (Lp.memLp z.ofLp.im).norm.integrable_sq]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_complexificationEquiv z] with x hx
+  rw [hx, ← Complex.normSq_eq_norm_sq, mul_comm Complex.I, Complex.normSq_add_mul_I,
+    Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
+
+omit [Fact (1 ≤ p)] in
+/-- For `p = 2`, the inverse of `MeasureTheory.Lp.complexificationEquiv` is isometric:
+`‖(complexificationEquiv 2 μ).symm F‖ = ‖F‖`. -/
+theorem norm_complexificationEquiv_symm_two (F : Lp ℂ 2 μ) :
+    ‖(complexificationEquiv 2 μ).symm F‖ = ‖F‖ := by
+  rw [← norm_complexificationEquiv_two, ContinuousLinearEquiv.apply_symm_apply]
 
 end MeasureTheory.Lp

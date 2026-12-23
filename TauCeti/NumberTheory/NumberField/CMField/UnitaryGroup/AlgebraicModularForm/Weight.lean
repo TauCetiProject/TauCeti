@@ -12,6 +12,10 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Produc
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurOrthogonality
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
+import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # Weight representations of the infinite unitary group
@@ -42,6 +46,11 @@ with a rational Gram matrix and integral structure.
   conjugates of its components on the Weyl modules.
 * `TauCeti.CMType.coords_schurWeightRep_apply`: `z` acts on coordinates by the matrix of
   `TauCeti.DualWeylModule.prodSchurRep` at the entrywise conjugates of its components.
+* `TauCeti.CMType.isIrreducible_schurWeightRep` and
+  `TauCeti.CMType.continuous_schurWeightRep_apply`: `schurWeightRep` is irreducible if the diagrams
+  have at most `n` rows, and it is strongly continuous.
+* `TauCeti.CMType.span_range_prodSchurRep_unitaryAt_mulVec_eq_top`: the translates of a nonzero
+  coordinate vector under `z ↦ ρ_{μ,e}(z)` span.
 
 ## Provenance
 
@@ -52,6 +61,12 @@ definite space, whose infinite unitary group is `U(n)^Φ`, and through the coeff
 representation of an embedding weight. `TauCeti.CMType.schurWeightRep` follows the same
 `New.Space.weightRep`, read in the tableau coordinates of `New.weylRep` of
 `grh/src/Lib/GLn/SchurModule/SchurMatrix.lean` at the same revision.
+`TauCeti.CMType.span_range_prodSchurRep_unitaryAt_mulVec_eq_top` is adapted from
+`New.span_translate_highestVector_eq_top` in
+`src/Lib/Adelic/AutomorphicForms/SmoothAlgebraicForms.lean` of the community Riemann Hypothesis
+repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`,
+Apache 2.0; it descends from lsernau/grh-lean). There the vector is the highest vector and the
+action is the conjugate one; here the vector is any nonzero vector.
 -/
 
 public noncomputable section
@@ -132,6 +147,84 @@ theorem coords_schurWeightRep_apply (Φ : CMType E) (n : ℕ) (μ : InfinitePlac
         GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ)).val *ᵥ
           ξ.coords := by
   simp [schurWeightRep, Representation.transport_apply, smul_mulVec]
+
+/-- The representation `TauCeti.CMType.schurWeightRep` of weight `(μ, e)` is irreducible if every
+diagram `μ τ` has at most `n` rows. -/
+theorem isIrreducible_schurWeightRep (Φ : CMType E) {n : ℕ} {μ : InfinitePlace E → YoungDiagram}
+    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] (hμ : ∀ τ, (μ τ).colLen 0 ≤ n)
+    (e : InfinitePlace E → ℤ) : (Φ.schurWeightRep n μ e).IsIrreducible := by
+  -- A family of unitary matrices is the family of components of a point of `U(n)^Φ`.
+  have hu (u : unitaryGroup (Fin n) ℂ) : Unitary.toUnits u ∈
+      unitaryGroupOf (diagonal fun i ↦ (((1 : Fin n → ℤˣ) i : ℤ) : ℂ)) := by
+    simp [unitaryGroupOf_one]
+  let f : (∀ _ : InfinitePlace E, unitaryGroup (Fin n) ℂ) →*
+      infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ) :=
+    (Φ.placeEquiv 1).symm.toMulEquiv.toMonoidHom.comp
+      (MonoidHom.piMap fun _ ↦ Unitary.toUnits.codRestrict _ hu)
+  have hf (u : ∀ _ : InfinitePlace E, unitaryGroup (Fin n) ℂ) (τ : InfinitePlace E) :
+      (Φ.unitaryAt τ 1 (f u) : GL (Fin n) ℂ) = Unitary.toUnits (u τ) := by
+    simp [f]
+  -- Along this map the representation is `kroneckerPiConjSchurRep`, in coordinates.
+  have : Representation.IsIrreducible ((Φ.schurWeightRep n μ e).comp f) :=
+    Representation.isIrreducible_of_linearEquiv (DualWeylModule.WeylCoord.toCoords _ μ).symm
+      (fun u v ↦ DualWeylModule.WeylCoord.ext <| by
+        rw [MonoidHom.comp_apply, coords_schurWeightRep_apply,
+          DualWeylModule.coe_prodSchurRep_eq_kroneckerPi]
+        simp only [hf, DualWeylModule.kroneckerPiConjSchurRep_apply,
+          DualWeylModule.WeylCoord.toCoords_symm_apply])
+      (DualWeylModule.isIrreducible_kroneckerPiConjSchurRep (N := fun _ ↦ n) hμ e)
+  exact Representation.IsIrreducible.of_comp f
+
+/-- The representation `ρ = TauCeti.CMType.schurWeightRep` of weight `(μ, e)` is strongly
+continuous: for every vector `v`, the orbit map `z ↦ ρ(z) v` is continuous on `U(n)^Φ`. -/
+theorem continuous_schurWeightRep_apply (Φ : CMType E) (n : ℕ) (μ : InfinitePlace E → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] (e : InfinitePlace E → ℤ)
+    (v : DualWeylModule.WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :
+    Continuous fun z ↦ Φ.schurWeightRep n μ e z v := by
+  have hU : unitaryGroupOf (diagonal fun i ↦ (((1 : Fin n → ℤˣ) i : ℤ) : ℂ)) =
+      unitarySubgroup (GL (Fin n) ℂ) := by
+    simpa using unitaryGroupOf_one (n := Fin n) (R := ℂ)
+  -- The components of `z`, as unitary matrices.
+  let u (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) (τ : InfinitePlace E) :
+      unitaryGroup (Fin n) ℂ :=
+    unitaryEquivOfEq hU (Φ.unitaryAt τ 1 z)
+  have hu (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) (τ : InfinitePlace E) :
+      Unitary.toUnits (u z τ) = (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ) :=
+    Units.ext (by simp [u])
+  -- Through them the representation is `kroneckerPiConjSchurRep`, in coordinates; that one is
+  -- strongly continuous by `DualWeylModule.continuous_kroneckerPiConjSchurRep`.
+  have h (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) : Φ.schurWeightRep n μ e z v =
+      (DualWeylModule.WeylCoord.toCoords _ μ).symm.toLinearMap
+        (DualWeylModule.kroneckerPiConjSchurRep (fun _ ↦ n) μ e (u z) v.coords) :=
+    DualWeylModule.WeylCoord.ext <| by
+      rw [coords_schurWeightRep_apply, DualWeylModule.coe_prodSchurRep_eq_kroneckerPi]
+      simp only [hu, DualWeylModule.kroneckerPiConjSchurRep_apply, LinearEquiv.coe_toLinearMap,
+        DualWeylModule.WeylCoord.toCoords_symm_apply]
+  simp only [h]
+  exact (LinearMap.continuous_of_finiteDimensional _).comp
+    ((DualWeylModule.continuous_kroneckerPiConjSchurRep _ μ e v.coords).comp
+      (continuous_pi fun τ ↦ (continuous_unitaryEquivOfEq hU).comp (Φ.continuous_unitaryAt τ 1)))
+
+/-- **Spanning translates of a nonzero vector.** Let `z ∈ U(n)^Φ` act on coordinate vectors by
+`ρ_{μ,e}(z)`, its components being read through the embeddings of the CM type and not conjugated.
+This is the action dual to `TauCeti.CMType.schurWeightRep`. The translates of any nonzero vector
+span the whole space. -/
+theorem span_range_prodSchurRep_unitaryAt_mulVec_eq_top (Φ : CMType E) {n : ℕ}
+    {μ : InfinitePlace E → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
+    (e : InfinitePlace E → ℤ) {v : (∀ τ, BoundedSSYT n (μ τ)) → ℂ} (hv : v ≠ 0) :
+    Submodule.span ℂ (Set.range fun z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ) ↦
+      (DualWeylModule.prodSchurRep (N := fun _ ↦ n) μ e fun τ ↦
+        (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ)).val *ᵥ v) = ⊤ := by
+  rw [eq_top_iff,
+    ← DualWeylModule.span_range_kroneckerPi_schurRep_mulVec_eq_top (N := fun _ ↦ n) e hv]
+  refine Submodule.span_mono ?_
+  rintro _ ⟨u, rfl⟩
+  -- A family of unitary matrices is the family of components of a point of `U(n)^Φ`.
+  have hu (τ : InfinitePlace E) : Unitary.toUnits (u τ) ∈
+      unitaryGroupOf (diagonal fun i ↦ (((1 : Fin n → ℤˣ) i : ℤ) : ℂ)) := by
+    simp [unitaryGroupOf_one]
+  refine ⟨Φ.ofPlaces 1 fun τ ↦ ⟨Unitary.toUnits (u τ), hu τ⟩, ?_⟩
+  simp only [unitaryAt_ofPlaces, DualWeylModule.coe_prodSchurRep_eq_kroneckerPi]
 
 end CMType
 

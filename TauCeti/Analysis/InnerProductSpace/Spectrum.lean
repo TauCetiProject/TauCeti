@@ -96,6 +96,8 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
 * `LinearMap.IsPositive.abs_det_neg`: on a real space, `|det (-S)| = det S` for positive `S`.
 * `LinearMap.IsPositive.det_pos`: an injective positive operator on a finite-dimensional space has
   positive determinant.
+* `LinearMap.IsPositive.eigenvalues_pos`: an invertible positive operator on a finite-dimensional
+  space has positive eigenvalues.
 * `IsStrictlyPositive.det_pos`: a strictly positive continuous linear operator on a
   finite-dimensional inner product space has positive determinant.
 * `LinearMap.IsPositive.exists_pos_mul_norm_sq_le_re_inner`: an injective positive operator on a
@@ -659,6 +661,12 @@ theorem det_nonneg (hT : T.IsPositive) : 0 ≤ T.det := by
 determinant. -/
 theorem det_pos (hT : T.IsPositive) (hker : LinearMap.ker T = ⊥) : 0 < T.det :=
   lt_of_le_of_ne hT.det_nonneg fun h => LinearMap.det_eq_zero_iff_ker_ne_bot.1 h.symm hker
+
+/-- The eigenvalues of an invertible positive operator are positive. -/
+theorem eigenvalues_pos (hT : T.IsPositive) (hTu : IsUnit T) {n : ℕ} (hn : Module.finrank 𝕜 E = n)
+    (i : Fin n) : 0 < hT.isSymmetric.eigenvalues hn i :=
+  (hT.nonneg_eigenvalues hn i).lt_of_ne'
+    (hT.isSymmetric.eigenvalues_ne_zero_of_ker_eq_bot hn ((isUnit_iff_ker_eq_bot T).1 hTu) i)
 
 /-- An injective positive operator on a finite-dimensional inner product space is coercive:
 `c ‖v‖ ^ 2 ≤ re ⟪T v, v⟫` for some `c > 0`, namely its smallest eigenvalue. -/

@@ -11,7 +11,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.Matrix.FormAdjoint
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermitianSpace
+import TauCeti.NumberTheory.NumberField.Global.Adeles.FrameLatticeIndex
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -37,8 +38,8 @@ descends to `V.lattice` (`gramDual_lattice`).
 Every linear map between finite adelic realizations has an adjoint for the finite forms
 (`exists_isAdjointPair_finiteForm`); the proof uses the form adjoint of its matrix.
 
-For every choice of signs, `V.lattice` lies between `m 𝓞_Eⁿ` and `m⁻¹ 𝓞_Eⁿ` for some positive
-integer `m`, so it is a full `ℤ`-lattice in `E^n` (`instIsFullLatticeLattice`).
+For every choice of signs, `V.lattice` is the frame lattice `Eⁿ ∩ x_f Ôⁿ`, so it is a full
+`ℤ`-lattice in `E^n` (`instIsFullLatticeLattice`).
 
 ## References
 
@@ -414,61 +415,24 @@ theorem mulVec_mem_finiteLattice_rationalEmbedding_mul_iff (γ : unitaryGroupOf 
 
 /-! ### The lattice is a full lattice -/
 
-/-- **The lattice of a space lies between `m 𝓞_Eⁿ` and `m⁻¹ 𝓞_Eⁿ`** for some positive integer
-`m`: multiplication by `m` carries the vectors with coordinates in `𝓞_E` into `Λ_V`, and `Λ_V`
-into the vectors with coordinates in `𝓞_E`. -/
-theorem exists_nsmul_mem_lattice_and_nsmul_mem_range :
-    ∃ m : ℕ, m ≠ 0 ∧
-      (∀ y : ι → E, (∀ i, y i ∈ (algebraMap (𝓞 E) E).range) → m • y ∈ V.lattice) ∧
-      ∀ y ∈ V.lattice, ∀ i, (m • y) i ∈ (algebraMap (𝓞 E) E).range := by
-  let O := FiniteAdeleRing.integralAdeles (𝓞 E) E
-  obtain ⟨m, hm, hma⟩ := NumberField.FiniteAdeleRing.exists_natCast_mul_forall_mem_integralAdeles
-    (Sum.elim (fun p : ι × ι ↦ (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) p.1 p.2)
-      fun p : ι × ι ↦ (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) p.1 p.2)
-  have hcomp (y : ι → E) :
-      algebraMap E 𝔸ᶠ[E] ∘ (m • y) = (m : 𝔸ᶠ[E]) • (algebraMap E 𝔸ᶠ[E] ∘ y) := by
-    ext i
-    simp [nsmul_eq_mul]
-  -- If `m A` and `z` are integral, so is `A (m z)`.
-  have hmul (A : Matrix ι ι 𝔸ᶠ[E]) (hA : ∀ i j, (m : 𝔸ᶠ[E]) * A i j ∈ O) (z : ι → 𝔸ᶠ[E])
-      (hz : ∀ j, z j ∈ O) (i : ι) : (A *ᵥ ((m : 𝔸ᶠ[E]) • z)) i ∈ O := by
-    rw [mulVec_smul, Pi.smul_apply, smul_eq_mul, mulVec, dotProduct, Finset.mul_sum]
-    refine sum_mem fun j _ ↦ ?_
-    rw [← mul_assoc]
-    exact mul_mem (hA i j) (hz j)
-  refine ⟨m, hm, fun y hy ↦ ?_, fun y hy i ↦ ?_⟩
-  · rw [mem_lattice_iff]
-    intro i
-    rw [hcomp]
-    refine hmul _ (fun i j ↦ hma (Sum.inr (i, j))) _ (fun j ↦ ?_) i
-    obtain ⟨a, ha⟩ := hy j
-    rw [Function.comp_apply, ← ha, ← IsScalarTower.algebraMap_apply]
-    exact Subalgebra.algebraMap_mem _ a
-  · -- `m y = x_f (m (x_f⁻¹ y))`
-    have hy' : (m : 𝔸ᶠ[E]) • (algebraMap E 𝔸ᶠ[E] ∘ y) = (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ
-        ((m : 𝔸ᶠ[E]) • ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y))) := by
-      rw [mulVec_smul, mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
-    rw [← FiniteAdeleRing.algebraMap_mem_integralAdeles_iff,
-      show algebraMap E 𝔸ᶠ[E] ((m • y) i) = _ from congrFun (hcomp y) i, hy']
-    exact hmul _ (fun i j ↦ hma (Sum.inl (i, j))) _ (V.mem_lattice_iff.1 hy) i
-
-open scoped Pointwise in
 /-- **The lattice of a space is a full lattice**: `Λ_V` is a finitely generated `ℤ`-submodule of
 `E^n` spanning it over `ℚ`. -/
 instance instIsFullLatticeLattice : (V.lattice.restrictScalars ℤ).IsFullLattice ℚ := by
-  -- `𝓞_Eⁿ`, a full lattice as the coordinatewise span of an integral basis
-  let Λ₀ : Submodule ℤ (ι → E) :=
-    Submodule.pi Set.univ fun _ ↦ Submodule.span ℤ (Set.range (integralBasis E))
-  have hΛ₀ (y : ι → E) : y ∈ Λ₀ ↔ ∀ i, y i ∈ (algebraMap (𝓞 E) E).range := by
-    simp [Λ₀, Submodule.mem_pi, mem_span_integralBasis]
-  obtain ⟨m, hm, hin, hout⟩ := V.exists_nsmul_mem_lattice_and_nsmul_mem_range
-  let u : ℚˣ := Units.mk0 (m : ℚ) (Nat.cast_ne_zero.2 hm)
-  have hle₁ : u • Λ₀ ≤ V.lattice.restrictScalars ℤ := by
-    rintro _ ⟨y, hy, rfl⟩
-    simpa [u, Nat.cast_smul_eq_nsmul] using hin y ((hΛ₀ y).1 hy)
-  have hle₂ : V.lattice.restrictScalars ℤ ≤ u⁻¹ • Λ₀ := fun y hy ↦
-    ⟨m • y, (hΛ₀ _).2 (hout y hy), by simp [u, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, hm]⟩
-  have : (V.lattice.restrictScalars ℤ).IsLattice ℚ := Submodule.IsLattice.mono ℚ hle₂
-  exact Submodule.IsFullLattice.of_le ℚ hle₁
+  rw [V.lattice_eq_frameLattice]
+  infer_instance
+
+/-- Finitely many vectors of `E^n` have a common nonzero integer multiple in the lattice `Λ_V`. -/
+theorem exists_forall_nsmul_mem_lattice {κ : Type*} [Finite κ] (v : κ → ι → E) :
+    ∃ m : ℕ, m ≠ 0 ∧ ∀ j, m • v j ∈ V.lattice := by
+  obtain ⟨r, hr, h⟩ := Submodule.IsLattice.exists_ne_zero_forall_smul_mem ℚ
+    (V.lattice.restrictScalars ℤ) Submodule.IsFullLattice.span_eq_top
+    (Submodule.fg_span (Set.finite_range v))
+  have hmem (j : κ) : r • v j ∈ V.lattice := h _ (Submodule.subset_span (Set.mem_range_self j))
+  refine ⟨r.natAbs, Int.natAbs_ne_zero.2 hr, fun j ↦ ?_⟩
+  -- `|r|` is `r` or `-r`.
+  rw [← natCast_zsmul, Int.natCast_natAbs]
+  obtain h_abs | h_abs := abs_choice r
+  · simpa only [h_abs] using hmem j
+  · simpa only [h_abs, neg_smul, neg_mem_iff] using hmem j
 
 end TauCeti.FramedHermitianSpace

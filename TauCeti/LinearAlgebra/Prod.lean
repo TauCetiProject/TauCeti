@@ -104,6 +104,8 @@ quadratic forms with the subgroup preserving both summands.
   (`LinearMap.notMem_range_inclusion_ker_id_prodMap_comp`).
 * `LinearMap.snd_snd_apply_eq_mul`: a linear map `E × F × R → E' × F' × R` carrying the
   hyperplane `z = 0` into itself multiplies the `z` coordinate by that of the image of `(0, 0, 1)`.
+* `LinearMap.map_eq_fst_smul_add`: a linear map out of `R × V` splits along `(1, v)`, sending
+  `(a, x)` to `a • ζ (1, v) + ζ (0, x - a • v)`.
 * `LinearMap.apply_eq_smul_add_smul_add_smul`: a linear map out of `R × R × R` sends
   `(x, y, z)` to `x • L (1, 0, 0) + y • L (0, 1, 0) + z • L (0, 0, 1)`.
 * `LinearMap.axes_of_commute_neg_snd`: a linear endomorphism of `R × R × R` preserving the third
@@ -735,6 +737,15 @@ theorem map_prodAssoc_prod {R E F G : Type*} [Semiring R] [AddCommMonoid E] [Mod
 end Module.Basis
 
 namespace LinearMap
+
+/-- A linear map on `R × V` splits along the direction `(1, v)`:
+`ζ (a, x) = a • ζ (1, v) + ζ (0, x - a • v)`. -/
+theorem map_eq_fst_smul_add {R V M F : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    [AddCommMonoid M] [Module R M] [FunLike F (R × V) M] [LinearMapClass F R (R × V) M] (ζ : F)
+    (v : V) (p : R × V) : ζ p = p.1 • ζ (1, v) + ζ (0, p.2 - p.1 • v) := by
+  rw [← map_smul, ← map_add]
+  congr 1
+  ext <;> simp
 
 section TripleProduct
 

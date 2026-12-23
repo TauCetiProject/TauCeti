@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.AsymptoticSum
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 
 /-!
@@ -238,11 +239,6 @@ private theorem exists_norm_shiftIntegrand_le
   rw [shiftIntegrand, norm_smul, Circle.norm_coe, one_mul]
   exact hC s hs θ ξ
 
-/-- The frequency shifts `2πtθ` of the family with `|t| ≤ 2` are at most `4π ‖θ‖`. -/
-private theorem abs_mul_two_pi_le {t : ℝ} (ht : |t| ≤ 2) : |t * (2 * π)| ≤ 4 * π := by
-  rw [abs_mul, abs_of_pos two_pi_pos]
-  nlinarith [pi_pos]
-
 /-- **Differentiation in the parameter** of the integrand: since `2π θⱼ â = -i (∂_{xⱼ} a)^`,
 `d/dt` of the integrand of `A_t(a)` is `i ∑ⱼ` the integrand of `A_t(∂_{xⱼ} ∂_{ξⱼ} a)`, before the
 adjoint is taken. -/
@@ -293,7 +289,7 @@ private theorem exists_norm_scaledAdjoint_le (K : Compacts (CoordinateSpace n)) 
       (W := W) (m := m) K (4 * π)
   refine ⟨s, C, hC0, fun a haK t ht x ξ ↦ ?_⟩
   rw [scaledAdjoint, LinearIsometryEquiv.norm_map]
-  exact hC a haK _ (abs_mul_two_pi_le ht) x ξ
+  exact hC a haK _ (abs_mul_two_pi_le_mul_pi_iff.2 (by linarith)) x ξ
 
 /-- At `t = 1` the family is the adjoint symbol. -/
 private theorem scaledAdjoint_one (ha : a.HasCompactSpatialSupport)
@@ -330,7 +326,7 @@ private theorem hasDerivAt_scaledAdjoint
   have hball : ∀ t ∈ Metric.ball t₀ 1, |t * (2 * π)| ≤ 4 * π := fun t ht ↦ by
     rw [Metric.mem_ball, Real.dist_eq] at ht
     have := abs_sub_abs_le_abs_sub t t₀
-    exact abs_mul_two_pi_le (by linarith)
+    exact abs_mul_two_pi_le_mul_pi_iff.2 (by linarith)
   set F' : ℝ → CoordinateSpace n → V →L[ℂ] W := fun t θ ↦
     ∑ j, Complex.I • shiftIntegrand (spatialDeriv j (frequencyDeriv j a)) (t * (2 * π)) x ξ θ
   set bound : CoordinateSpace n → ℝ := fun θ ↦
