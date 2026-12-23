@@ -492,9 +492,10 @@ private theorem exists_smooth_isNondegenerateWindow_two_mul (hK : IsCompact K)
   let := frameTopology (I := I) (n := k) e U hU
   intro 𝒰 h𝒰
   obtain ⟨S, hS, hSv, hdeg⟩ := exists_isCompact_leastPeriod (hY.of_le (by simp)) hK hL hcov
-  obtain ⟨n, W, hW, -, U', hU', hdense⟩ :=
-    exists_dense_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact hY hS hSv
-      (N := univ) univ_mem
+  obtain ⟨n, W, hW, -, U', hU', -, hdense⟩ :=
+    exists_dense_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact
+      (hY.of_le (by simp)) hY.contMDiffOn hS
+      (fun z hz ↦ ⟨(hSv z hz).1, (hSv z hz).2.1, (hSv z hz).2.2.2⟩) univ_mem (N := univ) univ_mem
   rw [isCompact_singleton.nhdsSet_prod_eq hS, nhdsSet_singleton] at hU'
   obtain ⟨B, hB, V, hV, hBV⟩ := mem_prod_iff.1 hU'
   have hSV : S ⊆ interior V := subset_interior_iff_mem_nhdsSet.2 hV
@@ -530,9 +531,7 @@ private theorem exists_smooth_isNondegenerateWindow_two_mul (hK : IsCompact K)
   · -- Near the degenerate orbits of `Y`, the parameter `w` is generic.
     obtain ⟨g, hg, hgv⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I)
       (ne_zero_of_mem_of_subset_zeroSectionCompl hL0 hxL) 1
-    exact ⟨g, hg, hgv, hwD t x (hBV ⟨hwB, interior_subset htx⟩)
-      (mem_flowDomain_of_mapsTo (hfam1.apply_param (v := fun (w : Fin n → E) y ↦ Y y + W y w) w)
-        hK ht.1.le hmaps) hper g hg hgv⟩
+    exact ⟨g, hg, hgv, hwD t x (hBV ⟨hwB, interior_subset htx⟩) hper g hg hgv⟩
   · exact hwQ x t ht hper hmaps hxL htx
 
 /-- **Doubling the period bound.** A smooth vector field whose closed orbits of return time at most
