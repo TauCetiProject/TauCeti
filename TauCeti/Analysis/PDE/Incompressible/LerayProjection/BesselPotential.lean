@@ -308,6 +308,35 @@ private theorem ae_eq_of_lerayProjectionCLM {r : ℝ} (hr : (finrank ℝ E : ℝ
   rw [h₃, h₄, h₅] at h₂
   exact (complexificationOfRealₗᵢ E).injective h₂
 
+/-- **The Leray projection kills gradients.** If the continuous representative of an
+`Hˢ` field is the complexification of a gradient, its Leray projection vanishes.
+The potential itself need not be square integrable. -/
+theorem lerayProjectionCLM_eq_zero_of_toZeroAtInfty_eq_gradient
+    (hs : (finrank ℝ E : ℝ) < 2 * s) {w : H^{s}(E, E_ℂ)} {q : E → ℝ}
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ E (∇ q x))
+    (hq : Differentiable ℝ q) : lerayProjectionCLM s w = 0 := by
+  have hq₁ : ContDiff ℝ 1 q := by
+    refine contDiff_one_iff_fderiv.2 ⟨hq, ?_⟩
+    have hgrad : Continuous (∇ q) := by
+      rw [eq_complexificationReCLM_comp_toZeroAtInfty hs hw]
+      exact (complexificationReCLM E).continuous.comp (toZeroAtInfty hs w).continuous
+    simpa only [Function.comp_def, toDual_gradient] using
+      (InnerProductSpace.toDual ℝ E).continuous.comp hgrad
+  have hG := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs hw
+  have hP : lerayProjection volume (hG.toLp (∇ q)) = 0 :=
+    HasWeakFDerivOn.lerayProjection_eq_zero <|
+      (hasWeakFDerivOn_gradient_of_contDiffOn hq₁.contDiffOn).congr_ae_deriv <|
+        ae_restrict_of_ae (hG.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
+  apply inclusionLp_injective (nonneg_of_finrank_lt_two_mul hs)
+  have hw₂ : inclusionLp (nonneg_of_finrank_lt_two_mul hs) w =
+      (complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume (hG.toLp (∇ q)) := by
+    simpa only [← ContinuousLinearMap.compLpL_apply,
+      ← LinearIsometry.toContinuousLinearMap_compLpₗᵢ,
+      LinearIsometry.coe_toContinuousLinearMap] using
+      inclusionLp_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal hs hw
+  simp only [inclusionLp_lerayProjectionCLM, hw₂,
+    complexLerayProjection_compLpₗᵢ_complexificationOfRealₗᵢ, hP, map_zero]
+
 /-- **The pressure.** For `r > d / 2` and a field `y ∈ Hʳ` whose continuous representative is the
 complexification of a real field `G`, the continuous representative of the Leray projection `ℙy`
 is the complexification of `G + ∇p` for a differentiable `p : E → ℝ`. This is the Helmholtz–Weyl
