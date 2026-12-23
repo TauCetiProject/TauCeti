@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.DominantWeight
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Product
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
@@ -28,8 +29,9 @@ Let `Φ` be a finite type, `N : Φ → ℕ`, `μ : Φ → YoungDiagram` with at 
 `e : Φ → ℤ`. The product `∏ τ, U(N τ)` acts on the tensor product over `τ` of the Weyl modules of
 highest weights `μ τ`, twisted by the powers `det ^ e τ`. In the coordinates of
 `TauCeti.DualWeylModule.WeylCoord N μ` this action preserves the inner product `⟪x, y⟫ = xᴴ G y`
-given by the Gram matrix `G`, so it is a unitary representation. It is irreducible, and the
-coefficient of a unit vector of extreme weight is a product of principal minors.
+given by the Gram matrix `G`, so it is a unitary representation. It is irreducible, and its
+coefficient at the unit vector `extremeVector`, whose coordinates are the product evaluation vector
+at a family of permutation matrices, is a product of principal minors.
 
 ## Main definitions and results
 
@@ -39,8 +41,8 @@ coefficient of a unit vector of extreme weight is a product of principal minors.
   `TauCeti.DualWeylModule.WeylCoord.continuous_unitaryRep` and
   `TauCeti.DualWeylModule.WeylCoord.isIrreducible_unitaryRep`: it is unitary, strongly continuous
   and irreducible.
-* `TauCeti.DualWeylModule.WeylCoord.extremeVector`: a unit vector whose weight is a permutation of
-  the highest weight.
+* `TauCeti.DualWeylModule.WeylCoord.extremeVector`: the unit vector whose coordinates are the
+  product evaluation vector at a family of permutation matrices.
 * `TauCeti.DualWeylModule.WeylCoord.inner_extremeVector_unitaryRep`: its coefficient is a product of
   principal minors.
 * `TauCeti.DualWeylModule.WeylCoord.prodGramMatrix_mulVec_coords_unitaryRep`: the Gram matrix
@@ -104,9 +106,8 @@ theorem continuous_unitaryRep (e : Φ → ℤ) (x : WeylCoord N μ) :
 theorem isIrreducible_unitaryRep (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (e : Φ → ℤ) :
     (unitaryRep N μ e).toRepresentation.IsIrreducible := by
   rw [unitaryRep, Representation.toContRepresentation_toRepresentation]
-  refine Representation.isIrreducible_of_linearEquiv (toCoords N μ).symm (fun u x ↦ ?_)
+  exact ((kroneckerPiSchurRep N μ e).transportEquiv (toCoords N μ).symm).isIrreducible
     (isIrreducible_kroneckerPiSchurRep hμ e)
-  simp [Representation.transport_apply]
 
 /-- **Transposed matrices.** Multiplication by the Gram matrix carries the action of `u` on
 coordinates to the transpose of the matrix of the transposed element `uᵀ`. Since the Gram matrix is
@@ -130,7 +131,7 @@ theorem finrank_detShiftShape (κ : ∀ τ, DominantWeight (N τ)) :
   rw [← dualWeylLattice.finrank_eq_weylDimension (R := ℂ),
     Module.finrank_eq_card_basis (dualWeylLattice.standardBasis ℂ (κ τ))]
 
-/-! ### Vectors of extreme weight -/
+/-! ### The vectors `extremeVector` -/
 
 section ExtremeVector
 
@@ -138,29 +139,31 @@ variable (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (p : ∀ τ, Equiv.Perm (Fin 
 
 omit [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
 
-/-- The vector of `WeylCoord N μ` whose coordinate at a family of tableaux is the product of the
-standard minor products evaluated at the permutation matrices of the `p τ`. For `p = 1` it is the
-highest weight vector; in general its weight is the highest weight permuted by `p`. -/
+/-- The vector of `WeylCoord N μ` whose coordinates are the product evaluation vector
+`TauCeti.DualWeylModule.prodEvalVector` at the permutation matrices of the `p τ`: its coordinate
+at a family of tableaux is the product of the standard minor products evaluated at these matrices.
+For `p = 1` its coordinates are those of the family of highest weight tableaux
+(`TauCeti.DualWeylModule.prodEvalVector_one`). -/
 noncomputable def extremeVector : WeylCoord N μ :=
-  ofCoords fun j ↦ ∏ τ, evalVector (μ τ) (hμ τ) ((p τ).permMatrix ℂ) (j τ)
+  ofCoords (prodEvalVector μ hμ fun τ ↦ (p τ).permMatrix ℂ)
 
 omit [DecidableEq Φ] in
 /-- The coordinates of `extremeVector`. -/
 @[simp]
-theorem coords_extremeVector : (extremeVector hμ p).coords =
-    fun j ↦ ∏ τ, evalVector (μ τ) (hμ τ) ((p τ).permMatrix ℂ) (j τ) :=
+theorem coords_extremeVector :
+    (extremeVector hμ p).coords = prodEvalVector μ hμ fun τ ↦ (p τ).permMatrix ℂ :=
   (rfl)
 
-/-- The extreme weight vectors are unit vectors. -/
+/-- The vectors `extremeVector hμ p` are unit vectors. -/
 @[simp]
 theorem norm_extremeVector : ‖extremeVector hμ p‖ = 1 := by
   have h := norm_sq_eq (extremeVector hμ p)
-  rw [toCoords_apply, coords_extremeVector, prodGramMatrix_def,
+  rw [toCoords_apply, coords_extremeVector, prodEvalVector_def, prodGramMatrix_def,
     star_prod_evalVector_permMatrix_dotProduct_kroneckerPi_gramMatrix_mulVec_self hμ p,
     Complex.one_re] at h
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
 
-/-- **Coefficients at extreme weight vectors.** The coefficient of `unitaryRep N μ e` at the unit
+/-- **Coefficients at `extremeVector`.** The coefficient of `unitaryRep N μ e` at the unit
 vector `extremeVector hμ p` is the product over `τ` of the products of principal minors of `u τ` of
 the weight `a ↦ e τ + (μ τ).rowLen (p τ a)`. -/
 theorem inner_extremeVector_unitaryRep [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (e : Φ → ℤ)
@@ -168,16 +171,14 @@ theorem inner_extremeVector_unitaryRep [∀ τ, DecidableEq (BoundedSSYT (N τ) 
     ⟪extremeVector hμ p, unitaryRep N μ e u (extremeVector hμ p)⟫_ℂ =
       ∏ τ, (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ).principalMinorProd
         fun a ↦ e τ + ((μ τ).rowLen (p τ a) : ℤ) := by
-  -- The coordinates of `extremeVector` are integers, so conjugation fixes them.
+  -- `star` fixes each factor of the coordinates of `extremeVector`.
   have hstar : star (extremeVector hμ p).coords = (extremeVector hμ p).coords := by
     funext j
-    rw [Pi.star_apply, coords_extremeVector, star_prod]
-    refine prod_congr rfl fun τ _ ↦ ?_
-    have h := congrFun (evalVector_map (μ τ) (hμ τ) (starRingEnd ℂ) ((p τ).permMatrix ℂ)) (j τ)
-    rw [Equiv.Perm.permMatrix, PEquiv.map_toMatrix] at h
-    exact h.symm
+    rw [Pi.star_apply, coords_extremeVector, prodEvalVector_apply, star_prod]
+    exact prod_congr rfl fun τ _ ↦ by
+      simpa only [Pi.star_apply] using congrFun (star_evalVector_permMatrix (hμ τ) (p τ)) (j τ)
   rw [inner_eq, toCoords_apply, toCoords_apply, coords_unitaryRep, hstar, coords_extremeVector,
-    prodGramMatrix_def, coe_prodSchurRep_eq_kroneckerPi]
+    prodEvalVector_def, prodGramMatrix_def, coe_prodSchurRep_eq_kroneckerPi]
   exact prod_evalVector_permMatrix_dotProduct_kroneckerPi_gramMatrix_mulVec_kroneckerPi_schurRep
     hμ p e fun τ ↦ Unitary.toUnits (u τ)
 

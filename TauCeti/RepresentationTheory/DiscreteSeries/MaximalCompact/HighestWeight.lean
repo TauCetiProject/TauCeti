@@ -9,9 +9,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitar
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.DominantWeight
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylCharacter.Product
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Basic
-public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
+public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact.Blocks
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
-import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact.Blocks
 import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact.Character
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -25,17 +24,16 @@ matrices that are block diagonal for `ε`. Number the indices of each sign `τ` 
 of `GL (N τ)` gives an irreducible representation of `K`.
 
 Let `ν : ι → ℤ` be the weight that `κ` describes in this numbering, `ν (e τ a) = κ τ a`. The
-product `m_ν` of principal minors is the coefficient of the highest weight vector of this
-representation. By Schur orthogonality its squared norm is the reciprocal of the dimension, and the
-class function `TauCeti.Fock.kTypeChar ε ν` is the character.
+product `m_ν` of principal minors is the coefficient of this representation at the unit vector
+`TauCeti.DualWeylModule.WeylCoord.extremeVector` whose coordinates are those of the family of
+highest weight tableaux. By Schur orthogonality its squared norm is the reciprocal of the
+dimension, and the class function `TauCeti.Fock.kTypeChar ε ν` is the character.
 
 ## Main definitions and results
 
-* `TauCeti.Fock.signBlocksHom`: the homomorphism from `K_ε` onto the product of the unitary groups
-  of the sign blocks, in a given numbering of the blocks.
 * `TauCeti.Fock.kTypeRep`: the irreducible unitary representation of `K_ε` with highest weight `κ`.
-* `TauCeti.Fock.inner_extremeVector_kTypeRep`: `m_ν` is the coefficient of its unit highest weight
-  vector.
+* `TauCeti.Fock.inner_extremeVector_kTypeRep`: `m_ν` is its coefficient at the unit vector
+  `extremeVector`.
 * `TauCeti.Fock.kTypeNormSq_eq_inv_prod_weylDimension`: `‖m_ν‖²_K` is the reciprocal of the product
   of the Weyl dimensions of the blocks of `ν`.
 * `TauCeti.Fock.kTypeChar_eq_prodSchurChar`: `kTypeChar ε ν` is the character of the irreducible
@@ -61,95 +59,6 @@ namespace TauCeti.Fock
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} {N : ℤˣ → ℕ}
   (e : ∀ τ, Fin (N τ) ≃ {i // ε i = τ})
-
-/-! ### The blocks of an element of `K_ε` -/
-
-private theorem apply_eq_zero_of_ne (k : maxCompact ε) {i j : ι} (hij : ε i ≠ ε j) :
-    ((k : GL ι ℂ) : Matrix ι ι ℂ) i j = 0 :=
-  mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1
-    (mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 k.property).2 i j hij
-
-private theorem toSquareBlock_mul_maxCompact (k k' : maxCompact ε) (τ : ℤˣ) :
-    (((k * k' : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ =
-      ((k : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ *
-        ((k' : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ := by
-  rw [Subgroup.coe_mul, Units.val_mul]
-  exact BlockTriangular.toSquareBlock_mul (A := ((k : GL ι ℂ) : Matrix ι ι ℂ))
-    (fun i j hij ↦ apply_eq_zero_of_ne k hij.ne') (fun i j hij ↦ apply_eq_zero_of_ne k' hij.ne') τ
-
-private theorem toSquareBlock_mem_unitaryGroup (k : maxCompact ε) (τ : ℤˣ) :
-    ((k : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ ∈ Matrix.unitaryGroup {i // ε i = τ} ℂ := by
-  have hstar : star (((k : GL ι ℂ) : Matrix ι ι ℂ)) = ((k⁻¹ : maxCompact ε) : GL ι ℂ) := by
-    rw [Subgroup.coe_inv, coe_units_inv]
-    exact (inv_eq_left_inv (Matrix.mem_unitaryGroup_iff'.1
-      (mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 k.property).1)).symm
-  have hblock : star (((k : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ) =
-      (star (((k : GL ι ℂ) : Matrix ι ι ℂ))).toSquareBlock ε τ := by
-    ext i j
-    simp [toSquareBlock_def]
-  rw [Matrix.mem_unitaryGroup_iff', hblock, hstar, ← toSquareBlock_mul_maxCompact, inv_mul_cancel,
-    Subgroup.coe_one, Units.val_one, toSquareBlock_one]
-
-/-- The homomorphism from `K_ε` to the product over the signs `τ` of the unitary groups `U(N τ)`
-that reads off the diagonal blocks of a matrix, for a numbering `e τ` of the indices of sign
-`τ`. It is the inverse of `TauCeti.Fock.maxCompactBlocksEquiv` with the two blocks indexed by their
-signs and renumbered. -/
-noncomputable def signBlocksHom : maxCompact ε →* ∀ τ, Matrix.unitaryGroup (Fin (N τ)) ℂ where
-  toFun k τ := ⟨(((k : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ).submatrix (e τ) (e τ),
-    submatrix_equiv_mem_unitary.2 (toSquareBlock_mem_unitaryGroup k τ)⟩
-  map_one' := funext fun τ ↦ Subtype.ext <| by simp
-  map_mul' k k' := funext fun τ ↦ Subtype.ext <|
-    (congrArg (·.submatrix (e τ) (e τ)) (toSquareBlock_mul_maxCompact k k' τ)).trans
-      (submatrix_mul_equiv _ _ _ (e τ) _).symm
-
-@[simp]
-theorem coe_signBlocksHom (k : maxCompact ε) (τ : ℤˣ) :
-    (signBlocksHom e k τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ) =
-      (((k : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ).submatrix (e τ) (e τ) :=
-  (rfl)
-
-@[fun_prop]
-theorem continuous_signBlocksHom : Continuous (signBlocksHom e) := by
-  refine continuous_pi fun τ ↦ continuous_induced_rng.2 ?_
-  refine continuous_matrix fun a b ↦ ?_
-  exact (Units.continuous_val.comp continuous_subtypeVal).matrix_elem (e τ a).val (e τ b).val
-
-/-- Every family of unitary matrices is the family of diagonal blocks of an element of `K_ε`. -/
-theorem signBlocksHom_surjective : Function.Surjective (signBlocksHom e) := by
-  intro u
-  -- Transport the blocks along the numberings and put them together by `maxCompactBlocksEquiv`.
-  let f : Fin (N (-1)) ≃ {i // ¬ε i = 1} :=
-    (e (-1)).trans (Equiv.subtypeEquivRight fun _ ↦ Int.units_ne_iff_eq_neg.symm)
-  let p : Matrix.unitaryGroup {i // ε i = 1} ℂ × Matrix.unitaryGroup {i // ¬ε i = 1} ℂ :=
-    (⟨_, (submatrix_equiv_mem_unitary (e₁ := (e 1).symm) (e₂ := (e 1).symm)).2 (u 1).property⟩,
-      ⟨_, (submatrix_equiv_mem_unitary (e₁ := f.symm) (e₂ := f.symm)).2 (u (-1)).property⟩)
-  have h1 := coe_fst_maxCompactBlocksEquiv_symm_apply ε (maxCompactBlocksEquiv ε p)
-  have h2 := coe_snd_maxCompactBlocksEquiv_symm_apply ε (maxCompactBlocksEquiv ε p)
-  rw [ContinuousMulEquiv.symm_apply_apply] at h1 h2
-  refine ⟨maxCompactBlocksEquiv ε p, funext fun τ ↦ Subtype.ext (Matrix.ext fun a b ↦ ?_)⟩
-  rw [coe_signBlocksHom]
-  rcases Int.units_eq_one_or τ with rfl | rfl
-  · exact (congrFun₂ h1 (e 1 a) (e 1 b)).symm.trans (by simp [p])
-  · exact (congrFun₂ h2 (f a) (f b)).symm.trans (by simp [p])
-
-/-- An element of `K_ε` is determined by its diagonal blocks. -/
-theorem signBlocksHom_injective : Function.Injective (signBlocksHom e) := by
-  intro k k' h
-  refine Subtype.ext (Units.ext (Matrix.ext fun i j ↦ ?_))
-  by_cases hij : ε i = ε j
-  · have h' := congrFun (congrFun (congrArg Subtype.val (congrFun h (ε j)))
-      ((e (ε j)).symm ⟨i, hij⟩)) ((e (ε j)).symm ⟨j, rfl⟩)
-    simpa [toSquareBlock_def] using h'
-  · rw [apply_eq_zero_of_ne k hij, apply_eq_zero_of_ne k' hij]
-
-/-- The diagonal blocks of a diagonal matrix are the diagonal matrices of the parts of its
-entries. -/
-@[simp]
-theorem signBlocksHom_diagTorusK (x : ι → Circle) (τ : ℤˣ) :
-    signBlocksHom e (diagTorusK ε x) τ = unitaryTorusHom (Fin (N τ)) fun a ↦ x (e τ a) := by
-  refine Subtype.ext ?_
-  ext a b
-  simp [toSquareBlock_def, diagonal_apply, Subtype.val_inj]
 
 /-! ### The irreducible representation of highest weight `ν` -/
 
@@ -205,15 +114,16 @@ private theorem principalMinorProd_eq_prod_signBlocksHom (k : maxCompact ε) :
       ∏ τ, (signBlocksHom e k τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ).principalMinorProd
         fun a ↦ (κ τ).val a := by
   rw [BlockTriangular.principalMinorProd_eq_prod_toSquareBlock (b := ε)
-    (fun i j hij ↦ apply_eq_zero_of_ne k hij.ne') (GeneralLinearGroup.det_ne_zero _)]
+    (fun i j hij ↦ maxCompact_apply_eq_zero_of_ne k hij.ne') (GeneralLinearGroup.det_ne_zero _)]
   refine prod_congr rfl fun τ _ ↦ ?_
   rw [coe_signBlocksHom, ← principalMinorProd_submatrix_equiv _ (e τ)]
   congr 1
   exact funext (hν τ)
 
-/-- **`m_ν` is the coefficient of the highest weight vector.** If `ν` is given on the block of each
-sign `τ` by the dominant weight `κ τ`, then the coefficient of `kTypeRep e κ` at its unit highest
-weight vector is the product of principal minors `m_ν`. -/
+/-- **`m_ν` is a coefficient of `kTypeRep e κ`.** If `ν` is given on the block of each sign `τ` by
+the dominant weight `κ τ`, then the coefficient of `kTypeRep e κ` at the unit vector
+`extremeVector _ 1`, whose coordinates are those of the family of highest weight tableaux, is the
+product of principal minors `m_ν`. -/
 theorem inner_extremeVector_kTypeRep (k : maxCompact ε) :
     ⟪WeylCoord.extremeVector (fun τ ↦ (κ τ).colLen_zero_detShiftShape_le) (fun _ ↦ 1),
         kTypeRep e κ k
@@ -227,9 +137,9 @@ theorem inner_extremeVector_kTypeRep (k : maxCompact ε) :
   ext a
   rw [Equiv.Perm.one_apply, add_comm, DominantWeight.natCast_rowLen_detShiftShape_add_detShift]
 
-/-- **The norm of a `K`-type is the reciprocal of its dimension.** If `ν` is given on the block of
-each sign `τ` by the dominant weight `κ τ`, then `‖m_ν‖²_K = 1 / ∏ τ, dim (κ τ)`, where `dim` is
-Weyl's dimension. -/
+/-- **The squared L² norm of `m_ν` is the reciprocal of the dimension of its `K`-type.** If `ν` is
+given on the block of each sign `τ` by the dominant weight `κ τ`, then
+`‖m_ν‖²_K = 1 / ∏ τ, dim (κ τ)`, where `dim` is Weyl's dimension. -/
 theorem kTypeNormSq_eq_inv_prod_weylDimension :
     kTypeNormSq ε ν = (∏ τ, (weylDimension (κ τ) : ℝ))⁻¹ := by
   rw [kTypeNormSq_eq_inv_finrank (kTypeRep e κ) (continuous_kTypeRep e κ)
