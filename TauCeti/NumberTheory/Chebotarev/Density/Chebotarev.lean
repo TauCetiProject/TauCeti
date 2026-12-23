@@ -32,9 +32,10 @@ density `#C / #G`.
   Frobenius class of infinitely many primes of `𝓞 K`.
 * `NumberField.Chebotarev.infinite_image_absNorm_frobeniusPrimeSet_sdiff`: over `ℚ`, the norms of
   the primes in a Frobenius fibre are infinitely many rational primes, also outside a finite set.
-* `NumberField.Chebotarev.infinite_setOf_of_forall_mem_frobeniusPrimeSet`: a predicate holds for
-  infinitely many rational primes if it passes from the Frobenius elements above one prime `p` to
-  the norms of the primes in their Frobenius fibres.
+* `NumberField.Chebotarev.infinite_setOf_of_forall_mem_frobeniusPrimeSet`: infinitely many natural
+  numbers satisfy `P` if, for every finite Galois extension `N / ℚ` containing a given number field
+  and a primitive `ℓ`-th root of unity and every Frobenius element `σ` of `N` above a fixed prime
+  `p`, the norms other than `ℓ` of the primes in the Frobenius fibre of `σ` satisfy `P`.
 * `NumberField.Chebotarev.hasDirichletDensity_biUnion_frobeniusPrimeSet_mk`: for a subset `X` of
   `Gal(L/K)` closed under conjugation, the primes whose Frobenius lies in `X` have Dirichlet density
   `#X / #G`.

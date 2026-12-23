@@ -216,8 +216,9 @@ theorem infinite_setOf_isDecomposedGenericPrime_and_ncard_primesOver_eq_finrank_
     F hk0 hζ hτ hv hvk
 
 /-- **Two-dimensional representations with large image are decomposed generic.** Let `K` be a
-number field Galois over `ℚ`, and let `r : Gal(L/K) →* GL₂(k)` have image containing `SL₂(k)`,
-where `k` has `q ≥ 4` elements and `2 [K : ℚ] < q`. Then `r` is decomposed generic. -/
+number field Galois over `ℚ`, and let `r : Gal(L/K) →* GL₂(k)`, with `L / K` finite Galois, have
+image containing `SL₂(k)`, where `k` has `q ≥ 4` elements and `2 [K : ℚ] < q`. Then `r` is
+decomposed generic. -/
 theorem isDecomposedGeneric_of_range_toGL_le [NumberField L]
     (hr : SpecialLinearGroup.toGL.range ≤ r.range) (hk4 : 4 ≤ Nat.card k)
     (hk : 2 * finrank ℚ K < Nat.card k) : r.IsDecomposedGeneric :=
