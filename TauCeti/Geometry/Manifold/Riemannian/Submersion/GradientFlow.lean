@@ -133,7 +133,7 @@ section Flow
 
 variable [IsManifold I 2 M] [IsManifold J 2 N]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
-  [T2Space N] [BoundarylessManifold J N]
+  [T2Space N]
   (h : IsRiemannianSubmersion I J f)
 include h
 
@@ -161,6 +161,18 @@ theorem comp_maximalIntegralCurve (hg : ContMDiff J 𝓘(ℝ) 2 g)
       maximalIntegralCurve (-mgradient J g) (f z) :=
   funext fun t ↦ h.apply_maximalIntegralCurve hg (hV.mem_maximalIntegralCurveInterval z t)
 
+/-- **Limits of lifted trajectories project to limits on the base.** If `-grad (g ∘ f)` is
+complete and its maximal trajectory through `z` tends to `z'` along a filter `l`, then the maximal
+trajectory of `-grad g` through `f z` tends to `f z'` along `l`. -/
+theorem tendsto_maximalIntegralCurve_of_tendsto (hg : ContMDiff J 𝓘(ℝ) 2 g)
+    (hV : IsCompleteVectorField (-mgradient I (g ∘ f))) {l : Filter ℝ} {z z' : M}
+    (hγ : Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) l (𝓝 z')) :
+    Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) l (𝓝 (f z')) := by
+  rw [← h.comp_maximalIntegralCurve hg hV]
+  exact (h.isSubmersion.contMDiff.continuous.tendsto z').comp hγ
+
+variable [BoundarylessManifold J N]
+
 /-- **Lifting a trajectory through a point of the fibre.** If `-grad (g ∘ f)` is complete, then
 for every global trajectory `c` of `-grad g` and every point `z` of the fibre over `c 0`, the
 maximal trajectory of `-grad (g ∘ f)` through `z` lies over `c`. -/
@@ -171,16 +183,6 @@ theorem comp_maximalIntegralCurve_of_isMIntegralCurve (hg : ContMDiff J 𝓘(ℝ
   have : IsManifold J 1 N := IsManifold.of_le one_le_two
   rw [h.comp_maximalIntegralCurve hg hV, hz]
   exact funext (hc.maximalIntegralCurve_eq (contMDiff_neg_mgradient_one hg))
-
-/-- **Limits of lifted trajectories project to limits on the base.** If `-grad (g ∘ f)` is
-complete and its maximal trajectory through `z` tends to `z'` along a filter `l`, then the maximal
-trajectory of `-grad g` through `f z` tends to `f z'` along `l`. -/
-theorem tendsto_maximalIntegralCurve_of_tendsto (hg : ContMDiff J 𝓘(ℝ) 2 g)
-    (hV : IsCompleteVectorField (-mgradient I (g ∘ f))) {l : Filter ℝ} {z z' : M}
-    (hγ : Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) l (𝓝 z')) :
-    Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) l (𝓝 (f z')) := by
-  rw [← h.comp_maximalIntegralCurve hg hV]
-  exact (h.isSubmersion.contMDiff.continuous.tendsto z').comp hγ
 
 variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   [T2Space M] [BoundarylessManifold I M]

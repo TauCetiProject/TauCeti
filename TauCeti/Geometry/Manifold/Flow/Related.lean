@@ -104,22 +104,16 @@ theorem apply_flowOf_of_mem_imp (hf : MDifferentiable I I' f)
       (fun s _ ↦ hY (γ s)) (by rw [comp_apply, hγ₀, hδ₀]) right_mem_uIcc
   · rw [flowOf_of_notMem ht, flowOf_of_notMem (mt h ht)]
 
-variable [BoundarylessManifold I' M']
-
 /-- A differentiable map relating `X` to a `C¹` field `Y` intertwines their maximal flows
 at every time in the source flow domain. No smoothness of `X` is required. -/
 theorem apply_flowOf (hf : MDifferentiable I I' f)
     (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
     (hXY : ∀ x, mfderiv I I' f x (X x) = Y (f x)) {t : ℝ} {x : M}
     (ht : (t, x) ∈ flowDomain X) :
-    f (flowOf X t x) = flowOf Y t (f x) := by
-  rw [TauCeti.flowOf_apply, TauCeti.flowOf_apply]
-  obtain ⟨γ, a, b, hγ, hγ0, h0, hta, heq⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
-  have hfγ := hγ.map_of_mfderiv_eq (fun s _ ↦ hf (γ s)) (fun s _ ↦ hXY (γ s))
-  rw [heq]
-  exact ((hfγ.eqOn_maximalIntegralCurve hY h0 (by rw [comp_apply, hγ0])) hta).symm
+    f (flowOf X t x) = flowOf Y t (f x) :=
+  hf.apply_flowOf_of_mem_imp (fun _ ↦ hY.contMDiffAt) hXY (fun _ ↦ ht)
 
+variable [BoundarylessManifold I' M']
 variable [CompleteSpace E] [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
 
 /-- **Related integral curves over a proper map live equally long.** If a proper differentiable

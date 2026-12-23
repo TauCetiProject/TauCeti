@@ -633,7 +633,7 @@ theorem mem_timeDependentFlowDomainOn_top_iff {X : ℝ → (x : M) → TangentSp
       (mfderiv_topSlabProdDiffeomorph_timeDependentSuspensionFieldOn X)
       (t := (t : ℝ) - (s : ℝ)) (x := (s, x))).symm
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+variable [T2Space M] [IsManifold I 1 M]
 
 /-- On the full time axis, the slab flow of a jointly `C¹` field is `timeDependentFlowOf`. -/
 theorem timeDependentFlowOn_top {X : ℝ → (x : M) → TangentSpace I x}
@@ -647,6 +647,8 @@ theorem timeDependentFlowOn_top {X : ℝ → (x : M) → TangentSpace I x}
     ((t : ℝ) - (s : ℝ)) (s, x)
   rw [timeDependentFlowOn_eq_snd_flowOf, timeDependentFlowOf_def]
   simpa only [topSlabProdDiffeomorph_apply] using congrArg Prod.snd heq
+
+variable [BoundarylessManifold I M]
 
 /-- On the full time axis, the slab flow of an autonomous `C¹` field is its maximal flow at
 elapsed time `t - s`, including the initial-point value outside the domain. -/
