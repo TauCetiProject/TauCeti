@@ -16,9 +16,12 @@ the real Hardy space `H¹(ℝⁿ)` using the Schwartz closed unit ball `TauCeti.
 and the
 aperture-one nontangential smooth maximal function
 `TauCeti.nontangentialSmoothMaximalFunction`:
-* `TauCeti.grandMaximalFunction`: `𝓜_N f x = ⨆ φ ∈ 𝔉_N, M^*_{1, φ} f x`,
+* `TauCeti.grandMaximalFunction`:
+  `𝓜_N f x = ⨆ φ ∈ schwartzUnitClosedBall E 𝕜 N, M^*_{1, φ} f x`,
 with its defining equation, supremum and strict-superlevel characterizations, algebraic properties,
-and antitonicity in `N`.
+and antitonicity in `N`. Since `schwartzUnitClosedBall` contains Stein's `𝔉_N` and lies in
+`2 ^ N • 𝔉_N`, `𝓜_N` is comparable to (not equal to) Stein's grand maximal function within a
+factor `2 ^ N`.
 
 ## References
 * E. M. Stein, *Harmonic Analysis*, Princeton Univ. Press, 1993, Chapter III, §1.1–1.2.
@@ -36,7 +39,10 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
   [NormedAddCommGroup F] [NormedSpace ℝ F] (𝕜 : Type*) [NontriviallyNormedField 𝕜]
   [NormedSpace ℝ 𝕜] [NormedSpace 𝕜 F]
 
-/-- The **grand maximal function** of order `N`: `𝓜_N f x = ⨆ φ ∈ 𝔉_N, M^*_{1, φ} f x`. -/
+/-- The **grand maximal function** of order `N`:
+`𝓜_N f x = ⨆ φ ∈ schwartzUnitClosedBall E 𝕜 N, M^*_{1, φ} f x`, the supremum over the
+seminorm-normalized ball. It is comparable to Stein's grand maximal function within a factor
+`2 ^ N`, not equal to it. -/
 def grandMaximalFunction (μ : Measure E) (N : ℕ) (f : E → F) (x : E) : ℝ≥0∞ :=
   ⨆ φ ∈ schwartzUnitClosedBall E 𝕜 N, nontangentialSmoothMaximalFunction μ 1 φ f x
 
