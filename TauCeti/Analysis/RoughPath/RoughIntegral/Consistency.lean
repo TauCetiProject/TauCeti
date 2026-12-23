@@ -114,7 +114,8 @@ private theorem norm_integral_sub_roughIncrement_le {α T CY Cd M Kxx : ℝ} (h�
     (((continuousOn_of_norm_sub_le_mul_rpow hα hCY).mono hsub).clm_apply hX').intervalIntegrable
     (fun r hr ↦ (hCY u huI r (hIcc hr)).trans (hpow hr))
     (fun r hr ↦ (hM r (hIcc hr)).trans (le_abs_self M))
-  have hcA := continuous_contract2_left (W := W) A
+  have hcA : Continuous fun B : Vec d →L[ℝ] Vec d →L[ℝ] W ↦ contract2 B A :=
+    continuous_contract2.comp (continuous_id.prodMk continuous_const)
   have h₂ : ‖(∫ r in u..v, contract2 (Y' r) A) - (v - u) • contract2 (Y' u) A‖ ≤
       d ^ 2 * (|Cd| * (v - u) ^ α) * ‖A‖ * (v - u) := by
     have hYA : ContinuousOn (fun r ↦ contract2 (Y' r) A) (uIcc u v) :=
@@ -161,7 +162,8 @@ theorem roughIntegral_canonicalLift_add_smul {α T : ℝ} (hα : 0 < α)
   obtain ⟨Cd, hCd⟩ := hY.deriv_holder
   have hX' : ContinuousOn (deriv X) (Icc 0 T) := (hX.continuous_deriv le_rfl).continuousOn
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hX'
-  have hcA := continuous_contract2_left (W := W) A
+  have hcA : Continuous fun B : Vec d →L[ℝ] Vec d →L[ℝ] W ↦ contract2 B A :=
+    continuous_contract2.comp (continuous_id.prodMk continuous_const)
   have hYX := (continuousOn_of_norm_sub_le_mul_rpow hα hCY).clm_apply hX'
   have hYA : ContinuousOn (fun r ↦ contract2 (Y' r) A) (Icc 0 T) :=
     hcA.comp_continuousOn (continuousOn_of_norm_sub_le_mul_rpow (f := Y') hα hCd)
