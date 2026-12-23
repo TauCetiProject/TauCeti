@@ -55,6 +55,8 @@ they are values of `P` on a measurable partition of `X`.
   of the three components of `x` are the three parts of `μ_x`.
 * `TauCeti.ProjValMeasure.ppSubspace_eq_topologicalClosure_iSup`: `H_pp` is the closed span of the
   ranges of the projections `P({t})`.
+* `TauCeti.ProjValMeasure.ppSubspace_eq_top_iff` and its analogues: all vectors are of one type
+  exactly when the subspaces of the other two types are zero.
 * `TauCeti.ProjValMeasure.range_proj_positiveSingletons`,
   `TauCeti.ProjValMeasure.exists_range_proj_eq_of_absolutelyContinuous`: with an s-finite
   control measure the three subspaces are ranges of spectral projections.
@@ -373,6 +375,31 @@ theorem diag_starProjection_scSubspace [SigmaFinite ν] (x : H) :
   rw [← P.singularContinuousPart_diag_of_spectralType (mem_acSubspace_iff.1
       ((P.acSubspace ν).starProjection_apply_mem x)) hsc.1 hS hpp, add_comm, ← add_assoc,
     P.starProjection_add_starProjection_add_starProjection ν x]
+
+/-- Every vector is of pure point type exactly when the other two subspaces are zero. -/
+theorem ppSubspace_eq_top_iff :
+    P.ppSubspace = ⊤ ↔ P.acSubspace ν = ⊥ ∧ P.scSubspace ν = ⊥ := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hac, hsc⟩ ↦ ?_⟩
+  · simpa [h] using P.isOrtho_ppSubspace_acSubspace ν
+  · simpa [h] using P.isOrtho_ppSubspace_scSubspace ν
+  · simpa [hac, hsc] using P.ppSubspace_sup_acSubspace_sup_scSubspace ν
+
+/-- Every vector is of absolutely continuous type exactly when the other two subspaces are zero. -/
+theorem acSubspace_eq_top_iff :
+    P.acSubspace ν = ⊤ ↔ P.ppSubspace = ⊥ ∧ P.scSubspace ν = ⊥ := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hpp, hsc⟩ ↦ ?_⟩
+  · simpa [h] using P.isOrtho_ppSubspace_acSubspace ν
+  · simpa [h] using P.isOrtho_acSubspace_scSubspace ν
+  · simpa [hpp, hsc] using P.ppSubspace_sup_acSubspace_sup_scSubspace ν
+
+omit [NullSingletonClass ν] in
+/-- Every vector is of singular continuous type exactly when the other two subspaces are zero. -/
+theorem scSubspace_eq_top_iff :
+    P.scSubspace ν = ⊤ ↔ P.ppSubspace = ⊥ ∧ P.acSubspace ν = ⊥ := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hpp, hac⟩ ↦ ?_⟩
+  · simpa [h] using P.isOrtho_ppSubspace_scSubspace ν
+  · simpa [h] using P.isOrtho_acSubspace_scSubspace ν
+  · simpa [hpp, hac] using P.ppSubspace_sup_acSubspace_sup_scSubspace ν
 
 end Decomposition
 

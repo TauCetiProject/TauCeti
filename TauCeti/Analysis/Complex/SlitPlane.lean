@@ -82,6 +82,7 @@ star-convex about every negative real, hence connected.
 ## Main declarations
 
 * `Complex.dense_slitPlane`
+* `Complex.ofReal_mul_ofReal_mem_slitPlane`
 * `Complex.closedBall_one_subset_slitPlane_iff`
 * `Complex.conj_mem_slitPlane`, `Complex.inv_mem_slitPlane_iff`,
   `Complex.mem_slitPlane_iff_add_ofReal_ne_zero`
@@ -536,6 +537,12 @@ namespace Complex
 /-- The slit plane is dense in `ℂ`: it contains the points off the real axis. -/
 theorem dense_slitPlane : Dense slitPlane :=
   dense_setOf_im_ne_zero.mono fun _ hz ↦ mem_slitPlane_iff.2 (Or.inr hz)
+
+/-- A product `k r` of real numbers lies in the slit plane when it is positive. -/
+theorem ofReal_mul_ofReal_mem_slitPlane {k r : ℝ} (hkr : 0 < k * r) :
+    (k : ℂ) * r ∈ slitPlane := by
+  rw [← ofReal_mul]
+  exact ofReal_mem_slitPlane.2 hkr
 
 /-- A point off the slit plane is real. -/
 theorem im_eq_zero_of_notMem_slitPlane {z : ℂ} (hz : z ∉ slitPlane) : z.im = 0 :=
