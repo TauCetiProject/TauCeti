@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Simple
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.LinearAlgebra.LinearEquiv.CyclicVector
 
@@ -40,5 +42,33 @@ public theorem exists_cyclicVector (M : FrobeniusModuleCat (σ : K →+* K))
     ∃ v : M.carrier, IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v := by
   rw [← M.toLinearMap_frobeniusEquiv]
   exact M.frobeniusEquiv.exists_cyclicVector hσ
+
+open CategoryTheory
+
+/-- A nonzero difference module is simple if every nonzero vector is cyclic. -/
+public theorem simple_of_isCyclicVector (M : FrobeniusModuleCat (σ : K →+* K))
+    (hM : ¬ Limits.IsZero M)
+    (h : ∀ x : M.carrier, x ≠ 0 → ∃ n, IsCyclicVector K M.frobenius.toAddMonoidHom n x) :
+    Simple M := by
+  constructor
+  intro N f hf
+  let F := FrobeniusModuleCat.forget (σ : K →+* K)
+  constructor
+  · intro hi he
+    exact hM (Limits.IsZero.of_epi_eq_zero f he)
+  · intro hn
+    obtain ⟨x, hx⟩ : ∃ x : N.carrier, f.hom.f x ≠ 0 := by
+      by_contra! h
+      apply hn
+      apply FrobeniusModuleCat.hom_ext
+      exact ModuleCat.hom_ext (LinearMap.ext h)
+    obtain ⟨_, hc⟩ := h _ hx
+    have hr : LinearMap.range f.hom.f.hom = ⊤ := by
+      apply hc.eq_top_of_mem (LinearMap.mem_range_self _ x)
+      rintro _ ⟨y, rfl⟩
+      exact ⟨N.frobenius y, map_frobenius f y⟩
+    have : Epi (F.map f) := (ModuleCat.epi_iff_surjective _).mpr (LinearMap.range_eq_top.mp hr)
+    have := isIso_of_mono_of_epi (F.map f)
+    exact isIso_of_reflects_iso f F
 
 end TauCeti.FrobeniusModuleCat

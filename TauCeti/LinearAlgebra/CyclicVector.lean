@@ -83,6 +83,15 @@ theorem IsCyclicVector.coe_basis_eq_iterate (h : IsCyclicVector R D n v) :
     ⇑h.basis = fun i : Fin n ↦ (⇑D)^[i] v := by
   simp only [h.coe_basis, AddMonoid.End.coe_pow]
 
+/-- A forward-invariant submodule containing a cyclic vector is the entire module. -/
+theorem IsCyclicVector.eq_top_of_mem (h : IsCyclicVector R D n v) {W : Submodule R M}
+    (hv : v ∈ W) (hW : ∀ x ∈ W, D x ∈ W) : W = ⊤ := by
+  apply top_unique
+  rw [← (isCyclicVector_iff_iterate.mp h).2]
+  apply Submodule.span_le.mpr
+  rintro _ ⟨i, rfl⟩
+  exact Set.MapsTo.iterate (show Set.MapsTo D W W from fun {y} hy => hW y hy) i.val hv
+
 section Field
 
 variable {K : Type*} [Field K] [Module K M] [FiniteDimensional K M]
