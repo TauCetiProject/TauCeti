@@ -22,8 +22,7 @@ consequences of this used to compute supports `{x | M_x ≠ 0}` along morphisms 
 
 * a monomorphism is injective on stalks
   (`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_injective_of_mono`), complementing Tau Ceti's
-  surjectivity of epimorphisms on stalks, and hence on sections over every open
-  (`AlgebraicGeometry.Scheme.Modules.Hom.app_injective_of_mono`);
+  surjectivity of epimorphisms on stalks;
 * an exact sequence of `𝒪_X`-modules is exact on stalks
   (`AlgebraicGeometry.Scheme.Modules.exact_stalkₗ_of_exact`);
 * `Hom.cokernelStalkLinearEquiv` identifies a cokernel stalk with the quotient by the image
@@ -57,13 +56,6 @@ theorem Hom.stalkₗ_injective_of_mono (φ : M ⟶ N) [Mono φ] (x : X) :
     Function.Injective (φ.stalkₗ x) := by
   rw [Hom.stalkₗ_eq_stalkMapCommRing]
   exact (SheafOfModules.mono_iff_forall_injective_stalkMapCommRing φ).mp ‹Mono φ› x
-
-/-- A monomorphism of `𝒪_X`-modules is injective on sections over every open. -/
-theorem Hom.app_injective_of_mono (φ : M ⟶ N) [Mono φ] (U : X.Opens) :
-    Function.Injective (φ.app U) :=
-  TopCat.Presheaf.app_injective_of_stalkFunctor_map_injective
-    (F := (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat.{u} X)) φ.mapPresheaf U
-    fun x _ ↦ φ.coe_stalkₗ x ▸ φ.stalkₗ_injective_of_mono x
 
 /-- The support of the source of a monomorphism of `𝒪_X`-modules is contained in the support
 of its target. -/
