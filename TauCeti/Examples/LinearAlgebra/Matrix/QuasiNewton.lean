@@ -35,8 +35,9 @@ These examples compute the BFGS and DFP updates of small real matrices. They als
   DFP update is `diag(1, 0)`; the symmetric `X` with `X s = s` are the `diag(1, c)`, with objective
   `1 + c²`, least at `c = 0`. With the symmetric indefinite weight `M = diag(2, -1, 1)` on `ℝ³`,
   `y = (1, 1, 0)` and `s = M y = (2, -1, 0)`, the objective of `Matrix.bfgsInvUpdate_least_change`
-  at the feasible matrices `bfgsInvUpdate 0 s y + t Z` is `1 - t²`, unbounded below. So positive
-  definiteness of the weight cannot be dropped.
+  at the feasible matrices `bfgsInvUpdate 0 s y + t Z`, for the symmetric `Z` with rows
+  `(0, 0, 1)`, `(0, 0, -1)`, `(1, -1, 0)`, is `1 - t²`, unbounded below. So positive definiteness
+  of the weight cannot be dropped.
 
 ## References
 
@@ -286,8 +287,9 @@ indefinite `M = diag(2, -1, 1)`, `y = (1, 1, 0)` and `s = (2, -1, 0)`, we have `
 every `C` there is a symmetric `X` with `X y = s` whose objective `trace (M⁻¹ (X - H) M⁻¹ (X - H))`
 in `Matrix.bfgsInvUpdate_least_change`, with `H = 0`, is less than `C`. So no such `X` minimizes the
 objective, and the hypothesis that `M` is positive definite, which fails here by
-`TauCeti.Examples.QuasiNewton.not_posDef_diagonal_two_neg_one_one`, cannot be dropped. The proof
-uses the matrices of `TauCeti.Examples.QuasiNewton.trace_least_change_indefinite`. -/
+`TauCeti.Examples.QuasiNewton.not_posDef_diagonal_two_neg_one_one`, cannot be dropped. An
+explicit family of such `X`, with objective `1 - t²`, is given in
+`TauCeti.Examples.QuasiNewton.trace_least_change_indefinite`. -/
 theorem exists_trace_least_change_lt :
     diagonal ![(2 : ℝ), -1, 1] *ᵥ ![1, 1, 0] = ![2, -1, 0] ∧
       ∀ C : ℝ, ∃ X : Matrix (Fin 3) (Fin 3) ℝ, X.IsSymm ∧ X *ᵥ ![1, 1, 0] = ![2, -1, 0] ∧
