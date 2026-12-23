@@ -10,6 +10,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Topology.ContinuousMap.Algebra
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Universal kernels
@@ -41,8 +42,9 @@ feature expansion, such as the power series expansion of the Gaussian kernel.
   matrix over a topological semiring is universal.
 * `Matrix.PosDef.isUniversalKernel`: on a finite discrete space, a positive-definite kernel with
   real or complex values is universal.
-* `TauCeti.isUniversalKernel_inner_of_dense`: the kernel of a continuous feature map into a real
-  or complex Hilbert space is universal when the functions `y ↦ ⟪u, Φ y⟫` span a dense subspace.
+* `Continuous.isUniversalKernel_inner_of_dense`: the kernel of a continuous feature map into a
+  real or complex Hilbert space is universal when the functions `y ↦ ⟪u, Φ y⟫` span a dense
+  subspace.
 
 ## References
 
@@ -95,6 +97,12 @@ theorem isUniversalKernel_of_isUnit [Fintype X] [DecidableEq X] [DiscreteTopolog
 
 end Semiring
 
+end TauCeti
+
+namespace Continuous
+
+open scoped InnerProductSpace
+
 variable {𝕜 X : Type*} [RCLike 𝕜] [TopologicalSpace X]
 
 /-- The kernel `k x y = ⟪Φ x, Φ y⟫` of a continuous feature map `Φ` into a real or complex Hilbert
@@ -102,40 +110,41 @@ space is universal as soon as the functions `y ↦ ⟪u, Φ y⟫`, for `u` in th
 dense subspace of `C(X, 𝕜)`. -/
 theorem isUniversalKernel_inner_of_dense {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] [CompleteSpace E] {Φ : X → E} (hΦ : Continuous Φ)
-    (hdense : Dense (Submodule.span 𝕜 {f : C(X, 𝕜) | ∃ u : E, ⇑f = fun y ↦ inner 𝕜 u (Φ y)} :
+    (hdense : Dense (Submodule.span 𝕜 {f : C(X, 𝕜) | ∃ u : E, ⇑f = fun y ↦ ⟪u, Φ y⟫_𝕜} :
       Set C(X, 𝕜))) :
-    IsUniversalKernel fun x y ↦ inner 𝕜 (Φ x) (Φ y) := by
-  set S := Submodule.span 𝕜 {f : C(X, 𝕜) | ∃ x, ⇑f = fun y ↦ inner 𝕜 (Φ x) (Φ y)}
+    TauCeti.IsUniversalKernel fun x y ↦ ⟪Φ x, Φ y⟫_𝕜 := by
+  set S := Submodule.span 𝕜 {f : C(X, 𝕜) | ∃ x, ⇑f = fun y ↦ ⟪Φ x, Φ y⟫_𝕜}
   -- The function `y ↦ ⟪u, Φ y⟫` depends continuously and conjugate-linearly on `u`.
-  let T : C(E, C(X, 𝕜)) := ContinuousMap.curry ⟨fun p : E × X ↦ inner 𝕜 p.1 (Φ p.2), by fun_prop⟩
-  have hT : ∀ u y, T u y = inner 𝕜 u (Φ y) := fun _ _ ↦ by simp [T]
+  let T : C(E, C(X, 𝕜)) := ContinuousMap.curry ⟨fun p : E × X ↦ ⟪p.1, Φ p.2⟫_𝕜, by fun_prop⟩
+  have hT : ∀ u y, T u y = ⟪u, Φ y⟫_𝕜 := fun _ _ ↦ by simp [T]
   let L : E →ₗ⋆[𝕜] C(X, 𝕜) :=
     { toFun := T
       map_add' := fun u w ↦ by ext; simp [hT, inner_add_left]
       map_smul' := fun c u ↦ by ext; simp [hT, inner_smul_left] }
-  -- It sends the span of the features into the span of the sections.
-  have hmaps : Submodule.span 𝕜 (Set.range Φ) ≤ S.comap L :=
-    Submodule.span_le.2 fun _ ⟨x, hx⟩ ↦ Submodule.subset_span ⟨x, by ext; simp [L, hT, ← hx]⟩
   -- Replacing `u` by its projection onto the closed span of the features does not change
   -- `y ↦ ⟪u, Φ y⟫`, so this function lies in the closure of the span of the sections.
   set V := (Submodule.span 𝕜 (Set.range Φ)).topologicalClosure
-  have hsub : {f : C(X, 𝕜) | ∃ u : E, ⇑f = fun y ↦ inner 𝕜 u (Φ y)} ⊆ S.topologicalClosure := by
+  have hsub : {f : C(X, 𝕜) | ∃ u : E, ⇑f = fun y ↦ ⟪u, Φ y⟫_𝕜} ⊆ S.topologicalClosure := by
     rintro f ⟨u, hf⟩
-    have hfT : f = T (V.starProjection u) := by
+    have hfT : f = L (V.starProjection u) := by
       ext y
       have hy : Φ y ∈ V :=
         (Submodule.span 𝕜 (Set.range Φ)).le_topologicalClosure (Submodule.subset_span ⟨y, rfl⟩)
       have h0 := V.starProjection_inner_eq_zero u (Φ y) hy
       rw [inner_sub_left, sub_eq_zero] at h0
-      simp [hT, hf, h0]
-    rw [Submodule.topologicalClosure_coe, hfT]
-    refine map_mem_closure T.continuous ?_ fun v hv ↦ hmaps hv
-    rw [← Submodule.topologicalClosure_coe]
-    exact V.starProjection_apply_mem u
-  rw [isUniversalKernel_def, ← dense_closure, ← Submodule.topologicalClosure_coe]
+      simp [L, hT, hf, h0]
+    -- `L` sends each feature to a section, hence the closed span of the features into the closure
+    -- of the span of the sections.
+    rw [hfT]
+    exact Continuous.apply_mem_of_mem_topologicalClosure_span (f := L) (s := Set.range Φ)
+      T.continuous S.isClosed_topologicalClosure (fun _ ⟨x, hx⟩ ↦
+        S.le_topologicalClosure (Submodule.subset_span ⟨x, by ext; simp [L, hT, ← hx]⟩))
+      (V.starProjection_apply_mem u)
+  rw [TauCeti.isUniversalKernel_def, ← dense_closure, ← Submodule.topologicalClosure_coe]
   exact hdense.mono (Submodule.span_le.2 hsub)
 
-end TauCeti
+end Continuous
+
 
 namespace Matrix.PosDef
 

@@ -14,28 +14,28 @@ import TauCeti.Topology.ContinuousMap.StoneWeierstrass
 
 On a compact subset `K` of the Euclidean space `EuclideanSpace ℝ ι`, the monomials
 `y ↦ ∏ⱼ y_(w j)` in the coordinates, for `w : Fin k → ι`, span a dense subspace of `C(K, ℝ)`
-(`TauCeti.dense_span_prod_coord_of_isCompact`). This is the multivariate Weierstrass
-approximation theorem: every continuous real function on `K` is a uniform limit of polynomials in
-the coordinates. It follows from the Stone–Weierstrass theorem, in the form
-`Submonoid.dense_span_of_separatesPoints`, since the coordinates separate the points of `K` and
-the submonoid they generate consists of the monomials.
+(`IsCompact.dense_span_prod_coord`). This is the multivariate Weierstrass approximation theorem:
+every continuous real function on `K` is a uniform limit of polynomials in the coordinates. It
+follows from the Stone–Weierstrass theorem, in the form `Submonoid.dense_span_of_separatesPoints`,
+since the coordinates separate the points of `K` and the submonoid they generate consists of the
+monomials.
 
 ## Main results
 
-* `TauCeti.dense_span_prod_coord_of_isCompact`: on a compact subset of `EuclideanSpace ℝ ι`, the
-  monomials in the coordinates span a dense subspace of `C(K, ℝ)`.
+* `IsCompact.dense_span_prod_coord`: on a compact subset of `EuclideanSpace ℝ ι`, the monomials
+  in the coordinates span a dense subspace of `C(K, ℝ)`.
 -/
 
 public section
 
-namespace TauCeti
+namespace IsCompact
 
 variable {ι : Type*}
 
 /-- **Multivariate Weierstrass theorem**: on a compact subset `K` of `EuclideanSpace ℝ ι`, the
 monomials `y ↦ ∏ⱼ y_(w j)` in the coordinates, for `w : Fin k → ι`, span a dense subspace of
 `C(K, ℝ)`. -/
-theorem dense_span_prod_coord_of_isCompact {K : Set (EuclideanSpace ℝ ι)} (hK : IsCompact K) :
+theorem dense_span_prod_coord {K : Set (EuclideanSpace ℝ ι)} (hK : IsCompact K) :
     Dense (Submodule.span ℝ {f : C(K, ℝ) | ∃ (k : ℕ) (w : Fin k → ι),
       ⇑f = fun y : K ↦ ∏ j, (y : EuclideanSpace ℝ ι) (w j)} : Set C(K, ℝ)) := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
@@ -58,4 +58,4 @@ theorem dense_span_prod_coord_of_isCompact {K : Set (EuclideanSpace ℝ ι)} (hK
     exact hxy (Subtype.ext (PiLp.ext h))
   exact ⟨c i, Submonoid.subset_closure ⟨i, rfl⟩, hi⟩
 
-end TauCeti
+end IsCompact

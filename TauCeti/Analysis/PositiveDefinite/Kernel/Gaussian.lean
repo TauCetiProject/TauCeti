@@ -14,6 +14,7 @@ import TauCeti.Analysis.Bochner.Gaussian.Measure
 import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
 import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Topology.ContinuousMap.StoneWeierstrass.Euclidean
 
 /-!
@@ -42,9 +43,9 @@ Finally, for `σ ≠ 0` the Gaussian kernel is universal on every compact set `K
 expanding `exp (a ⟪x, y⟫)` into its power series and `⟪x, y⟫ᵏ` into monomials writes the kernel
 as `⟪Φ x, Φ y⟫` for a continuous feature map `Φ` into `ℓ²`, whose coordinates are the multiples
 `g(x) √(aᵏ / k!) ∏ⱼ x_(w j)` of `g` times the monomials. By the Weierstrass theorem
-(`TauCeti.dense_span_prod_coord_of_isCompact`) the monomials span a dense subspace of `C(K, ℝ)`,
+(`IsCompact.dense_span_prod_coord`) the monomials span a dense subspace of `C(K, ℝ)`,
 and so do `g` times the monomials, since `g` does not vanish; so the functions `y ↦ ⟪u, Φ y⟫`
-span a dense subspace, and `TauCeti.isUniversalKernel_inner_of_dense` applies.
+span a dense subspace, and `Continuous.isUniversalKernel_inner_of_dense` applies.
 
 The definitions accept every parameter value, and outside these ranges they are other kernels.
 For `σ = 0`, `x / 0 = 0` makes the Gaussian and Laplace kernels the constant kernel `1`. For
@@ -256,22 +257,14 @@ private theorem inner_gaussianFeatureMap (σ : ℝ) (x y : EuclideanSpace ℝ (F
   convert hasSum_sum_gaussianFeature_mul σ x y using 3 with k w
   simp [gaussianFeatureMap_apply, mul_comm]
 
-/-- The feature map of the Gaussian kernel is continuous: `‖Φ x - Φ y‖² = 2 - 2 k(x, y)`. -/
+/-- The feature map of the Gaussian kernel is continuous: it is the image of the canonical,
+continuous, feature map of the kernel under a linear isometry. -/
 private theorem continuous_gaussianFeatureMap (σ : ℝ) :
     Continuous (gaussianFeatureMap (d := d) σ) := by
-  refine continuous_iff_continuousAt.2 fun y ↦ ?_
-  rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
-  have h : ∀ x, ‖gaussianFeatureMap σ x - gaussianFeatureMap σ y‖ =
-      √(2 - 2 * gaussianKernel σ x y) := by
-    intro x
-    rw [← Real.sqrt_sq (norm_nonneg _), norm_sub_sq_real]
-    simp only [← real_inner_self_eq_norm_sq, inner_gaussianFeatureMap, gaussianKernel_self]
-    ring_nf
-  simp_rw [h]
-  have hc : Continuous fun x ↦ √(2 - 2 * gaussianKernel σ x y) := by
-    simp only [gaussianKernel_def]
-    fun_prop
-  simpa using hc.tendsto y
+  have hk := posSemidef_gaussianKernel (d := d) σ
+  simpa only [Function.comp_def, Matrix.PosSemidef.kolmogorovIsometry_apply] using
+    (hk.kolmogorovIsometry _ (inner_gaussianFeatureMap σ)).continuous.comp
+      (hk.continuous_kolmogorovFeature (continuous_gaussianKernel σ))
 
 /-- `g` times every monomial in the coordinates is of the form `y ↦ ⟪u, Φ y⟫`, since it is a
 multiple of a feature. -/
@@ -307,14 +300,11 @@ private theorem dense_span_inner_gaussianFeatureMap {σ : ℝ} (hσ : σ ≠ 0)
     exact ⟨u, by ext y; simp [g, hm, hu]⟩
   -- Multiplication by `g` is a continuous surjection, and the monomials span a dense subspace by
   -- the Weierstrass theorem, so the image of that span is dense.
-  have hsurj : Function.Surjective (g * ·) := by
-    intro f
-    refine ⟨⟨fun y ↦ Real.exp (‖(y : EuclideanSpace ℝ (Fin d))‖ ^ 2 / (2 * σ ^ 2)),
-      by fun_prop⟩ * f, ?_⟩
-    ext y
-    simp [g, ← mul_assoc, ← Real.exp_add, neg_div]
+  have hsurj : Function.Surjective (g * ·) :=
+    (IsUnit.isUnit_iff_mulLeft_bijective.1
+      (g.isUnit_iff_forall_ne_zero.2 fun _ ↦ Real.exp_ne_zero _)).surjective
   refine (hsurj.denseRange.dense_image (continuous_const.mul continuous_id)
-    (dense_span_prod_coord_of_isCompact hK)).mono ?_
+    hK.dense_span_prod_coord).mono ?_
   rintro _ ⟨f, hf, rfl⟩
   exact hAD ⟨f, hf, rfl⟩
 
@@ -325,7 +315,7 @@ theorem isUniversalKernel_gaussianKernel {σ : ℝ} (hσ : σ ≠ 0)
     {K : Set (EuclideanSpace ℝ (Fin d))} (hK : IsCompact K) :
     IsUniversalKernel fun x y : K ↦ gaussianKernel σ (x : EuclideanSpace ℝ (Fin d)) y := by
   simpa only [Function.comp_apply, inner_gaussianFeatureMap] using
-    isUniversalKernel_inner_of_dense ((continuous_gaussianFeatureMap σ).comp continuous_subtypeVal)
+    ((continuous_gaussianFeatureMap σ).comp continuous_subtypeVal).isUniversalKernel_inner_of_dense
       (dense_span_inner_gaussianFeatureMap hσ hK)
 
 end Universal
