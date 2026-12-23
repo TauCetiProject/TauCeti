@@ -424,7 +424,7 @@ theorem brauerProjection_mapDomainRingHom_subtype (P : Subgroup G)
     brauerProjection P (mapDomainRingHom R (Subgroup.centralizer (P : Set G)).subtype x) = x := by
   ext c
   rw [coeff_brauerProjection, mapDomainRingHom_apply, coeff_mapDomain]
-  exact DFunLike.congr_fun (Finsupp.comapDomain_mapDomain _ Subtype.val_injective x.coeff) c
+  exact Finsupp.mapDomain_apply_of_injective Subtype.val_injective x.coeff c
 
 /-- For `Q ≤ P`, projecting to `C_G(Q)` first does not change the Brauer projection to
 `C_G(P) ≤ C_G(Q)`. -/

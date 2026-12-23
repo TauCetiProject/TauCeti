@@ -56,10 +56,9 @@ corollary here requires finiteness only of the subgroup.
   finite monoid over a semiring of characteristic `p`, whose elements act with `p`-power order,
   has a nonzero fixed vector**, with `Representation.invariants_ne_bot_of_forall_pow_eq_one` its
   invariant-submodule form over a commutative ring.
-* `Representation.IsIrreducible.comp_eq_trivial_of_isPGroup`: a finite normal `p`-subgroup
-  acts trivially on an irreducible representation in characteristic `p`, with
-  `Representation.comp_eq_trivial_of_isPGroup_of_isSimpleOrder` its form over a commutative ring,
-  `IsPGroup.of_smul_eq_self_of_isSimpleModule` its form for simple group-algebra modules and
+* `Representation.comp_eq_trivial_of_isPGroup_of_isSimpleOrder`: a finite normal `p`-subgroup
+  acts trivially on an irreducible representation over a commutative ring of characteristic `p`,
+  with `IsPGroup.of_smul_eq_self_of_isSimpleModule` its form for simple group-algebra modules and
   `IsPGroup.isTrivial_ofModule'_comp_subtype` its form as a trivial representation read off a
   simple module.
 
@@ -204,8 +203,7 @@ variable {G : Type v} {V : Type w} [Group G] [AddCommGroup V] (p : ℕ) [Fact p.
 
 /-- **A finite normal `p`-subgroup acts trivially on a representation without proper nonzero
 subrepresentations** over a commutative ring of characteristic `p`. The ambient group and the
-representation need not be finite. Over a field this is
-`Representation.IsIrreducible.comp_eq_trivial_of_isPGroup`. -/
+representation need not be finite. Over a field the instance hypothesis is `ρ.IsIrreducible`. -/
 theorem comp_eq_trivial_of_isPGroup_of_isSimpleOrder {R : Type u} [CommRing R] [CharP R p]
     [Module R V] (ρ : Representation R G V) [IsSimpleOrder (Subrepresentation ρ)] (N : Subgroup G)
     [N.Normal] [Finite N] (hN : IsPGroup p N) : ρ.comp N.subtype = trivial R N V := by
@@ -225,14 +223,6 @@ theorem comp_eq_trivial_of_isPGroup_of_isSimpleOrder {R : Type u} [CommRing R] [
   ext g v
   have hv : v ∈ W.toSubmodule := by rw [htop]; trivial
   exact hv g
-
-/-- A finite normal `p`-subgroup acts trivially on every irreducible representation in
-characteristic `p`. The ambient group and the representation need not be finite. -/
-theorem IsIrreducible.comp_eq_trivial_of_isPGroup {k : Type u} [Field k] [CharP k p] [Module k V]
-    {ρ : Representation k G V} (hρ : ρ.IsIrreducible) (N : Subgroup G) [N.Normal] [Finite N]
-    (hN : IsPGroup p N) : ρ.comp N.subtype = trivial k N V :=
-  have := hρ
-  comp_eq_trivial_of_isPGroup_of_isSimpleOrder p ρ N hN
 
 end NormalSubgroup
 

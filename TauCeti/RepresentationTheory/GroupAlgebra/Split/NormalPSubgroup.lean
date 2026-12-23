@@ -18,7 +18,7 @@ public import Mathlib.RepresentationTheory.FDRep
 
 Let `k` be a field of characteristic `p` and `Q` a finite normal `p`-subgroup of `G`. Then `Q`
 acts trivially on every irreducible representation of `G`
-(`Representation.IsIrreducible.comp_eq_trivial_of_isPGroup`). If moreover `G / Q` is
+(`Representation.comp_eq_trivial_of_isPGroup_of_isSimpleOrder`). If moreover `G / Q` is
 abelian and `k` has a primitive `e`-th root of unity with `g ^ e ∈ Q` for every `g`, the operators
 `ρ g` commute and are diagonalizable, so the representation is a line
 (`Representation.IsIrreducible.finrank_eq_one_of_pairwise_commute`, giving
@@ -51,8 +51,9 @@ unity. Then every finite-dimensional irreducible representation of `G` over `k` 
 theorem IsIrreducible.finrank_eq_one_of_isPGroup_of_normal (h : ρ.IsIrreducible)
     (hQ : IsPGroup p Q) [Q.Normal] (hcomm : commutator G ≤ Q) {e : ℕ} [NeZero e] {ζ : k}
     (hζ : IsPrimitiveRoot ζ e) (he : ∀ g : G, g ^ e ∈ Q) : finrank k V = 1 := by
+  have := h
   have hQ1 {q : G} (hq : q ∈ Q) : ρ q = 1 :=
-    congr($(h.comp_eq_trivial_of_isPGroup p Q hQ) ⟨q, hq⟩)
+    congr($(comp_eq_trivial_of_isPGroup_of_isSimpleOrder p ρ Q hQ) ⟨q, hq⟩)
   refine h.finrank_eq_one_of_pairwise_commute (fun g g' _ ↦ ?_) fun g ↦ ?_
   · have hmem : g * g' * g⁻¹ * g'⁻¹ ∈ Q := by
       refine hcomm ?_
