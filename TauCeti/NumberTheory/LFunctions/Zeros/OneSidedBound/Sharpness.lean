@@ -24,11 +24,12 @@ value of the integral vacuum and `B_τ` the loss products; dividing by
 * `TauCeti.OneSidedBound.norm_natCast_prod_eq_rpow_neg_sum`: in a normed `ℚ_p`-algebra with
   `‖1‖ = 1`, a product of nonzero natural numbers has norm `p ^ (-∑ v_p)`.
 * `TauCeti.OneSidedBound.rpow_neg_le_norm_div_mul_prod`: the rescaling at one prime, for any
-  `ι : ℂ →+* K`.
+  `ι : ℂ →+* K`; natural numbers act on `K` through `ℚ_p`, so their norms factor out
+  (`TauCeti.OneSidedBound.norm_natCast_mul`).
 * `TauCeti.OneSidedBound.exists_rpow_neg_le_norm_div_mul_prod_factorial`: one `t ≠ 0` for all
   primes, from the bound at every `ι : PrimePadicIso` and a bound for the conjugates of `t`.
 
-Adapted from `rpow_neg_eq_inv_mul_rpow`, `rpow_neg_le_norm_div_mul_prod`,
+Adapted from `rpow_neg_le_norm_div_mul_prod`,
 `New.norm_natCast_prod_eq_rpow_neg_sum` and the last step of
 `New.Data.exists_rpow_neg_localPrimeSumTotal_le_norm_coeff` in
 `src/New/Derivatives/Sharpness/BoundAttained.lean` of
@@ -46,7 +47,7 @@ namespace TauCeti.OneSidedBound
 
 section Rescale
 
-variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
+variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedRing K] [NormedAlgebra ℚ_[p] K]
   [NormOneClass K]
 
 variable (p) in
@@ -56,27 +57,19 @@ theorem norm_natCast_prod_eq_rpow_neg_sum {ι : Type*} [Fintype ι] {L : ι → 
     (hL : ∀ i, L i ≠ 0) :
     ‖((∏ i, L i : ℕ) : K)‖ = (p : ℝ) ^ (-∑ i, (padicValNat p (L i) : ℝ)) := by
   have hp : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
-  rw [Nat.cast_prod, norm_prod, ← Finset.sum_neg_distrib, Real.rpow_sum_of_pos hp]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [TauCeti.norm_natCast_eq_norm_padic (p := p), Padic.norm_natCast_eq_rpow (hL i)]
+  rw [TauCeti.norm_natCast_eq_norm_padic (p := p), Nat.cast_prod, norm_prod,
+    ← Finset.sum_neg_distrib, Real.rpow_sum_of_pos hp]
+  exact Finset.prod_congr rfl fun i _ ↦ Padic.norm_natCast_eq_rpow (hL i)
 
-/-- For `p > 0`, `v ≠ 0` and real `S`, `a`, `b`:
-`p ^ (-S) = (v * (p ^ (-a)) ^ 2)⁻¹ * p ^ (-b) * (p ^ (-(S + 2 * a - b)) * v)`. -/
-theorem rpow_neg_eq_inv_mul_rpow {p v S a b : ℝ} (hp : 0 < p) (hv : v ≠ 0) :
-    p ^ (-S) = (v * (p ^ (-a)) ^ 2)⁻¹ * p ^ (-b) * (p ^ (-(S + 2 * a - b)) * v) := by
-  rw [mul_inv, ← rpow_natCast, ← rpow_mul hp.le, ← rpow_neg hp.le]
-  have h_cancel : v⁻¹ * v = 1 := inv_mul_cancel₀ hv
-  calc p ^ (-S)
-      = (p ^ (-(-a * (2 : ℕ))) * p ^ (-b) * p ^ (-(S + 2 * a - b))) * (v⁻¹ * v) := by
-        rw [h_cancel, mul_one, ← rpow_add hp, ← rpow_add hp]
-        congr 1
-        push_cast
-        ring
-    _ = _ := by ring
+omit [NormOneClass K] in
+variable (p) in
+/-- Multiplying by a natural number `n` multiplies norms by the `p`-adic norm of `n`. -/
+theorem norm_natCast_mul (n : ℕ) (z : K) : ‖(n : K) * z‖ = ‖(n : ℚ_[p])‖ * ‖z‖ := by
+  rw [← map_natCast (algebraMap ℚ_[p] K), ← Algebra.smul_def, norm_smul]
 
 variable (p) in
-/-- **Rescaling at one prime.** Let `ι : ℂ →+* K` with `K` a normed `ℚ_p`-algebra, `m₀ ≠ 0`,
-`c₀ ≠ 0`, and `L`, `F` families of nonzero natural numbers. If
+/-- **Rescaling at one prime.** Let `ι : ℂ →+* K` with `K` a normed `ℚ_p`-algebra with
+`‖1‖ = 1`, `m₀ ≠ 0`, `c₀ ≠ 0`, and `L`, `F` families of nonzero natural numbers. If
 `p ^ (-(S + 2 ∑ v_p(L i) - ∑ v_p(F i))) ‖ι(m₀ ^ k c₀)‖ ≤ ‖ι x‖`, then
 `p ^ (-S) ≤ ‖ι(x / ((m₀ ^ k ∏ L i ^ 2) c₀) ∏ F i)‖`. -/
 theorem rpow_neg_le_norm_div_mul_prod (ι : ℂ →+* K) {ιdx : Type*} [Fintype ιdx] {S : ℝ}
@@ -85,31 +78,39 @@ theorem rpow_neg_le_norm_div_mul_prod (ι : ℂ →+* K) {ιdx : Type*} [Fintype
     (h_coeff : (p : ℝ) ^ (-(S + 2 * ∑ i, (padicValNat p (L i) : ℝ) -
         ∑ i, (padicValNat p (F i) : ℝ))) * ‖ι ((m₀ : ℂ) ^ k * c₀)‖ ≤ ‖ι x‖) :
     (p : ℝ) ^ (-S) ≤ ‖ι (x / ((m₀ ^ k * ∏ i, L i ^ 2 : ℕ) * c₀) * (∏ i, F i : ℕ))‖ := by
-  set valLoss : ℝ := ∑ i, (padicValNat p (L i) : ℝ)
-  set valFactorial : ℝ := ∑ i, (padicValNat p (F i) : ℝ)
-  set scaledVac : ℂ := (m₀ : ℂ) ^ k * c₀ with h_scaledVac
-  have hp_pos : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
-  have h_normVac : 0 < ‖ι scaledVac‖ := by
-    have h_ne : scaledVac ≠ 0 := mul_ne_zero (pow_ne_zero _ (Nat.cast_ne_zero.2 hm₀)) hc₀
-    exact norm_pos_iff.2 ((map_ne_zero ι).2 h_ne)
-  have h_factor :
-      ((m₀ ^ k * ∏ i, L i ^ 2 : ℕ) : ℂ) * c₀ = scaledVac * (∏ i, L i : ℕ) ^ 2 := by
-    push_cast [h_scaledVac, Finset.prod_pow]
+  set vL : ℝ := ∑ i, (padicValNat p (L i) : ℝ)
+  set vF : ℝ := ∑ i, (padicValNat p (F i) : ℝ)
+  set D : ℂ := ((m₀ ^ k * ∏ i, L i ^ 2 : ℕ) : ℂ) * c₀ with hDdef
+  set a : ℝ := ‖((m₀ ^ k : ℕ) : ℚ_[p])‖
+  have hp : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
+  have hD : D ≠ 0 := mul_ne_zero (Nat.cast_ne_zero.2 (mul_ne_zero (pow_ne_zero _ hm₀)
+    (Finset.prod_ne_zero_iff.2 fun i _ ↦ pow_ne_zero _ (hL i)))) hc₀
+  have : Nontrivial K := NormOneClass.nontrivial
+  have hD0 : 0 < ‖ι D‖ := norm_pos_iff.2 ((map_ne_zero ι).2 hD)
+  have hιy : ι (x / D * (∏ i, F i : ℕ)) * ι D = (∏ i, F i : ℕ) * ι x := by
+    rw [← map_mul, div_mul_eq_mul_div, div_mul_cancel₀ _ hD, map_mul, map_natCast,
+      Nat.cast_comm]
+  have hιD : ‖ι D‖ = a * (p ^ (-vL)) ^ 2 * ‖ι c₀‖ := by
+    rw [hDdef, map_mul, map_natCast, norm_natCast_mul p, Nat.cast_mul, norm_mul, Finset.prod_pow,
+      Nat.cast_pow (∏ i, L i) 2, norm_pow, norm_natCast_prod_eq_rpow_neg_sum p hL]
+  have hιM : ‖ι ((m₀ : ℂ) ^ k * c₀)‖ = a * ‖ι c₀‖ := by
+    rw [map_mul, ← Nat.cast_pow, map_natCast, norm_natCast_mul p]
+  have he : (p : ℝ) ^ (-S) * (p ^ (-vL)) ^ 2 = p ^ (-vF) * p ^ (-(S + 2 * vL - vF)) := by
+    rw [← rpow_natCast, ← rpow_mul hp.le, ← rpow_add hp, ← rpow_add hp]
+    congr 1
+    push_cast
     ring
-  have h_normLoss : ‖ι (∏ i, L i : ℕ)‖ = p ^ (-valLoss) := by
-    rw [map_natCast]; exact norm_natCast_prod_eq_rpow_neg_sum p hL
-  have h_normFactorial : ‖ι (∏ i, F i : ℕ)‖ = p ^ (-valFactorial) := by
-    rw [map_natCast]; exact norm_natCast_prod_eq_rpow_neg_sum p hF
-  calc (p : ℝ) ^ (-S)
-      = (‖ι scaledVac‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valFactorial) *
-          (p ^ (-(S + 2 * valLoss - valFactorial)) * ‖ι scaledVac‖) :=
-        rpow_neg_eq_inv_mul_rpow hp_pos h_normVac.ne'
-    _ ≤ (‖ι scaledVac‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valFactorial) * ‖ι x‖ := by
-        gcongr
-    _ = _ := by
-        rw [← h_normLoss, ← h_normFactorial, h_factor]
-        simp only [map_mul, map_div₀, map_pow, norm_mul, norm_div, norm_pow]
+  refine le_of_mul_le_mul_right ?_ hD0
+  calc (p : ℝ) ^ (-S) * ‖ι D‖
+      = p ^ (-vF) * (p ^ (-(S + 2 * vL - vF)) * ‖ι ((m₀ : ℂ) ^ k * c₀)‖) := by
+        rw [hιD, hιM, show (p : ℝ) ^ (-S) * (a * (p ^ (-vL)) ^ 2 * ‖ι c₀‖) =
+          (p ^ (-S) * (p ^ (-vL)) ^ 2) * (a * ‖ι c₀‖) by ring, he]
         ring
+    _ ≤ p ^ (-vF) * ‖ι x‖ := mul_le_mul_of_nonneg_left h_coeff (by positivity)
+    _ = ‖((∏ i, F i : ℕ) : K) * ι x‖ := by
+        rw [norm_natCast_mul p, norm_natCast_prod_eq_rpow_neg_sum p hF]
+    _ = ‖ι (x / D * (∏ i, F i : ℕ)) * ι D‖ := by rw [hιy]
+    _ ≤ ‖ι (x / D * (∏ i, F i : ℕ))‖ * ‖ι D‖ := norm_mul_le _ _
 
 end Rescale
 
