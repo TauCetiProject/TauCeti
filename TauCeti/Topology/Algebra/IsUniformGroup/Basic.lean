@@ -16,7 +16,8 @@ import Mathlib.Topology.Algebra.UniformConvergence
 In a commutative uniform group, a finite product of families converging locally uniformly on a
 set converges locally uniformly to the product of the limits
 (`TendstoLocallyUniformlyOn.finsetProd`, additively `TendstoLocallyUniformlyOn.finsetSum`).
-Uniformly convergent families also admit finite sums (`TendstoUniformly.finsetSum`).
+Uniformly convergent families also admit finite products (`Finset.tendstoUniformly_prod`)
+and finite sums (`Finset.tendstoUniformly_sum`).
 -/
 
 public section
@@ -44,14 +45,16 @@ theorem TendstoLocallyUniformlyOn.finsetProd {F : κ → ι → X → α} {f : �
     exact (h a (Finset.mem_insert_self a t)).fun_mul
       (ih fun k hk => h k (Finset.mem_insert_of_mem hk))
 
-/-- A finite sum of families converging uniformly converges uniformly to the sum of the limits. -/
-theorem TendstoUniformly.finsetSum {α ι κ X : Type*} [UniformSpace α] [AddCommGroup α]
-    [IsUniformAddGroup α] {l : Filter ι} {F : κ → ι → X → α} {f : κ → X → α} (t : Finset κ)
+/-- A finite product of families converging uniformly converges uniformly to the product of the
+limits. -/
+@[to_additive /-- A finite sum of families converging uniformly converges uniformly to the sum
+of the limits. -/]
+theorem Finset.tendstoUniformly_prod {α ι κ X : Type*} [UniformSpace α] [CommGroup α]
+    [IsUniformGroup α] {l : Filter ι} {F : κ → ι → X → α} {f : κ → X → α} (t : Finset κ)
     (h : ∀ k ∈ t, TendstoUniformly (F k) (f k) l) :
-    TendstoUniformly (fun i x ↦ ∑ k ∈ t, F k i x) (fun x ↦ ∑ k ∈ t, f k x) l := by
+    TendstoUniformly (fun i x ↦ ∏ k ∈ t, F k i x) (fun x ↦ ∏ k ∈ t, f k x) l := by
   have hbundled k hk : Tendsto (fun i ↦ UniformFun.ofFun (F k i)) l
       (nhds (UniformFun.ofFun (f k))) :=
     UniformFun.tendsto_iff_tendstoUniformly.2 (h k hk)
-  simpa only [Function.comp_def, ← UniformFun.ofFun_sum, UniformFun.toFun_ofFun,
-    Finset.sum_fn] using
-    UniformFun.tendsto_iff_tendstoUniformly.1 (tendsto_finsetSum t hbundled)
+  simpa only [Function.comp_def, ← UniformFun.ofFun_prod, UniformFun.toFun_ofFun, Finset.prod_fn]
+    using UniformFun.tendsto_iff_tendstoUniformly.1 (tendsto_finsetProd t hbundled)

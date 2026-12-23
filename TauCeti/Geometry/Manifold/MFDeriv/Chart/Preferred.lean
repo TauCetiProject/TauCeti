@@ -681,3 +681,25 @@ end NormedTarget
 end Boundaryless
 
 end NontriviallyNormedField
+
+open scoped Manifold ContDiff
+
+namespace TauCeti.Manifold
+
+/-- The coordinate expression of a `C¹` map is differentiable at every point of the source of
+an extended chart on a manifold without boundary. -/
+theorem differentiableAt_comp_extChartAt_symm_of_mem_source
+    {F G N V : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [J.Boundaryless]
+    [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N] {u : N → V}
+    (hu : ContMDiff J 𝓘(ℝ, V) 1 u) (p y : N) (hy : y ∈ (chartAt G p).source) :
+    DifferentiableAt ℝ (u ∘ (extChartAt J p).symm) (extChartAt J p y) := by
+  have hy' : y ∈ (extChartAt J p).source := (extChartAt_source J p).symm ▸ hy
+  have htarget := (extChartAt J p).map_source hy'
+  have hus : ContMDiffAt J 𝓘(ℝ, V) 1 u ((extChartAt J p).symm (extChartAt J p y)) := by
+    rw [(extChartAt J p).left_inv hy']
+    exact hu y
+  exact (hus.contDiffAt_comp_extChartAt_symm_of_mem_target htarget).differentiableAt one_ne_zero
+
+end TauCeti.Manifold

@@ -9,17 +9,17 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
-import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.ExtChartAt.Image
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Smooth approximation in a single chart
 
 A compactly supported `C¹` function supported in a chart admits smooth approximations with
 uniform convergence of its values and chart derivatives. The supports lie in a common compact
-subset of a prescribed open set in the chart source. The proof mollifies in coordinates and
-transplants the approximations back to the manifold.
+subset of a prescribed open neighbourhood of the original support. The proof mollifies in
+coordinates and transplants the approximations back to the manifold.
 -/
 
 public noncomputable section
@@ -33,70 +33,38 @@ variable {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [J.Boundaryless]
   [TopologicalSpace N] [ChartedSpace G N]
 
-/-- A function on `N`, read in the extended chart at `p` and extended by zero off its target. -/
-private def chartTransfer (p : N) (ζ : N → ℝ) : F → ℝ :=
-  (extChartAt J p).target.indicator (ζ ∘ (extChartAt J p).symm)
+variable [IsManifold J ∞ N] [T2Space N] [FiniteDimensional ℝ F]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
 
-private theorem chartTransfer_eventuallyEq (p : N) (ζ : N → ℝ) {z : F}
-    (hz : z ∈ (extChartAt J p).target) :
-    chartTransfer (J := J) p ζ =ᶠ[𝓝 z] ζ ∘ (extChartAt J p).symm :=
-  eventually_of_mem ((isOpen_extChartAt_target p).mem_nhds hz) fun _ hw ↦ indicator_of_mem hw _
-
-omit [J.Boundaryless] in
-private theorem tsupport_chartTransfer_subset (p : N) {ζ : N → ℝ} (hc : HasCompactSupport ζ)
-    (hζ : tsupport ζ ⊆ (chartAt G p).source) :
-    tsupport (chartTransfer (J := J) p ζ) ⊆ extChartAt J p '' tsupport ζ := by
-  have hKs : tsupport ζ ⊆ (extChartAt J p).source := by rwa [extChartAt_source]
-  refine closure_minimal (fun z hz ↦ ?_)
-    (hc.image_of_continuousOn ((continuousOn_extChartAt p).mono hKs)).isClosed
-  by_cases hzt : z ∈ (extChartAt J p).target
-  · rw [mem_support, chartTransfer, indicator_of_mem hzt] at hz
-    exact ⟨(extChartAt J p).symm z, subset_tsupport _ hz, (extChartAt J p).right_inv hzt⟩
-  · exact absurd (indicator_of_notMem hzt _) hz
-
-variable [IsManifold J ∞ N] [T2Space N]
-
-omit [T2Space N] in
-private theorem contDiff_chartTransfer (p : N) {ζ : N → ℝ} (hζ : ContMDiff J 𝓘(ℝ) 1 ζ)
-    (hc : HasCompactSupport ζ) (hζs : tsupport ζ ⊆ (chartAt G p).source) :
-    ContDiff ℝ 1 (chartTransfer (J := J) p ζ) := by
-  have htarget := isOpen_extChartAt_target (I := J) p
-  refine ContDiffOn.contDiff_of_tsupport_subset ?_ htarget
-    ((tsupport_chartTransfer_subset p hc hζs).trans (image_subset_iff.2 fun y hy ↦
-      (extChartAt J p).map_source ((extChartAt_source J p).symm ▸ hζs hy)))
-  intro z hz
-  exact (((hζ _).contDiffAt_comp_extChartAt_symm_of_mem_target hz).congr_of_eventuallyEq
-    (chartTransfer_eventuallyEq p ζ hz)).contDiffWithinAt
-
-variable [FiniteDimensional ℝ F]
-
-/-- **Smooth approximation in one chart.** A compactly supported `C¹` function supported in an
-open subset `O` of the source of the preferred chart at `p` is the uniform limit of smooth
-functions supported in one compact subset of `O`, whose chart derivatives converge uniformly. -/
+/-- **Smooth approximation in one chart.** A compactly supported `C¹` function supported in
+the source of the preferred chart at `p` is the uniform limit of smooth functions whose chart
+derivatives converge uniformly. Their supports lie in a common compact subset of the prescribed
+open neighbourhood `O`. -/
 theorem exists_contMDiff_tendstoUniformly_of_tsupport_subset_chart (p : N)
-    {ζ : N → ℝ} (hζ : ContMDiff J 𝓘(ℝ) 1 ζ) (hc : HasCompactSupport ζ) {O : Set N}
-    (hO : IsOpen O) (hOs : O ⊆ (chartAt G p).source) (hζO : tsupport ζ ⊆ O) :
-    ∃ (hs : ℕ → N → ℝ) (K : Set N), IsCompact K ∧ K ⊆ O ∧
-      (∀ n, ContMDiff J 𝓘(ℝ) ∞ (hs n) ∧ tsupport (hs n) ⊆ K) ∧
+    {ζ : N → V} (hζ : ContMDiff J 𝓘(ℝ, V) 1 ζ) (hc : HasCompactSupport ζ) {O : Set N}
+    (hO : IsOpen O) (hζs : tsupport ζ ⊆ (chartAt G p).source) (hζO : tsupport ζ ⊆ O) :
+    ∃ (hs : ℕ → N → V) (K : Set N), IsCompact K ∧ K ⊆ O ∧
+      (∀ n, ContMDiff J 𝓘(ℝ, V) ∞ (hs n) ∧ tsupport (hs n) ⊆ K) ∧
       TendstoUniformly hs ζ atTop ∧
       ∀ ε > 0, ∀ᶠ n in atTop, ∀ y ∈ (chartAt G p).source,
         ‖fderiv ℝ (hs n ∘ (extChartAt J p).symm) (extChartAt J p y) -
           fderiv ℝ (ζ ∘ (extChartAt J p).symm) (extChartAt J p y)‖ ≤ ε := by
   set φ := extChartAt J p with hφ
   have hsrc : φ.source = (chartAt G p).source := extChartAt_source J p
-  have hKs : tsupport ζ ⊆ φ.source := hsrc ▸ hζO.trans hOs
+  have hKs : tsupport ζ ⊆ φ.source := hsrc ▸ hζs
   set U := φ.target ∩ φ.symm ⁻¹' O
-  have hU : IsOpen U :=
-    (continuousOn_extChartAt_symm p).isOpen_inter_preimage (isOpen_extChartAt_target p) hO
-  have hgU : tsupport (chartTransfer (J := J) p ζ) ⊆ U := by
+  have hU : IsOpen U := isOpen_extChartAt_target_inter_preimage (I := J) hO p
+  let g := φ.target.indicator (ζ ∘ φ.symm)
+  have hgU : tsupport g ⊆ U := by
     intro z hz
-    obtain ⟨y, hy, rfl⟩ := tsupport_chartTransfer_subset p hc (hζO.trans hOs) hz
+    obtain ⟨y, hy, rfl⟩ := tsupport_indicator_comp_extChartAt_symm_subset (J := J) p hc hζs hz
     exact ⟨φ.map_source (hKs hy), by rw [mem_preimage, φ.left_inv (hKs hy)]; exact hζO hy⟩
   obtain ⟨gs, Kg, hKg, hKgU, hgs, hval, hder⟩ :=
     ContDiff.exists_contDiff_hasCompactSupport_tendstoUniformly_fderiv
-      (contDiff_chartTransfer p hζ hc (hζO.trans hOs))
-      ((hc.image_of_continuousOn ((continuousOn_extChartAt p).mono hKs)).of_isClosed_subset
-        (isClosed_tsupport _) (tsupport_chartTransfer_subset p hc (hζO.trans hOs))) hU hgU
+      (contDiff_indicator_comp_extChartAt_symm (J := J) p hζ hc hζs)
+      (HasCompactSupport.of_tsupport_subset_image hc
+        ((continuousOn_extChartAt p).mono hKs)
+        (tsupport_indicator_comp_extChartAt_symm_subset (J := J) p hc hζs)) hU hgU
   have hKgt : Kg ⊆ φ.target := fun z hz ↦ (hKgU hz).1
   have hK : IsCompact (φ.symm '' Kg) :=
     hKg.image_of_continuousOn ((continuousOn_extChartAt_symm p).mono hKgt)
@@ -110,8 +78,8 @@ theorem exists_contMDiff_tendstoUniformly_of_tsupport_subset_chart (p : N)
     intro ε hε
     filter_upwards [Metric.tendstoUniformly_iff.1 hval ε hε] with n hn y
     by_cases hys : y ∈ φ.source
-    · have hζy : ζ y = chartTransfer (J := J) p ζ (φ y) := by
-        simp only [chartTransfer, ← hφ, indicator_of_mem (φ.map_source hys), comp_apply,
+    · have hζy : ζ y = g (φ y) := by
+        simp only [g, indicator_of_mem (φ.map_source hys), comp_apply,
           φ.left_inv hys]
       have hsv : hs n y = gs n (φ y) := by
         simpa only [← hφ, φ.left_inv hys] using heq n (φ y) (φ.map_source hys)
@@ -127,7 +95,7 @@ theorem exists_contMDiff_tendstoUniformly_of_tsupport_subset_chart (p : N)
     have hcomp : hs n ∘ φ.symm =ᶠ[𝓝 (φ y)] gs n :=
       eventually_of_mem ((isOpen_extChartAt_target p).mem_nhds hz) (heq n)
     rw [hcomp.fderiv_eq,
-      ← (chartTransfer_eventuallyEq p ζ hz).fderiv_eq, ← dist_eq_norm, dist_comm]
+      ← (indicator_comp_extChartAt_symm_eventuallyEq p ζ hz).fderiv_eq, ← dist_eq_norm, dist_comm]
     exact (hn _).le
 
 end TauCeti.Manifold

@@ -13,6 +13,10 @@ import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Topology.OpenPartialHomeomorph.Support
 
+import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.Geometry.Manifold.ExtChartAt.ExtendTrans
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+
 /-!
 # Cutting a function off in a chart
 
@@ -425,5 +429,58 @@ theorem exists_contMDiff_eq_comp_extChartAt (x₀ : M) {r : ℝ}
     ((hg.comp_contMDiffOn contMDiffOn_extChartAt).congr hfg) (contMDiffOn_const.congr hfK)
     (eq_univ_of_forall fun x ↦ (em (x ∈ K)).imp (fun h ↦ hKs h) id)
     (chartAt H x₀).open_source hK.isOpen_compl, hfg, fun x hx ↦ by simp [f, hx]⟩
+
+end TauCeti.Manifold
+
+namespace TauCeti.Manifold
+
+open Filter
+open scoped ContDiff Topology
+
+variable {F G N V : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [J.Boundaryless]
+  [TopologicalSpace N] [ChartedSpace G N]
+
+omit [NormedSpace ℝ V] in
+/-- The extension by zero of a coordinate expression agrees locally with the expression at
+points in the chart target. -/
+theorem indicator_comp_extChartAt_symm_eventuallyEq (p : N) (ζ : N → V) {z : F}
+    (hz : z ∈ (extChartAt J p).target) :
+    (extChartAt J p).target.indicator (ζ ∘ (extChartAt J p).symm) =ᶠ[𝓝 z]
+      ζ ∘ (extChartAt J p).symm :=
+  eventually_of_mem ((isOpen_extChartAt_target p).mem_nhds hz) fun _ hw ↦ indicator_of_mem hw _
+
+omit [NormedSpace ℝ V] in
+/-- The coordinate expression extended by zero has support in the chart image of the original
+compact support, provided that support lies inside the chart source. -/
+theorem tsupport_indicator_comp_extChartAt_symm_subset (p : N) {ζ : N → V}
+    (hc : HasCompactSupport ζ) (hζ : tsupport ζ ⊆ (chartAt G p).source) :
+    tsupport ((extChartAt J p).target.indicator (ζ ∘ (extChartAt J p).symm)) ⊆
+      extChartAt J p '' tsupport ζ := by
+  let c := (chartAt G p).extendTrans J (Homeomorph.refl F)
+  have he : c.toPartialEquiv = extChartAt J p := (chartAt G p).toPartialEquiv_extendTrans_refl J
+  have hs : tsupport ζ ⊆ c.symm.target := by
+    change tsupport ζ ⊆ c.toPartialEquiv.source
+    rw [he, extChartAt_source]
+    exact hζ
+  have h := c.symm.tsupport_indicator_comp_subset_image hc hs
+  change tsupport (c.toPartialEquiv.target.indicator (ζ ∘ c.toPartialEquiv.symm)) ⊆
+    c.toPartialEquiv '' tsupport ζ at h
+  rwa [he] at h
+
+/-- A compactly supported coordinate expression extended by zero is `C^n` if the original
+function is `C^n` and its support lies in the chart source. -/
+theorem contDiff_indicator_comp_extChartAt_symm {n : ℕ∞ω} [IsManifold J n N]
+    (p : N) {ζ : N → V} (hζ : ContMDiff J 𝓘(ℝ, V) n ζ) (hc : HasCompactSupport ζ)
+    (hζs : tsupport ζ ⊆ (chartAt G p).source) :
+    ContDiff ℝ n ((extChartAt J p).target.indicator (ζ ∘ (extChartAt J p).symm)) := by
+  have htarget := isOpen_extChartAt_target (I := J) p
+  refine ContDiffOn.contDiff_of_tsupport_subset ?_ htarget
+    ((tsupport_indicator_comp_extChartAt_symm_subset p hc hζs).trans (image_subset_iff.2 fun y hy ↦
+      (extChartAt J p).map_source ((extChartAt_source J p).symm ▸ hζs hy)))
+  intro z hz
+  exact (((hζ _).contDiffAt_comp_extChartAt_symm_of_mem_target hz).congr_of_eventuallyEq
+    (indicator_comp_extChartAt_symm_eventuallyEq p ζ hz)).contDiffWithinAt
 
 end TauCeti.Manifold
