@@ -128,21 +128,9 @@ instance preservesFilteredColimits_generalLinearGroupFunctor
     intro F
     constructor
     intro c hc
-    refine ⟨GrpCat.isColimitOfJointlySurjective _ ?_ ?_⟩
-    · intro x
-      obtain ⟨i, y, hy⟩ := hc.exists_generalLinearGroup_lift
-        ((generalLinearGroupFunctorObjIso ι c.pt).hom x)
-      refine ⟨i, (generalLinearGroupFunctorObjIso ι (F.obj i)).inv y, ?_⟩
-      rw [Functor.mapCocone_ι_app, generalLinearGroupFunctor_map_objIso_inv, hy,
-        Iso.hom_inv_id_apply]
-    · intro i x y h
-      rw [Functor.mapCocone_ι_app] at h
-      have h' := congrArg (generalLinearGroupFunctorObjIso ι c.pt).hom h
-      rw [generalLinearGroupFunctor_map_objIso_hom, generalLinearGroupFunctor_map_objIso_hom] at h'
-      obtain ⟨j, f, hf⟩ := hc.exists_generalLinearGroup_map_eq h'
-      refine ⟨j, f, ?_⟩
-      rw [Functor.comp_map, ← Iso.hom_inv_id_apply (generalLinearGroupFunctorObjIso ι (F.obj i)) x,
-        ← Iso.hom_inv_id_apply (generalLinearGroupFunctorObjIso ι (F.obj i)) y,
-        generalLinearGroupFunctor_map_objIso_inv, generalLinearGroupFunctor_map_objIso_inv, hf]
+    exact ⟨GrpCat.isColimitMapCoconeOfJointlySurjective c _
+      (generalLinearGroupFunctorObjIso ι) (fun f ↦ Units.map f.hom.mapMatrix.toMonoidHom)
+      (generalLinearGroupFunctor_map_objIso_hom ι) hc.exists_generalLinearGroup_lift
+      fun _ _ _ h ↦ hc.exists_generalLinearGroup_map_eq h⟩
 
 end TauCeti

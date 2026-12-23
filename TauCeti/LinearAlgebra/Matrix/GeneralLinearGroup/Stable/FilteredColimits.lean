@@ -38,6 +38,11 @@ later stage `j`. No transition map is assumed to be injective.
   `TauCeti.preservesFilteredColimits_algebraicK1Functor`: the three functors preserve filtered
   colimits.
 
+The bundled preservation statements follow the template of the finite-rank formalization
+`TauCeti.preservesFilteredColimits_generalLinearGroupFunctor`: a finite-stage lifting statement and
+a finite-stage equality statement are transported through the object identifications of the
+functor.
+
 ## References
 
 * C. Weibel, *The K-book: An Introduction to Algebraic K-theory*, GSM 145 (2013), Chapter III, §1,
@@ -54,21 +59,6 @@ namespace CategoryTheory.Limits.IsColimit
 
 variable {J : Type v} [SmallCategory J] [IsFiltered J] {F : J ⥤ RingCat.{max v u}} {c : Cocone F}
 
-/-- A filtered colimit of rings is a colimit of the underlying semirings. -/
-private noncomputable def mapCoconeSemiRing (hc : IsColimit c) :
-    IsColimit ((forget₂ RingCat SemiRingCat).mapCocone c) :=
-  let : PreservesFilteredColimitsOfSize.{v, v} (forget₂ RingCat.{max v u} SemiRingCat) :=
-    preservesFilteredColimitsOfSize_shrink _
-  isColimitOfPreserves _ hc
-
-omit [IsFiltered J] in
-/-- Moving an element of `GL_∞` to a later stage does not change its image in the colimit. -/
-private theorem map_ι_map {i j : J} (f : i ⟶ j) (x : StableGeneralLinearGroup (F.obj i)) :
-    StableGeneralLinearGroup.map (B := c.pt) (c.ι.app j).hom
-        (StableGeneralLinearGroup.map (F.map f).hom x) =
-      StableGeneralLinearGroup.map (B := c.pt) (c.ι.app i).hom x := by
-  rw [StableGeneralLinearGroup.map_map, ← RingCat.hom_comp, c.w]
-
 /-! ## The stable general linear group -/
 
 /-- Every element of `GL_∞` of a filtered colimit of rings comes from `GL_∞` of some stage. -/
@@ -77,7 +67,7 @@ theorem exists_stableGeneralLinearGroup_lift (hc : IsColimit c)
     ∃ (i : J) (y : StableGeneralLinearGroup (F.obj i)),
       StableGeneralLinearGroup.map (B := c.pt) (c.ι.app i).hom y = x := by
   obtain ⟨n, u, rfl⟩ := StableGeneralLinearGroup.exists_of x
-  obtain ⟨i, v, hv⟩ := (mapCoconeSemiRing hc).exists_generalLinearGroup_lift u
+  obtain ⟨i, v, hv⟩ := hc.mapCoconeSemiRing.exists_generalLinearGroup_lift u
   refine ⟨i, .of _ n v, ?_⟩
   rw [StableGeneralLinearGroup.map_of]
   exact congrArg _ hv
@@ -92,7 +82,7 @@ theorem exists_stableGeneralLinearGroup_map_eq (hc : IsColimit c) {i : J}
       StableGeneralLinearGroup.map (F.map f).hom y := by
   obtain ⟨n, u, v, rfl, rfl⟩ := StableGeneralLinearGroup.exists_of₂ x y
   rw [StableGeneralLinearGroup.map_of, StableGeneralLinearGroup.map_of] at h
-  obtain ⟨j, f, hf⟩ := (mapCoconeSemiRing hc).exists_generalLinearGroup_map_eq (x := u) (y := v)
+  obtain ⟨j, f, hf⟩ := hc.mapCoconeSemiRing.exists_generalLinearGroup_map_eq (x := u) (y := v)
     (StableGeneralLinearGroup.of_injective (A := c.pt) n h)
   refine ⟨j, f, ?_⟩
   rw [StableGeneralLinearGroup.map_of, StableGeneralLinearGroup.map_of]
@@ -132,36 +122,6 @@ theorem exists_algebraicK1_lift (hc : IsColimit c) (x : AlgebraicK1 c.pt) :
   obtain ⟨i, y, rfl⟩ := hc.exists_stableGeneralLinearGroup_lift g
   exact ⟨i, .of y, AlgebraicK1.map_of _ y⟩
 
-/-- Two classes in `K₁` of a stage which agree in `K₁` of the filtered colimit already agree in
-`K₁` of a later stage. -/
-theorem exists_algebraicK1_map_eq (hc : IsColimit c) {i : J} {x y : AlgebraicK1 (F.obj i)}
-    (h : AlgebraicK1.map (B := c.pt) (c.ι.app i).hom x =
-      AlgebraicK1.map (B := c.pt) (c.ι.app i).hom y) :
-    ∃ (j : J) (f : i ⟶ j),
-      AlgebraicK1.map (F.map f).hom x = AlgebraicK1.map (F.map f).hom y := by
-  obtain ⟨g, hg⟩ := Group.Abelianization.surjective_of _ (x / y)
-  -- The image of `g` in the colimit is stably elementary, so it lifts to some `e` in `E_∞`.
-  have hmem : StableGeneralLinearGroup.map (B := c.pt) (c.ι.app i).hom g ∈
-      StableGeneralLinearGroup.elementarySubgroup c.pt := by
-    rw [← AlgebraicK1.of_eq_one_iff, ← AlgebraicK1.map_of, hg, map_div, h, div_self']
-  obtain ⟨j, e, he⟩ := hc.exists_stableElementarySubgroup_lift ⟨_, hmem⟩
-  replace he : StableGeneralLinearGroup.map (B := c.pt) (c.ι.app j).hom e =
-      StableGeneralLinearGroup.map (B := c.pt) (c.ι.app i).hom g := by
-    simpa using congrArg Subtype.val he
-  -- At a common later stage the images of `g` and `e` agree.
-  let p := IsFiltered.leftToMax i j
-  let q := IsFiltered.rightToMax i j
-  obtain ⟨k, r, hr⟩ := hc.exists_stableGeneralLinearGroup_map_eq
-    (x := StableGeneralLinearGroup.map (F.map q).hom e)
-    (y := StableGeneralLinearGroup.map (F.map p).hom g) (by rw [map_ι_map, map_ι_map, he])
-  have hg' : StableGeneralLinearGroup.map (F.map (p ≫ r)).hom g ∈
-      StableGeneralLinearGroup.elementarySubgroup (F.obj k) := by
-    rw [F.map_comp, RingCat.hom_comp, ← StableGeneralLinearGroup.map_map, ← hr,
-      StableGeneralLinearGroup.map_map, ← StableGeneralLinearGroup.coe_elementarySubgroupMap]
-    exact Subtype.property _
-  refine ⟨k, p ≫ r, ?_⟩
-  rwa [← div_eq_one, ← map_div, ← hg, AlgebraicK1.map_of, AlgebraicK1.of_eq_one_iff]
-
 end CategoryTheory.Limits.IsColimit
 
 namespace TauCeti
@@ -169,50 +129,21 @@ namespace TauCeti
 /-- **The stable general linear group commutes with filtered colimits of rings.** -/
 instance preservesFilteredColimits_stableGeneralLinearGroupFunctor :
     PreservesFilteredColimits stableGeneralLinearGroupFunctor.{u} where
-  preserves_filtered_colimits _ _ _ := ⟨fun {F} ↦ ⟨fun {c} hc ↦ by
-    refine ⟨GrpCat.isColimitOfJointlySurjective _ (fun x ↦ ?_) fun i x y h ↦ ?_⟩
-    · obtain ⟨i, y, hy⟩ := hc.exists_stableGeneralLinearGroup_lift
-        ((stableGeneralLinearGroupFunctorObjIso c.pt).hom x)
-      refine ⟨i, (stableGeneralLinearGroupFunctorObjIso (F.obj i)).inv y, ?_⟩
-      rw [Functor.mapCocone_ι_app, stableGeneralLinearGroupFunctor_map_objIso_inv, hy,
-        Iso.hom_inv_id_apply]
-    · rw [Functor.mapCocone_ι_app] at h
-      have h' := congrArg (stableGeneralLinearGroupFunctorObjIso c.pt).hom h
-      rw [stableGeneralLinearGroupFunctor_map_objIso_hom,
-        stableGeneralLinearGroupFunctor_map_objIso_hom] at h'
-      obtain ⟨j, f, hf⟩ := hc.exists_stableGeneralLinearGroup_map_eq
-        (x := (stableGeneralLinearGroupFunctorObjIso (F.obj i)).hom x)
-        (y := (stableGeneralLinearGroupFunctorObjIso (F.obj i)).hom y) h'
-      refine ⟨j, f, ?_⟩
-      rw [Functor.comp_map,
-        ← Iso.hom_inv_id_apply (stableGeneralLinearGroupFunctorObjIso (F.obj i)) x,
-        ← Iso.hom_inv_id_apply (stableGeneralLinearGroupFunctorObjIso (F.obj i)) y,
-        stableGeneralLinearGroupFunctor_map_objIso_inv,
-        stableGeneralLinearGroupFunctor_map_objIso_inv, hf]⟩⟩
+  preserves_filtered_colimits _ _ _ := ⟨fun {_} ↦ ⟨fun {c} hc ↦
+    ⟨GrpCat.isColimitMapCoconeOfJointlySurjective c _
+      stableGeneralLinearGroupFunctorObjIso (fun f ↦ StableGeneralLinearGroup.map f.hom)
+      stableGeneralLinearGroupFunctor_map_objIso_hom hc.exists_stableGeneralLinearGroup_lift
+      fun _ _ _ h ↦ hc.exists_stableGeneralLinearGroup_map_eq h⟩⟩⟩
 
 /-- **The stable elementary subgroup commutes with filtered colimits of rings.** -/
 instance preservesFilteredColimits_stableElementarySubgroupFunctor :
     PreservesFilteredColimits stableElementarySubgroupFunctor.{u} where
-  preserves_filtered_colimits _ _ _ := ⟨fun {F} ↦ ⟨fun {c} hc ↦ by
-    refine ⟨GrpCat.isColimitOfJointlySurjective _ (fun x ↦ ?_) fun i x y h ↦ ?_⟩
-    · obtain ⟨i, y, hy⟩ := hc.exists_stableElementarySubgroup_lift
-        ((stableElementarySubgroupFunctorObjIso c.pt).hom x)
-      refine ⟨i, (stableElementarySubgroupFunctorObjIso (F.obj i)).inv y, ?_⟩
-      rw [Functor.mapCocone_ι_app, stableElementarySubgroupFunctor_map_objIso_inv, hy,
-        Iso.hom_inv_id_apply]
-    · rw [Functor.mapCocone_ι_app] at h
-      have h' := congrArg (stableElementarySubgroupFunctorObjIso c.pt).hom h
-      rw [stableElementarySubgroupFunctor_map_objIso_hom,
-        stableElementarySubgroupFunctor_map_objIso_hom] at h'
-      obtain ⟨j, f, hf⟩ := hc.exists_stableElementarySubgroup_map_eq
-        (x := (stableElementarySubgroupFunctorObjIso (F.obj i)).hom x)
-        (y := (stableElementarySubgroupFunctorObjIso (F.obj i)).hom y) h'
-      refine ⟨j, f, ?_⟩
-      rw [Functor.comp_map,
-        ← Iso.hom_inv_id_apply (stableElementarySubgroupFunctorObjIso (F.obj i)) x,
-        ← Iso.hom_inv_id_apply (stableElementarySubgroupFunctorObjIso (F.obj i)) y,
-        stableElementarySubgroupFunctor_map_objIso_inv,
-        stableElementarySubgroupFunctor_map_objIso_inv, hf]⟩⟩
+  preserves_filtered_colimits _ _ _ := ⟨fun {_} ↦ ⟨fun {c} hc ↦
+    ⟨GrpCat.isColimitMapCoconeOfJointlySurjective c _
+      stableElementarySubgroupFunctorObjIso
+      (fun f ↦ StableGeneralLinearGroup.elementarySubgroupMap f.hom)
+      stableElementarySubgroupFunctor_map_objIso_hom hc.exists_stableElementarySubgroup_lift
+      fun _ _ _ h ↦ hc.exists_stableElementarySubgroup_map_eq h⟩⟩⟩
 
 /-- **Algebraic `K₁` commutes with filtered colimits of rings.** -/
 instance preservesFilteredColimits_algebraicK1Functor :
@@ -222,3 +153,29 @@ instance preservesFilteredColimits_algebraicK1Functor :
     stableGeneralLinearGroupFunctorCompAbelianizeIso⟩
 
 end TauCeti
+
+namespace CategoryTheory.Limits.IsColimit
+
+variable {J : Type v} [SmallCategory J] [IsFiltered J] {F : J ⥤ RingCat.{max v u}} {c : Cocone F}
+
+/-- Two classes in `K₁` of a stage which agree in `K₁` of the filtered colimit already agree in
+`K₁` of a later stage. -/
+theorem exists_algebraicK1_map_eq (hc : IsColimit c) {i : J} {x y : AlgebraicK1 (F.obj i)}
+    (h : AlgebraicK1.map (B := c.pt) (c.ι.app i).hom x =
+      AlgebraicK1.map (B := c.pt) (c.ι.app i).hom y) :
+    ∃ (j : J) (f : i ⟶ j),
+      AlgebraicK1.map (F.map f).hom x = AlgebraicK1.map (F.map f).hom y := by
+  let : PreservesFilteredColimitsOfSize.{v, v} algebraicK1Functor.{max v u} :=
+    preservesFilteredColimitsOfSize_shrink _
+  let : PreservesFilteredColimitsOfSize.{v, v} (forget CommGrpCat.{max v u}) :=
+    preservesFilteredColimitsOfSize_shrink _
+  have hK := isColimitOfPreserves (forget CommGrpCat) (isColimitOfPreserves algebraicK1Functor hc)
+  have h' := congrArg (algebraicK1FunctorObjIso c.pt).inv h
+  rw [← algebraicK1Functor_map_objIso_inv, ← algebraicK1Functor_map_objIso_inv] at h'
+  obtain ⟨j, f, hf⟩ := (Types.FilteredColimit.isColimit_eq_iff' hK _ _).1 h'
+  replace hf : algebraicK1Functor.map (F.map f) ((algebraicK1FunctorObjIso (F.obj i)).inv x) =
+      algebraicK1Functor.map (F.map f) ((algebraicK1FunctorObjIso (F.obj i)).inv y) := hf
+  rw [algebraicK1Functor_map_objIso_inv, algebraicK1Functor_map_objIso_inv] at hf
+  exact ⟨j, f, (algebraicK1FunctorObjIso (F.obj j)).commGroupIsoToMulEquiv.symm.injective hf⟩
+
+end CategoryTheory.Limits.IsColimit

@@ -21,6 +21,9 @@ The bodies of the functors are not exposed. The object isomorphisms identify the
 the usual groups, and the `map_objIso_hom` and `map_objIso_inv` lemmas describe their maps as the
 homomorphisms induced by ring homomorphisms.
 
+The three functors are built on the template of the finite-rank functor
+`TauCeti.generalLinearGroupFunctor`, with its unexposed body, object isomorphisms and map formulas.
+
 ## Main definitions
 
 * `TauCeti.stableGeneralLinearGroupFunctor`: the functor `R ↦ GL_∞(R)`.
@@ -152,9 +155,10 @@ def stableGeneralLinearGroupFunctorCompAbelianizeIso :
 
 /-- The natural isomorphism from the abelianization of `GL_∞` to `K₁` sends the class of
 `x : GL_∞(R)` to its class in `K₁(R)`. -/
+@[simp]
 theorem stableGeneralLinearGroupFunctorCompAbelianizeIso_hom_app_of (R : RingCat.{u})
     (x : stableGeneralLinearGroupFunctor.obj R) :
-    (algebraicK1FunctorObjIso R).hom
+    dsimp% (algebraicK1FunctorObjIso R).hom
         (stableGeneralLinearGroupFunctorCompAbelianizeIso.hom.app R
           (Group.Abelianization.of x : Group.Abelianization _)) =
       Group.Abelianization.of ((stableGeneralLinearGroupFunctorObjIso R).hom x) :=

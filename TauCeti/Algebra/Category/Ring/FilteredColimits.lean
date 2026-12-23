@@ -16,6 +16,8 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 A finite family of finite matrices over a filtered colimit of semirings lifts to a common
 stage. Matrix equalities holding in the colimit hold simultaneously at a later stage.
 For commutative rings, a finite matrix of relations likewise lifts to one stage.
+A filtered colimit of rings is also a colimit of the underlying semirings
+(`CategoryTheory.Limits.IsColimit.mapCoconeSemiRing`), so the semiring statements apply to rings.
 
 The lifting argument uses Mathlib's
 `Types.FilteredColimit.jointly_surjective_of_isColimit_of_hasCardinalLT` at `ℵ₀`.
@@ -70,6 +72,13 @@ theorem exists_matrix_map_family_eq (hc : IsColimit c)
   refine ⟨j, g, fun a ↦ Matrix.ext fun r s ↦ ?_⟩
   simpa [Matrix.map_apply, ← ht' (a, r, s), Functor.map_comp, SemiRingCat.comp_apply] using
     congrArg (F.map (t (a, r, s))) (hf (a, r, s))
+
+/-- A filtered colimit of rings is a colimit of the underlying semirings. -/
+noncomputable def mapCoconeSemiRing {F : J ⥤ RingCat.{max v u}} {c : Cocone F}
+    (hc : IsColimit c) : IsColimit ((forget₂ RingCat SemiRingCat).mapCocone c) :=
+  let : PreservesFilteredColimitsOfSize.{v, v} (forget₂ RingCat.{max v u} SemiRingCat) :=
+    preservesFilteredColimitsOfSize_shrink _
+  isColimitOfPreserves _ hc
 
 end CategoryTheory.Limits.IsColimit
 
