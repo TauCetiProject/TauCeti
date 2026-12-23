@@ -41,6 +41,10 @@ restriction, and conjugation transport properties.
   intermediate field exactly when its restriction does.
 * `IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal`: Mathlib's restriction
   `Gal(L/K) →* Gal(H/F)` is `AlgEquiv.restrictNormal` applied after restricting scalars to `F`.
+* `IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply`: the restriction `σ|_H` is
+  intertwined with `σ` by the algebra map `H → L`. For `H = L` it is `σ` itself
+  (`IntermediateField.restrictRestrictAlgEquivMapHom_self_apply`), so restriction is injective
+  (`IntermediateField.restrictRestrictAlgEquivMapHom_self_injective`).
 * `IntermediateField.units_map_val_restrictNormalHom`: the inclusion of units of a normal
   intermediate field intertwines restriction with the action on units.
 * `AlgHom.restrictNormalHom_comp`: precomposing the embedding with an automorphism conjugates
@@ -82,6 +86,9 @@ restriction, and conjugation transport properties.
 * `AlgEquiv.mem_range_restrictScalarsHom_iff_restrictNormal_eq_one` and
   `AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom`: the restriction kernel is
   the image of restriction of scalars.
+* `AlgEquiv.isOpen_range_restrictScalarsHom`, `AlgEquiv.isOpenEmbedding_restrictScalarsHom`: in a
+  tower `K ⊆ L ⊆ M` with `L/K` finite, the image of `Gal(M/L)` in `Gal(M/K)` is open and
+  restriction of scalars is an open embedding.
 * `AlgEquiv.index_range_restrictScalarsHom`: in a tower `K ⊆ L ⊆ M` with `M/K` normal and `L/K`
   separable, `Subgroup.index` of the image of `Gal(M/L)` in `Gal(M/K)` equals `Module.finrank K L`
   (both return `0` when `L/K` is infinite).
@@ -104,6 +111,12 @@ restriction, and conjugation transport properties.
   `S` is trivial precisely when the automorphism fixes `S` pointwise.
 * `IntermediateField.subsingleton_algEquiv_of_eq_bot`: an intermediate field equal to the base
   field has only the trivial automorphism.
+
+`AlgEquiv.isOpenEmbedding_restrictScalarsHom` is adapted from `New.Selmer.isOpenEmbedding_toGalPlus`
+in `src/New/Congruences/FirstOrder/KummerMaps.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), where the tower is that of a CM field over its
+maximal real subfield inside the algebraic closure of `ℚ`.
 -/
 
 public section
@@ -326,6 +339,32 @@ theorem IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal (σ :
   AlgEquiv.ext fun x ↦ (algebraMap H L).injective <| by
     simp [IntermediateField.restrictRestrictAlgEquivMapHom, AlgEquiv.restrictNormal_commutes,
       AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.smul_def]
+
+/-- **The restriction `σ|_H` acts on `H` as `σ` acts on its image in `L`.** -/
+@[simp]
+theorem IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply (σ : L ≃ₐ[K] L)
+    (x : H) :
+    algebraMap H L (IntermediateField.restrictRestrictAlgEquivMapHom F H K L σ x) =
+      σ (algebraMap H L x) := by
+  rw [IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal]
+  exact AlgEquiv.restrictNormal_commutes (σ.restrictScalars F) H x
+
+omit [Algebra F H] [Algebra H L] [IsScalarTower F H L] [Normal F H] in
+/-- For `H = L`, the restriction `Gal(L/K) → Gal(L/F)` only forgets that an automorphism fixes
+`K`. -/
+@[simp]
+theorem IntermediateField.restrictRestrictAlgEquivMapHom_self_apply [Normal F L]
+    (σ : L ≃ₐ[K] L) (x : L) :
+    IntermediateField.restrictRestrictAlgEquivMapHom F L K L σ x = σ x :=
+  IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply (F := F) (H := L) σ x
+
+omit [Algebra F H] [Algebra H L] [IsScalarTower F H L] [Normal F H] in
+/-- For `H = L`, the restriction `Gal(L/K) → Gal(L/F)` is injective. -/
+theorem IntermediateField.restrictRestrictAlgEquivMapHom_self_injective [Normal F L] :
+    Function.Injective (IntermediateField.restrictRestrictAlgEquivMapHom F L K L) := fun σ τ h ↦
+  AlgEquiv.ext fun x ↦ by
+    rw [← IntermediateField.restrictRestrictAlgEquivMapHom_self_apply (F := F), h,
+      IntermediateField.restrictRestrictAlgEquivMapHom_self_apply]
 
 end RestrictRestrict
 
@@ -561,6 +600,20 @@ theorem AlgEquiv.index_range_restrictScalarsHom [Normal K M] [Algebra.IsSeparabl
     (AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)).range.index =
       Module.finrank K L := by
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.index_embeddingSubgroup]
+
+/-- In a tower `K ⊆ L ⊆ M` with `L/K` finite, the image of `Gal(M/L)` in `Gal(M/K)` is open. -/
+theorem AlgEquiv.isOpen_range_restrictScalarsHom [FiniteDimensional K L] :
+    IsOpen ((AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)).range : Set Gal(M/K)) := by
+  rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup,
+    ← TauCeti.stabilizer_toAlgHom_eq_embeddingSubgroup]
+  exact AlgHom.stabilizer_isOpen _
+
+/-- In a tower `K ⊆ L ⊆ M` with `L/K` finite, restriction of scalars is an open embedding of
+`Gal(M/L)` in `Gal(M/K)`; `M` may be transcendental over `L`. -/
+theorem AlgEquiv.isOpenEmbedding_restrictScalarsHom [FiniteDimensional K L] :
+    Topology.IsOpenEmbedding (AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)) :=
+  ⟨isEmbedding_restrictScalarsHom K L M, by
+    simpa [← MonoidHom.coe_range] using isOpen_range_restrictScalarsHom K L M⟩
 
 variable [Normal K L]
 
