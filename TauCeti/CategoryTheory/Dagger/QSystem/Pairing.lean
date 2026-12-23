@@ -18,7 +18,8 @@ Let `X` and `Y` be dual objects of a dagger monoidal category, with coevaluation
 `coev` and multiplication `1 ⊗ ev ⊗ 1`, is always a dagger Frobenius object, and it is a Q-system
 when `ev ev† = 1`. If `ev ev†` is a scalar `r` then so is `m m†`, and the rescalings of
 `TauCeti.CategoryTheory.Dagger.QSystem.Rescale` apply. In the notation of
-the conjugate equations this is the Q-system `X ⊗ X̄`.
+the conjugate equations, where `Y` is the conjugate of `X`, this is the Q-system of `X` tensored with
+its conjugate.
 
 ## Main declarations
 
