@@ -82,7 +82,7 @@ theorem Filtration.isSectionClass_isStoppingTime (ℱ : Filtration ι mΩ) :
   restrict_mem τ hτ B hB := by
     classical
     rw [← ℱ.optional_eq_generateFrom_stochIco] at hB
-    exact hτ.piecewise_top (hτ.measurableSet_snd_stochGraph_inter hB)
+    exact hτ.piecewise_top (hτ.measurableSet_snd_image_stochGraph_inter hB)
 
 variable {ℱ : Filtration ι mΩ}
 
