@@ -266,13 +266,9 @@ private theorem measure_posSet_le_of_tendsto {μ : Measure (σ → ℝ)} {g : �
         lintegral_liminf_le fun k => by
           simpa only [preimage_preimage] using
             measurable_measure_prodMk_left (measurable_add (measurableSet_posSet (g k)))
-    _ ≤ B := liminf_le_of_frequently_le' <| Frequently.of_forall fun k => by
-        -- The smoothed measure of `A` is the average over `x` of the mass of `A - x`.
-        have hA := measurable_add (measurableSet_posSet (g k))
-        refine le_of_eq_of_le ?_ (hB k)
-        rw [Measure.conv, Measure.map_apply measurable_add (measurableSet_posSet _),
-          Measure.prod_apply hA]
-        simp only [preimage_preimage]
+    -- The smoothed measure of `A` is the average over `x` of the mass of `A - x`.
+    _ ≤ B := liminf_le_of_frequently_le' <| Frequently.of_forall fun k =>
+        (Measure.conv_apply_eq_lintegral_left (measurableSet_posSet _)).symm.trans_le (hB k)
 
 /-- The polynomial ham sandwich theorem for finite measures, proved by smoothing. -/
 private theorem exists_bisecting_polynomial_of_isFiniteMeasure {ι : Type*} [Fintype ι]

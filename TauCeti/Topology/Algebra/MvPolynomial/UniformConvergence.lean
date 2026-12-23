@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.MvPolynomial
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.UniformSpace.HeineCantor
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
+import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
 /-!
 # Uniform convergence of multivariate polynomials on compact sets
@@ -97,49 +98,34 @@ theorem exists_pos_smul_subseq_tendsto_coeff [Finite σ] {D : ℕ} {g : ℕ → 
       ∃ φ : ℕ → ℕ, StrictMono φ ∧
         ∀ m, Tendsto (fun k => (c (φ k) • g (φ k)).coeff m) atTop (𝓝 (f.coeff m)) := by
   classical
-  -- The coefficients of a polynomial of degree at most `D` are supported in the finite set `S`
-  -- of exponents of degree at most `D`, so its coefficient vector lives in `S → ℝ`.
-  let S : Finset (σ →₀ ℕ) := (Finsupp.finite_of_degree_le D).toFinset
-  have hS {p : MvPolynomial σ ℝ} (hp : p.totalDegree ≤ D) {m : σ →₀ ℕ} (hm : m ∉ S) :
-      p.coeff m = 0 := by
-    by_contra h
-    refine hm ?_
-    rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finsupp.degree_apply]
-    exact (le_totalDegree (mem_support_iff.2 h)).trans hp
-  let v : ℕ → S → ℝ := fun k d => (g k).coeff d
-  have hv (k : ℕ) : v k ≠ 0 := fun h => hg k <| ext _ _ fun m => by
-    by_cases hm : m ∈ S
-    · simpa using congr_fun h ⟨m, hm⟩
-    · simpa using hS (hdeg k) hm
+  cases nonempty_fintype σ
+  -- The coefficient vector of a polynomial of degree at most `D` is its coordinate vector in the
+  -- monomial basis of `restrictTotalDegree σ ℝ D`.
+  let e := (basisRestrictTotalDegree σ ℝ D).equivFun
+  let v : ℕ → {s : σ →₀ ℕ // s.degree ≤ D} → ℝ := fun k =>
+    e ⟨g k, (mem_restrictTotalDegree _ _ _).2 (hdeg k)⟩
+  have hv (k : ℕ) : v k ≠ 0 :=
+    e.map_ne_zero_iff.2 fun h => hg k (congrArg Subtype.val h)
   -- The normalized coefficient vectors lie on the unit sphere, which is compact.
-  let u : ℕ → S → ℝ := fun k => ‖v k‖⁻¹ • v k
-  have hu (k : ℕ) : u k ∈ Metric.sphere (0 : S → ℝ) 1 := by
+  let u : ℕ → {s : σ →₀ ℕ // s.degree ≤ D} → ℝ := fun k => ‖v k‖⁻¹ • v k
+  have hu (k : ℕ) : u k ∈ Metric.sphere 0 1 := by
     simpa [u] using norm_smul_inv_norm (𝕜 := ℝ) (hv k)
-  obtain ⟨a, ha, φ, hφ, hlim⟩ := (isCompact_sphere (0 : S → ℝ) 1).tendsto_subseq hu
-  let f : MvPolynomial σ ℝ := ∑ d : S, monomial (d : σ →₀ ℕ) (a d)
-  have hf (d : S) : f.coeff d = a d := by
-    rw [coeff_sum, Finset.sum_eq_single d (fun d' _ hd' => by
-      simp [coeff_monomial, hd'.symm]) (by simp)]
-    simp [coeff_monomial]
-  have hfS {m : σ →₀ ℕ} (hm : m ∉ S) : f.coeff m = 0 := by
-    rw [coeff_sum]
-    exact Finset.sum_eq_zero fun d _ => by
-      simp only [coeff_monomial, ite_eq_right_iff]
-      exact fun h => absurd (h ▸ d.property) hm
-  refine ⟨f, fun h0 => ?_, ?_, fun k => ‖v k‖⁻¹, fun k => inv_pos.2 (norm_pos_iff.2 (hv k)),
-    φ, hφ, fun m => ?_⟩
-  · refine Metric.ne_of_mem_sphere ha one_ne_zero (funext fun d => ?_)
-    simpa [h0] using (hf d).symm
-  · refine (totalDegree_finsetSum _ _).trans <| Finset.sup_le fun d _ =>
-      (totalDegree_monomial_le _ _).trans ?_
-    have hd := d.property
-    rwa [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finsupp.degree_apply] at hd
-  · by_cases hm : m ∈ S
-    · rw [hf ⟨m, hm⟩]
-      convert ((continuous_apply (⟨m, hm⟩ : S)).tendsto a).comp hlim using 1
+  obtain ⟨a, ha, φ, hφ, hlim⟩ := (isCompact_sphere _ 1).tendsto_subseq hu
+  let f : MvPolynomial σ ℝ := e.symm a
+  refine ⟨f, fun h0 => ?_, (mem_restrictTotalDegree _ _ _).1 (e.symm a).property,
+    fun k => ‖v k‖⁻¹, fun k => inv_pos.2 (norm_pos_iff.2 (hv k)), φ, hφ, fun m => ?_⟩
+  · refine Metric.ne_of_mem_sphere ha one_ne_zero ?_
+    rw [← e.apply_symm_apply a, show e.symm a = 0 from Subtype.ext h0, map_zero]
+  · by_cases hm : m.degree ≤ D
+    · rw [show f.coeff m = a ⟨m, hm⟩ from coeff_basisRestrictTotalDegree_equivFun_symm D a ⟨m, hm⟩]
+      convert ((continuous_apply (⟨m, hm⟩ : {s : σ →₀ ℕ // s.degree ≤ D})).tendsto a).comp hlim
+        using 1
       ext k
-      simp [u, v]
-    · simp [hS (hdeg _) hm, hfS hm]
+      simp [u, v, e]
+    · rw [not_le] at hm
+      rw [coeff_eq_zero_of_mem_restrictTotalDegree (e.symm a).property hm]
+      simp [coeff_eq_zero_of_mem_restrictTotalDegree
+        ((mem_restrictTotalDegree _ _ _).2 (hdeg _)) hm]
 
 end Compactness
 
