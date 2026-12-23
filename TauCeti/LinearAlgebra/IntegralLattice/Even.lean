@@ -203,7 +203,6 @@ theorem IsEven.isPrimitive_of_integralNorm_eq_two_mul {L : IntegralLattice V}
     rcases Int.isUnit_iff.mp hu with h | h <;> omega
   simpa [hd1] using hy
 
-
 end IntegralLattice
 
 end TauCeti

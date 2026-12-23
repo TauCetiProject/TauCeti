@@ -17,6 +17,8 @@ to `ι c`, their difference belongs to the anti-invariant lattice
 `T = U ⊕ U(2) ⊕ E₈(-2)`. It is primitive, has square `-4`, and has divisibility exactly
 two in `T`. These are the numerical properties of the difference of the two disjoint
 rational curves above a nodal curve on an Enriques surface.
+`exists_k3EnriquesAntiInvariantMap_eq_sub_k3EnriquesInvolution` provides the vector of `T`, and
+the three theorems below give its properties.
 
 The divisibility is computed in `T`, rather than in the unimodular lattice `Λ`.
 The difference pairs evenly with every vector of `T`, since its pairing with an
@@ -38,6 +40,30 @@ private theorem norm_sub_k3EnriquesInvolution (c : k3Lattice)
     k3Lattice.norm ((c : _) - k3EnriquesInvolution c) = -4 := by
   rw [norm_sub, Isometry.norm_apply, hc, horth]
   norm_num
+
+private theorem integralNorm_sub_carrierEquiv {c : k3Lattice}
+    (hc : k3Lattice.norm c = -2)
+    (horth : k3Lattice.form c (k3EnriquesInvolution c) = 0) :
+    k3Lattice.integralNorm (c - k3EnriquesInvolution.carrierEquiv c) = -4 := by
+  apply Int.cast_injective (α := ℚ)
+  simpa using norm_sub_k3EnriquesInvolution c hc horth
+
+private theorem isPrimitive_sub_carrierEquiv {c : k3Lattice}
+    (hc : k3Lattice.norm c = -2)
+    (horth : k3Lattice.form c (k3EnriquesInvolution c) = 0) :
+    IsPrimitive (c - k3EnriquesInvolution.carrierEquiv c) :=
+  isEven_k3Lattice.isPrimitive_of_integralNorm_eq_two_mul
+    (m := -2) ((Int.squarefree_natAbs (n := (-2 : ℤ))).mp (by
+      simpa using Nat.prime_two.squarefree))
+    (by simpa using integralNorm_sub_carrierEquiv hc horth)
+
+private theorem carrierMap_eq_sub_carrierEquiv {c : k3Lattice}
+    {t : hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)}
+    (ht : k3EnriquesAntiInvariantMap t = (c : _) - k3EnriquesInvolution c) :
+    isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.carrierMap t =
+      c - k3EnriquesInvolution.carrierEquiv c := by
+  apply Subtype.ext
+  simpa using ht
 
 /-- The pairing of a difference `c - ι c` with an anti-invariant vector is twice
 its pairing with `c`. -/
@@ -63,7 +89,7 @@ private theorem divisibility_antiInvariant_sub (c : k3Lattice)
       (isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.carrierMap w), ?_⟩
     apply Int.cast_injective (α := ℚ)
     push_cast
-    rw [isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.integralForm_cast_eq,
+    rw [isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.integralForm_cast_eq_form_apply,
       k3Lattice.integralForm_cast, IsPrimitiveEmbedding.coe_carrierMap_apply, ht,
       k3Lattice_form_sub_involution_antiInvariantMap]
   obtain ⟨w, hw⟩ := isUnimodular_k3Lattice.exists_integralForm_eq_one hp
@@ -72,7 +98,7 @@ private theorem divisibility_antiInvariant_sub (c : k3Lattice)
     simpa using congrArg (Int.cast : ℤ → ℚ) hw
   have hts : T.integralForm t s = 2 := by
     apply Int.cast_injective (α := ℚ)
-    rw [isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.integralForm_cast_eq,
+    rw [isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.integralForm_cast_eq_form_apply,
       ht, hs, k3Lattice.isSymm.eq]
     have he := k3Lattice_form_sub_involution_antiInvariantMap w
       (t : (Fin 2 → ℚ) × ((Fin 2 → ℚ) × (Fin 8 → ℚ)))
@@ -82,35 +108,37 @@ private theorem divisibility_antiInvariant_sub (c : k3Lattice)
   rw [hts] at hdvd
   exact_mod_cast Int.dvd_antisymm (Int.natCast_nonneg _) (by norm_num) hdvd htwo
 
-/-- The difference of two orthogonal roots exchanged by the Enriques involution is the
-image of a primitive vector of square `-4` and divisibility `2` in the anti-invariant
-lattice. -/
-theorem exists_k3EnriquesAntiInvariantMap_eq_sub_involution_and_isPrimitive_of_form_eq_zero
-    (c : k3Lattice)
-    (hc : k3Lattice.norm c = -2)
-    (horth : k3Lattice.form c (k3EnriquesInvolution c) = 0) :
-    ∃ t : hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice),
-      k3EnriquesAntiInvariantMap t = (c : _) - k3EnriquesInvolution c ∧
-      IsPrimitive t ∧
-      (hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)).norm t = -4 ∧
-      (hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)).divisibility t = 2 := by
-  let T := hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)
-  obtain ⟨t, ht⟩ := exists_k3EnriquesAntiInvariantMap_eq_sub_k3EnriquesInvolution c
-  let δ : k3Lattice := c - k3EnriquesInvolution.carrierEquiv c
-  have hδ : k3Lattice.integralNorm δ = -4 := by
-    apply Int.cast_injective (α := ℚ)
-    simpa [δ] using norm_sub_k3EnriquesInvolution c hc horth
-  have hp := isEven_k3Lattice.isPrimitive_of_integralNorm_eq_two_mul
-    (m := -2) ((Int.squarefree_natAbs (n := (-2 : ℤ))).mp (by
-      simpa using Nat.prime_two.squarefree)) (by simpa using hδ)
-  have hft : isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.carrierMap t = δ := by
-    apply Subtype.ext
-    simpa [δ] using ht
-  refine ⟨t, ht, IsPrimitive.of_map
-    (g := isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.carrierMap) (hft.symm ▸ hp), ?_, ?_⟩
-  · rw [← T.integralNorm_cast t,
-      ← isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.integralNorm_carrierMap, hft, hδ]
-    norm_num
-  · exact divisibility_antiInvariant_sub c t ht hp
+/-- If a root `c` of the K3 lattice is orthogonal to `ι c`, a vector of the anti-invariant
+lattice with image `c - ι c` is primitive. -/
+theorem isPrimitive_of_k3EnriquesAntiInvariantMap_eq_sub_k3EnriquesInvolution
+    {c : k3Lattice} (hc : k3Lattice.norm c = -2)
+    (horth : k3Lattice.form c (k3EnriquesInvolution c) = 0)
+    {t : hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)}
+    (ht : k3EnriquesAntiInvariantMap t = (c : _) - k3EnriquesInvolution c) : IsPrimitive t :=
+  IsPrimitive.of_map (g := isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.carrierMap)
+    (carrierMap_eq_sub_carrierEquiv ht ▸ isPrimitive_sub_carrierEquiv hc horth)
+
+/-- If a root `c` of the K3 lattice is orthogonal to `ι c`, a vector of the anti-invariant
+lattice with image `c - ι c` has square `-4`. -/
+theorem norm_eq_neg_four_of_k3EnriquesAntiInvariantMap_eq_sub_k3EnriquesInvolution
+    {c : k3Lattice} (hc : k3Lattice.norm c = -2)
+    (horth : k3Lattice.form c (k3EnriquesInvolution c) = 0)
+    {t : hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)}
+    (ht : k3EnriquesAntiInvariantMap t = (c : _) - k3EnriquesInvolution c) :
+    (hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)).norm t = -4 := by
+  rw [← integralNorm_cast,
+    ← isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.integralNorm_carrierMap,
+    carrierMap_eq_sub_carrierEquiv ht, integralNorm_sub_carrierEquiv hc horth]
+  norm_num
+
+/-- If a root `c` of the K3 lattice is orthogonal to `ι c`, a vector of the anti-invariant
+lattice with image `c - ι c` has divisibility `2` in that lattice. -/
+theorem divisibility_eq_two_of_k3EnriquesAntiInvariantMap_eq_sub_k3EnriquesInvolution
+    {c : k3Lattice} (hc : k3Lattice.norm c = -2)
+    (horth : k3Lattice.form c (k3EnriquesInvolution c) = 0)
+    {t : hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)}
+    (ht : k3EnriquesAntiInvariantMap t = (c : _) - k3EnriquesInvolution c) :
+    (hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)).divisibility t = 2 :=
+  divisibility_antiInvariant_sub c t ht (isPrimitive_sub_carrierEquiv hc horth)
 
 end TauCeti.IntegralLattice

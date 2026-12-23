@@ -82,7 +82,7 @@ theorem integralForm_carrierMap (hf : IsPrimitiveEmbedding L M f) (x y : L) :
   simpa only [integralForm_cast, coe_carrierMap_apply] using hf.map_form x y
 
 /-- The rational pairing of embedded vectors is the cast integral pairing. -/
-theorem integralForm_cast_eq (hf : IsPrimitiveEmbedding L M f) (x y : L) :
+theorem integralForm_cast_eq_form_apply (hf : IsPrimitiveEmbedding L M f) (x y : L) :
     (L.integralForm x y : ℚ) = M.form (f x) (f y) := by
   rw [integralForm_cast, hf.map_form]
 
@@ -127,6 +127,7 @@ For simplification, supply both embedding proofs explicitly to this lemma. -/
 theorem carrierMap_comp (hg : IsPrimitiveEmbedding M N g) (hf : IsPrimitiveEmbedding L M f) :
     (hg.comp hf).carrierMap = hg.carrierMap.comp hf.carrierMap := by
   rfl
+
 /-- A primitive embedding has torsion-free integral cokernel. The submodule in the quotient
 is its image viewed inside the target carrier. -/
 theorem isTorsionFree_quotient (hf : IsPrimitiveEmbedding L M f) :
