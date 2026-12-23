@@ -91,8 +91,10 @@ its extension of scalars (`ModuleCat.ExtendScalars.basis`, `ModuleCat.ExtendScal
 on which extended maps act by the matrix of the original map with entries mapped by `f`
 (`ModuleCat.ExtendScalars.map_basis`).
 Extension of scalars of a morphism `g` acts by `1 ⊗ m ↦ 1 ⊗ g m`
-(`ModuleCat.ExtendScalars.map_oneTmul`). For a direct sum decomposition `M = P ⊕ Q`, the extension
-of scalars is the direct sum of the spans of `1 ⊗ P` and `1 ⊗ Q`
+(`ModuleCat.ExtendScalars.map_oneTmul`), so if `g` has image in `I N` and `f I ⊆ I'`, its
+extension has image in `I' (S ⊗_{R,f} N)` (`ModuleCat.ExtendScalars.range_map_le_smul_top`).
+For a direct sum decomposition `M = P ⊕ Q`, the extension of scalars is the direct sum of the
+spans of `1 ⊗ P` and `1 ⊗ Q`
 (`ModuleCat.ExtendScalars.isCompl_span_image_oneTmul`), and a basis `(bᵢ)` of `P` gives the basis
 `1 ⊗ bᵢ` of the span of `1 ⊗ P` (`ModuleCat.ExtendScalars.basisSpanImageOneTmul`). The
 identifications `R ⊗_R M ≅ M` and `R₃ ⊗_{R₁} M ≅ R₃ ⊗_{R₂} (R₂ ⊗_{R₁} M)` send `1 ⊗ m` to `m` and
@@ -639,6 +641,18 @@ theorem ExtendScalars.oneTmul_mem_smul_top {M : ModuleCat.{w} R} {I : Ideal R} {
       rw [Submodule.mem_comap, map_smulₛₗ]
       exact Submodule.smul_mem_smul (hf hr) Submodule.mem_top :
     I • ⊤ ≤ (I' • ⊤ : Submodule S _).comap (ExtendScalars.oneTmul f M)) hm
+
+variable {f} in
+/-- For `f I ⊆ I'`, the extension of scalars of a morphism with image in `I N` has image in
+`I' (S ⊗_{R,f} N)`. -/
+theorem ExtendScalars.range_map_le_smul_top {M N : ModuleCat.{w} R} {I : Ideal R} {I' : Ideal S}
+    (hf : I ≤ I'.comap f) {g : M ⟶ N} (hg : LinearMap.range g.hom ≤ I • ⊤) :
+    LinearMap.range ((extendScalars f).map g).hom ≤ I' • ⊤ := by
+  rw [LinearMap.range_eq_map, ← ExtendScalars.span_range_oneTmul f M, Submodule.map_span,
+    Submodule.span_le]
+  rintro _ ⟨_, ⟨m, rfl⟩, rfl⟩
+  rw [SetLike.mem_coe, ExtendScalars.map_oneTmul]
+  exact ExtendScalars.oneTmul_mem_smul_top hf (hg ⟨m, rfl⟩)
 
 /-- The basis `1 ⊗ bᵢ` of the extension of scalars along `f` of a module with basis `(bᵢ)`. -/
 noncomputable def ExtendScalars.basis {M : ModuleCat.{w} R} {ι : Type*}
