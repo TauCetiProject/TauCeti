@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.Abelian
 public import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
@@ -17,7 +18,9 @@ on the other side detects the intersection of the two fields. These forms of Mat
 `IntermediateField.restrictRestrictAlgEquivMapHom_surjective` use the given algebra
 maps, so they apply directly to Artin symbols over the original fields. In the same form,
 `IsGalois.tower_top_of_fieldRange_sup_fieldRange_eq_top` states that a compositum with a finite
-Galois extension is Galois over the other field.
+Galois extension is Galois over the other field. If `H / F` is abelian and `L / K` is Galois,
+`Function.Injective.isAbelianGalois_of_restrictRestrictAlgEquivMapHom` gives abelianity of
+`L / K` whenever restriction to `H` is injective.
 -/
 
 public section
@@ -47,6 +50,15 @@ theorem _root_.IsGalois.tower_top_of_fieldRange_sup_fieldRange_eq_top [FiniteDim
   ext x
   obtain ⟨y, rfl⟩ := (IsScalarTower.toAlgHom F K L).equivFieldRange.surjective x
   simp
+
+open scoped IsMulCommutative in
+/-- If `H / F` is abelian and `L / K` is Galois, then injectivity of restriction
+from `Gal(L/K)` to `Gal(H/F)` makes `L / K` abelian. -/
+theorem _root_.Function.Injective.isAbelianGalois_of_restrictRestrictAlgEquivMapHom
+    [IsAbelianGalois F H] [IsGalois K L]
+    (hinj : Function.Injective (restrictRestrictAlgEquivMapHom F H K L)) :
+    IsAbelianGalois K L where
+  is_comm.comm _ _ := ((Commute.all _ _).of_map hinj).eq
 
 variable [Normal F H]
 
