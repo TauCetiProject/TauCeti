@@ -71,6 +71,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   determinant of its block on the indices of floor at least `b`.
 * `TauCeti.mul_inv_mem_partialUnitriangularSubgroup_succ_of_frameOrbitPoint_eq`: if `σ, τ ∈ H_b`
   have the same orbit point `σ⁻¹ f_b = τ⁻¹ f_b`, then `σ τ⁻¹ ∈ Q_{b+1}`.
+* `TauCeti.transpose_submatrix_mul_sub_mem_span_of_mem_besselS`: for `s ∈ S` and any matrix `A`,
+  `A s f_b - A f_b` is a combination of the `A f_c` with `c < b`.
 * `TauCeti.frameMinor_inv_mul_mul`: `δ_j(s⁻¹ γ s') = δ_j(γ)` for `s, s' ∈ Q_l` and `j ≤ l`;
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
 * `TauCeti.apply_eStar_eStar_of_mem_partialUnitriangularSubgroup`: for `s ∈ Q_l` and `b ≤ a` with
@@ -95,6 +97,9 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
 * `TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map`,
   `TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`: `Q_l` (in particular `S`) and `σ` are compatible
   with entrywise ring maps.
+* `Matrix.frameMinor_eq_zero_of_apply_inr_besselFrame`: if `γ f_a` vanishes at the rows `.inr i`,
+  then `δ_j(γ) = 0` for `j > a`; `Matrix.frameMinor_eq_zero_of_apply_besselFrame_zero`: if `γ`
+  maps `e_0` into its own line, then `δ_j(γ) = 0` for `j > 0`.
 
 ## References
 
@@ -126,6 +131,9 @@ That an element of `𝒩_a` fixes `e_a` is adapted from `New.Floors.apply_of_mem
 `src/New/Spanning/Frames/RealPlaceGauge.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from grh-lean).
+`Matrix.frameMinor_eq_zero_of_apply_besselFrame_zero` is adapted from
+`New.leadingMinor_frameGram_eq_zero` in `src/New/Spanning/Unfolding/SquareExpansion.lean` of the
+same repository and commit.
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -249,6 +257,35 @@ theorem mem_partialUnitriangularSubgroup_iff_frame {l : ℕ} (hl : l ≤ ϱ + 1)
   obtain ⟨b, hb, rfl⟩ := exists_besselFrame_eq_of_besselFloor_lt hjf hjl hl
   refine h b hb i fun c hc ↦ ?_
   simpa [hc] using hji
+
+/-- An element `s` of the Bessel subgroup `S` moves each frame vector `f_b` by earlier frame
+vectors; so for every matrix `A`, the vector `A s f_b - A f_b` is a combination of the `A f_c` with
+`c < b`. -/
+theorem transpose_submatrix_mul_sub_mem_span_of_mem_besselS
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ besselS ϱ T)
+    (A : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (b : Fin (ϱ + 1)) :
+    ((A * ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)).submatrix
+        id besselFrame)ᵀ b - (A.submatrix id besselFrame)ᵀ b ∈
+      Submodule.span R ((A.submatrix id besselFrame)ᵀ '' Set.Iio b) := by
+  set S := ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+  -- On the frame, `S` is unitriangular: its column `f_b` is `f_b` plus earlier `e_c`.
+  have hcol (k : BesselIndex ϱ κ) (b : Fin (ϱ + 1)) (hk : ∀ a, besselFrame a = k → b ≤ a) :
+      S k (besselFrame b) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k (besselFrame b) :=
+    apply_besselFrame_of_mem_partialUnitriangularSubgroup_of_forall hs b.isLt hk
+  have hU := blockUnitriangular_submatrix_of_apply_eq_one_apply S besselFrame_injective hcol
+  rw [submatrix_mul_of_apply_eq_one_apply A S id besselFrame_injective hcol]
+  set A' := A.submatrix id besselFrame
+  set S' := S.submatrix besselFrame besselFrame
+  have hsum : (A' * S')ᵀ b = ∑ a, S' a b • A'ᵀ a := by
+    ext i
+    simp [Matrix.mul_apply, Finset.sum_apply, mul_comm]
+  rw [hsum, ← Finset.sum_erase_add _ _ (Finset.mem_univ b), hU.apply_of_eq rfl, one_apply_eq,
+    one_smul, add_sub_cancel_right]
+  refine Submodule.sum_mem _ fun a ha ↦ ?_
+  rcases lt_or_gt_of_ne (Finset.ne_of_mem_erase ha) with h | h
+  · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, h, rfl⟩)
+  · rw [hU.blockTriangular h, zero_smul]
+    exact Submodule.zero_mem _
 
 /-! ### The tower of floor groups -/
 
@@ -564,6 +601,43 @@ theorem frameMinor_zero : frameMinor T γ 0 = 1 := by
   rw [frameMinor_def]
   have : IsEmpty (Fin ((0 : Fin (ϱ + 2)) : ℕ)) := by simp only [Fin.val_zero]; infer_instance
   exact det_isEmpty
+
+/-- The leading minor of full order `ϱ + 1` is the determinant of the frame Gram matrix. -/
+theorem frameMinor_last : frameMinor T γ (Fin.last (ϱ + 1)) = (frameGram T γ).det :=
+  -- At `j = Fin.last (ϱ + 1)`, `Fin.castLE j.is_le` is the identity of `Fin (ϱ + 1)` by
+  -- definition; the dependent index `Fin ↑j` blocks rewriting it with `Fin.castLE_rfl`.
+  frameMinor_def T γ _
+
+/-- The leading minor of order `ϱ` omits the last frame vector `z`. -/
+theorem frameMinor_castSucc_last :
+    frameMinor T γ (Fin.last ϱ).castSucc =
+      ((frameGram T γ).submatrix Fin.castSucc Fin.castSucc).det :=
+  -- At `j = (Fin.last ϱ).castSucc`, `Fin.castLE j.is_le` is `Fin.castSucc` by definition; the
+  -- dependent index `Fin ↑j` blocks a rewrite.
+  frameMinor_def T γ _
+
+variable {γ} in
+/-- **Frames with a null column.** If the image under `γ` of the frame vector `f_a` has zero
+coordinates at every row `.inr i`, then the leading minors `δ_j(γ)` with `j > a` vanish: column
+`a` of the frame Gram matrix is zero. -/
+theorem frameMinor_eq_zero_of_apply_inr_besselFrame {a : Fin (ϱ + 1)}
+    (hγ : ∀ i, γ (.inr i) (besselFrame a) = 0) {j : Fin (ϱ + 2)} (hj : a.val < j.val) :
+    frameMinor T γ j = 0 := by
+  have h_col (b : Fin (ϱ + 1)) : frameGram T γ b a = 0 := by
+    rw [frameGram_col_congr T γ (δ := 0) a (fun i ↦ by rw [hγ, Matrix.zero_apply]) b,
+      frameGram_apply, Matrix.mul_zero, Matrix.zero_apply]
+  rw [frameMinor_def]
+  exact det_eq_zero_of_column_eq_zero ⟨a, hj⟩ fun b ↦ h_col _
+
+variable {γ} in
+/-- **Frames whose first vector spans a fixed line.** Let `ϱ > 0`. If `γ` maps the first frame
+vector `f_0 = e_0` to a multiple of itself, then the leading minors `δ_j(γ)` of positive order
+vanish. -/
+theorem frameMinor_eq_zero_of_apply_besselFrame_zero (hϱ : 0 < ϱ)
+    (hγ : ∀ i, i ≠ besselFrame 0 → γ i (besselFrame 0) = 0) {j : Fin (ϱ + 2)} (hj : 0 < j.val) :
+    frameMinor T γ j = 0 :=
+  frameMinor_eq_zero_of_apply_inr_besselFrame T
+    (fun i ↦ hγ _ (by simp [besselFrame_eq_inl (b := 0) hϱ])) hj
 
 end FrameMinor
 

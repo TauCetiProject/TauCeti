@@ -12,7 +12,7 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.ProperAction.CompactlyGenerated
 public import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
 import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 

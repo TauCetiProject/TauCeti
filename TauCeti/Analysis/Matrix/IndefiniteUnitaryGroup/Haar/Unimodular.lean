@@ -34,6 +34,8 @@ ball, with respect to which the covolume of a lattice is defined.
 * `Matrix.unitaryGroupOf.isMulRightInvariant_of_isHaarMeasure`: a Haar measure on `U(A)` is right
   invariant.
 * `Matrix.unitaryGroupOf.modularCharacter_eq_one`: the modular character of `U(A)` is trivial.
+* `Matrix.unitaryGroupOf.regular_of_isClosed`: for invertible `A`, a locally finite measure on a
+  closed subgroup of `U(A)` is regular.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.modularCharacter_eq_one`: `U(p, q)` is unimodular.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.modularCharacter_eq_one`: `PU(p, q)` is
   unimodular.
@@ -54,6 +56,20 @@ open scoped NNReal
 namespace Matrix.unitaryGroupOf
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
+
+/-- Locally finite measures on a closed subgroup `V` of the unitary group of an invertible complex
+matrix `A` are regular, as `V` is metrizable and σ-compact. -/
+theorem regular_of_isClosed (hA : IsUnit A) {V : Subgroup (unitaryGroupOf A)}
+    [IsClosed (V : Set (unitaryGroupOf A))] [MeasurableSpace V] [BorelSpace V] (ν : Measure V)
+    [IsLocallyFiniteMeasure ν] : ν.Regular := by
+  have : TopologicalSpace.PseudoMetrizableSpace (unitaryGroupOf A) :=
+    .subtype (X := GL n ℂ) (unitaryGroupOf A)
+  have : TopologicalSpace.PseudoMetrizableSpace V := .subtype (X := unitaryGroupOf A) V
+  have hV := (isClosedEmbedding_val hA).comp
+    (IsClosed.isClosedEmbedding_subtypeVal ‹IsClosed (V : Set (unitaryGroupOf A))›)
+  have : LocallyCompactSpace V := hV.locallyCompactSpace
+  have : SigmaCompactSpace V := hV.sigmaCompactSpace
+  infer_instance
 
 section Measure
 

@@ -18,8 +18,12 @@ to send polynomial classes to sections of the resulting closed analytic subspace
 `Ideal.stalkIdeal_toHolomorphic_eq_map_holomorphicGerm` describes the stalks of the extended
 ideal through the germs of polynomials.
 
-When substituting polynomials `P` maps an ideal `J` of `ℂ[Y₀, …, Yₘ₋₁]` into an ideal `I` of
-`ℂ[X₀, …, Xₙ₋₁]`, the polynomial map with coordinates `P` induces a morphism between the closed
+If substituting holomorphic functions `g i` on a complex manifold `X` maps an ideal `I` of
+`ℂ[X₀, …, Xₙ₋₁]` into an ideal `K` of holomorphic functions on `X`, the map with coordinates `g i`
+sends the closed analytic subspace `V(K)` to the one cut out by `I`
+(`TauCeti.ComplexAnalyticSpace.map_toHolomorphic_le`). In particular, when substituting
+polynomials `P` maps an ideal `J` of `ℂ[Y₀, …, Yₘ₋₁]` into `I`, the polynomial map with
+coordinates `P` induces a morphism between the closed
 analytic subspaces cut out by the extensions of `I` and `J`
 (`TauCeti.ComplexAnalyticSpace.map_toHolomorphic_le_toHolomorphic`). More generally, let
 `f : ℂⁿ → ℂᵐ` be a holomorphic map inducing a morphism between these closed analytic subspaces,
@@ -114,17 +118,33 @@ open scoped ContDiff
 variable {m : ℕ} {P : Fin m → MvPolynomial (Fin n) ℂ} {I : Ideal (MvPolynomial (Fin n) ℂ)}
   {J : Ideal (MvPolynomial (Fin m) ℂ)}
 
+/-- If substituting holomorphic functions `g i` on `X` maps the polynomial ideal `I` into `K`, the
+extension of `I` to holomorphic functions, pulled back along the map with coordinates `g i`, lies in
+`K`. So this map induces a morphism between the closed analytic subspaces of `K` and `I`. -/
+theorem map_toHolomorphic_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {H : Type*} [TopologicalSpace H] {𝓜 : ModelWithCorners ℂ E H}
+    {X : Type} [TopologicalSpace X] [ChartedSpace H X]
+    {K : Ideal ((holomorphicStructureSheaf 𝓜 X).presheaf.obj (op ⊤))}
+    {g : Fin n → (holomorphicStructureSheaf 𝓜 X).presheaf.obj (op ⊤)}
+    (h : I.map (MvPolynomial.aeval (R := ℂ) g).toRingHom ≤ K) :
+    I.toHolomorphic.map (precompTop 𝓜 X (toAffineSpace g) (contMDiff_toAffineSpace g)) ≤ K := by
+  rw [Ideal.toHolomorphic_def, Ideal.map_map]
+  refine le_trans (le_of_eq (congrArg (Ideal.map · I) (RingHom.ext fun p ↦ ?_))) h
+  exact precompTop_toAffineSpace_polynomialToHolomorphic g p
+
 /-- If substituting `P` maps `J` into `I`, the extension of `J`, pulled back along the polynomial
 map with coordinates `P`, lies in the extension of `I`, so that this map induces a morphism between
 the closed analytic subspaces they define. -/
 theorem map_toHolomorphic_le_toHolomorphic (h : J ≤ I.comap (MvPolynomial.aeval P).toRingHom) :
     (Ideal.toHolomorphic J).map (precompTop _ _ (polynomialMapTop P) (contMDiff_polynomialMapTop P))
       ≤ Ideal.toHolomorphic I := by
-  have hcomp : (precompTop _ _ (polynomialMapTop P) (contMDiff_polynomialMapTop P)).comp
-      (polynomialToHolomorphic m).toRingHom =
-        (polynomialToHolomorphic n).toRingHom.comp (MvPolynomial.aeval P).toRingHom :=
-    RingHom.ext (precompTop_polynomialMapTop_polynomialToHolomorphic P)
-  rw [Ideal.toHolomorphic_def, Ideal.toHolomorphic_def, Ideal.map_map, hcomp, ← Ideal.map_map]
+  -- Substituting the functions of the `P j` is substituting `P`, then taking functions.
+  have hcomp : (MvPolynomial.aeval fun j ↦ polynomialToHolomorphic n (P j)).toRingHom =
+      (polynomialToHolomorphic n).toRingHom.comp (MvPolynomial.aeval P).toRingHom :=
+    RingHom.ext fun q ↦ (MvPolynomial.comp_aeval_apply P (polynomialToHolomorphic n) q).symm
+  simp only [polynomialMapTop_eq_toAffineSpace]
+  refine map_toHolomorphic_le ?_
+  rw [hcomp, ← Ideal.map_map, Ideal.toHolomorphic_def]
   exact Ideal.map_mono (Ideal.map_le_iff_le_comap.mpr h)
 
 /-- **Morphisms of local models on global sections.** Let `f` be a holomorphic map inducing a
