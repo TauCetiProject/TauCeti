@@ -17,7 +17,7 @@ at `a` gives the field of meromorphic germs. This combines the uniformizer theor
 `StructureSheaf.DiscreteValuationRing` with the fraction field identification in
 `StructureSheaf.MeromorphicGerm`.
 
-* `mem_orderGE_iff_existsUnique_toMeromorphicGerms` identifies the meromorphic germs of
+* `mem_orderGE_iff_existsUnique_coordinate_zpow_mul` identifies the meromorphic germs of
   order at least `n` with the holomorphic stalk multiplied by `(z - a) ^ n`, for every
   integer `n`. A negative exponent gives the corresponding bound on poles.
 * `mem_pow_ker_eval_iff_toMeromorphicGerms_mem_orderGE` identifies powers of the ideal of
@@ -31,9 +31,9 @@ at `a` gives the field of meromorphic germs. This combines the uniformizer theor
 public section
 
 open scoped ContDiff Manifold
-open TauCeti.meromorphicGerms
+open TauCeti TauCeti.meromorphicGerms
 
-namespace TauCeti.holomorphicStructureSheaf
+namespace OpenPartialHomeomorph
 
 variable {a : ℂ}
 
@@ -45,9 +45,15 @@ instance isLocalizationAway_holomorphicCoordinateGerm
     IsLocalization.Away (e.holomorphicCoordinateGerm he a ha) (meromorphicGerms ℂ a) :=
   (e.irreducible_holomorphicCoordinateGerm he a ha).isLocalizationAway_fractionRing
 
+end OpenPartialHomeomorph
+
+namespace TauCeti.holomorphicStructureSheaf
+
+variable {a : ℂ}
+
 /-- A meromorphic germ has order at least `n` iff it is `(z - a) ^ n` times the
 restriction of a unique holomorphic germ at `a`. -/
-theorem mem_orderGE_iff_existsUnique_toMeromorphicGerms (φ : meromorphicGerms ℂ a) (n : ℤ) :
+theorem mem_orderGE_iff_existsUnique_coordinate_zpow_mul (φ : meromorphicGerms ℂ a) (n : ℤ) :
     φ ∈ orderGE a n ↔ ∃! s, coordinate a ^ n * toMeromorphicGerms a s = φ := by
   have he : φ ∈ orderGE a n ↔ coordinate a ^ (-n) * φ ∈ (toMeromorphicGerms a).range := by
     rw [← coordinate_zpow_mul_mem_orderGE_iff φ (-n) n, neg_add_cancel, mem_orderGE,
@@ -66,7 +72,7 @@ theorem mem_pow_ker_eval_iff_toMeromorphicGerms_mem_orderGE
   have he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 ℂ := StructureGroupoid.id_mem_maximalAtlas _
   have ha : a ∈ e.source := Set.mem_univ _
   rw [e.ker_eval_eq_span_holomorphicCoordinateGerm he a ha, Ideal.span_singleton_pow,
-    Ideal.mem_span_singleton, mem_orderGE_iff_existsUnique_toMeromorphicGerms, zpow_natCast]
+    Ideal.mem_span_singleton, mem_orderGE_iff_existsUnique_coordinate_zpow_mul, zpow_natCast]
   constructor
   · rintro ⟨y, rfl⟩
     rw [map_mul, map_pow, toMeromorphicGerms_holomorphicCoordinateGerm_refl]
