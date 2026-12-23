@@ -73,13 +73,6 @@ private noncomputable abbrev closureIsometries
     (HopfIdeal.vanishingIdeal Γ) (CommAlgCat.of k k)).comap
       (isometryGroupPointsMulEquiv he).toMonoidHom
 
-include he in
-/-- A form with standard symplectic coordinates is separating on the right. -/
-private theorem separatingRight_of_coordinates : ω.SeparatingRight := fun z hz ↦
-  e.map_eq_zero_iff.mp <| nondegenerate_JFin.eq_zero_of_ortho' fun u ↦ by
-    rw [← e.apply_symm_apply u, ← he]
-    exact hz _
-
 variable [CharZero k] (hω : ω.IsAlt)
   {Γ : Subgroup (WithConv (coordinateHopfAlgebra k m →ₐ[k] k))}
 
@@ -124,7 +117,7 @@ theorem map_fixingSubgroup_le_quotientPointsSubgroup_vanishingIdeal {x y : V}
         (HopfIdeal.vanishingIdeal Γ) (CommAlgCat.of k k) := by
   rw [Subgroup.map_le_iff_le_comap,
     ← hω.closure_range_symplecticTransvection_union_range_eq_fixingSubgroup
-      (separatingRight_of_coordinates he) hxy,
+      (LinearMap.BilinForm.separatingRight_of_eq_dotProduct_JFin_mulVec he) hxy,
     Subgroup.closure_le]
   rintro _ (⟨t, rfl⟩ | ⟨t, rfl⟩)
   · exact symplecticTransvection_mem_closureIsometries he hω ha hx t
@@ -166,8 +159,8 @@ theorem vanishingIdeal_eq_bot_of_preconnected
       (isometryGroupPointsMulEquiv he).surjective ?_
     rw [Subgroup.comap_top]
     exact hω.eq_top_of_symplecticTransvection_mem_of_preconnected
-      (hω.isRefl.nondegenerate_iff_separatingRight.mpr (separatingRight_of_coordinates he)) hG
-      hadj hspan fun i ↦ symplecticTransvection_mem_closureIsometries he hω (ha i) (hΓ i)
+      (LinearMap.BilinForm.nondegenerate_of_eq_dotProduct_JFin_mulVec he) hG hadj hspan
+      fun i ↦ symplecticTransvection_mem_closureIsometries he hω (ha i) (hΓ i)
   rw [← le_bot_iff, ← vanishingIdeal_top k m, ← hS]
   exact (HopfIdeal.le_vanishingIdeal_iff S _).mpr le_rfl
 

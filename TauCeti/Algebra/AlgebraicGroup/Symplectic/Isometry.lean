@@ -11,8 +11,8 @@ public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Symplectic.Generation
 /-!
 # Isometries as rational points of the symplectic group scheme
 
-Let `ω` be a bilinear form on a vector space `V` over a field `k`, with standard symplectic
-coordinates `e : V ≃ₗ[k] (Fin (m + m) → k)`, that is `ω x y = e x ⬝ᵥ (J *ᵥ e y)`. Conjugation by
+Let `ω` be a bilinear form on a module `V` over a commutative ring `R`, with standard symplectic
+coordinates `e : V ≃ₗ[R] (Fin (m + m) → R)`, that is `ω x y = e x ⬝ᵥ (J *ᵥ e y)`. Conjugation by
 `e` identifies the isometries of `ω` with the standard symplectic group
 (`LinearMap.BilinForm.isometryGroupEquivGLSymplecticFin`), and hence with the rational points of
 the standard symplectic group scheme. Under this identification the transvection `T_x^t` of `ω`
@@ -32,23 +32,23 @@ open Matrix WithConv
 
 namespace TauCeti.Symplectic
 
-variable {k : Type*} [Field k] {m : ℕ}
-  {V : Type*} [AddCommGroup V] [Module k V] {ω : LinearMap.BilinForm k V}
-  {e : V ≃ₗ[k] (Fin (m + m) → k)} (he : ∀ x y, ω x y = e x ⬝ᵥ (JFin m k *ᵥ e y))
+variable {R : Type*} [CommRing R] {m : ℕ}
+  {V : Type*} [AddCommGroup V] [Module R V] {ω : LinearMap.BilinForm R V}
+  {e : V ≃ₗ[R] (Fin (m + m) → R)} (he : ∀ x y, ω x y = e x ⬝ᵥ (JFin m R *ᵥ e y))
 
 /-- The isometries of a form with standard symplectic coordinates `e` are the rational points of
 the standard symplectic group scheme: an isometry `g` corresponds to the point whose matrix is
 `e ∘ g ∘ e⁻¹`. -/
 noncomputable def isometryGroupPointsMulEquiv :
-    ω.isometryGroup ≃* WithConv (coordinateHopfAlgebra k m →ₐ[k] k) :=
+    ω.isometryGroup ≃* WithConv (coordinateHopfAlgebra R m →ₐ[R] R) :=
   (LinearMap.BilinForm.isometryGroupEquivGLSymplecticFin he).trans
-    (pointsMulEquiv k m (A := k)).symm
+    (pointsMulEquiv R m (A := R)).symm
 
 /-- The symplectic matrix of the rational point of an isometry `g` is the matrix of `g` in the
 coordinates `e`. -/
 @[simp]
 theorem pointsMulEquiv_isometryGroupPointsMulEquiv (g : ω.isometryGroup) :
-    pointsMulEquiv k m (A := k) (isometryGroupPointsMulEquiv he g) =
+    pointsMulEquiv R m (A := R) (isometryGroupPointsMulEquiv he g) =
       LinearMap.BilinForm.isometryGroupEquivGLSymplecticFin he g :=
   MulEquiv.apply_symm_apply _ _
 
@@ -56,18 +56,18 @@ theorem pointsMulEquiv_isometryGroupPointsMulEquiv (g : ω.isometryGroup) :
 the symplectic matrix of `P`. -/
 @[simp]
 theorem isometryGroupPointsMulEquiv_symm_apply
-    (P : WithConv (coordinateHopfAlgebra k m →ₐ[k] k)) (x : V) :
-    ((isometryGroupPointsMulEquiv he).symm P : V ≃ₗ[k] V) x =
-      e.symm ((((pointsMulEquiv k m (A := k) P : GLSymplecticFin m k) : GL (Fin (m + m)) k) :
-        Matrix (Fin (m + m)) (Fin (m + m)) k) *ᵥ e x) :=
+    (P : WithConv (coordinateHopfAlgebra R m →ₐ[R] R)) (x : V) :
+    ((isometryGroupPointsMulEquiv he).symm P : V ≃ₗ[R] V) x =
+      e.symm ((((pointsMulEquiv R m (A := R) P : GLSymplecticFin m R) : GL (Fin (m + m)) R) :
+        Matrix (Fin (m + m)) (Fin (m + m)) R) *ᵥ e x) :=
   LinearMap.BilinForm.isometryGroupEquivGLSymplecticFin_symm_apply he _ x
 
 /-- The transvection `T_x^t` of `ω` is the rational point given by the standard symplectic
 transvection along the coordinate vector `e x`. -/
 @[simp]
-theorem isometryGroupPointsMulEquiv_symplecticTransvection (hω : ω.IsAlt) (x : V) (t : k) :
+theorem isometryGroupPointsMulEquiv_symplecticTransvection (hω : ω.IsAlt) (x : V) (t : R) :
     isometryGroupPointsMulEquiv he (hω.symplecticTransvection x t) =
-      (pointsMulEquiv k m (A := k)).symm (GLSymplecticFin.symplecticTransvection (e x) t) := by
+      (pointsMulEquiv R m (A := R)).symm (GLSymplecticFin.symplecticTransvection (e x) t) := by
   have h := LinearMap.BilinForm.isometryGroupEquivGLSymplecticFin_symm_symplecticTransvection
     he hω (e x) t
   rw [LinearEquiv.symm_apply_apply, MulEquiv.symm_apply_eq] at h
