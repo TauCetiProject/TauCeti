@@ -1,0 +1,206 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Sets.Closeds
+public import TauCeti.Geometry.Manifold.Boundary.Charts
+public import TauCeti.Topology.Category.TopCat.Pushout
+import TauCeti.Geometry.Manifold.Boundary.Invariance
+import TauCeti.Topology.Category.TopCat.ClosedEmbedding
+import TauCeti.Topology.Category.TopCat.DisjointOpens
+import TauCeti.Topology.Category.TopCat.OpenEmbedding
+
+/-!
+# Gluing two manifolds along unions of boundary components
+
+Let `M` and `N` be manifolds modelled on the half-space `𝓡∂ (n + 1)`, and let `A ⊆ ∂M` and
+`B ⊆ ∂N` be clopen subsets of the boundaries, that is, unions of boundary components. For
+a homeomorphism `e : A ≃ₜ B`, this file constructs the glued space `M ∪_e N`, the quotient of
+`M ⊔ N` by `a ∼ e a` for `a ∈ A`, as a pushout in `TopCat`.
+
+The case `A = ∂M`, `B = ∂N` is the space `TauCeti.BoundaryPushout`. The smooth structure on
+`M ∪_e N` is constructed in `TauCeti.Geometry.Manifold.Gluing.Boundary.Components`.
+
+## Main definitions
+
+* `TauCeti.ComponentPushout`: the space `M ∪_e N`.
+* `TauCeti.ComponentPushout.inl`, `TauCeti.ComponentPushout.inr`: the inclusions of the pieces.
+* `TauCeti.ComponentPushout.desc`: the continuous map out of `M ∪_e N` given by compatible maps of
+  the pieces.
+
+## Main results
+
+* `TauCeti.ComponentPushout.isClosedEmbedding_inl`,
+  `TauCeti.ComponentPushout.isClosedEmbedding_inr`: the pieces are closed subspaces.
+* `TauCeti.ComponentPushout.inl_eq_inr_iff`: the pieces meet exactly in the seam `A ≅ B`.
+* `TauCeti.ComponentPushout.isOpen_iff`: a set is open when its preimages in the pieces are open.
+* `M ∪_e N` is Hausdorff, compact or second countable when both pieces are, and connected when both
+  pieces are connected and `A` is nonempty.
+-/
+
+public noncomputable section
+
+open CategoryTheory Limits Set Topology TopologicalSpace
+open scoped Manifold
+
+namespace TauCeti
+
+universe u
+
+variable {n : ℕ} {M N : Type u} [TopologicalSpace M] [TopologicalSpace N]
+  [ChartedSpace (EuclideanHalfSpace (n + 1)) M] [ChartedSpace (EuclideanHalfSpace (n + 1)) N]
+
+namespace ComponentPushout
+
+variable {A : Clopens ((𝓡∂ (n + 1)).boundary M)} {B : Clopens ((𝓡∂ (n + 1)).boundary N)}
+
+variable (A) in
+/-- The first attaching map `A → M`: the inclusion of a part of the boundary. -/
+def attachInl : TopCat.of A.toOpens ⟶ TopCat.of M :=
+  TopCat.ofHom ⟨fun a ↦ ((a : (𝓡∂ (n + 1)).boundary M) : M),
+    continuous_subtypeVal.comp continuous_subtypeVal⟩
+
+/-- The second attaching map `A → N`: the identification `e : A ≃ₜ B` followed by the inclusion of
+`B`. -/
+def attachInr (e : A.toOpens ≃ₜ B.toOpens) : TopCat.of A.toOpens ⟶ TopCat.of N :=
+  TopCat.ofHom ⟨fun a ↦ ((e a : (𝓡∂ (n + 1)).boundary N) : N),
+    (continuous_subtypeVal.comp continuous_subtypeVal).comp e.continuous⟩
+
+private theorem isClosedEmbedding_attachInl : IsClosedEmbedding (attachInl A) :=
+  ((𝓡∂ (n + 1)).isClosed_boundary_of_finiteDimensional M).isClosedEmbedding_subtypeVal.comp
+    A.isClopen.isClosed.isClosedEmbedding_subtypeVal
+
+private theorem isClosedEmbedding_attachInr (e : A.toOpens ≃ₜ B.toOpens) :
+    IsClosedEmbedding (attachInr e) :=
+  isClosedEmbedding_attachInl.comp e.isClosedEmbedding
+
+end ComponentPushout
+
+variable {A : Clopens ((𝓡∂ (n + 1)).boundary M)} {B : Clopens ((𝓡∂ (n + 1)).boundary N)}
+
+/-- **Gluing along a part of the boundary.** The space `M ∪_e N` obtained from `M ⊔ N` by
+identifying `a ∈ A` with `e a ∈ B`, for clopen subsets `A` of `∂M` and `B` of `∂N` and a
+homeomorphism `e : A ≃ₜ B`. -/
+def ComponentPushout (e : A.toOpens ≃ₜ B.toOpens) : Type u :=
+  ↥(pushout (ComponentPushout.attachInl A) (ComponentPushout.attachInr e))
+
+namespace ComponentPushout
+
+variable (e : A.toOpens ≃ₜ B.toOpens)
+
+instance instTopologicalSpace : TopologicalSpace (ComponentPushout e) :=
+  inferInstanceAs (TopologicalSpace ↥(pushout (attachInl A) (attachInr e)))
+
+/-- The inclusion of `M` into `M ∪_e N`. -/
+def inl : M → ComponentPushout e :=
+  pushout.inl (attachInl A) (attachInr e)
+
+/-- The inclusion of `N` into `M ∪_e N`. -/
+def inr : N → ComponentPushout e :=
+  pushout.inr (attachInl A) (attachInr e)
+
+private theorem isPushout :
+    IsPushout (attachInl A) (attachInr e) (pushout.inl (attachInl A) (attachInr e))
+      (pushout.inr (attachInl A) (attachInr e)) :=
+  .of_hasPushout _ _
+
+/-- `M` is a closed subspace of `M ∪_e N`. -/
+theorem isClosedEmbedding_inl : IsClosedEmbedding (inl e) :=
+  TopCat.isClosedEmbedding_of_isPushout (isPushout e) (isClosedEmbedding_attachInr e)
+
+/-- `N` is a closed subspace of `M ∪_e N`. -/
+theorem isClosedEmbedding_inr : IsClosedEmbedding (inr e) :=
+  TopCat.isClosedEmbedding_of_isPushout (isPushout e).flip isClosedEmbedding_attachInl
+
+/-- The two pieces cover `M ∪_e N`. -/
+theorem range_inl_union_range_inr : range (inl e) ∪ range (inr e) = univ :=
+  TopCat.range_union_range_of_isPushout (isPushout e)
+
+/-- Every point of `M ∪_e N` comes from `M` or from `N`. -/
+@[elab_as_elim, induction_eliminator]
+theorem ind {P : ComponentPushout e → Prop} (hl : ∀ x, P (inl e x)) (hr : ∀ y, P (inr e y))
+    (z : ComponentPushout e) : P z := by
+  obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := (range_inl_union_range_inr e).symm ▸ mem_univ z
+  exacts [hl x, hr y]
+
+/-- A point of `M` equals a point of `N` in `M ∪_e N` exactly when it lies in `A` and `e` sends it
+to that point. -/
+theorem inl_eq_inr_iff {x : M} {y : N} :
+    inl e x = inr e y ↔ ∃ a : A.toOpens, ((a : (𝓡∂ (n + 1)).boundary M) : M) = x ∧
+      ((e a : (𝓡∂ (n + 1)).boundary N) : N) = y :=
+  TopCat.inl_eq_inr_iff_of_isPushout (isPushout e) isClosedEmbedding_attachInl.injective x y
+
+/-- Points identified by `e` are equal in `M ∪_e N`. -/
+theorem inl_eq_inr (a : A.toOpens) :
+    inl e ((a : (𝓡∂ (n + 1)).boundary M) : M) = inr e ((e a : (𝓡∂ (n + 1)).boundary N) : N) :=
+  (inl_eq_inr_iff e).2 ⟨a, rfl, rfl⟩
+
+/-- The two pieces of `M ∪_e N` meet exactly along the image of `A`. -/
+theorem range_inl_inter_range_inr :
+    range (inl e) ∩ range (inr e) =
+      range fun a : A.toOpens ↦ inl e ((a : (𝓡∂ (n + 1)).boundary M) : M) := by
+  ext z
+  constructor
+  · rintro ⟨⟨x, rfl⟩, y, hy⟩
+    obtain ⟨a, rfl, -⟩ := (inl_eq_inr_iff e).1 hy.symm
+    exact ⟨a, rfl⟩
+  · rintro ⟨a, rfl⟩
+    exact ⟨mem_range_self _, _, (inl_eq_inr e a).symm⟩
+
+/-- A subset of `M ∪_e N` is open exactly when its preimages in `M` and in `N` are open. -/
+theorem isOpen_iff {s : Set (ComponentPushout e)} :
+    IsOpen s ↔ IsOpen (inl e ⁻¹' s) ∧ IsOpen (inr e ⁻¹' s) := by
+  simp only [← isClosed_compl_iff, ← preimage_compl]
+  exact TopCat.isClosed_iff_of_isPushout (isPushout e) sᶜ
+
+section Desc
+
+variable {T : Type*} [TopologicalSpace T] (f : C(M, T)) (g : C(N, T))
+  (h : ∀ a : A.toOpens, f ((a : (𝓡∂ (n + 1)).boundary M) : M) =
+    g ((e a : (𝓡∂ (n + 1)).boundary N) : N))
+
+/-- Continuous maps of `M` and `N` which agree on the points identified by `e` give a continuous map
+out of `M ∪_e N`. -/
+def desc : C(ComponentPushout e, T) :=
+  (isPushout e).continuousMapDesc f g h
+
+/-- The descended map is the given map on `M`. -/
+@[simp]
+theorem desc_inl (x : M) : desc e f g h (inl e x) = f x :=
+  (isPushout e).continuousMapDesc_inl f g h x
+
+/-- The descended map is the given map on `N`. -/
+@[simp]
+theorem desc_inr (y : N) : desc e f g h (inr e y) = g y :=
+  (isPushout e).continuousMapDesc_inr f g h y
+
+end Desc
+
+/-- Gluing two Hausdorff manifolds along parts of their boundaries gives a Hausdorff space. -/
+instance instT2Space [T2Space M] [T2Space N] : T2Space (ComponentPushout e) :=
+  TopCat.t2Space_of_isPushout_of_isClosedEmbedding (isPushout e) isClosedEmbedding_attachInl
+    (isClosedEmbedding_attachInr e)
+
+/-- Gluing two compact manifolds along parts of their boundaries gives a compact space. -/
+instance instCompactSpace [CompactSpace M] [CompactSpace N] : CompactSpace (ComponentPushout e) :=
+  TopCat.compactSpace_of_isPushout (isPushout e)
+
+/-- Gluing two second-countable manifolds along parts of their boundaries gives a second-countable
+space. -/
+instance instSecondCountableTopology [SecondCountableTopology M] [SecondCountableTopology N] :
+    SecondCountableTopology (ComponentPushout e) :=
+  TopCat.secondCountableTopology_of_isPushout (isPushout e) isClosedEmbedding_attachInl
+    (isClosedEmbedding_attachInr e)
+
+/-- Gluing two connected manifolds along nonempty parts of their boundaries gives a connected
+space. -/
+instance instConnectedSpace [Nonempty A.toOpens] [PreconnectedSpace M] [PreconnectedSpace N] :
+    ConnectedSpace (ComponentPushout e) :=
+  TopCat.connectedSpace_of_isPushout (isPushout e)
+
+end ComponentPushout
+
+end TauCeti
