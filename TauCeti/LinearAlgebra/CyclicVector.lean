@@ -93,6 +93,16 @@ theorem IsCyclicVector.eq_top_of_mem (h : IsCyclicVector R D n v) {W : Submodule
   rintro _ ⟨i, rfl⟩
   exact Set.MapsTo.iterate (show Set.MapsTo D W W from fun {y} hy => hW y hy) i.val hv
 
+/-- If all nonzero vectors are cyclic, every forward-invariant submodule is trivial. -/
+theorem eq_bot_or_eq_top_of_forall_isCyclicVector
+    (h : ∀ x : M, x ≠ 0 → ∃ n, IsCyclicVector R D n x)
+    (W : Submodule R M) (hW : ∀ x ∈ W, D x ∈ W) : W = ⊥ ∨ W = ⊤ := by
+  by_cases hw : W = ⊥
+  · exact Or.inl hw
+  obtain ⟨x, hx, hn⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hw
+  obtain ⟨_, hc⟩ := h x hn
+  exact Or.inr (hc.eq_top_of_mem hx hW)
+
 section Field
 
 variable {K : Type*} [Field K] [Module K M] [FiniteDimensional K M]
@@ -114,14 +124,18 @@ theorem isCyclicVector_of_eq_top_of_mapsTo (σ : K →+* K) (D : M →ₛₗ[σ]
   have he : x ∈ W := Submodule.subset_span ⟨0, rfl⟩
   have ht : W = ⊤ := by
     refine hs W ?_ (fun h => hx (by simpa [h] using he))
-    change W ≤ W.comap D
-    apply Submodule.span_le.mpr
-    rintro _ ⟨i, rfl⟩
-    change D (D^[i.val] x) ∈ W
-    rw [← Function.iterate_succ_apply' D]
-    by_cases h : i.val = n
-    · rw [h]; exact hn
-    · exact Submodule.subset_span ⟨⟨i.val + 1, by omega⟩, rfl⟩
+    intro y hy
+    induction hy using Submodule.span_induction with
+    | zero => rw [map_zero]; exact W.zero_mem
+    | add z w _ _ hz hw => rw [map_add]; exact W.add_mem hz hw
+    | smul k z _ hz => rw [map_smulₛₗ]; exact W.smul_mem _ hz
+    | mem y hy =>
+      obtain ⟨i,rfl⟩ := hy
+      dsimp only
+      rw [← Function.iterate_succ_apply' D]
+      by_cases h : i.val = n
+      · rw [h]; exact hn
+      · exact Submodule.subset_span ⟨⟨i.val + 1, by omega⟩, rfl⟩
   have hc : finrank K M = n + 1 :=
     (finrank_eq_card_basis (Module.Basis.mk hi ht.ge)).trans (Fintype.card_fin _)
   rw [hc]

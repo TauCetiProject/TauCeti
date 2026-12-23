@@ -45,8 +45,9 @@ rational-slope normal forms `E(r, a, c)` constructed in `PureNormalForm.Basic`.
   `TauCeti.meromorphicGerms.simple_pureNormalForm`, and
   `exists_equiv_eq_and_mem_zpowers_of_biproduct_pureNormalForm_iso`: classification of
   `E(r, a, c)` by `c^r mod q^ℤ`, `End ≃+* 𝕜` for `gcd(a, r) = 1` and
-  infinite-order `q`, and Krull–Schmidt uniqueness for finite direct sums. For reduced slopes
-  every nonzero vector is cyclic and the module is simple even for finite-order dilation.
+  infinite-order `q`, and Krull–Schmidt uniqueness for finite direct sums. Over a complete field,
+  reduced slopes give simple modules with every nonzero vector cyclic, including for
+  finite-order dilation.
 
 ## References
 
@@ -709,7 +710,8 @@ theorem linearIndependent_iterate_frobenius_pureNormalForm
     (hcop : Nat.Coprime a.natAbs r.val) (x : (E).carrier) (hx : x ≠ 0) :
     LinearIndependent K (fun i : Fin r => (E).frobenius^[i.val] x) := by
   refine (ramOrd r).linearIndependent_iterate_of_coprime (e).toLinearMap
-    (E).frobenius.toAddMonoidHom r a hcop ?_ (ramOrd_step q r p hp a c) x (by simpa)
+    (E).frobenius.toAddMonoidHom r a hcop ?_ (ramOrd_step q r p hp a c) x
+    ((ramOrd r).ne_top_iff.mpr (by simpa))
   intro t ht
   obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp (show order t ≠ ⊤ by simp [order_eq_top_iff, ht])
   refine ⟨s, ?_⟩
@@ -717,21 +719,24 @@ theorem linearIndependent_iterate_frobenius_pureNormalForm
     laurentSeries_pullbackPow, LaurentSeries.orderTop_expand, orderTop_laurentSeries, ← hs,
     ← WithTop.coe_nsmul, nsmul_eq_mul]
 
-/-- Every nonzero vector generates a Frobenius basis of a reduced pure normal form. -/
+/-- Over a complete field every nonzero vector generates a Frobenius basis of a
+reduced pure normal form. -/
 theorem isCyclicVector_pureNormalForm [CompleteSpace 𝕜] (hcop : Nat.Coprime a.natAbs r.val)
     (x : (E).carrier) (hx : x ≠ 0) : IsCyclicVector K (E).frobenius.toAddMonoidHom r.val x := by
-  apply isCyclicVector_iff_iterate.mpr
-  have hh := linearIndependent_iterate_frobenius_pureNormalForm q r p hp a c hcop x hx
-  exact ⟨hh, hh.span_eq_top_of_card_eq_finrank' (by rw [Fintype.card_fin, finrank_pureNormalForm])⟩
+  have hr := finrank_pureNormalForm q r p hp a c
+  rw [← hr]
+  apply IsCyclicVector.of_linearIndependent_iterate
+  rw [hr]
+  exact linearIndependent_iterate_frobenius_pureNormalForm q r p hp a c hcop x hx
 
 end Cyclic
 
-/-- For coprime `(a, r)` the pure normal form is simple, including for finite-order dilation
-and over fields without enough roots of unity. -/
+/-- Over a complete field the pure normal form with coprime `(a, r)` is simple, even
+for finite-order dilation and without enough roots of unity. -/
 theorem simple_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
     [CompleteSpace 𝕜] {a : ℤ} (hcop : Nat.Coprime a.natAbs (r : ℕ)) (c : 𝕜ˣ) :
     Simple (pureNormalForm q r p hp a c) :=
-  simple_of_isCyclicVector _ (not_isZero_pureNormalForm q r p hp a c)
+  simple_of_forall_isCyclicVector _ (not_isZero_pureNormalForm q r p hp a c)
     (fun x hx ↦ ⟨_, isCyclicVector_pureNormalForm q r p hp a c hcop x hx⟩)
 
 /-- **Krull–Schmidt uniqueness for pure normal forms.** For infinite-order `q` and reduced

@@ -233,18 +233,18 @@ end Valuation
 
 namespace AddValuation
 
-variable {K L V : Type*} [Field K] [Field L] [Algebra K L] [AddCommGroup V] [Module K V]
+variable {K L V : Type*} [CommRing K] [Ring L] [Algebra K L] [AddCommGroup V] [Module K V]
   (v : AddValuation L (WithTop ℤ)) (e : V →ₗ[K] L) (D : AddMonoid.End V)
 
-/-- If the order on the base field takes values in multiples of `r` and an additive
+/-- If the order on nonzero base scalars takes values in multiples of `r` and an additive
 operator increases the order by `a` coprime to `r`, the first `r` iterates of any vector
-with nonzero image are linearly independent. -/
+whose image has finite order are linearly independent. -/
 theorem linearIndependent_iterate_of_coprime (r : ℕ+) (a : ℤ) (hcop : Nat.Coprime a.natAbs r.val)
     (hv : ∀ t : K, t ≠ 0 → ∃ s : ℤ, v (algebraMap K L t) = ↑((r : ℤ) * s))
-    (hD : ∀ x, v (e (D x)) = a + v (e x)) (x : V) (hx : e x ≠ 0) :
+    (hD : ∀ x, v (e (D x)) = a + v (e x)) (x : V) (hx : v (e x) ≠ ⊤) :
     LinearIndependent K (fun i : Fin r => D^[i.val] x) := by
   apply LinearIndependent.of_comp e
-  obtain ⟨b, hb⟩ := WithTop.ne_top_iff_exists.mp (v.ne_top_iff.mpr hx)
+  obtain ⟨b, hb⟩ := WithTop.ne_top_iff_exists.mp hx
   have ho (i : ℕ) : v (e (D^[i] x)) = ↑((i : ℤ) * a + b) := by
     induction i with
     | zero => simpa using hb.symm
@@ -253,12 +253,16 @@ theorem linearIndependent_iterate_of_coprime (r : ℕ+) (a : ℤ) (hcop : Nat.Co
         add_comm _ a, add_assoc, ← WithTop.coe_add]
   apply Valuation.linearIndependent_of_map_smul_ne (AddValuation.toValuation v)
   · intro i t ht
-    rw [Valuation.ne_zero_iff]
-    exact smul_ne_zero ht (v.ne_top_iff.mp ((ho i.val).symm ▸ WithTop.coe_ne_top))
+    obtain ⟨s, hs⟩ := hv _ ht
+    rw [AddValuation.toValuation_apply, Function.comp_apply, Algebra.smul_def, v.map_mul,
+      hs, ho, ← WithTop.coe_add]
+    exact WithTop.coe_ne_top
   · intro i j hij t u ht hu he
     obtain ⟨s, hs⟩ := hv _ ht
     obtain ⟨l, hl⟩ := hv _ hu
-    change v (t • e (D^[i.val] x)) = v (u • e (D^[j.val] x)) at he
+    rw [AddValuation.toValuation_apply, AddValuation.toValuation_apply,
+      Multiplicative.ofAdd.injective.eq_iff, OrderDual.toDual.injective.eq_iff,
+      Function.comp_apply, Function.comp_apply] at he
     rw [Algebra.smul_def, Algebra.smul_def, v.map_mul, v.map_mul, ho, ho, hs, hl,
       ← WithTop.coe_add, ← WithTop.coe_add, WithTop.coe_eq_coe,
       ← add_assoc, ← add_assoc, add_left_inj] at he

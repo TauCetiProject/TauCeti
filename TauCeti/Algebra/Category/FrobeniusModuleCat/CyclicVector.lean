@@ -49,7 +49,8 @@ public theorem exists_cyclicVector (M : FrobeniusModuleCat (σ : K →+* K))
 open CategoryTheory
 
 /-- A nonzero difference module is simple if every nonzero vector is cyclic. -/
-public theorem simple_of_isCyclicVector (M : FrobeniusModuleCat (σ : K →+* K))
+public theorem simple_of_forall_isCyclicVector
+    {K : Type*} [CommRing K] {σ : K ≃+* K} (M : FrobeniusModuleCat (σ : K →+* K))
     (hM : ¬ Limits.IsZero M)
     (h : ∀ x : M.carrier, x ≠ 0 → ∃ n, IsCyclicVector K M.frobenius.toAddMonoidHom n x) :
     Simple M := by
@@ -98,14 +99,11 @@ public theorem isCyclicVector_of_simple [Simple M] (x : M.carrier) (hx : x ≠ 0
     exact M.frobeniusEquiv_apply _)
   let F := FrobeniusModuleCat.forget (σ : K →+* K)
   have hi' : (F.map i).hom = W.subtype := by
-    change i.hom.f.hom = _
-    dsimp only [i]
-    erw [homMkOfFrobenius_hom_f, ModuleCat.hom_ofHom]
+    unfold F i
+    erw [FrobeniusModuleCat.forget_map, homMkOfFrobenius_hom_f, ModuleCat.hom_ofHom]
   have hi : Mono (F.map i) := by
     apply (ModuleCat.mono_iff_injective _).mpr
-    change Function.Injective (F.map i).hom
-    rw [hi']
-    exact W.subtype_injective
+    exact (show Function.Injective (F.map i).hom from hi'.symm ▸ W.subtype_injective)
   have := F.mono_of_mono_map hi
   have : IsIso i := isIso_of_mono_of_ne_zero (by
     intro he
@@ -130,9 +128,11 @@ public theorem simple_iff_det_iterate_ne_zero (hM : ¬ Limits.IsZero M)
     rw [isUnit_iff_ne_zero]
     let D : AddMonoid.End M.carrier := M.frobenius.toAddMonoidHom
     have hpow (i : ℕ) : (D ^ i) x = M.frobenius^[i] x := by
-      rw [AddMonoid.End.coe_pow, show ⇑D = ⇑M.frobenius from rfl]
+      rw [AddMonoid.End.coe_pow]
+      exact congrArg (fun g : M.carrier → M.carrier => g^[i] x)
+        (LinearMap.toAddMonoidHom_coe M.frobenius)
     exact iff_of_eq (congrArg (fun f => b.det f ≠ 0) (funext fun i => hpow i.val))
   exact ⟨fun _ x hx => (he x).mp (isCyclicVector_of_simple M x hx),
-    fun h => simple_of_isCyclicVector M hM (fun x hx => ⟨_, (he x).mpr (h x hx)⟩)⟩
+    fun h => simple_of_forall_isCyclicVector M hM (fun x hx => ⟨_, (he x).mpr (h x hx)⟩)⟩
 
 end TauCeti.FrobeniusModuleCat

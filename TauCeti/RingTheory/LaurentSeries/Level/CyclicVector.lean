@@ -76,19 +76,6 @@ private theorem val_sum (x : Fin r → k⸨X⸩) :
   simp only [zero_add, mul_one]
   linear_combination -he
 
-private theorem val_perm {ι : Type*} [Fintype ι] [Nonempty ι] (f g : ι → WithTop ℤ) (e : ι ≃ ι)
-    (a : ℤ) (h : ∀ i, g (e i) = a + f i) :
-    Finset.univ.inf g = a + Finset.univ.inf f := by
-  apply le_antisymm
-  · obtain ⟨i, _, he⟩ := Finset.univ.exists_mem_eq_inf Finset.univ_nonempty f
-    rw [he, ← h]
-    exact Finset.inf_le (Finset.mem_univ _)
-  · apply Finset.le_inf
-    intro j _
-    obtain ⟨i, rfl⟩ := e.surjective j
-    rw [h]
-    exact add_le_add le_rfl (Finset.inf_le (Finset.mem_univ _))
-
 /-- A permutation of coordinates increasing each weighted order by the same amount
 coprime to the dimension makes every nonzero vector cyclic. -/
 theorem isCyclicVector_of_orderTop_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs r.val)
@@ -104,11 +91,17 @@ theorem isCyclicVector_of_orderTop_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs 
   have hi := (levelOrd r).linearIndependent_iterate_of_coprime (B).equivFun.symm.toLinearMap
     D r a hcop hv
     (fun y => by
-      change levelOrd r ((B).equivFun.symm (D y)) = ↑a + levelOrd r ((B).equivFun.symm y)
-      rw [val_sum, val_sum]
-      exact val_perm _ _ e a (hD y)) x (by
-        exact fun h => hx ((B).equivFun.symm.injective (h.trans (map_zero _).symm)))
-  exact isCyclicVector_iff_iterate.mpr ⟨hi, hi.span_eq_top_of_card_eq_finrank' (by simp)⟩
+      rw [LinearEquiv.coe_toLinearMap, val_sum, val_sum,
+        Finset.apply_inf_eq_inf_comp_of_linearOrder (fun z : WithTop ℤ => ↑a + z)
+          (fun _ _ h => add_le_add le_rfl h) (by simp)]
+      conv_lhs => rw [← Finset.map_univ_equiv e, Finset.inf_map]
+      exact Finset.inf_congr rfl fun i _ => hD y i) x
+    ((levelOrd r).ne_top_iff.mpr (fun h => hx
+      ((B).equivFun.symm.injective (h.trans (map_zero _).symm))))
+  have hr : finrank k⸨X⸩ (Fin r → k⸨X⸩) = r.val := by simp
+  have hh : IsCyclicVector k⸨X⸩ D (finrank k⸨X⸩ (Fin r → k⸨X⸩)) x :=
+    IsCyclicVector.of_linearIndependent_iterate (by rw [hr]; exact hi)
+  rwa [hr] at hh
 
 /-- Every nonzero vector of a reduced cyclic block is cyclic, even when the
 multipliers have arbitrary higher terms above their prescribed orders. -/
@@ -136,10 +129,7 @@ theorem eq_bot_or_eq_top_of_rescale_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs
     (hD : ∀ x i, D x (i + (a : Fin r)) = u i * rescale q (x i))
     (W : Submodule k⸨X⸩ (Fin r → k⸨X⸩)) (hW : ∀ x ∈ W, D x ∈ W) :
     W = ⊥ ∨ W = ⊤ := by
-  by_cases h : W = ⊥
-  · exact Or.inl h
-  obtain ⟨x, hx, hn⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
-  have hc := isCyclicVector_of_rescale_shift r a hcop D q u hu hD x hn
-  exact Or.inr (hc.eq_top_of_mem hx hW)
+  exact eq_bot_or_eq_top_of_forall_isCyclicVector
+    (fun x hx => ⟨_, isCyclicVector_of_rescale_shift r a hcop D q u hu hD x hx⟩) W hW
 
 end TauCeti.LaurentSeries
