@@ -73,6 +73,10 @@ weights `d` by `d ∘ e`.
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
 * `Matrix.conjTranspose_inv_mul_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B = Fᴴ A x`.
+* `Matrix.IsHermitian.conjTranspose_inv_mul_mul_mul`: for hermitian invertible `A`,
+  `(A⁻¹ F)ᴴ A G = Fᴴ G`.
+* `Matrix.eq_smul_conjTranspose_inv_mul_inv`: for invertible `x` with `star x * A * x = c • 1`,
+  `A = c • (x⁻¹)ᴴ x⁻¹`.
 * `Matrix.transposeStarRingEquiv`: transpose as a star ring equivalence to the opposite.
 * `Matrix.isStarOrtho_transpose_transpose_iff`: transposing two matrices preserves and reflects
   star orthogonality over commutative coefficients.
@@ -372,6 +376,21 @@ theorem conjTranspose_inv_mul_mul {q : Type*} {B : Matrix n n R} {x : GL n R}
     ((x : Matrix n n R)⁻¹ * F)ᴴ * B = Fᴴ * A * (x : Matrix n n R) := by
   rw [← conjTranspose_inv_mul_mul_mul_inv_mul hx F (x : Matrix n n R),
     nonsing_inv_mul _ (isUnits_det_units x), Matrix.mul_one]
+
+/-- For a hermitian invertible `A`, pairing `A⁻¹ F` with `G` through `A` is the plain pairing of `F`
+with `G`: `(A⁻¹ F)ᴴ A G = Fᴴ G`. -/
+theorem IsHermitian.conjTranspose_inv_mul_mul_mul {q r : Type*} (hA : A.IsHermitian)
+    (huA : IsUnit A) (F : Matrix n q R) (G : Matrix n r R) : (A⁻¹ * F)ᴴ * A * G = Fᴴ * G := by
+  simp only [conjTranspose_mul, hA.inv.eq, Matrix.mul_assoc,
+    nonsing_inv_mul_cancel_left _ _ ((isUnit_iff_isUnit_det A).1 huA)]
+
+/-- If an invertible frame `x` turns `A` into a scalar matrix, `star x * A * x = c • 1`, then
+`A = c • (x⁻¹)ᴴ x⁻¹`. -/
+theorem eq_smul_conjTranspose_inv_mul_inv {x : GL n R} {c : R}
+    (hx : star (x : Matrix n n R) * A * x = c • 1) :
+    A = c • (((x : Matrix n n R)⁻¹)ᴴ * (x : Matrix n n R)⁻¹) := by
+  simpa [Matrix.mul_smul, Matrix.smul_mul] using
+    (conjTranspose_inv_mul_mul_mul_inv_mul hx (1 : Matrix n n R) (1 : Matrix n n R)).symm
 
 end CommRing
 
