@@ -18,6 +18,7 @@ Schur's test for operators whose kernels are dominated by it, as in the `T(1)` t
 
 ## Main declarations
 
+* `TauCeti.integral_one_add_norm_rpow_neg_le`: the explicit bound at `r = 1`, `x = 0`.
 * `TauCeti.integrable_rpow_div_add_norm_sub_rpow`, `TauCeti.integral_rpow_div_add_norm_sub_rpow_le`,
   and `TauCeti.lintegral_rpow_div_add_norm_sub_rpow_le`: integrability, and the uniform bound
   `mu.real (ball 0 1) * (1 + dim E / δ)` for the integral and the lower integral.
@@ -42,9 +43,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {mu : Measure E} [mu.IsAddHaarMeasure]
 
-/-- The bound at scale `1`: compare with `1` on the closed unit ball and with
-`‖y‖ ^ (-(dim E + δ))` outside it. -/
-private theorem integral_one_add_norm_rpow_neg_le {δ : ℝ} (hδ : 0 < δ) :
+/-- Explicit bound for the integral of a shifted norm power: for `0 < δ` and any additive Haar
+measure `mu`, `∫ (1 + ‖y‖) ^ (-(dim E + δ)) ∂mu ≤ mu.real (ball 0 1) * (1 + dim E / δ)`. -/
+theorem integral_one_add_norm_rpow_neg_le {δ : ℝ} (hδ : 0 < δ) :
     ∫ y : E, (1 + ‖y‖) ^ (-((Module.finrank ℝ E : ℝ) + δ)) ∂mu ≤
       mu.real (ball (0 : E) 1) * (1 + (Module.finrank ℝ E : ℝ) / δ) := by
   have hint := integrable_one_add_norm (μ := mu) (r := (Module.finrank ℝ E : ℝ) + δ) (by linarith)
@@ -66,8 +67,7 @@ private theorem integral_one_add_norm_rpow_neg_le {δ : ℝ} (hδ : 0 < δ) :
     refine (setIntegral_mono_on hint.integrableOn hout measurableSet_closedBall.compl
       fun y hy ↦ Real.rpow_le_rpow_of_nonpos (one_pos.trans (by simpa using hy))
         (le_add_of_nonneg_left zero_le_one) (neg_nonpos.2 (by positivity))).trans_eq ?_
-    rw [integral_norm_rpow_compl_closedBall (by linarith) zero_le_one, Real.one_rpow,
-      neg_add_rev, neg_neg, add_neg_cancel_comm]
+    rw [integral_norm_rpow_compl_closedBall (by linarith) zero_le_one, Real.one_rpow]
     ring
   rw [← integral_add_compl measurableSet_closedBall hint, mul_one_add]
   exact add_le_add hball hcompl
@@ -94,11 +94,12 @@ theorem integral_rpow_div_add_norm_sub_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr :
   have hker (y : E) : r ^ δ / (r + ‖x - y‖) ^ ((Module.finrank ℝ E : ℝ) + δ) =
       r ^ δ * (r + ‖x - y‖) ^ (-((Module.finrank ℝ E : ℝ) + δ)) := by
     rw [Real.rpow_neg (by positivity), div_eq_mul_inv]
+  have hexp : δ + ((Module.finrank ℝ E : ℝ) - ((Module.finrank ℝ E : ℝ) + δ)) = 0 := by ring
   simp_rw [hker]
   rw [integral_const_mul,
     integral_sub_left_eq_self (fun y : E ↦ (r + ‖y‖) ^ (-((Module.finrank ℝ E : ℝ) + δ))) mu x,
-    integral_add_norm_rpow_neg mu _ hr, ← mul_assoc, ← Real.rpow_add hr, sub_add_cancel_left,
-    add_neg_cancel, Real.rpow_zero, one_mul]
+    integral_add_norm_rpow_neg mu _ hr, ← mul_assoc, ← Real.rpow_add hr, hexp,
+    Real.rpow_zero, one_mul]
   exact integral_one_add_norm_rpow_neg_le hδ
 
 /-- Uniform lower-integral bound for the scale-`r` Poisson-type kernel
