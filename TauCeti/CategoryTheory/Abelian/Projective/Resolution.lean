@@ -140,7 +140,8 @@ variable {C : Type*} [Category* C] [Abelian C] {X Y : C} (P : ProjectiveResoluti
 
 /-- A projective resolution of `X` is a projective resolution of any object isomorphic to `X`,
 with the same complex and with augmentation followed by the isomorphism. -/
--- The body is exposed so that the complex of the transported resolution is that of `P`.
+-- The body is exposed so that the statement of `ofIso_π_f_zero` typechecks: its source
+-- `(P.ofIso e).complex.X 0` must reduce to `P.complex.X 0`.
 @[expose]
 def ofIso (e : X ≅ Y) : ProjectiveResolution Y where
   complex := P.complex
@@ -160,8 +161,8 @@ theorem ofIso_π_f_zero (e : X ≅ Y) : (P.ofIso e).π.f 0 = P.π.f 0 ≫ e.hom 
 /-- **The syzygy resolution.** Dropping the degree-zero term of a projective resolution `P` of `X`
 gives a projective resolution `⋯ ⟶ P₂ ⟶ P₁` of the first syzygy, the kernel of the augmentation
 `P.π.f 0`, with augmentation the corestriction of `P.complex.d 1 0`. -/
--- The body is exposed so that the complex of the syzygy resolution is the truncation of that of
--- `P`.
+-- The body is exposed so that the statement of `truncate_π_f_zero_comp_kernel_ι` typechecks: its
+-- source `P.truncate.complex.X 0` must reduce to `P.complex.X 1`.
 @[expose]
 def truncate : ProjectiveResolution (kernel (P.π.f 0)) :=
   have : Epi (kernel.lift (P.π.f 0) (P.complex.d 1 0) P.complex_d_comp_π_f_zero) :=

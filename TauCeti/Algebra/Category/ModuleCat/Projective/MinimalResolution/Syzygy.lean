@@ -52,15 +52,17 @@ theorem finite_of_finite_complex_X_zero [Module.Finite R (P.complex.X 0)] : Modu
 
 /-- The terms of the syzygy resolution of a resolution by finite modules are finite. -/
 instance finite_truncate_complex_X [∀ i, Module.Finite R (P.complex.X i)] (i : ℕ) :
-    Module.Finite R (P.truncate.complex.X i) :=
-  inferInstanceAs (Module.Finite R (P.complex.X (i + 1)))
+    Module.Finite R (P.truncate.complex.X i) := by
+  rw [truncate_complex, ChainComplex.truncate_obj_X]
+  infer_instance
 
 /-- The first syzygy of a module is finite when the degree-one term of its resolution is finite,
 being a quotient of that term. -/
 instance finite_kernel [Module.Finite R (P.complex.X 1)] :
     Module.Finite R ↑(kernel (P.π.f 0)) :=
-  have : Module.Finite R (P.truncate.complex.X 0) :=
-    inferInstanceAs (Module.Finite R (P.complex.X 1))
+  have : Module.Finite R (P.truncate.complex.X 0) := by
+    rw [truncate_complex, ChainComplex.truncate_obj_X]
+    infer_instance
   Module.Finite.of_surjective (P.truncate.π.f 0).hom
     ((ModuleCat.epi_iff_surjective _).1 inferInstance)
 

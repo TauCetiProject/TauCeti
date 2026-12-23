@@ -137,8 +137,10 @@ theorem exists_isReduced_nonempty_iso_resolutionComplex_of_forall_not_isUnimodul
       hw M).2 ⟨hM, hfree⟩
   -- Both resolutions of `M` are minimal, so they are isomorphic.
   let Q := (quotientCokernelProjectiveResolution hw X).ofIso e
-  have (i : ℕ) : Module.Finite (S ⧸ Ideal.span {w}) (Q.complex.X i) :=
-    inferInstanceAs (Module.Finite _ ((quotientPeriodicComplex.obj X).X _))
+  have (i : ℕ) : Module.Finite (S ⧸ Ideal.span {w}) (Q.complex.X i) := by
+    rw [ofIso_complex, quotientCokernelProjectiveResolution_complex,
+      PeriodicComplex.resolutionComplex_X]
+    infer_instance
   exact ⟨X, hX,
     ⟨P.isoOfMinimal Q hP (hX.isMinimal_quotientCokernelProjectiveResolution_complex hw)⟩⟩
 
@@ -188,12 +190,12 @@ theorem exists_isReduced_nonempty_truncate_iterate_iso (hP : P.complex.IsMinimal
           (P.range_kernel_ι_le_jacobson_smul hP) x
     obtain ⟨X, hX, ⟨e⟩⟩ :=
       P.truncate.exists_isReduced_nonempty_iso_resolutionComplex_of_forall_not_isUnimodular
-        hP.truncate_obj hw hK hfree
+        (by rw [truncate_complex]; exact hP.truncate_obj) hw hK hfree
     exact ⟨X, hX, ⟨eqToIso (by rw [zero_add, Function.iterate_one,
       ProjectiveResolution.truncate_complex]) ≪≫ e⟩⟩
   | succ p ih =>
     -- Pass to the first syzygy, whose depth bound needs one step fewer.
-    obtain ⟨X, hX, ⟨e⟩⟩ := ih P.truncate hP.truncate_obj
+    obtain ⟨X, hX, ⟨e⟩⟩ := ih P.truncate (by rw [truncate_complex]; exact hP.truncate_obj)
       (ringKrullDim_le_depth_kernel P hw (by simpa using hM))
     exact ⟨X, hX, ⟨eqToIso (by rw [Function.iterate_succ_apply,
       ProjectiveResolution.truncate_complex]) ≪≫ e⟩⟩
