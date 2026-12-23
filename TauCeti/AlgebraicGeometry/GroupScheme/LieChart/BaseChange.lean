@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.LieChart
-public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
-public import TauCeti.CategoryTheory.Preadditive.Endomorphism
+public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Endomorphism
 public import TauCeti.AlgebraicGeometry.GroupScheme.Infinitesimal.BaseChange
 
 /-!
@@ -25,13 +24,8 @@ Points of the base change over `Spec C ⟶ T` are points of `G` over `Spec C ⟶
 (`TauCeti.GroupScheme.baseChangePointMulEquiv`), compatibly with the group law, with infinitesimal
 points (`TauCeti.GroupScheme.baseChangePointMulEquiv_mem_infinitesimalPoints_iff`), with the
 coordinates relative to the unit (`TauCeti.GroupScheme.unitCoordinates_baseChange`) and with the
-action; étale coordinates pull back by
+action, which base changes by `TauCeti.GroupScheme.endBaseChange`; étale coordinates pull back by
 `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.baseChange`.
-
-## Main definitions
-
-* `TauCeti.GroupScheme.endBaseChange`: base change as a ring homomorphism of endomorphism rings
-  of commutative group schemes.
 
 ## Main results
 
@@ -59,36 +53,6 @@ variable {S T : Scheme.{u}} (s : T ⟶ S) {G : Over S} [GrpObj G] [IsCommMonObj 
   {O : Type*} [Semiring O] {ρ : O →+* End (CommGrp.mk G)} {n : Type u} [Fintype n]
   {B : CommRingCat.{u}} {t : Spec B ⟶ T} {U : G.left.Opens} {z : n → Γ(G.left, U)}
   {m : O → Matrix n n B}
-
-variable (G) in
-/-- Base change along `s : T ⟶ S` as a ring homomorphism from the endomorphism ring of a
-commutative group scheme `G` over `S` to that of `(Over.pullback s).obj G`: the ring homomorphism
-`Functor.mapEndRingHom` of `(Over.pullback s).mapCommGrp`, whose target
-`End ((Over.pullback s).mapCommGrp.obj (CommGrp.mk G))` is `End (CommGrp.mk ((Over.pullback s).obj
-G))` by definition. Stating the target in the second form fixes the group structure on
-`(Over.pullback s).obj G` to the one found by instance search, which `IsLieChart` uses. -/
-noncomputable def endBaseChange :
-    End (CommGrp.mk G) →+* End (CommGrp.mk ((Over.pullback s).obj G)) :=
-  (Over.pullback s).mapCommGrp.mapEndRingHom (CommGrp.mk G)
-
-/-- The base change of an endomorphism `e` of `G` is the pullback of its underlying morphism. -/
-@[simp]
-theorem endBaseChange_apply_asHom_hom_hom_hom (e : End (CommGrp.mk G)) :
-    (endBaseChange s G e).asHom.hom.hom.hom = (Over.pullback s).map e.asHom.hom.hom.hom :=
-  -- `mapCommGrp` applies the functor to the underlying morphism of a homomorphism
-  congrArg (fun h ↦ h.hom.hom.hom)
-    (Functor.mapEndRingHom_apply_asHom (Over.pullback s).mapCommGrp _ e)
-
-omit [IsCommMonObj G] in
-/-- The point-group identification of a base change intertwines the pullback of an endomorphism
-`f` of `G` with `f`: right naturality of `Over.mapPullbackAdj`. -/
-private theorem baseChangePointMulEquiv_comp_pullback_map {T₁ : Scheme.{u}} {t₁ : T₁ ⟶ T}
-    (y : Over.mk t₁ ⟶ (Over.pullback s).obj G) (f : G ⟶ G) :
-    baseChangePointMulEquiv s (Grp.mk G) (Over.mk t₁) (y ≫ (Over.pullback s).map f) =
-      baseChangePointMulEquiv s (Grp.mk G) (Over.mk t₁) y ≫ f :=
-  (baseChangePointMulEquiv_apply s (Grp.mk G) _ _).trans
-    (((Over.mapPullbackAdj s).homEquiv_naturality_right_symm y f).trans
-      (congrArg (· ≫ f) (baseChangePointMulEquiv_apply s (Grp.mk G) _ y).symm))
 
 /-- **Base change of Lie charts.** Let `s : T ⟶ S` and `t : Spec B ⟶ T`. A Lie chart `(U, z, m)`
 of `G` over `t ≫ s` gives a Lie chart of the base change of `G` along `s` over `t`, with the
@@ -118,7 +82,8 @@ theorem IsLieChart.baseChange (h : IsLieChart G ρ (t ≫ s) U z m) :
     rw [← Category.assoc] at key
     rw [unitCoordinates_baseChange, unitCoordinates_baseChange, RingHom.comp_apply,
       endBaseChange_apply_asHom_hom_hom_hom]
-    exact (congrArg (unitCoordinates z) (baseChangePointMulEquiv_comp_pullback_map s y _)).trans
+    exact (congrArg (unitCoordinates z)
+      (baseChangePointMulEquiv_naturality_right (G := .mk G) (H := .mk G) s _ _ y)).trans
       (key _ ((baseChangePointMulEquiv_mem_infinitesimalPoints_iff s).2 hy) a)
 
 end TauCeti.GroupScheme

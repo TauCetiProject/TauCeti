@@ -27,10 +27,12 @@ the pulled-back functions are those of the corresponding point of `G`.
 
 ## Provenance
 
-The base change of a Lie chart along a point of a family in the proof of
-`New.Variety.exists_torusModel` in `src/Lib/Shimura/Uniformisation/ModelExists.lean` of
+These compatibilities are used to base change Lie charts in
+`TauCeti.GroupScheme.IsLieChart.baseChange`. The proof of `New.Variety.exists_torusModel` in
+`src/Lib/Shimura/Uniformisation/ModelExists.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean) reads these compatibilities on points.
+descended from https://github.com/lsernau/grh-lean) uses a Lie chart directly on the abelian
+variety being uniformized; here it is obtained by base change from a family.
 -/
 
 public section
@@ -43,28 +45,6 @@ universe u
 namespace TauCeti.GroupScheme
 
 variable {S T : Scheme.{u}} (s : T ⟶ S) {G : Over S} [GrpObj G]
-
-section Points
-
-variable {T₁ : Scheme.{u}} {t : T₁ ⟶ T}
-
-/-- The point of `G` over `t ≫ s` attached to a point `y` of the base change of `G` along `s` over
-`t` has underlying morphism `y.left` followed by the first projection. This is
-`baseChangePointMulEquiv_apply_left` for `Grp.mk G`, whose base change has underlying object
-`(Over.pullback s).obj G` by definition. -/
-theorem baseChangePointMulEquiv_grpMk_apply_left (y : Over.mk t ⟶ (Over.pullback s).obj G) :
-    (baseChangePointMulEquiv s (Grp.mk G) (Over.mk t) y).left = y.left ≫ pullback.fst G.hom s :=
-  baseChangePointMulEquiv_apply_left s (Grp.mk G) (Over.mk t) y
-
-/-- The unit point of the base change of `G` along `s` over `t` projects to the unit point of `G`
-over `t ≫ s`. -/
-theorem baseChange_one_left_fst :
-    (1 : Over.mk t ⟶ (Over.pullback s).obj G).left ≫ pullback.fst G.hom s =
-      (1 : Over.mk (t ≫ s) ⟶ G).left :=
-  (baseChangePointMulEquiv_grpMk_apply_left s 1).symm.trans
-    (congrArg Over.Hom.left (map_one (baseChangePointMulEquiv s (Grp.mk G) (Over.mk t))))
-
-end Points
 
 section Infinitesimal
 
