@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.BoxIntegral.Descriptive.RestrictedVariation
 import TauCeti.Analysis.Normed.Group.Pointwise
+import TauCeti.Topology.MetricSpace.IsometricSMul
 import Mathlib.Data.Nat.Pairing
 
 /-!
