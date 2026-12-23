@@ -36,13 +36,17 @@ irreducible exactly when `V` is.
 
 ## Main results
 
-* `Representation.IsAdmissible.smoothDual`, `Representation.isAdmissible_smoothDual_iff`: a smooth
-  representation is admissible exactly when its smooth dual is.
+* `Subrepresentation.smoothDualAnnihilator_gc`: annihilators and coannihilators form an antitone
+  Galois connection.
+* `Subrepresentation.smoothDualAnnihilator_smoothDualCoannihilator_eq`,
+  `Subrepresentation.smoothDualCoannihilator_smoothDualAnnihilator_eq`: over a field, the two maps
+  are mutually inverse for admissible `V`.
 * `Representation.IsAdmissible.isIrreducible_smoothDual_iff`,
   `Representation.IsIrreducible.smoothDual`: the smooth dual of an admissible representation is
   irreducible exactly when the representation is.
 
-The isomorphism `V ≅ V^∨∨` for admissible `V` is
+The smooth dual of an admissible representation is admissible by
+`Representation.IsAdmissible.smoothDual`. The isomorphism `V ≅ V^∨∨` for admissible `V` is
 `Representation.smoothDualEval_bijective_iff_isAdmissible`, and the simplicity of `V^K` over the
 Hecke algebra of level `K` is `TauCeti.HeckeAlgebraLevel.isSimpleModule_invariants`.
 
@@ -69,6 +73,14 @@ def smoothDualAnnihilator (S : Subrepresentation ρ) : Subrepresentation ρ.smoo
   toSubmodule := S.dualAnnihilator.toSubmodule.comap ρ.dual.smoothVectors.toSubmodule.subtype
   apply_mem_toSubmodule g _ hl := S.dualAnnihilator.apply_mem_toSubmodule g hl
 
+/-- The underlying submodule of the annihilator of `S` in the smooth dual is the preimage of the
+annihilator of `S` in the full dual. -/
+@[simp]
+theorem toSubmodule_smoothDualAnnihilator (S : Subrepresentation ρ) :
+    S.smoothDualAnnihilator.toSubmodule =
+      S.toSubmodule.dualAnnihilator.comap ρ.dual.smoothVectors.toSubmodule.subtype :=
+  congrArg (Submodule.comap _) S.toSubmodule_dualAnnihilator
+
 /-- A smooth linear form lies in the annihilator of `S` exactly when it vanishes on `S`. -/
 @[simp]
 theorem mem_smoothDualAnnihilator {S : Subrepresentation ρ}
@@ -86,6 +98,14 @@ def smoothDualCoannihilator (T : Subrepresentation ρ.smoothDual) : Subrepresent
     intro l hl
     simpa [Module.Dual.transpose_apply] using hv _ (T.apply_mem_toSubmodule g⁻¹ hl)
 
+/-- The underlying submodule of the coannihilator of `T` is the coannihilator of the image of `T` in
+the full dual. -/
+@[simp]
+theorem toSubmodule_smoothDualCoannihilator (T : Subrepresentation ρ.smoothDual) :
+    T.smoothDualCoannihilator.toSubmodule =
+      (T.toSubmodule.map ρ.dual.smoothVectors.toSubmodule.subtype).dualCoannihilator :=
+  (rfl)
+
 /-- A vector lies in the coannihilator of `T` exactly when all linear forms in `T` vanish on it. -/
 @[simp]
 theorem mem_smoothDualCoannihilator {T : Subrepresentation ρ.smoothDual} {v : V} :
@@ -93,27 +113,41 @@ theorem mem_smoothDualCoannihilator {T : Subrepresentation ρ.smoothDual} {v : V
   rw [← mem_toSubmodule, smoothDualCoannihilator, Submodule.mem_dualCoannihilator]
   simp
 
+variable (ρ) in
 /-- Annihilators in `V^∨` and coannihilators in `V` form an antitone Galois connection. -/
+theorem smoothDualAnnihilator_gc :
+    GaloisConnection
+      (OrderDual.toDual ∘ (smoothDualAnnihilator : Subrepresentation ρ → _))
+      (smoothDualCoannihilator ∘ OrderDual.ofDual) := by
+  intro S T
+  induction T using OrderDual.rec with | toDual T
+  simp only [Function.comp_apply, OrderDual.toDual_le_toDual, OrderDual.ofDual_toDual,
+    IsMemLE.le_iff_mem_imp_mem, mem_smoothDualCoannihilator, mem_smoothDualAnnihilator]
+  exact ⟨fun h v hv l hl ↦ h hl v hv, fun h l hl v hv ↦ h hv l hl⟩
+
+/-- A subrepresentation `S` of `V` lies in the coannihilator of `T` exactly when `T` lies in the
+annihilator of `S`. -/
 theorem le_smoothDualCoannihilator_iff_le_smoothDualAnnihilator {S : Subrepresentation ρ}
     {T : Subrepresentation ρ.smoothDual} :
-    S ≤ T.smoothDualCoannihilator ↔ T ≤ S.smoothDualAnnihilator := by
-  simp only [IsMemLE.le_iff_mem_imp_mem, mem_smoothDualCoannihilator, mem_smoothDualAnnihilator]
-  exact ⟨fun h l hl v hv ↦ h hv l hl, fun h v hv l hl ↦ h hl v hv⟩
+    S ≤ T.smoothDualCoannihilator ↔ T ≤ S.smoothDualAnnihilator :=
+  (smoothDualAnnihilator_gc ρ).le_iff_le.symm
 
 /-- A larger subrepresentation has a smaller annihilator in the smooth dual. -/
+@[gcongr]
 theorem smoothDualAnnihilator_anti {S S' : Subrepresentation ρ} (h : S ≤ S') :
-    S'.smoothDualAnnihilator ≤ S.smoothDualAnnihilator := fun _ hl ↦
-  mem_smoothDualAnnihilator.2 fun v hv ↦ mem_smoothDualAnnihilator.1 hl v (h hv)
+    S'.smoothDualAnnihilator ≤ S.smoothDualAnnihilator :=
+  (smoothDualAnnihilator_gc ρ).monotone_l h
 
 /-- A larger subrepresentation of the smooth dual has a smaller coannihilator. -/
+@[gcongr]
 theorem smoothDualCoannihilator_anti {T T' : Subrepresentation ρ.smoothDual} (h : T ≤ T') :
-    T'.smoothDualCoannihilator ≤ T.smoothDualCoannihilator := fun _ hv ↦
-  mem_smoothDualCoannihilator.2 fun l hl ↦ mem_smoothDualCoannihilator.1 hv l (h hl)
+    T'.smoothDualCoannihilator ≤ T.smoothDualCoannihilator :=
+  (smoothDualAnnihilator_gc ρ).monotone_u h
 
 /-- Every smooth linear form vanishes on the zero subrepresentation. -/
 @[simp]
 theorem smoothDualAnnihilator_bot : (⊥ : Subrepresentation ρ).smoothDualAnnihilator = ⊤ :=
-  top_le_iff.1 <| le_smoothDualCoannihilator_iff_le_smoothDualAnnihilator.1 bot_le
+  (smoothDualAnnihilator_gc ρ).l_bot
 
 /-- Only the zero form vanishes on the whole representation. -/
 @[simp]
@@ -125,9 +159,20 @@ theorem smoothDualAnnihilator_top : (⊤ : Subrepresentation ρ).smoothDualAnnih
 @[simp]
 theorem smoothDualCoannihilator_bot :
     (⊥ : Subrepresentation ρ.smoothDual).smoothDualCoannihilator = ⊤ :=
-  top_le_iff.1 <| le_smoothDualCoannihilator_iff_le_smoothDualAnnihilator.2 bot_le
+  (smoothDualAnnihilator_gc ρ).u_top
 
 end Basic
+
+/-- The smooth dual separates points: only `0` is annihilated by all smooth linear forms, for a
+smooth representation on a projective module and if the compact open subgroups of invertible
+pro-order form a neighbourhood basis of `1`. -/
+theorem smoothDualCoannihilator_top {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V] [Module.Projective A V]
+    {ρ : Representation A G V} [IsSmooth ρ] (hG : TauCeti.HasCofinalUnitProOrder A G) :
+    (⊤ : Subrepresentation ρ.smoothDual).smoothDualCoannihilator = ⊥ := by
+  refine eq_bot_iff.2 fun v hv ↦ mem_bot.2 <| ρ.smoothDualEval_injective hG ?_
+  exact Subtype.ext <| LinearMap.ext fun l ↦ by
+    simpa using mem_smoothDualCoannihilator.1 hv l mem_top
 
 section Field
 
@@ -137,7 +182,7 @@ variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [SeparatelyCon
 /-- **A subrepresentation of a smooth representation is the coannihilator of its annihilator in the
 smooth dual**, over a field and if the compact open subgroups of invertible pro-order form a
 neighbourhood basis of `1`: the smooth dual of the quotient separates points. -/
-theorem smoothDualCoannihilator_smoothDualAnnihilator [IsSmooth ρ]
+theorem smoothDualAnnihilator_smoothDualCoannihilator_eq [IsSmooth ρ]
     (hG : TauCeti.HasCofinalUnitProOrder k G) (S : Subrepresentation ρ) :
     S.smoothDualAnnihilator.smoothDualCoannihilator = S := by
   refine le_antisymm (fun v hv ↦ ?_)
@@ -149,24 +194,17 @@ theorem smoothDualCoannihilator_smoothDualAnnihilator [IsSmooth ρ]
       simp [(Submodule.Quotient.mk_eq_zero S.toSubmodule).2 hw])
   simpa using h
 
-/-- The smooth dual separates points: only `0` is annihilated by all smooth linear forms, over a
-field and if the compact open subgroups of invertible pro-order form a neighbourhood basis
-of `1`. -/
-theorem smoothDualCoannihilator_top [IsSmooth ρ] (hG : TauCeti.HasCofinalUnitProOrder k G) :
-    (⊤ : Subrepresentation ρ.smoothDual).smoothDualCoannihilator = ⊥ := by
-  rw [← smoothDualAnnihilator_bot, smoothDualCoannihilator_smoothDualAnnihilator hG]
-
 /-- **A subrepresentation of the smooth dual of an admissible representation is the annihilator of
 its coannihilator**, over a field and if the compact open subgroups of invertible pro-order form a
 neighbourhood basis of `1`. -/
-theorem smoothDualAnnihilator_smoothDualCoannihilator [IsAdmissible ρ]
+theorem smoothDualCoannihilator_smoothDualAnnihilator_eq [IsAdmissible ρ]
     (hG : TauCeti.HasCofinalUnitProOrder k G) (T : Subrepresentation ρ.smoothDual) :
     T.smoothDualCoannihilator.smoothDualAnnihilator = T := by
   refine le_antisymm (fun l hl ↦ ?_)
     (le_smoothDualCoannihilator_iff_le_smoothDualAnnihilator.1 le_rfl)
   -- By the previous result for `V^∨`, it is enough that every smooth linear form on `V^∨` that
   -- vanishes on `T` vanishes at `l`. By biduality it is evaluation at a vector of `V`.
-  rw [← smoothDualCoannihilator_smoothDualAnnihilator
+  rw [← smoothDualAnnihilator_smoothDualCoannihilator_eq
     (V := ρ.dual.smoothVectors.toSubmodule) hG T, mem_smoothDualCoannihilator]
   intro b hb
   obtain ⟨v, rfl⟩ := ((ρ.smoothDualEval_bijective_iff_isAdmissible hG).2 inferInstance).2 b
@@ -182,25 +220,6 @@ namespace Representation
 variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup V] [Module k V] {ρ : Representation k G V}
 
-/-- **The smooth dual of an admissible representation is admissible**: `(V^∨)^U` is the dual of
-`V^U` for a compact open subgroup `U` of invertible pro-order. -/
-theorem IsAdmissible.smoothDual [IsAdmissible ρ] (hG : TauCeti.HasCofinalUnitProOrder k G) :
-    IsAdmissible (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual := by
-  apply IsAdmissible.of_hasBasis (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hG.hasBasis_nhds_one
-  rintro U ⟨hUc, hU⟩
-  have : CompactSpace U := isCompact_iff_compactSpace.mp hUc
-  have := IsAdmissible.finite_invariants (ρ := ρ) U hUc
-  exact Module.Finite.equiv (ρ.smoothDualInvariantsEquiv U hU).symm
-
-/-- A smooth representation is admissible exactly when its smooth dual is, over a field and if the
-compact open subgroups of invertible pro-order form a neighbourhood basis of `1`. -/
-theorem isAdmissible_smoothDual_iff [IsSmooth ρ] (hG : TauCeti.HasCofinalUnitProOrder k G) :
-    IsAdmissible (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual ↔ IsAdmissible ρ := by
-  refine ⟨fun _ ↦ ?_, fun _ ↦ .smoothDual hG⟩
-  have := IsAdmissible.smoothDual (V := ρ.dual.smoothVectors.toSubmodule) (ρ := ρ.smoothDual) hG
-  exact .of_injective (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)
-    (σ := ρ.smoothDual.smoothDual) ρ.smoothDualEval (ρ.smoothDualEval_injective hG)
-
 /-- **The subrepresentations of an admissible representation `V` correspond to those of `V^∨`**,
 with inclusions reversed: `S` corresponds to the smooth linear forms vanishing on `S`, and `T` to
 the vectors on which `T` vanishes. The coefficients are a field in which the pro-orders of
@@ -211,9 +230,9 @@ def IsAdmissible.smoothDualAnnihilatorOrderIso [IsAdmissible ρ]
   Equiv.toOrderIso
     { toFun S := OrderDual.toDual S.smoothDualAnnihilator
       invFun T := (OrderDual.ofDual T).smoothDualCoannihilator
-      left_inv S := S.smoothDualCoannihilator_smoothDualAnnihilator hG
+      left_inv S := S.smoothDualAnnihilator_smoothDualCoannihilator_eq hG
       right_inv T := congrArg OrderDual.toDual
-        ((OrderDual.ofDual T).smoothDualAnnihilator_smoothDualCoannihilator hG) }
+        ((OrderDual.ofDual T).smoothDualCoannihilator_smoothDualAnnihilator_eq hG) }
     (fun _ _ ↦ Subrepresentation.smoothDualAnnihilator_anti)
     (fun _ _ ↦ Subrepresentation.smoothDualCoannihilator_anti)
 
@@ -238,7 +257,8 @@ theorem IsAdmissible.isIrreducible_smoothDual_iff [IsAdmissible ρ]
   isSimpleOrder_iff_isSimpleOrder_orderDual.trans
     (smoothDualAnnihilatorOrderIso hG).isSimpleOrder_iff.symm
 
-/-- **The smooth dual of an irreducible admissible representation is irreducible.** For the
+/-- **The smooth dual of an irreducible admissible representation is irreducible**, over a field and
+if the compact open subgroups of invertible pro-order form a neighbourhood basis of `1`. For the
 finite-dimensional case, without a topology, see `Representation.IsIrreducible.dual`. -/
 theorem IsIrreducible.smoothDual [IsAdmissible ρ] (hρ : ρ.IsIrreducible)
     (hG : TauCeti.HasCofinalUnitProOrder k G) :
