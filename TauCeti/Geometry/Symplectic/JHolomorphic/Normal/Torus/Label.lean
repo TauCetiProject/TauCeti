@@ -130,6 +130,20 @@ def normalOperator :
         SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
           (T.isPseudoholomorphic.isPseudoholomorphicAt x))
 
+omit [I'.Boundaryless] in
+/-- The normal operator of a framed torus is the normal Cauchy–Riemann operator of its
+parametrization read in its frame by `TauCeti.lineFrameOperator`. -/
+theorem normalOperator_def :
+    T.normalOperator =
+      letI := T.toSmoothEmbedding.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+      letI := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+      lineFrameOperator T.frame T.frame_ne_zero
+        (T.toSmoothEmbedding.normalCauchyRiemannOperator ℂ (by simp)
+          (ofComplexManifold ℂ (ℂ ⧸ T.lattice)) J (by simp [hW]) fun x ↦
+            SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
+              (T.isPseudoholomorphic.isPseudoholomorphicAt x)) :=
+  (rfl)
+
 /-- The normal operator of a framed torus is a real Cauchy–Riemann operator on the trivial line. -/
 theorem isRealCauchyRiemannOperator_normalOperator
     [IsContMDiffRiemannianBundle I' 1 W (fun y : X ↦ TangentSpace I' y)] :
@@ -194,9 +208,10 @@ private theorem twistSign_comp_of_normalOperator (T T' : NormallyFramedTorus J h
       .of_le (n := ∞) (by simp)
     refine ContinuousLinearMap.ext fun (v : ℂ) ↦ ?_
     rw [hop, T.isRealCauchyRiemannOperator_normalOperator.apply_eq_torusCauchyRiemannOperator
-      mdifferentiableAt_const, torusCauchyRiemannOperator_apply, torusCauchyRiemannOperator_apply,
-      dbarFunction_const_apply _ c _ (a * v), dbarFunction_const_apply _ c x v, zero_add, zero_add,
-      map_mul]
+      mdifferentiableAt_const, torusCauchyRiemannOperator_apply, torusCauchyRiemannOperator_apply]
+    -- `∂bar` of a constant vanishes. The vectors `a v` and `v` lie in `ℂ`, which is only
+    -- definitionally the tangent space, so `simp` cannot find them and they are given explicitly.
+    rw [dbarFunction_const_apply _ c _ (a * v), dbarFunction_const_apply _ c x v, map_mul]
     ring
   have hτ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦ b + x :=
     contMDiff_const.add contMDiff_id (f := fun _ ↦ b)
@@ -226,10 +241,9 @@ private theorem exists_diffeomorph_comp_eq (T T' : NormallyFramedTorus J hW)
   exact T'.isPseudoholomorphic.isPseudoholomorphicAt x
 
 /-- **The twisted signs of an embedded torus depend only on its image.** Let `T` and `T'` be framed
-pseudoholomorphic tori with the same image in `X`. There is an isomorphism of their lattices under
-which the twisted determinant signs of `T'` are those of `T`: the parametrizations differ by a
-biholomorphism `[z] ↦ [a z + b]` of tori, which pulls the normal operator of `T` back to that of
-`T'` in the pulled back frame, and the signs do not depend on the frame. -/
+pseudoholomorphic tori with the same image in `X`. There is an isomorphism of their lattices
+`ε : Λ' ≃ Λ`, multiplication by a dilation factor `a` with `a Λ' = Λ`, such that
+`T'.twistSign (χ ∘ ε) = T.twistSign χ` for every sign character `χ` of `Λ`. -/
 theorem exists_twistSign_comp_eq_of_range_eq (T T' : NormallyFramedTorus J hW)
     (h : range T.toSmoothEmbedding = range T'.toSmoothEmbedding) :
     ∃ ε : T'.lattice ≃+ T.lattice, ∀ χ,
@@ -265,9 +279,10 @@ theorem exists_twistSign_comp_eq_of_range_eq (T T' : NormallyFramedTorus J hW)
     (congrFun hfr _).symm.trans
       (twistSign_comp_of_normalOperator T T'' ha hΛ b (fun c x v ↦ ?_) χ)⟩
   refine (SmoothEmbedding.lineFrameOperator_normalCauchyRiemannOperator_comp_right (P := ℂ)
-    (σ := fun _ ↦ c) (x := x) (by simp) hcomp (by simp [hW]) T.isPseudoholomorphic hφh hJ hJ'
-    T.frame_ne_zero he' (T.contMDiff_frame.mdifferentiable (by simp))
-    (he's.mdifferentiable (by simp)) hrel mdifferentiableAt_const v).trans ?_
+    (σ := fun _ ↦ c) (by simp) hcomp (by simp [hW])
+    (.of_forall T.isPseudoholomorphic.isPseudoholomorphicAt) (.of_forall hφh) hJ hJ'
+    T.frame_ne_zero he' (T.contMDiff_frame.mdifferentiable (by simp) _)
+    (he's.mdifferentiable (by simp) x) (.of_forall hrel) mdifferentiableAt_const v).trans ?_
   rw [hd]
   exact congrArg (fun y ↦ T.normalOperator (fun _ ↦ c) y (a * v)) (hb x)
 
@@ -351,6 +366,7 @@ theorem twistSign_congr_riemannianBundle
       (letI := g'; T.normalOperator) (fun _ ↦ c) x := by
     let := T.toSmoothEmbedding.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
     let := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    rw [(letI := g; T.normalOperator_def), (letI := g'; T.normalOperator_def)]
     refine (letI := g; lineFrameOperator_apply _ T.frame_ne_zero _ _ x).trans
       (.trans (congrArg _ ?_) (letI := g'; lineFrameOperator_apply _ T.frame_ne_zero _ _ x).symm)
     exact T.toSmoothEmbedding.normalCauchyRiemannOperator_congr_riemannianBundle (by simp)

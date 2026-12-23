@@ -45,7 +45,7 @@ public section
 
 noncomputable section
 
-open Bundle Set Module
+open Bundle Filter Set Module Topology
 open scoped Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti.SmoothEmbedding
@@ -107,19 +107,21 @@ theorem contMDiffCovariantDerivativeOn_lineFrameOperator_normalCauchyRiemannOper
 
 omit f J in
 /-- **The normal operator in a frame under reparametrization.** Let `f` and `g = f ∘ φ` be smooth
-pseudoholomorphic embeddings of Riemann surfaces, for a holomorphic map `φ` of their sources, and
-let `e` and `e'` be differentiable nowhere vanishing sections of their complex normal lines which
-correspond under the normal maps from `g` to `f`. Then the normal operator of `g` in the frame `e'`
-is the pullback of the normal operator of `f` in the frame `e`:
+embeddings of Riemann surfaces, for a map `φ` of their sources, and let `e` and `e'` be nowhere
+vanishing sections of their complex normal lines. Suppose that near `x`, `φ` is holomorphic and `e'`
+corresponds to `e` under the normal maps from `g` to `f`, that `f` is pseudoholomorphic near `φ x`,
+and that `e` and `e'` are differentiable at `φ x` and at `x`. Then at `x` the normal operator of `g`
+in the frame `e'` is the pullback of the normal operator of `f` in the frame `e`:
 `D_(e') (σ ∘ φ) x w = D_e σ (φ x) (dφ_x w)`. -/
 theorem lineFrameOperator_normalCauchyRiemannOperator_comp_right {S' : Type*}
     [TopologicalSpace S'] [ChartedSpace ℂ S'] [IsManifold 𝓘(ℂ) ∞ S']
     [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)]
     {f : SmoothEmbedding 𝓘(ℝ, ℂ) I' ∞ S X} {g : SmoothEmbedding 𝓘(ℝ, ℂ) I' ∞ S' X}
     {J : SmoothAlmostComplexStructure I' X} (hn : (∞ : ℕ∞ω) ≠ 0)
-    {φ : S' → S} (h : f ∘ φ = g) (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ ℂ)
-    (hf : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f)
-    (hφ : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) φ)
+    {φ : S' → S} (h : f ∘ φ = g) (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ ℂ) {x : S'}
+    (hf : ∀ᶠ y in 𝓝 (φ x),
+      IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f y)
+    (hφ : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) φ y)
     (hJf : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn)
       (f.isImmersion.tangentRange x hn))
     (hJg : ∀ x, MapsTo (J (g x)) (g.isImmersion.tangentRange x hn)
@@ -133,18 +135,18 @@ theorem lineFrameOperator_normalCauchyRiemannOperator_comp_right {S' : Type*}
     (he : ∀ x, e x ≠ 0) (he' : ∀ x, e' x ≠ 0)
     (hes : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
-      MDifferentiable 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (fun y ↦ TotalSpace.mk' ℂ y (e y)))
+      MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (fun y ↦ TotalSpace.mk' ℂ y (e y)) (φ x))
     (he's : letI := g.normalSpaceFiberBundle hn hdim
       letI := g.normalSpaceVectorBundle hn hdim
-      MDifferentiable 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (fun y ↦ TotalSpace.mk' ℂ y (e' y)))
+      MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (fun y ↦ TotalSpace.mk' ℂ y (e' y)) x)
     (hrel : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       letI := g.normalSpaceFiberBundle hn hdim
       letI := g.normalSpaceVectorBundle hn hdim
-      ∀ y, g.normalMap f (u := φ) (v := _root_.id) hn hn (.of_eq h.symm)
+      ∀ᶠ y in 𝓝 x, g.normalMap f (u := φ) (v := _root_.id) hn hn (.of_eq h.symm)
           ((g.normalComplexStructure hn J hdim hJg).fiberEquiv y (e' y)) =
         (f.normalComplexStructure hn J hdim hJf).fiberEquiv (φ y) (e (φ y)))
-    {σ : S → ℂ} {x : S'} (hσ : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) σ (φ x))
+    {σ : S → ℂ} (hσ : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) σ (φ x))
     (w : TangentSpace 𝓘(ℝ, ℂ) x) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
@@ -159,32 +161,34 @@ theorem lineFrameOperator_normalCauchyRiemannOperator_comp_right {S' : Type*}
   let := f.normalSpaceVectorBundle hn hdim
   let := g.normalSpaceFiberBundle hn hdim
   let := g.normalSpaceVectorBundle hn hdim
-  have hφJ : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S')
-      (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) φ :=
-    isPseudoholomorphic_ofComplexManifold_iff.2 hφ
-  -- The normal map at `y` from `g` to `f` is complex linear and carries `e' y` to `e (φ y)`.
-  have hsmul (y : S') (c : ℂ) :
+  have hφJ : ∀ᶠ y in 𝓝 x, IsPseudoholomorphicAt
+      (SmoothAlmostComplexStructure.ofComplexManifold ℂ S')
+      (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) φ y :=
+    hφ.mono fun _ ↦ isPseudoholomorphicAt_ofComplexManifold_iff.2
+  -- Near `x`, the normal map at `y` from `g` to `f` is complex linear and carries `e' y` to
+  -- `e (φ y)`.
+  have hsmul : ∀ᶠ y in 𝓝 x, ∀ c : ℂ,
       g.normalMap f (u := φ) (v := _root_.id) hn hn (.of_eq h.symm)
           ((g.normalComplexStructure hn J hdim hJg).fiberEquiv y (c • e' y)) =
         (f.normalComplexStructure hn J hdim hJf).fiberEquiv (φ y) (c • e (φ y)) := by
+    filter_upwards [hrel] with y hy c
     rw [Bundle.ContinuousComplexStructure.fiberEquiv_smul,
       Bundle.ContinuousComplexStructure.fiberEquiv_smul,
-      map_add, map_smul, map_smul, ← hrel, normalComplexStructure_apply,
+      map_add, map_smul, map_smul, ← hy, normalComplexStructure_apply,
       normalComplexStructure_apply]
     congr 2
     exact normalMap_normalComplexStructureAt (u := φ) (v := _root_.id) hn hn (.of_eq h.symm)
       (isPseudoholomorphicAt_id J _) (hJg y) (hJf (φ y)) _
   have hσφ : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (σ ∘ φ) x :=
-    hσ.comp x (hφJ.isPseudoholomorphicAt x).mdifferentiableAt
+    hσ.comp x hφJ.self_of_nhds.mdifferentiableAt
   have hD := normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right (P := P) (G := ℂ)
     (J := J) (x := x) (ν := fun y ↦ σ y • e y) (ν' := fun y ↦ σ (φ y) • e' y) hn hn h
-    (by simp) (by simp) hdim (.of_forall hf.isPseudoholomorphicAt)
-    (.of_forall hφJ.isPseudoholomorphicAt) hJf hJg (hσ.smul_totalSpace (hes (φ x)))
-    (hσφ.smul_totalSpace (he's x)) (.of_forall fun y ↦ hsmul y (σ (φ y))) w
+    (by simp) (by simp) hdim hf hφJ hJf hJg (hσ.smul_totalSpace hes)
+    (hσφ.smul_totalSpace he's) (hsmul.mono fun y hy ↦ hy (σ (φ y))) w
   have hl := apply_smul_eq_lineFrameOperator_smul e' he' (g.normalCauchyRiemannOperator P hn
         (SmoothAlmostComplexStructure.ofComplexManifold ℂ S') J hdim hJg) (σ ∘ φ) x w
   simp only [Function.comp_apply] at hl
-  rw [hl, hsmul, apply_smul_eq_lineFrameOperator_smul e he] at hD
+  rw [hl, hsmul.self_of_nhds, apply_smul_eq_lineFrameOperator_smul e he] at hD
   exact smul_left_injective ℂ (he (φ x))
     (((f.normalComplexStructure hn J hdim hJf).fiberEquiv (φ x)).injective hD)
 end TauCeti.SmoothEmbedding

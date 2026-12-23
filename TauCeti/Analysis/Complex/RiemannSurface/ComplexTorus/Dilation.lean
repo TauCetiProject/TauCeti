@@ -15,10 +15,9 @@ import TauCeti.Geometry.Manifold.Complex.Analytic
 # Injective holomorphic maps of complex tori are dilations followed by translations
 
 Let `Λ` and `Λ'` be discrete subgroups of `ℂ`, with `Λ'` a full lattice. Every injective
-holomorphic map `ℂ / L → ℂ / L'` of orbit spaces of lattices is induced by an affine map of `ℂ`
-whose linear part carries one lattice onto the other
-(`ContMDiff.exists_units_smul_eq_of_injective`). This file restates it for the coset spaces
-`ℂ ⧸ Λ` of additive subgroups: an injective holomorphic map `φ : ℂ ⧸ Λ' → ℂ ⧸ Λ` is
+holomorphic map of orbit spaces `ℂ / Λ' → ℂ / Λ` is induced by an affine map `z ↦ a z + b` of `ℂ`
+with `a Λ' = Λ` (`ContMDiff.exists_units_smul_eq_of_injective`). This file restates it for the
+coset spaces `ℂ ⧸ Λ` of additive subgroups: an injective holomorphic map `φ : ℂ ⧸ Λ' → ℂ ⧸ Λ` is
 `φ x = b + a x`, the dilation `TauCeti.torusDilation` by some `a ≠ 0` with `a Λ' = Λ`, followed by
 the translation by some `b ∈ ℂ ⧸ Λ`. So the translations and the dilations are all the changes of
 uniformization of a torus.
@@ -27,8 +26,6 @@ uniformization of a torus.
 
 * `TauCeti.exists_eq_add_torusDilation_of_injective`: an injective holomorphic map of tori is a
   dilation followed by a translation.
-* `TauCeti.mfderiv_add_torusDilation_apply`: the differential of `x ↦ b + a x` is multiplication
-  by `a`.
 -/
 
 public section
@@ -49,7 +46,12 @@ theorem exists_eq_add_torusDilation_of_injective [DiscreteTopology Λ] [Discrete
       ∀ x, φ x = b + torusDilation Λ Λ' ha h x := by
   have : DiscreteTopology Λ.toIntSubmodule := ‹DiscreteTopology Λ›
   have : DiscreteTopology Λ'.toIntSubmodule := ‹DiscreteTopology Λ'›
-  -- Read `φ` as a map `F` of orbit spaces, where the affine lift theorem is stated.
+  -- Read `φ` as a map `F` of orbit spaces, where the affine lift theorem is stated. The coset
+  -- space `ℂ ⧸ Λ` is the quotient module `ℂ ⧸ Λ.toIntSubmodule` up to definitional unfolding of
+  -- `Λ.toIntSubmodule.toAddSubgroup = Λ`, so `QuotientAddGroup.mk z : ℂ ⧸ Λ` is
+  -- `Submodule.Quotient.mk z` by `rfl`. No rewrite lemma bridges the two types, which differ
+  -- syntactically, so the identification is used definitionally: in the `congr` of `h₃`, the
+  -- `rfl` closing `hF` and the final `exact`.
   set F : AddAction.orbitRel.Quotient Λ'.toIntSubmodule ℂ →
       AddAction.orbitRel.Quotient Λ.toIntSubmodule ℂ := fun y ↦
     Λ.toIntSubmodule.orbitRelQuotientAddEquiv.symm
@@ -68,13 +70,16 @@ theorem exists_eq_add_torusDilation_of_injective [DiscreteTopology Λ] [Discrete
       (((h₃.comp hφ.contMDiff).comp
         (Λ'.isLocalDiffeomorph_quotientMk (I := 𝓘(ℂ)) (n := 1)).contMDiff).congr fun z ↦ ?_)
     simp only [F, Function.comp_apply, Submodule.orbitRelQuotientAddEquiv_mk]
+    -- `Submodule.Quotient.mk z` is the class `QuotientAddGroup.mk z` of `z` in `ℂ ⧸ Λ'`.
     rfl
   obtain ⟨u, hu, b, hub⟩ := hF.exists_units_smul_eq_of_injective one_ne_zero
     (Λ.toIntSubmodule.orbitRelQuotientAddEquiv.symm.injective.comp
       (hinj.comp Λ'.toIntSubmodule.orbitRelQuotientAddEquiv.injective))
   refine ⟨u, u.ne_zero, fun z ↦ ?_, b, fun x ↦ ?_⟩
-  · change u • z ∈ Λ.toIntSubmodule ↔ z ∈ Λ'.toIntSubmodule
-    rw [← hu]
+  · -- Read both memberships in the `ℤ`-submodules `Λ.toIntSubmodule` and `Λ'.toIntSubmodule`.
+    rw [← SetLike.mem_coe, ← AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe, ← smul_eq_mul,
+      ← Units.smul_def, ← hu, ← SetLike.mem_coe (x := z), ← AddSubgroup.coe_toIntSubmodule,
+      SetLike.mem_coe]
     exact Submodule.smul_mem_pointwise_smul_iff₀ u.ne_zero Λ'.toIntSubmodule z
   · obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
     apply Λ.toIntSubmodule.orbitRelQuotientAddEquiv.symm.injective
@@ -82,28 +87,7 @@ theorem exists_eq_add_torusDilation_of_injective [DiscreteTopology Λ] [Discrete
     simp only [F, Submodule.orbitRelQuotientAddEquiv_mk] at this
     refine this.trans ?_
     rw [torusDilation_mk, ← QuotientAddGroup.mk_add, add_comm]
+    -- The class of `b + u z` in `ℂ ⧸ Λ` is `Submodule.Quotient.mk (b + u z)`, by `rfl`.
     exact (Λ.toIntSubmodule.orbitRelQuotientAddEquiv_symm_mk _).symm
-
-/-- The differential of the affine map `x ↦ b + a x` of tori `ℂ ⧸ Λ' → ℂ ⧸ Λ` is multiplication by
-`a`, the tangent spaces of both tori being read as `ℂ`. -/
-theorem mfderiv_add_torusDilation_apply [DiscreteTopology Λ] [DiscreteTopology Λ'] {a : ℂ}
-    (ha : a ≠ 0) (h : ∀ z, a * z ∈ Λ ↔ z ∈ Λ') (b : ℂ ⧸ Λ) (x : ℂ ⧸ Λ')
-    (v : ℂ) :
-    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun y ↦ b + torusDilation Λ Λ' ha h y) x v = a * v := by
-  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
-  obtain ⟨b, rfl⟩ := QuotientAddGroup.mk_surjective b
-  have h₁ : HasMFDerivAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun w : ℂ ↦ b + a * w) z
-      (ContinuousLinearMap.mul ℝ ℂ a) :=
-    ((ContinuousLinearMap.mul ℝ ℂ a).hasFDerivAt.const_add b).hasMFDerivAt
-  have h₂ := (Λ.hasMFDerivAt_quotientMk (𝕜 := ℝ) (b + a * z)).comp z h₁
-  have hd : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ)
-      (fun y ↦ (b : ℂ ⧸ Λ) + torusDilation Λ Λ' ha h y) (z : ℂ ⧸ Λ') :=
-    ((contMDiff_const.add (torusDilation Λ Λ' ha h).contMDiff).mdifferentiable (by simp)) _
-  have h₃ := hd.hasMFDerivAt.comp z (Λ'.hasMFDerivAt_quotientMk (𝕜 := ℝ) z)
-  have hc : (fun y ↦ (b : ℂ ⧸ Λ) + torusDilation Λ Λ' ha h y) ∘ QuotientAddGroup.mk =
-      (QuotientAddGroup.mk : ℂ → ℂ ⧸ Λ) ∘ fun w : ℂ ↦ b + a * w :=
-    funext fun w ↦ by simp
-  rw [hc] at h₃
-  exact congr($(hasMFDerivAt_unique h₃ h₂) v)
 
 end TauCeti
