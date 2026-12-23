@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.Algebra.Support.Prod
 
@@ -331,8 +332,7 @@ theorem add (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂
     refine ⟨fun x ↦ (hc.comp (.prodMk_right x)).integrable_of_hasCompactSupport (.intro hf (hy x)),
       Continuous.integrable_of_hasCompactSupport ?_ (.intro hg fun x h ↦ by
         simp [image_eq_zero_of_notMem_tsupport h])⟩
-    exact continuousOn_univ.1
-      (continuousOn_integral_of_compact_support hf hc.continuousOn fun x y _ ↦ hy x y)
+    exact continuous_integral_of_compact_support μ hf hc fun x y h ↦ by_contra (h <| hy x y ·)
   rw [← integral_add (hint hK₁).2 (hint hK₂).2]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simpa only [Pi.add_apply, add_mul] using (integral_add ((hint hK₁).1 x) ((hint hK₂).1 x)).symm
