@@ -11,6 +11,10 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution
 public import TauCeti.Topology.Sheaves.Cohomology.Godement.Basic
 public import TauCeti.Topology.Sheaves.Flasque.Basic
 public import TauCeti.Topology.Sheaves.Cohomology.Restriction
+public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Exact
+import TauCeti.Topology.Sheaves.Flasque.Resolution
+-- The unit component equation uses private proof auxiliaries needed by the kernel.
+import all Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 import TauCeti.CategoryTheory.Abelian.RightDerived
 import TauCeti.CategoryTheory.Sites.GlobalSections
@@ -62,6 +66,12 @@ endomorphism induces on `Hⁿ(X, U F)`. In degree `0` it is the identity of the 
   multiplication by `r` with the map induced by the scalar endomorphism `r` of `F`.
 * `TauCeti.Topology.equiv₀_moduleCohomologyForgetComparison_hom_app_toRightDerivedZero`: in degree
   `0` the comparison is the identity on global sections.
+
+For an arbitrary ring, `TauCeti.Topology.derivedGlobalSectionsForgetIso` also compares
+the bounded below derived global-sections functors after forgetting the module structure.
+The comparison respects the derived-functor units. This is the bounded-below form of the
+change-of-rings comparison in HodgeConjecture PR 184,
+[HypercohomologyChangeOfRings](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Lemmas/AlgebraicGeometry/Cohomology/HypercohomologyChangeOfRings.lean).
 
 ## References
 
@@ -702,4 +712,103 @@ theorem moduleCohomologyForgetComparison_restriction (F : X.Sheaf (ModuleCat.{u}
   have hs := (CommSq.mk hR.symm).horiz_comp (CommSq.mk hC.symm)
   exact (congrArg (fun f ↦ A.map ((rightDerivedΓRestriction U n).app F) ≫ f) hU).trans
     (hs.w.symm.trans (congrArg (· ≫ _) hX.symm))
+end TauCeti.Topology
+
+/-! ### Bounded below derived global sections -/
+
+open CategoryTheory CategoryTheory.Functor Limits TopologicalSpace
+
+namespace CategoryTheory.Sheaf
+
+variable {X : TopCat.{u}} {R : Type u} [Ring R]
+  [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))]
+  [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
+  [HasDerivedCategory AddCommGrpCat.{u}]
+
+/-- The exact underlying-abelian sheaf functor followed by derived global sections is a
+right derived functor of their composite, since injective module sheaves become flasque. -/
+instance isRightDerivedFunctor_mapDerivedCategoryPlus_forget_Γ :
+    Functor.IsRightDerivedFunctor
+      ((sheafCompose (Opens.grothendieckTopology X)
+        (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).mapDerivedCategoryPlus ⋙
+        (Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}).rightDerivedFunctorPlus)
+          (Functor.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith
+            (sheafCompose (Opens.grothendieckTopology X)
+              (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}))
+            (Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}))
+          (HomotopyCategory.Plus.quasiIso
+            (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))) := by
+  let U := forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}
+  let P := sheafCompose (Opens.grothendieckTopology X) U
+  let A := Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}
+  refine (HomotopyCategory.Plus.localizerMorphism_derives _).isRightDerivedFunctor_of_isIso _
+    (fun K ↦ ?_)
+  rw [Functor.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith_app]
+  obtain ⟨L, rfl⟩ := HomotopyCategory.Plus.quotient_obj_surjective K
+  let I := InjectiveObject.ι (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))
+  let M := P.mapCochainComplexPlus.obj (I.mapCochainComplexPlus.obj L)
+  have hM : ∀ n, TopCat.Presheaf.IsFlasque (M.obj.X n).obj := fun n ↦ by
+    have : Injective ((L.obj.X n).obj) := (L.obj.X n).property
+    exact TopCat.Presheaf.isFlasque_comp (L.obj.X n).obj.obj U
+  have h := isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque M hM
+  rw [Functor.rightDerivedFunctorPlusUnit_app] at h
+  have h₁ := (isIso_comp_left_iff _ _).mp h
+  have h₂ := (isIso_comp_left_iff _ _).mp h₁
+  have h₃ := (isIso_comp_right_iff _ _).mp h₂
+  have : IsIso (A.rightDerivedFunctorPlusUnith.app
+      (P.mapHomotopyCategoryPlus.obj
+        (I.mapHomotopyCategoryPlus.obj ((HomotopyCategory.Plus.quotient _).obj L)))) := h₃
+  infer_instance
+
+end CategoryTheory.Sheaf
+
+namespace TauCeti.Topology
+
+variable (X : TopCat.{u}) (R : Type u) [Ring R]
+  [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))]
+  [HasDerivedCategory (ModuleCat.{u} R)]
+  [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
+  [HasDerivedCategory AddCommGrpCat.{u}]
+
+/-- Forgetting module structures commutes with bounded below derived global sections.
+This is the canonical comparison induced by the ordinary global-sections square. -/
+def derivedGlobalSectionsForgetIso :
+    (Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).rightDerivedFunctorPlus ⋙
+        (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}).mapDerivedCategoryPlus ≅
+      (sheafCompose (Opens.grothendieckTopology X)
+        (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).mapDerivedCategoryPlus ⋙
+          (Sheaf.Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}).rightDerivedFunctorPlus :=
+  Functor.rightDerivedFunctorPlusCompMapDerivedCategoryPlusIsoOfIso _ _ _ _
+    (Sheaf.ΓCompIsoSheafComposeCompΓ (Opens.grothendieckTopology X)
+      (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) isTerminalTop)
+
+/-- The comparison respects the homotopy-category units and the ordinary
+commutation of global sections with forgetting coefficients. -/
+@[reassoc]
+lemma derivedGlobalSectionsForgetIso_hom_fac :
+    Functor.rightDerivedFunctorPlusMapDerivedCategoryPlusUnith
+        (Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R))
+        (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) ≫
+      whiskerLeft DerivedCategory.Plus.Qh (derivedGlobalSectionsForgetIso X R).hom =
+    whiskerRight
+      (Functor.mapHomotopyCategoryPlusCompIso
+        (Sheaf.ΓCompIsoSheafComposeCompΓ (Opens.grothendieckTopology X)
+          (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) isTerminalTop) ≪≫
+        (Functor.mapHomotopyCategoryPlusCompIso (Iso.refl
+          (sheafCompose (Opens.grothendieckTopology X)
+            (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) ⋙
+              Sheaf.Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}))).symm).hom
+      DerivedCategory.Plus.Qh ≫
+        Functor.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith
+          (sheafCompose (Opens.grothendieckTopology X)
+            (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}))
+          (Sheaf.Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}) := by
+  dsimp only [derivedGlobalSectionsForgetIso]
+  rw [Functor.rightDerivedFunctorPlusCompMapDerivedCategoryPlusIsoOfIso_hom]
+  ext K
+  simp only [NatTrans.comp_app, whiskerLeft_app, whiskerRight_app]
+  rw [Functor.comp_natTransOfIsRightDerivedFunctorComp_app,
+    Functor.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith_app]
+  rfl
+
 end TauCeti.Topology
