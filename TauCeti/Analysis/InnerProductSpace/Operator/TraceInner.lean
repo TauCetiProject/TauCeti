@@ -25,9 +25,10 @@ Over `ℝ`, `LinearMap.traceInner_eq_hilbertSchmidtInner` identifies this pairin
 * `LinearMap.abs_traceInner_le_frobenius_mul_frobenius`: Cauchy–Schwarz,
   `|⟪A, B⟫| ≤ ‖A‖_F ‖B‖_F`.
 * `LinearMap.traceInner_adjoint_adjoint`: `⟪A†, B†⟫ = ⟪A, B⟫`.
-* `LinearMap.traceInner_linearIsometry_comp`, `LinearMap.traceInner_comp_adjoint_linearIsometry`,
-  `LinearMap.traceInner_comp_linearIsometryEquiv`: invariance under `A, B ↦ W A`, `A, B ↦ A W'†`
-  and `A, B ↦ A V` for linear isometries `W`, `W'` and an isometric isomorphism `V`.
+* `LinearMap.traceInner_linearIsometry_comp`, `LinearMap.traceInner_comp_adjoint_linearIsometry`:
+  invariance under `A, B ↦ W A` and `A, B ↦ A W'†` for linear isometries `W`, `W'`.
+* `LinearMap.traceInner_linearIsometryEquiv_comp`, `LinearMap.traceInner_comp_linearIsometryEquiv`:
+  invariance under `A, B ↦ U A` and `A, B ↦ A V` for isometric isomorphisms `U`, `V`.
 * `LinearMap.traceInner_rankOne_left`, `LinearMap.traceInner_rankOne_right`: pairing with the
   rank-one map `x ↦ ⟪v, x⟫ u` gives `re ⟪u, A v⟫`.
 * `LinearMap.isGreatest_traceInner_frobenius_le_one`, `LinearMap.traceInner_eq_frobenius_iff`:
@@ -143,6 +144,12 @@ pairing unchanged: `⟪W A, W B⟫ = ⟪A, B⟫`. -/
   rw [traceInner_def, traceInner_def, adjoint_comp, comp_assoc, ← comp_assoc B,
     LinearIsometry.adjoint_comp_self', id_comp]
 
+/-- Composing both arguments on the left with the same isometric isomorphism leaves the real
+trace pairing unchanged: `⟪U A, U B⟫ = ⟪A, B⟫`. -/
+@[simp] theorem traceInner_linearIsometryEquiv_comp (A B : E →ₗ[𝕜] F) (U : F ≃ₗᵢ[𝕜] G) :
+    traceInner (U.toLinearMap ∘ₗ A) (U.toLinearMap ∘ₗ B) = traceInner A B :=
+  traceInner_linearIsometry_comp A B U.toLinearIsometry
+
 /-- Composing both arguments on the right with the adjoint of the same linear isometry (a
 coisometry) leaves the real trace pairing unchanged: `⟪A W†, B W†⟫ = ⟪A, B⟫`. -/
 @[simp] theorem traceInner_comp_adjoint_linearIsometry (A B : E →ₗ[𝕜] F) (W : E →ₗᵢ[𝕜] G) :
@@ -166,10 +173,12 @@ end Isometry
     traceInner (InnerProductSpace.rankOne 𝕜 u v).toLinearMap A = RCLike.re ⟪u, A v⟫_𝕜 := by
   have := FiniteDimensional.completeSpace 𝕜 E
   have := FiniteDimensional.completeSpace 𝕜 F
-  rw [traceInner_def, trace_comp_comm', ContinuousLinearMap.adjoint_toLinearMap,
-    InnerProductSpace.adjoint_rankOne, ← coe_toContinuousLinearMap A,
-    ← ContinuousLinearMap.toLinearMap_comp, InnerProductSpace.comp_rankOne,
-    InnerProductSpace.trace_rankOne, ContinuousLinearMap.coe_coe]
+  have h : A ∘ₗ (InnerProductSpace.rankOne 𝕜 u v).toLinearMap.adjoint =
+      (InnerProductSpace.rankOne 𝕜 (A v) u).toLinearMap := by
+    rw [ContinuousLinearMap.adjoint_toLinearMap, InnerProductSpace.adjoint_rankOne]
+    exact congrArg ContinuousLinearMap.toLinearMap
+      (InnerProductSpace.comp_rankOne v u A.toContinuousLinearMap)
+  rw [traceInner_def, trace_comp_comm', h, InnerProductSpace.trace_rankOne]
 
 /-- The real trace pairing with a rank-one map `x ↦ ⟪v, x⟫ u` on the right:
 `⟪A, u ⊗ v⟫ = re ⟪A v, u⟫`. -/

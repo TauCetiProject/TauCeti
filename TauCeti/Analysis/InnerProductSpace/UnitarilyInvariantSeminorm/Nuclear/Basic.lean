@@ -296,9 +296,9 @@ theorem _root_.LinearMap.traceInner_rankOne_eq_opNorm {A : E →ₗ[𝕜] F} {v 
     LinearMap.traceInner
         (InnerProductSpace.rankOne 𝕜 ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A v) v).toLinearMap A =
       opNorm 𝕜 E F A := by
-  rw [LinearMap.traceInner_rankOne_left, inner_smul_left, RCLike.conj_ofReal,
-    inner_self_eq_norm_sq_to_K, hv, ← RCLike.ofReal_pow, ← RCLike.ofReal_mul, RCLike.ofReal_re,
-    sq, ← mul_assoc, inv_mul_mul_self]
+  simp only [LinearMap.traceInner_rankOne_left, inner_smul_left, RCLike.conj_ofReal,
+    RCLike.re_ofReal_mul, inner_self_eq_norm_sq, hv]
+  rw [sq, ← mul_assoc, inv_mul_mul_self]
 
 /-- The rank-one map `x ↦ ⟪v, x⟫ (‖A‖⁻¹ A v)` has nuclear seminorm at most `1` when `‖v‖ ≤ 1`. -/
 theorem nuclear_rankOne_inv_smul_apply_le_one {A : E →ₗ[𝕜] F} {v : E} (hv : ‖v‖ ≤ 1) :
