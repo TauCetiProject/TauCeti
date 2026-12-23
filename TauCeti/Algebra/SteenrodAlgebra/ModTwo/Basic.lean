@@ -242,11 +242,7 @@ theorem moduleOfSteenrodSq_steenrodSq_smul {P : Type*} [AddCommGroup P] (h₂ : 
     let _ := moduleOfSteenrodSq h₂ T hT₀ hT
     steenrodSq i • x = T i x := by
   let _ : Module (ZMod 2) P := AddCommGroup.zmodModule h₂
-  rw [moduleOfSteenrodSq]
-  dsimp only
-  rw [MulAction.compHom_smul_def, AlgHom.toRingHom_eq_coe, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, AlgHom.coe_toRingHom, lift_steenrodSq, Module.End.smul_def,
-    AddMonoidHom.coe_toZModLinearMap]
+  simp [MulAction.compHom_smul_def]
 
 end Module
 

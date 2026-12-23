@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Basic
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -222,6 +223,26 @@ private theorem decomposeHom_single (r e d : ℤ) (hd : r + 1 + e = d) (a : M) (
       rw [hv', map_sum, map_sum]
       refine sum_congr rfl fun r _ ↦ ?_
       simp [decomposeHom_single ℳ r _ d (by ring) _ (mem_grading_iff.1 hv r) (h r)])
+
+/-- The coefficient of `x^r` in the component of degree `d` of `v` is the component of degree
+`d - 1 - r` of the coefficient of `x^r` in `v`. -/
+@[simp]
+theorem coeff_decompose (r d : ℤ) (v : SingerModule M) :
+    coeff r (DirectSum.decompose (grading ℳ) v d : SingerModule M) =
+      DirectSum.decompose ℳ (coeff r v) (d - 1 - r) :=
+  DirectSum.map_decompose_shift (grading ℳ) ℳ (coeff r) (fun e ↦ e - 1 - r)
+    (fun _ _ h ↦ by lia) (fun _ _ h ↦ mem_grading_iff.1 h r) d v
+
+/-- The component of degree `d` of `x^r ⊗ a` is `x^r ⊗ a'`, where `a'` is the component of degree
+`d - 1 - r` of `a`. -/
+@[simp]
+theorem decompose_single (r d : ℤ) (a : M) :
+    (DirectSum.decompose (grading ℳ) (single r a) d : SingerModule M) =
+      single r (DirectSum.decompose ℳ a (d - 1 - r) : M) := by
+  ext s
+  obtain rfl | h := eq_or_ne r s
+  · simp
+  · simp [h]
 
 end Decomposition
 
