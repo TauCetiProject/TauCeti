@@ -22,7 +22,8 @@ import TauCeti.Data.Fin.VecNotation
   are countably generated. The chain covers every finite graph, and serves every extension request
   vacuously, since an infinite stage embeds in no finite graph. But no stage is a finite graph, and
   the limit is not ultrahomogeneous: the isolated vertex and a vertex of the Rado graph span
-  isomorphic substructures, but only the second has a neighbour.
+  isomorphic substructures, but only the second has a neighbour. This is
+  `TauCeti.FraisseDirectLimitExamples.exists_servesExtensionRequests_not_isUltrahomogeneous`.
 -/
 
 public section
@@ -36,11 +37,11 @@ namespace TauCeti.FraisseDirectLimitExamples
 section FinChain
 
 /-- `Fin n` as a structure in the empty language. -/
-local instance emptyStructureFin (n : ℕ) : Language.empty.Structure (Fin n) :=
+private local instance emptyStructureFin (n : ℕ) : Language.empty.Structure (Fin n) :=
   Language.emptyStructure
 
 /-- `ℕ` as a structure in the empty language. -/
-local instance emptyStructureNat : Language.empty.Structure ℕ := Language.emptyStructure
+private local instance emptyStructureNat : Language.empty.Structure ℕ := Language.emptyStructure
 
 /-- The transition maps of the chain `Fin 0 ⊂ Fin 1 ⊂ ⋯`. -/
 private def finChain (i j : ℕ) (h : i ≤ j) : Fin i ↪[Language.empty] Fin j :=
@@ -81,13 +82,14 @@ end FinChain
 section Graph
 
 /-- `ℕ` with the edges of the Rado graph. -/
-local instance radoStructure : Language.graph.Structure ℕ := radoGraph.structure
+private local instance radoStructure : Language.graph.Structure ℕ := radoGraph.structure
 
--- The class of finite graphs is hereditary, with amalgamation.
-example : Hereditary (representativeClass finiteGraph) :=
+/-- The class of finite graphs is hereditary. -/
+private theorem hereditary_finiteGraph : Hereditary (representativeClass finiteGraph) :=
   representativeClass_finiteGraph ▸ age.hereditary ℕ
 
-example : Amalgamation (representativeClass finiteGraph) :=
+/-- The class of finite graphs has amalgamation. -/
+private theorem amalgamation_finiteGraph : Amalgamation (representativeClass finiteGraph) :=
   representativeClass_finiteGraph ▸ ((isUltrahomogeneous_iff_IsExtensionPair
     Structure.cg_of_countable).2
       (hasExtensionProperty_radoGraph.isExtensionPair radoGraph)).amalgamation_age
@@ -107,29 +109,35 @@ private instance : DirectedSystem (fun _ : ℕ => ℕ ⊕ Unit) fun i j h => con
   map_self _ _ := rfl
   map_map _ _ _ _ _ _ := rfl
 
--- The chain covers the finite graphs.
-example : CoversRepresentatives finiteGraph fun _ : ℕ => ℕ ⊕ Unit :=
-  coversRepresentatives_iff.2 fun k =>
-    ⟨0, k.2.nonempty_embedding_radoGraph.map SimpleGraph.Embedding.sumInl.toLanguageEmbedding.comp⟩
+/-- The chain covers the finite graphs. -/
+private theorem coversRepresentatives_constChain :
+    CoversRepresentatives finiteGraph fun _ : ℕ => ℕ ⊕ Unit :=
+  coversRepresentatives_iff.2 fun k => by
+    rw [finiteGraph_def]
+    exact ⟨0, k.2.nonempty_embedding_radoGraph.map fun g =>
+      (SimpleGraph.Embedding.sumInl.comp g).toLanguageEmbedding⟩
 
--- The chain serves every extension request, since an infinite stage embeds in no finite graph.
-example : ServesExtensionRequests finiteGraph constChain :=
-  servesExtensionRequests_iff.2 fun _ k e =>
-    (not_injective_infinite_finite (β := Fin k.1) e e.injective).elim
+/-- An infinite stage embeds in no finite graph. -/
+private theorem isEmpty_embedding_finiteGraph (k : Σ n, SimpleGraph (Fin n)) :
+    IsEmpty (ℕ ⊕ Unit ↪[Language.graph] finiteGraph k) := by
+  rw [finiteGraph_def]
+  exact ⟨fun e => not_injective_infinite_finite (β := Fin k.1) e e.injective⟩
 
--- The stages are not finite graphs.
-example : (Bundled.of (ℕ ⊕ Unit) : Bundled Language.graph.Structure) ∉
-    representativeClass finiteGraph := by
+/-- The chain serves every extension request, since there are none. -/
+private theorem servesExtensionRequests_constChain :
+    ServesExtensionRequests finiteGraph constChain :=
+  servesExtensionRequests_iff.2 fun _ k e => ((isEmpty_embedding_finiteGraph k).false e).elim
+
+/-- The stages are not finite graphs. -/
+private theorem notMem_representativeClass_finiteGraph :
+    (Bundled.of (ℕ ⊕ Unit) : Bundled Language.graph.Structure) ∉
+      representativeClass finiteGraph := by
   rw [mem_representativeClass_iff]
   rintro ⟨k, ⟨e⟩⟩
-  exact not_injective_infinite_finite (α := ℕ ⊕ Unit) (β := Fin k.1) e e.injective
+  exact (isEmpty_embedding_finiteGraph k).false e.toEmbedding
 
--- The stages are countably generated.
-example (_ : ℕ) : Structure.CG Language.graph (ℕ ⊕ Unit) :=
-  Structure.cg_of_countable
-
--- The limit is not ultrahomogeneous.
-example : ¬ Language.graph.IsUltrahomogeneous
+/-- The limit is not ultrahomogeneous. -/
+private theorem not_isUltrahomogeneous_constChain : ¬ Language.graph.IsUltrahomogeneous
     (Language.DirectLimit (fun _ : ℕ => ℕ ⊕ Unit) constChain) := by
   intro h
   let _ : Language.graph.Structure Unit := (⊥ : SimpleGraph Unit).structure
@@ -139,7 +147,7 @@ example : ¬ Language.graph.IsUltrahomogeneous
   obtain ⟨g⟩ := (⊤ : SimpleGraph (Fin 2)).nonempty_embedding_radoGraph
   have : Nonempty (Fin 2 ↪[Language.graph]
       Language.DirectLimit (fun _ : ℕ => ℕ ⊕ Unit) constChain) :=
-    ⟨φ.comp (SimpleGraph.Embedding.sumInl.toLanguageEmbedding.comp g)⟩
+    ⟨φ.comp (SimpleGraph.Embedding.sumInl.comp g).toLanguageEmbedding⟩
   -- the isolated vertex would extend to an edge
   let e₀ : (⊥ : SimpleGraph Unit) ↪g (⊤ : SimpleGraph (Fin 2)) :=
     ⟨⟨fun _ => 0, fun _ _ _ => rfl⟩, by simp⟩
@@ -157,6 +165,26 @@ example : ¬ Language.graph.IsUltrahomogeneous
   have hiso : radoIsolated.Adj (Sum.inr ()) y :=
     (SimpleGraph.relMap_adj radoIsolated ![Sum.inr (), y]).1 ((φ.map_rel adj _).1 hadj)
   cases y <;> simp at hiso
+
+/-- **Stage membership cannot be dropped from
+`FirstOrder.Language.ServesExtensionRequests.isUltrahomogeneous`.** The class of finite graphs is
+hereditary and has amalgamation, and some chain of countably generated graphs covers it and serves
+its extension requests, but no stage lies in the class and the direct limit is not
+ultrahomogeneous. -/
+theorem exists_servesExtensionRequests_not_isUltrahomogeneous :
+    Hereditary (representativeClass finiteGraph) ∧
+      Amalgamation (representativeClass finiteGraph) ∧
+      ∃ (G : ℕ → Type) (_ : ∀ i, Language.graph.Structure (G i))
+        (f : ∀ i j, i ≤ j → G i ↪[Language.graph] G j) (_ : DirectedSystem G fun i j h => f i j h),
+        (∀ i, Structure.CG Language.graph (G i)) ∧ CoversRepresentatives finiteGraph G ∧
+          ServesExtensionRequests finiteGraph f ∧
+          (∀ i, (Bundled.of (G i) : Bundled Language.graph.Structure) ∉
+            representativeClass finiteGraph) ∧
+          ¬ Language.graph.IsUltrahomogeneous (Language.DirectLimit G f) :=
+  ⟨hereditary_finiteGraph, amalgamation_finiteGraph, fun _ => ℕ ⊕ Unit, fun _ => inferInstance,
+    constChain, inferInstance, fun _ => Structure.cg_of_countable,
+    coversRepresentatives_constChain, servesExtensionRequests_constChain,
+    fun _ => notMem_representativeClass_finiteGraph, not_isUltrahomogeneous_constChain⟩
 
 end Graph
 

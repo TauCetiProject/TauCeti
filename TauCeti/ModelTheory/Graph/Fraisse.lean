@@ -23,9 +23,14 @@ open CategoryTheory FirstOrder FirstOrder.Language
 namespace TauCeti
 
 /-- The finite graphs, up to isomorphism: all graphs on the sets `Fin n`. -/
-@[expose]
 def finiteGraph (k : Σ n, SimpleGraph (Fin n)) : Bundled.{0} Language.graph.Structure :=
   @Bundled.of _ (Fin k.1) k.2.structure
+
+/-- Unfolding lemma for `TauCeti.finiteGraph`: the `k`th representative is the set `Fin k.1` with
+the structure of the graph `k.2`. -/
+theorem finiteGraph_def (k : Σ n, SimpleGraph (Fin n)) :
+    finiteGraph k = @Bundled.of _ (Fin k.1) k.2.structure :=
+  (rfl)
 
 /-- The finite graphs are the age of the Rado graph. -/
 theorem representativeClass_finiteGraph :
@@ -38,7 +43,7 @@ theorem representativeClass_finiteGraph :
   · rintro ⟨⟨n, H⟩, ⟨e⟩⟩
     let := H.structure
     obtain ⟨g⟩ := H.nonempty_embedding_radoGraph
-    exact ⟨e.fg_iff.2 (Structure.FG.of_finite (M := Fin n)), ⟨g.comp e.toEmbedding⟩⟩
+    exact ⟨e.fg_iff.2 (Structure.FG.of_finite (M := Fin n)), ⟨g.toLanguageEmbedding.comp e.toEmbedding⟩⟩
   · rintro ⟨hfg, ⟨g⟩⟩
     have := hfg.finite
     obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin N

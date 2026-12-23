@@ -157,13 +157,13 @@ end HasExtensionProperty
 
 /-- Every countable graph embeds in the Rado graph. -/
 theorem nonempty_embedding_radoGraph [Countable V] (G : SimpleGraph V) :
-    letI := G.structure; letI := radoGraph.structure; Nonempty (V ↪[Language.graph] ℕ) :=
+    Nonempty (G ↪g radoGraph) :=
   letI := G.structure
   letI := radoGraph.structure
   haveI : IsEmpty Language.graph.Constants := inferInstanceAs (IsEmpty Empty)
   haveI : IsEmpty (Language.graph.Relations 0) := ⟨nofun⟩
   (embedding_from_cg Structure.cg_of_countable default
-    (hasExtensionProperty_radoGraph.isExtensionPair G)).nonempty
+    (hasExtensionProperty_radoGraph.isExtensionPair G)).nonempty.map Embedding.ofLanguageEmbedding
 
 end SimpleGraph
 
