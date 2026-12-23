@@ -44,15 +44,18 @@ bidegree filtration, and modulo `Y^N - a^N` the monomials `xᵗ Yᵏ` with `|t| 
 When the coset ideals are distinct, they are pairwise comaximal
 (`Submodule.isCoprime_waldschmidtCosetIdeal_iff`), and the Hilbert function of the intersection
 is, up to a bounded shift of the multidegree, the sum of the Hilbert functions. Hence, when both
-entries of `D` are positive, the Hilbert–Samuel polynomial of the intersection of `s` coset
-ideals of `U × μ_N` along `t • D` has degree `e + 1` and leading coefficient `s D₀ᵉ D₁ / e!` if
-`N = 0`, and degree `e` and leading coefficient `s D₀ᵉ N / e!` if `N ≠ 0`
-(`TauCeti.natDegree_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`,
-`TauCeti.leadingCoeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`). Under the
-geometric reading above, the degree `r` is the dimension of the union of the cosets, and `r!`
-times the leading coefficient is its normalized multidegree `𝓗(J; D)` of W00 §8.2.2:
-`s (e + 1) D₀ᵉ D₁` if `N = 0` and `s D₀ᵉ N` if `N ≠ 0`. These are the quantities
-`H(G*; T₀, 2T₁) · #Σ` that the zero estimate compares with the number of interpolation points.
+entries of `D` are positive, the Hilbert–Samuel polynomial of the intersection of `s` distinct
+coset ideals of `U × μ_N` along `t • D` has leading coefficient `s D₀ᵉ D₁ / e!` if `N = 0` and
+`s D₀ᵉ N / e!` if `N ≠ 0`
+(`TauCeti.leadingCoeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`) and, when
+`s > 0` (the coset ideals need not be distinct for this), degree `e + 1` if `N = 0` and `e` if
+`N ≠ 0` (`TauCeti.natDegree_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`). Under the
+geometric reading above and for `s > 0`, the degree `r` is the dimension of the union of the
+cosets, and `r!` times the leading coefficient is its normalized multidegree `𝓗(J; D)` of W00
+§8.2.2: `s (e + 1) D₀ᵉ D₁` if `N = 0` and `s D₀ᵉ N` if `N ≠ 0`. This is the quantity
+`#((Σ + G*) / G*) · H(G*; T)` of the zero estimate (W00 §9.2.3, Step 3, from Theorem 8.1), which
+bounds it, multiplied by the multiplicity factor `(S₀ + ℓ choose ℓ)`, by the normalized
+multidegree `H(G; T)` of the ambient group.
 
 The stabilizer argument producing `G*` (W00 §8.4.1) and the final full-rank assembly of the
 interpolation matrix are not treated here.
@@ -114,18 +117,14 @@ theorem exists_waldschmidtWeight_ne_zero (i : Option ι) : ∃ k, waldschmidtWei
 /-- The first entry of the multidegree of a monomial is its total degree in the `zᵢ`. -/
 @[simp] theorem weight_waldschmidtWeight_zero (v : Option ι →₀ ℕ) :
     Finsupp.weight (waldschmidtWeight ι 0) v = v.some.degree := by
-  induction v using Finsupp.induction_linear with
-  | zero => simp
-  | add f g hf hg => simp [hf, hg, Finsupp.some_add]
-  | single i c => cases i <;> simp [Finsupp.weight_single]
+  rw [Finsupp.weight_apply, Finsupp.sum_option_index_smul]
+  simp [Finsupp.degree_apply, Finsupp.sum]
 
 /-- The second entry of the multidegree of a monomial is its degree in `Y`. -/
 @[simp] theorem weight_waldschmidtWeight_one (v : Option ι →₀ ℕ) :
     Finsupp.weight (waldschmidtWeight ι 1) v = v none := by
-  induction v using Finsupp.induction_linear with
-  | zero => simp
-  | add f g hf hg => simp [hf, hg]
-  | single i c => cases i <;> simp [Finsupp.weight_single]
+  rw [Finsupp.weight_apply, Finsupp.sum_option_index_smul]
+  simp
 
 section Subst
 
@@ -211,9 +210,8 @@ omit [Fintype ι] in
 private theorem monomial_optionElim (y : ℕ) (f : ι →₀ ℕ) :
     (monomial (Finsupp.optionElim y f) 1 : _root_.MvPolynomial (Option ι) K) =
       monomial (Finsupp.optionElim 0 f) 1 * X none ^ y := by
-  rw [X_pow_eq_monomial, monomial_mul_monomial, one_mul,
-    show Finsupp.optionElim y f = Finsupp.optionElim 0 f + Finsupp.single none y from
-      Finsupp.ext fun i ↦ by cases i <;> simp]
+  rw [← monomial_add_single, ← Finsupp.optionElim_zero, ← Finsupp.optionElim_add, add_zero,
+    zero_add]
 
 omit [Fintype ι] in
 private theorem restrictSupport_reducedExponents_le (N : ℕ) (D : Fin 2 → ℕ) :
@@ -264,24 +262,13 @@ private theorem eq_zero_of_mem_restrictSupport_of_mem_span {N : ℕ} {a : K} {D 
     (hJ : p ∈ Ideal.span {X none ^ N - C (a ^ N)}) : p = 0 := by
   rcases eq_or_ne N 0 with rfl | hN
   · simpa using hJ
-  obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton'.1 hJ
-  by_contra hr
-  -- The degree in `Y` of `p` is below `N`, while that of a nonzero multiple of `Y^N - a^N` is not.
-  have hlt : degreeOf none (r * (X none ^ N - C (a ^ N))) < N :=
+  -- The degree in `Y` of `p` is below `N`, that of `Y^N - a^N` is `N`.
+  have hlt : degreeOf none p < N :=
     (degreeOf_lt_iff (Nat.pos_of_ne_zero hN)).2 fun m hm ↦ (hp hm).2.2 hN
-  have hq : N ≤ degreeOf none (X none ^ N - C (a ^ N) : _root_.MvPolynomial (Option ι) K) := by
-    have hmem : Finsupp.single none N ∈ (X none ^ N - C (a ^ N) :
-        _root_.MvPolynomial (Option ι) K).support := by
-      classical
-      have h₁ : (X none ^ N : _root_.MvPolynomial (Option ι) K).coeff (Finsupp.single none N) = 1 :=
-        by simp [X_pow_eq_monomial]
-      have h₂ : (C a ^ N : _root_.MvPolynomial (Option ι) K).coeff (Finsupp.single none N) = 0 :=
-        by rw [← C_pow, coeff_C]; simp [hN]
-      rw [MvPolynomial.mem_support_iff]
-      simp [h₁, h₂]
-    simpa using monomial_le_degreeOf none hmem
-  rw [degreeOf_mul_eq (left_ne_zero_of_mul hr) (right_ne_zero_of_mul hr)] at hlt
-  omega
+  have hdvd := map_dvd (optionEquivLeft K ι) (Ideal.mem_span_singleton.1 hJ)
+  rw [map_sub, map_pow, optionEquivLeft_X_none, optionEquivLeft_C] at hdvd
+  simpa using Polynomial.eq_zero_of_dvd_of_natDegree_lt hdvd
+    (by rwa [Polynomial.natDegree_X_pow_sub_C, natDegree_optionEquivLeft])
 
 /-- There are `(D 0 + #ι choose #ι) M` reduced exponents, with `M` the number of `k ≤ D 1` with
 `k < N` when `N ≠ 0`. -/
@@ -486,11 +473,12 @@ theorem natDegree_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal [Finit
 /-- **Leading coefficient of the Hilbert–Samuel polynomial of an intersection of coset ideals.**
 For `s` distinct coset ideals `J(u i, a i)` of `U × μ_N` and a bidegree `D` with positive entries,
 the Hilbert–Samuel polynomial of their intersection along `t • D` has leading coefficient
-`s D₀ᵉ D₁ / e!` if `N = 0` and `s D₀ᵉ N / e!` otherwise, where `e = dim U`. Multiplied by the
-factorial of the degree, `(e + 1)!` if `N = 0` and `e!` otherwise, this gives `s (e + 1) D₀ᵉ D₁`
-and `s D₀ᵉ N` respectively; over an algebraically closed field of characteristic zero with all
-`a i ≠ 0`, this is the normalized multidegree of the union of the cosets (W00, Lemma 5.10 and
-§8.2.2). -/
+`s D₀ᵉ D₁ / e!` if `N = 0` and `s D₀ᵉ N / e!` otherwise, where `e = dim U`; this also holds for
+`s = 0`. When `s > 0`, the degree is `e + 1` if `N = 0` and `e` otherwise
+(`TauCeti.natDegree_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`), and multiplying
+by its factorial gives `s (e + 1) D₀ᵉ D₁` and `s D₀ᵉ N` respectively; over an algebraically closed
+field of characteristic zero with all `a i ≠ 0`, this is the normalized multidegree of the union
+of the cosets (W00, Lemma 5.10 and §8.2.2). -/
 theorem leadingCoeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal
     (hJ : Pairwise fun i j ↦
       U.waldschmidtCosetIdeal N (u i) (a i) ≠ U.waldschmidtCosetIdeal N (u j) (a j))

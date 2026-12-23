@@ -217,28 +217,14 @@ private theorem eq_or_natDegree_sub_lt_of_eventually_eval_le_of_le_eval_add {f g
     f = g ∨ (f - g).natDegree < g.natDegree := by
   have hh : ∀ᶠ n : ℕ in atTop, 0 ≤ (f - g).eval (n : F) :=
     hgf.mono fun _ h ↦ by rwa [eval_sub, sub_nonneg]
-  have hΔ : ∀ᶠ n : ℕ in atTop, (f - g).eval (n : F) ≤ (taylor (c : F) g - g).eval (n : F) :=
-    hfg.mono fun n h ↦ by
-      rwa [eval_sub, eval_sub, taylor_eval, sub_le_sub_iff_right, ← Nat.cast_add]
-  have hd := natDegree_le_of_eventually_eval_le le_rfl hh hΔ
-  rcases eq_or_ne g.natDegree 0 with h0 | h0
-  · -- A constant `g` has zero forward difference, so `f - g` is a constant squeezed to `0`.
-    have hΔ0 : taylor (c : F) g - g = 0 := by rw [eq_C_of_natDegree_eq_zero h0, taylor_C, sub_self]
-    rw [hΔ0, natDegree_zero] at hd
-    obtain ⟨n, h₁, h₂⟩ := (hh.and hΔ).exists
-    have hC := eq_C_of_natDegree_eq_zero (Nat.le_zero.1 hd)
-    rw [hC, eval_C] at h₁ h₂
-    rw [hΔ0, eval_zero] at h₂
-    exact .inl (sub_eq_zero.1 (by rw [hC, le_antisymm h₂ h₁, C_0]))
-  · refine .inr (hd.trans_lt ?_)
-    rcases eq_or_ne (taylor (c : F) g - g) 0 with hΔ0 | hΔ0
-    · rw [hΔ0, natDegree_zero]
-      exact Nat.pos_of_ne_zero h0
-    · have hg : taylor (c : F) g ≠ 0 := fun h ↦ h0 (by rw [← natDegree_taylor g (c : F), h,
-        natDegree_zero])
-      rw [← natDegree_taylor g (c : F)]
-      exact natDegree_lt_natDegree hΔ0 (degree_sub_lt_left (by rw [degree_taylor]) hg
-        (leadingCoeff_taylor _ _))
+  -- `f - g` is eventually bounded by the forward differences of `taylor c g`, at `n + c`.
+  have hΔ : ∀ᶠ n : ℕ in atTop, (f - g).eval ((n + c : ℕ) : F) + (taylor (c : F) g).eval (n : F) ≤
+      (taylor (c : F) g).eval ((n + c : ℕ) : F) :=
+    ((tendsto_add_atTop_nat c).eventually hfg).mono fun n h ↦ by
+      simp only [eval_sub, taylor_eval, Nat.cast_add] at h ⊢
+      linarith
+  simpa [sub_eq_zero, natDegree_taylor] using
+    eq_zero_or_natDegree_lt_of_eventually_eval_add_le hh hΔ
 
 /-- **Degree of a polynomial squeezed between a polynomial and its shift.** If
 `g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f` and `g` have the same

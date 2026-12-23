@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Regular.RegularSequence
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.LinearAlgebra.Dimension.Intersection
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 import TauCeti.RingTheory.Regular.Finrank
 import TauCeti.Topology.Algebra.Order.Polynomial
@@ -319,31 +320,22 @@ theorem multiWeightHilbertFunction_iInf_le_sum {ι : Type*} [Fintype ι]
     (J : ι → Ideal (MvPolynomial σ K)) (T : κ → ℕ) :
     multiWeightHilbertFunction w (⨅ i, J i) T ≤ ∑ i, multiWeightHilbertFunction w (J i) T := by
   set V := (multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (⨅ i, J i)).toLinearMap
-  have hV (i : ι) (x : MvPolynomial σ K ⧸ ⨅ i, J i) (hx : x ∈ V) :
-      Ideal.Quotient.factorₐ K (iInf_le J i) x ∈
-        (multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (J i)).toLinearMap := by
-    obtain ⟨p, hp, rfl⟩ := hx
-    exact ⟨p, hp, rfl⟩
-  let ρ : V →ₗ[K] ∀ i, (multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (J i)).toLinearMap :=
-    LinearMap.pi fun i ↦ (Ideal.Quotient.factorₐ K (iInf_le J i)).toLinearMap.restrict (hV i)
-  by_cases hfin : ∀ i, FiniteDimensional K
-      ((multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (J i)).toLinearMap)
-  · have hρ : Function.Injective ρ := fun x y h ↦ Subtype.ext <|
-      injective_pi_factorₐ_iInf J <| funext fun i ↦ congrArg Subtype.val (congrFun h i)
-    have := fun i ↦ Module.Free.of_divisionRing K
-      ((multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (J i)).toLinearMap)
-    calc multiWeightHilbertFunction w (⨅ i, J i) T = finrank K V :=
-          multiWeightHilbertFunction_def w _ T
-      _ ≤ _ := LinearMap.finrank_le_finrank_of_injective hρ
-      _ = ∑ i, multiWeightHilbertFunction w (J i) T := Module.finrank_pi_fintype K
-  · push Not at hfin
-    obtain ⟨i, hi⟩ := hfin
-    have hVi : ¬FiniteDimensional K V := fun _ ↦ hi <|
-      Module.Finite.of_surjective ((LinearMap.proj i).comp ρ) <| by
-        rintro ⟨_, p, hp, rfl⟩
-        exact ⟨⟨_, p, hp, rfl⟩, rfl⟩
-    rw [multiWeightHilbertFunction_def, Module.finrank_of_not_finite hVi]
-    exact Nat.zero_le _
+  -- The reductions modulo the `J i` of the image `V`, with no common kernel.
+  let f (i : ι) : V →ₗ[K] MvPolynomial σ K ⧸ J i :=
+    (Ideal.Quotient.factorₐ K (iInf_le J i)).toLinearMap.comp V.subtype
+  have hker : (⨅ i, LinearMap.ker (f i)) = ⊥ := by
+    rw [← LinearMap.ker_pi, ← LinearMap.pi_comp, LinearMap.ker_eq_bot, LinearMap.coe_comp,
+      Submodule.coe_subtype]
+    exact (injective_pi_factorₐ_iInf J).comp Subtype.val_injective
+  have hrange (i : ι) : LinearMap.range (f i) =
+      (multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (J i)).toLinearMap := by
+    rw [LinearMap.range_comp, Submodule.range_subtype, ← Submodule.map_comp,
+      ← AlgHom.comp_toLinearMap, Ideal.Quotient.factorₐ_comp_mk]
+  have h := LinearMap.finrank_le_finrank_iInf_ker_add_sum_finrank_range f
+  rw [hker, finrank_bot, zero_add] at h
+  rw [multiWeightHilbertFunction_def]
+  refine h.trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
+  rw [hrange, multiWeightHilbertFunction_def]
 
 /-- **The Hilbert function of an intersection of comaximal ideals is at least the sum, up to a
 shift.** Suppose `σ` is finite and every variable has a positive weight for some `k`. For finitely
