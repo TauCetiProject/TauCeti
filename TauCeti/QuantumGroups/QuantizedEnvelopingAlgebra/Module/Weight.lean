@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.Algebra.Module.Submodule.ISupRange
-import TauCeti.Order.CompactlyGenerated
 
 /-!
 # Type-1 weight modules and integrable modules
@@ -75,8 +74,6 @@ direct sums, and under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero`:
   if long words in a family of elements of `U` kill every weight vector of a type-1 weight module,
   they kill every vector of it.
-* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_mem_weightSpace_map_eq`: a weight
-  vector in the image of a type-1 weight module lifts to a vector of the same weight, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.of_iSup_range`: closure under sums of images of
@@ -521,31 +518,6 @@ theorem IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero
     obtain ⟨l', hl'⟩ := hn
     exact ⟨max l l', fun w hw => by
       rw [smul_add, hl w (le_of_max_le_left hw), hl' w (le_of_max_le_right hw), add_zero]⟩
-
-/-- A weight vector in the image of a `U`-linear map out of a type-1 weight module is the image of
-a vector of the same weight, for every `q`: the weight spaces are joint eigenspaces of the `K_y`,
-and joint eigenspaces for distinct eigenvalue functions are independent. -/
-theorem IsTypeOneWeightModule.exists_mem_weightSpace_map_eq (hN : IsTypeOneWeightModule D q N)
-    {g : N →ₗ[QuantizedEnvelopingAlgebra D q] M} {lam : X} {m : M}
-    (hm : m ∈ weightSpace D q M lam) (hmg : m ∈ LinearMap.range g) :
-    ∃ n ∈ weightSpace D q N lam, g n = m := by
-  let JN (χ : Y → K) : Submodule K N :=
-    ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K N (k D q y)) (χ y)
-  have hle (χ : Y → K) : (JN χ).map (g.restrictScalars K) ≤
-      ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (χ y) := by
-    rintro _ ⟨v, hv, rfl⟩
-    simp only [JN, SetLike.mem_coe, Submodule.mem_iInf, Module.End.mem_eigenspace_iff,
-      DistribSMul.toLinearMap_apply, LinearMap.coe_restrictScalars] at hv ⊢
-    exact fun y => by rw [← map_smul, hv y, g.map_smul_of_tower]
-  have htop : ⨆ χ, JN χ = ⊤ := top_le_iff.mp <| by
-    rw [← isTypeOneWeightModule_iff.mp hN]
-    exact iSup_le fun mu => (weightSpace_eq_iInf_eigenspace mu).trans_le (le_iSup JN _)
-  have h := (iSupIndep_iInf_eigenspace _).iSup₂_inf_iSup_eq_iSup₂ hle
-    (· = fun y => q ^ D.pairing lam y)
-  simp only [iSup_iSup_eq_left, ← Submodule.map_iSup, htop, Submodule.map_top] at h
-  rw [weightSpace_eq_iInf_eigenspace] at hm ⊢
-  rw [← Submodule.restrictScalars_mem K, ← LinearMap.range_restrictScalars] at hmg
-  exact Submodule.mem_map.mp (h.le (Submodule.mem_inf.mpr ⟨hm, hmg⟩))
 
 variable {α : Type*} {P : α → Type*} [∀ a, AddCommGroup (P a)] [∀ a, Module K (P a)]
   [∀ a, Module (QuantizedEnvelopingAlgebra D q) (P a)]
