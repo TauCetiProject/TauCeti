@@ -22,9 +22,10 @@ and `2`, including both endpoints. The index type can be any nonempty type.
 These estimates provide the scalar sequence bounds used in finite-partition models
 of Bochner spaces.
 
-For `p ≤ q ≤ 2`, a stable-variable embedding places `ℓ^q` isometrically in scalar
-`Lᵖ`. The matching-exponent Bochner identity and the sharp scalar bound therefore
-give the upper estimate without a loss. Duality gives the range `2 ≤ q ≤ p`.
+Cube tests localize to countable coordinate sets by `cubeBound_lp_iff_countable`.
+For `p ≤ q ≤ 2` and a countable index set, a stable-variable embedding places `ℓ^q`
+isometrically in scalar `Lᵖ`. The matching-exponent Bochner identity and the sharp
+scalar bound therefore give the upper estimate without a loss. Duality gives the range `2 ≤ q ≤ p`.
 The scalar-line lower bound proves equality in both ranges. Real signs and complex
 phases are treated with their respective isometric stable embeddings.
 
