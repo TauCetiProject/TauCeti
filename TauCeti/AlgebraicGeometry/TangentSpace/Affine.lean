@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
+public import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.TangentSpace.Basic
 public import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
 public import TauCeti.RingTheory.Ideal.Cotangent.Localization
@@ -24,6 +25,11 @@ ker(f) / ker(f)² ≃ₗ[k] 𝔪_f / 𝔪_f².
 
 This file supplies the affine-scheme comparison used to identify the augmentation cotangent space
 of a commutative bialgebra with the Zariski cotangent space at its augmentation point.
+
+The stalk is an `H`-algebra because `Spec H` lies over itself. The comparisons over `k` are stated
+for any `k`-algebra structure on the stalk that factors through `H`. When `k` and `H` lie in the
+same universe, this is the structure coming from `Spec H ⟶ Spec k`; otherwise `Spec H` is not a
+scheme over `Spec k`, and `Algebra.restrictScalars k H _` can be used.
 
 ## Main declarations
 
@@ -43,7 +49,7 @@ of a commutative bialgebra with the Zariski cotangent space at its augmentation 
 
 public section
 
-open AlgebraicGeometry IsLocalRing
+open AlgebraicGeometry IsLocalRing TauCeti.AlgebraicGeometry
 
 namespace AlgHom
 
@@ -53,34 +59,16 @@ variable {k : Type u} [Field k]
 variable {H : Type v} [CommRing H] [Algebra k H]
 variable (f : H →ₐ[k] k)
 
-/-- The stalk at an augmentation point is an `H`-algebra through the germ map. -/
-noncomputable instance kernelStalkAlgebra :
-    Algebra H ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f)) :=
-  StructureSheaf.stalkAlgebra H (kernelPoint f)
-
-/-- The stalk at an augmentation point is a `k`-algebra through `k → H`. -/
-noncomputable instance kernelStalkBaseAlgebra :
-    Algebra k ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f)) :=
-  Algebra.restrictScalars k H _
-
-/-- Scalar extension from `k` through `H` to the stalk at an augmentation point is compatible. -/
-instance isScalarTower_kernelStalk :
-    IsScalarTower k H ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f)) :=
-  IsScalarTower.of_algebraMap_eq' rfl
-
 /-- The stalk at an augmentation point is the localization of `H` at the augmentation kernel. -/
 instance isLocalization_atPrime_kernelStalk :
     IsLocalization.AtPrime
       ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f))
       (RingHom.ker (f : H →+* k)) := by
-  unfold kernelStalkAlgebra
-  -- `to_stalk` is stated using the point's `asIdeal`, while `AtPrime` unfolds to
-  -- `IsLocalization` at the explicit prime complement; no public lemma bridges the wrappers.
-  change @IsLocalization H _ (RingHom.ker (f : H →+* k)).primeCompl
-    ((Spec.structureSheaf H).presheaf.stalk (kernelPoint f)) _
-      (StructureSheaf.stalkAlgebra H (kernelPoint f))
-  simpa only [kernelPoint_asIdeal] using
-    (StructureSheaf.IsLocalization.to_stalk H (kernelPoint f))
+  simpa only [IsLocalization.AtPrime, kernelPoint_asIdeal] using
+    StructureSheaf.isLocalization_atPrime_stalk_Spec (.of H) (kernelPoint f)
+
+variable [Algebra k ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f))]
+  [IsScalarTower k H ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f))]
 
 /-- The ground field is canonically the residue field at an augmentation point, as a
 `k`-algebra. -/

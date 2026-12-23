@@ -80,11 +80,11 @@ lemma algebraMap_stalk_Spec_apply (x : Spec R) (r : R) :
     algebraMap R ((Spec R).presheaf.stalk x) r = StructureSheaf.toStalk R x r :=
   ((toStalkAlgHom R R x).commutes r).symm
 
-/-- The `k`-algebra structure of the stalk of `Spec R` at `x` factors through `R`. -/
-instance isScalarTower_stalk_Spec (x : Spec R) :
-    IsScalarTower k R ((Spec R).presheaf.stalk x) :=
-  .of_algebraMap_eq fun c ↦ ((toStalkAlgHom k R x).commutes c).symm.trans
-    (algebraMap_stalk_Spec_apply R x _).symm
+/-- The `k`-algebra structure of the stalk of `Spec A` at `x` factors through `A`. -/
+instance isScalarTower_stalk_Spec (A : Type u) [CommRing A] [Algebra k A] (x : Spec (.of A)) :
+    IsScalarTower k A ((Spec (.of A)).presheaf.stalk x) :=
+  .of_algebraMap_eq fun c ↦ ((toStalkAlgHom k (.of A) x).commutes c).symm.trans
+    (algebraMap_stalk_Spec_apply (.of A) x _).symm
 
 /-- The stalk of `Spec R` at `x` is the localization of `R` at the prime ideal of `x`, for the
 `R`-algebra structure `Scheme.stalkBaseAlgebra` coming from `Spec R` lying over itself. -/

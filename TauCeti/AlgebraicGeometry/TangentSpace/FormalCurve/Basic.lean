@@ -160,7 +160,9 @@ theorem exists_formalCurve_stalkAlgHom_eq (φ : X.presheaf.stalk x →ₐ[k] k�
       (h : γ (formalDiscOrigin k) = x),
       (formalDiscStalkEquiv k).toAlgHom.comp (γ.stalkAlgHom k h) = φ := by
   let f : X.presheaf.stalk x ⟶ .of k⟦X⟧ := CommRingCat.ofHom φ.toRingHom
-  have : IsLocalHom f.hom := inferInstanceAs (IsLocalHom (φ : X.presheaf.stalk x →+* k⟦X⟧))
+  have : IsLocalHom f.hom := by
+    rw [show f.hom = φ.toRingHom from CommRingCat.hom_ofHom _]
+    exact ⟨fun a ha ↦ isUnit_of_map_unit φ a ha⟩
   let γ : Spec (.of k⟦X⟧) ⟶ X := Spec.map f ≫ X.fromSpecStalk x
   have h : γ (formalDiscOrigin k) = x :=
     (Scheme.Hom.comp_apply ..).trans
@@ -186,6 +188,7 @@ theorem exists_formalCurve_stalkAlgHom_eq (φ : X.presheaf.stalk x →ₐ[k] k�
   rw [CommRingCat.comp_apply f t] at key'
   rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply,
     formalDiscStalkEquiv_symm_apply, ← AlgHom.coe_toRingHom, γ.toRingHom_stalkAlgHom k h]
+  -- `f a` is `φ a` and `t` is `toStalk`, by definition of the local abbreviations `f` and `t`.
   exact key'
 
 /-- A tangent vector is the derivative of a formal curve through `x` exactly when it is the
