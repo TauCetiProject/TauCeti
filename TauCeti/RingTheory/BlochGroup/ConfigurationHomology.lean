@@ -93,7 +93,8 @@ theorem configurationComplex.coinvariants_projectivization_exactAt {n : ℕ} (hn
 to `k ⊗[ℤ] P(F)`, sending the class of a quadruple to the pre-Bloch symbol of its cross-ratio. -/
 def configurationCrossRatio :
     (coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).X 3 →ₗ[k] k ⊗[ℤ] preBloch F :=
-  coinvariantsDesc (fun s ↦ 1 ⊗ₜ preBlochSymbol ((s 0).crossRatio (s 1) (s 2) (s 3)))
+  coinvariantsDesc (GL (Fin 2) F)
+    (fun s ↦ 1 ⊗ₜ preBlochSymbol ((s 0).crossRatio (s 1) (s 2) (s 3)))
     fun g s ↦ by
       simp only [smul_apply]
       rw [crossRatio_smul g (s.injective.ne (by decide)) (s.injective.ne (by decide))]
@@ -104,7 +105,7 @@ variable {F}
 cross-ratio. -/
 @[simp]
 theorem configurationCrossRatio_coinvariantsWord (s : Fin 4 ↪ ℙ F (Fin 2 → F)) :
-    configurationCrossRatio k F (coinvariantsWord k s) =
+    configurationCrossRatio k F (coinvariantsWord k (GL (Fin 2) F) s) =
       1 ⊗ₜ preBlochSymbol ((s 0).crossRatio (s 1) (s 2) (s 3)) :=
   coinvariantsDesc_coinvariantsWord _ _ s
 
@@ -139,7 +140,7 @@ or `1`. -/
 private def symbolClass (x : F) : (coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).X 3 ⧸
     LinearMap.range ((coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).d 4 3).hom :=
   if h : x ∈ ({0, 1}ᶜ : Set F) then
-    Submodule.Quotient.mk (coinvariantsWord k (zeroInftyOneEmbedding ⟨x, h⟩)) else 0
+    Submodule.Quotient.mk (coinvariantsWord k _ (zeroInftyOneEmbedding ⟨x, h⟩)) else 0
 
 variable {F}
 
@@ -150,7 +151,7 @@ private theorem symbolClass_of_notMem_exceptionalUnits {x : F} (hx : x ∉ excep
 /-- A quadruple has the same class as `(0, ∞, 1, x)`, where `x` is its cross-ratio. -/
 private theorem symbolClass_crossRatio (s : Fin 4 ↪ ℙ F (Fin 2 → F)) :
     symbolClass k F ((s 0).crossRatio (s 1) (s 2) (s 3)) =
-      Submodule.Quotient.mk (coinvariantsWord k s) := by
+      Submodule.Quotient.mk (coinvariantsWord k (GL (Fin 2) F) s) := by
   obtain ⟨g, hg⟩ := (crossRatio_eq_crossRatio_iff
     (zeroInftyOneEmbedding ⟨_, crossRatio_mem_compl s⟩) s).1 (by simp)
   rw [symbolClass, dite_eq_left (crossRatio_mem_compl s), ← coinvariantsWord_smul k g, hg]
@@ -161,7 +162,7 @@ private theorem symbolClass_fiveTerm {x y : F} (h : IsFiveTermAdmissible x y) :
       symbolClass k F ((1 - x) * Ring.inverse (1 - y)) = 0 := by
   obtain ⟨hx0, -, hy0, -, hxy⟩ := isFiveTermAdmissible_iff_ne.1 h
   have hd : (Submodule.Quotient.mk (((coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).d 4 3).hom
-      (coinvariantsWord k (quintuple F h))) : _ ⧸ LinearMap.range _) = 0 :=
+      (coinvariantsWord k (GL (Fin 2) F) (quintuple F h))) : _ ⧸ LinearMap.range _) = 0 :=
     (Submodule.Quotient.mk_eq_zero _).2 ⟨_, rfl⟩
   rw [coinvariants_d_coinvariantsWord, ← Submodule.mkQ_apply, map_sum] at hd
   replace hd := (Fin.sum_univ_five _).symm.trans hd
@@ -239,7 +240,7 @@ theorem configurationHomologyEquivTensorPreBloch_symm_tmul_preBlochSymbol {m : �
     (hm : (ComplexShape.down ℕ).next 3 = m) (r : k) (x : ({0, 1}ᶜ : Set F)) :
     (configurationHomologyEquivTensorPreBloch k F).symm (r ⊗ₜ preBlochSymbol (x : F)) =
       r • (coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).moduleCatKerHomologyClass hm
-        ⟨coinvariantsWord k (zeroInftyOneEmbedding x),
+        ⟨coinvariantsWord k (GL (Fin 2) F) (zeroInftyOneEmbedding x),
           coinvariantsWord_mem_ker_d k (by decide) _ m⟩ := by
   rw [LinearEquiv.symm_apply_eq, map_smul,
     configurationHomologyEquivTensorPreBloch_moduleCatKerHomologyClass]
@@ -272,7 +273,7 @@ theorem configurationHomologyEquivPreBloch_symm_preBlochSymbol {m : ℕ}
     (hm : (ComplexShape.down ℕ).next 3 = m) (x : ({0, 1}ᶜ : Set F)) :
     (configurationHomologyEquivPreBloch F).symm (preBlochSymbol (x : F)) =
       (coinvariants ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F))).moduleCatKerHomologyClass hm
-        ⟨coinvariantsWord ℤ (zeroInftyOneEmbedding x),
+        ⟨coinvariantsWord ℤ (GL (Fin 2) F) (zeroInftyOneEmbedding x),
           coinvariantsWord_mem_ker_d ℤ (by decide) _ m⟩ := by
   rw [LinearEquiv.symm_apply_eq]
   simp
