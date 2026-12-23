@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Data.Matrix.Basic
+import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 import TauCeti.RingTheory.LaurentSeries.Multiplication
 public import TauCeti.RingTheory.PowerSeries.Matrix.Jet
@@ -48,7 +50,7 @@ theorem mul_map_rescale_eq_mul_iff_forall_jet (q : Rˣ) {s : R⸨X⸩} (hs : IsL
       (rescale q t) • F.map (rescale q) := by
     have hmap : (F'.map (PowerSeries.rescale (q : R))).map (HahnSeries.ofPowerSeries ℤ R) =
         (F'.map (HahnSeries.ofPowerSeries ℤ R)).map (rescale q) :=
-      Matrix.ext fun i j ↦ (rescale_coe q (F' i j)).symm
+      Matrix.map_comm F' (fun x ↦ (rescale_coe q x).symm)
     rw [hmap, hf, Matrix.map_smul' _ _ _ (map_mul (rescale q))]
   have hl : A'.map (HahnSeries.ofPowerSeries ℤ R) * (rescale q t • F.map (rescale q)) =
       s • (A * F.map (rescale q)) := by
@@ -80,9 +82,9 @@ theorem exists_mul_map_rescale_eq_mul_iff_forall_jet_of_le_orderTop (q : Rˣ) (d
   obtain ⟨B', hB⟩ := exists_map_ofPowerSeries_eq_single_smul B d hb
   obtain ⟨F', hF⟩ := exists_map_ofPowerSeries_eq_single_smul F e hf
   have hd : IsUnit (single d (1 : R)) :=
-    isUnit_iff_exists_inv.mpr ⟨single (-d) 1, by simp [single_mul_single]⟩
+    ⟨unitX ^ d, val_unitX_zpow d⟩
   let t : R⸨X⸩ := single e 1
-  have ht : IsUnit t := isUnit_iff_exists_inv.mpr ⟨single (-e) 1, by simp [t, single_mul_single]⟩
+  have ht : IsUnit t := ⟨unitX ^ e, val_unitX_zpow e⟩
   refine ⟨A', B', F', hA, hB, hF, mul_map_rescale_eq_mul_iff_forall_jet q
     ((ht.map (rescale q)).mul hd).isRegular.left t ?_ ?_ hF⟩
   · rw [hA, smul_smul]

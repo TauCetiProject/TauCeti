@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Jet
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution

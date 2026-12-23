@@ -32,6 +32,9 @@ noncomputable def jetRescale (N : ℕ) (a : R) :
     AdjoinRoot (Polynomial.X ^ N : R[X]) →ₐ[R] AdjoinRoot (Polynomial.X ^ N : R[X]) :=
   jetSubstAlgHom N (a • X) (by simp)
 
+theorem jetRescale_eq_jetSubstAlgHom (a : R) :
+    jetRescale N a = jetSubstAlgHom N (a • X) (by simp) := (rfl)
+
 /-- Rescale before or after passage to the jet quotient. -/
 @[simp]
 theorem jetRescale_jet (a : R) (f : R⟦X⟧) :
@@ -52,12 +55,8 @@ theorem jetRescale_of (a r : R) :
 theorem jetRescale_mk (a : R) (p : R[X]) :
     jetRescale N a (AdjoinRoot.mk _ p) =
       AdjoinRoot.mk _ (p.comp (Polynomial.C a * Polynomial.X)) := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => rw [map_add, map_add, hp, hq, Polynomial.add_comp, map_add]
-  | monomial n r =>
-    rw [← Polynomial.C_mul_X_pow_eq_monomial, Polynomial.mul_comp, Polynomial.C_comp,
-      Polynomial.pow_comp, Polynomial.X_comp]
-    simp only [map_mul, map_pow, AdjoinRoot.mk_C, AdjoinRoot.mk_X, jetRescale_root, jetRescale_of]
+  rw [AdjoinRoot.algHom_mk, jetRescale_root, ← AdjoinRoot.aeval_mk, map_mul,
+    AdjoinRoot.mk_C, AdjoinRoot.mk_X]
 
 /-- Scaling by one fixes each jet. -/
 @[simp]
@@ -87,21 +86,13 @@ theorem map_jetRescale (φ : R →+* S) (a : R) (x : AdjoinRoot (Polynomial.X ^ 
   obtain ⟨f, rfl⟩ := jet_surjective x
   rw [jetRescale_jet, map_jet, map_jet, jetRescale_jet, rescale_map]
 
-/-- For any commutative `R`-algebra `S`, base change on jets sends `jet f ⊗ s` to the jet of
-the coefficientwise image of `f` multiplied by `C s`. -/
-theorem tensorXPowAlgEquiv_jet_tmul [Algebra R S] (f : R⟦X⟧) (s : S) :
-    AdjoinRoot.tensorXPowAlgEquiv R S N (jet R N f ⊗ₜ[R] s) =
-      jet S N (C s * map (algebraMap R S) f) := by
-  rw [jet_apply, AdjoinRoot.tensorXPowAlgEquiv_mk_tmul, map_mul, map_mul, jet_C,
-    jet_apply, trunc_map, AdjoinRoot.mk_C]
-
 /-- The scalar extension isomorphism intertwines the rescalings on pure tensors. -/
 private theorem jetRescale_tensorXPowAlgEquiv_tmul [Algebra R S] (a : R)
     (x : AdjoinRoot (Polynomial.X ^ N : R[X])) (s : S) :
     jetRescale N (algebraMap R S a) (AdjoinRoot.tensorXPowAlgEquiv R S N (x ⊗ₜ[R] s)) =
       AdjoinRoot.tensorXPowAlgEquiv R S N (jetRescale N a x ⊗ₜ[R] s) := by
   obtain ⟨f, rfl⟩ := jet_surjective x
-  rw [jetRescale_jet, tensorXPowAlgEquiv_jet_tmul, tensorXPowAlgEquiv_jet_tmul, jetRescale_jet,
+  simp only [jetRescale_jet, tensorXPowAlgEquiv_jet_tmul,
     map_mul, rescale_C, rescale_map]
 
 /-- Scalar extension on finite jets commutes with the rescaling operator. -/
@@ -111,7 +102,9 @@ theorem jetRescale_tensorXPowAlgEquiv [Algebra R S] (a : R)
       AdjoinRoot.tensorXPowAlgEquiv R S N
         (Algebra.TensorProduct.map (jetRescale N a) (AlgHom.id R S) x) := by
   induction x using TensorProduct.inductionOn with
-  | tmul x y => exact jetRescale_tensorXPowAlgEquiv_tmul a x y
+  | tmul x y =>
+    simpa only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply] using
+      jetRescale_tensorXPowAlgEquiv_tmul a x y
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
 
 end RescaleJet

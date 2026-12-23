@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LaurentSeries
-public import Mathlib.LinearAlgebra.Matrix.Defs
 public import TauCeti.RingTheory.HahnSeries.Multiplication
 
 /-!
@@ -85,8 +84,7 @@ theorem LaurentSeries.exists_map_ofPowerSeries_eq_single_smul
   choose p hp using fun i j ↦ LaurentSeries.exists_single_mul_of_le_orderTop (h i j)
   refine ⟨Matrix.of p, ?_⟩
   ext i j : 1
-  rw [Matrix.map_apply, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, ← hp i j,
-    ← mul_assoc, single_mul_single, add_neg_cancel, one_mul, single_zero_one, one_mul]
+  simp [smul_eq_mul, ← hp i j, ← mul_assoc]
 
 variable {k : Type*} [Semiring k] [IsReduced k] {n : ℕ}
 

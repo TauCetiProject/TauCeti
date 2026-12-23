@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.PowerSeries.JetRescale
+import TauCeti.Data.Matrix.Basic
+public import TauCeti.RingTheory.PowerSeries.Jet.Rescale
 public import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 
 /-!
@@ -94,6 +95,13 @@ section CompatibleJets
 
 variable {m n : Type*}
 
+/-- Jets jointly detect equality of power series matrices. -/
+theorem matrix_eq_iff_forall_map_jet_eq {F G : Matrix m n R⟦X⟧} :
+    F = G ↔ ∀ N, F.map (jet R N) = G.map (jet R N) := by
+  refine ⟨by rintro rfl N; rfl, fun h ↦ ?_⟩
+  exact Matrix.ext_of_map_injective_family (fun N ↦ ⇑(jet R N))
+    (fun _ _ he ↦ eq_of_forall_jet_eq fun N ↦ congrFun he N) h
+
 /-- A family of rectangular matrices over the jet rings, compatible under truncation,
 lifts to a unique power series matrix. -/
 theorem existsUnique_forall_map_jet_eq
@@ -103,18 +111,9 @@ theorem existsUnique_forall_map_jet_eq
     ∃! F : Matrix m n R⟦X⟧, ∀ N, F.map (jet R N) = Y N := by
   choose f hf using fun i j ↦ exists_forall_jet_eq (fun N ↦ Y N i j)
     (fun N ↦ congrArg (fun Z ↦ Z i j) (hY N))
-  refine ⟨Matrix.of f, fun N ↦ Matrix.ext fun i j ↦ hf i j N, ?_⟩
-  intro F hF
-  ext i j : 1
-  apply eq_of_forall_jet_eq
-  intro N
-  exact (congrArg (fun Z ↦ Z i j) (hF N)).trans (hf i j N).symm
-
-/-- Jets jointly detect equality of power series matrices. -/
-theorem matrix_eq_iff_forall_map_jet_eq {F G : Matrix m n R⟦X⟧} :
-    F = G ↔ ∀ N, F.map (jet R N) = G.map (jet R N) := by
-  refine ⟨by rintro rfl N; rfl, fun h ↦ ?_⟩
-  exact Matrix.ext fun i j ↦ eq_of_forall_jet_eq fun N ↦ congrArg (fun Z ↦ Z i j) (h N)
+  have hm (N : ℕ) : (Matrix.of f).map (jet R N) = Y N := Matrix.ext fun i j ↦ hf i j N
+  exact ⟨Matrix.of f, hm, fun F hF ↦ matrix_eq_iff_forall_map_jet_eq.mpr
+    fun N ↦ (hF N).trans (hm N).symm⟩
 
 variable [Fintype m] [Fintype n]
 
@@ -129,7 +128,8 @@ theorem mul_map_rescale_eq_mul_iff_forall_jet (a : R) (A : Matrix m m R⟦X⟧) 
   apply forall_congr'
   intro N
   rw [Matrix.map_mul, Matrix.map_mul, show (F.map (rescale a)).map (jet R N) =
-    (F.map (jet R N)).map (jetRescale N a) from Matrix.ext fun _ _ ↦ (jetRescale_jet _ _).symm]
+    (F.map (jet R N)).map (jetRescale N a) from
+      Matrix.map_comm F (fun x ↦ (jetRescale_jet a x).symm)]
 
 /-- Compatible jets of maps from the module with operator `Bσ` to that with operator
 `Aσ` lift uniquely to a solution of `A σ(F) = F B`. -/
