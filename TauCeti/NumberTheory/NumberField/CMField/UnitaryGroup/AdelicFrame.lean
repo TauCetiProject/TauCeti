@@ -115,6 +115,9 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   pairing in general, infinite, and finite inverse-frame coordinates, and for matrices
   `TauCeti.FramedHermitianSpace.conjTranspose_inv_mul_mul_of_star_mul`: `(P⁻¹ u)* D (P⁻¹ v) =
   u* J v` whenever `P* J P = D`.
+* `TauCeti.FramedHermitianSpace.map_fst_inv_adelicFrame_mul_map`,
+  `TauCeti.FramedHermitianSpace.map_snd_inv_adelicFrame_mul_map`: the components of `x⁻¹ ξ`, for a
+  rational matrix `ξ`, are `x_∞⁻¹ ξ` and `x_f⁻¹ ξ`.
 * `TauCeti.FramedHermitianSpace.gramForm_eq_sum`: the Gram pairing as a double sum.
 * `TauCeti.FramedHermitianSpace.gramForm_eq_zero_of_forall_apply_eq_zero`,
   `TauCeti.FramedHermitianSpace.forall_gramForm_eq_zero_iff_of_support`: orthogonality for the Gram
@@ -293,6 +296,26 @@ theorem map_fst_adelicFrame :
 theorem map_snd_adelicFrame :
     GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) V.adelicFrame = V.frame.2 :=
   unitsMap_snd_prodEquivGL_symm V.frame
+
+/-- The archimedean component of `x⁻¹ ξ`, for a rational matrix `ξ`, is `x_∞⁻¹ ξ`. -/
+theorem map_fst_inv_adelicFrame_mul_map {τ : Type*} (ξ : Matrix ι τ E) :
+    (((V.adelicFrame⁻¹ : GL ι 𝔸[E]) : Matrix ι ι 𝔸[E]) * ξ.map (algebraMap E 𝔸[E])).map Prod.fst =
+      ((V.frame.1⁻¹ : GL ι _) : Matrix ι ι _) * ξ.map (algebraMap E (InfiniteAdeleRing E)) := by
+  have h_ξ : (ξ.map (algebraMap E 𝔸[E])).map (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) =
+      ξ.map (algebraMap E (InfiniteAdeleRing E)) := Matrix.ext fun i j ↦ by
+    rw [Matrix.map_apply, Matrix.map_apply, Matrix.map_apply, RingHom.coe_fst,
+      AdeleRing.algebraMap_fst_def]
+  rw [← RingHom.coe_fst, GeneralLinearGroup.map_val_inv_mul, map_fst_adelicFrame, h_ξ]
+
+/-- The finite component of `x⁻¹ ξ`, for a rational matrix `ξ`, is `x_f⁻¹ ξ`. -/
+theorem map_snd_inv_adelicFrame_mul_map {τ : Type*} (ξ : Matrix ι τ E) :
+    (((V.adelicFrame⁻¹ : GL ι 𝔸[E]) : Matrix ι ι 𝔸[E]) * ξ.map (algebraMap E 𝔸[E])).map Prod.snd =
+      ((V.frame.2⁻¹ : GL ι _) : Matrix ι ι _) * ξ.map (algebraMap E 𝔸ᶠ[E]) := by
+  have h_ξ : (ξ.map (algebraMap E 𝔸[E])).map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) =
+      ξ.map (algebraMap E 𝔸ᶠ[E]) := Matrix.ext fun i j ↦ by
+    rw [Matrix.map_apply, Matrix.map_apply, Matrix.map_apply, RingHom.coe_snd,
+      AdeleRing.algebraMap_snd_def]
+  rw [← RingHom.coe_snd, GeneralLinearGroup.map_val_inv_mul, map_snd_adelicFrame, h_ξ]
 
 /-! ### The Gram pairing -/
 

@@ -73,10 +73,9 @@ namespace TauCeti
 
 namespace FramedHermitianSpace
 
-variable {E n' p : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype n'] [DecidableEq n']
-  [Fintype p] [DecidableEq p] {s' : n' → ℤˣ} (T : FramedHermitianSpace E s')
+variable {E n' p : Type*} [Field E] [NumberField E] [Fintype n'] [DecidableEq n'] [Fintype p]
+  [DecidableEq p]
 
-omit [IsCMField E] in
 /-- **Removing the dyadic diagonal.** For a compact set `B` of adelic vectors and `t ∈ GL_{n′}(𝔸)`
 there is a compact set `Ω` of adelic matrices that contains every `M` with `t M δ_x ∈ B` for some
 `x ≥ 0`. Indeed the entries of `δ_x⁻¹` have absolute value at most `1`. -/
@@ -129,45 +128,6 @@ private theorem exists_isCompact_forall_mem_of_mul_dyadicDiagonal_mem
       rw [← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
     simp only [Matrix.mul_assoc, ← Units.val_mul, h_inv, Units.val_one, Matrix.mul_one]
     rw [h_inf, h_fin, ← Matrix.prodHomeomorph_apply, Homeomorph.symm_apply_apply]
-
-omit [IsCMField E] [Fintype p] [DecidableEq p] in
-/-- A ring homomorphism `π` out of the adeles maps `g⁻¹ ξ`, for `g ∈ GL_{n′}(𝔸)` and a rational
-matrix `ξ`, to `π(g)⁻¹ π(ξ)`. -/
-private theorem map_inv_mul_map_algebraMap {R : Type*} [CommRing R] (π : 𝔸[E] →+* R)
-    (g : GL n' 𝔸[E]) (ξ : Matrix n' p E) :
-    (((g⁻¹ : GL n' 𝔸[E]) : Matrix n' n' 𝔸[E]) * ξ.map (algebraMap E 𝔸[E])).map π =
-      (((GeneralLinearGroup.map π g)⁻¹ : GL n' R) : Matrix n' n' R) *
-        ξ.map (π.comp (algebraMap E 𝔸[E])) := by
-  rw [Matrix.map_mul, Matrix.map_map, ← map_inv, GeneralLinearGroup.val_map_apply, RingHom.coe_comp]
-
-omit [Fintype p] [DecidableEq p] in
-/-- The components of `(x_T h)⁻¹ ξ` are `h_∞⁻¹ x_∞⁻¹ ξ` and `h_f⁻¹ x_f⁻¹ ξ`. -/
-private theorem map_inv_adelicFrame_smul_mul_map (h : adelicUnitaryGroup E s') (ξ : Matrix n' p E) :
-    ((((MulOpposite.op h • T).adelicFrame⁻¹ : GL n' 𝔸[E]) : Matrix n' n' 𝔸[E]) *
-        ξ.map (algebraMap E 𝔸[E])).map Prod.fst =
-      (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1⁻¹ : GL n' _) : Matrix n' n' _) *
-        (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) ∧
-    ((((MulOpposite.op h • T).adelicFrame⁻¹ : GL n' 𝔸[E]) : Matrix n' n' 𝔸[E]) *
-        ξ.map (algebraMap E 𝔸[E])).map Prod.snd =
-      (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2⁻¹ : GL n' _) : Matrix n' n' _) *
-        (((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) := by
-  constructor
-  · have h_frame := (MulOpposite.op h • T).map_fst_adelicFrame
-    rw [frame_smul, MulOpposite.unop_op, Prod.fst_mul] at h_frame
-    have h_alg : (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]).comp (algebraMap E 𝔸[E]) =
-        algebraMap E (InfiniteAdeleRing E) :=
-      RingHom.ext fun x ↦ by
-        rw [RingHom.comp_apply, RingHom.coe_fst, AdeleRing.algebraMap_fst_def]
-    rw [← RingHom.coe_fst, map_inv_mul_map_algebraMap, h_frame, h_alg, _root_.mul_inv_rev,
-      Units.val_mul, Matrix.mul_assoc]
-  · have h_frame := (MulOpposite.op h • T).map_snd_adelicFrame
-    rw [frame_smul, MulOpposite.unop_op, Prod.snd_mul] at h_frame
-    have h_alg : (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]).comp (algebraMap E 𝔸[E]) =
-        algebraMap E 𝔸ᶠ[E] :=
-      RingHom.ext fun x ↦ by
-        rw [RingHom.comp_apply, RingHom.coe_snd, AdeleRing.algebraMap_snd_def]
-    rw [← RingHom.coe_snd, map_inv_mul_map_algebraMap, h_frame, h_alg, _root_.mul_inv_rev,
-      Units.val_mul, Matrix.mul_assoc]
 
 end FramedHermitianSpace
 
@@ -282,9 +242,9 @@ private theorem exists_isCompact_tsum_enorm_apply_homSlice_dyadicDiagonal_le
   have hφ : φ ⁻¹' B ⊆ {ξ : Matrix n' p E |
       (((MulOpposite.op h • T).adelicFrame⁻¹ : GL n' 𝔸[E]) : Matrix n' n' 𝔸[E]) *
         ξ.map (algebraMap E 𝔸[E]) ∈ Ω} := fun ξ hξ ↦ h_mem x _ (by
-    rw [(T.map_inv_adelicFrame_smul_mul_map h ξ).1, (T.map_inv_adelicFrame_smul_mul_map h ξ).2,
-      Matrix.mul_assoc]
-    exact hξ)
+    simpa only [φ, Set.mem_preimage, AddMonoidHom.mk'_apply, map_fst_inv_adelicFrame_mul_map,
+      map_snd_inv_adelicFrame_mul_map, frame_smul, MulOpposite.unop_op, Prod.fst_mul,
+      Prod.snd_mul, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc] using hξ)
   calc _ = ∑' ξ, ‖θ₀ ((D.homSource T).slice W μ θ θ₀ (φ ξ) f)‖ₑ := by
         simp only [φ, AddMonoidHom.mk'_apply, homSlice_def]
     _ ≤ ∑' ξ, ‖θ₀‖ₑ * ‖(D.homSource T).slice W μ θ θ₀ (φ ξ) f‖ₑ :=

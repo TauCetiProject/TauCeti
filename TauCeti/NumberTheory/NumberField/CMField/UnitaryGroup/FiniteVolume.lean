@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.ProfileBases
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 import Mathlib.MeasureTheory.MeasurableSpace.NCard
+import TauCeti.Data.Matrix.Countable
 import TauCeti.NumberTheory.NumberField.CMField.HermitianCount
 import TauCeti.MeasureTheory.Group.Action
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Determinant
@@ -233,7 +234,6 @@ theorem lintegral_cutoffMeasure_lt_top_of_le_encard_profileBases
   have : MeasurableSMul₂ V.rationalPoints (adelicUnitaryGroup E s) :=
     measurableSMul₂_of_countable
   have : Countable E := Countable.of_moduleFinite (R := ℚ)
-  have : Countable (Matrix ι ι E) := inferInstanceAs (Countable (ι → ι → E))
   calc
     ∫⁻ g, f g ∂V.rationalPoints.cutoffMeasure μ
       ≤ ∫⁻ g, ∫⁻ γ : V.rationalPoints, ∑' p, F p (γ • g) ∂.count
@@ -310,7 +310,6 @@ theorem measurable_encard_setOf_inv_adelicFrame_mul_mem {τ : Type*} [Finite τ]
     Measurable fun g : adelicUnitaryGroup E s ↦
       ({ξ : Matrix ι τ E | (((MulOpposite.op g • V).adelicFrame⁻¹ : GL ι 𝔸[E]) :
         Matrix ι ι 𝔸[E]) * ξ.map (algebraMap E 𝔸[E]) ∈ Ω}.encard : ℝ≥0∞) := by
-  have : Countable (Matrix ι τ E) := inferInstanceAs (Countable (ι → τ → E))
   refine Measurable.of_discrete.comp (measurable_encard.comp (measurable_set_iff.2 fun ξ ↦
     MeasurableSet.mem (hΩ.preimage ?_).measurableSet))
   simp only [adelicFrame_smul, MulOpposite.unop_op, _root_.mul_inv_rev, Units.val_mul, ← map_inv,
