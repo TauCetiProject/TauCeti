@@ -55,7 +55,7 @@ algebra is graded as soon as it sends each generator into the piece of the gener
   grading `deg i = Finsupp.single i 1`, each word span is finitely generated, and degree `0` gives
   `R ∙ 1`.
 * `TauCeti.GradedAlgebra.wordSpan_comp_single`: for the multidegree grading, the word spans of a
-  subfamily of the generators are those of the whole family in the degrees supported on it.
+  reindexed family `e ∘ f` are those of `e` in the degrees `β.mapDomain f`.
 * `TauCeti.GradedAlgebra.grade_eq_wordSpan`: a homogeneous generating family spans each graded piece
   by `wordSpan`, i.e., words of that total degree.
 * `TauCeti.GradedAlgebra.grade_le_of_adjoin_eq_top` and
@@ -372,38 +372,43 @@ theorem wordSpan_single_one (e : I → A) (i : I) :
     simp [h]
   · exact mem_wordSpan_self e (fun j => Finsupp.single j (1 : ℕ)) i
 
-/-- Reindexing the generators along an injection `f` identifies the multidegree word span of `e ∘ f`
-in degree `β` with that of `e` in degree `β.mapDomain f`: a word whose multidegree is supported on
-the range of `f` only uses letters in the range of `f`. -/
-theorem wordSpan_comp_single {I' : Type*} {f : I' → I} (hf : Function.Injective f) (e : I → A)
-    (β : I' →₀ ℕ) :
+/-- A word whose multidegree is `β.mapDomain f` is the image under `f` of a word of multidegree
+`β`. -/
+private theorem exists_map_eq_of_sum_single_eq_mapDomain {I' : Type*} (f : I' → I) (w : List I)
+    (β : I' →₀ ℕ) (h : (w.map fun i => Finsupp.single i 1).sum = β.mapDomain f) :
+    ∃ w' : List I', w'.map f = w ∧ (w'.map fun i => Finsupp.single i 1).sum = β := by
+  classical
+  induction w generalizing β with
+  | nil =>
+    have h' := congrArg Finsupp.toMultiset h
+    rw [← Finsupp.toMultiset_map] at h'
+    have h0 : Finsupp.toMultiset β = 0 := by simpa using h'
+    exact ⟨[], rfl, by rw [← Finsupp.toMultiset_toFinsupp β, h0]; simp⟩
+  | cons l w ih =>
+    rw [List.map_cons, List.sum_cons] at h
+    have hl : l ∈ (β.mapDomain f).support := by rw [← h]; simp
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support hl)
+    have hβ : Finsupp.single i 1 + (β - Finsupp.single i 1) = β :=
+      add_tsub_cancel_of_le <| Finsupp.single_le_iff.2 <|
+        Nat.one_le_iff_ne_zero.2 (Finsupp.mem_support_iff.1 hi)
+    rw [← hβ, Finsupp.mapDomain_add, Finsupp.mapDomain_single, add_right_inj] at h
+    obtain ⟨w', rfl, hw'⟩ := ih _ h
+    exact ⟨i :: w', rfl, by rw [List.map_cons, List.sum_cons, hw', hβ]⟩
+
+/-- Reindexing the generators along a map `f`, injective or not, identifies the multidegree word
+span of `e ∘ f` in degree `β` with that of `e` in degree `β.mapDomain f`. -/
+theorem wordSpan_comp_single {I' : Type*} (f : I' → I) (e : I → A) (β : I' →₀ ℕ) :
     wordSpan R (e ∘ f) (fun i => Finsupp.single i 1) β =
       wordSpan R e (fun i => Finsupp.single i 1) (β.mapDomain f) := by
-  have hsum (w : List I') : ((w.map f).map fun i => Finsupp.single i (1 : ℕ)).sum =
-      ((w.map fun i => Finsupp.single i (1 : ℕ)).sum).mapDomain f := by
-    induction w with
-    | nil => simp
-    | cons i w ih => simp only [List.map_cons, List.sum_cons, ih, Finsupp.mapDomain_add,
-        Finsupp.mapDomain_single]
   refine le_antisymm ((wordSpan_le_iff _ _).2 fun w hw => ?_)
     ((wordSpan_le_iff _ _).2 fun w hw => ?_)
   · rw [← List.map_map]
-    exact prod_mem_wordSpan_of_eq (by rw [hsum, hw])
-  · have hmem : ∀ l ∈ w, l ∈ Set.range f := fun l hl => by
-      by_contra hn
-      have h0 := DFunLike.congr_fun hw l
-      rw [Finsupp.mapDomain_of_notMem_range _ _ hn] at h0
-      have hle : Finsupp.single l 1 ≤ (w.map fun i => Finsupp.single i (1 : ℕ)).sum :=
-        List.single_le_sum (fun _ _ => zero_le) _ (List.mem_map_of_mem hl)
-      have := hle l
-      simp only [Finsupp.single_eq_same] at this
-      omega
-    obtain ⟨w, rfl⟩ : w ∈ Set.range (List.map f) := by
-      rw [Set.range_list_map]
-      exact hmem
+    refine prod_mem_wordSpan_of_eq ?_
+    rw [← hw, ← Finsupp.mapDomain.addMonoidHom_apply, map_list_sum, List.map_map, List.map_map]
+    simp [Function.comp_def]
+  · obtain ⟨w, rfl, hw'⟩ := exists_map_eq_of_sum_single_eq_mapDomain f w β hw
     rw [List.map_map]
-    refine prod_mem_wordSpan_of_eq (Finsupp.mapDomain_injective hf ?_)
-    rw [← hsum, hw]
+    exact prod_mem_wordSpan_of_eq hw'
 
 end Multidegree
 
