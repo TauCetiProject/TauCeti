@@ -59,7 +59,7 @@ theorem exists_add_smul_mem_dual_of_mem_dual_orthogonal
 The squared test radius must accommodate the squared length of the normal in addition
 to that of the test vector. The separation condition keeps the two lifted pairings
 within `ε` of the same integer. -/
-theorem exists_abs_inner_orthogonalProjectionOnto_sub_int_le_of_mem_dual
+theorem exists_int_abs_inner_orthogonalProjectionOnto_sub_le_of_mem_dual
     (hw : w ∈ dual L) (hz : z ∈ L) (hwz : ⟪w, z⟫ = 1)
     {ε R : ℝ} (hgap : |⟪w, x⟫| + 2 * ε < 1)
     (htest : ∀ v ∈ dual L, ‖v‖ ^ 2 ≤ R → ∃ m : ℤ, |⟪v, x⟫ - m| ≤ ε)
