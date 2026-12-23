@@ -195,11 +195,14 @@ variable (hχ : ∀ i j, χ (Finsupp.single i 1) (Finsupp.single j 1) = cartanBr
 
 /-- The comparison isomorphism preserves the multidegree. -/
 private def halfSerreEquivHalfGraded :
-    G →ₐᵍ[K] halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) :=
-  GradedAlgHom.ofAdjoinRangeEqTop (halfSerreEquivHalf D q hgen).toAlgHom
-    (adjoin_range_halfSerreGenerator D q) (halfSerreGenerator_mem_halfSerreGradedPiece D q)
-    fun i => by
-      simpa using halfGenerator_mem_halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) i
+    G →ₐᵍ[K] halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) where
+  toAlgHom := (halfSerreEquivHalf D q hgen).toAlgHom
+  map_mem hx := halfSerreToHalf_mem_halfGradedPiece D q
+    (fun i j _ => quantumFactorial_ne_zero (hgen i) (D.serreLength i j)) hx
+
+private theorem halfSerreEquivHalfGraded_apply (x : H) :
+    halfSerreEquivHalfGraded D q hgen x = halfSerreEquivHalf D q hgen x :=
+  rfl
 
 /-- The isomorphism from the Serre presentation to Lusztig's half intertwines the two braided
 coproducts on the underlying tensor squares. -/
@@ -217,9 +220,9 @@ theorem halfComul_halfSerreEquivHalf (x : H) :
           (fun i j _ => quantumFactorial_ne_zero (hgen i) (D.serreLength i j))).toAlgHom := by
     apply AlgHom.ext_of_adjoin_eq_top (adjoin_range_halfSerreGenerator D q)
     rintro _ ⟨i, rfl⟩
-    simp [e, halfSerreEquivHalfGraded]
+    simp [e, halfSerreEquivHalfGraded_apply]
   have he : (GradedAlgHom.toAlgHom e).toLinearMap = (halfSerreEquivHalf D q hgen).toLinearMap :=
-    LinearMap.ext fun y => by simp [e, halfSerreEquivHalfGraded]
+    LinearMap.ext fun y => by simp [e, halfSerreEquivHalfGraded_apply]
   have hx := congrArg BraidedTensorProduct.toTensorProduct (DFunLike.congr_fun h x)
   simp only [AlgHom.comp_apply, GradedAlgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom,
     toTensorProduct_mapGraded, he] at hx

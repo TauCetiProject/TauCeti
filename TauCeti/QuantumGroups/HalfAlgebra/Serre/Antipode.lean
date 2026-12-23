@@ -90,9 +90,12 @@ theorem braidedAntipodeSquareExponent_nsmul_single_add_single (i j : I) (m : ℕ
       A.symmetrizedMatrix_apply_self]
     simp only [Finsupp.weight_single, smul_eq_mul]
     ring
-  rw [Finsupp.smul_single, smul_eq_mul, mul_one, map_add, h, h, Nat.cast_one,
-    braidedAntipodeSquareExponent_add, braidedAntipodeSquareExponent_single, hm,
-    Matrix.finsuppBilinForm_single_single, symmetrizedMatrix_apply]
+  have hB : B (Finsupp.single i (m : ℤ)) (Finsupp.single j 1) =
+      m * (A.symmetrizer i * A.cartan i j) := by
+    rw [Matrix.finsuppBilinForm_single_single, symmetrizedMatrix_apply]
+    ring
+  simp only [Finsupp.smul_single, smul_eq_mul, mul_one, map_add, h, Nat.cast_one]
+  rw [braidedAntipodeSquareExponent_add, braidedAntipodeSquareExponent_single, hm, hB]
   ring
 
 /-- In a nonzero degree `ν` with `(ν, ν) ≤ 0` the exponent of the antipode square is negative. -/
@@ -100,13 +103,11 @@ theorem braidedAntipodeSquareExponent_neg_of_norm_nonpos {ν : I →₀ ℕ} (h�
     (h : B (toRootLattice ν) (toRootLattice ν) ≤ 0) :
     A.braidedAntipodeSquareExponent (toRootLattice ν) < 0 := by
   have hweight : 0 < Finsupp.weight (fun i => (A.symmetrizer i : ℤ)) (toRootLattice ν) := by
-    obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hν
     rw [Finsupp.weight_apply, Finsupp.mapRange.addMonoidHom_apply,
       Finsupp.sum_mapRange_index (by simp)]
-    exact Finset.sum_pos'
-      (fun j _ => mul_nonneg (Int.natCast_nonneg _) (Int.natCast_nonneg _))
-      ⟨i, hi, mul_pos (Int.natCast_pos.mpr (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)))
-        (Int.natCast_pos.mpr (A.symmetrizer_pos i))⟩
+    refine Finsupp.sum_pos (fun i hi => ?_) hν
+    exact mul_pos (Int.natCast_pos.mpr (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)))
+      (Int.natCast_pos.mpr (A.symmetrizer_pos i))
   rw [braidedAntipodeSquareExponent_def]
   omega
 

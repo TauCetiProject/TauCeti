@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Hopf
 
-import TauCeti.QuantumGroups.HalfAlgebra.Grading
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Comparison
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Pairing
 
