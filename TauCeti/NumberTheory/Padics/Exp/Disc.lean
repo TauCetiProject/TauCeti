@@ -99,14 +99,16 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
   `‖s‖ ‖a - 1‖, ‖s‖ ‖b - 1‖ < r₀`, `exp (s log (a b)) = exp (s log a) exp (s log b)`.
 * `TauCeti.addChar_of_value_at_one_eq_exp_smul_log`: `(1 + t) ^ x = exp (x log (1 + t))`.
 * `TauCeti.norm_addChar_of_value_at_one_sub_one`: `‖(1 + t) ^ x - 1‖ = ‖x‖ ‖t‖`.
-* `TauCeti.norm_log_div_natCast_lt`, `TauCeti.exp_log_div_natCast_pow`: for `p ∤ q`,
-  `exp (log y / q)` is a `q`-th root of `y` in the disc about `1`.
+* `TauCeti.norm_log_div_natCast_lt`, `TauCeti.exp_log_div_natCast_pow`: for `p ∤ q` and
+  `‖y - 1‖ < r₀`, `log y / q` lies in the disc of radius `r₀` and `exp (log y / q)` is a `q`-th
+  root of `y`.
 * `TauCeti.norm_sum_intCast_mul_log_lt`, `Finset.exp_sum_intCast_mul_log`: for units `αⱼ` in
   the disc about `1` and integers `nⱼ`, `∑ⱼ nⱼ log αⱼ` lies in the disc and
   `exp (∑ⱼ nⱼ log αⱼ) = ∏ⱼ αⱼ ^ nⱼ`; by `TauCeti.norm_mul_sum_intCast_mul_log_lt`, so does
   `x ∑ⱼ nⱼ log αⱼ` for `‖x‖ ≤ 1`.
 * `TauCeti.exp_div_mul_sum_intCast_mul_log_eq_mul`,
-  `TauCeti.exp_div_mul_sum_intCast_mul_log_eq_prod_mul_prod`: for `p ∤ q`, the value of
+  `TauCeti.exp_div_mul_sum_intCast_mul_log_eq_prod_mul_prod`: in a complete normed field over
+  `ℚ_[p]`, for `p ∤ q` and `αⱼ` in the disc `‖αⱼ - 1‖ < r₀`, the value of
   `exp ((s / q) ∑ⱼ lⱼ log αⱼ)` splits along `lⱼ = q (lⱼ / q) + lⱼ % q`, as
   `exp ((s / q) ∑ⱼ (lⱼ % q) log αⱼ) exp (s ∑ⱼ (lⱼ / q) log αⱼ)` and as
   `∏ⱼ (αⱼ ^ s) ^ (lⱼ / q) ∏ⱼ (γⱼ ^ s) ^ (lⱼ % q)` with the `q`-th roots `γⱼ = exp (log αⱼ / q)`.

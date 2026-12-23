@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 
 import Mathlib.Algebra.Group.Submonoid.Finsupp
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.LinearAlgebra.LinearIndependent.Basic
 
 /-!
 # Reduced monomials in `q`-th roots
@@ -25,7 +26,10 @@ the `βⱼ ^ q` in `Kˣ ⧸ (Kˣ)^q` generate a subgroup of order `qⁿ`; see
 `TauCeti.FieldTheory.Kummer.Independent`.
 
 In Yu's `p`-adic method this independence is how Kummer conjugates separate support classes: an
-algebraic relation `∑_r c_r ∏ βⱼ ^ rⱼ = 0` with `c_r ∈ K` forces every `c_r` to vanish.
+algebraic relation `∑_r c_r ∏ βⱼ ^ rⱼ = 0` with `c_r ∈ K` forces every `c_r` to vanish. For
+combinations indexed by an arbitrary finite set this is
+`LinearIndependent.sum_filter_eq_zero_of_sum_smul_comp_eq_zero`: the coefficients of each reduced
+monomial sum to zero.
 
 ## Main results
 
@@ -37,17 +41,14 @@ algebraic relation `∑_r c_r ∏ βⱼ ^ rⱼ = 0` with `c_r ∈ K` forces ever
 * `TauCeti.linearIndependent_prod_pow_of_finrank_algebraAdjoin_eq`,
   `TauCeti.linearIndependent_prod_pow_of_finrank_adjoin_eq`: if the degree is
   `qⁿ`, the reduced monomials are linearly independent over `K`.
-* `LinearIndependent.sum_filter_eq_zero_of_sum_algebraMap_mul_prod_pow_eq_zero`: in a vanishing
-  combination of reduced monomials with coefficients in `K`, indexed by an arbitrary finite set,
-  the coefficients of each reduced monomial sum to zero.
 * `TauCeti.sum_filter_mul_prod_pow_div_eq_zero`: a vanishing `K`-linear combination of monomials
   vanishes on each residue class of exponents modulo `q`.
 * `TauCeti.sum_filter_algebraMap_mul_eq_zero_of_forall_eq_mul_prod_pow_emod`: the same for
   integer exponent vectors, when `A` has no zero divisors and each term is a common factor times
   an element of `K` times a reduced monomial.
-* `TauCeti.linearIndependent_prod_pow_pow_of_coprime`: for `m` prime to `q`, a domain `K` and a
-  reduced `K`-algebra `A`, the reduced monomials in the `βⱼ ^ m` are independent when those in
-  the `βⱼ` are.
+* `TauCeti.linearIndependent_prod_pow_pow_of_coprime`: for `m` prime to `q` and a reduced
+  `K`-algebra `A`, the reduced monomials in the `βⱼ ^ m` are independent when those in the `βⱼ`
+  are.
 
 ## References
 
@@ -94,45 +95,25 @@ theorem toSubmodule_adjoin_le_span_prod_pow (hq : q ≠ 0)
   obtain ⟨e, rfl⟩ := Submonoid.mem_closure_range_iff_of_fintype.1 hx
   exact prod_pow_mem_span_prod_pow_mod hq hβ e
 
-/-- **Kummer conjugates separate support classes.** Suppose the reduced monomials
-`∏ βⱼ ^ rⱼ`, `0 ≤ rⱼ < q`, are linearly independent over `K`, and that a combination
-`∑ᵢ fᵢ ∏ βⱼ ^ (cls i)ⱼ` of reduced monomials with coefficients `fᵢ ∈ K`, indexed by an arbitrary
-finite set, vanishes. Then the coefficients of each reduced monomial sum to zero:
-`∑_{cls i = r} fᵢ = 0` for every `r`. -/
-theorem _root_.LinearIndependent.sum_filter_eq_zero_of_sum_algebraMap_mul_prod_pow_eq_zero
-    (hli : LinearIndependent K fun r : ι → Fin q ↦ ∏ j, β j ^ (r j : ℕ)) {κ : Type*}
-    {t : Finset κ} {f : κ → K} {cls : κ → ι → Fin q}
-    (hsum : ∑ i ∈ t, algebraMap K A (f i) * ∏ j, β j ^ (cls i j : ℕ) = 0) (r : ι → Fin q) :
-    ∑ i ∈ t with cls i = r, f i = 0 := by
-  classical
-  have key : ∑ r', (∑ i ∈ t with cls i = r', f i) • ∏ j, β j ^ (r' j : ℕ) =
-      ∑ r' : ι → Fin q, (0 : K) • ∏ j, β j ^ (r' j : ℕ) := by
-    rw [Fintype.sum_eq_zero _ fun _ ↦ zero_smul _ _, ← hsum, ← Finset.sum_fiberwise t cls]
-    refine Finset.sum_congr rfl fun r' _ ↦ ?_
-    rw [Finset.sum_smul]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    rw [(Finset.mem_filter.1 hi).2, Algebra.smul_def]
-  exact Fintype.linearIndependent_iffₛ.1 hli _ (fun _ ↦ 0) key r
-
 /-- **Kummer conjugates separate support classes**, for monomials with arbitrary exponents. Let
 `aⱼ = βⱼ ^ q` with `aⱼ ∈ K`, and suppose the reduced monomials `∏ βⱼ ^ rⱼ`, `0 ≤ rⱼ < q`, are
 linearly independent over `K`. If a `K`-linear combination `∑_e c_e ∏ βⱼ ^ eⱼ` of arbitrary
 monomials vanishes, then so does each of its parts supported on one residue class
 `e ≡ r (mod q)`, after the factor `∏ βⱼ ^ rⱼ` is removed: `∑_{e ≡ r} c_e ∏ aⱼ ^ (eⱼ / q) = 0`. -/
-theorem sum_filter_mul_prod_pow_div_eq_zero (hq : q ≠ 0) {a : ι → K}
+theorem sum_filter_mul_prod_pow_div_eq_zero {a : ι → K}
     (ha : ∀ j, algebraMap K A (a j) = β j ^ q)
     (hli : LinearIndependent K fun r : ι → Fin q ↦ ∏ j, β j ^ (r j : ℕ))
     {s : Finset (ι → ℕ)} {c : (ι → ℕ) → K}
     (hsum : ∑ e ∈ s, c e • ∏ j, β j ^ e j = 0) (r : ι → Fin q) :
     ∑ e ∈ s with ∀ j, e j % q = r j, c e * ∏ j, a j ^ (e j / q) = 0 := by
-  let red : (ι → ℕ) → ι → Fin q := fun e j ↦ ⟨e j % q, Nat.mod_lt _ (Nat.pos_of_ne_zero hq)⟩
+  let red : (ι → ℕ) → ι → Fin q := fun e j ↦ ⟨e j % q, Nat.mod_lt _ (Fin.pos (r j))⟩
   have hfilter : {e ∈ s | ∀ j, e j % q = r j} = {e ∈ s | red e = r} :=
     Finset.filter_congr fun e _ ↦ by simp [red, funext_iff, Fin.ext_iff]
   rw [hfilter]
-  refine hli.sum_filter_eq_zero_of_sum_algebraMap_mul_prod_pow_eq_zero ?_ r
+  refine hli.sum_filter_eq_zero_of_sum_smul_comp_eq_zero ?_ r
   rw [← hsum]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
-  rw [prod_pow_eq_smul_prod_pow_mod ha e, smul_smul, Algebra.smul_def]
+  rw [prod_pow_eq_smul_prod_pow_mod ha e, smul_smul]
 
 open Finset in
 /-- **Kummer conjugates separate support classes**, for integer exponent vectors and a common
@@ -157,10 +138,10 @@ theorem sum_filter_algebraMap_mul_eq_zero_of_forall_eq_mul_prod_pow_emod [NoZero
   have hE' (i : κ) (hi : i ∈ t) :
       E i = θ * (algebraMap K A (f i) * ∏ j, β j ^ (cls i j : ℕ)) := by
     rw [hE i hi, mul_assoc]
-  have hsum' : ∑ i ∈ t, algebraMap K A (g i * f i) * ∏ j, β j ^ (cls i j : ℕ) = 0 := by
+  have hsum' : ∑ i ∈ t, (g i * f i) • ∏ j, β j ^ (cls i j : ℕ) = 0 := by
     refine (mul_eq_zero.1 ?_).resolve_left hθ
     rw [← hsum, mul_sum]
-    exact sum_congr rfl fun i hi ↦ by rw [hE' i hi, map_mul]; ring
+    exact sum_congr rfl fun i hi ↦ by rw [hE' i hi, Algebra.smul_def, map_mul]; ring
   have hfilter : (t.filter fun i ↦ ∀ j, l i j % q = r j) = t.filter (cls · = cls i₀) := by
     have hr := (mem_filter.1 hi₀).2
     refine filter_congr fun i _ ↦ ?_
@@ -179,22 +160,21 @@ theorem sum_filter_algebraMap_mul_eq_zero_of_forall_eq_mul_prod_pow_emod [NoZero
         ring
     _ = 0 := by
       rw [← mul_sum, ← map_sum,
-        hli.sum_filter_eq_zero_of_sum_algebraMap_mul_prod_pow_eq_zero hsum' (cls i₀), map_zero,
-        mul_zero]
+        hli.sum_filter_eq_zero_of_sum_smul_comp_eq_zero hsum' (cls i₀), map_zero, mul_zero]
 
 end CommSemiring
 
-section Domain
+section CommRing
 
-variable {K A ι : Type*} [CommRing K] [IsDomain K] [CommRing A] [IsReduced A] [Algebra K A]
+variable {K A ι : Type*} [CommRing K] [CommSemiring A] [IsReduced A] [Algebra K A]
   [Fintype ι] {q : ℕ} {β : ι → A}
 
-/-- **Coprime powers of independent `q`-th roots are independent.** Let `K` be a domain and `A` a
-reduced `K`-algebra. If the `q`-th powers of `β₁, …, βₙ` lie in `K`, the reduced monomials
+/-- **Coprime powers of independent `q`-th roots are independent.** Let `A` be a reduced
+`K`-algebra. If the `q`-th powers of `β₁, …, βₙ` lie in `K`, the reduced monomials
 `∏ βⱼ ^ rⱼ`, `0 ≤ rⱼ < q`, are linearly independent over `K`, and `m` is prime to `q`, then the
 reduced monomials `∏ (βⱼ ^ m) ^ rⱼ` in the `m`-th powers are linearly independent over `K` too.
-Each of them is a nonzero `K`-multiple of the reduced monomial with exponents `m rⱼ mod q`, and
-`r ↦ m r mod q` is injective. -/
+Each of them is a `K`-multiple of the reduced monomial with exponents `m rⱼ mod q` by a scalar
+that is not a zero divisor, since `A` is reduced, and `r ↦ m r mod q` is injective. -/
 theorem linearIndependent_prod_pow_pow_of_coprime
     (hβ : ∀ j, ∃ a : K, algebraMap K A a = β j ^ q)
     (hli : LinearIndependent K fun r : ι → Fin q ↦ ∏ j, β j ^ (r j : ℕ)) {m : ℕ}
@@ -207,20 +187,27 @@ theorem linearIndependent_prod_pow_pow_of_coprime
     have h' : m * r j ≡ m * r' j [MOD q] := Fin.ext_iff.1 (congrFun h j)
     simpa [Nat.ModEq, Nat.mod_eq_of_lt (r j).isLt, Nat.mod_eq_of_lt (r' j).isLt] using
       Nat.ModEq.cancel_left_of_coprime (Nat.coprime_comm.1 hm) h'
-  have hu (r : ι → Fin q) : ∏ j, a j ^ (m * r j / q) ≠ 0 := by
-    intro h0
-    obtain ⟨j, -, hj⟩ := Finset.prod_eq_zero_iff.1 h0
-    obtain ⟨haj, hk⟩ := pow_eq_zero_iff'.1 hj
-    have hrj : (r j : ℕ) ≠ 0 := fun h ↦ hk (by simp [h])
-    have hβj : β j = 0 := IsNilpotent.eq_zero ⟨q, by rw [← ha, haj, map_zero]⟩
-    exact hli.ne_zero r (Finset.prod_eq_zero (Finset.mem_univ j) (by simp [hβj, hrj]))
-  convert (hli.comp red hred).smul_of_isRightRegular fun r ↦ (IsRegular.of_ne_zero (hu r)).right
-    using 1
+  have hN (r : ι → Fin q) : ∏ j, (β j ^ m) ^ (r j : ℕ) =
+      (∏ j, a j ^ (m * r j / q)) • ∏ j, β j ^ (red r j : ℕ) := by
+    simp only [red, ← pow_mul]
+    exact prod_pow_eq_smul_prod_pow_mod ha fun j ↦ m * r j
+  -- the scalars are not zero divisors: `x c_r = 0` makes `x • ∏ βⱼ ^ rⱼ` nilpotent
+  have hu (r : ι → Fin q) : IsRightRegular (∏ j, a j ^ (m * r j / q)) := by
+    refine isRightRegular_iff_left_eq_zero_of_mul.2 fun x hx ↦ ?_
+    cases m with
+    | zero => simpa using hx
+    | succ k =>
+      have hpow : (∏ j, β j ^ (r j : ℕ)) ^ (k + 1) = ∏ j, (β j ^ (k + 1)) ^ (r j : ℕ) := by
+        rw [← Finset.prod_pow]
+        exact Finset.prod_congr rfl fun j _ ↦ by rw [← pow_mul, ← pow_mul, mul_comm]
+      have hnil : (x • ∏ j, β j ^ (r j : ℕ)) ^ (k + 1) = 0 := by
+        rw [smul_pow, hpow, hN, smul_smul, pow_succ, mul_assoc, hx, mul_zero, zero_smul]
+      exact hli.smul_left_injective r <| (IsReduced.eq_zero _ ⟨_, hnil⟩).trans (zero_smul K _).symm
+  convert (hli.comp red hred).smul_of_isRightRegular hu using 1
   funext r
-  simp only [Pi.smul_apply', Function.comp_apply, red, ← pow_mul]
-  exact prod_pow_eq_smul_prod_pow_mod (fun j ↦ (ha j)) (fun j ↦ m * r j)
+  exact hN r
 
-end Domain
+end CommRing
 
 section Field
 

@@ -43,7 +43,7 @@ integer `m` in an `R`-algebra is the image of its value at `m`
 of its value (`Polynomial.aeval_intCast_eq_intCast_eval`). For rational polynomials the values at
 integers are rational, so a product of them has the same image in a field `C` whether it
 is computed in one characteristic-zero field `A` or read in another coefficient field `B` of `C`
-(`Polynomial.algebraMap_prod_aeval_intCast_eq_algebraMap_prod_ratCast_eval`).
+(`Finset.algebraMap_prod_aeval_intCast_eq_algebraMap_prod_ratCast_eval`).
 
 A monic polynomial of positive degree dividing every polynomial that vanishes at `f : B` forces
 `A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), evaluating `1 - C c * P`
@@ -127,9 +127,9 @@ theorem aeval_intCast_eq_intCast_eval {A : Type*} [Ring A] (F : ℤ[X]) (m : ℤ
 the image in a field `C` of `∏ⱼ Pⱼ(zⱼ)`, computed in a characteristic-zero field `A`, is
 the image of the rational number `∏ⱼ Pⱼ(zⱼ)` read in any other field `B` of coefficients of
 `C`. -/
-theorem algebraMap_prod_aeval_intCast_eq_algebraMap_prod_ratCast_eval {ι A B C : Type*} [Field A]
-    [CharZero A] [Field B] [Field C] [Algebra A C] [Algebra B C] (s : Finset ι)
-    (P : ι → ℚ[X]) (z : ι → ℤ) :
+theorem _root_.Finset.algebraMap_prod_aeval_intCast_eq_algebraMap_prod_ratCast_eval
+    {ι A B C : Type*} [Field A] [CharZero A] [Field B] [Field C] [Algebra A C] [Algebra B C]
+    (s : Finset ι) (P : ι → ℚ[X]) (z : ι → ℤ) :
     algebraMap A C (∏ j ∈ s, aeval (z j : A) (P j)) =
       algebraMap B C (∏ j ∈ s, (((P j).eval (z j : ℚ) : ℚ) : B)) := by
   simp only [map_prod, aeval_intCast_eq_algebraMap_eval, eq_ratCast, map_ratCast]

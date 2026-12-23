@@ -153,12 +153,13 @@ theorem sum_filter_mul_prod_aeval_multichoose_mul_exp_ediv_eq_zero [CompleteSpac
         rw [← hzero τ hτ]
         refine sum_congr rfl fun i _ ↦ ?_
         rw [map_mul,
-          ← algebraMap_prod_aeval_intCast_eq_algebraMap_prod_ratCast_eval (A := ℚ_[p])]) r
+          ← Finset.algebraMap_prod_aeval_intCast_eq_algebraMap_prod_ratCast_eval (A := ℚ_[p])]) r
     refine (mul_eq_zero.1 ?_).resolve_left hM
     rw [← h, mul_sum]
     refine sum_congr rfl fun i hi ↦ ?_
     have hl := (mem_filter.1 hi).2
-    rw [map_mul, ← algebraMap_prod_aeval_intCast_eq_algebraMap_prod_ratCast_eval (A := ℚ_[p]),
+    rw [map_mul,
+      ← Finset.algebraMap_prod_aeval_intCast_eq_algebraMap_prod_ratCast_eval (A := ℚ_[p]),
       exp_div_mul_sum_intCast_mul_log_eq_mul hq' (fun j _ ↦ hα j) s (l i)]
     simp only [hl, intCast_sub_eq_mul_add hl b]
     ring
@@ -168,9 +169,10 @@ theorem sum_filter_mul_prod_aeval_multichoose_mul_exp_ediv_eq_zero [CompleteSpac
   exact sum_congr rfl fun i _ ↦ by ring
 
 /-- **Yu's refinement of the support classes** when the `α_j = β_j` lie in the coefficient field
-`F`. Let `q` and `s` be prime to `p` and to `q` respectively, and suppose that the reduced
-monomials in the `q`-th roots `exp (log β_j / q)` are linearly independent over `F` (the Kummer
-condition). If the function
+`F`. Let `q` and `s` be prime to `p` and to `q` respectively, let the images of the `β_j` in `K`
+lie in the exponential disc about `1`, `‖β_j - 1‖ < r₀` with `r₀ = amiceRadius p 0`, and suppose
+that the reduced monomials in the `q`-th roots `exp (log β_j / q)` of these images are linearly
+independent over `F` (the Kummer condition). If the function
 
 `∑ i ∈ t, c_i ∏ j < n, Δ(b_n l_{i j} - b_j l_{i n}; τ_j) exp ((s / q) ∑ j, l_{i j} log β_j)`
 
