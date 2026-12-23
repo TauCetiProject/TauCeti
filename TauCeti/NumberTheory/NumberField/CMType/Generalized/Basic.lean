@@ -15,9 +15,15 @@ public import TauCeti.NumberTheory.NumberField.CMType.Basic
 
 A **generalized CM type of rank `N`** on a commutative ring `E` is a formal sum
 `Ψ = ∑_τ r_τ τ` of complex embeddings `τ : E →+* ℂ` with natural coefficients, such that the
-coefficients of every conjugate pair add up to `N`: `r_τ + r_{conj ∘ τ} = N`. It is the unitary
-signature of a hermitian space over a CM field `E`: in rank `N`, the hermitian space has
-signature `(r_τ, r_{conj ∘ τ})` at the place below `τ`. When `E` has finitely many complex
+coefficients of every conjugate pair add up to `N`: `r_τ + r_{conj ∘ τ} = N`. It is the
+signature of unitary PEL data: if a CM field `E` acts on a `ℚ`-vector space `V` of rank `N` over
+`E`, and `J` is an `E`-linear complex structure on `V ⊗ ℝ`, then `r_τ` is the multiplicity of `τ`
+in the `+i`-eigenspace of `J` on `V ⊗ ℂ`, and complex conjugation, which exchanges the two
+eigenspaces, gives `r_τ + r_{conj ∘ τ} = N`. The coefficients are not hermitian inertia indices:
+a hermitian form over `E` has the same inertia at `τ` and at `conj ∘ τ`. A hermitian signature
+`(p_v, q_v)` at each real place `v` of the maximal totally real subfield determines a generalized
+CM type only after choosing one embedding `τ` above each place, for instance the one in a fixed
+CM type, and setting `(r_τ, r_{conj ∘ τ}) = (p_v, q_v)`. When `E` has finitely many complex
 embeddings, a CM type is a generalized CM type of rank one, its coefficients being the indicator
 function of the type (`TauCeti.GeneralizedCMType.equivCMType`).
 
@@ -27,18 +33,19 @@ many complex embeddings. The group `Aut(ℂ)` acts by `(σΨ)(σ ∘ τ) = Ψ(τ
 complex conjugation on the embeddings of `E` (`TauCeti.CMType.StarCompCommute`), as on a CM
 field.
 
-For a CM type `Φ` containing an embedding `τ` and `N ≥ 1`, the formal sum `NΦ - τ + conj ∘ τ`,
-with coefficient `N - 1` at `τ`, `1` at `conj ∘ τ`, and `N` or `0` at the other embeddings
-according as they lie in `Φ`, is a generalized CM type of rank `N`
-(`TauCeti.GeneralizedCMType.nsmulSubAddStar`). It is the signature of a hermitian space of
-signature `(N - 1, 1)` at the place of `τ` and definite at the other places.
+When `E` has finitely many complex embeddings, for a CM type `Φ` containing an embedding `τ` and
+`N ≥ 1`, the formal sum `NΦ - τ + conj ∘ τ`, with coefficient `N - 1` at `τ`, `1` at
+`conj ∘ τ`, and `N` or `0` at the other embeddings according as they lie in `Φ`, is a
+generalized CM type of rank `N` (`TauCeti.GeneralizedCMType.nsmulSubAddStar`). With the
+embeddings of `Φ` chosen above the places, it corresponds to a hermitian signature `(N - 1, 1)`
+at the place of `τ` and `(N, 0)` at the other places.
 
 ## Main definitions
 
 * `TauCeti.GeneralizedCMType E N`: the generalized CM types of rank `N` on `E`.
 * `TauCeti.GeneralizedCMType.toCMType`, `TauCeti.GeneralizedCMType.ofCMType`,
   `TauCeti.GeneralizedCMType.equivCMType`: generalized CM types of rank one are CM types.
-* The action `(σΨ)(ψ) = Ψ(σ⁻¹ ∘ ψ)` of `Aut(ℂ)`.
+* The action `(σΨ)(ψ) = Ψ(σ⁻¹ ∘ ψ)` of `Aut(ℂ)`, under `TauCeti.CMType.StarCompCommute E`.
 * `TauCeti.GeneralizedCMType.nsmulSubAddStar Φ hτ N hN`: the generalized CM type
   `NΦ - τ + conj ∘ τ` of rank `N`.
 
@@ -293,9 +300,10 @@ private theorem nsmulSubAddStar_aux_apply (Φ : CMType E) (τ : E →+* ℂ) (N 
   simp only [add_apply, Finsupp.tsub_apply, _root_.smul_apply, coe_toFinsupp, ofCMType_apply,
     Finsupp.single_apply, smul_eq_mul]
 
-/-- For a CM type `Φ` containing the embedding `τ` and `N ≥ 1`, the **generalized CM type
-`NΦ - τ + conj ∘ τ` of rank `N`**: its coefficient is `N - 1` at `τ`, `1` at `star τ`, and `N` or
-`0` at every other embedding according as it lies in `Φ`. -/
+/-- For a CM type `Φ` on a ring with finitely many complex embeddings, containing the embedding
+`τ`, and `N ≥ 1`, the **generalized CM type `NΦ - τ + conj ∘ τ` of rank `N`**: its coefficient is
+`N - 1` at `τ`, `1` at `star τ`, and `N` or `0` at every other embedding according as it lies in
+`Φ`. -/
 noncomputable def nsmulSubAddStar (Φ : CMType E) {τ : E →+* ℂ} (hτ : τ ∈ Φ) (N : ℕ)
     (hN : N ≠ 0) : GeneralizedCMType E N where
   toFinsupp := N • (ofCMType Φ).toFinsupp - Finsupp.single τ 1 + Finsupp.single (star τ) 1

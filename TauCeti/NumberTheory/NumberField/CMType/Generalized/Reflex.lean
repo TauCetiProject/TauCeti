@@ -18,16 +18,20 @@ import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 Let `Ψ = ∑_τ r_τ τ` be a generalized CM type on a commutative ring `E` with finitely many complex
 embeddings. Its **type trace** is the additive map `typeTrace_Ψ : E → ℂ`,
 `a ↦ ∑_τ r_τ τ(a)`, and its **reflex field** `E_Ψ ⊆ ℂ` is the subfield generated over `ℚ` by
-the values of the type trace. When `Ψ` records the signature of a hermitian space over a CM field
-`E`, the type trace is the trace of `a` on the `+i`-eigenspace of a compatible complex structure,
-which is how this field enters as the reflex field of unitary PEL data.
+the values of the type trace. When `r_τ` is the multiplicity of `τ` in the `+i`-eigenspace of
+an `E`-linear complex structure, as in unitary PEL data over a CM field `E`, the type trace is
+the trace of `a` on that eigenspace, which is how this field enters as the reflex field of unitary
+PEL data.
 
 By Dedekind's independence of the characters `E → ℂ`, an automorphism `σ` of `ℂ` fixes `E_Ψ`
 pointwise exactly when it preserves the coefficients, `Ψ(σ ∘ τ) = Ψ(τ)`
 (`TauCeti.GeneralizedCMType.mem_fixingSubgroup_reflexField_iff`). Since the fixed field of
 `Aut(ℂ / K)` is `K` for every subfield `K ⊆ ℂ`, the reflex field is the fixed field of the
-stabilizer of `Ψ` in `Aut(ℂ / ℚ)` (`TauCeti.GeneralizedCMType.mem_reflexField_iff`). The reflex
-field of `σΨ` is `σ(E_Ψ)` (`TauCeti.GeneralizedCMType.reflexField_smul`).
+stabilizer of `Ψ` in `Aut(ℂ / ℚ)` (`TauCeti.GeneralizedCMType.mem_reflexField_iff`); neither
+statement needs `Aut(ℂ)` to act on generalized CM types. When `Aut(ℂ)` commutes with complex
+conjugation on the embeddings of `E` (`TauCeti.CMType.StarCompCommute E`), as on a CM field, so
+that `Aut(ℂ)` acts, the reflex field of `σΨ` is `σ(E_Ψ)`
+(`TauCeti.GeneralizedCMType.reflexField_smul`).
 
 The reflex field is `ℚ` exactly when every coefficient is half the rank
 (`TauCeti.GeneralizedCMType.reflexField_eq_bot_iff`): complex conjugation preserves the
@@ -59,7 +63,8 @@ derived from the ones here.
 * `TauCeti.GeneralizedCMType.mem_reflexField_iff`: `E_Ψ` is the fixed field of the stabilizer of
   `Ψ` in `Aut(ℂ / ℚ)`.
 * `TauCeti.GeneralizedCMType.reflexField_smul`,
-  `TauCeti.GeneralizedCMType.apply_mem_reflexField_smul_iff`: `E_{σΨ} = σ(E_Ψ)`.
+  `TauCeti.GeneralizedCMType.apply_mem_reflexField_smul_iff`: `E_{σΨ} = σ(E_Ψ)`, under
+  `TauCeti.CMType.StarCompCommute E`.
 * `TauCeti.GeneralizedCMType.finiteDimensional_reflexField`: on a finite-dimensional
   `ℚ`-algebra, `E_Ψ` is a number field; for a field it lies in the Galois closure
   (`TauCeti.GeneralizedCMType.reflexField_le_normalClosure`).
