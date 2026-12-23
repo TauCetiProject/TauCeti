@@ -62,6 +62,10 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
 * `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `reverseOpEquiv`, `map`:
   diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`;
   `TauCeti.QuantizedEnvelopingAlgebra.reverse` is word reversal as a linear automorphism of `U`.
+* `TauCeti.QuantizedEnvelopingAlgebra.halfEquiv`: the isomorphism of half algebras along
+  `CartanDatum.Hom`, compatible with `map` by `map_negativeHalf` and `map_positiveHalf`.
+* `TauCeti.QuantizedEnvelopingAlgebra.k_mul_positiveHalf`, `positiveHalf_mul_k`: moving `K_y` past
+  an element of the positive half.
 
 The opposite-algebra construction of reversal follows the pattern of
 `TauCeti.KLR.QuiverHeckeAlgebra.reverseOpEquiv`.
@@ -549,6 +553,24 @@ theorem k_mul_positiveHalf_mul_k_neg (y : Y)
     half_algHom_ext_generators _ _ fun i => by
       simp [conjK_apply, k_mul_e_mul_k_neg]
   exact DFunLike.congr_fun h v
+
+/-- Moving `K_y` to the right of an element `v(E)` of the positive half rescales each generator `θᵢ`
+in `v` by `q^⟨αᵢ, y⟩`. -/
+theorem k_mul_positiveHalf (y : Y)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    k D q y * positiveHalf D q v =
+      positiveHalf D q (halfScale _ (cartanBraiding_symm D q)
+        (fun i => q ^ D.pairing (D.root i) y) v) * k D q y := by
+  rw [← k_mul_positiveHalf_mul_k_neg, mul_assoc _ (k D q (-y)), k_neg_mul_k, mul_one]
+
+/-- Moving `K_y` to the left of an element `v(E)` of the positive half rescales each generator `θᵢ`
+in `v` by `q^⟨αᵢ, -y⟩`. -/
+theorem positiveHalf_mul_k (y : Y)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    positiveHalf D q v * k D q y =
+      k D q y * positiveHalf D q (halfScale _ (cartanBraiding_symm D q)
+        (fun i => q ^ D.pairing (D.root i) (-y)) v) := by
+  rw [← k_mul_positiveHalf_mul_k_neg, neg_neg, ← mul_assoc, ← mul_assoc, k_mul_k_neg, one_mul]
 
 /-- The commutator of a raising generator with an element of the negative half, in terms of
 the left and right skew derivatives of that element. -/
@@ -1082,6 +1104,47 @@ noncomputable def map (φ : CartanDatum.Hom D D') (q : K) :
     map (CartanDatum.Hom.id D) q = AlgHom.id K (QuantizedEnvelopingAlgebra D q) := by ext <;> simp
 theorem map_comp (ψ : CartanDatum.Hom D' D'') (φ : CartanDatum.Hom D D') (q : K) :
     map (ψ.comp φ) q = (map ψ q).comp (map φ q) := by ext <;> simp
+
+/-- A morphism of Cartan data identifies the half algebras of the two data, by `θᵢ ↦ θᵢ`: they are
+quotients of the free algebra by the same ideal. -/
+noncomputable def halfEquiv (φ : CartanDatum.Hom D D') (q : K) :
+    Half (cartanBraiding D q) (cartanBraiding_symm D q) ≃ₐ[K]
+      Half (cartanBraiding D' q) (cartanBraiding_symm D' q) :=
+  Ideal.quotientEquivAlgOfEq K <| Ideal.ext fun x => by
+    simp only [mem_halfIdeal, φ.cartanBraiding_eq]
+
+@[simp] theorem halfEquiv_halfMk (φ : CartanDatum.Hom D D') (q : K) (x : FreeAlgebra K ι) :
+    halfEquiv φ q (halfMk _ (cartanBraiding_symm D q) x) =
+      halfMk _ (cartanBraiding_symm D' q) x := by
+  simp only [halfEquiv, halfMk_def, Ideal.Quotient.mkₐ_eq_mk, Ideal.quotientEquivAlgOfEq_mk]
+
+@[simp] theorem halfEquiv_generator (φ : CartanDatum.Hom D D') (q : K) (i : ι) :
+    halfEquiv φ q (halfGenerator _ (cartanBraiding_symm D q) i) =
+      halfGenerator _ (cartanBraiding_symm D' q) i := by
+  rw [← halfMk_ι, halfEquiv_halfMk, halfMk_ι]
+
+/-- The identification of the half algebras commutes with the rescaling of the generators. -/
+@[simp] theorem halfEquiv_halfScale (φ : CartanDatum.Hom D D') (q : K) (c : ι → K)
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    halfEquiv φ q (halfScale _ _ c x) = halfScale _ _ c (halfEquiv φ q x) := by
+  have h : (halfEquiv φ q).toAlgHom.comp (halfScale _ _ c) =
+      (halfScale _ _ c).comp (halfEquiv φ q).toAlgHom :=
+    half_algHom_ext_generators _ _ fun i => by simp
+  exact DFunLike.congr_fun h x
+
+@[simp] theorem map_negativeHalf (φ : CartanDatum.Hom D D') (q : K)
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    map φ q (negativeHalf D q x) = negativeHalf D' q (halfEquiv φ q x) := by
+  have h : (map φ q).comp (negativeHalf D q) = (negativeHalf D' q).comp (halfEquiv φ q).toAlgHom :=
+    half_algHom_ext_generators _ _ fun i => by simp
+  exact DFunLike.congr_fun h x
+
+@[simp] theorem map_positiveHalf (φ : CartanDatum.Hom D D') (q : K)
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    map φ q (positiveHalf D q x) = positiveHalf D' q (halfEquiv φ q x) := by
+  have h : (map φ q).comp (positiveHalf D q) = (positiveHalf D' q).comp (halfEquiv φ q).toAlgHom :=
+    half_algHom_ext_generators _ _ fun i => by simp
+  exact DFunLike.congr_fun h x
 
 end Functoriality
 

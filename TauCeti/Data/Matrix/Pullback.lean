@@ -39,6 +39,8 @@ over the fibre product.
   entrywise projections.
 * `RingHom.pullbackMatrixEquiv_symm_apply_apply`: the entries of the inverse image of a pair of
   matrices are the pairs of their entries.
+* `RingHom.matrix_pullback_ext`: a (rectangular) matrix over the fibre product is determined by its
+  two entrywise projections.
 
 ## References
 
@@ -87,5 +89,12 @@ theorem pullbackMatrixEquiv_symm_apply_apply
     ((pullbackMatrixEquiv f g).symm X i j : R × S) =
       ((X : Matrix n n R × Matrix n n S).1 i j, (X : Matrix n n R × Matrix n n S).2 i j) :=
   (rfl)
+
+omit [Fintype n] [DecidableEq n] in
+/-- A matrix over `R ×_T S` is determined by its entrywise projections to `R` and to `S`. -/
+theorem matrix_pullback_ext {m : Type*} {M N : Matrix m n (f.pullback g)}
+    (h₁ : M.map (f.pullbackFst g) = N.map (f.pullbackFst g))
+    (h₂ : M.map (f.pullbackSnd g) = N.map (f.pullbackSnd g)) : M = N :=
+  Matrix.ext fun i j ↦ Subtype.ext (Prod.ext (congrFun₂ h₁ i j) (congrFun₂ h₂ i j))
 
 end RingHom
