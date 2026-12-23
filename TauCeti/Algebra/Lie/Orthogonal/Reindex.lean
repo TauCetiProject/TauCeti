@@ -13,8 +13,7 @@ import TauCeti.Algebra.Lie.Orthogonal.Basic
 
 Exchanging the two blocks of indices of `p ⊕ q` turns the Gram matrix `diag(1_p, -1_q)` into the
 negative of `diag(1_q, -1_p)`. A form and its negative have the same skew-adjoint matrices, so
-the isomorphism `Matrix.reindexLieEquiv` for `Equiv.sumComm p q` carries `𝔰𝔬(p, q)` onto
-`𝔰𝔬(q, p)`.
+renaming the indices along `Equiv.sumComm p q` carries `𝔰𝔬(p, q)` onto `𝔰𝔬(q, p)`.
 
 ## Main definitions
 
@@ -22,8 +21,8 @@ the isomorphism `Matrix.reindexLieEquiv` for `Equiv.sumComm p q` carries `𝔰�
 
 ## Main results
 
-* `LieAlgebra.Orthogonal.map_reindexLieEquiv_sumComm_so'`: exchanging the blocks carries
-  `𝔰𝔬(p, q)` onto `𝔰𝔬(q, p)`.
+* `LieAlgebra.Orthogonal.indefiniteDiagonal_submatrix_swap`: exchanging the blocks turns
+  `diag(1_p, -1_q)` into `-diag(1_q, -1_p)`.
 -/
 
 public section
@@ -34,26 +33,28 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace LieAlgebra.Orthogonal
 
-variable (p q R : Type*) [CommRing R] [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
+variable (p q R : Type*) [CommRing R] [DecidableEq p] [DecidableEq q]
 
-/-- Exchanging the two blocks of indices carries `𝔰𝔬(p, q)` onto `𝔰𝔬(q, p)`. -/
+/-- Exchanging the two blocks of indices turns the Gram matrix `diag(1_p, -1_q)` into the negative
+of `diag(1_q, -1_p)`. -/
 @[simp]
-theorem map_reindexLieEquiv_sumComm_so' :
-    (so' p q R).map (reindexLieEquiv (Equiv.sumComm p q)).toLieHom = so' q p R := by
-  ext A
-  obtain ⟨B, rfl⟩ := (reindexLieEquiv (Equiv.sumComm p q)).surjective A
-  simp only [LieSubalgebra.mem_map, LieEquiv.coe_coe, EmbeddingLike.apply_eq_iff_eq,
-    exists_eq_right]
-  simp only [mem_so'_iff_forall, reindexLieEquiv_apply, reindex_apply, submatrix_apply,
-    Sum.forall, indefiniteDiagonal, diagonal_apply_eq, Equiv.sumComm_symm, Equiv.sumComm_apply,
-    Sum.swap_inl, Sum.swap_inr, Sum.elim_inl, Sum.elim_inr, mul_one, one_mul, mul_neg, neg_mul,
-    neg_neg, neg_eq_iff_eq_neg, forall_and]
-  tauto
+theorem indefiniteDiagonal_submatrix_swap :
+    (indefiniteDiagonal p q R).submatrix Sum.swap Sum.swap = -indefiniteDiagonal q p R := by
+  simp [indefiniteDiagonal_eq_fromBlocks, fromBlocks_neg]
+
+variable [Fintype p] [Fintype q]
 
 /-- The isomorphism `𝔰𝔬(p, q) ≃ 𝔰𝔬(q, p)` exchanging the two blocks of indices. -/
 def so'Comm : so' p q R ≃ₗ⁅R⁆ so' q p R :=
-  LieEquiv.ofSubalgebras _ _ (reindexLieEquiv (Equiv.sumComm p q))
-    (map_reindexLieEquiv_sumComm_so' p q R)
+  (skewAdjointMatricesLieSubalgebraEquivTranspose (indefiniteDiagonal p q R)
+    (reindexAlgEquiv R R (Equiv.sumComm p q)) (transpose_reindex _ _)).trans <|
+  LieEquiv.ofEq _ _ <| by
+    ext A
+    have h : reindexAlgEquiv R R (Equiv.sumComm p q) (indefiniteDiagonal p q R) =
+        (-1 : Rˣ) • indefiniteDiagonal q p R := by
+      simp
+    rw [h, LieSubalgebra.mem_coe, mem_skewAdjointMatricesLieSubalgebra_unit_smul]
+    rfl
 
 variable {p q R}
 

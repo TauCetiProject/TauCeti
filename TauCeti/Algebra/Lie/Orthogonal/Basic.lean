@@ -67,6 +67,8 @@ Gram matrix `LieAlgebra.Orthogonal.JB ι R`.
   `LieAlgebra.Orthogonal.apply_inr_inr_of_mem_so'`: entrywise, an element of `𝔰𝔬(p, q)` has zero
   diagonal (when `2` is regular), transposed off-diagonal blocks and a skew-symmetric lower
   diagonal block.
+* `LieAlgebra.Orthogonal.isLieAbelian_so'`: `𝔰𝔬(p, q)` is abelian for `p + q ≤ 2` (when `2` is
+  regular).
 * `LieAlgebra.Orthogonal.transpose_mem_so'` and `LieAlgebra.Orthogonal.conjTranspose_mem_so'`: the
   indefinite orthogonal Lie algebra is closed under transpose, and under conjugate transpose over
   a star additive monoid.
@@ -257,6 +259,28 @@ theorem diag_eq_zero_of_mem_so' {X : Matrix (p ⊕ q) (p ⊕ q) R} (hX : X ∈ s
 theorem apply_self_of_mem_so' {X : Matrix (p ⊕ q) (p ⊕ q) R} (hX : X ∈ so' p q R)
     (h2 : IsRegular (2 : R)) (a : p ⊕ q) : X a a = 0 :=
   congrFun (diag_eq_zero_of_mem_so' hX h2) a
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- `𝔰𝔬(p, q)` is abelian when `p + q ≤ 2`, over any commutative ring in which `2` is regular. -/
+theorem isLieAbelian_so' (h2 : IsRegular (2 : R))
+    (hpq : Fintype.card p + Fintype.card q ≤ 2) : IsLieAbelian (so' p q R) := by
+  refine ⟨fun X Y ↦ Subtype.ext (Matrix.ext fun a b ↦ ?_)⟩
+  by_cases hab : a = b
+  · simpa [hab] using apply_self_of_mem_so' ⁅X, Y⁆.property h2 b
+  have hmem (c : p ⊕ q) : c = a ∨ c = b := by
+    by_contra! hc
+    have := Finset.card_le_univ {c, a, b}
+    rw [Finset.card_eq_three.mpr ⟨c, a, b, hc.1, hc.2, hab, rfl⟩, Fintype.card_sum] at this
+    omega
+  -- There is no third index, and the diagonals of `Z` and `W` vanish.
+  have hmul (Z W : so' p q R) : (Z.val * W.val) a b = 0 := by
+    rw [Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun c _ ↦ ?_
+    rcases hmem c with rfl | rfl
+    · rw [apply_self_of_mem_so' Z.property h2, zero_mul]
+    · rw [apply_self_of_mem_so' W.property h2, mul_zero]
+  rw [LieSubalgebra.coe_bracket, Ring.lie_def, Matrix.sub_apply, hmul, hmul, sub_zero,
+    ZeroMemClass.coe_zero, Matrix.zero_apply]
 
 /-- The off-diagonal blocks of an element of `𝔰𝔬(p, q)` are transposes of each other. -/
 theorem apply_inr_inl_of_mem_so' {X : Matrix (p ⊕ q) (p ⊕ q) R} (hX : X ∈ so' p q R) (i : p)
