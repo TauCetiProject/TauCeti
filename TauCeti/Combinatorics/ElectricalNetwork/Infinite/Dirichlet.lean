@@ -16,6 +16,10 @@ potential vanishing outside the wired set. When the set contains the source, the
 reciprocal wired resistance is the least energy with the source held at one and support
 in that set. Enlarging the set relaxes the support constraint.
 
+* `TauCeti.ElectricalNetwork.potentialEnergy_eq_zero_iff`: energy vanishes exactly
+  when the potential agrees at both ends of every edge.
+* `TauCeti.ElectricalNetwork.potentialEnergy_le_of_cond_le`: increasing conductances
+  increases energy weakly.
 * `TauCeti.ElectricalNetwork.tendsto_wiredResistance`: along any increasing exhaustion,
   wired resistances increase to the resistance to infinity.
 * `TauCeti.ElectricalNetwork.inv_resistanceToInfty`: its reciprocal is the infimum of
@@ -46,6 +50,53 @@ noncomputable def potentialEnergy (f : V → ℝ) : ℝ≥0∞ :=
 theorem potentialEnergy_def (f : V → ℝ) :
     N.potentialEnergy f = (∑' x, ∑' y, ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2)) / 2 :=
   (rfl)
+
+/-- A constant potential has zero energy. -/
+@[simp]
+theorem potentialEnergy_const (c : ℝ) : N.potentialEnergy (fun _ => c) = 0 := by
+  simp [potentialEnergy_def]
+
+/-- The zero potential has zero energy. -/
+@[simp]
+theorem potentialEnergy_zero : N.potentialEnergy 0 = 0 :=
+  N.potentialEnergy_const 0
+
+/-- Scaling a potential scales its energy by the square of the scalar. -/
+@[simp]
+theorem potentialEnergy_smul (c : ℝ) (f : V → ℝ) :
+    N.potentialEnergy (c • f) = ENNReal.ofReal (c ^ 2) * N.potentialEnergy f := by
+  simp only [potentialEnergy_def, Pi.smul_apply, smul_eq_mul, ← mul_sub, mul_pow,
+    mul_left_comm (N.cond _ _) (c ^ 2), ENNReal.ofReal_mul (sq_nonneg c),
+    ENNReal.tsum_mul_left, mul_div_assoc]
+
+/-- Adding a constant to a potential preserves its energy. -/
+@[simp]
+theorem potentialEnergy_add_const (f : V → ℝ) (c : ℝ) :
+    N.potentialEnergy (fun x => f x + c) = N.potentialEnergy f := by
+  simp [potentialEnergy_def]
+
+/-- Increasing conductances cannot decrease the energy of a fixed potential. -/
+theorem potentialEnergy_le_of_cond_le {N N' : ElectricalNetwork V}
+    (h : ∀ x y, N.cond x y ≤ N'.cond x y) (f : V → ℝ) :
+    N.potentialEnergy f ≤ N'.potentialEnergy f := by
+  simp only [potentialEnergy_def]
+  gcongr with x y
+  exact h x y
+
+/-- Energy vanishes exactly when the potential agrees at both ends of every edge. -/
+theorem potentialEnergy_eq_zero_iff {f : V → ℝ} :
+    N.potentialEnergy f = 0 ↔ ∀ x y, N.graph.Adj x y → f x = f y := by
+  simp only [potentialEnergy_def, ENNReal.div_eq_zero_iff, ENNReal.ofNat_ne_top, or_false,
+    tsum_eq_zero_iff, ENNReal.ofReal_eq_zero]
+  constructor
+  · intro h x y hxy
+    by_contra hne
+    exact (h x y).not_gt
+      (mul_pos (N.cond_pos_of_adj hxy) (sq_pos_of_ne_zero (sub_ne_zero.mpr hne)))
+  · intro h x y
+    by_cases he : f x = f y
+    · simp [he]
+    rw [N.cond_eq_zero_of_not_adj (fun e => he (congrArg f e)) (mt (h x y) he), zero_mul]
 
 /-- On a finite network the two notions of Dirichlet energy agree. -/
 theorem potentialEnergy_eq_ofReal_dirichletEnergy [Fintype V] (f : V → ℝ) :
