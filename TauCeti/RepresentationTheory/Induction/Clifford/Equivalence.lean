@@ -27,7 +27,8 @@ The exponent `e` counts copies of `V`. It is the dimension of the space of `N`-m
 `Res_N W` only when `V` has scalar endomorphisms, for example over an algebraically closed field:
 in general each copy of `V` contributes the dimension of the endomorphism algebra of `V`. For this
 reason the common exponent is found by comparing dimensions of isotypic components, which `G`
-permutes transitively, and not by comparing dimensions of Hom spaces.
+permutes transitively, and not by comparing dimensions of Hom spaces
+(`Representation.exists_forall_nonempty_linearEquiv_isotypicComponent`).
 
 The quotient index is preferable to a chosen transversal: `Quotient.out g` supplies the conjugate
 representative, while changing that representative changes the summand only up to isomorphism.
@@ -43,13 +44,10 @@ representative, while changing that representative changes the summand only up t
 
 ## Main results
 
-* `Representation.exists_forall_nonempty_linearEquiv_isotypicComponent`: every isotypic component
-  of the restriction is the same positive number of copies of its constituent.
 * `FDRep.clifford_restrict_iso_of_isAtom`: **Clifford's theorem for a specified constituent**.
 * `FDRep.exists_resFDRep_iso_cliffordSum`: **Clifford's theorem, representation form**. It supplies
   a simple constituent, finiteness of its inertia quotient, a positive common multiplicity, and an
-  isomorphism from the restriction to `cliffordSum`. `FDRep.clifford_restrict_iso` is another name
-  for it.
+  isomorphism from the restriction to `cliffordSum`.
 
 ## References
 
@@ -110,61 +108,6 @@ theorem character_cliffordSum {k : Type u} {G : Type v} [Field k] [Group G]
   simp only [FDRep.character, _root_.Representation.character]
 
 end FDRep
-
-namespace Representation
-
-/-- **Clifford's theorem, the common number of copies.** For a finite-dimensional irreducible `ρ`
-over any field there is a positive natural number `e` such that, for every irreducible
-`N`-constituent `σ` of the restriction, the `σ`-isotypic component is isomorphic to `e` copies
-of `σ`.
-
-Compare `Representation.exists_forall_finrank_linearMap_eq`, which gives the common dimension of
-the Hom spaces; that dimension is `e` times the dimension of the endomorphism algebra of `σ`. -/
-theorem exists_forall_nonempty_linearEquiv_isotypicComponent {k : Type u} {G : Type v} [Field k]
-    [Group G] {V : Type u} [AddCommGroup V] [Module k V] {N : Subgroup G} [N.Normal]
-    (ρ : Representation k G V) [ρ.IsIrreducible] [FiniteDimensional k V] :
-    ∃ e : ℕ, 0 < e ∧ ∀ σ : Subrepresentation (ρ.comp N.subtype), IsAtom σ →
-      Nonempty (isotypicComponent k[N] (asModule (ρ.comp N.subtype)) σ.asSubmodule ≃ₗ[k[N]]
-        (Fin e → σ.asSubmodule)) := by
-  have hfin (S : Submodule k[N] (asModule (ρ.comp N.subtype))) : Module.Finite k S :=
-    .of_injective (S.subtype.restrictScalars k) Subtype.val_injective
-  -- Each component is a finite power of its constituent, and dimensions determine the exponent.
-  have hpow (σ : Subrepresentation (ρ.comp N.subtype)) (hσ : IsAtom σ) :
-      ∃ n : ℕ, Nonempty (isotypicComponent k[N] (asModule (ρ.comp N.subtype)) σ.asSubmodule
-        ≃ₗ[k[N]] (Fin n → σ.asSubmodule)) := by
-    have := Subrepresentation.isSimpleModule_asSubmodule_iff.mpr hσ
-    have : Module.Finite k[N]
-        (isotypicComponent k[N] (asModule (ρ.comp N.subtype)) σ.asSubmodule) :=
-      .of_restrictScalars_finite k k[N] _
-    exact (IsIsotypicOfType.isotypicComponent k[N] _ σ.asSubmodule).linearEquiv_fun
-  have hdim (σ : Subrepresentation (ρ.comp N.subtype)) (n : ℕ)
-      (f : isotypicComponent k[N] (asModule (ρ.comp N.subtype)) σ.asSubmodule ≃ₗ[k[N]]
-        (Fin n → σ.asSubmodule)) :
-      Module.finrank k (isotypicComponent k[N] (asModule (ρ.comp N.subtype)) σ.asSubmodule) =
-        n * Module.finrank k σ.asSubmodule := by
-    rw [(f.restrictScalars k).finrank_eq, Module.finrank_pi_fintype]
-    simp
-  obtain ⟨σ, hσ, -⟩ := exists_isAtom_forall_nonempty_linearEquiv_conjSubrep ρ (N := N)
-  have := Subrepresentation.isSimpleModule_asSubmodule_iff.mpr hσ
-  have : Nontrivial σ.asSubmodule := IsSimpleModule.nontrivial k[N] _
-  obtain ⟨e, ⟨f⟩⟩ := hpow σ hσ
-  refine ⟨e, Nat.pos_of_ne_zero ?_, fun τ hτ ↦ ?_⟩
-  · rintro rfl
-    exact (bot_lt_isotypicComponent σ.asSubmodule).ne'
-      ((Submodule.subsingleton_iff_eq_bot).mp f.toEquiv.subsingleton)
-  · -- `τ` is a translate of `σ`, so the two components are translates of each other.
-    obtain ⟨n, ⟨f'⟩⟩ := hpow τ hτ
-    obtain ⟨g, ⟨i⟩⟩ := exists_nonempty_linearEquiv_conjSubrep ρ hσ hτ
-    have hcomp := finrank_conjSubmoduleHom ρ g
-      (isotypicComponent k[N] (asModule (ρ.comp N.subtype)) σ.asSubmodule)
-    rw [conjSubmoduleHom_isotypicComponent, ← i.isotypicComponent_eq, hdim τ n f', hdim σ e f,
-      finrank_asSubmodule_eq_of_isAtom_of_isAtom ρ hσ hτ] at hcomp
-    have hpos : 0 < Module.finrank k τ.asSubmodule :=
-      finrank_asSubmodule_eq_of_isAtom_of_isAtom ρ hσ hτ ▸ Module.finrank_pos
-    obtain rfl : n = e := Nat.eq_of_mul_eq_mul_right hpos hcomp
-    exact ⟨f'⟩
-
-end Representation
 
 namespace TauCeti
 
@@ -264,8 +207,7 @@ theorem clifford_restrict_iso_of_isAtom {k : Type u} {G : Type v} [Field k] [Gro
   have hfinite := finite_quotient_inertia W.ρ σ hσ
   refine ⟨hfinite, e, he.ne', nonempty_fdRepIso_iff.mpr ⟨?_⟩⟩
   -- The one definitional step: `Subgroup.resFDRep` is `Action.res` along `N.subtype`, which keeps
-  -- the
-  -- carrier (`Action.res_obj_V`) and precomposes the action (`Action.res_obj_ρ`).  The equation
+  -- the carrier (`Action.res_obj_V`) and precomposes the action (`Action.res_obj_ρ`).  The equation
   -- only typechecks up to that carrier identification, so it is recorded by `rfl`.
   have hres : (Subgroup.resFDRep N W).ρ = W.ρ.comp N.subtype := rfl
   rw [hres, cliffordSum]
@@ -295,9 +237,5 @@ theorem exists_resFDRep_iso_cliffordSum {k : Type u} {G : Type v} [Field k] [Gro
   let _ : Simple V := FDRep.simple_of_isIrreducible V
   obtain ⟨hfinite, e, he, h⟩ := W.clifford_restrict_iso_of_isAtom σ hσ
   exact ⟨V, inferInstance, hfinite, e, he, h⟩
-
-/-- **Clifford's theorem, representation form**, under its name beside
-`FDRep.clifford_restrict_iso_of_isAtom` and `FDRep.clifford_restrict_finrank`. -/
-alias clifford_restrict_iso := exists_resFDRep_iso_cliffordSum
 
 end FDRep

@@ -85,7 +85,7 @@ theorem clifford_restrict_finrank (W : FDRep k G) [Simple W] :
       let _ := hfinite
       ∃ e : ℕ, e ≠ 0 ∧ Nonempty (Subgroup.resFDRep N W ≅ V.cliffordSum e) ∧
         Module.finrank k W = e * (inertia V).index * Module.finrank k V := by
-  obtain ⟨V, hV, hfinite, e, he, ⟨iso⟩⟩ := W.clifford_restrict_iso (N := N)
+  obtain ⟨V, hV, hfinite, e, he, ⟨iso⟩⟩ := W.exists_resFDRep_iso_cliffordSum (N := N)
   let _ : Finite (G ⧸ inertia V) := hfinite
   refine ⟨V, hV, hfinite, e, he, ⟨iso⟩, ?_⟩
   have h : Module.finrank k W = Module.finrank k (V.cliffordSum e) :=
