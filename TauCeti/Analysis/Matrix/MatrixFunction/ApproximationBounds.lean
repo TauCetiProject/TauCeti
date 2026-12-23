@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.MatrixFunction.CircleIntegral
 public import TauCeti.Analysis.Matrix.ConditionNumber
-import Mathlib.LinearAlgebra.Eigenspace.Matrix
-import TauCeti.Analysis.Matrix.Normal
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
+import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
 # Approximation bounds for matrix functions
@@ -97,26 +97,15 @@ theorem norm_primaryFunction_sub_eq_of_isStarNormal {A : Matrix n n ℂ} (hA : I
     (jet jet' : ℂ → ℕ → ℂ) :
     ‖primaryFunction A jet - primaryFunction A jet'‖ =
       ⨆ μ : spectrum ℂ A, ‖jet μ 0 - jet' μ 0‖ := by
-  obtain ⟨U, hU, d, hd⟩ := exists_mem_unitaryGroup_star_mul_mul_eq_diagonal A
-  have hUinv : U⁻¹ = star U := inv_eq_left_inv (mem_unitaryGroup_iff'.1 hU)
-  have hUunit : IsUnit U := (Unitary.toUnits ⟨U, hU⟩).isUnit
-  have hdet := (isUnit_iff_isUnit_det U).1 hUunit
-  have hAd : A = U * diagonal d * U⁻¹ := by
-    simp only [← hd, ← hUinv, Matrix.mul_assoc, mul_nonsing_inv _ hdet, Matrix.mul_one,
-      mul_nonsing_inv_cancel_left _ _ hdet]
-  have hspec : spectrum ℂ A = Set.range d := by
-    rw [← spectrum_diagonal d, ← hd]
-    exact (Unitary.spectrum_star_left_conjugate (U := ⟨U, hU⟩)).symm
-  rw [primaryFunction_sub_eq_conj_diagonal hUunit hAd, hUinv,
-    CStarRing.norm_mul_mem_unitary _ (Unitary.star_mem hU), CStarRing.norm_mem_unitary_mul _ hU]
-  have hfin : Finite (spectrum ℂ A) := A.finite_spectrum.to_subtype
-  refine le_antisymm (l2_opNorm_diagonal_le (Real.iSup_nonneg fun _ ↦ norm_nonneg _) fun i ↦ ?_)
-    (Real.iSup_le (fun μ ↦ ?_) (norm_nonneg _))
-  · exact le_ciSup (f := fun μ : spectrum ℂ A ↦ ‖jet μ 0 - jet' μ 0‖)
-      (Set.finite_range _).bddAbove ⟨d i, hspec ▸ Set.mem_range_self i⟩
-  · obtain ⟨i, hi⟩ : (μ : ℂ) ∈ Set.range d := hspec ▸ μ.property
-    rw [← hi, l2_opNorm_diagonal]
-    exact norm_le_pi_norm (fun i ↦ jet (d i) 0 - jet' (d i) 0) i
+  cases isEmpty_or_nonempty n with
+  | inl h =>
+    rw [spectrum.of_subsingleton, norm_of_subsingleton, Real.iSup_of_isEmpty]
+  | inr h =>
+    obtain ⟨r, hr⟩ := exists_isHermiteInterpolant A (jet - jet')
+    rw [← primaryFunction_sub A jet jet', primaryFunction_eq_aeval hr, ← cfc_polynomial r A hA,
+      ← (IsGreatest.norm_cfc r.eval A r.continuousOn hA).csSup_eq, sSup_image']
+    refine iSup_congr fun μ ↦ congrArg norm ?_
+    exact isHermiteInterpolant_iff.mp hr μ μ.property 0 ((jordanIndex_pos_iff A μ).2 μ.property)
 
 /-- For a normal matrix `A`, `‖f(A) - g(A)‖` is at most the largest `|f(μ) - g(μ)|` over the
 eigenvalues `μ` of `A`: the bound for diagonalizable matrices without the condition number. -/
