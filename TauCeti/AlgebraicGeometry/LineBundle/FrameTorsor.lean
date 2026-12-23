@@ -296,6 +296,13 @@ lemma frameMapOfIso_refl (T : Over S) (e : (frameSheaf M hJ).obj.obj (op T)) :
   refine (frameSheafObjEquiv M T).injective ?_
   rw [frameSheafObjEquiv_frameMapOfIso, Functor.mapIso_refl, Iso.trans_refl]
 
+/-- A composite of isomorphisms induces the composite of the maps of frames. -/
+lemma frameMapOfIso_trans {K : S.Modules} [K.IsQuasicoherent] (ι : M ≅ N) (κ : N ≅ K) (T : Over S)
+    (e : (frameSheaf M hJ).obj.obj (op T)) :
+    frameMapOfIso (ι ≪≫ κ) T e = frameMapOfIso κ T (frameMapOfIso ι T e) := by
+  refine (frameSheafObjEquiv K T).injective ?_
+  simp only [frameSheafObjEquiv_frameMapOfIso, Functor.mapIso_trans, Iso.trans_assoc]
+
 /-- The map of frames induced by an isomorphism commutes with restriction. -/
 lemma frameSheaf_map_frameMapOfIso (ι : M ≅ N) {T T' : Over S} (f : T ⟶ T')
     (e : (frameSheaf M hJ).obj.obj (op T')) :

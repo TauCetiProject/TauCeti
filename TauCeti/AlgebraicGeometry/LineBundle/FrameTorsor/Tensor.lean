@@ -84,6 +84,13 @@ noncomputable def frameTensor (φ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pull
     (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj (M ⊗ N) :=
   (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ ≫ (φ ⊗ₘ ψ) ≫ μ (pullback h) M N
 
+/-- Defining formula of `frameTensor`. -/
+lemma frameTensor_def (φ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj M)
+    (ψ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj N) :
+    frameTensor h φ ψ = (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ ≫
+      (φ ⊗ₘ ψ) ≫ μ (pullback h) M N :=
+  (rfl)
+
 variable {h}
 
 instance isIso_frameTensor (φ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj M)
