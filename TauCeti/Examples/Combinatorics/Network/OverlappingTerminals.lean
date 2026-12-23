@@ -65,7 +65,7 @@ theorem separator_iff (X : Set (Fin 3)) :
 
 /-- Projecting any walk between the fresh terminals and trimming the projection leaves just
 the common vertex. -/
-theorem vertices_trimToSets_project
+theorem vertices_trimToSets_walkEquiv_symm
     (p : ArrowWalk (SplitAuxTerminalHom ChainHom sources targets) (inr false) (inr true)) :
     let w := (walkEquiv ChainHom sources targets).symm p
     (w.2.2.trimToSets (mem_coe.mpr w.1.property) (mem_coe.mpr w.2.1.property)).vertices = [1] := by
@@ -106,7 +106,7 @@ noncomputable def route :
 
 /-- Deleting the terminal arrows and projecting the split arrow recovers the empty walk. -/
 @[simp]
-theorem project_route :
+theorem walkEquiv_symm_route :
     (walkEquiv ChainHom sources targets).symm route =
       ⟨⟨1, by decide⟩, ⟨1, by decide⟩, ArrowWalk.nil 1⟩ := by
   rw [Equiv.symm_apply_eq, walkEquiv_apply, route]
@@ -125,70 +125,17 @@ theorem vertices_route :
 
 /-! ### Cuts and separators -/
 
-/-- Include the entrance of each vertex to be cut. At `0` also include its entrance
-unconditionally, and include its exit exactly when it is to survive. -/
-def side (X : Finset (Fin 3)) : Finset ((Fin 3 × Bool) ⊕ Bool) :=
-  (entrances (insert 0 X) ∪ exits ({0} \ X)).disjSum {false}
-
-@[simp]
-theorem inl_mem_side {X : Finset (Fin 3)} {v : Fin 3} {b : Bool} :
-    inl (v, b) ∈ side X ↔
-      ((v = 0 ∨ v ∈ X) ∧ b = false) ∨ ((v = 0 ∧ v ∉ X) ∧ b = true) := by
-  simp [side]
-
-@[simp]
-theorem inr_mem_side {X : Finset (Fin 3)} {b : Bool} :
-    inr b ∈ side X ↔ b = false := by simp [side]
-
-/-- The split arrows leaving the displayed side recover the selected vertices exactly. -/
-@[simp]
-theorem cutVertices_side (X : Finset (Fin 3)) : cutVertices (side X).toLeft = X := by
-  ext v
-  simp only [mem_cutVertices, mem_toLeft, inl_mem_side]
-  grind
-
 variable (c : Fin 3 → ℕ)
 
-/-- When the middle vertex is selected, no original arrow or terminal arrow leaves the
-side. The only contribution to the cut capacity comes from the selected split arrows. -/
-theorem arrowSum_side {X : Finset (Fin 3)} (hx : 1 ∈ X) :
-    arrowSum (setVertexMengerCapacity (Q := ChainHom) c sources targets)
-      (side X) (side X)ᶜ = ∑ v ∈ X, (c v : ℤ) := by
-  have ha : entrances sources ⊆ (side X).toLeft := by
-    rintro ⟨v, b⟩ h
-    simp [sources] at h
-    simp only [mem_toLeft, inl_mem_side]
-    grind
-  have hb : exits targets ∩ (side X).toLeft = ∅ := by
-    apply eq_empty_iff_forall_notMem.mpr
-    rintro ⟨v, b⟩
-    simp [targets]
-    grind
-  have he : cutArrows ChainHom (side X).toLeft = ∅ := by
-    apply eq_empty_iff_forall_notMem.mpr
-    rintro ⟨v, w, e⟩
-    have h := e.down
-    simp only [mem_cutArrows, mem_toLeft, inl_mem_side]
-    grind
-  rw [arrowSum_setVertexMengerCapacity c (by simp) (by simp), cutVertices_side,
-    sdiff_eq_empty_iff_subset.mpr ha, hb, he]
-  simp
-
-/-- A set separates the terminals exactly when its split arrows are precisely those
-crossing a cut of the same weight. Such a cut is automatically below the large capacity. -/
-theorem separator_iff_exists_cut (X : Finset (Fin 3)) :
-    (∀ a ∈ sources, ∀ b ∈ targets, ¬ReachableAvoiding ChainHom (X : Set (Fin 3)) a b) ↔
+/-- A set contains the middle vertex exactly when it is the set of cut vertices of a
+terminal cut of the same weight. -/
+theorem one_mem_iff_exists_cut (X : Finset (Fin 3)) :
+    1 ∈ X ↔
       ∃ S : Finset ((Fin 3 × Bool) ⊕ Bool), inr false ∈ S ∧ inr true ∉ S ∧
         cutVertices S.toLeft = X ∧
         arrowSum (setVertexMengerCapacity (Q := ChainHom) c sources targets) S Sᶜ =
-          ∑ v ∈ X, (c v : ℤ) := by
-  constructor
-  · intro h
-    exact ⟨side X, by simp, by simp, cutVertices_side X,
-      arrowSum_side c (mem_coe.mp ((separator_iff _).mp h))⟩
-  · rintro ⟨S, hs, ht, rfl, he⟩
-    exact (setSeparator_of_arrowSum_setVertexMengerCapacity_lt hs ht
-      (he.trans_lt (sum_lt_vertexMengerBound c _))).1
+          ∑ v ∈ X, (c v : ℤ) :=
+  (separator_iff X).symm.trans (setSeparator_iff_exists_arrowSum_setVertexMengerCapacity_eq c X)
 
 /-! ### A maximum flow supported on the three-arrow route -/
 
@@ -208,7 +155,8 @@ theorem exists_isMaximum_route :
     (setVertexMengerCapacity_nonneg c sources targets) (le_capacity_of_mem_arrows_route c)
   have hval : f.val = c 1 := val_walkFlow (by simp)
   refine ⟨f, walkFlow_toFun, hval, Flow.isMaximum_iff.mpr fun g ↦ ?_⟩
-  have h := g.val_le_arrowSum (S := side {1}) (by simp) (by simp)
-  rwa [arrowSum_side c (by simp), sum_singleton, ← hval] at h
+  obtain ⟨S, hs, ht, _, he⟩ := (one_mem_iff_exists_cut c {1}).mp (by simp)
+  have h := g.val_le_arrowSum hs ht
+  rwa [he, sum_singleton, ← hval] at h
 
 end TauCeti.Examples.OverlappingTerminals
