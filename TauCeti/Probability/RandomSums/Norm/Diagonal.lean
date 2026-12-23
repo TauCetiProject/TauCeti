@@ -14,11 +14,11 @@ import TauCeti.Analysis.RCLike.Basic
 /-!
 # Diagonals of product-randomized arrays
 
-Let `ν` be a unit law, that is, uniform signs over `ℝ` or uniform phases over `ℂ`
-(`MeasureTheory.Measure.IsUnitLaw`). A square array `x : ι × ι → E` randomized by products
-`εᵢ ε'ⱼ` of two independent families of coefficients of law `ν` has the double random norm
-`MeasureTheory.Measure.doubleNorm ν p x`. Its diagonal `i ↦ x (i, i)` is randomized by the
-products `εᵢ ε'ᵢ`, which are again independent with law `ν`. This file shows:
+Let `ν` be a unit probability law, that is, uniform signs over `ℝ` or uniform phases over `ℂ`
+(`MeasureTheory.Measure.IsUnitLaw` with total mass one). A square array `x : ι × ι → E`
+randomized by products `εᵢ ε'ⱼ` of two independent families of coefficients of law `ν` has the
+double random norm `MeasureTheory.Measure.doubleNorm ν p x`. Its diagonal `i ↦ x (i, i)` is
+randomized by the products `εᵢ ε'ᵢ`, which are again independent with law `ν`. This file shows:
 
 * `MeasureTheory.Measure.doubleNorm_diagonal`: the double random norm of a diagonal array is the
   random norm of its diagonal entries.
@@ -45,8 +45,8 @@ namespace MeasureTheory.Measure
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
   {ν : Measure 𝕜} [IsProbabilityMeasure ν] {p : ℝ≥0∞}
 
-/-- The double random norm of a diagonal array with respect to a unit law is the random norm of
-its diagonal entries, at every exponent. -/
+/-- The double random norm of a diagonal array with respect to a unit probability law is the
+random norm of its diagonal entries, at every exponent. -/
 theorem doubleNorm_diagonal [DecidableEq ι] (hν : IsUnitLaw ν) (x : ι → E) :
     doubleNorm ν p (fun ij : ι × ι ↦ if ij.1 = ij.2 then x ij.1 else 0) = lawNorm ν p x := by
   rw [doubleNorm_eq_eLpNorm_lawNorm]
@@ -57,9 +57,9 @@ theorem doubleNorm_diagonal [DecidableEq ι] (hν : IsUnitLaw ν) (x : ι → E)
   funext i
   simp [smul_ite]
 
-/-- **Diagonal projection.** For a unit law and `1 ≤ p`, the random norm of the diagonal of a
-square array is at most its double random norm with products of independent row and column
-coefficients. This holds at every exponent, including `p = ∞`. -/
+/-- **Diagonal projection.** For a unit probability law and `1 ≤ p`, the random norm of the
+diagonal of a square array is at most its double random norm with products of independent row
+and column coefficients. This holds at every exponent, including `p = ∞`. -/
 theorem lawNorm_diag_le_doubleNorm (hν : IsUnitLaw ν) (hp : 1 ≤ p) (x : ι × ι → E) :
     lawNorm ν p (fun i ↦ x (i, i)) ≤ doubleNorm ν p x := by
   classical

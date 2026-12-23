@@ -20,7 +20,9 @@ family `S` of bounded operators, with output moment `p` and input moment `q`.
 * `TauCeti.RBounded.familyBound_smul`: scaling a family by `c` multiplies its bound by `‖c‖ₑ`,
   for every coefficient law and pair of moments.
 * `TauCeti.RBounded.familyBound_union_le`: over `ℝ` or `ℂ`, a union has bound at most the sum of
-  the two bounds, for a σ-finite coefficient law invariant under negation and `1 ≤ p`.
+  the two bounds, for a σ-finite coefficient law invariant under negation and `1 ≤ p`. In
+  particular, adjoining the zero operator does not change the bound
+  (`TauCeti.RBounded.familyBound_insert_zero`).
 * `TauCeti.RBounded.lawNorm_le_familyBound_mul_of_memLp`: for a probability law invariant under
   negation with a finite nonzero scalar moment of order `q`, over a field in which `2 ≠ 0`, every
   finite test holds with the optimal constant, even when that constant is infinite.
@@ -140,6 +142,19 @@ theorem familyBound_union_le [SigmaFinite ν] (hp : 1 ≤ p) :
         (add_le_add (lawNorm_indicator_le hp _ _) (lawNorm_indicator_le hp _ _))) _
     _ = _ := ENNReal.add_div
     _ ≤ _ := add_le_add (div_le_familyBound hT₁ x) (div_le_familyBound hT₂ x)
+
+/-- Adjoining the zero operator to a family does not change its bound, for a σ-finite
+coefficient law invariant under negation, every input moment and output moment `1 ≤ p`. -/
+@[simp]
+theorem familyBound_insert_zero [SigmaFinite ν] (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
+    familyBound ν p q (insert 0 S) = familyBound ν p q S := by
+  refine le_antisymm ?_ (familyBound_mono (Set.subset_insert 0 S))
+  -- The zero family has bound zero, since all its outputs vanish.
+  have h0 : familyBound ν p q ({0} : Set (X →L[𝕜] Y)) = 0 := by
+    refine le_antisymm (familyBound_le_of_forall fun k T hT x ↦ ?_) bot_le
+    simp [show T = 0 from funext hT, ← Pi.zero_def]
+  rw [Set.insert_eq]
+  exact (familyBound_union_le hp).trans (by rw [h0, zero_add])
 
 /-- A finite family has equal-moment bound at most the sum of its operator norms, for a
 σ-finite coefficient law invariant under negation and `1 ≤ p`. -/

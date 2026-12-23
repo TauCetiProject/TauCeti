@@ -57,6 +57,14 @@ open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
+/-- The `u`-random norms of a tuple rescaled by scalar coefficients depend measurably on
+those coefficients. -/
+theorem measurable_lawNorm_smul {𝕜 E ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
+    [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜] [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [Fintype ι] {u : Measure 𝕜} {p : ℝ≥0∞} (y : ι → E) :
+    Measurable fun z : ι → 𝕜 ↦ lawNorm u p (fun i ↦ z i • y i) :=
+  ((lowerSemicontinuous_lawNorm u p).comp (by fun_prop)).measurable
+
 variable {𝕜 E ι : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
   {g u : Measure 𝕜} [IsProbabilityMeasure g] [IsProbabilityMeasure u] {p : ℝ≥0∞}
@@ -114,13 +122,6 @@ theorem lawNorm_eq_eLpNorm_lawNorm_smul (hg : TauCeti.SymmetricLaw 𝕜 id g)
       (Measure.pi fun _ : ι ↦ g) := by
   classical
   simpa [Finset.sum_filter] using lawNorm_eq_eLpNorm_lawNorm_sum_fiber (p := p) hg hu id y
-
-omit [IsProbabilityMeasure u] in
-/-- The `u`-random norms of a tuple rescaled by scalar coefficients depend measurably on
-those coefficients. -/
-theorem measurable_lawNorm_smul (y : ι → E) :
-    Measurable fun z : ι → 𝕜 ↦ lawNorm u p (fun i ↦ z i • y i) :=
-  ((lowerSemicontinuous_lawNorm u p).comp (by fun_prop)).measurable
 
 /-- **Contraction principle.** For a field-symmetric coefficient law `g` and `1 ≤ p ≤ ∞`,
 multiplying the vectors of a tuple by scalars of norm at most `M` multiplies the random norm

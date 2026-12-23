@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.RBounded.Diagonal
-public import TauCeti.Analysis.Normed.Operator.RBounded.Hull
+public import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
 public import TauCeti.Probability.RandomSums.Norm.Diagonal
 public import TauCeti.Probability.RandomSums.Duality
 import TauCeti.Algebra.BigOperators.Fin
@@ -14,8 +14,9 @@ import TauCeti.Algebra.BigOperators.Fin
 /-!
 # R-bounds from unconditional decompositions
 
-Let `u` be a unit law, uniform signs over `ℝ` or uniform phases over `ℂ`, and `1 ≤ p`. Let
-`Uₙ : X →L[𝕜] Y` be operators whose initial segments randomize every vector boundedly,
+Let `u` be a unit probability law, uniform signs over `ℝ` or uniform phases over `ℂ`, and
+`1 ≤ p`. Let `Uₙ : X →L[𝕜] Y` be operators whose initial segments randomize every vector
+boundedly,
 
 `‖∑ n < N, εₙ • Uₙ x‖_{Lᵖ} ≤ A * ‖x‖` for all `N` and `x`,
 
@@ -33,7 +34,8 @@ bounded, `‖∑ n < N, aₙ • Vₙ‖ ≤ B`. This file proves two of the est
   have R-bound at most `A * B * αₚ⁺(Y) * αₚ⁻(Y) * familyBound u p p S`. Extend each sum by zero
   maps to a common length, bound the sum over the `Vₙ` by
   `MeasureTheory.Measure.eNorm_sum_apply_le_mul_lawNorm`, and apply the array estimate
-  `TauCeti.RBounded.doubleNorm_apply_le` for the middle factors.
+  `TauCeti.RBounded.doubleNorm_apply_le` for the middle factors. This estimate needs only a
+  sign-symmetric unimodular probability law.
 
 ## References
 
@@ -48,10 +50,12 @@ open scoped ENNReal
 
 namespace TauCeti.RBounded
 
-variable {𝕜 : Type*} [RCLike 𝕜]
-  {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [NormedAddCommGroup Z] [NormedSpace 𝕜 Z]
-  {ι κ : Type*} [Fintype ι] [Fintype κ] {p : ℝ≥0∞} {A B : ℝ≥0∞}
+section NormedField
+
+variable {𝕜 : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+  [SecondCountableTopology 𝕜] {X Y : Type*} [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y] {ι κ : Type*} [Fintype ι] [Fintype κ]
+  {p A : ℝ≥0∞}
 
 /-- If the operators `Tᵢ` randomize every vector boundedly, `lawNorm ν p (fun i ↦ Tᵢ x) ≤ A * ‖x‖`,
 then the array `(i, j) ↦ Tᵢ xⱼ` has double random norm at most `A` times the random norm of the
@@ -70,20 +74,25 @@ theorem doubleNorm_apply_le_mul_lawNorm {ν : Measure 𝕜} [SigmaFinite ν] {T 
   rw [eNorm_eq_self, h]
   exact hT _
 
-variable {u : Measure 𝕜} [IsProbabilityMeasure u]
+end NormedField
 
-/-- **Diagonal extraction.** For a unit law and `1 ≤ p`, if the operators `Tᵢ` randomize every
-vector boundedly, `lawNorm u p (fun i ↦ Tᵢ x) ≤ A * ‖x‖`, then applying them to the entries of a
-tuple costs at most `A`: `lawNorm u p (fun i ↦ Tᵢ xᵢ) ≤ A * lawNorm u p x`. This holds at every
-exponent, including `p = ∞`. -/
+variable {𝕜 : Type*} [RCLike 𝕜]
+  {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [NormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+  {ι : Type*} [Fintype ι] {p : ℝ≥0∞} {A B : ℝ≥0∞} {u : Measure 𝕜} [IsProbabilityMeasure u]
+
+/-- **Diagonal extraction.** For a unit probability law and `1 ≤ p`, if the operators `Tᵢ`
+randomize every vector boundedly, `lawNorm u p (fun i ↦ Tᵢ x) ≤ A * ‖x‖`, then applying them to
+the entries of a tuple costs at most `A`: `lawNorm u p (fun i ↦ Tᵢ xᵢ) ≤ A * lawNorm u p x`. This
+holds at every exponent, including `p = ∞`. -/
 theorem lawNorm_apply_le_mul_lawNorm (hu : IsUnitLaw u) (hp : 1 ≤ p) {T : ι → X →L[𝕜] Y}
     (hT : ∀ x, lawNorm u p (fun i ↦ T i x) ≤ A * ‖x‖ₑ) (x : ι → X) :
     lawNorm u p (fun i ↦ T i (x i)) ≤ A * lawNorm u p x :=
   (lawNorm_diag_le_doubleNorm hu hp (fun ij : ι × ι ↦ T ij.1 (x ij.2))).trans
     (doubleNorm_apply_le_mul_lawNorm hT x)
 
-/-- **Diagonal extraction for a sequence of operators.** For a unit law and `1 ≤ p`, if every
-initial segment of the operators `Uₙ` randomizes every vector boundedly,
+/-- **Diagonal extraction for a sequence of operators.** For a unit probability law and `1 ≤ p`,
+if every initial segment of the operators `Uₙ` randomizes every vector boundedly,
 `lawNorm u p (fun n : Fin N ↦ Uₙ x) ≤ A * ‖x‖`, then the family of the `Uₙ` has equal-moment
 bound at most `A`. -/
 theorem familyBound_range_le_of_forall_lawNorm_le (hu : IsUnitLaw u) (hp : 1 ≤ p)
@@ -93,15 +102,16 @@ theorem familyBound_range_le_of_forall_lawNorm_le (hu : IsUnitLaw u) (hp : 1 ≤
   exact iSup₂_le fun N x ↦ ENNReal.div_le_of_le_mul
     (lawNorm_apply_le_mul_lawNorm hu hp (hU N) x)
 
-/-- **Sums with freely chosen middle factors.** Let `u` be a unit law and `1 ≤ p`. Suppose that
-every initial segment of the operators `Uₙ : X →L[𝕜] Y` randomizes every vector boundedly,
+/-- **Sums with freely chosen middle factors.** Let `u` be a sign-symmetric unimodular probability
+law, such as uniform signs or phases, and `1 ≤ p`. Suppose that every initial segment of the
+operators `Uₙ : X →L[𝕜] Y` randomizes every vector boundedly,
 `lawNorm u p (fun n : Fin N ↦ Uₙ x) ≤ A * ‖x‖`, and that every initial sum of the operators
 `Vₙ : Y →L[𝕜] Z` with coefficients of norm one has norm at most `B`. Then the operators
 `∑ n < N, Vₙ ∘ Tₙ ∘ Uₙ`, for all lengths `N` and middle factors `Tₙ` in a family `S`, have
 equal-moment bound at most `A * B * αₚ⁺(Y) * αₚ⁻(Y) * familyBound u p p S`. The middle factors
 may be chosen separately for each sum. -/
-theorem familyBound_sum_comp_le (hu : IsUnitLaw u) (hp : 1 ≤ p) {U : ℕ → X →L[𝕜] Y}
-    {V : ℕ → Y →L[𝕜] Z}
+theorem familyBound_sum_comp_le [u.IsNegInvariant] (hu : ∀ᵐ z ∂u, ‖z‖ = 1) (hp : 1 ≤ p)
+    {U : ℕ → X →L[𝕜] Y} {V : ℕ → Y →L[𝕜] Z}
     (hU : ∀ (N : ℕ) (x : X), lawNorm u p (fun n : Fin N ↦ U n x) ≤ A * ‖x‖ₑ)
     (hV : ∀ (N : ℕ) (a : Fin N → 𝕜), (∀ n, ‖a n‖ = 1) → ‖∑ n, a n • V n‖ₑ ≤ B)
     (S : Set (Y →L[𝕜] Y)) :
@@ -109,8 +119,6 @@ theorem familyBound_sum_comp_le (hu : IsUnitLaw u) (hp : 1 ≤ p) {U : ℕ → X
         F = ∑ n : Fin N, (V n).comp ((T n).comp (U n))} ≤
       A * B * TypeCotype.alphaPlus Y u p * TypeCotype.alphaMinus Y u p * familyBound u p p S := by
   classical
-  have : u.IsNegInvariant :=
-    ⟨by simpa [Measure.neg_def] using hu.map_const_mul (a := -1) (by simp)⟩
   refine familyBound_le_of_forall fun L F hF x ↦ ?_
   choose k T hT hFT using hF
   -- Extend all sums by zero maps to the common length `K`.
@@ -135,7 +143,7 @@ theorem familyBound_sum_comp_le (hu : IsUnitLaw u) (hp : 1 ≤ p) {U : ℕ → X
       simp only [hFG, Finset.smul_sum, _root_.map_sum, _root_.map_smul]
       exact Finset.sum_comm
     rw [hsum, eNorm_eq_self]
-    exact eNorm_sum_apply_le_mul_lawNorm hu.ae_norm_eq_one hp (hV K) _
+    exact eNorm_sum_apply_le_mul_lawNorm hu hp (hV K) _
   calc
     lawNorm u p (fun l ↦ F l (x l)) ≤
         B * eLpNorm (fun z : Fin L → 𝕜 ↦
@@ -151,10 +159,10 @@ theorem familyBound_sum_comp_le (hu : IsUnitLaw u) (hp : 1 ≤ p) {U : ℕ → X
           familyBound u p p (insert 0 S) *
           doubleNorm u p (fun nl : Fin K × Fin L ↦ U nl.1 (x nl.2))) := by
       gcongr
-      exact doubleNorm_apply_le hu.ae_norm_eq_one (zero_lt_one.trans_le hp).ne' hG _
+      exact doubleNorm_apply_le hu (zero_lt_one.trans_le hp).ne' hG _
     _ ≤ B * (TypeCotype.alphaPlus Y u p * TypeCotype.alphaMinus Y u p *
           familyBound u p p S * (A * lawNorm u p x)) := by
-      rw [familyBound_insert_zero hu.symmetricLaw hp]
+      rw [familyBound_insert_zero hp]
       gcongr
       exact doubleNorm_apply_le_mul_lawNorm (hU K) x
     _ = _ := by ring

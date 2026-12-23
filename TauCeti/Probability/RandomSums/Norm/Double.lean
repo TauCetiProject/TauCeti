@@ -152,13 +152,13 @@ omit [IsProbabilityMeasure ν] in
 /-- Changing the signs of some rows and columns of an array does not change its double random
 norm, for a σ-finite coefficient law invariant under negation, at every exponent. -/
 @[simp]
-theorem doubleNorm_units_smul [BorelSpace 𝕜] [SigmaFinite ν] [ν.IsNegInvariant] (ε : ι → ℤˣ)
+theorem doubleNorm_units_smul [MeasurableNeg 𝕜] [SigmaFinite ν] [ν.IsNegInvariant] (ε : ι → ℤˣ)
     (δ : κ → ℤˣ) (x : ι × κ → E) :
     doubleNorm ν s (fun ij ↦ (ε ij.1 * δ ij.2) • x ij) = doubleNorm ν s x := by
   have hcomp := eLpNorm_comp_measurePreserving (p := s)
     (stronglyMeasurable_sum_sum_mul_smul (𝕜 := 𝕜) x).aestronglyMeasurable
-    ((measurePreserving_pi_units_smul (ν := ν) ε).prod
-      (measurePreserving_pi_units_smul (ν := ν) δ))
+    ((measurePreserving_pi_units_smul (μ := ν) ε).prod
+      (measurePreserving_pi_units_smul (μ := ν) δ))
   rw [doubleNorm_def, doubleNorm_def, ← hcomp]
   congr 1
   ext z

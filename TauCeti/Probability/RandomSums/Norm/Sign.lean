@@ -39,6 +39,22 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
+/-- Changing the signs of some coordinates preserves the product of a σ-finite law on an
+additive group that is invariant under negation. -/
+theorem measurePreserving_pi_units_smul {G ι : Type*} [AddCommGroup G] [MeasurableSpace G]
+    [MeasurableNeg G] [Fintype ι] {μ : Measure G} [μ.IsNegInvariant] [SigmaFinite μ]
+    (ε : ι → ℤˣ) :
+    MeasurePreserving (fun (z : ι → G) i ↦ ε i • z i) (Measure.pi fun _ ↦ μ)
+      (Measure.pi fun _ ↦ μ) :=
+  measurePreserving_pi _ _ fun i ↦ by
+    rcases Int.units_eq_one_or (ε i) with h | h
+    · convert MeasurePreserving.id μ using 1
+      ext c
+      simp [h]
+    · convert Measure.measurePreserving_neg μ using 1
+      ext c
+      simp [h]
+
 section NormedField
 
 variable {𝕜 E ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
@@ -48,21 +64,6 @@ section Seminormed
 
 variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
-omit [SecondCountableTopology 𝕜] in
-/-- Changing the signs of some coordinates preserves the product of a σ-finite coefficient law
-invariant under negation. -/
-theorem measurePreserving_pi_units_smul [SigmaFinite ν] (ε : ι → ℤˣ) :
-    MeasurePreserving (fun (z : ι → 𝕜) i ↦ ε i • z i) (Measure.pi fun _ ↦ ν)
-      (Measure.pi fun _ ↦ ν) :=
-  measurePreserving_pi _ _ fun i ↦ by
-    rcases Int.units_eq_one_or (ε i) with h | h
-    · convert MeasurePreserving.id ν using 1
-      ext c
-      simp [h]
-    · convert Measure.measurePreserving_neg ν using 1
-      ext c
-      simp [h]
-
 /-- Changing the signs of some vectors of a tuple does not change its random norm, for a
 σ-finite coefficient law invariant under negation, at every exponent. -/
 @[simp]
@@ -70,7 +71,7 @@ theorem lawNorm_units_smul [SigmaFinite ν] (ε : ι → ℤˣ) (x : ι → E) :
     lawNorm ν p (fun i ↦ ε i • x i) = lawNorm ν p x := by
   have hcomp := eLpNorm_comp_measurePreserving (p := p)
     (by fun_prop : Continuous fun z : ι → 𝕜 ↦ ∑ i, z i • x i).aestronglyMeasurable
-    (measurePreserving_pi_units_smul (ν := ν) ε)
+    (measurePreserving_pi_units_smul (μ := ν) ε)
   rw [lawNorm_def, lawNorm_def, ← hcomp]
   congr 1
   ext z

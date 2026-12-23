@@ -37,8 +37,8 @@ tests is a bounded projection onto the finite coefficient sums, the Rademacher p
 the reals; `TauCeti.BiorthogonalAt.integral_toLp_mul_conj` supplies its biorthogonality
 hypothesis.
 
-For a sign-symmetric unimodular law and `1 ≤ p`, a uniform bound `B` on all unimodular
-sums of operators `Vᵢ` gives `‖∑ i, Vᵢ yᵢ‖ ≤ B * lawNorm ν p y`
+For a sign-symmetric unimodular probability law and `1 ≤ p`, a uniform bound `B` on all
+unimodular sums of operators `Vᵢ` gives `‖∑ i, Vᵢ yᵢ‖ ≤ B * lawNorm ν p y`
 (`MeasureTheory.Measure.eNorm_sum_apply_le_mul_lawNorm`). This operator-valued pairing estimate
 also holds at `p = ∞`.
 
@@ -229,10 +229,10 @@ private theorem card_mul_eNorm_sum_apply_le [DecidableEq ι] {V : ι → E →L[
       Finset.sum_le_sum fun w _ ↦ (ContinuousLinearMap.le_opENorm _ _).trans
         (mul_le_mul_left (hV _ (hunit w)) _)
 
-/-- **Sums of operators with unimodular coefficients.** For a sign-symmetric unimodular law, such
-as uniform signs or phases, and `1 ≤ p`, if every sum `∑ i, aᵢ • Vᵢ` of the operators `Vᵢ` with
-coefficients of norm one has norm at most `B`, then `‖∑ i, Vᵢ yᵢ‖` is at most `B` times the random
-norm of the vectors `yᵢ`. This holds at every exponent, including `p = ∞`. -/
+/-- **Sums of operators with unimodular coefficients.** For a sign-symmetric unimodular probability
+law, such as uniform signs or phases, and `1 ≤ p`, if every sum `∑ i, aᵢ • Vᵢ` of the operators
+`Vᵢ` with coefficients of norm one has norm at most `B`, then `‖∑ i, Vᵢ yᵢ‖` is at most `B` times
+the random norm of the vectors `yᵢ`. This holds at every exponent, including `p = ∞`. -/
 theorem eNorm_sum_apply_le_mul_lawNorm [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hp : 1 ≤ p)
     {V : ι → E →L[𝕜] F} {B : ℝ≥0∞}
     (hV : ∀ a : ι → 𝕜, (∀ i, ‖a i‖ = 1) → ‖∑ i, a i • V i‖ₑ ≤ B) (y : ι → E) :
