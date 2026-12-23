@@ -60,6 +60,7 @@ variable {R M P Q : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddC
 
 /-- Evaluation `Hom(M, P) ⊗ M → P`, tensored with `Q`, sends `x ⊗ m`, for `x : Hom(M, P) ⊗ Q`, to
 the value of `x` at `m`. -/
+@[simp]
 theorem rTensor_lift_id_rTensor_mk_flip (x : (M →ₗ[R] P) ⊗[R] Q) (m : M) :
     (lift LinearMap.id).rTensor Q (((mk R (M →ₗ[R] P) M).flip m).rTensor Q x) =
       rTensorHomToHomRTensor (.id R) M P Q x m := by
@@ -69,6 +70,7 @@ theorem rTensor_lift_id_rTensor_mk_flip (x : (M →ₗ[R] P) ⊗[R] Q) (m : M) :
 
 /-- Evaluation `Hom(M, P) ⊗ M → P`, tensored with `Q`, sends `f ⊗ y`, for `y : M ⊗ Q`, to
 `(f ⊗ 1) y`. -/
+@[simp]
 theorem rTensor_lift_id_rTensor_mk (y : M ⊗[R] Q) (f : M →ₗ[R] P) :
     (lift LinearMap.id).rTensor Q ((mk R (M →ₗ[R] P) M f).rTensor Q y) = f.rTensor Q y := by
   have h : lift LinearMap.id ∘ₗ mk R (M →ₗ[R] P) M f = f := by
