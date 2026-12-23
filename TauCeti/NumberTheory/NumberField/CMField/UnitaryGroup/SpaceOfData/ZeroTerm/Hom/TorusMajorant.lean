@@ -145,13 +145,29 @@ private theorem map_inv_adelicFrame_smul_mul_map (h : adelicUnitaryGroup E s') (
   · rw [← Matrix.mul_assoc, ← Units.val_mul, ← _root_.mul_inv_rev, ← Prod.fst_mul]
     have h_frame := (MulOpposite.op h • T).map_fst_adelicFrame
     rw [frame_smul, MulOpposite.unop_op] at h_frame
-    rw [← h_frame, ← map_inv]
-    exact Matrix.map_mul (f := RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E])
+    have h_map (g : GL n' 𝔸[E]) :
+        ((GeneralLinearGroup.map (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) g : GL n' _) :
+          Matrix n' n' _) = (g : Matrix n' n' 𝔸[E]).map (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) :=
+      Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply _ i j g
+    have h_ξ : (ξ.map (algebraMap E 𝔸[E])).map (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) =
+        ξ.map (algebraMap E (InfiniteAdeleRing E)) :=
+      Matrix.ext fun i j ↦ by
+        rw [Matrix.map_apply, Matrix.map_apply, Matrix.map_apply, RingHom.coe_fst,
+          AdeleRing.algebraMap_fst_def]
+    rw [← h_frame, ← map_inv, h_map, ← h_ξ, ← RingHom.coe_fst, Matrix.map_mul]
   · rw [← Matrix.mul_assoc, ← Units.val_mul, ← _root_.mul_inv_rev, ← Prod.snd_mul]
     have h_frame := (MulOpposite.op h • T).map_snd_adelicFrame
     rw [frame_smul, MulOpposite.unop_op] at h_frame
-    rw [← h_frame, ← map_inv]
-    exact Matrix.map_mul (f := RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E])
+    have h_map (g : GL n' 𝔸[E]) :
+        ((GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) g : GL n' _) :
+          Matrix n' n' _) = (g : Matrix n' n' 𝔸[E]).map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) :=
+      Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply _ i j g
+    have h_ξ : (ξ.map (algebraMap E 𝔸[E])).map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) =
+        ξ.map (algebraMap E 𝔸ᶠ[E]) :=
+      Matrix.ext fun i j ↦ by
+        rw [Matrix.map_apply, Matrix.map_apply, Matrix.map_apply, RingHom.coe_snd,
+          AdeleRing.algebraMap_snd_def]
+    rw [← h_frame, ← map_inv, h_map, ← h_ξ, ← RingHom.coe_snd, Matrix.map_mul]
 
 end FramedHermitianSpace
 
