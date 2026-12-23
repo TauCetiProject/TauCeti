@@ -38,6 +38,7 @@ vertices that are actually reached, is a random locally finite tree.
   and vanishes elsewhere (Neveu's map from offspring fields to trees).
 * `TauCeti.LocallyFiniteTree.IsVertex`, `rootDegree`, `child`, `vertexCount`, `IsFinite` and
   `generationSize`.
+* `TauCeti.LocallyFiniteTree.fringe T u`: the subtree of `T` rooted at the address `u`.
 
 ## Main statements
 
@@ -45,6 +46,8 @@ vertices that are actually reached, is a random locally finite tree.
   when `u` is one and `1 ≤ j ≤ d u` (`TauCeti.isAddress_append_singleton`).
 * `TauCeti.isAddress_prune` and `TauCeti.prune_eq_self`: `prune` preserves addresses and is the
   identity on canonical degree functions.
+* `TauCeti.LocallyFiniteTree.val_eq_of_forall_prefix_val_eq`: the degree at an address is
+  determined by the degrees at the vertices among its prefixes.
 * `TauCeti.LocallyFiniteTree.finite_setOf_isVertex_length`: every generation is finite.
 * `TauCeti.LocallyFiniteTree.generationSize_succ`: the generation sizes satisfy the branching
   recursion over the children of the root.
@@ -370,6 +373,66 @@ theorem child_prune {d : List ℕ → ℕ} {j : ℕ} (hj : 1 ≤ j ∧ j ≤ d [
     (prune d).child j = prune fun v ↦ d (j :: v) := by
   ext u
   simp [hj]
+
+/-! ### Subtrees at an address -/
+
+/-- The subtree of `T` rooted at the address `u`. When `u` is not a vertex this is the one-vertex
+tree, since the degree function of `T` vanishes at every extension of `u`. -/
+def fringe (T : LocallyFiniteTree) (u : List ℕ) : LocallyFiniteTree :=
+  ⟨fun v ↦ T.val (u ++ v), isCanonical_iff.2 fun v j hj ↦ by
+    rw [← List.append_assoc]
+    exact isCanonical_iff.1 T.property (u ++ v) j hj⟩
+
+/-- The degree function of the subtree at `u` is that of the tree on the extensions of `u`. -/
+@[simp] theorem val_fringe_apply (T : LocallyFiniteTree) (u v : List ℕ) :
+    (T.fringe u).val v = T.val (u ++ v) := by
+  rw [fringe]
+
+/-- The subtree at the root is the whole tree. -/
+@[simp] theorem fringe_nil (T : LocallyFiniteTree) : T.fringe [] = T :=
+  Subtype.ext (funext fun v ↦ by simp)
+
+/-- The subtree at `u ++ v` is the subtree at `v` of the subtree at `u`. -/
+theorem fringe_append (T : LocallyFiniteTree) (u v : List ℕ) :
+    T.fringe (u ++ v) = (T.fringe u).fringe v :=
+  Subtype.ext (funext fun w ↦ by simp)
+
+/-- The subtree at the address `[j]` is the subtree at the `j`-th child of the root. -/
+@[simp] theorem fringe_singleton (T : LocallyFiniteTree) (j : ℕ) : T.fringe [j] = T.child j :=
+  Subtype.ext (funext fun v ↦ by simp)
+
+/-- `u ++ v` is a vertex of `T` exactly when `u` is one and `v` is a vertex of the subtree at
+`u`. -/
+theorem isVertex_append {u v : List ℕ} :
+    T.IsVertex (u ++ v) ↔ T.IsVertex u ∧ (T.fringe u).IsVertex v := by
+  have h : (T.fringe u).val = fun w ↦ T.val (u ++ w) := funext (val_fringe_apply T u)
+  rw [isVertex_iff, isVertex_iff, isVertex_iff, isAddress_append, h]
+
+/-! ### Trees with the same degrees along an address -/
+
+/-- If `S` has the degree of `T` at every vertex of `T` that is a proper prefix of `u`, then `u` is
+a vertex of both trees or of neither. -/
+theorem isVertex_iff_of_forall_prefix_val_eq {S : LocallyFiniteTree} {u : List ℕ}
+    (h : ∀ v, v <+: u → v ≠ u → T.IsVertex v → S.val v = T.val v) :
+    S.IsVertex u ↔ T.IsVertex u := by
+  induction u using List.reverseRecOn with
+  | nil => simp
+  | append_singleton u j ih =>
+    have hu : u <+: u ++ [j] := List.prefix_append u [j]
+    rw [isVertex_append_singleton, isVertex_append_singleton,
+      ih fun v hv hne ↦ h v (hv.trans hu) fun hvu ↦ hne (hv.eq_of_length_le (by simp [hvu]))]
+    by_cases hT : T.IsVertex u
+    · rw [h u hu (by simp) hT]
+    · simp [hT]
+
+/-- If `S` has the degree of `T` at every vertex of `T` that is a prefix of `u`, then `S` and `T`
+have the same degree at `u`, whether or not `u` is a vertex. -/
+theorem val_eq_of_forall_prefix_val_eq {S : LocallyFiniteTree} {u : List ℕ}
+    (h : ∀ v, v <+: u → T.IsVertex v → S.val v = T.val v) : S.val u = T.val u := by
+  by_cases hT : T.IsVertex u
+  · exact h u List.prefix_rfl hT
+  · rw [val_eq_zero_of_not_isVertex hT, val_eq_zero_of_not_isVertex
+      (mt (isVertex_iff_of_forall_prefix_val_eq fun v hv _ ↦ h v hv).1 hT)]
 
 /-! ### Generations -/
 
