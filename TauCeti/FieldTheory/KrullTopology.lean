@@ -62,6 +62,8 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   `Field.absoluteGaloisGroup K`, and
   `RingEquiv.topologicalAbelianizationCongr_algAutCongrContinuousMulEquiv_mk` for its action on
   classes in the topological abelianization.
+* `TauCeti.GaloisRep.conjAbsoluteGaloisGroup`: that conjugation for a ring automorphism of
+  `AlgebraicClosure F` preserving `F`, as an automorphism of `Field.absoluteGaloisGroup F`.
 * `AlgEquiv.eq_of_eq_on_basis`: a `K`-algebra automorphism of `E` fixing `algebraMap F E (b i)`
   for every vector of a `K`-basis `b` of `F` fixes `algebraMap F E` pointwise.
 * `AlgEquiv.eventually_fix_algebraMap_of_finite`: for a finite-dimensional extension `F/K` inside
@@ -258,6 +260,16 @@ theorem RingEquiv.algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply {K' : 
         (algAutCongrContinuousMulEquiv e eL heL) σ =
       algAutCongr e eL heL σ :=
   (rfl)
+
+/-- Conjugation `g ↦ σ g σ⁻¹` of `G_F` by a ring automorphism `σ` of `F^alg` restricting to an
+automorphism `τ` of `F`, as an isomorphism of topological groups. This is
+`RingEquiv.algAutCongrContinuousMulEquiv τ σ hσ`, typed as an automorphism of
+`Field.absoluteGaloisGroup F`. -/
+noncomputable abbrev TauCeti.GaloisRep.conjAbsoluteGaloisGroup {F : Type*} [Field F]
+    (τ : F ≃+* F) (σ : AlgebraicClosure F ≃+* AlgebraicClosure F)
+    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x)) :
+    Field.absoluteGaloisGroup F ≃ₜ* Field.absoluteGaloisGroup F :=
+  RingEquiv.algAutCongrContinuousMulEquiv τ σ hσ
 
 /-- The underlying `MulEquiv` of `RingEquiv.algAutCongrContinuousMulEquiv` is
 `RingEquiv.algAutCongr`. -/
