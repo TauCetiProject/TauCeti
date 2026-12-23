@@ -41,7 +41,7 @@ example {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [IsTopologic
 
 /-- For the trivial subgroup, compact induction is the space of locally constant functions with
 compact support. -/
-example {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [NonarchimedeanGroup G]
+example {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
     [T2Space G] [AddCommMonoid V] [Module A V] (σ : Representation A (⊥ : Subgroup G) V)
     (f : G → V) :
     (∃ F ∈ σ.compactInduction, F.val = f) ↔ IsLocallyConstant f ∧ HasCompactSupport f := by

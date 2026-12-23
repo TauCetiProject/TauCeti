@@ -24,8 +24,8 @@ defined here. For smooth `σ`, the sections over the base point are identified w
 (`Representation.coindSectionsEvalOneEquiv`). The support of a section is a subset of `Z`, and the
 sections with compact support form the space `Γ_c(Z, σ)` (`Representation.compactCoindSections`).
 
-For a nonarchimedean group `G`, a covariant function on `G` with compact support modulo `H` is
-smooth as soon as it is locally constant
+A covariant function on `G` with compact support modulo `H` is smooth as soon as it is locally
+constant
 (`Representation.mem_compactInduction_iff_isLocallyConstant`). Now let `G` be locally profinite.
 Then `Γ_c(G ⧸ H, σ)` is the compact induction `c-Ind_H^G σ`
 (`Representation.compactCoindSectionsTopEquiv`). More generally, let `U` and `W` be open subsets of
