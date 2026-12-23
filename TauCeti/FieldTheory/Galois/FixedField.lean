@@ -87,12 +87,14 @@ the closure of `H`.
 * `IntermediateField.fixingSubgroup_inf_separableClosure`
 * `IntermediateField.fixedField_fixingSubgroup`: the correspondence over an intermediate field
   with Galois extension above it, without a Galois assumption on the original base
-* `IntermediateField.exists_units_algebraMap_eq_zpow`: an integer power of a nonzero element
-  fixed by a generator of a Galois subextension is the image of a unit of the base field.
+* `IsGalois.mem_range_algebraMap_of_apply_eq_self`: if `τ` generates the Galois group of `L/K`,
+  an element of `L` fixed by `τ` comes from `K`
+* `IsGalois.exists_units_algebraMap_eq_zpow`: then each integer power of a nonzero such element is
+  the image of a unit of `K`
+* `AlgEquiv.orderOf_autCongr_of_forall_mem_zpowers`: the transport of a generator of `Gal(F/K)`
+  along an isomorphism of `F` has order `[F : K]`
 * `IntermediateField.exists_fixedField_zpowers_pow_algEquiv`: if `σ ^ r = 1`, the field fixed by
-  `σ ^ r` is the whole extension, compatibly with `σ`.
-* `IntermediateField.mem_range_algebraMap_of_apply_eq_self`: if `τ` generates `Gal(F/K)`,
-  an element of `F` fixed by `τ` comes from `K`
+  `σ ^ r` is the whole extension, compatibly with `σ`
 * `IntermediateField.fixingSubgroup_eq_top_iff` and `IntermediateField.fixingSubgroup_eq_bot_iff`:
   in a Galois extension only `⊥` has fixing subgroup `⊤`, and, when `M / E` is Galois, only `⊤`
   has trivial fixing subgroup.
@@ -172,28 +174,6 @@ theorem mem_fixedField_zpowers_iff (σ : M ≃ₐ[K] M) (x : M) :
     x ∈ fixedField (Subgroup.zpowers σ) ↔ σ x = x := by
   rw [mem_fixedField_iff, Subgroup.forall_mem_zpowers]
   exact (MulAction.mem_fixedBy_zpowers_iff_mem_fixedBy (g := σ) (a := x))
-
-/-- **Descent along a cyclic Galois subextension**: let `F` be an intermediate field of `M / K`,
-Galois over `K`, and let `τ` generate `Gal(F/K)`. Then an element of `F` fixed by `τ` comes from
-`K`. -/
-theorem mem_range_algebraMap_of_apply_eq_self {F : IntermediateField K M} [IsGalois K F]
-    {τ : F ≃ₐ[K] F} (hτ : ∀ ρ, ρ ∈ Subgroup.zpowers τ) {x : M} (hxF : x ∈ F)
-    (hx : τ ⟨x, hxF⟩ = ⟨x, hxF⟩) : x ∈ Set.range (algebraMap K M) := by
-  have hfixed : (⟨x, hxF⟩ : F) ∈ fixedField (Subgroup.zpowers τ) :=
-    (mem_fixedField_zpowers_iff _ _).2 hx
-  obtain ⟨a, ha⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 fun ρ ↦
-    (mem_fixedField_iff _ _).1 hfixed ρ (hτ ρ)
-  exact ⟨a, by rw [IsScalarTower.algebraMap_apply K F M, ha, IntermediateField.algebraMap_apply]⟩
-
-/-- Let `F` be an intermediate field of `M / K`, Galois over `K`, and let `τ` generate `Gal(F/K)`.
-Then each integer power of a nonzero element of `F` fixed by `τ` is the image of a unit of `K`. -/
-theorem exists_units_algebraMap_eq_zpow {F : IntermediateField K M} [IsGalois K F]
-    {τ : F ≃ₐ[K] F} (hτ : ∀ ρ, ρ ∈ Subgroup.zpowers τ) {x : M} (hxF : x ∈ F)
-    (hx : τ ⟨x, hxF⟩ = ⟨x, hxF⟩) (hx0 : x ≠ 0) (n : ℤ) :
-    ∃ b : Kˣ, algebraMap K M (b : K) = x ^ n := by
-  obtain ⟨a, rfl⟩ := mem_range_algebraMap_of_apply_eq_self hτ hxF hx
-  have ha : a ≠ 0 := fun h ↦ hx0 (by rw [h, map_zero])
-  exact ⟨Units.mk0 a ha ^ n, by rw [Units.val_zpow_eq_zpow_val, map_zpow₀, Units.val_mk0]⟩
 
 /-- If `σ ^ r = 1`, the field fixed by `σ ^ r` is isomorphic to the whole extension, and the
 isomorphism commutes with `σ`. -/
@@ -799,6 +779,29 @@ theorem of_fixedPoints_le_perfectClosure {K L G : Type*} [Field K] [Field L] [Al
 
 end Algebra.IsAlgebraic
 
+namespace IsGalois
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [IsGalois K L]
+
+/-- **Descent in a cyclic Galois extension**: let `τ` generate the Galois group of `L / K`. Then an
+element of `L` fixed by `τ` comes from `K`. -/
+theorem mem_range_algebraMap_of_apply_eq_self {τ : L ≃ₐ[K] L} (hτ : ∀ ρ, ρ ∈ Subgroup.zpowers τ)
+    {x : L} (hx : τ x = x) : x ∈ Set.range (algebraMap K L) := by
+  have hfixed : x ∈ IntermediateField.fixedField (Subgroup.zpowers τ) :=
+    (IntermediateField.mem_fixedField_zpowers_iff _ _).2 hx
+  exact (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 fun ρ ↦
+    (IntermediateField.mem_fixedField_iff _ _).1 hfixed ρ (hτ ρ)
+
+/-- Let `τ` generate the Galois group of `L / K`. Then each integer power of a nonzero element of
+`L` fixed by `τ` is the image of a unit of `K`. -/
+theorem exists_units_algebraMap_eq_zpow {τ : L ≃ₐ[K] L} (hτ : ∀ ρ, ρ ∈ Subgroup.zpowers τ)
+    {x : L} (hx : τ x = x) (hx0 : x ≠ 0) (n : ℤ) : ∃ b : Kˣ, algebraMap K L (b : K) = x ^ n := by
+  obtain ⟨a, rfl⟩ := mem_range_algebraMap_of_apply_eq_self hτ hx
+  have ha : a ≠ 0 := fun h ↦ hx0 (by rw [h, map_zero])
+  exact ⟨Units.mk0 a ha ^ n, by rw [Units.val_zpow_eq_zpow_val, map_zpow₀, Units.val_mk0]⟩
+
+end IsGalois
+
 namespace AlgEquiv
 
 variable {K M : Type*} [Field K] [Field M] [Algebra K M]
@@ -925,6 +928,14 @@ theorem card_fixedField_pow_roots (σ : M ≃ₐ[K] M) [Finite (Subgroup.zpowers
     rw [← restrictScalarsHom_apply, map_pow, restrictScalarsHom_apply, hk,
       restrictScalars_toFixedFieldAlgEquiv]
     exact hwm
+
+/-- Let `φ` generate the Galois group of `F / K`, and let `f : F ≃ₐ[K] F'`. Then the transport
+`f φ f⁻¹` of `φ` to `F'` has order `[F : K]`. -/
+theorem orderOf_autCongr_of_forall_mem_zpowers {F F' : Type*} [Field F] [Field F'] [Algebra K F]
+    [Algebra K F'] [FiniteDimensional K F] [IsGalois K F] (f : F ≃ₐ[K] F') {φ : F ≃ₐ[K] F}
+    (hφ : ∀ ρ, ρ ∈ Subgroup.zpowers φ) : orderOf (f.autCongr φ) = Module.finrank K F := by
+  rw [f.autCongr.orderOf_eq, orderOf_eq_card_of_forall_mem_zpowers hφ,
+    IsGalois.card_aut_eq_finrank]
 
 end AlgEquiv
 
