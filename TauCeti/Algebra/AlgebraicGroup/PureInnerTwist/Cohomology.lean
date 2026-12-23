@@ -144,6 +144,12 @@ theorem isoClassEquivH1_apply (c : Quotient (isIsomorphicSetoid (PureInnerTwist 
     isoClassEquivH1 H L c = isoClassToH1 H L c :=
   (rfl)
 
+/-- The class of a cocycle `z` corresponds to the pure inner twist `(G, id, z)`. -/
+@[simp]
+theorem isoClassEquivH1_symm_mk (z : NonabelianH1.Cocycle (L ≃ₐ[k] L) (GaloisPoints k H L)) :
+    (isoClassEquivH1 H L).symm (.mk z) = Quotient.mk _ (ofIsCocomm z) := by
+  rw [Equiv.symm_apply_eq, isoClassEquivH1_apply, isoClassToH1_mk, cohomologyClass_ofIsCocomm]
+
 end Commutative
 
 end Galois

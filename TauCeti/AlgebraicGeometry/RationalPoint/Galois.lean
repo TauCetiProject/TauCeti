@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import TauCeti.FieldTheory.KrullTopology
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 
 /-!
 # Galois action on field-valued points
@@ -124,12 +125,8 @@ theorem isLocallyConstant_pointGaloisAction [LocallyOfFiniteType X.hom]
     refine MulAction.mem_stabilizer_iff.mpr (Over.OverMorphism.ext ?_)
     rw [pointGaloisAction_smul_left, ← hfactor, ← Category.assoc, ← Spec.map_comp,
       ← CommRingCat.ofHom_comp, hring]
-  have hopen := Subgroup.isOpen_mono hle <|
+  exact TauCeti.isLocallyConstant_smul_of_isOpen_stabilizer <| Subgroup.isOpen_mono hle <|
     φ.stabilizer_isOpen_of_finiteType fun a ↦ Algebra.IsIntegral.isIntegral (φ a)
-  refine (IsLocallyConstant.iff_eventually_eq _).2 fun σ ↦ ?_
-  filter_upwards [(hopen.leftCoset σ).mem_nhds ⟨1, one_mem _, mul_one σ⟩]
-  rintro _ ⟨τ, hτ, rfl⟩
-  exact (mul_smul σ τ x).trans (congrArg (σ • ·) (MulAction.mem_stabilizer_iff.mp hτ))
 
 end Krull
 

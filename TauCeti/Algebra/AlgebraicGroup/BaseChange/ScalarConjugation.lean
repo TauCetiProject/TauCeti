@@ -136,6 +136,17 @@ theorem baseChangeMap_galoisDescendIso_hom (e : baseChange (K := K) H ≅ baseCh
   apply _root_.CommHopfAlgCat.hom_ext
   exact (_root_.CommHopfAlgCat.ofIso e).map_galoisDescend _
 
+/-- The scalar extension of the inverse of a descended isomorphism is the original inverse. -/
+@[simp]
+theorem baseChangeMap_galoisDescendIso_inv (e : baseChange (K := K) H ≅ baseChange (K := K) G)
+    (he : ∀ σ : K ≃ₐ[k] K, e.hom.hom.scalarConj σ = e.hom.hom) :
+    baseChangeMap (K := K) (galoisDescendIso e he).inv = e.inv := by
+  have h : (baseChangeFunctor (K := K)).mapIso (galoisDescendIso e he) = e := by
+    apply Iso.ext
+    rw [CategoryTheory.Functor.mapIso_hom, baseChangeFunctor_map,
+      baseChangeMap_galoisDescendIso_hom]
+  rw [← baseChangeFunctor_map, ← CategoryTheory.Functor.mapIso_inv, h]
+
 end GaloisDescent
 
 end TauCeti.CommHopfAlgCat

@@ -142,7 +142,7 @@ noncomputable def autEquiv : Aut P ≃* WithConv (P.form →ₐ[k] k) :=
 @[simp]
 theorem ofRational_autEquiv (e : Aut P) :
     ofRational k P.form L (P.autEquiv e) = mapOver P.iso.hom (Hom.point e.asIso.hom) := by
-  rw [← coe_fixedPointsEquiv, autEquiv, MulEquiv.trans_apply, MulEquiv.apply_symm_apply,
+  rw [autEquiv, MulEquiv.trans_apply, ofRational_fixedPointsEquiv_symm,
     coe_autEquivFixedPoints_apply]
 
 /-- The automorphism `(f, g)` of `(G', ψ, z)` corresponding to a rational point `x` of `G'` has

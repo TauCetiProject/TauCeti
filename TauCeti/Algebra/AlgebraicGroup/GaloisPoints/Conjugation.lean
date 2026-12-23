@@ -58,6 +58,13 @@ theorem baseChangeEquiv_apply_tmul (g : GaloisPoints k H L) (s : L) (a : H) :
   rw [baseChangeEquiv, MulEquiv.trans_apply, AlgHom.baseChangePointsMulEquiv_apply_ofConv,
     AlgHom.liftEquiv_tmul, smul_eq_mul]
 
+/-- The point of `G` corresponding to a point of `G_L` is its restriction to `O(G)`. -/
+@[simp]
+theorem equiv_symm_baseChangeEquiv_symm_apply (x : WithConv (L ⊗[k] H →ₐ[L] L)) (a : H) :
+    ((equiv k H L).symm ((baseChangeEquiv k L H).symm x)).ofConv a = x.ofConv (1 ⊗ₜ a) := by
+  obtain ⟨g, rfl⟩ := (baseChangeEquiv k L H).surjective x
+  rw [MulEquiv.symm_apply_apply, baseChangeEquiv_apply_tmul, one_mul]
+
 /-- The extension to `G_L` of a rational point is its base change. -/
 @[simp]
 theorem baseChangeEquiv_ofRational (g : WithConv (H →ₐ[k] k)) :
@@ -149,8 +156,8 @@ theorem equiv_symm_mapOver_apply (f : baseChange (K := L) H' ⟶ baseChange (K :
     (g : GaloisPoints k H L) (a : H') :
     ((equiv k H' L).symm (mapOver f g)).ofConv a =
       (baseChangeEquiv k L H g).ofConv (f.hom (1 ⊗ₜ a)) := by
-  rw [← BialgHom.mapDomain_apply_apply, ← baseChangeEquiv_mapOver]
-  exact ((baseChangeEquiv_apply_tmul _ _ _).trans (one_mul _)).symm
+  rw [← BialgHom.mapDomain_apply_apply, ← baseChangeEquiv_mapOver,
+    ← equiv_symm_baseChangeEquiv_symm_apply, MulEquiv.symm_apply_apply]
 
 /-- The identity of `G_L` is the identity on points. -/
 @[simp]
@@ -186,6 +193,12 @@ theorem mapOver_conjIso_hom (h g : GaloisPoints k H L) :
     ← HopfAlgebra.comp_pointConjugationAlgHom_self]
   exact congrArg (fun φ ↦ toConv ((baseChangeEquiv k L H g).ofConv.comp φ))
     (_root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom _ _)
+
+/-- The inverse of the inner automorphism `Ad(h)` acts on points by conjugation by `h⁻¹`. -/
+@[simp]
+theorem mapOver_conjIso_inv (h g : GaloisPoints k H L) :
+    mapOver (conjIso h).inv g = h⁻¹ * g * h := by
+  rw [← Iso.symm_hom, ← conjIso_inv, mapOver_conjIso_hom, inv_inv]
 
 /-- The Galois conjugate of the image of a point is the image of the conjugate point under the
 conjugate homomorphism. -/

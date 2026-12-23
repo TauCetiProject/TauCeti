@@ -225,6 +225,13 @@ theorem coe_fixedPointsEquiv [Algebra.IsInvariant k L (L ≃ₐ[k] L)] (x : With
     (fixedPointsEquiv k A L x : GaloisPoints k A L) = ofRational k A L x :=
   (rfl)
 
+/-- The rational point of a Galois-fixed point extends to that point. -/
+@[simp]
+theorem ofRational_fixedPointsEquiv_symm [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
+    (x : FixedPoints.subgroup (L ≃ₐ[k] L) (GaloisPoints k A L)) :
+    ofRational k A L ((fixedPointsEquiv k A L).symm x) = x := by
+  rw [← coe_fixedPointsEquiv, MulEquiv.apply_symm_apply]
+
 end Rational
 
 end GaloisPoints
