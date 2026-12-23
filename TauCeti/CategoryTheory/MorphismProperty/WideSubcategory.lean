@@ -70,6 +70,7 @@ instance : ReflectsLimitsOfShape WalkingCospan (wideSubcategoryInclusion P) := b
       ReflectsLimit (cospan f g) (wideSubcategoryInclusion P) from
     ⟨fun {K} ↦ reflectsLimit_of_iso_diagram _ (diagramIsoCospan K).symm⟩
   refine fun f g ↦ ⟨fun {c} hc ↦ ?_⟩
+  -- The inclusion sends a morphism of the wide subcategory to its underlying morphism `.hom`.
   have h : IsPullback (PullbackCone.fst c).hom (PullbackCone.snd c).hom f.hom g.hom :=
     .of_isLimit (PullbackCone.isLimitMapConeEquiv c (wideSubcategoryInclusion P) hc)
   exact ⟨(isPullback_of_isPullback_hom h).isLimit.ofIsoLimit (PullbackCone.eta c).symm⟩
@@ -92,12 +93,15 @@ def map (F : C ⥤ D) (h : P ≤ Q.inverseImage F) : WideSubcategory P ⥤ WideS
 @[expose, simps!]
 def mapCompInclusion (F : C ⥤ D) (h : P ≤ Q.inverseImage F) :
     map F h ⋙ wideSubcategoryInclusion Q ≅ wideSubcategoryInclusion P ⋙ F :=
+  -- Both functors have the same maps by definition. `simp` does not see it, because the two
+  -- identities are identities of objects that are written differently.
   NatIso.ofComponents (fun _ ↦ Iso.refl _)
     fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- The identity functor restricts to the identity functor. -/
 @[expose, simps!]
 def mapId : map (𝟭 C) (le_refl P) ≅ 𝟭 (WideSubcategory P) :=
+  -- The maps agree by definition, as in `mapCompInclusion`.
   NatIso.ofComponents (fun _ ↦ Iso.refl _)
     fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
 
@@ -105,6 +109,7 @@ def mapId : map (𝟭 C) (le_refl P) ≅ 𝟭 (WideSubcategory P) :=
 @[expose, simps!]
 def mapComp (F : C ⥤ D) (G : D ⥤ E) (hF : P ≤ Q.inverseImage F) (hG : Q ≤ R.inverseImage G) :
     map (F ⋙ G) (fun _ _ f hf ↦ hG _ (hF f hf)) ≅ map F hF ⋙ map G hG :=
+  -- The maps agree by definition, as in `mapCompInclusion`.
   NatIso.ofComponents (fun _ ↦ Iso.refl _)
     fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
 
@@ -132,6 +137,7 @@ object of `C`. -/
 def overEquivalenceFunctorCompForget (S : WideSubcategory P) :
     (overEquivalence S).functor ⋙ Over.forget S ⋙ wideSubcategoryInclusion P ≅
       MorphismProperty.Over.forget P ⊤ S.obj ⋙ Over.forget S.obj :=
+  -- The maps agree by definition, as in `mapCompInclusion`.
   NatIso.ofComponents (fun _ ↦ Iso.refl _)
     fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
 
