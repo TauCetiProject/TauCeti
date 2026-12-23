@@ -47,7 +47,8 @@ that is positive only almost everywhere, one restricts first to an invariant con
   satisfies the hypotheses at every point.
 * `TauCeti.SuspensionSpace.instMeasurableVAdd₂`: the flow is jointly measurable.
 * `TauCeti.SuspensionSpace.isLeast_return_base` and `TauCeti.SuspensionSpace.roof_vadd_base`: the
-  base is a cross-section, whose first return time is `r` and whose first return map is `T`.
+  base is a cross-section, whose first return time is `r` and whose first return map is `T`. The
+  base point determines the point of `X` below it (`TauCeti.SuspensionSpace.base_injective`).
 
 ## References
 
@@ -272,8 +273,9 @@ theorem proj_eq_proj_iff {p q : X × ℝ} : proj h p = proj h q ↔
   dsimp only
   linarith [hpq'.2]
 
-/-- Translating before or after projecting gives the same result after a further projection. -/
-theorem proj_toProd_proj_add (p : X × ℝ) (t : ℝ) :
+/-- Translating before or after projecting gives the same result after a further projection. This is
+`TauCeti.SuspensionSpace.vadd_proj` before the group law of the flow is available. -/
+private theorem proj_toProd_proj_add (p : X × ℝ) (t : ℝ) :
     proj h ((proj h p).toProd.1, (proj h p).toProd.2 + t) = proj h (p.1, p.2 + t) := by
   rw [toProd_proj, ← proj_zpow (h.crossings p) p.1 (p.2 + t)]
   congr 2
@@ -344,6 +346,13 @@ theorem toProd_base (x : X) : (base h x).toProd = (x, 0) := (rfl)
 theorem base_eq_proj (x : X) : base h x = proj h (x, 0) := by
   rw [← toProd_base (h := h), proj_toProd]
 
+/-- Different points of the base space give different points of the cross-section. -/
+theorem base_injective : Injective (base h) := fun x y hxy ↦ by
+  simpa using congrArg (fun q ↦ q.toProd.1) hxy
+
+@[simp]
+theorem base_inj {x y : X} : base h x = base h y ↔ x = y := base_injective.eq_iff
+
 theorem mem_range_base {q : SuspensionSpace h} : q ∈ range (base h) ↔ q.toProd.2 = 0 :=
   ⟨fun ⟨x, hx⟩ ↦ by simp [← hx], fun hq ↦ ⟨q.toProd.1, by ext <;> simp [hq]⟩⟩
 
@@ -354,6 +363,7 @@ theorem measurable_base : Measurable (base h) := by
   fun_prop
 
 /-- Every point is reached from the base point below it in time equal to its height. -/
+@[simp]
 theorem snd_vadd_base (q : SuspensionSpace h) : q.toProd.2 +ᵥ base h q.toProd.1 = q := by
   rw [vadd_def, toProd_base, zero_add]
   exact proj_toProd q

@@ -96,6 +96,7 @@ theorem measurableSet_suspensionCarrier (T : X ≃ᵐ X) (hr : Measurable r) :
   exact .iInter fun n ↦ measurableSet_lt measurable_const (hr.comp (T.measurable_toEquiv_zpow n))
 
 /-- The carrier of a suspension is invariant. -/
+@[simp]
 theorem apply_mem_suspensionCarrier_iff {x : X} :
     T x ∈ suspensionCarrier T r ↔ x ∈ suspensionCarrier T r := by
   have hz (n : ℤ) : (T.toEquiv ^ n) (T x) = (T.toEquiv ^ (n + 1)) x := by
@@ -115,6 +116,7 @@ theorem apply_mem_suspensionCarrier_iff {x : X} :
   · rw [comp_def, OrderIso.tendsto_atBot_iff, ← tendsto_map'_iff, OrderIso.map_atBot]
 
 /-- The carrier of a suspension is its own preimage. -/
+@[simp]
 theorem preimage_suspensionCarrier (T : X ≃ᵐ X) (r : X → ℝ) :
     T ⁻¹' suspensionCarrier T r = suspensionCarrier T r :=
   Set.ext fun _ ↦ apply_mem_suspensionCarrier_iff
