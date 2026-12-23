@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Homogenize.Basic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.Data.Fin.VecNotation
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 
 /-!
@@ -295,13 +296,11 @@ theorem aeval_homogSubst_eq_aeval_homogenize {A : Type*} [CommSemiring A] [Algeb
         ![algebraMap R A (M 0 0) * x + algebraMap R A (M 0 1),
           algebraMap R A (M 1 0) * x + algebraMap R A (M 1 1)]
         (p.homogenize n) := by
-  have h : (fun i => aeval x
-      (![C (M 0 0) * X + C (M 0 1), C (M 1 0) * X + C (M 1 1)] i)) =
-      ![algebraMap R A (M 0 0) * x + algebraMap R A (M 0 1),
-        algebraMap R A (M 1 0) * x + algebraMap R A (M 1 1)] := by
-    ext i
-    fin_cases i <;> simp
-  rw [homogSubst_eq_aeval, MvPolynomial.comp_aeval_apply, h]
+  rw [homogSubst_eq_aeval, MvPolynomial.comp_aeval_apply]
+  have h := Matrix.comp_vec2 (aeval (R := R) x)
+    (C (M 0 0) * X + C (M 0 1)) (C (M 1 0) * X + C (M 1 1))
+  simp only [Function.comp_def, map_add, map_mul, aeval_C, aeval_X] at h
+  rw [h]
 
 /-- Evaluating `p.homogSubst n M` at `x : R` is evaluating the degree-`n` homogenization of `p`
 at `(M₀₀ x + M₀₁, M₁₀ x + M₁₁)`. -/
