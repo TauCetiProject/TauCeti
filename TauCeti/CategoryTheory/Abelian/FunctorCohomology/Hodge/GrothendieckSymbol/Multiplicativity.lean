@@ -95,10 +95,10 @@ private lemma mem_snocRel_iff {d : ℕ} {X : HodgePair.{u} k}
       TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) p.1.1 (p.1.2 0) j).fst) = 1 ∧
       (p.1.2 ∈ ((unimodular k (Fin 1)).whiskerLeft sqZeroExt).obj X ∨
         (p.2 (Fin.last d)).fst = 0) := by
-  change ((affineSpaceSnoc k d).app (sqZeroExt.obj X) p.1, p.2) ∈ (symbolRel (d + 1)).obj X ∧
-    p ∈ (snocUnitOrZero d).obj X ↔ _
-  rw [mem_symbolRel_iff]
+  rw [snocRel, Subfunctor.min_obj, Set.mem_inter_iff, Subfunctor.preimage_obj, Set.mem_preimage,
+    mem_symbolRel_iff]
   refine and_congr (Iff.of_eq ?_) Iff.rfl
+  -- On types, `(f ⊗ₘ 𝟙 _).app X p` is the pair `(f.app X p.1, p.2)` by definition.
   exact congrArg (fun w : Fin (d + 1) → TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg) ↦
       (fun j ↦ (p.2 j).fst) ⬝ᵥ (fun j ↦ (w j).fst) = 1)
     (affineSpaceSnoc_app_apply k d (sqZeroExt.obj X) p.1)
@@ -389,6 +389,8 @@ private lemma boundary_comp_snocLift_app_freeMk
       rw [pow_add, mul_left_comm, ← pow_add, Even.neg_one_pow ⟨d, rfl⟩, mul_one]
     rw [Fin.val_last, ← mul_assoc, hd, zsmul_eq_mul]
     push_cast
+    -- Both sides print alike: they differ only in implicit instance arguments, which agree
+    -- by unfolding.
     rfl
   rw [NatTrans.comp_app_apply, AddCommGrpCat.freeMk_eq_of, Witnessed.boundary_app_of]
   refine (map_sum ((snocLift d).app X).hom _ _).trans ?_
@@ -480,6 +482,22 @@ private lemma cokernel_π_snocCocycle_comp_map_whiskerRight_ι :
   exact (cokernel.π _ ≫= hS.exact.lift_f _ _).trans
     (Witnessed.cokernel_π_boundaryFromCoker_assoc _ _ _)
 
+/-- At a point `((v, x), l)` with `d + 1` witnesses, the value of `snocCocycle d` maps under
+`⋀ ⊗ ℤ[𝔸^1 ∖ 0] ⟶ ⋀ ⊗ ℤ[𝔸^1]` to `(-1)^d x_A det(l) · (v_1)_ι ∧ ⋯ ∧ (v_d)_ι ⊗ [x]`, with
+`det(l)` taken on the components in `A`. -/
+private lemma map_whiskerRight_ι_app_snocCocycle_app_freeMk
+    (t : (Witnessed.functor (snocRel (k := k) d) (d + 1)).obj X) :
+    (((objectwiseTensor _).obj exteriorAddCommGrp).map
+      (Functor.whiskerRight (Subfunctor.ι (𝕌₁ k)) AddCommGrpCat.free)).app X
+      ((cokernel.π (Witnessed.boundary (snocRel (k := k) d) (d + 1)) ≫ snocCocycle d).app X
+        (AddCommGrpCat.freeMk t)) =
+      (((-1) ^ d * ((t.val.1.2 0).fst * Matrix.det fun i j ↦ (t.val.2 i j).fst)) •
+        ExteriorAlgebra.ιMulti X.baseAlg d (fun j ↦ (t.val.1.1 j).snd) :
+          ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) ⊗ₜ[ℤ]
+        AddCommGrpCat.freeMk t.val.1.2 := by
+  rw [← NatTrans.comp_app_apply, Category.assoc, cokernel_π_snocCocycle_comp_map_whiskerRight_ι]
+  exact boundary_comp_snocLift_app_freeMk t
+
 /-- Let `ω : ℤ[𝔸^1 ∖ 0] ⟶ ⋀` send each unit `a + m` to some `w` with `a w = m`. Then
 `snocCocycle d`, followed by `ω` on the second factor and the wedge product, sends a point
 `((v, x), l)` with `d + 1` witnesses to `(-1)^d det(l) · ((v, x)_1)_ι ∧ ⋯ ∧ ((v, x)_{d+1})_ι`,
@@ -504,20 +522,13 @@ private lemma cokernel_π_snocCocycle_comp_exteriorMulPairing_app_freeMk
   have hinj : Function.Injective ((((objectwiseTensor _).obj exteriorAddCommGrp).map
       (Functor.whiskerRight (Subfunctor.ι (𝕌₁ k)) AddCommGrpCat.free)).app X) :=
     (AddCommGrpCat.mono_iff_injective _).1 inferInstance
+  have hs := map_whiskerRight_ι_app_snocCocycle_app_freeMk t
   set s := (cokernel.π (Witnessed.boundary (snocRel (k := k) d) (d + 1)) ≫ snocCocycle d).app X
     (AddCommGrpCat.freeMk t) with hs_def
-  have hs : (((objectwiseTensor _).obj exteriorAddCommGrp).map
-      (Functor.whiskerRight (Subfunctor.ι (𝕌₁ k)) AddCommGrpCat.free)).app X s =
-      (((-1) ^ d * ((t.val.1.2 0).fst * Matrix.det fun i j ↦ (t.val.2 i j).fst)) •
-        ExteriorAlgebra.ιMulti X.baseAlg d (fun j ↦ (t.val.1.1 j).snd) :
-          ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) ⊗ₜ[ℤ]
-        AddCommGrpCat.freeMk t.val.1.2 := by
-    rw [hs_def, ← NatTrans.comp_app_apply, Category.assoc,
-      cokernel_π_snocCocycle_comp_map_whiskerRight_ι]
-    exact boundary_comp_snocLift_app_freeMk t
   rw [← Category.assoc, NatTrans.comp_app_apply, ← hs_def]
   by_cases hx : t.val.1.2 ∈ (𝕌₁ k).obj X
-  · obtain ⟨w, hw, hωx⟩ := hω X ⟨t.val.1.2, hx⟩
+  · -- `s` is the image of `w ⊗ [x]` with `x w = x_ι`; its wedge product appends `x_ι`.
+    obtain ⟨w, hw, hωx⟩ := hω X ⟨t.val.1.2, hx⟩
     have hι : (Functor.whiskerRight (Subfunctor.ι (𝕌₁ k)) AddCommGrpCat.free).app X
         (AddCommGrpCat.freeMk ⟨t.val.1.2, hx⟩) = AddCommGrpCat.freeMk t.val.1.2 := by
       rw [Functor.whiskerRight_app, AddCommGrpCat.free_map_apply]
