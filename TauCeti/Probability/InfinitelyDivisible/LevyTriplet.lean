@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
@@ -135,16 +136,8 @@ theorem measure_Iio_neg_lt_top (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
 theorem measureReal_abs_gt_eq_add (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
     T.levyMeasure.real {x | r < |x|} =
       T.levyMeasure.real (Set.Ioi r) + T.levyMeasure.real (Set.Iio (-r)) := by
-  have hset : {x : ℝ | r < |x|} = Set.Ioi r ∪ Set.Iio (-r) := by
-    ext x
-    simp [lt_abs, lt_neg]
-  have hdisj : Disjoint (Set.Ioi r) (Set.Iio (-r)) :=
-    Set.disjoint_left.2 fun x hx hx' ↦ by
-      rw [Set.mem_Ioi] at hx
-      rw [Set.mem_Iio] at hx'
-      linarith
-  rw [hset, measureReal_union hdisj measurableSet_Iio (T.measure_Ioi_lt_top hr).ne
-    (T.measure_Iio_neg_lt_top hr).ne]
+  rw [Set.setOf_lt_abs, measureReal_union (Set.Iio_disjoint_Ioi_of_le (neg_le_self hr.le))
+    measurableSet_Ioi (T.measure_Iio_neg_lt_top hr).ne (T.measure_Ioi_lt_top hr).ne, add_comm]
 
 /-- The tail `ν {x | r < |x|}` of a Lévy measure tends to `0` as `r → ∞`. -/
 theorem tendsto_measureReal_abs_gt_atTop (T : LevyTriplet) :

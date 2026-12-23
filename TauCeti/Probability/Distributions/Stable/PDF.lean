@@ -144,11 +144,8 @@ zero. -/
 theorem stablePDFReal_zero_scale (α β m x : ℝ) : stablePDFReal α β 0 m x = 0 := by
   by_cases hv : α ∈ Ioc 0 2 ∧ |β| ≤ 1
   · obtain ⟨hα, hβ⟩ := hv
-    refine Measure.charFunDensity_of_not_integrable (fun h ↦ ?_) x
-    have h1 : Integrable (fun _ : ℝ ↦ (1 : ℝ)) := h.norm.congr (ae_of_all _ fun t ↦ by
-      simp [norm_charFun_stableMeasure hα hβ, Real.zero_rpow hα.1.ne'])
-    simp only [integrable_const_iff, one_ne_zero, false_or] at h1
-    simpa [Real.volume_univ] using measure_lt_top (volume : Measure ℝ) univ
+    rw [stablePDFReal_def, stableMeasure_zero_scale hα hβ, Measure.charFunDensity_dirac,
+      Pi.zero_apply]
   · exact stablePDFReal_of_invalid
       (by simpa only [mem_Ioc, not_and_or, not_lt, not_le, or_assoc] using hv) 0 m x
 

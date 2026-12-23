@@ -21,8 +21,8 @@ This is how the self-similarity of the Lévy measure of a stable law forces powe
 
 ## Main results
 
-* `MonotoneOn.eq_mul_of_natCast_mul`: `H(y) = y H(1)`.
-* `AntitoneOn.eq_mul_rpow_neg`: `G(x) = G(1) x ^ (-α)` when `G(x / n ^ (1 / α)) = n G(x)`.
+* `MonotoneOn.apply_eq_mul_of_map_natCast_mul`: `H(y) = y H(1)`.
+* `AntitoneOn.apply_eq_mul_rpow_neg`: `G(x) = G(1) x ^ (-α)` when `G(x / n ^ (1 / α)) = n G(x)`.
 * `AntitoneOn.exists_eq_rpow_inv`: the factors are `a n = n ^ (1 / α)`.
 * `AntitoneOn.eq_one_of_forall_div_eq`: a nonconstant `G` with `G(x / a) = G(x)` has `a = 1`.
 * `Real.log_mul_log_le_of_forall_pow_le`: comparing all natural powers of two pairs of numbers
@@ -80,7 +80,7 @@ theorem log_mul_log_le_of_forall_pow_le {c d u v : ℝ} (hc : 1 ≤ c) (hd : 1 �
 end Real
 
 /-- A monotone function on `(0, ∞)` with `H(n y) = n H(y)` for every natural `n ≥ 1` is linear. -/
-theorem MonotoneOn.eq_mul_of_natCast_mul {H : ℝ → ℝ} (hH : MonotoneOn H (Ioi 0))
+theorem MonotoneOn.apply_eq_mul_of_map_natCast_mul {H : ℝ → ℝ} (hH : MonotoneOn H (Ioi 0))
     (h : ∀ n : ℕ, 0 < n → ∀ y, 0 < y → H (n * y) = n * H y) {y : ℝ} (hy : 0 < y) :
     H y = y * H 1 := by
   have h0 {z : ℝ} (hz : 0 < z) : 0 ≤ H z := by
@@ -117,7 +117,7 @@ theorem MonotoneOn.eq_mul_of_natCast_mul {H : ℝ → ℝ} (hH : MonotoneOn H (I
 /-- An antitone function on `(0, ∞)` with `G(x / n ^ (1 / α)) = n G(x)` for every natural `n ≥ 1`
 is a multiple of `x ^ (-α)`. Every real `α` is allowed: for `α = 0` the hypothesis forces `G = 0`,
 and for `α < 0` it forces `G ≤ 0`. -/
-theorem AntitoneOn.eq_mul_rpow_neg {G : ℝ → ℝ} (hG : AntitoneOn G (Ioi 0)) {α : ℝ}
+theorem AntitoneOn.apply_eq_mul_rpow_neg {G : ℝ → ℝ} (hG : AntitoneOn G (Ioi 0)) {α : ℝ}
     (h : ∀ n : ℕ, 0 < n → ∀ x, 0 < x → G (x / (n : ℝ) ^ α⁻¹) = n * G x)
     {x : ℝ} (hx : 0 < x) : G x = G 1 * x ^ (-α) := by
   rcases eq_or_ne α 0 with rfl | hα
@@ -139,8 +139,8 @@ theorem AntitoneOn.eq_mul_rpow_neg {G : ℝ → ℝ} (hG : AntitoneOn G (Ioi 0))
     · have hmono : MonotoneOn (fun y ↦ -G (y ^ (-α⁻¹))) (Ioi 0) := fun y hy z hz hyz ↦
         neg_le_neg (hG (Real.rpow_pos_of_pos hy _) (Real.rpow_pos_of_pos hz _)
           (Real.rpow_le_rpow (mem_Ioi.1 hy).le hyz (by simpa using hα.le)))
-      simpa using hmono.eq_mul_of_natCast_mul (fun n hn y hy ↦ by simp [hH n hn y hy]) hx'
-    · exact MonotoneOn.eq_mul_of_natCast_mul (H := fun y ↦ G (y ^ (-α⁻¹)))
+      simpa using hmono.apply_eq_mul_of_map_natCast_mul (fun n hn y hy ↦ by simp [hH n hn y hy]) hx'
+    · exact MonotoneOn.apply_eq_mul_of_map_natCast_mul (H := fun y ↦ G (y ^ (-α⁻¹)))
         (fun y hy z hz hyz ↦ hG (Real.rpow_pos_of_pos hz _) (Real.rpow_pos_of_pos hy _)
           (Real.rpow_le_rpow_of_nonpos hy hyz (by simpa using hα.le))) hH hx'
   rw [← hback, hlin, hback, Real.one_rpow, mul_comm]

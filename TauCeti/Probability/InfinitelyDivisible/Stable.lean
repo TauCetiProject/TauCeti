@@ -204,7 +204,8 @@ theorem IsStableLawWithIndex.index_unique {α' : ℝ} (h : IsStableLawWithIndex 
   have heq : ((2 : ℕ) : ℝ) ^ α⁻¹ = ((2 : ℕ) : ℝ) ^ α'⁻¹ :=
     (eq_and_eq_of_affineMap_eq (μ := μ.toProbabilityMeasure) h.not_isDegenerate
       (by positivity) (by positivity) (ProbabilityMeasure.toMeasure_injective
-        (by simpa only [toMeasure_affineMap] using! hb.symm.trans hb'))).1
+        (by simpa only [toMeasure_affineMap, Measure.coe_toProbabilityMeasure] using
+          hb.symm.trans hb'))).1
   exact inv_injective ((Real.rpow_right_inj (by norm_num) (by norm_num)).1 heq)
 
 /-! ### Examples -/

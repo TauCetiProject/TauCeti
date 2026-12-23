@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Dirac measures: cumulative masses, pushforwards, additive rigidity and finite convex combinations
@@ -304,8 +305,7 @@ theorem IsDegenerate.map {β : Type*} [MeasurableSpace β] {μ : Measure α} (h 
 theorem _root_.MeasureTheory.Measure.not_isDegenerate_of_nullSingletonClass (μ : Measure α)
     [NullSingletonClass μ] : ¬ IsDegenerate μ := by
   rintro ⟨c, rfl⟩
-  have h : Measure.dirac c {c} = 1 := Measure.dirac_apply_of_mem (Set.mem_singleton c)
-  exact one_ne_zero (h.symm.trans (measure_singleton c))
+  exact not_nullSingletonClass_dirac c ‹_›
 
 end Degenerate
 

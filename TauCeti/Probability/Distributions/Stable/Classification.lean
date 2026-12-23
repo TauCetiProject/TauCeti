@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Distributions.Stable.Levy.Triplet
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction
 import TauCeti.Analysis.SpecialFunctions.Pow.NatScaling
-import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.Distributions.Stable.PDF
 import TauCeti.Probability.Distributions.Stable.Tails
@@ -142,32 +141,23 @@ theorem LevyTriplet.exists_levyMeasure_eq_map_of_measureReal_eq (T : LevyTriplet
     ⟨T.pos_of_le_measureReal_abs_gt hc ((eventually_gt_atTop 0).mono habs),
       T.lt_two_of_le_measureReal_abs_gt hc (eventually_mem_nhdsWithin.mono habs)⟩
   refine ⟨hα, ?_⟩
-  have hK := stableTailConstant_pos hα
   have h₁ : 0 ≤ c₁ := by
     simpa [hpos 1 one_pos] using measureReal_nonneg (μ := T.levyMeasure) (s := Ioi 1)
   have h₂ : 0 ≤ c₂ := by
     simpa [hneg 1 one_pos] using measureReal_nonneg (μ := T.levyMeasure) (s := Iio (-1))
-  have hβ : |(c₁ - c₂) / (c₁ + c₂)| ≤ 1 := by
-    rw [abs_div, abs_of_pos hc, div_le_one hc, abs_le]
-    constructor <;> linarith
-  set S := (c₁ + c₂) / (2 * stableTailConstant α) with hS
-  have hS₀ : 0 < S := by positivity
-  obtain ⟨s, hs, hsS⟩ : ∃ s : ℝ≥0, 0 < s ∧ (s : ℝ) ^ α = S :=
-    ⟨(S ^ α⁻¹).toNNReal, toNNReal_pos.2 (by positivity), by
-      rw [coe_toNNReal _ (by positivity), rpow_inv_rpow hS₀.le hα.1.ne']⟩
-  refine ⟨(c₁ - c₂) / (c₁ + c₂), hβ, s, hs, ?_⟩
-  rw [map_const_mul_stableLevyMeasure _ _ (NNReal.coe_pos.2 hs), hsS]
+  obtain ⟨β, hβ, s, hs, rfl, rfl⟩ := exists_rpow_mul_one_add_eq_and_one_sub_eq hα.1.ne'
+    (stableTailConstant_pos hα) h₁ h₂ hc
+  refine ⟨β, hβ, s, hs, ?_⟩
+  rw [map_const_mul_stableLevyMeasure _ _ (NNReal.coe_pos.2 hs)]
   refine T.levyMeasure_eq_of_measureReal_eq (by simp) (fun x hx ↦ ?_) (fun x hx ↦ ?_)
     (fun x hx ↦ ?_) fun x hx ↦ ?_
   · simp [stableLevyMeasure_Ioi hα hβ hx, ENNReal.mul_eq_top]
   · simp [stableLevyMeasure_Iio hα hβ hx, ENNReal.mul_eq_top]
-  · rw [measureReal_ennreal_smul_apply, ENNReal.toReal_ofReal hS₀.le, hpos x hx,
-      measureReal_stableLevyMeasure_Ioi hα hβ hx, hS]
-    field_simp
+  · rw [measureReal_ennreal_smul_apply, ENNReal.toReal_ofReal (by positivity), hpos x hx,
+      measureReal_stableLevyMeasure_Ioi hα hβ hx]
     ring
-  · rw [measureReal_ennreal_smul_apply, ENNReal.toReal_ofReal hS₀.le, hneg x hx,
-      measureReal_stableLevyMeasure_Iio hα hβ hx, hS]
-    field_simp
+  · rw [measureReal_ennreal_smul_apply, ENNReal.toReal_ofReal (by positivity), hneg x hx,
+      measureReal_stableLevyMeasure_Iio hα hβ hx]
     ring
 
 /-- **Self-similar Lévy measures are stable.** Let `ν ≠ 0` be a Lévy measure such that, for every
@@ -183,8 +173,8 @@ theorem LevyTriplet.exists_levyMeasure_eq_map_of_smul_eq_map (hν : T.levyMeasur
   have hmeas (x : ℝ) : MeasurableSet {y : ℝ | x < |y|} := by measurability
   have hpre (n : ℕ) (hn : 0 < n) {t : Set ℝ} (ht : MeasurableSet t) :
       T.levyMeasure.real ((a n * ·) ⁻¹' t) = n * T.levyMeasure.real t := by
-    simpa using
-      measureReal_preimage_of_smul_eq_map (measurable_const_mul (a n)).aemeasurable (h n hn) ht
+    rw [← map_measureReal_apply (measurable_const_mul (a n)) ht, ← h n hn,
+      measureReal_nnreal_smul_apply, NNReal.coe_natCast]
   have habs (n : ℕ) (hn : 0 < n) (x : ℝ) (_ : 0 < x) :
       T.levyMeasure.real {y | x / a n < |y|} = n * T.levyMeasure.real {y | x < |y|} := by
     rw [← hpre n hn (hmeas x)]
@@ -200,13 +190,13 @@ theorem LevyTriplet.exists_levyMeasure_eq_map_of_smul_eq_map (hν : T.levyMeasur
     fun x hx y _ hxy ↦ measureReal_mono (fun z hz ↦ hxy.trans_lt hz) (T.measure_abs_gt_lt_top hx).ne
   obtain ⟨x₀, hx₀, hpos⟩ := LevyTriplet.exists_measureReal_abs_gt_pos hν
   obtain ⟨α, -, haα⟩ := habs_anti.exists_eq_rpow_inv hx₀ hpos ha habs
-  have habsα (x : ℝ) (hx : 0 < x) := habs_anti.eq_mul_rpow_neg
+  have habsα (x : ℝ) (hx : 0 < x) := habs_anti.apply_eq_mul_rpow_neg
     (fun n hn x hx ↦ haα n hn ▸ habs n hn x hx) hx
-  have hIoiα (x : ℝ) (hx : 0 < x) := AntitoneOn.eq_mul_rpow_neg
+  have hIoiα (x : ℝ) (hx : 0 < x) := AntitoneOn.apply_eq_mul_rpow_neg
     (G := fun x ↦ T.levyMeasure.real (Ioi x))
     (fun x hx y _ hxy ↦ measureReal_mono (Ioi_subset_Ioi hxy) (T.measure_Ioi_lt_top hx).ne)
     (fun n hn x hx ↦ haα n hn ▸ hIoi n hn x hx) hx
-  have hIioα (x : ℝ) (hx : 0 < x) := AntitoneOn.eq_mul_rpow_neg
+  have hIioα (x : ℝ) (hx : 0 < x) := AntitoneOn.apply_eq_mul_rpow_neg
     (G := fun x ↦ T.levyMeasure.real (Iio (-x)))
     (fun x hx y _ hxy ↦ measureReal_mono (Iio_subset_Iio (neg_le_neg hxy))
       (T.measure_Iio_neg_lt_top hx).ne) (fun n hn x hx ↦ haα n hn ▸ hIio n hn x hx) hx
