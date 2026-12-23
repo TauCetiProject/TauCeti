@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Fourier
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
 import TauCeti.Analysis.Calculus.BumpFunction.Normed
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Real zero terms of base-adapted splittings on spaces of maps
@@ -162,11 +163,10 @@ theorem realZeroTerm_reindex (e : p ≃ q)
     realZeroTerm W h₄ h₇ (hD.reindex e) T μ' hθ h_ne hθ₀ =
       realZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ := by
   refine realZeroTerm_eq_of_ι_eq W h₄ h₇ hD T μ hθ h_ne hθ₀ (hD.reindex e) (reindex_ι D e) ?_ μ'
-  have h : (D.reindex e).kᴴ * V.gram * D.k = (D.kᴴ * V.gram * D.k).submatrix e.symm id := by
-    rw [reindex_k, conjTranspose_submatrix]
-    rfl
-  rw [h, D.gram_kk]
-  rfl
+  have h := submatrix_mul_mul_submatrix D.kᴴ V.gram D.k e.symm id
+  rw [submatrix_id_id, D.gram_kk, submatrix_zero] at h
+  rw [reindex_k, conjTranspose_submatrix]
+  exact h
 
 /-- **Real zero terms in stages**: for base-adapted splittings `D` of `V` over `V₀` and `D'` of
 `V₀` over `V₁`, the real zero term of `D ∘ D'` is the real zero term of `D` followed by that of
