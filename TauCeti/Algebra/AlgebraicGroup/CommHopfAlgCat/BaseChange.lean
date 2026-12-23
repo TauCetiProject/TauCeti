@@ -43,9 +43,8 @@ evaluated on `K`-algebras.
   morphism descends along a faithfully flat extension of the base ring.
 * `CommHopfAlgCat.baseChangeFunctor`: functorial base change on commutative Hopf algebras.
 * `CommHopfAlgCat.baseChangeTowerIso` and `CommHopfAlgCat.baseChangeSelfIso`: base change
-  composes in stages and is trivial along the identity.
-* `CommHopfAlgCat.baseChangeMap_baseChangeMap_comp_baseChangeTowerIso_hom`: the comparison of base
-  change in stages is natural in the coordinate Hopf algebra.
+  composes in stages and is trivial along the identity. The tower comparison is natural by
+  `CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality`.
 * `CommHopfAlgCat.baseChangePointsMulEquiv`: the inherited point equivalence
   `(K ⊗[k] H →ₐ[K] A) ≃* (H →ₐ[k] A)`.
 * `CommHopfAlgCat.baseChangeIsoPointsMulEquiv`: the same equivalence for a Hopf `K`-algebra
@@ -261,32 +260,28 @@ lemma hom_baseChangeTowerIso_hom (H : _root_.CommHopfAlgCat.{v} k) :
       (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k E H K).toBialgHom :=
   (rfl)
 
+/-- The inverse tower comparison is the inverse of the bialgebra tower equivalence. -/
+lemma hom_baseChangeTowerIso_inv (H : _root_.CommHopfAlgCat.{v} k) :
+    (baseChangeTowerIso (E := E) k K H).inv.hom =
+      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k E H K).symm.toBialgHom := by
+  rw [baseChangeTowerIso, _root_.CommHopfAlgCat.isoMk_inv, _root_.CommHopfAlgCat.hom_ofHom]
+
+variable {k K} in
+/-- The tower comparison commutes with scalar extension of a Hopf algebra morphism. -/
+@[reassoc (attr := simp)]
+theorem _root_.CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality
+    {A B : _root_.CommHopfAlgCat.{v} k} (f : A ⟶ B) :
+    baseChangeMap (K := K) (baseChangeMap (K := E) f) ≫ (baseChangeTowerIso k K B).hom =
+      (baseChangeTowerIso (E := E) k K A).hom ≫ baseChangeMap (K := K) f := by
+  apply _root_.CommHopfAlgCat.hom_ext
+  simp only [_root_.CommHopfAlgCat.hom_comp, hom_baseChangeTowerIso_hom, hom_baseChangeMap]
+  exact TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_naturality E K f.hom
+
 /-- The tower comparison sends `1 ⊗ x` to the base change of `x ∈ E ⊗[k] H` along `E → K`. -/
 lemma baseChangeTowerIso_hom_one_tmul (H : _root_.CommHopfAlgCat.{v} k) (x : E ⊗[k] H) :
     (baseChangeTowerIso k K H).hom.hom ((1 : K) ⊗ₜ[E] x) =
       Algebra.TensorProduct.map (IsScalarTower.toAlgHom k E K) (AlgHom.id k H) x :=
   _root_.TensorProduct.baseChangeTowerBialgEquiv_one_tmul k E H K x
-
-/-- The tower comparison of coordinate Hopf algebras is natural: extending a morphism to `K`
-through `E` agrees with extending it directly. -/
-@[reassoc]
-lemma baseChangeMap_baseChangeMap_comp_baseChangeTowerIso_hom {H L : _root_.CommHopfAlgCat.{v} k}
-    (φ : H ⟶ L) :
-    baseChangeMap (K := K) (baseChangeMap (K := E) φ) ≫ (baseChangeTowerIso k K L).hom =
-      (baseChangeTowerIso k K H).hom ≫ baseChangeMap (K := K) φ := by
-  rw [← Iso.eq_comp_inv, Category.assoc, ← Iso.inv_comp_eq]
-  apply _root_.CommHopfAlgCat.hom_ext
-  apply _root_.BialgHom.coe_toAlgHom_injective
-  apply Algebra.TensorProduct.ext'
-  intro s h
-  simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.coe_toAlgHom, BialgHom.comp_apply]
-  -- The bundled carriers are tensor products only after unfolding `baseChange`, so the values on
-  -- pure tensors are composed as terms rather than rewritten.
-  exact ((congrArg _ (baseChangeTowerIso_inv_apply k K H s h)).trans
-    ((baseChangeMap_apply_tmul _ _ _).trans
-      (congrArg (s ⊗ₜ[E] ·) (baseChangeMap_apply_tmul φ 1 h)))).trans
-        ((congrArg _ (baseChangeMap_apply_tmul φ s h)).trans
-          (baseChangeTowerIso_inv_apply k K L s (φ.hom h))).symm
 
 end Tower
 

@@ -100,7 +100,7 @@ theorem cocharacter_mapPoint (f : D ⟶ E) (h : D.Point) :
     cocharacter (f.mapPoint h) = baseChangeMap (K := ℂ) f.comap ≫ cocharacter h := by
   rw [cocharacter_def, cocharacter_def, Hom.coe_mapPoint, baseChangeFunctor_map,
     DeligneTorus.cocharacter_comp, Iso.inv_comp_eq,
-    ← baseChangeMap_baseChangeMap_comp_baseChangeTowerIso_hom_assoc, Iso.hom_inv_id_assoc]
+    ← CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality_assoc, Iso.hom_inv_id_assoc]
 
 variable (D) in
 /-- The conjugacy class of cocharacters of `G_ℂ` attached to a pure Shimura datum `(G, X)`. -/

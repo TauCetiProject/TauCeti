@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Contraction
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Evaluation after scalar extension
@@ -66,6 +67,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   coordinates in the base-changed basis.
 * `TauCeti.Module.Dual.eq_of_baseChange_eq`: base changes of all dual elements jointly
   separate vectors when the original module is projective.
+* `TauCeti.Module.Dual.forall_baseChange_apply_mem_iff`: when the original module is projective,
+  `z ∈ I • (A ⊗[R] M)` exactly when every base-changed functional takes a value in `I` at `z`.
 * `TauCeti.Module.Dual.ext_baseChangeEvaluation_one_tmul`: when `A` is projective over `R`,
   elements of `A ⊗[R] Module.Dual R M` are determined by their `baseChangeEvaluation` values
   on `1 ⊗ₜ m`.
@@ -420,6 +423,30 @@ theorem eq_of_baseChange_eq [Module.Projective R M] {x y : A ⊗[R] M}
   refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
   rw [hcomponent, LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply]
   exact h φ
+
+/-- If `M` is projective and `I` is an ideal of `A`, the elements of `I • (A ⊗[R] M)` are those at
+which the base change of every `R`-linear functional on `M` takes a value in `I`. Only the
+functionals of `M` are needed, not all those of `A ⊗[R] M`. For `I = ⊥` this is
+`TauCeti.Module.Dual.eq_of_baseChange_eq`. -/
+theorem forall_baseChange_apply_mem_iff [Module.Projective R M] (I : Ideal A) (z : A ⊗[R] M) :
+    (∀ φ : Module.Dual R M, Module.Dual.baseChange A φ z ∈ I) ↔
+      z ∈ I • (⊤ : Submodule A (A ⊗[R] M)) := by
+  classical
+  refine ⟨fun h ↦ ?_, fun hz φ ↦
+    LinearMap.apply_mem_of_mem_smul_top (Module.Dual.baseChange A φ) hz⟩
+  -- `M` is a retract of the free module `M →₀ R`, whose coordinates are functionals on `M`.
+  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective R M›
+  have hz : (Finsupp.linearCombination R id).baseChange A (s.baseChange A z) = z := by
+    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hs, LinearMap.baseChange_id,
+      LinearMap.id_apply]
+  let b := Finsupp.basisSingleOne (R := R) (ι := M)
+  have hs' : s.baseChange A z ∈ I • (⊤ : Submodule A (A ⊗[R] (M →₀ R))) := by
+    refine ((TensorProduct.isBaseChange R _ A).basis b).mem_smul_top_iff.mpr fun i ↦ ?_
+    rw [baseChange_coord, ← baseChangeEvaluation_one_tmul,
+      Module.Dual.baseChangeEvaluation_one_tmul_baseChange, baseChangeEvaluation_one_tmul]
+    exact h _
+  rw [← hz]
+  exact Submodule.smul_top_le_comap_smul_top I ((Finsupp.linearCombination R id).baseChange A) hs'
 
 /-- If a set `Φ` of `R`-linear functionals jointly separates the points of `M`, then their base
 changes to a fraction ring `K` of `R` jointly separate the points of `K ⊗[R] M`. Unlike
