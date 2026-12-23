@@ -110,7 +110,7 @@ end Characterization
 theorem exists_forall_pow_mem_range_of_finiteType [ExpChar B p] [IsPRadical f p]
     (hf : f.FiniteType) : ∃ N : ℕ, ∀ b : B, b ^ p ^ N ∈ f.range := by
   algebraize [f]
-  obtain ⟨s, hs⟩ := hf.out
+  obtain ⟨s, hs⟩ := ‹Algebra.FiniteType A B›.out
   obtain ⟨N, y, hy⟩ := IsPRadical.pow_mem_of_finite f p (fun x : s ↦ (x : B))
   refine ⟨N, fun b ↦ ?_⟩
   have hb : b ∈ Algebra.adjoin A (s : Set B) := hs ▸ Algebra.mem_top
@@ -129,11 +129,10 @@ theorem exists_forall_pow_eq_zero_of_finitePresentation [IsPRadical f p]
   · -- For `p ≤ 1`, a `p`-radical map is injective.
     refine ⟨0, fun a ha ↦ ?_⟩
     have := IsPRadical.ker_le f p ha
-    rwa [pNilradical_eq_bot hp.not_gt, Ideal.mem_bot, ← pow_one a, ← pow_zero p] at this
+    simpa [pNilradical_eq_bot hp.not_gt] using this
   have : NeZero p := ⟨by omega⟩
   have hfin : f.Finite := (IsPRadical.isIntegral f p).to_finite (.of_finitePresentation hf)
   algebraize [f]
-  have : Module.Finite A B := hfin
   have : Module.FinitePresentation A B := .of_finite_of_finitePresentation A B
   -- The kernel of `f` is the annihilator of `B` as an `A`-module.
   have hker : ker f = Module.annihilator A B := by
