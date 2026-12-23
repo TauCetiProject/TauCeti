@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 
 /-!
-# Convolution of measures on a countable group
+# Convolution of measures on a countable group or monoid
 
 On a countable group `G` with measurable singletons a measure is determined by its masses at
 points, and every measure is s-finite. The convolution `μ ∗ₘ ν`, the image of `μ ⊗ ν` under
@@ -24,6 +24,13 @@ As a consequence, masses constant on conjugacy classes are preserved by convolut
 (`MeasureTheory.Measure.mconvolutionPower_apply_singleton_conj`). Such measures are the central
 elements of the convolution algebra; the law of a random walk on a finite group driven by a measure
 constant on conjugacy classes is analysed through the characters of the group for this reason.
+
+On a countable monoid, commutative or not, integrals against the `n`-th convolution power of `μ` are
+sums over the words of length `n` (`MeasureTheory.Measure.lintegral_mconvolutionPower_eq_tsum`). In
+particular its mass at `a` is the sum of the weights `∏ i, μ {x i}` over the words `x` whose ordered
+product `x 0 * ⋯ * x (n - 1)` is `a` (`MeasureTheory.Measure.mconvolutionPower_apply_singleton`).
+The measure `μ` may be infinite. The ordered product is written `(List.ofFn x).prod`; in a
+commutative monoid it is `∏ i, x i` by `List.prod_ofFn`.
 
 ## References
 
@@ -46,6 +53,49 @@ public section
 open scoped ENNReal
 
 namespace MeasureTheory.Measure
+
+section Monoid
+
+variable {α : Type*} [Monoid α] [MeasurableSpace α] [MeasurableSingletonClass α] [Countable α]
+
+/-- On a countable monoid with measurable singletons, the integral of `f` against the `n`-th
+convolution power of `μ` is the sum over the words `x` of length `n` of the value of `f` at the
+ordered product of `x`, weighted by `∏ i, μ {x i}`. -/
+@[to_additive lintegral_convolutionPower_eq_tsum /-- On a countable additive monoid with measurable
+singletons, the integral of `f` against the `n`-th convolution power of `μ` is the sum over the
+words `x` of length `n` of the value of `f` at the ordered sum of `x`, weighted by
+`∏ i, μ {x i}`. -/]
+theorem lintegral_mconvolutionPower_eq_tsum (μ : Measure α) (n : ℕ) (f : α → ℝ≥0∞) :
+    ∫⁻ z, f z ∂μ.mconvolutionPower n =
+      ∑' x : Fin n → α, f (List.ofFn x).prod * ∏ i, μ {x i} := by
+  induction n generalizing f with
+  | zero => simp [tsum_fintype]
+  | succ n ih =>
+    rw [mconvolutionPower_succ, lintegral_mconv (measurable_of_countable f), ih,
+      ← (Fin.snocEquiv fun _ ↦ α).tsum_eq, tsum_prod', tsum_comm]
+    refine tsum_congr fun x ↦ ?_
+    rw [lintegral_countable', ← ENNReal.tsum_mul_right]
+    refine tsum_congr fun y ↦ ?_
+    rw [List.ofFn_succ', Fin.prod_univ_castSucc]
+    simp [mul_assoc, mul_comm (μ {y})]
+
+/-- On a countable monoid with measurable singletons, the mass of the `n`-th convolution power of
+`μ` at `a` is the sum of the weights `∏ i, μ {x i}` over the words `x` of length `n` with ordered
+product `a`. -/
+@[to_additive convolutionPower_apply_singleton /-- On a countable additive monoid with measurable
+singletons, the mass of the `n`-th convolution power of `μ` at `a` is the sum of the weights
+`∏ i, μ {x i}` over the words `x` of length `n` with ordered sum `a`. -/]
+theorem mconvolutionPower_apply_singleton (μ : Measure α) (n : ℕ) (a : α) :
+    μ.mconvolutionPower n {a} =
+      ∑' x : {x : Fin n → α // (List.ofFn x).prod = a}, ∏ i, μ {x.val i} := by
+  rw [← lintegral_indicator_one (measurableSet_singleton a), lintegral_mconvolutionPower_eq_tsum]
+  refine Eq.trans (tsum_congr fun x ↦ ?_)
+    (tsum_subtype {x : Fin n → α | (List.ofFn x).prod = a} fun x ↦ ∏ i, μ {x i}).symm
+  by_cases hx : (List.ofFn x).prod = a <;> simp [hx]
+
+end Monoid
+
+section Group
 
 variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableSingletonClass G] [Countable G]
 
@@ -102,5 +152,7 @@ theorem measureReal_mconv_singleton (μ ν : Measure G) [IsFiniteMeasure μ] [Is
   rw [measureReal_def, mconv_apply_singleton, tsum_fintype,
     ENNReal.toReal_sum fun x _ => ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _)]
   simp [measureReal_def]
+
+end Group
 
 end MeasureTheory.Measure

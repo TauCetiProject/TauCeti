@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.RingTheory.IsTensorProduct
 
 import Mathlib.RingTheory.Flat.Equalizer
+import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
@@ -26,6 +27,8 @@ the original half as the subalgebra generated over the original coefficients by 
 generators. When the extended coefficient ring is free over the original ring, taking the
 radical commutes with extension, giving a scalar-extension isomorphism. This identification
 preserves the descended form, augmentation, skew derivatives and diagonal scalings.
+Without freeness, scalars that are independent over the original ring are independent over the
+image of the original half (`LinearIndependent.eq_zero_of_sum_smul_halfMap_eq_zero`).
 
 The free pairing and radical construction are from G. Lusztig, *Introduction to Quantum Groups*,
 Birkhäuser, 1993, §1.2.
@@ -266,6 +269,20 @@ private theorem halfMap_liftEquiv_baseChange_halfMk (x : S ⊗[R] FreeAlgebra R 
   rw [hfree] at h
   simpa only [← AlgHom.liftEquiv_toLinearMap, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
     AlgEquiv.toLinearMap_apply] using LinearMap.congr_fun h x
+
+variable {S χ hχ} in
+/-- Scalars that are independent over `R` stay independent over the image of the half algebra. -/
+theorem _root_.LinearIndependent.eq_zero_of_sum_smul_halfMap_eq_zero {κ : Type*} [Fintype κ]
+    {t : κ → S} (ht : LinearIndependent R t) {z : κ → Half χ hχ}
+    (hz : ∑ k, t k • halfMap S χ hχ (z k) = 0) : z = 0 := by
+  funext k
+  refine (halfPairing_nondegenerate χ hχ).1 (z k) fun y => ?_
+  refine Fintype.linearIndependent_iff.1 ht (fun k => halfPairing χ hχ (z k) y) ?_ k
+  have h := congrArg (fun w => halfPairing χₛ hχₛ w (halfMap S χ hχ y)) hz
+  simp only [map_sum, map_smul, map_zero, LinearMap.sum_apply, LinearMap.smul_apply,
+    LinearMap.zero_apply, halfPairing_halfMap] at h
+  refine (Finset.sum_congr rfl fun k _ => ?_).trans h
+  rw [smul_eq_mul, Algebra.smul_def, mul_comm]
 
 variable [Module.Free R S]
 

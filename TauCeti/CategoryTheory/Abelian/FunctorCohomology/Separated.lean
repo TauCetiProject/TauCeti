@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Ring.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.RingTheory.Ideal.Maps
 
+import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
 # Functors with a closed diagonal
@@ -30,6 +33,13 @@ closed subscheme where the two points agree, the preimage of the diagonal.
   functor is separated; in particular subfunctors of separated functors are separated.
 * `CategoryTheory.Functor.IsSeparated.whiskerLeft`: separatedness is stable under restriction
   along a functor `φ : C' ⥤ C`.
+* `CategoryTheory.Functor.IsSeparated.map_injective_of_injective`: a separated functor sends
+  morphisms whose image under `ι` is injective to injective maps.
+* `CategoryTheory.Functor.IsSeparated.of_isPullback`: the pullback of two morphisms from
+  separated functors is separated.
+* `CategoryTheory.Functor.IsSeparated.exists_map_eq_and_factor`: for a separated functor `W` on
+  `CommRingCat` and points `w₁ ∈ W(P)` and `w₂ ∈ W(Q)`, constructs a ring `R` with maps from `P`
+  and `Q` equalizing `w₁` and `w₂` through which every equalizing pair `(f, l)` factors.
 * `CategoryTheory.Functor.CorepresentableBy.isSeparated`: a corepresentable functor is separated
   when `ι` is faithful.
 
@@ -41,8 +51,11 @@ closed subscheme where the two points agree, the preimage of the diagonal.
   `src/Lib/General/Geometry/EtaleCharts.lean` (declaration `New.Variety.IsSeparatedFunctor`);
   Apache 2.0, Copyright 2026 Anthropic, PBC. The definition follows the description of this
   declaration and is stated for an arbitrary category with a ring-valued functor.
-* https://github.com/TauCetiProject/TauCeti/pull/46737 (Dharmavati213): the definition, statements
-  and proofs of this file are taken from the separated-functor part of its `OpenSubfunctor.lean`.
+* https://github.com/TauCetiProject/TauCeti/pull/46737 (Dharmavati213): the definition,
+  `IsSeparated.of_mono`, `IsSeparated.whiskerLeft`, and `CorepresentableBy.isSeparated` are taken
+  from the separated-functor part of its `OpenSubfunctor.lean`. The remaining lemmas
+  (`IsSeparated.map_injective_of_injective`, `IsSeparated.of_isPullback`, and
+  `IsSeparated.exists_map_eq_and_factor`) are new here.
 -/
 
 public section
@@ -87,6 +100,61 @@ lemma whiskerLeft (hX : X.IsSeparated ι) {C' : Type u'} [Category.{v'} C'] (φ 
     (φ ⋙ X).IsSeparated (φ ⋙ ι) := fun _ x y ↦ by
   obtain ⟨J, hJ⟩ := hX x y
   exact ⟨J, fun _ f ↦ hJ (φ.map f)⟩
+
+/-- If `X` is separated for `ι` and `ι.map f` is injective, then `X.map f` is injective. -/
+lemma map_injective_of_injective (hX : X.IsSeparated ι) {A B : C} (f : A ⟶ B)
+    (hf : Function.Injective (ι.map f)) : Function.Injective (X.map f) := by
+  intro x y hxy
+  obtain ⟨J, hJ⟩ := hX x y
+  have hJ_le : J ≤ ⊥ := by
+    simpa only [(RingHom.injective_iff_ker_eq_bot (ι.map f).hom).mp hf] using (hJ f).1 hxy
+  simpa using (hJ (𝟙 A)).2 (hJ_le.trans bot_le)
+
+/-- The pullback of two morphisms whose sources `Z` and `Y` are separated is separated: two points
+of the pullback agree after `f` iff their projections to `Z` and `Y` both agree after `f`, which is
+cut out by the join of the two ideals. -/
+lemma of_isPullback {V Z Y W : C ⥤ Type w} {q : V ⟶ Z} {v : V ⟶ Y} {u : Z ⟶ W} {p : Y ⟶ W}
+    (hZ : Z.IsSeparated ι) (hY : Y.IsSeparated ι) (hpb : IsPullback q v u p) :
+    V.IsSeparated ι := by
+  intro A x y
+  obtain ⟨I, hI⟩ := hZ (q.app A x) (q.app A y)
+  obtain ⟨I', hI'⟩ := hY (v.app A x) (v.app A y)
+  refine ⟨I ⊔ I', fun B f ↦ ?_⟩
+  have heq : V.map f x = V.map f y ↔
+      q.app B (V.map f x) = q.app B (V.map f y) ∧
+        v.app B (V.map f x) = v.app B (V.map f y) :=
+    ⟨fun h ↦ by simp [h], fun ⟨hq, hv⟩ ↦ Limits.Types.ext_of_isPullback (hpb.app B) hq hv⟩
+  rw [heq, NatTrans.naturality_apply, NatTrans.naturality_apply,
+    NatTrans.naturality_apply, NatTrans.naturality_apply, hI f, hI' f, sup_le_iff]
+
+/-- For a functor `W` on `CommRingCat` with a closed diagonal and points `w₁ ∈ W(P)` and
+`w₂ ∈ W(Q)`, there is a ring `R` (a quotient of the coproduct of `P` and `Q`) with maps
+`φP : P ⟶ R` and `φQ : Q ⟶ R` equalizing `w₁` and `w₂` in `W(R)` such that every pair of maps
+`f : P ⟶ O`, `l : Q ⟶ O` equalizing `w₁` and `w₂` in `W(O)` factors through `(φP, φQ)`. -/
+lemma exists_map_eq_and_factor {W : CommRingCat.{u} ⥤ Type w}
+    (hW : W.IsSeparated (𝟭 CommRingCat.{u})) {P Q : CommRingCat.{u}}
+    (w₁ : W.obj P) (w₂ : W.obj Q) :
+    ∃ (R : CommRingCat.{u}) (φP : P ⟶ R) (φQ : Q ⟶ R),
+      W.map φP w₁ = W.map φQ w₂ ∧
+      ∀ ⦃O : CommRingCat.{u}⦄ (f : P ⟶ O) (l : Q ⟶ O),
+        W.map f w₁ = W.map l w₂ → ∃ k : R ⟶ O, φP ≫ k = f ∧ φQ ≫ k = l := by
+  let cocone := CommRingCat.coproductCocone P Q
+  let hcolim := CommRingCat.coproductCoconeIsColimit P Q
+  obtain ⟨I, hI⟩ := (isSeparated_iff.1 hW) (W.map cocone.inl w₁) (W.map cocone.inr w₂)
+  let R : CommRingCat.{u} := CommRingCat.of (cocone.pt ⧸ I)
+  let π : cocone.pt ⟶ R := CommRingCat.ofHom (Ideal.Quotient.mk I)
+  refine ⟨R, cocone.inl ≫ π, cocone.inr ≫ π, ?_, fun O f l hfl ↦ ?_⟩
+  · rw [Functor.map_comp_apply, Functor.map_comp_apply]
+    exact (hI π).2 (fun r hr ↦ (Ideal.Quotient.eq_zero_iff_mem).2 hr)
+  · let h : cocone.pt ⟶ O := Limits.BinaryCofan.IsColimit.desc hcolim f l
+    have h_inl : cocone.inl ≫ h = f := Limits.BinaryCofan.IsColimit.inl_desc hcolim f l
+    have h_inr : cocone.inr ≫ h = l := Limits.BinaryCofan.IsColimit.inr_desc hcolim f l
+    have hI_ker : I ≤ RingHom.ker h.hom := (hI h).1 (by
+      rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, h_inl, h_inr, hfl])
+    let k : R ⟶ O := CommRingCat.ofHom (Ideal.Quotient.lift I h.hom hI_ker)
+    have hπk : π ≫ k = h := CommRingCat.hom_ext
+      ((CommRingCat.hom_comp π k).trans (Ideal.Quotient.lift_comp_mk I h.hom hI_ker))
+    exact ⟨k, by rw [Category.assoc, hπk, h_inl], by rw [Category.assoc, hπk, h_inr]⟩
 
 end IsSeparated
 

@@ -30,6 +30,8 @@ finiteness condition on `H`.
 * `TauCeti.Comodule.dualTensorHom_dualCoact`: its characteristic linear-map equation.
 * `TauCeti.Comodule.dualCoact_eq_sum`: the dual coaction written in a basis.
 * `TauCeti.Comodule.dual`: the explicit, non-global dual comodule structure.
+* `LinearMap.coactComponent_dual`: contracting the dual coaction against a functional `f` on `H` is
+  the transpose of contracting the coaction of `M` against `f ∘ S`.
 * `TauCeti.Comodule.Hom.dualMap`: the transpose of a comodule morphism, as a morphism of the
   dual comodules.
 
@@ -198,6 +200,30 @@ attribute [local instance] dual
 theorem dual_coact :
     coact (R := R) (C := H) (M := Module.Dual R M) =
       dualCoact (R := R) (H := H) (M := M) := (rfl)
+
+/-- **Contractions of the dual coaction are transposes.** Let `M` be a finite projective comodule
+over a Hopf algebra with antipode `S`. The component of the dual coaction selected by a functional
+`f` on the Hopf algebra is the transpose of the component of the coaction of `M` selected by
+`f ∘ S`.
+
+The `simp` lemma is the evaluated form `LinearMap.coactComponent_dual_apply`. As a `simp` lemma,
+this equality of maps would rewrite a component before `Comodule.Hom.map_coactComponent` applies. -/
+theorem _root_.LinearMap.coactComponent_dual (f : H →ₗ[R] R) :
+    coactComponent (M := Module.Dual R M) f =
+      (coactComponent (M := M) (f ∘ₗ HopfAlgebra.antipode R)).dualMap := by
+  ext φ m
+  rw [LinearMap.dualMap_apply, ← LinearMap.apply_matrixCoefficient, LinearMap.comp_apply,
+    ← dualTensorHom_dualCoact_apply, coactComponent_apply, dual_coact]
+  induction dualCoact (H := H) φ with
+  | tmul ψ h => simp [mul_comm]
+  | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+
+/-- The component of the dual coaction selected by `f`, evaluated at a functional `φ` and a vector
+`m`, is `φ` of the component of `m` selected by `f ∘ S`. -/
+@[simp]
+theorem _root_.LinearMap.coactComponent_dual_apply (f : H →ₗ[R] R) (φ : Module.Dual R M) (m : M) :
+    coactComponent f φ m = φ (coactComponent (f ∘ₗ HopfAlgebra.antipode R) m) := by
+  rw [f.coactComponent_dual, LinearMap.dualMap_apply]
 
 section Hom
 
