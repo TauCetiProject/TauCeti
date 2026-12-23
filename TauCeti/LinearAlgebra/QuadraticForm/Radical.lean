@@ -766,21 +766,18 @@ theorem nondegenerate_restrict_orthogonal_of_sup_eq_top {Q : QuadraticForm R M}
     (hS : S ⊔ LinearMap.BilinForm.orthogonal Q.polarBilin S = ⊤) :
     (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin S)).Nondegenerate := by
   set W := LinearMap.BilinForm.orthogonal Q.polarBilin S
-  -- The polar form of the restriction to `W` has its kernel in that of `Q`: a vector of `W` is
-  -- orthogonal to `S`, and `S` and `W` span the module.
+  -- The polar form of the restriction to `W` has its kernel in that of `Q`: the kernel is
+  -- `W ⊓ W^⊥`, and a vector orthogonal to both `S` and `W` is orthogonal to the whole module.
   have hker : (Q.restrict W).polarBilin.ker.map W.subtype ≤ Q.polarBilin.ker := by
-    rintro _ ⟨v, hv, rfl⟩
-    rw [SetLike.mem_coe, LinearMap.mem_ker, polarBilin_restrict] at hv
-    rw [LinearMap.mem_ker, Submodule.subtype_apply]
-    ext z
-    obtain ⟨a, ha, c, hc, rfl⟩ := Submodule.mem_sup.mp (hS ▸ Submodule.mem_top (x := z))
-    have ha' : polar Q v a = 0 := by
-      simpa only [polarBilin_apply_apply, polar_comm Q a] using
-        LinearMap.BilinForm.mem_orthogonal_iff.mp v.property a ha
-    have hc' : polar Q v c = 0 := by
-      simpa only [LinearMap.domRestrict₁₂_apply, polarBilin_apply_apply, LinearMap.zero_apply] using
-        LinearMap.congr_fun hv ⟨c, hc⟩
-    simp only [polarBilin_apply_apply, polar_add_right, ha', hc', add_zero, LinearMap.zero_apply]
+    -- `LinearMap.BilinForm.restrict` is by definition `domRestrict₁₂` on the same submodule twice.
+    have hres : (Q.restrict W).polarBilin = LinearMap.BilinForm.restrict Q.polarBilin W :=
+      polarBilin_restrict Q W
+    rw [hres, LinearMap.BilinForm.map_subtype_ker_restrict_eq_inf_orthogonal Q.isRefl_polarBilin W]
+    have hflip : Q.polarBilin.flip = Q.polarBilin :=
+      LinearMap.ext₂ fun x y ↦ polar_comm Q y x
+    have h := Submodule.orthogonalBilin_sup (B := Q.polarBilin) S W
+    rw [hS, Submodule.orthogonalBilin_top_eq_ker, hflip] at h
+    simpa only [W, LinearMap.BilinForm.orthogonal] using h.ge
   refine ⟨eq_bot_iff.mpr fun v hv ↦ ?_, ?_⟩
   · have hv' := mem_radical_iff.mp hv
     have hrad : (v : M) ∈ Q.radical := mem_radical_iff.mpr
