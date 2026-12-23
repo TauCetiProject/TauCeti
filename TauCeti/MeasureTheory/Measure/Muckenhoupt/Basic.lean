@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
--- `TauCeti.MeasureTheory.Integral.MeanInequalities` and
+-- `TauCeti.MeasureTheory.Integral.MeanInequalities.Weighted` and
 -- `TauCeti.MeasureTheory.Measure.WithDensity.Restrict` are imported privately: they supply
 -- `AEMeasurable.rpow_lintegral_le_weighted` and `MeasureTheory.withDensity_apply_of_ne_top`,
 -- used only in proofs.
-import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Integral.MeanInequalities.Weighted
 import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Average
