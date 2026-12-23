@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Matrix
 
 /-!
@@ -284,7 +285,7 @@ theorem IsDominant.coweight_dotAction_nonneg (hlam : D.IsDominant lam) {w : D.we
 /-- For `λ` dominant, `λ - w ∘ λ` is a sum of at least `ℓ(w)` simple roots. -/
 theorem IsDominant.exists_dotAction_add_eq (hlam : D.IsDominant lam) (w : D.weylGroup) :
     ∃ c : ι →₀ ℕ, D.weylCoxeterSystem.length w ≤ c.degree ∧
-      D.dotAction w lam + Finsupp.linearCombination ℕ D.root c = lam := by
+      D.dotAction w lam + D.degreeWeight c = lam := by
   induction hn : D.weylCoxeterSystem.length w generalizing w with
   | zero =>
     obtain rfl := D.weylCoxeterSystem.length_eq_zero_iff.mp hn
@@ -308,9 +309,9 @@ theorem IsDominant.exists_dotAction_add_eq (hlam : D.IsDominant lam) (w : D.weyl
           D.dotAction (D.weylCoxeterSystem.simple i * w) lam := by
         rw [hw, dotReflection_apply, hm]
         module
-      calc D.dotAction w lam + Finsupp.linearCombination ℕ D.root (c + Finsupp.single i (m + 1))
-          = D.dotAction w lam + (m + 1) • D.root i + Finsupp.linearCombination ℕ D.root c := by
-            simp only [map_add, Finsupp.linearCombination_single]
+      calc D.dotAction w lam + D.degreeWeight (c + Finsupp.single i (m + 1))
+          = D.dotAction w lam + (m + 1) • D.root i + D.degreeWeight c := by
+            simp only [map_add, degreeWeight_single]
             abel
         _ = lam := by rw [hsw, hcw]
 
@@ -324,9 +325,7 @@ theorem IsDominant.dotAction_left_injective (hlam : D.IsDominant lam) :
     rw [map_mul, Equiv.Perm.mul_apply, h, ← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel,
       map_one, Equiv.Perm.one_apply]
   rw [h1, add_eq_left] at hcw
-  have hc0 : c = 0 :=
-    (D.linearIndependent_root.restrict_scalars' ℕ).finsuppLinearCombination_injective
-      (hcw.trans (map_zero _).symm)
+  have hc0 : c = 0 := D.degreeWeight_injective (hcw.trans (map_zero _).symm)
   rw [hc0, map_zero, Nat.le_zero, D.weylCoxeterSystem.length_eq_zero_iff] at hc
   exact (inv_mul_eq_one.mp hc).symm
 
@@ -334,7 +333,7 @@ variable (D) in
 /-- If every point of the dot orbit of `μ` is `λ` minus a sum of simple roots, then the orbit
 contains a point `ν` with `⟨ν, hᵢ⟩ ≥ -1` for every `i`. -/
 theorem exists_forall_neg_one_le_coweight_dotAction {μ : X}
-    (h : ∀ w, ∃ c : ι →₀ ℕ, D.dotAction w μ + Finsupp.linearCombination ℕ D.root c = lam) :
+    (h : ∀ w, ∃ c : ι →₀ ℕ, D.dotAction w μ + D.degreeWeight c = lam) :
     ∃ w, ∀ i, -1 ≤ D.coweight (D.dotAction w μ) i := by
   choose c hc using h
   obtain ⟨w, -, hw⟩ := exists_minimalFor_of_wellFoundedLT (fun _ => True)
@@ -349,9 +348,8 @@ theorem exists_forall_neg_one_le_coweight_dotAction {μ : X}
       ← natCast_zsmul, hm]
     module
   have hcs := hc (D.weylCoxeterSystem.simple i * w)
-  rw [hs, add_assoc, ← Finsupp.linearCombination_single, ← map_add, ← hc w, add_right_inj] at hcs
-  have heq := congrArg Finsupp.degree
-    ((D.linearIndependent_root.restrict_scalars' ℕ).finsuppLinearCombination_injective hcs)
+  rw [hs, add_assoc, ← D.degreeWeight_single, ← map_add, ← hc w, add_right_inj] at hcs
+  have heq := congrArg Finsupp.degree (D.degreeWeight_injective hcs)
   rw [map_add, Finsupp.degree_single] at heq
   have hmin := hw (j := D.weylCoxeterSystem.simple i * w) trivial
   beta_reduce at hmin
