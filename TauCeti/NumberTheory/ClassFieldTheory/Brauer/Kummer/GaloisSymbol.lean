@@ -229,7 +229,8 @@ theorem h2MuTensorToBr_range (x : Br K) : (∃ y, h2MuTensorToBr ζ hζ y = x) �
 
 /-- **The Brauer class of a cup product of Kummer classes**: the map `H²(G_K, μₙ^{⊗2}) → Br K` of
 `ζ` sends `(a) ⌣ (b)` to the Kummer-cup Brauer class `kummerBrauerClass ζ hζ a b`. -/
--- Not `@[simp]`: `explicitIso_kummerMap` rewrites the canonical Kummer classes in the left-hand side.
+-- Not `@[simp]`: the simp lemma `explicitIso_kummerMap` rewrites the canonical Kummer classes in
+-- the left-hand side.
 theorem h2MuTensorToBr_cup_kummerMapCanonical (a b : Kˣ) :
     h2MuTensorToBr ζ hζ ((tmulTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)).cup 1 1
         (kummerMapCanonical K n hζ.neZero'.out.isUnit a).toAdd
