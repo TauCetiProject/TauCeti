@@ -236,8 +236,11 @@ def pullbackTensorPowSectionsOfIso (m : ℕ) :
   map_add' s t := by
     rw [map_add, map_add]
   map_smul' r s := by
+    have h := Scheme.baseRingToStructurePresheaf_app_comp_appLE_of_isOver_apply R f
+      f.preimage_top.ge r
+    simp only [Scheme.baseRingToStructurePresheaf_app_top, CommRingCat.hom_ofHom] at h
     rw [base_smul_globalSections, map_smulₛₗ, Hom.app_smul, RingHom.id_apply,
-      base_smul_globalSections, f.appLE_top_baseRingToGlobalSections]
+      base_smul_globalSections, h]
 
 /-- The pullback of a section of `L^{⊗m}` along `e : f^* L ≅ M` is its pullback as a section,
 transported by `pullbackTensorPowIsoOfIso`. -/
