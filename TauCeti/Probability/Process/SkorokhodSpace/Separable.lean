@@ -89,7 +89,7 @@ private theorem stoppedEDist_finStepPath_le {x : Cadlag E} (hp0 : p 0 = 0) (hp :
   stoppedEDist_le_of_forall_le
     (fun _ ht ↦ finStepPath_map_eq_of_forall_notMem_uIcc huB a ht)
     fun s hs ↦ by
-      rw [l.finStepPath_apply fun j ↦ p j.succ]
+      rw [l.finStepPath_comp_apply fun j ↦ p j.succ]
       refine edist_finStepPath_le hp0 hp (fun k hk hlt ↦ ?_) fun k ↦ (edist_lt_ofReal.2 (ha k)).le
       obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (show k ≠ Fin.last v by
         rintro rfl

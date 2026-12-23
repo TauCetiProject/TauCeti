@@ -51,6 +51,17 @@ theorem cadlagModulus_le_of_forall_edist_le {E : Type*} [PseudoEMetricSpace E] {
     · exact h₀ s (by simpa using hs.2) t (by simpa using ht.2)
     · exact h₁ s (by simpa using hs.1) t (by simpa using ht.1)
 
+/-- If the modulus of `x n` for the horizon `T > 0` is at least `1` at every gap
+`δ ≥ 1 / (n + 1)`, then the paths `x n` do not form a relatively compact set. -/
+private theorem not_isCompact_closure_range_of_forall_le_cadlagModulus {E : Type*}
+    [PseudoEMetricSpace E] {x : ℕ → Cadlag E} {T : ℝ≥0} (hT : 0 < T)
+    (hx : ∀ (δ : ℝ≥0) (n : ℕ), 1 / ((n : ℝ≥0) + 1) ≤ δ → 1 ≤ cadlagModulus (x n) δ T) :
+    ¬IsCompact (closure (range x)) := fun h ↦ by
+  obtain ⟨δ, hδ, hδ0⟩ := ((((isCompact_closure_iff.1 h).2 T hT).eventually_lt_const
+    one_pos).and (self_mem_nhdsWithin : Ioi (0 : ℝ≥0) ∈ 𝓝[>] 0)).exists
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (mem_Ioi.1 hδ0)
+  exact hδ.not_ge (le_iSup₂_of_le _ (mem_range_self n) (hx δ n (by exact_mod_cast hn.le)))
+
 -- The paths `1_{[1 + 1 / (n + 1), ∞)}` form a relatively compact set.
 example : IsCompact (closure (range fun n : ℕ ↦
     finStepPath ![1 + 1 / ((n : ℝ≥0) + 1)] ![(0 : ℝ), 1])) := by
@@ -64,12 +75,8 @@ example : IsCompact (closure (range fun n : ℕ ↦
 -- The spikes `1_{[1, 1 + 1 / (n + 1))}` do not form one: `w'(·, δ, 2) ≥ 1` on the spikes with
 -- `1 / (n + 1) ≤ δ`.
 example : ¬IsCompact (closure (range fun n : ℕ ↦
-    finStepPath ![1, 1 + 1 / ((n : ℝ≥0) + 1)] ![(0 : ℝ), 1, 0])) := fun h ↦ by
-  obtain ⟨δ, hδ, hδ0⟩ := ((((isCompact_closure_iff.1 h).2 2 two_pos).eventually_lt_const
-    one_pos).and (self_mem_nhdsWithin : Ioi (0 : ℝ≥0) ∈ 𝓝[>] 0)).exists
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (mem_Ioi.1 hδ0)
-  have hn' : 1 / ((n : ℝ≥0) + 1) ≤ δ := by exact_mod_cast hn.le
-  refine hδ.not_ge (le_iSup₂_of_le _ (mem_range_self n) ?_)
+    finStepPath ![1, 1 + 1 / ((n : ℝ≥0) + 1)] ![(0 : ℝ), 1, 0])) := by
+  refine not_isCompact_closure_range_of_forall_le_cadlagModulus two_pos fun δ n hn ↦ ?_
   rw [coe_finStepPath_two le_self_add]
   refine le_cadlagModulus_of_le_edist (a := 1) (b := 1 + 1 / ((n : ℝ≥0) + 1)) one_lt_two
     le_self_add (by gcongr) (fun s hs ↦ ⟨s, ⟨le_rfl, hs⟩, ?_⟩) ?_
@@ -78,15 +85,11 @@ example : ¬IsCompact (closure (range fun n : ℕ ↦
 
 -- A single jump close to time `0` is excluded too: the first gap of a partition also exceeds `δ`.
 example : ¬IsCompact (closure (range fun n : ℕ ↦
-    finStepPath ![1 / ((n : ℝ≥0) + 1)] ![(0 : ℝ), 1])) := fun h ↦ by
-  obtain ⟨δ, hδ, hδ0⟩ := ((((isCompact_closure_iff.1 h).2 1 one_pos).eventually_lt_const
-    one_pos).and (self_mem_nhdsWithin : Ioi (0 : ℝ≥0) ∈ 𝓝[>] 0)).exists
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (mem_Ioi.1 hδ0)
-  have hn' : 1 / ((n : ℝ≥0) + 1) ≤ δ := by exact_mod_cast hn.le
-  refine hδ.not_ge (le_iSup₂_of_le _ (mem_range_self n) ?_)
+    finStepPath ![1 / ((n : ℝ≥0) + 1)] ![(0 : ℝ), 1])) := by
+  refine not_isCompact_closure_range_of_forall_le_cadlagModulus one_pos fun δ n hn ↦ ?_
   rw [coe_finStepPath_one]
   refine le_cadlagModulus_of_le_edist (a := 0) (b := 1 / ((n : ℝ≥0) + 1)) one_pos zero_le
-    (hn'.trans le_add_self) (by simp) ?_
+    (hn.trans le_add_self) (by simp) ?_
   simp [edist_dist, show (0 : ℝ≥0) < (n : ℝ≥0) + 1 by positivity]
 
 -- Compact containment is needed: the paths `n 1_{[1, ∞)}` start at `0` and have modulus `0` for

@@ -33,7 +33,7 @@ takes a value in the closure of the values that these paths take on `[0, T]`.
   in the path and the time.
 * `TauCeti.Cadlag.continuousAt_eval_iff`: the characterization of continuity of an evaluation.
 * `TauCeti.Cadlag.continuous_eval_zero`: continuity of evaluation at the initial time.
-* `TauCeti.Cadlag.apply_mem_closure_iUnion_image_Iic_of_mem_closure`: the values before `T` of a
+* `TauCeti.Cadlag.apply_mem_closure_biUnion_image_Iic_of_mem_closure`: the values before `T` of a
   path in the closure of `A` are limits of values on `[0, T]` of paths of `A`.
 
 ## References
@@ -146,7 +146,7 @@ theorem continuous_eval_zero : Continuous fun y : Cadlag E ↦ y 0 := by
 /-- The values before `T` of a path in the J1 closure of `A` lie in the closure of the values of
 the paths of `A` on `[0, T]`. The value at `T` itself need not: `1_{[1, ∞)}` is the limit of
 `1_{[1 + 1/n, ∞)}`. -/
-theorem apply_mem_closure_iUnion_image_Iic_of_mem_closure {A : Set (Cadlag E)}
+theorem apply_mem_closure_biUnion_image_Iic_of_mem_closure {A : Set (Cadlag E)}
     {y : Cadlag E} (hy : y ∈ closure A) {t T : ℝ≥0} (ht : t < T) :
     y t ∈ closure (⋃ x ∈ A, x '' Iic T) := by
   have : (𝓝[A] y).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hy

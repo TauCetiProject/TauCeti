@@ -126,7 +126,7 @@ theorem continuousAt_finStepPath {v : ℕ} {r : Fin v → ℝ≥0} (hr0 : ∀ j,
   have hmr : q.1 = fun j ↦ m q (r j) := funext fun j ↦ by
     rw [hq (Finset.mem_coe.2 (Finset.mem_image_of_mem r (Finset.mem_univ j))), hgr]
   refine iSup₂_le fun t _ ↦ ?_
-  rw [hmr, OrderIso.finStepPath_apply, finStepPath_apply, finStepPath_apply]
+  rw [hmr, OrderIso.finStepPath_comp_apply, finStepPath_apply, finStepPath_apply]
   exact edist_le_pi_edist _ _ _
 
 section GridCell

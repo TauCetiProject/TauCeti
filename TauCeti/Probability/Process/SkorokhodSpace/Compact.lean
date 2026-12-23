@@ -122,7 +122,7 @@ theorem _root_.IsCompact.exists_isCompact_forall_exists_j1EDist_le {Γ : Set E}
         (fun i j hij ↦ hmono.monotoneOn (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) hij)
         (fun k hk hlt ↦ ?_) fun k ↦ hg _ _⟩
   · exact le_add_self.trans (hgap j (by omega)).le
-  · have hij' : (i : ℕ) + 1 ≤ j := hij
+  · have hij' : (i : ℕ) + 1 ≤ j := Nat.succ_le_of_lt (Fin.lt_def.1 hij)
     exact (add_le_add_left (hmono.monotoneOn (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) hij')
       δ).trans (hgap j (by omega)).le
   · -- `t` lies in `[p k, p (k + 1))`, where `x` has oscillation less than `c`.
@@ -142,7 +142,7 @@ variable {A : Set (Cadlag E)}
 
 /-- **Compact containment.** On each bounded horizon, the values of the paths of a relatively
 compact set stay in a compact set. -/
-private theorem isCompact_closure_iUnion_image (hA : IsCompact (closure A)) (T : ℝ≥0) :
+private theorem isCompact_closure_biUnion_image (hA : IsCompact (closure A)) (T : ℝ≥0) :
     IsCompact (closure (⋃ x ∈ A, x '' Iic T)) := by
   refine isCompact_closure_of_forall_exists_tendsto_subseq fun u hu ↦ ?_
   simp only [mem_iUnion, mem_image, mem_Iic, exists_prop] at hu
@@ -231,14 +231,14 @@ theorem isCompact_closure_iff :
     IsCompact (closure A) ↔ (∀ T : ℝ≥0, IsCompact (closure (⋃ x ∈ A, x '' Iic T))) ∧
       ∀ T : ℝ≥0, 0 < T →
         Tendsto (fun δ ↦ ⨆ x ∈ A, cadlagModulus x δ T) (𝓝[>] 0) (𝓝 0) := by
-  refine ⟨fun hA ↦ ⟨isCompact_closure_iUnion_image hA, fun T hT ↦
+  refine ⟨fun hA ↦ ⟨isCompact_closure_biUnion_image hA, fun T hT ↦
     (tendsto_iSup_cadlagModulus hA hT).mono_left nhdsWithin_le_nhds⟩, fun ⟨hval, hmod⟩ ↦ ?_⟩
   let := j1PseudoEMetricSpace (E := E)
   refine isCompact_iff_totallyBounded_isComplete.2
     ⟨(totallyBounded_of_forall_tendsto hval hmod).closure, ?_⟩
   exact isClosed_closure.isComplete_j1PseudoEMetricSpace fun T ↦
     ⟨_, (hval (T + 1)).isComplete, fun y hy t ht ↦
-      apply_mem_closure_iUnion_image_Iic_of_mem_closure hy (ht.trans_lt (lt_add_one T))⟩
+      apply_mem_closure_biUnion_image_Iic_of_mem_closure hy (ht.trans_lt (lt_add_one T))⟩
 
 end Compactness
 

@@ -23,9 +23,9 @@ times at most `t`. The jump times need not be ordered or distinct, so the path i
 (`TauCeti.Cadlag.finStepPath_eq_of_forall_notMem_uIcc`), and write the paths with one and two jumps
 as functions defined by cases (`TauCeti.Cadlag.coe_finStepPath_one`,
 `TauCeti.Cadlag.coe_finStepPath_two`). A time change moves the jump times and keeps the values
-(`OrderIso.finStepPath_apply`). A step path that jumps at the cut points of a partition is close to
-every function that varies little on each cell and is close to the step path at the cut points
-(`TauCeti.Cadlag.edist_finStepPath_le`).
+(`OrderIso.finStepPath_comp_apply`). A step path that jumps at the cut points of a partition is
+close to every function that varies little on each cell and is close to the step path at the cut
+points (`TauCeti.Cadlag.edist_finStepPath_le`).
 
 `TauCeti.Cadlag.gridStepPath m x` samples `x` on the grid of mesh `1 / (m + 1)`, truncated
 after `(m + 1)²` intervals, using `TauCeti.Cadlag.gridTimes m` as its jump times. The composite
@@ -124,10 +124,10 @@ theorem finStepPath_congr {t t' : ℝ≥0} (h : ∀ j, r j ≤ t ↔ r j ≤ t')
 
 /-- Applying one time change to the time and to all the jump times does not change the value of a
 step path. -/
-theorem _root_.OrderIso.finStepPath_apply (l : ℝ≥0 ≃o ℝ≥0) (r : Fin v → ℝ≥0)
+theorem _root_.OrderIso.finStepPath_comp_apply (l : ℝ≥0 ≃o ℝ≥0) (r : Fin v → ℝ≥0)
     (a : Fin (v + 1) → E) (t : ℝ≥0) :
     finStepPath (fun j ↦ l (r j)) a (l t) = finStepPath r a t := by
-  simp only [Cadlag.finStepPath_apply, l.le_iff_le]
+  simp only [finStepPath_apply, l.le_iff_le]
 
 /-- Between the jump times `r (i - 1)` and `r i`, the step path takes the value `a i`. -/
 theorem finStepPath_eq_castSucc {t : ℝ≥0} {i : Fin v} (h₁ : ∀ j < i, r j ≤ t)
