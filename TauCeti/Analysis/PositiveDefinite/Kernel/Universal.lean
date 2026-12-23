@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Topology.ContinuousMap.Algebra
+import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Universal kernels
@@ -21,6 +23,13 @@ matrix is universal, over any topological semiring. For real or complex scalars 
 positive-definite kernel, while the constant kernel `1`, which is positive semidefinite, is not
 universal on two points.
 
+A real kernel given by a continuous feature map `Φ` into a real Hilbert space,
+`k x y = ⟪Φ x, Φ y⟫`, is universal as soon as the functions `y ↦ ⟪u, Φ y⟫` are dense in
+`C(X, ℝ)`: each such function is a uniform limit of combinations of sections, since
+`u` may be replaced by its orthogonal projection onto the closed span of the features. This is how
+one proves the universality of a kernel from an explicit feature expansion, such as the power
+series expansion of the Gaussian kernel.
+
 ## Main definitions
 
 * `TauCeti.IsUniversalKernel`: the continuous sections of a kernel span a dense subspace of
@@ -32,6 +41,8 @@ universal on two points.
   matrix over a topological semiring is universal.
 * `Matrix.PosDef.isUniversalKernel`: on a finite discrete space, a positive-definite kernel with
   real or complex values is universal.
+* `TauCeti.isUniversalKernel_inner_of_dense`: the kernel of a continuous feature map into a real
+  Hilbert space is universal when the functions `y ↦ ⟪u, Φ y⟫` are dense.
 
 ## References
 
@@ -79,6 +90,54 @@ theorem isUniversalKernel_of_isUnit [Fintype X] [DecidableEq X] [DiscreteTopolog
     exact Submodule.sum_mem _ fun x _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨x, rfl⟩)
   rw [isUniversalKernel_def, htop, Submodule.top_coe]
   exact dense_univ
+
+/-- The kernel `k x y = ⟪Φ x, Φ y⟫` of a continuous feature map `Φ` into a real Hilbert space is
+universal as soon as the functions `y ↦ ⟪u, Φ y⟫`, for `u` in the Hilbert space, are dense in
+`C(X, ℝ)`. -/
+theorem isUniversalKernel_inner_of_dense {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {Φ : X → E} (hΦ : Continuous Φ)
+    (hdense : Dense {f : C(X, ℝ) | ∃ u : E, ⇑f = fun y ↦ inner ℝ u (Φ y)}) :
+    IsUniversalKernel fun x y ↦ inner ℝ (Φ x) (Φ y) := by
+  set S := Submodule.span ℝ {f : C(X, ℝ) | ∃ x, ⇑f = fun y ↦ inner ℝ (Φ x) (Φ y)}
+  -- The function `y ↦ ⟪u, Φ y⟫` depends continuously on `u`.
+  let T : C(E, C(X, ℝ)) := ContinuousMap.curry ⟨fun p : E × X ↦ inner ℝ p.1 (Φ p.2), by fun_prop⟩
+  have hT : ∀ u y, T u y = inner ℝ u (Φ y) := fun _ _ ↦ by simp [T]
+  -- It sends the span of the features into the span of the sections.
+  have hmaps : Set.MapsTo T (Submodule.span ℝ (Set.range Φ)) S := by
+    intro v hv
+    induction hv using Submodule.span_induction with
+    | mem _ h =>
+      obtain ⟨x, rfl⟩ := h
+      exact Submodule.subset_span ⟨x, funext (hT _)⟩
+    | zero =>
+      have h0 : T 0 = 0 := by ext; simp [hT]
+      simp [h0]
+    | add u w _ _ hu hw =>
+      have h : T (u + w) = T u + T w := by ext; simp [hT, inner_add_left]
+      rw [SetLike.mem_coe, h]
+      exact S.add_mem hu hw
+    | smul c u _ hu =>
+      have h : T (c • u) = c • T u := by ext; simp [hT, inner_smul_left]
+      rw [SetLike.mem_coe, h]
+      exact S.smul_mem c hu
+  -- Replacing `u` by its projection onto the closed span of the features does not change
+  -- `y ↦ ⟪u, Φ y⟫`, so this function lies in the closure of the span of the sections.
+  set V := (Submodule.span ℝ (Set.range Φ)).topologicalClosure
+  have hsub : {f : C(X, ℝ) | ∃ u : E, ⇑f = fun y ↦ inner ℝ u (Φ y)} ⊆ closure S := by
+    rintro f ⟨u, hf⟩
+    have hfT : f = T (V.starProjection u) := by
+      ext y
+      have hy : Φ y ∈ V :=
+        (Submodule.span ℝ (Set.range Φ)).le_topologicalClosure (Submodule.subset_span ⟨y, rfl⟩)
+      have h0 := V.starProjection_inner_eq_zero u (Φ y) hy
+      rw [inner_sub_left, sub_eq_zero] at h0
+      simp [hT, hf, h0]
+    rw [hfT]
+    refine map_mem_closure T.continuous ?_ hmaps
+    rw [← Submodule.topologicalClosure_coe]
+    exact V.starProjection_apply_mem u
+  rw [isUniversalKernel_def]
+  exact dense_closure.1 (hdense.mono hsub)
 
 end TauCeti
 
