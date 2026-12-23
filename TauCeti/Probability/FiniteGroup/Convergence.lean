@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Uniform
 public import TauCeti.Probability.MarkovChain.Period
 public import TauCeti.Probability.MarkovChain.RandomWalk
 import Mathlib.Data.ZMod.Basic
+import TauCeti.Algebra.Group.Submonoid.Pointwise
 import TauCeti.MeasureTheory.Group.Convolution.Countable
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -95,13 +96,7 @@ theorem isIrreducible_count_multiplicativeWalk_iff (μ : Measure G) :
       have hg : g ∈ Submonoid.closure S := by
         rw [← Subgroup.closure_toSubmonoid_of_finite, h]
         exact Subgroup.mem_top g
-      induction hg using Submonoid.closure_induction with
-      | mem x hx => exact ⟨1, by rwa [pow_one]⟩
-      | one => exact ⟨0, by simp⟩
-      | mul x y _ _ hx hy =>
-        obtain ⟨m, hm⟩ := hx
-        obtain ⟨n, hn⟩ := hy
-        exact ⟨m + n, by rw [pow_add]; exact Set.mul_mem_mul hm hn⟩
+      exact Set.mem_iUnion.1 ((Submonoid.coe_closure_eq_iUnion_pow S).subset hg)
     refine ⟨fun A _ hA x ↦ ?_⟩
     obtain ⟨y, hy⟩ := nonempty_of_measure_ne_zero hA.ne'
     obtain ⟨n, hn⟩ := hword (x⁻¹ * y)
