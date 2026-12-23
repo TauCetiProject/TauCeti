@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Pairing
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
 /-!
 # Curvature of a metric-compatible connection
@@ -102,7 +103,7 @@ theorem IsMetricCompatible.inner_curvatureOperator_eq_neg [CompleteSpace E]
     (cov.contMDiff_apply hU hρ).mdifferentiable hn0 x
   simpa only [innerₗ_apply_apply] using pairing_curvatureOperator_eq_neg
     (b := fun y ↦ innerₗ (V y))
-    mdifferentiableAt_innerₗ_apply hcov.mvfderiv_innerₗ_eq
+    TauCeti.mdifferentiableAt_innerₗ_apply hcov.mvfderiv_innerₗ_eq
     (hX.mdifferentiable hn0 x) (hY.mdifferentiable hn0 x)
     (.of_forall (hσ.mdifferentiable (by simp))) (.of_forall (hτ.mdifferentiable (by simp)))
     (hd hX hσ) (hd hY hσ) (hd hX hτ) (hd hY hτ)
@@ -123,7 +124,7 @@ theorem IsMetricCompatible.inner_curvatureTensor_eq_neg
   have : ContMDiffVectorBundle 1 F V I := .of_le (n := ∞) (by simp)
   simpa only [innerₗ_apply_apply] using pairing_curvatureTensor_eq_neg
     (b := fun y ↦ innerₗ (V y))
-    mdifferentiableAt_innerₗ_apply hcov.mvfderiv_innerₗ_eq
+    TauCeti.mdifferentiableAt_innerₗ_apply hcov.mvfderiv_innerₗ_eq
     (fun _ _ hs ht ↦ by simpa only [innerₗ_apply_apply] using
       (hs.of_le (m := 2) (by simp)).inner_bundle (ht.of_le (m := 2) (by simp))) x u v w z
 

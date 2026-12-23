@@ -40,6 +40,8 @@ smooth counterpart of `TauCeti.continuous_norm_bundle`.
 
 * `TauCeti.contMDiff_norm_sq_bundle`: the squared fibre norm `z ↦ ‖z.snd‖²` is `C^n` on the total
   space of a `C^n` Riemannian bundle.
+* `TauCeti.mdifferentiableAt_innerₗ_apply`: the inner product of two differentiable sections,
+  written with the bilinear form `innerₗ`, is differentiable.
 * `TauCeti.contDiffAt_sum_inner_bundle_smul`: finite sums of fixed vectors weighted by
   fibrewise inner products of regular maps are regular on a normed parameter space.
 * `TauCeti.contDiffAt_sum_inner_tangent_smul`: the corresponding result for tangent vectors
@@ -197,6 +199,14 @@ theorem contMDiff_norm_sq_bundle :
   have hid : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) n
       fun z : TotalSpace F E ↦ (⟨z.proj, z.snd⟩ : TotalSpace F E) := contMDiff_id
   simpa only [real_inner_self_eq_norm_sq] using hid.inner_bundle hid
+
+/-- The inner product of two sections of a `C^1` Riemannian bundle, written with the bilinear form
+`innerₗ`, is differentiable where the sections are. This is `MDifferentiableAt.inner_bundle` in
+the form taken by results about a field of bilinear forms. -/
+theorem mdifferentiableAt_innerₗ_apply [IsContMDiffRiemannianBundle IB 1 F E] ⦃x : B⦄
+    ⦃σ τ : Π x : B, E x⦄ (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) :
+    MDiffAt (fun y ↦ innerₗ (E y) (σ y) (τ y)) x := by
+  simpa only [innerₗ_apply_apply] using hσ.inner_bundle hτ
 
 /-- A finite sum of fixed vectors weighted by fibrewise inner products of regular maps
 is regular at the given parameter. -/

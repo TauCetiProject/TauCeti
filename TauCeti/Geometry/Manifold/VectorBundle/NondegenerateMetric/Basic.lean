@@ -127,6 +127,14 @@ theorem mdifferentiableAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M :=
   have h := (g.contMDiff.mdifferentiable hk).mdifferentiableAt.clm_bundle_apply₂ hY hZ
   simpa [mdifferentiableAt_section_iff] using h
 
+/-- Pairing two differentiable vector fields with a nondegenerate metric of class `C^k`, `k ≠ 0`,
+is differentiable. This is `mdifferentiableAt_apply` written with the bilinear form of `g`. -/
+theorem mdifferentiableAt_toBilinForm_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    (hk : k ≠ 0) ⦃x : M⦄ ⦃Y Z : Π x : M, TangentSpace I x⦄
+    (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
+    MDiffAt (fun y ↦ (g y).toBilinForm (Y y) (Z y)) x := by
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using g.mdifferentiableAt_apply hk hY hZ
+
 /-- Pairing two `C^n` vector fields with a metric of class `C^k`, `n ≤ k`, gives a `C^n`
 function. -/
 theorem contMDiffAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {n : ℕ∞ω}

@@ -53,12 +53,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 
-/-- `g(σ, τ)`, written with the bilinear form of `g`, is differentiable where `σ` and `τ` are. -/
-private theorem mdifferentiableAt_toBilinForm_apply (hk : k ≠ 0) ⦃x : M⦄
-    ⦃σ τ : Π x : M, TangentSpace I x⦄ (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) :
-    MDiffAt (fun y ↦ (g y).toBilinForm (σ y) (τ y)) x := by
-  simpa only [ContinuousLinearMap.toBilinForm_apply] using g.mdifferentiableAt_apply hk hσ hτ
-
 /-- The product rule for a compatible connection, written with the bilinear form of `g`. -/
 private theorem IsMetricCompatible.mvfderiv_toBilinForm_eq (hcov : g.IsMetricCompatible cov) ⦃x : M⦄
     ⦃σ τ : Π x : M, TangentSpace I x⦄ (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x)
@@ -92,7 +86,7 @@ theorem IsMetricCompatible.apply_curvatureOperator_eq_neg [CompleteSpace E]
       h.mdifferentiableAt two_ne_zero
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
     CovariantDerivative.pairing_curvatureOperator_eq_neg (b := fun y ↦ (g y).toBilinForm)
-      (mdifferentiableAt_toBilinForm_apply hk0) hcov.mvfderiv_toBilinForm_eq
+      (g.mdifferentiableAt_toBilinForm_apply hk0) hcov.mvfderiv_toBilinForm_eq
       hX hY (hev hσ) (hev hτ) hXσ hYσ hXτ hYτ
       (by simpa only [ContinuousLinearMap.toBilinForm_apply] using g.contMDiffAt_apply hk hσ hτ)
 
@@ -110,7 +104,7 @@ theorem IsMetricCompatible.apply_curvatureTensor_eq_neg (hcov : g.IsMetricCompat
   have hk0 : k ≠ 0 := (zero_lt_two.trans_le hk).ne'
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
     CovariantDerivative.pairing_curvatureTensor_eq_neg (b := fun y ↦ (g y).toBilinForm)
-      (mdifferentiableAt_toBilinForm_apply hk0) hcov.mvfderiv_toBilinForm_eq
+      (g.mdifferentiableAt_toBilinForm_apply hk0) hcov.mvfderiv_toBilinForm_eq
       (fun σ τ hσ hτ y ↦ by
         simpa only [ContinuousLinearMap.toBilinForm_apply] using
           g.contMDiffAt_apply hk ((hσ y).of_le (by simp)) ((hτ y).of_le (by simp)))
