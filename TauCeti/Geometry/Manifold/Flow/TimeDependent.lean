@@ -379,6 +379,10 @@ theorem uIcc_subset_setOf_mem_timeDependentFlowDomain
   (ordConnected_setOf_mem_timeDependentFlowDomain s x).uIcc_subset
     (mem_timeDependentFlowDomain_self_of_mem h) h
 
+-- The clock shift follows the full-slab comparison in `TimeDependent/TimeSlab.lean`.
+-- There `topSlabProdDiffeomorph` transports the suspension in the proofs of
+-- `mem_timeDependentFlowDomainOn_top_iff` and `timeDependentFlowOn_top`. Here the map on
+-- the time coordinate is translation by `θ`.
 /-- Translation identifies the shifted suspension with the original one. -/
 private theorem mfderiv_clockShift (X : ℝ → (x : M) → TangentSpace I x) (θ : ℝ) (p : ℝ × M) :
     mfderiv (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I) (Diffeomorph.addRightProd I M 1 θ) p
