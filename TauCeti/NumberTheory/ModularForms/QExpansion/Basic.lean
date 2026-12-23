@@ -102,6 +102,24 @@ open scoped Manifold
 
 namespace TauCeti
 
+/-- Restricting a series to multiples of a nonzero index agrees with extending the series
+by zero away from those multiples. This applies to both power and Laurent series. -/
+theorem hasSum_mul_ite_iff {ι A : Type*} [Semigroup ι] [Zero ι]
+    [IsLeftCancelMulZero ι] [AddCommMonoid A] [TopologicalSpace A]
+    [DecidableRel (Dvd.dvd : ι → ι → Prop)]
+    {d : ι} (hd : d ≠ 0) (F : ι → A) (s : A) :
+    HasSum (fun j ↦ F (d * j)) s ↔ HasSum (fun m ↦ if d ∣ m then F m else 0) s := by
+  have hinj : Function.Injective (fun j : ι ↦ d * j) := fun _ _ h ↦ mul_left_cancel₀ hd h
+  have houtside : ∀ x ∉ Set.range (fun j : ι ↦ d * j),
+      (if d ∣ x then F x else 0) = 0 := by
+    intro x hx
+    exact ite_eq_right fun ⟨j, hj⟩ ↦ hx ⟨j, hj.symm⟩
+  rw [← hinj.hasSum_iff houtside]
+  have h : (fun j ↦ if d ∣ d * j then F (d * j) else 0) = fun j ↦ F (d * j) :=
+    funext fun j ↦ ite_eq_left (Dvd.intro j rfl)
+  change HasSum _ s ↔ HasSum (fun j ↦ if d ∣ d * j then F (d * j) else 0) s
+  rw [h]
+
 variable {h : ℝ}
 
 /-- The `q`-expansion map as a `ℂ`-linear map to power series over `ℂ`, refining the additive
