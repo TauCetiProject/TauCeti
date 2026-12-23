@@ -37,7 +37,8 @@ variable [QuasiSober Y] [IrreducibleSpace Y]
 /-- For a specializing map, a set stable under generalization contains the
 generic fibre if points outside it over one non-generic point have no strict
 generizations outside it. -/
-theorem SpecializingMap.preimage_genericPoint_subset_of_isolated (hf : SpecializingMap f)
+theorem SpecializingMap.preimage_genericPoint_subset_of_strict_generalizations_mem
+    (hf : SpecializingMap f)
     {U : Set X} (hU : StableUnderGeneralization U) {s : Y} (hs : s ≠ genericPoint Y)
     (h : ∀ y, f y = s → y ∉ U → ∀ x, x ⤳ y → x ≠ y → x ∈ U) :
     f ⁻¹' {genericPoint Y} ⊆ U := by

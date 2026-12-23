@@ -35,13 +35,14 @@ variable [IrreducibleSpace S] {s : S}
 
 /-- For a specializing morphism, the generic fibre is smooth if non-smooth points
 over one non-generic point have no strict non-smooth generizations. -/
-theorem smooth_fiberToSpecResidueField_genericPoint_of_isolated (hsp : SpecializingMap f)
+theorem smooth_fiberToSpecResidueField_genericPoint_of_strict_generalizations_mem
+    (hsp : SpecializingMap f)
     (hs : s ≠ genericPoint S)
     (h : ∀ y : X, f y = s → y ∉ f.smoothLocus →
       ∀ x : X, x ⤳ y → x ≠ y → x ∈ f.smoothLocus) :
     Smooth (f.fiberToSpecResidueField (genericPoint S)) := by
   exact f.smooth_fiberToSpecResidueField_of_preimage_subset_smoothLocus
-    (hsp.preimage_genericPoint_subset_of_isolated
+    (hsp.preimage_genericPoint_subset_of_strict_generalizations_mem
       f.smoothLocus.isOpen.stableUnderGeneralization hs h)
 
 /-- A closed map over an irreducible Noetherian curve smooth over the generic point
