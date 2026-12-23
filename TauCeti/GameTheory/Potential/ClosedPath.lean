@@ -72,17 +72,19 @@ theorem IsExactPotential.pathCostChange_eq_sub [AddCommGroup R] {Φ : (∀ i, A 
     rw [pathCostChange_cons, deviateAlong_cons, ih, h.sub_eq, add_comm (_ - Φ a),
       sub_add_sub_cancel]
 /-- The four-cycle in which `i` deviates to `b`, `j` to `c`, and both return is closed. -/
-theorem deviateAlong_fourCycle (a : ∀ i, A i) {i j : N} (hij : i ≠ j) (b : A i) (c : A j) :
-    deviateAlong a [⟨i, b⟩, ⟨j, c⟩, ⟨i, a i⟩, ⟨j, a j⟩] = a := by simp [update_comm hij]
-/-- The cost change along the four-cycle of the distinct players `i` and `j` from `a`, in which
-`i` deviates to `b`, `j` to `c`, and both return to their strategies at `a`. -/
+theorem deviateAlong_fourCycle (a : ∀ i, A i) {i j : N} (b : A i) (c : A j) :
+    deviateAlong a [⟨i, b⟩, ⟨j, c⟩, ⟨i, a i⟩, ⟨j, a j⟩] = a := by
+  rcases eq_or_ne i j with rfl | hij <;> [simp; simp [update_comm hij]]
+/-- The cost change along the four-cycle where `i` deviates to `b`, `j` to `c`, and both return. -/
 theorem pathCostChange_fourCycle [AddCommGroup R] (C : N → (∀ i, A i) → R) (a : ∀ i, A i)
-    {i j : N} (hij : i ≠ j) (b : A i) (c : A j) :
+    {i j : N} (b : A i) (c : A j) :
     pathCostChange C a [⟨i, b⟩, ⟨j, c⟩, ⟨i, a i⟩, ⟨j, a j⟩] =
       (C i (update a i b) - C i a) +
         (C j (update (update a i b) j c) - C j (update a i b)) +
         (C i (update a j c) - C i (update (update a i b) j c)) +
         (C j a - C j (update a j c)) := by
+  rcases eq_or_ne i j with rfl | hij
+  · simp only [pathCostChange_cons, pathCostChange_nil, update_idem, update_eq_self]; abel
   have h3 : update (update (update a i b) j c) i (a i) = update a j c := by
     rw [update_comm hij, update_idem, update_eq_self_iff, update_of_ne hij]
   simp [h3, add_assoc]
@@ -106,7 +108,7 @@ private theorem exists_isExactPotential_of_fourCycle
         rw [add_sub_add_left_eq_sub, sub_sub_sub_cancel_right]
       have hij : i ≠ j := fun h ↦ hjs (h ▸ his)
       have hc := h4 a i j hij b (a₀ j)
-      rw [pathCostChange_fourCycle C a hij] at hc
+      rw [pathCostChange_fourCycle C a] at hc
       have hih := hΦ i his (update a j (a₀ j)) b
       rw [← update_comm hij] at hih
       dsimp only
@@ -122,8 +124,7 @@ theorem exists_isExactPotential_iff_closedPath :
       ∀ a (s : List (Σ i, A i)), deviateAlong a s = a → pathCostChange C a s = 0 := by
   refine ⟨fun ⟨Φ, hΦ⟩ a s hs ↦ ?_, fun h ↦ ?_⟩
   · rw [hΦ.pathCostChange_eq_sub, hs, sub_self]
-  exact exists_isExactPotential_of_fourCycle fun a i j hij b c ↦
-    h a _ (deviateAlong_fourCycle a hij b c)
+  exact exists_isExactPotential_of_fourCycle fun a _ _ _ b c ↦ h a _ (deviateAlong_fourCycle a b c)
 /-- With finitely many players, a cost game has an exact potential if and only if every four-cycle
 in which two distinct players each deviate and then return has total cost change zero. -/
 theorem exists_isExactPotential_iff_fourCycle :
@@ -133,11 +134,10 @@ theorem exists_isExactPotential_iff_fourCycle :
           (C j (update (update a i b) j c) - C j (update a i b)) +
           (C i (update a j c) - C i (update (update a i b) j c)) +
           (C j a - C j (update a j c)) = 0 := by
-  refine ⟨fun ⟨Φ, hΦ⟩ a i j hij b c ↦ ?_, fun h ↦ ?_⟩
-  · rw [← pathCostChange_fourCycle C a hij, hΦ.pathCostChange_eq_sub,
-      deviateAlong_fourCycle a hij, sub_self]
+  refine ⟨fun ⟨Φ, hΦ⟩ a i j _ b c ↦ ?_, fun h ↦ ?_⟩
+  · rw [← pathCostChange_fourCycle C a, hΦ.pathCostChange_eq_sub, deviateAlong_fourCycle, sub_self]
   exact exists_isExactPotential_of_fourCycle fun a i j hij b c ↦
-    (pathCostChange_fourCycle C a hij b c).trans (h a i j hij b c)
+    (pathCostChange_fourCycle C a b c).trans (h a i j hij b c)
 /-- Matching pennies over `ℤ` has no exact potential: from the profile where both players play
 `false`, the four-cycle of players `0` and `1` has total cost change `8`. Player `0` pays `-1` when
 the strategies agree and `1` otherwise, and player `1` pays the opposite. -/
