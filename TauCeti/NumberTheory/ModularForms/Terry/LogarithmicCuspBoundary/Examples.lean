@@ -64,11 +64,9 @@ theorem coordinate_unipotent_block_apply (w : ℝ) (z : ℍ) :
         ((2 * Real.pi * Complex.I : ℂ)⁻¹ • jordanN) (constantGerm (0, 1)) z =
       (z.coe / w, (1 : ℂ)) := by
   have hN : (((2 * Real.pi * Complex.I : ℂ)⁻¹ • jordanN) ^ 2) = 0 := by
-    letI : IsScalarTower ℂ (ℂ × ℂ →L[ℂ] ℂ × ℂ) (ℂ × ℂ →L[ℂ] ℂ × ℂ) :=
-      IsScalarTower.right
-    letI : SMulCommClass ℂ (ℂ × ℂ →L[ℂ] ℂ × ℂ) (ℂ × ℂ →L[ℂ] ℂ × ℂ) :=
-      Algebra.to_smulCommClass
-    rw [smul_pow, jordanN_sq, smul_zero]
+    apply ContinuousLinearMap.ext
+    rintro ⟨x, y⟩
+    simp [pow_two, jordanN]
   rw [logarithmicCuspBlock_factorization]
   simp only [mul_zero, zero_mul, zero_div, Complex.exp_zero, one_smul]
   rw [nilpotentExponential_apply_eq_sum hN]
@@ -82,11 +80,9 @@ theorem coordinate_unipotent_block_apply (w : ℝ) (z : ℍ) :
 theorem linear_pair_not_isBounded {w : ℝ} (hw : 0 < w) :
     ¬ IsBoundedOnFundamentalStrip w (fun z : ℍ ↦ (z.coe / w, (1 : ℂ))) := by
   have hN : (((2 * Real.pi * Complex.I : ℂ)⁻¹ • jordanN) ^ 2) = 0 := by
-    letI : IsScalarTower ℂ (ℂ × ℂ →L[ℂ] ℂ × ℂ) (ℂ × ℂ →L[ℂ] ℂ × ℂ) :=
-      IsScalarTower.right
-    letI : SMulCommClass ℂ (ℂ × ℂ →L[ℂ] ℂ × ℂ) (ℂ × ℂ →L[ℂ] ℂ × ℂ) :=
-      Algebra.to_smulCommClass
-    rw [smul_pow, jordanN_sq, smul_zero]
+    apply ContinuousLinearMap.ext
+    rintro ⟨x, y⟩
+    simp [pow_two, jordanN]
   rw [show (fun z : ℍ ↦ (z.coe / w, (1 : ℂ))) = logarithmicCuspBlock w 0
       ((2 * Real.pi * Complex.I : ℂ)⁻¹ • jordanN) (constantGerm (0, 1)) by
     funext z
