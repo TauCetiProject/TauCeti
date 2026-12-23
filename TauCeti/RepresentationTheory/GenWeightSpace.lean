@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Eigenspace.PrimaryComponent
-public import TauCeti.RepresentationTheory.BaseChange
+public import TauCeti.RepresentationTheory.BaseChange.AsModule
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.MonoidAlgebra.Adjoin
 import TauCeti.LinearAlgebra.TensorProduct.Tower
