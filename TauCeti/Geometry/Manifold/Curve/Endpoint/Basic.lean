@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Curve.OrientedReparametrization
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Data.EReal.Basic
+import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -492,20 +493,12 @@ section Real
 
 variable {X : Type*} [TopologicalSpace X] {γ δ : ℝ → X} {s t : Set ℝ} {p : X}
 
-/-- Limits of `γ` along a filter on `EReal` that contains an open interval are limits of
-`γ ∘ EReal.toReal`. -/
-private theorem tendsto_comap_coe_ereal_iff {a b : EReal} {l : Filter EReal} (hl : Ioo a b ∈ l) :
-    Tendsto γ (comap ((↑) : ℝ → EReal) l) (𝓝 p) ↔ Tendsto (γ ∘ EReal.toReal) l (𝓝 p) := by
-  rw [← EReal.image_coe_preimage_Ioo] at hl
-  rw [← tendsto_comap'_iff (mem_of_superset hl (image_subset_range _ _))]
-  exact tendsto_congr fun x ↦ by simp
-
 /-- **Extended real ends.** On the open interval with ends `a < b` in `EReal`, the future endpoints
 are the limits at `b` from below in `EReal`. -/
 theorem hasFutureEndpoint_ereal_iff {a b : EReal} (hab : a < b) :
     HasFutureEndpoint γ {x : ℝ | a < x ∧ (x : EReal) < b} p ↔
       Tendsto γ (comap ((↑) : ℝ → EReal) (𝓝[<] b)) (𝓝 p) := by
-  rw [tendsto_comap_coe_ereal_iff (Ioo_mem_nhdsLT hab), ← hasFutureEndpoint_Ioo_iff hab,
+  rw [EReal.tendsto_comap_coe_iff (Ioo_mem_nhdsLT hab), ← hasFutureEndpoint_Ioo_iff hab,
     ← EReal.image_coe_preimage_Ioo a b,
     ← (EReal.coe_strictMono.monotone.monotoneOn _).hasFutureEndpoint_comp_iff]
   exact EqOn.hasFutureEndpoint_iff fun x _ ↦ by simp
@@ -515,7 +508,7 @@ are the limits at `a` from above in `EReal`. -/
 theorem hasPastEndpoint_ereal_iff {a b : EReal} (hab : a < b) :
     HasPastEndpoint γ {x : ℝ | a < x ∧ (x : EReal) < b} p ↔
       Tendsto γ (comap ((↑) : ℝ → EReal) (𝓝[>] a)) (𝓝 p) := by
-  rw [tendsto_comap_coe_ereal_iff (Ioo_mem_nhdsGT hab), ← hasPastEndpoint_Ioo_iff hab,
+  rw [EReal.tendsto_comap_coe_iff (Ioo_mem_nhdsGT hab), ← hasPastEndpoint_Ioo_iff hab,
     ← EReal.image_coe_preimage_Ioo a b,
     ← (EReal.coe_strictMono.monotone.monotoneOn _).hasPastEndpoint_comp_iff]
   exact EqOn.hasPastEndpoint_iff fun x _ ↦ by simp

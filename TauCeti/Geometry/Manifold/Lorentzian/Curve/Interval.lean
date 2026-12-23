@@ -22,7 +22,9 @@ Timelike curves on an interval are causal, and causal curves are continuous ther
 closed under restriction and concatenation, and are exchanged with the past-directed curves by
 reversal. Timelike curves are invariant under changes of parameter that are, on closed subintervals,
 piecewise `C¹` with positive one-sided derivatives, and causal curves under those that are, on
-closed subintervals, increasing and bi-Lipschitz.
+closed subintervals, increasing and bi-Lipschitz. A `C¹` map that preserves the metric, with
+invertible differentials, maps the curves of either class for the pulled back time orientation to
+curves of the same class.
 
 ## Main definitions
 
@@ -39,6 +41,8 @@ In the namespace `TauCeti.Manifold.LorentzianMetric.TimeOrientation`:
 * `IsFutureTimelikeCurveOn.if_le` and `IsFutureCausalCurveOn.if_le`: concatenation.
 * `isFutureTimelikeCurveOn_comp_iff` and `isFutureCausalCurveOn_comp_iff`: changes of parameter.
 * `isFutureTimelikeCurveOn_neg_comp_neg_iff` and `isFutureCausalCurveOn_neg_comp_neg_iff`: reversal.
+* `IsFutureTimelikeCurveOn.map` and `IsFutureCausalCurveOn.map`: images under maps preserving the
+  metric.
 -/
 
 public section
@@ -54,20 +58,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {g : LorentzianMetric I M k} {τ : g.TimeOrientation} {γ δ : ℝ → M} {φ : ℝ → ℝ}
   {a b : ℝ} {s t : Set ℝ}
 
-omit [IsManifold I ∞ M] in
-/-- A piecewise `C¹` curve on `[a, b]` is differentiable at almost every parameter. -/
-private theorem ae_mdifferentiableAt_of_isPiecewiseContMDiffOn
-    (h : IsPiecewiseContMDiffOn I 1 γ a b) :
-    ∀ᵐ t ∂volume.restrict (Icc a b), MDifferentiableAt 𝓘(ℝ, ℝ) I γ t := by
-  refine h.induction_on
-    (P := fun u v ↦ ∀ᵐ t ∂volume.restrict (Icc u v), MDifferentiableAt 𝓘(ℝ, ℝ) I γ t)
-    (fun u v _ hγ ↦ ?_) fun u v w huv hvw h₁ h₂ ↦ ?_
-  · rw [← restrict_Ioo_eq_restrict_Icc]
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-    exact (hγ.contMDiffAt (Icc_mem_nhds ht.1 ht.2)).mdifferentiableAt one_ne_zero
-  · rw [← Icc_union_Icc_eq_Icc huv.le hvw.le, ae_restrict_union_iff]
-    exact ⟨h₁, h₂⟩
-
 /-- **Future-directed timelike curves are future-directed causal curves**: a future-directed
 timelike curve on `[a, b]`, which is piecewise `C¹`, is a future-directed causal curve there in the
 locally Lipschitz sense. -/
@@ -75,7 +65,7 @@ theorem IsFutureTimelikeCurve.isFutureCausalCurve (h : τ.IsFutureTimelikeCurve 
     τ.IsFutureCausalCurve γ a b := by
   refine isFutureCausalCurve_iff.2
     ⟨h.lt, h.isPiecewiseContMDiffOn.isLocallyLipschitzCurveOn, ?_⟩
-  filter_upwards [ae_mdifferentiableAt_of_isPiecewiseContMDiffOn h.isPiecewiseContMDiffOn,
+  filter_upwards [h.isPiecewiseContMDiffOn.ae_mdifferentiableAt one_ne_zero,
     ae_restrict_mem measurableSet_Icc] with t ht hmem
   exact (h.isFutureTimelike_curveVelocity hmem ht).isFutureCausal
 
@@ -227,5 +217,33 @@ theorem isFutureTimelikeCurveOn_neg_comp_neg_iff :
 theorem isFutureCausalCurveOn_neg_comp_neg_iff :
     (-τ).IsFutureCausalCurveOn (fun x ↦ γ (-x)) (-s) ↔ τ.IsFutureCausalCurveOn γ s :=
   forall_neg_iff fun _ _ ↦ isFutureCausalCurve_neg_comp_neg_iff
+
+/-! ### Images under maps preserving the metric -/
+
+section Pullback
+
+variable [CompleteSpace E]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] {k' : ℕ∞ω}
+  {g' : LorentzianMetric J N k'} {τ' : g'.TimeOrientation} {f : M → N}
+  {hf : ContMDiff I J 1 f} {hdf : ∀ x, (mfderiv I J f x).IsInvertible}
+  {hfg : ∀ x v w, g' (f x) (mfderiv I J f x v) (mfderiv I J f x w) = g x v w}
+
+/-- The image under `f` of a curve on an interval that is future-directed timelike for the time
+orientation pulled back along `f` is future-directed timelike. -/
+theorem IsFutureTimelikeCurveOn.map
+    (h : (τ'.pullback hf hdf hfg).IsFutureTimelikeCurveOn γ s) :
+    τ'.IsFutureTimelikeCurveOn (f ∘ γ) s :=
+  fun c hc d hd hcd ↦ (h c hc d hd hcd).map
+
+/-- The image under `f` of a curve on an interval that is future-directed causal for the time
+orientation pulled back along `f` is future-directed causal. -/
+theorem IsFutureCausalCurveOn.map
+    (h : (τ'.pullback hf hdf hfg).IsFutureCausalCurveOn γ s) :
+    τ'.IsFutureCausalCurveOn (f ∘ γ) s :=
+  fun c hc d hd hcd ↦ (h c hc d hd hcd).map
+
+end Pullback
 
 end TauCeti.Manifold.LorentzianMetric.TimeOrientation
