@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.MvPolynomial.Supported
 import Mathlib.RingTheory.MvPolynomial.Ideal
@@ -23,6 +24,11 @@ The partial derivatives of such a polynomial are again polynomials in the variab
 (`MvPolynomial.pderiv_mem_supported`), and those along the variables outside `s` vanish
 (`MvPolynomial.pderiv_eq_zero_of_mem_supported`).
 
+The products of a polynomial in the variables of `s` and one in the variables of `t` span the
+polynomials in the variables of `s ∪ t` (`MvPolynomial.toSubmodule_supported_mul_supported`). For
+variables renamed along two maps whose ranges cover all variables, every polynomial is a finite sum
+of such products (`MvPolynomial.toSubmodule_range_rename_mul_range_rename`).
+
 The algebra endomorphism `MvPolynomial.restrictVars R s` keeps the variables of `s` and sends the
 other variables to zero. It keeps exactly the monomials all of whose variables lie in `s`
 (`MvPolynomial.coeff_restrictVars`), and it is a retraction onto `MvPolynomial.supported R s`
@@ -39,6 +45,13 @@ facet ring to the vertices of a polytope.
 
 * R. P. Stanley, *Combinatorics and Commutative Algebra*, second edition, Progress in Mathematics
   41, Birkhäuser, 1996, Chapter III (face rings of simplicial complexes).
+
+## Attribution
+
+`MvPolynomial.toSubmodule_range_rename_mul_range_rename` is adapted from `New.mem_rename_range_mul`
+in `src/Lib/General/Algebra/MultivariatePolynomials.lean` of the community Riemann Hypothesis
+repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache
+2.0), which descends from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0).
 -/
 
 public section
@@ -70,6 +83,25 @@ variables of `s`. -/
 theorem pderiv_mem_supported {s : Set σ} {p : MvPolynomial σ R} (hp : p ∈ supported R s) (i : σ) :
     pderiv i p ∈ supported R s :=
   mem_supported.2 ((Finset.coe_subset.2 (vars_pderiv_subset i p)).trans (mem_supported.1 hp))
+
+/-! ### Products of polynomials in two sets of variables -/
+
+/-- The products of a polynomial in the variables of `s` and one in the variables of `t` span the
+polynomials in the variables of `s ∪ t`. -/
+theorem toSubmodule_supported_mul_supported (s t : Set σ) :
+    Subalgebra.toSubmodule (supported R s) * Subalgebra.toSubmodule (supported R t) =
+      Subalgebra.toSubmodule (supported R (s ∪ t)) := by
+  rw [supported_eq_adjoin_X, supported_eq_adjoin_X, supported_eq_adjoin_X, Set.image_union,
+    Algebra.adjoin_union_coe_submodule]
+
+/-- If the ranges of `p` and `q` cover the variables, every polynomial is a finite sum of products
+of a polynomial in the variables `p k` and one in the variables `q k`. -/
+theorem toSubmodule_range_rename_mul_range_rename {κ κ' : Type*} {p : κ → σ} {q : κ' → σ}
+    (h : Set.range p ∪ Set.range q = Set.univ) :
+    Subalgebra.toSubmodule (rename (R := R) p).range *
+      Subalgebra.toSubmodule (rename (R := R) q).range = ⊤ := by
+  simp only [rename_eq_aeval, aeval_range, ← Algebra.adjoin_union_coe_submodule, Set.range_comp,
+    ← Set.image_union, h, Set.image_univ, adjoin_range_X, Algebra.top_toSubmodule]
 
 /-! ### Keeping the variables of a set -/
 

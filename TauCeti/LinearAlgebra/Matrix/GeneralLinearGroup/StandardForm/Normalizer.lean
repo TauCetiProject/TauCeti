@@ -28,12 +28,13 @@ Following Bass, Milnor and Serre, this file studies two subgroups attached to `f
 The first part of the file shows that, for `n ≥ 2`, `N` contains the elementary matrices
 `e_{i,j}(c)` off the first column and the last row, that is with `j ≠ 0` and `i ≠ n`, for any
 `c ∈ A`. These include the elementary generators used by Bass, Milnor and Serre in the proof of
-their Lemma 9.4; its diagonal generators are not treated here. Except at the corner `e_{0,n}(c)`,
-an explicit formula carries a standard form to a standard form of the conjugate with the same value.
-The corner is a commutator of two others, and its case follows by composing their conjugations. For
-the first-row and last-column elementary matrices the formulas use that `κ` kills the elementary
-matrices at level `I`, which follows from the hypotheses on `κ`
-(`Ideal.map_eq_one_of_coe_eq_transvectionUnit`).
+their Lemma 9.4. Except at the corner `e_{0,n}(c)`, an explicit formula carries a standard form to
+a standard form of the conjugate with the same value. The corner is a commutator of two others, and
+its case follows by composing their conjugations. For the first-row and last-column elementary
+matrices the formulas use that `κ` kills the elementary matrices at level `I`, which follows from
+the hypotheses on `κ` (`Ideal.map_eq_one_of_coe_eq_transvectionUnit`). If moreover `κ` is
+invariant under conjugation by the diagonal matrices of size `n`, then `N` contains every diagonal
+matrix of size `n + 1`, the diagonal generators of Lemma 9.4.
 
 The second part concerns `H`. The value function is multiplicative on `GL_{n+1}(A, I)` exactly
 when `H` is the whole group. `N` normalizes `H`, and a left corner matrix `L(a, y)` of
@@ -58,6 +59,8 @@ lie in `H`, so `H` is the whole group.
 
 * `Ideal.transvectionUnit_mem_conjStabilizer`: for `n ≥ 2`, the elementary matrices off the first
   column and the last row lie in `N` (cases of Lemma 9.4).
+* `Ideal.diagGL_mem_conjStabilizer`: if `κ` is invariant under conjugation by diagonal matrices,
+  the diagonal matrices lie in `N` (a case of Lemma 9.4).
 * `Ideal.leftCornerGL_mem_leftMultipliers`, `Ideal.mem_leftMultipliers_of_forall_apply_last`,
   `Ideal.leftCornerGL_mem_leftMultipliers_of_map_eq_one`: the left corner matrices at level `I`
   are left multipliers (Lemma 9.1 a)), when every matrix of `GL_{n+1}(A, I)` has a standard form
@@ -347,6 +350,38 @@ theorem transvectionUnit_mem_conjStabilizer (hn : 2 ≤ n) {i j : Fin (n + 1)} (
   have hb := key h₂ (Fin.last_pos'.ne' : Fin.last n ≠ 0) h₂ (Or.inl h₁) 1
   rw [← hcomm, commutatorElement_def]
   exact mul_mem (mul_mem (mul_mem ha hb) (inv_mem ha)) (inv_mem hb)
+
+include hrel hconj in
+/-- **Diagonal matrices preserve the values** (a case of Bass–Milnor–Serre, Lemma 9.4): if `κ` is
+invariant under conjugation by the diagonal matrices of size `n`, conjugation by a diagonal matrix
+`d = diag(u₀, …, uₙ)` preserves the values of the value function. It carries a standard form
+`L(a, y) e_{n,0}(t) R(b, p)` to the standard form `L(d' a d'⁻¹, d' y uₙ⁻¹) e_{n,0}(uₙ t u₀⁻¹)
+R(d'' b d''⁻¹, u₀ p d''⁻¹)`, for `d'` and `d''` the restrictions of `d` to the first and to the
+last `n` coordinates, and `κ` takes the same values on the new corners. -/
+theorem diagGL_mem_conjStabilizer
+    (hdiag : ∀ (v : Fin n → Aˣ) (x x' : (GeneralLinearGroup.map (n := Fin n)
+      (Ideal.Quotient.mk I)).ker), (x' : GL (Fin n) A) =
+        GeneralLinearGroup.diagonal v * x * (GeneralLinearGroup.diagonal v)⁻¹ → κ x' = κ x)
+    (u : Fin (n + 1) → Aˣ) :
+    GeneralLinearGroup.diagonal u ∈ conjStabilizer (I.standardFormValue κ) := by
+  refine le_conjStabilizer_of_exists_value_eq hrel hconj
+    (K := (GeneralLinearGroup.diagonal (n := Fin (n + 1)) (R := A)).range) ?_ ⟨u, rfl⟩
+  rintro _ ⟨v, rfl⟩ x s
+  refine ⟨⟨⟨_, (MonoidHom.normal_ker _).conj_mem _ s.a.property
+      (GeneralLinearGroup.diagonal (v ∘ Fin.castSucc))⟩,
+    fun i ↦ (v i.castSucc : A) * s.y i * ((v (Fin.last n))⁻¹ : Aˣ),
+    (v (Fin.last n) : A) * s.t * ((v 0)⁻¹ : Aˣ),
+    ⟨_, (MonoidHom.normal_ker _).conj_mem _ s.b.property
+      (GeneralLinearGroup.diagonal (v ∘ Fin.succ))⟩,
+    fun j ↦ (v 0 : A) * s.p j * ((v j.succ)⁻¹ : Aˣ),
+    fun i ↦ I.mul_mem_right _ (I.mul_mem_left _ (s.y_mem i)),
+    I.mul_mem_right _ (I.mul_mem_left _ s.t_mem),
+    fun j ↦ I.mul_mem_right _ (I.mul_mem_left _ (s.p_mem j)), ?_⟩, ?_⟩
+  · conv_rhs => rw [← s.mul_eq]
+    rw [← conj_mul, ← conj_mul, diagGL_mul_leftCornerGL_mul_inv,
+      diagGL_mul_transvectionUnit_mul_inv, diagGL_mul_rightCornerGL_mul_inv]
+  · rw [StandardForm.value_def, StandardForm.value_def]
+    exact congr_arg₂ (· * ·) (hdiag _ _ _ rfl) (hdiag _ _ _ rfl)
 
 end Stabilizer
 

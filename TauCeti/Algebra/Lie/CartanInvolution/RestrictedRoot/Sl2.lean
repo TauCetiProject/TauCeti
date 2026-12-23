@@ -42,6 +42,8 @@ directions, the multiples of a restricted root that are restricted roots are amo
 * `LieEquiv.IsCartanInvolution.apply_restrictedCoroot`: `λ(H'_λ) = 2` for `λ ≠ 0`.
 * `LieEquiv.IsCartanInvolution.restrictedCoroot_injective`: distinct functionals have distinct
   coroots.
+* `LieEquiv.IsCartanInvolution.killingForm_restrictedCoroot_eq_zero_iff`: `λ(H) = 0` exactly when
+  `B(H'_λ, H) = 0`, for `λ ≠ 0`.
 * `LieEquiv.IsCartanInvolution.isSl2Triple_restrictedCoroot`: `(H'_λ, E, c θE)` is an `𝔰𝔩₂`
   triple for nonzero `E ∈ 𝔤_λ`.
 * `LieEquiv.IsCartanInvolution.exists_isSl2Triple_restrictedCoroot`: some `F ∈ 𝔤_{-λ}` completes
@@ -134,6 +136,17 @@ theorem eq_smul_killingEquivDual_restrictedCoroot (μ : Dual K 𝔞) :
   ext H
   rw [LinearMap.smul_apply, killingEquivDual_apply_apply, smul_eq_mul]
   exact LinearMap.BilinForm.apply_eq_div_mul_coroot hμ H
+
+/-- A nonzero functional `λ` vanishes on `H ∈ 𝔞` exactly when `H` is orthogonal to the coroot
+`H'_λ` for the Killing form. -/
+theorem killingForm_restrictedCoroot_eq_zero_iff {μ : Dual K 𝔞} (hμ : μ ≠ 0) {H : 𝔞} :
+    killingForm K L (hθ.restrictedCoroot h𝔞 μ) H = 0 ↔ μ H = 0 := by
+  have hpos := hθ.killingForm_apply_self_pos_of_mem_cartanP
+    (h𝔞 (hθ.restrictedCoroot h𝔞 μ).property)
+    (Submodule.coe_eq_zero.not.mpr (hθ.restrictedCoroot_ne_zero h𝔞 hμ))
+  have h := LinearMap.congr_fun (hθ.eq_smul_killingEquivDual_restrictedCoroot h𝔞 μ) H
+  rw [LinearMap.smul_apply, killingEquivDual_apply_apply, smul_eq_mul] at h
+  rw [h, mul_eq_zero, or_iff_right (div_pos two_pos hpos).ne']
 
 /-- **Distinct functionals have distinct coroots.** -/
 theorem restrictedCoroot_injective : Function.Injective (hθ.restrictedCoroot h𝔞) :=
