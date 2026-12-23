@@ -9,9 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedAtPrime.Stalk
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Stalk
 
-import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Morphism.Stalk
 import TauCeti.RingTheory.AdicCompletion.Algebra
-import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 
 /-!
@@ -105,31 +103,26 @@ private theorem exists_sub_localizationToStalk_mem (n : ℕ) (s : (Spf A).preshe
     ∃ z, s - localizationToStalk p z ∈ ((IsAdicRing.ideal A).map
       (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)) ^ n).map
         (localizationToStalk p) := by
-  obtain ⟨f, hf, x, rfl⟩ := exists_germ_eq p s
+  obtain ⟨f, hf, x, hx⟩ := exists_germ_eq p s
+  let P := (p : PrimeSpectrum A).asIdeal
   let γ : CompletedAway A f →+* (Spf A).presheaf.stalk p := germAway p ⟨f, hf⟩
-  have hγ := germAway_comp_algebraMap p ⟨f, hf⟩
-  have hγ' (a : A) : γ (algebraMap A _ a) = localizationToStalk p (algebraMap A _ a) :=
-    RingHom.congr_fun hγ a
-  -- approximate `x` by `y = a / f ^ k` in `A_f`
-  obtain ⟨y, hy⟩ := Ideal.exists_sub_mem_of_surjective_quotient_mk_comp
-    ((CompletedAway.quotientMap_algebraMap_bijective_of_pow_le
-      (le_refl ((IsAdicRing.ideal A).map (algebraMap A (Localization.Away f)) ^ n))).2.comp
-        Ideal.Quotient.mk_surjective) x
-  obtain ⟨⟨a, ⟨_, k, rfl⟩⟩, ha⟩ := IsLocalization.surj (Submonoid.powers f) y
-  obtain ⟨u, hu⟩ := (IsLocalization.map_units (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)
-    (⟨f ^ k, (p : PrimeSpectrum A).asIdeal.primeCompl.pow_mem hf k⟩ :
-      (p : PrimeSpectrum A).asIdeal.primeCompl)).exists_right_inv
-  have hy' : γ (algebraMap _ _ y) = localizationToStalk p (algebraMap A _ a * u) := by
-    have h1 := congrArg (γ.comp (algebraMap (Localization.Away f) (CompletedAway A f))) ha
-    have h2 := congrArg (localizationToStalk p) hu
-    simp only [RingHom.comp_apply, map_mul, map_one, ← IsScalarTower.algebraMap_apply, hγ']
-      at h1 h2 ⊢
-    linear_combination (localizationToStalk p u) * h1 - γ (algebraMap _ _ y) * h2
-  refine ⟨algebraMap A _ a * u, ?_⟩
+  have hs : γ x = s := (germAway_apply p ⟨f, hf⟩ x).trans hx
+  -- on `A_f`, the germ map factors through the map `j : A_f → A_𝔭`
+  let j : Localization.Away f →+* Localization.AtPrime P := IsLocalization.Away.lift f
+    (g := algebraMap A _) (IsLocalization.map_units _ (⟨f, hf⟩ : P.primeCompl))
+  have hj : j.comp (algebraMap A _) = algebraMap A _ := IsLocalization.Away.lift_comp f _
+  have hγ : γ.comp (algebraMap (Localization.Away f) _) = (localizationToStalk p).comp j := by
+    refine IsLocalization.ringHom_ext (.powers f) ?_
+    rw [RingHom.comp_assoc, RingHom.comp_assoc, hj, ← IsScalarTower.algebraMap_eq]
+    exact germAway_comp_algebraMap p ⟨f, hf⟩
+  -- so `x` can be approximated by an element `y` of `A_f`
+  obtain ⟨y, hy⟩ := CompletedAway.exists_sub_mem_map_pow A f n x
+  refine ⟨j y, ?_⟩
   have h := Ideal.mem_map_of_mem γ hy
-  rw [map_sub, hy', ← Ideal.map_pow, Ideal.map_map, Ideal.map_map, RingHom.comp_assoc,
-    ← IsScalarTower.algebraMap_eq, hγ, ← Ideal.map_map, Ideal.map_pow] at h
-  exact h
+  have hγA : γ.comp (algebraMap A _) = (localizationToStalk p).comp (algebraMap A _) :=
+    germAway_comp_algebraMap p ⟨f, hf⟩
+  rw [Ideal.map_map, hγA, map_sub, hs, ← RingHom.comp_apply γ, hγ] at h
+  simpa only [Ideal.map_pow, Ideal.map_map, RingHom.comp_apply] using h
 
 /-- Both `A_𝔭 → 𝒪_{Spf A, p}` and `𝒪_{Spf A, p} → Â_𝔭` are bijective modulo an ideal `𝔞` of `A_𝔭`
 containing a power of `I`, and its extensions. -/

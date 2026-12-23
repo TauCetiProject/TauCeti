@@ -43,9 +43,15 @@ Cohen–Macaulay condition at a point of a formal spectrum are computed from its
 ## Main definitions
 
 * `TauCeti.FormalScheme.Spf.localizationToStalk p`: the canonical map `A_𝔭 → O_{Spf A, p}`.
+* `TauCeti.FormalScheme.Spf.stalkAlgebra`: the `A`-algebra structure of the stalk `O_{Spf A, p}`.
+* `TauCeti.FormalScheme.Spf.germAway`: the germ map `A_{f} → O_{Spf A, p}` for `p ∈ D(f)`.
 
 ## Main results
 
+* `TauCeti.FormalScheme.Spf.germAway_comp_algebraMap`: on the image of `A`, the germ map out of
+  `A_{f}` is `A → A_𝔭 → O_{Spf A, p}`.
+* `TauCeti.FormalScheme.Spf.exists_germ_eq`: every element of a stalk of `Spf A` is the germ of a
+  section over a basic open set.
 * `TauCeti.FormalScheme.Spf.flat_localizationToStalk`: the map `A_𝔭 → O_{Spf A, p}` is flat.
 * `TauCeti.FormalScheme.Spf.faithfullyFlat_localizationToStalk`: for noetherian `A`, the map
   `A_𝔭 → O_{Spf A, p}` is faithfully flat.
@@ -177,7 +183,8 @@ private theorem maximalIdeal_le_map_toColimit :
   set P := (p : PrimeSpectrum A).asIdeal
   obtain ⟨f, y, rfl⟩ := exists_leg_eq p x
   -- modulo `I A_{f}`, `y` is a fraction `a / fⁿ`
-  obtain ⟨z, hz⟩ := CompletedAway.exists_sub_mem_map A f.elem y
+  obtain ⟨z, hz⟩ := CompletedAway.exists_sub_mem_map_pow A f.elem 1 y
+  rw [pow_one] at hz
   obtain ⟨n, a, hza⟩ := IsLocalization.Away.surj f.elem z
   -- the error term lies in `I A_{f}`, hence maps into `𝔭` times the colimit
   have herr : leg p f (y - algebraMap _ _ z) ∈ P.map (toColimit p) := by
@@ -238,6 +245,62 @@ theorem localizationToStalk_algebraMap (f : BasicNeighbourhood p) (a : A) :
   rw [localizationToStalk, RingHom.comp_apply, ← RingHom.comp_apply (fromLocalization p),
     fromLocalization_comp_algebraMap, ← leg_algebraMap p f]
   exact ConcreteCategory.congr_hom (completedNeighbourhoodColimitIso_germ p _ _ f) _
+
+/-- The local ring of `Spf A` at an open prime `𝔭`, as an `A`-algebra through
+`A → A_𝔭 → 𝒪_{Spf A, 𝔭}`. -/
+noncomputable instance stalkAlgebra : Algebra A ((Spf A).presheaf.stalk p) :=
+  ((localizationToStalk p).comp (algebraMap A _)).toAlgebra
+
+/-- The structure map `A → 𝒪_{Spf A, 𝔭}` factors through the canonical map
+`A_𝔭 → 𝒪_{Spf A, 𝔭}`. -/
+theorem algebraMap_stalk (a : A) : algebraMap A ((Spf A).presheaf.stalk p) a =
+    localizationToStalk p (algebraMap A _ a) := (rfl)
+
+/-- The germ at `𝔭` of the section of `Spf A` over `D(f)` given by an element of `A_{f}`, as a ring
+homomorphism. -/
+noncomputable abbrev germAway (f : BasicNeighbourhood p) :
+    CompletedAway A f.elem →+* (Spf A).presheaf.stalk p :=
+  ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f.elem).inv ≫
+    (Spf A).presheaf.germ (basicOpen f.elem) p (mem_basicOpen.mpr f.notMem)).hom
+
+/-- The germ map out of `A_{f}` takes the section over `D(f)` given by `x ∈ A_{f}` to its germ. -/
+theorem germAway_apply (f : BasicNeighbourhood p) (x : CompletedAway A f.elem) :
+    germAway p f x = (Spf A).presheaf.germ (basicOpen f.elem) p (mem_basicOpen.mpr f.notMem)
+      ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1
+        f.elem).inv x) :=
+  (rfl)
+
+/-- The germ map out of `A_{f}` is the leg of the colimit of the completed localisations. -/
+theorem germAway_eq (f : BasicNeighbourhood p)
+    (x : CompletedAway A f.elem) :
+    germAway p f x = (completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1
+      (IsAdicRing.ideal_spec A).1).hom (colimit.ι (completedNeighbourhoodDiagram p) f x) :=
+  (ConcreteCategory.congr_hom (completedNeighbourhoodColimitIso_germ p
+    (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f) x).symm
+
+/-- On the image of `A`, the germ map out of `A_{f}` is the map `A → A_𝔭 → 𝒪_{Spf A, 𝔭}`. -/
+theorem germAway_comp_algebraMap (f : BasicNeighbourhood p) :
+    (germAway p f).comp (algebraMap A (CompletedAway A f.elem)) =
+      (localizationToStalk p).comp (algebraMap A _) :=
+  RingHom.ext fun a ↦ (localizationToStalk_algebraMap p f a).symm
+
+/-- Every element of the stalk of `Spf A` at an open prime `𝔭` is the germ of a section over a
+basic open neighbourhood `D(f)` of `𝔭`, given by an element of the completed localisation
+`A_{f}`. -/
+theorem exists_germ_eq (s : (Spf A).presheaf.stalk p) :
+    ∃ (f : A) (hf : f ∉ (p : PrimeSpectrum A).asIdeal) (x : CompletedAway A f),
+      (Spf A).presheaf.germ (basicOpen f) p (mem_basicOpen.mpr hf)
+        ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f).inv x) =
+        s := by
+  -- the stalk is the colimit of the completed localisations `A_{f}` over `f ∉ 𝔭`
+  obtain ⟨f, x, hx⟩ := Concrete.colimit_exists_rep (completedNeighbourhoodDiagram p)
+    ((completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1
+      (IsAdicRing.ideal_spec A).1).inv s)
+  refine ⟨f.elem, f.notMem, x, ?_⟩
+  have h := ConcreteCategory.congr_hom (completedNeighbourhoodColimitIso_germ p
+    (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f) x
+  rw [CategoryTheory.comp_apply, hx] at h
+  exact h.symm.trans (Iso.inv_hom_id_apply _ s)
 
 /-- The stalks of the formal spectrum of a noetherian adic ring are noetherian (EGA I, Ch. 0,
 7.6.17; Ch. I, 10.1.6). -/

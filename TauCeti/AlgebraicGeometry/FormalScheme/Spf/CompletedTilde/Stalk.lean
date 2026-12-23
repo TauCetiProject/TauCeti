@@ -82,16 +82,24 @@ private noncomputable instance moduleSpecStalkTildeStalk : Module (specStalk p) 
 private instance isScalarTower_tildeStalk : IsScalarTower A (specStalk p) (tildeStalk p M) :=
   tilde.isScalarTower_stalk (R := .of A) M ((ofSpfToSpec A).hom.base p)
 
+/-- The sheaf `M~`, as a module on the formal scheme `Spec A`. -/
+private noncomputable abbrev tildeFormal : (Spec (.of A)).toFormalScheme.Modules :=
+  (Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M)
+
 /-- The canonical map `M → (M~)_{i(𝔭)}`. -/
 private noncomputable def toTildeStalk : M →ₗ[A] tildeStalk p M :=
   (tilde.toStalk (R := .of A) M ((ofSpfToSpec A).hom.base p)).hom
 
+/-- The canonical map `M → (M~)_{i(𝔭)}` sends `m` to the germ of the global section of `M~` that it
+defines. Mathlib constructs `tilde.toStalk` on the structure sheaf of `M` and not from
+`tilde.toOpen`; the two maps `M → (M~)_{i(𝔭)}` agree by definition. -/
+private theorem toTildeStalk_apply (m : M) :
+    toTildeStalk p M m = TopCat.Presheaf.germ (tildeFormal M).val.presheaf ⊤
+      ((ofSpfToSpec A).hom.base p) trivial (tilde.toOpen (R := .of A) M ⊤ m) :=
+  rfl
+
 private theorem isBaseChange_toTildeStalk : IsBaseChange (specStalk p) (toTildeStalk p M) :=
   tilde.isBaseChange_toStalk (R := .of A) M ((ofSpfToSpec A).hom.base p)
-
-/-- The sheaf `M~`, as a module on the formal scheme `Spec A`. -/
-private noncomputable abbrev tildeFormal : (Spec (.of A)).toFormalScheme.Modules :=
-  (Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M)
 
 /-! ### The stalks of `i^* M~` -/
 
@@ -119,7 +127,8 @@ private theorem exists_stalkEquiv :
   have hg : IsBaseChange O g := TauCeti.SheafOfModules.pullbackStalk_isBaseChange φ G p
   have h := (isBaseChange_toTildeStalk p M).comp hg
   refine ⟨h.equiv, fun m ↦ (h.equiv_tmul _ _).trans ((one_smul _ _).trans ?_)⟩
-  refine (TauCeti.SheafOfModules.toPullbackStalk_germ φ G p ⊤ trivial _).trans ?_
+  refine (congrArg g (toTildeStalk_apply p M m)).trans
+    ((TauCeti.SheafOfModules.toPullbackStalk_germ φ G p ⊤ trivial _).trans ?_)
   rw [toGlobalSections_apply, unitApp_apply]
   exact (SheafOfModules.germ_apply _ _ _).symm
 
@@ -139,6 +148,14 @@ theorem stalkEquiv_tmul (r : (ofSpf A).presheaf.stalk p) (m : M) :
         (toGlobalSections M m) := by
   rw [← (exists_stalkEquiv p M).choose_spec m, ← stalkEquiv, ← map_smul, smul_tmul', smul_eq_mul,
     mul_one]
+
+/-- The inverse of `𝒪_{Spf A, 𝔭} ⊗_A M ≃ (i^* M~)_𝔭` sends the germ of the global section given by
+`m` to `1 ⊗ m`. -/
+@[simp]
+theorem stalkEquiv_symm_germ_toGlobalSections (m : M) :
+    (stalkEquiv p M).symm (SheafOfModules.germ ((pullbackTilde A).obj M) (U := ⊤) trivial
+      (toGlobalSections M m)) = 1 ⊗ₜ m :=
+  (LinearEquiv.symm_apply_eq _).mpr ((stalkEquiv_tmul p M 1 m).trans (one_smul _ _)).symm
 
 /-- The isomorphism `𝒪_{Spf A, 𝔭} ⊗_A M ≃ (i^* M~)_𝔭` is natural in `M`. -/
 @[simp]

@@ -35,7 +35,6 @@ The inverse image along `i` turns quasi-coherent modules on `Spec A` into module
   `TauCeti.FormalScheme.isClosedEmbedding_ofSpfToSpec`,
   `TauCeti.FormalScheme.opensMap_ofSpfToSpec_basicOpen`: its effect on points and basic opens.
 * `TauCeti.FormalScheme.ofSpfToSpec_c_app_top`: its effect on global sections.
-* `TauCeti.FormalScheme.Spf.stalkAlgebra`: the `A`-algebra structure of the stalks of `Spf A`.
 * `TauCeti.FormalScheme.stalkMap_ofSpfToSpec_toStalk`,
   `TauCeti.FormalScheme.flat_stalkMap_ofSpfToSpec`,
   `TauCeti.FormalScheme.quotientMap_stalkMap_ofSpfToSpec_bijective`: its stalk maps.
@@ -117,15 +116,10 @@ section Stalk
 
 variable (p : Spf.carrier A)
 
-/-- The local ring of `Spf A` at an open prime `𝔭`, as an `A`-algebra through
-`A → A_𝔭 → 𝒪_{Spf A, 𝔭}`. -/
-noncomputable instance Spf.stalkAlgebra : Algebra A ((ofSpf A).presheaf.stalk p) :=
-  ((Spf.localizationToStalk p).comp (algebraMap A _)).toAlgebra
-
-/-- The structure map `A → 𝒪_{Spf A, 𝔭}` factors through the canonical map
-`A_𝔭 → 𝒪_{Spf A, 𝔭}`. -/
-theorem Spf.algebraMap_stalk (a : A) : algebraMap A ((ofSpf A).presheaf.stalk p) a =
-    Spf.localizationToStalk p (algebraMap A _ a) := (rfl)
+/-- The `A`-algebra structure `TauCeti.FormalScheme.Spf.stalkAlgebra` of the stalks of `Spf A`, for
+`Spf A` as a formal scheme. Instance search does not unfold `ofSpf A` to `Spf A`. -/
+noncomputable instance stalkAlgebraOfSpf : Algebra A ((ofSpf A).presheaf.stalk p) :=
+  Spf.stalkAlgebra p
 
 /-- The stalk map of `Spf A ⟶ Spec A` at an open prime `𝔭` sends the germ of `a ∈ A` to the image
 of `a` under the canonical map `A_𝔭 → 𝒪_{Spf A, 𝔭}`. Since the stalk of `Spec A` is a localisation

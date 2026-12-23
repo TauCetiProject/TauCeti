@@ -76,7 +76,7 @@ pairs to the prescribed `S`-module is surjective. Only surjectivity of the compa
 and of the map on the complementary principal opens is needed. -/
 theorem surjective_liftBaseChange_snd_ker_coprod_of_formalGlueing
     (f : M →ₗ[R] P) (g : N →ₗ[S] P) (hf : Surjective (f.liftBaseChange S)) (G : Finset R)
-    (hG : Bijective (Ideal.quotientMap ((Ideal.span (G : Set R)).map (algebraMap R S))
+    (hG : Surjective (Ideal.quotientMap ((Ideal.span (G : Set R)).map (algebraMap R S))
       (algebraMap R S) Ideal.le_comap_map))
     (hloc : ∀ r ∈ G, Surjective (LocalizedModule.map (.powers (algebraMap R S r)) g)) :
     Surjective (((LinearMap.snd R M N).domRestrict
@@ -98,9 +98,9 @@ theorem isBaseChange_snd_ker_coprod_of_formalGlueing
     IsBaseChange S ((LinearMap.snd R M N).domRestrict (f.coprod (-g.restrictScalars R)).ker) :=
   IsBaseChange.iff_liftBaseChange_bijective.mpr
     ⟨injective_liftBaseChange_snd_ker_coprod_of_formalGlueing f g hf.liftBaseChange_injective G
-      hG fun r hr ↦ (hloc r hr).1,
+      hG.2 fun r hr ↦ (hloc r hr).1,
     surjective_liftBaseChange_snd_ker_coprod_of_formalGlueing f g hf.liftBaseChange_bijective.2 G
-      hG fun r hr ↦ (hloc r hr).2⟩
+      hG.2 fun r hr ↦ (hloc r hr).2⟩
 
 /-- **Finiteness of a module glued from finite pieces.** In the situation of
 `LinearMap.isBaseChange_snd_ker_coprod_of_formalGlueing`, if `N` is finite over `S` and the

@@ -17,8 +17,8 @@ Let `φ : R →+* S` and `ψ : S →+* T` be ring homomorphisms with `ψ` faithf
 ideal of `R`. If the composite induces a bijection `R ⧸ 𝔞 → T ⧸ 𝔞 T`, then both
 `R ⧸ 𝔞 → S ⧸ 𝔞 S` and `S ⧸ 𝔞 S → T ⧸ 𝔞 T` are bijective
 (`RingHom.FaithfullyFlat.quotientMap_bijective_of_comp`). Indeed ideals of `S` are contracted from
-`T` (Mathlib's `Ideal.comap_map_eq_self_of_faithfullyFlat`), so `R → S` is surjective modulo `𝔞`
-because the composite is, and `Ideal.quotientMap_bijective_of_comp_of_surjective` applies.
+`T` (Mathlib's `Ideal.comap_map_eq_self_of_faithfullyFlat`), so `S ⧸ 𝔞 S → T ⧸ 𝔞 T` is injective,
+and both factors of a bijective composite are bijective when the second one is injective.
 
 So if `R` and `T` have the same quotients modulo `𝔞`, and `T` is faithfully flat over the ring `S`
 between them, then `S` has the same quotient modulo `𝔞` as well.
@@ -42,12 +42,7 @@ theorem quotientMap_bijective_of_comp (hψ : ψ.FaithfullyFlat) {𝔞 : Ideal R}
   have hcomap : ((𝔞.map φ).map ψ).comap ψ = 𝔞.map φ := by
     algebraize [ψ]
     exact Ideal.comap_map_eq_self_of_faithfullyFlat (B := T) (𝔞.map φ)
-  refine Ideal.quotientMap_bijective_of_comp_of_surjective h fun z ↦ ?_
-  obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective z
-  obtain ⟨y, hy⟩ := h.2 (Ideal.Quotient.mk _ (ψ s))
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-  refine ⟨Ideal.Quotient.mk _ x, ?_⟩
-  rw [Ideal.quotientMap_mk, Ideal.Quotient.eq] at hy ⊢
-  rwa [← hcomap, Ideal.mem_comap, map_sub, Ideal.map_map]
+  have hc := Ideal.quotientMap_comp_bijective_iff.mp h
+  exact ((Ideal.quotientMap_injective' hcomap.le).bijective₂_of_surjective hc.1.of_comp hc.2).symm
 
 end RingHom.FaithfullyFlat

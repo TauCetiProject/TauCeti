@@ -106,10 +106,9 @@ noncomputable def germ (hx : x ∈ U) :
 map that is semilinear along `R(V) → R(U)`. -/
 noncomputable def res (h : U ≤ V) :
     (openSectionsFunctor R V).obj F →ₛₗ[(R.obj.map (homOfLE h).op).hom]
-      (openSectionsFunctor R U).obj F where
-  toFun := F.val.presheaf.map (homOfLE h).op
-  map_add' := map_add _
-  map_smul' := PresheafOfModules.map_smul F.val (homOfLE h).op
+      (openSectionsFunctor R U).obj F :=
+  (ModuleCat.semilinearMapAddEquiv (R.obj.map (homOfLE h).op).hom _ _).symm
+    (F.val.map (homOfLE h).op)
 
 /-- The germ of a section is its germ in the underlying presheaf of abelian groups. -/
 theorem germ_apply (hx : x ∈ U) (s : (openSectionsFunctor R U).obj F) :

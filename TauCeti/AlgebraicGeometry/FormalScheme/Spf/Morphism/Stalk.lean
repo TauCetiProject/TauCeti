@@ -33,11 +33,6 @@ from `𝔞`.
 
 * `TauCeti.FormalScheme.Spf.map_c_app_basicOpen`: on sections over `D(f)`, `Spf φ` is the map
   `A_{f} → B_{φ f}` induced by `φ`.
-* `TauCeti.FormalScheme.Spf.exists_germ_eq`: every element of a stalk of `Spf A` is the germ of a
-  section over a basic open set.
-* `TauCeti.FormalScheme.Spf.germAway`: the germ map `A_{f} → 𝒪_{Spf A, 𝔭}` for `𝔭 ∈ D(f)`, which on
-  the image of `A` is `A → A_𝔭 → 𝒪_{Spf A, 𝔭}`
-  (`TauCeti.FormalScheme.Spf.germAway_comp_algebraMap`).
 * `TauCeti.FormalScheme.Spf.map_stalkMap_germ`: the map of local rings of `Spf φ` on such germs.
 * `TauCeti.FormalScheme.Spf.stalkMap_map_quotientMk_surjective`: the maps of local rings of
   `Spf (A ⧸ 𝔞) → Spf A` are surjective.
@@ -140,24 +135,6 @@ end Sections
 
 section Stalk
 
-/-- Every element of the stalk of `Spf A` at an open prime `𝔭` is the germ of a section over a
-basic open neighbourhood `D(f)` of `𝔭`, given by an element of the completed localisation
-`A_{f}`. -/
-theorem exists_germ_eq (p : carrier A) (s : (Spf A).presheaf.stalk p) :
-    ∃ (f : A) (hf : f ∉ (p : PrimeSpectrum A).asIdeal) (x : AdicRing.CompletedAway A f),
-      (Spf A).presheaf.germ (basicOpen f) p (mem_basicOpen.mpr hf)
-        ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f).inv x) =
-        s := by
-  -- the stalk is the colimit of the completed localisations `A_{f}` over `f ∉ 𝔭`
-  obtain ⟨f, x, hx⟩ := Concrete.colimit_exists_rep (completedNeighbourhoodDiagram p)
-    ((completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1
-      (IsAdicRing.ideal_spec A).1).inv s)
-  refine ⟨f.elem, f.notMem, x, ?_⟩
-  have h := ConcreteCategory.congr_hom (completedNeighbourhoodColimitIso_germ p
-    (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f) x
-  rw [CategoryTheory.comp_apply, hx] at h
-  exact h.symm.trans (Iso.inv_hom_id_apply _ s)
-
 variable (φ : A →+* B) (hφ : Continuous φ)
 
 /-- The map of local rings of `Spf B → Spf A` at an open prime `𝔮` of `B` sends the germ at
@@ -184,29 +161,6 @@ end Stalk
 section Quotient
 
 variable [IsNoetherianRing A] (𝔞 : Ideal A)
-
-/-- The germ at `𝔭` of the section of `Spf A` over `D(f)` given by an element of `A_{f}`, as a ring
-homomorphism. -/
-noncomputable abbrev germAway (p : carrier A) (f : BasicNeighbourhood p) :
-    AdicRing.CompletedAway A f.elem →+* (Spf A).presheaf.stalk p :=
-  ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f.elem).inv ≫
-    (Spf A).presheaf.germ (basicOpen f.elem) p (mem_basicOpen.mpr f.notMem)).hom
-
-omit [IsNoetherianRing A] in
-/-- The germ map out of `A_{f}` is the leg of the colimit of the completed localisations. -/
-private theorem germAway_eq (p : carrier A) (f : BasicNeighbourhood p)
-    (x : AdicRing.CompletedAway A f.elem) :
-    germAway p f x = (completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1
-      (IsAdicRing.ideal_spec A).1).hom (colimit.ι (completedNeighbourhoodDiagram p) f x) :=
-  (ConcreteCategory.congr_hom (completedNeighbourhoodColimitIso_germ p
-    (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f) x).symm
-
-omit [IsNoetherianRing A] in
-/-- On the image of `A`, the germ map out of `A_{f}` is the map `A → A_𝔭 → 𝒪_{Spf A, 𝔭}`. -/
-theorem germAway_comp_algebraMap (p : carrier A) (f : BasicNeighbourhood p) :
-    (germAway p f).comp (algebraMap A (AdicRing.CompletedAway A f.elem)) =
-      (localizationToStalk p).comp (algebraMap A _) :=
-  RingHom.ext fun a ↦ (localizationToStalk_algebraMap p f a).symm
 
 /-- If the image in `𝒪_{Spf (A ⧸ 𝔞), 𝔮}` of the section `w ∈ A_{a}` vanishes, then `w` restricts
 into `𝔞 A_{a c}` on some smaller basic open set `D(a c)` with `c ∉ 𝔮`. -/

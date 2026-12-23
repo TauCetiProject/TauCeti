@@ -31,10 +31,10 @@ elements killed by a power of `I`, and `IS` for the extended ideal `I.map (algeb
 
 * `TauCeti.tensorProduct_mk_bijective_of_primaryComponent_eq_top`: if `M` is `I`-power torsion,
   then `M → S ⊗[R] M`, `m ↦ 1 ⊗ m`, is bijective.
-* `TauCeti.tensorProduct_mk_bijective_of_isTorsionBySet`,
-  `TauCeti.isBaseChange_of_isTorsionBySet`: for modules killed by `I` itself, the bijection
-  `M → S ⊗[R] M` and its consequence that `S`-modules killed by `I` are base changes of their
-  underlying `R`-modules do not need `S` to be flat over `R`.
+* `TauCeti.tensorProduct_mk_surjective_of_primaryComponent_eq_top`: this map is surjective as soon
+  as `R ⧸ I → S ⧸ IS` is, without flatness.
+* `TauCeti.tensorProduct_mk_bijective_of_isTorsionBySet`: for modules killed by `I` itself, the map
+  is bijective without `S` being flat over `R`.
 * `TauCeti.primaryComponentEquivTensorProduct`: for finitely generated `I`, the map `m ↦ 1 ⊗ m`
   identifies `Γ_I(M)` with `Γ_{IS}(S ⊗[R] M)` for every `R`-module `M`.
 * `TauCeti.baseChangeHom_bijective_of_primaryComponent_eq_top_right` and
@@ -42,7 +42,7 @@ elements killed by a power of `I`, and `IS` for the extended ideal `I.map (algeb
   `Hom_R(M, N) → Hom_S(S ⊗ M, S ⊗ N)` is bijective if `N`, or (for finitely generated `I`) `M`,
   is `I`-power torsion.
 * `TauCeti.isBaseChange_of_primaryComponent_eq_top`: an `IS`-power torsion `S`-module is the base
-  change of its underlying `R`-module.
+  change of its underlying `R`-module. This only needs `R ⧸ I → S ⧸ IS` to be surjective.
 
 Together with `TauCeti.primaryComponent_map_tensorProduct_eq_top`, base change of an `I`-power
 torsion module is `IS`-power torsion, these say that base change is an equivalence from
@@ -67,6 +67,58 @@ namespace TauCeti
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] {I : Ideal R}
   {M : Type*} [AddCommGroup M] [Module R M]
 
+/-- If `R ⧸ I → S ⧸ IS` is surjective, then for every `I`-power torsion `R`-module `M` the map
+`M → S ⊗[R] M`, `m ↦ 1 ⊗ m`, is surjective. -/
+theorem tensorProduct_mk_surjective_of_primaryComponent_eq_top
+    (hI : Surjective (Ideal.quotientMap (I.map (algebraMap R S)) (algebraMap R S)
+      Ideal.le_comap_map))
+    (hM : I.primaryComponent M = ⊤) : Surjective (TensorProduct.mk R S M 1) := by
+  let P : Submodule R (S ⊗[R] M) := LinearMap.range (TensorProduct.mk R S M 1)
+  have key (n : ℕ) : ∀ m ∈ torsionBySet R M ↑(I ^ n), ∀ s : S, s ⊗ₜ m ∈ P := by
+    induction n with
+    | zero =>
+      intro m hm s
+      have : m = 0 := by simpa using (mem_torsionBySet_iff _ _).mp hm ⟨1, by simp⟩
+      simp [this]
+    | succ n ih =>
+      intro m hm s
+      -- `I m` is killed by `I ^ n`, so `s' t ⊗ m` lies in the image for `t ∈ IS`
+      have ht : ∀ t ∈ I.map (algebraMap R S), ∀ s' : S, (s' * t) ⊗ₜ m ∈ P := fun t ht ↦ by
+        refine Submodule.span_induction ?_ (by simp)
+          (fun _ _ _ _ h h' s' ↦ by rw [mul_add, add_tmul]; exact add_mem (h s') (h' s'))
+          (fun a _ _ h s' ↦ by rw [smul_eq_mul, ← mul_assoc]; exact h _) ht
+        rintro _ ⟨a, ha, rfl⟩ s'
+        rw [mul_comm, ← Algebra.smul_def, smul_tmul]
+        refine ih _ ((mem_torsionBySet_iff _ _).mpr fun b ↦ ?_) s'
+        rw [smul_smul]
+        exact (mem_torsionBySet_iff _ _).mp hm ⟨_, pow_succ I n ▸ Ideal.mul_mem_mul b.property ha⟩
+      obtain ⟨r, hr⟩ :=
+        Ideal.exists_sub_mem_of_surjective_quotient_mk_comp (hI.comp Ideal.Quotient.mk_surjective) s
+      rw [← sub_add_cancel s (algebraMap R S r), add_tmul, Algebra.algebraMap_eq_smul_one r,
+        smul_tmul, ← Algebra.algebraMap_eq_smul_one]
+      exact add_mem (by simpa using ht _ hr 1) ⟨r • m, rfl⟩
+  refine LinearMap.range_eq_top.mp (eq_top_iff.mpr fun y _ ↦ ?_)
+  induction y using TensorProduct.inductionOn with
+  | tmul s m =>
+    obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp (hM ▸ mem_top : m ∈ _)
+    exact key n m hn s
+  | add x y hx hy => exact add_mem (hx mem_top) (hy mem_top)
+
+/-- An `S`-module that is `IS`-power torsion is the base change of its underlying `R`-module:
+the multiplication map `S ⊗[R] N → N` is bijective. This only needs `R ⧸ I → S ⧸ IS` to be
+surjective. -/
+@[stacks 05EC "(3), essential surjectivity"]
+theorem isBaseChange_of_primaryComponent_eq_top
+    (hI : Surjective (Ideal.quotientMap (I.map (algebraMap R S)) (algebraMap R S)
+      Ideal.le_comap_map))
+    {N : Type*} [AddCommGroup N] [Module R N] [Module S N] [IsScalarTower R S N]
+    (hN : (I.map (algebraMap R S)).primaryComponent N = ⊤) :
+    IsBaseChange S ((LinearMap.id : N →ₗ[S] N).restrictScalars R) :=
+  -- as an `R`-module, `N` is `I`-power torsion
+  isBaseChange_restrictScalars_id_of_surjective_mk <|
+    tensorProduct_mk_surjective_of_primaryComponent_eq_top hI <| eq_top_iff'.mpr fun _ ↦
+      (Ideal.mem_primaryComponent_map_iff (S := S) I).mp (hN ▸ mem_top)
+
 variable [Module.Flat R S]
   (hI : Bijective (Ideal.quotientMap (I.map (algebraMap R S)) (algebraMap R S) Ideal.le_comap_map))
 include hI
@@ -89,42 +141,21 @@ theorem tensorProduct_mk_bijective_of_isTorsionBySet
     (fun r s m ↦ by rw [Algebra.smul_def, map_mul, hφ, mul_smul, hsmul])
     (fun _ _ _ ↦ smul_add _ _ _)
     (fun r s m ↦ by rw [← hsmul, ← hsmul r, smul_smul, smul_smul, mul_comm])
-  refine ⟨LeftInverse.injective (g := TensorProduct.lift β) fun m ↦ by simp [β], fun x ↦ ?_⟩
-  induction x using TensorProduct.inductionOn with
-  | tmul s m =>
-    obtain ⟨r, hr⟩ :=
-      Ideal.exists_sub_mem_of_surjective_quotient_mk_comp (hI.2.comp Ideal.Quotient.mk_surjective) s
-    have hm : m ∈ torsionBySet R M I := (mem_torsionBySet_iff _ _).mpr fun a ↦ @hM m a
-    have h := (Ideal.mem_torsionOf_iff _ _).mp (map_le_torsionOf_one_tmul (S := S) hm hr)
-    rw [smul_tmul', smul_eq_mul, mul_one, sub_tmul, sub_eq_zero] at h
-    refine ⟨r • m, ?_⟩
-    rw [mk_apply, ← smul_tmul, Algebra.smul_def, mul_one, h]
-  | add x y hx hy =>
-    obtain ⟨a, rfl⟩ := hx
-    obtain ⟨b, rfl⟩ := hy
-    exact ⟨a + b, map_add _ _ _⟩
-
-omit [Module.Flat R S] in
-/-- If `R ⧸ I → S ⧸ IS` is bijective, then an `S`-module `N` killed by `I` is the base change of its
-underlying `R`-module: the multiplication map `S ⊗[R] N → N` is bijective. No flatness is needed, in
-contrast to `TauCeti.isBaseChange_of_primaryComponent_eq_top`. -/
-theorem isBaseChange_of_isTorsionBySet {N : Type*} [AddCommGroup N] [Module R N] [Module S N]
-    [IsScalarTower R S N] (hN : Module.IsTorsionBySet R N I) :
-    IsBaseChange S ((LinearMap.id : N →ₗ[S] N).restrictScalars R) :=
-  isBaseChange_restrictScalars_id_of_bijective_mk
-    (tensorProduct_mk_bijective_of_isTorsionBySet hI hN)
+  exact ⟨LeftInverse.injective (g := TensorProduct.lift β) fun m ↦ by simp [β],
+    tensorProduct_mk_surjective_of_primaryComponent_eq_top hI.2 <|
+      I.primaryComponent_eq_top_of_le_annihilator (n := 1) <| (pow_one I).trans_le <|
+        (Module.isTorsionBySet_iff_subset_annihilator _ _).mp hM⟩
 
 /-- If `R → S` is flat and `R ⧸ I → S ⧸ IS` is bijective, then for every `R`-module `M` killed
-by `I ^ n` the map `M → S ⊗[R] M`, `m ↦ 1 ⊗ m`, is bijective. -/
-private theorem tensorProduct_mk_bijective_of_isTorsionBySet_pow (n : ℕ) :
+by `I ^ n` the map `M → S ⊗[R] M`, `m ↦ 1 ⊗ m`, is injective. -/
+private theorem tensorProduct_mk_injective_of_isTorsionBySet_pow (n : ℕ) :
     ∀ (M : Type*) [AddCommGroup M] [Module R M], Module.IsTorsionBySet R M ↑(I ^ n) →
-      Bijective (TensorProduct.mk R S M 1) := by
+      Injective (TensorProduct.mk R S M 1) := by
   -- Induct on `n` along `0 → M[I] → M → M ⧸ M[I] → 0`.
   induction n with
   | zero =>
     intro M _ _ hM
-    refine tensorProduct_mk_bijective_of_isTorsionBySet hI fun m a ↦ ?_
-    exact @hM m ⟨a, by simp⟩
+    exact (tensorProduct_mk_bijective_of_isTorsionBySet hI fun m a ↦ @hM m ⟨a, by simp⟩).1
   | succ n ih =>
     intro M _ _ hM
     let N := torsionBySet R M I
@@ -136,23 +167,15 @@ private theorem tensorProduct_mk_bijective_of_isTorsionBySet_pow (n : ℕ) :
       intro i
       rw [smul_smul]
       exact @hM m ⟨_, by rw [pow_succ']; exact Ideal.mul_mem_mul i.property a.property⟩
-    refine ⟨(injective_iff_map_eq_zero _).mpr fun m hm ↦ ?_, fun y ↦ ?_⟩
-    · have hmN : m ∈ N := by
-        rw [← Submodule.Quotient.mk_eq_zero]
-        refine (injective_iff_map_eq_zero _).mp hQ.1 _ ?_
-        simpa using congr(N.mkQ.lTensor S $hm)
-      have : (1 : S) ⊗ₜ[R] (⟨m, hmN⟩ : N) = 0 :=
-        Module.Flat.lTensor_preserves_injective_linearMap N.subtype N.injective_subtype
-          (by simpa using hm)
-      simpa using congr(Subtype.val $((injective_iff_map_eq_zero _).mp hN.1 _ this))
-    · obtain ⟨q, hq⟩ := hQ.2 (N.mkQ.lTensor S y)
-      obtain ⟨m, rfl⟩ := N.mkQ_surjective q
-      obtain ⟨z, hz⟩ := (lTensor_exact S (LinearMap.exact_subtype_mkQ N) N.mkQ_surjective
-        (y - 1 ⊗ₜ m)).mp (by simp [map_sub, ← hq])
-      obtain ⟨p, rfl⟩ := hN.2 z
-      refine ⟨m + p, ?_⟩
-      simp only [mk_apply, LinearMap.lTensor_tmul, subtype_apply] at hz ⊢
-      rw [tmul_add, hz, add_sub_cancel]
+    refine (injective_iff_map_eq_zero _).mpr fun m hm ↦ ?_
+    have hmN : m ∈ N := by
+      rw [← Submodule.Quotient.mk_eq_zero]
+      refine (injective_iff_map_eq_zero _).mp hQ _ ?_
+      simpa using congr(N.mkQ.lTensor S $hm)
+    have : (1 : S) ⊗ₜ[R] (⟨m, hmN⟩ : N) = 0 :=
+      Module.Flat.lTensor_preserves_injective_linearMap N.subtype N.injective_subtype
+        (by simpa using hm)
+    simpa using congr(Subtype.val $((injective_iff_map_eq_zero _).mp hN.1 _ this))
 
 /-- **`I`-power torsion modules are unchanged by base change.** If `R → S` is flat and
 `R ⧸ I → S ⧸ IS` is bijective, then for every `I`-power torsion `R`-module `M` the map
@@ -160,25 +183,15 @@ private theorem tensorProduct_mk_bijective_of_isTorsionBySet_pow (n : ℕ) :
 @[stacks 05E9 "(2) ⇒ (1)"]
 theorem tensorProduct_mk_bijective_of_primaryComponent_eq_top
     (hM : I.primaryComponent M = ⊤) : Bijective (TensorProduct.mk R S M 1) := by
-  have hmem (m : M) : ∃ n, m ∈ torsionBySet R M ↑(I ^ n) :=
-    (Ideal.primaryComponent_mem _ _ _).mp (hM ▸ mem_top)
-  have hb (n : ℕ) := tensorProduct_mk_bijective_of_isTorsionBySet_pow hI n
-    (torsionBySet R M ↑(I ^ n)) (torsionBySet_isTorsionBySet _)
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun m hm ↦ ?_, fun y ↦ ?_⟩
-  · obtain ⟨n, hn⟩ := hmem m
-    have : (1 : S) ⊗ₜ[R] (⟨m, hn⟩ : torsionBySet R M ↑(I ^ n)) = 0 :=
-      Module.Flat.lTensor_preserves_injective_linearMap _ (injective_subtype _)
-        (by simpa using hm)
-    simpa using congr(Subtype.val $((injective_iff_map_eq_zero _).mp (hb n).1 _ this))
-  · induction y using TensorProduct.inductionOn with
-    | tmul s m =>
-      obtain ⟨n, hn⟩ := hmem m
-      obtain ⟨p, hp⟩ := (hb n).2 (s ⊗ₜ ⟨m, hn⟩)
-      exact ⟨p, by simpa using congr((torsionBySet R M ↑(I ^ n)).subtype.lTensor S $hp)⟩
-    | add x y hx hy =>
-      obtain ⟨a, rfl⟩ := hx
-      obtain ⟨b, rfl⟩ := hy
-      exact ⟨a + b, map_add _ _ _⟩
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun m hm ↦ ?_,
+    tensorProduct_mk_surjective_of_primaryComponent_eq_top hI.2 hM⟩
+  obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp (hM ▸ mem_top : m ∈ _)
+  have : (1 : S) ⊗ₜ[R] (⟨m, hn⟩ : torsionBySet R M ↑(I ^ n)) = 0 :=
+    Module.Flat.lTensor_preserves_injective_linearMap _ (injective_subtype _)
+      (by simpa using hm)
+  simpa using congr(Subtype.val $((injective_iff_map_eq_zero _).mp
+    (tensorProduct_mk_injective_of_isTorsionBySet_pow hI n _ (torsionBySet_isTorsionBySet _)) _
+      this))
 
 omit hI in
 /-- The restriction of `m ↦ 1 ⊗ m` to `I`-power torsion elements, as a map into the
@@ -288,24 +301,6 @@ theorem tensorProduct_mk_comp_injective_of_primaryComponent_eq_top
     Module.Flat.lTensor_preserves_injective_linearMap (I.primaryComponent N).subtype
       (I.primaryComponent N).injective_subtype (by simpa using h)
   exact congr(Subtype.val $(hP.1 h'))
-
-/-- An `S`-module that is `IS`-power torsion is the base change of its underlying `R`-module:
-the multiplication map `S ⊗[R] N → N` is bijective. -/
-@[stacks 05EC "(3), essential surjectivity"]
-theorem isBaseChange_of_primaryComponent_eq_top {N : Type*} [AddCommGroup N] [Module R N]
-    [Module S N] [IsScalarTower R S N]
-    (hN : (I.map (algebraMap R S)).primaryComponent N = ⊤) :
-    IsBaseChange S ((LinearMap.id : N →ₗ[S] N).restrictScalars R) := by
-  -- As an `R`-module, `N` is `I`-power torsion.
-  have hN' : I.primaryComponent N = ⊤ := by
-    refine eq_top_iff.mpr fun x _ ↦ ?_
-    obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp (hN ▸ mem_top : x ∈ _)
-    refine (Ideal.primaryComponent_mem _ _ _).mpr ⟨n, (mem_torsionBySet_iff _ _).mpr fun a ↦ ?_⟩
-    rw [← algebraMap_smul S]
-    exact (mem_torsionBySet_iff _ _).mp hn
-      ⟨_, Ideal.map_pow (algebraMap R S) I n ▸ Ideal.mem_map_of_mem _ a.property⟩
-  exact isBaseChange_restrictScalars_id_of_bijective_mk
-    (tensorProduct_mk_bijective_of_primaryComponent_eq_top hI hN')
 
 end TauCeti
 

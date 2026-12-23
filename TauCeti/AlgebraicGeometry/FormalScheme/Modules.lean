@@ -368,15 +368,18 @@ over the completed localisation `A_{f}`, which is the ring of functions on `D(f)
 
 variable {A}
 
+/-! The underlying abelian group of `(basicOpenSectionsFunctor A f).obj F` is that of the sections
+of `F` over `D(f)`, by definition of restriction of scalars. In the statements below,
+`show ... from s` regards a section `s` as an element of the former, so that `A_{f}` acts on it. -/
+
 /-- An element `r` of `A_{f}` acts on the sections over `D(f)` as the function `r'` on `D(f)` which
 corresponds to it. -/
 theorem basicOpenSectionsFunctor_smul (F : (ofSpf A).Modules) {f : A} {r : CompletedAway A f}
     {r' : (ofSpf A).presheaf.obj (op (basicOpen f))}
     (h : (basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f).inv r =
       r') (s : (Modules.sectionsFunctor (ofSpf A) (basicOpen f)).obj F) :
-    r • (show (basicOpenSectionsFunctor A f).obj F from s) = r' • s := by
-  subst h
-  rfl
+    r • (show (basicOpenSectionsFunctor A f).obj F from s) = r' • s :=
+  (ModuleCat.restrictScalars.smul_def' _ r s).trans (congrArg (· • s) h)
 
 /-- An element `a` of `A` acts on the sections over `D(f)` as the restriction to `D(f)` of the
 global function `a`. -/
@@ -394,7 +397,7 @@ theorem basicOpenSectionsFunctor_map_apply {F G : (ofSpf A).Modules} (φ : F ⟶
     (s : (basicOpenSectionsFunctor A f).obj F) :
     (basicOpenSectionsFunctor A f).map φ s =
       (Modules.sectionsFunctor (ofSpf A) (basicOpen f)).map φ s :=
-  (rfl)
+  ModuleCat.restrictScalars.map_apply _ ((Modules.sectionsFunctor (ofSpf A) (basicOpen f)).map φ) s
 
 /-- Taking sections over a basic open is left exact. -/
 instance preservesFiniteLimits_basicOpenSectionsFunctor (f : A) :
@@ -412,6 +415,7 @@ noncomputable def basicOpenRes (F : (ofSpf A).Modules) {f g : A} (h : basicOpen 
     (basicOpenSectionsFunctor A f).obj F →ₛₗ[(CompletedAway.restrict
       ((basicOpen_le_basicOpen_iff (IsAdicRing.ideal_spec A).2.1).mp h) :
         CompletedAway A f →+* CompletedAway A g)] (basicOpenSectionsFunctor A g).obj F where
+  -- restriction of scalars does not change the underlying groups, so this is `res`
   toFun s := SheafOfModules.res F (U := basicOpen g) (V := basicOpen f) h s
   map_add' := map_add _
   map_smul' r s := by

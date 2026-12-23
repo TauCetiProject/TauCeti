@@ -108,10 +108,9 @@ theorem quotientMap_bijective_of_comp_of_surjective
     (h : Function.Bijective (quotientMap (I.map (ψ.comp φ)) (ψ.comp φ) le_comap_map))
     (hφ : Function.Surjective (quotientMap (I.map φ) φ le_comap_map)) :
     Function.Bijective (quotientMap (I.map φ) φ le_comap_map) ∧
-      Function.Bijective (quotientMap ((I.map φ).map ψ) ψ le_comap_map) := by
-  have h := quotientMap_comp_bijective_iff.mp h
-  have hb : Function.Bijective (quotientMap (I.map φ) φ le_comap_map) := ⟨h.1.of_comp, hφ⟩
-  exact ⟨hb, (Function.Bijective.of_comp_iff _ hb).mp h⟩
+      Function.Bijective (quotientMap ((I.map φ).map ψ) ψ le_comap_map) :=
+  have hc := quotientMap_comp_bijective_iff.mp h
+  (hc.2.of_comp.bijective₂_of_injective hφ hc.1).symm
 
 end Comp
 

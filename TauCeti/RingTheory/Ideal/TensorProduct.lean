@@ -31,9 +31,10 @@ Contraction of a two-sided ideal to the coefficients commutes with flat scalar e
 (`Ideal.map_comap_algebraMap_eq_of_flat`). The base change of a nilpotent ideal to a commutative
 algebra consists of nilpotent elements (`Ideal.isNilpotent_of_mem_baseChange`).
 The extension of a module annihilator is contained in its annihilator after arbitrary
-scalar extension, without a flatness hypothesis (`TauCeti.annihilator_map_le_baseChange`,
-`IsBaseChange.annihilator_map_le`). The coefficient algebra `S` need not be
-commutative; extended ideals are left ideals.
+scalar extension, without a flatness hypothesis (`TauCeti.annihilator_map_le_baseChange`). Here the
+coefficient algebra `S` need not be commutative; extended ideals are left ideals. For commutative
+`S`, the same holds for every module exhibited as a base change by `IsBaseChange`
+(`IsBaseChange.annihilator_map_le`).
 
 For an ideal `I` and a module `M` over a commutative ring `R`, injectivity of `I ⊗ M → R ⊗ M` is
 the vanishing of `Tor₁(R ⧸ I, M)`; over a commutative semiring only the injectivity is meaningful.

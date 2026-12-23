@@ -47,7 +47,8 @@ not finite, `i^* M~` need not be the completion of `M~`: for `A` noetherian its 
 * `TauCeti.FormalScheme.Spf.isFinitePresentation_pullbackTilde_obj`: `i^* M~` is coherent for a
   finitely presented module `M`.
 * `PreservesFiniteLimits (pullbackTilde A)`, for `A` noetherian. Together with the preservation of
-  colimits by a left adjoint, this makes `M ↦ M^Δ` exact.
+  colimits by a left adjoint, this makes `M ↦ M^Δ` exact: `PreservesFiniteLimits (completedTilde A)`
+  and `PreservesFiniteColimits (completedTilde A)`.
 
 ## References
 
@@ -89,14 +90,13 @@ variable {A} in
 /-- The module `i^* M~` on `Spf A` is coherent when `M` is finitely presented. -/
 theorem isFinitePresentation_pullbackTilde_obj (M : ModuleCat.{u} A)
     [Module.FinitePresentation A M] : ((pullbackTilde A).obj M).IsFinitePresentation := by
-  obtain ⟨s, hs, t, ht⟩ := Module.FinitePresentation.out (R := A) (M := M)
-  let P := presentationTilde (R := .of A) M (s : Set M) hs (t : Set (s →₀ A)) ht
-  have : P.IsFinite := AlgebraicGeometry.isFinite_presentationTilde (R := .of A) M _ hs _ ht
+  have := AlgebraicGeometry.isFinitePresentation_tilde (R := .of A) M
+  obtain ⟨P, hP⟩ := Scheme.Modules.exists_isFinite_presentation_of_isAffine (tilde (R := .of A) M)
   -- The equivalence of modules on the scheme `Spec A` with modules on it as a formal scheme is the
   -- identity by definition, so `P` is also a presentation there. The arguments are explicit because
   -- instance search does not see through this identification.
   exact @Modules.isFinitePresentation_pullback_obj_of_presentation _ _ (ofSpfToSpec A)
-    ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M)) P this
+    ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M)) P hP
 
 /-- The module associated with the `A`-module `A` is the structure sheaf: `A^Δ ≅ 𝒪`. -/
 noncomputable def pullbackTildeSelfIso :
@@ -156,7 +156,7 @@ theorem unitApp_smul (U : (Spec (.of A)).Opens) (a : A)
   -- `a` acts on `M~(U)` through its image in `𝒪(U)`, over which the unit is semilinear
   refine (congrArg _ (Scheme.Modules.smul_Spec_def (R := .of A)
     (M := tilde (R := .of A) M) (U := U) a x)).trans
-    ((TauCeti.SheafOfModules.pullbackUnitApp_smul φ G U
+    ((SheafOfModules.pullbackUnitApp_smul φ G U
       ((Spec (.of A)).presheaf.map U.leTop.op s) x).trans ?_)
   have h : (ofSpfToSpec A).hom.c.app (op U) ((Spec (.of A)).presheaf.map U.leTop.op s) =
       (ofSpf A).presheaf.map (homOfLE le_top).op ((topSectionsIso A).inv a) :=
@@ -173,7 +173,7 @@ theorem res_unitApp {U V : (Spec (.of A)).Opens} (h : U ≤ V)
       unitApp M U ((modulesSpecToSheaf.obj (tilde (R := .of A) M)).presheaf.map
         (homOfLE h).op x) := by
   rw [SheafOfModules.res_apply, unitApp_apply, unitApp_apply]
-  exact TauCeti.SheafOfModules.map_pullbackUnitApp (toRingCatSheafHom (ofSpfToSpec A)) _
+  exact SheafOfModules.map_pullbackUnitApp (toRingCatSheafHom (ofSpfToSpec A)) _
     (homOfLE h) x
 
 /-- The canonical maps `Γ(U, M~) → Γ(i⁻¹ U, i^* M~)` are natural in `M`. -/
@@ -251,6 +251,15 @@ theorem sectionsFunctor_map_pullbackTildeSelfIso_hom_toGlobalSections (a : A) :
   exact (congrArg _ ha).trans ((SheafOfModules.unitToPushforwardObjUnit_val_app_apply φ _).trans
     (ofSpfToSpec_c_app_top a))
 
+/-- The isomorphism `𝒪 ≅ A^Δ` sends the global function `a` of `Spf A` to the global section given
+by `a ∈ A`. -/
+@[simp]
+theorem sectionsFunctor_map_pullbackTildeSelfIso_inv_topSectionsIso_inv (a : A) :
+    (Modules.sectionsFunctor (ofSpf A) ⊤).map (pullbackTildeSelfIso A).inv
+      ((topSectionsIso A).inv a) = toGlobalSections (.of A A) a := by
+  rw [← sectionsFunctor_map_pullbackTildeSelfIso_hom_toGlobalSections]
+  exact ((Modules.sectionsFunctor (ofSpf A) ⊤).mapIso (pullbackTildeSelfIso A)).hom_inv_id_apply _
+
 end pullbackTilde
 
 section Noetherian
@@ -302,6 +311,14 @@ instance : PreservesFiniteLimits (completedTilde A ⋙ Coh.ι (ofSpf A)) :=
 instance : PreservesFiniteColimits (completedTilde A ⋙ Coh.ι (ofSpf A)) :=
   inferInstanceAs
     (PreservesFiniteColimits (forget₂ (FGModuleCat A) (ModuleCat A) ⋙ pullbackTilde A))
+
+/-- The functor `M ↦ M^Δ` into the category of coherent modules on `Spf A` is left exact. -/
+instance : PreservesFiniteLimits (completedTilde A) :=
+  preservesFiniteLimits_of_reflects_of_preserves _ (Coh.ι (ofSpf A))
+
+/-- The functor `M ↦ M^Δ` into the category of coherent modules on `Spf A` is right exact. -/
+instance : PreservesFiniteColimits (completedTilde A) :=
+  preservesFiniteColimits_of_reflects_of_preserves _ (Coh.ι (ofSpf A))
 
 end Noetherian
 
