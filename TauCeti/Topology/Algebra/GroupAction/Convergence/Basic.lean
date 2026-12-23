@@ -23,10 +23,10 @@ dynamical counterpart of discrete groups of isometries of hyperbolic spaces, act
 at infinity.
 
 Proper discontinuity is asked on triples and not on points, and this file records what that
-excludes: in a convergence action only finitely many elements fix three given points, and an
-infinite group preserves no nonempty compact set of distinct triples. In particular a subgroup of
-a compact group acts on it by translations as a convergence group only if it is finite, so that an
-irrational rotation of the circle does not generate a convergence action.
+excludes: in a convergence action only finitely many elements fix three given points, and no orbit
+of an infinite group on distinct triples stays in a compact set of distinct triples. In particular
+a subgroup of a compact group acts on it by translations as a convergence group only if it is
+finite, so that an irrational rotation of the circle does not generate a convergence action.
 
 ## Main declarations
 
@@ -36,8 +36,10 @@ irrational rotation of the circle does not generate a convergence action.
 * `TauCeti.IsConvergenceAction.of_mulActionHom`: convergence actions pull back along injective
   continuous equivariant maps; in particular they pass to subgroups and are invariant under
   equivariant homeomorphisms.
-* `TauCeti.IsConvergenceAction.finite_of_isCompact`: a group with a convergence action that
-  preserves a nonempty compact set of distinct triples is finite.
+* `TauCeti.IsConvergenceAction.finite_setOf_smul_mem`: in a convergence action, only finitely many
+  elements move a given triple into a given compact set of distinct triples.
+* `TauCeti.IsConvergenceAction.finite_of_isCompact`: a group with a convergence action is finite if
+  the orbit of some triple stays in a compact set of distinct triples.
 * `TauCeti.isConvergenceAction_subgroup_iff`: translations of a compact group.
 
 ## References
@@ -72,6 +74,15 @@ theorem nonempty_distinctTriples_iff : Nonempty (distinctTriples G Y) ↔ 3 ≤ 
   have h := le_encard_iff_exists_fin_injective (univ : Set Y) 3
   rw [encard_univ] at h
   simpa [nonempty_subtype] using h.symm
+
+/-- For two distinct triples `s` and `t` and two points `a` and `b`, some coordinate of `s` differs
+from `a` while the same coordinate of `t` differs from `b`. -/
+theorem exists_ne_and_ne_of_mem_distinctTriples {s t : Fin 3 → Y} (hs : s ∈ distinctTriples G Y)
+    (ht : t ∈ distinctTriples G Y) (a b : Y) : ∃ i, s i ≠ a ∧ t i ≠ b := by
+  rw [mem_distinctTriples_iff] at hs ht
+  obtain ⟨i, hia, hib⟩ := Fin.exists_ne_and_ne_of_two_lt (invFun s a) (invFun t b) (by decide)
+  exact ⟨i, fun h ↦ hia (h ▸ (leftInverse_invFun hs i).symm),
+    fun h ↦ hib (h ▸ (leftInverse_invFun ht i).symm)⟩
 
 variable [TopologicalSpace Y]
 
@@ -128,7 +139,7 @@ theorem IsConvergenceAction.of_mulActionHom (h : IsConvergenceAction G Y) {φ : 
 /-- The restriction of a convergence action to a subgroup is a convergence action. -/
 theorem IsConvergenceAction.subgroup (h : IsConvergenceAction G Y) (S : Subgroup G) :
     IsConvergenceAction S Y :=
-  h.of_mulActionHom S.subtype_injective (⟨id, fun _ _ ↦ rfl⟩ : Y →ₑ[S.subtype] Y)
+  h.of_mulActionHom S.subtype_injective (⟨id, fun g y ↦ Subgroup.smul_def g y⟩ : Y →ₑ[S.subtype] Y)
     continuous_id injective_id
 
 /-- Being a convergence action is invariant under equivariant homeomorphisms. -/
@@ -142,14 +153,26 @@ theorem isConvergenceAction_congr [MulAction G Z] (e : Y ≃ₜ Z)
 
 end Transfer
 
-/-- A group with a convergence action that maps some nonempty compact set of distinct triples into
-itself is finite. -/
+/-- In a convergence action, only finitely many elements of the group move a given triple into a
+given compact set of distinct triples. -/
+theorem IsConvergenceAction.finite_setOf_smul_mem (h : IsConvergenceAction G Y)
+    {K : Set (Fin 3 → Y)} (hK : IsCompact K) (hKi : ∀ s ∈ K, Injective s) (t : Fin 3 → Y) :
+    {g : G | g • t ∈ K}.Finite := by
+  rcases eq_empty_or_nonempty {g : G | g • t ∈ K} with he | ⟨g₀, hg₀⟩
+  · exact he ▸ finite_empty
+  · -- The triple `t` is distinct, because its translate `g₀ • t` is.
+    have ht : Injective t := mem_distinctTriples_iff.1 <|
+      ((distinctTriples G Y).smul_mem_iff' g₀).1 (mem_distinctTriples_iff.2 (hKi _ hg₀))
+    refine (isConvergenceAction_iff.1 h {t} K isCompact_singleton hK (by simpa using ht)
+      hKi).subset fun g hg ↦ ?_
+    exact ⟨g • t, mem_image_of_mem _ (mem_singleton t), hg⟩
+
+/-- A group with a convergence action is finite if the orbit of some triple stays in a compact set
+of distinct triples. -/
 theorem IsConvergenceAction.finite_of_isCompact (h : IsConvergenceAction G Y)
-    {K : Set (Fin 3 → Y)} (hK : IsCompact K) (hne : K.Nonempty) (hKi : ∀ t ∈ K, Injective t)
-    (hinv : ∀ g : G, ∀ t ∈ K, g • t ∈ K) : Finite G := by
-  obtain ⟨t, ht⟩ := hne
-  refine Set.finite_univ_iff.1 ((isConvergenceAction_iff.1 h K K hK hK hKi hKi).subset ?_)
-  exact fun g _ ↦ ⟨g • t, mem_image_of_mem _ ht, hinv g t ht⟩
+    {K : Set (Fin 3 → Y)} (hK : IsCompact K) (hKi : ∀ s ∈ K, Injective s) {t : Fin 3 → Y}
+    (ht : ∀ g : G, g • t ∈ K) : Finite G :=
+  Set.finite_univ_iff.1 ((h.finite_setOf_smul_mem hK hKi t).subset fun g _ ↦ ht g)
 
 /-- In a convergence action, only finitely many elements of the group fix three given distinct
 points. -/
@@ -159,9 +182,9 @@ theorem IsConvergenceAction.finite_stabilizer (h : IsConvergenceAction G Y) {t :
   let t' : distinctTriples G Y := ⟨t, mem_distinctTriples_iff.2 ht⟩
   exact SubMulAction.stabilizer_of_subMul t' ▸ finite_stabilizer_of_properlyDiscontinuousSMul t'
 
-/-- A subgroup of a compact group, acting on it by left translations, is a convergence group only if
-it is finite. For the circle this says that an irrational rotation does not generate a convergence
-action. -/
+/-- The action of a subgroup of a compact group on it by left translations is a convergence action
+exactly when the subgroup is finite. For the circle this says that an irrational rotation does not
+generate a convergence action. -/
 theorem isConvergenceAction_subgroup_iff {C : Type*} [Group C] [TopologicalSpace C]
     [SeparatelyContinuousMul C] [CompactSpace C] (S : Subgroup C) :
     IsConvergenceAction S C ↔ Finite S := by
@@ -173,8 +196,7 @@ theorem isConvergenceAction_subgroup_iff {C : Type*} [Group C] [TopologicalSpace
   have ht (c : C) : Injective fun i ↦ c * t i := (mul_right_injective c).comp
     (mem_distinctTriples_iff.1 ht)
   refine hS <| h.finite_of_isCompact (K := range fun (c : C) (i : Fin 3) ↦ c * t i)
-    (isCompact_range (by fun_prop)) (range_nonempty _) (forall_mem_range.2 ht) ?_
-  rintro g _ ⟨c, rfl⟩
-  exact ⟨g * c, funext fun i ↦ by simp [Subgroup.smul_def, mul_assoc]⟩
+    (isCompact_range (by fun_prop)) (forall_mem_range.2 ht) (t := t) fun g ↦ ?_
+  exact ⟨g, funext fun i ↦ by simp [Subgroup.smul_def]⟩
 
 end TauCeti

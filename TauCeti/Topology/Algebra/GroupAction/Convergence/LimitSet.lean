@@ -42,7 +42,7 @@ In particular it is closed. This fails for general actions by homeomorphisms.
 
 public section
 
-open Filter Function MulAction Set Topology
+open Filter MulAction Set Topology
 open scoped Pointwise
 
 namespace TauCeti
@@ -81,7 +81,6 @@ theorem closure_subset_limitSet [CompactSpace Y] (hY : 3 ≤ ENat.card Y) :
     closure {b : Y | ∃ Φ : Set G, Φ.Infinite ∧ ∃ a, IsCollapsing Φ a b} ⊆ limitSet G Y := by
   intro x hx
   obtain ⟨p, hp⟩ := (nonempty_distinctTriples_iff (G := G)).2 hY
-  replace hp : Injective p := mem_distinctTriples_iff.1 hp
   -- It suffices that the three orbits together accumulate at `x`.
   suffices h : AccPt x (𝓟 (orbit G (p 0)) ⊔ 𝓟 (orbit G (p 1)) ⊔ 𝓟 (orbit G (p 2))) by
     rw [accPt_sup, accPt_sup] at h
@@ -94,17 +93,15 @@ theorem closure_subset_limitSet [CompactSpace Y] (hY : 3 ≤ ENat.card Y) :
       g • p i ∈ orbit G (p 0) ∪ orbit G (p 1) ∪ orbit G (p 2) := by
     fin_cases i <;> simp
   -- Two of the three points differ from the repelling point.
-  obtain ⟨i, j, hij, hi, hj⟩ : ∃ i j, i ≠ j ∧ p i ≠ a ∧ p j ≠ a := by
-    have hp' := hp
-    simp only [Injective, Fin.forall_fin_succ, Fin.exists_fin_succ] at hp' ⊢
-    grind
+  obtain ⟨i, hi, -⟩ := exists_ne_and_ne_of_mem_distinctTriples hp hp a a
+  obtain ⟨j, hj, hji⟩ := exists_ne_and_ne_of_mem_distinctTriples hp hp a (p i)
   have := hΦ.cofinite_inf_principal_neBot
   have hbU : U ∈ 𝓝 b := mem_interior_iff_mem_nhds.1 hbU
   obtain ⟨g, hgi, hgj⟩ :=
     ((h.tendsto_smul hi).eventually hbU |>.and ((h.tendsto_smul hj).eventually hbU)).exists
   by_cases hgx : g • p i = x
   · exact ⟨g • p j, ⟨hgj, horb g j⟩,
-      fun hgx' ↦ hij (hp (MulAction.injective g (hgx.trans hgx'.symm)))⟩
+      fun hgx' ↦ hji (MulAction.injective g (hgx'.trans hgx.symm))⟩
   · exact ⟨g • p i, ⟨hgi, horb g i⟩, hgx⟩
 
 /-- Under the convergence property on a locally compact T1 space, every point of the limit set is a

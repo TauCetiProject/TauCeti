@@ -164,11 +164,8 @@ theorem HasConvergenceProperty.isConvergenceAction [T2Space Y] (h : HasConvergen
   obtain ⟨t, ht, hkt⟩ := hL.ultrafilter_le_nhds' (u.map fun g ↦ g • k g)
     (huΨ.mono fun g hg ↦ (hk g hg).2)
   -- Some coordinate of the limits avoids both `a` and `b`.
-  obtain ⟨i, hsi, hti⟩ : ∃ i, s i ≠ a ∧ t i ≠ b := by
-    have hsi := hKi s hs
-    have hti := hLi t ht
-    simp only [Injective, Fin.forall_fin_succ, Fin.exists_fin_succ] at hsi hti ⊢
-    grind
+  obtain ⟨i, hsi, hti⟩ := exists_ne_and_ne_of_mem_distinctTriples (G := G)
+    (mem_distinctTriples_iff.2 (hKi s hs)) (mem_distinctTriples_iff.2 (hLi t ht)) a b
   obtain ⟨K', hK', haK', hKK'⟩ :=
     (hK.image (continuous_apply i)).exists_isCompact_notMem_eventually hsi
   obtain ⟨L', hL', hbL', hLL'⟩ :=
@@ -179,7 +176,7 @@ theorem HasConvergenceProperty.isConvergenceAction [T2Space Y] (h : HasConvergen
   have hnot := hu (mem_inf_of_left (hab K' L' hK' hL' haK' hbL').compl_mem_cofinite)
   obtain ⟨g, hgΨ, hgK, hgL, hg⟩ :=
     (huΨ.and ((hks'.eventually hKK').and ((hkt'.eventually hLL').and hnot))).exists
-  exact hg ⟨hgΨ, g • k g i, ⟨k g i, hgK ⟨k g, (hk g hgΨ).1, rfl⟩, rfl⟩,
+  exact hg ⟨hgΨ, (g • k g) i, ⟨k g i, hgK ⟨k g, (hk g hgΨ).1, rfl⟩, (Pi.smul_apply g (k g) i).symm⟩,
     hgL ⟨g • k g, (hk g hgΨ).2, rfl⟩⟩
 
 /-- The stabilizer of a point `p` is collapsing for `(p, p)` exactly when it acts properly
