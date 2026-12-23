@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
+import TauCeti.Algebra.BigOperators.NatAntidiagonal.Recurrence
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
@@ -143,66 +146,6 @@ theorem norm_buchholzCoeff_le (a b : ℂ) (n : ℕ) :
 
 /-! ### The identity of the antidiagonal sums -/
 
-/-- If `(m + 1) cₘ₊₁ = 2 (a + m) cₘ` and `(r + 1) v(m, r + 1) = −(b + m) v(m + 1, r)`, then the sums
-`uₙ = ∑_{m+r=n} cₘ v(m, r)` satisfy
-`(n + 1) uₙ₊₁ = ∑_{m+r=n} (2a − b + m) cₘ v(m + 1, r)`. -/
-private theorem add_one_mul_sum_antidiagonal {a b : ℂ}
-    {c : ℕ → ℂ} {v : ℕ → ℕ → ℂ} (hc : ∀ m : ℕ, (m + 1) * c (m + 1) = 2 * (a + m) * c m)
-    (hv : ∀ m r : ℕ, (r + 1) * v m (r + 1) = -(b + m) * v (m + 1) r) (n : ℕ) :
-    (n + 1) * ∑ p ∈ antidiagonal (n + 1), c p.1 * v p.1 p.2 =
-      ∑ p ∈ antidiagonal n, (2 * a - b + p.1) * c p.1 * v (p.1 + 1) p.2 := by
-  have h := Nat.natCast_add_one_smul_sum_antidiagonal_succ (R := ℂ) (fun p ↦ c p.1 * v p.1 p.2) n
-  simp only [smul_eq_mul, ← sum_add_distrib] at h
-  rw [h]
-  refine sum_congr rfl fun p _ ↦ ?_
-  linear_combination v (p.1 + 1) p.2 * hc p.1 + c p.1 * hv p.1 p.2
-
-/-- The sums `uₙ = ∑_{m+r=n} cₘ v(m, r)` satisfy `(n + 2) uₙ₊₂ = (b + n) uₙ + (2a − b) uₙ₊₁`, if
-`c` and `v` satisfy the recursions of `cₘ = (a)ₘ 2ᵐ / m!` and `v(m, r) = (−1)ʳ (b + m)ᵣ / r!`. -/
-private theorem add_two_mul_sum_antidiagonal {a b : ℂ}
-    {c : ℕ → ℂ} {v : ℕ → ℕ → ℂ} (hc : ∀ m : ℕ, (m + 1) * c (m + 1) = 2 * (a + m) * c m)
-    (hv₀ : ∀ m, v m 0 = 1)
-    (hv₁ : ∀ m r : ℕ, (r + 1) * v m (r + 1) = -(b + m + r) * v m r) (n : ℕ) :
-    (n + 2) * ∑ p ∈ antidiagonal (n + 2), c p.1 * v p.1 p.2 =
-      (b + n) * ∑ p ∈ antidiagonal n, c p.1 * v p.1 p.2 +
-        (2 * a - b) * ∑ p ∈ antidiagonal (n + 1), c p.1 * v p.1 p.2 := by
-  have hv (m r : ℕ) : (r + 1) * v m (r + 1) = -(b + m) * v (m + 1) r := by
-    induction r with
-    | zero => simpa [hv₀] using hv₁ m 0
-    | succ r ih =>
-      have h := hv₁ (m + 1) r
-      have h' := hv₁ m (r + 1)
-      push_cast at h h' ⊢
-      refine mul_left_cancel₀ (Nat.cast_add_one_ne_zero (R := ℂ) r) ?_
-      linear_combination (r + 1) * h' - (b + m + r + 1) * ih + (b + m) * h
-  have hpascal (m r : ℕ) : v (m + 1) (r + 1) + v (m + 1) r = v m (r + 1) := by
-    have h := hv₁ (m + 1) r
-    push_cast at h
-    refine mul_left_cancel₀ (Nat.cast_add_one_ne_zero (R := ℂ) r) ?_
-    linear_combination h - hv m r
-  have h₁ : ∑ p ∈ antidiagonal (n + 1), (2 * a - b + p.1) * c p.1 * v (p.1 + 1) p.2 +
-      ∑ p ∈ antidiagonal n, (2 * a - b + p.1) * c p.1 * v (p.1 + 1) p.2 =
-      ∑ p ∈ antidiagonal (n + 1), (2 * a - b + p.1) * c p.1 * v p.1 p.2 := by
-    simp only [Nat.sum_antidiagonal_succ', add_assoc, ← sum_add_distrib, ← mul_add, hpascal, hv₀]
-  have h₂ : ∑ p ∈ antidiagonal (n + 1), p.1 * c p.1 * v p.1 p.2 =
-      ∑ p ∈ antidiagonal n, 2 * (a + p.1) * c p.1 * v (p.1 + 1) p.2 := by
-    simp [Nat.sum_antidiagonal_succ, hc]
-  have h₃ : ∑ p ∈ antidiagonal n, 2 * (a + p.1) * c p.1 * v (p.1 + 1) p.2 =
-      ∑ p ∈ antidiagonal n, (2 * a - b + p.1) * c p.1 * v (p.1 + 1) p.2 +
-        (b + n) * ∑ p ∈ antidiagonal n, c p.1 * v p.1 p.2 := by
-    rw [mul_sum, ← sum_add_distrib]
-    refine sum_congr rfl fun p hp ↦ ?_
-    rw [← mem_antidiagonal.1 hp, Nat.cast_add]
-    linear_combination c p.1 * (hv p.1 p.2 - hv₁ p.1 p.2)
-  have h₄ : ∑ p ∈ antidiagonal (n + 1), (2 * a - b + p.1) * c p.1 * v p.1 p.2 =
-      (2 * a - b) * ∑ p ∈ antidiagonal (n + 1), c p.1 * v p.1 p.2 +
-        ∑ p ∈ antidiagonal (n + 1), p.1 * c p.1 * v p.1 p.2 := by
-    rw [mul_sum, ← sum_add_distrib]
-    exact sum_congr rfl fun p _ ↦ by ring
-  have h := add_one_mul_sum_antidiagonal hc hv (n + 1)
-  push_cast at h
-  linear_combination h + h₁ + h₂ + h₃ + h₄
-
 /-- The sums `uₙ = ∑_{s+k=n} Aₛ eₖ` satisfy `(n + 2) uₙ₊₂ = (b + n) uₙ + (2a − b) uₙ₊₁`, if `e`
 satisfies the recursion of `eₖ = (2a − b)ᵏ / k!`. -/
 private theorem add_two_mul_sum_antidiagonal_buchholzCoeff (a b : ℂ) {e : ℕ → ℂ}
@@ -254,21 +197,18 @@ private theorem sum_antidiagonal_buchholzCoeff (a b : ℂ) (n : ℕ) :
     ∑ p ∈ antidiagonal n, buchholzCoeff a b p.1 * ((2 * a - b) ^ p.2 / p.2 !) =
       ∑ p ∈ antidiagonal n, ((ascPochhammer ℂ p.1).eval a * 2 ^ p.1 / p.1 !) *
         ((-1) ^ p.2 * (ascPochhammer ℂ p.2).eval (b + p.1) / p.2 !) := by
-  have hfac (k : ℕ) (x : ℂ) : ((k : ℂ) + 1) * (x / (k + 1)!) = x / k ! := by
-    rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ, mul_div_assoc',
-      mul_div_mul_left _ _ (Nat.cast_add_one_ne_zero k)]
   have he (k : ℕ) : ((k : ℂ) + 1) * ((2 * a - b) ^ (k + 1) / (k + 1)!) =
       (2 * a - b) * ((2 * a - b) ^ k / k !) := by
-    rw [hfac]
+    rw [Nat.natCast_add_one_mul_div_factorial_succ]
     ring
   have hc (m : ℕ) : ((m : ℂ) + 1) * ((ascPochhammer ℂ (m + 1)).eval a * 2 ^ (m + 1) / (m + 1)!) =
       2 * (a + m) * ((ascPochhammer ℂ m).eval a * 2 ^ m / m !) := by
-    rw [hfac, ascPochhammer_succ_eval]
+    rw [Nat.natCast_add_one_mul_div_factorial_succ, ascPochhammer_succ_eval]
     ring
   have hv₁ (m r : ℕ) : ((r : ℂ) + 1) *
       ((-1) ^ (r + 1) * (ascPochhammer ℂ (r + 1)).eval (b + m) / (r + 1)!) =
       -(b + m + r) * ((-1) ^ r * (ascPochhammer ℂ r).eval (b + m) / r !) := by
-    rw [hfac, ascPochhammer_succ_eval]
+    rw [Nat.natCast_add_one_mul_div_factorial_succ, ascPochhammer_succ_eval]
     ring
   induction n using Nat.twoStepInduction with
   | zero => simp
@@ -279,7 +219,8 @@ private theorem sum_antidiagonal_buchholzCoeff (a b : ℂ) (n : ℕ) :
     refine mul_left_cancel₀ hn ((add_two_mul_sum_antidiagonal_buchholzCoeff a b
       (e := fun k ↦ (2 * a - b) ^ k / k !) he n).trans ?_)
     rw [ih₀, ih₁]
-    exact (add_two_mul_sum_antidiagonal (c := fun m ↦ (ascPochhammer ℂ m).eval a * 2 ^ m / m !)
+    exact (Nat.natCast_add_two_mul_sum_antidiagonal_add_two_of_recurrence
+      (c := fun m ↦ (ascPochhammer ℂ m).eval a * 2 ^ m / m !)
       (v := fun m r ↦ (-1) ^ r * (ascPochhammer ℂ r).eval (b + m) / r !) hc (fun m ↦ by simp)
       hv₁ n).symm
 
@@ -367,31 +308,6 @@ theorem hasSum_regularizedHGFun_buchholz (a b z : ℂ) :
   · simp only [hy, mul_assoc]
   · rw [mul_left_comm, ← exp_add, add_neg_cancel, exp_zero, mul_one]
 
-/-- The entire function `w ↦ 𝐅(ν + 1, −w c)` through the Bessel function `J_ν(√(4 w c))` with
-principal branches, when the principal logarithm is additive on `w c`. -/
-private theorem cpow_mul_cpow_mul_besselJ_cpow {ν w c : ℂ} (hw : w ≠ 0) (hc : c ≠ 0)
-    (harg : w.arg + c.arg ∈ Set.Ioc (-π) π) (s : ℕ) :
-    c ^ (-(ν / 2)) * w ^ (s - ν / 2) * besselJ ν ((4 * (w * c)) ^ (1 / 2 : ℂ)) =
-      w ^ s * regularizedHGFun 0 {ν + 1} (-(w * c)) := by
-  have h4 : (4 * (w * c)) ^ (1 / 2 : ℂ) / 2 = (w * c) ^ (1 / 2 : ℂ) := by
-    have h : (4 : ℂ) ^ (1 / 2 : ℂ) = 2 := by
-      have h22 : (4 : ℂ) = ((2 : ℝ) : ℂ) ^ 2 := by norm_num
-      rw [h22, one_div, sq_cpow_two_inv (by norm_num), ofReal_ofNat]
-    rw [show (4 : ℂ) = ((4 : ℝ) : ℂ) by norm_num, ofReal_mul_cpow (by norm_num),
-      ofReal_ofNat, h, mul_div_cancel_left₀ _ two_ne_zero]
-  have hpow : ((w * c) ^ (1 / 2 : ℂ)) ^ ν = w ^ (ν / 2) * c ^ (ν / 2) := by
-    have him : (log (w * c) * (1 / 2 : ℂ)).im = (w * c).arg / 2 := by
-      rw [mul_one_div, div_ofNat_im, log_im]
-    rw [← mul_cpow harg, ← cpow_mul ν, one_div_mul_eq_div]
-    · linarith [neg_pi_lt_arg (w * c), Real.pi_pos]
-    · linarith [arg_le_pi (w * c), Real.pi_pos]
-  simp only [besselJ_def]
-  rw [h4, hpow, one_div, cpow_ofNat_inv_pow, cpow_neg,
-    cpow_sub _ _ hw, cpow_natCast]
-  have hw' : w ^ (ν / 2) ≠ 0 := by simp [cpow_eq_zero_iff, hw]
-  have hc' : c ^ (ν / 2) ≠ 0 := by simp [cpow_eq_zero_iff, hc]
-  field_simp
-
 /-- **Buchholz's expansion** of the regularized Kummer function in Bessel functions (DLMF 13.11.3),
 with principal powers and square root:
 `𝐌(a, b, z) = e^{z/2} ∑ₛ Aₛ (b − 2a)^{(1−b−s)/2} (z/2)^{(1−b+s)/2} J_{b−1+s}(√(2z(b − 2a)))`
@@ -403,17 +319,23 @@ theorem hasSum_regularizedHGFun_buchholz_besselJ {a b z : ℂ} (hz : z ≠ 0) (h
         (b - 2 * a) ^ ((1 - b - s) / 2) * (z / 2) ^ ((1 - b + s) / 2) *
         besselJ (b - 1 + s) ((2 * z * (b - 2 * a)) ^ (1 / 2 : ℂ)))
       (regularizedHGFun {a} {b} z) := by
-  have hargz : (z / 2).arg = z.arg := by
-    rw [← arg_ofReal_mul (r := 2⁻¹) (by norm_num) z, ofReal_inv,
-      ofReal_ofNat, inv_mul_eq_div]
   refine (hasSum_regularizedHGFun_buchholz a b z).congr_fun fun s ↦ ?_
-  have h := cpow_mul_cpow_mul_besselJ_cpow (ν := b - 1 + s) (div_ne_zero hz two_ne_zero)
-    (sub_ne_zero.2 hab) (hargz ▸ harg) s
-  rw [show 4 * (z / 2 * (b - 2 * a)) = 2 * z * (b - 2 * a) by ring,
-    show -((b - 1 + s) / 2) = (1 - b - s) / 2 by ring,
-    show (s : ℂ) - (b - 1 + s) / 2 = (1 - b + s) / 2 by ring,
+  have hw : z / 2 ≠ 0 := div_ne_zero hz two_ne_zero
+  have hc : b - 2 * a ≠ 0 := sub_ne_zero.2 hab
+  have h4 : (4 : ℂ) ^ (1 / 2 : ℂ) = 2 := by
+    rw [show (4 : ℂ) = ((2 : ℝ) : ℂ) ^ 2 by norm_num, one_div, sq_cpow_two_inv (by norm_num),
+      ofReal_ofNat]
+  have hsqrt : (2 * z * (b - 2 * a)) ^ (1 / 2 : ℂ) = 2 * (z / 2 * (b - 2 * a)) ^ (1 / 2 : ℂ) := by
+    rw [show 2 * z * (b - 2 * a) = 4 * (z / 2 * (b - 2 * a)) by ring, ofNat_mul_cpow, h4]
+  have hcc : (b - 2 * a) ^ ((1 - b - s) / 2) * (b - 2 * a) ^ ((b - 1 + s) / 2) = 1 := by
+    rw [← cpow_add _ _ hc, show (1 - b - s) / 2 + (b - 1 + s) / 2 = (0 : ℂ) by ring, cpow_zero]
+  have hww : (z / 2) ^ ((1 - b + s) / 2) * (z / 2) ^ ((b - 1 + s) / 2) = (z / 2) ^ s := by
+    rw [← cpow_add _ _ hw, show (1 - b + s) / 2 + (b - 1 + s) / 2 = (s : ℂ) by ring, cpow_natCast]
+  rw [hsqrt, besselJ_two_mul_cpow_one_div_two, mul_cpow (by rwa [arg_div_ofNat]),
     show b - 1 + s + 1 = b + s by ring,
-    show -(z / 2 * (b - 2 * a)) = -(b - 2 * a) * z / 2 by ring] at h
-  linear_combination exp (z / 2) * buchholzCoeff a b s * h
+    show -(z / 2 * (b - 2 * a)) = -(b - 2 * a) * z / 2 by ring]
+  linear_combination exp (z / 2) * buchholzCoeff a b s *
+      regularizedHGFun 0 {b + s} (-(b - 2 * a) * z / 2) *
+    ((z / 2) ^ ((1 - b + s) / 2) * (z / 2) ^ ((b - 1 + s) / 2) * hcc + hww)
 
 end Complex

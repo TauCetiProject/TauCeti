@@ -21,7 +21,8 @@ import Mathlib.Tactic.Positivity
 
 In a division semiring of characteristic zero, commutative or not, the reciprocal `1 / (a! b!)` of
 a product of two factorials can be rewritten with either factorial raised by one, at the cost of
-the matching factor: `1 / (a! b!) = 1 / ((a + 1)! b!) * (a + 1)`, and symmetrically in `b`. These
+the matching factor: `1 / (a! b!) = 1 / ((a + 1)! b!) * (a + 1)`, and symmetrically in `b`. In
+the same way the successor factor of `(n + 1)!` cancels: `(n + 1) (u / (n + 1)!) = u / n!`. These
 are the factorial-ratio steps of coefficient comparisons for hypergeometric polynomial families,
 whose coefficients carry such reciprocals.
 
@@ -43,6 +44,7 @@ ordered semiring. In a division semiring of characteristic zero, for `r ≠ 0` a
 
 * `Nat.one_div_factorial_mul_factorial_succ_left`: `1 / (a! b!) = 1 / ((a + 1)! b!) * (a + 1)`.
 * `Nat.one_div_factorial_mul_factorial_succ_right`: `1 / (a! b!) = 1 / (a! (b + 1)!) * (b + 1)`.
+* `Nat.natCast_add_one_mul_div_factorial_succ`: `(n + 1) (u / (n + 1)!) = u / n!`.
 * `Nat.algebraMap_one_div_factorial_eq_mul`: in a `K`-algebra,
   `algebraMap K A (1 / n!) = algebraMap K A (1 / (n + 1)!) * (n + 1)`.
 * `Nat.eq_mul_algebraMap_one_div_factorial_of_natCast_mul`: in a `K`-algebra, dividing
@@ -81,6 +83,13 @@ theorem one_div_factorial_mul_factorial_succ_right (a b : ℕ) :
     (1 : K) / (a.factorial * b.factorial) = 1 / (a.factorial * (b + 1).factorial) * (b + 1) := by
   rw [Nat.cast_comm a.factorial, Nat.cast_comm a.factorial,
     one_div_factorial_mul_factorial_succ_left]
+
+/-- Cancelling the successor factor of a factorial: `(n + 1) (u / (n + 1)!) = u / n!`. -/
+theorem natCast_add_one_mul_div_factorial_succ (n : ℕ) (u : K) :
+    ((n : K) + 1) * (u / (n + 1).factorial) = u / n.factorial := by
+  rw [Nat.factorial_succ, Nat.cast_mul, div_eq_mul_inv, div_eq_mul_inv, mul_inv_rev, ← mul_assoc u,
+    ← Nat.cast_add_one, ← mul_assoc, (Nat.cast_commute (n + 1) (u * _)).eq,
+    mul_inv_cancel_right₀ (Nat.cast_ne_zero.2 n.succ_ne_zero)]
 
 end DivisionSemiring
 
