@@ -98,6 +98,7 @@ theorem forms_specialize (F : NormalizedLift R d) (σ : R →+* K) (h : σ F.res
   (rfl)
 
 /-- Specialization of a homogeneous lift commutes with evaluation on integral vectors. -/
+@[simp]
 theorem eval_specialize (F : NormalizedLift R d) (σ : R →+* K) (h : σ F.resultant ≠ 0)
     (y : Fin 2 → R) :
     (F.specialize σ h).eval (σ ∘ y) = σ ∘ fun i ↦ (F.forms i).eval y := by
@@ -131,6 +132,7 @@ theorem _root_.Polynomial.resultant_toNormalizedLift [IsDomain R] (p : R[X]) :
 
 /-- The specialization of a normalized polynomial lift represents the mapped polynomial
 whenever the resultant survives. -/
+@[simp]
 theorem _root_.Polynomial.mk_specialize_toNormalizedLift [IsDomain R] (p : R[X])
     (σ : R →+* K) (h : σ p.toNormalizedLift.resultant ≠ 0) :
     RationalMap.mk (p.toNormalizedLift.specialize σ h) = RationalMap.ofPolynomial (p.map σ) := by
@@ -171,6 +173,7 @@ theorem forms_specialFiber (F : NormalizedLift R d) (h : IsUnit F.resultant) (i 
 
 /-- The special fiber evaluates on the residues of an integral vector by reducing the
 evaluation of the integral forms. -/
+@[simp]
 theorem eval_specialFiber (F : NormalizedLift R d) (h : IsUnit F.resultant) (y : Fin 2 → R) :
     (F.specialFiber h).eval (residue R ∘ y) = residue R ∘ fun i ↦ (F.forms i).eval y :=
   F.eval_specialize _ _ y
@@ -180,6 +183,11 @@ theorem isUnit_resultant_iff (F : NormalizedLift R d) :
     IsUnit F.resultant ↔ (MvPolynomial.map (residue R) (F.forms 0)).binaryResultant
       (MvPolynomial.map (residue R) (F.forms 1)) d d ≠ 0 := by
   rw [binaryResultant_map, ← F.resultant_def, residue_ne_zero_iff_isUnit]
+
+private theorem exists_isUnit_coeff_of_map_residue_ne_zero {σ : Type*} {p : MvPolynomial σ R}
+    (h : MvPolynomial.map (residue R) p ≠ 0) : ∃ m, IsUnit (p.coeff m) := by
+  obtain ⟨m, hm⟩ := MvPolynomial.exists_coeff_ne_zero h
+  exact ⟨m, (residue_ne_zero_iff_isUnit _).1 (by simpa [MvPolynomial.coeff_map] using hm)⟩
 
 /-- In positive degree, an integral homogeneous pair with unit resultant is
 automatically normalized. -/
@@ -194,8 +202,8 @@ noncomputable def ofIsUnitResultant (F : Fin 2 → MvPolynomial (Fin 2) R)
       have hr := (residue_ne_zero_iff_isUnit _).2 h
       rw [← binaryResultant_map, hz, binaryResultant_zero_left _ _ hd] at hr
       exact hr rfl
-    obtain ⟨m, hm⟩ := MvPolynomial.exists_coeff_ne_zero hn
-    exact ⟨0, m, (residue_ne_zero_iff_isUnit _).1 (by simpa [MvPolynomial.coeff_map] using hm)⟩
+    obtain ⟨m, hm⟩ := exists_isUnit_coeff_of_map_residue_ne_zero hn
+    exact ⟨0, m, hm⟩
   resultant_ne_zero := h.ne_zero
 
 @[simp]
@@ -225,6 +233,7 @@ theorem _root_.Matrix.GeneralLinearGroup.resultant_toNormalizedLift (γ : GL (Fi
   Matrix.binaryResultant_toMvPolynomial _
 
 /-- Specializing an integral invertible matrix lift gives the lift of the mapped matrix. -/
+@[simp]
 theorem _root_.Matrix.GeneralLinearGroup.specialize_toNormalizedLift (γ : GL (Fin 2) R)
     (σ : R →+* K) (h : σ γ.toNormalizedLift.resultant ≠ 0) :
     γ.toNormalizedLift.specialize σ h =
@@ -244,23 +253,20 @@ private theorem isUnit_resultant_comp_forms (F : NormalizedLift R d) {e : ℕ}
 /-- Composition of two integral lifts with unit resultant is again a normalized integral
 lift with unit resultant. Its forms are obtained by homogeneous substitution. -/
 noncomputable def comp (F : NormalizedLift R d) {e : ℕ} (G : NormalizedLift R e)
-    (hF : IsUnit F.resultant) (hG : IsUnit G.resultant) : NormalizedLift R (d * e) := by
-  let p : Fin 2 → MvPolynomial (Fin 2) R := fun i ↦ aeval G.forms (F.forms i)
-  let H := (F.specialFiber hF).comp (G.specialFiber hG)
-  have hp (i : Fin 2) : MvPolynomial.map (residue R) (p i) = H.forms i :=
-    F.map_comp_forms G (residue R) ((residue_ne_zero_iff_isUnit _).2 hF)
-      ((residue_ne_zero_iff_isUnit _).2 hG) i
-  refine
-    { forms := p
-      isHomogeneous_forms := fun i ↦ mul_comm e d ▸
-        (F.isHomogeneous_forms i).aeval G.forms G.isHomogeneous_forms
-      exists_isUnit_coeff := ?_
-      resultant_ne_zero := (F.isUnit_resultant_comp_forms G hF hG).ne_zero }
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp H.forms_ne_zero
-  obtain ⟨m, hm⟩ := MvPolynomial.exists_coeff_ne_zero hi
-  refine ⟨i, m, (residue_ne_zero_iff_isUnit _).mp ?_⟩
-  rw [← MvPolynomial.coeff_map, hp]
-  exact hm
+    (hF : IsUnit F.resultant) (hG : IsUnit G.resultant) : NormalizedLift R (d * e) where
+  forms i := aeval G.forms (F.forms i)
+  isHomogeneous_forms i := mul_comm e d ▸
+    (F.isHomogeneous_forms i).aeval G.forms G.isHomogeneous_forms
+  exists_isUnit_coeff := by
+    obtain ⟨i, hi⟩ :=
+      Function.ne_iff.mp ((F.specialFiber hF).comp (G.specialFiber hG)).forms_ne_zero
+    have hp : MvPolynomial.map (residue R) (aeval G.forms (F.forms i)) ≠ 0 := by
+      rw [F.map_comp_forms G (residue R) ((residue_ne_zero_iff_isUnit _).2 hF)
+        ((residue_ne_zero_iff_isUnit _).2 hG)]
+      exact hi
+    obtain ⟨m, hm⟩ := exists_isUnit_coeff_of_map_residue_ne_zero hp
+    exact ⟨i, m, hm⟩
+  resultant_ne_zero := (F.isUnit_resultant_comp_forms G hF hG).ne_zero
 
 @[simp]
 theorem forms_comp (F : NormalizedLift R d) {e : ℕ} (G : NormalizedLift R e)
@@ -276,6 +282,7 @@ theorem isUnit_resultant_comp (F : NormalizedLift R d) {e : ℕ} (G : Normalized
 
 /-- Composition of normalized lifts with unit resultant commutes with specialization
 to any field. -/
+@[simp]
 theorem specialize_comp (F : NormalizedLift R d) {e : ℕ} (G : NormalizedLift R e)
     (hF : IsUnit F.resultant) (hG : IsUnit G.resultant) (σ : R →+* K) :
     (F.comp G hF hG).specialize σ ((F.isUnit_resultant_comp G hF hG).map σ).ne_zero =
@@ -307,6 +314,7 @@ theorem forms_genericFiber (F : NormalizedLift R d) (i : Fin 2) :
 
 /-- The generic fiber evaluates on the image of an integral vector by mapping the
 evaluation of the integral forms. -/
+@[simp]
 theorem eval_genericFiber (F : NormalizedLift R d) (y : Fin 2 → R) :
     (F.genericFiber K).eval (algebraMap R K ∘ y) = algebraMap R K ∘ fun i ↦ (F.forms i).eval y :=
   F.eval_specialize _ _ y
@@ -359,6 +367,7 @@ theorem isUnit_resultant_iff_of_mk_eq (F : NormalizedLift R d) {e : ℕ} (G : No
 
 /-- The rational map of the generic fiber of a polynomial lift is the polynomial map
 over the containing field. -/
+@[simp]
 theorem _root_.Polynomial.mk_genericFiber_toNormalizedLift [IsDomain R] (p : R[X]) :
     RationalMap.mk (p.toNormalizedLift.genericFiber K) =
       RationalMap.ofPolynomial (p.map (algebraMap R K)) :=
@@ -367,6 +376,7 @@ theorem _root_.Polynomial.mk_genericFiber_toNormalizedLift [IsDomain R] (p : R[X
 variable [IsLocalRing R]
 
 /-- The generic fiber of a normalized matrix lift is the lift of the image matrix. -/
+@[simp]
 theorem _root_.Matrix.GeneralLinearGroup.genericFiber_toNormalizedLift (γ : GL (Fin 2) R) :
     γ.toNormalizedLift.genericFiber K =
       HomogeneousLift.ofGL (Matrix.GeneralLinearGroup.map (algebraMap R K) γ) :=
