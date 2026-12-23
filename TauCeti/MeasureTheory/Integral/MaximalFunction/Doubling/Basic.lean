@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 public import TauCeti.MeasureTheory.Measure.Doubling
-import TauCeti.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Integral.Average
 
 /-!
@@ -32,11 +31,6 @@ need not be measurable.
 
 * `TauCeti.uncenteredMaximalFunction_le_mul_maximalFunction`: the comparison `M_u f ≤ D² M_c f`.
 * `TauCeti.uncenteredMaximalFunction_eq_zero_of_isDoubling_zero`: `M_u f = 0` if `D = 0`.
-* `TauCeti.IsDoubling.setLAverage_ball_le_mul_setLAverage_indicator`: the average of `g` over a
-  ball `B` is at most `D²` times the average of `1_B g` over `4B`.
-* `TauCeti.mul_measure_lt_uncenteredMaximalFunction_le_lintegral`: the covering reduction of a
-  bound `s ν({M_u f > t}) ≤ ∫ g dμ`, for a measure `ν` with `μ ≪ ν`, to an estimate on each ball
-  on which the average of `‖f‖ₑ` exceeds `t`.
 * `TauCeti.mul_meas_lt_uncenteredMaximalFunction_le`: the weak type `(1, 1)` bound.
 
 ## Proof of the weak type bound
@@ -100,51 +94,6 @@ theorem uncenteredMaximalFunction_eq_zero_of_isDoubling_zero (hD : IsDoubling μ
   funext x
   exact le_antisymm (by simpa using uncenteredMaximalFunction_le_mul_maximalFunction hD f x)
     zero_le
-
-/-- For a doubling measure with constant `D`, the average of `g` over a ball `B = B(y, r)` is at
-most `D²` times the average over `4B = B(y, 4r)` of the truncation `1_B g`. -/
-theorem IsDoubling.setLAverage_ball_le_mul_setLAverage_indicator [OpensMeasurableSpace X]
-    (hD : IsDoubling μ D) (g : X → ℝ≥0∞) (y : X) (r : ℝ) :
-    ⨍⁻ z in ball y r, g z ∂μ ≤
-      D ^ 2 * ⨍⁻ z in ball y (4 * r), (ball y r).indicator g z ∂μ := by
-  rcases le_or_gt r 0 with hr | hr
-  · simp [ball_eq_empty.2 hr]
-  rcases eq_or_ne (μ (ball y r)) ∞ with hmy | hmy
-  · simp [setLAverage_eq, hmy]
-  have hμ : μ (ball y (4 * r)) ≤ D ^ 2 * μ (ball y r) := by
-    simpa only [show (2 : ℝ) ^ 2 = 4 by norm_num] using hD.measure_ball_two_pow_mul_le y r 2
-  have hind : ⨍⁻ z in ball y r, (ball y r).indicator g z ∂μ = ⨍⁻ z in ball y r, g z ∂μ := by
-    rw [setLAverage_eq, setLAverage_eq, setLIntegral_indicator measurableSet_ball, inter_self]
-  have hfin : μ (ball y (4 * r)) ≠ ∞ := ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) hmy) hμ
-  simpa only [ENNReal.rpow_one, hind] using
-    rpow_setLAverage_le_mul_rpow_setLAverage_of_subset (g := (ball y r).indicator g) zero_le_one
-      (ball_subset_ball (by linarith)) hfin hμ
-
-/-- **Covering reduction for the superlevel sets of the uncentred maximal function.** Let `ν` be a
-measure with `μ ≪ ν` and let `τ > 3`. If every ball `B(y, r)` on which the `μ`-average of `‖f‖ₑ`
-exceeds `t` satisfies `s * ν (B(y, τ * r)) ≤ ∫⁻ z in B(y, r), g z ∂μ`, then
-`s * ν {M_u f > t} ≤ ∫⁻ z, g z ∂μ`. The superlevel set is the union of these balls, so this is the
-Vitali covering estimate `TauCeti.mul_measure_biUnion_ball_le_lintegral`; it reduces unweighted
-(`ν = μ`) and weighted (`ν = μ.withDensity w`) weak-type bounds for `M_u` to estimates on single
-balls. -/
-theorem mul_measure_lt_uncenteredMaximalFunction_le_lintegral [OpensMeasurableSpace X]
-    {ν : Measure X} {τ : ℝ} (hτ : 3 < τ) (hμν : μ ≪ ν) (f : X → F) {s : ℝ≥0∞} {g : X → ℝ≥0∞}
-    (hball : ∀ y r, 0 < r → t < ⨍⁻ z in ball y r, ‖f z‖ₑ ∂μ →
-      s * ν (ball y (τ * r)) ≤ ∫⁻ z in ball y r, g z ∂μ) :
-    s * ν {x | t < uncenteredMaximalFunction μ f x} ≤ ∫⁻ z, g z ∂μ := by
-  let I : Set (X × ℝ) := {p | t < ⨍⁻ z in ball p.1 p.2, ‖f z‖ₑ ∂μ}
-  have hU : {x | t < uncenteredMaximalFunction μ f x} = ⋃ p ∈ I, ball p.1 p.2 := by
-    ext x
-    simp only [mem_ofPred_eq, mem_iUnion, exists_prop, Prod.exists,
-      lt_uncenteredMaximalFunction_iff, I]
-    exact ⟨fun ⟨y, r, hx, ht⟩ ↦ ⟨y, r, ht, hx⟩, fun ⟨y, r, ht, hx⟩ ↦ ⟨y, r, hx, ht⟩⟩
-  have hr (p : X × ℝ) (hp : p ∈ I) : 0 < p.2 :=
-    nonempty_ball.1 (nonempty_of_measure_ne_zero (measure_pos_of_lt_setLAverage hp).ne')
-  rw [hU]
-  refine mul_measure_biUnion_ball_le_lintegral (I := I) (c := Prod.fst) (r := Prod.snd) hτ
-    (fun p hp ↦ hball p.1 p.2 (hr p hp) hp) fun p hp ↦ pos_iff_ne_zero.2 fun h0 ↦ ?_
-  exact (measure_pos_of_lt_setLAverage hp).ne' <| measure_mono_null
-    (ball_subset_ball (by nlinarith [hr p hp])) (hμν h0)
 
 /-- **The weak type `(1, 1)` bound of the uncentred maximal function.** For a doubling measure `μ`
 with constant `D` on a pseudometric space, every function `f` and every `t`,

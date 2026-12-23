@@ -77,7 +77,7 @@ expected products without any independence assumption.
   `‖Ψ ^ (1 / q) Φ ^ (1 - 1 / q)‖ᵣ ≤ ‖Ψ‖ᵣ ^ (1 / q) ‖Φ‖ᵣ ^ (1 - 1 / q)` for `1 ≤ q` and `0 < r`.
 * `TauCeti.lintegral_ofReal_rpow_mul_eNorm_le`: Hölder's inequality for `w ^ (γ - 1) ‖g‖ₑ`.
 * `TauCeti.lintegral_mul_sq_le_weighted`: Cauchy–Schwarz with reciprocal weights.
-* `TauCeti.rpow_lintegral_le_weighted`: Hölder's inequality for one function against a weight,
+* `AEMeasurable.rpow_lintegral_le_weighted`: Hölder's inequality for one function against a weight,
   `(∫⁻ f) ^ p ≤ (∫⁻ f ^ p w) (∫⁻ w ^ (-(p - 1)⁻¹)) ^ (p - 1)` for `1 < p`.
 * `TauCeti.integral_mul_inner_le`: the weighted Young inequality for a pairing.
 * `TauCeti.integral_norm_sq_le_two_mul_sq_mul_add`: `∫ ‖f‖² ≤ 2 c² (∫ ‖g‖² + ∫ ‖h‖²)` when
@@ -123,7 +123,8 @@ open MeasureTheory
 open scoped ENNReal InnerProductSpace
 
 /-- Weighted Cauchy–Schwarz for extended nonnegative functions. The weight must be positive
-and finite only where the product is nonzero, almost everywhere. -/
+and finite only where the product is nonzero, almost everywhere; `f`, `g` and `w` are assumed
+a.e. measurable. -/
 theorem lintegral_mul_sq_le_weighted {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {f g w : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (hw : AEMeasurable w μ) (hw' : ∀ᵐ x ∂μ, f x * g x ≠ 0 → w x ≠ 0 ∧ w x ≠ ∞) :
@@ -155,12 +156,13 @@ theorem lintegral_mul_sq_le_weighted {α : Type*} [MeasurableSpace α] {μ : Mea
 This is Hölder's inequality for the splitting `f = (f w ^ (1 / p)) w ^ (-1 / p)`. The weight must
 be positive and finite only where `f` is nonzero, almost everywhere, and `f` need not be
 measurable. -/
-theorem rpow_lintegral_le_weighted {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {f w : α → ℝ≥0∞} (hw : AEMeasurable w μ) (hw' : ∀ᵐ x ∂μ, f x ≠ 0 → w x ≠ 0 ∧ w x ≠ ∞)
-    {p : ℝ} (hp : 1 < p) :
+theorem _root_.AEMeasurable.rpow_lintegral_le_weighted {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f w : α → ℝ≥0∞} (hw : AEMeasurable w μ)
+    (hw' : ∀ᵐ x ∂μ, f x ≠ 0 → w x ≠ 0 ∧ w x ≠ ∞) {p : ℝ} (hp : 1 < p) :
     (∫⁻ x, f x ∂μ) ^ p ≤
       (∫⁻ x, f x ^ p * w x ∂μ) * (∫⁻ x, w x ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) := by
   have hp0 : 0 < p := one_pos.trans hp
+  have hconj := Real.HolderConjugate.conjExponent hp
   -- A measurable minorant `g` of `f` with the same integral, split as `(g w^{1/p}) w^{-1/p}`.
   obtain ⟨g, hgm, hgf, hgeq⟩ := exists_measurable_le_lintegral_eq μ f
   have hsplit : ∀ᵐ x ∂μ, g x = g x * w x ^ p⁻¹ * w x ^ (-p⁻¹) := hw'.mono fun x hx ↦ by
@@ -169,25 +171,21 @@ theorem rpow_lintegral_le_weighted {α : Type*} [MeasurableSpace α] {μ : Measu
     · obtain ⟨hx0, hxtop⟩ := hx fun hf ↦ h0 (nonpos_iff_eq_zero.1 (hf ▸ hgf x))
       rw [mul_assoc, ← ENNReal.rpow_add _ _ hx0 hxtop, add_neg_cancel, ENNReal.rpow_zero, mul_one]
   have h1 (x : α) : (g x * w x ^ p⁻¹) ^ p = g x ^ p * w x := by
-    rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ← ENNReal.rpow_mul, inv_mul_cancel₀ hp0.ne',
-      ENNReal.rpow_one]
-  have h2 (x : α) : (w x ^ (-p⁻¹)) ^ (p / (p - 1)) = w x ^ (-(p - 1)⁻¹) := by
-    rw [← ENNReal.rpow_mul]
-    exact congrArg (w x ^ ·) (by field_simp)
-  have hexp : 1 / (p / (p - 1)) * p = p - 1 := by field_simp
-  have hH := ENNReal.lintegral_mul_le_Lp_mul_Lq μ
-    (Real.holderConjugate_iff.2 ⟨hp, by field_simp; ring⟩ : p.HolderConjugate (p / (p - 1)))
+    rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ENNReal.rpow_inv_rpow hp0.ne']
+  have h2 (x : α) : (w x ^ (-p⁻¹)) ^ p.conjExponent = w x ^ (-(p - 1)⁻¹) := by
+    rw [← ENNReal.rpow_mul, neg_mul, ← div_eq_inv_mul, ← inv_div, hconj.div_conj_eq_sub_one]
+  have hH := ENNReal.lintegral_mul_le_Lp_mul_Lq μ hconj
     (f := fun x ↦ g x * w x ^ p⁻¹) (g := fun x ↦ w x ^ (-p⁻¹))
     (hgm.aemeasurable.mul (hw.pow_const p⁻¹)) (hw.pow_const (-p⁻¹))
   simp only [Pi.mul_apply, h1, h2, ← lintegral_congr_ae hsplit] at hH
   calc (∫⁻ x, f x ∂μ) ^ p
       ≤ ((∫⁻ x, g x ^ p * w x ∂μ) ^ (1 / p) *
-          (∫⁻ x, w x ^ (-(p - 1)⁻¹) ∂μ) ^ (1 / (p / (p - 1)))) ^ p := by
+          (∫⁻ x, w x ^ (-(p - 1)⁻¹) ∂μ) ^ (1 / p.conjExponent)) ^ p := by
         rw [hgeq]
         exact ENNReal.rpow_le_rpow hH hp0.le
     _ = (∫⁻ x, g x ^ p * w x ∂μ) * (∫⁻ x, w x ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
-          one_div_mul_cancel hp0.ne', ENNReal.rpow_one, hexp]
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, one_div, ENNReal.rpow_inv_rpow hp0.ne',
+          ← ENNReal.rpow_mul, one_div_mul_eq_div, hconj.div_conj_eq_sub_one]
     _ ≤ (∫⁻ x, f x ^ p * w x ∂μ) * (∫⁻ x, w x ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) := by
         gcongr with x
         exact hgf x

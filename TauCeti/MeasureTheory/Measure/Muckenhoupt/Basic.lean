@@ -168,23 +168,25 @@ theorem IsMuckenhouptAp.setLIntegral_ball_lt_top (hw : μ.IsMuckenhouptAp p w) (
 
 /-- **`A_p` ball-average bound:** for `w ∈ A_p` and every `g : X → ℝ≥0∞`,
 `w(B) (⨍⁻_B g dμ)^p ≤ [w]_{A_p} ∫_B g^p w dμ`. No measurability of `g` is assumed. -/
-theorem IsMuckenhouptAp.measure_mul_rpow_setLAverage_le [OpensMeasurableSpace X]
+theorem IsMuckenhouptAp.measure_mul_rpow_setLAverage_le
     (hw : μ.IsMuckenhouptAp p w) (g : X → ℝ≥0∞) (x : X) (r : ℝ) :
     (μ.withDensity w) (ball x r) * (⨍⁻ z in ball x r, g z ∂μ) ^ p ≤
       μ.muckenhouptApConst p w * ∫⁻ z in ball x r, g z ^ p * w z ∂μ := by
+  have : SigmaFinite μ := ⟨⟨⟨fun n ↦ ball x n, fun _ ↦ trivial,
+    fun n ↦ hw.measure_ball_lt_top x n, Metric.iUnion_ball_nat x⟩⟩⟩
   have hfin := (hw.measure_ball_lt_top x r).ne
   -- The weighted Hölder inequality for the normalised measure of the ball.
   have hH : (⨍⁻ z in ball x r, g z ∂μ) ^ p ≤ (⨍⁻ z in ball x r, g z ^ p * w z ∂μ) *
       (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) := by
     simp only [laverage_eq']
-    exact rpow_lintegral_le_weighted (hw.aemeasurable.restrict.smul_measure _)
+    exact (hw.aemeasurable.restrict.smul_measure _).rpow_lintegral_le_weighted
       (ae_smul_measure (ae_restrict_of_ae <| (hw.ae_pos.and hw.ae_lt_top).mono
         fun z hz _ ↦ ⟨hz.1.ne', hz.2.ne⟩) _) hw.one_lt
   -- Rewrite `w(B)` and `∫_B g^p w` through averages and factor out the `A_p` constant.
   calc (μ.withDensity w) (ball x r) * (⨍⁻ z in ball x r, g z ∂μ) ^ p
       ≤ (μ (ball x r) * ⨍⁻ z in ball x r, w z ∂μ) * ((⨍⁻ z in ball x r, g z ^ p * w z ∂μ) *
           (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1)) := by
-        rw [withDensity_apply w measurableSet_ball, measure_mul_setLAverage _ hfin]
+        rw [withDensity_apply' w (ball x r), measure_mul_setLAverage _ hfin]
         gcongr
     _ = ((⨍⁻ z in ball x r, w z ∂μ) * (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1)) *
           (μ (ball x r) * ⨍⁻ z in ball x r, g z ^ p * w z ∂μ) := by ring
@@ -251,26 +253,28 @@ theorem IsMuckenhouptA1.setLIntegral_ball_lt_top (hw : μ.IsMuckenhouptA1 w) (x 
 
 /-- **`A₁` ball-average bound:** for `w ∈ A₁` and `g : X → ℝ≥0∞`,
 `w(B) (⨍⁻_B g dμ) ≤ [w]_{A₁} ∫_B g w dμ`. -/
-theorem IsMuckenhouptA1.measure_mul_setLAverage_le [OpensMeasurableSpace X]
+theorem IsMuckenhouptA1.measure_mul_setLAverage_le
     (hw : μ.IsMuckenhouptA1 w) (g : X → ℝ≥0∞) (x : X) (r : ℝ) :
     (μ.withDensity w) (ball x r) * ⨍⁻ z in ball x r, g z ∂μ ≤
       μ.muckenhouptA1Const w * ∫⁻ z in ball x r, g z * w z ∂μ := by
-  rw [withDensity_apply w measurableSet_ball,
-    ← measure_mul_setLAverage _ (hw.measure_ball_lt_top x r).ne, setLAverage_eq (f := g)]
-  calc (μ (ball x r) * ⨍⁻ z in ball x r, w z ∂μ) * ((∫⁻ z in ball x r, g z ∂μ) / μ (ball x r))
-      = (⨍⁻ z in ball x r, w z ∂μ) *
-          (μ (ball x r) * ((∫⁻ z in ball x r, g z ∂μ) / μ (ball x r))) := by ring
-    _ ≤ (⨍⁻ z in ball x r, w z ∂μ) * ∫⁻ z in ball x r, g z ∂μ := by
-        gcongr; exact ENNReal.mul_div_le
+  have : SigmaFinite μ := ⟨⟨⟨fun n ↦ ball x n, fun _ ↦ trivial,
+    fun n ↦ hw.measure_ball_lt_top x n, Metric.iUnion_ball_nat x⟩⟩⟩
+  have hfin := (hw.measure_ball_lt_top x r).ne
+  have hae : ∀ᵐ z ∂μ.restrict (ball x r),
+      ⨍⁻ y in ball x r, w y ∂μ ≤ μ.muckenhouptA1Const w * w z :=
+    (ae_restrict_iff₀ (nullMeasurableSet_le aemeasurable_const
+      (hw.aemeasurable.restrict.const_mul _))).2 <|
+      hw.ae_uncenteredMaximalFunction_le.mono fun z hz hzb ↦
+        (setLAverage_le_uncenteredMaximalFunction μ w hzb).trans hz
+  calc (μ.withDensity w) (ball x r) * ⨍⁻ z in ball x r, g z ∂μ
+      = (⨍⁻ z in ball x r, w z ∂μ) * ∫⁻ z in ball x r, g z ∂μ := by
+        rw [withDensity_apply' w (ball x r), ← measure_mul_setLAverage w hfin,
+          mul_assoc, mul_left_comm, measure_mul_setLAverage g hfin]
     _ ≤ ∫⁻ z in ball x r, (⨍⁻ y in ball x r, w y ∂μ) * g z ∂μ := lintegral_const_mul_le _ _
     _ ≤ ∫⁻ z in ball x r, μ.muckenhouptA1Const w * (g z * w z) ∂μ := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [ae_restrict_of_ae hw.ae_uncenteredMaximalFunction_le,
-          ae_restrict_mem measurableSet_ball] with z hz hzb
+        refine lintegral_mono_ae (hae.mono fun z hz ↦ ?_)
         calc (⨍⁻ y in ball x r, w y ∂μ) * g z
-            ≤ uncenteredMaximalFunction μ w z * g z := by
-              gcongr; exact setLAverage_le_uncenteredMaximalFunction μ w hzb
-          _ ≤ (μ.muckenhouptA1Const w * w z) * g z := by gcongr
+            ≤ (μ.muckenhouptA1Const w * w z) * g z := by gcongr
           _ = μ.muckenhouptA1Const w * (g z * w z) := by ring
     _ = μ.muckenhouptA1Const w * ∫⁻ z in ball x r, g z * w z ∂μ :=
         lintegral_const_mul' _ _ hw.const_lt_top.ne
