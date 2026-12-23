@@ -28,7 +28,9 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
+-- High priority: otherwise `lorentzForm_apply` unfolds the left-hand side first.
 /-- An isometry of the Minkowski form preserves the Lorentz form. -/
+@[simp high]
 theorem lorentzForm_map_of_mem_isometryGroup (g : (minkowskiForm E).isometryGroup)
     (a b : ℝ × E) :
     lorentzForm ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) a) ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) b) =
@@ -37,6 +39,7 @@ theorem lorentzForm_map_of_mem_isometryGroup (g : (minkowskiForm E).isometryGrou
     LinearMap.isometryGroup_map_app (minkowskiForm E) g a b
 
 /-- An isometry of the Minkowski form preserves `t² - ‖x‖²`. -/
+@[simp]
 theorem sq_sub_sq_norm_map_of_mem_isometryGroup (g : (minkowskiForm E).isometryGroup)
     (v : ℝ × E) :
     ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) v).1 ^ 2 - ‖((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) v).2‖ ^ 2 =

@@ -53,6 +53,7 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- An isometry of the Minkowski form preserves the Minkowski square norm. -/
+@[simp]
 theorem minkowskiNormSq_map_of_mem_isometryGroup (g : (minkowskiForm E).isometryGroup)
     (v : ℝ × E) :
     minkowskiNormSq ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) v) = minkowskiNormSq v := by
