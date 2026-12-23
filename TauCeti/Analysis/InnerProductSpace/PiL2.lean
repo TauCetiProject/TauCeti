@@ -141,6 +141,8 @@ Borel measurable structure on the scalar field.
   norm, as a linear isometric automorphism of `EuclideanSpace 𝕜 ι`.
 * `PiLp.inner_single_left`, `PiLp.inner_single_right`: the inner product against `PiLp.single 2 i v`
   extracts the `i`-th coordinate inner product.
+* `PiLp.norm_sq_eq_sum_inner`: the squared norm of an element of a finite Hilbert sum is the sum
+  of the inner products of its components with themselves.
 * `PiLp.adjoint_singleCLM`, `PiLp.adjoint_proj`: the coordinate inclusion into a Hilbert sum and
   the coordinate projection are adjoint to each other.
 * `LinearIsometry.adjoint_piLpExtendByZero_apply`: the adjoint of the zero extension along an
@@ -1207,6 +1209,12 @@ variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] {F : ι �
 @[simp] theorem inner_single_right (i : ι) (v : F i) (w : PiLp 2 F) :
     ⟪w, PiLp.single 2 i v⟫_𝕜 = ⟪w i, v⟫_𝕜 := by
   rw [← inner_conj_symm, inner_single_left, inner_conj_symm]
+
+omit [DecidableEq ι] in
+/-- The squared norm of an element of a finite Hilbert sum is the sum of the inner products of its
+components with themselves: `‖x‖² = ∑ᵢ ⟪xᵢ, xᵢ⟫`. -/
+theorem norm_sq_eq_sum_inner (x : PiLp 2 F) : (‖x‖ : 𝕜) ^ 2 = ∑ i, ⟪x i, x i⟫_𝕜 :=
+  (inner_self_eq_norm_sq_to_K x).symm.trans (PiLp.inner_apply x x)
 
 section Adjoint
 

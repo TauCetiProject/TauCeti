@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Group
 # Transporting diffeotopies along a diffeomorphism
 
 A diffeomorphism `e : M ≃ₘ^n⟮J, J'⟯ N`, possibly between manifolds modelled on different model
-spaces `H` and `H'` over the same vector space `E`, conjugates a diffeotopy `φ_t` of `M` into the
+vector spaces, conjugates a diffeotopy `φ_t` of `M` into the
 diffeotopy `e ∘ φ_t ∘ e⁻¹` of `N` (`TauCeti.Diffeotopy.transDiffeomorph`). Conjugation commutes
 with the pointwise product of diffeotopies (`TauCeti.Diffeotopy.transDiffeomorph_mul`), so it is a
 group isomorphism `Diffeomorph.diffeotopyCongr e` between the groups of diffeotopies
@@ -55,8 +55,10 @@ open scoped Manifold ContDiff
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {J : ModelWithCorners ℝ E H}
-  {H' : Type*} [TopologicalSpace H'] {J' : ModelWithCorners ℝ E H'}
-  {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℝ E H''}
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {J' : ModelWithCorners ℝ E' H'}
+  {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+  {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
   {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
@@ -66,9 +68,8 @@ namespace Diffeomorph
 
 /-- **Transport of diffeotopies along a diffeomorphism.** Conjugation by a diffeomorphism
 `e : M ≃ₘ^n⟮J, J'⟯ N`, `φ_t ↦ e ∘ φ_t ∘ e⁻¹`, is a group isomorphism between the groups of `C^n`
-diffeotopies of `M` and of `N` under the pointwise product. The models `J` and `J'` may differ
-(over the same vector space), so for the identity of a manifold read in two atlases this compares
-the diffeotopies for the two atlases. -/
+diffeotopies of `M` and of `N` under the pointwise product. In particular, the identity of a
+manifold read in two atlases compares the diffeotopies for the two atlases. -/
 def diffeotopyCongr (e : M ≃ₘ^n⟮J, J'⟯ N) : Diffeotopy J n M ≃* Diffeotopy J' n N where
   toFun Φ := Φ.transDiffeomorph e
   invFun Ψ := Ψ.transDiffeomorph e.symm

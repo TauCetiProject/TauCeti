@@ -79,15 +79,6 @@ open scoped ComplexOrder
 
 variable {a : ℕ → ℂ}
 
-/-- Applying Mathlib's `logPowMul` operation multiplies the Dirichlet term by a power of
-`Real.log n`. -/
-lemma term_logPowMul (f : ℕ → ℂ) (s : ℂ) (k n : ℕ) :
-    LSeries.term (LSeries.logMul^[k] f) s n = (Real.log n : ℂ) ^ k * LSeries.term f s n := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  · rw [LSeries.term_of_ne_zero hn, LSeries.term_of_ne_zero hn, LSeries.logMul_iterate_apply,
-      Complex.natCast_log, mul_div_assoc]
-
 private lemma logPowMul_eq_alternating {s : ℂ}
     (hs : LSeries.abscissaOfAbsConv a < s.re) (k : ℕ) :
     LSeries (LSeries.logMul^[k] a) s = (-1 : ℂ) ^ k * iteratedDeriv k (LSeries a) s := by
@@ -111,7 +102,8 @@ lemma hasSum_logPowMul_re_term {x : ℝ}
   have h : HasSum (LSeries.term (LSeries.logMul^[k] a) (x : ℂ))
       (LSeries (LSeries.logMul^[k] a) (x : ℂ)) := hsum.hasSum
   refine (Complex.hasSum_re h).congr_fun fun n ↦ ?_
-  rw [term_logPowMul, ← Complex.ofReal_pow, Complex.re_ofReal_mul]
+  rw [LSeries.term_logMul_iterate, ← Complex.natCast_log, ← Complex.ofReal_pow,
+    Complex.re_ofReal_mul]
 
 private lemma re_term_nonneg (ha : 0 ≤ a) (x : ℝ) (n : ℕ) :
     0 ≤ (LSeries.term a (x : ℂ) n).re := by

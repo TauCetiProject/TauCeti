@@ -16,7 +16,9 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Order
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
@@ -52,8 +54,10 @@ The same powers are integrals of the resolvent. For `t ≥ 0`, `(A + t)⁻¹ = G
 
 Balakrishnan's real-axis form of the resolvent integral. Classically it is the contour integral
 `(i / 2π) ∫_Γ λ ^ (-σ) (A - λ)⁻¹ dλ` around the spectrum collapsed onto the negative real axis, the
-form in which a parametrix for `A - λ` describes `A^{-σ}` as a pseudodifferential operator; the
-contour integral itself is not formalized here.
+form in which a parametrix for `A - λ` describes `A^{-σ}` as a pseudodifferential operator. The
+contour form, for a circle of radius `r ≥ 0` with `r ‖G‖ < 1`, is
+`LinearPMap.negPow_eq_integral_Ioi_add_circleIntegral_resolvent` in
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.Power.Contour`.
 
 A parametrix computes the powers up to an explicit correction. If bounded operators `B t` invert
 `A + t` up to remainders `R t`, that is `(A + t) B t = 1 + R t` for `t > 0`, then
@@ -456,6 +460,9 @@ def posPow (s : ℝ≥0) : H →ₗ.[ℂ] H :=
 
 variable {hA h}
 
+theorem posPow_def (s : ℝ≥0) :
+    A.posPow hA h s = ((A.negPow hA h s : H →ₗ[ℂ] H).toPMap ⊤).inverse := (rfl)
+
 /-- The domain of `A^s` is the range of `A^{-s}`. -/
 theorem posPow_domain (s : ℝ≥0) :
     (A.posPow hA h s).domain = LinearMap.range (A.negPow hA h s : H →ₗ[ℂ] H) := by
@@ -521,19 +528,8 @@ theorem nonneg_and_ker_eq_bot_of_denseRange_negPow {σ : ℝ≥0}
 /-- **The identity power.** `A^0` is defined everywhere and is the identity. -/
 theorem posPow_zero (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) :
     A.posPow hA h 0 = (LinearMap.id : H →ₗ[ℂ] H).toPMap ⊤ := by
-  have hdom : (A.posPow hA h 0).domain = ⊤ := by
-    rw [posPow_domain, negPow_zero hpos, LinearMap.range_eq_top]
-    exact fun f ↦ ⟨f, by simp⟩
-  have hinj : Function.Injective (A.negPow hA h 0) := by
-    rw [negPow_zero hpos]
-    exact Function.injective_id
-  refine LinearPMap.ext hdom fun x hx₁ hx₂ ↦ ?_
-  -- `A^0 x = A^{-0} (A^0 x) = x`, as `A^{-0} = 1`.
-  calc A.posPow hA h 0 ⟨x, hx₁⟩ = A.negPow hA h 0 (A.posPow hA h 0 ⟨x, hx₁⟩) := by
-        rw [negPow_zero hpos, one_apply_eq_self]
-    _ = x := ContinuousLinearMap.apply_inverse_toPMap_top _ hinj _
-    _ = (LinearMap.id : H →ₗ[ℂ] H).toPMap ⊤ ⟨x, hx₂⟩ :=
-        (LinearMap.id_apply x).symm.trans (LinearMap.toPMap_apply _ ⊤ ⟨x, hx₂⟩).symm
+  rw [posPow, negPow_zero hpos]
+  exact ContinuousLinearMap.inverse_toPMap_top_one
 
 variable (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) (hker : A.ker = ⊥)
 include hpos hker
@@ -550,19 +546,13 @@ theorem negPow_posPow (s : ℝ≥0) (u : (A.posPow hA h s).domain) :
 
 /-- If `A^{-s} f = v`, then `v` lies in the domain of `A^s` and `A^s v = f`. -/
 theorem posPow_apply_of_negPow_apply_eq {s : ℝ≥0} {f v : H} (hv : A.negPow hA h s f = v) :
-    ∃ hv' : v ∈ (A.posPow hA h s).domain, A.posPow hA h s ⟨v, hv'⟩ = f := by
-  subst hv
-  exact ⟨negPow_mem_posPow_domain s f, posPow_negPow hpos hker s f⟩
+    ∃ hv' : v ∈ (A.posPow hA h s).domain, A.posPow hA h s ⟨v, hv'⟩ = f :=
+  ContinuousLinearMap.inverse_toPMap_top_apply_of_apply_eq _ (negPow_injective hpos hker s) hv
 
 /-- `A^s u = f` exactly when `u = A^{-s} f`. -/
 theorem posPow_apply_eq_iff (s : ℝ≥0) (u : (A.posPow hA h s).domain) (f : H) :
-    A.posPow hA h s u = f ↔ (u : H) = A.negPow hA h s f := by
-  constructor
-  · rintro rfl
-    exact (negPow_posPow hpos hker s u).symm
-  · intro hu
-    rw [show u = ⟨A.negPow hA h s f, negPow_mem_posPow_domain s f⟩ from Subtype.ext hu,
-      posPow_negPow hpos hker]
+    A.posPow hA h s u = f ↔ (u : H) = A.negPow hA h s f :=
+  ContinuousLinearMap.inverse_toPMap_top_apply_eq_iff _ (negPow_injective hpos hker s) u f
 
 /-- **The quadratic form of `A` is the square norm of `A^{1/2}`.** Every `u` in the domain of `A`
 lies in the domain of `A^{1/2}`, and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²`. -/
@@ -603,26 +593,21 @@ values in the domain of `A^s`, and `A^s A^t = A^{s + t}`. -/
 theorem posPow_posPow (s t : ℝ≥0) (u : (A.posPow hA h (s + t)).domain) :
     ∃ hu : (u : H) ∈ (A.posPow hA h t).domain,
       ∃ hu' : A.posPow hA h t ⟨u, hu⟩ ∈ (A.posPow hA h s).domain,
-        A.posPow hA h s ⟨A.posPow hA h t ⟨u, hu⟩, hu'⟩ = A.posPow hA h (s + t) u := by
-  -- `u = A^{-t} (A^{-s} f)` for `f = A^{s + t} u`.
-  have hneg : A.negPow hA h t (A.negPow hA h s (A.posPow hA h (s + t) u)) = u := by
-    rw [← mul_apply_eq_comp, ← negPow_add hpos, add_comm, negPow_posPow hpos hker]
-  obtain ⟨hu, htu⟩ := posPow_apply_of_negPow_apply_eq hpos hker hneg
-  refine ⟨hu, ?_⟩
-  simp_rw [htu]
-  exact ⟨negPow_mem_posPow_domain s _, posPow_negPow hpos hker s _⟩
+        A.posPow hA h s ⟨A.posPow hA h t ⟨u, hu⟩, hu'⟩ = A.posPow hA h (s + t) u :=
+  ContinuousLinearMap.inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul
+    (negPow_injective hpos hker s) (negPow_injective hpos hker t)
+    (by rw [add_comm, negPow_add hpos]) u
 
+open ContinuousLinearMap in
 /-- **Composing positive powers.** If `u` lies in the domain of `A^s` and `A^s u` in that of `A^t`,
 then `u` lies in the domain of `A^{s + t}` and `A^{s + t} u = A^t A^s u`. This is the converse of
 `LinearPMap.posPow_posPow`. -/
 theorem posPow_add_apply_eq_posPow_apply_posPow (s t : ℝ≥0) (u : (A.posPow hA h s).domain)
     (hu : (A.posPow hA h s u : H) ∈ (A.posPow hA h t).domain) :
     ∃ hu' : (u : H) ∈ (A.posPow hA h (s + t)).domain,
-      A.posPow hA h (s + t) ⟨u, hu'⟩ = A.posPow hA h t ⟨_, hu⟩ := by
-  refine posPow_apply_of_negPow_apply_eq hpos hker ?_
-  -- `A^{-(s + t)} A^t A^s u = A^{-s} A^{-t} A^t A^s u = A^{-s} A^s u = u`.
-  rw [negPow_add hpos, mul_apply_eq_comp, negPow_posPow hpos hker t]
-  exact negPow_posPow hpos hker s u
+      A.posPow hA h (s + t) ⟨u, hu'⟩ = A.posPow hA h t ⟨_, hu⟩ :=
+  inverse_toPMap_top_apply_eq_inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul
+    (negPow_injective hpos hker s) (negPow_injective hpos hker t) (negPow_add hpos s t) u hu
 
 /-- The positive powers are self-adjoint. -/
 theorem isSelfAdjoint_posPow (s : ℝ≥0) : IsSelfAdjoint (A.posPow hA h s) :=
@@ -631,11 +616,8 @@ theorem isSelfAdjoint_posPow (s : ℝ≥0) : IsSelfAdjoint (A.posPow hA h s) :=
 
 /-- **`A^1 = A`.** -/
 theorem posPow_one : A.posPow hA h 1 = A := by
-  have hdom : (A.posPow hA h 1).domain = A.domain := by
-    rw [posPow_domain, negPow_one hpos, A.range_greenOperator_of_ker_eq_bot hA h hker]
-  refine LinearPMap.ext hdom fun x hx₁ hx₂ ↦ ?_
-  rw [posPow_apply_eq_iff hpos hker, negPow_one hpos,
-    A.greenOperator_apply_apply_of_ker_eq_bot hA h hker]
+  rw [posPow, negPow_one hpos]
+  exact (eq_inverse_toPMap_top_greenOperator hA h hker).symm
 
 /-- **Raising a positive power by one.** If `u` lies in the domain of `A^s` and `A^s u` in that of
 `A`, then `u` lies in the domain of `A^{s + 1}` and `A^{s + 1} u = A A^s u`. -/
@@ -706,54 +688,26 @@ open MeasureTheory Set
 variable {hA h} (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) (hker : A.ker = ⊥)
 include hpos hker
 
-/-- **The resolvent on the negative half-line.** For `t ≥ 0`, the point `-t` is a resolvent point
-of a strictly positive operator `A`, and `(A + t)⁻¹ = G (1 + t G)⁻¹` for the Green operator
-`G = A⁻¹`. As `LinearPMap.resolvent A z = (z - A)⁻¹`, the resolvent at `-t` is
-`-cfc (fun x ↦ x / (1 + t x)) G`. -/
-theorem isResolventAt_neg_neg_cfc {t : ℝ} (ht : 0 ≤ t) :
-    IsResolventAt A (-(t : ℂ)) (-cfc (fun x : ℝ ↦ x / (1 + t * x)) (A.greenOperator hA h)) := by
-  set G := A.greenOperator hA h
-  have hG : 0 ≤ G := greenOperator_nonneg hA h hpos
-  set K := cfc (fun x : ℝ ↦ x / (1 + t * x)) G
-  -- `K + t G K = G` and `K + t K G = G`: `K` is `G (1 + t G)⁻¹`.
-  have hKG : K + t • (G * K) = G ∧ K + t • (K * G) = G := by
-    have h₁ := CFC.one_add_smul_mul_cfc_div_one_add_mul hG ht
-    have h₂ := CFC.cfc_div_one_add_mul_mul_one_add_smul hG ht
-    rw [add_mul, one_mul, smul_mul_assoc] at h₁
-    rw [mul_add, mul_one, mul_smul_comm] at h₂
-    exact ⟨h₁, h₂⟩
-  -- Hence `-K y = G (-(y - t K y))` lies in the domain, with `A (-K y) = -(y - t K y)`.
-  have hK (y : H) : (-K) y = G (-(y - t • K y)) := by
-    have := congr($(hKG.1) y)
-    rw [_root_.add_apply, _root_.smul_apply, mul_apply_eq_comp] at this
-    rw [_root_.neg_apply, G.map_neg, G.map_sub, G.map_smul_of_tower, ← this]
-    abel
-  have hmem (y : H) : (-K) y ∈ A.domain := hK y ▸ A.greenOperator_mem_domain hA h _
-  refine ⟨hmem, fun y ↦ ?_, fun x ↦ ?_⟩
-  · have e : (⟨(-K) y, hmem y⟩ : A.domain) =
-        ⟨G (-(y - t • K y)), A.greenOperator_mem_domain hA h _⟩ := Subtype.ext (hK y)
-    rw [e, A.apply_greenOperator_of_ker_eq_bot hA h hker, _root_.neg_apply, _root_.neg_smul,
-      Complex.coe_smul]
-    module
-  · -- `x = G (A x)`, so `(-K) (-t x - A x) = (K + t K G) (A x) = G (A x) = x`.
-    have hx : G (A x) = x := A.greenOperator_apply_apply_of_ker_eq_bot hA h hker x
-    have := congr($(hKG.2) (A x))
-    rw [_root_.add_apply, _root_.smul_apply, mul_apply_eq_comp, hx] at this
-    rw [_root_.neg_apply, K.map_sub, K.map_smul]
-    linear_combination (norm := module) this
-
 variable (hA h) in
 include hA h in
 /-- For `t ≥ 0`, the point `-t` lies in the resolvent set of a strictly positive operator. -/
 theorem neg_ofReal_mem_continuousResolventSet {t : ℝ} (ht : 0 ≤ t) :
     -(t : ℂ) ∈ A.continuousResolventSet :=
-  (isResolventAt_neg_neg_cfc (hA := hA) (h := h) hpos hker ht).mem_continuousResolventSet
+  (mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator hA h hker _).2 <| by
+    rw [_root_.neg_smul, sub_neg_eq_add, Complex.coe_smul]
+    exact spectrum.isUnit_one_add_smul_of_nonneg (greenOperator_nonneg hA h hpos) ht
 
 /-- For `t ≥ 0`, the resolvent `(-t - A)⁻¹ = -(A + t)⁻¹` of a strictly positive operator is
 `-G (1 + t G)⁻¹`, for the Green operator `G = A⁻¹`. -/
 theorem resolvent_neg_eq_neg_cfc {t : ℝ} (ht : 0 ≤ t) :
-    A.resolvent (-(t : ℂ)) = -cfc (fun x : ℝ ↦ x / (1 + t * x)) (A.greenOperator hA h) :=
-  resolvent_eq_of_isResolventAt (isResolventAt_neg_neg_cfc hpos hker ht)
+    A.resolvent (-(t : ℂ)) = -cfc (fun x : ℝ ↦ x / (1 + t * x)) (A.greenOperator hA h) := by
+  have hG := greenOperator_nonneg hA h hpos
+  rw [resolvent_eq_neg_greenOperator_mul_ringInverse hA h hker
+      ((mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator hA h hker _).1
+        (neg_ofReal_mem_continuousResolventSet hA h hpos hker ht)),
+    TauCeti.cfc_div_one_add_mul (spectrum.isUnit_one_add_smul_of_nonneg hG ht)
+      (IsSelfAdjoint.of_nonneg hG),
+    _root_.neg_smul, sub_neg_eq_add, Complex.coe_smul]
 
 variable (hA h) in
 include hA h in
@@ -772,8 +726,10 @@ compact resolvent and `0 < σ < 1`,
 
 a Bochner integral in operator norm; here `(A + t)⁻¹ = -LinearPMap.resolvent A (-t)`. Classically
 this real-axis integral is the contour integral `(i / 2π) ∫_Γ λ ^ (-σ) (A - λ)⁻¹ dλ` around the
-spectrum collapsed onto the negative real axis; only the real-axis form is proved here. Other
-powers follow from the semigroup law `LinearPMap.negPow_add`. -/
+spectrum collapsed onto the negative real axis. The contour form, for any circle of radius
+`r ≥ 0` with `r ‖G‖ < 1` for the Green operator `G`, is
+`LinearPMap.negPow_eq_integral_Ioi_add_circleIntegral_resolvent`; this theorem is its case `r = 0`.
+Other powers follow from the semigroup law `LinearPMap.negPow_add`. -/
 theorem negPow_eq_integral_resolvent {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) :
     A.negPow hA h σ = (Real.sin (Real.pi * σ) / Real.pi) •
       ∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • -A.resolvent (-(t : ℂ)) := by
@@ -1325,13 +1281,8 @@ In the noninjective case the graph inverses both act as zero on their domains. -
 theorem Intertwines.posPow (hX : A.Intertwines B X)
     (hG : 0 ≤ A.greenOperator hA h ↔ 0 ≤ B.greenOperator hB h') (s : ℝ≥0)
     (hinj : Function.Injective (A.negPow hA h s) ↔ Function.Injective (B.negPow hB h' s)) :
-    (A.posPow hA h s).Intertwines (B.posPow hB h' s) X := by
-  have hneg := (ContinuousLinearMap.intertwines_toPMap_top_iff _ _ _).mpr (hX.comp_negPow hG s)
-  unfold LinearPMap.posPow
-  apply hneg.inverse
-  rw [LinearMap.toPMap_ker, LinearMap.toPMap_ker, top_inf_eq, top_inf_eq,
-    LinearMap.ker_eq_bot, LinearMap.ker_eq_bot]
-  exact hinj
+    (A.posPow hA h s).Intertwines (B.posPow hB h' s) X :=
+  ContinuousLinearMap.intertwines_inverse_toPMap_top (hX.comp_negPow hG s) hinj
 
 end Intertwines
 

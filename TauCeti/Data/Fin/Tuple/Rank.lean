@@ -116,15 +116,10 @@ variable [MeasurableSpace α] [TopologicalSpace α] [OpensMeasurableSpace α] [O
 /-- Each strict rank is a measurable function of the tuple. -/
 @[fun_prop]
 theorem measurable_strictRank (i : ι) : Measurable fun x : ι → α ↦ strictRank x i := by
-  have hle (a b : ι) : MeasurableSet {x : ι → α | x a ≤ x b} :=
-    OrderClosedTopology.isClosed_le'.measurableSet.preimage
-      ((measurable_pi_apply a).prodMk (measurable_pi_apply b))
   simp only [strictRank_def, card_filter]
-  refine Finset.measurable_sum _ fun j _ ↦ Measurable.ite ?_ measurable_const measurable_const
-  -- The event `x j < x i` is the difference of the events `x j ≤ x i` and `x i ≤ x j`.
-  convert (hle j i).diff (hle i j) using 1
-  ext x
-  simp [lt_iff_le_not_ge]
+  exact Finset.measurable_sum _ fun j _ ↦ Measurable.ite
+    (measurableSet_lt_of_preorder (measurable_pi_apply j) (measurable_pi_apply i))
+    measurable_const measurable_const
 
 /-- The events `{strictRank x i < k}` are measurable. -/
 theorem measurableSet_strictRank_lt (i : ι) (k : ℕ) :
@@ -253,10 +248,9 @@ variable [MeasurableSpace α] [TopologicalSpace α] [OpensMeasurableSpace α] [O
 @[fun_prop]
 theorem measurable_rank (i : ι) : Measurable fun x : ι → α ↦ rank x i := by
   simp only [rank_def, card_filter]
-  -- The event `x j ≤ x i` is the preimage of the closed graph of `≤` under `(x j, x i)`.
   exact Finset.measurable_sum _ fun j _ ↦ Measurable.ite
-    (OrderClosedTopology.isClosed_le'.measurableSet.preimage
-      ((measurable_pi_apply j).prodMk (measurable_pi_apply i))) measurable_const measurable_const
+    (measurableSet_le_of_preorder (measurable_pi_apply j) (measurable_pi_apply i))
+    measurable_const measurable_const
 
 /-- The rank vector is a measurable function of the tuple. -/
 @[fun_prop]

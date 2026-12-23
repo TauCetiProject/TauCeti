@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.HeisenbergModel.Fock.MixedModel
+public import TauCeti.Analysis.HeisenbergModel.Fock.MixedModel.Trans
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
 
 /-!
@@ -31,6 +31,8 @@ a real part, read in the mixed model, and a finite part.
 * `TauCeti.IsotropicSplitting.IsAdapted.mixedModel`: the real mixed model of an adapted point.
 * `TauCeti.IsotropicSplitting.adelicInvStar`: the adelic matrix `(t⁻¹)*` that moves the index of
   the slices.
+* `TauCeti.IsotropicSplitting.IsAdapted.realSliceZeroTerm`: a value in the real mixed model of `D`
+  followed by the value at `0` in the real mixed model of a splitting of the core of `D`.
 
 ## Main results
 
@@ -45,6 +47,17 @@ a real part, read in the mixed model, and a finite part.
 * `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_realIntegrated`,
   `TauCeti.IsotropicSplitting.IsAdapted.apply_zero_dataWeilRep_realIntegrated`: the slices and the
   zero point of `v ⊗ f` in the real mixed model.
+* `TauCeti.IsotropicSplitting.IsAdapted.projReal_apply_dataWeilRep_projReal`: the slices of a real
+  projection at points with zero real part are fixed by the real projection.
+* `TauCeti.IsotropicSplitting.IsAdapted.realSliceZeroTerm_eq_trans_slice`: a real slice followed by
+  a real zero term is a value of the composite of the two real mixed models.
+* `TauCeti.IsotropicSplitting.IsAdapted.apply_zero_apply_realIntegrated`: for `D` and a splitting
+  `D₂` of its core, both adapted at `1`, a slice of `D` followed by the zero term of `D₂` sends
+  `v ⊗ f` to the real slice followed by the real zero term at `v`, tensored with the finite part.
+* `TauCeti.IsotropicSplitting.IsAdapted.mixedModel_slice_zero_eq_of_apply_zero_eq`: the value at
+  `0` in the real mixed model depends only on `T_0`.
+* `TauCeti.IsotropicSplitting.IsAdapted.mixedModel_slice_zero_eq_comp`: if `T₃_0 = T₂_0 ∘ T_0`,
+  the value at `0` for `T₃` is that for `T` followed by that for `T₂`.
 
 ## References
 
@@ -55,7 +68,12 @@ Ported from `New.Space.Splitting.IsAdapted.exists_apply_zero_omega_integrated_eq
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). The source states the mixed model for the
 slices at the point `1`; here it holds for every family with the mixed law, nonzero at `0`, at
-every adapted point. The equation `L e = e` is added here.
+every adapted point. The equation `L e = e`,
+`TauCeti.IsotropicSplitting.IsAdapted.projReal_apply_dataWeilRep_projReal` and the real mixed
+models in stages are added here. The last two results are adapted from
+`New.Exchange.realSlice_zero_congr` and `New.Exchange.realSlice_zero_comp` in
+`src/New/Determinant/Exchange/RemovingPlanes.lean` of the same repository and commit, stated there
+for the slices of the canonical theta functionals on spaces of maps.
 -/
 
 public section
@@ -395,6 +413,125 @@ theorem IsAdapted.apply_zero_dataWeilRep_realIntegrated (hT : D.IsMixedLaw W T)
         (T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s f))) := by
   simpa only [map_zero, Prod.fst_zero, Prod.snd_zero, Prod.mk_zero_zero] using
     hg.apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0 0 v f
+
+omit [DecidableEq (InfinitePlace E)] in
+/-- **The finite slices of a real projection are real projections.** Let `T` have the mixed law of
+`D`, `T_0 ≠ 0`, and let `g` be adapted to `t`. For `z ∈ 𝔸_f^p`, the vector
+`T_{(t⁻¹)*(0, z)}(ω(g) pr_∞ f)` is fixed by the real projection `pr_∞`. -/
+theorem IsAdapted.projReal_apply_dataWeilRep_projReal (hT : D.IsMixedLaw W T)
+    (hg : D.IsAdapted g t) (hT0 : T 0 ≠ 0) (z : p → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
+    W.projReal s₀ (T ((adelicInvStar t).adelicMulVec (0, z))
+        (W.dataWeilRep s h₄ h₇ g (W.projReal s f))) =
+      T ((adelicInvStar t).adelicMulVec (0, z)) (W.dataWeilRep s h₄ h₇ g (W.projReal s f)) := by
+  classical
+  -- the slice at `0` of the vacuum in the real mixed model is the vacuum
+  have h := hg.apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0 (0, z) ReproducingModel.vacuum f
+  rw [← projReal_apply, map_zero, (hg.mixedModel W h₄ h₇ hT hT0).slice_vacuum, dotProduct_zero,
+    neg_zero, Complex.exp_zero, one_smul, ← projReal_apply] at h
+  exact h.symm
+
+/-! ### Real mixed models in stages -/
+
+section Stages
+
+variable {n₁ q : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype q] [DecidableEq q]
+  {s₁ : n₁ → ℤˣ} {V₁ : FramedHermitianSpace E s₁} {D₂ : IsotropicSplitting V₀.gram V₁.gram q}
+  {g₂ : adelicUnitaryGroup E s₀} {t₂ : GL q (InfiniteAdeleRing E) × GL q 𝔸ᶠ[E]}
+  {T₂ : ((q → InfiniteAdeleRing E) × (q → 𝔸ᶠ[E])) → W.spaceOfData s₀ →L[ℂ] W.spaceOfData s₁}
+
+/-- The **real slice followed by the real zero term**: for `D` adapted at `g` and `D₂`, a
+splitting of the core of `D`, adapted at `g₂`, with families `T`, `T₂` that have the mixed laws
+and are nonzero at `0`, the value at `a` in the real mixed model of `D` followed by the value at
+`0` in the real mixed model of `D₂`. -/
+def IsAdapted.realSliceZeroTerm (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) (hT0 : T 0 ≠ 0)
+    (hT₂ : D₂.IsMixedLaw W T₂) (hg₂ : D₂.IsAdapted g₂ t₂) (hT₂0 : T₂ 0 ≠ 0)
+    (a : InfinitePlace E × p → ℂ) :
+    Fock.FockSpace (Fock.blockSign (InfinitePlace E) s) →L[ℂ]
+      Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₁) :=
+  (hg₂.mixedModel W h₄ h₇ hT₂ hT₂0).slice 0 ∘L (hg.mixedModel W h₄ h₇ hT hT0).slice a
+
+/-- The real slice followed by the real zero term is the value at `0` in the real mixed model of
+`D₂` after the value at `a` in that of `D`. -/
+theorem IsAdapted.realSliceZeroTerm_def (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t)
+    (hT0 : T 0 ≠ 0) (hT₂ : D₂.IsMixedLaw W T₂) (hg₂ : D₂.IsAdapted g₂ t₂) (hT₂0 : T₂ 0 ≠ 0)
+    (a : InfinitePlace E × p → ℂ) :
+    hg.realSliceZeroTerm W h₄ h₇ hT hT0 hT₂ hg₂ hT₂0 a =
+      (hg₂.mixedModel W h₄ h₇ hT₂ hT₂0).slice 0 ∘L (hg.mixedModel W h₄ h₇ hT hT0).slice a :=
+  (rfl)
+
+/-- **The real slice followed by the real zero term is a value of one mixed model**: it is the value
+at `(a, 0)` of the composite of the real mixed models of `D` and `D₂`. -/
+theorem IsAdapted.realSliceZeroTerm_eq_trans_slice (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t)
+    (hT0 : T 0 ≠ 0) (hT₂ : D₂.IsMixedLaw W T₂) (hg₂ : D₂.IsAdapted g₂ t₂) (hT₂0 : T₂ 0 ≠ 0)
+    (a : InfinitePlace E × p → ℂ) :
+    hg.realSliceZeroTerm W h₄ h₇ hT hT0 hT₂ hg₂ hT₂0 a =
+      ((hg.mixedModel W h₄ h₇ hT hT0).trans (hg₂.mixedModel W h₄ h₇ hT₂ hT₂0)).slice
+        (Sum.elim a 0) := by
+  rw [realSliceZeroTerm_def, Fock.MixedModel.trans_slice, Sum.elim_comp_inl, Sum.elim_comp_inr]
+
+/-- **A slice followed by a zero term on a real insertion.** Let `D` be adapted at `1` to `t` and
+`D₂`, a splitting of the core of `D`, adapted at `1` to `t₂`, with families `T`, `T₂` that have
+the mixed laws and are nonzero at `0`. For `x ∈ 𝔸^p`,
+`T₂_0(T_{(t⁻¹)* x}(v ⊗ f)) = L_a v ⊗ T₂_0(T_{(t⁻¹)*(0, x_f)}(pr_∞ f))`, where `L_a` is the real
+slice at the real coordinates `a` of `x` followed by the real zero term. -/
+theorem IsAdapted.apply_zero_apply_realIntegrated (hT : D.IsMixedLaw W T) (hg : D.IsAdapted 1 t)
+    (hT0 : T 0 ≠ 0) (hT₂ : D₂.IsMixedLaw W T₂) (hg₂ : D₂.IsAdapted 1 t₂) (hT₂0 : T₂ 0 ≠ 0)
+    (x : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]))
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) (f : W.spaceOfData s) :
+    T₂ 0 (T ((adelicInvStar t).adelicMulVec x) (W.realIntegrated s v f)) =
+      W.realIntegrated s₁
+        (hg.realSliceZeroTerm W h₄ h₇ hT hT0 hT₂ hg₂ hT₂0 (W.realCoord.symm x.1) v)
+        (T₂ 0 (T ((adelicInvStar t).adelicMulVec (0, x.2)) (W.projReal s f))) := by
+  have h₁ := hg.apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0 x v f
+  have hp := hg.projReal_apply_dataWeilRep_projReal W h₄ h₇ hT hT0 x.2 f
+  have h₂ := hg₂.apply_zero_dataWeilRep_realIntegrated W h₄ h₇ hT₂ hT₂0
+    ((hg.mixedModel W h₄ h₇ hT hT0).slice (W.realCoord.symm x.1) v)
+    (T ((adelicInvStar t).adelicMulVec (0, x.2)) (W.dataWeilRep s h₄ h₇ 1 (W.projReal s f)))
+  -- `ω(1)` is the identity
+  simp only [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply] at h₁ hp h₂
+  rw [h₁, h₂, hp, realSliceZeroTerm_def, ContinuousLinearMap.comp_apply]
+
+/-- **The real zero term depends only on the value at `0`**: let `g` be adapted to splittings `D`
+and `D'` of `V` over `V₀`, and let `T` and `T'` be families with the mixed laws of `D` and `D'`. If
+`T'_0 = T_0 ≠ 0`, the values at `0` in the two real mixed models of `g` are equal. -/
+theorem IsAdapted.mixedModel_slice_zero_eq_of_apply_zero_eq
+    {D' : IsotropicSplitting V.gram V₀.gram q} {t' : GL q (InfiniteAdeleRing E) × GL q 𝔸ᶠ[E]}
+    {T' : ((q → InfiniteAdeleRing E) × (q → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
+    (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) (hT0 : T 0 ≠ 0) (hT' : D'.IsMixedLaw W T')
+    (hg' : D'.IsAdapted g t') (hT'0 : T' 0 ≠ 0) (h : T' 0 = T 0) :
+    (hg'.mixedModel W h₄ h₇ hT' hT'0).slice 0 = (hg.mixedModel W h₄ h₇ hT hT0).slice 0 := by
+  ext1 v
+  refine hg.eq_of_realIntegrated_apply_zero_dataWeilRep_projReal W h₄ h₇ hT hT0 ?_
+  rw [← hg.apply_zero_dataWeilRep_realIntegrated W h₄ h₇ hT hT0, ← h,
+    ← hg'.apply_zero_dataWeilRep_realIntegrated W h₄ h₇ hT' hT'0]
+
+/-- **Real zero terms in stages**: let `D` split `V` over `V₀`, `D₂` split `V₀` over `V₁` and `D₃`
+split `V` over `V₁`, with families `T`, `T₂`, `T₃` that have the mixed laws and are nonzero at `0`.
+Let `g` be adapted to `D` and `D₃`, and `1` to `D₂`. If `T₃_0 = T₂_0 ∘ T_0`, the value at `0` in the
+real mixed model of `D₃` is the value at `0` in that of `D` followed by the value at `0` in that
+of `D₂`. -/
+theorem IsAdapted.mixedModel_slice_zero_eq_comp {r : Type*} [Fintype r] [DecidableEq r]
+    {D₃ : IsotropicSplitting V.gram V₁.gram r} {t₃ : GL r (InfiniteAdeleRing E) × GL r 𝔸ᶠ[E]}
+    {T₃ : ((r → InfiniteAdeleRing E) × (r → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₁}
+    (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) (hT0 : T 0 ≠ 0) (hT₂ : D₂.IsMixedLaw W T₂)
+    (hg₂ : D₂.IsAdapted 1 t₂) (hT₂0 : T₂ 0 ≠ 0) (hT₃ : D₃.IsMixedLaw W T₃)
+    (hg₃ : D₃.IsAdapted g t₃) (hT₃0 : T₃ 0 ≠ 0) (h : T₃ 0 = T₂ 0 ∘L T 0) :
+    (hg₃.mixedModel W h₄ h₇ hT₃ hT₃0).slice 0 =
+      (hg₂.mixedModel W h₄ h₇ hT₂ hT₂0).slice 0 ∘L (hg.mixedModel W h₄ h₇ hT hT0).slice 0 := by
+  ext1 v
+  refine hg₃.eq_of_realIntegrated_apply_zero_dataWeilRep_projReal W h₄ h₇ hT₃ hT₃0 ?_
+  -- `T_0(ω(g) pr_∞ e)` is a real projection, and `ω(1)` is the identity on `𝒮(V₀)`.
+  have h_proj := hg.projReal_apply_dataWeilRep_projReal W h₄ h₇ hT hT0 0 (W.dataVacuum s)
+  have h₂ := hg₂.apply_zero_dataWeilRep_realIntegrated W h₄ h₇ hT₂ hT₂0
+    ((hg.mixedModel W h₄ h₇ hT hT0).slice 0 v)
+    (T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s (W.dataVacuum s))))
+  rw [Prod.mk_zero_zero, map_zero] at h_proj
+  simp only [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply, h_proj] at h₂
+  rw [← hg₃.apply_zero_dataWeilRep_realIntegrated W h₄ h₇ hT₃ hT₃0, h,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    hg.apply_zero_dataWeilRep_realIntegrated W h₄ h₇ hT hT0, h₂]
+
+end Stages
 
 end IsotropicSplitting
 

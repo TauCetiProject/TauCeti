@@ -103,7 +103,7 @@ theorem exists_lowerBound_smoothConvex {k : ℕ} (hkn : 2 * k + 1 ≤ n) (L : �
     refine ⟨fun _ ↦ 0, contDiff_const, convexOn_const 0 convex_univ, ?_, x₀, by simp,
       fun _ ↦ le_rfl, fun x _ _ ↦ by simp⟩
     rw [gradient_fun_const']
-    exact LipschitzWith.const' (α := EuclideanSpace ℝ (Fin n)) 0
+    exact LipschitzWith.const' (X := EuclideanSpace ℝ (Fin n)) 0
   -- The witness is `y ↦ s² φ(s⁻¹ (y - x₀))`, with the scale `s` that puts the minimizer `x₀ + s z`
   -- at distance `R` from `x₀`; the minimizer `z` of `φ` is nonzero.
   set φ := chainQuadratic n (2 * k + 1) L

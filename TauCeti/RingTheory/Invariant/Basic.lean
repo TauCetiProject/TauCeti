@@ -522,6 +522,17 @@ theorem orbitProd_one : orbitProd G (1 : M) = 1 := by
 theorem orbitProd_mul (a b : M) : orbitProd G (a * b) = orbitProd G a * orbitProd G b := by
   simp [orbitProd_def, smul_mul', Finset.prod_mul_distrib]
 
+/-- The orbit product commutes with natural powers. -/
+@[simp]
+theorem orbitProd_pow (a : M) (n : ℕ) : orbitProd G (a ^ n) = orbitProd G a ^ n := by
+  simp only [orbitProd_def, smul_pow', Finset.prod_pow]
+
+/-- The inclusion of an invariant subring preserves orbit products. -/
+@[simp, norm_cast]
+theorem coe_orbitProd {R : Type*} [CommRing R] [MulSemiringAction G R] {S : Subring R}
+    [IsInvariantSubring G S] (a : S) : ↑(orbitProd G a) = orbitProd G (a : R) := by
+  simp only [orbitProd_def, SubmonoidClass.coe_finsetProd, IsInvariantSubring.coe_smul]
+
 /-- The orbit product of a unit times the orbit product of its inverse is `1`. -/
 theorem orbitProd_units_mul_inv (u : Mˣ) : orbitProd G (u : M) * orbitProd G ↑u⁻¹ = 1 := by
   rw [← orbitProd_mul, Units.mul_inv, orbitProd_one]
