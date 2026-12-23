@@ -76,10 +76,8 @@ private theorem abs_add_le_of_isMatrixConvexOn_abs {I : Set ℝ} (hI : I ∈ �
     CFC.abs (A + B) ≤ CFC.abs A + CFC.abs B := by
   open scoped Matrix.Norms.L2Operator in
   have small (M : Matrix (Fin n) (Fin n) ℂ) : ∀ᶠ r in 𝓝[>] (0 : ℝ), spectrum ℝ (r • M) ⊆ I := by
-    have ht : Tendsto (fun r : ℝ ↦ r • M) (𝓝[>] 0) (𝓝 0) := by
-      apply tendsto_nhdsWithin_of_tendsto_nhds
-      have hc : Continuous (fun r : ℝ ↦ r • M) := by fun_prop
-      simpa using hc.tendsto 0
+    have ht : Tendsto (fun r : ℝ ↦ r • M) (𝓝[>] 0) (𝓝 0) :=
+      (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).zero_smul_const M
     have hmem : I ∈ 𝓝ˢ (spectrum ℝ (0 : Matrix (Fin n) (Fin n) ℂ)) :=
       nhdsSet_mono spectrum.zero_subset (by simpa using hI)
     exact ht.eventually (((upperHemicontinuous_spectrum ℝ _).upperHemicontinuousAt 0 _
