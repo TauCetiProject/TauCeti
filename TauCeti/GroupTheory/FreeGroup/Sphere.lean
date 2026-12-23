@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Fintype.Vector
 public import TauCeti.GroupTheory.FreeGroup.Reduce
-import TauCeti.GroupTheory.FreeGroup.StartsWith
 
 /-!
 # Spheres in a free group
@@ -22,8 +21,9 @@ The basic step of every computation with them is the effect of left multiplicati
 with the inverse letter `(x.1, !x.2)`, and lengthens it by one otherwise
 (`FreeGroup.norm_mk_singleton_mul`). A nontrivial element starts with exactly one letter, so
 exactly one of the `2 |α|` letters shortens it, and none shortens `1`
-(`FreeGroup.card_filter_toWord_head?_eq`). Counting the letters that carry `g` into a given sphere
-gives the three-term recursion of the sphere sums in the group algebra of the free group.
+(`FreeGroup.card_filter_head?_toWord_eq`, in `TauCeti.GroupTheory.FreeGroup.StartsWith`).
+Counting the letters that carry `g` into a given sphere gives the three-term recursion of the
+sphere sums in the group algebra of the free group.
 
 ## Main definitions
 
@@ -33,7 +33,6 @@ gives the three-term recursion of the sphere sums in the group algebra of the fr
 
 * `FreeGroup.mem_sphere`: `g ∈ sphere m ↔ norm g = m`.
 * `FreeGroup.sphere_one`: the sphere of radius one consists of the `2 |α|` letters `mk [x]`.
-* `FreeGroup.card_filter_toWord_head?_eq`: the number of letters whose inverse starts `g`.
 
 ## References
 
@@ -47,24 +46,7 @@ open Finset
 
 namespace FreeGroup
 
-variable {α : Type*} [DecidableEq α]
-
-/-- **Exactly one letter cancels.** The reduced word of a nontrivial `g` starts with the inverse
-`(x.1, !x.2)` of exactly one letter `x`, and that of `1` with none. -/
-theorem card_filter_toWord_head?_eq [Fintype α] (g : FreeGroup α) :
-    #{x : α × Bool | g.toWord.head? = some (x.1, !x.2)} = if g = 1 then 0 else 1 := by
-  split_ifs with hg
-  · subst hg
-    simp
-  · obtain ⟨w, hw⟩ := exists_mem_startsWith_of_ne_one hg
-    refine card_eq_one.2 ⟨(w.1, !w.2), ?_⟩
-    ext x
-    simp only [mem_filter, mem_univ, true_and, mem_singleton, ← mem_startsWith_iff_head?_eq]
-    refine ⟨fun hx ↦ ?_, fun hx ↦ by simpa [hx] using hw⟩
-    have h := not_imp_comm.1 startsWith.disjoint_iff_ne.2 (Set.not_disjoint_iff.2 ⟨g, hx, hw⟩)
-    simp [← h]
-
-variable [Fintype α]
+variable {α : Type*} [DecidableEq α] [Fintype α]
 
 /-- The sphere of radius `m` in the free group on a finite type: the finite set of elements whose
 reduced word has length `m`. -/

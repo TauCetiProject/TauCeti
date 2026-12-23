@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.GroupTheory.FreeGroup.Sphere
 import Mathlib.Logic.Equiv.Bool
 import TauCeti.GroupTheory.FreeGroup.Reduce
+import TauCeti.GroupTheory.FreeGroup.StartsWith
 
 /-!
 # The group algebra of a free group
@@ -135,11 +136,11 @@ private theorem coeff_sphereSum_one_mul_sphereSum (m : ℕ) (g : FreeGroup α) :
   rw [coeff_sphereSum_one_mul]
   simp_rw [coeff_sphereSum, norm_mk_singleton_mul,
     apply_ite (fun k : ℕ ↦ if k = m then (1 : R) else 0)]
-  rw [Finset.sum_ite, sum_const, sum_const, card_filter_toWord_head?_eq]
+  rw [Finset.sum_ite, sum_const, sum_const, card_filter_head?_toWord_eq]
   congr 2
   have h := card_filter_add_card_filter_not (s := (univ : Finset (α × Bool)))
     (fun x ↦ g.toWord.head? = some (x.1, !x.2))
-  rw [card_filter_toWord_head?_eq, card_univ, Fintype.card_prod, Fintype.card_bool] at h
+  rw [card_filter_head?_toWord_eq, card_univ, Fintype.card_prod, Fintype.card_bool] at h
   omega
 
 /-- **The sphere recursion at radius one.** `A₁ * A₁ = A₂ + 2 |α|`: the closed walks of length
