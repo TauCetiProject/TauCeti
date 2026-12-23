@@ -69,7 +69,8 @@ that neither `w` nor its conjugate is a level place
   so a bijection onto an initial segment.
 * `TauCeti.ThetaLift.DescentPair.inf_supportedOn_compl_levelPlaces_le_levelGroup`,
   `TauCeti.ThetaLift.DescentPair.levelChar_eq_one_of_mem_supportedOn`: the level contains the
-  integral points supported off the level places, and the level character is trivial on them.
+  integral points supported off the level places, and the level character is trivial on the
+  elements of the level supported off the twist places.
 * `TauCeti.ThetaLift.DescentPair.coind_apply_eq_of_mem_supportedOn`: these points fix the forms of
   the pair.
 * `TauCeti.ThetaLift.DescentPair.sphericalSubgroup_le_levelGroup`,
@@ -522,6 +523,12 @@ theorem conjPlace_ne_of_mem_liftPlaces {w : HeightOneSpectrum (𝓞 E)} (hw : w 
     w.conjPlace ≠ w :=
   (O.mem_liftPlaces.mp hw).1
 
+/-- The conjugate of a place off the level is off the level. -/
+theorem conjPlace_mem_liftPlaces {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ O.liftPlaces) :
+    w.conjPlace ∈ O.liftPlaces := by
+  obtain ⟨hw, hwL, hwL'⟩ := O.mem_liftPlaces.1 hw
+  exact O.mem_liftPlaces.2 ⟨HeightOneSpectrum.conjPlace_conjPlace_ne hw, hwL', by simpa using hwL⟩
+
 /-- A level place is neither a place `w` off the level nor its conjugate. -/
 theorem notMem_pair_of_mem_liftPlaces {w u : HeightOneSpectrum (𝓞 E)} (hw : w ∈ O.liftPlaces)
     (hu : u ∈ O.levelPlaces) : u ∉ ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) := by
@@ -534,21 +541,20 @@ open finiteAdelicUnitaryGroup integralAdelicUnitaryGroup in
 theorem inf_supportedOn_compl_levelPlaces_le_levelGroup :
     integralAdelicUnitaryGroup E (Fin n) ⊓ supportedOn E (Fin n) (↑O.levelPlaces)ᶜ ≤
       O.levelGroup := by
-  rintro g ⟨hg₀, hgS⟩
-  have h1 (u : HeightOneSpectrum (𝓞 E)) (hu : u ∈ O.levelPlaces) :
-      residueProj E (Fin n) u ⟨g, hg₀⟩ = 1 :=
-    residueProj_eq_one_of_mem_supportedOn hgS (Set.notMem_compl_iff.2 (Finset.mem_coe.2 hu))
-  refine (coe_mem_columnFixingLevel_iff (g := ⟨g, hg₀⟩)).mpr ⟨fun u hu ↦ ?_, fun u hu ↦ ?_⟩
-  · rw [h1 u (O.mem_levelPlaces.mpr (.inl hu))]
-    exact one_mem _
-  · rw [h1 u (O.mem_levelPlaces.mpr (.inr hu)), Units.val_one]
-    exact blockTriangular_one
+  rw [O.levelGroup_eq_residueLevel]
+  exact (inf_le_inf_left _ (supportedOn_mono (Set.compl_subset_compl.mpr
+    (Set.range_subset_iff.mpr O.columnFixingPlaces_mem_levelPlaces)))).trans
+    inf_supportedOn_compl_le_residueLevel
+
+/-- Every twist place is a level place. -/
+theorem twist_subset_levelPlaces : O.twist ⊆ O.levelPlaces :=
+  fun _ hu ↦ O.mem_levelPlaces.mpr (.inr hu)
 
 open finiteAdelicUnitaryGroup integralAdelicUnitaryGroup in
-/-- The level character is trivial on the elements of the level supported off the level
+/-- The level character is trivial on the elements of the level supported off the twist
 places. -/
 theorem levelChar_eq_one_of_mem_supportedOn (k : O.levelGroup)
-    (hk : (k : finiteAdelicUnitaryGroup E (Fin n)) ∈ supportedOn E (Fin n) (↑O.levelPlaces)ᶜ) :
+    (hk : (k : finiteAdelicUnitaryGroup E (Fin n)) ∈ supportedOn E (Fin n) (↑O.twist)ᶜ) :
     O.levelChar k = 1 := by
   rw [levelChar_apply]
   refine Finset.prod_eq_one fun u _ ↦ ?_
@@ -556,7 +562,7 @@ theorem levelChar_eq_one_of_mem_supportedOn (k : O.levelGroup)
     apply Subtype.ext
     rw [coe_columnFixingLevelResidue_apply]
     exact residueProj_eq_one_of_mem_supportedOn (by rwa [Subgroup.coe_inclusion])
-      (Set.notMem_compl_iff.2 (Finset.mem_coe.2 (O.mem_levelPlaces.mpr (.inr u.property))))
+      (Set.notMem_compl_iff.2 (Finset.mem_coe.2 u.property))
   simp [this]
 
 /-- The forms of the pair are fixed by the integral points supported off the level places. -/
@@ -568,7 +574,9 @@ theorem coind_apply_eq_of_mem_supportedOn {g : finiteAdelicUnitaryGroup E (Fin n
   have h := mem_weightSpace.1
     ((FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevel_le_weightSpace
       O.weightRep O.levelChar y.property) ⟨g, O.inf_supportedOn_compl_levelPlaces_le_levelGroup hg⟩
-  rwa [O.levelChar_eq_one_of_mem_supportedOn ⟨g, _⟩ (Subgroup.mem_inf.1 hg).2, one_smul] at h
+  rwa [O.levelChar_eq_one_of_mem_supportedOn ⟨g, _⟩ (finiteAdelicUnitaryGroup.supportedOn_mono
+    (Set.compl_subset_compl.mpr (Finset.coe_subset.mpr O.twist_subset_levelPlaces))
+    (Subgroup.mem_inf.1 hg).2), one_smul] at h
 
 /-- For `w` off the level, the places `w` and `conj w` are not level places. -/
 theorem pair_subset_compl_levelPlaces {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ O.liftPlaces) :
@@ -590,8 +598,10 @@ theorem levelChar_eq_one_of_mem_sphericalSubgroup {w : HeightOneSpectrum (𝓞 E
     (hk : (k : finiteAdelicUnitaryGroup E (Fin n)) ∈
       sphericalSubgroup E (Fin n) w (O.conjPlace_ne_of_mem_liftPlaces hw)) :
     O.levelChar k = 1 :=
-  O.levelChar_eq_one_of_mem_supportedOn k <|
-    supportedOn_mono (O.pair_subset_compl_levelPlaces hw) ((sphericalSubgroup_eq _).le hk).2
+  O.levelChar_eq_one_of_mem_supportedOn k <| supportedOn_mono
+    ((O.pair_subset_compl_levelPlaces hw).trans
+      (Set.compl_subset_compl.mpr (Finset.coe_subset.mpr O.twist_subset_levelPlaces)))
+    ((sphericalSubgroup_eq _).le hk).2
 
 /-- The level `K_O` is integral at every set of places. -/
 theorem levelGroup_le_integralOn (S : Set (HeightOneSpectrum (𝓞 E))) :

@@ -15,11 +15,13 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Polynomi
 /-!
 # Hecke-stable spaces of forms of a descent pair
 
-For a descent pair `O` and a positive definite form `B` on the coefficients, the Hecke polynomials
-`H_w(X)` at the places `w` off the level act on the forms `F(O)` of the pair, which carry the
-pairing `formsPairing`. This file shows that `H_w(X)` and `H_{conj w}(conj X)` are adjoint, so the
-orthogonal complement of a Hecke-stable space of forms is Hecke stable, and that a Hecke-stable
-space of forms lies in any space containing its forms spherical off the level places.
+For a descent pair `O`, the Hecke polynomials `H_w(X)` at the places `w` off the level act on the
+forms `F(O)` of the pair. A sesquilinear form `B` on the coefficients that is invariant under the
+coefficient representation gives a pairing `formsPairing` on `F(O)`. This file shows that `H_w(X)`
+and `H_{conj w}(conj X)` are adjoint for this pairing, so the orthogonal complement of a
+Hecke-stable space of forms is Hecke stable, and, when `B` is moreover positive definite, that a
+Hecke-stable space of forms lies in any space containing its forms spherical off the level
+places.
 
 ## Main results
 
@@ -56,27 +58,20 @@ namespace DescentPair
 
 variable {Φ : CMType E} {r : Type*} [Fintype r] [DecidableEq r] {n : ℕ} (O : DescentPair Φ r n)
 
-/-- The conjugate of a place off the level is off the level. -/
-theorem conjPlace_mem_liftPlaces (w : O.liftPlaces) : w.val.conjPlace ∈ O.liftPlaces := by
-  obtain ⟨hw, hwL, hwL'⟩ := O.mem_liftPlaces.1 w.property
-  exact O.mem_liftPlaces.2 ⟨HeightOneSpectrum.conjPlace_conjPlace_ne hw, hwL', by simpa using hwL⟩
-
 /-- A form of the pair, as an algebraic modular form, is spherical at every place off the level. -/
 theorem inclusion_mem_splitSphericalVectors (w : O.liftPlaces) (y : O.formsV) :
     Submodule.inclusion O.formsV_le_algebraicModularForms y ∈
       ((FramedHermitianSpace.standard E (Fin n)).algebraicModularForms
         O.weightRep).toRepresentation.splitSphericalVectors w.val
-        (O.conjPlace_ne_of_mem_liftPlaces w.property) := by
-  have h := weightSpace_le_splitSphericalVectors_of_sphericalSubgroup_le_of_apply_eq_one
-    (ρ := coind (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
-      ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep))
+        (O.conjPlace_ne_of_mem_liftPlaces w.property) :=
+  weightSpace_le_splitSphericalVectors_of_sphericalSubgroup_le_of_apply_eq_one
+    (ρ := ((FramedHermitianSpace.standard E (Fin n)).algebraicModularForms
+      O.weightRep).toRepresentation)
     (O.conjPlace_ne_of_mem_liftPlaces w.property) (O.sphericalSubgroup_le_levelGroup w.property)
     (O.levelChar_eq_one_of_mem_sphericalSubgroup w.property)
-    ((FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevel_le_weightSpace
-      O.weightRep O.levelChar y.property)
-  refine (mem_splitSphericalVectors_iff _).2 fun g hg ↦ Subtype.ext ?_
-  rw [Subrepresentation.coe_toRepresentation_apply, Submodule.coe_inclusion]
-  exact (mem_splitSphericalVectors_iff _).1 h g hg
+    (Subrepresentation.mem_weightSpace_toRepresentation_iff.mpr
+      ((FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevel_le_weightSpace
+        O.weightRep O.levelChar y.property))
 
 /-- The Hecke polynomial `H_w(X)` on the forms of the pair is that of the algebraic modular
 forms. -/
@@ -114,7 +109,8 @@ theorem formsPairing_formsHeckePolynomialOperator_left (w : O.liftPlaces) (X : �
     (y z : O.formsV) :
     O.formsPairing hB (O.formsHeckePolynomialOperator w X y) z =
       O.formsPairing hB y
-        (O.formsHeckePolynomialOperator ⟨_, O.conjPlace_mem_liftPlaces w⟩ (starRingEnd ℂ X) z) := by
+        (O.formsHeckePolynomialOperator ⟨_, O.conjPlace_mem_liftPlaces w.property⟩
+          (starRingEnd ℂ X) z) := by
   rw [formsPairing_apply, formsPairing_apply, inclusion_formsHeckePolynomialOperator_apply,
     inclusion_formsHeckePolynomialOperator_apply]
   -- the carriers are given so that their `AddCommGroup` instances are found before unification
@@ -126,7 +122,7 @@ theorem formsPairing_formsHeckePolynomialOperator_left (w : O.liftPlaces) (X : �
     (O.conjPlace_ne_of_mem_liftPlaces w.property)
     ((FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsPairing O.weightRep B hB)
     (fun g ↦ (FramedHermitianSpace.isInvariantSesqForm_algebraicModularFormsPairing hB).apply _)
-    (hw' := O.conjPlace_ne_of_mem_liftPlaces (O.conjPlace_mem_liftPlaces w))
+    (hw' := O.conjPlace_ne_of_mem_liftPlaces (O.conjPlace_mem_liftPlaces w.property))
     (O.inclusion_mem_splitSphericalVectors w y) (O.inclusion_mem_splitSphericalVectors w z) X
 
 /-- **The orthogonal complement of a Hecke-stable space of forms is Hecke stable**: if `Z` is
@@ -148,10 +144,10 @@ instance finiteDimensional_formsV : FiniteDimensional ℂ O.formsV := by
   infer_instance
 
 include hB in
-/-- **A Hecke-stable space of forms lies in any space containing its eigenforms.** Let `B` be
-positive definite. If a space `Z` of forms of the pair is stable under every `H_w(X)`, `w` off the
-level, and every form of `Z` that is spherical off the level places, for some system of Hecke
-polynomials, lies in `N`, then `Z ≤ N`. -/
+/-- **A Hecke-stable space of forms lies in any space containing its eigenforms.** Let `B` be an
+invariant positive definite sesquilinear form on the coefficients. If a space `Z` of forms of the
+pair is stable under every `H_w(X)`, `w` off the level, and every form of `Z` that is spherical off
+the level places, for some system of Hecke polynomials, lies in `N`, then `Z ≤ N`. -/
 theorem le_of_forall_isSphericalOff_mem_of_formsHeckePolynomialOperator
     (hBpos : ∀ v, v ≠ 0 → 0 < (B v v).re) {Z : Submodule ℂ O.formsV} (N : Submodule ℂ O.formsV)
     (hZ : ∀ w X, Z ∈ (O.formsHeckePolynomialOperator w X).invtSubmodule)
@@ -173,16 +169,10 @@ theorem le_of_forall_isSphericalOff_mem_of_formsHeckePolynomialOperator
       exact ⟨_, (Module.End.mem_invtSubmodule _).1
         (hZ ⟨w, O.mem_liftPlaces.2 ⟨hw, hwS, hwcS⟩⟩ X) hy,
         coe_formsHeckePolynomialOperator_apply _ _ _ _⟩)
-  intro z hz
-  have hle : Submodule.span ℂ {φ | φ ∈ Z.map O.formsV.subtype ∧ ∃ P, (coind
-      (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
-      ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep)).IsSphericalOff
-        (↑O.levelPlaces) φ P} ≤ N.map O.formsV.subtype := by
-    refine Submodule.span_le.2 ?_
-    rintro _ ⟨⟨y, hy, rfl⟩, P, hP⟩
-    exact ⟨y, hN y hy P hP, rfl⟩
-  obtain ⟨y, hyN, hyz⟩ := hle (h_span.ge ⟨z, hz, rfl⟩)
-  rwa [Subtype.ext hyz] at hyN
+  refine (Submodule.map_le_map_iff_of_injective O.formsV.injective_subtype Z N).mp
+    (h_span.ge.trans (Submodule.span_le.2 ?_))
+  rintro _ ⟨⟨y, hy, rfl⟩, P, hP⟩
+  exact ⟨y, hN y hy P hP, rfl⟩
 
 end DescentPair
 
