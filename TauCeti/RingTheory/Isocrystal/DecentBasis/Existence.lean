@@ -21,7 +21,7 @@ import TauCeti.LinearAlgebra.LinearMap.Semiconj
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Eigenvector
-import TauCeti.RingTheory.LocalRing.FrobeniusLift
+import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
 # Existence of Newton slopes

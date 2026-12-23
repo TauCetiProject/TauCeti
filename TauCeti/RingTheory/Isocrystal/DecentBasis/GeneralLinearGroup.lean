@@ -17,7 +17,7 @@ import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
-import TauCeti.RingTheory.LocalRing.FrobeniusLift
+import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
 # Twisted conjugacy classes of `GL_n` and Newton vectors
