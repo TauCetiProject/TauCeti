@@ -22,6 +22,7 @@ import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.SpecificLimits.ZPow
+import TauCeti.Data.ENNReal.Finrank
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
@@ -840,10 +841,8 @@ theorem tendsto_fourierMultiplierCLM_two_zpow_atBot [Nontrivial E] {p : ℝ≥0�
   obtain ⟨C, -, hC⟩ := exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le_mul_rpow φ (F := F)
     (p := p)
   choose g hg hgn using fun a : ℤ ↦ hC (zpow_pos two_pos a) f
-  have he : 0 < (Module.finrank ℝ E : ℝ) * p.toReal⁻¹ := by
-    have hp0 : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
-    have : 0 < Module.finrank ℝ E := Module.finrank_pos
-    positivity
+  have he : 0 < (Module.finrank ℝ E : ℝ) * p.toReal⁻¹ :=
+    TauCeti.finrank_mul_inv_toReal_pos ℝ E (zero_lt_one.trans_le Fact.out).ne' hp
   -- The `L^∞` norms of the truncations tend to `0`.
   have hbound : Tendsto (fun a : ℤ ↦ C * ((2 : ℝ) ^ a) ^ ((Module.finrank ℝ E : ℝ) * p.toReal⁻¹)
       * ‖f‖) atBot (𝓝 0) := by
