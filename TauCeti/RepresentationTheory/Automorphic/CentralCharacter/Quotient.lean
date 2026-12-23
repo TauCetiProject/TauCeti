@@ -12,7 +12,7 @@ public import Mathlib.GroupTheory.Coset.Defs
 public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter
 
 /-!
-# Functions with a central character on the quotient by the centre
+# Functions with a central character on the quotient by the subgroup `Z`
 
 Let `Z` be a subgroup of a group `G` and let `χ : Z →* kˣ` be a character. A function on `G` with
 trivial central character is a function on `G ⧸ Z`. A function with a nontrivial central character
@@ -24,7 +24,8 @@ need not be, but if `χ` is unitary, then the following are functions on `G ⧸ 
 
 So the norm and the inner product of functions with a unitary central character can be defined as
 integrals over `G ⧸ Z` instead of `G`: on each coset `g Z` the integrand `‖f‖ ^ 2` is constant. This
-file constructs the integrands; it defines no measure or integral.
+file constructs the integrands; it defines no measure or integral. The subgroup `Z` is arbitrary;
+that it is central is assumed only for the compatibility with right translation.
 
 ## Main definitions
 
@@ -41,7 +42,9 @@ file constructs the integrands; it defines no measure or integral.
 * `TauCeti.HasCentralCharacter.star`: `star f` has central character `star χ`.
 * `TauCeti.HasCentralCharacter.star_mul`: if `χ` is unitary, then `star f * f'` has trivial central
   character.
-* `TauCeti.HasCentralCharacter.norm`: if `χ` is unitary, then `‖f‖` has trivial central character.
+* `TauCeti.HasCentralCharacter.norm`: `‖f‖` has central character `‖χ‖`.
+* `TauCeti.HasCentralCharacter.norm_of_norm_eq_one`: if `χ` is unitary, then `‖f‖` has trivial
+  central character.
 -/
 
 public section
@@ -85,7 +88,7 @@ variable [StarRing k]
 /-- If `f` has central character `χ`, then `star f` has central character `star χ`. -/
 protected theorem HasCentralCharacter.star (hf : HasCentralCharacter Z χ f) :
     HasCentralCharacter Z ((Units.map (starRingEnd k : k →* k)).comp χ) (star f) :=
-  hasCentralCharacter_iff.2 fun z g ↦ by simp [hf.apply_mul z g, starRingEnd_apply]
+  hf.map (starRingEnd k : k →* k)
 
 /-- **The integrand of the inner product.** If `f` and `f'` have the same unitary central character,
 then `star f * f'` has trivial central character. -/
@@ -131,21 +134,23 @@ namespace HasCentralCharacter
 
 variable [NormedField k] {Z : Subgroup G} {χ : Z →* kˣ} {f : G → k}
 
-/-- The absolute value of a function with unitary central character is right `Z`-invariant. -/
-theorem norm_apply_mul (hf : HasCentralCharacter Z χ f) (hχ : ∀ z, ‖(χ z : k)‖ = 1) (z : Z)
-    (g : G) : ‖f (g * z)‖ = ‖f g‖ := by
-  rw [hf.apply_mul z g, norm_mul, hχ, one_mul]
+/-- If `f` has central character `χ`, then `‖f‖` has central character `‖χ‖`. -/
+protected theorem norm (hf : HasCentralCharacter Z χ f) :
+    HasCentralCharacter Z ((Units.map (normHom : k →*₀ ℝ).toMonoidHom).comp χ) fun g ↦ ‖f g‖ :=
+  hf.map (normHom : k →*₀ ℝ).toMonoidHom
 
 /-- If `f` has unitary central character, then `‖f‖` has trivial central character. -/
-protected theorem norm (hf : HasCentralCharacter Z χ f) (hχ : ∀ z, ‖(χ z : k)‖ = 1) :
-    HasCentralCharacter Z (1 : Z →* ℝˣ) fun g ↦ ‖f g‖ :=
-  hasCentralCharacter_one_iff.2 (hf.norm_apply_mul hχ)
+theorem norm_of_norm_eq_one (hf : HasCentralCharacter Z χ f) (hχ : ∀ z, ‖(χ z : k)‖ = 1) :
+    HasCentralCharacter Z (1 : Z →* ℝˣ) fun g ↦ ‖f g‖ := by
+  convert hf.norm
+  ext z
+  simp [hχ z]
 
 /-- **The absolute value of a function with unitary central character** is a function on
 `G ⧸ Z`. -/
 def normQuotient (hf : HasCentralCharacter Z χ f) (hχ : ∀ z, ‖(χ z : k)‖ = 1) : G ⧸ Z → ℝ :=
   centralCharacterSubmoduleOneEquiv ℝ Z
-    ⟨fun g ↦ ‖f g‖, mem_centralCharacterSubmodule.2 (hf.norm hχ)⟩
+    ⟨fun g ↦ ‖f g‖, mem_centralCharacterSubmodule.2 (hf.norm_of_norm_eq_one hχ)⟩
 
 @[simp]
 theorem normQuotient_mk (hf : HasCentralCharacter Z χ f) (hχ : ∀ z, ‖(χ z : k)‖ = 1) (g : G) :

@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Pi
+public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.LevelForms.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.RepresentationTheory.Coinduced.Level
@@ -22,12 +23,12 @@ semiring `k`, and let `f : G → k`. The function `f` **has central character `�
 `(R(y) f)(g) = f (g * y)`, the action on automorphic forms. The adelic case, with `Z` the adelic
 points of the centre, is in `TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CentralCharacter`.
 
-The zero function has every character. Over a commutative ring without zero divisors, a nonzero
-function determines its character. The functions with central character `χ` are the joint
-eigenvectors of the right translations by `z ∈ Z` with eigenvalues `χ z`, so the spaces of functions
-with distinct characters are independent. If moreover `Z` is central and `f` is nonzero and
-invariant under left translation by a subgroup `Γ`, then `χ` is trivial on `Γ ∩ Z`. When `k` is also
-nontrivial, this is the only restriction: every character trivial on `Γ ∩ Z` is the central
+The zero function has every character. Over a commutative ring, the functions with central character
+`χ` are the joint eigenvectors of the right translations by `z ∈ Z` with eigenvalues `χ z`. Over a
+commutative ring without zero divisors, a nonzero function determines its character, and the spaces
+of functions with distinct characters are independent. If moreover `Z` is central and `f` is nonzero
+and invariant under left translation by a subgroup `Γ`, then `χ` is trivial on `Γ ∩ Z`. When `k` is
+also nontrivial, this is the only restriction: every character trivial on `Γ ∩ Z` is the central
 character of a nonzero left `Γ`-invariant function.
 
 ## Main definitions
@@ -35,10 +36,13 @@ character of a nonzero left `Γ`-invariant function.
 * `TauCeti.HasCentralCharacter Z χ f`: `f (g * z) = χ z * f g` for `z ∈ Z`.
 * `TauCeti.centralCharacterSubmodule Z χ`: the submodule of functions with central character `χ`.
 * `TauCeti.centralCharacterRepresentation χ hZ`: for central `Z`, the action of `G` by right
-  translation on the functions with central character `χ`.
+  translation on the functions with central character `χ`, the restriction of
+  `Representation.rightTranslation`.
 
 ## Main statements
 
+* `TauCeti.HasCentralCharacter.map`: applying a monoid homomorphism `φ` to the values of a function
+  with central character `χ` gives one with central character `φ ∘ χ`.
 * `TauCeti.hasCentralCharacter_one_iff`: a function has trivial central character exactly when it
   is right `Z`-invariant.
 * `TauCeti.HasCentralCharacter.character_unique_of_nonzero`: a nonzero function has at most one
@@ -112,6 +116,13 @@ protected theorem mul (hf : HasCentralCharacter Z χ f) (hf' : HasCentralCharact
     HasCentralCharacter Z (χ * χ') (f * f') := fun z g ↦ by
   simp only [Pi.mul_apply, hf z g, hf' z g, mul_apply, Units.val_mul, mul_mul_mul_comm]
 
+/-- Applying a monoid homomorphism `φ` to the values of a function with central character `χ` gives
+a function with central character `φ ∘ χ`. -/
+protected theorem map {k' : Type*} [CommSemiring k'] (φ : k →* k')
+    (hf : HasCentralCharacter Z χ f) :
+    HasCentralCharacter Z ((Units.map φ).comp χ) (φ ∘ f) := fun z g ↦ by
+  simp [hf z g]
+
 /-- A central character for `Z` restricts to one for a smaller subgroup. -/
 theorem mono {Z' : Subgroup G} (h : Z' ≤ Z) (hf : HasCentralCharacter Z χ f) :
     HasCentralCharacter Z' (χ.comp (Subgroup.inclusion h)) f :=
@@ -183,32 +194,29 @@ theorem centralCharacterSubmodule_le_comap_funLeft (hZ : Z ≤ Subgroup.center G
       (centralCharacterSubmodule Z χ).comap (LinearMap.funLeft k k (· * y)) :=
   fun _ hf ↦ HasCentralCharacter.rightTranslate hf hZ y
 
-variable (G k) in
-/-- The representation of `G` on all functions `G → k` by right translation. Mathlib's
-`TannakaDuality.FiniteGroup.rightRegular` is the case of a commutative ring `k` in the universe of
-`G`. -/
-private def rightTranslation : Representation k G (G → k) where
-  toFun y := LinearMap.funLeft k k (· * y)
-  map_one' := by ext; simp
-  map_mul' _ _ := by ext; simp [mul_assoc]
-
-private theorem rightTranslation_apply (y : G) :
-    rightTranslation G k y = LinearMap.funLeft k k (· * y) :=
-  rfl
-
 variable (χ) in
 /-- **Right translation on functions with a central character.** If `Z` is central, then `G` acts on
 the functions with central character `χ` by `(R(y) f)(g) = f (g * y)`. -/
 def centralCharacterRepresentation (hZ : Z ≤ Subgroup.center G) :
     Representation k G (centralCharacterSubmodule Z χ) :=
-  (rightTranslation G k).subrepresentation (centralCharacterSubmodule Z χ)
-    (centralCharacterSubmodule_le_comap_funLeft hZ)
+  (Representation.rightTranslation k G k).subrepresentation (centralCharacterSubmodule Z χ)
+    fun y ↦ by
+      simpa only [Representation.rightTranslation_eq_funLeft] using
+        centralCharacterSubmodule_le_comap_funLeft hZ y
 
 @[simp]
 theorem centralCharacterRepresentation_apply_coe (hZ : Z ≤ Subgroup.center G) (y : G)
     (f : centralCharacterSubmodule Z χ) (g : G) :
     (centralCharacterRepresentation χ hZ y f : G → k) g = (f : G → k) (g * y) :=
-  (rfl)
+  Representation.rightTranslation_apply y (f : G → k) g
+
+/-- The inclusion of the functions with central character `χ` into all functions intertwines
+`TauCeti.centralCharacterRepresentation` with right translation. -/
+theorem subtype_comp_centralCharacterRepresentation (hZ : Z ≤ Subgroup.center G) (y : G) :
+    (centralCharacterSubmodule Z χ).subtype ∘ₗ centralCharacterRepresentation χ hZ y =
+      Representation.rightTranslation k G k y ∘ₗ (centralCharacterSubmodule Z χ).subtype := by
+  ext
+  simp
 
 /-- The subgroup `Z` acts on the functions with central character `χ` through `χ`. -/
 @[simp]
@@ -321,8 +329,8 @@ theorem iSupIndep_centralCharacterSubmodule (Z : Subgroup G) :
   · exact fun _ ↦ disjoint_of_subsingleton
   have := NoZeroDivisors.to_isDomain k
   simpa only [centralCharacterSubmodule_eq_iInf_eigenspace, MonoidHom.comp_apply,
-    Subgroup.subtype_apply, rightTranslation_apply] using
-    iSupIndep_iInf_eigenspace_unitHom (ρ := (rightTranslation G k).comp Z.subtype)
+    Subgroup.subtype_apply, Representation.rightTranslation_eq_funLeft] using
+    iSupIndep_iInf_eigenspace_unitHom (ρ := (Representation.rightTranslation k G k).comp Z.subtype)
 
 /-- For central `Z`, a character `χ` is the central character of a nonzero left `Γ`-invariant
 function exactly when it is trivial on `Γ ∩ Z`. -/
