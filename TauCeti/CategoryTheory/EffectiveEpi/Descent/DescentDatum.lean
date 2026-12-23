@@ -75,10 +75,7 @@ private theorem exists_lift_comp_eq_smul (hk : k ≫ X.hom ≫ p = b ≫ P.hom)
   let ε : pullback (b ≫ P.hom) p ⟶ pullback P.hom p :=
     pullback.lift (pullback.fst _ _ ≫ b) (pullback.snd _ _) (by
       rw [Category.assoc, pullback.condition])
-  have hε : IsPullback ε (pullback.fst _ _) (pullback.fst P.hom p) b :=
-    .of_right (by simpa [ε] using (IsPullback.of_hasPullback (b ≫ P.hom) p).flip) (by simp [ε])
-      (IsPullback.of_hasPullback P.hom p).flip
-  have : EffectiveEpi ε := hε.effectiveEpi_fst
+  have : EffectiveEpi ε := (IsPullback.pullbackLift_fst_comp b P.hom p).effectiveEpi_fst
   have hεk {Z : C} (z₁ z₂ : Z ⟶ pullback (b ≫ P.hom) p) (h : z₁ ≫ ε = z₂ ≫ ε) :
       z₁ ≫ k' = z₂ ≫ k' := by
     have h₁ : (z₁ ≫ pullback.fst _ _) ≫ b = (z₂ ≫ pullback.fst _ _) ≫ b := by
@@ -163,11 +160,8 @@ theorem Hom.isPullback_of_cover {D : DescentDatum p X} {T T' P P' : C} {g : T �
   let q : pullback (i ≫ g) p ⟶ pullback g p :=
     pullback.lift (pullback.fst _ _ ≫ i) (pullback.snd _ _) (by
       rw [Category.assoc, pullback.condition])
-  have hq : IsPullback q (pullback.fst _ _) (pullback.fst g p) i :=
-    .of_right (by simpa [q] using (IsPullback.of_hasPullback (i ≫ g) p).flip) (by simp [q])
-      (IsPullback.of_hasPullback g p).flip
   have {W : C} (u : W ⟶ pullback g p) : EffectiveEpi (pullback.fst u q) :=
-    hq.effectiveEpi_pullback_fst u
+    (IsPullback.pullbackLift_fst_comp i g p).effectiveEpi_pullback_fst u
   have hP := IsPullback.of_hasPullback π' (pullback.fst (i ≫ g) p)
   have hl := (hP.flip.paste_vert hb.flip).pullbackLift_pullbackLift
     (t := pullback.snd (i ≫ g) p) (g := g) (by rw [Category.assoc, pullback.condition])

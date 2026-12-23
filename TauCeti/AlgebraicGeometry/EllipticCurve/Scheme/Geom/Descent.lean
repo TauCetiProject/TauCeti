@@ -18,6 +18,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Descent
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.CategoryTheory.EffectiveEpi.Descent.DescentDatum
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.KernelPair
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.ReflectsIsomorphisms
 
 /-!
@@ -508,11 +509,8 @@ private theorem exists_isPullback_of_localModel {Y : Over S} (f : Hom (baseChang
   rw [← hinv] at hf
   have hb : IsPullback (pullback.fst (W₀.projModelOver ≫ g') p) (pullback.lift
       (pullback.fst _ _ ≫ W₀.projModelOver) (pullback.snd _ _) (by simp [pullback.condition]))
-        W₀.projModelOver (pullback.fst g' p) := by
-    have h := isPullback_baseChangeHom p (Over.homMk W₀.projModelOver rfl :
-      Over.mk (W₀.projModelOver ≫ g') ⟶ Over.mk g')
-    rw [baseChangeHom_hom] at h
-    exact h.flip
+        W₀.projModelOver (pullback.fst g' p) :=
+    (IsPullback.pullbackLift_fst_comp W₀.projModelOver g' p).flip
   refine ⟨k.left, .of_left_of_reflectsIsomorphisms (h₂₁ := pullback.fst g' p) ?_ hb (Over.w k), ?_⟩
   · rw [hk, pullback.condition (f := g') (g := p)]
     exact hφ.paste_horiz hf

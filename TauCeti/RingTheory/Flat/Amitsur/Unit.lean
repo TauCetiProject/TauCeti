@@ -64,7 +64,7 @@ private theorem span_eq_top_of_cocycle [Module.Flat R S] {u v : S ⊗[R] S} (huv
     Ideal.span {m : S | u * (1 ⊗ₜ m) = m ⊗ₜ 1} = ⊤ := by
   let φ : S →ₗ[R] S ⊗[R] S := LinearMap.mulLeft R u ∘ₗ (includeRight : S →ₐ[R] _).toLinearMap -
     (includeLeft : S →ₐ[R] S ⊗[R] S).toLinearMap
-  have hφ (m : S) : φ m = u * (1 ⊗ₜ m) - m ⊗ₜ 1 := rfl
+  have hφ (m : S) : φ m = u * (1 ⊗ₜ m) - m ⊗ₜ 1 := by simp [φ]
   -- `(id ⊗ φ) x = u₂₃ x₁₃ - x₁₂`
   have hS (x : S ⊗[R] S) : φ.lTensor S x = includeRight u *
       Algebra.TensorProduct.map (.id R S) includeRight x -
