@@ -14,7 +14,6 @@ public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Semicontinuity
 import TauCeti.AlgebraicGeometry.Fibers.Composition
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 
 /-!
