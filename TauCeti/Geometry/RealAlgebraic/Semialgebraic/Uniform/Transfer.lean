@@ -48,6 +48,8 @@ carried to a real closure of `R'` (`TauCeti.RealClosure.exists_realClosure`).
 
 * `TauCeti.isUniformlySemialgebraic_exists_sign_aeval_sumElim`: the solvability of an integer
   system with parameters is a uniformly semialgebraic property of the parameters.
+* `TauCeti.exists_sign_aeval_sumElim_iff_of_forall`: a description of such solvability valid in
+  every ordered real closed field of a larger universe is valid in a smaller one.
 * `TauCeti.exists_sign_aeval_sumElim_comp_iff`: transfer of an integer system with parameters
   along a ring homomorphism from an ordered real closed field to an ordered field.
 * `TauCeti.exists_sign_eval_map_iff`: **transfer of polynomial systems** along a ring
@@ -96,6 +98,22 @@ private theorem exists_sign_aeval_sumElim_comp_iff_of_isRealClosed {R : Type u} 
     |>.apply_comp_ringHom_iff (RingHom.ulift.{v, u} f) (ULift.up ∘ x)
   exact (exists_sign_aeval_sumElim_ulift_iff p Φ (f ∘ x)).symm.trans
     (h.trans (exists_sign_aeval_sumElim_ulift_iff p Φ x))
+
+/-- A description of the solvability of an integer system with parameters, valid in every ordered
+real closed field of the universe `max u v`, is valid in every ordered real closed field of the
+universe `u`: compare a field with its universe lift. -/
+theorem exists_sign_aeval_sumElim_iff_of_forall {K : Type u} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [IsRealClosed K] {τ κ ι : Type*} {m : ℕ}
+    {p : ι → MvPolynomial (κ ⊕ τ) ℤ} {Φ : (ι → SignType) → Prop} {q : Fin m → MvPolynomial τ ℤ}
+    {Ψ : (Fin m → SignType) → Prop}
+    (h : ∀ (L : Type max u v) [Field L] [LinearOrder L] [IsStrictOrderedRing L] [IsRealClosed L]
+      (c : τ → L), (∃ y : κ → L, Φ fun i => sign (aeval (Sum.elim y c) (p i))) ↔
+        Ψ fun j => sign (aeval c (q j)))
+    (c : τ → K) :
+    (∃ y : κ → K, Φ fun i => sign (aeval (Sum.elim y c) (p i))) ↔
+      Ψ fun j => sign (aeval c (q j)) := by
+  rw [← exists_sign_aeval_sumElim_ulift_iff.{u, v}, h (ULift.{v} K) (ULift.up ∘ c)]
+  simp only [sign_aeval_uliftUp_comp]
 
 section Transfer
 

@@ -7,12 +7,8 @@ module
 
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Basic
 public import TauCeti.FieldTheory.RealClosure.Hom
-import Mathlib.Algebra.Field.ULift
 import Mathlib.Basic.Finite.Sum
 import TauCeti.Algebra.MvPolynomial.IntegerModel
-import TauCeti.Algebra.MvPolynomial.ULift
-import TauCeti.Algebra.Order.Ring.ULift
-import TauCeti.FieldTheory.RealClosure.ULift
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Uniform.Transfer
 
 /-!
@@ -58,6 +54,10 @@ description as parameters.
   pp. 97–99.
 * S. Basu, R. Pollack and M.-F. Roy, *Algorithms in Real Algebraic Geometry*, second edition,
   Springer, 2006, §2.5.3, Propositions 2.87–2.88 and Exercise 2.16, pp. 72–73.
+
+The proof of `RingHom.semialgebraicExtension_image_tail` follows
+`TauCeti.isSemialgebraic_image_tail_of_isRealClosed`, adapted from B. Braams, `lean-POLY`,
+<https://github.com/bjbraams/lean-POLY>, `POLY/Semialgebraic/Projection.lean`.
 -/
 
 public section
@@ -254,6 +254,7 @@ theorem semialgebraicExtension_setOf_sign_eval {ι : Type*} [_root_.Finite ι]
 
 /-- The extension of every set along a homomorphism from an ordered real closed field to an
 ordered field is semialgebraic. -/
+@[simp]
 theorem isSemialgebraic_semialgebraicExtension (s : Set (σ → R)) :
     IsSemialgebraic (f.semialgebraicExtension s) := by
   by_cases hs : IsSemialgebraic s
@@ -317,22 +318,6 @@ theorem semialgebraicExtension_comp [IsRealClosed S] {T : Type*} [Field T] [Line
 
 end OrderedField
 
-/-- A description of the solvability of an integer system with parameters, valid in every ordered
-real closed field of the universe `max u v`, is valid in every ordered real closed field of the
-universe `u`: compare a field with its universe lift. -/
-private theorem exists_sign_aeval_sumElim_iff_of_forall {K : Type u} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] [IsRealClosed K] {τ κ ι : Type*} {m : ℕ}
-    {p : ι → MvPolynomial (κ ⊕ τ) ℤ} {Φ : (ι → SignType) → Prop} {q : Fin m → MvPolynomial τ ℤ}
-    {Ψ : (Fin m → SignType) → Prop}
-    (h : ∀ (L : Type max u v) [Field L] [LinearOrder L] [IsStrictOrderedRing L] [IsRealClosed L]
-      (c : τ → L), (∃ y : κ → L, Φ fun i => sign (aeval (Sum.elim y c) (p i))) ↔
-        Ψ fun j => sign (aeval c (q j)))
-    (c : τ → K) :
-    (∃ y : κ → K, Φ fun i => sign (aeval (Sum.elim y c) (p i))) ↔
-      Ψ fun j => sign (aeval c (q j)) := by
-  rw [← exists_sign_aeval_sumElim_ulift_iff.{u, v}, h (ULift.{v} K) (ULift.up ∘ c)]
-  simp only [sign_aeval_uliftUp_comp]
-
 /-- Solvability in the coordinate `0` of a sign condition on integer polynomials in the
 coordinates `Fin (n + 1)` and parameters `τ`, rewritten with the coordinate `0` as the only
 unknown and the other coordinates as parameters. -/
@@ -364,6 +349,7 @@ variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
 Basu–Pollack–Roy, Proposition 2.88). Along a homomorphism of ordered real closed fields, possibly
 of different universes, the extension of the projection of a semialgebraic set forgetting the
 coordinate `0` is the projection of its extension. -/
+@[simp]
 theorem semialgebraicExtension_image_tail {n : ℕ} {s : Set (Fin (n + 1) → R)}
     (hs : IsSemialgebraic s) :
     f.semialgebraicExtension (Fin.tail '' s) = Fin.tail '' f.semialgebraicExtension s := by
@@ -389,19 +375,11 @@ theorem semialgebraicExtension_image_tail {n : ℕ} {s : Set (Fin (n + 1) → R)
   have htail : Fin.tail '' {x | Φ fun i ↦ sign (eval x (p i))} =
       {x | Ψ fun j ↦ sign (eval x (aeval (Sum.elim X C) (q j)))} := by
     ext x
-    simp only [mem_image, mem_ofPred_eq, ← hR]
-    constructor
-    · rintro ⟨y, hy, rfl⟩
-      exact ⟨y 0, by rwa [Fin.cons_self_tail]⟩
-    · rintro ⟨t, ht⟩
-      exact ⟨Fin.cons t x, ht, Fin.tail_cons _ _⟩
+    simp only [mem_image, mem_ofPred_eq, Fin.exists_fin_succ_pi, Fin.tail_cons, exists_eq_right,
+      hR]
   rw [htail, f.semialgebraicExtension_setOf_sign_eval, f.semialgebraicExtension_setOf_sign_eval]
   ext y
-  simp only [mem_image, mem_ofPred_eq, ← hS]
-  constructor
-  · rintro ⟨t, ht⟩
-    exact ⟨Fin.cons t y, ht, Fin.tail_cons _ _⟩
-  · rintro ⟨z, hz, rfl⟩
-    exact ⟨z 0, by rwa [Fin.cons_self_tail]⟩
+  simp only [mem_image, mem_ofPred_eq, Fin.exists_fin_succ_pi, Fin.tail_cons, exists_eq_right,
+    hS]
 
 end RingHom
