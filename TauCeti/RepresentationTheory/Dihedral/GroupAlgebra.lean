@@ -16,10 +16,10 @@ import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.CharP.Two
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
-import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.RingTheory.FiniteType
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.MonoidAlgebra.Adjoin
+import TauCeti.GroupTheory.Coxeter.NilCoxeter.Algebra
 import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 
 /-!
@@ -27,7 +27,9 @@ import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 
 For positive `q`, the algebra with relations `x² = y² = 0` and `(xy)^q = (yx)^q` has the
 basis `wordBasis` of words `x^a (yx)^i y^b` with `a,b ∈ {0,1}` and `0 ≤ i < q`.
-This holds over any commutative semiring. Its rank over a nontrivial commutative ring is `4q`.
+Independence follows by mapping to the dihedral nilCoxeter algebra and using its basis indexed
+by group elements. This works over any commutative semiring. Over a nontrivial commutative ring
+the rank is `4q`.
 
 For a commutative ring of characteristic two and `q = 2^n`, `groupAlgebraEquiv` identifies this
 presentation with the group algebra of `DihedralGroup (2 * q)`, sending the letters to adjacent
@@ -157,14 +159,11 @@ theorem span_range_word_eq_top [NeZero q] : Submodule.span R (Set.range (word R 
   | add a b ha hb => rw [map_add]; exact S.add_mem ha hb
   | ι_mul i b hb =>
     rw [map_mul, mkAlgHom_ι]
-    generalize RingQuot.mkAlgHom R (WordRel R q) b = z at hb ⊢
-    induction hb using Submodule.span_induction with
-    | mem w hw =>
-      obtain ⟨j, rfl⟩ := hw
+    have hs : S ≤ S.comap (LinearMap.mulLeft R (letter R q i)) := by
+      refine Submodule.span_le.mpr ?_
+      rintro _ ⟨j, rfl⟩
       exact letter_mul_word_mem R q i j
-    | zero => rw [mul_zero]; exact S.zero_mem
-    | add u v _ _ hu hv => rw [mul_add]; exact S.add_mem hu hv
-    | smul c u _ hu => rw [mul_smul_comm]; exact S.smul_mem c hu
+    exact hs hb
 
 /-- At q = 1 the letters commute, as in the Klein four group algebra in characteristic two. -/
 theorem commute_letter_wordAlgebra_one : Commute (letter R 1 false) (letter R 1 true) := by
@@ -180,136 +179,116 @@ theorem hom_ext {A : Type*} [Semiring A] [Algebra R A] {f g : WordAlgebra R q �
 
 section Model
 
+open CoxeterSystem
+
 variable (R q)
 
+private abbrev matrix (q : ℕ) := CoxeterMatrix.I (2 * q - 2)
+
+local notation "C" => (matrix q).toCoxeterSystem
 local notation "J" => Bool × Fin q × Bool
-local notation "V" => (J →₀ R)
-local notation "B" => (Finsupp.basisSingleOne : Basis J R V)
+local notation "T" => (C).nilCoxeterT R
 
--- Left multiplication prepends a letter. At length 2q, the two paths coincide.
-private def act (i : Bool) : Module.End R V :=
-  (B).constr R fun ⟨a, k, b⟩ ↦
-    if i then
-      if a then
-        if h : k.val + 1 < q then B (false, ⟨_, h⟩, b)
-        else if b then 0 else B (true, k, true)
-      else if k.val = 0 ∧ b = false then B (false, k, true) else 0
-    else if a then 0 else B (true, k, b)
+private theorem entry [NeZero q] {i j : Fin 2} (h : i ≠ j) : matrix q i j = 2 * q := by
+  rw [matrix, CoxeterMatrix.I_apply_of_ne _ h]
+  have := NeZero.pos q
+  omega
 
-local notation "L" => act R q false
-local notation "M" => act R q true
+private theorem alternating_even {A : Type*} [Monoid A] (f : Fin 2 → A)
+    (i j : Fin 2) (n : ℕ) :
+    ((alternatingWord i j (2 * n)).map f).prod = (f i * f j) ^ n := by
+  induction n with
+  | zero => simp [alternatingWord]
+  | succ n ih =>
+    rw [Nat.mul_succ, show 2 * n + 2 = 2 * n + 1 + 1 from rfl,
+      alternatingWord_succ, alternatingWord_succ]
+    simp only [List.concat_eq_append, List.map_append, List.prod_append, List.map_singleton,
+      List.prod_singleton, ih, pow_succ, mul_assoc]
 
-private lemma act_false (k : Fin q) (b : Bool) :
-    L (B (false, k, b)) = B (true, k, b) := by
-  rw [act, Basis.constr_basis]
-  rfl
+private def model [NeZero q] : WordAlgebra R q →ₐ[R] (C).nilCoxeterAlgebra R :=
+  WordAlgebra.lift (fun b ↦ T ((C).simple (if b then 1 else 0)))
+    (fun _ ↦ (C).nilCoxeterT_simple_mul_self R _) (by
+      have h := (C).prod_map_nilCoxeterT_braidWord R 0 1
+      rw [braidWord, braidWord, entry q zero_ne_one, entry q one_ne_zero,
+        alternating_even, alternating_even] at h
+      exact h)
 
-private lemma act_false_true (k : Fin q) (b : Bool) : L (B (true, k, b)) = 0 := by
-  rw [act, Basis.constr_basis]
-  rfl
+-- The final bit determines the last letter. The empty and longest words occur only once.
+private def normal (j : J) : List (Fin 2) :=
+  let n := 2 * j.2.1.val + j.1.toNat + j.2.2.toNat
+  if j.2.2 then alternatingWord 0 1 n else alternatingWord 1 0 n
 
-private lemma act_true_false (k : Fin q) (b : Bool) :
-    M (B (false, k, b)) = if k.val = 0 ∧ b = false then B (false, k, true) else 0 := by
-  rw [act, Basis.constr_basis]
-  rfl
-
-private lemma act_square (i : Bool) : act R q i * act R q i = 0 := by
-  apply (B).ext
-  rintro ⟨a, k, b⟩
-  rw [mul_apply_eq_comp, LinearMap.zero_apply]
-  cases i <;> cases a <;> cases b <;>
-    simp only [act, Basis.constr_basis, Bool.false_eq_true, ↓reduceIte, map_zero] <;>
-    split_ifs <;> simp_all only [Basis.constr_basis, Bool.false_eq_true, Bool.true_eq_false,
-      ↓reduceIte, Nat.succ_ne_zero, false_and, and_false, map_zero, ↓reduceDIte]
-
-variable [NeZero q]
-
-private lemma shift (k : Fin q) (b : Bool) :
-    ((M * L) ^ k.val) (B (false, 0, b)) = B (false, k, b) := by
-  obtain ⟨k, hk⟩ := k
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Fin.val_mk, pow_succ', mul_apply_eq_comp]
-    have hi := ih (Nat.lt_of_succ_lt hk)
-    rw [Fin.val_mk] at hi
-    rw [hi, mul_apply_eq_comp, act_false, act, Basis.constr_basis]
-    simp only [↓reduceIte, dite_eq_left hk]
-
-private def lastIndex (q : ℕ) [NeZero q] : Fin q :=
-  ⟨q - 1, Nat.sub_lt (NeZero.pos q) Nat.one_pos⟩
-
-private lemma lastIndex_val_add_one : (lastIndex q).val + 1 = q := by
-  simp only [lastIndex, Fin.val_mk, Nat.sub_add_cancel (NeZero.pos q)]
-
-private lemma pow_eq_pow_lastIndex_mul (f : Module.End R V) :
-    f ^ q = f ^ (lastIndex q).val * f := by
-  rw [← pow_succ, lastIndex_val_add_one]
-
-private lemma shift_end (b : Bool) :
-    ((M * L) ^ q) (B (false, 0, b)) =
-      if b then 0 else B (true, lastIndex q, true) := by
-  rw [pow_eq_pow_lastIndex_mul, ← pow_succ, pow_succ']
-  rw [mul_apply_eq_comp, shift, mul_apply_eq_comp, act_false, act, Basis.constr_basis]
-  simp only [↓reduceIte, lastIndex_val_add_one, lt_self_iff_false, ↓reduceDIte]
-
-private lemma shift_full (k : Fin q) (b : Bool) :
-    ((M * L) ^ q) (B (false, k, b)) =
-      if k.val = 0 ∧ b = false then B (true, lastIndex q, true) else 0 := by
-  rw [← shift R q k b, ← mul_apply_eq_comp, ← pow_add, add_comm, pow_add,
-    mul_apply_eq_comp, shift_end]
-  cases b
-  · by_cases hk : k.val = 0
-    · simp [hk]
-    obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero hk
-    simp only [Bool.false_eq_true, ↓reduceIte, hj, Nat.succ_ne_zero, false_and, pow_succ,
-      mul_apply_eq_comp, act_false_true, map_zero]
-  · simp
-
-private lemma act_mul_pow_comm : (L * M) ^ q = (M * L) ^ q := by
-  apply (B).ext
-  rintro ⟨a, k, b⟩
-  cases a
-  · rw [shift_full]
-    rw [pow_eq_pow_lastIndex_mul, ← mul_assoc, mul_pow_mul]
-    rw [mul_apply_eq_comp, act_true_false]
-    split
-    next hk =>
-      rw [show k = 0 from Fin.ext hk.1, mul_apply_eq_comp,
-        shift, act_false]
-    next => rw [map_zero]
-  · rw [pow_eq_pow_lastIndex_mul R q (M * L)]
-    simp only [mul_apply_eq_comp, act_false_true, map_zero]
-    rw [← act_false R q k b, ← mul_apply_eq_comp, mul_pow_mul]
-    rw [mul_apply_eq_comp, shift_full]
-    split
-    · rw [act_false_true]
-    · rw [map_zero]
-
-private def model : WordAlgebra R q →ₐ[R] Module.End R V :=
-  lift (act R q) (act_square R q) (act_mul_pow_comm R q)
-
-private lemma model_word (j : J) :
-    model R q (word R q j) (B (false, 0, false)) = B j := by
+private theorem reduced [NeZero q] (j : J) : (C).IsReduced (normal q j) := by
   obtain ⟨a, k, b⟩ := j
-  have hy : M (B (false, 0, false)) = B (false, 0, true) := by
-    rw [act, Basis.constr_basis]
-    simp
-  cases a <;> cases b <;>
-    simp only [word, model, Bool.false_eq_true, ↓reduceIte, map_mul, map_one, map_pow,
-      lift_letter, mul_apply_eq_comp, one_apply_eq_self, hy, shift, act_false]
+  cases b <;> simp only [normal, Bool.false_eq_true, ↓reduceIte] <;>
+    apply (C).isReduced_alternatingWord <;> left <;>
+    simp only [entry q zero_ne_one, entry q one_ne_zero] <;>
+    cases a <;> simp only [Bool.toNat] <;> omega
 
-omit [NeZero q] in
+private theorem normal_length (j : J) :
+    (normal q j).length = 2 * j.2.1.val + j.1.toNat + j.2.2.toNat := by
+  simp only [normal]
+  split <;> rw [length_alternatingWord]
+
+-- In the interior, alternating products with opposite last letters cannot coincide:
+-- their equality would kill a positive power smaller than the order of the rotation.
+private theorem distinct [NeZero q] {m : ℕ} (hm : 0 < m) (hlt : m < 2 * q) :
+    (C).wordProd (alternatingWord 0 1 m) ≠ (C).wordProd (alternatingWord 1 0 m) := by
+  intro h
+  have hd := orderOf_dvd_of_pow_eq_one (((C).wordProd_alternatingWord_eq_comm_iff 0 1 m).mp h)
+  rw [(C).orderOf_simple_mul_simple, entry q zero_ne_one] at hd
+  exact hlt.not_ge (Nat.le_of_dvd hm hd)
+
+private theorem normal_injective [NeZero q] :
+    Function.Injective (fun j : J ↦ (C).wordProd (normal q j)) := by
+  intro x y h
+  change (C).wordProd (normal q x) = (C).wordProd (normal q y) at h
+  have e := congrArg (C).length h
+  rw [(reduced q x).eq, (reduced q y).eq, normal_length, normal_length] at e
+  obtain ⟨a, k, b⟩ := x
+  obtain ⟨c, l, d⟩ := y
+  change 2 * k.val + a.toNat + b.toNat = 2 * l.val + c.toNat + d.toNat at e
+  simp only [normal] at h
+  rw [e] at h
+  cases b <;> cases d
+  · cases a <;> cases c <;> simp [Fin.ext_iff, Bool.toNat] at e ⊢ <;> omega
+  · apply False.elim
+    refine distinct q (m := 2 * l.val + c.toNat + true.toNat) ?_ ?_ h.symm
+    all_goals cases a <;> cases c <;> simp only [Bool.toNat] at e ⊢ <;> omega
+  · apply False.elim
+    refine distinct q (m := 2 * l.val + c.toNat + false.toNat) ?_ ?_ h
+    all_goals cases a <;> cases c <;> simp only [Bool.toNat] at e ⊢ <;> omega
+  · cases a <;> cases c <;> simp [Fin.ext_iff, Bool.toNat] at e ⊢ <;> omega
+
+private theorem model_word [NeZero q] (j : J) :
+    model R q (word R q j) = (C).nilCoxeterBasis R ((C).wordProd (normal q j)) := by
+  rw [CoxeterSystem.nilCoxeterBasis_apply, (C).nilCoxeterT_wordProd R (reduced q j)]
+  obtain ⟨a, k, b⟩ := j
+  cases a <;> cases b <;>
+    simp only [normal, word, model, map_mul, map_one, map_pow, lift_letter,
+      Bool.toNat, Bool.false_eq_true, ↓reduceIte, Nat.add_zero, one_mul, mul_one]
+  · rw [alternating_even]
+  · rw [alternatingWord_succ, List.concat_eq_append, List.map_append, List.prod_append,
+      alternating_even]
+    simp
+  · rw [alternatingWord_succ' _ _ _, if_pos (even_two_mul _), List.map_cons,
+      List.prod_cons, alternating_even]
+  · rw [alternatingWord_succ, List.concat_eq_append, List.map_append, List.prod_append,
+      alternatingWord_succ' _ _ _, if_pos (even_two_mul _), List.map_cons, List.prod_cons,
+      alternating_even]
+    simp
+
 /-- The normal words are independent over any commutative semiring.
 At zero the indexing type is empty. -/
 theorem linearIndependent_word : LinearIndependent R (word R q) := by
   rcases eq_or_ne q 0 with rfl | hq
   · exact linearIndependent_empty_type
   let : NeZero q := ⟨hq⟩
-  let f : WordAlgebra R q →ₗ[R] V := (LinearMap.applyₗ (R := R) (B (false, 0, false))).comp
-    (model R q).toLinearMap
-  have hf : f ∘ word R q = ⇑B := funext (model_word R q)
-  exact LinearIndependent.of_comp f (hf.symm ▸ (B).linearIndependent)
+  apply LinearIndependent.of_comp (model R q).toLinearMap
+  have he : (model R q).toLinearMap ∘ word R q =
+      (C).nilCoxeterBasis R ∘ (fun j ↦ (C).wordProd (normal q j)) := funext (model_word R q)
+  rw [he]
+  exact ((C).nilCoxeterBasis R).linearIndependent.comp _ (normal_injective q)
 
 end Model
 
@@ -317,9 +296,11 @@ end Model
 relation at exponent zero has infinite rank. -/
 theorem aleph0_le_rank_wordAlgebra_zero [Nontrivial R] :
     Cardinal.aleph0 ≤ Module.rank R (WordAlgebra R 0) := by
-  by_contra! h
-  obtain ⟨n, hn⟩ := Cardinal.lt_aleph0.mp h
-  have hle : ↑(n + 1) ≤ Module.rank R (WordAlgebra R 0) := by
+  apply Cardinal.aleph0_le.mpr
+  intro n
+  cases n with
+  | zero => simp
+  | succ n =>
     let f : WordAlgebra R 0 →ₐ[R] WordAlgebra R (n + 1) :=
       lift (letter R (n + 1)) (letter_mul_self R (n + 1)) (by simp)
     let v := fun i : Fin (n + 1) => (letter R 0 true * letter R 0 false) ^ i.val
@@ -329,8 +310,6 @@ theorem aleph0_le_rank_wordAlgebra_zero [Nontrivial R] :
       simp [v, f, word]
     rw [he]
     exact (linearIndependent_word R (n + 1)).comp _ (by intro i j h; simpa using h)
-  rw [hn] at hle
-  exact Nat.not_succ_le_self n (Nat.cast_le.mp hle)
 
 end WordAlgebra
 
