@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.DualNumber.DifferenceEquation
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Bitorsor
+public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.HorizontalMatrix
 public import TauCeti.RingTheory.LaurentSeries.Matrix
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.Ideal.Operations
@@ -76,56 +76,11 @@ theorem exists_dualNumberMap_rescale_mul_eq_mul_iff
 
 variable {m n l : Type*}
 
-/-- Every Laurent coefficient of every entry belongs to the ideal `I`. -/
-abbrev CoeffsIn (I : Ideal R) (E : Matrix m n R⸨X⸩) : Prop :=
-  E ∈ (⨅ k : ℤ, I.toAddSubgroup.comap
-    (HahnSeries.coeff.addMonoidHom k : R⸨X⸩ →+ R)).matrix
-
 variable {E : Matrix m n R⸨X⸩} {F : Matrix n l R⸨X⸩}
 
-theorem coeffsIn_iff : CoeffsIn I E ↔ ∀ i j k, (E i j).coeff k ∈ I := by
-  change (∀ i j, E i j ∈ (⨅ k : ℤ, I.toAddSubgroup.comap
-    (HahnSeries.coeff.addMonoidHom k : R⸨X⸩ →+ R))) ↔ _
-  simp only [AddSubgroup.mem_iInf, AddSubgroup.mem_comap]
-  rfl
-
-theorem CoeffsIn.laurentCoeffZero_mem (h : CoeffsIn I E) (i : m) (j : n) :
-    laurentCoeffZero E i j ∈ I := by
-  rw [laurentCoeffZero_apply]
-  exact coeffsIn_iff.mp h i j 0
-
-theorem CoeffsIn.map_C_of_mem {U : Matrix m n R} (h : ∀ i j, U i j ∈ I) :
-    CoeffsIn I (U.map (C (Γ := ℤ))) := by
-  rw [coeffsIn_iff]
-  intro i j k
-  by_cases hk : k = 0
-  · simpa [hk, C_apply] using h i j
-  simp [C_apply, hk]
-
-theorem CoeffsIn.map_C_laurentCoeffZero (h : CoeffsIn I E) :
-    CoeffsIn I ((laurentCoeffZero E).map C) :=
-  CoeffsIn.map_C_of_mem h.laurentCoeffZero_mem
-
-theorem CoeffsIn.mul_right [Fintype n] (h : CoeffsIn I E) (F : Matrix n l R⸨X⸩) :
-    CoeffsIn I (E * F) := by
-  rw [coeffsIn_iff]
-  intro i j k
-  rw [Matrix.mul_apply, coeff_sum]
-  refine I.sum_mem fun b _ ↦ ?_
-  rw [coeff_mul]
-  exact I.sum_mem fun p _ ↦ I.mul_mem_right _ (coeffsIn_iff.mp h i b _)
-
-theorem CoeffsIn.mul_left [Fintype n] (h : CoeffsIn I F) (E : Matrix m n R⸨X⸩) :
-    CoeffsIn I (E * F) := by
-  rw [coeffsIn_iff]
-  intro i j k
-  rw [Matrix.mul_apply, coeff_sum]
-  refine I.sum_mem fun b _ ↦ ?_
-  rw [coeff_mul]
-  exact I.sum_mem fun p _ ↦ I.mul_mem_left _ (coeffsIn_iff.mp h b j _)
-
 /-- Two matrices with coefficients in a square-zero ideal multiply to zero. -/
-theorem CoeffsIn.mul_eq_zero [Fintype n] (h : CoeffsIn I E) (g : CoeffsIn I F) (hI : I ^ 2 = ⊥) :
+theorem _root_.TauCeti.LaurentSeries.CoeffsIn.mul_eq_zero [Fintype n]
+    (h : CoeffsIn I E) (g : CoeffsIn I F) (hI : I ^ 2 = ⊥) :
     E * F = 0 := by
   ext i j k
   rw [Matrix.mul_apply, coeff_sum, Matrix.zero_apply, coeff_zero]
@@ -135,28 +90,6 @@ theorem CoeffsIn.mul_eq_zero [Fintype n] (h : CoeffsIn I E) (g : CoeffsIn I F) (
   rw [← Ideal.mem_bot, ← hI, pow_two]
   exact Ideal.mul_mem_mul (coeffsIn_iff.mp h i b _) (coeffsIn_iff.mp g b j _)
 
-theorem CoeffsIn.map_rescale (h : CoeffsIn I E) (q : Rˣ) : CoeffsIn I (E.map (rescale q)) := by
-  rw [coeffsIn_iff]
-  intro i j k
-  rw [Matrix.map_apply, coeff_rescale]
-  exact I.mul_mem_left _ (coeffsIn_iff.mp h i j k)
-
-/-- A matrix invariant modulo the ideal is constant modulo the ideal under nonresonance. -/
-theorem CoeffsIn.sub_map_C_laurentCoeffZero_of_map_rescale_sub
-    (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1))
-    (h : CoeffsIn I (E.map (rescale q) - E)) :
-    CoeffsIn I (E - (laurentCoeffZero E).map (C (Γ := ℤ))) := by
-  rw [coeffsIn_iff]
-  intro i j k
-  rw [Matrix.sub_apply, coeff_sub, Matrix.map_apply, C_apply, coeff_single]
-  by_cases hk : k = 0
-  · subst k
-    simp
-  rw [ite_eq_right hk, sub_zero]
-  have hh := coeffsIn_iff.mp h i j k
-  rw [Matrix.sub_apply, coeff_sub, Matrix.map_apply, coeff_rescale, ← sub_one_mul] at hh
-  exact (I.unit_mul_mem_iff_mem (hq k hk)).mp hh
-
 section
 variable [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
   {A : Matrix m m R⸨X⸩} {B : Matrix n n R⸨X⸩}
@@ -164,30 +97,10 @@ variable [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
     (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1))
   (ha : CoeffsIn I A) (hb : CoeffsIn I B)
 
-/-- A horizontal matrix from the system `1 + B` to the system `1 + A`. -/
-def IsHorizontal (q : Rˣ) (B : Matrix n n R⸨X⸩) (A : Matrix m m R⸨X⸩)
-    (G : Matrix m n R⸨X⸩) : Prop :=
-  G.map (rescale q) * (1 + B) = (1 + A) * G
-
-theorem isHorizontal_iff (G : Matrix m n R⸨X⸩) :
-    IsHorizontal q B A G ↔ G.map (rescale q) * (1 + B) = (1 + A) * G := Iff.rfl
-
-/-- Identity matrices are horizontal. -/
-theorem isHorizontal_one (q : Rˣ) (A : Matrix m m R⸨X⸩) : IsHorizontal q A A 1 := by
-  rw [isHorizontal_iff, Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one, Matrix.one_mul]
-
-/-- Horizontal matrices compose. -/
-theorem IsHorizontal.mul [Fintype l] [DecidableEq l] {D : Matrix l l R⸨X⸩}
-    {G : Matrix m n R⸨X⸩} {H : Matrix n l R⸨X⸩}
-    (hg : IsHorizontal q B A G) (hh : IsHorizontal q D B H) :
-    IsHorizontal q D A (G * H) := by
-  rw [isHorizontal_iff] at hg hh ⊢
-  rw [Matrix.map_mul, Matrix.mul_assoc, hh, ← Matrix.mul_assoc, hg, Matrix.mul_assoc]
-
 include ha hb hI hq in
 /-- Linearization of the horizontal equation, including the converse. -/
 theorem isHorizontal_iff_map_rescale_sub_eq (G : Matrix m n R⸨X⸩) :
-    IsHorizontal q B A G ↔
+    IsHorizontal q (1 + B) (1 + A) G ↔
       G.map (rescale q) - G = A * (laurentCoeffZero G).map C - (laurentCoeffZero G).map C * B := by
   rw [isHorizontal_iff, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, Matrix.one_mul,
     add_comm G (A * G), ← sub_eq_sub_iff_add_eq_add]
@@ -202,25 +115,25 @@ theorem isHorizontal_iff_map_rescale_sub_eq (G : Matrix m n R⸨X⸩) :
     rw [e, f]
   constructor
   · intro h
-    exact h.trans (aux (by rw [h]; exact sub_mem (ha.mul_right _) (hb.mul_left _)))
+    exact h.trans (aux (by rw [h]; exact (ha.mul_right _).sub (hb.mul_left _)))
   · intro h
-    exact h.trans (aux (by rw [h]; exact sub_mem (ha.mul_right _) (hb.mul_left _))).symm
+    exact h.trans (aux (by rw [h]; exact (ha.mul_right _).sub (hb.mul_left _))).symm
 
 include ha hb hI hq in
 /-- A horizontal matrix agrees with its constant coefficient modulo the ideal. -/
 theorem coeffsIn_sub_map_C_laurentCoeffZero_of_isHorizontal (G : Matrix m n R⸨X⸩)
-    (hg : IsHorizontal q B A G) :
+    (hg : IsHorizontal q (1 + B) (1 + A) G) :
     CoeffsIn I (G - (laurentCoeffZero G).map C) := by
   apply CoeffsIn.sub_map_C_laurentCoeffZero_of_map_rescale_sub hq
   rw [(isHorizontal_iff_map_rescale_sub_eq hI hq ha hb G).mp hg]
-  exact sub_mem (ha.mul_right _) (hb.mul_left _)
+  exact (ha.mul_right _).sub (hb.mul_left _)
 
 include ha hb hI hq in
 /-- Taking constant terms respects composition on horizontal matrices. -/
 theorem laurentCoeffZero_mul_of_isHorizontal [Fintype l] [DecidableEq l] {D : Matrix l l R⸨X⸩}
     (hd : CoeffsIn I D) (G : Matrix m n R⸨X⸩) (H : Matrix n l R⸨X⸩)
-    (hg : IsHorizontal q B A G)
-    (hh : IsHorizontal q D B H) :
+    (hg : IsHorizontal q (1 + B) (1 + A) G)
+    (hh : IsHorizontal q (1 + D) (1 + B) H) :
     laurentCoeffZero (G * H) = laurentCoeffZero G * laurentCoeffZero H := by
   have he := (coeffsIn_sub_map_C_laurentCoeffZero_of_isHorizontal hI hq ha hb G hg).mul_eq_zero
     (coeffsIn_sub_map_C_laurentCoeffZero_of_isHorizontal hI hq hb hd H hh) hI
@@ -234,7 +147,7 @@ theorem laurentCoeffZero_mul_of_isHorizontal [Fintype l] [DecidableEq l] {D : Ma
 include ha hb hI hq in
 /-- The constant term of a horizontal matrix intertwines the constant terms. -/
 theorem laurentCoeffZero_mul_laurentCoeffZero_eq_of_isHorizontal (G : Matrix m n R⸨X⸩)
-    (hg : IsHorizontal q B A G) :
+    (hg : IsHorizontal q (1 + B) (1 + A) G) :
     laurentCoeffZero A * laurentCoeffZero G = laurentCoeffZero G * laurentCoeffZero B := by
   have he := congrArg laurentCoeffZero ((isHorizontal_iff_map_rescale_sub_eq hI hq ha hb G).mp hg)
   rw [map_sub, laurentCoeffZero_map_rescale, sub_self,
@@ -244,7 +157,7 @@ theorem laurentCoeffZero_mul_laurentCoeffZero_eq_of_isHorizontal (G : Matrix m n
 include ha hb hI hq in
 /-- A constant matrix lifts uniquely precisely when it intertwines the constant terms. -/
 theorem existsUnique_isHorizontal_laurentCoeffZero_eq_iff (U : Matrix m n R) :
-    (∃! G : Matrix m n R⸨X⸩, IsHorizontal q B A G ∧ laurentCoeffZero G = U) ↔
+    (∃! G : Matrix m n R⸨X⸩, IsHorizontal q (1 + B) (1 + A) G ∧ laurentCoeffZero G = U) ↔
       laurentCoeffZero A * U = U * laurentCoeffZero B := by
   symm
   let D := A * U.map (C (Γ := ℤ)) - U.map C * B
@@ -276,29 +189,9 @@ end
 
 variable [Fintype n] [DecidableEq n] {A B G : Matrix n n R⸨X⸩}
 
-/-- The inverse of an invertible horizontal matrix is horizontal in the reverse direction. -/
-theorem IsHorizontal.inv (hg : IsHorizontal q B A G) (hu : IsUnit G) :
-    IsHorizontal q A B G⁻¹ := by
-  rw [isHorizontal_iff] at hg ⊢
-  have hi := G.isUnit_iff_isUnit_det.mp hu
-  apply hu.mul_right_cancel
-  rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hi, Matrix.mul_one,
-    ← hg, ← Matrix.mul_assoc, ← Matrix.map_mul, Matrix.nonsing_inv_mul _ hi,
-    Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul]
-
-/-- For invertible systems, an invertible horizontal matrix from `1 + A` to `1 + B`
-is exactly a horizontal isomorphism for the dilation automorphism. -/
-theorem isHorizontal_iff_mem_horizontalIsos (q : Rˣ) (ha : IsUnit (1 + A))
-    (hb : IsUnit (1 + B)) (g : (Matrix n n R⸨X⸩)ˣ) :
-    IsHorizontal q A B g.val ↔
-      g ∈ MatrixDifferenceSystem.horizontalIsos (rescale q).toRingEquiv.toRingHom
-        ha.unit hb.unit := by
-  rw [isHorizontal_iff, MatrixDifferenceSystem.mem_horizontalIsos]
-  -- Passing through RingEquiv and RingHom preserves the underlying function of rescale.
-  rfl
-
 /-- Adding a matrix with coefficients in a square-zero ideal preserves invertibility. -/
-theorem CoeffsIn.isUnit_add (hI : I ^ 2 = ⊥) (ha : CoeffsIn I A) (hg : IsUnit G) :
+theorem _root_.TauCeti.LaurentSeries.CoeffsIn.isUnit_add
+    (hI : I ^ 2 = ⊥) (ha : CoeffsIn I A) (hg : IsUnit G) :
     IsUnit (G + A) := by
   obtain ⟨g, rfl⟩ := hg
   have hh := ha.mul_left (g⁻¹).val
@@ -310,12 +203,12 @@ constant coefficient is invertible. -/
 theorem isUnit_iff_isUnit_laurentCoeffZero (hI : I ^ 2 = ⊥)
     (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1))
     (ha : CoeffsIn I A) (hb : CoeffsIn I B)
-    (hg : IsHorizontal q B A G) : IsUnit G ↔ IsUnit (laurentCoeffZero G) := by
+    (hg : IsHorizontal q (1 + B) (1 + A) G) : IsUnit G ↔ IsUnit (laurentCoeffZero G) := by
   have he := coeffsIn_sub_map_C_laurentCoeffZero_of_isHorizontal hI hq ha hb G hg
   constructor
   · intro hu
     have hh : CoeffsIn I ((laurentCoeffZero G).map C - G) := by
-      simpa only [CoeffsIn, neg_sub] using neg_mem he
+      simpa only [neg_sub] using he.neg
     have hc : IsUnit ((laurentCoeffZero G).map (C (Γ := ℤ))) := by
       simpa using hh.isUnit_add hI hu
     obtain ⟨y, hy⟩ := isUnit_iff_exists_inv.mp hc
@@ -328,7 +221,7 @@ theorem isUnit_iff_isUnit_laurentCoeffZero (hI : I ^ 2 = ⊥)
 theorem exists_isUnit_isHorizontal_iff (hI : I ^ 2 = ⊥)
     (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1))
     (ha : CoeffsIn I A) (hb : CoeffsIn I B) :
-    (∃ G : Matrix n n R⸨X⸩, IsUnit G ∧ IsHorizontal q B A G) ↔
+    (∃ G : Matrix n n R⸨X⸩, IsUnit G ∧ IsHorizontal q (1 + B) (1 + A) G) ↔
       ∃ U : Matrix n n R, IsUnit U ∧ laurentCoeffZero A * U = U * laurentCoeffZero B := by
   constructor
   · rintro ⟨G, hu, h⟩
@@ -343,7 +236,7 @@ theorem exists_isUnit_isHorizontal_iff (hI : I ^ 2 = ⊥)
 theorem exists_coeffsIn_sub_one_isHorizontal_iff (hI : I ^ 2 = ⊥)
     (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1))
     (ha : CoeffsIn I A) (hb : CoeffsIn I B) :
-    (∃ G : Matrix n n R⸨X⸩, CoeffsIn I (G - 1) ∧ IsHorizontal q B A G) ↔
+    (∃ G : Matrix n n R⸨X⸩, CoeffsIn I (G - 1) ∧ IsHorizontal q (1 + B) (1 + A) G) ↔
       laurentCoeffZero A = laurentCoeffZero B := by
   constructor
   · rintro ⟨G, hs, h⟩
@@ -367,7 +260,8 @@ theorem exists_coeffsIn_sub_one_isHorizontal_iff (hI : I ^ 2 = ⊥)
 theorem existsUnique_isUnit_isHorizontal_laurentCoeffZero_eq_one (hI : I ^ 2 = ⊥)
     (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1)) (ha : CoeffsIn I A) :
     ∃! G : Matrix n n R⸨X⸩, IsUnit G ∧
-      IsHorizontal q A ((laurentCoeffZero A).map C) G ∧ laurentCoeffZero G = 1 := by
+      IsHorizontal q (1 + A) (1 + (laurentCoeffZero A).map C) G ∧
+       laurentCoeffZero G = 1 := by
   have hb := ha.map_C_laurentCoeffZero
   obtain ⟨G, ⟨hg, he⟩, hu⟩ :=
       (existsUnique_isHorizontal_laurentCoeffZero_eq_iff hI hq hb ha 1).mpr (by simp)

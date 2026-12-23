@@ -55,9 +55,7 @@ theorem exists_dualNumberMap_mul_eq_mul_iff (σ : S →ₐ[R] S) (a b : S) :
     refine ⟨_, (dualNumberUnit x).isUnit, ?_⟩
     apply TrivSqZeroExt.ext
     · simp [coe_dualNumberUnit]
-    · simp only [coe_dualNumberUnit, snd_mul, dualNumberMap_snd, dualNumberMap_fst,
-        fst_add, snd_add, fst_one, snd_one, fst_inr, snd_inr, zero_add, add_zero,
-        map_one, one_smul, MulOpposite.op_one]
+    · simp [coe_dualNumberUnit]
       linear_combination hx
 
 end AlgHom

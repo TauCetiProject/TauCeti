@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.RingTheory.Ideal.Operations
 
 /-!
 # Constant coefficients of Laurent matrices
@@ -74,3 +75,98 @@ theorem eq_of_map_rescale_sub_eq
   · simpa only [Matrix.sub_apply, Matrix.map_apply] using congrArg (fun Z ↦ Z i j) e
 
 end Matrix
+
+namespace TauCeti.LaurentSeries
+open Matrix
+variable {R : Type*} [CommRing R] {I : Ideal R} {q : Rˣ} {m n l : Type*}
+
+/-- Matrices with every Laurent coefficient in a fixed ideal form an additive subgroup. -/
+def coeffMatrixSubgroup (I : Ideal R) : AddSubgroup (Matrix m n R⸨X⸩) :=
+  (⨅ k : ℤ, I.toAddSubgroup.comap (HahnSeries.coeff.addMonoidHom k : R⸨X⸩ →+ R)).matrix
+
+/-- All coefficients of each matrix entry belong to the ideal. -/
+def CoeffsIn (I : Ideal R) (E : Matrix m n R⸨X⸩) : Prop := E ∈ coeffMatrixSubgroup I
+
+variable {E : Matrix m n R⸨X⸩} {F : Matrix n l R⸨X⸩}
+
+theorem coeffsIn_iff : CoeffsIn I E ↔ ∀ i j k, (E i j).coeff k ∈ I := by
+  -- Membership in the matrix subgroup is entrywise membership in the intersection.
+  change (∀ i j, E i j ∈ (⨅ k : ℤ, I.toAddSubgroup.comap
+    (HahnSeries.coeff.addMonoidHom k : R⸨X⸩ →+ R))) ↔ _
+  simp only [AddSubgroup.mem_iInf, AddSubgroup.mem_comap]
+  -- The additive subgroup of an ideal and the coefficient homomorphism have
+  -- definitionally the same membership and evaluation as the unbundled expressions.
+  rfl
+
+theorem CoeffsIn.zero : CoeffsIn I (0 : Matrix m n R⸨X⸩) :=
+  (coeffMatrixSubgroup I).zero_mem
+
+theorem CoeffsIn.neg (h : CoeffsIn I E) : CoeffsIn I (-E) :=
+  (coeffMatrixSubgroup I).neg_mem h
+
+theorem CoeffsIn.add {Y : Matrix m n R⸨X⸩} (h : CoeffsIn I E) (g : CoeffsIn I Y) :
+    CoeffsIn I (E + Y) :=
+  (coeffMatrixSubgroup I).add_mem h g
+
+theorem CoeffsIn.sub {Y : Matrix m n R⸨X⸩} (h : CoeffsIn I E) (g : CoeffsIn I Y) :
+    CoeffsIn I (E - Y) :=
+  (coeffMatrixSubgroup I).sub_mem h g
+
+theorem CoeffsIn.laurentCoeffZero_mem (h : CoeffsIn I E) (i : m) (j : n) :
+    laurentCoeffZero E i j ∈ I := by
+  rw [laurentCoeffZero_apply]
+  exact coeffsIn_iff.mp h i j 0
+
+theorem CoeffsIn.map_C_of_mem {U : Matrix m n R} (h : ∀ i j, U i j ∈ I) :
+    CoeffsIn I (U.map (C (Γ := ℤ))) := by
+  rw [coeffsIn_iff]
+  intro i j k
+  by_cases hk : k = 0
+  · simpa [hk, C_apply] using h i j
+  simp [C_apply, hk]
+
+theorem CoeffsIn.map_C_laurentCoeffZero (h : CoeffsIn I E) :
+    CoeffsIn I ((laurentCoeffZero E).map C) :=
+  CoeffsIn.map_C_of_mem h.laurentCoeffZero_mem
+
+theorem CoeffsIn.mul_right [Fintype n] (h : CoeffsIn I E) (F : Matrix n l R⸨X⸩) :
+    CoeffsIn I (E * F) := by
+  rw [coeffsIn_iff]
+  intro i j k
+  rw [Matrix.mul_apply, coeff_sum]
+  refine I.sum_mem fun b _ ↦ ?_
+  rw [coeff_mul]
+  exact I.sum_mem fun p _ ↦ I.mul_mem_right _ (coeffsIn_iff.mp h i b _)
+
+theorem CoeffsIn.mul_left [Fintype n] (h : CoeffsIn I F) (E : Matrix m n R⸨X⸩) :
+    CoeffsIn I (E * F) := by
+  rw [coeffsIn_iff]
+  intro i j k
+  rw [Matrix.mul_apply, coeff_sum]
+  refine I.sum_mem fun b _ ↦ ?_
+  rw [coeff_mul]
+  exact I.sum_mem fun p _ ↦ I.mul_mem_left _ (coeffsIn_iff.mp h b j _)
+
+theorem CoeffsIn.map_rescale (h : CoeffsIn I E) (q : Rˣ) : CoeffsIn I (E.map (rescale q)) := by
+  rw [coeffsIn_iff]
+  intro i j k
+  rw [Matrix.map_apply, coeff_rescale]
+  exact I.mul_mem_left _ (coeffsIn_iff.mp h i j k)
+
+/-- A matrix invariant modulo the ideal is constant modulo the ideal under nonresonance. -/
+theorem CoeffsIn.sub_map_C_laurentCoeffZero_of_map_rescale_sub
+    (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1))
+    (h : CoeffsIn I (E.map (rescale q) - E)) :
+    CoeffsIn I (E - (laurentCoeffZero E).map (C (Γ := ℤ))) := by
+  rw [coeffsIn_iff]
+  intro i j k
+  rw [Matrix.sub_apply, coeff_sub, Matrix.map_apply, C_apply, coeff_single]
+  by_cases hk : k = 0
+  · subst k
+    simp
+  rw [ite_eq_right hk, sub_zero]
+  have hh := coeffsIn_iff.mp h i j k
+  rw [Matrix.sub_apply, coeff_sub, Matrix.map_apply, coeff_rescale, ← sub_one_mul] at hh
+  exact (I.unit_mul_mem_iff_mem (hq k hk)).mp hh
+
+end TauCeti.LaurentSeries
