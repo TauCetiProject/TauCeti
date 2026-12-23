@@ -48,6 +48,9 @@ coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cy
 * `IsPrimitiveRoot.isUnit_intCast_add_intCast_mul_toInteger_iff_of_four`: `a + b i` is a unit
   exactly when `a² + b² = 1`;
 * `TauCeti.finrank_eq_two_of_isCyclotomicExtension_four`: `[K : ℚ] = 2`;
+* `TauCeti.exists_intCast_add_intCast_mul_I_eq_of_four`,
+  `TauCeti.exists_apply_eq_intCast_add_intCast_mul_I_of_four`: every complex embedding maps
+  `ℤ[i]` onto the Gaussian lattice `ℤ + ℤ i` of `ℂ`;
 * `TauCeti.isPrincipalIdealRing_ringOfIntegers_four`: `ℤ[i]` is a principal ideal domain;
 * `TauCeti.exists_gal_apply_eq_pow_three_of_four`: complex conjugation of `ℤ[i]` cubes every
   fourth root of unity;
@@ -415,5 +418,41 @@ theorem idealQuotientMk_span_natCast_pow_eq_idealQuotientMk_apply_of_mod_four_eq
     rw [hσ _ hζ.toInteger_isPrimitiveRoot.pow_eq_one, map_pow, hk, pow_add, pow_mul, h4,
       one_pow, one_mul]
   simp only [map_add, map_mul, map_intCast, add_pow_char, mul_pow, hint, hiq]
+
+/-! ### The Gaussian integers in the complex plane -/
+
+section Complex
+
+variable {K : Type*} [Field K] [CharZero K] [IsCyclotomicExtension {4} ℚ K] (ι : K →+* ℂ)
+
+/-- A complex embedding sends the chosen integral primitive fourth root of unity to `i` or
+`-i`. -/
+private theorem apply_toInteger_zeta_four_eq_I_or_eq_neg_I :
+    ι ((IsCyclotomicExtension.zeta_spec 4 ℚ K).toInteger : K) = Complex.I ∨
+      ι ((IsCyclotomicExtension.zeta_spec 4 ℚ K).toInteger : K) = -Complex.I := by
+  refine sq_eq_sq_iff_eq_or_eq_neg.mp ?_
+  rw [← map_pow, IsPrimitiveRoot.coe_toInteger,
+    (IsCyclotomicExtension.zeta_spec 4 ℚ K).sq_eq_neg_one, map_neg, map_one, Complex.I_sq]
+
+/-- **The Gaussian integers are a lattice in `ℂ`**: every complex embedding of `ℚ(i)` sends
+`𝓞 K = ℤ[i]` into the Gaussian lattice `ℤ + ℤ i` of `ℂ`. -/
+theorem exists_intCast_add_intCast_mul_I_eq_of_four (x : 𝓞 K) :
+    ∃ a b : ℤ, (a + b * Complex.I : ℂ) = ι x := by
+  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
+  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
+  rcases apply_toInteger_zeta_four_eq_I_or_eq_neg_I ι with h | h
+  · exact ⟨a, b, by simp [← RingOfIntegers.coe_eq_algebraMap, h]⟩
+  · exact ⟨a, -b, by simp [← RingOfIntegers.coe_eq_algebraMap, h]⟩
+
+/-- Every point of the Gaussian lattice `ℤ + ℤ i` of `ℂ` is the image of an element of
+`𝓞 K = ℤ[i]` under any complex embedding of `ℚ(i)`. -/
+theorem exists_apply_eq_intCast_add_intCast_mul_I_of_four (a b : ℤ) :
+    ∃ x : 𝓞 K, ι x = a + b * Complex.I := by
+  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
+  rcases apply_toInteger_zeta_four_eq_I_or_eq_neg_I ι with h | h
+  · exact ⟨a + b * hζ.toInteger, by simp [← RingOfIntegers.coe_eq_algebraMap, h]⟩
+  · exact ⟨a - b * hζ.toInteger, by simp [← RingOfIntegers.coe_eq_algebraMap, h]⟩
+
+end Complex
 
 end TauCeti
