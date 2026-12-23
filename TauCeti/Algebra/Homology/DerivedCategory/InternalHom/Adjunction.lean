@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Adjunction.Unique
 public import TauCeti.Algebra.Homology.DerivedCategory.InternalHom.Basic
 public import TauCeti.Algebra.Homology.InternalHomComplex.Adjunction
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivabilityStructure
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
 
 /-!
 # The derived tensor–internal Hom adjunction
@@ -154,7 +154,7 @@ the functor `K ↦ T(L, K)` is a left adjoint. Unlike `derivedTensorInternalHomA
 separating family. -/
 lemma isLeftAdjoint_obj_of_isLeftDerivedFunctor₂_tensor (L : DerivedCategory C) :
     (T.obj L).IsLeftAdjoint := by
-  obtain ⟨P, _, ⟨e⟩⟩ := L.exists_isKFlat_nonempty_Q_obj_iso
+  obtain ⟨P, _, ⟨e⟩⟩ := L.exists_isKFlat_Q_obj_iso
   exact ((derivedTensorInternalHomAdjOfIsKFlat T α P).ofNatIsoLeft (T.mapIso e)).isLeftAdjoint
 
 end KFlatModel

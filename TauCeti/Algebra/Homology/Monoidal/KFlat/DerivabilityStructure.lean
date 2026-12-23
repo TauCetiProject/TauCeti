@@ -48,8 +48,8 @@ derivability structure.
 * `CochainComplex.exists_quasiIso_isKFlat_of_hasLeftResolutions`: when the K-flat localizer
   morphism has left resolutions, every cochain complex receives a quasi-isomorphism from a K-flat
   complex.
-* `DerivedCategory.exists_isKFlat_nonempty_Q_obj_iso`: in that case, every object of the derived
-  category is represented by a K-flat complex.
+* `DerivedCategory.exists_isKFlat_Q_obj_iso`: under the same condition, every object of the derived
+  category is isomorphic to the image of a K-flat complex.
 
 ## References
 
@@ -66,6 +66,8 @@ public section
 noncomputable section
 
 open CategoryTheory Limits MonoidalCategory HomologicalComplex
+
+universe w
 
 namespace CochainComplex
 
@@ -234,14 +236,17 @@ theorem exists_quasiIso_isKFlat_of_hasLeftResolutions
   obtain ⟨@⟨X₁, π, hπ⟩⟩ := ‹(KFlat.localizerMorphism C).HasLeftResolutions› K
   exact ⟨X₁.obj, π, (mem_quasiIso_iff π).1 hπ, X₁.property⟩
 
-variable {C} in
-/-- If the K-flat localizer morphism has left resolutions, every object of the derived category is
-represented by a K-flat complex. -/
-theorem _root_.DerivedCategory.exists_isKFlat_nonempty_Q_obj_iso [HasDerivedCategory C]
-    [(KFlat.localizerMorphism C).HasLeftResolutions] (L : DerivedCategory C) :
-    ∃ (P : CochainComplex C ℤ) (_ : P.IsKFlat), Nonempty (DerivedCategory.Q.obj P ≅ L) := by
-  obtain ⟨P, p, _, hP⟩ :=
-    exists_quasiIso_isKFlat_of_hasLeftResolutions (DerivedCategory.Q.objPreimage L)
-  exact ⟨P, hP, ⟨asIso (DerivedCategory.Q.map p) ≪≫ DerivedCategory.Q.objObjPreimageIso L⟩⟩
-
 end CochainComplex
+
+/-- If the K-flat localizer morphism has left resolutions, every object of the derived category is
+isomorphic to the image of a K-flat complex. -/
+theorem DerivedCategory.exists_isKFlat_Q_obj_iso {C : Type*} [Category* C] [Abelian C]
+    [MonoidalCategory C] [MonoidalPreadditive C] [∀ K L : CochainComplex C ℤ, HasTensor K L]
+    [(CochainComplex.KFlat.localizerMorphism C).HasLeftResolutions] [HasDerivedCategory.{w} C]
+    (X : DerivedCategory C) :
+    ∃ P : CochainComplex C ℤ, P.IsKFlat ∧ Nonempty (Q.obj P ≅ X) := by
+  have : (CochainComplex.KFlat.ι C ⋙ Q).EssSurj := by
+    simpa only [CochainComplex.KFlat.localizerMorphism_functor] using
+      (CochainComplex.KFlat.localizerMorphism C).essSurj_of_hasLeftResolutions Q
+  let P := (CochainComplex.KFlat.ι C ⋙ Q).objPreimage X
+  exact ⟨P.obj, P.property, ⟨(CochainComplex.KFlat.ι C ⋙ Q).objObjPreimageIso X⟩⟩

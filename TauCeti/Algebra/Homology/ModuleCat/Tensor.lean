@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
-public import Mathlib.Algebra.Homology.Linear
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.Algebra.Homology.Monoidal.Summand
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Differential
@@ -50,8 +49,6 @@ are determined by their values on such pure tensors.
   on `1` in degree zero.
 * `HomologicalComplex.whiskerRight_f_ιTensorObj_tmul` and
   `HomologicalComplex.whiskerLeft_f_ιTensorObj_tmul`: the whiskerings on pure tensors.
-* `HomologicalComplex.smul_whiskerRight` and `HomologicalComplex.whiskerLeft_smul`: the whiskerings
-  commute with scalar multiplication.
 * `HomologicalComplex.associator_hom_f_ιTensorObj_tmul` and
   `HomologicalComplex.associator_inv_f_ιTensorObj_tmul`: the associator and its inverse on pure
   tensors.
@@ -225,16 +222,6 @@ lemma whiskerRight_f_ιTensorObj_tmul {X Y : HomologicalComplex (ModuleCat.{v} R
     ModuleCat.MonoidalCategory.whiskerRight_apply] at hf
   exact hf
 
-/-- Right whiskering of homological complexes of modules commutes with scalar multiplication. -/
-@[simp]
-lemma smul_whiskerRight {X Y : HomologicalComplex (ModuleCat.{v} R) c} (r : R) (f : X ⟶ Y)
-    (Z : HomologicalComplex (ModuleCat.{v} R) c) : (r • f) ▷ Z = r • (f ▷ Z) := by
-  ext n : 1
-  refine tensorObj_X_hom_ext fun p q hpq x z ↦ ?_
-  rw [smul_f_apply, ModuleCat.hom_smul, LinearMap.smul_apply, whiskerRight_f_ιTensorObj_tmul,
-    whiskerRight_f_ιTensorObj_tmul]
-  simp [← TensorProduct.smul_tmul']
-
 /-- Left whiskering of homological complexes of modules on a pure tensor in a homogeneous summand:
 `x ⊗ y ↦ x ⊗ g y`. This is the elementwise form of `HomologicalComplex.ι_whiskerLeft`. -/
 @[simp]
@@ -247,17 +234,6 @@ lemma whiskerLeft_f_ιTensorObj_tmul (X : HomologicalComplex (ModuleCat.{v} R) c
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
     ModuleCat.MonoidalCategory.whiskerLeft_apply] at hg
   exact hg
-
-/-- Left whiskering of homological complexes of modules commutes with scalar multiplication. -/
-@[simp]
-lemma whiskerLeft_smul (X : HomologicalComplex (ModuleCat.{v} R) c)
-    {Y Z : HomologicalComplex (ModuleCat.{v} R) c} (r : R) (g : Y ⟶ Z) :
-    X ◁ (r • g) = r • (X ◁ g) := by
-  ext n : 1
-  refine tensorObj_X_hom_ext fun p q hpq x y ↦ ?_
-  rw [smul_f_apply, ModuleCat.hom_smul, LinearMap.smul_apply, whiskerLeft_f_ιTensorObj_tmul,
-    whiskerLeft_f_ιTensorObj_tmul]
-  simp
 
 /-- The associator of homological complexes of modules on pure tensors in homogeneous summands:
 `(x ⊗ y) ⊗ z ↦ x ⊗ (y ⊗ z)`, with no sign. This is the elementwise form of

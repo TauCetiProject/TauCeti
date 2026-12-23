@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.InternalHom.Adjunction
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivedTensorHom
 public import TauCeti.CategoryTheory.Functor.Whiskering
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
-import TauCeti.Algebra.Homology.ModuleCat.Tensor
+import TauCeti.Algebra.Homology.Monoidal.Linear
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
@@ -71,28 +71,28 @@ include hX hN
 from `X ⊗^L L` to a derived `S`-complete object vanishes. -/
 theorem derivedCompleteAt.derivedTensor_obj_Q_obj_hom_eq_zero
     (φ : ((derivedTensor (ModuleCat.{u} A)).obj (Q.obj X)).obj L ⟶ N) : φ = 0 := by
-  obtain ⟨P, _, ⟨e⟩⟩ := L.exists_isKFlat_nonempty_Q_obj_iso
+  obtain ⟨P, _, ⟨e⟩⟩ := L.exists_isKFlat_Q_obj_iso
   let i : Q.obj (X ⊗ P) ≅ ((derivedTensor (ModuleCat.{u} A)).obj (Q.obj X)).obj L :=
     (asIso (((derivedTensorCounit (ModuleCat.{u} A)).app X).app P)).symm ≪≫
       ((derivedTensor (ModuleCat.{u} A)).obj (Q.obj X)).mapIso e
   rw [← cancel_epi i.hom, Limits.comp_zero]
   refine hN.hom_eq_zero_of_isIso_smul_id (fun s hs ↦ ?_) _
   have := hX s hs
-  rw [← id_whiskerRight, ← HomologicalComplex.smul_whiskerRight]
+  rw [← id_whiskerRight, ← MonoidalLinear.smul_whiskerRight]
   infer_instance
 
 /-- If multiplication by every element of `S` is an automorphism of the complex `X`, then every map
 from `L ⊗^L X` to a derived `S`-complete object vanishes. -/
 theorem derivedCompleteAt.derivedTensor_obj_obj_Q_hom_eq_zero
     (φ : ((derivedTensor (ModuleCat.{u} A)).obj L).obj (Q.obj X) ⟶ N) : φ = 0 := by
-  obtain ⟨P, _, ⟨e⟩⟩ := L.exists_isKFlat_nonempty_Q_obj_iso
+  obtain ⟨P, _, ⟨e⟩⟩ := L.exists_isKFlat_Q_obj_iso
   let i : Q.obj (P ⊗ X) ≅ ((derivedTensor (ModuleCat.{u} A)).obj L).obj (Q.obj X) :=
     (asIso (((derivedTensorCounit (ModuleCat.{u} A)).app P).app X)).symm ≪≫
       ((derivedTensor (ModuleCat.{u} A)).mapIso e).app (Q.obj X)
   rw [← cancel_epi i.hom, Limits.comp_zero]
   refine hN.hom_eq_zero_of_isIso_smul_id (fun s hs ↦ ?_) _
   have := hX s hs
-  rw [← whiskerLeft_id, ← HomologicalComplex.whiskerLeft_smul]
+  rw [← whiskerLeft_id, ← MonoidalLinear.whiskerLeft_smul]
   infer_instance
 
 end Orthogonal
