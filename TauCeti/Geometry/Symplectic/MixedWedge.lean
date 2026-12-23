@@ -174,12 +174,13 @@ theorem wedgePow_two_apply_pos_of_mem_segment (h₁ : ω₀ ![e₁, e₂] = 0) (
 trivially, and let `ω₀` and `β` both be positive on both planes. If `β²` is positive on
 `(e₁, f₁, e₂, f₂)`, then every two-form `γ` on the segment from `ω₀` to `β` is nondegenerate: the
 only vector `v` with `γ(v, w) = 0` for every `w` is zero. -/
-theorem nondegenerate_of_mem_segment [FiniteDimensional ℝ E] (hE : finrank ℝ E = 4)
+theorem nondegenerate_of_mem_segment (hE : finrank ℝ E = 4)
     (h₁ : ω₀ ![e₁, e₂] = 0) (h₂ : ω₀ ![e₁, f₂] = 0) (h₃ : ω₀ ![f₁, e₂] = 0)
     (h₄ : ω₀ ![f₁, f₂] = 0) (hω₁ : 0 < ω₀ ![e₁, f₁]) (hω₂ : 0 < ω₀ ![e₂, f₂])
     (hβ₁ : 0 < β ![e₁, f₁]) (hβ₂ : 0 < β ![e₂, f₂]) (hβ : 0 < wedgePow β 2 ![e₁, f₁, e₂, f₂])
     {γ : E [⋀^Fin 2]→L[ℝ] ℝ} (hγ : γ ∈ segment ℝ ω₀ β) (v : E) (hv : ∀ w, γ ![v, w] = 0) :
     v = 0 := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
   refine (wedgePow_ne_zero_iff (n := 2) hE γ).1 (fun h ↦ ?_) v hv
   have hpos := wedgePow_two_apply_pos_of_mem_segment h₁ h₂ h₃ h₄ hω₁ hω₂ hβ₁ hβ₂ hβ hγ
   rw [h] at hpos

@@ -143,7 +143,7 @@ least `3`, and let `W` be a connected open subset of both sources at each point 
 transformation of `φ` on `W`: there are `r > 0`, a linear isometry `A` and a vector `a` such that
 either `ψ x = r • A (φ x) + a` on `W`, or `ψ x = r • A (inversion b 1 (φ x)) + a` on `W` for
 some point `b ∉ φ '' W`. -/
-theorem exists_eq_smul_linearIsometry_add_or_inversion_of_inner_mfderiv [FiniteDimensional ℝ F]
+theorem exists_eq_smul_linearIsometry_add_or_inversion_of_inner_mfderiv
     (φ ψ : PartialDiffeomorph I 𝓘(ℝ, F) M F n) (hF : 3 ≤ Module.finrank ℝ F) (hn : 3 ≤ n)
     {W : Set M} (hWo : IsOpen W) (hWc : IsConnected W) (hWφ : W ⊆ φ.source)
     (hWψ : W ⊆ ψ.source)
@@ -154,6 +154,7 @@ theorem exists_eq_smul_linearIsometry_add_or_inversion_of_inner_mfderiv [FiniteD
       ((∀ x ∈ W, ψ x = r • A (φ x) + a) ∨
         ∃ b ∉ φ '' W, ∀ x ∈ W, ψ x = r • A (EuclideanGeometry.inversion b 1 (φ x)) + a) := by
   have hn0 : n ≠ 0 := (lt_of_lt_of_le (by norm_num) hn).ne'
+  have : FiniteDimensional ℝ F := .of_finrank_pos (by omega)
   have hUo : IsOpen (φ '' W) := φ.toOpenPartialHomeomorph.isOpen_image_of_subset_source hWo hWφ
   have hUc : IsConnected (φ '' W) := hWc.image _ (φ.contMDiffOn.continuousOn.mono hWφ)
   -- On `φ '' W` the transition lands in `ψ.source` and is `C³`.
@@ -209,7 +210,7 @@ them: `g = c_φ ⟪Dφ ·, Dφ ·⟫` and `g = c_ψ ⟪Dψ ·, Dψ ·⟫` on `W`
 isometry `A` and a vector `a` such that either `ψ x = r • A (φ x) + a` on `W`, or
 `ψ x = r • A (inversion b 1 (φ x)) + a` on `W` for some point `b ∉ φ '' W`. The factors `c_φ` and
 `c_ψ` are automatically positive on `W` (`pos_of_inner_eq_mul_inner_mfderiv`). -/
-theorem exists_eq_smul_linearIsometry_add_or_inversion_of_inner_eq [FiniteDimensional ℝ F]
+theorem exists_eq_smul_linearIsometry_add_or_inversion_of_inner_eq
     (g : ContMDiffRiemannianMetric I k E (fun x : M ↦ TangentSpace I x))
     (hF : 3 ≤ Module.finrank ℝ F) (hn : 3 ≤ n) {φ ψ : PartialDiffeomorph I 𝓘(ℝ, F) M F n}
     {W : Set M} (hWo : IsOpen W) (hWc : IsConnected W) (hWφ : W ⊆ φ.source)

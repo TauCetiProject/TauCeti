@@ -116,8 +116,6 @@ theorem isNondegenerate_prod_add_smul_sub (hE : finrank ℝ E = 2) (hF : finrank
   obtain ⟨v, v', hv⟩ := hσ.exists_pos_eval₂ p.1
   obtain ⟨w, w', hw⟩ := hτ.exists_pos_eval₂ p.2
   -- `TangentSpace (I.prod J) p` is the model space `E × F` by definition
-  have : FiniteDimensional ℝ (TangentSpace (I.prod J) p) :=
-    inferInstanceAs (FiniteDimensional ℝ (E × F))
   have h4 : finrank ℝ (TangentSpace (I.prod J) p) = 4 :=
     (finrank_prod (R := ℝ) (M := E) (M' := F)).trans (by rw [hE, hF])
   -- The value of the path at `p` lies on the segment between the values of `ω` and `β`.
