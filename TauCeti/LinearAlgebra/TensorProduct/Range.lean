@@ -48,9 +48,9 @@ of the same rank, hence bijective.
 * `LinearMap.lTensor_injective_of_isComplemented`,
   `LinearMap.baseChange_injective_of_isComplemented`: so does every injective linear map with
   complemented range, after tensoring with any module.
-* `LinearMap.lTensor_injective_of_forall_smul_mem_range`: an injective linear map whose cokernel is
-  killed by `r` stays injective after tensoring with `P`, if `r` acts injectively on `P ⊗[R] M` for
-  the source `M` of the map.
+* `LinearMap.lTensor_injective_of_forall_smul_mem_range`: an injective linear map `f : M → N` with
+  `r • N ⊆ range f` stays injective after tensoring with `P`, if `r` acts injectively on
+  `P ⊗[R] M`. For modules over a ring the condition on `f` says that `r` kills its cokernel.
 * `Submodule.rank_baseChange_of_isComplemented`, `Submodule.finrank_baseChange_of_isComplemented`:
   extension of scalars to a nontrivial commutative coefficient algebra preserves the rank of a free
   complemented submodule.
@@ -190,10 +190,10 @@ section RegularScalar
 
 variable [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
-/-- **Injections with cokernel killed by a regular scalar.** Let `f : M → N` be injective and let
-`r` multiply `N` into the range of `f`. If `r` acts injectively on `P ⊗[R] M`, then `f` stays
-injective after tensoring with `P`: multiplication by `r` on `M` factors through `f`. Neither `P`
-nor the cokernel of `f` need be flat. -/
+/-- **Injections whose range contains the multiples of a scalar.** Let `f : M → N` be injective with
+`r • N ⊆ range f`. If `r` acts injectively on `P ⊗[R] M`, then `f` stays injective after tensoring
+with `P`: multiplication by `r` on `M` factors through `f`. The module `P` need not be flat. For
+modules over a ring the condition `r • N ⊆ range f` says that `r` kills the cokernel of `f`. -/
 theorem lTensor_injective_of_forall_smul_mem_range {P : Type*} [AddCommMonoid P] [Module R P]
     {f : M →ₗ[R] N} (hf : Function.Injective f) {r : R} (hr : ∀ n, r • n ∈ range f)
     (hreg : IsSMulRegular (P ⊗[R] M) r) : Function.Injective (f.lTensor P) := by

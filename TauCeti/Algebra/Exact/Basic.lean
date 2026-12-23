@@ -103,23 +103,30 @@ theorem symm_comp_comp_exact_iff_exact (e₁ : M₁ ≃ₗ[R] N₁) (e₂ : M₂
 end LinearEquiv
 
 /-- Every short exact sequence `0 → M₁ → M → M₂ → 0` with `M` finitely generated is isomorphic to
-`0 → N → P → P ⧸ N → 0` for a submodule `N` of a module `P` in the universe of the ring. -/
+`0 → N → P → P ⧸ N → 0` for a submodule `N` of a module `P` in the universe of the ring: there are
+linear equivalences between the terms that commute with the maps of the two sequences. -/
 theorem Function.Exact.exists_submodule_equiv {R : Type u} [Ring R] {M M₁ M₂ : Type*}
     [AddCommGroup M] [Module R M] [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
     [Module.Finite R M] {f : M₁ →ₗ[R] M} {g : M →ₗ[R] M₂} (hfg : Function.Exact f g)
     (hf : Function.Injective f) (hg : Function.Surjective g) :
-    ∃ (P : Type u) (_ : AddCommGroup P) (_ : Module R P) (N : Submodule R P),
-      Nonempty (P ≃ₗ[R] M) ∧ Nonempty (N ≃ₗ[R] M₁) ∧ Nonempty ((P ⧸ N) ≃ₗ[R] M₂) := by
+    ∃ (P : Type u) (_ : AddCommGroup P) (_ : Module R P) (N : Submodule R P)
+      (e₁ : N ≃ₗ[R] M₁) (e : P ≃ₗ[R] M) (e₂ : (P ⧸ N) ≃ₗ[R] M₂),
+      f ∘ₗ e₁.toLinearMap = e.toLinearMap ∘ₗ N.subtype ∧
+        g ∘ₗ e.toLinearMap = e₂.toLinearMap ∘ₗ N.mkQ := by
   -- Take for `P` a quotient of a finite free module, and for `N` the submodule of `P`
   -- corresponding to `ker g`.
   obtain ⟨k, π, hπ⟩ := Module.Finite.exists_fin' R M
   let e : ((Fin k → R) ⧸ LinearMap.ker π) ≃ₗ[R] M := π.quotKerEquivOfSurjective hπ
   have hmap : ((LinearMap.ker g).comap e.toLinearMap).map e.toLinearMap = LinearMap.ker g :=
     Submodule.map_comap_eq_of_surjective e.surjective _
-  exact ⟨_, _, _, (LinearMap.ker g).comap e.toLinearMap, ⟨e⟩,
-    ⟨(e.ofSubmodules _ _ hmap).trans ((LinearEquiv.ofInjective f hf).trans
-      (.ofEq _ _ (LinearMap.exact_iff.mp hfg).symm)).symm⟩,
-    ⟨(Submodule.Quotient.equiv _ _ e hmap).trans (g.quotKerEquivOfSurjective hg)⟩⟩
+  let e₁ := (e.ofSubmodules _ _ hmap).trans
+    ((LinearEquiv.ofEq _ _ (LinearMap.exact_iff.mp hfg)).trans (LinearEquiv.ofInjective f hf).symm)
+  refine ⟨_, _, _, (LinearMap.ker g).comap e.toLinearMap, e₁, e,
+    (Submodule.Quotient.equiv _ _ e hmap).trans (g.quotKerEquivOfSurjective hg), ?_, ?_⟩
+  · ext x
+    simp [e₁]
+  · ext x
+    simp
 
 namespace LinearMap
 

@@ -240,7 +240,7 @@ theorem succ_iff_ker {P : Type w} [AddCommGroup P] [Module R P] [Module.Finite R
     IsFPD R M (m + 1) ↔ IsFPD R (ker f) m := by
   -- Replace `0 → ker f → P → M → 0` by an isomorphic sequence `0 → N → P' → P' ⧸ N → 0` in the
   -- universe of `R`.
-  obtain ⟨P', _, _, N, ⟨e⟩, ⟨e₁⟩, ⟨eM⟩⟩ :=
+  obtain ⟨P', _, _, N, e₁, e, eM, -, -⟩ :=
     (exact_subtype_ker_map f).exists_submodule_equiv (ker f).injective_subtype hf
   have : Module.Finite R P' := .equiv e.symm
   have : Module.Projective R P' := .of_equiv e.symm
@@ -268,7 +268,7 @@ theorem cokernel {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCom
     (h : IsFPD R M (m + 1)) :
     IsFPD R M₂ (m + 1) := by
   have := h.isPseudoCoherentOver.finite
-  obtain ⟨P, _, _, N, ⟨e⟩, ⟨e₁⟩, ⟨e₂⟩⟩ := hfg.exists_submodule_equiv hf hg
+  obtain ⟨P, _, _, N, e₁, e, e₂, -, -⟩ := hfg.exists_submodule_equiv hf hg
   exact (cokernel_aux (h₁.of_equiv e₁.symm) (h.of_equiv e.symm)).of_equiv e₂
 
 /-- `IsFPD.extension` for a submodule `N` of a module `P` in the universe of the ring, through
@@ -291,7 +291,7 @@ theorem extension {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCo
   have := h₁.isPseudoCoherentOver.finite
   have := h₂.isPseudoCoherentOver.finite
   have : Module.Finite R M := .of_exact hfg hg
-  obtain ⟨P, _, _, N, ⟨e⟩, ⟨e₁⟩, ⟨e₂⟩⟩ := hfg.exists_submodule_equiv hf hg
+  obtain ⟨P, _, _, N, e₁, e, e₂, -, -⟩ := hfg.exists_submodule_equiv hf hg
   exact (extension_aux (h₁.of_equiv e₁.symm) (h₂.of_equiv e₂.symm)).of_equiv e
 
 /-- One factor of an `m`-fpd product is `m`-fpd, for modules in the universe of the ring, through
