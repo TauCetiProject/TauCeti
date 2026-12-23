@@ -491,6 +491,7 @@ theorem map_internalEdges_ofSimpleGraph [DecidableEq α] [Fintype H.edgeSet]
 open Finset in
 /-- The number of edges of `Graph.ofSimpleGraph H` internal to a vertex set `S` is the number of
 edges of `H` with both ends in `S`. -/
+@[simp]
 theorem card_internalEdges_ofSimpleGraph [DecidableEq α] [Fintype H.edgeSet]
     [Fintype (Graph.ofSimpleGraph H).edgeSet] (S : Finset (Graph.ofSimpleGraph H).vertexSet) :
     #((Graph.ofSimpleGraph H).internalEdges S) =
@@ -517,6 +518,7 @@ theorem map_incidentEdges_ofSimpleGraph [DecidableEq α] [Fintype H.edgeSet]
 open Finset in
 /-- The number of edges of `Graph.ofSimpleGraph H` incident with a vertex set `S` is the number of
 edges of `H` with an end in `S`. -/
+@[simp]
 theorem card_incidentEdges_ofSimpleGraph [DecidableEq α] [Fintype H.edgeSet]
     [Fintype (Graph.ofSimpleGraph H).edgeSet] (S : Finset (Graph.ofSimpleGraph H).vertexSet) :
     #((Graph.ofSimpleGraph H).incidentEdges S) =

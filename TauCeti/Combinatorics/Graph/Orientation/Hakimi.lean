@@ -47,6 +47,9 @@ darts ending there, so both theorems hold verbatim for dart orientations.
   `SimpleGraph.exists_orientation_indegree_eq_iff`: the same two theorems for the dart
   orientations `TauCeti.DoubledQuiver.Orientation` of a finite simple graph, where `E(S)` is the
   set of edges with both ends in `S` and `I(S)` the set of edges with an end in `S`.
+* `SimpleGraph.exists_orientation_indegree_iff_ofSimpleGraph`: a condition on the indegrees is
+  met by some dart orientation exactly when it is met by some orientation of
+  `Graph.ofSimpleGraph G`; both simple-graph theorems are read off from it.
 
 ## References
 
@@ -632,7 +635,32 @@ namespace SimpleGraph
 
 universe u
 
-variable {V : Type u} {G : SimpleGraph V} [DecidableEq V] [Fintype G.edgeSet]
+variable {V : Type u} {G : SimpleGraph V}
+
+/-- A condition on the indegrees holds for some dart orientation of `G`, where the indegree of `v`
+is the number of chosen darts with head `v`, exactly when it holds for some orientation of
+`Graph.ofSimpleGraph G`. -/
+theorem exists_orientation_indegree_iff_ofSimpleGraph
+    [Fintype (Graph.ofSimpleGraph G).edgeSet] (P : (V → ℕ) → Prop) :
+    (∃ o : DoubledQuiver.Orientation G, P fun v ↦ Nat.card {x : G.Dart // x ∈ o ∧ x.snd = v}) ↔
+      ∃ o : (Graph.ofSimpleGraph G).Orientation,
+        P fun v ↦ o.indegree (G.ofSimpleGraphVertexEquiv v) :=
+  G.graphOrientationEquiv.exists_congr_right.symm.trans <| exists_congr fun o ↦ by
+    simp only [graphOrientationEquiv_apply, Graph.Orientation.indegree_eq_natCard,
+      ofSimpleGraphVertexEquiv_apply_val]
+
+/-- Every vertex of `G` is an actual vertex of `Graph.ofSimpleGraph G`, so vertex sets of the two
+graphs correspond by mapping along the subtype embedding. -/
+private theorem forall_finset_map_subtype_iff (P : Finset V → Prop) :
+    (∀ S : Finset (Graph.ofSimpleGraph G).vertexSet,
+      P (S.map (Function.Embedding.subtype _))) ↔ ∀ S, P S := by
+  refine ⟨fun h S ↦ ?_, fun h S ↦ h _⟩
+  have hS : (G.toOfSimpleGraphFinset S).map (Function.Embedding.subtype _) = S := by
+    ext x
+    simp [toOfSimpleGraphFinset_eq_map]
+  exact hS ▸ h _
+
+variable [DecidableEq V] [Fintype G.edgeSet]
 
 /-- **Bounded-indegree orientations of a simple graph.** For vertex bounds `a ≤ b`, a finite
 simple graph has a dart orientation in which every vertex `v` is the head of between `a v` and
@@ -645,19 +673,15 @@ theorem exists_orientation_indegree_mem_Icc_iff [Finite V] {a b : V → ℕ} (ha
       (∀ S : Finset V, #(G.edgeFinset ∩ S.sym2) ≤ ∑ v ∈ S, b v) ∧
         ∀ S : Finset V, ∑ v ∈ S, a v ≤ #{e ∈ G.edgeFinset | ∃ v ∈ S, v ∈ e} := by
   let _ : Fintype (Graph.ofSimpleGraph G).edgeSet := Fintype.ofFinite _
-  -- Every vertex of `G` is an actual vertex of `Graph.ofSimpleGraph G`, so vertex sets of the two
-  -- graphs correspond by mapping along the subtype embedding.
-  have hS (P : Finset V → Prop) : (∀ S : Finset (Graph.ofSimpleGraph G).vertexSet,
-      P (S.map (Function.Embedding.subtype _))) ↔ ∀ S, P S :=
-    (Equiv.subtypeUnivEquiv fun _ ↦ Set.mem_univ _).finsetCongr.forall_congr_right
-  refine G.graphOrientationEquiv.exists_congr_right.symm.trans <| (exists_congr fun o ↦ ?_).trans <|
+  refine (exists_orientation_indegree_iff_ofSimpleGraph
+    fun d ↦ ∀ v, d v ∈ Set.Icc (a v) (b v)).trans <|
+    (exists_congr fun o ↦ G.ofSimpleGraphVertexEquiv.forall_congr fun v ↦ by
+      rw [ofSimpleGraphVertexEquiv_apply_val]).trans <|
     (Graph.exists_orientation_indegree_mem_Icc_iff (a := fun x ↦ a x) (b := fun x ↦ b x)
       fun x ↦ hab x).trans ?_
-  · simp only [graphOrientationEquiv_apply, Graph.Orientation.indegree_eq_natCard]
-    exact ⟨fun h x ↦ h x, fun h v ↦ h ⟨v, Set.mem_univ v⟩⟩
-  · rw [← hS, ← hS]
-    simp only [Finset.sum_map, Function.Embedding.subtype_apply,
-      ← Graph.card_internalEdges_ofSimpleGraph, ← Graph.card_incidentEdges_ofSimpleGraph]
+  rw [← forall_finset_map_subtype_iff (G := G), ← forall_finset_map_subtype_iff (G := G)]
+  simp only [Finset.sum_map, Function.Embedding.subtype_apply,
+    ← Graph.card_internalEdges_ofSimpleGraph, ← Graph.card_incidentEdges_ofSimpleGraph]
 
 /-- **Hakimi's theorem for simple graphs.** A finite simple graph has a dart orientation in which
 every vertex `v` is the head of exactly `d v` chosen darts exactly when `d` sums to the number of
@@ -669,18 +693,13 @@ theorem exists_orientation_indegree_eq_iff [Fintype V] (d : V → ℕ) :
       ∑ v, d v = #G.edgeFinset ∧ ∀ S : Finset V, #(G.edgeFinset ∩ S.sym2) ≤ ∑ v ∈ S, d v := by
   let _ : Fintype (Graph.ofSimpleGraph G).edgeSet := Fintype.ofFinite _
   let _ : Fintype (Graph.ofSimpleGraph G).vertexSet := Fintype.ofFinite _
-  -- Every vertex of `G` is an actual vertex of `Graph.ofSimpleGraph G`, so vertex sets of the two
-  -- graphs correspond by mapping along the subtype embedding.
-  have hS (P : Finset V → Prop) : (∀ S : Finset (Graph.ofSimpleGraph G).vertexSet,
-      P (S.map (Function.Embedding.subtype _))) ↔ ∀ S, P S :=
-    (Equiv.subtypeUnivEquiv fun _ ↦ Set.mem_univ _).finsetCongr.forall_congr_right
-  refine G.graphOrientationEquiv.exists_congr_right.symm.trans <| (exists_congr fun o ↦ ?_).trans <|
+  refine (exists_orientation_indegree_iff_ofSimpleGraph fun c ↦ ∀ v, c v = d v).trans <|
+    (exists_congr fun o ↦ G.ofSimpleGraphVertexEquiv.forall_congr fun v ↦ by
+      rw [ofSimpleGraphVertexEquiv_apply_val]).trans <|
     (Graph.exists_orientation_indegree_eq_iff fun x ↦ d x).trans <| and_congr ?_ ?_
-  · simp only [graphOrientationEquiv_apply, Graph.Orientation.indegree_eq_natCard]
-    exact ⟨fun h x ↦ h x, fun h v ↦ h ⟨v, Set.mem_univ v⟩⟩
   · rw [← Finset.sum_subtype Finset.univ (fun _ ↦ by simp) d, edgeFinset_card,
-      Fintype.card_congr' (by rw [Graph.edgeSet_ofSimpleGraph])]
-  · rw [← hS]
+      Fintype.card_congr (Graph.ofSimpleGraphEdgeSetEquiv G)]
+  · rw [← forall_finset_map_subtype_iff (G := G)]
     simp only [Finset.sum_map, Function.Embedding.subtype_apply,
       ← Graph.card_internalEdges_ofSimpleGraph]
 
