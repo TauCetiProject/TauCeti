@@ -48,6 +48,8 @@ and the formal logarithm.
 * `TauCeti.Isogeny.pullbackDifferential_invariantDifferential_eq_smul` and
   `TauCeti.Isogeny.Hom.pullbackDifferential_invariantDifferential_eq_smul`: for elliptic curves,
   `φ^* ω₂ = c • ω₁` with `c = PowerSeries.coeff 1 φ.formalSeries`.
+* `TauCeti.Isogeny.Hom.differentialScalar_eq_coeff_one_formalSeries`: the differential scalar of a
+  morphism of elliptic curves is the linear coefficient of its formal series.
 * `TauCeti.Isogeny.subst_formalSeries_invariantDifferential_mul_derivative` and
   `TauCeti.Isogeny.Hom.subst_formalSeries_invariantDifferential_mul_derivative`: pullback of the
   formal-group invariant differential along an isogeny or morphism of elliptic curves.
@@ -177,6 +179,15 @@ theorem Hom.pullbackDifferential_invariantDifferential_eq_smul [W₂.IsElliptic]
   · simp
   · rw [Hom.pullbackDifferential_ofIsogeny, Hom.formalSeries_ofIsogeny,
       Isogeny.pullbackDifferential_invariantDifferential_eq_smul]
+
+/-- **The differential scalar of a morphism of elliptic curves is the linear coefficient of its
+formal series**: when `W₁` and `W₂` are elliptic,
+`f.differentialScalar = PowerSeries.coeff 1 f.formalSeries`. -/
+theorem Hom.differentialScalar_eq_coeff_one_formalSeries [W₁.IsElliptic] [W₂.IsElliptic]
+    (f : Hom W₁.toAffine W₂.toAffine) :
+    f.differentialScalar = PowerSeries.coeff 1 f.formalSeries :=
+  (Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul
+    (Hom.pullbackDifferential_invariantDifferential_eq_smul f)).symm
 
 end Differential
 

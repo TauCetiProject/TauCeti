@@ -58,6 +58,8 @@ field is perfect.
 * `TauCeti.Isogeny.Hom.mapRingHom`: base change of endomorphisms, as a ring homomorphism.
 * `TauCeti.Isogeny.Hom.map_mem_range_intCast_iff`: an endomorphism is an integer exactly when its
   base change is one.
+* `WeierstrassCurve.Affine.degree_intCast`: multiplication by an integer in the endomorphism
+  ring has degree the square of that integer.
 
 ## References
 
@@ -268,6 +270,15 @@ characteristic of the base field: the multiples `n • id` of the identity are d
 instance : CharZero (Hom W₁ W₁) :=
   ⟨fun m n h ↦ Int.ofNat_inj.mp <| zsmul_id_injective (W₁ := W₁) <| by
     simpa only [← one_def, natCast_zsmul, nsmul_one] using h⟩
+
+/-- **Multiplication by an integer in the endomorphism ring has degree its square**. -/
+@[simp]
+theorem _root_.WeierstrassCurve.Affine.degree_intCast {F : Type*} [Field F]
+    (W : WeierstrassCurve.Affine F) [W.IsElliptic] (n : ℤ) :
+    ((n : Hom W W)).degree = n.natAbs ^ 2 := by
+  have hn : ((n : Hom W W)) = n • Hom.id W := by
+    rw [← Hom.one_def, ← zsmul_one]
+  rw [hn, Hom.degree_zsmul, Hom.degree_id, mul_one]
 
 section BaseChange
 
