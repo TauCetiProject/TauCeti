@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.LinearAlgebra.Matrix.Basis
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -43,6 +44,8 @@ are distinct (`Matrix.injective_of_separable_of_mul_eq_mul_diagonal`).
   unit diagonal entries.
 * `Matrix.injective_of_separable_of_mul_eq_mul_diagonal`: a diagonalization of a matrix with
   separable characteristic polynomial has distinct diagonal entries.
+* `Matrix.exists_vecMul_eq_smul_of_separable_charpoly`: a root of a separable characteristic
+  polynomial has a left eigenvector that is an eigenvector of every matrix in the commutant.
 * `Matrix.ne_scalar_of_separable_charpoly`: over a nontrivial commutative ring, a matrix of size
   at least two with separable characteristic polynomial is not scalar.
 -/
@@ -148,5 +151,31 @@ theorem ne_scalar_of_separable_charpoly {R : Type*} [CommRing R] [Nontrivial R] 
   rw [scalar_apply, charpoly_diagonal, Finset.prod_const, Finset.card_univ] at hsep
   exact (Fintype.one_lt_card (α := ι)).ne' (hsep.of_pow (not_isUnit_X_sub_C c)
     Fintype.card_ne_zero).2
+
+/-- If the characteristic polynomial of `A` is separable, then every root `r` of it has a left
+eigenvector `v`, and every matrix that commutes with `A` multiplies `v` by a scalar. -/
+theorem exists_vecMul_eq_smul_of_separable_charpoly {F ι : Type*} [Field F] [Fintype ι]
+    [DecidableEq ι] {A : Matrix ι ι F} (hA : A.charpoly.Separable) {r : F}
+    (hr : A.charpoly.IsRoot r) :
+    ∃ v : ι → F, v ≠ 0 ∧ v ᵥ* A = r • v ∧ ∀ t, Commute t A → ∃ a : F, v ᵥ* t = a • v := by
+  let f : Module.End F (ι → F) := Aᵀ.mulVecLin
+  have hf (v : ι → F) : f v = v ᵥ* A := by simp [f]
+  have hf_char : f.charpoly = A.charpoly := by rw [charpoly_mulVecLin, charpoly_transpose]
+  have hev : f.HasEigenvalue r :=
+    (Module.End.hasEigenvalue_iff_isRoot_charpoly f r).2 (hf_char ▸ hr)
+  -- the eigenspace is a line, as `r` is a simple root
+  have h_rank : Module.finrank F (f.eigenspace r) = 1 := by
+    refine le_antisymm ((LinearMap.finrank_eigenspace_le f r).trans ?_)
+      (Submodule.one_le_finrank_iff.2 hev)
+    rw [hf_char]
+    exact Polynomial.rootMultiplicity_le_one_of_separable hA r
+  obtain ⟨v, hv⟩ := hev.exists_hasEigenvector
+  have hvA : v ᵥ* A = r • v := by rw [← hf, hv.apply_eq_smul]
+  refine ⟨v, hv.2, hvA, fun t ht ↦ ?_⟩
+  have h_mem : v ᵥ* t ∈ f.eigenspace r := by
+    rw [Module.End.mem_eigenspace_iff, hf, vecMul_vecMul, ht.eq, ← vecMul_vecMul, hvA, smul_vecMul]
+  obtain ⟨a, ha⟩ := exists_smul_eq_of_finrank_eq_one h_rank (x := ⟨v, hv.1⟩)
+    (fun h ↦ hv.2 (congrArg Subtype.val h)) ⟨_, h_mem⟩
+  exact ⟨a, (congrArg Subtype.val ha).symm⟩
 
 end Matrix

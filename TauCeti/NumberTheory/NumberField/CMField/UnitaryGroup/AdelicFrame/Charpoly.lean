@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -14,7 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 Let `V` be a framed hermitian space over a CM field `E`, with Gram matrix `J` and frame `x`. The
 rational points `γ ∈ U(J)(E⁺)` embed in the adelic unitary group by `γ ↦ x⁻¹ γ x`, which does not
-change the characteristic polynomial at any finite place.
+change the characteristic polynomial at any place.
 
 ## Main definitions
 
@@ -25,6 +26,8 @@ change the characteristic polynomial at any finite place.
 
 * `TauCeti.FramedHermitianSpace.charpoly_proj_finiteRationalEmbedding`: at a finite place `w` the
   component of the embedded point `γ` has the characteristic polynomial of `γ`, read over `E_w`.
+* `TauCeti.FramedHermitianSpace.charpoly_proj_infiniteRationalEmbedding`: the same at an infinite
+  place `w`, with `γ` read over `ℂ` by the embedding of `w`.
 * `TauCeti.FramedHermitianSpace.charpoly_proj_finitePart_inv_mul_mul`: the same for `g⁻¹ γ g` with
   `g` in the adelic unitary group, where `γ` is embedded by the frame.
 
@@ -71,6 +74,20 @@ theorem charpoly_proj_finiteRationalEmbedding (w : HeightOneSpectrum (𝓞 E))
       ((γ : GL ι E) : Matrix ι ι E).charpoly.map (algebraMap E (w.adicCompletion E)) := by
   rw [V.proj_finiteRationalEmbedding, Units.val_mul, Units.val_mul, coe_units_inv,
     charpoly_units_conj', GeneralLinearGroup.val_map_apply, charpoly_map]
+
+/-- The component at an infinite place `w` of a rational point `γ`, embedded in `G_∞(s)`, has the
+characteristic polynomial of `γ`, read over `ℂ` by the embedding of `w`. -/
+theorem charpoly_proj_infiniteRationalEmbedding (w : InfinitePlace E)
+    (γ : unitaryGroupOf V.gram) :
+    ((infiniteAdelicUnitaryGroup.proj s w (V.infiniteRationalEmbedding γ) : GL ι ℂ) :
+        Matrix ι ι ℂ).charpoly = ((γ : GL ι E) : Matrix ι ι E).charpoly.map w.embedding := by
+  have h_comp : (infiniteAdeleToComplex E w).comp (algebraMap E (InfiniteAdeleRing E)) =
+      w.embedding := by
+    ext x
+    simp
+  rw [infiniteAdelicUnitaryGroup.coe_proj, coe_infiniteRationalEmbedding, charpoly_map,
+    Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj',
+    GeneralLinearGroup.val_map_apply, charpoly_map, Polynomial.map_map, h_comp]
 
 /-- At a finite place `w`, the component of `g⁻¹ γ g` for `g ∈ G(s)`, where the rational point `γ`
 is embedded by the frame, has the characteristic polynomial of `γ`, read over `E_w`. -/

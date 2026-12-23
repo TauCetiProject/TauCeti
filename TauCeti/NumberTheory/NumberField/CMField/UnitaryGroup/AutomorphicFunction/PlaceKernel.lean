@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Pi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
+import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
 # Products over the infinite places of kernels on the archimedean unitary group
@@ -45,6 +46,8 @@ hypotheses there and are not proved for the discrete series kernels.
   carries to the product measure.
 * `TauCeti.infiniteAdelicUnitaryGroup.isIdempotentKernel_placeKernel`: the same for the
   transported product measure.
+* `TauCeti.infiniteAdelicUnitaryGroup.integral_placeKernel_inv_mul_mul`: the integral of a place
+  kernel over a conjugacy class is the product of the integrals of its factors.
 
 ## Provenance
 
@@ -127,5 +130,17 @@ theorem isIdempotentKernel_placeKernel [∀ w, SigmaFinite (μ w)]
     IsIdempotentKernel (placeKernel s e) ((Measure.pi μ).map (placeEquiv E s).symm) :=
   isIdempotentKernel_placeKernel_of_measurePreserving he
     ((placeEquiv E s).symm.toHomeomorph.toMeasurableEquiv.measurePreserving_symm _)
+
+/-- For a measure `ν` on `G_∞(s)` that `placeEquiv E s : G_∞(s) ≃ ∏_w U(diag s)(ℂ)` carries to the
+product measure `∏_w μ_w`, the integral of the place kernel `∏_w e_w` at `h⁻¹ t h` over `h` is the
+product over the infinite places `w` of the integrals of `e_w (h⁻¹ t_w h)`. -/
+theorem integral_placeKernel_inv_mul_mul
+    [∀ w, SigmaFinite (μ w)] {ν : Measure (infiniteAdelicUnitaryGroup E s)}
+    (hν : MeasurePreserving (placeEquiv E s) ν (Measure.pi μ))
+    (t : infiniteAdelicUnitaryGroup E s) :
+    ∫ h, placeKernel s e (h⁻¹ * t * h) ∂ν = ∏ w, ∫ h, e w (h⁻¹ * proj s w t * h) ∂μ w := by
+  rw [← integral_fintype_prod_eq_prod,
+    ← hν.integral_comp (placeEquiv E s).toHomeomorph.measurableEmbedding]
+  simp
 
 end TauCeti.infiniteAdelicUnitaryGroup
