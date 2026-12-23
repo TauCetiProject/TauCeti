@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Module.End
+public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.CategoryTheory.Adjunction.Basic
+public import TauCeti.Algebra.GroupAction.QuotientAddGroup
 public import TauCeti.Algebra.SkewMonoidAlgebra.Action
 
 /-!
@@ -46,6 +48,10 @@ and `k[Γ]`-modules, `Rep.equivalenceModuleMonoidAlgebra`.
 * `TauCeti.EquivariantModuleCat.ofModuleSkewMonoidAlgebra`: the functor from modules over `A ⋊ Γ`.
 * `TauCeti.EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra`: the equivalence of categories
   between equivariant `A`-modules and left modules over `A ⋊ Γ`.
+* `TauCeti.EquivariantModuleCat.quotient`: the quotient of an equivariant module by a stable
+  submodule, with projection `TauCeti.EquivariantModuleCat.mkQ`.
+* `TauCeti.EquivariantModuleCat.directSum`: the direct sum of a family of equivariant modules, with
+  the componentwise action.
 
 ## Main results
 
@@ -64,7 +70,7 @@ public noncomputable section
 
 open CategoryTheory
 
-universe v u w
+universe t v u w
 
 namespace TauCeti
 
@@ -157,6 +163,66 @@ theorem isoMk_hom_hom {X Y : EquivariantModuleCat.{v} A Γ} (e : X ≃ₗ[A] Y)
 theorem isoMk_inv_hom {X Y : EquivariantModuleCat.{v} A Γ} (e : X ≃ₗ[A] Y)
     (he : ∀ (g : Γ) (x : X), e (g • x) = g • e x) : (isoMk e he).inv.hom = e.symm.toLinearMap :=
   (rfl)
+
+/-! ### Quotients and direct sums -/
+
+-- The bodies of `quotient` and `directSum` are exposed so that their underlying modules are the
+-- quotient and the direct sum of the underlying modules.
+/-- The quotient of an equivariant module by a submodule stable under the action of `Γ`, with
+`g • [x] = [g • x]`. -/
+@[expose]
+def quotient (X : EquivariantModuleCat.{v} A Γ) (N : Submodule A X)
+    (hN : ∀ g : Γ, ∀ x ∈ N, g • x ∈ N) : EquivariantModuleCat.{v} A Γ :=
+  -- The quotient by a submodule is the quotient by its underlying additive subgroup.
+  letI : DistribMulAction Γ (X ⧸ N) := N.toAddSubgroup.quotientDistribMulAction hN
+  haveI : SMulDistribClass Γ A (X ⧸ N) := ⟨fun g a x ↦ by
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective N x
+    exact congrArg (Submodule.Quotient.mk (p := N)) (smul_distrib_smul g a x)⟩
+  of A Γ (X ⧸ N)
+
+/-- The projection of an equivariant module onto its quotient by a stable submodule. -/
+def mkQ (X : EquivariantModuleCat.{v} A Γ) (N : Submodule A X)
+    (hN : ∀ g : Γ, ∀ x ∈ N, g • x ∈ N) : X ⟶ X.quotient N hN :=
+  homMk N.mkQ fun _ _ ↦ rfl
+
+/-- The projection onto the quotient by a stable submodule sends an element to its class. With
+`TauCeti.EquivariantModuleCat.Hom.comm` this computes the action on the quotient. -/
+theorem mkQ_hom_apply (X : EquivariantModuleCat.{v} A Γ) (N : Submodule A X)
+    (hN : ∀ g : Γ, ∀ x ∈ N, g • x ∈ N) (x : X) :
+    (X.mkQ N hN).hom x = Submodule.Quotient.mk x :=
+  (rfl)
+
+theorem mkQ_hom_surjective (X : EquivariantModuleCat.{v} A Γ) (N : Submodule A X)
+    (hN : ∀ g : Γ, ∀ x ∈ N, g • x ∈ N) : Function.Surjective (X.mkQ N hN).hom :=
+  N.mkQ_surjective
+
+open DirectSum in
+/-- The direct sum of a family of equivariant modules, on which `Γ` acts componentwise. -/
+@[expose]
+def directSum {ι : Type t} (X : ι → EquivariantModuleCat.{v} A Γ) :
+    EquivariantModuleCat.{max t v} A Γ :=
+  -- The direct sum is the type of finitely supported dependent functions.
+  letI : DistribMulAction Γ (⨁ i, X i) := inferInstanceAs (DistribMulAction Γ (Π₀ i, X i))
+  haveI : SMulDistribClass Γ A (⨁ i, X i) := ⟨fun g a x ↦
+    DFinsupp.ext fun i ↦ smul_distrib_smul g a (x i)⟩
+  of A Γ (⨁ i, X i)
+
+/-- The projections of a direct sum of equivariant modules commute with the action of `Γ`. -/
+@[simp]
+theorem directSum_component_smul {ι : Type t} (X : ι → EquivariantModuleCat.{v} A Γ) (i : ι)
+    (g : Γ) (x : directSum X) :
+    DirectSum.component A ι (fun i ↦ X i) i (g • x) =
+      g • DirectSum.component A ι (fun i ↦ X i) i x :=
+  (rfl)
+
+/-- The inclusions of the summands of a direct sum of equivariant modules commute with the action
+of `Γ`. -/
+@[simp]
+theorem directSum_smul_lof {ι : Type t} [DecidableEq ι] (X : ι → EquivariantModuleCat.{v} A Γ)
+    (i : ι) (g : Γ) (x : X i) :
+    g • (show directSum X from DirectSum.lof A ι (fun i ↦ X i) i x) =
+      DirectSum.lof A ι (fun i ↦ X i) i (g • x) :=
+  (DFinsupp.single_smul (β := fun i ↦ X i) g x).symm
 
 /-! ### Equivariant modules as modules over the skew monoid algebra -/
 
