@@ -76,18 +76,16 @@ theorem map_eq_map [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S] [S
   -- `ν` has the positive part of the real part of the diagonal of `K` as density.
   set ν := μ.withDensity fun x ↦ ENNReal.ofReal (RCLike.re (K x x))
   have hmono : Monotone fun n ↦ closure (compactCovering S n) :=
-    fun _ _ hab ↦ closure_mono (compactCovering_subset S hab)
-  have hU : ⋃ n, closure (compactCovering S n) = Set.univ :=
-    Set.univ_subset_iff.1 <| iUnion_compactCovering S ▸ Set.iUnion_mono fun _ ↦ subset_closure
+    (monotone_closure S).comp (compactCovering_subset S)
   refine PointMeasure.map_eq_of_forall_map_count_eq_of_exhaustion
     (fun n ↦ isClosed_closure.measurableSet.inter (measurableSet_spanningSets ν n))
-    (fun _ _ hab ↦ Set.inter_subset_inter (hmono hab) (monotone_spanningSets ν hab))
-    (by rw [Set.iUnion_inter_of_monotone hmono (monotone_spanningSets ν), hU,
-      iUnion_spanningSets, Set.inter_univ])
+    (hmono.inter (monotone_spanningSets ν))
+    (by rw [Set.iUnion_inter_of_monotone hmono (monotone_spanningSets ν),
+      iUnion_closure_compactCovering, iUnion_spanningSets, Set.inter_univ])
     measurable_id.aemeasurable measurable_id.aemeasurable fun m B hBm ⟨n, hsub⟩ hd ↦ ?_
   have hBc (j : Fin m) : IsCompact (closure (B j)) :=
-    (isCompact_compactCovering S n).closure.of_isClosed_subset isClosed_closure
-      (closure_minimal ((hsub j).trans Set.inter_subset_left) isClosed_closure)
+    (isCompact_compactCovering S n).closure.closure_of_subset
+      ((hsub j).trans Set.inter_subset_left)
   have hfin (j : Fin m) : ∫⁻ x in B j, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ⊤ := by
     rw [← withDensity_apply _ (hBm j)]
     exact ((measure_mono ((hsub j).trans Set.inter_subset_right)).trans_lt
