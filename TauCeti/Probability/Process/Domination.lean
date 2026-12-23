@@ -17,28 +17,35 @@ import TauCeti.Probability.Process.StoppedValue
 /-!
 # Lenglart's inequality and domination of increasing processes
 
-A process `X` is dominated by an increasing process `A` when `E[X_τ] ≤ E[A_τ]` for every bounded
-stopping time `τ`. Lenglart's inequality controls the running supremum of `X` in probability by the
-size of `A` in probability, without any integrability of `A_T`. The price is a term involving the
-jumps of `A`: if `R` is the first time at which `A ≥ η`, then `A` is at most `η` strictly before
-`R`, but the jump of `A` at `R` can be large.
+A process `X` with values in `ℝ≥0∞` is dominated up to time `T` by an increasing process `A` when
+`E[X_τ] ≤ E[A_τ]` for every stopping time `τ ≤ T`. For real processes, domination is a condition on
+the positive parts: `E[X_τ⁺] ≤ E[A_τ⁺]`. Lenglart's inequality controls the running supremum of `X`
+in probability by the size of `A` in probability, without any integrability of `A_T`. The price is a
+term involving the jumps of `A`: if `R` is the first time at which `A ≥ η`, then `A` is at most `η`
+strictly before `R`, but the jump of `A` at `R` can be large.
 
 The time index is a conditionally complete linear order with a bottom element, Polish for its order
 topology. It may have gaps, as `ℕ` does, and a greatest element. The left value of a nondecreasing
 path `a` at `t` is written `⨆ s < t, a s`. It is the left limit of `a` at a time which is a limit of
-earlier times, the value of `a` at the predecessor of `t` if `t` has one, and `0` at the bottom time
-(for paths with values in `ℝ≥0∞`). The jump of `a` at `t` is `a t - ⨆ s < t, a s`.
+earlier times, the value of `a` at the predecessor of `t` if `t` has one, and `0` at the bottom
+time. The jump `Δa_t` of `a` at `t` is `a t - ⨆ s < t, a s`; at the bottom time it is `a ⊥`, which
+can be negative for a real path.
 
 ## Main statements
 
 * `TauCeti.measure_le_iSup_le_add_div_of_dominated`: **Lenglart's inequality** for processes with
   values in `ℝ≥0∞`,
   `P(ε ≤ sup_{t ≤ T} X_t) ≤ (η P(Ω) + E[sup_{t ≤ T} ΔA_t]) / ε + P(A_T ≥ η)`.
-* `TauCeti.measure_exists_le_le_add_div_of_dominated`: the same inequality for real processes.
-* `TauCeti.measure_le_iSup_le_add_mul_div_of_dominated_of_jump_le`: if the jumps of `A` are at most
-  `c`, then `P(ε ≤ sup_{t ≤ T} X_t) ≤ (η + c) P(Ω) / ε + P(A_T ≥ η)`.
-* `TauCeti.measure_exists_le_le_add_div_of_dominated_of_continuous`: there is no jump term when `A`
-  is continuous, vanishes at the bottom time, and time is densely ordered.
+* `TauCeti.measure_exists_le_le_add_div_of_dominated`: for real processes, with domination of the
+  positive parts, the event that `X` reaches the level `ε` and the positive parts of the jumps,
+  `P(∃ t ≤ T, X_t ≥ ε) ≤ (η P(Ω) + E[sup_{t ≤ T} (ΔA_t)⁺]) / ε + P(A_T ≥ η)`.
+* `TauCeti.measure_le_iSup_le_add_mul_div_of_dominated_of_jump_le`: for processes with values in
+  `ℝ≥0∞`, if the jumps of `A` are at most `c`, then
+  `P(ε ≤ sup_{t ≤ T} X_t) ≤ (η + c) P(Ω) / ε + P(A_T ≥ η)`.
+* `TauCeti.measure_exists_le_le_add_div_of_dominated_of_continuous`: for real processes, with
+  domination of the positive parts, there is no jump term when `A` is continuous, vanishes at the
+  bottom time, and time is densely ordered:
+  `P(∃ t ≤ T, X_t ≥ ε) ≤ η P(Ω) / ε + P(A_T ≥ η)`.
 * `TauCeti.measure_le_add_div_of_lintegral_stopIndicator_le`: if the expectations of `C_T` stopped
   at `ρ ⊓ σ k` are at most `B` along stopping times `σ k` tending to infinity, then
   `P(C_T ≥ b) ≤ P(ρ ≤ T) + B / b`.
@@ -314,9 +321,10 @@ theorem measure_le_iSup_le_add_mul_div_of_dominated_of_jump_le {X A : ι → Ω 
 /-- **Lenglart's inequality for real processes.** Let `X` be an adapted process with
 right-continuous paths, dominated by an adapted process `A` with nondecreasing right-continuous
 paths, in the sense that `E[X_τ⁺] ≤ E[A_τ⁺]` for every stopping time `τ ≤ T`. Then for `ε, η > 0`,
-`P(∃ t ≤ T, X_t ≥ ε) ≤ (η P(Ω) + E[sup_{t ≤ T} ΔA_t]) / ε + P(A_T ≥ η)`, where
+`P(∃ t ≤ T, X_t ≥ ε) ≤ (η P(Ω) + E[sup_{t ≤ T} (ΔA_t)⁺]) / ε + P(A_T ≥ η)`, where
 `ΔA_t = A_t - sup_{s < t} A_s` is the jump of `A` at `t`. At the bottom time the supremum is over
-the empty set, hence is `0`, and the jump is `A_⊥`. -/
+the empty set, hence is `0`, and the jump is `A_⊥`. The positive part matters only there: the later
+jumps are nonnegative, but `A_⊥` can be negative. -/
 theorem measure_exists_le_le_add_div_of_dominated {X A : ι → Ω → ℝ}
     (hX : StronglyAdapted 𝓕 X) (hX_rc : ∀ ω, IsRightContinuous (X · ω))
     (hA : StronglyAdapted 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω))
