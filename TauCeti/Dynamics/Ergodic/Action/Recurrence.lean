@@ -8,7 +8,6 @@ module
 public import TauCeti.Dynamics.Ergodic.Conservative
 public import Mathlib.MeasureTheory.Group.Action
 import Mathlib.Topology.Algebra.Group.OpenMapping
-import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
 # Recurrence inside a prescribed measurable set
@@ -50,16 +49,22 @@ namespace MeasureTheory
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [SigmaCompactSpace G]
-  [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X]
+  [TopologicalSpace X] [T2Space X] [BaireSpace X] [SecondCountableTopology X]
   [MeasurableSpace X] [BorelSpace X] [MulAction G X] [ContinuousSMul G X]
   [MulAction.IsPretransitive G X]
   (μ : Measure X) [IsFiniteMeasure μ] [NeZero μ] [SMulInvariantMeasure G X μ]
 
 include μ in
 /-- For a transitive action with a finite nonzero invariant measure, a continuous
-character into `ℝ≥0` that is trivial on every stabilizer is trivial on the group. -/
-theorem monoidHom_apply_eq_one_of_forall_smul_eq_self (χ : G →* ℝ≥0) (hc : Continuous χ)
-    (hker : ∀ y : X, ∀ h : G, h • y = y → χ h = 1) (g : G) : χ g = 1 := by
+character into `ℝ≥0` that is trivial on one stabilizer is trivial on the group. -/
+theorem monoidHom_apply_eq_one_of_eq_one_on_stabilizer (χ : G →* ℝ≥0) (hc : Continuous χ)
+    (x : X) (hker : ∀ h ∈ MulAction.stabilizer G x, χ h = 1) (g : G) : χ g = 1 := by
+  have hall (y : X) (h : G) (hy : h • y = y) : χ h = 1 := by
+    obtain ⟨c, rfl⟩ := MulAction.exists_smul_eq G x y
+    have hc := hker (c⁻¹ * h * c) (by
+      rw [MulAction.mem_stabilizer_iff, mul_smul, mul_smul, hy, inv_smul_smul])
+    rwa [map_mul, map_mul, mul_comm (χ c⁻¹), mul_assoc, ← map_mul, inv_mul_cancel,
+      map_one, mul_one] at hc
   have hle (a : G) : χ a ≤ 1 := by
     by_contra! ha
     have hv : {b : G | χ b < χ a} ∈ 𝓝 (1 : G) :=
@@ -70,7 +75,7 @@ theorem monoidHom_apply_eq_one_of_forall_smul_eq_self (χ : G →* ℝ≥0) (hc 
     obtain ⟨n, ⟨_, b, hb, he⟩, hn⟩ := (hr.and_eventually
       (eventually_gt_atTop 0)).exists
     rw [smul_iterate] at he
-    have hstab : χ (b⁻¹ * a ^ n) = 1 := hker y _ (by
+    have hstab : χ (b⁻¹ * a ^ n) = 1 := hall y _ (by
       rw [mul_smul, ← show b • y = a ^ n • y from he, inv_smul_smul])
     have heq : χ a ^ n = χ b := by
       rw [← map_pow, ← mul_inv_cancel_left b (a ^ n), map_mul, hstab, mul_one]

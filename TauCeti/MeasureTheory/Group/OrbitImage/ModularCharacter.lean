@@ -23,8 +23,9 @@ open scoped Topology ENNReal Pointwise
 namespace MeasureTheory
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [SecondCountableTopology G] [LocallyCompactSpace G]
-  [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [MulAction G X]
+  [SigmaCompactSpace G] [LocallyCompactSpace G]
+  [TopologicalSpace X] [SecondCountableTopologyEither G X]
+  [MeasurableSpace X] [OpensMeasurableSpace X] [MulAction G X]
   (μ : Measure X) [SFinite μ] [SMulInvariantMeasure G X μ] {U : Set G}
 
 /-- For an open orbit map, right translation of the parameter set of a chart

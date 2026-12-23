@@ -10,6 +10,8 @@ public import TauCeti.Probability.Process.Progressive
 public import TauCeti.Topology.Order.Cadlag.OscillationExit
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.Topology.Metrizable.Urysohn
+import TauCeti.Probability.Process.HittingTime
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Oscillation exit stopping times and step-process ray measurability
@@ -28,6 +30,12 @@ strong progressive measurability
 and specializing immediately to adapted càdlàg processes
 (`MeasureTheory.Adapted.isStoppingTime_oscillationExitAfter`,
 `MeasureTheory.Adapted.isStoppingTime_oscillationExit`).
+
+If the paths are only right-continuous and the time axis is densely ordered, then for every stopping
+time `σ` and every `c` there is a stopping time for the right-continuation of `ℱ` that, on each path
+which is more than `c` away from its value at `σ` at some time after `σ`, comes no earlier than `σ`
+and no later than any such time, and at which the distance is at least `c`
+(`MeasureTheory.StronglyAdapted.exists_isStoppingTime_rightCont_le_dist`).
 
 Specializing `MeasureTheory.Filtration.measurable_rayMeasurableSpace_of_eq_on_Ico` to the
 deterministic step approximation `TauCeti.oscillationApprox` (defined in
@@ -112,6 +120,48 @@ theorem Adapted.isStoppingTime_oscillationExit
     (hX : Adapted ℱ X) (hc : ∀ ω, IsCadlag (X · ω)) {ε : ℝ} (hε : 0 < ε) (n : ℕ) :
     IsStoppingTime ℱ (fun ω ↦ TauCeti.oscillationExit (X · ω) ε n) :=
   hX.stronglyAdapted.isStoppingTime_oscillationExit hc hε n
+
+/-- For a strongly adapted process with right-continuous paths, a stopping time `σ` and a real `c`,
+there is a stopping time `ρ` for the right-continuation of the filtration with the following
+property. Whenever some `t ≥ σ` satisfies `c < dist (X t) (X σ)`, `ρ` is a finite time in `[σ, t]`,
+and the distance between `X ρ` and `X σ` is at least `c`. Nothing is claimed about `ρ` on the paths
+without such a time `t`. -/
+theorem StronglyAdapted.exists_isStoppingTime_rightCont_le_dist [DenselyOrdered ι]
+    (hX : StronglyAdapted ℱ X) (hc : ∀ ω, IsRightContinuous (X · ω)) {σ : Ω → WithTop ι}
+    (hσ : IsStoppingTime ℱ σ) (c : ℝ) :
+    ∃ ρ : Ω → WithTop ι, IsStoppingTime ℱ.rightCont ρ ∧
+      ∀ ω (s t : ι), σ ω = s → s ≤ t → c < dist (X t ω) (X s ω) →
+        ∃ p ∈ Icc s t, ρ ω = p ∧ c ≤ dist (X p ω) (X s ω) := by
+  -- If `c ≤ 0`, take `ρ = σ`. Otherwise `ρ` is the first time of deviation above `c` after `σ`.
+  obtain hc0 | hc0 := le_or_gt c 0
+  · exact ⟨σ, fun i ↦ ℱ.le_rightCont i _ (hσ i),
+      fun ω s t hs hst _ ↦ ⟨s, left_mem_Icc.2 hst, hs, by rwa [dist_self]⟩⟩
+  borelize ι
+  -- `Y t` is the distance between `X t` and `X (min t σ)`.
+  let Y : ι → Ω → ℝ := fun t ω ↦ dist (X t ω) (MeasureTheory.stoppedProcess X σ t ω)
+  have hYrc (ω : Ω) : IsRightContinuous (Y · ω) :=
+    (hc ω).continuous_comp₂ (hc ω).stoppedProcess continuous_dist
+  have hY : Adapted ℱ.rightCont Y := fun t ↦
+    (((hX t).dist ((hX.isStronglyProgressive_of_isRightContinuous hc).stronglyAdapted_stoppedProcess
+      hσ t)).mono (ℱ.le_rightCont t)).measurable
+  refine ⟨fun ω ↦ Function.hittingAfter (Y · ω) (Ioi c) ⊥,
+    hY.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous hYrc isOpen_Ioi ⊥,
+    fun ω s t hs hst hdist ↦ ?_⟩
+  have hYs {u : ι} (hu : s ≤ u) : Y u ω = dist (X u ω) (X s ω) := by
+    simp only [Y, MeasureTheory.stoppedProcess_eq_of_ge (hs.trans_le (WithTop.coe_le_coe.2 hu)), hs,
+      WithTop.untopA, WithTop.untopD_coe]
+  have hle : Function.hittingAfter (Y · ω) (Ioi c) ⊥ ≤ (t : WithTop ι) :=
+    Function.hittingAfter_le_of_mem bot_le (by rwa [mem_Ioi, hYs hst])
+  obtain ⟨p, hp, -, hpc⟩ := (hYrc ω).exists_hittingAfter_eq_and_mem_closure
+    (ne_top_of_le_ne_top WithTop.coe_ne_top hle)
+  rw [closure_Ioi, mem_Ici] at hpc
+  have hsp : s ≤ p := by
+    by_contra! hps
+    have hzero : Y p ω = 0 := by
+      simp only [Y, dist_self,
+        MeasureTheory.stoppedProcess_eq_of_le (hs.ge.trans' (WithTop.coe_le_coe.2 hps.le))]
+    exact (hc0.trans_le hpc).ne' hzero
+  exact ⟨p, ⟨hsp, WithTop.coe_le_coe.1 (hp ▸ hle)⟩, hp, hYs hsp ▸ hpc⟩
 
 end StoppingTime
 

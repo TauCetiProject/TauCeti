@@ -8,8 +8,6 @@ module
 public import TauCeti.MeasureTheory.Group.ThickPart
 public import TauCeti.MeasureTheory.Group.OrbitImage.ModularCharacter
 import TauCeti.Dynamics.Ergodic.Action.Recurrence
-import TauCeti.Topology.Algebra.GroupAction.Stabilizer
-import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
 
@@ -43,7 +41,7 @@ open scoped Topology ENNReal NNReal Pointwise
 namespace MeasureTheory
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [SecondCountableTopology G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+  [SigmaCompactSpace G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
   [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X]
   [MeasurableSpace X] [BorelSpace X] [MulAction G X] [ContinuousSMul G X]
   [MulAction.IsPretransitive G X] (m : Measure G) [m.IsHaarMeasure]
@@ -108,17 +106,15 @@ stabilizer forces the modular character of the acting group to be trivial. -/
 theorem modularCharacter_eq_one_of_discreteTopology_stabilizer (x : X)
     [DiscreteTopology (MulAction.stabilizer G x)] :
     (Measure.modularCharacter : G →* ℝ≥0) = 1 := by
-  have := TauCeti.discreteTopology_stabilizer_of_isPretransitive (G := G) x
   apply MonoidHom.ext
-  exact monoidHom_apply_eq_one_of_forall_smul_eq_self (G := G) μ Measure.modularCharacter
-    TauCeti.continuous_modularCharacter
-    (fun y _ hy ↦ modularCharacter_eq_one_of_mem_stabilizer μ
-      (MulAction.mem_stabilizer_iff.mpr hy))
+  exact monoidHom_apply_eq_one_of_eq_one_on_stabilizer (G := G) μ Measure.modularCharacter
+    TauCeti.continuous_modularCharacter x
+    (fun _ hy ↦ modularCharacter_eq_one_of_mem_stabilizer μ hy)
 
 include μ in
 /-- A group acting transitively with discrete stabilizers on a space of
 finite invariant volume is unimodular. -/
-theorem Measure.isMulRightInvariant_of_discreteTopology_stabilizer (x : X)
+theorem Measure.isMulRightInvariant_of_discreteTopology_stabilizer [m.Regular] (x : X)
     [DiscreteTopology (MulAction.stabilizer G x)] : m.IsMulRightInvariant := by
   have hm := modularCharacter_eq_one_of_discreteTopology_stabilizer (G := G) μ x
   constructor
@@ -136,8 +132,12 @@ theorem isCompact_compl_thinPart_of_discreteTopology_stabilizer
     (ho : IsOpen U) (h1 : 1 ∈ U) : IsCompact (thinPart X U)ᶜ := by
   borelize G
   let ν : Measure G := Measure.haar
-  have : ν.IsMulRightInvariant := Measure.isMulRightInvariant_of_discreteTopology_stabilizer ν μ x
-  have := Measure.isInvInvariant_of_isMulRightInvariant ν
+  have hm := modularCharacter_eq_one_of_discreteTopology_stabilizer (G := G) μ x
+  have : ν.IsInvInvariant := by
+    constructor
+    rw [Measure.inv_eq_withDensity_modularCharacter_of_regular, hm]
+    simp only [one_apply, ENNReal.coe_one]
+    exact withDensity_one
   exact isCompact_compl_thinPart μ ν ho h1
 
 end MeasureTheory
