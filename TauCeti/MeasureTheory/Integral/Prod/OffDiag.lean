@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -35,16 +36,13 @@ theorem integrable_kernel_mul_mul_of_continuousOn_of_disjoint
     (hf : HasCompactSupport f) (hg : HasCompactSupport g)
     (hdisj : Disjoint (tsupport f) (tsupport g)) :
     Integrable (fun p : X × X ↦ K p.1 p.2 * f p.2 * g p.1) ρ := by
-  have hcont : ContinuousOn (fun p : X × X ↦ K p.1 p.2 * f p.2 * g p.1)
-      (tsupport g ×ˢ tsupport f) :=
-    ((hK.mono (Set.prod_subset_compl_diagonal_iff_disjoint.2 hdisj.symm)).mul
-      (hfc.comp continuous_snd).continuousOn).mul (hgc.comp continuous_fst).continuousOn
-  have hsupp : Function.support (fun p : X × X ↦ K p.1 p.2 * f p.2 * g p.1) ⊆
-      tsupport g ×ˢ tsupport f := by
-    simp_rw [mul_assoc]
-    exact (Function.support_mul_subset_right _ _).trans
-      ((subset_tsupport _).trans (TauCeti.tsupport_snd_smul_fst_subset f g))
-  exact (integrableOn_iff_integrable_of_support_subset hsupp).1 (hcont.integrableOn_compact'
-    (hg.prod hf) ((isClosed_tsupport g).prod (isClosed_tsupport f)).measurableSet)
+  have hsupp : tsupport (fun p : X × X ↦ f p.2 * g p.1) ⊆ tsupport g ×ˢ tsupport f :=
+    TauCeti.tsupport_snd_smul_fst_subset f g
+  have h : Integrable (fun p : X × X ↦ K p.1 p.2 • (f p.2 * g p.1)) ρ :=
+    Continuous.integrable_smul_of_continuousOn (a := Function.uncurry K)
+      (U := {p : X × X | p.1 ≠ p.2}) ((hfc.comp continuous_snd).mul (hgc.comp continuous_fst))
+      ((hg.isCompact.prod hf.isCompact).of_isClosed_subset (isClosed_tsupport _) hsupp)
+      (hsupp.trans (Set.prod_subset_compl_diagonal_iff_disjoint.2 hdisj.symm)) hK
+  simpa only [smul_eq_mul, mul_assoc] using h
 
 end MeasureTheory.Measure
