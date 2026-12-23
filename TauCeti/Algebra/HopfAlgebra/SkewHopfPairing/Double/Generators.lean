@@ -40,7 +40,7 @@ the subcoalgebra `N` generates `B`. The set `S` need not span a subcoalgebra of 
   subcoalgebra `N` generates `B` and the cross rule holds on `S × N`, then it holds for all
   elements. Here `B` need only be a bialgebra.
 * `TauCeti.SkewHopfPairing.isCompatible_of_subcoalgebra`: for a Hopf algebra `B`, compatibility can
-  be checked by the cross rule on subcoalgebras generating `A` and `B`.
+  be checked by the cross rule on `S × N`, with `S` and `N` as above.
 * `TauCeti.SkewHopfPairing.isCompatible_of_adjoin_eq_top`: for a Hopf algebra `B`, compatibility can
   be checked by the cross rule on generators of `A` and on generators of `B` whose span is a
   subcoalgebra.
@@ -277,21 +277,21 @@ end Bialgebra
 variable {R A B C : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring B]
   [HopfAlgebra R B] [Semiring C] [Algebra R C] {φ : SkewHopfPairing R A B}
 
-/-- **Compatibility can be checked on generating subcoalgebras.** Let `M` and `N` be subcoalgebras
-that generate `A` and `B` as algebras. If the cross rule
-`Σ φ(m₁, n₁) g(n₂) f(m₂) = Σ f(m₁) g(n₁) φ(m₂, n₂)` holds for all `m ∈ M` and `n ∈ N`, then `f` and
+/-- **Compatibility can be checked on a generating set and a generating subcoalgebra.** Let the set
+`S` generate `A` and the subcoalgebra `N` of `B` generate `B` as algebras. If the cross rule
+`Σ φ(a₁, b₁) g(b₂) f(a₂) = Σ f(a₁) g(b₁) φ(a₂, b₂)` holds for all `a ∈ S` and `b ∈ N`, then `f` and
 `g` are compatible with `φ`. -/
-theorem isCompatible_of_subcoalgebra {f : A →ₐ[R] C} {g : B →ₐ[R] C} {M : Subcoalgebra R A}
-    {N : Subcoalgebra R B} (hM : Algebra.adjoin R (M : Set A) = ⊤)
+theorem isCompatible_of_subcoalgebra {f : A →ₐ[R] C} {g : B →ₐ[R] C} {S : Set A}
+    {N : Subcoalgebra R B} (hS : Algebra.adjoin R S = ⊤)
     (hN : Algebra.adjoin R (N : Set B) = ⊤)
-    (h : ∀ m ∈ M, ∀ n ∈ N, ∑ i ∈ (ℛ R m).index, ∑ j ∈ (ℛ R n).index,
-        φ ((ℛ R m).left i) ((ℛ R n).left j) • (g ((ℛ R n).right j) * f ((ℛ R m).right i)) =
-      ∑ i ∈ (ℛ R m).index, ∑ j ∈ (ℛ R n).index,
-        φ ((ℛ R m).right i) ((ℛ R n).right j) • (f ((ℛ R m).left i) * g ((ℛ R n).left j))) :
+    (h : ∀ a ∈ S, ∀ b ∈ N, ∑ i ∈ (ℛ R a).index, ∑ j ∈ (ℛ R b).index,
+        φ ((ℛ R a).left i) ((ℛ R b).left j) • (g ((ℛ R b).right j) * f ((ℛ R a).right i)) =
+      ∑ i ∈ (ℛ R a).index, ∑ j ∈ (ℛ R b).index,
+        φ ((ℛ R a).right i) ((ℛ R b).right j) • (f ((ℛ R a).left i) * g ((ℛ R b).left j))) :
     φ.IsCompatible f g :=
   isCompatible_iff_crossLeft_eq_crossRight.mpr <|
-    crossLeft_eq_crossRight_of_subcoalgebra hM hN fun m hm n hn ↦ by
-      rw [crossLeft_apply f g (ℛ R m) (ℛ R n), crossRight_apply f g (ℛ R m) (ℛ R n), h m hm n hn]
+    crossLeft_eq_crossRight_of_subcoalgebra hS hN fun a ha b hb ↦ by
+      rw [crossLeft_apply f g (ℛ R a) (ℛ R b), crossRight_apply f g (ℛ R a) (ℛ R b), h a ha b hb]
 
 /-- **Compatibility can be checked on generators.** Let `u` and `v` generate `A` and `B` as
 algebras, let `ru x` be a representation of `Δ (u x)`, and let `rv y` be a representation of
