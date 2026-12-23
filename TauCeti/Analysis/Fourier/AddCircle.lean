@@ -1053,14 +1053,6 @@ theorem coeFn_sum_fourierModeLp {ι : Type*} (s : Finset ι) (n : ι → ℤ) (c
   rw [ht, Finset.sum_apply]
   exact Finset.sum_congr rfl hm
 
-/-- The `Lᵖ` norm of a finite sum of vector-valued Fourier modes, possibly with repeated
-frequencies, is the `Lᵖ` norm of the corresponding trigonometric polynomial. -/
-theorem norm_sum_fourierModeLp_eq_lpNorm {ι : Type*} (s : Finset ι) (n : ι → ℤ) (c : ι → E) :
-    ‖(∑ b ∈ s, fourierModeLp p (n b) (c b) : Lp E p (haarAddCircle (T := T)))‖ =
-      lpNorm (fun t : AddCircle T ↦ ∑ b ∈ s, AddCircle.fourier (n b) t • c b) p
-        haarAddCircle := by
-  rw [Lp.norm_def, ← toReal_eLpNorm, eLpNorm_congr_ae (coeFn_sum_fourierModeLp s n c)]
-
 /-- A Fourier mode has the norm of its amplitude, at every exponent at least one. -/
 @[simp]
 theorem norm_fourierModeLp (n : ℤ) (x : E) :

@@ -89,7 +89,9 @@ theorem _root_.LinearMap.eLpNorm_sum_mFourier_smul_periodicHilbertSymbol_le_of_p
     (fun i ↦ (ε i).ne_zero) hp F G C ?_
   filter_upwards [H.eventually_norm_sum_fourierModeLp_le_of_periodicHilbert hH C hC r s j k c
     (fun b _ ↦ Int.isUnit_iff.mp (ε (j b)).isUnit) hk hupper] with N hN
-  simpa only [norm_sum_fourierModeLp_eq_lpNorm, ← UnitAddCircle.volume_eq_haarAddCircle, F, G,
+  rw [Lp.norm_eq_lpNorm_of_ae_eq (coeFn_sum_fourierModeLp _ _ _),
+    Lp.norm_eq_lpNorm_of_ae_eq (coeFn_sum_fourierModeLp _ _ _)] at hN
+  simpa only [← UnitAddCircle.volume_eq_haarAddCircle, F, G,
     ContinuousMap.coe_mk, mFourier_apply_zsmul, Units.smul_def, Int.cast_smul_eq_zsmul, r] using hN
 
 /-- **Martingale transforms of adapted polynomials.** If a periodic Hilbert transform on
