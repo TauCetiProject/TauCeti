@@ -85,8 +85,8 @@ theorem not_exactAt_one_of_mul_self_eq_zero {S : Type u} [CommRing S] [Algebra k
       (fun _ : Fin 1 ↦ (x ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op x : S ⊗[k] Sᵐᵒᵖ)))).ExactAt 1 := by
   intro h
   have hsub : Subsingleton (⋀[S ⊗[k] Sᵐᵒᵖ]^2 (Fin 1 → S ⊗[k] Sᵐᵒᵖ)) :=
-    exteriorPower.subsingleton_of_span_eq_top_of_card_lt (Pi.basisFun _ (Fin 1))
-      (Pi.basisFun _ (Fin 1)).span_eq 2 (by simp)
+    -- The terms of the Koszul complex do not depend on the functional.
+    ModuleCat.subsingleton_of_isZero (koszulComplex.isZero_X_of_lt (m := 1) 0 Nat.one_lt_two)
   obtain ⟨z, hz⟩ := ((koszulComplex.exactAt_succ_iff _ 0).1 h
     ((exteriorPower.oneEquiv _ _).symm fun _ ↦ x ⊗ₜ[k] 1 + 1 ⊗ₜ[k] op x)).1 (by
       apply (exteriorPower.zeroEquiv _ _).injective

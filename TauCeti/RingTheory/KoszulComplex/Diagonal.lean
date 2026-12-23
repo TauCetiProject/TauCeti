@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.RingTheory.KoszulComplex.ChangeOfRings
 public import TauCeti.RingTheory.KoszulComplex.QuotientAlgebra
 public import TauCeti.RingTheory.MvPolynomial.Diagonal
@@ -162,6 +163,7 @@ theorem diagonalKoszulResolution_complex :
   (rfl)
 
 /-- The augmentation of the Koszul bimodule resolution is the multiplication `Pᵉ → P`. -/
+-- Not a simp lemma: `ChainComplex.single₀_obj_zero` rewrites the type of the left-hand side.
 theorem diagonalKoszulResolution_π_f_zero_hom_apply (y : ⋀[E]^0 (Fin m → E)) :
     ((diagonalKoszulResolution k m).π.f 0).hom y =
       Algebra.TensorProduct.lmulOp k P (exteriorPower.zeroEquiv E (Fin m → E) y) :=
@@ -177,16 +179,16 @@ theorem hasProjectiveDimensionLT_enveloping :
 /-- The values of the functional `eᵢ ↦ Xᵢ ⊗ 1 - 1 ⊗ op Xᵢ` annihilate the bimodule `P`. -/
 theorem diagonalFunctional_smul_eq_zero (v : Fin m → E) (p : P) :
     diagonalFunctional k m v • p = 0 :=
-  koszulComplex.linearCombination_smul_eq_zero (ker_lmulOp_eq_span (Fin m) k) v p
+  Fintype.linearCombination_smul_eq_zero_of_ker_eq_span (ker_lmulOp_eq_span (Fin m) k) v p
 
 /-- The differentials of `P ⊗ K` vanish, for `K` the Koszul complex of the diagonal. -/
-theorem whiskerLeft_diagonalKoszulComplex_d (i j : ℕ) :
+theorem whiskerLeft_diagonalKoszulComplex_d_eq_zero (i j : ℕ) :
     MonoidalCategory.whiskerLeft (ModuleCat.of E P) ((diagonalKoszulComplex k m).d i j) = 0 :=
   koszulComplex.whiskerLeft_d_eq_zero (N := ModuleCat.of E P)
     (diagonalFunctional_smul_eq_zero k m) i j
 
 /-- The differentials of `Hom(K, P)` vanish, for `K` the Koszul complex of the diagonal. -/
-theorem diagonalKoszulComplex_d_comp (j : ℕ)
+theorem diagonalKoszulComplex_d_comp_eq_zero (j : ℕ)
     (f : (diagonalKoszulComplex k m).X j ⟶ ModuleCat.of E P) :
     (diagonalKoszulComplex k m).d (j + 1) j ≫ f = 0 :=
   koszulComplex.d_comp_eq_zero (N := ModuleCat.of E P) (diagonalFunctional_smul_eq_zero k m) j f
@@ -201,12 +203,30 @@ def diagonalTorIso (j : ℕ) :
     (ker_lmulOp_eq_span (Fin m) k) (isWeaklyRegular_ofFn_X_tmul_one_sub_one_tmul_op_X k m) j
 
 /-- `diagonalTorIso` is the isomorphism `TauCeti.koszulComplex.selfTorIso` of the Koszul bimodule
-resolution, described on cycles by
-`TauCeti.koszulComplex.homologyπ_isoLeftDerivedObj_inv_selfTorIso_hom`. -/
+resolution. -/
 theorem diagonalTorIso_def (j : ℕ) :
     diagonalTorIso k m j = koszulComplex.selfTorIso Algebra.TensorProduct.lmulOp_surjective
       (ker_lmulOp_eq_span (Fin m) k) (isWeaklyRegular_ofFn_X_tmul_one_sub_one_tmul_op_X k m) j :=
   (rfl)
+
+/-- `diagonalTorIso` sends the class of a cycle of `P ⊗ K`, for `K` the Koszul complex of the
+diagonal, to that cycle, read through `P ⊗ ⋀ʲ (Pᵉ)ᵐ ≅ ⋀ʲ Pᵐ`. -/
+@[reassoc]
+theorem homologyπ_isoLeftDerivedObj_inv_diagonalTorIso_hom (j : ℕ) :
+    ((((MonoidalCategory.tensoringLeft (ModuleCat.{u} E)).obj
+        (ModuleCat.of E P)).mapHomologicalComplex _).obj
+        (diagonalKoszulResolution k m).complex).homologyπ j ≫
+      ((diagonalKoszulResolution k m).isoLeftDerivedObj
+        ((MonoidalCategory.tensoringLeft (ModuleCat.{u} E)).obj (ModuleCat.of E P)) j).inv ≫
+      (diagonalTorIso k m j).hom =
+    ((((MonoidalCategory.tensoringLeft (ModuleCat.{u} E)).obj
+        (ModuleCat.of E P)).mapHomologicalComplex _).obj
+        (diagonalKoszulResolution k m).complex).iCycles j ≫
+      ModuleCat.ofHom (((IsBaseChange.finitePow (Fin m)
+        (IsBaseChange.linearMap E P)).exteriorPowerEquiv j).toLinearMap.restrictScalars E) :=
+  koszulComplex.homologyπ_isoLeftDerivedObj_inv_selfTorIso_hom
+    Algebra.TensorProduct.lmulOp_surjective (ker_lmulOp_eq_span (Fin m) k)
+    (isWeaklyRegular_ofFn_X_tmul_one_sub_one_tmul_op_X k m) j
 
 /-- **`Ext` of the diagonal**: for the polynomial algebra `P` in `m` variables,
 `Extʲ(P, P) ≅ ⋀ʲ (Pᵐ)*` over the enveloping algebra, which acts on the left-hand side through the
@@ -232,8 +252,9 @@ theorem diagonalExtLinearEquiv_succ_apply [HasExt.{w} (ModuleCat.{u} E)] (j : �
     (ω : ⋀[P]^(j + 1) (Module.Dual P (Fin m → P))) :
     diagonalExtLinearEquiv.{w} k m (j + 1) ω =
       (diagonalKoszulResolution k m).extMk
-        (ModuleCat.ofHom (koszulComplex.exteriorPowerDualEquiv E P m (j + 1) ω)) (j + 2) rfl
-        (diagonalKoszulComplex_d_comp k m (j + 1) _) :=
+        (ModuleCat.ofHom ((IsBaseChange.finitePow (Fin m)
+          (IsBaseChange.linearMap E P)).exteriorPowerDualEquiv (j + 1) ω)) (j + 2) rfl
+        (diagonalKoszulComplex_d_comp_eq_zero k m (j + 1) _) :=
   koszulComplex.selfExtLinearEquiv_succ_apply Algebra.TensorProduct.lmulOp_surjective
     (ker_lmulOp_eq_span (Fin m) k) (isWeaklyRegular_ofFn_X_tmul_one_sub_one_tmul_op_X k m) j ω
 
@@ -241,60 +262,28 @@ section Naturality
 
 variable {k} {k' : Type u} [CommRing k'] (σ : k →+* k')
 
-/-- The homomorphism of enveloping algebras of polynomial algebras induced by a homomorphism of
-ground rings, `p ⊗ op q ↦ σ(p) ⊗ op σ(q)`. -/
-def mapEnveloping : MvPolynomial (Fin m) k ⊗[k] (MvPolynomial (Fin m) k)ᵐᵒᵖ →+*
-    MvPolynomial (Fin m) k' ⊗[k'] (MvPolynomial (Fin m) k')ᵐᵒᵖ :=
-  Algebra.TensorProduct.mapRingHom σ (map σ) (RingHom.op (map σ))
-    (RingHom.ext fun r ↦ by simp [algebraMap_eq])
-    (RingHom.ext fun r ↦ by simp [algebraMap_eq, MulOpposite.algebraMap_apply])
-
-/-- `mapEnveloping` on a pure tensor. -/
-@[simp]
-theorem mapEnveloping_tmul (p : P) (q : Pᵐᵒᵖ) :
-    mapEnveloping m σ (p ⊗ₜ q) = map σ p ⊗ₜ op (map σ q.unop) :=
-  Algebra.TensorProduct.mapRingHom_tmul ..
-
-/-- The multiplication of the enveloping algebra is natural in the ground ring. -/
-theorem lmulOp_mapEnveloping (x : E) :
-    Algebra.TensorProduct.lmulOp k' _ (mapEnveloping m σ x) =
-      map σ (Algebra.TensorProduct.lmulOp k P x) := by
-  induction x with
-  | tmul p q => simp
-  | add x y hx hy => simp [hx, hy]
-
-/-- The map `(Pᵉ)ᵐ → (P'ᵉ)ᵐ` induced by a homomorphism of ground rings, entry by entry. -/
-def mapEnvelopingPi : (Fin m → E) →ₛₗ[mapEnveloping m σ]
-    (Fin m → MvPolynomial (Fin m) k' ⊗[k'] (MvPolynomial (Fin m) k')ᵐᵒᵖ) where
-  toFun v i := mapEnveloping m σ (v i)
-  map_add' _ _ := funext fun _ ↦ map_add _ _ _
-  map_smul' _ _ := funext fun _ ↦ map_mul _ _ _
-
-/-- The entries of `mapEnvelopingPi m σ v` are the images of the entries of `v`. -/
-@[simp]
-theorem mapEnvelopingPi_apply (v : Fin m → E) (i : Fin m) :
-    mapEnvelopingPi m σ v i = mapEnveloping m σ (v i) :=
-  (rfl)
-
 /-- The functional defining the Koszul complex of the diagonal is natural in the ground ring. -/
-theorem diagonalFunctional_mapEnvelopingPi (v : Fin m → E) :
-    diagonalFunctional k' m (mapEnvelopingPi m σ v) =
-      mapEnveloping m σ (diagonalFunctional k m v) := by
+theorem diagonalFunctional_compLeftSemilinear (v : Fin m → E) :
+    diagonalFunctional k' m
+        ((mapEnveloping (Fin m) σ).toSemilinearMap.compLeftSemilinear (Fin m) v) =
+      mapEnveloping (Fin m) σ (diagonalFunctional k m v) := by
   simp [diagonalFunctional, Fintype.linearCombination_apply]
 
 /-- **The Koszul complex of the diagonal is natural in the ground ring**: the chain map induced by
 `σ : k → k'` from the complex over `k` to the restriction of scalars of the complex over `k'`. -/
 def diagonalKoszulComplexMap :
     diagonalKoszulComplex k m ⟶
-      ((ModuleCat.restrictScalars (mapEnveloping m σ)).mapHomologicalComplex _).obj
+      ((ModuleCat.restrictScalars (mapEnveloping (Fin m) σ)).mapHomologicalComplex _).obj
         (diagonalKoszulComplex k' m) :=
-  koszulComplex.semilinearMap (mapEnvelopingPi m σ) (diagonalFunctional_mapEnvelopingPi m σ)
+  koszulComplex.semilinearMap ((mapEnveloping (Fin m) σ).toSemilinearMap.compLeftSemilinear (Fin m))
+    (diagonalFunctional_compLeftSemilinear m σ)
 
 /-- In each degree, the chain map induced by `σ` is the map of exterior powers induced by applying
 `σ` to the coordinates. -/
 theorem diagonalKoszulComplexMap_f_hom_apply (j : ℕ) (x : ⋀[E]^j (Fin m → E)) :
     ((diagonalKoszulComplexMap m σ).f j).hom x =
-      exteriorPower.semilinearMap j (mapEnvelopingPi m σ) x :=
+      exteriorPower.semilinearMap j
+        ((mapEnveloping (Fin m) σ).toSemilinearMap.compLeftSemilinear (Fin m)) x :=
   koszulComplex.semilinearMap_f_hom_apply _ _ j x
 
 /-- The chain map induced by `σ` sends each basis wedge to the same basis wedge. -/
@@ -315,7 +304,7 @@ theorem map_diagonalKoszulResolution_π (y : ⋀[E]^0 (Fin m → E)) :
     congr(Algebra.TensorProduct.lmulOp k' _ $((congrArg (exteriorPower.zeroEquiv _ _)
       (diagonalKoszulComplexMap_f_hom_apply m σ 0 y)).trans
         (exteriorPower.zeroEquiv_semilinearMap _ y))).trans <|
-    (lmulOp_mapEnveloping m σ _).trans <|
+    (lmulOp_mapEnveloping (Fin m) σ _).trans <|
       congrArg (map σ) (diagonalKoszulResolution_π_f_zero_hom_apply k m y).symm
 
 end Naturality

@@ -330,20 +330,20 @@ lemma ProjectiveResolution.homologyπ_isoLeftDerivedObj_inv_fromLeftDerivedZero_
 /-- If an additive functor `F` sends the differentials of a projective resolution `P` of `X` into
 and out of degree `n` to zero, then the `n`-th left derived functor of `F` at `X` is `F(Pₙ)`. -/
 def ProjectiveResolution.leftDerivedObjIsoOfMapDEqZero {X : C} (P : ProjectiveResolution X)
-    (F : C ⥤ D) [F.Additive] (n : ℕ) (h₁ : ∀ i, F.map (P.complex.d i n) = 0)
-    (h₂ : ∀ j, F.map (P.complex.d n j) = 0) :
+    (F : C ⥤ D) [F.Additive] (n : ℕ) (h₁ : F.map (P.complex.d (n + 1) n) = 0)
+    (h₂ : F.map (P.complex.d n ((ComplexShape.down ℕ).next n)) = 0) :
     (F.leftDerived n).obj X ≅ F.obj (P.complex.X n) :=
   P.isoLeftDerivedObj F n ≪≫
     (((F.mapHomologicalComplex _).obj P.complex).XIsoHomologyOfDEqZero n
-      (h₁ _) (h₂ _)).symm
+      (by rwa [ChainComplex.prev]) h₂).symm
 
 /-- `ProjectiveResolution.leftDerivedObjIsoOfMapDEqZero` sends the class of a cycle of `F(P)` to
 that cycle, viewed in `F(Pₙ)`. -/
 @[reassoc]
 lemma ProjectiveResolution.homologyπ_isoLeftDerivedObj_inv_leftDerivedObjIsoOfMapDEqZero_hom
     {X : C} (P : ProjectiveResolution X) (F : C ⥤ D) [F.Additive] (n : ℕ)
-    (h₁ : ∀ i, F.map (P.complex.d i n) = 0)
-    (h₂ : ∀ j, F.map (P.complex.d n j) = 0) :
+    (h₁ : F.map (P.complex.d (n + 1) n) = 0)
+    (h₂ : F.map (P.complex.d n ((ComplexShape.down ℕ).next n)) = 0) :
     ((F.mapHomologicalComplex _).obj P.complex).homologyπ n ≫ (P.isoLeftDerivedObj F n).inv ≫
         (P.leftDerivedObjIsoOfMapDEqZero F n h₁ h₂).hom =
       ((F.mapHomologicalComplex _).obj P.complex).iCycles n := by

@@ -126,6 +126,7 @@ theorem projectiveResolution_complex :
   (rfl)
 
 /-- The augmentation of the Koszul resolution is `ε`, read through `⋀⁰ M ≅ R`. -/
+-- Not a simp lemma: `ChainComplex.single₀_obj_zero` rewrites the type of the left-hand side.
 theorem projectiveResolution_π_f_zero_hom_apply (x : ⋀[R]^0 M) :
     ((projectiveResolution ε hε hφ hex).π.f 0).hom x = ε (exteriorPower.zeroEquiv R M x) :=
   congrArg (fun f : (koszulComplex φ).X 0 ⟶ X ↦ f.hom x)
@@ -157,8 +158,7 @@ def torIso (n : ℕ) :
     ((Tor (ModuleCat.{u} R) n).obj N).obj X ≅ ModuleCat.of R (N ⊗[R] ⋀[R]^n M) :=
   (projectiveResolution ε hε hφ hex).leftDerivedObjIsoOfMapDEqZero
     ((tensoringLeft (ModuleCat.{u} R)).obj N) n
-    (fun i ↦ whiskerLeft_d_eq_zero hN i n)
-    (fun j ↦ whiskerLeft_d_eq_zero hN n j)
+    (whiskerLeft_d_eq_zero hN (n + 1) n) (whiskerLeft_d_eq_zero hN n _)
 
 /-- `torIso` sends the class of a cycle of `N ⊗ K(φ)` to that cycle, viewed in `N ⊗ ⋀ⁿ M`. -/
 @[reassoc]

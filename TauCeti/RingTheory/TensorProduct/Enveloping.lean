@@ -89,6 +89,10 @@ noncomputable abbrev algebraEnveloping : Algebra (S ⊗[R] Sᵐᵒᵖ) S where
   commutes' _ _ := mul_comm _ _
   smul_def' x s := by
     let _ := instModuleTensorProductMop (R := R) (A := S)
+    -- The goal states the action through the fields of the structure being defined. Restate it with
+    -- the action of `instModuleTensorProductMop`, which `toSMul` is by definition, and with
+    -- `lmulOp R S` applied as an algebra homomorphism rather than through its coercion to a ring
+    -- homomorphism.
     change x • s = lmulOp R S x * s
     induction x with
     | tmul a b =>
