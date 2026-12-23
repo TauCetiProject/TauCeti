@@ -151,7 +151,9 @@ theorem innerForm_Ad_of_mem_fixedSubgroup {k : G} (hk : k ∈ D.fixedSubgroup)
   LieEquiv.twistedForm_map_map_of_commute (D.form_Ad k) (fun Z ↦ by
     rw [ContinuousMulEquiv.lieEquiv_Ad, D.mem_fixedSubgroup.1 hk]) X Y
 
+-- High priority, so that `simp` tries this before unfolding `B_θ` with `innerForm_apply`.
 /-- `B_θ` is invariant under `dθ`. -/
+@[simp high]
 theorem innerForm_differential (X Y : LeftInvariantDerivation I G) :
     D.innerForm (D.differential X) (D.differential Y) = D.innerForm X Y :=
   LieEquiv.twistedForm_map_map D.form_differential X Y
