@@ -59,6 +59,10 @@ or network representation.
   `S` to `S ∪ T` is at most the sum of the increases from `S` to `insert x S` over `x ∈ T \ S`.
 * `TauCeti.IsSubmodular.union_le_of_insert_le`: adjoining elements with nonpositive individual
   gains to a submodular function cannot increase its value.
+* `TauCeti.add_le_add_of_forall_insert_add_le` compares the increases of two set functions
+  over an interval of finite sets by comparing their increases at each insertion.
+* `TauCeti.isSubmodular_iff_insert_insert_add_le` characterizes submodularity on finite sets
+  by the inequality for two distinct new elements.
 * `TauCeti.IsSubmodular.nsmul_le_sum_of_le_card_filter_mem`: Shearer's inequality. For a monotone
   submodular set function vanishing at `∅`, if every element of `U` lies in at least `k` of the
   sets `F j`, then `k • f U ≤ ∑ j, f (F j)`.
@@ -103,6 +107,58 @@ is always an equality. -/
 theorem isSubmodular_finsetSum {V : Type*} [DecidableEq V] [AddCommMonoid K] [LE K]
     [@Std.Refl K (· ≤ ·)] (f : V → K) : IsSubmodular (fun S : Finset V ↦ ∑ v ∈ S, f v) :=
   fun _ _ ↦ by rw [Finset.sum_union_inter]; exact Std.le_refl _
+
+section Insertion
+
+variable {α : Type*} [DecidableEq α] [AddCommSemigroup K] [Preorder K]
+  [AddLeftMono K] [AddLeftReflectLE K]
+
+/-- Suppose that at each single insertion between `S` and `T`, the increase of `f` is at most
+that of `g`. Then the same comparison holds from `S` to `T`. The additive formulation allows
+either function to decrease. -/
+theorem add_le_add_of_forall_insert_add_le (f g : Finset α → K) {S T : Finset α}
+    (hST : S ⊆ T) (h : ∀ U, S ⊆ U → U ⊆ T → ∀ a ∈ T, a ∉ U →
+      f (insert a U) + g U ≤ f U + g (insert a U)) :
+    f T + g S ≤ f S + g T := by
+  suffices f ((T \ S) ∪ S) + g S ≤ f S + g ((T \ S) ∪ S) by
+    rwa [Finset.sdiff_union_of_subset hST] at this
+  refine Finset.induction_on' (motive := fun U ↦ f (U ∪ S) + g S ≤ f S + g (U ∪ S))
+    (T \ S) ?_ ?_
+  · simp
+  · intro a U ha hU haU ih
+    obtain ⟨haT, haS⟩ := Finset.mem_sdiff.mp ha
+    have hstep := h (U ∪ S) Finset.subset_union_right
+      (Finset.union_subset (hU.trans Finset.sdiff_subset) hST) a haT
+      (by simp [haU, haS])
+    rw [Finset.insert_union]
+    apply (add_le_add_iff_right (f (U ∪ S) + g (U ∪ S))).mp
+    convert add_le_add hstep ih using 1 <;> ac_rfl
+
+/-- A function on finite sets is submodular exactly when the submodular inequality holds for
+each pair of sets obtained by inserting distinct new elements into the same set. -/
+theorem isSubmodular_iff_insert_insert_add_le {f : Finset α → K} :
+    IsSubmodular f ↔ ∀ S a b, a ∉ S → b ∉ S → a ≠ b →
+      f (insert a (insert b S)) + f S ≤ f (insert a S) + f (insert b S) := by
+  constructor
+  · intro hf S a b ha hb hab
+    have h := (isSubmodular_def f).mp hf (insert a S) (insert b S)
+    rwa [show insert a S ⊔ insert b S = insert a (insert b S) by grind,
+      show insert a S ⊓ insert b S = S by grind] at h
+  · intro h
+    refine (isSubmodular_def f).mpr fun S T ↦ ?_
+    -- Compare adjoining S at S ∩ T and at T, one insertion at a time.
+    have hST : S ∪ (S ∩ T) = S := Finset.union_eq_left.mpr Finset.inter_subset_left
+    suffices f (S ∪ T) + f (S ∩ T) ≤ f (S ∪ (S ∩ T)) + f T by rwa [hST] at this
+    refine add_le_add_of_forall_insert_add_le (fun U ↦ f (S ∪ U)) f Finset.inter_subset_right ?_
+    intro U hU _ a haT haU
+    rw [Finset.union_insert, add_comm (f (S ∪ U))]
+    -- Now compare inserting a at U and at S ∪ U. Since a ∈ T ∖ U, it is outside S.
+    refine add_le_add_of_forall_insert_add_le (fun V ↦ f (insert a V)) f
+      Finset.subset_union_right ?_
+    intro V _ hV b hb hbV
+    exact h V a b (by grind) hbV (by grind)
+
+end Insertion
 
 namespace IsSubmodular
 
