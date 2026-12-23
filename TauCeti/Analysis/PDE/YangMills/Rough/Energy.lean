@@ -270,6 +270,7 @@ end HaarMeasure
 
 omit [BorelSpace E] in
 /-- The zero potential has finite energy. -/
+@[simp]
 theorem isFiniteEnergyPotential_zero : S.IsFiniteEnergyPotential Ω 0 μ :=
   ⟨isRoughPotential_zero, by simp⟩
 

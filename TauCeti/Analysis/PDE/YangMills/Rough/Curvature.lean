@@ -41,8 +41,7 @@ A rough potential has a curvature, which is locally `L^{d/2}`
 (`TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.memLpLoc`): the derivative terms are, by
 definition, and the bracket `[A, A]` is because `W^{1,d/2}_loc ⊆ L^d_loc`. For a `C¹` potential the
 curvature is the classical one: as a matrix it is `TauCeti.connectionCurvature` of the
-matrix-valued one-form underlying `A`
-(`TauCeti.CompactMatrixStructureGroup.hasCurvatureOn_of_contDiffOn`,
+matrix-valued one-form underlying `A` (`ContDiffOn.hasCurvatureOn`,
 `TauCeti.CompactMatrixStructureGroup.connectionCurvature_eq_coe_curvatureOfFDeriv`).
 
 The dilation `A_c(x) = c A(c x)` has curvature `c² F(c x)`, a translate of `A` has the translated
@@ -182,6 +181,7 @@ theorem _root_.TauCeti.HasWeakFDerivOn.hasCurvatureOn
 
 /-- The zero potential has zero curvature. For a finite structure group it is the only potential, by
 `TauCeti.CompactMatrixStructureGroup.subsingleton_normedLieAlgebra_of_countable`. -/
+@[simp]
 theorem hasCurvatureOn_zero : S.HasCurvatureOn Ω 0 0 μ :=
   ⟨0, hasWeakFDerivOn_zero, .of_forall fun x => by ext v w; simp⟩
 
@@ -268,8 +268,8 @@ end HasCurvatureOn
 /-- **Smooth potentials.** The weak curvature of a potential that is `C¹` on `Ω` is its classical
 curvature, which is `TauCeti.connectionCurvature` read in the matrices
 (`TauCeti.CompactMatrixStructureGroup.connectionCurvature_eq_coe_curvatureOfFDeriv`). -/
-theorem hasCurvatureOn_of_contDiffOn [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
-    (hA : ContDiffOn ℝ 1 A Ω) :
+theorem _root_.ContDiffOn.hasCurvatureOn [FiniteDimensional ℝ E] [BorelSpace E]
+    [μ.IsAddHaarMeasure] (hA : ContDiffOn ℝ 1 A Ω) :
     S.HasCurvatureOn Ω A (fun x => S.curvatureOfFDeriv (A x) (fderiv ℝ A x)) μ :=
   hA.hasWeakFDerivOn_fderiv.hasCurvatureOn
 
@@ -288,6 +288,7 @@ theorem isRoughPotential_iff :
   Iff.rfl
 
 /-- The zero potential is a rough potential. -/
+@[simp]
 theorem isRoughPotential_zero : S.IsRoughPotential Ω 0 μ :=
   isRoughPotential_iff.2 memW1pLoc_zero
 
@@ -339,8 +340,8 @@ theorem dilate {c : ℝ} (hA : S.IsRoughPotential Ω A μ)
 end IsRoughPotential
 
 /-- Potentials that are `C¹` on `Ω` are rough potentials. -/
-theorem isRoughPotential_of_contDiffOn [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
-    (hA : ContDiffOn ℝ 1 A Ω) : S.IsRoughPotential Ω A μ :=
+theorem _root_.ContDiffOn.isRoughPotential [FiniteDimensional ℝ E] [BorelSpace E]
+    [μ.IsAddHaarMeasure] (hA : ContDiffOn ℝ 1 A Ω) : S.IsRoughPotential Ω A μ :=
   hA.memW1pLoc
 
 /-- The weak curvature is almost everywhere strongly measurable. -/
