@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Huber.TensorProduct.Topology
 import TauCeti.RingTheory.Henselian.CommonIdeal
 import TauCeti.RingTheory.Henselian.Radical
 import TauCeti.RingTheory.Huber.TensorProduct.UniversalProperty
+import TauCeti.RingTheory.IntegralOrder.LeftOrder
 
 /-!
 # The henselization of a Huber ring
@@ -416,33 +417,13 @@ variable {B : Type v} [CommRing B]
 
 /-! #### Henselian subrings cut out by a small submodule -/
 
-/-- The subring of elements `b` of `B` with `b Z ⊆ Z`, for a submodule `Z` of `B` over a subring
-`B₀`. It contains `B₀`, and `Z` is an ideal of it. -/
-private def multipliers {B₀ : Subring B} (Z : Submodule B₀ B) : Subring B where
-  carrier := {b | ∀ z ∈ Z, b * z ∈ Z}
-  mul_mem' {a b} ha hb z hz := by
-    rw [mul_assoc]
-    exact ha _ (hb z hz)
-  one_mem' z hz := by rwa [one_mul]
-  add_mem' {a b} ha hb z hz := by
-    rw [add_mul]
-    exact Z.add_mem (ha z hz) (hb z hz)
-  zero_mem' z _ := by
-    rw [zero_mul]
-    exact Z.zero_mem
-  neg_mem' {a} ha z hz := by
-    rw [neg_mul]
-    exact Z.neg_mem (ha z hz)
-
-private theorem le_multipliers {B₀ : Subring B} (Z : Submodule B₀ B) : B₀ ≤ multipliers Z :=
-  fun b hb z hz ↦ by simpa [Subring.smul_def] using Z.smul_mem ⟨b, hb⟩ hz
-
-/-- `Z` as an ideal of `multipliers Z`. -/
-private def multipliersIdeal {B₀ : Subring B} (Z : Submodule B₀ B) : Ideal (multipliers Z) where
+/-- `Z` as an ideal of the subring `Z.leftOrder.toSubring` of elements `b` with `b Z ⊆ Z`. -/
+private def leftOrderIdeal {B₀ : Subring B} (Z : Submodule B₀ B) :
+    Ideal Z.leftOrder.toSubring where
   carrier := {t | (t : B) ∈ Z}
   add_mem' := Z.add_mem
   zero_mem' := Z.zero_mem
-  smul_mem' c _ ht := c.property _ ht
+  smul_mem' c _ ht := Submodule.mem_leftOrder_iff.mp c.property _ ht
 
 /-- The `B₀`-span of the products `f₁ x * f₂ y` with `x, y ∈ K`. -/
 private def productSpan (B₀ : Subring B) {C : Type*} [CommRing C] (f₁ f₂ : C →+* B)
@@ -461,8 +442,8 @@ private theorem mul_mem_productSpan {x y : C} (hx : x ∈ K) (hy : y ∈ K) :
 maps the generators into it. -/
 private theorem mul_mem_productSpan_of_forall {b : B}
     (h : ∀ x ∈ K, ∀ y ∈ K, b * (f₁ x * f₂ y) ∈ productSpan B₀ f₁ f₂ K) :
-    b ∈ multipliers (productSpan B₀ f₁ f₂ K) := by
-  intro z hz
+    b ∈ (productSpan B₀ f₁ f₂ K).leftOrder.toSubring := by
+  refine Submodule.mem_leftOrder_iff.mpr fun z hz ↦ ?_
   induction hz using Submodule.span_induction with
   | mem z hz =>
     obtain ⟨x, hx, y, hy, rfl⟩ := hz
@@ -471,12 +452,14 @@ private theorem mul_mem_productSpan_of_forall {b : B}
   | add z w _ _ hz hw => simpa [mul_add] using add_mem hz hw
   | smul c z _ hz => simpa [mul_smul_comm] using Submodule.smul_mem _ c hz
 
-private theorem left_mem_multipliers (c : C) : f₁ c ∈ multipliers (productSpan B₀ f₁ f₂ K) :=
+private theorem left_mem_leftOrder (c : C) :
+    f₁ c ∈ (productSpan B₀ f₁ f₂ K).leftOrder.toSubring :=
   mul_mem_productSpan_of_forall fun x hx y hy ↦ by
     simpa [mul_assoc] using
       mul_mem_productSpan (B₀ := B₀) (f₁ := f₁) (f₂ := f₂) (K.mul_mem_left c hx) hy
 
-private theorem right_mem_multipliers (c : C) : f₂ c ∈ multipliers (productSpan B₀ f₁ f₂ K) :=
+private theorem right_mem_leftOrder (c : C) :
+    f₂ c ∈ (productSpan B₀ f₁ f₂ K).leftOrder.toSubring :=
   mul_mem_productSpan_of_forall fun x hx y hy ↦ by
     simpa [mul_left_comm] using
       mul_mem_productSpan (B₀ := B₀) (f₁ := f₁) (f₂ := f₂) hx (K.mul_mem_left c hy)
@@ -495,14 +478,16 @@ private theorem mem_idealImage_of_mem_productSpan [TopologicalSpace B] (Q : Pair
   | smul c z _ hz => simpa [Subring.smul_def] using Q.mul_mem_idealImage c.property hz
 
 /-- If `f₁` and `f₂` map `K` into the ideal of definition `J` of a pair of definition `(B₀, J)`
-along which `B₀` is henselian, then `multipliers Z` is henselian along `Z = productSpan B₀ f₁ f₂ K`:
-the ideal `Z` of `multipliers Z` is also an ideal of `B₀` contained in `J`. -/
-private theorem henselianRing_multipliersIdeal [TopologicalSpace B] (Q : PairOfDefinition B)
+along which `B₀` is henselian, then the left order of `Z = productSpan B₀ f₁ f₂ K` is henselian
+along `Z`: the ideal `Z` of the left order is also an ideal of `B₀` contained in `J`. -/
+private theorem henselianRing_leftOrderIdeal [TopologicalSpace B] (Q : PairOfDefinition B)
     [HenselianRing Q.ringOfDefinition Q.idealOfDefinition] {f₁ f₂ : C →+* B}
     (h₁ : ∀ x ∈ K, f₁ x ∈ Q.idealImage 1) (h₂ : ∀ x ∈ K, f₂ x ∈ Q.idealImage 1) :
-    HenselianRing (multipliers (productSpan Q.ringOfDefinition f₁ f₂ K))
-      (multipliersIdeal (productSpan Q.ringOfDefinition f₁ f₂ K)) :=
-  (Subring.inclusion (le_multipliers _)).henselianRing_of_surjOn (I := Q.idealOfDefinition)
+    HenselianRing (productSpan Q.ringOfDefinition f₁ f₂ K).leftOrder.toSubring
+      (leftOrderIdeal (productSpan Q.ringOfDefinition f₁ f₂ K)) :=
+  RingHom.henselianRing_of_surjOn (I := Q.idealOfDefinition)
+    (Subring.inclusion fun b hb ↦
+      (productSpan Q.ringOfDefinition f₁ f₂ K).leftOrder.algebraMap_mem ⟨b, hb⟩)
     fun t ht ↦ by
       obtain ⟨j, hj, hjt⟩ := (Q.mem_idealImage 1).mp (mem_idealImage_of_mem_productSpan Q h₁ h₂ ht)
       exact ⟨j, by simpa using hj, Subtype.ext hjt⟩
@@ -510,15 +495,16 @@ private theorem henselianRing_multipliersIdeal [TopologicalSpace B] (Q : PairOfD
 end ProductSpan
 
 /-- If `f` maps `L` into the `k`-th neighbourhood `Jᵏ` of zero of `B`, then so does the ideal of
-`multipliers (productSpan B₀ f f K)` generated by `f (K K L)`: its generators `t f(a z)` with
+the left order of `productSpan B₀ f f K` generated by `f (K K L)`: its generators `t f(a z)` with
 `a ∈ K K` and `z ∈ L` are `(t f(a)) f(z)` with `t f(a) ∈ productSpan B₀ f f K ⊆ B₀`. -/
 private theorem mem_idealImage_of_mem_map [TopologicalSpace B] (Q : PairOfDefinition B)
     {C : Type*} [CommRing C] {f : C →+* B} {K L : Ideal C} {k : ℕ}
     (hZ : ∀ z ∈ productSpan Q.ringOfDefinition f f K, z ∈ Q.ringOfDefinition)
-    (hL : ∀ w ∈ L, f w ∈ Q.idealImage k) {t : multipliers (productSpan Q.ringOfDefinition f f K)}
-    (ht : t ∈ (K * K * L).map (f.codRestrict _ left_mem_multipliers)) :
+    (hL : ∀ w ∈ L, f w ∈ Q.idealImage k)
+    {t : (productSpan Q.ringOfDefinition f f K).leftOrder.toSubring}
+    (ht : t ∈ (K * K * L).map (f.codRestrict _ left_mem_leftOrder)) :
     (t : B) ∈ Q.idealImage k := by
-  suffices ∀ s : multipliers (productSpan Q.ringOfDefinition f f K), ((s * t : _) : B) ∈
+  suffices ∀ s : (productSpan Q.ringOfDefinition f f K).leftOrder.toSubring, ((s * t : _) : B) ∈
       Q.idealImage k by simpa using this 1
   induction ht using Submodule.span_induction with
   | mem t ht =>
@@ -528,7 +514,8 @@ private theorem mem_idealImage_of_mem_map [TopologicalSpace B] (Q : PairOfDefini
     · have hfa : f a ∈ productSpan Q.ringOfDefinition f f K :=
         Submodule.mul_induction_on ha (fun x hx y hy ↦ by simpa using mul_mem_productSpan hx hy)
           fun x y hx hy ↦ by simpa using add_mem hx hy
-      simpa [mul_assoc] using Q.mul_mem_idealImage (hZ _ (s.property _ hfa)) (hL z hz)
+      simpa [mul_assoc] using
+        Q.mul_mem_idealImage (hZ _ (Submodule.mem_leftOrder_iff.mp s.property _ hfa)) (hL z hz)
     · simpa [mul_add] using add_mem hx hy
   | zero => simp
   | add t t' _ _ ht ht' => exact fun s ↦ by simpa [mul_add] using add_mem (ht s) (ht' s)
@@ -558,19 +545,19 @@ private theorem exists_continuous_ringHom_henselization {φ : A →+* B} (hφ : 
   have hf : Continuous f := hφ.comp continuous_subtypeVal
   obtain ⟨m, hm⟩ := exists_forall_pow_mem P.isAdic_idealOfDefinition Q hf 1
   set Z := productSpan Q.ringOfDefinition f f (P.idealOfDefinition ^ m)
-  have := henselianRing_multipliersIdeal Q hm hm
-  let f₀ : P.ringOfDefinition →+* multipliers Z := f.codRestrict _ left_mem_multipliers
-  let _ : Algebra P.ringOfDefinition (multipliers Z) := f₀.toAlgebra
+  have := henselianRing_leftOrderIdeal Q hm hm
+  let f₀ : P.ringOfDefinition →+* Z.leftOrder.toSubring := f.codRestrict _ left_mem_leftOrder
+  let _ : Algebra P.ringOfDefinition Z.leftOrder.toSubring := f₀.toAlgebra
   -- `I` maps into the radical of `Z`, since `f(i)²ᵐ = f(iᵐ) f(iᵐ)`.
-  have hI : P.idealOfDefinition.map (algebraMap _ (multipliers Z)) ≤
-      (multipliersIdeal Z).radical :=
+  have hI : P.idealOfDefinition.map (algebraMap _ Z.leftOrder.toSubring) ≤
+      (leftOrderIdeal Z).radical :=
     Ideal.map_le_iff_le_comap.mpr fun i hi ↦ ⟨m + m, by
-      simpa [pow_add, f₀, RingHom.algebraMap_toAlgebra, multipliersIdeal] using
+      simpa [pow_add, f₀, RingHom.algebraMap_toAlgebra, leftOrderIdeal] using
         mul_mem_productSpan (B₀ := Q.ringOfDefinition) (f₁ := f) (f₂ := f)
           (Ideal.pow_mem_pow hi m) (Ideal.pow_mem_pow hi m)⟩
-  let g₀ := TauCeti.Henselization.lift (J := (multipliersIdeal Z).radical) hI
-  refine ⟨(multipliers Z).subtype.comp g₀.toRingHom, RingHom.ext fun c ↦ ?_, ?_⟩
-  · simp [g₀.commutes, f₀, RingHom.algebraMap_toAlgebra, f]
+  let g₀ := TauCeti.Henselization.lift (J := (leftOrderIdeal Z).radical) hI
+  refine ⟨Z.leftOrder.toSubring.subtype.comp g₀.toRingHom, RingHom.ext fun c ↦ ?_, ?_⟩
+  · exact congrArg Subtype.val (g₀.commutes c)
   -- Continuity: `g₀ ((I A₀ʰ)ᵐ⁺ᵐ⁺ʳ)` lies in the ideal of `T` generated by `f(Iᵐ⁺ᵐ⁺ʳ)`, whose
   -- elements `t f(w) = (t f(a)) f(z)` with `a ∈ Iᵐ Iᵐ`, `z ∈ Iʳ` lie in `Jᵏ` once `f(Iʳ) ⊆ Jᵏ`.
   refine continuous_of_continuousAt_zero _ ?_
@@ -579,33 +566,20 @@ private theorem exists_continuous_ringHom_henselization {φ : A →+* B} (hφ : 
     Q.hasBasis_nhds_zero).mpr fun k _ ↦ ?_
   obtain ⟨r, hr⟩ := exists_forall_pow_mem P.isAdic_idealOfDefinition Q hf k
   refine ⟨m + m + r, trivial, fun y hy ↦ ?_⟩
-  have hy' : g₀ y ∈ (P.idealOfDefinition ^ (m + m + r)).map (algebraMap _ (multipliers Z)) := by
-    have := Ideal.mem_map_of_mem (g₀ : A₀ʰ →+* multipliers Z) hy
+  have hy' :
+      g₀ y ∈ (P.idealOfDefinition ^ (m + m + r)).map (algebraMap _ Z.leftOrder.toSubring) := by
+    have := Ideal.mem_map_of_mem (g₀ : A₀ʰ →+* Z.leftOrder.toSubring) hy
     rwa [Ideal.map_pow, TauCeti.Henselization.map_extended, ← Ideal.map_pow] at this
   rw [pow_add, pow_add] at hy'
   exact mem_idealImage_of_mem_map Q (fun z hz ↦ Q.idealImage_le_ringOfDefinition 1
     (mem_idealImage_of_mem_productSpan Q hm hm hz)) hr hy'
-
-omit [IsTopologicalRing A] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
-  [IsHenselian B] in
-/-- Ring maps out of `Aʰ` which agree on `A` and on `A₀ʰ` are equal. -/
-private theorem ringHom_ext_of_comp {ψ₁ ψ₂ : P.Henselization →+* B}
-    (hA : ψ₁.comp (algebraMap A P.Henselization) = ψ₂.comp (algebraMap A P.Henselization))
-    (hC : ψ₁.comp (algebraMap A₀ʰ P.Henselization) = ψ₂.comp (algebraMap A₀ʰ P.Henselization)) :
-    ψ₁ = ψ₂ := by
-  ext x
-  refine (isPushout P).out.inductionOn x (fun c ↦ RingHom.congr_fun hC c) (fun a y h ↦ ?_)
-    fun y z hy hz ↦ ?_
-  · rw [Algebra.smul_def, map_mul, map_mul, h]
-    exact congrArg (· * ψ₂ y) (RingHom.congr_fun hA a)
-  · rw [map_add, map_add, hy, hz]
 
 /-- **Uniqueness in the universal property of the henselization.** Two continuous maps from `Aʰ`
 to a henselian Huber ring which agree on `A` are equal. -/
 theorem ringHom_ext {ψ₁ ψ₂ : P.Henselization →+* B} (h₁ : Continuous ψ₁) (h₂ : Continuous ψ₂)
     (h : ψ₁.comp (algebraMap A P.Henselization) = ψ₂.comp (algebraMap A P.Henselization)) :
     ψ₁ = ψ₂ := by
-  refine ringHom_ext_of_comp P h ?_
+  refine Algebra.TensorProduct.ringHom_ext (f := ψ₁) (g := ψ₂) h ?_
   obtain ⟨Q⟩ := IsHuberRing.nonempty_pairOfDefinition (A := B)
   have := Q.henselianRing_iff_isHenselian.mpr ‹_›
   set f₁ := ψ₁.comp (algebraMap A₀ʰ P.Henselization)
@@ -618,26 +592,26 @@ theorem ringHom_ext {ψ₁ ψ₂ : P.Henselization →+* B} (h₁ : Continuous �
   set n := max n₁ n₂
   set Z :=
     productSpan Q.ringOfDefinition f₁ f₂ (TauCeti.Henselization.extended P.idealOfDefinition ^ n)
-  have := henselianRing_multipliersIdeal Q
+  have := henselianRing_leftOrderIdeal Q
     (fun x hx ↦ hn₁ x (Ideal.pow_le_pow_right (le_max_left _ _) hx))
     (fun x hx ↦ hn₂ x (Ideal.pow_le_pow_right (le_max_right _ _) hx))
   -- `f₁` and `f₂` agree on `A₀`.
   have hA₀ (a : P.ringOfDefinition) :
       f₁ (algebraMap P.ringOfDefinition A₀ʰ a) = f₂ (algebraMap P.ringOfDefinition A₀ʰ a) := by
     simpa [f₁, f₂, algebraMap_algebraMap] using RingHom.congr_fun h a
-  let g₁ : A₀ʰ →+* multipliers Z := f₁.codRestrict _ left_mem_multipliers
-  let g₂ : A₀ʰ →+* multipliers Z := f₂.codRestrict _ right_mem_multipliers
+  let g₁ : A₀ʰ →+* Z.leftOrder.toSubring := f₁.codRestrict _ left_mem_leftOrder
+  let g₂ : A₀ʰ →+* Z.leftOrder.toSubring := f₂.codRestrict _ right_mem_leftOrder
   -- The image of `I` lies in the radical of `Z`, since `f₁(i)²ⁿ = f₁(iⁿ) f₂(iⁿ)`.
   have hI : P.idealOfDefinition.map (g₁.comp (algebraMap _ A₀ʰ)) ≤
-      Ring.jacobson (multipliers Z) := by
-    refine le_trans (b := (multipliersIdeal Z).radical) ?_ HenselianRing.jac
+      Ring.jacobson Z.leftOrder.toSubring := by
+    refine le_trans (b := (leftOrderIdeal Z).radical) ?_ HenselianRing.jac
     refine Ideal.map_le_iff_le_comap.mpr fun i hi ↦ ⟨n + n, ?_⟩
     have hin : algebraMap P.ringOfDefinition A₀ʰ i ^ n ∈
         TauCeti.Henselization.extended P.idealOfDefinition ^ n :=
       Ideal.pow_mem_pow (Ideal.mem_map_of_mem _ hi) n
     have := mul_mem_productSpan (B₀ := Q.ringOfDefinition) (f₁ := f₁) (f₂ := f₂) hin hin
     rw [map_pow, map_pow, ← hA₀, ← pow_add] at this
-    simpa [g₁, multipliersIdeal] using this
+    simpa [g₁, leftOrderIdeal] using this
   have hg := TauCeti.Henselization.ringHom_ext_of_map_le_jacobson (g₁ := g₁) (g₂ := g₂)
     (RingHom.ext fun a ↦ Subtype.ext (hA₀ a)) hI
   exact RingHom.ext fun c ↦ congrArg Subtype.val (RingHom.congr_fun hg c)
