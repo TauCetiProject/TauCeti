@@ -89,11 +89,11 @@ end Contraction
 
 section Bialgebra
 
-variable {k A B : Type*} [CommSemiring k] [Semiring A] [Bialgebra k A] [Semiring B]
-  [Bialgebra k B] [Module.Finite k A] [Module.Projective k A]
+variable {k A B : Type*} [CommSemiring k] [Semiring A] [Semiring B]
 
 /-- The contraction of `θ` is unital if and only if `(id ⊗ ε) θ = 1`. -/
-theorem contractionEquiv_one_iff (θ : B ⊗[k] A) :
+theorem contractionEquiv_one_iff [Bialgebra k A] [Bialgebra k B] [Module.Finite k A]
+    [Module.Projective k A] (θ : B ⊗[k] A) :
     contractionEquiv θ 1 = 1 ↔ Bialgebra.TensorProduct.projectLeft (R := k) θ = 1 := by
   have h : contractionEquiv θ 1 = Bialgebra.TensorProduct.projectLeft (R := k) θ := by
     rw [contractionEquiv_apply, LinearMap.ofConv_one_eq_counit, LinearMap.tensorComponent_def]
@@ -102,7 +102,8 @@ theorem contractionEquiv_one_iff (θ : B ⊗[k] A) :
 
 /-- The contraction of `θ` is multiplicative for the convolution product if and only if
 `(id ⊗ Δ) θ = θ₁₂ θ₁₃`. -/
-theorem contractionEquiv_mul_iff (θ : B ⊗[k] A) :
+theorem contractionEquiv_mul_iff [Bialgebra k A] [Algebra k B] [Module.Finite k A]
+    [Module.Projective k A] (θ : B ⊗[k] A) :
     (∀ φ ψ : ConvolutionDual k A,
       contractionEquiv θ (φ * ψ) = contractionEquiv θ φ * contractionEquiv θ ψ) ↔
       Algebra.TensorProduct.map (AlgHom.id k B) (Bialgebra.comulAlgHom k A) θ =
@@ -140,7 +141,8 @@ theorem contractionEquiv_mul_iff (θ : B ⊗[k] A) :
   | add w w' hw hw' => simp only [map_add, LinearMap.add_apply, hw, hw']
 
 /-- The contraction of `θ` preserves counits if and only if `(ε ⊗ id) θ = 1`. -/
-theorem contractionEquiv_counit_iff (θ : B ⊗[k] A) :
+theorem contractionEquiv_counit_iff [Bialgebra k A] [Bialgebra k B] [Module.Finite k A]
+    [Module.Projective k A] (θ : B ⊗[k] A) :
     (∀ φ : ConvolutionDual k A,
       Coalgebra.counit (R := k) (contractionEquiv θ φ) = Coalgebra.counit (R := k) φ) ↔
       Bialgebra.TensorProduct.projectRight (R := k) θ = 1 := by
@@ -156,7 +158,8 @@ theorem contractionEquiv_counit_iff (θ : B ⊗[k] A) :
 
 /-- The contraction of `θ` preserves comultiplications if and only if
 `(Δ ⊗ id) θ = θ₁₃ θ₂₃`. -/
-theorem contractionEquiv_comul_iff (θ : B ⊗[k] A) :
+theorem contractionEquiv_comul_iff [Algebra k A] [Bialgebra k B] [Module.Finite k A]
+    [Module.Projective k A] (θ : B ⊗[k] A) :
     (∀ φ : ConvolutionDual k A, Coalgebra.comul (R := k) (contractionEquiv θ φ) =
       TensorProduct.map (contractionEquiv θ) (contractionEquiv θ) (Coalgebra.comul φ)) ↔
       Algebra.TensorProduct.map (Bialgebra.comulAlgHom k B) (AlgHom.id k A) θ =

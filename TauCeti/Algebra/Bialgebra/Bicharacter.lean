@@ -47,8 +47,67 @@ open Algebra.TensorProduct (includeLeft includeRight)
 
 namespace TauCeti
 
-variable {k A B : Type*} [CommSemiring k] [Semiring A] [Bialgebra k A] [Semiring B]
-  [Bialgebra k B]
+variable {k A B A' B' : Type*} [CommSemiring k] [Semiring A] [Semiring B] [Semiring A']
+  [Semiring B']
+
+/-- Exchanging the factors turns the condition on the comultiplication of `A` into the condition on
+the left factor. -/
+private theorem comul_left_comm_iff [Bialgebra k A] [Algebra k B] {θ : B ⊗[k] A} :
+    Algebra.TensorProduct.map (Bialgebra.comulAlgHom k A) (AlgHom.id k B)
+          (Algebra.TensorProduct.comm k B A θ) =
+        Algebra.TensorProduct.map (includeLeft : A →ₐ[k] A ⊗[k] A) (AlgHom.id k B)
+            (Algebra.TensorProduct.comm k B A θ) *
+          Algebra.TensorProduct.map (includeRight : A →ₐ[k] A ⊗[k] A) (AlgHom.id k B)
+            (Algebra.TensorProduct.comm k B A θ) ↔
+      Algebra.TensorProduct.map (AlgHom.id k B) (Bialgebra.comulAlgHom k A) θ =
+        Algebra.TensorProduct.map (AlgHom.id k B) (includeLeft : A →ₐ[k] A ⊗[k] A) θ *
+          Algebra.TensorProduct.map (AlgHom.id k B) (includeRight : A →ₐ[k] A ⊗[k] A) θ := by
+  rw [← Algebra.TensorProduct.comm_comp_map_apply, ← Algebra.TensorProduct.comm_comp_map_apply,
+    ← Algebra.TensorProduct.comm_comp_map_apply, ← map_mul, EmbeddingLike.apply_eq_iff_eq]
+
+/-- Multiplicativity in the left variable passes to the image under a bialgebra morphism of the left
+factor and an algebra morphism of the right factor. -/
+private theorem comul_left_map [Algebra k A] [Algebra k A'] [Bialgebra k B] [Bialgebra k B']
+    {θ : B ⊗[k] A}
+    (h : Algebra.TensorProduct.map (Bialgebra.comulAlgHom k B) (AlgHom.id k A) θ =
+      Algebra.TensorProduct.map (includeLeft : B →ₐ[k] B ⊗[k] B) (AlgHom.id k A) θ *
+        Algebra.TensorProduct.map (includeRight : B →ₐ[k] B ⊗[k] B) (AlgHom.id k A) θ)
+    (f : B →ₐc[k] B') (g : A →ₐ[k] A') :
+    Algebra.TensorProduct.map (Bialgebra.comulAlgHom k B') (AlgHom.id k A')
+        (Algebra.TensorProduct.map (f : B →ₐ[k] B') g θ) =
+      Algebra.TensorProduct.map (includeLeft : B' →ₐ[k] B' ⊗[k] B') (AlgHom.id k A')
+          (Algebra.TensorProduct.map (f : B →ₐ[k] B') g θ) *
+        Algebra.TensorProduct.map (includeRight : B' →ₐ[k] B' ⊗[k] B') (AlgHom.id k A')
+          (Algebra.TensorProduct.map (f : B →ₐ[k] B') g θ) := by
+  -- `f ⊗ f` commutes with the comultiplication and with both inclusions of the factors.
+  have hΔ := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_left
+    g (BialgHom.map_comp_comulAlgHom f)) θ
+  have hl := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_left
+    g (Algebra.TensorProduct.map_comp_includeLeft (f : B →ₐ[k] B') (f : B →ₐ[k] B'))) θ
+  have hr := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_left
+    g (Algebra.TensorProduct.map_comp_includeRight (f : B →ₐ[k] B') (f : B →ₐ[k] B'))) θ
+  simp only [AlgHom.comp_apply] at hΔ hl hr
+  rw [hΔ, h, map_mul, hl, hr]
+
+/-- Multiplicativity in the right variable passes to the image under an algebra morphism of the left
+factor and a bialgebra morphism of the right factor: exchange the factors in `comul_left_map`. -/
+private theorem comul_right_map [Bialgebra k A] [Bialgebra k A'] [Algebra k B] [Algebra k B']
+    {θ : B ⊗[k] A}
+    (h : Algebra.TensorProduct.map (AlgHom.id k B) (Bialgebra.comulAlgHom k A) θ =
+      Algebra.TensorProduct.map (AlgHom.id k B) (includeLeft : A →ₐ[k] A ⊗[k] A) θ *
+        Algebra.TensorProduct.map (AlgHom.id k B) (includeRight : A →ₐ[k] A ⊗[k] A) θ)
+    (f : B →ₐ[k] B') (g : A →ₐc[k] A') :
+    Algebra.TensorProduct.map (AlgHom.id k B') (Bialgebra.comulAlgHom k A')
+        (Algebra.TensorProduct.map f (g : A →ₐ[k] A') θ) =
+      Algebra.TensorProduct.map (AlgHom.id k B') (includeLeft : A' →ₐ[k] A' ⊗[k] A')
+          (Algebra.TensorProduct.map f (g : A →ₐ[k] A') θ) *
+        Algebra.TensorProduct.map (AlgHom.id k B') (includeRight : A' →ₐ[k] A' ⊗[k] A')
+          (Algebra.TensorProduct.map f (g : A →ₐ[k] A') θ) := by
+  have hθ := comul_left_map (comul_left_comm_iff.mpr h) g f
+  rw [← Algebra.TensorProduct.comm_comp_map_apply f (g : A →ₐ[k] A') θ] at hθ
+  exact comul_left_comm_iff.mp hθ
+
+variable [Bialgebra k A] [Bialgebra k B]
 
 /-- A tensor `θ : B ⊗[k] A` is a **bicharacter** if it is multiplicative and unital in each
 variable: `(Δ ⊗ id) θ = θ₁₃ θ₂₃`, `(id ⊗ Δ) θ = θ₁₂ θ₁₃`, `(ε ⊗ id) θ = 1` and
@@ -78,21 +137,6 @@ theorem isBicharacter_one : IsBicharacter (1 : B ⊗[k] A) where
   counit_left := map_one _
   counit_right := map_one _
 
-/-- Exchanging the factors turns the condition on the comultiplication of `A` into the condition on
-the left factor. -/
-private theorem comul_left_comm_iff {θ : B ⊗[k] A} :
-    Algebra.TensorProduct.map (Bialgebra.comulAlgHom k A) (AlgHom.id k B)
-          (Algebra.TensorProduct.comm k B A θ) =
-        Algebra.TensorProduct.map (includeLeft : A →ₐ[k] A ⊗[k] A) (AlgHom.id k B)
-            (Algebra.TensorProduct.comm k B A θ) *
-          Algebra.TensorProduct.map (includeRight : A →ₐ[k] A ⊗[k] A) (AlgHom.id k B)
-            (Algebra.TensorProduct.comm k B A θ) ↔
-      Algebra.TensorProduct.map (AlgHom.id k B) (Bialgebra.comulAlgHom k A) θ =
-        Algebra.TensorProduct.map (AlgHom.id k B) (includeLeft : A →ₐ[k] A ⊗[k] A) θ *
-          Algebra.TensorProduct.map (AlgHom.id k B) (includeRight : A →ₐ[k] A ⊗[k] A) θ := by
-  rw [← Algebra.TensorProduct.comm_comp_map_apply, ← Algebra.TensorProduct.comm_comp_map_apply,
-    ← Algebra.TensorProduct.comm_comp_map_apply, ← map_mul, EmbeddingLike.apply_eq_iff_eq]
-
 /-- **The bicharacter condition is symmetric in the two variables.** Exchanging the factors of a
 bicharacter gives a bicharacter. -/
 theorem IsBicharacter.comm {θ : B ⊗[k] A} (h : IsBicharacter θ) :
@@ -112,47 +156,7 @@ theorem isBicharacter_comm_iff {θ : B ⊗[k] A} :
   have hθ := h.comm
   rwa [← Algebra.TensorProduct.comm_symm, AlgEquiv.symm_apply_apply] at hθ
 
-variable {A' B' : Type*} [Semiring A'] [Bialgebra k A'] [Semiring B'] [Bialgebra k B']
-
-/-- Multiplicativity in the left variable passes to the image under a bialgebra morphism of the left
-factor and an algebra morphism of the right factor. -/
-private theorem comul_left_map {θ : B ⊗[k] A}
-    (h : Algebra.TensorProduct.map (Bialgebra.comulAlgHom k B) (AlgHom.id k A) θ =
-      Algebra.TensorProduct.map (includeLeft : B →ₐ[k] B ⊗[k] B) (AlgHom.id k A) θ *
-        Algebra.TensorProduct.map (includeRight : B →ₐ[k] B ⊗[k] B) (AlgHom.id k A) θ)
-    (f : B →ₐc[k] B') (g : A →ₐ[k] A') :
-    Algebra.TensorProduct.map (Bialgebra.comulAlgHom k B') (AlgHom.id k A')
-        (Algebra.TensorProduct.map (f : B →ₐ[k] B') g θ) =
-      Algebra.TensorProduct.map (includeLeft : B' →ₐ[k] B' ⊗[k] B') (AlgHom.id k A')
-          (Algebra.TensorProduct.map (f : B →ₐ[k] B') g θ) *
-        Algebra.TensorProduct.map (includeRight : B' →ₐ[k] B' ⊗[k] B') (AlgHom.id k A')
-          (Algebra.TensorProduct.map (f : B →ₐ[k] B') g θ) := by
-  -- `f ⊗ f` commutes with the comultiplication and with both inclusions of the factors.
-  have hΔ := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_left
-    g (BialgHom.map_comp_comulAlgHom f)) θ
-  have hl := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_left
-    g (Algebra.TensorProduct.map_comp_includeLeft (f : B →ₐ[k] B') (f : B →ₐ[k] B'))) θ
-  have hr := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_left
-    g (Algebra.TensorProduct.map_comp_includeRight (f : B →ₐ[k] B') (f : B →ₐ[k] B'))) θ
-  simp only [AlgHom.comp_apply] at hΔ hl hr
-  rw [hΔ, h, map_mul, hl, hr]
-
-/-- Multiplicativity in the right variable passes to the image under an algebra morphism of the left
-factor and a bialgebra morphism of the right factor: exchange the factors in `comul_left_map`. -/
-private theorem comul_right_map {θ : B ⊗[k] A}
-    (h : Algebra.TensorProduct.map (AlgHom.id k B) (Bialgebra.comulAlgHom k A) θ =
-      Algebra.TensorProduct.map (AlgHom.id k B) (includeLeft : A →ₐ[k] A ⊗[k] A) θ *
-        Algebra.TensorProduct.map (AlgHom.id k B) (includeRight : A →ₐ[k] A ⊗[k] A) θ)
-    (f : B →ₐ[k] B') (g : A →ₐc[k] A') :
-    Algebra.TensorProduct.map (AlgHom.id k B') (Bialgebra.comulAlgHom k A')
-        (Algebra.TensorProduct.map f (g : A →ₐ[k] A') θ) =
-      Algebra.TensorProduct.map (AlgHom.id k B') (includeLeft : A' →ₐ[k] A' ⊗[k] A')
-          (Algebra.TensorProduct.map f (g : A →ₐ[k] A') θ) *
-        Algebra.TensorProduct.map (AlgHom.id k B') (includeRight : A' →ₐ[k] A' ⊗[k] A')
-          (Algebra.TensorProduct.map f (g : A →ₐ[k] A') θ) := by
-  have hθ := comul_left_map (comul_left_comm_iff.mpr h) g f
-  rw [← Algebra.TensorProduct.comm_comp_map_apply f (g : A →ₐ[k] A') θ] at hθ
-  exact comul_left_comm_iff.mp hθ
+variable [Bialgebra k A'] [Bialgebra k B']
 
 /-- Bialgebra morphisms of the two factors send bicharacters to bicharacters. -/
 theorem IsBicharacter.map {θ : B ⊗[k] A} (h : IsBicharacter θ) (f : B →ₐc[k] B')
