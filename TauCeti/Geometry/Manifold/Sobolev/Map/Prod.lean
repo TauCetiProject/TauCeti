@@ -61,9 +61,8 @@ theorem chartDomain_prodMk (x : M) :
   refine Opens.ext ?_
   rw [Opens.coe_inf, coe_chartDomain, coe_chartDomain, coe_chartDomain, ← interior_inter]
   congr 1
-  ext y
-  simp only [extChartAt_prod, PartialEquiv.prod_source, mem_inter_iff, mem_preimage, mem_prod]
-  tauto
+  rw [extChartAt_prod, PartialEquiv.prod_source, mk_preimage_prod, preimage_inter,
+    inter_inter_distrib_left]
 
 variable [MeasureSpace E] {p : ℝ≥0∞}
 
