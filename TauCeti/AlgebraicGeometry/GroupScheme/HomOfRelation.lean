@@ -8,9 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
-public import Mathlib.CategoryTheory.Sites.Over
-public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
+import Mathlib.CategoryTheory.Sites.Over
+import Mathlib.CategoryTheory.Sites.SubcanonicalOver
+import TauCeti.CategoryTheory.Sites.HomOfRelation
 
 /-!
 # Homomorphisms of group schemes from relations total on an fpqc cover
@@ -19,8 +19,8 @@ Let `A`, `B`, `W` be group objects over a scheme `S` and `f : W ⟶ B` a homomor
 relation `R` between the points of `W` and of `A`, stable under pull-back and quotients, whose only
 points related to `1` are killed by `f`, defines a homomorphism `F : A ⟶ B` with `y ≫ F = x ≫ f`
 whenever `R x y`, as soon as every member of an fpqc cover of `A` is related to some point of `W`
-(`TauCeti.GroupScheme.exists_isMonHom_of_rel`). This is descent for representable functors, which
-are fpqc sheaves.
+(`TauCeti.GroupScheme.exists_isMonHom_of_rel`). This is the case of the fpqc topology of
+`CategoryTheory.GrothendieckTopology.exists_isMonHom_of_rel`.
 
 ## Provenance
 
@@ -32,7 +32,7 @@ multiplicative group objects in place of additive ones.
 
 public section
 
-open CategoryTheory GrothendieckTopology Limits MonoidalCategory CartesianMonoidalCategory MonObj
+open CategoryTheory GrothendieckTopology CartesianMonoidalCategory MonObj
 
 open scoped CategoryTheory.MonObj
 
@@ -60,47 +60,13 @@ theorem exists_isMonHom_of_rel (f : W ⟶ B) [IsMonHom f]
       P g → ∃ x : Over.mk (g ≫ A.hom) ⟶ W, R x (Over.homMk g)) :
     ∃ F : A ⟶ B, IsMonHom F ∧
       ∀ (T : Over S) (x : T ⟶ W) (y : T ⟶ A), R x y → y ≫ F = x ≫ f := by
-  -- The points of `A` related to some point of `W` form a sieve `D`. It contains the fpqc cover, so
-  -- it covers for the canonical topology, for which `B` is a sheaf: the values of `f` glue to `F`.
+  -- The points of `A` related to some point of `W` form a sieve, which contains the fpqc cover.
   let D : Sieve A :=
     { arrows _ y := ∃ x, R x y, downward_closed := fun ⟨x, hx⟩ a ↦ ⟨a ≫ x, h_nat a hx⟩ }
-  have hD_fpqc : Sieve.overEquiv A D ∈ AlgebraicGeometry.Scheme.fpqcTopology A.left :=
+  have hD : Sieve.overEquiv A D ∈ AlgebraicGeometry.Scheme.fpqcTopology A.left :=
     Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition.2
       ⟨P, hP, fun Z g hg ↦ ⟨_, _, 𝟙 _, h_total Z g hg, rfl⟩⟩
-  have hD : D ∈ Sheaf.canonicalTopology (Over S) A :=
-    le_canonical _ _ ((mem_over_iff _ D).2 hD_fpqc)
-  -- Two points related to the same `y` differ by a point related to `1`.
-  have same_value {T : Over S} (x x' : T ⟶ W) (y : T ⟶ A) (hx : R x y) (hx' : R x' y) :
-      x ≫ f = x' ≫ f := by
-    have h_one : R (x / x') 1 := by simpa using h_div hx hx'
-    rw [← div_eq_one, ← GrpObj.div_comp, h_ker _ h_one]
-  -- The values `hy.choose ≫ f` form a compatible family on `D`.
-  let values : Presieve.FamilyOfElements (yoneda.obj B) D.arrows := fun _ _ hy ↦ hy.choose ≫ f
-  have h_compatible : values.Compatible := fun T₁ T₂ U a₁ a₂ y₁ y₂ hy₁ hy₂ h_eq ↦ by
-    have h_rel : R (a₂ ≫ hy₂.choose) (a₁ ≫ y₁) := by
-      simpa only [h_eq] using h_nat a₂ hy₂.choose_spec
-    simpa [values, ← Category.assoc] using same_value _ _ _ (h_nat a₁ hy₁.choose_spec) h_rel
-  obtain ⟨F, hF⟩ :
-      ∃ F : A ⟶ B, ∀ (T : Over S) (y : T ⟶ A) (hy : ∃ x, R x y), y ≫ F = hy.choose ≫ f :=
-    (Sheaf.isSheaf_yoneda_obj B D hD values h_compatible).exists
-  have hF_spec (T : Over S) (x : T ⟶ W) (y : T ⟶ A) (hxy : R x y) : y ≫ F = x ≫ f := by
-    have hy : ∃ x, R x y := ⟨x, hxy⟩
-    exact (hF T y hy).trans (same_value _ x y hy.choose_spec hxy)
-  refine ⟨F, (isMonHom_iff_mul_hom F).2 ?_, hF_spec⟩
-  rw [MonObj.mul_eq_mul, MonObj.mul_eq_mul, MonObj.comp_mul, tensorHom_fst, tensorHom_snd]
-  -- Multiplicativity on the projections `p`, `q` is local on `A ⊗ A`: test it on the points at
-  -- which `p * q` is related to some `x` and `q` to some `x'`; there `p` is related to `x / x'`.
-  have h_cover : D.pullback (fst A A * snd A A) ⊓ D.pullback (snd A A) ∈
-      Sheaf.canonicalTopology (Over S) _ :=
-    intersection_covering _ (pullback_stable _ _ hD) (pullback_stable _ _ hD)
-  refine ((Sheaf.isSheaf_yoneda_obj B).isSeparated _ h_cover).ext fun T a ⟨⟨x, hx⟩, x', hx'⟩ ↦ ?_
-  have h_quot : R (x / x') (a ≫ fst A A) := by simpa [comp_mul] using h_div hx hx'
-  -- the values of `yoneda.obj B` on `a` are the composites with `a`
-  change a ≫ (fst A A * snd A A) ≫ F = a ≫ (fst A A ≫ F * snd A A ≫ F)
-  calc a ≫ (fst A A * snd A A) ≫ F
-    _ = x ≫ f := by rw [← Category.assoc, hF_spec T x _ hx]
-    _ = (x / x') ≫ f * x' ≫ f := by rw [GrpObj.div_comp, div_mul_cancel]
-    _ = a ≫ (fst A A ≫ F * snd A A ≫ F) := by
-      rw [← hF_spec T _ _ h_quot, ← hF_spec T _ _ hx', comp_mul, Category.assoc, Category.assoc]
+  exact GrothendieckTopology.exists_isMonHom_of_rel f R h_nat h_div h_ker
+    ((AlgebraicGeometry.Scheme.fpqcTopology.mem_over_iff D).2 hD) fun _ _ hy ↦ hy
 
 end TauCeti.GroupScheme
