@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import TauCeti.Analysis.InnerProductSpace.JohnEllipsoid
+public import TauCeti.Analysis.InnerProductSpace.JohnEllipsoid.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Positive.Determinant
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Uniqueness of the maximal-volume ellipsoid
@@ -106,12 +107,8 @@ theorem norm_symm_apply_eq_norm_symm_apply (hT : T.IsMaxVolumeEllipsoid)
     simp [P]
   have hP : P ∘L P† = 1 :=
     hT.self_comp_adjoint_eq_one (by rw [hTP]; exact hU.norm_le_one) (hT.norm_det_eq_one hU)
-  have hinj : Function.Injective P := T.symm.injective.comp U.injective
-  have hsymm : (P†) (T.symm y) = U.symm y := hinj <| by
-    calc P ((P†) (T.symm y)) = T.symm y := by simpa using congr($hP (T.symm y))
-      _ = P (U.symm y) := by simp [P]
-  rw [← hsymm]
-  exact ((P†).norm_map_iff_adjoint_comp_self.2
-    (by rwa [ContinuousLinearMap.adjoint_adjoint]) (T.symm y)).symm
+  -- `P† P = 1`, so `P` preserves the norm, and `P (U⁻¹ y) = T⁻¹ y`
+  simpa [P] using
+    P.norm_map_iff_adjoint_comp_self.2 (ContinuousLinearMap.comp_eq_one_comm.1 hP) (U.symm y)
 
 end ContinuousLinearEquiv.IsMaxVolumeEllipsoid
