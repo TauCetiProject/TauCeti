@@ -45,7 +45,8 @@ theorem abelMap_app_relativeEffectiveCartierDegreeOfSection (s : Γ(L.obj, ⊤))
     (abelMap f).app (op T) (ULift.up
       (relativeEffectiveCartierDegreeOfSection f L s d hs hd).val) =
       (QuotientGroup.mk (LineBundleClass.mk L) : (relativePicardPresheaf f).obj (op T)) := by
-  rw [abelMap_app_apply, mk_toInvertibleSheaf_relativeEffectiveCartierDegreeOfSection, inv_inv]
+  rw [abelMap_app_apply, divisorBundleClass_def,
+    mk_toInvertibleSheaf_relativeEffectiveCartierDegreeOfSection, inv_inv]
 
 /-- On a test family with integral fibres, a relative Picard class represented by a bundle of
 constant fibre degree `d` has a degree-`d` Abel lift near each point where a global section of the

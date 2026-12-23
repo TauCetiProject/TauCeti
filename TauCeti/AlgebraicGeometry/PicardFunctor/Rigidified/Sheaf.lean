@@ -6,7 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Descent
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Basic
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.Algebra.Category.Grp.Limits
 import Mathlib.AlgebraicGeometry.Sites.QuasiCompact

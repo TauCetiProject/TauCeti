@@ -8,12 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Represented
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 import TauCeti.AlgebraicGeometry.Descent.Fppf
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.NoetherianLifting
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Smooth.DivisorLift
 import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
-import TauCeti.AlgebraicGeometry.PicardFunctor.FppfLocal
+import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Local
 import TauCeti.AlgebraicGeometry.PicardFunctor.FpqcLocalKernel
 
 /-!
@@ -59,24 +58,6 @@ universe u
 namespace TauCeti.AlgebraicGeometry
 
 variable {S X : Scheme.{u}} (f : X ⟶ S)
-
-/-- The class of `𝒪(D)` on `X_T`. -/
-private noncomputable abbrev divisorBundleClass {T : Over S}
-    (D : (relativeEffectiveCartierSubfunctor f).toFunctor.obj (op T)) :
-    LineBundleClass (pullback T.hom f) :=
-  (LineBundleClass.mk ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
-    D.property).isEffectiveCartier.toInvertibleSheaf)⁻¹
-
-private theorem pullback_divisorBundleClass {T T' : Over S} (i : T' ⟶ T)
-    (D : (relativeEffectiveCartierSubfunctor f).toFunctor.obj (op T)) :
-    LineBundleClass.pullback ((Over.pullback f).map i).left (divisorBundleClass f D) =
-      divisorBundleClass f ((relativeEffectiveCartierSubfunctor f).toFunctor.map i.op D) := by
-  have hD := ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D.property).isEffectiveCartier
-  have hD' := ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
-    ((relativeEffectiveCartierSubfunctor f).toFunctor.map i.op D).property).isEffectiveCartier
-  rw [divisorBundleClass, divisorBundleClass, LineBundleClass.pullback_inv]
-  exact congrArg (·⁻¹)
-    (Scheme.IdealSheafData.IsEffectiveCartier.pullback_mk_toInvertibleSheaf hD hD')
 
 private theorem pullback_overPullback_map_comp {T T' T'' : Over S} (i : T'' ⟶ T') (i' : T' ⟶ T)
     (c : LineBundleClass (pullback T.hom f)) :
@@ -199,6 +180,23 @@ private theorem homEquiv_comp_val_of_eq {U T : Over S} (u : U ⟶ P)
   exact (congrArg ((relativePicardFppfSheaf f).obj.map t.op) hc.symm).trans
     (relativePicardFppfSheaf_map_toFppfSheaf_mk f t _)
 
+/-- If the Picard section classified by `u : U ⟶ P` is the class of a line bundle `c`, then a
+divisor over `T` whose image in `P` factors through `t : T ⟶ U` has the class of the pullback of
+`c` in `Pic(X_T) / Pic(T)`. -/
+private theorem mk_divisorBundleClass_eq_of_comp_eq
+    (hΓ : ∀ T : Over S, Function.Bijective (pullback.fst T.hom f).appTop) {U T : Over S}
+    (u : U ⟶ P) {c : LineBundleClass (pullback U.hom f)}
+    (hc : (relativePicardToFppfSheaf f).app (op U) (relativePicardAddPresheafMk f (op U) c) =
+      (rP.homEquiv u).val) {a : T ⟶ D} {t : T ⟶ U}
+    (h : a ≫ abelMorphismOfDegree f rD rP = t ≫ u) :
+    (QuotientGroup.mk (divisorBundleClass f (rD.homEquiv a).val) :
+      (relativePicardPresheaf f).obj (op T)) =
+        QuotientGroup.mk (LineBundleClass.pullback ((Over.pullback f).map t).left c) := by
+  rw [← relativePicardAddPresheafMk_eq_iff]
+  apply relativePicardToFppfSheaf_app_injective_of_bijective_appTop f (T := T)
+    (fun r ↦ hΓ (Over.mk (r ≫ T.hom)))
+  rw [← homEquiv_comp_abelMorphismOfDegree_val f rD rP, h, homEquiv_comp_val_of_eq f rP u hc]
+
 variable {f rD j} in
 /-- The base change of the Abel map on the nonspecial open `W` to a locally Noetherian test scheme
 over which the universal Picard class is represented by a line bundle is smooth. -/
@@ -211,22 +209,20 @@ private theorem IsAbelNonspecial.smooth_pullback_snd [IsOpenImmersion j.left]
       (relativePicardAddPresheafMk f (op U) (LineBundleClass.mk L)) = (rP.homEquiv u).val) :
     Smooth (pullback.snd (j ≫ abelMorphismOfDegree f rD rP).left u.left) := by
   let q := j ≫ abelMorphismOfDegree f rD rP
-  let Y : Over S := Over.mk (pullback.snd q.left u.left ≫ U.hom)
-  let p₂ : Y ⟶ U := Over.homMk (pullback.snd q.left u.left)
-  let p₁ : Y ⟶ W := Over.homMk (pullback.fst q.left u.left) (by
-    rw [← Over.w q, pullback.condition_assoc, Over.w u]
-    rfl)
-  have hp : p₁ ≫ q = p₂ ≫ u := by
-    ext1
-    exact pullback.condition
-  have hE : (QuotientGroup.mk (divisorBundleClass f (rD.homEquiv (p₁ ≫ j)).val) :
-      (relativePicardPresheaf f).obj (op Y)) = QuotientGroup.mk
-        (LineBundleClass.pullback ((Over.pullback f).map p₂).left (LineBundleClass.mk L)) := by
-    rw [← relativePicardAddPresheafMk_eq_iff]
-    apply relativePicardToFppfSheaf_app_injective_of_bijective_appTop f (T := Y)
-      (fun r ↦ hΓ (Over.mk (r ≫ Y.hom)))
-    rw [← homEquiv_comp_abelMorphismOfDegree_val f rD rP, Category.assoc, hp,
-      homEquiv_comp_val_of_eq f rP u hL]
+  -- Work with the fibre product `Y` over `S`, whose underlying scheme is the one in the statement.
+  let Y : Over S := pullback q u
+  let p₁ : Y ⟶ W := pullback.fst q u
+  let p₂ : Y ⟶ U := pullback.snd q u
+  have hp : p₁ ≫ q = p₂ ≫ u := pullback.condition
+  have hY : IsPullback p₁.left p₂.left q.left u.left :=
+    (IsPullback.of_hasPullback q u).map (Over.forget S)
+  suffices Smooth p₂.left by
+    rw [← hY.isoPullback_inv_snd]
+    infer_instance
+  have : LocallyOfFinitePresentation p₂.left :=
+    MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation) hY ‹_›
+  have hE := mk_divisorBundleClass_eq_of_comp_eq f rD rP hΓ u hL
+    ((Category.assoc p₁ j _).trans hp)
   refine smooth_of_exists_lift_of_isLocallyNoetherian _ fun x ↦ ?_
   -- Near `x` the two line-bundle classes agree on the nose.
   obtain ⟨V, hxV, hV⟩ := exists_opens_pullback_eq_of_relativePicardPresheaf_map_mk_eq f
@@ -235,36 +231,40 @@ private theorem IsAbelNonspecial.smooth_pullback_snd [IsOpenImmersion j.left]
   refine ⟨V, hxV, fun B B₀ _ φ hφ hφ2 a h hah ↦ ?_⟩
   have hφ' : Function.Surjective (Spec.map φ) :=
     (IsFirstOrderThickening.SpecMap_of_ker_sq_eq_bot hφ hφ2).isThickening.surj
-  let hB : Spec B ⟶ S := h ≫ U.hom
-  let i : Over.mk (Spec.map φ ≫ hB) ⟶ Over.mk hB := Over.homMk (Spec.map φ)
-  let t : Over.mk hB ⟶ U := Over.homMk h
+  let i : Over.mk (Spec.map φ ≫ h ≫ U.hom) ⟶ Over.mk (h ≫ U.hom) := Over.homMk (Spec.map φ)
+  let t : Over.mk (h ≫ U.hom) ⟶ U := Over.homMk h
   let v : Over.mk (V.ι ≫ Y.hom) ⟶ Y := Over.homMk V.ι
-  let a' : Over.mk (Spec.map φ ≫ hB) ⟶ Over.mk (V.ι ≫ Y.hom) := Over.homMk a (by
-    simpa [hB, Y, q] using (congrArg (· ≫ U.hom) hah).symm)
+  have ha : a ≫ V.ι ≫ Y.hom = Spec.map φ ≫ h ≫ U.hom := by
+    rw [← Over.w p₂, reassoc_of% hah]
+  let a' : Over.mk (Spec.map φ ≫ h ≫ U.hom) ⟶ Over.mk (V.ι ≫ Y.hom) := Over.homMk a ha
   have hat : (a' ≫ v) ≫ p₂ = i ≫ t := by
     ext1
-    simpa [a', v, p₂, i, t, q] using hah.symm
-  obtain ⟨l, hl, hlL⟩ := hj.exists_lift φ hφ hφ' hB
+    simp only [Over.comp_left, Category.assoc]
+    exact hah.symm
+  obtain ⟨l, hl, hlL⟩ := hj.exists_lift φ hφ hφ' (h ≫ U.hom)
     ((InvertibleSheaf.pullback ((Over.pullback f).map t).left).obj L) ((a' ≫ v) ≫ p₁) (by
       rw [Category.assoc, rD.homEquiv_comp, ← LineBundleClass.pullback_mk,
         ← pullback_overPullback_map_comp, ← hat, pullback_overPullback_map_comp,
         pullback_overPullback_map_comp, ← hV, ← pullback_overPullback_map_comp]
-      exact (pullback_divisorBundleClass f (a' ≫ v) _).symm)
+      exact (pullback_divisorBundleClass f (a' ≫ v).op _).symm)
   have hlt : l ≫ q = t ≫ u := rP.homEquiv.injective <| Subtype.ext <| by
     rw [homEquiv_comp_val_of_eq f rP u hL, ← Category.assoc,
       homEquiv_comp_abelMorphismOfDegree_val, LineBundleClass.pullback_mk]
     exact congrArg _ ((relativePicardAddPresheafMk_eq_iff f _ _ _).mpr hlL)
-  refine ⟨pullback.lift l.left h (congrArg (·.left) hlt), pullback.hom_ext ?_ ?_,
-    pullback.lift_snd _ _ _⟩
-  · rw [Category.assoc, pullback.lift_fst]
-    simpa [a', v, p₁, i, q] using congrArg (·.left) hl
-  · rw [Category.assoc, pullback.lift_snd, hah, Category.assoc]
+  let m : Over.mk (h ≫ U.hom) ⟶ Y := pullback.lift l t hlt
+  have hm₁ : m ≫ p₁ = l := pullback.lift_fst _ _ _
+  have hm₂ : m ≫ p₂ = t := pullback.lift_snd _ _ _
+  have hm : i ≫ m = a' ≫ v := pullback.hom_ext
+    (by rw [Category.assoc, hm₁]; exact hl) (by rw [Category.assoc, hm₂]; exact hat.symm)
+  exact ⟨m.left, congrArg (·.left) hm, congrArg (·.left) hm₂⟩
 
 variable {f rD j} in
-/-- **The Abel map is smooth where the first cohomology vanishes.** Let `j : W ⟶ D` be an open
-subscheme of the scheme of effective divisors of degree `d` such that `𝒪(E)` has vanishing first
+/-- **The Abel map is smooth where the first cohomology vanishes.** Let `f : X ⟶ S` be a smooth
+proper family of geometrically connected curves over a locally Noetherian base, preserving global
+functions after every base change. Let `j : W ⟶ D` be an open subscheme, locally of finite type
+over `S`, of the scheme of effective divisors of degree `d` such that `𝒪(E)` has vanishing first
 cohomology on all residue fibres for the divisors `E` classified by `W`. Then the restriction of
-the Abel map to `W` is smooth. -/
+the Abel map to `W` is smooth. No section of `f` is assumed. -/
 theorem IsAbelNonspecial.smooth_comp_abelMorphismOfDegree_left [IsLocallyNoetherian S]
     [IsOpenImmersion j.left] [LocallyOfFiniteType W.hom]
     (hΓ : ∀ T : Over S, Function.Bijective (pullback.fst T.hom f).appTop)
@@ -294,7 +294,7 @@ theorem IsAbelNonspecial.smooth_comp_abelMorphismOfDegree_left [IsLocallyNoether
   obtain ⟨c, hc⟩ := h𝒰 i
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
   refine hj.smooth_pullback_snd rP hΓ u L (hc.trans ?_)
-  rw [← Category.comp_id u, rP.homEquiv_comp]
+  rw [← Category.comp_id u, rP.homEquiv_comp, Subfunctor.toFunctor_map]
   rfl
 
 end TauCeti.AlgebraicGeometry

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Cohomology.Genus
+public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Smooth.Nonspecial
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
@@ -125,7 +127,7 @@ theorem smooth_abelMorphismOfDegree_left_of_field
     (rD : (relativeEffectiveCartierDegreeSubfunctor (C ↘ Spec (.of k)) d).toFunctor.RepresentableBy
       D)
     (rP : (relativePicardDegreeFppfSubfunctor (C ↘ Spec (.of k)) d).toFunctor.RepresentableBy P)
-    (hd : 2 * (finrank k (Cohomology (InvertibleSheaf.trivial C).obj 1) : ℤ) - 2 < d) :
+    (hd : 2 * (C.genus k : ℤ) - 2 < d) :
     Smooth (abelMorphismOfDegree (C ↘ Spec (.of k)) rD rP).left := by
   have := QuasiCompact.compactSpace_of_compactSpace (C ↘ Spec (.of k))
   have := quasiSeparatedSpace_of_quasiSeparated (C ↘ Spec (.of k))
@@ -136,7 +138,7 @@ theorem smooth_abelMorphismOfDegree_left_of_field
     (fun T ↦
       Scheme.Hom.appTop_pullback_fst_bijective_of_geometricallyReduced_of_geometricallyConnected
         (C ↘ Spec (.of k)) T.hom)
-    fun K _ _ g ↦ by rwa [finrank_cohomology_trivial_pullback k K g 1]
+    fun K _ _ g ↦ by rwa [finrank_cohomology_trivial_pullback k K g 1, ← Scheme.genus_def]
 
 end Field
 

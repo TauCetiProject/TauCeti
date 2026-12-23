@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Basic
 public import TauCeti.AlgebraicGeometry.Hilbert.Curve.Basic
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
@@ -31,6 +32,9 @@ the finite locally free surjection `effectiveCartierAddition`. Over a field, cur
 representability supplies the representatives in all degrees, so the Hilbert scheme `Hilbᵈ` of a
 smooth proper curve is smooth and proper of relative dimension `d`, and it has dimension `d` when
 the curve is nonempty.
+
+Geometric integrality transfers to every scheme representing the effective Cartier divisor functor
+(`geometricallyIntegral_of_representableBy_relativeEffectiveCartierDegreeSubfunctor`).
 
 ## References
 
@@ -160,3 +164,23 @@ theorem topologicalKrullDim_reprX_hilbertFunctor_of_isProper
   exact topologicalKrullDim_eq_of_smoothOfRelativeDimension (hilbertFunctor g d).reprX.hom
 
 end TauCeti.AlgebraicGeometry.Hilbert
+
+namespace TauCeti.AlgebraicGeometry
+
+/-- **The scheme of effective divisors of a curve is geometrically integral.** For `f : X ⟶ S`
+proper and smooth of relative dimension one with geometrically connected fibres, a scheme
+representing the relative effective Cartier divisors of degree `d` is geometrically integral over
+`S`, provided the divisors of every lower degree form a representable functor. -/
+theorem geometricallyIntegral_of_representableBy_relativeEffectiveCartierDegreeSubfunctor
+    {X S : Scheme.{u}} {f : X ⟶ S} [IsProper f] [SmoothOfRelativeDimension 1 f]
+    [GeometricallyConnected f] (d : ℕ)
+    (hd : ∀ n < d, (relativeEffectiveCartierDegreeSubfunctor f n).toFunctor.IsRepresentable)
+    {H : Over S} (e : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy H) :
+    GeometricallyIntegral H.hom := by
+  refine Hilbert.geometricallyIntegral_of_representableBy_hilbertFunctor f d (fun n hn ↦ ?_)
+    (e.ofIso (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor f d).symm)
+  have := hd n hn
+  exact isRepresentable_of_natIso _
+    (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor f n).symm
+
+end TauCeti.AlgebraicGeometry

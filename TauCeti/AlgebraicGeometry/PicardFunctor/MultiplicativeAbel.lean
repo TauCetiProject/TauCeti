@@ -44,6 +44,7 @@ theorem abelMap_app_mul (T : (Over S)ᵒᵖ)
   have hD := ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D.property).isEffectiveCartier
   have hE := ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp E.property).isEffectiveCartier
   rw [abelMap_app_apply, abelMap_app_apply, abelMap_app_apply]
+  simp only [divisorBundleClass_def]
   rw [LineBundleClass.mk_toInvertibleSheaf_mul hD hE]
   simp only [QuotientGroup.mk_mul, mul_inv_rev, mul_comm]
   -- The two sides now differ only in proofs that the same ideals are Cartier.

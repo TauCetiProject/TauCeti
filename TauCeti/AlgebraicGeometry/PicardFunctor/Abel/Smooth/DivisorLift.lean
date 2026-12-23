@@ -7,10 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.PicZero
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
-import TauCeti.AlgebraicGeometry.BaseChangeSection
 import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.SectionLift
 import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Nonvanishing
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.LocalLift
+import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.BaseChange
 
 /-!
 # Lifting divisors in a fixed nonspecial line bundle
@@ -25,8 +25,6 @@ This is the infinitesimal lifting property of the Abel map on its nonspecial loc
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.relativePicardFiberDegree_fromSpecResidueField_mk`: the fibre degree
-  of a relative Picard class at a residue-field point, read on the scheme-theoretic fibre.
 * `TauCeti.AlgebraicGeometry.eulerDegree_fiber_eq_of_mk_eq_abelMap_app`: a line bundle in the Abel
   class of a divisor of degree `d` has degree `d` on every residue fibre.
 * `TauCeti.AlgebraicGeometry.exists_map_eq_and_abelMap_app_eq_of_zeroIdealSheaf_eq`: a divisor cut
@@ -50,33 +48,6 @@ universe u
 namespace TauCeti.AlgebraicGeometry
 
 variable {S X : Scheme.{u}} (f : X ⟶ S)
-
-/-- The fibre degree of the class of a line bundle `L` on `X_T` at the residue-field point of
-`t : T` is the Euler-characteristic degree of `L` on the scheme-theoretic fibre over `t`. -/
-theorem relativePicardFiberDegree_fromSpecResidueField_mk {T : Over S}
-    (L : InvertibleSheaf (pullback T.hom f)) (t : T.left) :
-    letI := (pullback.fst T.hom f).fiberOverSpecResidueField t
-    relativePicardFiberDegree f (T := op T) (T.left.fromSpecResidueField t)
-        (QuotientGroup.mk (LineBundleClass.mk L)) =
-      ((InvertibleSheaf.pullback ((pullback.fst T.hom f).fiberι t)).obj L).eulerDegree
-        (T.left.residueField t) := by
-  let π := pullback.fst T.hom f
-  let ξ := T.left.fromSpecResidueField t
-  let _ := π.fiberOverSpecResidueField t
-  let _ : (pullback (ξ ≫ T.hom) f).Over (Spec (.of (T.left.residueField t))) := ⟨pullback.fst _ _⟩
-  let g := fiberToBaseChange f (T := T) ξ
-  -- `(Over.pullback f).map (Over.homMk ξ)` is `fiberToBaseChange f ξ` by definition.
-  have hpb : IsPullback g (pullback.fst (ξ ≫ T.hom) f) π ξ :=
-    Over.isPullback_pullback_map_left f (Over.homMk ξ : Over.mk (ξ ≫ T.hom) ⟶ T)
-  let e : π.fiber t ≅ pullback (ξ ≫ T.hom) f := hpb.isoPullback.symm
-  have he : e.hom ≫ g = π.fiberι t := hpb.isoPullback_inv_fst
-  have he' : e.hom ≫ pullback.fst (ξ ≫ T.hom) f = π.fiberToSpecResidueField t :=
-    hpb.isoPullback_inv_snd
-  refine (relativePicardFiberDegree_mk f (T := op T) ξ _).trans
-    ((LineBundleClass.eulerDegree_pullback_of_isIso
-      (k := T.left.residueField t) e.hom he' _).symm.trans ?_)
-  rw [← LineBundleClass.eulerDegree_mk, ← LineBundleClass.pullback_mk, ← he]
-  exact congrArg _ (LineBundleClass.pullback_comp e.hom g _)
 
 variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f] {d : ℕ}
 
@@ -145,9 +116,7 @@ theorem exists_map_eq_and_abelMap_app_eq_of_surjective {B B₀ : CommRingCat.{u}
       ((Scheme.Modules.pullback ((pullback.fst h f).fiberι p)).obj L.obj) 1))
     (D₀ : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj
       (op (Over.mk (Spec.map φ ≫ h))))
-    (hD₀ : (LineBundleClass.mk ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
-        D₀.val.property).isEffectiveCartier.toInvertibleSheaf)⁻¹ =
-      LineBundleClass.pullback ((Over.pullback f).map
+    (hD₀ : divisorBundleClass f D₀.val = LineBundleClass.pullback ((Over.pullback f).map
         (Over.homMk (Spec.map φ) : Over.mk (Spec.map φ ≫ h) ⟶ Over.mk h)).left
           (LineBundleClass.mk L)) :
     ∃ D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj (op (Over.mk h)),
@@ -165,7 +134,8 @@ theorem exists_map_eq_and_abelMap_app_eq_of_surjective {B B₀ : CommRingCat.{u}
   have hrel := (mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D₀.val.property
   -- `D₀` is cut out by a section of the restriction of `L`, which lifts to a section of `L`.
   obtain ⟨s₀, hs₀⟩ := ((InvertibleSheaf.pullback g).obj L).exists_zeroIdealSheaf_eq
-    hrel.isEffectiveCartier (by rw [← LineBundleClass.pullback_mk, ← hD₀, inv_inv])
+    hrel.isEffectiveCartier (by
+      rw [← LineBundleClass.pullback_mk, ← hD₀, divisorBundleClass_def, inv_inv])
   let _ : Algebra B B₀ := φ.hom.toAlgebra
   let _ : (pullback h f).Over (Spec (.of B)) := ⟨π⟩
   let _ : (pullback (Spec.map φ ≫ h) f).Over (Spec (.of B₀)) := ⟨π₀⟩

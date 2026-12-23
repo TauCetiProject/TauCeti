@@ -7,9 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Noetherian
-import Mathlib.RingTheory.Smooth.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
+import TauCeti.RingTheory.Smooth.NoetherianLifting
 
 /-!
 # The infinitesimal lifting criterion over a locally Noetherian base
@@ -19,14 +19,11 @@ is smooth it is enough to lift along square-zero extensions of *Noetherian* ring
 may be checked locally on `X`: this is what makes cohomology and base change available when
 smoothness is proved by deforming line bundles, sections or divisors.
 
-The lift is only used for one extension near each point, namely `P ⧸ J ^ 2 ⟶ P ⧸ J`, where `P` is
-a polynomial ring in finitely many variables over the coordinate ring of an affine open of `S`, and
-`P ⧸ J` is the coordinate ring of an affine open of `X`.
+On affine opens this is the criterion for algebras of finite type over a Noetherian ring,
+`Algebra.FormallySmooth.of_exists_lift_of_isNoetherianRing`.
 
 ## Main results
 
-* `Algebra.FormallySmooth.of_exists_lift_of_isNoetherianRing`: the criterion for an algebra of
-  finite type over a Noetherian ring.
 * `TauCeti.AlgebraicGeometry.smooth_of_exists_lift_of_isLocallyNoetherian`: the criterion for a
   morphism of schemes.
 
@@ -42,36 +39,9 @@ open CategoryTheory AlgebraicGeometry
 
 universe u
 
-/-- An algebra `A` of finite type over a Noetherian ring `R` is formally smooth if `R`-algebra maps
-out of `A` lift along every surjection of Noetherian `R`-algebras whose kernel has square zero. -/
-theorem Algebra.FormallySmooth.of_exists_lift_of_isNoetherianRing {R A : Type u} [CommRing R]
-    [IsNoetherianRing R] [CommRing A] [Algebra R A] [Algebra.FiniteType R A]
-    (H : ∀ (B B₀ : Type u) [CommRing B] [IsNoetherianRing B] [Algebra R B] [CommRing B₀]
-      [Algebra R B₀] (φ : B →ₐ[R] B₀), Function.Surjective φ → RingHom.ker φ.toRingHom ^ 2 = ⊥ →
-        ∀ a : A →ₐ[R] B₀, ∃ l : A →ₐ[R] B, φ.comp l = a) :
-    Algebra.FormallySmooth R A := by
-  obtain ⟨n, f, hf⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.1 ‹Algebra.FiniteType R A›
-  have hs : Function.Surjective f.kerSquareLift :=
-    Ideal.Quotient.lift_surjective_of_surjective _ _ hf
-  have hk : RingHom.ker f.kerSquareLift.toRingHom ^ 2 = ⊥ := by
-    rw [AlgHom.ker_kerSquareLift, Ideal.cotangentIdeal_square]
-  obtain ⟨g, hg⟩ := H _ _ f.kerSquareLift hs hk (AlgHom.id R A)
-  exact .of_split f g hg
-
 namespace TauCeti.AlgebraicGeometry
 
 variable {X S : Scheme.{u}}
-
-/-- A morphism `l : Spec B ⟶ X` lands in an affine open `W` as soon as it does so after composition
-with a morphism `q` which is surjective on points; it is then given by a ring map `Γ(X, W) ⟶ B`. -/
-private theorem exists_map_fromSpec_eq_of_comp_eq {W : X.Opens} (hW : IsAffineOpen W)
-    {B : CommRingCat.{u}} {Z : Scheme.{u}} {q : Z ⟶ Spec B} (hq : Function.Surjective q)
-    {l : Spec B ⟶ X} {a : Z ⟶ Spec Γ(X, W)} (h : q ≫ l = a ≫ hW.fromSpec) :
-    ∃ ψ : Γ(X, W) ⟶ B, Spec.map ψ ≫ hW.fromSpec = l := by
-  refine IsAffineOpen.exists_SpecMap_comp_fromSpec_eq l hW ?_
-  have h' : l ∘ q = hW.fromSpec ∘ a := congrArg (fun m : Z ⟶ X ↦ ⇑m) h
-  rw [← hW.range_fromSpec, ← hq.range_comp l, h']
-  exact Set.range_comp_subset_range _ _
 
 /-- **The infinitesimal lifting criterion with Noetherian test rings.** Let `f : X ⟶ S` be locally
 of finite presentation, with `S` locally Noetherian. If every point of `X` has an open
@@ -124,7 +94,7 @@ theorem smooth_of_exists_lift_of_isLocallyNoetherian (f : X ⟶ S) [LocallyOfFin
   -- `Spec B₀ ⟶ Spec B` is surjective, so the lift still lands in `W`.
   have hsurj : Function.Surjective (Spec.map (CommRingCat.ofHom φ.toRingHom)) :=
     (IsFirstOrderThickening.SpecMap_of_ker_sq_eq_bot hφ hφ2).isThickening.surj
-  obtain ⟨ψ, hψ⟩ := exists_map_fromSpec_eq_of_comp_eq hW hsurj hl
+  obtain ⟨ψ, hψ⟩ := hW.exists_SpecMap_comp_fromSpec_eq_of_comp_eq hsurj hl
   have hψr : f.appLE U W hWU ≫ ψ = r := Spec.map_injective <| by
     rw [← cancel_mono hU.fromSpec, Spec.map_comp_assoc,
       IsAffineOpen.SpecMap_appLE_fromSpec f hU hW, reassoc_of% hψ, hlf]

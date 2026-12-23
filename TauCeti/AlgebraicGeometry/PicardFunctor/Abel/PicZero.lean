@@ -95,7 +95,7 @@ theorem relativePicardFiberDegree_abelMap_app {T : (Over S)ᵒᵖ} {Ω : Type u}
       hD.isEffectiveCartier hD'.isEffectiveCartier)
   -- The fibre is a connected smooth proper curve over `Ω`.
   have := SmoothOfRelativeDimension.smooth 1 f
-  rw [abelMap_app_apply, relativePicardFiberDegree_mk]
+  rw [abelMap_app_apply, relativePicardFiberDegree_mk, divisorBundleClass_def]
   refine (congrArg (LineBundleClass.eulerDegree Ω) hres).trans ?_
   rw [Scheme.IdealSheafData.IsEffectiveCartier.eulerDegree_inv_mk_toInvertibleSheaf_of_smooth Ω
     _ hD'.isEffectiveCartier x]

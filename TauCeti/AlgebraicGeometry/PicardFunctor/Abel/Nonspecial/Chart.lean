@@ -223,7 +223,7 @@ theorem val_eq_comap_zeroIdealSheaf_of_abelMap_app_eq {T : Over S} (b : T ⟶ Ov
       (QuotientGroup.mk (LineBundleClass.mk M))) :
     D.val = (M.zeroIdealSheaf s).comap ((Over.pullback f).map b).left := by
   have hD := (mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D.property
-  rw [abelMap_app_apply, relativePicardPresheaf_map_mk] at h
+  rw [abelMap_app_apply, relativePicardPresheaf_map_mk, divisorBundleClass_def] at h
   obtain ⟨n, hn⟩ := MonoidHom.mem_range.mp (QuotientGroup.eq.mp h)
   rw [LineBundleClass.pullbackHom_apply, inv_inv] at hn
   choose V hV htV hnV using fun t : T.left ↦ n.exists_isAffineOpen_pullback_fromSpec_eq_one t

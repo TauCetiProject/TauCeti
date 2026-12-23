@@ -63,6 +63,9 @@ field extension `K` of `k`, this says that the base change to `K` of a `k`-schem
 * `TauCeti.AlgebraicGeometry.relativePicardFiberDegree_mk_eq_eulerDegree`,
   `TauCeti.AlgebraicGeometry.forall_relativePicardFiberDegree_mk_eq_iff_eulerDegree_eq`: at a
   point of `Spec L`, the fibre degree of a class on `X_L` is its degree over `L`;
+* `TauCeti.AlgebraicGeometry.relativePicardFiberDegree_fromSpecResidueField_mk`: the fibre degree
+  of the class of a line bundle on `X_T` at the residue field of a point `t` of `T` is its degree
+  on the scheme-theoretic fibre over `t`;
 * `TauCeti.AlgebraicGeometry.relativePicardFiberDegree_comp`,
   `TauCeti.AlgebraicGeometry.relativePicardFiberDegree_eq_fromSpecResidueField`: the fibre degree
   at a field-valued point only depends on its image point;
@@ -219,6 +222,33 @@ theorem relativePicardFiberDegree_mk_eq_eulerDegree {L : Type u} [Field L] (g : 
       (by simp) (IsPullback.of_hasPullback g f).flip
   exact (relativePicardFiberDegree_mk f (T := Opposite.op (Over.mk g)) ξ a).trans
     (LineBundleClass.eulerDegree_pullback H a)
+
+/-- The fibre degree of the class of a line bundle `L` on `X_T` at the residue-field point of
+`t : T` is the Euler-characteristic degree of `L` on the scheme-theoretic fibre over `t`. -/
+theorem relativePicardFiberDegree_fromSpecResidueField_mk {T : Over S}
+    (L : InvertibleSheaf (pullback T.hom f)) (t : T.left) :
+    letI := (pullback.fst T.hom f).fiberOverSpecResidueField t
+    relativePicardFiberDegree f (T := Opposite.op T) (T.left.fromSpecResidueField t)
+        (QuotientGroup.mk (LineBundleClass.mk L)) =
+      ((InvertibleSheaf.pullback ((pullback.fst T.hom f).fiberι t)).obj L).eulerDegree
+        (T.left.residueField t) := by
+  let π := pullback.fst T.hom f
+  let ξ := T.left.fromSpecResidueField t
+  let _ := π.fiberOverSpecResidueField t
+  let _ : (pullback (ξ ≫ T.hom) f).Over (Spec (.of (T.left.residueField t))) := ⟨pullback.fst _ _⟩
+  let g := fiberToBaseChange f (T := T) ξ
+  -- `(Over.pullback f).map (Over.homMk ξ)` is `fiberToBaseChange f ξ` by definition.
+  have hpb : IsPullback g (pullback.fst (ξ ≫ T.hom) f) π ξ :=
+    Over.isPullback_pullback_map_left f (Over.homMk ξ : Over.mk (ξ ≫ T.hom) ⟶ T)
+  let e : π.fiber t ≅ pullback (ξ ≫ T.hom) f := hpb.isoPullback.symm
+  have he : e.hom ≫ g = π.fiberι t := hpb.isoPullback_inv_fst
+  have he' : e.hom ≫ pullback.fst (ξ ≫ T.hom) f = π.fiberToSpecResidueField t :=
+    hpb.isoPullback_inv_snd
+  refine (relativePicardFiberDegree_mk f (T := Opposite.op T) ξ _).trans
+    ((LineBundleClass.eulerDegree_pullback_of_isIso
+      (k := T.left.residueField t) e.hom he' _).symm.trans ?_)
+  rw [← LineBundleClass.eulerDegree_mk, ← LineBundleClass.pullback_mk, ← he]
+  exact congrArg _ (LineBundleClass.pullback_comp e.hom g _)
 
 /-- **Degree `d` on every geometric fibre over a field-valued point.** For a point
 `g : Spec L ⟶ S` whose fibre `X_L = Spec L ×_S X` is quasi-compact and quasi-separated, a

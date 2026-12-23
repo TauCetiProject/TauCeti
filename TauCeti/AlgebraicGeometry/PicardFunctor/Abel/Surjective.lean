@@ -90,7 +90,7 @@ private theorem exists_relative_divisor_of_effective_cartier [IsIntegral (pullba
     exact_mod_cast (hEI ▸ h.symm)
   refine ⟨⟨E, hE⟩, ?_⟩
   rw [abelMapOfDegreeToPicardDegreeFppf_app_val, abelMap_app_apply,
-    relativePicardToFppfSheafOfMul_app_mk]
+    relativePicardToFppfSheafOfMul_app_mk, divisorBundleClass_def]
   have hclass' := congrArg (·⁻¹) (LineBundleClass.mk_toInvertibleSheaf_congr
     ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp E.property).isEffectiveCartier
     I.property hEI)

@@ -40,7 +40,6 @@ public section
 
 open CategoryTheory Limits Opposite AlgebraicGeometry
 open TauCeti.AlgebraicGeometry.Scheme.Modules
-open Module (finrank)
 
 universe u
 
@@ -117,7 +116,7 @@ variable (k : Type u) [Field k] {C : Scheme.{u}} [C.Over (Spec (.of k))]
 `d > 2g - 2`, equivalently `d ≥ 2g - 1`, the normalized Abel–Jacobi map `E ↦ 𝒪(E - d • x₀)` from
 effective divisors of degree `d` to the Jacobian is smooth. -/
 theorem smooth_abelJacobiMorphismOfDegree_left_of_field
-    (hd : 2 * (finrank k (Cohomology (InvertibleSheaf.trivial C).obj 1) : ℤ) - 2 < d) :
+    (hd : 2 * (C.genus k : ℤ) - 2 < d) :
     Smooth (abelJacobiMorphismOfDegree (C ↘ Spec (.of k)) hx₀ hPic rD).left := by
   obtain ⟨rP, h⟩ := exists_representableBy_abelMorphismOfDegree_eq _ hx₀ d hPic
   rw [← h rD]

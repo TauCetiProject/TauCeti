@@ -14,10 +14,9 @@ import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Curves.Nonspecial.Twist
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Geometry
 import TauCeti.AlgebraicGeometry.Hilbert.Curve.Geometry
-import TauCeti.AlgebraicGeometry.Hilbert.Curve.RelativeDivisor
+import TauCeti.AlgebraicGeometry.Hilbert.RelativeDivisor
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
-import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Divisor
-import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Locus
+import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Representability
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Surjective
 import TauCeti.AlgebraicGeometry.Restrict
 
@@ -35,8 +34,8 @@ Abel map is surjective in degree `g`, and `U` is the full preimage of its image.
 
 * `TauCeti.AlgebraicGeometry.exists_isIso_morphismRestrict_abelMorphismOfDegree_genus`: the Abel map
   is an isomorphism over a dense open with dense preimage.
-* `TauCeti.AlgebraicGeometry.birationalOver_abelMorphismOfDegree_genus`: `Divᵍ` and `Picᵍ` are
-  birational over the ground field.
+* `TauCeti.AlgebraicGeometry.birationalOver_hom_of_representableBy_of_genus_eq`: `Divᵍ` and `Picᵍ`
+  are birational over the ground field.
 * `TauCeti.AlgebraicGeometry.isModification_abelMorphismOfDegree_genus`: the Abel map is a
   modification if `Picᵍ` is separated.
 
@@ -69,25 +68,8 @@ variable {d : ℕ} {D P : Over (Spec (.of k))}
   (rP : (relativePicardDegreeFppfSubfunctor (C ↘ Spec (.of k)) d).toFunctor.RepresentableBy P)
   (hd : C.genus k = d)
 
-/-- The open subset of the scheme of effective divisors of degree `d` over which the
-universal divisor is nonspecial. -/
-private noncomputable def nonspecialOpen : D.left.Opens :=
-  ⟨relativePicardRankOneNonspecialLocus π
-    ((abelMap π).app (op D) (ULift.up (rD.homEquiv (𝟙 D)).val)),
-    isOpen_relativePicardRankOneNonspecialLocus _⟩
-
-private theorem relativePicardRankOneNonspecialLocus_abelMap_app_homEquiv
-    {T : Over (Spec (.of k))} (a : T ⟶ D) :
-    relativePicardRankOneNonspecialLocus π
-        ((abelMap π).app (op T) (ULift.up (rD.homEquiv a).val)) =
-      a.left ⁻¹' (nonspecialOpen rD : Set D.left) := by
-  rw [rD.homEquiv_eq a]
-  exact (congrArg _ (relativePicardPresheaf_map_abelMap_app π a (rD.homEquiv (𝟙 D)).val).symm).trans
-    (relativePicardRankOneNonspecialLocus_map π a _)
-
 include hd in
-private theorem nonspecialOpen_nonempty : (nonspecialOpen rD : Set D.left).Nonempty := by
-  subst hd
+private theorem nonempty_nonspecialDivisorScheme : Nonempty (nonspecialDivisorScheme rD).left := by
   -- Over a separable closure `K`, some line bundle has `h⁰ = 1` and `h¹ = 0`.
   let K := SeparableClosure k
   let g : Spec (.of K) ⟶ Spec (.of k) := Spec.algebraMap k K
@@ -105,24 +87,19 @@ private theorem nonspecialOpen_nonempty : (nonspecialOpen rD : Set D.left).Nonem
       (QuotientGroup.mk (LineBundleClass.mk L)) = Set.univ :=
     (relativePicardRankOneNonspecialLocus_mk π (T := Over.mk g) L).trans
       (L.rankOneNonspecialLocus_eq_univ_of_field h₀ h₁)
-  obtain ⟨E, hE, -⟩ :=
-    existsUnique_abelMap_app_eq_of_relativePicardRankOneNonspecialLocus_eq_univ hL
-  let e : Over.mk g ⟶ D := rD.homEquiv.symm E
-  have he := relativePicardRankOneNonspecialLocus_abelMap_app_homEquiv rD e
-  rw [Equiv.apply_symm_apply, hE, hL] at he
+  obtain ⟨e, -⟩ := exists_map_nonspecialDivisorClass_eq rD hd hL
   obtain ⟨y⟩ : Nonempty (Spec (.of K)) := inferInstance
-  exact ⟨e.left y, he.le (Set.mem_univ y)⟩
+  exact ⟨e.left y⟩
 
-/-- The inclusion of the nonspecial open subscheme. -/
-private noncomputable abbrev nonspecialι : Over.mk ((nonspecialOpen rD).ι ≫ D.hom) ⟶ D :=
-  Over.homMk (nonspecialOpen rD).ι
-
-private theorem isAbelNonspecial_nonspecialι : IsAbelNonspecial π rD (nonspecialι rD) := by
+private theorem isAbelNonspecial_nonspecialDivisorSchemeι :
+    IsAbelNonspecial π rD (nonspecialDivisorSchemeι rD) := by
   rw [isAbelNonspecial_iff]
   intro T a L h t
-  have hloc := relativePicardRankOneNonspecialLocus_abelMap_app_homEquiv rD (a ≫ nonspecialι rD)
-  rw [h, relativePicardRankOneNonspecialLocus_mk] at hloc
-  exact ((L.mem_rankOneNonspecialLocus_iff _ t).mp (hloc.ge (a.left t).property)).2
+  have hloc : relativePicardRankOneNonspecialLocus π
+      ((relativePicardPresheaf π).map a.op (nonspecialDivisorClass rD)) = Set.univ := by
+    simp
+  rw [map_nonspecialDivisorClass_eq_abelMap, h, relativePicardRankOneNonspecialLocus_mk] at hloc
+  exact ((L.mem_rankOneNonspecialLocus_iff _ t).mp (hloc.ge (Set.mem_univ t))).2
 
 private theorem bijective_appTop (T : Over (Spec (.of k))) :
     Function.Bijective (pullback.fst T.hom π).appTop := by
@@ -130,70 +107,40 @@ private theorem bijective_appTop (T : Over (Spec (.of k))) :
   exact (π).appTop_pullback_fst_bijective_of_geometricallyReduced_of_geometricallyConnected T.hom
 
 include hd in
-private theorem mono_nonspecialι_comp : Mono (nonspecialι rD ≫ abelMorphismOfDegree π rD rP) := by
-  subst hd
-  refine ⟨fun {T} a b h ↦ ?_⟩
-  rw [← Category.assoc, ← Category.assoc] at h
-  have hab := abelMap_app_eq_of_comp_abelMorphismOfDegree_eq π rD rP bijective_appTop h
-  have hb : relativePicardRankOneNonspecialLocus π ((abelMap π).app (op T)
-      (ULift.up (rD.homEquiv (b ≫ nonspecialι rD)).val)) = Set.univ := by
-    rw [relativePicardRankOneNonspecialLocus_abelMap_app_homEquiv]
-    exact Set.eq_univ_of_forall fun t ↦ (b.left t).property
-  have hD := rD.homEquiv.injective
-    ((existsUnique_abelMap_app_eq_of_relativePicardRankOneNonspecialLocus_eq_univ hb).unique
-      hab rfl)
-  ext1
-  exact (cancel_mono (nonspecialOpen rD).ι).mp (congrArg (·.left) hD)
-
-include hd in
-private theorem isOpenImmersion_nonspecialι_comp :
-    IsOpenImmersion (nonspecialι rD ≫ abelMorphismOfDegree π rD rP).left := by
-  have := SmoothOfRelativeDimension.smooth 1 π
-  have := isProper_of_representableBy_relativeEffectiveCartierDegreeSubfunctor
-    (f := π) _ (fun _ _ ↦ inferInstance) rD
-  have : LocallyOfFiniteType (Over.mk ((nonspecialOpen rD).ι ≫ D.hom)).hom :=
-    inferInstanceAs (LocallyOfFiniteType ((nonspecialOpen rD).ι ≫ D.hom))
-  have : IsOpenImmersion (nonspecialι rD).left := inferInstanceAs
-    (IsOpenImmersion (nonspecialOpen rD).ι)
-  have := (isAbelNonspecial_nonspecialι rD).smooth_comp_abelMorphismOfDegree_left rP
+private theorem isOpenImmersion_nonspecialDivisorSchemeι_comp :
+    IsOpenImmersion (nonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP).left := by
+  have := smoothOfRelativeDimension_nonspecialDivisorScheme rD
+  have : Smooth (nonspecialDivisorScheme rD).hom := SmoothOfRelativeDimension.smooth d _
+  have := (isAbelNonspecial_nonspecialDivisorSchemeι rD).smooth_comp_abelMorphismOfDegree_left rP
     bijective_appTop
-  have := mono_nonspecialι_comp rD rP hd
+  -- A nonspecial divisor of degree the genus is the only effective divisor in its class.
+  have : Mono (nonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP) := by
+    refine ⟨fun {T} a b h ↦ map_nonspecialDivisorClass_injective rD hd T ?_⟩
+    rw [← Category.assoc, ← Category.assoc] at h
+    simpa only [map_nonspecialDivisorClass_eq_abelMap] using
+      abelMap_app_eq_of_comp_abelMorphismOfDegree_eq π rD rP bijective_appTop h
   exact .of_flat_of_mono _
 
 /-- The nonspecial divisors are the full preimage of their image under the Abel map. -/
-private theorem abelMorphismOfDegree_preimage_range {y : D.left}
+private theorem mem_range_nonspecialDivisorSchemeι {y : D.left}
     (hy : (abelMorphismOfDegree π rD rP).left y ∈
-      Set.range (nonspecialι rD ≫ abelMorphismOfDegree π rD rP).left) : y ∈ nonspecialOpen rD := by
+      Set.range (nonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP).left) :
+    y ∈ Set.range (nonspecialDivisorSchemeι rD).left := by
   obtain ⟨w, hw⟩ := hy
   let A := abelMorphismOfDegree π rD rP
-  let q := nonspecialι rD ≫ A
-  obtain ⟨z, hzy, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := A.left) (g := q.left) y w
-    hw.symm
-  let T : Over (Spec (.of k)) := Over.mk (pullback.fst A.left q.left ≫ D.hom)
-  let a : T ⟶ D := Over.homMk (pullback.fst A.left q.left)
-  let b : T ⟶ Over.mk ((nonspecialOpen rD).ι ≫ D.hom) := Over.homMk (pullback.snd A.left q.left) (by
-    rw [← Over.w q, ← pullback.condition_assoc, Over.w A]
-    rfl)
-  have hab : a ≫ A = (b ≫ nonspecialι rD) ≫ A := by
+  let q := nonspecialDivisorSchemeι rD ≫ A
+  let a := pullback.fst A q
+  let b := pullback.snd A q
+  obtain ⟨z, rfl, -⟩ := Scheme.exists_preimage_of_isPullback
+    ((IsPullback.of_hasPullback A q).map (Over.forget _)) y w hw.symm
+  have hab : a ≫ A = (b ≫ nonspecialDivisorSchemeι rD) ≫ A := by
     rw [Category.assoc]
-    ext1
     exact pullback.condition
   have h := congrArg (relativePicardRankOneNonspecialLocus π)
     (abelMap_app_eq_of_comp_abelMorphismOfDegree_eq π rD rP bijective_appTop hab)
   rw [relativePicardRankOneNonspecialLocus_abelMap_app_homEquiv,
     relativePicardRankOneNonspecialLocus_abelMap_app_homEquiv] at h
-  have hz : a.left z = y := hzy
-  exact hz ▸ h.ge (b.left z).property
-
-include rD in
-private theorem irreducibleSpace_left : IrreducibleSpace D.left := by
-  let := Hilbert.isRepresentable_hilbertFunctor_of_smoothOfRelativeDimension_one_of_isProper π d
-  have := Hilbert.geometricallyIntegral_reprX_hilbertFunctor_of_isProper π d
-  have : IsIntegral (hilbertFunctor π d).reprX.left :=
-    GeometricallyIntegral.isIntegral_of_subsingleton (hilbertFunctor π d).reprX.hom
-  let e := (relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert π d).uniqueUpToIso rD
-  have : IsIntegral D.left := .of_isIso e.hom.left
-  infer_instance
+  exact h.ge ⟨b.left z, rfl⟩
 
 include hd in
 /-- **The Abel map of a curve is birational in degree the genus.** Let `C` be a smooth proper
@@ -205,31 +152,35 @@ theorem exists_isIso_morphismRestrict_abelMorphismOfDegree_genus :
       Dense ((abelMorphismOfDegree π rD rP).left ⁻¹ᵁ V : Set D.left) ∧
       IsIso ((abelMorphismOfDegree π rD rP).left ∣_ V) := by
   let A := (abelMorphismOfDegree π rD rP).left
-  let q := (nonspecialι rD ≫ abelMorphismOfDegree π rD rP).left
-  have : IsOpenImmersion q := isOpenImmersion_nonspecialι_comp rD rP hd
-  have hpre : A ⁻¹ᵁ q.opensRange = nonspecialOpen rD := by
-    refine le_antisymm (fun y hy ↦ abelMorphismOfDegree_preimage_range rD rP hy) fun y hy ↦ ?_
-    exact ⟨⟨y, hy⟩, rfl⟩
-  have := irreducibleSpace_left rD
-  have hdense : Dense (nonspecialOpen rD : Set D.left) :=
-    (nonspecialOpen rD).isOpen.dense (nonspecialOpen_nonempty rD hd)
+  let j := (nonspecialDivisorSchemeι rD).left
+  let q := (nonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP).left
+  have : IsOpenImmersion q := isOpenImmersion_nonspecialDivisorSchemeι_comp rD rP hd
+  have hpre : A ⁻¹ᵁ q.opensRange = j.opensRange := by
+    refine le_antisymm (fun y hy ↦ mem_range_nonspecialDivisorSchemeι rD rP hy) ?_
+    rintro _ ⟨y, rfl⟩
+    exact ⟨y, rfl⟩
+  have := geometricallyIntegral_of_representableBy_relativeEffectiveCartierDegreeSubfunctor d
+    (fun _ _ ↦ inferInstance) rD
+  have : IsIntegral D.left := GeometricallyIntegral.isIntegral_of_subsingleton D.hom
+  have := nonempty_nonspecialDivisorScheme rD hd
+  have hdense : Dense (j.opensRange : Set D.left) :=
+    j.opensRange.isOpen.dense (Set.range_nonempty j)
   have := QuasiCompact.compactSpace_of_compactSpace π
   have := quasiSeparatedSpace_of_quasiSeparated π
   have hsurj : Surjective A := abelMorphismOfDegree_surjective π rD rP fun K _ _ g ↦
     (finrank_cohomology_trivial_pullback k K g 1).le.trans ((Scheme.genus_def k C).ge.trans hd.le)
   refine ⟨q.opensRange, ?_, by rwa [hpre], ?_⟩
   · refine (hsurj.surj.denseRange.dense_image A.continuous hdense).mono ?_
-    rintro _ ⟨y, hy, rfl⟩
-    exact ⟨⟨y, hy⟩, rfl⟩
-  · exact A.isIso_morphismRestrict_of_isIso_comp (nonspecialOpen rD).ι
-      (by rw [hpre, Scheme.Opens.opensRange_ι])
+    rintro _ ⟨_, ⟨y, rfl⟩, rfl⟩
+    exact ⟨y, rfl⟩
+  · exact A.isIso_morphismRestrict_of_isIso_comp j hpre.le
       (q.isIso_morphismRestrict_of_le_opensRange le_rfl)
 
 include rD rP hd in
 /-- The scheme of effective divisors of degree the genus `g` and the degree-`g` component of the
 Picard scheme of a smooth proper geometrically connected curve are birational over the ground
 field, through the Abel map. -/
-theorem birationalOver_abelMorphismOfDegree_genus : Scheme.BirationalOver D.hom P.hom := by
+theorem birationalOver_hom_of_representableBy_of_genus_eq : Scheme.BirationalOver D.hom P.hom := by
   obtain ⟨V, hV, hV', _⟩ := exists_isIso_morphismRestrict_abelMorphismOfDegree_genus rD rP hd
   have h := (abelMorphismOfDegree π rD rP).left.birationalOver_of_isIso_morphismRestrict P.hom
     V hV hV'
