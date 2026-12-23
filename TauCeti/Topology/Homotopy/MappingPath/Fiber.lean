@@ -24,7 +24,8 @@ an endpoint fibre is nonempty.
 A point of the fibre is determined by its source point and its path
 (`TauCeti.MappingPathFiber.ext`), and by its source point alone when `k` is the only point of its
 path component, since every path ending at `k` is then constant
-(`TauCeti.MappingPathFiber.proj_injective`).
+(`TauCeti.MappingPathFiber.proj_injective`). Over a subsingleton target the source projection is
+therefore a homeomorphism (`TauCeti.MappingPathFiber.projHomeomorph`).
 
 The fibre of the source projection over `b` is the space of paths from `f b` to `k`. It is
 empty exactly when `f b` and `k` lie in different path components
@@ -95,6 +96,26 @@ theorem proj_injective (hk : pathComponent k = {k}) : Function.Injective (proj f
   fun q q' h ↦ ext f k h fun t ↦ by
     rw [Path.apply_eq_of_pathComponent_eq_singleton hk,
       Path.apply_eq_of_pathComponent_eq_singleton hk]
+
+/-- **Over a subsingleton target the mapping-path fibre is the source**: every path is constant,
+so the source projection is a homeomorphism, with inverse the inclusion by constant paths. -/
+def projHomeomorph [Subsingleton K] : MappingPathFiber f k ≃ₜ B where
+  toFun := proj f k
+  invFun b := ⟨(b, ContinuousMap.const I k), Subsingleton.elim _ _, rfl⟩
+  left_inv _ := ext f k rfl fun _ ↦ Subsingleton.elim _ _
+  right_inv _ := rfl
+  continuous_toFun := (proj f k).continuous
+  continuous_invFun := by fun_prop
+
+@[simp]
+theorem projHomeomorph_apply [Subsingleton K] (q : MappingPathFiber f k) :
+    projHomeomorph f k q = proj f k q :=
+  (rfl)
+
+@[simp]
+theorem projHomeomorph_symm_val [Subsingleton K] (b : B) :
+    ((projHomeomorph f k).symm b).val = (b, ContinuousMap.const I k) :=
+  (rfl)
 
 /-- Flattening identifies the two-constraint path fibre with the literal endpoint fibre. -/
 def endpointHomeomorph :

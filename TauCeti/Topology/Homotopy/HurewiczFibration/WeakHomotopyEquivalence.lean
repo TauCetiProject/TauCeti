@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Basic
 public import TauCeti.Topology.Homotopy.HurewiczFibration.Universe
 public import TauCeti.Topology.Homotopy.MappingPath.Fiber
+public import TauCeti.Topology.Homotopy.MappingPath.Functoriality
 public import TauCeti.Topology.Homotopy.MappingPath.LiftingFunction
 public import TauCeti.Topology.Homotopy.MappingPath.WeakHomotopyEquivalence
 public import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
@@ -21,7 +22,8 @@ the Serre-fibration fibrewise weak-equivalence criterion
 `TauCeti.TopCat.isWeakHomotopyEquivalence_iff_forall_fiberMap` without universe restrictions.
 Applying this to the mapping-path replacement `MappingPathSpace.incl p` yields the
 strict-to-homotopy fibre weak homotopy equivalence `MappingPathFiber.ofFiber p b` across arbitrary
-universes.
+universes. Applying it to the map of mapping-path replacements induced by a map of sources shows
+that homotopy fibres are invariant under weak homotopy equivalences of the source.
 
 ## Main results
 
@@ -31,6 +33,9 @@ universes.
 * `TauCeti.IsHurewiczFibration.isWeakHomotopyEquivalence_ofFiber`: for a Hurewicz fibration `p` in
   arbitrary universes, the constant-path inclusion `MappingPathFiber.ofFiber p b` is a weak
   homotopy equivalence for every `b : B`.
+* `TauCeti.MappingPathFiber.isWeakHomotopyEquivalence_map`: if `a : B → B'` is a weak homotopy
+  equivalence and `f = f' ∘ a`, the map `hofib(f, k) → hofib(f', k)` induced by `a` is a weak
+  homotopy equivalence.
 
 ## References
 
@@ -112,3 +117,38 @@ theorem isWeakHomotopyEquivalence_ofFiber {E : Type u} {B : Type v}
     (hcomp.symm ▸ hfib)
 
 end TauCeti.IsHurewiczFibration
+
+namespace TauCeti.MappingPathFiber
+
+/-- **Homotopy fibres are invariant under weak equivalences of the source.** If `a : B → B'` is a
+weak homotopy equivalence and `f = f' ∘ a`, then the map `hofib(f, k) → hofib(f', k)`,
+`(b, γ) ↦ (a b, γ)`, induced by `a` is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_map {B : Type u} {B' : Type u'} {K : Type v}
+    [TopologicalSpace B] [TopologicalSpace B'] [TopologicalSpace K] {f : C(B, K)} {f' : C(B', K)}
+    {a : C(B, B')} (ha : a.IsWeakHomotopyEquivalence) (h : f = f'.comp a) (k : K) :
+    (map a (.id K) ((ContinuousMap.id_comp f).trans h) (ContinuousMap.id_apply k) :
+      C(MappingPathFiber f k, MappingPathFiber f' k)).IsWeakHomotopyEquivalence := by
+  -- The induced map of mapping-path replacements is a weak homotopy equivalence over `K`.
+  let M := MappingPathSpace.map a (.id K) ((ContinuousMap.id_comp f).trans h)
+  have hM : M.IsWeakHomotopyEquivalence := by
+    refine (MappingPathSpace.isWeakHomotopyEquivalence_incl f).of_precomp ?_
+    rw [MappingPathSpace.map_comp_incl]
+    exact (MappingPathSpace.isWeakHomotopyEquivalence_incl f').comp ha
+  have hME : (MappingPathSpace.endpoint f').comp M = MappingPathSpace.endpoint f := by
+    rw [MappingPathSpace.endpoint_comp_map, ContinuousMap.id_comp]
+  have hfib := ((MappingPathSpace.isHurewiczFibration_endpoint.{0} f
+    ).isWeakHomotopyEquivalence_iff_forall_fiberMap
+      (MappingPathSpace.isHurewiczFibration_endpoint.{0} f') hME).1 hM k
+  -- Its map of fibres over `k` is the map of mapping-path fibres, read through the endpoint-fibre
+  -- comparisons.
+  have hcomp : fiberMap M hME k = (endpointHomeomorph f' k).toContinuousMap.comp
+      ((map a (.id K) ((ContinuousMap.id_comp f).trans h) (ContinuousMap.id_apply k)).comp
+        (endpointHomeomorph f k).symm.toContinuousMap) := by
+    ext x : 1
+    apply Subtype.ext
+    rw [coe_fiberMap, ContinuousMap.comp_apply, ContinuousMap.comp_apply,
+      Homeomorph.coe_toContinuousMap, endpointHomeomorph_map, Homeomorph.coe_toContinuousMap,
+      Homeomorph.apply_symm_apply]
+  exact (Homeomorph.isWeakHomotopyEquivalence_comp_comp_iff _ _ _).1 (hcomp ▸ hfib)
+
+end TauCeti.MappingPathFiber
