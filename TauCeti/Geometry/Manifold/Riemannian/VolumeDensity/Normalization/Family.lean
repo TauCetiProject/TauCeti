@@ -72,24 +72,24 @@ theorem IsSmoothMetricFamilyOn.hasDerivAt_volumeNormalizedTime
     (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
     HasDerivAt (volumeNormalizedTime (I := I) (M := M) g₀ g t₀)
       (volumeNormalizationScale (I := I) (M := M) g₀ (g t)) t :=
-  intervalIntegral.hasDerivAt_primitive (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn
+  (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn.hasDerivAt_primitive
     (hs.mem_nhds ht) (hconv.ordConnected.uIcc_subset ht₀ ht)
 
 /-- The normalized time is smooth on the original time interval. -/
 theorem IsSmoothMetricFamilyOn.contDiffOn_volumeNormalizedTime
     {g₀ : Metric} {g : ℝ → Metric} {s : Set ℝ} {t₀ : ℝ}
-    (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) (ht₀ : t₀ ∈ s) :
+    (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) :
     ContDiffOn ℝ ∞ (volumeNormalizedTime (I := I) (M := M) g₀ g t₀) s := by
-  exact (intervalIntegral.contDiffOn_primitive (hg.contDiffOn_volumeNormalizationScale hs g₀)
-    hconv.ordConnected ht₀).of_le (by simp)
+  exact ((hg.contDiffOn_volumeNormalizationScale hs g₀).contDiffOn_primitive
+    hconv.ordConnected t₀).of_le (by simp)
 
 /-- The normalized time is strictly increasing on the original time interval. -/
 theorem IsSmoothMetricFamilyOn.strictMonoOn_volumeNormalizedTime
     {g₀ : Metric} {g : ℝ → Metric} {s : Set ℝ} {t₀ : ℝ}
     (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) (ht₀ : t₀ ∈ s) :
     StrictMonoOn (volumeNormalizedTime (I := I) (M := M) g₀ g t₀) s :=
-  intervalIntegral.strictMonoOn_primitive
-    (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn hconv.ordConnected ht₀
+  (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn.strictMonoOn_primitive
+    hconv.ordConnected ht₀
     (fun q _ ↦ volumeNormalizationScale_pos g₀ (g q))
 
 /-- The normalized-time image of an open time interval is open. -/
@@ -97,17 +97,17 @@ theorem IsSmoothMetricFamilyOn.isOpen_image_volumeNormalizedTime
     {g₀ : Metric} {g : ℝ → Metric} {s : Set ℝ} {t₀ : ℝ}
     (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) (ht₀ : t₀ ∈ s) :
     IsOpen (volumeNormalizedTime (I := I) (M := M) g₀ g t₀ '' s) :=
-  intervalIntegral.isOpen_image_primitive
-    (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn hs hconv.ordConnected ht₀
+  (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn.isOpen_image_primitive
+    hs hconv.ordConnected ht₀
     (fun q _ ↦ volumeNormalizationScale_pos g₀ (g q))
 
 /-- The normalized-time image of an open time interval is an interval. -/
 theorem IsSmoothMetricFamilyOn.convex_image_volumeNormalizedTime
     {g₀ : Metric} {g : ℝ → Metric} {s : Set ℝ} {t₀ : ℝ}
-    (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) (ht₀ : t₀ ∈ s) :
+    (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) :
     Convex ℝ (volumeNormalizedTime g₀ g t₀ '' s) :=
-  (intervalIntegral.ordConnected_image_primitive
-    (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn hconv.ordConnected ht₀).convex
+  ((hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn.ordConnected_image_primitive
+    hconv.ordConnected t₀).convex
 
 /-- Inverse of the normalized time on the image of the original time interval. -/
 def _root_.Bundle.ContMDiffRiemannianMetric.volumeNormalizedTimeInv
@@ -162,9 +162,8 @@ theorem IsSmoothMetricFamilyOn.hasDerivAt_volumeNormalizedTimeInv
     (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
     HasDerivAt (volumeNormalizedTimeInv g₀ g t₀ s)
       (volumeNormalizationScale g₀ (g t))⁻¹ (volumeNormalizedTime g₀ g t₀ t) :=
-  intervalIntegral.hasDerivAt_invFunOn_primitive
-    (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn hconv.ordConnected ht₀
-    (hs.mem_nhds ht)
+  (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn.hasDerivAt_invFunOn_primitive
+    hconv.ordConnected ht₀ (hs.mem_nhds ht)
     (fun q _ ↦ volumeNormalizationScale_pos g₀ (g q))
 
 /-- The inverse time change is smooth on the normalized-time image. -/
@@ -172,8 +171,8 @@ theorem IsSmoothMetricFamilyOn.contDiffOn_volumeNormalizedTimeInv
     {g₀ : Metric} {g : ℝ → Metric} {s : Set ℝ} {t₀ : ℝ}
     (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) (ht₀ : t₀ ∈ s) :
     ContDiffOn ℝ ∞ (volumeNormalizedTimeInv g₀ g t₀ s) (volumeNormalizedTime g₀ g t₀ '' s) := by
-  exact (intervalIntegral.contDiffOn_invFunOn_primitive
-    (hg.contDiffOn_volumeNormalizationScale hs g₀) hconv.ordConnected ht₀
+  exact ((hg.contDiffOn_volumeNormalizationScale hs g₀).contDiffOn_invFunOn_primitive
+    hconv.ordConnected ht₀
     (fun q _ ↦ volumeNormalizationScale_pos g₀ (g q))).of_le (by simp)
 
 end TimeChange

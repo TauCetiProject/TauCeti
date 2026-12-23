@@ -105,7 +105,7 @@ private theorem integral_inv_le_of_pos {u f w : ℝ → ℝ} {k T : ℝ} (hk : 0
     (hG s hs).continuousAt.continuousWithinAt
   have hprim : ∀ {g : ℝ → ℝ}, ContinuousOn g (Icc 0 T) →
       ContinuousOn (fun t ↦ ∫ s in 0..t, g s) (Icc 0 T) := fun {g} hg τ hτ ↦
-    (TauCeti.intervalIntegral.hasDerivWithinAt_integral hg ⟨le_rfl, hT⟩ hτ).continuousWithinAt
+    (hg.hasDerivWithinAt_integral ⟨le_rfl, hT⟩ hτ).continuousWithinAt
   -- `H t = G (z t) - ∫₀ᵗ f` is continuous on `[0, T]` with derivative `≤ 0` inside.
   have hHc : ContinuousOn (fun t ↦ (∫ r in k..(k + ∫ s in 0..t, f s * w (u s)), (w r)⁻¹) -
       ∫ s in 0..t, f s) (Icc 0 T) :=

@@ -10,8 +10,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Order.Interval.Set.ProjIcc
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 public import TauCeti.Topology.Order.ExtendIoo
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Topology.Order.ProjIcc
 
 /-!
@@ -193,8 +193,7 @@ theorem _root_.ContinuousOn.contDiff_and_deriv_const_add_integral_comp_projIcc [
       deriv (fun t => c + ∫ s in a..t, g (projIcc a b hab s)) =
         fun t => g (projIcc a b hab t) := by
   have hgₑ := hg.comp_projIcc hab
-  exact ⟨contDiff_const.add (by
-    simpa using intervalIntegral.contDiff_primitive_of_contDiff (n := 0) (contDiff_zero.2 hgₑ) a),
+  exact ⟨contDiff_const.add (hgₑ.contDiff_one_primitive a),
     funext fun t => ((hgₑ.integral_hasStrictDerivAt a t).hasDerivAt.const_add _).deriv⟩
 
 /-- **`C²` extension from a closed interval.** Let `v : ℝ → F` be `C¹`, and let `h` be continuous
@@ -223,8 +222,7 @@ theorem exists_contDiff_two_eqOn_and_deriv_deriv_eq [CompleteSpace F] (hab : a �
   -- `w = v a + ∫ w₂` is `C²`, and is `v` on `[a, b]`.
   set w : ℝ → F := fun t => v a + ∫ s in a..t, w₂ s with hw_def
   have hw : ContDiff ℝ 2 w := contDiff_const.add (by
-    simpa [one_add_one_eq_two] using
-      intervalIntegral.contDiff_primitive_of_contDiff (n := 1) hw₂ a)
+    simpa [one_add_one_eq_two] using hw₂.contDiff_add_one_integral (k := 1) a)
   have hdw : deriv w = w₂ := funext fun t =>
     ((hw₂.continuous.integral_hasStrictDerivAt a t).hasDerivAt.const_add _).deriv
   refine ⟨w, hw, fun t ht => ?_, fun t ht => by rw [hdw, hw₂v t ht], by rw [hdw, hdw₂]⟩

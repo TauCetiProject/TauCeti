@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.PDE.CompressibleEuler.CenteredRarefaction.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ConstSMul
 import TauCeti.Analysis.Calculus.IntervalIntegral.Inverse
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Invariances of families of centered rarefaction waves
@@ -412,7 +411,7 @@ private theorem fderivWithin_primitive_comp
     {p : ℝ × EuclideanSpace ℝ (Fin (m + 1))} (hp : p ∈ W) :
     fderivWithin ℝ (fun p ↦ ∫ s in 0..(Y p).2.1, a s) W p =
       a (Y p).2.1 • fderivWithin ℝ (fun p ↦ (Y p).2.1) W p := by
-  have hA := TauCeti.intervalIntegral.hasDerivWithinAt_integral ha
+  have hA := ha.hasDerivWithinAt_integral
     (left_mem_Icc.2 h.ustar_pos.le) (h.mapsTo_symm hp).2.1
   have hd := hA.comp_hasFDerivWithinAt (f := fun p ↦ (Y p).2.1) p
     (h.isAcousticalFunction.contDiffOn.differentiableOn one_ne_zero p hp).hasFDerivWithinAt
@@ -425,8 +424,7 @@ private theorem isAcousticalFunction_primitive_comp
     (hpos : ∀ u ∈ Icc 0 ustar, 0 < a u) :
     IsAcousticalFunction (e.acousticalCone U') W fun p ↦ ∫ s in 0..(Y p).2.1, a s := by
   have hA₁ : ContDiffOn ℝ 1 (fun u ↦ ∫ s in 0..u, a s) (Icc 0 ustar) := by
-    simpa using TauCeti.intervalIntegral.contDiffOn_primitive (n := 0)
-      (contDiffOn_zero.2 ha) ordConnected_Icc (left_mem_Icc.mpr h.ustar_pos.le)
+    simpa using (contDiffOn_zero.2 ha).contDiffOn_primitive (n := 0) ordConnected_Icc 0
   have hu := h.isAcousticalFunction
   exact hu.of_fderivWithin_eq_smul (hA₁.comp hu.contDiffOn fun p hp ↦ (h.mapsTo_symm hp).2.1)
     (f := fun p ↦ p) (fun _ hp ↦ hp) (fun p hp ↦ hpos _ (h.mapsTo_symm hp).2.1) (fun _ _ ↦ rfl)
@@ -460,8 +458,7 @@ private theorem IsRarefactionFoliation.reparam
     intervalIntegral.intervalIntegral_pos_of_pos_on
       (ha.continuousOn.intervalIntegrable_of_Icc h.ustar_pos.le)
       (fun u hu ↦ hpos u (Ioo_subset_Icc_self hu)) h.ustar_pos
-  have hAN := (TauCeti.intervalIntegral.contDiffOn_primitive ha ordConnected_Icc
-    (left_mem_Icc.mpr h.ustar_pos.le)).of_le le_self_add
+  have hAN := (ha.contDiffOn_primitive ordConnected_Icc 0).of_le le_self_add
   have hmaps (I : Set ℝ) : MapsTo (fun q : ℝ × ℝ × EuclideanSpace ℝ (Fin m) ↦
       (q.1, ψ q.2.1, q.2.2)) (I ×ˢ Icc 0 (∫ s in 0..ustar, a s) ×ˢ univ)
       (I ×ˢ Icc 0 ustar ×ˢ univ) := fun q hq ↦ ⟨hq.1, hψm hq.2.1, hq.2.2⟩

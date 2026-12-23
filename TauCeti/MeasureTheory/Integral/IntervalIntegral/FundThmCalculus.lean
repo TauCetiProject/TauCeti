@@ -48,8 +48,8 @@ continuous there, the repeated integral `∫_a^x ∫_a^v f` is `x • ∫_a^x f 
 
 * `TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le_of_nonneg`
 * `TauCeti.intervalIntegral.tendsto_sub_inv_smul_integral_nhdsGT`
-* `TauCeti.intervalIntegral.hasDerivAt_primitive`
-* `TauCeti.intervalIntegral.hasDerivWithinAt_integral`
+* `ContinuousOn.hasDerivAt_primitive`
+* `ContinuousOn.hasDerivWithinAt_integral`
 * `TauCeti.intervalIntegral.integral_integral_eq_smul_integral_sub_add`
 * `TauCeti.intervalIntegral.sub_le_integral_of_regularized_deriv_le`
 * `ContinuousOn.integral_hasDerivAt_of_mem_Ioo`
@@ -101,9 +101,9 @@ theorem tendsto_sub_inv_smul_integral_nhdsGT {E : Type*} [NormedAddCommGroup E]
 
 /-- **Differentiating a primitive.** It suffices for the Banach-valued integrand to be
 continuous on a set containing the integration segment and a neighbourhood of its moving end. -/
-theorem hasDerivAt_primitive {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] {w : ℝ → E} {s : Set ℝ} {a t : ℝ} (hw : ContinuousOn w s)
-    (ht : s ∈ 𝓝 t) (hseg : uIcc a t ⊆ s) :
+theorem _root_.ContinuousOn.hasDerivAt_primitive {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {w : ℝ → E} {s : Set ℝ} {a t : ℝ}
+    (hw : ContinuousOn w s) (ht : s ∈ 𝓝 t) (hseg : uIcc a t ⊆ s) :
     HasDerivAt (fun b ↦ ∫ r in a..b, w r) (w t) t :=
   _root_.intervalIntegral.integral_hasDerivAt_right (hw.mono hseg).intervalIntegrable
     ((hw.mono interior_subset).stronglyMeasurableAtFilter isOpen_interior t
@@ -111,8 +111,8 @@ theorem hasDerivAt_primitive {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
 
 /-- **Differentiating a primitive within an interval.** A continuous integrand on any interval
 is the derivative within that interval of its primitive based at any point of the interval. -/
-theorem hasDerivWithinAt_integral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] {f : ℝ → E} {s : Set ℝ} [hs : s.OrdConnected] {a t : ℝ}
+theorem _root_.ContinuousOn.hasDerivWithinAt_integral {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {s : Set ℝ} [hs : s.OrdConnected] {a t : ℝ}
     (hf : ContinuousOn f s) (ha : a ∈ s) (ht : t ∈ s) :
     HasDerivWithinAt (fun b ↦ ∫ r in a..b, f r) (f t) s t := by
   have : TendstoIxxClass Ioc (𝓝[s] t) (𝓝[s] t) :=
@@ -135,7 +135,7 @@ theorem integral_integral_eq_smul_integral_sub_add {E : Type*} [NormedAddCommGro
   -- `v ↦ ∫_a^v f` has derivative `f v` within `[a, x]`
   have hF (v : ℝ) (hv : v ∈ [[a, x]]) :
       HasDerivWithinAt (fun v ↦ ∫ t in a..v, f t) (f v) [[a, x]] v :=
-    hasDerivWithinAt_integral hf left_mem_uIcc hv
+    hf.hasDerivWithinAt_integral left_mem_uIcc hv
   -- so `v ↦ v • ∫_a^v f - g v` has derivative `∫_a^v f` within `[a, x]`
   have hH (v : ℝ) (hv : v ∈ [[a, x]]) :
       HasDerivWithinAt (fun v ↦ v • (∫ t in a..v, f t) - g v) (∫ t in a..v, f t) [[a, x]] v :=
@@ -225,7 +225,7 @@ end intervalIntegral
 theorem _root_.ContinuousOn.integral_hasDerivAt_of_mem_Ioo {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {a b x : ℝ} (hf : ContinuousOn f (Icc a b))
     (hx : x ∈ Ioo a b) : HasDerivAt (fun u ↦ ∫ t in a..u, f t) (f x) x :=
-  intervalIntegral.hasDerivAt_primitive hf (Icc_mem_nhds hx.1 hx.2)
+  hf.hasDerivAt_primitive (Icc_mem_nhds hx.1 hx.2)
     (uIcc_subset_Icc (left_mem_Icc.mpr (hx.1.trans hx.2).le) (Ioo_subset_Icc_self hx))
 
 /-- If `g` is continuous on `[a, b]` and `f t = f a + ∫ s in a..t, g s` for `t ∈ (a, b)`, then `f`

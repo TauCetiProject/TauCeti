@@ -12,14 +12,17 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
+public import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.Analysis.Calculus.ContDiff.DifferentialEquation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.ContinuousMap.Ascoli
+import TauCeti.Topology.Order.IntermediateValue
 import TauCeti.Topology.Order.ProjIcc
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Topology.Order.Interval.Basic
@@ -65,6 +68,10 @@ used to identify weak derivatives on an interval with ordinary primitives.
   `[a, b]`, the primitive `s ↦ ∫ r in s..b, f r` with variable lower limit is continuous on
   `[a, b]`; this is the `Icc` form of Mathlib's
   `intervalIntegral.continuousOn_primitive_interval_left`.
+* `ContDiffOn.contDiffOn_primitive`: a `C^n` integrand on an interval has a `C^(n+1)` primitive
+  there for any choice of base point.
+* `ContinuousOn.strictMonoOn_primitive`: a continuous weight positive in the interior gives a
+  strictly increasing primitive based in the interval.
 * `Continuous.contDiff_one_primitive`: the primitive of a continuous function is `C¹`.
 * `TauCeti.intervalIntegral.memLp_primitive`: on a bounded interval `(a, b)`, the primitive based
   at a point of `[a, b]` of a function integrable on `(a, b)` lies in every `Lᵖ(a, b)`, for any
@@ -423,17 +430,75 @@ theorem isCompact_closure_range_of_forall_eq_add_integral [ProperSpace E] {d : X
 
 end Family
 
-/-- The primitive `x ↦ ∫ t in a..x, f t` of a `C^k` function `f` on `ℝ` is `C^(k+1)`. When `E` is
-complete its derivative is `f` (`Continuous.deriv_integral`); otherwise the primitive is the
-constant `0`. -/
-theorem _root_.ContDiff.contDiff_add_one_integral {k : ℕ∞} (hf : ContDiff ℝ k f) (a : ℝ) :
-    ContDiff ℝ (k + 1) (fun x ↦ ∫ t in a..x, f t) := by
+section Regularity
+
+variable {s : Set ℝ}
+
+/-- On an interval the primitive gains one derivative, even at included endpoints.
+The base point may lie outside the interval. If the integral from it is undefined at every
+point of the interval, then the primitive is identically zero there. -/
+theorem _root_.ContDiffOn.contDiffOn_primitive {n : ℕ∞} (hf : ContDiffOn ℝ n f s)
+    (hs : s.OrdConnected) (a : ℝ) :
+    ContDiffOn ℝ (n + 1) (fun t ↦ ∫ r in a..t, f r) s := by
   by_cases hE : CompleteSpace E
-  swap
-  · simpa [intervalIntegral, integral_of_not_completeSpace hE] using contDiff_const
-  exact contDiff_succ_iff_deriv.2 ⟨fun x ↦
-    (hf.continuous.integral_hasStrictDerivAt a x).hasDerivAt.differentiableAt, by simp,
-    by rwa [funext (hf.continuous.deriv_integral f a)]⟩
+  case neg =>
+    simp only [_root_.intervalIntegral.integral_of_not_completeSpace hE]
+    exact contDiffOn_const
+  by_cases h : ∃ b ∈ s, IntervalIntegrable f volume a b
+  case neg =>
+    exact (contDiffOn_const (c := (0 : E))).congr fun t ht ↦
+      _root_.intervalIntegral.integral_undef fun hi ↦ h ⟨t, ht, hi⟩
+  -- Rebase at a point of the interval. This changes the primitive by a constant.
+  obtain ⟨b, hb, hab⟩ := h
+  have hreg : ContDiffOn ℝ (n + 1) (fun t ↦ ∫ r in b..t, f r) s := by
+    apply contDiffOn_succ_of_hasFDerivWithinAt_comp
+      (V := fun p : ℝ × E ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (f p.1)) (S := s ×ˢ univ)
+    · exact contDiffOn_const.smulRight (hf.comp contDiffOn_fst fun _ hp ↦ hp.1)
+    · exact fun _ ht ↦ ⟨ht, mem_univ _⟩
+    intro t ht
+    rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton]
+    exact (hf.continuousOn.hasDerivWithinAt_integral hb ht).hasFDerivWithinAt
+  exact ((contDiffOn_const (c := ∫ r in a..b, f r)).add hreg).congr fun t ht ↦
+    (_root_.intervalIntegral.integral_add_adjacent_intervals hab
+      (hf.continuousOn.mono (hs.uIcc_subset hb ht)).intervalIntegrable).symm
+
+/-- A continuous weight on an interval has a continuous primitive there. -/
+theorem _root_.ContinuousOn.continuousOn_primitive_of_ordConnected (hf : ContinuousOn f s)
+    (hs : s.OrdConnected) (a : ℝ) : ContinuousOn (fun t ↦ ∫ r in a..t, f r) s :=
+  ((contDiffOn_zero.mpr hf).contDiffOn_primitive hs a).continuousOn
+
+variable {w : ℝ → ℝ}
+
+/-- The image of an interval under the primitive of a continuous weight is an interval. -/
+theorem _root_.ContinuousOn.ordConnected_image_primitive (hw : ContinuousOn w s)
+    (hc : s.OrdConnected) (a : ℝ) : ((fun b ↦ ∫ r in a..b, w r) '' s).OrdConnected :=
+  (hc.isPreconnected.image _ (hw.continuousOn_primitive_of_ordConnected hc a)).ordConnected
+
+/-- The primitive is strictly increasing if the weight is positive in the interior. -/
+theorem _root_.ContinuousOn.strictMonoOn_primitive (hw : ContinuousOn w s) (hc : s.OrdConnected)
+    (ha : a ∈ s) (hpos : ∀ t ∈ interior s, 0 < w t) :
+    StrictMonoOn (fun b ↦ ∫ r in a..b, w r) s := by
+  refine strictMonoOn_of_deriv_pos hc.convex (hw.continuousOn_primitive_of_ordConnected hc a) ?_
+  intro b hb
+  rw [(hw.hasDerivAt_primitive (mem_interior_iff_mem_nhds.mp hb)
+    (hc.uIcc_subset ha (interior_subset hb))).deriv]
+  exact hpos b hb
+
+/-- The primitive of a continuous positive weight maps an open interval onto an open set. -/
+theorem _root_.ContinuousOn.isOpen_image_primitive (hw : ContinuousOn w s) (hs : IsOpen s)
+    (hc : s.OrdConnected) (ha : a ∈ s) (hpos : ∀ t ∈ s, 0 < w t) :
+    IsOpen ((fun b ↦ ∫ r in a..b, w r) '' s) := by
+  refine isOpen_iff_mem_nhds.2 ?_
+  rintro _ ⟨b, hb, rfl⟩
+  exact (hw.strictMonoOn_primitive hc ha (by rwa [hs.interior_eq])).image_mem_nhds
+    (hw.continuousOn_primitive_of_ordConnected hc a) (hs.mem_nhds hb)
+
+end Regularity
+
+/-- The primitive `x ↦ ∫ t in a..x, f t` of a `C^k` function on `ℝ` is `C^(k+1)`. -/
+theorem _root_.ContDiff.contDiff_add_one_integral {k : ℕ∞} (hf : ContDiff ℝ k f) (a : ℝ) :
+    ContDiff ℝ (k + 1) (fun x ↦ ∫ t in a..x, f t) :=
+  contDiffOn_univ.mp (hf.contDiffOn.contDiffOn_primitive ordConnected_univ a)
 
 variable [CompleteSpace E]
 
@@ -637,13 +702,10 @@ theorem MeasureTheory.IntegrableOn.continuousOn_intervalIntegral_left
     exact intervalIntegral.continuousOn_primitive_interval_left hf
   · simp [Icc_eq_empty_of_lt hab]
 
-/-- The primitive `z ↦ ∫ s in a..z, f s` of a continuous function is `C¹`, with derivative `f`. -/
+/-- The primitive of a continuous function is `C¹`. -/
 theorem Continuous.contDiff_one_primitive {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] {f : ℝ → E} (hf : Continuous f) (a : ℝ) :
-    ContDiff ℝ 1 fun z ↦ ∫ s in a..z, f s :=
-  contDiff_one_iff_deriv.2
-    ⟨fun y ↦ (hf.integral_hasStrictDerivAt a y).hasDerivAt.differentiableAt,
-      by rw [funext (hf.deriv_integral _ a)]; exact hf⟩
+    {f : ℝ → E} (hf : Continuous f) (a : ℝ) : ContDiff ℝ 1 fun z ↦ ∫ s in a..z, f s := by
+  simpa using (contDiff_zero.mpr hf).contDiff_add_one_integral (k := 0) a
 
 /-- A continuous function supported inside `Ioo a b` with integral zero has a primitive
 whose support is also inside `Ioo a b`. -/
