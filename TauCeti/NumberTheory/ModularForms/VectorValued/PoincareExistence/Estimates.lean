@@ -17,11 +17,20 @@ public import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.NumberTheory.Modular
+public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Defs
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Summable
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Group.Int
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.InjOn
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.LinearAlgebra.Eigenspace.Split
+import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.NumberTheory.Modular.ConjugateTranslation
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Estimates for high-weight vector-valued Poincare series
@@ -47,15 +56,6 @@ abbrev FullModularGroupRepresentation (d : ℕ) :=
 /-- The central element acts with the parity prescribed by `w`. -/
 def HasCentralParity {d : ℕ} (ρ : FullModularGroupRepresentation d) (w : ℤ) : Prop :=
   ρ (-1) = ((-1 : ℂ) ^ w) • LinearMap.id
-
-/-- Powers of `-1` only depend on an integral exponent modulo two. -/
-theorem neg_one_zpow_eq_of_emod_two_eq (k w : ℤ) (h : k % 2 = w % 2) :
-    (-1 : ℂ) ^ k = (-1 : ℂ) ^ w := by
-  rw [neg_one_zpow_eq_ite, neg_one_zpow_eq_ite]
-  congr 1
-  apply propext
-  rw [even_iff_two_dvd, even_iff_two_dvd, Int.dvd_iff_emod_eq_zero,
-    Int.dvd_iff_emod_eq_zero, h]
 
 /-- Central parity evaluated on a vector. -/
 theorem HasCentralParity.map_neg_one_apply {d : ℕ} {ρ : FullModularGroupRepresentation d}
@@ -91,54 +91,32 @@ theorem exists_translationEigenbasis {d : ℕ}
     (hsemi : Module.End.IsSemisimple (ρ T))
     (hunit : HasUnitCircleTranslationSpectrum ρ) :
     Nonempty (TranslationEigenbasis ρ) := by
-  let f : Module.End ℂ (Fin d → ℂ) := ρ T
-  let s : Set (Fin d → ℂ) := {v | ∃ μ : ℂ, v ∈ f.eigenspace μ}
-  have hspan : ⊤ ≤ Submodule.span ℂ s := by
-    rw [← hsemi.iSup_eigenspace_eq_top]
-    refine iSup_le fun μ v hv ↦ Submodule.subset_span ?_
-    exact ⟨μ, hv⟩
-  let I := ↥((linearIndepOn_empty ℂ id).extend (Set.empty_subset s))
-  let b0 : Module.Basis I ℂ (Fin d → ℂ) := Module.Basis.ofSpan hspan
-  let _ : Fintype I := FiniteDimensional.fintypeBasisIndex b0
-  have hcard : Fintype.card I = d := by
-    rw [← Module.finrank_eq_card_basis b0]
-    simp
-  let e : I ≃ Fin d := Fintype.equivOfCardEq (by simpa using hcard)
-  let b : Module.Basis (Fin d) ℂ (Fin d → ℂ) := b0.reindex e
-  have hb_mem (j : Fin d) : b j ∈ s := by
-    rw [show b j = b0 (e.symm j) from b0.reindex_apply e j]
-    exact Module.Basis.ofSpan_subset hspan (Set.mem_range_self (e.symm j))
-  choose μ hμ using hb_mem
-  let shift : Fin d → ℝ := fun j ↦ Int.fract (Complex.arg (μ j) / (2 * Real.pi))
-  refine ⟨⟨b, μ, shift, fun j ↦ Int.fract_nonneg _, fun j ↦ Int.fract_lt_one _, ?_, ?_, ?_⟩⟩
-  · intro j
-    exact Module.End.mem_eigenspace_iff.mp (hμ j)
-  · intro j
+  obtain ⟨b₀, μ₀, hb₀⟩ := Module.End.exists_basis_apply_eq_smul hsemi.iSup_eigenspace_eq_top
+  let e : Fin (Module.finrank ℂ (Fin d → ℂ)) ≃ Fin d :=
+    finCongr (Module.finrank_fin_fun ℂ)
+  let b := b₀.reindex e
+  let μ := μ₀ ∘ e.symm
+  have hb (j : Fin d) : ρ T (b j) = μ j • b j := by
+    simpa only [b, μ, Module.Basis.reindex_apply, Function.comp_apply] using hb₀ (e.symm j)
+  have hnorm (j : Fin d) : ‖μ j‖ = 1 := by
     apply hunit (μ j)
     rw [Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
-    exact ⟨b j, hμ j, b.ne_zero j⟩
-  · intro j
-    have hnorm : ‖μ j‖ = 1 := by
-      apply hunit (μ j)
-      rw [Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
-      exact ⟨b j, hμ j, b.ne_zero j⟩
-    let x : ℝ := Complex.arg (μ j) / (2 * Real.pi)
-    calc
-      μ j = Complex.exp ((Complex.arg (μ j) : ℂ) * Complex.I) := by
-        simpa [hnorm] using (Complex.norm_mul_exp_arg_mul_I (μ j)).symm
-      _ = Complex.exp (2 * Real.pi * shift j * Complex.I + ⌊x⌋ * (2 * Real.pi * Complex.I)) := by
-        congr 1
-        have hx : (Complex.arg (μ j) : ℂ) = 2 * Real.pi * ((Int.fract x + ⌊x⌋ : ℝ) : ℂ) := by
-          rw [Int.fract_add_floor]
-          simp only [x]
-          push_cast
-          field_simp [Real.pi_ne_zero]
-        rw [hx]
-        simp only [shift, x]
-        push_cast
-        ring
-      _ = Complex.exp (2 * Real.pi * shift j * Complex.I) := by
-        rw [Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+    exact ⟨b j, Module.End.mem_eigenspace_iff.mpr (hb j), b.ne_zero j⟩
+  choose shift hshift using fun j ↦
+    (Complex.existsUnique_mem_Ico_exp_two_pi_I_mul_ofReal_eq (hnorm j)).exists
+  refine ⟨⟨b, μ, shift, fun j ↦ (hshift j).1.1, fun j ↦ (hshift j).1.2,
+    hb, hnorm, fun j ↦ ?_⟩⟩
+  simpa only [mul_right_comm] using (hshift j).2.symm
+
+/-- Integral shifts of a translation frequency represent the same eigenvalue. -/
+theorem TranslationEigenbasis.eigenvalue_eq_exp_add_int {d : ℕ}
+    {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
+    (j : Fin d) (n : ℤ) :
+    E.eigenvalue j =
+      Complex.exp (2 * Real.pi * ((E.shift j + n : ℝ) : ℂ) * Complex.I) := by
+  rw [E.eigenvalue_eq_exp j]
+  simpa only [Complex.ofReal_add, Complex.ofReal_intCast, mul_right_comm] using
+    (Complex.exp_two_pi_mul_I_mul_add_intCast (E.shift j : ℂ) n).symm
 
 /-- Adding an integral frequency to a chosen shift does not change its translation eigenvalue. -/
 theorem TranslationEigenbasis.map_basis_add_int {d : ℕ}
@@ -146,13 +124,7 @@ theorem TranslationEigenbasis.map_basis_add_int {d : ℕ}
     (j : Fin d) (n : ℤ) :
     ρ T (E.basis j) =
       Complex.exp (2 * Real.pi * ((E.shift j + n : ℝ) : ℂ) * Complex.I) • E.basis j := by
-  rw [E.map_basis, E.eigenvalue_eq_exp]
-  congr 1
-  rw [show 2 * Real.pi * ((E.shift j + n : ℝ) : ℂ) * Complex.I =
-      2 * Real.pi * E.shift j * Complex.I + n * (2 * Real.pi * Complex.I) by
-    push_cast
-    ring]
-  rw [Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+  rw [E.map_basis j, E.eigenvalue_eq_exp_add_int j n]
 
 /-- Every integral translation power remains diagonal in the chosen eigenbasis. -/
 theorem TranslationEigenbasis.map_zpow_basis {d : ℕ}
@@ -164,17 +136,13 @@ theorem TranslationEigenbasis.map_zpow_basis {d : ℕ}
     norm_num
   have hnat (m : ℕ) :
       ρ (T ^ m) (E.basis j) = E.eigenvalue j ^ m • E.basis j := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-        rw [pow_succ, map_mul, mul_apply_eq_comp, E.map_basis, map_smul, ih, smul_smul]
-        simp [pow_succ, mul_comm]
+    rw [map_pow]
+    exact Module.End.pow_apply_of_eq_smul (E.map_basis j) m
   cases n with
   | ofNat m => simpa using hnat m
   | negSucc m =>
-      have hcomp : ρ (T ^ (m + 1))⁻¹ (ρ (T ^ (m + 1)) (E.basis j)) = E.basis j := by
-        rw [← mul_apply_eq_comp, ← map_mul]
-        simp
+      have hcomp : ρ (T ^ (m + 1))⁻¹ (ρ (T ^ (m + 1)) (E.basis j)) = E.basis j :=
+        ρ.inv_self_apply _ _
       have h' : E.basis j = E.eigenvalue j ^ (m + 1) •
           ρ (T ^ (m + 1))⁻¹ (E.basis j) := by
         calc
@@ -239,18 +207,8 @@ theorem representation_opNorm_mul_le {d : ℕ} (ρ : FullModularGroupRepresentat
     (g h : SL(2, ℤ)) :
     ‖(ρ (g * h)).toContinuousLinearMap‖ ≤
       ‖(ρ g).toContinuousLinearMap‖ * ‖(ρ h).toContinuousLinearMap‖ := by
-  apply ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg (norm_nonneg _) (norm_nonneg _))
-  intro v
-  rw [map_mul]
-  change ‖(ρ g) ((ρ h) v)‖ ≤
-    ‖(ρ g).toContinuousLinearMap‖ * ‖(ρ h).toContinuousLinearMap‖ * ‖v‖
-  calc
-    ‖(ρ g) ((ρ h) v)‖ ≤ ‖(ρ g).toContinuousLinearMap‖ * ‖(ρ h) v‖ :=
-      (ρ g).toContinuousLinearMap.le_opNorm ((ρ h) v)
-    _ ≤ ‖(ρ g).toContinuousLinearMap‖ *
-        (‖(ρ h).toContinuousLinearMap‖ * ‖v‖) :=
-      mul_le_mul_of_nonneg_left ((ρ h).toContinuousLinearMap.le_opNorm v) (norm_nonneg _)
-    _ = ‖(ρ g).toContinuousLinearMap‖ * ‖(ρ h).toContinuousLinearMap‖ * ‖v‖ := by ring
+  rw [map_mul, Module.End.mul_eq_comp, LinearMap.toContinuousLinearMap_comp]
+  exact ContinuousLinearMap.opNorm_comp_le _ _
 
 /-- The alternating `S T^n` word attached to a list of Euclidean quotients. -/
 def modularBlockWord : List ℤ → SL(2, ℤ)
@@ -334,62 +292,32 @@ theorem TranslationEigenbasis.exists_opNorm_modularBlockWord_inv_le {d : ℕ}
           mul_le_mul_of_nonneg_left (le_max_right _ _) (pow_nonneg hB0 _)
         _ = B ^ (n :: ns).length := by simp [pow_succ]
 
-/-- The quotient producing the remainder of least absolute size, with a deterministic tie rule. -/
-def centeredQuotient (a c : ℤ) : ℤ :=
-  if 2 * (a % c) ≤ |c| then a / c else a / c + Int.sign c
-
-/-- The centered remainder associated to `centeredQuotient`. -/
-def centeredRemainder (a c : ℤ) : ℤ :=
-  if 2 * (a % c) ≤ |c| then a % c else a % c - |c|
-
-/-- Centered quotient and remainder satisfy the Euclidean decomposition. -/
-theorem centeredRemainder_add_mul_centeredQuotient (a c : ℤ) :
-    centeredRemainder a c + c * centeredQuotient a c = a := by
-  have hdiv := Int.emod_add_mul_ediv a c
-  have hsign : c * Int.sign c = |c| := by
-    calc
-      c * Int.sign c = Int.sign c * c := mul_comm _ _
-      _ = (c.natAbs : ℤ) := Int.sign_mul_self c
-      _ = |c| := (Int.abs_eq_natAbs c).symm
-  unfold centeredRemainder centeredQuotient
-  split
-  · exact hdiv
-  · rename_i h
-    linarith
-
-/-- A nonzero divisor gives a centered remainder of absolute value at most half its size. -/
-theorem two_mul_abs_centeredRemainder_le (a c : ℤ) (hc : c ≠ 0) :
-    2 * |centeredRemainder a c| ≤ |c| := by
-  have hr0 : 0 ≤ a % c := Int.emod_nonneg a hc
-  have hrlt : a % c < |c| := Int.emod_lt_abs a hc
-  unfold centeredRemainder
-  split
-  · rename_i h
-    rw [abs_of_nonneg hr0]
-    exact h
-  · rename_i h
-    have hneg : a % c - |c| ≤ 0 := by linarith
-    rw [abs_of_nonpos hneg]
-    linarith
+/-- Balanced division by a signed integer, using its absolute value as the divisor. -/
+def centeredQuotient (a c : ℤ) : ℤ := a.bdiv c.natAbs * c.sign
 
 /-- One centered Euclidean matrix step. -/
 def centeredReduceStep (A : FixedDetMatrix (Fin 2) ℤ 1) :
     FixedDetMatrix (Fin 2) ℤ 1 :=
   S • (T ^ (-centeredQuotient (A.val 0 0) (A.val 1 0))) • A
 
-/-- The new lower-left entry is exactly the centered remainder. -/
+/-- The new lower-left entry is the balanced remainder of the entries of the first column. -/
 theorem centeredReduceStep_apply_one_zero (A : FixedDetMatrix (Fin 2) ℤ 1) :
-    (centeredReduceStep A).val 1 0 = centeredRemainder (A.val 0 0) (A.val 1 0) := by
-  have hdecomp := centeredRemainder_add_mul_centeredQuotient (A.val 0 0) (A.val 1 0)
-  simp [centeredReduceStep, FixedDetMatrices.smul_coe, coe_T_zpow, vecMul, vecHead, vecTail]
-  linarith
+    (centeredReduceStep A).val 1 0 = (A.val 0 0).bmod (A.val 1 0).natAbs := by
+  rw [Int.bmod_eq_self_sub_bdiv_mul]
+  simp [centeredReduceStep, FixedDetMatrices.smul_coe, coe_T_zpow, vecMul, vecHead, vecTail,
+    centeredQuotient, sub_eq_add_neg, mul_assoc, Int.sign_mul_self]
 
 /-- A centered step halves the absolute lower-left entry. -/
 theorem two_mul_abs_centeredReduceStep_le (A : FixedDetMatrix (Fin 2) ℤ 1)
     (h : A.val 1 0 ≠ 0) :
     2 * |(centeredReduceStep A).val 1 0| ≤ |A.val 1 0| := by
-  rw [centeredReduceStep_apply_one_zero]
-  exact two_mul_abs_centeredRemainder_le _ _ h
+  rw [centeredReduceStep_apply_one_zero, Int.abs_eq_natAbs (A.val 1 0)]
+  set m := (A.val 1 0).natAbs
+  have hc : 0 < m := Int.natAbs_pos.mpr h
+  have hlo := (A.val 0 0).le_bmod hc
+  have hhi := (A.val 0 0).bmod_lt hc
+  rw [Int.abs_eq_natAbs]
+  omega
 
 /-- A centered step strictly decreases every nonzero lower-left entry. -/
 theorem abs_centeredReduceStep_lt (A : FixedDetMatrix (Fin 2) ℤ 1)
@@ -556,24 +484,6 @@ theorem eq_blockWord_inv_mul_modularEuclidReduced (A : SL(2, ℤ)) :
     A = W⁻¹ * (W * A) := by simp
     _ = W⁻¹ * fixedDetOneToSL (modularEuclidReduced A) := by rw [hgroup]
 
-/-- An integral determinant-one matrix with zero lower-left entry is a translation, possibly
-multiplied by the central element `-1`. -/
-theorem eq_T_zpow_or_eq_neg_T_zpow_of_lowerLeft_eq_zero (g : SL(2, ℤ))
-    (hc : g 1 0 = 0) : ∃ n : ℤ, g = T ^ n ∨ g = -(T ^ n) := by
-  have had := g.det_coe
-  have had' : g 0 0 * g 1 1 = 1 := by
-    rw [det_fin_two, hc] at had
-    lia
-  rcases Int.eq_one_or_neg_one_of_mul_eq_one' had' with (⟨ha, hd⟩ | ⟨ha, hd⟩)
-  · refine ⟨g 0 1, Or.inl ?_⟩
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [ha, hc, hd, coe_T_zpow, show (1 : Fin (0 + 2)) = (1 : Fin 2) from rfl]
-  · refine ⟨-(g 0 1), Or.inr ?_⟩
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [ha, hc, hd, coe_T_zpow, show (1 : Fin (0 + 2)) = (1 : Fin 2) from rfl]
-
 /-- Terminal Euclidean factors have uniformly bounded representation norm. -/
 theorem TranslationEigenbasis.exists_opNorm_terminal_le {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ) :
@@ -583,11 +493,12 @@ theorem TranslationEigenbasis.exists_opNorm_terminal_le {d : ℕ}
   let C := max CT (‖(ρ (-1)).toContinuousLinearMap‖ * CT)
   refine ⟨C, hCT.trans (le_max_left _ _), ?_⟩
   intro g hg
-  obtain ⟨n, rfl | rfl⟩ := eq_T_zpow_or_eq_neg_T_zpow_of_lowerLeft_eq_zero g hg
-  · exact (hT n).trans (le_max_left _ _)
-  · rw [neg_eq_neg_one_mul]
-    exact (representation_opNorm_mul_le ρ (-1) (T ^ n)).trans
-      ((mul_le_mul_of_nonneg_left (hT n) (norm_nonneg _)).trans (le_max_right _ _))
+  rcases TauCeti.ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero hg with h | h
+  · rw [h]
+    exact (hT _).trans (le_max_left _ _)
+  · rw [h, neg_eq_neg_one_mul]
+    exact (representation_opNorm_mul_le ρ (-1) _).trans
+      ((mul_le_mul_of_nonneg_left (hT _) (norm_nonneg _)).trans (le_max_right _ _))
 
 /-- The representation norm has polynomial growth in the lower-left entry. -/
 theorem TranslationEigenbasis.exists_opNorm_polynomial_lowerLeft_le {d : ℕ}
@@ -818,13 +729,6 @@ theorem PrimitiveBottomRow.completion_apply_one_one (cd : PrimitiveBottomRow) :
     cd.completion 1 1 = cd.val 1 :=
   (Classical.choose_spec (cd.property.exists_SL2_row 1)).right
 
-@[simp]
-theorem PrimitiveBottomRow.completion_inv_apply_one_zero (cd : PrimitiveBottomRow) :
-    cd.completion⁻¹ 1 0 = -cd.val 0 := by
-  change Matrix.adjugate (cd.completion : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = _
-  rw [Matrix.adjugate_fin_two]
-  simp
-
 /-- Semisimple unitary translation spectrum forces polynomial growth of the canonical
 primitive-row completions. -/
 theorem TranslationEigenbasis.exists_polynomialCompletionGrowth {d : ℕ}
@@ -840,27 +744,12 @@ theorem TranslationEigenbasis.exists_polynomialCompletionGrowth {d : ℕ}
       ((Int.natAbs (cd.val 0) : ℕ) : ℝ) = ((|cd.val 0| : ℤ) : ℝ) := Nat.cast_natAbs _
       _ = |((cd.val 0 : ℤ) : ℝ)| := Int.cast_abs
       _ ≤ ‖cd.val‖ := h
-  have hnorm_one : (1 : ℝ) ≤ ‖cd.val‖ := by
-    obtain ⟨i, hi⟩ : ∃ i, cd.val i ≠ 0 := by
-      by_contra h
-      apply cd.ne_zero
-      funext i
-      by_contra hi
-      exact h ⟨i, hi⟩
-    have hnat : 1 ≤ Int.natAbs (cd.val i) := (Int.natAbs_pos.mpr hi)
-    have hcoord_i : ((Int.natAbs (cd.val i) : ℕ) : ℝ) ≤ ‖cd.val‖ := by
-      have h := norm_le_pi_norm cd.val i
-      rw [Int.norm_eq_abs] at h
-      calc
-        ((Int.natAbs (cd.val i) : ℕ) : ℝ) = ((|cd.val i| : ℤ) : ℝ) := Nat.cast_natAbs _
-        _ = |((cd.val i : ℤ) : ℝ)| := Int.cast_abs
-        _ ≤ ‖cd.val‖ := h
-    have hnatR : (1 : ℝ) ≤ ((Int.natAbs (cd.val i) : ℕ) : ℝ) := by exact_mod_cast hnat
-    exact hnatR.trans hcoord_i
+  have hnorm_one : (1 : ℝ) ≤ ‖cd.val‖ := one_le_pi_norm_iff_ne_zero.mpr cd.ne_zero
   have hbase :
       ((max 1 (2 * Int.natAbs (cd.completion⁻¹ 1 0)) : ℕ) : ℝ) ≤
         2 * ‖cd.val‖ := by
-    rw [cd.completion_inv_apply_one_zero, Int.natAbs_neg, Nat.cast_max,
+    rw [Matrix.SpecialLinearGroup.inv_apply_one_zero, cd.completion_apply_one_zero,
+      Int.natAbs_neg, Nat.cast_max,
       Nat.cast_one, Nat.cast_mul, Nat.cast_ofNat]
     exact max_le (by linarith) (mul_le_mul_of_nonneg_left hcoord (by norm_num))
   calc
@@ -882,30 +771,20 @@ theorem PrimitiveBottomRow.one_lt_norm_denom_completion_canonicalCuspSample {d :
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
     (cd : PrimitiveBottomRow) (hc : cd.val 0 ≠ 0) (j : Fin d) :
     1 < ‖denom cd.completion (E.canonicalCuspSample j)‖ := by
-  rw [← Complex.one_lt_normSq_iff, cd.denom_completion]
-  have hcabsZ : (1 : ℤ) ≤ |cd.val 0| := Int.one_le_abs hc
-  have hcabsR : (1 : ℝ) ≤ |((cd.val 0 : ℤ) : ℝ)| := by exact_mod_cast hcabsZ
-  have hj : (2 : ℝ) ≤ ((j : ℕ) + 2 : ℕ) := by exact_mod_cast (Nat.le_add_left 2 j)
-  have hy : (0 : ℝ) ≤ ((j : ℕ) + 2 : ℕ) := by positivity
-  have hprod : (2 : ℝ) ≤
-      |((cd.val 0 : ℤ) : ℝ)| * (((j : ℕ) + 2 : ℕ) : ℝ) := by
-    calc
-      (2 : ℝ) = 1 * 2 := by ring
-      _ ≤ |((cd.val 0 : ℤ) : ℝ)| * (((j : ℕ) + 2 : ℕ) : ℝ) :=
-        mul_le_mul hcabsR hj (by norm_num) (abs_nonneg _)
-  have him : (((cd.val 0 : ℂ) * (E.canonicalCuspSample j : ℂ) + cd.val 1)).im =
-      ((cd.val 0 : ℤ) : ℝ) * (((j : ℕ) + 2 : ℕ) : ℝ) := by
+  rw [← Complex.one_lt_normSq_iff]
+  have hsq := UpperHalfPlane.c_mul_im_sq_le_normSq_denom
+    (cd.completion : GL (Fin 2) ℝ) (E.canonicalCuspSample j)
+  have hcabs : (1 : ℝ) ≤ |(cd.val 0 : ℝ)| := by exact_mod_cast Int.one_le_abs hc
+  have hj : (2 : ℝ) ≤ (E.canonicalCuspSample j).im := by
     simp [TranslationEigenbasis.canonicalCuspSample]
-  rw [Complex.normSq_apply, him]
-  have himsq : (4 : ℝ) ≤
-      (((cd.val 0 : ℤ) : ℝ) * (((j : ℕ) + 2 : ℕ) : ℝ)) ^ 2 := by
-    have habs :
-        |((cd.val 0 : ℤ) : ℝ) * (((j : ℕ) + 2 : ℕ) : ℝ)| =
-          |((cd.val 0 : ℤ) : ℝ)| * (((j : ℕ) + 2 : ℕ) : ℝ) := by
-      rw [abs_mul, abs_of_nonneg hy]
-    nlinarith [sq_abs (((cd.val 0 : ℤ) : ℝ) * (((j : ℕ) + 2 : ℕ) : ℝ))]
-  nlinarith [sq_nonneg
-    (((cd.val 0 : ℂ) * (E.canonicalCuspSample j : ℂ) + cd.val 1).re)]
+  have hprod : (2 : ℝ) ≤ |(cd.val 0 : ℝ)| * (E.canonicalCuspSample j).im := by
+    simpa using mul_le_mul hcabs hj (by norm_num) (abs_nonneg _)
+  have hbound : ((cd.val 0 : ℝ) * (E.canonicalCuspSample j).im) ^ 2 ≤
+      Complex.normSq (denom cd.completion (E.canonicalCuspSample j)) := by
+    simpa using hsq
+  have habs : (2 : ℝ) ≤ |(cd.val 0 : ℝ) * (E.canonicalCuspSample j).im| := by
+    rwa [abs_mul, abs_of_pos (E.canonicalCuspSample j).im_pos]
+  nlinarith [sq_abs ((cd.val 0 : ℝ) * (E.canonicalCuspSample j).im)]
 
 /-- Every primitive-row denominator has norm at least one at a canonical sample. -/
 theorem PrimitiveBottomRow.one_le_norm_denom_completion_canonicalCuspSample {d : ℕ}
@@ -919,30 +798,11 @@ theorem PrimitiveBottomRow.one_le_norm_denom_completion_canonicalCuspSample {d :
   · exact (cd.one_lt_norm_denom_completion_canonicalCuspSample E hc j).le
 
 /-- Right multiplication by a modular-group element permutes primitive bottom rows. -/
-noncomputable def PrimitiveBottomRow.rightMul (γ : SL(2, ℤ)) :
-    PrimitiveBottomRow ≃ PrimitiveBottomRow where
-  toFun cd := ⟨cd.val ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ), cd.property.vecMulSL γ⟩
-  invFun cd := ⟨cd.val ᵥ* (γ⁻¹ : SL(2, ℤ)).val, cd.property.vecMulSL γ⁻¹⟩
-  left_inv cd := by
-    apply Subtype.ext
-    change (cd.val ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) ᵥ*
-      (γ⁻¹ : SL(2, ℤ)).val = cd.val
-    rw [Matrix.vecMul_vecMul]
-    have hmat : (γ : Matrix (Fin 2) (Fin 2) ℤ) * (γ⁻¹ : SL(2, ℤ)).val = 1 := by
-      exact congrArg (fun g : SL(2, ℤ) ↦ (g : Matrix (Fin 2) (Fin 2) ℤ))
-        (mul_inv_cancel γ)
-    rw [hmat]
-    exact Matrix.vecMul_one cd.val
-  right_inv cd := by
-    apply Subtype.ext
-    change (cd.val ᵥ* (γ⁻¹ : SL(2, ℤ)).val) ᵥ*
-      (γ : Matrix (Fin 2) (Fin 2) ℤ) = cd.val
-    rw [Matrix.vecMul_vecMul]
-    have hmat : (γ⁻¹ : SL(2, ℤ)).val * (γ : Matrix (Fin 2) (Fin 2) ℤ) = 1 := by
-      exact congrArg (fun g : SL(2, ℤ) ↦ (g : Matrix (Fin 2) (Fin 2) ℤ))
-        (inv_mul_cancel γ)
-    rw [hmat]
-    exact Matrix.vecMul_one cd.val
+def PrimitiveBottomRow.rightMul (γ : SL(2, ℤ)) : PrimitiveBottomRow ≃ PrimitiveBottomRow :=
+  let e : PrimitiveBottomRow ≃ EisensteinSeries.gammaSet 1 1 0 :=
+    Equiv.subtypeEquivRight fun v ↦ (EisensteinSeries.mem_gammaSet_one v).symm
+  e.trans ((EisensteinSeries.gammaSetEquiv 0 γ).trans
+    ((EisensteinSeries.gammaSet_one_equiv 1 _ 0).trans e.symm))
 
 /-- Two determinant-one completions of the same primitive bottom row differ by a unique kind of
 translation on the left.  Existence is all that the Poincare reindexing argument needs. -/
@@ -951,10 +811,8 @@ theorem exists_eq_T_zpow_mul_of_bottom_row_eq (A B : SL(2, ℤ))
     ∃ n : ℤ, A = T ^ n * B := by
   let g : SL(2, ℤ) := A * B⁻¹
   have gc : g 1 0 = 0 := by
-    simp only [g, Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two]
-    rw [Matrix.SpecialLinearGroup.SL2_inv_expl B]
-    rw [h0, h1]
-    change B 1 0 * B 1 1 + B 1 1 * (-B 1 0) = 0
+    change (A * B⁻¹) 1 0 = 0
+    rw [Matrix.SpecialLinearGroup.mul_inv_apply_one_zero, h0, h1]
     ring
   have gd : g 1 1 = 1 := by
     simp only [g, Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two]
@@ -964,14 +822,11 @@ theorem exists_eq_T_zpow_mul_of_bottom_row_eq (A B : SL(2, ℤ))
     have hdet := B.property
     rw [det_fin_two] at hdet
     linear_combination hdet
-  have ga : g 0 0 = 1 := by
-    have hg := g.property
-    rw [det_fin_two, gc, gd] at hg
-    simpa using hg
   have hg : g = T ^ (g 0 1) := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [ga, gc, gd, coe_T_zpow]
+    rcases TauCeti.ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero gc with hg | hg
+    · exact hg
+    · have hd := congrArg (fun a : SL(2, ℤ) ↦ a 1 1) hg
+      simp [gd, coe_T_zpow] at hd
   refine ⟨g 0 1, ?_⟩
   calc
     A = g * B := by simp [g, mul_assoc]
@@ -998,14 +853,14 @@ theorem PrimitiveBottomRow.exists_completion_rightMul_eq (cd : PrimitiveBottomRo
     ∃ n : ℤ, (PrimitiveBottomRow.rightMul γ cd).completion =
       T ^ n * (cd.completion * γ) := by
   apply exists_eq_T_zpow_mul_of_bottom_row_eq
-  · simp only [PrimitiveBottomRow.completion_apply_one_zero,
-      PrimitiveBottomRow.rightMul, Equiv.coe_fn_mk]
+  · rw [PrimitiveBottomRow.completion_apply_one_zero]
+    change (_ ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) _ = _
     rw [Matrix.vecMul_apply_eq_sum, Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply]
     apply Finset.sum_congr rfl
     intro j _
     fin_cases j <;> simp
-  · simp only [PrimitiveBottomRow.completion_apply_one_one,
-      PrimitiveBottomRow.rightMul, Equiv.coe_fn_mk]
+  · rw [PrimitiveBottomRow.completion_apply_one_one]
+    change (_ ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) _ = _
     rw [Matrix.vecMul_apply_eq_sum, Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply]
     apply Finset.sum_congr rfl
     intro j _

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.NumberTheory.ModularForms.VectorValued.PoincareExistence.Estimates
+import TauCeti.LinearAlgebra.Basis.Diagonal
 
 /-!
 # Finite-principal-part expansions in a translation eigenbasis
@@ -26,40 +27,6 @@ open scoped Manifold MatrixGroups Topology
 
 namespace TauCeti
 
-/-- Translation acts diagonally on the coordinates of every vector. -/
-theorem TranslationEigenbasis.repr_map_T {d : ℕ}
-    {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
-    (v : Fin d → ℂ) (j : Fin d) :
-    E.basis.repr (ρ T v) j = E.eigenvalue j * E.basis.repr v j := by
-  classical
-  conv_lhs => rw [← E.basis.sum_repr v]
-  rw [map_sum]
-  simp_rw [map_smul, E.map_basis, smul_smul]
-  rw [map_sum]
-  simp only [map_smul, E.basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one]
-  change (∑ i : Fin d,
-    Finsupp.single i (E.basis.repr v i * E.eigenvalue i)) j = _
-  rw [_root_.sum_apply]
-  rw [Finset.sum_eq_single j]
-  · simpa only [Finsupp.single_eq_same] using
-      (mul_comm (E.basis.repr v j) (E.eigenvalue j))
-  · intro i _ hij
-    simp [hij]
-  · simp
-
-/-- Integral shifts of a translation frequency represent the same eigenvalue. -/
-theorem TranslationEigenbasis.eigenvalue_eq_exp_add_int {d : ℕ}
-    {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
-    (j : Fin d) (n : ℤ) :
-    E.eigenvalue j =
-      Complex.exp (2 * Real.pi * ((E.shift j + n : ℝ) : ℂ) * Complex.I) := by
-  rw [show 2 * Real.pi * ((E.shift j + n : ℝ) : ℂ) * Complex.I =
-      2 * Real.pi * E.shift j * Complex.I + n * (2 * Real.pi * Complex.I) by
-    push_cast
-    ring]
-  rw [Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-  exact E.eigenvalue_eq_exp j
-
 /-- Remove one chosen integral translate of a translation frequency from an eigen-coordinate. -/
 noncomputable def TranslationEigenbasis.twistedCoordinate {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
@@ -75,10 +42,7 @@ theorem TranslationEigenbasis.twistedCoordinate_vadd_one {d : ℕ}
     (j : Fin d) (n : ℤ) (τ : ℍ) :
     E.twistedCoordinate F j n ((1 : ℝ) +ᵥ τ) = E.twistedCoordinate F j n τ := by
   let r : ℝ := E.shift j + n
-  have hvadd : (1 : ℝ) +ᵥ τ = T • τ := by
-    apply UpperHalfPlane.ext
-    simpa [UpperHalfPlane.coe_vadd, add_comm] using
-      (coe_T_zpow_smul_eq (z := τ) (n := (1 : ℤ))).symm
+  have hvadd : (1 : ℝ) +ᵥ τ = T • τ := (modular_T_smul τ).symm
   have hexp :
       Complex.exp (-2 * Real.pi * (r : ℂ) * (((1 : ℝ) +ᵥ τ : ℍ) : ℂ) * Complex.I) =
         Complex.exp (-2 * Real.pi * (r : ℂ) * (τ : ℂ) * Complex.I) *
@@ -96,7 +60,7 @@ theorem TranslationEigenbasis.twistedCoordinate_vadd_one {d : ℕ}
     simp only [r]
     ring
   unfold twistedCoordinate
-  rw [hexp, hvadd, hF, E.repr_map_T]
+  rw [hexp, hvadd, hF, E.basis.repr_apply_eq_mul_of_apply_eq_smul E.basis E.map_basis]
   change
     Complex.exp (-2 * Real.pi * (r : ℂ) * (τ : ℂ) * Complex.I) *
         Complex.exp (-2 * Real.pi * (r : ℂ) * Complex.I) *
@@ -245,21 +209,10 @@ theorem exists_semisimpleCuspExpansion_of_exponential_cusp_bound {d : ℕ}
   have hs := hq.mul_left U
   have hlimit : U * E.twistedCoordinate F j (lower j) τ = E.basis.repr (F τ) j := by
     dsimp only [U, TranslationEigenbasis.twistedCoordinate]
-    have harg :
-        2 * Real.pi * (((E.shift j + lower j : ℝ) : ℂ)) * (τ : ℂ) * Complex.I +
-          -2 * Real.pi * (((E.shift j + lower j : ℝ) : ℂ)) * (τ : ℂ) * Complex.I = 0 := by
-      ring
-    calc
-      _ = (Complex.exp
-          (2 * Real.pi * (((E.shift j + lower j : ℝ) : ℂ)) * (τ : ℂ) * Complex.I) *
-        Complex.exp
-          (-2 * Real.pi * (((E.shift j + lower j : ℝ) : ℂ)) * (τ : ℂ) * Complex.I)) *
-          E.basis.repr (F τ) j := by ring
-      _ = Complex.exp (2 * Real.pi * (((E.shift j + lower j : ℝ) : ℂ)) *
-          (τ : ℂ) * Complex.I +
-        -2 * Real.pi * (((E.shift j + lower j : ℝ) : ℂ)) * (τ : ℂ) * Complex.I) *
-          E.basis.repr (F τ) j := by rw [Complex.exp_add]
-      _ = _ := by rw [harg, Complex.exp_zero, one_mul]
+    rw [← mul_assoc, ← Complex.exp_add]
+    conv_rhs => rw [← one_mul (E.basis.repr (F τ) j), ← Complex.exp_zero]
+    congr 2
+    ring
   rw [hlimit] at hs
   refine hs.congr_fun fun n ↦ ?_
   have hn : ¬ lower j + (n : ℤ) < lower j := by omega
