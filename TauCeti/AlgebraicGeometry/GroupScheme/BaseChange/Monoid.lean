@@ -15,7 +15,8 @@ import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 The monoid structure on `S' ×_S G` over `S'` is transported from the monoidal pullback functor
 through pullback symmetry. Its unit is the base change of the unit section of `G`. The morphisms
 `S'' ×_S G ⟶ S' ×_S G` induced by `S'' ⟶ S'` and the iterated base change
-`S'' ×_{S'} (S' ×_S G) ≅ S'' ×_S G` are compatible with the units and the multiplications.
+`S'' ×_{S'} (S' ×_S G) ≅ S'' ×_S G` are compatible with the units and the multiplications, and
+so is the pullback symmetry `S' ×_S G ≅ G ×_S S'` to the base change `(Over.pullback g).obj G`.
 -/
 
 public section
@@ -235,6 +236,42 @@ theorem baseChangeMonObj_mul_left_comp_pullbackRightPullbackFstIso_hom (t : S'' 
       ← Category.assoc, ← Category.assoc]
     congr 1
     apply pullback.hom_ext <;> simp
+
+section PullbackFunctor
+
+open scoped CategoryTheory.Obj
+
+/-- The pullback symmetry `S' ×_S G ≅ G ×_S S'` carries the unit of `S' ×_S G` to the unit of the
+base change `(Over.pullback g).obj G`. -/
+@[reassoc]
+theorem baseChangeMonObj_one_left_comp_pullbackSymmetry_hom :
+    η[Over.mk (pullback.fst g G.hom)].left ≫ (pullbackSymmetry g G.hom).hom =
+      η[(Over.pullback g).obj G].left := by
+  apply pullback.hom_ext <;> simp
+
+/-- The pullback symmetry `S' ×_S G ≅ G ×_S S'` is compatible with the multiplications of
+`S' ×_S G` and of the base change `(Over.pullback g).obj G`; this holds by construction, since
+the multiplication of `baseChangeMonObj` is transported along it. -/
+@[reassoc]
+theorem baseChangeMonObj_mul_left_comp_pullbackSymmetry_hom :
+    μ[Over.mk (pullback.fst g G.hom)].left ≫ (pullbackSymmetry g G.hom).hom =
+      pullback.map _ _ ((Over.pullback g).obj G).hom ((Over.pullback g).obj G).hom
+        (pullbackSymmetry g G.hom).hom (pullbackSymmetry g G.hom).hom (𝟙 S') (by simp)
+        (by simp) ≫ μ[(Over.pullback g).obj G].left := by
+  let e : (Over.pullback g).obj G ≅ Over.mk (pullback.fst g G.hom) :=
+    Over.isoMk (pullbackSymmetry _ _) (by simp)
+  -- Expose the transported multiplication; its tensor factor is `pullback.map` by definition.
+  change ((e.inv ⊗ₘ e.inv) ≫ μ[(Over.pullback g).obj G] ≫ e.hom).left ≫ e.inv.left = _
+  rw [Over.comp_left, Category.assoc, ← Over.comp_left, ← Over.comp_left, Category.assoc,
+    e.hom_inv_id, Category.comp_id, Over.comp_left, Over.tensorHom_left]
+  -- Both tensor factors are `e.inv.left = (pullbackSymmetry G.hom g).inv`, which is
+  -- `(pullbackSymmetry g G.hom).hom`; compare the two `pullback.map`s on their projections.
+  have hsymm : (pullbackSymmetry G.hom g).inv = (pullbackSymmetry g G.hom).hom := by
+    apply pullback.hom_ext <;> simp
+  refine congrArg (· ≫ μ[(Over.pullback g).obj G].left) ?_
+  apply pullback.hom_ext <;> simp [e, hsymm]
+
+end PullbackFunctor
 
 end
 
