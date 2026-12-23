@@ -8,15 +8,12 @@ module
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
-public import Mathlib.CategoryTheory.Preadditive.Basic
 public import Mathlib.CategoryTheory.Retract
-import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
-import Mathlib.CategoryTheory.Preadditive.Biproducts
 import Mathlib.CategoryTheory.Preadditive.Transfer
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
 
 /-!
-# Reflecting indecomposability through a functor
+# Indecomposability along a functor
 
 A functor preserving zero morphisms and binary biproducts reflects indecomposability at an
 object if it reflects zero objects on that object's retracts. This local condition is useful

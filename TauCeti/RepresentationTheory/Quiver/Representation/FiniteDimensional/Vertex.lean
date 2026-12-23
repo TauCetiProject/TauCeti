@@ -7,9 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.Representation.Comparison
 public import TauCeti.RepresentationTheory.Quiver.Representation.FiniteDimensional
-public import TauCeti.RepresentationTheory.Quiver.Representation.Indecomposable
 import TauCeti.CategoryTheory.Functor.Indecomposable
-import TauCeti.Combinatorics.Quiver.Path.Power
+import TauCeti.RepresentationTheory.Quiver.Representation.Indecomposable
 
 /-!
 # Vertex simples and vertex projectives as finite-dimensional representations
@@ -18,9 +17,8 @@ For a vertex `i` of a quiver `Q` and a field `k`, the vertex simple `Sᵢ` (`Tau
 finite-dimensional vertex spaces, and so has the vertex projective `Pᵢ` (`TauCeti.indecProjRep`) if
 there are finitely many paths from `i` to each vertex. This file names them as objects of the full
 subcategory of finite-dimensional representations, with the projection `Pᵢ → Sᵢ`. What holds for
-them among all representations holds in this subcategory: `Sᵢ` is simple and `Pᵢ` is projective.
-Moreover `Pᵢ` is indecomposable: as there are finitely many paths from `i` to `i`, the trivial path
-is the only one, so the endomorphisms of `Pᵢ` are the scalars.
+them among all representations holds in this subcategory: `Sᵢ` is simple, and `Pᵢ` is projective and
+indecomposable.
 
 ## Main definitions
 
@@ -111,14 +109,12 @@ variable {k Q i}
 theorem not_isZero_indecProjFinDimRep : ¬ IsZero (indecProjFinDimRep k Q i) := fun h ↦
   not_isZero_indecProjRep i (by simpa using (ObjectProperty.ι _).map_isZero h)
 
-/-- **`Pᵢ` is indecomposable** among finite-dimensional representations. The quiver may have
-oriented cycles, but none through `i`, as there are finitely many paths from `i` to `i`. For an
-acyclic quiver and all representations see `TauCeti.indecomposable_indecProjRep_of_isAcyclic`. -/
+/-- **`Pᵢ` is indecomposable** among finite-dimensional representations. Among all representations
+this is `TauCeti.indecomposable_indecProjRep`. The quiver may have oriented cycles, but none through
+`i`, as there are finitely many paths from `i` to `i`. -/
 theorem indecomposable_indecProjFinDimRep : Indecomposable (indecProjFinDimRep k Q i) := by
   rw [← (ObjectProperty.ι _).indecomposable_obj_iff, ObjectProperty.ι_obj, indecProjFinDimRep_obj]
-  refine indecomposable_of_finrank_end_eq_one (k := k) ?_
-  rw [finrank_hom_indecProjRep_indecProjRep]
-  exact Nat.card_eq_one_iff_exists.mpr ⟨.nil, Quiver.Path.eq_nil_of_finite⟩
+  exact indecomposable_indecProjRep i
 
 /-- **Dimensions grow along paths in a subrepresentation of `Pᵢ`**: for a path `a → b`, a
 subrepresentation of `Pᵢ` has dimension at `a` at most its dimension at `b`. This is
