@@ -15,7 +15,8 @@ If `M * J = c • 1` for a left-regular scalar `c`, then `M` is injective on vec
 need not be invertible: `c • 1` is right-regular, hence so is `M`, and for square matrices over a
 commutative semiring with cancellative addition right and left regularity agree. If a matrix
 product is nonsingular, the columns of the right factor are linearly independent; this applies
-in particular to a nonsingular Gram matrix.
+in particular to a nonsingular Gram matrix. A right inverse cancels on the left of any product:
+if `A * B = 1`, then `A * (B * C) = C`.
 
 ## Main results
 
@@ -23,6 +24,7 @@ in particular to a nonsingular Gram matrix.
   `M.mulVec` to be injective.
 * `Matrix.Nonsingular.linearIndependent_col_of_mul`: the right factor of a nonsingular matrix
   product has linearly independent columns.
+* `Matrix.mul_mul_cancel_left_of_mul_eq_one`: `A * B = 1` gives `A * (B * C) = C`.
 -/
 
 public section
@@ -47,5 +49,11 @@ theorem Nonsingular.linearIndependent_col_of_mul {m : Type*} [Fintype m]
   rw [← mulVec_injective_iff]
   have hinj := mulVec_injective_iff.mpr h.linearIndependent_col
   exact fun x y hxy ↦ hinj (by simp only [← mulVec_mulVec, hxy])
+
+/-- If `A * B = 1`, then `A * (B * C) = C`, for rectangular `A`, `B` and `C`. -/
+theorem mul_mul_cancel_left_of_mul_eq_one {S : Type*} [Semiring S] {l m k : Type*} [Fintype l]
+    [DecidableEq l] [Fintype m] {A : Matrix l m S} {B : Matrix m l S} (h : A * B = 1)
+    (C : Matrix l k S) : A * (B * C) = C := by
+  rw [← Matrix.mul_assoc, h, Matrix.one_mul]
 
 end Matrix

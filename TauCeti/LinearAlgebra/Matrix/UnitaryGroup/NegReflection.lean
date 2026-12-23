@@ -26,12 +26,17 @@ condition on `J` in the definition of signed frames (`TauCeti.IsSignedFrame`).
 When `B (u, u) = 0` the reflection is `1` (as `2 / 0 = 0` in Lean), and `-R = -1` is not a
 negative reflection unless `2 = 0`; the statement that needs `B (u, u) ≠ 0` says so.
 
+Over any ring with involution, the negative of an element of the unitary group of a form is again
+in it, so every `ε` in the unitary group has the partner `δ = −ε⁻¹` with `δ ε = −1`.
+
 ## Main results
 
 * `Matrix.unitaryGroupOf.isNegReflection_neg_val_reflection`: for `B (u, u) ≠ 0`, `-R` is a
   negative reflection.
 * `Matrix.unitaryGroupOf.posDef_mul_neg_val_reflection`: `H (-R)` is positive definite when
   `B (u, u) > 0` and `B (y, y) < 0` for every `y ≠ 0` with `B (u, y) = 0`.
+* `Matrix.unitaryGroupOf.exists_mul_eq_neg_one`: over any ring with involution, every `ε` in
+  the unitary group of a form has a `δ` in it with `δ ε = −1`, namely `δ = −ε⁻¹`.
 -/
 
 public section
@@ -87,5 +92,16 @@ theorem posDef_mul_neg_val_reflection [PartialOrder K] [StarOrderedRing K]
     rw [star_zero, zero_dotProduct, sub_zero]
     exact star_left_conjugate_pos hu (IsRegular.of_ne_zero hc0)
   · exact sub_pos.mpr ((hneg y hy0 huy).trans_le (star_left_conjugate_nonneg hu.le c))
+
+/-- For every element `ε` of the unitary group of a form, `δ = −ε⁻¹` lies in the unitary group and
+satisfies `δ ε = −1`. -/
+theorem exists_mul_eq_neg_one {R : Type*} [Ring R] [StarRing R] {A : Matrix n n R}
+    (ε : unitaryGroupOf A) :
+    ∃ δ : unitaryGroupOf A, ((δ : GL n R) : Matrix n n R) * ((ε : GL n R) : Matrix n n R) = -1 := by
+  refine ⟨⟨-(ε : GL n R)⁻¹, ?_⟩, ?_⟩
+  · have h := (ε⁻¹).property
+    rw [mem_unitaryGroupOf_iff] at h ⊢
+    simpa [Units.val_neg] using h
+  · simp [Units.val_neg]
 
 end Matrix.unitaryGroupOf

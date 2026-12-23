@@ -17,20 +17,25 @@ Let `E` be a CM field, `V = (J, x)` a hermitian space with an adelic frame of si
 (`TauCeti.FramedHermitianSpace.neg`). The doubled space `V ⊕ V⁻` has Gram matrix `diag(J, −J)`,
 which is split over the empty core by the diagonal `k = (1; 1)` and the antidiagonal
 `l = ½ (J⁻¹; −J⁻¹)`. More generally every rational isometry `δ` of `V` gives a complete splitting
-of `V ⊕ V⁻` with frame `k = (δ; 1)`, whose Lagrangian is the graph `{(δ y, y)}`, and the graph
-determines `δ`.
+of `V ⊕ V⁻` with frames `k = (δ; 1)` and `l = ½ (δ J⁻¹; −J⁻¹)`, whose Lagrangian is the graph
+`{(δ y, y)}`; the graph determines `δ`, and `δ = 1` gives the frames of the diagonal splitting.
 
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace.doublingSplitting`: the diagonal splitting of `V ⊕ V⁻` over the
   standard space on the empty index type.
-* `TauCeti.FramedHermitianSpace.graphSplitting`: the complete splitting of `V ⊕ V⁻` with frame
-  `k = (δ; 1)`.
+* `TauCeti.FramedHermitianSpace.graphSplitting`: the complete splitting of `V ⊕ V⁻` with frames
+  `k = (δ; 1)` and `l = ½ (δ J⁻¹; −J⁻¹)`.
 
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.mem_lagrangian_graphSplitting_iff`: the Lagrangian of the graph
   splitting of `δ` is the graph `{(δ y, y)}`.
+* `TauCeti.FramedHermitianSpace.graphSplitting_k`, `TauCeti.FramedHermitianSpace.graphSplitting_l`:
+  the frames `k = (δ; 1)` and `l = ½ (δ J⁻¹; −J⁻¹)` of the graph splitting of `δ`.
+* `TauCeti.FramedHermitianSpace.graphSplitting_one_k`,
+  `TauCeti.FramedHermitianSpace.graphSplitting_one_l`: at `δ = 1` these are the frames of the
+  diagonal splitting.
 * `TauCeti.FramedHermitianSpace.lagrangian_graphSplitting_injective`: the graph determines `δ`.
 
 ## Provenance
@@ -97,6 +102,27 @@ noncomputable def graphSplitting (δ : unitaryGroupOf V.gram) :
 theorem graphSplitting_k (δ : unitaryGroupOf V.gram) :
     (V.graphSplitting hc δ).k = fromRows ((δ : GL ι E) : Matrix ι ι E) 1 := by
   rw [graphSplitting, IsotropicSplitting.copy_k, IsotropicSplitting.graph_k]
+
+/-- The frame `l` of the graph splitting of `δ` is `½ (δ J⁻¹; −J⁻¹)`. -/
+@[simp]
+theorem graphSplitting_l (δ : unitaryGroupOf V.gram) :
+    (V.graphSplitting hc δ).l =
+      fromRows (((δ : GL ι E) : Matrix ι ι E) * ((⅟2 : E) • V.gram⁻¹))
+        (-((⅟2 : E) • V.gram⁻¹)) := by
+  rw [graphSplitting, IsotropicSplitting.copy_l, IsotropicSplitting.graph_l]
+
+/-- The core embedding of the graph splitting is zero, the core being empty. -/
+@[simp]
+theorem graphSplitting_ι (δ : unitaryGroupOf V.gram) : (V.graphSplitting hc δ).ι = 0 :=
+  Subsingleton.elim _ _
+
+/-- The frame `k` of the graph splitting of `δ = 1` is that of the diagonal splitting. -/
+theorem graphSplitting_one_k : (V.graphSplitting hc 1).k = (V.doublingSplitting hc).k := by
+  simp
+
+/-- The frame `l` of the graph splitting of `δ = 1` is that of the diagonal splitting. -/
+theorem graphSplitting_one_l : (V.graphSplitting hc 1).l = (V.doublingSplitting hc).l := by
+  simp
 
 /-- The Lagrangian of the graph splitting of `δ` is that of the graph splitting of the matrix `δ`
 for the form `diag(J, −J)`. -/

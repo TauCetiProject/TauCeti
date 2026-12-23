@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.Analysis.Fourier.CompactAbelian
 import TauCeti.Analysis.HeisenbergModel.Wiener
 import TauCeti.MeasureTheory.Integral.AddChar
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import Mathlib.MeasureTheory.Group.Integral
@@ -52,8 +53,9 @@ Existence follows by averaging the coefficients `⟨u, ϱ (φ γ) f⟩` over the
 cover `G → W / Λ` is computed from the same expansion: the integrand at `g` is the Fourier series
 `Σ_γ β (φ γ) x ^ 2 · ⟨f, ϱ (φ γ) f'⟩` at a lift `x` of `g`, by the commutation relation
 `ϱ (φ γ) ϱ x = β (φ γ) x ^ 2 • ϱ x ϱ (φ γ)`, and only its constant term survives integration
-(`AddChar.tsum_eq_integral_tsum_smul`). Transport reduces to this mean, along the cover
-`W' / Λ' → W / Λ` induced by `a`.
+(`AddChar.tsum_eq_integral_tsum_smul`); a continuous homomorphism `a : W' →+ W` with
+`a(W') + Λ = W` that carries a subgroup `N` into `Λ` induces such a cover `W' / N → W / Λ`.
+Transport reduces to this mean, along the cover `W' / Λ' → W / Λ` induced by `a`.
 
 ## Main definitions
 
@@ -78,7 +80,9 @@ cover `G → W / Λ` is computed from the same expansion: the integrand at `g` i
 * `TauCeti.ReproducingModel.IsThetaFunctional.isThetaFunctional_iff_exists_smul`: theta
   functionals are unique up to a scalar of modulus one.
 * `TauCeti.ReproducingModel.IsThetaFunctional.innerSL_eq_integral_of_lift`: the inner product is the
-  mean of the product of theta functions along any cover of `W / Λ`.
+  mean of the product of theta functions along any cover of `W / Λ`, and
+  `TauCeti.ReproducingModel.IsThetaFunctional.innerSL_eq_integral_of_cover` along the cover
+  `W' / N → W / Λ` induced by a homomorphism `a : W' →+ W`.
 * `TauCeti.ReproducingModel.IsLatticeInvariant.transport`,
   `TauCeti.ReproducingModel.IsThetaFunctional.transport`: transport of invariant forms and of theta
   functionals along an intertwining map.
@@ -547,6 +551,23 @@ theorem innerSL_eq_integral_of_lift (hφ : β.IsSelfDualLattice φ) (hθ : IsThe
   rw [smul_eq_mul, hψ, HeisenbergDatum.Representation.apply_apply_comm, map_smul, smul_eq_mul,
     innerSL_heisenbergRep]
 
+/-- **The mean along a cover induced by a homomorphism.** Let `a : W' →+ W` be a continuous
+homomorphism, surjective onto `W / φ(I)` and carrying a subgroup `N` of `W'` into the self-dual
+lattice `φ(I)`, and `ν'` a right-invariant probability measure on `W' / N`. For a theta functional
+`θ` of `φ(I)`, `⟨f, f'⟩` is the mean over `q ∈ W' / N` of
+`θ (ϱ (a w) f') · conj (θ (ϱ (a w) f))`, `w` being the chosen representative of `q`. -/
+theorem innerSL_eq_integral_of_cover (hφ : β.IsSelfDualLattice φ) (hθ : IsThetaFunctional φ ν θ)
+    {W' : Type*} [AddCommGroup W'] [TopologicalSpace W'] [MeasurableSpace W'] {N : AddSubgroup W'}
+    [OpensMeasurableSpace (W' ⧸ N)] [MeasurableAdd (W' ⧸ N)] (ν' : Measure (W' ⧸ N))
+    [IsProbabilityMeasure ν'] [ν'.IsAddRightInvariant] {a : W' →+ W} (ha : Continuous a)
+    (ha_surj : Function.Surjective fun w' ↦ (a w' : W ⧸ φ.range)) (hN : N ≤ φ.range.comap a)
+    (f f' : ReproducingModel β μ e) :
+    innerSL f f' = ∫ q, θ (heisenbergRep (a (Quotient.out q)) f') *
+      conj (θ (heisenbergRep (a (Quotient.out q)) f)) ∂ν' :=
+  hθ.innerSL_eq_integral_of_lift hφ ν' (QuotientAddGroup.continuous_map _ _ a ha hN)
+    (QuotientAddGroup.map_surjective_of_surjective _ _ a ha_surj hN)
+    (fun q ↦ by rw [← QuotientAddGroup.map_mk _ _ a hN, QuotientAddGroup.out_eq']) f f'
+
 end IsThetaFunctional
 
 /-! ### Transport of theta functionals -/
@@ -587,18 +608,9 @@ theorem IsThetaFunctional.transport [RingHomIsometric σ] (hφ : β.IsSelfDualLa
     (hT_vacuum : innerSL (T vacuum) (T vacuum) = 1) {θ' : ReproducingModel β' μ' e' →L[ℂ] ℂ}
     (hθ' : ∀ f, θ' f = σ (θ (T f))) : IsThetaFunctional φ' ν' θ' := by
   refine ⟨hθ.isLatticeInvariant.transport hφa hT hθ', ?_⟩
-  -- The cover `W' / φ'(I') → W / φ(I)` induced by `a`, with the lift `q ↦ a (out q)`.
-  have hle : φ'.range ≤ φ.range.comap a := by
-    rintro _ ⟨γ', rfl⟩
-    exact hφa γ'
-  let p : W' ⧸ φ'.range →+ W ⧸ φ.range := QuotientAddGroup.map _ _ a hle
-  have hp : Continuous p := (QuotientAddGroup.isQuotientMap_mk _).continuous_iff.2
-    (QuotientAddGroup.continuous_mk.comp ha)
-  have hp_surj : Function.Surjective p :=
-    QuotientAddGroup.map_surjective_of_surjective _ _ _ ha_surj hle
-  have h := hθ.innerSL_eq_integral_of_lift hφ ν' hp hp_surj (y := fun q ↦ a (Quotient.out q))
-    (fun q ↦ by rw [← QuotientAddGroup.map_mk _ _ a hle, QuotientAddGroup.out_eq'])
-    (T vacuum) (T vacuum)
+  -- The mean along the cover `W' / φ'(I') → W / φ(I)` induced by `a`.
+  have h := hθ.innerSL_eq_integral_of_cover hφ ν' ha ha_surj
+    (by rintro _ ⟨γ', rfl⟩; exact hφa γ') (T vacuum) (T vacuum)
   have h_eq (q : W' ⧸ φ'.range) : ‖θ' (heisenbergRep (Quotient.out q) vacuum)‖ ^ 2 =
       ‖θ (heisenbergRep (a (Quotient.out q)) (T vacuum))‖ ^ 2 := by
     rw [hθ', hT, RingHomIsometric.norm_map]
