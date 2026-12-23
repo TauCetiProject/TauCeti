@@ -53,6 +53,7 @@ cochain complexes need no further K-flat resolutions of the intermediate product
 
 ## Main results
 
+* `CategoryTheory.Limits.IsZero.isKFlat`: every zero complex is K-flat.
 * `CochainComplex.isKFlat_of_homotopyEquiv`, `CochainComplex.isKFlat_shift_iff`: invariance
   under homotopy equivalence and shifts.
 * `CategoryTheory.ShortComplex.ShortExact.isKFlat_X₁`, `isKFlat_X₂`, `isKFlat_X₃`: two out of
@@ -107,6 +108,12 @@ class IsKFlat (K : CochainComplex C ℤ) : Prop where
 lemma isKFlat_iff (K : CochainComplex C ℤ) :
     K.IsKFlat ↔ ∀ A : CochainComplex C ℤ, A.Acyclic → (tensorObj K A).Acyclic :=
   ⟨fun h ↦ h.acyclic_tensor, fun h ↦ ⟨h⟩⟩
+
+/-- Every zero complex is K-flat. -/
+theorem _root_.CategoryTheory.Limits.IsZero.isKFlat {P : CochainComplex C ℤ}
+    (h : IsZero P) : P.IsKFlat :=
+  ⟨fun A _ ↦ acyclic_of_isZero _
+    (((MonoidalCategory.curriedTensor C).map₂CochainComplex.flip.obj A).map_isZero h)⟩
 
 /-- K-flatness is invariant under an isomorphism of complexes. -/
 lemma isKFlat_of_iso {K L : CochainComplex C ℤ} (e : K ≅ L) [K.IsKFlat] :

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.Resolution
 public import TauCeti.CategoryTheory.Localization.DerivabilityStructure.OfFunctorialResolutions
-public import Mathlib.CategoryTheory.ObjectProperty.Shift
+public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 
 /-!
 # The K-flat left derivability structure from functorial flat covers
@@ -34,9 +34,14 @@ derivability structure.
   K-flat cochain complexes in `C`.
 * `CochainComplex.KFlat.quasiIso`, `CochainComplex.KFlat.localizerMorphism`: quasi-isomorphisms of
   K-flat complexes and the induced localizer morphism to `CochainComplex C ℤ`.
+* `DerivedCategory.kFlatTensorResolution` chooses a left resolution of a representative
+  of a derived object when the inclusion admits left resolutions.
+  `DerivedCategory.kFlatTensorResolutionIso` identifies its image with that object.
 
 ## Main results
 
+* `CochainComplex.KFlat.isLocalization`: when the inclusion induces an equivalence after
+  localization, restricting the derived category functor to K-flat complexes is a localization.
 * `CochainComplex.KFlat.hasLeftResolutions_arrow_localizerMorphism`,
   `CochainComplex.KFlat.isLocalizedEquivalence_localizerMorphism`,
   `CochainComplex.KFlat.isConnected_leftResolution_localizerMorphism`,
@@ -158,6 +163,12 @@ instance : (localizerMorphism C).functor.Faithful := by
   rw [localizerMorphism_functor]
   infer_instance
 
+/-- The derived category is obtained by localizing the K-flat subcategory. -/
+instance isLocalization [HasDerivedCategory C] [(localizerMorphism C).IsLocalizedEquivalence] :
+    (ι C ⋙ DerivedCategory.Q).IsLocalization (quasiIso C) := by
+  rw [← localizerMorphism_functor]
+  infer_instance
+
 section DerivabilityStructure
 
 variable {C}
@@ -232,3 +243,39 @@ theorem exists_quasiIso_isKFlat_of_hasLeftResolutions
   exact ⟨X₁.obj, π, (mem_quasiIso_iff π).1 hπ, X₁.property⟩
 
 end CochainComplex
+
+namespace DerivedCategory
+
+open CochainComplex
+
+variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C]
+  [MonoidalPreadditive C] [HasDerivedCategory C]
+  [∀ K L : CochainComplex C ℤ, HasTensor K L]
+  [(KFlat.localizerMorphism C).HasLeftResolutions] (X : DerivedCategory C)
+
+/-- A K-flat resolution of a representative of `X`. -/
+def kFlatTensorResolution :
+    (KFlat.localizerMorphism C).LeftResolution (Q.objPreimage X) :=
+  Nonempty.some inferInstance
+
+/-- Localizing the augmentation identifies the chosen K-flat model with `X`. -/
+def kFlatTensorResolutionIso : Q.obj X.kFlatTensorResolution.X₁.obj ≅ X :=
+  Q.mapIso ((eqToIso (KFlat.localizerMorphism_functor C)).symm.app
+    X.kFlatTensorResolution.X₁) ≪≫
+  Localization.isoOfHom Q (quasiIso C (.up ℤ))
+    X.kFlatTensorResolution.w X.kFlatTensorResolution.hw ≪≫ Q.objObjPreimageIso X
+
+lemma kFlatTensorResolutionIso_hom :
+    X.kFlatTensorResolutionIso.hom =
+      Q.map ((eqToIso (KFlat.localizerMorphism_functor C)).inv.app X.kFlatTensorResolution.X₁) ≫
+      Q.map X.kFlatTensorResolution.w ≫ (Q.objObjPreimageIso X).hom := by
+  simp [kFlatTensorResolutionIso]
+
+lemma kFlatTensorResolutionIso_inv :
+    X.kFlatTensorResolutionIso.inv = (Q.objObjPreimageIso X).inv ≫
+      (Localization.isoOfHom Q (quasiIso C (.up ℤ))
+        X.kFlatTensorResolution.w X.kFlatTensorResolution.hw).inv ≫
+      Q.map ((eqToIso (KFlat.localizerMorphism_functor C)).hom.app X.kFlatTensorResolution.X₁) := by
+  simp [kFlatTensorResolutionIso]
+
+end DerivedCategory

@@ -47,7 +47,8 @@ provides:
   transposes a morphism induced by a morphism of complexes into the morphism induced by its
   degreewise transpose (`TauCeti.derivedExtendScalarsAdj_homEquiv_symm_Q_map_comp`);
 * on a flat module in degree zero, derived extension of scalars is the ordinary extension of
-  scalars in degree zero (`TauCeti.derivedExtendScalarsSingleIso`).
+  scalars in degree zero (`TauCeti.derivedExtendScalarsSingleIso`). In particular, extension
+  preserves the free generator (`RingHom.derivedExtendScalarsUnitIso`).
 
 ## References
 
@@ -372,6 +373,34 @@ def derivedExtendScalarsSingleIso (M : ModuleCat.{u} R) [Module.Flat R M] :
     DerivedCategory.Q.mapIso ((HomologicalComplex.singleMapHomologicalComplex
       (ModuleCat.extendScalars f) (.up ℤ) 0).app M) ≪≫
     ((DerivedCategory.singleFunctorIsoCompQ _ 0).app _).symm
+
+/-- The flat-stalk comparison factors through the derived counit on the K-flat stalk
+and the ordinary comparison for termwise extension of scalars. -/
+lemma _root_.RingHom.derivedExtendScalarsSingleIso_eq (M : ModuleCat.{u} R)
+    [Module.Flat R M] :
+    derivedExtendScalarsSingleIso.{u, w, w'} f M =
+      (derivedExtendScalars f).mapIso ((DerivedCategory.singleFunctorIsoCompQ _ 0).app M) ≪≫
+        derivedExtendScalarsKFlatIso f _ ≪≫
+        DerivedCategory.Q.mapIso ((HomologicalComplex.singleMapHomologicalComplex
+          (ModuleCat.extendScalars f) (.up ℤ) 0).app M) ≪≫
+        ((DerivedCategory.singleFunctorIsoCompQ _ 0).app _).symm := (rfl)
+
+/-- Derived scalar extension takes the rank-one free module to the rank-one free module. -/
+def _root_.RingHom.derivedExtendScalarsUnitIso (f : R →+* S) :
+    (derivedExtendScalars f).obj ((DerivedCategory.singleFunctor _ 0).obj (ModuleCat.of R R)) ≅
+      (DerivedCategory.singleFunctor _ 0).obj (ModuleCat.of S S) :=
+  -- The tensor unit of ModuleCat R is ModuleCat.of R R by definition, and likewise for S.
+  derivedExtendScalarsSingleIso f (ModuleCat.of R R) ≪≫
+    (DerivedCategory.singleFunctor _ 0).mapIso
+      (Functor.Monoidal.εIso (ModuleCat.extendScalars f)).symm
+
+/-- On the free stalk the flat comparison is followed by the inverse unit map. -/
+lemma _root_.RingHom.derivedExtendScalarsUnitIso_hom (f : R →+* S) :
+    f.derivedExtendScalarsUnitIso.hom =
+      (derivedExtendScalarsSingleIso f (ModuleCat.of R R)).hom ≫
+        (DerivedCategory.singleFunctor _ 0).map
+          (Functor.Monoidal.εIso (ModuleCat.extendScalars f)).inv := by
+  simp [RingHom.derivedExtendScalarsUnitIso]
 
 /-- The canonical adjunction
 `derivedExtendScalars f ⊣ (ModuleCat.restrictScalars f).mapDerivedCategory` between derived

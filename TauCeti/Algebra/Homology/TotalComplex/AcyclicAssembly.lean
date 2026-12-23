@@ -65,6 +65,8 @@ does not change the total complex in these degrees.
   finitely many columns are nonzero.
 * `HomologicalComplex₂.isZero_total_X_of_lt`: the total complex vanishes in low degrees when the
   columns vanish to the left and every column vanishes in low degrees.
+* `HomologicalComplex₂.prop_total_of_finite_columns` transfers a property stable under isomorphisms
+  and degreewise split extensions from finitely many shifted columns to their total.
 * `HomologicalComplex₂.acyclic_total_of_finite_antidiagonals`: the acyclic assembly lemma.
 
 ## References
@@ -361,36 +363,57 @@ section Abelian
 
 variable {C : Type*} [Category* C] [Abelian C]
 
+open CochainComplex HomologicalComplex in
+/-- A property stable under isomorphisms and degreewise split extensions passes
+from the columns in `[a, a + n]`, each shifted by the negative of its index, to the total
+complex when all other columns vanish. -/
+lemma prop_total_of_finite_columns (K : HomologicalComplex₂ C (.up ℤ) (.up ℤ))
+    (n : ℕ) (a : ℤ)
+    (hb : ∀ p, p < a ∨ a + n < p → IsZero (K.X p))
+    (P : CochainComplex C ℤ → Prop)
+    (hi : ∀ {X Y}, (X ≅ Y) → P X → P Y)
+    (he : ∀ {S : ShortComplex (CochainComplex C ℤ)}, S.ShortExact →
+      (∀ i, IsSplitMono (S.f.f i)) → P S.X₁ → P S.X₃ → P S.X₂)
+    (hc : ∀ p, a ≤ p → p ≤ a + n → P ((K.X p)⟦-p⟧)) :
+    letI := hasTotal_of_isZero_X K a (a + n) hb
+    P (K.total (.up ℤ)) := by
+  induction n generalizing a K <;> have := hasTotal_of_isZero_X K _ _ hb
+  case zero =>
+    exact hi (K.shiftIsoTotalOfIsZero a fun p _ ↦ hb p (by omega)) (hc a le_rfl (by omega))
+  case succ n ih =>
+    let S := stupidTruncShortComplex K a
+    have h₁ : ∀ p, p < a + 1 ∨ a + 1 + n < p → IsZero (S.X₁.X p) := fun p hp ↦
+      isZero_stupidTrunc_embeddingUpIntGE_X_of_isZero K (a + 1) (a + 1 + n)
+        (fun i hi ↦ hb i (by omega)) hp
+    have h₃ : ∀ p, p ≠ a → IsZero (S.X₃.X p) := fun p hp ↦
+      isZero_stupidTrunc_embeddingUpIntLE_X_of_isZero K a a
+        (fun i hi ↦ hb i (by omega)) (by omega)
+    have := hasTotal_of_isZero_X _ (a + 1) (a + 1 + n) h₁
+    have := hasTotal_of_isZero_X S.X₃ a a fun p hp ↦ h₃ p (by omega)
+    have hleft := ih S.X₁ (a + 1) h₁ fun p hp hp' ↦
+      hi ((CategoryTheory.shiftFunctor _ (-p)).mapIso
+        (K.stupidTruncXIso (ComplexShape.embeddingUpIntGE (a + 1))
+          (i := (p - (a + 1)).toNat) (i' := p) (by simp; omega)).symm) (hc p (by omega) (by omega))
+    have hcol : P ((S.X₃.X a)⟦-a⟧) :=
+      hi ((CategoryTheory.shiftFunctor _ (-a)).mapIso
+        (K.stupidTruncXIso (ComplexShape.embeddingUpIntLE a)
+          (i := 0) (i' := a) (by simp)).symm) (hc a le_rfl (by omega))
+    have hright := hi (shiftIsoTotalOfIsZero S.X₃ a h₃) hcol
+    let σ := fun p q ↦ (stupidTruncShortComplexSplitting K a p).map (eval C (.up ℤ) q)
+    have (i : ℤ) : IsSplitMono ((totalShortComplex (.up ℤ) S).f.f i) :=
+      (totalShortComplexSplitting (.up ℤ) S σ i).isSplitMono_f
+    exact he (totalShortComplex_shortExact (.up ℤ) S σ) inferInstance hleft hright
+
 /-- A double complex with exact columns, which vanish outside `[a, a + k)`, has an acyclic total
 complex. -/
 private lemma acyclic_total_of_isZero_X (k : ℕ) :
     ∀ (a : ℤ) (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
       [L.HasTotal (ComplexShape.up ℤ)], (∀ p, p < a ∨ a + k ≤ p → IsZero (L.X p)) →
       (∀ p, (L.X p).Acyclic) → (L.total (ComplexShape.up ℤ)).Acyclic := by
-  induction k with
-  | zero =>
-    intro a L _ hL _ n
-    refine ShortComplex.exact_of_isZero_X₂ _ ?_
-    rw [IsZero.iff_id_eq_zero]
-    exact total.hom_ext _ fun p q h ↦
-      ((HomologicalComplex.eval C _ q).map_isZero (hL p (by omega))).eq_of_src _ _
-  | succ k ih =>
-    -- Split off the column `a` by the short exact sequence `σ^{≥ a + 1} L ⟶ L ⟶ σ^{≤ a} L`.
-    intro a L _ hL hc
-    have h₁ : ∀ p, p < a + 1 ∨ a + 1 + k ≤ p →
-        IsZero ((L.stupidTrunc (ComplexShape.embeddingUpIntGE (a + 1))).X p) := fun p hp ↦
-      CochainComplex.isZero_stupidTrunc_embeddingUpIntGE_X_of_isZero L (a + 1) (a + k)
-        (fun q hq ↦ hL q (by omega)) (by omega)
-    have h₃ : ∀ p, p ≠ a → IsZero ((L.stupidTrunc (ComplexShape.embeddingUpIntLE a)).X p) :=
-      fun p hp ↦ CochainComplex.isZero_stupidTrunc_embeddingUpIntLE_X_of_isZero L a a
-        (fun q hq ↦ hL q (by omega)) (by omega)
-    have := hasTotal_of_isZero_X _ (a + 1) (a + k) fun p hp ↦ h₁ p (by omega)
-    have := hasTotal_of_isZero_X _ a a fun p hp ↦ h₃ p (by omega)
-    exact (totalShortComplex_shortExact (ComplexShape.up ℤ)
-      (CochainComplex.stupidTruncShortComplex L a)
-      fun p q ↦ (CochainComplex.stupidTruncShortComplexSplitting L a p).map _).acyclic_X₂
-      (ih (a + 1) _ h₁ (L.acyclic_stupidTrunc_X _ hc))
-      (acyclic_total_of_isZero _ a h₃ (L.acyclic_stupidTrunc_X _ hc a))
+  intro a L _ hL hc
+  exact L.prop_total_of_finite_columns k a (fun p _ ↦ hL p (by omega))
+    HomologicalComplex.Acyclic (fun e h i ↦ (h i).of_iso e)
+    (fun hS _ ↦ hS.acyclic_X₂) (fun p _ _ ↦ (CochainComplex.acyclic_shift_iff _ _).2 (hc p))
 
 /-- The acyclic assembly lemma for finite antidiagonals and exact columns. -/
 private lemma acyclic_total_of_finite_antidiagonals_of_columns

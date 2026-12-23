@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTensor
 public import Mathlib.Algebra.Homology.BifunctorShift
+public import TauCeti.CategoryTheory.Shift.CommShiftTwo
 
 /-!
 # Shifts of tensor functors computed by K-flat models
@@ -15,7 +16,7 @@ Tensoring with a fixed K-flat complex commutes coherently with integer shifts on
 unbounded derived category. The comparison with total tensor products on complex models
 respects these shifts, as do the transformations induced by maps of K-flat models.
 Shifting the K-flat model itself also shifts the output, naturally in the derived input.
-These are the shift comparisons needed for exactness of derived tensor products.
+The two comparisons commute up to the Koszul sign (`kFlatTensorShiftIso_commShift`).
 
 The comparisons use the signed totalization isomorphisms in Joël Riou's
 `Mathlib.Algebra.Homology.BifunctorShift` and Mathlib's localization of functors with
@@ -112,5 +113,31 @@ theorem kFlatTensorShiftIso_hom_app_Q (K : CochainComplex C ℤ) [K.IsKFlat]
           (K.kFlatTensorModelIso.inv.app A) := by
   simp [kFlatTensorShiftIso, kFlatTensorModelIso_eq_liftingIso, Localization.Lifting.compRight_iso,
     NatIso.ofComponents]
+
+open TauCeti DerivedCategory
+
+/-- Shifting the K-flat model by `m` commutes with shifts of the derived input
+by `n` up to the Koszul sign `(-1)^(m*n)`. -/
+lemma kFlatTensorShiftIso_commShift (K : CochainComplex C ℤ) [K.IsKFlat] (m : ℤ) :
+    letI := shiftFunctorCommShift (DerivedCategory C) m
+    NatTrans.CommShift (K.kFlatTensorShiftIso m).hom ℤ := by
+  let := shiftFunctorCommShift (DerivedCategory C) m
+  let := shiftFunctorCommShift (CochainComplex C ℤ) m
+  let F := (MonoidalCategory.curriedTensor C).map₂CochainComplex
+  have h := (F.commShift_commShiftIso₁_hom_iff K m).mpr
+    (fun Y n ↦ F.commShift₂_comm .int K Y m n)
+  have hQ := Q.commShift_commShiftIso_hom m (C := CochainComplex C ℤ)
+  have e : whiskerLeft Q (K.kFlatTensorShiftIso m).hom =
+      (K⟦m⟧).kFlatTensorModelIso.hom ≫
+        whiskerRight (F.commShiftIso₁ K m).hom Q ≫
+        (Functor.associator _ _ _).hom ≫ whiskerLeft (F.obj K) (Q.commShiftIso m).hom ≫
+        (Functor.associator _ _ _).inv ≫
+        whiskerRight K.kFlatTensorModelIso.inv _ ≫ (Functor.associator _ _ _).hom := by
+    ext A
+    simp [F, kFlatTensorShiftIso_hom_app_Q, commShiftIso_map₂CochainComplex_flip_hom_app]
+  have : NatTrans.CommShift (whiskerLeft Q (K.kFlatTensorShiftIso m).hom) ℤ := by
+    rw [e]
+    infer_instance
+  exact natTrans_commShift_of_whiskerLeft Q
 
 end CochainComplex

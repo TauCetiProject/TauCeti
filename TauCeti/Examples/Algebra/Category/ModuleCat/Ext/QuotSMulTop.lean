@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.ZMod.QuotientRing
 public import TauCeti.Algebra.Category.ModuleCat.Ext.QuotSMulTop
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Checks for `Ext` of cyclic groups
@@ -15,6 +16,8 @@ For a nonzero integer `n`, `Ext¹_ℤ(ℤ ⧸ n, ℤ) ≃ ℤ ⧸ n` (`ModuleCat
 is a finite group of order `|n|`, and `Extᵏ_ℤ(ℤ ⧸ n, X) = 0` for `k ≥ 2`. For the Cuntz algebra
 `O_n` with `n ≥ 2`, whose `K₀`-group is cyclic of order `n - 1`, the `Ext` term of the universal
 coefficient theorem is `Ext¹_ℤ(ℤ ⧸ (n - 1), ℤ)`, of order `n - 1`.
+For a positive natural number `n` and any small ℤ/n-module `M`, the quotient formula gives
+an additive isomorphism from `Ext¹_ℤ(ℤ/n, M)` to `M`.
 -/
 
 public section
@@ -47,5 +50,20 @@ theorem natCard_ext_one_cuntz {n : ℕ} (hn : 2 ≤ n) :
     Nat.card (Ext.{0} (of ℤ (QuotSMulTop ((n : ℤ) - 1) ℤ)) (of ℤ ℤ) 1) = n - 1 := by
   rw [natCard_ext_one_quotSMulTop_int (by omega)]
   omega
+
+-- The quotient computation of Ext¹ over ℤ applies to every ℤ/n-module.
+-- Use the action on Ext induced by the ℤ-linear module category on both sides.
+attribute [local instance high] Ext.instModule in
+noncomputable example (n : ℕ) [NeZero n] (M : ModuleCat.{0} (ZMod n)) :
+    Abelian.Ext.{0} (of ℤ (ZMod n)) (of ℤ M) 1 ≃+ M :=
+  letI : Linear ℤ (ModuleCat.{0} ℤ) := ModuleCat.instLinear
+  let e := (QuotSMulTop.equivQuotSpanSingleton (n : ℤ)).trans
+    (Int.quotientSpanNatEquivZMod n).toAddEquiv.toIntLinearEquiv
+  have h : Module.IsTorsionBy ℤ M (n : ℤ) := fun x ↦ by
+    simpa only [natCast_zsmul] using ZModModule.char_nsmul_eq_zero n x
+  let q := ModuleCat.extOneQuotSMulTopEquiv
+    (.of_ne_zero (Int.natCast_ne_zero.mpr (NeZero.ne n))) (ModuleCat.of ℤ M)
+  ((extLinearEquivOfIso ℤ e.symm.toModuleIso (Iso.refl _) 1).trans
+    (q.trans h.quotSMulTopEquiv)).toAddEquiv
 
 end TauCeti.ExtQuotSMulTopExample

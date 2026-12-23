@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 
 /-!
@@ -13,6 +14,7 @@ import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 
 For two objects of an abelian category, vanishing of all positive Ext groups
 is equivalent to orthogonality of their stalks in all nonzero degrees.
+In particular, this orthogonality holds for a projective source.
 -/
 
 public section
@@ -41,5 +43,13 @@ theorem subsingleton_singleFunctor_shift_iff {C : Type u} [Category.{v} C] [Abel
     · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hpos
       obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show k ≠ 0 by lia)
       exact (cmp i).mp (h i)
+
+/-- A projective stalk in degree zero has no nonzero maps to a nonzero shift of
+any stalk in degree zero. -/
+theorem subsingleton_singleFunctor_shift_of_projective {C : Type u} [Category.{v} C] [Abelian C]
+    [HasDerivedCategory.{w'} C] (P Y : C) [Projective P] (i : ℤ) (hi : i ≠ 0) :
+    Subsingleton ((singleFunctor C 0).obj P ⟶ ((singleFunctor C 0).obj Y)⟦i⟧) :=
+  have := hasExt_of_hasDerivedCategory C
+  (subsingleton_singleFunctor_shift_iff P Y).mpr (Ext.subsingleton_of_projective P Y) i hi
 
 end CategoryTheory.Abelian
