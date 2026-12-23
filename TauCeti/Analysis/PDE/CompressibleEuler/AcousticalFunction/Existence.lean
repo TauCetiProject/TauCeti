@@ -178,7 +178,7 @@ private theorem exists_isAcousticalFunction_of_isRegularHamiltonian {c : ℝ × 
     ∃ τ ∈ Ioc 0 (t₂ - t₀), ∃ u : ℝ × E → ℝ, ContDiffOn ℝ 2 u (Ico t₀ (t₀ + τ) ×ˢ univ) ∧
       IsAcousticalFunction (fun p ↦ (c p, v p)) (Ico t₀ (t₀ + τ) ×ˢ univ) u ∧
       ∀ x, u (t₀, x) = u₀ x := by
-  obtain ⟨τ, ⟨hτ₀, hτ₁⟩, hτ⟩ := exists_pos_mul_exp_lt_one K L
+  obtain ⟨τ, ⟨hτ₀, hτ₁⟩, hτ⟩ := IsRegularHamiltonian.exists_mem_Ioo_mul_exp_lt_one K L
     (τ₀ := min (t₂ - t₀) (ε / (M + 1))) (lt_min (sub_pos.2 ht) (by positivity))
   have hτ₂ : τ < t₂ - t₀ := hτ₁.trans_le (min_le_left _ _)
   have hMτ : M * τ ≤ ε := by

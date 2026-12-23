@@ -151,18 +151,14 @@ theorem apply_eq_inner_symplecticGradient (φ : E × E →L[ℝ] ℝ) (z : E × 
 /-- The symplectic gradient does not increase norms, for the maximum norm on `E × E`. -/
 theorem norm_symplecticGradient_apply_le (φ : E × E →L[ℝ] ℝ) :
     ‖symplecticGradient φ‖ ≤ ‖φ‖ := by
-  have h (a : E) (z : E × E) (hz : ‖z‖ ≤ ‖a‖) (ha : ‖a‖ ^ 2 ≤ |φ z|) : ‖a‖ ≤ ‖φ‖ := by
-    rcases (norm_nonneg a).eq_or_lt with h0 | h0
-    · rw [← h0]; positivity
-    · have := (φ.le_opNorm z).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg φ))
-      rw [Real.norm_eq_abs] at this
-      nlinarith
-  refine max_le (h _ (0, (symplecticGradient φ).1) (by simp) ?_)
-    (h _ ((symplecticGradient φ).2, 0) (by simp) ?_)
-  · rw [← inner_symplecticGradient_fst, real_inner_self_eq_norm_sq]
-    exact le_abs_self _
-  · rw [← abs_neg, ← inner_symplecticGradient_snd, real_inner_self_eq_norm_sq]
-    exact le_abs_self _
+  have h₁ : (symplecticGradient φ).1 = (toDual ℝ E).symm (φ ∘L .inr ℝ E E) :=
+    ext_inner_right ℝ fun w ↦ by simp
+  have h₂ : (symplecticGradient φ).2 = -(toDual ℝ E).symm (φ ∘L .inl ℝ E E) :=
+    ext_inner_right ℝ fun w ↦ by simp
+  rw [Prod.norm_def, h₁, h₂, norm_neg, LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map]
+  refine max_le ?_ ?_
+  · grw [ContinuousLinearMap.opNorm_comp_le, ContinuousLinearMap.norm_inr_le_one, mul_one]
+  · grw [ContinuousLinearMap.opNorm_comp_le, ContinuousLinearMap.norm_inl_le_one, mul_one]
 
 /-- The vector field `(∂ₚH, -∂ₓH)` of Hamilton's equations. -/
 noncomputable def hamiltonianField (H : ℝ → E × E → ℝ) (t : ℝ) (z : E × E) : E × E :=
@@ -182,18 +178,6 @@ theorem gradient_eq_of_hasFDerivAt_hamiltonJacobiCovector {H : ℝ → E × E �
   refine (h.comp p.2 (hasFDerivAt_prodMk_right p.1 p.2)).congr_fderiv ?_
   ext w
   simp
-
-/-- A short enough time `τ` for the characteristics of a Hamiltonian with second derivative bounded
-by `K` and a datum with `L`-Lipschitz gradient not to cross (`IsRegularHamiltonian.bijOn_charMap`).
--/
-theorem exists_pos_mul_exp_lt_one (K L : ℝ≥0) {τ₀ : ℝ} (hτ₀ : 0 < τ₀) :
-    ∃ τ ∈ Ioo 0 τ₀, τ * (K * Real.exp (K * τ) * max 1 L) < 1 := by
-  have h : Tendsto (fun τ : ℝ ↦ τ * (K * Real.exp (K * τ) * max 1 L)) (𝓝[>] 0) (𝓝 0) := by
-    refine Tendsto.mono_left ?_ nhdsWithin_le_nhds
-    have : Continuous fun τ : ℝ ↦ τ * (K * Real.exp (K * τ) * max 1 (L : ℝ)) := by fun_prop
-    simpa using this.tendsto 0
-  obtain ⟨τ, h₁, h₂⟩ := ((h.eventually_lt_const one_pos).and (Ioo_mem_nhdsGT hτ₀)).exists
-  exact ⟨τ, h₂, h₁⟩
 
 namespace IsRegularHamiltonian
 
@@ -697,6 +681,19 @@ private theorem approximatesLinearOn_charFlow (hL : LipschitzWith L (gradient u�
   rw [Real.coe_toNNReal _ (by positivity)]
   gcongr
 
+/-- Below every `τ₀ > 0` there is a time `τ` satisfying the smallness condition of
+`IsRegularHamiltonian.bijOn_charMap`, so that the characteristics do not cross up to time `τ`. Here
+`K` bounds the second derivative of the Hamiltonian and `L` is a Lipschitz constant for the
+gradient of the datum. -/
+theorem exists_mem_Ioo_mul_exp_lt_one (K L : ℝ≥0) {τ₀ : ℝ} (hτ₀ : 0 < τ₀) :
+    ∃ τ ∈ Ioo 0 τ₀, τ * (K * Real.exp (K * τ) * max 1 L) < 1 := by
+  have h : Tendsto (fun τ : ℝ ↦ τ * (K * Real.exp (K * τ) * max 1 L)) (𝓝[>] 0) (𝓝 0) := by
+    refine Tendsto.mono_left ?_ nhdsWithin_le_nhds
+    have : Continuous fun τ : ℝ ↦ τ * (K * Real.exp (K * τ) * max 1 (L : ℝ)) := by fun_prop
+    simpa using this.tendsto 0
+  obtain ⟨τ, h₁, h₂⟩ := ((h.eventually_lt_const one_pos).and (Ioo_mem_nhdsGT hτ₀)).exists
+  exact ⟨τ, h₂, h₁⟩
+
 /-- **Characteristics do not cross for a uniform time.** If `K` bounds the second derivative of `H`,
 `∇u₀` is `L`-Lipschitz and `τ K exp(K τ) max(1, L) < 1`, then the characteristics issuing from the
 points of `E` cover the slab `(t₀ - τ, t₀ + τ) × E` exactly once. -/
@@ -746,7 +743,7 @@ theorem exists_classical_solution (hu₀ : ContDiff ℝ 2 u₀)
     ∃ τ > 0, ∃ u : ℝ × E → ℝ, ContDiffOn ℝ 1 u (Ioo (t₀ - τ) (t₀ + τ) ×ˢ univ) ∧
       (∀ x, u (t₀, x) = u₀ x) ∧ ∀ p ∈ Ioo (t₀ - τ) (t₀ + τ) ×ˢ (univ : Set E),
         fderiv ℝ u p (1, 0) + H p.1 (p.2, gradient (fun x ↦ u (p.1, x)) p.2) = 0 := by
-  obtain ⟨τ, hτ₀, hτ⟩ := exists_pos_mul_exp_lt_one K L one_pos
+  obtain ⟨τ, hτ₀, hτ⟩ := exists_mem_Ioo_mul_exp_lt_one K L one_pos
   have hbij := hH.bijOn_charMap t₀ hL hτ
   have hΩ : IsOpen (Ioo (t₀ - τ) (t₀ + τ) ×ˢ (univ : Set E)) := isOpen_Ioo.prod isOpen_univ
   have hinv := fun q ↦ hH.isInvertible_fderiv_charMap t₀ hu₀ hL hτ (q := q)
