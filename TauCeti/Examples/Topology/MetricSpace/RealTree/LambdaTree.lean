@@ -11,6 +11,7 @@ import Mathlib.Topology.Separation.Connected
 import TauCeti.Algebra.AddCircle
 import TauCeti.Analysis.Normed.Group.AddCircle.Geodesic
 import TauCeti.Topology.Circle.AddCircle
+import TauCeti.Topology.Instances.AddCircle.Arc
 import TauCeti.Topology.MetricSpace.RealTree.FourPoint
 import TauCeti.Topology.MetricSpace.RealTree.LambdaTree
 
@@ -49,7 +50,7 @@ example : (ofDist ℝ).IsTree :=
 
 /-- The segments of the real line, as a `Λ`-tree, are the intervals. -/
 example (S : Set ℝ) (a b : ℝ) : (ofDist ℝ).IsSegment S a b ↔ S = uIcc a b := by
-  rw [isRealTree_real.isSegment_ofDist_iff, treeSegment_real]
+  rw [isRealTree_real.isSegment_ofDist_iff, Real.treeSegment_eq_uIcc]
 
 /-! ### The circle -/
 
@@ -70,7 +71,7 @@ theorem isSegment_halfCircle (hp : 0 < p) :
 theorem isSegment_halfCircle_neg (hp : 0 < p) :
     (ofDist (AddCircle p)).IsSegment ((fun s : ℝ => -(s : AddCircle p)) '' Icc 0 (p / 2)) 0
       (p / 2 : ℝ) := by
-  have h := (isSegment_ofDist_image_iff isometry_neg).2 (isSegment_halfCircle hp)
+  have h := isometry_neg.isSegment_ofDist_image_iff.2 (isSegment_halfCircle hp)
   rwa [image_image, neg_zero, ← AddCircle.coe_neg, AddCircle.coe_neg_period_div_two] at h
 
 /-- **(T3) fails on the circle.** The intersection of the two half-circles from `0` to its antipode

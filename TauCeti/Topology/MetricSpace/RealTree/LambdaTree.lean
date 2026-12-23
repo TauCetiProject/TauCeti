@@ -13,11 +13,11 @@ import TauCeti.Topology.MetricSpace.RealTree.FourPoint
 /-!
 # Real trees are the `Λ`-trees for `Λ = ℝ`
 
-There are two definitions of a tree with real distances. Le Gall's real trees
-(`TauCeti.IsRealTree`) are nonempty metric spaces in which any two points are joined by a unique
-isometry from an interval, whose range is also the range of every injective path between them. The
-`Λ`-trees of group theory (`TauCeti.LambdaMetric.IsTree`), for `Λ = ℝ`, are nonempty geodesic
-metric spaces in which
+There are two definitions of a tree with real distances. Real trees (`TauCeti.IsRealTree`), as
+defined by Le Gall but without the compactness clause, are nonempty metric spaces in which any two
+points are joined by a unique isometry from an interval, whose range is also the range of every
+injective path between them. The `Λ`-trees of group theory (`TauCeti.LambdaMetric.IsTree`), for
+`Λ = ℝ`, are nonempty geodesic metric spaces in which
 
 * (T2) two segments meeting only in a common endpoint have a segment as their union, and
 * (T3) two segments with a common endpoint intersect in a segment.
@@ -46,7 +46,7 @@ holds for `Λ = ℝ`.
 ## References
 
 * J.-F. Le Gall, *Random trees and applications*, Probability Surveys 2 (2005), 245–311,
-  Definition 2.1, for real trees.
+  Definition 2.1, without the compactness clause, for real trees.
 * I. Chiswell, *Introduction to Λ-trees*, World Scientific, 2001, §2.1, for `Λ`-trees and the
   four-point condition (Theorem 2.1.6).
 -/

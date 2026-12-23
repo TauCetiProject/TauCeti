@@ -27,7 +27,7 @@ as a finite one, the only segments are the singletons.
 
 ## Main results
 
-* `TauCeti.LambdaMetric.isSegment_ofDist_image_iff`: an isometry preserves and reflects segments.
+* `Isometry.isSegment_ofDist_image_iff`: an isometry preserves and reflects segments.
 * `TauCeti.LambdaMetric.isSegment_ofDist_iff`: the segments are the ranges of isometries from
   `[0, d(x, y)]`.
 * `TauCeti.LambdaMetric.isSegment_ofDist_iff_exists_isGeodesicSegment`: the segments are the
@@ -69,15 +69,16 @@ theorem ofDist_real : ofDist ℝ = self ℝ :=
   ext fun a b => by rw [ofDist_apply, self_apply, Real.dist_eq]
 
 /-- The `ℝ`-metric induced by an isometry of metric spaces is the distance of its domain. -/
-theorem comap_ofDist {f : Y → X} (hf : Isometry f) :
+theorem _root_.Isometry.comap_ofDist {f : Y → X} (hf : Isometry f) :
     (ofDist X).comap f hf.injective = ofDist Y :=
   ext fun a b => by rw [comap_apply, ofDist_apply, ofDist_apply, hf.dist_eq]
 
 /-- A subset of `Y` is a segment if and only if its image under an isometry `f : Y → X` is a
 segment. -/
-theorem isSegment_ofDist_image_iff {f : Y → X} (hf : Isometry f) {τ : Set Y} {a b : Y} :
+theorem _root_.Isometry.isSegment_ofDist_image_iff {f : Y → X} (hf : Isometry f) {τ : Set Y}
+    {a b : Y} :
     (ofDist X).IsSegment (f '' τ) (f a) (f b) ↔ (ofDist Y).IsSegment τ a b := by
-  rw [← isSegment_comap_iff (hf := hf.injective), comap_ofDist hf]
+  rw [← isSegment_comap_iff (hf := hf.injective), hf.comap_ofDist]
 
 /-- A segment of a metric space from `x` to `y` is the range of an isometry `[0, d(x, y)] → X`
 sending `0` to `x` and `d(x, y)` to `y`. -/
@@ -106,14 +107,14 @@ theorem isSegment_ofDist_iff_exists_isGeodesicSegment :
     rw [image_mul_right_Icc zero_le_one dist_nonneg, zero_mul, one_mul]
   constructor
   · intro h
-    obtain ⟨f, h0, h1, hf, rfl⟩ := isSegment_iff.1 h
+    simp only [isSegment_iff, isometricOn_iff, ofDist_apply] at h
+    obtain ⟨f, h0, h1, hf, rfl⟩ := h
     have hmem {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) : s * dist x y ∈ Icc 0 (dist x y) :=
       himage ▸ mem_image_of_mem _ hs
     refine ⟨fun s => f (s * dist x y), ⟨by simpa using h0, by simpa using h1,
       fun s hs t ht => ?_⟩, ?_⟩
-    · rw [← ofDist_apply, hf.dist_eq (hmem hs) (hmem ht), ← sub_mul, abs_mul,
-        abs_of_nonneg dist_nonneg]
-    · rw [ofDist_apply, ← himage, image_image]
+    · rw [hf _ (hmem hs) _ (hmem ht), ← sub_mul, abs_mul, abs_of_nonneg dist_nonneg]
+    · rw [← himage, image_image]
   · rintro ⟨γ, hγ, rfl⟩
     rcases eq_or_ne x y with rfl | hxy
     · refine isSegment_self_iff.2 (Subset.antisymm ?_
@@ -121,10 +122,10 @@ theorem isSegment_ofDist_iff_exists_isGeodesicSegment :
       rintro _ ⟨t, ht, rfl⟩
       rw [mem_singleton_iff, eq_comm, ← dist_eq_zero, hγ.dist_source_apply ht, dist_self, mul_zero]
     have hd : dist x y ≠ 0 := dist_ne_zero.2 hxy
-    refine isSegment_iff.2 ⟨fun s => γ (s / dist x y), by simpa using hγ.source,
-      by simpa [hd] using hγ.target,
-      (isometricOn_iff _).2 fun s hs t ht => hγ.dist_apply_div hs ht, ?_⟩
-    rw [ofDist_apply, ← himage, image_image]
+    simp only [isSegment_iff, isometricOn_iff, ofDist_apply]
+    refine ⟨fun s => γ (s / dist x y), by simpa using hγ.source, by simpa [hd] using hγ.target,
+      fun s hs t ht => hγ.dist_apply_div hs ht, ?_⟩
+    rw [← himage, image_image]
     exact image_congr fun s _ => by rw [mul_div_cancel_right₀ _ hd]
 
 /-- The distance of `X` is geodesic as an `ℝ`-metric if and only if `X` is a geodesic space. -/
