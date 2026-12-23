@@ -55,6 +55,10 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.integrable_norm_rpow_mul_of_support_subset_ball`: the kernel times a bounded cutoff
   supported in a centred ball is integrable on the whole space.
 * `TauCeti.integral_norm_rpow_ball`: the exact radial integral.
+* `TauCeti.integrable_rpow_div_add_norm_sub_rpow`, `TauCeti.integral_rpow_div_add_norm_sub_rpow_le`,
+  and `TauCeti.lintegral_rpow_div_add_norm_sub_rpow_le`: integrability and uniform
+  `μ.real (ball 0 1) * (1 + dim E / δ)` integral and lower-integral bounds for the scale-`r`
+  Poisson-type kernel `y ↦ r ^ δ / (r + ‖x - y‖) ^ (dim E + δ)` for `0 < δ` and `0 ≤ r`.
 * `TauCeti.tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_mul_norm_sub_rpow`: a function
   dominated by `C ‖x - y‖ ^ s`, `s > 1 - d`, has `∫_{B(x, r)} ‖f‖ = o(r)`, i.e.
   `r⁻¹ ∫_{B(x, r)} ‖f‖ → 0`.
@@ -437,6 +441,120 @@ theorem integral_norm_sub_rpow_compl_closedBall {s : ℝ} (hs : s ≤ -(Module.f
     (measurableEmbedding_addLeft x₀), hpre]
   simpa only [sub_add_cancel_left, norm_neg] using
     integral_norm_rpow_compl_closedBall (mu := mu) hs hR
+
+private theorem ae_rpow_div_add_norm_sub_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr : 0 < r) (x : E) :
+    let n : ℝ := (Module.finrank ℝ E : ℝ)
+    ∀ᵐ y ∂mu,
+      r ^ δ / (r + ‖x - y‖) ^ (n + δ) ≤
+        (ball x r).indicator (fun _ ↦ r ^ (-n)) y +
+          (closedBall x r)ᶜ.indicator (fun y ↦ r ^ δ * ‖x - y‖ ^ (-(n + δ))) y := by
+  dsimp only
+  set n : ℝ := (Module.finrank ℝ E : ℝ)
+  have hsphere : mu (sphere x r) = 0 := by
+    rcases subsingleton_or_nontrivial E with _hE | _hE
+    · have hempty : sphere x r = ∅ := by
+        ext y; simp [Subsingleton.elim y x, hr.ne]
+      simp [hempty]
+    · exact Measure.addHaar_sphere_of_ne_zero mu x hr.ne'
+  filter_upwards [compl_mem_ae_iff.2 hsphere] with y hy
+  by_cases hball : y ∈ ball x r
+  · have hpow : r ^ (n + δ) ≤ (r + ‖x - y‖) ^ (n + δ) :=
+      Real.rpow_le_rpow hr.le (le_add_of_nonneg_right (norm_nonneg _)) (by positivity)
+    have h1 : r ^ δ / (r + ‖x - y‖) ^ (n + δ) ≤ r ^ (-n) :=
+      (div_le_div_of_nonneg_left (by positivity) (Real.rpow_pos_of_pos hr _) hpow).trans_eq <| by
+        rw [Real.rpow_add hr, div_eq_mul_inv, mul_inv, ← Real.rpow_neg hr.le, mul_comm (r ^ (-n)),
+          ← mul_assoc, mul_inv_cancel₀ (Real.rpow_pos_of_pos hr _).ne', one_mul]
+    rw [Set.indicator_of_mem hball]
+    exact le_add_of_le_of_nonneg h1 (Set.indicator_nonneg (fun _ _ ↦ by positivity) y)
+  · have hcomp : y ∈ (closedBall x r)ᶜ := fun hcb ↦
+      hy (mem_sphere.2 (le_antisymm hcb (not_lt.1 (by simpa [mem_ball] using hball))))
+    have hnorm_pos : 0 < ‖x - y‖ := by
+      have : r ≤ ‖x - y‖ := by
+        have := not_lt.1 (by simpa [mem_ball, dist_eq_norm, norm_sub_rev] using hball)
+        exact this
+      linarith
+    have hpow : ‖x - y‖ ^ (n + δ) ≤ (r + ‖x - y‖) ^ (n + δ) :=
+      Real.rpow_le_rpow hnorm_pos.le (le_add_of_nonneg_left hr.le) (by positivity)
+    have h2 : r ^ δ / (r + ‖x - y‖) ^ (n + δ) ≤ r ^ δ * ‖x - y‖ ^ (-(n + δ)) :=
+      (div_le_div_of_nonneg_left (by positivity) (Real.rpow_pos_of_pos hnorm_pos _) hpow).trans_eq
+        (by rw [div_eq_mul_inv, Real.rpow_neg (norm_nonneg _)])
+    rw [Set.indicator_of_mem hcomp]
+    exact le_add_of_nonneg_of_le (Set.indicator_nonneg (fun _ _ ↦ by positivity) y) h2
+
+/-- The scale-`r` Poisson-type kernel `y ↦ r ^ δ / (r + ‖x - y‖) ^ (dim E + δ)` is integrable
+with respect to any additive Haar measure `mu` for `0 < δ` and `0 ≤ r`. -/
+theorem integrable_rpow_div_add_norm_sub_rpow {δ r : ℝ} (hδ : 0 < δ) (hr : 0 ≤ r) (x : E) :
+    Integrable (fun y : E ↦ r ^ δ / (r + ‖x - y‖) ^ ((Module.finrank ℝ E : ℝ) + δ)) mu := by
+  rcases hr.eq_or_lt with rfl | hr
+  · simp [Real.zero_rpow hδ.ne']
+  set n : ℝ := (Module.finrank ℝ E : ℝ)
+  have hg₁ : Integrable ((ball x r).indicator fun _ : E ↦ r ^ (-n)) mu := by
+    rw [integrable_indicator_iff measurableSet_ball]
+    exact integrableOn_const (hs := measure_ball_lt_top.ne)
+  have hg₂ :
+      Integrable ((closedBall x r)ᶜ.indicator fun y : E ↦ r ^ δ * ‖x - y‖ ^ (-(n + δ))) mu := by
+    rw [integrable_indicator_iff isClosed_closedBall.measurableSet.compl]
+    exact (integrableOn_norm_sub_rpow_compl_closedBall (mu := mu) (by linarith) hr x).const_mul _
+  have hcont : Continuous (fun y : E ↦ r ^ δ / (r + ‖x - y‖) ^ (n + δ)) := by
+    refine continuous_const.div ?_ (fun y ↦ (Real.rpow_pos_of_pos (by positivity) _).ne')
+    exact (continuous_const.add (continuous_const.sub continuous_id).norm).rpow_const
+      fun y ↦ Or.inl (add_pos_of_pos_of_nonneg hr (norm_nonneg _)).ne'
+  refine (hg₁.add hg₂).mono' hcont.aestronglyMeasurable ?_
+  filter_upwards [ae_rpow_div_add_norm_sub_rpow_le (mu := mu) hδ hr x] with y hy
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact hy
+
+/-- Uniform Haar-integral bound for the scale-`r` Poisson-type kernel
+`y ↦ r ^ δ / (r + ‖x - y‖) ^ (dim E + δ)`: its integral over `E` is at most
+`mu.real (ball 0 1) * (1 + dim E / δ)`, independent of `r ≥ 0` and `x ∈ E`. -/
+theorem integral_rpow_div_add_norm_sub_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr : 0 ≤ r) (x : E) :
+    ∫ y : E, r ^ δ / (r + ‖x - y‖) ^ ((Module.finrank ℝ E : ℝ) + δ) ∂mu ≤
+      mu.real (ball (0 : E) 1) * (1 + (Module.finrank ℝ E : ℝ) / δ) := by
+  rcases hr.eq_or_lt with rfl | hr
+  · simp only [Real.zero_rpow hδ.ne', zero_div, integral_zero]; positivity
+  set n : ℝ := (Module.finrank ℝ E : ℝ)
+  let g₁ : E → ℝ := (ball x r).indicator fun _ ↦ r ^ (-n)
+  let g₂ : E → ℝ := (closedBall x r)ᶜ.indicator fun y ↦ r ^ δ * ‖x - y‖ ^ (-(n + δ))
+  have hg₁ : Integrable g₁ mu := by
+    rw [integrable_indicator_iff measurableSet_ball]
+    exact integrableOn_const (hs := measure_ball_lt_top.ne)
+  have hg₂ : Integrable g₂ mu := by
+    rw [integrable_indicator_iff isClosed_closedBall.measurableSet.compl]
+    exact (integrableOn_norm_sub_rpow_compl_closedBall (mu := mu) (by linarith) hr x).const_mul _
+  have hI₁ : ∫ y, g₁ y ∂mu = mu.real (ball (0 : E) 1) := by
+    rw [integral_indicator measurableSet_ball, setIntegral_const, smul_eq_mul, Measure.real_def,
+      Measure.addHaar_ball_of_pos mu x hr, ENNReal.toReal_mul,
+      ENNReal.toReal_ofReal (pow_nonneg hr.le _), ← Real.rpow_natCast r (Module.finrank ℝ E),
+      ← Measure.real_def]
+    calc r ^ n * mu.real (ball (0 : E) 1) * r ^ (-n)
+        = mu.real (ball (0 : E) 1) * (r ^ n * r ^ (-n)) := by ring
+      _ = mu.real (ball (0 : E) 1) := by
+          rw [← Real.rpow_add hr, add_neg_cancel, Real.rpow_zero, mul_one]
+  have hI₂ : ∫ y, g₂ y ∂mu = mu.real (ball (0 : E) 1) * (n / δ) := by
+    rw [integral_indicator isClosed_closedBall.measurableSet.compl, integral_const_mul,
+      integral_norm_sub_rpow_compl_closedBall (mu := mu) (by linarith) hr.le x]
+    have h1 : n + -(n + δ) = -δ := by ring
+    rw [h1, neg_neg]
+    calc r ^ δ * (n * mu.real (ball (0 : E) 1) * (r ^ (-δ) / δ))
+        = mu.real (ball (0 : E) 1) * (n / δ) * (r ^ δ * r ^ (-δ)) := by ring
+      _ = mu.real (ball (0 : E) 1) * (n / δ) := by
+          rw [← Real.rpow_add hr, add_neg_cancel, Real.rpow_zero, mul_one]
+  calc ∫ y : E, r ^ δ / (r + ‖x - y‖) ^ (n + δ) ∂mu
+      ≤ ∫ y : E, g₁ y + g₂ y ∂mu :=
+        integral_mono_ae (integrable_rpow_div_add_norm_sub_rpow hδ hr.le x) (hg₁.add hg₂)
+          (ae_rpow_div_add_norm_sub_rpow_le hδ hr x)
+    _ = ∫ y : E, g₁ y ∂mu + ∫ y : E, g₂ y ∂mu := integral_add hg₁ hg₂
+    _ = mu.real (ball (0 : E) 1) * (1 + n / δ) := by rw [hI₁, hI₂]; ring
+
+/-- Uniform lower-integral bound for the scale-`r` Poisson-type kernel
+`y ↦ r ^ δ / (r + ‖x - y‖) ^ (dim E + δ)`: its lower integral over `E` is at most
+`ENNReal.ofReal (mu.real (ball 0 1) * (1 + dim E / δ))`, independent of `r ≥ 0` and `x ∈ E`. -/
+theorem lintegral_rpow_div_add_norm_sub_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr : 0 ≤ r) (x : E) :
+    ∫⁻ y : E, ENNReal.ofReal (r ^ δ / (r + ‖x - y‖) ^ ((Module.finrank ℝ E : ℝ) + δ)) ∂mu ≤
+      ENNReal.ofReal (mu.real (ball (0 : E) 1) * (1 + (Module.finrank ℝ E : ℝ) / δ)) := by
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_rpow_div_add_norm_sub_rpow hδ hr x)
+    (ae_of_all _ fun y ↦ by positivity)]
+  exact ENNReal.ofReal_le_ofReal (integral_rpow_div_add_norm_sub_rpow_le hδ hr x)
 
 /-- The exact integral of the kernel `x ↦ ‖x‖ ^ s` on a ball centred at the origin, for
 `-dim E < s`. The coefficient is stated using the chosen additive Haar measure, so the result
