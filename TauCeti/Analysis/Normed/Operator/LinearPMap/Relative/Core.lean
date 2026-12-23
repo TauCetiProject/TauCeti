@@ -82,12 +82,8 @@ theorem isRelativelyBounded_of_graph_subset_closure (A : E →ₗ.[R] F)
     let M := Filter.comap (fun s : T.domain ↦ ((s : E), T s)) (𝓝 ((x : E), A x))
     have : NeBot M := by
       apply comap_neBot_iff_frequently.2
-      apply mem_closure_iff_frequently.1
-      have hgraph : (T.graph : Set (E × F)) =
-          Set.range (fun s : T.domain ↦ ((s : E), T s)) :=
-        Set.ext fun p ↦ T.mem_graph_iff'.trans Set.mem_range.symm
-      rw [← hgraph]
-      exact hD (A.mem_graph x)
+      exact (mem_closure_iff_frequently.1 (hD (A.mem_graph x))).mono
+        fun p hp ↦ T.mem_graph_iff'.1 hp
     have hlim : Tendsto
         (fun s : T.domain ↦ ((s : E), T s)) M (𝓝 ((x : E), A x)) := tendsto_comap
     have hfst := hlim.fst_nhds

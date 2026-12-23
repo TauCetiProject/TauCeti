@@ -118,12 +118,8 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
   let M := Filter.comap (fun s : T.domain ↦ ((s : E), T s)) (𝓝 ((x : E), A x))
   have : NeBot M := by
     apply comap_neBot_iff_frequently.2
-    apply mem_closure_iff_frequently.1
-    have hgraph : (T.graph : Set (E × F)) =
-        Set.range (fun s : T.domain ↦ ((s : E), T s)) :=
-      Set.ext fun p ↦ T.mem_graph_iff'.trans Set.mem_range.symm
-    rw [← hgraph]
-    exact hD (A.mem_graph x)
+    exact (mem_closure_iff_frequently.1 (hD (A.mem_graph x))).mono
+      fun p hp ↦ T.mem_graph_iff'.1 hp
   have hlim : Tendsto
       (fun s : (A.domRestrict D).domain ↦ ((s : E), (A.domRestrict D) s))
       (Filter.comap
