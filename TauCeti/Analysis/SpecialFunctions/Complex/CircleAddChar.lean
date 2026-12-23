@@ -240,6 +240,7 @@ theorem stdAddChar_intCast_natCast_mul {N m n : ℕ} [NeZero N] [NeZero m] (hN :
 /-- **The standard character at a multiple, through `ZMod.mulCastHom`.** The standard character
 modulo `A N` at the multiple `A t` of `t` modulo `N` is the standard character modulo `N` at
 `t`. -/
+@[simp]
 theorem stdAddChar_mulCastHom {A : ℕ} [NeZero A] (t : ZMod N) :
     stdAddChar (mulCastHom A (mul_comm N A) t) = stdAddChar t := by
   obtain ⟨t, rfl⟩ := intCast_surjective t

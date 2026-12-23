@@ -39,6 +39,9 @@ characters.
 * `ZMod.val_natCast_mul_val`: the residue `k x` modulo `m * k` of a residue `x` modulo `m` has
   value `k * x.val`.
 * `ZMod.val_mulCastHom`: the same for the multiplication by `k`.
+* `ZMod.intCast_natCast_mul_eq_mulCastHom`, `ZMod.val_intCast_natCast_mul`: the class modulo
+  `m * k` of an integer `k a` is the multiple by `k` of the class of `a` modulo `m`, and its value
+  is `k` times the value of `a` modulo `m`.
 * `ZMod.exact_mulCastHom_castHom`: exactness of `ZMod m → ZMod n → ZMod k`.
 * `ZMod.mulCastHom_mulCastHom`: two successive multiplications compose to one.
 * `ZMod.castHom_mulCastHom_eq_mulCastHom_castHom`: the reductions commute with the
@@ -106,14 +109,27 @@ theorem val_natCast_mul_val {k : ℕ} (hn : n = m * k) (x : ZMod m) :
 
 /-- The value `(k a).val` of the multiple `k a` modulo `n = m * k` of `a` modulo `m` is
 `k * a.val`. -/
+@[simp]
 theorem val_mulCastHom (a : ZMod m) : (mulCastHom k h a).val = k * a.val := by
   rcases eq_zero_or_neZero m with rfl | _
-  · -- modulo `0`, the value is the absolute value of an integer
+  · -- modulo `0`, the value is multiplicative
     obtain rfl : n = 0 := by simpa using h.symm
     obtain ⟨a, rfl⟩ := intCast_surjective a
-    rw [mulCastHom_intCast]
-    exact (Int.natAbs_mul a k).trans (mul_comm _ _)
+    rw [mulCastHom_intCast, val_mul', val_natCast, Nat.mod_zero, mul_comm]
   · rw [mulCastHom_apply, cast_eq_val, ← Nat.cast_mul, mul_comm a.val, val_natCast_mul_val h.symm]
+
+/-- The class modulo `n = m * k` of the integer `k a` is the multiple by `k` of the class of `a`
+modulo `m`. -/
+theorem intCast_natCast_mul_eq_mulCastHom (a : ℤ) :
+    (((k : ℤ) * a : ℤ) : ZMod n) = mulCastHom k h (a : ZMod m) := by
+  rw [mulCastHom_intCast, Int.cast_mul, Int.cast_natCast, mul_comm]
+
+include h in
+/-- The least nonnegative representative of the integer `k a` modulo `n = m * k` is `k` times that
+of `a` modulo `m`. -/
+theorem val_intCast_natCast_mul (a : ℤ) :
+    (((k : ℤ) * a : ℤ) : ZMod n).val = k * (a : ZMod m).val := by
+  rw [intCast_natCast_mul_eq_mulCastHom k h, val_mulCastHom]
 
 /-- Multiplication by `1` is the identity. -/
 @[simp]

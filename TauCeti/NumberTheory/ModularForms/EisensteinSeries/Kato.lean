@@ -308,33 +308,15 @@ theorem katoEisensteinE_eq_sum_katoEisensteinF (a : Fin 2 → ZMod N) :
   congr 1
   field_simp
 
-omit [NeZero N] in
-/-- The residues modulo `M N` of `M b` are the multiples by `M` (`ZMod.mulCastHom`) of the
-residues of `b` modulo `N`. -/
-private lemma intCast_comp_smul_eq_mulCastHom (M : ℕ) (b : Fin 2 → ℤ) :
-    ((↑) ∘ ((M : ℤ) • b) : Fin 2 → ZMod (M * N)) =
-      fun i ↦ ZMod.mulCastHom M (mul_comm N M) (b i) := by
-  ext i
-  rw [Function.comp_apply, ZMod.mulCastHom_intCast, Pi.smul_apply, smul_eq_mul, Int.cast_mul,
-    Int.cast_natCast, mul_comm (M : ZMod (M * N))]
-
-omit [NeZero N] in
-/-- The least nonnegative representatives of `M b` modulo `M N` are `M` times those of `b`
-modulo `N`. -/
-private lemma val_intCast_comp_smul (M : ℕ) (b : Fin 2 → ℤ) (i : Fin 2) :
-    (((↑) ∘ ((M : ℤ) • b) : Fin 2 → ZMod (M * N)) i).val =
-      M * (((↑) ∘ b : Fin 2 → ZMod N) i).val := by
-  rw [intCast_comp_smul_eq_mulCastHom, ZMod.val_mulCastHom]
-  rfl
-
 /-- Level independence of `E^(k)` read on residues: the series of level `A N` at `A y` is the
 series of level `N` at `y`. -/
 private lemma coe_katoEisensteinE_mulCastHom (A : ℕ) [NeZero A] (y : Fin 2 → ZMod N) :
     ⇑(katoEisensteinE k hk fun i ↦ ZMod.mulCastHom A (mul_comm N A) (y i)) =
       ⇑(katoEisensteinE k hk y) := by
   obtain ⟨b, rfl⟩ := ZMod.intCast_surjective.comp_left y
-  rw [← coe_katoEisensteinE_mul_level k hk A b, intCast_comp_smul_eq_mulCastHom]
-  rfl
+  rw [← coe_katoEisensteinE_mul_level k hk A b]
+  simp only [Function.comp_def, Pi.smul_apply, smul_eq_mul,
+    ZMod.intCast_natCast_mul_eq_mulCastHom A (mul_comm N A)]
 
 /-- **Distribution relation for `F^(k)`.** For `A ≥ 1`, the sum of `F^(k)_(α',β')` over the `A²`
 torsion indices `(α', β')` of level `A N` with `A (α', β') = (α, β)`, that is over the residues
@@ -734,7 +716,11 @@ theorem coe_katoEisensteinE1_mul_level (M : ℕ) [NeZero M] (b : Fin 2 → ℤ) 
       ⇑(katoEisensteinE1 (N := N) ((↑) ∘ b)) := by
   have hM : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne M)
   rw [coe_katoEisensteinE1, coe_katoEisensteinE1,
-    weightedE1_single_eq_of_val_eq (by rw [mul_comm]) (val_intCast_comp_smul M b), smul_smul]
+    weightedE1_single_eq_of_val_eq (c := Int.cast ∘ ((M : ℤ) • b)) (e := Int.cast ∘ b)
+      (by rw [mul_comm]) fun i ↦ by
+        simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul]
+        exact ZMod.val_intCast_natCast_mul M (mul_comm N M) (b i),
+    smul_smul]
   congr 1
   push_cast
   field_simp
@@ -745,8 +731,9 @@ private lemma coe_katoEisensteinE1_mulCastHom (A : ℕ) [NeZero A] (y : Fin 2 �
     ⇑(katoEisensteinE1 fun i ↦ ZMod.mulCastHom A (mul_comm N A) (y i)) =
       ⇑(katoEisensteinE1 y) := by
   obtain ⟨b, rfl⟩ := ZMod.intCast_surjective.comp_left y
-  rw [← coe_katoEisensteinE1_mul_level A b, intCast_comp_smul_eq_mulCastHom]
-  rfl
+  rw [← coe_katoEisensteinE1_mul_level A b]
+  simp only [Function.comp_def, Pi.smul_apply, smul_eq_mul,
+    ZMod.intCast_natCast_mul_eq_mulCastHom A (mul_comm N A)]
 
 /-- **Distribution relation for `F^(1)`.** For `A ≥ 1`, the sum of `F^(1)_(α',β')` over the `A²`
 torsion indices `(α', β')` of level `A N` with `A (α', β') = (α, β)` is `A F^(1)_(α,β)`: the
@@ -836,7 +823,11 @@ theorem coe_katoEisensteinE2_mul_level (M : ℕ) [NeZero M] (b : Fin 2 → ℤ) 
       ⇑(katoEisensteinE2 (N := N) ((↑) ∘ b)) := by
   have hM : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne M)
   rw [coe_katoEisensteinE2, coe_katoEisensteinE2,
-    weightedG2_single_eq_of_val_eq (by rw [mul_comm]) (val_intCast_comp_smul M b), smul_smul]
+    weightedG2_single_eq_of_val_eq (c := Int.cast ∘ ((M : ℤ) • b)) (e := Int.cast ∘ b)
+      (by rw [mul_comm]) fun i ↦ by
+        simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul]
+        exact ZMod.val_intCast_natCast_mul M (mul_comm N M) (b i),
+    smul_smul]
   congr 1
   push_cast
   field_simp
@@ -936,8 +927,9 @@ private lemma coe_katoEisensteinE2_mulCastHom (A : ℕ) [NeZero A] (y : Fin 2 �
     ⇑(katoEisensteinE2 fun i ↦ ZMod.mulCastHom A (mul_comm N A) (y i)) =
       ⇑(katoEisensteinE2 y) := by
   obtain ⟨b, rfl⟩ := ZMod.intCast_surjective.comp_left y
-  rw [← coe_katoEisensteinE2_mul_level A b, intCast_comp_smul_eq_mulCastHom]
-  rfl
+  rw [← coe_katoEisensteinE2_mul_level A b]
+  simp only [Function.comp_def, Pi.smul_apply, smul_eq_mul,
+    ZMod.intCast_natCast_mul_eq_mulCastHom A (mul_comm N A)]
 
 /-- **Distribution relation for `F^(2)`.** For `A ≥ 1`, the sum of `F^(2)_(α',β')` over the `A²`
 torsion indices `(α', β')` of level `A N` with `A (α', β') = (α, β)` is `F^(2)_(α,β)`: the factor
