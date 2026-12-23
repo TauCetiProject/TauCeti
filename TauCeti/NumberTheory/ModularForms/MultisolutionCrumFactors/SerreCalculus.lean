@@ -70,6 +70,7 @@ theorem apply_zero {r : ℕ} (L : SerreOperator r) (k : ℤ) (z : ℍ) :
   simp [apply_apply]
 
 /-- A Serre operator commutes with scalar multiplication of its input. -/
+@[simp]
 theorem apply_smul {r : ℕ} (L : SerreOperator r) (k : ℤ) (c : ℂ) (f : ℍ → ℂ) (z : ℍ) :
     L.apply k (c • f) z = c * L.apply k f z := by
   simp only [apply_apply, serreIter_smul, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
@@ -206,6 +207,16 @@ are supplied separately by the theorems that need them. -/
 def CoeffCovariantOn {order : ℕ} (L : SerreOperator order) (U : Set ℍ) (t : ℤ)
     (γ : SL(2, ℤ)) : Prop :=
   ∀ j : Fin (order + 1), Set.EqOn (L.coeff j ∣[2 * (t - (j : ℤ))] γ) (L.coeff j) U
+
+/-- Coefficient covariance restricts to any smaller subset. -/
+theorem CoeffCovariantOn.mono {r : ℕ} {L : SerreOperator r} {U V : Set ℍ}
+    {t : ℤ} {γ : SL(2, ℤ)} (h : L.CoeffCovariantOn U t γ) (hVU : V ⊆ U) :
+    L.CoeffCovariantOn V t γ := fun j ↦ (h j).mono hVU
+
+/-- Global coefficient covariance holds on any subset. -/
+theorem CoeffCovariant.coeffCovariantOn {r : ℕ} {L : SerreOperator r} {t : ℤ}
+    {γ : SL(2, ℤ)} (h : L.CoeffCovariant t γ) (U : Set ℍ) :
+    L.CoeffCovariantOn U t γ := fun j _ _ ↦ congrFun (h j) _
 
 /-- Characteristic equations for global coefficient covariance. -/
 theorem coeffCovariant_iff {r : ℕ} (L : SerreOperator r) (t : ℤ) (γ : SL(2, ℤ)) :

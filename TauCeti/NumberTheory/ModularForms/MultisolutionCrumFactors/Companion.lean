@@ -16,8 +16,11 @@ import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.O
 
 The companion matrix and forcing vector turn a monic Serre equation into a complex linear
 system. Solutions of that system give local solutions of the forced equation `R y = q` with any
-prescribed initial Serre jet, on open subsets of `ℍ` where `R` is monic. Uniqueness from the
-initial jet is deduced from the ordinary equation `TauCeti.covariantOrdinaryEquation`.
+prescribed initial Serre jet, on open subsets of `ℍ` where `R` is monic and its lower
+coefficients and forcing term are holomorphic. For two holomorphic solutions of the same
+forced equation on an open preconnected domain with holomorphic lower coefficients, agreement
+of their initial jets at one point implies equality. This uniqueness is deduced from the
+ordinary equation `TauCeti.covariantOrdinaryEquation`.
 -/
 
 open Matrix UpperHalfPlane TauCeti.UpperHalfPlane
@@ -134,9 +137,18 @@ theorem companionForcing_differentiableOn {r : ℕ} (q : ℍ → ℂ) {V : Set �
     simp only [companionForcing, Fin.lastCases_castSucc]
     exact differentiableOn_const (c := (0 : ℂ))
 
+/-- Convert the derivative of a germ representative to its Serre derivative. -/
+private theorem serreDerivative_eq_of_eventuallyEq_of_hasDerivAt (c : ℂ) {F : ℍ → ℂ}
+    {g : ℂ → ℂ} {g' : ℂ} {w : ℍ} (heq : F =ᶠ[𝓝 w] (fun u ↦ g u))
+    (hg : HasDerivAt g g' (w : ℂ)) :
+    serreDerivative c F w = (2 * Real.pi * Complex.I)⁻¹ * g' -
+      c * 12⁻¹ * EisensteinSeries.E2 w * g w := by
+  rw [serreDerivative_apply, normalizedDerivOfComplex_eq_of_eventuallyEq heq,
+    heq.self_of_nhds, normalizedDerivOfComplex_restrict_of_hasDerivAt w hg]
+
 /-- One nonfinal row of the companion system says exactly that the next state coordinate is the
 next changing-weight Serre derivative of the preceding coordinate. -/
-theorem companionSolution_serre_succ {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
+theorem companionSolution_serreDerivative_eqOn {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
     (q : ℍ → ℂ) {S : Set ℂ} (hS : IsOpen S) (v : ℂ → (Fin (r + 1) → ℂ))
     (hv : ∀ z ∈ S,
       HasDerivAt v (companionMatrix R k z (v z) + companionForcing q z) z)
@@ -152,9 +164,7 @@ theorem companionSolution_serre_succ {r : ℕ} (R : SerreOperator (r + 1)) (k : 
   have heq : F =ᶠ[𝓝 w] (fun u : ℍ ↦ v u j.castSucc) :=
     hF.eventuallyEq_of_mem
       ((hS.preimage UpperHalfPlane.continuous_coe).mem_nhds hw)
-  rw [serreDerivative_apply,
-    normalizedDerivOfComplex_eq_of_eventuallyEq heq, heq.self_of_nhds,
-    normalizedDerivOfComplex_restrict_of_hasDerivAt w hcoord]
+  rw [serreDerivative_eq_of_eventuallyEq_of_hasDerivAt _ heq hcoord]
   simp only [companionMatrix_castSucc, companionForcing_castSucc, add_zero]
   rw [UpperHalfPlane.ofComplex_apply]
   have hC : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=
@@ -181,7 +191,7 @@ theorem companionSolution_jet_eqOn {r : ℕ} (R : SerreOperator (r + 1)) (k : �
           (fun w : ℍ ↦ v w j.castSucc) (((↑) : ℍ → ℂ) ⁻¹' S) := by
         simpa only [Fin.val_castSucc] using ih
       simpa only [Fin.val_succ, serreIter_succ] using
-        companionSolution_serre_succ R k q hS v hv j ih'
+        companionSolution_serreDerivative_eqOn R k q hS v hv j ih'
   intro w hw
   funext j
   simpa only [jet_apply] using hcoord j hw
@@ -221,9 +231,7 @@ theorem companionSolution_apply_eqOn {r : ℕ} (R : SerreOperator (r + 1))
       ((hS.preimage UpperHalfPlane.continuous_coe).mem_nhds hw)
   have htop : serreIter k (r + 1) y w =
       q w - ∑ j : Fin (r + 1), R.coeff j.castSucc w * v w j := by
-    rw [serreIter_succ, serreDerivative_apply,
-      normalizedDerivOfComplex_eq_of_eventuallyEq heq, heq.self_of_nhds,
-      normalizedDerivOfComplex_restrict_of_hasDerivAt w hlast]
+    rw [serreIter_succ, serreDerivative_eq_of_eventuallyEq_of_hasDerivAt _ heq hlast]
     simp only [companionMatrix_last, companionForcing_last]
     rw [UpperHalfPlane.ofComplex_apply]
     rw [show (∑ j : Fin (r + 1),
@@ -250,7 +258,7 @@ theorem companionSolution_apply_eqOn {r : ℕ} (R : SerreOperator (r + 1))
 /-- Let `R` be a positive-order Serre operator that is monic on an open set `U`, with lower
 coefficients and forcing term `q` holomorphic on `U`. Near each point `z₀ ∈ U` there is a
 holomorphic solution of `R y = q` with an arbitrary prescribed initial Serre jet at `z₀`. -/
-theorem exists_local_monic_lift_on {r : ℕ} (R : SerreOperator (r + 1))
+theorem exists_jet_eq_and_apply_eqOn {r : ℕ} (R : SerreOperator (r + 1))
     (k : ℤ) (q : ℍ → ℂ) {U : Set ℍ} (hU : IsOpen U)
     (hmonic : ∀ z, z ∈ U → R.coeff (Fin.last (r + 1)) z = 1)
     (hR : ∀ j : Fin (r + 1), MDiff[U] (R.coeff j.castSucc)) (hq : MDiff[U] q)
@@ -300,9 +308,10 @@ theorem exists_local_monic_lift_on {r : ℕ} (R : SerreOperator (r + 1))
     exact hmonic w hu
   · exact hv
 
-/-- A monic positive-order Serre operator is locally surjective on holomorphic functions, with
-an arbitrary prescribed initial Serre jet at the center. -/
-theorem exists_local_monic_lift {r : ℕ} (R : SerreOperator (r + 1)) (hmonic : R.IsMonic)
+/-- A monic positive-order Serre operator with holomorphic lower coefficients on an open
+domain is locally surjective on holomorphic inputs, with an arbitrary initial jet. -/
+theorem exists_jet_eq_and_apply_eqOn_of_isMonic {r : ℕ}
+    (R : SerreOperator (r + 1)) (hmonic : R.IsMonic)
     (k : ℤ) (q : ℍ → ℂ) {U : Set ℍ} (hU : IsOpen U)
     (hR : ∀ j : Fin (r + 1), MDiff[U] (R.coeff j.castSucc)) (hq : MDiff[U] q)
     {z₀ : ℍ} (hz₀ : z₀ ∈ U) (v₀ : Fin (r + 1) → ℂ) :
@@ -313,12 +322,12 @@ theorem exists_local_monic_lift {r : ℕ} (R : SerreOperator (r + 1)) (hmonic : 
         SerreOperator.jet (r + 1) k y z₀ = v₀ ∧
         Set.EqOn (fun z ↦ R.apply k y z) q
           (((↑) : ℍ → ℂ) ⁻¹' Metric.eball (z₀ : ℂ) ρ) := by
-  exact exists_local_monic_lift_on R k q hU
+  exact exists_jet_eq_and_apply_eqOn R k q hU
     (fun z _ ↦ congrFun ((isMonic_iff R).mp hmonic) z) hR hq hz₀ v₀
 
 /-- Two solutions of a locally monic Serre equation `R y = q`, holomorphic on an open
-preconnected set `U`, are equal on `U` when their initial Serre jets agree at one point of `U`. -/
-theorem eqOn_of_solution_eq_jet {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ) (q : ℍ → ℂ)
+preconnected set `U` with holomorphic lower coefficients, are equal on `U` when their initial Serre jets agree at one point of `U`. -/
+theorem eqOn_of_jet_eq {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ) (q : ℍ → ℂ)
     {U : Set ℍ} (hU : IsOpen U) (hUconn : IsPreconnected U)
     (hR : ∀ j : Fin (r + 1), MDiff[U] (R.coeff j.castSucc))
     (hmonic : ∀ z, z ∈ U → R.coeff (Fin.last (r + 1)) z = 1)

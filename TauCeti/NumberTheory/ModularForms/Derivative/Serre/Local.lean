@@ -11,12 +11,14 @@ public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 
+import TauCeti.NumberTheory.ModularForms.Derivative.Basic
+
 /-!
 # Local changing-weight Serre calculus
 
 Pointwise derivative rules, local holomorphy and slash covariance for the normalized
 derivative and the changing-weight Serre iterates `TauCeti.serreIter`, on open subdomains of `ℍ`
-and at single points. The localized slash proofs adapt
+and at single points. The localized slash, product, addition and Serre-holomorphy proofs adapt
 Seewoo Lee's proofs in `Mathlib.NumberTheory.ModularForms.Derivative`.
 -/
 
@@ -146,57 +148,12 @@ theorem normalizedDerivOfComplex_restrict_of_hasDerivAt {g : ℂ → ℂ} {g' : 
       (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex z.im_pos).fun_comp g
   rw [Filter.EventuallyEq.deriv_eq heq, hg.deriv]
 
-/-- The complex derivative of the local upper-half-plane representative is `2πi` times the
-normalized derivative. -/
-theorem hasDerivAt_comp_ofComplex_normalizedDeriv {F : ℍ → ℂ} {z : ℍ}
-    (hF : MDiffAt F z) :
-    HasDerivAt (F ∘ UpperHalfPlane.ofComplex)
-      ((2 * Real.pi * Complex.I) * normalizedDerivOfComplex F z) (z : ℂ) := by
-  have hd := UpperHalfPlane.mdifferentiableAt_iff.mp hF
-  rw [normalizedDerivOfComplex]
-  convert hd.hasDerivAt using 1
-  have hC : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=
-    Complex.two_pi_I_ne_zero
-  field_simp [hC]
-
-/-- The normalized derivative preserves holomorphy on an open subdomain. -/
-theorem normalizedDerivOfComplex_mdifferentiableOn {F : ℍ → ℂ} {U : Set ℍ}
-    (hU : IsOpen U) (hF : MDiff[U] F) :
-    MDiff[U] (normalizedDerivOfComplex F) := by
-  let V : Set ℂ := ((↑) : ℍ → ℂ) '' U
-  have hV : IsOpen V := UpperHalfPlane.isOpenEmbedding_coe.isOpenMap U hU
-  have hFc : DifferentiableOn ℂ (F ∘ UpperHalfPlane.ofComplex) V :=
-    differentiableOn_comp_ofComplex_image hF
-  have hDc : DifferentiableOn ℂ
-      (fun w ↦ (2 * Real.pi * Complex.I)⁻¹ *
-        deriv (F ∘ UpperHalfPlane.ofComplex) w) V :=
-    (hFc.deriv hV).const_mul _
-  intro z hz
-  apply MDifferentiableAt.mdifferentiableWithinAt
-  rw [UpperHalfPlane.mdifferentiableAt_iff]
-  have hzV : (z : ℂ) ∈ V := ⟨z, hz, rfl⟩
-  apply (hDc.differentiableAt (hV.mem_nhds hzV)).congr_of_eventuallyEq
-  filter_upwards [hV.mem_nhds hzV] with w hw
-  obtain ⟨u, _hu, rfl⟩ := hw
-  simp [normalizedDerivOfComplex, Function.comp_apply,
-    UpperHalfPlane.ofComplex_apply]
-
 /-- A Serre derivative only depends on the germ of its input at the evaluation point. -/
 theorem serreDerivative_eq_of_eventuallyEq (k : ℂ) {F G : ℍ → ℂ} {z : ℍ}
     (hFG : F =ᶠ[𝓝 z] G) :
     serreDerivative k F z = serreDerivative k G z := by
   rw [serreDerivative_apply, serreDerivative_apply,
     normalizedDerivOfComplex_eq_of_eventuallyEq hFG, hFG.self_of_nhds]
-
-/-- The Serre derivative preserves holomorphy on an open subdomain. -/
-theorem serreDerivative_mdifferentiableOn (k : ℂ) {F : ℍ → ℂ} {U : Set ℍ}
-    (hU : IsOpen U) (hF : MDiff[U] F) :
-    MDiff[U] (serreDerivative k F) := by
-  refine (normalizedDerivOfComplex_mdifferentiableOn hU hF).sub ?_
-  convert (mdifferentiable_const.mdifferentiableOn.mul
-    (E2_mdifferentiable.mdifferentiableOn.mul hF) :
-      MDiff[U] (fun z ↦ (k * 12⁻¹) * (EisensteinSeries.E2 z * F z)))
-  simp [Pi.mul_apply, mul_assoc, mul_left_comm, mul_comm]
 
 /-- The normalized product rule at one point only requires differentiability at that point. -/
 theorem normalizedDerivOfComplex_mul_at {F G : ℍ → ℂ} {z : ℍ}
@@ -269,12 +226,14 @@ theorem serreIter_eqOn_zero (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
 theorem mdifferentiableOn_serreIter (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
     (hU : IsOpen U) (hF : MDiff[U] F) :
     ∀ j, MDiff[U] (serreIter k j F) := by
-  intro j
-  induction j with
-  | zero => simpa using hF
-  | succ j ih =>
-      simpa only [serreIter_succ] using
-        serreDerivative_mdifferentiableOn (((k + 2 * j : ℤ)) : ℂ) hU ih
+  intro j z hz
+  have hV : IsOpen (((↑) : ℍ → ℂ) '' U) :=
+    UpperHalfPlane.isOpenEmbedding_coe.isOpenMap U hU
+  have h := (differentiableOn_comp_ofComplex_image hF).eventually_differentiableAt
+    (hV.mem_nhds ⟨z, hz, rfl⟩)
+  exact (UpperHalfPlane.mdifferentiableAt_iff.mpr
+    (SerreDerivative.eventually_differentiableAt_serreIter_comp_ofComplex
+      k z.im_pos h j).self_of_nhds).mdifferentiableWithinAt
 
 /-- Changing-weight Serre iteration is slash-equivariant on an invariant open domain. -/
 theorem serreIter_slash_eqOn (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
