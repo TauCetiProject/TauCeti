@@ -452,6 +452,49 @@ theorem relativePicardDegreeTranslateEquiv_symm_apply_val {T : (Over S)ᵒᵖ}
     ((relativePicardDegreeTranslateEquiv f d d' h t).symm x).val = x.val - t.val :=
   (rfl)
 
+/-- Translation by a degree-`e` section `t` over a test scheme `T` identifies the components of
+degree `d` and `d + e` over schemes over `T`. The section `t` need not come from the base `S`; over
+a finite extension of the base field where a curve has a rational point, it can be the class of a
+line bundle. -/
+def relativePicardDegreeTranslateOverMapIso {T : Over S}
+    (t : (relativePicardDegreeFppfSubfunctor f e).toFunctor.obj (op T)) :
+    (Over.map T.hom).op ⋙ (relativePicardDegreeFppfSubfunctor f d).toFunctor ≅
+      (Over.map T.hom).op ⋙ (relativePicardDegreeFppfSubfunctor f d').toFunctor :=
+  let r (U : (Over T.left)ᵒᵖ) : (Over.map T.hom).obj U.unop ⟶ T := Over.homMk U.unop.hom
+  NatIso.ofComponents (fun U ↦ Equiv.toIso (relativePicardDegreeTranslateEquiv f d d' h
+    ((relativePicardDegreeFppfSubfunctor f e).toFunctor.map (r U).op t))) (by
+    intro U V φ
+    apply ConcreteCategory.hom_ext
+    intro x
+    apply Subtype.ext
+    have hr : r V = (Over.map T.hom).map φ.unop ≫ r U := Over.OverMorphism.ext (Over.w φ.unop).symm
+    simp only [types_comp_apply, Equiv.toIso_hom_hom_apply, Subfunctor.toFunctor_map,
+      TypeCat.ofHom_apply, hr, op_comp, Functor.map_comp, Functor.comp_map]
+    exact (((relativePicardFppfSheaf f).obj.map ((Over.map T.hom).map φ.unop).op).hom.map_add
+      x.val _).symm)
+
+/-- Over a scheme `U` over `T`, the forward map adds the restriction to `U` of the translating
+section over `T`. -/
+@[simp↓]
+theorem relativePicardDegreeTranslateOverMapIso_hom_app_val {T : Over S}
+    (t : (relativePicardDegreeFppfSubfunctor f e).toFunctor.obj (op T)) {U : Over T.left}
+    (x : (relativePicardDegreeFppfSubfunctor f d).toFunctor.obj (op ((Over.map T.hom).obj U))) :
+    ((relativePicardDegreeTranslateOverMapIso f d d' h t).hom.app (op U) x).val =
+      x.val + ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map
+        (Over.homMk U.hom : (Over.map T.hom).obj U ⟶ T).op t.val :=
+  (rfl)
+
+/-- Over a scheme `U` over `T`, the inverse map subtracts the restriction to `U` of the translating
+section over `T`. -/
+@[simp↓]
+theorem relativePicardDegreeTranslateOverMapIso_inv_app_val {T : Over S}
+    (t : (relativePicardDegreeFppfSubfunctor f e).toFunctor.obj (op T)) {U : Over T.left}
+    (x : (relativePicardDegreeFppfSubfunctor f d').toFunctor.obj (op ((Over.map T.hom).obj U))) :
+    ((relativePicardDegreeTranslateOverMapIso f d d' h t).inv.app (op U) x).val =
+      x.val - ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map
+        (Over.homMk U.hom : (Over.map T.hom).obj U ⟶ T).op t.val :=
+  (rfl)
+
 variable (c : (relativePicardDegreeFppfSubfunctor f e).toFunctor.obj (op (Over.mk (𝟙 S))))
 
 /-- Translation by a degree-`e` section identifies the components of degree `d` and `d + e`. -/
