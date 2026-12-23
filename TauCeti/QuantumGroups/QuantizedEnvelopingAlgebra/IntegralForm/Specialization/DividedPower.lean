@@ -19,8 +19,6 @@ a `q`-commutator string with `Eᵢ`, and the same for `Fᵢ`.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.sum_smul_one_tmul_eq_zero`: a relation over `A` in `U_v`
-  between elements of `U_A` holds in `U_R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_mul_specializedDividedE`,
   `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_mul_specializedDividedF`:
   `Eᵢ^(a) Eᵢ^(b) = [a + b choose a]ᵢ Eᵢ^(a+b)` in `U_R`, and the same for `Fᵢ`. Over a field the
@@ -48,16 +46,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D 
 
 local notation "K₀" => FractionRing ℤ[T;T⁻¹]
 local notation "U₀" => QuantizedEnvelopingAlgebra D (laurentParameter K₀)
-
-/-- A linear relation with coefficients in `ℤ[v, v⁻¹]` between elements of `U_A` that holds in `U_v`
-holds in `U_R`. -/
-theorem sum_smul_one_tmul_eq_zero {σ : Type*} {t : Finset σ} {c : σ → ℤ[T;T⁻¹]}
-    {x : σ → integralForm D K₀}
-    (h : ∑ s ∈ t, algebraMap ℤ[T;T⁻¹] K₀ (c s) • (x s : U₀) = 0) :
-    ∑ s ∈ t, algebraMap ℤ[T;T⁻¹] R (c s) • (1 ⊗ₜ x s : IntegralFormBaseChange D R) = 0 := by
-  have h0 : ∑ s ∈ t, c s • x s = 0 := Subtype.ext (by simpa [algebraMap_smul] using h)
-  simp only [algebraMap_smul, ← TensorProduct.tmul_smul, ← TensorProduct.tmul_sum, h0,
-    TensorProduct.tmul_zero]
 
 /-! ### Products of divided powers -/
 
@@ -128,14 +116,15 @@ private theorem sum_one_tmul_eq_zero_of_qCommString {x w : U₀} {d n : ℕ} {a 
     ∑ s ∈ range (n + 1), algebraMap ℤ[T;T⁻¹] R ((-1) ^ s * T (d * ((s : ℤ) * (a + n - 1)))) •
       ((1 ⊗ₜ ⟨_, hx (n - s)⟩ : IntegralFormBaseChange D R) * 1 ⊗ₜ ⟨w, hw⟩ * 1 ⊗ₜ ⟨_, hx s⟩) =
       0 := by
-  have h1 := sum_smul_one_tmul_eq_zero (D := D) (R := R) (t := range (n + 1))
+  have h1 := one_tmul_eq_sum_smul D R (y := 0) (t := range (n + 1))
     (c := fun s => (-1) ^ s * T (d * ((s : ℤ) * (a + n - 1))))
     (x := fun s => ⟨_, hx (n - s)⟩ * ⟨w, hw⟩ * ⟨_, hx s⟩) (by
-      rw [← h, qCommString_def]
-      refine sum_congr rfl fun s _ => ?_
+      rw [Subalgebra.coe_zero, ← h, qCommString_def]
+      refine (sum_congr rfl fun s _ => ?_).symm
       rw [Subalgebra.coe_mul, Subalgebra.coe_mul, map_mul, map_pow, map_neg, map_one,
         algebraMap_T_eq_laurentParameter_zpow, zpow_mul, zpow_natCast])
-  simpa only [Algebra.TensorProduct.tmul_mul_tmul, one_mul] using h1
+  rw [tmul_zero] at h1
+  simpa only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, algebraMap_smul] using h1.symm
 
 /-- If the `q`-commutator string of length `n` of `w ∈ U_A` with `Eᵢ` vanishes in `U_v`, its
 specialization vanishes in `U_R`. -/
