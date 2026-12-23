@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.Algebra.Ring.Hom.InjSurj
+import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Dynamics.PeriodicPts.Defs
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
@@ -67,7 +67,7 @@ theorem exists_ne_zero_mulVec_eq_self_iff_det_one_sub_eq_zero [IsDomain R] (M : 
 fixed by `B` exists iff `1` is an eigenvalue of `B` in `K`. -/
 theorem exists_ne_zero_mulVec_eq_self_iff_one_mem_spectrum (B : Matrix ι ι R) :
     (∃ n : ι → R, n ≠ 0 ∧ B *ᵥ n = n) ↔ (1 : K) ∈ spectrum K (B.map (algebraMap R K)) := by
-  have : IsDomain R := (FaithfulSMul.algebraMap_injective R K).isDomain (algebraMap R K)
+  have : IsDomain R := IsDomain.of_faithfulSMul R K
   have h₂ : (1 : Matrix ι ι K) - B.map (algebraMap R K) = (algebraMap R K).mapMatrix (1 - B) := by
     rw [map_sub, map_one, RingHom.mapMatrix_apply]
   rw [exists_ne_zero_mulVec_eq_self_iff_det_one_sub_eq_zero, spectrum.mem_iff, map_one,
@@ -93,7 +93,7 @@ theorem exists_ne_zero_finite_orbit_mulVec_iff [IsAlgClosed K] (A : Matrix ι ι
     (hA : A.det ≠ 0) :
     (∃ n : ι → R, n ≠ 0 ∧ (range fun k : ℕ ↦ (A *ᵥ ·)^[k] n).Finite) ↔
       ∃ μ ∈ spectrum K (A.map (algebraMap R K)), ∃ p : ℕ, 0 < p ∧ μ ^ p = 1 := by
-  have : IsDomain R := (FaithfulSMul.algebraMap_injective R K).isDomain (algebraMap R K)
+  have : IsDomain R := IsDomain.of_faithfulSMul R K
   constructor
   · rintro ⟨n, hn, hfin⟩
     -- two iterates agree, and injectivity makes `n` periodic
