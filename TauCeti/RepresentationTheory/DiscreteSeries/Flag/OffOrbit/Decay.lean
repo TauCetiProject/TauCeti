@@ -11,10 +11,11 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.Flag.OffOrbit
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Analysis.Analytic.TorusCharacter
 import TauCeti.Analysis.Asymptotics.LaurentCoeffVanishing
 import TauCeti.Analysis.Matrix.UnitaryGroup.PrincipalMinor
 import TauCeti.Analysis.Matrix.UnitaryGroup.PrincipalMinor.DiagonalConj
-import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
+import TauCeti.RepresentationTheory.DiscreteSeries.Flag.Orbit.Separation
 
 /-!
 # The off-orbit integral at positive diagonal matrices
@@ -25,11 +26,12 @@ integral `TauCeti.DiscreteSeries.offOrbitIntegral ε l A` is the integral of
 `U(ε) B` of the flags of `l`. This file shows that it is small at `A = diag d` when the entries of
 `d` are positive, increase with `l` and have large successive ratios.
 
-The reason is that a unitary matrix with no nonzero entry between indices of opposite signs lies in
-`U(ε)`. By compactness, every unitary matrix outside the open orbit has an entry between opposite
-signs of absolute value at least some `r₀ > 0`. If the entries `λ + ρ` at opposite signs are `h`
-apart and `r * d a ≤ d c` for `l a < l c`, the denominator `m_{-(λ + ρ)}(uᴴ diag(d) u)` exceeds its
-value at `u = 1` by a factor of at least `((r - 1) * r₀ ^ 2) ^ h`, and the numerator is at most `1`.
+The reason is that every unitary matrix outside the open orbit has an entry between opposite signs
+of absolute value at least some `r₀ > 0`
+(`TauCeti.DiscreteSeries.exists_pos_forall_exists_le_norm_of_notMem_openFlagOrbit`). If the entries
+of `λ + ρ` at opposite signs are `h` apart and `r * d a ≤ d c` for `l a < l c`, the denominator
+`m_{-(λ + ρ)}(uᴴ diag(d) u)` exceeds its value at `u = 1` by a factor of at least
+`((r - 1) * r₀ ^ 2) ^ h`, and the numerator is at most `1`.
 
 A Laurent polynomial identity `P = Q * offOrbitIntegral ε l` on the part of the compact torus near
 `ε` continues analytically to the points `ε * d` with `d > 0`. The bound then forces the
@@ -37,10 +39,10 @@ coefficients of `P` of low level to vanish.
 
 ## Main results
 
-* `TauCeti.DiscreteSeries.exists_pos_forall_notMem_openFlagOrbit`: a unitary matrix outside the open
-  orbit has an entry between opposite signs that is not small.
 * `TauCeti.DiscreteSeries.exists_norm_offOrbitIntegral_diagonal_le`: the bound for the off-orbit
   integral at `diag d`.
+* `TauCeti.DiscreteSeries.exists_norm_offOrbitIntegral_two_zpow_le`: the bound along the points
+  `d a = 2 ^ (-(s * o a + e a))` as `s → ∞`.
 * `TauCeti.DiscreteSeries.addMonoidAlgebraLift_eq_mul_offOrbitIntegral_of_pos`: the analytic
   continuation from the compact torus to the points `ε * d`.
 * `TauCeti.DiscreteSeries.coeff_eq_zero_of_eq_mul_offOrbitIntegral`: the coefficients of low level
@@ -48,9 +50,8 @@ coefficients of `P` of low level to vanish.
 
 ## Provenance
 
-Adapted from `New.Orbital.exists_entry_large_outside_orbit`,
-`New.Orbital.exists_norm_offOrbitIntegral_le`, `New.Orbital.eq_mul_offOrbitIntegral_of_pos` and
-`New.Orbital.coeff_eq_zero_of_low_level` in
+Adapted from `New.Orbital.exists_norm_offOrbitIntegral_le`,
+`New.Orbital.eq_mul_offOrbitIntegral_of_pos` and `New.Orbital.coeff_eq_zero_of_low_level` in
 `src/Lib/DiscreteSeries/Character/OpenOrbitIntegral.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean). There the
@@ -68,43 +69,6 @@ namespace TauCeti.DiscreteSeries
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-! ### The bound -/
-
-/-- A unitary matrix without nonzero entries between indices of opposite signs lies in the open
-orbit. -/
-private theorem mem_openFlagOrbit_of_forall_eq_zero {ε : n → ℤˣ} (o : n → ℤ)
-    {u : Matrix.unitaryGroup n ℂ} (hu : ∀ i j, ε i ≠ ε j → (u : Matrix n n ℂ) i j = 0) :
-    (u : Matrix n n ℂ) ∈ openFlagOrbit ε o := by
-  have hmem : Unitary.toUnits u ∈ Fock.unitaryGroup ε := Fock.maxCompact_le_unitaryGroup ε
-    (Fock.mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.2
-      ⟨u.property, Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 hu⟩)
-  simpa using coe_mul_mem_openFlagOrbit hmem (one_mem (blockTriangularGroup ℂ o))
-
-/-- **Unitary matrices outside the open orbit.** There is `r > 0`, depending on the signs `ε` and
-the order `o`, such that every unitary matrix `u` outside the open orbit `U(ε) B` has an entry
-`u i j` with `ε i ≠ ε j` and `r ≤ ‖u i j‖`. -/
-theorem exists_pos_forall_notMem_openFlagOrbit (ε : n → ℤˣ) (o : n → ℤ) :
-    ∃ r : ℝ, 0 < r ∧ ∀ u : Matrix.unitaryGroup n ℂ, (u : Matrix n n ℂ) ∉ openFlagOrbit ε o →
-      ∃ i j, ε i ≠ ε j ∧ r ≤ ‖(u : Matrix n n ℂ) i j‖ := by
-  -- `Z u` consists of the entries of `u` between opposite signs, with the maximum norm.
-  let Z (u : Matrix.unitaryGroup n ℂ) (p : n × n) : ℂ :=
-    if ε p.1 ≠ ε p.2 then (u : Matrix n n ℂ) p.1 p.2 else 0
-  have hZ : Continuous Z := continuous_pi fun p ↦ by
-    by_cases hp : ε p.1 = ε p.2
-    · simpa [Z, hp] using continuous_const
-    · simpa [Z, hp] using continuous_subtypeVal.matrix_elem p.1 p.2
-  have hcompact : IsCompact {u : Matrix.unitaryGroup n ℂ | (u : Matrix n n ℂ) ∈
-      openFlagOrbit ε o}ᶜ :=
-    ((isOpen_openFlagOrbit ε o).preimage continuous_subtypeVal).isClosed_compl.isCompact
-  obtain ⟨r, hr, h⟩ := hcompact.exists_forall_le' (f := fun u ↦ ‖Z u‖) hZ.norm.continuousOn
-    (a := 0) fun u hu ↦ norm_pos_iff.2 fun h0 ↦ hu <|
-      mem_openFlagOrbit_of_forall_eq_zero o fun i j hij ↦ by
-        simpa [Z, hij] using congrFun h0 (i, j)
-  refine ⟨r, hr, fun u hu ↦ ?_⟩
-  by_contra! hsmall
-  refine (h u hu).not_gt ((pi_norm_lt_iff hr).2 fun p ↦ ?_)
-  by_cases hp : ε p.1 = ε p.2
-  · simpa [Z, hp] using hr
-  · simpa [Z, hp] using hsmall p.1 p.2 hp
 
 /-- The denominator of the off-orbit integral at `diag d` gains a factor `((r - 1) * r₀ ^ 2) ^ h`
 from an entry of `u` between opposite signs of absolute value at least `r₀`. -/
@@ -147,7 +111,7 @@ theorem exists_norm_offOrbitIntegral_diagonal_le {ε : n → ℤˣ} {l : n → �
       (∀ a c, l a < l c → r * d a ≤ d c) →
         ‖offOrbitIntegral ε l (diagonal fun a ↦ (d a : ℂ))‖ ≤
           C * (∏ a, d a ^ paramAddRho l a) / (r - 1) ^ h := by
-  obtain ⟨r₀, hr₀, hentry⟩ := exists_pos_forall_notMem_openFlagOrbit ε l
+  obtain ⟨r₀, hr₀, hentry⟩ := exists_pos_forall_exists_le_norm_of_notMem_openFlagOrbit ε l
   refine ⟨((r₀ ^ 2) ^ h)⁻¹, by positivity, fun d r hd hr hdr ↦ ?_⟩
   have : 0 < r - 1 := sub_pos.2 hr
   have hprod : 0 < ∏ a, d a ^ paramAddRho l a := Finset.prod_pos fun a _ ↦ zpow_pos (hd a) _
@@ -169,9 +133,11 @@ theorem exists_norm_offOrbitIntegral_diagonal_le {ε : n → ℤˣ} {l : n → �
         rw [mul_pow]
         field_simp
 
-/-- The bound at `d a = 2 ^ (-(s * o a + e a))`, for `o` strictly reversing the order of `l` and
-`s → ∞`: the off-orbit integral is `O(2 ^ (-(s * (o ⬝ᵥ (λ + ρ) + h))))`. -/
-private theorem exists_norm_offOrbitIntegral_two_zpow_le {ε : n → ℤˣ} {l : n → ℤ} {h : ℕ}
+/-- **The off-orbit integral along a ray.** Let `l = 2λ`, let the entries of `λ + ρ` at indices of
+opposite signs be at least `h` apart, let `o` strictly reverse the order of `l` and let `e` be an
+integer vector. At `d a = 2 ^ (-(s * o a + e a))` the off-orbit integral at `diag d` is
+`O(2 ^ (-(s * (o ⬝ᵥ (λ + ρ) + h))))` as `s → ∞`. -/
+theorem exists_norm_offOrbitIntegral_two_zpow_le {ε : n → ℤˣ} {l : n → ℤ} {h : ℕ}
     (hgap : ∀ i j, ε i ≠ ε j → (h : ℤ) ≤ |paramAddRho l i - paramAddRho l j|)
     {o : n → ℤ} (ho : ∀ i j, l i < l j → o j < o i) (e : n → ℤ) :
     ∃ c : ℝ, ∀ᶠ s : ℕ in atTop,
@@ -237,14 +203,9 @@ private theorem coe_expPoint (ε : n → ℤˣ) (t : n → ℝ) (w : ℂ) (a : n
 omit [Fintype n] [DecidableEq n] in
 private theorem analyticAt_addMonoidAlgebraLift_expPoint [Finite n] (t : n → ℝ)
     (R : AddMonoidAlgebra ℂ (n → ℤ)) (w : ℂ) :
-    AnalyticAt ℂ (fun w ↦ (Pi.basisFun ℤ n).addMonoidAlgebraLift (expPoint ε t w) R) w := by
-  have := Fintype.ofFinite n
-  simp only [Module.Basis.addMonoidAlgebraLift_basisFun_apply, Finsupp.sum, torusCharacter_def,
-    Units.coe_prod, Units.val_zpow_eq_zpow_val]
-  refine Finset.analyticAt_fun_sum _ fun γ _ ↦ analyticAt_const.mul <|
-    Finset.analyticAt_fun_prod _ fun a _ ↦ AnalyticAt.fun_zpow ?_ (Units.ne_zero _)
-  simp only [coe_expPoint]
-  fun_prop
+    AnalyticAt ℂ (fun w ↦ (Pi.basisFun ℤ n).addMonoidAlgebraLift (expPoint ε t w) R) w :=
+  Module.Basis.analyticAt_addMonoidAlgebraLift_basisFun
+    (fun a ↦ by simp only [coe_expPoint]; fun_prop) R
 
 private theorem signMatrix_mul_diagonal_expPoint (t : n → ℝ) (w : ℂ) :
     Fock.signMatrix ε * diagonal (fun a ↦ (expPoint ε t w a : ℂ)) =
@@ -252,7 +213,7 @@ private theorem signMatrix_mul_diagonal_expPoint (t : n → ℝ) (w : ℂ) :
   rw [Fock.signMatrix_eq_diagonal, diagonal_mul_diagonal]
   congr 1
   funext a
-  rw [coe_expPoint, ← mul_assoc, ← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one, one_mul]
+  rw [coe_expPoint, ← mul_assoc, Fock.sign_mul_sign, one_mul]
 
 include hPQ
 
@@ -273,9 +234,10 @@ private theorem eventually_eq_mul_offOrbitIntegral_expPoint (t : n → ℝ) :
     refine mem_sphere_zero_iff_norm.2 ?_
     rw [norm_mul, show (θ * Complex.I * t a : ℂ) =
       ((θ * t a : ℝ) : ℂ) * Complex.I by push_cast; ring, Complex.norm_exp_ofReal_mul_I]
-    rcases Int.units_eq_one_or (ε a) with h | h <;> simp [h]⟩
+    rw [Fock.norm_sign, one_mul]⟩
+  have hxa (a : n) : (x a : ℂ) = ((ε a : ℤ) : ℂ) * Complex.exp (θ * Complex.I * t a) := rfl
   have hx : (fun a ↦ Circle.toUnits (x a)) = expPoint ε t (θ * Complex.I) :=
-    funext fun a ↦ Units.ext (by rw [coe_expPoint]; rfl)
+    funext fun a ↦ Units.ext (by rw [Circle.toUnits_apply, Units.val_mk0, hxa, coe_expPoint])
   have hdiag : Fock.signMatrix ε * diagonal (fun a ↦ (x a : ℂ)) =
       diagonal fun a ↦ Complex.exp (θ * Complex.I * t a) := by
     rw [← signMatrix_mul_diagonal_expPoint (ε := ε)]
@@ -350,7 +312,7 @@ theorem coeff_eq_zero_of_eq_mul_offOrbitIntegral {h : ℕ}
     rw [Fock.signMatrix_eq_diagonal, diagonal_mul_diagonal]
     congr 1
     funext a
-    rw [hray, ← mul_assoc, ← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one, one_mul]
+    rw [hray, ← mul_assoc, Fock.sign_mul_sign, one_mul]
   refine coeff_eq_zero_of_addMonoidAlgebraLift_rayPoint_eq_mul (b := b) (u := v) (Q := Q) (o := o)
     (f := fun y ↦ offOrbitIntegral ε l (Fock.signMatrix ε * diagonal fun a ↦ (y a : ℂ)))
     (by simp [b]) (fun e ↦ .of_forall fun s ↦ ?_) (fun e ↦ ?_) hγ
