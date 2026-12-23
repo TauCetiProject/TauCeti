@@ -115,14 +115,14 @@ a unit at `w`. -/
   r w := (vanishingIdeal ⟨closure {w.val}, isClosed_closure⟩).subschemeι.restrictFunction
     (Scheme.tameQuotient x y w.val)
   locallyFinite := by
-    -- The points of `S` are locally finite, being points where `x` has nonzero order, and an open
-    -- set meets the closure of a point only if it contains the point.
+    -- The points of `S` lie in the locally finite support of the principal cycle of `x`, and an
+    -- open set meets the closure of a point only if it contains the point.
     simp_rw [range_subschemeι, coe_support_vanishingIdeal, Closeds.coe_mk]
-    refine LocallyFinite.closure fun z ↦ ?_
-    obtain ⟨t, ht, hfin⟩ := Scheme.exists_mem_nhds_finite_inter_support_ord x z
-    refine ⟨t, ht, (hfin.preimage Subtype.val_injective.injOn).subset ?_⟩
-    rintro ⟨w, hw⟩ ⟨_, rfl, hwt⟩
-    exact ⟨hwt, hSx hw⟩
+    have hS : S ⊆ (AlgebraicCycle.div x).toFun.support := fun w hw ↦ by
+      simpa [AlgebraicCycle.div_apply] using hSx hw
+    exact (LocallyFiniteSupport.locallyFinite_support _
+      (AlgebraicCycle.div x).locallyFiniteSupport).closure.comp_injective
+        (Set.inclusion_injective hS)
 
 /-- The summand of `tame x y S` at `w ∈ S` is the pushforward from the reduced closure `W` of `w`
 of the principal cycle of `(y ^ ord_w(x) / x ^ ord_w(y))|_W`. -/
