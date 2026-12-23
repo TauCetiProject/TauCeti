@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MvPolynomial.Laurent.TwistedDeRham
+public import TauCeti.Algebra.MvPolynomial.Laurent.Newton.Polytope
+public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.MonoidAlgebra.Ideal
 
 /-!
@@ -17,9 +19,9 @@ Let `φ` be a Laurent polynomial in the variables `K`, with Newton polytope `Δ 
 `C_Δ ∩ ℤ^(K)` of the exponent lattice (`TauCeti.LaurentRing.newtonConeMonoid`), and the Newton
 filtration `F_a` (`TauCeti.LaurentRing.newtonFiltration`) is a multiplicative filtration of its
 monoid algebra, the cone algebra. This file constructs the associated graded ring
-`gr = ⨁_a F_a / F_{<a}` (`TauCeti.LaurentRing.NewtonGraded`), the ring on which Kouchnirenko's
-theorem says that the leading forms of the Euler derivatives `θ_1 φ, …, θ_n φ` form a regular
-sequence.
+`gr = ⨁_a F_a / F_{<a}` (`TauCeti.LaurentRing.NewtonGraded`). This is the ring of Kouchnirenko's
+theorem: over `ℂ`, when `φ` is Newton-nondegenerate and `Δ` is full dimensional, the leading forms
+of the Euler derivatives `θ_1 φ, …, θ_n φ` form a regular sequence in `gr`.
 
 The construction is the Rees construction for a filtration indexed by `ℝ`. The pairs `(m, s)` with
 `m ∈ C_Δ` and `h(m) ≤ s` form a submonoid of `ℤ^(K) × ℝ`
@@ -27,32 +29,35 @@ The construction is the Rees construction for a filtration indexed by `ℝ`. The
 algebra is the Rees algebra `⨁_s F_s t^s`. The pairs with `h(m) < s` form a monoid ideal in it,
 spanning the ideal `⨁_s F_{<s} t^s`, and `gr` is the quotient. The classes of `x^m t^{h(m)}`,
 for `m ∈ C_Δ`, form an `R`-basis of `gr` (`TauCeti.LaurentRing.NewtonGraded.basis`), the basis
-vector `x^m` being homogeneous of degree `h(m)`. Multiplication is the one Kouchnirenko describes:
-`x^m · x^{m'}` is `x^{m+m'}` when `h(m + m') = h(m) + h(m')` (geometrically, when `m` and `m'` lie
-in the cone over a common face of `Δ` not containing the origin), and `0` otherwise
-(`TauCeti.LaurentRing.NewtonGraded.basis_mul`).
+vector `x^m` being homogeneous of degree `h(m)`: the degree-`a` part of `gr`
+(`TauCeti.LaurentRing.newtonGradedPiece`) is the span of the basis vectors of height `a`, and these
+parts make `gr` an `ℝ`-graded `R`-algebra (`GradedAlgebra`). Multiplication is the one
+Kouchnirenko describes: `x^m · x^{m'}` is `x^{m+m'}` when `h(m + m') = h(m) + h(m')`
+(geometrically, when `m` and `m'` lie in the cone over a common face of `Δ` not containing the
+origin), and `0` otherwise (`TauCeti.LaurentRing.NewtonGraded.basis_mul`).
 
 The *symbol* map `σ_a : F_a → gr` (`TauCeti.LaurentRing.newtonSymbol`) keeps the monomials of
 height exactly `a`. Its kernel is `F_{<a}` (`TauCeti.LaurentRing.ker_newtonSymbol`) and its image
-is the span of the basis vectors of degree `a` (`TauCeti.LaurentRing.range_newtonSymbol`), so it
+is the degree-`a` part of `gr` (`TauCeti.LaurentRing.range_newtonSymbol`), so it
 identifies `F_a / F_{<a}` with the degree-`a` part of `gr`
 (`TauCeti.LaurentRing.newtonGradedPieceEquiv`), and symbols multiply:
-`σ_a(f) σ_b(g) = σ_{a+b}(f g)` (`TauCeti.LaurentRing.newtonSymbol_mul`). The leading form of
-`θ_i φ` is its symbol in degree `1`; its coordinate on `x^m` is `m_i a_m` when `h(m) = 1` and
-`0` otherwise (`TauCeti.LaurentRing.NewtonGraded.basis_repr_newtonSymbol_eulerDerivation`).
+`σ_a(f) σ_b(g) = σ_{a+b}(f g)` (`TauCeti.LaurentRing.newtonSymbol_mul`). The leading form of an
+element of `F_1`, such as `θ_i φ`, is its symbol in degree `1`, whose coordinates
+`TauCeti.LaurentRing.NewtonGraded.basis_repr_newtonSymbol` computes.
 
-The graded ring is not the cone algebra: for `φ = ∑ᵢ (x_i + x_i⁻¹)` the cone is the whole space
-and the height is the ℓ¹ norm, so `x_i · x_i⁻¹ = 0` in `gr`, the product `1` having height `0 < 2`
-(`TauCeti.LaurentRing.NewtonGraded.basis_single_mul_basis_neg_single_sum_X_add_inv`).
+The graded ring need not be isomorphic to the cone algebra: for `φ = ∑ᵢ (x_i + x_i⁻¹)` the cone
+is the whole space and the height is the ℓ¹ norm, so `x_i · x_i⁻¹ = 0` in `gr`, the product `1`
+having height `0 < 2`
+(`TauCeti.LaurentRing.NewtonGraded.basis_single_mul_basis_neg_single_sum_X_add_inv`), so `gr` is
+not a domain.
 
 ## Main definitions
 
-* `TauCeti.LaurentRing.newtonConeMonoid φ`: the lattice points `C_Δ ∩ ℤ^(K)` of the Newton cone.
-* `TauCeti.LaurentRing.newtonReesMonoid φ`: the pairs `(m, s)` with `m ∈ C_Δ` and `h(m) ≤ s`, the
-  exponents of the Rees algebra of the Newton filtration.
 * `TauCeti.LaurentRing.NewtonGraded φ`: the associated graded ring of the Newton filtration of
   the cone algebra.
 * `TauCeti.LaurentRing.NewtonGraded.basis φ`: its monomial basis, indexed by `C_Δ ∩ ℤ^(K)`.
+* `TauCeti.LaurentRing.newtonGradedPiece φ a`: the degree-`a` part of `gr`, the span of the basis
+  vectors of Newton height `a`; these parts form the `GradedAlgebra` instance on `gr`.
 * `TauCeti.LaurentRing.newtonSymbol φ a`: the symbol map `F_a → gr`.
 * `TauCeti.LaurentRing.newtonGradedPieceEquiv φ a`: `F_a / F_{<a}` is the degree-`a` part of
   `gr`.
@@ -64,7 +69,9 @@ and the height is the ℓ¹ norm, so `x_i · x_i⁻¹ = 0` in `gr`, the product 
 * `TauCeti.LaurentRing.NewtonGraded.basis_repr_newtonSymbol`: the coordinates of a symbol.
 * `TauCeti.LaurentRing.newtonSymbol_mul`: symbols are multiplicative.
 * `TauCeti.LaurentRing.ker_newtonSymbol` and `TauCeti.LaurentRing.range_newtonSymbol`: the kernel
-  of `σ_a` is `F_{<a}`, and its image is spanned by the basis vectors of degree `a`.
+  of `σ_a` is `F_{<a}`, and its image is the degree-`a` part of `gr`.
+* `TauCeti.LaurentRing.isInternal_newtonGradedPiece`: `gr` is the internal direct sum of its
+  homogeneous parts.
 
 ## Implementation notes
 
@@ -87,52 +94,6 @@ open AddMonoidAlgebra
 namespace TauCeti.LaurentRing
 
 variable {R K : Type*}
-
-/-! ### The cone monoid and the Rees monoid -/
-
-section Monoids
-
-variable [Semiring R] (φ : LaurentRing R K)
-
-/-- The lattice points `C_Δ ∩ ℤ^(K)` of the cone over the Newton polytope `Δ(φ)`: the exponents
-`m` whose lattice point lies in `ConvexCone.hull ℝ (newtonPolytope φ)`. They form a submonoid of
-the exponent lattice, whose monoid algebra is the cone algebra. -/
-def newtonConeMonoid : AddSubmonoid (K →₀ ℤ) where
-  carrier := {m | latticePoint m ∈ ConvexCone.hull ℝ (newtonPolytope φ)}
-  add_mem' {m m'} hm hm' := by
-    rw [Set.mem_ofPred_eq, map_add]
-    exact (ConvexCone.hull ℝ (newtonPolytope φ)).add_mem hm hm'
-  zero_mem' := by
-    rw [Set.mem_ofPred_eq, map_zero]
-    exact ConvexCone.subset_hull (zero_mem_newtonPolytope φ)
-
-variable {φ} in
-@[simp]
-theorem mem_newtonConeMonoid {m : K →₀ ℤ} :
-    m ∈ newtonConeMonoid φ ↔ latticePoint m ∈ ConvexCone.hull ℝ (newtonPolytope φ) :=
-  Iff.rfl
-
-/-- The **Newton–Rees monoid**: the pairs `(m, s) ∈ ℤ^(K) × ℝ` with `m` in the Newton cone and
-Newton height `h(m) ≤ s`. Its monoid algebra is the Rees algebra `⨁_s F_s t^s` of the Newton
-filtration, the pair `(m, s)` standing for `x^m t^s`. It is closed under addition because the
-Newton height is subadditive on the cone. -/
-def newtonReesMonoid : AddSubmonoid ((K →₀ ℤ) × ℝ) where
-  carrier := {p | p.1 ∈ newtonConeMonoid φ ∧ gauge (newtonPolytope φ) (latticePoint p.1) ≤ p.2}
-  add_mem' {p q} hp hq := by
-    refine ⟨add_mem hp.1 hq.1, ?_⟩
-    rw [Prod.fst_add, Prod.snd_add, map_add]
-    exact (gauge_add_le_of_mem_hull (convex_newtonPolytope φ) hp.1 hq.1).trans
-      (add_le_add hp.2 hq.2)
-  zero_mem' := ⟨zero_mem _, by simp⟩
-
-variable {φ} in
-@[simp]
-theorem mem_newtonReesMonoid {p : (K →₀ ℤ) × ℝ} :
-    p ∈ newtonReesMonoid φ ↔
-      p.1 ∈ newtonConeMonoid φ ∧ gauge (newtonPolytope φ) (latticePoint p.1) ≤ p.2 :=
-  Iff.rfl
-
-end Monoids
 
 /-! ### The associated graded ring -/
 
@@ -172,7 +133,8 @@ private theorem add_mem_strict (d p : newtonReesMonoid φ) (hp : p ∈ strict φ
   rw [mem_newtonReesMonoid] at hd
   simp only [strict, Set.mem_ofPred_eq, AddMemClass.coe_add, Prod.fst_add, Prod.snd_add,
     map_add] at hp ⊢
-  exact (gauge_add_le_of_mem_hull (convex_newtonPolytope φ) hd.1 p.property.1).trans_lt
+  exact (gauge_add_le_of_mem_hull (convex_newtonPolytope φ) (mem_newtonConeMonoid.1 hd.1)
+    (mem_newtonConeMonoid.1 p.property.1)).trans_lt
     (add_lt_add_of_le_of_lt hd.2 hp)
 
 /-- The quotient map from the Rees algebra. -/
@@ -243,9 +205,28 @@ theorem basis_mul (m m' : newtonConeMonoid φ) :
 
 end NewtonGraded
 
-/-! ### The symbol map -/
+/-! ### The homogeneous parts -/
 
 open NewtonGraded
+
+/-- The **degree-`a` part** of the associated graded ring of the Newton filtration: the span of the
+basis vectors `x^m` of Newton height `h(m) = a`. The symbol map identifies it with `F_a / F_{<a}`
+(`TauCeti.LaurentRing.newtonGradedPieceEquiv`), and these parts make `gr` an `ℝ`-graded algebra. -/
+noncomputable def newtonGradedPiece (a : ℝ) : Submodule R (NewtonGraded φ) :=
+  Submodule.span R (basis φ '' {m | gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a})
+
+variable {φ} in
+/-- The basis vector `x^m` is homogeneous of degree `h(m)`. -/
+theorem NewtonGraded.basis_mem_newtonGradedPiece (m : newtonConeMonoid φ) :
+    basis φ m ∈ newtonGradedPiece φ (gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ))) :=
+  Submodule.subset_span ⟨m, rfl, rfl⟩
+
+/-- The associated graded ring of the Newton filtration is the internal direct sum of its
+homogeneous parts. -/
+theorem isInternal_newtonGradedPiece : DirectSum.IsInternal (newtonGradedPiece φ) :=
+  (basis φ).isInternal_span_image_fiber _
+
+/-! ### The symbol map -/
 
 open scoped Classical in
 /-- The degree-`a` symbol of an arbitrary Laurent polynomial: the class in `gr` of its monomials
@@ -264,8 +245,8 @@ noncomputable def newtonSymbol (a : ℝ) : newtonFiltration φ a →ₗ[R] Newto
 variable {φ}
 
 private theorem newtonSymbol_apply (a : ℝ) (f : newtonFiltration φ a) :
-    newtonSymbol φ a f = symbolAux φ a f :=
-  rfl
+    newtonSymbol φ a f = symbolAux φ a f := by
+  rw [newtonSymbol, LinearMap.domRestrict_apply]
 
 open scoped Classical in
 private theorem symbolAux_single (a : ℝ) (m : K →₀ ℤ) (r : R) :
@@ -299,8 +280,8 @@ theorem NewtonGraded.basis_repr_newtonSymbol {a : ℝ} (f : newtonFiltration φ 
     (m : newtonConeMonoid φ) :
     (basis φ).repr (newtonSymbol φ a f) m =
       if gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a then
-        (f : LaurentRing R K).coeff m else 0 :=
-  basis_repr_symbolAux a _ m
+        (f : LaurentRing R K).coeff m else 0 := by
+  rw [newtonSymbol_apply, basis_repr_symbolAux]
 
 /-- The symbol of a monomial `r x^m` of `F_a` is `r x^m` if `h(m) = a`, and `0` if
 `h(m) < a`. -/
@@ -352,21 +333,17 @@ theorem newtonSymbol_mul {a b : ℝ} (f : newtonFiltration φ a) (g : newtonFilt
       newtonSymbol φ a f * newtonSymbol φ b g := by
   obtain ⟨f, hf⟩ := f
   obtain ⟨g, hg⟩ := g
-  simp only [newtonSymbol_apply]
+  rw [newtonSymbol_apply, newtonSymbol_apply, newtonSymbol_apply]
   rw [newtonFiltration_def, supported_eq_span_single] at hf hg
-  induction hf using Submodule.span_induction with
-  | zero => simp
-  | add f f' _ _ hf hf' => rw [add_mul, map_add, map_add, hf, hf', add_mul]
-  | smul r f _ hf => rw [smul_mul_assoc, map_smul, map_smul, hf, smul_mul_assoc]
-  | mem f hf =>
-    obtain ⟨m, ⟨hm, ha⟩, rfl⟩ := hf
-    induction hg using Submodule.span_induction with
-    | zero => simp
-    | add g g' _ _ hg hg' => rw [mul_add, map_add, map_add, hg, hg', mul_add]
-    | smul r g _ hg => rw [mul_smul_comm, map_smul, map_smul, hg, mul_smul_comm]
-    | mem g hg =>
-      obtain ⟨m', ⟨hm', hb⟩, rfl⟩ := hg
-      exact symbolAux_single_mul_single hm ha hm' hb
+  -- both sides are linear in `f` and in `g`, so it suffices to compare them on monomials
+  refine LinearMap.eqOn_span (f := symbolAux φ (a + b) ∘ₗ LinearMap.mulRight R g)
+    (g := LinearMap.mulRight R (symbolAux φ b g) ∘ₗ symbolAux φ a) ?_ hf
+  rintro _ ⟨m, ⟨hm, ha⟩, rfl⟩
+  refine LinearMap.eqOn_span (f := symbolAux φ (a + b) ∘ₗ LinearMap.mulLeft R (single m 1))
+    (g := LinearMap.mulLeft R (symbolAux φ a (single m 1)) ∘ₗ symbolAux φ b) ?_ hg
+  rintro _ ⟨m', ⟨hm', hb⟩, rfl⟩
+  exact symbolAux_single_mul_single (mem_newtonConeMonoid.2 hm) ha
+    (mem_newtonConeMonoid.2 hm') hb
 
 /-- The kernel of the symbol map `σ_a : F_a → gr` is `F_{<a}`. -/
 theorem ker_newtonSymbol (a : ℝ) :
@@ -378,7 +355,7 @@ theorem ker_newtonSymbol (a : ℝ) :
   rw [mem_newtonFiltration_iff] at hf
   refine ⟨fun h m hm ↦ ⟨(hf m hm).1, lt_of_le_of_ne (hf m hm).2 fun hma ↦ ?_⟩,
     fun h ↦ Finsupp.ext fun m ↦ ?_⟩
-  · have := DFunLike.congr_fun h ⟨m, (hf m hm).1⟩
+  · have := DFunLike.congr_fun h ⟨m, mem_newtonConeMonoid.2 (hf m hm).1⟩
     rw [basis_repr_newtonSymbol, ite_eq_left hma, zero_apply] at this
     exact Finsupp.mem_support_iff.1 hm this
   · rw [basis_repr_newtonSymbol, zero_apply]
@@ -387,11 +364,11 @@ theorem ker_newtonSymbol (a : ℝ) :
       exact (h m (Finsupp.mem_support_iff.2 hne)).2.ne hma
     · rfl
 
-/-- The image of the symbol map `σ_a : F_a → gr` is the degree-`a` part of `gr`: the span of the
+/-- The image of the symbol map `σ_a : F_a → gr` is the degree-`a` part of `gr`, the span of the
 basis vectors `x^m` with `h(m) = a`. -/
 theorem range_newtonSymbol (a : ℝ) :
-    LinearMap.range (newtonSymbol φ a) = Submodule.span R
-      (basis φ '' {m | gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a}) := by
+    LinearMap.range (newtonSymbol φ a) = newtonGradedPiece φ a := by
+  rw [newtonGradedPiece]
   refine le_antisymm ?_ (Submodule.span_le.2 ?_)
   · rintro _ ⟨f, rfl⟩
     rw [Module.Basis.mem_span_image]
@@ -405,31 +382,37 @@ theorem range_newtonSymbol (a : ℝ) :
       (le_of_eq hm)⟩, ?_⟩
     rw [newtonSymbol_single m.property (le_of_eq hm), ite_eq_left hm, one_smul]
 
+/-- Multiplication adds Newton degrees: symbols multiply (`TauCeti.LaurentRing.newtonSymbol_mul`),
+and the degree-`a` part of `gr` is the image of `σ_a`. -/
+instance : SetLike.GradedMonoid (newtonGradedPiece φ) where
+  one_mem := by
+    simpa [basis_zero] using basis_mem_newtonGradedPiece (0 : newtonConeMonoid φ)
+  mul_mem {a b} x y hx hy := by
+    rw [← range_newtonSymbol] at hx hy ⊢
+    obtain ⟨f, rfl⟩ := hx
+    obtain ⟨g, rfl⟩ := hy
+    exact ⟨_, newtonSymbol_mul f g⟩
+
+/-- The associated graded ring of the Newton filtration is an `ℝ`-graded `R`-algebra, graded by
+the Newton height of its basis vectors. -/
+noncomputable instance : GradedAlgebra (newtonGradedPiece φ) :=
+  { (isInternal_newtonGradedPiece φ).chooseDecomposition with }
+
 variable (φ) in
 /-- The symbol map identifies `F_a / F_{<a}` with the degree-`a` part of the associated graded
 ring, the span of the basis vectors of Newton height `a`. -/
 noncomputable def newtonGradedPieceEquiv (a : ℝ) :
     (newtonFiltration φ a ⧸ (newtonFiltrationLT φ a).comap (newtonFiltration φ a).subtype) ≃ₗ[R]
-      Submodule.span R
-        (basis φ '' {m | gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a}) :=
+      newtonGradedPiece φ a :=
   (Submodule.quotEquivOfEq _ _ (ker_newtonSymbol a).symm).trans
     ((newtonSymbol φ a).quotKerEquivRange.trans (LinearEquiv.ofEq _ _ (range_newtonSymbol a)))
 
 @[simp]
 theorem coe_newtonGradedPieceEquiv_mk {a : ℝ} (f : newtonFiltration φ a) :
     (newtonGradedPieceEquiv φ a (Submodule.Quotient.mk f) : NewtonGraded φ) =
-      newtonSymbol φ a f :=
-  (rfl)
-
-/-- The **leading form of the Euler derivative** `θ_i φ`, its symbol in degree `1`: its coordinate
-on `x^m` is `m_i a_m` when `h(m) = 1`, and `0` otherwise. On a face `σ` of `Δ(φ)` not containing
-the origin these are the coefficients of the face derivative `θ_i φ_σ`. -/
-theorem NewtonGraded.basis_repr_newtonSymbol_eulerDerivation (i : K) (m : newtonConeMonoid φ) :
-    (basis φ).repr (newtonSymbol φ 1
-      ⟨eulerDerivation i φ, eulerDerivation_self_mem_newtonFiltration_one φ i⟩) m =
-      if gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = 1 then
-        ((m : K →₀ ℤ) i : R) * φ.coeff m else 0 := by
-  rw [basis_repr_newtonSymbol, coeff_eulerDerivation]
+      newtonSymbol φ a f := by
+  simp only [newtonGradedPieceEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearEquiv.coe_ofEq_apply, LinearMap.quotKerEquivRange_apply_mk]
 
 /-! ### The cross-polytope: `φ = ∑ᵢ (x_i + x_i⁻¹)` -/
 
