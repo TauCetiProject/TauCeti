@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Log
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import TauCeti.Analysis.Complex.SlitPlane
