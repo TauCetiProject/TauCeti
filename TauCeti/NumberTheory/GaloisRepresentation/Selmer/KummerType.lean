@@ -29,9 +29,11 @@ with `ψ ∘ σ = -ψ` and `ψ(g a g⁻¹) = χ(g) ^ (e + 1) ψ(a)`. The motivat
 Selmer classes over a CM field: restrict the class to `G_ν` and extend by `0` to `Gal(Ω/E)`. That
 these have Kummer type is not proved here. The results below are the steps of the choice of
 Taylor–Wiles places in a triangle that use only this type. The first two only use that `ψ` is
-additive on the kernel of a character `χ : G →* (ℤ/n)ˣ` of a group `G` and multiplied by
-`χ(g) ^ (e + 1)` under conjugation by `g`, and are proved in this generality first
-(`MonoidHom.exists_apply_eq_prod_mul`, `MonoidHom.exists_forall_apply_eq_zero_and_apply_eq_prod`).
+additive on the kernel of a character `χ` of a group `G` and multiplied by `χ(g) ^ (e + 1)` under
+conjugation by `g`, and are proved in this generality first: the separation of exponents for any
+character `χ : G →* (ℤ/n)ˣ` (`MonoidHom.exists_apply_eq_prod_mul`), the separating element for a
+character `χ : G →* (ℤ/ℓ^ν)ˣ` with `ℓ` prime, which the reduction modulo `ℓ` needs
+(`MonoidHom.exists_forall_apply_eq_zero_and_apply_eq_prod`).
 
 * `TauCeti.GaloisRep.exists_apply_eq_prod_mul`: conjugation separates the exponents; for `g ∈ G_ν`,
   `γ` and a finite set `s` there is `g' ∈ G_ν` with `ψ g' = ∏_{a ∈ s} (χ(γ) ^ d - χ(γ) ^ a) ψ g` for
@@ -69,18 +71,19 @@ section Generic
 
 variable {G : Type*} [Group G]
 
-/-- A map that is additive on the kernel of `χ` vanishes at `1`. -/
-theorem TauCeti.apply_one_of_apply_mul {n : ℕ} {χ : G →* (ZMod n)ˣ} {ψ : G → ZMod n}
-    (hψ : ∀ {a b}, χ a = 1 → χ b = 1 → ψ (a * b) = ψ a + ψ b) : ψ 1 = 0 := by
-  simpa using hψ (a := 1) (b := 1) (map_one _) (map_one _)
+/-- A map to an abelian group that is additive on a subgroup `N` vanishes at `1`. -/
+theorem TauCeti.apply_one_of_apply_mul {A : Type*} [AddCommGroup A] {N : Subgroup G} {f : G → A}
+    (hf : ∀ a ∈ N, ∀ b ∈ N, f (a * b) = f a + f b) : f 1 = 0 := by
+  simpa using hf 1 N.one_mem 1 N.one_mem
 
-/-- A map that is additive on the kernel of `χ` takes powers in the kernel to multiples. -/
-theorem TauCeti.apply_pow_of_apply_mul {n : ℕ} {χ : G →* (ZMod n)ˣ} {ψ : G → ZMod n}
-    (hψ : ∀ {a b}, χ a = 1 → χ b = 1 → ψ (a * b) = ψ a + ψ b) {a : G} (ha : χ a = 1) (k : ℕ) :
-    ψ (a ^ k) = k * ψ a := by
+/-- A map to an abelian group that is additive on a subgroup `N` takes powers of elements of `N`
+to multiples. -/
+theorem TauCeti.apply_pow_of_apply_mul {A : Type*} [AddCommGroup A] {N : Subgroup G} {f : G → A}
+    (hf : ∀ a ∈ N, ∀ b ∈ N, f (a * b) = f a + f b) {a : G} (ha : a ∈ N) (k : ℕ) :
+    f (a ^ k) = k • f a := by
   induction k with
-  | zero => simp [TauCeti.apply_one_of_apply_mul hψ]
-  | succ k ih => rw [pow_succ, hψ (by simp [ha]) ha, ih, Nat.cast_succ, add_one_mul]
+  | zero => simp [TauCeti.apply_one_of_apply_mul hf]
+  | succ k ih => rw [pow_succ, hf _ (N.pow_mem ha k) _ ha, ih, succ_nsmul]
 
 /-- **Conjugation separates the exponents.** Let `χ : G →* (ℤ/n)ˣ` be a character and `γ ∈ G`.
 For `g` in the kernel of `χ` and a finite set `s` of exponents there is `g'` in the kernel at which
@@ -102,11 +105,14 @@ theorem MonoidHom.exists_apply_eq_prod_mul {n : ℕ} [NeZero n] (χ : G →* (ZM
     refine ⟨(γ * b * γ⁻¹) ^ (u⁻¹ : (ZMod n)ˣ).val.val * b ^ (-(u : ZMod n) ^ a).val,
       by simp [hb], fun {d ψ} hmul hconj ↦ ?_⟩
     have hγb : χ (γ * b * γ⁻¹) = 1 := by simp [hb]
+    have hker : ∀ a ∈ χ.ker, ∀ b ∈ χ.ker, ψ (a * b) = ψ a + ψ b :=
+      fun a ha b hb ↦ hmul (χ.mem_ker.1 ha) (χ.mem_ker.1 hb)
     calc ψ ((γ * b * γ⁻¹) ^ (u⁻¹ : (ZMod n)ˣ).val.val * b ^ (-(u : ZMod n) ^ a).val)
         = (u⁻¹ : (ZMod n)ˣ) * ((u : ZMod n) ^ (d + 1) * ψ b) + -(u : ZMod n) ^ a * ψ b := by
-          rw [hmul (by simp [hb]) (by simp [hb]), TauCeti.apply_pow_of_apply_mul hmul hγb,
-            TauCeti.apply_pow_of_apply_mul hmul hb, hconj γ hb, ← hu, ZMod.natCast_zmod_val,
-            ZMod.natCast_zmod_val]
+          rw [hmul (by simp [hb]) (by simp [hb]),
+            TauCeti.apply_pow_of_apply_mul hker (χ.mem_ker.2 hγb),
+            TauCeti.apply_pow_of_apply_mul hker (χ.mem_ker.2 hb), nsmul_eq_mul, nsmul_eq_mul,
+            hconj γ hb, ← hu, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val]
       _ = ((u : ZMod n) ^ d - (u : ZMod n) ^ a) * ψ b := by
           linear_combination ((u : ZMod n) ^ d * ψ b) * u.inv_mul
       _ = (∏ a' ∈ insert a s, ((u : ZMod n) ^ d - (u : ZMod n) ^ a')) * ψ g := by
@@ -172,12 +178,8 @@ theorem TauCeti.apply_pow_mul_mul_mul_div {A : Type*} [AddCommGroup A] {N H : Su
     rw [hf _ (N.mul_mem hg hg') _ (hN huu'), hf g hg _ (hN hg')]
   have h_div : f u = f (u / u') + f u' := by simpa using hf (u / u') huu' u' hu'
   have h_pow (k : ℕ) : f (δ ^ k * (g * g' * (u / u'))) = k • f δ + f (g * g' * (u / u')) := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ', mul_assoc, hf δ hδ _ (hN (N.mul_mem (N.pow_mem hδ k)
-        (N.mul_mem (N.mul_mem hg hg') huu'))), ih, succ_nsmul]
-      abel
+    rw [hf _ (N.pow_mem hδ k) _ (hN (N.mul_mem (N.mul_mem hg hg') huu')),
+      TauCeti.apply_pow_of_apply_mul (fun a ha b hb ↦ hf a ha b (hN hb)) hδ]
   rw [h_pow, hm, zero_add, h_rest, h_div]
   abel
 
@@ -215,7 +217,8 @@ variable {hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x)} {ν e : �
 
 /-- A map of Kummer type vanishes at `1`. -/
 theorem map_one (hψ : HasKummerType ℓ hc ν e ψ) : ψ 1 = 0 :=
-  TauCeti.apply_one_of_apply_mul hψ.map_mul
+  TauCeti.apply_one_of_apply_mul (N := (cyclotomicCharacterModPow ℓ E Ω ν).ker)
+    fun _ ha _ hb ↦ hψ.map_mul (MonoidHom.mem_ker.1 ha) (MonoidHom.mem_ker.1 hb)
 
 /-- A map of Kummer type takes inverses in `G_ν` to negatives. -/
 theorem map_inv (hψ : HasKummerType ℓ hc ν e ψ) {a : Ω ≃ₐ[E] Ω}
@@ -224,8 +227,10 @@ theorem map_inv (hψ : HasKummerType ℓ hc ν e ψ) {a : Ω ≃ₐ[E] Ω}
 
 /-- A map of Kummer type takes powers in `G_ν` to multiples. -/
 theorem map_pow (hψ : HasKummerType ℓ hc ν e ψ) {a : Ω ≃ₐ[E] Ω}
-    (ha : cyclotomicCharacterModPow ℓ E Ω ν a = 1) (n : ℕ) : ψ (a ^ n) = n * ψ a :=
-  TauCeti.apply_pow_of_apply_mul hψ.map_mul ha n
+    (ha : cyclotomicCharacterModPow ℓ E Ω ν a = 1) (n : ℕ) : ψ (a ^ n) = n * ψ a := by
+  rw [TauCeti.apply_pow_of_apply_mul (N := (cyclotomicCharacterModPow ℓ E Ω ν).ker)
+    (fun _ ha _ hb ↦ hψ.map_mul (MonoidHom.mem_ker.1 ha) (MonoidHom.mem_ker.1 hb))
+    (MonoidHom.mem_ker.2 ha), nsmul_eq_mul]
 
 end HasKummerType
 
