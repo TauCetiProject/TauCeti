@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 import TauCeti.MeasureTheory.Group.ErgodicExtreme
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.MeasureTheory.Group.OrbitSection
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
@@ -17,8 +18,9 @@ import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 # Haar measure from an orbit lift
 
 For a discrete stabilizer, a nonzero invariant measure finite on compact sets lifts to
-a Haar measure. A common section then gives proportionality on the orbit. For any stabilizer,
-two invariant probabilities carried by the same orbit coincide by ergodicity.
+a Haar measure. For any stabilizer, two nonzero invariant measures carried by the
+same orbit are proportional if both are finite on compact sets. Thus two invariant
+probabilities carried by that orbit coincide.
 
 ## References
 
@@ -52,40 +54,6 @@ theorem OrbitLift.isHaarMeasure [MeasurableSpace G] [BorelSpace G] [MeasurableSM
   have : a.measure.IsMulLeftInvariant :=
     ⟨fun g ↦ a.map_mul_left_eq_self (measurePreserving_smul g μ)⟩
   exact {}
-
-/-- On an orbit with discrete stabilizer, any invariant measure is a multiple of a nonzero
-invariant measure on that orbit if both measures are finite on compact sets. -/
-theorem invariant_measure_eq_smul_of_orbit [@MeasurableSMul G X _ (borel G) _]
-    [IsFiniteMeasureOnCompacts μ]
-    [IsFiniteMeasureOnCompacts ν] [NeZero ν] [SMulInvariantMeasure G X ν]
-    (hμ : μ (orbit G y)ᶜ = 0) (hν : ν (orbit G y)ᶜ = 0) :
-    ∃ c : ℝ≥0, μ = c • ν := by
-  by_cases h : μ = 0
-  · exact ⟨0, by rw [h, zero_smul]⟩
-  have : NeZero μ := ⟨h⟩
-  borelize G
-  have : Countable (stabilizer G y) :=
-    TopologicalSpace.separableSpace_iff_countable.mp inferInstance
-  have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace G
-  obtain ⟨σ, hσ, hs⟩ := TauCeti.exists_measurable_orbit_section G y
-    (continuous_id.smul continuous_const)
-  let a : OrbitLift G y μ := OrbitLift.ofSection hσ hs hμ
-  let b : OrbitLift G y ν := OrbitLift.ofSection hσ hs hν
-  have ht : a.transversal = b.transversal := by
-    ext g
-    rw [a.mem_transversal, b.mem_transversal]
-    unfold a b
-    rw [OrbitLift.ofSection_repr_of_mem hσ hs hμ (mem_orbit y g),
-      OrbitLift.ofSection_repr_of_mem hσ hs hν (mem_orbit y g)]
-  have := a.isHaarMeasure
-  have := b.isHaarMeasure
-  have he := Measure.isMulLeftInvariant_eq_smul a.measure b.measure
-  refine ⟨a.measure.haarScalarFactor b.measure, ?_⟩
-  ext U hu
-  have ha := a.measure_preimage_transversal 1 hu
-  have hb := b.measure_preimage_transversal 1 hu
-  rw [he, ht, smul_apply, hb] at ha
-  simpa using ha.symm
 
 end Lift
 
@@ -129,20 +97,42 @@ theorem ergodicSMul_of_measure_compl_orbit_eq_zero [SFinite μ] (hμ : μ (orbit
   obtain ⟨b, hb, hb'⟩ := (hz'.and ((quasiMeasurePreserving_mul_right m g).ae hx'')).exists
   exact hb.mp (by rw [← mul_smul]; exact hb'.mpr hx)
 
+/-- Two invariant measures carried by the same orbit are proportional if both are
+finite on compact sets and the second measure is nonzero. -/
+theorem invariant_measure_eq_smul_of_orbit [IsFiniteMeasureOnCompacts μ]
+    [IsFiniteMeasureOnCompacts ν] [NeZero ν] [SMulInvariantMeasure G X ν]
+    (hμ : μ (orbit G y)ᶜ = 0) (hν : ν (orbit G y)ᶜ = 0) :
+    ∃ c : ℝ≥0, μ = c • ν := by
+  borelize G
+  have hs : IsSigmaCompact (orbit G y) :=
+    isSigmaCompact_range (continuous_id.smul (continuous_const (y := y)))
+  have hσ (m : Measure X) [IsFiniteMeasureOnCompacts m] (hm : m (orbit G y)ᶜ = 0) :
+      SigmaFinite m := by
+    have hr : m.restrict (orbit G y) = m := Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hm)
+    exact hr ▸ (hs.sigmaFinite_restrict (μ := m))
+  have := hσ μ hμ
+  have := hσ ν hν
+  have : ErgodicSMul G X (μ + ν) :=
+    ergodicSMul_of_measure_compl_orbit_eq_zero (y := y) (by simp [hμ, hν])
+  obtain ⟨a, ha⟩ := ErgodicSMul.eq_smul_of_absolutelyContinuous_of_sigmaFinite G
+    (show μ ≪ μ + ν from Measure.AbsolutelyContinuous.rfl.add_right ν)
+  obtain ⟨b, hb⟩ := ErgodicSMul.eq_smul_of_absolutelyContinuous_of_sigmaFinite G
+    (show ν ≪ μ + ν from Measure.AbsolutelyContinuous.rfl.add_right' μ)
+  have hb0 : b ≠ 0 := fun h ↦ NeZero.ne ν (by simpa [h] using hb)
+  refine ⟨a / b, ?_⟩
+  calc
+    μ = a • (μ + ν) := ha
+    _ = (a / b) • (b • (μ + ν)) := by rw [smul_smul, div_mul_cancel₀ _ hb0]
+    _ = (a / b) • ν := congrArg ((a / b) • ·) hb.symm
+
 /-- An orbit carries at most one invariant probability. -/
 theorem invariant_probability_unique_of_orbit [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     [SMulInvariantMeasure G X ν] (hμ : μ (orbit G y)ᶜ = 0) (hν : ν (orbit G y)ᶜ = 0) :
     μ = ν := by
-  borelize G
-  let ρ : Measure X := (2 : ℝ≥0∞)⁻¹ • (μ + ν)
-  have : IsProbabilityMeasure ρ := by
-    refine ⟨?_⟩
-    simp [ρ, ENNReal.inv_two_add_inv_two]
-  have : ErgodicSMul G X ρ := ergodicSMul_of_measure_compl_orbit_eq_zero (y := y)
-    (by simp [ρ, hμ, hν])
-  have hm : μ ≪ ρ := (Measure.AbsolutelyContinuous.rfl.add_right ν).smul_right (by simp)
-  have hn : ν ≪ ρ := (Measure.AbsolutelyContinuous.rfl.add_right' μ).smul_right (by simp)
-  exact (ErgodicSMul.eq_of_absolutelyContinuous G hm).trans
-    (ErgodicSMul.eq_of_absolutelyContinuous G hn).symm
+  obtain ⟨c, hc⟩ := invariant_measure_eq_smul_of_orbit hμ hν
+  have h : (1 : ℝ≥0∞) = c := by
+    simpa [smul_apply] using congrArg (fun m : Measure X ↦ m univ) hc
+  have hc1 : c = 1 := ENNReal.coe_injective (by simpa using h.symm)
+  simpa [hc1] using hc
 
 end MulAction

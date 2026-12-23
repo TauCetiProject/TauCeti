@@ -220,6 +220,33 @@ theorem mem_extremePoints {G : Type*} [SMul G X] [MeasurableConstSMul G X]
     μ ∈ extremePoints ℝ≥0∞ (invariantMeasuresOfMeasureUnivEq G X 1) :=
   measure_univ (μ := μ) ▸ mem_extremePoints_measure_univ_eq
 
+/-- For a group action, a σ-finite invariant measure absolutely continuous with respect
+to a σ-finite ergodic measure is a finite scalar multiple of that measure. -/
+theorem eq_smul_of_absolutelyContinuous_of_sigmaFinite
+    (G : Type*) [Group G] [MulAction G X] [MeasurableConstSMul G X]
+    [SigmaFinite μ] [SigmaFinite ν] [ErgodicSMul G X μ] [SMulInvariantMeasure G X ν]
+    (hνμ : ν ≪ μ) : ∃ c : NNReal, ν = c • μ := by
+  by_cases h : μ = 0
+  · refine ⟨0, ?_⟩
+    rw [zero_smul]
+    exact Measure.measure_univ_eq_zero.mp (hνμ (by simp [h]))
+  have : NeZero μ := ⟨h⟩
+  have hinv (g : G) : ν.rnDeriv μ ∘ (g • ·) =ᵐ[μ] ν.rnDeriv μ := by
+    have he : MeasurableEmbedding (g • · : X → X) := measurableEmbedding_const_smul _
+    have hv := he.rnDeriv_map ν μ
+    rw [(measurePreserving_smul g ν).map_eq, (measurePreserving_smul g μ).map_eq] at hv
+    exact hv
+  obtain ⟨c, hc⟩ := ae_eq_const_of_forall_ae_eq_comp_smul₀ G
+    (measurable_rnDeriv ν μ).nullMeasurable hinv
+  obtain ⟨x, hx, hx'⟩ := (hc.and (ν.rnDeriv_lt_top μ)).exists
+  have ht : c ≠ ∞ := (show c < ∞ from (show ν.rnDeriv μ x = c from hx) ▸ hx').ne
+  refine ⟨c.toNNReal, ?_⟩
+  calc
+    ν = μ.withDensity (ν.rnDeriv μ) := (Measure.withDensity_rnDeriv_eq ν μ hνμ).symm
+    _ = μ.withDensity (fun _ ↦ c) := withDensity_congr_ae hc
+    _ = c.toNNReal • μ := by
+      rw [withDensity_const, ← Measure.coe_nnreal_smul, ENNReal.coe_toNNReal ht]
+
 end SMul
 
 /-! ### The reverse direction -/
