@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Compact.SchurOrthogonality
 public import TauCeti.RepresentationTheory.Continuous.Unitary.InvariantForm
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Reconstruction
 import TauCeti.RepresentationTheory.Continuous.Basic
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 
 /-!
 # The Petersson product of algebraic modular forms
@@ -40,6 +41,8 @@ functions with the invariant pairing of algebraic modular forms.
   `TauCeti.FramedHermitianSpace.integral_mul_adelicFunction_eq_doubleCosetClassSum`: the integral
   of `Φ · φ_ℓ`, for `Φ(z, g) = L_g(π(z) c)` with linear forms `L_g`, is
   `ℓ(c) / (d [K₀ : K])` times the class integral, or the class sum, of `g ↦ L_g(φ(g))`.
+* `TauCeti.FramedHermitianSpace.integral_mul_adelicFunction_representation_eq_classIntegral`: the
+  same integral for coefficients given as a `Representation`.
 * `TauCeti.FramedHermitianSpace.petersson_adelicFunction_eq_classIntegral` and
   `TauCeti.FramedHermitianSpace.petersson_adelicFunction_eq_algebraicModularFormsPairing`: the
   Petersson product of the scalar functions of two forms, as a class integral at any level and as a
@@ -188,6 +191,25 @@ theorem integral_mul_adelicFunction_eq_classIntegral (π : ContRepresentation �
     (by rw [h_fun]; exact Subgroup.isOpen_mono (rightTranslationStabilizer_le_comp _ (a • ·)) hL) hK
   rw [h, h_fun, classIntegral_smul, smul_eq_mul, ha]
   ring
+
+/-- **The integration formula** `integral_mul_adelicFunction_eq_classIntegral` for a representation
+`ρ` that is not given as a `ContRepresentation`: on a finite-dimensional space every `ρ z` is
+continuous. -/
+theorem integral_mul_adelicFunction_representation_eq_classIntegral (ρ : Representation ℂ H W)
+    (hρ : ∀ w, Continuous fun z ↦ ρ z w) (hi : ρ.IsIrreducible)
+    (ℓ : W →ₗ[ℂ] ℂ) (c : W)
+    {φ : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)}
+    (hφ : φ ∈ V.algebraicModularForms ρ) {Φ : G → ℂ}
+    (hΦ : V.IsAutomorphicFunction Φ) {L : Gf → W →ₗ[ℂ] ℂ}
+    (hΦL : ∀ g, Φ g = L (finitePart E 1 g) (ρ (infinitePart E 1 g) c))
+    (hL : IsOpen (rightTranslationStabilizer (fun g ↦ L g (φ.val g)) : Set Gf))
+    {K : Subgroup Gf} (hK : IsUnitaryLevel K) :
+    ∫ g, Φ g * adelicFunction ρ ℓ φ.val g ∂quotHaar =
+      ℓ c / (finrank ℂ W * K.relIndex K₀) *
+        classIntegral V.finiteRationalPoints K fun g ↦ L g (φ.val g) := by
+  obtain ⟨π, rfl⟩ : ∃ π : ContRepresentation ℂ H W, π.toRepresentation = ρ :=
+    ⟨ρ.toContRepresentation, toContRepresentation_toRepresentation ρ⟩
+  exact V.integral_mul_adelicFunction_eq_classIntegral π hρ hi ℓ c hφ hΦ hΦL hL hK
 
 /-- **The integration formula at a level fixing the integrand.** In
 `integral_mul_adelicFunction_eq_classIntegral`, if right translation by the level `K` fixes

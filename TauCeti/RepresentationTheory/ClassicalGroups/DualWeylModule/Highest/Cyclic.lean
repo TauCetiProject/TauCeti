@@ -133,6 +133,13 @@ theorem highestVector_map {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* 
     φ ∘ highestVector R hμ l = highestVector S hμ l := by
   simp only [highestVector_def, ← prodEvalVector_map, highestArray_map]
 
+/-- The highest vector is real. -/
+@[simp]
+theorem star_highestVector {R : Type*} [CommRing R] [StarRing R]
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (l : ∀ τ, Fin (N τ) → α) :
+    star (highestVector R hμ l) = highestVector R hμ l :=
+  highestVector_map (starRingEnd R) hμ l
+
 /-- For `l τ` with distinct entries, `v⁺_l` is the pure tensor of the evaluation vectors of the
 permutation matrices of `highestPerm (l τ)`. -/
 theorem highestVector_eq_prodEvalVector_permMatrix (R : Type*) [CommRing R]
