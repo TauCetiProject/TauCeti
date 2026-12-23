@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.Topology.LocallyFinsupp.Indicator
 public import TauCeti.Topology.LocallyFinsupp.LocallyFiniteSum
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Chow.TopDimension
 
 /-!
 # Intersection of a `P`-divisor with cycles
@@ -252,12 +252,9 @@ theorem intersectionWithClosure_genericPoint :
 theorem intersectionWithClosure_mem_cyclesOfDimension (k : Type u) [Field k]
     [M.Over (Spec (.of k))] [LocallyOfFiniteType (M ↘ Spec (.of k))] {j : ℤ} {v : M}
     (hv : v ∈ Chow.pointsOfDimension M (j + 1)) :
-    D.intersectionWithClosure v ∈ Chow.cyclesOfDimension M j := by
-  refine D.intersectionWithSubscheme_mem_cyclesOfDimension _ k ?_
-  obtain ⟨n, hn, hnj⟩ := Chow.mem_pointsOfDimension.mp hv
-  refine Chow.mem_pointsOfDimension.mpr ⟨n, ?_, hnj⟩
-  rw [← (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.height_apply_eq_height,
-    subschemeι_genericPoint_vanishingIdeal_closure_singleton, hn]
+    D.intersectionWithClosure v ∈ Chow.cyclesOfDimension M j :=
+  D.intersectionWithSubscheme_mem_cyclesOfDimension _ k
+    (Chow.genericPoint_subscheme_vanishingIdeal_closure_mem_pointsOfDimension hv)
 
 /-- **Intersection of a `P`-divisor with cycles** (Kresch, Definition 1.5): the additive map
 `α ↦ D · α` on cycles of `M`, the linear extension of `[closure {v}] ↦ D · [closure {v}]`. -/

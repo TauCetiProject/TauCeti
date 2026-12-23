@@ -21,6 +21,7 @@ import Mathlib.NumberTheory.Padics.RingHoms
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.RingHoms
 
@@ -208,6 +209,10 @@ theorem ringChar_residueField : ringChar 𝓀[ℚ_[p]] = p := by
   refine CharP.ringChar_of_prime_eq_zero Fact.out ?_
   simpa only [← Nat.card_eq_fintype_card, natCard_residueField] using
     Nat.cast_card_eq_zero 𝓀[ℚ_[p]]
+
+/-- The residue field of `ℚ_[p]` is a ring of characteristic `p`, as an instance. -/
+instance charP_residueField : CharP 𝓀[ℚ_[p]] p :=
+  ringChar.of_eq (ringChar_residueField p)
 
 /-- The normalized absolute value on `ℚ_[p]` agrees with Mathlib's norm. -/
 @[simp]

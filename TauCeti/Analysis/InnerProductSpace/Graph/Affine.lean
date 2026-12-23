@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Continuous
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Analysis.Normed.Affine.ContinuousAffineMap
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
@@ -54,9 +55,8 @@ theorem exists_lipschitz_strict_epigraph_of_affineMap {s : Finset ι} (hs : s.No
     apply Finset.sup'_congr hs rfl
     intro i hi
     have hlin : (f i).contLinear ν ≠ 0 := (hf i hi).ne'
-    have hmap : f i (z + t • ν) = t * (f i).contLinear ν + f i z := by
-      rw [add_comm z, ← vadd_eq_add, ContinuousAffineMap.map_vadd]
-      simp
+    have hmap : f i (z + t • ν) = t * (f i).contLinear ν + f i z :=
+      ((f i).toAffineMap.map_add_smul z t ν).trans (add_comm _ _)
     simp only [hg, hmap, inner_add_left, inner_smul_left, RCLike.conj_to_real,
       real_inner_self_eq_norm_sq]
     field_simp

@@ -28,6 +28,8 @@ field.
   base ring.
 * `minpoly.coeff_zero_ne_zero_of_mem_nonZeroDivisors`: the minimal polynomial of an integral
   non-zero-divisor, in particular of an integral unit, has nonzero constant coefficient.
+* `minpoly.ne_zero_of_mem_rootSet`: a root, in a domain that is a faithful algebra over the
+  commutative base ring, of the minimal polynomial of a non-zero-divisor is nonzero.
 * `minpoly.eq_X_sub_C_pow`: if `(x - a) ^ n = 0` but `(x - a) ^ (n - 1) ≠ 0` for some `a` in the
   base field, then the minimal polynomial of `x` is `(X - a) ^ n`.
 * `minpoly.exists_eval_ne_zero`: the minimal polynomial of an integral element of a domain over a
@@ -95,6 +97,20 @@ theorem minpoly.coeff_zero_ne_zero_of_mem_nonZeroDivisors {A B : Type*} [CommRin
       have hmx := minpoly.aeval A x
       rwa [← h, map_mul, aeval_X] at hmx
   exact (degree_divX_lt hm.ne_zero).not_ge (minpoly.min A x hq hX)
+
+/-- A root, in a domain `L` that is a faithful `k`-algebra, of the minimal polynomial over a
+commutative ring `k` of a non-zero-divisor `x` of a ring `A` is nonzero: the constant coefficient
+of `minpoly k x` is nonzero. -/
+theorem minpoly.ne_zero_of_mem_rootSet {k A L : Type*} [CommRing k] [Ring A] [Algebra k A]
+    [CommRing L] [IsDomain L] [Algebra k L] [FaithfulSMul k L] {x : A}
+    (hx0 : x ∈ nonZeroDivisors A) {w : L} (hw : w ∈ (minpoly k x).rootSet L) : w ≠ 0 := by
+  have : Nontrivial k := (algebraMap k L).domain_nontrivial
+  have hx : IsIntegral k x := minpoly.ne_zero_iff.1 (Polynomial.ne_zero_of_mem_rootSet hw)
+  rintro rfl
+  have h := Polynomial.aeval_eq_zero_of_mem_rootSet hw
+  rw [← coeff_zero_eq_aeval_zero'] at h
+  exact minpoly.coeff_zero_ne_zero_of_mem_nonZeroDivisors hx hx0
+    ((FaithfulSMul.algebraMap_eq_zero_iff k L).1 h)
 
 /-- If `(x - a) ^ n = 0` but `(x - a) ^ (n - 1) ≠ 0` for some `a` in the base field `K`, then the
 minimal polynomial of `x` over `K` is `(X - a) ^ n`. For `a = 0` this is the minimal polynomial

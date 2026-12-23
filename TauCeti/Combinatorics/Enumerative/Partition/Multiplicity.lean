@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.Multiset
+public import TauCeti.Data.Finsupp.Multiset
 public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 
 /-!
@@ -56,6 +56,13 @@ def sigmaPartitionEquivFinsupp : (Σ n, Nat.Partition n) ≃ (ℕ →₀ ℕ) wh
 theorem parts_sigmaPartitionEquivFinsupp_symm (s : ℕ →₀ ℕ) :
     (sigmaPartitionEquivFinsupp.symm s).2.parts = (Finsupp.toMultiset s).map (· + 1) := by
   simp [sigmaPartitionEquivFinsupp, Multiset.filter_eq_self.mpr]
+
+/-- The size of the partition with multiplicity vector `d` is ∑ r, (r + 1) * d r. -/
+@[simp]
+theorem fst_sigmaPartitionEquivFinsupp_symm (d : ℕ →₀ ℕ) :
+    (sigmaPartitionEquivFinsupp.symm d).1 = Finsupp.weight (· + 1) d := by
+  rw [← (sigmaPartitionEquivFinsupp.symm d).2.parts_sum,
+    parts_sigmaPartitionEquivFinsupp_symm, Finsupp.sum_map_toMultiset, Finsupp.weight_apply]
 
 /-- The multiplicity vector of a partition `μ` takes at `r` the number of parts of `μ` equal to
 `r + 1`. -/
