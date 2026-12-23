@@ -32,9 +32,9 @@ multiplicative in `g`.
 
 ## Main results
 
-* `LinearMap.BilinForm.eq_adjointExtension_iff`: the action on the image and the kernel of
-  the left adjoint characterize the extension among all linear endomorphisms.
-
+* `LinearMap.BilinForm.eq_adjointExtension_iff`: when `t` pulls `B` back to `B'`, the
+  extension is the unique linear endomorphism of `V` sending each `t w` to `t (g w)` and
+  fixing the kernel of the left adjoint `π` pointwise.
 * `LinearMap.BilinForm.apply_leftAdjoint`: `B' (π v) w = B v (t w)`.
 * `LinearMap.BilinForm.leftAdjoint_apply_left`: `π (t w) = w` when `t` pulls `B` back
   to `B'`.
