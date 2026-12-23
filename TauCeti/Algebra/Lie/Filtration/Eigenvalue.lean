@@ -31,7 +31,6 @@ This is the descending counterpart, for the adjoint module, of the increasing we
 
 ## Main results
 
-* `TauCeti.eigenspace_ad_eq_eigenspace_toEnd_neg`: the eigenspaces of `ad h` in terms of `-h`.
 * `TauCeti.LieFiltration.ofEigenspaceAd_layer_le_iff`: a submodule contains layer `i` exactly when
   it contains the eigenspaces of `ad h` at the integers `j ≥ i`.
 * `IsSl2Triple.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot`: the filtration of the neutral element
@@ -43,14 +42,6 @@ public section
 open LieAlgebra
 
 namespace TauCeti
-
-/-- The eigenspace of `ad h` at `μ` is the eigenspace of the action of `-h` at `-μ`. -/
-theorem eigenspace_ad_eq_eigenspace_toEnd_neg {R L : Type*} [CommRing R] [LieRing L]
-    [LieAlgebra R L] (h : L) (μ : R) :
-    (ad R L h).eigenspace μ = (LieModule.toEnd R L L (-h)).eigenspace (-μ) := by
-  ext x
-  rw [Module.End.mem_eigenspace_iff, Module.End.mem_eigenspace_iff, LieModule.toEnd_apply_apply,
-    neg_lie, neg_smul, neg_inj, ad_apply]
 
 namespace LieFiltration
 

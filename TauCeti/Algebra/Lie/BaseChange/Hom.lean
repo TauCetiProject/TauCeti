@@ -53,6 +53,8 @@ complex Lie algebra.
 ## Main results
 
 * `TauCeti.LieAlgebra.span_range_includeRight`: the elements `1 ⊗ x` span `A ⊗[R] L` over `A`.
+* `LieAlgebra.ExtendScalars.coe_map`: the underlying linear map of `LieAlgebra.ExtendScalars.map`
+  is `TensorProduct.map`.
 * `LieAlgebra.ExtendScalars.map_mem_baseChange`: the extension of a homomorphism along a map of
   coefficient algebras is compatible with the extensions of submodules.
 * `LieHom.baseChange_id` and `LieHom.baseChange_comp`: extension of scalars is functorial, and so
@@ -101,14 +103,24 @@ theorem span_range_includeRight : Submodule.span A (Set.range (includeRight R L 
 
 end TauCeti.LieAlgebra
 
+/-- The linear map underlying the extension of a homomorphism `f` along a map `g` of coefficient
+algebras is `g ⊗ f`. -/
+theorem LieAlgebra.ExtendScalars.coe_map {R A B L L' : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L']
+    [LieAlgebra R L'] (g : A →ₐ[R] B) (f : L →ₗ⁅R⁆ L') :
+    (LieAlgebra.ExtendScalars.map g f : A ⊗[R] L →ₗ[R] B ⊗[R] L') =
+      TensorProduct.map g.toLinearMap (f : L →ₗ[R] L') :=
+  (rfl)
+
 /-- If `f : L →ₗ⁅R⁆ L'` carries a submodule `p` into `q`, then the extension `g ⊗ f` of `f` along a
 map `g : A →ₐ[R] B` of coefficient algebras carries `p.baseChange A` into `q.baseChange B`. -/
 theorem LieAlgebra.ExtendScalars.map_mem_baseChange {R A B L L' : Type*} [CommRing R] [CommRing A]
     [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L']
     [LieAlgebra R L'] (g : A →ₐ[R] B) {f : L →ₗ⁅R⁆ L'} {p : Submodule R L} {q : Submodule R L'}
     (h : p ≤ q.comap (f : L →ₗ[R] L')) {x : A ⊗[R] L} (hx : x ∈ p.baseChange A) :
-    LieAlgebra.ExtendScalars.map g f x ∈ q.baseChange B :=
-  Submodule.baseChange_mono B (Submodule.map_le_iff_le_comap.2 h)
+    LieAlgebra.ExtendScalars.map g f x ∈ q.baseChange B := by
+  rw [← LieHom.coe_toLinearMap, LieAlgebra.ExtendScalars.coe_map]
+  exact Submodule.baseChange_mono B (Submodule.map_le_iff_le_comap.2 h)
     (Submodule.map_mem_baseChange p g.toLinearMap (f : L →ₗ[R] L') hx)
 
 namespace LieHom

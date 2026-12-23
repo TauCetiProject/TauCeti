@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Derivation.Basic
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.RingTheory.Derivation.Matrix
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Gauge transformations by exponentials in a Lie algebra with derivation
@@ -138,14 +139,9 @@ theorem _root_.LieHom.map_expGauge {L' : Type*} [LieRing L'] [LieAlgebra K L']
     g (D.expGauge x A) = D'.expGauge (g x) (g A) := by
   obtain ⟨N, hN⟩ := hx
   obtain ⟨N', hN'⟩ := hgx
-  have hpow (n : ℕ) (z : L) :
-      g ((LieAlgebra.ad K L x ^ n) z) = (LieAlgebra.ad K L' (g x) ^ n) (g z) := by
-    induction n with
-    | zero => simp
-    | succ n ih => simp only [pow_succ', mul_apply_eq_comp, LieAlgebra.ad_apply, LieHom.map_lie, ih]
   rw [D.expGauge_eq_sum (pow_eq_zero_of_le (le_max_left N N') hN),
     D'.expGauge_eq_sum (pow_eq_zero_of_le (le_max_right N N') hN')]
-  simp only [map_add, map_sum, map_smul, hpow, map_sub, LieHom.map_lie, hD]
+  simp only [map_add, map_sum, map_smul, LieHom.map_ad_pow, map_sub, LieHom.map_lie, hD]
 
 /-! ### The representation by infinitesimal gauge transformations -/
 
@@ -242,24 +238,20 @@ theorem expGauge_eq_exp_mul_mul_exp_neg_sub (D : LieDerivation K A A)
       D (IsNilpotent.exp x) * IsNilpotent.exp (-x) := by
   obtain ⟨N, hN⟩ := LieAlgebra.ad_nilpotent_of_nilpotent (R := K) hx
   -- Work in `End A`, where `D` is an element and conjugation by `exp x` is `exp (ad x)`.
-  let l : A → Module.End K A := LinearMap.mulLeft K
-  have hl : IsNilpotent (l x) := (LinearMap.isNilpotent_mulLeft_iff K x).2 hx
+  let l : A →ₗ⁅K⁆ Module.End K A := (Algebra.lmul K A).toLieHom
+  have hmul (a : A) : l a = LinearMap.mulLeft K a := by ext; simp [l]
+  have hl : IsNilpotent (l x) := by rwa [hmul, LinearMap.isNilpotent_mulLeft_iff]
   have hzero : D 1 = 0 := by simpa using hD 1 1
   have hbr : ⁅l x, (D : A →ₗ[K] A) + l M⁆ = l (⁅x, M⁆ - D x) := by
     ext a
-    simp [l, Ring.lie_def, hD, mul_add, sub_mul, mul_assoc]
+    simp [l, Ring.lie_def, hD, mul_add, mul_assoc]
     abel
   have had (n : ℕ) (z : A) : (LieAlgebra.ad K (Module.End K A) (l x) ^ n) (l z) =
-      l ((LieAlgebra.ad K A x ^ n) z) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      ext a
-      simp only [pow_succ', mul_apply_eq_comp, ih]
-      simp [l, Ring.lie_def, sub_mul, mul_assoc]
+      l ((LieAlgebra.ad K A x ^ n) z) :=
+    (l.map_ad_pow x n z).symm
   have hkill : (LieAlgebra.ad K (Module.End K A) (l x) ^ (N + 1)) ((D : A →ₗ[K] A) + l M) = 0 := by
-    rw [pow_succ, mul_apply_eq_comp, LieAlgebra.ad_apply, hbr, had, hN]
-    simp [l]
+    rw [pow_succ, mul_apply_eq_comp, LieAlgebra.ad_apply, hbr, had, hN, LinearMap.zero_apply,
+      map_zero]
   -- Evaluate `exp X * Y * exp (-X) = exp (ad X) Y` at `1`, for `X = l x` and `Y = D + l M`.
   have key := congr($(TauCeti.expAd_apply_eq_exp_mul_exp_neg (K := K) (y := (D : A →ₗ[K] A) + l M)
     hl) 1)
@@ -269,9 +261,9 @@ theorem expGauge_eq_exp_mul_mul_exp_neg_sub (D : LieDerivation K A A)
       -(IsNilpotent.exp x * D (IsNilpotent.exp (-x))) := by
     rw [eq_neg_iff_add_eq_zero, ← hD, IsNilpotent.exp_mul_exp_neg_self hx, hzero]
   rw [D.expGauge_eq_sum hN, hexp]
-  have hneg : -l x = l (-x) := by ext; simp [l]
-  rw [pow_zero, one_apply_eq_self, hneg, hx.exp_mulLeft_apply, hx.neg.exp_mulLeft_apply] at key
-  simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply, l,
+  rw [pow_zero, one_apply_eq_self, ← map_neg, hmul x, hmul (-x), hx.exp_mulLeft_apply,
+    hx.neg.exp_mulLeft_apply] at key
+  simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply, hmul,
     LinearMap.mulLeft_apply, mul_one, hzero, zero_add,
     Nat.factorial_zero, Nat.cast_one, inv_one, one_smul, LieDerivation.coeFn_coe] at key
   simp only [algebraMap_smul]

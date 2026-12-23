@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Filtration.Operations
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Derivation.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
@@ -92,9 +93,9 @@ theorem expGauge_sub_expGauge_sub_lie_mem_layer (hD : ∀ i, ∀ x ∈ F.layer i
   have hPsucc (z : L) (n : ℕ) : P z (n + 1) = ⁅z, P z n⁆ := by
     simp only [P, pow_succ', mul_apply_eq_comp, LieAlgebra.ad_apply]
   have hP (n : ℕ) : P x n ∈ F.layer 0 := by
-    induction n with
-    | zero => simpa [P] using hv' hx
-    | succ n ih => exact hPsucc x n ▸ F.antitone (by omega) (F.lie_mem hx ih)
+    have h := F.ad_pow_apply_mem_layer hx (hv' hx) n
+    rw [ad_pow_apply_eq_ad_pow_apply A K] at h
+    exact F.antitone (by rw [sub_self, add_zero]; exact nsmul_nonneg hd n) h
   have hvsub : v (x - y) = v x - v y := by simp only [v, sub_lie, map_sub]; abel
   -- The terms of positive degree of the two series agree modulo layer `m`.
   have hPsub (n : ℕ) : P x (n + 1) - P y (n + 1) ∈ F.layer m := by
@@ -204,14 +205,6 @@ variable {K 𝔤 : Type*} [CommRing K] [Algebra ℚ K] [LieRing 𝔤] [LieAlgebr
   {F : LieFiltration ℤ K 𝔤} {d : ℤ} {f : 𝔤}
 
 omit [Algebra ℚ K] in
-/-- The derivation `δ ⊗ 1` of `B ⊗ 𝔤` preserves the extension of scalars of every submodule. -/
-private theorem ofDerivation_mem_baseChange (p : Submodule K 𝔤) {B : Type*} [CommRing B]
-    [Algebra K B] (δ : Derivation K B B) {x : B ⊗[K] 𝔤} (hx : x ∈ p.baseChange B) :
-    Lie.Derivation.ofDerivation 𝔤 δ x ∈ p.baseChange B := by
-  simpa only [Lie.Derivation.ofDerivation_apply, LinearMap.rTensor_def, Submodule.map_id] using
-    Submodule.map_mem_baseChange p δ.toLinearMap LinearMap.id hx
-
-omit [Algebra ℚ K] in
 /-- If every `b ∈ p` can be moved into `V` by adding `⁅y, f⁆` for some `y ∈ q`, then the same holds
 after extension of scalars. -/
 private theorem exists_mem_baseChange_add_lie_mem {p q V : Submodule K 𝔤}
@@ -243,7 +236,7 @@ private theorem eq_zero_of_mem_baseChange_of_lie_mem {p V : Submodule K 𝔤}
     (h : ∀ y ∈ p, ⁅y, f⁆ ∈ V → y = 0) {B : Type*} [CommRing B] [Algebra K B] [Module.Flat K B]
     {y : B ⊗[K] 𝔤} (hy : y ∈ p.baseChange B) (hyV : ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ V.baseChange B) :
     y = 0 := by
-  obtain ⟨y, rfl⟩ := hy
+  obtain ⟨y, rfl⟩ := Submodule.toBaseChange_surjective' _ _ hy
   let g : p →ₗ[K] 𝔤 ⧸ V :=
     V.mkQ ∘ₗ (LieAlgebra.ad K 𝔤 : 𝔤 →ₗ[K] Module.End K 𝔤).flip f ∘ₗ p.subtype
   have hg : Function.Injective g := by
@@ -251,9 +244,9 @@ private theorem eq_zero_of_mem_baseChange_of_lie_mem {p V : Submodule K 𝔤}
     intro z hz
     exact Subtype.ext (h z z.property (by simpa [g] using hz))
   have key (y : B ⊗[K] p) :
-      V.mkQ.lTensor B ⁅p.subtype.baseChange B y, 1 ⊗ₜ f⁆ = g.lTensor B y := by
+      V.mkQ.baseChange B ⁅(p.toBaseChange B y : B ⊗[K] 𝔤), 1 ⊗ₜ f⁆ = g.lTensor B y := by
     induction y with
-    | add y y' hy hy' => simp only [map_add, add_lie, hy, hy']
+    | add y y' hy hy' => simp only [map_add, Submodule.coe_add, add_lie, hy, hy']
     | tmul b z => simp [g]
   have hker : V.baseChange B ≤ LinearMap.ker (V.mkQ.baseChange B) := by
     rw [Submodule.baseChange_eq_span, Submodule.span_le]
@@ -261,8 +254,8 @@ private theorem eq_zero_of_mem_baseChange_of_lie_mem {p V : Submodule K 𝔤}
     simp [(Submodule.Quotient.mk_eq_zero V).2 hv]
   have hy0 : y = 0 := Module.Flat.lTensor_preserves_injective_linearMap g hg <| by
     rw [map_zero, ← key]
-    exact hker hyV
-  rw [hy0, map_zero]
+    exact LinearMap.mem_ker.1 (hker hyV)
+  rw [hy0, map_zero, ZeroMemClass.coe_zero]
 
 /-- For `x` in the extension of layer `d ≥ 0`, the gauge transformation by `exp x` preserves the set
 of connections `δ + a` with `a - f` in the extension of layer `0`, in both directions. -/
@@ -274,7 +267,7 @@ theorem expGauge_sub_mem_baseChange_layer_zero_iff (hd : 0 ≤ d) (hf : f ∈ F.
   simp only [← F.baseChange_layer B] at hx ⊢
   refine LieDerivation.expGauge_sub_mem_layer_zero_iff _ (fun i x hx ↦ ?_) hd ?_ hx
   · rw [LieFiltration.baseChange_layer] at hx ⊢
-    exact ofDerivation_mem_baseChange _ δ hx
+    exact Lie.Derivation.ofDerivation_mem_baseChange δ hx
   · rw [LieFiltration.baseChange_layer]
     exact Submodule.tmul_mem_baseChange_of_mem _ hf
 
@@ -296,7 +289,7 @@ theorem existsUnique_mem_baseChange_expGauge_sub_mem {M N : ℤ} (hM : F.layer M
     (F.baseChange_layer_eq_bot B hN) (fun i x hx ↦ ?_) ?_ (fun i hi b hb ↦ ?_)
     (fun y hy hyV ↦ ?_) ha
   all_goals simp only [LieFiltration.baseChange_layer] at *
-  · exact ofDerivation_mem_baseChange _ δ hx
+  · exact Lie.Derivation.ofDerivation_mem_baseChange δ hx
   · exact Submodule.tmul_mem_baseChange_of_mem _ hf
   · exact exists_mem_baseChange_add_lie_mem (hsurj i hi) hb
   · exact eq_zero_of_mem_baseChange_of_lie_mem hinj hy hyV

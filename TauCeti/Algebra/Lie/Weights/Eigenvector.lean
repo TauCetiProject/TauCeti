@@ -72,6 +72,7 @@ action. This is how a weight is read off a coordinate of a vector in an explicit
 * `TauCeti.lie_mem_eigenspace_toEnd_add`: for a single `h : L`, an `ad h`-eigenvector of
   eigenvalue `a` maps an `h`-eigenvector of eigenvalue `b` in a module to one of eigenvalue
   `a + b`.
+* `TauCeti.eigenspace_ad_eq_eigenspace_toEnd_neg`: the eigenspaces of `ad h` in terms of `-h`.
 * `TauCeti.lie_pow_toEnd_eq_smul`: for a single `x : L`, applying an `x`-eigenvector `f` of
   eigenvalue `c` to an `x`-eigenvector of eigenvalue `a`, `k` times, gives an `x`-eigenvector of
   eigenvalue `a + k c`.
@@ -108,6 +109,13 @@ theorem lie_mem_eigenspace_toEnd_add {h x : L} {v : M} {a b : R}
   rw [Module.End.mem_eigenspace_iff, ad_apply] at hx
   rw [Module.End.mem_eigenspace_iff, toEnd_apply_apply] at hv ⊢
   rw [leibniz_lie h x v, hx, hv, smul_lie, lie_smul, add_smul]
+
+/-- The eigenspace of `ad h` at `μ` is the eigenspace of the action of `-h` at `-μ`. -/
+theorem eigenspace_ad_eq_eigenspace_toEnd_neg (h : L) (μ : R) :
+    (ad R L h).eigenspace μ = (toEnd R L L (-h)).eigenspace (-μ) := by
+  ext x
+  rw [Module.End.mem_eigenspace_iff, Module.End.mem_eigenspace_iff, toEnd_apply_apply,
+    neg_lie, neg_smul, neg_inj, ad_apply]
 
 /-- The bracket of a simultaneous eigenvector of the `ad Hᵢ` of eigenvalues `χ` with a
 simultaneous eigenvector of the `Hᵢ` acting on a Lie module, of eigenvalues `ψ`, is a simultaneous
