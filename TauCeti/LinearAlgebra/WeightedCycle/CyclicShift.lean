@@ -8,7 +8,7 @@ module
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Group.Action.Pow
 import Mathlib.Tactic.LinearCombination
-public import TauCeti.Data.ZMod.Basic
+public import Mathlib.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Algebra.Order.Floor.BigOperators
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
