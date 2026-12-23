@@ -57,6 +57,13 @@ noncomputable def twistedConjGroupoidEquivalence (σ : A →ₐ[R] A) :
     σ.TwistedConjGroupoid R[T;T⁻¹] ≌ (Units.map (σ : A →* A)).TwistedConjGroupoid :=
   MonoidHom.TwistedConjGroupoid.congr pointsMulEquiv (MonoidHom.ext (pointsMulEquiv_mapValue σ))
 
+/-- The equivalence of groupoids is the one induced by the points equivalence. -/
+theorem twistedConjGroupoidEquivalence_eq_congr (σ : A →ₐ[R] A) :
+    twistedConjGroupoidEquivalence (R := R) σ =
+      MonoidHom.TwistedConjGroupoid.congr pointsMulEquiv
+        (MonoidHom.ext (pointsMulEquiv_mapValue σ)) :=
+  (rfl)
+
 /-- The equivalence of groupoids is the functor induced by the points equivalence. -/
 @[simp]
 theorem twistedConjGroupoidEquivalence_functor (σ : A →ₐ[R] A) :

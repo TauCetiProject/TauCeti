@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Equiv.Semiconj
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Map
 public import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
 public import TauCeti.GroupTheory.TwistedConjClasses
@@ -339,11 +340,13 @@ twisted conjugation. -/
 def congr (e : G ≃* G') (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) :
     σ.TwistedConjGroupoid ≌ τ.TwistedConjGroupoid :=
   have he' := e.symm_comp_eq_comp_symm_iff.2 he
-  .mk (map (e : G →* G') he) (map (e.symm : G' →* G) he')
-    (eqToIso <| ((map_comp _ he _ he' (by simp)).trans <|
-      (map_congr e.toMonoidHom_symm_comp_toMonoidHom _ (by simp)).trans (map_id _)).symm)
-    (eqToIso <| (map_comp _ he' _ he (by simp)).trans <|
-      (map_congr e.toMonoidHom_comp_toMonoidHom_symm _ (by simp)).trans (map_id _))
+  { functor := map (e : G →* G') he
+    inverse := map (e.symm : G' →* G) he'
+    unitIso := eqToIso <| ((map_comp _ he _ he' (by simp)).trans <|
+      (map_congr e.toMonoidHom_symm_comp_toMonoidHom _ (by simp)).trans (map_id _)).symm
+    counitIso := eqToIso <| (map_comp _ he' _ he (by simp)).trans <|
+      (map_congr e.toMonoidHom_comp_toMonoidHom_symm _ (by simp)).trans (map_id _)
+    functor_unitIso_comp _ := by ext; simp [eqToHom_app] }
 
 /-- The equivalence induced by an isomorphism `e` is the functor induced by `e`. -/
 @[simp]
@@ -358,6 +361,34 @@ theorem congr_inverse (e : G ≃* G') (he : (e : G →* G').comp σ = τ.comp (e
     (congr e he).inverse =
       map (e.symm : G' →* G) (e.symm_comp_eq_comp_symm_iff.2 he) :=
   (rfl)
+
+/-- The unit of the equivalence induced by an isomorphism has conjugator `1`. -/
+@[simp]
+theorem conjugator_congr_unit_app (e : G ≃* G')
+    (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) (a : σ.TwistedConjGroupoid) :
+    conjugator ((congr e he).unit.app a) = 1 := by
+  simp [congr, eqToHom_app]
+
+/-- The inverse of the unit of the equivalence induced by an isomorphism has conjugator `1`. -/
+@[simp]
+theorem conjugator_congr_unitInv_app (e : G ≃* G')
+    (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) (a : σ.TwistedConjGroupoid) :
+    conjugator ((congr e he).unitInv.app a) = 1 := by
+  simp [congr, eqToHom_app]
+
+/-- The counit of the equivalence induced by an isomorphism has conjugator `1`. -/
+@[simp]
+theorem conjugator_congr_counit_app (e : G ≃* G')
+    (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) (b : τ.TwistedConjGroupoid) :
+    conjugator ((congr e he).counit.app b) = 1 := by
+  simp [congr, eqToHom_app]
+
+/-- The inverse of the counit of the equivalence induced by an isomorphism has conjugator `1`. -/
+@[simp]
+theorem conjugator_congr_counitInv_app (e : G ≃* G')
+    (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) (b : τ.TwistedConjGroupoid) :
+    conjugator ((congr e he).counitInv.app b) = 1 := by
+  simp [congr, eqToHom_app]
 
 end Map
 

@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.FixedPointFree
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import TauCeti.Algebra.Group.Action.TwistedConj
-public import TauCeti.Algebra.Group.Equiv.Semiconj
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 
 /-!
