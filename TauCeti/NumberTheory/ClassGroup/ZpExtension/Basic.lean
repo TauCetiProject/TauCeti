@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.ZpExtension
 public import TauCeti.NumberTheory.NumberField.ClassNumber.RingEquiv
 public import TauCeti.RingTheory.ClassGroup.RelNorm
+import TauCeti.RingTheory.ClassGroup.Extension
 import TauCeti.RingTheory.ClassGroup.Galois
 
 /-!
@@ -111,17 +112,16 @@ theorem layerExtend_mk0 {n m : ℕ} (h : n ≤ m) (I : (Ideal (𝓞 (E.layer n))
   letI := E.layerAlgebra h
   ClassGroup.extendedHom_mk0 _ _ I
 
+omit [NumberField K] in
 /-- The layer extension from a layer to itself is the identity. -/
 @[simp]
 theorem layerExtend_self (n : ℕ) (c : ClassGroup (𝓞 (E.layer n))) :
     E.layerExtend (le_refl n) c = c := by
   let := E.layerAlgebra (le_refl n)
-  obtain ⟨I, rfl⟩ := ClassGroup.mk0_surjective c
-  rw [layerExtend_mk0]
-  congr 1
-  ext1
+  rw [layerExtend, ClassGroup.extendedHom_eq_map]
   -- Along `Kₙ ⊆ Kₙ`, the algebra map of `𝓞 Kₙ` is the identity.
-  exact (congrArg (Ideal.map · I.val) (RingHom.ext fun _ ↦ rfl)).trans (Ideal.map_id _)
+  exact (DFunLike.congr_fun (ClassGroup.map_congr (RingHom.ext fun _ ↦ rfl) _
+    Function.injective_id) c).trans (ClassGroup.map_id c)
 
 /-- **Norming an extended class is the power `p ^ (m - n)`**: for `n ≤ m` and an ideal class `c`
 of `𝓞 Kₙ`, the norm from `Kₘ` of the extension of `c` to `Kₘ` is `c ^ p ^ (m - n)`. -/
@@ -194,6 +194,7 @@ theorem layerNorm_layerNorm {n m k : ℕ} (hnm : n ≤ m) (hmk : m ≤ k)
   have := E.isScalarTower_layerAlgebra_layerAlgebra hnm hmk
   exact ClassGroup.relNorm_relNorm (𝓞 (E.layer m)) c
 
+omit [NumberField K] in
 /-- **Transitivity of the layer extension** along `Kₙ ⊆ Kₘ ⊆ Kₖ`. -/
 @[simp]
 theorem layerExtend_layerExtend {n m k : ℕ} (hnm : n ≤ m) (hmk : m ≤ k)
@@ -203,7 +204,10 @@ theorem layerExtend_layerExtend {n m k : ℕ} (hnm : n ≤ m) (hmk : m ≤ k)
   let := E.layerAlgebra hmk
   let := E.layerAlgebra (hnm.trans hmk)
   have := E.isScalarTower_layerAlgebra_layerAlgebra hnm hmk
-  exact ClassGroup.extendedHom_comp_apply _ _ _ c
+  rw [layerExtend, layerExtend, ClassGroup.extendedHom_eq_map (𝓞 (E.layer m))]
+  exact DFunLike.congr_fun (ClassGroup.map_comp_extendedHom
+    (IsScalarTower.toAlgHom (𝓞 (E.layer n)) (𝓞 (E.layer m)) (𝓞 (E.layer k)))
+    (FaithfulSMul.algebraMap_injective _ _)) c
 
 end ZpExtension
 
