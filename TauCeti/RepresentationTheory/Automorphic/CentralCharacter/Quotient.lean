@@ -27,8 +27,7 @@ need not be, but the following are functions on `G ⧸ Z`:
 So the norm and the inner product of functions with such a central character can be defined as
 integrals over `G ⧸ Z` instead of `G`: on each coset `g Z` the integrands `‖f‖ ^ 2` and
 `star f * f'` are constant. This file constructs the integrands; it defines no measure or integral.
-The subgroup `Z` is arbitrary; that it is central is assumed only for the compatibility with right
-translation.
+The subgroup `Z` is arbitrary; it need not be central.
 
 ## Main definitions
 
@@ -121,15 +120,6 @@ theorem centralCharacterPairing_apply_mk (hχ : ∀ z, (χ z : k) ∈ unitary k)
     (f f' : centralCharacterSubmodule Z χ) (g : G) :
     centralCharacterPairing hχ f f' (g : G ⧸ Z) = star ((f : G → k) g) * (f' : G → k) g :=
   centralCharacterSubmoduleOneEquiv_apply_mk ..
-
-/-- For central `Z`, right translation by `y ∈ G` carries the pairing to its right translate, which
-is well defined on `G ⧸ Z`. -/
-theorem centralCharacterPairing_centralCharacterRepresentation (hZ : Z ≤ Subgroup.center G)
-    (hχ : ∀ z, (χ z : k) ∈ unitary k) (y : G) (f f' : centralCharacterSubmodule Z χ) (g : G) :
-    centralCharacterPairing hχ (centralCharacterRepresentation χ hZ y f)
-        (centralCharacterRepresentation χ hZ y f') (g : G ⧸ Z) =
-      centralCharacterPairing hχ f f' ((g * y : G) : G ⧸ Z) := by
-  simp
 
 end CommSemiring
 
