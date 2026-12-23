@@ -83,9 +83,9 @@ theorem exists_localDatum_pairFlip_eq_smul_map (u : b → ℤˣ) (s : n → ℤ�
   have hf : (((Units.map f.toMonoidHom c : (piIntegers E S)ˣ) : piIntegers E S) :
       ∀ w : S, w.val.adicCompletion E) =
         restrictAt E S ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) := by
-    rw [Units.coe_map]
-    -- the value of the restricted homomorphism `f` is that of `restrictAt E S`, by definition
-    rfl
+    simp only [f, AlgHom.toRingHom_eq_coe, RingHom.toMonoidHom_eq_coe, Units.coe_map,
+      MonoidHom.coe_ofClass, RingHom.codRestrict_apply, RingHom.coe_comp, RingHom.coe_coe,
+      Subalgebra.coe_val, Function.comp_apply]
   refine ⟨Units.map f.toMonoidHom c, fun Φ₀ Ψ₀ hm ↦ ?_⟩
   rw [localDatum_def, localDatum_def, CoordChange.map_realIntegrated, ← map_smul]
   congr 1
