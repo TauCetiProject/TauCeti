@@ -62,10 +62,11 @@ omit [IsAffine X] in
 is the image of Frobenius minus the identity. -/
 lemma Etale.exact_artinSchreier_boundary :
     Function.Exact ((frobenius R p : R →+ R) - AddMonoidHom.id R)
-      ((H.δ (artinSchreier_sequence X p (e.natCast_eq_zero p)) 0 1 rfl).comp
+      ((H.δ (artinSchreier_sequence X p
+        (e.toRingHom.natCast_eq_zero_of_injective e.injective p)) 0 1 rfl).comp
         ((H.equiv₀ (GaEtale X) (Etale.mkIdTerminal X)).trans
           e.toAddEquiv).symm.toAddMonoidHom) := by
-  have hp := e.natCast_eq_zero p
+  have hp := e.toRingHom.natCast_eq_zero_of_injective e.injective p
   let a : (GaEtale X).H 0 ≃+ Γ(X, ⊤) := H.equiv₀ _ (Etale.mkIdTerminal X)
   let b := a.trans e.toAddEquiv
   have hex := H.exact_map_δ (artinSchreier_sequence X p hp) 0 1 rfl
@@ -85,7 +86,7 @@ of the coordinate ring by the image of Frobenius minus the identity. -/
 def Etale.artinSchreierH1Equiv :
     (artinSchreierConstant X p).H 1 ≃+
       R ⧸ ((frobenius R p : R →+ R) - AddMonoidHom.id R).range :=
-  let hp := e.natCast_eq_zero p
+  let hp := e.toRingHom.natCast_eq_zero_of_injective e.injective p
   let b := (H.equiv₀ (GaEtale X) (Etale.mkIdTerminal X)).trans e.toAddEquiv
   -- Give the boundary its constant-sheaf target here, so taking the inverse below
   -- uses the same cohomology group on both sides of the quotient equivalence.
@@ -100,7 +101,8 @@ def Etale.artinSchreierH1Equiv :
 @[simp]
 lemma Etale.artinSchreierH1Equiv_apply_δ (r : R) :
     Etale.artinSchreierH1Equiv p X e
-      (H.δ (artinSchreier_sequence X p (e.natCast_eq_zero p)) 0 1 rfl
+      (H.δ (artinSchreier_sequence X p
+        (e.toRingHom.natCast_eq_zero_of_injective e.injective p)) 0 1 rfl
         ((H.equiv₀ (GaEtale X) (Etale.mkIdTerminal X)).symm (e.symm r))) =
       QuotientAddGroup.mk r := by
   dsimp only [Etale.artinSchreierH1Equiv]
@@ -108,7 +110,8 @@ lemma Etale.artinSchreierH1Equiv_apply_δ (r : R) :
   symm
   refine (QuotientAddGroup.liftEquiv_mk _ _ _ r).trans ?_
   -- The lift applies the boundary after the inverse change of coordinates on H⁰.
-  exact congrArg (H.δ (artinSchreier_sequence X p (e.natCast_eq_zero p)) 0 1 rfl)
+  exact congrArg (H.δ (artinSchreier_sequence X p
+      (e.toRingHom.natCast_eq_zero_of_injective e.injective p)) 0 1 rfl)
     (AddEquiv.symm_trans_apply
       (H.equiv₀ (GaEtale X) (Etale.mkIdTerminal X) : _ ≃+ Γ(X, ⊤)) e.toAddEquiv r)
 
@@ -116,7 +119,8 @@ lemma Etale.artinSchreierH1Equiv_apply_δ (r : R) :
 @[simp]
 lemma Etale.artinSchreierH1Equiv_symm_mk (r : R) :
     (Etale.artinSchreierH1Equiv p X e).symm (QuotientAddGroup.mk r) =
-      H.δ (artinSchreier_sequence X p (e.natCast_eq_zero p)) 0 1 rfl
+      H.δ (artinSchreier_sequence X p
+        (e.toRingHom.natCast_eq_zero_of_injective e.injective p)) 0 1 rfl
         ((H.equiv₀ (GaEtale X) (Etale.mkIdTerminal X)).symm (e.symm r)) :=
   (AddEquiv.symm_apply_eq _).mpr (Etale.artinSchreierH1Equiv_apply_δ p X e r).symm
 
@@ -133,7 +137,8 @@ def Etale.artinSchreierH1EquivSpec :
 lemma Etale.artinSchreierH1EquivSpec_apply_δ (r : K) :
     Etale.artinSchreierH1EquivSpec p K
       (H.δ (artinSchreier_sequence (Spec (.of K)) p
-        ((ΓSpecIso (.of K)).commRingCatIsoToRingEquiv.natCast_eq_zero p)) 0 1 rfl
+        ((ΓSpecIso (.of K)).commRingCatIsoToRingEquiv.toRingHom.natCast_eq_zero_of_injective
+          (ΓSpecIso (.of K)).commRingCatIsoToRingEquiv.injective p)) 0 1 rfl
         ((H.equiv₀ (GaEtale (Spec (.of K))) (Etale.mkIdTerminal _)).symm
           ((ΓSpecIso (.of K)).commRingCatIsoToRingEquiv.symm r))) =
       QuotientAddGroup.mk r :=
@@ -145,7 +150,8 @@ to its Artin–Schreier connecting class. -/
 lemma Etale.artinSchreierH1EquivSpec_symm_mk (r : K) :
     (Etale.artinSchreierH1EquivSpec p K).symm (QuotientAddGroup.mk r) =
       H.δ (artinSchreier_sequence (Spec (.of K)) p
-        ((ΓSpecIso (.of K)).commRingCatIsoToRingEquiv.natCast_eq_zero p)) 0 1 rfl
+        ((ΓSpecIso (.of K)).commRingCatIsoToRingEquiv.toRingHom.natCast_eq_zero_of_injective
+          (ΓSpecIso (.of K)).commRingCatIsoToRingEquiv.injective p)) 0 1 rfl
         ((H.equiv₀ (GaEtale (Spec (.of K))) (Etale.mkIdTerminal _)).symm
           ((ΓSpecIso (.of K)).commRingCatIsoToRingEquiv.symm r)) :=
   Etale.artinSchreierH1Equiv_symm_mk p _ _ r

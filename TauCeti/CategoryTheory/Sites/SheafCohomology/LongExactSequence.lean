@@ -23,7 +23,7 @@ follow from it.
 
 ## Main declarations
 
-* `CategoryTheory.Sheaf.H.map_nsmul_id_apply`, the action of a multiple of the identity,
+* `CategoryTheory.Sheaf.H.map_nsmul_apply`, the action of a multiple of a sheaf map,
   and `CategoryTheory.Sheaf.H.powMonoidHom_comp`, its expression in multiplicative coordinates;
 * `CategoryTheory.Sheaf.H.map_injective`, the injectivity of `H⁰(F₁) →+ H⁰(F₂)`, which is where
   the sequence starts;
@@ -82,13 +82,11 @@ lemma ofHom_map_id (F : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
   ext x
   exact map_id_apply x
 
-/-- Multiplication by a natural number acts by the same multiple in every degree. -/
+/-- A natural multiple of a sheaf map acts by the same multiple in every degree. -/
 @[simp]
-lemma map_nsmul_id_apply {G : Sheaf J AddCommGrpCat.{w}} (n : ℕ) {q : ℕ} (x : H G q) :
-    map (n • 𝟙 G) q x = n • x := by
-  simpa only [AddMonoidHom.mk'_apply, map_id_apply] using
-    map_nsmul (AddMonoidHom.mk' (fun f : G ⟶ G ↦ map f q x) (fun f g ↦ map_add_apply f g x))
-      n (𝟙 G)
+lemma map_nsmul_apply {F G : Sheaf J AddCommGrpCat.{w}} (n : ℕ) (f : F ⟶ G) {q : ℕ}
+    (x : H F q) : map (n • f) q x = n • map f q x :=
+  map_nsmul (AddMonoidHom.mk' (fun f : F ⟶ G ↦ map f q x) (fun f g ↦ map_add_apply f g x)) n f
 
 /-- In multiplicative coordinates, the map induced by `n` times the identity raises
 cohomology classes to the `n`-th power. -/
@@ -98,7 +96,7 @@ lemma powMonoidHom_comp {G : Sheaf J AddCommGrpCat.{w}}
     (powMonoidHom n).comp a =
       a.comp (AddMonoidHom.toMultiplicative (map (n • 𝟙 G) q)) := by
   ext x
-  simp [AddMonoidHom.coe_toMultiplicative, map_nsmul_id_apply, map_pow]
+  simp [AddMonoidHom.coe_toMultiplicative, map_pow]
 
 /-- A monomorphism of abelian sheaves is injective on cohomology in degree zero. -/
 theorem map_injective {F G : Sheaf J AddCommGrpCat.{w}} (f : F ⟶ G) [Mono f] :

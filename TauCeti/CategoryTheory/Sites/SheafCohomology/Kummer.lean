@@ -112,6 +112,18 @@ lemma apply_kummerProj (y : Multiplicative (H F q)) :
     MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply,
     AddMonoidHom.coe_toMultiplicative, Function.comp_apply]
 
+include hs in
+/-- When multiplication by `n` is locally surjective, the projection from cohomology of its
+kernel is onto the `n`-torsion in every degree, including degree zero. -/
+lemma kummerProj_surjective :
+    Surjective (kummerProj (f := f) (n := n) (hg ▸ wfg) q b) := by
+  have hr := mulExact_kummerProjAux_pow hs hg q b
+  rw [kummerProj]
+  -- The underlying function of MonoidHom.codRestrict is Set.codRestrict.
+  exact (Set.surjective_codRestrict (f := kummerProjAux (f := f) q b)
+    (s := (powMonoidHom (α := B) n).ker) hr.apply_apply_eq_one).mpr
+      (Set.ext fun y ↦ (hr y).symm)
+
 /-- Cohomology of the kernel of a power map sits in a short exact sequence
 between the quotient by powers and the torsion subgroup. -/
 theorem kummer_sequence (b : B ≃* Multiplicative (H G (q + 1))) :
@@ -123,14 +135,8 @@ theorem kummer_sequence (b : B ≃* Multiplicative (H G (q + 1))) :
       (f₂₃ := AddMonoidHom.toMultiplicative (map f (q + 1)))
       (kummerBoundaryAux_comp_symm hs q a) (MonoidHom.comp_id (kummerProjAux (f := f) (q + 1) b))
       (exact_δ_map hs q (q + 1) rfl).toMultiplicative
-  refine ⟨kummerBoundary_injective hs hg q a, ?_, ?_⟩
-  · rw [MonoidHom.mulExact_iff, kummerBoundary_range, kummerProj,
-      MonoidHom.ker_codRestrict, hm.monoidHom_ker_eq]
-  · rw [kummerProj]
-    have hr := mulExact_kummerProjAux_pow hs hg (q + 1) b
-    -- The underlying function of MonoidHom.codRestrict is Set.codRestrict.
-    exact (Set.surjective_codRestrict (f := kummerProjAux (f := f) (q + 1) b)
-      (s := (powMonoidHom (α := B) n).ker) hr.apply_apply_eq_one).mpr
-        (Set.ext fun y ↦ (hr y).symm)
+  refine ⟨kummerBoundary_injective hs hg q a, ?_, kummerProj_surjective hs hg (q + 1) b⟩
+  rw [MonoidHom.mulExact_iff, kummerBoundary_range, kummerProj,
+    MonoidHom.ker_codRestrict, hm.monoidHom_ker_eq]
 
 end CategoryTheory.Sheaf.H
