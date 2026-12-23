@@ -79,9 +79,9 @@ space whose dimension is the Morse index at `i s` to the normal space at `s`, al
 `-½ Hessₛ (v, v)` is the squared norm, such that `x ↦ (s, L x)` is a closed embedding into the
 normal bundle carrying the closed ball of radius `√ε` onto the fibre over `s` of the negative disc
 bundle of size `ε`, for every `ε ≥ 0`. -/
-theorem exists_isClosedEmbedding_image_closedBall_eq_negativeDiscBundle_inter [T1Space S]
+theorem exists_isClosedEmbedding_image_closedBall_eq_negativeDiscBundle_inter
     [FiberBundle P fun s ↦ i.isImmersion.NormalSpace s hn]
-        (h : i.IsNondegenerateCriticalSubmanifold f)
+    (h : i.IsNondegenerateCriticalSubmanifold f)
     (g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn) (s : S) :
     ∃ L : EuclideanSpace ℝ
         (Fin (manifoldMorseIndex I f (i s))) →ₗ[ℝ] i.isImmersion.NormalSpace s hn,
@@ -91,6 +91,7 @@ theorem exists_isClosedEmbedding_image_closedBall_eq_negativeDiscBundle_inter [T
         (fun x ↦
             (⟨s, L x⟩ : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)) '' closedBall 0 √ε =
           h.negativeDiscBundle hn P g ε ∩ π P (fun s ↦ i.isImmersion.NormalSpace s hn) ⁻¹' {s} := by
+  have := J.t1Space S
   obtain ⟨e, he⟩ := h.exists_linearEquiv_negativeNormalSpace hn g s
   refine ⟨(h.negativeNormalSpace hn g s).subtype ∘ₗ e.toLinearMap,
     (FiberBundle.totalSpaceMk_isClosedEmbedding P _ s).comp
@@ -159,7 +160,6 @@ theorem exists_sublevel_union_image_closedBall_deformation [T2Space M]
           Nonempty (((ContinuousMap.inclusion inter_subset_left).comp r).HomotopyRel
             (ContinuousMap.id _) {y | (y : M) ∈ {y | f y ≤ c - ε} ∪ e '' closedBall 0 √ε}) := by
   have : Nonempty S := ⟨s₀⟩
-  have : T2Space S := i.isEmbedding.t2Space
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
   obtain ⟨Θ, -, hΘi, hΘf, ε₀, hε₀, hmain⟩ :=
