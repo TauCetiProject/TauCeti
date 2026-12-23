@@ -30,8 +30,11 @@ of Cantor space recover its topology, as in the proof of Sierpiński's character
 rationals.
 
 The file also records that distinct points of a sequence space eventually have distinct initial
-segments, uniformly over an injective finite family (`PiNat.eventually_injective_res`), and that an
-initial segment is the reversed range mapped by the sequence (`PiNat.res_eq_map_reverse_range`).
+segments, uniformly over an injective finite family (`PiNat.eventually_injective_res`), that an
+initial segment is the reversed range mapped by the sequence (`PiNat.res_eq_map_reverse_range`),
+and that the cylinders around a point shrink to that point (`PiNat.iInter_cylinder`).
+For the metric `dist x y = (1/2)^n`, `n` the first coordinate at which `x` and `y` differ, it
+records that small open balls are cylinders (`PiNat.dist_lt_iff_mem_cylinder`).
 
 ## Main results
 
@@ -46,7 +49,11 @@ initial segment is the reversed range mapped by the sequence (`PiNat.res_eq_map_
   cylinder lies in that cylinder.
 * `PiNat.eventually_injective_res`: the initial segments of an injective finite family of
   sequences are pairwise distinct from some length on.
+* `PiNat.dist_lt_iff_mem_cylinder`: the ball of radius `ε` around `x` for the metric of
+  `PiNat.metricSpace` is a cylinder of length `m + 1`, if `(1/2)^(m+1) < ε ≤ (1/2)^m`.
 * `PiNat.res_eq_map_reverse_range`: `PiNat.res f m` is the reversed range below `m` mapped by `f`.
+* `PiNat.iInter_cylinder`: the cylinders around a point of a sequence space intersect to that
+  point.
 
 ## References
 
@@ -180,6 +187,21 @@ theorem isOpen_setOf_lt_toLex (x : ∀ n, E n) : IsOpen {y : ∀ n, E n | toLex 
 
 end Lex
 
+section Dist
+
+attribute [local instance] PiNat.dist
+
+/-- For the metric `dist x y = (1/2)^n`, where `n` is the first coordinate at which `x` and `y`
+differ, the points at distance less than `ε` from `x` are those that agree with `x` on the first
+`m + 1` coordinates, if `(1/2)^(m+1) < ε ≤ (1/2)^m`. -/
+theorem dist_lt_iff_mem_cylinder {E : ℕ → Type*} {ε : ℝ} {m : ℕ} (h₁ : (1 / 2 : ℝ) ^ (m + 1) < ε)
+    (h₂ : ε ≤ (1 / 2 : ℝ) ^ m) {x y : ∀ n, E n} : dist y x < ε ↔ y ∈ cylinder x (m + 1) :=
+  ⟨fun h ↦ mem_cylinder_iff.2 fun _ hi ↦
+      apply_eq_of_dist_lt (h.trans_le h₂) (Nat.lt_succ_iff.1 hi),
+    fun h ↦ (mem_cylinder_iff_dist_le.1 h).trans_lt h₁⟩
+
+end Dist
+
 /-- Distinct branches of a tree eventually separate: for an injective finite family `a` of
 sequences, the initial segments `PiNat.res (a i) j` of length `j` are pairwise distinct for all
 large `j`. -/
@@ -203,5 +225,11 @@ theorem res_eq_map_reverse_range {α : Type*} (f : ℕ → α) :
   | m + 1 => by
     rw [PiNat.res_succ, res_eq_map_reverse_range f m, List.range_succ, List.reverse_append]
     simp
+
+/-- The cylinders around a point of a sequence space shrink to that point. -/
+theorem iInter_cylinder {E : ℕ → Type*} (x : ∀ n, E n) : ⋂ n, cylinder x n = {x} := by
+  ext y
+  simp only [mem_iInter, mem_cylinder_iff, mem_singleton_iff]
+  exact ⟨fun h ↦ funext fun i ↦ h (i + 1) i i.lt_succ_self, fun h _ _ _ ↦ h ▸ rfl⟩
 
 end PiNat

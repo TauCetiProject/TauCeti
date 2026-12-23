@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.Examples.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.RingTheory.Conductor
+import TauCeti.RingTheory.Polynomial.Cusp
 
 /-!
 # The normalization of the cuspidal cubic is a finite modification
@@ -44,30 +45,11 @@ variable (k : Type u) [Field k]
 /-- `t²` is nonzero in `k[t², t³]`. -/
 private theorem tSq_ne_zero : tSq k ≠ 0 := fun h ↦ by simpa using congrArg Subtype.val h
 
-/-- Every `t ^ n` with `n ≥ 2` lies in `k[t², t³]`. -/
-private theorem X_pow_mem {n : ℕ} (hn : 2 ≤ n) : (X : k[X]) ^ n ∈ coordinateRing k := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases Nat.lt_or_ge n 4 with h | h
-    · obtain rfl | rfl : n = 2 ∨ n = 3 := by lia
-      all_goals exact Algebra.subset_adjoin (by simp)
-    · have := ih (n - 2) (by lia) (by lia)
-      rw [show n = (n - 2) + 2 by lia, pow_add]
-      exact mul_mem this (Algebra.subset_adjoin (by simp))
-
 /-- `t²` lies in the conductor of `k[t², t³]` in `k[t]`: every multiple of `t²` lies in
 `k[t², t³]`. -/
-private theorem X_sq_mem_conductor : (X : k[X]) ^ 2 ∈ (coordinateRing k).toSubring.conductor := by
-  refine Subring.mem_conductor_iff.mpr fun p ↦ ?_
-  rw [mul_comm]
-  induction p using Polynomial.induction_on with
-  | C a =>
-    rw [← Polynomial.algebraMap_eq]
-    exact mul_mem (Subalgebra.algebraMap_mem _ a) (X_pow_mem k le_rfl)
-  | add p q hp hq => simpa [add_mul] using add_mem hp hq
-  | monomial n a _ =>
-    rw [mul_assoc, ← pow_add, ← Polynomial.algebraMap_eq]
-    exact mul_mem (Subalgebra.algebraMap_mem _ a) (X_pow_mem k (by lia))
+private theorem X_sq_mem_conductor : (X : k[X]) ^ 2 ∈ (coordinateRing k).toSubring.conductor :=
+  Subring.mem_conductor_iff.mpr fun p ↦
+    mem_adjoin_X_sq_X_pow_three_iff.mpr (by simp [coeff_X_pow_mul'])
 
 /-- The normalization of the cusp is finite. -/
 instance : IsFinite (normalization k) := by

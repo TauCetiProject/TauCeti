@@ -33,11 +33,15 @@ rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agr
   `Polynomial.Bivariate.natDegree_ofFn_le` and `Polynomial.Bivariate.natDegree_coeff_ofFn_le`.
 * `Polynomial.evalEval_X_pow_sub_C_eq_zero`: `Y ^ n - C f` vanishes at `(a, b)` if `b ^ n = f(a)`.
 * `Polynomial.aevalAeval_eq_eval₂`: `φ(x, y) = eval₂ (aeval x) y φ`.
+* `Polynomial.evalEval_eq_zero_iff_exists_eq_of_map_eq_prod`: if `Q(x, Y)` splits into linear
+  factors after an injective ring homomorphism `f`, its roots are the `y` with `f y` among the roots
+  of the factors.
 * `Polynomial.Bivariate.eval_equivMvPolynomial`: evaluating `equivMvPolynomial R F` at `v`
   evaluates `F` at `(v 0, v 1)` via `Polynomial.evalEval`.
 * `Polynomial.Bivariate.totalDegree_equivMvPolynomial_le`: total-degree bound for
   `equivMvPolynomial R F` from outer and coefficient natural-degree bounds.
-* `Polynomial.coeff_coeff_aeval_C_X_add_Y`: the coefficient of `X ^ a * Y ^ b` in `f(X + Y)` is
+* `Polynomial.coeff_aeval_C_X_add_Y`, `Polynomial.coeff_coeff_aeval_C_X_add_Y`: the coefficient
+  of `Y ^ n` in `f(X + Y)` is the Hasse derivative `hasseDeriv n f`, and that of `X ^ a * Y ^ b` is
   `(a + b).choose b * f_{a+b}`.
 * `Polynomial.coeff_aeval_C_X_mul_Y`: the coefficient of `Y ^ n` in `f(X * Y)` is `f_n X ^ n`.
 * `Polynomial.eval_iterate_derivative_map_monomial_monomial`: the `j`-th outer derivative of
@@ -199,6 +203,18 @@ theorem aevalAeval_algHom_apply {R A B : Type*} [CommSemiring R] [CommSemiring A
   apply (aevalAevalEquiv R B).symm.injective
   simp [aevalAevalEquiv_symm_apply]
 
+/-- If a specialization `Q(x, Y)` becomes a product of linear factors `Y - r i` after applying an
+injective ring homomorphism `f` to a domain, then `Q(x, y) = 0` exactly when `f y` is one of the
+`r i`. -/
+theorem evalEval_eq_zero_iff_exists_eq_of_map_eq_prod {R S ι : Type*} [CommSemiring R] [CommRing S]
+    [IsDomain S] {f : R →+* S} (hf : Function.Injective f) {Q : R[X][Y]} {x : R} {s : Finset ι}
+    {r : ι → S}
+    (h : (Q.map (mapRingHom f)).map (evalRingHom (f x)) = ∏ i ∈ s, (X - C (r i))) (y : R) :
+    Q.evalEval x y = 0 ↔ ∃ i ∈ s, r i = f y := by
+  rw [← map_eq_zero_iff f hf, ← map_mapRingHom_evalEval, ← map_evalRingHom_eval, h, ← IsRoot.def,
+    isRoot_prod]
+  simp only [root_X_sub_C]
+
 /-- The bivariate-to-multivariate equivalence commutes with coefficient maps. -/
 @[simp]
 theorem Bivariate.equivMvPolynomial_symm_map {R S : Type*} [CommSemiring R] [CommSemiring S]
@@ -262,15 +278,20 @@ theorem Bivariate.totalDegree_equivMvPolynomial_le {R : Type*} [CommSemiring R] 
     (MvPolynomial.totalDegree_pow _ r).trans (by simp [MvPolynomial.totalDegree_X])
   exact (Nat.add_le_add hC hX).trans (by omega)
 
+/-- The coefficient of `Y ^ n` in `f(X + Y)` is the Hasse derivative `hasseDeriv n f`. -/
+theorem coeff_aeval_C_X_add_Y {R : Type*} [CommSemiring R] (f : R[X]) (n : ℕ) :
+    (aeval (C X + Y : R[X][Y]) f).coeff n = hasseDeriv n f := by
+  -- `f(X + Y)` is the Taylor expansion of `f(Y)` at `X`, whose coefficients are the Hasse
+  -- derivatives of `f`.
+  rw [aeval_eq_map_algebraMap_comp, algebraMap_eq, add_comm, ← taylor_apply, taylor_coeff,
+    hasseDeriv_map, eval_map, eval₂_C_X]
+
 /-- The coefficient of `X ^ a * Y ^ b` in `f(X + Y)` is `(a + b).choose b * f_{a+b}`. -/
 @[simp]
 theorem coeff_coeff_aeval_C_X_add_Y {R : Type*} [CommSemiring R] (f : R[X]) (a b : ℕ) :
     ((aeval (C X + Y : R[X][Y]) f).coeff b).coeff a =
       ((a + b).choose b : R) * f.coeff (a + b) := by
-  -- `f(X + Y)` is the Taylor expansion of `f(Y)` at `X`, whose coefficients are the Hasse
-  -- derivatives of `f`.
-  rw [aeval_eq_map_algebraMap_comp, algebraMap_eq, add_comm, ← taylor_apply, taylor_coeff,
-    hasseDeriv_map, eval_map, eval₂_C_X, hasseDeriv_coeff]
+  rw [coeff_aeval_C_X_add_Y, hasseDeriv_coeff]
 
 /-- The coefficient of `Y ^ n` in `f(X * Y)` is `f_n X ^ n`. -/
 @[simp]
