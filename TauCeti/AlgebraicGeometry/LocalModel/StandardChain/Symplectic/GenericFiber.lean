@@ -168,7 +168,8 @@ theorem compl₁₂_standardLatticeInclusion_neg (j : Fin (m + m)) :
 /-- **The restricted form through the dual lattice.** Suppose that the first lattice `Λ_{a 0}` of
 the chain is not `Λ_0`, that its dual is represented at the index `j`, that is
 `Λ_{a 0}^∨ = π⁻¹ Λ_{a j}`, and that `a 0 ≤ a j`, which is automatic for a monotone chain.
-Then the restriction of the antidiagonal form to `Λ_{a 0}` pairs `x` with `y` to the perfect pairing of `x` with the image of `π y` in `Λ_{a j}`. -/
+Then the restriction of the antidiagonal form to `Λ_{a 0}` pairs `x` with `y` to the perfect
+pairing of `x` with the image of `π y` in `Λ_{a j}`. -/
 theorem standardLatticeForm_eq_compl₁₂_standardChainPeriodInclusion {r : ℕ}
     {a : Fin (r + 1) → Fin (m + m)} {j : Fin (r + 1)} (h₀ : (a 0).val ≠ 0) (ha : a 0 ≤ a j)
     (hj : a j = -a 0) :
