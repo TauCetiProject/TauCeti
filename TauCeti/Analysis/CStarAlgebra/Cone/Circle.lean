@@ -27,15 +27,18 @@ part is constant, equal to the value of `g` at `0`
 * `TauCeti.CStarSuspension.unitizationToCircleMap`,
   `TauCeti.CStarSuspension.mem_range_unitizationToCircleMap_iff`: the isometric star homomorphism
   `(SA)⁺ → C(ℝ / ℤ, A⁺)` and its range.
+* `TauCeti.CStarSuspension.toCircleMap_comp_map`,
+  `TauCeti.CStarSuspension.unitizationToCircleMap_comp_starMap`: naturality of both in `A`.
 -/
 
 public section
 
 open Set Topology
+open scoped CStarAlgebra
 
 namespace TauCeti.CStarSuspension
 
-variable {A : Type*} [NonUnitalCStarAlgebra A]
+variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
 /-- The interval `(0, 1)` as the circle `ℝ / ℤ` without the point `0`. -/
 private theorem isOpenEmbedding_coe :
@@ -94,6 +97,17 @@ theorem mem_range_toCircleMap_iff {g : C(UnitAddCircle, A)} :
   rw [toCircleMap_eq_extendZero,
     ContinuousMap.toContinuousMap_extendZero_restrictStarAlgEquivOfRangeComplSingleton]
 
+/-- `toCircleMap` commutes with postcomposition by a `⋆`-homomorphism. -/
+theorem toCircleMap_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
+    toCircleMap.comp (map φ) =
+      (ContinuousMap.compNonUnitalStarAlgHom UnitAddCircle φ (map_continuous φ)).comp
+        toCircleMap := by
+  ext f x
+  by_cases hx : x = 0
+  · simp [hx]
+  · obtain ⟨t, rfl⟩ := mem_range_coe_iff.2 hx
+    simp
+
 /-! ## The unitization -/
 
 /-- The isometric star homomorphism embedding the unitization `(SA)⁺` of the suspension of `A` into
@@ -142,6 +156,18 @@ theorem snd_unitizationToCircleMap_apply (y : Unitization ℂ (CStarSuspension A
     (x : UnitAddCircle) : (unitizationToCircleMap y x).snd = toCircleMap y.snd x := by
   rw [unitizationToCircleMap_apply]
   simp
+
+/-- `unitizationToCircleMap` commutes with postcomposition by the unitization of a
+`⋆`-homomorphism. -/
+theorem unitizationToCircleMap_comp_starMap (φ : A →⋆ₙₐ[ℂ] B) :
+    unitizationToCircleMap.comp (Unitization.starMap (map φ)) =
+      (ContinuousMap.compStarAlgHom UnitAddCircle (Unitization.starMap φ)
+        (map_continuous (Unitization.starMap φ))).comp unitizationToCircleMap := by
+  refine StarAlgHom.ext fun y ↦ ContinuousMap.ext fun x ↦ ?_
+  have h := DFunLike.congr_fun (DFunLike.congr_fun (toCircleMap_comp_map φ) y.snd) x
+  ext
+  · simp
+  · simpa using h
 
 theorem unitizationToCircleMap_injective :
     Function.Injective (unitizationToCircleMap (A := A)) := fun y y' h ↦ by
