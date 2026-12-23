@@ -212,7 +212,7 @@ theorem IsBaseAdapted.thetaTerm_standardRowDatum_eq_zero
     have h₂ := D.card_eq
     simp only [Fintype.card_sum] at h₁ ⊢
     lia
-  obtain ⟨u, hu⟩ := O.exists_unit_eq_det_submatrix (adaptedFrame hD hπ) σ e
+  obtain ⟨u, hu⟩ := (adaptedFrame hD hπ).exists_unit_eq_det_submatrix σ e
   by_cases hπy : ∀ q, π (y q) ∈ O
   · rw [hD.thetaTerm_standardRowDatum W a b h₄ h₇ χ c r m g₀ μ hθ hθ₀ hT0 hκ ξ h hX v hχ hc hπ σ e
       hz hu (y₀ := of fun j i ↦ ⟨π (y (i, j)), hπy (i, j)⟩) (fun _ _ ↦ rfl), ite_eq_right hy,
@@ -326,20 +326,22 @@ theorem IsBaseAdapted.thetaTerm_standardColDatum
     · exact LocallyConstant.compactOpenIndicator_of_notMem (mt (hB w).1 hw) d
   rw [hD.thetaTerm_localDatum W μ a b h₄ h₇ hθ hθ₀ hT0 hc hπ.comp_star hκ Ψ Ψ₀
     (fun M ↦ O.invExtend χ M.toCols₁.det) c r m g₀ ξ h hX (fun M _ ↦ ?_)
-    (fun w ↦ by simp only [hΨ₀, toCols₁_fromCols]; rfl) v,
+    (fun w ↦ by simp only [hΨ₀, d, toCols₁_fromCols, RingHom.comp_apply, starRingEnd_apply]) v,
     W.localDatum_eq_smul_realIntegrated_dataVacuum _ hc hπ.comp_star hΨ₀, map_smul, map_smul,
     map_smul, smul_eq_mul]
   have h_tr : (of fun i j ↦ M j i : Matrix n p F) = Mᵀ := rfl
   rw [hΨ, h_tr, IntegralFrame.stdDatum_apply]
   split_ifs with hM
   · obtain ⟨M₀, rfl⟩ : ∃ M₀ : Matrix p n O, M₀.map Subtype.val = M :=
-      ⟨of fun i j ↦ ⟨M i j, hM i j⟩, by ext; simp⟩
+      exists_map_subtype_val_eq (s := (O : Set F)) hM
     -- `L^∨` read through `π` is the transpose of `K` read through `π ∘ conj`.
     have h_det : ((M₀.map Subtype.val * fromCols (adaptedFrame hD hπ.comp_star).K
         (adaptedFrame hD hπ.comp_star).I).toCols₁).det = ((z * M₀ᵀ).det : O) := by
-      rw [mul_fromCols, toCols₁_fromCols, ← Subring.coe_subtype, RingHom.map_det,
-        RingHom.mapMatrix_apply, Subring.coe_subtype, map_val_mul, hz,
-        adaptedFrame_dualL_eq_transpose hD hπ, transpose_map, ← transpose_mul, det_transpose]
+      have hK : (adaptedFrame hD hπ.comp_star).K = (z.map Subtype.val)ᵀ := by
+        rw [hz, adaptedFrame_dualL_eq_transpose hD hπ, transpose_transpose]
+      rw [mul_fromCols, toCols₁_fromCols, hK, ← det_transpose (z * M₀ᵀ), transpose_mul,
+        transpose_transpose, ← Subring.coe_subtype, RingHom.map_det, RingHom.mapMatrix_apply,
+        Matrix.map_mul, transpose_map, Subring.coe_subtype]
     rw [h_det, O.invExtend_coe, ← transpose_map, O.standardColDatum_map]
   · refine O.standardColDatum_eq_zero_of_not_integral χ z fun ⟨M₀, hM₀⟩ ↦ hM fun i j ↦ ?_
     rw [← transpose_apply M, ← hM₀]

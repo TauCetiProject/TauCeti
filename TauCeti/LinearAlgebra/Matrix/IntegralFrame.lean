@@ -27,7 +27,7 @@ and `K^∨, I^∨, L^∨` such that `P = (K | I | L)` and `Q = (K^∨; I^∨; L^
 * `TauCeti.IntegralFrame.stdDatum`: the standard datum `x ↦ G(x (K | I))` on integral `x`.
 * `TauCeti.IntegralFrame.toGL`: the matrix `P = (K | I | L)` as an element of `GL_κ(O)`, its rows
   and columns read through identifications of `κ` with `m` and with `p ⊕ (n ⊕ p)`.
-* `TauCeti.IntegralFrame.reindex`: the frame with its coordinates read through `σ : m′ ≃ m`.
+* `TauCeti.IntegralFrame.reindex`: the frame with its coordinates read along `σ : m ≃ m′`.
 
 ## Main results
 
@@ -39,7 +39,8 @@ and `K^∨, I^∨, L^∨` such that `P = (K | I | L)` and `Q = (K^∨; I^∨; L^
 * `TauCeti.IntegralFrame.stdDatum_reindex`: the standard datum in a reindexed frame.
 * `TauCeti.IntegralFrame.det_fromRows_dualL_mul_det`, `TauCeti.IntegralFrame.exists_unit_eq_det`:
   over a commutative ring, `det (L^∨; x) det (L | K | I) = det (x (K | I))`, and `det (L | K | I)`
-  is a unit of `O`.
+  is a unit of `O`; `TauCeti.IntegralFrame.exists_unit_eq_det_submatrix` for coordinates ordered
+  by `σ : p ⊕ a ≃ m`.
 * `TauCeti.IntegralFrame.toGL_map_mulVec`: `toGL` acts on a vector `u` as `P` on `u` read in the
   coordinates `p ⊕ (n ⊕ p)`.
 * `TauCeti.IntegralFrame.inv_coe_toGL_apply`: over a commutative ring, the entries of the matrix
@@ -190,15 +191,16 @@ section Reindex
 
 variable {m' : Type*} [Fintype m'] [DecidableEq m']
 
-/-- The integral frame of `F^{m′}` obtained from one of `F^m` by reading the rows of `K, I, L` and
-the columns of the dual blocks through `σ : m′ ≃ m`. -/
-def reindex (A : IntegralFrame O m n p) (σ : m' ≃ m) : IntegralFrame O m' n p where
-  K := A.K.submatrix σ id
-  I := A.I.submatrix σ id
-  L := A.L.submatrix σ id
-  dualK := A.dualK.submatrix id σ
-  dualI := A.dualI.submatrix id σ
-  dualL := A.dualL.submatrix id σ
+/-- The integral frame of `F^{m′}` obtained from one of `F^m` along `σ : m ≃ m′`, as
+`Matrix.reindex` does: the rows of `K, I, L` and the columns of the dual blocks are read through
+`σ⁻¹`. -/
+def reindex (A : IntegralFrame O m n p) (σ : m ≃ m') : IntegralFrame O m' n p where
+  K := A.K.submatrix σ.symm id
+  I := A.I.submatrix σ.symm id
+  L := A.L.submatrix σ.symm id
+  dualK := A.dualK.submatrix id σ.symm
+  dualI := A.dualI.submatrix id σ.symm
+  dualL := A.dualL.submatrix id σ.symm
   mem_P i j := by rcases j with j | j | j <;> simp
   mem_Q i j := by rcases i with i | i | i <;> simp
   P_mul_Q := by
@@ -208,28 +210,28 @@ def reindex (A : IntegralFrame O m n p) (σ : m' ≃ m) : IntegralFrame O m' n p
     ext i j
     rcases i with i | i | i <;> rcases j with j | j | j <;> simp [Matrix.one_apply]
 
-@[simp] theorem reindex_K (A : IntegralFrame O m n p) (σ : m' ≃ m) :
-    (A.reindex σ).K = A.K.submatrix σ id := (rfl)
-@[simp] theorem reindex_I (A : IntegralFrame O m n p) (σ : m' ≃ m) :
-    (A.reindex σ).I = A.I.submatrix σ id := (rfl)
-@[simp] theorem reindex_L (A : IntegralFrame O m n p) (σ : m' ≃ m) :
-    (A.reindex σ).L = A.L.submatrix σ id := (rfl)
-@[simp] theorem reindex_dualK (A : IntegralFrame O m n p) (σ : m' ≃ m) :
-    (A.reindex σ).dualK = A.dualK.submatrix id σ := (rfl)
-@[simp] theorem reindex_dualI (A : IntegralFrame O m n p) (σ : m' ≃ m) :
-    (A.reindex σ).dualI = A.dualI.submatrix id σ := (rfl)
-@[simp] theorem reindex_dualL (A : IntegralFrame O m n p) (σ : m' ≃ m) :
-    (A.reindex σ).dualL = A.dualL.submatrix id σ := (rfl)
+@[simp] theorem reindex_K (A : IntegralFrame O m n p) (σ : m ≃ m') :
+    (A.reindex σ).K = A.K.submatrix σ.symm id := (rfl)
+@[simp] theorem reindex_I (A : IntegralFrame O m n p) (σ : m ≃ m') :
+    (A.reindex σ).I = A.I.submatrix σ.symm id := (rfl)
+@[simp] theorem reindex_L (A : IntegralFrame O m n p) (σ : m ≃ m') :
+    (A.reindex σ).L = A.L.submatrix σ.symm id := (rfl)
+@[simp] theorem reindex_dualK (A : IntegralFrame O m n p) (σ : m ≃ m') :
+    (A.reindex σ).dualK = A.dualK.submatrix id σ.symm := (rfl)
+@[simp] theorem reindex_dualI (A : IntegralFrame O m n p) (σ : m ≃ m') :
+    (A.reindex σ).dualI = A.dualI.submatrix id σ.symm := (rfl)
+@[simp] theorem reindex_dualL (A : IntegralFrame O m n p) (σ : m ≃ m') :
+    (A.reindex σ).dualL = A.dualL.submatrix id σ.symm := (rfl)
 
 /-- The standard datum of `G` in the reindexed frame, at `x` read through the same reindexing, is
 the standard datum of `G` in the original frame at `x`. -/
 @[simp]
-theorem stdDatum_reindex (A : IntegralFrame O m n p) (σ : m' ≃ m) {V : Type*} [Zero V]
+theorem stdDatum_reindex (A : IntegralFrame O m n p) (σ : m ≃ m') {V : Type*} [Zero V]
     (G : Matrix a (p ⊕ n) F → V) (x : Matrix a m F) :
-    (A.reindex σ).stdDatum G (x.submatrix id σ) = A.stdDatum G x := by
+    (A.reindex σ).stdDatum G (x.submatrix id σ.symm) = A.stdDatum G x := by
   classical
-  have h : (∀ i j, x.submatrix id σ i j ∈ O) ↔ ∀ i j, x i j ∈ O :=
-    forall_congr' fun i ↦ σ.forall_congr_left.trans (by simp)
+  have h : (∀ i j, x.submatrix id σ.symm i j ∈ O) ↔ ∀ i j, x i j ∈ O :=
+    forall_congr' fun i ↦ σ.symm.forall_congr_left.trans (by simp)
   simp only [stdDatum_apply, h, reindex_K, reindex_I, mul_fromCols, submatrix_mul_equiv,
     submatrix_id_id]
 
@@ -324,6 +326,18 @@ theorem exists_unit_eq_det (A : IntegralFrame O (p ⊕ a) n p) (e : a ≃ p ⊕ 
   refine ⟨(isUnit_det_of_right_inverse hPQ).unit, ?_⟩
   rw [IsUnit.unit_spec, ← hP]
   exact RingHom.map_det O.subtype P
+
+/-- For an integral frame `(K | I | L)` of `R^m`, with its coordinates ordered as `p + a` by `σ` and
+`a` identified with the columns `p + n` of `(K | I)` by `e`, the determinant of `(L | K | I)` is a
+unit of `O`. -/
+theorem exists_unit_eq_det_submatrix {m : Type*} [Fintype m] [DecidableEq m]
+    (A : IntegralFrame O m n p) (σ : p ⊕ a ≃ m) (e : a ≃ p ⊕ n) : ∃ u : Oˣ, (u : R) =
+      ((fromCols A.L ((fromCols A.K A.I).submatrix id e)).submatrix σ id).det := by
+  obtain ⟨u, hu⟩ := (A.reindex σ.symm).exists_unit_eq_det e
+  refine ⟨u, hu.trans (congrArg det ?_)⟩
+  ext i (j | j)
+  · simp
+  · rcases h : e j with k | k <;> simp [h]
 
 /-- Over a commutative ring, the entries of the inverse of the matrix of `toGL` are those of
 `Q = (K^∨; I^∨; L^∨)`, with rows read through `e` and columns through `f`. This is the form that

@@ -277,26 +277,16 @@ theorem standardRowDatum_submatrix_eq_stdDatum (F : TauCeti.IntegralFrame O m n 
       ((fromCols F.L ((fromCols F.K F.I).submatrix id e)).submatrix σ id).det) (x : Matrix a m A) :
     O.standardRowDatum χ (s.submatrix id σ) (x.submatrix id σ) =
       F.stdDatum (fun y ↦ χ u * O.invExtend χ (y.submatrix id e).det) x := by
-  obtain ⟨u', hu', h⟩ := O.exists_standardRowDatum_eq_stdDatum χ (F.reindex σ) e
-    (s := s.submatrix id σ) (by rw [← submatrix_map, hs, TauCeti.IntegralFrame.reindex_dualL])
+  obtain ⟨u', hu', h⟩ := O.exists_standardRowDatum_eq_stdDatum χ (F.reindex σ.symm) e
+    (s := s.submatrix id σ) (by rw [← submatrix_map, hs, TauCeti.IntegralFrame.reindex_dualL,
+      Equiv.symm_symm])
   have huu : u' = u := by
     refine Units.ext (Subtype.ext (hu'.trans ((congrArg det ?_).trans hu.symm)))
     ext i (j | j)
     · simp
     · rcases h : e j with k | k <;> simp [h]
-  rw [h, huu, TauCeti.IntegralFrame.stdDatum_reindex]
-
-/-- For an integral frame `(K | I | L)`, with its coordinates ordered as `p + a` by `σ` and `a`
-identified with the columns `p + n` of `(K | I)` by `e`, the determinant of `(L | K | I)` is a unit
-of `O`. -/
-theorem exists_unit_eq_det_submatrix (F : TauCeti.IntegralFrame O m n p) (σ : p ⊕ a ≃ m)
-    (e : a ≃ p ⊕ n) : ∃ u : Oˣ, (u : A) =
-      ((fromCols F.L ((fromCols F.K F.I).submatrix id e)).submatrix σ id).det := by
-  obtain ⟨u, hu⟩ := (F.reindex σ).exists_unit_eq_det e
-  refine ⟨u, hu.trans (congrArg det ?_)⟩
-  ext i (j | j)
-  · simp
-  · rcases h : e j with k | k <;> simp [h]
+  rw [h, huu]
+  simpa only [Equiv.symm_symm] using F.stdDatum_reindex σ.symm _ x
 
 open scoped Classical in
 /-- **The standard row datum as a function of the last columns.** Let `e` identify `a` with
@@ -312,8 +302,7 @@ theorem standardRowDatum_submatrix_symm_eq_ite (e : a ≃ p ⊕ n) (y : Matrix p
     forall_congr' fun i ↦ e.symm.forall_congr_left.trans (by simp)
   rw [standardRowDatum_eq_dite]
   by_cases hw : ∀ i j, w i j ∈ O
-  · obtain ⟨w₀, rfl⟩ : ∃ w₀ : Matrix n a O, w₀.map Subtype.val = w :=
-      ⟨of fun i j ↦ ⟨w i j, hw i j⟩, by ext; simp⟩
+  · obtain ⟨w₀, rfl⟩ := exists_map_subtype_val_eq (s := (O : Set A)) hw
     rw [dite_eq_left (h_int.2 hw), ite_eq_left hw]
     -- The two determinants are those of a matrix and of its transpose, reindexed along `e`.
     have h_det : ((fromCols (y.map Subtype.val)ᵀ (w₀.map Subtype.val)ᵀ).submatrix id e).det =
@@ -323,7 +312,7 @@ theorem standardRowDatum_submatrix_symm_eq_ite (e : a ≃ p ⊕ n) (y : Matrix p
       congr 1
       ext (i | i) j <;> simp
     rw [h_det, invExtend_coe]
-    rfl
+    congr 3
   · rw [dite_eq_right (mt h_int.1 hw), ite_eq_right hw]
 
 end IntegralFrame
