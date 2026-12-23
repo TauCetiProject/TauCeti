@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalProperties.Basic
 import Mathlib.RingTheory.Support
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Faithfulness, surjectivity and bijectivity on fibres
@@ -55,14 +56,6 @@ open scoped TensorProduct
 namespace Module
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- If an ideal `I` of `R` acts as zero on a nontrivial `R`-algebra `S`, then `I • S ≠ S`. -/
-theorem _root_.Ideal.smul_top_ne_top_of_le_ker_algebraMap {S : Type*} [Semiring S] [Algebra R S]
-    [Nontrivial S] {I : Ideal R} (h : I ≤ RingHom.ker (algebraMap R S)) :
-    I • (⊤ : Submodule R S) ≠ ⊤ := by
-  have hbot : I • (⊤ : Submodule R S) = ⊥ := eq_bot_iff.mpr <| Submodule.smul_le.mpr
-    fun r hr s _ ↦ by simp [Algebra.smul_def, RingHom.mem_ker.mp (h hr)]
-  exact hbot.trans_ne bot_ne_top
 
 /-- **Nakayama's lemma for a family of tensor products.** Let `P i` be `R`-modules such that every
 maximal ideal `m` of `R` satisfies `m • P i ≠ P i` for some `i`. Then a finite module `M` is zero
