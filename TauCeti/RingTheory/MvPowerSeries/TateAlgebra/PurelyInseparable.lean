@@ -344,10 +344,7 @@ theorem exists_dual_norm_le_spectralNorm_of_isPurelyInseparable
     exact mul_ne_zero hs₀_ne ((map_ne_zero_iff ι ι.injective).mpr hx₀) hmul
   obtain ⟨π, C_π, hC_π, hπ_mul, hπ_norm, hπ_ne⟩ :=
     exists_linearMap_restrictedCoeffSubmodule_ne_zero hq hr
-      (fun hx ↦
-        have ⟨f, C, _, hf, hfx⟩ :=
-          FrobeniusRoot.exists_dual_norm_le_and_ne_zero_span_of_countable (Set.countable_range _) hx
-        ⟨f, C, hf, hfx⟩)
+      (FrobeniusRoot.exists_dual_norm_le_and_ne_zero_span_of_countable (Set.countable_range _))
       (linComb a₀) hu₀_ne
   let g (j : Fin m) : T := π (rootGSub j)
   have hπ_lin (a : Fin m → T) : ∑ j, a j * g j = π (linComb a) := by
