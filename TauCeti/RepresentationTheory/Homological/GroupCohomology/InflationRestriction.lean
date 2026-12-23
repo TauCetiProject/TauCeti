@@ -8,7 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.DimensionShift
 import TauCeti.GroupTheory.Index.Exact
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.LongExactSequence
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
 
 /-!
@@ -33,6 +33,12 @@ the exact sequence instead bounds the order of `Hⁿ⁺¹(G, A)` by those of its
 (`natCard_groupCohomology_succ_dvd_mul`), the form used to bound the order of a cohomology group of
 a solvable group by induction on the order of the group.
 
+If moreover `A^S = 0`, the source of inflation is zero, so `Hⁿ(G, A) = 0` whenever
+`Hⁱ(S, A) = 0` for `0 < i ≤ n` (`isZero_of_isZero_res_of_invariants_eq_bot`). Then `Hⁿ(G, A) = 0`
+in every degree when multiplication by `Nat.card S` is bijective on `A`
+(`isZero_of_bijective_nsmul_of_invariants_eq_bot`); an example is `S₃` acting on `𝔽₂²` through
+`GL₂(𝔽₂)`, with `S = C₃`.
+
 The same sequence is exact for any extension `1 → H → G → Q → 1` and representations `B` of `Q`
 and `C` of `H` identified with `A^H` and with `A` restricted to `H`
 (`range_map_succ_eq_ker_map_succ`). This is the form in which it applies to a tower of Galois
@@ -47,6 +53,10 @@ extensions `K ⊆ L ⊆ M`, where `Gal(M/L) → Gal(M/K) → Gal(L/K)` and the u
   `0 < i ≤ n + 1`.
 * `TauCeti.groupCohomology.natCard_groupCohomology_succ_dvd_mul`: the order of `Hⁿ⁺¹(G, A)` divides
   the product of the orders of `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(S, A)`.
+* `TauCeti.groupCohomology.isZero_of_isZero_res_of_invariants_eq_bot`: `Hⁿ(G, A) = 0` when
+  `A^S = 0` and `Hⁱ(S, A) = 0` for `0 < i ≤ n`.
+* `TauCeti.groupCohomology.isZero_of_bijective_nsmul_of_invariants_eq_bot`: `Hⁿ(G, A) = 0` for
+  all `n` when `A^S = 0` and multiplication by `Nat.card S` is bijective on `A`.
 * `TauCeti.groupCohomology.map_succ_injective`,
   `TauCeti.groupCohomology.map_succ_injective_of_extension`,
   `TauCeti.groupCohomology.range_map_succ_eq_ker_map_succ`: injectivity and exactness for an
@@ -166,6 +176,34 @@ theorem natCard_groupCohomology_succ_dvd_mul (n : ℕ)
       T.g.hom.toAddMonoidHom <| ge_of_eq <| by
       rw [← LinearMap.range_toAddSubgroup, ← LinearMap.ker_toAddSubgroup, hT.moduleCat_range_eq_ker]
   exact key _ (HInfRes_exact A n hA)
+
+/-- **Vanishing from a normal subgroup without invariants.** If `A^S = 0` and `Hⁱ(S, A) = 0` for
+`0 < i ≤ n`, then `Hⁿ(G, A) = 0`. -/
+theorem isZero_of_isZero_res_of_invariants_eq_bot (n : ℕ)
+    (hS : ∀ i < n, IsZero (groupCohomology (res S.subtype A) (i + 1)))
+    (hA : Representation.invariants (A.ρ.comp S.subtype) = ⊥) :
+    IsZero (groupCohomology A n) := by
+  cases n with
+  | zero =>
+    have : Subsingleton A.ρ.invariants := Submodule.subsingleton_iff_eq_bot.mpr
+      (le_bot_iff.mp ((A.ρ.invariants_le_invariants_comp S.subtype).trans hA.le))
+    exact (ModuleCat.isZero_of_subsingleton _).of_iso (H0Iso A)
+  | succ n =>
+    have := isIso_HInfRes_f A n fun i hi => hS i (Nat.lt_succ_of_le hi)
+    have : Subsingleton (Representation.invariants (A.ρ.comp S.subtype)) :=
+      Submodule.subsingleton_iff_eq_bot.mpr hA
+    exact ((groupCohomology.functor k (G ⧸ S) (n + 1)).map_isZero
+      ((Rep.isZero_iff _).2 this)).of_iso (asIso (HInfRes A S (n + 1)).f).symm
+
+/-- **Vanishing from a normal subgroup of invertible order without invariants.** If `A^S = 0` and
+multiplication by `Nat.card S` is bijective on `A`, then `Hⁿ(G, A) = 0` for every `n`. -/
+theorem isZero_of_bijective_nsmul_of_invariants_eq_bot
+    (h : Function.Bijective fun a : A ↦ Nat.card S • a)
+    (hA : Representation.invariants (A.ρ.comp S.subtype) = ⊥) (n : ℕ) :
+    IsZero (groupCohomology A n) :=
+  isZero_of_isZero_res_of_invariants_eq_bot A n (fun i _ =>
+    have := subsingleton_of_bijective_nsmul (res S.subtype A) h i
+    ModuleCat.isZero_of_subsingleton _) hA
 
 section Extension
 
