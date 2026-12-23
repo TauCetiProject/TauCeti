@@ -53,49 +53,6 @@ local notation "G" => preprojectiveReverseArrowGrade k Q
 
 attribute [local instance] preprojectiveReverseArrowGradedAlgebra
 
-/-- Original paths belong to reverse-arrow degree zero. -/
-theorem pathAlgebraToPreprojective_mem_preprojectiveReverseArrowGrade_zero (s : P) :
-    j₀ s ∈ G 0 := by
-  rw [preprojectiveReverseArrowGrade_zero_eq_range]
-  exact LinearMap.mem_range_self (j₀).toLinearMap s
-
-/-- The left path-algebra action preserves each reverse-arrow degree. -/
-instance (n : ℕ) : Module P (G n) :=
-  letI : Module P Π := Module.compHom Π (j₀).toRingHom
-  letI : SMul P (G n) := ⟨fun s x ↦ ⟨j₀ s * x.val, by
-    simpa only [zero_add] using SetLike.mul_mem_graded
-      (pathAlgebraToPreprojective_mem_preprojectiveReverseArrowGrade_zero k Q s) x.property⟩⟩
-  Function.Injective.module _ (G n).subtype.toAddMonoidHom Subtype.coe_injective
-    (fun _ _ ↦ rfl)
-
-/-- The right path-algebra action preserves each reverse-arrow degree. -/
-instance (n : ℕ) : Module Pᵐᵒᵖ (G n) :=
-  letI : Module Pᵐᵒᵖ Π := Module.compHom Π (j₀).toRingHom.op
-  letI : SMul Pᵐᵒᵖ (G n) := ⟨fun s x ↦ ⟨x.val * j₀ s.unop, by
-    simpa only [add_zero] using SetLike.mul_mem_graded x.property
-      (pathAlgebraToPreprojective_mem_preprojectiveReverseArrowGrade_zero k Q s.unop)⟩⟩
-  Function.Injective.module _ (G n).subtype.toAddMonoidHom Subtype.coe_injective
-    (fun _ _ ↦ rfl)
-
-variable {k Q} in
-/-- The left action multiplies by the image of the original path algebra. -/
-@[simp] theorem coe_preprojectiveReverseArrowGrade_smul {n : ℕ} (s : P) (x : G n) :
-    (↑(s • x) : Π) = j₀ s * x := (rfl)
-
-variable {k Q} in
-/-- The opposite action multiplies on the right. -/
-@[simp] theorem coe_preprojectiveReverseArrowGrade_op_smul {n : ℕ} (s : Pᵐᵒᵖ) (x : G n) :
-    (↑(s • x) : Π) = x.val * j₀ s.unop := (rfl)
-
-instance (n : ℕ) : IsScalarTower k P (G n) where
-  smul_assoc c s x := Subtype.ext (by simp)
-
-instance (n : ℕ) : IsScalarTower k Pᵐᵒᵖ (G n) where
-  smul_assoc c s x := Subtype.ext (by simp)
-
-instance (n : ℕ) : SMulCommClass P Pᵐᵒᵖ (G n) where
-  smul_comm s t x := Subtype.ext (by simp [mul_assoc])
-
 local notation "V" => G 1
 local notation "T" => RelativeTensorAlgebra k P V
 local notation "b₀" => RelativeTensorAlgebra.base k P V
@@ -107,11 +64,11 @@ private def evaluate : T →ₐ[k] Π :=
   RelativeTensorAlgebra.lift j₀ (V).subtype
     (by intro s x; simp) (by intro s x; simp)
 
-private theorem evaluate_base (s : P) : evaluate k Q (b₀ s) = j₀ s := by
-  erw [evaluate, RelativeTensorAlgebra.lift_base]
+private theorem evaluate_base (s : P) : evaluate k Q (b₀ s) = j₀ s :=
+  RelativeTensorAlgebra.lift_base j₀ (V).subtype _ _ s
 
-private theorem evaluate_gen (x : V) : evaluate k Q (gen x) = x.val := by
-  erw [evaluate, RelativeTensorAlgebra.lift_ι_apply, Submodule.subtype_apply]
+private theorem evaluate_gen (x : V) : evaluate k Q (gen x) = x.val :=
+  RelativeTensorAlgebra.lift_ι_apply j₀ (V).subtype _ _ x
 
 private def reverseGen {i j : Q} (a : i ⟶ j) : V :=
   ⟨π (ofArrow (Quiver.reverse (Symmetrify.of.map a))),
@@ -120,36 +77,44 @@ private def reverseGen {i j : Q} (a : i ⟶ j) : V :=
 private def arrow {i j : Symmetrify Q} (a : i ⟶ j) : T :=
   Sum.elim (fun f ↦ b₀ (ofArrow f)) (fun f ↦ gen (reverseGen k Q f)) a
 
--- The vertices of Symmetrify Q are those of Q. The rewrites below use erw
--- where the two quiver structures have definitionally equal vertex types.
-private theorem embed_vertex (i : Q) :
-    j₀ (vertexIdempotent k i) = π (vertexIdempotent (Q := Symmetrify Q) k i) := by
-  erw [vertexIdempotent_eq_ofPath, pathAlgebraToPreprojective_ofPath,
-    Prefunctor.mapTotalPath_mk, Prefunctor.mapPath_nil, symmetrify_of_obj,
-    vertexIdempotent_eq_ofPath]
+-- The subtype stores the class of the formal reverse as its first projection.
+private theorem coe_reverseGen {i j : Q} (a : i ⟶ j) :
+    (reverseGen k Q a).val = π (ofArrow (Quiver.reverse (Symmetrify.of.map a))) := rfl
 
+-- Inclusion and formal reversal select the two summands of the doubled arrow type.
+private theorem arrow_of {i j : Q} (a : i ⟶ j) :
+    arrow k Q (Symmetrify.of.map a) = b₀ (ofArrow a) := rfl
+
+private theorem arrow_reverse {i j : Q} (a : i ⟶ j) :
+    arrow k Q (Quiver.reverse (Symmetrify.of.map a)) = gen (reverseGen k Q a) := rfl
+
+-- After splitting a doubled arrow, erw matches Sum.inl and Sum.inr with the inclusion
+-- and its reverse, whose endpoints are indexed by Q instead of Symmetrify Q.
 private theorem target_arrow {i j : Symmetrify Q} (a : i ⟶ j) :
     b₀ (vertexIdempotent k j) * arrow k Q a = arrow k Q a := by
   rcases a with f | f
-  · simp only [arrow, Sum.elim_inl, ← map_mul]
-    erw [vertexIdempotent_mul_ofArrow_self]
-  · simp only [arrow, Sum.elim_inr, ← RelativeTensorAlgebra.ι_smul]
+  · erw [arrow_of k Q f]
+    rw [← map_mul, vertexIdempotent_mul_ofArrow_self (k := k) f]
+  · erw [arrow_reverse k Q f]
+    rw [← RelativeTensorAlgebra.ι_smul]
     apply congrArg gen
     apply Subtype.ext
-    erw [coe_preprojectiveReverseArrowGrade_smul, embed_vertex, reverseGen, ← map_mul,
-      vertexIdempotent_mul_ofArrow_self]
-    rfl
+    rw [coe_preprojectiveReverseArrowGrade_smul, pathAlgebraToPreprojective_vertexIdempotent k Q j,
+      coe_reverseGen k Q f, ← map_mul]
+    exact congrArg π (vertexIdempotent_mul_ofArrow_self (Quiver.reverse (Symmetrify.of.map f)))
 
 private theorem arrow_source {i j : Symmetrify Q} (a : i ⟶ j) :
     arrow k Q a * b₀ (vertexIdempotent k i) = arrow k Q a := by
   rcases a with f | f
-  · simp only [arrow, Sum.elim_inl, ← map_mul]
-    erw [ofArrow_mul_vertexIdempotent_self]
-  · simp only [arrow, Sum.elim_inr, ← RelativeTensorAlgebra.ι_op_smul]
+  · erw [arrow_of k Q f]
+    rw [← map_mul, ofArrow_mul_vertexIdempotent_self (k := k) f]
+  · erw [arrow_reverse k Q f]
+    rw [← RelativeTensorAlgebra.ι_op_smul]
     apply congrArg gen
     apply Subtype.ext
-    erw [coe_preprojectiveReverseArrowGrade_op_smul, unop_op, embed_vertex, reverseGen,
-      ← map_mul, ofArrow_mul_vertexIdempotent_self]
+    rw [coe_preprojectiveReverseArrowGrade_op_smul, unop_op,
+      pathAlgebraToPreprojective_vertexIdempotent k Q i, coe_reverseGen k Q f, ← map_mul]
+    exact congrArg π (ofArrow_mul_vertexIdempotent_self (Quiver.reverse (Symmetrify.of.map f)))
 
 private def encode : pathAlgebra k (Symmetrify Q) →ₐ[k] T :=
   liftAlgHomOfArrows k (fun i ↦ b₀ (vertexIdempotent k i))
@@ -173,8 +138,7 @@ private theorem encode_original (s : P) :
   · intro i
     rw [AlgHom.comp_apply, mapAlgHom_vertexIdempotent, encode_vertex, symmetrify_of_obj]
   · intro i j a
-    rw [AlgHom.comp_apply, mapAlgHom_ofArrow, encode_arrow]
-    rfl
+    rw [AlgHom.comp_apply, mapAlgHom_ofArrow, encode_arrow, arrow_of]
 
 -- A path of weight one is a reverse arrow with original paths on either side.
 -- The two products become the two path-algebra actions on the generator.
@@ -189,22 +153,25 @@ private theorem encode_one_path {i j : Symmetrify Q} (p : Path i j)
     rcases a with f | f
     · obtain ⟨x, hx, he⟩ := ih (by simpa only [reverseArrowWeight_inl, add_zero] using hp)
       refine ⟨(ofArrow f : P) • x, ?_, ?_⟩
-      · erw [coe_preprojectiveReverseArrowGrade_smul, pathAlgebraToPreprojective_ofArrow, hx]
-        rfl
+      · rw [coe_preprojectiveReverseArrowGrade_smul, hx]
+        exact congrArg (· * x.val) (pathAlgebraToPreprojective_ofArrow k Q f).symm
       · rw [RelativeTensorAlgebra.ι_smul, he]
-        rfl
+        exact congrArg (· * gen x) (arrow_of k Q f)
     · obtain ⟨q, rfl⟩ := p.addWeight_reverseArrowWeight_eq_zero_iff.mp
         (by simpa only [reverseArrowWeight_inr, Nat.add_eq_right] using hp)
       let s : P := ofPath ⟨i, j, q⟩
+      -- Specify the underlying path explicitly since its endpoints have type Symmetrify Q.
+      have hq := (@Symmetrify.of Q _).mapTotalPath_mk q
       refine ⟨op s • reverseGen k Q f, ?_, ?_⟩
-      · erw [coe_preprojectiveReverseArrowGrade_op_smul, unop_op, pathAlgebraToPreprojective_ofPath,
-          Prefunctor.mapTotalPath_mk]
-        rfl
+      · rw [coe_preprojectiveReverseArrowGrade_op_smul, unop_op,
+          pathAlgebraToPreprojective_ofPath]
+        exact congrArg₂ (· * ·) (coe_reverseGen k Q f).symm
+          (congrArg (fun t ↦ π (ofPath t)) hq.symm)
       · have he := encode_original k Q s
         unfold s at he
-        erw [mapAlgHom_ofPath, Prefunctor.mapTotalPath_mk] at he
-        erw [RelativeTensorAlgebra.ι_op_smul, he]
-        rfl
+        rw [mapAlgHom_ofPath, hq] at he
+        rw [RelativeTensorAlgebra.ι_op_smul]
+        exact congrArg₂ (· * ·) (arrow_reverse k Q f) he
 
 private theorem encode_one {y : pathAlgebra k (Symmetrify Q)}
     (hy : y ∈ gradeBy k reverseArrowWeight 1) :
@@ -260,17 +227,21 @@ private theorem evaluate_comp_toTensor :
   have h : (evaluate k Q).comp (encode k Q) = π := by
     apply algHom_ext_vertexIdempotent_ofArrow k
     · intro i
-      erw [AlgHom.comp_apply, encode_vertex, evaluate_base, embed_vertex]
+      rw [AlgHom.comp_apply, encode_vertex, evaluate_base]
+      exact pathAlgebraToPreprojective_vertexIdempotent k Q i
     · intro i j a
       rw [AlgHom.comp_apply, encode_arrow]
       rcases a with f | f
-      · exact (evaluate_base k Q (ofArrow f)).trans (pathAlgebraToPreprojective_ofArrow k Q f)
-      · exact evaluate_gen k Q (reverseGen k Q f)
-  apply AlgHom.ext
-  intro x
-  obtain ⟨y, rfl⟩ := preprojectiveMk_surjective k Q x
-  rw [AlgHom.comp_apply, toTensor, preprojectiveLift_preprojectiveMk, AlgHom.id_apply]
-  exact AlgHom.congr_fun h y
+      -- The two sum constructors represent the inclusion and its formal reverse.
+      · erw [arrow_of k Q f]
+        rw [evaluate_base]
+        exact pathAlgebraToPreprojective_ofArrow k Q f
+      · erw [arrow_reverse k Q f]
+        rw [evaluate_gen]
+        exact coe_reverseGen k Q f
+  rw [← AlgHom.cancel_right (preprojectiveMk_surjective k Q), AlgHom.comp_assoc, toTensor,
+    preprojectiveLift_comp_preprojectiveMk, AlgHom.id_comp]
+  exact h
 
 end PreprojectiveTensor
 
@@ -324,6 +295,19 @@ theorem map_preprojectiveReverseArrowGrade_preprojectiveEquivRelativeTensorAlgeb
   | succ n ih =>
     rw [← preprojectiveReverseArrowGrade_mul k Q n 1, Submodule.map_mul, ih, h, pow_succ,
       mul_assoc]
+
+/-- A vertex idempotent class maps to the corresponding idempotent in the base. -/
+@[simp] theorem preprojectiveEquivRelativeTensorAlgebra_preprojectiveMk_vertexIdempotent (i : Q) :
+    eT (π (vertexIdempotent (Q := Symmetrify Q) k i)) = b₀ (vertexIdempotent k i) := by
+  rw [← pathAlgebraToPreprojective_vertexIdempotent,
+    preprojectiveEquivRelativeTensorAlgebra_pathAlgebraToPreprojective]
+
+/-- An original arrow class maps to the corresponding arrow in the base. -/
+@[simp↓] theorem preprojectiveEquivRelativeTensorAlgebra_preprojectiveMk_ofArrow
+    {i j : Q} (a : i ⟶ j) :
+    eT (π (ofArrow (Symmetrify.of.map a))) = b₀ (ofArrow a) := by
+  rw [← pathAlgebraToPreprojective_ofArrow,
+    preprojectiveEquivRelativeTensorAlgebra_pathAlgebraToPreprojective]
 
 /-- Each formal reverse maps to the generator indexed by its class. -/
 @[simp↓] theorem preprojectiveEquivRelativeTensorAlgebra_preprojectiveMk_reverse
