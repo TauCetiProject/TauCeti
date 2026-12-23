@@ -63,6 +63,12 @@ theorem comoduleHom_apply (hg : IsCentralPoint g) (m : M) :
     (Comodule.coactComponent_apply _ m).trans
       (Comodule.basePointsRepresentation_apply_eq_tensorComponent g m).symm
 
+/-- The underlying linear map of `comoduleHom` is the action of the point. -/
+@[simp]
+theorem comoduleHom_toLinearMap (hg : IsCentralPoint g) :
+    (hg.comoduleHom M).toLinearMap = Comodule.basePointsRepresentation (H := H) M g :=
+  LinearMap.ext hg.comoduleHom_apply
+
 end Comodule
 
 section FGComoduleCat
