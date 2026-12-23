@@ -16,7 +16,8 @@ Let `A` be a commutative group scheme and `e : V → A(R)` a uniformization of i
 complex-linear endomorphism of `V` (`IsUniformization.linearLift`); the lifts form a ring
 homomorphism `End A →+* Module.End ℂ V`, compatible through `e` with the action of `End A` on
 points (`TauCeti.SchemePointTopology.pointsEndRingHom`). So a ring acting on `A` acts linearly on
-`V`, which is how the action of the CM ring on a complex object is read on its uniformization.
+`V`: for an abelian scheme with multiplication by the ring of integers `𝓞_E` of a number field,
+this is the linear action of `𝓞_E` on the uniformizing space.
 
 ## Main definitions
 
@@ -24,8 +25,7 @@ points (`TauCeti.SchemePointTopology.pointsEndRingHom`). So a ring acting on `A`
 
 ## Provenance
 
-Written for AbelianSchemesWithThetaStructures 6.3; the proof of `New.Variety.exists_torusModel`
-(through `exists_expMap_apply_cmEmbedding_eq_smul`) in
+The proof of `New.Variety.exists_torusModel` (through `exists_expMap_apply_cmEmbedding_eq_smul`) in
 `src/Lib/Shimura/Uniformisation/ModelExists.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean) lifts only the elements of an integral basis.
@@ -48,20 +48,30 @@ homomorphism to the complex-linear endomorphisms of `V`. -/
 noncomputable def endRingHom (he : IsUniformization e) :
     End (CommGrp.mk A) →+* Module.End ℂ V where
   toFun f := he.linearLift he f.asHom.hom.hom.hom
-  map_one' := he.linearLift_id
+  map_one' := by
+    simp only [End.one_asHom, CommGrp.id_hom, Grp.id', Mon.id_hom']
+    exact he.linearLift_id
   map_mul' f g := by
-    rw [End.mul_asHom]
+    simp only [End.mul_asHom, CommGrp.comp_hom, Grp.comp', Mon.comp_hom']
     exact he.linearLift_comp he he _ _
   map_zero' := (he.eq_linearLift he _ (F := 0) fun v ↦ by
     simp [End.zero_asHom]).symm
-  map_add' f g := (he.eq_linearLift he _ (F := he.linearLift he f.asHom.hom.hom.hom +
-      he.linearLift he g.asHom.hom.hom.hom) fun v ↦ by
-    rw [LinearMap.add_apply, map_add, apply_linearLift, apply_linearLift]
-    simp [End.add_asHom]).symm
+  map_add' f g := by
+    -- the product of the underlying morphisms is that of the sum, a homomorphism
+    have : IsMonHom (f.asHom.hom.hom.hom * g.asHom.hom.hom.hom) :=
+      CommGrp.add_hom_hom_hom f.asHom g.asHom ▸ inferInstance
+    simp only [End.add_asHom, CommGrp.add_hom_hom_hom]
+    exact he.linearLift_mul he _ _
+
+/-- The action of an endomorphism on `V` is its linear lift. -/
+theorem endRingHom_apply (he : IsUniformization e) (f : End (CommGrp.mk A)) :
+    he.endRingHom f = he.linearLift he f.asHom.hom.hom.hom :=
+  (rfl)
 
 /-- The action of an endomorphism `f` on `V` covers the action of `f` on points. -/
+@[simp]
 theorem apply_endRingHom (he : IsUniformization e) (f : End (CommGrp.mk A)) (v : V) :
-    e (he.endRingHom f v) = pointsEndRingHom R A f (e v) :=
-  he.apply_linearLift he _ v
+    e (he.endRingHom f v) = pointsEndRingHom R A f (e v) := by
+  rw [endRingHom_apply, apply_linearLift, pointsEndRingHom_apply]
 
 end TauCeti.SchemePointTopology.IsUniformization

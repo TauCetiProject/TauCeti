@@ -40,6 +40,8 @@ lives on the type `Points`, on which the point topology and the analytic familie
   homomorphism of monoid schemes.
 * `TauCeti.SchemePointTopology.mapAlgHomMonoidHom`: the homomorphism of monoids of points induced
   by a homomorphism of coefficient algebras.
+* `TauCeti.SchemePointTopology.sectionPointHom`: a section of a monoid scheme over `Spec k` as an
+  `R`-point, multiplicatively.
 * `TauCeti.SchemePointTopology.algebraPointsMulEquiv`: the value at `R` of
   `TauCeti.GroupScheme.algebraPointsFunctor k G` is the group of `R`-points of `G`.
 
@@ -264,6 +266,41 @@ theorem mapMonoidHom_comp_mapAlgHomMonoidHom {R' : Type u} [CommRing R'] [Algebr
     (mapMonoidHom g).comp (mapAlgHomMonoidHom ψ) =
       (mapAlgHomMonoidHom (A := B) ψ).comp (mapMonoidHom (R := R) g) :=
   MonoidHom.ext fun x ↦ by simp [map_mapAlgHom]
+
+section Section
+
+open MonoidalCategory CartesianMonoidalCategory
+
+variable (R A) in
+/-- **Sections are points.** A section of `A` over `Spec k`, that is a morphism from the monoidal
+unit of `Over (Spec k)`, gives an `R`-point of `A` for every `k`-algebra `R`, multiplicatively. -/
+noncomputable def sectionPointHom : (𝟙_ (Over (Spec (.of k))) ⟶ A) →* Points (R := R) A.hom :=
+  (overHomMulEquiv R A).toMonoidHom.comp
+    { toFun s := toUnit _ ≫ s
+      map_one' := MonObj.comp_one _
+      map_mul' _ _ := MonObj.comp_mul _ _ _ }
+
+/-- The `R`-point of a section is the structure map of `Spec R` followed by the section. -/
+@[simp]
+theorem sectionPointHom_val (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
+    (sectionPointHom R A s).val = Spec.algebraMap k R ≫ s.left := by
+  simp only [sectionPointHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    coe_overHomMulEquiv, overHomEquiv_apply_val, MonoidHom.coe_mk, OneHom.coe_mk, Over.comp_left,
+    Over.toUnit_left, Over.mk_hom]
+
+/-- The `k`-point of a section is its underlying morphism. -/
+theorem sectionPointHom_self_val (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
+    (sectionPointHom k A s).val = s.left := by
+  rw [sectionPointHom_val, show Spec.algebraMap k k = 𝟙 _ by simp [Spec.algebraMap],
+    Category.id_comp]
+
+/-- The point of a section composed with a morphism `f` is the image of its point under `f`. -/
+@[simp]
+theorem sectionPointHom_comp (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) (f : A ⟶ B) :
+    sectionPointHom R B (s ≫ f) = map f.left (Over.w f) (sectionPointHom R A s) :=
+  Subtype.ext (by simp)
+
+end Section
 
 end Monoid
 
