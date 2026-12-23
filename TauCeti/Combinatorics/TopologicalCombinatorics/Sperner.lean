@@ -113,13 +113,14 @@ private lemma eq_last_of_forall_ne_eq_zero {v : Fin (n + 2) → ℤ} {σ : Equiv
   set p := σ⁻¹ 0
   have hp : σ p = 0 := by simp [p]
   have hstep : 1 ≤ kuhnVertex v σ p.succ 0 := by
-    rw [kuhnVertex_succ', Pi.add_apply, hp, kuhnStep_apply, ite_eq_left (Fin.castSucc_zero).symm,
+    rw [kuhnVertex_succ, Pi.add_apply, hp, kuhnStep_apply, ite_eq_left (Fin.castSucc_zero).symm,
       ite_eq_right (Fin.succ_ne_zero _).symm]
     have := (mem_simplexGrid.1 (mem_kuhnCells_iff_forall_mem.1 hc p.castSucc)).1 0
     dsimp only at this
     omega
   have hlast : 1 ≤ kuhnVertex v σ (Fin.last _) 0 :=
-    hstep.trans (kuhnVertex_apply_le (Fin.le_last _) fun k _ _ h => Fin.succ_ne_zero _ h.symm)
+    hstep.trans <| kuhnVertex_apply_le_of_forall_ne_succ (Fin.le_last _) fun k _ _ h =>
+      Fin.succ_ne_zero _ h.symm
   have ht : t = Fin.last _ := by_contra fun ht => by have := h _ (Ne.symm ht); omega
   refine ⟨ht, ?_⟩
   have hpl : p.succ = Fin.last _ := by_contra fun hpl => by have := h _ (ht ▸ hpl); omega
@@ -163,7 +164,7 @@ private lemma kuhnVertex_cons_finRotatePowEquiv_castSucc (u : Fin (n + 1) → �
   induction s using Fin.induction with
   | zero => simp
   | succ k ih =>
-    rw [← Fin.succ_castSucc, kuhnVertex_succ', ih, kuhnVertex_succ',
+    rw [← Fin.succ_castSucc, kuhnVertex_succ, ih, kuhnVertex_succ,
       Equiv.Perm.finRotatePowEquiv_last_apply_castSucc, kuhnStep_succ]
     ext i
     refine Fin.cases ?_ (fun i => ?_) i <;> simp
@@ -174,7 +175,7 @@ private lemma kuhnVertex_cons_finRotatePowEquiv_last (u : Fin (n + 1) → ℤ)
     (τ : Equiv.Perm (Fin n)) :
     kuhnVertex (Fin.cons 0 u) (finRotatePowEquiv n (Fin.last n, τ)) (Fin.last _) =
       Fin.cons 0 (kuhnVertex u τ (Fin.last _)) + kuhnStep 0 := by
-  rw [← Fin.succ_last, kuhnVertex_succ', kuhnVertex_cons_finRotatePowEquiv_castSucc,
+  rw [← Fin.succ_last, kuhnVertex_succ, kuhnVertex_cons_finRotatePowEquiv_castSucc,
     Equiv.Perm.finRotatePowEquiv_apply_self]
 
 /-! ### Sperner's lemma -/
@@ -217,7 +218,7 @@ private lemma one_le_kuhnVertex_last_zero
   have h1 := isSpernerLabelling_iff.1 hlab _ (cons_zero_mem_simplexGrid_iff.2 (hy s))
   rw [← succ_lowerLabel hlab (hy s), hs, Fin.cons_succ] at h1
   have h2 := (mem_simplexGrid.1 (hy s)).1 0
-  have h3 := kuhnVertex_apply_le (v := u) (σ := τ) (i := 0) (Fin.le_last s)
+  have h3 := kuhnVertex_apply_le_of_forall_ne_succ (v := u) (σ := τ) (i := 0) (Fin.le_last s)
     fun k _ _ h => Fin.succ_ne_zero _ h.symm
   omega
 

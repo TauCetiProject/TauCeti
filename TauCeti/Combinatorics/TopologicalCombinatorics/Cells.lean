@@ -230,8 +230,8 @@ private theorem kuhnVertex_succ_eq_snoc {n : ℕ} {v : Fin (n + 1) → ℤ}
     rw [kuhnVertex_succ w τ j.succ, Fin.castSucc_succ, ih, hperm, kuhnVertex_succ v σ j]
     funext i
     refine Fin.lastCases ?_ (fun k => ?_) i
-    · simp [Ne.symm (Fin.castSucc_ne_last _), ← Fin.castSucc_succ]
-    · simp [Pi.single_apply, ← Fin.castSucc_succ]
+    · simp [kuhnStep_apply, Ne.symm (Fin.castSucc_ne_last _), ← Fin.castSucc_succ]
+    · simp [kuhnStep_apply, ← Fin.castSucc_succ]
 
 private theorem kuhnCellVertices_erase_base_eq_image_snoc {n : ℕ} {v : Fin (n + 1) → ℤ}
     {w : Fin (n + 2) → ℤ} {σ : Equiv.Perm (Fin n)} {τ : Equiv.Perm (Fin (n + 1))}
@@ -269,11 +269,11 @@ private theorem exists_kuhnCells_erase_base_eq_image_snoc {n N : ℕ} {v : Fin (
   let τ : Equiv.Perm (Fin (n + 1)) :=
     (finSuccEquiv n).trans (σ.optionCongr.trans (finSuccEquiv' (Fin.last n)).symm)
   let w : Fin (n + 2) → ℤ :=
-    Fin.snoc v 0 - (Pi.single (Fin.last n).castSucc 1 - Pi.single (Fin.last (n + 1)) 1)
+    Fin.snoc v 0 - kuhnStep (Fin.last n)
   have hfirst : τ 0 = Fin.last n := by simp [τ]
   have hperm (j : Fin n) : τ j.succ = (σ j).castSucc := by simp [τ]
   have hbase : kuhnVertex w τ (0 : Fin (n + 1)).succ = Fin.snoc v 0 := by
-    rw [kuhnVertex_succ, Fin.castSucc_zero, kuhnVertex_zero, hfirst, Fin.succ_last]
+    rw [kuhnVertex_succ, Fin.castSucc_zero, kuhnVertex_zero, hfirst]
     exact sub_add_cancel _ _
   obtain ⟨hpos, hsum⟩ := mem_kuhnCells.1 hc
   refine ⟨(w, τ), mem_kuhnCells.2 ⟨?_, ?_⟩, kuhnCellVertices_erase_base_eq_image_snoc hbase hperm⟩
@@ -281,11 +281,11 @@ private theorem exists_kuhnCells_erase_base_eq_image_snoc {n N : ℕ} {v : Fin (
     refine Fin.cases ?_ (fun j => ?_) t
     · rw [kuhnVertex_zero]
       refine Fin.lastCases ?_ (fun j => ?_) i
-      · simp [w, Ne.symm (Fin.castSucc_ne_last _)]
+      · simp [w, kuhnStep_apply, Ne.symm (Fin.castSucc_ne_last _)]
       · have hj : 0 ≤ v j := by simpa using hpos 0 j
         have hlast := one_le_base_last_of_mem_kuhnCells hN hc
-        simp only [w, Pi.sub_apply, Fin.snoc_castSucc, Pi.single_apply, Fin.castSucc_inj,
-          Fin.castSucc_ne_last, ite_false, sub_zero]
+        simp only [w, Pi.sub_apply, Fin.snoc_castSucc, kuhnStep_apply, Fin.castSucc_inj,
+          Fin.succ_last, Fin.castSucc_ne_last, ite_false, sub_zero]
         split_ifs with h
         · subst j
           omega

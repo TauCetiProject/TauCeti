@@ -61,60 +61,6 @@ variable {n N : ℕ}
 
 /-! ### The neighbouring cell across a face -/
 
-/-- The step `e_j - e_(j+1)` of a staircase. -/
-def kuhnStep (j : Fin n) : Fin (n + 1) → ℤ := Pi.single j.castSucc 1 - Pi.single j.succ 1
-
-/-- The coordinates of a step: `1` at `j`, `-1` at `j + 1`, and `0` elsewhere. -/
-theorem kuhnStep_apply (j : Fin n) (i : Fin (n + 1)) :
-    kuhnStep j i = (if i = j.castSucc then 1 else 0) - (if i = j.succ then 1 else 0) := by
-  simp [kuhnStep, Pi.single_apply]
-
-/-- Each vertex of a staircase is the previous one plus the step `σ t`. -/
-theorem kuhnVertex_succ' (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) (t : Fin n) :
-    kuhnVertex v σ t.succ = kuhnVertex v σ t.castSucc + kuhnStep (σ t) := by
-  rw [kuhnVertex_succ, kuhnStep]
-
-/-- The staircase vertices are the only sequence starting at `v` and taking the steps `σ`. -/
-private lemma eq_kuhnVertex {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
-    {f : Fin (n + 1) → Fin (n + 1) → ℤ} (h0 : f 0 = v)
-    (hs : ∀ k, f k.succ = f k.castSucc + kuhnStep (σ k)) : f = kuhnVertex v σ := by
-  funext t
-  induction t using Fin.induction with
-  | zero => simp [h0]
-  | succ k ih => rw [hs, ih, kuhnVertex_succ']
-
-/-- Along the cell, coordinate `i` can only decrease at a step `σ k` with `(σ k).succ = i`. -/
-theorem kuhnVertex_apply_le {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
-    {s t i : Fin (n + 1)} (hst : s ≤ t)
-    (h : ∀ k : Fin n, s ≤ k.castSucc → k.castSucc < t → i ≠ (σ k).succ) :
-    kuhnVertex v σ s i ≤ kuhnVertex v σ t i := by
-  rw [kuhnVertex_apply, kuhnVertex_apply]
-  have h1 : #{k | k.castSucc < s ∧ i = (σ k).castSucc} ≤
-      #{k | k.castSucc < t ∧ i = (σ k).castSucc} :=
-    card_le_card fun k => by simp only [mem_filter, mem_univ, true_and]; grind
-  have h2 : #{k | k.castSucc < t ∧ i = (σ k).succ} ≤ #{k | k.castSucc < s ∧ i = (σ k).succ} :=
-    card_le_card fun k => by
-      simp only [mem_filter, mem_univ, true_and]
-      intro ⟨hk, hi⟩
-      exact ⟨not_le.1 fun hsk => h k hsk hk hi, hi⟩
-  omega
-
-/-- Along the cell, coordinate `i` can only increase at a step `σ k` with `(σ k).castSucc = i`. -/
-private lemma kuhnVertex_apply_le' {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
-    {s t i : Fin (n + 1)} (hst : s ≤ t)
-    (h : ∀ k : Fin n, s ≤ k.castSucc → k.castSucc < t → i ≠ (σ k).castSucc) :
-    kuhnVertex v σ t i ≤ kuhnVertex v σ s i := by
-  rw [kuhnVertex_apply, kuhnVertex_apply]
-  have h1 : #{k | k.castSucc < t ∧ i = (σ k).castSucc} ≤
-      #{k | k.castSucc < s ∧ i = (σ k).castSucc} :=
-    card_le_card fun k => by
-      simp only [mem_filter, mem_univ, true_and]
-      intro ⟨hk, hi⟩
-      exact ⟨not_le.1 fun hsk => h k hsk hk hi, hi⟩
-  have h2 : #{k | k.castSucc < s ∧ i = (σ k).succ} ≤ #{k | k.castSucc < t ∧ i = (σ k).succ} :=
-    card_le_card fun k => by simp only [mem_filter, mem_univ, true_and]; grind
-  omega
-
 /-- The cell on the other side of the face of the cell `c` opposite its vertex `t`, together with
 the position of its vertex opposite that face. -/
 def kuhnFlip (c : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1))) (t : Fin (n + 2)) :
@@ -136,16 +82,16 @@ private lemma kuhnVertex_rotate_castSucc (v : Fin (n + 2) → ℤ) (σ : Equiv.P
     (s : Fin (n + 1)) :
     kuhnVertex (v + kuhnStep (σ 0)) (σ * finRotate (n + 1)) s.castSucc = kuhnVertex v σ s.succ := by
   induction s using Fin.induction with
-  | zero => simp only [kuhnVertex_succ', Fin.castSucc_zero, kuhnVertex_zero]
+  | zero => simp only [kuhnVertex_succ, Fin.castSucc_zero, kuhnVertex_zero]
   | succ k ih =>
-    rw [← Fin.succ_castSucc, kuhnVertex_succ', ih, Equiv.Perm.mul_apply,
+    rw [← Fin.succ_castSucc, kuhnVertex_succ, ih, Equiv.Perm.mul_apply,
       show finRotate (n + 1) k.castSucc = k.succ by simp,
-      kuhnVertex_succ' v σ k.succ, Fin.succ_castSucc]
+      kuhnVertex_succ v σ k.succ, Fin.succ_castSucc]
 
 private lemma kuhnVertex_rotate_last (v : Fin (n + 2) → ℤ) (σ : Equiv.Perm (Fin (n + 1))) :
     kuhnVertex (v + kuhnStep (σ 0)) (σ * finRotate (n + 1)) (Fin.last _) =
       kuhnVertex v σ (Fin.last _) + kuhnStep (σ 0) := by
-  rw [← Fin.succ_last, kuhnVertex_succ', kuhnVertex_rotate_castSucc, Equiv.Perm.mul_apply,
+  rw [← Fin.succ_last, kuhnVertex_succ, kuhnVertex_rotate_castSucc, Equiv.Perm.mul_apply,
     finRotate_last]
 
 /-- Starting one step earlier and taking the last step first shifts the vertices by one. -/
@@ -179,11 +125,11 @@ private lemma kuhnVertex_mul_swap (v : Fin (n + 2) → ℤ) (σ : Equiv.Perm (Fi
     · simp [hp, hpt]
     rcases eq_or_ne k q with rfl | hkq
     · simp only [hqt, hq, ↓reduceIte, Equiv.swap_apply_right]
-      rw [kuhnVertex_succ', hq, ← hp, kuhnVertex_succ']
+      rw [kuhnVertex_succ, hq, ← hp, kuhnVertex_succ]
       exact add_right_comm _ _ _
     · have h1 : k.succ ≠ t := fun h => hkp (Fin.succ_injective _ (h.trans hp.symm))
       have h2 : k.castSucc ≠ t := fun h => hkq (Fin.castSucc_injective _ (h.trans hq.symm))
-      simp only [h1, h2, ↓reduceIte, Equiv.swap_apply_of_ne_of_ne hkp hkq, kuhnVertex_succ']
+      simp only [h1, h2, ↓reduceIte, Equiv.swap_apply_of_ne_of_ne hkp hkq, kuhnVertex_succ]
 
 /-- Flipping twice returns the original pair. -/
 theorem kuhnFlip_kuhnFlip (c : (Fin (n + 2) → ℤ) × Equiv.Perm (Fin (n + 1)))
@@ -299,8 +245,9 @@ private lemma eq_zero_of_kuhnFlip_zero (hc : (v, σ) ∈ kuhnCells (n + 1) N)
   rw [kuhnVertex_rotate_last, Pi.add_apply] at h
   obtain ⟨hi, hx⟩ := eq_succ_of_add_step_neg ((mem_simplexGrid.1 (hc _)).1 i) h
   intro s hs
-  refine le_antisymm ((kuhnVertex_apply_le (Fin.le_last s) fun k hsk _ hik => hs ?_).trans
-    hx.le) ((mem_simplexGrid.1 (hc s)).1 i)
+  refine le_antisymm
+    ((kuhnVertex_apply_le_of_forall_ne_succ (Fin.le_last s) fun k hsk _ hik => hs ?_).trans
+      hx.le) ((mem_simplexGrid.1 (hc s)).1 i)
   rw [hi, Fin.succ_inj, EmbeddingLike.apply_eq_iff_eq] at hik
   subst hik
   exact Fin.le_zero_iff.1 (hsk.trans_eq Fin.castSucc_zero)
@@ -314,8 +261,9 @@ private lemma eq_zero_of_kuhnFlip_last (hc : (v, σ) ∈ kuhnCells (n + 1) N)
   rw [kuhnVertex_zero] at hv
   obtain ⟨hi, hx⟩ := eq_castSucc_of_sub_step_neg hv h
   intro s hs
-  refine le_antisymm ((kuhnVertex_apply_le' (Fin.zero_le s) fun k _ hks hik => hs ?_).trans
-    (by rw [kuhnVertex_zero]; exact hx.le)) ((mem_simplexGrid.1 (hc s)).1 i)
+  refine le_antisymm
+    ((kuhnVertex_apply_le_of_forall_ne_castSucc (Fin.zero_le s) fun k _ hks hik => hs ?_).trans
+      (by rw [kuhnVertex_zero]; exact hx.le)) ((mem_simplexGrid.1 (hc s)).1 i)
   rw [hi, Fin.castSucc_inj, EmbeddingLike.apply_eq_iff_eq] at hik
   subst hik
   rw [Fin.lt_def] at hks
@@ -341,7 +289,7 @@ private lemma eq_zero_of_kuhnFlip_swap (hc : (v, σ) ∈ kuhnCells (n + 1) N) {t
   -- the vertex after the two steps `σ p`, `σ q` is nonnegative, so step `σ p` raises coordinate `i`
   have hsq : kuhnVertex v σ q.succ =
       kuhnVertex v σ p.castSucc + kuhnStep (σ p) + kuhnStep (σ q) := by
-    rw [kuhnVertex_succ', show q.castSucc = p.succ from Fin.ext (by simp; omega), kuhnVertex_succ']
+    rw [kuhnVertex_succ, show q.castSucc = p.succ from Fin.ext (by simp; omega), kuhnVertex_succ]
   obtain ⟨hi', hy0⟩ := eq_castSucc_of_add_step_add_step_nonneg
     (σ.injective.ne fun h => by have := congrArg Fin.val h; omega) hi hx (hsq ▸ hnn q.succ)
   rw [← hsq] at hy0
@@ -349,8 +297,8 @@ private lemma eq_zero_of_kuhnFlip_swap (hc : (v, σ) ∈ kuhnCells (n + 1) N) {t
   refine le_antisymm ?_ (hnn s)
   rcases lt_or_gt_of_ne hs with hst | hst
   · -- before the face's gap, coordinate `i` only rises at step `σ p`
-    refine (kuhnVertex_apply_le (t := p.castSucc) (Fin.le_def.2 ?_) fun k _ hkp hik => ?_).trans
-      hx.le
+    refine (kuhnVertex_apply_le_of_forall_ne_succ (t := p.castSucc) (Fin.le_def.2 ?_)
+      fun k _ hkp hik => ?_).trans hx.le
     · rw [Fin.lt_def] at hst; simp only [Fin.val_castSucc]; omega
     · rw [hi, Fin.succ_inj, EmbeddingLike.apply_eq_iff_eq] at hik
       subst hik
@@ -358,8 +306,8 @@ private lemma eq_zero_of_kuhnFlip_swap (hc : (v, σ) ∈ kuhnCells (n + 1) N) {t
       simp only [Fin.val_castSucc] at hkp
       omega
   · -- after it, coordinate `i` only falls at step `σ q`
-    refine (kuhnVertex_apply_le' (s := q.succ) (Fin.le_def.2 ?_) fun k hkq _ hik => ?_).trans
-      hy0.le
+    refine (kuhnVertex_apply_le_of_forall_ne_castSucc (s := q.succ) (Fin.le_def.2 ?_)
+      fun k hkq _ hik => ?_).trans hy0.le
     · rw [Fin.lt_def] at hst; simp only [Fin.val_succ]; omega
     · rw [hi', Fin.castSucc_inj, EmbeddingLike.apply_eq_iff_eq] at hik
       subst hik
@@ -418,7 +366,7 @@ them. -/
 private lemma apply_eq_of_kuhnVertex_eq {v w : Fin (n + 1) → ℤ} {σ τ : Equiv.Perm (Fin n)}
     {k : Fin n} (h₁ : kuhnVertex w τ k.castSucc = kuhnVertex v σ k.castSucc)
     (h₂ : kuhnVertex w τ k.succ = kuhnVertex v σ k.succ) : τ k = σ k := by
-  rw [kuhnVertex_succ', kuhnVertex_succ', h₁] at h₂
+  rw [kuhnVertex_succ, kuhnVertex_succ, h₁] at h₂
   exact kuhnStep_injective (add_left_cancel h₂)
 
 /-- Two cells whose vertices agree at every position but the first are equal. -/
@@ -430,7 +378,7 @@ private lemma eq_of_forall_ne_zero {c d : (Fin (n + 2) → ℤ) × Equiv.Perm (F
     apply_eq_of_kuhnVertex_eq (h _ (Fin.castSucc_ne_zero_iff.2 hk)) (h _ (Fin.succ_ne_zero k))
   subst hτ
   have h1 := h _ (Fin.succ_ne_zero 0)
-  rw [kuhnVertex_succ', kuhnVertex_succ', Fin.castSucc_zero, kuhnVertex_zero,
+  rw [kuhnVertex_succ, kuhnVertex_succ, Fin.castSucc_zero, kuhnVertex_zero,
     kuhnVertex_zero] at h1
   rw [show w = v from add_right_cancel h1]
 
@@ -570,13 +518,13 @@ private lemma exists_kuhnVertex_kuhnFlip_add_eq (c : (Fin (n + 2) → ℤ) × Eq
   have hl0 : Fin.last (n + 1) ≠ 0 := Fin.last_pos.ne'
   rcases eq_or_ne t 0 with rfl | h0
   · refine ⟨Fin.last _, hl0, Fin.succ 0, Fin.succ_ne_zero 0, ?_⟩
-    simp only [kuhnFlip, ↓reduceDIte, kuhnVertex_rotate_last, kuhnVertex_zero, kuhnVertex_succ',
+    simp only [kuhnFlip, ↓reduceDIte, kuhnVertex_rotate_last, kuhnVertex_zero, kuhnVertex_succ,
       Fin.castSucc_zero]
     abel
   rcases eq_or_ne t (Fin.last _) with rfl | hl
   · refine ⟨0, hl0.symm, (Fin.last n).castSucc, Fin.castSucc_ne_last _, ?_⟩
     simp only [kuhnFlip, hl0, ↓reduceDIte, kuhnVertex_zero]
-    rw [← Fin.succ_last, kuhnVertex_succ']
+    rw [← Fin.succ_last, kuhnVertex_succ]
     abel
   · set p := t.pred h0
     set q := t.castPred hl
@@ -584,9 +532,9 @@ private lemma exists_kuhnVertex_kuhnFlip_add_eq (c : (Fin (n + 2) → ℤ) × Eq
     have hq : q.castSucc = t := Fin.castSucc_castPred t hl
     refine ⟨p.castSucc, (Fin.castSucc_pred_lt h0).ne, q.succ, (Fin.lt_succ_castPred hl).ne', ?_⟩
     have e1 : kuhnVertex v σ t = kuhnVertex v σ p.castSucc + kuhnStep (σ p) := by
-      rw [← kuhnVertex_succ', hp]
+      rw [← kuhnVertex_succ, hp]
     have e2 : kuhnVertex v σ q.succ = kuhnVertex v σ t + kuhnStep (σ q) := by
-      rw [kuhnVertex_succ', hq]
+      rw [kuhnVertex_succ, hq]
     have e3 : kuhnVertex v (σ * Equiv.swap p q) t = kuhnVertex v σ p.castSucc + kuhnStep (σ q) := by
       simp [p, q, kuhnVertex_mul_swap v σ h0 hl]
     simp only [kuhnFlip, h0, hl, ↓reduceDIte]
@@ -604,7 +552,7 @@ private lemma exists_kuhnVertex_apply_ne_zero (v : Fin (n + 2) → ℤ) (σ : Eq
     · simp [kuhnStep_apply, (Fin.castSucc_lt_succ (i := j)).ne]
   by_contra hall
   simp only [not_exists, not_not] at hall
-  have := congrFun (kuhnVertex_succ' v σ (σ.symm j)) i
+  have := congrFun (kuhnVertex_succ v σ (σ.symm j)) i
   simp only [Pi.add_apply, hall, Equiv.apply_symm_apply, zero_add] at this
   exact hj this.symm
 
