@@ -76,6 +76,11 @@ the same condition as `New.IsKDominant` of the source.
   `TauCeti.DiscreteSeries.isHolOfWeight_holMinorsPi`: the denominator of `holMinorsPi` does not
   vanish on `U(ε)^Φ`, and `holMinorsPi ε u` is holomorphic of weight `u` for a positive-first
   ordering `o` and weights `u` that are `K`-dominant for `o`.
+* `TauCeti.DiscreteSeries.holMinors_mul_mul_of_blockTriangular`,
+  `TauCeti.DiscreteSeries.analyticAt_holMinors`: `holMinors ε w (b' * y * b)` is
+  `diagChar w b' * diagChar w b * holMinors ε w y` for `b'` lower and `b` upper triangular for a
+  positive-first ordering `o` and `w` `K`-dominant for `o`, and `holMinors ε w` is analytic in the
+  entries at every point of `U(ε)`.
 
 ## References
 
@@ -94,7 +99,11 @@ the same condition as `New.IsKDominant` of the source.
   `src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean`, and
   the minor-quotient, shift and holomorphy lemmas follow `holMinorsPi_one`,
   `holMinorsPi_eq_div`, `holMinorsPi_diagTorus_mul`, `IsPosFirstOrder.isKDominant_shift` and
-  `isHolOfWeight_holMinorsPi` in `src/Lib/DiscreteSeries/Holomorphic/ModelFunction.lean`, with
+  `isHolOfWeight_holMinorsPi` in `src/Lib/DiscreteSeries/Holomorphic/ModelFunction.lean`, and
+  `holMinors_mul_mul_of_blockTriangular` and `analyticAt_holMinors` follow
+  `New.holMinors_oppBorel_mul_mul_borel` and `New.analyticAt_holMinors` in the same file of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (descended
+  from grh-lean), with
   `New.weightMinors` replaced by `Matrix.principalMinorProd` and `New.USign ε` by
   `TauCeti.Fock.unitaryGroup ε`; the source's `New.IsBorelMatrix` corresponds to the existing
   `TauCeti.blockTriangularGroup` rather than a port here.
@@ -480,6 +489,57 @@ theorem principalMinorProd_ite_ne_zero (ε : n → ℤˣ) (h : TauCeti.Fock.unit
     exact (Matrix.det_submatrix_equiv_self e _).trans_ne hne
   · rw [Finset.filter_false_of_mem fun a _ ↦ by split_ifs <;> omega, Matrix.principalMinor_empty]
     exact one_ne_zero
+
+omit [Fintype Φ] in
+open _root_.Matrix in
+/-- Let the order `o` put the signs `1` first and let `w` decrease weakly along `o` within each
+block. For `b'` lower and `b` upper triangular for `o`, with nonzero diagonals, the model function
+`holMinors ε w` at `b' * y * b` is its value at `y` times `∏ i, b' i i ^ w i` and
+`∏ i, b i i ^ w i`. -/
+theorem holMinors_mul_mul_of_blockTriangular {ε : n → ℤˣ} {o : n → ℤ} (ho : IsPosFirstOrder ε o)
+    {w : n → ℤ} (hw : IsKDominant ε o w) {b' b : Matrix n n ℂ} (hb' : b'.BlockTriangular (-o))
+    (hb'_diag : ∀ i, b' i i ≠ 0) (hb : b.BlockTriangular o) (hb_diag : ∀ i, b i i ≠ 0)
+    (y : Matrix n n ℂ) :
+    holMinors ε w (b' * y * b) = diagChar w b' * diagChar w b * holMinors ε w y := by
+  obtain ⟨h_num, h_den⟩ := ho.isKDominant_shift hw
+  have ho_inj := (isPosFirstOrder_iff.1 ho).1
+  have hb'_dual : b'.BlockTriangular (OrderDual.toDual ∘ o) := fun _ _ h ↦
+    hb' (neg_lt_neg (OrderDual.toDual_lt_toDual.1 h))
+  -- For a weight `v` decreasing along `o`, `m_v (b' * y * b) = χ_v(b') m_v(y) χ_v(b)`.
+  have key {v : n → ℤ} (hv : IsKDominant (1 : n → ℤˣ) o v) :
+      (b' * y * b).principalMinorProd v =
+        diagChar v b' * y.principalMinorProd v * diagChar v b := by
+    rw [hv.principalMinorProd_mul_right ho_inj (fun _ _ h ↦ absurd rfl h) hb hb_diag,
+      hv.principalMinorProd_mul_left ho_inj (fun _ _ h ↦ absurd rfl h) hb'_dual hb'_diag]
+  set c : n → ℤ := fun i ↦ if ε i = 1 then 2 * ∑ j : n, |w j| else 0
+  have h_add {d : Matrix n n ℂ} (hd : ∀ i, d i i ≠ 0) :
+      diagChar (fun i ↦ w i + c i) d = diagChar w d * diagChar c d :=
+    diagChar_add (w := w) (w' := c) hd
+  have h_ne {d : Matrix n n ℂ} (hd : ∀ i, d i i ≠ 0) : diagChar c d ≠ 0 := by
+    rw [diagChar_def]
+    exact Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hd i)
+  simp only [holMinors_def]
+  rw [key h_num, key h_den, h_add hb'_diag, h_add hb_diag, mul_div_mul_comm,
+    mul_div_mul_comm (diagChar w b' * diagChar c b'), mul_div_cancel_right₀ _ (h_ne hb'_diag),
+    mul_div_cancel_right₀ _ (h_ne hb_diag)]
+  ring
+
+omit [Fintype Φ] in
+/-- The model function `holMinors ε w`, as a function of the entries, is analytic at each point of
+`U(ε)`, for every weight `w`: its denominator is a power of the principal minor on the signs `1`,
+nonzero on the group. -/
+theorem analyticAt_holMinors {ε : n → ℤˣ} (w : n → ℤ) (g : TauCeti.Fock.unitaryGroup ε) :
+    AnalyticAt ℂ (fun M : n → n → ℂ ↦ holMinors ε w (Matrix.of M))
+      (fun i j ↦ ((g : GL n ℂ) : Matrix n n ℂ) i j) := by
+  have hg := Matrix.GeneralLinearGroup.det_ne_zero (g : GL n ℂ)
+  have h_entry (a c : n) : AnalyticAt ℂ (fun M : n → n → ℂ ↦ Matrix.of M a c)
+      (fun i j ↦ ((g : GL n ℂ) : Matrix n n ℂ) i j) :=
+    ContinuousLinearMap.analyticAt ((ContinuousLinearMap.proj c).comp
+      (ContinuousLinearMap.proj a : (n → n → ℂ) →L[ℂ] (n → ℂ))) _
+  simp only [holMinors_def]
+  exact (Matrix.analyticAt_principalMinorProd h_entry hg _).div
+    (Matrix.analyticAt_principalMinorProd h_entry hg _)
+    (principalMinorProd_ite_ne_zero ε g (by positivity))
 
 /-- **The model function is holomorphic.** For a positive-first ordering `o` and weights `u τ`
 that are `K`-dominant for `o`, the product of minor quotients `holMinorsPi ε u` is holomorphic
