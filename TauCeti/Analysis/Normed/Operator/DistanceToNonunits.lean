@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.HahnBanach
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Analysis.RCLike.Lemmas
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
 public import TauCeti.Analysis.Normed.Operator.Basic
 public import TauCeti.Analysis.Normed.Ring.Units
 
@@ -46,11 +46,11 @@ theorem exists_norm_eq_and_add_apply_eq_zero {F : Type*} [NormedAddCommGroup F]
     [NormedSpace 𝕜 F] (A : E →L[𝕜] F) {x : E} (hx : x ≠ 0) :
     ∃ Δ : E →L[𝕜] F, ‖Δ‖ = ‖A x‖ / ‖x‖ ∧ (A + Δ) x = 0 := by
   have hx' : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-  obtain ⟨g, hg, hgx⟩ := exists_dual_vector 𝕜 x hx'
-  refine ⟨-((‖x‖⁻¹ : 𝕜) • g).smulRight (A x), ?_, ?_⟩
-  · simp [norm_smulRight_apply, norm_smul, hg, div_eq_inv_mul]
-  · have h1 : ((‖x‖ : 𝕜))⁻¹ * ‖x‖ = 1 := inv_mul_cancel₀ (RCLike.ofReal_ne_zero.2 hx')
-    simp [hgx, h1]
+  obtain ⟨φ, hφx, hφ⟩ :=
+    TauCeti.exists_strongDual_apply_eq_one_norm_eq_inv_of_isRCLikeNormedField (𝕜 := 𝕜) hx'
+  refine ⟨-φ.smulRight (A x), ?_, ?_⟩
+  · simp [norm_smulRight_apply, hφ, div_eq_inv_mul]
+  · simp [hφx]
 
 variable {A : E →L[𝕜] E}
 

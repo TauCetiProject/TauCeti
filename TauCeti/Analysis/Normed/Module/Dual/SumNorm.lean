@@ -28,10 +28,6 @@ Hahn–Banach theorem provides, for every `e` of nonzero norm, a functional `φ`
 
 For a unital normed algebra and `e = 1` this splits off the scalars, but the sum norm need not be
 submultiplicative; `TauCeti/Analysis/Normed/Algebra/SumNormCounterexample.lean` gives an example.
-
-## References
-
-* H. G. Dales, *Banach Algebras and Automatic Continuity*, §§1.3–1.5.
 -/
 
 public section

@@ -20,10 +20,6 @@ has `average 1 = 1` and `‖average‖ = 1`, so it is such a Hahn–Banach funct
 `a = (1, -1, 0)` the sum norm of `a` is `1` while that of `a * a = (1, 1, 0)` is `4 / 3`
 (`norm_averageSplitting_a`, `norm_averageSplitting_a_mul_a`), so the sum norm is not
 submultiplicative (`exists_norm_averageSplitting_mul_gt`).
-
-## References
-
-* H. G. Dales, *Banach Algebras and Automatic Continuity*, §§1.3–1.5.
 -/
 
 public section
