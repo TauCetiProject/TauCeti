@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Topology.Order.Compact
+import TauCeti.Topology.Closure
 
 /-!
 # Distances to sets
@@ -291,13 +292,6 @@ theorem iSup_abs_infDist_sub_eq_hausdorffDist {X : Type*} [PseudoMetricSpace X] 
 
 end Metric
 
-/-- The range of a continuous map and its restriction to a dense range have the same closure. -/
-private theorem closure_range_comp_of_denseRange {A X Z : Type*} [TopologicalSpace X]
-    [TopologicalSpace Z] {g : A → X} (hg : DenseRange g) {T : X → Z} (hT : Continuous T) :
-    closure (range (T ∘ g)) = closure (range T) :=
-  (closure_mono (range_comp_subset_range g T)).antisymm <| closure_minimal
-    (range_comp T g ▸ hT.range_subset_closure_image_dense hg) isClosed_closure
-
 open Metric in
 /-- The Hausdorff edistance between the ranges of two continuous maps does not change when each map
 is restricted to the points of a dense range. -/
@@ -305,8 +299,8 @@ theorem DenseRange.hausdorffEDist_range_comp {A B X Y Z : Type*} [TopologicalSpa
     [TopologicalSpace Y] [PseudoEMetricSpace Z] {g : A → X} {h : B → Y} (hg : DenseRange g)
     (hh : DenseRange h) {T : X → Z} {S : Y → Z} (hT : Continuous T) (hS : Continuous S) :
     hausdorffEDist (range (T ∘ g)) (range (S ∘ h)) = hausdorffEDist (range T) (range S) := by
-  rw [← hausdorffEDist_closure, closure_range_comp_of_denseRange hg hT,
-    closure_range_comp_of_denseRange hh hS, hausdorffEDist_closure]
+  rw [← hausdorffEDist_closure, range_comp, range_comp, hT.closure_image_of_dense hg,
+    hS.closure_image_of_dense hh, hausdorffEDist_closure]
 
 namespace LipschitzWith
 
