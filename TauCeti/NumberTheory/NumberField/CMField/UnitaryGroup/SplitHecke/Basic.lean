@@ -507,6 +507,12 @@ theorem splitHeckeOperator_apply_mem_weightSpace (hv : v ∈ ρ.splitSphericalVe
   simp only [MonoidHom.comp_apply, Subgroup.coe_subtype] at hvK ⊢
   rw [← splitHeckeOperator_apply_comm_of_proj_mem hw hv hk, hvK, map_smul]
 
+/-- `T_{w,j}` keeps every submodule kept by the representation. -/
+theorem splitHeckeOperator_apply_mem {p : Submodule A W} (hp : ∀ g, ∀ v ∈ p, ρ g v ∈ p) (j : ℕ)
+    (hv : v ∈ p) : ρ.splitHeckeOperator w hw j v ∈ p := by
+  rw [splitHeckeOperator, doubleCosetOperator_def]
+  exact heckeOperator_apply_mem (ρ := ρ.comp _) (fun _ _ hv ↦ hp _ _ hv) _ hv
+
 /-- **`T_{w,j}` preserves the spherical vectors of a subrepresentation.** On vectors spherical
 at `w`, `T_{w,j}` is a finite sum of translates, so it maps a subrepresentation into itself. -/
 theorem splitHeckeOperator_apply_mem_toSubmodule (U : Subrepresentation ρ)

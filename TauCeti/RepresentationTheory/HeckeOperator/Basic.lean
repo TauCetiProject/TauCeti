@@ -548,4 +548,12 @@ theorem doubleCosetOperator_doubleCosetOperator_apply {g g' : G}
   simp only [Set.indicator_apply, Pi.one_apply, DoubleCoset.inv_mul_mem_doubleCoset_iff_of_mem
     (QuotientGroup.eq.mp (QuotientGroup.out_eq' (r c : G ⧸ K)))]
 
+
+/-- A Hecke operator keeps every submodule kept by the representation. -/
+theorem heckeOperator_apply_mem {p : Submodule A W} (hp : ∀ g, ∀ v ∈ p, ρ g v ∈ p) (f : G → A)
+    {v : W} (hv : v ∈ p) : ρ.heckeOperator K f v ∈ p := by
+  rw [heckeOperator_def]
+  exact finsum_induction (fun T : Module.End A W ↦ T v ∈ p) p.zero_mem
+    (fun _ _ h₁ h₂ ↦ p.add_mem h₁ h₂) fun q ↦ p.smul_mem _ (hp _ _ hv)
+
 end Representation
