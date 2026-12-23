@@ -299,7 +299,7 @@ private theorem pairWeilRep_ofSplitPlace_transpose (hw : w.conjPlace ≠ w)
 /-- The element `ι_w(γ⁻¹)` of the first group, for `γ` the image of an integral matrix `A` with
 `A B = ϖ 1` for an integral `B`, whose reduction has kernel `U`, sends a vacuum vector `f` to
 `β ^ dim U` times the vector named by a moved box. -/
-private theorem pairWeilRep_ofSplitPlace_inv (hw : w.conjPlace ≠ w)
+theorem pairWeilRep_ofSplitPlace_inv (hw : w.conjPlace ≠ w)
     (hb : ∀ u : (w.adicCompletionIntegers E)ˣ, b.val (ideleDivConj (IdeleGroup.ofAdicCompletion
       (𝓞 E) E w (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u))) = 1)
     {ϖ : w.adicCompletionIntegers E} {π : (w.adicCompletion E)ˣ} (hϖ : Irreducible ϖ)
