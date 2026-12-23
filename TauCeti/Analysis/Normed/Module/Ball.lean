@@ -51,6 +51,8 @@ characterize the unit norm conditions for `R⁻¹ • z` and transport bounds `�
 `R * r ≤ ‖z‖` to `‖R⁻¹ • z‖ ≤ r` and `r ≤ ‖R⁻¹ • z‖` (`TauCeti.norm_inv_smul_le_iff`,
 `TauCeti.le_norm_inv_smul_iff`), and weighted bounds `r * ‖z‖ ≤ B * R` to `r * ‖R⁻¹ • z‖ ≤ B`
 (`TauCeti.mul_norm_inv_smul_le_iff`).
+A bound `‖z‖ ≤ |t|`, for any real `t` including zero, gives `‖t⁻¹ • z‖ ≤ 1`
+(`TauCeti.norm_inv_smul_le_one_of_norm_le`).
 They need only a norm homogeneous under real scalar multiplication; no additive structure
 or metric on the vector type is required.
 
@@ -325,6 +327,12 @@ theorem norm_inv_smul_eq_one_iff {z : E} {R : ℝ} (hR : 0 < R) :
 /-- Scaling a vector by the inverse of a nonnegative real divides its norm by that real. -/
 theorem norm_inv_smul_of_nonneg {z : E} {R : ℝ} (hR : 0 ≤ R) : ‖R⁻¹ • z‖ = ‖z‖ / R := by
   rw [norm_smul, norm_inv, Real.norm_of_nonneg hR, inv_mul_eq_div]
+
+/-- A vector of norm at most `|t|`, scaled by the inverse of `t`, has norm at most one. The scalar
+`t` may be negative or zero. -/
+theorem norm_inv_smul_le_one_of_norm_le {z : E} {t : ℝ} (h : ‖z‖ ≤ |t|) : ‖t⁻¹ • z‖ ≤ 1 := by
+  rw [norm_smul, norm_inv, Real.norm_eq_abs]
+  exact inv_mul_le_one_of_le₀ h (abs_nonneg t)
 
 /-- Rescaling by the inverse of a positive real `R` turns an upper bound `‖z‖ ≤ R * r` into
 `‖R⁻¹ • z‖ ≤ r`. -/
