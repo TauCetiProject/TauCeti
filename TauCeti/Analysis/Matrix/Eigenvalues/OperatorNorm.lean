@@ -9,8 +9,11 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.EuclideanLin
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Analysis.Normed.Algebra.Spectrum
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Euclidean operator norms and the largest Gram eigenvalue
@@ -238,11 +241,7 @@ theorem IsHermitian.exists_le_mem_spectrum_or_of_le_norm {A : Matrix n n 𝕜} (
 /-- For a positive semidefinite matrix `z`, `‖z - 1‖ ≤ ‖z * z - 1‖` in the `ℓ²` operator norm. -/
 theorem PosSemidef.l2_opNorm_sub_one_le_norm_mul_self_sub_one {z : Matrix n n 𝕜}
     (hz : z.PosSemidef) : ‖z - 1‖ ≤ ‖z * z - 1‖ := by
-  have habs {B : Matrix n n 𝕜} (hB : B.IsHermitian) {t : ℝ} (ht : t ∈ spectrum ℝ B) :
-      |t| ≤ ‖B‖ := by
-    obtain ⟨j, rfl⟩ := hB.spectrum_real_eq_range_eigenvalues ▸ ht
-    rw [hB.l2_opNorm_eq_norm_eigenvalues, ← Real.norm_eq_abs]
-    exact norm_le_pi_norm _ j
+  let := Matrix.l2OpNormedAlgebraReal (n := n) (𝕜 := 𝕜)
   have hH : (z - 1).IsHermitian := hz.isHermitian.sub isHermitian_one
   rw [hH.l2_opNorm_eq_norm_eigenvalues]
   refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ ?_
@@ -256,14 +255,11 @@ theorem PosSemidef.l2_opNorm_sub_one_le_norm_mul_self_sub_one {z : Matrix n n �
     rw [hz.isHermitian.spectrum_real_eq_range_eigenvalues] at h
     obtain ⟨j, hj⟩ := h
     exact hj ▸ hz.eigenvalues_nonneg j
-  have hmem2 : (t + 1) ^ 2 - 1 ∈ spectrum ℝ (z * z - 1) := by
-    rw [← pow_two, ← map_one (algebraMap ℝ (Matrix n n 𝕜)), ← spectrum.sub_singleton_eq]
-    exact Set.sub_mem_sub (spectrum.pow_mem_pow z 2 hmem) (Set.mem_singleton 1)
-  refine le_trans ?_ (habs (by rw [← pow_two]; exact (hz.isHermitian.pow 2).sub isHermitian_one)
-    hmem2)
-  rw [Real.norm_eq_abs, show (t + 1) ^ 2 - 1 = t * (t + 2) by ring, abs_mul,
-    abs_of_nonneg (by linarith : 0 ≤ t + 2)]
-  nlinarith [abs_nonneg t]
+  have hsq := Real.abs_sqrt_sub_one_le_abs_sub_one ((t + 1) ^ 2)
+  rw [Real.sqrt_sq ht, add_sub_cancel_right] at hsq
+  rw [Real.norm_eq_abs, ← pow_two]
+  exact hsq.trans ((Real.norm_eq_abs _).symm.trans_le
+    (spectrum.norm_sub_one_le_of_mem (spectrum.pow_mem_pow z 2 hmem)))
 
 namespace IsHermitian
 

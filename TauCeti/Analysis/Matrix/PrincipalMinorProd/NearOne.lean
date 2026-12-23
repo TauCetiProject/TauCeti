@@ -146,10 +146,16 @@ private theorem abs_inv_sub_one_le_of_sq_mem_Icc {M y : ℝ} (hM : 0 < M)
       nlinarith
     nlinarith [hx2.1]
 
-/-- For `0 ≤ θ`, `3 θ ≤ 1` and `6 N n θ ≤ 1`,
-`((1 + θ) ^ n / (1 - θ) ^ n) ^ (2 N) ≤ 1 + 12 N n θ`. -/
-private theorem pow_div_pow_pow_le {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ : 3 * θ ≤ 1) {n N : ℕ}
+/-- For `0 ≤ θ` and `6 N n θ ≤ 1`, `((1 + θ) ^ n / (1 - θ) ^ n) ^ (2 N) ≤ 1 + 12 N n θ`. -/
+private theorem pow_div_pow_pow_le {θ : ℝ} (hθ0 : 0 ≤ θ) {n N : ℕ}
     (hN : 6 * N * n * θ ≤ 1) : ((1 + θ) ^ n / (1 - θ) ^ n) ^ (2 * N) ≤ 1 + 12 * N * n * θ := by
+  rcases Nat.eq_zero_or_pos N with rfl | hN0
+  · simp
+  rcases Nat.eq_zero_or_pos n with rfl | hn0
+  · simp
+  have hθ : 3 * θ ≤ 1 := by
+    have h1 : (1 : ℝ) ≤ N * n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (by positivity)
+    nlinarith
   have hratio : (1 + θ) / (1 - θ) ≤ 1 + 3 * θ := by
     rw [div_le_iff₀ (by linarith)]; nlinarith
   have h1 : (1 + θ) ^ n / (1 - θ) ^ n ≤ (1 + 3 * θ) ^ n := by
@@ -248,8 +254,7 @@ theorem PosDef.norm_inv_principalMinorProd_sub_one_le {w : Matrix m m 𝕜} (hw 
   have hM0 : 0 < M := by
     have h0 : 0 < (a / b) ^ (2 * N) := pow_pos (div_pos ha (pow_pos (by linarith) _)) _
     nlinarith [norm_nonneg (w.principalMinorProd v), hM2.1]
-  have hy := pow_div_pow_pow_le (θ := 3 * η) (by positivity) (by linarith) (n := c) (N := N)
-    (by linarith)
+  have hy := pow_div_pow_pow_le (θ := 3 * η) (by positivity) (n := c) (N := N) (by linarith)
   rw [hmM, ← RCLike.ofReal_inv, ← RCLike.ofReal_one, ← RCLike.ofReal_sub, RCLike.norm_ofReal]
   refine (abs_inv_sub_one_le_of_sq_mem_Icc hM0 ⟨?_, hM2.2⟩).trans ?_
   · rw [← inv_pow, inv_div]; exact hM2.1
