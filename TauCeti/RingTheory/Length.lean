@@ -136,7 +136,7 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `TauCeti.natCard_eq_pow_of_length_eq` and `TauCeti.natCard_eq_pow_length_toNat`: a module of
   finite length `ℓ` over a local ring whose residue field has `q` elements has `q ^ ℓ` elements;
   conversely, by `TauCeti.length_eq_iff_natCard_eq_pow`, it has length `n` iff it has `q ^ n`
-  elements.
+  elements. If the residue field is finite, so is the module (`TauCeti.finite_of_length_eq`).
 * `TauCeti.length_le_of_natCard_le`: over a local ring, a finite module with at most as many
   elements as another has at most its length.
 * `TauCeti.length_eq_top_of_infinite` and `TauCeti.length_le_of_natCard_dvd`: over a local ring
@@ -864,6 +864,13 @@ theorem natCard_eq_pow_of_length_eq {n : ℕ} (h : Module.length A M = n) :
     rw [Fin.val_succ, pow_succ, ← Fin.val_castSucc, ← hi]
     exact (s.step i).natCard_eq_mul_natCard_residueField
 
+/-- Over a local ring with finite residue field, a module of length `n : ℕ` is a finite set. -/
+theorem finite_of_length_eq [Finite (ResidueField A)] {n : ℕ} (h : Module.length A M = n) :
+    Finite M :=
+  Nat.finite_of_card_ne_zero <| by
+    rw [natCard_eq_pow_of_length_eq h]
+    exact pow_ne_zero _ Nat.card_pos.ne'
+
 /-- A finite module over a local ring `A` has `q ^ ℓ` elements, where `q` is the cardinality of the
 residue field and `ℓ` the (finite) length of the module. -/
 theorem natCard_eq_pow_length_toNat [Finite M] :
@@ -891,9 +898,8 @@ theorem length_eq_top_of_infinite [Finite (ResidueField A)] [Infinite M] :
     Module.length A M = ⊤ := by
   by_contra h
   obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 h
-  have h_card := natCard_eq_pow_of_length_eq (A := A) (M := M) hn.symm
-  rw [Nat.card_eq_zero_of_infinite] at h_card
-  exact pow_ne_zero _ Nat.card_pos.ne' h_card.symm
+  have : Finite M := finite_of_length_eq (A := A) hn.symm
+  exact not_finite M
 
 /-- Over a local ring, a finite module `M` with at most as many elements as `N` has length at
 most that of `N`. Both cardinalities are powers `q ^ n` of the size `q` of the residue field, so
