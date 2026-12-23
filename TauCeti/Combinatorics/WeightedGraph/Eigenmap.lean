@@ -36,8 +36,8 @@ eigenmap can be taken constant.
   eigenvector `u` of `𝓛` with eigenvalue `μ`, the function `D^{-1/2} u` has energy `μ (u ⬝ u)`,
   which is `μ` for a unit eigenvector.
 * `TauCeti.WeightedGraph.sum_degree_mul_inv_sqrt_mul` and
-  `TauCeti.WeightedGraph.sum_dotProduct_laplacian_mulVec_inv_sqrt_mul` give the constraint
-  and total energy of the family obtained from orthonormal eigenvectors.
+  `TauCeti.WeightedGraph.sum_dotProduct_laplacian_mulVec_inv_sqrt_mul_of_mulVec_eq_smul` give
+  the constraint and total energy of the family obtained from orthonormal eigenvectors.
 
 The substitution `u = D^{1/2} Y` carries the degree-weighted inner product to the dot product
 (`TauCeti.WeightedGraph.sqrt_mul_dotProduct_sqrt_mul`).
@@ -97,7 +97,7 @@ theorem dotProduct_laplacian_mulVec_inv_sqrt_mul_of_mulVec_eq_smul
 /-- If the `uₐ` are unit eigenvectors of the normalized Laplacian with eigenvalues `μₐ`, then the
 energy of the functions `D^{-1/2} uₐ` is `∑ₐ μₐ`. For positive degrees, orthonormal `uₐ` and the
 smallest eigenvalues this is the least energy in `isLeast_laplacianEigenmap`. -/
-theorem sum_dotProduct_laplacian_mulVec_inv_sqrt_mul
+theorem sum_dotProduct_laplacian_mulVec_inv_sqrt_mul_of_mulVec_eq_smul
     {ι : Type*} [Fintype ι] {u : ι → V → ℝ} {μ : ι → ℝ} (hu : ∀ a, u a ⬝ᵥ u a = 1)
     (hμ : ∀ a, normalizedLaplacian W *ᵥ u a = μ a • u a) :
     ∑ a, (fun i ↦ (√(degree W i))⁻¹ * u a i) ⬝ᵥ
