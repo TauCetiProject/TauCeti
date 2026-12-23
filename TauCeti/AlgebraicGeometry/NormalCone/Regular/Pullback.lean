@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.NormalCone.Pullback
 public import TauCeti.AlgebraicGeometry.NormalCone.Regular.NormalBundle
+public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Pullback
 import TauCeti.AlgebraicGeometry.VectorBundle.Epimorphism
 
@@ -42,8 +43,9 @@ not be flat.
   (`normalConeToPullbackNormalBundle_hom`).
 * `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.isIso_conormalPullbackHom hi hi' h`: the
   comparison of conormal sheaves is an isomorphism when both immersions are regular of the same
-  codimension, with the isomorphisms `pullbackConormalIso` of conormal bundles and
-  `pullbackNormalBundleIso` of normal bundles.
+  codimension, with the isomorphisms `pullbackConormalIso` of conormal bundles,
+  `pullbackDeterminantConormalIso` of their determinants and `pullbackNormalBundleIso` of normal
+  bundles.
 
 ## References
 
@@ -184,26 +186,14 @@ which the base change is again a regular immersion of the same codimension. The 
 the same rank. No flatness is assumed. -/
 theorem isIso_conormalPullbackHom (hi : i.IsRegularImmersion d) (hi' : i'.IsRegularImmersion d)
     (h : IsPullback i' g f i) : IsIso (i.conormalPullbackHom h) := by
-  let e₁ : ((FiniteLocallyFreeSheaf.FixedRank.pullback g).obj hi.conormal).obj.obj ≅
-      (Scheme.Modules.pullback g).obj i.conormal.obj := eqToIso (by
-    rw [FiniteLocallyFreeSheaf.FixedRank.pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
-      hi.conormal_obj_obj])
-  let e₂ : i'.conormal.obj ≅ hi'.conormal.obj.obj := eqToIso hi'.conormal_obj_obj.symm
-  -- Instance search fails on the `eqToIso` factors, so their instances are named.
-  have h₁ : IsIso e₁.hom := e₁.isIso_hom
-  have h₂ : IsIso e₂.hom := e₂.isIso_hom
-  have hepi : Epi (e₁.hom ≫ i.conormalPullbackHom h ≫ e₂.hom) :=
-    epi_comp' (@IsIso.epi_of_iso _ _ _ _ _ h₁)
-      (epi_comp' inferInstance (@IsIso.epi_of_iso _ _ _ _ _ h₂))
-  have hiso : IsIso (e₁.hom ≫ i.conormalPullbackHom h ≫ e₂.hom) :=
-    @Scheme.Modules.Hom.isIso_of_epi_of_rank_le _
-      ((FiniteLocallyFreeSheaf.FixedRank.pullback g).obj hi.conormal).obj hi'.conormal.obj _ hepi
-      fun x ↦ by
-        rw [FiniteLocallyFreeSheaf.FixedRank.rank_apply,
-          FiniteLocallyFreeSheaf.FixedRank.rank_apply]
-  have h₃ : IsIso (i.conormalPullbackHom h ≫ e₂.hom) :=
-    @IsIso.of_isIso_comp_left _ _ _ _ _ _ _ h₁ hiso
-  exact @IsIso.of_isIso_comp_right _ _ _ _ _ _ _ h₂ h₃
+  refine Scheme.Modules.Hom.isIso_of_epi_of_rank_le
+    (E := ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback g hi.isFiniteLocallyFree_conormal⟩)
+    (F := ⟨_, hi'.isFiniteLocallyFree_conormal⟩) (i.conormalPullbackHom h) fun x ↦ ?_
+  rw [FiniteLocallyFreeSheaf.rank_mk_pullback_obj_apply g ⟨_, hi.isFiniteLocallyFree_conormal⟩,
+    FiniteLocallyFreeSheaf.rank_eq_of_iso (F := hi.conormal.obj) (eqToIso hi.conormal_obj_obj.symm),
+    FiniteLocallyFreeSheaf.rank_eq_of_iso (F := hi'.conormal.obj)
+      (eqToIso hi'.conormal_obj_obj.symm),
+    FiniteLocallyFreeSheaf.FixedRank.rank_apply, FiniteLocallyFreeSheaf.FixedRank.rank_apply]
 
 /-- **Base change of the conormal bundle of a regular immersion.** For a cartesian square whose
 two immersions are regular of codimension `d`, the comparison `g^* (I/I²) ≅ I'/I'²` as an
@@ -230,6 +220,24 @@ theorem pullbackConormalIso_hom_hom_hom (hi : i.IsRegularImmersion d)
         i.conormalPullbackHom h ≫ eqToHom hi'.conormal_obj_obj.symm :=
   (rfl)
 
+/-- For a cartesian square whose two immersions are regular of codimension `d`, the isomorphism
+`g^* det (I/I²) ≅ det (I'/I'²)` given by the determinant of `pullbackConormalIso`. -/
+def pullbackDeterminantConormalIso (hi : i.IsRegularImmersion d) (hi' : i'.IsRegularImmersion d)
+    (h : IsPullback i' g f i) :
+    (InvertibleSheaf.pullback g).obj ((FiniteLocallyFreeSheaf.determinant X d).obj hi.conormal) ≅
+      (FiniteLocallyFreeSheaf.determinant X' d).obj hi'.conormal :=
+  (FiniteLocallyFreeSheaf.pullbackDeterminantIso g d).app hi.conormal ≪≫
+    (FiniteLocallyFreeSheaf.determinant X' d).mapIso (hi.pullbackConormalIso hi' h)
+
+/-- `pullbackDeterminantConormalIso` is the compatibility of the determinant with pullback,
+followed by the determinant of `pullbackConormalIso`. -/
+theorem pullbackDeterminantConormalIso_def (hi : i.IsRegularImmersion d)
+    (hi' : i'.IsRegularImmersion d) (h : IsPullback i' g f i) :
+    hi.pullbackDeterminantConormalIso hi' h =
+      (FiniteLocallyFreeSheaf.pullbackDeterminantIso g d).app hi.conormal ≪≫
+        (FiniteLocallyFreeSheaf.determinant X' d).mapIso (hi.pullbackConormalIso hi' h) :=
+  (rfl)
+
 /-- **Base change of the normal bundle of a regular immersion.** For a cartesian square whose two
 immersions are regular of codimension `d`, the isomorphism `g^* N_{X/Y} ≅ N_{X'/Y'}`, dual to the
 isomorphism `pullbackConormalIso` of conormal bundles. -/
@@ -240,14 +248,15 @@ def pullbackNormalBundleIso (hi : i.IsRegularImmersion d) (hi' : i'.IsRegularImm
     eqToIso (by
       rw [FiniteLocallyFreeSheaf.FixedRank.pullback_obj_obj, hi.normalBundle_obj]) ≪≫
     FiniteLocallyFreeSheaf.pullbackDualIso g hi.conormal.obj ≪≫
-    FiniteLocallyFreeSheaf.dualFunctor.mapIso
+    FiniteLocallyFreeSheaf.dualIsoOfIso
       ((eqToIso (FiniteLocallyFreeSheaf.FixedRank.pullback_obj_obj g hi.conormal)).symm ≪≫
         (FiniteLocallyFreeSheaf.FixedRank.toFiniteLocallyFree X' d).mapIso
-          (hi.pullbackConormalIso hi' h)).symm.op ≪≫
+          (hi.pullbackConormalIso hi' h)).symm ≪≫
     eqToIso hi'.normalBundle_obj.symm
 
 /-- `pullbackNormalBundleIso` is the compatibility of duals with pullback, followed by the dual of
 the inverse of `pullbackConormalIso`. -/
+@[simp]
 theorem pullbackNormalBundleIso_hom_hom (hi : i.IsRegularImmersion d)
     (hi' : i'.IsRegularImmersion d) (h : IsPullback i' g f i) :
     (hi.pullbackNormalBundleIso hi' h).hom.hom =
@@ -257,8 +266,10 @@ theorem pullbackNormalBundleIso_hom_hom (hi : i.IsRegularImmersion d)
       FiniteLocallyFreeSheaf.dualFunctor.map
         ((hi.pullbackConormalIso hi' h).inv.hom ≫
           eqToHom (FiniteLocallyFreeSheaf.FixedRank.pullback_obj_obj g hi.conormal)).op ≫
-      eqToHom hi'.normalBundle_obj.symm :=
-  (rfl)
+      eqToHom hi'.normalBundle_obj.symm := by
+  simp only [pullbackNormalBundleIso, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
+    Iso.trans_hom, FiniteLocallyFreeSheaf.dualIsoOfIso_hom, eqToIso.hom]
+  rfl
 
 end Conormal
 

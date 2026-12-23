@@ -10,34 +10,35 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pullback.Dual
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Adjunction
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Pullback
 public import TauCeti.AlgebraicGeometry.NormalCone.Regular.Pullback
-public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
 
 /-!
 # Base change of the adjunction line of a regular immersion
 
 Let `i : X ⟶ P` be a regular immersion of codimension `c` into a scheme smooth over `Spec R`. Its
 adjunction line `ω = i^*(det Ω_{P/R}) ⊗ (det (I/I²))^∨`
-(`AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.adjunctionLineBundle`) is the relative dualizing
-sheaf of `X` over `Spec R`, computed in the embedding `i`: the exterior powers there are those of
-`Ω_{P/R}` and of the normal sheaf, the dual of `I/I²`. The definition does not require `X` to be
-smooth over `R`, and applies in particular to a family of nodal curves embedded in a smooth family.
+(`AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.adjunctionLineBundle`) is defined for
+every such `i`; its second factor is the dual of the top exterior power of the conormal sheaf
+`I/I²`. The definition does not require `X` to be smooth over `R`, and applies in particular to a
+family of nodal curves embedded in a smooth family. For `X` flat over a Noetherian ring `R`, this
+line is expected to be the relative dualizing sheaf of `X` over `Spec R`, computed in the embedding
+`i` (see the Stacks Project references below). That identification is not proved here, and the
+results below are statements about `ω` only.
 
 This file shows that the formation of `ω` commutes with base change `R → S`, with no flatness
 assumption on `R → S`: if `X' ⟶ P'` is the base change of `X ⟶ P`, and is again a regular
 immersion of codimension `c`, then the pullback of `ω_{X/R}` along `X' ⟶ X` is `ω_{X'/S}`.
-Regularity of the base change is a hypothesis because it can fail: the equation `t = 0` in
-`Spec k[t]`, regarded as a scheme over itself, pulls back to `0 = 0` along `k[t] → k`, `t ↦ 0`.
+That the base change is regular of the same codimension `c` is a hypothesis because it can fail: the
+closed subscheme `t = 0` of `Spec k[t]`, of codimension 1, regarded over `Spec k[t]`, pulls back
+along `k[t] → k`, `t ↦ 0`, to an isomorphism, which is regular of codimension 0.
 
 The determinant of the conormal sheaf is compared through
-`Scheme.Hom.IsRegularImmersion.pullbackConormalIso`, and the determinant of the differentials
-through `relativeDifferentialsBaseChangeIso`. The same argument applies to a morphism `f : P' ⟶ P`
-over a fixed base `Spec R` with invertible cotangent map, for example an open immersion. So `ω` is
-also local on `P`.
+`Scheme.Hom.IsRegularImmersion.pullbackDeterminantConormalIso`, and the determinant of the
+differentials through `detRelativeDifferentialsBaseChangeIso`. The same argument applies to a
+morphism `f : P' ⟶ P` over a fixed base `Spec R` with invertible cotangent map, for example an open
+immersion. So `ω` is also local on `P`.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.detRelativeDifferentialsBaseChangeIso`: the isomorphism
-  `f^* det Ω_{P/R} ≅ det Ω_{P'/S}` for a base change `P' = P ×_R S`.
 * `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.adjunctionLineBundleBaseChangeIso`: the
   isomorphism `g^* ω_{X/R} ≅ ω_{X'/S}` for a base change `R → S`.
 * `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.pullbackAdjunctionLineBundleIso`: the
@@ -59,69 +60,7 @@ universe u
 
 noncomputable section
 
-namespace TauCeti.AlgebraicGeometry
-
-variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {X X' : Scheme.{u}}
-  [X.Over (Spec (.of R))] [X'.Over (Spec (.of S))] [Smooth (X ↘ Spec (.of R))]
-  [Smooth (X' ↘ Spec (.of S))] {g : X' ⟶ X}
-
-/-- **The determinant of the relative differentials commutes with base change.** For a cartesian
-square `X' = X ×_{Spec R} Spec S`, the isomorphism `g^* det Ω_{X/R} ≅ det Ω_{X'/S}` given by the
-determinant of `relativeDifferentialsBaseChangeIso`. -/
-def detRelativeDifferentialsBaseChangeIso
-    (H : IsPullback g (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R S)))) :
-    (InvertibleSheaf.pullback g).obj (FiniteLocallyFreeSheaf.relativeDifferentials R X).det ≅
-      (FiniteLocallyFreeSheaf.relativeDifferentials S X').det :=
-  pullbackDetIsoOfIso g (ObjectProperty.isoMk _
-    (eqToIso (by
-        rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
-          FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
-      relativeDifferentialsBaseChangeIso H ≪≫
-      eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj S X').symm))
-
-/-- `detRelativeDifferentialsBaseChangeIso` is the determinant of
-`relativeDifferentialsBaseChangeIso`, regarded as an isomorphism of finite locally free sheaves. -/
-theorem detRelativeDifferentialsBaseChangeIso_def
-    (H : IsPullback g (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R S)))) :
-    detRelativeDifferentialsBaseChangeIso H =
-      pullbackDetIsoOfIso g (ObjectProperty.isoMk _
-        (eqToIso (by
-            rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
-              FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
-          relativeDifferentialsBaseChangeIso H ≪≫
-          eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj S X').symm)) :=
-  (rfl)
-
-end TauCeti.AlgebraicGeometry
-
 namespace AlgebraicGeometry.Scheme.Hom.IsRegularImmersion
-
-section Conormal
-
-variable {X Y X' Y' : Scheme.{u}} {i : X ⟶ Y} {i' : X' ⟶ Y'} {g : X' ⟶ X} {f : Y' ⟶ Y}
-  [IsImmersion i] [IsImmersion i'] {c : ℕ}
-
-/-- For a cartesian square whose two immersions are regular of codimension `c`, the isomorphism
-`g^* det (I/I²) ≅ det (I'/I'²)` given by the determinant of `pullbackConormalIso`. -/
-def pullbackDeterminantConormalIso (hi : i.IsRegularImmersion c) (hi' : i'.IsRegularImmersion c)
-    (h : IsPullback i' g f i) :
-    (InvertibleSheaf.pullback g).obj ((determinant X c).obj hi.conormal) ≅
-      (determinant X' c).obj hi'.conormal :=
-  (pullbackDeterminantIso g c).app hi.conormal ≪≫
-    (determinant X' c).mapIso (hi.pullbackConormalIso hi' h)
-
-/-- `pullbackDeterminantConormalIso` is the compatibility of the determinant with pullback,
-followed by the determinant of `pullbackConormalIso`. -/
-theorem pullbackDeterminantConormalIso_def (hi : i.IsRegularImmersion c)
-    (hi' : i'.IsRegularImmersion c) (h : IsPullback i' g f i) :
-    hi.pullbackDeterminantConormalIso hi' h =
-      (pullbackDeterminantIso g c).app hi.conormal ≪≫
-        (determinant X' c).mapIso (hi.pullbackConormalIso hi' h) :=
-  (rfl)
-
-end Conormal
 
 variable {R S : Type u} [CommRing R] [CommRing S] {X P X' P' : Scheme.{u}}
   [P.Over (Spec (.of R))] [Smooth (P ↘ Spec (.of R))]
@@ -167,7 +106,7 @@ theorem adjunctionLineBundlePullbackIsoOfIso_def (hi : i.IsRegularImmersion c)
         eqToIso (hi'.adjunctionLineBundle_def S).symm :=
   (rfl)
 
-/-- **The relative dualizing sheaf of an embedded family commutes with base change.** Let
+/-- **The adjunction line of a regular immersion commutes with base change.** Let
 `i : X ⟶ P` be a regular immersion of codimension `c` into a scheme smooth over `Spec R`, and let
 `i' : X' ⟶ P'` be its base change along a ring homomorphism `R → S`. If `i'` is again regular of
 codimension `c`, then the pullback of the adjunction line of `i` is the adjunction line of `i'`. No
@@ -189,7 +128,7 @@ theorem adjunctionLineBundleBaseChangeIso_def [Algebra R S] (hi : i.IsRegularImm
       hi.adjunctionLineBundlePullbackIsoOfIso hi' h (detRelativeDifferentialsBaseChangeIso H) :=
   (rfl)
 
-/-- The class of the relative dualizing sheaf of an embedded family commutes with base change. -/
+/-- The class of the adjunction line of a regular immersion commutes with base change. -/
 theorem pullback_mk_adjunctionLineBundle_of_isPullback [Algebra R S] (hi : i.IsRegularImmersion c)
     (hi' : i'.IsRegularImmersion c) (h : IsPullback i' g f i)
     (H : IsPullback f (P' ↘ Spec (.of S)) (P ↘ Spec (.of R))
@@ -222,6 +161,16 @@ theorem pullbackAdjunctionLineBundleIso_def (hi : i.IsRegularImmersion c)
     hi.pullbackAdjunctionLineBundleIso R hi' h =
       hi.adjunctionLineBundlePullbackIsoOfIso hi' h (pullbackDetRelativeDifferentialsIso R f) :=
   (rfl)
+
+variable (R) in
+/-- The class of the adjunction line is local on the ambient scheme: it is compatible with pullback
+along a morphism `f : P' ⟶ P` of smooth `R`-schemes with invertible cotangent map. -/
+theorem pullback_mk_adjunctionLineBundle (hi : i.IsRegularImmersion c)
+    (hi' : i'.IsRegularImmersion c) (h : IsPullback i' g f i) :
+    LineBundleClass.pullback g (LineBundleClass.mk (hi.adjunctionLineBundle R)) =
+      LineBundleClass.mk (hi'.adjunctionLineBundle R) := by
+  rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
+  exact ⟨(ObjectProperty.ι _).mapIso (hi.pullbackAdjunctionLineBundleIso R hi' h)⟩
 
 end SameBase
 
