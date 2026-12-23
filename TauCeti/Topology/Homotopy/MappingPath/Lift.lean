@@ -401,6 +401,8 @@ noncomputable def projHomotopyEquiv : MappingPathFiber f k ≃ₕ B :=
       let l' : Lift f k (proj f k) := ⟨.id _, ContinuousMap.comp_id _⟩
       obtain ⟨L⟩ := Lift.homotopic_def.1
         (Lift.homotopic_of_contractibleSpace (l.comp (proj f k)) l')
+      -- The maps underlying `l.comp (proj f k)` and `l'` are by definition `l.val ∘ proj f k` and
+      -- the identity.
       exact ⟨L.toHomotopy⟩
     right_inv := by rw [l.property] }
 

@@ -410,6 +410,7 @@ private theorem joined_mk_vertex_iff {c : C} (γ : Path (vertex (F.obj c)) (vert
   have h := MappingPathFiber.joined_mk_iff (f := F.classifyingSpaceMap.hom) (γ.cast hc rfl)
     (MappingPathFiber.toPath _ _ q)
   rw [hq] at h
+  -- Casting the ends of a path and casting them back gives the same path by definition.
   exact h.trans (exists_congr fun ρ ↦
     ⟨fun k ↦ k.pathCast hc.symm rfl, fun k ↦ k.pathCast hc rfl⟩)
 

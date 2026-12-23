@@ -124,6 +124,7 @@ theorem nonempty_hom_iff (v w : G) :
     Nonempty (arrow H v ⟶ arrow H w) ↔ w * v⁻¹ ∈ H := by
   constructor
   · rintro ⟨f⟩
+    -- By definition the arrow of `arrow H v` is the element `v`.
     rw [← show (f.right : H).val * v = w from right_mul_hom f, mul_inv_cancel_right]
     exact (f.right : H).property
   · intro h
@@ -133,6 +134,7 @@ theorem nonempty_hom_iff (v w : G) :
 /-- An arrow from `v` to `w` is left multiplication by `w * v⁻¹`, so there is at most one. -/
 instance : Quiver.IsThin (StructuredArrow (SingleObj.star G) (inclusion H)) :=
   fun X Y ↦ ⟨fun f g ↦ by
+    -- An arrow of `SingleObj H` is by definition an element of `H`, so it is given by its value.
     exact StructuredArrow.ext _ _ <| Subtype.ext <|
       mul_right_cancel ((right_mul_hom f).trans (right_mul_hom g).symm)⟩
 
@@ -171,6 +173,8 @@ theorem fundamentalGroupLift_mapOfEq_inclusion_mem
     exact H.mul_mem (H.inv_mem (hmem b)) (hmem a)
   have h : H.comap φ = ⊤ := subgroup_eq_top_of_map_mem (X₀ := SingleObj.star H)
     (fun _ ↦ (toFundamentalGroupoid _).map (𝟙 (SingleObj.star H))) _ fun X Y f ↦ by
+      obtain rfl : X = SingleObj.star H := Subsingleton.elim _ _
+      obtain rfl : Y = SingleObj.star H := Subsingleton.elim _ _
       rw [← Category.assoc, ← Functor.map_comp]
       exact Subgroup.mem_comap.2 (hloop _ _)
   have hp : p ∈ H.comap φ := h ▸ Subgroup.mem_top p
@@ -192,7 +196,8 @@ theorem joined_structuredArrowToHomotopyFiber_iff (v w : G) :
   have hs := (inclusion H).classifyingSpaceMap_vertex (SingleObj.star H)
   let L := groupoidLift (𝟭 (SingleObj G))
   let T := toFundamentalGroupoid (SingleObj G)
-  -- Elements of `G` are by definition arrows of `SingleObj G`.
+  -- Elements of `G` are by definition arrows of `SingleObj G`, and `v` and `w` are the arrows of
+  -- `arrow H v` and `arrow H w`.
   let A : SingleObj.star G ⟶ SingleObj.star G := v
   let B : SingleObj.star G ⟶ SingleObj.star G := w
   let r := (ρ.map (inclusion H).classifyingSpaceMap.hom.continuous).cast hs.symm hs.symm
@@ -212,8 +217,12 @@ theorem joined_structuredArrowToHomotopyFiber_iff (v w : G) :
   have key {X : FundamentalGroupoid (CategoryTheory.classifyingSpace (SingleObj G))}
       {a r b : X ⟶ X} (h : Groupoid.inv a = r ≫ Groupoid.inv b) : a ≫ r = b := by
     rw [← cancel_mono (Groupoid.inv b), Category.assoc, ← h, Groupoid.comp_inv, Groupoid.comp_inv]
-  have hA : L.map (T.map A) = v := groupoidLift_map_edge (𝟭 (SingleObj G)) A
-  have hB : L.map (T.map B) = w := groupoidLift_map_edge (𝟭 (SingleObj G)) B
+  have hL (a : SingleObj.star G ⟶ SingleObj.star G) : L.map (T.map a) = a :=
+    (congrArg L.map (toFundamentalGroupoid_map _ a)).trans
+      ((groupoidLift_map_edge (𝟭 (SingleObj G)) a).trans (Functor.id_map a))
+  -- `A` and `B` are by definition the elements `v` and `w`.
+  have hA : L.map (T.map A) = v := hL A
+  have hB : L.map (T.map B) = w := hL B
   have hv : (show G from L.map R) * v = w := by
     rw [← hA, ← hB, ← key hR, L.map_comp, SingleObj.comp_as_mul]
   rw [QuotientGroup.eq, inv_inv, ← hv, mul_inv_rev, mul_inv_cancel_left]
@@ -225,7 +234,7 @@ theorem exists_joined_structuredArrowToHomotopyFiber
     ∃ v : G, Joined ((inclusion H).structuredArrowToHomotopyFiber (SingleObj.star G)
       (vertex (arrow H v))) q := by
   obtain ⟨X, ⟨σ⟩⟩ := exists_joined_vertex q.val.1
-  obtain rfl : X = SingleObj.star H := Subsingleton.elim (α := Unit) _ _
+  obtain rfl : X = SingleObj.star H := Subsingleton.elim _ _
   let δ := ((σ.map (inclusion H).classifyingSpaceMap.hom.continuous).trans
     (MappingPathFiber.toPath _ _ q)).cast
       ((inclusion H).classifyingSpaceMap_vertex (SingleObj.star H)).symm rfl
@@ -236,6 +245,7 @@ theorem exists_joined_structuredArrowToHomotopyFiber
   have h : (edge g).Homotopic δ.symm := Path.Homotopic.Quotient.exact hg
   have h' := h.symm₂
   rw [Path.symm_symm] at h'
+  -- The arrow of `arrow H g` is by definition `g`, and `δ` is the path in the goal.
   exact h'
 
 /-- The functor sending `v` to the left coset `v⁻¹ H`. -/
@@ -256,6 +266,7 @@ instance : (cosetFunctor H).IsEquivalence where
     exact ⟨h.some, Subsingleton.elim _ _⟩⟩
   essSurj := ⟨fun ⟨q⟩ ↦ by
     obtain ⟨v, rfl⟩ := QuotientGroup.mk_surjective q
+    -- The functor sends `arrow H v⁻¹` by definition to the coset of `v⁻¹⁻¹`.
     exact ⟨arrow H v⁻¹, ⟨Discrete.eqToIso (congrArg QuotientGroup.mk (inv_inv v))⟩⟩⟩
 
 /-- The classifying space of the category of arrows out of the object of `G` is homotopy equivalent

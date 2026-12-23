@@ -248,6 +248,8 @@ theorem homotopic_of_contractibleSpace [ContractibleSpace Y] (F G : Homotopy f�
   -- expanding `y` to `f₁`.
   have h (F : Homotopy f₀ f₁) :
       F.Homotopic (((c f₀).trans (.refl (const X y))).trans (c f₁).symm) := by
+    -- By definition, composing `F` with the identity of `Y` gives `F`, and composing it with a
+    -- constant map gives a constant homotopy.
     have h₁ : (F.trans (c f₁)).Homotopic ((c f₀).trans (.refl (const X y))) :=
       Homotopic.comp_trans_compContinuousMap K F
     have h₂ : ((F.trans (c f₁)).trans (c f₁).symm).Homotopic F :=

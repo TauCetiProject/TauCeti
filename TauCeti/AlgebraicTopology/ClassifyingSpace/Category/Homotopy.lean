@@ -168,13 +168,15 @@ theorem classifyingSpaceHomotopy_const_map_apply {X Y : D} (f : X ⟶ Y) (t : I)
     (p : classifyingSpace C) :
     ((Functor.const C).map f).classifyingSpaceHomotopy (t, p) = edge f t := by
   obtain ⟨c⟩ : Nonempty C := not_isEmpty_iff.1 fun _ ↦ IsEmpty.false p
-  -- The transformation is unchanged by whiskering with the constant endofunctor at `c`, which
-  -- moves `p` to the vertex of `c`.
-  have h := classifyingSpaceHomotopy_whiskerLeft_apply ((Functor.const C).obj c)
-    ((Functor.const C).map f) t p
   have hc : ((Functor.const C).obj c).classifyingSpaceMap p = vertex c := by simp
-  rw [hc, classifyingSpaceHomotopy_apply_vertex] at h
-  exact h
+  -- The transformation is unchanged by whiskering with the constant endofunctor at `c`, which
+  -- moves `p` to the vertex of `c`. This holds by definition: a constant functor precomposed with
+  -- any functor is the same constant functor, and all components are `f`.
+  have hw : (Functor.const C).map f =
+      Functor.whiskerLeft ((Functor.const C).obj c) ((Functor.const C).map f) := rfl
+  rw [hw]
+  refine (classifyingSpaceHomotopy_whiskerLeft_apply _ _ t p).trans ?_
+  rw [hc, classifyingSpaceHomotopy_apply_vertex, Functor.const_map_app]
 
 end CategoryTheory.NatTrans
 
