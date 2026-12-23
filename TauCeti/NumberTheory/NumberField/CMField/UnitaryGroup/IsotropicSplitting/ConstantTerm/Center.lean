@@ -55,13 +55,13 @@ theorem quotientMean_apply_adelicUnipotent_mul_eq_centerCoeff_zero {f : adelicUn
         f (D.adelicUnipotent hj c b * g)) = D.centerCoeff 0 f (D.adelicUnipotent hj c 0 * g) := by
   have h2j : -(2 * (j : E)) ≠ 0 := neg_ne_zero.2 (mul_ne_zero two_ne_zero j.ne_zero)
   -- `z_D(M) n(c, 0) = n(c, -2 j M)`, and `M ↦ -2 j M` is an automorphism of `M_p(𝔸) / M_p(E)`.
-  let π : (Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) →+
-      Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] :=
-    (DistribSMul.toAddMonoidHom _ (algebraMap E (InfiniteAdeleRing E) (-(2 * j)))).prodMap
-      (DistribSMul.toAddMonoidHom _ (algebraMap E 𝔸ᶠ[E] (-(2 * j))))
+  let e := LinearEquiv.smulOfNeZero E (Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) _ h2j
+  let π := e.toLinearMap.toAddMonoidHom
   have hπ (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
       π M = (algebraMap E (InfiniteAdeleRing E) (-(2 * j)) • M.1,
-        algebraMap E 𝔸ᶠ[E] (-(2 * j)) • M.2) := rfl
+        algebraMap E 𝔸ᶠ[E] (-(2 * j)) • M.2) :=
+    Prod.ext (IsScalarTower.algebraMap_smul (InfiniteAdeleRing E) _ M.1).symm
+      (IsScalarTower.algebraMap_smul 𝔸ᶠ[E] _ M.2).symm
   have hcont : Continuous π := by
     simp only [funext hπ]
     fun_prop
@@ -71,12 +71,9 @@ theorem quotientMean_apply_adelicUnipotent_mul_eq_centerCoeff_zero {f : adelicUn
     refine (GlobalNumberFields.mem_principalMatrixProdSubgroup E).mpr ⟨(-(2 * (j : E))) • q, ?_⟩
     rw [hπ]
     refine Prod.ext ?_ ?_ <;> ext <;> simp
-  have hsurj : Function.Surjective (QuotientAddGroup.map _ _ π hle) := by
-    refine QuotientAddGroup.map_surjective_of_surjective _ _ _
-      (QuotientAddGroup.mk_surjective.comp fun M ↦ ?_) hle
-    refine ⟨(algebraMap E (InfiniteAdeleRing E) (-(2 * (j : E)))⁻¹ • M.1,
-      algebraMap E 𝔸ᶠ[E] (-(2 * (j : E)))⁻¹ • M.2), ?_⟩
-    simp only [hπ, smul_smul, ← map_mul, mul_inv_cancel₀ h2j, map_one, one_smul]
+  have hsurj : Function.Surjective (QuotientAddGroup.map _ _ π hle) :=
+    QuotientAddGroup.map_surjective_of_surjective _ _ _
+      (QuotientAddGroup.mk_surjective.comp e.surjective) hle
   rw [centerCoeff_zero, ← AddSubgroup.quotientMean_comp_of_surjective _ _ hcont hle hsurj
     (F := fun b ↦ f (D.adelicUnipotent hj c b * g))
     (fun b r hr ↦ D.apply_adelicUnipotent_add_mul hj hΓ c b hr g)
