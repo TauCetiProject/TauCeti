@@ -19,7 +19,8 @@ below them (`p₀` or `p₁`), and the labels are those allowed for `q₂(22 e)`
 
 The good idempotent cuts out, inside the forms of principal level, the forms whose components
 at the chosen places are of good type. On a suitable space these are the target forms of the
-theta-lift argument: the forms whose dimension the argument bounds from both sides.
+theta-lift argument, which compares an upper and a lower bound for the covolume of a lattice of
+their theta lifts.
 
 ## Main definitions
 
