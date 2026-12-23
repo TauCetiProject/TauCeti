@@ -40,15 +40,15 @@ fact says that the cocycle rule is among those relations when the module consist
   `cocycleSelmerModule O V ρ X L` obeys `δ_{gh} - δ_g - ρ(g) δ_h`.
 * `TauCeti.sum_mul_sub_one_smul_eq_zero_iff`: the coboundary `g ↦ ρ(g) • v - v` obeys a relation
   `f` if and only if `(∑_g f(g) (ρ(g) - 1)) • v = 0`.
-* `TauCeti.length_cocycleSelmerModule_le_finrank_mul_length`: the length bound `rk Z · ℓ(B)`.
+* `Submodule.length_cocycleSelmerModule_le_finrank_mul_length`: the length bound `rk Z · ℓ(B)`.
 
 ## Provenance
 
-`TauCeti.length_cocycleSelmerModule_le_finrank_mul_length` is adapted from
+`Submodule.length_cocycleSelmerModule_le_finrank_mul_length` is adapted from
 leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0; descends from
 lsernau/grh-lean, Copyright 2026 Anthropic, PBC), `New.length_obeying_relationsOn_le` in
 `src/Lib/General/Algebra/FittingIdealsAndLengths.lean`, through
-`TauCeti.length_le_finrank_mul_length_of_forall_mem_relationsOn`.
+`Submodule.length_le_finrank_mul_length_of_forall_mem_relationsOn`.
 
 ## References
 
@@ -105,12 +105,13 @@ variable {n B : Type*} [CommRing O] [Fintype n] [DecidableEq n] [AddCommGroup B]
 /-- **The length bound for Selmer modules.** Over a principal ideal domain `O`, a Selmer module
 of cocycles `G → Bⁿ` whose relations contain those of a finitely generated `O`-module `Z` of maps
 `G → Oⁿ` has length at most `rk Z · ℓ(B)`. -/
-theorem length_cocycleSelmerModule_le_finrank_mul_length [IsDomain O] [IsPrincipalIdealRing O]
-    [Mul G] [TopologicalSpace G] (Z : Submodule O (G → n → O)) [Module.Finite O Z]
+theorem _root_.Submodule.length_cocycleSelmerModule_le_finrank_mul_length [IsDomain O]
+    [IsPrincipalIdealRing O] [Mul G] [TopologicalSpace G] (Z : Submodule O (G → n → O))
+    [Module.Finite O Z]
     (ρ : G → Matrix n n O) (X : Set G) {L : Set (G →₀ Matrix n n O)}
     (hL : (relationsOn (Matrix n n O) (Z : Set (G → n → O)) : Set (G →₀ Matrix n n O)) ⊆ L) :
     length O (cocycleSelmerModule O (n → B) ρ X L) ≤ finrank O Z * length O B :=
-  length_le_finrank_mul_length_of_forall_mem_relationsOn Z fun _ hc R hR ↦
+  Z.length_le_finrank_mul_length_of_forall_mem_relationsOn fun _ hc R hR ↦
     (mem_cocycleSelmerModule_iff.mp hc).2.2.2 R (hL hR)
 
 end Length

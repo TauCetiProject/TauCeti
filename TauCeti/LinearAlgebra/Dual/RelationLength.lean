@@ -23,7 +23,7 @@ maps form a left `A`-submodule of `G →₀ A` (`TauCeti.relationsOn A Z`). Comp
 Over a principal ideal domain `O`, let `Z ⊆ (G → Oⁿ)` be a finitely generated submodule. The maps
 `G → Bⁿ` obeying the relations of `Z`, for an `O`-module `B` with `Mₙ(O)` acting through
 `Matrix.Module.matrixModule`, form a module of length at most `rk Z · ℓ(B)`
-(`TauCeti.length_le_finrank_mul_length_of_forall_mem_relationsOn`). Fix a coordinate `i`. The
+(`Submodule.length_le_finrank_mul_length_of_forall_mem_relationsOn`). Fix a coordinate `i`. The
 relations modulo those whose `i`-th row holds on `Z` form a free module of rank at most `rk Z`,
 since `f ↦ (z ↦ (∑_g f(g) z(g))_i)` embeds it into the dual of `Z`; and a map `c` obeying the
 relations is determined by the linear form `f ↦ (∑_g f(g) • c(g))_i` on it.
@@ -36,7 +36,7 @@ relations is determined by the linear form `f ↦ (∑_g f(g) • c(g))_i` on it
 
 * `TauCeti.linearCombination_comp_eq_zero_of_mem_relationsOn`: composing the members of `Z` with
   an `A`-linear map of coefficients preserves the relations of `Z`.
-* `TauCeti.length_le_finrank_mul_length_of_forall_mem_relationsOn`: the length bound
+* `Submodule.length_le_finrank_mul_length_of_forall_mem_relationsOn`: the length bound
   `rk Z · ℓ(B)`.
 
 ## Provenance
@@ -109,7 +109,7 @@ private theorem relationCoord_apply (i : n) (V : Type*) [AddCommGroup V] [Module
 principal ideal domain and `Z` a finitely generated `O`-module of maps `G → Oⁿ`. A submodule `M`
 of maps `G → Bⁿ` all of whose members obey the relations of `Z` has length at most
 `rk Z · ℓ(B)`. -/
-theorem length_le_finrank_mul_length_of_forall_mem_relationsOn [IsDomain O]
+theorem _root_.Submodule.length_le_finrank_mul_length_of_forall_mem_relationsOn [IsDomain O]
     [IsPrincipalIdealRing O] (Z : Submodule O (G → n → O)) [Module.Finite O Z]
     {M : Submodule O (G → n → B)}
     (hM : ∀ c ∈ M, ∀ R ∈ relationsOn (Matrix n n O) (Z : Set (G → n → O)),
