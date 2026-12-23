@@ -22,8 +22,6 @@ than `h`, and the form `exp(2πi * (a / N))`, `a < N`, of every `N`-th root of u
 
 * `TauCeti.sum_range_exp_two_pi_I_mul_div`: the complete character sum is the modulus if it
   divides the frequency, and zero otherwise.
-* `TauCeti.sum_range_exp_two_pi_I_add_mul_div`: the same sum over `q` consecutive integers
-  starting at any integer `a`.
 * `TauCeti.exp_two_pi_I_div_pow`: `exp(2πi / d) ^ e = exp(2πi * (e / d))`.
 * `TauCeti.exp_two_pi_I_div_pow_pow_sub`: `(exp(2πi / q) ^ k) ^ (q - p) = exp(-2πikp / q)` for
   `p ≤ q`.
@@ -151,26 +149,5 @@ theorem sum_range_exp_two_pi_I_mul_div (q : ℕ) (n : ℤ) :
   simp_rw [hterm]
   rw [← Fin.sum_univ_eq_sum_range (fun b ↦ (Complex.exp (2 * π * I / q) ^ n) ^ b),
     hprim.sum_zpow_pow_eq]
-
-/-- The complete exponential sum `∑_{a ≤ b < a + q} e(bn/q)` over `q` consecutive integers
-starting at any `a` is `q` if `q ∣ n` and `0` otherwise. -/
-theorem sum_range_exp_two_pi_I_add_mul_div (q : ℕ) (a n : ℤ) :
-    ∑ b ∈ Finset.range q, Complex.exp (2 * π * I * (((b + a) * n / q : ℝ) : ℂ)) =
-      if (q : ℤ) ∣ n then (q : ℂ) else 0 := by
-  have hterm (b : ℕ) : Complex.exp (2 * π * I * (((b + a) * n / q : ℝ) : ℂ)) =
-      Complex.exp (2 * π * I * ((a * n / q : ℝ) : ℂ)) *
-        Complex.exp (2 * π * I * ((b * n / q : ℝ) : ℂ)) := by
-    rw [← Complex.exp_add]
-    congr 1
-    push_cast
-    ring
-  rw [Finset.sum_congr rfl fun b _ ↦ hterm b, ← Finset.mul_sum, sum_range_exp_two_pi_I_mul_div]
-  split_ifs with hdvd
-  · -- the constant factor `e(an/q)` is `1` when `q ∣ n`
-    obtain ⟨t, rfl⟩ := hdvd
-    rcases eq_or_ne q 0 with rfl | hq
-    · simp
-    rw [Complex.exp_eq_one_iff.2 ⟨a * t, by push_cast; field_simp⟩, one_mul]
-  · rw [mul_zero]
 
 end TauCeti

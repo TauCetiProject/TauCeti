@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Fourier.Aliasing
 public import TauCeti.Analysis.Fourier.BandTrigPoly
-import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
+import TauCeti.Analysis.Fourier.ZMod
+import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Data.ZMod.ValMinAbs
 
 /-!
 # Trigonometric interpolation on the band
@@ -21,8 +23,14 @@ is determined by its values at the nodes, and its coefficients are recovered by 
 coefficients of these values.
 
 The coefficients `aₖ` are the trapezoidal values `TauCeti.sampleDFT (2N) u k` of the Fourier
-coefficients of `u` on `[0, 2π]`, so the aliasing formula expresses them as the sums of the
-aliases `c_{k + 2Nr}(u)`, `r ∈ ℤ`; this is how the interpolation error is estimated.
+coefficients of `u` on `[0, 2π]`. When `u` is continuous on `[0, 2π]` and its Fourier
+coefficients `cₙ(u)` on `[0, 2π]` are absolutely summable, the aliasing formula expresses them
+as the sums of the aliases `c_{k + 2Nr}(u)`, `r ∈ ℤ`; this is how the interpolation error is
+estimated.
+
+Both interpolation and uniqueness are discrete Fourier inversion on `ZMod (2N)`: at the nodes
+the exponentials `e^{ikx}` are the characters of `ZMod (2N)`, and the band `-N ≤ k < N` is a
+system of `2N` consecutive integers, hence of representatives of the residues modulo `2N`.
 
 ## Main definitions
 
@@ -82,127 +90,79 @@ theorem trigInterpCoeff_congr {N : ℕ} {u v : ℝ → ℂ}
   congr 1
   exact sum_congr rfl fun j hj ↦ by rw [h j (mem_range.1 hj)]
 
+/-- At the node `πj/N`, `j < 2N`, the exponential `e^{imx}` is the standard additive character
+of `ZMod (2N)` at `jm`. -/
+private theorem cexp_mul_node (N : ℕ) [NeZero N] (j : ZMod (2 * N)) (m : ℤ) :
+    cexp (m * (π * j.val / N : ℝ) * I) = ZMod.stdAddChar (j * (m : ZMod (2 * N))) := by
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
+  rw [show j * (m : ZMod (2 * N)) = ((j.val * m : ℤ) : ZMod (2 * N)) by
+    push_cast [ZMod.natCast_zmod_val]; rfl, ZMod.stdAddChar_coe]
+  congr 1
+  push_cast
+  field_simp
+
+/-- The discrete coefficients are the normalized discrete Fourier transform of the node
+values. -/
+private theorem trigInterpCoeff_eq_dft (N : ℕ) [NeZero N] (u : ℝ → ℂ) (k : ℤ) :
+    trigInterpCoeff N u k = ((2 * N : ℕ) : ℂ)⁻¹ *
+      ZMod.dft (fun j : ZMod (2 * N) ↦ u (π * j.val / N)) (k : ZMod (2 * N)) := by
+  rw [trigInterpCoeff_def, ZMod.dft_apply,
+    ← ZMod.sum_val_eq_sum_range fun j ↦ u (π * j / N) * cexp (-(k * (π * j / N : ℝ) * I))]
+  congr 1
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [smul_eq_mul, mul_comm, ← neg_mul, ← neg_mul, ← Int.cast_neg, cexp_mul_node, Int.cast_neg,
+    mul_neg]
+
 /-- The discrete coefficients of `u` are the trapezoidal values of its Fourier coefficients on
 `[0, 2π]` from the `2N` samples `u (2πj/(2N))`. -/
 theorem trigInterpCoeff_eq_sampleDFT (N : ℕ) [NeZero N] (u : ℝ → ℂ) (k : ℤ) :
     trigInterpCoeff N u k = sampleDFT (2 * N) u k := by
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
-  rw [trigInterpCoeff_def, sampleDFT_def, ZMod.dft_apply]
-  congr 1
-  refine sum_nbij' (fun j ↦ (j : ZMod (2 * N))) ZMod.val (fun _ _ ↦ mem_univ _)
-    (fun i _ ↦ mem_range.2 (ZMod.val_lt i)) (fun j hj ↦ ZMod.val_cast_of_lt (mem_range.1 hj))
-    (fun i _ ↦ ZMod.natCast_zmod_val i) fun j hj ↦ ?_
-  rw [ZMod.val_cast_of_lt (mem_range.1 hj), smul_eq_mul, mul_comm,
-    show -((j : ZMod (2 * N)) * (k : ZMod (2 * N))) = ((-(j * k) : ℤ) : ZMod (2 * N)) by
-      push_cast; ring,
-    ZMod.stdAddChar_coe]
-  congr 2 <;> push_cast <;> field_simp
-
-/-! ### Orthogonality of the exponentials at the nodes and on the band -/
-
-/-- The sum of `e^{imxⱼ}` over the `2N` nodes `xⱼ = πj/N` is `2N` if `2N ∣ m` and `0`
-otherwise. -/
-private theorem sum_range_exp_node (N : ℕ) (m : ℤ) :
-    ∑ j ∈ range (2 * N), cexp (m * (π * j / N : ℝ) * I) =
-      if ((2 * N : ℕ) : ℤ) ∣ m then ((2 * N : ℕ) : ℂ) else 0 := by
-  rw [← sum_range_exp_two_pi_I_add_mul_div (2 * N) 0 m]
-  refine sum_congr rfl fun j _ ↦ ?_
-  rcases eq_or_ne N 0 with rfl | hN
-  · simp
-  have hN' : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hN
-  congr 1
-  push_cast
-  field_simp
-  ring
-
-/-- The sum of `e^{ikπm/N}` over the band `-N ≤ k < N` is `2N` if `2N ∣ m` and `0` otherwise. -/
-private theorem sum_band_exp (N : ℕ) (m : ℤ) :
-    ∑ k ∈ band N, cexp (k * (π * m / N : ℝ) * I) =
-      if ((2 * N : ℕ) : ℤ) ∣ m then ((2 * N : ℕ) : ℂ) else 0 := by
-  rw [← sum_range_exp_two_pi_I_add_mul_div (2 * N) (-N) m]
-  refine (sum_nbij' (fun k ↦ (k + N).toNat) (fun r : ℕ ↦ (r : ℤ) + -(N : ℤ)) (fun k hk ↦ ?_)
-    (fun r hr ↦ ?_) (fun k hk ↦ ?_) (fun r _ ↦ ?_) fun k hk ↦ ?_)
-  · rw [mem_band] at hk
-    rw [mem_range]
-    omega
-  · rw [mem_band]
-    have := mem_range.1 hr
-    omega
-  · rw [mem_band] at hk
-    omega
-  · simp
-  · rw [mem_band] at hk
-    have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-    have hk' : (((k + N).toNat : ℕ) : ℤ) = k + N := Int.toNat_of_nonneg (by omega)
+  have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
+  have hnode : (fun j : ZMod (2 * N) ↦ u (π * j.val / N)) =
+      fun j ↦ u (2 * π * j.val / (2 * N : ℕ)) := by
+    funext j
     congr 1
-    rw [show ((((k + N).toNat : ℕ) : ℝ)) = ((k + N : ℤ) : ℝ) by exact_mod_cast hk']
     push_cast
     field_simp
-    ring
+  rw [trigInterpCoeff_eq_dft, sampleDFT_def, hnode]
 
 /-! ### Interpolation and uniqueness -/
 
 /-- **Discrete orthogonality.** The discrete coefficients of a trigonometric polynomial on the
 band are its coefficients: `aₖ = dₖ` for `u = ∑_{k' ∈ band N} dₖ' e^{ik'x}` and `k` in the band. -/
+@[simp]
 theorem trigInterpCoeff_bandTrigPoly {N : ℕ} (d : ℤ → ℂ) {k : ℤ} (hk : k ∈ band N) :
     trigInterpCoeff N (bandTrigPoly N d) k = d k := by
-  have h2N : ((2 * N : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by rw [mem_band] at hk; omega)
-  -- the sum over the nodes of `e^{i(k' - k)xⱼ}` vanishes unless `k' = k`
-  have hnode (k' : ℤ) (hk' : k' ∈ band N) :
-      ∑ j ∈ range (2 * N), cexp (k' * (π * j / N : ℝ) * I) * cexp (-(k * (π * j / N : ℝ) * I)) =
-        if k' = k then ((2 * N : ℕ) : ℂ) else 0 := by
-    have hiff : ((2 * N : ℕ) : ℤ) ∣ k' - k ↔ k' = k := by
-      rw [mem_band] at hk hk'
-      refine ⟨fun hd ↦ sub_eq_zero.1 (Int.eq_zero_of_abs_lt_dvd hd ?_), fun h ↦ by simp [h]⟩
-      rw [abs_lt]
-      push_cast
-      omega
-    refine (sum_congr rfl fun j _ ↦ ?_).trans
-      ((sum_range_exp_node N (k' - k)).trans (if_congr hiff rfl rfl))
-    rw [← Complex.exp_add]
-    push_cast
-    ring_nf
-  have hsum : ∑ j ∈ range (2 * N), bandTrigPoly N d (π * j / N) *
-      cexp (-(k * (π * j / N : ℝ) * I)) = ∑ k' ∈ band N, d k' *
-        if k' = k then ((2 * N : ℕ) : ℂ) else 0 := by
-    refine Eq.trans ?_ (sum_congr rfl fun k' hk' ↦ congrArg (d k' * ·) (hnode k' hk'))
-    simp_rw [bandTrigPoly_def, mul_sum, sum_mul]
+  rw [mem_band] at hk
+  have : NeZero N := ⟨by omega⟩
+  -- orthogonality of the characters keeps exactly the frequencies `k' ≡ k (mod 2N)`
+  have hsum : trigInterpCoeff N (bandTrigPoly N d) k = ∑ k' ∈ band N,
+      if ((k' - k : ℤ) : ZMod (2 * N)) = 0 then d k' else 0 := by
+    simp_rw [← ZMod.sum_inv_mul_stdAddChar_mul, trigInterpCoeff_eq_dft, ZMod.dft_apply,
+      bandTrigPoly_def, cexp_mul_node, smul_eq_mul, mul_sum]
     rw [sum_comm]
     exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
-  rw [trigInterpCoeff_def, hsum, Finset.sum_eq_single_of_mem k hk fun k' _ hk' ↦ by simp [hk']]
-  simp only [↓reduceIte]
-  rw [mul_left_comm, inv_mul_cancel₀ h2N, mul_one]
+  rw [hsum, sum_eq_single_of_mem k (mem_band.2 hk) fun k' hk' hne ↦ ite_eq_right fun h0 ↦ hne ?_,
+    sub_self, Int.cast_zero, ite_eq_left rfl]
+  rw [mem_band] at hk'
+  refine ZMod.eq_of_intCast_eq_of_natAbs_sub_lt (n := 2 * N) (by omega) ?_
+  rwa [Int.cast_sub, sub_eq_zero] at h0
 
 /-- **Interpolation.** The trigonometric interpolant `I_N u` takes the value `u (πj/N)` at each
 node `πj/N`, `j < 2N`. -/
+@[simp]
 theorem trigInterp_apply_node {N : ℕ} (u : ℝ → ℂ) {j : ℕ} (hj : j < 2 * N) :
     trigInterp N u (π * j / N) = u (π * j / N) := by
-  have h2N : ((2 * N : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  -- the sum over the band of `e^{ik(xⱼ - xⱼ')}` vanishes unless `j' = j`
-  have hband (j' : ℕ) (hj' : j' < 2 * N) :
-      ∑ k ∈ band N, cexp (-(k * (π * j' / N : ℝ) * I)) * cexp (k * (π * j / N : ℝ) * I) =
-        if j' = j then ((2 * N : ℕ) : ℂ) else 0 := by
-    have hiff : ((2 * N : ℕ) : ℤ) ∣ (j - j' : ℤ) ↔ j' = j := by
-      refine ⟨fun hd ↦ ?_, fun h ↦ by simp [h]⟩
-      have := Int.eq_zero_of_abs_lt_dvd hd (by rw [abs_lt]; push_cast; omega)
-      omega
-    refine (sum_congr rfl fun k _ ↦ ?_).trans
-      ((sum_band_exp N (j - j')).trans (if_congr hiff rfl rfl))
-    rw [← Complex.exp_add]
-    push_cast
-    ring_nf
-  have hsum : ∑ k ∈ band N, trigInterpCoeff N u k * cexp (k * (π * j / N : ℝ) * I) =
-      ((2 * N : ℕ) : ℂ)⁻¹ * ∑ j' ∈ range (2 * N), u (π * j' / N) *
-        if j' = j then ((2 * N : ℕ) : ℂ) else 0 := by
-    refine Eq.trans ?_ (congrArg _ (sum_congr rfl fun j' hj' ↦
-      congrArg (u (π * j' / N) * ·) (hband j' (mem_range.1 hj'))))
-    simp_rw [trigInterpCoeff_def, mul_sum, sum_mul]
-    rw [sum_comm]
-    exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
-  rw [trigInterp_def, bandTrigPoly_def, hsum,
-    Finset.sum_eq_single_of_mem j (mem_range.2 hj) fun j' _ hj' ↦ by simp [hj']]
-  simp only [↓reduceIte]
-  rw [mul_left_comm, inv_mul_cancel₀ h2N, mul_one]
+  have : NeZero N := ⟨by omega⟩
+  have hval := ZMod.val_natCast_of_lt hj
+  have htop : -(N : ℤ) + ↑(2 * N) = (N : ℤ) := by omega
+  -- discrete Fourier inversion with the frequencies on the band
+  have h := ZMod.sum_Ico_inv_mul_dft_mul_stdAddChar
+    (fun j : ZMod (2 * N) ↦ u (π * j.val / N)) (-(N : ℤ)) (j : ZMod (2 * N))
+  rw [htop, hval] at h
+  conv_lhs => rw [← hval]
+  rw [trigInterp_def, bandTrigPoly_def, band_def, ← h]
+  simp only [trigInterpCoeff_eq_dft, cexp_mul_node]
 
 /-- **Uniqueness.** A trigonometric polynomial on the band that agrees with `u` at the `2N` nodes
 `πj/N`, `j < 2N`, has the discrete coefficients of `u` as its coefficients on the band. -/
