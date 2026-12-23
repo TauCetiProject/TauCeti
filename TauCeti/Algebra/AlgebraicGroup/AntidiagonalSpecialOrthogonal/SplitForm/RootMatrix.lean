@@ -43,7 +43,7 @@ differ from those of `SO_l^J` (`TauCeti.AntidiagonalSpecialOrthogonal.shortRootM
 * `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_splitFormShortRootMatrix` and
   `TauCeti.AntidiagonalSpecialOrthogonal.splitFormShortRootMatrix_mul_splitFormShortRootMatrix`:
   the commutator relations involving a short root. For two long roots they are
-  `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_rootMatrix_of_comp` and its companions.
+  `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_rootMatrix_of_j_eq_i` and its companions.
 
 ## References
 

@@ -44,7 +44,7 @@ subgroup follows `TauCeti.Algebra.AlgebraicGroup.Symplectic.IsotropicFlag.RootSu
 * `TauCeti.AntidiagonalSpecialOrthogonal.RootSubgroupIndex`: an index pair `(i, j)` as above.
 * `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix`: the matrix `x_ij(a)`, with
   `rootMatrix_mul_formMatrix_mul_transpose` and `det_rootMatrix`.
-* `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_rootMatrix_of_comp`,
+* `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_rootMatrix_of_j_eq_i`,
   `TauCeti.AntidiagonalSpecialOrthogonal.commute_rootMatrix_rootMatrix` and
   `TauCeti.AntidiagonalSpecialOrthogonal.commute_rootMatrix_rootMatrix_of_rev`: the commutator
   relations.
@@ -227,7 +227,7 @@ theorem rootMatrix_mulVec (a : A) (x : Fin l → A) :
 
 /-- **The commutator of two root matrices whose roots add to a root**:
 `x_ij(a) x_jk(b) = x_ik(ab) x_jk(b) x_ij(a)`. -/
-theorem rootMatrix_mul_rootMatrix_of_comp (r s t : RootSubgroupIndex l) (hrs : r.j = s.i)
+theorem rootMatrix_mul_rootMatrix_of_j_eq_i (r s t : RootSubgroupIndex l) (hrs : r.j = s.i)
     (hi : t.i = r.i) (hj : t.j = s.j) (a b : A) :
     rootMatrix r a * rootMatrix s b =
       rootMatrix t (a * b) * (rootMatrix s b * rootMatrix r a) := by
