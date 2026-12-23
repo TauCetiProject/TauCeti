@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.FiniteProducts
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Functor
+public import TauCeti.GroupTheory.CrossedCocycle.GaugeCoaction
 public import TauCeti.GroupTheory.CrossedCocycle.WordMap
 public import TauCeti.GroupTheory.FreeGroup.MarkedTuple
 import Mathlib.Data.Fin.VecNotation
@@ -30,8 +31,9 @@ morphisms into the diagram `coordinateDiagram`, indexed by the category of marke
 proves:
 
 * the transition morphisms restrict crossed cocycles along the word maps;
-* they are compatible with the gauge coactions `T X ⟶ A ⨿ T X`, which corepresent the gauge
-  action `(h, c) ↦ h • c` of the points of `P` on crossed cocycles;
+* they are compatible with the gauge coactions `T X ⟶ A ⨿ T X` of
+  `TauCeti.crossedCocycleFunctor.gaugeCoaction`, which corepresent the gauge action `(h, c) ↦ h • c`
+  of the points of `P` on crossed cocycles;
 * every colimit of the diagram corepresents the crossed cocycles of `Γ` itself. For `C` the
   category of commutative algebras this says that the colimit of the coordinate rings `O(Hⁿ)` over
   the marked tuples in `Γ` is the coordinate ring of the scheme `Z¹(Γ, H)` of crossed cocycles.
@@ -43,9 +45,10 @@ excursion algebra.
 
 * `TauCeti.crossedCocycleFunctor.coordinateDiagram`: the diagram `X ↦ ∐ A` on the marked tuples
   in `Γ`.
-* `TauCeti.crossedCocycleFunctor.coordinateDiagramHomEquiv`: morphisms out of the value at `X`
+* `TauCeti.crossedCocycleFunctor.coordinateDiagramι`: the coprojections `A ⟶ T X`.
+* `TauCeti.crossedCocycleFunctor.coordinateDiagramCorepresentableBy` and
+  `TauCeti.crossedCocycleFunctor.coordinateDiagramHomEquiv`: morphisms out of the value at `X`
   are the crossed cocycles of `F_n` for the action through `u`.
-* `TauCeti.crossedCocycleFunctor.gaugeCoaction`: the gauge coaction `T X ⟶ A ⨿ T X`.
 * `TauCeti.crossedCocycleFunctor.coordinateDiagramColimitHomEquiv` and
   `TauCeti.crossedCocycleFunctor.corepresentableByCoordinateDiagramColimit`: a colimit of the
   diagram corepresents the crossed cocycles of `Γ`.
@@ -56,11 +59,13 @@ excursion algebra.
   coordinate to the universal crossed cocycle evaluated at the image of the `i`-th letter.
 * `TauCeti.crossedCocycleFunctor.coordinateDiagramHomEquiv_map_comp`: the transition morphisms
   restrict crossed cocycles.
-* `TauCeti.crossedCocycleFunctor.coordinateDiagramHomEquiv_gaugeCoaction_comp`: on points the
-  gauge coaction is the gauge action.
-* `TauCeti.crossedCocycleFunctor.coordinateDiagram_map_comp_gaugeCoaction`: the transition
-  morphisms commute with the gauge coactions.
-* `TauCeti.crossedCocycleFunctor.coordinateDiagramColimitHomEquiv_apply_mark` and
+* `TauCeti.crossedCocycleFunctor.coordinateDiagramι_gaugeCoaction`: the gauge coaction on
+  coordinates, `x_i ↦ h x_i u(x_i)(h)⁻¹`.
+* `TauCeti.crossedCocycleFunctor.coordinateDiagram_map_comp_gaugeCoaction` and
+  `TauCeti.crossedCocycleFunctor.ι_app_comp_gaugeCoaction`: the transition morphisms and the
+  coprojections to a colimit commute with the gauge coactions.
+* `TauCeti.crossedCocycleFunctor.coordinateDiagramColimitHomEquiv_apply`,
+  `TauCeti.crossedCocycleFunctor.coordinateDiagramColimitHomEquiv_apply_mark` and
   `TauCeti.crossedCocycleFunctor.ι_app_comp_coordinateDiagramColimitHomEquiv_symm`: the cocycle
   of `Γ` classified by a morphism out of the colimit, and the morphism classifying a cocycle of
   `Γ`, restricted to each marked tuple.
@@ -117,9 +122,6 @@ theorem map_desc_universalTuple {n : ℕ} {B : C} (x : Fin n → P.obj B) (j : F
 of `n` copies of `A`, the coordinate ring of `Hⁿ`. A word map `f : X ⟶ Y` sends the `i`-th copy of
 `A` to the point obtained by evaluating the word `f (x_i)` on the universal tuple of `Y`, with the
 crossed cocycle for the action through `Y.mark`. -/
--- Exposed: consumers compose the transition morphisms with the coprojections `Sigma.ι`, which needs
--- the objects to unfold to the coproducts.
-@[expose]
 def coordinateDiagram : MarkedTuple Γ ⥤ C where
   obj X := ∐ fun _ : Fin X.rank ↦ A
   map {_ Y} f := Sigma.desc fun i ↦ e.homEquiv.symm
@@ -140,8 +142,8 @@ def coordinateDiagram : MarkedTuple Γ ⥤ C where
         MonoidHom.wordMap (markedAction P φ Z _) g.toMonoidHom (universalTuple P e Z.rank) :=
       funext (map_desc_universalTuple P e _)
     have hα : markedAction P φ Y (∐ fun _ : Fin Z.rank ↦ A) =
-        (markedAction P φ Z _).comp g.toMonoidHom := by
-      simp only [markedAction, MonoidHom.comp_assoc, MarkedTuple.Hom.mark_comp]
+        (markedAction P φ Z _).comp g.toMonoidHom :=
+      ((φ _).comp_mark_comp_toMonoidHom g).symm
     rw [hx, hα, MonoidHom.wordMap_wordMap, MarkedTuple.comp_toMonoidHom]
 
 /-- The value of the coordinate diagram at `X` is the coproduct of `X.rank` copies of `A`. -/
@@ -152,18 +154,39 @@ theorem coordinateDiagram_obj (X : MarkedTuple Γ) :
 
 /-- A transition morphism of the coordinate diagram is the morphism out of the coproduct given by
 the evaluations of the words on the universal tuple. -/
-theorem coordinateDiagram_map {X Y : MarkedTuple Γ} (f : X ⟶ Y) :
+private theorem coordinateDiagram_map {X Y : MarkedTuple Γ} (f : X ⟶ Y) :
     (coordinateDiagram P φ hφ e).map f = Sigma.desc fun i ↦ e.homEquiv.symm
       (MonoidHom.wordMap (H := P.obj (∐ fun _ : Fin Y.rank ↦ A)) (markedAction P φ Y _)
         f.toMonoidHom (universalTuple P e Y.rank) i) :=
   (rfl)
 
-/-- The morphisms out of the value of the coordinate diagram at a marked tuple `X` are the crossed
-cocycles of the free group of `X`, for the action through `X.mark`. This is the corepresentation
+/-- The `i`-th coprojection `A ⟶ T X` into the value of the coordinate diagram at `X`. -/
+def coordinateDiagramι (X : MarkedTuple Γ) (i : Fin X.rank) :
+    A ⟶ (coordinateDiagram P φ hφ e).obj X :=
+  Sigma.ι (fun _ : Fin X.rank ↦ A) i
+
+/-- Two morphisms out of the value of the coordinate diagram at `X` agree if they agree on every
+coprojection. -/
+@[ext]
+theorem coordinateDiagram_hom_ext {X : MarkedTuple Γ} {B : C}
+    {g g' : (coordinateDiagram P φ hφ e).obj X ⟶ B}
+    (h : ∀ i, coordinateDiagramι P φ hφ e X i ≫ g = coordinateDiagramι P φ hφ e X i ≫ g') :
+    g = g' :=
+  Sigma.hom_ext _ _ h
+
+/-- The value of the coordinate diagram at a marked tuple `X` corepresents the crossed cocycles of
+the free group of `X`, for the action through `X.mark`. This is the corepresentation
 `TauCeti.crossedCocycleFunctor.corepresentableBySigma` of these cocycles by the coproduct. -/
+def coordinateDiagramCorepresentableBy (X : MarkedTuple Γ) :
+    (crossedCocycleFunctor P (markedAction P φ X) fun _ _ f _ n ↦ hφ f _ n).CorepresentableBy
+      ((coordinateDiagram P φ hφ e).obj X) :=
+  corepresentableBySigma P (markedAction P φ X) (fun _ _ f _ n ↦ hφ f _ n) e
+
+/-- The morphisms out of the value of the coordinate diagram at a marked tuple `X` are the crossed
+cocycles of the free group of `X`, for the action through `X.mark`. -/
 def coordinateDiagramHomEquiv (X : MarkedTuple Γ) {B : C} :
     ((coordinateDiagram P φ hφ e).obj X ⟶ B) ≃ CrossedCocycle (markedAction P φ X B) :=
-  (corepresentableBySigma P (markedAction P φ X) (fun _ _ f _ n ↦ hφ f _ n) e).homEquiv
+  (coordinateDiagramCorepresentableBy P φ hφ e X).homEquiv
 
 /-- The cocycle classified by a morphism `g` takes on the `i`-th letter the point classified by the
 `i`-th coprojection followed by `g`. -/
@@ -171,15 +194,17 @@ def coordinateDiagramHomEquiv (X : MarkedTuple Γ) {B : C} :
 theorem coordinateDiagramHomEquiv_apply_of (X : MarkedTuple Γ) {B : C}
     (g : (coordinateDiagram P φ hφ e).obj X ⟶ B) (i : Fin X.rank) :
     coordinateDiagramHomEquiv P φ hφ e X g (FreeGroup.of i) =
-      e.homEquiv (Sigma.ι (fun _ : Fin X.rank ↦ A) i ≫ g) :=
+      e.homEquiv (coordinateDiagramι P φ hφ e X i ≫ g) :=
   corepresentableBySigma_homEquiv_apply_of P _ _ e g i
 
 /-- The morphism classifying a crossed cocycle `z` classifies the value of `z` on each letter. -/
-theorem coordinateDiagramHomEquiv_symm_apply (X : MarkedTuple Γ) {B : C}
-    (z : CrossedCocycle (markedAction P φ X B)) :
-    (coordinateDiagramHomEquiv P φ hφ e X).symm z =
-      Sigma.desc fun i ↦ e.homEquiv.symm (z (FreeGroup.of i)) :=
-  corepresentableBySigma_homEquiv_symm_apply P _ _ e z
+@[reassoc (attr := simp)]
+theorem ι_comp_coordinateDiagramHomEquiv_symm (X : MarkedTuple Γ) {B : C}
+    (z : CrossedCocycle (markedAction P φ X B)) (i : Fin X.rank) :
+    coordinateDiagramι P φ hφ e X i ≫ (coordinateDiagramHomEquiv P φ hφ e X).symm z =
+      e.homEquiv.symm (z (FreeGroup.of i)) :=
+  e.homEquiv.injective <| by
+    rw [← coordinateDiagramHomEquiv_apply_of, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
 /-- The classifying bijections are natural: the cocycle classified by `g ≫ g'` is the image under
 `P.map g'` of the cocycle classified by `g`. -/
@@ -188,7 +213,7 @@ theorem coordinateDiagramHomEquiv_comp (X : MarkedTuple Γ) {B B' : C}
     coordinateDiagramHomEquiv P φ hφ e X (g ≫ g') =
       (coordinateDiagramHomEquiv P φ hφ e X g).map (α' := markedAction P φ X B') (P.map g').hom
         fun _ _ ↦ hφ g' _ _ :=
-  (corepresentableBySigma P (markedAction P φ X) (fun _ _ f _ n ↦ hφ f _ n) e).homEquiv_comp g' g
+  (coordinateDiagramCorepresentableBy P φ hφ e X).homEquiv_comp g' g
 
 /-- The crossed cocycle classified by a morphism `g` is the image under `P.map g` of the universal
 crossed cocycle, the one classified by the identity. -/
@@ -198,15 +223,6 @@ theorem coordinateDiagramHomEquiv_apply (X : MarkedTuple Γ) {B : C}
       P.map g (coordinateDiagramHomEquiv P φ hφ e X (𝟙 _) w) := by
   conv_lhs => rw [← Category.id_comp g, coordinateDiagramHomEquiv_comp, map_apply]
 
-/-- Two crossed cocycles of a free group for equal actions agree if they agree on the letters. The
-actions need not be syntactically equal, as for the actions through the marks of two marked tuples
-related by a word map. -/
-private theorem apply_eq_of_apply_of_eq {H : Type*} [Group H] {I : Type*}
-    {α α' : FreeGroup I →* MulAut H} (h : α = α') {c : CrossedCocycle α} {c' : CrossedCocycle α'}
-    (hc : ∀ i, c (FreeGroup.of i) = c' (FreeGroup.of i)) (w : FreeGroup I) : c w = c' w := by
-  subst h
-  rw [ext_freeGroup hc]
-
 /-- The universal crossed cocycle of the value at `X` takes the universal tuple as values on the
 letters. -/
 private theorem coordinateDiagramHomEquiv_id_apply (X : MarkedTuple Γ)
@@ -214,18 +230,19 @@ private theorem coordinateDiagramHomEquiv_id_apply (X : MarkedTuple Γ)
     coordinateDiagramHomEquiv P φ hφ e X (𝟙 _) w =
       ofFreeGroup (α := markedAction P φ X (∐ fun _ : Fin X.rank ↦ A))
         (universalTuple P e X.rank) w :=
-  apply_eq_of_apply_of_eq rfl (fun i ↦ (coordinateDiagramHomEquiv_apply_of P φ hφ e X _ i).trans <|
-    (congrArg e.homEquiv (Category.comp_id _)).trans
-      (ofFreeGroup_of (α := markedAction P φ X (∐ fun _ : Fin X.rank ↦ A))
-        (universalTuple P e X.rank) i).symm) w
+  apply_eq_apply_of_freeGroup rfl (fun i ↦
+    (coordinateDiagramHomEquiv_apply_of P φ hφ e X _ i).trans <|
+      (congrArg e.homEquiv (Category.comp_id _)).trans
+        (ofFreeGroup_of (α := markedAction P φ X (∐ fun _ : Fin X.rank ↦ A))
+          (universalTuple P e X.rank) i).symm) w
 
 /-- **The transition morphisms evaluate words with the universal crossed cocycle.** A word map
 `f : X ⟶ Y` sends the `i`-th coordinate to the value at the word `f (x_i)` of the universal crossed
 cocycle of the free group of `Y`. For the word `x_j x_k` this value is `c(x_j) · u(x_j)(c(x_k))`,
 not the product `c(x_j) c(x_k)`. -/
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 theorem ι_coordinateDiagram_map {X Y : MarkedTuple Γ} (f : X ⟶ Y) (i : Fin X.rank) :
-    Sigma.ι (fun _ : Fin X.rank ↦ A) i ≫ (coordinateDiagram P φ hφ e).map f =
+    coordinateDiagramι P φ hφ e X i ≫ (coordinateDiagram P φ hφ e).map f =
       e.homEquiv.symm
         (coordinateDiagramHomEquiv P φ hφ e Y (𝟙 _) (f.toMonoidHom (FreeGroup.of i))) := by
   rw [coordinateDiagram_map, coordinateDiagramHomEquiv_id_apply, ← MonoidHom.wordMap_apply]
@@ -239,61 +256,44 @@ theorem coordinateDiagramHomEquiv_map_comp {X Y : MarkedTuple Γ} (f : X ⟶ Y) 
     (g : (coordinateDiagram P φ hφ e).obj Y ⟶ B) (w : FreeGroup (Fin X.rank)) :
     coordinateDiagramHomEquiv P φ hφ e X ((coordinateDiagram P φ hφ e).map f ≫ g) w =
       coordinateDiagramHomEquiv P φ hφ e Y g (f.toMonoidHom w) := by
-  refine (apply_eq_of_apply_of_eq (c' := (coordinateDiagramHomEquiv P φ hφ e Y g).comap
-    f.toMonoidHom) ?_ (fun i ↦ ?_) w).trans (comap_apply _ _ w)
-  · simp only [markedAction, MonoidHom.comp_assoc, MarkedTuple.Hom.mark_comp]
-  -- The coprojection lands in the unfolded coproduct while `T(f)` starts at the value of the
-  -- diagram, so the composites are regrouped by terms rather than by `rw`.
-  calc coordinateDiagramHomEquiv P φ hφ e X ((coordinateDiagram P φ hφ e).map f ≫ g)
-          (FreeGroup.of i)
-      _ = e.homEquiv ((Sigma.ι (fun _ : Fin X.rank ↦ A) i ≫ (coordinateDiagram P φ hφ e).map f) ≫
-          g) :=
-        (coordinateDiagramHomEquiv_apply_of P φ hφ e X _ i).trans
-          (congrArg e.homEquiv (Category.assoc _ _ _).symm)
-      _ = e.homEquiv (e.homEquiv.symm (coordinateDiagramHomEquiv P φ hφ e Y (𝟙 _)
-          (f.toMonoidHom (FreeGroup.of i))) ≫ g) :=
-        congrArg (fun h ↦ e.homEquiv (h ≫ g)) (ι_coordinateDiagram_map P φ hφ e f i)
-      _ = _ := by
-        rw [e.homEquiv_symm_comp, Equiv.apply_symm_apply, comap_apply,
-          coordinateDiagramHomEquiv_apply P φ hφ e Y g]
-        rfl
+  refine (apply_eq_apply_of_freeGroup (c' := (coordinateDiagramHomEquiv P φ hφ e Y g).comap
+    f.toMonoidHom) ((φ B).comp_mark_comp_toMonoidHom f).symm (fun i ↦ ?_) w).trans
+    (comap_apply _ _ w)
+  rw [coordinateDiagramHomEquiv_apply_of, ι_coordinateDiagram_map_assoc, comap_apply,
+    coordinateDiagramHomEquiv_apply P φ hφ e Y g]
+  -- The point classified by `e.homEquiv.symm x ≫ g` is `P.map g x`.
+  exact (e.homEquiv_comp g _).trans (congrArg (P.map g) (e.homEquiv.apply_symm_apply _))
 
 /-! ### The gauge coaction -/
 
-/-- The gauge coaction `T X ⟶ A ⨿ T X` of the value of the coordinate diagram at `X`. It
-corepresents the gauge action `(h, c) ↦ h • c` of the points of `P` on the crossed cocycles of the
-free group of `X`. For affine groups it is the coaction of `O(H)` on `O(Hⁿ)` for the action
-`(x_i) ↦ (h x_i u(x_i)(h)⁻¹)`. -/
-def gaugeCoaction (X : MarkedTuple Γ) :
-    (coordinateDiagram P φ hφ e).obj X ⟶ A ⨿ (coordinateDiagram P φ hφ e).obj X :=
-  (coordinateDiagramHomEquiv P φ hφ e X).symm
-    (id (α := P.obj (A ⨿ (coordinateDiagram P φ hφ e).obj X)) (e.homEquiv coprod.inl) •
-      coordinateDiagramHomEquiv P φ hφ e X coprod.inr)
-
-/-- **On points the gauge coaction is the gauge action.** The cocycle classified by the gauge
-coaction followed by `g` is the gauge transform of the cocycle classified by `coprod.inr ≫ g` by the
-point classified by `coprod.inl ≫ g`. -/
-theorem coordinateDiagramHomEquiv_gaugeCoaction_comp (X : MarkedTuple Γ) {B : C}
-    (g : A ⨿ (coordinateDiagram P φ hφ e).obj X ⟶ B) :
-    coordinateDiagramHomEquiv P φ hφ e X (gaugeCoaction P φ hφ e X ≫ g) =
-      id (α := P.obj B) (e.homEquiv (coprod.inl ≫ g)) •
-        coordinateDiagramHomEquiv P φ hφ e X (coprod.inr ≫ g) := by
-  rw [coordinateDiagramHomEquiv_comp, gaugeCoaction, Equiv.apply_symm_apply,
-    CrossedCocycle.map_smul, e.homEquiv_comp, coordinateDiagramHomEquiv_comp]
-  rfl
+/-- **The gauge coaction on coordinates.** The gauge coaction of the value at `X` sends the `i`-th
+coordinate `x_i` to `h x_i u(x_i)(h)⁻¹`, where `h` is the point classified by `coprod.inl` and `x_i`
+the point classified by the `i`-th coprojection followed by `coprod.inr`. -/
+@[reassoc (attr := simp)]
+theorem coordinateDiagramι_gaugeCoaction (X : MarkedTuple Γ) (i : Fin X.rank) :
+    coordinateDiagramι P φ hφ e X i ≫
+        gaugeCoaction P (markedAction P φ X) _ e (coordinateDiagramCorepresentableBy P φ hφ e X) =
+      e.homEquiv.symm (id (α := P.obj (A ⨿ (coordinateDiagram P φ hφ e).obj X))
+        (e.homEquiv coprod.inl) *
+          id (α := P.obj (A ⨿ (coordinateDiagram P φ hφ e).obj X))
+            (e.homEquiv (coordinateDiagramι P φ hφ e X i ≫ coprod.inr)) *
+          (φ _ (X.mark (FreeGroup.of i)) (e.homEquiv coprod.inl))⁻¹) :=
+  e.homEquiv.injective <| (coordinateDiagramHomEquiv_apply_of P φ hφ e X _ i).symm.trans <|
+    (homEquiv_gaugeCoaction_apply P _ _ e _ (FreeGroup.of i)).trans <|
+      (congrArg (fun x ↦ _ * x * _)
+        (coordinateDiagramHomEquiv_apply_of P φ hφ e X coprod.inr i)).trans
+          (e.homEquiv.apply_symm_apply _).symm
 
 /-- **The transition morphisms commute with the gauge coactions.** -/
+@[reassoc]
 theorem coordinateDiagram_map_comp_gaugeCoaction {X Y : MarkedTuple Γ} (f : X ⟶ Y) :
-    (coordinateDiagram P φ hφ e).map f ≫ gaugeCoaction P φ hφ e Y =
-      gaugeCoaction P φ hφ e X ≫ coprod.map (𝟙 A) ((coordinateDiagram P φ hφ e).map f) := by
-  apply (coordinateDiagramHomEquiv P φ hφ e X).injective
-  rw [coordinateDiagramHomEquiv_gaugeCoaction_comp, coprod.inl_map, Category.id_comp,
-    coprod.inr_map]
-  ext w
-  rw [coordinateDiagramHomEquiv_map_comp, CrossedCocycle.smul_apply,
-    coordinateDiagramHomEquiv_map_comp, gaugeCoaction, Equiv.apply_symm_apply,
-    CrossedCocycle.smul_apply]
-  simp
+    (coordinateDiagram P φ hφ e).map f ≫
+        gaugeCoaction P (markedAction P φ Y) _ e (coordinateDiagramCorepresentableBy P φ hφ e Y) =
+      gaugeCoaction P (markedAction P φ X) _ e (coordinateDiagramCorepresentableBy P φ hφ e X) ≫
+        coprod.map (𝟙 A) ((coordinateDiagram P φ hφ e).map f) :=
+  comp_gaugeCoaction P _ _ e _ _ _ _ f.toMonoidHom
+    (fun B w ↦ congrArg (φ B) (MarkedTuple.mark_toMonoidHom_apply f w)) _
+    fun g w ↦ coordinateDiagramHomEquiv_map_comp P φ hφ e f g w
 
 /-! ### The colimit corepresents the crossed cocycles of `Γ` -/
 
@@ -333,6 +333,11 @@ private def colimitCocycle {B : C} (g : s.pt ⟶ B) : CrossedCocycle (φ B) wher
     rw [hγδ, h, apply_mul, ← h, ← h]
     simp [tuple]
 
+/-- The values of `colimitCocycle g` are those of `colimitCocycleFun g`. -/
+private theorem colimitCocycle_apply {B : C} (g : s.pt ⟶ B) (γ : Γ) :
+    colimitCocycle g γ = colimitCocycleFun g γ :=
+  rfl
+
 /-- **The colimit of the coordinate diagram classifies the crossed cocycles of `Γ`.** The morphisms
 from a colimit of the coordinate diagram to `B` are the crossed cocycles of `Γ` with values in
 `P(B)`. On the marked tuple `X`, the cocycle classified by `g`
@@ -353,11 +358,16 @@ def coordinateDiagramColimitHomEquiv (hs : IsColimit s) {B : C} :
       rw [hs.fac, Equiv.apply_symm_apply, comap_apply]
       exact colimitCocycleFun_mark g X w
   right_inv d := ext fun γ ↦ by
-    -- The cocycle classified by a morphism out of the colimit is `colimitCocycle`, whose values are
-    -- `colimitCocycleFun`.
-    change colimitCocycleFun _ γ = d γ
-    rw [colimitCocycleFun, hs.fac]
+    rw [colimitCocycle_apply, colimitCocycleFun, hs.fac]
     simp [tuple]
+
+/-- The cocycle of `Γ` classified by a morphism `g` out of the colimit takes at `γ` the value at the
+letter of the cocycle classified at the one-letter marked tuple `(γ)`. -/
+theorem coordinateDiagramColimitHomEquiv_apply (hs : IsColimit s) {B : C} (g : s.pt ⟶ B) (γ : Γ) :
+    coordinateDiagramColimitHomEquiv hs g γ =
+      coordinateDiagramHomEquiv P φ hφ e ⟨1, FreeGroup.lift fun _ ↦ γ⟩ (s.ι.app _ ≫ g)
+        (FreeGroup.of 0) :=
+  (rfl)
 
 /-- The cocycle of `Γ` classified by a morphism `g` out of the colimit, at the image of a word `w`
 under the mark of a marked tuple `X`, is the value at `w` of the cocycle classified by
@@ -370,7 +380,7 @@ theorem coordinateDiagramColimitHomEquiv_apply_mark (hs : IsColimit s) {B : C} (
 
 /-- The morphism classifying a crossed cocycle `d` of `Γ`, restricted to the marked tuple `X`,
 classifies the restriction of `d` along the mark of `X`. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem ι_app_comp_coordinateDiagramColimitHomEquiv_symm (hs : IsColimit s) {B : C}
     (d : CrossedCocycle (φ B)) (X : MarkedTuple Γ) :
     s.ι.app X ≫ (coordinateDiagramColimitHomEquiv hs).symm d =
@@ -385,12 +395,8 @@ theorem coordinateDiagramColimitHomEquiv_comp (hs : IsColimit s) {B B' : C} (g :
       (coordinateDiagramColimitHomEquiv hs g).map (α' := φ B') (P.map g').hom
         fun _ _ ↦ hφ g' _ _ :=
   ext fun γ ↦ by
-    rw [map_apply]
-    -- The cocycle classified by a morphism out of the colimit is `colimitCocycle`, whose values are
-    -- `colimitCocycleFun`.
-    change colimitCocycleFun (g ≫ g') γ = (P.map g').hom (colimitCocycleFun g γ)
-    rw [colimitCocycleFun, colimitCocycleFun, ← Category.assoc, coordinateDiagramHomEquiv_comp,
-      map_apply]
+    rw [map_apply, coordinateDiagramColimitHomEquiv_apply, coordinateDiagramColimitHomEquiv_apply,
+      ← Category.assoc, coordinateDiagramHomEquiv_comp, map_apply]
 
 /-- A colimit of the coordinate diagram corepresents the functor of crossed cocycles of `Γ` with
 values in `P`. For `C` the category of commutative algebras and `P` the
@@ -407,6 +413,16 @@ theorem corepresentableByCoordinateDiagramColimit_homEquiv (hs : IsColimit s) {B
     (corepresentableByCoordinateDiagramColimit hs).homEquiv (Y := B) =
       coordinateDiagramColimitHomEquiv hs :=
   (rfl)
+
+/-- **The coprojections to a colimit commute with the gauge coactions**, for the gauge coaction of
+the colimit as the object corepresenting the crossed cocycles of `Γ`. -/
+@[reassoc]
+theorem ι_app_comp_gaugeCoaction (hs : IsColimit s) (X : MarkedTuple Γ) :
+    s.ι.app X ≫ gaugeCoaction P φ hφ e (corepresentableByCoordinateDiagramColimit hs) =
+      gaugeCoaction P (markedAction P φ X) _ e (coordinateDiagramCorepresentableBy P φ hφ e X) ≫
+        coprod.map (𝟙 A) (s.ι.app X) :=
+  comp_gaugeCoaction P _ _ e _ _ _ _ X.mark (fun _ _ ↦ rfl) _
+    fun g w ↦ (coordinateDiagramColimitHomEquiv_apply_mark hs g X w).symm
 
 end Colimit
 
