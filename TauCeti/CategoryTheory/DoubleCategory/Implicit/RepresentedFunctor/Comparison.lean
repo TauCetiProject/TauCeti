@@ -72,27 +72,13 @@ private theorem repFunctorComparison_naturality {a b : O₁}
           ((R₂.repFunctor (F.obj a) (F.obj b)).map
             ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)).hom ≫
           eqToHom (congrArg HorizontalGlobular.mk hq).symm := by
-    have hmap₁ :
-        (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map
-            ((R₁.repIso p).inv ≫ α ≫ (R₁.repIso q).hom) =
-          (eqToHom (congrArg HorizontalGlobular.mk hp) ≫ (R₂.repIso (F.hMap p)).inv) ≫
-          (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α ≫
-          ((R₂.repIso (F.hMap q)).hom ≫ eqToHom (congrArg HorizontalGlobular.mk hq).symm) := by
-      rw [Functor.map_comp, Functor.map_comp, hF.map_repIso_inv p, hq_hom]
-      -- Both sides agree once `horizontalGlobularFunctor.obj ⟨_⟩` computes to `⟨F.hMap _⟩`.
-      rfl
-    have hrep :
-        ((R₂.repFunctor (F.obj a) (F.obj b)).map
-            ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)).hom =
-          (R₂.repIso (F.hMap p)).inv ≫
-            (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α ≫
-            (R₂.repIso (F.hMap q)).hom :=
-      HorizontalRepresentation.repFunctor_map_hom R₂
-        ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)
-    refine hmap₁.trans ((Category.assoc _ _ _).trans ?_)
-    refine congrArg (eqToHom (congrArg HorizontalGlobular.mk hp) ≫ ·) ?_
-    refine (congrArg ((R₂.repIso (F.hMap p)).inv ≫ ·) (Category.assoc _ _ _).symm).trans ?_
-    exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) hrep.symm)
+    rw [Functor.map_comp, Functor.map_comp, hF.map_repIso_inv p, hq_hom,
+      HorizontalRepresentation.repFunctor_map_hom]
+    dsimp only [StrictDoubleFunctor.horizontalGlobularFunctor]
+    exact (Category.assoc _ _ _).trans
+      (congrArg (eqToHom _ ≫ ·)
+        ((congrArg ((R₂.repIso (F.hMap p)).inv ≫ ·) (Category.assoc _ _ _).symm).trans
+          (Category.assoc _ _ _).symm))
   have hnat := (F.horizontalGeneratorComparison a b).hom.naturality ((R₁.repFunctor a b).map α)
   simp only [Functor.comp_map, horizontalGeneratorComparison_hom_app,
     inducedFunctor_map, HorizontalRepresentation.repFunctor_map_hom] at hnat
