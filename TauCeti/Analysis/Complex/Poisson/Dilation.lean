@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Poisson.Integral
 public import TauCeti.Analysis.Convolution.Young
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
