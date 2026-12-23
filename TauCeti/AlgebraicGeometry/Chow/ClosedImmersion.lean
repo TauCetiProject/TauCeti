@@ -215,6 +215,13 @@ lemma pushforward_cycleClass {k : ℤ} (α : cyclesOfDimension Z k) :
     pushforward i (cycleClass α) = cycleClass (cyclesPushforward i α) :=
   lift_cycleClass _ _ α
 
+/-- Pushforward commutes with the identification of Chow groups in equal dimensions. -/
+@[simp]
+lemma pushforward_congr {k k' : ℤ} (h : k = k') (a : ChowGroup Z k) :
+    pushforward i (congr h a) = congr h (pushforward i a) := by
+  subst h
+  simp
+
 variable (X) in
 /-- Pushforward along the identity is the identity. -/
 @[simp]

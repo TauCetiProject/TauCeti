@@ -32,6 +32,8 @@ variable-rank form of `TauCeti.FiniteRankBundleCore.constIso`.
 
 * `FiniteRankAtlas.chartCLM`, `FiniteRankAtlas.chartSymmCLM`: the coordinates in the preferred
   charts and their inverses.
+* `FiniteRankAtlas.isoOfContinuousEquiv`: the isomorphism of atlases given by a continuous family of
+  fibre isomorphisms.
 * `FiniteRankAtlas.isoOfChart`: the isomorphism of atlases given near each point by a fixed matrix
   in the charts at that point.
 
@@ -221,6 +223,15 @@ theorem continuous_totalSpaceMap_iff {φ : ∀ x, A.Fiber x →L[𝕜] D.Fiber x
     filter_upwards [(A.continuous_proj.tendsto p).eventually hev] with q hq
     exact (DFunLike.congr_fun hq q.snd).symm
 
+/-- Continuous linear maps between the fibres of two atlases that are given, near each point `z`,
+by the single matrix `φ z` in the charts at `z` induce a continuous map of total spaces. -/
+theorem continuous_totalSpaceMap_of_chart {φ : ∀ x, A.Fiber x →L[𝕜] D.Fiber x}
+    (h : ∀ z, ∀ᶠ x in 𝓝 z, (D.chartCLM z x).comp (φ x) =
+      (φ z : (Fin (A.rank z) → 𝕜) →L[𝕜] (Fin (D.rank z) → 𝕜)).comp (A.chartCLM z x)) :
+    Continuous fun p : TotalSpace Unit A.Fiber ↦
+      (⟨p.proj, φ p.proj p.snd⟩ : TotalSpace Unit D.Fiber) :=
+  continuous_totalSpaceMap_iff.2 fun z ↦ ⟨fun _ ↦ φ z, continuousAt_const, h z⟩
+
 /-- Near each point `z`, an atlas morphism is given in the charts at `z` by a family of matrices
 continuous at `z`. -/
 theorem Hom.exists_continuousAt_chartCLM_comp (f : A ⟶ D) (z : X) :
@@ -229,6 +240,29 @@ theorem Hom.exists_continuousAt_chartCLM_comp (f : A ⟶ D) (z : X) :
   continuous_totalSpaceMap_iff.1
     (f.continuous_totalSpaceMap.congr fun p ↦ by rw [Hom.fiberCLM_apply]) z
 
+/-- The isomorphism of atlases with the continuous linear fibre isomorphisms `e x`, when these form
+a continuous map of total spaces. Continuity of the inverse is automatic. This is the variable-rank
+form of `TauCeti.FiniteRankBundleCore.isoOfContinuousEquiv`. -/
+def isoOfContinuousEquiv (e : ∀ x, A.Fiber x ≃L[𝕜] D.Fiber x)
+    (h : Continuous fun p : TotalSpace Unit A.Fiber ↦
+      (⟨p.proj, e p.proj p.snd⟩ : TotalSpace Unit D.Fiber)) : A ≅ D :=
+  isoMk (fun x ↦ (e x).toLinearEquiv) h
+    ((continuous_inv_of_bijective ⟨fun x ↦ (e x).toLinearEquiv.toLinearMap, h⟩
+      fun x ↦ (e x).bijective).congr fun p ↦ congrArg (TotalSpace.mk p.proj)
+        ((LinearEquiv.ofBijective _ _).symm_apply_eq.2 ((e p.proj).apply_symm_apply p.snd).symm))
+
+/-- The isomorphism `isoOfContinuousEquiv e h` is `e x` on the fibre over `x`. -/
+@[simp] theorem fiberCLM_isoOfContinuousEquiv_hom (e : ∀ x, A.Fiber x ≃L[𝕜] D.Fiber x) (h) (x : X) :
+    (isoOfContinuousEquiv e h).hom.fiberCLM x = e x :=
+  ContinuousLinearMap.ext fun v ↦ (Hom.fiberCLM_apply _ x v).trans
+    (LinearMap.congr_fun (fiberMap_isoMk_hom (fun x ↦ (e x).toLinearEquiv) _ _ x) v)
+
+/-- The inverse of `isoOfContinuousEquiv e h` is the inverse of `e x` on the fibre over `x`. -/
+@[simp] theorem fiberCLM_isoOfContinuousEquiv_inv (e : ∀ x, A.Fiber x ≃L[𝕜] D.Fiber x) (h) (x : X) :
+    (isoOfContinuousEquiv e h).inv.fiberCLM x = (e x).symm :=
+  ContinuousLinearMap.ext fun v ↦ (Hom.fiberCLM_apply _ x v).trans
+    (LinearMap.congr_fun (fiberMap_isoMk_inv (fun x ↦ (e x).toLinearEquiv) _ _ x) v)
+
 /-- The isomorphism of atlases with the continuous linear fibre isomorphisms `e x`, when near each
 point `z` these are given in the charts at `z` by the single matrix `e z`. This is the
 variable-rank form of `TauCeti.FiniteRankBundleCore.constIso`. -/
@@ -236,24 +270,18 @@ def isoOfChart (e : ∀ x, A.Fiber x ≃L[𝕜] D.Fiber x)
     (h : ∀ z, ∀ᶠ x in 𝓝 z, (D.chartCLM z x).comp (e x : A.Fiber x →L[𝕜] D.Fiber x) =
       (e z : (Fin (A.rank z) → 𝕜) →L[𝕜] (Fin (D.rank z) → 𝕜)).comp (A.chartCLM z x)) :
     A ≅ D :=
-  have hcont := (continuous_totalSpaceMap_iff (φ := fun x ↦ (e x : A.Fiber x →L[𝕜] D.Fiber x))).2
-    fun z ↦ ⟨fun _ ↦ e z, continuousAt_const, h z⟩
-  isoMk (fun x ↦ (e x).toLinearEquiv) hcont
-    ((continuous_inv_of_bijective ⟨fun x ↦ (e x).toLinearEquiv.toLinearMap, hcont⟩
-      fun x ↦ (e x).bijective).congr fun p ↦ congrArg (TotalSpace.mk p.proj)
-        ((LinearEquiv.ofBijective _ _).symm_apply_eq.2 ((e p.proj).apply_symm_apply p.snd).symm))
+  isoOfContinuousEquiv e <|
+    continuous_totalSpaceMap_of_chart (φ := fun x ↦ (e x : A.Fiber x →L[𝕜] D.Fiber x)) h
 
 /-- The isomorphism `isoOfChart e h` is `e x` on the fibre over `x`. -/
 @[simp] theorem fiberCLM_isoOfChart_hom (e : ∀ x, A.Fiber x ≃L[𝕜] D.Fiber x) (h) (x : X) :
     (isoOfChart e h).hom.fiberCLM x = e x :=
-  ContinuousLinearMap.ext fun v ↦ (Hom.fiberCLM_apply _ x v).trans
-    (LinearMap.congr_fun (fiberMap_isoMk_hom (fun x ↦ (e x).toLinearEquiv) _ _ x) v)
+  fiberCLM_isoOfContinuousEquiv_hom e _ x
 
 /-- The inverse of `isoOfChart e h` is the inverse of `e x` on the fibre over `x`. -/
 @[simp] theorem fiberCLM_isoOfChart_inv (e : ∀ x, A.Fiber x ≃L[𝕜] D.Fiber x) (h) (x : X) :
     (isoOfChart e h).inv.fiberCLM x = (e x).symm :=
-  ContinuousLinearMap.ext fun v ↦ (Hom.fiberCLM_apply _ x v).trans
-    (LinearMap.congr_fun (fiberMap_isoMk_inv (fun x ↦ (e x).toLinearEquiv) _ _ x) v)
+  fiberCLM_isoOfContinuousEquiv_inv e _ x
 
 /-! ### Charts of trivial and pulled-back atlases -/
 

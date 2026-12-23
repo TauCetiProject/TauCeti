@@ -40,6 +40,8 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 - `lintegral_enorm_condExp_rpow_le`: Jensen's inequality for the conditional expectation as an
   inequality of `lintegral`s, `∫⁻ ‖μ[f | m]‖ₑ ^ p ≤ ∫⁻ ‖f‖ₑ ^ p` for `1 ≤ p`, with no
   integrability hypothesis.
+- `eLpNorm_condExp_sub_le`: conditional expectation does not increase the `Lᵖ` distance to an
+  integrable a.e. `m`-measurable function, `‖μ[f | m] - g‖_p ≤ ‖f - g‖_p` for `1 ≤ p`.
 - `lintegral_ofReal_posPart_condExp_sub_le`: the positive part of `μ[f | m] - a` integrates to at
   most `‖f‖₁ + ‖a‖ₑ · μ univ`, uniformly in the σ-algebra `m`.
 - `condExp_smul_eq_zero_of_condExp_eq_zero`: if `μ[g | m] = 0` and `f` is `m`-measurable, then
@@ -355,6 +357,18 @@ theorem lintegral_enorm_condExp_rpow_le {Ω E : Type*} [NormedAddCommGroup E] [N
   have h := eLpNorm_condExp_le_eLpNorm (μ := μ) (m := m) f (p := .ofReal p) (by simpa using hp)
   simpa [eLpNorm_eq_lintegral_rpow_eNorm_toReal, hp₀, hp₀.le, integrable_condExp.1, hf,
     ENNReal.rpow_le_rpow_iff] using h
+
+/-- **Conditional expectation does not increase the distance to an `m`-measurable function**: if
+`f` and `g` are integrable and `g` is a.e. `m`-measurable, then `‖μ[f | m] - g‖_p ≤ ‖f - g‖_p` for
+`1 ≤ p`. -/
+theorem eLpNorm_condExp_sub_le {Ω E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {m m₀ : MeasurableSpace Ω} {μ : Measure Ω} (hm : m ≤ m₀)
+    [SigmaFinite (μ.trim hm)] {f g : Ω → E} (hf : Integrable f μ)
+    (hgm : AEStronglyMeasurable[m] g μ) (hg : Integrable g μ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (μ[f | m] - g) p μ ≤ eLpNorm (f - g) p μ := by
+  have h : μ[f - g | m] =ᵐ[μ] μ[f | m] - g :=
+    (condExp_sub hf hg m).trans (.sub .rfl (condExp_of_aestronglyMeasurable' hm hgm hg))
+  exact (eLpNorm_congr_ae h).symm.trans_le (eLpNorm_condExp_le_eLpNorm _ hp)
 
 /-- **Positive-part bound for the conditional expectation**: for a real level `a`, the positive
 part of `μ[f | m] - a` integrates to at most `‖f‖₁ + ‖a‖ₑ · μ univ`. The bound is uniform in the
