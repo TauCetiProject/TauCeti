@@ -35,6 +35,10 @@ elements supported on a set `S` of places of `K` to elements supported on the pl
 * `TauCeti.finiteAdelicUnitaryGroup.galoisAction_baseChange`,
   `TauCeti.finiteAdelicUnitaryGroup.mapEquiv_baseChange`: `Gal(L/K)` fixes base change;
   `TauCeti.finiteAdelicUnitaryGroup.continuous_galoisAction`.
+* `TauCeti.finiteAdelicUnitaryGroup.mem_range_baseChange_iff`: Galois descent, the elements of
+  `G_f(L)` fixed by `Gal(L/K)` are the base changes;
+  `TauCeti.finiteAdelicUnitaryGroup.mem_range_baseChange_iff_of_zpowers_eq_top` for a generator of
+  a cyclic Galois group.
 * `TauCeti.finiteAdelicUnitaryGroup.baseChange_mem_integralAdelicUnitaryGroup_iff`,
   `TauCeti.finiteAdelicUnitaryGroup.baseChange_mem_supportedOn_iff`: integrality and supports are
   preserved and reflected.
@@ -84,6 +88,14 @@ omit [NumberField K] [IsCMField K] in
 theorem continuous_galoisAction [Algebra K L] (σ : L ≃ₐ[K] L) :
     Continuous (galoisAction K ι σ) :=
   continuous_mapEquiv σ.toRingEquiv
+
+omit [NumberField K] [IsCMField K] in
+/-- The matrix of `galoisAction K ι σ g` is that of `g` with `σ` applied to the entries. -/
+theorem coe_galoisAction [Algebra K L] (σ : L ≃ₐ[K] L) (g : finiteAdelicUnitaryGroup L ι) :
+    (galoisAction K ι σ g : GL ι 𝔸ᶠ[L]) =
+      GeneralLinearGroup.map (finiteAdeleGaloisAction K L σ : 𝔸ᶠ[L] →+* 𝔸ᶠ[L]) g := by
+  rw [galoisAction_apply, coe_mapEquiv]
+  exact GeneralLinearGroup.ext fun i j ↦ by simp [finiteAdeleGaloisAction_apply]
 
 end finiteAdelicUnitaryGroup
 
@@ -199,6 +211,44 @@ theorem finiteAdelicUnitaryGroup.baseChange_mem_supportedOn_iff
   refine Matrix.GeneralLinearGroup.map_injective
     (adicCompletionExtension K L (w.under (𝓞 K)) w).injective ?_
   simpa only [map_one] using hw
+
+section Galois
+
+variable [IsGalois K L]
+
+/-- **Galois descent for finite adelic unitary groups**: an element of `G_f(L)` is the base change
+of an element of `G_f(K)` exactly when it is fixed by `Gal(L/K)`. -/
+theorem finiteAdelicUnitaryGroup.mem_range_baseChange_iff {g : finiteAdelicUnitaryGroup L ι} :
+    g ∈ (baseChange K L ι).range ↔ ∀ σ : L ≃ₐ[K] L, galoisAction K ι σ g = g := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨k, rfl⟩ σ
+    exact galoisAction_baseChange σ k
+  · obtain ⟨k, hk⟩ := GeneralLinearGroup.exists_map_eq_of_forall_map_eq
+      (finiteAdeleExtension_injective K L)
+      (ρ := fun σ : L ≃ₐ[K] L ↦ (finiteAdeleGaloisAction K L σ : 𝔸ᶠ[L] →+* 𝔸ᶠ[L]))
+      (fun _ hx ↦ (mem_range_finiteAdeleExtension_iff K L).2 hx) (g := (g : GL ι 𝔸ᶠ[L]))
+      fun σ ↦ (coe_galoisAction σ g).symm.trans (congrArg Subtype.val (h σ))
+    -- `k` is unitary, since its image is and the extension of finite adeles is injective.
+    have hku : star k * k = 1 := by
+      refine GeneralLinearGroup.map_injective (finiteAdeleExtension_injective K L) ?_
+      rw [map_mul, GeneralLinearGroup.map_star_apply (finiteAdeleExtension_star K L), hk, map_one]
+      exact (mem_unitarySubgroup_iff.1 g.property).1
+    exact ⟨⟨k, mem_unitarySubgroup_iff.2 ⟨hku, mul_eq_one_comm.1 hku⟩⟩,
+      Subtype.ext ((coe_baseChange _).trans hk)⟩
+
+/-- **Descent along a cyclic extension**: for a generator `σ` of `Gal(L/K)`, an element of `G_f(L)`
+is a base change from `K` exactly when `σ` fixes it. -/
+theorem finiteAdelicUnitaryGroup.mem_range_baseChange_iff_of_zpowers_eq_top
+    {σ : L ≃ₐ[K] L} (hσ : Subgroup.zpowers σ = ⊤) {g : finiteAdelicUnitaryGroup L ι} :
+    g ∈ (baseChange K L ι).range ↔ galoisAction K ι σ g = g := by
+  refine mem_range_baseChange_iff.trans ⟨fun h ↦ h σ, fun h τ ↦ ?_⟩
+  -- The automorphisms fixing `g` form a subgroup.
+  have hle : Subgroup.zpowers σ ≤
+      (MulAction.stabilizer (MulAut (finiteAdelicUnitaryGroup L ι)) g).comap (galoisAction K ι) :=
+    (Subgroup.zpowers_le).2 h
+  exact hle (hσ ▸ Subgroup.mem_top τ)
+
+end Galois
 
 end BaseChange
 

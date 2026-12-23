@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `Matrix.GeneralLinearGroup.upperRightHom` occurs in the statement of `map_upperRightHom`.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
@@ -39,6 +40,10 @@ all of which a construction transporting a group of matrices along a change of s
   the case of the inclusion of a subring, and
   `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares the subrings on the two sides
   of a ring hom.
+* `Matrix.GeneralLinearGroup.exists_map_eq_of_forall_map_eq`: descent of an invertible matrix fixed
+  by ring endomorphisms whose common fixed points lie in the range of `f`.
+* `Matrix.GeneralLinearGroup.map_star_apply`: change of scalars along a homomorphism of star rings
+  commutes with the conjugate transpose.
 * `Matrix.GeneralLinearGroup.mul_inv_entry_mem`: an entry of `(x * y)⁻¹` lies in an additive
   submonoid whenever every summand of `y⁻¹ * x⁻¹` at that entry does.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
@@ -179,6 +184,22 @@ theorem mem_range_map_iff_of_injective {f : R →+* S} (hf : Function.Injective 
         Units.mul_inv]
     · simp only [Matrix.map_mul, hM', hN', Matrix.map_one _ (map_zero f) (map_one f),
         Units.inv_mul]
+
+/-- **Descent of invertible matrices.** Let `f : R →+* S` be injective, and let `ρ t` be ring
+endomorphisms of `S` whose common fixed points lie in the range of `f`. An invertible matrix over
+`S` fixed by every `ρ t` comes from an invertible matrix over `R`. -/
+theorem exists_map_eq_of_forall_map_eq {T : Type*} {f : R →+* S} (hf : Function.Injective f)
+    {ρ : T → S →+* S} (hρ : ∀ x, (∀ t, ρ t x = x) → x ∈ f.range) {g : GL n S}
+    (hg : ∀ t, map (ρ t) g = g) : ∃ k : GL n R, map f k = g := by
+  have hrange {h : GL n S} (hh : ∀ t, map (ρ t) h = h) (i j : n) : h i j ∈ f.range :=
+    hρ _ fun t ↦ by simpa using congrArg (fun k : GL n S ↦ k i j) (hh t)
+  exact (mem_range_map_iff_of_injective hf).2
+    ⟨hrange hg, hrange fun t ↦ by rw [_root_.map_inv, hg t]⟩
+
+/-- If `f` commutes with the involutions, then so does the map of invertible matrices along `f`. -/
+theorem map_star_apply [StarRing R] [StarRing S] {f : R →+* S} (hf : ∀ x, f (star x) = star (f x))
+    (g : GL n R) : map f (star g) = star (map f g) :=
+  GeneralLinearGroup.ext fun i j ↦ by simp [hf]
 
 /-- **Which invertible matrices come from a field `K`** along a ring hom `f : K →+* S`: those whose
 entries all lie in the range of `f`. Unlike `mem_range_map_iff_of_injective`, no condition on the

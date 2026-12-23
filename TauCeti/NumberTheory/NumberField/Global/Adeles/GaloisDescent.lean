@@ -42,6 +42,7 @@ ideles of a finite Galois subextension are recovered as the fixed points of its 
   is injective.
 * `TauCeti.GlobalNumberFields.mem_range_adeleExtension_iff`: for `L/K` Galois, an adele of `L`
   is extended from `K` exactly when it is fixed by `Gal(L/K)`.
+* `TauCeti.GlobalNumberFields.mem_range_finiteAdeleExtension_iff`: the same for finite adeles.
 
 ## References
 
@@ -52,7 +53,7 @@ public section
 
 noncomputable section
 
-open NumberField
+open IsDedekindDomain NumberField
 open scoped TensorProduct
 
 namespace TauCeti.GlobalNumberFields
@@ -165,5 +166,17 @@ theorem mem_range_adeleExtension_iff {a : AdeleRing (𝓞 L) L} :
   rw [RingHom.mem_range, ← Set.mem_range]
   exact (SetLike.ext_iff.1 h a).trans ((Representation.mem_invariants _ _).trans
     (forall_congr' fun σ ↦ by rw [adeleGaloisRep_apply]))
+
+/-- **Galois descent for finite adeles**: for a Galois extension `L/K`, a finite adele of `L` is
+extended from a finite adele of `K` exactly when it is fixed by every element of `Gal(L/K)`. -/
+theorem mem_range_finiteAdeleExtension_iff {a : FiniteAdeleRing (𝓞 L) L} :
+    a ∈ (finiteAdeleExtension (𝓞 K) K (𝓞 L) L).range ↔
+      ∀ σ : L ≃ₐ[K] L, finiteAdeleGaloisAction K L σ a = a := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨b, rfl⟩ σ
+    exact finiteAdeleGaloisAction_finiteAdeleExtension K L σ b
+  · obtain ⟨b, hb⟩ := (mem_range_adeleExtension_iff K L (a := (0, a))).2 fun σ ↦
+      Prod.ext (by simp) (by simpa using h σ)
+    exact ⟨b.2, by simpa using congrArg Prod.snd hb⟩
 
 end TauCeti.GlobalNumberFields
