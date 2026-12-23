@@ -42,6 +42,8 @@ is not principal, so its `E` is its L-function.
 * `DirichletCharacter.differentiable_entireLFunction`,
   `DirichletCharacter.entireLFunction_ne_zero_of_one_le_re`: `E_χ` is entire and has no zero on
   `Re s ≥ 1`.
+* `DirichletCharacter.entireLFunction_eq_zero_iff`: the zeros of `E_χ` are those of `L(·, χ)`
+  other than the pole of the principal character.
 * `DirichletCharacter.LSeriesHasSum_twist_vonMangoldt`: the Dirichlet series of `χ Λ` is
   `δ_χ / (s - 1) - E_χ' / E_χ` on `Re s > 1`.
 * `DirichletCharacter.analyticOrderAt_entireLFunction`: `E_χ` and `L(·, χ)` have the same
@@ -102,6 +104,18 @@ theorem entireLFunction_ne_zero_of_one_le_re (hs : 1 ≤ s.re) : χ.entireLFunct
       exact mul_ne_zero (sub_ne_zero.2 hs_ne) (LFunction_ne_zero_of_one_le_re 1 (.inr hs_ne) hs)
   · rw [entireLFunction_of_ne_one hχ]
     exact LFunction_ne_zero_of_one_le_re χ (.inl hχ) hs
+
+/-- The zeros of `E_χ` are the zeros of `L(·, χ)` away from the pole of the principal character:
+`E_χ(1) ≠ 0`, and the factor `s - 1` of `E_χ` for principal `χ` vanishes only at `1`. -/
+theorem entireLFunction_eq_zero_iff :
+    χ.entireLFunction s = 0 ↔ χ.LFunction s = 0 ∧ (s ≠ 1 ∨ χ ≠ 1) := by
+  obtain rfl | hχ := eq_or_ne χ 1
+  · obtain rfl | hs := eq_or_ne s 1
+    · exact iff_of_false (entireLFunction_ne_zero_of_one_le_re _ (by simp)) (by simp)
+    · rw [entireLFunction_one_apply hs, mul_eq_zero, sub_eq_zero]
+      simp [hs]
+  · rw [entireLFunction_of_ne_one hχ]
+    simp [hχ]
 
 open Classical in
 /-- For `Re s > 1`, `∑ χ(n) Λ(n) n^{-s} = δ_χ / (s - 1) - E_χ'(s) / E_χ(s)`, where `δ_χ` is `1`

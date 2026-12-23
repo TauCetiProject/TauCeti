@@ -62,6 +62,8 @@ points of the Grassmannian, the quotient moreover has rank `k`, since its local 
 * `Module.Grassmannian.exists_map_eq_of_isLocalized_span`: points over the localizations `A[1/r]`
   at a set generating the unit ideal, compatible on the overlaps `A[1/r] ⊗[A] A[1/r']`,
   glue to a point over `A`.
+* `Module.Grassmannian.eq_of_forall_map_evalAlgHom`: a point over a finite product of algebras is
+  determined by its base changes to the factors.
 
 ## References
 
@@ -376,5 +378,40 @@ theorem exists_map_eq_of_isLocalized_span (hs : Ideal.span s = ⊤)
     exact ker_baseChangeMkQ_glueSubmodule (fun r ↦ (N r).toSubmodule) hs hcompat r
 
 end Glue
+
+section Pi
+
+variable {ι : Type w} [Finite ι] {B : ι → Type w} [∀ i, CommRing (B i)] [∀ i, Algebra R (B i)]
+
+/-- **Points over a finite product are determined factorwise.** A point of the Grassmannian over a
+finite product of algebras `∏ i, B i` is determined by its base changes to the factors `B i`. Each
+projection `∏ i, B i → B i` is the localization away from the idempotent `Pi.single i 1`. -/
+theorem eq_of_forall_map_evalAlgHom {N N' : G(k, (∀ i, B i) ⊗[R] M; ∀ i, B i)}
+    (h : ∀ i, map (Pi.evalAlgHom R B i) N = map (Pi.evalAlgHom R B i) N') : N = N' := by
+  classical
+  cases nonempty_fintype ι
+  refine eq_of_le fun x hx ↦ ?_
+  -- write `x` as the sum of its components `Pi.single i 1 • x`
+  rw [← one_smul (∀ i, B i) x, ← Finset.univ_sum_single (1 : ∀ i, B i), Finset.sum_smul]
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  let _ : Algebra (∀ i, B i) (B i) := (Pi.evalAlgHom R B i).toAlgebra
+  have : IsScalarTower R (∀ i, B i) (B i) := .of_algebraMap_eq fun _ ↦ rfl
+  have he : IsIdempotentElem (Pi.single i 1 : ∀ i, B i) := by
+    simp [IsIdempotentElem, ← Pi.single_mul_left]
+  have : IsLocalization.Away (Pi.single i 1 : ∀ i, B i) (B i) :=
+    IsLocalization.away_of_isIdempotentElem he (RingHom.ker_evalRingHom _ _)
+      (Pi.evalRingHom B i).surjective
+  have hf : IsScalarTower.toAlgHom R (∀ i, B i) (B i) = Pi.evalAlgHom R B i :=
+    AlgHom.ext fun _ ↦ rfl
+  have hx' := rTensor_mem_map (Pi.evalAlgHom R B i) hx
+  rw [h i, ← hf, rTensor_mem_map_iff (.powers (Pi.single i 1))] at hx'
+  obtain ⟨_, ⟨n, rfl⟩, hn⟩ := hx'
+  have : (Pi.single i 1 : ∀ i, B i) = Pi.single i 1 * Pi.single i 1 ^ n := by
+    rw [← pow_succ', he.pow_succ_eq]
+  simp only [Pi.one_apply]
+  rw [this, mul_smul]
+  exact Submodule.smul_mem _ _ hn
+
+end Pi
 
 end Module.Grassmannian

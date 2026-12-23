@@ -21,7 +21,7 @@ Equivalently, every left translation preserves the inner product of tangent vect
 identity; this holds when each left translation is a local Riemannian isometry
 (`TauCeti.IsLocalRiemannianIsometry`). Inner products of left-invariant fields are then constant,
 and the bracket of left-invariant fields is the left-invariant field of the bracket of Mathlib's
-Lie algebra `GroupLieAlgebra I G` (`mulInvariantVector_mlieBracket`), so the Koszul formula
+Lie algebra `GroupLieAlgebra I G` (`mulInvariantVectorField_mlieBracket`), so the Koszul formula
 computes the Levi-Civita connection on left-invariant fields from the Lie bracket alone:
 
 `2 ⟪∇_{X_a} X_b, X_c⟫ = ⟪⁅a, b⁆, c⟫ - ⟪⁅b, c⁆, a⟫ + ⟪⁅c, a⁆, b⟫`.
@@ -140,8 +140,8 @@ theorem inner_apply_mulInvariantVectorField (hcov : cov.IsLeviCivitaConnection)
     (mdifferentiableAt_mulInvariantVectorField b)
     (mdifferentiableAt_mulInvariantVectorField c)).trans ?_
   -- Brackets of left-invariant fields are left-invariant fields of brackets.
-  rw [← mulInvariantVector_mlieBracket a c, ← mulInvariantVector_mlieBracket b a,
-    ← mulInvariantVector_mlieBracket c b]
+  rw [← mulInvariantVectorField_mlieBracket a c, ← mulInvariantVectorField_mlieBracket b a,
+    ← mulInvariantVectorField_mlieBracket c b]
   -- Inner products of left-invariant fields are constant, so the derivative terms vanish.
   simp only [hL, mvfderiv_const, zero_apply, ← GroupLieAlgebra.bracket_def]
   rw [← lie_skew c b, ← lie_skew b a, ← lie_skew c a, inner_neg_right, inner_neg_right,
@@ -196,7 +196,7 @@ theorem curvatureOperator_mulInvariantVectorField (hcov : cov.IsLeviCivitaConnec
       mulInvariantVectorField (-(4 : ℝ)⁻¹ • ⁅⁅a, b⁆, c⁆) := by
   ext g
   rw [curvatureOperator_apply, hcov.apply_mulInvariantVectorField_eq hL had b c,
-    hcov.apply_mulInvariantVectorField_eq hL had a c, ← mulInvariantVector_mlieBracket,
+    hcov.apply_mulInvariantVectorField_eq hL had a c, ← mulInvariantVectorField_mlieBracket,
     ← GroupLieAlgebra.bracket_def,
     hcov.apply_mulInvariantVectorField hL had, hcov.apply_mulInvariantVectorField hL had,
     hcov.apply_mulInvariantVectorField hL had]

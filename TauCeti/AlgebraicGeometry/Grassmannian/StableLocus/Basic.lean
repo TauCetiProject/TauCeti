@@ -66,6 +66,8 @@ stable lines over `A` are the lines of `e₁ + a e₂` with `a² = 0`
 * `Module.Grassmannian.schemeStableLocus_le_ker_toSchemeHom_iff`: **the universal property**; the
   morphism classifying `N` factors through the closed subscheme exactly when `N` is stable under
   `t_A`.
+* `Module.Grassmannian.schemeStableLocusHomEquiv_map`: the classification of stable points is
+  natural in the test algebra.
 * `Module.Grassmannian.isProper_subschemeι_schemeStableLocus_toSpec`: for `M` finite over `R`, the
   closed subscheme is proper over `Spec R`.
 * `Module.Grassmannian.comap_baseChangeHom_schemeStableLocus` and
@@ -176,6 +178,19 @@ theorem toSchemeHom_schemeStableLocusHomEquiv_symm_apply (t : Module.End R M) {A
       h.val ≫ (schemeStableLocus k t).subschemeι :=
   toSchemeHom_schemeIdealLocusHomEquiv_symm_apply (R := R) (M := M) (k := k)
     (fun N ↦ N.stableLocus t) (fun f N ↦ stableLocus_map f N t) h
+
+/-- **Naturality** of the classification of stable points: the morphism classifying the base
+change of a stable point along `f : A →ₐ[R] B` is the composite of `Spec B ⟶ Spec A` with the
+morphism classifying the point. -/
+theorem schemeStableLocusHomEquiv_map (t : Module.End R M) {A B : Type u} [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
+    (N : {N : G(k, A ⊗[R] M; A) // N.toSubmodule ∈ Module.End.invtSubmodule (t.baseChange A)})
+    (hN : (map f N.val).toSubmodule ∈ Module.End.invtSubmodule (t.baseChange B)) :
+    (schemeStableLocusHomEquiv k t B ⟨map f N.val, hN⟩).val =
+      Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ (schemeStableLocusHomEquiv k t A N).val := by
+  rw [← cancel_mono (schemeStableLocus k t).subschemeι, Category.assoc,
+    schemeStableLocusHomEquiv_apply_comp_subschemeι,
+    schemeStableLocusHomEquiv_apply_comp_subschemeι, toSchemeHom_map]
 
 /-- For `M` finite over `R`, the closed subscheme of `t`-stable submodules is proper over
 `Spec R`, as a closed subscheme of the proper Grassmannian scheme. -/

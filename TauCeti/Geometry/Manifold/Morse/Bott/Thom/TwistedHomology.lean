@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+public import TauCeti.Geometry.Manifold.Morse.Bott.Family.NegativeOrientation
 public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Pair
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 public import TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.Descent
@@ -264,32 +265,12 @@ theorem IsMorseBottFamily.nonempty_singularHomology_sublevelPair_iso_sigma_twist
       ∀ j, HasLocalSubbundleFrames (P j) (κ j)
         ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric))
     (K : Type u) [CommRing K] (n : ℕ) :
-    letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-    letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-        fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s) :=
-      fun j ↦ subbundleTopology (P j)
-        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
-    letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s :=
-      fun j ↦ (hV j).fiberBundle
-    haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s :=
-      fun j ↦ (hV j).vectorBundle
     -- The pieces on the level `c` are finitely many, so the coproduct exists.
     haveI : Finite {j // (∀ s, f (i j s) = c) ∧ Fintype.card (κ j) ≤ n} :=
       h.finite_subtype_of_forall_apply_eq hcompact ⟨hac.le, hcb.le⟩ fun _ ↦ And.left
     Nonempty ((sublevelPair f (hac.trans hcb).le).singularHomology (ModuleCat.of K K) n ≅
       ∐ fun j : {j // (∀ s, f (i j s) = c) ∧ Fintype.card (κ j) ≤ n} ↦
-        twistedHomology (signLocalSystem (κ j → ℝ)
-          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) K
-          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
+        twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j)
           (n - Fintype.card (κ j))) := by
   let _ : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
     fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
@@ -327,8 +308,7 @@ theorem IsMorseBottFamily.nonempty_singularHomology_sublevelPair_iso_sigma_twist
       (V := fun j : {j // ∀ s, f (i j s) = c} ↦ V j) K n).some ≪≫
     Sigma.reindex (C := ModuleCat.{u} K)
       (Equiv.subtypeSubtypeEquivSubtypeInter _ fun j ↦ Fintype.card (κ j) ≤ n)
-      fun j ↦ twistedHomology (signLocalSystem (κ j → ℝ) (V j) K
-        ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
+      fun j ↦ twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j)
         (n - Fintype.card (κ j))⟩
 
 namespace IsMorseBottFamily
@@ -368,32 +348,12 @@ theorem nonempty_singularHomology_sublevelPair_iso_sigma_twistedHomology_of_isCr
       ∀ j, HasLocalSubbundleFrames (P j) (κ j)
         ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric))
     (K : Type u) [CommRing K] {s t : ℝ} (hst : IsCriticalBand I f s t) (n : ℕ) :
-    letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-    letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-        fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s) :=
-      fun j ↦ subbundleTopology (P j)
-        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
-    letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s :=
-      fun j ↦ (hV j).fiberBundle
-    haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s :=
-      fun j ↦ (hV j).vectorBundle
     -- The pieces in the compact band are finitely many, so the coproduct exists.
     haveI : Finite {j // (∀ x, f (i j x) ∈ Ioc s t) ∧ Fintype.card (κ j) ≤ n} :=
       h.finite_subtype_of_forall_mem_Icc hst.isCompact fun _ hj x ↦ Ioc_subset_Icc_self (hj.1 x)
     Nonempty ((sublevelPair f hst.lt.le).singularHomology (ModuleCat.of K K) n ≅
       (∐ fun j : {j // (∀ x, f (i j x) ∈ Ioc s t) ∧ Fintype.card (κ j) ≤ n} ↦
-        twistedHomology (signLocalSystem (κ j → ℝ)
-          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) K
-          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
+        twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j)
           (n - Fintype.card (κ j)))) := by
   obtain ⟨c, hc, hcrit⟩ := hst.exists_mem_Ioo_forall_eq
   obtain ⟨e⟩ := h.nonempty_singularHomology_sublevelPair_iso_sigma_twistedHomology hn hc.1 hc.2

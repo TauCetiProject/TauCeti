@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.RidgeFunction
 public import TauCeti.Analysis.NeuralNetwork.Shallow.Basic
 public import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
 public import Mathlib.Analysis.Complex.Exponential
@@ -31,8 +32,8 @@ and so is every function continuous on a compact set. No regularity of `σ` is u
 
 * `TauCeti.denseOnCompacts_span_exp_inner`: the exponential ridge functions span a subspace that
   is dense on compact sets.
-* `TauCeti.denseOnCompacts_span_ridge`: the ridge functions span a subspace that is dense on
-  compact sets.
+* `TauCeti.denseOnCompacts_span_ridge`: the ridge functions span a subspace, `ridgeSpan univ`,
+  that is dense on compact sets.
 * `TauCeti.denseOnCompacts_shallowNetFunctions_of_real`: density of networks on `ℝ` implies
   density of networks on `E`.
 
@@ -102,17 +103,15 @@ theorem denseOnCompacts_span_exp_inner :
   rw [Real.dist_eq, abs_sub_comm, hGx]
   exact hg ⟨x, hx⟩
 
-/-- **Density of ridge functions** (Pinkus, Theorem 3.2): the linear span of the functions
-`x ↦ h ⟪a, x⟫`, with `a ∈ E` and `h : ℝ → ℝ` continuous, is dense on compact sets of every real
-inner product space. -/
+/-- **Density of ridge functions** (Pinkus, Theorem 3.2): the linear span `ridgeSpan univ` of the
+functions `x ↦ h ⟪a, x⟫`, with `a ∈ E` and `h : ℝ → ℝ` continuous, is dense on compact sets of
+every real inner product space. -/
 theorem denseOnCompacts_span_ridge :
-    DenseOnCompacts ((Submodule.span ℝ
-      {g : E → ℝ | ∃ (a : E) (h : ℝ → ℝ), Continuous h ∧ g = fun x => h ⟪a, x⟫}
-        : Submodule ℝ (E → ℝ)) : Set (E → ℝ)) := by
-  refine denseOnCompacts_span_exp_inner.of_approx (subset_trans (Submodule.span_mono ?_)
-    (subset_closureOnCompacts _))
+    DenseOnCompacts (ridgeSpan (Set.univ : Set E) : Set (E → ℝ)) := by
+  refine denseOnCompacts_span_exp_inner.of_approx (subset_trans ?_ (subset_closureOnCompacts _))
+  refine SetLike.coe_subset_coe.mpr (Submodule.span_le.mpr ?_)
   rintro _ ⟨a, rfl⟩
-  exact ⟨a, Real.exp, Real.continuous_exp, rfl⟩
+  exact compInner_mem_ridgeSpan (Set.mem_univ a) Real.continuous_exp
 
 /-- **Reduction to one variable** (Pinkus, Proposition 3.3): if the univariate networks with
 activation `σ` are dense on compact subsets of `ℝ`, then the networks with activation `σ` are dense
@@ -121,12 +120,9 @@ theorem denseOnCompacts_shallowNetFunctions_of_real {σ : ℝ → ℝ}
     (hσ : DenseOnCompacts (shallowNetFunctions σ ℝ)) :
     DenseOnCompacts (shallowNetFunctions σ E) := by
   refine denseOnCompacts_span_ridge.of_approx ?_
-  have hle : Submodule.span ℝ
-      {g : E → ℝ | ∃ (a : E) (h : ℝ → ℝ), Continuous h ∧ g = fun x => h ⟪a, x⟫} ≤
-      (shallowNetSubmodule σ E).closureOnCompacts := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨a, h, hh, rfl⟩
-    rw [SetLike.mem_coe, Submodule.mem_closureOnCompacts, coe_shallowNetSubmodule]
+  have hle : ridgeSpan (Set.univ : Set E) ≤ (shallowNetSubmodule σ E).closureOnCompacts := by
+    refine ridgeSpan_le_iff.mpr fun a _ h hh => ?_
+    rw [Submodule.mem_closureOnCompacts, coe_shallowNetSubmodule]
     exact comp_mem_closureOnCompacts (e := fun x : E => ⟪a, x⟫) (by fun_prop)
       (fun _ hu => compInner_mem_shallowNetFunctions hu a) (hσ.mem_closureOnCompacts hh)
   simpa only [Submodule.coe_closureOnCompacts, coe_shallowNetSubmodule] using

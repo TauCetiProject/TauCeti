@@ -59,6 +59,8 @@ of complex matrices out of this file.
   normal.
 * `TauCeti.StableComponentGroup.mk_eq_one_iff`: an invertible matrix has trivial class exactly
   when some stabilization of it lies in the identity component.
+* `TauCeti.StableComponentGroup.mk_eq_mk_of_joined`: matrices joined by a path of invertible
+  matrices have the same class.
 * `TauCeti.StableComponentGroup.mk_toUnits_star`: the class of the adjoint of a unitary matrix is
   the inverse of its class.
 * `TauCeti.StableComponentGroup.mk_blockSumGL`: over a connected topological ring, block sum is
@@ -257,6 +259,11 @@ theorem mk_eq_mk_iff {n : ℕ} {u v : GL (Fin n) A} :
 theorem mk_eq_one_of_mem_connectedComponentOfOne {n : ℕ} {u : GL (Fin n) A}
     (hu : u ∈ Subgroup.connectedComponentOfOne (GL (Fin n) A)) : mk A n u = 1 :=
   mk_eq_one_iff.2 ⟨n, le_rfl, by simpa using hu⟩
+
+/-- Invertible matrices joined by a path of invertible matrices have the same class. -/
+theorem mk_eq_mk_of_joined {n : ℕ} {u v : GL (Fin n) A} (h : Joined u v) : mk A n u = mk A n v := by
+  rw [← inv_mul_eq_one, ← map_inv, ← map_mul]
+  exact mk_eq_one_of_mem_connectedComponentOfOne h.inv_mul_mem_connectedComponentOfOne
 
 /-- Homomorphisms out of the stable component group agree when they agree on the classes of
 invertible matrices of each size. -/

@@ -43,6 +43,7 @@ up to roots of unity.
 * `TauCeti.ModularForm.siegelFunction_eq_qTheta`,
   `TauCeti.ModularForm.siegelFunction_eq_mul_tprod_mul_tprod`: `g_r` as a phase times the theta
   product `θ_q(w)`, and as a phase times `1 - w` and its two half products.
+* `TauCeti.ModularForm.siegelFunction_zero`: `g_0` vanishes identically.
 * `TauCeti.ModularForm.hasProdLocallyUniformlyOn_siegelFunction`: the defining product
   `∏_{n ≥ 1} (1 - qⁿ w) (1 - qⁿ w⁻¹)` converges locally uniformly on the upper half-plane.
 * `TauCeti.ModularForm.differentiableOn_siegelFunction`,
@@ -120,6 +121,13 @@ theorem siegelFunction_eq_qTheta (r : Fin 2 → ℝ) (τ : ℂ) :
         qTheta (cexp (2 * π * I * τ)) (cexp (2 * π * I * (r 0 * τ + r 1))) := by
   rw [siegelFunction_def, qTheta_def, Complex.exp_neg]
   ring
+
+/-- At the index `r = 0` the Siegel function vanishes identically: its factor `1 - w` is
+`1 - e^0 = 0`. -/
+@[simp]
+theorem siegelFunction_zero : siegelFunction 0 = 0 := by
+  ext τ
+  simp [siegelFunction_def]
 
 section Analytic
 

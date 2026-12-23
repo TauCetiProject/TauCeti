@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Lagrangian
 import TauCeti.Algebra.Coalgebra.Comodule.Flag.Extension
 import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.RepresentationTheory.ClassicalGroups.Symplectic
 
 /-!
@@ -86,29 +87,6 @@ noncomputable section
 section Triangularization
 
 variable {k : Type u} [Field k] {m : ℕ}
-
-/-- The transported alternating form is `Matrix.J` reindexed along `finSumFinEquiv`. -/
-private theorem JFin_eq_submatrix :
-    JFin m k = (Matrix.J (Fin m) k).submatrix finSumFinEquiv.symm finSumFinEquiv.symm := by
-  rw [← JFin_submatrix m (R := k), Matrix.submatrix_submatrix]
-  simp
-
-/-- In `Fin (m + m)` coordinates, the form `x ↦ y ↦ xᵀ J y` is the standard symplectic form
-transported along `finSumFinEquiv`. -/
-private theorem toBilin'_JFin_eq_congr :
-    Matrix.toBilin' (JFin m k) = LinearMap.BilinForm.congr
-      (LinearEquiv.funCongrLeft k k finSumFinEquiv.symm) (stdSymplecticBilinForm k m) := by
-  refine LinearMap.ext₂ fun x y ↦ ?_
-  rw [LinearMap.BilinForm.congr_apply, LinearEquiv.funCongrLeft_symm, Equiv.symm_symm,
-    stdSymplecticBilinForm_apply, Matrix.toBilin'_apply', JFin_eq_submatrix,
-    Matrix.submatrix_mulVec_equiv, dotProduct_comp_equiv_symm]
-  rfl
-
-/-- The standard symplectic form in `Fin (m + m)` coordinates is alternating. -/
-private theorem isAlt_toBilin'_JFin : (Matrix.toBilin' (JFin m k)).IsAlt := by
-  intro v
-  rw [toBilin'_JFin_eq_congr, LinearMap.BilinForm.congr_apply]
-  exact isAlt_stdSymplecticBilinForm k m _
 
 /-- Read through the symplectic coordinate morphism, the general-linear matrix of a point of
 `Sp₂ₘ` is its symplectic matrix. -/
@@ -182,7 +160,7 @@ private theorem exists_basis_castAdd_eq [IsAlgClosed k] [Algebra.FiniteType k Q]
   let _ : ConnectedSpace (PrimeSpectrum Q) :=
     (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k _).mp hconn
   let _ : Group.IsSolvable (WithConv (Q →ₐ[k] k)) := hsolv.isSolvable
-  obtain ⟨N, hN⟩ := isAlt_toBilin'_JFin.exists_subcomodule_eq_orthogonal_of_isSolvable
+  obtain ⟨N, hN⟩ := (isAlt_toBilin'_JFin m k).exists_subcomodule_eq_orthogonal_of_isSolvable
     (isInvariantForm_toBilin'_JFin π)
   let _ : AddCommGroup N := Module.addCommMonoidToAddCommGroup k
   have : Module.Finite k N := N.finite
@@ -191,7 +169,7 @@ private theorem exists_basis_castAdd_eq [IsAlgClosed k] [Algebra.FiniteType k Q]
       (k := k) (H := Q) (M := N) hconn hsolv
   -- The basis `e` of `N` is also a basis of the submodule `N.toSubmodule`, with the same
   -- underlying vectors.
-  obtain ⟨b, hbJ, hbe⟩ := isAlt_toBilin'_JFin.exists_basis_toMatrix_eq_J_inl_eq
+  obtain ⟨b, hbJ, hbe⟩ := (isAlt_toBilin'_JFin m k).exists_basis_toMatrix_eq_J_inl_eq
     nondegenerate_JFin.toBilin' (U := N.toSubmodule) e hN
   obtain rfl : r = m := by
     have h := Module.finrank_eq_card_basis b
@@ -200,9 +178,8 @@ private theorem exists_basis_castAdd_eq [IsAlgClosed k] [Algebra.FiniteType k Q]
   refine ⟨N, e, b.reindex finSumFinEquiv, he, fun j ↦ ?_, ?_⟩
   · rw [Basis.reindex_apply, finSumFinEquiv_symm_apply_castAdd, hbe]
     rfl
-  · ext i j
-    rw [LinearMap.BilinForm.toMatrix_apply, Basis.reindex_apply, Basis.reindex_apply,
-      ← LinearMap.BilinForm.toMatrix_apply, hbJ, JFin_eq_submatrix, Matrix.submatrix_apply]
+  · rw [LinearMap.BilinForm.toMatrix_reindex, hbJ, Matrix.reindex_apply,
+      TauCeti.JFin_eq_submatrix]
 
 /-- **Lie--Kolchin for `Sp₂ₘ`-valued points.**
 
