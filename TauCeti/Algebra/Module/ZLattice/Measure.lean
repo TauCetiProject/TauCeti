@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Algebra.Module.ZLattice.Summable
+import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
@@ -78,18 +79,13 @@ theorem lintegral_latticeMeasure [MeasurableSingletonClass V] (L : Submodule ℤ
   simp only [latticeMeasure_def, lintegral_sum_measure, lintegral_dirac]
 
 /-- The integral of a function integrable for the counting measure of `L` is the lattice sum
-`∑' ℓ : L, f ℓ`. No measurability of points is needed: an almost everywhere property of a Dirac
-measure holds at its atom. -/
+`∑' ℓ : L, f ℓ`. -/
 theorem integral_latticeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {L : Submodule ℤ V} {f : V → E} (hf : Integrable f (latticeMeasure L)) :
     ∫ x, f x ∂latticeMeasure L = ∑' ℓ : L, f ℓ := by
-  rw [latticeMeasure_def] at hf ⊢
-  rw [integral_sum_measure hf]
-  refine tsum_congr fun ℓ ↦ ?_
-  -- `f` agrees with a strongly measurable function at the atom `ℓ`
-  have hfm := hf.aestronglyMeasurable.mono_measure (Measure.le_sum _ ℓ)
-  rw [integral_congr_ae hfm.ae_eq_mk, integral_dirac' _ _ hfm.stronglyMeasurable_mk]
-  exact (Filter.mem_pure.1 (Measure.pure_le_ae_dirac (ℓ : V) hfm.ae_eq_mk)).symm
+  rw [latticeMeasure_eq_map_count] at hf ⊢
+  rw [integral_map measurable_subtypeVal.aemeasurable hf.aestronglyMeasurable]
+  exact integral_count_eq_tsum (hf.comp_measurable measurable_subtypeVal)
 
 end Def
 
