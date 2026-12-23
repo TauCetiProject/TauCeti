@@ -238,7 +238,7 @@ lemma connesMap_comp (f : CyclicCategory.mk l ⟶ CyclicCategory.mk m)
 
 variable {X} in
 /-- A morphism of cyclic objects commutes with the actions of all morphisms of `Λ`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma Hom.connesMap_comp_app {Y : CyclicObject C} (f : X ⟶ Y)
     (g : CyclicCategory.mk m ⟶ CyclicCategory.mk n) :
     X.connesMap g ≫ f.toSimplicial.app (op ⦋m⦌) = f.toSimplicial.app (op ⦋n⦌) ≫ Y.connesMap g := by
@@ -269,7 +269,7 @@ noncomputable def toConnesCyclicObjectCompToSimplicialIso :
     toConnesCyclicObject C ⋙ ConnesCyclicObject.toSimplicial C ≅ forget C :=
   -- The identities have source and target `X_n` written in two ways, equal by unfolding
   -- `toConnesCyclicObject`, so they are cancelled in term mode.
-  NatIso.ofComponents (fun X ↦ NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦
+  NatIso.ofComponents (fun X ↦ NatIso.ofComponents (fun a ↦ Iso.refl (X.toSimplicial.obj a)) fun f ↦
       (Category.comp_id _).trans
         ((X.connesMap_fromSimplex_map f.unop).trans (Category.id_comp _).symm))
     fun f ↦ by
@@ -298,8 +298,9 @@ lemma toCyclicObject_connesMap (X : ConnesCyclicObject C) {m n : ℕ} (f : mk m 
 variable (C) in
 /-- **The operator presentation of cyclic objects.** Functors `Λᵒᵖ ⥤ C` on Connes' cyclic category
 are equivalent to simplicial objects of `C` with cyclic operators `t_n` satisfying the cyclic
-relations, by `t_n = X(τ_n)`. -/
-@[expose, simps functor inverse]
+relations, by `t_n = X(τ_n)`. The components of the unit and the counit are identities. -/
+@[expose, simps! functor inverse unitIso_hom_app_app unitIso_inv_app_app
+  counitIso_hom_app_toSimplicial_app counitIso_inv_app_toSimplicial_app]
 noncomputable def cyclicObjectEquivalence : ConnesCyclicObject C ≌ CyclicObject C where
   functor := toCyclicObject C
   inverse := CyclicObject.toConnesCyclicObject C

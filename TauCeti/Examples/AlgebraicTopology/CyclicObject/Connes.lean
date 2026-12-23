@@ -16,12 +16,14 @@ Checks for `TauCeti.ConnesCyclicObject.cyclicObjectEquivalence`:
   presentation, namely that of the constant functor `Λᵒᵖ ⥤ C` at `c`;
 * the functor `Λᵒᵖ ⥤ C` attached to a cyclic object sends `τ_n` to `t_n`, `τ_m ^ k` to `t_m ^ k`,
   and a morphism of `Δ` to its action on the underlying simplicial object;
-* `simp` evaluates the action of a factored morphism `τ_m ^ k ≫ φ` of `Λ`.
+* `simp` evaluates the action of a factored morphism `τ_m ^ k ≫ φ` of `Λ`, and moves a morphism of
+  cyclic objects past the action of any morphism of `Λ`;
+* the components of the unit and the counit are identities.
 -/
 
 public section
 
-open CategoryTheory Simplicial
+open CategoryTheory Opposite Simplicial
 
 namespace TauCeti.Examples.CyclicObject
 
@@ -65,5 +67,23 @@ example (X : TauCeti.CyclicObject C) {m n : ℕ} (k : ZMod (m + 1)) (φ : ⦋m�
     X.connesMap (CyclicCategory.τZModPow m k ≫ CyclicCategory.ofSimplex φ) =
       X.toSimplicial.map φ.op ≫ (X.t m ^ k.val).asHom := by
   simp
+
+/-- `simp` moves a morphism of cyclic objects past the action of any morphism of `Λ`. -/
+example {X Y : TauCeti.CyclicObject C} (f : X ⟶ Y) {m n : ℕ}
+    (g : CyclicCategory.mk m ⟶ CyclicCategory.mk n) :
+    X.connesMap g ≫ f.toSimplicial.app (op ⦋m⦌) =
+      f.toSimplicial.app (op ⦋n⦌) ≫ Y.connesMap g := by
+  simp
+
+/-- The components of the unit of the equivalence are identities. -/
+example (X : ConnesCyclicObject C) (a : CyclicCategoryᵒᵖ) :
+    ((ConnesCyclicObject.cyclicObjectEquivalence C).unitIso.hom.app X).app a = 𝟙 (X.obj a) :=
+  ConnesCyclicObject.cyclicObjectEquivalence_unitIso_hom_app_app C X a
+
+/-- The components of the counit of the equivalence are identities. -/
+example (X : TauCeti.CyclicObject C) (a : SimplexCategoryᵒᵖ) :
+    ((ConnesCyclicObject.cyclicObjectEquivalence C).counitIso.hom.app X).toSimplicial.app a =
+      𝟙 (X.toSimplicial.obj a) :=
+  ConnesCyclicObject.cyclicObjectEquivalence_counitIso_hom_app_toSimplicial_app C X a
 
 end TauCeti.Examples.CyclicObject
