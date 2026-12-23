@@ -47,20 +47,6 @@ open CategoryTheory MvPolynomial
 
 universe w
 
-namespace TauCeti.IsNoetherNormalization.GaloisClosure
-
-variable {k : Type w} [CommRing k] {ι κ : Type w} [Fintype ι] {L : Type w} [CommRing L]
-  [Algebra k L] {Λ : κ → ι → k} {g : ι → L}
-
-/-- The forms take the tuple `v ∘ Γ.b σ` to the images `v (Γ.f (X j))` of the variables. -/
-theorem evalForms_comp_b (Γ : IsNoetherNormalization.GaloisClosure.{w, w} k Λ g)
-    {A : Type*} [CommRing A] [Algebra k A] (v : Γ.B →ₐ[k] A) (σ : Γ.G) :
-    evalForms Λ (v ∘ Γ.b σ) = fun j ↦ v (Γ.f (X j)) := by
-  ext j
-  rw [evalForms_comp, Function.comp_apply, evalForms_apply, Γ.eval_forms]
-
-end TauCeti.IsNoetherNormalization.GaloisClosure
-
 namespace TauCeti.CommAlgCat.projSpace
 
 variable {k : Type w} [CommRing k] {ι κ : Type w} [Fintype ι] {L : Type w} [CommRing L]
