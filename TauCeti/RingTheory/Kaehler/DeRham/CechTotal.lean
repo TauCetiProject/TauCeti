@@ -27,10 +27,11 @@ finite affine open cover whose finite intersections are also affine, the cohomol
 complex computes the hypercohomology `H^*(X, Ω^•_{X/R})`, which equals the algebraic de Rham
 cohomology of `X / R` when `X` is smooth over `R` (see R. Hartshorne, *On the de Rham cohomology of
 algebraic varieties*, Publ. Math. IHÉS **45** (1975), Ch. II, for smooth varieties over a field of
-characteristic `0`); that comparison is not formalized here. Because `cechDeRhamTotalComplex` is a
-reducible abbreviation, refinement maps, naturality, and refinement homotopies apply directly via
-`TauCeti.CategoryTheory.cechTotalComplexMap` and `cechTotalComplexMapHomotopy` at
-`P := 𝒪 ⋙ cochainComplexFunctor R`.
+characteristic `0`); that comparison is not formalized here. Because `cechDeRhamBicomplex`,
+`cechDeRhamTotalComplexFunctor`, and `cechDeRhamTotalComplex` are reducible abbreviations,
+refinement maps, naturality, whiskered transformations, and refinement homotopies apply directly via
+`TauCeti.CategoryTheory.cechTotalComplexMap`, `cechTotalComplexNatTrans`, and
+`cechTotalComplexMapHomotopy` at `P := 𝒪 ⋙ cochainComplexFunctor R`.
 
 ## Sign convention comparison
 
@@ -75,21 +76,14 @@ variable {ι : Type w}
 /-- The zero-extended Čech–de Rham bicomplex of a presheaf of commutative `R`-algebras
 `𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R` with respect to an indexed family `U : ι → C`, with Čech degree
 first and de Rham degree second. -/
-def cechDeRhamBicomplex (U : ι → C) (𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R) :
+abbrev cechDeRhamBicomplex (U : ι → C) (𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R) :
     HomologicalComplex₂ (ModuleCat.{max r u w} R) (ComplexShape.up ℤ) (ComplexShape.up ℤ) :=
   ((cechComplexFunctor U).obj
     (𝒪 ⋙ cochainComplexFunctor.{u, r, w} R)).extend ComplexShape.embeddingUpNat
 
-/-- Definitional unfolding of `cechDeRhamBicomplex`. -/
-theorem cechDeRhamBicomplex_def (U : ι → C) (𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R) :
-    cechDeRhamBicomplex R U 𝒪 =
-      ((cechComplexFunctor U).obj
-        (𝒪 ⋙ cochainComplexFunctor.{u, r, w} R)).extend ComplexShape.embeddingUpNat :=
-  (rfl)
-
 /-- The **Čech–de Rham total complex functor** sending a presheaf of commutative `R`-algebras
 `𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R` to its Čech–de Rham total complex with respect to `U : ι → C`. -/
-def cechDeRhamTotalComplexFunctor (U : ι → C) :
+abbrev cechDeRhamTotalComplexFunctor (U : ι → C) :
     (Cᵒᵖ ⥤ CommAlgCat.{u} R) ⥤ CochainComplex (ModuleCat.{max r u w} R) ℤ :=
   (Functor.whiskeringRight Cᵒᵖ (CommAlgCat.{u} R)
     (CochainComplex (ModuleCat.{max r u w} R) ℤ)).obj (cochainComplexFunctor.{u, r, w} R) ⋙
@@ -103,7 +97,6 @@ abbrev cechDeRhamTotalComplex (U : ι → C) (𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} 
     (𝒪 ⋙ cochainComplexFunctor.{u, r, w} R)
 
 /-- On objects, `cechDeRhamTotalComplexFunctor R U` returns `cechDeRhamTotalComplex R U 𝒪`. -/
-@[simp]
 theorem cechDeRhamTotalComplexFunctor_obj (U : ι → C) (𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R) :
     (cechDeRhamTotalComplexFunctor.{r, u, w} R U).obj 𝒪 =
       cechDeRhamTotalComplex.{r, u, w} R U 𝒪 :=
@@ -114,16 +107,9 @@ whiskered natural transformation. -/
 theorem cechDeRhamTotalComplexFunctor_map (U : ι → C) {𝒪₁ 𝒪₂ : Cᵒᵖ ⥤ CommAlgCat.{u} R}
     (α : 𝒪₁ ⟶ 𝒪₂) :
     (cechDeRhamTotalComplexFunctor.{r, u, w} R U).map α =
-      eqToHom (cechDeRhamTotalComplexFunctor_obj.{r, u, w} R U 𝒪₁) ≫
-        (TauCeti.CategoryTheory.cechTotalComplexFunctor U).map
-          (Functor.whiskerRight α (cochainComplexFunctor.{u, r, w} R)) ≫
-        eqToHom (cechDeRhamTotalComplexFunctor_obj.{r, u, w} R U 𝒪₂).symm := by
-  have h₁ : eqToHom (cechDeRhamTotalComplexFunctor_obj.{r, u, w} R U 𝒪₁) = 𝟙 _ := eqToHom_refl _ _
-  have h₂ : eqToHom (cechDeRhamTotalComplexFunctor_obj.{r, u, w} R U 𝒪₂).symm = 𝟙 _ :=
-    eqToHom_refl _ _
-  rw [h₁, h₂]
-  simp only [cechDeRhamTotalComplexFunctor, Functor.comp_map, Functor.whiskeringRight_obj_map,
-    Category.id_comp, Category.comp_id]
+      (TauCeti.CategoryTheory.cechTotalComplexFunctor U).map
+        (Functor.whiskerRight α (cochainComplexFunctor.{u, r, w} R)) :=
+  (rfl)
 
 /-- `cechDeRhamTotalComplex R U 𝒪` is the total complex of `cechDeRhamBicomplex R U 𝒪`. -/
 theorem cechDeRhamTotalComplex_eq_total (U : ι → C) (𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R) :
