@@ -38,12 +38,14 @@ two-vectors `ξ` over a measure space `X` sits over the points `φ x` of a compa
   (`TauCeti.exists_forall_norm_sub_le_mul_abs_of_normalDilation`), by the rate of
   `TauCeti.exists_forall_norm_normalDilation_sub_normalLinearization_le_of_isOpen`;
 * **cone defects**: if a field of two-vectors `Ω x` tames `J_N x` with constant `c₀ > 0` and
-  `‖Ω x‖ ≤ B`, then for every field `ξ`
+  `‖Ω x‖ ≤ B`, then for every field `ξ` whose norm and whose distance to the cones of `J_a x` are
+  integrable
 
   `∫ dist(ξ, cone(J_N)) ≤ (1 + C |a|) ∫ dist(ξ, cone(J_a)) + C |a| ∫ ‖ξ‖`
 
   for all small `a ≠ 0` (`TauCeti.exists_eventually_integral_infDist_complexLineCone_le`);
-* **mass**: for all small `a ≠ 0` and every field `ξ`,
+* **mass**: for all small `a ≠ 0` and every field `ξ` whose norm, whose pairing with `Ω` and whose
+  distance to the cones of `J_a x` are integrable,
 
   `(c₀ / 2) ∫ ‖ξ‖ ≤ K₀ ∫ ⟪Ω, ξ⟫ + C ∫ dist(ξ, cone(J_a))`
 
@@ -54,11 +56,9 @@ two-vectors `ξ` over a measure space `X` sits over the points `φ x` of a compa
 The constants are uniform in `a` and in `ξ`, so these apply to a family of dilated currents `ξ_a`
 depending on `a`: the cone defect for `J_N` of the dilated currents is `1 + O(a)` times their cone
 defect for `δ_a^* J` plus `O(a)` times their mass, and their mass is bounded by their pairing with
-the taming form plus their cone defect for `δ_a^* J`. The last two estimates use only the rate:
-they are the case `ε a = C |a|` of the estimates for any family of almost complex structures
-converging to a tamed one,
-`TauCeti.AlmostComplexStructure.`
-`eventually_integral_infDist_complexLineCone_le_add_mul_integral_norm` and
+the taming form plus their cone defect for `δ_a^* J`, whenever the integrals involved exist. The
+last two estimates use only the rate: they are the case `ε a = C |a|` of
+`TauCeti.AlmostComplexStructure.integral_infDist_complexLineCone_le_add_mul_integral_norm` and of
 `TauCeti.AlmostComplexStructure.`
 `eventually_div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist`, which
 apply as well to other replacements with a rate tending to zero.
@@ -246,9 +246,10 @@ variable [FiniteDimensional ℝ V] [MeasurableSpace X] {μ : Measure X}
 
 /-- **The cone defect for the normal linearization through that for the normal dilations.** Under
 the hypotheses of `TauCeti.exists_forall_norm_sub_le_mul_abs_of_normalDilation`, let two-vectors
-`Ω x` tame `J_N x` with constant `c₀ > 0`, `Ω x (v, J_N x v) ≥ c₀ ‖v‖²`, with `‖Ω x‖ ≤ B` and
-`B ≥ 0`. Then there is a constant `C` such that for all small `a ≠ 0` and every field `ξ` of
-two-vectors,
+`Ω x` tame `J_N x` with constant `c₀ > 0`, `Ω x (v, J_N x v) ≥ c₀ ‖v‖²`, with `‖Ω x‖ ≤ B`, both
+almost everywhere. Then there is a constant `C` such that for all small `a ≠ 0` and every field `ξ`
+of two-vectors whose norm and whose distance to the cones of complex lines of `Jₐ a x` are
+integrable,
 
 `∫ dist(ξ, cone(J_N)) ≤ (1 + C |a|) ∫ dist(ξ, cone(Jₐ a)) + C |a| ∫ ‖ξ‖`. -/
 theorem exists_eventually_integral_infDist_complexLineCone_le (hU : IsOpen U)
@@ -256,29 +257,30 @@ theorem exists_eventually_integral_infDist_complexLineCone_le (hU : IsOpen U)
     (hK : IsCompact K) (hKU : ∀ p ∈ K, (p.1, 0) ∈ U) (hφ : ∀ x, φ x ∈ K)
     (hJₐ : ∀ᶠ a in 𝓝[≠] 0, ∀ x v, e (Jₐ a x v) = normalDilation J a (φ x) (e v))
     (hJ_N : ∀ x v, e (J_N x v) = normalLinearization J (φ x) (e v)) {Ω : X → ⋀[ℝ]^2 V}
-    {c₀ B : ℝ} (hc₀ : 0 < c₀) (hB₀ : 0 ≤ B)
-    (hΩ : ∀ x v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J_N x v]⟫) (hB : ∀ x, ‖Ω x‖ ≤ B) :
+    {c₀ B : ℝ} (hc₀ : 0 < c₀)
+    (hΩ : ∀ᵐ x ∂μ, ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J_N x v]⟫)
+    (hB : ∀ᵐ x ∂μ, ‖Ω x‖ ≤ B) :
     ∃ C, ∀ᶠ a in 𝓝[≠] 0, ∀ ξ : X → ⋀[ℝ]^2 V,
       Integrable (fun x ↦ infDist (ξ x) ((Jₐ a x).complexLineCone : Set (⋀[ℝ]^2 V))) μ →
       Integrable (fun x ↦ ‖ξ x‖) μ →
       ∫ x, infDist (ξ x) ((J_N x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ ≤
         (1 + C * |a|) * ∫ x, infDist (ξ x) ((Jₐ a x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ +
           C * |a| * ∫ x, ‖ξ x‖ ∂μ := by
-  obtain ⟨C, hC₀, hC⟩ :=
+  obtain ⟨C, -, hC⟩ :=
     exists_forall_norm_sub_le_mul_abs_of_normalDilation hU hJ hJ₀ hK hKU hφ hJₐ hJ_N
   refine ⟨2 * B / c₀ * C, ?_⟩
+  filter_upwards [hC] with a ha ξ hD hξ
   simpa only [mul_assoc] using
-    AlmostComplexStructure.eventually_integral_infDist_complexLineCone_le_add_mul_integral_norm
-      (μ := μ) hc₀ hB₀ hΩ hB
-      (by simpa using (tendsto_abs_nhdsNE_zero.mono_right nhdsWithin_le_nhds).const_mul C)
-      (.of_forall fun a ↦ by positivity) hC
+    AlmostComplexStructure.integral_infDist_complexLineCone_le_add_mul_integral_norm
+      hc₀ hΩ hB (.of_forall ha) hD hξ
 
 open AlmostComplexStructure in
 /-- **Mass control by a taming form of the normal linearization and the cone defect for the normal
 dilations.** Under the hypotheses of `TauCeti.exists_forall_norm_sub_le_mul_abs_of_normalDilation`,
 let two-vectors `Ω x` tame `J_N x` with constant `c₀ > 0`, `Ω x (v, J_N x v) ≥ c₀ ‖v‖²`, with
-`‖Ω x‖ ≤ B` and `B ≥ 0`. Then there are constants `K₀ ≥ 0` and `C` such that for all small `a ≠ 0`
-and every field `ξ` of two-vectors,
+`‖Ω x‖ ≤ B`, both almost everywhere. Then there are constants `K₀ ≥ 0` and `C` such that for all
+small `a ≠ 0` and every field `ξ` of two-vectors whose norm, whose pairing with `Ω` and whose
+distance to the cones of complex lines of `Jₐ a x` are integrable,
 
 `(c₀ / 2) ∫ ‖ξ‖ ≤ K₀ ∫ ⟪Ω, ξ⟫ + C ∫ dist(ξ, cone(Jₐ a))`.
 
@@ -290,15 +292,15 @@ theorem exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_add_mu
     (hKU : ∀ p ∈ K, (p.1, 0) ∈ U) (hφ : ∀ x, φ x ∈ K)
     (hJₐ : ∀ᶠ a in 𝓝[≠] 0, ∀ x v, e (Jₐ a x v) = normalDilation J a (φ x) (e v))
     (hJ_N : ∀ x v, e (J_N x v) = normalLinearization J (φ x) (e v)) {Ω : X → ⋀[ℝ]^2 V}
-    {c₀ B : ℝ} (hc₀ : 0 < c₀) (hB₀ : 0 ≤ B)
-    (hΩ : ∀ x v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J_N x v]⟫) (hB : ∀ x, ‖Ω x‖ ≤ B) :
+    {c₀ B : ℝ} (hc₀ : 0 < c₀)
+    (hΩ : ∀ᵐ x ∂μ, ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J_N x v]⟫)
+    (hB : ∀ᵐ x ∂μ, ‖Ω x‖ ≤ B) :
     ∃ K₀ C, 0 ≤ K₀ ∧ ∀ᶠ a in 𝓝[≠] 0, ∀ ξ : X → ⋀[ℝ]^2 V, Integrable (fun x ↦ ‖ξ x‖) μ →
       Integrable (fun x ↦ ⟪Ω x, ξ x⟫) μ →
       Integrable (fun x ↦ infDist (ξ x) ((Jₐ a x).complexLineCone : Set (⋀[ℝ]^2 V))) μ →
-      Integrable (fun x ↦ infDist (ξ x) ((J_N x).complexLineCone : Set (⋀[ℝ]^2 V))) μ →
       c₀ / 2 * ∫ x, ‖ξ x‖ ∂μ ≤ K₀ * ∫ x, ⟪Ω x, ξ x⟫ ∂μ +
         C * ∫ x, infDist (ξ x) ((Jₐ a x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ := by
-  obtain ⟨C, hC₀, hC⟩ :=
+  obtain ⟨C, -, hC⟩ :=
     exists_forall_norm_sub_le_mul_abs_of_normalDilation hU hJ hJ₀ hK hKU hφ hJₐ hJ_N
   -- The normal linearization is continuous, hence bounded, on the compact set `K`.
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
@@ -312,8 +314,8 @@ theorem exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_add_mu
     exact (hM _ (hφ x)).trans (le_max_left _ _)
   exact ⟨K₀, 2 * (K₀ * B + c₀), by positivity,
     eventually_div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist hc₀ hΩ
-      hJ_NK (by positivity) hB
+      (.of_forall hJ_NK) hB
       (by simpa using (tendsto_abs_nhdsNE_zero.mono_right nhdsWithin_le_nhds).const_mul C)
-      (.of_forall fun a ↦ by positivity) hC⟩
+      (hC.mono fun _ h ↦ .of_forall h)⟩
 
 end TauCeti
