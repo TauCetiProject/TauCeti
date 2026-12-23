@@ -17,6 +17,9 @@ elements of `α` other than `a` and of `β`. This file records this equivalence,
 `Equiv.sumSubtypeNe`, which identifies the columns left after deleting the column `Sum.inl a` of a
 matrix whose columns are indexed by `α ⊕ β`.
 
+If `κ` has exactly one element, then for `a : α` there is a bijection `κ ⊕ {x // x ≠ a} ≃ α` sending
+`κ` to `a` (`Equiv.exists_sum_subtype_ne`). This splits off one index of a family.
+
 Similarly, if `e : α ≃ β ⊕ γ`, the elements of `α` outside the image of `β` are identified with
 `γ` (`Equiv.complRangeSymmInl`). This counts the new elements when `α` is presented as an old part
 `β` together with new elements indexed by `γ`, as for the cells of a CW complex built from a
@@ -57,6 +60,15 @@ left-hand sides first.
 public section
 
 namespace Equiv
+
+/-- For a type `κ` with exactly one element and `a : α`, there is a bijection
+`κ ⊕ {x // x ≠ a} ≃ α` that sends `κ` to `a` and is the inclusion on `{x // x ≠ a}`. -/
+theorem exists_sum_subtype_ne {κ α : Type*} (hκ : Nonempty (Unique κ)) (a : α) :
+    ∃ e : κ ⊕ {x : α // x ≠ a} ≃ α, (∀ i, e (Sum.inl i) = a) ∧ ∀ x, e (Sum.inr x) = x.val := by
+  classical
+  obtain ⟨_⟩ := hκ
+  exact ⟨((ofUnique κ {x : α // x = a}).sumCongr (Equiv.refl _)).trans (sumCompl (· = a)),
+    fun i ↦ by simp, fun x ↦ by simp⟩
 
 @[simp] theorem subtypeSum_apply_inl {α β : Type*} {p : α ⊕ β → Prop}
     (a : α) (ha : p (Sum.inl a)) :
