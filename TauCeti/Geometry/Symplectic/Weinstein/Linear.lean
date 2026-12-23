@@ -9,7 +9,6 @@ public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 public import TauCeti.Geometry.Symplectic.Weinstein.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
-import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.Morse.Examples.Bowl
 import TauCeti.Geometry.Symplectic.Liouville.Ball
 import TauCeti.Topology.Maps.Proper.Metric
@@ -70,9 +69,6 @@ theorem isWeinstein_norm_sq (ω : SymplecticForm E) :
     calc 4 / 17 * (‖Z‖ ^ 2 + ‖mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ‖y‖ ^ 2) x‖ ^ 2)
         ≤ 4 / 17 * ((2⁻¹ * ‖x‖) ^ 2 + (2 * ‖x‖) ^ 2) := by rw [hZ]; gcongr
       _ = ‖x‖ ^ 2 := by ring
-      _ = 2 * inner ℝ x ((2⁻¹ : ℝ) • x) := by
-        rw [real_inner_smul_right, real_inner_self_eq_norm_sq, mul_inv_cancel_left₀ two_ne_zero]
-      _ = mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ‖y‖ ^ 2) x Z := by
-        rw [mvfderiv_norm_sq_model_space_apply, NormedSpace.fromTangentSpace_apply]
+      _ = mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ‖y‖ ^ 2) x Z := (mvfderiv_norm_sq_two_inv_smul x).symm
 
 end TauCeti.SymplecticForm

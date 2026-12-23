@@ -86,17 +86,17 @@ theorem criticalHessian_neg_norm_sq_add_norm_sq_apply (p v w : E × F) :
   rw [criticalHessian_modelSpace]
   exact fderiv_fderiv_neg_norm_sq_add_norm_sq_apply p v w
 
-/-- **The model `(u, v) ↦ -‖u‖ ^ 2 + ‖v‖ ^ 2` is a Morse function** on a product of real Hilbert
-spaces: its only critical point, the origin, is nondegenerate. -/
-theorem isMorse_neg_norm_sq_add_norm_sq [CompleteSpace E] [CompleteSpace F] :
+variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+
+/-- **The model `(u, v) ↦ -‖u‖ ^ 2 + ‖v‖ ^ 2` is a Morse function**: its only critical point,
+the origin, is nondegenerate. -/
+theorem isMorse_neg_norm_sq_add_norm_sq :
     IsMorse 𝓘(ℝ, E × F) (fun p : E × F ↦ -‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) := by
   refine isMorse_modelSpace_iff.2 ⟨((contDiff_norm_sq ℝ).comp contDiff_fst).neg.add
     ((contDiff_norm_sq ℝ).comp contDiff_snd), hasNondegenerateCriticalPointsOn_iff.2
       fun p _ hp ↦ ?_⟩
   rw [fderiv_neg_norm_sq_add_norm_sq_eq_zero_iff.1 hp]
   exact isNondegenerateCriticalPoint_neg_norm_sq_add_norm_sq
-
-variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 
 /-- **The model `(u, v) ↦ -‖u‖ ^ 2 + ‖v‖ ^ 2` has Morse index `dim E`** at every point. -/
 theorem manifoldMorseIndex_neg_norm_sq_add_norm_sq (p : E × F) :

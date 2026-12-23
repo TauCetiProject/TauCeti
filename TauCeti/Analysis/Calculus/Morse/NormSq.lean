@@ -12,7 +12,6 @@ import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.Morse.Prod
 import TauCeti.Analysis.Calculus.Morse.ScalarComposition
 import TauCeti.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Calculus.SecondDerivative
 
 /-!
@@ -31,8 +30,8 @@ Separately, a radial function `z ↦ U ‖z‖` has, at `q ≠ 0` and in the rad
 Hessian `U''(‖q‖) ‖q‖²` of its profile `U` along the ray; this is used for the radial Hessian of
 central-force Hamiltonians.
 
-The origin is the only critical point of the squared norm, and it is nondegenerate on a complete
-space; the negated squared norm `z ↦ -‖z‖ ^ 2` has Morse index the dimension. On a product
+The origin is the only critical point of the squared norm, and it is nondegenerate in finite
+dimensions; the negated squared norm `z ↦ -‖z‖ ^ 2` has Morse index the dimension. On a product
 `E × F` of inner product spaces the separated sum `(u, v) ↦ -‖u‖ ^ 2 + ‖v‖ ^ 2` is the model of a
 nondegenerate critical point of index `dim E`, in the normalization of a Morse chart with no factor
 `1/2`: its only critical point is the origin, which is nondegenerate, its second derivative is
@@ -43,11 +42,10 @@ More generally, for a profile `g : ℝ × ℝ → ℝ` of class `C²` at the ori
 `a` and `b` there, the function `(u, v) ↦ g (‖u‖ ^ 2, ‖v‖ ^ 2)` on `E × F` is critical at the
 origin with Hessian `(u, v) ↦ 2 a ‖u‖ ^ 2 + 2 b ‖v‖ ^ 2`, since the squared norms vanish to second
 order. Its Morse index there counts `dim E` when `a < 0` and `dim F` when `b < 0`, and the origin is
-nondegenerate when `a` and `b` are nonzero and `E` and `F` are complete. The one-norm case is
-`u ↦ a * ‖u‖ ^ 2`. Away from the origin, the derivative of `(u, v) ↦ g (‖u‖ ^ 2, ‖v‖ ^ 2)` is
-`(u', v') ↦ 2 a ⟪u, u'⟫ + 2 b ⟪v, v'⟫` for the partial derivatives `a` and `b` of `g` at
-`(‖u‖ ^ 2, ‖v‖ ^ 2)`, so `(u, v)` is critical exactly when `a = 0` or `u = 0`, and `b = 0` or
-`v = 0`.
+nondegenerate when `a` and `b` are nonzero. The one-norm case is `u ↦ a * ‖u‖ ^ 2`. Away from the
+origin, the derivative of `(u, v) ↦ g (‖u‖ ^ 2, ‖v‖ ^ 2)` is `(u', v') ↦ 2 a ⟪u, u'⟫ + 2 b ⟪v, v'⟫`
+for the partial derivatives `a` and `b` of `g` at `(‖u‖ ^ 2, ‖v‖ ^ 2)`, so `(u, v)` is critical
+exactly when `a = 0` or `u = 0`, and `b = 0` or `v = 0`.
 
 ## Main results
 
@@ -58,7 +56,7 @@ nondegenerate when `a` and `b` are nonzero and `E` and `F` are complete. The one
 * `TauCeti.hessianQuadraticForm_comp_norm_apply_self`: in the radial direction, the Hessian of
   a radial function `z ↦ U ‖z‖` at `q ≠ 0` is `U''(‖q‖) ‖q‖²`.
 * `TauCeti.fderiv_norm_sq_eq_zero_iff` and `TauCeti.isNondegenerateCriticalPoint_norm_sq`: the
-  origin is its only critical point, and it is nondegenerate on a complete space.
+  origin is its only critical point, and it is nondegenerate.
 * `TauCeti.morseIndex_neg_norm_sq`: the negated squared norm has Morse index the dimension.
 * `TauCeti.fderiv_neg_norm_sq_add_norm_sq_eq_zero_iff`,
   `TauCeti.isNondegenerateCriticalPoint_neg_norm_sq_add_norm_sq`,
@@ -161,13 +159,12 @@ theorem nondegenerate_hessianQuadraticForm_norm_sq [FiniteDimensional ℝ F] (x 
   exact QuadraticMap.nondegenerate_iff_radical_eq_bot.2
     ((QuadraticForm.posDef_iff_sigNeg_eq_zero_and_radical_eq_bot _).1 hpos).2
 
-/-- **The squared norm of a real Hilbert space has a nondegenerate critical point at the origin**,
-its minimum: its second derivative is twice the Riesz isomorphism. -/
-theorem isNondegenerateCriticalPoint_norm_sq [CompleteSpace F] :
+/-- **The squared norm has a nondegenerate critical point at the origin**, its minimum. -/
+theorem isNondegenerateCriticalPoint_norm_sq [FiniteDimensional ℝ F] :
     IsNondegenerateCriticalPoint (fun z : F ↦ ‖z‖ ^ 2) 0 :=
-  ⟨(contDiff_norm_sq ℝ).contDiffAt, fderiv_norm_sq_eq_zero_iff.2 rfl,
-    InnerProductSpace.isInvertible_of_apply_apply_eq_mul_inner two_ne_zero
-      (fderiv_fderiv_norm_sq_apply 0)⟩
+  isNondegenerateCriticalPoint_iff_hessianQuadraticForm_nondegenerate.2
+    ⟨(contDiff_norm_sq ℝ).contDiffAt, fderiv_norm_sq_eq_zero_iff.2 rfl,
+      nondegenerate_hessianQuadraticForm_norm_sq 0⟩
 
 /-- **The negated squared norm has Morse index the dimension** at every point: its Hessian is
 negative definite. -/
@@ -215,8 +212,9 @@ theorem fderiv_fderiv_neg_norm_sq_add_norm_sq_apply (p v w : E × F) :
   simp [ContinuousLinearMap.coprodEquivL_apply_apply, fderiv_fderiv_norm_sq_apply]
 
 /-- **The origin is a nondegenerate critical point of the model**
-`(u, v) ↦ -‖u‖ ^ 2 + ‖v‖ ^ 2` on a product of real Hilbert spaces. -/
-theorem isNondegenerateCriticalPoint_neg_norm_sq_add_norm_sq [CompleteSpace E] [CompleteSpace F] :
+`(u, v) ↦ -‖u‖ ^ 2 + ‖v‖ ^ 2` in finite dimensions. -/
+theorem isNondegenerateCriticalPoint_neg_norm_sq_add_norm_sq [FiniteDimensional ℝ E]
+    [FiniteDimensional ℝ F] :
     IsNondegenerateCriticalPoint (fun p : E × F ↦ -‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) 0 := by
   rw [neg_norm_sq_add_norm_sq_eq_comp, ← Prod.mk_zero_zero]
   exact isNondegenerateCriticalPoint_norm_sq.neg.comp_fst_add_comp_snd
@@ -265,7 +263,7 @@ theorem morseIndex_const_mul_norm_sq [FiniteDimensional ℝ F] (a : ℝ) (x : F)
       morseIndex_norm_sq]
 
 /-- For `a ≠ 0`, the origin is a nondegenerate critical point of `u ↦ a * ‖u‖ ^ 2`. -/
-theorem isNondegenerateCriticalPoint_const_mul_norm_sq [CompleteSpace F] {a : ℝ}
+theorem isNondegenerateCriticalPoint_const_mul_norm_sq [FiniteDimensional ℝ F] {a : ℝ}
     (ha : a ≠ 0) : IsNondegenerateCriticalPoint (fun z : F ↦ a * ‖z‖ ^ 2) 0 := by
   have hφ : ContDiffAt ℝ 2 (fun t : ℝ ↦ a * t) (‖(0 : F)‖ ^ 2) :=
     (contDiff_const.mul contDiff_id).contDiffAt
@@ -317,25 +315,21 @@ theorem contDiffAt_comp_norm_sq_prod_zero (hg : ContDiffAt ℝ 2 g 0) :
     ContDiffAt ℝ 2 (fun p : E × F ↦ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) 0 :=
   (contDiffAt_norm_sq_prod_zero_of_contDiffAt hg).comp (0 : E × F) contDiff_norm_sq_prod.contDiffAt
 
-/-- At the origin, the second derivative of `(u, v) ↦ g (‖u‖ ^ 2, ‖v‖ ^ 2)` is that of the separated
-sum of multiples of the squared norms by the partial derivatives `a` and `b` of `g`. -/
-private theorem fderiv_fderiv_comp_norm_sq_prod_zero_eq (hg : ContDiffAt ℝ 2 g 0)
+/-- At the origin, the Hessian of `(u, v) ↦ g (‖u‖ ^ 2, ‖v‖ ^ 2)` is that of the separated sum of
+multiples of the squared norms by the partial derivatives `a` and `b` of `g`. -/
+private theorem hessianQuadraticForm_comp_norm_sq_prod_zero_eq (hg : ContDiffAt ℝ 2 g 0)
     (ha : HasDerivAt (fun x ↦ g (x, 0)) a 0) (hb : HasDerivAt (fun y ↦ g (0, y)) b 0) :
-    fderiv ℝ (fderiv ℝ fun p : E × F ↦ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) 0 =
-      fderiv ℝ (fderiv ℝ ((fun u : E ↦ a * ‖u‖ ^ 2) ∘ Prod.fst +
-        (fun v : F ↦ b * ‖v‖ ^ 2) ∘ Prod.snd)) 0 := by
+    hessianQuadraticForm (fun p : E × F ↦ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) 0 =
+      hessianQuadraticForm ((fun u : E ↦ a * ‖u‖ ^ 2) ∘ Prod.fst +
+        (fun v : F ↦ b * ‖v‖ ^ 2) ∘ Prod.snd) 0 := by
   have hd := hg.differentiableAt two_ne_zero
   obtain rfl := hd.fderiv_apply_eq_of_hasDerivAt_add_smul (v := (1, 0)) ha (by simp)
   obtain rfl := hd.fderiv_apply_eq_of_hasDerivAt_add_smul (v := (0, 1)) hb (by simp)
-  -- The map `(u, v) ↦ (‖u‖ ^ 2, ‖v‖ ^ 2)` is critical at the origin, so `D²g` does not enter.
-  refine ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ ?_
-  have h := fderiv_fderiv_comp_apply (b := 0) (φ := fun p : E × F ↦ (‖p.1‖ ^ 2, ‖p.2‖ ^ 2))
-    (contDiffAt_norm_sq_prod_zero_of_contDiffAt hg) contDiff_norm_sq_prod.contDiffAt v w
-  have hℓ := (fderiv ℝ g 0).fderiv_fderiv_comp_apply
-    (contDiff_norm_sq_prod (E := E) (F := F)).contDiffAt v w (b := 0)
-  simp only [Function.comp_def, norm_sq_prod_zero, hasFDerivAt_norm_sq_prod_zero.fderiv,
-    zero_apply, map_zero, zero_add] at h hℓ
-  rw [h, ← hℓ, comp_norm_sq_prod_eq]
+  have h := hessianQuadraticForm_comp_eq_fderiv_comp (x := 0)
+    (φ := fun p : E × F ↦ (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) (contDiffAt_norm_sq_prod_zero_of_contDiffAt hg)
+    contDiff_norm_sq_prod.contDiffAt hasFDerivAt_norm_sq_prod_zero.fderiv
+  simp only [Function.comp_def, norm_sq_prod_zero] at h
+  rw [h, comp_norm_sq_prod_eq]
 
 /-- **A function of two squared norms is critical at the origin.** For `g` differentiable at the
 origin of `ℝ × ℝ`, the function `(u, v) ↦ g (‖u‖ ^ 2, ‖v‖ ^ 2)` has vanishing derivative at the
@@ -417,8 +411,7 @@ theorem hessianQuadraticForm_comp_norm_sq_prod_zero (hg : ContDiffAt ℝ 2 g 0)
     (v : E × F) :
     hessianQuadraticForm (fun p : E × F ↦ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) 0 v =
       2 * a * ‖v.1‖ ^ 2 + 2 * b * ‖v.2‖ ^ 2 := by
-  rw [hessianQuadraticForm_apply, fderiv_fderiv_comp_norm_sq_prod_zero_eq hg ha hb,
-    ← hessianQuadraticForm_apply, ← Prod.mk_zero_zero,
+  rw [hessianQuadraticForm_comp_norm_sq_prod_zero_eq hg ha hb, ← Prod.mk_zero_zero,
     hessianQuadraticForm_comp_fst_add_comp_snd (contDiff_const.mul (contDiff_norm_sq ℝ)).contDiffAt
       (contDiff_const.mul (contDiff_norm_sq ℝ)).contDiffAt, QuadraticMap.prod_apply,
     hessianQuadraticForm_const_mul_norm_sq, hessianQuadraticForm_const_mul_norm_sq]
@@ -432,29 +425,26 @@ theorem morseIndex_comp_norm_sq_prod_zero [FiniteDimensional ℝ E] [FiniteDimen
     (hb : HasDerivAt (fun y ↦ g (0, y)) b 0) :
     morseIndex (fun p : E × F ↦ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) 0 =
       (if a < 0 then Module.finrank ℝ E else 0) + (if b < 0 then Module.finrank ℝ F else 0) := by
-  have h : hessianQuadraticForm (fun p : E × F ↦ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) 0 = hessianQuadraticForm
-      ((fun u : E ↦ a * ‖u‖ ^ 2) ∘ Prod.fst + (fun v : F ↦ b * ‖v‖ ^ 2) ∘ Prod.snd) 0 := by
-    ext v
-    rw [hessianQuadraticForm_apply, hessianQuadraticForm_apply,
-      fderiv_fderiv_comp_norm_sq_prod_zero_eq hg ha hb]
-  rw [morseIndex_def, h, ← morseIndex_def, ← Prod.mk_zero_zero, morseIndex_comp_fst_add_comp_snd
+  rw [morseIndex_def, hessianQuadraticForm_comp_norm_sq_prod_zero_eq hg ha hb, ← morseIndex_def,
+    ← Prod.mk_zero_zero, morseIndex_comp_fst_add_comp_snd
       (contDiff_const.mul (contDiff_norm_sq ℝ)).contDiffAt
       (contDiff_const.mul (contDiff_norm_sq ℝ)).contDiffAt,
     morseIndex_const_mul_norm_sq, morseIndex_const_mul_norm_sq]
 
 /-- **A function of two squared norms has a nondegenerate critical point at the origin** when
-both partial derivatives `a` and `b` of its `C²` profile `g` at the origin are nonzero, on a product
-of real Hilbert spaces. -/
-theorem isNondegenerateCriticalPoint_comp_norm_sq_prod_zero [CompleteSpace E]
-    [CompleteSpace F] (hg : ContDiffAt ℝ 2 g 0) (ha : HasDerivAt (fun x ↦ g (x, 0)) a 0)
+both partial derivatives `a` and `b` of its `C²` profile `g` at the origin are nonzero. -/
+theorem isNondegenerateCriticalPoint_comp_norm_sq_prod_zero [FiniteDimensional ℝ E]
+    [FiniteDimensional ℝ F] (hg : ContDiffAt ℝ 2 g 0) (ha : HasDerivAt (fun x ↦ g (x, 0)) a 0)
     (hb : HasDerivAt (fun y ↦ g (0, y)) b 0) (ha₀ : a ≠ 0) (hb₀ : b ≠ 0) :
     IsNondegenerateCriticalPoint (fun p : E × F ↦ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) 0 := by
   have hm := (isNondegenerateCriticalPoint_const_mul_norm_sq (F := E) ha₀).comp_fst_add_comp_snd
     (isNondegenerateCriticalPoint_const_mul_norm_sq (F := F) hb₀)
   rw [Prod.mk_zero_zero] at hm
-  exact ⟨contDiffAt_comp_norm_sq_prod_zero hg,
-    fderiv_comp_norm_sq_prod_zero (hg.differentiableAt two_ne_zero),
-    fderiv_fderiv_comp_norm_sq_prod_zero_eq (E := E) (F := F) hg ha hb ▸ hm.isInvertible⟩
+  refine isNondegenerateCriticalPoint_iff_hessianQuadraticForm_nondegenerate.2
+    ⟨contDiffAt_comp_norm_sq_prod_zero hg,
+      fderiv_comp_norm_sq_prod_zero (hg.differentiableAt two_ne_zero), ?_⟩
+  rw [hessianQuadraticForm_comp_norm_sq_prod_zero_eq hg ha hb]
+  exact hm.hessianQuadraticForm_nondegenerate
 
 end TwoNormSq
 

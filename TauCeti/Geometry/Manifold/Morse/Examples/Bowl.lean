@@ -14,8 +14,8 @@ import TauCeti.Analysis.Calculus.Morse.Prod
 /-!
 # The bowl of an inner product space, of a product of two, and of the plane
 
-On a real Hilbert space, with its self-model, the function `‖x‖ ^ 2` is a Morse function
-(`TauCeti.isMorse_norm_sq`) with the origin as its only critical point
+On a finite-dimensional real inner product space, with its self-model, the function `‖x‖ ^ 2` is a
+Morse function (`TauCeti.isMorse_norm_sq`) with the origin as its only critical point
 (`TauCeti.criticalPoints_norm_sq`).
 
 On a product `E × F` of finite-dimensional real inner product spaces, with its self-model, the
@@ -62,9 +62,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 theorem criticalPoints_norm_sq : criticalPoints 𝓘(ℝ, E) (fun x : E ↦ ‖x‖ ^ 2) = {0} :=
   Set.ext fun _ ↦ mem_criticalPoints_iff_fderiv_eq_zero.trans fderiv_norm_sq_eq_zero_iff
 
-/-- **The squared norm of a real Hilbert space is a Morse function**: its only critical point, the
-origin, is nondegenerate. -/
-theorem isMorse_norm_sq [CompleteSpace E] : IsMorse 𝓘(ℝ, E) (fun x : E ↦ ‖x‖ ^ 2) :=
+/-- **The squared norm is a Morse function**: its only critical point, the origin, is
+nondegenerate. -/
+theorem isMorse_norm_sq [FiniteDimensional ℝ E] : IsMorse 𝓘(ℝ, E) (fun x : E ↦ ‖x‖ ^ 2) :=
   isMorse_modelSpace_iff.2 ⟨contDiff_norm_sq ℝ, hasNondegenerateCriticalPointsOn_iff.2
     fun _ _ hx ↦ fderiv_norm_sq_eq_zero_iff.1 hx ▸ isNondegenerateCriticalPoint_norm_sq⟩
 
@@ -100,9 +100,11 @@ theorem totalCriticalCount_norm_sq_add_norm_sq :
     totalCriticalCount 𝓘(ℝ, E × F) (fun p : E × F ↦ ‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) = 1 := by
   rw [totalCriticalCount_def, criticalPoints_norm_sq_add_norm_sq, encard_singleton]
 
-/-- **The bowl model `(u, v) ↦ ‖u‖ ^ 2 + ‖v‖ ^ 2` is a Morse function** on a product of real Hilbert
-spaces: its only critical point, the origin, is nondegenerate. -/
-theorem isMorse_norm_sq_add_norm_sq [CompleteSpace E] [CompleteSpace F] :
+variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+
+/-- **The bowl model `(u, v) ↦ ‖u‖ ^ 2 + ‖v‖ ^ 2` is a Morse function**: its only critical point,
+the origin, is nondegenerate. -/
+theorem isMorse_norm_sq_add_norm_sq :
     IsMorse 𝓘(ℝ, E × F) (fun p : E × F ↦ ‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) := by
   refine isMorse_modelSpace_iff.2 ⟨((contDiff_norm_sq ℝ).comp contDiff_fst).add
     ((contDiff_norm_sq ℝ).comp contDiff_snd), hasNondegenerateCriticalPointsOn_iff.2
@@ -112,8 +114,6 @@ theorem isMorse_norm_sq_add_norm_sq [CompleteSpace E] [CompleteSpace F] :
   rw [hp0, norm_sq_add_norm_sq_eq_comp, ← Prod.mk_zero_zero]
   exact isNondegenerateCriticalPoint_norm_sq.comp_fst_add_comp_snd
     isNondegenerateCriticalPoint_norm_sq
-
-variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 
 /-- **The bowl model `(u, v) ↦ ‖u‖ ^ 2 + ‖v‖ ^ 2` has Morse index `0`** at every point. -/
 theorem manifoldMorseIndex_norm_sq_add_norm_sq (p : E × F) :
