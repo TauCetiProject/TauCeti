@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 import TauCeti.Algebra.MvPolynomial.Coeff
+import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Data.Finsupp.Interval
 import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.Ideal
@@ -93,8 +94,9 @@ exponent vector of `e`. -/
 theorem prod_X_pow_eq_monomial_truncatedExponent {σ R : Type*} [Fintype σ] [CommSemiring R] {q : ℕ}
     (e : σ → Fin q) :
     ∏ i, X i ^ (e i : ℕ) = monomial (truncatedExponent σ q e) (1 : R) := by
-  rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
-  simp only [truncatedExponent_apply]
+  rw [prod_univ_X_pow_eq_monomial]
+  exact congrArg (monomial · 1) <| Finsupp.ext fun i ↦ by
+    rw [Finsupp.equivFunOnFinite_symm_apply_apply, truncatedExponent_apply]
 
 end Exponent
 

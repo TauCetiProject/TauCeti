@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DividedPowerAlgebra.Grading
 public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.RingTheory.PolynomialLaw.Homogeneous
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
@@ -166,7 +167,7 @@ theorem coe_lid_rTensor_lcoeff_gamma_toFun_sum_X_tmul (d : ℕ) {ι : Type*} [Fi
       if ∑ j, k j = d then ∏ j, dp R (k j) (m j) else 0 := by
   classical
   have hX (l : ι →₀ ℕ) : ∏ j, (MvPolynomial.X j : MvPolynomial ι R) ^ l j = monomial l 1 := by
-    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
+    rw [prod_univ_X_pow_eq_monomial, Finsupp.equivFunOnFinite_symm_coe]
   have hdec (h : ∑ j, k j = d) : (DirectSum.decompose (homogeneousSubmodule (R := R) (M := M))
       (∏ j, dp R (k j) (m j)) d : DividedPowerAlgebra R M) = ∏ j, dp R (k j) (m j) :=
     DirectSum.decompose_of_mem_same _ <| prod_dp_mem_homogeneousSubmodule_of_sum_eq m k h

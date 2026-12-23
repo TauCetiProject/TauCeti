@@ -328,9 +328,7 @@ theorem IsHomogeneousOfDegree.coeff_eq_zero {d : ℕ} {f : M →ₚₗ[R] N}
   have hΦ (a : ι →₀ ℕ) (e : ℕ) (b : N) :
       Φ ((Polynomial.C (∏ j, X j ^ a j) * Polynomial.X ^ e) ⊗ₜ[R] b) =
         if a = k ∧ ∑ j, k j = e then b else 0 := by
-    have hmon : ∏ j, (X j : MvPolynomial ι R) ^ a j = monomial a 1 := by
-      rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
-    rw [hmon]
+    rw [prod_univ_X_pow_eq_monomial, Finsupp.equivFunOnFinite_symm_coe]
     simp only [Φ, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearMap.restrictScalars_apply,
       Polynomial.lcoeff_apply, Polynomial.coeff_C_mul_X_pow]
     split_ifs <;> simp_all [@eq_comm _ k]

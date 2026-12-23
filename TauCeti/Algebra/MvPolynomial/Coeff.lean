@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Coeff
 public import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 public import TauCeti.Algebra.Module.Submodule.Lattice
+import TauCeti.Algebra.MvPolynomial.Monomial
 
 /-!
 # Coefficients of multivariate polynomials
@@ -157,11 +158,7 @@ theorem coeff_sum_X_pow_mul_prod_X_pow_mul_prod_factorial [Fintype σ]
         ∏ i, ((d i).factorial : R) =
       (m.factorial : R) * ∏ i, ((d i).descFactorial (e i) : R) := by
   classical
-  have he : (∏ i, X i ^ e i : MvPolynomial σ R) = monomial e 1 := by
-    rw [← Finsupp.prod_fintype e (fun i n ↦ (X i : MvPolynomial σ R) ^ n)
-      (fun _ ↦ pow_zero _)]
-    exact prod_X_pow_eq_monomial
-  rw [he, coeff_mul_monomial']
+  rw [prod_univ_X_pow_eq_monomial, Finsupp.equivFunOnFinite_symm_coe, coeff_mul_monomial']
   split_ifs with hed
   · have hsum : (∑ i, (d - e) i) = m := by
       have hcancel : (∑ i, (d - e) i) + ∑ i, e i = ∑ i, d i := by

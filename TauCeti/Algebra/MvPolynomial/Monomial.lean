@@ -181,7 +181,7 @@ theorem prod_pow_ite_monomial {σ : Type*} [Fintype σ] [DecidableEq σ] {i : σ
     ∏ l, (if l = i then monomial m c else X l : MvPolynomial σ A) ^ η l =
       monomial (η.erase i + η i • m) (c ^ η i) := by
   have h : ∏ l, (X l : MvPolynomial σ A) ^ η.erase i l = monomial (η.erase i) 1 := by
-    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
+    rw [prod_univ_X_pow_eq_monomial, Finsupp.equivFunOnFinite_symm_coe]
   rw [add_comm, ← mul_one (c ^ η i), ← monomial_mul_monomial, ← monomial_pow, ← h,
     Fintype.prod_eq_mul_prod_compl i, Fintype.prod_eq_mul_prod_compl i, ite_eq_left rfl,
     Finsupp.erase_same, pow_zero, one_mul]

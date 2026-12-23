@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DividedPowerAlgebra.BaseChange
 public import TauCeti.RingTheory.DividedPowerAlgebra.SymmetricTensor
 public import TauCeti.RingTheory.PolynomialLaw.TensorProduct
 import Mathlib.LinearAlgebra.TensorProduct.Lift
+import TauCeti.Algebra.MvPolynomial.Monomial
 
 /-!
 # The homogeneous divided-power coproduct
@@ -102,7 +103,7 @@ theorem homogeneousCoproduct_prod_dp (a b : ℕ) {ι : Type*} [Fintype ι] [Deci
         DirectSum.decompose Γₙ (∏ j, dp R (p.1 j) (m j)) a ⊗ₜ[R]
           DirectSum.decompose Γₙ (∏ j, dp R (p.2 j) (m j)) b := by
   have hX (l : ι →₀ ℕ) : ∏ j, (X j : MvPolynomial ι R) ^ l j = monomial l 1 := by
-    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
+    rw [prod_univ_X_pow_eq_monomial, Finsupp.equivFunOnFinite_symm_coe]
   rw [homogeneousCoproduct, homogeneousLawEquiv_symm_apply_prod_dp _ _ _ _ hk,
     PolynomialLaw.coeff_apply]
   simp only [coproductLaw, Subtype.coe_mk, PolynomialLaw.tmul_toFun, gamma_toFun_sum_tmul,

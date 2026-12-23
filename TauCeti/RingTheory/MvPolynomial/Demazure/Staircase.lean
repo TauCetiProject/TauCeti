@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Perm
 public import TauCeti.GroupTheory.Perm.LongestElement
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+import TauCeti.Algebra.MvPolynomial.Monomial
 
 /-!
 # The staircase normalization of the longest divided difference
@@ -206,11 +207,8 @@ theorem demazurePerm_revPerm_staircase (R : Type*) [CommRing R] (n : ℕ) :
     simp [he]
   | succ n =>
     rw [← triangularWord_wordProd n, demazurePerm_wordProd R (triangularWord_reduced n)]
-    have hm : (∏ i : Fin (n + 1), (X i : MvPolynomial (Fin (n + 1)) R) ^
-        (n + 1 - (i.val + 1))) = monomial (staircaseExponent (n + 1)) 1 := by
-      rw [monomial_eq, map_one, one_mul, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
-      simp only [staircaseExponent, Finsupp.coe_equivFunOnFinite_symm]
-    rw [hm, ← wordOperator_apply_eq, wordOperator_triangularWord]
+    rw [prod_univ_X_pow_eq_monomial, ← staircaseExponent, ← wordOperator_apply_eq,
+      wordOperator_triangularWord]
 
 /-- The longest divided difference takes values in the symmetric polynomials. -/
 @[simp]
