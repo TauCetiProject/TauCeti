@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.FunctionalCalculus
-import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
-import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
 # Spectral projectors of Hermitian matrices as sums of rank-one projections
@@ -27,10 +25,10 @@ Taking `Ω = [c, ∞)`, this describes the projection onto the principal subspac
 second-moment matrix `X Xᴴ`: the span of the eigenvectors of its eigenvalues at least `c`, the
 projection with which principal component analysis reconstructs the data.
 
-The proof compares dimensions. The spectral projector has trace, hence rank, the number `d` of
-eigenvalues in `Ω`, so its range, the sum of eigenspaces, has dimension `d`; an orthonormal family
-of `d` vectors in it therefore spans it, and the orthogonal projection onto the span of an
-orthonormal family is its frame operator `x ↦ ∑ₖ ⟪vₖ, x⟫ vₖ`
+The proof compares dimensions. The sum of eigenspaces has dimension the number `d` of eigenvalues
+in `Ω` (`LinearMap.IsSymmetric.finrank_pointSpectralSubspace`); an orthonormal family of `d`
+vectors in it therefore spans it, and the orthogonal projection onto the span of an orthonormal
+family is its frame operator `x ↦ ∑ₖ ⟪vₖ, x⟫ vₖ`
 (`Orthonormal.toLinearMap_starProjection_eq_frameOperator`), whose matrix is `∑ₖ vₖ vₖᴴ`.
 
 ## Main statements
@@ -69,27 +67,24 @@ theorem cfc_indicator_eq_sum_vecMulVec (hA : A.IsHermitian) {Ω : Set ℝ} [Deci
     cfc (Ω.indicator 1) A = ∑ k, vecMulVec ⇑(v k) (star ⇑(v k)) := by
   classical
   set U := pointSpectralSubspace (toEuclideanLin A) Ω
-  -- The spectral projector has rank the number of eigenvalues in `Ω`, which is therefore the
-  -- dimension of its range `U`.
-  have hrankP : (cfc (Ω.indicator 1) A).rank = #{i | hA.eigenvalues i ∈ Ω} :=
-    IsIdempotentElem.rank_eq_of_trace_eq
-      (TauCeti.isStarProjection_cfc_indicator A Ω).isIdempotentElem <| by
-        rw [hA.trace_cfc]
-        simp [Set.indicator_apply, apply_ite, Finset.sum_boole]
+  -- The dimension of `U` is the number of eigenvalues in `Ω`.
   have hU : Module.finrank 𝕜 U = #{i | hA.eigenvalues i ∈ Ω} := by
-    rw [← hrankP, rank_eq_finrank_range_toEuclideanLin, hA.toEuclideanLin_cfc_indicator,
-      Submodule.range_starProjection]
+    rw [(isSymmetric_toEuclideanLin_iff.mpr hA).finrank_pointSpectralSubspace
+      finrank_euclideanSpace, ← hA.eigenvalues₀_eq_eigenvalues, ← Fintype.card_subtype,
+      hA.card_eigenvalues_eq_card_eigenvalues₀ (· ∈ Ω), ← Set.ncard_coe_finset, coe_filter_univ]
   -- So the orthonormal family `v` spans `U`.
   have hspan : Submodule.span 𝕜 (Set.range v) = U :=
     Submodule.eq_of_le_of_finrank_le (Submodule.span_le.mpr (Set.range_subset_iff.mpr hvΩ))
       (by rw [hU, finrank_span_eq_card hv.linearIndependent]; exact hcard)
   -- The matrix `V` whose columns are the vectors `v k` represents the frame operator of `v`.
   set V : Matrix n κ 𝕜 := Matrix.of fun i k ↦ v k i
+  have hV : v = fun k ↦ WithLp.toLp 2 (V.col k) := by
+    ext k i
+    simp [V]
   have hP : cfc (Ω.indicator 1) A = V * Vᴴ := by
     apply toEuclideanLin.injective
     rw [hA.toEuclideanLin_cfc_indicator, hv.toLinearMap_starProjection_eq_frameOperator hspan,
-      toEuclideanLin_mul_conjTranspose_eq_frameOperator]
-    rfl
+      toEuclideanLin_mul_conjTranspose_eq_frameOperator, ← hV]
   rw [hP]
   ext i j
   simp [V, Matrix.mul_apply, vecMulVec_apply, Matrix.sum_apply]
