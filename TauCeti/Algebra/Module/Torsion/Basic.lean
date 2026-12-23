@@ -294,6 +294,14 @@ theorem torsionByFinsuppEquiv_apply_coe (ι A : Type*) [AddCommGroup A] (n : ℤ
     (torsionByFinsuppEquiv ι A n x : ι →₀ A) i = (x i : A) := by
   rfl
 
+/-- The inverse of the direct-sum torsion equivalence preserves each underlying coordinate. -/
+@[simp]
+theorem torsionByFinsuppEquiv_symm_apply_coe (ι A : Type*) [AddCommGroup A] (n : ℤ)
+    (x : _root_.AddSubgroup.torsionBy (ι →₀ A) n) (i : ι) :
+    ((torsionByFinsuppEquiv ι A n).symm x i : A) = (x : ι →₀ A) i := by
+  simpa only [AddEquiv.apply_symm_apply] using
+    (torsionByFinsuppEquiv_apply_coe ι A n ((torsionByFinsuppEquiv ι A n).symm x) i).symm
+
 /-- Torsion by `a` inside the `b`-torsion subgroup is the ambient `a`-torsion when `a ∣ b`. -/
 def torsionByTorsionByEquiv {A : Type*} [AddCommGroup A] {a b : ℤ} (hab : a ∣ b) :
     _root_.AddSubgroup.torsionBy (_root_.AddSubgroup.torsionBy A b) a ≃+
