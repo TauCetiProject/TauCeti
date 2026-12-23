@@ -102,21 +102,20 @@ theorem inv_mul_mul_mem_subringCongruenceSubgroup {u : Rˣ} {g : GL n R}
   have key {y : GL n R} (hy : ((u⁻¹ ^ 2 : Rˣ) : R) • ((y : Matrix n n R) - 1) ∈ 𝒪.matrix) :
       ((u⁻¹ : Rˣ) : R) • (((g⁻¹ * y * g : GL n R) : Matrix n n R) - 1) ∈ 𝒪.matrix ∧
         ((g⁻¹ * y * g : GL n R) : Matrix n n R) ∈ 𝒪.matrix := by
-    have h_one : ((g⁻¹ : GL n R) : Matrix n n R) * (g : Matrix n n R) = 1 := by
-      rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
     have h_scalar : (u : R) * ((u⁻¹ ^ 2 : Rˣ) : R) = ((u⁻¹ : Rˣ) : R) := by
       rw [← Units.val_mul, pow_two, ← mul_assoc, mul_inv_cancel, one_mul]
     have h_eq : ((u⁻¹ : Rˣ) : R) • (((g⁻¹ * y * g : GL n R) : Matrix n n R) - 1) =
         ((u : R) • ((g⁻¹ : GL n R) : Matrix n n R)) *
           (((u⁻¹ ^ 2 : Rˣ) : R) • ((y : Matrix n n R) - 1)) * (g : Matrix n n R) := by
-      rw [Units.val_mul, Units.val_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-        Matrix.smul_mul, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, h_one, h_scalar]
+      simp only [Units.val_mul, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_sub, Matrix.sub_mul,
+        Matrix.mul_one, Units.inv_mul]
+      rw [← smul_sub, smul_smul, mul_comm, h_scalar]
     have h₁ : ((u⁻¹ : Rˣ) : R) • (((g⁻¹ * y * g : GL n R) : Matrix n n R) - 1) ∈ 𝒪.matrix := by
       rw [h_eq]
       exact mul_mem (mul_mem hg' hy) hg
     -- `u • 1 = (u • g⁻¹) g` lies over `𝒪`, hence so does `u • (u⁻¹ • (g⁻¹ y g - 1))`.
     have h₂ := mul_mem (mul_mem hg' hg) h₁
-    rw [Matrix.smul_mul, h_one, Matrix.smul_mul, Matrix.one_mul] at h₂
+    rw [Matrix.smul_mul, Units.inv_mul, Matrix.smul_mul, Matrix.one_mul] at h₂
     refine ⟨h₁, ?_⟩
     have h := add_mem h₂ (one_mem (𝒪.matrix (n := n)))
     rwa [smul_smul, Units.mul_inv, one_smul, sub_add_cancel] at h

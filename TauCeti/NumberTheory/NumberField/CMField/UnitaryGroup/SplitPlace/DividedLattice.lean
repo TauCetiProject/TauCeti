@@ -22,11 +22,11 @@ and `ϖ i` an integral element of the completion `E_{wᵢ}`, typically a uniform
 `ϖ i • γ_{wᵢ}⁻¹` are integral. Equivalently, the lattice `γ_{wᵢ} 𝒪_{wᵢ}ⁿ` lies between
 `ϖ i • 𝒪_{wᵢ}ⁿ` and `𝒪_{wᵢ}ⁿ`.
 
-Conjugation by a divided lattice divides congruences by `ϖ`: if `k ∈ K₀` and `k_{wᵢ} ≡ 1` modulo
-`ϖ i ^ 2` at each `wᵢ`, then `γ⁻¹ k γ ∈ K₀` and `(γ⁻¹ k γ)_{wᵢ} ≡ 1` modulo `ϖ i`. At the places
-pairwise distinct and pairwise non-conjugate, every family of integral matrices `Cᵢ` with
-`Cᵢ Gᵢ = ϖ i • 1` for integral `Gᵢ` and `ϖ i ≠ 0` gives a divided lattice with
-`ϖ i • γ_{wᵢ}⁻¹ = Gᵢ`, the point of `G_f` with components `Cᵢ` at the `wᵢ`
+Conjugation by a divided lattice divides congruences by `ϖ`: with every `ϖ i ≠ 0`, if `k ∈ K₀` and
+`k_{wᵢ} ≡ 1` modulo `ϖ i ^ 2` at each `wᵢ`, then `γ⁻¹ k γ ∈ K₀` and `(γ⁻¹ k γ)_{wᵢ} ≡ 1` modulo
+`ϖ i`. At finitely many places, pairwise distinct and pairwise non-conjugate, every family of
+integral matrices `Cᵢ` with `Cᵢ Gᵢ = ϖ i • 1` for integral `Gᵢ` and `ϖ i ≠ 0` gives a divided
+lattice with `ϖ i • γ_{wᵢ}⁻¹ = Gᵢ`, the point of `G_f` with components `Cᵢ` at the `wᵢ`
 (`TauCeti.finiteAdelicUnitaryGroup.ofSplitPlaces`). Since `𝒪_{wᵢ}` is local, it is enough that
 `Cᵢ Gᵢ ≡ ϖ i • 1` modulo `ϖ i ^ 2` (`Matrix.exists_mul_eq_smul_one_and_map_eq`): then
 `ϖ i • γ_{wᵢ}⁻¹ ≡ Gᵢ` modulo `ϖ i ^ 2`.
@@ -124,9 +124,9 @@ theorem exists_isDividedLattice_smul_proj_inv_eq [Finite σ] (hϖ : ∀ i, ϖ i 
   have h_inv (i : σ) : (C i).map ((w i).adicCompletionIntegers E).subtype *
       ((ϖ i : (w i).adicCompletion E)⁻¹ • (G i).map ((w i).adicCompletionIntegers E).subtype) =
         1 := by
-    rw [Matrix.mul_smul, ← Matrix.map_mul, hCG i, Matrix.map_smul' _ _ _ (map_mul _),
-      Matrix.map_one _ (map_zero _) (map_one _), smul_smul, ValuationSubring.coe_subtype,
-      inv_mul_cancel₀ (hϖ' i), one_smul]
+    rw [Matrix.mul_smul, ← Matrix.map_mul, hCG i]
+    ext a b
+    by_cases hab : a = b <;> simp [hab, hϖ' i, Matrix.one_apply]
   let g (i : σ) : GL ι ((w i).adicCompletion E) :=
     ⟨_, _, h_inv i, mul_eq_one_comm.1 (h_inv i)⟩
   have h_smul_inv (i : σ) : (ϖ i : (w i).adicCompletion E) •
