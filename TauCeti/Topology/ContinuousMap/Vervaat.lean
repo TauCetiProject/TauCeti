@@ -13,6 +13,7 @@ public import TauCeti.Topology.ContinuousMap.Minimizers
 import Mathlib.Topology.Algebra.Order.Floor
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.Maps.Proper.Basic
+import TauCeti.Topology.UnitInterval
 
 /-!
 # The continuous Vervaat transform

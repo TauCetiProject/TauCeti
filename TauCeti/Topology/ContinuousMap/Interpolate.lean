@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Convex.Sequence.Interpolation
 public import TauCeti.Analysis.SpecialFunctions.Hat
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.ContinuousMap.Compact
+import TauCeti.Topology.UnitInterval
 
 /-!
 # Linear interpolation on the unit interval
@@ -126,15 +127,13 @@ theorem natCast_mul_projIcc_div {n k : ℕ} (hk : k ≤ n) :
 grid points `j / n` and `k / n`. -/
 theorem le_interpolate_apply {n j k : ℕ} {f : ℕ → ℝ} {c : ℝ} (h : ∀ i ∈ Set.Icc j k, c ≤ f i)
     {s : I} (hj : (j : ℝ) ≤ n * s) (hk : (n : ℝ) * s ≤ k) : c ≤ interpolate n f s := by
-  have hs : (0 : ℝ) ≤ n * s := j.cast_nonneg.trans hj
-  have hl := Nat.floor_le hs
+  obtain ⟨hl, hl'⟩ := natCast_mul_mem_Ico_floor n s
   have hjl : j ≤ ⌊(n : ℝ) * s⌋₊ := Nat.le_floor hj
   have hlk : ⌊(n : ℝ) * s⌋₊ ≤ k := Nat.floor_le_of_le hk
   have hfl := h _ ⟨hjl, hlk⟩
   rcases hlk.eq_or_lt with hlk | hlk
   · rwa [interpolate_apply_of_mul_eq f (hk.antisymm (hlk ▸ hl)), ← hlk]
-  · have hl' := (Nat.lt_floor_add_one ((n : ℝ) * s)).le
-    rw [interpolate_apply_of_mem_Icc f ⟨hl, hl'⟩]
+  · rw [interpolate_apply_of_mem_Icc f ⟨hl, hl'.le⟩]
     -- the value is an average of two consecutive terms of `f`
     nlinarith [h _ ⟨hjl.trans (Nat.le_succ _), hlk⟩]
 
@@ -190,12 +189,6 @@ theorem tendsto_interpolate (x : C(I, ℝ)) :
 /-- The interpolation ends at `f n`. -/
 @[simp] theorem interpolate_apply_one (n : ℕ) (f : ℕ → ℝ) : interpolate n f 1 = f n :=
   interpolate_apply_of_mul_eq f (by simp)
-
-/-- For `s` in `[0, 1]`, the time `n s` lies in the grid interval `[k, k + 1)` with
-`k = ⌊n s⌋₊`. -/
-theorem natCast_mul_mem_Ico_floor (n : ℕ) (s : I) :
-    (n : ℝ) * s ∈ Ico (⌊(n : ℝ) * s⌋₊ : ℝ) (⌊(n : ℝ) * s⌋₊ + 1) :=
-  (Nat.floor_eq_iff (mul_nonneg n.cast_nonneg (nonneg s))).1 rfl
 
 /-- The interpolation at speed `n` samples, at the time `n s`, the interpolation of the sequence
 on the real line. -/
