@@ -65,6 +65,11 @@ def letter (i : Bool) : WordAlgebra R q :=
   RingQuot.mkAlgHom R (WordRel R q) (FreeAlgebra.ι R i)
 
 @[simp]
+theorem mkAlgHom_ι (i : Bool) :
+    RingQuot.mkAlgHom R (WordRel R q) (FreeAlgebra.ι R i) = letter R q i := by
+  rfl
+
+@[simp]
 theorem letter_mul_self (i : Bool) : letter R q i * letter R q i = 0 := by
   simpa only [letter, map_mul, map_zero] using
     RingQuot.mkAlgHom_rel R (WordRel.square (R := R) (q := q) i)
@@ -150,9 +155,7 @@ theorem span_range_word_eq_top [NeZero q] : Submodule.span R (Set.range (word R 
   | smul c b hb => rw [map_smul]; exact S.smul_mem c hb
   | add a b ha hb => rw [map_add]; exact S.add_mem ha hb
   | ι_mul i b hb =>
-    rw [map_mul]
-    -- The quotient map sends the free generator to the corresponding letter.
-    change letter R q i * _ ∈ S
+    rw [map_mul, mkAlgHom_ι]
     generalize RingQuot.mkAlgHom R (WordRel R q) b = z at hb ⊢
     induction hb using Submodule.span_induction with
     | mem w hw =>
@@ -163,7 +166,7 @@ theorem span_range_word_eq_top [NeZero q] : Submodule.span R (Set.range (word R 
     | smul c u _ hu => rw [mul_smul_comm]; exact S.smul_mem c hu
 
 /-- At q = 1 the letters commute, as in the Klein four group algebra in characteristic two. -/
-theorem commute_letter : Commute (letter R 1 false) (letter R 1 true) := by
+theorem commute_letter_wordAlgebra_one : Commute (letter R 1 false) (letter R 1 true) := by
   simpa only [Commute, SemiconjBy, pow_one] using letter_mul_pow_comm R 1
 
 variable {R q}
@@ -214,11 +217,9 @@ private lemma act_square (i : Bool) : act R q i * act R q i = 0 := by
   rintro ⟨a, k, b⟩
   rw [mul_apply_eq_comp, LinearMap.zero_apply]
   cases i <;> cases a <;> cases b <;>
-    simp only [act, Basis.constr_basis, Bool.false_eq_true, ↓reduceIte, map_zero]
-  all_goals split <;>
-    simp only [Basis.constr_basis, Bool.false_eq_true, Bool.true_eq_false, ↓reduceIte,
-      Nat.succ_ne_zero, false_and, and_false, map_zero]
-  split <;> simp_all only [not_true_eq_false]
+    simp only [act, Basis.constr_basis, Bool.false_eq_true, ↓reduceIte, map_zero] <;>
+    split_ifs <;> simp_all only [Basis.constr_basis, Bool.false_eq_true, Bool.true_eq_false,
+      ↓reduceIte, Nat.succ_ne_zero, false_and, and_false, map_zero, ↓reduceDIte]
 
 variable [NeZero q]
 
@@ -237,12 +238,15 @@ private lemma shift (k : Fin q) (b : Bool) :
 private def lastIndex (q : ℕ) [NeZero q] : Fin q :=
   ⟨q - 1, Nat.sub_lt (NeZero.pos q) Nat.one_pos⟩
 
+private lemma pow_eq_pow_lastIndex_mul (f : Module.End R V) :
+    f ^ q = f ^ (lastIndex q).val * f := by
+  rw [← pow_succ, show (lastIndex q).val + 1 = q from Nat.sub_add_cancel (NeZero.pos q)]
+
 private lemma shift_end (b : Bool) :
     ((M * L) ^ q) (B (false, 0, b)) =
       if b then 0 else B (true, lastIndex q, true) := by
   have h : (lastIndex q).val + 1 = q := Nat.sub_add_cancel (NeZero.pos q)
-  conv_lhs => arg 1; enter [2]; rw [← h]
-  rw [pow_succ']
+  rw [pow_eq_pow_lastIndex_mul, ← pow_succ, pow_succ']
   rw [mul_apply_eq_comp, shift, mul_apply_eq_comp, act_false, act, Basis.constr_basis]
   simp only [↓reduceIte, h, lt_self_iff_false, ↓reduceDIte]
 
@@ -260,24 +264,21 @@ private lemma shift_full (k : Fin q) (b : Bool) :
   · simp
 
 private lemma act_mul_pow_comm : (L * M) ^ q = (M * L) ^ q := by
-  have h : (lastIndex q).val + 1 = q := Nat.sub_add_cancel (NeZero.pos q)
   apply (B).ext
   rintro ⟨a, k, b⟩
   cases a
   · rw [shift_full]
-    conv_lhs => arg 1; enter [2]; rw [← h]
-    rw [pow_succ, ← mul_assoc, mul_pow_mul]
+    rw [pow_eq_pow_lastIndex_mul, ← mul_assoc, mul_pow_mul]
     rw [mul_apply_eq_comp, act_true_false]
     split
     next hk =>
       rw [show k = 0 from Fin.ext hk.1, mul_apply_eq_comp,
         shift, act_false]
     next => rw [map_zero]
-  · conv_rhs => arg 1; enter [2]; rw [← h]
-    rw [pow_succ]
-    rw [mul_apply_eq_comp, mul_apply_eq_comp, act_false_true, map_zero, map_zero,
-      ← act_false R q k b, ← mul_apply_eq_comp, mul_pow_mul, mul_apply_eq_comp,
-      shift_full]
+  · rw [pow_eq_pow_lastIndex_mul R q (M * L)]
+    simp only [mul_apply_eq_comp, act_false_true, map_zero]
+    rw [← act_false R q k b, ← mul_apply_eq_comp, mul_pow_mul]
+    rw [mul_apply_eq_comp, shift_full]
     split
     · rw [act_false_true]
     · rw [map_zero]
@@ -309,8 +310,8 @@ theorem linearIndependent_word : LinearIndependent R (word R q) := by
 
 end Model
 
-/-- With no power relation, arbitrarily many powers of yx are independent:
-map to the presentation with a sufficiently late power relation. -/
+/-- Over a nontrivial commutative semiring, the presentation with trivial power
+relation at exponent zero has infinite rank. -/
 theorem aleph0_le_rank_wordAlgebra_zero [Nontrivial R] :
     Cardinal.aleph0 ≤ Module.rank R (WordAlgebra R 0) := by
   by_contra! h
@@ -395,8 +396,9 @@ local notation "y₀" => reflectionDiff R m true
 @[simp]
 theorem reflectionDiff_mul_self (i : Bool) : reflectionDiff R m i * reflectionDiff R m i = 0 := by
   have : CharP (MonoidAlgebra R D) 2 := charP_of_injective_algebraMap' R 2
-  rw [reflectionDiff, CharTwo.sub_eq_add, add_mul, mul_add, one_mul, mul_one, ← map_mul,
-    sr_mul_self, map_one, add_comm 1, CharTwo.add_self_eq_zero]
+  simp only [reflectionDiff, CharTwo.sub_eq_add, add_mul, mul_add, one_mul, mul_one,
+    ← map_mul, sr_mul_self, map_one]
+  rw [add_comm 1, CharTwo.add_self_eq_zero]
 
 /-- The anticommutator of the two differences is supported on the two rotations by one step. -/
 theorem reflectionDiff_mul_add_mul :
@@ -428,8 +430,9 @@ theorem reflectionDiff_mul_pow_comm :
   have : CharP (MonoidAlgebra R D) 2 := charP_of_injective_algebraMap' R 2
   have hc : Commute (x₀ * y₀) (y₀ * x₀) := by
     rw [Commute, SemiconjBy]
-    rw [← mul_assoc, mul_assoc x₀ y₀ y₀, reflectionDiff_mul_self, mul_zero, zero_mul,
-      ← mul_assoc, mul_assoc y₀ x₀ x₀, reflectionDiff_mul_self, mul_zero, zero_mul]
+    simp only [← mul_assoc]
+    simp only [mul_assoc x₀ y₀ y₀, mul_assoc y₀ x₀ x₀, reflectionDiff_mul_self,
+      zero_mul, mul_zero]
   have hr : (r 1 : D) ^ (2 ^ n) = (r 1)⁻¹ ^ (2 ^ n) := by
     rw [inv_pow, eq_inv_iff_mul_eq_one, ← pow_add, ← two_mul, r_one_pow_n]
   rw [← CharTwo.add_eq_zero, ← add_pow_char_pow_of_commute 2 n hc,
@@ -447,11 +450,7 @@ private theorem toGroupAlgebra_letter (i : Bool) :
   lift_letter _ _ _ _
 
 private theorem toGroupAlgebra_surjective : Function.Surjective (toGroupAlgebra R n) := by
-  intro a
-  suffices h : (toGroupAlgebra R n).range = ⊤ by
-    change a ∈ (toGroupAlgebra R n).range
-    rw [h]
-    trivial
+  refine (AlgHom.range_eq_top _).mp ?_
   rw [← top_le_iff, ← adjoin_range_reflectionDiff R (2 * 2 ^ n)]
   apply Algebra.adjoin_le
   rintro _ ⟨i, rfl⟩
