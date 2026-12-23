@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
-import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Probability.Distributions.Rademacher.Moment
 import TauCeti.Probability.RandomSums.SquareFunction
