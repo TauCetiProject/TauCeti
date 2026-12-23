@@ -35,18 +35,21 @@ distances.
 
 The proof is by level sets. For a threshold `r ≥ 0`, the hinge cost `∑ᵢ (fᵢ - gᵢ - r)⁺` is the
 integral over the levels `a` of the number of indices with `gᵢ ≤ a` and `a + r < fᵢ`, the
-difference of the strict superlevel sets of `f` at `a + r` and of `g` at `a`. Rearranging can only
-shrink these differences (`BddAbove.encard_sdiff_setOf_lt_decreasingRearrangement_le`); at
-nonnegative levels with finite superlevel sets this is because the rearranged superlevel sets are
-nested initial segments of the same sizes. So every hinge cost decreases
-(`BddAbove.tsum_ofReal_sub_sub_decreasingRearrangement_le`). For `p = 1` the distance `|x - y|` is
-the sum of the two hinges `(x - y)⁺` and `(y - x)⁺` at the threshold zero, and for `p > 1` the
-power `|x - y| ^ p` is a mixture of the two hinges `(x - y - r)⁺` and `(y - x - r)⁺` over the
-thresholds `r > 0`; either way the contraction follows. The same level-set counts
+difference of the strict superlevel sets of `f` at `a + r` and of `g` at `a`. When `g` is bounded
+above, rearranging can only shrink these differences
+(`BddAbove.encard_sdiff_setOf_lt_decreasingRearrangement_le`); at nonnegative levels with finite
+superlevel sets this is because the rearranged superlevel sets are nested initial segments of the
+same sizes. So every hinge cost decreases when `g` is bounded above
+(`BddAbove.tsum_ofReal_sub_sub_decreasingRearrangement_le`). The contraction is first proved for
+two families bounded above, applying the hinge comparison in both directions: for `p = 1` the
+distance `|x - y|` is the sum of the two hinges `(x - y)⁺` and `(y - x)⁺` at the threshold zero,
+and for `p > 1` the power `|x - y| ^ p` is a mixture of the two hinges `(x - y - r)⁺` and
+`(y - x - r)⁺` over the thresholds `r > 0`; either way the contraction follows. For a family that
+is not bounded above the rearrangement is identically zero, and the distance to a family that is
+bounded above has infinite power sum (`TauCeti.tsum_edist_rpow_eq_top_of_not_bddAbove`), which
+settles the remaining cases. The same level-set counts
 (`BddAbove.encard_setOf_lt_decreasingRearrangement`) and the layer-cake formula give the equality
-of power sums. For a family that is not bounded above the rearrangement is identically zero, and
-the distance to a family that is bounded above has infinite power sum
-(`TauCeti.tsum_edist_rpow_eq_top_of_not_bddAbove`).
+of power sums.
 
 ## Main results
 

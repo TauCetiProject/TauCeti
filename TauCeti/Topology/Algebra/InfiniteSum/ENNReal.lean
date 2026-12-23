@@ -74,8 +74,9 @@ Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the 
 Summing the residue-class sums `∑' q, f (k + q M)` over the `M + 1` representatives `k` of a
 closed interval counts every integer at most twice.
 
-A finite sum in `ℝ≥0∞` has only finitely many terms at least one, so the `p`-th power sum of the
-distances from a real family that is not bounded above to one that is bounded above is infinite.
+A finite sum in `ℝ≥0∞` has only finitely many terms at least one, so for `0 ≤ p` the `p`-th power
+sum of the distances from a real family that is not bounded above to one that is bounded above is
+infinite.
 
 ## Main declarations
 

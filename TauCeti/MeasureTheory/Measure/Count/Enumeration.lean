@@ -39,8 +39,8 @@ theorem sum_dirac_apply {ι X : Type*} [MeasurableSpace X] (x : ι → X) {s : S
 its fiber. The index type need not be countable. -/
 theorem sum_dirac_apply_singleton {ι X : Type*}
     [MeasurableSpace X] [MeasurableSingletonClass X] (x : ι → X) (a : X) :
-    (Measure.sum fun i => Measure.dirac (x i)) {a} = ENat.card {i // x i = a} :=
-  sum_dirac_apply x (measurableSet_singleton a)
+    (Measure.sum fun i => Measure.dirac (x i)) {a} = ENat.card {i // x i = a} := by
+  rw [sum_dirac_apply x (measurableSet_singleton a), Set.preimage_singleton, Set.encard_ofPred]
 
 /-- Two countable occurrence enumerations give the same counting measure exactly when their
 indices can be matched bijectively without changing locations. Infinite multiplicities are
