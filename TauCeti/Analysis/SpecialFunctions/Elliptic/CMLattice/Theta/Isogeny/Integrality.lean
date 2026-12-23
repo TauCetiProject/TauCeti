@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Discriminant
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.IsogenyFormalGroup
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.IntegralCoefficients
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Pullback
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -41,6 +42,14 @@ shows that for `δ ≠ 0`, a degree-`N` self-isogeny `conj δ` of `L`, and `δ *
 these statements along multivariate series `b i` without constant term:
 `∏ᵢ (T_{v i} θ)(conj δ · b i)` is `(∏ᵢ θ(b i)) ^ N` times a series over `𝒪` in the `y(b i)`.
 
+Over a field `K` of characteristic zero, let `h_c` be the homomorphism of formal group laws in
+the parameter `y` from `L` to `L'` with linear coefficient `c`
+(`TauCeti.FormalGroupHom.ofCoeffOne`), so that `h_c(y_L(z)) = y_{L'}(c z)`
+(`PeriodPair.IsNormalizedPointed.subst_ofCoeffOne_map_taylorSeries_translatedY`). If `L` and `L'`
+are CM lattices and `a • Λ ≤ Λ'`, the series of `y_{L'}(a z)` in `y_L` with coefficients in `𝒪`
+is `h_{ι a}`, so `h_{ι a}` has coefficients in `𝒪`
+(`PeriodPair.IsCMLattice.coeff_toPowerSeries_ofCoeffOne_mem_unitClosedBall`).
+
 ## Provenance
 
 The underlying integrality of formal-group expansions of isogenies of elliptic curves with good
@@ -55,7 +64,9 @@ and any ultrametric normed field `K`. The product over several series is adapted
 `New.CMLattice.exists_prod_twistedTranslate_eq_thetaProd_mul` in
 `src/New/Derivatives/Vacuum/StandardDataProducts.lean` of leanprover-community/riemann-hypothesis
 (commit `bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC), where the series `b i` are linear
-forms over `ℂ_[p]`.
+forms over `ℂ_[p]`. The integrality of `h_{ι a}` has no counterpart there: it
+combines the pullback of `y` above with the uniqueness of `h_c`
+(`PeriodPair.IsNormalizedPointed.toPowerSeries_ofCoeffOne_eq_of_subst_eq`).
 -/
 
 public section
@@ -255,5 +266,30 @@ theorem exists_prod_subst_twistedTranslate_eq_prod_pow_mul (h : L.IsCMLattice d 
     subst_mul (hbs i), subst_pow (hbs i), ← hG i,
     ← Algebra.algebraMap_ofSubring, subst_map_algebraMap hYs, subst_comp_subst_apply hYs (hbs i),
     MvPowerSeries.subst_powerSeriesSubst ha (HasSubst.X i), MvPowerSeries.subst_X ha]
+
+/-- The formal group law of `y² + c x y = x³ + x` in the parameter `y` at `(0, 0)`. -/
+local notation "Ey[" c "]" =>
+  WeierstrassCurve.formalTranslate (WeierstrassCurve.orderTwoForm c)
+      (WeierstrassCurve.isUnit_orderTwoForm_a₄ c) •
+    WeierstrassCurve.formalGroup (WeierstrassCurve.orderTwoForm c)
+
+/-- **The formal homomorphism of a CM isogeny is integral.** Let `L`, `L'` be CM lattices for
+squarefree `d ≡ 7 mod 8` with `a • L.lattice ≤ L'.lattice`, and `ι : ℂ →+* K` a ring homomorphism
+into an ultrametric normed field `K` that is a `ℚ`-algebra. Every coefficient of the homomorphism
+`h_{ι a}` of formal group laws in the parameter `y` from `L` to `L'` with linear coefficient `ι a`
+has norm at most `1`: `h_{ι a}` is the series in `y_L` with coefficients in `𝒪` that gives
+`y_{L'}(a z)`. -/
+theorem coeff_toPowerSeries_ofCoeffOne_mem_unitClosedBall [Algebra ℚ K] (h : L.IsCMLattice d t a₁)
+    {L' : PeriodPair} {t' a₁' : ℂ} (h' : L'.IsCMLattice d t' a₁') (hd : d % 8 = 7)
+    (hsq : Squarefree d) (ι : ℂ →+* K) {a : ℂ} (ha : a • L.lattice ≤ L'.lattice) (n : ℕ) :
+    coeff n (FormalGroupHom.ofCoeffOne Ey[ι a₁] Ey[ι a₁'] (ι a)).toPowerSeries ∈
+      Subring.unitClosedBall K := by
+  -- `y_{L'}(a z) = g(y_L(z))` for some `g` with coefficients in `𝒪`, and `h_{ι a}` is the only
+  -- series with this property.
+  obtain ⟨g, hg⟩ := PowerSeries.mem_substSubring_iff.mp
+    (h.rescale_map_taylorSeries_translatedY_mem_substSubring h' hd hsq ι ha)
+  rw [h.isNormalizedPointed.toPowerSeries_ofCoeffOne_eq_of_subst_eq h'.isNormalizedPointed ι hg,
+    coeff_map]
+  exact (coeff n g).property
 
 end PeriodPair.IsCMLattice

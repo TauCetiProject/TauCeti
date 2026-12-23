@@ -656,7 +656,7 @@ theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_memLp_add_divergence [
     filter_upwards [hx] with y hy
     nlinarith [mul_le_mul_of_nonneg_left hkz hC.le]
   have hchain := ae_ae_le_pow_mul_of_forall_mem_closedBall (μ := mu)
-    (f := fun x => W1p.value u x + k) (by positivity : (0 : ℝ) ≤ C + 1) hρ (m := N + 1)
+    (f := fun x => W1p.value u x + k) (by positivity : (0 : ℝ) ≤ C + 1) (m := N + 1)
     (by rw [Nat.cast_add_one, add_mul, mul_div_cancel₀ R (by positivity)]; linarith) hloc
   filter_upwards [hchain] with x hx
   filter_upwards [hx] with y hy
