@@ -325,20 +325,20 @@ variable {T : Type*} [CommRing T] [UniformSpace T] [IsUniformAddGroup T] [Comple
   [T2Space T]
 
 /-- **Evaluation of `restrictedLift` commutes with open-ideal polynomial reduction.** -/
-theorem mk_restrictedLift_eq_eval₂_isRestrictedReduction [NonarchimedeanRing T] {φ : R →+* T}
+theorem mk_restrictedLift_eq_eval₂_isRestrictedSubringReduction [NonarchimedeanRing T] {φ : R →+* T}
     (hφ : Continuous φ) {b : Fin k → T} (hb : ∀ i, IsPowerBounded (b i))
     (I : Ideal R) (hI : IsOpen (I : Set R)) (J : Ideal T) (hJ : IsOpen (J : Set T))
     (hIJ : I ≤ J.comap φ) (f : IsRestricted.subring (R := R) (fun _ : Fin k ↦ 1)) :
     Ideal.Quotient.mk J (restrictedLift hφ hb f) =
-      (I.isRestrictedReduction hI f).eval₂ (Ideal.quotientMap J φ hIJ)
+      (I.isRestrictedSubringReduction hI f).eval₂ (Ideal.quotientMap J φ hIJ)
         (Ideal.Quotient.mk J ∘ b) := by
   let : DiscreteTopology (T ⧸ J) := Submodule.Quotient.discreteTopology_of_isOpen J hJ
   have h := isRestricted_subring_ringHom_ext_of_continuous
     (ψ₁ := (Ideal.Quotient.mk J).comp (restrictedLift hφ hb))
     (ψ₂ := (MvPolynomial.eval₂Hom (Ideal.quotientMap J φ hIJ)
-      (Ideal.Quotient.mk J ∘ b)).comp (I.isRestrictedReduction (σ := Fin k) hI))
+      (Ideal.Quotient.mk J ∘ b)).comp (I.isRestrictedSubringReduction (σ := Fin k) hI))
     (continuous_quot_mk.comp (continuous_restrictedLift hφ hb))
-    (I.continuous_comp_isRestrictedReduction hI
+    (I.continuous_comp_isRestrictedSubringReduction hI
       (MvPolynomial.eval₂Hom (Ideal.quotientMap J φ hIJ) (Ideal.Quotient.mk J ∘ b)))
     (fun r ↦ by simp)
     (fun i ↦ by simp)

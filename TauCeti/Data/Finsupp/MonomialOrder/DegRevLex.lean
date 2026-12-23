@@ -199,7 +199,7 @@ instance wellFoundedLT [WellFoundedGT α] : WellFoundedLT (DegRevLex (α →₀ 
     rintro _ ⟨x, hx, rfl⟩
     exact le_of_eq hx
   exact (WellFounded.prod_lex_of_wellFoundedOn_fiber wellFounded_lt.onFun hfib).mono
-    fun a b (h : a < b) ↦ Prod.lex_def.2 <| by
+    fun a b (h : a < b) ↦ Prod.lex_iff.2 <| by
       simpa only [OrderDual.toDual_lt_toDual] using lt_iff.1 h
 
 end DegRevLex

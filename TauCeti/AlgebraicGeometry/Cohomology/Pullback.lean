@@ -39,10 +39,17 @@ pullback of global sections in degree zero. For the base change `Y = X ×_R R'` 
 
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPullback`: the map `Hⁿ(X, M) →+ Hⁿ(Y, g^* M)`;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_cohomologyMap`: naturality in `M`;
-* `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_cohomologyδ`: compatibility with the
-  connecting maps of long exact cohomology sequences;
+* `AlgebraicGeometry.Scheme.Hom.cohomologyMap_cohomologyPullback_cohomologyδ`: compatibility
+  with the connecting maps, for any morphism from the pullback of a short exact sequence to a
+  short exact sequence, and `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_cohomologyδ`, its
+  case of a short exact pullback;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyZeroEquiv_cohomologyPullback`: the degree-zero case;
-* `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_smul`: semilinearity over global functions.
+* `AlgebraicGeometry.Scheme.Hom.cohomologyZeroBaseLinearEquiv_cohomologyPullback`: its formula
+  using the section identifications over the respective base rings;
+* `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_smul`: semilinearity over global functions;
+* `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_base_smul` and
+  `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullback_base_smul`: semilinearity over the base
+  rings for a commuting square over `Spec R' ⟶ Spec R`, on the whole scheme and on opens.
 
 For an open subset `U` the analogous map is `Scheme.Hom.cohomologyOnPullback`, from
 `Hⁿ(U, M)` to `Hⁿ(g⁻¹ U, g^* M)`. It is semilinear over global functions, commutes with
@@ -126,6 +133,43 @@ theorem cohomologyPullback_cohomologyMap {M N : X.Modules} (α : M ⟶ N) (n : �
           ((toSheafPullbackComparison g).naturality α)).trans
         (CategoryTheory.Sheaf.H.map_comp_apply _ _ _))
 
+/-- The pullback map on cohomology, followed by a morphism `α` from the pullback of a short exact
+sequence `S` on `X` to a short exact sequence `S'` on `Y`, commutes with the connecting maps. The
+pullback of `S` itself need not be short exact, so this applies to every morphism `g`. -/
+theorem cohomologyMap_cohomologyPullback_cohomologyδ {S : ShortComplex X.Modules}
+    (hS : S.ShortExact) {S' : ShortComplex Y.Modules} (hS' : S'.ShortExact)
+    (α : S.map (Scheme.Modules.pullback g) ⟶ S') {n₀ n₁ : ℕ} (h : n₀ + 1 = n₁)
+    (x : Cohomology S.X₃ n₀) :
+    cohomologyMap α.τ₁ n₁ (g.cohomologyPullback S.X₁ n₁ (cohomologyδ hS n₀ n₁ h x)) =
+      cohomologyδ hS' n₀ n₁ h (cohomologyMap α.τ₃ n₀ (g.cohomologyPullback S.X₃ n₀ x)) := by
+  let φ := toSheafPullbackComparison g
+  -- The comparison followed by `α`, as a morphism from the inverse image of the underlying short
+  -- exact sequence of abelian sheaves to the underlying short exact sequence of `S'`.
+  let ψ : ((S.map (toSheaf X)).map ((Opens.map g.base).sheafPullback AddCommGrpCat.{u}
+      (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))) ⟶ S'.map (toSheaf Y) :=
+    { τ₁ := φ.app S.X₁ ≫ (toSheaf Y).map α.τ₁
+      τ₂ := φ.app S.X₂ ≫ (toSheaf Y).map α.τ₂
+      τ₃ := φ.app S.X₃ ≫ (toSheaf Y).map α.τ₃
+      comm₁₂ := by
+        have hα := α.comm₁₂
+        dsimp only [ShortComplex.map_f] at hα ⊢
+        rw [Category.assoc, ← Functor.map_comp, hα, Functor.map_comp]
+        exact (φ.naturality_assoc S.f _).symm
+      comm₂₃ := by
+        have hα := α.comm₂₃
+        dsimp only [ShortComplex.map_g] at hα ⊢
+        rw [Category.assoc, ← Functor.map_comp, hα, Functor.map_comp]
+        exact (φ.naturality_assoc S.g _).symm }
+  have key := CategoryTheory.Sheaf.H.map_pullback_δ
+    ((Opens.map g.base).sheafPullback AddCommGrpCat.{u}
+      (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
+    ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
+    (shortExact_map_toSheaf hS) (shortExact_map_toSheaf hS') ψ n₀ n₁ h x
+  simp only [ψ, CategoryTheory.Sheaf.H.map_comp_apply] at key
+  rw [cohomologyPullback_apply, cohomologyPullback_apply, cohomologyδ_eq, cohomologyδ_eq,
+    cohomologyMap_eq, cohomologyMap_eq]
+  exact key
+
 /-- The pullback map on cohomology commutes with the connecting maps of a short exact sequence
 `S` of sheaves of modules on `X` whose pullback to `Y` is short exact, for instance when `g` is flat
 (`AlgebraicGeometry.Scheme.Modules.preservesHomology_pullback_of_flat`). -/
@@ -134,22 +178,7 @@ theorem cohomologyPullback_cohomologyδ {S : ShortComplex X.Modules} (hS : S.Sho
     (x : Cohomology S.X₃ n₀) :
     g.cohomologyPullback S.X₁ n₁ (cohomologyδ hS n₀ n₁ h x) =
       cohomologyδ hS' n₀ n₁ h (g.cohomologyPullback S.X₃ n₀ x) := by
-  let φ := toSheafPullbackComparison g
-  -- The comparison, as a morphism from the inverse image of the underlying short exact sequence
-  -- of abelian sheaves to the underlying short exact sequence of the pullback.
-  let ψ : ((S.map (toSheaf X)).map ((Opens.map g.base).sheafPullback AddCommGrpCat.{u}
-      (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))) ⟶
-      (S.map (Scheme.Modules.pullback g)).map (toSheaf Y) :=
-    { τ₁ := φ.app S.X₁
-      τ₂ := φ.app S.X₂
-      τ₃ := φ.app S.X₃
-      comm₁₂ := (φ.naturality S.f).symm
-      comm₂₃ := (φ.naturality S.g).symm }
-  rw [cohomologyPullback_apply, cohomologyPullback_apply, cohomologyδ_eq, cohomologyδ_eq]
-  exact (congrArg (CategoryTheory.Sheaf.H.map (φ.app S.X₁) n₁)
-    (CategoryTheory.Sheaf.H.pullback_δ _ _ (shortExact_map_toSheaf hS) n₀ n₁ h x)).trans
-    (CategoryTheory.Sheaf.H.δ_naturality n₀ n₁ h
-      ((shortExact_map_toSheaf hS).map_of_exact _) (shortExact_map_toSheaf hS') ψ _).symm
+  simpa using g.cohomologyMap_cohomologyPullback_cohomologyδ hS hS' (𝟙 _) h x
 
 /-- In degree zero, under the identification of `H⁰` with global sections, the pullback map on
 cohomology is the pullback of global sections. -/
@@ -165,6 +194,17 @@ theorem cohomologyZeroEquiv_cohomologyPullback (M : X.Modules) (x : Cohomology M
       isTerminalTop ((toSheaf X).obj M) x)).trans ?_
   exact g.toSheafPullbackComparison_unit_apply M ⊤ _
 
+/-- The base-linear identification of zeroth cohomology with global sections commutes with
+pullback along any scheme morphism. -/
+theorem cohomologyZeroBaseLinearEquiv_cohomologyPullback
+    {R R' : Type u} [CommRing R] [CommRing R'] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R'))]
+    (M : X.Modules) (x : Cohomology M 0) :
+    cohomologyZeroBaseLinearEquiv R' Y ((Scheme.Modules.pullback g).obj M)
+        (g.cohomologyPullback M 0 x) =
+      g.pullbackSections M ⊤ (cohomologyZeroBaseLinearEquiv R X M x) := by
+  rw [cohomologyZeroBaseLinearEquiv_apply, cohomologyZeroBaseLinearEquiv_apply,
+    g.cohomologyZeroEquiv_cohomologyPullback]
+
 /-- The pullback map on cohomology is semilinear for the action of global functions along
 `g^♯ : Γ(X, 𝒪_X) ⟶ Γ(Y, 𝒪_Y)`. -/
 theorem cohomologyPullback_smul (M : X.Modules) (n : ℕ) (r : Γ(X, ⊤)) (x : Cohomology M n) :
@@ -172,6 +212,17 @@ theorem cohomologyPullback_smul (M : X.Modules) (n : ℕ) (r : Γ(X, ⊤)) (x : 
   rw [← Scheme.Modules.cohomologyMap_globalSectionsSmul_apply,
     ← Scheme.Modules.cohomologyMap_globalSectionsSmul_apply,
     g.cohomologyPullback_cohomologyMap, Scheme.Modules.pullback_map_globalSectionsSmul]
+
+/-- If `g` lies over the map of spectra induced by `φ : R →+* R'`, pullback on
+cohomology is semilinear over `φ` for the actions of the base rings. -/
+theorem cohomologyPullback_base_smul
+    {R R' : Type u} [CommRing R] [CommRing R'] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R'))]
+    {φ : R →+* R'}
+    (h : g ≫ (X ↘ Spec (.of R)) = (Y ↘ Spec (.of R')) ≫ Spec.map (CommRingCat.ofHom φ))
+    (M : X.Modules) (n : ℕ) (r : R) (x : Cohomology M n) :
+    g.cohomologyPullback M n (r • x) = φ r • g.cohomologyPullback M n x := by
+  rw [base_smul_cohomology, base_smul_cohomology, g.cohomologyPullback_smul,
+    appTop_baseRingToGlobalSections_of_comp_eq h]
 
 section Opens
 
@@ -234,6 +285,19 @@ lemma cohomologyOnTopIso_hom_cohomologyOnPullback (M : X.Modules) (n : ℕ)
   exact h.trans (congrArg (CategoryTheory.Sheaf.H.map ((toSheafPullbackComparison g).app M) n)
     (CategoryTheory.Sheaf.cohomologyPresheafObjIsoH_hom_pullback_sheafPullback (Opens.map g.base)
       isTerminalTop isTerminalTop F n x))
+
+/-- A class of the whole scheme has zero pullback if and only if its pullback over the top open
+vanishes, under the terminal-open comparison. -/
+lemma cohomologyOnPullback_cohomologyOnTopIso_inv_eq_zero_iff (M : X.Modules) (n : ℕ)
+    (x : Cohomology M n) :
+    g.cohomologyOnPullback M n ⊤ ((cohomologyOnTopIso M n).inv x) = 0 ↔
+      g.cohomologyPullback M n x = 0 := by
+  have h := g.cohomologyOnTopIso_hom_cohomologyOnPullback M n ((cohomologyOnTopIso M n).inv x)
+  rw [Iso.inv_hom_id_apply] at h
+  rw [← h]
+  -- The class lives over `g ⁻¹ᵁ ⊤`, which is `⊤` by definition.
+  exact (map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso
+    (cohomologyOnTopIso ((Scheme.Modules.pullback g).obj M) n).hom).1).symm
 
 /-- Pullback on the cohomology of opens is natural in the coefficient module. -/
 @[reassoc]
@@ -314,6 +378,17 @@ lemma cohomologyOnPullback_smul (M : X.Modules) (n : ℕ) (U : X.Opens)
   rw [Scheme.Modules.cohomologyOn_smul_def, Scheme.Modules.cohomologyOn_smul_def,
     ← ConcreteCategory.comp_apply, cohomologyOnMap_comp_cohomologyOnPullback,
     ConcreteCategory.comp_apply, Scheme.Modules.pullback_map_globalSectionsSmul]
+
+/-- If `g` lies over the map of spectra induced by `φ : R →+* R'`, pullback on
+the cohomology of an open is semilinear over `φ` for the actions of the base rings. -/
+theorem cohomologyOnPullback_base_smul
+    {R R' : Type u} [CommRing R] [CommRing R'] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R'))]
+    {φ : R →+* R'}
+    (h : g ≫ (X ↘ Spec (.of R)) = (Y ↘ Spec (.of R')) ≫ Spec.map (CommRingCat.ofHom φ))
+    (M : X.Modules) (n : ℕ) (U : X.Opens) (r : R) (x : cohomologyOn M n U) :
+    g.cohomologyOnPullback M n U (r • x) = φ r • g.cohomologyOnPullback M n U x := by
+  rw [base_smul_cohomologyOn, base_smul_cohomologyOn, g.cohomologyOnPullback_smul,
+    appTop_baseRingToGlobalSections_of_comp_eq h]
 
 /-- Pullback on the cohomology of an open as a semilinear map over global functions. -/
 def cohomologyOnPullbackSemilinear (M : X.Modules) (n : ℕ) (U : X.Opens) :

@@ -44,27 +44,25 @@ theorem two_nsmul_mem_range_pointMapHom (f : Hom W₁.toAffine W₂.toAffine) (h
     (P : W₂.toAffine.Point) : 2 • P ∈ f.pointMapHom.range := by
   classical
   let fc := f.map (algebraMap ℝ ℂ)
-  -- These type ascriptions align `Point.map`'s base-change spelling with the mapped curves.
-  -- Instance synthesis does not unfold the two spellings when forming sums.
+  -- The real descent lemmas use `W⁄ℝ = W` definitionally at the source of `Point.baseChange`.
+  -- Use the mapped curves at the target so instance synthesis sees the sums below.
   let i₁ : W₁.toAffine.Point →+ (W₁.toAffine.map (algebraMap ℝ ℂ)).Point :=
-    Point.map (W' := W₁) (Algebra.ofId ℝ ℂ)
+    Point.baseChange (W' := W₁) ℝ ℂ
   let i₂ : W₂.toAffine.Point →+ (W₂.toAffine.map (algebraMap ℝ ℂ)).Point :=
-    Point.map (W' := W₂) (Algebra.ofId ℝ ℂ)
+    Point.baseChange (W' := W₂) ℝ ℂ
   have hfc : fc ≠ 0 := (f.map_eq_zero_iff _).not.mpr hf
   obtain ⟨Q, hQ⟩ := pointMap_surjective hfc (i₂ P)
   let cQ : (W₁.toAffine.map (algebraMap ℝ ℂ)).Point := Point.map Complex.conjAe.toAlgHom Q
   obtain ⟨R, hR⟩ := Point.exists_map_eq_add_conj (W := W₁) Q
   have hR : i₁ R = Q + cQ := hR
   refine ⟨R, Point.map_injective (W' := W₂) (Algebra.ofId ℝ ℂ) ?_⟩
-  have hreal (S : W₁.toAffine.Point) : fc.pointMap (i₁ S) = i₂ (f.pointMap S) := by
-    exact (congrArg fc.pointMap (Point.mapAlong_eq_map (W := W₁) S).symm).trans
-      ((f.pointMap_map (algebraMap ℝ ℂ) S).trans
-        (Point.mapAlong_eq_map (W := W₂) (f.pointMap S)))
   have hconj : Point.map Complex.conjAe.toAlgHom (i₂ P) = i₂ P :=
     (Point.exists_map_eq_iff_map_conj_eq_self _).mp ⟨P, rfl⟩
   calc
     i₂ (f.pointMapHom R) = i₂ (f.pointMap R) := congrArg i₂ (f.pointMapHom_apply R)
-    _ = fc.pointMap (i₁ R) := (hreal R).symm
+    _ = fc.pointMap (i₁ R) := by
+      simpa only [Point.equivBaseChangeSelf_apply] using!
+        (f.pointMap_map_algebraMap_baseChange (K := ℂ) R).symm
     _ = fc.pointMap (Q + cQ) := congrArg fc.pointMap hR
     _ = fc.pointMap Q + fc.pointMap cQ := fc.pointMap_add _ _
     _ = i₂ P + i₂ P := congrArg₂ (· + ·) hQ

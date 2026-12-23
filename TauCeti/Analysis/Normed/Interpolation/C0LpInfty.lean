@@ -69,7 +69,7 @@ theorem not_denseRange_c0LpInfty_interSnd [Nontrivial E] :
   have hx : x.val.2 = ZeroAtInftyContinuousMap.toLpInfty 𝕜 x.val.1 := by
     simpa using ((c0LpInfty 𝕜 E).mem_inter_iff.1 x.property).symm
   have hsub : ‖e‖ - ‖x.val.1 n‖ ≤ ‖(u - (c0LpInfty 𝕜 E).interSnd x) n‖ := by
-    rw [lp.coeFn_sub, Pi.sub_apply, interSnd_apply, hx, ZeroAtInftyContinuousMap.toLpInfty_apply]
+    rw [FunLike.coe_sub, Pi.sub_apply, interSnd_apply, hx, ZeroAtInftyContinuousMap.toLpInfty_apply]
     exact norm_sub_norm_le e (x.val.1 n)
   rw [dist_eq_norm] at hy; linarith
 

@@ -51,6 +51,8 @@ function field of `X(N)` rather than by applying the discontinuous `τ` to a hol
 
 * `TauCeti.CuspForm.definedOver K N k`: the cusp forms on `Γ₁(N)` of weight `k` with
   `q`-expansion coefficients at `∞` in `K`, as a `K`-subspace of `S_k(Γ₁(N))`.
+* `TauCeti.CuspForm.qExpansionCoeffDefinedOverₗ n`: the `n`-th coefficient of such a form, as a
+  `K`-linear functional with values in `K`.
 * `TauCeti.CuspForm.basisDefinedOver K b hb`: a basis `b` of `S_k(Γ₁(N))` made of forms defined
   over `K`, as a `K`-basis of `definedOver K N k`, with the coordinates of `b`
   (`Module.Basis.basisDefinedOver_repr_apply`).
@@ -114,6 +116,23 @@ theorem mem_definedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
     f ∈ definedOver K N k ↔ ∀ n : ℕ, (qExpansion 1 f).coeff n ∈ K :=
   Iff.rfl
 
+/-- The `n`-th `q`-expansion coefficient at `∞`, as a `K`-valued `K`-linear functional on the cusp
+forms defined over `K`. -/
+noncomputable def qExpansionCoeffDefinedOverₗ (n : ℕ) : definedOver K N k →ₗ[K] K :=
+  LinearMap.restrictScalarsRange (definedOver K N k).subtype (Algebra.linearMap K ℂ)
+    (FaithfulSMul.algebraMap_injective K ℂ)
+    (CuspForm.qExpansionCoeffₗ one_pos (one_mem_strictPeriods_Gamma1_map N) k n)
+    fun f ↦ ⟨⟨_, mem_definedOver_iff.mp f.property n⟩, by simp⟩
+
+/-- In `ℂ`, the value of `qExpansionCoeffDefinedOverₗ n` is the `n`-th coefficient. -/
+@[simp]
+theorem coe_qExpansionCoeffDefinedOverₗ_apply (n : ℕ) (f : definedOver K N k) :
+    (qExpansionCoeffDefinedOverₗ n f : ℂ) = (qExpansion 1 f.val).coeff n :=
+  (LinearMap.restrictScalarsRange_apply (definedOver K N k).subtype (Algebra.linearMap K ℂ)
+    (FaithfulSMul.algebraMap_injective K ℂ)
+    (CuspForm.qExpansionCoeffₗ one_pos (one_mem_strictPeriods_Gamma1_map N) k n) _ f).trans
+    (CuspForm.qExpansionCoeffₗ_apply ..)
+
 /-- A form defined over `K` is defined over every larger field. -/
 theorem mem_definedOver_of_le {L : IntermediateField ℚ ℂ} (h : K ≤ L)
     {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ definedOver K N k) :
@@ -148,12 +167,42 @@ theorem diamondOpCusp_mem_definedOver (d : (ZMod N)ˣ) {f : CuspForm ((Gamma1 N)
 coefficients at `∞` in `K`. -/
 theorem mem_definedOver_iff_mem_diamondIntegral {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
     f ∈ definedOver K N k ↔ f ∈ diamondIntegral K.toSubfield.toSubring N k := by
-  have hK (x : ℂ) : x ∈ K.toSubfield.toSubring ↔ x ∈ K :=
-    (Subfield.mem_toSubring _ x).trans (IntermediateField.mem_toSubfield K x)
-  exact ⟨fun hf ↦ mem_diamondIntegral_iff.mpr fun d n ↦
-      (hK _).mpr (mem_definedOver_iff.mp (diamondOpCusp_mem_definedOver d hf) n),
-    fun hf ↦ mem_definedOver_iff.mpr fun n ↦
-      (hK _).mp (qExpansion_coeff_mem_of_mem_diamondIntegral hf n)⟩
+  constructor
+  · intro hf
+    refine mem_diamondIntegral_iff.mpr fun d n ↦ ?_
+    rw [Subfield.mem_toSubring, IntermediateField.mem_toSubfield]
+    exact mem_definedOver_iff.mp (diamondOpCusp_mem_definedOver d hf) n
+  · intro hf
+    refine mem_definedOver_iff.mpr fun n ↦ ?_
+    have hn := qExpansion_coeff_mem_of_mem_diamondIntegral hf n
+    rwa [Subfield.mem_toSubring, IntermediateField.mem_toSubfield] at hn
+
+/-- A multiple of a nonzero cusp form defined over `K` descends to `K` exactly when its
+scalar belongs to `K`. -/
+@[simp high]
+theorem smul_mem_definedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} {c : ℂ}
+    (hf : f ∈ definedOver K N k) (hf₀ : f ≠ 0) : c • f ∈ definedOver K N k ↔ c ∈ K := by
+  have hq : qExpansion 1 f ≠ 0 := fun h ↦ hf₀ <|
+    CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map N)
+      (by simpa [qExpansion_zero] using h)
+  obtain ⟨n, hn⟩ := PowerSeries.exists_coeff_ne_zero_iff_ne_zero.mpr hq
+  rw [mem_definedOver_iff_mem_diamondIntegral]
+  suffices h₁ : (1 : ℂ) ∈ Submodule.span K.toSubfield.toSubring (Set.range
+      fun p : (ZMod N)ˣ × ℕ ↦ (qExpansion 1 (diamondOpCusp k p.1 f)).coeff p.2) by
+    refine (smul_mem_diamondIntegral_iff_of_one_mem_span
+      (mem_definedOver_iff_mem_diamondIntegral.mp hf) h₁).trans ?_
+    rw [Subfield.mem_toSubring, IntermediateField.mem_toSubfield]
+  let a : K.toSubfield.toSubring := ⟨(qExpansion 1 f).coeff n, by
+    rw [Subfield.mem_toSubring, IntermediateField.mem_toSubfield]
+    exact mem_definedOver_iff.mp hf n⟩
+  -- The subfield and its underlying subring have the same multiplicative monoid.
+  have ha : IsUnit a := IsUnit.mk0 (G₀ := K.toSubfield) a fun he ↦ hn (congrArg Subtype.val he)
+  have hgen := Submodule.subset_span (R := K.toSubfield.toSubring)
+    (s := Set.range fun p : (ZMod N)ˣ × ℕ ↦ (qExpansion 1 (diamondOpCusp k p.1 f)).coeff p.2)
+    (Set.mem_range_self (1, n))
+  rw [← Submodule.one_le, ← Submodule.span_singleton_algebraMap_of_isUnit ha,
+    Submodule.span_singleton_le_iff_mem, Algebra.algebraMap_ofSubsemiring_apply]
+  simpa using hgen
 
 /-- **Descent of coordinates.** In a basis `b` of `S_k(Γ₁(N))` made of forms defined over `K`, a
 cusp form defined over `K` has all its coordinates in `K`. -/

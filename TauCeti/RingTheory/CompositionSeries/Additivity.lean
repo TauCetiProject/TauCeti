@@ -186,6 +186,25 @@ theorem jordanHolderMultiplicity_le_of_surjective [IsNoetherian R M] [IsArtinian
     (Submodule.injective_subtype _) hg (LinearMap.exact_subtype_ker_map g)]
   exact Nat.le_add_left _ _
 
+/-- A simple module occurs in a finite-length module exactly when it is a quotient
+of one of its submodules. -/
+theorem jordanHolderMultiplicity_ne_zero_iff_exists_surjective_from_submodule
+    [IsNoetherian R M] [IsArtinian R M] [IsSimpleModule R S] :
+    jordanHolderMultiplicity R M S ≠ 0 ↔
+      ∃ (N : Submodule R M) (q : N →ₗ[R] S), Function.Surjective q := by
+  constructor
+  · intro h
+    obtain ⟨N, K, -, ⟨e⟩⟩ :=
+      exists_linearEquiv_subquotient_of_jordanHolderMultiplicity_ne_zero h
+    exact ⟨N, e.toLinearMap ∘ₗ K.mkQ, e.surjective.comp K.mkQ_surjective⟩
+  · rintro ⟨N, q, hq⟩
+    have hle : jordanHolderMultiplicity R S S ≤ jordanHolderMultiplicity R M S :=
+      (jordanHolderMultiplicity_le_of_surjective q hq).trans
+        (jordanHolderMultiplicity_le_of_injective N.subtype N.injective_subtype)
+    rw [jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv S
+      (LinearEquiv.refl R S)] at hle
+    exact Nat.ne_of_gt hle
+
 /-- **Additivity on a binary product**: `[M × N : S] = [M : S] + [N : S]`. -/
 @[simp]
 theorem jordanHolderMultiplicity_prod [IsNoetherian R M] [IsArtinian R M] [IsNoetherian R N]

@@ -70,12 +70,26 @@ def recessionCone (R : Type*) [Semiring R] [PartialOrder R] [IsOrderedRing R]
     -- Cone scalars act through their underlying nonnegative scalars.
     simp only [← Nonneg.coe_smul]
     rw [smul_smul]
-    exact hv x hx (t * (c : R)) (mul_nonneg ht c.property)
+    exact hv x hx (t * (c : R)) (mul_nonneg ht c.val_nonneg)
 
 /-- Membership is precisely preservation of all nonnegative rays based in the set. -/
 @[simp]
 theorem mem_recessionCone {P : Set V} {v : V} :
     v ∈ recessionCone R P ↔ ∀ x ∈ P, ∀ t : R, 0 ≤ t → x + t • v ∈ P := (Iff.rfl)
+
+/-- The recession cone of a preimage under a surjective linear map is the preimage
+of the recession cone. -/
+theorem recessionCone_preimage {W : Type*} [AddCommMonoid W] [Module R W]
+    {f : V →ₗ[R] W} (hf : Function.Surjective f) (P : Set W) :
+    recessionCone R (f ⁻¹' P) = (recessionCone R P).comap f := by
+  ext v
+  rw [PointedCone.mem_comap, mem_recessionCone, mem_recessionCone]
+  simp only [mem_preimage, map_add, map_smul]
+  constructor
+  · intro h y
+    obtain ⟨x, rfl⟩ := hf y
+    exact h x
+  · exact fun h x ↦ h (f x)
 
 /-- The recession cone of the empty set is the whole space, by vacuity. -/
 @[simp]

@@ -37,9 +37,11 @@ letters.
   that is monotone on `s` is noncrossing exactly when the partition is.
 * `TauCeti.NoncrossingPartition.exists_comap_eq_iff` — a noncrossing partition of `s` is a
   pullback exactly when it is coarser than the partition `σ_f` of `s` into the fibres of `f`.
-* `TauCeti.NoncrossingPartition.mem_part_union_part_of_sup_comap_bot_eq_top` — if `f` identifies
-  only two adjacent positions `i ≤ j` of `s` and `π ⊔ σ_f = 1`, then `s` is the union of the parts
-  of `π` through `i` and `j`.
+* `TauCeti.NoncrossingPartition.comap_bot_eq_bot_iff` — the fibre partition `σ_f` is discrete
+  exactly when `f` is injective on `s`.
+* `TauCeti.NoncrossingPartition.eq_top_or_part_union_eq_of_sup_comap_bot_eq_top` — if only
+  `i` and `j` can have the same image under `f`, and `π ⊔ σ_f = 1`, then either `π = 1` or the
+  parts of `π` through `i` and `j` cover `s`.
 
 ## References
 
@@ -115,8 +117,16 @@ theorem coe_comap (hf : MonotoneOn f s) (ρ : NoncrossingPartition (s.image f)) 
   (rfl)
 
 @[simp]
-theorem comap_top (hf : MonotoneOn f s) : comap hf ⊤ = ⊤ :=
-  Subtype.ext Finpartition.comap_top
+theorem comap_top (hf : MonotoneOn f s) : comap hf ⊤ = ⊤ := by
+  apply Subtype.ext
+  simp only [coe_comap, coe_top, Finpartition.comap_top]
+
+/-- Pullback along a monotone map preserves the discrete noncrossing partition exactly when
+the map is injective on the support. -/
+@[simp]
+theorem comap_bot_eq_bot_iff (hf : MonotoneOn f s) :
+    comap hf ⊥ = ⊥ ↔ Set.InjOn f s := by
+  simp only [Subtype.ext_iff, coe_comap, coe_bot, Finpartition.comap_bot_eq_bot_iff]
 
 /-- A noncrossing partition of `s` is the pullback of a noncrossing partition of `f '' s` along a
 map `f` that is monotone on `s` exactly when it is coarser than the partition of `s` into the
@@ -135,8 +145,7 @@ the finest one, so every noncrossing partition of `s` is a pullback. -/
 noncomputable def comapOrderIso (hf : StrictMonoOn f s) :
     NoncrossingPartition (s.image f) ≃o NoncrossingPartition s :=
   OrderIso.ofSurjective (comap hf.monotoneOn) fun _ => exists_comap_eq_iff.2 <|
-    (Subtype.ext ((Finpartition.comap_bot_of_injOn hf.injOn).trans coe_bot.symm) :
-      comap hf.monotoneOn ⊥ = ⊥).le.trans bot_le
+    ((comap_bot_eq_bot_iff hf.monotoneOn).2 hf.injOn).trans_le bot_le
 
 @[simp]
 theorem comapOrderIso_apply (hf : StrictMonoOn f s) (ρ : NoncrossingPartition (s.image f)) :
@@ -149,51 +158,50 @@ theorem comap_comapOrderIso_symm_apply (hf : StrictMonoOn f s) (π : Noncrossing
     comap hf.monotoneOn ((comapOrderIso hf).symm π) = π :=
   (comapOrderIso hf).apply_symm_apply π
 
-/-- Let `f` be monotone on `s` and identify no two positions other than `i ≤ j`, which are adjacent
-in `s`. If the join in `NC(s)` of `π` with the partition `σ_f` into the fibres of `f` is `1`, then
-`s` is the union of the parts of `π` through `i` and `j`: merging these two parts gives a
-noncrossing partition above `π` and `σ_f`. -/
-theorem mem_part_union_part_of_sup_comap_bot_eq_top (hf : MonotoneOn f s) {i j : α}
-    (hi : i ∈ s) (hj : j ∈ s) (hij : i ≤ j) (hadj : ∀ z ∈ s, z ≤ i ∨ j ≤ z)
+/-- Suppose a monotone map on `s` can identify distinct positions only in the pair `{i, j}`.
+If the join of `π` with the fibre partition is top, then either `π` is top or its parts
+through `i` and `j` cover `s`. In the latter case with `π ≠ ⊤`, monotonicity forces `i` and `j`
+to be adjacent positions of `s`. -/
+theorem eq_top_or_part_union_eq_of_sup_comap_bot_eq_top (hf : MonotoneOn f s) {i j : α}
     (hfeq : ∀ {u v}, u ∈ s → v ∈ s → f u = f v → u ≠ v → (u = i ∨ u = j) ∧ (v = i ∨ v = j))
-    {π : NoncrossingPartition s} (hπ : π ⊔ comap hf ⊥ = ⊤) {z : α}
-    (hz : z ∈ s) :
-    z ∈ π.val.part i ∪ π.val.part j := by
-  have hpair : {i, j} ⊆ s := fun u hu => by
-    rcases mem_insert.1 hu with rfl | hu
-    exacts [hi, (mem_singleton.1 hu) ▸ hj]
-  have hji : (Finpartition.pairPartition s i j hpair).part j =
-      (Finpartition.pairPartition s i j hpair).part i :=
-    ((Finpartition.pairPartition s i j hpair).mem_part_iff_part_eq_part hj hi).1 (by
-      rw [Finpartition.part_pairPartition]; exact mem_insert_of_mem (mem_singleton_self j))
-  -- The fibres of `f` lie in the parts of `pairPartition s i j`.
-  have hσ : comap hf ⊥ ≤ (⟨Finpartition.pairPartition s i j hpair,
+    {π : NoncrossingPartition s} (hπ : π ⊔ comap hf ⊥ = ⊤) :
+    π = ⊤ ∨ π.val.part i ∪ π.val.part j = s := by
+  by_cases hinj : Set.InjOn f s
+  · rw [(comap_bot_eq_bot_iff hf).2 hinj, sup_bot_eq] at hπ
+    exact Or.inl hπ
+  right
+  -- A nontrivial fibre consists of two adjacent positions, in either order.
+  obtain ⟨a, ha, b, hb, hab, he⟩ : ∃ a ∈ s, ∃ b ∈ s, a < b ∧ f a = f b := by
+    by_contra! h
+    apply hinj
+    intro a ha b hb he
+    exact le_antisymm (le_of_not_gt fun hba => h b hb a ha hba he.symm)
+      (le_of_not_gt fun hab => h a ha b hb hab he)
+  have hor : (a = i ∧ b = j) ∨ (a = j ∧ b = i) := by
+    have := hfeq ha hb he hab.ne
+    grind
+  have hadj (z : α) (hz : z ∈ s) : z ≤ a ∨ b ≤ z := by
+    by_contra! h
+    have haz : f a = f z := (hf ha hz h.1.le).antisymm ((hf hz hb h.2.le).trans_eq he.symm)
+    have := hfeq ha hz haz h.1.ne
+    grind
+  have hpair : ({a, b} : Finset α) ⊆ s := insert_subset ha (singleton_subset_iff.2 hb)
+  have hσ : comap hf ⊥ ≤ (⟨Finpartition.pairPartition s a b hpair,
       Finpartition.isNoncrossing_pairPartition hpair⟩ : NoncrossingPartition s) := by
     refine Finpartition.le_iff_forall_part_subset.2 fun x w hw => ?_
-    by_cases hxs : x ∈ s
-    swap
-    · rw [Finpartition.part_eq_empty _ |>.2 hxs] at hw
-      exact absurd hw (notMem_empty _)
-    rw [coe_comap, coe_bot, Finpartition.part_comap_bot hxs] at hw
+    have hx := (Finpartition.part_nonempty _).1 ⟨w, hw⟩
+    rw [coe_comap, coe_bot, Finpartition.part_comap_bot hx] at hw
     obtain ⟨hws, hwx⟩ := mem_filter.1 hw
     rcases eq_or_ne w x with rfl | hne
     · exact Finpartition.mem_part_self _ |>.2 hws
-    obtain ⟨hw', hx'⟩ := hfeq hws hxs hwx hne
-    have hmem : ∀ {u}, u = i ∨ u = j →
-        u ∈ (Finpartition.pairPartition s i j hpair).part i := by
-      rintro u (rfl | rfl)
-      · rw [Finpartition.part_pairPartition]; exact mem_insert_self _ _
-      · rw [Finpartition.part_pairPartition]; exact mem_insert_of_mem (mem_singleton_self _)
-    have hxi : (Finpartition.pairPartition s i j hpair).part x =
-        (Finpartition.pairPartition s i j hpair).part i := by
-      rcases hx' with rfl | rfl
-      · rfl
-      · exact hji
-    rw [hxi]
-    exact hmem hw'
+    have := hfeq hws hx hwx hne
+    have hxp : x ∈ ({a, b} : Finset α) := by grind
+    rw [Finpartition.part_pairPartition_of_mem hxp]
+    grind
   have htop := top_le_iff.1 (hπ ▸ sup_le_sup_left hσ π)
-  have hu := (sup_pairPartition_eq_top_iff hpair hij hadj π).1 htop
-  rw [hu]
-  exact hz
+  have hu := (sup_pairPartition_eq_top_iff hpair hab.le hadj π).1 htop
+  rcases hor with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · exact hu
+  · exact (union_comm _ _).trans hu
 
 end TauCeti.NoncrossingPartition

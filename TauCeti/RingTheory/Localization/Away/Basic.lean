@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Integer
 public import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 
 /-!
 # The fraction `t/s` in an away localisation
@@ -35,6 +36,8 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
 
 ## Main results
 
+* `Subalgebra.isSMulRegular_natCast_localizationAway`: multiplication by `p` is injective on
+  every `A`-subalgebra of `A[1/p]` for `p : ℕ`.
 * `TauCeti.Localization.divBy_one`: `1/s` is Mathlib's `IsLocalization.Away.invSelf`.
 * `TauCeti.Localization.invSelf_mul_algebraMap`: scaling `1/s` by `t` gives `t/s`.
 * `TauCeti.Localization.algebraMap_mul_divBy` and
@@ -167,6 +170,14 @@ recovers the unit the inverse is taken at. The proof is written here directly fr
 -/
 
 public section
+
+/-- Multiplication by `p` is injective on every subalgebra of `A[1/p]`. -/
+theorem Subalgebra.isSMulRegular_natCast_localizationAway (p : ℕ) {A : Type*} [CommSemiring A]
+    (S : Subalgebra A (Localization.Away (p : A))) : IsSMulRegular S (p : S) :=
+  Subalgebra.isSMulRegular_of_coe <| IsUnit.isSMulRegular _ <| by
+    rw [← Subalgebra.val_apply, map_natCast]
+    simpa only [map_natCast] using
+      IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : A)) (p : A)
 
 namespace TauCeti.Localization
 
@@ -633,7 +644,7 @@ noncomputable def liftNoncomm (g : R →+* K) (hg : IsUnit (g x)) : S →+* K :=
 @[simp]
 theorem liftNoncomm_eq (g : R →+* K) (hg : IsUnit (g x)) (a : R) :
     liftNoncomm x g hg (algebraMap R S a) = g a := by
-  rw [liftNoncomm, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  rw [liftNoncomm, RingHom.comp_apply, RingEquiv.coe_toRingHom,
     AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes]
   exact OreLocalization.universalHom_commutes g _ _
 
@@ -729,6 +740,13 @@ theorem awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S
       algebraMap S (Localization.Away (n : S)) (f x) :=
   IsLocalization.map_eq _ x
 
+/-- `awayNatCastMap n f` is semilinear over `f`. -/
+@[simp]
+theorem awayNatCastMap_smul {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) (b : R) (x : Localization.Away (n : R)) :
+    awayNatCastMap n f (b • x) = f b • awayNatCastMap n f x :=
+  IsLocalization.map_smul _ x b
+
 @[simp]
 theorem awayNatCastMap_invSelf {R S : Type*} [CommSemiring R] [CommSemiring S]
     (n : ℕ) (f : R →+* S) :
@@ -763,7 +781,56 @@ theorem awayNatCastMap_comp {R S T : Type*} [CommSemiring R] [CommSemiring S] [C
   apply IsLocalization.ringHom_ext (Submonoid.powers (n : R))
   ext x; simp
 
+/-- `awayNatCastMap n f`, as a map semilinear over `f`. -/
+noncomputable def awayNatCastSemilinearMap {R S : Type*} [CommSemiring R]
+    [CommSemiring S] (n : ℕ) (f : R →+* S) :
+    Localization.Away (n : R) →ₛₗ[f] Localization.Away (n : S) where
+  toFun := awayNatCastMap n f
+  map_add' := map_add _
+  map_smul' := awayNatCastMap_smul n f
+
+@[simp]
+theorem coe_awayNatCastSemilinearMap {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) :
+    ⇑(awayNatCastSemilinearMap n f) = awayNatCastMap n f :=
+  (rfl)
+
+/-- The algebra structures defined by `f : R →+* S` and by `awayNatCastMap n f` make
+`R → R[1/n] → S[1/n]` a scalar tower. -/
+theorem isScalarTower_awayNatCastMap {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) :
+    letI := f.toAlgebra
+    letI := (awayNatCastMap n f).toAlgebra
+    IsScalarTower R (Localization.Away (n : R)) (Localization.Away (n : S)) :=
+  letI := f.toAlgebra
+  letI := (awayNatCastMap n f).toAlgebra
+  .of_algebraMap_eq fun x ↦ by
+    rw [IsScalarTower.algebraMap_apply R S (Localization.Away (n : S))]
+    exact (awayNatCastMap_algebraMap n f x).symm
+
+/-- For the algebra structure defined by `f : R →+* S`, the localization `S[1/n]` is the
+localization of `S` at the image of the powers of `n` in `R`. -/
+theorem isLocalization_algebraMapSubmonoid_powers_natCast {R S : Type*} [CommSemiring R]
+    [CommSemiring S] (n : ℕ) (f : R →+* S) :
+    letI := f.toAlgebra
+    IsLocalization (Algebra.algebraMapSubmonoid S (Submonoid.powers (n : R)))
+      (Localization.Away (n : S)) := by
+  let := f.toAlgebra
+  rw [Algebra.algebraMapSubmonoid_powers, map_natCast]
+  infer_instance
+
 end Localization
+
+open Localization in
+/-- Localizing all four rings away from the same natural number preserves a commuting square. -/
+theorem TauCeti.Localization.awayNatCastMap_apply_eq_of_comp_eq
+    {R S T U : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T] [CommSemiring U]
+    (n : ℕ) {f : R →+* S} {g : S →+* U} {h : R →+* T} {k : T →+* U}
+    (e : g.comp f = k.comp h) (x : Away (n : R)) :
+    awayNatCastMap n g (awayNatCastMap n f x) = awayNatCastMap n k (awayNatCastMap n h x) := by
+  have he := congrArg (awayNatCastMap n) e
+  rw [awayNatCastMap_comp, awayNatCastMap_comp] at he
+  exact DFunLike.congr_fun he x
 
 namespace IsLocalization.Away
 

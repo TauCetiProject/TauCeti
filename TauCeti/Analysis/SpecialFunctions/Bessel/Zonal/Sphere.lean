@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Basic
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 import TauCeti.Probability.Distributions.VonMisesFisher.Normalizer
@@ -28,6 +29,10 @@ p. 48). In dimension `0` the sphere is empty, so the integral is `0`, and so is 
   divided by its total mass.
 * `TauCeti.integral_toSphere_exp_inner`: the surface integral of `e^{iλ⟨a, ξ⟩}` over the unit
   sphere is `|S^{n-1}| Ω_n(λ, |a|)`.
+* `TauCeti.charFun_map_smul_uniformSphereMeasure` identifies the characteristic function
+  of a scaled uniform unit vector.
+* `TauCeti.norm_besselZonal_le_exp` gives `|Ω_n(λ, r)| ≤ e^{|Im λ| |r|}`.
+* `TauCeti.norm_besselZonal_le_one` gives `|Ω_n(λ, r)| ≤ 1` for real `λ`.
 
 ## Implementation notes
 
@@ -38,7 +43,11 @@ generating function of `⟨a, ξ⟩` extends to the complex plane by
 `TauCeti.eqOn_complexMGF_of_eqOn_mgf`.
 
 The proof is adapted from lean-SFVK (<https://github.com/bjbraams/lean-SFVK>),
-`SFVK/MotionGroups/Spherical.lean` (`besselZonal_eq_integral_sphere`).
+`SFVK/MotionGroups/Spherical.lean` (`besselZonal_eq_integral_sphere`). The real-frequency bound
+also follows `norm_besselZonal_le_one` from that file.
+
+The growth estimates are adapted from the Tau Ceti contributors,
+<https://github.com/TauCetiProject/TauCeti/pull/54071>.
 -/
 
 public section
@@ -65,9 +74,8 @@ theorem besselZonal_finrank_eq_integral_uniformSphereMeasure (lam : ℂ) (a : E)
   set G : ℂ → ℂ := fun z ↦ Gamma (n / 2) * regularizedHGFun 0 {(n : ℂ) / 2} ((z * ‖a‖) ^ 2 / 4)
   have hG : AnalyticOnNhd ℂ G {z : ℂ | z.re ∈ univ} := fun z _ ↦
     analyticAt_const.mul ((analyticAt_regularizedHGFun_zero _).comp (by fun_prop))
-  have hsub : univ ⊆ integrableExpSet X (Probability.uniformSphereMeasure E) := fun t _ ↦ by
-    simpa only [X, integrableExpSet, mem_ofPred_eq, real_inner_smul_left] using
-      Probability.integrable_exp_inner_uniformSphereMeasure (t • a)
+  have hsub : univ ⊆ integrableExpSet X (Probability.uniformSphereMeasure E) :=
+    (Probability.integrableExpSet_inner_uniformSphereMeasure a).ge
   have hmgf : ∀ t ∈ (univ : Set ℝ), G t = mgf X (Probability.uniformSphereMeasure E) t := by
     intro t _
     have him := regularizedHGFun_zero_singleton_ofReal_im ((n : ℝ) / 2) (‖t • a‖ ^ 2 / 4)
@@ -123,5 +131,46 @@ theorem integral_toSphere_exp_inner (lam : ℂ) (a : E) :
     integral_smul_measure]
   simp only [ENNReal.toReal_inv, real_smul, ofReal_inv]
   field_simp
+
+/-- The characteristic function of the image of the uniform sphere measure under scaling
+by a real number `s` is the zonal Bessel function of frequency `s`. -/
+theorem charFun_map_smul_uniformSphereMeasure (s : ℝ) (x : E) :
+    charFun ((Probability.uniformSphereMeasure E).map
+      (fun ξ : Metric.sphere (0 : E) 1 => s • (ξ : E))) x =
+      besselZonal (Module.finrank ℝ E) s ‖x‖ := by
+  rw [charFun_apply, integral_map (by fun_prop) (by fun_prop),
+    besselZonal_finrank_eq_integral_uniformSphereMeasure]
+  refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
+  dsimp only
+  rw [real_inner_smul_left, real_inner_comm, ofReal_mul]
+  ring_nf
+
+/-- `|Ω_n(λ, r)| ≤ e^{|Im λ| |r|}`, for every `n`, `λ` and `r`. -/
+theorem norm_besselZonal_le_exp (n : ℕ) (lam : ℂ) (r : ℝ) :
+    ‖besselZonal n lam r‖ ≤ Real.exp (|lam.im| * |r|) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simpa using (Real.exp_pos _).le
+  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using hn)
+  obtain ⟨a, ha⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin n)) (abs_nonneg r)
+  have h := besselZonal_finrank_eq_integral_uniformSphereMeasure lam a
+  rw [finrank_euclideanSpace_fin, ha, besselZonal_abs] at h
+  rw [h]
+  refine (norm_integral_le_of_norm_le_const (C := Real.exp (|lam.im| * |r|))
+    (Filter.Eventually.of_forall fun ξ => ?_)).trans_eq (by simp)
+  have hξ : |⟪a, (ξ : EuclideanSpace ℝ (Fin n))⟫_ℝ| ≤ |r| := by
+    simpa [ha] using abs_real_inner_le_norm a (ξ : EuclideanSpace ℝ (Fin n))
+  rw [mul_comm I lam, mul_right_comm lam I, Complex.norm_exp_mul_I,
+    Complex.im_mul_ofReal, Real.exp_le_exp]
+  calc -(lam.im * ⟪a, (ξ : EuclideanSpace ℝ (Fin n))⟫_ℝ)
+      ≤ |lam.im| * |⟪a, (ξ : EuclideanSpace ℝ (Fin n))⟫_ℝ| := by
+        rw [← abs_mul]
+        exact neg_le_abs _
+    _ ≤ |lam.im| * |r| := mul_le_mul_of_nonneg_left hξ (abs_nonneg _)
+
+/-- For real `λ`, the zonal Bessel function has norm at most one in every dimension. -/
+theorem norm_besselZonal_le_one (n : ℕ) {lam : ℂ} (hlam : lam.im = 0) (r : ℝ) :
+    ‖besselZonal n lam r‖ ≤ 1 := by
+  simpa [hlam] using norm_besselZonal_le_exp n lam r
 
 end TauCeti

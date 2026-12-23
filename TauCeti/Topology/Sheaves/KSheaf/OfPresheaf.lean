@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Sheaves.KSheaf
 public import Mathlib.Topology.Sheaves.Sheaf
+public import Mathlib.Topology.Sheaves.Stalks
 public import Mathlib.Topology.Sets.BaseChangeNhds
 public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
 import Mathlib.CategoryTheory.Limits.Types.Filtered
@@ -26,13 +27,17 @@ and its value on each compact set `K` is the colimit of its values on the compac
 K-presheaves, and on a locally compact Hausdorff space K-sheaves are another description of sheaves
 (Pardon, Lemma A.1.8).
 
-This file constructs the passage from presheaves on the open sets to K-presheaves. The K-presheaf
+Mathlib constructs the passage from presheaves on the open sets to K-presheaves. The K-presheaf
 `P.toKPresheaf` of a presheaf `P` takes a compact set `K` to the colimit of the values of `P` on
 the open neighbourhoods of `K`: its elements are the germs along `K` of sections of `P` defined
-near `K`, and its restriction maps restrict germs. The germ along `K` of the sections over an open
-`U ⊇ K` is `P.kGerm K U h`, and `P.isColimitKGermCocone K` is the universal property of the
-colimit. The construction is functorial in `P` (`TopCat.Presheaf.toKPresheafFunctor`) and
-commutes with every functor preserving filtered colimits (`TopCat.Presheaf.toKPresheafCompIso`).
+near `K`, and its restriction maps restrict germs. The construction is functorial in `P`
+(`TopCat.Presheaf.toKPresheafFunctor`). This file writes the germ along `K` of the sections over
+an open `U ⊇ K` as `P.kGerm K U h`, the colimit insertion `TopCat.Presheaf.ιToKPresheafObj` with
+the neighbourhood unbundled, and shows that the construction commutes with every functor
+preserving filtered colimits (`TopCat.Presheaf.toKPresheafCompIso`).
+The stalk of `P` at a point `x` is the value of `P.toKPresheaf` on `{x}`
+(`TopCat.Presheaf.stalkIsoToKPresheafObj`), so it vanishes when that value does
+(`TopCat.Presheaf.isZero_stalk_of_isZero_toKPresheaf_obj`).
 
 The main theorem is that on a locally compact Hausdorff space the K-presheaf of a sheaf is a
 K-sheaf (`TopCat.Presheaf.IsSheaf.isKSheaf_toKPresheaf`), for sheaves of types and more generally
@@ -57,9 +62,9 @@ The first two axioms only use that `X` is Hausdorff. Local compactness is needed
 a point without compact neighbourhoods has an empty diagram of compact neighbourhoods.
 
 The converse construction, from K-presheaves to presheaves through limits over the compact subsets
-of an open set, is `TopCat.KPresheaf.toPresheaf` in `TauCeti.Topology.Sheaves.KSheaf.ToPresheaf`,
-and the equivalence between sheaves and K-sheaves is `TopCat.sheafEquivKSheaf` in
-`TauCeti.Topology.Sheaves.KSheaf.Equivalence`.
+of an open set, is Mathlib's `TopCat.KPresheaf.toPresheaf`, developed further in
+`TauCeti.Topology.Sheaves.KSheaf.ToPresheaf`, and the equivalence between sheaves and K-sheaves
+is `TopCat.sheafEquivKSheaf` in `TauCeti.Topology.Sheaves.KSheaf.Equivalence`.
 
 ## References
 
@@ -82,60 +87,39 @@ variable {C : Type u} [Category.{v} C] {X : TopCat.{w}} [HasColimitsOfSize.{w, w
 /-- The diagram of the values of a presheaf `P` on the open neighbourhoods of a compact set `K`,
 indexed by these neighbourhoods ordered by reverse inclusion. -/
 abbrev openNhdsDiagram (P : Presheaf C X) (K : Compacts X) : (↥K.openNhds)ᵒᵖ ⥤ C :=
-  (Set.mono_coe K.openNhds).functor.op ⋙ P
+  (Set.subtypeVal_monotone K.openNhds).functor.op ⋙ P
 
-/-- The K-presheaf of a presheaf `P`: its value on a compact set `K` is the colimit of the values
-of `P` on the open neighbourhoods of `K`, the germs along `K` of sections of `P`, and its
-restriction maps restrict germs to smaller compact sets. -/
+/-- The germ along a compact set `K` of a section of `P` over an open neighbourhood `U` of `K`:
+the colimit insertion `P.ιToKPresheafObj ⟨U, h⟩`, with the open neighbourhood unbundled. -/
 @[expose]
-noncomputable def toKPresheaf (P : Presheaf C X) : KPresheaf C X where
-  obj K := colimit (P.openNhdsDiagram K.unop)
-  map {_ L} f :=
-    colimit.pre (P.openNhdsDiagram L.unop) (Compacts.baseChangeOpenNhds_mono f.unop).functor.op
-  map_id K := colimit.hom_ext fun U ↦ (colimit.ι_pre (P.openNhdsDiagram K.unop)
-    (Compacts.baseChangeOpenNhds_mono (𝟙 _)).functor.op U).trans (Category.comp_id _).symm
-  map_comp {_ _ M} f g := (colimit.pre_pre (P.openNhdsDiagram M.unop)
-    (Compacts.baseChangeOpenNhds_mono g.unop).functor.op
-    (Compacts.baseChangeOpenNhds_mono f.unop).functor.op).symm
-
-/-- The germ along a compact set `K` of a section of `P` over an open neighbourhood `U` of `K`. -/
 noncomputable def kGerm (P : Presheaf C X) (K : Compacts X) (U : Opens X) (h : (K : Set X) ⊆ U) :
     P.obj (op U) ⟶ P.toKPresheaf.obj (op K) :=
-  colimit.ι (P.openNhdsDiagram K) (op ⟨U, h⟩)
+  P.ιToKPresheafObj (K := K) ⟨U, h⟩
 
 /-- Restricting a section to a smaller open neighbourhood does not change its germ. -/
 @[reassoc (attr := simp), elementwise nosimp (attr := simp)]
 theorem kGerm_res (P : Presheaf C X) (K : Compacts X) {U V : Opens X} (i : U ⟶ V)
     (hU : (K : Set X) ⊆ U) :
     P.map i.op ≫ P.kGerm K U hU = P.kGerm K V (hU.trans i.le) :=
-  colimit.w (P.openNhdsDiagram K) (homOfLE (show (⟨U, hU⟩ : ↥K.openNhds) ≤ ⟨V, hU.trans i.le⟩
-    from i.le)).op
+  P.toKPresheafObj_w (K := K) (U := ⟨V, hU.trans i.le⟩) (V := ⟨U, hU⟩)
+    (homOfLE (show (⟨U, hU⟩ : ↥K.openNhds) ≤ ⟨V, hU.trans i.le⟩ from i.le)).op
+
+/-- The restriction maps `P.toKPresheafMap` send the germ of a section along `K` to its germ along
+a smaller compact set `L`. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem kGerm_toKPresheafMap (P : Presheaf C X) {K L : Compacts X} (i : L ⟶ K) (U : Opens X)
+    (h : (K : Set X) ⊆ U) :
+    P.kGerm K U h ≫ P.toKPresheafMap i = P.kGerm L U ((show (L : Set X) ⊆ K from i.le).trans h) :=
+  P.ι_toKPresheafMap i ⟨U, h⟩
 
 /-- The restriction maps of `P.toKPresheaf` send the germ of a section along `K` to its germ along
 a smaller compact set. -/
-@[reassoc (attr := simp), elementwise nosimp (attr := simp)]
+@[reassoc, elementwise nosimp]
 theorem kGerm_toKPresheaf_map (P : Presheaf C X) {K L : Compacts X} (f : op K ⟶ op L)
     (U : Opens X) (h : (K : Set X) ⊆ U) :
     P.kGerm K U h ≫ P.toKPresheaf.map f =
       P.kGerm L U ((show (L : Set X) ⊆ K from f.unop.le).trans h) :=
-  colimit.ι_pre (P.openNhdsDiagram L) (Compacts.baseChangeOpenNhds_mono f.unop).functor.op
-    (op ⟨U, h⟩)
-
-/-- The cocone of germs along `K` over the values of `P` on the open neighbourhoods of `K`. -/
-@[expose, simps]
-noncomputable def kGermCocone (P : Presheaf C X) (K : Compacts X) :
-    Cocone (P.openNhdsDiagram K) where
-  pt := P.toKPresheaf.obj (op K)
-  ι :=
-    { app U := P.kGerm K U.unop.val U.unop.property
-      naturality _ V i := (P.kGerm_res K i.unop.le.hom V.unop.property).trans
-          (Category.comp_id _).symm }
-
-/-- The value of `P.toKPresheaf` on a compact set `K` is the colimit of the values of `P` on the
-open neighbourhoods of `K`, with the germs as colimit insertions. -/
-noncomputable def isColimitKGermCocone (P : Presheaf C X) (K : Compacts X) :
-    IsColimit (P.kGermCocone K) :=
-  colimit.isColimit _
+  P.ι_toKPresheafMap f.unop ⟨U, h⟩
 
 /-- Morphisms out of a value of `P.toKPresheaf` agreeing on all germs are equal. -/
 @[ext]
@@ -143,46 +127,79 @@ theorem toKPresheaf_hom_ext (P : Presheaf C X) {K : Compacts X} {Z : C}
     {f g : P.toKPresheaf.obj (op K) ⟶ Z}
     (h : ∀ (U : Opens X) (hU : (K : Set X) ⊆ U), P.kGerm K U hU ≫ f = P.kGerm K U hU ≫ g) :
     f = g :=
-  (P.isColimitKGermCocone K).hom_ext fun U ↦
-    h U.unop.val U.unop.property
+  toKPresheafObj_hom_ext f g fun U ↦ h U.val U.property
 
-/-- The morphism of K-presheaves induced by a morphism of presheaves: on each compact set `K` it
-sends the germ along `K` of a section to the germ of its image. -/
-noncomputable def toKPresheafMap {P Q : Presheaf C X} (φ : P ⟶ Q) :
-    P.toKPresheaf ⟶ Q.toKPresheaf where
-  app K := colimMap (Functor.whiskerLeft (Set.mono_coe K.unop.openNhds).functor.op φ)
-  naturality _ L f := colimit.pre_map
-    (Functor.whiskerLeft (Set.mono_coe L.unop.openNhds).functor.op φ)
-    (Compacts.baseChangeOpenNhds_mono f.unop).functor.op
-
-/-- `toKPresheafMap φ` sends the germ of a section to the germ of its image under `φ`. -/
+/-- The components of `toKPresheafFunctorMap φ` send the germ of a section to the germ of its
+image under `φ`. -/
 @[reassoc (attr := simp), elementwise (attr := simp)]
-theorem kGerm_toKPresheafMap_app {P Q : Presheaf C X} (φ : P ⟶ Q) (K : Compacts X) (U : Opens X)
-    (h : (K : Set X) ⊆ U) :
-    P.kGerm K U h ≫ (toKPresheafMap φ).app (op K) = φ.app (op U) ≫ Q.kGerm K U h :=
-  ι_colimMap _ _
-
-variable (C X) in
-/-- Taking K-presheaves, as a functor from presheaves to K-presheaves. -/
-@[expose, simps]
-noncomputable def toKPresheafFunctor : Presheaf C X ⥤ KPresheaf C X where
-  obj P := P.toKPresheaf
-  map φ := toKPresheafMap φ
-  map_id P := by
-    ext ⟨K⟩ U hU
-    -- `(𝟙 P).app (op U)` is `𝟙 (P.obj (op U))` by definition of the functor category; the
-    -- category instance on `Presheaf C X` has no `simp` lemma unfolding it.
-    exact (P.kGerm_toKPresheafMap_app (𝟙 P) K U hU).trans
-      ((Category.id_comp _).trans (Category.comp_id _).symm)
-  map_comp φ ψ := by
-    ext ⟨K⟩ U hU
-    simp
+theorem kGerm_toKPresheafFunctorMapApp {P Q : Presheaf C X} (φ : P ⟶ Q) (K : Compacts X)
+    (U : Opens X) (h : (K : Set X) ⊆ U) :
+    P.kGerm K U h ≫ toKPresheafFunctorMapApp φ K = φ.app (op U) ≫ Q.kGerm K U h :=
+  ι_toKPresheafFunctorMapApp φ (K := K) ⟨U, h⟩
 
 /-- The value on `∅` of the K-presheaf of a sheaf is terminal. -/
 noncomputable def isTerminalToKPresheafObjBot {P : Presheaf C X} (hP : P.IsSheaf) :
     IsTerminal (P.toKPresheaf.obj (op ⊥)) :=
-  (Sheaf.isTerminalOfEmpty ⟨P, hP⟩).ofIso <| ((P.isColimitKGermCocone ⊥).coconePointUniqueUpToIso
-    (colimitOfDiagramTerminal Compacts.isInitialBotOpensOpenNhdsBot.op _)).symm
+  (Sheaf.isTerminalOfEmpty ⟨P, hP⟩).ofIso <|
+    ((P.isColimitToKPresheafObjCocone ⊥).coconePointUniqueUpToIso
+      (colimitOfDiagramTerminal Compacts.isInitialBotOpensOpenNhdsBot.op _)).symm
+
+section Stalk
+
+variable {C : Type u} [Category.{w} C] [HasColimitsOfSize.{w, w} C]
+
+/-- **The stalk of a presheaf is its value along a point.** The open neighbourhoods of `x` are the
+open neighbourhoods of the compact set `{x}`, so the stalk of `P` at `x` is the value of
+`P.toKPresheaf` on `{x}`: germs at `x` are germs along `{x}`. -/
+noncomputable def stalkIsoToKPresheafObj (P : Presheaf C X) (x : X) :
+    P.stalk x ≅ P.toKPresheaf.obj (op {x}) :=
+  let hom : P.stalk x ⟶ P.toKPresheaf.obj (op {x}) := colimit.desc ((OpenNhds.inclusion x).op ⋙ P)
+    { pt := P.toKPresheaf.obj (op {x})
+      ι :=
+        { app U := P.kGerm {x} U.unop.val (singleton_subset_iff.2 U.unop.property)
+          naturality _ _ i := (P.kGerm_res _ i.unop _).trans (Category.comp_id _).symm } }
+  let inv : P.toKPresheaf.obj (op {x}) ⟶ P.stalk x := (P.isColimitToKPresheafObjCocone {x}).desc
+    { pt := P.stalk x
+      ι :=
+        { app U := P.germ U.unop.val x (singleton_subset_iff.1 U.unop.property)
+          naturality _ _ i :=
+            (P.germ_res' i.unop.le.hom.op _ _).trans (Category.comp_id _).symm } }
+  -- the germ at `x` of a section is sent to its germ along `{x}`, and back
+  have hom_germ (U : Opens X) (hU : x ∈ U) :
+      P.germ U x hU ≫ hom = P.kGerm {x} U (singleton_subset_iff.2 hU) :=
+    colimit.ι_desc (F := (OpenNhds.inclusion x).op ⋙ P) _ (op (⟨U, hU⟩ : OpenNhds x))
+  have inv_kGerm (U : Opens X) (hU : ({x} : Set X) ⊆ U) :
+      P.kGerm {x} U hU ≫ inv = P.germ U x (singleton_subset_iff.1 hU) :=
+    (P.isColimitToKPresheafObjCocone {x}).fac _ (op (⟨U, hU⟩ : ↥(Compacts.openNhds {x})))
+  { hom, inv
+    hom_inv_id := P.stalk_hom_ext fun U hU ↦ by
+      rw [Category.comp_id, reassoc_of% hom_germ, inv_kGerm]
+    inv_hom_id := P.toKPresheaf_hom_ext fun U hU ↦ by
+      rw [Category.comp_id, reassoc_of% inv_kGerm, hom_germ] }
+
+/-- The isomorphism `TopCat.Presheaf.stalkIsoToKPresheafObj` sends the germ of a section at `x`
+to its germ along `{x}`. -/
+@[reassoc (attr := simp)]
+theorem germ_stalkIsoToKPresheafObj_hom (P : Presheaf C X) (U : Opens X) (x : X) (hx : x ∈ U) :
+    P.germ U x hx ≫ (P.stalkIsoToKPresheafObj x).hom =
+      P.kGerm {x} U (singleton_subset_iff.2 hx) :=
+  colimit.ι_desc (F := (OpenNhds.inclusion x).op ⋙ P) _ (op (⟨U, hx⟩ : OpenNhds x))
+
+/-- The inverse of `TopCat.Presheaf.stalkIsoToKPresheafObj` sends the germ of a section along `{x}`
+to its germ at `x`. -/
+@[reassoc (attr := simp)]
+theorem kGerm_stalkIsoToKPresheafObj_inv (P : Presheaf C X) (U : Opens X) (x : X)
+    (hx : ({x} : Set X) ⊆ U) :
+    P.kGerm {x} U hx ≫ (P.stalkIsoToKPresheafObj x).inv =
+      P.germ U x (singleton_subset_iff.1 hx) :=
+  (P.isColimitToKPresheafObjCocone {x}).fac _ (op (⟨U, hx⟩ : ↥(Compacts.openNhds {x})))
+
+/-- **A presheaf with no germs along a point has zero stalk there.** -/
+theorem isZero_stalk_of_isZero_toKPresheaf_obj (P : Presheaf C X) {x : X}
+    (h : IsZero (P.toKPresheaf.obj (op {x}))) : IsZero (P.stalk x) :=
+  h.of_iso (P.stalkIsoToKPresheafObj x)
+
+end Stalk
 
 section Types
 
@@ -192,7 +209,8 @@ variable (P : Presheaf (Type w) X)
 section over an open neighbourhood of `K`. -/
 theorem exists_kGerm_apply_eq {K : Compacts X} (x : P.toKPresheaf.obj (op K)) :
     ∃ (U : Opens X) (hU : (K : Set X) ⊆ U) (s : P.obj (op U)), P.kGerm K U hU s = x := by
-  obtain ⟨⟨U⟩, s, rfl⟩ := Types.jointly_surjective_of_isColimit (P.isColimitKGermCocone K) x
+  obtain ⟨⟨U⟩, s, rfl⟩ :=
+    Types.jointly_surjective_of_isColimit (P.isColimitToKPresheafObjCocone K) x
   exact ⟨U.val, U.property, s, rfl⟩
 
 /-- Two sections of a presheaf of types have the same germ along `K` exactly when they agree on an
@@ -202,7 +220,7 @@ theorem kGerm_apply_eq_kGerm_apply_iff {K : Compacts X} {U V : Opens X} (hU : (K
     P.kGerm K U hU s = P.kGerm K V hV t ↔
       ∃ (W : Opens X) (_ : (K : Set X) ⊆ W) (iU : W ⟶ U) (iV : W ⟶ V),
         P.map iU.op s = P.map iV.op t := by
-  refine (Types.FilteredColimit.isColimit_eq_iff _ (P.isColimitKGermCocone K)
+  refine (Types.FilteredColimit.isColimit_eq_iff _ (P.isColimitToKPresheafObjCocone K)
     (i := op ⟨U, hU⟩) (j := op ⟨V, hV⟩)).trans ⟨?_, ?_⟩
   · rintro ⟨⟨W⟩, iU, iV, h⟩
     exact ⟨W.val, W.property, homOfLE iU.unop.le, homOfLE iV.unop.le, h⟩
@@ -350,41 +368,49 @@ theorem toKPresheaf_hom_ext_of_preservesColimits {K : Compacts X} {Z : D}
     (h : ∀ (U : Opens X) (hU : (K : Set X) ⊆ U),
       G.map (P.kGerm K U hU) ≫ f = G.map (P.kGerm K U hU) ≫ g) :
     f = g :=
-  (isColimitOfPreserves G (P.isColimitKGermCocone K)).hom_ext fun U ↦
+  (isColimitOfPreserves G (P.isColimitToKPresheafObjCocone K)).hom_ext fun U ↦
     h U.unop.val U.unop.property
+
+/-- The value on `K` of `toKPresheafCompIso`: the image under `G` of the colimit of the germs of
+`P` along `K` is the colimit of the germs of `P ⋙ G` along `K`. -/
+private noncomputable def toKPresheafCompIsoApp (K : Compacts X) :
+    G.obj (P.toKPresheaf.obj (op K)) ≅ (toKPresheaf (P ⋙ G)).obj (op K) :=
+  (isColimitOfPreserves G (P.isColimitToKPresheafObjCocone K)).coconePointUniqueUpToIso
+    (isColimitToKPresheafObjCocone (P ⋙ G) K)
+
+@[reassoc]
+private lemma kGerm_toKPresheafCompIsoApp_hom (K : Compacts X) (U : Opens X)
+    (h : (K : Set X) ⊆ U) :
+    G.map (P.kGerm K U h) ≫ (P.toKPresheafCompIsoApp G K).hom = kGerm (P ⋙ G) K U h :=
+  IsColimit.comp_coconePointUniqueUpToIso_hom
+    (isColimitOfPreserves G (P.isColimitToKPresheafObjCocone K))
+    (isColimitToKPresheafObjCocone (P ⋙ G) K) (op (⟨U, h⟩ : ↥K.openNhds))
 
 /-- Taking K-presheaves commutes with a functor that preserves filtered colimits. -/
 noncomputable def toKPresheafCompIso : P.toKPresheaf ⋙ G ≅ toKPresheaf (P ⋙ G) :=
-  NatIso.ofComponents (fun K ↦ preservesColimitIso G (P.openNhdsDiagram K.unop)) fun {K L} f ↦
+  NatIso.ofComponents (fun K ↦ P.toKPresheafCompIsoApp G K.unop) fun {K L} f ↦
     P.toKPresheaf_hom_ext_of_preservesColimits G fun U hU ↦ by
       -- Both composites send the image under `G` of a germ of `P` along `K` to the germ of
       -- `P ⋙ G` along `L`.
       rw [Functor.comp_map, ← G.map_comp_assoc, kGerm_toKPresheaf_map]
-      calc _ = kGerm (P ⋙ G) L.unop U _ := ι_preservesColimitIso_hom G _ _
+      calc _ = kGerm (P ⋙ G) L.unop U _ := P.kGerm_toKPresheafCompIsoApp_hom G _ _ _
         _ = kGerm (P ⋙ G) K.unop U hU ≫ (toKPresheaf (P ⋙ G)).map f :=
           (kGerm_toKPresheaf_map _ f U hU).symm
-        _ = _ := (ι_preservesColimitIso_hom_assoc G (P.openNhdsDiagram K.unop) _ _).symm
-
-theorem toKPresheafCompIso_hom_app (K : Compacts X) :
-    (P.toKPresheafCompIso G).hom.app (op K) = (preservesColimitIso G (P.openNhdsDiagram K)).hom :=
-  (rfl)
-
-theorem toKPresheafCompIso_inv_app (K : Compacts X) :
-    (P.toKPresheafCompIso G).inv.app (op K) = (preservesColimitIso G (P.openNhdsDiagram K)).inv :=
-  (rfl)
+        _ = _ := (P.kGerm_toKPresheafCompIsoApp_hom_assoc G K.unop U hU _).symm
 
 /-- `P.toKPresheafCompIso G` sends the image under `G` of a germ of `P` to the germ of `P ⋙ G`. -/
 @[reassoc (attr := simp)]
 theorem kGerm_toKPresheafCompIso_hom_app (K : Compacts X) (U : Opens X) (h : (K : Set X) ⊆ U) :
     G.map (P.kGerm K U h) ≫ (P.toKPresheafCompIso G).hom.app (op K) = kGerm (P ⋙ G) K U h :=
-  ι_preservesColimitIso_hom G (P.openNhdsDiagram K) _
+  P.kGerm_toKPresheafCompIsoApp_hom G K U h
 
 /-- `(P.toKPresheafCompIso G).inv` sends a germ of `P ⋙ G` to the image under `G` of the germ
 of `P`. -/
 @[reassoc (attr := simp)]
 theorem kGerm_toKPresheafCompIso_inv_app (K : Compacts X) (U : Opens X) (h : (K : Set X) ⊆ U) :
     kGerm (P ⋙ G) K U h ≫ (P.toKPresheafCompIso G).inv.app (op K) = G.map (P.kGerm K U h) :=
-  ι_preservesColimitIso_inv G (P.openNhdsDiagram K) _
+  (Iso.comp_inv_eq ((P.toKPresheafCompIso G).app (op K))).2
+    (P.kGerm_toKPresheafCompIso_hom_app G K U h).symm
 
 end Functor
 

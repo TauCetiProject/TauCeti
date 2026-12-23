@@ -136,18 +136,18 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 resolvent set is nonempty: the domain embeds compactly in `L²(M, μ)`. -/
 theorem hasCompactResolvent_chartSobolevRealization_iff (hm : 0 < m) :
     (chartSobolevRealization hμ hc ψ hψ P hm.le).HasCompactResolvent ↔
-      (chartSobolevRealization hμ hc ψ hψ P hm.le).resolventSet.Nonempty := by
-  refine ⟨LinearPMap.HasCompactResolvent.nonempty_resolventSet, fun ⟨z, hz⟩ ↦ ?_⟩
+      (chartSobolevRealization hμ hc ψ hψ P hm.le).continuousResolventSet.Nonempty := by
+  refine ⟨LinearPMap.HasCompactResolvent.nonempty_continuousResolventSet, fun ⟨z, hz⟩ ↦ ?_⟩
   rw [chartSobolevRealization_def] at hz ⊢
   exact ContinuousLinearMap.hasCompactResolvent_domainOperator
     (isCompactOperator_chartSobolevToLp hc ψ hμ hψ hm)
-    (ContinuousLinearMap.mem_resolventSet_domainOperator_iff.1 hz)
+    (ContinuousLinearMap.mem_continuousResolventSet_domainOperator_iff.1 hz)
 
 /-- **The spectrum of a realization of positive order is discrete.** For `m > 0`, if the
 realization in `L²(M, μ)` of an operator `P` with domain `H^m(M)` has a resolvent point, then its
 spectrum meets every bounded set of `ℂ` in finitely many points. -/
 theorem finite_inter_spectrum_chartSobolevRealization (hm : 0 < m)
-    (h₀ : (chartSobolevRealization hμ hc ψ hψ P hm.le).resolventSet.Nonempty) {s : Set ℂ}
+    (h₀ : (chartSobolevRealization hμ hc ψ hψ P hm.le).continuousResolventSet.Nonempty) {s : Set ℂ}
     (hs : Bornology.IsBounded s) :
     (s ∩ (chartSobolevRealization hμ hc ψ hψ P hm.le).spectrum).Finite := by
   rw [chartSobolevRealization_def] at h₀ ⊢
@@ -159,7 +159,7 @@ the realization in `L²(M, μ)` of an operator `P` with domain `H^m(M)` has a re
 `z` lies in its spectrum exactly when it is an eigenvalue: the kernel of the shift by `z` is
 nonzero. -/
 theorem mem_spectrum_chartSobolevRealization_iff (hm : 0 < m)
-    (h₀ : (chartSobolevRealization hμ hc ψ hψ P hm.le).resolventSet.Nonempty) {z : ℂ} :
+    (h₀ : (chartSobolevRealization hμ hc ψ hψ P hm.le).continuousResolventSet.Nonempty) {z : ℂ} :
     z ∈ (chartSobolevRealization hμ hc ψ hψ P hm.le).spectrum ↔
       ((chartSobolevRealization hμ hc ψ hψ P hm.le).subScalar z).ker ≠ ⊥ := by
   rw [chartSobolevRealization_def] at h₀ ⊢
@@ -176,11 +176,12 @@ theorem IsClassicalElliptic.hasCompactResolvent_chartSobolevRealization [NeZero 
       ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (P v x) ∂μ) :
     (chartSobolevRealization hμ hc ψ hψ P hm.le).HasCompactResolvent :=
   (hasCompactResolvent_chartSobolevRealization_iff hμ hc ψ hψ P hm).2
-    ⟨_, (hPe.isSelfAdjoint_chartSobolevRealization hμ hc ψ hψ hm.le hPP).I_mem_resolventSet⟩
+    ⟨_,
+      (hPe.isSelfAdjoint_chartSobolevRealization hμ hc ψ hψ hm.le hPP).I_mem_continuousResolventSet⟩
 
 /-! ### Smoothness of eigenfunctions -/
 
-omit [MeasurableSpace M] [BorelSpace M] in
+omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 include hψ in
 /-- **Eigenfunctions of an elliptic operator are smooth.** On a compact manifold, let `P` be an
 elliptic classical pseudodifferential operator of order `m > 0`, and let `r + m ≤ s`. If
@@ -192,6 +193,7 @@ theorem IsClassicalElliptic.exists_toChartSobolevSpace_eq_of_chartSobolevExtensi
     (hx : chartSobolevExtension hc ψ hc ψ P s r x =
       z • chartSobolevInclusion hc ψ (by linarith) x) :
     ∃ u, P u = z • u ∧ toChartSobolevSpace hc ψ s u = x := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one hc ψ hψ
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   -- The equation `P x = z x` already holds in `H^{s - m}(M)`.
   replace hx : chartSobolevExtension hc ψ hc ψ P s (s - m) x =
@@ -216,7 +218,7 @@ theorem IsClassicalElliptic.exists_toChartSobolevSpace_eq_of_chartSobolevExtensi
       -- If `x ∈ H^{s + k m}(M)`, then `P x = z x ∈ H^{s + k m}(M)`, so `x ∈ H^{s + (k + 1) m}(M)`.
       obtain ⟨y, hy⟩ := ih
       have hk : s + (k + 1 : ℕ) * m - m ≤ s + k * m := by push_cast; linarith
-      refine hPe.exists_chartSobolevInclusion_eq hP hψ hψ _
+      refine hPe.exists_chartSobolevInclusion_eq hψ hψ _
         (y := chartSobolevInclusion hc ψ hk (z • y)) ?_
       rw [hx, ← hy]
       simp
@@ -248,7 +250,7 @@ theorem IsClassicalElliptic.exists_toLp_eq_of_chartSobolevRealization_eq_smul {P
 
 /-! ### Elliptic regularity in `L²` -/
 
-omit [MeasurableSpace M] [BorelSpace M] in
+omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 include hψ in
 /-- Elliptic regularity on the Sobolev scale
 (`TauCeti.IsClassicalElliptic.exists_chartSobolevInclusion_eq`), with the orders `s - m` and
@@ -260,8 +262,7 @@ private theorem IsClassicalElliptic.exists_chartSobolevInclusion_eq_of_add_eq {P
     ∃ x' : chartSobolevSpace hc ψ T, chartSobolevInclusion hc ψ (by linarith) x' = x := by
   obtain rfl : r = s - m := by linarith
   obtain rfl : t = T - m := by linarith
-  exact hPe.exists_chartSobolevInclusion_eq
-    (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)) hψ hψ _ hxz
+  exact hPe.exists_chartSobolevInclusion_eq hψ hψ _ hxz
 
 /-- **Elliptic regularity in `L²`.** On a compact manifold, let `P` be an elliptic classical
 pseudodifferential operator of order `m ≥ 0`, with realization `A` in `L²(M, μ)` of domain
@@ -407,7 +408,7 @@ theorem IsClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul [NeZero n]
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   -- Its spectrum is discrete, and contains every eigenvalue of `P`.
   refine (finite_inter_spectrum_chartSobolevRealization hμ hc ψ hψ P hm
-    ⟨_, hA.I_mem_resolventSet⟩ hs).subset ?_
+    ⟨_, hA.I_mem_continuousResolventSet⟩ hs).subset ?_
   rintro z ⟨hzs, u, hu, hPu⟩
   refine ⟨hzs, (LinearPMap.mem_spectrum_iff _ z).2 fun hz ↦ hu (ContMDiffMap.toL2_injective μ ?_)⟩
   have h := LinearPMap.eq_zero_of_apply_eq_smul hz

@@ -59,8 +59,9 @@ data are pairs in `X × Bool`, and real scores are read against a Boolean label 
 * `TauCeti.coe_labelUnit`, `TauCeti.labelUnit_smul`, `TauCeti.expect_comp_labelUnit`: the unit
   sign is the real sign, acts as it on real vector spaces, and transports averages over the sign
   cube `ι → ℤˣ` to averages over sign vectors `ι → Bool`.
-* `TauCeti.measurable_zeroOneLoss`, `TauCeti.integrable_zeroOneLoss`: the `0`–`1` loss of a
-  measurable classifier is measurable, and integrable under a finite measure.
+* `TauCeti.zeroOneLoss_mem_Icc`, `TauCeti.measurable_zeroOneLoss`,
+  `TauCeti.integrable_zeroOneLoss`: the `0`–`1` loss of a classifier takes values in `[0, 1]`,
+  and that of a measurable classifier is measurable, and integrable under a finite measure.
 * `TauCeti.classificationError_eq_integral`: the error mass of a measurable classifier as the
   integral of the `0`–`1` loss.
 * `TauCeti.measurable_classificationError`: under an s-finite measure, the error mass of a
@@ -263,6 +264,12 @@ private theorem zeroOneLoss_eq_indicator (h : X → Bool) :
       {z : X × Bool | h z.1 ≠ z.2}.indicator 1 := by
   ext w
   simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply, ne_eq, ite_not]
+
+omit [MeasurableSpace X] in
+/-- The `0`–`1` loss of a classifier takes values in `[0, 1]`. -/
+theorem zeroOneLoss_mem_Icc (h : X → Bool) (w : X × Bool) :
+    (if h w.1 = w.2 then (0 : ℝ) else 1) ∈ Set.Icc 0 1 := by
+  split_ifs <;> simp
 
 /-- The `0`–`1` loss of a measurable classifier is measurable. -/
 @[fun_prop]

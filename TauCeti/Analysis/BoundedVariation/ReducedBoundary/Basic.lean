@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.BoundedVariation.RelativeIsoperimetric
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.MeasureTheory.Covering.Besicovitch
@@ -48,14 +49,18 @@ proves their basic properties.
   (`TauCeti.locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary`), and in
   particular to be null-measurable on `Ω`
   (`TauCeti.nullMeasurableSet_restrict_of_mem_reducedBoundary`), so otherwise `∂*s` is empty
-  (`TauCeti.reducedBoundary_eq_empty_of_not`).
+  (`TauCeti.reducedBoundary_eq_empty_of_not`). In dimension zero there are no unit vectors, so
+  `∂*s` is empty (`TauCeti.reducedBoundary_eq_empty_of_finrank_eq_zero`).
 * Every point of the reduced boundary lies in the support of `|Dχ_s|`
   (`TauCeti.variationMeasure_preimage_closedBall_ne_zero`). Hence `s` has nonzero perimeter and
   positive measure in every small ball around it (`TauCeti.perimeter_ball_ne_zero`,
   `TauCeti.measure_inter_ball_pos`). Its perimeter in a small ball `ball x r` is at most the
   perimeter measure of `closedBall x r`, as for any point of `Ω` when `s` has locally finite
   perimeter (`TauCeti.eventually_perimeter_ball_le_variationMeasure_closedBall`,
-  `TauCeti.eventually_perimeter_ball_le_variationMeasure_closedBall_of_mem_reducedBoundary`), and,
+  `TauCeti.eventually_perimeter_ball_le_variationMeasure_closedBall_of_mem_reducedBoundary`), and
+  it is nonzero when `s` and its complement both charge the ball
+  (`TauCeti.variationMeasure_closedBall_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero`).
+  Moreover,
   when `μ` is an additive Haar measure, the point lies in the topological frontier of `s`
   (`TauCeti.reducedBoundary_subset_frontier`). Then `|Dχ_s|` vanishes off the frontier
   (`TauCeti.variationMeasure_indicator_compl_frontier_eq_zero`).
@@ -190,6 +195,15 @@ theorem reducedBoundary_eq_empty_of_not (h : ¬(LocallyIntegrableOn (s.indicator
   eq_empty_of_forall_notMem fun _ hx =>
     h (locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hx)
 
+/-- In dimension zero the reduced boundary is empty, since there are no unit vectors. -/
+theorem reducedBoundary_eq_empty_of_finrank_eq_zero (hn : Module.finrank ℝ E = 0) :
+    reducedBoundary μ Ω s = ∅ := by
+  have := Module.finrank_zero_iff.1 hn
+  refine eq_empty_of_forall_notMem fun x hx => ?_
+  obtain ⟨-, ν, hν, -⟩ := mem_reducedBoundary.1 hx
+  rw [Subsingleton.elim ν 0, norm_zero] at hν
+  exact zero_ne_one hν
+
 /-- A point of the reduced boundary forces `s` to be null-measurable on `Ω`. -/
 theorem nullMeasurableSet_restrict_of_mem_reducedBoundary (hx : x ∈ reducedBoundary μ Ω s) :
     NullMeasurableSet s (μ.restrict Ω) :=
@@ -233,6 +247,22 @@ theorem perimeter_ball_le_variationMeasure_closedBall
       variationMeasure μ Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x r) := by
   rw [perimeter_def, ← variationMeasure_preimage_coe hu hfin (U := ⟨ball x r, isOpen_ball⟩) hr]
   exact measure_mono (preimage_mono ball_subset_closedBall)
+
+/-- **The perimeter measure charges a ball that `s` splits.** For a set of locally finite
+perimeter in `Ω` and a ball `ball x r ⊆ Ω` such that both `s ∩ ball x r` and `ball x r \ s` have
+nonzero measure, the perimeter measure of `closedBall x r` is nonzero: by the Poincaré inequality
+`s` has nonzero perimeter in `ball x r`
+(`TauCeti.perimeter_ball_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero`). -/
+theorem variationMeasure_closedBall_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero
+    [μ.IsAddHaarMeasure] (hu : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞) {r : ℝ}
+    (hr : ball x r ⊆ Ω) (hin : μ (s ∩ ball x r) ≠ 0) (hout : μ (ball x r \ s) ≠ 0) :
+    variationMeasure μ Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x r) ≠ 0 := fun h0 =>
+  perimeter_ball_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero
+    ((aemeasurable_indicator_const_iff (1 : ℝ)).1
+      (hu.mono_set hr).aestronglyMeasurable.aemeasurable) hin hout
+    (nonpos_iff_eq_zero.1 ((perimeter_ball_le_variationMeasure_closedBall hu hfin hr).trans_eq h0))
 
 /-- For a set of locally finite perimeter in `Ω` and a point `x ∈ Ω`, for every small `r > 0`, the
 perimeter of `s` in `ball x r` is at most the perimeter measure of `closedBall x r`. -/

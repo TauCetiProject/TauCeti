@@ -197,7 +197,7 @@ theorem periodFiltration_zero : v.periodFiltration p r 0 = ⊤ := by
 /-- The ideals `{x | v x ^ p ≤ v p ^ i}` decrease in `i`. -/
 theorem periodFiltrationIdeal_antitone : Antitone (v.periodFiltrationIdeal p) := fun _ _ hij =>
   Ideal.span_mono fun _ hx =>
-    Set.mem_ofPred.2 (hx.trans (pow_le_pow_right_of_le_one' (v.map_natCast_le_one p) hij))
+    Set.mem_ofPred.2 (hx.trans (pow_le_pow_right_of_le_one (v.map_natCast_le_one p) hij))
 
 /-- The filtration `Filⁱ A` is decreasing in `i`. -/
 theorem periodFiltration_antitone : Antitone (v.periodFiltration p r) := fun _ _ hij =>
@@ -214,7 +214,7 @@ theorem periodIdeal_le_periodFiltrationIdeal [hp : Fact p.Prime] {i : ℕ} (hi :
   have h₂ := pow_lt_pow_left₀ hx zero_le hp.out.ne_zero
   rw [← pow_mul, ← pow_mul, mul_comm p] at h₁
   rw [← pow_mul, ← pow_mul] at h₂
-  exact (h₁.trans h₂).not_ge (pow_le_pow_right_of_le_one' (v.map_natCast_le_one p)
+  exact (h₁.trans h₂).not_ge (pow_le_pow_right_of_le_one (v.map_natCast_le_one p)
     (by nlinarith [Nat.sub_le p 1]))
 
 /-- The ideal `{x | v x ^ p ≤ v p ^ i}` lies in the period ideal for `r < i`, as
@@ -316,7 +316,7 @@ private lemma frobLift_mem_periodIdeal [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0)
         rw [← pow_mul, ← pow_add]; congr 1; have := hp.out.one_le; zify [this]; ring
     _ ≤ v (p : E) ^ r * (v (p : E) ^ i) ^ (p - 1) := by
         rw [← pow_mul]
-        exact mul_le_mul_right (pow_le_pow_right_of_le_one' (v.map_natCast_le_one p)
+        exact mul_le_mul_right (pow_le_pow_right_of_le_one (v.map_natCast_le_one p)
           (Nat.mul_le_mul_right _ hi)) _
     _ = (v (p : E) ^ i) ^ (p - 1) * v (p : E) ^ r := mul_comm _ _
 
@@ -354,6 +354,29 @@ theorem periodFrobenius_eq_mk [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p :
   rw [← frobLift_eq hp0 hx hy, Ideal.Quotient.eq]
   obtain ⟨hx', hx'a⟩ := (exists_mk_eq a).choose_spec
   exact frobLift_sub_mem hp0 hp1 hr hi hx' hx (Ideal.Quotient.eq.1 (hx'a.trans hxa.symm))
+
+/-- The class of `x` belongs to `Filⁱ` and has divided Frobenius `[y]` iff one can divide
+`x ^ p` by `(-p) ^ i` integrally and the quotient agrees with `y` modulo the period ideal.
+In particular, the congruence is imposed *after* division. -/
+theorem periodFrobenius_mk_eq_mk_iff [Fact p.Prime] (hp0 : (p : E) ≠ 0)
+    (hp1 : v (p : E) < 1) (hr : r + 1 < p) {i : ℕ} (hi : i ≤ r) (x y : v.integer) :
+    (∃ h : Ideal.Quotient.mk _ x ∈ v.periodFiltration p r i,
+      v.periodFrobenius p r i ⟨_, h⟩ = Ideal.Quotient.mk _ y) ↔
+    ∃ z : v.integer, x ^ p = (-(p : v.integer)) ^ i * z ∧ z - y ∈ v.periodIdeal p r := by
+  constructor
+  · rintro ⟨h, heq⟩
+    have hx : x ∈ v.periodFiltrationIdeal p i :=
+      (Ideal.mem_quotient_iff_mem (periodIdeal_le_periodFiltrationIdeal hi)).mp h
+    refine ⟨_, (frobLift_spec hx).symm, Ideal.Quotient.eq.mp ?_⟩
+    rw [periodFrobenius_eq_mk hp0 hp1 hr hi hx rfl (frobLift_spec hx)] at heq
+    exact heq
+  · rintro ⟨z, hz, hzy⟩
+    have hx : x ∈ v.periodFiltrationIdeal p i := by
+      rw [mem_periodFiltrationIdeal]
+      simpa [Algebra.algebraMap_ofSubsemiring_apply] using
+        (integer.integers v).le_of_dvd (show (-(p : v.integer)) ^ i ∣ x ^ p from ⟨z, hz⟩)
+    exact ⟨Ideal.mem_map_of_mem _ hx, (periodFrobenius_eq_mk hp0 hp1 hr hi hx rfl hz.symm).trans
+      (Ideal.Quotient.eq.mpr hzy)⟩
 
 /-- `φᵢ = 0` for `r < i`. -/
 theorem periodFrobenius_eq_zero_of_lt {i : ℕ} (hi : r < i) (a : v.periodFiltration p r i) :

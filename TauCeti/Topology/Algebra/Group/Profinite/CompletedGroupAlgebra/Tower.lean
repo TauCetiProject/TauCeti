@@ -171,7 +171,7 @@ theorem continuous_iff_towerProj [CompactSpace Γ] {X : Type*} [TopologicalSpace
   intro U g
   obtain ⟨n, hn⟩ := T.exists_ker_le_of_isOpen (U := U.toSubgroup) U.isOpen
   let c : MonoidAlgebra R (Γ ⧸ U.toSubgroup) →ₗ[R] R :=
-    (Finsupp.lapply g).comp (MonoidAlgebra.coeffLinearEquiv R).toLinearMap
+    (FunLike.evalLinearMap _ _ g).comp (MonoidAlgebra.coeffLinearEquiv R).toLinearMap
   let d := MonoidAlgebra.mapDomainLinearMap R R (T.toQuotient (U := U.toSubgroup) hn)
   have hc := (IsModuleTopology.continuous_of_linearMap (c.comp d)).comp (hf n)
   exact hc.congr fun x ↦ congrArg (fun z : R[Γ ⧸ U.toSubgroup] ↦ z.coeff g)

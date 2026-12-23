@@ -54,6 +54,7 @@ continuous `2`-cocycle, so the two descriptions of the data are interchangeable.
 * `TauCeti.FactorSet.continuous_map` and `TauCeti.FactorSet.continuous_mapExtension`: the
   pushforward of a continuous factor set along a continuous equivariant homomorphism of coefficient
   modules is continuous, and so is the induced homomorphism of twisted products.
+* `TauCeti.FactorSet.continuous_mul`: the product of two continuous factor sets is continuous.
 * `TauCeti.FactorSet.continuous_comap` and `TauCeti.FactorSet.continuous_comapExtension`: the same
   for the pullback along a continuous homomorphism of groups.
 * `TauCeti.FactorSet.ofMul_mem_Z2_iff`: continuity of a factor set is membership of the explicit
@@ -237,6 +238,12 @@ coefficient modules is continuous. -/
 theorem continuous_map (α : FactorSet G M) (f : M →*[G] N) (hf : Continuous f)
     (hα : Continuous ⇑α) : Continuous ⇑(α.map f) :=
   (hf.comp hα).congr fun p => (map_apply α f p).symm
+
+/-- The product of two continuous factor sets is continuous. It is `protected` so that it does not
+shadow the root `continuous_mul` inside the `TauCeti.FactorSet` namespace. -/
+protected theorem continuous_mul [ContinuousMul M] {α β : FactorSet G M} (hα : Continuous ⇑α)
+    (hβ : Continuous ⇑β) : Continuous ⇑(α * β) :=
+  (hα.mul hβ).congr fun p => (mul_apply α β p).symm
 
 /-- The homomorphism of twisted products induced by a continuous equivariant coefficient
 homomorphism is continuous: it is `f` on the `M`-coordinate and the identity on the

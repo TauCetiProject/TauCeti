@@ -661,8 +661,8 @@ private theorem norm_weightedCoeff_le (hα : α ≤ 1) {t₀ t₁ : ℝ} {ht : t
     simp only [weightedCoeffBound, M, n]
     push_cast
     ring
-  have hK : (0 : ℝ) ≤ K := K.property
-  have hL : (0 : ℝ) ≤ L := L.property
+  have hK : (0 : ℝ) ≤ K := K.val_nonneg
+  have hL : (0 : ℝ) ≤ L := L.val_nonneg
   have hM : 0 ≤ M := by positivity
   have hn : 0 ≤ n := Nat.cast_nonneg _
   have hb (i : ι) :

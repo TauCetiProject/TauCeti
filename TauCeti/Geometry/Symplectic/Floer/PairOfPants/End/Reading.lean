@@ -105,7 +105,7 @@ open Floer
 
 variable {E X M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace X] {I : ModelWithCorners ℝ E X} [TopologicalSpace M] [ChartedSpace X M]
-  [IsManifold I ⊤ M] {σ : SmoothTwoForm I M}
+  [IsManifold I (⊤ : ℕ∞) M] {σ : SmoothTwoForm I M}
 
 /-- The energy density of the reading `z ↦ u(φ'_q(z + (ρ, 0)))` of a map `u` of class `C¹` on `S`,
 for a datum `K_t(s, t) dt` with `K_t` of class `C¹` on `(ℝ × ℝ) × M`, is integrable over every band

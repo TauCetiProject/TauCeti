@@ -157,6 +157,10 @@ def rightDualEquiv : WindingWord α ≃ WindingWord α where
 @[simp] theorem rightDualEquiv_symm_apply (L : WindingWord α) :
     rightDualEquiv.symm L = L.leftDual := by rfl
 
+/-- The right dual of a single letter raises its level by one. -/
+theorem rightDual_singleton (a : α) (n : ℤ) : rightDual [(a, n)] = [(a, n + 1)] := by
+  simp
+
 end WindingWord
 
 /-- Formal rigid objects on generators `α`. Neither mixed-dual cancellation nor any
@@ -194,8 +198,10 @@ def normalize : RigidObject α → WindingWord α
 @[simp] theorem normalize_leftDual (X : RigidObject α) :
     normalize X.leftDual = (normalize X).leftDual := by rfl
 
+-- Exposed so that the boundaries of substituted morphism expressions, such as those of
+-- `DualitySignature.FreeRigid.Hom.subst`, reduce definitionally on tensors, units and duals.
 /-- Replace each generating object by an arbitrary formal rigid object. -/
-def subst (f : α → RigidObject β) : RigidObject α → RigidObject β
+@[expose] def subst (f : α → RigidObject β) : RigidObject α → RigidObject β
   | .of a => f a
   | .unit => .unit
   | .tensor X Y => (subst f X).tensor (subst f Y)

@@ -31,7 +31,9 @@ Mihlin's condition, and the Mihlin–Hörmander multiplier theorem makes them bo
 direction needs the derivatives only along an orthonormal basis: `J¹ f = J⁻¹ (J² f)` with
 `J² = 1 - (2π)⁻² Δ`. The same identity, applied to `J⁻² f`, writes every element of `H^{s-1,p}` as
 `u + ∑ᵢ ∂ᵢ wᵢ` with `u` and `wᵢ` in `H^{s,p}`; this is how statements about `H^{s,p}` pass down to
-lower orders.
+lower orders. At even orders no multiplier theorem is needed, and every `1 ≤ p ≤ ∞` is allowed:
+iterating `J² = 1 - (2π)⁻² Δ`, the iterated derivatives of `f` of order at most `2ℓ` in `H^{s,p}`
+put `f` in `H^{s+2ℓ,p}`.
 
 Use the regularity criteria to characterize Sobolev membership through directional derivatives,
 either in all directions or along an orthonormal basis. The order-two operator identity relates
@@ -49,6 +51,8 @@ the Bessel potential to the Laplacian, with the factor `2π` from Mathlib's Four
 * `TemperedDistribution.besselPotential_eq_id_of_subsingleton`: on a zero-dimensional space every
   Bessel potential is the identity.
 * `TemperedDistribution.besselPotential_injective`: every Bessel potential is injective.
+* `TemperedDistribution.lineDerivOp_lineDerivOp_eq_smul_sub_besselPotential_two`: on the line,
+  `∂_m ∂_w = 4π² m w (1 - J²)`.
 * `TemperedDistribution.MemSobolev.sum`: `H^{s,p}` is closed under finite sums.
 * `TemperedDistribution.MemSobolev.smul_of_tower`: `H^{s,p}` is closed under scalar
   multiplication by scalars acting through `ℂ`, such as real numbers.
@@ -97,6 +101,9 @@ the Bessel potential to the Laplacian, with the factor `2π` from Mathlib's Four
   orthonormal basis lie in `H^{s,p}`, then `f` lies in `H^{s+1,p}`.
 * `TemperedDistribution.memSobolev_add_one_iff`: `f ∈ H^{s+1,p}` exactly when `f ∈ H^{s,p}` and
   `∂_m f ∈ H^{s,p}` for every direction `m`.
+* `TemperedDistribution.memSobolev_add_two_mul_of_forall_iteratedLineDerivOp`: for every
+  `1 ≤ p ≤ ∞`, if all iterated derivatives of `f` of order at most `2ℓ` lie in `H^{s,p}`, then
+  `f ∈ H^{s+2ℓ,p}`, since `J^{2ℓ} = (1 - (2π)⁻² Δ)^ℓ`.
 * `TemperedDistribution.memSobolev_natCast_add_one_iff`: at a natural order `k`,
   `f ∈ H^{k+1,p}` exactly when `f ∈ H^{0,p}` and `∂_m f ∈ H^{k,p}` for every direction `m`.
 * `TemperedDistribution.memSobolev_sub_one_iff`: dually, `f ∈ H^{s-1,p}` exactly when
@@ -229,6 +236,41 @@ theorem besselPotential_fourierMultiplierCLM {g : E → ℂ} (hg : g.HasTemperat
 theorem lineDerivOp_besselPotential (s : ℝ) (m : E) (f : 𝓢'(E, F)) :
     ∂_{m} (besselPotential E F s f) = besselPotential E F s (∂_{m} f) :=
   lineDerivOp_fourierMultiplierCLM (by fun_prop) m f
+
+/-- **Two derivatives on the line are a combination of `1` and `J²`.** On the line the symbol of
+`∂_m ∂_w` is `(2πi)² m w ξ² = -4π² m w ((1 + ξ²) - 1)`, so
+`∂_m ∂_w f = 4π² m w (f - J² f)`. -/
+theorem lineDerivOp_lineDerivOp_eq_smul_sub_besselPotential_two (m w : ℝ) (f : 𝓢'(ℝ, F)) :
+    ∂_{m} (∂_{w} f) = ((4 * π ^ 2 * m * w : ℝ) : ℂ) • (f - besselPotential ℝ F 2 f) := by
+  -- The multiplier with symbol `ξ²` is `J² - 1`.
+  have hsq : fourierMultiplierCLM F (fun x : ℝ ↦ ((‖x‖ ^ 2 : ℝ) : ℂ)) f =
+      besselPotential ℝ F 2 f - f := by
+    have h := besselPotential_two_eq_sub_laplacian f
+    rw [laplacian_eq_fourierMultiplierCLM, smul_smul, mul_neg,
+      inv_mul_cancel₀ (by positivity), neg_one_smul, sub_neg_eq_add] at h
+    rw [h, add_sub_cancel_left]
+  have hsymb : ((fun x : ℝ ↦ ((inner ℝ x w : ℝ) : ℂ)) * fun x : ℝ ↦ ((inner ℝ x m : ℝ) : ℂ)) =
+      ((m * w : ℝ) : ℂ) • fun x : ℝ ↦ ((‖x‖ ^ 2 : ℝ) : ℂ) := by
+    funext x
+    simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul, RCLike.inner_apply, conj_trivial,
+      Real.norm_eq_abs, sq_abs]
+    push_cast
+    ring
+  calc ∂_{m} (∂_{w} f)
+      = ((2 * π * Complex.I) * ((2 * π * Complex.I) * ((m * w : ℝ) : ℂ))) •
+          fourierMultiplierCLM F (fun x : ℝ ↦ ((‖x‖ ^ 2 : ℝ) : ℂ)) f := by
+        -- Compose the two derivative multipliers into the multiple of the symbol `ξ²`.
+        rw [lineDeriv_eq_fourierMultiplierCLM w, LineDeriv.lineDerivOp_smul,
+          lineDeriv_eq_fourierMultiplierCLM m,
+          fourierMultiplierCLM_fourierMultiplierCLM_apply (by fun_prop) (by fun_prop), hsymb,
+          fourierMultiplierCLM_smul (by fun_prop), smul_apply]
+        simp only [smul_smul]
+    _ = ((4 * π ^ 2 * m * w : ℝ) : ℂ) • (f - besselPotential ℝ F 2 f) := by
+        -- Substitute `J² - 1` for the symbol `ξ²` and normalize the scalar.
+        rw [hsq, ← neg_sub, smul_neg, ← neg_smul]
+        congr 1
+        push_cast
+        linear_combination (-(4 : ℂ) * π ^ 2 * m * w) * Complex.I_sq
 
 variable [CompleteSpace F]
 
@@ -367,10 +409,40 @@ theorem memSobolev_of_ae_eq_of_hasCompactSupport {s : ℝ} {p : ENNReal} [Fact (
     {v : Lp F p (volume : Measure E)} (hv : v =ᵐ[volume] u) : MemSobolev s p (v : 𝓢'(E, F)) := by
   have hv' : v = (hc.toSchwartzMap hu).toLp p := by
     refine Lp.ext (hv.trans ?_)
-    filter_upwards [(hc.toSchwartzMap hu).coeFn_toLp p] with x hx
+    filter_upwards [(hc.toSchwartzMap hu).coeFn_toLp
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'] with x hx
     simp [hx]
   rw [hv', Lp.toTemperedDistribution_toLp_eq (p := p)]
   exact (hc.toSchwartzMap hu).memSobolev
+
+/-- **Even-order Bessel-potential regularity from iterated derivatives.** If every iterated
+directional derivative of order at most `2ℓ` of a tempered distribution `f` lies in `H^{s,p}`,
+then `f` lies in `H^{s+2ℓ,p}`, for every exponent `1 ≤ p ≤ ∞`. The Bessel potential
+`J^{2ℓ} = (1 - (2π)⁻² Δ)^ℓ` is a differential operator of order `2ℓ`, so no multiplier theorem is
+needed. At order one the situation differs: at `p = 1` and `p = ∞`, first derivatives in `Lᵖ` do
+not give `H^{1,p}` (`TauCeti.exists_wkp_value_ae_eq_and_not_memSobolev_one_one`,
+`TauCeti.exists_wkp_value_ae_eq_and_not_memSobolev_one_top`). -/
+theorem memSobolev_add_two_mul_of_forall_iteratedLineDerivOp {s : ℝ} {p : ENNReal} [Fact (1 ≤ p)]
+    {ℓ : ℕ} {f : 𝓢'(E, F)} (h : ∀ n ≤ 2 * ℓ, ∀ v : Fin n → E, MemSobolev s p (∂^{v} f)) :
+    MemSobolev (s + 2 * ℓ) p f := by
+  induction ℓ generalizing f with
+  | zero => simpa using h 0 le_rfl Fin.elim0
+  | succ ℓ ih =>
+    set b := stdOrthonormalBasis ℝ E
+    -- `J² f = f - (2π)⁻² ∑ᵢ ∂_{bᵢ} ∂_{bᵢ} f`, and `∂^{v} ∂_{bᵢ} ∂_{bᵢ}` is an iterated derivative
+    -- of order `n + 2`, so the iterated derivatives of `J² f` of order `n ≤ 2ℓ` lie in `H^{s,p}`.
+    have hJ (n : ℕ) (hn : n ≤ 2 * ℓ) (v : Fin n → E) :
+        MemSobolev s p (∂^{v} (besselPotential E F 2 f)) := by
+      rw [besselPotential_two_eq_sub_laplacian, laplacian_eq_sum b, sub_eq_add_neg,
+        LineDeriv.iteratedLineDerivOp_add, LineDeriv.iteratedLineDerivOp_neg,
+        LineDeriv.iteratedLineDerivOp_smul, LineDeriv.iteratedLineDerivOp_sum]
+      refine (h n (by omega) v).add (MemSobolev.neg (MemSobolev.smul_of_tower _
+        (MemSobolev.sum fun i _ ↦ ?_)))
+      simpa only [LineDeriv.iteratedLineDerivOp_succ_right, Fin.init_snoc, Fin.snoc_last] using
+        h (n + 2) (by omega) (Fin.snoc (Fin.snoc v (b i)) (b i))
+    have h2 := ih hJ
+    rw [memSobolev_besselPotential_iff] at h2
+    rwa [show s + 2 * ((ℓ + 1 : ℕ) : ℝ) = 2 + (s + 2 * ℓ) by push_cast; ring]
 
 variable (E F) in
 /-- The tempered distributions in the Bessel-potential space `H^{s,p}`, as a complex submodule of
@@ -560,7 +632,8 @@ theorem memSobolev_natCast_add_one_iff (hp : 1 < p) (hp_top : p ≠ ∞) {k : �
 theorem memSobolev_zero_smulLeftCLM_of_ae_eq {u : Lp F 2 (volume : Measure E)}
     {g : E → F} (hg : MemLp g ∞ volume) (hug : u =ᵐ[volume] g) (ψ : 𝓢(E, ℂ)) :
     MemSobolev 0 p (smulLeftCLM F (ψ : E → ℂ) (u : 𝓢'(E, F))) := by
-  have hmem : MemLp (fun x ↦ ψ x • g x) p volume := (ψ.memLp p).smul hg
+  have hmem : MemLp (fun x ↦ ψ x • g x) p volume :=
+    (ψ.memLp p (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').smul hg
   refine memSobolev_zero_iff.2 ⟨hmem.toLp _, ?_⟩
   ext φ
   rw [Lp.smulLeftCLM_toTemperedDistribution_apply ψ.hasTemperateGrowth,

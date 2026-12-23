@@ -6,6 +6,7 @@ Authors: Jon Crall, Claude Fable 5
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
+public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
@@ -16,8 +17,11 @@ public import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Dual
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Factoring matrices through a column range
@@ -43,6 +47,8 @@ vanishing on the range is a dot product with such a `z`.
 
 ## Main definitions
 
+* `Matrix.GeneralLinearGroup.equivRangeMulVecLinEq`: for `y` with injective `mulVec`, the
+  bijection `a ↦ y * a` from `GL_n(K)` onto the matrices with the same column space as `y`.
 * `Matrix.rangeVecMulLinearMap`, `Matrix.rangeVecMulLinearEquiv`, and
   `Matrix.rangeMulVecBilinMap`: semilinear maps and equivalences on row and column ranges induced
   by applying a ring homomorphism or ring equivalence coordinatewise.
@@ -62,6 +68,8 @@ vanishing on the range is a dot product with such a `z`.
 * `Matrix.col_mem_range_mulVecLin`: every column of `L` lies in the range of `L.mulVecLin`.
 * `Matrix.mul_eq_zero_iff_range_mulVecLin_le_ker`: `A * y = 0` iff the column range of `y` lies in
   the kernel of `A.mulVecLin`.
+* `Matrix.GeneralLinearGroup.smul_range_mulVecLin`: an invertible `g` carries the column range of
+  `X` onto that of `g X`.
 * `Matrix.range_mulVecLin_transpose_of_cons_cons`: the column range of the matrix with columns
   `u` and `v` is the span of `u` and `v`.
 * `Matrix.row_mem_range_vecMulLinear`: every row of `e` lies in the range of `e.vecMulLinear`.
@@ -103,8 +111,10 @@ vanishing on the range is a dot product with such a `z`.
   an algebra.
 * `Submodule.exists_matrix_mul_eq_one_range_mulVecLin_eq`: over a field, every subspace `L ≤ m → K`
   admits a left-invertible basis matrix `y : Matrix m (Fin (Module.finrank K L)) K`.
-* `Matrix.mul_left_cancel_of_mulVec_injective`: cancel an injective left factor even for
-  matrices with an empty output-column index type.
+* `Matrix.exists_col_mem_insert_zero_and_span_range_col_eq`: over a field, every set `S` of
+  vectors in `n → K` contains the nonzero columns of a square matrix with column span `span S`.
+* `Matrix.mul_left_cancel_of_mulVec_injective`, `Matrix.mul_left_cancel_iff_of_mulVec_injective`:
+  cancel an injective left factor even for matrices with an empty output-column index type.
 * `Matrix.mulVec_injective_of_mul_eq_one`: a matrix with a left inverse has injective `mulVec`.
 * `Matrix.range_mulVecLin_eq_of_succ`: a matrix with columns in a submodule `L` of `R^(n+1)` has
   column range `L` if it reaches every vector of `L` below the top row and every vector of `L`
@@ -115,6 +125,11 @@ vanishing on the range is a dot product with such a `z`.
   `Aᵀ`) consists of the vectors orthogonal to the kernel of `A` for the dot product.
 * `Matrix.forall_mulVec_mem_span_singleton_iff`: the column range of `A` lies in the line spanned
   by `y` if and only if `A` is an outer product `vecMulVec y ξ`.
+* `TauCeti.mem_span_col_fromBlocks_zero_iff`, `TauCeti.mem_span_col_fromBlocks_neg_iff`: the
+  spans of the columns of the block matrices `[M, 0; 0, N]` and `[X, -c; Y, c]`, the latter
+  `L₁ × L₂` when `c` spans `L₁ ∩ L₂` and `X + Y` spans `L₁ + L₂`, for arbitrary column families.
+* `TauCeti.exists_det_mul_det_eq_of_span_col_eq_inf_of_span_col_eq_sup`: if `c Sⁿ = w₁ Sⁿ ∩ w₂ Sⁿ`
+  and `d Sⁿ = w₁ Sⁿ + w₂ Sⁿ`, then `det c · det d = det w₁ · det w₂` up to a unit of `S`.
 -/
 
 public section
@@ -136,6 +151,13 @@ theorem mul_left_cancel_of_mulVec_injective
     exact (hEmpty.false j).elim
   · let : Inhabited κ := ⟨Classical.choice hNonempty⟩
     exact (mul_right_injective_iff_mulVec_injective.mpr hL) hXY
+
+/-- If matrix-vector multiplication by `L` is injective, then `L * X = L * Y` exactly when `X = Y`,
+even when the right-hand matrices have no columns. -/
+theorem mul_left_cancel_iff_of_mulVec_injective
+    {L : Matrix m ι R} (hL : Function.Injective L.mulVec) {X Y : Matrix ι κ R} :
+    L * X = L * Y ↔ X = Y :=
+  ⟨mul_left_cancel_of_mulVec_injective hL, congrArg (L * ·)⟩
 
 /-- If `L * M = 1`, then matrix-vector multiplication by `M` is injective. -/
 theorem mulVec_injective_of_mul_eq_one {R m n : Type*} [Semiring R] [Fintype m] [Fintype n]
@@ -164,6 +186,15 @@ theorem mul_eq_zero_iff_range_mulVecLin_le_ker {σ : Type*} [Fintype κ]
   classical
   rw [LinearMap.range_le_ker_iff, ← Matrix.mulVecLin_mul, ← Matrix.toLin'_apply',
     LinearEquiv.map_eq_zero_iff]
+
+open scoped Pointwise in
+/-- An invertible matrix `g` carries the column range of `X` onto the column range of `g X`. -/
+@[simp]
+theorem GeneralLinearGroup.smul_range_mulVecLin {R m κ : Type*} [CommRing R] [Fintype m]
+    [DecidableEq m] [Fintype κ] (g : GL m R) (X : Matrix m κ R) :
+    g • LinearMap.range X.mulVecLin = LinearMap.range ((g : Matrix m m R) * X).mulVecLin := by
+  ext x
+  simp [Submodule.mem_smul_pointwise_iff_exists, Units.smul_def, mulVec_mulVec]
 
 /-- The column range of the matrix with the two columns `u` and `v` is the span of `u` and `v`. -/
 theorem range_mulVecLin_transpose_of_cons_cons (u v : m → R) :
@@ -347,6 +378,28 @@ theorem exists_mul_GL_eq_of_range_le [DecidableEq n] {x y : Matrix m n K}
   obtain ⟨g, rfl⟩ := mulVec_injective_iff_isUnit.mp ht_inj
   exact ⟨g, ht⟩
 
+omit [Fintype m] in
+/-- If matrix-vector multiplication by `y` is injective, then `a ↦ y * a` is a bijection from
+`GL_n(K)` onto the matrices with the same column space as `y`. -/
+noncomputable def GeneralLinearGroup.equivRangeMulVecLinEq [DecidableEq n] {y : Matrix m n K}
+    (hy : Function.Injective y.mulVec) :
+    GL n K ≃ {x : Matrix m n K // LinearMap.range x.mulVecLin = LinearMap.range y.mulVecLin} :=
+  .ofBijective (fun a ↦ ⟨y * (a : Matrix n n K), by
+      rw [mulVecLin_mul, LinearMap.range_comp_of_range_eq_top]
+      exact LinearMap.range_eq_top.2 <| mulVec_surjective_iff_isUnit.2 a.isUnit⟩) <| by
+    refine ⟨fun a a' h ↦ Units.ext <| mul_left_cancel_of_mulVec_injective hy
+      (congrArg Subtype.val h), fun x ↦ ?_⟩
+    obtain ⟨a, ha⟩ := exists_mul_GL_eq_of_range_le hy x.property.ge
+    refine ⟨a⁻¹, Subtype.ext ?_⟩
+    simp only [← ha, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+
+omit [Fintype m] in
+@[simp]
+theorem GeneralLinearGroup.coe_equivRangeMulVecLinEq_apply [DecidableEq n] {y : Matrix m n K}
+    (hy : Function.Injective y.mulVec) (a : GL n K) :
+    (equivRangeMulVecLinEq hy a : Matrix m n K) = y * (a : Matrix n n K) :=
+  (rfl)
+
 /-- **The Fredholm alternative for matrices.** Over a field, `v` lies in the column range of `A`
 if and only if it is orthogonal, for the dot product, to every `z` with `z ᵥ* A = 0`. -/
 theorem mem_range_mulVecLin_iff_forall_vecMul_eq_zero (A : Matrix m n K) (v : m → K) :
@@ -419,6 +472,36 @@ theorem _root_.Submodule.exists_matrix_mul_eq_one_range_mulVecLin_eq (L : Submod
   refine ⟨y, l, hl, ?_⟩
   rw [Matrix.range_mulVecLin, hcol, Set.range_comp, Submodule.span_image, b.span_eq,
     Submodule.map_subtype_top]
+
+omit [Fintype m] [Fintype n] in
+/-- Every set `S` of vectors in `n → K` contains the nonzero columns of a square matrix whose
+columns span the same subspace as `S`: a linearly independent subset of `S` spanning `span S` has
+at most `card n` elements, so it can be padded with zero columns. -/
+theorem exists_col_mem_insert_zero_and_span_range_col_eq [Finite n] (S : Set (n → K)) :
+    ∃ X : Matrix n n K, (∀ j, X.col j ∈ insert 0 S) ∧
+      Submodule.span K (Set.range X.col) = Submodule.span K S := by
+  classical
+  have := Fintype.ofFinite n
+  obtain ⟨b, hbS, hspan, hli⟩ := exists_linearIndependent K S
+  have : Fintype b := hli.setFinite.fintype
+  obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le
+    (hli.fintype_card_le_finrank.trans_eq (Module.finrank_fintype_fun_eq_card K))
+  let v : n → n → K := Function.extend f Subtype.val 0
+  have hv (j : n) : v j ∈ insert 0 (b : Set (n → K)) := by
+    by_cases hj : ∃ a, f a = j
+    · obtain ⟨a, rfl⟩ := hj
+      simp [v, f.injective.extend_apply]
+    · simp [v, Function.extend_apply' _ _ _ hj]
+  have hcol : (of fun i j ↦ v j i).col = v := by
+    ext j i
+    rw [col_apply, of_apply]
+  refine ⟨of fun i j ↦ v j i, ?_, ?_⟩
+  · rw [hcol]
+    exact fun j ↦ Set.insert_subset_insert hbS (hv j)
+  rw [hcol, ← hspan]
+  refine le_antisymm ?_ (Submodule.span_mono fun x hx ↦ ⟨f ⟨x, hx⟩, ?_⟩)
+  · exact (Submodule.span_mono (Set.range_subset_iff.2 hv)).trans_eq Submodule.span_insert_zero
+  · exact f.injective.extend_apply Subtype.val 0 ⟨x, hx⟩
 
 end Field
 
@@ -848,3 +931,136 @@ theorem coe_rangeMulVecBilinOfUniqueEquivSpan_symm_apply (R : Type*) [Semiring R
   (rfl)
 
 end Matrix
+
+/-! ### Sums and intersections of column spans -/
+
+namespace TauCeti
+
+open Matrix
+
+section SpanColSupInf
+
+/-- The `R`-span of the columns of the block-diagonal matrix of `M` and `N` is the product of the
+spans of the columns of `M` and of `N`. -/
+theorem mem_span_col_fromBlocks_zero_iff {R A : Type*} [Semiring R] [AddCommMonoid A] [Module R A]
+    {m m' o o' : Type*} {M : Matrix m o A} {N : Matrix m' o' A} {v : m ⊕ m' → A} :
+    v ∈ Submodule.span R (Set.range (fromBlocks M 0 0 N).col) ↔
+      v ∘ Sum.inl ∈ Submodule.span R (Set.range M.col) ∧
+        v ∘ Sum.inr ∈ Submodule.span R (Set.range N.col) := by
+  -- Under `(m ⊕ m' → A) ≃ (m → A) × (m' → A)` the columns of the block matrix are those of `M` in
+  -- the first factor and those of `N` in the second.
+  set e := LinearEquiv.sumArrowLequivProdArrow m m' R A
+  have h : e ∘ (fromBlocks M 0 0 N).col =
+      Sum.elim (LinearMap.inl R _ _ ∘ M.col) (LinearMap.inr R _ _ ∘ N.col) :=
+    funext fun j ↦ by cases j <;> ext <;> simp [e]
+  have hv : v ∈ Submodule.span R (Set.range (fromBlocks M 0 0 N).col) ↔
+      e v ∈ (Submodule.span R (Set.range (fromBlocks M 0 0 N).col)).map (e : _ →ₗ[R] _) := by
+    rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
+  rw [hv, Submodule.map_span, ← Set.range_comp, LinearEquiv.coe_toLinearMap, h,
+    Set.Sum.elim_range, Set.range_comp, Set.range_comp, LinearMap.span_inl_union_inr,
+    Submodule.mem_prod]
+  -- The two components of `e v` are the restrictions of `v` to `m` and to `m'`.
+  have h₁ : (e v).1 = v ∘ Sum.inl := funext (LinearEquiv.sumArrowLequivProdArrow_apply_fst v)
+  have h₂ : (e v).2 = v ∘ Sum.inr := funext (LinearEquiv.sumArrowLequivProdArrow_apply_snd v)
+  rw [h₁, h₂]
+
+/-- **The block matrix `[X, -c; Y, c]` spans `L₁ × L₂`.** Let `L₁`, `L₂` be `R`-submodules of
+`Aᵐ`, let the columns of `c` span `L₁ ∩ L₂`, and let `X` and `Y` have columns in `L₁` and in `L₂`
+such that the columns of `X + Y` span `L₁ + L₂`. Then the columns of `[X, -c; Y, c]` span
+`L₁ × L₂`. -/
+theorem mem_span_col_fromBlocks_neg_iff {R A : Type*} [Ring R] [AddCommGroup A] [Module R A]
+    {m o p : Type*} {L₁ L₂ : Submodule R (m → A)} {X Y : Matrix m o A} {c : Matrix m p A}
+    (hX : ∀ j, X.col j ∈ L₁) (hY : ∀ j, Y.col j ∈ L₂)
+    (hc : Submodule.span R (Set.range c.col) = L₁ ⊓ L₂)
+    (hd : Submodule.span R (Set.range (X + Y).col) = L₁ ⊔ L₂) {v : m ⊕ m → A} :
+    v ∈ Submodule.span R (Set.range (fromBlocks X (-c) Y c).col) ↔
+      v ∘ Sum.inl ∈ L₁ ∧ v ∘ Sum.inr ∈ L₂ := by
+  set B := fromBlocks X (-c) Y c
+  -- The columns of `B` lie in `L₁ × L₂`.
+  have hle : Submodule.span R (Set.range B.col) ≤
+      L₁.comap (LinearMap.funLeft R A Sum.inl) ⊓ L₂.comap (LinearMap.funLeft R A Sum.inr) := by
+    refine Submodule.span_le.2 ?_
+    rintro _ ⟨j | k, rfl⟩
+    · exact ⟨hX j, hY j⟩
+    · have hk := hc.le (Submodule.subset_span ⟨k, rfl⟩)
+      exact ⟨L₁.neg_mem hk.1, hk.2⟩
+  refine ⟨fun hv ↦ hle hv, fun ⟨hp, hq⟩ ↦ ?_⟩
+  -- With `σ a = a ∘ inl + a ∘ inr`, `σ v ∈ L₁ + L₂` is `σ a` for some `a` in the span of the
+  -- first columns of `B`, since `σ` maps those to the columns of `X + Y`.
+  let σ : (m ⊕ m → A) →ₗ[R] m → A := LinearMap.funLeft R A Sum.inl + LinearMap.funLeft R A Sum.inr
+  have hσ : σ ∘ (B.col ∘ Sum.inl) = (X + Y).col := funext fun j ↦ by ext i; simp [σ, B]
+  obtain ⟨a, ha, haσ⟩ : ∃ a ∈ Submodule.span R (Set.range (B.col ∘ Sum.inl)), σ a = σ v := by
+    have h : σ v ∈ Submodule.span R (Set.range (X + Y).col) := hd ▸ Submodule.add_mem_sup hp hq
+    rwa [← hσ, Set.range_comp, ← Submodule.map_span, Submodule.mem_map] at h
+  have ha' := Submodule.span_mono (Set.range_comp_subset_range _ _) ha
+  obtain ⟨ha₁, ha₂⟩ := hle ha'
+  -- The residual `r = v ∘ inr - a ∘ inr = a ∘ inl - v ∘ inl` lies in `L₁ ∩ L₂`, the span of `c`.
+  set r := v ∘ Sum.inr - a ∘ Sum.inr
+  have hr₁ : r = a ∘ Sum.inl - v ∘ Sum.inl := by
+    rw [sub_eq_sub_iff_add_eq_add, add_comm (v ∘ Sum.inr)]
+    exact haσ.symm
+  have hr : r ∈ Submodule.span R (Set.range c.col) :=
+    hc ▸ ⟨hr₁ ▸ L₁.sub_mem ha₁ hp, L₂.sub_mem hq ha₂⟩
+  -- `v = a + τ r`, where `τ r = (-r, r)` lies in the span of the last columns of `B`.
+  let τ : (m → A) →ₗ[R] m ⊕ m → A :=
+    (LinearEquiv.sumArrowLequivProdArrow m m R A).symm.toLinearMap ∘ₗ
+      (-LinearMap.id).prod LinearMap.id
+  have hτ : τ ∘ c.col = B.col ∘ Sum.inr := funext fun k ↦ by ext (i | i) <;> simp [τ, B]
+  have hτr : τ r ∈ Submodule.span R (Set.range B.col) := by
+    refine Submodule.span_mono (Set.range_comp_subset_range Sum.inr _) ?_
+    rw [← hτ, Set.range_comp, ← Submodule.map_span]
+    exact Submodule.mem_map_of_mem hr
+  have hv : v = a + τ r := by
+    ext (i | i)
+    · simp [τ, hr₁]
+    · simp [τ, r]
+  exact hv ▸ add_mem ha' hτr
+
+variable {T A : Type*} [CommRing T] [CommRing A] [Algebra T A] {S : Subalgebra T A}
+  {n : Type*} [Fintype n] [DecidableEq n]
+
+open GeneralLinearGroup in
+/-- **The determinants of the sum and the intersection of two lattices.** Let the columns of
+`w₁`, `w₂ ∈ GL_n(A)` span the `S`-modules `L₁ = w₁ Sⁿ` and `L₂ = w₂ Sⁿ`, and let the columns of
+`c`, `d ∈ GL_n(A)` span `L₁ ∩ L₂` and `L₁ + L₂`. Then `det c · det d = det w₁ · det w₂ · t` for a
+unit `t` of `S`. -/
+theorem exists_det_mul_det_eq_of_span_col_eq_inf_of_span_col_eq_sup {w₁ w₂ c d : GL n A}
+    (hc : Submodule.span S (Set.range (c : Matrix n n A).col) =
+      Submodule.span S (Set.range (w₁ : Matrix n n A).col) ⊓
+        Submodule.span S (Set.range (w₂ : Matrix n n A).col))
+    (hd : Submodule.span S (Set.range (d : Matrix n n A).col) =
+      Submodule.span S (Set.range (w₁ : Matrix n n A).col) ⊔
+        Submodule.span S (Set.range (w₂ : Matrix n n A).col)) :
+    ∃ t : Sˣ, det c * det d = det w₁ * det w₂ * Units.map (S.val : S →* A) t := by
+  -- Write each column of `d` as `x j + y j` with `x j ∈ L₁` and `y j ∈ L₂`.
+  have hcol (j : n) : ∃ x ∈ Submodule.span S (Set.range (w₁ : Matrix n n A).col),
+      ∃ y ∈ Submodule.span S (Set.range (w₂ : Matrix n n A).col),
+        x + y = (d : Matrix n n A).col j :=
+    Submodule.mem_sup.1 (hd ▸ Submodule.subset_span ⟨j, rfl⟩)
+  choose x hx y hy hxy using hcol
+  set X : Matrix n n A := Matrix.of fun i j ↦ x j i
+  set Y : Matrix n n A := Matrix.of fun i j ↦ y j i
+  have hXY : X + Y = d := by
+    ext i j
+    simpa [X, Y] using congrFun (hxy j) i
+  -- `det [X, -c; Y, c] = det c · det (X + Y)`, by the Schur complement of `c`.
+  set M : Matrix (n ⊕ n) (n ⊕ n) A := fromBlocks X (-(c : Matrix n n A)) Y c
+  have hdetM : M.det = (c : Matrix n n A).det * (d : Matrix n n A).det := by
+    let := Units.invertible c
+    rw [det_fromBlocks₂₂, neg_mul, mul_invOf_self, neg_mul, Matrix.one_mul, sub_neg_eq_add, hXY]
+  -- The columns of `M` and of the block-diagonal matrix `W` of `w₁` and `w₂` both span `L₁ × L₂`.
+  set W := fromBlocksGL (w₁, w₂)
+  have hspan : Submodule.span S (Set.range (W : Matrix (n ⊕ n) (n ⊕ n) A).col) =
+      Submodule.span S (Set.range M.col) := by
+    ext v
+    rw [coe_fromBlocksGL, mem_span_col_fromBlocks_zero_iff,
+      mem_span_col_fromBlocks_neg_iff (X := X) (Y := Y) hx hy hc (hXY ▸ hd)]
+  obtain ⟨k, hk⟩ := Matrix.exists_eq_mul_map_of_span_col_eq ⟨_, W.inv_mul⟩ hspan
+  refine ⟨det k, Units.ext ?_⟩
+  have h := congrArg Matrix.det hk
+  rw [hdetM, det_mul, det_fromBlocksGL, ← val_det_apply (map _ k), val_det_map] at h
+  simp [val_det_apply, h]
+
+end SpanColSupInf
+
+end TauCeti

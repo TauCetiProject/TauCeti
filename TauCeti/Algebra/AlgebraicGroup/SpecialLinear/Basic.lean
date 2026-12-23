@@ -52,6 +52,7 @@ reductivity, or base-change theorem is asserted here.
   by the determinant-kernel Hopf ideal is the kernel of the determinant.
 * `TauCeti.SpecialLinear.pointsMulEquiv`: the natural multiplicative equivalence between quotient
   Hopf points and `Matrix.SpecialLinearGroup`.
+* `TauCeti.SpecialLinear.pointsToGL`: the points of `SLₙ` as invertible matrices.
 * `TauCeti.SpecialLinear.ofConv_pointsMulEquiv_symm_genericMatrix` and
   `TauCeti.SpecialLinear.coe_pointsMulEquiv_apply`: a point takes the value of its matrix entry
   on the corresponding generic entry.
@@ -102,7 +103,7 @@ theorem definingHopfIdeal_toIdeal :
     eq_top_iff.mpr fun m _ ↦ Subgroup.mem_closure_singleton.mpr
       ⟨m.toAdd, by rw [← ofAdd_zsmul, smul_eq_mul, mul_one, ofAdd_toAdd]⟩
   rw [CommHopfAlgCat.kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal,
-    ← RingHom.ker_coe_toRingHom, MonoidAlgebra.counitAlgHom_toRingHom,
+    MonoidAlgebra.counitAlgHom_toRingHom,
     MonoidAlgebra.ker_augmentation_eq_span_of_closure_eq_top R hgen, Set.image_singleton,
     Ideal.map_span, Set.image_singleton, RingHom.coe_coe, map_sub,
     map_one (GeneralLinear.determinantCoordinateMap R n).hom,
@@ -251,6 +252,23 @@ theorem toGL_pointsMulEquiv
     Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := A) n f) =
       GeneralLinear.pointsMulEquiv n (toConv (f.ofConv.comp (coordinateMap R n).hom)) := by
   rw [← pointsMulEquiv_toGL, CommHopfAlgCat.quotientPointsHom_apply]
+
+variable (A) in
+/-- The points of `SLₙ` as invertible matrices: `pointsMulEquiv` followed by Mathlib's inclusion
+`Matrix.SpecialLinearGroup.toGL`. -/
+noncomputable def pointsToGL :
+    WithConv (coordinateHopfAlgebra R n →ₐ[R] A) →* Matrix.GeneralLinearGroup (Fin n) A :=
+  Matrix.SpecialLinearGroup.toGL.comp (pointsMulEquiv (R := R) (A := A) n).toMonoidHom
+
+theorem pointsToGL_apply (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
+    pointsToGL R n A g = Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := A) n g) :=
+  (rfl)
+
+/-- The matrix of a point of `SLₙ` regarded as an invertible matrix is its matrix in `SLₙ`. -/
+@[simp]
+theorem coe_pointsToGL (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
+    (pointsToGL R n A g : Matrix (Fin n) (Fin n) A) = pointsMulEquiv (R := R) (A := A) n g := by
+  rw [pointsToGL_apply, Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
 
 /-- The ambient point attached to a special-linear matrix is the general-linear point attached to
 its canonical inclusion. -/

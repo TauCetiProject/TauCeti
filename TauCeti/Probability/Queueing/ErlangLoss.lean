@@ -164,7 +164,8 @@ theorem erlangB_zero_right (hc : c ≠ 0) : erlangB c 0 = 0 := by
 mass of `{0, …, c}`. -/
 theorem erlangLaw_eq_cond_poissonMeasure_real (a : ℝ≥0) (c n : ℕ) :
     erlangLaw c a n = (poissonMeasure a)[|Set.Iic c].real {n} := by
-  rw [cond_real_apply .of_discrete, TauCeti.Probability.poissonMeasure_real_Iic,
+  rw [cond_real_apply MeasurableSet.of_discrete.nullMeasurableSet,
+    TauCeti.Probability.poissonMeasure_real_Iic,
     ← TauCeti.Probability.sum_range_poissonMeasure_real_singleton]
   rcases le_or_gt n c with h | h
   · rw [Set.inter_eq_right.2 (Set.singleton_subset_iff.2 h), erlangLaw_of_le h]
@@ -190,12 +191,9 @@ theorem inv_erlangB_eq_sum (c : ℕ) (ha : a ≠ 0) :
   have hterm : ∀ j ∈ range (c + 1), (c.descFactorial j : ℝ) / a ^ j =
       c ! / a ^ c * (a ^ (c - j) / (c - j)!) := by
     intro j hj
-    have hjc := Nat.lt_succ_iff.1 (mem_range.1 hj)
-    have hfac : ((c - j)! : ℝ) * c.descFactorial j = c ! := by
-      exact_mod_cast Nat.factorial_mul_descFactorial hjc
-    have hpow : a ^ c = a ^ (c - j) * a ^ j := by rw [← pow_add, Nat.sub_add_cancel hjc]
-    rw [← hfac, hpow]
-    field_simp
+    simpa only [inv_pow, inv_inv, div_eq_mul_inv] using
+      descFactorial_mul_pow_eq_mul_inv_pow_div_factorial (inv_ne_zero ha)
+        (Nat.lt_succ_iff.1 (mem_range.1 hj))
   have hreflect := sum_range_reflect (fun k => a ^ k / k !) (c + 1)
   rw [Nat.add_sub_cancel] at hreflect
   rw [sum_congr rfl hterm, ← mul_sum, hreflect, erlangB_def, inv_div]

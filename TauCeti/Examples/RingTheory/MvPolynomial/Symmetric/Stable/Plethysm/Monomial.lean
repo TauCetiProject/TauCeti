@@ -38,7 +38,7 @@ variable {N : Type*} [CommMonoid N]
 example {n : ℕ} (hn : 2 ≤ n) :
     plethysmMonoidAlgebra ℤ (-1 : MonoidAlgebra ℤ N) (DirectSum.of _ n (stableHsymm ℤ n)) = 0 := by
   rw [plethysmMonoidAlgebra_of_stableHsymm, neg_neg, ← map_one (of ℤ N),
-    (isLine_lineMonomial_of 1).lambda_eq_zero hn, mul_zero, map_zero]
+    (isLine_lineMonomial_of isLine_binomial_one 1).lambda_eq_zero hn, mul_zero, map_zero]
 
 /-- `p₂[[q]] = [q]²` for a letter `q`. -/
 example (q : N) :
@@ -64,7 +64,7 @@ example (q : N) :
     plethysmMonoidAlgebra ℤ (of ℤ N 1 + of ℤ N q) (DirectSum.of _ 2 (stableHsymm ℤ 2)) =
       of ℤ N 1 + of ℤ N q + of ℤ N q ^ 2 := by
   rw [plethysmMonoidAlgebra_of_stableHsymm, neg_add, lambda_add]
-  simp only [(isLine_lineMonomial_of _).lambda_neg]
+  simp only [(isLine_lineMonomial_of isLine_binomial_one _).lambda_neg]
   simp [Finset.Nat.antidiagonal_succ, add_comm]
 
 /-- Integers count letters: `h₂[2] = 3`. -/
@@ -73,7 +73,7 @@ example :
   have h2 : (2 : MonoidAlgebra ℤ N) = of ℤ N 1 + of ℤ N 1 := by
     rw [map_one, one_add_one_eq_two]
   rw [h2, plethysmMonoidAlgebra_of_stableHsymm, neg_add, lambda_add]
-  simp only [(isLine_lineMonomial_of _).lambda_neg]
+  simp only [(isLine_lineMonomial_of isLine_binomial_one _).lambda_neg]
   simp [Finset.Nat.antidiagonal_succ, ← one_def]
   norm_num
 

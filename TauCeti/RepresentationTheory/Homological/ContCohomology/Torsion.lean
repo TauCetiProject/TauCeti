@@ -112,7 +112,7 @@ theorem exists_openSubgroup_index_nsmul_eq_zero (n : ℕ) (x : continuousCohomol
     rw [h, map_nsmul, homogeneousCochains.d_apply]
     have hsum := d_sum_apply_add_sum_d_apply X (fun q : G ⧸ (U : Subgroup G) => (q.out : G))
       (n + 1) f
-    simp only [hcocycle, ContinuousMap.zero_apply, Finset.sum_const_zero, add_zero] at hsum
+    simp only [hcocycle, zero_apply, Finset.sum_const_zero, add_zero] at hsum
     rw [Subgroup.index, Nat.card_eq_fintype_card]
     -- `b` is the coset sum of `f` by definition, and the underlying cochain of the multiple of
     -- the cocycle `z` is the same multiple of `f`
@@ -153,9 +153,10 @@ theorem subsingleton_continuousCohomology_of_module_rat [Module ℚ X.V] (n : �
     -- `N • e` acts on `v` as `N • e v` by definition; no `hom_nsmul` lemma is available for it
     change N • ((N : ℚ)⁻¹ • v) = v
     rw [← Nat.cast_smul_eq_nsmul ℚ, smul_smul, mul_inv_cancel₀ hN, one_smul]
-  have hmap : coeffMap (N • e) (n + 1) = N • coeffMap e (n + 1) :=
+  have hmap : (continuousCohomologyFunctor _ _ (n + 1)).map (N • e) =
+    N • (continuousCohomologyFunctor _ _ (n + 1)).map e :=
     (continuousCohomologyFunctor k G (n + 1)).map_nsmul
-  rw [he, coeffMap_id] at hmap
+  rw [he, CategoryTheory.Functor.map_id] at hmap
   have h := congrArg (fun φ => φ.hom x) hmap
   simp only [TopModuleCat.hom_id, TopModuleCat.hom_nsmul] at h
   simpa [← map_nsmul, hU] using h
@@ -219,16 +220,21 @@ theorem primaryComponent_middle_eq_bot (S : DiscreteShortExact G A B C) {n : ℕ
       (continuousCohomology (n + 1) (ofDiscreteModule ℤ G B)) p = ⊥ := by
   refine (AddSubgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
   -- the image of `x` in `Hⁿ⁺¹(G, C)` is `p`-primary, hence zero
-  have hπx : coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) (n + 1) x =
-      0 := by
+  have hπx : (continuousCohomologyFunctor ℤ G (n + 1)).map
+      (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) x = 0 := by
     obtain ⟨k, hk⟩ := hx
-    have hmem : coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) (n + 1) x ∈
-        AddCommGroup.primaryComponent _ p := ⟨k, by rw [← map_nsmul, hk, _root_.map_zero]⟩
+    have hmem : (continuousCohomologyFunctor ℤ G (n + 1)).map
+        (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) x ∈
+          AddCommGroup.primaryComponent (continuousCohomology (n + 1) (ofDiscreteModule ℤ G C)) p :=
+      ⟨k, by rw [← map_nsmul, hk, _root_.map_zero]⟩
     rwa [hC, AddSubgroup.mem_bot] at hmem
   obtain ⟨a, rfl⟩ := (S.longExact_exact₂ (n + 1) x).1 hπx
   -- `a` may be replaced by a `p`-primary class with the same image, and that class vanishes
   obtain ⟨a', ha', hia'⟩ := exists_mem_primaryComponent_apply_eq
-    (coeffMap (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant) (n + 1)).hom
+    (M := continuousCohomology (n + 1) (ofDiscreteModule ℤ G A))
+    (N := continuousCohomology (n + 1) (ofDiscreteModule ℤ G B))
+    ((continuousCohomologyFunctor ℤ G (n + 1)).map
+      (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant)).hom
     (isAddTorsion_continuousCohomology n a) (by
       simpa only [← AddCommGroup.primaryComponent_toAddSubmonoid,
         AddSubgroup.mem_toAddSubmonoid] using hx)
@@ -256,7 +262,10 @@ theorem primaryComponent_right_eq_bot (S : DiscreteShortExact G A B C) {n : ℕ}
   obtain ⟨b, rfl⟩ := (S.longExact_exact₃ (n + 1) x).1 hδx
   -- `b` may be replaced by a `p`-primary class with the same image, and that class vanishes
   obtain ⟨b', hb', hb'x⟩ := exists_mem_primaryComponent_apply_eq
-    (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) (n + 1)).hom
+    (M := continuousCohomology (n + 1) (ofDiscreteModule ℤ G B))
+    (N := continuousCohomology (n + 1) (ofDiscreteModule ℤ G C))
+    ((continuousCohomologyFunctor ℤ G (n + 1)).map
+      (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)).hom
     (isAddTorsion_continuousCohomology n b) (by
       simpa only [← AddCommGroup.primaryComponent_toAddSubmonoid,
         AddSubgroup.mem_toAddSubmonoid] using hx)

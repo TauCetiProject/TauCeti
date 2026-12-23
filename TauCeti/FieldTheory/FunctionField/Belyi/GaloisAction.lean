@@ -89,7 +89,7 @@ noncomputable def conj (σ : k ≃+* k') (X : AlgebraicBelyiPair k) : AlgebraicB
   have hτ (x : RatFunc k) : RingEquiv.refl X (algebraMap (RatFunc k) X x) =
       algebraMap (RatFunc k') X (RatFunc.mapRingEquiv σ x) := by
     rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-      RingEquiv.coe_toRingHom, ← RatFunc.mapRingEquiv_symm, RingEquiv.symm_apply_apply,
+      RingHom.coe_coe, ← RatFunc.mapRingEquiv_symm, RingEquiv.symm_apply_apply,
       RingEquiv.refl_apply]
   haveI : FiniteDimensional (RatFunc k') X :=
     .of_equiv_equiv (RatFunc.mapRingEquiv σ) (RingEquiv.refl X) (RingHom.ext fun x ↦ (hτ x).symm)
@@ -137,7 +137,8 @@ theorem adjoin_conjRingEquiv_eq_top {x : X} (hx : k⟮x⟯ = ⊤) : k'⟮conjRin
 @[simp]
 theorem finrank_conj :
     Module.finrank (RatFunc k') (X.conj σ) = Module.finrank (RatFunc k) X :=
-  finrank_eq_of_mapRingEquiv σ _ (conjRingEquiv_algebraMap_ratFunc σ X)
+  (Algebra.finrank_eq_of_equiv_equiv (RatFunc.mapRingEquiv σ) (conjRingEquiv σ X)
+    (RingHom.ext fun x ↦ (conjRingEquiv_algebraMap_ratFunc σ X x).symm)).symm
 
 variable {X} {Y : AlgebraicBelyiPair k}
 

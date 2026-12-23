@@ -10,6 +10,8 @@ public import TauCeti.Probability.Kernel.Composition.KernelLemmas
 public import TauCeti.Probability.Kernel.PMF
 public import TauCeti.Probability.MarkovChain.StateAction
 public import Mathlib.Probability.Kernel.CondDistrib
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # The path law of a hidden Markov model
@@ -21,9 +23,9 @@ of `s'`, the measure with density `M.dens s'` with respect to `M.ref`; the old o
 not used. The **path law** `M.jointLaw` is the law of this chain on the path space `ℕ → S × Y`,
 started from the initial state drawn from `M.init` and its observation drawn from its emission law.
 
-This file constructs the transition kernel `M.transKernel` of the hidden states, the emission kernel
-`M.emitKernel`, the kernel `M.pairKernel` of the pair chain and the path law, and proves the
-conditional laws on which the probabilistic reading of filtering and smoothing rests:
+The transition kernel `M.transKernel` only needs a discrete measurable state space. For countable
+state spaces we also construct the emission kernel `M.emitKernel`, the pair kernel `M.pairKernel`
+and the path law. We prove the conditional laws used in filtering and smoothing:
 
 * at time `0`, the state has law `M.init` and the observation has the emission law of that state
   (`jointLaw_map_eval_zero`);
@@ -39,6 +41,10 @@ conditional laws on which the probabilistic reading of filtering and smoothing r
 The two one-step statements and the last one also give conditional distributions in Mathlib's
 sense (`condDistrib_state_succ_ae_eq`, `condDistrib_obs_succ_ae_eq`,
 `condDistrib_obs_states_ae_eq`).
+
+Even if the reference measure is not σ-finite, the same path law and joint densities can be
+realized with a σ-finite reference. This lets us use product measures on observation records
+when identifying conditional laws.
 
 The pair chain is the chain of state-action pairs of
 `TauCeti.Probability.MarkovChain.StateAction`, with the emission kernel choosing the action and a
@@ -59,6 +65,8 @@ states and about the observation given the states specialise
 
 ## Main statements
 
+* `TauCeti.HMM.exists_sigmaFinite_ref_jointLaw_eq_jointDensity_eq`: a σ-finite reference suffices
+  to realize the path law and all joint densities.
 * `TauCeti.HMM.jointLaw_map_eval_zero`: the law of the pair at time `0`.
 * `TauCeti.HMM.jointLaw_map_prefix_succ`: the Markov property of the pair chain.
 * `TauCeti.HMM.jointLaw_map_states`: the hidden process is a Markov chain.
@@ -82,14 +90,34 @@ namespace TauCeti
 
 namespace HMM
 
-variable {S Y : Type*} [MeasurableSpace Y] [MeasurableSpace S] [Countable S]
-  [DiscreteMeasurableSpace S] (M : HMM S Y)
+variable {S Y : Type*} [MeasurableSpace Y] [MeasurableSpace S]
 
 /-! ### The kernels -/
+
+section Transition
+
+variable [DiscreteMeasurableSpace S] (M : HMM S Y)
 
 /-- The transition kernel of the hidden states of `M`: from `s`, the measure of `M.trans s`. -/
 def transKernel : Kernel S S :=
   Kernel.ofPMF M.trans
+
+theorem transKernel_def : M.transKernel = Kernel.ofPMF M.trans :=
+  (rfl)
+
+theorem transKernel_apply (s : S) : M.transKernel s = (M.trans s).toMeasure :=
+  Kernel.ofPMF_apply _ _
+
+@[simp]
+theorem transKernel_apply_singleton (s s' : S) : M.transKernel s {s'} = M.trans s s' :=
+  Kernel.ofPMF_apply_singleton _ _ _
+
+instance : IsMarkovKernel M.transKernel :=
+  inferInstanceAs (IsMarkovKernel (Kernel.ofPMF _))
+
+end Transition
+
+variable [Countable S] [DiscreteMeasurableSpace S] (M : HMM S Y)
 
 /-- The emission kernel of `M`: from `s`, the measure with density `M.dens s` with respect to the
 reference measure `M.ref`, a probability measure by `M.lintegral_dens`. -/
@@ -102,23 +130,10 @@ observation `y` is not used (`pairKernel_apply`). -/
 def pairKernel : Kernel (S × Y) (S × Y) :=
   Kernel.prodMkRight Y M.transKernel ⊗ₖ M.emitKernel.comap Prod.snd measurable_snd
 
-theorem transKernel_def : M.transKernel = Kernel.ofPMF M.trans :=
-  (rfl)
-
 theorem pairKernel_def :
     M.pairKernel =
       Kernel.prodMkRight Y M.transKernel ⊗ₖ M.emitKernel.comap Prod.snd measurable_snd :=
   (rfl)
-
-theorem transKernel_apply (s : S) : M.transKernel s = (M.trans s).toMeasure :=
-  Kernel.ofPMF_apply _ _
-
-@[simp]
-theorem transKernel_apply_singleton (s s' : S) : M.transKernel s {s'} = M.trans s s' :=
-  Kernel.ofPMF_apply_singleton _ _ _
-
-instance : IsMarkovKernel M.transKernel :=
-  inferInstanceAs (IsMarkovKernel (Kernel.ofPMF _))
 
 theorem emitKernel_apply (s : S) :
     M.emitKernel s = M.ref.withDensity fun y ↦ (M.dens s y : ℝ≥0∞) :=
@@ -140,6 +155,13 @@ theorem pairKernel_apply (p : S × Y) : M.pairKernel p = M.transKernel p.1 ⊗�
   rw [pairKernel, Kernel.compProd_apply_eq_compProd_sectR, Kernel.prodMkRight_apply]
   refine congrArg _ (Kernel.ext fun s' ↦ ?_)
   rw [Kernel.sectR_apply, Kernel.comap_apply]
+
+/-- The pair kernel gives the rectangle `{s} ×ˢ C` the probability of moving to `s` times the
+emission probability of `C` in the state `s`. -/
+theorem pairKernel_apply_singleton_prod (p : S × Y) (s : S) {C : Set Y} (hC : MeasurableSet C) :
+    M.pairKernel p ({s} ×ˢ C) = M.trans p.1 s * M.emitKernel s C := by
+  rw [pairKernel_apply, Measure.compProd_apply_prod (measurableSet_singleton s) hC,
+    lintegral_singleton, transKernel_apply_singleton, mul_comm]
 
 instance : IsMarkovKernel M.pairKernel := by
   unfold pairKernel
@@ -177,6 +199,35 @@ theorem jointLaw_def :
 instance : IsProbabilityMeasure M.jointLaw := by
   unfold jointLaw
   infer_instance
+
+/-- Every hidden Markov model on a countable discrete state space admits a model with a
+σ-finite reference measure, the same path law and the same joint density at every horizon
+for every state path and observation sequence. -/
+theorem exists_sigmaFinite_ref_jointLaw_eq_jointDensity_eq :
+    ∃ N : HMM S Y, SigmaFinite N.ref ∧ N.jointLaw = M.jointLaw ∧
+      N.jointDensity = M.jointDensity := by
+  -- Each emission density integrates to one, so the reference is σ-finite on its support.
+  let f (i : S) (y : Y) := (M.dens i y : ℝ≥0∞)
+  let A := ⋃ i, {y | 0 < f i y}
+  have hf (i : S) : Measurable (f i) := (M.measurable_dens i).coe_nnreal_ennreal
+  have hA : MeasurableSet A := .iUnion fun i ↦ measurableSet_lt measurable_const (hf i)
+  have hσ (i : S) : SigmaFinite (M.ref.restrict {y | 0 < f i y}) :=
+    sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (hf i).aemeasurable zero_lt_one
+      (by simp [f, M.lintegral_dens])
+  have hsupp (i : S) : Function.support (f i) ⊆ A :=
+    fun _ hy ↦ Set.mem_iUnion.mpr ⟨i, pos_iff_ne_zero.mpr hy⟩
+  let N : HMM S Y := { M with
+    ref := M.ref.restrict A
+    lintegral_dens i := (setLIntegral_eq_of_support_subset (hsupp i)).trans (M.lintegral_dens i) }
+  have hemit : N.emitKernel = M.emitKernel := by
+    ext1 i
+    rw [emitKernel_apply, emitKernel_apply, ← withDensity_indicator hA,
+      Set.indicator_eq_self.mpr (hsupp i)]
+  -- The restriction lemma uses `hσ` as the family of σ-finiteness instances for the union.
+  refine ⟨N, Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite, ?_, ?_⟩
+  · simp only [jointLaw_def, pairKernel_def, transKernel_def, hemit, N]
+  · funext x y n
+    simp only [jointDensity_def, N]
 
 /-- The pair at time `0` has law `M.init ⊗ₘ M.emitKernel`: the state at time `0` has law `M.init`,
 and its observation has the emission law of that state. -/

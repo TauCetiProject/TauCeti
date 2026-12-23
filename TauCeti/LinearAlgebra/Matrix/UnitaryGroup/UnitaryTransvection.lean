@@ -69,6 +69,8 @@ isotropic orbit over `ℝ` and `ℂ`.
 * `Matrix.unitaryGroupOf.inv_reflection` and
   `Matrix.unitaryGroupOf.reflection_eq_one_of_dotProduct_self_eq_zero`: the reflection is an
   involution, and is the identity at isotropic vectors.
+* `Matrix.unitaryGroupOf.isHermitian_mul_val_reflection`: `A R` is Hermitian for the reflection
+  `R` in any `v`.
 * `Matrix.unitaryGroupOf.orbitSection_mulVec`: the orbit section sends `y` to every `x` of the
   same Hermitian norm with nonzero denominator.
 * `Matrix.unitaryGroupOf.exists_mulVec_eq_of_eq_of_ne_zero`: vectors of the same nonzero
@@ -108,6 +110,14 @@ section CommSemiring
 variable {R : Type*} [CommSemiring R] [StarRing R] {A : Matrix n n R} {v : n → R} {a : R}
 
 namespace unitaryGroupOf
+
+omit [DecidableEq n] in
+/-- For an isotropic vector `v` and a parameter `a` with `a + star a = 0`, the parameter `a` is
+admissible for a unitary transvection along `v`. -/
+theorem add_star_add_mul_eq_zero_of_isotropic (ha : a + star a = 0)
+    (hv : star v ⬝ᵥ A *ᵥ v = 0) :
+    a + star a + a * star a * (star v ⬝ᵥ A *ᵥ v) = 0 := by
+  rw [ha, hv, mul_zero, add_zero]
 
 /-- **The admissible transvection `τ_{v,a}` as an element of the unitary group** of a Hermitian
 matrix `A`, for a parameter `a` with `a + star a + a * star a * ⟨v, v⟩ = 0`. It acts by
@@ -199,6 +209,14 @@ section CommRing
 variable {R : Type*} [CommRing R] [StarRing R] {A : Matrix n n R}
 
 namespace unitaryGroupOf
+
+omit [DecidableEq n] in
+/-- For an isotropic vector `v` and a skew-adjoint parameter `a` (`star a = -a`), the parameter
+`-a` is admissible for a unitary transvection along `v`. -/
+theorem neg_add_star_neg_add_mul_eq_zero_of_star_eq_neg {v : n → R} {a : R}
+    (ha : star a = -a) (hv : star v ⬝ᵥ A *ᵥ v = 0) :
+    -a + star (-a) + -a * star (-a) * (star v ⬝ᵥ A *ᵥ v) = 0 :=
+  add_star_add_mul_eq_zero_of_isotropic (by rw [star_neg, ha, neg_neg, neg_add_cancel]) hv
 
 omit [DecidableEq n] in
 /-- For a unit `s` with `s + star s = ⟨v, v⟩`, the parameter `-s⁻¹` is admissible for a unitary
@@ -349,14 +367,20 @@ theorem inv_reflection (hA : A.IsHermitian) (v : n → K) :
   congr 1
   rw [star_neg, star_div₀, star_ofNat, hA.star_dotProduct_mulVec_comm v v]
 
+/-- For a Hermitian Gram matrix `A`, the product `A R` of `A` with the reflection `R` in `v` is
+Hermitian. -/
+theorem isHermitian_mul_val_reflection (hA : A.IsHermitian) (v : n → K) :
+    (A * ((reflection hA v : GL n K) : Matrix n n K)).IsHermitian := by
+  -- `(A R)ᴴ = Rᴴ A = A R⁻¹ = A R`
+  have h := mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf (reflection hA v).property
+  rw [← Subgroup.coe_inv, inv_reflection] at h
+  rw [IsHermitian, conjTranspose_mul, hA.eq, ← star_eq_conjTranspose, h]
+
 /-- For the identity Gram matrix, the matrix of a reflection is Hermitian. -/
 theorem conjTranspose_val_reflection_one (v : n → K) :
     ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K)ᴴ =
       ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) := by
-  have h := mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf
-    (reflection (isHermitian_one (α := K)) v).property
-  simpa only [one_mul, mul_one, ← Subgroup.coe_inv, inv_reflection,
-    star_eq_conjTranspose] using h.symm
+  simpa only [one_mul] using (isHermitian_mul_val_reflection (isHermitian_one (α := K)) v).eq
 
 /-- Two consecutive reflections in the same direction cancel. -/
 @[simp]

@@ -25,6 +25,9 @@ nonzero constant `c` instead multiplies it by `c ^ n`, where `n` is the meromorp
 `𝕜`, a meromorphic germ at zero invariant under negation has even finite order
 (`TauCeti.even_of_meromorphicOrderAt_eq_of_even`).
 
+Subtracting a nonzero constant `c` from a function vanishing at `x` gives trailing coefficient
+`-c` there: `TauCeti.meromorphicTrailingCoeffAt_fun_sub_const_of_meromorphicOrderAt_pos`.
+
 At a real pole, real values bounded below to its right imply a positive real trailing
 coefficient: multiplication by the positive power cancelling the pole sends the lower bound to
 zero.
@@ -107,6 +110,19 @@ theorem _root_.AnalyticAt.meromorphicTrailingCoeffAt_fun_sub_of_neg {P F : 𝕜 
     exact hF.trans_le hP.meromorphicOrderAt_nonneg
   simpa only [meromorphicTrailingCoeffAt_fun_neg, sub_eq_add_neg, add_comm (P _)] using
     hP.meromorphicAt.meromorphicTrailingCoeffAt_fun_add_eq_left_of_lt hlt
+
+/-- Subtracting a nonzero constant `c` from a function with a zero (of positive meromorphic order)
+at `x` gives trailing coefficient `-c` at `x`. -/
+theorem meromorphicTrailingCoeffAt_fun_sub_const_of_meromorphicOrderAt_pos {f : 𝕜 → E} {x : 𝕜}
+    {c : E} (hf : 0 < meromorphicOrderAt f x) (hc : c ≠ 0) :
+    meromorphicTrailingCoeffAt (fun z ↦ f z - c) x = -c := by
+  have hlt : meromorphicOrderAt (fun _ ↦ -c) x < meromorphicOrderAt f x := by
+    classical
+    simpa [meromorphicOrderAt_const, hc] using hf
+  have hf' : MeromorphicAt f x := meromorphicAt_of_meromorphicOrderAt_ne_zero hf.ne'
+  have hconst : meromorphicTrailingCoeffAt (fun _ ↦ -c) x = -c :=
+    analyticAt_const.meromorphicTrailingCoeffAt_of_ne_zero (neg_ne_zero.2 hc)
+  simpa [neg_add_eq_sub, hconst] using hf'.meromorphicTrailingCoeffAt_fun_add_eq_left_of_lt hlt
 
 /-- At a real pole of `F`, the trailing coefficient is positive real if the values just to its
 right on the real axis are real and bounded below. -/

@@ -170,11 +170,13 @@ variable {t : Fin n → Bˣ}
 
 /-- Conjugation by a diagonal point of `GLₙ` scales the `(i, j)` entry of a tangent matrix by
 the character `tᵢ tⱼ⁻¹` of the diagonal torus. -/
-theorem tangentMatrix_adDerivation_apply_of_diagGL (hg : counitPointsMulEquiv n g = diagGL t)
+theorem tangentMatrix_adDerivation_apply_of_diagGL (hg : counitPointsMulEquiv n g =
+    Matrix.GeneralLinearGroup.diagonal t)
     (i j : Fin n) :
     tangentMatrix n (Derivation.adDerivation B g d) i j =
       (t i : B) * tangentMatrix n d i j * ((t j)⁻¹ : Bˣ) := by
-  rw [tangentMatrix_adDerivation, hg, ← map_inv diagGL t, diagGL_coe, diagGL_coe,
+  rw [tangentMatrix_adDerivation, hg, ← map_inv Matrix.GeneralLinearGroup.diagonal t,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply,
     Matrix.mul_assoc, Matrix.diagonal_mul, Matrix.mul_diagonal]
   exact (mul_assoc _ _ _).symm
 
@@ -183,24 +185,28 @@ every invertible matrix, in particular every diagonal one, is the matrix of a un
 theorem tangentMatrix_adDerivation_apply_symm_diagGL (i j : Fin n) :
     tangentMatrix n
         (Derivation.adDerivation B
-          ((counitPointsMulEquiv (R := R) (B := B) n).symm (diagGL t)) d) i j =
+          ((counitPointsMulEquiv (R := R) (B := B) n).symm
+              (Matrix.GeneralLinearGroup.diagonal t)) d) i j =
       (t i : B) * tangentMatrix n d i j * ((t j)⁻¹ : Bˣ) :=
   tangentMatrix_adDerivation_apply_of_diagGL
     ((counitPointsMulEquiv (R := R) (B := B) n).apply_symm_apply _) i j
 
 /-- The matrix-unit eigenvalue computation for the adjoint action: conjugation by `diag(t)`
 rescales `Eᵢⱼ` by `tᵢ tⱼ⁻¹`. -/
-theorem tangentMatrix_adDerivation_single (hg : counitPointsMulEquiv n g = diagGL t)
+theorem tangentMatrix_adDerivation_single (hg : counitPointsMulEquiv n g =
+    Matrix.GeneralLinearGroup.diagonal t)
     {i j : Fin n} {c : B} (hd : tangentMatrix n d = Matrix.single i j c) :
     tangentMatrix n (Derivation.adDerivation B g d) =
       Matrix.single i j ((t i : B) * c * ((t j)⁻¹ : Bˣ)) := by
-  rw [tangentMatrix_adDerivation, hg, hd, ← map_inv diagGL t, diagGL_coe, diagGL_coe,
+  rw [tangentMatrix_adDerivation, hg, hd, ← map_inv Matrix.GeneralLinearGroup.diagonal t,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply,
     diagonal_mul_single_mul_diagonal, Pi.inv_apply]
 
 /-- The tangent space of the diagonal torus is fixed by the adjoint action of the torus: a
 diagonal tangent matrix is unchanged by conjugation by a diagonal point. This is the fixed-vector
 computation needed to identify the zero-weight space in a future formal decomposition. -/
-theorem tangentMatrix_adDerivation_diagonal (hg : counitPointsMulEquiv n g = diagGL t)
+theorem tangentMatrix_adDerivation_diagonal (hg : counitPointsMulEquiv n g =
+    Matrix.GeneralLinearGroup.diagonal t)
     {x : Fin n → B} (hd : tangentMatrix n d = Matrix.diagonal x) :
     tangentMatrix n (Derivation.adDerivation B g d) = Matrix.diagonal x := by
   ext a b
@@ -224,7 +230,7 @@ theorem tangentMatrix_adDerivation_apply_diagonalTorusPoints
   have hg : counitPointsMulEquiv n
         ((Bialgebra.CounitAlgebra.pointsMulEquiv R (coordinateHopfAlgebra R n) B).symm
           (diagonalTorusPoints s)) =
-      diagGL fun a => SplitTorus.pointsMulEquiv s (ULift.up a) := by
+      Matrix.GeneralLinearGroup.diagonal fun a => SplitTorus.pointsMulEquiv s (ULift.up a) := by
     rw [counitPointsMulEquiv_eq_pointsMulEquiv,
       ← Bialgebra.CounitAlgebra.pointsMulEquiv_eq_mapValue, MulEquiv.apply_symm_apply,
       pointsMulEquiv_diagonalTorusPoints]

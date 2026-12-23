@@ -45,7 +45,8 @@ balls onto the open cells (`TauCeti.iUnionOpenCellHomeomorph`).
 * `TauCeti.TopCat.preimageSkeletonTriple`: the triple `(p⁻¹(Xⁿ⁺¹), p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))`, whose
   connecting morphism is the first differential, and
   `TauCeti.TopCat.preimageSkeletonTripleProj`, `TauCeti.TopCat.preimageSkeletonPairProj`: the
-  projections onto the triple and the pair of consecutive skeleta induced by `p`.
+  projections onto the triple and the pair of consecutive skeleta induced by `p`, and
+  `TauCeti.TopCat.preimageSkeletonBaseMap`: the map `p⁻¹(Xⁿ) ⟶ B` through the skeleton.
 * `TauCeti.TopCat.cellPullbackPairMap`: the projection `(P, ∂P) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))`.
 * `TauCeti.TopCat.isIso_singularHomologyMap_cellPullbackPairMap`: the projection induces
   isomorphisms on relative singular homology, and
@@ -135,6 +136,15 @@ skeleta onto the pair of consecutive skeleta, induced by `p`: the inner pair of
 abbrev preimageSkeletonPairProj (n : ℕ) : preimageSkeletonPair p C n ⟶ skeletonPair C n :=
   TopTriple.innerPair.map (preimageSkeletonTripleProj p C n)
 
+variable (p C) in
+/-- The map `p⁻¹(Xⁿ) ⟶ B` through the skeleton: the projection `p⁻¹(Xⁿ) ⟶ Xⁿ` of
+`TauCeti.TopCat.preimageSkeletonPairProj` followed by the inclusions `Xⁿ ⊆ C ⊆ B`. Local systems on
+`C` restricted to the skeleta are pulled back to `p⁻¹(Xⁿ)` along it. -/
+abbrev preimageSkeletonBaseMap (n : ℕ) : (preimageSkeletonPair p C n).fst ⟶ B :=
+  _root_.TopCat.ofHom (((ContinuousMap.subtypeVal C).comp
+    (ContinuousMap.inclusion (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex)).comp
+      (TopPair.Hom.fst (preimageSkeletonPairProj p C n)).hom)
+
 /-- A point of the pullback lies over the `n`-skeleton. -/
 lemma cellPullback_mem_preimage_skeletonLT {n : ℕ} (x : cellPullback p C n) :
     x.val.2 ∈ p ⁻¹' (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) := by
@@ -165,11 +175,29 @@ lemma coe_cellPullbackPairMap_fst_apply (n : ℕ) (x : cellPullback p C n) :
       (TopPair.Hom.fst (cellPullbackPairMap p C n)) x).val = x.val.2 :=
   (rfl)
 
-@[simp]
 lemma coe_cellPullbackPairMap_snd_apply (n : ℕ) (x : (cellPullbackPair p C n).snd) :
     (ConcreteCategory.hom (Y := _root_.TopCat.of (p ⁻¹' (skeletonLT C n : Set B)))
       (TopPair.Hom.snd (cellPullbackPairMap p C n)) x).val = x.val.val.2 :=
   (rfl)
+
+variable (p) in
+/-- The inclusion `(p⁻¹(Sᵏ), p⁻¹(Sᵏ⁻¹)) ⟶ (p⁻¹(Xᵏ), p⁻¹(Xᵏ⁻¹))` of the pair of consecutive preimages
+of skeleta of a subcomplex `S` of `C` into that of `C`. -/
+def preimageSkeletonPairSubcomplexMap (S : Subcomplex C) (k : ℕ) :
+    preimageSkeletonPair p (S : Set B) k ⟶ preimageSkeletonPair p C k :=
+  TopPair.ofInclusionMap _ _
+    ⟨Set.inclusion (preimage_mono (skeletonLT_subcomplex_subset S _)), continuous_inclusion _⟩
+    fun _ hx ↦ skeletonLT_subcomplex_subset S _ hx
+
+/-- The inclusion of the preimages of the skeleta of `S` into those of `C` is the identity on
+points. -/
+@[simp]
+lemma coe_preimageSkeletonPairSubcomplexMap_fst_apply (S : Subcomplex C) (k : ℕ)
+    (y : (preimageSkeletonPair p (S : Set B) k).fst) :
+    (TopPair.Hom.fst (preimageSkeletonPairSubcomplexMap p S k) y).val = y.val := by
+  unfold preimageSkeletonPairSubcomplexMap
+  exact (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ y)).trans
+    (Set.coe_inclusion (preimage_mono (skeletonLT_subcomplex_subset S _)) y)
 
 /-! ### Thickening the subspaces -/
 

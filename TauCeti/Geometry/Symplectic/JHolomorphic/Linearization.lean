@@ -20,7 +20,11 @@ operator for a jointly twice continuously differentiable family of maps and a di
 family of target endomorphisms. The parameter derivative includes both the
 variation of the map and the variation of the target almost complex structure. At a zero of
 the defect, the linearization for the half-normalized Cauchy–Riemann expression is obtained
-by postcomposing with half the target complex structure.
+by postcomposing with half the target complex structure. If every map of the family solves the
+Cauchy–Riemann equation at the point, the linearization vanishes in the direction of the
+parameter derivative of the family
+(`cauchyRiemannLinearization_eq_zero_of_eventually_cauchyRiemannOperator_eq_zero`): variations
+through solutions lie in its kernel.
 
 These are local-coordinate formulas, without a Sobolev completion or a transversality
 assertion. The Leibniz rule identifies the first-order symbol, and the reparametrization
@@ -361,6 +365,23 @@ theorem fderiv_normalizedCauchyRiemannOperator_apply
   simp only [smul_apply, comp_apply, hhol, zero_apply, map_zero, add_zero]
   rw [h_eval, fderiv_cauchyRiemannOperator_apply j (fun _ : P ↦ J) u p x hu hJ_p]
   simp
+
+/-- **Variations through solutions lie in the kernel of the linearization.** If the maps `u q` of
+a jointly `C²` family solve the Cauchy–Riemann equation at `x` for every `q` near `p`, then the
+linearization at `u p` vanishes at `x` in the direction of the parameter derivative
+`y ↦ ∂_q u q y (h)` of the family, for every `h`. -/
+theorem cauchyRiemannLinearization_eq_zero_of_eventually_cauchyRiemannOperator_eq_zero
+    (j : U →L[ℝ] U) (J : V → V →L[ℝ] V) (u : P → U → V) (p : P) (x : U)
+    (hu : ContDiffAt ℝ 2 (Function.uncurry u) (p, x)) (hJ : DifferentiableAt ℝ J (u p x))
+    (hhol : ∀ᶠ q in 𝓝 p, cauchyRiemannOperator j J (u q) x = 0) (h : P) :
+    cauchyRiemannLinearization j J (u p) (fun y ↦ fderiv ℝ (fun q ↦ u q y) p h) x = 0 := by
+  ext v
+  have hJ' : DifferentiableAt ℝ (Function.uncurry fun _ : P ↦ J) (p, u p x) :=
+    hJ.comp (p, u p x) differentiableAt_snd
+  have h0 := fderiv_cauchyRiemannOperator_apply j (fun _ : P ↦ J) u p x hu hJ' h v
+  have hzero : (fun q ↦ cauchyRiemannOperator j J (u q) x) =ᶠ[𝓝 p] fun _ ↦ 0 := hhol
+  rw [hzero.fderiv_eq] at h0
+  simpa using h0.symm
 
 /-- Differentiating the holomorphicity identity in a source direction, for a source structure `j`
 that varies with the point. -/

@@ -38,8 +38,6 @@ public section
 
 namespace Matrix
 
-open TauCeti
-
 variable {n R B : Type*} [Fintype n] [DecidableEq n] [CommSemiring R] [StarRing R] [Ring B]
   [StarRing B] [Algebra R B]
 
@@ -47,7 +45,7 @@ variable {n R B : Type*} [Fintype n] [DecidableEq n] [CommSemiring R] [StarRing 
 private theorem map_single_mul_map_single_mul (φ : Matrix n n R →⋆ₙₐ[R] B) (i j k l : n)
     (x : B) : φ (single i j 1) * (φ (single k l 1) * x) =
       if j = k then φ (single i l 1) * x else 0 := by
-  rw [← mul_assoc, map_single_mul_map_single, ite_mul, zero_mul]
+  rw [← mul_assoc, map_single_mul_map_single, mul_one, ite_mul, zero_mul]
 
 variable (φ ψ : Matrix n n R →⋆ₙₐ[R] B) (i : n) {v : B}
 
@@ -78,22 +76,22 @@ variable {φ ψ i}
 
 /-- If `v` is a partial isometry from `φ(Eᵢᵢ)` to `ψ(Eᵢᵢ)`, then `V = ∑ₖ ψ(Eₖᵢ) v φ(Eᵢₖ)` is a
 partial isometry from `φ 1` to `ψ 1`: its initial projection is `φ 1`. -/
-private theorem star_sum_mul_sum (hv : IsPartialIsometry v) (hvφ : star v * v = φ (single i i 1))
-    (hvψ : v * star v = ψ (single i i 1)) :
+private theorem star_sum_mul_sum (hv : IsStarPartialIsometry v)
+    (hvφ : star v * v = φ (single i i 1)) (hvψ : v * star v = ψ (single i i 1)) :
     star (∑ j, ψ (single j i 1) * v * φ (single i j 1)) *
       ∑ j, ψ (single j i 1) * v * φ (single i j 1) = φ 1 := by
   have hψv (y : B) : ψ (single i i 1) * (v * y) = v * y := by
     rw [← mul_assoc, ← hvψ, hv.mul_star_mul_self]
   have hvv (y : B) : star v * (v * y) = φ (single i i 1) * y := by rw [← mul_assoc, hvφ]
-  simp only [star_sum, star_mul, star_map_single, Finset.sum_mul, Finset.mul_sum, mul_assoc,
-    map_single_mul_map_single_mul, map_single_mul_map_single, hψv, hvv, mul_ite, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  simp only [star_sum, star_mul, star_map_single, star_one, Finset.sum_mul, Finset.mul_sum,
+    mul_assoc, map_single_mul_map_single_mul, map_single_mul_map_single, mul_one, hψv, hvv,
+    mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   rw [← map_sum, sum_single_one]
 
 /-- The final projection of `V = ∑ₖ ψ(Eₖᵢ) v φ(Eᵢₖ)` is `ψ 1`: `star V` is the element built
 from `ψ`, `φ` and the partial isometry `star v`, whose initial projection is `ψ 1`. -/
-private theorem sum_mul_star_sum (hv : IsPartialIsometry v) (hvφ : star v * v = φ (single i i 1))
-    (hvψ : v * star v = ψ (single i i 1)) :
+private theorem sum_mul_star_sum (hv : IsStarPartialIsometry v)
+    (hvφ : star v * v = φ (single i i 1)) (hvψ : v * star v = ψ (single i i 1)) :
     (∑ j, ψ (single j i 1) * v * φ (single i j 1)) *
       star (∑ j, ψ (single j i 1) * v * φ (single i j 1)) = ψ 1 := by
   have hV : star (∑ j, ψ (single j i 1) * v * φ (single i j 1)) =
@@ -110,9 +108,9 @@ variable (φ ψ i) in
 `1 - φ 1` and final projection `1 - ψ 1`, then `ψ` is the conjugate of `φ` by a unitary of `B`,
 namely `u = ∑ₖ ψ(Eₖᵢ) v φ(Eᵢₖ) + w`. -/
 theorem _root_.NonUnitalStarAlgHom.exists_mem_unitary_mul_map_mul_star_eq {w : B}
-    (hv : IsPartialIsometry v)
+    (hv : IsStarPartialIsometry v)
     (hvφ : star v * v = φ (single i i 1)) (hvψ : v * star v = ψ (single i i 1))
-    (hw : IsPartialIsometry w) (hwφ : star w * w = 1 - φ 1) (hwψ : w * star w = 1 - ψ 1) :
+    (hw : IsStarPartialIsometry w) (hwφ : star w * w = 1 - φ 1) (hwψ : w * star w = 1 - ψ 1) :
     ∃ u ∈ unitary B, ∀ x, u * φ x * star u = ψ x := by
   set V := ∑ j, ψ (single j i 1) * v * φ (single i j 1)
   have hVV : star V * V = φ 1 := star_sum_mul_sum hv hvφ hvψ

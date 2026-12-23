@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.Units
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
-import Mathlib.Tactic.NormNum.LegendreSymbol
 
 /-!
 # Orders of class number one in imaginary quadratic fields
@@ -53,9 +52,10 @@ has `D ≡ 1 (mod 8)`, it gives the thirteen discriminants `f² D` of such order
 public section
 
 open NumberField Module
-open TauCeti.Multiquadratic (fundamentalDiscriminantChar isFundamentalDiscr_discr
+open TauCeti.Multiquadratic (fundamentalDiscriminantChar
   fundamentalDiscriminantChar_le_one fundamentalDiscriminantChar_two_eq_one_iff
   fundamentalDiscriminantChar_neg_four fundamentalDiscriminantChar_neg_three)
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.GlobalNumberFields.NumberFieldOrder
 
@@ -186,9 +186,8 @@ private theorem fundamentalDiscriminantChar_two_three_of_eq_neg_four
     fundamentalDiscriminantChar D hD (2 : ℕ) = 0 ∧
       fundamentalDiscriminantChar D hD (3 : ℕ) = -1 := by
   subst h
-  rw [← Int.cast_natCast, ← Int.cast_natCast (R := ZMod _), fundamentalDiscriminantChar_neg_four,
-    fundamentalDiscriminantChar_neg_four]
-  decide
+  exact ⟨TauCeti.Multiquadratic.fundamentalDiscriminantChar_neg_four_two hD,
+    TauCeti.Multiquadratic.fundamentalDiscriminantChar_neg_four_three hD⟩
 
 /-- For `D = -3`, `χ_D(2) = -1` and `χ_D(3) = 0`. -/
 private theorem fundamentalDiscriminantChar_two_three_of_eq_neg_three
@@ -196,9 +195,8 @@ private theorem fundamentalDiscriminantChar_two_three_of_eq_neg_three
     fundamentalDiscriminantChar D hD (2 : ℕ) = -1 ∧
       fundamentalDiscriminantChar D hD (3 : ℕ) = 0 := by
   subst h
-  rw [← Int.cast_natCast, ← Int.cast_natCast (R := ZMod _), fundamentalDiscriminantChar_neg_three,
-    fundamentalDiscriminantChar_neg_three]
-  norm_num
+  exact ⟨TauCeti.Multiquadratic.fundamentalDiscriminantChar_neg_three_two hD,
+    TauCeti.Multiquadratic.fundamentalDiscriminantChar_neg_three_three hD⟩
 
 /-! ### Class number one -/
 
@@ -214,7 +212,7 @@ theorem card_pic_intAddMulOrder_eq_one_iff [IsTotallyComplex K] (hK : finrank �
     Nat.card (Pic (intAddMulOrder K f)) = 1 ↔ Nat.card (ClassGroup (𝓞 K)) = 1 ∧
       (f = 1 ∨ (f = 2 ∧ NumberField.discr K % 8 = 1) ∨
         (NumberField.discr K = -3 ∧ (f = 2 ∨ f = 3)) ∨ (NumberField.discr K = -4 ∧ f = 2)) := by
-  have hD := isFundamentalDiscr_discr hK
+  have hD := @isFundamentalDiscr_discr K _ _ ⟨hK⟩
   set c : ℕ → ℤ := fun p ↦ fundamentalDiscriminantChar (NumberField.discr K) hD p
   have hc : ∀ p, c p ≤ 1 := fun p ↦ fundamentalDiscriminantChar_le_one hD p
   have key : (Nat.card (Pic (intAddMulOrder K f)) : ℤ) *

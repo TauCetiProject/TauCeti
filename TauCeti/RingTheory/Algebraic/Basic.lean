@@ -50,7 +50,7 @@ the field `F` is a maximal ideal, since every nonzero element of the image is in
 hence a unit in the image. -/
 theorem AlgHom.ker_isMaximal_of_isAlgebraic {F A E : Type*} [Field F] [Ring A] [Algebra F A]
     [Ring E] [IsDomain E] [Algebra F E] [Algebra.IsAlgebraic F E] (ψ : A →ₐ[F] E) :
-    (RingHom.ker ψ).IsMaximal := by
+    (RingHom.ker (ψ : A →+* E)).IsMaximal := by
   rw [Ideal.isMaximal_iff]
   refine ⟨by simp [RingHom.mem_ker], fun J a hle ha haJ ↦ ?_⟩
   -- `ψ a` is a nonzero element of the domain `ψ.range` integral over `F`, so a unit there.
@@ -60,7 +60,7 @@ theorem AlgHom.ker_isMaximal_of_isAlgebraic {F A E : Type*} [Field F] [Ring A] [
   obtain ⟨⟨_, hb'⟩, hb⟩ :=
     (hint.isUnit (by simpa [Subtype.ext_iff, RingHom.mem_ker] using ha)).exists_left_inv
   obtain ⟨b, rfl⟩ := ψ.mem_range.1 hb'
-  have hba : b * a - 1 ∈ RingHom.ker ψ := by
+  have hba : b * a - 1 ∈ RingHom.ker (ψ : A →+* E) := by
     simpa [RingHom.mem_ker, sub_eq_zero, Subtype.ext_iff] using hb
   simpa using J.sub_mem (J.mul_mem_left b haJ) (hle hba)
 
@@ -142,7 +142,7 @@ theorem exists_transcendental_coeff_charpoly_lmul {k F A : Type*} [Field k] [Com
   obtain ⟨q, hq, -, hqm⟩ := lifts_and_natDegree_eq_and_monic
     (f := algebraMap (integralClosure k F) F) (p := (Algebra.lmul F A z).charpoly)
     ((lifts_iff_coeff_lifts _).2 fun i ↦
-      ⟨⟨_, (mem_integralClosure_iff k F).2 (not_not.mp (h i)).isIntegral⟩, rfl⟩)
+      ⟨⟨_, (mem_integralClosure_iff k F).2 (h i).isIntegral⟩, rfl⟩)
     (LinearMap.charpoly_monic _)
   refine hz (IsIntegral.isAlgebraic (isIntegral_trans (A := integralClosure k F) z
     ⟨q, hqm, ?_⟩))
@@ -191,3 +191,17 @@ theorem transcendental_of_forall_pow_algEquiv_ne_self (σ : A ≃ₐ[R] A) {x : 
   fun hx ↦ let ⟨n, hn0, hnx⟩ := hx.exists_pow_apply_eq_self_of_algEquiv σ; h n hn0 hnx
 
 end AlgEquiv
+
+/-- An element transcendental over the source ring cannot come from an algebraic
+intermediate ring. -/
+theorem RingHom.notMem_range_of_isAlgebraic_of_transcendental_comp
+    {K L M : Type*} [CommRing K] [CommRing L] [CommRing M]
+    (φ : K →+* L) (ψ : L →+* M)
+    (halg : letI := φ.toAlgebra; Algebra.IsAlgebraic K L) {t : M}
+    (htr : letI := (ψ.comp φ).toAlgebra
+      Transcendental K t) :
+    t ∉ Set.range ψ := by
+  rintro ⟨u, rfl⟩
+  let := φ.toAlgebra; let := (ψ.comp φ).toAlgebra; let := ψ.toAlgebra
+  have : IsScalarTower K L M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  exact htr ((halg.isAlgebraic u).algebraMap (A := M))

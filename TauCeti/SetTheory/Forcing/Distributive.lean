@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.PartialSups
 public import Mathlib.SetTheory.Cardinal.Aleph
 public import TauCeti.Order.Cofinal
+public import TauCeti.SetTheory.Forcing.Projection
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 
 /-!
@@ -253,34 +254,33 @@ theorem not_isCountablyDistributive_orderDual_nat : ¬IsCountablyDistributive �
 /-! ### Transfer along dense maps
 
 Let `f : P → Q` be a monotone map with dense (coinitial) range. Distributivity passes from `P` to
-`Q` as soon as `f` satisfies the local range condition: everything below an image `f p` lies above
-the image of a strengthening of `p`. It passes back from `Q` to `P` when `f` reflects the order,
-which also implies the local range condition. The backward transfer fails for maps that only
-reflect compatibility: the tails preorder `ℕᵒᵈ` maps densely and compatibility-reflectingly onto
-the one-condition order, which is distributive, while `ℕᵒᵈ` is not
-(`TauCeti.Forcing.not_isCountablyDistributive_orderDual_nat`). Closure, by contrast, is a property
-of the presentation and is not invariant under dense maps; a dense `<κ`-closed subset is enough to
-make a preorder `<κ`-distributive. -/
+`Q` as soon as `f` is a projection (`TauCeti.Forcing.IsProjection`): everything below an image `f p`
+lies above the image of a strengthening of `p`. It passes back from `Q` to `P` when `f` reflects the
+order, which also makes `f` a projection (`TauCeti.Forcing.isProjection_of_isCoinitial_range`). The
+backward transfer fails for maps that only reflect compatibility: the tails preorder `ℕᵒᵈ` maps
+densely and compatibility-reflectingly onto the one-condition order, which is distributive, while
+`ℕᵒᵈ` is not (`TauCeti.Forcing.not_isCountablyDistributive_orderDual_nat`). Closure, by contrast, is
+a property of the presentation and is not invariant under dense maps; a dense `<κ`-closed subset is
+enough to make a preorder `<κ`-distributive. -/
 
 section Transfer
 
 variable {Q : Type v} [Preorder Q] {f : P → Q}
 
-/-- Distributivity passes along a monotone map `f` with dense range which satisfies the local range
-condition: every condition below `f p` lies above `f r` for some strengthening `r` of `p`. -/
-theorem IsLtDistributive.of_isCoinitial_range (h : IsLtDistributive κ P) (hf : Monotone f)
-    (hloc : ∀ p, ∀ q ≤ f p, ∃ r ≤ p, f r ≤ q) (hd : IsCoinitial (Set.range f)) :
-    IsLtDistributive κ Q := by
+/-- Distributivity passes along a projection `f` with dense range: every condition below `f p` lies
+above `f r` for some strengthening `r` of `p`. -/
+theorem IsLtDistributive.of_isCoinitial_range (h : IsLtDistributive κ P) (hf : IsProjection f)
+    (hd : IsCoinitial (Set.range f)) : IsLtDistributive κ Q := by
   intro ι hι E hE hE' q
   -- The preimages of the dense lower sets `E i` are dense lower sets of `P`.
   have hD (i : ι) : IsCoinitial (f ⁻¹' E i) := fun p ↦ by
-    obtain ⟨e, he, hep⟩ := hE i (f p)
-    obtain ⟨r, hrp, hre⟩ := hloc p e hep
+    obtain ⟨r, hr, hrp⟩ := hf.isCoinitial_preimage_lowerClosure (hE i) p
+    obtain ⟨e, he, hre⟩ := mem_lowerClosure.1 (Set.mem_preimage.1 hr)
     exact ⟨r, hE' i hre he, hrp⟩
   obtain ⟨p, hp⟩ := Set.exists_range_iff.1 (hd q)
-  obtain ⟨r, hr, hrp⟩ := h.isCoinitial_iInter hι hD (fun i ↦ (hE' i).preimage hf) p
+  obtain ⟨r, hr, hrp⟩ := h.isCoinitial_iInter hι hD (fun i ↦ (hE' i).preimage hf.monotone) p
   rw [← Set.preimage_iInter] at hr
-  exact ⟨f r, hr, (hf hrp).trans hp⟩
+  exact ⟨f r, hr, (hf.monotone hrp).trans hp⟩
 
 /-- Distributivity passes back along a monotone map `f` with dense range which reflects the
 order. -/
@@ -302,20 +302,16 @@ theorem IsLtDistributive.of_reflect_le (h : IsLtDistributive κ Q) (hf : Monoton
 /-- Distributivity is invariant under a monotone map with dense range which reflects the order. -/
 theorem isLtDistributive_iff_of_isCoinitial_range (hf : Monotone f)
     (hr : ∀ p p', f p ≤ f p' → p ≤ p') (hd : IsCoinitial (Set.range f)) :
-    IsLtDistributive κ P ↔ IsLtDistributive κ Q := by
-  refine ⟨(·.of_isCoinitial_range hf (fun p q hq ↦ ?_) hd), (·.of_reflect_le hf hr hd)⟩
-  -- A map with dense range which reflects the order satisfies the local range condition.
-  obtain ⟨r, hrq⟩ := Set.exists_range_iff.1 (hd q)
-  exact ⟨r, hr r p (hrq.trans hq), hrq⟩
+    IsLtDistributive κ P ↔ IsLtDistributive κ Q :=
+  ⟨(·.of_isCoinitial_range (isProjection_of_isCoinitial_range hf hr hd) hd),
+    (·.of_reflect_le hf hr hd)⟩
 
-/-- Countable distributivity passes along a monotone map `f` with dense range which satisfies the
-local range condition. -/
+/-- Countable distributivity passes along a projection `f` with dense range. -/
 theorem IsCountablyDistributive.of_isCoinitial_range (h : IsCountablyDistributive P)
-    (hf : Monotone f) (hloc : ∀ p, ∀ q ≤ f p, ∃ r ≤ p, f r ≤ q) (hd : IsCoinitial (Set.range f)) :
-    IsCountablyDistributive Q :=
+    (hf : IsProjection f) (hd : IsCoinitial (Set.range f)) : IsCountablyDistributive Q :=
   isLtDistributive_aleph_one_iff.1 <|
     (isLtDistributive_aleph_one_iff.2 h : IsLtDistributive (ℵ₁ : Cardinal.{0}) P)
-      |>.of_isCoinitial_range hf hloc hd
+      |>.of_isCoinitial_range hf hd
 
 /-- Countable distributivity passes back along a monotone map with dense range which reflects the
 order. -/
@@ -338,7 +334,7 @@ theorem isCountablyDistributive_iff_of_isCoinitial_range (hf : Monotone f)
 /-- A preorder of conditions is `<κ`-distributive if and only if a dense subset of it is. -/
 theorem isLtDistributive_subtype_iff {S : Set P} (hS : IsCoinitial S) :
     IsLtDistributive κ S ↔ IsLtDistributive κ P :=
-  isLtDistributive_iff_of_isCoinitial_range (Subtype.mono_coe _) (fun _ _ h ↦ h)
+  isLtDistributive_iff_of_isCoinitial_range (Subtype.val_monotone _) (fun _ _ h ↦ h)
     (by rwa [Subtype.range_coe])
 
 /-- **A dense closed presentation gives distributivity.** A preorder of conditions with a dense

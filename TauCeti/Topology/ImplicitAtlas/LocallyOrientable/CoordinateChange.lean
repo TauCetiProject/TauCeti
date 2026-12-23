@@ -89,7 +89,7 @@ theorem localHomologyMap_act_eq_sign_det_mul_smul (𝒜 : ImplicitAtlas Γ E ρ 
     (hn : (n : ℤ) = d + ∑ α ∈ J, (finrank ℝ (E α) : ℤ)) {ε : ℤ}
     (hε : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) k hk' m = ε • 𝟙 _) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (act J g).toContinuousMap
-        (act_preimage_singleton_subset hg) n =
+        (Homeomorph.preimage_singleton_subset_of_apply_eq hg) n =
       ((SignType.sign (LinearMap.det (Representation.externalPi (fun α : ↥(J \ I) ↦ ρ α)
         (Finset.restrict₂ (π := Γ) Finset.sdiff_subset g))) : ℤ) * ε) • 𝟙 _ := by
   -- The product chart, with the normal coordinate `s_(J ∖ I)` placed first and read in a
@@ -134,7 +134,7 @@ theorem localHomologyMap_act_eq_sign_det_mul_smul (𝒜 : ImplicitAtlas Γ E ρ 
     omega
   rw [← hdim, ← hdet]
   exact localHomologyMap_uliftInt_eq_sign_det_mul_smul_of_slice e' hC x.property hxe' hg
-    (act_preimage_singleton_subset hg) hL hν hk hk' finrank_euclideanSpace_fin
+    (Homeomorph.preimage_singleton_subset_of_apply_eq hg) hL hν hk hk' finrank_euclideanSpace_fin
     finrank_euclideanSpace_fin hε
 
 /-- **Local orientability passes from the slice along the normal directions.** Let `I ⊆ J`, let
@@ -156,7 +156,7 @@ theorem localHomologyMap_act_eq_sign_det_smul_of_kuranishiZeroSet
       (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α)
         (Finset.restrict₂ (π := Γ) hIJ g))) : ℤ) • 𝟙 _) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (act J g).toContinuousMap
-        (act_preimage_singleton_subset hg) n =
+        (Homeomorph.preimage_singleton_subset_of_apply_eq hg) n =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun α : J ↦ ρ α) g)) : ℤ) •
         𝟙 _ := by
   rw [𝒜.localHomologyMap_act_eq_sign_det_mul_smul hIJ x hx hg hk hk' hm hn hε]
@@ -187,11 +187,12 @@ theorem localHomologyMap_act_eq_sign_det_smul_of_footprintMap
     (hn : (n : ℤ) = d + ∑ α ∈ J, (finrank ℝ (E α) : ℤ))
     (hε : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
         (act I (Finset.restrict₂ (π := Γ) hIJ g)).toContinuousMap
-        (act_preimage_singleton_subset (𝒜.act_footprintMap_eq_of_act_eq hIJ hg)) m =
+        (Homeomorph.preimage_singleton_subset_of_apply_eq
+          (𝒜.act_footprintMap_eq_of_act_eq hIJ hg)) m =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α)
         (Finset.restrict₂ (π := Γ) hIJ g))) : ℤ) • 𝟙 _) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (act J g).toContinuousMap
-        (act_preimage_singleton_subset hg) n =
+        (Homeomorph.preimage_singleton_subset_of_apply_eq hg) n =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun α : J ↦ ρ α) g)) : ℤ) •
         𝟙 _ :=
   -- The footprint factor moves the hypothesis from `X_I` to `Z_IJ`, where `g` acts through
@@ -199,7 +200,7 @@ theorem localHomologyMap_act_eq_sign_det_smul_of_footprintMap
   have hgx : 𝒜.zeroSetAct I g x = x := Subtype.ext ((𝒜.coe_zeroSetAct_apply I g x).trans hg)
   𝒜.localHomologyMap_act_eq_sign_det_smul_of_kuranishiZeroSet hIJ x hx hg
     (k := (𝒜.zeroSetAct I g).toContinuousMap) (𝒜.coe_zeroSetAct_apply I g)
-    (𝒜.zeroSetAct_preimage_singleton_subset I g hgx) hm hn
+    (Homeomorph.preimage_singleton_subset_of_apply_eq hgx) hm hn
     ((𝒜.localHomologyMap_zeroSetAct_eq_zsmul_id_iff _ hIJ g hgx hx m _).2 hε)
 
 end TauCeti.ImplicitAtlas

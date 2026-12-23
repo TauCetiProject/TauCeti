@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
+public import TauCeti.MeasureTheory.Function.Lp.Translation
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -113,6 +114,31 @@ theorem eLpNorm_comp_inv_smul (u : E → G) {r : ℝ} (hr : r ≠ 0) (p : ℝ≥
       ENNReal.ofReal (|r| ^ ((finrank ℝ E : ℝ) / p.toReal)) * eLpNorm u p μ := by
   simpa [Set.smul_set_univ₀ hr] using eLpNorm_comp_inv_smul_restrict_smul μ u hr p Set.univ
 
+/-- Composing with `x ↦ a + r • x`, for `r ≠ 0`, scales the `Lᵖ` seminorm against an
+additive Haar measure by `|r⁻¹| ^ (n / p.toReal)`, where `n` is the domain's dimension.
+No measurability assumption on the function is needed, and the factor is `1` at
+`p = 0` and `p = ∞`. -/
+theorem eLpNorm_comp_add_smul (f : E → G) (a : E) {r : ℝ} (hr : r ≠ 0) (p : ℝ≥0∞) :
+    eLpNorm (fun x ↦ f (a + r • x)) p μ =
+      ENNReal.ofReal (|r⁻¹| ^ ((finrank ℝ E : ℝ) / p.toReal)) * eLpNorm f p μ := by
+  calc
+    _ = ENNReal.ofReal (|r⁻¹| ^ ((finrank ℝ E : ℝ) / p.toReal)) *
+        eLpNorm (fun x ↦ f (x + a)) p μ := by
+      simpa only [inv_inv, add_comm] using
+        eLpNorm_comp_inv_smul μ (fun x ↦ f (x + a)) (inv_ne_zero hr) p
+    _ = _ := by rw [eLpNorm_comp_add_right]
+
+/-- An affine change of variables with nonzero scalar slope preserves an `Lᵖ` inequality
+against an additive Haar measure with exactly the same constant, including infinite
+seminorms and exponents `0` and `∞`. The two functions may have different codomains. -/
+theorem eLpNorm_comp_add_smul_le_iff {H : Type*} [TopologicalSpace H] [ContinuousENorm H]
+    (F : E → G) (g : E → H) (a : E) {r : ℝ} (hr : r ≠ 0) (p C : ℝ≥0∞) :
+    eLpNorm (fun x ↦ F (a + r • x)) p μ ≤
+        C * eLpNorm (fun x ↦ g (a + r • x)) p μ ↔
+      eLpNorm F p μ ≤ C * eLpNorm g p μ := by
+  rw [eLpNorm_comp_add_smul μ F a hr, eLpNorm_comp_add_smul μ g a hr, mul_left_comm C]
+  exact ENNReal.mul_le_mul_iff_right (by positivity) (by finiteness)
+
 /-- **Linear change of variables in the `Lᵖ` seminorm on a set:** composing with a linear
 automorphism `e` multiplies the `Lᵖ` seminorm on `e ⁻¹' s`, against an additive Haar measure, by
 `|det e|^(-1 / p)` relative to the `Lᵖ` seminorm of the function on `s`. The set `s` need not be
@@ -184,9 +210,14 @@ an additive Haar measure. -/
 theorem _root_.MeasureTheory.MemLp.comp_continuousLinearEquiv_restrict_preimage {p : ℝ≥0∞}
     {u : E → G} {s : Set E} (hu : MemLp u p (μ.restrict s)) (e : E ≃L[ℝ] E) :
     MemLp (fun x ↦ u (e x)) p (μ.restrict (e ⁻¹' s)) := by
-  rw [memLp_iff, ← Function.comp_def, eLpNorm_comp_continuousLinearEquiv_restrict_preimage]
-  exact ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-    ENNReal.ofReal_ne_top) hu.eLpNorm_lt_top
+  have hdet : LinearMap.det (e : E →ₗ[ℝ] E) ≠ 0 := (LinearEquiv.isUnit_det' e.toLinearEquiv).ne_zero
+  have hmap : map e μ = ENNReal.ofReal |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| • μ :=
+    map_linearMap_addHaar_eq_smul_addHaar μ hdet
+  have he : MeasurableEmbedding e := e.toHomeomorph.measurableEmbedding
+  have h : MemLp u p (map e (μ.restrict (e ⁻¹' s))) := by
+    rw [← he.restrict_map, hmap, restrict_smul]
+    exact hu.of_measure_le_smul ENNReal.ofReal_ne_top le_rfl
+  exact (memLp_map_measure_iff h.aestronglyMeasurable he.measurable.aemeasurable).1 h
 
 variable {μ} in
 /-- Precomposition with a linear automorphism preserves `Lᵖ` for an additive Haar measure. -/
@@ -456,10 +487,10 @@ theorem MemLp.memLp_scaled_density_and_ae_zero
     MemLp φ p ∧ ∀ᵐ s ∂volume, t < |s| → φ s = 0 := by
   have hq := Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero hc.ne')
   have hd : MemLp (fun s : ℝ ↦ g (c⁻¹ * s)) p := by
-    have hnorm : eLpNorm (fun s : ℝ ↦ g (c⁻¹ • s)) p volume < ∞ := by
-      rw [Measure.eLpNorm_comp_inv_smul volume g hc.ne' p]
-      exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg.eLpNorm_lt_top
-    exact memLp_iff.mpr (by simpa only [smul_eq_mul] using hnorm)
+    have h : MemLp g p (Measure.map (c⁻¹ * ·) volume) := by
+      rw [Real.map_volume_mul_left (inv_ne_zero hc.ne')]
+      exact hg.of_measure_le_smul ENNReal.ofReal_ne_top le_rfl
+    exact (memLp_map_measure_iff h.aestronglyMeasurable (measurable_const_mul _).aemeasurable).1 h
   refine ⟨hd.const_smul (c⁻¹ : ℝ), ?_⟩
   filter_upwards [hq.ae h] with s hs hst
   have habs : c * |c⁻¹ * s| = |s| := by

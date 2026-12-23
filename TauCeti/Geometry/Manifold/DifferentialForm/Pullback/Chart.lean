@@ -22,6 +22,9 @@ Pulling a flat form back along a preferred chart and reading it in the same char
 flat form on the chart target, which is how flat constructions in a chart are moved to the
 manifold; conversely, evaluating a form `φ` on the chart source agrees with evaluating
 `φ.inChartAt α` on `mvfderiv I (extChartAt I α)` (`TauCeti.RoughForm.apply_eq_inChartAt_mvfderiv`).
+Along a map `f` from a normed space, continuous at `x`, this reads `φ` at `f x` on the derivatives
+of `f` as `φ.inChartAt α` on the derivatives of `extChartAt I α ∘ f`
+(`TauCeti.RoughForm.inChartAt_apply_fderiv_extChartAt_comp`).
 On the interior of the model range, the coordinate expression is the pullback along the inverse
 chart (`TauCeti.RoughForm.mpullback_extChartAt_symm_eq_inChartAt`).
 Near time `t`, the pullback along a family of maps which sends `y` into the chart at `y` at time `t`
@@ -46,17 +49,27 @@ variable {E H M E' H' M' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
 
 /-- The actual pullback's coefficient in a preferred source chart is obtained from the
-within-range derivative of the composite with its inverse chart. -/
+within-range derivative of the composite with its inverse chart. No differentiability of `f` is
+needed: where it fails, both derivatives are zero. -/
 theorem inChartAt_mpullback (ω : RoughForm I' M' F k) (f : M → M') (α : M) {z : E}
-    (hz : z ∈ (extChartAt I α).target)
-    (hf : MDifferentiableAt I I' f ((extChartAt I α).symm z)) :
+    (hz : z ∈ (extChartAt I α).target) :
     (mpullback I I' f ω).inChartAt α z =
       (ω (f ((extChartAt I α).symm z))).compContinuousLinearMap
         (mfderivWithin 𝓘(ℝ, E) I' (f ∘ (extChartAt I α).symm) (range I) z) := by
-  have hd := mfderiv_comp_mfderivWithin (I := 𝓘(ℝ, E)) (I' := I) (I'' := I') z hf
-    (mdifferentiableWithinAt_extChartAt_symm hz)
-    (I.uniqueDiffOn.uniqueDiffWithinAt (extChartAt_target_subset_range α hz)
-      |>.uniqueMDiffWithinAt)
+  have hd : mfderivWithin 𝓘(ℝ, E) I' (f ∘ (extChartAt I α).symm) (range I) z =
+      (mfderiv I I' f ((extChartAt I α).symm z)).comp
+        (mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) z) := by
+    by_cases hf : MDifferentiableAt I I' f ((extChartAt I α).symm z)
+    · exact mfderiv_comp_mfderivWithin (I := 𝓘(ℝ, E)) (I' := I) (I'' := I') z hf
+        (mdifferentiableWithinAt_extChartAt_symm hz)
+        (I.uniqueDiffOn.uniqueDiffWithinAt (extChartAt_target_subset_range α hz)
+          |>.uniqueMDiffWithinAt)
+    · rw [mfderiv_zero_of_not_mdifferentiableAt hf, ContinuousLinearMap.zero_comp]
+      -- differentiability of `f` can be read in the preferred chart at `α`
+      refine mfderivWithin_zero_of_not_mdifferentiableWithinAt fun h ↦ hf ?_
+      have hsource : (extChartAt I α).symm z ∈ (chartAt H α).source := by
+        simpa only [extChartAt_source] using (extChartAt I α).map_target hz
+      rwa [mdifferentiableAt_iff_source_of_mem_source hsource, (extChartAt I α).right_inv hz]
   ext v
   rw [inChartAt_apply, mpullback_apply]
   have he := congrArg (fun L : E →L[ℝ] TangentSpace I' (f ((extChartAt I α).symm z)) ↦
@@ -123,7 +136,7 @@ theorem inChartAt_mpullback_eq_compContinuousLinearMap (ω : RoughForm I' M' F k
     hf.comp_mdifferentiableWithinAt _ (mdifferentiableWithinAt_extChartAt_symm hz)
   have hw : (mpullback I I' f ω).inChartAt β z =
       mpullbackWithin 𝓘(ℝ, E) I' (f ∘ (extChartAt I β).symm) (range I) ω z := by
-    rw [inChartAt_mpullback ω f β hz hf]
+    rw [inChartAt_mpullback ω f β hz]
     ext v
     rw [mpullbackWithin_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply]
     -- The two sides differ only by unfolding `Function.comp`.
@@ -192,16 +205,16 @@ variable {E H M X F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
 
 /-- For a model-valued map, actual pullback coefficients use its ordinary within-range
-Fréchet derivative, with the canonical model tangent identification made explicit. -/
+Fréchet derivative, with the canonical model tangent identification made explicit. As in
+`inChartAt_mpullback`, `f` need not be differentiable. -/
 theorem inChartAt_mpullback_modelSpace (ω : RoughForm 𝓘(ℝ, X) X F k) (f : M → X)
-    (α : M) {z : E} (hz : z ∈ (extChartAt I α).target)
-    (hf : MDifferentiableAt I 𝓘(ℝ, X) f ((extChartAt I α).symm z)) :
+    (α : M) {z : E} (hz : z ∈ (extChartAt I α).target) :
     (mpullback I 𝓘(ℝ, X) f ω).inChartAt α z =
       (ω (f ((extChartAt I α).symm z))).compContinuousLinearMap
         ((NormedSpace.fromTangentSpace (𝕜 := ℝ)
           (f ((extChartAt I α).symm z))).symm.toContinuousLinearMap.comp
           (fderivWithin ℝ (f ∘ (extChartAt I α).symm) (range I) z)) := by
-  rw [inChartAt_mpullback ω f α hz hf, mfderivWithin_eq_fderivWithin]
+  rw [inChartAt_mpullback ω f α hz, mfderivWithin_eq_fderivWithin]
   rfl
 
 /-- Pulling a flat form back along a preferred extended chart and reading the result in the same
@@ -209,12 +222,10 @@ chart recovers the flat form on the chart target. -/
 theorem inChartAt_mpullback_extChartAt (ω : RoughForm 𝓘(ℝ, E) E F k) (α : M) {z : E}
     (hz : z ∈ (extChartAt I α).target) :
     (mpullback I 𝓘(ℝ, E) (extChartAt I α) ω).inChartAt α z = ω z := by
-  have hsource : (extChartAt I α).symm z ∈ (chartAt H α).source := by
-    simpa only [extChartAt_source] using (extChartAt I α).map_target hz
   have hid : extChartAt I α ∘ (extChartAt I α).symm =ᶠ[𝓝[range I] z] id := by
     filter_upwards [extChartAt_target_mem_nhdsWithin_of_mem hz] with w hw
     exact (extChartAt I α).right_inv hw
-  rw [inChartAt_mpullback_modelSpace ω _ α hz (mdifferentiableAt_extChartAt hsource),
+  rw [inChartAt_mpullback_modelSpace ω _ α hz,
     hid.fderivWithin_eq ((extChartAt I α).right_inv hz),
     fderivWithin_id (I.uniqueDiffOn _ (extChartAt_target_subset_range α hz))]
   ext v
@@ -233,14 +244,12 @@ theorem apply_eq_inChartAt_mvfderiv (φ : RoughForm I M F k) {α x : M}
     (φ.inChartAt α z).compContinuousLinearMap
       (NormedSpace.fromTangentSpace (𝕜 := ℝ) z).toContinuousLinearMap
   have hz : extChartAt I α x ∈ (extChartAt I α).target := (extChartAt I α).map_source hx
-  have hsource : (extChartAt I α).symm (extChartAt I α x) ∈ (chartAt H α).source := by
-    simpa only [extChartAt_source] using (extChartAt I α).map_target hz
   have hid : extChartAt I α ∘ (extChartAt I α).symm =ᶠ[𝓝[range I] extChartAt I α x] id := by
     filter_upwards [extChartAt_target_mem_nhdsWithin_of_mem hz] with w hw
     exact (extChartAt I α).right_inv hw
   have hin : (mpullback I 𝓘(ℝ, E) (extChartAt I α) ω).inChartAt α (extChartAt I α x) =
       φ.inChartAt α (extChartAt I α x) := by
-    rw [inChartAt_mpullback_modelSpace ω _ α hz (mdifferentiableAt_extChartAt hsource),
+    rw [inChartAt_mpullback_modelSpace ω _ α hz,
       hid.fderivWithin_eq ((extChartAt I α).right_inv hz),
       fderivWithin_id (I.uniqueDiffOn _ (extChartAt_target_subset_range α hz))]
     ext u
@@ -252,8 +261,20 @@ theorem apply_eq_inChartAt_mvfderiv (φ : RoughForm I M F k) {α x : M}
   rw [← hpull, mpullback_apply]
   refine (ContinuousAlternatingMap.compContinuousLinearMap_apply _ _ _).trans
     (congrArg (φ.inChartAt α (extChartAt I α x)) (funext fun i ↦ ?_))
-  rw [Function.comp_apply, ContinuousLinearEquiv.coe_coe, mvfderiv_apply_eq_mfderiv_apply,
+  rw [Function.comp_apply, ContinuousLinearEquiv.coe_coe,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
     NormedSpace.fromTangentSpace_apply]
+
+/-- **A form read in a chart, along a map.** Let `f : V → M` be continuous at `x`, with `f x` in
+the source of the preferred chart `e` at `α`. Then the form `φ` read in that chart, evaluated at
+`e (f x)` on the derivatives of `e ∘ f`, is `φ` evaluated at `f x` on the derivatives of `f`. -/
+theorem inChartAt_apply_fderiv_extChartAt_comp {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] (φ : RoughForm I M F k) (α : M) {f : V → M} {x : V}
+    (hf : ContinuousAt f x) (hx : f x ∈ (extChartAt I α).source) (v : Fin k → V) :
+    φ.inChartAt α (extChartAt I α (f x)) (fun i ↦ fderiv ℝ (extChartAt I α ∘ f) x (v i)) =
+      φ (f x) (fun i ↦ mfderiv 𝓘(ℝ, V) I f x (v i)) := by
+  rw [funext fun i ↦ hf.fderiv_extChartAt_comp_apply hx (v i)]
+  exact (φ.apply_eq_inChartAt_mvfderiv hx _).symm
 
 end TauCeti.RoughForm
 

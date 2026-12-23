@@ -11,7 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
-import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
 
 /-!
 # The Hausdorff–Young inequality
@@ -90,12 +90,13 @@ map into almost-everywhere classes. It is the operator to which Riesz–Thorin i
 private noncomputable def fourierIndicator {s : Set E} (hs : MeasurableSet s)
     (hsfin : volume s ≠ ∞) : (SimpleFunc E ℂ) →ₗ[ℂ] (E →ₘ[volume] ℂ) where
   toFun g := AEEqFun.mk (𝓕 (s.indicator g))
-    (g.integrable_indicator hs hsfin).continuous_fourier.aestronglyMeasurable
+    (g.integrable_indicator hs.nullMeasurableSet hsfin).continuous_fourier.aestronglyMeasurable
   map_add' g h := by
     rw [AEEqFun.mk_add_mk]
     congr 1
     rw [FunLike.coe_add, indicator_add',
-      (g.integrable_indicator hs hsfin).fourier_add (h.integrable_indicator hs hsfin)]
+      (g.integrable_indicator hs.nullMeasurableSet hsfin).fourier_add
+        (h.integrable_indicator hs.nullMeasurableSet hsfin)]
   map_smul' c g := by
     rw [AEEqFun.smul_mk]
     congr 1
@@ -126,7 +127,8 @@ private theorem eLpNorm_fourier_indicator_le {s : Set E} (hs : MeasurableSet s)
     exact eLpNorm_fourier_top_le _
   · rw [eLpNorm_fourierIndicator, ENNReal.coe_one, one_mul,
       ← eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet,
-      (g'.integrable_indicator hs hsfin).eLpNorm_fourier_two_eq (g'.memLp_indicator hs hsfin)]
+      (g'.integrable_indicator hs.nullMeasurableSet hsfin).eLpNorm_fourier_two_eq
+        (g'.memLp_indicator hs.nullMeasurableSet hsfin)]
 
 /-- The Hausdorff–Young inequality for an integrable simple function. -/
 private theorem eLpNorm_fourier_simpleFunc_le (g : SimpleFunc E ℂ) (hg : Integrable g) {p : ℝ≥0∞}
@@ -157,8 +159,10 @@ theorem eLpNorm_fourier_le {f : E → ℂ} (hf : Integrable f) {p : ℝ≥0∞} 
 /-- For `1 ≤ p ≤ 2` the Fourier integral of a function in `L¹ ∩ Lᵖ` lies in `L^{p'}`, where
 `p' = p.conjExponent` is the conjugate exponent. -/
 theorem memLp_fourier {f : E → ℂ} (hf : Integrable f) {p : ℝ≥0∞} (hfp : MemLp f p)
-    (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) : MemLp (𝓕 f) p.conjExponent :=
-  memLp_iff.2 ((hf.eLpNorm_fourier_le hp₁ hp₂).trans_lt hfp.eLpNorm_lt_top)
+    (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) : MemLp (𝓕 f) p.conjExponent := by
+  have : Fact (1 ≤ p) := ⟨hp₁⟩
+  exact (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero p.conjExponent p)).2
+    ((hf.eLpNorm_fourier_le hp₁ hp₂).trans_lt hfp.eLpNorm_lt_top)
 
 end MeasureTheory.Integrable
 
@@ -194,7 +198,8 @@ theorem exists_mul_eLpNorm_lt_eLpNorm_fourier [Nontrivial E] {p : ℝ≥0∞} (h
         rw [norm_gaussian_apply, norm_gaussian_apply]
         simp)
   set K := eLpNorm (gaussian hπ : 𝓢(E, ℂ)) p volume
-  have hKtop : K ≠ ∞ := ((gaussian hπ : 𝓢(E, ℂ)).memLp p volume).eLpNorm_lt_top.ne
+  have hKtop : K ≠ ∞ :=
+    ((gaussian hπ : 𝓢(E, ℂ)).memLp p (zero_lt_two.trans hp).ne' volume).eLpNorm_lt_top.ne
   -- The `L^{p'}` norm of `𝓕 f_t` is `c ‖π + i t‖ ^ e` with `e = n / p' - n / 2 > 0`.
   set e := n / q.toReal - n / 2
   have he : 0 < e := by

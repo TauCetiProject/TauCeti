@@ -45,6 +45,10 @@ envelopes.
   (`AlgHom.augmentationProjection_surjective`), with kernel
   `LinearMap.range (Algebra.linearMap R A)` (`AlgHom.ker_augmentationProjection`).
 * `AlgHom.augmentationProjection_mul`: product formula for `ε.augmentationProjection (a * b)`.
+* `LinearMap.map_mul_eq_smul_add_smul`: a linear map killing the scalars and the products of two
+  elements of `ker ε` satisfies the `ε`-Leibniz rule `f (a * b) = ε a • f b + ε b • f a`;
+  `LinearMap.map_mul_eq_zero_of_augmentationLeibniz`: a linear map satisfying the `ε`-Leibniz
+  rule vanishes on products of two elements of `ker ε`.
 * `AlgHom.apply_algebraMap_eq_of_comp_augmentation` and
   `AlgHom.apply_eq_zero_of_mem_ker_of_comp_augmentation`: an algebra map `o : S →ₐ[V] k`
   factoring through an augmentation `x : S →ₐ[V] V` satisfies `o (algebraMap V S (x s)) = o s`
@@ -77,7 +81,7 @@ namespace AlgHom
 
 /-- An element differs from the scalar given by its augmentation by an element of the kernel. -/
 theorem sub_algebraMap_apply_mem_ker {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
-    (ε : A →ₐ[R] R) (x : A) : x - algebraMap R A (ε x) ∈ RingHom.ker ε := by
+    (ε : A →ₐ[R] R) (x : A) : x - algebraMap R A (ε x) ∈ RingHom.ker (ε : A →+* R) := by
   rw [RingHom.mem_ker]
   have hneg : 1 + ε (-1) = 0 := by
     simpa using (map_add ε 1 (-1)).symm
@@ -91,7 +95,7 @@ theorem sub_algebraMap_apply_mem_ker {R A : Type*} [CommSemiring R] [Ring A] [Al
 /-- The `R`-linear projection `x ↦ x - algebraMap R A (ε x)` onto the kernel of an augmentation
 `ε : A →ₐ[R] R`. -/
 def augmentationProjection {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
-    (ε : A →ₐ[R] R) : A →ₗ[R] RingHom.ker ε where
+    (ε : A →ₐ[R] R) : A →ₗ[R] RingHom.ker (ε : A →+* R) where
   toFun x := ⟨x - algebraMap R A (ε x), ε.sub_algebraMap_apply_mem_ker x⟩
   map_add' x y := by
     ext
@@ -125,10 +129,11 @@ theorem augmentationProjection_one {R A : Type*} [CommSemiring R] [Ring A] [Alge
 /-- On elements of `RingHom.ker ε`, `ε.augmentationProjection` is the identity. -/
 @[simp]
 theorem augmentationProjection_of_mem_ker {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
-    (ε : A →ₐ[R] R) {x : A} (hx : x ∈ RingHom.ker ε) :
+    (ε : A →ₐ[R] R) {x : A} (hx : x ∈ RingHom.ker (ε : A →+* R)) :
     ε.augmentationProjection x = ⟨x, hx⟩ := by
+  rw [RingHom.mem_ker, RingHom.coe_coe] at hx
   ext
-  simp [RingHom.mem_ker.mp hx]
+  simp [hx]
 
 /-- The augmentation projection vanishes on scalars. -/
 @[simp]
@@ -169,6 +174,29 @@ theorem augmentationProjection_mul {R A : Type*} [CommSemiring R] [Ring A] [Alge
     mul_comm (ε b) (ε a)]
   abel
 
+/-- A linear map that kills the scalars and the products of two elements of `ker ε` satisfies the
+`ε`-Leibniz rule `f (a * b) = ε a • f b + ε b • f a`. -/
+theorem _root_.LinearMap.map_mul_eq_smul_add_smul {R A N : Type*} [CommSemiring R] [Ring A]
+    [Algebra R A] [AddCommGroup N] [Module R N] (f : A →ₗ[R] N) (ε : A →ₐ[R] R)
+    (hf₁ : ∀ r, f (algebraMap R A r) = 0)
+    (hf₂ : ∀ x ∈ RingHom.ker (ε : A →+* R), ∀ y ∈ RingHom.ker (ε : A →+* R), f (x * y) = 0)
+    (a b : A) : f (a * b) = ε a • f b + ε b • f a := by
+  have hcross : f ((a - algebraMap R A (ε a)) * (b - algebraMap R A (ε b))) = 0 :=
+    hf₂ _ (ε.sub_algebraMap_apply_mem_ker a) _ (ε.sub_algebraMap_apply_mem_ker b)
+  have h := congrArg (fun x : RingHom.ker (ε : A →+* R) => f (x : A))
+    (ε.augmentationProjection_mul a b)
+  simpa only [AlgHom.coe_augmentationProjection, Submodule.coe_add, Submodule.coe_smul_of_tower,
+    _root_.map_sub, _root_.map_add, _root_.map_smul, hf₁, sub_zero, smul_eq_mul, hcross,
+    add_zero] using h
+
+/-- A linear map satisfying the `ε`-Leibniz rule vanishes on the product of two elements of
+`ker ε`. -/
+theorem _root_.LinearMap.map_mul_eq_zero_of_augmentationLeibniz {R A M : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [AddCommMonoid M] [Module R M] (D : A →ₗ[R] M) (ε : A →ₐ[R] R)
+    (hD : ∀ a b, D (a * b) = ε a • D b + ε b • D a) {a b : A} (ha : ε a = 0) (hb : ε b = 0) :
+    D (a * b) = 0 := by
+  rw [hD, ha, hb, zero_smul, zero_smul, zero_add]
+
 /-- If `o : S →ₐ[V] k` factors through an augmentation `x : S →ₐ[V] V` as
 `(Algebra.ofId V k).comp x = o`, then `o (algebraMap V S (x s)) = o s` for every `s : S`. -/
 theorem apply_algebraMap_eq_of_comp_augmentation {V S k : Type*} [CommSemiring V] [Semiring S]
@@ -181,9 +209,10 @@ theorem apply_algebraMap_eq_of_comp_augmentation {V S k : Type*} [CommSemiring V
 `(Algebra.ofId V k).comp x = o`, then `o` vanishes on the augmentation kernel `RingHom.ker x`. -/
 theorem apply_eq_zero_of_mem_ker_of_comp_augmentation {V S k : Type*} [CommSemiring V] [Semiring S]
     [Algebra V S] [Semiring k] [Algebra V k] (o : S →ₐ[V] k) {x : S →ₐ[V] V}
-    (ho : (Algebra.ofId V k).comp x = o) {s : S} (hs : s ∈ RingHom.ker x) :
+    (ho : (Algebra.ofId V k).comp x = o) {s : S} (hs : s ∈ RingHom.ker (x : S →+* V)) :
     o s = 0 := by
-  rw [← o.apply_algebraMap_eq_of_comp_augmentation ho s, RingHom.mem_ker.mp hs, map_zero, map_zero]
+  rw [RingHom.mem_ker, RingHom.coe_coe] at hs
+  rw [← o.apply_algebraMap_eq_of_comp_augmentation ho s, hs, map_zero, map_zero]
 
 section Retraction
 
@@ -192,30 +221,32 @@ variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] (ε : A →ₐ[R]
 /-- The augmentation projection is an `R`-linear retraction of the inclusion `ker ε → A`. -/
 @[simp]
 theorem augmentationProjection_comp_subtype :
-    ε.augmentationProjection ∘ₗ (RingHom.ker ε).subtype.restrictScalars R = LinearMap.id :=
+    ε.augmentationProjection ∘ₗ (RingHom.ker (ε : A →+* R)).subtype.restrictScalars R =
+      LinearMap.id :=
   LinearMap.ext fun x ↦ ε.augmentationProjection_of_mem_ker x.property
 
 /-- The kernel of an augmentation of a projective `R`-algebra is a projective `R`-module, being
 a direct summand of `A`. -/
-instance instProjectiveKer [Module.Projective R A] : Module.Projective R (RingHom.ker ε) :=
+instance instProjectiveKer [Module.Projective R A] :
+    Module.Projective R (RingHom.ker (ε : A →+* R)) :=
   .of_split _ _ ε.augmentationProjection_comp_subtype
 
 /-- The kernel of an augmentation of a flat `R`-algebra is a flat `R`-module, being a direct
 summand of `A`. -/
-instance instFlatKer [Module.Flat R A] : Module.Flat R (RingHom.ker ε) :=
+instance instFlatKer [Module.Flat R A] : Module.Flat R (RingHom.ker (ε : A →+* R)) :=
   .of_retract _ _ ε.augmentationProjection_comp_subtype
 
 /-- Tensoring the inclusion `ker ε → A` on the left with any `R`-module keeps it injective: the
 inclusion is split over `R`, so no flatness is needed. -/
 theorem lTensor_subtype_ker_injective (M : Type*) [AddCommMonoid M] [Module R M] :
-    Function.Injective (((RingHom.ker ε).subtype.restrictScalars R).lTensor M) :=
+    Function.Injective (((RingHom.ker (ε : A →+* R)).subtype.restrictScalars R).lTensor M) :=
   Function.LeftInverse.injective (g := ε.augmentationProjection.lTensor M) fun x ↦ by
     simp [← LinearMap.comp_apply, ← LinearMap.lTensor_comp]
 
 /-- Tensoring the inclusion `ker ε → A` on the right with any `R`-module keeps it injective: the
 inclusion is split over `R`, so no flatness is needed. -/
 theorem rTensor_subtype_ker_injective (M : Type*) [AddCommMonoid M] [Module R M] :
-    Function.Injective (((RingHom.ker ε).subtype.restrictScalars R).rTensor M) :=
+    Function.Injective (((RingHom.ker (ε : A →+* R)).subtype.restrictScalars R).rTensor M) :=
   Function.LeftInverse.injective (g := ε.augmentationProjection.rTensor M) fun x ↦ by
     simp [← LinearMap.comp_apply, ← LinearMap.rTensor_comp]
 
@@ -225,7 +256,7 @@ variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (ε : A →ₐ[R] R)
 
 /-- The kernel of an `R`-algebra map `A →ₐ[R] R` is a complement of the scalars `1 : Submodule R A`,
 that is, an augmentation ideal. -/
-theorem isAugmentation_ker : (RingHom.ker ε).IsAugmentation R := by
+theorem isAugmentation_ker : (RingHom.ker (ε : A →+* R)).IsAugmentation R := by
   rw [Ideal.isAugmentation_iff]
   refine ⟨Submodule.disjoint_def.mpr fun x hx hxε ↦ ?_, codisjoint_iff.mpr <| eq_top_iff.mpr ?_⟩
   · obtain ⟨r, rfl⟩ := Submodule.mem_one.mp hx
@@ -240,7 +271,7 @@ theorem isAugmentation_ker : (RingHom.ker ε).IsAugmentation R := by
 `x ↦ (ε x, x - algebraMap R A (ε x))`, with inverse `(r, u) ↦ algebraMap R A r + u`. The
 multiplication of `A` is not a product: `(algebraMap r + u) * (algebraMap s + v)` has the cross
 terms `r • v + s • u`. -/
-noncomputable def equivProdKer : A ≃ₗ[R] R × RingHom.ker ε where
+noncomputable def equivProdKer : A ≃ₗ[R] R × RingHom.ker (ε : A →+* R) where
   toFun x := (ε x, ε.augmentationProjection x)
   invFun p := algebraMap R A p.1 + p.2
   map_add' x y := Prod.ext (map_add ε x y) (ε.augmentationProjection.map_add x y)
@@ -248,7 +279,7 @@ noncomputable def equivProdKer : A ≃ₗ[R] R × RingHom.ker ε where
   left_inv x := by simp
   right_inv p := by
     obtain ⟨r, u, hu⟩ := p
-    rw [RingHom.mem_ker] at hu
+    rw [RingHom.mem_ker, RingHom.coe_coe] at hu
     ext
     · simp [hu]
     · simp [hu]
@@ -267,7 +298,7 @@ theorem coe_equivProdKer_apply_snd (x : A) :
   rw [equivProdKer_apply_snd, coe_augmentationProjection]
 
 @[simp]
-theorem equivProdKer_symm_apply (p : R × RingHom.ker ε) :
+theorem equivProdKer_symm_apply (p : R × RingHom.ker (ε : A →+* R)) :
     ε.equivProdKer.symm p = algebraMap R A p.1 + p.2 :=
   (rfl)
 
@@ -276,7 +307,7 @@ theorem equivProdKer_symm_apply (p : R × RingHom.ker ε) :
 lies in the product `IA * ker ε`. -/
 theorem sub_algebraMap_apply_mem_map_mul_ker {I : Ideal R} {x : A}
     (hx : x ∈ I.map (algebraMap R A)) :
-    x - algebraMap R A (ε x) ∈ I.map (algebraMap R A) * RingHom.ker ε := by
+    x - algebraMap R A (ε x) ∈ I.map (algebraMap R A) * RingHom.ker (ε : A →+* R) := by
   rw [Ideal.mem_map_algebraMap_iff] at hx
   refine Submodule.smul_induction_on hx (fun r hr y _ ↦ ?_) fun y z hy hz ↦ ?_
   · have : r • y - algebraMap R A (ε (r • y)) = algebraMap R A r * (y - algebraMap R A (ε y)) := by
@@ -289,9 +320,11 @@ theorem sub_algebraMap_apply_mem_map_mul_ker {I : Ideal R} {x : A}
 /-- **Base ideal and augmentation intersection.** For an ideal `I` of `R`, the extended ideal
 `IA = I.map (algebraMap R A)` meets the kernel of `ε` exactly in the product `IA * ker ε`. -/
 theorem map_algebraMap_inf_ker_eq_mul (I : Ideal R) :
-    I.map (algebraMap R A) ⊓ RingHom.ker ε = I.map (algebraMap R A) * RingHom.ker ε := by
+    I.map (algebraMap R A) ⊓ RingHom.ker (ε : A →+* R) =
+      I.map (algebraMap R A) * RingHom.ker (ε : A →+* R) := by
   refine le_antisymm (fun x ⟨hxI, hxε⟩ ↦ ?_) Ideal.mul_le_inf
-  simpa [(RingHom.mem_ker).mp hxε] using ε.sub_algebraMap_apply_mem_map_mul_ker hxI
+  rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe] at hxε
+  simpa [hxε] using ε.sub_algebraMap_apply_mem_map_mul_ker hxI
 
 
 section CommRing
@@ -302,12 +335,12 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (χ : A →ₐ[R]
 element of its `n`-th power agrees, modulo the `(n + 1)`-st power, with an `R`-linear combination
 of the monomials of degree `n` in the `tⱼ`. -/
 theorem exists_sub_mem_pow_succ {ι : Type*} [Fintype ι] {t : ι → A} (ht : ∀ j, χ (t j) = 0)
-    (hI : RingHom.ker χ ≤ Ideal.span (Set.range t)) (n : ℕ) {g : A}
-    (hg : g ∈ RingHom.ker χ ^ n) :
+    (hI : RingHom.ker (χ : A →+* R) ≤ Ideal.span (Set.range t)) (n : ℕ) {g : A}
+    (hg : g ∈ RingHom.ker (χ : A →+* R) ^ n) :
     ∃ q ∈ Submodule.span R {a | ∃ β : ι → ℕ, ∑ j, β j = n ∧ ∏ j, t j ^ β j = a},
-      g - q ∈ RingHom.ker χ ^ (n + 1) := by
+      g - q ∈ RingHom.ker (χ : A →+* R) ^ (n + 1) := by
   classical
-  set I := RingHom.ker χ
+  set I := RingHom.ker (χ : A →+* R)
   have htI (j : ι) : t j ∈ I := ht j
   -- Mathlib writes `g` as a homogeneous polynomial of degree `n` in the `tⱼ`; replacing each
   -- coefficient by its value under `χ` changes it by an element of `I * I ^ n`.
@@ -328,7 +361,7 @@ theorem exists_sub_mem_pow_succ {ι : Type*} [Fintype ι] {t : ι → A} (ht : �
 /-- Modulo `ker χ • N`, the action of `a` on `N` agrees with that of its value `χ a`. -/
 theorem smul_sub_smul_mem_smul_top {N : Type*} [AddCommGroup N] [Module A N] [Module R N]
     [IsScalarTower R A N] (a : A) (x : N) :
-    a • x - χ a • x ∈ RingHom.ker χ • (⊤ : Submodule A N) := by
+    a • x - χ a • x ∈ RingHom.ker (χ : A →+* R) • (⊤ : Submodule A N) := by
   rw [← algebraMap_smul A (χ a) x, ← sub_smul]
   exact Submodule.smul_mem_smul (by simp) Submodule.mem_top
 

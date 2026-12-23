@@ -91,7 +91,7 @@ def picardComponentCanonicalPoint :
       X⟩
 
 -- Not `@[simp]`, like the other `(picardComponentRepresentableBy f d).homEquiv` lemmas in
--- `ComponentTorsor.lean`: `simp` rewrites the type of the sections of `Picᵈ_{X/S}` by
+-- `ComponentTorsor/Basic.lean`: `simp` rewrites the type of the sections of `Picᵈ_{X/S}` by
 -- `Subfunctor.toFunctor_obj` and `Functor.comp_obj`, after which the left-hand side no longer
 -- matches.
 /-- The canonical point of `Pic^{2g-2}_{X/k}` represents the class of `Ω_{X/k}` in

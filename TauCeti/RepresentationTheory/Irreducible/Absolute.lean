@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
@@ -28,7 +29,12 @@ finite-dimensional, its monoid algebra maps onto its endomorphisms
 `ρ.asModule` by `Representation.IsAbsolutelyIrreducible.lsmul_surjective`), and it is irreducible
 (`Representation.IsAbsolutelyIrreducible.isIrreducible`). Conversely, over an algebraically closed
 field every finite-dimensional irreducible representation is absolutely irreducible
-(`Representation.IsIrreducible.isAbsolutelyIrreducible`).
+(`Representation.IsIrreducible.isAbsolutelyIrreducible`), and over any field so is one whose
+endomorphism ring is one-dimensional
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one`). Absolute
+irreducibility is invariant under equivalence (`Representation.Equiv.isAbsolutelyIrreducible_iff`),
+so it suffices to know it for representations on the coordinate spaces `Fin n → k`
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_forall_fin`).
 `Representation.exists_smul_eq_of_commute_of_span_range_eq_top` shows that when
 `Module.End k V` is a central `k`-algebra (for example, when `V` is free), every endomorphism
 commuting with a representation whose image spans `Module.End k V` is scalar.
@@ -110,6 +116,30 @@ theorem IsIrreducible.isAbsolutelyIrreducible [IsAlgClosed k] [FiniteDimensional
   have : Nontrivial V := h.nontrivial
   ⟨Module.finrank_pos, span_range_eq_top_of_isIrreducible h⟩
 
+/-- **An irreducible representation whose equivariant endomorphisms are all scalars is
+absolutely irreducible**: Jacobson density in spanning form
+(`Representation.span_range_eq_top_of_algebraMap_intertwiningMap_surjective`) says the
+operators `ρ g` span `Module.End k V` as soon as every intertwiner is a scalar, i.e. as soon
+as `algebraMap k (IntertwiningMap ρ ρ)` is surjective. -/
+theorem IsIrreducible.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective
+    [FiniteDimensional k V] {ρ : Representation k G V} (hρ : ρ.IsIrreducible)
+    (h : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ))) :
+    ρ.IsAbsolutelyIrreducible :=
+  ⟨hρ.finrank_pos, span_range_eq_top_of_algebraMap_intertwiningMap_surjective hρ h⟩
+
+open scoped MonoidAlgebra in
+/-- **An irreducible representation with one-dimensional endomorphism ring is absolutely
+irreducible.** The hypothesis is stated for the `k[G]`-linear endomorphisms of `ρ.asModule`, which
+are the self-intertwiners of `ρ` (`Representation.IntertwiningMap.equivAlgEnd`). -/
+theorem IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one [FiniteDimensional k V]
+    {ρ : Representation k G V}
+    (hρ : ρ.IsIrreducible) (h : Module.finrank k (Module.End k[G] ρ.asModule) = 1) :
+    ρ.IsAbsolutelyIrreducible :=
+  hρ.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective fun f ↦
+    let ⟨c, hc⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h).2
+      (IntertwiningMap.equivAlgEnd ρ f)
+    ⟨c, (IntertwiningMap.equivAlgEnd ρ).injective (by rw [AlgEquiv.commutes, hc])⟩
+
 /-- The image of an absolutely irreducible representation under an equivalence is absolutely
 irreducible: the operators `σ g` are the conjugates of the `ρ g` by the equivalence. -/
 private theorem IsAbsolutelyIrreducible.of_equiv {W : Type*} [AddCommGroup W] [Module k W]
@@ -127,6 +157,17 @@ theorem Equiv.isAbsolutelyIrreducible_iff {W : Type*} [AddCommGroup W] [Module k
     {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ) :
     ρ.IsAbsolutelyIrreducible ↔ σ.IsAbsolutelyIrreducible :=
   ⟨.of_equiv e, .of_equiv e.symm⟩
+
+/-- If every irreducible representation of `G` on a coordinate space `Fin n → k` is absolutely
+irreducible, then every finite-dimensional irreducible representation of `G` over `k` is
+absolutely irreducible. -/
+theorem IsIrreducible.isAbsolutelyIrreducible_of_forall_fin {W : Type*} [AddCommGroup W]
+    [Module k W] [FiniteDimensional k W] {σ : Representation k G W} (hσ : σ.IsIrreducible)
+    (hsplit : ∀ (n : ℕ) (τ : Representation k G (Fin n → k)), τ.IsIrreducible →
+      τ.IsAbsolutelyIrreducible) :
+    σ.IsAbsolutelyIrreducible :=
+  let e := σ.transportEquiv (Module.finBasis k W).equivFun
+  e.isAbsolutelyIrreducible_iff.mpr (hsplit _ _ (e.isIrreducible hσ))
 
 end Field
 

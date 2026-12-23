@@ -183,8 +183,8 @@ vanishes. -/
 
 /-- The vertical subspace is the kernel of the projection to `V`. -/
 theorem ker_fst_eq_strongDualCotangentFiber :
-    LinearMap.ker (LinearMap.fst ℝ V (StrongDual ℝ V)) = strongDualCotangentFiber :=
-  LinearMap.ker_fst ℝ V (StrongDual ℝ V)
+    LinearMap.ker (LinearMap.fst ℝ V (StrongDual ℝ V)) = strongDualCotangentFiber := by
+  rw [LinearMap.ker_fst, strongDualCotangentFiber, LinearMap.range_inr]
 
 /-- The vertical subspace `{0} × V*` is Lagrangian for the canonical symplectic form on the
 continuous-dual model. A vector `ω`-orthogonal to every vertical vector has base coordinate killed

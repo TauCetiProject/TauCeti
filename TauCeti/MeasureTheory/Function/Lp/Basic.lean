@@ -8,8 +8,11 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Count
+public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
+import Mathlib.MeasureTheory.SpecificCodomains.Pi
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
 # Sums, linear combinations, semilinear compositions, and `RCLike` coordinates in `Lᵖ`
@@ -19,7 +22,7 @@ Mathlib provides `MeasureTheory.MemLp.toLp_zero`, `MeasureTheory.MemLp.toLp_add`
 `MeasureTheory.memLp_finsetSum'`. This file records the companion identities identifying the `Lp`
 class of a finite sum of `Lᵖ` functions with the sum of their `Lp` classes, for any `MemLp`
 witness on the sum, and registers `Unique (Lp E p (0 : Measure α))` on the zero measure. More
-generally, for `0 < p < ∞`, `Lp E p μ` is zero exactly when `E` is zero or every measurable set of
+generally, for `p < ∞`, `Lp E p μ` is zero exactly when `E` is zero or every measurable set of
 finite measure is null; the nontriviality criterion adapts Mathlib's
 `MeasureTheory.nontrivial_Lp_real_of_nontrivial_Lp`.
 
@@ -48,15 +51,22 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   `⇑u =ᵐ[μ] g` and `⇑v =ᵐ[μ] h`, then `⇑(u + v) =ᵐ[μ] g + h`, and similarly for `-` and `•`.
 * `MeasureTheory.Lp.coeFn_finsetSum_smul_toLp`: the finite linear combination
   `∑ i ∈ s, c i • (hf i).toLp (f i)` is almost everywhere `fun x ↦ ∑ i ∈ s, c i • f i x`.
+* `MeasureTheory.Lp.coeFn_finsetSum_toLp`: the finite sum `∑ i ∈ s, (hf i).toLp (f i)` is
+  almost everywhere `fun x ↦ ∑ i ∈ s, f i x`.
 * `MeasureTheory.Lp.eLpNorm_smul_add_smul_coeFn`: the `Lᵖ` seminorm of
   `fun x ↦ a • u x + b • v x` is the extended norm of `a • u + b • v`.
 * `MeasureTheory.Lp.eNorm_sum_smul_eq_eLpNorm`, `MeasureTheory.Lp.norm_sum_smul_eq_toReal_eLpNorm`:
   the norm of `∑ i ∈ s, c i • g i` in `Lᵖ` is the `Lᵖ` seminorm of the pointwise linear
   combination.
+* `MeasureTheory.Lp.exists_sigmaFinite_restrict_sum_smul_eq`: a finite family in `Lᵖ`, for
+  `p ≠ ∞`, has one measurable carrier with σ-finite restricted measure on which every linear
+  combination keeps its full norm.
 * `MeasureTheory.Lp.aestronglyMeasurable_sqrt_sum_sq`: the square function
   `(∑ i, ‖φ i‖ ^ 2)^{1/2}` of a finite family in `Lᵖ` is almost everywhere strongly measurable.
 * `MeasureTheory.Lp.coeFn_sub_ae_eq_zero_iff`: `⇑(u - v)` vanishes almost everywhere on `s`
   exactly when `⇑u` and `⇑v` agree almost everywhere on `s`.
+* `MeasureTheory.Lp.coeFn_map_sub`: an additive map `T` between `Lp` spaces sends `u - v` to a
+  class almost everywhere equal to `T u - T v`.
 * `ContinuousLinearMap.compLp_comp_linear`, `ContinuousLinearMap.compLp_comp_toSpanSingleton`:
   simplification laws for linear composition and scalar-functional reconstruction at every
   exponent.
@@ -66,6 +76,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   `eLpNorm f p μ * ‖x‖ₑ`.
 * `MeasureTheory.Lp.eLpNorm_toSpanSingleton_compLp`, `MeasureTheory.Lp.norm_toSpanSingleton_compLp`:
   the seminorms and the norm of the elementary tensor `φ ⊗ x`, the class of `s ↦ φ(s) x`.
+* `MeasureTheory.Lp.coeFn_sum_toSpanSingleton_compLp`: a finite sum of elementary tensors is
+  represented almost everywhere by the pointwise sum.
 * `ContinuousLinearMap.compLpL_apply`: the bundled composition applied to `f` is `L.compLp f`.
 * `ContinuousLinearMap.zero_compLp`: composing an `Lp` class with the zero map gives zero.
 * `ContinuousLinearMap.compLp_zero`, `ContinuousLinearMap.compLp_add`,
@@ -88,9 +100,11 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
 * `MeasureTheory.Lp.instUniqueZero`: `Unique (Lp E p (0 : Measure α))`.
 * `TauCeti.subsingleton_Lp_restrict_of_measure_eq_zero`: `Lᵖ` on a null set, such as `∅`, is the
   zero space.
-* `TauCeti.nontrivial_Lp_iff`, `TauCeti.subsingleton_Lp_iff`: for `0 < p < ∞`, `Lp E p μ` is
+* `TauCeti.nontrivial_Lp_iff`, `TauCeti.subsingleton_Lp_iff`: for `p < ∞`, `Lp E p μ` is
   nonzero exactly when `E` is nonzero and some measurable set has finite positive measure.
-* `MeasureTheory.MemLp.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top`: for `0 < p < ∞`,
+* `TauCeti.nontrivial_Lp_prod`: for `p < ∞`, if `Lᵖ(μ; E)` and `Lᵖ(ν; E)` are nonzero, then so is
+  `Lᵖ(μ ⊗ ν; E)`.
+* `MeasureTheory.MemLp.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top`: for `p < ∞`,
   an `Lᵖ` function vanishes almost everywhere on a set whose measurable subsets all have measure
   `0` or `∞`.
 * `MeasureTheory.Lp.ofRealLI`, `MeasureTheory.Lp.reCLM`, `MeasureTheory.Lp.imCLM`: scalar inclusion
@@ -151,6 +165,14 @@ theorem coeFn_sub_ae_eq_zero_iff {s : Set α} (u v : Lp E p μ) :
   (Filter.EventuallyEq.congr_left (ae_restrict_of_ae (coeFn_sub u v))).trans
     Filter.eventuallyEq_iff_sub.symm
 
+/-- An additive map `T` between `Lp` spaces, such as a bounded operator, sends `u - v` to a class
+almost everywhere equal to `T u - T v`. -/
+theorem coeFn_map_sub {β F G : Type*} {_ : MeasurableSpace β} {ν : Measure β} {q : ℝ≥0∞}
+    [NormedAddCommGroup F] [FunLike G (Lp E p μ) (Lp F q ν)]
+    [AddMonoidHomClass G (Lp E p μ) (Lp F q ν)] (T : G) (u v : Lp E p μ) :
+    ⇑(T (u - v)) =ᵐ[ν] ⇑(T u) - ⇑(T v) :=
+  map_sub T u v ▸ coeFn_sub (T u) (T v)
+
 /-- If `u` is almost everywhere `g`, then `-u` is almost everywhere `-g`. -/
 theorem coeFn_neg_ae_eq_of_ae_eq (hu : ⇑u =ᵐ[μ] g) : ⇑(-u) =ᵐ[μ] -g :=
   (coeFn_neg u).trans hu.neg
@@ -176,6 +198,14 @@ theorem coeFn_finsetSum_smul_toLp [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSM
     (eventuallyEq_sum fun i _ ↦ coeFn_smul_ae_eq_of_ae_eq (c i) (hf i).coeFn_toLp).trans
       (.of_forall fun x ↦ by simp [Finset.sum_apply])
 
+/-- A finite sum `∑ i ∈ s, (hf i).toLp (f i)` of `Lp` classes is almost everywhere the pointwise
+sum `fun x ↦ ∑ i ∈ s, f i x`. -/
+theorem coeFn_finsetSum_toLp {ι : Type*} {s : Finset ι} {f : ι → α → E}
+    (hf : ∀ i, MemLp (f i) p μ) :
+    ⇑(∑ i ∈ s, (hf i).toLp (f i)) =ᵐ[μ] fun x ↦ ∑ i ∈ s, f i x := by
+  rw [← MemLp.toLp_finsetSum (memLp_finsetSum s fun i _ ↦ hf i) hf]
+  exact MemLp.coeFn_toLp _
+
 /-- The extended norm of a finite linear combination of elements of `Lᵖ` is the `Lᵖ` seminorm of
 the pointwise linear combination of their representatives. -/
 theorem eNorm_sum_smul_eq_eLpNorm [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
@@ -191,6 +221,24 @@ theorem norm_sum_smul_eq_toReal_eLpNorm [NormedRing 𝕜] [Module 𝕜 E] [IsBou
     {ι : Type*} (g : ι → Lp E p μ) (s : Finset ι) (c : ι → 𝕜) :
     ‖∑ i ∈ s, c i • g i‖ = (eLpNorm (fun x ↦ ∑ i ∈ s, c i • g i x) p μ).toReal := by
   rw [norm_def, ← eNorm_def, eNorm_sum_smul_eq_eLpNorm]
+
+/-- A finite family in a finite-exponent Bochner space is carried by one measurable
+set with σ-finite restricted measure. Every linear combination has its full norm
+on that same set. -/
+theorem exists_sigmaFinite_restrict_sum_smul_eq [NormedRing 𝕜] [Module 𝕜 E]
+    [IsBoundedSMul 𝕜 E] {ι : Type*} [Fintype ι]
+    (f : ι → Lp E p μ) (hp : p ≠ ∞) :
+    ∃ A, MeasurableSet A ∧ SigmaFinite (μ.restrict A) ∧
+      ∀ c : ι → 𝕜, eLpNorm (fun t ↦ ∑ i, c i • f i t) p (μ.restrict A) =
+        ‖∑ i, c i • f i‖ₑ := by
+  have hf : MemLp (fun t i ↦ f i t) p μ := memLp_pi_iff.mpr fun i ↦ Lp.memLp (f i)
+  obtain ⟨A, hA, hz, hσ⟩ := (hf.aefinStronglyMeasurable hp).exists_set_sigmaFinite
+  refine ⟨A, hA, hσ, fun c ↦ ?_⟩
+  rw [eNorm_sum_smul_eq_eLpNorm]
+  apply eLpNorm_restrict_eq_of_ae_compl_eq_zero
+  filter_upwards [(ae_restrict_iff' hA.compl).mp hz] with t ht htA
+  have hzero (i : ι) : f i t = 0 := congrFun (ht htA) i
+  simp [hzero]
 
 /-- The square function `s ↦ (∑ i, ‖φ i s‖ ^ 2)^{1/2}` of a finite family in `Lᵖ` is almost
 everywhere strongly measurable. -/
@@ -408,9 +456,11 @@ namespace MeasureTheory
 variable {α 𝕜 E : Type*} [MeasurableSpace α] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] {μ : Measure α}
 
+omit [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] in
 /-- The `Lᵖ` seminorm of `t ↦ f t • x`, for an almost everywhere strongly measurable scalar
 function `f` and a fixed vector `x`, is the `Lᵖ` seminorm of `f` times `‖x‖`. -/
-theorem AEStronglyMeasurable.eLpNorm_smul_const {f : α → 𝕜} (hf : AEStronglyMeasurable f μ)
+theorem AEStronglyMeasurable.eLpNorm_smul_const [NormedField 𝕜] [NormedSpace 𝕜 E]
+    {f : α → 𝕜} (hf : AEStronglyMeasurable f μ)
     (x : E) (p : ℝ≥0∞) : eLpNorm (fun t ↦ f t • x) p μ = eLpNorm f p μ * ‖x‖ₑ := by
   rw [eLpNorm_congr_norm_ae (g := ‖x‖ • fun t ↦ ‖f t‖) (hf.smul_const x)
       (hf.norm.const_smul ‖x‖) (.of_forall fun t ↦ by simp [norm_smul, mul_comm]),
@@ -428,6 +478,19 @@ theorem Lp.eLpNorm_toSpanSingleton_compLp {p : ℝ≥0∞} (φ : Lp 𝕜 p μ) (
 theorem Lp.norm_toSpanSingleton_compLp {p : ℝ≥0∞} (φ : Lp 𝕜 p μ) (x : E) :
     ‖(ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ‖ = ‖φ‖ * ‖x‖ := by
   simp [Lp.norm_def, Lp.eLpNorm_toSpanSingleton_compLp, ENNReal.toReal_mul]
+
+/-- A finite sum of elementary tensors has the pointwise sum as an a.e. representative. -/
+theorem Lp.coeFn_sum_toSpanSingleton_compLp {ι : Type*} {p : ℝ≥0∞}
+    (s : Finset ι) (a : ι → Lp 𝕜 p μ) (x : ι → E) :
+    ⇑(∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)) =ᵐ[μ]
+      fun ω ↦ ∑ i ∈ s, a i ω • x i := by
+  filter_upwards [Lp.coeFn_fun_finsetSum s
+    (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)),
+    (Filter.eventually_all_finset s).2
+      (fun i _ ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).coeFn_compLp (a i))]
+    with ω hsum hterm
+  exact hsum.trans (Finset.sum_congr rfl fun i hi ↦
+    (hterm i hi).trans (ContinuousLinearMap.toSpanSingleton_apply 𝕜 _ _))
 
 end MeasureTheory
 
@@ -478,9 +541,9 @@ open MeasureTheory
 
 variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup E]
 
-/-- For `0 < p < ∞`, the Bochner space `Lᵖ(μ; E)` is nonzero exactly when `E` is nonzero and some
+/-- For `p < ∞`, the Bochner space `Lᵖ(μ; E)` is nonzero exactly when `E` is nonzero and some
 measurable set has finite positive measure. -/
-theorem nontrivial_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+theorem nontrivial_Lp_iff (hp : p ≠ ∞) :
     Nontrivial (Lp E p μ) ↔ Nontrivial E ∧ ∃ s, MeasurableSet s ∧ μ s ≠ 0 ∧ μ s ≠ ∞ := by
   constructor
   · intro h
@@ -490,7 +553,7 @@ theorem nontrivial_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
       obtain ⟨f, g, hfg⟩ := h
       exact hfg (Lp.ext (.of_forall fun _ ↦ Subsingleton.elim _ _))
     obtain ⟨f, hf⟩ := exists_ne (0 : Lp E p μ)
-    obtain ⟨s, hs, hμs0, hμs⟩ := ((Lp.memLp f).aefinStronglyMeasurable hp0 hp)
+    obtain ⟨s, hs, hμs0, hμs⟩ := ((Lp.memLp f).aefinStronglyMeasurable hp)
       |>.exists_measurableSet_measure_pos_lt_top fun h ↦ hf (Lp.eq_zero_iff_ae_eq_zero.2 h)
     exact ⟨s, hs, hμs0.ne', hμs.ne⟩
   · rintro ⟨_, s, hs, hμs0, hμs⟩
@@ -498,15 +561,26 @@ theorem nontrivial_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
     refine ⟨indicatorConstLp p hs hμs c, indicatorConstLp p .empty (by simp) c, ?_⟩
     rwa [Ne, indicatorConstLp_inj hs hμs .empty (by simp) hc, ae_eq_empty]
 
-/-- For `0 < p < ∞`, the Bochner space `Lᵖ(μ; E)` is zero exactly when `E` is zero or every
+/-- For `p < ∞`, the Bochner space `Lᵖ(μ; E)` is zero exactly when `E` is zero or every
 measurable set of finite measure is null. -/
-theorem subsingleton_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+theorem subsingleton_Lp_iff (hp : p ≠ ∞) :
     Subsingleton (Lp E p μ) ↔
       Subsingleton E ∨ ∀ s, MeasurableSet s → μ s ≠ ∞ → μ s = 0 := by
-  rw [← not_nontrivial_iff_subsingleton, nontrivial_Lp_iff hp0 hp]
+  rw [← not_nontrivial_iff_subsingleton, nontrivial_Lp_iff hp]
   push Not
   rw [imp_iff_not_or, not_nontrivial_iff_subsingleton]
   exact or_congr_right (forall₂_congr fun _ _ ↦ not_imp_comm)
+
+/-- For `p < ∞`, if `Lᵖ(μ; E)` and `Lᵖ(ν; E)` are nonzero, then so is `Lᵖ(μ ⊗ ν; E)`: a product of
+measurable sets of finite positive measure has finite positive measure. -/
+theorem nontrivial_Lp_prod {β : Type*} [MeasurableSpace β] {ν : Measure β} [SFinite ν]
+    (hp : p ≠ ∞) [Nontrivial (Lp E p μ)] [Nontrivial (Lp E p ν)] :
+    Nontrivial (Lp E p (μ.prod ν)) := by
+  obtain ⟨hE, s, hs, hμs₀, hμs⟩ := (nontrivial_Lp_iff (E := E) (μ := μ) hp).1 inferInstance
+  obtain ⟨-, t, ht, hνt₀, hνt⟩ := (nontrivial_Lp_iff (E := E) (μ := ν) hp).1 inferInstance
+  refine (nontrivial_Lp_iff hp).2 ⟨hE, s ×ˢ t, hs.prod ht, ?_, ?_⟩ <;> rw [Measure.prod_prod]
+  · exact mul_ne_zero hμs₀ hνt₀
+  · exact ENNReal.mul_ne_top hμs hνt
 
 /-- `Lᵖ(μ.restrict s)` is the zero space when `s` is `μ`-null, for instance when `s = ∅`: the
 restricted measure is `0` (`MeasureTheory.Lp.instUniqueZero`). -/
@@ -521,15 +595,15 @@ namespace MeasureTheory.MemLp
 variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup E]
 
 /-- **Purely infinite sets carry no `Lᵖ` functions for finite `p`.** A function in `Lᵖ`,
-`0 < p < ∞`, vanishes almost everywhere on a null-measurable set `s` whose measurable subsets all
+`p < ∞`, vanishes almost everywhere on a null-measurable set `s` whose measurable subsets all
 have measure `0` or `∞`. -/
 theorem ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top {f : α → E} (hf : MemLp f p μ)
-    (hp0 : p ≠ 0) (hp : p ≠ ∞) {s : Set α} (hs : NullMeasurableSet s μ)
+    (hp : p ≠ ∞) {s : Set α} (hs : NullMeasurableSet s μ)
     (h : ∀ t ⊆ s, MeasurableSet t → μ t = 0 ∨ μ t = ∞) : f =ᵐ[μ.restrict s] 0 := by
   -- A nonzero `Lᵖ` function on `s` sees a measurable set of finite positive measure in `s`.
   by_contra hne
   obtain ⟨t, ht, ht0, htfin⟩ :=
-    ((hf.restrict s).aefinStronglyMeasurable hp0 hp).exists_measurableSet_measure_pos_lt_top hne
+    ((hf.restrict s).aefinStronglyMeasurable hp).exists_measurableSet_measure_pos_lt_top hne
   rw [Measure.restrict_apply ht] at ht0 htfin
   obtain ⟨u, hut, hu, hμu⟩ := (ht.nullMeasurableSet.inter hs).exists_measurable_subset_ae_eq
   rw [← measure_congr hμu] at ht0 htfin

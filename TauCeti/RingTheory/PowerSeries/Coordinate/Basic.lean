@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.PowerSeries.Catalan
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
-import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.Commute
 import TauCeti.RingTheory.PowerSeries.Subst.Inv
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -322,7 +322,7 @@ theorem map_ker_constantCoeff_substAlgEquiv (φ : FormalCoordinate R) :
     (RingHom.ker (constantCoeff (R := R))).map φ.substAlgEquiv =
       RingHom.ker (constantCoeff (R := R)) := by
   simpa only [comap_ker_constantCoeff_substAlgEquiv] using
-    Ideal.map_comap_of_surjective φ.substAlgEquiv φ.substAlgEquiv.surjective
+    Ideal.map_comap_of_surjective (φ.substAlgEquiv : R⟦X⟧ →+* R⟦X⟧) φ.substAlgEquiv.surjective
       (RingHom.ker (constantCoeff (R := R)))
 
 /-- The map `φ ↦ σ_φ` from formal coordinates to the opposite of the automorphism group of `R⟦X⟧`.
@@ -446,7 +446,7 @@ theorem inv_ofStrictCoeffs_single_of_mul_self_eq_zero (n : ℕ+) {e : R} (he : e
   -- Substitution produces the constant `MvPowerSeries.C e` over `Unit`, which is `C e`;
   -- then `e (X - e X^(n + 1))^(n + 1) = e X^(n + 1)`.
   change _ + C e * _ = _
-  rw [mul_add_mul_pow_of_mul_eq_zero hC, map_neg]
+  rw [(Commute.all _ _).mul_add_pow_of_mul_eq_zero (by rw [← mul_assoc, hC, zero_mul]), map_neg]
   ring
 
 /-- The inverse of the coordinate `X + a X²` is `X C(-a X) = ∑_{n ≥ 0} (-a)ⁿ Cₙ X^(n + 1)`, where

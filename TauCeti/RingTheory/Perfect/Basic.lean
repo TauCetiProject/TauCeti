@@ -44,6 +44,8 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
 * `Subring.coe_iterateFrobeniusEquiv_symm`: coercion from a perfect subring commutes with
   inverse iterated Frobenius.
 * `TauCeti.iterateFrobeniusEquiv_symm_dvd_of_le`: deeper roots of `x` divide shallower ones.
+* `TauCeti.isReduced_of_perfectRing_of_natCast_eq_zero`: a ring in which `p = 0` and `x ↦ x ^ p` is
+  bijective is reduced.
 * `TauCeti.isReduced_of_perfectRing`: a perfect ring of prime characteristic is reduced.
 * `TauCeti.mul_eq_zero_of_mul_pow_eq_zero_of_perfectRing`: `a * b ^ p = 0` implies `a * b = 0`.
 * `TauCeti.mul_iterateFrobeniusEquiv_symm_succ_eq_zero`: an element killing the `p ^ n`-th root
@@ -184,13 +186,23 @@ theorem iterateFrobeniusEquiv_symm_dvd_of_le (x : R) {m n : ℕ} (h : m ≤ n) :
   dvd_of_compatible_roots (r := fun n ↦ (iterateFrobeniusEquiv R p n).symm x)
     (iterateFrobeniusEquiv_symm_succ_pow x) h
 
+omit [ExpChar R p] in
+/-- A ring in which `p = 0` and `x ↦ x ^ p` is bijective is reduced: for `p ≥ 2`, if
+`x ^ p = 0 = 0 ^ p` then `x = 0`. For `p = 0` and `p = 1` such a ring is trivial. -/
+theorem isReduced_of_perfectRing_of_natCast_eq_zero (h : (p : R) = 0) : IsReduced R := by
+  have hinj := (PerfectRing.bijective_frobenius (R := R) (p := p)).1
+  rcases p with _ | _ | p
+  · have : Subsingleton R := ⟨fun x y ↦ hinj (by simp)⟩
+    infer_instance
+  · have : Subsingleton R := subsingleton_of_zero_eq_one (by simpa using h.symm)
+    infer_instance
+  · exact (isReduced_iff_pow_one_lt (p + 1 + 1) (by lia)).2 fun x hx ↦ hinj (by simp [hx])
+
 variable (R p) in
 /-- A perfect ring of prime characteristic `p` is reduced. -/
 theorem isReduced_of_perfectRing [hp : Fact p.Prime] : IsReduced R :=
-  -- If `x ^ n = 0`, then the `p ^ n`-th power of `x` vanishes, and Frobenius is injective.
-  ⟨fun x ⟨n, hn⟩ ↦ (iterateFrobeniusEquiv R p n).injective <| by
-    rw [map_zero, iterateFrobeniusEquiv_def,
-      pow_eq_zero_of_le (Nat.lt_pow_self hp.out.one_lt).le hn]⟩
+  have : CharP R p := (expChar_prime_iff R hp.out).1 inferInstance
+  isReduced_of_perfectRing_of_natCast_eq_zero (CharP.cast_eq_zero R p)
 
 omit [ExpChar R p] in
 /-- In a perfect ring for the exponent `p`, if `a` kills `b ^ p` then `a` kills
@@ -270,25 +282,26 @@ variable [FunLike F R S] [RingHomClass F R S]
 /-- The extension of a radical ideal along a homomorphism of perfect rings of prime
 characteristic is radical. -/
 theorem map (p : ℕ) [Fact p.Prime] [ExpChar R p] [PerfectRing R p] [ExpChar S p]
-    [PerfectRing S p] (hI : I.IsRadical) (φ : F) : (I.map φ).IsRadical := by
+    [PerfectRing S p] (hI : I.IsRadical) (φ : F) : (I.map (φ : R →+* S)).IsRadical := by
   refine (isRadical_iff_frobeniusEquiv_symm_mem p).mpr fun y hy ↦ ?_
   -- Taking `p`-th roots commutes with `φ` and preserves `I`, hence preserves `I.map φ`.
-  refine (map_le_iff_le_comap.mpr fun x hx ↦ ?_ : I.map φ ≤ (I.map φ).comap
-    (frobeniusEquiv S p).symm) hy
-  rw [mem_comap, mem_comap, ← RingHom.coe_coe φ, ← RingHom.map_frobeniusEquiv_symm]
+  refine (map_le_iff_le_comap.mpr fun x hx ↦ ?_ : I.map (φ : R →+* S) ≤ (I.map (φ : R →+* S)).comap
+    ((frobeniusEquiv S p).symm : S →+* S)) hy
+  rw [mem_comap, mem_comap, RingHom.coe_coe (frobeniusEquiv S p).symm,
+    ← RingHom.map_frobeniusEquiv_symm]
   exact mem_map_of_mem _ ((isRadical_iff_frobeniusEquiv_symm_mem p).mp hI x hx)
 
 /-- Extension along a homomorphism of perfect rings of prime characteristic commutes with
 intersections of radical ideals. -/
 theorem map_inf (p : ℕ) [Fact p.Prime] [ExpChar R p] [PerfectRing R p] [ExpChar S p]
     [PerfectRing S p] (hI : I.IsRadical) (hJ : J.IsRadical) (φ : F) :
-    (I ⊓ J).map φ = I.map φ ⊓ J.map φ := by
-  refine le_antisymm (map_inf_le φ) ?_
-  calc I.map φ ⊓ J.map φ ≤ ((I * J).map φ).radical := by
+    (I ⊓ J).map (φ : R →+* S) = I.map (φ : R →+* S) ⊓ J.map (φ : R →+* S) := by
+  refine le_antisymm (map_inf_le _) ?_
+  calc I.map (φ : R →+* S) ⊓ J.map (φ : R →+* S) ≤ ((I * J).map (φ : R →+* S)).radical := by
         rw [Ideal.map_mul, radical_mul]
         exact inf_le_inf le_radical le_radical
-    _ ≤ ((I ⊓ J).map φ).radical := radical_mono (map_mono mul_le_inf)
-    _ = (I ⊓ J).map φ := ((hI.inf hJ).map p φ).radical
+    _ ≤ ((I ⊓ J).map (φ : R →+* S)).radical := radical_mono (map_mono mul_le_inf)
+    _ = (I ⊓ J).map (φ : R →+* S) := ((hI.inf hJ).map p φ).radical
 
 /-- The quotient of a perfect ring of exponential characteristic `p` by a radical ideal is perfect,
 including the degenerate case `I = ⊤`. -/

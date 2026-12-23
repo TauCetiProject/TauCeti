@@ -129,7 +129,7 @@ private theorem isPrimitive_laurentCurvePolynomial (a : K) {b : K} (hb : b ≠ 0
   have hcop := (h.add_mul_left_right (C a * X ^ d)).neg_right.isRelPrime
   rw [hsum] at hcop
   simp only [laurentCurvePolynomial_def, coeff_sub, coeff_C_mul, coeff_X_pow, coeff_X, coeff_C]
-  simpa [show q ≠ 0 by omega, show 0 ≠ q by omega, show 1 ≠ q by omega] using hcop
+  simpa [show q ≠ 0 by omega, show 0 ≠ q by omega, show q ≠ 1 by omega] using hcop
 
 /-- The cleared Laurent equation is irreducible in `K[X][Y]`. -/
 theorem irreducible_laurentCurvePolynomial (a : K) {b : K} (hb : b ≠ 0)

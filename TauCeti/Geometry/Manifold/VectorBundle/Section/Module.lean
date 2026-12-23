@@ -26,7 +26,7 @@ modulo the kernels of evaluation (`ContMDiffSection.eq_zero_of_forall_mem_ker_ev
 as needed by the algebraic theory of differential operators between modules of sections.
 
 For `m ≤ n`, every `Cⁿ` section is a `Cᵐ` section (`ContMDiffSection.ofLE`), linearly over the
-ground field.
+ground field and injectively (`ContMDiffSection.ofLE_injective`).
 
 Pullback along a `C^n` map takes values in the pullback bundle. It is linear over the
 ground field and intertwines multiplication with composition of scalar functions, so it is
@@ -40,7 +40,8 @@ a `𝕜`-manifold form a module over the `𝕜'`-valued functions
 (`ContMDiffSection.instModuleContMDiffMapOfNormedAlgebra`). This action extends the `𝕜`-valued
 function action and the `𝕜'`-scalar action through constant functions, and commutes with pullback
 and restriction. For `𝕜 = ℝ` and `𝕜' = ℂ` it makes the sections of a complex bundle over a real
-manifold a module over the complex-valued functions.
+manifold a module over the complex-valued functions. A map of sections acting fibrewise by linear
+maps commutes with this action (`ContMDiffSection.map_smul_of_apply_eq`).
 
 A `C^n` bundle map `φ : V₁ → V₂` over the identity acts on `C^n` sections linearly over the `C^n`
 functions (`ContMDiffSection.clmApplyLinearMap`).
@@ -117,16 +118,22 @@ theorem ofLE_eq_mk {m : ℕ∞ω} (hmn : m ≤ n) (s : Cₛ^n⟮I; F, V⟯) :
     ofLE hmn s = ⟨s, s.contMDiff.of_le hmn⟩ :=
   (rfl)
 
+/-- Regarding a `Cⁿ` section as a `Cᵐ` section, for `m ≤ n`, is injective. -/
+theorem ofLE_injective {m : ℕ∞ω} (hmn : m ≤ n) :
+    Function.Injective (ofLE (I := I) (F := F) (V := V) (𝕜 := 𝕜) hmn) :=
+  fun _ _ h ↦ ext fun x ↦ by simpa using DFunLike.congr_fun h x
+
 /-- The points of `M` separate sections: a section lying in `ker (ev x) • Γ(V)` for every point
 `x` is zero. -/
 theorem eq_zero_of_forall_mem_ker_evalAlgHom_smul_top (s : Cₛ^n⟮I; F, V⟯)
-    (hs : ∀ x, s ∈ RingHom.ker (ContMDiffMap.evalAlgHom x : C^n⟮I, M; 𝕜⟯ →ₐ[𝕜] 𝕜) •
+    (hs : ∀ x, s ∈ RingHom.ker
+      ((ContMDiffMap.evalAlgHom x : C^n⟮I, M; 𝕜⟯ →ₐ[𝕜] 𝕜) : C^n⟮I, M; 𝕜⟯ →+* 𝕜) •
       (⊤ : Submodule C^n⟮I, M; 𝕜⟯ Cₛ^n⟮I; F, V⟯)) :
     s = 0 := by
   ext x
   refine Submodule.smul_induction_on (p := fun t : Cₛ^n⟮I; F, V⟯ ↦ t x = 0) (hs x) ?_ ?_
   · intro f hf t _
-    rw [RingHom.mem_ker, ContMDiffMap.evalAlgHom_apply] at hf
+    rw [RingHom.mem_ker, RingHom.coe_coe, ContMDiffMap.evalAlgHom_apply] at hf
     simp [hf]
   · intro t u ht hu
     simp [ht, hu]
@@ -344,6 +351,17 @@ instance (priority := low) instSMulContMDiffMapOfNormedAlgebra :
 @[simp]
 theorem smul_apply_of_normedAlgebra (f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯) (s : Cₛ^n⟮I; F, V⟯) (x : M) :
     (f • s) x = f x • s x := (rfl)
+
+/-- A map of sections acting fibrewise by linear maps `Φ x : V x → V' x` commutes with the
+multiplication by `𝕜'`-valued functions. -/
+theorem map_smul_of_apply_eq {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    [NormedSpace 𝕜' F'] [IsScalarTower 𝕜 𝕜' F'] {V' : M → Type*} [∀ x, TopologicalSpace (V' x)]
+    [TopologicalSpace (TotalSpace F' V')] [FiberBundle F' V'] [∀ x, AddCommGroup (V' x)]
+    [∀ x, Module 𝕜' (V' x)] [VectorBundle 𝕜' F' V'] {Φ : ∀ x, V x →ₗ[𝕜'] V' x}
+    {G : Cₛ^n⟮I; F, V⟯ → Cₛ^n⟮I; F', V'⟯} (hGΦ : ∀ s x, G s x = Φ x (s x))
+    (f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯) (s : Cₛ^n⟮I; F, V⟯) :
+    G (f • s) = f • G s :=
+  ext fun x ↦ by simp only [hGΦ, smul_apply_of_normedAlgebra, map_smul]
 
 /-- Constant `𝕜'`-scalars commute with `𝕜'`-valued functions acting on sections. -/
 instance instSMulCommClassContMDiffMapOfNormedAlgebra :

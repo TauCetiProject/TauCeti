@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Fin.Basic
+public import TauCeti.Data.Fin.PartialProd
 public import TauCeti.Geometry.Neuromanifold.MLP.Polynomial
 public import TauCeti.Geometry.Neuromanifold.Polynomial.Homogeneous
 
@@ -214,9 +214,9 @@ function exactly when their homogeneous coefficients agree. -/
 theorem monomialHomogeneousCoefficientMap_eq_iff (d : Fin (L + 1) → ℕ)
     (r : Fin (L - 1) → ℕ) {w v : (monomial (K := K) d r).Weights} :
     monomialHomogeneousCoefficientMap d r w = monomialHomogeneousCoefficientMap d r v ↔
-      (monomial d r).realizeWeights w = (monomial d r).realizeWeights v :=
-  apply_eq_apply_iff_of_injective (tupleEvaluation_injective _)
-    (congrFun (tupleEvaluation_comp_monomialHomogeneousCoefficientMap d r))
+      (monomial d r).realizeWeights w = (monomial d r).realizeWeights v := by
+  simp only [← tupleEvaluation_comp_monomialHomogeneousCoefficientMap d r, Function.comp_apply,
+    (tupleEvaluation_injective _).eq_iff]
 
 end Faithful
 

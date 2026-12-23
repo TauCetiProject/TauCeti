@@ -58,7 +58,10 @@ also on their bounds (in the `TauCeti.PDE` namespace,
 `exists_holderOnWith_iteratedFDeriv_two_closure_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul` with
 the norms of `Du` and `D²u` on the right, and
 `exists_holderOnWith_iteratedFDeriv_two_closure_and_norm_le_of_add_fderiv_add_mul` with `sup |u|`
-alone). No sign condition on `c` is needed.
+alone). No sign condition on `c` is needed. Since dividing `a`, `b` and `c` by `λ` divides `L u` by
+`λ` and leaves `u` unchanged, both estimates also hold with `C ([L u]_{α; Ω} / λ + N)` on the right
+and `C` depending on the ellipticity constants only through a bound `ratio` for `Λ / λ`, when the
+coefficient bounds are given as multiples of `λ` (the `_of_le_mul` forms).
 
 With `c ≤ 0`, the maximum principle bounds `sup |u|` by a multiple of `sup_Ω |L u|`, and the
 estimate becomes an a priori bound by the data
@@ -133,6 +136,14 @@ Gilbarg–Trudinger's global estimate, Theorem 6.6, for zero boundary values.
   estimate with lower-order terms.
 * `exists_abs_le_and_holderOnWith_iteratedFDeriv_two_closure_of_add_fderiv_add_mul_of_nonpos`: for
   `c ≤ 0`, the bound of `u` in `C^{2,α}(closure Ω)` by `L u` in `C^{0,α}(Ω)`.
+* The three estimates with lower-order terms normalized by the ellipticity constant `λ`, with a
+  constant depending on the ellipticity constants only through their ratio and on the coefficient
+  bounds and `[L u]_α` measured relative to `λ`:
+  `exists_holderOnWith_iteratedFDeriv_two_closure_of_add_fderiv_add_mul_of_le_mul`, `
+exists_holderOnWith_iteratedFDeriv_two_closure_and_norm_le_of_add_fderiv_add_mul_of_le_mul
+  ` and `
+exists_abs_le_and_holderOnWith_iteratedFDeriv_two_closure_of_add_fderiv_add_mul_of_nonpos_of_le_mul
+  `.
 
 ## References
 
@@ -657,6 +668,139 @@ theorem exists_holderOnWith_iteratedFDeriv_two_closure_and_norm_le_of_add_fderiv
     hC hU hΩU hu hN hV fun _ h0 h1 h2 =>
       hC₁ hEll hEll' hL hM hHb hb hHc hc hU hΩU hu hu0 h0 h1 h2 hV hK⟩
 
+/-! ### Normalization by the ellipticity constant -/
+
+/-- **Dividing the coefficients by `λ`.** If `a` has ellipticity bounds `λ, ratio · λ` on
+`closure Ω` and entries `α`-Hölder with constant `L λ` and bounded by `M λ` there, and `b` and `c`
+are `α`-Hölder with constant `B λ` and bounded by `B λ` on `Ω`, then `λ⁻¹ • a`, `λ⁻¹ • b` and
+`λ⁻¹ • c` satisfy the same bounds with `λ = 1`. -/
+theorem inv_smul_holderCoefficients_of_le_mul {α : ℝ≥0} {Ω : Set E} {ratio : ℝ}
+    {L M B lam : ℝ≥0} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E} {c : E → ℝ}
+    (hlam : 0 < lam)
+    (hEll : ∀ z ∈ closure Ω, ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ (a z).toQuadraticForm' ξ)
+    (hEll' : ∀ z ∈ closure Ω, ∀ ξ : E, (a z).toQuadraticForm' ξ ≤ ratio * lam * ‖ξ‖ ^ 2)
+    (hL : ∀ i j, HolderOnWith (L * lam) α (fun z => a z i j) (closure Ω))
+    (hM : ∀ z ∈ closure Ω, ∀ i j, |a z i j| ≤ M * lam)
+    (hHb : HolderOnWith (B * lam) α b Ω) (hb : ∀ z ∈ Ω, ‖b z‖ ≤ B * lam)
+    (hHc : HolderOnWith (B * lam) α c Ω) (hc : ∀ z ∈ Ω, |c z| ≤ B * lam) :
+    (∀ z ∈ closure Ω, ∀ ξ : E, 1 * ‖ξ‖ ^ 2 ≤ (((lam : ℝ)⁻¹ • a) z).toQuadraticForm' ξ) ∧
+      (∀ z ∈ closure Ω, ∀ ξ : E, (((lam : ℝ)⁻¹ • a) z).toQuadraticForm' ξ ≤ ratio * ‖ξ‖ ^ 2) ∧
+      (∀ i j, HolderOnWith L α (fun z => ((lam : ℝ)⁻¹ • a) z i j) (closure Ω)) ∧
+      (∀ z ∈ closure Ω, ∀ i j, |((lam : ℝ)⁻¹ • a) z i j| ≤ M) ∧
+      HolderOnWith B α ((lam : ℝ)⁻¹ • b) Ω ∧ (∀ z ∈ Ω, ‖((lam : ℝ)⁻¹ • b) z‖ ≤ B) ∧
+      HolderOnWith B α ((lam : ℝ)⁻¹ • c) Ω ∧ ∀ z ∈ Ω, |((lam : ℝ)⁻¹ • c) z| ≤ B := by
+  have hlamR : (0 : ℝ) < lam := hlam
+  have ht : (0 : ℝ) < (lam : ℝ)⁻¹ := inv_pos.2 hlamR
+  have hcancel : ∀ P : ℝ≥0, P * lam * ‖(lam : ℝ)⁻¹‖₊ = P := fun P => by
+    rw [← NNReal.coe_inv, NNReal.nnNorm_eq, mul_assoc, mul_inv_cancel₀ hlam.ne', mul_one]
+  obtain ⟨h1, h2, h3, h4⟩ := inv_smul_principal_coefficients_of_le_mul hlam hEll hEll' hL hM
+  refine ⟨h1, h2, h3, h4, (hHb.smul _).mono_const (hcancel B).le, fun z hz => ?_,
+    (hHc.smul _).mono_const (hcancel B).le, fun z hz => ?_⟩
+  · simp only [Pi.smul_apply, norm_smul, Real.norm_of_nonneg ht.le]
+    exact (inv_mul_le_iff₀' hlamR).2 (hb z hz)
+  · simp only [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht]
+    exact (inv_mul_le_iff₀' hlamR).2 (hc z hz)
+
+/-- **The global Schauder estimate with lower-order terms, normalized by the ellipticity
+constant.** Let `0 < α < 1` and let `Ω ⊆ ℝ^{n+1}` be a bounded set with `C^{2,α}` boundary
+(`Set.HasC2HolderBoundary`). Let `ratio`, `L`, `M` and `B` be given. Then there is a constant `C`,
+depending only on `Ω`, `α`, `ratio`, `L`, `M` and `B`, with the following property. Let `λ > 0`,
+let `a` have ellipticity bounds `λ, ratio · λ` at every point of `closure Ω`, and entries `α`-Hölder
+with constant `L λ` and bounded by `M λ` on `closure Ω`; let the drift `b` and the potential `c` be
+`α`-Hölder with constant `B λ` and bounded by `B λ` on `Ω`. Put
+`L u = ∑ᵢⱼ aᵢⱼ ∂ᵢⱼu + b · ∇u + c u`. Let `u` be `C²` on an open set containing `closure Ω`,
+vanishing on the frontier of `Ω`, with `|u|`, `‖Du‖` and `‖D²u‖` bounded by `N` on `closure Ω` and
+with `D²u` `α`-Hölder there (with any constant). If `L u` is `α`-Hölder on `Ω` with constant `K`,
+then `D²u` is `α`-Hölder on `closure Ω` with constant `C (K / λ + N)`.
+
+Replacing `(a, b, c)` by `(a / λ, b / λ, c / λ)` divides `L u` by `λ` and leaves `u` unchanged, so
+the ellipticity constants enter only through their ratio, while the coefficient bounds and `K` are
+measured relative to `λ`. No sign condition on `c` is needed. Compare
+`exists_holderOnWith_iteratedFDeriv_two_closure_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul`,
+whose constant depends on `λ`, `Λ`, `L`, `M` and `B` separately. -/
+theorem exists_holderOnWith_iteratedFDeriv_two_closure_of_add_fderiv_add_mul_of_le_mul
+    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {Ω : Set E} (hΩ : Bornology.IsBounded Ω)
+    (hbdry : Ω.HasC2HolderBoundary α) (ratio : ℝ) (L M B : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E} {c : E → ℝ}
+      {lam : ℝ≥0}, 0 < lam →
+      (∀ z ∈ closure Ω, ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ (a z).toQuadraticForm' ξ) →
+      (∀ z ∈ closure Ω, ∀ ξ : E, (a z).toQuadraticForm' ξ ≤ ratio * lam * ‖ξ‖ ^ 2) →
+      (∀ i j, HolderOnWith (L * lam) α (fun z => a z i j) (closure Ω)) →
+      (∀ z ∈ closure Ω, ∀ i j, |a z i j| ≤ M * lam) →
+      HolderOnWith (B * lam) α b Ω → (∀ z ∈ Ω, ‖b z‖ ≤ B * lam) →
+      HolderOnWith (B * lam) α c Ω → (∀ z ∈ Ω, |c z| ≤ B * lam) →
+      ∀ {U : Set E} {u : E → ℝ} {N K V : ℝ≥0}, IsOpen U → closure Ω ⊆ U →
+        ContDiffOn ℝ 2 u U → (∀ z ∈ frontier Ω, u z = 0) →
+        (∀ z ∈ closure Ω, |u z| ≤ N) → (∀ z ∈ closure Ω, ‖fderiv ℝ u z‖ ≤ N) →
+        (∀ z ∈ closure Ω, ‖iteratedFDeriv ℝ 2 u z‖ ≤ N) →
+        HolderOnWith V α (iteratedFDeriv ℝ 2 u) (closure Ω) →
+        HolderOnWith K α (fun z => ∑ i, ∑ j, a z i j • fderiv ℝ (fderiv ℝ u) z
+          (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) + fderiv ℝ u z (b z) +
+            c z * u z) Ω →
+        HolderOnWith (C * (K / lam + N)) α (iteratedFDeriv ℝ 2 u) (closure Ω) := by
+  obtain ⟨C, hC⟩ :=
+    exists_holderOnWith_iteratedFDeriv_two_closure_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
+      hα hα1 hΩ hbdry ratio L M B one_pos
+  refine ⟨C, fun {a b c lam} hlam hEll hEll' hL hM hHb hb hHc hc {U u N K V} hU hΩU hu hu0 hN0
+    hN1 hN2 hV hK => ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ :=
+    inv_smul_holderCoefficients_of_le_mul hlam hEll hEll' hL hM hHb hb hHc hc
+  -- `L u` for the coefficients divided by `λ` is `L u / λ`, with Hölder constant `K / λ`.
+  have hK₁ := hK.smul (lam : ℝ)⁻¹
+  rw [← sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients] at hK₁
+  have hKt : K * ‖(lam : ℝ)⁻¹‖₊ = K / lam := by
+    rw [← NNReal.coe_inv, NNReal.nnNorm_eq, div_eq_mul_inv]
+  rw [hKt] at hK₁
+  exact hC h1 h2 h3 h4 h5 h6 h7 h8 hU hΩU hu hu0 hN0 hN1 hN2 hV hK₁
+
+/-- **The global Schauder estimate with lower-order terms in terms of `sup |u|`, normalized by the
+ellipticity constant.** Let `0 < α < 1` and let `Ω ⊆ ℝ^{n+1}` be a bounded set with `C^{2,α}`
+boundary (`Set.HasC2HolderBoundary`). Let `ratio`, `L`, `M` and `B` be given. Then there is a
+constant `C`, depending only on `Ω`, `α`, `ratio`, `L`, `M` and `B`, with the following property.
+Let `λ > 0`, let `a` have ellipticity bounds `λ, ratio · λ` at every point of `closure Ω`, and
+entries `α`-Hölder with constant `L λ` and bounded by `M λ` on `closure Ω`; let the drift `b` and
+the potential `c` be `α`-Hölder with constant `B λ` and bounded by `B λ` on `Ω`. Put
+`L u = ∑ᵢⱼ aᵢⱼ ∂ᵢⱼu + b · ∇u + c u`. Let `u` be `C²` on an open set containing `closure Ω`,
+vanishing on the frontier of `Ω`, with `|u| ≤ N` on `closure Ω` and with `D²u` `α`-Hölder there
+(with any constant). If `L u` is `α`-Hölder on `Ω` with constant `K`, then `D²u` is `α`-Hölder on
+`closure Ω` with constant `C (K / λ + N)`, and `‖Du‖` and `‖D²u‖` are bounded by `C (K / λ + N)` on
+`closure Ω`.
+
+No sign condition on `c` is needed. Compare
+`exists_holderOnWith_iteratedFDeriv_two_closure_and_norm_le_of_add_fderiv_add_mul`, whose constant
+depends on `λ`, `Λ`, `L`, `M` and `B` separately. -/
+theorem exists_holderOnWith_iteratedFDeriv_two_closure_and_norm_le_of_add_fderiv_add_mul_of_le_mul
+    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {Ω : Set E} (hΩ : Bornology.IsBounded Ω)
+    (hbdry : Ω.HasC2HolderBoundary α) (ratio : ℝ) (L M B : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E} {c : E → ℝ}
+      {lam : ℝ≥0}, 0 < lam →
+      (∀ z ∈ closure Ω, ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ (a z).toQuadraticForm' ξ) →
+      (∀ z ∈ closure Ω, ∀ ξ : E, (a z).toQuadraticForm' ξ ≤ ratio * lam * ‖ξ‖ ^ 2) →
+      (∀ i j, HolderOnWith (L * lam) α (fun z => a z i j) (closure Ω)) →
+      (∀ z ∈ closure Ω, ∀ i j, |a z i j| ≤ M * lam) →
+      HolderOnWith (B * lam) α b Ω → (∀ z ∈ Ω, ‖b z‖ ≤ B * lam) →
+      HolderOnWith (B * lam) α c Ω → (∀ z ∈ Ω, |c z| ≤ B * lam) →
+      ∀ {U : Set E} {u : E → ℝ} {N K V : ℝ≥0}, IsOpen U → closure Ω ⊆ U →
+        ContDiffOn ℝ 2 u U → (∀ z ∈ frontier Ω, u z = 0) →
+        (∀ z ∈ closure Ω, |u z| ≤ N) →
+        HolderOnWith V α (iteratedFDeriv ℝ 2 u) (closure Ω) →
+        HolderOnWith K α (fun z => ∑ i, ∑ j, a z i j • fderiv ℝ (fderiv ℝ u) z
+          (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) + fderiv ℝ u z (b z) +
+            c z * u z) Ω →
+        HolderOnWith (C * (K / lam + N)) α (iteratedFDeriv ℝ 2 u) (closure Ω) ∧
+          (∀ z ∈ closure Ω, ‖fderiv ℝ u z‖ ≤ C * (K / lam + N)) ∧
+          ∀ z ∈ closure Ω, ‖iteratedFDeriv ℝ 2 u z‖ ≤ C * (K / lam + N) := by
+  obtain ⟨C₁, hC₁⟩ :=
+    exists_holderOnWith_iteratedFDeriv_two_closure_of_add_fderiv_add_mul_of_le_mul hα hα1 hΩ
+      hbdry ratio L M B
+  obtain ⟨C, hC⟩ := exists_holderOnWith_and_norm_le_of_forall_holderOnWith hα hΩ hbdry C₁
+  refine ⟨C, fun {a b c lam} hlam hEll hEll' hL hM hHb hb hHc hc {U u N K V} hU hΩU hu hu0 hN hV
+    hK => ?_⟩
+  obtain ⟨h2, h1, h2'⟩ := hC (K := K / lam) hU hΩU hu hN hV fun _ h0 h1 h2 =>
+    hC₁ hlam hEll hEll' hL hM hHb hb hHc hc hU hΩU hu hu0 h0 h1 h2 hV hK
+  exact ⟨h2, fun z hz => (h1 z hz).trans_eq (by norm_cast),
+    fun z hz => (h2' z hz).trans_eq (by norm_cast)⟩
+
 /-! ### Nonpositive potential -/
 
 /-- **The global Schauder estimate for a nonpositive potential.** Let `0 < α < 1` and let
@@ -736,6 +880,80 @@ theorem
     fun z hz => (h2' z hz).trans hle'⟩
   gcongr
   exact le_self_add
+
+/-- **The global Schauder estimate for a nonpositive potential, normalized by the ellipticity
+constant.** Let `0 < α < 1` and let `Ω ⊆ ℝ^{n+1}` be a bounded set with `C^{2,α}` boundary
+(`Set.HasC2HolderBoundary`). Let `ratio`, `L`, `M` and `B` be given. Then there is a constant `C`,
+depending only on `Ω`, `α`, `ratio`, `L`, `M` and `B`, with the following property. Let `λ > 0`,
+let `a` have ellipticity bounds `λ, ratio · λ` at every point of `closure Ω`, and entries `α`-Hölder
+with constant `L λ` and bounded by `M λ` on `closure Ω`; let the drift `b` and the potential `c` be
+`α`-Hölder with constant `B λ` and bounded by `B λ` on `Ω`, and let `c ≤ 0` on `Ω`. Put
+`L u = ∑ᵢⱼ aᵢⱼ ∂ᵢⱼu + b · ∇u + c u`. Let `u` be `C²` on an open set containing `closure Ω`,
+vanishing on the frontier of `Ω`, with `D²u` `α`-Hölder on `closure Ω` (with any constant). If
+`L u` is `α`-Hölder on `Ω` with constant `K` and bounded there by `F`, then on `closure Ω`
+
+* `|u| ≤ C F / λ`,
+* `D²u` is `α`-Hölder with constant `C (K + F) / λ`,
+* `‖Du‖` and `‖D²u‖` are bounded by `C (K + F) / λ`.
+
+Replacing `(a, b, c)` by `(a / λ, b / λ, c / λ)` divides `L u` by `λ`, so the estimate is invariant
+under this normalization: the ellipticity constants enter only through their ratio, while the
+coefficient bounds and the data are measured relative to `λ`. Compare
+`exists_abs_le_and_holderOnWith_iteratedFDeriv_two_closure_of_add_fderiv_add_mul_of_nonpos`, whose
+constant depends on `λ`, `Λ`, `L`, `M` and `B` separately. -/
+theorem
+exists_abs_le_and_holderOnWith_iteratedFDeriv_two_closure_of_add_fderiv_add_mul_of_nonpos_of_le_mul
+    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {Ω : Set E} (hΩ : Bornology.IsBounded Ω)
+    (hbdry : Ω.HasC2HolderBoundary α) (ratio : ℝ) (L M B : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E} {c : E → ℝ}
+      {lam : ℝ≥0}, 0 < lam →
+      (∀ z ∈ closure Ω, ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ (a z).toQuadraticForm' ξ) →
+      (∀ z ∈ closure Ω, ∀ ξ : E, (a z).toQuadraticForm' ξ ≤ ratio * lam * ‖ξ‖ ^ 2) →
+      (∀ i j, HolderOnWith (L * lam) α (fun z => a z i j) (closure Ω)) →
+      (∀ z ∈ closure Ω, ∀ i j, |a z i j| ≤ M * lam) →
+      HolderOnWith (B * lam) α b Ω → (∀ z ∈ Ω, ‖b z‖ ≤ B * lam) →
+      HolderOnWith (B * lam) α c Ω → (∀ z ∈ Ω, |c z| ≤ B * lam) → (∀ z ∈ Ω, c z ≤ 0) →
+      ∀ {U : Set E} {u : E → ℝ} {K F V : ℝ≥0}, IsOpen U → closure Ω ⊆ U →
+        ContDiffOn ℝ 2 u U → (∀ z ∈ frontier Ω, u z = 0) →
+        HolderOnWith V α (iteratedFDeriv ℝ 2 u) (closure Ω) →
+        HolderOnWith K α (fun z => ∑ i, ∑ j, a z i j • fderiv ℝ (fderiv ℝ u) z
+          (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) + fderiv ℝ u z (b z) +
+            c z * u z) Ω →
+        (∀ z ∈ Ω, |∑ i, ∑ j, a z i j • fderiv ℝ (fderiv ℝ u) z (EuclideanSpace.single i 1)
+          (EuclideanSpace.single j 1) + fderiv ℝ u z (b z) + c z * u z| ≤ F) →
+        (∀ z ∈ closure Ω, |u z| ≤ C * F / lam) ∧
+          HolderOnWith (C * (K + F) / lam) α (iteratedFDeriv ℝ 2 u) (closure Ω) ∧
+          (∀ z ∈ closure Ω, ‖fderiv ℝ u z‖ ≤ C * (K + F) / lam) ∧
+          ∀ z ∈ closure Ω, ‖iteratedFDeriv ℝ 2 u z‖ ≤ C * (K + F) / lam := by
+  obtain ⟨C, hC⟩ :=
+    exists_abs_le_and_holderOnWith_iteratedFDeriv_two_closure_of_add_fderiv_add_mul_of_nonpos hα
+      hα1 hΩ hbdry ratio L M B one_pos
+  refine ⟨C, fun {a b c lam} hlam hEll hEll' hL hM hHb hb hHc hc hc0 {U u K F V} hU hΩU hu hu0 hV
+    hK hF => ?_⟩
+  obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8⟩ :=
+    inv_smul_holderCoefficients_of_le_mul hlam hEll hEll' hL hM hHb hb hHc hc
+  -- Divide the coefficients by `λ`, that is, multiply them by `t = λ⁻¹`.
+  have hlamR : (0 : ℝ) < lam := hlam
+  set t : ℝ := (lam : ℝ)⁻¹ with ht_def
+  have ht : 0 < t := inv_pos.2 hlamR
+  have htnorm : ‖t‖₊ = lam⁻¹ := by rw [ht_def, ← NNReal.coe_inv, NNReal.nnNorm_eq]
+  have hdiv : ∀ P : ℝ≥0, ((P * ‖t‖₊ : ℝ≥0) : ℝ) = P / lam := fun P => by
+    rw [NNReal.coe_mul, htnorm, NNReal.coe_inv, div_eq_mul_inv]
+  have hK₁ := hK.smul t
+  rw [← sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients] at hK₁
+  obtain ⟨h0, h2, h1, h2'⟩ := hC (K := K * ‖t‖₊) (F := F * ‖t‖₊) e1 e2 e3 e4 e5 e6 e7
+    e8 (fun z hz => mul_nonpos_of_nonneg_of_nonpos ht.le (hc0 z hz)) hU hΩU hu hu0 hV hK₁
+    (fun z hz => by
+      rw [congrFun (sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients t a b c u) z]
+      simp only [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht, hdiv, div_eq_inv_mul]
+      gcongr
+      exact hF z hz)
+  refine ⟨fun z hz => (h0 z hz).trans_eq ?_, h2.mono_const (le_of_eq ?_),
+    fun z hz => (h1 z hz).trans_eq ?_, fun z hz => (h2' z hz).trans_eq ?_⟩
+  · rw [hdiv, mul_div_assoc]
+  · rw [htnorm, div_eq_mul_inv]
+    ring
+  all_goals rw [hdiv, hdiv, ← add_div, mul_div_assoc]
 
 /-! ### The principal part in terms of `sup |u|` and of the data -/
 

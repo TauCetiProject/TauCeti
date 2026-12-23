@@ -37,12 +37,16 @@ acts through a quotient `R → k`, satisfies Higman's criterion exactly when it 
 ## Main definitions
 
 * `TauCeti.IsHigmanProjective`: an `R[Δ]`-module satisfies Higman's criterion.
+* `TauCeti.zmodGroupAlgebraModule`: the `ZMod ℓ[Δ]`-module structure on an `R[Δ]`-module that is
+  a `ZMod ℓ`-module, through the action of `Δ` alone (`TauCeti.zmodRepresentation`).
 
 ## Main results
 
 * `TauCeti.isHigmanProjective_iff`, `TauCeti.isHigmanProjective_iff'`: the criterion in terms of
   its witness `τ`, as `∑ g, g • τ (g⁻¹ • x) = x` and as `∑ g, g⁻¹ • τ (g • x) = x`.
 * `TauCeti.isHigmanProjective_iff_of_smul_eq`: the criterion depends only on the action of `Δ`.
+* `TauCeti.of_smul_sum_smul_trace_eq_add`: averaging along an orbit with a Higman trace turns a
+  function moved by `g` up to a constant `c` into an element moved by `g` exactly by `c`.
 * `TauCeti.isHigmanProjective_iff_id_mem_range_norm_linHom`: for a module killed by `n`, the
   criterion says that the identity is a norm for the conjugation action on `End_{ZMod n}(P)`.
 * `TauCeti.isHigmanProjective_of_moduleProjective`: a projective `k[Δ]`-module is
@@ -53,6 +57,15 @@ acts through a quotient `R → k`, satisfies Higman's criterion exactly when it 
 * `TauCeti.isHigmanProjective_iff_moduleProjective_of_finite`,
   `TauCeti.isHigmanProjective_iff_moduleProjective_of_smul_eq`: the same over a finite field `k`,
   and for an `R[Δ]`-module on which `Δ` acts through a `k[Δ]`-module structure.
+
+## Provenance
+
+`TauCeti.of_smul_sum_smul_trace_eq_add` is adapted from `Representation.apply_sum_trace_eq_add`
+(file `src/Lib/ClassField/GreenbergWiles/CocycleCounts.lean`) in grh-lean
+(https://github.com/lsernau/grh-lean, at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC). There it is stated for a `Representation ℤ Δ V`; here
+`R[Δ]` acts distributively on `P`, for instance through an `R[Δ]`-module structure, and for a
+module the trace condition is the witness of `TauCeti.IsHigmanProjective`.
 
 ## References
 
@@ -98,6 +111,36 @@ theorem isHigmanProjective_iff_of_smul_eq {S : Type*} [Semiring S] [Module S[Δ]
     (h : ∀ (g : Δ) (x : P), MonoidAlgebra.of R Δ g • x = MonoidAlgebra.of S Δ g • x) :
     IsHigmanProjective R Δ P ↔ IsHigmanProjective S Δ P := by
   simp only [isHigmanProjective_iff, h]
+
+variable {R Δ P} in
+omit [Module R[Δ] P] in
+/-- **Averaging with a Higman trace.** Let `R[Δ]` act distributively on `P`, for instance through
+an `R[Δ]`-module structure, and let `τ` satisfy the trace condition `∑ g, g • τ (g⁻¹ • x) = x` of
+Higman's criterion. Let `X` be a `Δ`-set, and let `F : X → P` satisfy `g • F x = F (g • x) + c`
+for all `x`, for some `g : Δ` and `c : P`. Then `g` moves the average
+`∑ δ, δ • τ (δ⁻¹ • F (δ • x₀))` of `F` along the orbit of `x₀` by `c`. -/
+theorem of_smul_sum_smul_trace_eq_add [DistribMulAction R[Δ] P] {X : Type*} [MulAction Δ X]
+    (τ : P →+ P)
+    (hτ : ∀ x : P, ∑ g : Δ, MonoidAlgebra.of R Δ g • τ (MonoidAlgebra.of R Δ g⁻¹ • x) = x)
+    (F : X → P) (x₀ : X) (g : Δ) (c : P)
+    (hF : ∀ x : X, MonoidAlgebra.of R Δ g • F x = F (g • x) + c) :
+    MonoidAlgebra.of R Δ g •
+        ∑ δ : Δ, MonoidAlgebra.of R Δ δ • τ (MonoidAlgebra.of R Δ δ⁻¹ • F (δ • x₀)) =
+      ∑ δ : Δ, MonoidAlgebra.of R Δ δ • τ (MonoidAlgebra.of R Δ δ⁻¹ • F (δ • x₀)) + c := by
+  -- each term is moved to the term at `g * δ`, plus the term of the average of `c` at `g * δ`
+  have h_shift (δ : Δ) :
+      MonoidAlgebra.of R Δ g •
+          MonoidAlgebra.of R Δ δ • τ (MonoidAlgebra.of R Δ δ⁻¹ • F (δ • x₀)) =
+        MonoidAlgebra.of R Δ (g * δ) •
+            τ (MonoidAlgebra.of R Δ (g * δ)⁻¹ • F ((g * δ) • x₀)) +
+          MonoidAlgebra.of R Δ (g * δ) • τ (MonoidAlgebra.of R Δ (g * δ)⁻¹ • c) := by
+    rw [← smul_add, ← map_add, ← smul_add, mul_smul g δ x₀, ← hF, mul_inv_rev, map_mul,
+      map_mul, mul_smul, mul_smul, ← mul_smul (MonoidAlgebra.of R Δ g⁻¹), ← map_mul,
+      inv_mul_cancel, map_one, one_smul]
+  rw [Finset.smul_sum, Fintype.sum_equiv (Equiv.mulLeft g) _
+    (fun δ ↦ MonoidAlgebra.of R Δ δ • τ (MonoidAlgebra.of R Δ δ⁻¹ • F (δ • x₀)) +
+      MonoidAlgebra.of R Δ δ • τ (MonoidAlgebra.of R Δ δ⁻¹ • c)) h_shift,
+    Finset.sum_add_distrib, hτ c]
 
 end Semiring
 
@@ -186,5 +229,53 @@ theorem isHigmanProjective_iff_moduleProjective_of_smul_eq {R : Type*} [Semiring
   (isHigmanProjective_iff_of_smul_eq h).trans isHigmanProjective_iff_moduleProjective_of_finite
 
 end FiniteField
+
+section ZModGroupAlgebra
+
+variable (R Δ P : Type*) [Semiring R] [Monoid Δ] [AddCommGroup P] [Module R[Δ] P]
+  (ℓ : ℕ) [Module (ZMod ℓ) P]
+
+/-- The representation of `Δ` over `ZMod ℓ` on an `R[Δ]`-module that is a `ZMod ℓ`-module: `g`
+acts as `MonoidAlgebra.of R Δ g`, which is `ZMod ℓ`-linear. -/
+noncomputable def zmodRepresentation : Representation (ZMod ℓ) Δ P :=
+  (Module.toModuleEnd (ZMod ℓ) (S := R[Δ]) P).toMonoidHom.comp (MonoidAlgebra.of R Δ)
+
+/-- In `TauCeti.zmodRepresentation`, `g` acts as `MonoidAlgebra.of R Δ g`. -/
+@[simp]
+theorem zmodRepresentation_apply (g : Δ) (x : P) :
+    zmodRepresentation R Δ P ℓ g x = MonoidAlgebra.of R Δ g • x := by
+  simp [zmodRepresentation]
+
+/-- The `ZMod ℓ[Δ]`-module structure on an `R[Δ]`-module that is a `ZMod ℓ`-module, through the
+action of `Δ` alone. It is not an instance: it would make a second `Module` structure on `P` over
+the group algebra. -/
+noncomputable abbrev zmodGroupAlgebraModule : Module (ZMod ℓ)[Δ] P :=
+  Module.compHom P (zmodRepresentation R Δ P ℓ).asAlgebraHom.toRingHom
+
+/-- In `TauCeti.zmodGroupAlgebraModule`, an element `a` of `ZMod ℓ[Δ]` acts through the algebra
+map of `TauCeti.zmodRepresentation`. -/
+theorem zmodGroupAlgebraModule_smul_def (a : (ZMod ℓ)[Δ]) (x : P) :
+    letI := zmodGroupAlgebraModule R Δ P ℓ
+    a • x = (zmodRepresentation R Δ P ℓ).asAlgebraHom a x :=
+  -- `Module.compHom` acts through the given ring map; Mathlib states no lemma for it.
+  (rfl)
+
+/-- In `TauCeti.zmodGroupAlgebraModule`, an element of `Δ` acts as in the `R[Δ]`-module
+structure. -/
+theorem zmodGroupAlgebraModule_of_smul (g : Δ) (x : P) :
+    letI := zmodGroupAlgebraModule R Δ P ℓ
+    MonoidAlgebra.of (ZMod ℓ) Δ g • x = MonoidAlgebra.of R Δ g • x := by
+  simp only [zmodGroupAlgebraModule_smul_def, Representation.asAlgebraHom_of,
+    zmodRepresentation_apply]
+
+/-- The scalars of `ZMod ℓ` act on `P` through `TauCeti.zmodGroupAlgebraModule` as through the
+given `ZMod ℓ`-module structure. -/
+theorem isScalarTower_zmodGroupAlgebraModule :
+    letI := zmodGroupAlgebraModule R Δ P ℓ
+    IsScalarTower (ZMod ℓ) (ZMod ℓ)[Δ] P :=
+  letI := zmodGroupAlgebraModule R Δ P ℓ
+  ⟨fun c a x ↦ by simp only [zmodGroupAlgebraModule_smul_def, map_smul, LinearMap.smul_apply]⟩
+
+end ZModGroupAlgebra
 
 end TauCeti

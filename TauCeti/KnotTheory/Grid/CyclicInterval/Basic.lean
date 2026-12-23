@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Order.Circular.ZMod
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # Complementary cyclic intervals in finite grids

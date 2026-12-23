@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Sub
 
 /-!
@@ -32,7 +33,13 @@ mass is the excess of the larger one.
 * `MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two`: for measures of the same finite
   mass and a real function with values in `[a, b]`, the integrals differ by at most
   `(b - a) * (tvDist μ ν / 2)`, the length of the interval times the total variation distance in
-  the probabilists' normalization `tvDist μ ν / 2`.
+  the probabilists' normalization `tvDist μ ν / 2`;
+* `MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le`: on a finite
+  space with measurable singletons, the same bound with `b - a` replaced by any bound `c` on the
+  oscillation `|g x - g y|`;
+* `MeasureTheory.FiniteMeasure.tendsto_of_tendsto_tvDist` and
+  `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_tvDist`: convergence in total variation
+  implies weak convergence of finite and probability measures.
 
 ## References
 
@@ -112,5 +119,48 @@ theorem abs_integral_sub_integral_le_mul_tvDist_div_two [IsFiniteMeasure μ]
     Real.norm_eq_abs] at hb
   calc |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ (b - a) / 2 * tvDist μ ν := hb
     _ = (b - a) * (tvDist μ ν / 2) := by ring
+
+/-- **Total variation controls means of functions of bounded oscillation.** On a finite space
+with measurable singletons, if `|g x - g y| ≤ c` for all points, the integrals of `g` against a
+finite measure `μ` and a measure `ν` of the same total mass (e.g. two probability measures) differ
+by at most `c * (tvDist μ ν / 2)`. -/
+theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le [Finite α]
+    [MeasurableSingletonClass α] [IsFiniteMeasure μ] (h : μ univ = ν univ) {g : α → ℝ} {c : ℝ}
+    (hg : ∀ x y, |g x - g y| ≤ c) : |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · simp [Subsingleton.elim μ 0, Subsingleton.elim ν 0]
+  have := Fintype.ofFinite α
+  obtain ⟨x₀, -, hx₀⟩ := Finset.exists_min_image Finset.univ g Finset.univ_nonempty
+  obtain ⟨x₁, -, hx₁⟩ := Finset.exists_max_image Finset.univ g Finset.univ_nonempty
+  have hmem (y : α) : g y ∈ Icc (g x₀) (g x₁) :=
+    ⟨hx₀ y (Finset.mem_univ y), hx₁ y (Finset.mem_univ y)⟩
+  refine (abs_integral_sub_integral_le_mul_tvDist_div_two h
+    Measurable.of_discrete.aestronglyMeasurable Measurable.of_discrete.aestronglyMeasurable
+    (.of_forall hmem) (.of_forall hmem)).trans ?_
+  exact mul_le_mul_of_nonneg_right ((le_abs_self _).trans (hg x₁ x₀))
+    (div_nonneg tvDist_nonneg zero_le_two)
+
+/-- Convergence in total variation implies weak convergence of finite measures. -/
+theorem FiniteMeasure.tendsto_of_tendsto_tvDist {α ι : Type*} [MeasurableSpace α]
+    [TopologicalSpace α] [OpensMeasurableSpace α] {μ : FiniteMeasure α} {l : Filter ι}
+    {ν : ι → FiniteMeasure α}
+    (htv : Filter.Tendsto (fun i ↦ tvDist (ν i : Measure α) μ) l (nhds 0)) :
+    Filter.Tendsto ν l (nhds μ) := by
+  rw [FiniteMeasure.tendsto_iff_forall_integral_tendsto]
+  intro f
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦ ?_) (by simpa using htv.const_mul ‖f‖)
+  exact norm_integral_sub_integral_le_mul_tvDist f.continuous.aestronglyMeasurable
+    f.continuous.aestronglyMeasurable (.of_forall fun x ↦ f.norm_coe_le_norm x)
+    (.of_forall fun x ↦ f.norm_coe_le_norm x)
+
+/-- Convergence in total variation implies weak convergence of probability measures. -/
+theorem ProbabilityMeasure.tendsto_of_tendsto_tvDist {α ι : Type*} [MeasurableSpace α]
+    [TopologicalSpace α] [OpensMeasurableSpace α] {μ : ProbabilityMeasure α} {l : Filter ι}
+    {ν : ι → ProbabilityMeasure α}
+    (htv : Filter.Tendsto (fun i ↦ tvDist (ν i : Measure α) μ) l (nhds 0)) :
+    Filter.Tendsto ν l (nhds μ) :=
+  (ProbabilityMeasure.toFiniteMeasure_isEmbedding α).tendsto_nhds_iff.mpr <|
+    FiniteMeasure.tendsto_of_tendsto_tvDist htv
 
 end MeasureTheory

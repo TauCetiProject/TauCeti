@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.DirichletProblem
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Sobolev.W1p.Truncation
+import TauCeti.Basic.Real.ConjExponents
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
@@ -356,15 +357,15 @@ private theorem integral_lpProfileDeriv_mul_sq_le (hp : 2 ≤ p) (hk : 0 ≤ k)
   have hp0 : 0 < p := by linarith
   have hGmem : MemLp (fun x => ‖G x‖ ^ 2) (ENNReal.ofReal (p / 2)) μ := by
     rw [ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat]
-    simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using hG.norm_rpow_div 2
+    simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
+      hG.norm_rpow_div (q := 2) (Or.inr two_ne_zero) ENNReal.ofNat_ne_top
   have hfirst := integral_norm_sq_rpow_rpow_eq (p := p) (μ := μ) G
   rcases hp.eq_or_lt with rfl | hp2
   · have h1 (s : ℝ) : lpProfileDeriv 2 k s = 1 := by norm_num [lpProfileDeriv]
     simp only [h1, one_mul, sub_self, zero_div, Real.rpow_zero, mul_one]
     rw [← hfirst]
     norm_num
-  have hconj : (p / 2).HolderConjugate (p / (p - 2)) :=
-    (Real.holderConjugate_iff_eq_conjExponent (by linarith)).2 (by field_simp)
+  have hconj := Real.HolderConjugate.div_two_div_sub_two hp2
   have hmeas : AEStronglyMeasurable (fun x => lpProfileDeriv p k (U x)) μ :=
     (continuous_lpProfileDeriv hp).comp_aestronglyMeasurable hU
   have hdmem : MemLp (fun x => lpProfileDeriv p k (U x)) (ENNReal.ofReal (p / (p - 2))) μ :=
@@ -660,8 +661,8 @@ theorem UniformlyEllipticOn.eLpNorm_value_le_of_forall_energyFormH1_eq
   by_cases hF : eLpNorm F q (mu.restrict Omega) = ∞
   · rw [hF, ENNReal.mul_top (by simpa using hs), add_top]
     exact le_top
-  have hfq : MemLp f q (mu.restrict Omega) := memLp_iff.2 (Ne.lt_top hf)
-  have hFq : MemLp F q (mu.restrict Omega) := memLp_iff.2 (Ne.lt_top hF)
+  have hfq : MemLp f q (mu.restrict Omega) := (memLp_iff_eLpNorm_of_ne_zero hq0).2 (Ne.lt_top hf)
+  have hFq : MemLp F q (mu.restrict Omega) := (memLp_iff_eLpNorm_of_ne_zero hq0).2 (Ne.lt_top hF)
   have hbound (n : ℕ) := eLpNorm_min_abs_value_le (k := n) h ha hc hc_bound hc_lower hkappa hp
     n.cast_nonneg hu (hqp ▸ hfq) (hqp ▸ hFq)
   rw [← hqp] at hbound

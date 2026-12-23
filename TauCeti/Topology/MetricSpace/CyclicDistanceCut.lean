@@ -13,6 +13,7 @@ public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import TauCeti.Topology.ContinuousMap.RestrictPreimage
 
+import Mathlib.Algebra.Group.Fin.Basic
 import TauCeti.Data.Fin.Basic
 import TauCeti.Topology.Constructions.Pi
 

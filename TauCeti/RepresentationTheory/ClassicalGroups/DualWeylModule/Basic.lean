@@ -17,9 +17,11 @@ public import TauCeti.Combinatorics.Young.ColumnStrictFilling
 public import TauCeti.Combinatorics.Young.Sum
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
 import TauCeti.Algebra.MvPolynomial.AevalConstX
+import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
+import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -57,6 +59,8 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
 
 ## Main definitions
 
+* `TauCeti.DualWeylModule.fillingWeight`: the content of a filling, the number of its cells
+  holding each row.
 * `TauCeti.DualWeylModule.columnOperation`: the column operation `x ↦ x·(1 + T·e_{st})`.
 * `TauCeti.dualWeylModule`: the dual Weyl module of column degrees `d`.
 * `TauCeti.DualWeylModule.columnMinor` and `TauCeti.DualWeylModule.bideterminant`: the minor of a
@@ -64,6 +68,9 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
 
 ## Main results
 
+* `TauCeti.DualWeylModule.isWeightedHomogeneous_bideterminant_fillingWeight` and
+  `TauCeti.DualWeylModule.mvPolynomialMulLeft_diagonal_bideterminant_filling`: the bideterminant
+  of every filling is a weight vector, the diagonal matrices acting through its content.
 * `TauCeti.mem_dualWeylModule`: the defining conditions, as two statements about the monomials
   and about the column operations.
 * `TauCeti.DualWeylModule.aeval_ite_mul_eq_pow_mul_aeval` and
@@ -80,8 +87,12 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
 * `TauCeti.DualWeylModule.columnOperation_mvPolynomialMulLeft` and
   `TauCeti.DualWeylModule.mvPolynomialMulLeft_mem_dualWeylModule`: the row action of rectangular
   matrices commutes with the column operations and maps dual Weyl modules into dual Weyl modules.
-* `TauCeti.DualWeylModule.mvPolynomialMinor_mem_dualWeylModule`: minors on initial columns are
-  members.
+* `TauCeti.DualWeylModule.mvPolynomialMinor_mem_dualWeylModule`,
+  `TauCeti.DualWeylModule.det_map_mul_submatrix_castLE_mvPolynomialX_mem_dualWeylModule`, and
+  `TauCeti.DualWeylModule.det_map_mul_submatrix_equiv_mvPolynomialX_mem_dualWeylModule`:
+  minors on
+  initial columns and determinants of constant matrices times initial or relabelled variable
+  columns are members.
 * `TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`: bideterminants are members.
 * `TauCeti.DualWeylModule.bideterminant_mul_bideterminant_mem_dualWeylModule`: the product of
   bideterminants of shapes `μ` and `μ'` is a member for the sum of the two shapes.
@@ -284,7 +295,7 @@ instance : SetLike.GradedMonoid (dualWeylModule R N : (Fin n → ℕ) → _) whe
     rw [mem_dualWeylModule]
     refine ⟨fun m hm s => ?_, fun s t _ => by simp⟩
     rw [← C_1, mem_support_iff, coeff_C] at hm
-    obtain rfl : m = 0 := by by_contra h; exact hm (ite_eq_right_iff.mpr fun h' => absurd h'.symm h)
+    obtain rfl : m = 0 := by by_contra h; exact hm (ite_eq_right_iff.mpr fun h' => absurd h' h)
     simp
   mul_mem := by
     classical
@@ -323,10 +334,9 @@ theorem map_mem_dualWeylModule_iff {φ : R →+* S} (hφ : Function.Injective φ
     map φ f ∈ dualWeylModule S N d ↔ f ∈ dualWeylModule R N d := by
   refine ⟨fun hf => ?_, map_mem_dualWeylModule φ⟩
   rw [mem_dualWeylModule] at hf ⊢
-  refine ⟨fun m hm => hf.1 m (by rwa [support_map_of_injective f hφ]), fun s t hst => ?_⟩
-  have h := hf.2 s t hst
-  rw [columnOperation_map, ← Polynomial.map_C] at h
-  exact Polynomial.map_injective _ (map_injective φ hφ) h
+  exact ⟨fun m hm => hf.1 m (by rwa [support_map_of_injective f hφ]), fun s t hst =>
+    (Polynomial.map_eq_C_iff_of_injective (map_injective φ hφ)).1 <|
+      (columnOperation_map φ s t f).symm.trans (hf.2 s t hst)⟩
 
 /-- Over any commutative ring `R`, the dual Weyl module is saturated in
 `MvPolynomial (Fin N × Fin n) R`, so its quotient is torsion-free over `R`. -/
@@ -346,6 +356,25 @@ theorem isTorsionFree_quotient_dualWeylModule (R : Type*) [CommRing R]
       · have hpm := congr_arg (fun q ↦ (q.coeff p).coeff m) h
         simp [Polynomial.coeff_C_of_ne_zero hp, smul_eq_C_mul, coeff_C_mul] at hpm
         simpa [Polynomial.coeff_C_of_ne_zero hp] using hk.left (hpm.trans (mul_zero k).symm)
+
+section BaseChange
+
+/-- **Change of coefficients on the dual Weyl module**: the `R`-linear map from the dual Weyl
+module over `R` to the one over the `R`-algebra `S` that applies `algebraMap R S` to the
+coefficients (`TauCeti.DualWeylModule.map_mem_dualWeylModule`). -/
+noncomputable def baseChangeMap (R S : Type*) [CommSemiring R] [CommSemiring S]
+    [Algebra R S] (N : ℕ) {n : ℕ} (d : Fin n → ℕ) :
+    dualWeylModule R N d →ₗ[R] dualWeylModule S N d :=
+  (MvPolynomial.mapAlgHom (Algebra.ofId R S)).toLinearMap.restrict
+    (q := (dualWeylModule S N d).restrictScalars R) fun _ hf =>
+      map_mem_dualWeylModule _ hf
+
+@[simp]
+theorem coe_baseChangeMap_apply [Algebra R S] (f : dualWeylModule R N d) :
+    (baseChangeMap R S N d f : MvPolynomial (Fin N × Fin n) S) = map (algebraMap R S) f :=
+  (rfl)
+
+end BaseChange
 
 end Map
 
@@ -417,15 +446,15 @@ theorem mvPolynomialMinor_mem_restrictSupport {k : ℕ} (hk : k ≤ n) (r : Fin 
     simp [monomial_sum_one, X]
   rw [h_prod, monomial_mem_restrictSupport]
   refine Or.inl fun s => ?_
-  simp only [Finsupp.finsetSum_apply, Finsupp.single_apply, Prod.mk.injEq]
+  simp only [sum_apply, Finsupp.single_apply, Prod.mk.injEq]
   rw [Finset.sum_comm]
-  have h_inner (i : Fin k) : (∑ a, if r (σ i) = a ∧ Fin.castLE hk i = s then 1 else 0) =
-      if Fin.castLE hk i = s then 1 else 0 := by
-    by_cases h : Fin.castLE hk i = s <;> simp [h]
+  have h_inner (i : Fin k) : (∑ a, if a = r (σ i) ∧ s = Fin.castLE hk i then 1 else 0) =
+      if s = Fin.castLE hk i then 1 else 0 := by
+    by_cases h : s = Fin.castLE hk i <;> simp [h]
   simp only [h_inner, Finset.sum_boole, initialColumns]
   split_ifs with hs
   · rw [Nat.cast_eq_one, Finset.card_eq_one]
-    exact ⟨⟨s, hs⟩, by ext i; simp [Fin.ext_iff]⟩
+    exact ⟨⟨s, hs⟩, by ext i; simp [Fin.ext_iff, eq_comm]⟩
   · simp only [Nat.cast_eq_zero, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     exact fun i _ h => hs (h ▸ i.isLt)
 
@@ -471,6 +500,29 @@ theorem mvPolynomialMinor_mem_dualWeylModule {k : ℕ} (hk : k ≤ n) (r : Fin k
     Matrix.mvPolynomialMinor R r (Fin.castLE hk) ∈ dualWeylModule R N (initialColumns n k) :=
   mem_dualWeylModule.mpr ⟨fun _ hm s => mvPolynomialMinor_mem_restrictSupport R hk r hm s,
     fun _ _ hst => columnOperation_mvPolynomialMinor R hk r hst⟩
+
+/-- The determinant of a `k × N` matrix `c` times the first `k` columns of the `N × n` matrix of
+variables lies in `dualWeylModule R N (initialColumns n k)`. -/
+theorem det_map_mul_submatrix_castLE_mvPolynomialX_mem_dualWeylModule {R : Type*} [CommRing R]
+    {N n k : ℕ}
+    (hk : k ≤ n) (c : Matrix (Fin k) (Fin N) R) :
+    (c.map C * (Matrix.mvPolynomialX (Fin N) (Fin n) R).submatrix id (Fin.castLE hk)).det ∈
+      dualWeylModule R N (initialColumns n k) := by
+  rw [← Matrix.mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det]
+  exact mvPolynomialMulLeft_mem_dualWeylModule c (mvPolynomialMinor_mem_dualWeylModule R hk id)
+
+/-- For an equivalence `e : p ≃ Fin k`, the determinant of a `p × N` constant matrix `c` times the
+`N × k` variable matrix with columns relabelled by `e` lies in
+`dualWeylModule R N (initialColumns k k)`. -/
+theorem det_map_mul_submatrix_equiv_mvPolynomialX_mem_dualWeylModule {R : Type*} [CommRing R]
+    {N k : ℕ} {p : Type*} [Fintype p] [DecidableEq p]
+    (e : p ≃ Fin k) (c : Matrix p (Fin N) R) :
+    (c.map C * (Matrix.mvPolynomialX (Fin N) (Fin k) R).submatrix id e).det ∈
+      dualWeylModule R N (initialColumns k k) := by
+  rw [← Matrix.det_submatrix_equiv_self e.symm]
+  simpa [Matrix.submatrix_mul _ _ _ id _ Function.bijective_id, Matrix.submatrix_map,
+    Matrix.submatrix_submatrix, Equiv.self_comp_symm, Fin.castLE_rfl] using
+    det_map_mul_submatrix_castLE_mvPolynomialX_mem_dualWeylModule le_rfl (c.submatrix e.symm id)
 
 /-- The weight `w_a` counting the variables of the row `a`: a monomial is weighted homogeneous of
 degree `k` for it when it has degree `k` in the row `a`. -/
@@ -571,6 +623,13 @@ theorem bideterminant_eq_prod_univ (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
     (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) :
     bideterminant R μ hμ T = ∏ j : Fin (μ.rowLen 0), columnMinor R μ hμ T j :=
   (Fin.prod_univ_eq_prod_range _ _).symm
+
+/-- The bideterminant of an empty Young diagram (`μ.colLen 0 = 0`) is `1`. -/
+theorem bideterminant_eq_one_of_colLen_eq_zero (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (h0 : μ.colLen 0 = 0) :
+    bideterminant R μ hμ T = 1 := by
+  rw [bideterminant, YoungDiagram.rowLen_eq_zero_iff.mpr h0.le, Finset.range_zero,
+    Finset.prod_empty]
 
 /-- **Bideterminants are dual Weyl vectors.** The bideterminant of a filling of a Young diagram
 `μ` lies in the dual Weyl module whose column degrees are the row lengths of `μ`. -/
@@ -711,6 +770,63 @@ theorem bideterminant_eq_sum_monomial (μ : YoungDiagram) (hμ : μ.colLen 0 ≤
   simp [bideterminantExponent, bideterminantSign, Units.smul_def]
 
 end Minor
+
+section FillingWeight
+
+variable {R : Type*} [CommRing R] {N n : ℕ} {μ : YoungDiagram}
+
+/-- The **content** of a filling `T` of the Young diagram `μ` by the rows of the `N × n` matrix of
+variables: at the row `a`, the number of cells of `μ` that `T` fills with `a`, counted column by
+column. -/
+def fillingWeight (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (a : Fin N) : ℕ :=
+  ∑ j ∈ range (μ.rowLen 0), (univ.filter fun i : Fin (μ.colLen j) =>
+    T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt) = a).card
+
+/-- The defining formula of `TauCeti.DualWeylModule.fillingWeight`: the number of cells filled
+with `a`, counted column by column. -/
+theorem fillingWeight_apply (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (a : Fin N) :
+    fillingWeight T a = ∑ j ∈ range (μ.rowLen 0), (univ.filter fun i : Fin (μ.colLen j) =>
+      T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt) = a).card :=
+  (rfl)
+
+/-- The content monomial of a filling is the product of its entries, column by column. -/
+theorem prod_pow_fillingWeight {M : Type*} [CommMonoid M]
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (u : Fin N → M) :
+    (∏ a, u a ^ fillingWeight T a) =
+      ∏ j ∈ range (μ.rowLen 0), ∏ i : Fin (μ.colLen j),
+        u (T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)) := by
+  classical
+  simp only [fillingWeight, ← Finset.prod_pow_eq_pow_sum]
+  rw [Finset.prod_comm]
+  refine Finset.prod_congr rfl fun j _ => ?_
+  simpa only [Finset.prod_const] using
+    (Finset.prod_fiberwise' (univ : Finset (Fin (μ.colLen j)))
+      (fun i => T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)) u)
+
+/-- **Bideterminants are weight vectors.** The bideterminant of a filling `T` is weighted
+homogeneous of degree `fillingWeight T a` for the row weight `rowWeight a`. -/
+theorem isWeightedHomogeneous_bideterminant_fillingWeight (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (a : Fin N) :
+    IsWeightedHomogeneous (rowWeight a) (bideterminant R μ hμ T) (fillingWeight T a) := by
+  rw [bideterminant_eq_prod_range R μ hμ T le_rfl, fillingWeight]
+  exact IsWeightedHomogeneous.prod _ _ _ fun j _ => by
+    rw [columnMinor_def]
+    exact isWeightedHomogeneous_mvPolynomialMinor R a _ _
+
+/-- **The torus acts on bideterminants by their content.** Replacing the matrix of variables `x`
+by `diagonal t * x` multiplies the bideterminant of a filling `T` by `∏ a, t a ^ c_a`,
+`c_a = fillingWeight T a`. -/
+theorem mvPolynomialMulLeft_diagonal_bideterminant_filling (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (t : Fin N → R) :
+    Matrix.mvPolynomialMulLeft (Matrix.diagonal t) (bideterminant R μ hμ T) =
+      (∏ a, t a ^ fillingWeight T a) • bideterminant R μ hμ T := by
+  rw [Matrix.mvPolynomialMulLeft_diagonal]
+  refine IsMultiHomogeneous.rescale_eq_prod_pow_smul
+    (isMultiHomogeneous_iff_forall_isWeightedHomogeneous.mpr fun a => ?_) t
+  rw [← funext (rowWeight_apply (n := n) a)]
+  exact isWeightedHomogeneous_bideterminant_fillingWeight hμ T a
+
+end FillingWeight
 
 end DualWeylModule
 

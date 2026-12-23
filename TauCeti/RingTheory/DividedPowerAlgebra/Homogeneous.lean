@@ -114,6 +114,13 @@ theorem mul_mem_homogeneousSubmodule {a b : ℕ} {x y : DividedPowerAlgebra R M}
     x * y ∈ homogeneousSubmodule (R := R) (M := M) (a + b) :=
   SetLike.mul_mem_graded hx hy
 
+/-- A two-variable divided-power monomial `dp R s x * dp R t y` belongs to the homogeneous piece
+of degree `s + t`. -/
+theorem dp_mul_dp_mem_homogeneousSubmodule {s t d : ℕ} (hst : s + t = d) (x y : M) :
+    dp R s x * dp R t y ∈ homogeneousSubmodule (R := R) (M := M) d :=
+  hst ▸ mul_mem_homogeneousSubmodule (dp_mem_homogeneousSubmodule s x)
+    (dp_mem_homogeneousSubmodule t y)
+
 /-- A product `∏_{j ∈ F} dp R kⱼ mⱼ` over a finite set belongs to the homogeneous piece of its
 total degree. -/
 theorem prod_dp_mem_homogeneousSubmodule_of_sum_finset_eq {ι : Type*} (F : Finset ι) {d : ℕ}
@@ -202,6 +209,19 @@ theorem mapHomogeneousSubmodule_comp (f : M →ₗ[R] N) (g : N →ₗ[R] P) (d 
       mapHomogeneousSubmodule (g.comp f) d := by
   ext x
   simp [map_comp]
+
+open scoped TensorProduct in
+/-- The maps on homogeneous pieces induced by a linear map commute with the multiplication
+`Γ^a_R(M) ⊗[R] Γ^c_R(M) → Γ^{a + c}_R(M)` of the pieces. -/
+theorem mapHomogeneousSubmodule_lift_gMulLHom {a c : ℕ} (f : M →ₗ[R] N)
+    (x : homogeneousSubmodule (R := R) (M := M) a) (y : homogeneousSubmodule (R := R) (M := M) c) :
+    mapHomogeneousSubmodule f (a + c)
+        (TensorProduct.lift (DirectSum.gMulLHom R fun i ↦ homogeneousSubmodule (R := R) (M := M) i)
+          (x ⊗ₜ y)) =
+      TensorProduct.lift (DirectSum.gMulLHom R fun i ↦ homogeneousSubmodule (R := R) (M := N) i)
+        (mapHomogeneousSubmodule f a x ⊗ₜ mapHomogeneousSubmodule f c y) := by
+  ext
+  simp [DirectSum.gMulLHom, SetLike.coe_gMul]
 
 section Prod
 

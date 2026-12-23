@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.Block
+public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Linarith
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
@@ -43,7 +44,11 @@ stability theorem (P. D. Lax,
 
 For the McKay matrix `M` of a finite subgroup of `SU(2)`, the vector of irreducible
 dimensions satisfies `M *ᵥ δ = 2 • δ`. The resulting positive semidefiniteness of `2 • 1 - M`
-is used in the affine Dynkin classification.
+is used in the affine Dynkin classification. When moreover the off-diagonal entries of `M` form a
+connected graph, the quadratic form of `2 • 1 - M` vanishes only on the multiples of `δ`, so it is
+positive definite on the vectors vanishing at some index. Deleting one index thus leaves a
+positive-definite principal submatrix; for the McKay matrix, deleting the trivial representation
+in this way is how the McKay graph with its affine node removed is shown to be of finite type.
 
 ## References
 
@@ -61,6 +66,10 @@ is used in the affine Dynkin classification.
   `Matrix.IsSymm.posSemidef_smul_one_sub_of_pos_eigenvector`: an eigenvalue with a strictly
   positive eigenvector gives a positive semidefinite shift for a symmetric matrix with
   nonnegative off-diagonal entries.
+* `Matrix.IsSymm.dotProduct_smul_one_sub_mulVec_pos_of_pos_eigenvector` and
+  `Matrix.IsSymm.posDef_submatrix_smul_one_sub_of_pos_eigenvector`: if moreover the off-diagonal
+  entries form a connected graph, the shift is positive definite on the vectors vanishing at some
+  index, and its principal submatrix away from any one index is positive definite.
 * `Matrix.posSemidef_vecMulVec_self`: the outer product `vecMulVec a a` over a ring with trivial
   star.
 * `TauCeti.posSemidef_const_one` and `TauCeti.posSemidef_const_of_nonneg`: constant matrices.
@@ -83,15 +92,25 @@ is used in the affine Dynkin classification.
   `fromBlocks A 0 0 D`.
 * `Matrix.PosSemidef.toBlocks₁₂_mulVec_eq_zero` and
   `Matrix.PosSemidef.toBlocks₂₁_mulVec_eq_zero`: block null-vector constraints.
+* `Matrix.PosSemidef.add_apply_eq_zero_of_two_rows`: two columns that cancel on their two
+  principal rows cancel on every row.
 * `Matrix.PosSemidef.toBlocks₁₂_eq_zero_of_toBlocks₂₂_eq_zero` and
   `Matrix.PosSemidef.toBlocks₂₁_eq_zero_of_toBlocks₂₂_eq_zero`: zero off-diagonal blocks
   when the lower-right diagonal block is zero.
+* `Matrix.PosSemidef.dotProduct_mulVec_le_of_sub`: a positive-semidefinite difference
+  orders the two quadratic forms.
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
   `A` when `A` and `B - A` are positive semidefinite.
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
+* `Matrix.PosSemidef.trace_pos`, `Matrix.PosSemidef.re_trace_pos`: a nonzero
+  positive-semidefinite matrix over an `RCLike` field has positive trace.
+* `Matrix.PosSemidef.posDef_of_det_ne_zero`: over a linearly ordered commutative ring with
+  trivial star, a positive semidefinite matrix with nonzero determinant is positive definite.
 * `Matrix.PosSemidef.posDef_add_smul_one`: adding `t • 1` with `t > 0` to a positive-semidefinite
   matrix makes it positive definite.
 * `Matrix.posSemidef_fromBlocks_zero₁₂_zero₂₁_iff`: positivity of a block diagonal matrix.
+* `Matrix.PosSemidef.blockDiagonalPart`, `Matrix.PosDef.blockDiagonalPart`: positivity of the
+  block diagonal part for a labelling of the indices.
 * `Matrix.fromBlocks_le_fromBlocks_iff`: the Loewner order between block matrices with equal
   off-diagonal blocks.
 
@@ -377,6 +396,16 @@ theorem toNNReal_re_dotProduct_div_two_eq_zero_iff [Fintype α] {A : Matrix α �
   rw [← NNReal.coe_eq_zero, hA.coe_toNNReal_re_dotProduct_div_two]
   simp
 
+/-- A nonzero positive-semidefinite matrix has positive trace. -/
+theorem trace_pos [Fintype α] {A : Matrix α α 𝕜} (hA : A.PosSemidef) (h : A ≠ 0) :
+    0 < A.trace :=
+  hA.trace_nonneg.lt_of_ne (Ne.symm (mt hA.trace_eq_zero_iff.1 h))
+
+/-- A nonzero positive-semidefinite matrix has positive real trace. -/
+theorem re_trace_pos [Fintype α] {A : Matrix α α 𝕜} (hA : A.PosSemidef) (h : A ≠ 0) :
+    0 < RCLike.re A.trace :=
+  (RCLike.pos_iff.1 (hA.trace_pos h)).1
+
 variable {R ι κ : Type*} [CommRing R] [PartialOrder R] [StarRing R] [StarOrderedRing R]
   [IsProperStar R] {S : Matrix (ι ⊕ κ) (ι ⊕ κ) R}
 
@@ -435,13 +464,67 @@ theorem toBlocks₂₁_mulVec_eq_zero [Fintype ι] (hS : S.PosSemidef)
     toBlocks_fromBlocks₂₂, toBlocks_fromBlocks₁₂] at h
   exact h hx
 
+/-- If two columns of a positive-semidefinite matrix sum to zero on the two rows indexed by
+those columns, they sum to zero on every row. The index type need not be finite. -/
+theorem add_apply_eq_zero_of_two_rows {J : Type*} {A : Matrix J J R}
+    (hA : A.PosSemidef) (i j k : J)
+    (hi : A i i + A i j = 0) (hj : A j i + A j j = 0) : A k i + A k j = 0 := by
+  let f : Fin 2 ⊕ Unit → J := Sum.elim ![i, j] fun _ ↦ k
+  let B := A.submatrix f f
+  have hB : B.PosSemidef := hA.submatrix f
+  have htop : B.toBlocks₁₁ *ᵥ (fun _ ↦ 1) = 0 := by
+    apply funext
+    rw [Fin.forall_fin_two]
+    constructor
+    · simpa [B, f, Matrix.mulVec, dotProduct, Matrix.toBlocks₁₁, Fin.sum_univ_two] using hi
+    · simpa [B, f, Matrix.mulVec, dotProduct, Matrix.toBlocks₁₁, Fin.sum_univ_two] using hj
+  have h := congrFun (hB.toBlocks₂₁_mulVec_eq_zero htop) ()
+  simpa [B, f, Matrix.mulVec, dotProduct, Matrix.toBlocks₂₁, Fin.sum_univ_two] using h
+
+/-- If `B - A` is positive semidefinite, the quadratic form of `A` is bounded above
+by that of `B` at every vector. Neither matrix needs to be positive semidefinite. -/
+theorem dotProduct_mulVec_le_of_sub {n R : Type*} [Fintype n] [Ring R] [PartialOrder R]
+    [StarRing R] [AddLeftMono R] {A B : Matrix n n R} (h : (B - A).PosSemidef) (x : n → R) :
+    star x ⬝ᵥ A *ᵥ x ≤ star x ⬝ᵥ B *ᵥ x := by
+  simpa only [sub_mulVec, dotProduct_sub, sub_nonneg] using h.dotProduct_mulVec_nonneg x
+
 /-- If `A` and `B - A` are positive semidefinite, that is `0 ≤ A ≤ B` in the Loewner order, then
 every null vector of `B` is a null vector of `A`. -/
 theorem mulVec_eq_zero_of_posSemidef_sub [Fintype ι] {A B : Matrix ι ι R} (hA : A.PosSemidef)
     (hBA : (B - A).PosSemidef) {x : ι → R} (hx : B *ᵥ x = 0) : A *ᵥ x = 0 := by
-  have h := hBA.dotProduct_mulVec_nonneg x
-  rw [sub_mulVec, dotProduct_sub, hx, dotProduct_zero, zero_sub, neg_nonneg] at h
+  have h := hBA.dotProduct_mulVec_le_of_sub x
+  rw [hx, dotProduct_zero] at h
   exact hA.dotProduct_mulVec_zero_iff.1 (le_antisymm h (hA.dotProduct_mulVec_nonneg x))
+
+/-- A null vector of a positive semidefinite matrix annihilates it by left multiplication. -/
+theorem star_vecMul_eq_zero_of_dotProduct_mulVec_eq_zero [Fintype ι] {A : Matrix ι ι R}
+    (hA : A.PosSemidef) {z : ι → R} (hz : star z ⬝ᵥ (A *ᵥ z) = 0) : star z ᵥ* A = 0 := by
+  have hzero : A *ᵥ z = 0 := hA.dotProduct_mulVec_zero_iff.mp hz
+  simpa only [hA.isHermitian.eq, star_star, hzero, star_zero] using
+    vecMul_conjTranspose A (star z)
+
+/-- Infinitesimal congruence contributes zero to the quadratic form at a null vector of
+a positive semidefinite matrix. -/
+theorem dotProduct_mul_add_mul_conjTranspose_mulVec_eq_zero [Fintype ι] {A : Matrix ι ι R}
+    (hA : A.PosSemidef) (z : ι → R) (hz : star z ⬝ᵥ (A *ᵥ z) = 0) (L : Matrix ι ι R) :
+    star z ⬝ᵥ ((L * A + A * Lᴴ) *ᵥ z) = 0 := by
+  have hzero : A *ᵥ z = 0 := hA.dotProduct_mulVec_zero_iff.mp hz
+  have hleft := hA.star_vecMul_eq_zero_of_dotProduct_mulVec_eq_zero hz
+  rw [add_mulVec, dotProduct_add, ← mulVec_mulVec, hzero, mulVec_zero, dotProduct_zero,
+    zero_add, ← mulVec_mulVec, dotProduct_mulVec, hleft, zero_dotProduct]
+
+/-- Over a linearly ordered commutative ring with trivial star, a positive semidefinite matrix
+with nonzero determinant is positive definite. -/
+theorem posDef_of_det_ne_zero {n R : Type*} [Fintype n] [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [StarRing R] [TrivialStar R] [DecidableEq n]
+    {A : Matrix n n R} (hA : A.PosSemidef) (hdet : A.det ≠ 0) : A.PosDef := by
+  have hs := isSymm_toBilin'_iff_isSymm.mpr hA.isHermitian.isSymm
+  have hq (x : n → R) : 0 ≤ A.toBilin' x x := by
+    simpa only [toBilin'_apply', star_trivial] using hA.dotProduct_mulVec_nonneg x
+  have hnd := LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' A hdet
+  refine PosDef.of_dotProduct_mulVec_pos hA.isHermitian fun x hx ↦ ?_
+  simpa only [toBilin'_apply', star_trivial] using
+    (A.toBilin'.nondegenerate_iff' hq (LinearMap.BilinForm.isSymm_iff.mp hs)).mp hnd x hx
 
 /-- Adding a positive multiple of the identity to a positive-semidefinite matrix gives a
 positive-definite matrix. -/
@@ -557,6 +640,15 @@ theorem posSemidef_smul_one_sub {d : Type*} [Fintype d] [DecidableEq d] {A : Mat
     hA.neg.posSemidef_smul_one_add fun ξ ↦ by
       simpa only [neg_mulVec, dotProduct_neg, neg_neg] using h ξ
 
+/-- An eigenvector `δ` of a symmetric matrix `M` with eigenvalue `a` is killed by `M - a • 1` on
+both sides. -/
+private theorem sub_smul_one_mulVec_eq_zero_and_vecMul_eq_zero {ι K : Type*} [Fintype ι]
+    [DecidableEq ι] [CommRing K] {M : Matrix ι ι K} (hM : M.IsSymm) {a : K} {δ : ι → K}
+    (heig : M *ᵥ δ = a • δ) : (M - a • 1) *ᵥ δ = 0 ∧ δ ᵥ* (M - a • 1) = 0 := by
+  have hright : (M - a • 1) *ᵥ δ = 0 := by
+    rw [sub_mulVec, smul_mulVec, one_mulVec, heig, sub_self]
+  exact ⟨hright, by rw [← mulVec_transpose, (hM.sub (isSymm_one.smul a)).eq, hright]⟩
+
 /-- If `M` is symmetric with nonnegative off-diagonal entries and has a strictly positive
 eigenvector `δ` with eigenvalue `a`, the quadratic form of `a • 1 - M` is nonnegative. -/
 theorem dotProduct_smul_one_sub_mulVec_nonneg_of_pos_eigenvector {ι K : Type*}
@@ -564,10 +656,7 @@ theorem dotProduct_smul_one_sub_mulVec_nonneg_of_pos_eigenvector {ι K : Type*}
     {M : Matrix ι ι K} (hM : M.IsSymm) (hn : ∀ i j, i ≠ j → 0 ≤ M i j)
     {a : K} {δ : ι → K} (hδ : ∀ i, 0 < δ i) (heig : M *ᵥ δ = a • δ) (x : ι → K) :
     0 ≤ x ⬝ᵥ ((a • (1 : Matrix ι ι K) - M) *ᵥ x) := by
-  have hright : (M - a • 1) *ᵥ δ = 0 := by
-    rw [sub_mulVec, smul_mulVec, one_mulVec, heig, sub_self]
-  have hleft : δ ᵥ* (M - a • 1) = 0 := by
-    rw [← mulVec_transpose, (hM.sub (isSymm_one.smul a)).eq, hright]
+  obtain ⟨hright, hleft⟩ := sub_smul_one_mulVec_eq_zero_and_vecMul_eq_zero hM heig
   have hoff (i j : ι) (hij : i ≠ j) : 0 ≤ (M - a • 1) i j := by
     simpa only [Matrix.sub_apply, Matrix.smul_apply, one_apply_ne hij, smul_zero, sub_zero]
       using hn i j hij
@@ -589,4 +678,108 @@ theorem posSemidef_smul_one_sub_of_pos_eigenvector {ι K : Type*}
   simpa only [star_trivial] using
     hM.dotProduct_smul_one_sub_mulVec_nonneg_of_pos_eigenvector hn hδ heig x
 
+/-- If `M` is symmetric with nonnegative off-diagonal entries forming a connected graph, and has
+a strictly positive eigenvector `δ` with eigenvalue `a`, the quadratic form of `a • 1 - M` is
+strictly positive at every nonzero vector vanishing at some index. Indeed it vanishes only on the
+multiples of `δ`, none of which other than `0` has a zero entry. -/
+theorem dotProduct_smul_one_sub_mulVec_pos_of_pos_eigenvector {ι K : Type*}
+    [Fintype ι] [DecidableEq ι] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+    {M : Matrix ι ι K} (hM : M.IsSymm) (hn : ∀ i j, i ≠ j → 0 ≤ M i j)
+    (hconn : ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ 0 < M i j) i j)
+    {a : K} {δ : ι → K} (hδ : ∀ i, 0 < δ i) (heig : M *ᵥ δ = a • δ)
+    {x : ι → K} (hx : x ≠ 0) {i₀ : ι} (hi₀ : x i₀ = 0) :
+    0 < x ⬝ᵥ ((a • (1 : Matrix ι ι K) - M) *ᵥ x) := by
+  obtain ⟨hright, hleft⟩ := sub_smul_one_mulVec_eq_zero_and_vecMul_eq_zero hM heig
+  -- The off-diagonal entries of `M - a • 1` are those of `M`, so it has the same graph.
+  have hoff (i j : ι) (hij : i ≠ j) : (M - a • 1) i j = M i j := by
+    simp [one_apply_ne hij]
+  have hneg := dotProduct_mulVec_neg_of_mulVec_eq_zero
+    (fun i j hij ↦ (hoff i j hij).symm ▸ hn i j hij)
+    (fun i j ↦ Relation.ReflTransGen.mono
+      (fun i j (hij : i ≠ j ∧ 0 < M i j) ↦ ⟨hij.1, (hoff i j hij.1).symm ▸ hij.2⟩) _ _ (hconn i j))
+    hδ hright hleft hx hi₀
+  rwa [← neg_sub, neg_mulVec, dotProduct_neg, neg_lt_zero] at hneg
+
+/-- **Deleting an index makes the shift positive definite.** If `M` is symmetric with nonnegative
+off-diagonal entries forming a connected graph, and has a strictly positive eigenvector `δ` with
+eigenvalue `a`, then the principal submatrix of `a • 1 - M` on the indices other than any given
+`i₀` is positive definite. For the McKay matrix, with `a = 2` and `i₀` the trivial
+representation, this is the positive definiteness of the McKay form with its affine node deleted
+(Steinberg (1985), §1). -/
+theorem posDef_submatrix_smul_one_sub_of_pos_eigenvector {ι K : Type*}
+    [Fintype ι] [DecidableEq ι] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+    [StarRing K] [TrivialStar K] {M : Matrix ι ι K} (hM : M.IsSymm)
+    (hn : ∀ i j, i ≠ j → 0 ≤ M i j)
+    (hconn : ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ 0 < M i j) i j)
+    {a : K} {δ : ι → K} (hδ : ∀ i, 0 < δ i) (heig : M *ᵥ δ = a • δ) (i₀ : ι) :
+    ((a • (1 : Matrix ι ι K) - M).submatrix (Subtype.val : {i // i ≠ i₀} → ι)
+      Subtype.val).PosDef := by
+  refine PosDef.of_dotProduct_mulVec_pos
+    ((isHermitian_iff_isSymm.mpr ((isSymm_one.smul a).sub hM)).submatrix _) fun y hy ↦ ?_
+  -- Evaluate the form at the extension of `y` by zero, which vanishes at `i₀`.
+  have hext : (Subtype.val : {i // i ≠ i₀} → ι).extend y 0 ≠ 0 := fun h ↦ hy (funext fun i ↦ by
+    simpa [Subtype.val_injective.extend_apply] using congrFun h i)
+  have hpos := hM.dotProduct_smul_one_sub_mulVec_pos_of_pos_eigenvector hn hconn hδ heig hext
+    (i₀ := i₀) (Function.extend_val_apply' (p := (· ≠ i₀)) (not_not.mpr rfl))
+  rw [extend_zero_dotProduct Subtype.val_injective, mulVec_extend_zero Subtype.val_injective]
+    at hpos
+  -- Restricting `N *ᵥ y` to the rows in `{i // i ≠ i₀}` multiplies `y` by those rows of `N`.
+  have hrows : ((a • (1 : Matrix ι ι K) - M).submatrix id Subtype.val *ᵥ y) ∘
+      (Subtype.val : {i // i ≠ i₀} → ι) =
+      (a • (1 : Matrix ι ι K) - M).submatrix Subtype.val Subtype.val *ᵥ y := rfl
+  rw [hrows] at hpos
+  simpa only [star_trivial] using hpos
+
 end Matrix.IsSymm
+
+/-! ### Block diagonal parts -/
+
+namespace Matrix
+
+variable {n α R : Type*} [DecidableEq α] [Ring R] [PartialOrder R] [StarRing R]
+
+omit [PartialOrder R] in
+/-- The quadratic form of the block diagonal part is the sum over the blocks `a` of the quadratic
+form at the restriction of the vector to `a`. -/
+private theorem star_dotProduct_blockDiagonalPart_mulVec [Fintype n] (A : Matrix n n R)
+    (b : n → α) (x : n → R) :
+    star x ⬝ᵥ A.blockDiagonalPart b *ᵥ x = ∑ a ∈ Finset.univ.image b,
+      star (fun i ↦ if b i = a then x i else 0) ⬝ᵥ A *ᵥ fun i ↦ if b i = a then x i else 0 := by
+  simp only [dotProduct, mulVec, Finset.mul_sum, blockDiagonalPart_apply, Pi.star_apply]
+  rw [Finset.sum_comm (s := Finset.univ.image b)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Finset.sum_eq_single (b i) (fun a _ ha ↦ by simp [ha.symm])
+    fun h ↦ absurd (Finset.mem_image_of_mem b (Finset.mem_univ i)) h]
+  by_cases h : b i = b j <;> simp [h, eq_comm]
+
+/-- The block diagonal part of a positive semidefinite matrix is positive semidefinite, for every
+labelling `b` of the indices. -/
+theorem PosSemidef.blockDiagonalPart [AddLeftMono R] {A : Matrix n n R} (hA : A.PosSemidef)
+    (b : n → α) : (A.blockDiagonalPart b).PosSemidef := by
+  refine posSemidef_iff_submatrix_finset.2 fun s ↦ ?_
+  have h : (A.blockDiagonalPart b).submatrix ((↑) : s → n) (↑) =
+      (A.submatrix ((↑) : s → n) (↑)).blockDiagonalPart (b ∘ (↑)) := by
+    ext i j
+    simp
+  rw [h]
+  have hs := hA.submatrix ((↑) : s → n)
+  refine .of_dotProduct_mulVec_nonneg (hs.isHermitian.blockDiagonalPart _) fun x ↦ ?_
+  rw [star_dotProduct_blockDiagonalPart_mulVec]
+  exact Finset.sum_nonneg fun a _ ↦ hs.dotProduct_mulVec_nonneg _
+
+/-- The block diagonal part of a positive definite matrix is positive definite, for every labelling
+`b` of the indices. -/
+theorem PosDef.blockDiagonalPart [Finite n] [IsOrderedCancelAddMonoid R] {A : Matrix n n R}
+    (hA : A.PosDef) (b : n → α) : (A.blockDiagonalPart b).PosDef := by
+  have := Fintype.ofFinite n
+  refine .of_dotProduct_mulVec_pos (hA.isHermitian.blockDiagonalPart b) fun x hx ↦ ?_
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hx
+  rw [star_dotProduct_blockDiagonalPart_mulVec]
+  -- The block of an index `i` with `x i ≠ 0` contributes a positive term.
+  refine Finset.sum_pos' (fun a _ ↦ hA.posSemidef.dotProduct_mulVec_nonneg _)
+    ⟨b i, Finset.mem_image_of_mem b (Finset.mem_univ i), hA.dotProduct_mulVec_pos ?_⟩
+  exact Function.ne_iff.2 ⟨i, by simpa using hi⟩
+
+end Matrix

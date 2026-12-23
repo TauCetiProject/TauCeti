@@ -1,0 +1,81 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Tactic.Linarith
+
+/-!
+# Real suprema
+
+This file collects elementary lemmas about suprema of sets of real numbers:
+
+* `Real.abs_sSup_image_sub_sSup_image_le` and `Real.abs_sSup_image_sub_sSup_image_le_of_abs_le`:
+  a uniform pointwise bound on the difference of two functions bounds the difference of their
+  suprema even when the domain is empty or the functions are unbounded above.
+* `Real.exists_lt_and_forall_mul_le`: stopping-radius selection via supremum — if `c < f r` for
+  some `r ∈ (0, a]` while `f ≤ c` on `(a, b]`, then for any `k > 1` some `r ∈ (0, a]` with
+  `c < f r` satisfies `f r' ≤ c` for all `r' ∈ [k * r, b]`.
+-/
+
+public section
+
+open Set
+
+namespace Real
+
+/-- If `F ≤ G + c` and `G ≤ F + c` on `U` with `c ≥ 0`, the suprema of `F` and `G` over `U` differ
+by at most `c`. If either image is unbounded above, so is the other and both suprema are `0`. -/
+theorem abs_sSup_image_sub_sSup_image_le {W : Type*} {U : Set W} {F G : W → ℝ} {c : ℝ}
+    (hc : 0 ≤ c) (hFG : ∀ u ∈ U, F u ≤ G u + c) (hGF : ∀ u ∈ U, G u ≤ F u + c) :
+    |sSup (F '' U) - sSup (G '' U)| ≤ c := by
+  rcases U.eq_empty_or_nonempty with rfl | hU
+  · simpa using hc
+  have ub {F G : W → ℝ} (hFG : ∀ u ∈ U, F u ≤ G u + c) (hG : BddAbove (G '' U)) :
+      sSup (G '' U) + c ∈ upperBounds (F '' U) :=
+    forall_mem_image.2 fun u hu ↦
+      (hFG u hu).trans (add_le_add (le_csSup hG (mem_image_of_mem _ hu)) le_rfl)
+  by_cases hG : BddAbove (G '' U)
+  · have hF : BddAbove (F '' U) := ⟨_, ub hFG hG⟩
+    have h₁ := csSup_le (hU.image _) (ub hFG hG)
+    have h₂ := csSup_le (hU.image _) (ub hGF hF)
+    exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
+  · have hF : ¬BddAbove (F '' U) := fun hF ↦ hG ⟨_, ub hGF hF⟩
+    rw [Real.sSup_of_not_bddAbove hF, Real.sSup_of_not_bddAbove hG]
+    simpa using hc
+
+/-- If `0 ≤ c` and `|F - G| ≤ c` on `U`, the suprema of `F` and `G` over `U` differ by at most
+`c`. -/
+theorem abs_sSup_image_sub_sSup_image_le_of_abs_le {W : Type*} {U : Set W} {F G : W → ℝ} {c : ℝ}
+    (hc : 0 ≤ c) (h : ∀ u ∈ U, |F u - G u| ≤ c) : |sSup (F '' U) - sSup (G '' U)| ≤ c := by
+  apply abs_sSup_image_sub_sSup_image_le hc
+  · intro u hu
+    exact sub_le_iff_le_add'.1 (abs_sub_le_iff.1 (h u hu)).1
+  · intro u hu
+    exact sub_le_iff_le_add'.1 (abs_sub_le_iff.1 (h u hu)).2
+
+/-- **Stopping-radius selection via supremum.** Suppose `1 < k`, `c < f r` for some `0 < r ≤ a`,
+and `f r ≤ c` for every `a < r ≤ b`. Then some `0 < r ≤ a` with `c < f r` satisfies `f r' ≤ c`
+for every `k * r ≤ r' ≤ b`. -/
+theorem exists_lt_and_forall_mul_le {γ : Type*} [LinearOrder γ] {f : ℝ → γ} {c : γ}
+    {a b k : ℝ} (hk : 1 < k) (hne : ∃ r, 0 < r ∧ r ≤ a ∧ c < f r)
+    (hlarge : ∀ r, a < r → r ≤ b → f r ≤ c) :
+    ∃ r, (0 < r ∧ r ≤ a ∧ c < f r) ∧ ∀ r', k * r ≤ r' → r' ≤ b → f r' ≤ c := by
+  set S := {r | 0 < r ∧ r ≤ a ∧ c < f r}
+  have hS : S.Nonempty := hne
+  have hbdd : BddAbove S := ⟨a, fun r hr ↦ hr.2.1⟩
+  have hσ : 0 < sSup S := hS.some_mem.1.trans_le (le_csSup hbdd hS.some_mem)
+  obtain ⟨r, hrS, hr⟩ := exists_lt_of_lt_csSup hS (div_lt_self hσ hk)
+  have hmax : ∀ r' ∈ S, r' < k * r := fun r' hr' ↦
+    (le_csSup hbdd hr').trans_lt ((div_lt_iff₀' (zero_lt_one.trans hk)).1 hr)
+  refine ⟨r, hrS, fun r' h1 h2 ↦ ?_⟩
+  rcases le_or_gt r' a with h3 | h3
+  · by_contra hcon
+    exact (not_lt.2 h1)
+      (hmax r' ⟨(mul_pos (zero_lt_one.trans hk) hrS.1).trans_le h1, h3, not_le.1 hcon⟩)
+  · exact hlarge r' h3 h2
+
+end Real

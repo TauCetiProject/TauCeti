@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Kernels and their lifts between smooth coinduced representations
@@ -38,6 +39,8 @@ modular forms by a kernel.
   `Representation.CoindKernel.isOpen_rightTranslationStabilizer_integrand`: the integrand is left
   invariant under `φ(H)` and has an open stabiliser.
 * `Representation.CoindKernel.lift_apply_eq_inv_relIndex_smul`: the lift as a class sum.
+* `Representation.CoindKernel.sum_lift_apply_eq_finsum`: a combination of lifts at a free level,
+  for a combination whose summed integrand is right invariant under the level.
 * `Representation.CoindKernel.lift_equivariant`: equivariance.
 
 ## References
@@ -212,6 +215,31 @@ theorem lift_apply_eq_inv_relIndex_smul (Φ : S) (f : (coind φ σ).smoothVector
       doubleCosetClassSum φ.range J fun g ↦ k.toHom (k.ω (g, h) Φ) (f.val.val g) :=
   classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum
     (fun _ hγ g ↦ k.integrand_mul_left Φ f.val h hγ g) hJK hJ
+
+/-- **A combination of lifts at a free level.** Let the level `K` be free and let the summed
+integrand `a ↦ ∑ x, L x (toHom (ω (a, h) (Φ x)) (v x a))` be right invariant under `K`. Then
+`∑ x, L x ((lift (Φ x) (v x)) h)` is the plain sum of that integrand over representatives of the
+classes `φ(H) \ G / K`, even when no single integrand is right invariant. -/
+theorem sum_lift_apply_eq_finsum {M X : Type*} [AddCommGroup M] [Module ℚ M] [Module R M]
+    (s : Finset X) (L : X → W' →ₗ[R] M) (Φ : X → S)
+    (v : X → (coind φ σ).smoothVectors.toSubmodule) (h : G')
+    (h_free : ∀ g, mackeySubgroup g K φ.range = ⊥)
+    (hr : ∀ b ∈ K, ∀ a, ∑ x ∈ s, L x (k.toHom (k.ω (a * b, h) (Φ x)) ((v x).val.val (a * b))) =
+      ∑ x ∈ s, L x (k.toHom (k.ω (a, h) (Φ x)) ((v x).val.val a))) :
+    ∑ x ∈ s, L x ((k.lift hK (Φ x) (v x)).val.val h) =
+      ∑ᶠ r : DoubleCoset.Quotient (φ.range : Set G) K,
+        ∑ x ∈ s, L x (k.toHom (k.ω (r.out, h) (Φ x)) ((v x).val.val r.out)) := by
+  have := hK.finite_doubleCoset
+  have h_open (x : X) := k.isOpen_rightTranslationStabilizer_integrand (Φ x) (v x).property h
+  refine (Finset.sum_congr rfl fun x _ ↦ ?_).trans (sum_classIntegral_eq_finsum h_free s
+    (f := fun x a ↦ L x (k.toHom (k.ω (a, h) (Φ x)) ((v x).val.val a)))
+    (fun x _ γ hγ a ↦ by simp only [k.integrand_mul_left (Φ x) (v x).val h hγ a])
+    (fun x _ ↦ Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact
+      (Subgroup.isOpen_mono (rightTranslationStabilizer_le_comp _ (L x)) (h_open x))
+      hK.isCompact) hr (fun q ↦ q.out) DoubleCoset.out_eq')
+  rw [lift_apply]
+  exact map_classIntegral hK (L x).toAddMonoidHom
+    (fun _ hγ a ↦ k.integrand_mul_left (Φ x) (v x).val h hγ a) (h_open x)
 
 /-- **The lift is equivariant**: `lift (ω(a, b) Φ) (a · f) = b · lift Φ f`, by invariance of the
 class integral under right translation by `a`. -/

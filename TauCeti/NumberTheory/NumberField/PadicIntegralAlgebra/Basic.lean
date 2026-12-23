@@ -11,8 +11,13 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+public import TauCeti.NumberTheory.NumberField.TotallyPositive
+public import TauCeti.NumberTheory.Padics.PrincipalUnits
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 public import TauCeti.RingTheory.Norm.Units
+public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
+public import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.NumberTheory.Padics.RingHoms
@@ -23,8 +28,10 @@ import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.Norm.Congruence
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.NormTrace.Pi
+import TauCeti.Topology.Algebra.Algebra.Norm
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -65,7 +72,8 @@ For `r : ℕ` the **principal unit group** `H_r ≤ O_pˣ` consists of the units
 `u ≡ 1 (mod p ^ r O_p)`; it is the kernel of reduction of units modulo `p ^ r`. The groups `H_r`
 decrease with `r`, start at `H_0 = O_pˣ`, are open of finite index, and meet in the identity.
 Being compact, they form a basis of neighbourhoods of `1`; in particular `u ^ p ^ n → 1` for every
-`u ∈ H_1`.
+`u ∈ H_1`. So `O_pˣ` is a nonarchimedean group, and each `H_r` is a compact, totally disconnected
+group.
 
 ## Main definitions
 
@@ -75,10 +83,19 @@ Being compact, they form a basis of neighbourhoods of `1`; in particular `u ^ p 
   tensor product `ℤ_p ⊗[ℤ] 𝓞 K`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.liftEquiv`: `ℤ_p`-algebra maps out of `O_p` are ring
   maps out of `𝓞 K`.
+* `TauCeti.NumberField.PadicIntegralAlgebra.liftUnitsHom`: the continuous homomorphism
+  `O_pˣ →ₜ* Eˣ` on units induced by a ring map `𝓞 K →+* E`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.principalUnits K p r`: the principal unit group `H_r`.
+* `TauCeti.NumberField.PadicIntegralAlgebra.normUnitsContinuous`: the continuous norm on units
+  `O_pˣ →ₜ* ℤ_pˣ`.
+* `TauCeti.NumberField.PadicIntegralAlgebra.ratAlgEquiv`,
+  `TauCeti.NumberField.PadicIntegralAlgebra.ratUnitsEquiv`, the algebra and unit group
+  identifications for `K = ℚ`.
 
 ## Main results
 
+* `TauCeti.NumberField.PadicIntegralAlgebra.normUnitsContinuous_mem_unitsPrincipal`:
+  `N_p` maps the principal unit group `H_r` into `1 + pʳ ℤ_p`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.finrank_eq`: `O_p` has rank `[K : ℚ]` over `ℤ_p`, so
   the norm of a scalar `a` is `a ^ [K : ℚ]`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.tendsto_prime_pow_atTop_nhds_zero`: `pⁿ → 0` in
@@ -93,7 +110,8 @@ Being compact, they form a basis of neighbourhoods of `1`; in particular `u ^ p 
   instance: each `H_r` is an open subgroup of finite index.
 * `TauCeti.NumberField.PadicIntegralAlgebra.iInf_principalUnits`: the `H_r` meet in `1`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.hasBasis_nhds_one_principalUnits`: the `H_r` form a
-  basis of neighbourhoods of `1` in `O_pˣ`.
+  basis of neighbourhoods of `1` in `O_pˣ`; the instances record that `O_pˣ` is a nonarchimedean
+  group and that each `H_r` is compact.
 * `TauCeti.NumberField.PadicIntegralAlgebra.tendsto_pow_prime_pow_of_mem_principalUnits`:
   `u ^ p ^ n → 1` for `u ∈ H_1`.
 
@@ -200,6 +218,25 @@ theorem algHom_ext {f g : PadicIntegralAlgebra K p →ₐ[ℤ_[p]] E}
     (h : ∀ x : 𝓞 K, f (algebraMap (𝓞 K) _ x) = g (algebraMap (𝓞 K) _ x)) : f = g :=
   (liftEquiv K p E).symm.injective <| RingHom.ext fun x ↦ by simpa using h x
 
+variable [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℤ_[p] E]
+
+/-- Every `ℤ_p`-algebra homomorphism `O_p →ₐ[ℤ_p] E` induced by `σ : 𝓞 K →+* E` is continuous for
+the module topology on `O_p`. -/
+@[continuity, fun_prop]
+theorem continuous_liftEquiv (σ : 𝓞 K →+* E) : Continuous (liftEquiv K p E σ) :=
+  IsModuleTopology.continuous_of_linearMap (liftEquiv K p E σ).toLinearMap
+
+/-- The continuous homomorphism `O_pˣ →ₜ* Eˣ` on units induced by a ring homomorphism
+`σ : 𝓞 K →+* E` via `liftEquiv`. -/
+noncomputable def liftUnitsHom (σ : 𝓞 K →+* E) : (PadicIntegralAlgebra K p)ˣ →ₜ* Eˣ :=
+  ContinuousMonoidHom.unitsMap
+    ⟨(liftEquiv K p E σ : PadicIntegralAlgebra K p →* E), continuous_liftEquiv σ⟩
+
+@[simp]
+theorem coe_liftUnitsHom_apply (σ : 𝓞 K →+* E) (x : (PadicIntegralAlgebra K p)ˣ) :
+    (liftUnitsHom (K := K) (p := p) σ x : E) = liftEquiv K p E σ x := by
+  simp [liftUnitsHom]
+
 end Lift
 
 /-- The powers of `p` tend to `0` in `O_p`. -/
@@ -279,9 +316,7 @@ theorem algebraMap_norm_eq_prod_embeddings {E : Type*} [Field E] [CharZero E] [A
     algebraMap ℤ_[p] E (Algebra.norm ℤ_[p] x) =
       ∏ σ : K →+* E, liftEquiv K p E (σ.comp (algebraMap (𝓞 K) K)) x := by
   classical
-  -- After base change to `E`, each embedding gives a character of `A = E ⊗ O_p`; there are
-  -- `[K : ℚ] = dim_E A` of them, so `A` is the algebra of functions on its characters, and the norm
-  -- of `1 ⊗ x` is the product of its values at the characters.
+  -- After base change to `E`, the characters indexed by embeddings identify `A` with a product.
   let A := E ⊗[ℤ_[p]] PadicIntegralAlgebra K p
   let χ : (K →+* E) → (A →ₐ[E] E) := fun σ ↦
     Algebra.TensorProduct.liftEquivRight ℤ_[p] E _ E
@@ -291,19 +326,12 @@ theorem algebraMap_norm_eq_prod_embeddings {E : Type*} [Field E] [CharZero E] [A
       IsLocalization.ringHom_ext (nonZeroDivisors (𝓞 K)) h
   have hdim : Module.finrank E A = Module.finrank ℚ K := by
     rw [Module.finrank_baseChange, finrank_eq]
-  have := Fintype.ofFinite (A →ₐ[E] E)
-  have hle : Fintype.card (K →+* E) ≤ Fintype.card (A →ₐ[E] E) :=
-    Fintype.card_le_of_injective χ hχ
-  let e := AlgEquiv.ofBijective _ (TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card
-    (hdim.trans_le (hE.trans (hle.trans_eq Nat.card_eq_fintype_card.symm))))
-  have hcard : Fintype.card (A →ₐ[E] E) = Fintype.card (K →+* E) :=
-    le_antisymm ((Nat.card_eq_fintype_card.symm.trans_le
-      (card_algHom_le_finrank E A E)).trans (hdim.trans_le hE)) hle
-  have hχbij : Function.Bijective χ :=
-    (Fintype.bijective_iff_injective_and_card χ).mpr ⟨hχ, hcard.symm⟩
+  have hrank : Module.finrank E A ≤ Nat.card (K →+* E) := by
+    simpa only [hdim, Nat.card_eq_fintype_card] using hE
+  let e := AlgEquiv.ofBijective _ (TauCeti.AlgHom.pi_bijective_of_finrank_le_natCard χ hχ hrank)
   rw [← TauCeti.Algebra.norm_baseChange_tmul (A := E), ← Algebra.norm_eq_of_algEquiv e,
     TauCeti.Algebra.norm_pi]
-  refine (Fintype.prod_bijective χ hχbij _ _ fun σ ↦ ?_).symm
+  refine Finset.prod_congr rfl fun σ _ ↦ ?_
   -- The character `χ σ` is `Algebra.TensorProduct.lift (Algebra.ofId E E) (liftEquiv K p E σ)`,
   -- so it sends `1 ⊗ x` to `1 * liftEquiv K p E σ x`.
   rw [AlgEquiv.ofBijective_apply, AlgHom.pi_apply, Algebra.norm_self, MonoidHom.id_apply]
@@ -403,6 +431,18 @@ theorem hasBasis_nhds_one_principalUnits :
     (by rwa [hinter, nhdsSet_singleton])
   exact ⟨r, trivial, hr⟩
 
+/-- The unit group `O_pˣ` is a nonarchimedean group: the open subgroups `H_r` form a basis of
+neighbourhoods of `1`. Each `H_r` is then totally disconnected, by
+`NonarchimedeanGroup.instTotallySeparated`. -/
+instance : NonarchimedeanGroup (PadicIntegralAlgebra K p)ˣ where
+  is_nonarchimedean U hU := by
+    obtain ⟨r, -, hr⟩ := (hasBasis_nhds_one_principalUnits K p).mem_iff.mp hU
+    exact ⟨⟨principalUnits K p r, isOpen_principalUnits K p r⟩, hr⟩
+
+/-- Each principal unit group `H_r` is a compact group. -/
+instance (r : ℕ) : CompactSpace (principalUnits K p r) :=
+  isCompact_iff_compactSpace.mp (isCompact_principalUnits K p r)
+
 variable {K p} in
 /-- The `p`-power powers of a principal unit `u ∈ H_1` tend to `1`: `u ^ p ^ n ∈ H_(n + 1)`. -/
 theorem tendsto_pow_prime_pow_of_mem_principalUnits {u : (PadicIntegralAlgebra K p)ˣ}
@@ -416,6 +456,164 @@ theorem tendsto_pow_prime_pow_of_mem_principalUnits {u : (PadicIntegralAlgebra K
   exact principalUnits_antitone K p (by omega : r ≤ n + 1) h
 
 end PrincipalUnits
+
+/-! ### The continuous norm on `O_pˣ` -/
+
+section NormUnits
+
+/-- The **continuous norm on units** `N_p : O_pˣ →ₜ* ℤ_pˣ`, given by `TauCeti.Algebra.normUnits`
+equipped with continuity from the module topology on `O_p`. -/
+noncomputable def normUnitsContinuous : (PadicIntegralAlgebra K p)ˣ →ₜ* ℤ_[p]ˣ :=
+  ContinuousMonoidHom.unitsMap
+    ⟨Algebra.norm ℤ_[p], TauCeti.continuous_algebraNorm ℤ_[p] (PadicIntegralAlgebra K p)⟩
+
+variable {K p}
+
+@[simp]
+theorem toMonoidHom_normUnitsContinuous :
+    (normUnitsContinuous K p : (PadicIntegralAlgebra K p)ˣ →* ℤ_[p]ˣ) =
+      TauCeti.Algebra.normUnits ℤ_[p] :=
+  MonoidHom.ext fun x ↦ Units.ext <| by simp [normUnitsContinuous]
+
+@[simp]
+theorem coe_normUnitsContinuous_apply (x : (PadicIntegralAlgebra K p)ˣ) :
+    (normUnitsContinuous K p x : ℤ_[p]) = Algebra.norm ℤ_[p] (x : PadicIntegralAlgebra K p) := by
+  simp [normUnitsContinuous]
+
+/-- The norm maps the principal unit group `H_r = 1 + pʳ O_p` into the principal unit group
+`1 + pʳ ℤ_p`. -/
+theorem normUnitsContinuous_mem_unitsPrincipal {r : ℕ} {u : (PadicIntegralAlgebra K p)ˣ}
+    (hu : u ∈ principalUnits K p r) :
+    normUnitsContinuous K p u ∈ TauCeti.unitsPrincipal p r := by
+  rw [TauCeti.mem_unitsPrincipal_iff, coe_normUnitsContinuous_apply, ← Ideal.mem_span_singleton]
+  have h1 : (1 : ℤ_[p]) = Algebra.norm ℤ_[p] (1 : PadicIntegralAlgebra K p) :=
+    (map_one (Algebra.norm ℤ_[p] : PadicIntegralAlgebra K p →* ℤ_[p])).symm
+  rw [h1]
+  refine Algebra.norm_sub_norm_mem_of_sub_mem_map ?_
+  rw [Ideal.map_span, Set.image_singleton, map_pow, map_natCast, Ideal.mem_span_singleton]
+  exact mem_principalUnits_iff.mp hu
+
+section NumberField
+
+variable [NumberField K]
+
+/-- On a scalar unit `a ∈ ℤ_pˣ`, the norm is `a ^ [K : ℚ]`. -/
+@[simp]
+theorem normUnitsContinuous_unitsMap_algebraMap_padicInt (a : ℤ_[p]ˣ) :
+    normUnitsContinuous K p
+        (Units.map (algebraMap ℤ_[p] (PadicIntegralAlgebra K p) : ℤ_[p] →* _) a) =
+      a ^ Module.finrank ℚ K := by
+  rw [← finrank_eq K p]
+  exact (DFunLike.congr_fun (toMonoidHom_normUnitsContinuous (K := K) (p := p)) _).trans
+    (TauCeti.Algebra.normUnits_unitsMap_algebraMap ℤ_[p] a)
+
+/-- The norm of `-1 ∈ O_pˣ` is `(-1) ^ [K : ℚ]`. -/
+@[simp]
+theorem normUnitsContinuous_neg_one :
+    normUnitsContinuous K p (-1) = (-1 : ℤ_[p]ˣ) ^ Module.finrank ℚ K := by
+  have h : (-1 : (PadicIntegralAlgebra K p)ˣ) =
+      Units.map (algebraMap ℤ_[p] (PadicIntegralAlgebra K p) : ℤ_[p] →* _) (-1) :=
+    Units.ext (by simp)
+  rw [h, normUnitsContinuous_unitsMap_algebraMap_padicInt]
+
+/-- On the image of a global unit `u ∈ (𝓞 K)ˣ`, the norm is `N_{K/ℚ}(u)` read in `ℤ_pˣ`. -/
+@[simp]
+theorem normUnitsContinuous_unitsMap_algebraMap_ringOfIntegers (u : (𝓞 K)ˣ) :
+    normUnitsContinuous K p
+        (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) =
+      Units.map (Int.castRingHom ℤ_[p] : ℤ →* ℤ_[p]) (TauCeti.Algebra.normUnits ℤ u) :=
+  (DFunLike.congr_fun (toMonoidHom_normUnitsContinuous (K := K) (p := p)) _).trans
+    (normUnits_unitsMap_algebraMap K p u)
+
+/-- A global unit of norm `1` has norm `1` in `O_pˣ`. -/
+theorem normUnitsContinuous_unitsMap_algebraMap_eq_one_of_norm_eq_one {u : (𝓞 K)ˣ}
+    (hu : Algebra.norm ℤ (u : 𝓞 K) = 1) :
+    normUnitsContinuous K p
+        (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) = 1 :=
+  Units.ext <| by simp [hu]
+
+/-- A global unit of norm `-1` has norm `-1` in `O_pˣ`. -/
+theorem normUnitsContinuous_unitsMap_algebraMap_eq_neg_one_of_norm_eq_neg_one {u : (𝓞 K)ˣ}
+    (hu : Algebra.norm ℤ (u : 𝓞 K) = -1) :
+    normUnitsContinuous K p
+        (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) = -1 :=
+  Units.ext <| by simp [hu]
+
+/-- A totally positive global unit has norm `1` in `O_pˣ`. -/
+theorem normUnitsContinuous_unitsMap_algebraMap_eq_one_of_isTotallyPositive {u : (𝓞 K)ˣ}
+    (hu : NumberField.IsTotallyPositive ((u : 𝓞 K) : K)) :
+    normUnitsContinuous K p
+        (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) = 1 :=
+  normUnitsContinuous_unitsMap_algebraMap_eq_one_of_norm_eq_one
+    (Units.norm_eq_one_of_isTotallyPositive u hu)
+
+/-- A global unit congruent to `1` modulo an integer `N` not dividing `2` (in particular any
+`N ≥ 4`) has norm `1` in `O_pˣ`, with no total-positivity or prime-to-`p` hypothesis. -/
+theorem normUnitsContinuous_unitsMap_algebraMap_eq_one_of_congruent_one {u : (𝓞 K)ˣ} {N : ℤ}
+    (hN : ¬ N ∣ (2 : ℤ)) (hu : (u : 𝓞 K) - 1 ∈ Ideal.span {(N : 𝓞 K)}) :
+    normUnitsContinuous K p
+        (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) = 1 :=
+  normUnitsContinuous_unitsMap_algebraMap_eq_one_of_norm_eq_one
+    (Units.norm_eq_one_of_congruent_one u hN hu)
+
+end NumberField
+
+end NormUnits
+
+section Rat
+
+/-- For `K = ℚ`, the integral `p`-adic algebra `ℤ_p ⊗[ℤ] 𝓞 ℚ` is canonically isomorphic as a
+`ℤ_p`-algebra to `ℤ_p`. -/
+noncomputable def ratAlgEquiv : PadicIntegralAlgebra ℚ p ≃ₐ[ℤ_[p]] ℤ_[p] :=
+  (tensorProductEquiv ℚ p).symm.trans <|
+    (Algebra.TensorProduct.congr AlgEquiv.refl Rat.ringOfIntegersEquiv.toIntAlgEquiv).trans
+      (Algebra.TensorProduct.rid ℤ ℤ_[p] ℤ_[p])
+
+@[simp]
+theorem ratAlgEquiv_symm_apply (a : ℤ_[p]) :
+    (ratAlgEquiv p).symm a = algebraMap ℤ_[p] (PadicIntegralAlgebra ℚ p) a := by
+  simpa using (ratAlgEquiv p).symm.commutes a
+
+@[simp]
+theorem ratAlgEquiv_algebraMap_ringOfIntegers (x : 𝓞 ℚ) :
+    ratAlgEquiv p (algebraMap (𝓞 ℚ) (PadicIntegralAlgebra ℚ p) x) =
+      (Rat.ringOfIntegersEquiv x : ℤ_[p]) := by
+  rw [← tensorProductEquiv_one_tmul]
+  simp [ratAlgEquiv, -tensorProductEquiv_tmul]
+
+/-- For `K = ℚ`, the continuous isomorphism of unit groups `O_pˣ ≃ₜ* ℤ_pˣ`. -/
+noncomputable def ratUnitsEquiv : (PadicIntegralAlgebra ℚ p)ˣ ≃ₜ* ℤ_[p]ˣ :=
+  Units.mapContinuousMulEquiv
+    { toMulEquiv := (ratAlgEquiv p).toMulEquiv
+      continuous_toFun := IsModuleTopology.continuous_of_linearMap (ratAlgEquiv p).toLinearMap
+      continuous_invFun :=
+        IsModuleTopology.continuous_of_linearMap (ratAlgEquiv p).symm.toLinearMap }
+
+@[simp]
+theorem coe_ratUnitsEquiv_apply (x : (PadicIntegralAlgebra ℚ p)ˣ) :
+    (ratUnitsEquiv p x : ℤ_[p]) = ratAlgEquiv p x := by
+  simp only [ratUnitsEquiv, Units.mapContinuousMulEquiv_apply, Units.coe_map,
+    MonoidHom.coe_ofClass, ContinuousMulEquiv.coe_toMulEquiv]
+  -- The continuous equivalence uses the forward function of ratAlgEquiv by construction.
+  rfl
+
+@[simp]
+theorem coe_ratUnitsEquiv_symm_apply (a : ℤ_[p]ˣ) :
+    ((ratUnitsEquiv p).symm a : PadicIntegralAlgebra ℚ p) =
+      algebraMap ℤ_[p] (PadicIntegralAlgebra ℚ p) a := by
+  apply (ratAlgEquiv p).injective
+  rw [← coe_ratUnitsEquiv_apply, ContinuousMulEquiv.apply_symm_apply, AlgEquiv.commutes]
+  simp
+
+/-- For `K = ℚ`, the continuous norm on `O_pˣ` is the canonical identification `O_pˣ ≃ₜ* ℤ_pˣ`. -/
+@[simp]
+theorem normUnitsContinuous_rat (x : (PadicIntegralAlgebra ℚ p)ˣ) :
+    normUnitsContinuous ℚ p x = ratUnitsEquiv p x := by
+  refine Units.ext ?_
+  rw [coe_normUnitsContinuous_apply, coe_ratUnitsEquiv_apply,
+    ← Algebra.norm_eq_of_algEquiv (ratAlgEquiv p), Algebra.norm_self, MonoidHom.id_apply]
+
+end Rat
 
 end PadicIntegralAlgebra
 

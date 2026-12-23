@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
 # Existence and uniqueness form of Lax--Milgram
@@ -63,6 +64,10 @@ constructions.
 * `InnerProductSpace.isUnit_continuousLinearMapOfBilin_of_coercive` and
   `InnerProductSpace.mul_norm_le_norm_continuousLinearMapOfBilin`: coercivity yields invertibility
   and a lower norm bound for `continuousLinearMapOfBilin B`.
+* `InnerProductSpace.isUnit_continuousLinearMapOfBilin_of_re_mul_coercive` and
+  `InnerProductSpace.mul_norm_le_norm_mul_norm_continuousLinearMapOfBilin`: the same conclusions
+  when only a rotated diagonal `re (w * B u u)` is coercive, as for `q + i ⟪·, ·⟫` with `q`
+  Hermitian.
 * `InnerProductSpace.continuousLinearEquivOfBilin`: the `RCLike` Lax--Milgram equivalence for an
   invertible sesquilinear form.
 * `InnerProductSpace.solutionOfFunctional`: conjugate-linear dual-forcing solution map over
@@ -72,7 +77,8 @@ constructions.
   under compact `j`, Hermitian symmetry, nonnegativity of the real part of its quadratic form
   (positivity for Hermitian forms),
   kernel characterization `(range j)ᗮ`, nonvanishing and injectivity on normed `H`, and
-  self-adjointness, dense range, and invertibility of `1 + S` on a Hilbert space `H`.
+  self-adjointness, dense range, and invertibility of `1 + S` on a Hilbert space `H`, where
+  the solution map factors as `B♯⁻¹ ∘ j†` (`InnerProductSpace.formSolutionMap_eq_comp_adjoint`).
 
 ## References
 
@@ -272,6 +278,26 @@ theorem isUnit_continuousLinearMapOfBilin_of_coercive (B : V →L⋆[𝕜] V →
     IsUnit (continuousLinearMapOfBilin B) :=
   ContinuousLinearMap.isUnit_of_coercive (continuousLinearMapOfBilin B) hc
     fun z => by simpa only [continuousLinearMapOfBilin_apply] using hB z
+
+/-- A lower bound `c * ‖u‖ ^ 2 ≤ re (w * B u u)` on the real part of a rotated diagonal bounds the
+Fréchet--Riesz operator of `B` below: `c * ‖u‖ ≤ ‖w‖ * ‖B♯ u‖`. -/
+theorem mul_norm_le_norm_mul_norm_continuousLinearMapOfBilin (B : V →L⋆[𝕜] V →L[𝕜] 𝕜) {w : 𝕜}
+    {c : ℝ} (hB : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (w * B u u)) (u : V) :
+    c * ‖u‖ ≤ ‖w‖ * ‖continuousLinearMapOfBilin B u‖ := by
+  have h := mul_norm_le_norm_continuousLinearMapOfBilin (w • B) (by simpa using hB) u
+  rwa [continuousLinearMapOfBilin_smul, smul_apply, norm_smul,
+    RCLike.norm_conj] at h
+
+/-- **Rotated sesquilinear Lax--Milgram invertibility.** If the real part of the rotated diagonal
+`w * B u u` dominates `c * ‖u‖ ^ 2` for some scalar `w` and `0 < c`, then the Fréchet--Riesz
+operator `continuousLinearMapOfBilin B` is a unit. This applies to forms such as
+`q + i ⟪·, ·⟫` with `q` Hermitian, whose diagonal real part need not be coercive. -/
+theorem isUnit_continuousLinearMapOfBilin_of_re_mul_coercive (B : V →L⋆[𝕜] V →L[𝕜] 𝕜) {w : 𝕜}
+    {c : ℝ} (hc : 0 < c) (hB : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (w * B u u)) :
+    IsUnit (continuousLinearMapOfBilin B) := by
+  have h := isUnit_continuousLinearMapOfBilin_of_coercive (w • B) hc (by simpa using hB)
+  rw [continuousLinearMapOfBilin_smul, Algebra.smul_def] at h
+  exact ((Algebra.commute_algebraMap_left _ _).isUnit_mul_iff.mp h).2
 
 /-- **The sesquilinear Lax--Milgram equivalence** over an `RCLike` field `𝕜`: an invertible
 Fréchet--Riesz operator `continuousLinearMapOfBilin B` upgrades to a continuous `𝕜`-linear
@@ -625,22 +651,28 @@ theorem denseRange_formSolutionOperator [CompleteSpace H] (B : V →L⋆[𝕜] V
   exact formSolutionOperator_injective B hB hdef hdense <|
     ((inner_formSolutionOperator_self_eq_zero_iff B hB hdef j h).mp h0).trans (map_zero _).symm
 
+/-- On a Hilbert space `H`, the solution map is the inverse Lax--Milgram equivalence applied to
+the adjoint of `j`: `formSolutionMap B hB j = B♯⁻¹ ∘ j†`. -/
+theorem formSolutionMap_eq_comp_adjoint [CompleteSpace H] (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+    (hB : IsUnit (continuousLinearMapOfBilin B)) (j : V →L[𝕜] H) :
+    formSolutionMap B hB j =
+      ((continuousLinearEquivOfBilin B hB).symm : V →L[𝕜] V).comp j.adjoint :=
+  ContinuousLinearMap.ext fun h =>
+    (eq_formSolutionMap B hB j fun v => by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+        apply_continuousLinearEquivOfBilin_symm, ContinuousLinearMap.adjoint_inner_left]).symm
+
 /-- On a Hilbert space `H`, the solution map `formSolutionMap B hB j : H →L[𝕜] V` has dense range
 whenever `j` is injective, without requiring dense range of `j` or Hermiticity of `B`. -/
 theorem denseRange_formSolutionMap [CompleteSpace H] (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
     (hB : IsUnit (continuousLinearMapOfBilin B)) {j : V →L[𝕜] H} (hj : Function.Injective j) :
     DenseRange (formSolutionMap B hB j) := by
-  -- The solution map is the inverse Lax--Milgram equivalence applied to the adjoint `j†`, and the
-  -- orthogonal complement of the range of `j†` is the kernel of `j`.
-  let e := continuousLinearEquivOfBilin B hB
-  have hMap : ⇑(formSolutionMap B hB j) = e.symm ∘ j.adjoint := funext fun g =>
-    (eq_formSolutionMap B hB j fun v => by
-      rw [Function.comp_apply, apply_continuousLinearEquivOfBilin_symm,
-        ContinuousLinearMap.adjoint_inner_left]).symm
+  -- The orthogonal complement of the range of `j†` is the kernel of `j`.
   have hadj : DenseRange j.adjoint :=
     ContinuousLinearMap.adjoint_injective_iff_denseRange.1 <| by
       rwa [ContinuousLinearMap.adjoint_adjoint]
-  rw [hMap]
+  let e := continuousLinearEquivOfBilin B hB
+  rw [formSolutionMap_eq_comp_adjoint, ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe]
   exact e.symm.surjective.denseRange.comp hadj e.symm.continuous
 
 /-- On a Hilbert space `H`, `formSolutionOperator` has dense range whenever `j` is injective with

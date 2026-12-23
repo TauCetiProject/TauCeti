@@ -13,7 +13,9 @@ import TauCeti.Analysis.Convex.SimplicialComplex.Arrangement
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Analysis.Convex.SimplicialComplex.Carrier
 import TauCeti.Analysis.Convex.SimplicialComplex.Neighborhood
+import TauCeti.Analysis.Convex.Combination
 import TauCeti.Topology.PL.Compact
+import TauCeti.Topology.PL.Inverse
 
 /-!
 # Piecewise-linear maps on geometric simplicial complexes
@@ -34,7 +36,10 @@ polyhedron its open simplex meets
 (`Geometry.SimplicialComplex.exists_isSubdivision_convexHull_subset_of_inter_nonempty`). So a map
 on a compact polyhedron is PL exactly when it is simplicial for some triangulation
 (`Geometry.SimplicialComplex.isPLOn_space_iff_exists_isSubdivision`). With an injective map this
-triangulates its image (`Geometry.SimplicialComplex.map`).
+triangulates its image (`Geometry.SimplicialComplex.map`), and every left inverse of an injective
+PL map on a compact polyhedron is piecewise affine on the image
+(`Geometry.SimplicialComplex.isPiecewiseAffineOn_image_of_leftInvOn`): it is affine on the image
+of each simplex of such a subdivision.
 
 Locally the same subdivision argument applies to a germ. Near a point, a map PL within a convex
 polyhedron `P` agrees with an affine map on each of finitely many simplices contained in `P`,
@@ -102,6 +107,31 @@ theorem isPLOn_space_iff_exists_isSubdivision (hK : K.faces.Finite) :
   have : Finite K'.faces := hK'f.to_subtype
   exact K'.isPLOn_of_locallyFinite hK'K.space_eq.ge
     (fun _ _ => ⟨univ, univ_mem, Set.toFinite _⟩) A fun s => (hA s).mono inter_subset_right
+
+section Inverse
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {f : E → G} {g : G → E}
+
+/-- **The inverse of an injective PL map of a compact polyhedron is PL.** If `f` is piecewise
+linear on the polyhedron of a finite geometric simplicial complex `K` and `g` is a left inverse of
+`f` there, then `g` is piecewise affine on the image `f '' |K|`. No continuity of `g` and no
+dimension condition on `K` are needed. -/
+theorem isPiecewiseAffineOn_image_of_leftInvOn (hK : K.faces.Finite) (hf : IsPLOn f K.space)
+    (hgf : LeftInvOn g f K.space) : IsPiecewiseAffineOn g (f '' K.space) := by
+  obtain ⟨K', hK'K, hK'fin, hA⟩ := hf.exists_isSubdivision_eqOn hK
+  choose A hA using fun s : K'.faces => hA s.val s.property
+  have : Finite K'.faces := hK'fin.to_subtype
+  have hspace : K.space = ⋃ s : K'.faces, convexHull ℝ (s.val : Set E) := by
+    rw [← hK'K.space_eq, Geometry.SimplicialComplex.space, biUnion_eq_iUnion]
+  rw [hspace] at hgf ⊢
+  refine isPiecewiseAffineOn_inverse_of_finite_simplex_cover (fun s : K'.faces => (s.val : Set E))
+    A hA (fun s => ?_) hgf
+  -- `f` is affine and injective on each simplex, so it keeps its vertices affinely independent.
+  exact (K'.indep s.property).image_of_injOn (A := (A s).toAffineMap) (hA s)
+    (hgf.mono (subset_iUnion_of_subset s subset_rfl)).injOn
+
+end Inverse
 
 end Geometry.SimplicialComplex
 

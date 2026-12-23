@@ -266,7 +266,7 @@ zero, the norm of `∑' i, a i • e i` is the sup norm of `a`. -/
 theorem norm_tsum_smul (a : C₀(I, R)) : ‖∑' i, a i • e i‖ = ‖a‖ := by
   have hT : Tendsto (fun s : Finset I ↦ ((s.sup fun i ↦ ‖a i‖₊ : ℝ≥0) : ℝ)) atTop
       (𝓝 ‖∑' i, a i • e i‖) := by
-    simpa only [he.norm_sum_smul, SummationFilter.unconditional_filter,
+    simpa only [lp.coe_mk, he.norm_sum_smul, SummationFilter.unconditional_filter,
       linearCombination_apply] using
       (hasSum_linearCombination (R := R) ⟨e, he.memℓp_infty⟩ a).norm
   refine le_antisymm (le_of_tendsto' hT fun s ↦ ?_)

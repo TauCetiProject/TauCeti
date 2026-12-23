@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.WithDensityFinite
 public import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
@@ -47,6 +48,8 @@ Only the second measure needs to be s-finite.
   bound on the mixed seminorms `Lᵖ(Lᵖ(μ))` of the weighted norms `t ↦ w t ‖v i t‖`.
 * `MeasureTheory.MemLp.ae_memLp_prod_right` — for `f ∈ Lᵖ(μ ⊗ ν)`, almost every section is in
   `Lᵖ(ν)`.
+* `MeasureTheory.AEStronglyMeasurable.ae_memLp_top_of_ae_bound` — sections of an a.e. strongly
+  measurable function on `μ ⊗ ν` that are bounded `ν`-almost everywhere lie in `L∞(ν)`.
 -/
 
 public section
@@ -210,6 +213,30 @@ theorem eLpNorm_prod_eq_eLpNorm_eLpNorm_left [SFinite μ] [SFinite ν] {f : α �
   (eLpNorm_comp_measurePreserving hf Measure.measurePreserving_swap).symm.trans
     (eLpNorm_prod_eq_eLpNorm_eLpNorm hf.prod_swap)
 
+/-- For `p ≤ q`, the product `Lᵖ` seminorm is bounded by the mixed `Lᵠ(μ; Lᵖ(ν))` seminorm
+of any family representing the sections, times the cost of lowering the outer exponent. -/
+theorem eLpNorm_prod_le_of_ae_eq [SFinite ν] {q : ℝ≥0∞} (hpq : p ≤ q)
+    {f : α × β → ε} {u : α → β → ε} (hf : AEStronglyMeasurable f (μ.prod ν))
+    (hfu : ∀ᵐ x ∂μ, (fun y ↦ f (x, y)) =ᵐ[ν] u x) :
+    eLpNorm f p (μ.prod ν) ≤ eLpNorm (fun x ↦ eLpNorm (u x) p ν) q μ *
+      μ Set.univ ^ (1 / p.toReal - 1 / q.toReal) := by
+  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm hf,
+    ← eLpNorm_congr_ae (hfu.mono fun _ h ↦ eLpNorm_congr_ae h)]
+  exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ hpq hf.eLpNorm_prod_right
+
+/-- For `p ≤ q`, the mixed `Lᵖ(μ; Lᵠ(ν))` norm is bounded by the product `Lᵠ` seminorm of
+a joint representative times the cost of lowering the outer exponent. -/
+theorem eNorm_le_of_ae_eq_prod [SFinite ν] {E : Type*} [NormedAddCommGroup E]
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q) {Φ : Lp (Lp E q ν) p μ}
+    {f : α × β → E} (hf : AEStronglyMeasurable f (μ.prod ν))
+    (hΦ : ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, Φ x y = f (x, y)) :
+    ‖Φ‖ₑ ≤ eLpNorm f q (μ.prod ν) * μ Set.univ ^ (1 / p.toReal - 1 / q.toReal) := by
+  rw [Lp.eNorm_def, eLpNorm_prod_eq_eLpNorm_eLpNorm hf]
+  refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ hpq (Lp.aestronglyMeasurable Φ)).trans_eq ?_
+  congr 1
+  rw [← eLpNorm_eNorm _ (Lp.aestronglyMeasurable Φ)]
+  exact eLpNorm_congr_ae (hΦ.mono fun x hx ↦ (Lp.eNorm_def _).trans (eLpNorm_congr_ae hx))
+
 /-- The squared `L²(μ ⊗ ν)` seminorm of an a.e. strongly measurable function is its iterated
 square energy, integrating over the first factor `μ` first. -/
 theorem lintegral_lintegral_enorm_sq_eq_eLpNorm_prod_sq [SFinite μ] [SFinite ν]
@@ -275,7 +302,8 @@ theorem tendsto_eLpNorm_integral_norm_sq_sub [SFinite μ] [SFinite ν] {E ι : T
   have hK_sq : ∀ᶠ k in l, Integrable (fun p : α × β ↦ ‖K k p.1 p.2‖ ^ 2) (μ.prod ν) := by
     filter_upwards [hK_lim.eventually (eventually_lt_nhds ENNReal.zero_lt_top)] with k hk
     have hk_mem : MemLp (Function.uncurry (K k)) 2 (μ.prod ν) := by
-      simpa only [sub_add_cancel] using MemLp.add (memLp_iff.mpr hk) hf
+      simpa only [sub_add_cancel] using
+        MemLp.add ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 hk) hf
     exact (memLp_two_iff_integrable_sq_norm hk_mem.aestronglyMeasurable).mp hk_mem
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     (tendsto_eLpNorm_norm_sq_sub hf hK_lim) (.of_forall fun _ ↦ zero_le) ?_
@@ -323,9 +351,7 @@ theorem eLpNorm_eLpNorm_sum_smul_le [SFinite μ] {ι κ 𝕜 X : Type*} [Fintype
   have hF : AEStronglyMeasurable (fun z : κ × α ↦ w z.2 * ‖∑ i, k z.1 i • v i z.2‖ₑ)
       (σ.prod μ) := by
     refine (hw.comp_snd.mul (AEStronglyMeasurable.eNorm ?_)).aestronglyMeasurable
-    refine Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ ?_
-    exact (AEStronglyMeasurable.of_discrete (f := fun j : κ ↦ k j i) (μ := σ)).comp_fst.smul
-      (hv i).comp_snd
+    exact aestronglyMeasurable_sum_smul_prod (fun i j ↦ k j i) v (fun _ ↦ .of_discrete) hv
   have hG : AEStronglyMeasurable (fun z : ι × α ↦ w z.2 * ‖v z.1 z.2‖ₑ) (ρ.prod μ) := by
     classical
     refine (hw.comp_snd.mul (AEStronglyMeasurable.eNorm ?_)).aestronglyMeasurable
@@ -335,9 +361,8 @@ theorem eLpNorm_eLpNorm_sum_smul_le [SFinite μ] {ι κ 𝕜 X : Type*} [Fintype
       simp only [ite_smul, one_smul, zero_smul]
       exact (Fintype.sum_ite_eq z.1 fun i ↦ v i z.2).symm
     rw [hsum]
-    refine Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ ?_
-    exact (AEStronglyMeasurable.of_discrete (f := fun j : ι ↦ if j = i then (1 : 𝕜) else 0)
-      (μ := ρ)).comp_fst.smul (hv i).comp_snd
+    exact aestronglyMeasurable_sum_smul_prod (fun i j ↦ if j = i then (1 : 𝕜) else 0) v
+      (fun _ ↦ .of_discrete) hv
   -- In each `t`, the matrix bound applies to the values `v i t`.
   have hpt (t : α) : eLpNorm (fun j ↦ w t * ‖∑ i, k j i • v i t‖ₑ) p σ ≤
       C * eLpNorm (fun i ↦ w t * ‖v i t‖ₑ) p ρ := by
@@ -358,12 +383,32 @@ end TauCeti
 /-- If `f ∈ Lᵖ(μ ⊗ ν)` then almost every section `y ↦ f (x, y)` is in `Lᵖ(ν)`. -/
 theorem MeasureTheory.MemLp.ae_memLp_prod_right [SFinite ν] {f : α × β → ε}
     (hf : MemLp f p (μ.prod ν)) : ∀ᵐ x ∂μ, MemLp (fun y ↦ f (x, y)) p ν := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · -- For `p = 0`, the support of a strongly measurable version of `f` has finite measure, so
+    -- almost every section of it has finite measure.
+    obtain ⟨hm, hfin⟩ := memLp_zero_iff.1 hf
+    have hae := hm.ae_eq_mk
+    have hS : MeasurableSet (Function.support fun z ↦ ‖hm.mk f z‖ₑ) :=
+      hm.stronglyMeasurable_mk.eNorm (measurableSet_singleton 0).compl
+    have hSf : (Function.support fun z ↦ ‖f z‖ₑ) =ᵐ[μ.prod ν]
+        Function.support fun z ↦ ‖hm.mk f z‖ₑ :=
+      hae.mono fun z hz ↦ by simp [Function.mem_support, hz]
+    rw [measure_congr hSf, Measure.prod_apply hS] at hfin
+    filter_upwards [ae_lt_top' (measurable_measure_prodMk_left hS).aemeasurable hfin.ne,
+      Measure.ae_ae_of_ae_prod hae, hm.prodMk_left] with x hx hxe hxm
+    refine memLp_zero_iff.2 ⟨hxm, (measure_congr ?_).trans_lt hx⟩
+    exact hxe.mono fun y hy ↦ by simp [Function.mem_support, hy]
   have h : eLpNorm (fun x ↦ eLpNorm (fun y ↦ f (x, y)) p ν) p μ < ∞ := by
     rw [← TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hf.aestronglyMeasurable]
-    exact hf
-  set g : α → ℝ≥0∞ := fun x ↦ eLpNorm (fun y ↦ f (x, y)) p ν with hg
-  suffices ∀ᵐ x ∂μ, g x < ∞ from this.mono fun x hx ↦ hx
-  rcases eq_or_ne p 0 with rfl | hp0
-  · filter_upwards [hf.aestronglyMeasurable.prodMk_left] with x hx
-    simp [hg, eLpNorm_exponent_zero hx]
-  · exact TauCeti.ae_lt_top_of_eLpNorm_ne_top hp0 h.ne
+    exact (memLp_iff_eLpNorm_of_ne_zero hp0).1 hf
+  filter_upwards [TauCeti.ae_lt_top_of_eLpNorm_ne_top hp0 h.ne] with x hx
+  exact (memLp_iff_eLpNorm_of_ne_zero hp0).2 hx
+
+/-- If `f` is a.e. strongly measurable on `μ ⊗ ν` and, for `μ`-almost every `x`, the section
+`f x` is bounded by `B` `ν`-almost everywhere, then almost every section lies in `L∞(ν)`. -/
+theorem MeasureTheory.AEStronglyMeasurable.ae_memLp_top_of_ae_bound [SFinite ν] {E : Type*}
+    [NormedAddCommGroup E] {f : α → β → E} {B : ℝ}
+    (hf : AEStronglyMeasurable (Function.uncurry f) (μ.prod ν))
+    (hf_bound : ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, ‖f x y‖ ≤ B) : ∀ᵐ x ∂μ, MemLp (f x) ∞ ν := by
+  filter_upwards [hf.prodMk_left, hf_bound] with x hfx hbx
+  exact memLp_top_of_bound hfx B hbx

@@ -44,18 +44,21 @@ dimension and the normalization of the Haar measure.
 Without a drift, `b = 0` and `σ = 0`; without a mass term, `c = 0` and `γ = 0`, which is
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_drift`.
 
-The same holds with a right-hand side `f + ∂ᵢFⁱ`, `f ∈ Lʳ(Ω)` with `r > 1`, `r > n/2`, and
-`F ∈ L^q(Ω; ℝⁿ)` with `q > 2`, `q > n`, as in Gilbarg–Trudinger, Theorem 8.24: for weak solutions
-of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ`, each datum enters the Hölder constant with its Morrey
+The same holds with a right-hand side `f + ∂ᵢFⁱ`, `f ∈ Lʳ(Ω)` with `r ≥ 1`, `r > n/2`, and
+`F ∈ L^q(Ω; ℝⁿ)` with `q > 2`, `q > n`, as in Gilbarg–Trudinger, Theorem 8.24: for weak solutions of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ`, each datum enters the Hölder constant with its Morrey
 gain, `R^(2 - n/r) ‖f‖_{Lʳ(Ω)} / λ` and `R^(1 - n/q) ‖F‖_{L^q(Ω)} / λ`, for bounded solutions and
 `c` of either sign (in the namespace `TauCeti.PDE`,
 `exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_ae_abs_le`) and,
 through local boundedness with data
 (`TauCeti.PDE.exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence`), for `c ≥ 0`
-(`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`). The
-results for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0` above are the case `f = 0`, `F = 0`. Local
-boundedness and the Hölder estimate for `c` of either sign, and the continuity of weak solutions
-that follows, are in `TauCeti.Analysis.PDE.Regularity.LowerOrder.SignChangingMass`.
+(`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`). In
+both, the Hölder exponent may be any `α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`, where De
+Giorgi's exponent `α₀` depends only on `λ`, `Λ`, the dimension and the normalization of the Haar
+measure, and not on `σ`, `r` or `q`. The results for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0` above are the
+case `f = 0`, `F = 0`. Local boundedness and the Hölder estimate for `c` of either sign, and the
+continuity of weak solutions that follows, are in
+`TauCeti.Analysis.PDE.Regularity.LowerOrder.SignChangingMass`.
 
 ## The argument
 
@@ -166,14 +169,14 @@ private theorem one_lt_add_three_and_lt_two_mul_add_three (n : ℕ) :
 omit [DecidableEq ι] in
 /-- On a ball `B ⊆ Ω`, a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ` with bounded
 `c` is a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu = (f - c u) + ∂ᵢFⁱ` on `B`, when `f` and `c u`
-lie in `Lʳ(B)` with `r > 1` and `n (2 - r) < 2 r`, so that both pair with `H¹₀(B)`. -/
+lie in `Lʳ(B)` with `r ≥ 1` and `n (2 - r) < 2 r`, so that both pair with `H¹₀(B)`. -/
 private theorem energyFormH1_restrictL_zero_mass_eq_setIntegral_sub_setIntegral_inner
     [Nonempty ι] {Omega U : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f : EuclideanSpace ℝ ι → ℝ}
     {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2} {r : ℝ≥0}
     (hU : U ≤ Omega) (hUfin : mu U ≠ ∞)
     (hab : MemLp (fun x => energyIntegrand (a x) (b x) 0) ⊤ (mu.restrict U))
-    (hc : MemLp c ⊤ (mu.restrict U)) (hr : 1 < r)
+    (hc : MemLp c ⊤ (mu.restrict U)) (hr : 1 ≤ r)
     (hrn : (Fintype.card ι : ℝ) * (2 - r) < 2 * r) (hf : MemLp f r (mu.restrict U))
     (hcu : MemLp (fun x => c x * W1p.value u x) r (mu.restrict U))
     (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
@@ -248,7 +251,7 @@ private theorem mul_add_div_le_mul_max_mul_add {K ω lam x X y z : ℝ} (hK : 0 
   linarith
 
 /-- **Splitting off a right-hand side `f + ∂ᵢFⁱ` and the mass term on a ball.** Let `n ≥ 1` be
-the dimension, let `r > 1` with `r > n/2`, and let `q > 2` with `q > n`. There is `K > 0`,
+the dimension, let `r ≥ 1` with `r > n/2`, and let `q > 2` with `q > n`. There is `K > 0`,
 depending only on `n`, `r`, `q` and the normalization of `mu`, such that the following holds. Let
 `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let `b` and `c` be measurable
 with `‖b‖ ≤ β` and `|c| ≤ γ` on `Ω`, `c` of either sign, and let `u ∈ H¹(Ω)` be a weak solution of
@@ -263,7 +266,7 @@ almost everywhere on `B`. The mass term moves to the right-hand side as the datu
 splits it off; `‖c u‖_{Lʳ(B)} ≤ γ M |B|^(1/r)` gives the term `ρ² γ M`. For `f = 0` and `F = 0`
 this is `TauCeti.PDE.exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder`. -/
 theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergence [Nonempty ι]
-    {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
+    {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
     (hqn : (Fintype.card ι : ℝ) < q) :
     ∃ K : ℝ, 0 < K ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
@@ -290,7 +293,7 @@ theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergen
               (eLpNorm f r (mu.restrict (ball x₀ ρ))).toReal + ρ ^ 2 * (gamma * M) +
             ρ ^ (1 - (Fintype.card ι : ℝ) / q) *
               (eLpNorm F q (mu.restrict (ball x₀ ρ))).toReal) / lam := by
-  have hr1 : (1 : ℝ) < r := by exact_mod_cast hr
+  have hr1 : (1 : ℝ) ≤ r := by exact_mod_cast hr
   obtain ⟨K, hK, hsplit⟩ :=
     exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergence_of_nonneg
       (mu := mu) hr hrn hq hqn
@@ -305,7 +308,7 @@ theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergen
   have hM0 : 0 ≤ M := nonneg_of_ae_restrict_abs_le (measure_ball_pos mu x₀ hρ).ne' hM
   -- The mass term `c u` is a datum in `Lʳ(B)`.
   obtain ⟨hcuLp, hdatum⟩ := memLp_mul_and_rpow_mul_toReal_eLpNorm_sub_le hρ
-    (by exact_mod_cast hr.le) hf (hc.mono_measure hres)
+    (by exact_mod_cast hr) hf (hc.mono_measure hres)
     ((Lp.aestronglyMeasurable (W1p.value u)).mono_measure hres)
     (fun y hy => hc_bound y (hball hy)) hM
   have hBell := h.mono_set hball
@@ -339,7 +342,7 @@ The right-hand side is split off by
 and the homogeneous part is bounded by De Giorgi's theorem with lower-order terms. -/
 private theorem exists_ae_abs_value_le_mul_add_lowerOrder_add_divergence_of_two_mul_mul_le
     [Nonempty ι]
-    {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
+    {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
     (hqn : (Fintype.card ι : ℝ) < q) :
     ∃ D : ℝ, 0 < D ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
@@ -413,7 +416,7 @@ comparison hypothesis of
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift`, from
 `TauCeti.PDE.exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergence`. -/
 private theorem exists_forall_exists_ae_abs_sub_le_lowerOrder_add_divergence [Nonempty ι]
-    {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
+    {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
     (hqn : (Fintype.card ι : ℝ) < q) :
     ∃ K : ℝ, 0 < K ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
@@ -531,12 +534,14 @@ private theorem mul_div_rpow_mul_add_rpow_mul_le {C K N R Q₀ A₁ A₃ gamma M
     _ = _ := by rw [hNpow]; ring
 
 /-- **De Giorgi's theorem for bounded solutions with lower-order terms and a right-hand side
-`f + ∂ᵢFⁱ`** (Gilbarg–Trudinger, Theorem 8.24). Let `n ≥ 1` be the dimension, let `r > 1` with
-`r > n/2`, let `q > 2` with `q > n`, and fix a bound `σ` for `βR/λ`. There are `α ∈ (0, 1]` and
-`C > 0`, depending only on `λ`, `Λ`, `n`, `r`, `q`, `σ` and the normalization of the additive Haar
-measure `mu`, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω`
-with constants `λ, Λ`, let `b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ` on `Ω`, `c` of
-either sign, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak solution of
+`f + ∂ᵢFⁱ`** (Gilbarg–Trudinger, Theorem 8.24). Let `n ≥ 1` be the dimension. There is an
+exponent `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the normalization of the additive Haar
+measure `mu`, with the following property. Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`,
+fix a bound `σ` for `βR/λ`, and let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is
+`C > 0`, depending only on these quantities, such that the following holds. Let `a` be measurable
+and uniformly elliptic on `Ω` with constants `λ, Λ`, let `b` and `c` be measurable with `‖b‖ ≤ β`
+and `|c| ≤ γ` on `Ω`, `c` of either sign, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let
+`u ∈ H¹(Ω)` be a weak solution of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ`,
 
@@ -547,16 +552,19 @@ then the precise representative of `u` is Hölder continuous on `K` with exponen
 `C R^(-α) (R^(-n/2) ‖u‖_{L²(Ω)} +`
 `  (γ R² M + R^(2 - n/r) ‖f‖_{Lʳ(Ω)} + R^(1 - n/q) ‖F‖_{L^q(Ω)}) / λ)`.
 
-Neither `α` nor `C` depends on `γ`. On the balls of radius at most `R / N`,
-`N = 2 max σ 0 + 1`, on which `2βρ ≤ λ`, the data and the mass term are split off by
+Neither `α` nor `C` depends on `γ`, and `α₀` depends neither on `σ` nor on the exponents `r` and
+`q` of the data. On the balls of radius at most `R / N`, `N = 2 max σ 0 + 1`, on which `2βρ ≤ λ`,
+the data and the mass term are split off by
 `TauCeti.PDE.exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergence`, and the
 Hölder estimate near solutions of the homogeneous equation with a drift,
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift`, applies with
-the smallest Morrey gain `min (2 - n/r) (1 - n/q)`. -/
+the smallest Morrey gain `min (2 - n/r) (1 - n/q)` and the bound `1/2` for the drift. -/
 theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_ae_abs_le
-    [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
-    (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) (σ : ℝ) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    [Nonempty ι] :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
+    2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ (σ : ℝ) {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
       {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2}
@@ -581,18 +589,21 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_diverg
                 (eLpNorm F q (mu.restrict Omega)).toReal) / lam)).toNNReal α
           (preciseRepresentative mu (W1p.value u)) K := by
   set n : ℝ := (Fintype.card ι : ℝ)
-  -- The smallest Morrey gain `γ₀ = min (2 - n/r) (1 - n/q)` is positive.
+  obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
+    exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift (mu := mu)
+      (lam := lam) (Lam := Lam) (1 / 2)
+  refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn σ {α} hα hαα₀ hαr hαq => ?_⟩
+  -- The smallest Morrey gain `γ₀ = min (2 - n/r) (1 - n/q)` is positive and at least `α`.
   have hγ₀ : 0 < min (2 - n / r) (1 - n / q) :=
     min_sub_div_pos (Nat.cast_nonneg _) hrn hqn
   obtain ⟨Ks, hKs, hcmp⟩ :=
     exists_forall_exists_ae_abs_sub_le_lowerOrder_add_divergence (mu := mu) hr hrn hq hqn
-  obtain ⟨α, C, hα, hα1, hC, hhol⟩ :=
-    exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift (mu := mu)
-      (lam := lam) (Lam := Lam) hγ₀ (1 / 2)
+  obtain ⟨C, hC, hhol⟩ := hhol hα hαα₀ (le_min hαr hαq)
+  have hα1 : α ≤ 1 := NNReal.coe_le_one.1 (hαα₀.le.trans hα₀1)
   set N : ℝ := 2 * max σ 0 + 1
   have hN : 1 ≤ N := one_le_two_mul_max_add_one σ
   have hN0 : 0 < N := zero_lt_one.trans_le hN
-  refine ⟨α, C * N ^ (1 + n / 2) * max 1 Ks, hα, hα1, by positivity, ?_⟩
+  refine ⟨C * N ^ (1 + n / 2) * max 1 Ks, by positivity, ?_⟩
   intro Omega a b c beta gamma f F u K R M h ha hb hc hb_bound hc_bound hf hF hu hR hRK hβR hM
   rcases K.eq_empty_or_nonempty with rfl | ⟨x₁, hx₁⟩
   · exact holderOnWith_empty _ _ _
@@ -731,7 +742,7 @@ on the ball of radius `R / N`, with the norms on `B(x₀, R / N)` bounded by tho
 `|u| ≤ D N^(n/2) (R^(-n/2) ‖u‖_{L²(S)} + (R^(2 - n/r) ‖f‖_{Lʳ(S)} + R^(1 - n/q) ‖F‖_{L^q(S)}) / λ)`
 almost everywhere on `B(x₀, R / (2N))`. -/
 private theorem exists_ae_abs_value_le_mul_rpow_mul_add_lowerOrder_add_divergence [Nonempty ι]
-    {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
+    {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
     (hqn : (Fintype.card ι : ℝ) < q) :
     ∃ D : ℝ, 0 < D ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
@@ -776,7 +787,7 @@ private theorem exists_ae_abs_value_le_mul_rpow_mul_add_lowerOrder_add_divergenc
   exact hy.trans (mul_rpow_mul_sqrt_add_div_le_mul hR hN hlam hD.le he₁.le he₂.le hB hS hf hF)
 
 /-- **Local boundedness of weak solutions with lower-order terms and a right-hand side
-`f + ∂ᵢFⁱ`** (Gilbarg–Trudinger, Theorem 8.17). Let `n ≥ 1` be the dimension, let `r > 1` with
+`f + ∂ᵢFⁱ`** (Gilbarg–Trudinger, Theorem 8.17). Let `n ≥ 1` be the dimension, let `r ≥ 1` with
 `r > n/2`, let `q > 2` with `q > n`, and fix a bound `σ` for `βR/λ`. There is `D > 0`, depending
 only on `λ`, `Λ`, `n`, `r`, `q`, `σ` and the normalization of `mu`, such that the following holds.
 Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let `b` be measurable
@@ -794,7 +805,7 @@ off by
 and the homogeneous part is bounded by De Giorgi's theorem with lower-order terms, on the balls of
 radius `R / (4N)`. Countably many of these cover `B(x₀, R/2)`. -/
 theorem exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence [Nonempty ι]
-    {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
+    {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
     (hqn : (Fintype.card ι : ℝ) < q) (σ : ℝ) :
     ∃ D : ℝ, 0 < D ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
@@ -847,12 +858,14 @@ theorem exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence [Nonem
     he₂.le subset_rfl hball hf hF)
 
 /-- **De Giorgi's theorem with lower-order terms and a right-hand side `f + ∂ᵢFⁱ`**
-(Gilbarg–Trudinger, Theorem 8.24). Let `n ≥ 1` be the dimension, let `r > 1` with `r > n/2`, let
-`q > 2` with `q > n`, and fix a bound `σ` for `βR/λ`. There are `α ∈ (0, 1]` and `C > 0`, depending
-only on `λ`, `Λ`, `n`, `r`, `q`, `σ` and the normalization of the additive Haar measure `mu`, such
-that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with constants
-`λ, Λ`, let `b` and `c` be measurable with `‖b‖ ≤ β` and `0 ≤ c ≤ γ` on `Ω`, let `f ∈ Lʳ(Ω)` and
-`F ∈ L^q(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak solution of
+(Gilbarg–Trudinger, Theorem 8.24). Let `n ≥ 1` be the dimension. There is an exponent
+`α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the normalization of the additive Haar measure
+`mu`, with the following property. Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, fix a
+bound `σ` for `βR/λ`, and let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is
+`C > 0`, depending only on these quantities, such that the following holds. Let `a` be measurable
+and uniformly elliptic on `Ω` with constants `λ, Λ`, let `b` and `c` be measurable with `‖b‖ ≤ β`
+and `0 ≤ c ≤ γ` on `Ω`, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak
+solution of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ`,
 
@@ -871,9 +884,11 @@ supplies the bound `M` of the form for bounded solutions,
 balls of radius `R / (2N)`, `N = 2 max σ 0 + 1`. For `f = 0` and `F = 0` the estimate has the
 form of `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder`. -/
 theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence
-    [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
-    (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) (σ : ℝ) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    [Nonempty ι] :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
+    2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ (σ : ℝ) {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
       {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2}
@@ -897,16 +912,19 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_diverg
                 (eLpNorm F q (mu.restrict Omega)).toReal) / lam)).toNNReal α
           (preciseRepresentative mu (W1p.value u)) K := by
   set n : ℝ := (Fintype.card ι : ℝ)
-  obtain ⟨he₁, he₂⟩ := lt_min_iff.1 (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
-  obtain ⟨α, C₁, hα, hα1, hC₁, hhol⟩ :=
+  obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
     exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_ae_abs_le
-      (mu := mu) (lam := lam) (Lam := Lam) hr hrn hq hqn σ
+      (mu := mu) (lam := lam) (Lam := Lam)
+  refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn σ {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨he₁, he₂⟩ := lt_min_iff.1 (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
+  obtain ⟨C₁, hC₁, hhol⟩ := hhol hr hrn hq hqn σ hα hαα₀ hαr hαq
+  have hα1 : α ≤ 1 := NNReal.coe_le_one.1 (hαα₀.le.trans hα₀1)
   obtain ⟨D, hD, hloc⟩ :=
     exists_ae_abs_value_le_mul_rpow_mul_add_lowerOrder_add_divergence (mu := mu) (lam := lam)
       (Lam := Lam) hr hrn hq hqn
   set N : ℝ := 2 * max σ 0 + 1
   have hN : 1 ≤ N := one_le_two_mul_max_add_one σ
-  refine ⟨α, C₁ * (2 * N) * max ((2 * N) ^ (n / 2)) (D * N ^ (n / 2)), hα, hα1, by positivity, ?_⟩
+  refine ⟨C₁ * (2 * N) * max ((2 * N) ^ (n / 2)) (D * N ^ (n / 2)), by positivity, ?_⟩
   intro Omega a b c beta gamma f F u K R h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu hR hRK
     hβR
   rcases K.eq_empty_or_nonempty with rfl | ⟨x₁, hx₁⟩
@@ -963,7 +981,7 @@ theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder [Nonempty ι
           K * ρ ^ 2 * (gamma * M) / lam := by
   obtain ⟨hr, hrn, hq, hqn⟩ := one_lt_add_three_and_lt_two_mul_add_three (Fintype.card ι)
   obtain ⟨K, hK, hsplit⟩ :=
-    exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergence (mu := mu) hr hrn
+    exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergence (mu := mu) hr.le hrn
       hq hqn
   refine ⟨K, hK, ?_⟩
   intro Omega a b c lam Lam beta gamma u x₀ ρ M h ha hb hc hb_bound hc_bound hu hρ hball hsmall
@@ -1013,10 +1031,13 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_ae_abs_le (σ : 
     intros
     exact Set.subsingleton_of_subsingleton.holderOnWith _ _ _
   obtain ⟨hr, hrn, hq, hqn⟩ := one_lt_add_three_and_lt_two_mul_add_three (Fintype.card ι)
-  obtain ⟨α, C, hα, hα1, hC, hhol⟩ :=
+  obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
     exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_ae_abs_le
-      (mu := mu) (lam := lam) (Lam := Lam) hr hrn hq hqn σ
-  refine ⟨α, C, hα, hα1, hC, ?_⟩
+      (mu := mu) (lam := lam) (Lam := Lam)
+  obtain ⟨α, hα, hαα₀, hαr, hαq⟩ :=
+    exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀ (Nat.cast_nonneg _) hrn hqn
+  obtain ⟨C, hC, hhol⟩ := hhol hr.le hrn hq hqn σ hα hαα₀ hαr.le hαq.le
+  refine ⟨α, C, hα, NNReal.coe_le_one.1 (hαα₀.le.trans hα₀1), hC, ?_⟩
   intro Omega a b c beta gamma u K R M h ha hb hc hb_bound hc_bound hu hR hRK hβR hM
   have hhol₀ := hhol (f := 0) (F := 0) h ha hb hc hb_bound hc_bound MemLp.zero MemLp.zero
     (fun v => by simp [hu v]) hR hRK hβR hM
@@ -1064,10 +1085,13 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder (σ : ℝ) :
     intros
     exact Set.subsingleton_of_subsingleton.holderOnWith _ _ _
   obtain ⟨hr, hrn, hq, hqn⟩ := one_lt_add_three_and_lt_two_mul_add_three (Fintype.card ι)
-  obtain ⟨α, C, hα, hα1, hC, hhol⟩ :=
+  obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
     exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence (mu := mu)
-      (lam := lam) (Lam := Lam) hr hrn hq hqn σ
-  refine ⟨α, C, hα, hα1, hC, ?_⟩
+      (lam := lam) (Lam := Lam)
+  obtain ⟨α, hα, hαα₀, hαr, hαq⟩ :=
+    exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀ (Nat.cast_nonneg _) hrn hqn
+  obtain ⟨C, hC, hhol⟩ := hhol hr.le hrn hq hqn σ hα hαα₀ hαr.le hαq.le
+  refine ⟨α, C, hα, NNReal.coe_le_one.1 (hαα₀.le.trans hα₀1), hC, ?_⟩
   intro Omega a b c beta gamma u K R h ha hb hc hb_bound hc_bound hc_nonneg hu hR hRK hβR
   have hhol₀ := hhol (f := 0) (F := 0) (u := u) h ha hb hc hb_bound hc_bound hc_nonneg
     MemLp.zero MemLp.zero (fun v => by simp [hu v]) hR hRK hβR
@@ -1077,7 +1101,7 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder (σ : ℝ) :
 /-! ### The equation `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` without lower-order terms -/
 
 /-- **Local boundedness of weak solutions with a right-hand side `f + ∂ᵢFⁱ`.** Let `n ≥ 1` be the
-dimension, let `r > 1` with `r > n/2`, and let `q > 2` with `q > n`. There is `D > 0`, depending
+dimension, let `r ≥ 1` with `r > n/2`, and let `q > 2` with `q > n`. There is `D > 0`, depending
 only on `λ`, `Λ`, `n`, `r`, `q` and the normalization of `mu`, such that the following holds. Let
 `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, and let `u ∈ H¹(Ω)` be a
 weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` with `f ∈ Lʳ(B(x₀, R))` and
@@ -1089,7 +1113,7 @@ weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` with `f ∈ Lʳ(B(x�
 This is the case `b = 0`, `c = 0` of
 `TauCeti.PDE.exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence`. -/
 theorem exists_ae_abs_value_le_mul_add_of_memLp_add_divergence [Nonempty ι] {r q : ℝ≥0}
-    (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
+    (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
     (hqn : (Fintype.card ι : ℝ) < q) :
     ∃ D : ℝ, 0 < D ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
@@ -1114,26 +1138,30 @@ theorem exists_ae_abs_value_le_mul_add_of_memLp_add_divergence [Nonempty ι] {r 
     ha aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp)
     (fun _ _ => by simp) (fun _ _ => le_rfl) hf hF hu hR hball (by simp)⟩
 
-/-- **De Giorgi's theorem with a right-hand side `f + ∂ᵢFⁱ`.** Let `n ≥ 1` be the dimension, let
-`r > 1` with `r > n/2`, and let `q > 2` with `q > n`. There are `α ∈ (0, 1]` and `C > 0`,
-depending only on `λ`, `Λ`, `n`, `r`, `q` and the normalization of the additive Haar measure `mu`,
-such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with constants
-`λ, Λ`, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak solution of
-`-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, that is `a(u, v) = ∫_Ω f v - ∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)`. If
-the closed `R`-thickening of a set `K` lies in `Ω`, then the precise representative of `u` is
-Hölder continuous on `K` with exponent `α` and constant
+/-- **De Giorgi's theorem with a right-hand side `f + ∂ᵢFⁱ`.** Let `n ≥ 1` be the dimension. There
+is an exponent `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the normalization of the additive
+Haar measure `mu`, with the following property. Let `r ≥ 1` with `r > n/2`, let `q > 2` with
+`q > n`, and let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is `C > 0`, depending
+only on these quantities, such that the following holds. Let `a` be measurable and uniformly
+elliptic on `Ω` with constants `λ, Λ`, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)`
+be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, that is `a(u, v) = ∫_Ω f v - ∫_Ω ⟪F, ∇v⟫` for
+every `v ∈ H¹₀(Ω)`. If the closed `R`-thickening of a set `K` lies in `Ω`, then the precise
+representative of `u` is Hölder continuous on `K` with exponent `α` and constant
 
 `C R^(-α) (R^(-n/2) ‖u‖_{L²(Ω)} + (R^(2 - n/r) ‖f‖_{Lʳ(Ω)} + R^(1 - n/q) ‖F‖_{L^q(Ω)}) / λ)`.
 
-Each datum enters with its own Morrey gain, `2 - n/r` and `1 - n/q`. The precise representative
+Each datum enters with its own Morrey gain, `2 - n/r` and `1 - n/q`, and these and De Giorgi's
+exponent `α₀` of the homogeneous equation are the only limits on the Hölder exponent: `α₀` does not
+depend on `r` and `q`. The precise representative
 agrees with `u` almost everywhere on `Ω`
 (`TauCeti.W1p.ae_eq_preciseRepresentative`). No regularity of the coefficients beyond
 measurability is assumed. This is the case `b = 0`, `c = 0` of
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`. -/
-theorem exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence [Nonempty ι]
-    {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
-    (hqn : (Fintype.card ι : ℝ) < q) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+theorem exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence [Nonempty ι] :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
+    2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2}
       {K : Set (EuclideanSpace ℝ ι)} {R : ℝ},
@@ -1150,10 +1178,12 @@ theorem exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence [Nonem
               R ^ (1 - (Fintype.card ι : ℝ) / q) *
                 (eLpNorm F q (mu.restrict Omega)).toReal) / lam)).toNNReal α
           (preciseRepresentative mu (W1p.value u)) K := by
-  obtain ⟨α, C, hα, hα1, hC, hhol⟩ :=
+  obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
     exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence (mu := mu)
-      (lam := lam) (Lam := Lam) hr hrn hq hqn 0
-  refine ⟨α, C, hα, hα1, hC, fun h ha hf hF hu hR hRK => ?_⟩
+      (lam := lam) (Lam := Lam)
+  refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨C, hC, hhol⟩ := hhol hr hrn hq hqn 0 hα hαα₀ hαr hαq
+  refine ⟨C, hC, fun h ha hf hF hu hR hRK => ?_⟩
   have hhol₀ := hhol (b := 0) (c := 0) (beta := 0) (gamma := 0) h ha aestronglyMeasurable_const
     aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => by simp) (fun _ _ => le_rfl) hf hF
     hu hR hRK (by simp)

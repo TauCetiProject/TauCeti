@@ -205,7 +205,7 @@ theorem differentiableAt_normalChartLift [I.Boundaryless]
   let := f.normalSpaceFiberBundle hn hdim
   have hR := ((f.contMDiff_normalRepresentative (m := 1) hn
     (by rw [one_add_one_eq_two]; exact h2) hdim) ⟨x, ν x⟩).mdifferentiableAt one_ne_zero
-  have h := ((mdifferentiableAt_totalSpace _ _).1 (hR.comp x hν)).2
+  have h := ((mdifferentiableAt_totalSpace_iff _ _).1 (hR.comp x hν)).2
   exact h.differentiableAt_comp_extChartAt_symm
 
 end ChartLift
@@ -345,7 +345,7 @@ omit [RiemannianBundle (fun y : X ↦ TangentSpace I' y)] [I.Boundaryless]
   [I'.Boundaryless] [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)] in
 /-- A section of the complex normal bundle that is differentiable at `x` is differentiable at `x`
 as a section of the real normal bundle. -/
-private theorem mdifferentiableAt_section_fiberEquiv (h2 : 2 ≤ n)
+theorem mdifferentiableAt_section_fiberEquiv (h2 : 2 ≤ n)
     (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ E)
     (hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn)
       (f.isImmersion.tangentRange x hn))

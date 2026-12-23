@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.ClosedImmersion
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.Lie.SpecialLinear.StandardCarrier.FieldPoints
@@ -103,7 +103,7 @@ theorem mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff (A : Type w) [
     apply Matrix.SpecialLinearGroup.toGL_injective
     rw [toGL_pointsMulEquiv_mapPointsFunctor_diagonalTorusCoordinateMap, MulEquiv.apply_symm_apply,
       ← ht]
-    refine congrArg diagGL (funext fun l ↦ ?_)
+    refine congrArg Matrix.GeneralLinearGroup.diagonal (funext fun l ↦ ?_)
     rw [torusCharacter_diagonalTorusWeight]
     exact SlStd.torusCharacter_partialProd r t hprod l
 

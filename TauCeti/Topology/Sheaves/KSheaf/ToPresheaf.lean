@@ -27,7 +27,8 @@ A K-presheaf on a topological space `X` is a presheaf on the compact subsets of 
 K-presheaves and presheaves on the open sets in both directions; on a locally compact Hausdorff
 space the two passages are inverse equivalences between K-sheaves and sheaves (Pardon,
 Lemma A.1.8). The passage from presheaves to K-presheaves, by germs along compact sets, is
-`TopCat.Presheaf.toKPresheaf`. This file constructs the reverse passage.
+`TopCat.Presheaf.toKPresheaf`. The reverse passage is Mathlib's `TopCat.KPresheaf.toPresheaf`;
+this file develops its API and proves that it sends K-sheaves to sheaves.
 
 The presheaf `F.toPresheaf` of a K-presheaf `F` takes an open set `U` to the limit of the values
 of `F` on the compact subsets of `U`: for a K-presheaf of types its elements are the families
@@ -74,35 +75,20 @@ variable {C : Type u} [Category.{v} C] {X : TopCat.{w}} [HasLimitsOfSize.{w, w} 
 /-- The diagram of the values of a K-presheaf `F` on the compact subsets of an open set `U`,
 indexed by these compact sets ordered by reverse inclusion. -/
 abbrev compactsInsideDiagram (F : KPresheaf C X) (U : Opens X) : (↥U.compactsInside)ᵒᵖ ⥤ C :=
-  (Set.mono_coe U.compactsInside).functor.op ⋙ F
-
-/-- The presheaf of a K-presheaf `F`: its value on an open set `U` is the limit of the values of `F`
-on the compact subsets of `U`, and its restriction maps forget the components on the compact sets
-which do not lie in the smaller open set. -/
-@[expose]
-noncomputable def toPresheaf (F : KPresheaf C X) : Presheaf C X where
-  obj U := limit (F.compactsInsideDiagram U.unop)
-  map {U _} i := limit.pre (F.compactsInsideDiagram U.unop)
-    (Opens.baseChangeCompactsInside_mono i.unop).functor.op
-  map_id U := limit.hom_ext fun K ↦ (limit.pre_π (F.compactsInsideDiagram U.unop)
-    (Opens.baseChangeCompactsInside_mono (𝟙 _)).functor.op K).trans (Category.id_comp _).symm
-  map_comp {U _ _} f g := (limit.pre_pre (F.compactsInsideDiagram U.unop)
-    (Opens.baseChangeCompactsInside_mono f.unop).functor.op
-    (Opens.baseChangeCompactsInside_mono g.unop).functor.op).symm
+  (Set.subtypeVal_monotone U.compactsInside).functor.op ⋙ F
 
 /-- The component on a compact set `K` of a section of `F.toPresheaf` over an open set `U ⊇ K`. -/
 noncomputable def kRestrict (F : KPresheaf C X) (U : Opens X) (K : Compacts X)
-    (h : (K : Set X) ⊆ U) : F.toPresheaf.obj (op U) ⟶ F.obj (op K) :=
-  limit.π (F.compactsInsideDiagram U) (op ⟨K, h⟩)
+    (h : (K : Set X) ⊆ U) : F.toPresheafObj U ⟶ F.obj (op K) :=
+  F.πToPresheafObj (U := U) ⟨K, h⟩
 
 /-- Restricting a section of `F.toPresheaf` to a smaller open set does not change its components on
 the compact subsets of the smaller open set. -/
 @[reassoc (attr := simp), elementwise (attr := simp)]
 theorem toPresheaf_map_kRestrict (F : KPresheaf C X) {U V : Opens X} (i : V ⟶ U) (K : Compacts X)
     (h : (K : Set X) ⊆ V) :
-    F.toPresheaf.map i.op ≫ F.kRestrict V K h = F.kRestrict U K (h.trans i.le) :=
-  limit.pre_π (F.compactsInsideDiagram U) (Opens.baseChangeCompactsInside_mono i).functor.op
-    (op ⟨K, h⟩)
+    F.toPresheafMap i ≫ F.kRestrict V K h = F.kRestrict U K (h.trans i.le) :=
+  F.toPresheafMap_π i ⟨K, h⟩
 
 /-- The restriction maps of `F` send the component of a section on `K` to its component on a
 smaller compact set. -/
@@ -111,7 +97,7 @@ theorem kRestrict_map (F : KPresheaf C X) (U : Opens X) {K L : Compacts X} (f : 
     (h : (K : Set X) ⊆ U) :
     F.kRestrict U K h ≫ F.map f =
       F.kRestrict U L ((show (L : Set X) ⊆ K from f.unop.le).trans h) :=
-  limit.w (F.compactsInsideDiagram U)
+  F.toPresheafObj_w
     (homOfLE (show (⟨L, (show (L : Set X) ⊆ K from f.unop.le).trans h⟩ : ↥U.compactsInside) ≤
       ⟨K, h⟩ from f.unop.le)).op
 
@@ -130,7 +116,7 @@ noncomputable def kRestrictCone (F : KPresheaf C X) (U : Opens X) :
 subsets of `U`, with the components as limit projections. -/
 noncomputable def isLimitKRestrictCone (F : KPresheaf C X) (U : Opens X) :
     IsLimit (F.kRestrictCone U) :=
-  limit.isLimit _
+  F.isLimitToPresheafObjCone U
 
 /-- Morphisms into a value of `F.toPresheaf` agreeing on all components are equal. -/
 @[ext]
@@ -141,37 +127,13 @@ theorem toPresheaf_hom_ext (F : KPresheaf C X) {U : Opens X} {Z : C}
     f = g :=
   (F.isLimitKRestrictCone U).hom_ext fun K ↦ h K.unop.val K.unop.property
 
-/-- The morphism of presheaves induced by a morphism of K-presheaves: on each open set `U` it sends
-a section to the section whose components are the images of its components. -/
-noncomputable def toPresheafMap {F G : KPresheaf C X} (φ : F ⟶ G) :
-    F.toPresheaf ⟶ G.toPresheaf where
-  app U := limMap (Functor.whiskerLeft (Set.mono_coe U.unop.compactsInside).functor.op φ)
-  naturality U _ i := (limit.map_pre
-    (Functor.whiskerLeft (Set.mono_coe U.unop.compactsInside).functor.op φ)
-    (Opens.baseChangeCompactsInside_mono i.unop).functor.op).symm
-
-/-- `toPresheafMap φ` sends a section to the section whose components are the images under `φ`. -/
+/-- `toPresheafFunctorMap φ` sends a section to the section whose components are the images under
+`φ`. -/
 @[reassoc (attr := simp), elementwise (attr := simp)]
-theorem toPresheafMap_app_kRestrict {F G : KPresheaf C X} (φ : F ⟶ G) (U : Opens X)
+theorem toPresheafFunctorMap_app_kRestrict {F G : KPresheaf C X} (φ : F ⟶ G) (U : Opens X)
     (K : Compacts X) (h : (K : Set X) ⊆ U) :
-    (toPresheafMap φ).app (op U) ≫ G.kRestrict U K h = F.kRestrict U K h ≫ φ.app (op K) :=
-  limMap_π _ _
-
-variable (C X) in
-/-- Taking presheaves, as a functor from K-presheaves to presheaves. -/
-@[expose, simps]
-noncomputable def toPresheafFunctor : KPresheaf C X ⥤ Presheaf C X where
-  obj F := F.toPresheaf
-  map φ := toPresheafMap φ
-  map_id F := by
-    ext U K hK
-    -- `(𝟙 F.toPresheaf).app U` is `𝟙 _` by definition of the functor category; the category
-    -- instance on `Presheaf C X` has no `simp` lemma unfolding it.
-    exact (toPresheafMap_app_kRestrict (𝟙 F) U K hK).trans
-      ((Category.comp_id _).trans (Category.id_comp _).symm)
-  map_comp φ ψ := by
-    ext U K hK
-    simp
+    toPresheafFunctorMapApp φ U ≫ G.kRestrict U K h = F.kRestrict U K h ≫ φ.app (op K) :=
+  toPresheafFunctorMapApp_π φ ⟨K, h⟩
 
 section Functor
 
@@ -180,7 +142,9 @@ variable {D : Type*} [Category* D] [HasLimitsOfSize.{w, w} D] (G : C ⥤ D)
 
 /-- Taking presheaves commutes with a functor that preserves limits. -/
 noncomputable def toPresheafCompIso : F.toPresheaf ⋙ G ≅ toPresheaf (F ⋙ G) :=
-  NatIso.ofComponents (fun U ↦ preservesLimitIso G (F.compactsInsideDiagram U.unop)) <| by
+  NatIso.ofComponents (fun U ↦ IsLimit.conePointUniqueUpToIso
+      (isLimitOfPreserves G (F.isLimitKRestrictCone U.unop))
+      (isLimitKRestrictCone (F ⋙ G) U.unop)) <| by
     rintro ⟨U⟩ ⟨V⟩ i
     refine toPresheaf_hom_ext _ fun K hK ↦ ?_
     -- The components of the comparison isomorphisms are the images under `G` of the components.
@@ -188,11 +152,14 @@ noncomputable def toPresheafCompIso : F.toPresheaf ⋙ G ≅ toPresheaf (F ⋙ G
     -- as in the goal, so that `rw` can match it.
     have h (W : Opens X) (hW : (K : Set X) ⊆ W) :
         Iso.hom (X := (F.toPresheaf ⋙ G).obj (op W)) (Y := (toPresheaf (F ⋙ G)).obj (op W))
-          (preservesLimitIso G (F.compactsInsideDiagram W)) ≫ kRestrict (F ⋙ G) W K hW =
+          (IsLimit.conePointUniqueUpToIso (isLimitOfPreserves G (F.isLimitKRestrictCone W))
+            (isLimitKRestrictCone (F ⋙ G) W)) ≫ kRestrict (F ⋙ G) W K hW =
           G.map (F.kRestrict W K hW) :=
-      preservesLimitIso_hom_π G (F.compactsInsideDiagram W) (op ⟨K, hW⟩)
-    rw [← Quiver.Hom.op_unop i, Category.assoc, Category.assoc, h V hK, toPresheaf_map_kRestrict,
-      h U, Functor.comp_map, ← G.map_comp, toPresheaf_map_kRestrict]
+      IsLimit.conePointUniqueUpToIso_hom_comp (isLimitOfPreserves G (F.isLimitKRestrictCone W))
+        (isLimitKRestrictCone (F ⋙ G) W) (op ⟨K, hW⟩)
+    rw [← Quiver.Hom.op_unop i, Category.assoc, Category.assoc, h V hK, toPresheaf_map,
+      Quiver.Hom.unop_op, toPresheaf_map_kRestrict, h U, Functor.comp_map, toPresheaf_map,
+      Quiver.Hom.unop_op, ← G.map_comp, toPresheaf_map_kRestrict]
 
 /-- `F.toPresheafCompIso G` sends the image under `G` of a section of `F.toPresheaf` to the section
 of `(F ⋙ G).toPresheaf` whose components are the images under `G` of its components. -/
@@ -200,7 +167,8 @@ of `(F ⋙ G).toPresheaf` whose components are the images under `G` of its compo
 theorem toPresheafCompIso_hom_app_kRestrict (U : Opens X) (K : Compacts X)
     (h : (K : Set X) ⊆ U) :
     (F.toPresheafCompIso G).hom.app (op U) ≫ kRestrict (F ⋙ G) U K h = G.map (F.kRestrict U K h) :=
-  preservesLimitIso_hom_π G (F.compactsInsideDiagram U) (op ⟨K, h⟩)
+  IsLimit.conePointUniqueUpToIso_hom_comp (isLimitOfPreserves G (F.isLimitKRestrictCone U))
+    (isLimitKRestrictCone (F ⋙ G) U) (op ⟨K, h⟩)
 
 /-- `(F.toPresheafCompIso G).inv` sends a section of `(F ⋙ G).toPresheaf` to the image under `G` of
 the section of `F.toPresheaf` with the corresponding components. -/
@@ -208,7 +176,8 @@ the section of `F.toPresheaf` with the corresponding components. -/
 theorem toPresheafCompIso_inv_app_kRestrict (U : Opens X) (K : Compacts X)
     (h : (K : Set X) ⊆ U) :
     (F.toPresheafCompIso G).inv.app (op U) ≫ G.map (F.kRestrict U K h) = kRestrict (F ⋙ G) U K h :=
-  preservesLimitIso_inv_π G (F.compactsInsideDiagram U) (op ⟨K, h⟩)
+  IsLimit.conePointUniqueUpToIso_inv_comp (isLimitOfPreserves G (F.isLimitKRestrictCone U))
+    (isLimitKRestrictCone (F ⋙ G) U) (op ⟨K, h⟩)
 
 omit [HasLimitsOfSize.{w, w} C] [HasLimitsOfSize.{w, w} D] [PreservesLimitsOfSize.{w, w} G] in
 /-- On a locally compact Hausdorff space, a functor preserving finite limits and filtered colimits
@@ -232,7 +201,8 @@ are. -/
 theorem toPresheaf_ext {U : Opens X} {s t : F.toPresheaf.obj (op U)}
     (h : ∀ (K : Compacts X) (hK : (K : Set X) ⊆ U), F.kRestrict U K hK s = F.kRestrict U K hK t) :
     s = t :=
-  Types.limit_ext _ s t fun K ↦ h K.unop.val K.unop.property
+  (Types.isLimitEquivSections (F.isLimitKRestrictCone U)).injective <|
+    Subtype.ext <| funext fun K ↦ h K.unop.val K.unop.property
 
 /-- A section of the presheaf of a K-presheaf of types over `U`, from a family of elements of the
 values of `F` on the compact subsets of `U` which is compatible under restriction. -/
@@ -240,9 +210,9 @@ noncomputable def toPresheafMk (U : Opens X)
     (x : ∀ (K : Compacts X), (K : Set X) ⊆ U → F.obj (op K))
     (hx : ∀ (K L : Compacts X) (hK : (K : Set X) ⊆ U) (hL : (L : Set X) ⊆ U) (h : L ≤ K),
       F.map (opHomOfLE h) (x K hK) = x L hL) :
-    F.toPresheaf.obj (op U) :=
-  Types.Limit.mk _ (fun K ↦ x K.unop.val K.unop.property) fun K L i ↦
-    hx K.unop.val L.unop.val _ _ i.unop.le
+    F.toPresheafObj U :=
+  (Types.isLimitEquivSections (F.isLimitKRestrictCone U)).symm
+    ⟨fun K ↦ x K.unop.val K.unop.property, fun {K L} i ↦ hx K.unop.val L.unop.val _ _ i.unop.le⟩
 
 /-- The components of `toPresheafMk U x hx` are the elements `x K`. -/
 @[simp]
@@ -252,7 +222,8 @@ theorem kRestrict_toPresheafMk (U : Opens X)
       F.map (opHomOfLE h) (x K hK) = x L hL)
     (K : Compacts X) (hK : (K : Set X) ⊆ U) :
     F.kRestrict U K hK (toPresheafMk U x hx) = x K hK :=
-  Types.Limit.π_mk _ _ _ _
+  congrFun (congrArg Subtype.val
+    ((Types.isLimitEquivSections (F.isLimitKRestrictCone U)).apply_symm_apply _)) (op ⟨K, hK⟩)
 
 variable [T2Space X]
 
@@ -322,13 +293,13 @@ theorem IsKSheaf.isSheaf_toPresheaf_types (hF : F.IsKSheaf) : F.toPresheaf.IsShe
       rw [map_opHomOfLE_comp_map_opHomOfLE_apply]
       exact hy K hK M _ hMU
   refine ⟨toPresheafMk (iSup U) y hyc, fun i ↦ toPresheaf_ext fun K hK ↦ ?_, fun s hs ↦ ?_⟩
-  · rw [toPresheaf_map_kRestrict_apply, kRestrict_toPresheafMk, ← hx K ⟨i, hK⟩ i hK,
+  · rw [toPresheaf_map, toPresheaf_map_kRestrict_apply, kRestrict_toPresheafMk, ← hx K ⟨i, hK⟩ i hK,
       ← hy K (hK.trans (show ((U i : Opens X) : Set X) ⊆ (iSup U : Opens X) from le_iSup U i))
         K le_rfl ⟨i, hK⟩, map_opHomOfLE_refl_apply]
   · refine toPresheaf_ext fun K hK ↦ ?_
     rw [kRestrict_toPresheafMk]
     refine hyu K hK _ fun L h ⟨i, hi⟩ ↦ ?_
-    rw [kRestrict_map_apply, hx L _ i hi, ← hs i, toPresheaf_map_kRestrict_apply]
+    rw [kRestrict_map_apply, hx L _ i hi, ← hs i, toPresheaf_map, toPresheaf_map_kRestrict_apply]
 
 end Types
 

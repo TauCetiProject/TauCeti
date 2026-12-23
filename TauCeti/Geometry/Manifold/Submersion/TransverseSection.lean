@@ -84,9 +84,9 @@ theorem exists_contMDiffOn_section_isLocalDiffeomorphOn_comp {s t : X → M} {V 
   have hψ : ContMDiffOn 𝓘(𝕂, E) J n ψ _ := contMDiffOn_extChartAt_symm_add p L
   have hψ0 : ψ 0 = p := by simp [ψ]
   obtain ⟨Φ, h0Φ, hΦD, hΦ⟩ := (isLocalDiffeomorphAt_comp_extChartAt_symm_add hn hV hs hpV
-    (L := L) hsL).exists_partialDiffeomorph_eqOn hD h0D
+    (L := L) hsL).exists_partialDiffeomorph_eqOn (hD.mem_nhds h0D)
   obtain ⟨Ψ, h0Ψ, -, hΨ⟩ := (isLocalDiffeomorphAt_comp_extChartAt_symm_add hn hV ht hpV
-    (L := L) htL).exists_partialDiffeomorph_eqOn hD h0D
+    (L := L) htL).exists_partialDiffeomorph_eqOn (hD.mem_nhds h0D)
   have hΦ0 : Φ 0 = s p := (hΦ h0Φ).symm.trans (congrArg s hψ0)
   have hΦs0 : Φ.symm (s p) = 0 := hΦ0 ▸ Φ.left_inv h0Φ
   -- The section `ψ ∘ Φ⁻¹`, on the source of `Ψ ∘ Φ⁻¹`, along which `t` is `Ψ ∘ Φ⁻¹`.

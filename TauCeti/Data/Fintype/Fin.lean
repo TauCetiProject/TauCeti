@@ -19,10 +19,14 @@ analogue of `Fin.prod_univ_eq_prod_range`, and lets a statement about a family i
 be compared with one about an initial segment of `ℕ` without passing through lists. The multiset
 of values of a family indexed by `Fin (m + n)` splits into those of its first `m` and its last `n`
 entries (`Fin.univ_val_map_add`), the multiset analogue of `Fin.sum_univ_add`. The final
-segments `{i : Fin n | k ≤ i}` have `n - k` elements (`Fin.card_filter_le_val`).
+segments `{i : Fin n | k ≤ i}` have `n - k` elements (`Fin.card_filter_le_val`), and the elements of
+`Fin (n + 1)` satisfying a predicate are counted by splitting off the last index
+(`Fin.card_filter_univ_castSucc`). A filtered count over `S : Finset (Fin (n + 1))` splits at the
+index `0` (`Finset.card_filter_eq_ite_add_card_filter_succ`).
 
-It also records that the cardinality of a nonempty `Fin n`, cast into a group with zero, is a unit
-as soon as `n` is invertible whenever it is nonzero (`TauCeti.isUnit_card_fin`).
+If the cast of `n` is a unit, so is the cast of the cardinality of `Fin n`
+(`TauCeti.isUnit_card_fin_of_isUnit`). In a group with zero, for nonempty `Fin n`, it suffices
+that the cast of `n` is nonzero whenever `n` is nonzero (`TauCeti.isUnit_card_fin`).
 The nonzero cast condition for the cardinality follows from that for `n`
 (`TauCeti.neZero_card_fin`). This also gives invertibility in a group with zero
 (`TauCeti.invertibleCardFin`).
@@ -62,9 +66,33 @@ theorem card_filter_le_val_add (n k : ℕ) : #{i : Fin n | n ≤ (i : ℕ) + k} 
     card_filter_le_val]
   omega
 
+/-- The number of elements of `Fin (n + 1)` satisfying `p` is the number of `x : Fin n` with
+`p x.castSucc`, plus `1` if `p (Fin.last n)` holds. -/
+theorem card_filter_univ_castSucc {n : ℕ} (p : Fin (n + 1) → Prop) [DecidablePred p] :
+    #{x | p x} = #{x : Fin n | p x.castSucc} + if p (last n) then 1 else 0 := by
+  rw [univ_castSuccEmb, filter_cons, apply_ite Finset.card, card_cons, filter_map, card_map]
+  have hfilter : univ.filter (p ∘ castSuccEmb) =
+      univ.filter (fun x : Fin n => p x.castSucc) :=
+    filter_congr fun x _ => (congrArg p (castSuccEmb_apply x)).to_iff
+  rw [hfilter]
+  split_ifs <;> simp
+
+/-- Split a filtered count over `S : Finset (Fin (n + 1))` at the index `0`. -/
+theorem _root_.Finset.card_filter_eq_ite_add_card_filter_succ {n : ℕ} (S : Finset (Fin (n + 1)))
+    (P : Fin (n + 1) → Prop) [DecidablePred P] :
+    #{t ∈ S | P t} =
+      (if 0 ∈ S ∧ P 0 then 1 else 0) + #{t ∈ ({t | t.succ ∈ S} : Finset (Fin n)) | P t.succ} := by
+  conv_lhs => rw [← filter_univ_mem S]
+  rw [filter_filter, card_filter_univ_succ', filter_filter]
+
 end Fin
 
 namespace TauCeti
+
+/-- A unit cast of `n` gives a unit cast of the cardinality of `Fin n`. -/
+theorem isUnit_card_fin_of_isUnit {R : Type*} [Monoid R] [NatCast R] {n : ℕ}
+    (h : IsUnit (n : R)) : IsUnit (Fintype.card (Fin n) : R) := by
+  simpa only [Fintype.card_fin] using h
 
 /-- If the rank is invertible whenever it is nonzero, then the cardinality of a nonempty `Fin n`
 is a unit. -/

@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic.SquareClass
 public import TauCeti.NumberTheory.IntegralLattice.Binary.Genus
 public import TauCeti.NumberTheory.IntegralLattice.Binary.Order
 public import TauCeti.NumberTheory.IntegralLattice.LocalDensity.EulerProduct
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Realization
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
-public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 
 /-!
 # The field discriminant and the quadratic character of a binary lattice
@@ -60,6 +60,8 @@ factors (Mathlib's `DirichletCharacter.LFunction_changeLevel`), which are nonzer
   lattice order times `D`.
 * `TauCeti.IntegralLattice.SameGenus.binaryFieldDiscriminant_eq`,
   `TauCeti.IntegralLattice.SameGenus.binaryChar_intCast_eq`: `D` and `χ_L` are genus invariants.
+* `TauCeti.IntegralLattice.binaryChar_ringHomComp`: `χ_L` with values in `R`, followed by a ring
+  hom `R →+* S`, is `χ_L` with values in `S`.
 * `TauCeti.IntegralLattice.binaryChar_eq_fundamentalDiscriminantCharCast`: for nondegenerate `L`,
   `χ_L` is the character `(D / ·)` of the fundamental discriminant `D`.
 * `TauCeti.IntegralLattice.isPrimitive_binaryChar`, `TauCeti.IntegralLattice.binaryChar_eq_one_iff`:
@@ -79,6 +81,7 @@ factors (Mathlib's `DirichletCharacter.LFunction_changeLevel`), which are nonzer
 public section
 
 open Module
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.IntegralLattice
 
@@ -174,9 +177,9 @@ theorem discr_binaryQuadraticAlgebra (hV : finrank ℚ V = 2)
   conv_rhs => rw [h]
   push_cast
   rw [mul_comm, Rat.squareClassDiscr_mul_sq _ (by exact_mod_cast hi),
-    Rat.squareClassDiscr_intCast_of_isFundamentalDiscr (isFundamentalDiscr_discr
-      (K := QuadraticAlgebra ℚ (L.binaryDiscriminant hV : ℚ) 0)
-      (QuadraticAlgebra.finrank_eq_two _ _))]
+    Rat.squareClassDiscr_intCast_of_isFundamentalDiscr (@isFundamentalDiscr_discr
+      (QuadraticAlgebra ℚ (L.binaryDiscriminant hV : ℚ) 0) _ _
+      ⟨QuadraticAlgebra.finrank_eq_two _ _⟩)]
 
 /-- **The conductor factorization `Δ = f² D`.** For a nonsquare primitive discriminant `Δ`, the
 index `f` of the lattice order `ℤ[(Δ + √Δ)/2]` in the maximal order of `ℚ(√Δ)` satisfies
@@ -200,6 +203,14 @@ noncomputable def binaryChar (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) :
     DirichletCharacter R (L.binaryDiscriminant hV : ℚ).squareClassDiscr.natAbs :=
   (L.binaryDiscriminant hV : ℚ).squareClassCharacter.ringHomComp (Int.castRingHom R)
 
+/-- The level `|D|` of the character of a nondegenerate binary lattice is positive, as
+`DirichletCharacter.LFunction` requires. -/
+instance neZero_natAbs_squareClassDiscr_binaryDiscriminant (hV : finrank ℚ V = 2)
+    [L.IsNondegenerate] : NeZero (L.binaryDiscriminant hV : ℚ).squareClassDiscr.natAbs :=
+  ⟨Int.natAbs_ne_zero.mpr <| by
+    simpa only [binaryFieldDiscriminant_def] using
+      (L.isFundamentalDiscr_binaryFieldDiscriminant hV).ne_zero⟩
+
 /-- Unfolding the character of a binary lattice. -/
 theorem binaryChar_def (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) :
     L.binaryChar R hV =
@@ -211,6 +222,14 @@ character of the square class of `Δ`. -/
 theorem binaryChar_intCast (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) (n : ℤ) :
     L.binaryChar R hV n = ((L.binaryDiscriminant hV : ℚ).squareClassCharacter n : R) :=
   MulChar.ringHomComp_apply _ _ _
+
+/-- The character of a binary lattice with values in `R`, followed by a ring hom `R →+* S`, is the
+character with values in `S`: both cast the same integer values. -/
+@[simp]
+theorem binaryChar_ringHomComp {R S : Type*} [CommRing R] [CommRing S] (hV : finrank ℚ V = 2)
+    (f : R →+* S) : (L.binaryChar R hV).ringHomComp f = L.binaryChar S hV := by
+  ext a
+  simp only [binaryChar_def, MulChar.ringHomComp_apply, eq_intCast, map_intCast]
 
 /-- For a nondegenerate lattice, the character is the realization in `R` of the character of the
 fundamental discriminant `D`. -/

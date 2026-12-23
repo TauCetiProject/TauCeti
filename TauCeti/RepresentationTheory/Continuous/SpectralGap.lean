@@ -17,7 +17,9 @@ removed: in particular a trivial representation has spectral gap.
 
 For a unitary monoid representation the orthogonal complement carries a unitary representation,
 `IsUnitary.invariantsOrthogonal`. Spectral gap is equivalent to the absence of almost invariant
-vectors in this representation. Every representation of a finite group has spectral gap.
+vectors in this representation. A representation without almost invariant vectors has spectral
+gap, and for a representation without nonzero invariant vectors the converse holds. Every
+representation of a finite group has spectral gap.
 These criteria are the representation-theoretic starting point for spectral gap of actions.
 Neither completeness nor a topology on the acting group is needed here.
 
@@ -75,6 +77,26 @@ theorem hasSpectralGap_iff_not_hasAlmostInvariantVectors
       ‖v‖ ^ 2 = c⁻¹ * (c * ‖v‖ ^ 2) := by simp [hc.ne']
       _ ≤ c⁻¹ * ∑ g ∈ F, ‖ρ g v - v‖ ^ 2 :=
         mul_le_mul_of_nonneg_left hbound (inv_nonneg.mpr hc.le)
+
+/-- A representation without almost invariant vectors has spectral gap. No unitarity is needed:
+the finite quadratic lower bound then holds on the whole space. -/
+theorem hasSpectralGap_of_not_hasAlmostInvariantVectors {ρ : ContRepresentation 𝕜 G V}
+    (hρ : ¬ρ.HasAlmostInvariantVectors) : ρ.HasSpectralGap := by
+  obtain ⟨F, c, hc, hF⟩ := (not_hasAlmostInvariantVectors_iff ρ).mp hρ
+  refine ⟨F, c⁻¹, inv_pos.mpr hc, fun v _ ↦ ?_⟩
+  rw [← inv_mul_cancel_left₀ hc.ne' (‖v‖ ^ 2)]
+  exact mul_le_mul_of_nonneg_left (hF v) (inv_nonneg.mpr hc.le)
+
+/-- For a representation without nonzero invariant vectors, spectral gap is exactly the absence
+of almost invariant vectors. -/
+theorem hasSpectralGap_iff_not_hasAlmostInvariantVectors_of_invariants_eq_bot
+    {ρ : ContRepresentation 𝕜 G V} (hρ : ρ.invariants = ⊥) :
+    ρ.HasSpectralGap ↔ ¬ρ.HasAlmostInvariantVectors := by
+  refine ⟨fun ⟨F, C, hC, hF⟩ ↦ (not_hasAlmostInvariantVectors_iff ρ).mpr
+    ⟨F, C⁻¹, inv_pos.mpr hC, fun v ↦ ?_⟩, hasSpectralGap_of_not_hasAlmostInvariantVectors⟩
+  have hv := hF v (by simp [hρ])
+  rw [← inv_mul_cancel_left₀ hC.ne' (∑ g ∈ F, ‖ρ g v - v‖ ^ 2)]
+  exact mul_le_mul_of_nonneg_left hv (inv_nonneg.mpr hC.le)
 
 end Monoid
 

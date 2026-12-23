@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 
@@ -23,6 +24,7 @@ import Mathlib.LinearAlgebra.Basis.Prod
 import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.LinearAlgebra.Pi
+import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Fin.Tuple.Basic
 
@@ -42,6 +44,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `Ideal.exists_pow_le_pow` and `Ideal.exists_pow_le_trans`: power cofinality of left ideals
   passes to arbitrary powers and is transitive.
 * `Ideal.toAddSubgroup_mul_eq_closure_mul`: additive generators of a product of ideals.
+* `Ideal.smul_top_eq_map_mkQ`: the action of a two-sided ideal `J` on `R ⧸ I` is the image of
+  `J`.
 * `Ideal.smul_top_eq_top_of_surjective`: an ideal that expands the whole of a module expands the
   whole of the target of any surjective linear map out of it, for instance of every factor of a
   product.
@@ -50,11 +54,15 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   to the same ideal multiple in a finite free module.
 * `Ideal.image_fintypeLinearCombination_pi`: linear combinations with coefficients in an ideal
   give precisely the ideal multiple of the span.
+* `Ideal.list_prod_mem_pow`, `Ideal.multiset_prod_mem_pow`: a product of `n` elements of an
+  ideal `I` lies in `I ^ n`.
 * `Ideal.pow_card_mul_prod_induction`: a property of pairs of an ideal and an element, stable
   under multiplication, passes from the factors of a finite product to the product with any
   cofactor, at the power `J ^ card ι`.
 * `Ideal.pow_smul_eq_span_prod_smul`: `I ^ n • N` is spanned by the vectors `(a₁ ⋯ aₙ) • y` with
   `aᵢ ∈ I` and `y ∈ N`.
+* `Ideal.mem_iff_notMem_of_mul_mem_of_mul_notMem_sq`: if `x * y` lies in a prime `P` but not
+  in `P ^ 2`, then `P` contains exactly one of `x` and `y`.
 * `Ideal.smul_top_eq_top_of_isIdempotentElem`: an idempotent ideal `I` satisfies `I • ⊤ = ⊤` as a
   module over `R`.
 * `Ideal.span_range_fin_two_eq_top_iff`: a pair generates the unit ideal exactly when its entries
@@ -153,6 +161,12 @@ theorem toAddSubgroup_mul_eq_closure_mul
     hI, hJ, ← _root_.AddSubgroup.mul_toAddSubmonoid,
     AddSubgroup.closure_mul_closure]
 
+/-- For a two-sided ideal `J`, `J` times `R ⧸ I` is the image of `J` in `R ⧸ I`. -/
+theorem smul_top_eq_map_mkQ (I J : Ideal R) [J.IsTwoSided] :
+    (J • ⊤ : Submodule R (R ⧸ I)) = Submodule.map I.mkQ J := by
+  rw [← Submodule.range_mkQ, ← Submodule.map_top, ← Submodule.map_smul'', Ideal.smul_eq_mul,
+    Ideal.mul_top]
+
 section Mul
 
 variable {R : Type*} [Semiring R] {I J : Ideal R}
@@ -219,6 +233,14 @@ theorem mul_mem_pow_add {I : Ideal R} {i j : ℕ} {x y : R} (hx : x ∈ I ^ i) (
   rw [pow_add]
   exact mul_mem_mul hx hy
 
+/-- A product of a multiset of elements of an ideal lies in the power indexed by the number of
+factors. -/
+theorem multiset_prod_mem_pow {I : Ideal R} {s : Multiset R} (h : ∀ a ∈ s, a ∈ I) :
+    s.prod ∈ I ^ Multiset.card s := by
+  obtain ⟨l, rfl⟩ : ∃ l : List R, (l : Multiset R) = s := Quot.exists_rep s
+  simpa only [Multiset.prod_coe, Multiset.coe_card] using
+    list_prod_mem_pow fun a ha ↦ h a (Multiset.mem_coe.mpr ha)
+
 /-- Every element lies in `I ^ 0 = ⊤`. -/
 theorem mem_pow_zero (I : Ideal R) (r : R) : r ∈ I ^ 0 := by
   rw [pow_zero, one_eq_top]
@@ -278,6 +300,13 @@ theorem mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd {S : Type*} [Comm
 theorem mem_span_natCast_pow_smul_top_iff {S : Type*} [CommSemiring S] [Algebra R S] (p n : ℕ)
     (x : S) : x ∈ (span {(p : R)} ^ n • ⊤ : Submodule R S) ↔ (p : S) ^ n ∣ x := by
   rw [mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd, map_natCast]
+
+/-- If `x * y` lies in a prime `P` but not in `P ^ 2`, then `P` contains exactly one of `x`
+and `y`. -/
+theorem mem_iff_notMem_of_mul_mem_of_mul_notMem_sq (P : Ideal R) [P.IsPrime] {x y : R}
+    (h : x * y ∈ P) (hsq : x * y ∉ P ^ 2) : x ∈ P ↔ y ∉ P :=
+  ⟨fun hx hy ↦ hsq (by simpa [pow_two] using mul_mem_mul hx hy),
+    fun hy ↦ (‹P.IsPrime›.mem_or_mem h).resolve_right hy⟩
 
 end CommSemiring
 

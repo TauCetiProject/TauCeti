@@ -124,9 +124,26 @@ preserves that subalgebra. -/
 theorem apply_mem_adjoin (δ : SigmaDerivation σ) {s : Set R}
     (hσ : ∀ x ∈ s, σ x ∈ Algebra.adjoin k s) (hδ : ∀ x ∈ s, δ x ∈ Algebra.adjoin k s) {x : R}
     (hx : x ∈ Algebra.adjoin k s) : δ x ∈ Algebra.adjoin k s :=
-  Subalgebra.apply_mem_of_adjoin_eq (Algebra.adjoin k s) δ.toLinearMap σ
-    (fun a b => by rw [coe_toLinearMap, δ.leibniz, add_comm]) (by simp)
-    (fun y hy => Algebra.adjoin_le (S := (Algebra.adjoin k s).comap σ) hσ hy) rfl hδ hx
+  Subalgebra.apply_mem_of_mem_adjoin (Algebra.adjoin k s) δ.toLinearMap σ
+    (fun a _ b _ => by rw [coe_toLinearMap, δ.leibniz, add_comm]) (by simp)
+    (fun y hy => Algebra.adjoin_le (S := (Algebra.adjoin k s).comap σ) hσ hy)
+    Algebra.subset_adjoin hδ hx
+
+section Neg
+
+variable {S : Type*} [Ring S] [Algebra k S] {τ : S →ₐ[k] S}
+
+/-- The negative of a skew derivation is a skew derivation for the same twist. -/
+instance : Neg (SigmaDerivation τ) where
+  neg δ :=
+    { toLinearMap := -δ.toLinearMap
+      leibniz' a b := by simp [δ.leibniz, add_comm]
+      map_one' := by simp }
+
+@[simp]
+theorem coe_neg (δ : SigmaDerivation τ) : ⇑(-δ) = -⇑δ := rfl
+
+end Neg
 
 end SigmaDerivation
 
@@ -279,7 +296,7 @@ theorem smul_monomial {S : Type*} [SMulZeroClass S R] (s : S) (n : ℕ) (a : R) 
 @[simp]
 theorem finsetSum_coeff {ι : Type*} (s : Finset ι) (p : ι → OreExtension σ δ) (n : ℕ) :
     coeff (∑ i ∈ s, p i) n = ∑ i ∈ s, coeff (p i) n := by
-  simp only [coeff_def, ← leftCoeffLinearEquiv_apply, map_sum, Finset.sum_apply']
+  simp only [coeff_def, ← leftCoeffLinearEquiv_apply, map_sum, sum_apply]
 
 /-- Every Ore polynomial is the sum of its left-coefficient monomials. -/
 theorem sum_monomial_eq (p : OreExtension σ δ) :

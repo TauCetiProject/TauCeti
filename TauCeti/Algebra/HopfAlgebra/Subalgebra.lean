@@ -41,7 +41,8 @@ identifies its value in `H` with `f x`.
 
 Install the restricted structure locally with `letI : HopfAlgebra R A := hA.hopfAlgebra`.
 Then `hA.comul_apply x`, `hA.counit_apply x`, and `hA.coe_antipode_apply x` identify its
-operations with the restricted comultiplication, ambient counit, and ambient antipode.
+operations with the restricted comultiplication, ambient counit, and ambient antipode, and
+`hA.comul_eq_iff x t` identifies the comultiplication of `x` through its image in `H ⊗[R] H`.
 
 Over a field, closure under the antipode is automatic for a finite-dimensional subalgebra of a
 commutative Hopf algebra which is stable under comultiplication
@@ -261,6 +262,15 @@ theorem counit_apply (x : A) :
     Coalgebra.counit (R := R) x = Coalgebra.counit (R := R) (x : H) :=
   hA.coalgebra_counit_apply x
 
+/-- An element `t` of `A ⊗ A` is the comultiplication of `x` exactly when its image in `H ⊗ H` is
+the comultiplication of `x` in `H`. -/
+theorem comul_eq_iff (x : A) (t : A ⊗[R] A) :
+    letI : HopfAlgebra R A := hA.hopfAlgebra
+    Coalgebra.comul (R := R) x = t ↔
+      Algebra.TensorProduct.map A.val A.val t = Coalgebra.comul (R := R) (x : H) := by
+  rw [hA.comul_apply, ← hA.map_val_comulAlgHom x, (Algebra.TensorProduct.map_injective_of_flat_flat
+    A.val A.val Subtype.val_injective Subtype.val_injective).eq_iff, eq_comm]
+
 /-- The antipode of the restricted Hopf structure is the antipode of the ambient algebra. -/
 @[simp]
 theorem coe_antipode_apply (x : A) :
@@ -415,6 +425,12 @@ noncomputable abbrev ofHopfSubalgebra (hA : A.IsHopfSubalgebra) :
 theorem hopfSubalgebraι_apply (hA : A.IsHopfSubalgebra) (x : A) :
     (hopfSubalgebraι hA).hom x = x :=
   (rfl)
+
+/-- The ring homomorphism underlying the inclusion morphism of a Hopf subalgebra is the inclusion
+of the underlying subalgebra. -/
+theorem toRingHom_hopfSubalgebraι (hA : A.IsHopfSubalgebra) :
+    (hopfSubalgebraι hA).hom.toAlgHom.toRingHom = A.val.toRingHom :=
+  RingHom.ext (hopfSubalgebraι_apply hA)
 
 /-- The range of the inclusion morphism of a Hopf subalgebra is the Hopf subalgebra. -/
 @[simp]

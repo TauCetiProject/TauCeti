@@ -37,6 +37,10 @@ These constructions are algebraic; no completeness or norm is required.
 * `NonUnitalSubalgebra.coe_mem_nonUnitalJacobson_iff`: an element of a two-sided ideal `J` lies
   in `rad A` exactly when it lies in `rad J`.
 * `NonUnitalSubalgebra.image_coe_nonUnitalJacobson`: `rad J = J ∩ rad A`, as subsets of `A`.
+* `RingHom.le_jacobson_iff_forall_exists_mul_eq_one`: if a ring map restricts to a bijection from a
+  left ideal `I` onto a nonunital subring `J`, then `I` lies in the Jacobson radical exactly when
+  every element of `J` has a quasi-inverse in `J`; `RingHom.forall_exists_mul_eq_one_of_le_jacobson`
+  is the forward implication for a map of `I` onto `J`.
 
 ## References
 
@@ -236,3 +240,45 @@ theorem nonUnitalJacobson_eq_bot_of_eq_bot (hl : ∀ (b : A) {y : A}, y ∈ S �
   exact Subtype.ext this
 
 end NonUnitalSubalgebra
+
+namespace RingHom
+
+variable {U B : Type*} [Ring U] [Ring B] (φ : U →+* B) {I : Ideal U} {J : NonUnitalSubring B}
+
+/-- If a ring map `φ : U → B` sends a left ideal `I` contained in the Jacobson radical of `U` onto
+a nonunital subring `J`, then every element of `J` has a quasi-inverse in `J`. -/
+theorem forall_exists_mul_eq_one_of_le_jacobson (hmaps : Set.MapsTo φ I J)
+    (hsurj : Set.SurjOn φ I J) (hI : I ≤ Ring.jacobson U) :
+    ∀ x ∈ J, ∃ y ∈ J, (1 + x) * (1 + y) = 1 := by
+  intro x hx
+  obtain ⟨z, hz, rfl⟩ := hsurj hx
+  obtain ⟨u, hu⟩ := TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.1 (hI hz) 1
+  rw [one_mul] at hu
+  have hu1 : (↑u⁻¹ : U) - 1 ∈ I := by
+    have : (↑u⁻¹ : U) - 1 = -↑u⁻¹ * z := by
+      rw [eq_sub_of_add_eq' hu.symm, mul_sub, mul_one, neg_mul, u.inv_mul]
+      abel
+    exact this ▸ I.mul_mem_left _ hz
+  refine ⟨φ (↑u⁻¹ - 1), hmaps hu1, ?_⟩
+  simp only [← map_one φ, ← map_add, ← map_mul, add_sub_cancel, ← hu, u.mul_inv]
+
+/-- Let `φ : U → B` restrict to a bijection from the left ideal `I` onto `J`. Then `I` lies in the
+Jacobson radical of `U` exactly when every element of `J` has a quasi-inverse in `J`. -/
+theorem le_jacobson_iff_forall_exists_mul_eq_one (hφ : Set.BijOn φ I J) :
+    I ≤ Ring.jacobson U ↔ ∀ x ∈ J, ∃ y ∈ J, (1 + x) * (1 + y) = 1 := by
+  refine ⟨φ.forall_exists_mul_eq_one_of_le_jacobson hφ.mapsTo hφ.surjOn, fun h => ?_⟩
+  -- Quasi-inverses pull back to `I`, since `φ` is injective there.
+  have key : ∀ z ∈ I, ∃ z' ∈ I, (1 + z) * (1 + z') = 1 := fun z hz => by
+    obtain ⟨y, hy, hxy⟩ := h _ (hφ.mapsTo hz)
+    obtain ⟨z', hz', rfl⟩ := hφ.surjOn hy
+    refine ⟨z', hz', sub_eq_zero.1 (hφ.injOn ?_ I.zero_mem ?_)⟩
+    · have : (1 + z) * (1 + z') - 1 = z + z' + z * z' := by noncomm_ring
+      exact this ▸ I.add_mem (I.add_mem hz hz') (I.mul_mem_left _ hz')
+    · simp [hxy]
+  refine fun z hz => TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.2 fun w => ?_
+  -- The right inverse `1 + z'` of `1 + w * z` has a right inverse itself, so both are units.
+  obtain ⟨z', hz', h₁⟩ := key _ (I.mul_mem_left w hz)
+  obtain ⟨z'', _, h₂⟩ := key z' hz'
+  exact isUnit_iff_exists.2 ⟨_, h₁, (left_inv_eq_right_inv h₁ h₂).symm ▸ h₂⟩
+
+end RingHom

@@ -43,10 +43,18 @@ Borel measurable structure on the scalar field.
 * `TauCeti.hasCompactSupport_of_eq_zero_of_notMem_coordinate_Icc`: a function on real Euclidean
   space vanishing wherever some coordinate leaves its interval, so outside a coordinate box, has
   compact support.
+* `HasCompactSupport.exists_pos_eq_zero_of_lt_abs_apply`: a compactly supported function on
+  real Euclidean space vanishes outside some coordinate cube.
 * `EuclideanSpace.equiv_apply`: `EuclideanSpace.equiv` reads a vector as its coordinates.
 * `EuclideanSpace.dotProduct_ofLp_self`: the coordinate dot product of a real Euclidean vector
   with itself is its squared norm.
+* `EuclideanSpace.ofLp_dotProduct_ofLp`: the coordinate dot product of two real Euclidean vectors
+  is their inner product.
+* `EuclideanSpace.orthonormal_toLp_iff_star_dotProduct`: a family of coordinate vectors is
+  orthonormal in Euclidean space exactly when `star (u a) ⬝ᵥ u b = δₐ_b`.
 * `EuclideanSpace.measurableSet_setOf_forall_pos`: the real positive orthant is measurable.
+* `EuclideanSpace.measurableSet_setOf_neg_and_pos`: the set where one real coordinate is negative
+  and another is positive is measurable.
 * `EuclideanSpace.ext_continuousLinearMap_single`: continuous linear maps on Euclidean space are
   determined by their values on the standard basis vectors.
 * `EuclideanSpace.add_sub_smul_single_apply`: the point `x + (t - xᵢ) eᵢ` is `x` with its `i`-th
@@ -110,6 +118,9 @@ Borel measurable structure on the scalar field.
   a copy in `EuclideanSpace 𝕜 ι` with the same norms and mutual inner products.
 * `EuclideanSpace.sumEquivProd_apply_fst` and `EuclideanSpace.sumEquivProd_apply_snd`: the
   coordinates of the two blocks of `EuclideanSpace.sumEquivProd`.
+* `EuclideanSpace.inner_finAddEquivProd_symm_mk_zero` and
+  `EuclideanSpace.inner_finAddEquivProd_symm_zero_mk`: pairing `ζ ∈ 𝕜ⁿ⁺ᵐ` with a vector supported
+  in one block of `EuclideanSpace.finAddEquivProd` only sees the corresponding block of `ζ`.
 * `EuclideanSpace.sumComplEquivProd`: splitting the coordinates along a predicate `p` identifies
   `EuclideanSpace 𝕜 ι` with `EuclideanSpace 𝕜 {i // p i} × EuclideanSpace 𝕜 {i // ¬p i}`.
 * `EuclideanSpace.finsetComplEquivProd`: splitting the coordinates of `𝕜ⁿ` into those outside a
@@ -130,6 +141,8 @@ Borel measurable structure on the scalar field.
   norm, as a linear isometric automorphism of `EuclideanSpace 𝕜 ι`.
 * `PiLp.inner_single_left`, `PiLp.inner_single_right`: the inner product against `PiLp.single 2 i v`
   extracts the `i`-th coordinate inner product.
+* `PiLp.norm_sq_eq_sum_inner`: the squared norm of an element of a finite Hilbert sum is the sum
+  of the inner products of its components with themselves.
 * `PiLp.adjoint_singleCLM`, `PiLp.adjoint_proj`: the coordinate inclusion into a Hilbert sum and
   the coordinate projection are adjoint to each other.
 * `LinearIsometry.adjoint_piLpExtendByZero_apply`: the adjoint of the zero extension along an
@@ -178,6 +191,26 @@ theorem dotProduct_ofLp_self {ι : Type*} [Fintype ι] (x : EuclideanSpace ℝ �
   rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_eq_star_dotProduct]
   simp
 
+open scoped InnerProductSpace in
+/-- The dot product of the coordinates of two real Euclidean vectors is their inner product. -/
+theorem ofLp_dotProduct_ofLp {ι : Type*} [Fintype ι] (x y : EuclideanSpace ℝ ι) :
+    WithLp.ofLp x ⬝ᵥ WithLp.ofLp y = ⟪x, y⟫_ℝ := by
+  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+
+/-- A family of coordinate vectors is orthonormal in Euclidean space exactly when its
+coordinate Gram matrix is the identity, `star (u a) ⬝ᵥ u b = δₐ_b`. -/
+theorem orthonormal_toLp_iff_star_dotProduct {𝕜 ι κ : Type*} [RCLike 𝕜] [Fintype ι]
+    [DecidableEq κ] {u : κ → ι → 𝕜} :
+    Orthonormal 𝕜 (fun a ↦ WithLp.toLp 2 (u a)) ↔
+      ∀ a b, star (u a) ⬝ᵥ u b = if a = b then 1 else 0 := by
+  simp_rw [orthonormal_iff_ite, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+
+open scoped ComplexConjugate in
+/-- The sum of `conj xⱼ * xⱼ` over the coordinates of a Euclidean vector `x` is `‖x‖²`. -/
+theorem sum_conj_mul_self {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    (x : EuclideanSpace 𝕜 ι) : ∑ j, conj (x j) * x j = (‖x‖ : 𝕜) ^ 2 := by
+  simpa only [PiLp.inner_apply, RCLike.inner_apply'] using inner_self_eq_norm_sq_to_K (𝕜 := 𝕜) x
+
 /-- The positive orthant in finite real Euclidean space is measurable. -/
 theorem measurableSet_setOf_forall_pos {ι : Type*} [Finite ι] :
     MeasurableSet {x : EuclideanSpace ℝ ι | ∀ i, 0 < x i} := by
@@ -185,6 +218,14 @@ theorem measurableSet_setOf_forall_pos {ι : Type*} [Finite ι] :
   rw [Set.ofPred_forall]
   exact MeasurableSet.iInter fun i ↦
     measurableSet_lt (measurable_const (a := (0 : ℝ))) (by fun_prop)
+
+/-- The set of real Euclidean vectors whose `i`-th coordinate is negative and whose `j`-th
+coordinate is positive is measurable. -/
+theorem measurableSet_setOf_neg_and_pos {ι : Type*} (i j : ι) :
+    MeasurableSet {x : EuclideanSpace ℝ ι | x i < 0 ∧ 0 < x j} :=
+  (measurableSet_lt (by fun_prop : Measurable fun x : EuclideanSpace ℝ ι ↦ x i)
+    measurable_const).inter
+    (measurableSet_lt measurable_const (by fun_prop : Measurable fun x : EuclideanSpace ℝ ι ↦ x j))
 
 /-- A quadratic form `∑ i, w i * x i ^ 2` that is diagonal in the coordinates of real Euclidean
 space is positive definite exactly when all of its weights are positive. This is
@@ -729,6 +770,25 @@ theorem sumEquivProd_apply_snd (x : EuclideanSpace 𝕜 (ι ⊕ κ)) (k : κ) :
 
 end sumEquivProd
 
+section finAddEquivProd
+
+/-- Pairing `ζ ∈ 𝕜ⁿ⁺ᵐ` with a vector of the first block `𝕜ⁿ` only sees the first block of `ζ`. -/
+theorem inner_finAddEquivProd_symm_mk_zero (ζ : EuclideanSpace 𝕜 (Fin (n + m)))
+    (w : EuclideanSpace 𝕜 (Fin n)) :
+    inner 𝕜 ζ ((finAddEquivProd (𝕜 := 𝕜) (n := n) (m := m)).symm (w, 0)) =
+      inner 𝕜 (finAddEquivProd ζ).1 w := by
+  simp [inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_add]
+
+/-- Pairing `ζ ∈ 𝕜ⁿ⁺ᵐ` with a vector of the second block `𝕜ᵐ` only sees the second block of
+`ζ`. -/
+theorem inner_finAddEquivProd_symm_zero_mk (ζ : EuclideanSpace 𝕜 (Fin (n + m)))
+    (w : EuclideanSpace 𝕜 (Fin m)) :
+    inner 𝕜 ζ ((finAddEquivProd (𝕜 := 𝕜) (n := n) (m := m)).symm (0, w)) =
+      inner 𝕜 (finAddEquivProd ζ).2 w := by
+  simp [inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_add]
+
+end finAddEquivProd
+
 section sumCompl
 
 variable (𝕜) (p : ι → Prop) [DecidablePred p]
@@ -1030,6 +1090,16 @@ theorem hasCompactSupport_of_eq_zero_of_notMem_coordinate_Icc {ι α : Type*}
     obtain ⟨i, hi⟩ := hx
     exact hf x i hi
 
+/-- A compactly supported function on real Euclidean space vanishes whenever some coordinate
+has absolute value greater than a fixed positive bound. -/
+theorem _root_.HasCompactSupport.exists_pos_eq_zero_of_lt_abs_apply {ι α : Type*}
+    [Finite ι] [Zero α] {f : EuclideanSpace ℝ ι → α} (hf : HasCompactSupport f) :
+    ∃ M : ℝ, 0 < M ∧ ∀ x, (∃ i, M < |x i|) → f x = 0 := by
+  let := Fintype.ofFinite ι
+  obtain ⟨M, hM, hm⟩ := hf.exists_pos_le_norm
+  refine ⟨M, hM, fun x ⟨i, hi⟩ ↦ hm x (hi.le.trans ?_)⟩
+  simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le x i
+
 variable {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 /-- Sum the coordinates of a Euclidean vector over each fibre of `f`.
@@ -1139,6 +1209,12 @@ variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] {F : ι �
 @[simp] theorem inner_single_right (i : ι) (v : F i) (w : PiLp 2 F) :
     ⟪w, PiLp.single 2 i v⟫_𝕜 = ⟪w i, v⟫_𝕜 := by
   rw [← inner_conj_symm, inner_single_left, inner_conj_symm]
+
+omit [DecidableEq ι] in
+/-- The squared norm of an element of a finite Hilbert sum is the sum of the inner products of its
+components with themselves: `‖x‖² = ∑ᵢ ⟪xᵢ, xᵢ⟫`. -/
+theorem norm_sq_eq_sum_inner (x : PiLp 2 F) : (‖x‖ : 𝕜) ^ 2 = ∑ i, ⟪x i, x i⟫_𝕜 :=
+  (inner_self_eq_norm_sq_to_K x).symm.trans (PiLp.inner_apply x x)
 
 section Adjoint
 

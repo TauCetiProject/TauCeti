@@ -110,9 +110,10 @@ whenever `L/K` is Galois and `𝔪` is invariant under `Gal(L/K)`-transport
   `TauCeti.ClassFieldTheory.finrank_hilbertClassField` and
   `TauCeti.ClassFieldTheory.finrank_narrowHilbertClassField`: the degrees are the order of the ray
   class group, the class number and the order of the narrow class group.
-* `TauCeti.ClassFieldTheory.isArithFrobAt_hilbertClassArtinEquiv_mk0`: the Artin symbol of the
-  class of a prime of `K` is an arithmetic Frobenius at every prime of the Hilbert class field
-  above it.
+* `TauCeti.ClassFieldTheory.isArithFrobAt_hilbertClassArtinEquiv_mk0` and
+  `TauCeti.ClassFieldTheory.isArithFrobAt_narrowHilbertClassArtinEquiv_mk0`: the Artin symbol of
+  the (narrow) class of a prime of `K` is an arithmetic Frobenius at every prime of the (narrow)
+  Hilbert class field above it.
 * `TauCeti.ClassFieldTheory.hilbertClassField_eq_bot_iff`: the Hilbert class field is `K` itself
   exactly when `K` has class number one.
 * `TauCeti.ClassFieldTheory.exists_notMem_range_ideleClassNormMap_hilbertClassField`: when the
@@ -441,6 +442,28 @@ theorem narrowHilbertClassArtinEquiv_symm_apply (σ : Gal(narrowHilbertClassFiel
       narrowEquivNarrowClassGroup ((rayClassArtinEquiv (narrowModulus K)).symm σ) :=
   (rfl)
 
+variable {K} in
+/-- **The splitting law for the narrow Hilbert class field**: the Artin symbol of the narrow class
+of a nonzero ideal `I` of `𝓞 K` is an arithmetic Frobenius at every prime of the narrow Hilbert
+class field above `I` (such a prime exists only when `I` is prime). -/
+theorem isArithFrobAt_narrowHilbertClassArtinEquiv_mk0 (I : (Ideal (𝓞 K))⁰)
+    (Q : Ideal (𝓞 (narrowHilbertClassField K))) [Q.IsPrime] [Q.LiesOver (I : Ideal (𝓞 K))] :
+    IsArithFrobAt (𝓞 K) (narrowHilbertClassArtinEquiv K (NarrowClassGroup.mk0 I)) Q := by
+  -- The narrow modulus has no finite part, so every nonzero ideal is prime to it.
+  have hJ : (I : Ideal (𝓞 K)) ∈ integralIdealsPrimeTo (narrowModulus K) := by
+    rw [Modulus.mem_integralIdealsPrimeTo, Modulus.isCoprimeTo_iff, narrowModulus_support]
+    exact ⟨nonZeroDivisors.coe_ne_zero I, by simp⟩
+  let J : integralIdealsPrimeTo (narrowModulus K) := ⟨I, hJ⟩
+  have hclass : NarrowClassGroup.mk0 I =
+      narrowEquivNarrowClassGroup (idealClass (narrowModulus K) J) := by
+    rw [idealClass_apply, narrowEquivNarrowClassGroup_rayClassMk, ← NarrowClassGroup.mk_mk0]
+    exact congrArg NarrowClassGroup.mk (Units.ext (by
+      rw [NumberFieldArithmetic.coe_integralIdealsAwayHom, FractionalIdeal.coe_mk0]))
+  -- The ideal underlying `J = ⟨I, hJ⟩` is that of `I` by definition.
+  have : Q.LiesOver (J : Ideal (𝓞 K)) := ‹_›
+  rw [hclass, narrowHilbertClassArtinEquiv_narrowEquivNarrowClassGroup, rayClassArtinEquiv_apply]
+  exact isArithFrobAt_rayClassArtinMap_idealClass _ J Q
+
 /-- **The degree of the narrow Hilbert class field is the order of the narrow class group.** -/
 @[simp high]
 theorem finrank_narrowHilbertClassField :
@@ -660,6 +683,12 @@ instance finiteDimensional_rayClassFieldOver :
     FiniteDimensional K (rayClassFieldOver K 𝔪) := by
   have := (algebraMap K L).charZero
   exact Module.Finite.of_restrictScalars_finite ℚ K (rayClassFieldOver K 𝔪)
+
+/-- `rayClassFieldOver K 𝔪` is the fraction field of its ring of integers. Instance search does
+not find this within its heartbeat budget, so it is stated directly. -/
+instance isFractionRing_rayClassFieldOver :
+    IsFractionRing (𝓞 (rayClassFieldOver K 𝔪)) (rayClassFieldOver K 𝔪) :=
+  NumberField.RingOfIntegers.instIsFractionRingOfIsAlgebraicRat
 
 /-- **The norm group of `rayClassFieldOver K 𝔪` over `L` is `raySubgroup 𝔪`.** -/
 @[simp]

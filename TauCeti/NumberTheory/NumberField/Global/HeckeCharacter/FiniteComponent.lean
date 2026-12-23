@@ -171,7 +171,7 @@ theorem exists_modulus_finitePart_eq_one (χ : HeckeCharacter K) :
   -- `χ` as a character of the idele group, and a neighbourhood of `1` on which it kills every
   -- subgroup.
   let f : IdeleGroup (𝓞 K) K →ₜ* ℂˣ :=
-    χ.comp (Subgroup.quotientMkContinuousMonoidHom (IdeleGroup.principalSubgroup (𝓞 K) K))
+    χ.comp (QuotientTopGroup.mk (IdeleGroup.principalSubgroup (𝓞 K) K))
   obtain ⟨N, hN, hNker⟩ := f.exists_mem_nhds_one_forall_le_ker
   obtain ⟨𝔪, h𝔪⟩ := exists_ideleCongruenceSubgroup_ofFiniteIdele_mem_of_mem_nhds hN
   -- The finite parts of the ideles of `ideleCongruenceSubgroup 𝔪` form a subgroup inside `N`.
@@ -277,7 +277,7 @@ theorem conductorExponent_inv (χ : HeckeCharacter K) (v : HeightOneSpectrum (�
 theorem conductorExponent_mul_le (χ ψ : HeckeCharacter K) (v : HeightOneSpectrum (𝓞 K)) :
     (χ * ψ).conductorExponent v ≤ max (χ.conductorExponent v) (ψ.conductorExponent v) := by
   refine (conductorExponent_le_iff _ v _).mpr fun u hu ↦ ?_
-  rw [finiteComponent_mul, ContinuousMonoidHom.mul_apply,
+  rw [finiteComponent_mul, mul_apply,
     χ.finiteComponent_eq_one_of_mem_unitFiltration
       (TauCeti.unitFiltration_antitone (le_max_left _ _) hu),
     ψ.finiteComponent_eq_one_of_mem_unitFiltration
@@ -578,7 +578,7 @@ theorem coe_finiteComponent_eq_unitaryPart_mul_cpow (χ : HeckeCharacter K)
     (χ.finiteComponent v ϖ : ℂ) =
       χ.unitaryPart.finiteComponent v ϖ * (v.asIdeal.absNorm : ℂ) ^ (-(χ.shift : ℂ)) := by
   conv_lhs => rw [← χ.unitaryPart_mul_normPow_shift]
-  rw [finiteComponent_mul, ContinuousMonoidHom.mul_apply, Units.val_mul]
+  rw [finiteComponent_mul, mul_apply, Units.val_mul]
   congr 1
   -- `N(v)` is a positive natural number, so `(N(v)⁻¹) ^ σ = N(v) ^ (-σ)`.
   have harg : (v.asIdeal.absNorm : ℂ).arg ≠ Real.pi := by
@@ -596,8 +596,15 @@ theorem norm_finiteComponent_of_valued_eq_exp_neg_one (χ : HeckeCharacter K)
     ‖(χ.finiteComponent v ϖ : ℂ)‖ = (v.asIdeal.absNorm : ℝ) ^ (-χ.shift) := by
   rw [coe_finiteComponent_eq_unitaryPart_mul_cpow χ v hϖ, norm_mul, finiteComponent_apply,
     norm_unitaryPart, one_mul, Complex.norm_natCast_cpow_of_pos
-      (NumberField.HeightOneSpectrum.one_lt_absNorm v).pos]
+      (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).pos]
   simp
+
+/-- Every finite component of a unitary Hecke character (`χ.shift = 0`) has modulus one. -/
+theorem norm_finiteComponent_eq_one_of_shift_eq_zero {χ : HeckeCharacter K}
+    (hχ₀ : χ.shift = 0) (v : HeightOneSpectrum (𝓞 K)) (u : (v.adicCompletion K)ˣ) :
+    ‖(χ.finiteComponent v u : ℂ)‖ = 1 := by
+  rw [finiteComponent_apply]
+  exact (shift_eq_zero_iff χ).mp hχ₀ _
 
 end HeckeCharacter
 

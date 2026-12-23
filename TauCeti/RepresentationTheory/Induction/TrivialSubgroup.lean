@@ -494,8 +494,10 @@ trivial subgroup by right translation: `(g • v) h = v (h * g)`. -/
 theorem indBotEquivFinsupp_ρ_apply (X : Type u) [AddCommGroup X] [Module k X] (g : G)
     (v : indBot k G X) (h : G) :
     indBotEquivFinsupp k G X ((indBot k G X).ρ g v) h = indBotEquivFinsupp k G X v (h * g) := by
-  refine LinearMap.congr_fun (f := Finsupp.lapply h ∘ₗ (indBotEquivFinsupp k G X).toLinearMap ∘ₗ
-      (indBot k G X).ρ g) (g := Finsupp.lapply (h * g) ∘ₗ (indBotEquivFinsupp k G X).toLinearMap)
+  refine LinearMap.congr_fun
+    (f := FunLike.evalLinearMap k (G →₀ X) h ∘ₗ (indBotEquivFinsupp k G X).toLinearMap ∘ₗ
+      (indBot k G X).ρ g)
+    (g := FunLike.evalLinearMap k (G →₀ X) (h * g) ∘ₗ (indBotEquivFinsupp k G X).toLinearMap)
     (IndV.hom_ext _ _ fun h' ↦ LinearMap.ext fun x ↦ ?_) v
   -- On the generator `⟦h' ⊗ₜ x⟧` both sides are values of single functions. The goal is restated
   -- with the generator folded: `IndV.mk` is a reducible abbreviation for a composite of linear
@@ -508,7 +510,7 @@ theorem indBotEquivFinsupp_ρ_apply (X : Type u) [AddCommGroup X] [Module k X] (
       (IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) h' x) (h * g)
   rw [Representation.ind_mk, indBotEquivFinsupp_mk, indBotEquivFinsupp_mk, Finsupp.single_apply,
     Finsupp.single_apply]
-  simp only [mul_inv_eq_iff_eq_mul]
+  simp only [eq_mul_inv_iff_mul_eq]
 
 /-- For any group, `k[G]` is induced from the trivial subgroup: `Ind_⊥^G k ≅ k[G ⧸ ⊥] ≅ k[G]`. -/
 def indBotIsoLeftRegular : indBot k G k ≅ leftRegular k G :=
@@ -522,9 +524,9 @@ theorem indBotIsoLeftRegular_hom_hom_apply_coeff (v : indBot k G k) (g : G) :
         (((indBotIsoLeftRegular : indBot k G k ≅ leftRegular k G).hom.hom v).coeff g)) =
       indBotEquivFinsupp k G k v g⁻¹ := by
   refine LinearMap.congr_fun
-    (f := Finsupp.lapply g ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap ∘ₗ
+    (f := FunLike.evalLinearMap k (G →₀ k) g ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap ∘ₗ
       (indBotIsoLeftRegular : indBot k G k ≅ leftRegular k G).hom.hom.toLinearMap)
-    (g := Finsupp.lapply g⁻¹ ∘ₗ (indBotEquivFinsupp k G k).toLinearMap)
+    (g := FunLike.evalLinearMap k (G →₀ k) g⁻¹ ∘ₗ (indBotEquivFinsupp k G k).toLinearMap)
     (IndV.hom_ext _ _ fun h ↦ LinearMap.ext fun a ↦ ?_) v
   -- Keep `IndV.mk` folded while exposing the two composed representation maps: rewriting the
   -- composition directly unfolds this reducible generator, after which the generator lemmas below

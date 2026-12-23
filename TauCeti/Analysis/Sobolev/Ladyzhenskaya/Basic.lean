@@ -16,6 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Sobolev.GraphStep.Density
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
@@ -201,7 +202,7 @@ theorem integral_norm_pow_four_le_of_finrank_eq_two (hE : finrank ℝ E = 2) {u 
   -- Square the inequality for `eLpNorm`, using `‖u‖₄⁴ = (‖u‖₄²)²`.
   have key : eLpNorm u 4 volume ^ 4 ≤
       (eLpNorm u 2 volume * eLpNorm (fderiv ℝ u) 2 volume) ^ 2 :=
-    (pow_mul _ 2 2).trans_le (pow_le_pow_left' (eLpNorm_four_sq_le_of_finrank_eq_two hE hc hu) 2)
+    (pow_mul _ 2 2).trans_le (pow_le_pow_left (eLpNorm_four_sq_le_of_finrank_eq_two hE hc hu) 2)
   have hfin : (eLpNorm u 2 volume * eLpNorm (fderiv ℝ u) 2 volume) ^ 2 ≠ ⊤ :=
     ENNReal.pow_ne_top (ENNReal.mul_ne_top
       (hu.continuous.memLp_of_hasCompactSupport hc).eLpNorm_ne_top
@@ -232,12 +233,7 @@ theorem W1p.eLpNorm_value_four_sq_le_of_finrank_eq_two (hE : finrank ℝ E = 2)
       eLpNorm (W1p.value u) 2 volume * eLpNorm (W1p.gradient u) 2 volume := by
   have hg : MemLp (fun x ↦ innerSL ℝ (W1p.gradient u x)) 2 volume :=
     (innerSL ℝ).comp_memLp' (Lp.memLp_of_restrict_coe_opens_top _)
-  have hnorm : eLpNorm (fun x ↦ innerSL ℝ (W1p.gradient u x)) 2 volume =
-      eLpNorm (W1p.gradient u) 2 volume :=
-    eLpNorm_congr_norm_ae hg.aestronglyMeasurable
-      (Lp.memLp_of_restrict_coe_opens_top _).aestronglyMeasurable
-      (Eventually.of_forall fun x ↦ innerSL_apply_norm ℝ _)
-  rw [← hnorm]
+  rw [← eLpNorm_innerSL_comp (𝕜 := ℝ) (W1p.gradient u)]
   exact (W1p.hasWeakFDerivOn u).eLpNorm_four_sq_le_of_finrank_eq_two hE
     (Lp.memLp_of_restrict_coe_opens_top _) hg
 
@@ -246,7 +242,8 @@ theorem W1p.memLp_value_four_of_finrank_eq_two (hE : finrank ℝ E = 2)
     (u : W1p (volume : Measure E) ⊤ 2) : MemLp (W1p.value u) 4 volume := by
   have h := (W1p.eLpNorm_value_four_sq_le_of_finrank_eq_two hE u).trans_lt (ENNReal.mul_lt_top
     (W1p.memLp_value u).eLpNorm_lt_top (W1p.memLp_gradient u).eLpNorm_lt_top)
-  exact memLp_iff.2 ((ENNReal.pow_lt_top_iff.1 h).resolve_right two_ne_zero)
+  exact (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2
+    ((ENNReal.pow_lt_top_iff.1 h).resolve_right two_ne_zero)
 
 section OperatorField
 
@@ -317,7 +314,8 @@ theorem HasWeakFDerivOn.memLp_four_of_finrank_eq_two (hE : finrank ℝ E = 2)
     (hV2 : MemLp V 2) (hW2 : MemLp W 2) : MemLp V 4 := by
   have h := (hV.eLpNorm_four_sq_le_four_mul_of_finrank_eq_two hE hV2 hW2).trans_lt
     (ENNReal.mul_lt_top (by simp) (ENNReal.mul_lt_top hV2.eLpNorm_lt_top hW2.eLpNorm_lt_top))
-  exact memLp_iff.2 ((ENNReal.pow_lt_top_iff.1 h).resolve_right two_ne_zero)
+  exact (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2
+    ((ENNReal.pow_lt_top_iff.1 h).resolve_right two_ne_zero)
 
 end OperatorField
 

@@ -326,12 +326,14 @@ theorem ofEquiv_eq_mul_mul_inv {k : ℕ} (e e' : ι ≃ Fin k) (u : GL ι A) :
 
 variable {R : Type*} [Ring R]
 
-/-- Conjugating the class in `GL_∞(R)` of the diagonal matrix `diagGL s` by the class of the
+/-- Conjugating the class in `GL_∞(R)` of the diagonal matrix `GeneralLinearGroup.diagonal s` by the
+class of the
 permutation matrix of `σ` gives the class of the diagonal matrix with entry `s (σ⁻¹ i)` at `i`. -/
 theorem of_permutationGL_mul_of_diagGL_mul_inv {n : ℕ} (σ : Equiv.Perm (Fin n))
     (s : Fin n → Rˣ) :
-    of R n (permutationGL σ) * of R n (diagGL s) * (of R n (permutationGL σ))⁻¹ =
-      of R n (diagGL fun i ↦ s (σ⁻¹ i)) := by
+    of R n (permutationGL σ) * of R n (GeneralLinearGroup.diagonal s) *
+        (of R n (permutationGL σ))⁻¹ =
+      of R n (GeneralLinearGroup.diagonal fun i ↦ s (σ⁻¹ i)) := by
   rw [← map_inv, ← map_mul, ← map_mul, permutationGL_mul_diagGL_mul_inv]
 
 end StableGeneralLinearGroup

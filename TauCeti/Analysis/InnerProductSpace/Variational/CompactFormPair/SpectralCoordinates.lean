@@ -84,7 +84,8 @@ theorem spectrum_closedFormOperator [CompleteSpace V] :
   have hlow : IsClosed low := by
     have hon : Orthonormal 𝕜 (fun i ↦ P.inclusion (u i)) := by
       simpa only [hb] using b.orthonormal
-    exact ((finite_setOf_eigenvalue_le hon heq _).image _).isClosed
+    exact ((finite_setOf_eigenvalue_le
+      (linearIndependent_of_orthonormal_inclusion hon) heq _).image _).isClosed
   have hclosed : IsClosed (low ∪ {w : 𝕜 | RCLike.re z + 1 ≤ RCLike.re w}) :=
     hlow.union (isClosed_le continuous_const RCLike.continuous_re)
   have hsubset : Set.range (fun i ↦ (lam i : 𝕜)) ⊆
@@ -99,9 +100,9 @@ theorem spectrum_closedFormOperator [CompleteSpace V] :
 
 /-- The represented operator has a bounded resolvent at `z` exactly when no basis eigenvalue
 equals `z`. -/
-theorem mem_resolventSet_iff [CompleteSpace V] {z : 𝕜} :
+theorem mem_continuousResolventSet_iff [CompleteSpace V] {z : 𝕜} :
     z ∈ (ContinuousLinearMap.closedFormOperator P.inclusion P.injective P.denseRange
-      P.form).resolventSet ↔ ∀ i, z ≠ (lam i : 𝕜) := by
+      P.form).continuousResolventSet ↔ ∀ i, z ≠ (lam i : 𝕜) := by
   apply not_iff_not.mp
   rw [← LinearPMap.mem_spectrum_iff, spectrum_closedFormOperator hb heq]
   simp [eq_comm]

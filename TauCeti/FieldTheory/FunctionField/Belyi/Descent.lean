@@ -363,11 +363,11 @@ theorem isContinuous_iff_exists_openSubgroup_fixes_embedding
   have heq : (D.ringEquiv σ : X →+* X).comp M₀.embedding = M₀.embedding := by
     refine RingHom.eq_of_eqOn_of_field_closure_eq_top hclos ?_
     rintro z (⟨c, rfl⟩ | hz)
-    · simp only [RingHom.coe_comp, Function.comp_apply, RingEquiv.coe_toRingHom,
+    · simp only [RingHom.coe_comp, Function.comp_apply, RingHom.coe_coe,
         M₀.embedding_algebraMap, D.ringEquiv_algebraMap, IntermediateField.algebraMap_apply,
         (mem_fixingSubgroup_iff E₀ σ).mp hσE c c.property]
     · exact hσS z hz
-  simpa only [RingHom.coe_comp, Function.comp_apply, RingEquiv.coe_toRingHom,
+  simpa only [RingHom.coe_comp, Function.comp_apply, RingHom.coe_coe,
     D.ringEquiv_apply] using DFunLike.congr_fun heq y
 
 /-- **Finite-level criterion for continuity.** Relative to a model `M₀` of `X` over a finite

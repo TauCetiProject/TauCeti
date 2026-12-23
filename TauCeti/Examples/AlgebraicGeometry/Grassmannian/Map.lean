@@ -45,7 +45,7 @@ noncomputable def firstLine : G(1, R × R; R) :=
 theorem firstLine_toSubmodule :
     (firstLine R).toSubmodule = LinearMap.range (LinearMap.inl R R R) := by
   rw [firstLine, toSubmodule_ofSurjective]
-  exact LinearMap.ker_snd R R R
+  rw [LinearMap.ker_snd, LinearMap.range_inl]
 
 variable {R} {A : Type u} [CommRing A] [Algebra R A]
 

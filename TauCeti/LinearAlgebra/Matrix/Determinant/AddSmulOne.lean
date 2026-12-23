@@ -18,7 +18,8 @@ sets of indices. For a matrix `A` on an arbitrary index type and a finite set `S
 the same expansion of the restriction `A_S` runs over the subsets of `S`. Over an ordered
 commutative ring this gives a lower bound: if every principal minor of `M` on a subset of `s` is
 nonnegative and `0 ≤ t`, then the principal minor of `M + t • 1` on `s` is at least `t ^ #s`, the
-term of the empty minor.
+term of the empty minor. Before the terms are grouped into minors, `det (A - x • 1)` is a sum over
+permutations `σ` and sets `S` of positions where the factor `A (σ i) i` is taken.
 
 The expansion comes from Mathlib's `Matrix.charpoly_coeff_eq_sum_minors`, the coefficients of the
 characteristic polynomial as signed sums of principal minors.
@@ -31,6 +32,8 @@ characteristic polynomial as signed sums of principal minors.
   into the principal minors of `A` on the subsets of a finite set `S`.
 * `Matrix.pow_card_le_principalMinor_add_smul_one`: if every principal minor of `M` on a subset
   of `s` is nonnegative and `0 ≤ t`, then `t ^ #s ≤ (M + t • 1).principalMinor s`.
+* `Matrix.det_sub_smul_one_eq_sum`: the expansion of `det (A - x • 1)` over permutations and
+  sets of positions.
 -/
 
 public section
@@ -113,5 +116,17 @@ theorem pow_card_le_principalMinor_add_smul_one [CommRing R] [PartialOrder R] [I
           (empty_mem_powerset s)
     _ = (M + t • 1).principalMinor s := by
         rw [hsub, det_submatrix_add_smul_one_eq_sum_principalMinor]
+
+/-- `det (A - x • 1)` expanded over permutations `σ` and over the set `S` of positions `i` where
+the factor `A (σ i) i` is taken rather than `-x δ_{σ i, i}`. -/
+theorem det_sub_smul_one_eq_sum [Fintype ι] [CommRing R] (A : Matrix ι ι R) (x : R) :
+    (A - x • 1).det = ∑ σ : Equiv.Perm ι, ((Equiv.Perm.sign σ : ℤ) : R) *
+      ∑ S : Finset ι, (∏ i ∈ S, A (σ i) i) * ∏ i ∈ Sᶜ, -x * if σ i = i then 1 else 0 := by
+  rw [det_apply']
+  refine sum_congr rfl fun σ _ ↦ congrArg _ ?_
+  simp_rw [Matrix.sub_apply, sub_eq_add_neg]
+  rw [Fintype.prod_add]
+  refine sum_congr rfl fun S _ ↦ congrArg _ (prod_congr rfl fun i _ ↦ ?_)
+  by_cases h : σ i = i <;> simp [h]
 
 end Matrix

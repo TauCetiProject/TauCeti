@@ -94,26 +94,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   [CompleteSpace F]
 
-/-- The weak derivative of a field in `H¹(E, F)`, as a class for the volume measure instead of its
-restriction to `⊤`. -/
-private def weakFDerivVolumeL :
-    WeakDerivStep volume ⊤ 2
-      (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E)))) →L[ℝ]
-      Lp (E →L[ℝ] F) 2 (volume : Measure E) :=
-  (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top volume)).toLinearIsometry
-    |>.toContinuousLinearMap.comp (WeakDerivStep.weakFDerivL _)
-
-/-- Passing from the restriction to `⊤` to the volume measure does not change the
-representative. -/
-private theorem weakFDerivVolumeL_apply_apply (v : WeakDerivStep volume ⊤ 2
-      (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) (x : E) :
-    weakFDerivVolumeL v x = WeakDerivStep.weakFDeriv _ v x := by
-  -- Plain `simp` first rewrites `↑⊤` to `univ` inside the `Lp` types and unfolds the isometric
-  -- cast to a bare `cast`, after which neither `weakFDerivL_apply` nor `coeFn_cast_Lp` matches.
-  simp only [weakFDerivVolumeL, ContinuousLinearMap.comp_apply,
-    LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
-    coeFn_castLpₗᵢ, WeakDerivStep.weakFDerivL_apply]
-
 variable (F) in
 /-- **The convective form** `b(u, v, w) = ∫ ⟪(u · ∇) v, w⟫ = ∫ ⟪∇v(x) (u(x)), w(x)⟫` on
 `H¹(E, E) × H¹(E, F) × H¹(E, F)`, as a continuous trilinear form, in dimension `d ∈ {2, 3, 4}`. -/
@@ -127,7 +107,9 @@ def convectiveForm (hd : finrank ℝ E ∈ Icc 2 4) :
   (compL ℝ _ _ _ (((innerSL ℝ : F →L[ℝ] F →L[ℝ] ℝ).lpPairing volume (4⁻¹ + 2⁻¹)⁻¹ 4).flip.comp
       (WeakDerivStep.toLpFourL hd)).flip).comp
     (((ContinuousLinearMap.id ℝ (E →L[ℝ] F)).flip.holderL volume 4 2 (4⁻¹ + 2⁻¹)⁻¹).bilinearComp
-      (WeakDerivStep.toLpFourL hd) weakFDerivVolumeL)
+      (WeakDerivStep.toLpFourL hd)
+      (WeakDerivStep.topWeakFDerivL (ContinuousLinearMap.id ℝ
+        (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))))
 
 variable (hd : finrank ℝ E ∈ Icc 2 4)
   (u : WeakDerivStep volume ⊤ 2
@@ -145,13 +127,14 @@ theorem convectiveForm_apply :
   have h : convectiveForm F hd u v w =
       (innerSL ℝ : F →L[ℝ] F →L[ℝ] ℝ).lpPairing volume (4⁻¹ + 2⁻¹)⁻¹ 4
       ((ContinuousLinearMap.id ℝ (E →L[ℝ] F)).flip.holder (4⁻¹ + 2⁻¹)⁻¹
-        (WeakDerivStep.toLpFourL hd u) (weakFDerivVolumeL v)) (WeakDerivStep.toLpFourL hd w) := rfl
+        (WeakDerivStep.toLpFourL hd u) (WeakDerivStep.topWeakFDerivL _ v))
+        (WeakDerivStep.toLpFourL hd w) := rfl
   rw [h, lpPairing_eq_integral]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_holder (r := (4⁻¹ + 2⁻¹)⁻¹) (ContinuousLinearMap.id ℝ (E →L[ℝ] F)).flip
-      (WeakDerivStep.toLpFourL hd u) (weakFDerivVolumeL v),
+      (WeakDerivStep.toLpFourL hd u) (WeakDerivStep.topWeakFDerivL _ v),
     WeakDerivStep.coeFn_toLpFourL hd u, WeakDerivStep.coeFn_toLpFourL hd w] with x hx hu hw
-  rw [hx, hu, hw, weakFDerivVolumeL_apply_apply, flip_apply, ContinuousLinearMap.id_apply,
+  rw [hx, hu, hw, WeakDerivStep.coeFn_topWeakFDerivL, flip_apply, ContinuousLinearMap.id_apply,
     innerSL_apply_apply]
 
 /-- **Hölder's inequality for the convective form**: `|b(u, v, w)| ≤ ‖u‖₄ ‖∇v‖₂ ‖w‖₄`. -/
@@ -306,9 +289,10 @@ theorem memLp_convectiveForm_comp (hu : AEStronglyMeasurable u ν) (hv : AEStron
     (hv2 : MemLp (fun t ↦ WeakDerivStep.prev _ (v t)) ∞ ν)
     (hV : MemLp (fun t ↦ WeakDerivStep.weakFDeriv _ (v t)) 2 ν) :
     MemLp (fun t ↦ convectiveForm F hd (u t) (v t)) (4 / finrank ℝ E) ν :=
-  memLp_iff.2 ((eLpNorm_convectiveForm_comp_le hd hu hv hdiv).trans_lt (ENNReal.mul_lt_top
-    (WeakDerivStep.memLp_toLpFourL_comp hd hu hu2 hU).eLpNorm_lt_top
-    (WeakDerivStep.memLp_toLpFourL_comp hd hv hv2 hV).eLpNorm_lt_top))
+  (memLp_iff_eLpNorm_of_ne_zero (ENNReal.div_pos (by norm_num) (ENNReal.natCast_ne_top _)).ne').2
+    ((eLpNorm_convectiveForm_comp_le hd hu hv hdiv).trans_lt (ENNReal.mul_lt_top
+      (WeakDerivStep.memLp_toLpFourL_comp hd hu hu2 hU).eLpNorm_lt_top
+      (WeakDerivStep.memLp_toLpFourL_comp hd hv hv2 hV).eLpNorm_lt_top))
 
 /-! ### The convective term on `H¹_σ` -/
 

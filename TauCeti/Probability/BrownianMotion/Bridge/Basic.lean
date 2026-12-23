@@ -210,8 +210,8 @@ theorem hasLaw_brownianBridge (hB : IsPreBrownianReal B P) (ht : t ≤ T) :
   rw [hG.map_eq_gaussianReal, integral_brownianBridge hB, variance_brownianBridge hB ht]
   congr 1
   ext
-  have h : (0 : ℝ) ≤ t * (T - t) / T := div_nonneg (mul_nonneg t.property
-      (sub_nonneg.2 ht)) T.property
+  have h : (0 : ℝ) ≤ t * (T - t) / T := div_nonneg (mul_nonneg t.val_nonneg
+      (sub_nonneg.2 ht)) T.val_nonneg
   simpa [NNReal.coe_sub ht] using h
 
 /-- The bridge of a pre-Brownian motion on `[0, T]` is independent of the endpoint `B T`. -/

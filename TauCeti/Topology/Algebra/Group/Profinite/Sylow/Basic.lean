@@ -31,6 +31,9 @@ a separate compatible inverse-limit argument.
   `Sylow` subgroup of that quotient.
 * `IsProPSylow.map_continuousMulEquiv`, `IsProPSylow.map_conj`: the predicate is preserved by
   isomorphisms of topological groups, in particular by conjugation.
+* `ContinuousMulEquiv.map_sInf_isProPSylow`: continuous isomorphisms preserve the intersection
+  of all Sylow pro-`p` subgroups.
+* `isProPSylow_of_not_dvd_index`: a closed pro-`p` subgroup of index prime to `p` is Sylow.
 * `IsProP.isProPSylow_top`: a pro-`p` group is its own Sylow pro-`p` subgroup.
 * `IsProPSylow.not_dvd_index_of_le`: an open subgroup containing a Sylow pro-`p` subgroup of a
   compact group has index prime to `p`.
@@ -72,6 +75,12 @@ theorem isProPSylow_iff : IsProPSylow p P ↔
     IsClosed (P : Set G) ∧ IsProP p P ∧
       ∀ U : OpenNormalSubgroup G, ¬ p ∣ (P.map (QuotientGroup.mk' U.toSubgroup)).index :=
   Iff.rfl
+
+/-- A closed pro-`p` subgroup of index prime to `p` is a Sylow pro-`p` subgroup. -/
+theorem isProPSylow_of_not_dvd_index (hclosed : IsClosed (P : Set G)) (hP : IsProP p P)
+    (hindex : ¬ p ∣ P.index) : IsProPSylow p P :=
+  isProPSylow_iff.mpr ⟨hclosed, hP, fun U hpU ↦
+    hindex (hpU.trans (P.index_map_dvd (QuotientGroup.mk'_surjective U.toSubgroup)))⟩
 
 namespace IsProPSylow
 
@@ -140,6 +149,22 @@ theorem map_conj [SeparatelyContinuousMul G] (hP : IsProPSylow p P) (g : G) :
 
 end IsProPSylow
 
+/-- A continuous group isomorphism preserves the intersection of all Sylow pro-`p`
+subgroups, including when the family is empty. -/
+@[simp]
+theorem _root_.ContinuousMulEquiv.map_sInf_isProPSylow {H : Type v} [Group H] [TopologicalSpace H]
+    (e : G ≃ₜ* H) (p : ℕ) :
+    (sInf {P : Subgroup G | IsProPSylow p P}).map (e : G ≃* H) =
+      sInf {P : Subgroup H | IsProPSylow p P} := by
+  ext x
+  rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv, Subgroup.mem_sInf, Subgroup.mem_sInf]
+  constructor
+  · intro hx P hP
+    have h := hx _ (IsProPSylow.map_continuousMulEquiv hP e.symm)
+    exact (Subgroup.mem_map_iff_mem e.symm.injective).mp h
+  · intro hx P hP
+    exact Subgroup.mem_map_equiv.mp (hx _ (IsProPSylow.map_continuousMulEquiv hP e))
+
 /-- A pro-`p` topological group is its own Sylow pro-`p` subgroup: the top subgroup is closed,
 is pro-`p`, and its image in every quotient by an open normal subgroup is everything, hence of
 index `1`. -/
@@ -204,9 +229,7 @@ theorem isProPSylow_iff_isPGroup_and_not_dvd_index :
         exact bot_le
     simpa only [hindex] using hP.not_dvd_index U
   · rintro ⟨hP, hindex⟩
-    refine isProPSylow_iff.mpr ⟨isClosed_discrete _, isProP_iff_isPGroup.mpr hP, ?_⟩
-    intro U hpU
-    exact hindex (hpU.trans (P.index_map_dvd (QuotientGroup.mk'_surjective U.toSubgroup)))
+    exact isProPSylow_of_not_dvd_index (isClosed_discrete _) (isProP_iff_isPGroup.mpr hP) hindex
 
 variable [Fact p.Prime]
 

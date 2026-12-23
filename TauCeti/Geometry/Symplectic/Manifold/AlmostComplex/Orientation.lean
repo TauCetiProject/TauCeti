@@ -21,6 +21,14 @@ determined by its values `η (e, j e)`: on any basis `b`,
 
 `η b = η (b₀, j b₀) · det_{(b₀, j b₀)} b`,  `b₀ = b 0`.
 
+In particular two top forms agreeing on one such frame are equal
+(`TauCeti.SmoothAlmostComplexStructure.eq_of_apply_frame_eq`). If `e` has coordinates `(a, b)` in
+the frame `(e₀, j e₀)` (`TauCeti.SmoothAlmostComplexStructure.complexFrame_repr_smul_add_smul`),
+then `j e` has coordinates `(-b, a)`
+(`TauCeti.SmoothAlmostComplexStructure.apply_eq_complexFrame_repr_smul_sub_smul`), so
+`det_{(e₀, j e₀)} (e, j e) = a² + b²`
+(`TauCeti.SmoothAlmostComplexStructure.complexFrame_det_apply_frame`).
+
 The determinant is positive when `b` is positively oriented. Hence a top form that is nonnegative
 on every frame `(e, j e)` is nonnegative on every positively oriented basis
 (`TauCeti.SmoothAlmostComplexStructure.apply_basis_nonneg_of_forall_nonneg`). This is the
@@ -28,7 +36,14 @@ pointwise input to the positivity of energy integrals `∫_C u^* ω` of pseudoho
 whose densities `(u^* ω)(e, j e)` are nonnegative when `ω` tames the target structure. Combined
 with the positivity of integration, a continuous compactly supported top form that is nonnegative on
 every frame `(e, j e)` and positive on one has positive integral
-(`TauCeti.SmoothAlmostComplexStructure.integralTopForm_pos_of_forall_nonneg`).
+(`TauCeti.SmoothAlmostComplexStructure.integralTopForm_pos_of_forall_nonneg`). Hence two
+continuous, compactly supported top forms ordered on every frame `(e, j e)` have ordered integrals
+(`TauCeti.SmoothAlmostComplexStructure.integralTopForm_le_of_forall_le`), with equality exactly
+when they agree on every frame
+(`TauCeti.SmoothAlmostComplexStructure.integralTopForm_eq_iff_of_forall_le`). On a compact surface
+the support hypotheses are automatic
+(`TauCeti.SmoothAlmostComplexStructure.integralTopForm_le_of_forall_le_of_compactSpace`,
+`TauCeti.SmoothAlmostComplexStructure.integralTopForm_eq_iff_of_forall_le_of_compactSpace`).
 
 The same frames make pseudoholomorphic maps orientation preserving. Let `u : C → N` be
 pseudoholomorphic between surfaces oriented so that their complex frames are positive. Its
@@ -74,6 +89,50 @@ theorem coe_complexFrame {c : C} {e : TangentSpace I c} (he : e ≠ 0)
     (hc : finrank ℝ (TangentSpace I c) = 2) : ⇑(j.complexFrame he hc) = ![e, j c e] := by
   rw [complexFrame, coe_basisOfLinearIndependentOfCardEqFinrank, almostComplexStructureAt_apply]
 
+omit [FiniteDimensional ℝ E] in
+/-- In the frame `(e₀, j e₀)`, a vector `e` with coordinates `(a, b)` is `a e₀ + b j e₀`. -/
+theorem complexFrame_repr_smul_add_smul {c : C} {e₀ : TangentSpace I c} (he₀ : e₀ ≠ 0)
+    (hc : finrank ℝ (TangentSpace I c) = 2) (e : TangentSpace I c) :
+    (j.complexFrame he₀ hc).repr e 0 • e₀ + (j.complexFrame he₀ hc).repr e 1 • j c e₀ = e := by
+  simpa [Fin.sum_univ_two] using (j.complexFrame he₀ hc).sum_repr e
+
+omit [FiniteDimensional ℝ E] in
+/-- In the frame `(e₀, j e₀)`, if `e` has coordinates `(a, b)` then `j e = a j e₀ - b e₀`, so `j e`
+has coordinates `(-b, a)`. -/
+theorem apply_eq_complexFrame_repr_smul_sub_smul {c : C} {e₀ : TangentSpace I c} (he₀ : e₀ ≠ 0)
+    (hc : finrank ℝ (TangentSpace I c) = 2) (e : TangentSpace I c) :
+    j c e = (j.complexFrame he₀ hc).repr e 0 • j c e₀ - (j.complexFrame he₀ hc).repr e 1 • e₀ := by
+  conv_lhs => rw [← j.complexFrame_repr_smul_add_smul he₀ hc e]
+  simp only [map_add, map_smul, j.apply_apply, smul_neg]
+  abel
+
+omit [FiniteDimensional ℝ E] in
+/-- **The determinant of a complex frame in another.** If `e` has coordinates `(a, b)` in the frame
+`(e₀, j e₀)`, then `det_{(e₀, j e₀)} (e, j e) = a² + b²`. -/
+theorem complexFrame_det_apply_frame {c : C} {e₀ : TangentSpace I c} (he₀ : e₀ ≠ 0)
+    (hc : finrank ℝ (TangentSpace I c) = 2) (e : TangentSpace I c) :
+    (j.complexFrame he₀ hc).det ![e, j c e] =
+      (j.complexFrame he₀ hc).repr e 0 ^ 2 + (j.complexFrame he₀ hc).repr e 1 ^ 2 := by
+  set b₀ := j.complexFrame he₀ hc
+  have hb₀ : ⇑b₀ = ![e₀, j c e₀] := j.coe_complexFrame he₀ hc
+  have h₀ : b₀.repr e₀ = Finsupp.single 0 1 := by simpa [hb₀] using b₀.repr_self 0
+  have h₁ : b₀.repr (j c e₀) = Finsupp.single 1 1 := by simpa [hb₀] using b₀.repr_self 1
+  rw [Basis.det_apply, Matrix.det_fin_two, j.apply_eq_complexFrame_repr_smul_sub_smul he₀ hc e]
+  simp [Basis.toMatrix_apply, h₀, h₁]
+  ring
+
+omit [FiniteDimensional ℝ E] in
+/-- **Top forms are determined by one complex frame.** Two top forms on a two-dimensional tangent
+plane that agree on one frame `(e₀, j e₀)` with `e₀ ≠ 0` are equal. -/
+theorem eq_of_apply_frame_eq {c : C} {e₀ : TangentSpace I c} (he₀ : e₀ ≠ 0)
+    (hc : finrank ℝ (TangentSpace I c) = 2) {η η' : TangentSpace I c [⋀^Fin 2]→L[ℝ] ℝ}
+    (h : η ![e₀, j c e₀] = η' ![e₀, j c e₀]) : η = η' := by
+  -- A top form on the plane is its value on the frame `(e₀, j e₀)` times `det_{(e₀, j e₀)}`.
+  apply ContinuousAlternatingMap.toAlternatingMap_injective
+  rw [η.toAlternatingMap.eq_smul_basis_det (j.complexFrame he₀ hc),
+    η'.toAlternatingMap.eq_smul_basis_det (j.complexFrame he₀ hc)]
+  simp [h]
+
 /-- **Top forms nonnegative on complex frames.** Let `j` be an almost complex structure on a
 surface `C`, oriented at `c` so that every frame `(e, j e)` is positive. A top form `η` on the
 tangent plane at `c` with `η (e, j e) ≥ 0` for every `e` is nonnegative on every positively
@@ -117,6 +176,77 @@ theorem integralTopForm_pos_of_forall_nonneg
   exact integralTopForm_pos o hη hc
     (fun c b hb ↦ j.apply_basis_nonneg_of_forall_nonneg (ho c) (hnn c) b hb)
     ⟨c₀, b₀, ho c₀ b₀ (by rw [hb₀]; simp), hb₀ ▸ hpos⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- If `φ (e, j e) ≤ ψ (e, j e)` on every frame, then `ψ - φ` is nonnegative on every frame. -/
+private theorem sub_apply_frame_nonneg {φ ψ : RoughForm I C ℝ 2}
+    (h : ∀ c e, φ c ![e, j c e] ≤ ψ c ![e, j c e]) (c : C) (e : TangentSpace I c) :
+    0 ≤ (ψ - φ) c ![e, j c e] := by
+  simpa [sub_nonneg] using h c e
+
+/-- **Comparing integrals on complex frames.** Let `j` be an almost complex structure on a
+surface `C`, oriented so that every frame `(e, j e)` is positive. If two continuous, compactly
+supported top forms satisfy `φ (e, j e) ≤ ψ (e, j e)` on every frame, then `∫_C φ ≤ ∫_C ψ`. -/
+theorem integralTopForm_le_of_forall_le
+    (ho : ∀ c (b : Basis (Fin 2) ℝ (TangentSpace I c)), b 1 = j c (b 0) →
+      b.orientation = o.orientationAt c)
+    {φ ψ : RoughForm I C ℝ 2} (hφ : IsSmoothForm I 0 φ) (hψ : IsSmoothForm I 0 ψ)
+    (hcφ : IsCompact (_root_.tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) φ))
+    (hcψ : IsCompact (_root_.tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) ψ))
+    (h : ∀ c e, φ c ![e, j c e] ≤ ψ c ![e, j c e]) :
+    integralTopForm o φ ≤ integralTopForm o ψ := by
+  rw [← sub_nonneg, ← integralTopForm_sub o hψ hφ hcψ hcφ]
+  exact integralTopForm_nonneg o fun c b hb ↦
+    j.apply_basis_nonneg_of_forall_nonneg (ho c) (sub_apply_frame_nonneg j h c) b hb
+
+/-- **The equality case of comparing integrals on complex frames.** Under the hypotheses of
+`TauCeti.SmoothAlmostComplexStructure.integralTopForm_le_of_forall_le`, the two integrals are equal
+exactly when the two top forms agree on every frame `(e, j e)`. -/
+theorem integralTopForm_eq_iff_of_forall_le
+    (ho : ∀ c (b : Basis (Fin 2) ℝ (TangentSpace I c)), b 1 = j c (b 0) →
+      b.orientation = o.orientationAt c)
+    {φ ψ : RoughForm I C ℝ 2} (hφ : IsSmoothForm I 0 φ) (hψ : IsSmoothForm I 0 ψ)
+    (hcφ : IsCompact (_root_.tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) φ))
+    (hcψ : IsCompact (_root_.tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) ψ))
+    (h : ∀ c e, φ c ![e, j c e] ≤ ψ c ![e, j c e]) :
+    integralTopForm o φ = integralTopForm o ψ ↔ ∀ c e, φ c ![e, j c e] = ψ c ![e, j c e] := by
+  refine ⟨fun heq c e ↦ ?_, fun heq ↦
+    (j.integralTopForm_le_of_forall_le ho hφ hψ hcφ hcψ h).antisymm
+      (j.integralTopForm_le_of_forall_le ho hψ hφ hcψ hcφ fun c e ↦ (heq c e).ge)⟩
+  -- A frame where `ψ` exceeds `φ` makes the integral of `ψ - φ` positive.
+  by_contra hne
+  have hpos : 0 < (ψ - φ) c ![e, j c e] :=
+    (sub_apply_frame_nonneg j h c e).lt_of_ne fun h0 ↦ hne (sub_eq_zero.1 h0.symm).symm
+  have := j.integralTopForm_pos_of_forall_nonneg (η := ψ - φ) ho
+    (by rw [sub_eq_add_neg]; exact hψ.add hφ.neg) (HasCompactSupport.sub hcψ hcφ)
+    (sub_apply_frame_nonneg j h) hpos
+  rw [integralTopForm_sub o hψ hφ hcψ hcφ, heq, sub_self] at this
+  exact this.false
+
+/-- **Comparing integrals on complex frames of a compact surface.** On a compact surface `C`,
+oriented so that every frame `(e, j e)` is positive, two continuous top forms with
+`φ (e, j e) ≤ ψ (e, j e)` on every frame satisfy `∫_C φ ≤ ∫_C ψ`. -/
+theorem integralTopForm_le_of_forall_le_of_compactSpace [CompactSpace C]
+    (ho : ∀ c (b : Basis (Fin 2) ℝ (TangentSpace I c)), b 1 = j c (b 0) →
+      b.orientation = o.orientationAt c)
+    {φ ψ : RoughForm I C ℝ 2} (hφ : IsSmoothForm I 0 φ) (hψ : IsSmoothForm I 0 ψ)
+    (h : ∀ c e, φ c ![e, j c e] ≤ ψ c ![e, j c e]) :
+    integralTopForm o φ ≤ integralTopForm o ψ :=
+  j.integralTopForm_le_of_forall_le ho hφ hψ (isClosed_tsupport _).isCompact
+    (isClosed_tsupport _).isCompact h
+
+/-- **The equality case of comparing integrals on complex frames of a compact surface.** Under the
+hypotheses of
+`TauCeti.SmoothAlmostComplexStructure.integralTopForm_le_of_forall_le_of_compactSpace`, the two
+integrals are equal exactly when the two top forms agree on every frame `(e, j e)`. -/
+theorem integralTopForm_eq_iff_of_forall_le_of_compactSpace [CompactSpace C]
+    (ho : ∀ c (b : Basis (Fin 2) ℝ (TangentSpace I c)), b 1 = j c (b 0) →
+      b.orientation = o.orientationAt c)
+    {φ ψ : RoughForm I C ℝ 2} (hφ : IsSmoothForm I 0 φ) (hψ : IsSmoothForm I 0 ψ)
+    (h : ∀ c e, φ c ![e, j c e] ≤ ψ c ![e, j c e]) :
+    integralTopForm o φ = integralTopForm o ψ ↔ ∀ c e, φ c ![e, j c e] = ψ c ![e, j c e] :=
+  j.integralTopForm_eq_iff_of_forall_le ho hφ hψ (isClosed_tsupport _).isCompact
+    (isClosed_tsupport _).isCompact h
 
 end SmoothAlmostComplexStructure
 

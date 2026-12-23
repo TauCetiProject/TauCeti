@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -34,9 +35,6 @@ differential, so its scalar curvature at `(x, t)` is that of the metric at `(x, 
 
 ## Main results
 
-* `TauCeti.IsLocalRiemannianIsometry.subtype_val` and
-  `TauCeti.IsLocalRiemannianIsometry.inclusion`: the inclusions of open submanifolds equipped
-  with `TauCeti.Manifold.instRiemannianBundleOpen` are local Riemannian isometries.
 * `TauCeti.RiemannianIsometry.inner_mfderiv_liftOpens`: reading a smooth Riemannian isometry
   between open submanifolds as an ambient partial diffeomorphism preserves tangent-space inner
   products on the domain open set.
@@ -45,6 +43,9 @@ differential, so its scalar curvature at `(x, t)` is that of the metric at `(x, 
   `RiemannianIsometry` from an open submanifold onto an open ball around `0 : F`.
 * `Bundle.ContMDiffRiemannianMetric.isLocalRiemannianIsometry_restrictOpenTangentSpace`: the
   inclusion of an open submanifold is a local Riemannian isometry from the restricted metric.
+* `Bundle.ContMDiffRiemannianMetric.isLocalRiemannianIsometry_restrict_of_inner_mfderiv_eq`
+  and `Bundle.ContMDiffRiemannianMetric.riemannCurvatureNorm_eq_of_inner_mfderiv_eq`: an
+  agreeing metric gives a local isometry on the open set and transfers the full curvature norm.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_restrictOpenTangentSpace`: the scalar
   curvature of the restricted metric is the scalar curvature of the metric.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_eq_of_eventually_inner_eq`: metrics that agree
@@ -84,40 +85,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- The inclusion `(Subtype.val : U → M)` of an open submanifold, equipped with the restricted
-Riemannian bundle `TauCeti.Manifold.instRiemannianBundleOpen U`, is a local Riemannian isometry. -/
-theorem IsLocalRiemannianIsometry.subtype_val
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (U : Opens M) :
-    IsLocalRiemannianIsometry I I (Subtype.val : U → M) where
-  contMDiff := contMDiff_subtypeVal
-  isInvertible_mfderiv x :=
-    ⟨Manifold.tangentSpaceOpenEquiv (I := I) x, (Manifold.mfderiv_subtype_val x).symm⟩
-  inner_mfderiv x v w := by
-    rw [Manifold.inner_tangentSpace_open U x v w, Manifold.mfderiv_subtype_val,
-      ContinuousLinearEquiv.coe_coe]
-    -- `RiemannianBundle` installs `RiemannianBundle.g.inner` as the fibre `Inner.inner`.
-    rfl
-
-/-- The inclusion `Opens.inclusion h : U → V` between nested open submanifolds, each equipped with
-the restricted Riemannian bundle `TauCeti.Manifold.instRiemannianBundleOpen`, is a local
-Riemannian isometry. -/
-theorem IsLocalRiemannianIsometry.inclusion
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {U V : Opens M} (h : U ≤ V) :
-    IsLocalRiemannianIsometry I I (Opens.inclusion h) where
-  contMDiff := contMDiff_inclusion h
-  isInvertible_mfderiv x :=
-    ⟨(Manifold.tangentSpaceOpenEquiv (I := I) x).trans
-      (Manifold.tangentSpaceOpenEquiv (I := I) (Opens.inclusion h x)).symm, by
-      ext v
-      apply (Manifold.tangentSpaceOpenEquiv (I := I) (Opens.inclusion h x)).injective
-      simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply,
-        ContinuousLinearEquiv.apply_symm_apply] using
-        (Manifold.tangentSpaceOpenEquiv_mfderiv_inclusion_apply h x v).symm⟩
-  inner_mfderiv x v w := by
-    rw [Manifold.inner_tangentSpace_open V, Manifold.inner_tangentSpace_open U,
-      Manifold.tangentSpaceOpenEquiv_mfderiv_inclusion_apply,
-      Manifold.tangentSpaceOpenEquiv_mfderiv_inclusion_apply]
-
 /-- Reading a smooth Riemannian isometry `Ψ : U → V` between open submanifolds as an ambient
 partial diffeomorphism (`PartialDiffeomorph.liftOpens`) preserves tangent-space inner products at
 every point of `U`. -/
@@ -127,44 +94,32 @@ theorem RiemannianIsometry.inner_mfderiv_liftOpens
     {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
     [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-    {U : Opens M} {V : Opens N} (Ψ : RiemannianIsometry I J U V) (hU : Nonempty U)
-    (hV : Nonempty V) {y : M} (hy : y ∈ U) (u v : TangentSpace I y) :
-    inner ℝ (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU hV) y u)
-      (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU hV) y v) =
+    {U : Opens M} {V : Opens N} (Ψ : RiemannianIsometry I J U V)
+    {y : M} (hy : y ∈ U) (u v : TangentSpace I y) :
+    inner ℝ (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens ⟨⟨y, hy⟩⟩) y u)
+      (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens ⟨⟨y, hy⟩⟩) y v) =
         inner ℝ u v := by
-  let e := Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU hV
-  let yU : U := ⟨y, hy⟩
-  have hιU := IsLocalRiemannianIsometry.subtype_val (I := I) U
-  have hιV := IsLocalRiemannianIsometry.subtype_val (I := J) V
-  have he_apply (x : U) : e x = (Ψ x : N) := by
-    simp [e, Diffeomorph.toPartialDiffeomorph_toPartialEquiv]
-  have hy_src : y ∈ e.source := by
-    rw [PartialDiffeomorph.liftOpens_source]
-    exact ⟨yU, by simp [Diffeomorph.toPartialDiffeomorph_toPartialEquiv], rfl⟩
-  have he_diff : MDifferentiableAt I J e y :=
-    (e.contMDiffOn.contMDiffAt (e.open_source.mem_nhds hy_src)).mdifferentiableAt (by simp)
-  have he_comp : (e : M → N) ∘ (Subtype.val : U → M) = (Subtype.val : V → N) ∘ Ψ :=
-    funext he_apply
-  have he_val : e y = (Ψ yU : N) := he_apply yU
-  have hmf (w : TangentSpace I yU) :
-      ((mfderiv I J e y (mfderiv I I (Subtype.val : U → M) yU w) : TangentSpace J (e y)) : F) =
-        ((mfderiv J J (Subtype.val : V → N) (Ψ yU) (mfderiv I J Ψ yU w) :
-          TangentSpace J (Ψ yU : N)) : F) := by
-    have h₁ := mfderiv_comp_apply yU he_diff (hιU.mdifferentiableAt yU) w
-    have h₂ := mfderiv_comp_apply yU (hιV.mdifferentiableAt (Ψ yU)) (Ψ.mdifferentiableAt yU) w
-    have h₃ := DFunLike.congr_fun (mfderiv_congr (I := I) (I' := J) (x := yU) he_comp) w
-    exact h₁.symm.trans (h₃.trans h₂)
-  let u' : TangentSpace I yU := (Manifold.tangentSpaceOpenEquiv (I := I) yU).symm u
-  let v' : TangentSpace I yU := (Manifold.tangentSpaceOpenEquiv (I := I) yU).symm v
-  have hu : mfderiv I I (Subtype.val : U → M) yU u' = u := by
-    rw [Manifold.mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.apply_symm_apply]
-  have hv : mfderiv I I (Subtype.val : U → M) yU v' = v := by
-    rw [Manifold.mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.apply_symm_apply]
-  rw [← hu, ← hv,
-    inner_tangentSpace_congr (I := J) he_val (hmf u') (hmf v'),
-    hιV.inner_mfderiv (Ψ yU), Ψ.inner_mfderiv yU, ← hιU.inner_mfderiv yU]
+  let x : U := ⟨y, hy⟩
+  let Φ := Ψ.toDiffeomorph.toPartialDiffeomorph
+  have hΦ : ⇑Φ = ⇑Ψ := Diffeomorph.coe_toPartialDiffeomorph _
+  have he : Φ.liftOpens ⟨x⟩ y = (Ψ x : N) :=
+    (Φ.liftOpens_apply_coe x).trans (congrArg Subtype.val (congrFun hΦ x))
+  -- Since `↑x` reduces to `y` and both tangent spaces are definitionally `E`, we can use
+  -- the same vectors at `x` and `y`. The inclusion isometry below identifies the inner products.
+  have hd (w : TangentSpace I x) :
+      mfderiv I J (Φ.liftOpens ⟨x⟩) y w =
+        mfderiv J J (Subtype.val : V → N) (Ψ x) (mfderiv I J Ψ x w) := by
+    rw [Manifold.mfderiv_subtype_val_apply]
+    have h := Φ.mfderiv_liftOpens_apply_coe x w
+    rw [hΦ] at h
+    exact h
+  rw [inner_tangentSpace_congr (I := J) he (hd u) (hd v),
+    (IsLocalRiemannianIsometry.subtype_val (I := J) V).inner_mfderiv]
+  refine (Ψ.inner_mfderiv x u v).trans ?_
+  have h := (IsLocalRiemannianIsometry.subtype_val (I := I) U).inner_mfderiv x u v
+  rw [Manifold.mfderiv_subtype_val_apply (I := I) x u,
+    Manifold.mfderiv_subtype_val_apply (I := I) x v] at h
+  exact h.symm
 
 /-- If a smooth map `Φ : M → F` sends an interior point `x₀` to `0`, has differential `L` at `x₀`
 for a linear isometric equivalence `L : TangentSpace I x₀ ≃ₗᵢ[ℝ] F`, and preserves inner products on
@@ -251,6 +206,8 @@ end TauCeti
 
 namespace Bundle.ContMDiffRiemannianMetric
 
+open TauCeti
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
@@ -266,6 +223,39 @@ theorem isLocalRiemannianIsometry_restrictOpenTangentSpace [IsManifold I 1 M] {n
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
   exact g.riemannianBundle_restrictOpenTangentSpace_eq U ▸
     TauCeti.IsLocalRiemannianIsometry.subtype_val U
+
+section Map
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] {f : M → N}
+
+/-- If a smooth map on an open set pulls back the target inner product to `g`, it restricts
+to a local isometry from the open submanifold when the model spaces have the same rank. -/
+theorem isLocalRiemannianIsometry_restrict_of_inner_mfderiv_eq [IsManifold I 1 M] {n : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _)) (U : Opens M)
+    (hdim : Module.finrank ℝ E = Module.finrank ℝ F) (hf : ContMDiffOn I J ∞ f U)
+    (hg : ∀ x ∈ U, ∀ v w, g.inner x v w =
+      @Inner.inner ℝ _ _ (mfderiv I J f x v) (mfderiv I J f x w)) :
+    letI : RiemannianBundle (fun x : U ↦ TangentSpace I x) :=
+      ⟨(g.restrictOpenTangentSpace U).toRiemannianMetric⟩
+    IsLocalRiemannianIsometry I J (f ∘ (Subtype.val : U → M)) := by
+  let _ : RiemannianBundle (fun x : U ↦ TangentSpace I x) :=
+    ⟨(g.restrictOpenTangentSpace U).toRiemannianMetric⟩
+  have hinv (x : U) : (mfderiv I J f (x : M)).IsInvertible :=
+    isInvertible_mfderiv_of_inner_pos hdim fun v hv ↦ (hg x x.property v v) ▸ g.pos x v hv
+  refine ⟨hf.comp_contMDiff contMDiff_subtypeVal Subtype.property,
+    fun x ↦ isInvertible_mfderiv_comp (hinv x)
+      (TauCeti.Manifold.isInvertible_mfderiv_subtype_val x),
+    ?_⟩
+  intro x v w
+  rw [TauCeti.Manifold.mfderiv_comp_subtype_val_apply,
+    TauCeti.Manifold.mfderiv_comp_subtype_val_apply,
+    inner_riemannianBundle (g.restrictOpenTangentSpace U), restrictOpenTangentSpace_inner]
+  simpa only [TauCeti.Manifold.tangentSpaceOpenEquiv_apply] using (hg x x.property v w).symm
+
+end Map
 
 variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
 
@@ -309,6 +299,26 @@ theorem riemannCurvatureNorm_restrictOpenTangentSpace
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
   rw [riemannCurvatureNorm_def, riemannCurvatureNorm_def,
     (g.isLocalRiemannianIsometry_restrictOpenTangentSpace U).riemannCurvatureNorm_map x]
+
+/-- Where a smooth map between equal-dimensional manifolds pulls back the target metric to `g`,
+the full curvature norm of `g` agrees with the target norm at the image point. -/
+theorem riemannCurvatureNorm_eq_of_inner_mfderiv_eq
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [T2Space N] [IsManifold J ∞ N]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)] {f : M → N}
+    (g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)) (U : Opens M)
+    (hdim : Module.finrank ℝ E = Module.finrank ℝ F) (hf : ContMDiffOn I J ∞ f U)
+    (hg : ∀ x ∈ U, ∀ v w, g.inner x v w =
+      @Inner.inner ℝ _ _ (mfderiv I J f x v) (mfderiv I J f x w)) (x : U) :
+    g.riemannCurvatureNorm (x : M) =
+      (CovariantDerivative.leviCivitaConnection J N).riemannCurvatureNorm (f x) := by
+  let _ : RiemannianBundle (fun y : U ↦ TangentSpace I y) :=
+    ⟨(g.restrictOpenTangentSpace U).toRiemannianMetric⟩
+  rw [← g.riemannCurvatureNorm_restrictOpenTangentSpace U x, riemannCurvatureNorm_def]
+  exact (g.isLocalRiemannianIsometry_restrict_of_inner_mfderiv_eq U hdim hf hg
+    |>.riemannCurvatureNorm_map x).symm
 
 /-- Metrics that agree near a point have the same full curvature norm at that point. -/
 theorem riemannCurvatureNorm_eq_of_eventually_inner_eq

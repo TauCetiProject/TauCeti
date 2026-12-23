@@ -15,7 +15,8 @@ For any field `E`, `TauCeti.invSqrtTwo E` (in
 `TauCeti.NumberTheory.NumberField.Global.Adeles.Basic`) is the infinite adele with component
 `1/√2` at every infinite place, satisfying `2 · r · r = 1` (`TauCeti.two_mul_invSqrtTwo_mul_self`).
 When `E` is an algebraic CM field, with the conjugation of the infinite adeles
-(`NumberField.IsCMField.infiniteAdeleConj`) it is self-adjoint (`TauCeti.star_invSqrtTwo`), which
+(`NumberField.IsCMField.infiniteAdeleConj`) it is self-adjoint (`TauCeti.star_invSqrtTwo`), as
+every real infinite adele is (`TauCeti.star_infiniteAdeleOfReal`), which
 together with `TauCeti.two_mul_invSqrtTwo_mul_self` makes `r · (1, −1; 1, 1)` a unitary matrix over
 the infinite adeles.
 -/
@@ -32,9 +33,6 @@ variable (E : Type*) [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMFiel
 /-- The infinite adele `1/√2` of a CM field is fixed by complex conjugation. -/
 @[simp]
 theorem star_invSqrtTwo : star (invSqrtTwo E) = invSqrtTwo E := by
-  funext w
-  apply (InfinitePlace.Completion.isometry_extensionEmbedding w).injective
-  rw [InfiniteAdeleRing.extensionEmbedding_star_apply, extensionEmbedding_invSqrtTwo,
-    Complex.conj_ofReal]
+  rw [invSqrtTwo_eq_infiniteAdeleOfReal, star_infiniteAdeleOfReal]
 
 end TauCeti

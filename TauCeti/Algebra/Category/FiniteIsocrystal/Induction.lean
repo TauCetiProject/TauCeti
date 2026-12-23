@@ -13,7 +13,6 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Ring.Hom
-import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Mk
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.Logic.Function.Iterate
@@ -297,7 +296,7 @@ theorem basis_apply (b : Module.Basis ι L V) (i : Fin f) (k : ι) :
   rcases eq_or_ne j i with rfl | hj
   · simp only [↓reduceIte, Module.Basis.repr_self, Finsupp.single_apply, Prod.mk.injEq, true_and]
     split_ifs <;> simp [iterate_map_one, iterate_map_zero]
-  · simp [hj, Ne.symm hj, iterate_map_zero]
+  · simp [hj, iterate_map_zero]
 
 instance [Module.Finite L V] : Module.Finite L (IndSpace σ f V) :=
   .of_basis (basis (σ := σ) (Module.finBasis L V))
@@ -505,7 +504,7 @@ theorem indStandardBlockEquiv_indFrobenius (y : IndSpace σ f (Fin r → L)) :
       rw [Nat.mul_comm r f, hsucc]
       exact Nat.mul_left_cancel_iff (by omega)
     simp only [hj1, ↓reduceIte, iterate_zero_apply, standardBlockFrobenius_apply_finRotate, hcond]
-    rw [← RingEquiv.coe_toRingHom ρ, apply_eq_iterate_of_eq_pow hρ, RingHom.coe_coe,
+    rw [← RingHom.coe_coe ρ, apply_eq_iterate_of_eq_pow hρ, RingHom.coe_coe,
       ← iterate_succ_apply' σ, Nat.succ_eq_add_one, hj1]
   · have hne : (j : ℕ) + f * k + 1 ≠ r * f := by omega
     simp only [hj1, ↓reduceIte, iterate_succ_apply', hne, one_mul]

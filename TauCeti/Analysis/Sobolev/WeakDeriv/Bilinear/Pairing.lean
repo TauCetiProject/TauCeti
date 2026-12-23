@@ -12,7 +12,6 @@ import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Basic
-import TauCeti.Analysis.Convolution.LocallyIntegrable
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
@@ -212,18 +211,12 @@ private theorem convolution_indicator_mem_topologicalClosure [CompleteSpace V] [
     · simpa [hsΩ] using C.le_topologicalClosure (hs hsΩ)
     · simp only [indicator_of_notMem hsΩ]
       exact zero_mem _
-  have hWYl : LocallyIntegrable fun s ↦ ((Ω : Set ℝ).indicator w s, (Ω : Set ℝ).indicator x s) :=
-    fun s ↦
-      have ⟨U, hU, hWU⟩ := hWl s
-      have ⟨U', hU', hYU'⟩ := hYl s
-      ⟨U ∩ U', inter_mem hU hU',
-        (hWU.mono_set inter_subset_left).prodMk (hYU'.mono_set inter_subset_right)⟩
   have hρ := φ.hasCompactSupport_normed (μ := volume)
   rw [convolution_def, convolution_def,
     ← integral_pair (hρ.convolutionExists_left (lsmul ℝ ℝ) φ.continuous_normed hWl t).integrable
       (hρ.convolutionExists_left (lsmul ℝ ℝ) φ.continuous_normed hYl t).integrable]
   simpa only [convolution_def, lsmul_apply, Prod.smul_mk] using
-    hρ.convolution_mem_of_ae_mem φ.continuous_normed C.isClosed_topologicalClosure hWYl hWY t
+    convolution_mem_of_ae_mem (φ.normed volume) C.isClosed_topologicalClosure hWY t
 
 /-- The convergence of the derivatives in the proof of
 `TauCeti.HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul`. For an open `O ⊆ Ω` of finite measure
@@ -340,7 +333,8 @@ theorem HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul [CompleteSpace V] [Com
   intro O hOc hOΩ
   have hOΩ' : (O : Set ℝ) ⊆ Ω := subset_closure.trans hOΩ
   have hOfin : volume (O : Set ℝ) < ∞ := (measure_mono subset_closure).trans_lt hOc.measure_lt_top
-  obtain ⟨φ, hφ, hsupp⟩ := ContDiffBump.exists_seq_sub_tsupport_subset (μ := volume) hOc hOΩ
+  obtain ⟨φ, hφ, hsupp⟩ :=
+    ContDiffBump.exists_seq_sub_tsupport_subset (μ := volume) hOc (Ω.isOpen.mem_nhdsSet.2 hOΩ)
   have hval : Tendsto (fun n ↦ ∫⁻ t in O, ‖⟪ι (u t), ι (((φ n).normed volume ⋆[lsmul ℝ ℝ, volume]
       (Ω : Set ℝ).indicator w) t)⟫_ℝ - ⟪ι (u t), ι (w t)⟫_ℝ‖ₑ) atTop (𝓝 0) := by
     simpa only [comp_apply, gelfandDual_apply] using
@@ -349,7 +343,7 @@ theorem HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul [CompleteSpace V] [Com
   exact hasWeakLineDerivOn_of_tendsto_lintegral_enorm_sub
     (hlim.mono_set hOΩ').locallyIntegrableOn (hlim'.mono_set hOΩ').locallyIntegrableOn
     (fun n ↦ hasWeakLineDerivOn_inner_convolution (hu.mono hOΩ') hind hWl hD'l
-      (hGm.locallyIntegrable le_rfl) (φ n) (hsupp n)) hval
+      (hGm.locallyIntegrable le_rfl) (φ n) (fun x hx ↦ hsupp n x (subset_closure hx))) hval
     (tendsto_setLIntegral_enorm_deriv_sub hq hOfin hOΩ' hφ huL hιu hwL hd hd' hg hx hκ hwx hk)
 
 end TauCeti

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MkOfDetNeZero
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Short
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Long
 
 /-!
@@ -43,6 +44,12 @@ alongside the upper- and lower-unipotent factors.
 
 * `TauCeti.GLSymplectic.exists_leviHom_eq_of_toBlocks₁₂_eq_zero_of_toBlocks₂₁_eq_zero`: a
   symplectic matrix with vanishing off-diagonal blocks lies in the image of the Levi embedding.
+* `TauCeti.GLSymplectic.exists_mulVec_single_eq_single`: the symplectic group is transitive on the
+  standard basis vectors; `TauCeti.GLSymplectic.exists_mulVec_single_eq_single_and_swap`: it
+  permutes the pairs of them, up to units.
+* `TauCeti.GLSymplectic.leviHom_swap_mulVec_single_inl`,
+  `TauCeti.GLSymplectic.leviHom_swap_mulVec_single_inr`: the Levi embedding of a transposition
+  permutes the `e_a` and the `f_a`.
 * `TauCeti.GLSymplectic.leviHom_injective` and
   `TauCeti.GLSymplecticFin.leviHom_injective`: both presentations are embeddings.
 * `TauCeti.GLSymplecticFin.leviHom_transvection`: an elementary transvection maps to the
@@ -75,7 +82,7 @@ variable {R : Type u} [CommRing R]
 private theorem leviMatrix_mem (A : GL l R) :
     Matrix.fromBlocks (A : Matrix l l R) 0 0
         ((A⁻¹ : GL l R) : Matrix l l R)ᵀ ∈ Matrix.symplecticGroup l R := by
-  apply SymplecticGroup.fromBlocks_diagonal_mem
+  apply SymplecticGroup.fromBlocks_diagonal_mem_iff.mpr
   rw [← Matrix.transpose_mul, ← Units.val_mul]
   simp
 
@@ -171,6 +178,62 @@ theorem map_leviHom {S : Type*} [CommRing S] (f : R →+* S) (A : GL l R) :
       | inl j => simp only [Matrix.fromBlocks_apply₂₁, Matrix.zero_apply, map_zero]
       | inr j =>
           simpa only [Matrix.fromBlocks_apply₂₂] using hinv_apply i j
+
+/-- The Levi embedding of the permutation matrix exchanging `a` and `b` sends `e_a` to `e_b`. -/
+theorem leviHom_swap_mulVec_single_inl (a b : l) :
+    ((leviHom (GeneralLinearGroup.swap R a b) : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ
+      Pi.single (Sum.inl a) 1 = Pi.single (Sum.inl b) 1 := by
+  rw [mulVec_single_one]
+  ext (k | k)
+  · simp [GeneralLinearGroup.swap, Matrix.swap, Pi.single_apply, Equiv.swap_apply_eq_iff]
+  · simp
+
+/-- The Levi embedding of the permutation matrix exchanging `a` and `b` sends `f_a` to `f_b`. -/
+theorem leviHom_swap_mulVec_single_inr (a b : l) :
+    ((leviHom (GeneralLinearGroup.swap R a b) : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ
+      Pi.single (Sum.inr a) 1 = Pi.single (Sum.inr b) 1 := by
+  rw [mulVec_single_one]
+  ext (k | k)
+  · simp
+  · simp [GeneralLinearGroup.swap, Matrix.swap, Pi.single_apply, Equiv.swap_apply_eq_iff]
+
+/-- **The symplectic group permutes the pairs of standard basis vectors**, up to units: for all
+indices `i` and `j`, over every commutative ring, some symplectic matrix maps the `i`-th basis
+vector to the `j`-th one and the basis vector paired with the `i`-th one to a multiple by a unit of
+the one paired with the `j`-th one. -/
+theorem exists_mulVec_single_eq_single_and_swap (i j : l ⊕ l) :
+    ∃ w : GLSymplectic l R,
+      ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single i 1 = Pi.single j 1 ∧
+      ∃ u : Rˣ, ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single i.swap 1 =
+        Pi.single j.swap (u : R) := by
+  -- Every pair is reached from each `(e_a, f_a)`.
+  have h (a : l) (j : l ⊕ l) : ∃ w : GLSymplectic l R,
+      ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inl a) 1 = Pi.single j 1 ∧
+      ∃ u : Rˣ, ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inr a) 1 =
+        Pi.single j.swap (u : R) := by
+    rcases j with b | b
+    · exact ⟨_, leviHom_swap_mulVec_single_inl a b, 1, leviHom_swap_mulVec_single_inr a b⟩
+    · refine ⟨symJ l R * leviHom (GeneralLinearGroup.swap R a b), ?_, -1, ?_⟩
+      · rw [GeneralLinearGroup.coe_subgroup_mul_mulVec, leviHom_swap_mulVec_single_inl, coe_symJ,
+          J_mulVec_single_inl]
+      · rw [GeneralLinearGroup.coe_subgroup_mul_mulVec, leviHom_swap_mulVec_single_inr, coe_symJ,
+          J_mulVec_single_inr]
+        simp [Pi.single_neg]
+  obtain ⟨v, hv, c, hc⟩ := h (i.elim id id) i
+  obtain ⟨w, hw, d, hd⟩ := h (i.elim id id) j
+  refine ⟨w * v⁻¹, ?_, d * c⁻¹, ?_⟩
+  · rw [← hv, ← hw, ← GeneralLinearGroup.coe_subgroup_mul_mulVec, inv_mul_cancel_right]
+  · have hi : Pi.single i.swap (1 : R) = (↑c⁻¹ : R) • Pi.single i.swap (c : R) := by
+      rw [← Pi.single_smul, smul_eq_mul, Units.inv_mul]
+    rw [hi, mulVec_smul, ← hc, ← GeneralLinearGroup.coe_subgroup_mul_mulVec, inv_mul_cancel_right,
+      hd, ← Pi.single_smul, smul_eq_mul, Units.val_mul, mul_comm]
+
+/-- **The symplectic group is transitive on the standard basis vectors**, over every commutative
+ring. -/
+theorem exists_mulVec_single_eq_single (i j : l ⊕ l) :
+    ∃ w : GLSymplectic l R,
+      ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single i 1 = Pi.single j 1 :=
+  (exists_mulVec_single_eq_single_and_swap i j).imp fun _ h ↦ h.1
 
 end GLSymplectic
 
@@ -285,7 +348,7 @@ theorem leviHom_mem_of_difference_of_diagonal {K : Type*} [Field K]
     (H : Subgroup (GLSymplecticFin m K))
     (hdifference : ∀ {i j : Fin m} (hij : i ≠ j) (c : K),
       differenceShortRootUnit hij c ∈ H)
-    (hdiagonal : ∀ s : Fin m → Kˣ, leviHom (diagGL s) ∈ H)
+    (hdiagonal : ∀ s : Fin m → Kˣ, leviHom (GeneralLinearGroup.diagonal s) ∈ H)
     (A : GL (Fin m) K) : leviHom A ∈ H := by
   let P : Matrix (Fin m) (Fin m) K → Prop := fun M ↦
     ∀ hM : M.det ≠ 0, leviHom (Matrix.GeneralLinearGroup.mkOfDetNeZero M hM) ∈ H
@@ -301,7 +364,7 @@ theorem leviHom_mem_of_difference_of_diagonal {K : Type*} [Field K]
       convert hdiagonal d using 1
       apply congrArg leviHom
       apply Units.ext
-      exact (diagGL_coe d).symm
+      exact (GeneralLinearGroup.coe_diagonal_apply d).symm
     · rintro ⟨i, j, hij, c⟩ _
       simp only [Matrix.TransvectionStruct.toMatrix_mk]
       rw [Matrix.GeneralLinearGroup.mkOfDetNeZero_transvection hij c]

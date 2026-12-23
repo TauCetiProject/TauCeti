@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
-public import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+public import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
+public import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
 # The reduced center of an affine group
@@ -19,8 +20,9 @@ ambient coordinate algebra by the radical of the center ideal.
 
 Assuming the tensor square of the reduced center coordinate algebra is reduced, its nilradical
 forms a Hopf ideal; this sufficient commutative-algebra hypothesis is kept explicit by
-`TauCeti.HopfIdeal.reduction`. The construction records both the nested quotient and the single
-ambient defining ideal, together with their canonical identification.
+`TauCeti.HopfIdeal.reduction`. Over a perfect field it always holds, and the reduced center of a
+group of finite type is then smooth. The construction records both the nested quotient and the
+single ambient defining ideal, together with their canonical identification.
 
 This is the reduced-center input for proving that the center of a semisimple affine group is
 finite. Semisimplicity trivializes the smooth connected identity component of this reduction;
@@ -38,8 +40,8 @@ thickening controls the original center.
   agree.
 * `CommHopfAlgCat.reducedCenterDefiningIdeal_eq_centerDefiningIdeal`: a center that is already
   reduced is its own reduction.
-* `TauCeti.CommHopfAlgCat.smooth_reducedCenterCoordinateHopfAlgebra`: over an algebraically closed
-  field, a finite-type reduced center is smooth.
+* `TauCeti.CommHopfAlgCat.smooth_reducedCenterCoordinateHopfAlgebra`: over a perfect field, a
+  finite-type reduced center is smooth.
 
 ## References
 
@@ -182,21 +184,18 @@ theorem _root_.CommHopfAlgCat.reducedCenterDefiningIdeal_eq_centerDefiningIdeal
 
 section Smooth
 
-variable (G : _root_.CommHopfAlgCat.{v} k)
-variable [IsReduced
-  ((((centerCoordinateHopfAlgebra G : _root_.CommHopfAlgCat.{v} k) : Type v) ⧸
-      nilradical ((centerCoordinateHopfAlgebra G : _root_.CommHopfAlgCat.{v} k) : Type v)) ⊗[k]
-    (((centerCoordinateHopfAlgebra G : _root_.CommHopfAlgCat.{v} k) : Type v) ⧸
-      nilradical ((centerCoordinateHopfAlgebra G : _root_.CommHopfAlgCat.{v} k) : Type v)))]
+variable [PerfectField k] (G : _root_.CommHopfAlgCat.{v} k)
 
-/-- Over an algebraically closed field, a finite-type reduced center is smooth. -/
-theorem smooth_reducedCenterCoordinateHopfAlgebra [IsAlgClosed k]
+/-- Over a perfect field, a finite-type reduced center is smooth. The tensor square of the
+reduced center coordinate algebra is reduced there, so the reduced center exists without further
+hypotheses. -/
+theorem smooth_reducedCenterCoordinateHopfAlgebra
     [Algebra.FiniteType k (reducedCenterCoordinateHopfAlgebra G)] :
     Algebra.Smooth k (reducedCenterCoordinateHopfAlgebra G) := by
   let _ : IsReduced (reducedCenterCoordinateHopfAlgebra G) :=
     isReduced_reducedCenterCoordinateHopfAlgebra G
   exact (smoothCommHopfAlgProperty_iff (reducedCenterCoordinateHopfAlgebra G)).mp
-    (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k
+    (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k
       (reducedCenterCoordinateHopfAlgebra G))
 
 end Smooth

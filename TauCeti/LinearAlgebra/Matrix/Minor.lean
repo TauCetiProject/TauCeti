@@ -9,7 +9,10 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Algebra.Regular.Defs
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Regular.Pow
+import Mathlib.Algebra.Ring.Int.Units
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Matrix.Mul
 
 /-!
@@ -48,7 +51,10 @@ determinant of its restriction to the rows and columns indexed by a finite set o
 * `Matrix.pairMinor_map`: a ring morphism carries a minor to the minor of the mapped
   matrix.
 * `Matrix.pairMinor_mul`: Cauchy--Binet, expanding a minor of a product over the increasing pairs
-  of the middle index type.
+  of the middle index type, with the sign form `Matrix.pairMinor_mul_nonneg`.
+* `Matrix.exists_eq_smul_one_of_pairMinor_eq_mul`: with at least three indices, a matrix whose
+  minors are a unit `r` times those of the identity is scalar, by a square root of `r`; over a
+  linear order the increasing pairs suffice (`Matrix.exists_eq_smul_one_of_pairMinor_lt_eq_mul`).
 * `Matrix.principalMinor_empty`, `Matrix.principalMinor_univ`: the empty principal minor is `1`,
   and the principal minor on all indices is the determinant.
 * `Matrix.principalMinor_mul_of_apply_eq_zero_right`,
@@ -62,13 +68,17 @@ determinant of its restriction to the rows and columns indexed by a finite set o
   index types, in particular their invariance under reindexing.
 * `Matrix.det_submatrix_eq_of_range_eq`: the minor along an injective map of index types depends
   only on the range of the map, and is the principal minor on that range.
+* `Matrix.det_toSquareBlock_eq_principalMinor`: the determinant of a diagonal block of a matrix is
+  a principal minor.
 * `Matrix.principalMinor_transpose`, `Matrix.principalMinor_map`, `Matrix.principalMinor_smul`,
   `Matrix.principalMinor_mul_column`: principal minors under transposition, ring morphisms,
   scaling, and scaling of each row.
 * `Matrix.principalMinor_eq_zero_of_row_eq_zero`: a principal minor through a vanishing row is
   zero.
 * `Matrix.principalMinor_eq_of_diagonal_intertwining`: principal minors are unchanged by
-  intertwining with a diagonal matrix whose entries are regular.
+  intertwining with a diagonal matrix whose entries are regular, in particular
+  (`Matrix.principalMinor_diagonal_mul_mul_diagonal`) by conjugation with a diagonal matrix of
+  signs.
 * `Matrix.det_submatrix_diagonal`: the minor of a diagonal matrix on an injective choice of the
   same rows and columns is the product of the chosen diagonal entries.
 -/
@@ -148,6 +158,17 @@ theorem pairMinor_mul {l : Type*} [Fintype l] [LinearOrder l] (g : Matrix m l R)
   rw [hsum, TauCeti.sum_univ_prod_eq_sum_lt_add_swap _ fun a => by simp [pairMinor_eq]; ring]
   exact Finset.sum_congr rfl fun ij _ => by simp [pairMinor_eq, Prod.swap]; ring
 
+/-- **Cauchy--Binet, sign form.** Over a partially ordered ring, a `2 × 2` minor of a product is
+nonnegative if the minors of the two factors on every increasing pair of the middle index type
+are nonnegative. -/
+theorem pairMinor_mul_nonneg [PartialOrder R] [IsOrderedRing R] {l : Type*} [Fintype l]
+    [LinearOrder l] {g : Matrix m l R} {h : Matrix l n R} {p : m × m} {q : n × n}
+    (hg : ∀ i j, i < j → 0 ≤ pairMinor g p (i, j))
+    (hh : ∀ i j, i < j → 0 ≤ pairMinor h (i, j) q) : 0 ≤ pairMinor (g * h) p q := by
+  rw [pairMinor_mul]
+  exact Finset.sum_nonneg fun ij hij =>
+    have hij := (Finset.mem_filter.1 hij).2
+    mul_nonneg (hg _ _ hij) (hh _ _ hij)
 
 /-- **Cauchy--Binet across a four-element middle index type**, with the six increasing pairs
 written out. This is the shape the rank-two symplectic calculation consumes. -/
@@ -164,6 +185,66 @@ theorem pairMinor_mul_fin_four (g : Matrix m (Fin 4) R) (h : Matrix (Fin 4) n R)
   simp only [Fin.sum_univ_four, Fin.lt_def]
   norm_num
   ring
+
+/-- **A matrix whose `2 × 2` minors are a unit multiple of those of the identity is scalar.** With
+at least three indices, if every minor of `A` is `r` times the corresponding minor of the identity
+matrix for a unit `r`, then `A = c • 1` for some `c` with `c ^ 2 = r`. -/
+theorem exists_eq_smul_one_of_pairMinor_eq_mul [DecidableEq n] (hn : 3 ≤ ENat.card n)
+    {A : Matrix n n R} {r : R} (hr : IsUnit r)
+    (hA : ∀ p q, pairMinor A p q = r * pairMinor (1 : Matrix n n R) p q) :
+    ∃ c : R, c ^ 2 = r ∧ A = c • 1 := by
+  -- The minors on the columns `i` and `j`, for a third index `j`, kill the entry `(k, i)`.
+  have hoff (k i : n) (hki : k ≠ i) : A k i = 0 := by
+    obtain ⟨j, hji, hjk⟩ := ENat.exists_ne_ne_of_three_le hn i k
+    have e₁ := hA (k, i) (i, j)
+    have e₂ := hA (k, j) (i, j)
+    have e₃ := hA (i, j) (i, j)
+    simp only [pairMinor_eq, Matrix.one_apply, hki, hji, hji.symm, hjk.symm, ite_true, ite_false]
+      at e₁ e₂ e₃
+    refine hr.mul_left_eq_zero.mp ?_
+    linear_combination A i i * e₂ - A k i * e₃ - A j i * e₁
+  -- Hence the product of any two distinct diagonal entries is `r`.
+  have hdiag (i j : n) (hij : i ≠ j) : A i i * A j j = r := by
+    simpa [pairMinor_eq, hoff i j hij, hoff j i hij.symm, Matrix.one_apply, hij, hij.symm] using
+      hA (i, j) (i, j)
+  -- A third index then makes all diagonal entries equal.
+  obtain ⟨i₀⟩ := (ENat.card_pos_iff_nonempty n).mp (lt_of_lt_of_le (by norm_num) hn)
+  set c := A i₀ i₀
+  have hsame (i : n) : A i i = c := by
+    obtain ⟨j, hji, hji₀⟩ := ENat.exists_ne_ne_of_three_le hn i i₀
+    refine hr.mul_left_cancel ?_
+    linear_combination c * hdiag i j hji.symm - A i i * hdiag i₀ j hji₀.symm
+  refine ⟨c, ?_, ?_⟩
+  · obtain ⟨j, hji₀, -⟩ := ENat.exists_ne_ne_of_three_le hn i₀ i₀
+    simpa [pow_two, hsame j] using hdiag i₀ j hji₀.symm
+  ext k i
+  by_cases hki : k = i
+  · subst hki
+    simp [hsame]
+  · simp [hoff k i hki, hki]
+
+/-- **A matrix whose increasing `2 × 2` minors are a unit multiple of those of the identity is
+scalar.** Over a linearly ordered index type with at least three elements, it suffices to compare
+the minors of `A` and of the identity on increasing pairs of rows and of columns to conclude, as in
+`Matrix.exists_eq_smul_one_of_pairMinor_eq_mul`, that `A = c • 1` with `c ^ 2 = r`. -/
+theorem exists_eq_smul_one_of_pairMinor_lt_eq_mul [LinearOrder n] (hn : 3 ≤ ENat.card n)
+    {A : Matrix n n R} {r : R} (hr : IsUnit r)
+    (hA : ∀ p q : n × n, p.1 < p.2 → q.1 < q.2 →
+      pairMinor A p q = r * pairMinor (1 : Matrix n n R) p q) :
+    ∃ c : R, c ^ 2 = r ∧ A = c • 1 := by
+  -- The minors on the other ordered pairs follow by antisymmetry and vanish on repeated indices.
+  refine exists_eq_smul_one_of_pairMinor_eq_mul hn hr fun ⟨a, b⟩ ⟨c, d⟩ ↦ ?_
+  rcases lt_trichotomy a b with hab | rfl | hab <;>
+    rcases lt_trichotomy c d with hcd | rfl | hcd <;>
+    try simp only [pairMinor_self_left, pairMinor_self_right, mul_zero]
+  · exact hA _ _ hab hcd
+  · rw [pairMinor_swap_right _ _ d c, pairMinor_swap_right (1 : Matrix n n R) _ d c,
+      hA _ _ hab hcd, mul_neg]
+  · rw [pairMinor_swap_left _ b a, pairMinor_swap_left (1 : Matrix n n R) b a, hA _ _ hab hcd,
+      mul_neg]
+  · rw [pairMinor_swap_left _ b a, pairMinor_swap_left (1 : Matrix n n R) b a,
+      pairMinor_swap_right _ _ d c, pairMinor_swap_right (1 : Matrix n n R) _ d c,
+      hA _ _ hab hcd, neg_neg, neg_neg]
 
 section Principal
 
@@ -201,6 +282,14 @@ theorem det_submatrix_eq_of_range_eq [Fintype ι] {f : ι → κ} (hf : f.Inject
     ext i j
     simp [e]
   rw [he, det_submatrix_equiv_self]
+
+/-- The determinant of the diagonal block of `A` where `b` takes the value `x` is the principal
+minor of `A` on the indices `i` with `b i = x`. -/
+theorem det_toSquareBlock_eq_principalMinor [Fintype ι] {α : Type*} [DecidableEq α]
+    (A : Matrix ι ι R) (b : ι → α) (x : α) :
+    (A.toSquareBlock b x).det = A.principalMinor {i | b i = x} := by
+  rw [principalMinor_def, toSquareBlock_def]
+  exact det_submatrix_eq_of_range_eq Subtype.val_injective (by ext; simp) A
 
 /-- Principal minors are unchanged by transposition. -/
 @[simp]
@@ -253,6 +342,18 @@ theorem principalMinor_eq_of_diagonal_intertwining {A B : Matrix ι ι R} {d : �
     ← det_mul_column (fun i : s ↦ d i) (B.submatrix Subtype.val Subtype.val)]
   exact congrArg Matrix.det hmatrix
 
+/-- Conjugation by a diagonal matrix of signs does not change the principal minors. -/
+@[simp]
+theorem principalMinor_diagonal_mul_mul_diagonal [Fintype ι] (ε : ι → ℤˣ)
+    (A : Matrix ι ι R) (s : Finset ι) :
+    (diagonal (fun i ↦ (ε i : R)) * A * diagonal (fun i ↦ (ε i : R))).principalMinor s =
+      A.principalMinor s := by
+  have h_sq (i : ι) : (ε i : R) * ε i = 1 := by
+    rw [← Int.cast_mul, Int.isUnit_mul_self (ε i).isUnit, Int.cast_one]
+  refine principalMinor_eq_of_diagonal_intertwining (d := fun i ↦ (ε i : R)) s
+    (fun i ↦ (IsUnit.of_mul_eq_one _ (h_sq i)).isRegular) fun i j ↦ ?_
+  rw [mul_diagonal, diagonal_mul, mul_assoc, h_sq, mul_one]
+
 /-- The minor of a diagonal matrix on the same injective choice `e` of rows and columns is the
 product of the chosen diagonal entries. -/
 theorem det_submatrix_diagonal [Fintype ι] (d : κ → R) {e : ι → κ}
@@ -277,6 +378,26 @@ theorem principalMinor_univ [Fintype ι] (A : Matrix ι ι R) :
     A.principalMinor Finset.univ = A.det := by
   rw [principalMinor_def]
   exact det_submatrix_equiv_self (Equiv.subtypeUnivEquiv Finset.mem_univ) A
+
+/-- The principal minor of a block matrix, reindexed along `j : p ⊕ q ≃ κ`, on the image of `p`
+is the determinant of the upper left block. -/
+theorem principalMinor_reindex_fromBlocks_inl {p q : Type*} [Fintype p] [DecidableEq p]
+    (j : p ⊕ q ≃ κ) (A : Matrix p p R) (B : Matrix p q R) (C : Matrix q p R) (D : Matrix q q R) :
+    (reindex j j (fromBlocks A B C D)).principalMinor
+      (Finset.univ.map (Function.Embedding.inl.trans j.toEmbedding)) = A.det := by
+  rw [← principalMinor_submatrix, principalMinor_univ]
+  congr 1 with i j
+  simp
+
+/-- The principal minor of a block matrix, reindexed along `j : p ⊕ q ≃ κ`, on the image of `q`
+is the determinant of the lower right block. -/
+theorem principalMinor_reindex_fromBlocks_inr {p q : Type*} [Fintype q] [DecidableEq q]
+    (j : p ⊕ q ≃ κ) (A : Matrix p p R) (B : Matrix p q R) (C : Matrix q p R) (D : Matrix q q R) :
+    (reindex j j (fromBlocks A B C D)).principalMinor
+      (Finset.univ.map (Function.Embedding.inr.trans j.toEmbedding)) = D.det := by
+  rw [← principalMinor_submatrix, principalMinor_univ]
+  congr 1 with i j
+  simp
 
 /-- If the right factor `B` has no entry from a column in `s` to a row outside `s`, the principal
 minor of `A * B` on `s` is the product of the principal minors of `A` and `B` on `s`. -/

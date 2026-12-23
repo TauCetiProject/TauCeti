@@ -63,6 +63,9 @@ starting point of the estimates for multiplication operators on Sobolev spaces.
   pointwise product is the convolution of the Fourier transforms.
 * `SchwartzMap.fourier_smulLeftCLM_apply`: the same for the product with a scalar Schwartz
   function, `𝓕 (φ • f) ξ = ∫ 𝓕 φ t • 𝓕 f (ξ - t) dt`.
+* `SchwartzMap.fourier_smulLeftCLM_fourierMultiplierCLM_sub_apply`: the Fourier transform of the
+  commutator `φ J f - J (φ f)` of a Fourier multiplier `J` with symbol `g` and multiplication by
+  `φ` is `ξ ↦ ∫ 𝓕 φ (ξ - y) (g y - g ξ) 𝓕 f y dy`.
 
 ## References
 
@@ -185,7 +188,8 @@ theorem integrable_sub_smul {𝕜 V G : Type*} [NormedField 𝕜] [NormedSpace �
     Integrable (fun y ↦ f (x - y) • u y) μ := by
   have := ENNReal.HolderConjugate.conjExponent hp
   have hf : MemLp (fun y ↦ f (x - y)) p.conjExponent μ :=
-    (f.memLp _ μ).comp_measurePreserving (μ.measurePreserving_sub_left x)
+    (f.memLp _ (by simp [ENNReal.conjExponent]) μ).comp_measurePreserving
+      (μ.measurePreserving_sub_left x)
   exact memLp_one_iff_integrable.1 (hf.smul hu)
 
 section Bilinear
@@ -245,9 +249,9 @@ theorem norm_fourierInv_bilin_fourier_apply_le [CompleteSpace F₁] (B : F₁ �
   have h : (fun ξ ↦ B (σ ξ) (𝓕 f ξ)) = ⇑(𝓕 (convolution B (𝓕⁻ σ) f) : 𝓢(E, F₃)) :=
     funext fun ξ ↦ (fourier_convolution_fourierInv_apply B σ f ξ).symm
   have hM : ‖f.toLp ⊤‖ ≤ M := Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans (hf 0))
-    ((f.coeFn_toLp ⊤ volume).mono fun y hy ↦ by rw [hy]; exact hf y)
+    ((f.coeFn_toLp ENNReal.top_ne_zero volume).mono fun y hy ↦ by rw [hy]; exact hf y)
   rw [h, ← fourierInv_coe, fourierInv_fourier_eq, convolution_apply,
-    convolution_congr B (.refl _ _) (f.coeFn_toLp ⊤ volume).symm]
+    convolution_congr B (.refl _ _) (f.coeFn_toLp ENNReal.top_ne_zero volume).symm]
   refine (norm_convolution_le_integral_norm_mul_norm B (𝓕⁻ σ).integrable (f.toLp ⊤) x).trans ?_
   gcongr
 
@@ -330,6 +334,27 @@ theorem fourier_smulLeftCLM_apply_eq_integral_sub (φ : 𝓢(E, ℂ)) (f : 𝓢(
   rw [fourier_smulLeftCLM_apply,
     ← integral_sub_left_eq_self (fun y ↦ 𝓕 φ (ξ - y) • 𝓕 f y) volume ξ]
   simp only [sub_sub_cancel]
+
+/-- **The Fourier transform of a commutator with multiplication.** For a Fourier multiplier `J`
+with symbol `g` of temperate growth and a scalar Schwartz function `φ`, the commutator
+`φ J f - J (φ f)` has Fourier transform
+
+`𝓕 (φ J f - J (φ f)) ξ = ∫ 𝓕 φ (ξ - y) (g y - g ξ) 𝓕 f y dy`. -/
+theorem fourier_smulLeftCLM_fourierMultiplierCLM_sub_apply (φ : 𝓢(E, ℂ)) {g : E → ℂ}
+    (hg : g.HasTemperateGrowth) (f : 𝓢(E, F)) (ξ : E) :
+    𝓕 (smulLeftCLM F (φ : E → ℂ) (fourierMultiplierCLM F g f) -
+        fourierMultiplierCLM F g (smulLeftCLM F (φ : E → ℂ) f)) ξ =
+      ∫ y, 𝓕 φ (ξ - y) • ((g y - g ξ) • 𝓕 f y) := by
+  have h := integral_sub
+    ((𝓕 φ).integrable_sub_smul le_top
+      ((𝓕 (fourierMultiplierCLM F g f)).memLp ⊤ ENNReal.top_ne_zero) ξ)
+    (((𝓕 φ).integrable_sub_smul le_top ((𝓕 f).memLp ⊤ ENNReal.top_ne_zero) ξ).smul (g ξ))
+  simp only [Pi.smul_apply, integral_smul] at h
+  rw [fourier_sub, sub_apply, fourier_smulLeftCLM_apply_eq_integral_sub,
+    fourier_fourierMultiplierCLM_apply hg, fourier_smulLeftCLM_apply_eq_integral_sub, ← h]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  simp only [fourier_fourierMultiplierCLM_apply hg]
+  module
 
 open LineDeriv in
 /-- A directional derivative of a convolution of Schwartz functions falls on the first factor:

@@ -74,7 +74,7 @@ theorem ofLaurentPolynomial_C (r : R) :
     ofLaurentPolynomial hker hc (LaurentPolynomial.C r) = single 0 r := by
   rw [← LaurentPolynomial.single_eq_C]
   simp only [ofLaurentPolynomial, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, AddMonoidAlgebra.mapDomainRingEquiv_single,
+    RingHom.coe_coe, AddMonoidAlgebra.mapDomainRingEquiv_single,
     ofAddMonoidAlgebra_single, map_zero]
 
 /-- A Laurent power represents the corresponding recapping class. -/
@@ -84,7 +84,7 @@ theorem ofLaurentPolynomial_T (k : ℤ) :
       single ((laurentExponent hker hc).symm k) 1 := by
   rw [LaurentPolynomial.T]
   simp only [ofLaurentPolynomial, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, AddMonoidAlgebra.mapDomainRingEquiv_single,
+    RingHom.coe_coe, AddMonoidAlgebra.mapDomainRingEquiv_single,
     ofAddMonoidAlgebra_single]
 
 /-- The finite Laurent coefficient model is faithful. -/
@@ -97,7 +97,7 @@ theorem ofLaurentPolynomial_injective :
 theorem mem_range_ofLaurentPolynomial_iff {a : NovikovRing R ω c} :
     a ∈ Set.range (ofLaurentPolynomial hker hc) ↔ a.support.Finite := by
   simp only [ofLaurentPolynomial, RingHom.coe_comp, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom]
+    RingHom.coe_coe]
   rw [(AddMonoidAlgebra.mapDomainRingEquiv R (laurentExponent hker hc).symm).surjective.range_comp]
   constructor
   · rintro ⟨p, rfl⟩
@@ -145,7 +145,7 @@ private theorem laurent_period_rescale (hτ : 0 < τ) :
   refine ⟨τ * minChernNumber ω c,
     mul_pos hτ (Nat.cast_pos.2 (minChernNumber_pos.2 hc)),
     fun k => ?_⟩
-  rw [AddMonoidHom.neg_apply, area_laurentExponent_symm h hc]
+  rw [neg_apply, area_laurentExponent_symm h hc]
   simp
 
 /-- Positive monotone Floer coefficients are formal Laurent series in the negative

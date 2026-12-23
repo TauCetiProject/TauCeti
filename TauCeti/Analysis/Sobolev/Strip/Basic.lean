@@ -112,6 +112,13 @@ theorem ae_stripMeasure_of_ae_fst {p : ℝ → Prop} (h : ∀ᵐ s, p s) :
   rw [stripMeasure_eq_prod]
   exact ae_of_ae_fst h
 
+/-- A statement holding almost everywhere on the strip holds, for almost every `s`, at almost every
+point of the segment `{s} × (0, 1]`. -/
+theorem ae_ae_of_ae_stripMeasure {p : ℝ × ℝ → Prop} (h : ∀ᵐ z ∂stripMeasure, p z) :
+    ∀ᵐ s, ∀ᵐ t ∂(volume.restrict (Ioc (0 : ℝ) 1)), p (s, t) := by
+  rw [stripMeasure_eq_prod_Ioc] at h
+  exact Measure.ae_ae_of_ae_prod h
+
 /-- The integral over the strip of a function of `s` alone is its integral over the line. -/
 theorem lintegral_comp_fst_stripMeasure {h : ℝ → ℝ≥0∞} (hh : Measurable h) :
     ∫⁻ z, h z.1 ∂stripMeasure = ∫⁻ s, h s := by
@@ -274,6 +281,20 @@ theorem mem_testSection_iff : ξ ∈ testSection F₀ F₁ ↔ ContDiff ℝ 2 ξ
 theorem testSection_mono (h₀ : F₀ ≤ F₀') (h₁ : F₁ ≤ F₁') :
     testSection F₀ F₁ ≤ testSection F₀' F₁' := fun _ ⟨hξ, hξ₀, hξ₁, hR⟩ ↦
   ⟨hξ, fun s ↦ h₀ (hξ₀ s), fun s ↦ h₁ (hξ₁ s), hR⟩
+
+/-- **Maps supported in the open strip are test sections.** A `C²` map `ξ` with compact support in
+the open strip `ℝ × (0, 1)` is a test section for all boundary conditions `F₀`, `F₁`: it vanishes on
+the two boundary lines and for `|s|` large. -/
+theorem mem_testSection_of_tsupport_subset (hξ : ContDiff ℝ 2 ξ) (hξc : HasCompactSupport ξ)
+    (hξS : tsupport ξ ⊆ univ ×ˢ Ioo (0 : ℝ) 1) : ξ ∈ testSection F₀ F₁ := by
+  have h0 {z : ℝ × ℝ} (hz : z.2 ∉ Ioo (0 : ℝ) 1) : ξ z = 0 :=
+    image_eq_zero_of_notMem_tsupport fun h ↦ hz (hξS h).2
+  obtain ⟨R, -, hR⟩ := hξc.exists_pos_le_norm
+  refine mem_testSection_iff.2 ⟨hξ, fun s ↦ ?_, fun s ↦ ?_, R, fun s t hs ↦ hR _ ?_⟩
+  · simp [h0 (z := (s, 0)) (by simp)]
+  · simp [h0 (z := (s, 1)) (by simp)]
+  · rw [Prod.norm_def, Real.norm_eq_abs]
+    exact hs.trans (le_max_left _ _)
 
 /-- A test section is `C¹`. -/
 theorem contDiff_one_of_mem_testSection (hξ : ξ ∈ testSection F₀ F₁) : ContDiff ℝ 1 ξ :=

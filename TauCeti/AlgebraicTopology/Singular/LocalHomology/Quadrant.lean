@@ -48,6 +48,8 @@ of boxes.
   vanishes above the dimension.
 * `TauCeti.isZero_localHomology_of_homeomorph_quadrant`: the same along compact subsets of an
   open set homeomorphic to an open subset of `Q`.
+* `TauCeti.isZero_localHomology_of_homeomorph_prod_nnreal_quadrant`: the same for an open subset
+  of `(V × ℝ≥0) × W × ℝ^ι` with `t ≥ 0`, whose half-line factor is one more corner coordinate.
 * `TauCeti.isZero_localHomology_of_isCompact_quadrant`: the same along compact subsets of a space
   charted on `Q`.
 
@@ -63,7 +65,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits Metric Module Set Topology
+open CategoryTheory Limits Metric Module NNReal Set Topology
 
 universe w
 
@@ -227,5 +229,66 @@ theorem isZero_localHomology_of_isCompact_quadrant
     isZero_localHomology_of_homeomorph_quadrant N hn φ.open_source hO ψ hBc hB hk⟩
 
 end Boxes
+
+/-! ### Corner charts with a half-line factor -/
+
+section HalfLine
+
+universe v
+
+variable {Λ : Type (max v w)} [Ring Λ] (N : ModuleCat.{max v w} Λ)
+  {V : Type v} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {W : Type w} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
+  {ι : Type (max v w)} [Fintype ι] {M : Type (max v w)} [TopologicalSpace M] [T2Space M] {n : ℕ}
+
+/-- **Local homology along compact subsets of a corner chart with a half-line factor vanishes
+above the dimension.** Let `U` be an open subset of a Hausdorff space `M`, homeomorphic to `O ∩ Q`
+for an open subset `O` of `(V × ℝ≥0) × W × ℝ^ι` and the quadrant `Q = {t ≥ 0}` of its last factor,
+with `dim V + 1 + dim W + |ι| = n`. For every compact `B ⊆ U`, `Hₖ(M, M ∖ B)` vanishes for `k > n`:
+the half-line `ℝ≥0` is one more corner coordinate, so `Q` is the quadrant of
+`(V × W) × ℝ^(Option ι)` (`TauCeti.isZero_localHomology_of_homeomorph_quadrant`). Such charts are
+the corner charts of manifolds with corners whose first factor is a half-space
+`EuclideanHalfSpace (m + 1) ≃ₜ ℝ^m × ℝ≥0`. -/
+theorem isZero_localHomology_of_homeomorph_prod_nnreal_quadrant
+    (hn : finrank ℝ V + 1 + finrank ℝ W + Fintype.card ι = n) {U : Set M} (hU : IsOpen U)
+    {O : Set ((V × ℝ≥0) × W × (ι → ℝ))} (hO : IsOpen O)
+    (φ : U ≃ₜ ↥(O ∩ {m : (V × ℝ≥0) × W × (ι → ℝ) | ∀ i, 0 ≤ m.2.2 i})) {B : Set M}
+    (hB : IsCompact B) (hBU : B ⊆ U) {k : ℕ} (hk : n < k) : IsZero (localHomology N B k) := by
+  -- The half-line coordinate becomes the corner coordinate at `none`.
+  let f : (V × ℝ≥0) × W × (ι → ℝ) → (V × W) × (Option ι → ℝ) :=
+    fun m ↦ ((m.1.1, m.2.1), fun o ↦ o.elim (m.1.2 : ℝ) m.2.2)
+  let g : (V × W) × (Option ι → ℝ) → (V × ℝ≥0) × W × (ι → ℝ) :=
+    fun m ↦ ((m.1.1, (m.2 none).toNNReal), m.1.2, fun i ↦ m.2 (some i))
+  have hf : Continuous f := by
+    refine (continuous_fst.fst.prodMk continuous_snd.fst).prodMk (continuous_pi fun o ↦ ?_)
+    cases o with
+    | none => exact NNReal.continuous_coe.comp continuous_fst.snd
+    | some i => exact (continuous_apply i).comp continuous_snd.snd
+  have hg : Continuous g :=
+    (continuous_fst.fst.prodMk (continuous_real_toNNReal.comp ((continuous_apply none).comp
+      continuous_snd))).prodMk (continuous_fst.snd.prodMk (continuous_pi fun i ↦
+        (continuous_apply (some i)).comp continuous_snd))
+  have hgf : ∀ m, g (f m) = m := fun m ↦ by simp [f, g]
+  have hfg : ∀ m : (V × W) × (Option ι → ℝ), 0 ≤ m.2 none → f (g m) = m := fun m hm ↦ by
+    refine Prod.ext rfl (funext fun o ↦ ?_)
+    cases o with
+    | none => exact Real.coe_toNNReal _ hm
+    | some i => rfl
+  let ψ : ↥(O ∩ {m : (V × ℝ≥0) × W × (ι → ℝ) | ∀ i, 0 ≤ m.2.2 i}) ≃ₜ
+      ↥(g ⁻¹' O ∩ {m : (V × W) × (Option ι → ℝ) | ∀ i, 0 ≤ m.2 i}) :=
+    { toFun m := ⟨f m.val, by rw [mem_preimage, hgf]; exact m.property.1, fun o ↦ by
+        cases o with
+        | none => exact NNReal.coe_nonneg _
+        | some i => exact m.property.2 i⟩
+      invFun m := ⟨g m.val, m.property.1, fun i ↦ m.property.2 (some i)⟩
+      left_inv m := Subtype.ext (hgf m.val)
+      right_inv m := Subtype.ext (hfg m.val (m.property.2 none))
+      continuous_toFun := (hf.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (hg.comp continuous_subtypeVal).subtype_mk _ }
+  refine isZero_localHomology_of_homeomorph_quadrant N ?_ hU (hO.preimage hg) (φ.trans ψ) hB hBU hk
+  rw [finrank_prod, Fintype.card_option]
+  lia
+
+end HalfLine
 
 end TauCeti

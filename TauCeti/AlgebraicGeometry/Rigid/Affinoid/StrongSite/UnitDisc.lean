@@ -189,8 +189,7 @@ theorem covers_openUnitDisc_closedSubdisc {ϖ : K} (hϖ₀ : 0 < ‖ϖ‖) (hϖ�
 /-- Every classical point of `Sp K⟨X⟩` satisfies `|X(x)| ≤ 1`. -/
 theorem pointNorm_unitDiscCoord_le_one (x : MaximalSpectrum T₁) :
     pointNorm K x unitDiscCoord ≤ 1 :=
-  (isAffinoidAlgebra_tate.pointNorm_le_supSeminorm x unitDiscCoord).trans
-    (isAffinoidAlgebra_tate.isPowerBounded_iff_supSeminorm_le_one.mp (isPowerBounded_X 0))
+  isAffinoidAlgebra_tate.isPowerBounded_iff_forall_pointNorm_le_one.mp (isPowerBounded_X 0) x
 
 /-- The closed annulus with inner radius `‖ϖ‖` in the unit disc, represented by the rational
 domain `R(ϖ / X)` for `ϖ ≠ 0`. -/
@@ -268,7 +267,7 @@ theorem exists_pointNorm_X_pow_eq_norm {ϖ : K} (hϖ : ‖ϖ‖ ≤ 1) {n : ℕ}
   let ψ : T₁ →ₐ[K] L :=
     { _root_.MvPowerSeries.restrictedEval₂ (algebraMap K L) (fun _ ↦ α) (fun r ↦ (hφ r).le) hαle
       with commutes' := _root_.MvPowerSeries.restrictedEval₂_algebraMap _ _ _ _ }
-  refine ⟨⟨RingHom.ker ψ, ψ.ker_isMaximal_of_isAlgebraic⟩, ?_⟩
+  refine ⟨⟨RingHom.ker (ψ : T₁ →+* L), ψ.ker_isMaximal_of_isAlgebraic⟩, ?_⟩
   rw [pointNorm_eq_spectralNorm (ψ := ψ) le_rfl, ← NormedAlgebra.norm_eq_spectralNorm K]
   exact (congrArg (fun a ↦ ‖a‖ ^ n)
     (_root_.MvPowerSeries.restrictedEval₂_X (algebraMap K L) (fun _ ↦ α) _ hαle 0)).trans hαnorm

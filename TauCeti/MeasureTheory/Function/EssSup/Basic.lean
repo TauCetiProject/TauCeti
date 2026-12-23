@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.EssSup
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Topology.Semicontinuity.Basic
 
+import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -29,7 +31,9 @@ An almost everywhere bound on the absolute value of a real function, with respec
 whose almost-everywhere filter is nontrivial, is nonnegative (`TauCeti.nonneg_of_ae_abs_le`), and
 so is one on a set of nonzero measure (`TauCeti.nonneg_of_ae_restrict_abs_le`). The same holds
 for an almost everywhere bound on the norm of a function into a seminormed group
-(`TauCeti.nonneg_of_ae_restrict_norm_le`).
+(`TauCeti.nonneg_of_ae_restrict_norm_le`). An essentially bounded real function is almost
+everywhere bounded above and below (`MeasureTheory.MemLp.isBoundedUnder_le` and
+`MeasureTheory.MemLp.isBoundedUnder_ge`), as Mathlib's `ae_le_essSup` and `ae_essInf_le` require.
 
 The file also records two facts about the essential oscillation `essSup f μ - essInf f μ` of a
 real function: a function with values in an interval of length `L` has essential oscillation at
@@ -40,7 +44,10 @@ make the essential oscillation on a ball the smallest length of an interval cont
 function there, monotone in the radius, which is how oscillation decay estimates are iterated.
 Finally, a function with values in a densely ordered conditionally complete linear order is almost
 everywhere at most the supremum of the levels that it exceeds on a set of positive measure, when
-these levels are bounded above (`TauCeti.ae_le_csSup_of_bddAbove`).
+these levels are bounded above (`TauCeti.ae_le_csSup_of_bddAbove`). In particular, it is almost
+everywhere at most every bound on these levels (`TauCeti.ae_le_of_forall_measure_setOf_lt_ne_zero`);
+for an `ℝ≥0∞`-valued function it suffices to test the finite levels
+(`TauCeti.ae_le_of_forall_nnreal_measure_setOf_lt_ne_zero`).
 -/
 
 public section
@@ -100,6 +107,21 @@ theorem nonneg_of_ae_restrict_norm_le {E : Type*} [SeminormedAddGroup E] {s : Se
   nonneg_of_ae_restrict_abs_le hs (g := fun x ↦ ‖g x‖)
     (h.mono fun _ hx ↦ (abs_norm _).trans_le hx)
 
+open scoped ENNReal in
+/-- An essentially bounded real function is almost everywhere bounded above. -/
+theorem _root_.MeasureTheory.MemLp.isBoundedUnder_le {f : α → ℝ} (hf : MemLp f ∞ ν) :
+    Filter.IsBoundedUnder (· ≤ ·) (ae ν) f := by
+  obtain ⟨C, hC⟩ := eLpNormEssSup_lt_top_iff_isBoundedUnder.1
+    (eLpNorm_exponent_top hf.aestronglyMeasurable ▸ hf.eLpNorm_lt_top)
+  exact Filter.isBoundedUnder_of_eventually_le (a := (C : ℝ))
+    ((Filter.eventually_map.1 hC).mono fun x hx ↦ (Real.le_norm_self _).trans hx)
+
+open scoped ENNReal in
+/-- An essentially bounded real function is almost everywhere bounded below. -/
+theorem _root_.MeasureTheory.MemLp.isBoundedUnder_ge {f : α → ℝ} (hf : MemLp f ∞ ν) :
+    Filter.IsBoundedUnder (· ≥ ·) (ae ν) f :=
+  Filter.isBoundedUnder_le_neg.1 hf.neg.isBoundedUnder_le
+
 /-- A real function taking values almost everywhere in an interval of length `L` has essential
 oscillation at most `L`. -/
 theorem essSup_sub_essInf_le [(ae ν).NeBot] {f : α → ℝ} {m L : ℝ}
@@ -133,6 +155,28 @@ theorem essSup_sub_essInf_mono_measure {ν' : Measure α} {f : α → ℝ} (hν 
     · rw [Filter.not_neBot] at hne'
       exact (sub_eq_zero.1 (essSup_sub_essInf_of_ae_eq_bot (f := f) hne')).ge
 
+/-- Let `f` be a function with values in a densely ordered linear order with a first-countable
+order topology, such as `ℝ≥0∞`. If every level `c` that `f` exceeds on a set of positive measure is
+at most `k`, then `f ≤ k` almost everywhere. -/
+theorem ae_le_of_forall_measure_setOf_lt_ne_zero {β : Type*} [LinearOrder β] [DenselyOrdered β]
+    [TopologicalSpace β] [OrderTopology β] [FirstCountableTopology β] {f : α → β} {k : β}
+    (h : ∀ c, ν {x | c < f x} ≠ 0 → c ≤ k) : ∀ᵐ x ∂ν, f x ≤ k := by
+  refine eventually_le_const_iff_forall_gt_eventually_lt_const.2 fun b hb ↦ ?_
+  obtain ⟨c, hkc, hcb⟩ := exists_between hb
+  have hc : ν {x | c < f x} = 0 := by_contra fun hc ↦ (h c hc).not_gt hkc
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hc] with x hx
+  exact (not_lt.1 hx).trans_lt hcb
+
+open scoped ENNReal in
+/-- An `ℝ≥0∞`-valued function is at most `k` almost everywhere if every finite level `c` that it
+exceeds on a set of positive measure is at most `k`. -/
+theorem ae_le_of_forall_nnreal_measure_setOf_lt_ne_zero {g : α → ℝ≥0∞} {k : ℝ≥0∞}
+    (h : ∀ c : NNReal, ν {x | (c : ℝ≥0∞) < g x} ≠ 0 → (c : ℝ≥0∞) ≤ k) :
+    ∀ᵐ x ∂ν, g x ≤ k :=
+  ae_le_of_forall_measure_setOf_lt_ne_zero fun c hc ↦ by
+    lift c to NNReal using fun hc' ↦ by simp [hc'] at hc
+    exact h c hc
+
 /-- Let `f` be a function with values in a densely ordered conditionally complete linear order
 with a first-countable order topology, such as `ℝ`. If `f` is not almost everywhere at most `k`
 and the levels `l ≥ k` that it exceeds on a set of positive measure are bounded above, with
@@ -145,14 +189,10 @@ theorem ae_le_csSup_of_bddAbove {β : Type*} [ConditionallyCompleteLinearOrder �
   set L : Set β := {l | k ≤ l ∧ ¬ ∀ᵐ x ∂ν, f x ≤ l}
   have hkL : k ∈ L := ⟨le_rfl, hk⟩
   set M := sSup L
-  have hle : ∀ᵐ x ∂ν, f x ≤ M := by
-    rw [eventually_le_const_iff_forall_gt_eventually_lt_const]
-    intro b hb
-    obtain ⟨c, hMc, hcb⟩ := exists_between hb
-    have hc : ∀ᵐ x ∂ν, f x ≤ c := by
-      by_contra hc
-      exact (le_csSup hbdd ⟨(le_csSup hbdd hkL).trans hMc.le, hc⟩).not_gt hMc
-    exact hc.mono fun x hx ↦ hx.trans_lt hcb
+  have hle : ∀ᵐ x ∂ν, f x ≤ M := ae_le_of_forall_measure_setOf_lt_ne_zero fun c hc ↦ by
+    rcases lt_or_ge c k with hck | hkc
+    · exact hck.le.trans (le_csSup hbdd hkL)
+    · exact le_csSup hbdd ⟨hkc, fun h ↦ hc (by simpa only [not_le] using ae_iff.1 h)⟩
   exact ⟨hle, lt_of_not_ge fun hMk ↦ hk (hle.mono fun x hx ↦ hx.trans hMk)⟩
 
 /-- The essential oscillation `φ ρ` of a function `v` on a ball `B(x₀, ρ)` for an open-positive
