@@ -46,7 +46,7 @@ gives `A_d(m) = ∑_{s ∣ m} s · cyc_d(s)`, and Möbius inversion gives
 * `TauCeti.sum_divisors_mul_cyclicWordCount`: `∑_{s ∣ m} s · cyc_d(s) = A_d(m)` for `m ≥ 1`.
 * `TauCeti.mul_cyclicWordCount`: `s · cyc_d(s) = ∑_{j ∣ s} μ(s / j) A_d(j)`.
 * `TauCeti.cyclicWordCount_one`, `TauCeti.cyclicWordCount_two`,
-  `TauCeti.cyclicWordCount_two_left`: `cyc_d(1) = 0`, `cyc_d(2) = d(d - 1)/2`, and over two
+  `TauCeti.cyclicWordCount_two_left_eq_zero`: `cyc_d(1) = 0`, `cyc_d(2) = d(d - 1)/2`, and over two
   letters `cyc_2(s) = 0` unless `s = 2`.
 
 ## References
@@ -118,8 +118,7 @@ theorem mul_cyclicWordCount (d s : ℕ) :
     (f := fun s ↦ (s * cyclicWordCount d s : ℤ))
     (g := fun m ↦ ((d : ℤ) - 1) ^ m + (-1) ^ m * ((d : ℤ) - 1))).1 (fun m hm ↦ by
       rw [← card_noCyclicRepetition d hm, ← sum_divisors_mul_cyclicWordCount d hm]
-      push_cast
-      rfl) s hs
+      norm_cast) s hs
   simp only [Int.cast_id] at h
   rw [← h, Nat.sum_divisorsAntidiagonal' fun a b ↦
     (μ a : ℤ) * (((d : ℤ) - 1) ^ b + (-1) ^ b * ((d : ℤ) - 1))]
@@ -152,7 +151,7 @@ theorem cyclicWordCount_two (d : ℕ) : cyclicWordCount d 2 = d.choose 2 := by
 
 /-- Over two letters, the only cyclic word without cyclic repetitions is `ab`: `cyc_2(s) = 0` for
 `s ≠ 2`. -/
-theorem cyclicWordCount_two_left {s : ℕ} (hs : s ≠ 2) : cyclicWordCount 2 s = 0 := by
+theorem cyclicWordCount_two_left_eq_zero {s : ℕ} (hs : s ≠ 2) : cyclicWordCount 2 s = 0 := by
   rcases Nat.eq_zero_or_pos s with rfl | hpos
   · exact cyclicWordCount_zero 2
   have h := card_noCyclicRepetition 2 hpos

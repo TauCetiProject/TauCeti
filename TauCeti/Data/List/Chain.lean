@@ -127,10 +127,12 @@ theorem chain_coe_ofFn {n : ℕ} (w : Fin n → α) :
     Chain R (List.ofFn w : Cycle α) ↔ ∀ i, R (w i) (w (finRotate n i)) := by
   rcases n with _ | n
   · simp
-  rw [List.ofFn_succ, chain_coe_cons, ← List.cons_append, ← List.ofFn_succ,
-    List.isChain_append_singleton_iff, List.isChain_ofFn, Fin.forall_fin_succ']
-  simp only [Fin.finRotate_castSucc, finRotate_last]
-  rw [List.ofFn_succ', List.concat_eq_append]
-  refine and_congr ⟨fun h i ↦ h i (by simp), fun h i hi ↦ h ⟨i, by omega⟩⟩ (by simp)
+  have h : Chain R (List.ofFn w : Cycle α) ↔ (List.ofFn w ++ [w 0]).IsChain R := by
+    simp [List.ofFn_succ]
+  rw [h, List.isChain_append_singleton_iff, List.getLast?_eq_some_getLast (by simp),
+    List.getLast_ofFn, List.isChain_ofFn, Fin.forall_fin_succ']
+  simp only [Fin.finRotate_castSucc, finRotate_last, Option.mem_some_iff, forall_eq']
+  exact and_congr_left' ⟨fun h i ↦ h i (Nat.succ_lt_succ i.isLt),
+    fun h i hi ↦ h ⟨i, Nat.lt_of_succ_lt_succ hi⟩⟩
 
 end Cycle

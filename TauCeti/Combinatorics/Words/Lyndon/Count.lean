@@ -203,9 +203,17 @@ theorem sum_divisors_mul_card_isLyndon_and [Finite α] (P : List α → Prop)
       obtain ⟨⟨d, hd⟩, ⟨l, hl, -⟩, i⟩ := p
       rw [lyndonRotationEquiv_apply, coe_lyndonRotation, hrot,
         hpow _ _ (Nat.div_pos (Nat.divisor_le hd) (Nat.pos_of_mem_divisors hd)).ne']
+  -- a word of length `n` with `P` is the word of its tuple of letters
   let e₃ : {w : {w : List α // w.length = n} // P w.val} ≃ {w : Fin n → α // P (ofFn w)} :=
-    (Equiv.vectorEquivFin α n).subtypeEquiv fun w ↦ by
-      simp [Equiv.vectorEquivFin, ← List.Vector.toList_ofFn, List.Vector.toList]
+    { toFun w := ⟨fun i ↦ w.val.val[i.val]'(i.isLt.trans_eq w.val.property.symm), by
+        convert w.property
+        exact ext_getElem (by simp [w.val.property]) (by simp)⟩
+      invFun w := ⟨⟨ofFn w.val, length_ofFn⟩, w.property⟩
+      left_inv w := Subtype.ext <| Subtype.ext <|
+        ext_getElem (by simp [w.val.property]) (by simp)
+      right_inv w := by
+        ext i
+        simp }
   rw [← Finset.sum_coe_sort n.divisors, ← Nat.card_congr (e₁.trans (e₂.trans e₃)),
     Nat.card_sigma]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
