@@ -11,13 +11,12 @@ import TauCeti.Analysis.Complex.Poisson.Semigroup
 import TauCeti.Analysis.Fourier.Multiplier.Periodic
 import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.MeasureTheory.Function.Lp.Young
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Strong continuity of Poisson dilation
 
 Poisson dilation induces a contraction on each Bochner `Lᵖ` space for `1 ≤ p ≤ ∞`.
-For complex Banach-valued functions and real scalar functions with finite `p`,
+For functions into any real Banach space with finite `p`,
 the dilates converge in `Lᵖ` to the boundary data as the radius tends to one from below.
 This approximation permits estimates for regular
 Poisson averages to pass to arbitrary boundary data.
@@ -26,6 +25,8 @@ The argument combines the density `TauCeti.dense_span_fourierModeLp` of vector-v
 Fourier modes, the Fourier multipliers `ρ ^ |n|`, and
 `ContinuousLinearMap.continuous_apply_of_dense_span`.
 The latter extends continuity from the dense span using the uniform contraction bound.
+Scalar continuity transfers to real data, then to arbitrary real Banach targets using
+`MeasureTheory.Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top`.
 
 ## References
 
@@ -127,11 +128,33 @@ theorem coeFn_poissonDilationLp_eq (𝕜' : Type*) [NontriviallyNormedField 𝕜
   apply Lp.ext
   refine (coeFn_poissonDilationLp (𝕜 := 𝕜) ρ _).trans ?_
   refine (poissonDilation_congr_ae ρ (coeFn_poissonDilationLp (𝕜 := 𝕜) σ f)).trans ?_
-  exact (EventuallyEq.of_eq (poissonDilation_poissonDilation ρ.property.1 ρ.property.2
-    σ.property.1 σ.property.2 ((Lp.memLp f).integrable Fact.out))).trans
-    (coeFn_poissonDilationLp (𝕜 := 𝕜) (ρ * σ) f).symm
+  rw [poissonDilation_poissonDilation ρ.property.1 ρ.property.2 σ.property.1 σ.property.2
+    ((Lp.memLp f).integrable Fact.out), ← Set.Icc.coe_mul]
+  exact (coeFn_poissonDilationLp (𝕜 := 𝕜) (ρ * σ) f).symm
 
 end TauCeti
+
+namespace ContinuousLinearMap
+
+open TauCeti
+
+/-- Poisson dilation on `Lᵖ` commutes with continuous real linear maps of Banach targets. -/
+theorem poissonDilationLp_compLp {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (L : E →L[ℝ] F) (ρ : Set.Icc (0 : ℝ) 1)
+    (f : Lp E p (AddCircle.haarAddCircle (T := (1 : ℝ)))) :
+    poissonDilationLp ℝ p ρ (L.compLp f) = L.compLp (poissonDilationLp ℝ p ρ f) := by
+  apply Lp.ext
+  refine (coeFn_poissonDilationLp (𝕜 := ℝ) ρ _).trans ?_
+  refine (poissonDilation_congr_ae ρ (L.coeFn_compLp f)).trans ?_
+  -- The integral API uses composition; express the pointwise lambda in that form.
+  change poissonDilation ρ (L ∘ f) =ᵐ[AddCircle.haarAddCircle] _
+  rw [L.poissonDilation_comp ρ.property.1 ρ.property.2 ((Lp.memLp f).integrable Fact.out)]
+  filter_upwards [coeFn_poissonDilationLp (𝕜 := ℝ) ρ f,
+    L.coeFn_compLp (poissonDilationLp ℝ p ρ f)] with x hx hL
+  exact (congrArg L hx).symm.trans hL.symm
+
+end ContinuousLinearMap
 
 namespace TauCeti
 
@@ -152,17 +175,54 @@ on Bochner `Lᵖ`, with multiplier `ρ ^ |n|`. -/
   simpa only [ContinuousLinearMap.coe_coe, smul_apply, ContinuousLinearMap.id_apply, map_smul] using
     (poissonDilationLp ℂ p ρ).toLinearMap.apply_fourierModeLp_of_fourierCoeff hcoeff n v
 
-/-- Poisson dilation is strongly continuous in its radius on each finite Bochner `Lᵖ`
-space with complex Banach target, including the averaging and identity endpoints. -/
-theorem continuous_poissonDilationLp_apply (hp : p ≠ ∞)
-    (f : Lp E p (AddCircle.haarAddCircle (T := (1 : ℝ)))) :
+private theorem continuous_poissonDilationLp_apply_complex (hp : p ≠ ∞)
+    (f : Lp ℂ p (AddCircle.haarAddCircle (T := (1 : ℝ)))) :
     Continuous (fun ρ : Set.Icc (0 : ℝ) 1 ↦ poissonDilationLp ℂ p ρ f) := by
   apply ContinuousLinearMap.continuous_apply_of_dense_span
-    (dense_span_fourierModeLp (T := (1 : ℝ)) (E := E) hp) (fun ρ ↦ norm_poissonDilationLp_le ρ)
+    (dense_span_fourierModeLp (T := (1 : ℝ)) (E := ℂ) hp)
+    (fun ρ ↦ norm_poissonDilationLp_le ρ)
   rintro _ ⟨n, v, rfl⟩
   simp_rw [poissonDilationLp_fourierModeLp]
   exact (Complex.continuous_ofReal.comp continuous_subtypeVal).pow n.natAbs |>.smul
     continuous_const
+
+end TauCeti
+
+namespace TauCeti
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E] [CompleteSpace E]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- Poisson dilation is strongly continuous in its radius on each finite Bochner `Lᵖ`
+space with real Banach target, including the averaging and identity endpoints. -/
+theorem continuous_poissonDilationLp_apply (hp : p ≠ ∞)
+    (f : Lp E p (AddCircle.haarAddCircle (T := (1 : ℝ)))) :
+    Continuous (fun ρ : Set.Icc (0 : ℝ) 1 ↦ poissonDilationLp 𝕜 p ρ f) := by
+  have hreal (φ : Lp ℝ p (AddCircle.haarAddCircle (T := (1 : ℝ)))) :
+      Continuous (fun ρ : Set.Icc (0 : ℝ) 1 ↦ poissonDilationLp ℝ p ρ φ) := by
+    have hc := (Complex.reCLM.compLpL p AddCircle.haarAddCircle).continuous.comp
+      (continuous_poissonDilationLp_apply_complex hp (Complex.ofRealCLM.compLp φ))
+    have hre : Complex.reCLM.comp Complex.ofRealCLM = ContinuousLinearMap.id ℝ ℝ := by
+      apply ContinuousLinearMap.ext
+      intro x
+      simp
+    refine hc.congr fun ρ ↦ ?_
+    rw [Function.comp_apply, ContinuousLinearMap.compLpL_apply,
+      coeFn_poissonDilationLp_eq (𝕜 := ℂ) ℝ,
+      ← Complex.reCLM.poissonDilationLp_compLp, ContinuousLinearMap.compLp_compLp,
+      hre, ContinuousLinearMap.id_compLp]
+  simp_rw [coeFn_poissonDilationLp_eq (𝕜 := 𝕜) ℝ]
+  apply ContinuousLinearMap.continuous_apply_of_dense_span
+    (Submodule.dense_iff_topologicalClosure_eq_top.mpr
+      (Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top (𝕜 := ℝ) (E := E)
+        (μ := AddCircle.haarAddCircle (T := (1 : ℝ))) hp))
+    (fun ρ ↦ norm_poissonDilationLp_le (𝕜 := ℝ) (E := E) ρ)
+  rintro _ ⟨φ, v, rfl⟩
+  simp_rw [(ContinuousLinearMap.toSpanSingleton ℝ v).poissonDilationLp_compLp]
+  simpa only [Function.comp_def, ContinuousLinearMap.compLpL_apply] using
+    ((ContinuousLinearMap.toSpanSingleton ℝ v).compLpL p
+      AddCircle.haarAddCircle).continuous.comp (hreal φ)
 
 end TauCeti
 
@@ -172,37 +232,20 @@ open TauCeti
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- Poisson averages recover complex Banach-valued boundary data in every finite `Lᵖ`
+/-- Poisson averages recover real Banach-valued boundary data in every finite `Lᵖ`
 seminorm as the radius approaches one inside the closed unit interval. -/
 theorem tendsto_eLpNorm_poissonDilation_sub {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] [CompleteSpace E] {f : UnitAddCircle → E}
+    [NormedSpace ℝ E] [CompleteSpace E] {f : UnitAddCircle → E}
     (hf : MemLp f p AddCircle.haarAddCircle) (hp : p ≠ ∞) :
     Tendsto (fun ρ : Set.Icc (0 : ℝ) 1 ↦ eLpNorm (poissonDilation ρ f - f) p
       AddCircle.haarAddCircle) (𝓝 1) (𝓝 0) := by
-  have ht := (continuous_poissonDilationLp_apply hp (hf.toLp f)).continuousAt.tendsto
+  have ht := (continuous_poissonDilationLp_apply (𝕜 := ℝ) hp (hf.toLp f)).continuousAt.tendsto
     (x := (1 : Set.Icc (0 : ℝ) 1))
   simp only [poissonDilationLp_one, ContinuousLinearMap.id_apply] at ht
   have h := (Lp.tendsto_Lp_iff_tendsto_eLpNorm _ f hf).1 ht
   apply h.congr'
   exact .of_forall fun ρ ↦ eLpNorm_congr_ae <|
-    ((coeFn_poissonDilationLp ρ (hf.toLp f)).trans
+    ((coeFn_poissonDilationLp (𝕜 := ℝ) ρ (hf.toLp f)).trans
       (poissonDilation_congr_ae _ hf.coeFn_toLp)).sub .rfl
-
-/-- Poisson averages recover real scalar boundary data in every finite `Lᵖ` seminorm. -/
-theorem tendsto_eLpNorm_poissonDilation_sub_real {f : UnitAddCircle → ℝ}
-    (hf : MemLp f p AddCircle.haarAddCircle) (hp : p ≠ ∞) :
-    Tendsto (fun ρ : Set.Icc (0 : ℝ) 1 ↦ eLpNorm (poissonDilation ρ f - f) p
-      AddCircle.haarAddCircle) (𝓝 1) (𝓝 0) := by
-  have h := (Complex.ofRealCLM.comp_memLp' hf).tendsto_eLpNorm_poissonDilation_sub hp
-  apply h.congr'
-  refine .of_forall fun ρ ↦ ?_
-  dsimp only
-  have hsub : poissonDilation ρ (Complex.ofRealCLM ∘ f) - Complex.ofRealCLM ∘ f =
-      fun x ↦ Complex.ofRealLI ((poissonDilation ρ f - f) x) := by
-    rw [Complex.ofRealCLM.poissonDilation_comp ρ.property.1 ρ.property.2
-      (hf.integrable (Fact.out))]
-    ext x
-    simp
-  rw [hsub, Complex.ofRealLI.eLpNorm_comp]
 
 end MeasureTheory.MemLp
