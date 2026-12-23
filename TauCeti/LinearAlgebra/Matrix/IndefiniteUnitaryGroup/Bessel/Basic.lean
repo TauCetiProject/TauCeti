@@ -83,8 +83,6 @@ products of the frame with its image under `γ`.
 * `Matrix.frameColumns_submatrix_gram`: the same for the frame vectors picked by any `ι`.
 * `Matrix.conjTranspose_submatrix_one_besselFrame_mul`: multiplying by the conjugate transpose of
   the standard frame selects the rows at the frame indices.
-* `TauCeti.star_dotProduct_besselFrame_selfGram_mulVec`: the form of the Gram matrix of the frame
-  for the split form of `middleGram N` at `v` is `-(star v_z * N * v_z)`.
 * `TauCeti.besselFrame_selfGram`: for the split form of `middleGram N`, the Gram matrix of the
   standard frame has the single entry `-N`.
 * `TauCeti.star_mulVec_dotProduct_splitGram_mulVec_besselFrame`: the value of that form at a
@@ -1043,23 +1041,6 @@ zero extension along `i ↦ x_i` (`Matrix.mulVec_extend_zero`). -/
   ext (i | (i | ⟨⟩) | i) <;> simp [hc.extend_apply, Function.extend_apply']
 
 end InclusionMatrix
-
-section FrameSelfGramForm
-
-variable {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-
-local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
-  (Equiv.refl _) (besselFrame (ϱ := ϱ) (κ := κ))
-
-/-- The form of the Gram matrix `Eᴴ J E` of the frame, `J` the split form of `middleGram N`, at
-`v` is `-(star v_z * N * v_z)`. -/
-theorem star_dotProduct_besselFrame_selfGram_mulVec {N : R} (v : Fin (ϱ + 1) → R) :
-    star v ⬝ᵥ (Eᴴ * splitGram ϱ (middleGram N) * E) *ᵥ v =
-      -(star (v (Fin.last ϱ)) * N * v (Fin.last ϱ)) := by
-  rw [besselFrame_selfGram, single_mulVec]
-  simp [dotProduct, Function.update_apply, mul_assoc]
-
-end FrameSelfGramForm
 
 /-- The self-pairing of a vector orthogonal to the standard Bessel frame is the ordinary
 star dot product of its positive middle coordinates. No nonvanishing or self-adjointness

@@ -111,6 +111,31 @@ theorem besselFrameMatrix_mulVec_apply_besselFrame {K : Type*} [NonAssocSemiring
     (besselFrameMatrix (κ := κ) *ᵥ c) (besselFrame b) = c b := by
   induction b using Fin.lastCases <;> simp [BesselIndex.z]
 
+/-- For a matrix `M` acting injectively, a combination `M f x` of the images of the frame vectors
+determines its coefficients `x`. -/
+theorem mulVec_besselFrameMatrix_mulVec_injective {m K : Type*} [NonAssocSemiring K] [Fintype κ]
+    {M : Matrix m (BesselIndex ϱ κ) K} (hM : Function.Injective M.mulVec) :
+    Function.Injective fun x : Fin (ϱ + 1) → K ↦ M *ᵥ (besselFrameMatrix *ᵥ x) := by
+  intro x y hxy
+  funext b
+  rw [← besselFrameMatrix_mulVec_apply_besselFrame (κ := κ) x b, hM hxy,
+    besselFrameMatrix_mulVec_apply_besselFrame]
+
+/-- For a matrix `M` acting injectively, the images `M e₀, …, M e_{ϱ-1}, M z` of the frame vectors
+are linearly independent. -/
+theorem linearIndependent_col_mul_besselFrameMatrix {m K : Type*} [CommSemiring K] [Fintype κ]
+    {M : Matrix m (BesselIndex ϱ κ) K} (hM : Function.Injective M.mulVec) :
+    LinearIndependent K (M * besselFrameMatrix).col :=
+  mulVec_injective_iff.1 <| by
+    simpa only [mulVec_mulVec] using mulVec_besselFrameMatrix_mulVec_injective hM
+
+/-- Restricting the columns of `M` to the frame indices is multiplying by the frame matrix. -/
+theorem submatrix_besselFrame_mulVec {m K : Type*} [Semiring K] [Fintype κ]
+    (M : Matrix m (BesselIndex ϱ κ) K) (x : Fin (ϱ + 1) → K) :
+    M.submatrix id besselFrame *ᵥ x = M *ᵥ (besselFrameMatrix *ᵥ x) := by
+  rw [mulVec_mulVec, besselFrameMatrix_eq_submatrix, mul_submatrix_one]
+  simp only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp]
+
 /-- A vector without `e*`-coordinates and without coordinates in `X₀` is a combination of the
 frame `f = (e₀, …, e_{ϱ-1}, z)`, with its own frame coordinates as coefficients. -/
 theorem besselFrameMatrix_mulVec_comp_besselFrame {K : Type*} [NonAssocSemiring K]
