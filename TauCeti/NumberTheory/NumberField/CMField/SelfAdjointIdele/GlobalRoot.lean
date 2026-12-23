@@ -38,8 +38,9 @@ with period `1` or the prime degree of the step. At a factor fixed by `σ`, `σ`
 automorphism of `E'[X]/(q)` of the same order fixing the root, and the Hasse principle for
 self-adjoint ideles
 (`TauCeti.NumberField.IsCMField.exists_isSelfAdjoint_star_mul_of_prod_range_orderOf_eq`) applies;
-on an orbit of length the degree, the twisted norm is already of the form `x · star N`
-at the root. The solutions are transported along the orbits
+on an orbit of length the degree, the twisted norm `N` of `z` along `σ` satisfies
+`N = root · star N` at the adelic root of `q`, which already gives the required
+self-adjointness up to a principal idele. The solutions are transported along the orbits
 (`TauCeti.exists_isSelfAdjoint_along_periodicOrbits`) and glued by the Chinese remainder theorem
 (`TauCeti.isUnit_and_isRootQuotient_of_isSelfAdjoint_comp`).
 
