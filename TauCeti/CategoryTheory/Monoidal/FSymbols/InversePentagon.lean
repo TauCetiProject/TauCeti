@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
 import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.LinearAlgebra.Pi.Fiberwise
 
 /-!

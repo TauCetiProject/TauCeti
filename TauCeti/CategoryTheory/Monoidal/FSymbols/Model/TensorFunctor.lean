@@ -86,26 +86,6 @@ theorem tensorFunctor_map_app {X X' : Model P} (f : X ⟶ X') (Y : Model P) :
   refine Eq.trans ?_ ((Category.id_comp _).trans (Category.comp_id _)).symm
   exact tensorHom_id f Y
 
-variable {P} in
-private theorem associator_naturality_left {X X' : Model P} (f : X ⟶ X') (Y Z : Model P) :
-    (f ▷ Y) ▷ Z ≫ (α_ X' Y Z).hom = (α_ X Y Z).hom ≫ f ▷ (Y ⊗ Z) := by
-  have h := associator_naturality f (𝟙 Y) (𝟙 Z)
-  simp only [id_tensorHom_id] at h
-  simpa only [tensorHom_id] using h
-
-variable {P} in
-private theorem associator_naturality_middle (X : Model P) {Y Y' : Model P} (g : Y ⟶ Y')
-    (Z : Model P) :
-    (X ◁ g) ▷ Z ≫ (α_ X Y' Z).hom = (α_ X Y Z).hom ≫ X ◁ (g ▷ Z) := by
-  simpa only [id_tensorHom, tensorHom_id] using associator_naturality (𝟙 X) g (𝟙 Z)
-
-variable {P} in
-private theorem associator_naturality_right (X Y : Model P) {Z Z' : Model P} (h : Z ⟶ Z') :
-    (X ⊗ Y) ◁ h ≫ (α_ X Y Z').hom = (α_ X Y Z).hom ≫ X ◁ (Y ◁ h) := by
-  have h' := associator_naturality (𝟙 X) (𝟙 Y) h
-  simp only [id_tensorHom_id] at h'
-  simpa only [id_tensorHom] using h'
-
 /-- The associator of the model of pre-F-symbols, as a natural isomorphism in three variables. It
 need not satisfy the pentagon. -/
 def associatorNatIso :
