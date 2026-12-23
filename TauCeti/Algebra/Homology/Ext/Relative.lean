@@ -23,8 +23,8 @@ triple
 
 `⋯ ⟶ Extⁿ(coker (Φ j), F) ⟶ Extⁿ(coker (Φ (i ≫ j)), F) ⟶ Extⁿ(coker (Φ i), F) ⟶ ⋯`.
 
-The sequence of the pair is natural in commutative squares, and both are compatible with composition
-with `Ext` classes of `F`.
+The sequence of the pair is natural in commutative squares and that of the triple in commutative
+ladders, and both are compatible with composition with `Ext` classes of `F`.
 
 The main example is the relative cohomology of a morphism of a site, where `Φ` sends an object to
 the free abelian sheaf it generates. Since `Φ` is arbitrary, this covers both the free sheaves on
@@ -48,6 +48,8 @@ representable presheaves (`CategoryTheory.Sheaf.uliftRelativeH'`).
   `RelativeExt.map_δ`;
 * `TauCeti.RelativeExt.tripleδ`: the connecting map of the triple, whose exactness is
   `RelativeExt.exact_map_map`, `RelativeExt.exact_map_tripleδ` and `RelativeExt.exact_tripleδ_map`;
+  it is `δ` after `toExt` (`RelativeExt.tripleδ_eq_δ_toExt`) and natural in the triple
+  (`RelativeExt.map_tripleδ`);
 * `TauCeti.RelativeExt.congr`: isomorphic functors have the same relative `Ext` groups, compatibly
   with the maps `toExt`, `δ`, `map` and `tripleδ`.
 -/
@@ -374,6 +376,32 @@ lemma tripleδ_comp {n₀ n₁ p m₀ m₁ : ℕ} (h : 1 + n₀ = n₁) (x : Rel
       (tripleδ Φ F i j h x).comp β h₁ := by
   rw [tripleδ_apply, tripleδ_apply, Ext.comp_assoc _ _ _ h h₀ (by lia)]
 
+/-- The connecting map of a triple `U ⟶ U' ⟶ V` is the connecting map `δ` of the pair `j : U' ⟶ V`
+on the image in `Extⁿ(Φ U', F)`. -/
+lemma tripleδ_eq_δ_toExt {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : RelativeExt Φ i F n₀) :
+    tripleδ Φ F i j h x = δ Φ F j h (toExt Φ F i n₀ x) := by
+  let φ : relativeCokernelSequence Φ j ⟶ relativeCokernelTripleSequence Φ i j :=
+    { τ₁ := cokernel.π (Φ.map i)
+      τ₂ := cokernel.π (Φ.map (i ≫ j))
+      τ₃ := 𝟙 _
+      comm₁₂ := cokernel_π_relativeCokernelMap Φ i (i ≫ j) (𝟙 U) j (by simp)
+      comm₂₃ := (cokernel_π_relativeCokernelMap Φ (i ≫ j) j i (𝟙 V) (by simp)).trans
+        (((congrArg (· ≫ cokernel.π _) (Φ.map_id V)).trans (Category.id_comp _)).trans
+          (Category.comp_id _).symm) }
+  rw [tripleδ_apply, δ_apply, toExt_apply]
+  exact (Ext.mk₀_id_comp _).symm.trans
+    ((cokernelSequence_shortExact (Φ.map j)).mk₀_τ₃_comp_extClass_comp
+      (relativeCokernelTripleSequence_shortExact Φ i j) φ h x)
+
+/-- The connecting maps `tripleδ` commute with the maps induced by a morphism of triples, that is
+a commutative ladder from `U₁ ⟶ U₁' ⟶ V₁` to `U ⟶ U' ⟶ V`. -/
+lemma map_tripleδ {U₁ U₁' V₁ : C} (i₁ : U₁ ⟶ U₁') (j₁ : U₁' ⟶ V₁) [Mono (Φ.map j₁)]
+    (a : U₁ ⟶ U) (b : U₁' ⟶ U') (c : V₁ ⟶ V) (w : i₁ ≫ b = a ≫ i) (w' : j₁ ≫ c = b ≫ j)
+    {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : RelativeExt Φ i F n₀) :
+    map Φ F j j₁ b c w' n₁ (tripleδ Φ F i j h x) =
+      tripleδ Φ F i₁ j₁ h (map Φ F i i₁ a b w n₀ x) := by
+  rw [tripleδ_eq_δ_toExt, map_δ, ← toExt_map Φ F i i₁ a b w, ← tripleδ_eq_δ_toExt]
+
 /-- The long exact sequence of a triple `U ⟶ U' ⟶ V` is exact at `Extⁿ(coker (Φ (i ≫ j)), F)`. -/
 theorem exact_map_map (n : ℕ) :
     Function.Exact (map Φ F j (i ≫ j) i (𝟙 V) (by simp) n)
@@ -450,17 +478,7 @@ lemma congr_δ (α : Φ ≅ Ψ) [Mono (Φ.map i)] [Mono (Ψ.map i)] {n₀ n₁ :
 lemma congr_tripleδ (α : Φ ≅ Ψ) {U' : C} (i : U ⟶ U') (j : U' ⟶ V) [Mono (Φ.map j)]
     [Mono (Ψ.map j)] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : RelativeExt Φ i F n₀) :
     congr F j α n₁ (tripleδ Φ F i j h x) = tripleδ Ψ F i j h (congr F i α n₀ x) := by
-  let φ : relativeCokernelTripleSequence Ψ i j ⟶ relativeCokernelTripleSequence Φ i j :=
-    { τ₁ := (relativeCokernelIso α i).inv
-      τ₂ := (relativeCokernelIso α (i ≫ j)).inv
-      τ₃ := (relativeCokernelIso α j).inv
-      comm₁₂ :=
-        (relativeCokernelMap_comp_relativeCokernelIso_inv α i (i ≫ j) (𝟙 U) j (by simp)).symm
-      comm₂₃ :=
-        (relativeCokernelMap_comp_relativeCokernelIso_inv α (i ≫ j) j i (𝟙 V) (by simp)).symm }
-  rw [congr_apply, congr_apply, tripleδ_apply, tripleδ_apply]
-  exact (relativeCokernelTripleSequence_shortExact Ψ i j).mk₀_τ₃_comp_extClass_comp
-    (relativeCokernelTripleSequence_shortExact Φ i j) φ h x
+  rw [tripleδ_eq_δ_toExt, congr_δ, ← toExt_congr, ← tripleδ_eq_δ_toExt]
 
 end Congr
 

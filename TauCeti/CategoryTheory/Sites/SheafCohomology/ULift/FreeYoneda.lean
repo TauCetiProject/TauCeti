@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.CategoryTheory.Adjunction.Whiskering
 public import Mathlib.CategoryTheory.Sites.Abelian
-public import TauCeti.Algebra.Homology.Ext.Basic
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeSheafSections
 
 import Mathlib.Algebra.Category.Grp.Zero
 import TauCeti.CategoryTheory.Sites.FreeYoneda
@@ -42,6 +42,8 @@ which composes the sheafification adjunction, the coefficient adjunction, and Ma
 * `TauCeti.CategoryTheory.uliftFreeYonedaSheafSectionsEquiv`: morphisms out of `ℤ[ULift (yoneda U)]`
   are sections over `U`, with naturality in `U` and in the coefficient sheaf; as a corepresentation
   of the functor of sections this is `uliftFreeYonedaSheafCorepresentableBy`;
+* `TauCeti.CategoryTheory.uliftFreeYonedaSheafSections J`: the same equivalences together with their
+  naturality as a `TauCeti.CategoryTheory.FreeSheafSections`;
 * `TauCeti.CategoryTheory.isZero_uliftFreeYonedaSheaf_of_bot_mem`: the free sheaf on an object
   covered by the empty sieve is zero;
 * `TauCeti.CategoryTheory.mono_uliftFreeYonedaSheafFunctor_map`: a monomorphism of site objects
@@ -117,6 +119,19 @@ lemma uliftFreeYonedaSheafSectionsEquiv_naturality_left {U V : C} (i : U ⟶ V)
       F.obj.map i.op (uliftFreeYonedaSheafSectionsEquiv J V F f) :=
   AddCommGrpCat.adj.uliftFreeYonedaSectionsAddEquiv_naturality_left
     (A := 𝟭 AddCommGrpCat) J i F f
+
+/-- Morphisms out of the free abelian sheaves on universe-lifted representable presheaves are
+sections, naturally: the equivalences `uliftFreeYonedaSheafSectionsEquiv`. -/
+def uliftFreeYonedaSheafSections : FreeSheafSections (uliftFreeYonedaSheafFunctor.{w} J) where
+  equiv := uliftFreeYonedaSheafSectionsEquiv J
+  equiv_map_comp i _ f := uliftFreeYonedaSheafSectionsEquiv_naturality_left J i _ f
+  equiv_comp f g := uliftFreeYonedaSheafSectionsEquiv_naturality_right J f g
+
+@[simp]
+lemma uliftFreeYonedaSheafSections_equiv (U : C)
+    (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v}) :
+    (uliftFreeYonedaSheafSections.{w} J).equiv U F = uliftFreeYonedaSheafSectionsEquiv J U F :=
+  (rfl)
 
 /-- The inverse of `uliftFreeYonedaSheafSectionsEquiv` is natural in the coefficient sheaf. -/
 @[simp]

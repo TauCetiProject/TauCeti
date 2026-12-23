@@ -44,8 +44,6 @@ and the two relative cohomology groups agree
 
 ## Main declarations
 
-* `TauCeti.CategoryTheory.uliftFreeYonedaSheafSections J`: the natural identification of morphisms
-  out of the free sheaves on universe-lifted representables with sections;
 * `CategoryTheory.Sheaf.uliftRelativeH' F i n`: the relative cohomology `Hⁿ(V, U; F)`;
 * `CategoryTheory.Sheaf.uliftRelativeH'.addEquivRelativeH'`: the comparison with `relativeH'`, which
   is the identity on sections in degree zero
@@ -61,30 +59,6 @@ public section
 open CategoryTheory Limits Opposite Abelian
 
 universe w' w v u
-
-namespace TauCeti
-
-namespace CategoryTheory
-
-variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
-
-/-- Morphisms out of the free abelian sheaves on universe-lifted representable presheaves are
-sections, naturally: the equivalences `uliftFreeYonedaSheafSectionsEquiv`. -/
-noncomputable def uliftFreeYonedaSheafSections [HasSheafify J AddCommGrpCat.{max w v}] :
-    FreeSheafSections (uliftFreeYonedaSheafFunctor.{w} J) where
-  equiv := uliftFreeYonedaSheafSectionsEquiv J
-  equiv_map_comp i _ f := uliftFreeYonedaSheafSectionsEquiv_naturality_left J i _ f
-  equiv_comp f g := uliftFreeYonedaSheafSectionsEquiv_naturality_right J f g
-
-@[simp]
-lemma uliftFreeYonedaSheafSections_equiv [HasSheafify J AddCommGrpCat.{max w v}] (U : C)
-    (F : Sheaf J AddCommGrpCat.{max w v}) :
-    (uliftFreeYonedaSheafSections.{w} J).equiv U F = uliftFreeYonedaSheafSectionsEquiv J U F :=
-  (rfl)
-
-end CategoryTheory
-
-end TauCeti
 
 namespace CategoryTheory
 
@@ -146,12 +120,11 @@ lemma relativeExtZeroEquiv_addEquivRelativeH' (x : uliftRelativeH'.{w', v} F i 0
     (freeYonedaSheafSections J).relativeExtZeroEquiv F i (addEquivRelativeH' F i 0 x) =
       (uliftFreeYonedaSheafSections.{v} J).relativeExtZeroEquiv F i x := by
   apply Subtype.ext
-  obtain ⟨y, rfl⟩ := (addEquivRelativeH' F i 0).symm.surjective x
-  rw [AddEquiv.apply_symm_apply, FreeSheafSections.coe_relativeExtZeroEquiv_apply,
+  rw [FreeSheafSections.coe_relativeExtZeroEquiv_apply,
     FreeSheafSections.coe_relativeExtZeroEquiv_apply, freeYonedaSheafSections_equiv,
-    uliftFreeYonedaSheafSections_equiv, addEquivRelativeH'_symm_apply,
-    TauCeti.ext_addEquiv₀_mk₀_comp, cokernel_π_relativeCokernelIso_hom_assoc,
-    uliftFreeYonedaSheafSectionsEquiv_isoFreeYonedaSheafFunctor_hom_app_comp]
+    uliftFreeYonedaSheafSections_equiv, addEquivRelativeH'_apply,
+    TauCeti.ext_addEquiv₀_mk₀_comp, cokernel_π_relativeCokernelIso_inv_assoc,
+    freeYonedaSheafSectionsEquiv_isoFreeYonedaSheafFunctor_inv_app_comp]
 
 end uliftRelativeH'
 

@@ -6,18 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Ext.Relative
-public import Mathlib.Algebra.Category.Grp.Abelian
-public import Mathlib.CategoryTheory.Sites.Abelian
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeSheafSections
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Relative free sheaves and sections vanishing along a morphism
 
-Let `Φ : C ⥤ Sheaf J Ab` send an object `U` of a site to a sheaf whose morphisms to an abelian sheaf
-`F` are the sections of `F` over `U`, naturally in `U` and `F`: a functor of free abelian sheaves.
-`TauCeti.CategoryTheory.FreeSheafSections Φ` records such an identification. The values of the
-sheaves are abelian groups of an arbitrary universe, so it exists both for the free sheaves on
-representable presheaves and for those on universe-lifted representable presheaves.
+Let `Φ : C ⥤ Sheaf J Ab` be a functor of free abelian sheaves on a site: morphisms `Φ U ⟶ F` are the
+sections of `F` over `U`, by a natural identification `TauCeti.CategoryTheory.FreeSheafSections Φ`.
 
 For `i : U ⟶ V`, morphisms out of the relative free sheaf `coker (Φ U ⟶ Φ V)` are then the sections
 over `V` whose restriction along `i` vanishes. This computes the relative cohomology
@@ -26,8 +22,6 @@ commutative square to induce an isomorphism of relative free sheaves.
 
 ## Main declarations
 
-* `TauCeti.CategoryTheory.FreeSheafSections Φ`: the identification of the morphisms out of the
-  sheaves `Φ U` with sections over `U`;
 * `TauCeti.CategoryTheory.FreeSheafSections.relativeHomEquiv`: morphisms `coker (Φ i) ⟶ F` are the
   sections of `F` over `V` restricting to zero along `i`;
 * `TauCeti.CategoryTheory.FreeSheafSections.isIso_relativeCokernelMap_iff`: the criterion, in terms
@@ -48,28 +42,7 @@ namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 
-/-- An identification of the morphisms `Φ U ⟶ F` with the sections over `U` of an abelian sheaf `F`,
-natural in `U` and in `F`, for a functor `Φ` from a site to abelian sheaves. -/
-structure FreeSheafSections (Φ : C ⥤ Sheaf J AddCommGrpCat.{w}) where
-  /-- Morphisms `Φ U ⟶ F` are the sections of `F` over `U`. -/
-  equiv (U : C) (F : Sheaf J AddCommGrpCat.{w}) : (Φ.obj U ⟶ F) ≃+ F.obj.obj (op U)
-  /-- Precomposition with `Φ i` is the restriction of sections along `i`. -/
-  equiv_map_comp {U V : C} (i : U ⟶ V) {F : Sheaf J AddCommGrpCat.{w}} (f : Φ.obj V ⟶ F) :
-    equiv U F (Φ.map i ≫ f) = F.obj.map i.op (equiv V F f)
-  /-- Composition with `g : F ⟶ G` is the application of `g` to sections. -/
-  equiv_comp {U : C} {F G : Sheaf J AddCommGrpCat.{w}} (f : Φ.obj U ⟶ F) (g : F ⟶ G) :
-    equiv U G (f ≫ g) = g.hom.app (op U) (equiv U F f)
-
 namespace FreeSheafSections
-
-attribute [simp] equiv_comp
-
-/-- The inverse of the identification with sections is natural in the coefficient sheaf. -/
-@[simp]
-lemma equiv_symm_comp {Φ : C ⥤ Sheaf J AddCommGrpCat.{w}} (e : FreeSheafSections Φ) {U : C}
-    {F G : Sheaf J AddCommGrpCat.{w}} (s : F.obj.obj (op U)) (g : F ⟶ G) :
-    (e.equiv U F).symm s ≫ g = (e.equiv U G).symm (g.hom.app (op U) s) := by
-  rw [AddEquiv.eq_symm_apply, e.equiv_comp, AddEquiv.apply_symm_apply]
 
 noncomputable section
 
@@ -163,6 +136,13 @@ lemma coe_relativeExtZeroEquiv_apply (x : RelativeExt.{w'} Φ i F 0) :
       e.equiv V F (cokernel.π _ ≫ Ext.addEquiv₀ x) :=
   (rfl)
 
+/-- The degree-zero class of a section `s` over `V` whose restriction along `i` vanishes is the
+`Ext` class of the morphism `coker (Φ i) ⟶ F` that corresponds to `s`. -/
+lemma relativeExtZeroEquiv_symm_apply (s : (F.obj.map i.op).hom.ker) :
+    (e.relativeExtZeroEquiv F i).symm s =
+      (Ext.mk₀ ((e.relativeHomEquiv i F).symm s) : RelativeExt.{w'} Φ i F 0) :=
+  (AddEquiv.symm_trans_apply _ _ s).trans (Ext.addEquiv₀_symm_apply _)
+
 /-- The equivalence `relativeExtZeroEquiv` is natural in the coefficient sheaf. -/
 lemma coe_relativeExtZeroEquiv_naturality_right {F G : Sheaf J AddCommGrpCat.{w}} (f : F ⟶ G)
     (x : RelativeExt.{w'} Φ i F 0) :
@@ -185,15 +165,6 @@ lemma coe_relativeExtZeroEquiv_map {U' V' : C} (i' : U' ⟶ V') (a : U' ⟶ U) (
       F.obj.map b.op (e.relativeExtZeroEquiv F i x) := by
   rw [coe_relativeExtZeroEquiv_apply, coe_relativeExtZeroEquiv_apply, RelativeExt.map_apply,
     ext_addEquiv₀_mk₀_comp, cokernel_π_relativeCokernelMap_assoc, e.equiv_map_comp]
-
-include e in
-/-- If restriction of sections along `i` is surjective, then so is `Ext⁰(Φ V, F) ⟶ Ext⁰(Φ U, F)`. -/
-lemma surjective_precomp_zero (hF : Function.Surjective (F.obj.map i.op)) :
-    Function.Surjective ((Ext.mk₀.{w'} (Φ.map i)).precomp F (zero_add 0)) := by
-  refine (surjective_precomp_mk₀_zero_iff _).2 fun y ↦ ?_
-  obtain ⟨t, ht⟩ := hF (e.equiv U F y)
-  refine ⟨(e.equiv V F).symm t, (e.equiv U F).injective ?_⟩
-  rw [e.equiv_map_comp, AddEquiv.apply_symm_apply, ht]
 
 include e in
 /-- If restriction of sections along `i` is surjective and `Ext¹(Φ V, F)` vanishes, then so does the

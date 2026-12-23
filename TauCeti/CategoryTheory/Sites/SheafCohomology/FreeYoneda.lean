@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Pullback
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import TauCeti.Algebra.Homology.Ext.Basic
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative.Sections
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeSheafSections
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
 
 import TauCeti.CategoryTheory.Sites.FreeYoneda
@@ -247,6 +247,31 @@ lemma uliftFreeYonedaSheafSectionsEquiv_isoFreeYonedaSheafFunctor_hom_app (U : C
       freeYonedaSheafSectionsEquiv J U _ (𝟙 _) := by
   simpa only [Category.comp_id] using
     uliftFreeYonedaSheafSectionsEquiv_isoFreeYonedaSheafFunctor_hom_app_comp J (𝟙 _)
+
+-- `high`, so that it applies before the naturality of `freeYonedaSheafSectionsEquiv` in the
+-- coefficient sheaf, as for the lemma on `hom` above
+/-- The inverse of `uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor` is compatible with the
+identifications of morphisms out of the free sheaves with sections. -/
+@[simp high]
+lemma freeYonedaSheafSectionsEquiv_isoFreeYonedaSheafFunctor_inv_app_comp {U : C}
+    {F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}}
+    (f : (uliftFreeYonedaSheafFunctor.{v} J).obj U ⟶ F) :
+    freeYonedaSheafSectionsEquiv J U F
+        ((uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor J).inv.app U ≫ f) =
+      uliftFreeYonedaSheafSectionsEquiv.{v} J U F f := by
+  rw [← uliftFreeYonedaSheafSectionsEquiv_isoFreeYonedaSheafFunctor_hom_app_comp,
+    Iso.hom_inv_id_app_assoc]
+
+/-- Under the identification with sections, the inverse of
+`uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor` at `U` is the canonical section of the free
+sheaf on the universe-lifted representable presheaf of `U`. -/
+@[simp]
+lemma freeYonedaSheafSectionsEquiv_isoFreeYonedaSheafFunctor_inv_app (U : C) :
+    freeYonedaSheafSectionsEquiv J U _
+        ((uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor J).inv.app U) =
+      uliftFreeYonedaSheafSectionsEquiv.{v} J U _ (𝟙 _) := by
+  simpa only [Category.comp_id] using
+    freeYonedaSheafSectionsEquiv_isoFreeYonedaSheafFunctor_inv_app_comp J (𝟙 _)
 
 /-- The free abelian sheaf on an object `U` covered by the empty sieve is zero. -/
 lemma isZero_freeYonedaSheaf_of_bot_mem {U : C} (hU : ⊥ ∈ J U) :
