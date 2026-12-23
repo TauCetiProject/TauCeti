@@ -249,9 +249,12 @@ theorem exact_δ_toExt {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
 theorem subsingleton_of_surjective {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁)
     (hF : Function.Surjective ((Ext.mk₀ (Φ.map i)).precomp F (zero_add n₀)))
     (hV : Subsingleton (Ext (Φ.obj V) F n₁)) : Subsingleton (RelativeExt Φ i F n₁) := by
-  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := (exact_δ_toExt Φ F i h x).1 (Subsingleton.elim _ _)
-  exact (exact_precomp_δ Φ F i h y).2 (hF y)
+  -- `Φ V` is the second term of the short exact sequence of `i` only up to unfolding
+  have : Subsingleton (Ext (relativeCokernelSequence Φ i).X₂ F n₁) := hV
+  refine Function.Injective.subsingleton
+    ((cokernelSequence_shortExact (Φ.map i)).precomp_mk₀_g_injective F fun m hm ↦ ?_)
+  obtain rfl : m = n₀ := by lia
+  exact hF
 
 /-- If `Extⁿ(Φ U, F)` and `Extⁿ⁺¹(Φ V, F)` vanish, then so does `Extⁿ⁺¹(coker (Φ i), F)`. -/
 theorem subsingleton_of_subsingleton {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁)

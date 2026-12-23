@@ -210,9 +210,8 @@ class of a short exact sequence of sheaves. -/
 lemma supportedHRestrict_comp {G : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}}
     (S : Closeds X) {W' W : Opens X} (h : W' ≤ W) {m n k : ℕ} (x : F.supportedH S W m)
     (α : Ext F G n) (hk : m + n = k) :
-    G.supportedHRestrict S h k (x.comp α hk) = (F.supportedHRestrict S h m x).comp α hk := by
-  simp only [supportedHRestrict, RelativeExt.map_apply]
-  exact (Ext.comp_assoc _ _ _ (zero_add m) hk (by omega)).symm
+    G.supportedHRestrict S h k (x.comp α hk) = (F.supportedHRestrict S h m x).comp α hk :=
+  RelativeExt.map_comp (freeYonedaSheafFunctor _) F _ _ _ _ _ x α hk
 
 /-- Under `supportedHZeroEquiv`, restriction of degree-zero cohomology with supports is the
 restriction of sections. -/
