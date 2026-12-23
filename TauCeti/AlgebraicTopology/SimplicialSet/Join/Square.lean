@@ -840,14 +840,6 @@ lemma edgeFst_opIso_inv_comp_edge (τ : Δ[1] ⊗ Δ[1] ⟶ C) (b : Fin 2) :
   rw [edgeFst_edge, reassoc_of% h, ← CategoryTheory.Functor.map_comp,
     stdSimplex.yonedaEquiv_opIso_inv_comp_opFunctor_map, edgeFst_edge]
 
-private lemma σ_zero_comp_δ_one : stdSimplex.σ 0 ≫ stdSimplex.δ 1 =
-    const (X := (Δ[1] : SSet.{u})) (stdSimplex.const 1 0 _) :=
-  (congrArg (stdSimplex.σ 0 ≫ ·) (stdSimplex.const_const_eq_δ_rev 0).symm).trans (comp_const _ _)
-
-private lemma σ_zero_comp_δ_zero : stdSimplex.σ 0 ≫ stdSimplex.δ 0 =
-    const (X := (Δ[1] : SSet.{u})) (stdSimplex.const 1 1 _) :=
-  (congrArg (stdSimplex.σ 0 ≫ ·) (stdSimplex.const_const_eq_δ_rev 1).symm).trans (comp_const _ _)
-
 /-! The triangles `prodStdSimplex₁.ι 1` and `prodStdSimplex₁.ι 0` of a square pass through the
 vertices `(1, 0)` and `(0, 1)`. Its four edges are faces of them. -/
 
@@ -855,25 +847,33 @@ vertices `(1, 0)` and `(0, 1)`. Its four edges are faces of them. -/
 lemma edgeFst_zero_edge_eq_δ (τ : Δ[1] ⊗ Δ[1] ⟶ C) :
     (edgeFst τ 0).edge = C.δ 2 (yonedaEquiv (prodStdSimplex₁.ι 1 ≫ τ)) := by
   rw [edgeFst_edge, ← stdSimplex.yonedaEquiv_δ_comp, prodStdSimplex₁.δ_two_ι_one_eq_lift_assoc,
-    σ_zero_comp_δ_one]
+    ← comp_const (stdSimplex.σ 0), stdSimplex.const_const_eq_δ_rev]
+  -- Fin.rev exchanges the two vertices of Δ[1] by definition.
+  rfl
 
 /-- The edge from `(1, 0)` to `(1, 1)` is the last edge of the triangle through `(1, 0)`. -/
 lemma edgeSnd_one_edge_eq_δ (τ : Δ[1] ⊗ Δ[1] ⟶ C) :
     (edgeSnd τ 1).edge = C.δ 0 (yonedaEquiv (prodStdSimplex₁.ι 1 ≫ τ)) := by
   rw [edgeSnd_edge, ← stdSimplex.yonedaEquiv_δ_comp, prodStdSimplex₁.δ_zero_ι_one_eq_lift_assoc,
-    σ_zero_comp_δ_zero]
+    ← comp_const (stdSimplex.σ 0), stdSimplex.const_const_eq_δ_rev]
+  -- Fin.rev exchanges the two vertices of Δ[1] by definition.
+  rfl
 
 /-- The edge from `(0, 0)` to `(0, 1)` is the first edge of the triangle through `(0, 1)`. -/
 lemma edgeSnd_zero_edge_eq_δ (τ : Δ[1] ⊗ Δ[1] ⟶ C) :
     (edgeSnd τ 0).edge = C.δ 2 (yonedaEquiv (prodStdSimplex₁.ι 0 ≫ τ)) := by
   rw [edgeSnd_edge, ← stdSimplex.yonedaEquiv_δ_comp, prodStdSimplex₁.δ_two_ι_zero_eq_lift_assoc,
-    σ_zero_comp_δ_one]
+    ← comp_const (stdSimplex.σ 0), stdSimplex.const_const_eq_δ_rev]
+  -- Fin.rev exchanges the two vertices of Δ[1] by definition.
+  rfl
 
 /-- The edge from `(0, 1)` to `(1, 1)` is the last edge of the triangle through `(0, 1)`. -/
 lemma edgeFst_one_edge_eq_δ (τ : Δ[1] ⊗ Δ[1] ⟶ C) :
     (edgeFst τ 1).edge = C.δ 0 (yonedaEquiv (prodStdSimplex₁.ι 0 ≫ τ)) := by
   rw [edgeFst_edge, ← stdSimplex.yonedaEquiv_δ_comp, prodStdSimplex₁.δ_zero_ι_zero_eq_lift_assoc,
-    σ_zero_comp_δ_zero]
+    ← comp_const (stdSimplex.σ 0), stdSimplex.const_const_eq_δ_rev]
+  -- Fin.rev exchanges the two vertices of Δ[1] by definition.
+  rfl
 
 /-- The side of the square with first coordinate `a` factors through its projection to the second
 coordinate. -/

@@ -27,7 +27,9 @@ If `f` is an equivalence, then `τ` is a pushout square exactly when `g` is an e
 (`SSet.square.isPullbackSquare_iff_isEquivalence_edgeFst`). In particular a square which is
 constant in the horizontal direction is both a pushout and a pullback square. Pasting such a square
 to the left of a pushout square replaces the edge `f` of the latter by any homotopic edge
-(`SSet.IsPushoutSquare.exists_of_homMk_eq`).
+(`SSet.IsPushoutSquare.exists_of_homMk_eq`). Pasting a square on an equivalence `e : z ⟶ z'` below
+a pushout square replaces the vertex `z` of the latter by `z'`
+(`SSet.IsPushoutSquare.exists_of_compStruct`).
 
 Restricting a cocone under the span of `τ` to the edge from `x` to `z` is a base change of the
 restriction from cocones under `f` to objects under `x`, which is a trivial fibration when `f` is
@@ -143,5 +145,42 @@ theorem exists_of_homMk_eq {τ : Δ[1] ⊗ Δ[1] ⟶ C} (hτ : IsPushoutSquare �
   · rw [rectangle.edgeFst_face_edge, hs, s.d₁]
   · rw [rectangle.edgeSnd_face_one_zero_edge, h₂, hσ]
   · rw [rectangle.edgeSnd_face_one_one_edge, h₀]
+
+/-- **Replacement of a vertex of a pushout square**: let `d : z ⟶ w` be the edge of a pushout square
+from `(0, 1)` to `(1, 1)`, and let `d` be a composite of an equivalence `e : z ⟶ z'` and an edge
+`k : z' ⟶ w`. The square can be replaced by a pushout square with the edge `k` from `(0, 1)` to
+`(1, 1)` and with the same edge from `(0, 0)` to `(1, 0)`. The edge from `(1, 0)` to `(1, 1)` is
+replaced by a homotopic one. -/
+theorem exists_of_compStruct {τ : Δ[1] ⊗ Δ[1] ⟶ C} (hτ : IsPushoutSquare τ) {y z z' w : C _⦋0⦌}
+    {e : C.Edge z z'} {k : C.Edge z' w} {d : C.Edge z w} (s : Edge.CompStruct e k d)
+    (he : e.IsEquivalence) (hd : (square.edgeFst τ 1).edge = d.edge) {j : C.Edge y w}
+    (hj : (square.edgeSnd τ 1).edge = j.edge) :
+    ∃ τ' : Δ[1] ⊗ Δ[1] ⟶ C, IsPushoutSquare τ' ∧
+      (square.edgeFst τ' 0).edge = (square.edgeFst τ 0).edge ∧
+      (square.edgeFst τ' 1).edge = k.edge ∧
+      ∃ j' : C.Edge y w, (square.edgeSnd τ' 1).edge = j'.edge ∧ homMk j' = homMk j := by
+  -- Paste to the transpose of `τ` a square on `e` whose opposite edge is the identity of `w`.
+  obtain ⟨κ, -, -, h₁, h₂, h₃, h₄⟩ := s.exists_square (.compId d)
+  have hκ : IsPushoutSquare κ := (square.isPushoutSquare_iff_isEquivalence_edgeFst
+    ((Edge.isEquivalence_iff_of_edge_eq h₁).2 he)).2
+      ((Edge.isEquivalence_iff_of_edge_eq h₄).2 (Edge.isEquivalence_id _))
+  obtain ⟨q, hq₂, hq₀⟩ := rectangle.exists_of_squares ((β_ _ _).hom ≫ τ) κ
+    ((square.δ_rev_tensorHom_id_comp_eq_iff _ _ 1 0).2
+      (by rw [square.edgeSnd_flip_edge, hd, h₃]))
+  let j' : C.Edge y w := (square.edgeFst (rectangle.face 1 ≫ q) 1).ofEq
+    (by rw [rectangle.vertex_face_one_zero, hq₂, square.vertex_flip,
+      ← (square.edgeSnd τ 1).src_eq, hj, j.src_eq])
+    (by rw [rectangle.vertex_face_one_one, hq₀, ← (square.edgeSnd κ 1).tgt_eq, h₂, k.tgt_eq])
+  refine ⟨(β_ _ _).hom ≫ rectangle.face 1 ≫ q, ?_, ?_, ?_, j', ?_, ?_⟩
+  · exact (square.isPushoutSquare_flip_iff _).2 ((rectangle.isPushoutSquare_paste_horiz_iff q
+      (hq₂ ▸ (square.isPushoutSquare_flip_iff τ).2 hτ)).1 (hq₀ ▸ hκ))
+  · rw [square.edgeFst_flip_edge, rectangle.edgeSnd_face_one_zero_edge, hq₂,
+      square.edgeSnd_flip_edge]
+  · rw [square.edgeFst_flip_edge, rectangle.edgeSnd_face_one_one_edge, hq₀, h₂]
+  · rw [square.edgeSnd_flip_edge]
+    rfl
+  · rw [← homMk_comp_homMk (rectangle.compStruct q 1 (f := j) (g := .id w) (h := j')
+      (by rw [hq₂, square.edgeFst_flip_edge, hj]) (by rw [hq₀, h₄]) rfl), homMk_id,
+      Category.comp_id]
 
 end SSet.IsPushoutSquare
