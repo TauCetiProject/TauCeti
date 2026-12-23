@@ -5,7 +5,7 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.SlitPlane
@@ -463,8 +463,9 @@ private theorem jump_self (hs : sin (π * (c - a - b)) ≠ 0) (w : ℂ) :
       regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (-w) := by
   have h : sin (π * (c - a - b)) =
       (exp (-((c - a - b) * π * I)) - exp ((c - a - b) * π * I)) * I / 2 := by
-    rw [sin]
-    ring_nf
+    have h2 := two_sin (π * (c - a - b))
+    rw [neg_mul, show π * (c - a - b) * I = (c - a - b) * π * I by ring] at h2
+    linear_combination h2 / 2
   rw [jump, div_mul_eq_mul_div, div_eq_iff hs, h]
   linear_combination -(π * (Gamma a * Gamma b)⁻¹ * w ^ (c - a - b) *
     regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (-w) *

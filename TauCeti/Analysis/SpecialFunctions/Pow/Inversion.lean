@@ -14,12 +14,15 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 For `z ≠ 0` the principal power of `1 − z⁻¹ = (z − 1) / z` splits as `(z − 1)^p z^{−p}`: off the
 real axis the arguments of `z − 1` and `z` have the same sign, so their difference stays in
-`(−π, π)`, and on the real axis one of `z` and `(z − 1) / z` is positive. On the slit plane, the
-derivative of `w ↦ w^s u(w⁻¹)` follows from the chain rule.
+`(−π, π)`, and on the real axis one of `z` and `(z − 1) / z` is positive. When `-z` lies in the
+slit plane, the principal powers of `-z` and `1 - z⁻¹` multiply to that of `1 - z`. On the slit
+plane, the derivative of `w ↦ w^s u(w⁻¹)` follows from the chain rule.
 
 ## Main results
 
 * `Complex.one_sub_inv_cpow`: `(1 − z⁻¹)^p = (z − 1)^p z^{−p}` for `z ≠ 0`.
+* `Complex.neg_cpow_mul_one_sub_inv_cpow`: `(-z)^p (1 - z⁻¹)^p = (1 - z)^p` for `-z` in the slit
+  plane.
 * `Complex.hasDerivAt_cpow_mul_comp_inv`: the derivative of `w ↦ w^s u(w⁻¹)` on the slit plane,
   `z^{s−1} (s u(z⁻¹) − z⁻¹ u′(z⁻¹))`.
 

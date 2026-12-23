@@ -86,6 +86,11 @@ star-convex about every negative real, hence connected.
 * `Complex.closedBall_one_subset_slitPlane_iff`
 * `Complex.conj_mem_slitPlane`, `Complex.inv_mem_slitPlane_iff`,
   `Complex.mem_slitPlane_iff_add_ofReal_ne_zero`
+* `Complex.one_sub_div_sub_one`, `Complex.one_sub_div_sub_one_mem_slitPlane`: `z ↦ z / (z - 1)`
+  maps the cut plane `1 - z ∈ slitPlane` into itself
+* `Complex.one_sub_mem_slitPlane_of_neg_mem_slitPlane`,
+  `Complex.one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane`: for `-z` in the slit plane, so are
+  `1 - z` and `1 - z⁻¹`
 * `Complex.neg_mem_slitPlane_of_norm_eq_one`, `Complex.re_one_sub_pos`
 * `Complex.one_sub_mul_ofReal_mem_slitPlane`, `Complex.one_sub_ofReal_mul_mem_slitPlane`,
   `Complex.one_sub_sub_neg_mul_ofReal_mem_slitPlane`,
