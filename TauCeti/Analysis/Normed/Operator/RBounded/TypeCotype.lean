@@ -367,16 +367,6 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   {ν : Measure 𝕜} {p q : ℝ≥0∞}
 
-/-- The rank-one operators `l.smulRight y` with `‖l‖ ≤ 1` and `‖y‖ ≤ 1` lie in the closed unit
-ball of operators. -/
-private theorem image2_smulRight_closedBall_subset :
-    Set.image2 (fun (l : StrongDual 𝕜 X) (y : Y) ↦ l.smulRight y)
-      (Metric.closedBall 0 1) (Metric.closedBall 0 1) ⊆ Metric.closedBall 0 1 := by
-  rintro _ ⟨l, hl, y, hy, rfl⟩
-  rw [mem_closedBall_zero_iff] at hl hy ⊢
-  exact (ContinuousLinearMap.norm_smulRight_le l y).trans
-    ((mul_le_of_le_one_left (norm_nonneg _) hl).trans hy)
-
 /-- The upper estimate in `familyBound_closedBall`: the case `r = 2` of
 `familyBound_le_tau_mul_cot`, since the operators of the unit ball have norm at most one. -/
 private theorem familyBound_closedBall_le :
@@ -450,7 +440,8 @@ theorem familyBound_image2_smulRight_closedBall (hν : IsStandardGaussianLaw ν)
       (Metric.closedBall 0 1) (Metric.closedBall 0 1)) =
       TypeCotype.tau Y ν 2 p * TypeCotype.cot X ν 2 q :=
   le_antisymm
-    ((familyBound_mono image2_smulRight_closedBall_subset).trans familyBound_closedBall_le)
+    ((familyBound_mono ContinuousLinearMap.image2_smulRight_closedBall_subset).trans
+      familyBound_closedBall_le)
     (tau_mul_cot_le_familyBound_image2_smulRight hν)
 
 /-- **The Gaussian bound of the operator ball.** For standard Gaussian coefficients, the closed
@@ -461,7 +452,7 @@ theorem familyBound_closedBall (hν : IsStandardGaussianLaw ν) :
     familyBound ν p q (Metric.closedBall (0 : X →L[𝕜] Y) 1) =
       TypeCotype.tau Y ν 2 p * TypeCotype.cot X ν 2 q :=
   le_antisymm familyBound_closedBall_le ((tau_mul_cot_le_familyBound_image2_smulRight hν).trans
-    (familyBound_mono image2_smulRight_closedBall_subset))
+    (familyBound_mono ContinuousLinearMap.image2_smulRight_closedBall_subset))
 
 end Gaussian
 

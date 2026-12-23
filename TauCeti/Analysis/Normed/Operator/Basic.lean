@@ -139,7 +139,9 @@ of a normed `𝕜'`-space, the rank-one map `c.smulRight f : x ↦ c x • f` ha
 is the equality for scalar-valued `c`; the inequality applies for instance to the real-linear maps
 `(ContinuousLinearMap.id ℝ ℂ).smulRight f` into a complex normed space, which have norm at most
 `‖f‖` (`ContinuousLinearMap.norm_id_smulRight_le`). In extended norms,
-`‖c.smulRight f‖ₑ ≤ ‖c‖ₑ ‖f‖ₑ` (`ContinuousLinearMap.eNorm_smulRight_le`). Over `ℝ` or `ℂ`,
+`‖c.smulRight f‖ₑ ≤ ‖c‖ₑ ‖f‖ₑ` (`ContinuousLinearMap.eNorm_smulRight_le`). Hence the rank-one
+maps `c.smulRight f` with `‖c‖ ≤ 1` and `‖f‖ ≤ 1` lie in the closed unit ball of operators
+(`ContinuousLinearMap.image2_smulRight_closedBall_subset`). Over `ℝ` or `ℂ`,
 the rank-one map `l.smulRight (‖w‖⁻¹ • w)` sends `‖w‖ • x` to `l x • w`
 (`ContinuousLinearMap.smulRight_inv_norm_smul_apply`).
 
@@ -690,6 +692,15 @@ theorem norm_id_smulRight_le (f : F) : ‖(ContinuousLinearMap.id 𝕜 𝕜').sm
 theorem eNorm_smulRight_le (c : E →L[𝕜] 𝕜') (f : F) : ‖c.smulRight f‖ₑ ≤ ‖c‖ₑ * ‖f‖ₑ := by
   simpa only [← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)] using
     ENNReal.ofReal_le_ofReal (norm_smulRight_le c f)
+
+/-- The rank-one maps `c.smulRight f` with `‖c‖ ≤ 1` and `‖f‖ ≤ 1` lie in the closed unit ball of
+operators. -/
+theorem image2_smulRight_closedBall_subset :
+    Set.image2 (fun (c : E →L[𝕜] 𝕜') (f : F) ↦ c.smulRight f)
+      (Metric.closedBall 0 1) (Metric.closedBall 0 1) ⊆ Metric.closedBall 0 1 := by
+  rintro _ ⟨c, hc, f, hf, rfl⟩
+  rw [mem_closedBall_zero_iff] at hc hf ⊢
+  exact (norm_smulRight_le c f).trans ((mul_le_of_le_one_left (norm_nonneg _) hc).trans hf)
 
 end SmulRight
 
