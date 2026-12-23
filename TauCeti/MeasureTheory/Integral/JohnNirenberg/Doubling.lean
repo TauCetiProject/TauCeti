@@ -40,13 +40,6 @@ for the John–Nirenberg inequality on spaces of homogeneous type:
   `⨍⁻ z in s, ‖f z - c₀‖ₑ ∂μ ≤ β`, and `E'` whose intersection `E' ∩ s` lies in the strict
   superlevel set `{z | α + β < ‖f z - c₀‖ₑ}`, we have
   `μ (E' ∩ s) ≤ μ {z ∈ s | α < ‖f z - f_s‖ₑ}`.
-* `TauCeti.measure_inter_ball_two_pow_mul_le_of_isDoubling`: specializing the level-shift
-  comparison to a ball `B(y, 2 ^ k * r)` under a locally finite `D`-doubling measure `μ`, if
-  `f` is a.e. strongly measurable on `B(y, 2 ^ k * r)` with mean deviation
-  `⨍⁻ z in B(y, 2 ^ k * r), ‖f z - c₀‖ₑ ∂μ ≤ β`, `E' ∩ B(y, 2 ^ k * r)` lies in the strict
-  `α + β` superlevel set `{z | α + β < ‖f z - c₀‖ₑ}`, and the centered `α` superlevel set
-  satisfies `μ {z ∈ B(y, 2 ^ k * r) | α < ‖f z - f_{B(y, 2 ^ k * r)}‖ₑ} ≤ C * μ (B(y, 2 ^ k * r))`,
-  then `μ (E' ∩ B(y, 2 ^ k * r)) ≤ C * D ^ k * μ (B(y, r))`.
 
 ## References
 
@@ -197,30 +190,5 @@ theorem measure_inter_le_measure_setOf_lt_enorm_sub_setAverage [CompleteSpace F]
     ⟨hz.2, lt_of_add_lt_add_right <| (hE' z hz).trans_le <|
       (eNorm_sub_le_eNorm_sub_add_eNorm_sub (f z) (⨍ w in s, f w ∂μ) c₀).trans
         (add_le_add_right hdrift _)⟩
-
-/-- Single-ball level-shift step for the John–Nirenberg induction on a `D`-doubling space: for a
-complete normed space `F`, a locally finite `D`-doubling measure `μ`, and an a.e. strongly
-measurable `f` on `B(y, 2 ^ k * r)` with mean deviation
-`⨍⁻ z in B(y, 2 ^ k * r), ‖f z - c₀‖ₑ ∂μ ≤ β`, if `E' ∩ B(y, 2 ^ k * r)` lies in the strict
-superlevel set `{z | α + β < ‖f z - c₀‖ₑ}` and the centered `α` superlevel set satisfies
-`μ {z ∈ B(y, 2 ^ k * r) | α < ‖f z - f_{B(y, 2 ^ k * r)}‖ₑ} ≤ C * μ (B(y, 2 ^ k * r))`, then
-`μ (E' ∩ B(y, 2 ^ k * r)) ≤ C * D ^ k * μ (B(y, r))`. -/
-theorem measure_inter_ball_two_pow_mul_le_of_isDoubling [CompleteSpace F]
-    [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) {f : X → F} {k : ℕ} {y : X} {r : ℝ}
-    (hf : AEStronglyMeasurable f (μ.restrict (ball y (2 ^ k * r)))) {α β C : ℝ≥0∞} {c₀ : F}
-    {E' : Set X} (hE' : ∀ z ∈ E' ∩ ball y (2 ^ k * r), α + β < ‖f z - c₀‖ₑ)
-    (hle : ⨍⁻ z in ball y (2 ^ k * r), ‖f z - c₀‖ₑ ∂μ ≤ β)
-    (hIH : μ {z ∈ ball y (2 ^ k * r) |
-      α < ‖f z - ⨍ w in ball y (2 ^ k * r), f w ∂μ‖ₑ} ≤ C * μ (ball y (2 ^ k * r))) :
-    μ (E' ∩ ball y (2 ^ k * r)) ≤ C * (D : ℝ≥0∞) ^ k * μ (ball y r) := calc
-  μ (E' ∩ ball y (2 ^ k * r))
-      ≤ μ {z ∈ ball y (2 ^ k * r) | α < ‖f z - ⨍ w in ball y (2 ^ k * r), f w ∂μ‖ₑ} :=
-        measure_inter_le_measure_setOf_lt_enorm_sub_setAverage
-          (hD.measure_ball_ne_top _ _) hf hE' hle
-  _ ≤ C * μ (ball y (2 ^ k * r)) := hIH
-  _ ≤ C * ((D : ℝ≥0∞) ^ k * μ (ball y r)) := by
-        gcongr
-        exact hD.measure_ball_two_pow_mul_le y r k
-  _ = C * (D : ℝ≥0∞) ^ k * μ (ball y r) := by ring
 
 end TauCeti
