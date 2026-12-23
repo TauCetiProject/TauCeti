@@ -44,7 +44,7 @@ it, acting by translation on a space of functions.
 
 * `Representation.mem_genWeightSpace_iff`: a vector lies in the generalized weight space of `c`
   exactly when a power of the kernel of `S[Z] → S` acts on it by zero.
-* `Representation.genWeightSpace_eq_biInf_of_closure_eq_top`,
+* `Representation.genWeightSpace_eq_biInf_of_submonoidClosure_eq_top`,
   `Representation.genWeightSpace_eq_biInf_of_subgroupClosure_eq_top`: for `Z` finitely generated,
   the generalized weight space is the intersection of the maximal generalized eigenspaces of
   the elements of a generating set of the monoid, or of the group, `Z`. The variants
@@ -55,12 +55,12 @@ it, acting by translation on a space of functions.
   `Representation.genWeightSpace_le_comap`: intertwining maps preserve generalized weight spaces,
   and so does the action of `Z`.
 * `Representation.map_lid_genWeightSpace`,
-  `Representation.map_lid_genWeightSpace_eq_biInf_of_closure_eq_top`,
+  `Representation.map_lid_genWeightSpace_eq_biInf_of_submonoidClosure_eq_top`,
   `Representation.map_lid_genWeightSpace_eq_biInf_of_subgroupClosure_eq_top`: the generalized weight
   space in `V` itself, for a character with values in `R`.
 * `Representation.iSupIndep_genWeightSpace`: if `S` is a domain and `S ⊗[R] V` is torsion-free over
   `S`, the generalized weight spaces of distinct characters are independent.
-* `Representation.isInternal_genWeightSpace`,
+* `Representation.isInternal_genWeightSpace_of_submonoidClosure_eq_top`,
   `Representation.isInternal_genWeightSpace_of_subgroupClosure_eq_top`,
   `Representation.isInternal_genWeightSpace_of_isAlgClosed`: if `S` is a field, `S ⊗[R] V` is
   finite-dimensional and generators of the monoid, or of the group, `Z` act triangularizably on it,
@@ -155,7 +155,7 @@ theorem genWeightSpace_le (c : Z →* S) (z : Z) :
 intersection, over any set of generators `z` of `Z`, of the maximal generalized eigenspaces of `z`
 for `c z`. For a set of generators of a group, see
 `Representation.genWeightSpace_eq_biInf_of_subgroupClosure_eq_top`. -/
-theorem genWeightSpace_eq_biInf_of_closure_eq_top [IsMulFG Z] (c : Z →* S) {s : Set Z}
+theorem genWeightSpace_eq_biInf_of_submonoidClosure_eq_top [IsMulFG Z] (c : Z →* S) {s : Set Z}
     (hs : Submonoid.closure s = ⊤) :
     ρ.genWeightSpace c = ⨅ z ∈ s, End.maxGenEigenspace (ρ.baseChange S z) (c z) := by
   rw [genWeightSpace_def, AlgHom.maxGenEigenspace_eq_biInf_of_adjoin_eq_top _
@@ -166,7 +166,7 @@ theorem genWeightSpace_eq_biInf_of_closure_eq_top [IsMulFG Z] (c : Z →* S) {s 
 generalized weight space of `c` is the intersection, over any set of generators `z` of the monoid
 `Z`, of the maximal generalized eigenspaces of `z` for `c z`. The monoid `Z` need not be finitely
 generated. -/
-theorem genWeightSpace_eq_biInf_of_closure_eq_top_of_isNoetherian
+theorem genWeightSpace_eq_biInf_of_submonoidClosure_eq_top_of_isNoetherian
     [IsNoetherian (MonoidAlgebra S Z) (ρ.baseChange S).asModule] (c : Z →* S) {s : Set Z}
     (hs : Submonoid.closure s = ⊤) :
     ρ.genWeightSpace c = ⨅ z ∈ s, End.maxGenEigenspace (ρ.baseChange S z) (c z) := by
@@ -230,12 +230,12 @@ theorem map_lid_genWeightSpace {R V : Type*} [CommRing R] [AddCommMonoid V] [Mod
 /-- For `Z` finitely generated and a character with values in the base ring `R`, the generalized
 weight space of `c` corresponds, under `R ⊗[R] V ≃ V`, to the intersection, over any set of
 generators `z` of the monoid `Z`, of the maximal generalized eigenspaces of `ρ z` for `c z`. -/
-theorem map_lid_genWeightSpace_eq_biInf_of_closure_eq_top {R V : Type*} [CommRing R]
+theorem map_lid_genWeightSpace_eq_biInf_of_submonoidClosure_eq_top {R V : Type*} [CommRing R]
     [AddCommGroup V] [Module R V] (ρ : Representation R Z V) [IsMulFG Z] (c : Z →* R) {s : Set Z}
     (hs : Submonoid.closure s = ⊤) :
     (ρ.genWeightSpace c).map (_root_.TensorProduct.lid R V).toLinearMap =
       ⨅ z ∈ s, End.maxGenEigenspace (ρ z) (c z) := by
-  rw [ρ.genWeightSpace_eq_biInf_of_closure_eq_top c hs]
+  rw [ρ.genWeightSpace_eq_biInf_of_submonoidClosure_eq_top c hs]
   exact ρ.map_lid_biInf_genEigenspace_baseChange c s ⊤
 
 /-- If `S` is a domain and `S ⊗[R] V` is torsion-free over `S`, the generalized weight spaces of
@@ -252,7 +252,7 @@ theorem iSupIndep_genWeightSpace [IsDomain S] [IsTorsionFree S (S ⊗[R] V)] :
 /-- Let `K` be a field such that `K ⊗[R] V` is finite-dimensional. If the elements of a set of
 generators of the monoid `Z` act triangularizably on `K ⊗[R] V`, then `K ⊗[R] V` is the internal
 direct sum of the generalized weight spaces of the characters `Z →* K`. -/
-theorem isInternal_genWeightSpace {K : Type*} [Field K] [Algebra R K]
+theorem isInternal_genWeightSpace_of_submonoidClosure_eq_top {K : Type*} [Field K] [Algebra R K]
     [FiniteDimensional K (K ⊗[R] V)] [DecidableEq (Z →* K)] {s : Set Z}
     (hs : Submonoid.closure s = ⊤)
     (htri : ∀ z ∈ s, ⨆ μ, End.maxGenEigenspace (ρ.baseChange K z) μ = ⊤) :
@@ -277,7 +277,8 @@ the internal direct sum of the generalized weight spaces of the characters `Z �
 theorem isInternal_genWeightSpace_of_isAlgClosed {K : Type*} [Field K] [IsAlgClosed K]
     [Algebra R K] [FiniteDimensional K (K ⊗[R] V)] [DecidableEq (Z →* K)] :
     DirectSum.IsInternal fun c : Z →* K ↦ ρ.genWeightSpace c :=
-  ρ.isInternal_genWeightSpace Submonoid.closure_univ fun _ _ ↦ End.iSup_maxGenEigenspace_eq_top _
+  ρ.isInternal_genWeightSpace_of_submonoidClosure_eq_top Submonoid.closure_univ fun _ _ ↦
+    End.iSup_maxGenEigenspace_eq_top _
 
 section Tower
 
@@ -339,7 +340,7 @@ eigenspaces of `z` for `c z`. -/
 theorem genWeightSpace_eq_biInf_of_subgroupClosure_eq_top [IsMulFG Z] (c : Z →* S)
     {s : Set Z} (hs : Subgroup.closure s = ⊤) :
     ρ.genWeightSpace c = ⨅ z ∈ s, End.maxGenEigenspace (ρ.baseChange S z) (c z) := by
-  rw [ρ.genWeightSpace_eq_biInf_of_closure_eq_top c (s := s ∪ s⁻¹)
+  rw [ρ.genWeightSpace_eq_biInf_of_submonoidClosure_eq_top c (s := s ∪ s⁻¹)
     (by rw [← Subgroup.closure_toSubmonoid, hs, Subgroup.top_toSubmonoid]),
     biInf_genEigenspace_union_inv]
 
@@ -350,7 +351,7 @@ theorem genWeightSpace_eq_biInf_of_subgroupClosure_eq_top_of_isNoetherian
     [IsNoetherian (MonoidAlgebra S Z) (ρ.baseChange S).asModule] (c : Z →* S) {s : Set Z}
     (hs : Subgroup.closure s = ⊤) :
     ρ.genWeightSpace c = ⨅ z ∈ s, End.maxGenEigenspace (ρ.baseChange S z) (c z) := by
-  rw [ρ.genWeightSpace_eq_biInf_of_closure_eq_top_of_isNoetherian c (s := s ∪ s⁻¹)
+  rw [ρ.genWeightSpace_eq_biInf_of_submonoidClosure_eq_top_of_isNoetherian c (s := s ∪ s⁻¹)
     (by rw [← Subgroup.closure_toSubmonoid, hs, Subgroup.top_toSubmonoid]),
     biInf_genEigenspace_union_inv]
 
@@ -374,7 +375,7 @@ theorem isInternal_genWeightSpace_of_subgroupClosure_eq_top {K : Type*} [Field K
     (hs : Subgroup.closure s = ⊤)
     (htri : ∀ z ∈ s, ⨆ μ, End.maxGenEigenspace (ρ.baseChange K z) μ = ⊤) :
     DirectSum.IsInternal fun c : Z →* K ↦ ρ.genWeightSpace c := by
-  refine ρ.isInternal_genWeightSpace (s := s ∪ s⁻¹)
+  refine ρ.isInternal_genWeightSpace_of_submonoidClosure_eq_top (s := s ∪ s⁻¹)
     (by rw [← Subgroup.closure_toSubmonoid, hs, Subgroup.top_toSubmonoid]) ?_
   rintro z (hz | hz)
   · exact htri z hz
