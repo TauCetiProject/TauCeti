@@ -98,7 +98,8 @@ theorem isZero_res_zpowers_of_smul_eq (A : Rep k G) {c : G} {r : k}
     (hc : ∀ a, A.ρ c a = r • a) (hr : IsUnit (r - 1)) (n : ℕ) :
     Limits.IsZero (groupHomology (Rep.res (Subgroup.zpowers c).subtype A) n) :=
   have := subsingleton_of_smul_eq (Rep.res (Subgroup.zpowers c).subtype A)
-    (z := ⟨c, Subgroup.mem_zpowers c⟩) (fun g ↦ Std.Commutative.comm _ g) hc hr n
+    (z := ⟨c, Subgroup.mem_zpowers c⟩) (fun g ↦ Std.Commutative.comm _ g)
+    (fun a ↦ by rw [Rep.coe_res_obj_ρ', Subgroup.subtype_apply, hc]) hr n
   ModuleCat.isZero_of_subsingleton _
 
 end TauCeti.groupHomology

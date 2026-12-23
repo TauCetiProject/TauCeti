@@ -668,9 +668,13 @@ lemma isSplitOver_top_iff_of_isInitial {E : TrivialKernelExtension k M} (hE : Is
     -- the endomorphism `s ∘ π` of `E` kills the kernel, and it is the identity
     let e : E ⟶ E := MorphismProperty.Over.homMk (E.hom ≫ Rep.ofHom
       ⟨s, fun g ↦ LinearMap.ext (hs g (Subgroup.mem_top g))⟩) (by ext v; simp [hπs])
+    -- this holds by the definitions of `Over.homMk`, `Rep.ofHom` and composition in `Rep k G`
+    have he (v : E.left) : e.left.hom v = s (E.hom.hom v) := rfl
     refine subsingleton_of_forall_eq 0 fun t ↦ Subtype.ext ?_
-    have ht : e.left.hom t = (𝟙 E : E ⟶ E).left.hom t := by rw [hE.hom_ext e (𝟙 E)]
-    simpa [e] using ht.symm
+    calc (t : E.left) = (𝟙 E : E ⟶ E).left.hom t := rfl
+      _ = e.left.hom t := by rw [hE.hom_ext e (𝟙 E)]
+      _ = s (E.hom.hom (t : E.left)) := he t
+      _ = 0 := by rw [E.mem_ker.1 t.property, map_zero]
   · exact fun _ ↦ (E.isSplitOver_iff_exists_retraction ⊤).2
       ⟨0, fun _ _ _ ↦ rfl, fun _ ↦ Subsingleton.elim _ _⟩
 

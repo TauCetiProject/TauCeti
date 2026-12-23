@@ -205,36 +205,44 @@ theorem TrivialKernelExtension.isSplitOver_of_isZero_H1
     (h₀ : Subsingleton (Coinvariants (M.ρ.comp H.subtype)))
     (h₁ : IsZero (groupHomology (Rep.res H.subtype M) 1)) (E : TrivialKernelExtension k M) :
     IsSplitOver H E := by
+  -- the restrictions to `H` of the kernel `T`, which is trivial by `isTrivial_comp`, and of `V`
+  let T : Rep k H := Rep.res H.subtype (Rep.trivial k G E.ker)
+  let V : Rep k H := Rep.res H.subtype E.left
+  have : T.ρ.IsTrivial := isTrivial_comp _ _
+  let i : T ⟶ V := (Rep.resFunctor H.subtype).map E.kerShortComplex.f
+  have hi (t : E.ker) : i.hom t = (t : E.left) := E.kerShortComplex_f_hom_apply t
   have hex := groupHomology.shortExact_map_coinvariantsFunctor k H
     ((Rep.shortExact_res H.subtype).2 E.shortExact_kerShortComplex) h₁
+  -- The next steps use that, by definition, `(Rep.coinvariantsFunctor k H).obj V` is
+  -- `Coinvariants V.ρ` (`Rep.coinvariantsFunctor_obj_carrier`), the underlying module of `V` is
+  -- that of `E.left` (`Rep.res_obj_V`), and the first map of the short complex in `hex` is the
+  -- image of `i` under the coinvariants functor.
+  let q : E.left.V →ₗ[k] (Rep.coinvariantsFunctor k H).obj V := Coinvariants.mk V.ρ
   -- the kernel `T` maps isomorphically onto the `H`-coinvariants of `V`
-  let e₀ : E.ker →ₗ[k] Coinvariants (E.left.ρ.comp H.subtype) := Coinvariants.mk _ ∘ₗ E.ker.subtype
-  -- the restriction of the trivial representation `T` to `H`, which is trivial by `isTrivial_comp`
-  let ρT : Representation k H E.ker := (Rep.trivial k G E.ker).ρ.comp H.subtype
-  have : ρT.IsTrivial := isTrivial_comp _ _
-  -- on `T`, `e₀` is the map which the inclusion `T ⟶ V` induces on `H`-coinvariants
-  have hmap (t : E.ker) : ((E.kerShortComplex.map (Rep.resFunctor H.subtype)).map
-      (Rep.coinvariantsFunctor k H)).f.hom (Coinvariants.mk ρT t) = e₀ t :=
-    (Coinvariants.map_mk _ _).trans (congrArg _ (E.kerShortComplex_f_hom_apply t))
+  let e₀ : E.ker →ₗ[k] (Rep.coinvariantsFunctor k H).obj V := q ∘ₗ E.ker.subtype
+  -- on `T`, `e₀` is the map which the inclusion `i : T ⟶ V` induces on `H`-coinvariants
+  have hmap (t : E.ker) :
+      ((Rep.coinvariantsFunctor k H).map i).hom (Coinvariants.mk T.ρ t) = e₀ t :=
+    (Coinvariants.map_mk _ _).trans (congrArg q (hi t))
   have he₀ : Function.Bijective e₀ := by
     constructor
     · refine (injective_iff_map_eq_zero _).2 fun t ht ↦ ?_
-      have h : Coinvariants.mk ρT t = 0 :=
+      have h : Coinvariants.mk T.ρ t = 0 :=
         (ModuleCat.mono_iff_injective _).1 hex.mono_f
           (((hmap t).trans ht).trans (map_zero _).symm)
       rwa [Coinvariants.mk_eq_zero, coinvariantsKer_eq_bot, Submodule.mem_bot] at h
     · intro v
       have hepi := (ModuleCat.epi_iff_surjective _).1 <| hex.exact.epi_f <|
         ModuleCat.hom_ext <| LinearMap.ext fun _ ↦ h₀.elim _ _
-      obtain ⟨t, rfl⟩ := hepi v
-      obtain ⟨t, rfl⟩ := Coinvariants.mk_surjective _ t
+      obtain ⟨x, rfl⟩ := hepi v
+      obtain ⟨t, rfl⟩ := Coinvariants.mk_surjective T.ρ x
       exact ⟨t, (hmap t).symm⟩
   let e := LinearEquiv.ofBijective e₀ he₀
+  have hq (h : G) (hh : h ∈ H) (v : E.left) : q (E.left.ρ h v) = q v :=
+    Coinvariants.mk_self_apply V.ρ ⟨h, hh⟩ v
   -- so `V → V_H ≃ T` is an `H`-invariant retraction onto `T`
   exact (E.isSplitOver_iff_exists_retraction H).2
-    ⟨e.symm.toLinearMap ∘ₗ Coinvariants.mk (E.left.ρ.comp H.subtype),
-      fun h hh v ↦ congrArg e.symm (Coinvariants.mk_self_apply (E.left.ρ.comp H.subtype) ⟨h, hh⟩ v),
-      e.symm_apply_apply⟩
+    ⟨e.symm.toLinearMap ∘ₗ q, fun h hh v ↦ congrArg e.symm (hq h hh v), e.symm_apply_apply⟩
 
 namespace SectionedExtension
 
