@@ -84,7 +84,7 @@ theorem _root_.TopologicalSpace.IsOpenCover.finite_homology_one_cechComplex_holo
       (holomorphicSectionSheaf 𝓘(ℂ) F V).obj).homology 1) :=
   Module.Finite.of_injective ((toCechCohomology (ModuleCat.{max u v} ℂ) 1 U hU).app
     (holomorphicSectionSheaf 𝓘(ℂ) F V).obj).hom
-      ((holomorphicSectionSheaf 𝓘(ℂ) F V).toCechCohomology_app_injective hU)
+      ((holomorphicSectionSheaf 𝓘(ℂ) F V).toCechCohomology_app_one_injective hU)
 
 /-- **Finiteness of `H¹(X, 𝒪)`** (Forster 14.9). On a compact Hausdorff Riemann surface the first
 Čech cohomology of the holomorphic structure sheaf is a finite-dimensional complex vector space:
