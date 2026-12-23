@@ -45,6 +45,9 @@ over `h : H`. Its dual objective is
   conditions; for every maximizer, `svm H λ S = h_α` and the least value of the objective is
   `2λ` times the largest dual value.
 * `TauCeti.isMinOn_svmObjective_iff`: for `λ > 0`, `svm H λ S` is the unique minimizer.
+* `TauCeti.svmObjective_svm_add_mul_norm_sub_sq_le`: quadratic growth; for `λ > 0` the objective
+  at `h` is at least its least value plus `λ ‖h - svm H λ S‖²`.
+* `TauCeti.mul_norm_svm_sq_le_one`: the machine satisfies `λ ‖svm H λ S‖² ≤ 1`.
 
 The proof is self-contained: the identity above gives weak duality and identifies `h_α` as the
 unique minimizer at a dual point satisfying the complementary slackness conditions, and the
@@ -423,5 +426,33 @@ theorem isMaxOn_kernelDual_iff (lam : ℝ) (hlam : 0 < lam) (S : ι → X × Boo
       · exact (h3 hpos hlt).ge
   · have hsvm := svm_eq_kernelExpansion hlam S hα hmax
     exact ⟨hsvm, by rw [hsvm, svmObjective_kernelExpansion hlam S hα hmax]⟩
+
+
+/-- **Quadratic growth.** For `λ > 0`, the objective at `h` exceeds its least value, attained at
+the machine, by at least `λ ‖h - svm H λ S‖²`. -/
+theorem svmObjective_svm_add_mul_norm_sub_sq_le (hlam : 0 < lam) (S : ι → X × Bool) (h : H) :
+    svmObjective H lam S (svm H lam S) + lam * ‖h - svm H lam S‖ ^ 2 ≤
+      svmObjective H lam S h := by
+  obtain ⟨α, hα, hmax⟩ := exists_isMaxOn_kernelDual (H := H)
+    (C := (2 * lam * Fintype.card ι)⁻¹) (by positivity) S
+  have e := svmObjective_sub_two_mul_kernelDual lam S h α
+  have g := sum_gap_nonneg S h hα
+  rw [svm_eq_kernelExpansion hlam S hα hmax, svmObjective_kernelExpansion hlam S hα hmax]
+  linarith
+
+/-- For every `λ`, the machine satisfies `λ ‖svm H λ S‖² ≤ 1`. This is trivial for `λ ≤ 0`; for
+`λ > 0` it bounds the norm of the machine by `λ^(-1/2)`. -/
+theorem mul_norm_svm_sq_le_one (S : ι → X × Bool) : lam * ‖svm H lam S‖ ^ 2 ≤ 1 := by
+  rcases le_or_gt lam 0 with hlam | hlam
+  · nlinarith [sq_nonneg ‖svm H lam S‖]
+  have hmin : svmObjective H lam S (svm H lam S) ≤ svmObjective H lam S 0 :=
+    (isMinOn_svmObjective_iff hlam S).2 rfl (mem_univ _)
+  have h0 : svmObjective H lam S 0 ≤ 1 := by
+    simpa [svmObjective_def] using div_self_le_one (Fintype.card ι : ℝ)
+  have hpos : 0 ≤ (∑ i, max 0 (1 - labelSign (S i).2 * svm H lam S (S i).1)) /
+      Fintype.card ι :=
+    div_nonneg (Finset.sum_nonneg fun _ _ ↦ le_max_left _ _) (Nat.cast_nonneg _)
+  rw [svmObjective_def] at hmin
+  linarith
 
 end TauCeti
