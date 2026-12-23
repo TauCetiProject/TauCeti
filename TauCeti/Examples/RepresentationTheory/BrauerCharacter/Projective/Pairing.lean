@@ -15,8 +15,8 @@ import TauCeti.RingTheory.RootsOfUnity.Henselian
 
 Only the identity of `C₂` is `2`-regular, so in the pairing
 `∑_g Φ_P(g⁻¹) φ_U(g) = |G| dim_k Hom_{k[G]}(P, U)`
-(`Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq`) the left-hand side is
-`dim P * dim U`.
+(`Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq_card_mul_finrank`) the left-hand
+side is `dim P * dim U`.
 
 * For `P = U = k[C₂]`, which is not simple, the formula gives `2 * 2 = 2 * dim End(k[C₂])`, so the
   endomorphism ring has dimension `2`.
@@ -61,8 +61,8 @@ theorem finrank_end_monoidAlgebra {O : Type*} [CommRing O] [IsDomain O]
     by_contra h
     rw [orderOf_eq_two fun h1 ↦ h (by rw [h1, orderOf_one])] at hg
     exact absurd hg (by decide)
-  have h := Representation.sum_brauerCharacter_ofModule'_inv_mul_eq (O := O) (G := C₂) 2 τ hm
-    (P := (ResidueField O)[C₂]) (T := (ResidueField O)[C₂])
+  have h := Representation.sum_brauerCharacter_ofModule'_inv_mul_brauerCharacter_eq_card_mul_finrank
+    (O := O) (G := C₂) 2 τ hm (P := (ResidueField O)[C₂]) (T := (ResidueField O)[C₂])
   rw [sum_brauerCharacter_inv_mul_brauerCharacter,
     finrank_eq_nat_card_basis (MonoidAlgebra.basis C₂ (ResidueField O))] at h
   have h2 : Nat.card C₂ = 2 := by simp

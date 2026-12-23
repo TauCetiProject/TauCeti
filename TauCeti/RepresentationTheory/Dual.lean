@@ -149,7 +149,7 @@ theorem dualDualEquiv_apply {R G V : Type*} [CommSemiring R] [Group G] [AddCommM
 /-- The inverse of the double dual identification sends `φ` to the vector at which every linear form
 `f` takes the value `φ f`. -/
 @[simp]
-theorem apply_dualDualEquiv_symm {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoid V]
+theorem apply_dualDualEquiv_symm_apply {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoid V]
     [Module R V] [Module.IsReflexive R V] (ρ : Representation R G V) (f : Module.Dual R V)
     (φ : Module.Dual R (Module.Dual R V)) : f (ρ.dualDualEquiv.symm φ) = φ f :=
   Module.apply_evalEquiv_symm_apply R V f φ
