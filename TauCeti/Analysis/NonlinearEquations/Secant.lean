@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.LinearAlgebra.AffineSpace.Slope
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Real.GoldenRatio
 import Mathlib.Algebra.Order.Interval.Set.Group
@@ -29,11 +30,16 @@ distinct starting points of `I_ε`, the iterates stay in `I_ε`, satisfy
 `|x_{n+1} - α| ≤ M |x_n - α| |x_{n-1} - α|` and converge to `α` with (R-)order at least the
 golden ratio `φ`: `M |x_n - α| ≤ E ^ (φ ^ n)` for some `E < 1`.
 
+The secant method is the quasi-Newton method `x_{n+2} = x_{n+1} - B_n⁻¹ f (x_{n+1})` whose `B_n`
+is the slope of `f` between `x_n` and `x_{n+1}` (`TauCeti.secantSeq_add_two_eq_sub_div_slope`).
+
 The error of one step (`TauCeti.abs_secantStep_snd_sub_le`) comes from the error formula of
 linear interpolation, `TauCeti.exists_sub_linear_interpolation_eq`.
 
 ## Main results
 
+* `TauCeti.secantSeq_add_two_eq_sub_div_slope`: the secant recursion as a quasi-Newton step whose
+  matrix is the slope of `f` between the last two iterates.
 * `TauCeti.abs_secantStep_snd_sub_le`: the error of one secant step.
 * `TauCeti.secant_eq_of_mem_of_eq_zero`: `α` is the only zero of `f` in `I_ε`.
 * `TauCeti.secantSeq_mem_and_tendsto`: the iterates stay in `I_ε`, stop moving exactly when they
@@ -109,6 +115,16 @@ theorem secantSeq_add_two (f : ℝ → ℝ) (x₀ x₁ : ℝ) (n : ℕ) :
   have h := congrArg Prod.snd (secantStep_iterate f x₀ x₁ (n + 1))
   rw [Function.iterate_succ_apply', secantStep_iterate, secantStep_snd] at h
   exact h.symm
+
+/-- **The secant method as a quasi-Newton method.** Each secant step is the step
+`x_{n+2} = x_{n+1} - B_n⁻¹ f (x_{n+1})` with `B_n` the slope of `f` between the last two
+iterates. This holds for all iterates, with Lean's junk values: where `x_n = x_{n+1}` or
+`f (x_n) = f (x_{n+1})`, both sides are `x_{n+1}`. -/
+theorem secantSeq_add_two_eq_sub_div_slope (f : ℝ → ℝ) (x₀ x₁ : ℝ) (n : ℕ) :
+    secantSeq f x₀ x₁ (n + 2) = secantSeq f x₀ x₁ (n + 1) -
+      f (secantSeq f x₀ x₁ (n + 1)) /
+        slope f (secantSeq f x₀ x₁ n) (secantSeq f x₀ x₁ (n + 1)) := by
+  rw [secantSeq_add_two, slope_def_field, div_div_eq_mul_div]
 
 /-- **Uniqueness of a simple zero under a curvature bound.** Let `f` be twice continuously
 differentiable on `I_ε = [α - ε, α + ε]` with `f (α) = 0` and `f' (α) ≠ 0`, the derivatives taken
