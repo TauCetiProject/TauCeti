@@ -24,8 +24,8 @@ As in `TauCeti.SU2.sixJ`, spins are given by their doubles. The entries of the i
 sums, which need not be spins. So the theorems take the doubled spins of the image as variables,
 tied to the given ones by equations between natural numbers such as `2 * b' + f = b + c + e` for
 `j₂′ = ½(j₂ + l₂ + j₃ - l₃)`. These equations are solvable exactly when all the half sums are
-spins. When they hold, no admissibility is needed: the triples of one symbol are admissible exactly
-when those of the other are, and otherwise both symbols are `0`.
+spins. No admissibility hypothesis is required; if either symbol has an inadmissible triple, both
+sides vanish.
 
 ## Main results
 
@@ -57,16 +57,6 @@ public section
 namespace TauCeti.SU2
 
 open Finset
-
-/-- The triangle coefficient in triangle coordinates `p = j₁ + j₂ - j₃`, `q = j₁ - j₂ + j₃`,
-`r = -j₁ + j₂ + j₃`, with `n = j₁ + j₂ + j₃`. -/
-private theorem triangleCoefficient_eq_sqrt {a b c p q r n : ℕ} (hp : a + b = c + 2 * p)
-    (hq : a + c = b + 2 * q) (hr : b + c = a + 2 * r) (hn : a + b + c = 2 * n) :
-    triangleCoefficient a b c =
-      Real.sqrt ((p.factorial * q.factorial * r.factorial : ℕ) / ((n + 1).factorial : ℕ)) := by
-  rw [triangleCoefficient_def, show (a + b - c) / 2 = p by omega,
-    show (a + c - b) / 2 = q by omega, show (b + c - a) / 2 = r by omega,
-    show (a + b + c) / 2 = n by omega]
 
 /-- The product `Π_r (β - α_r)!`. -/
 private def lowerFactorial (α₁ α₂ α₃ α₄ β : ℕ) : ℕ :=
@@ -169,8 +159,8 @@ private theorem sixJOfSums_cycle (t₁ t₂ t₃ t₄ q₁ q₂ q₃ : ℕ) :
 /-- **Regge symmetry** (DLMF 34.5.9):
 `{j₁ j₂ j₃; l₁ l₂ l₃} = {j₁ j₂′ j₃′; l₁ l₂′ l₃′}` with `j₂′ = ½(j₂ + l₂ + j₃ - l₃)`,
 `j₃′ = ½(j₂ - l₂ + j₃ + l₃)`, `l₂′ = ½(j₂ + l₂ - j₃ + l₃)` and `l₃′ = ½(-j₂ + l₂ + j₃ + l₃)`, when
-these four half sums are spins. The triples of one symbol are admissible exactly when those of the
-other are, and otherwise both sides are `0`. -/
+these four half sums are spins. No admissibility hypothesis is required; if either symbol has an
+inadmissible triple, both sides vanish. -/
 theorem sixJ_regge {a b c d e f b' c' e' f' : ℕ} (hb : 2 * b' + f = b + c + e)
     (hc : 2 * c' + e = b + c + f) (he : 2 * e' + c = b + e + f) (hf : 2 * f' + b = c + e + f) :
     sixJ a b c d e f = sixJ a b' c' d e' f' := by
@@ -185,8 +175,8 @@ theorem sixJ_regge {a b c d e f b' c' e' f' : ℕ} (hb : 2 * b' + f = b + c + e)
 `{j₁ j₂ j₃; l₁ l₂ l₃} = {j₁′ j₂′ j₃′; l₁′ l₂′ l₃′}` with `j₁′ = ½(j₂ + l₂ + j₃ - l₃)`,
 `j₂′ = ½(j₁ - l₁ + j₃ + l₃)`, `j₃′ = ½(j₁ + l₁ + j₂ - l₂)`, `l₁′ = ½(j₂ + l₂ - j₃ + l₃)`,
 `l₂′ = ½(-j₁ + l₁ + j₃ + l₃)` and `l₃′ = ½(j₁ + l₁ - j₂ + l₂)`, when these six half sums are spins.
-The triples of one symbol are admissible exactly when those of the other are, and otherwise both
-sides are `0`. -/
+No admissibility hypothesis is required; if either symbol has an inadmissible triple, both sides
+vanish. -/
 theorem sixJ_regge_cycle {a b c d e f a' b' c' d' e' f' : ℕ} (ha : 2 * a' + f = b + c + e)
     (hb : 2 * b' + d = a + c + f) (hc : 2 * c' + e = a + b + d) (hd : 2 * d' + c = b + e + f)
     (he : 2 * e' + a = c + d + f) (hf : 2 * f' + b = a + d + e) :

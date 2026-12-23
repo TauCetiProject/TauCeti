@@ -230,11 +230,7 @@ theorem racahSummand_swap_lower (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z : �
 /-- `racahSummand` is invariant under a cyclic permutation of its last three lower bounds. -/
 theorem racahSummand_cycle_lower (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z : ℕ) :
     racahSummand α₁ α₃ α₄ α₂ β₁ β₂ β₃ z = racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃ z := by
-  unfold racahSummand
-  refine if_congr ⟨fun ⟨h₁, h₃, h₄, h₂, h₅, h₆, h₇⟩ ↦ ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩,
-    fun ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩ ↦ ⟨h₁, h₃, h₄, h₂, h₅, h₆, h₇⟩⟩ ?_ rfl
-  push_cast
-  ring
+  rw [racahSummand_swap, racahSummand_swap_lower, racahSummand_swap, racahSummand_swap_lower]
 
 /-- Two sums of `racahSummand` over ranges agree when their lengths and their seven bounds agree;
 used to identify bounds that are equal only up to reordering the entries of their sums. -/
