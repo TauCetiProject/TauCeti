@@ -443,36 +443,33 @@ theorem integral_norm_sub_rpow_compl_closedBall {s : ℝ} (hs : s ≤ -(Module.f
     integral_norm_rpow_compl_closedBall (mu := mu) hs hR
 
 private theorem ae_rpow_div_add_norm_sub_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr : 0 < r) (x : E) :
-    let n : ℝ := (Module.finrank ℝ E : ℝ)
     ∀ᵐ y ∂mu,
-      r ^ δ / (r + ‖x - y‖) ^ (n + δ) ≤
-        (ball x r).indicator (fun _ ↦ r ^ (-n)) y +
-          (closedBall x r)ᶜ.indicator (fun y ↦ r ^ δ * ‖x - y‖ ^ (-(n + δ))) y := by
-  dsimp only
+      r ^ δ / (r + ‖x - y‖) ^ ((Module.finrank ℝ E : ℝ) + δ) ≤
+        (ball x r).indicator (fun _ ↦ r ^ (-(Module.finrank ℝ E : ℝ))) y +
+          (closedBall x r)ᶜ.indicator
+            (fun y ↦ r ^ δ * ‖x - y‖ ^ (-((Module.finrank ℝ E : ℝ) + δ))) y := by
   set n : ℝ := (Module.finrank ℝ E : ℝ)
   have hsphere : mu (sphere x r) = 0 := by
     rcases subsingleton_or_nontrivial E with _hE | _hE
-    · have hempty : sphere x r = ∅ := by
-        ext y; simp [Subsingleton.elim y x, hr.ne]
+    · have hempty : sphere x r = ∅ := by ext y; simp [Subsingleton.elim y x, hr.ne]
       simp [hempty]
     · exact Measure.addHaar_sphere_of_ne_zero mu x hr.ne'
   filter_upwards [compl_mem_ae_iff.2 hsphere] with y hy
   by_cases hball : y ∈ ball x r
+  -- Inside the ball: bound the kernel by the constant `r ^ (-n)`.
   · have hpow : r ^ (n + δ) ≤ (r + ‖x - y‖) ^ (n + δ) :=
       Real.rpow_le_rpow hr.le (le_add_of_nonneg_right (norm_nonneg _)) (by positivity)
     have h1 : r ^ δ / (r + ‖x - y‖) ^ (n + δ) ≤ r ^ (-n) :=
       (div_le_div_of_nonneg_left (by positivity) (Real.rpow_pos_of_pos hr _) hpow).trans_eq <| by
-        rw [Real.rpow_add hr, div_eq_mul_inv, mul_inv, ← Real.rpow_neg hr.le, mul_comm (r ^ (-n)),
-          ← mul_assoc, mul_inv_cancel₀ (Real.rpow_pos_of_pos hr _).ne', one_mul]
+        rw [div_eq_iff (Real.rpow_pos_of_pos hr _).ne', ← Real.rpow_add hr]; congr 1; ring
     rw [Set.indicator_of_mem hball]
     exact le_add_of_le_of_nonneg h1 (Set.indicator_nonneg (fun _ _ ↦ by positivity) y)
-  · have hcomp : y ∈ (closedBall x r)ᶜ := fun hcb ↦
-      hy (mem_sphere.2 (le_antisymm hcb (not_lt.1 (by simpa [mem_ball] using hball))))
-    have hnorm_pos : 0 < ‖x - y‖ := by
-      have : r ≤ ‖x - y‖ := by
-        have := not_lt.1 (by simpa [mem_ball, dist_eq_norm, norm_sub_rev] using hball)
-        exact this
-      linarith
+  -- Outside the ball: bound the kernel by `r ^ δ * ‖x - y‖ ^ (-(n + δ))`.
+  · have hle : r ≤ ‖x - y‖ := by
+      simpa [mem_ball, dist_eq_norm, norm_sub_rev] using hball
+    have hcomp : y ∈ (closedBall x r)ᶜ := fun hcb ↦
+      hy (mem_sphere.2 (le_antisymm hcb (by rwa [dist_eq_norm, norm_sub_rev])))
+    have hnorm_pos : 0 < ‖x - y‖ := hr.trans_le hle
     have hpow : ‖x - y‖ ^ (n + δ) ≤ (r + ‖x - y‖) ^ (n + δ) :=
       Real.rpow_le_rpow hnorm_pos.le (le_add_of_nonneg_left hr.le) (by positivity)
     have h2 : r ^ δ / (r + ‖x - y‖) ^ (n + δ) ≤ r ^ δ * ‖x - y‖ ^ (-(n + δ)) :=
@@ -481,6 +478,17 @@ private theorem ae_rpow_div_add_norm_sub_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr
     rw [Set.indicator_of_mem hcomp]
     exact le_add_of_nonneg_of_le (Set.indicator_nonneg (fun _ _ ↦ by positivity) y) h2
 
+private theorem integrable_rpow_div_add_norm_sub_rpow_majorants {δ r : ℝ} (hδ : 0 < δ)
+    (hr : 0 < r) (x : E) :
+    Integrable ((ball x r).indicator fun _ : E ↦ r ^ (-(Module.finrank ℝ E : ℝ))) mu ∧
+      Integrable ((closedBall x r)ᶜ.indicator
+        fun y : E ↦ r ^ δ * ‖x - y‖ ^ (-((Module.finrank ℝ E : ℝ) + δ))) mu := by
+  refine ⟨?_, ?_⟩
+  · rw [integrable_indicator_iff measurableSet_ball]
+    exact integrableOn_const (hs := measure_ball_lt_top.ne)
+  · rw [integrable_indicator_iff isClosed_closedBall.measurableSet.compl]
+    exact (integrableOn_norm_sub_rpow_compl_closedBall (mu := mu) (by linarith) hr x).const_mul _
+
 /-- The scale-`r` Poisson-type kernel `y ↦ r ^ δ / (r + ‖x - y‖) ^ (dim E + δ)` is integrable
 with respect to any additive Haar measure `mu` for `0 < δ` and `0 ≤ r`. -/
 theorem integrable_rpow_div_add_norm_sub_rpow {δ r : ℝ} (hδ : 0 < δ) (hr : 0 ≤ r) (x : E) :
@@ -488,13 +496,7 @@ theorem integrable_rpow_div_add_norm_sub_rpow {δ r : ℝ} (hδ : 0 < δ) (hr : 
   rcases hr.eq_or_lt with rfl | hr
   · simp [Real.zero_rpow hδ.ne']
   set n : ℝ := (Module.finrank ℝ E : ℝ)
-  have hg₁ : Integrable ((ball x r).indicator fun _ : E ↦ r ^ (-n)) mu := by
-    rw [integrable_indicator_iff measurableSet_ball]
-    exact integrableOn_const (hs := measure_ball_lt_top.ne)
-  have hg₂ :
-      Integrable ((closedBall x r)ᶜ.indicator fun y : E ↦ r ^ δ * ‖x - y‖ ^ (-(n + δ))) mu := by
-    rw [integrable_indicator_iff isClosed_closedBall.measurableSet.compl]
-    exact (integrableOn_norm_sub_rpow_compl_closedBall (mu := mu) (by linarith) hr x).const_mul _
+  obtain ⟨hg₁, hg₂⟩ := integrable_rpow_div_add_norm_sub_rpow_majorants (mu := mu) hδ hr x
   have hcont : Continuous (fun y : E ↦ r ^ δ / (r + ‖x - y‖) ^ (n + δ)) := by
     refine continuous_const.div ?_ (fun y ↦ (Real.rpow_pos_of_pos (by positivity) _).ne')
     exact (continuous_const.add (continuous_const.sub continuous_id).norm).rpow_const
@@ -515,21 +517,20 @@ theorem integral_rpow_div_add_norm_sub_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr :
   set n : ℝ := (Module.finrank ℝ E : ℝ)
   let g₁ : E → ℝ := (ball x r).indicator fun _ ↦ r ^ (-n)
   let g₂ : E → ℝ := (closedBall x r)ᶜ.indicator fun y ↦ r ^ δ * ‖x - y‖ ^ (-(n + δ))
-  have hg₁ : Integrable g₁ mu := by
-    rw [integrable_indicator_iff measurableSet_ball]
-    exact integrableOn_const (hs := measure_ball_lt_top.ne)
-  have hg₂ : Integrable g₂ mu := by
-    rw [integrable_indicator_iff isClosed_closedBall.measurableSet.compl]
-    exact (integrableOn_norm_sub_rpow_compl_closedBall (mu := mu) (by linarith) hr x).const_mul _
+  obtain ⟨hg₁, hg₂⟩ := integrable_rpow_div_add_norm_sub_rpow_majorants (mu := mu) hδ hr x
+  -- The integral over the ball: `r ^ (-n)` times `μ (ball x r) = r ^ n * μ (ball 0 1)`.
   have hI₁ : ∫ y, g₁ y ∂mu = mu.real (ball (0 : E) 1) := by
-    rw [integral_indicator measurableSet_ball, setIntegral_const, smul_eq_mul, Measure.real_def,
-      Measure.addHaar_ball_of_pos mu x hr, ENNReal.toReal_mul,
+    -- Reduce to the constant times the real measure of the ball.
+    rw [integral_indicator measurableSet_ball, setIntegral_const, smul_eq_mul]
+    -- Rescale the ball to radius `1` and turn the natural power into `rpow`.
+    rw [Measure.real_def, Measure.addHaar_ball_of_pos mu x hr, ENNReal.toReal_mul,
       ENNReal.toReal_ofReal (pow_nonneg hr.le _), ← Real.rpow_natCast r (Module.finrank ℝ E),
       ← Measure.real_def]
     calc r ^ n * mu.real (ball (0 : E) 1) * r ^ (-n)
         = mu.real (ball (0 : E) 1) * (r ^ n * r ^ (-n)) := by ring
       _ = mu.real (ball (0 : E) 1) := by
           rw [← Real.rpow_add hr, add_neg_cancel, Real.rpow_zero, mul_one]
+  -- The integral outside the ball, via the exterior-ball formula.
   have hI₂ : ∫ y, g₂ y ∂mu = mu.real (ball (0 : E) 1) * (n / δ) := by
     rw [integral_indicator isClosed_closedBall.measurableSet.compl, integral_const_mul,
       integral_norm_sub_rpow_compl_closedBall (mu := mu) (by linarith) hr.le x]
@@ -539,6 +540,7 @@ theorem integral_rpow_div_add_norm_sub_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr :
         = mu.real (ball (0 : E) 1) * (n / δ) * (r ^ δ * r ^ (-δ)) := by ring
       _ = mu.real (ball (0 : E) 1) * (n / δ) := by
           rw [← Real.rpow_add hr, add_neg_cancel, Real.rpow_zero, mul_one]
+  -- Compare with the two majorants and add the two integrals.
   calc ∫ y : E, r ^ δ / (r + ‖x - y‖) ^ (n + δ) ∂mu
       ≤ ∫ y : E, g₁ y + g₂ y ∂mu :=
         integral_mono_ae (integrable_rpow_div_add_norm_sub_rpow hδ hr.le x) (hg₁.add hg₂)
