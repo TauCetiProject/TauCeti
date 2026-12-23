@@ -5,19 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharP.Pi
-public import Mathlib.Algebra.CharP.Subring
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.Algebra.Algebra.PeriodicSequences
 
 /-!
-# Periodic sequences over a perfect ring
+# Periodic sequences over a perfect semiring
 
-For a commutative semiring `R` and a commutative `R`-algebra `S` of exponential characteristic
-`p`, the ring `TauCeti.periodicSequences R S` of periodic sequences, a subalgebra of `ℕ → S`, has
-exponential characteristic `p` by Mathlib's instances. It is perfect when `S` is
-(`TauCeti.periodicSequences.perfectRing`): Frobenius acts termwise, and a sequence is periodic
-exactly when its termwise image under the bijection Frobenius of `S` is.
+For a commutative semiring `R` and an `R`-algebra `S`, the semiring
+`TauCeti.periodicSequences R S` of periodic sequences, a subalgebra of `ℕ → S`, is perfect when `S`
+is, that is, when `x ↦ x ^ p` is a bijection of `S` (`TauCeti.periodicSequences.perfectRing`): the
+`p`-th power acts termwise, and a sequence is periodic exactly when its termwise image under this
+bijection is.
 
 ## Main results
 
@@ -28,25 +26,26 @@ exactly when its termwise image under the bijection Frobenius of `S` is.
 * Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/PadicComparison/ToricTower.lean` (`New.Variety.periodicSeq.perfectRing`). Generalized
-  from `O♭`-algebras to algebras over any commutative semiring.
+  from commutative `O♭`-algebras to algebras over any commutative semiring.
 -/
 
 public section
 
 namespace TauCeti.periodicSequences
 
-variable (R S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] (p : ℕ) [ExpChar S p]
+variable (R S : Type*) [CommSemiring R] [Semiring S] [Algebra R S] (p : ℕ)
 
-/-- If `S` is perfect of exponential characteristic `p`, so is the ring of periodic sequences over
-`S`: Frobenius acts termwise, and a sequence is periodic exactly when its termwise image is. -/
+/-- If `x ↦ x ^ p` is a bijection of `S`, it is one of the semiring of periodic sequences over `S`:
+it acts termwise, and a sequence is periodic exactly when its termwise image is. -/
 instance perfectRing [PerfectRing S p] : PerfectRing (periodicSequences R S) p where
   bijective_frobenius := by
-    let e : (ℕ → S) ≃ (ℕ → S) := (Equiv.refl ℕ).arrowCongr (frobeniusEquiv S p).toEquiv
+    let e₀ : S ≃ S := .ofBijective (fun x ↦ x ^ p) PerfectRing.bijective_frobenius
+    let e : (ℕ → S) ≃ (ℕ → S) := (Equiv.refl ℕ).arrowCongr e₀
     have h_mem (f : ℕ → S) : f ∈ periodicSequences R S ↔ e f ∈ periodicSequences R S := by
       simp only [mem_periodicSequences_iff]
       refine exists_congr fun n ↦ and_congr_right fun _ ↦ ⟨fun h k ↦ ?_, fun h k ↦ ?_⟩
-      · simp [e, h k]
-      · exact (frobeniusEquiv S p).injective (by simpa [e] using h k)
+      · simp [e, e₀, h k]
+      · exact e₀.injective (by simpa [e] using h k)
     exact (e.subtypeEquiv h_mem).bijective
 
 end TauCeti.periodicSequences

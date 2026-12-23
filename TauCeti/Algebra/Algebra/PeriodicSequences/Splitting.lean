@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Algebra.PeriodicSequences
 public import TauCeti.Algebra.Exact.Koszul
 
 import Mathlib.Data.Nat.Periodic
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -350,19 +351,16 @@ variable (M : Type*) [AddCommGroup M] [Module R M]
 theorem koszulExact_lTensor_const_shift (hS : IsAddTorsion S) :
     Function.KoszulExact ((const R S).toLinearMap.lTensor M)
       ((shift R S).toLinearMap.lTensor M) := by
-  have h := koszulExact_rTensor_const_shift R S M hS
-  refine ⟨(LinearMap.lTensor_inj_iff_rTensor_inj ..).2 h.injective, fun {z} hz ↦ ?_, fun z ↦ ?_⟩
-  · obtain ⟨y, hy⟩ := h.mem_range_of_apply_eq (z := TensorProduct.comm R M _ z) (by
-      rw [LinearMap.rTensor_comm, hz])
-    refine ⟨TensorProduct.comm R S M y, ?_⟩
-    rw [LinearMap.lTensor_comm, hy]
-    simp
-  · obtain ⟨w, hw⟩ := h.surjective_sub (TensorProduct.comm R M _ z)
-    refine ⟨TensorProduct.comm R _ M w, ?_⟩
-    change _ - _ = z
-    rw [LinearMap.lTensor_comm, ← map_sub]
-    rw [show (shift R S).toLinearMap.rTensor M w - w = _ from hw]
-    simp
+  have hsub : (fun z ↦ (shift R S).toLinearMap.lTensor M z - z) =
+      ((shift R S).toLinearMap - LinearMap.id).lTensor M := by
+    funext z
+    rw [LinearMap.lTensor_sub, LinearMap.lTensor_id, LinearMap.sub_apply, LinearMap.id_apply]
+  have h_exact := (LinearMap.rTensor_exact_iff_lTensor_exact ..).1
+    (rTensor_exact_const_shift_sub_id R S M)
+  exact ⟨(LinearMap.lTensor_inj_iff_rTensor_inj ..).2 (rTensor_const_injective R S M),
+    fun hz ↦ (h_exact _).1 (hsub ▸ sub_eq_zero.2 hz),
+    hsub ▸ (LinearMap.lTensor_surj_iff_rTensor_surj ..).2
+      (rTensor_shift_sub_id_surjective R S M hS)⟩
 
 end TensorGroup
 

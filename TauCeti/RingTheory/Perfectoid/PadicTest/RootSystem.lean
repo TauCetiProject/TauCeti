@@ -232,11 +232,11 @@ theorem existsUnique_baseOfHom_eq_and_untilt_eq (r : Multiplicative ℚ≥0 →*
     exact (RingHom.congr_fun (h_eq j) y).trans (hψ_cell j y).symm
 
 omit [Perfectoid.IsIntegralPerfectoid p R] in
-/-- Let `v` be a unit of the ring of `c`, and let `ω a ^ a.den = 1` for every `a`. Then `v` has a
-root system `r` (a character of `ℚ≥0` with `r 1 = v`), and there are periodic sequences `x n` over
-the tilt of `c` whose untilts are `k ↦ ω n ^ k * r n`. -/
+/-- Let `v` be a unit of the ring of `c`, and let `ω a ^ a.den = 1` in the ring of `c` for every
+`a`. Then `v` has a root system `r` (a character of `ℚ≥0` with `r 1 = v`), and there are periodic
+sequences `x n` over the tilt of `c` whose untilts are `k ↦ ω n ^ k * r n`. -/
 theorem exists_rootSystem_periodicSequences {v : c.ProdRing} (hv : IsUnit v)
-    (hω : ∀ a : Multiplicative ℚ≥0, ω a ^ a.toAdd.den = 1) :
+    (hω : ∀ a : Multiplicative ℚ≥0, c.structureMap (ω a) ^ a.toAdd.den = 1) :
     ∃ (r : Multiplicative ℚ≥0 →* c.ProdRing) (x : Multiplicative ℚ≥0 → Per c),
       r (ofAdd 1) = v ∧ ∀ (n : Multiplicative ℚ≥0) (k : ℕ),
         ((x n).val k).untilt = c.structureMap (ω n) ^ k * r n := by
@@ -247,7 +247,7 @@ theorem exists_rootSystem_periodicSequences {v : c.ProdRing} (hv : IsUnit v)
     (Units.coeHom _).comp (s.comp (AddMonoidHom.toMultiplicative NNRat.coeHom.toAddMonoidHom))
   have hper (n : Multiplicative ℚ≥0) :
       Function.Periodic (fun k ↦ σ (c.structureMap (ω n) ^ k * r n)) n.toAdd.den := fun k ↦ by
-    simp [pow_add, ← map_pow, hω]
+    simp [pow_add, hω]
   refine ⟨r, fun n ↦ ⟨fun k ↦ σ (c.structureMap (ω n) ^ k * r n),
     mem_periodicSequences_iff.mpr ⟨_, n.toAdd.den_pos, hper n⟩⟩, ?_, fun n k ↦ hσ _⟩
   simp [r, hs]

@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Lift
 public import TauCeti.RingTheory.Perfectoid.Integral.Pi
 public import Mathlib.CategoryTheory.Yoneda
 
+import TauCeti.Algebra.Algebra.Hom.RingHom
+
 /-!
 # Maps into the tilts of `p`-adic tests are corepresentable
 
@@ -63,36 +65,13 @@ variable (p R) in
 noncomputable abbrev homTiltCorepr : CommAlgCat.{u} R :=
   CommAlgCat.of R (R ⊗[WittVector p (PreTilt R p)] WittVector p k)
 
-/-- The `W(R♭)`-algebra structure on the ring of a test through `R`. -/
-private noncomputable abbrev wittAlgebra (c : PadicTest p R) :
-    Algebra (WittVector p (PreTilt R p)) c.ProdRing :=
-  ((algebraMap R c.ProdRing).comp (algebraMap (WittVector p (PreTilt R p)) R)).toAlgebra
-
-omit [IsAdicComplete (Ideal.span {(p : R)}) R] in
-/-- The `W(R♭)`-algebra structure on the ring of a test is the one through `R`. -/
-private theorem isScalarTower_wittAlgebra (c : PadicTest p R) :
-    letI := wittAlgebra c
-    IsScalarTower (WittVector p (PreTilt R p)) R c.ProdRing :=
-  letI := wittAlgebra c
-  IsScalarTower.of_algebraMap_eq' rfl
-
-/-- Maps of `R♭`-algebras from `k` to a tilt are ring maps compatible with the structure maps. -/
-private def algHomEquivSubtype (c : PadicTest p R) :
-    (k →ₐ[PreTilt R p] c.TiltRing) ≃
-      {f : k →+* PreTilt c.ProdRing p //
-        f.comp (algebraMap (PreTilt R p) k) = PreTilt.map p (algebraMap R c.ProdRing)} where
-  toFun g := ⟨g.toRingHom, RingHom.ext g.commutes⟩
-  invFun f := { f.val with commutes' := RingHom.congr_fun f.property }
-  left_inv _ := rfl
-  right_inv _ := rfl
-
 /-- **Maps into the tilt of a test.** For a test `S`, maps of `R♭`-algebras `k → S♭` correspond to
 maps of `R`-algebras `R ⊗_{W(R♭)} W(k) → S`. -/
 noncomputable def homTiltEquiv (c : PadicTest p R) :
     (homTilt k).obj c ≃ (homTiltCorepr p R k ⟶ algFunctor.obj c) :=
-  letI := wittAlgebra c
-  letI := isScalarTower_wittAlgebra c
-  (algHomEquivSubtype k c).trans <|
+  letI := Algebra.restrictScalars (WittVector p (PreTilt R p)) R c.ProdRing
+  letI := IsScalarTower.restrictScalars (WittVector p (PreTilt R p)) R c.ProdRing
+  (AlgHom.equivRingHomSubtype (PreTilt R p) k c.TiltRing).trans <|
     (PreTilt.wittVectorAlgHomEquiv p k c.ProdRing R hR hk).trans
       (ConcreteCategory.homEquiv (C := CommAlgCat R) (X := homTiltCorepr p R k)
         (Y := CommAlgCat.of R c.ProdRing)).symm
@@ -104,10 +83,13 @@ theorem homTiltEquiv_apply_tmul (c : PadicTest p R) (f : (homTilt k).obj c) (r :
     (homTiltEquiv hR k hk c f).hom (r ⊗ₜ w) =
       r • WittVector.fontaineTheta c.ProdRing p
         (WittVector.map (f : k →ₐ[PreTilt R p] c.TiltRing).toRingHom w) := by
-  let := wittAlgebra c
-  have := isScalarTower_wittAlgebra c
-  exact PreTilt.wittVectorAlgHomEquiv_apply_tmul (p := p) (k := k) (A := c.ProdRing) (R := R) hR hk
-    (algHomEquivSubtype k c f) r w
+  let := Algebra.restrictScalars (WittVector p (PreTilt R p)) R c.ProdRing
+  have := IsScalarTower.restrictScalars (WittVector p (PreTilt R p)) R c.ProdRing
+  let f' : k →ₐ[PreTilt R p] c.TiltRing := f
+  exact (PreTilt.wittVectorAlgHomEquiv_apply_tmul (A := c.ProdRing) hR hk
+    (AlgHom.equivRingHomSubtype _ _ _ f') r w).trans
+      congr(r • WittVector.fontaineTheta c.ProdRing p
+        (WittVector.map $(AlgHom.coe_equivRingHomSubtype_apply f') w))
 
 /-- The inverse of `homTiltEquiv` sends `g` to the map `k → S♭` whose value at `x` has untilt
 `g (1 ⊗ [x])`. -/
@@ -116,26 +98,31 @@ theorem untilt_homTiltEquiv_symm_apply (c : PadicTest p R)
     (g : homTiltCorepr p R k ⟶ algFunctor.obj c) (x : k) :
     (DFunLike.coe (F := k →ₐ[PreTilt R p] c.TiltRing) ((homTiltEquiv hR k hk c).symm g) x).untilt =
       g.hom (1 ⊗ₜ WittVector.teichmuller p x) := by
-  let := wittAlgebra c
-  have := isScalarTower_wittAlgebra c
+  let := Algebra.restrictScalars (WittVector p (PreTilt R p)) R c.ProdRing
+  have := IsScalarTower.restrictScalars (WittVector p (PreTilt R p)) R c.ProdRing
   let g' : R ⊗[WittVector p (PreTilt R p)] WittVector p k →ₐ[R] c.ProdRing := g.hom
-  exact PreTilt.untilt_wittVectorAlgHomEquiv_symm_apply hR hk g' x
+  exact (congrArg PreTilt.untilt
+    (AlgHom.equivRingHomSubtype_symm_apply (B := c.TiltRing) _ x)).trans
+      (PreTilt.untilt_wittVectorAlgHomEquiv_symm_apply hR hk g' x)
 
 /-- `homTiltEquiv` is natural in the test: composing `f : k → S♭` with the tilt of a map of tests
 `π` corresponds to composing the map `R ⊗_{W(R♭)} W(k) → S` with `π`. -/
 theorem homTiltEquiv_map {c d : PadicTest p R} (π : c ⟶ d) (f : (homTilt k).obj c) :
     homTiltEquiv hR k hk d ((homTilt k).map π f) =
       homTiltEquiv hR k hk c f ≫ algFunctor.map π := by
-  let := wittAlgebra c
-  have := isScalarTower_wittAlgebra c
-  let := wittAlgebra d
-  have := isScalarTower_wittAlgebra d
+  let := Algebra.restrictScalars (WittVector p (PreTilt R p)) R c.ProdRing
+  have := IsScalarTower.restrictScalars (WittVector p (PreTilt R p)) R c.ProdRing
+  let := Algebra.restrictScalars (WittVector p (PreTilt R p)) R d.ProdRing
+  have := IsScalarTower.restrictScalars (WittVector p (PreTilt R p)) R d.ProdRing
+  let f' : k →ₐ[PreTilt R p] c.TiltRing := f
   refine CommAlgCat.hom_ext (.trans ?_
     (PreTilt.comp_wittVectorAlgHomEquiv (A := c.ProdRing) (A' := d.ProdRing) hR hk π
-      (algHomEquivSubtype k c f)).symm)
+      (AlgHom.equivRingHomSubtype _ _ _ f')).symm)
   -- The two sides are the images of `π♭ ∘ f` as an algebra map and as a ring map.
-  exact congrArg (PreTilt.wittVectorAlgHomEquiv p k d.ProdRing R hR hk)
-    (Subtype.ext (RingHom.ext fun x ↦ c.tiltAlgHom_apply π (AlgHom.toRingHom f x)))
+  refine congrArg (PreTilt.wittVectorAlgHomEquiv p k d.ProdRing R hR hk) (Subtype.ext ?_)
+  refine (AlgHom.coe_equivRingHomSubtype_apply ((c.tiltAlgHom π).comp f')).trans <|
+    RingHom.ext fun x ↦ (c.tiltAlgHom_apply π (f' x)).trans ?_
+  exact congr(PreTilt.map p π.toRingHom ($(AlgHom.coe_equivRingHomSubtype_apply f') x)).symm
 
 /-- **Maps into tilts of tests are corepresentable.** The functor `S ↦ Hom_{R♭}(k, S♭)` on
 `p`-adic tests is isomorphic to `S ↦ Hom_R(R ⊗_{W(R♭)} W(k), S)`. -/
