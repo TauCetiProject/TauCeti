@@ -13,7 +13,6 @@ import Mathlib.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.ImplicitFunction
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Substitution
-import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Formal differential equations
@@ -42,7 +41,6 @@ series `C c + a` for the fixed points `a` of `a ↦ ∫ Φ(C c + a)`.
 
 * `PowerSeries.eq_of_derivative_eq_of_X_pow_dvd`,
   `PowerSeries.existsUnique_derivative_eq_of_X_pow_dvd`: uniqueness and existence for `y' = Φ(y)`.
-* `PowerSeries.existsUnique_derivative_eq_of_trunc_eq`: the criterion using equal truncations.
 * `PowerSeries.derivative_eq_mul_iff`: `y' = a y` and `y(0) = c` if and only if
   `y = c exp(∫ a)`.
 * `PowerSeries.existsUnique_derivative_eq_subst`: `y' = F(X, y)` has exactly one solution with
@@ -176,20 +174,6 @@ end RatAlgebra
 section CommSemiring
 
 variable {A : Type*} [CommSemiring A] [Algebra ℚ A]
-
-/-- **Formal differential equations with a causal right side.** Let `Φ : A⟦X⟧ → A⟦X⟧` be causal
-on the series with constant coefficient `c`: for two such series with the same truncation
-below degree `m`, their images have the same truncation below degree `m`. Then `y' = Φ(y)` has
-exactly one solution with `y(0) = c`. -/
-theorem existsUnique_derivative_eq_of_trunc_eq (Φ : A⟦X⟧ → A⟦X⟧) (c : A)
-    (hΦ : ∀ y z : A⟦X⟧, constantCoeff y = c → constantCoeff z = c → ∀ m,
-      trunc m y = trunc m z → trunc m (Φ y) = trunc m (Φ z)) :
-    ∃! y : A⟦X⟧, constantCoeff y = c ∧ d⁄dX y = Φ y := by
-  let : CommRing A := (algebraMap ℚ A).commSemiringToCommRing
-  refine existsUnique_derivative_eq_of_X_pow_dvd Φ c fun {y z m} hy hz h ↦ ?_
-  have he {u v : A⟦X⟧} : trunc m u = trunc m v ↔ X ^ m ∣ u - v := by
-    rw [trunc_eq_trunc_iff_le_order_sub, nat_le_order_iff, X_pow_dvd_iff]
-  exact he.mp (hΦ y z hy hz m (he.mpr h))
 
 /-- **The equation `y' = F(y)` for a polynomial `F`.** Over a commutative `ℚ`-algebra, for every
 polynomial `F` with coefficients in `A⟦X⟧` and every `c`, there is exactly one power series `y`
