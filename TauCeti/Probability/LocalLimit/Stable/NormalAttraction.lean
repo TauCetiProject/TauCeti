@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Distributions.Stable.NormalAttraction
 public import TauCeti.Probability.Distributions.Stable.PDF
-public import TauCeti.Probability.InfinitelyDivisible.Stable
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.Gamma
-import TauCeti.Probability.Distributions.Stable.NormalAttraction
 import TauCeti.Probability.LocalLimit.Norming
 
 /-!
@@ -24,8 +23,9 @@ characteristic function `ψ` of a stable law `ν = stableMeasure α β s m` of p
 
 `φ(t) - ψ(t) = o(|t| ^ α)` as `t → 0`.
 
-Then `(Sₙ - b n) / n ^ (1 / α)` converges in distribution to `ν`, where `b n` are the centering
-constants of `ν`, and the convergence is local: uniformly over the `k` in `n c + dℤ`,
+Then `(Sₙ - b n) / n ^ (1 / α)` converges in distribution to `ν`, where
+`b n = stableCentering α β s m n` are the centering constants of `ν`, and the convergence is local:
+uniformly over the `k` in `n c + dℤ`,
 
 `n ^ (1 / α) / d · P(Sₙ = k) - f((k - b n) / n ^ (1 / α)) → 0`,
 
@@ -68,21 +68,18 @@ variable {α β m : ℝ} {s : ℝ≥0} {Ω : Type*} [MeasurableSpace Ω] {P : Me
 /-- **The lattice local limit theorem for normal attraction to a stable law.** Let `X 0, X 1, …` be
 independent identically distributed integer random variables whose law has maximal span `d` on
 `c + dℤ`, and whose characteristic function agrees with that of `ν = stableMeasure α β s m`,
-`s > 0`, up to `o(|t| ^ α)` at `0`. Let `b n` be the centering constants of `ν`: the sum of `n ≥ 1`
-independent draws from `ν` has the law of `n ^ (1 / α) Y + b n`, for `Y` of law `ν`. Then, uniformly
-over the integers `k` in `n c + dℤ`,
+`s > 0`, up to `o(|t| ^ α)` at `0`. Let `b n = stableCentering α β s m n` be the centering constants
+of `ν`. Then, uniformly over the integers `k` in `n c + dℤ`,
 `n ^ (1 / α) / d · P(X 0 + ⋯ + X (n - 1) = k) - f((k - b n) / n ^ (1 / α)) → 0`, where `f` is the
 density of `ν`. -/
 theorem localLimit_lattice_of_isLittleO_sub_charFun_stableMeasure {X : ℕ → Ω → ℤ}
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {c : ℤ} {d : ℕ}
-    (hspan : (P.map (X 0)).HasMaximalSpan c d) (hs : 0 < s) {b : ℕ → ℝ}
-    (hb : ∀ n : ℕ, 0 < n → iidSumLaw (stableMeasure α β s m) n =
-      (stableMeasure α β s m).map fun x ↦ (n : ℝ) ^ α⁻¹ * x + b n)
+    (hspan : (P.map (X 0)).HasMaximalSpan c d) (hs : 0 < s)
     (hφ : (fun t ↦ charFun (P.map fun ω ↦ (X 0 ω : ℝ)) t - charFun (stableMeasure α β s m) t)
       =o[𝓝 0] fun t ↦ |t| ^ α) :
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℤ, (d : ℤ) ∣ k - n * c →
       |(n : ℝ) ^ α⁻¹ / d * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} -
-        stablePDFReal α β s m ((k - b n) / (n : ℝ) ^ α⁻¹)| ≤ ε := by
+        stablePDFReal α β s m ((k - stableCentering α β s m n) / (n : ℝ) ^ α⁻¹)| ≤ ε := by
   have := hindep.isProbabilityMeasure
   have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
   have hX0 : AEMeasurable (fun ω ↦ (X 0 ω : ℝ)) P :=
@@ -100,7 +97,7 @@ theorem localLimit_lattice_of_isLittleO_sub_charFun_stableMeasure {X : ℕ → �
       (abs_lt.2 ⟨by linarith, hr⟩))
     (tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure (X := fun i ω ↦ (X i ω : ℝ))
       (hindep.comp (fun _ ↦ (Int.cast : ℤ → ℝ)) fun _ ↦ hcast) (fun i ↦ (hident i).comp hcast)
-      hb hφ)
+      hφ)
     (half_pos hδ) (G := fun t ↦ Real.exp (-((s : ℝ) ^ α / 2) * |t| ^ α)) ?_ ?_
   · simpa using (integrable_abs_rpow_mul_exp_neg_mul_abs_rpow_iff (q := 0) hα.1).2
       ⟨by norm_num, half_pos (Real.rpow_pos_of_pos (NNReal.coe_pos.2 hs) α)⟩
@@ -133,10 +130,8 @@ theorem localLimit_lattice_of_tendsto_one_sub_charFun_div {X : ℕ → Ω → �
   have := (Measure.isProbabilityMeasure_map_iff hX0).2 inferInstance
   have hα := mem_Ioc_of_tendsto_one_sub_charFun_div
     (Complex.ofReal_ne_zero.2 (Real.rpow_pos_of_pos (NNReal.coe_pos.2 hs) α).ne') hφ
-  have hb (n : ℕ) (hn : 0 < n) : iidSumLaw (stableMeasure α 0 s 0) n =
-      (stableMeasure α 0 s 0).map fun x ↦ (n : ℝ) ^ α⁻¹ * x + 0 := by
-    simpa only [add_zero] using iidSumLaw_stableMeasure_zero_skew_zero_location α s hn
-  simpa only [sub_zero] using localLimit_lattice_of_isLittleO_sub_charFun_stableMeasure hindep
-    hident hspan hs hb (isLittleO_sub_charFun_stableMeasure_of_tendsto hα (by simp) hφ)
+  simpa only [stableCentering_zero_skew_zero_location, sub_zero] using
+    localLimit_lattice_of_isLittleO_sub_charFun_stableMeasure hindep hident hspan hs
+      (isLittleO_sub_charFun_stableMeasure_of_tendsto hα (by simp) hφ)
 
 end TauCeti.Probability

@@ -28,7 +28,8 @@ with the characteristic function `ψ` of `ν` to first order at the origin:
 
 Indeed, `n |t / a n| ^ α = |t| ^ α`, so `n |φ(t / a n) - ψ(t / a n)| → 0` for every `t`, and
 `|z ^ n - w ^ n| ≤ n |z - w|` for `|z|, |w| ≤ 1` replaces `φ(t / a n) ^ n` by `ψ(t / a n) ^ n`. The
-stability relation says that the latter is `ψ(t)` up to the phase of the centering constant `b n`.
+stability relation says that the latter is `ψ(t)` up to the phase of the centering constant
+`b n = stableCentering α β s m n`, which is computed here; at `α = 1` it is `(2 / π) β s n log n`.
 Attraction with norming proportional to `n ^ (1 / α)` is called *normal* attraction.
 
 Two further facts are used in local limit theorems. If `φ(0) = 1`, then the criterion forces the
@@ -40,6 +41,10 @@ For a symmetric limit, `β = m = 0`, one has `ψ(t) = exp (-|s t| ^ α)`, and th
 the second moment of the law would vanish. The symmetric law is strictly stable, so that no
 centering is needed: `b n = 0`.
 
+## Main definitions
+
+* `TauCeti.Probability.stableCentering`: the centering constants `b n` of `stableMeasure α β s m`.
+
 ## Main results
 
 * `TauCeti.Probability.mem_Ioc_and_abs_le_one_of_isLittleO_sub_charFun_stableMeasure`: the criterion
@@ -50,8 +55,8 @@ centering is needed: `b n = 0`.
   symmetric limit.
 * `TauCeti.Probability.eventually_norm_le_exp_of_isLittleO_sub_charFun_stableMeasure`: the bound of
   `|φ|` near the origin.
-* `TauCeti.Probability.iidSumLaw_stableMeasure_zero_skew_zero_location`: the stability relation of
-  the symmetric stable law.
+* `TauCeti.Probability.iidSumLaw_stableMeasure_eq_map`: the stability relation of
+  `stableMeasure α β s m`, with these centering constants.
 * `TauCeti.Probability.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure`: convergence
   in distribution of `(X 0 + ⋯ + X (n - 1) - b n) / n ^ (1 / α)` to the stable law.
 
@@ -185,42 +190,92 @@ theorem isLittleO_sub_charFun_stableMeasure_of_tendsto (hα : α ∈ Set.Ioc 0 2
   push_cast
   ring
 
-/-- **The symmetric stable law is strictly stable.** The sum of `n ≥ 1` independent draws from
-`stableMeasure α 0 s 0` has the law of `n ^ (1 / α) Y`, for `Y` of law `stableMeasure α 0 s 0`. For
-`α` outside `(0, 2]` both sides are the zero measure. -/
-theorem iidSumLaw_stableMeasure_zero_skew_zero_location (α : ℝ) (s : ℝ≥0) {n : ℕ} (hn : 0 < n) :
-    iidSumLaw (stableMeasure α 0 s 0) n =
-      (stableMeasure α 0 s 0).map fun x ↦ (n : ℝ) ^ α⁻¹ * x := by
-  have h := (iidSumLaw_eq_map_mul_add_iff_charFun (stableMeasure α 0 s 0) n ((n : ℝ) ^ α⁻¹) 0).2
-    fun t ↦ ?_
-  · simpa only [add_zero] using h
-  by_cases hα : α ∈ Set.Ioc 0 2
-  · have ht := Real.mul_abs_div_rpow_inv_rpow (Nat.cast_pos.2 hn) hα.1.ne'
-      ((n : ℝ) ^ α⁻¹ * (s * t))
-    rw [mul_div_cancel_left₀ _ (by positivity)] at ht
-    simp only [charFun_stableMeasure_zero_skew_zero_location hα, ← Complex.ofReal_pow,
-      ← Real.exp_natCast_mul, mul_neg, ht, mul_left_comm (s : ℝ)]
-    simp
-  · simp [stableMeasure_of_not_valid fun h ↦ hα h.1, hn.ne']
+/-- The centering constants of the stable law `ν = stableMeasure α β s m`: for `n ≥ 1` and valid
+shape parameters, the sum of `n` independent draws from `ν` has the law of
+`n ^ (1 / α) Y + stableCentering α β s m n`, for `Y` of law `ν`. Away from `α = 1` they are
+`(n - n ^ (1 / α)) μ`, where `μ` is the `S₁` location of `ν`; for `α = 1` they are
+`(2 / π) β s n log n`. -/
+noncomputable def stableCentering (α β : ℝ) (s : ℝ≥0) (m : ℝ) (n : ℕ) : ℝ :=
+  if α = 1 then 2 / Real.pi * β * s * (n * Real.log n)
+  else (n - (n : ℝ) ^ α⁻¹) * stableS1Location α β s m
+
+/-- The centering constants away from `α = 1`. -/
+theorem stableCentering_of_ne_one (hα : α ≠ 1) (β : ℝ) (s : ℝ≥0) (m : ℝ) (n : ℕ) :
+    stableCentering α β s m n = (n - (n : ℝ) ^ α⁻¹) * stableS1Location α β s m :=
+  ite_eq_right hα
+
+/-- The logarithmic centering constants at `α = 1`. They do not depend on the location. -/
+theorem stableCentering_one (β : ℝ) (s : ℝ≥0) (m : ℝ) (n : ℕ) :
+    stableCentering 1 β s m n = 2 / Real.pi * β * s * (n * Real.log n) :=
+  ite_eq_left rfl
+
+/-- The symmetric stable law `stableMeasure α 0 s 0` is strictly stable: it needs no centering. -/
+@[simp]
+theorem stableCentering_zero_skew_zero_location (α : ℝ) (s : ℝ≥0) (n : ℕ) :
+    stableCentering α 0 s 0 n = 0 := by
+  rcases eq_or_ne α 1 with rfl | hα
+  · simp [stableCentering_one]
+  · simp [stableCentering_of_ne_one hα, stableS1Location_of_ne_one hα]
+
+/-- **The stability relation with explicit centering.** The sum of `n ≥ 1` independent draws from
+`stableMeasure α β s m` has the law of `n ^ (1 / α) Y + stableCentering α β s m n`, for `Y` of law
+`stableMeasure α β s m`. For invalid shape parameters both sides are the zero measure. -/
+theorem iidSumLaw_stableMeasure_eq_map (α β : ℝ) (s : ℝ≥0) (m : ℝ) {n : ℕ} (hn : 0 < n) :
+    iidSumLaw (stableMeasure α β s m) n =
+      (stableMeasure α β s m).map fun x ↦ (n : ℝ) ^ α⁻¹ * x + stableCentering α β s m n := by
+  refine (iidSumLaw_eq_map_mul_add_iff_charFun _ n _ _).2 fun t ↦ ?_
+  by_cases hv : α ∈ Set.Ioc 0 2 ∧ |β| ≤ 1
+  swap
+  · simp [stableMeasure_of_not_valid hv, hn.ne']
+  obtain ⟨hα, hβ⟩ := hv
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  rw [charFun_stableMeasure hα hβ, charFun_stableMeasure hα hβ, ← Complex.exp_natCast_mul,
+    ← Complex.exp_add]
+  congr 1
+  rcases eq_or_ne α 1 with rfl | hα1
+  · rw [stableCharacteristicExponent_add_location_eq_s1_one,
+      stableCharacteristicExponent_add_location_eq_s1_one, stableCentering_one, inv_one,
+      Real.rpow_one]
+    rcases eq_or_ne t 0 with rfl | ht
+    · simp
+    rw [mul_left_comm (s : ℝ), abs_mul (n : ℝ), abs_mul (n : ℝ), Nat.abs_cast,
+      Real.log_mul hn'.ne' (abs_ne_zero.2 ht)]
+    push_cast
+    ring
+  · have hscale : |s * ((n : ℝ) ^ α⁻¹ * t)| ^ α = n * |s * t| ^ α := by
+      rw [mul_left_comm, Real.abs_mul_rpow, abs_of_pos (Real.rpow_pos_of_pos hn' _),
+        Real.rpow_inv_rpow hn'.le hα.1.ne']
+    have hsign : Real.sign ((n : ℝ) ^ α⁻¹ * t) = Real.sign t := by
+      have ha : 0 < (n : ℝ) ^ α⁻¹ := Real.rpow_pos_of_pos hn' _
+      rcases lt_trichotomy t 0 with ht | rfl | ht
+      · rw [Real.sign_of_neg (mul_neg_of_pos_of_neg ha ht), Real.sign_of_neg ht]
+      · rw [mul_zero]
+      · rw [Real.sign_of_pos (mul_pos ha ht), Real.sign_of_pos ht]
+    rw [stableCharacteristicExponent_add_location_eq_s1_of_ne_one hα1 hα.1.ne',
+      stableCharacteristicExponent_add_location_eq_s1_of_ne_one hα1 hα.1.ne', hscale, hsign,
+      stableCentering_of_ne_one hα1]
+    push_cast
+    ring
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
 /-- **Normal attraction to a stable law.** Let `X 0, X 1, …` be independent identically distributed
 real random variables whose characteristic function agrees with that of the stable law
-`ν = stableMeasure α β s m` up to `o(|t| ^ α)` at `0`. Let `b n` be the centering constants of `ν`:
-the sum of `n ≥ 1` independent draws from `ν` has the law of `n ^ (1 / α) Y + b n`, for `Y` of law
-`ν`. Then `(X 0 + ⋯ + X (n - 1) - b n) / n ^ (1 / α)` converges in distribution to `ν`. -/
+`ν = stableMeasure α β s m` up to `o(|t| ^ α)` at `0`. Then
+`(X 0 + ⋯ + X (n - 1) - b n) / n ^ (1 / α)` converges in distribution to `ν`, where
+`b n = stableCentering α β s m n` are the centering constants of `ν`. -/
 theorem tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure
     {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
-    [IsProbabilityMeasure (stableMeasure α β s m)] {b : ℕ → ℝ}
-    (hb : ∀ n : ℕ, 0 < n → iidSumLaw (stableMeasure α β s m) n =
-      (stableMeasure α β s m).map fun x ↦ (n : ℝ) ^ α⁻¹ * x + b n)
+    [IsProbabilityMeasure (stableMeasure α β s m)]
     (hφ : (fun t ↦ charFun (P.map (X 0)) t - charFun (stableMeasure α β s m) t)
       =o[𝓝 0] fun t ↦ |t| ^ α) :
-    TendstoInDistribution (fun (n : ℕ) ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / (n : ℝ) ^ α⁻¹)
+    TendstoInDistribution (fun (n : ℕ) ω ↦
+      (∑ i ∈ Finset.range n, X i ω - stableCentering α β s m n) / (n : ℝ) ^ α⁻¹)
       atTop id (fun _ ↦ P) (stableMeasure α β s m) := by
   have hα := (isProbabilityMeasure_stableMeasure_iff.1 ‹_›).1
   have hX (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
+  have hb (n : ℕ) (hn : 0 < n) := iidSumLaw_stableMeasure_eq_map α β s m hn
+  set b := stableCentering α β s m
   set ν := stableMeasure α β s m
   set φ := charFun (P.map (X 0))
   refine (tendstoInDistribution_iff_tendsto_charFun (fun n ↦ by fun_prop) aemeasurable_id).2
