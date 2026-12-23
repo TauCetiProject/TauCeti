@@ -13,18 +13,21 @@ import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 # Optimality of the averaged covariance among matrix gains
 
 Consider the linear stochastic approximation recursion
-`x (t + 1) = x t - (Γ / (t + 1)) (A (x t - x⋆) + ξ t)` with a matrix gain `Γ` and centred noise
-of covariance `S`. When `B = Γ A - 1/2` is positively stable, `t` times the covariance of
-`x t` tends to the solution `V` of the Lyapunov equation
+`x (t + 1) = x t - (Γ / (t + 1)) (A (x t - x⋆) + ξ t)` with a matrix gain `Γ`, a deterministic
+starting point and i.i.d. centred square-integrable noise `ξ t` of covariance `S`. When
+`B = Γ A - 1/2` is positively stable, `t` times the covariance of `x t` tends to the solution `V`
+of the Lyapunov equation
 
 `B V + V Bᵀ = Γ S Γᵀ`
 
 (a limit that is background here and is not formalized in this file).
 
-Averaging the iterates of a recursion with steps decreasing more slowly than `1 / t` gives the
-covariance `A⁻¹ S A⁻ᵀ` instead (Polyak and Juditsky). This file proves the matrix inequality
-behind the statement that no matrix gain does better: `V - A⁻¹ S A⁻ᵀ` is positive semidefinite
-for every admissible gain `Γ`, and for positive definite `S` equality holds only for `Γ = A⁻¹`.
+For positively stable `A` and admissible scalar steps, decreasing to zero more slowly than
+`1 / t`, the average `y t` of the iterates satisfies a central limit theorem in which
+`√t (y t - x⋆)` has the limiting covariance `A⁻¹ S A⁻ᵀ` instead (Polyak and Juditsky; also
+background here). This file proves the matrix inequality behind the statement that no matrix
+gain does better: `V - A⁻¹ S A⁻ᵀ` is positive semidefinite for every admissible gain `Γ`, and for
+positive definite `S` equality holds only for `Γ = A⁻¹`.
 
 The difference `W = V - A⁻¹ S A⁻ᵀ` solves `B W + W Bᵀ = (Γ - A⁻¹) S (Γ - A⁻¹)ᵀ`, whose right
 side is positive semidefinite; since `-B` is Hurwitz, the solution of such an equation is
@@ -34,11 +37,13 @@ gives `V - A⁻¹ S A⁻ᵀ = -1/3`. The solution `V` is not assumed symmetric; 
 
 ## Main results
 
-* `Matrix.posSemidef_sub_of_lyapunov`: if `S` is positive semidefinite, `Γ A - 1/2` is
-  positively stable and `V` solves the Lyapunov equation, then `V - A⁻¹ S A⁻ᵀ` is positive
+* `Matrix.PosSemidef.posSemidef_sub_of_lyapunov`: if `S` is positive semidefinite, `Γ A - 1/2`
+  is positively stable and `V` solves the Lyapunov equation, then `V - A⁻¹ S A⁻ᵀ` is positive
   semidefinite.
-* `Matrix.eq_inv_mul_mul_transpose_inv_iff_of_lyapunov`: for positive definite `S`,
-  `V = A⁻¹ S A⁻ᵀ` exactly when `Γ = A⁻¹`.
+* `Matrix.PosDef.eq_inv_mul_mul_transpose_inv_iff_of_lyapunov`: for positive definite `S` and
+  invertible `A`, `V = A⁻¹ S A⁻ᵀ` exactly when `Γ = A⁻¹`. This part is purely algebraic.
+* `Matrix.PosDef.eq_inv_mul_mul_transpose_inv_iff_of_lyapunov_of_isPositivelyStable`: the same
+  equality case under positive stability of `Γ A - 1/2`, which forces `A` to be invertible.
 
 ## References
 
@@ -91,7 +96,7 @@ positively stable. If `V` solves the Lyapunov equation `B V + V Bᵀ = Γ S Γ�
 `V - A⁻¹ S A⁻ᵀ` is positive semidefinite. Read with `V` the asymptotic covariance of the
 recursion with matrix steps `Γ / (t + 1)` and `A⁻¹ S A⁻ᵀ` that of the averaged iterate, this says
 that no matrix gain beats averaging. -/
-theorem posSemidef_sub_of_lyapunov (hS : S.PosSemidef)
+theorem PosSemidef.posSemidef_sub_of_lyapunov (hS : S.PosSemidef)
     (hB : (Γ * A - (1 / 2 : ℝ) • 1).IsPositivelyStable)
     (hV : (Γ * A - (1 / 2 : ℝ) • 1) * V + V * (Γ * A - (1 / 2 : ℝ) • 1)ᵀ = Γ * S * Γᵀ) :
     (V - A⁻¹ * S * A⁻¹ᵀ).PosSemidef := by
@@ -102,15 +107,13 @@ theorem posSemidef_sub_of_lyapunov (hS : S.PosSemidef)
     mul_neg, ← neg_add, lyapunov_sub_inv_mul_mul_transpose_inv
       (isUnit_of_isPositivelyStable_mul_sub_half hB) hV]
 
-/-- **The equality case of the gain comparison.** Let `S` be positive definite and let
-`B = Γ A - 1/2` be positively stable. If `V` solves the Lyapunov equation
-`B V + V Bᵀ = Γ S Γᵀ`, then `V = A⁻¹ S A⁻ᵀ` exactly when `Γ = A⁻¹`: the gain `A⁻¹` is the only
-matrix gain that attains the averaged covariance. -/
-theorem eq_inv_mul_mul_transpose_inv_iff_of_lyapunov (hS : S.PosDef)
-    (hB : (Γ * A - (1 / 2 : ℝ) • 1).IsPositivelyStable)
+/-- **The equality case of the gain comparison.** Let `S` be positive definite and `A`
+invertible. If `V` solves the Lyapunov equation `B V + V Bᵀ = Γ S Γᵀ` of `B = Γ A - 1/2`, then
+`V = A⁻¹ S A⁻ᵀ` exactly when `Γ = A⁻¹`: the gain `A⁻¹` is the only matrix gain that attains the
+averaged covariance. No stability of `B` is needed. -/
+theorem PosDef.eq_inv_mul_mul_transpose_inv_iff_of_lyapunov (hS : S.PosDef) (hA : IsUnit A)
     (hV : (Γ * A - (1 / 2 : ℝ) • 1) * V + V * (Γ * A - (1 / 2 : ℝ) • 1)ᵀ = Γ * S * Γᵀ) :
     V = A⁻¹ * S * A⁻¹ᵀ ↔ Γ = A⁻¹ := by
-  have hA := isUnit_of_isPositivelyStable_mul_sub_half hB
   constructor
   · intro h
     have h₀ := lyapunov_sub_inv_mul_mul_transpose_inv hA hV
@@ -123,5 +126,14 @@ theorem eq_inv_mul_mul_transpose_inv_iff_of_lyapunov (hS : S.PosDef)
     simp only [transpose_sub, transpose_one, transpose_smul, sub_mul, mul_sub, one_mul, mul_one,
       smul_mul_assoc, mul_smul_comm]
     module
+
+/-- The equality case of the gain comparison in the form of the averaging setting: let `S` be
+positive definite and let `B = Γ A - 1/2` be positively stable. If `V` solves the Lyapunov
+equation `B V + V Bᵀ = Γ S Γᵀ`, then `V = A⁻¹ S A⁻ᵀ` exactly when `Γ = A⁻¹`. -/
+theorem PosDef.eq_inv_mul_mul_transpose_inv_iff_of_lyapunov_of_isPositivelyStable
+    (hS : S.PosDef) (hB : (Γ * A - (1 / 2 : ℝ) • 1).IsPositivelyStable)
+    (hV : (Γ * A - (1 / 2 : ℝ) • 1) * V + V * (Γ * A - (1 / 2 : ℝ) • 1)ᵀ = Γ * S * Γᵀ) :
+    V = A⁻¹ * S * A⁻¹ᵀ ↔ Γ = A⁻¹ :=
+  hS.eq_inv_mul_mul_transpose_inv_iff_of_lyapunov (isUnit_of_isPositivelyStable_mul_sub_half hB) hV
 
 end Matrix
