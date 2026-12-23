@@ -188,7 +188,7 @@ end ContinuousLinearMap
 namespace TauCeti
 
 variable {𝕜 m n : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-  [Fintype m] [Fintype n] [DecidableEq n]
+  [Fintype m] [Fintype n]
 
 /-- Over a complete nontrivially normed field, the approximation numbers (linear widths) and the
 Kolmogorov numbers of a matrix acting from `PiLp 1 (fun _ : n ↦ 𝕜)` to
