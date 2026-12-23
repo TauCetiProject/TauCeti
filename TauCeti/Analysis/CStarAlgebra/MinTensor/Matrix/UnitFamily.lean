@@ -52,7 +52,8 @@ embedding of the finite index type `n`, sending the matrix with the single entry
 `(i, j)` to `a ⊗ e (v i) (v j)`. -/
 def tensorHom (he : IsStarMatrixUnits e) (v : n ↪ κ) :
     CStarMatrix n n A →⋆ₙₐ[ℂ] MinTensorProduct A K :=
-  (map (.id ℂ A) (he.comp v).matrixHom).comp <|
+  (map (.id ℂ A) (((he.comp v).matrixHom ℂ).comp
+      CStarMatrix.ofMatrixStarAlgEquiv.symm.toNonUnitalStarAlgHom)).comp <|
     (commHom (minCStarTensorNorm_comm (A := CStarMatrix n n ℂ) (B := A))).comp
       (cstarMatrixEquiv n A).symm.toNonUnitalStarAlgHom
 
@@ -68,7 +69,7 @@ theorem tensorHom_single (he : IsStarMatrixUnits e) (v : n ↪ κ) (i j : n) (a 
     ext k l
     rw [cstarMatrixTensorEquiv_apply_tmul, CStarMatrix.matrixUnit_apply, ite_smul, one_smul,
       zero_smul, CStarMatrix.ofMatrix_apply, Matrix.single_apply]
-  simp [tensorHom, h]
+  simp [tensorHom, h, CStarMatrix.matrixUnit_eq_ofMatrixStarAlgEquiv]
 
 /-- On the corner `a ↦ a eᵢᵢ` of `M_n(A)`, the homomorphism `M_n(A) → A ⊗min K` of a family of
 matrix units is the corner embedding `a ↦ a ⊗ e (v i) (v i)`. -/
@@ -85,7 +86,12 @@ theorem tensorHom_comp_singleNonUnitalStarAlgHom (he : IsStarMatrixUnits e) (v :
 is injective. -/
 theorem tensorHom_injective (he : IsStarMatrixUnits e) (h0 : ∀ i, e i i ≠ 0) (v : n ↪ κ) :
     Function.Injective (he.tensorHom A v) := by
-  have h₁ := map_injective_right (A := A) ((he.comp v).matrixHom_injective fun i ↦ h0 (v i))
+  have h₁ := map_injective_right (A := A)
+    (ψ := ((he.comp v).matrixHom ℂ).comp
+      CStarMatrix.ofMatrixStarAlgEquiv.symm.toNonUnitalStarAlgHom)
+    (((he.comp v).matrixHom_injective fun i _ hc ↦
+      (smul_eq_zero.1 hc).resolve_right (h0 (v i))).comp
+        CStarMatrix.ofMatrixStarAlgEquiv.symm.injective)
   have h₂ : Function.Injective
       (commHom (minCStarTensorNorm_comm (A := CStarMatrix n n ℂ) (B := A))) :=
     Function.LeftInverse.injective (commHom_commHom _ minCStarTensorNorm_comm)
@@ -153,11 +159,13 @@ isomorphism `M_n(A) ≅ A ⊗min M_n(ℂ)`. -/
 theorem tensorHom_matrixUnit_bijective [Fintype n] {A : Type*} [NonUnitalCStarAlgebra A]
     [PartialOrder A] [StarOrderedRing A] :
     Function.Bijective ((isStarMatrixUnits_matrixUnit n).tensorHom A (.refl n)) := by
-  have h : ((isStarMatrixUnits_matrixUnit n).comp (.refl n)).matrixHom = .id ℂ _ :=
+  have h : (((isStarMatrixUnits_matrixUnit n).comp (.refl n)).matrixHom ℂ).comp
+      ofMatrixStarAlgEquiv.symm.toNonUnitalStarAlgHom = .id ℂ _ :=
     NonUnitalStarAlgHom.ext fun M ↦ by
-      refine (IsStarMatrixUnits.matrixHom_apply _ M).trans
+      refine (IsStarMatrixUnits.matrixHom_apply _ (ofMatrix.symm M)).trans
         (.trans ?_ (eq_sum_smul_ofMatrix_single_one M).symm)
-      simp only [Function.Embedding.refl_apply, ← ofMatrix_symm_matrixUnit, Equiv.apply_symm_apply]
+      simp only [Function.Embedding.refl_apply, ofMatrix_symm_apply, ← ofMatrix_symm_matrixUnit,
+        Equiv.apply_symm_apply]
   have h' : Function.Bijective (commHom
       (minCStarTensorNorm_comm (A := CStarMatrix n n ℂ) (B := A))) :=
     Function.bijective_iff_has_inverse.2 ⟨commHom minCStarTensorNorm_comm,
