@@ -65,7 +65,7 @@ function with values in a subring `R ⊆ ℂ` containing them again has its valu
   `T * j.val / N`.
 * `ZMod.sum_inv_mul_stdAddChar_mul`: the averaged orthogonality of the characters, which keeps
   exactly the terms with `l ≡ k (mod N)`.
-* `ZMod.sum_Ico_inv_mul_dft_mul_stdAddChar`: Fourier inversion with the frequencies taken over
+* `ZMod.sum_Ico_inv_smul_stdAddChar_smul_dft`: Fourier inversion with the frequencies taken over
   any `N` consecutive integers.
 * `ZMod.dft_comp_natCast_val`: the transform of a function of the reduction modulo `v ∣ N`.
 * `ZMod.dft_apply_mem`: the transform of an `R`-valued function is `R`-valued when `R` contains
@@ -187,16 +187,14 @@ theorem sum_inv_mul_stdAddChar_mul (k l : ℤ) (c : ℂ) :
   · simp
 
 /-- **Fourier inversion over consecutive frequencies.** A function on `ZMod N` is recovered from
-its transform by summing `N⁻¹ 𝓕 f k e(jk/N)` over any `N` consecutive integer frequencies `k`,
-not only over the representatives `0, …, N - 1`. -/
-theorem sum_Ico_inv_mul_dft_mul_stdAddChar (f : ZMod N → ℂ) (a : ℤ) (j : ZMod N) :
-    ∑ k ∈ Finset.Ico a (a + N), (N : ℂ)⁻¹ * 𝓕 f k * stdAddChar (j * (k : ZMod N)) = f j := by
-  rw [sum_Ico_intCast_eq_sum a fun k ↦ (N : ℂ)⁻¹ * 𝓕 f k * stdAddChar (j * k)]
-  conv_rhs => rw [← LinearEquiv.symm_apply_apply dft f]
-  rw [invDFT_apply, smul_eq_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [smul_eq_mul, mul_comm k j]
-  ring
+its transform by summing `N⁻¹ • e(jk/N) • 𝓕 f k` over any `N` consecutive integer frequencies
+`k`, not only over the representatives `0, …, N - 1`. -/
+theorem sum_Ico_inv_smul_stdAddChar_smul_dft (f : ZMod N → E) (a : ℤ) (j : ZMod N) :
+    ∑ k ∈ Finset.Ico a (a + N), (N : ℂ)⁻¹ • stdAddChar (j * (k : ZMod N)) • 𝓕 f k = f j := by
+  rw [sum_Ico_intCast_eq_sum a fun k ↦ (N : ℂ)⁻¹ • stdAddChar (j * k) • 𝓕 f k,
+    ← Finset.smul_sum]
+  conv_rhs => rw [← LinearEquiv.symm_apply_apply dft f, invDFT_apply]
+  exact congrArg _ (Finset.sum_congr rfl fun k _ ↦ by rw [mul_comm j])
 
 /-- **The Fourier transform of a function of the reduction modulo a divisor.** For `v ∣ N` and
 `L = N / v`, the discrete Fourier transform modulo `N` of `j ↦ f (j mod v)` is `L • 𝓕 f m` at

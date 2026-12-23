@@ -32,6 +32,12 @@ Both interpolation and uniqueness are discrete Fourier inversion on `ZMod (2N)`:
 the exponentials `e^{ikx}` are the characters of `ZMod (2N)`, and the band `-N ≤ k < N` is a
 system of `2N` consecutive integers, hence of representatives of the residues modulo `2N`.
 
+This is not the interpolant `TauCeti.trigInterpolant` of
+`TauCeti.NumericalAnalysis.Spectral.TrigInterpolation.Basic`, which lives on `AddCircle (2π)`
+and uses the symmetric band `-N, …, N` with halved endpoint coefficients. The two agree at the
+nodes but in general not elsewhere; the uniqueness here is within the half-open band
+`-N ≤ k < N`.
+
 ## Main definitions
 
 * `TauCeti.trigInterpCoeff N u k`: the discrete coefficient `aₖ`.
@@ -50,7 +56,8 @@ system of `2N` consecutive integers, hence of representatives of the residues mo
 
 * C. Canuto, M. Y. Hussaini, A. Quarteroni and T. A. Zang, *Spectral Methods: Fundamentals in
   Single Domains*, Springer, 2006, (2.1.25) and (2.1.28), p. 48.
-* R. Kress, *Numerical Analysis*, Springer, 1998, §11.3, p. 204.
+* R. Kress, *Linear Integral Equations*, 3rd ed., Applied Mathematical Sciences 82, Springer,
+  2014, §11.3, p. 204.
 * J. Stoer and R. Bulirsch, *Introduction to Numerical Analysis*, 3rd ed., Springer, 2002,
   Theorems (2.3.1.5) and (2.3.1.9), pp. 76–77.
 -/
@@ -157,12 +164,13 @@ theorem trigInterp_apply_node {N : ℕ} (u : ℝ → ℂ) {j : ℕ} (hj : j < 2 
   have hval := ZMod.val_natCast_of_lt hj
   have htop : -(N : ℤ) + ↑(2 * N) = (N : ℤ) := by omega
   -- discrete Fourier inversion with the frequencies on the band
-  have h := ZMod.sum_Ico_inv_mul_dft_mul_stdAddChar
+  have h := ZMod.sum_Ico_inv_smul_stdAddChar_smul_dft
     (fun j : ZMod (2 * N) ↦ u (π * j.val / N)) (-(N : ℤ)) (j : ZMod (2 * N))
   rw [htop, hval] at h
   conv_lhs => rw [← hval]
   rw [trigInterp_def, bandTrigPoly_def, band_def, ← h]
-  simp only [trigInterpCoeff_eq_dft, cexp_mul_node]
+  exact sum_congr rfl fun k _ ↦ by rw [trigInterpCoeff_eq_dft, cexp_mul_node, smul_eq_mul,
+    smul_eq_mul, mul_assoc, mul_comm (ZMod.dft _ _)]
 
 /-- **Uniqueness.** A trigonometric polynomial on the band that agrees with `u` at the `2N` nodes
 `πj/N`, `j < 2N`, has the discrete coefficients of `u` as its coefficients on the band. -/

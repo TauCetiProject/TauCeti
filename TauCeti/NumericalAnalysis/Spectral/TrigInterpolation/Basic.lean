@@ -23,6 +23,11 @@ For a positive grid size and a continuous input with summable Fourier coefficien
 discrete coefficient is the sum of the continuous coefficients over one residue class
 modulo `2N`. The discrete coefficients themselves are periodic modulo `2N`.
 
+The interpolant `TauCeti.trigInterp` of
+`TauCeti.NumericalAnalysis.Spectral.TrigInterpolation.Band` uses instead the half-open band
+`-N ≤ k < N` on `ℝ`, with no halved endpoint. The two agree at the nodes but in general not
+elsewhere.
+
 ## References
 
 * J. Shen, T. Tang and L.-L. Wang, *Spectral Methods: Algorithms, Analysis and Applications*,
@@ -168,8 +173,11 @@ theorem trigInterpolant_trigNode {N : ℕ} (u : AddCircle (2 * π) → ℂ) {j :
       ring
     _ = u (trigNode N j) := by
       have htop : -(N : ℤ) + ↑(2 * N) = (N : ℤ) := by omega
-      simpa only [htop, samples, hval] using
-        ZMod.sum_Ico_inv_mul_dft_mul_stdAddChar samples (-(N : ℤ)) (j : ZMod (2 * N))
+      have h := ZMod.sum_Ico_inv_smul_stdAddChar_smul_dft samples (-(N : ℤ)) (j : ZMod (2 * N))
+      rw [htop] at h
+      conv_rhs => rw [← hval]
+      refine (sum_congr rfl fun k _ ↦ ?_).trans h
+      rw [smul_eq_mul, smul_eq_mul, mul_comm (ZMod.stdAddChar _), ← mul_assoc]
 
 local instance instFactTwoPiPosTrigInterpolation : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
