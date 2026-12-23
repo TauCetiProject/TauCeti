@@ -57,8 +57,7 @@ instance isIntegral_polynomial [IsDomain R] [Nonempty σ] :
   refine isIntegral_of_isDomain _ fun h ↦ MvPolynomial.X_ne_zero (R := R) j ?_
   have := HomogeneousIdeal.mem_irrelevant_of_mem (MvPolynomial.homogeneousSubmodule σ R) one_pos
     (MvPolynomial.X_mem_homogeneousSubmodule (R := R) j)
-  rw [h] at this
-  exact this
+  rwa [h, ← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_bot, Ideal.mem_bot] at this
 
 section Singleton
 

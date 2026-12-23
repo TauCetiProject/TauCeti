@@ -8,11 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMap.Basic
 public import TauCeti.RingTheory.UniqueFactorizationDomain.JointlyRelPrime
 import Mathlib.Algebra.MvPolynomial.Nilpotent
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.FiniteSet
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.KrullDimension
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.JointlyRelPrime
 
 /-!
 # Reduced forms and the degree of a rational map of projective spaces
@@ -138,33 +138,6 @@ end Equality
 
 section LocalForms
 
-omit [IsDomain R] in
-/-- On the standard open of a form of positive degree, finitely many sections have a common
-denominator: they are `cⱼ / hᴺ` with `N` positive. -/
-private theorem exists_awayToSection_mk_eq [Finite I] {d : ℕ} {h : MvPolynomial J R}
-    (hh : h ∈ 𝒜 d) (hd : 0 < d) (s : I → Γ(Proj 𝒜, basicOpen 𝒜 h)) :
-    ∃ N ≠ 0, ∃ c : I → 𝒜 (N * d), ∀ j, s j =
-      awayToSection 𝒜 h (Away.mk 𝒜 hh N (c j) (c j).property) := by
-  cases nonempty_fintype I
-  have hs (j : I) : ∃ n c, ∃ hc : c ∈ 𝒜 (n • d), s j = awayToSection 𝒜 h (Away.mk 𝒜 hh n c hc) := by
-    obtain ⟨y, hy⟩ := (ConcreteCategory.bijective_of_isIso (basicOpenIsoAway 𝒜 h hh hd).hom).2 (s j)
-    obtain ⟨n, c, hc, rfl⟩ := Away.mk_surjective 𝒜 hh y
-    exact ⟨n, c, hc, hy.symm⟩
-  choose n c hc hs using hs
-  let N := Finset.univ.sup n + 1
-  have hN (j : I) : N - n j + n j = N :=
-    Nat.sub_add_cancel ((Finset.le_sup (Finset.mem_univ j)).trans (Nat.le_succ _))
-  refine ⟨N, Nat.succ_ne_zero _, fun j ↦ ⟨h ^ (N - n j) * c j, ?_⟩, fun j ↦ ?_⟩
-  · have := SetLike.mul_mem_graded (SetLike.pow_mem_graded (N - n j) hh) (hc j)
-    rwa [← add_smul, hN, smul_eq_mul] at this
-  · rw [hs]
-    congr 1
-    refine val_injective _ ?_
-    rw [Away.val_mk, Away.val_mk, Localization.mk_eq_mk_iff, Localization.r_iff_exists]
-    refine ⟨1, ?_⟩
-    simp only [OneMemClass.coe_one, one_mul]
-    rw [← mul_assoc, ← pow_add, add_comm (n j), hN]
-
 variable [Finite I]
 
 /-- A partial map over `R` which maps the standard open `D₊(h)` into the chart `D₊(Xᵢ)` is given by
@@ -202,7 +175,7 @@ private theorem exists_rationalMapOfForms_eq_of_basicOpen_le (g : (Proj 𝒜).Pa
   have hWc : W = basicOpen 𝒜 (c i : MvPolynomial J R) := by
     rw [hci, basicOpen_pow 𝒜 h N (Nat.pos_of_ne_zero hN)]
   have hcW : W ≤ formsDomain c := hWc.le.trans (basicOpen_le_formsDomain c i)
-  refine ⟨N * d, c, hW.mono hcW, hcW, ?_⟩
+  refine ⟨N • d, c, hW.mono hcW, hcW, ?_⟩
   rw [rationalMapOfForms_def]
   refine Scheme.PartialMap.toRationalMap_eq_iff.mpr ⟨W, hW, hcW, hhg, ?_⟩
   simp only [Scheme.PartialMap.restrict_hom]
@@ -264,40 +237,6 @@ theorem dense_formsDomain_of_isJointlyRelPrime
 
 variable [UniqueFactorizationMonoid R]
 
-/-- **Reduction of forms.** Forms of a common degree are the multiples, by one form, of forms of a
-common degree without a common factor. -/
-theorem exists_isJointlyRelPrime_forms_eq_mul [Nonempty I]
-    (F : I → MvPolynomial.homogeneousSubmodule J R a) :
-    ∃ (b c : ℕ) (h : 𝒜 b) (G : I → 𝒜 c), IsJointlyRelPrime (fun i ↦ (G i : MvPolynomial J R)) ∧
-      b + c = a ∧ ∀ i, (F i : MvPolynomial J R) = h * G i := by
-  by_cases hF : F = 0
-  · exact ⟨a, 0, 0, fun _ ↦ 1, TauCeti.isJointlyRelPrime_of_isUnit (i := Classical.arbitrary I)
-      isUnit_one, add_zero a, fun i ↦ by simp [hF]⟩
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp hF
-  have hi' : (F i : MvPolynomial J R) ≠ 0 := fun h ↦ hi (Subtype.ext h)
-  obtain ⟨h, g, hg, hFg⟩ := TauCeti.exists_isJointlyRelPrime_eq_mul
-    fun i ↦ (F i : MvPolynomial J R)
-  -- The factors `h` and `g j` of the forms `F j` are homogeneous.
-  have hhom (j : I) (hj : (F j : MvPolynomial J R) ≠ 0) :
-      SetLike.IsHomogeneousElem 𝒜 h ∧ SetLike.IsHomogeneousElem 𝒜 (g j) := by
-    have hFj : (h * g j).IsHomogeneous a := hFg j ▸ (F j).property
-    have hne : h * g j ≠ 0 := hFg j ▸ hj
-    exact ⟨⟨_, hFj.of_mul_left (right_ne_zero_of_mul hne)⟩,
-      ⟨_, hFj.of_mul_right (left_ne_zero_of_mul hne)⟩⟩
-  obtain ⟨⟨b, hb⟩, c, hc⟩ := hhom i hi'
-  have hbc : b + c = a := DirectSum.degree_eq_of_mem_mem 𝒜 (SetLike.mul_mem_graded hb hc)
-    (hFg i ▸ (F i).property) (hFg i ▸ hi')
-  have hgc (j : I) : g j ∈ 𝒜 c := by
-    by_cases hj : (F j : MvPolynomial J R) = 0
-    · have h0 : h ≠ 0 := left_ne_zero_of_mul (hFg i ▸ hi')
-      rw [(mul_eq_zero.mp ((hFg j).symm.trans hj)).resolve_left h0]
-      exact Submodule.zero_mem _
-    · obtain ⟨-, c', hc'⟩ := hhom j hj
-      have : b + c' = a := DirectSum.degree_eq_of_mem_mem 𝒜 (SetLike.mul_mem_graded hb hc')
-        (hFg j ▸ (F j).property) (hFg j ▸ hj)
-      rwa [show c = c' by omega]
-  exact ⟨b, c, ⟨h, hb⟩, fun j ↦ ⟨g j, hgc j⟩, hg, hbc, hFg⟩
-
 variable [Nonempty J]
 
 /-- **Every rational map of projective spaces is given by reduced forms**: over a unique
@@ -310,7 +249,8 @@ theorem exists_isJointlyRelPrime_rationalMapOfForms_eq [Finite I] (f : Proj 𝒜
   obtain ⟨x, hx⟩ := f.dense_domain.nonempty
   obtain ⟨a, F, hF, hxF, rfl⟩ := exists_rationalMapOfForms_eq_of_mem_domain f hx
   have : Nonempty I := ((mem_formsDomain_iff _ x).mp hxF).nonempty
-  obtain ⟨b, c, h, G, hG, -, hFG⟩ := exists_isJointlyRelPrime_forms_eq_mul F
+  obtain ⟨b, c, h, G, hG, -, hFG⟩ :=
+    TauCeti.MvPolynomial.exists_isJointlyRelPrime_forms_eq_mul F
   refine ⟨c, G, hG, rationalMapOfForms_eq_of_mul_eq_mul _ _ _ _ fun i j ↦ ?_⟩
   rw [hFG, hFG]
   ring
@@ -323,18 +263,15 @@ theorem rationalMapOfForms_eq_iff_exists_mul
     rationalMapOfForms F (dense_formsDomain_of_isJointlyRelPrime hF) = rationalMapOfForms G hG ↔
       ∃ (c : ℕ) (h : 𝒜 c), c + a = b ∧ ∀ i, (G i : MvPolynomial J R) = h * F i := by
   rw [rationalMapOfForms_eq_iff]
-  refine ⟨fun h ↦ ?_, fun ⟨c, h, _, hG⟩ i j ↦ by rw [hG, hG]; ring⟩
-  obtain ⟨h, hh⟩ := hF.exists_eq_mul_of_mul_eq_mul h
+  refine ⟨fun hFG ↦ ?_, fun ⟨c, h, _, hG⟩ i j ↦ by rw [hG, hG]; ring⟩
+  obtain ⟨h, hh⟩ := hF.exists_eq_mul_of_mul_eq_mul hFG
   obtain ⟨x, hx⟩ := hG.nonempty
   obtain ⟨i, hi⟩ := (mem_formsDomain_iff _ x).mp hx
-  have hi' : (G i : MvPolynomial J R) ≠ 0 := fun h0 ↦ hi <| by
-    have : (G i : MvPolynomial J R) ∈ x.asHomogeneousIdeal.toIdeal := by
-      rw [h0]; exact Ideal.zero_mem _
-    exact this
+  have hi' : (G i : MvPolynomial J R) ≠ 0 := fun h0 ↦ hi (h0 ▸ zero_mem _)
   have hhom : (h * F i : MvPolynomial J R).IsHomogeneous b := hh i ▸ (G i).property
-  have hc := hhom.of_mul_left (right_ne_zero_of_mul (hh i ▸ hi'))
-  exact ⟨_, ⟨h, hc⟩, DirectSum.degree_eq_of_mem_mem 𝒜
-    (SetLike.mul_mem_graded hc (F i).property) (hh i ▸ (G i).property) (hh i ▸ hi'), hh⟩
+  obtain ⟨c, a', hc, ha', hca⟩ := hhom.exists_add_eq_of_mul (hh i ▸ hi')
+  obtain rfl : a' = a := ha'.inj_right (F i).property (right_ne_zero_of_mul (hh i ▸ hi'))
+  exact ⟨c, ⟨h, hc⟩, hca, hh⟩
 
 /-- **Reduced forms are unique up to a unit**: two families of forms, each without a common factor,
 define the same rational map if and only if they differ by a unit of `R`. -/
@@ -360,7 +297,9 @@ theorem domain_rationalMapOfForms [Finite I]
   obtain ⟨b, G, hG, hxG, h⟩ := exists_rationalMapOfForms_eq_of_mem_domain _ hx
   obtain ⟨c, h, -, hGF⟩ := (rationalMapOfForms_eq_iff_exists_mul hF hG).mp h.symm
   obtain ⟨i, hi⟩ := (mem_formsDomain_iff _ x).mp hxG
-  exact (mem_formsDomain_iff _ x).mpr ⟨i, fun h' ↦ hi (hGF i ▸ Ideal.mul_mem_left _ _ h')⟩
+  refine (mem_formsDomain_iff _ x).mpr ⟨i, fun h' ↦ hi ?_⟩
+  rw [hGF i, ← HomogeneousIdeal.mem_iff]
+  exact Ideal.mul_mem_left _ _ (HomogeneousIdeal.mem_iff.mpr h')
 
 omit [Nonempty J] in
 /-- **The common zero locus of forms without a common factor has codimension at least two.** -/
@@ -369,7 +308,7 @@ theorem two_le_coheight_of_notMem_formsDomain
     (hx : x ∉ formsDomain F) : 2 ≤ Order.coheight x := by
   have hxF (i : I) : (F i : MvPolynomial J R) ∈ x.asHomogeneousIdeal.toIdeal := by
     by_contra h
-    exact hx ((mem_formsDomain_iff _ x).mpr ⟨i, h⟩)
+    exact hx ((mem_formsDomain_iff _ x).mpr ⟨i, mt HomogeneousIdeal.mem_iff.mpr h⟩)
   -- A prime factor `q` of a nonzero form `F i` lies in the prime ideal of `x`.
   obtain ⟨i, hi⟩ := hF.exists_ne_zero
   obtain ⟨q, hq, hqi, hqx⟩ : ∃ q, Prime q ∧ q ∣ (F i : MvPolynomial J R) ∧
@@ -385,7 +324,8 @@ theorem two_le_coheight_of_notMem_formsDomain
     rw [Set.mem_singleton_iff.mp hp]
     obtain ⟨r, hr⟩ := hqi
     have hqr : (q * r).IsHomogeneous a := hr ▸ (F i).property
-    exact ⟨_, hqr.of_mul_left (right_ne_zero_of_mul (hr ▸ hi))⟩
+    obtain ⟨c, -, hc, -⟩ := hqr.exists_add_eq_of_mul (hr ▸ hi)
+    exact ⟨c, hc⟩
   have hle : Ideal.span {q} ≤ x.asHomogeneousIdeal.toIdeal :=
     (Ideal.span_singleton_le_iff_mem _).mpr hqx
   -- So `x` lies strictly below the point `y` of `(q)`, which lies strictly below the generic point.
@@ -393,14 +333,15 @@ theorem two_le_coheight_of_notMem_formsDomain
     fun h ↦ x.not_irrelevant_le (h.trans hle)⟩
   let z : Proj 𝒜 := ⟨⊥, Ideal.isPrime_bot, fun h ↦ x.not_irrelevant_le (h.trans bot_le)⟩
   have hxy : x < y := by
-    refine lt_iff_asHomogeneousIdeal_lt.mpr (lt_of_le_of_ne hle fun h ↦ hq.not_isUnit
+    refine lt_iff_asHomogeneousIdeal_gt.mpr (lt_of_le_of_ne hle fun h ↦ hq.not_isUnit
       (hF.isUnit_of_forall_dvd fun j ↦ ?_))
     rw [← Ideal.mem_span_singleton, show Ideal.span {q} = x.asHomogeneousIdeal.toIdeal from
       congrArg HomogeneousIdeal.toIdeal h]
     exact hxF j
   have hyz : y < z := by
-    refine lt_iff_asHomogeneousIdeal_lt.mpr (bot_lt_iff_ne_bot.mpr fun h ↦ hq.ne_zero ?_)
-    exact Ideal.span_singleton_eq_bot.mp (congrArg HomogeneousIdeal.toIdeal h)
+    refine lt_iff_asHomogeneousIdeal_gt.mpr (bot_lt_iff_ne_bot.mpr fun h ↦ hq.ne_zero ?_)
+    exact Ideal.span_singleton_eq_bot.mp
+      ((congrArg HomogeneousIdeal.toIdeal h).trans HomogeneousIdeal.toIdeal_bot)
   calc (2 : ℕ∞) = 0 + 1 + 1 := by norm_num
     _ ≤ Order.coheight z + 1 + 1 := by gcongr; exact zero_le
     _ ≤ Order.coheight y + 1 := by gcongr; exact Order.coheight_add_one_le hyz
@@ -471,15 +412,6 @@ theorem rationalMapDegree_of_unique [Unique I] (f : Proj 𝒜 ⤏ Proj ℬ)
     simp [this]
   exact Nat.le_zero.mp (h ▸ rationalMapDegree_rationalMapOfForms_le h1)
 
-variable (R I) in
-/-- Two or more coordinates have no common factor. -/
-theorem isJointlyRelPrime_X [Nontrivial I] :
-    IsJointlyRelPrime fun i : I ↦ (MvPolynomial.X i : MvPolynomial I R) := by
-  obtain ⟨i, j, hij⟩ := exists_pair_ne I
-  exact TauCeti.isJointlyRelPrime_of_isRelPrime (i := i) (j := j) <|
-    (MvPolynomial.prime_X (i := i)).irreducible.isRelPrime_iff_not_dvd.mpr
-      fun h ↦ hij (MvPolynomial.X_dvd_X.mp h)
-
 /-- The identity of a projective space with at least two coordinates has degree one. -/
 @[simp]
 theorem rationalMapDegree_id [Nontrivial I] [UniqueFactorizationMonoid R] :
@@ -487,7 +419,7 @@ theorem rationalMapDegree_id [Nontrivial I] [UniqueFactorizationMonoid R] :
   rw [← rationalMapOfForms_X dense_formsDomain_X]
   exact rationalMapDegree_rationalMapOfForms
     (F := fun i ↦ ⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩)
-    (isJointlyRelPrime_X R I)
+    (TauCeti.MvPolynomial.isJointlyRelPrime_X R I)
 
 end Examples
 

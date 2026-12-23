@@ -31,8 +31,8 @@ their dimension.
 
 * `ProjectiveSpectrum.sup_irrelevant_ne_top`: a relevant homogeneous prime and the irrelevant
   ideal generate a proper ideal.
-* `AlgebraicGeometry.Proj.le_iff_asHomogeneousIdeal_le` and
-  `AlgebraicGeometry.Proj.lt_iff_asHomogeneousIdeal_lt`: the specialization order on `Proj A`
+* `AlgebraicGeometry.Proj.le_iff_asHomogeneousIdeal_ge` and
+  `AlgebraicGeometry.Proj.lt_iff_asHomogeneousIdeal_gt`: the specialization order on `Proj A`
   reverses the inclusion of homogeneous primes.
 * `AlgebraicGeometry.Proj.coheight_add_one_le_ringKrullDim`: the codimension of a point of
   `Proj A` is less than `dim A`.
@@ -79,7 +79,7 @@ variable {𝒜} in
 /-- In the specialization order on `Proj A`, where `x ≤ y` says that `y` specializes to `x`, larger
 points have smaller homogeneous primes. This is the reverse of Mathlib's order on
 `ProjectiveSpectrum`. -/
-theorem le_iff_asHomogeneousIdeal_le {x y : Proj 𝒜} :
+theorem le_iff_asHomogeneousIdeal_ge {x y : Proj 𝒜} :
     x ≤ y ↔ y.asHomogeneousIdeal ≤ x.asHomogeneousIdeal := by
   rw [Scheme.le_iff_specializes, specializes_iff_mem_closure]
   exact ((ProjectiveSpectrum.le_iff_mem_closure 𝒜 y x).symm.trans
@@ -88,10 +88,10 @@ theorem le_iff_asHomogeneousIdeal_le {x y : Proj 𝒜} :
 variable {𝒜} in
 /-- In the specialization order on `Proj A`, strictly larger points have strictly smaller
 homogeneous primes. -/
-theorem lt_iff_asHomogeneousIdeal_lt {x y : Proj 𝒜} :
+theorem lt_iff_asHomogeneousIdeal_gt {x y : Proj 𝒜} :
     x < y ↔ y.asHomogeneousIdeal < x.asHomogeneousIdeal := by
-  rw [lt_iff_le_not_ge, lt_iff_le_not_ge, le_iff_asHomogeneousIdeal_le,
-    le_iff_asHomogeneousIdeal_le]
+  rw [lt_iff_le_not_ge, lt_iff_le_not_ge, le_iff_asHomogeneousIdeal_ge,
+    le_iff_asHomogeneousIdeal_ge]
 
 /-- The codimension of a point of `Proj A`, for the specialization order, is less than the Krull
 dimension of `A`: a chain of generizations of the point is a chain of primes of `A`, which a
@@ -105,7 +105,7 @@ theorem coheight_add_one_le_ringKrullDim (x : Proj 𝒜) :
   have hf : StrictMono f := by
     refine Monotone.strictMono_of_injective (fun y z hyz ↦ ?_) fun y z hyz ↦ ?_
     · exact (PrimeSpectrum.asIdeal_le_asIdeal _ _).mp
-        (toIdeal_le_toIdeal_iff.mpr (le_iff_asHomogeneousIdeal_le.mp hyz))
+        (toIdeal_le_toIdeal_iff.mpr (le_iff_asHomogeneousIdeal_ge.mp hyz))
     · exact ProjectiveSpectrum.ext (HomogeneousIdeal.toIdeal_injective
         (congrArg PrimeSpectrum.asIdeal (OrderDual.toDual.injective hyz)))
   obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ (ProjectiveSpectrum.sup_irrelevant_ne_top 𝒜 x)

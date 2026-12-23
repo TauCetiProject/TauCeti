@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
 public import Mathlib.AlgebraicGeometry.Properties
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
+import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 
 /-!
 # Reducedness and integrality of `Proj`
@@ -23,8 +23,6 @@ nonzero, that is, when `A` has a nonzero homogeneous element of positive degree.
   nonzero irrelevant ideal.
 * `AlgebraicGeometry.Proj.dense_basicOpen_of_isDomain`: if `A` is a domain, the standard open of
   a nonzero element is dense.
-* `AlgebraicGeometry.Proj.map_awayToSection_mk_eq_iff`: if `A` is a domain, two fractions agree on a
-  nonempty open if and only if their cross products agree.
 
 ## References
 
@@ -42,7 +40,7 @@ the nonvanishing of the irrelevant ideal.
 
 public section
 
-open CategoryTheory HomogeneousLocalization
+open HomogeneousLocalization
 
 namespace AlgebraicGeometry.Proj
 
@@ -85,34 +83,5 @@ theorem isIntegral_of_isDomain [IsDomain A] (h : HomogeneousIdeal.irrelevant �
   -- an irreducible reduced scheme is integral; reducedness is the instance `Proj.isReduced`
   have := irreducibleSpace_of_isDomain 𝒜 h
   isIntegral_of_irreducibleSpace_of_isReduced _
-
-section Fractions
-
-universe u
-
-variable {A : Type u} {σ : Type*} [CommRing A] [IsDomain A] [SetLike σ A] [AddSubgroupClass σ A]
-  {𝒜 : ℕ → σ} [GradedRing 𝒜]
-
-/-- **Equality of fractions on a nonempty open.** On a nonempty open contained in `D₊(f)` and in
-`D₊(f')`, the functions `g / fⁿ` and `g' / f'ⁿ'` on `Proj` of a graded domain agree if and only if
-`fⁿ g' = f'ⁿ' g`. -/
-theorem map_awayToSection_mk_eq_iff {f f' : A} {d d' : ℕ} (hf : f ∈ 𝒜 d) (hf' : f' ∈ 𝒜 d')
-    (n n' : ℕ) (g g' : A) (hg : g ∈ 𝒜 (n • d)) (hg' : g' ∈ 𝒜 (n' • d')) {V : (Proj 𝒜).Opens}
-    [Nonempty V] (hV : V ≤ basicOpen 𝒜 f) (hV' : V ≤ basicOpen 𝒜 f') :
-    (Proj 𝒜).presheaf.map (homOfLE hV).op (awayToSection 𝒜 f (Away.mk 𝒜 hf n g hg)) =
-        (Proj 𝒜).presheaf.map (homOfLE hV').op (awayToSection 𝒜 f' (Away.mk 𝒜 hf' n' g' hg')) ↔
-      f ^ n * g' = f' ^ n' * g := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨x⟩ := ‹Nonempty V›
-    have hx := congrArg (fun s : Γ(Proj 𝒜, V) ↦ (s.val x).val) h
-    replace hx := (val_awayToSection_mk_apply hf n g hg ⟨x.val, hV x.property⟩).symm.trans
-      (hx.trans (val_awayToSection_mk_apply hf' n' g' hg' ⟨x.val, hV' x.property⟩))
-    obtain ⟨c, hc⟩ := Localization.r_iff_exists.mp (Localization.mk_eq_mk_iff.mp hx)
-    exact (mul_left_cancel₀ (fun h0 ↦ c.property (by rw [h0]; exact Ideal.zero_mem _)) hc).symm
-  · have := congrArg ((Proj 𝒜).presheaf.map (homOfLE (le_inf hV hV')).op)
-      (map_awayToSection_mk_eq_map_awayToSection_mk hf hf' n n' g g' hg hg' h)
-    simpa only [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp] using this
-
-end Fractions
 
 end AlgebraicGeometry.Proj
