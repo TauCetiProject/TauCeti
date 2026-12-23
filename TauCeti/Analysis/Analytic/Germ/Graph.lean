@@ -17,8 +17,8 @@ import Mathlib.RingTheory.Ideal.Maximal
 
 The equation `y - g x` of an analytic graph generates the kernel of restriction to
 the graph over the real or complex numbers. It is prime at every point of the graph.
-Inverting the equation of a different graph preserves divisibility by each power of
-this prime, even when the graphs meet or are tangent at the base point.
+Inverting any germ with nonzero restriction preserves divisibility by every power of
+this prime. This includes other graph germs tangent to the given one at the base point.
 
 For instance no power of `y` clears the pole of `1 / (y - x)` at the origin.
 -/
@@ -37,13 +37,36 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] 
 def graphEquation (b : 𝕜) (hg : AnalyticAt 𝕜 g a) : analyticGerms 𝕜 (a, b) :=
   ofAnalyticAt (fun p ↦ p.2 - g p.1) (analyticAt_snd.sub (hg.comp analyticAt_fst))
 
+/-- The equation is represented by the difference of the fibre coordinate and the function. -/
+theorem graphEquation_def (b : 𝕜) (hg : AnalyticAt 𝕜 g a) :
+    graphEquation b hg = ofAnalyticAt (fun p ↦ p.2 - g p.1)
+      (analyticAt_snd.sub (hg.comp analyticAt_fst)) := by
+  rw [graphEquation]
+
+/-- Two graph equations coincide exactly when the functions agree as germs. -/
+theorem graphEquation_eq_graphEquation_iff (b : 𝕜) (hg : AnalyticAt 𝕜 g a)
+    {f : E → 𝕜} (hf : AnalyticAt 𝕜 f a) :
+    graphEquation b hg = graphEquation b hf ↔ g =ᶠ[𝓝 a] f := by
+  rw [graphEquation_def, graphEquation_def, ofAnalyticAt_eq_ofAnalyticAt_iff]
+  constructor
+  · intro he
+    have hh : Tendsto (fun x ↦ (x, b)) (𝓝 a) (𝓝 (a, b)) :=
+      tendsto_id.prodMk_nhds tendsto_const_nhds
+    filter_upwards [hh.eventually he] with x hx
+    exact sub_right_inj.mp hx
+  · intro he
+    filter_upwards [continuousAt_fst.eventually he] with p hp
+    exact congrArg (p.2 - ·) hp
+
 /-- A graph equation is invertible exactly away from its graph. -/
+@[simp]
 theorem isUnit_graphEquation_iff (b : 𝕜) (hg : AnalyticAt 𝕜 g a) :
     IsUnit (graphEquation b hg) ↔ g a ≠ b := by
   rw [graphEquation, isUnit_ofAnalyticAt_iff]
   exact sub_ne_zero.trans ne_comm
 
 /-- No graph equation vanishes on an entire neighbourhood. -/
+@[simp]
 theorem graphEquation_ne_zero (b : 𝕜) (hg : AnalyticAt 𝕜 g a) :
     graphEquation b hg ≠ 0 := by
   rw [graphEquation, Ne, ofAnalyticAt_eq_zero_iff]
@@ -58,24 +81,33 @@ def graphEval (hg : AnalyticAt 𝕜 g a) (h : g a = b) :
     analyticGerms 𝕜 (a, b) →+* analyticGerms 𝕜 a :=
   pullback (fun x ↦ (x, g x)) (analyticAt_id.prod hg) (by simp [h])
 
-/-- Every scalar germ on the base extends constantly in the fibre direction. -/
+/-- Restricting a representative to the graph amounts to substituting the graph function. -/
+@[simp]
+theorem graphEval_ofAnalyticAt (hg : AnalyticAt 𝕜 g a) (h : g a = b)
+    (F : E × 𝕜 → 𝕜) (hF : AnalyticAt 𝕜 F (a, b)) :
+    graphEval hg h (ofAnalyticAt F hF) = ofAnalyticAt (fun x ↦ F (x, g x))
+      (hF.comp_of_eq (analyticAt_id.prod hg) (by simp [h])) := by
+  rw [graphEval, pullback_ofAnalyticAt]
+  rfl
+
+/-- Restriction to a graph is surjective on scalar analytic germs. -/
 theorem graphEval_surjective (hg : AnalyticAt 𝕜 g a) (h : g a = b) :
     Function.Surjective (graphEval hg h) := by
   intro F
   obtain ⟨f, hf, rfl⟩ := exists_ofAnalyticAt F
   exact ⟨ofAnalyticAt (fun p ↦ f p.1) (hf.comp analyticAt_fst), by
-    rw [graphEval, pullback_ofAnalyticAt]; rfl⟩
+    rw [graphEval_ofAnalyticAt]⟩
 
 /-- Restriction of one graph equation to another graph gives the difference of the functions. -/
 @[simp]
 theorem graphEval_graphEquation (hg : AnalyticAt 𝕜 g a) (h : g a = b) {f : E → 𝕜}
     (hf : AnalyticAt 𝕜 f a) :
     graphEval hg h (graphEquation b hf) = ofAnalyticAt g hg - ofAnalyticAt f hf := by
-  rw [graphEval, graphEquation, pullback_ofAnalyticAt, ← ofAnalyticAt_sub]
+  rw [graphEquation_def, graphEval_ofAnalyticAt, ← ofAnalyticAt_sub]
   rfl
 
-/-- A positive power of a graph equation divides a power of another exactly for
-the same graph with at least the specified multiplicity. -/
+/-- A positive power of a graph equation divides a power of another exactly
+when the graphs agree as germs and the second exponent is at least the first. -/
 theorem graphEquation_pow_dvd_pow_iff (hg : AnalyticAt 𝕜 g a) (h : g a = b)
     {f : E → 𝕜} (hf : AnalyticAt 𝕜 f a) (m n : ℕ) :
     graphEquation b hg ^ m ∣ graphEquation b hf ^ n ↔ m = 0 ∨ m ≤ n ∧ g =ᶠ[𝓝 a] f := by
@@ -83,12 +115,9 @@ theorem graphEquation_pow_dvd_pow_iff (hg : AnalyticAt 𝕜 g a) (h : g a = b)
   · simp [hm]
   rw [or_iff_right hm]
   by_cases he : g =ᶠ[𝓝 a] f
-  · have heq : graphEquation b hg = graphEquation b hf := by
-      apply ofAnalyticAt_congr
-      filter_upwards [continuousAt_fst.eventually he] with p hp
-      exact congrArg (p.2 - ·) hp
+  · have heq := (graphEquation_eq_graphEquation_iff b hg hf).mpr he
     have hn : ¬ IsUnit (graphEquation b hg) := by
-      simp [isUnit_graphEquation_iff, h]
+      simp [h]
     rw [← heq, pow_dvd_pow_iff (graphEquation_ne_zero _ _) hn, and_iff_left he]
   · refine iff_of_false (fun hd ↦ he ?_) (fun hh ↦ he hh.2)
     have H := map_dvd (graphEval hg h) ((dvd_pow_self _ hm).trans hd)
@@ -96,9 +125,15 @@ theorem graphEquation_pow_dvd_pow_iff (hg : AnalyticAt 𝕜 g a) (h : g a = b)
     exact ofAnalyticAt_eq_ofAnalyticAt_iff.mp
       (sub_eq_zero.mp (eq_zero_of_pow_eq_zero H))
 
+/-- One graph equation divides another precisely when the two graphs agree as germs. -/
+theorem graphEquation_dvd_graphEquation_iff (hg : AnalyticAt 𝕜 g a) (h : g a = b)
+    {f : E → 𝕜} (hf : AnalyticAt 𝕜 f a) :
+    graphEquation b hg ∣ graphEquation b hf ↔ g =ᶠ[𝓝 a] f := by
+  simpa using graphEquation_pow_dvd_pow_iff hg h hf 1 1
+
 /-- Inverting one graph equation makes another through the point invertible exactly
 when the two graphs agree as germs. -/
-theorem isUnit_graphEquation_away_iff (hg : AnalyticAt 𝕜 g a) (h : g a = b)
+theorem isUnit_algebraMap_graphEquation_iff (hg : AnalyticAt 𝕜 g a) (h : g a = b)
     {f : E → 𝕜} (hf : AnalyticAt 𝕜 f a)
     (S : Type*) [CommRing S] [Algebra (analyticGerms 𝕜 (a, b)) S]
     [IsLocalization.Away (graphEquation b hf) S] :
@@ -109,8 +144,7 @@ theorem isUnit_graphEquation_away_iff (hg : AnalyticAt 𝕜 g a) (h : g a = b)
     rw [← pow_one (graphEquation b hg), graphEquation_pow_dvd_pow_iff hg h] at hn
     exact (hn.resolve_left one_ne_zero).2
   · intro he
-    exact ⟨1, by simpa only [pow_one] using
-      (graphEquation_pow_dvd_pow_iff hg h hf 1 1).mpr (.inr ⟨le_rfl, he⟩)⟩
+    exact ⟨1, by rw [pow_one, graphEquation_dvd_graphEquation_iff hg h hf]; exact he⟩
 
 end
 
@@ -127,12 +161,13 @@ theorem graphEquation_dvd_iff (hg : AnalyticAt 𝕜 g a) (h : g a = b)
   · rintro ⟨K, rfl⟩
     rw [map_mul, graphEval_graphEquation, sub_self, zero_mul]
   · obtain ⟨f, hf, rfl⟩ := exists_ofAnalyticAt F
-    rw [graphEval, pullback_ofAnalyticAt, ofAnalyticAt_eq_zero_iff]
+    rw [graphEval_ofAnalyticAt, ofAnalyticAt_eq_zero_iff]
     intro he
     obtain ⟨k, hk, hfk⟩ := hf.exists_eventuallyEq_sub_smul_of_graph hg he
     refine ⟨ofAnalyticAt k hk, ?_⟩
     rw [graphEquation, ← ofAnalyticAt_mul, ofAnalyticAt_eq_ofAnalyticAt_iff]
-    exact hfk
+    filter_upwards [hfk] with p hp
+    simpa only [Pi.mul_apply, smul_eq_mul] using hp
 
 /-- The ideal of the graph is generated by its equation. -/
 theorem ker_graphEval (hg : AnalyticAt 𝕜 g a) (h : g a = b) :
@@ -146,33 +181,26 @@ theorem prime_graphEquation (hg : AnalyticAt 𝕜 g a) (h : g a = b) :
   rw [← Ideal.span_singleton_prime (graphEquation_ne_zero _ _), ← ker_graphEval hg h]
   exact RingHom.ker_isPrime _
 
-/-- One graph equation divides another precisely when the two graphs agree as germs. -/
-theorem graphEquation_dvd_graphEquation_iff (hg : AnalyticAt 𝕜 g a) (h : g a = b)
-    {f : E → 𝕜} (hf : AnalyticAt 𝕜 f a) :
-    graphEquation b hg ∣ graphEquation b hf ↔ g =ᶠ[𝓝 a] f := by
-  rw [graphEquation_dvd_iff hg h, graphEval_graphEquation, sub_eq_zero,
-    ofAnalyticAt_eq_ofAnalyticAt_iff]
-
-/-- Multiplying by a power of a distinct graph equation cannot cancel any pole along the graph. -/
-theorem graphEquation_pow_dvd_mul_iff (hg : AnalyticAt 𝕜 g a) (h : g a = b)
-    {f : E → 𝕜} (hf : AnalyticAt 𝕜 f a) (hne : ¬ g =ᶠ[𝓝 a] f)
+/-- A factor with nonzero restriction cannot cancel a pole along the graph. -/
+theorem graphEquation_pow_dvd_pow_mul_iff (hg : AnalyticAt 𝕜 g a) (h : g a = b)
+    {D : analyticGerms 𝕜 (a, b)} (hD : graphEval hg h D ≠ 0)
     (F : analyticGerms 𝕜 (a, b)) (m n : ℕ) :
-    graphEquation b hg ^ m ∣ graphEquation b hf ^ n * F ↔ graphEquation b hg ^ m ∣ F := by
+    graphEquation b hg ^ m ∣ D ^ n * F ↔ graphEquation b hg ^ m ∣ F := by
   have hp := prime_graphEquation hg h
-  have hn := mt (graphEquation_dvd_graphEquation_iff hg h hf).mp hne
+  have hn := mt (graphEquation_dvd_iff hg h D).mp hD
   exact ⟨hp.pow_dvd_of_dvd_mul_left m (mt hp.dvd_of_dvd_pow hn), fun H ↦ H.mul_left _⟩
 
-/-- Localization away from a distinct graph preserves divisibility by every power
-of the given graph equation. -/
+/-- Inverting a germ with nonzero restriction preserves divisibility by every power
+of the graph equation. -/
 theorem algebraMap_graphEquation_pow_dvd_iff (hg : AnalyticAt 𝕜 g a) (h : g a = b)
-    {f : E → 𝕜} (hf : AnalyticAt 𝕜 f a) (hne : ¬ g =ᶠ[𝓝 a] f)
+    {D : analyticGerms 𝕜 (a, b)} (hD : graphEval hg h D ≠ 0)
     (S : Type*) [CommRing S] [Algebra (analyticGerms 𝕜 (a, b)) S]
-    [IsLocalization.Away (graphEquation b hf) S]
+    [IsLocalization.Away D S]
     (F : analyticGerms 𝕜 (a, b)) (m : ℕ) :
     algebraMap _ S (graphEquation b hg) ^ m ∣ algebraMap _ S F ↔
       graphEquation b hg ^ m ∣ F := by
-  rw [← map_pow, IsLocalization.Away.algebraMap_dvd_algebraMap_iff (graphEquation b hf)]
-  simp [graphEquation_pow_dvd_mul_iff hg h hf hne]
+  rw [← map_pow, IsLocalization.Away.algebraMap_dvd_algebraMap_iff D]
+  simp [graphEquation_pow_dvd_pow_mul_iff hg h hD]
 
 end
 

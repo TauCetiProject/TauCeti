@@ -183,6 +183,7 @@ theorem exists_ofAnalyticAt (φ : analyticGerms 𝕜 a) :
   exact ⟨f, hf, Subtype.ext (by rw [coe_ofAnalyticAt, hφ])⟩
 
 /-- A scalar analytic germ is a unit if and only if its value is nonzero. -/
+@[simp]
 theorem isUnit_ofAnalyticAt_iff {f : E → 𝕜} (hf : AnalyticAt 𝕜 f a) :
     IsUnit (ofAnalyticAt f hf) ↔ f a ≠ 0 := by
   rw [isUnit_iff_exists_inv]
