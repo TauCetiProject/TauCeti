@@ -94,8 +94,9 @@ theorem cocharacter_def (h : D.Point) :
       DeligneTorus.cocharacter h.val :=
   (rfl)
 
-/-- A morphism of data sends the cocharacter of a point to the cocharacter of its image. -/
-@[simp]
+/-- A morphism of data sends the cocharacter of a point to the cocharacter of its image. This is not
+a `simp` lemma, because rewriting inside `CocharacterClass.ofHom (cocharacter (f.mapPoint h))` would
+stop `ofHom_cocharacter` from reducing it to `E.cocharacterClass`. -/
 theorem cocharacter_mapPoint (f : D ⟶ E) (h : D.Point) :
     cocharacter (f.mapPoint h) = baseChangeMap (K := ℂ) f.comap ≫ cocharacter h := by
   rw [cocharacter_def, cocharacter_def, Hom.coe_mapPoint, baseChangeFunctor_map,
