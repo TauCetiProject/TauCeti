@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 import TauCeti.LinearAlgebra.Prod.FiberProduct
-import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
+import TauCeti.RingTheory.DedekindDomain.Steinitz.Basic
 import TauCeti.RingTheory.Ideal.Norm.FittingIdeal
 
 /-!
@@ -313,17 +313,8 @@ variable {S : Type*} [CommRing S] [IsDedekindDomain S]
 private theorem steinitzClass_mul_steinitzClass_ideal {I J : Ideal S} (hI : I ≠ ⊥) (hJ : J ≠ ⊥) :
     steinitzClass R I * steinitzClass R J =
       steinitzClass R S * steinitzClass R (I * J : Ideal S) := by
-  let K := FractionRing S
-  have h0 {I : Ideal S} (hI : I ≠ ⊥) : (I : FractionalIdeal S⁰ K) ≠ 0 :=
-    FractionalIdeal.coeIdeal_ne_zero.mpr hI
-  obtain ⟨e⟩ := FractionalIdeal.nonempty_prod_linearEquiv_prod_mul (h0 hI).isUnit (h0 hJ)
-  let e' : (I × J) ≃ₗ[S] S × (I * J : Ideal S) :=
-    ((FractionalIdeal.coeIdealEquiv (P := K) I).prodCongr
-        (FractionalIdeal.coeIdealEquiv (P := K) J)).symm ≪≫ₗ e ≪≫ₗ
-      (LinearEquiv.refl S S).prodCongr
-        (.ofEq _ _ (congrArg _ (FractionalIdeal.coeIdeal_mul I J).symm) ≪≫ₗ
-          FractionalIdeal.coeIdealEquiv (P := K) (I * J))
-  rw [← steinitzClass_prod, ← steinitzClass_prod, steinitzClass_congr (e'.restrictScalars R)]
+  obtain ⟨e⟩ := Ideal.nonempty_prod_linearEquiv_prod_mul hI hJ
+  rw [← steinitzClass_prod, ← steinitzClass_prod, steinitzClass_congr (e.restrictScalars R)]
 
 /-- The case of a nonzero prime ideal in `Module.steinitzClass_restrictScalars_ideal`. -/
 private theorem steinitzClass_ideal_of_isPrime (P : (Ideal S)⁰) [hP : (P : Ideal S).IsPrime] :
