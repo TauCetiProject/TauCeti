@@ -37,12 +37,19 @@ modulo an ideal `I` of `R` (in particular `π ∣ φ t - x`) lifts to arbitraril
 * `AlgHom.exists_pow_dvd_map_sub_of_separable`: element-divisibility specialization
   lifting `π ∣ φ t - x` to `π ^ m ∣ φ s - x`.
 
+* `AlgHom.exists_mem_pow_dvd_map_sub_of_separable`: lift a separable root into a subalgebra
+  modulo all powers when an initial lift exists after applying the residue map.
+
 ## Provenance
 
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
 Anthropic, PBC), file `src/Lib/PadicHodge/Crystalline/FixedRatios.lean`
 (`exists_pow_dvd_sub_of_separable`), generalized from fields and principal divisibility to
 commutative rings, ideals, and arbitrary algebra homomorphisms, with explicit Newton iterates.
+
+The residue-lifting statement follows
+`New.Lift.Chart.IsChartOf.exists_mem_bicommutant_xi_pow_dvd_sub` in the same file of the community
+Riemann Hypothesis repository at `bc0e48a9c6` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -123,5 +130,20 @@ theorem exists_pow_dvd_map_sub_of_separable (φ : T →ₐ[K] R) {P : K[X]} (hP 
   obtain ⟨s, hs⟩ := φ.exists_map_sub_mem_pow_of_separable hP hx htI m
   rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hs
   exact ⟨s, hs⟩
+
+/-- If the image of a separable root under `res` comes from `T` and `ξ` divides every element
+of the kernel of `res`, then the root can be lifted from `T` modulo every power of `ξ`. -/
+theorem exists_mem_pow_dvd_map_sub_of_separable {F A D C : Type*}
+    [CommRing F] [CommRing A] [Algebra F A] [CommRing D] [Algebra F D] [CommRing C]
+    (i : A →ₐ[F] D) (res : D →+* C) {ξ : D} (hres : ∀ x, res x = 0 → ξ ∣ x)
+    (T : Subalgebra F A) {P : F[X]} (hP : P.Separable) {x : D} (hx : aeval x P = 0)
+    (hlift : res x ∈ Set.range (fun t : T ↦ res (i t))) (m : ℕ) :
+    ∃ t ∈ T, ξ ^ m ∣ i t - x := by
+  obtain ⟨t, ht⟩ := hlift
+  have htξ : ξ ∣ (i.comp T.val) t - x := by
+    apply hres
+    rwa [AlgHom.comp_apply, map_sub, sub_eq_zero]
+  obtain ⟨s, hs⟩ := (i.comp T.val).exists_pow_dvd_map_sub_of_separable hP hx htξ m
+  exact ⟨s, s.property, hs⟩
 
 end AlgHom

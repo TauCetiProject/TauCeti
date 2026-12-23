@@ -179,6 +179,26 @@ theorem Subalgebra.isSMulRegular_natCast_localizationAway (p : ℕ) {A : Type*} 
     simpa only [map_natCast] using
       IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : A)) (p : A)
 
+namespace IsLocalization.Away
+
+/-- The image of a localization at one element lies in a subsemiring if the subsemiring
+contains the images of the original ring and the inverse of the localized element. -/
+theorem map_mem_subsemiring {R S P : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring P]
+    [Algebra R S] (x : R) [IsLocalization.Away x S] (g : S →+* P)
+    (hx : IsUnit (g (algebraMap R S x))) (T : Subsemiring P)
+    (hT : ∀ a, g (algebraMap R S a) ∈ T) (hinv : (↑hx.unit⁻¹ : P) ∈ T) (z : S) :
+    g z ∈ T := by
+  obtain ⟨n, a, ha⟩ := IsLocalization.Away.surj x z
+  have he : g z * g (algebraMap R S x) ^ n = g (algebraMap R S a) := by
+    simpa only [map_mul, map_pow] using congrArg g ha
+  have hz : g z = g (algebraMap R S a) * (↑hx.unit⁻¹ : P) ^ n := by
+    apply (hx.pow n).mul_right_cancel
+    rw [he, mul_assoc, ← mul_pow, mul_comm (↑hx.unit⁻¹ : P), hx.mul_val_inv, one_pow, mul_one]
+  rw [hz]
+  exact T.mul_mem (hT a) (T.pow_mem hinv n)
+
+end IsLocalization.Away
+
 namespace TauCeti.Localization
 
 variable {A : Type*} [CommSemiring A] {S : Type*} [CommSemiring S] [Algebra A S]
