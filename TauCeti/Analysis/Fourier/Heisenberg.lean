@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 
 /-!
 # Heisenberg's uncertainty inequality
@@ -74,11 +75,8 @@ private theorem lineDerivOp_position (v y : V) (f : 𝓢(V, F)) :
   have hg : (fun x ↦ ⟪x - y, v⟫_ℝ).HasTemperateGrowth := by
     simp only [inner_sub_left]; fun_prop
   have hd (x : V) : fderiv ℝ (fun x ↦ ⟪x - y, v⟫_ℝ) x v = ‖v‖ ^ 2 := by
-    have h : HasFDerivAt (fun x ↦ ⟪x - y, v⟫_ℝ) (innerSL ℝ v) x := by
-      have h := (innerSL ℝ v).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const y)
-      simpa [Function.comp_def, real_inner_comm] using h
-    rw [h.fderiv]
-    simp
+    rw [fderiv_inner_apply ℝ (by fun_prop) (by fun_prop)]
+    simp [fderiv_sub_const]
   ext x
   rw [position, lineDerivOp_smulLeftCLM f hg, add_apply, add_apply, smul_apply,
     smulLeftCLM_apply_apply (hg.fderiv_apply v), hd]
@@ -138,10 +136,8 @@ private theorem integral_norm_sq_momentum [CompleteSpace H] (f : 𝓢(V, H)) (v 
     ∫ x, ‖momentum v z f x‖ ^ 2 =
       (2 * π) ^ 2 * ∫ ξ, ⟪ξ - z, v⟫_ℝ ^ 2 * ‖𝓕 f ξ‖ ^ 2 := by
   have h (ξ : V) : 𝓕 (momentum v z f) ξ = (2 * π * Complex.I : ℂ) • position v z (𝓕 f) ξ := by
-    have hg : (⟪·, v⟫_ℝ).HasTemperateGrowth := Function.hasTemperateGrowth_inner_left v
-    simp [momentum, fourier_lineDerivOp_eq, position_apply, inner_sub_left, sub_smul,
-      smul_sub, mul_smul, smulLeftCLM_apply_apply hg, FourierTransform.fourier_sub,
-      FourierTransform.fourier_smul]
+    simp [momentum, fourier_lineDerivOp_apply, position_apply, inner_sub_left, sub_smul,
+      smul_sub, mul_smul, FourierTransform.fourier_sub, FourierTransform.fourier_smul]
   rw [← integral_norm_sq_fourier, ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
   simp [h, norm_smul, mul_pow, norm_position_apply_sq, abs_of_pos Real.pi_pos]
