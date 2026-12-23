@@ -9,6 +9,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
 import Mathlib.Topology.UniformSpace.UniformApproximation
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
+import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
 import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
 import TauCeti.Topology.Order.Cadlag
 
@@ -23,7 +24,8 @@ extended pseudometric space.
 
 Consequently, J1 convergence of paths gives convergence of their values at every time where the
 limit is continuous, that is, at all but countably many times
-(`TauCeti.Cadlag.countable_setOf_not_continuousAt`).
+(`TauCeti.Cadlag.countable_setOf_not_continuousAt`). At every time before `T`, a limit of paths
+takes a value in the closure of the values that these paths take on `[0, T]`.
 
 ## Main declarations
 
@@ -31,6 +33,8 @@ limit is continuous, that is, at all but countably many times
   in the path and the time.
 * `TauCeti.Cadlag.continuousAt_eval_iff`: the characterization of continuity of an evaluation.
 * `TauCeti.Cadlag.continuous_eval_zero`: continuity of evaluation at the initial time.
+* `TauCeti.Cadlag.apply_mem_closure_biUnion_image_Iic_of_mem_closure`: the values before `T` of a
+  path in the closure of `A` are limits of values on `[0, T]` of paths of `A`.
 
 ## References
 
@@ -138,5 +142,22 @@ theorem continuous_eval_zero : Continuous fun y : Cadlag E ↦ y 0 := by
   intro x
   exact continuousAt_eval_of_continuousAt
     (x.isCadlag.isRightContinuous 0 |>.continuousAt_of_isBot isBot_zero)
+
+/-- The values before `T` of a path in the J1 closure of `A` lie in the closure of the values of
+the paths of `A` on `[0, T]`. The value at `T` itself need not: `1_{[1, ∞)}` is the limit of
+`1_{[1 + 1/n, ∞)}`. -/
+theorem apply_mem_closure_biUnion_image_Iic_of_mem_closure {A : Set (Cadlag E)}
+    {y : Cadlag E} (hy : y ∈ closure A) {t T : ℝ≥0} (ht : t < T) :
+    y t ∈ closure (⋃ x ∈ A, x '' Iic T) := by
+  have : (𝓝[A] y).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hy
+  obtain ⟨clocks, hlog, hstate⟩ := tendsto_iff_exists_logSlope.1
+    (tendsto_id.mono_left nhdsWithin_le_nhds : Tendsto (id : Cadlag E → Cadlag E) (𝓝[A] y) (𝓝 y))
+  have hlim : Tendsto (fun x : Cadlag E ↦ x (clocks x t)) (𝓝[A] y) (𝓝 (y t)) :=
+    tendsto_iff_edist_tendsto_0.2 <| tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (hstate t) (fun _ ↦ zero_le) fun x ↦ le_iSup₂_of_le t (mem_Iic.2 le_rfl) le_rfl
+  refine mem_closure_of_tendsto hlim ?_
+  filter_upwards [self_mem_nhdsWithin,
+    (OrderIso.tendsto_apply_of_tendsto_logSlope hlog t).eventually_lt_const ht] with x hx hxt
+  exact mem_biUnion hx (mem_image_of_mem x hxt.le)
 
 end TauCeti.Cadlag
