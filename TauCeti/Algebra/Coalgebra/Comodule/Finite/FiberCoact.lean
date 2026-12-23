@@ -92,6 +92,7 @@ noncomputable def fiberCoact (M : FGComoduleCat.{u, v, w} R C) : M →ₗ[R] M �
   Comodule.transportCoact (R := R) (C := D) (fiberEquiv ε M)
 
 /-- The transported coaction evaluated at `m` is `(ε_M ⊗ id) (ρ (ε_M⁻¹ m))`. -/
+@[simp]
 theorem fiberCoact_apply (M : FGComoduleCat.{u, v, w} R C) (m : M) :
     fiberCoact ε M m = TensorProduct.map (ε.hom.app M).hom LinearMap.id
       (Comodule.coact (R := R) (C := D) (M := G.obj M) ((ε.inv.app M).hom m)) :=
@@ -113,10 +114,9 @@ theorem fiberCoact_comp_apply {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) 
   have hf : (fiberEquiv ε N).toLinearMap ∘ₗ (G.map f).hom.toLinearMap =
       f.hom.toLinearMap ∘ₗ (fiberEquiv ε M).toLinearMap :=
     LinearMap.ext (fiberEquiv_map ε f)
-  rw [← fiberEquiv_map, fiberCoact_fiberEquiv, fiberCoact_fiberEquiv,
-    ← hom_toLinearMap_apply (G.map f), Comodule.Hom.coe_toLinearMap,
-    ← Comodule.Hom.map_coact_apply, ← LinearMap.rTensor_def, ← LinearMap.rTensor_comp_apply, hf,
-    LinearMap.rTensor_comp_apply]
+  simp only [← fiberEquiv_map, fiberCoact_fiberEquiv, ← hom_toLinearMap_apply (G.map f),
+    Comodule.Hom.coe_toLinearMap, ← Comodule.Hom.map_coact_apply, ← LinearMap.rTensor_def,
+    ← LinearMap.rTensor_comp_apply, hf]
 
 /-- **Naturality of the transported coaction.** Every morphism `f : M ⟶ N` of finite comodules
 intertwines the transported coactions on `M` and `N`. -/
@@ -152,12 +152,10 @@ private theorem map_comp_coact_of_fiberCoactEq {M : FGComoduleCat.{u, v, w} R C}
   have hinj : Function.Injective ((fiberEquiv ε₂ M).toLinearMap.rTensor D) :=
     (LinearEquiv.rTensor D (fiberEquiv ε₂ M)).injective
   refine LinearMap.ext fun x ↦ hinj ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, ← LinearMap.rTensor_def,
-    ← LinearMap.rTensor_comp_apply, ← fiberCoact_fiberEquiv ε₂ M, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, ← LinearMap.congr_fun h,
-    fiberCoact_fiberEquiv]
-  congr 2
-  exact LinearMap.ext fun y ↦ (fiberEquiv ε₂ M).apply_symm_apply _
+  simp only [LinearMap.comp_apply, ← LinearMap.rTensor_def, ← LinearMap.rTensor_comp_apply,
+    LinearEquiv.coe_trans, ← LinearMap.comp_assoc, LinearEquiv.comp_symm, LinearMap.id_comp,
+    ← fiberCoact_fiberEquiv, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+    (fiberCoactEq_iff ε₁ ε₂ M).1 h]
 
 /-- The transported coactions agree at `M` exactly when the fibre comparisons `ε₁` and `ε₂` at `M`
 differ by a comodule morphism `G₁ M ⟶ G₂ M`. -/
@@ -166,9 +164,14 @@ theorem fiberCoactEq_iff_exists (M : FGComoduleCat.{u, v, w} R C) :
       (forget₂ _ (ModuleCat.{w} R)).map f ≫ ε₂.hom.app M = ε₁.hom.app M := by
   refine ⟨fun h ↦ ⟨(isoOfLinearEquiv _ (map_comp_coact_of_fiberCoactEq ε₁ ε₂ h)).hom, ?_⟩,
     fun ⟨f, hf⟩ ↦ ?_⟩
-  · ext x
+  · -- The carriers of `G₂ M` and of its image under `forget₂` agree only up to unfolding, so
+    -- `simp` cannot rewrite here. By `fiberEquiv_apply`, `forget₂_moduleCat_map_apply` and
+    -- `isoOfLinearEquiv_hom_apply` (all `rfl`), the goal is `ε₂ (ε₂⁻¹ (ε₁ x)) = ε₁ x`.
+    ext x
     exact (fiberEquiv ε₂ M).apply_symm_apply _
-  · have hf' (x : G₁.obj M) : fiberEquiv ε₂ M (f x) = fiberEquiv ε₁ M x :=
+  · -- `hf` at `x`, read through `ModuleCat.hom_comp`, `forget₂_moduleCat_map_apply` and
+    -- `fiberEquiv_apply` (all `rfl`).
+    have hf' (x : G₁.obj M) : fiberEquiv ε₂ M (f x) = fiberEquiv ε₁ M x :=
       congr($(hf).hom x)
     refine LinearMap.ext fun m ↦ ?_
     obtain ⟨x, rfl⟩ := (fiberEquiv ε₁ M).surjective m
@@ -227,6 +230,8 @@ If the coactions of `G₁ M` and `G₂ M`, transported to `M` along `ε₁` and 
 noncomputable def isoOfFiberCoactEq (h : ∀ M, fiberCoactEq ε₁ ε₂ M) : G₁ ≅ G₂ :=
   NatIso.ofComponents
     (fun M ↦ isoOfLinearEquiv _ (map_comp_coact_of_fiberCoactEq ε₁ ε₂ (h M)))
+    -- Naturality of `ε₁ ≪≫ ε₂.symm` at `x`, read through `ModuleCat.hom_comp`,
+    -- `forget₂_moduleCat_map_apply` and `isoOfLinearEquiv_hom_apply` (all `rfl`).
     fun f ↦ hom_ext_toLinearMap <| LinearMap.ext fun x ↦
       congr($(((ε₁ ≪≫ ε₂.symm).hom.naturality f)).hom x)
 
@@ -250,6 +255,9 @@ theorem isoWhiskerRight_isoOfFiberCoactEq_trans (h : ∀ M, fiberCoactEq ε₁ �
     Functor.isoWhiskerRight (isoOfFiberCoactEq ε₁ ε₂ h)
         (forget₂ (FGComoduleCat.{u, v', w} R D) (ModuleCat.{w} R)) ≪≫ ε₂ = ε₁ := by
   ext M x
+  -- By `Functor.whiskerRight_app`, `forget₂_moduleCat_map_apply`,
+  -- `isoOfFiberCoactEq_hom_app_apply` and `fiberEquiv_apply` (all `rfl`; the carriers agree only
+  -- up to unfolding, so `simp` cannot rewrite here), the goal is `ε₂ (ε₂⁻¹ (ε₁ x)) = ε₁ x`.
   exact (fiberEquiv ε₂ M).apply_symm_apply _
 
 /-- **Uniqueness.** `isoOfFiberCoactEq` is the only isomorphism `G₁ ≅ G₂` that is compatible
@@ -259,6 +267,8 @@ theorem eq_isoOfFiberCoactEq (h : ∀ M, fiberCoactEq ε₁ ε₂ M) {θ : G₁ 
         (forget₂ (FGComoduleCat.{u, v', w} R D) (ModuleCat.{w} R)) ≪≫ ε₂ = ε₁) :
     θ = isoOfFiberCoactEq ε₁ ε₂ h := by
   refine Iso.ext (NatTrans.ext (funext fun M ↦ hom_ext_toLinearMap (LinearMap.ext fun x ↦ ?_)))
+  -- `hθ` at `M` and `x`, read through `Functor.whiskerRight_app`, `ModuleCat.hom_comp`,
+  -- `forget₂_moduleCat_map_apply` and `fiberEquiv_apply` (all `rfl`).
   have hx : fiberEquiv ε₂ M (θ.hom.app M x) = fiberEquiv ε₁ M x :=
     congr($(NatTrans.congr_app (congrArg Iso.hom hθ) M).hom x)
   rw [hom_toLinearMap_apply, hom_toLinearMap_apply, isoOfFiberCoactEq_hom_app_apply,

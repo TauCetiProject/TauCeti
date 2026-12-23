@@ -586,6 +586,8 @@ private theorem fiberCoactEq_reconstructionFiberIso
           (U.map (β v).hom).hom y := by
       rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← U.map_comp, Category.assoc,
         Iso.inv_hom_id, Category.comp_id]
+    -- The carriers of `U (L' X)` and of the comodule attached to it agree only up to unfolding,
+    -- which leaves the goal ill-typed for `rw` and `simp`; the steps are chained by `Eq.trans`.
     exact ((reconstructionFiberIso_hom_app_hom_apply _ _ _).trans
       (diagramUniversalFunctorCompIso_hom_app_diagramLift_obj_hom_apply e he v _)).trans
       (((congrArg (e v).hom.hom (hy y)).trans (hαβ v y).symm).trans
@@ -622,6 +624,9 @@ theorem map_isoDiagramUniversalFunctor_hom_app_hom_apply
   refine (U.toReconstructionComodule_map_apply _ y).symm.trans ?_
   simp only [isoDiagramUniversalFunctor, Functor.fullyFaithfulCancelRight_hom_app,
     Functor.map_preimage]
+  -- The carriers of `U (L' M)` and of the comodule attached to it agree only up to unfolding: the
+  -- goal is ill-typed for `rw` and `simp` at reducible transparency, and consecutive steps live in
+  -- different (definitionally equal) types, so the three steps are chained by `Eq.trans`.
   exact (FGComoduleCat.isoOfFiberCoactEq_hom_app_apply (reconstructionFiberIso α)
     (reconstructionFiberIso (diagramUniversalFunctorCompIso e he))
     (fiberCoactEq_reconstructionFiberIso e he α β hαβ) M y).trans
@@ -641,6 +646,7 @@ theorem map_isoDiagramUniversalFunctor_inv_app_hom_apply
   refine (U.toReconstructionComodule_map_apply _ y).symm.trans ?_
   simp only [isoDiagramUniversalFunctor, Functor.fullyFaithfulCancelRight_inv_app,
     Functor.map_preimage]
+  -- As in `map_isoDiagramUniversalFunctor_hom_app_hom_apply`, the steps are chained by `Eq.trans`.
   exact (FGComoduleCat.isoOfFiberCoactEq_inv_app_apply (reconstructionFiberIso α)
     (reconstructionFiberIso (diagramUniversalFunctorCompIso e he))
     (fiberCoactEq_reconstructionFiberIso e he α β hαβ) M y).trans
