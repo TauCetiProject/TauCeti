@@ -14,29 +14,22 @@ import TauCeti.GroupTheory.Perm.Cycle.MapsTo
 /-!
 # Envy-free allocations up to one good (EF1)
 
-For a finite type of indivisible goods `α`, players `ι`, and valuations `u i`, an allocation
-`a : α → ι` gives player `i` the `TauCeti.FairDivision.bundle` of goods mapped to `i`. It is
-envy-free up to one good (`TauCeti.FairDivision.IsEF1`) if for all `i j`, player `i` values its
-own bundle at least as much as `j`'s bundle, or at least as much as `j`'s bundle with some single
-good removed.
+For finite indivisible goods `α`, players `ι`, and valuations `u i`, an allocation `a : α → ι`
+gives player `i` the `TauCeti.FairDivision.bundle` of goods mapped to `i`. It is envy-free up to
+one good (`TauCeti.FairDivision.IsEF1`) if for all `i j`, player `i` values its own bundle at least
+as much as `j`'s bundle, or at least as much as `j`'s bundle with some single good removed.
 
 For any nonempty `ι`, finite `α`, linear order `R`, and monotone `u : ι → Finset α → R`, an EF1
-allocation exists (`TauCeti.FairDivision.exists_isEF1_of_monotone`). For finite `ι`, we induct on
-`S : Finset α`, maximize the value vector among EF1 allocations on `S`, rule out every player being
-envied via `Set.MapsTo.exists_isCycle`, and give the next good to an unenvied player; for infinite
-`ι`, an injective allocation gives each player at most one good.
+allocation exists (`TauCeti.FairDivision.exists_isEF1_of_monotone`, Lipton–Markakis–Mossel–Saberi,
+EC 2004, pp. 125–131; Bouveret–Chevaleyre–Maudet, *Handbook of Computational Social Choice*, 2016,
+Theorem 12.8). For finite `ι`, we induct on `S : Finset α`, maximize the value vector among EF1
+allocations on `S`, rule out every player being envied via `Set.MapsTo.exists_isCycle`, and give
+the next good to an unenvied player; for infinite `ι`, an injective allocation suffices.
 
 ## Main definitions and results
 
-* `TauCeti.FairDivision.bundle`, `TauCeti.FairDivision.IsEF1`: player bundles and EF1 allocations.
-* `TauCeti.FairDivision.exists_isEF1_of_monotone`: existence of an EF1 allocation for monotone
-  valuations into a linear order when `ι` is nonempty and `α` is finite.
-
-## References
-
-* R. J. Lipton, E. Markakis, E. Mossel, and A. Saberi, EC 2004, pp. 125–131.
-* S. Bouveret, Y. Chevaleyre, and N. Maudet, *Handbook of Computational Social Choice*, 2016,
-  Theorem 12.8.
+* `TauCeti.FairDivision.bundle`, `TauCeti.FairDivision.IsEF1`, `TauCeti.FairDivision.isEF1_iff`.
+* `TauCeti.FairDivision.exists_isEF1_of_monotone`: EF1 existence for monotone valuations.
 -/
 
 public section
@@ -75,16 +68,16 @@ private def IsEF1On [LE R] (u : ι → Finset α → R) (S : Finset α) (a : α 
 private theorem isEF1On_univ_iff [Fintype α] [LE R] {u : ι → Finset α → R} {a : α → ι} :
     IsEF1On u Finset.univ a ↔ IsEF1 u a := by simp [IsEF1, IsEF1On, bundle]
 
-private theorem IsEF1On.transfer [Preorder R] {u : ι → Finset α → R} {S : Finset α} {a : α → ι}
-    (ha : IsEF1On u S a) {i k : ι} {B : Finset α} (hle : u i (S.filter (a · = i)) ≤ u i B) :
+section
+variable {u : ι → Finset α → R} {S : Finset α} {a : α → ι}
+
+private theorem IsEF1On.transfer [Preorder R] (ha : IsEF1On u S a) {i k : ι} {B : Finset α}
+    (hle : u i (S.filter (a · = i)) ≤ u i B) :
     u i (S.filter (a · = k)) ≤ u i B ∨
-      ∃ g ∈ S.filter (a · = k), u i ((S.filter (a · = k)).erase g) ≤ u i B := by
-  rcases ha i k with h | ⟨g, hg, h⟩
-  · exact Or.inl (h.trans hle)
-  · exact Or.inr ⟨g, hg, h.trans hle⟩
+      ∃ g ∈ S.filter (a · = k), u i ((S.filter (a · = k)).erase g) ≤ u i B :=
+  (ha i k).elim (fun h => Or.inl (h.trans hle)) fun ⟨g, hg, h⟩ => Or.inr ⟨g, hg, h.trans hle⟩
 
 private theorem exists_unenvied_of_maximal [Fintype ι] [Nonempty ι] [LinearOrder R]
-    {u : ι → Finset α → R} {S : Finset α} {a : α → ι}
     (hmax : MaximalFor (· ∈ {b | IsEF1On u S b}) (fun b i => u i (S.filter (b · = i))) a) :
     ∃ i, ∀ j, u j (S.filter (a · = i)) ≤ u j (S.filter (a · = j)) := by
   by_contra h; push Not at h; choose f hf using h
@@ -105,8 +98,8 @@ private theorem exists_unenvied_of_maximal [Fintype ι] [Nonempty ι] [LinearOrd
     hmax.2 ha'_ef1 hge (f j₀)
   rw [hfb, hcj] at hle0; exact not_le_of_gt (hf j₀) hle0
 
-private theorem IsEF1On.update_insert [Preorder R] {u : ι → Finset α → R} {S : Finset α}
-    {a : α → ι} {g₀ : α} {i₀ : ι} (ha : IsEF1On u S a) (hu : ∀ i, Monotone (u i)) (hg₀ : g₀ ∉ S)
+private theorem IsEF1On.update_insert [Preorder R] {g₀ : α} {i₀ : ι} (ha : IsEF1On u S a)
+    (hu : ∀ i, Monotone (u i)) (hg₀ : g₀ ∉ S)
     (hi₀ : ∀ j, u j (S.filter (a · = i₀)) ≤ u j (S.filter (a · = j))) :
     IsEF1On u (insert g₀ S) (Function.update a g₀ i₀) := by
   let a' : α → ι := Function.update a g₀ i₀
@@ -129,6 +122,8 @@ private theorem IsEF1On.update_insert [Preorder R] {u : ι → Finset α → R} 
     exact (hi₀ i).trans (hmono i)
   · have hjeq : (insert g₀ S).filter (a' · = j) = S.filter (a · = j) := by simp [hins, Ne.symm hj]
     rw [hjeq]; exact ha.transfer (hmono i)
+
+end
 
 private theorem isEF1_of_injective [Fintype α] [LE R] {u : ι → Finset α → R} {a : α → ι}
     (hu : ∀ i, Monotone (u i)) (ha : Function.Injective a) : IsEF1 u a := fun i j => by
