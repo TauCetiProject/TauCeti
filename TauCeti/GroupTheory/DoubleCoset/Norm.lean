@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.Data.Nat.Cast.Order.Field
 import TauCeti.Analysis.Normed.Module.Basic
 
@@ -28,6 +29,15 @@ The cardinality bound is the archimedean class-sum estimate of [ShortProof],
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean), commit
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic PBC).
 The proof here uses the triangle inequality directly and also gives the sharper mass bound.
+
+For an ultrametric norm the class sum is integral up to the orders of the stabilisers
+(`TauCeti.norm_map_natCast_mul_mul_doubleCosetClassSum_le_one`): if `A` is a common multiple of
+the orders of all stabilisers and `‖ι (c f(g))‖ ≤ 1` for every `g`, then
+`‖ι (A c S_{Γ,K}(f))‖ ≤ 1`. It is adapted from the integrality of class sums in
+`New.Data.norm_mul_modKernelStdSpace_one_le_one`, in
+`src/New/OneLift/ComparisonOperator/FirstFactors.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -72,5 +82,26 @@ theorem norm_doubleCosetClassSum_le_natCard_mul {f : G → W} {B : ℝ}
           DoubleCoset.Quotient (Γ : Set G) K, (1 : ℝ) := by
       exact Finset.sum_le_sum fun q _ ↦ Nat.cast_inv_le_one _
     _ = _ := by simp
+
+omit [Finite (DoubleCoset.Quotient (Γ : Set G) K)] in
+/-- **Integrality of class sums for an ultrametric norm.** Let `ι : R →+* F` be a ring map from a
+`ℚ`-algebra to an ultrametric normed field, `A` a common multiple of the orders of the
+stabilisers `Γ ∩ g K g⁻¹`, and `c` a scalar with `‖ι (c f(g))‖ ≤ 1` for every `g`. Then
+`‖ι (A c S_{Γ,K}(f))‖ ≤ 1`. -/
+theorem norm_map_natCast_mul_mul_doubleCosetClassSum_le_one {R F : Type*} [CommRing R]
+    [Algebra ℚ R] [NormedField F] [IsUltrametricDist F] (ι : R →+* F) {A : ℕ}
+    (hA : ∀ g, Nat.card (mackeySubgroup g K Γ) ∣ A) {c : R} {f : G → R}
+    (hf : ∀ g, ‖ι (c * f g)‖ ≤ 1) :
+    ‖ι (A * c * doubleCosetClassSum Γ K f)‖ ≤ 1 := by
+  -- The `z` with `‖ι (c z)‖ ≤ 1` form an additive submonoid, by the ultrametric inequality.
+  let T : AddSubmonoid R :=
+    { carrier := {z | ‖ι (c * z)‖ ≤ 1}
+      add_mem' := fun {z w} hz hw ↦ by
+        simpa only [Set.mem_ofPred_eq, mul_add, map_add] using
+          (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hz hw)
+      zero_mem' := by simp }
+  have h := T.nsmul_doubleCosetClassSum_mem hA hf
+  simpa only [T, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk, Set.mem_ofPred_eq, nsmul_eq_mul,
+    mul_left_comm, mul_assoc] using h
 
 end TauCeti
