@@ -204,6 +204,7 @@ theorem indepNum_kneserGraph (hv : 2 * k ≤ Fintype.card α) :
   exact card_kneserStar hk a ▸ (isIndepSet_kneserStar a).card_le_indepNum
 
 /-- The Petersen graph `KG(5, 2)` has independence number `binom(4, 1) = 4`. -/
+@[simp]
 theorem indepNum_petersenGraph : petersenGraph.indepNum = 4 := by
   rw [indepNum_kneserGraph (by simp)]
   simp

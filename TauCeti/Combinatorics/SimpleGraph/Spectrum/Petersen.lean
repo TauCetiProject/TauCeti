@@ -43,6 +43,9 @@ size `4` has exactly `-λₙ = 2` neighbours in it (`SimpleGraph.card_neighbor_i
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Universitext, Springer, 2012,
   Theorem 3.5.2, p. 39 (the ratio bound) and Theorem 9.1.3 (the spectrum of a strongly regular
   graph).
+
+The proofs of the spectrum, of `λₙ` and of the nontrivial spectral radius follow those for the
+Paley graph in `TauCeti.Combinatorics.SimpleGraph.Paley.Spectrum`.
 -/
 
 public section
@@ -83,12 +86,14 @@ theorem adjEigenvalues_petersenGraph
   norm_num
 
 /-- The smallest adjacency eigenvalue of the Petersen graph is `-2`. -/
+@[simp]
 theorem smallestEigenvalue_petersenGraph : petersenGraph.smallestEigenvalue = -2 := by
   rw [smallestEigenvalue_def, adjEigenvalues_petersenGraph, Fin.val_mk, petersenGraph_card.1]
   norm_num
 
 /-- The nontrivial spectral radius of the Petersen graph, the largest absolute value of an
 adjacency eigenvalue after the first, is `2`. -/
+@[simp]
 theorem nontrivialSpectralRadius_petersenGraph : petersenGraph.nontrivialSpectralRadius = 2 := by
   refine le_antisymm ((petersenGraph.nontrivialSpectralRadius_le_iff (by norm_num)).2
     fun i hi ↦ ?_) ?_
