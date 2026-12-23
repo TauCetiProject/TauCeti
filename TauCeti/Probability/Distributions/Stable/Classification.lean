@@ -13,7 +13,6 @@ import TauCeti.Probability.Distributions.Stable.PDF
 import TauCeti.Probability.Distributions.Stable.Tails
 import TauCeti.Probability.InfinitelyDivisible.Gaussian
 import TauCeti.Probability.InfinitelyDivisible.Representation
-import TauCeti.Probability.InfinitelyDivisible.Uniqueness
 
 /-!
 # Classification of the stable laws on the line

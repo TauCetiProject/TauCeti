@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.NNReal.Defs
-import Mathlib.Algebra.Order.Archimedean.Real.Basic
 
 /-!
 # Monotone additive functions on `ℝ≥0` and `(0, ∞)`

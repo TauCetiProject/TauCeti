@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Distributions.Stable.SmallJump.Basic
 import TauCeti.Data.Real.Truncation
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Integrability of the compensated stable characteristic kernel
