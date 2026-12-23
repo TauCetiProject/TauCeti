@@ -26,7 +26,8 @@ common base ring. Lifts compose, and a lift of a composite `g ≫ f` factors thr
 `f`. Two lifts to a line bundle differ by a unit global function of the
 source, since an automorphism of a line bundle is multiplication by such a unit; so they are
 proportional by an element of the base ring `R` when every global function of the source comes
-from `R`. For line bundles, a lift from `L` to `L'` exists exactly when the
+from `R`. They are equal once they agree on sections whose images have no common
+zero. For line bundles, a lift from `L` to `L'` exists exactly when the
 class of `L'` is the pull-back of the class of `L`, and a lift along a quasi-compact
 scheme-theoretically dominant morphism is injective, because pull-back of sections of a line
 bundle along such a morphism is
@@ -76,6 +77,10 @@ bundle along such a morphism is
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.nonvanishingLocus_apply`: for a lift `Φ` of `f`
   between invertible sheaves, the nonvanishing locus of `Φ s` is the preimage under `f` of that of
   `s`.
+* `AlgebraicGeometry.Scheme.Modules.eq_zero_of_forall_smul_eq_zero`,
+  `AlgebraicGeometry.Scheme.Hom.IsSectionLift.eq_of_apply_eq`: a global function killing sections
+  of an invertible sheaf without common zero is zero, so two lifts to an invertible sheaf agreeing
+  on sections whose images have no common zero are equal.
 * `TauCeti.AlgebraicGeometry.exists_isSectionLift_iff`: a lift of `f` from a line bundle `L` to a
   line bundle `L'` exists exactly when `[L'] = f^* [L]`.
 * `TauCeti.AlgebraicGeometry.exists_linearMap_isSectionLift_iff`: for `f` over `Spec R`, an
@@ -102,6 +107,26 @@ public section
 open CategoryTheory
 
 universe u
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+variable {X : Scheme.{u}} {M : X.Modules}
+  [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+
+/-- **Sections without common zero have trivial annihilator.** A global function that kills a
+family of sections of an invertible sheaf without common zero is zero. -/
+theorem eq_zero_of_forall_smul_eq_zero {ι : Type*} {s : ι → Γ(M, ⊤)}
+    (hs : ⨆ i, M.nonvanishingLocus (s i) = ⊤) {r : Γ(X, ⊤)} (h : ∀ i, r • s i = 0) : r = 0 := by
+  refine TopCat.Presheaf.section_ext X.sheaf ⊤ r 0 fun x hx ↦ ?_
+  obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp (hs.ge hx)
+  -- at `x` the germ of `s i` generates the stalk freely, and `r` kills it
+  refine (bijective_toSpanSingleton_of_span_eq_top M x
+    ((mem_nonvanishingLocus_iff_of_mem hx).mp hi)).1 ?_
+  have hgerm := congrArg (M.presheaf.germ ⊤ x hx) ((h i).trans (zero_smul Γ(X, ⊤) (s i)).symm)
+  simp only [germ_smul] at hgerm
+  exact hgerm
+
+end AlgebraicGeometry.Scheme.Modules
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -332,6 +357,20 @@ theorem nonvanishingLocus_apply [TauCeti.AlgebraicGeometry.SheafOfModules.isInve
   obtain ⟨e, he⟩ := isSectionLift_iff.1 hΦ
   rw [he, Scheme.Modules.nonvanishingLocus_hom_app,
     Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, top_inf_eq]
+
+/-- **Lifts are determined by sections without common zero.** Two lifts of the same morphism to an
+invertible sheaf that agree on a family of sections whose images have no common zero are equal:
+they differ by a unit global function, which fixes these images. -/
+theorem eq_of_apply_eq [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X' M']
+    {Ψ : Γ(M, ⊤) → Γ(M', ⊤)} (hΦ : f.IsSectionLift M M' Φ) (hΨ : f.IsSectionLift M M' Ψ)
+    {ι : Type*} {s : ι → Γ(M, ⊤)} (hs : ⨆ i, M'.nonvanishingLocus (Φ (s i)) = ⊤)
+    (h : ∀ i, Ψ (s i) = Φ (s i)) : Ψ = Φ := by
+  obtain ⟨u, hu⟩ := hΦ.exists_units_eq_smul hΨ
+  have hu1 : (u : Γ(X', ⊤)) = 1 := sub_eq_zero.mp <|
+    Scheme.Modules.eq_zero_of_forall_smul_eq_zero hs fun i ↦ by
+      rw [sub_smul, one_smul, ← hu, h, sub_self]
+  funext t
+  rw [hu, hu1, one_smul]
 
 section Proportional
 
