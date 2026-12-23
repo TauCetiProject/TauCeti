@@ -11,6 +11,7 @@ public import TauCeti.Probability.RandomField.TestFunction
 
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Examples of linear random fields indexed by test functions
@@ -78,11 +79,9 @@ theorem integral_whiteNoise_mul {W : Lp ℝ 2 (volume : Measure (EuclideanSpace 
     (hW : IsIsonormal W P) (f g : C_c(EuclideanSpace ℝ (Fin d), ℝ)) :
     ∫ ω, W (CompactlySupportedContinuousMap.toLp 2 volume ℝ f) ω *
       W (CompactlySupportedContinuousMap.toLp 2 volume ℝ g) ω ∂P = ∫ x, f x * g x := by
-  rw [hW.integral_mul, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [f.coeFn_toLp (p := 2) (μ := volume) ℝ,
-    g.coeFn_toLp (p := 2) (μ := volume) ℝ] with x hf hg
-  simp [hf, hg, mul_comm]
+  rw [hW.integral_mul, CompactlySupportedContinuousMap.toLp_apply ℝ f,
+    L2.toLp_inner_of_ae_eq (f.memLp 2 volume) (g.coeFn_toLp ℝ)]
+  simp [mul_comm]
 
 /-- The family `T_f = |∫ f|` is not a linear random field. -/
 theorem not_isLinearRandomField_abs_integral [NeZero P] :
