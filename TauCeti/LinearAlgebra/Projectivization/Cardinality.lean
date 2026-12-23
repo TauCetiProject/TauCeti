@@ -8,9 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Data.Set.Card
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
 import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.LinearAlgebra.Projectivization.Cardinality
+import Mathlib.LinearAlgebra.Projectivization.Independence
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -68,25 +70,12 @@ theorem three_le_enatCard {k V : Type*} [DivisionRing k] [AddCommGroup V] [Modul
     (h : 1 < Module.rank k V) : 3 ≤ ENat.card (ℙ k V) := by
   obtain ⟨u, hu⟩ : ∃ u : V, u ≠ 0 := (rank_pos_iff_exists_ne_zero (R := k)).1 (zero_lt_one.trans h)
   obtain ⟨v, huv⟩ := exists_linearIndependent_pair_of_one_lt_rank h hu
-  rw [LinearIndependent.pair_iff] at huv
-  have hv : v ≠ 0 := fun hv ↦ one_ne_zero (huv 0 1 (by simp [hv])).2
-  have huv0 : u + v ≠ 0 := fun h0 ↦ one_ne_zero (huv 1 1 (by simpa using h0)).1
-  have h1 : mk k u hu ≠ mk k v hv := fun h ↦ by
-    obtain ⟨a, ha⟩ := (mk_eq_mk_iff' ..).1 h
-    exact one_ne_zero (huv 1 (-a) (by simp [← ha])).1
-  have h2 : mk k u hu ≠ mk k (u + v) huv0 := fun h ↦ by
-    obtain ⟨a, ha⟩ := (mk_eq_mk_iff' ..).1 h
-    obtain ⟨ha1, ha0⟩ := huv (a - 1) a (by
-      rw [sub_smul, one_smul, sub_add_eq_add_sub, ← smul_add, ha, sub_self])
-    simp [ha0] at ha1
-  have h3 : mk k v hv ≠ mk k (u + v) huv0 := fun h ↦ by
-    obtain ⟨a, ha⟩ := (mk_eq_mk_iff' ..).1 h
-    obtain ⟨ha0, ha1⟩ := huv a (a - 1) (by
-      rw [sub_smul, one_smul, ← add_sub_assoc, ← smul_add, ha, sub_self])
-    simp [ha0] at ha1
-  have hinj : Function.Injective ![mk k u hu, mk k v hv, mk k (u + v) huv0] := by
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all [eq_comm]
-  simpa using ENat.card_le_card_of_injective hinj
+  have hne {a b : V} (h : LinearIndependent k ![a, b]) :
+      mk k a (h.ne_zero 0) ≠ mk k b (h.ne_zero 1) :=
+    (independent_pair_iff_ne _ _).1 ((independent_mk_iff_LinearIndependent _ _).2 h)
+  have h3 := Set.encard_eq_three.2 ⟨_, _, _, hne huv,
+    hne (LinearIndependent.pair_add_right_iff.2 huv),
+    (hne (LinearIndependent.pair_add_left_iff.2 huv)).symm, rfl⟩
+  exact h3.ge.trans Set.encard_le_card
 
 end Projectivization

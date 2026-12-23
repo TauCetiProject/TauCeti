@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Coinvariants
 public import TauCeti.Algebra.Homology.ChainComplex.Exact
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.RepresentationTheory.Augmentation.Basic
+import Mathlib.SetTheory.Cardinal.Embedding
 import TauCeti.Algebra.BigOperators.AlternatingSum
 import TauCeti.Algebra.Homology.Augment
 import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
@@ -749,6 +750,14 @@ def coinvariantsWord {n : ℕ} (w : Fin (n + 1) ↪ X) : (coinvariants k G X).X 
   ((Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n).symm)).hom
     (Coinvariants.mk (ofMulAction k G (Fin (n + 1) ↪ X)) (single w 1))
 
+/-- The class of `w` is the image of the basis chain `single w 1` under the projection to the
+coinvariants, transported along the identification `configurationComplex_X` of the terms. -/
+theorem coinvariantsWord_def {n : ℕ} (w : Fin (n + 1) ↪ X) :
+    coinvariantsWord (G := G) k w =
+      ((Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n).symm)).hom
+        (Coinvariants.mk (ofMulAction k G (Fin (n + 1) ↪ X)) (single w 1)) :=
+  (rfl)
+
 /-- Translating a word does not change its class in the coinvariants. -/
 @[simp]
 theorem coinvariantsWord_smul {n : ℕ} (g : G) (w : Fin (n + 1) ↪ X) :
@@ -880,8 +889,7 @@ theorem coinvariants_exactAt {n : ℕ} (hn : n ≠ 0) [MulAction.IsMultiplyPretr
     (hX : Odd n → ENat.card X ≠ n + 1) : (coinvariants k G X).ExactAt n := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   rw [HomologicalComplex.exactAt_iff_range_eq_ker _ (i := m + 2) (k := m) (by simp) (by simp)]
-  refine le_antisymm (LinearMap.range_le_ker_iff.2 ?_) fun x hx ↦ ?_
-  · rw [← ModuleCat.hom_comp, HomologicalComplex.d_comp_d, ModuleCat.hom_zero]
+  refine le_antisymm (HomologicalComplex.range_d_le_ker_d _ _ _ _) fun x hx ↦ ?_
   rcases isEmpty_or_nonempty (Fin (m + 2) ↪ X) with hw | ⟨⟨w⟩⟩
   · have := span_range_coinvariantsWord (G := G) (X := X) k (m + 1)
     rw [Set.range_eq_empty, Submodule.span_empty] at this
@@ -896,15 +904,13 @@ theorem coinvariants_exactAt {n : ℕ} (hn : n ≠ 0) [MulAction.IsMultiplyPretr
       fun v ↦ coinvariantsWord_eq_coinvariantsWord k v w] at hspan
     exact Submodule.mem_span_singleton.1 (hspan ▸ Submodule.mem_top)
   rcases Nat.even_or_odd m with hm | hm
-  · obtain ⟨v⟩ : Nonempty (Fin (m + 3) ↪ X) := by
-      by_contra h
-      have hw : Function.Surjective w := fun x ↦ by
-        by_contra hx
-        exact h ⟨Fin.Embedding.cons w hx⟩
-      refine hX (by simpa [Nat.odd_add_one] using hm) ?_
-      rw [← ENat.card_congr (Equiv.ofBijective w ⟨w.injective, hw⟩), ENat.card_eq_coe_fintype_card,
-        Fintype.card_fin]
-      rfl
+  · have hlt : ((m + 2 : ℕ) : ℕ∞) < ENat.card X :=
+      hcard.lt_of_ne fun h ↦ hX (by simpa [Nat.odd_add_one] using hm)
+        (h.symm.trans (Nat.cast_succ _))
+    obtain ⟨v, -⟩ := Fin.Embedding.exists_embedding_disjoint_range_of_add_le_ENat_card
+      (s := (∅ : Set X)) (n := m + 3)
+      (by simpa only [Set.ncard_empty, Nat.cast_zero, zero_add] using
+        (Nat.cast_succ (m + 2)).trans_le (Order.add_one_le_of_lt hlt))
     refine Submodule.smul_mem _ r ⟨coinvariantsWord k v, ?_⟩
     rw [coinvariants_d_coinvariantsWord_of_isMultiplyPretransitive k v w,
       ite_eq_right (by simpa [Nat.even_add_one] using hm)]
