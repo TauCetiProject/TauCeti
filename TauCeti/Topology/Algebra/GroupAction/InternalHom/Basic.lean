@@ -34,7 +34,8 @@ of a short exact sequence of finite `𝔽_p[G]`-modules.
   `homAction_neg` and `homAction_sub`.
 * `TauCeti.InternalHom`: the carrier `M →+ N` equipped with that action, as a `DistribMulAction`
   instance. Its `TauCeti.InternalHom.of` and `TauCeti.InternalHom.toAddMonoidHom` translate to and
-  from `M →+ N`.
+  from `M →+ N`; together they are the bijection `TauCeti.InternalHom.toAddMonoidHomEquiv`,
+  which is additive (`TauCeti.InternalHom.toAddMonoidHomAddEquiv`).
 * `TauCeti.InternalHom.evalPairing`: the evaluation pairing, the additive homomorphism
   `InternalHom G M N →+ (M →+ N)` whose value at `φ` and `m` is the evaluation `φ m`; its
   equivariance is `TauCeti.InternalHom.evalPairing_equivariant`, and that of the opposite pairing
@@ -339,6 +340,15 @@ variable {G : Type*} {M : Type*} [AddMonoid M] {N : Type*} [AddMonoid N]
 @[simp]
 theorem of_toAddMonoidHom (φ : InternalHom G M N) : of G φ.toAddMonoidHom = φ := rfl
 
+variable (G M N) in
+/-- Forgetting the action is a bijection from the internal hom to the additive homomorphisms. -/
+@[expose, simps]
+def toAddMonoidHomEquiv : InternalHom G M N ≃ (M →+ N) where
+  toFun := toAddMonoidHom
+  invFun := of G
+  left_inv _ := rfl
+  right_inv _ := rfl
+
 /-- The internal hom always carries the discrete topology, by definition; see the implementation
 notes for when that is the intended topology. -/
 instance : TopologicalSpace (InternalHom G M N) := ⊥
@@ -362,8 +372,7 @@ section Additive
 variable (G) {N : Type*} [AddCommMonoid N]
 
 instance : AddCommMonoid (InternalHom G M N) :=
-  fast_instance% (⟨toAddMonoidHom, of G, fun _ => rfl, fun _ => rfl⟩ :
-    InternalHom G M N ≃ (M →+ N)).addCommMonoid
+  fast_instance% (toAddMonoidHomEquiv G M N).addCommMonoid
 
 /-- The evaluation pairing out of the internal hom: the additive homomorphism that
 forgets the action, so that `evalPairing G φ m` is the evaluation `φ m`. Its equivariance is
@@ -398,6 +407,21 @@ theorem toAddMonoidHom_nsmul (n : ℕ) (φ : InternalHom G M N) :
 @[simp]
 theorem of_nsmul (n : ℕ) (φ : M →+ N) : of G (n • φ) = n • of G φ := rfl
 
+variable (G M N) in
+/-- The bijection `toAddMonoidHomEquiv` as an additive equivalence. As a homomorphism it is
+`evalPairing`. -/
+def toAddMonoidHomAddEquiv : InternalHom G M N ≃+ (M →+ N) where
+  toEquiv := toAddMonoidHomEquiv G M N
+  map_add' := toAddMonoidHom_add
+
+@[simp]
+theorem toAddMonoidHomAddEquiv_apply (φ : InternalHom G M N) :
+    toAddMonoidHomAddEquiv G M N φ = φ.toAddMonoidHom := (rfl)
+
+@[simp]
+theorem toAddMonoidHomAddEquiv_symm_apply (φ : M →+ N) :
+    (toAddMonoidHomAddEquiv G M N).symm φ = of G φ := (rfl)
+
 /-- A natural number killing the codomain kills the internal hom. -/
 theorem nsmul_eq_zero {n : ℕ} (hN : ∀ x : N, n • x = 0) (φ : InternalHom G M N) : n • φ = 0 := by
   ext m
@@ -418,8 +442,7 @@ variable {N : Type*} [AddCommGroup N]
 /-- For a codomain that is an additive commutative group, so is the internal hom; together with the
 discrete topology below this supplies coefficients for continuous cohomology. -/
 instance : AddCommGroup (InternalHom G M N) :=
-  fast_instance% (⟨toAddMonoidHom, of G, fun _ => rfl, fun _ => rfl⟩ :
-    InternalHom G M N ≃ (M →+ N)).addCommGroup
+  fast_instance% (toAddMonoidHomEquiv G M N).addCommGroup
 
 @[simp]
 theorem toAddMonoidHom_neg (φ : InternalHom G M N) :
@@ -902,12 +925,8 @@ homomorphisms `M → A` as elements of `A`. -/
 theorem natCard_of_addEquiv_zmod_left {M : Type*} [AddMonoid M] (e : M ≃+ ZMod n)
     (hA : ∀ a : A, n • a = 0) : Nat.card (InternalHom G M A) = Nat.card A :=
   let _ : Module (ZMod n) A := AddCommGroup.zmodModule hA
-  let forget : InternalHom G M A ≃ (M →+ A) :=
-    ⟨toAddMonoidHom, of G, fun _ => rfl, fun _ => rfl⟩
-  let forget' : InternalHom G (ZMod n) A ≃ (ZMod n →+ A) :=
-    ⟨toAddMonoidHom, of G, fun _ => rfl, fun _ => rfl⟩
-  Nat.card_congr <| forget.trans <| e.addMonoidHomCongrLeftEquiv.trans <|
-    forget'.symm.trans (zmodEquiv G).toEquiv
+  Nat.card_congr <| (toAddMonoidHomEquiv G M A).trans <| e.addMonoidHomCongrLeftEquiv.trans <|
+    (toAddMonoidHomEquiv G (ZMod n) A).symm.trans (zmodEquiv G).toEquiv
 
 section TrivialAction
 

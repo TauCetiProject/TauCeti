@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.Algebra.Order.Ring.Ordering.Basic
 import TauCeti.Topology.Compactness.InverseSystem
+import TauCeti.Topology.InverseSystem
 
 /-! # The space of orderings of a directed union of subfields
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.PontryaginDual
-import TauCeti.Topology.Compactness.InverseSystem
+import TauCeti.Topology.InverseSystem
 
 /-!
 # Pontryagin duality for directed unions of open subgroups

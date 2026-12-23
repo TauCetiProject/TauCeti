@@ -14,14 +14,13 @@ import Mathlib.CategoryTheory.Functor.OfSequence
 import Mathlib.Topology.Category.TopCat.Limits.Konig
 
 /-!
-# Compatible families in inverse systems of topological spaces
+# Inverse limits of compact spaces are nonempty
 
 An `InverseSystem f` over a preorder consists of types `X i` together with transition maps
 `f h : X j → X i` for `i ≤ j`, composing along the order. A *compatible family*, or section, of
 the system is an `x : ∀ i, X i` with `f h (x j) = x i` for every `i ≤ j`. The theorems here say
 that such a family exists as soon as the index is directed and every `X i` is nonempty and
-compact Hausdorff, and specialize that to the finite systems for which it is Kőnig's lemma. They
-also describe the topology of the set of compatible families in the product.
+compact Hausdorff, and specialize that to the finite systems for which it is Kőnig's lemma.
 
 The data stay unbundled: a family of transition maps and the two laws of `InverseSystem`, with
 no functor and no category instance on the index. That is the shape such a system has when it
@@ -37,11 +36,6 @@ mathematics is Mathlib's Kőnig lemma for cofiltered systems and is not reproved
 * `TauCeti.exists_forall_map_eq_of_finite`: the same for a system of nonempty finite types.
 * `TauCeti.exists_forall_map_eq_and_eq_of_surjective`: in a system of finite types with surjective
   transition maps, every element of a single `X i` extends to a compatible family.
-* `TauCeti.isClosed_setOf_forall_map_eq`: the compatible families form a closed subset of the
-  product.
-* `Topology.IsInducing.hasBasis_nhds_of_forall_map_eq`: in the inverse limit of a system of
-  discrete spaces over a directed index, a point has a basis of neighbourhoods given by its single
-  components.
 * `TauCeti.exists_forall_map_eq_of_codirected_of_finite`: the finite statement for a
   `DirectedSystem` over a codirected index, the form in which a system of finite quotients is
   usually written.
@@ -139,46 +133,6 @@ theorem exists_forall_map_eq_and_eq_of_surjective [∀ i, Finite (X i)]
   exact ⟨fun j ↦ x (Opposite.op j), fun _ _ h ↦ hx (homOfLE h).op, hxy⟩
 
 end Directed
-
-section CompatibleFamilies
-
-open Topology
-
-variable {ι : Type*} {X : ι → Type*} [∀ i, TopologicalSpace (X i)]
-
-/-- The compatible families of a system of Hausdorff spaces with continuous transition maps form a
-closed subset of the product. -/
-theorem isClosed_setOf_forall_map_eq [LE ι] [∀ i, T2Space (X i)]
-    {f : ∀ ⦃i j⦄, i ≤ j → X j → X i} (hf : ∀ ⦃i j⦄ (h : i ≤ j), Continuous (f h)) :
-    IsClosed {x : ∀ i, X i | ∀ ⦃i j⦄ (h : i ≤ j), f h (x j) = x i} := by
-  simp only [Set.ofPred_forall]
-  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun h ↦
-    isClosed_eq ((hf h).comp (continuous_apply j)) (continuous_apply i)
-
-/-- Let `X` be a system of discrete spaces over a directed index and let `Y` have the topology
-induced by a compatible family of maps `p i : Y → X i`, as for the inverse limit. Then the points
-with the same `i`-th projection as `x`, for varying `i`, are a basis of neighbourhoods of `x`. -/
-theorem _root_.Topology.IsInducing.hasBasis_nhds_of_forall_map_eq [Preorder ι]
-    [IsDirectedOrder ι] [Nonempty ι] [∀ i, DiscreteTopology (X i)]
-    {f : ∀ ⦃i j⦄, i ≤ j → X j → X i} {Y : Type*} [TopologicalSpace Y] {p : ∀ i, Y → X i}
-    (hp : IsInducing fun y i ↦ p i y) (hf : ∀ ⦃i j⦄ (h : i ≤ j) (y : Y), f h (p j y) = p i y)
-    (x : Y) : (𝓝 x).HasBasis (fun _ : ι ↦ True) fun i ↦ {y | p i y = p i x} := by
-  refine ⟨fun t ↦ ⟨fun ht ↦ ?_, fun ⟨i, _, hi⟩ ↦ Filter.mem_of_superset ?_ hi⟩⟩
-  -- A neighbourhood contains the points agreeing with `x` on a finite set `I` of indices, hence
-  -- those agreeing with `x` at any upper bound of `I`.
-  · rw [hp.nhds_eq_comap, nhds_pi, Filter.mem_comap] at ht
-    obtain ⟨u, hu, hut⟩ := ht
-    obtain ⟨I, hI, v, hv, hvu⟩ := Filter.mem_pi.1 hu
-    obtain ⟨j, hj⟩ := hI.bddAbove
-    refine ⟨j, trivial, fun y hy ↦ hut (hvu fun i hi ↦ ?_)⟩
-    rw [Set.mem_ofPred_eq] at hy
-    dsimp only
-    rw [← hf (hj hi) y, hy, hf (hj hi) x]
-    exact mem_of_mem_nhds (hv i)
-  · exact ((isOpen_discrete {p i x}).preimage ((continuous_apply i).comp hp.continuous)).mem_nhds
-      (Set.mem_singleton _)
-
-end CompatibleFamilies
 
 section Codirected
 

@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Quotient.RelativeTrace
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 import TauCeti.Topology.Compactness.InverseSystem
+import TauCeti.Topology.InverseSystem
 
 /-!
 # Kaletha's profinite group `u`
@@ -234,7 +235,7 @@ end KalethaGroup
 /-- **Kaletha's group `u = lim u_{E/F,n}`** over the finite Galois extensions `E / F` inside the
 separable closure and the natural numbers `n` invertible in `F`: the compatible families in the
 product of the finite levels, with the subspace topology. It is written additively. -/
-@[expose] def KalethaGroup : Type _ := KalethaGroup.compatibleFamilies F
+def KalethaGroup : Type _ := KalethaGroup.compatibleFamilies F
 
 namespace KalethaGroup
 
@@ -255,7 +256,7 @@ instance : CompactSpace (KalethaGroup F) :=
   isCompact_iff_compactSpace.1 (isClosed_compatibleFamilies (F := F)).isCompact
 
 /-- The absolute Galois group acts on compatible families levelwise. -/
-instance : DistribMulAction (AbsoluteGaloisGroup F) (KalethaGroup F) :=
+@[no_expose] instance : DistribMulAction (AbsoluteGaloisGroup F) (KalethaGroup F) :=
   (compatibleFamilies F).restrictDistribMulAction smul_mem_compatibleFamilies
 
 instance : ContinuousSMul (AbsoluteGaloisGroup F) (KalethaGroup F) :=

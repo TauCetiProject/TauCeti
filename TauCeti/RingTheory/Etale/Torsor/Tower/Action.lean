@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Etale.Torsor.Tower.Basic
 import Mathlib.Data.Fintype.Order
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Compactness.InverseSystem
+import TauCeti.Topology.InverseSystem
 
 /-!
 # The profinite group of a finite étale torsor tower and its action on the colimit
