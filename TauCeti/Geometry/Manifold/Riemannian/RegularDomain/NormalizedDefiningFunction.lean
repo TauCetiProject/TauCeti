@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.SignedDistance
+import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.RegularValue
 
 /-!
@@ -14,7 +15,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Gradient.RegularValue
 Let `D = {f ≤ a}` be a regular domain in a boundaryless Riemannian manifold `N`, and `c` a normal
 tube (`TauCeti.Manifold.IsNormalTube`) of radius `ε` around `∂D = f⁻¹(a)` for the unit normal
 pointing into `D`, with target `W` and signed distance `r : W → ℝ`
-(`TauCeti.Manifold.signedDistance`). The function `r` is defined only on the tube. A **normalized
+(`TauCeti.NormalCollar.coordinate`). The function `r` is defined only on the tube. A **normalized
 defining function** `ρ` (`TauCeti.Manifold.IsNormalizedDefiningFunction`) extends it to all of `N`:
 it is smooth, equals `r` on a neighbourhood `W₁` of `∂D`, is `1` on `D ∖ W` and `-1` outside
 `D ∪ W`, and in the rest of the tube lies between `r` and `1` on `D` and between `r` and `-1`
@@ -30,12 +31,12 @@ outside `D`.
   `TauCeti.Manifold.IsNormalizedDefiningFunction.neg_iff`), and `grad ρ` is the unit normal `ν`
   along `∂D` (`TauCeti.Manifold.IsNormalizedDefiningFunction.mgradient_eq`).
 * For `δ < 1`, the points outside `D` with `ρ ≥ -δ` lie in the tube, with `r ≥ -δ`
-  (`TauCeti.Manifold.IsNormalizedDefiningFunction.neg_le_signedDistance`).
+  (`TauCeti.Manifold.IsNormalizedDefiningFunction.neg_le_coordinate`).
 
 The function is `ρ = ψ r + (1 - ψ) s` for a smooth cutoff `ψ` equal to `1` on the closed `ε₁`-tube
-and to `0` off an open set `W₂` with closure in `W`, and a smooth `s` equal to `1` on `D ∖ W₁` and
-to `-1` outside `D ∪ W₁`. It is not enough that `ψ` vanishes off `W`: it has to vanish near the
-frontier of `W`, where `r` need not extend smoothly.
+and with topological support in `W`, and a smooth `s` equal to `1` on `D ∖ W₁` and to `-1` outside
+`D ∪ W₁`. It is not enough that `ψ` vanishes off `W`: it has to vanish near the frontier of `W`,
+where `r` need not extend smoothly.
 
 ## References
 
@@ -51,6 +52,8 @@ open Bundle Function Manifold Module Set
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold
+
+open NormalCollar (coordinate contMDiffOn_coordinate)
 
 variable {E H M V G N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -68,22 +71,24 @@ structure IsNormalizedDefiningFunction (f : N → ℝ) (a : ℝ)
   /-- A normalized defining function is smooth. -/
   contMDiff : ContMDiff J 𝓘(ℝ) ∞ ρ
   /-- A normalized defining function is the signed distance on `W₁`. -/
-  eqOn : EqOn ρ (signedDistance c) W₁
+  eqOn : EqOn ρ (coordinate c.toOpenPartialHomeomorph) W₁
   /-- A normalized defining function is `1` at the points of the domain outside the tube. -/
   eq_one : ∀ y ∉ c.target, f y ≤ a → ρ y = 1
   /-- A normalized defining function is `-1` outside the domain and the tube. -/
   eq_neg_one : ∀ y ∉ c.target, a < f y → ρ y = -1
   /-- In the tube, the values at points of the domain lie between the signed distance and `1`. -/
-  mem_uIcc_one : ∀ y ∈ c.target, f y ≤ a → ρ y ∈ uIcc (signedDistance c y) 1
+  mem_uIcc_one : ∀ y ∈ c.target, f y ≤ a → ρ y ∈ uIcc (coordinate c.toOpenPartialHomeomorph y) 1
   /-- In the tube, the values outside the domain lie between the signed distance and `-1`. -/
-  mem_uIcc_neg_one : ∀ y ∈ c.target, a < f y → ρ y ∈ uIcc (signedDistance c y) (-1)
+  mem_uIcc_neg_one : ∀ y ∈ c.target, a < f y →
+    ρ y ∈ uIcc (coordinate c.toOpenPartialHomeomorph y) (-1)
 
 /-- For `δ < 1`, a point outside the domain at which a normalized defining function is at least `-δ`
 lies in the tube, and its signed distance is at least `-δ`. -/
-theorem IsNormalizedDefiningFunction.neg_le_signedDistance {f : N → ℝ} {a : ℝ}
+theorem IsNormalizedDefiningFunction.neg_le_coordinate {f : N → ℝ} {a : ℝ}
     {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞} {W₁ : Set N} {ρ : N → ℝ}
     (hρ : IsNormalizedDefiningFunction f a c W₁ ρ) {δ : ℝ} (hδ : δ < 1)
-    {y : N} (hy : a < f y) (hyδ : -δ ≤ ρ y) : y ∈ c.target ∧ -δ ≤ signedDistance c y := by
+    {y : N} (hy : a < f y) (hyδ : -δ ≤ ρ y) :
+    y ∈ c.target ∧ -δ ≤ coordinate c.toOpenPartialHomeomorph y := by
   have hyc : y ∈ c.target := by
     by_contra hyc
     rw [hρ.eq_neg_one y hyc hy] at hyδ
@@ -106,8 +111,8 @@ theorem neg_of_lt (hρ : IsNormalizedDefiningFunction f a c W₁ ρ) (h : IsNorm
     (hf : MDifferentiable J 𝓘(ℝ) f) (hi : range i = f ⁻¹' {a})
     (hν : ∀ x, mvfderiv J f (i x) (ν x) < 0) {y : N} (hy : a < f y) : ρ y < 0 := by
   by_cases hyc : y ∈ c.target
-  · have hr : signedDistance c y < 0 :=
-      not_le.1 fun hr ↦ hy.not_ge ((h.signedDistance_nonneg_iff hf hi hν hyc).1 hr)
+  · have hr : coordinate c.toOpenPartialHomeomorph y < 0 :=
+      not_le.1 fun hr ↦ hy.not_ge ((h.coordinate_nonneg_iff hf hi hν hyc).1 hr)
     exact (hρ.mem_uIcc_neg_one y hyc hy).2.trans_lt (max_lt hr (by norm_num))
   · rw [hρ.eq_neg_one y hyc hy]
     norm_num
@@ -118,7 +123,7 @@ theorem nonneg_iff (hρ : IsNormalizedDefiningFunction f a c W₁ ρ) (h : IsNor
     (hν : ∀ x, mvfderiv J f (i x) (ν x) < 0) {y : N} : 0 ≤ ρ y ↔ f y ≤ a := by
   refine ⟨fun h0 ↦ not_lt.1 fun hy ↦ (hρ.neg_of_lt h hf hi hν hy).not_ge h0, fun hy ↦ ?_⟩
   by_cases hyc : y ∈ c.target
-  · exact (le_min ((h.signedDistance_nonneg_iff hf hi hν hyc).2 hy) zero_le_one).trans
+  · exact (le_min ((h.coordinate_nonneg_iff hf hi hν hyc).2 hy) zero_le_one).trans
       (hρ.mem_uIcc_one y hyc hy).1
   · rw [hρ.eq_one y hyc hy]
     exact zero_le_one
@@ -140,13 +145,14 @@ theorem eq_zero_iff (hρ : IsNormalizedDefiningFunction f a c W₁ ρ) (h : IsNo
     by_cases hyc : y ∈ c.target
     · have hmem := (hρ.mem_uIcc_one y hyc hy).1
       rw [h0] at hmem
-      have hr : signedDistance c y ≤ 0 := (min_le_iff.1 hmem).resolve_right (by norm_num)
-      exact hi.subset ((h.signedDistance_eq_zero_iff hyc).1
-        (hr.antisymm ((h.signedDistance_nonneg_iff hf hi hν hyc).2 hy)))
+      have hr : coordinate c.toOpenPartialHomeomorph y ≤ 0 :=
+        (min_le_iff.1 hmem).resolve_right (by norm_num)
+      exact hi.subset ((h.coordinate_eq_zero_iff hyc).1
+        (hr.antisymm ((h.coordinate_nonneg_iff hf hi hν hyc).2 hy)))
     · exact absurd (h0.symm.trans (hρ.eq_one y hyc hy)) zero_ne_one
   · intro hy
     obtain ⟨x, rfl⟩ := hi.superset hy
-    rw [hρ.eqOn (hW₁ (mem_range_self x)), h.signedDistance_apply_eq_zero]
+    rw [hρ.eqOn (hW₁ (mem_range_self x)), h.coordinate_apply_eq_zero]
 
 /-- The gradient of a normalized defining function along the boundary of the domain is the unit
 normal `ν`. -/
@@ -154,7 +160,7 @@ theorem mgradient_eq [BoundarylessManifold I M] (hρ : IsNormalizedDefiningFunct
     (h : IsNormalTube i ν ε c) (hW₁o : IsOpen W₁) (hW₁ : range i ⊆ W₁) (x : M) :
     mgradient J ρ (i x) = ν x := by
   rw [(hρ.eqOn.eventuallyEq_of_mem (hW₁o.mem_nhds (hW₁ (mem_range_self x)))).mgradient_eq,
-    h.mgradient_signedDistance_apply]
+    h.mgradient_coordinate_apply]
 
 end IsNormalizedDefiningFunction
 
@@ -174,28 +180,6 @@ private theorem exists_contMDiff_eq_one_eq_neg_one [SigmaCompactSpace N] {W₁ :
     fun y hy hya ↦ ?_, fun y hy hya ↦ ?_⟩
   · norm_num [(hs1 y).1 ⟨hya, hy⟩]
   · norm_num [(hs0 y).1 ⟨hya.le, hy⟩]
-
-omit [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] [J.Boundaryless] in
-/-- For a closed set `K₁` in the tube on which the signed distance `r` is defined there is a smooth
-cutoff `ψ`, equal to `1` on `K₁` and to `0` off the tube, for which `ψ r` is smooth on the whole
-manifold. -/
-private theorem exists_contMDiff_mul_signedDistance [SigmaCompactSpace N] {K₁ : Set N}
-    (hK₁ : IsClosed K₁) (hKc : K₁ ⊆ c.target) :
-    ∃ ψ : N → ℝ, ContMDiff J 𝓘(ℝ) ∞ ψ ∧ (∀ y, ψ y ∈ Icc 0 1) ∧ (∀ y ∈ K₁, ψ y = 1) ∧
-      (∀ y ∉ c.target, ψ y = 0) ∧ ContMDiff J 𝓘(ℝ) ∞ fun y ↦ ψ y * signedDistance c y := by
-  have : LocallyCompactSpace G := J.locallyCompactSpace
-  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
-  obtain ⟨W₂, hW₂, hKW, hWc⟩ := normal_exists_closure_subset hK₁ c.open_target hKc
-  obtain ⟨ψ, hψ, hψ01, hψ0, hψ1⟩ := exists_contMDiff_zero_iff_one_iff_of_isClosed (n := (⊤ : ℕ∞)) J
-    hW₂.isClosed_compl hK₁ (disjoint_left.2 fun y hy hy' ↦ hy (hKW hy'))
-  refine ⟨ψ, hψ, fun y ↦ hψ01 (mem_range_self y), fun y ↦ (hψ1 y).1,
-    fun y hy ↦ (hψ0 y).1 fun hy' ↦ hy (hWc (subset_closure hy')), fun y ↦ ?_⟩
-  by_cases hy : y ∈ closure W₂
-  · exact (hψ y).mul (contMDiffAt_signedDistance c (hWc hy))
-  · refine (contMDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
-    filter_upwards [isClosed_closure.isOpen_compl.mem_nhds hy] with z hz
-    rw [(hψ0 z).1 fun hz' ↦ hz (subset_closure hz'), zero_mul]
 
 /-- **Existence of normalized defining functions.** Let `c` be a normal tube of radius `ε` around
 the boundary `f⁻¹(a)` of the domain `D = {f ≤ a}`, and let `0 < ε₁ < ε` be a continuous radius
@@ -223,28 +207,31 @@ theorem IsNormalTube.exists_isNormalizedDefiningFunction [SigmaCompactSpace N]
     rintro y hy
     obtain ⟨x, rfl⟩ := hi.superset hy
     exact ⟨(x, 0), by simpa using hpos x, riemannianExpAlong_mk_zero x⟩
-  obtain ⟨ψ, hψ, hψ01, hψ1, hψ0, hψr⟩ := exists_contMDiff_mul_signedDistance hcl₁ hKc
+  set r := coordinate c.toOpenPartialHomeomorph
+  -- The support of the cutoff `ψ` lies in the tube, so `ψ r` is smooth on `N`.
+  obtain ⟨ψ, hψ, hψ01, hts, hψ1⟩ :=
+    hcl₁.exists_contMDiff_tsupport_subset_eq_one_iff (I := J) c.open_target hKc
+  have hψr : ContMDiff J 𝓘(ℝ) ∞ fun y ↦ ψ y * r y :=
+    contMDiffOn_coordinate.contMDiff_smul_of_tsupport_subset c.open_target hψ.contMDiffOn hts
   obtain ⟨s, hs, hs1, hs0⟩ := exists_contMDiff_eq_one_eq_neg_one (J := J) hf hopen hiW₁
-  have hρ₁ {y : N} (hy : y ∈ W₁) :
-      ψ y * signedDistance c y + (1 - ψ y) * s y = signedDistance c y := by
-    rw [hψ1 y (hWK hy)]
+  have hρ₁ {y : N} (hy : y ∈ W₁) : ψ y * r y + (1 - ψ y) * s y = r y := by
+    rw [(hψ1 y).1 (hWK hy)]
     ring
-  have hoff {y : N} (hy : y ∉ c.target) : ψ y * signedDistance c y + (1 - ψ y) * s y = s y := by
-    rw [hψ0 y hy]
+  have hoff {y : N} (hy : y ∉ c.target) : ψ y * r y + (1 - ψ y) * s y = s y := by
+    rw [image_eq_zero_of_notMem_tsupport fun hy' ↦ hy (hts hy')]
     ring
   have hoff₁ {y : N} (hy : y ∉ c.target) : y ∉ W₁ := fun hy' ↦ hy (hKc (hWK hy'))
   -- A convex combination of `r` and `s` lies between them.
-  have hconv (y : N) :
-      ψ y * signedDistance c y + (1 - ψ y) * s y ∈ uIcc (signedDistance c y) (s y) := by
+  have hconv (y : N) : ψ y * r y + (1 - ψ y) * s y ∈ uIcc (r y) (s y) := by
     rw [← segment_eq_uIcc]
     exact ⟨ψ y, 1 - ψ y, (hψ01 y).1, sub_nonneg.2 (hψ01 y).2, by ring, by simp⟩
   have huIcc (y : N) (z : ℝ) (hz : y ∉ W₁ → s y = z) :
-      ψ y * signedDistance c y + (1 - ψ y) * s y ∈ uIcc (signedDistance c y) z := by
+      ψ y * r y + (1 - ψ y) * s y ∈ uIcc (r y) z := by
     by_cases hy : y ∈ W₁
     · rw [hρ₁ hy]
       exact left_mem_uIcc
     · exact hz hy ▸ hconv y
-  exact ⟨fun y ↦ ψ y * signedDistance c y + (1 - ψ y) * s y,
+  exact ⟨fun y ↦ ψ y * r y + (1 - ψ y) * s y,
     hψr.add ((contMDiff_const.sub hψ).mul hs), fun y hy ↦ hρ₁ hy,
     fun y hy hya ↦ (hoff hy).trans (hs1 y (hoff₁ hy) hya),
     fun y hy hya ↦ (hoff hy).trans (hs0 y (hoff₁ hy) hya),

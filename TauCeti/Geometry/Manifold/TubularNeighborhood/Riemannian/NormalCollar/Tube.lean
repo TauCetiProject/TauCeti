@@ -127,14 +127,7 @@ theorem isClosed_image_of_closure_subset (h : IsNormalTube i ν ε c) {δ : M �
   have hAc : {p : M × ℝ | |p.2| ≤ δ p.1} ⊆ c.source := fun p hp ↦
     h.mem_source_iff.2 (lt_of_le_of_lt hp (hδε p.1))
   rw [← (h.eqOn.mono hAc).image_eq] at hcl ⊢
-  refine isClosed_of_closure_subset fun y hy ↦ ⟨c.invFun y, ?_, c.right_inv (hcl hy)⟩
-  -- The inverse of the tube is continuous at `y`, so it maps `y` into the closed set `{|r| ≤ δ}`.
-  have hcont : ContinuousAt c.invFun y :=
-    c.contMDiffOn_invFun.continuousOn.continuousAt (c.open_target.mem_nhds (hcl hy))
-  refine hA.closure_subset_iff.2 ?_ (hcont.continuousWithinAt.mem_closure_image hy)
-  rintro _ ⟨_, ⟨p, hp, rfl⟩, rfl⟩
-  have hpp : c.invFun (c p) = p := c.left_inv (hAc hp)
-  exact hpp.symm ▸ hp
+  exact c.toOpenPartialHomeomorph.isClosed_image_of_closure_subset_target hA hAc hcl
 
 /-- A continuous radius below one with closed closed tube has a closed closed tube too. -/
 theorem isClosed_image_of_le (h : IsNormalTube i ν ε c) {δ δ' : M → ℝ} (hδε : ∀ x, δ x < ε x)
@@ -305,10 +298,7 @@ theorem exists_isNormalTube_neg_normalize_mgradient {n : ℕ} (hf : ContMDiff J 
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
   have hdim : finrank ℝ V = finrank ℝ (Fin n → ℝ) + 1 := by
     obtain ⟨q⟩ := ‹Nonempty {x : N // f x = a}›
-    have h := (hreg.isRegularPoint q.property).finrank_ker_mfderiv_add_finrank
-    rw [finrank_self] at h hn
-    rw [finrank_fin_fun]
-    omega
+    rw [(hreg.isRegularPoint q.property).finrank_eq_add_finrank hn, finrank_fin_fun, finrank_self]
   refine (isSmoothEmbedding_coe_regularLevel (by simp) (fun x _ ↦ hf x) hreg
     hn).exists_isNormalTube hdim ?_ (fun q ↦ ?_) (fun q ↦ ?_) hO
       (Subtype.range_val.trans_subset hfO)

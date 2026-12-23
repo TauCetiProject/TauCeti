@@ -28,9 +28,9 @@ geodesics meet at the centre at time `1`: the radius of a tube on which `E` is i
 exceed `1` at two distinct points
 (`TauCeti.Manifold.not_injOn_riemannianExpAlong_one_sub_norm_sq`).
 
-On a normal tube of radius at most `1` the signed distance (`TauCeti.Manifold.signedDistance`) is
-accordingly `1 - ‖y‖` in the first case (`TauCeti.Manifold.signedDistance_one_sub_norm_sq`), and
-`‖y‖ - 1` in the second (`TauCeti.Manifold.signedDistance_norm_sq_sub_one`), as for the boundary of
+On a normal tube of radius at most `1` the signed distance (`TauCeti.NormalCollar.coordinate`) is
+accordingly `1 - ‖y‖` in the first case (`TauCeti.Manifold.coordinate_one_sub_norm_sq`), and
+`‖y‖ - 1` in the second (`TauCeti.Manifold.coordinate_norm_sq_sub_one`), as for the boundary of
 the unit ball and of its exterior.
 -/
 
@@ -40,6 +40,8 @@ open Bundle Set
 open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold
+
+open NormalCollar (coordinate)
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
@@ -100,31 +102,31 @@ variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Topologic
 
 /-- The signed distance of the unit sphere for `f = 1 - ‖x‖²`, whose unit gradient is the inward
 normal, is `1 - ‖y‖` on a normal tube of radius at most `1`. -/
-theorem signedDistance_one_sub_norm_sq [ChartedSpace H' {x : F // 1 - ‖x‖ ^ 2 = 0}]
+theorem coordinate_one_sub_norm_sq [ChartedSpace H' {x : F // 1 - ‖x‖ ^ 2 = 0}]
     {ε : {x : F // 1 - ‖x‖ ^ 2 = 0} → ℝ}
     {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, F) ({x : F // 1 - ‖x‖ ^ 2 = 0} × ℝ) F ∞}
     (h : IsNormalTube (Subtype.val : {x : F // 1 - ‖x‖ ^ 2 = 0} → F)
       (fun q ↦ NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ 1 - ‖x‖ ^ 2) q)) ε c)
-    (hε : ∀ q, ε q ≤ 1) (hy : y ∈ c.target) : signedDistance c y = 1 - ‖y‖ := by
+    (hε : ∀ q, ε q ≤ 1) (hy : y ∈ c.target) : coordinate c.toOpenPartialHomeomorph y = 1 - ‖y‖ := by
   obtain ⟨⟨q, r⟩, hp, rfl⟩ := h.exists_eq_riemannianExpAlong hy
   have hr := abs_lt.1 ((h.mem_source_iff.1 hp).trans_le (hε q))
   have hq := norm_eq_one_of_one_sub q
-  rw [h.signedDistance_riemannianExpAlong hp, riemannianExpAlong_one_sub_norm_sq, norm_smul, hq,
+  rw [h.coordinate_riemannianExpAlong hp, riemannianExpAlong_one_sub_norm_sq, norm_smul, hq,
     Real.norm_of_nonneg (by linarith [hr.2])]
   ring
 
 /-- The signed distance of the unit sphere for `f = ‖x‖² - 1`, whose unit gradient is the outward
 normal, is `‖y‖ - 1` on a normal tube of radius at most `1`. -/
-theorem signedDistance_norm_sq_sub_one [ChartedSpace H' {x : F // ‖x‖ ^ 2 - 1 = 0}]
+theorem coordinate_norm_sq_sub_one [ChartedSpace H' {x : F // ‖x‖ ^ 2 - 1 = 0}]
     {ε : {x : F // ‖x‖ ^ 2 - 1 = 0} → ℝ}
     {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, F) ({x : F // ‖x‖ ^ 2 - 1 = 0} × ℝ) F ∞}
     (h : IsNormalTube (Subtype.val : {x : F // ‖x‖ ^ 2 - 1 = 0} → F)
       (fun q ↦ NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ ‖x‖ ^ 2 - 1) q)) ε c)
-    (hε : ∀ q, ε q ≤ 1) (hy : y ∈ c.target) : signedDistance c y = ‖y‖ - 1 := by
+    (hε : ∀ q, ε q ≤ 1) (hy : y ∈ c.target) : coordinate c.toOpenPartialHomeomorph y = ‖y‖ - 1 := by
   obtain ⟨⟨q, r⟩, hp, rfl⟩ := h.exists_eq_riemannianExpAlong hy
   have hr := abs_lt.1 ((h.mem_source_iff.1 hp).trans_le (hε q))
   have hq := norm_eq_one_of_sub_one q
-  rw [h.signedDistance_riemannianExpAlong hp, riemannianExpAlong_norm_sq_sub_one, norm_smul, hq,
+  rw [h.coordinate_riemannianExpAlong hp, riemannianExpAlong_norm_sq_sub_one, norm_smul, hq,
     Real.norm_of_nonneg (by linarith [hr.1])]
   ring
 

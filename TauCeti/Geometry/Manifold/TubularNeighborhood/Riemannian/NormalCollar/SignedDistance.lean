@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Sides
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Tube
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Riemannian.Distance.UnitGradient
@@ -16,18 +17,18 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Length
 Let `c` be a normal tube (`TauCeti.Manifold.IsNormalTube`) around a hypersurface `i : M → N` with
 unit normal field `ν`: a diffeomorphism of `{(x, r) | |r| < ε x}` onto an open neighbourhood `W` of
 the image `Σ` of `i`, given by the normal exponential `E (x, r) = exp_{i x} (r ν x)`. The **signed
-distance** read in the tube is the second coordinate `r_Σ : W → ℝ` of its inverse
-(`TauCeti.Manifold.signedDistance`), so that `r_Σ (E (x, r)) = r`.
+distance** read in the tube is its collar coordinate (`TauCeti.NormalCollar.coordinate`), the second
+coordinate `r_Σ : W → ℝ` of the inverse of `c`, so that `r_Σ (E (x, r)) = r`.
 
-* `r_Σ` is smooth on `W` (`TauCeti.Manifold.contMDiffOn_signedDistance`).
+* `r_Σ` is smooth on `W` (`TauCeti.NormalCollar.contMDiffOn_coordinate`).
 * Its gradient at `E (x, r)` is the velocity `dE(∂_r)` of the normal geodesic
-  (`TauCeti.Manifold.IsNormalTube.mgradient_signedDistance`). This is the Gauss lemma for
+  (`TauCeti.Manifold.IsNormalTube.mgradient_coordinate`). This is the Gauss lemma for
   hypersurfaces. Hence `|grad r_Σ| = 1` on `W`
-  (`TauCeti.Manifold.IsNormalTube.norm_mgradient_signedDistance`) and `grad r_Σ = ν` on `Σ`
-  (`TauCeti.Manifold.IsNormalTube.mgradient_signedDistance_apply`).
+  (`TauCeti.Manifold.IsNormalTube.norm_mgradient_coordinate`) and `grad r_Σ = ν` on `Σ`
+  (`TauCeti.Manifold.IsNormalTube.mgradient_coordinate_apply`).
 * There is an open neighbourhood `W' ⊆ W` of `Σ` on which `|r_Σ|` is the Riemannian distance of `N`
-  to `Σ` (`TauCeti.Manifold.IsNormalTube.exists_isOpen_ofReal_abs_signedDistance_eq`, and
-  `TauCeti.Manifold.IsNormalTube.exists_isOpen_ofReal_abs_signedDistance_eq_infEDist` when the
+  to `Σ` (`TauCeti.Manifold.IsNormalTube.exists_isOpen_ofReal_abs_coordinate_eq`, and
+  `TauCeti.Manifold.IsNormalTube.exists_isOpen_ofReal_abs_coordinate_eq_infEDist` when the
   distance of `N` is its Riemannian distance).
 
 On `W ∖ W'` the function `r_Σ` need not be the distance to `Σ` up to sign: another part of `Σ` may
@@ -55,7 +56,7 @@ noncomputable section
 open Bundle Function Manifold Set
 open scoped ContDiff ENNReal InnerProductSpace Manifold Topology
 
-namespace TauCeti.Manifold
+namespace TauCeti
 
 variable {E H M V G N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -63,51 +64,34 @@ variable {E H M V G N : Type*}
   [NormedAddCommGroup V] [NormedSpace ℝ V] [TopologicalSpace G] {J : ModelWithCorners ℝ V G}
   [TopologicalSpace N] [ChartedSpace G N]
 
-/-- The **signed distance** of a hypersurface read in a tube `c : M × ℝ → N` around it: the second
-coordinate `r` of the inverse of `c`. For a normal tube (`TauCeti.Manifold.IsNormalTube`) its
-absolute value is the distance to the hypersurface near the hypersurface
-(`TauCeti.Manifold.IsNormalTube.exists_isOpen_ofReal_abs_signedDistance_eq`). It is only meaningful
-on the target of `c`. -/
-def signedDistance (c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞) (y : N) : ℝ :=
-  (c.symm y).2
+namespace NormalCollar
 
-theorem signedDistance_def (c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞) (y : N) :
-    signedDistance c y = (c.symm y).2 :=
-  (rfl)
-
-/-- The signed distance of `c (x, r)` is `r`. -/
-theorem signedDistance_apply (c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞) {p : M × ℝ}
-    (hp : p ∈ c.source) : signedDistance c (c p) = p.2 :=
-  congrArg Prod.snd (c.left_inv hp)
-
-/-- The signed distance is smooth on the target of the tube. -/
-theorem contMDiffOn_signedDistance (c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞) :
-    ContMDiffOn J 𝓘(ℝ) ∞ (signedDistance c) c.target :=
-  contMDiff_snd.comp_contMDiffOn c.contMDiffOn_invFun
-
-/-- The signed distance is smooth at the points of the target of the tube. -/
-theorem contMDiffAt_signedDistance (c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞) {y : N}
-    (hy : y ∈ c.target) : ContMDiffAt J 𝓘(ℝ) ∞ (signedDistance c) y :=
-  (contMDiffOn_signedDistance c).contMDiffAt (c.open_target.mem_nhds hy)
-
-/-- If `c` is given by `F` on its source, the differential of the signed distance at `F p` maps
+/-- If `c` is given by `F` on its source, the differential of the collar coordinate at `F p` maps
 `dF (u, s)` to `s`. -/
-theorem mvfderiv_signedDistance_mfderiv (c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞)
+theorem mvfderiv_coordinate_mfderiv {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞}
     {F : M × ℝ → N} (hF : EqOn c F c.source) {p : M × ℝ} (hp : p ∈ c.source)
     (w : TangentSpace (I.prod 𝓘(ℝ, ℝ)) p) :
-    mvfderiv J (signedDistance c) (F p) (mfderiv (I.prod 𝓘(ℝ, ℝ)) J F p w) = w.2 := by
+    mvfderiv J (coordinate c.toOpenPartialHomeomorph) (F p)
+      (mfderiv (I.prod 𝓘(ℝ, ℝ)) J F p w) = w.2 := by
   have hc : MDifferentiableAt (I.prod 𝓘(ℝ, ℝ)) J F p :=
     ((c.contMDiffOn_toFun.congr hF.symm).contMDiffAt
       (c.open_source.mem_nhds hp)).mdifferentiableAt (by simp)
-  have hr := (contMDiffAt_signedDistance c (hF hp ▸ c.map_source hp)).mdifferentiableAt (by simp)
-  have heq : signedDistance c ∘ F =ᶠ[𝓝 p] Prod.snd :=
+  have hr := (contMDiffAt_coordinate (c := c) (hF hp ▸ c.map_source hp)).mdifferentiableAt (by simp)
+  have heq : coordinate c.toOpenPartialHomeomorph ∘ F =ᶠ[𝓝 p] Prod.snd :=
     Filter.eventually_of_mem (c.open_source.mem_nhds hp) fun q hq ↦
-      (congrArg (signedDistance c) (hF hq).symm).trans (signedDistance_apply c hq)
+      (congrArg (coordinate c.toOpenPartialHomeomorph) (hF hq).symm).trans (coordinate_apply hq)
   rw [← mvfderiv_comp_apply p hr hc, heq.mvfderiv_eq]
   have h : mfderiv (I.prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ) (Prod.snd : M × ℝ → ℝ) p w = w.2 := by
     rw [mfderiv_snd]
     rfl
   exact h
+
+end NormalCollar
+
+namespace Manifold
+
+open NormalCollar (coordinate contMDiffAt_coordinate contMDiffOn_coordinate
+  mvfderiv_coordinate_mfderiv)
 
 variable [FiniteDimensional ℝ V] [IsManifold J ∞ N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
@@ -118,27 +102,29 @@ variable [FiniteDimensional ℝ V] [IsManifold J ∞ N]
 namespace IsNormalTube
 
 /-- The signed distance of `E (x, r) = exp_{i x} (r ν x)` is `r`. -/
-theorem signedDistance_riemannianExpAlong (h : IsNormalTube i ν ε c) {p : M × ℝ}
-    (hp : p ∈ c.source) : signedDistance c (riemannianExpAlong J i ν p) = p.2 := by
-  rw [← h.eqOn hp, signedDistance_apply c hp]
+theorem coordinate_riemannianExpAlong (h : IsNormalTube i ν ε c) {p : M × ℝ}
+    (hp : p ∈ c.source) :
+    coordinate c.toOpenPartialHomeomorph (riemannianExpAlong J i ν p) = p.2 := by
+  rw [← h.eqOn hp]
+  exact NormalCollar.coordinate_apply hp
 
 variable [J.Boundaryless] [T2Space N]
 
 /-- The signed distance vanishes on the hypersurface. -/
-theorem signedDistance_apply_eq_zero (h : IsNormalTube i ν ε c) (x : M) :
-    signedDistance c (i x) = 0 := by
-  simpa using h.signedDistance_riemannianExpAlong (h.mk_zero_mem_source x)
+theorem coordinate_apply_eq_zero (h : IsNormalTube i ν ε c) (x : M) :
+    coordinate c.toOpenPartialHomeomorph (i x) = 0 := by
+  simpa using h.coordinate_riemannianExpAlong (h.mk_zero_mem_source x)
 
 /-- In the tube, the signed distance vanishes exactly on the hypersurface. -/
-theorem signedDistance_eq_zero_iff (h : IsNormalTube i ν ε c) {y : N} (hy : y ∈ c.target) :
-    signedDistance c y = 0 ↔ y ∈ range i := by
+theorem coordinate_eq_zero_iff (h : IsNormalTube i ν ε c) {y : N} (hy : y ∈ c.target) :
+    coordinate c.toOpenPartialHomeomorph y = 0 ↔ y ∈ range i := by
   refine ⟨fun h0 ↦ ?_, ?_⟩
   · obtain ⟨⟨x, r⟩, hp, rfl⟩ := h.exists_eq_riemannianExpAlong hy
-    rw [h.signedDistance_riemannianExpAlong hp] at h0
+    rw [h.coordinate_riemannianExpAlong hp] at h0
     obtain rfl : r = 0 := h0
     exact ⟨x, (riemannianExpAlong_mk_zero x).symm⟩
   · rintro ⟨x, rfl⟩
-    exact h.signedDistance_apply_eq_zero x
+    exact h.coordinate_apply_eq_zero x
 
 /-! ### The gradient -/
 
@@ -148,8 +134,8 @@ variable [BoundarylessManifold I M]
 
 /-- **The gradient of the signed distance.** At `E (x, r)` it is the velocity `dE(∂_r)` of the
 normal geodesic through `i x`. -/
-theorem mgradient_signedDistance (h : IsNormalTube i ν ε c) {p : M × ℝ} (hp : p ∈ c.source) :
-    mgradient J (signedDistance c) (riemannianExpAlong J i ν p) =
+theorem mgradient_coordinate (h : IsNormalTube i ν ε c) {p : M × ℝ} (hp : p ∈ c.source) :
+    mgradient J (coordinate c.toOpenPartialHomeomorph) (riemannianExpAlong J i ν p) =
       mfderiv (I.prod 𝓘(ℝ)) J (riemannianExpAlong J i ν) p (0, (1 : ℝ)) := by
   symm
   refine eq_mgradient_iff.2 fun w ↦ ?_
@@ -158,7 +144,7 @@ theorem mgradient_signedDistance (h : IsNormalTube i ν ε c) {p : M × ℝ} (hp
     ((c.isLocalDiffeomorphAt _ _ _ hp).congr_of_eventuallyEq
       (h.eqOn.symm.eventuallyEq_of_mem (c.open_source.mem_nhds hp))).isInvertible_mfderiv (by simp)
   obtain ⟨⟨u, s⟩, rfl⟩ := hinv.surjective w
-  have hdr := mvfderiv_signedDistance_mfderiv c h.eqOn hp (u, s)
+  have hdr := mvfderiv_coordinate_mfderiv h.eqOn hp (u, s)
   rw [hdr]
   have hν1 : ContMDiff I J.tangent 1 fun x ↦ (⟨i x, ν x⟩ : TangentBundle J N) :=
     h.contMDiff.of_le (by simp)
@@ -182,24 +168,24 @@ theorem mgradient_signedDistance (h : IsNormalTube i ν ε c) {p : M × ℝ} (hp
   norm_num
 
 /-- **The eikonal equation**: the gradient of the signed distance has norm one on the tube. -/
-theorem norm_mgradient_signedDistance (h : IsNormalTube i ν ε c) {y : N} (hy : y ∈ c.target) :
-    ‖mgradient J (signedDistance c) y‖ = 1 := by
+theorem norm_mgradient_coordinate (h : IsNormalTube i ν ε c) {y : N} (hy : y ∈ c.target) :
+    ‖mgradient J (coordinate c.toOpenPartialHomeomorph) y‖ = 1 := by
   obtain ⟨p, hp, rfl⟩ := h.exists_eq_riemannianExpAlong hy
-  rw [h.mgradient_signedDistance hp, norm_mfderiv_riemannianExpAlong_inr
+  rw [h.mgradient_coordinate hp, norm_mfderiv_riemannianExpAlong_inr
     (h.contMDiff.of_le (by simp)) (h.source_subset hp), h.norm_eq_one]
 
 /-- The gradient of the signed distance along the hypersurface is the unit normal `ν`. -/
-theorem mgradient_signedDistance_apply (h : IsNormalTube i ν ε c) (x : M) :
-    mgradient J (signedDistance c) (i x) = ν x := by
+theorem mgradient_coordinate_apply (h : IsNormalTube i ν ε c) (x : M) :
+    mgradient J (coordinate c.toOpenPartialHomeomorph) (i x) = ν x := by
   symm
   refine eq_mgradient_iff.2 fun w ↦ ?_
-  have hx := h.mgradient_signedDistance (h.mk_zero_mem_source x)
+  have hx := h.mgradient_coordinate (h.mk_zero_mem_source x)
   rw [mfderiv_riemannianExpAlong_inr (h.contMDiff.of_le (by simp))
     (mk_zero_mem_riemannianExpAlongDomain x)] at hx
   -- Both sides are vectors at `E (x, 0) = i x`; compare them in the tangent bundle.
   have h1 : (⟨riemannianExpAlong J i ν (x, 0),
-      mgradient J (signedDistance c) (riemannianExpAlong J i ν (x, 0))⟩ : TangentBundle J N) =
-      ⟨i x, ν x⟩ := by
+      mgradient J (coordinate c.toOpenPartialHomeomorph) (riemannianExpAlong J i ν (x, 0))⟩ :
+        TangentBundle J N) = ⟨i x, ν x⟩ := by
     rw [hx]
     have h2 (γ : ℝ → N) (hγ : γ = maximalGeodesic J N (i x) (ν x)) :
         (⟨γ 0, curveVelocity J γ 0⟩ : TangentBundle J N) = ⟨i x, ν x⟩ := by
@@ -211,12 +197,12 @@ theorem mgradient_signedDistance_apply (h : IsNormalTube i ν ε c) (x : M) :
   rw [← inner_mgradient, ← eq_of_heq (TotalSpace.mk.inj h1).2]
 
 /-- The differential of the signed distance has norm at most one on the tube. -/
-theorem norm_mvfderiv_signedDistance_apply_le (h : IsNormalTube i ν ε c) {y : N}
+theorem norm_mvfderiv_coordinate_apply_le (h : IsNormalTube i ν ε c) {y : N}
     (hy : y ∈ c.target) (v : TangentSpace J y) :
-    ‖mvfderiv J (signedDistance c) y v‖ ≤ ‖v‖ := by
+    ‖mvfderiv J (coordinate c.toOpenPartialHomeomorph) y v‖ ≤ ‖v‖ := by
   rw [← inner_mgradient]
-  simpa [h.norm_mgradient_signedDistance hy] using
-    norm_inner_le_norm (𝕜 := ℝ) (mgradient J (signedDistance c) y) v
+  simpa [h.norm_mgradient_coordinate hy] using
+    norm_inner_le_norm (𝕜 := ℝ) (mgradient J (coordinate c.toOpenPartialHomeomorph) y) v
 
 end Gradient
 
@@ -224,9 +210,9 @@ end Gradient
 
 /-- The distance from `y` in the tube to the hypersurface is at most `|r_Σ y|`. -/
 theorem iInf_riemannianEDist_le (h : IsNormalTube i ν ε c) {y : N} (hy : y ∈ c.target) :
-    ⨅ x, riemannianEDist J y (i x) ≤ ENNReal.ofReal |signedDistance c y| := by
+    ⨅ x, riemannianEDist J y (i x) ≤ ENNReal.ofReal |coordinate c.toOpenPartialHomeomorph y| := by
   obtain ⟨⟨x, r⟩, hp, rfl⟩ := h.exists_eq_riemannianExpAlong hy
-  rw [h.signedDistance_riemannianExpAlong hp]
+  rw [h.coordinate_riemannianExpAlong hp]
   refine (iInf_le _ x).trans ?_
   have hr : r ∈ geodesicInterval J N (i x) (ν x) :=
     mk_mem_riemannianExpAlongDomain_iff.1 (h.source_subset hp)
@@ -243,21 +229,23 @@ variable [BoundarylessManifold I M]
 
 /-- At a point `y` with `|r_Σ y|` at most the distance from `y` to the complement of the tube,
 `|r_Σ y|` is the distance from `y` to the hypersurface. -/
-theorem ofReal_abs_signedDistance_eq (h : IsNormalTube i ν ε c) {y : N} (hy : y ∈ c.target)
-    (hyc : ENNReal.ofReal |signedDistance c y| ≤ ⨅ z ∈ c.targetᶜ, riemannianEDist J y z) :
-    ENNReal.ofReal |signedDistance c y| = ⨅ x, riemannianEDist J y (i x) := by
+theorem ofReal_abs_coordinate_eq (h : IsNormalTube i ν ε c) {y : N} (hy : y ∈ c.target)
+    (hyc : ENNReal.ofReal |coordinate c.toOpenPartialHomeomorph y| ≤
+      ⨅ z ∈ c.targetᶜ, riemannianEDist J y z) :
+    ENNReal.ofReal |coordinate c.toOpenPartialHomeomorph y| = ⨅ x, riemannianEDist J y (i x) := by
   refine le_antisymm (le_iInf fun x ↦ ?_) (h.iInf_riemannianEDist_le hy)
   have := min_edist_le_riemannianEDist c.open_target
-    ((contMDiffOn_signedDistance c).of_le (by simp))
-    (fun _ hz ↦ h.norm_mvfderiv_signedDistance_apply_le hz) y (i x)
-  rwa [h.signedDistance_apply_eq_zero, edist_dist, Real.dist_0_eq_abs, min_eq_left hyc] at this
+    ((contMDiffOn_coordinate (c := c)).of_le (by simp))
+    (fun _ hz ↦ h.norm_mvfderiv_coordinate_apply_le hz) y (i x)
+  rwa [h.coordinate_apply_eq_zero, edist_dist, Real.dist_0_eq_abs, min_eq_left hyc] at this
 
 /-- **The signed distance is the distance near the hypersurface.** There is an open neighbourhood
 `W'` of the hypersurface `Σ = range i`, inside the tube, with `|r_Σ y| = d_N(y, Σ)` for every
 `y ∈ W'`, where `d_N` is the Riemannian distance of `N`. -/
-theorem exists_isOpen_ofReal_abs_signedDistance_eq (h : IsNormalTube i ν ε c) [RegularSpace N] :
+theorem exists_isOpen_ofReal_abs_coordinate_eq (h : IsNormalTube i ν ε c) [RegularSpace N] :
     ∃ W' : Set N, IsOpen W' ∧ range i ⊆ W' ∧ W' ⊆ c.target ∧
-      ∀ y ∈ W', ENNReal.ofReal |signedDistance c y| = ⨅ x, riemannianEDist J y (i x) := by
+      ∀ y ∈ W', ENNReal.ofReal |coordinate c.toOpenPartialHomeomorph y| =
+        ⨅ x, riemannianEDist J y (i x) := by
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
   have : IsContinuousRiemannianBundle V (fun y : N ↦ TangentSpace J y) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := ∞)
@@ -265,16 +253,17 @@ theorem exists_isOpen_ofReal_abs_signedDistance_eq (h : IsNormalTube i ν ε c) 
   -- The Riemannian distance induces the topology of `N`.
   let : PseudoEMetricSpace N := .ofRiemannianMetric J N
   have hinf (y : N) : ⨅ z ∈ c.targetᶜ, riemannianEDist J y z = Metric.infEDist y c.targetᶜ := rfl
-  refine ⟨c.target ∩ {y | ENNReal.ofReal |signedDistance c y| < Metric.infEDist y c.targetᶜ},
-    ?_, ?_, inter_subset_left, fun y hy ↦ h.ofReal_abs_signedDistance_eq hy.1 ?_⟩
+  refine ⟨c.target ∩
+    {y | ENNReal.ofReal |coordinate c.toOpenPartialHomeomorph y| < Metric.infEDist y c.targetᶜ},
+    ?_, ?_, inter_subset_left, fun y hy ↦ h.ofReal_abs_coordinate_eq hy.1 ?_⟩
   · refine isOpen_iff_mem_nhds.2 fun y hy ↦
       Filter.inter_mem (c.open_target.mem_nhds hy.1) (ContinuousAt.eventually_lt ?_ ?_ hy.2)
     · exact ENNReal.continuous_ofReal.continuousAt.comp
-        (contMDiffAt_signedDistance c hy.1).continuousAt.abs
+        (contMDiffAt_coordinate (c := c) hy.1).continuousAt.abs
     · exact Metric.continuous_infEDist.continuousAt
   · rintro _ ⟨x, rfl⟩
     refine ⟨h.mem_target x, ?_⟩
-    rw [mem_ofPred_eq, h.signedDistance_apply_eq_zero, abs_zero, ENNReal.ofReal_zero,
+    rw [mem_ofPred_eq, h.coordinate_apply_eq_zero, abs_zero, ENNReal.ofReal_zero,
       Metric.infEDist_pos_iff_notMem_closure, c.open_target.isClosed_compl.closure_eq]
     exact fun hx ↦ hx (h.mem_target x)
   · rw [hinf]
@@ -291,17 +280,20 @@ variable {N : Type*} [EMetricSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
 
 /-- If the distance of the ambient space is its Riemannian distance, then near the hypersurface the
 absolute value of the signed distance is the distance `Metric.infEDist` to the hypersurface. -/
-theorem IsNormalTube.exists_isOpen_ofReal_abs_signedDistance_eq_infEDist {i : M → N}
+theorem IsNormalTube.exists_isOpen_ofReal_abs_coordinate_eq_infEDist {i : M → N}
     {ν : (x : M) → TangentSpace J (i x)} {ε : M → ℝ}
     {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞} (h : IsNormalTube i ν ε c) :
     ∃ W' : Set N, IsOpen W' ∧ range i ⊆ W' ∧ W' ⊆ c.target ∧
-      ∀ y ∈ W', ENNReal.ofReal |signedDistance c y| = Metric.infEDist y (range i) := by
-  obtain ⟨W', hW', hi, hW'c, h'⟩ := h.exists_isOpen_ofReal_abs_signedDistance_eq
+      ∀ y ∈ W', ENNReal.ofReal |coordinate c.toOpenPartialHomeomorph y| =
+        Metric.infEDist y (range i) := by
+  obtain ⟨W', hW', hi, hW'c, h'⟩ := h.exists_isOpen_ofReal_abs_coordinate_eq
   refine ⟨W', hW', hi, hW'c, fun y hy ↦ (h' y hy).trans ?_⟩
   simp only [Metric.infEDist, iInf_range, IsRiemannianManifold.out (I := J)]
 
 end EMetricSpace
 
-end TauCeti.Manifold
+end Manifold
+
+end TauCeti
 
 end

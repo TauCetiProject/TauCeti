@@ -34,7 +34,8 @@ collar. This file proves:
   on the positive side, on the negative side or on `f M` according as its collar coordinate is
   positive, negative or zero;
 * `TauCeti.NormalCollar.contMDiffOn_coordinate`: when `c` is a `C^n` partial diffeomorphism, the
-  collar coordinate is `C^n` on `U`.
+  collar coordinate is `C^n` on `U`, and at each point of `U`
+  (`TauCeti.NormalCollar.contMDiffAt_coordinate`).
 -/
 
 public section
@@ -221,6 +222,11 @@ diffeomorphism `c : M × ℝ → N` is `C^n` on the image of `c`. -/
 theorem contMDiffOn_coordinate {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N n} :
     ContMDiffOn J 𝓘(ℝ) n (coordinate c.toOpenPartialHomeomorph) c.target :=
   contMDiff_snd.comp_contMDiffOn c.symm.contMDiffOn
+
+/-- The collar coordinate of a `C^n` partial diffeomorphism is `C^n` at the points of its image. -/
+theorem contMDiffAt_coordinate {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N n} {y : N}
+    (hy : y ∈ c.target) : ContMDiffAt J 𝓘(ℝ) n (coordinate c.toOpenPartialHomeomorph) y :=
+  contMDiffOn_coordinate.contMDiffAt (c.open_target.mem_nhds hy)
 
 end Smooth
 
