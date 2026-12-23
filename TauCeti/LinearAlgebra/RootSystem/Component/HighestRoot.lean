@@ -14,7 +14,6 @@ import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Positive
 import TauCeti.LinearAlgebra.RootSystem.Component.BaseChange.Basic
 import TauCeti.LinearAlgebra.RootSystem.Dominance
-import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
