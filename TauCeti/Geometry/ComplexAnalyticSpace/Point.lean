@@ -177,7 +177,13 @@ theorem exists_point_hom_base_eq (x : X.obj.left) :
     rw [closedAnalyticSubspace.mapOver_left]
     exact (LocallyRingedSpace.uliftMap_base_apply _ _).trans
       (ULift.ext (Subtype.ext (closedAnalyticSubspace.map_base_apply _ _ _)))
-  exact congrArg c.left.base ((congrArg m.left.base hy).trans hm)
+  have hcomp : (pointModelIso.{u}.inv ≫ m ≫ c).left.base =
+      pointModelIso.{u}.inv.left.base ≫ m.left.base ≫ c.left.base := by
+    rw [Over.comp_left, Over.comp_left, LocallyRingedSpace.comp_base, LocallyRingedSpace.comp_base]
+  rw [ObjectProperty.homMk_hom]
+  refine (ConcreteCategory.congr_hom hcomp _).trans ((TopCat.comp_app _ _ _).trans ?_)
+  exact (congrArg (m.left.base ≫ c.left.base) hy).trans
+    ((TopCat.comp_app _ _ _).trans (congrArg c.left.base hm))
 
 /-- **The points of a complex analytic space are its complex points.** The morphisms from
 `Spec ℂ` to `X` correspond to the points of `X`, a morphism corresponding to its image. -/
@@ -209,8 +215,10 @@ followed by `f`. -/
 @[simp]
 theorem pointHomEquiv_symm_map {Y : ComplexAnalyticSpace.{u}} (f : X ⟶ Y) (x : X.obj.left) :
     Y.pointHomEquiv.symm (f.hom.left.base x) = X.pointHomEquiv.symm x ≫ f := by
-  rw [Equiv.symm_apply_eq]
-  exact (congrArg f.hom.left.base (pointHomEquiv_symm_base x)).symm
+  rw [Equiv.symm_apply_eq, pointHomEquiv_apply, ObjectProperty.FullSubcategory.comp_hom,
+    Over.comp_left, LocallyRingedSpace.comp_base]
+  exact ((TopCat.comp_app _ _ _).trans
+    (congrArg f.hom.left.base (pointHomEquiv_symm_base x))).symm
 
 end ComplexAnalyticSpace
 

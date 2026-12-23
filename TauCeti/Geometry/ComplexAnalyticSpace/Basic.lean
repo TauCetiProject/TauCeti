@@ -207,7 +207,9 @@ theorem toOverStalkEquiv_constantGerm (z : zeroLocus J) (c : ULift.{u} ℂ) :
       A.ulift.{u}.presheaf.Γgerm (ULift.up z) (ULift.up (constRingHom J c.down)) := by
     refine (constantGerm_apply _ _ _).trans ?_
     refine (LocallyRingedSpace.stalkMap_toStalk_apply (toOver.{u} J).hom _ c).trans ?_
-    refine congrArg _ ((ConcreteCategory.congr_hom (A.ulift.{u}.Γ_map_toΓSpec_comp f) c).trans ?_)
+    refine congrArg _ ?_
+    rw [toOver_hom]
+    refine (ConcreteCategory.congr_hom (A.ulift.{u}.Γ_map_toΓSpec_comp f) c).trans ?_
     exact (CommRingCat.comp_apply _ _ _).trans (A.uliftΓIso_inv_apply _)
   refine (congrArg _ h₁).trans ((toOverStalkEquiv_germ (Opens.mem_top _) _).trans ?_)
   rw [constRingHom_apply]

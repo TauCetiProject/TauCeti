@@ -114,8 +114,9 @@ theorem constantGerm_id_bijective (x : (Spec (CommRingCat.of K)).toLocallyRinged
     Function.Bijective (constantGerm (𝟙 (Spec (CommRingCat.of K)).toLocallyRingedSpace) x) := by
   have h : constantGerm (𝟙 (Spec (CommRingCat.of K)).toLocallyRingedSpace) x =
       (StructureSheaf.toStalk K x).hom :=
-    RingHom.ext fun c ↦ ConcreteCategory.congr_hom (LocallyRingedSpace.stalkMap_id _ x)
-      (StructureSheaf.toStalk K x c)
+    RingHom.ext fun c ↦ (constantGerm_apply _ _ _).trans
+      (ConcreteCategory.congr_hom (LocallyRingedSpace.stalkMap_id _ x)
+        (StructureSheaf.toStalk K x c))
   rw [h]
   exact TauCeti.AlgebraicGeometry.StructureSheaf.toStalk_bijective x
 

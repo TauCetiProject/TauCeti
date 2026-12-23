@@ -90,6 +90,10 @@ private def pointHom (x : Points (R := ULift.{u} ℂ) f) :
       (congrArg Scheme.Hom.toLRSHom (x.property.trans (Spec.algebraMap_self _))).trans
         point_obj_hom.symm
 
+private theorem pointHom_left (x : Points (R := ULift.{u} ℂ) f) :
+    (pointHom x).left = x.val.toLRSHom :=
+  Over.homMk_left _ _
+
 /-! ### Values of regular functions along a morphism from a local model -/
 
 section LocalModel
@@ -155,8 +159,9 @@ morphism `φ` over `Spec ℂ`: the composite of `φ` with the morphism from `Spe
 def complexPoint (φ : A.obj ⟶ Over.mk f.toLRSHom) (a : A.obj.left) :
     Points (R := ULift.{u} ℂ) f :=
   ⟨⟨((A.pointHomEquiv.symm a).hom ≫ φ).left⟩, by
-    refine Scheme.Hom.ext' ((Over.w ((A.pointHomEquiv.symm a).hom ≫ φ)).trans ?_)
-    rw [point_obj_hom, Spec.algebraMap_self]⟩
+    refine Scheme.Hom.ext' ?_
+    rw [Scheme.Hom.comp_toLRSHom, Spec.algebraMap_self]
+    exact (Over.w ((A.pointHomEquiv.symm a).hom ≫ φ)).trans point_obj_hom⟩
 
 /-- The underlying morphism of `complexPoint φ a` is the composite of `φ` with the morphism from
 `Spec ℂ` with image `a`. -/
@@ -167,16 +172,20 @@ theorem complexPoint_val_toLRSHom (φ : A.obj ⟶ Over.mk f.toLRSHom) (a : A.obj
 /-- The image of `complexPoint φ a` is the image of `a` under `φ`. -/
 @[simp]
 theorem complexPoint_val_closedPoint (φ : A.obj ⟶ Over.mk f.toLRSHom) (a : A.obj.left) :
-    (complexPoint φ a).val (IsLocalRing.closedPoint (ULift.{u} ℂ)) = φ.left.base a :=
-  congrArg φ.left.base (pointHomEquiv_symm_base a)
+    (complexPoint φ a).val (IsLocalRing.closedPoint (ULift.{u} ℂ)) = φ.left.base a := by
+  -- On points, a morphism of schemes is by definition the base map of the underlying morphism of
+  -- locally ringed spaces.
+  change (complexPoint φ a).val.toLRSHom.base (IsLocalRing.closedPoint (ULift.{u} ℂ)) = _
+  rw [complexPoint_val_toLRSHom, Over.comp_left, LocallyRingedSpace.comp_base]
+  exact (TopCat.comp_app _ _ _).trans (congrArg φ.left.base (pointHomEquiv_symm_base a))
 
 /-- The complex point of `a` along `l ≫ φ` is that of the image of `a` under `l` along `φ`. -/
 @[simp]
 theorem complexPoint_comp (l : A ⟶ B) (φ : B.obj ⟶ Over.mk f.toLRSHom) (a : A.obj.left) :
-    complexPoint (l.hom ≫ φ) a = complexPoint φ (l.hom.left.base a) :=
-  Subtype.ext <| Scheme.Hom.ext' <| congrArg CommaMorphism.left <|
-    ((congrArg (fun p : point ⟶ B ↦ p.hom ≫ φ)
-      (pointHomEquiv_symm_map l a)).trans (Category.assoc _ _ _)).symm
+    complexPoint (l.hom ≫ φ) a = complexPoint φ (l.hom.left.base a) := by
+  refine Subtype.ext (Scheme.Hom.ext' ?_)
+  rw [complexPoint_val_toLRSHom, complexPoint_val_toLRSHom, pointHomEquiv_symm_map,
+    ObjectProperty.FullSubcategory.comp_hom, Category.assoc]
 
 /-- Following `φ : A ⟶ X` by a morphism of schemes `j : X ⟶ Y` over `Spec ℂ` applies `j` to the
 complex points. -/
@@ -202,8 +211,10 @@ theorem continuous_complexPoint (φ : A.obj ⟶ Over.mk f.toLRSHom) :
   obtain ⟨n, U', J, -, c, hc, ⟨z, rfl⟩⟩ :=
     (isComplexAnalyticSpace_iff_exists_isOpenImmersion A.obj).mp A.property a
   refine hc.base_open.continuousAt_iff.mp ?_
+  have hbase (w) : (c ≫ φ).left.base w = φ.left.base (c.left.base w) := by
+    rw [Over.comp_left, LocallyRingedSpace.comp_base, TopCat.comp_app]
   exact continuousAt_sectionValue_toOver (c ≫ φ) (complexPoint φ ∘ c.left.base)
-    (fun w ↦ complexPoint_val_closedPoint φ _) z haU s
+    (fun w ↦ (complexPoint_val_closedPoint φ _).trans (hbase w).symm) z (by rwa [hbase]) s
 
 section Analytification
 
@@ -217,13 +228,11 @@ exactly one point of `B`. -/
 theorem complexPoint_bijective : Function.Bijective (complexPoint φ) := by
   refine ⟨fun a b hab ↦ ?_, fun x ↦ ?_⟩
   · refine B.pointHomEquiv.symm.injective ((hφ _).injective (Over.OverMorphism.ext ?_))
-    exact congrArg (fun x : Points (R := ULift.{u} ℂ) f ↦ x.val.toLRSHom) hab
+    rw [← complexPoint_val_toLRSHom, ← complexPoint_val_toLRSHom, hab]
   · obtain ⟨l, hl⟩ := (hφ _).surjective (pointHom x)
     refine ⟨B.pointHomEquiv l, Subtype.ext (Scheme.Hom.ext' ?_)⟩
-    have : (B.pointHomEquiv.symm (B.pointHomEquiv l)).hom ≫ φ = pointHom x := by
-      rw [Equiv.symm_apply_apply]
-      exact hl
-    exact congrArg CommaMorphism.left this
+    rw [complexPoint_val_toLRSHom, Equiv.symm_apply_apply, ← pointHom_left]
+    exact congrArg CommaMorphism.left hl
 
 include hφ in
 /-- The comparison of the analytification of a scheme with the scheme is injective on points. -/
@@ -298,8 +307,10 @@ theorem isHomeomorph_complexPoint : IsHomeomorph (complexPoint φ) := by
     fun a ↦ (E.symm_apply_eq.mpr ?_).symm
   have h1 : complexPoint φ (l.hom.left.base (H.symm (α a))) = complexPoint ψ (H.symm (α a)) := by
     rw [← complexPoint_comp, ← hl]
+  have hψ : ψ.left = (affineComparison I).left ≫ j.toLRSHom :=
+    (Over.comp_left _ _).trans (congrArg _ (Over.homMk_left _ _))
   have h2 : complexPoint ψ (H.symm (α a)) = SchemePointTopology.map j hj (α a) := by
-    rw [complexPoint_map (affineComparison I) j hj ψ (Over.comp_left _ _),
+    rw [complexPoint_map (affineComparison I) j hj ψ hψ,
       complexPoint_affineComparison, Homeomorph.apply_symm_apply]
   refine Eq.trans ?_ (h1.trans h2).symm
   rw [chartPoint_eq_map_comp_homEquivAlgHom_symm]
