@@ -51,6 +51,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   `⇑u =ᵐ[μ] g` and `⇑v =ᵐ[μ] h`, then `⇑(u + v) =ᵐ[μ] g + h`, and similarly for `-` and `•`.
 * `MeasureTheory.Lp.coeFn_finsetSum_smul_toLp`: the finite linear combination
   `∑ i ∈ s, c i • (hf i).toLp (f i)` is almost everywhere `fun x ↦ ∑ i ∈ s, c i • f i x`.
+* `MeasureTheory.Lp.coeFn_finsetSum_toLp`: the finite sum `∑ i ∈ s, (hf i).toLp (f i)` is
+  almost everywhere `fun x ↦ ∑ i ∈ s, f i x`.
 * `MeasureTheory.Lp.eLpNorm_smul_add_smul_coeFn`: the `Lᵖ` seminorm of
   `fun x ↦ a • u x + b • v x` is the extended norm of `a • u + b • v`.
 * `MeasureTheory.Lp.eNorm_sum_smul_eq_eLpNorm`, `MeasureTheory.Lp.norm_sum_smul_eq_toReal_eLpNorm`:
@@ -195,6 +197,14 @@ theorem coeFn_finsetSum_smul_toLp [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSM
   (coeFn_finsetSum s _).trans <|
     (eventuallyEq_sum fun i _ ↦ coeFn_smul_ae_eq_of_ae_eq (c i) (hf i).coeFn_toLp).trans
       (.of_forall fun x ↦ by simp [Finset.sum_apply])
+
+/-- A finite sum `∑ i ∈ s, (hf i).toLp (f i)` of `Lp` classes is almost everywhere the pointwise
+sum `fun x ↦ ∑ i ∈ s, f i x`. -/
+theorem coeFn_finsetSum_toLp {ι : Type*} {s : Finset ι} {f : ι → α → E}
+    (hf : ∀ i, MemLp (f i) p μ) :
+    ⇑(∑ i ∈ s, (hf i).toLp (f i)) =ᵐ[μ] fun x ↦ ∑ i ∈ s, f i x := by
+  rw [← MemLp.toLp_finsetSum (memLp_finsetSum s fun i _ ↦ hf i) hf]
+  exact MemLp.coeFn_toLp _
 
 /-- The extended norm of a finite linear combination of elements of `Lᵖ` is the `Lᵖ` seminorm of
 the pointwise linear combination of their representatives. -/

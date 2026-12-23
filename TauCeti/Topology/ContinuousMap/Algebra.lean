@@ -18,6 +18,9 @@ When a bundled continuous map `f : C(X, M₀)` into a topological monoid with ze
 evaluating `f⁻¹ʳ` at `x : X` agrees with `(f x)⁻¹ʳ` (`ContinuousMap.ringInverse_apply`). Without
 `IsUnit f`, `f⁻¹ʳ` vanishes globally even at points where `f x` is individually invertible.
 
+Postcomposition `ContinuousLinearMap.compLeftContinuous` with a continuous linear map `L` sends `u`
+to `x ↦ L (u x)` (`ContinuousLinearMap.compLeftContinuous_apply_apply`).
+
 For a continuous map `f : s → X` on a subset `s` of a topological additive group, the
 *displacement* `ContinuousMap.displacement f` is the continuous map `z ↦ z - f z`, whose zeros are
 the fixed points of `f` (`ContinuousMap.preimage_displacement_zero`).
@@ -26,6 +29,11 @@ For continuous maps `i : C(S, X)` and `j : C(S, Y)`, a pair `(f, g)` of function
 topological algebra lies in the fibre product `AlgHom.pullback` of the restrictions
 `ContinuousMap.compRightAlgHom R A i` and `ContinuousMap.compRightAlgHom R A j` exactly when
 `f ∘ i = g ∘ j` (`ContinuousMap.mem_pullback_compRightAlgHom_iff`).
+
+For a topological semiring `R`, not necessarily commutative or associative,
+`ContinuousMap.constRingHom X R` is the ring homomorphism `R →+* C(X, R)` taking an element to the
+constant function with that value.
+Mathlib's `ContinuousMap.C` is the algebra map from a commutative semiring of scalars.
 -/
 
 public section
@@ -35,12 +43,19 @@ open scoped Ring
 
 namespace ContinuousMap
 
+/-- Postcomposition with a continuous linear map is computed pointwise. -/
+theorem _root_.ContinuousLinearMap.compLeftContinuous_apply_apply {R X M N : Type*} [Semiring R]
+    [TopologicalSpace X] [AddCommMonoid M] [TopologicalSpace M] [ContinuousAdd M] [Module R M]
+    [ContinuousConstSMul R M] [AddCommMonoid N] [TopologicalSpace N] [ContinuousAdd N] [Module R N]
+    [ContinuousConstSMul R N] (L : M →L[R] N) (u : C(X, M)) (x : X) :
+    L.compLeftContinuous R X u x = L (u x) := (rfl)
+
 /-- Evaluating `f⁻¹ʳ` at a point `x` gives `(f x)⁻¹ʳ` whenever `f : C(X, M₀)` is a unit. -/
 theorem ringInverse_apply {X M₀ : Type*} [TopologicalSpace X] [MonoidWithZero M₀]
     [TopologicalSpace M₀] [ContinuousMul M₀] {f : C(X, M₀)} (hf : IsUnit f) (x : X) :
     f⁻¹ʳ x = (f x)⁻¹ʳ :=
   hf.map_ringInverse
-    ((Pi.evalMonoidHom (fun _ ↦ M₀) x).comp (FunLike.coeMonoidHom C(X, M₀) X (fun _ ↦ M₀)))
+    ((Pi.evalMonoidHom (fun _ ↦ M₀) x).comp (FunLike.coeMonoidHom C(X, M₀)))
 
 section Displacement
 
@@ -82,5 +97,27 @@ theorem mem_pullback_compRightAlgHom_iff {R A X Y S : Type*} [CommSemiring R] [S
     p ∈ AlgHom.pullback (compRightAlgHom R A i) (compRightAlgHom R A j) ↔
       ∀ s, p.1 (i s) = p.2 (j s) := by
   simp [ContinuousMap.ext_iff]
+
+section ConstRingHom
+
+variable (X R : Type*) [TopologicalSpace X] [NonAssocSemiring R] [TopologicalSpace R]
+  [IsTopologicalSemiring R]
+
+/-- The constant functions, as a ring homomorphism `R →+* C(X, R)`. -/
+def constRingHom : R →+* C(X, R) where
+  toFun := const X
+  map_one' := rfl
+  map_mul' _ _ := rfl
+  map_zero' := rfl
+  map_add' _ _ := rfl
+
+variable {X R}
+
+/-- The value of `constRingHom X R` at `r` is the constant function `r`. -/
+@[simp]
+theorem constRingHom_apply (r : R) : constRingHom X R r = const X r :=
+  (rfl)
+
+end ConstRingHom
 
 end ContinuousMap

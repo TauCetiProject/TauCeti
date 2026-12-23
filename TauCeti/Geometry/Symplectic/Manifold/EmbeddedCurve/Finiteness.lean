@@ -197,7 +197,7 @@ private theorem exists_area_consequences (hσ : SmoothTwoForm.Tames σ.val J) :
   set area := -closedFormHomologyPeriod σ
   have harea (A : ((singularChains ℤ).obj (TopCat.of X)).homology 2) :
       area A = -closedFormHomologyPeriod σ A := by
-    simp only [area, AddMonoidHom.neg_apply]
+    simp only [area, _root_.neg_apply]
   -- The classes of embedded images are comass bounded for the forms of `s`.
   have hcomass : IsComassBounded (AddMonoidHom.pi fun θ : s ↦
       closedFormHomologyPeriod (θ : closedForms I X 2)).toIntLinearMap area (∑ θ : s, K θ)

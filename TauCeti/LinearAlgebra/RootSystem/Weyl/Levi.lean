@@ -26,6 +26,9 @@ The main points are:
   `J` (`TauCeti.root_mem_closure_of_isPos_of_mem_leviRoots`), by linear independence of the simple
   roots. So an element of `W` keeping the simple roots of `J` positive keeps every positive root
   of `M_J` positive, and one making them negative makes every positive root of `M_J` negative.
+* Over an ordered field, if a nonnegative integer combination `x` of simple roots plus a simple
+  root `α` lies in the span of `J`, then `α ∈ J` and `x` lies in the span of `J`
+  (`RootPairing.Base.mem_and_mem_span_of_add_root_mem_span`).
 * `u` is the minimal representative of its coset `u W_J` exactly when it keeps the simple roots of
   `J` positive (`TauCeti.isMinimalCosetRep_iff_forall_mem_isPos`).
 * `W_J` permutes the roots of the unipotent radical
@@ -159,7 +162,7 @@ theorem not_isPos_weylGroupToPerm_of_mem_leviRoots {u : P.weylGroup}
   rw [← neg_root_mem_posRootCone_iff, ← weylGroup_apply_root]
   refine map_mem_posRootCone_of_mem_closure (-DistribSMul.toAddMonoidHom M u) (fun j hj ↦ ?_)
     (root_mem_closure_of_isPos_of_mem_leviRoots hi hJ)
-  rw [AddMonoidHom.neg_apply, DistribSMul.toAddMonoidHom_apply, weylGroup_apply_root]
+  rw [neg_apply, DistribSMul.toAddMonoidHom_apply, weylGroup_apply_root]
   exact neg_root_mem_posRootCone_iff.mpr (hu j hj)
 
 end Roots
@@ -294,3 +297,45 @@ theorem length_mul_mul_longestElement_add_length {w : P.weylGroup}
 end Weyl
 
 end TauCeti
+
+namespace RootPairing.Base
+
+variable {ι R M N : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
+
+/-- If the sum of a nonnegative integer combination `x` of simple roots and a simple root `α` lies
+in the span of a set `J` of simple roots, then `α ∈ J` and `x` lies in the span of `J`. -/
+theorem mem_and_mem_span_of_add_root_mem_span (b : P.Base) {J : Set b.support} {x : M}
+    (hx : x ∈ AddSubmonoid.closure (P.root '' b.support)) {j : b.support}
+    (h : x + P.root j ∈ Submodule.span R (P.root '' (Subtype.val '' J))) :
+    j ∈ J ∧ x ∈ Submodule.span R (P.root '' (Subtype.val '' J)) := by
+  classical
+  have hj : j ∈ J := by
+    -- Otherwise the coordinate of `α` vanishes on the span of `J`, but is at least `1` at `x + α`.
+    by_contra hj
+    obtain ⟨y, hy⟩ := b.exists_forall_root'_eq fun k ↦ if k = (j : ι) then (1 : R) else 0
+    set f := P.toLinearMap.flip y
+    -- `P.root' k` is the abbreviation `P.toLinearMap (P.root k)`, so `rw` closes the goal.
+    have hf {k : ι} (hk : k ∈ b.support) : f (P.root k) = if k = (j : ι) then 1 else 0 := by
+      rw [LinearMap.flip_apply, ← hy k hk]
+    have hJ : Submodule.span R (P.root '' (Subtype.val '' J)) ≤ LinearMap.ker f := by
+      refine Submodule.span_le.mpr ?_
+      rintro _ ⟨_, ⟨k, hk, rfl⟩, rfl⟩
+      exact (hf k.property).trans (ite_eq_right fun h ↦ hj ((Subtype.ext h : k = j) ▸ hk))
+    have hx' : 0 ≤ f x := by
+      clear h
+      induction hx using AddSubmonoid.closure_induction with
+      | mem _ hk =>
+        obtain ⟨k, hk, rfl⟩ := hk
+        rw [hf hk]
+        split_ifs <;> simp
+      | zero => simp
+      | add x y _ _ hx hy => exact map_add f x y ▸ add_nonneg hx hy
+    have := LinearMap.mem_ker.mp (hJ h)
+    rw [map_add, hf j.property, ite_eq_left rfl] at this
+    linarith
+  have hj' : P.root j ∈ Submodule.span R (P.root '' (Subtype.val '' J)) :=
+    Submodule.subset_span ⟨j, ⟨j, hj, rfl⟩, rfl⟩
+  exact ⟨hj, (Submodule.add_mem_iff_left _ hj').mp h⟩
+
+end RootPairing.Base
