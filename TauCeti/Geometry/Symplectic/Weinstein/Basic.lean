@@ -12,8 +12,8 @@ public import TauCeti.Geometry.Symplectic.Liouville.Skeleton
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.Maps.Proper.LocallyCompact
-import TauCeti.Topology.OmegaLimit
 
 /-!
 # Weinstein manifolds
@@ -149,6 +149,13 @@ theorem setOf_eq_zero_eq_criticalPoints (h : IsWeinstein σ α Z φ) :
     {p | Z p = 0} = criticalPoints I φ :=
   Set.ext fun _ ↦ h.eq_zero_iff
 
+/-- The zeros of the Liouville field of a Weinstein manifold in any set are finitely many, so they
+form a totally disconnected set. -/
+private theorem isTotallyDisconnected_setOf_eq_zero_inter [T1Space M] (h : IsWeinstein σ α Z φ)
+    (K : Set M) : IsTotallyDisconnected ({p | Z p = 0} ∩ K) :=
+  ((h.setOf_eq_zero_eq_criticalPoints ▸ h.finite_criticalPoints).inter_of_left K).isDiscrete
+    |>.isTotallyDisconnected
+
 variable [T2Space M] [BoundarylessManifold I M]
 
 /-- The trajectories of the Liouville field of a Weinstein manifold are the orbits of a flow, and
@@ -197,7 +204,7 @@ theorem exists_tendsto_flowOf_atTop (h : IsWeinstein σ α Z φ) {K : Set M} (hK
   obtain ⟨ψ, hψ, hZ, hcurve, hneg⟩ := h.exists_flow
   rw [hψ] at hxK ⊢
   exact Flow.exists_tendsto_atTop_of_mvfderiv_apply_lt_zero hZ hcurve hneg hK
-    ((h.setOf_eq_zero_eq_criticalPoints ▸ h.finite_criticalPoints).inter_of_left K) hxK
+    (h.isTotallyDisconnected_setOf_eq_zero_inter K) hxK
 
 /-- **Every trajectory of a Weinstein manifold converges backward in time** to a zero of the
 Liouville field, at a level of `φ` at most that of the starting point: the backward trajectory of
@@ -213,7 +220,7 @@ theorem exists_tendsto_flowOf_atBot (h : IsWeinstein σ α Z φ) (x : M) :
   rw [hψ] at hxK ⊢
   obtain ⟨p, hpx, hp, hlim⟩ := Flow.exists_tendsto_atBot_of_mvfderiv_apply_lt_zero hZ hcurve hneg
     (h.isProperMap.isCompact_preimage_Iic h.bddBelow (φ x))
-    ((h.setOf_eq_zero_eq_criticalPoints ▸ h.finite_criticalPoints).inter_of_left _) hxK
+    (h.isTotallyDisconnected_setOf_eq_zero_inter _) hxK
   exact ⟨p, hp, hpx, hlim⟩
 
 /-- **A point of a Weinstein manifold lies in the skeleton exactly when its forward trajectory
@@ -221,23 +228,11 @@ converges to a zero of the Liouville field.** -/
 theorem mem_liouvilleSkeleton_iff (h : IsWeinstein σ α Z φ) :
     x ∈ liouvilleSkeleton Z ↔
       ∃ p, Z p = 0 ∧ Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p) := by
-  rw [mem_liouvilleSkeleton]
-  constructor
-  · rintro ⟨K, hK, hxK⟩
-    obtain ⟨p, -, hp⟩ := h.exists_tendsto_flowOf_atTop hK ((eventually_ge_atTop 0).mono hxK)
-    exact ⟨p, hp⟩
-  · rintro ⟨p, -, hlim⟩
-    have := h.isProperMap.weaklyLocallyCompactSpace
-    have : Nonempty M := ⟨x⟩
-    obtain ⟨ψ, hψ, -⟩ := h.exists_flow
-    rw [hψ] at hlim ⊢
-    -- The only cluster point of the trajectory is its limit, so its closure is compact.
-    refine ⟨closure ((fun t ↦ ψ t x) '' Ici 0),
-      (ψ.continuous continuous_id continuous_const).continuousOn
-        |>.isCompact_closure_image_Ici_iff_nonempty_isCompact_setOf_mapClusterPt.2 ?_,
-      fun t ht ↦ subset_closure (mem_image_of_mem (fun t ↦ ψ t x) ht)⟩
-    simp only [id_eq, hlim.setOf_mapClusterPt_eq_singleton]
-    exact ⟨singleton_nonempty p, isCompact_singleton⟩
+  refine ⟨fun hx ↦ ?_, fun ⟨_, _, hlim⟩ ↦ mem_liouvilleSkeleton_of_tendsto
+    (h.contMDiff.of_le (by simp)) h.isCompleteVectorField hlim⟩
+  obtain ⟨K, hK, hxK⟩ := mem_liouvilleSkeleton.1 hx
+  obtain ⟨p, -, hp⟩ := h.exists_tendsto_flowOf_atTop hK ((eventually_ge_atTop 0).mono hxK)
+  exact ⟨p, hp⟩
 
 /-- **The skeleton of a Weinstein manifold is the union of the stable sets of the zeros of its
 Liouville field.** The skeleton is the set of points whose forward trajectory stays in some compact

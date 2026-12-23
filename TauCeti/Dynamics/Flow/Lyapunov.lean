@@ -17,10 +17,10 @@ import TauCeti.Topology.OmegaLimit
 
 Let `φ` be a flow of `ℝ` on a Hausdorff space and `g` a function that is antitone along an orbit
 which stays in a compact set `K` for large times. Suppose that the cluster points of this orbit
-along whose own orbit `g` is constant are contained in a set `C` with finitely many points in `K`,
-and that `g` is continuous along the orbits of the other cluster points. Then the orbit converges,
-forward in time, to a point of `C` in `K`; the same holds backward in time. On a compact space one
-can take `K` to be the whole space.
+along whose own orbit `g` is constant are contained in a set `C` for which `C ∩ K` is totally
+disconnected, for instance finite, and that `g` is continuous along the orbits of the other cluster
+points. Then the orbit converges, forward in time, to a point of `C` in `K`; the same holds backward
+in time. On a compact space one can take `K` to be the whole space.
 
 This is the topological core of the convergence of gradient-like flows: for the flow of a
 pseudo-gradient field adapted to a Morse function `f`, the function is `f` and `C` is the set of
@@ -187,11 +187,12 @@ variable [T2Space α] {φ : Flow ℝ α} {g : α → ℝ} {y : α} {K C : Set α
 
 /-- **Forward orbits trapped in a compact set converge.** Let `g` be antitone along the orbit of `y`
 under a flow `φ` of `ℝ` on a Hausdorff space, and let this orbit lie in the compact set `K` for all
-large times. Let `C` have finitely many points in `K` and contain every cluster point of the forward
-orbit along whose own orbit `g` is constant, and let `g` be continuous along the orbits of the other
-cluster points. Then the orbit of `y` converges forward in time to a point of `C` in `K`. -/
+large times. Let `C` be a set containing every cluster point of the forward orbit along whose own
+orbit `g` is constant, with `C ∩ K` totally disconnected, for instance finite, and let `g` be
+continuous along the orbits of the other cluster points. Then the orbit of `y` converges forward in
+time to a point of `C` in `K`. -/
 theorem exists_tendsto_atTop_of_antitone (hK : IsCompact K) (hyK : ∀ᶠ t in atTop, φ t y ∈ K)
-    (hanti : Antitone fun t ↦ g (φ t y)) (hC : (C ∩ K).Finite)
+    (hanti : Antitone fun t ↦ g (φ t y)) (hC : IsTotallyDisconnected (C ∩ K))
     (hg : ∀ z, MapClusterPt z atTop (fun t ↦ φ t y) → z ∉ C → ∀ t, ContinuousAt g (φ t z))
     (hrest : ∀ z, MapClusterPt z atTop (fun t ↦ φ t y) → (∀ t, g (φ t z) = g z) → z ∈ C) :
     ∃ x ∈ C ∩ K, Tendsto (fun t ↦ φ t y) atTop (𝓝 x) := by
@@ -202,17 +203,17 @@ theorem exists_tendsto_atTop_of_antitone (hK : IsCompact K) (hyK : ∀ᶠ t in a
       apply_flow_eq_of_mapClusterPt_of_antitone hanti (hg z hz hzC) hz,
       hK.isClosed.mem_of_mapClusterPt hz hyK⟩
   obtain ⟨a, ha⟩ := eventually_atTop.1 hyK
-  exact TauCeti.exists_tendsto_atTop_of_setOf_mapClusterPt_subset hK
+  exact TauCeti.exists_tendsto_atTop_of_setOf_mapClusterPt_subset_of_isTotallyDisconnected hK
     (φ.continuous continuous_id continuous_const).continuousOn ha hC hsub
 
 /-- **Backward orbits trapped in a compact set converge.** Let `g` be antitone along the orbit of
 `y` under a flow `φ` of `ℝ` on a Hausdorff space, and let this orbit lie in the compact set `K` for
-all very negative times. Let `C` have finitely many points in `K` and contain every cluster point of
-the backward orbit along whose own orbit `g` is constant, and let `g` be continuous along the orbits
-of the other cluster points. Then the orbit of `y` converges backward in time to a point of `C` in
-`K`. -/
+all very negative times. Let `C` be a set containing every cluster point of the backward orbit along
+whose own orbit `g` is constant, with `C ∩ K` totally disconnected, for instance finite, and let `g`
+be continuous along the orbits of the other cluster points. Then the orbit of `y` converges backward
+in time to a point of `C` in `K`. -/
 theorem exists_tendsto_atBot_of_antitone (hK : IsCompact K) (hyK : ∀ᶠ t in atBot, φ t y ∈ K)
-    (hanti : Antitone fun t ↦ g (φ t y)) (hC : (C ∩ K).Finite)
+    (hanti : Antitone fun t ↦ g (φ t y)) (hC : IsTotallyDisconnected (C ∩ K))
     (hg : ∀ z, MapClusterPt z atBot (fun t ↦ φ t y) → z ∉ C → ∀ t, ContinuousAt g (φ t z))
     (hrest : ∀ z, MapClusterPt z atBot (fun t ↦ φ t y) → (∀ t, g (φ t z) = g z) → z ∈ C) :
     ∃ x ∈ C ∩ K, Tendsto (fun t ↦ φ t y) atBot (𝓝 x) := by

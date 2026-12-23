@@ -17,8 +17,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 Let `v` be a vector field on a Hausdorff manifold `M` which is `C¹` at its zeros, `φ` a flow whose
 orbits are integral curves of `v`, and `f : M → ℝ` a function with `df(v) < 0` wherever `v ≠ 0`.
 Then `f` strictly decreases along every orbit that does not consist of a zero of `v`
-(`IsMIntegralCurve.strictAnti_comp_of_ne_zero`), and an orbit which stays in a compact set
-containing finitely many zeros of `v` converges to one of them.
+(`IsMIntegralCurve.strictAnti_comp_of_ne_zero`), and an orbit which stays in a compact set where the
+zeros of `v` form a totally disconnected set, for instance a finite one, converges to one of them.
 
 The convergence is that of `Flow.exists_tendsto_atTop_of_antitone` and
 `Flow.exists_tendsto_atBot_of_antitone`, for the function `f` and the set of zeros of `v`. The
@@ -34,7 +34,8 @@ applies to Liouville fields of Weinstein manifolds, which are noncompact.
 * `Flow.exists_tendsto_atTop_of_mvfderiv_apply_lt_zero` and
   `Flow.exists_tendsto_atBot_of_mvfderiv_apply_lt_zero`: for `v` which is `C¹` at its zeros, an
   orbit that stays in a compact set `K` for large (respectively very negative) times converges to a
-  zero of `v` in `K`, if `K` contains finitely many zeros of `v`.
+  zero of `v` in `K`, if the zeros of `v` in `K` form a totally disconnected set, for instance a
+  finite one.
 
 ## References
 
@@ -81,31 +82,33 @@ variable [T2Space M]
 
 /-- **Forward orbits trapped in a compact set converge.** Let the orbits of `φ` be integral curves
 of `v`, a field which is `C¹` at its zeros, and let `df(v) < 0` wherever `v` does not vanish. If the
-orbit of `x` lies in the compact set `K` for all large times, and `K` contains finitely many zeros
-of `v`, then the orbit converges forward in time to a zero of `v` in `K`. -/
+orbit of `x` lies in the compact set `K` for all large times, and the zeros of `v` in `K` form a
+totally disconnected set, for instance a finite one, then the orbit converges forward in time to a
+zero of `v` in `K`. -/
 theorem exists_tendsto_atTop_of_mvfderiv_apply_lt_zero
     (hv : ∀ y, v y = 0 → CMDiffAt 1 (fun z ↦ (⟨z, v z⟩ : TangentBundle I M)) y)
     (hφ : ∀ y, IsMIntegralCurve (fun t ↦ φ t y) v)
     (hvf : ∀ y, v y ≠ 0 → mvfderiv I f y (v y) < 0) (hK : IsCompact K)
-    (hfin : ({p | v p = 0} ∩ K).Finite) (hxK : ∀ᶠ t in atTop, φ t x ∈ K) :
+    (hdisc : IsTotallyDisconnected ({p | v p = 0} ∩ K)) (hxK : ∀ᶠ t in atTop, φ t x ∈ K) :
     ∃ p ∈ K, v p = 0 ∧ Tendsto (fun t ↦ φ t x) atTop (𝓝 p) := by
   obtain ⟨hanti, hcont, hrest⟩ := lyapunov_of_mvfderiv_apply_lt_zero hv hφ hvf
-  obtain ⟨p, ⟨hp, hpK⟩, hlim⟩ := exists_tendsto_atTop_of_antitone hK hxK (hanti x) hfin
+  obtain ⟨p, ⟨hp, hpK⟩, hlim⟩ := exists_tendsto_atTop_of_antitone hK hxK (hanti x) hdisc
     (fun z _ ↦ hcont z) fun z _ ↦ hrest z
   exact ⟨p, hpK, hp, hlim⟩
 
 /-- **Backward orbits trapped in a compact set converge.** Let the orbits of `φ` be integral curves
 of `v`, a field which is `C¹` at its zeros, and let `df(v) < 0` wherever `v` does not vanish. If the
-orbit of `x` lies in the compact set `K` for all very negative times, and `K` contains finitely many
-zeros of `v`, then the orbit converges backward in time to a zero of `v` in `K`. -/
+orbit of `x` lies in the compact set `K` for all very negative times, and the zeros of `v` in `K`
+form a totally disconnected set, for instance a finite one, then the orbit converges backward in
+time to a zero of `v` in `K`. -/
 theorem exists_tendsto_atBot_of_mvfderiv_apply_lt_zero
     (hv : ∀ y, v y = 0 → CMDiffAt 1 (fun z ↦ (⟨z, v z⟩ : TangentBundle I M)) y)
     (hφ : ∀ y, IsMIntegralCurve (fun t ↦ φ t y) v)
     (hvf : ∀ y, v y ≠ 0 → mvfderiv I f y (v y) < 0) (hK : IsCompact K)
-    (hfin : ({p | v p = 0} ∩ K).Finite) (hxK : ∀ᶠ t in atBot, φ t x ∈ K) :
+    (hdisc : IsTotallyDisconnected ({p | v p = 0} ∩ K)) (hxK : ∀ᶠ t in atBot, φ t x ∈ K) :
     ∃ p ∈ K, v p = 0 ∧ Tendsto (fun t ↦ φ t x) atBot (𝓝 p) := by
   obtain ⟨hanti, hcont, hrest⟩ := lyapunov_of_mvfderiv_apply_lt_zero hv hφ hvf
-  obtain ⟨p, ⟨hp, hpK⟩, hlim⟩ := exists_tendsto_atBot_of_antitone hK hxK (hanti x) hfin
+  obtain ⟨p, ⟨hp, hpK⟩, hlim⟩ := exists_tendsto_atBot_of_antitone hK hxK (hanti x) hdisc
     (fun z _ ↦ hcont z) fun z _ ↦ hrest z
   exact ⟨p, hpK, hp, hlim⟩
 
