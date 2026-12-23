@@ -61,7 +61,7 @@ theorem eq_adjointMap_iff (y : W) (x : V) :
 
 variable (L M f) in
 /-- The adjoint is characterized by the two ambient forms. -/
-theorem form_adjointMap (y : W) (x : V) :
+@[simp] theorem form_adjointMap (y : W) (x : V) :
     L.form (L.adjointMap M f y) x = M.form y (f x) := by
   have := L.finiteDimensional
   rw [adjointMap_eq_leftAdjoint, LinearMap.BilinForm.apply_leftAdjoint]
@@ -123,6 +123,12 @@ def extendDiscriminantKernel (hf : ∀ x y, M.form (f x) (f y) = L.form x y)
       exact h)
   map_one' := toIsometryGroup_injective M (by simp)
   map_mul' g h := toIsometryGroup_injective M (by simp)
+
+include hf hi in
+/-- Forgetting the lattice recovers the rational orthogonal extension. -/
+@[simp] theorem toIsometryGroup_extendDiscriminantKernel (g : discriminantKernel L) :
+    toIsometryGroup M (extendDiscriminantKernel hf hi g) = rationalExtension hf g.val := by
+  exact toIsometryGroup_ofIsometryGroup _ _ _
 
 include hf hi in
 /-- The underlying rational isometry is the orthogonal extension. -/
@@ -198,10 +204,7 @@ theorem IsPrimitiveEmbedding.adjointMap_surjOn (hf : IsPrimitiveEmbedding L M f)
   ext z
   apply Int.cast_injective (α := ℚ)
   have he := congrArg (Int.cast : ℤ → ℚ) (LinearMap.congr_fun hy (e z))
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-    LinearMap.compl₂_apply, Submodule.coe_subtype, M.integralForm_cast, L.dualPairing_cast] at he
-  rw [L.dualPairingEquiv_cast, L.dualPairingEquiv_cast, L.form_adjointMap]
-  exact he
+  simpa [M.integralForm_cast, L.dualPairing_cast, L.dualPairingEquiv_cast] using! he
 
 /-- An extension fixing the orthogonal complement in a unimodular lattice forces trivial action
 on the discriminant group of the primitively embedded lattice. -/
@@ -251,8 +254,7 @@ theorem extendDiscriminantKernel_injective :
   apply toIsometryGroup_injective L
   apply e.isometryGroupExtend_injective M.isSymm L.form_nondegenerate
   have h' := congrArg (toIsometryGroup M) he
-  simp only [extendDiscriminantKernel, MonoidHom.coe_mk, OneHom.coe_mk,
-    toIsometryGroup_ofIsometryGroup] at h'
+  simp only [toIsometryGroup_extendDiscriminantKernel] at h'
   exact h'
 
 include hf hi in
