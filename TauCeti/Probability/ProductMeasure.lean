@@ -9,9 +9,10 @@ public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Data.Nat.RevPrefix
 public import TauCeti.Topology.Instances.CantorSpace
--- Non-public: independence of disjoint coordinate blocks and absolute continuity of finite
--- products are used only inside the proofs.
+-- Non-public: independence of disjoint coordinate blocks, absolute continuity of finite products
+-- and dependent extension along an injection are used only inside the proofs.
 import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.Logic.Function.Extend
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
@@ -65,8 +66,7 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.measurePreserving_infinitePi_comp_of_injective`: reindexing along an injective map
   sends `Measure.infinitePi P` to the product of the reindexed family.
 * `TauCeti.infinitePi_setOf_forall_eq`: the coordinates at finitely many distinct places take
-  prescribed values with probability the product of the masses of these values;
-  `TauCeti.measurableSet_setOf_forall_eq` is the measurability of this event.
+  prescribed values with probability the product of the masses of these values.
 * `TauCeti.measurable_reversePrefix`, `TauCeti.measurePreserving_reversePrefix`: reversing the
   first `n` coordinates is measurable and preserves the product of copies of a measure.
 * `TauCeti.measurePreserving_piecewise_infinitePi`: keeping the coordinates of one sample on a set
@@ -269,26 +269,14 @@ theorem infinitePi_setOf_forall_eq {ι κ : Type*} [Fintype κ] {X : ι → Type
     {e : κ → ι} (he : Function.Injective e) (y : ∀ a, X (e a)) :
     Measure.infinitePi P {x | ∀ a, x (e a) = y a} = ∏ a, P (e a) {y a} := by
   classical
-  let t (i : ι) : Set (X i) := {z | ∀ a (h : e a = i), h ▸ y a = z}
-  have ht (a : κ) : t (e a) = {y a} := by
-    ext z
-    refine ⟨fun h ↦ (h a rfl).symm, ?_⟩
-    rintro rfl b hb
-    obtain rfl := he hb
-    rfl
+  let t : ∀ i, Set (X i) := he.piExtend (G := fun i ↦ Set (X i)) (fun a ↦ {y a}) fun _ ↦ Set.univ
+  have ht (a : κ) : t (e a) = {y a} := he.piExtend_apply _ _ a
   have hset : {x : ∀ i, X i | ∀ a, x (e a) = y a} =
       ((Finset.univ.map ⟨e, he⟩ : Finset ι) : Set ι).pi t := by
     ext x
     simp [Set.mem_pi, ht]
   rw [hset, infinitePi_pi', Finset.prod_map]
   exact Finset.prod_congr rfl fun a _ ↦ congrArg (P (e a)) (ht a)
-
-/-- Prescribing the coordinates at countably many places is a measurable condition. -/
-theorem measurableSet_setOf_forall_eq {ι κ : Type*} [Countable κ] {X : ι → Type*}
-    [∀ i, MeasurableSpace (X i)] (e : κ → ι) [∀ a, MeasurableSingletonClass (X (e a))]
-    (y : ∀ a, X (e a)) : MeasurableSet {x : ∀ i, X i | ∀ a, x (e a) = y a} := by
-  rw [Set.ofPred_forall]
-  exact .iInter fun a ↦ measurable_pi_apply (e a) (measurableSet_singleton (y a))
 
 /-- Reversing the first `n` entries of a sequence is measurable. -/
 @[fun_prop]

@@ -126,8 +126,9 @@ theorem iIndepFun_eval_infinitePi (P : ∀ i, Measure (α i)) [∀ i, IsProbabil
 /-- Under a product probability law, the events of prescribing the coordinates on pairwise disjoint
 countable blocks `Set.range (e j)` are independent. -/
 theorem iIndepSet_setOf_forall_eq_infinitePi {τ : Type*} {κ : τ → Type*} [∀ j, Countable (κ j)]
-    [∀ i, MeasurableSingletonClass (α i)] (P : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (P i)]
-    {e : ∀ j, κ j → ι} (he : Pairwise (Function.onFun Disjoint fun j ↦ Set.range (e j)))
+    (P : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (P i)] {e : ∀ j, κ j → ι}
+    [∀ j a, MeasurableSingletonClass (α (e j a))]
+    (he : Pairwise (Function.onFun Disjoint fun j ↦ Set.range (e j)))
     (y : ∀ j a, α (e j a)) :
     iIndepSet (fun j ↦ {x : ∀ i, α i | ∀ a, x (e j a) = y j a}) (Measure.infinitePi P) := by
   have hmeas (j : τ) : MeasurableSet[blockSigma (fun i (x : ∀ i, α i) ↦ x i) (Set.range (e j))]

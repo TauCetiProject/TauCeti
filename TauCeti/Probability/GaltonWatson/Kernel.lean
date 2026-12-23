@@ -10,7 +10,7 @@ public import TauCeti.Probability.Kernel.Composition.Power
 public import TauCeti.Probability.Process.MarkovChain
 public import Mathlib.NumberTheory.FrobeniusNumber
 import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.MeasureTheory.Group.Convolution.Nat
+import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.NumberTheory.FrobeniusNumber
 
@@ -48,7 +48,8 @@ the moments and the extinction of the process.
 * `MeasureTheory.Measure.eventually_dvd_offspringSpan`: the span is already determined by the
   charged values up to a finite level.
 * `MeasureTheory.Measure.offspringSpan_pos_of_offspringMean_ne_zero`: the span of a law of nonzero
-  mean is positive.
+  mean is positive, so the numbers `d * j + 1`, for `d` the span, tend to infinity
+  (`MeasureTheory.Measure.tendsto_offspringSpan_mul_add_one`).
 * `MeasureTheory.Measure.offspringSpan_dvd_of_convolutionPower_ne_zero`: the span divides every
   value charged by a sum of independent offspring numbers.
 * `MeasureTheory.Measure.eventually_convolutionPower_offspringSpan_mul_ne_zero`: if `ν` charges `0`,
@@ -220,6 +221,13 @@ theorem offspringSpan_pos_of_offspringMean_ne_zero (hm : ν.offspringMean ≠ 0)
   by_contra h
   exact hk (offspringSpan_eq_zero_iff.1 hd k h)
 
+/-- For an offspring law of nonzero mean and span `d`, the numbers `d * j + 1` tend to infinity with
+`j`. These are the possible numbers of vertices of a finite Bienaymé–Galton–Watson tree. -/
+theorem tendsto_offspringSpan_mul_add_one (hm : ν.offspringMean ≠ 0) :
+    Filter.Tendsto (fun j : ℕ ↦ ν.offspringSpan * j + 1) Filter.atTop Filter.atTop :=
+  (Filter.tendsto_add_atTop_nat 1).comp
+    (Filter.tendsto_id.const_mul_atTop' (offspringSpan_pos_of_offspringMean_ne_zero hm))
+
 /-- The point mass at `n` has span `n`. -/
 @[simp]
 theorem offspringSpan_dirac (n : ℕ) : (dirac n).offspringSpan = n := by
@@ -242,16 +250,12 @@ theorem eventually_dvd_offspringSpan :
 law `ν`. -/
 theorem offspringSpan_dvd_of_convolutionPower_ne_zero {n s : ℕ}
     (h : ν.convolutionPower n {s} ≠ 0) : ν.offspringSpan ∣ s := by
-  induction n generalizing s with
-  | zero =>
-    obtain rfl : 0 = s := by simpa using h
-    exact dvd_zero _
-  | succ n ih =>
-    rw [convolutionPower_succ, conv_apply_singleton_nat] at h
-    obtain ⟨j, hj, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
-    have hjs : j ≤ s := Nat.le_of_lt_succ (Finset.mem_range.1 hj)
-    exact (Nat.dvd_sub_iff_left hjs (ih (left_ne_zero_of_mul hne))).1
-      (offspringSpan_dvd (right_ne_zero_of_mul hne))
+  have hν : ∀ᵐ k ∂ν, k ∈ {s | ν.offspringSpan ∣ s} :=
+    ae_iff_of_countable.2 fun _ ↦ offspringSpan_dvd
+  refine ae_iff_of_countable.1 (ae_mem_convolutionPower_of_ae_mem .of_discrete (dvd_zero _) ?_ hν n)
+    s h
+  rintro _ ⟨a, ha, b, hb, rfl⟩
+  exact dvd_add ha hb
 
 /-- If `ν` charges `0`, then for every large multiple `n` of the span of `ν` the sum of `n`
 independent offspring numbers of law `ν` is `n` with positive probability. -/

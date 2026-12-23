@@ -229,6 +229,7 @@ instance : IsProbabilityMeasure heavyLaw := by
     ← ENNReal.ofReal_add (sub_nonneg.2 hle) (tsum_nonneg fun k ↦ (heavyWeight_pos k).le),
     sub_add_cancel, ENNReal.ofReal_one]
 
+@[simp]
 theorem offspringMean_heavyLaw : heavyLaw.offspringMean = 1 := by
   rw [offspringMean_def, lintegral_heavyLaw, Nat.cast_zero, mul_zero, zero_add,
     ← ENNReal.ofReal_one, ← hasSum_mul_heavyWeight.tsum_eq, ENNReal.ofReal_tsum_of_nonneg
@@ -238,6 +239,7 @@ theorem offspringMean_heavyLaw : heavyLaw.offspringMean = 1 := by
   rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast, mul_comm]
 
 /-- The second moment of `heavyLaw` is infinite. -/
+@[simp]
 theorem lintegral_sq_heavyLaw : ∫⁻ k, (k : ℝ≥0∞) ^ 2 ∂heavyLaw = ∞ := by
   rw [lintegral_heavyLaw, Nat.cast_zero, zero_pow two_ne_zero, mul_zero, zero_add]
   by_contra h
@@ -260,10 +262,12 @@ theorem heavyLaw_singleton_zero : heavyLaw {0} = ENNReal.ofReal (1 - ∑' k, hea
   rw [← lintegral_indicator_one (measurableSet_singleton _), lintegral_heavyLaw]
   simp
 
+@[simp]
 theorem heavyLaw_singleton_one : heavyLaw {1} = 0 := by
   rw [← lintegral_indicator_one (measurableSet_singleton _), lintegral_heavyLaw]
   simp
 
+@[simp]
 theorem offspringSpan_heavyLaw : heavyLaw.offspringSpan = 1 := by
   have h (k : ℕ) : heavyLaw.offspringSpan ∣ k + 2 := offspringSpan_dvd (by
     rw [heavyLaw_singleton_add_two]
@@ -276,12 +280,12 @@ example {ℓ : ℕ} (y : Fin ℓ → ℕ) :
       ∑ i ∈ range (j + 1), x i + 1 = j + 1}] {x : ℕ → ℕ | ∀ i : Fin ℓ, x i = y i}) atTop
       (𝓝 (∏ i, heavyLaw {y i})) := by
   simpa only [offspringSpan_heavyLaw, one_mul] using
-    tendsto_cond_offspring_prefix _ offspringMean_heavyLaw (by simp [heavyLaw_singleton_one]) y
+    tendsto_cond_offspring_prefix _ offspringMean_heavyLaw (by simp) y
 
 -- The conditioning event is not exponentially unlikely either.
 example {ε : ℝ} (hε : 0 < ε) : ∀ᶠ n : ℕ in atTop,
     ENNReal.ofReal (Real.exp (-ε * (n + 1 : ℕ))) ≤ heavyLaw.convolutionPower (n + 1) {n} := by
   simpa only [offspringSpan_heavyLaw, one_mul] using eventually_exp_neg_le_convolutionPower _
-    offspringMean_heavyLaw (by simp [heavyLaw_singleton_one]) hε
+    offspringMean_heavyLaw (by simp) hε
 
 end TauCeti.Examples.ConditionedOffspring

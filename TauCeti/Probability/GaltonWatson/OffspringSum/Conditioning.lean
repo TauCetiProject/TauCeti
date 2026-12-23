@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.GaltonWatson.Kernel
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Concentration.ConditionalFrequency
 import TauCeti.Probability.GaltonWatson.OffspringSum.LowerBound
@@ -111,13 +112,6 @@ private theorem iIndepSet_setOf_block_eq (ν : Measure ℕ) [IsProbabilityMeasur
     simp [mul_comm _ (ℓ + 1), Nat.mul_add_div, Nat.div_eq_of_lt (a.isLt.trans ℓ.lt_succ_self)]
 
 /-! ### The conditioning event is not exponentially unlikely -/
-
-/-- The sizes `d j + 1` tend to infinity: the span of an offspring law of nonzero mean is
-positive. -/
-private theorem tendsto_offspringSpan_mul_add_one {ν : Measure ℕ} (hm : ν.offspringMean ≠ 0) :
-    Tendsto (fun j : ℕ ↦ ν.offspringSpan * j + 1) atTop atTop :=
-  (tendsto_add_atTop_nat 1).comp
-    (tendsto_id.const_mul_atTop' (offspringSpan_pos_of_offspringMean_ne_zero hm))
 
 /-- The conditioning event compared with Hoeffding's bound: if `m j` grows at least linearly, then
 `exp (-2 ε² m j)` is negligible with respect to the probability that `n = d j + 1` offspring numbers
