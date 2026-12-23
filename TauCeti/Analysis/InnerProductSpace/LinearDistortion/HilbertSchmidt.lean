@@ -61,6 +61,8 @@ The singular-value formula itself uses finite-dimensionality of both spaces.
   `Orientation.hilbertSchmidtDistortion_neg_neg` (reversing both orientations) and
   `Orientation.hilbertSchmidtDistortion_smul_of_pow_neg` (`cⁿ < 0` makes `q_S` infinite for
   nonzero `A` with `J(A) ≥ 0`).
+* `Orientation.hilbertSchmidtDistortion_le_ofReal_iff`: in positive dimension and for `K ≥ 0`,
+  `q_S(A) ≤ K` exactly when `‖A‖_HSⁿ ≤ n^{n/2} K J(A)`.
 * `Orientation.hilbertSchmidtDistortion_smul_linearIsometry`: a scalar multiple of a linear
   isometry has Hilbert–Schmidt distortion `1` if the multiple has positive Jacobian.
 
@@ -278,6 +280,40 @@ theorem hilbertSchmidtDistortion_eq_one_iff_outerDistortion_eq_one {A : V →ₗ
       (by simp [h]) (by simp [h])
     exact le_antisymm (h ▸ oV.hilbertSchmidtDistortion_le_outerDistortion oW A)
       (oV.one_le_hilbertSchmidtDistortion oW hJ)
+
+/-- In positive dimension and for real `K ≥ 0`, `q_S(A) ≤ K` exactly when
+`‖A‖_HSⁿ ≤ n^{n/2} K J(A)`. The hypothesis `K ≥ 0` is needed: an orientation-reversing isometry `R`
+of the plane satisfies `‖R‖_HS² = 2 ≤ 2 (-1) J(R)`, while `q_S(R) = ∞`. -/
+theorem hilbertSchmidtDistortion_le_ofReal_iff (hn : 0 < n) {K : ℝ} (hK : 0 ≤ K)
+    {A : V →ₗ[ℝ] W} :
+    oV.hilbertSchmidtDistortion oW A ≤ ENNReal.ofReal K ↔
+      frobenius ℝ V W A ^ n ≤ √(n : ℝ) ^ n * K * oV.orientedJacobian oW A := by
+  have : FiniteDimensional ℝ W := finite_of_finrank_pos (by rwa [(Fact.out : finrank ℝ W = n)])
+  have hs := Real.sqrt_natCast_pow_self_pos n
+  rcases lt_or_ge 0 (oV.orientedJacobian oW A) with h | h
+  · rw [oV.hilbertSchmidtDistortion_of_pos oW h, ENNReal.ofReal_le_ofReal_iff hK,
+      div_le_iff₀ (mul_pos hs h)]
+    ring_nf
+  · by_cases hA : A = 0
+    · subst hA
+      simp [oV.hilbertSchmidtDistortion_zero oW hn, oV.orientedJacobian_zero_of_pos oW hn, hn.ne']
+    · rw [oV.hilbertSchmidtDistortion_of_nonpos oW h hA]
+      refine iff_of_false (by simp) (not_le.mpr ?_)
+      refine (mul_nonpos_of_nonneg_of_nonpos (mul_nonneg hs.le hK) h).trans_lt (pow_pos ?_ n)
+      exact (norm_pos_iff.mpr (by simpa using hA)).trans_le
+        A.norm_toContinuousLinearMap_le_frobenius
+
+/-- `q_S(A) ≤ 1` exactly when `q_O(A) ≤ 1`. -/
+theorem hilbertSchmidtDistortion_le_one_iff_outerDistortion_le_one {A : V →ₗ[ℝ] W} :
+    oV.hilbertSchmidtDistortion oW A ≤ 1 ↔ oV.outerDistortion oW A ≤ 1 := by
+  refine ⟨fun h ↦ ?_, (oV.hilbertSchmidtDistortion_le_outerDistortion oW A).trans⟩
+  rcases lt_or_ge 0 (oV.orientedJacobian oW A) with hJ | hJ
+  · exact ((oV.hilbertSchmidtDistortion_eq_one_iff_outerDistortion_eq_one oW).mp
+      (h.antisymm (oV.one_le_hilbertSchmidtDistortion oW hJ))).le
+  · by_cases hA : A = 0
+    · subst hA
+      simp [oV.outerDistortion_zero_of_nonpos oW hJ]
+    · simp [oV.hilbertSchmidtDistortion_of_nonpos oW hJ hA] at h
 
 /-- The identity has Hilbert–Schmidt distortion `1`. -/
 @[simp]
