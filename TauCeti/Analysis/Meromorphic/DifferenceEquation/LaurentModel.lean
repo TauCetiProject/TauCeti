@@ -117,16 +117,6 @@ theorem orbitOp_smul (f : K) (v : M.carrier) :
     -- The ring hom underlying the ring equivalence of rescale acts by rescale itself.
     rfl
 
-/-- Expand a normalized iterate on the finite support of the input coordinates. -/
-theorem orbitOp_eq_sum (x : M.carrier) :
-    (orbitOp M r a x : M.carrier) =
-      ∑ j ∈ (b.repr x).support, rescale (q ^ r) (b.repr x j) •
-        (orbitOp M r a (b j) : M.carrier) := by
-  simp_rw [← orbitOp_smul]
-  conv_lhs => rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum]
-  simp_rw [orbitOp_eq_semilinear]
-  exact map_sum (orbitSemilinear M r a) (fun j ↦ (b.repr x j • b j : M.carrier)) _
-
 /-- The normalized iterate of Frobenius is injective. -/
 theorem orbitOp_injective : Function.Injective (orbitOp M r a) := by
   intro x y he
@@ -145,20 +135,10 @@ theorem orbitOp_coordinate_zpow_smul (M : FrobeniusModuleCat ((rescale q).toRing
   have hq : algebraMap 𝕜 K ((q : 𝕜) ^ ((r : ℤ) * m)) =
       (algebraMap 𝕜 K ((q ^ r : 𝕜ˣ) : 𝕜)) ^ m := by
     simp only [map_zpow₀, Units.val_pow_eq_pow_val, map_pow, zpow_mul, zpow_natCast]
-  rw [orbitOp_apply M r a (coordinate (0 : 𝕜) ^ m • v),
-    ModuleCat.restrictScalars.smul_def, orbitOp_apply M r a v]
-  -- Use the original carrier so that the scalar products are all over the germ field.
-  let w : M.carrier := v
-  change coordinate (0 : 𝕜) ^ (-a) • M.frobenius^[r] (coordinate (0 : 𝕜) ^ m • w) =
-    algebraMap 𝕜 K ((q : 𝕜) ^ ((r : ℤ) * m)) •
-      (coordinate (0 : 𝕜) ^ m • (coordinate (0 : 𝕜) ^ (-a) • M.frobenius^[r] w))
-  rw [TauCeti.iterate_map_smulₛₗ, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
-    ← AlgEquiv.coe_pow, ← map_pow]
-  simp only [map_zpow₀, rescale_coordinate, mul_zpow, smul_smul]
-  congr 1
-  simp only [map_zpow₀] at hq
-  rw [hq]
-  ring
+  rw [ModuleCat.restrictScalars.smul_def, hq]
+  have h := orbitOp_smul M r a (coordinate (0 : 𝕜) ^ m) v
+  rw [map_zpow₀, rescale_coordinate, mul_zpow, mul_smul] at h
+  exact h
 
 private theorem algebraMap_zpow_cancel (q : 𝕜ˣ) (a : ℤ) :
     algebraMap 𝕜 K ((q : 𝕜) ^ a) * algebraMap 𝕜 K ((q : 𝕜) ^ (-a)) = 1 := by
@@ -651,11 +631,9 @@ theorem basis_mem_laurentModelSubmodule_of_orbitOp_matrix
     fun _ hv ↦ (show W ≤ W.comap (orbitOp M r a) from
       Submodule.span_le.mpr (Set.forall_mem_range.mpr he)) hv
   rw [mem_laurentModelSubmodule_iff]
-  have hw : Module.Finite 𝕜 W := Module.Finite.span_of_finite 𝕜 (Set.finite_range f)
-  refine Submodule.finiteDimensional_of_le (S₂ := W) ?_
-  apply Submodule.span_le.mpr
-  rintro _ ⟨n, rfl⟩
-  exact ht.iterate n (Submodule.subset_span (Set.mem_range_self i))
+  exact (Module.End.mem_locallyFiniteSubmodule _ _).mp
+    (Module.End.mem_locallyFiniteSubmodule_of_mapsTo (Submodule.fg_span (Set.finite_range f))
+      ht (Submodule.subset_span (Set.mem_range_self i)))
 
 /-- If `q ^ r` has infinite order, the Laurent model is the Laurent-polynomial span
 of any finite basis with constant orbit matrix, including nontrivial Jordan blocks. -/

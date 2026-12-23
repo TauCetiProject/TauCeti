@@ -72,6 +72,17 @@ noncomputable def locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module R
   have h (n : ℕ) : (T ^ n) v = T^[n] v := by rw [pow_apply_eq_iterate]
   rw [funext h]
 
+/-- Every vector in a finitely generated stable submodule is locally finite. -/
+theorem mem_locallyFiniteSubmodule_of_mapsTo {V : Type*} [AddCommMonoid V] [Module R V]
+    {T : Module.End R V} {W : Submodule R V} {v : V}
+    (hW : W.FG) (hT : Set.MapsTo T W W) (hv : v ∈ W) :
+    v ∈ T.locallyFiniteSubmodule := by
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup R
+  rw [mem_locallyFiniteSubmodule]
+  refine Module.Finite.of_fg (hW.of_le (Submodule.span_le.mpr ?_))
+  rintro _ ⟨n, rfl⟩
+  exact hT.iterate n hv
+
 /-- An endomorphism sends locally finite vectors to locally finite vectors. -/
 theorem mapsTo_locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module R V]
     (T : Module.End R V) :
