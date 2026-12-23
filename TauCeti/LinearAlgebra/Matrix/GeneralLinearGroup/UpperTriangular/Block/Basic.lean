@@ -47,7 +47,7 @@ When a group `G` acts on `R` by ring automorphisms, `TauCeti.glMapMulAut` preser
   linear groups of the diagonal blocks, with `TauCeti.BlockTriangularGroup.diagBlocks_surjective`
   and `TauCeti.BlockTriangularGroup.mem_ker_diagBlocks_iff`.
 * `TauCeti.BlockTriangularGroup.reindexDiagBlock`: the diagonal block `a`, numbered by an
-  embedding `e` onto `{i | b i = a}`.
+  embedding `e` onto `{i | b i = a}`, with `TauCeti.BlockTriangularGroup.reindexDiagBlock_apply`.
 * `TauCeti.BlockTriangularGroup.kerDiagBlocksEquiv`: its kernel is in bijection with the families
   of entries `(i, j)` with `b i < b j`, through the unit diagonal matrices
   `TauCeti.BlockTriangularGroup.blockUnipotentGL`.
@@ -143,6 +143,14 @@ theorem coe_reindexDiagBlock {r : Type*} [Fintype r] [DecidableEq r] {e : r ↪ 
     (reindexDiagBlock he g : Matrix r r R) = ((g : GL m R) : Matrix m m R).submatrix e e := by
   ext i j
   simp [reindexDiagBlock, toSquareBlock_def]
+
+/-- The diagonal block `a`, numbered by `e`, is the diagonal block `a` reindexed along `e`. -/
+theorem reindexDiagBlock_apply {r : Type*} [Fintype r] [DecidableEq r] {e : r ↪ m} {a : α}
+    (he : ∀ i, b i = a ↔ i ∈ Set.range e) (g : blockTriangularGroup R b) :
+    reindexDiagBlock he g =
+      ((Equiv.subtypeEquivRight he).trans e.toEquivRange.symm).reindexGL R (diagBlock b a g) := by
+  ext i j
+  simp [Equiv.coe_reindexGL, toSquareBlock_def]
 
 /-- For the two blocks of `ι ⊕ κ` ranked by `Sum.isLeft`, the diagonal block at `true` has the
 determinant of the upper-left block. -/

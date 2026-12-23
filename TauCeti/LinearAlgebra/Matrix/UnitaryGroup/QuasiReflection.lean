@@ -128,12 +128,7 @@ theorem orbit_eq_gramFiber_of_isUnit (hσ : ∃ z : K, star z ≠ z) (hA : A.IsH
     MulAction.orbit (unitaryGroupOf A) X = {Y | Yᴴ * A * Y = Xᴴ * A * X} := by
   ext Y
   constructor
-  · rintro ⟨γ, rfl⟩
-    have hγ : star (γ.val : Matrix n n K) * A * (γ.val : Matrix n n K) = A :=
-      mem_unitaryGroupOf_iff.1 γ.property
-    rw [Set.mem_ofPred_eq]
-    simp only [MulAction.subgroup_smul_def, GeneralLinearGroup.smul_def]
-    exact conjTranspose_mul_mul_mul_of_star_mul_mul_eq hγ X X
+  · exact fun hY ↦ orbit_subset_gramFiber X hY
   · intro hY
     rw [Set.mem_ofPred_eq] at hY
     -- A frame with invertible Gram matrix has linearly independent columns.

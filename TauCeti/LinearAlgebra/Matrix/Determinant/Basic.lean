@@ -41,6 +41,10 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
 
 * `Matrix.exists_perm_forall_ne_zero_of_det_ne_zero`: a square matrix with nonzero determinant has
   a permutation diagonal of nonzero entries.
+* `Matrix.det_eq_prod_diag_of_forall_ne_zero_le`: a square matrix whose nonzero entries move
+  weakly down from left to right has the product of its diagonal entries as determinant.
+* `Matrix.exists_det_submatrix_succAbove_ne_zero_of_det_ne_zero`: a square matrix with nonzero
+  determinant has a nonzero cofactor in every column.
 * `Matrix.ne_zero_of_det_ne_zero`, `Matrix.fromBlocks_zero_ne_zero_of_det_ne_zero`: a square
   matrix over a nonempty index type with nonzero determinant, and the degenerate block matrix
   `fromBlocks D 0 0 0` built from one, are nonzero.
@@ -119,10 +123,37 @@ theorem exists_perm_forall_ne_zero_of_det_ne_zero {n R : Type*} [Fintype n] [Dec
   exact ⟨σ, fun i hi => hσ (by
     rw [Finset.prod_eq_zero (f := fun i => A (σ i) i) (Finset.mem_univ i) hi, smul_zero])⟩
 
+/-- A square matrix whose nonzero entries move weakly down from left to right, in the sense that a
+nonzero entry in column `j` lies in no lower row than a nonzero entry in a later column `j'`, has
+the product of its diagonal entries as determinant: only the identity permutation contributes to
+the Leibniz expansion. -/
+theorem det_eq_prod_diag_of_forall_ne_zero_le {n R : Type*} [Fintype n] [DecidableEq n]
+    [LinearOrder n] [CommRing R] {A : Matrix n n R}
+    (h : ∀ ⦃i i' j j' : n⦄, j < j' → A i j ≠ 0 → A i' j' ≠ 0 → i ≤ i') :
+    A.det = ∏ i, A i i := by
+  rw [det_apply', Finset.sum_eq_single 1 (fun σ _ hσ ↦ ?_) (by simp)]
+  · simp
+  · -- A nonzero term has `σ` strictly increasing, hence `σ = 1`.
+    by_contra hne
+    have hσ' : ∀ i, A (σ i) i ≠ 0 := fun i hi ↦
+      hne (by rw [Finset.prod_eq_zero (f := fun i ↦ A (σ i) i) (Finset.mem_univ i) hi, mul_zero])
+    have hmono : StrictMono σ := fun j j' hjj' ↦
+      (h hjj' (hσ' j) (hσ' j')).lt_of_ne (σ.injective.ne hjj'.ne)
+    exact hσ (Equiv.ext fun i ↦ congrFun hmono.eq_id i)
+
 /-- A square matrix over a nonempty index type with nonzero determinant is nonzero. -/
 theorem ne_zero_of_det_ne_zero {n R : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
     [CommRing R] {A : Matrix n n R} (h : A.det ≠ 0) : A ≠ 0 :=
   fun h0 ↦ h (by rw [h0, det_zero])
+
+/-- **Laplace expansion along a column.** If a square matrix has nonzero determinant, then every
+column `j` has a nonzero cofactor: the minor without some row `i` and the column `j` is nonzero. -/
+theorem exists_det_submatrix_succAbove_ne_zero_of_det_ne_zero {n : ℕ} {R : Type*} [CommRing R]
+    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) R} (h : A.det ≠ 0) (j : Fin (n + 1)) :
+    ∃ i : Fin (n + 1), (A.submatrix i.succAbove j.succAbove).det ≠ 0 := by
+  rw [det_succ_column A j] at h
+  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  exact ⟨i, right_ne_zero_of_mul hi⟩
 
 /-- The degenerate block matrix `fromBlocks D 0 0 0`, with `D` square over a nonempty index type
 and `det D ≠ 0`, is nonzero. -/

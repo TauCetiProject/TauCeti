@@ -202,14 +202,26 @@ lemma full_ofPresheafMap_app_iff {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) (X : Lo
     exact eq_of_hom φ
   · exact ⟨homMk (h (eq_of_hom (X := X.as) φ)), Subsingleton.elim _ _⟩
 
-/-- If the component over `X` of the strong transformation induced by `α` is an equivalence,
-then `α.app X` is bijective. -/
-lemma bijective_app_of_isEquivalence_ofPresheafMap_app {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q)
-    (X : LocallyDiscrete Cᵒᵖ) [((ofPresheafMap.{w'} α).app X).toFunctor.IsEquivalence] :
-    Function.Bijective (α.app X.as) := by
-  refine ⟨(full_ofPresheafMap_app_iff α X).1 inferInstance, fun y ↦ ?_⟩
+/-- The component over `X` of the strong transformation induced by `α` is essentially surjective
+exactly when `α.app X` is surjective. -/
+lemma essSurj_ofPresheafMap_app_iff {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) (X : LocallyDiscrete Cᵒᵖ) :
+    ((ofPresheafMap.{w'} α).app X).toFunctor.EssSurj ↔ Function.Surjective (α.app X.as) := by
   let F := ((ofPresheafMap.{w'} α).app X).toFunctor
-  exact ⟨(F.objPreimage ⟨⟨y⟩⟩).down.as, eq_of_hom (X := X.as) (F.objObjPreimageIso ⟨⟨y⟩⟩).hom⟩
+  refine ⟨fun _ y ↦ ⟨(F.objPreimage ⟨⟨y⟩⟩).down.as,
+    eq_of_hom (X := X.as) (F.objObjPreimageIso ⟨⟨y⟩⟩).hom⟩, fun h ↦ ⟨fun M ↦ ?_⟩⟩
+  obtain ⟨x, hx⟩ := h (objEquiv X.as M)
+  exact ⟨(objEquiv X.as).symm x, ⟨isoMk (X := X.as) hx⟩⟩
+
+/-- The component over `X` of the strong transformation induced by `α` is an equivalence exactly
+when `α.app X` is bijective. -/
+lemma isEquivalence_ofPresheafMap_app_iff {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q)
+    (X : LocallyDiscrete Cᵒᵖ) :
+    ((ofPresheafMap.{w'} α).app X).toFunctor.IsEquivalence ↔ Function.Bijective (α.app X.as) :=
+  ⟨fun _ ↦ ⟨(full_ofPresheafMap_app_iff α X).1 inferInstance,
+      (essSurj_ofPresheafMap_app_iff α X).1 inferInstance⟩,
+    fun h ↦
+      { full := (full_ofPresheafMap_app_iff α X).2 h.1
+        essSurj := (essSurj_ofPresheafMap_app_iff α X).2 h.2 }⟩
 
 open scoped StrongTrans in
 /-- The strong transformation induced by the identity of `P` is isomorphic to the identity. -/

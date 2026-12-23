@@ -38,11 +38,16 @@ a compact open subgroup `U` of a topological group is seen to be commensurated b
 * `Subgroup.Commensurable.commensurator_eq_top_iff`: `commensurator H = ⊤` if and only if
   `g H g⁻¹ ∩ H` has finite index in `H` for every `g`.
 * `Subgroup.Commensurable.inf`: `A ⊓ C` and `B ⊓ D` are commensurable if `A, B` and `C, D` are.
+* `Subgroup.Commensurable.isFiniteRelIndex_inf_left` and
+  `Subgroup.Commensurable.isFiniteRelIndex_inf_right`: if `H` and `K` are commensurable, then
+  `H ⊓ K` has finite index in both `H` and `K`.
 * `Subgroup.le_commensurator`: `H ≤ commensurator H`.
 * `Subgroup.commensurator_inf_commensurator_le_commensurator_inf`:
   `commensurator L ⊓ commensurator H ≤ commensurator (L ⊓ H)`.
 * `Subgroup.Commensurable.comap_commensurator_map`: for injective `f`, the preimage of the
   commensurator of `f(H)` is the commensurator of `H`.
+* `Subgroup.Commensurable.comap_commensurator_le`: for any `f : G →* G'`, the preimage of the
+  commensurator of `H'` lies in the commensurator of the preimage of `H'`.
 * `Subgroup.Commensurable.map_commensurator`: for injective `f`, the image of the commensurator of
   `H` is the part of the commensurator of `f(H)` lying in the range of `f`.
 * `Subgroup.IsFiniteRelIndex.map_commensurator`: if `H` has finite index in its commensurator and
@@ -89,6 +94,17 @@ theorem comap_commensurator_map (hf : Function.Injective f) (H : Subgroup G) :
     simp [pointwise_smul_def]
   rw [mem_comap, commensurator_mem_iff, commensurator_mem_iff, hconj, map_injective_iff hf]
 
+/-- **Commensurating a preimage.** Along any homomorphism `f : G →* G'`, if `f g` commensurates a
+subgroup `H'` of `G'`, then `g` commensurates its preimage `f⁻¹(H')`. -/
+theorem comap_commensurator_le (f : G →* G') (H' : Subgroup G') :
+    (commensurator H').comap f ≤ commensurator (H'.comap f) := by
+  intro g hg
+  have hconj : MulAut.conj g • H'.comap f = (MulAut.conj (f g) • H').comap f := by
+    ext x
+    simp [mem_pointwise_smul_iff_inv_smul_mem, MulAut.inv_def]
+  rw [commensurator_mem_iff, hconj]
+  exact ((commensurator_mem_iff H' (f g)).1 hg).comap f
+
 /-- Along an injective homomorphism `f`, the image of the commensurator of `H` consists of the
 elements of the range of `f` that commensurate `f(H)`. -/
 theorem map_commensurator (hf : Function.Injective f) (H : Subgroup G) :
@@ -103,6 +119,18 @@ theorem inf {A B C D : Subgroup G} (hAB : Commensurable A B) (hCD : Commensurabl
     .inf (isFiniteRelIndex_of_le_right A inf_le_left) (isFiniteRelIndex_of_le_right C inf_le_right),
   have := hAB.2; have := hCD.2
     .inf (isFiniteRelIndex_of_le_right B inf_le_left) (isFiniteRelIndex_of_le_right D inf_le_right)⟩
+
+/-- If `H` and `K` are commensurable, then `H ⊓ K` has finite index in `H`. -/
+@[to_additive /-- If `H` and `K` are commensurable, then `H ⊓ K` has finite index in `H`. -/]
+theorem isFiniteRelIndex_inf_left {K : Subgroup G} (h : Commensurable H K) :
+    (H ⊓ K).IsFiniteRelIndex H :=
+  ⟨by rw [inf_relIndex_left]; exact h.right.relIndex_ne_zero⟩
+
+/-- If `H` and `K` are commensurable, then `H ⊓ K` has finite index in `K`. -/
+@[to_additive /-- If `H` and `K` are commensurable, then `H ⊓ K` has finite index in `K`. -/]
+theorem isFiniteRelIndex_inf_right {K : Subgroup G} (h : Commensurable H K) :
+    (H ⊓ K).IsFiniteRelIndex K :=
+  ⟨by rw [inf_relIndex_right]; exact h.left.relIndex_ne_zero⟩
 
 end Subgroup.Commensurable
 

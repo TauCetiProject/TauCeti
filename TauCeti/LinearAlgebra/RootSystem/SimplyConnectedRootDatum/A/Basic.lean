@@ -97,6 +97,8 @@ hypotheses this simply connected datum does not carry.
   `TauCeti.DynkinType.typeAIndexEquiv_symm_reflectionPerm`: the root and coroot `e_a - e_b` in
   coordinates, the Cartan integers, and the reflections as transpositions, all read on ordered
   pairs.
+* `TauCeti.DynkinType.abs_coroot_typeASimplyConnectedRootDatum_le_one`: the coordinates of a
+  coroot in the simple coroots are `-1`, `0` or `1`.
 * `TauCeti.DynkinType.root_typeASimpleIndex` and
   `TauCeti.DynkinType.coroot_typeASimpleIndex`: the `i`-th simple root is the `i`-th row of
   `CartanMatrix.A n` and the `i`-th simple coroot is `Pi.single i 1`, which is what pins the two
@@ -351,6 +353,13 @@ theorem coroot_typeAIndexEquiv (p : TypeAIndex n) (k : Fin n) :
     (typeASimplyConnectedRootDatum n).coroot (typeAIndexEquiv n p) k =
       (if p.val.1 ≤ k.castSucc then 1 else 0) - (if p.val.2 ≤ k.castSucc then 1 else 0) := by
   simp [coroot_typeASimplyConnectedRootDatum, typeAPairCoroot, typeACoweight, Fin.le_def]
+
+/-- **The coordinates of a coroot of type `Aₙ` in the simple coroots are `-1`, `0` or `1`.** -/
+theorem abs_coroot_typeASimplyConnectedRootDatum_le_one (j : Fin (n * (n + 1))) (k : Fin n) :
+    |(typeASimplyConnectedRootDatum n).coroot j k| ≤ 1 := by
+  obtain ⟨p, rfl⟩ := (typeAIndexEquiv n).surjective j
+  rw [coroot_typeAIndexEquiv]
+  split_ifs <;> simp
 
 private lemma pairing_typeASimplyConnectedRootDatum (k l : Fin (n * (n + 1))) :
     (typeASimplyConnectedRootDatum n).pairing k l =

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Growth
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MahlerCriterion.Reduction
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
@@ -42,6 +43,8 @@ invariance of `θ`, the kernel `θ (ω (g, h) φ)` then grows at most like `‖�
   `|θ (ω (g, h) φ)| ≤ C ‖φ‖ (ht_S(g) ht_T(h)) ^ A`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.hasModerateGrowth_theta_omega`: for fixed `h` and `φ`,
   the kernel has moderate growth on `G(s)`.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.isAutomorphicFunction_theta_omega`: for fixed `h` and
+  `φ`, the kernel is an automorphic function on `G(s)`.
 
 ## Attribution
 
@@ -200,6 +203,13 @@ theorem theta_omega_rationalPoints_mul {γ : adelicUnitaryGroup E s} (hγ : γ �
     (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E t) (φ : X) :
     Θ.θ (Θ.ω (γ * g, h) φ) = Θ.θ (Θ.ω (g, h) φ) := by
   simpa using Θ.theta_rationalPoints_mul γ hγ 1 (one_mem _) g h φ
+
+/-- For fixed `h` and `φ`, the kernel `g ↦ θ (ω (g, h) φ)` is an automorphic function on `G(s)`. -/
+theorem isAutomorphicFunction_theta_omega (φ : X) (h : adelicUnitaryGroup E t) :
+    S.IsAutomorphicFunction fun g ↦ Θ.θ (Θ.ω (g, h) φ) :=
+  ⟨Θ.θ.continuous.comp (Θ.ω.continuous_action.comp
+      ((continuous_id.prodMk continuous_const).prodMk continuous_const)),
+    fun _ hγ g ↦ Θ.theta_omega_rationalPoints_mul hγ g h φ⟩
 
 /-- For `y` of rapid decay on `G(s)`, `‖θ (ω (g, h) φ) y(g)‖ ≤ C ‖φ‖ ht_T(h) ^ A` for all `g`, `h`
 and `φ`. -/
