@@ -51,6 +51,9 @@ extensions `K ⊆ L ⊆ M`, where `Gal(M/L) → Gal(M/K) → Gal(L/K)` and the u
   multiplication by the order of `S` is bijective on `A`.
 * `TauCeti.groupCohomology.finrank_groupCohomology_succ_quotientToInvariants_of_bijective_nsmul`:
   then `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(G, A)` have the same rank.
+* `TauCeti.groupCohomology.isIso_HInfRes_f_of_isUnit_natCard` and
+  `TauCeti.groupCohomology.finrank_groupCohomology_succ_quotientToInvariants_of_isUnit_natCard`:
+  the same two statements when the order of `S` is a unit of `k`.
 * `TauCeti.groupCohomology.natCard_groupCohomology_succ_dvd_mul`: the order of `Hⁿ⁺¹(G, A)` divides
   the product of the orders of `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(S, A)`.
 * `TauCeti.groupCohomology.map_succ_injective`,
@@ -78,10 +81,6 @@ namespace TauCeti.groupCohomology
 open _root_.groupCohomology
 
 variable {k G : Type u} [CommRing k] [Group G] (A : Rep k G) (S : Subgroup G) [S.Normal]
-
-/-- The invariants `A^S` of a finite module over a Noetherian ring are a finite module. -/
-instance [Module.Finite k A] [IsNoetherianRing k] : Module.Finite k (A.quotientToInvariants S) :=
-  inferInstanceAs (Module.Finite k (Representation.invariants (A.ρ.comp S.subtype)))
 
 -- The two statements are proved together, by induction on the degree.
 private theorem mono_HInfRes_f_and_exact (n : ℕ) : ∀ A : Rep k G,
@@ -178,6 +177,28 @@ theorem finrank_groupCohomology_succ_quotientToInvariants_of_bijective_nsmul
       Module.finrank k (groupCohomology A (n + 1)) :=
   have := isIso_HInfRes_f_of_bijective_nsmul (S := S) A h n
   (asIso (HInfRes A S (n + 1)).f).toLinearEquiv.finrank_eq
+
+omit [S.Normal] in
+/-- If the order of `S` is a unit of `k`, then multiplication by it is bijective on `A`. -/
+private theorem bijective_natCard_nsmul (h : IsUnit (Nat.card S : k)) :
+    Function.Bijective fun a : A ↦ Nat.card S • a := by
+  simpa only [Units.smul_def, IsUnit.unit_spec, Nat.cast_smul_eq_nsmul] using
+    MulAction.bijective (β := A) h.unit
+
+/-- **Inflation is an isomorphism in positive degrees** when the order of the normal subgroup `S` is
+a unit of `k`. -/
+theorem isIso_HInfRes_f_of_isUnit_natCard (h : IsUnit (Nat.card S : k)) (n : ℕ) :
+    IsIso (HInfRes A S (n + 1)).f :=
+  isIso_HInfRes_f_of_bijective_nsmul A (bijective_natCard_nsmul A h) n
+
+/-- `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(G, A)` have the same rank over `k` when the order of the normal
+subgroup `S` is a unit of `k`. -/
+theorem finrank_groupCohomology_succ_quotientToInvariants_of_isUnit_natCard
+    (h : IsUnit (Nat.card S : k)) (n : ℕ) :
+    Module.finrank k (groupCohomology (A.quotientToInvariants S) (n + 1)) =
+      Module.finrank k (groupCohomology A (n + 1)) :=
+  finrank_groupCohomology_succ_quotientToInvariants_of_bijective_nsmul A
+    (bijective_natCard_nsmul A h) n
 
 /-- **Counting along the inflation-restriction sequence.** If `Hⁱ(S, A) = 0` for `0 < i ≤ n`, the
 order of `Hⁿ⁺¹(G, A)` divides the product of the orders of `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(S, A)`.

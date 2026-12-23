@@ -44,12 +44,6 @@ namespace TauCeti.TameCohomology
 variable {k W : Type u} [Field k] [Group W] {q : ℕ} (P : Subgroup W) [P.Normal]
   (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* W ⧸ P) (A : Rep.{u} k W)
 
-/-- Inflation preserves the dimension of `H¹` if the order of `P` is not zero in `k`. -/
-private theorem finrank_H1_quotientToInvariants (hP : (Nat.card P : k) ≠ 0) :
-    finrank k (H1 (A.quotientToInvariants P)) = finrank k (H1 A) :=
-  TauCeti.groupCohomology.finrank_groupCohomology_succ_quotientToInvariants_of_bijective_nsmul
-    (S := P) A (by simpa only [Nat.cast_smul_eq_nsmul] using MulAction.bijective₀ (α := A) hP) 0
-
 /-- **The dimension of `H¹` of an extension of the tame group.** It is the sum of the dimension of
 the invariants and of the dimension of the cokernel of the second differential of the tame complex
 of `A^P`, for a finite-dimensional representation `A` over a field in which the order of `P` is not
@@ -59,21 +53,19 @@ theorem finrank_H1_of_quotient [FiniteDimensional k A] (hP : (Nat.card P : k) �
       finrank k (A.quotientToInvariants P ⧸ LinearMap.range
         (d₁ q ((A.quotientToInvariants P).ρ (e (.of true)))
           ((A.quotientToInvariants P).ρ (e (.of false))))) := by
-  rw [← finrank_H1_quotientToInvariants P A hP, finrank_H1 e,
+  rw [← TauCeti.groupCohomology.finrank_groupCohomology_succ_quotientToInvariants_of_isUnit_natCard
+      (S := P) A hP.isUnit 0, finrank_H1 e,
     ← (A.ρ.quotientToInvariantsInvariantsEquiv P).finrank_eq]
 
 /-- Let `A` be a finite-dimensional representation over a field in which the order of `P` is not
-zero, and let `F : W` be a lift of the Frobenius generator. If `q` is not an eigenvalue of `F` on
-`A^P`, then `H¹(W, A)` has the dimension of the invariants. -/
+zero. If `q` is not an eigenvalue of the Frobenius generator on `A^P`, then `H¹(W, A)` has the
+dimension of the invariants. -/
 theorem finrank_H1_eq_finrank_invariants_of_quotient [FiniteDimensional k A]
-    (hP : (Nat.card P : k) ≠ 0) {F : W} (hF : F = e (.of true))
-    (h : ∀ a, (∀ p ∈ P, A.ρ p a = a) → A.ρ F a = (q : k) • a → a = 0) :
+    (hP : (Nat.card P : k) ≠ 0)
+    (h : ¬End.HasEigenvalue ((A.quotientToInvariants P).ρ (e (.of true))) (q : k)) :
     finrank k (H1 A) = finrank k A.ρ.invariants := by
-  rw [← finrank_H1_quotientToInvariants P A hP, finrank_H1_eq_finrank_invariants e,
+  rw [← TauCeti.groupCohomology.finrank_groupCohomology_succ_quotientToInvariants_of_isUnit_natCard
+      (S := P) A hP.isUnit 0, finrank_H1_eq_finrank_invariants e _ h,
     ← (A.ρ.quotientToInvariantsInvariantsEquiv P).finrank_eq]
-  · rw [← hF]
-    exact fun a ha ↦ Subtype.ext (h a
-      (fun p hp ↦ (Representation.mem_invariants _ _).1 a.property ⟨p, hp⟩)
-      ((A.ρ.coe_quotientToInvariants_mk_apply P F a).symm.trans (congrArg Subtype.val ha)))
 
 end TauCeti.TameCohomology

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.GroupTheory.GraphOfGroups.Cyclic
 import TauCeti.Algebra.Group.Subgroup.Closure
@@ -270,11 +271,12 @@ theorem finrank_H1 {k Γ : Type u} [Field k] [Group Γ] {q : ℕ}
 `H¹` of the tame group has the dimension of the invariants. -/
 theorem finrank_H1_eq_finrank_invariants {k Γ : Type u} [Field k] [Group Γ] {q : ℕ}
     (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* Γ) (A : Rep.{u} k Γ)
-    [FiniteDimensional k A] (h : ∀ a, A.ρ (e (.of true)) a = (q : k) • a → a = 0) :
+    [FiniteDimensional k A] (h : ¬End.HasEigenvalue (A.ρ (e (.of true))) (q : k)) :
     finrank k (H1 A) = finrank k A.ρ.invariants := by
   have hinj : Function.Injective (A.ρ (e (.of true)) - (q : End k A)) :=
-    (injective_iff_map_eq_zero _).2 fun a ha ↦ h a (by
-      simpa [sub_eq_zero, Nat.cast_smul_eq_nsmul] using ha)
+    LinearMap.ker_eq_bot.1 (by
+      have hq : (q : End k A) = (q : k) • 1 := by rw [Nat.cast_smul_eq_nsmul, nsmul_one]
+      simpa [End.hasEigenvalue_iff, End.eigenspace_def, hq] using h)
   have hrange : LinearMap.range (d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false)))) = ⊤ := by
     rw [range_d₁ (A.ρ.apply_bijective _).2 (by
         rw [← map_mul, of_true_mul_of_false, map_mul, map_pow]),
