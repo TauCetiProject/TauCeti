@@ -191,6 +191,11 @@ theorem constantJet_comp_truncation (h : n ≤ n') :
   rw [homEquiv_comp_truncation]
   simp [constantJet]
 
+@[simp]
+theorem constantJet_truncation (h : n ≤ n') (x : HasseSchmidtAlgebra R A n) :
+    constantJet R A n' (truncation h x) = constantJet R A n x :=
+  AlgHom.congr_fun (constantJet_comp_truncation h) x
+
 /-- The constant-jet maps are natural in `A`. -/
 theorem constantJet_comp_map {A' : Type*} [CommRing A'] [Algebra R A'] (φ : A →ₐ[R] A') :
     (constantJet R A' n).comp (map φ) = φ.comp (constantJet R A n) := by
