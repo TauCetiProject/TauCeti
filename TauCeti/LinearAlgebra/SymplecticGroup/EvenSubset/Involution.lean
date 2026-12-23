@@ -259,6 +259,36 @@ theorem diag_coe_permMulEquivSymplecticGroup_mul_J_eq_zero_iff (σ : Perm (Fin 6
     diag_submatrix]
   exact symplecticIndex.symm.surjective.injective_comp_right.eq_iff' rfl
 
+/-- Two elements of `Sp₄(𝔽₂)` are conjugate exactly when the corresponding permutations of six
+letters have the same cycle type. -/
+private theorem isConj_iff_cycleType_symm_eq {A B : symplecticGroup (Fin 2) (ZMod 2)} :
+    IsConj A B ↔ (permMulEquivSymplecticGroup.symm A).cycleType =
+      (permMulEquivSymplecticGroup.symm B).cycleType := by
+  rw [← Perm.isConj_iff_cycleType_eq, permMulEquivSymplecticGroup.symm.isConj_apply_iff]
+
+/-- The values of the two invariants `rank (A - 1)` and the vanishing of the diagonal of `A J` on
+the four classes of involutions of `Sp₄(𝔽₂)`, sorted by the cycle type of the corresponding
+permutation of six letters. -/
+private theorem rank_and_diag_mul_J_of_sq_eq_one {A : symplecticGroup (Fin 2) (ZMod 2)}
+    (hA : A ^ 2 = 1) :
+    (permMulEquivSymplecticGroup.symm A).cycleType = 0 ∧
+        ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 0 ∧
+        diag ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) * J (Fin 2) (ZMod 2)) = 0 ∨
+      (permMulEquivSymplecticGroup.symm A).cycleType = {2} ∧
+        ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 1 ∧
+        diag ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) * J (Fin 2) (ZMod 2)) ≠ 0 ∨
+      (permMulEquivSymplecticGroup.symm A).cycleType = {2, 2} ∧
+        ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 2 ∧
+        diag ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) * J (Fin 2) (ZMod 2)) ≠ 0 ∨
+      (permMulEquivSymplecticGroup.symm A).cycleType = {2, 2, 2} ∧
+        ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 2 ∧
+        diag ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) * J (Fin 2) (ZMod 2)) = 0 := by
+  obtain ⟨σ, rfl⟩ := permMulEquivSymplecticGroup.surjective A
+  simp only [Ne, MulEquiv.symm_apply_apply, rank_coe_permMulEquivSymplecticGroup_sub_one,
+    diag_coe_permMulEquivSymplecticGroup_mul_J_eq_zero_iff]
+  exact rank_and_diag_of_sq_eq_one
+    (permMulEquivSymplecticGroup.injective (by rw [map_pow, map_one]; exact hA))
+
 /-- **The involutions of `Sp₄(𝔽₂)`.** Two involutions `A`, `B` of `Sp₄(𝔽₂)` are conjugate if and
 only if `rank (A - 1) = rank (B - 1)` and the diagonals of `A J` and `B J` vanish together. There
 are four classes, counting the identity: the images of the identity, the transpositions, the double
@@ -271,20 +301,11 @@ theorem isConj_iff_rank_sub_one_eq_and_diag_mul_J_eq_zero_iff
         ((B : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank ∧
       (diag ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) * J (Fin 2) (ZMod 2)) = 0 ↔
         diag ((B : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) * J (Fin 2) (ZMod 2)) = 0) := by
-  obtain ⟨σ, rfl⟩ := permMulEquivSymplecticGroup.surjective A
-  obtain ⟨τ, rfl⟩ := permMulEquivSymplecticGroup.surjective B
-  have hσ : σ ^ 2 = 1 :=
-    permMulEquivSymplecticGroup.injective (by rw [map_pow, map_one]; exact hA)
-  have hτ : τ ^ 2 = 1 :=
-    permMulEquivSymplecticGroup.injective (by rw [map_pow, map_one]; exact hB)
-  rw [permMulEquivSymplecticGroup.isConj_apply_iff, Perm.isConj_iff_cycleType_eq,
-    rank_coe_permMulEquivSymplecticGroup_sub_one, rank_coe_permMulEquivSymplecticGroup_sub_one,
-    diag_coe_permMulEquivSymplecticGroup_mul_J_eq_zero_iff,
-    diag_coe_permMulEquivSymplecticGroup_mul_J_eq_zero_iff]
-  -- Both sides only depend on the classes of `σ` and `τ`: compare the sixteen pairs of classes.
-  rcases rank_and_diag_of_sq_eq_one hσ with
+  rw [isConj_iff_cycleType_symm_eq]
+  -- Both sides only depend on the classes of `A` and `B`: compare the sixteen pairs of classes.
+  rcases rank_and_diag_mul_J_of_sq_eq_one hA with
     ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ <;>
-  rcases rank_and_diag_of_sq_eq_one hτ with
+  rcases rank_and_diag_mul_J_of_sq_eq_one hB with
     ⟨h₄, h₅, h₆⟩ | ⟨h₄, h₅, h₆⟩ | ⟨h₄, h₅, h₆⟩ | ⟨h₄, h₅, h₆⟩ <;>
   · simp only [h₁, h₂, h₃, h₄, h₅, h₆]
     decide
@@ -297,16 +318,13 @@ theorem eq_one_or_isConj_of_sq_eq_one {A : symplecticGroup (Fin 2) (ZMod 2)} (hA
     A = 1 ∨ IsConj A (permMulEquivSymplecticGroup (swap 0 1)) ∨
       IsConj A (permMulEquivSymplecticGroup (swap 0 1 * swap 2 3)) ∨
       IsConj A (permMulEquivSymplecticGroup (swap 0 1 * swap 2 4 * swap 3 5)) := by
-  obtain ⟨σ, rfl⟩ := permMulEquivSymplecticGroup.surjective A
-  have hσ : σ ^ 2 = 1 :=
-    permMulEquivSymplecticGroup.injective (by rw [map_pow, map_one]; exact hA)
-  rw [map_eq_one_iff _ permMulEquivSymplecticGroup.injective, ← Perm.cycleType_eq_zero,
-    permMulEquivSymplecticGroup.isConj_apply_iff, permMulEquivSymplecticGroup.isConj_apply_iff,
-    permMulEquivSymplecticGroup.isConj_apply_iff, Perm.isConj_iff_cycleType_eq,
-    Perm.isConj_iff_cycleType_eq, Perm.isConj_iff_cycleType_eq, cycleType_swap_zero_one,
-    cycleType_swap_zero_one_mul_swap_two_three,
+  rw [← permMulEquivSymplecticGroup.symm.map_eq_one_iff, ← Perm.cycleType_eq_zero,
+    isConj_iff_cycleType_symm_eq, isConj_iff_cycleType_symm_eq, isConj_iff_cycleType_symm_eq,
+    MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply,
+    cycleType_swap_zero_one, cycleType_swap_zero_one_mul_swap_two_three,
     cycleType_swap_zero_one_mul_swap_two_four_mul_swap_three_five]
-  exact cycleType_of_sq_eq_one hσ
+  rcases rank_and_diag_mul_J_of_sq_eq_one hA with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;>
+  simp only [h, true_or, or_true]
 
 /-- An involution `A` of `Sp₄(𝔽₂)` is conjugate to the image `I₄ + E₁₄` of the transposition `(12)`
 exactly when `rank (A - 1) = 1`, that is, when `A` is a transvection. -/
@@ -314,12 +332,8 @@ theorem isConj_permMulEquivSymplecticGroup_swap_zero_one_iff
     {A : symplecticGroup (Fin 2) (ZMod 2)} (hA : A ^ 2 = 1) :
     IsConj A (permMulEquivSymplecticGroup (swap 0 1)) ↔
       ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 1 := by
-  obtain ⟨σ, rfl⟩ := permMulEquivSymplecticGroup.surjective A
-  have hσ : σ ^ 2 = 1 :=
-    permMulEquivSymplecticGroup.injective (by rw [map_pow, map_one]; exact hA)
-  rw [permMulEquivSymplecticGroup.isConj_apply_iff, Perm.isConj_iff_cycleType_eq,
-    cycleType_swap_zero_one, rank_coe_permMulEquivSymplecticGroup_sub_one]
-  rcases rank_and_diag_of_sq_eq_one hσ with
+  rw [isConj_iff_cycleType_symm_eq, MulEquiv.symm_apply_apply, cycleType_swap_zero_one]
+  rcases rank_and_diag_mul_J_of_sq_eq_one hA with
     ⟨h₁, h₂, -⟩ | ⟨h₁, h₂, -⟩ | ⟨h₁, h₂, -⟩ | ⟨h₁, h₂, -⟩ <;>
   simp only [h₁, h₂] <;> decide
 
@@ -330,15 +344,11 @@ theorem isConj_permMulEquivSymplecticGroup_swap_zero_one_mul_swap_two_three_iff
     IsConj A (permMulEquivSymplecticGroup (swap 0 1 * swap 2 3)) ↔
       ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 2 ∧
         diag ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) * J (Fin 2) (ZMod 2)) ≠ 0 := by
-  obtain ⟨σ, rfl⟩ := permMulEquivSymplecticGroup.surjective A
-  have hσ : σ ^ 2 = 1 :=
-    permMulEquivSymplecticGroup.injective (by rw [map_pow, map_one]; exact hA)
-  rw [permMulEquivSymplecticGroup.isConj_apply_iff, Perm.isConj_iff_cycleType_eq,
-    cycleType_swap_zero_one_mul_swap_two_three, rank_coe_permMulEquivSymplecticGroup_sub_one, Ne,
-    diag_coe_permMulEquivSymplecticGroup_mul_J_eq_zero_iff]
-  rcases rank_and_diag_of_sq_eq_one hσ with
+  rw [isConj_iff_cycleType_symm_eq, MulEquiv.symm_apply_apply,
+    cycleType_swap_zero_one_mul_swap_two_three]
+  rcases rank_and_diag_mul_J_of_sq_eq_one hA with
     ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ <;>
-  · simp only [h₁, h₂, h₃]
+  · simp only [Ne, h₁, h₂, h₃]
     decide
 
 /-- An involution `A` of `Sp₄(𝔽₂)` is conjugate to the image `I₄ + E₁₂ + E₃₄` of the triple
@@ -349,14 +359,9 @@ theorem isConj_permMulEquivSymplecticGroup_swap_zero_one_mul_swap_two_four_mul_s
     IsConj A (permMulEquivSymplecticGroup (swap 0 1 * swap 2 4 * swap 3 5)) ↔
       ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 2 ∧
         diag ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) * J (Fin 2) (ZMod 2)) = 0 := by
-  obtain ⟨σ, rfl⟩ := permMulEquivSymplecticGroup.surjective A
-  have hσ : σ ^ 2 = 1 :=
-    permMulEquivSymplecticGroup.injective (by rw [map_pow, map_one]; exact hA)
-  rw [permMulEquivSymplecticGroup.isConj_apply_iff, Perm.isConj_iff_cycleType_eq,
-    cycleType_swap_zero_one_mul_swap_two_four_mul_swap_three_five,
-    rank_coe_permMulEquivSymplecticGroup_sub_one,
-    diag_coe_permMulEquivSymplecticGroup_mul_J_eq_zero_iff]
-  rcases rank_and_diag_of_sq_eq_one hσ with
+  rw [isConj_iff_cycleType_symm_eq, MulEquiv.symm_apply_apply,
+    cycleType_swap_zero_one_mul_swap_two_four_mul_swap_three_five]
+  rcases rank_and_diag_mul_J_of_sq_eq_one hA with
     ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ <;>
   · simp only [h₁, h₂, h₃]
     decide
@@ -370,15 +375,11 @@ theorem diag_mul_J_ne_zero_iff_of_sq_eq_one {A : symplecticGroup (Fin 2) (ZMod 2
       ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 1 ∨
         ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 2 ∧
           IsConj A (permMulEquivSymplecticGroup (swap 0 1 * swap 2 3)) := by
-  obtain ⟨σ, rfl⟩ := permMulEquivSymplecticGroup.surjective A
-  have hσ : σ ^ 2 = 1 :=
-    permMulEquivSymplecticGroup.injective (by rw [map_pow, map_one]; exact hA)
-  rw [permMulEquivSymplecticGroup.isConj_apply_iff, Perm.isConj_iff_cycleType_eq,
-    cycleType_swap_zero_one_mul_swap_two_three, rank_coe_permMulEquivSymplecticGroup_sub_one, Ne,
-    diag_coe_permMulEquivSymplecticGroup_mul_J_eq_zero_iff]
-  rcases rank_and_diag_of_sq_eq_one hσ with
+  rw [isConj_iff_cycleType_symm_eq, MulEquiv.symm_apply_apply,
+    cycleType_swap_zero_one_mul_swap_two_three]
+  rcases rank_and_diag_mul_J_of_sq_eq_one hA with
     ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ <;>
-  · simp only [h₁, h₂, h₃]
+  · simp only [Ne, h₁, h₂, h₃]
     decide
 
 end TauCeti.EvenSubset
