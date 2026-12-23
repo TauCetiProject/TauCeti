@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Quotient.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Degree
 import TauCeti.AlgebraicGeometry.GroupScheme.TranslationQuotient
 import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
@@ -16,8 +16,9 @@ import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 The quotient of an elliptic curve by translations along a closed subscheme is a commutative group
 scheme for the descended group law (`SubgroupQuotient.toCommGrp`), and the quotient projection is a
 homomorphism (`SubgroupQuotient.projectionHom`). Its scheme-theoretic kernel is the closed subscheme
-(`SubgroupQuotient.isPullback_subschemeι_projectionHom`). For a cyclic subgroup of order `N` the
-projection is an isogeny of degree `N` (`SubgroupQuotient.isogenyOfDegree_projectionHom`).
+(`SubgroupQuotient.isPullback_subschemeι_projectionHom`). The projection is an isogeny
+(`SubgroupQuotient.isIsogeny_projectionHom`) whose degree at a point of the base is the rank of the
+closed subscheme there (`SubgroupQuotient.degree_projectionHom`).
 -/
 
 public section
@@ -29,7 +30,7 @@ universe u
 namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom.SubgroupQuotient
 
 variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {I : E.carrier.IdealSheafData} {N : ℕ}
-  (Q : E.SubgroupQuotient I N) (h : E.IsCyclicSubgroup I N)
+  (Q : E.SubgroupQuotient I N)
 
 /-- The commutative group law and homomorphism property of the quotient projection. -/
 theorem exists_grpObj_isMonHom :
@@ -76,20 +77,18 @@ theorem isPullback_subschemeι_projectionHom :
   rw [projectionHom_left, toCommGrp_one_left]
   exact Q.isPullback_subschemeι_π
 
-include h in
-/-- Projection to the quotient by an order-`N` cyclic subgroup is an isogeny of degree `N`. -/
-theorem isogenyOfDegree_projectionHom : GroupScheme.IsogenyOfDegree Q.projectionHom.hom N where
-  isIsogeny := by
-    rw [GroupScheme.isIsogeny_iff, projectionHom_left]
-    exact ⟨Q.isFinite, Q.flat, Q.surjective⟩
-  degree_eq s := by
-    have : IsFinite Q.projectionHom.hom.hom.hom.left := by
-      rw [projectionHom_left]
-      exact Q.isFinite
-    have : Flat Q.projectionHom.hom.hom.hom.left := by
-      rw [projectionHom_left]
-      exact Q.flat
-    rw [GroupScheme.degree_eq_finrank, projectionHom_left]
-    exact Q.finrank_π_eq h _
+/-- The quotient projection is an isogeny. -/
+theorem isIsogeny_projectionHom : GroupScheme.IsIsogeny Q.projectionHom.hom := by
+  rw [GroupScheme.isIsogeny_iff, projectionHom_left]
+  exact ⟨Q.isFinite, Q.flat, Q.surjective⟩
+
+/-- The degree of the quotient projection at a point of the base is the rank of the subgroup
+scheme there. -/
+theorem degree_projectionHom (s : S) :
+    GroupScheme.degree Q.projectionHom.hom s = (I.subschemeι ≫ E.structureMap).finrank s := by
+  have := Q.isIsogeny_projectionHom.isFinite
+  have := Q.isIsogeny_projectionHom.flat
+  rw [GroupScheme.degree_eq_finrank]
+  exact (Scheme.Hom.finrank_of_isPullback _ _ _ _ Q.isPullback_subschemeι_projectionHom s).symm
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom.SubgroupQuotient

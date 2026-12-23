@@ -335,9 +335,8 @@ variable {R : Type*} {A B : Type u} [CommRing R] [CommRing A] [CommRing B] [Alge
   [Algebra R B] (φ ψ : A →ₐ[R] B)
 
 /-- The projection to the affine coequalizer of `Spec φ` and `Spec ψ` is the spectrum of the
-inclusion of the equalizer `AlgHom.equalizer φ ψ` into `A`, up to an isomorphism of the targets.
-On global sections `Spec.map φ` is `φ` up to `Scheme.ΓSpecIso`, which identifies the two rings of
-invariants. -/
+inclusion of the equalizer `AlgHom.equalizer φ ψ` into `A`, up to an isomorphism of the
+targets. -/
 theorem exists_affineCoequalizerπ_comp_hom_eq_SpecMap_algebraMap_equalizer :
     ∃ e : (Spec.map (CommRingCat.ofHom φ.toRingHom)).affineCoequalizer
         (Spec.map (CommRingCat.ofHom ψ.toRingHom)) ≅ Spec (.of (equalizer φ ψ)),
@@ -346,7 +345,8 @@ theorem exists_affineCoequalizerπ_comp_hom_eq_SpecMap_algebraMap_equalizer :
         Spec.map (CommRingCat.ofHom (algebraMap (equalizer φ ψ) A)) := by
   let eA := (Scheme.ΓSpecIso (.of A)).symm.commRingCatIsoToRingEquiv
   let eB := (Scheme.ΓSpecIso (.of B)).symm.commRingCatIsoToRingEquiv
-  -- on global sections, `Spec.map f` is `f` up to `ΓSpecIso`
+  -- on global sections, `Spec.map f` is `f` up to `ΓSpecIso`, which identifies the two rings of
+  -- invariants
   have key (f : A →+* B) (a : A) :
       (Spec.map (CommRingCat.ofHom f)).appTop.hom (eA a) = eB (f a) :=
     congr($(Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom f)).hom a).symm

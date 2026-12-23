@@ -70,9 +70,7 @@ instance (priority := low) geometricallyIntegral_of_smoothOfRelativeDimension_on
   inferInstance
 
 /-- **Geometric integrality from a surjective cover.** If `g : X ⟶ Y` is surjective, `f : Y ⟶ Z`
-is smooth and `g ≫ f` is geometrically connected, then `f` is geometrically integral: geometric
-connectedness descends along `g` (`AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`),
-and a smooth, geometrically connected morphism is geometrically integral. -/
+is smooth and `g ≫ f` is geometrically connected, then `f` is geometrically integral. -/
 theorem Smooth.geometricallyIntegral_of_comp_surjective {X Y Z : Scheme.{u}} (g : X ⟶ Y)
     (f : Y ⟶ Z) [Surjective g] [Smooth f] [GeometricallyConnected (g ≫ f)] :
     GeometricallyIntegral f :=

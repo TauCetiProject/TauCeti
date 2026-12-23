@@ -126,8 +126,7 @@ theorem isKernelPair_subschemeTranslation_comap
 
 include hg h₀ hQ w h₁ h₂ in
 /-- A flat, surjective, locally finitely presented quotient by translation along a closed
-subscheme remains its fppf sheaf quotient over every new base. The three properties pass to `π'`
-through its cartesian square over `π`. -/
+subscheme remains its fppf sheaf quotient over every new base. -/
 noncomputable def isColimitFppfYonedaSubschemeTranslationBaseChange
     [Flat π] [Surjective π] [LocallyOfFinitePresentation π]
     (hπ : IsKernelPair π (pullback.fst _ (I.subschemeι ≫ E.structureMap))

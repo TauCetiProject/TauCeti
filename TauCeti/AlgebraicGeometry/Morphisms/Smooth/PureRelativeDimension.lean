@@ -15,7 +15,6 @@ import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
-import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Descent
 
@@ -29,10 +28,10 @@ fixed smooth relative dimension from smoothness together with every fibre being 
 `n`, without exhibiting standard smooth charts of that dimension.
 
 The same comparison shows that relative dimension descends along smooth surjections: if `g` is
-surjective and smooth of relative dimension `m`, `f` is locally of finite presentation, and `g ≫ f`
-is smooth of relative dimension `m + n`, then `f` is smooth of relative dimension `n`. This
-computes the relative dimension of a smooth scheme from a smooth cover of known relative dimension,
-as for the fine modular curve `Y₁(N)`.
+surjective and smooth of relative dimension `m`, and `g ≫ f` is smooth of relative dimension
+`m + n`, then `f` is smooth of relative dimension `n`. This computes the relative dimension of a
+smooth scheme from a smooth cover of known relative dimension, as for the fine modular curve
+`Y₁(N)`.
 
 Consequently, on the smooth locus of a morphism of pure relative dimension `n` the morphism is
 smooth of relative dimension `n`. For `n = 1`, such as the smooth locus of a nodal relative curve,

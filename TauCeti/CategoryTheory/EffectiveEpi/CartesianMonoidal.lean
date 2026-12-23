@@ -47,8 +47,7 @@ noncomputable def effectiveEpiStructOfTensorHom (p : G ⟶ Q) [EffectiveEpi (p �
         rw [← EffectiveEpi.uniq (p ⊗ₘ p) (fst G G ≫ e) (hd e w) (fst Q Q ≫ m)
           (by rw [tensorHom_fst_assoc, hm]), lift_fst_assoc, Category.id_comp] }
 
-/-- A morphism whose tensor square is an effective epimorphism is an effective epimorphism: it is
-a retract of its square through the diagonals. -/
+/-- A morphism whose tensor square is an effective epimorphism is an effective epimorphism. -/
 theorem effectiveEpi_of_effectiveEpi_tensorHom (p : G ⟶ Q) [EffectiveEpi (p ⊗ₘ p)] :
     EffectiveEpi p :=
   ⟨⟨effectiveEpiStructOfTensorHom p⟩⟩

@@ -472,12 +472,12 @@ open Limits
 variable {C : Type*} [Category* C] {S : C} {R X : Over S}
 
 /-- An internal equivalence relation `p₁, p₂ : R ⟶ X` over `S` is an internal equivalence relation
-of the underlying objects. The forgetful functor preserves pullbacks, and two morphisms into
-`R.left` that agree after `p₁.left` and after `p₂.left` lie over `S` in the same way, so they are
-the underlying morphisms of two morphisms over `S` which agree. -/
+of the underlying objects. -/
 theorem isEquivalenceRelation_left {p₁ p₂ : R ⟶ X} [h : IsEquivalenceRelation p₁ p₂] :
     IsEquivalenceRelation p₁.left p₂.left := by
   let e := h.nonempty_equivalenceRelation.some
+  -- two morphisms into `R.left` that agree after both projections lie over `S` in the same way, so
+  -- they underlie two morphisms over `S`, which agree
   have : JointlyMono₂ ((Over.forget S).map p₁) ((Over.forget S).map p₂) := by
     refine ⟨fun {T} f g h₁ h₂ ↦ ?_⟩
     have hg : g ≫ R.hom = f ≫ R.hom := by
@@ -486,6 +486,7 @@ theorem isEquivalenceRelation_left {p₁ p₂ : R ⟶ X} [h : IsEquivalenceRelat
     exact congrArg CommaMorphism.left (JointlyMono₂.right_cancellation (p₁ := p₁) (p₂ := p₂)
       (Over.homMk f rfl : Over.mk (f ≫ R.hom) ⟶ R) (Over.homMk g hg)
       (Over.OverMorphism.ext h₁) (Over.OverMorphism.ext h₂))
+  -- the forgetful functor preserves pullbacks, so it maps the structure morphisms of the relation
   exact EquivalenceRelation.isEquivalenceRelation
     { __ := e.toReflexiveRelation.map (Over.forget S)
       __ := e.toSymmetricRelation.map (Over.forget S)
