@@ -272,7 +272,8 @@ theorem neg_iff : HasOffDiagKernel (-B) (-K) μ ↔ HasOffDiagKernel B K μ :=
 /-- The rank-one form `B f g = (∫ y, a y * f y ∂μ) * ∫ x, c x * g x ∂μ` has off-diagonal kernel
 `(x, y) ↦ c x * a y`: the first argument of `B` is paired with the second variable. -/
 theorem _root_.Function.HasTemperateGrowth.hasOffDiagKernel_smulRight_integralCLM [BorelSpace V]
-    [SecondCountableTopology V] [μ.HasTemperateGrowth] {a c : V → ℂ} (ha : a.HasTemperateGrowth) (hc : c.HasTemperateGrowth) :
+    [SecondCountableTopology V] [μ.HasTemperateGrowth] {a c : V → ℂ}
+    (ha : a.HasTemperateGrowth) (hc : c.HasTemperateGrowth) :
     HasOffDiagKernel ((integralCLM ℂ μ ∘L smulLeftCLM ℂ a).toLinearMap.smulRight
       (integralCLM ℂ μ ∘L smulLeftCLM ℂ c).toLinearMap) (fun x y ↦ c x * a y) μ := by
   refine ⟨fun f g _ _ _ ↦ ?_⟩
