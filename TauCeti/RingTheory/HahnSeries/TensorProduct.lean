@@ -321,14 +321,16 @@ theorem tensorProductToHahnModule_bijective [Module.FinitePresentation R V] :
       isPWO_support' := x.isPWO_support.mono fun i hi ↦ by
         by_contra h
         exact Function.mem_support.1 hi (ite_eq_right h) }
+  have hy (i : Γ) : g (y.coeff i) = x.coeff i := by
+    by_cases hi : i ∈ x.support
+    · simp only [y, ite_eq_left hi, hc]
+    · simp only [y, ite_eq_right hi, map_zero]
+      simpa [eq_comm] using hi
   obtain ⟨u, hu⟩ := tensorProductToHahnModule_surjective (of R y)
   refine (hexact w).2 ⟨u, tensorProductToHahnModule_injective <|
     HahnModule.ext _ _ (funext fun i ↦ ?_)⟩
   rw [LinearMap.lTensor_def, coeff_tensorProductToHahnModule_map, hu, Equiv.symm_apply_apply]
-  by_cases hi : i ∈ x.support
-  · exact (congrArg g (ite_eq_left hi)).trans (hc i)
-  · exact (congrArg g (ite_eq_right hi)).trans
-      ((map_zero g).trans (Function.notMem_support.1 hi).symm)
+  exact hy i
 
 /-- A series with an infinite independent family of coefficients is not a tensor current. -/
 theorem notMem_range_tensorProductToHahnModule_of_linearIndependent
@@ -441,6 +443,17 @@ def baseChangeAlgEquiv [Module.FinitePresentation R S] :
 theorem baseChangeAlgEquiv_apply [Module.FinitePresentation R S] (z : S ⊗[R] HahnSeries Γ R) :
     baseChangeAlgEquiv Γ R S z = baseChangeAlgHom Γ R S z :=
   (rfl)
+
+@[simp]
+theorem toAlgHom_baseChangeAlgEquiv [Module.FinitePresentation R S] :
+    (baseChangeAlgEquiv Γ R S).toAlgHom = baseChangeAlgHom Γ R S :=
+  AlgEquiv.toAlgHom_ofBijective _ _
+
+@[simp]
+theorem baseChangeAlgEquiv_symm_baseChangeAlgHom [Module.FinitePresentation R S]
+    (z : S ⊗[R] HahnSeries Γ R) :
+    (baseChangeAlgEquiv Γ R S).symm (baseChangeAlgHom Γ R S z) = z :=
+  (baseChangeAlgEquiv Γ R S).symm_apply_apply z
 
 /-- The inverse comparison sends a series with coefficients in the image of `R` to a pure
 tensor. -/

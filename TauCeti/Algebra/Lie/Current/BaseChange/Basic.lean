@@ -23,6 +23,7 @@ finitely presented `R`-module, because `S ⊗[R] R((t)) ≃ S((t))` in that case
 
 When `S` is a finite `R`-module, the comparison matches the filtrations by order: the currents of
 order at least `N` over `S` are the extensions of those over `R`. For every `S`, it matches the
+polynomial currents of order below `N`, and the
 residue pairing `Res(f dg) Φ(x, y)` of a bilinear form `Φ` on `L` with that of the extended form
 `Φ_S` on `S ⊗[R] L`.
 
@@ -37,6 +38,8 @@ residue pairing `Res(f dg) Φ(x, y)` of a bilinear form `Φ` on `L` with that of
 * `TauCeti.CurrentAlgebra.coeff_baseChangeHom`: the comparison preserves coefficients.
 * `TauCeti.CurrentAlgebra.map_baseChangeHom_orderSubmodule`: for `S` finite over `R`, the comparison
   matches the currents of order at least `N`.
+* `TauCeti.CurrentAlgebra.map_baseChangeHom_truncSubmodule`: the comparison matches the polynomial
+  currents of order below `N`.
 * `TauCeti.CurrentAlgebra.residuePairing_baseChangeHom`: the comparison matches the residue
   pairings.
 
@@ -151,6 +154,22 @@ theorem baseChangeEquiv_symm_baseChangeHom [Module.FinitePresentation R S]
     (baseChangeEquiv R S L).symm (baseChangeHom R S L u) = u :=
   (baseChangeEquiv R S L).symm_apply_apply u
 
+/-- The inverse comparison on a pure tensor whose series has coefficients in the image of `R`. -/
+@[simp]
+theorem baseChangeEquiv_symm_mapRingHom_tmul [Module.FinitePresentation R S] (s : S) (f : R⸨X⸩)
+    (x : L) :
+    (baseChangeEquiv R S L).symm (mapRingHom (algebraMap R S) f ⊗ₜ (s ⊗ₜ x)) = s ⊗ₜ (f ⊗ₜ x) := by
+  rw [LieEquiv.symm_apply_eq, baseChangeEquiv_apply, baseChangeHom_tmul_tmul, smul_tmul,
+    smul_tmul', smul_eq_mul, mul_one]
+
+/-- The inverse comparison on the image of a pure tensor. -/
+@[simp]
+theorem baseChangeEquiv_symm_smul_mapRingHom_tmul [Module.FinitePresentation R S] (s : S)
+    (f : R⸨X⸩) (x : L) :
+    (baseChangeEquiv R S L).symm ((s • mapRingHom (algebraMap R S) f) ⊗ₜ (1 ⊗ₜ x)) =
+      s ⊗ₜ (f ⊗ₜ x) := by
+  rw [← baseChangeHom_tmul_tmul, baseChangeEquiv_symm_baseChangeHom]
+
 /-! ### Currents of bounded order -/
 
 /-- Coefficient extension carries currents of order at least `N` to such currents. -/
@@ -162,15 +181,27 @@ theorem map_baseChangeHom_orderSubmodule_le (N : ℤ) :
   rw [TensorProduct.mk_apply, LieHom.coe_toLinearMap, baseChangeHom_tmul_tmul, one_smul]
   exact tmul_mem_orderSubmodule S _ N (hf.trans (orderTop_le_orderTop_mapRingHom f _)) _
 
-/-- Coefficient extension carries polynomial currents of order below `N` to such currents. -/
-theorem map_baseChangeHom_truncSubmodule_le (N : ℤ) :
-    ((truncSubmodule R L N).baseChange S).map (baseChangeHom R S L).toLinearMap ≤
+/-- **Coefficient extension matches the polynomial currents**, for every `S`: the polynomial
+currents of order below `N` with coefficients in `S ⊗[R] L` are the extensions of those with
+coefficients in `L`. -/
+theorem map_baseChangeHom_truncSubmodule (N : ℤ) :
+    ((truncSubmodule R L N).baseChange S).map (baseChangeHom R S L).toLinearMap =
       truncSubmodule S (S ⊗[R] L) N := by
-  rw [truncSubmodule_def R, Submodule.baseChange_span, Submodule.map_span_le]
-  rintro _ ⟨_, ⟨m, hm, x, rfl⟩, rfl⟩
-  rw [TensorProduct.mk_apply, LieHom.coe_toLinearMap, baseChangeHom_tmul_tmul, one_smul,
-    mapRingHom_single]
-  exact single_tmul_mem_truncSubmodule S _ hm _ _
+  refine le_antisymm ?_ ?_
+  · rw [truncSubmodule_def R, Submodule.baseChange_span, Submodule.map_span_le]
+    rintro _ ⟨_, ⟨m, hm, x, rfl⟩, rfl⟩
+    rw [TensorProduct.mk_apply, LieHom.coe_toLinearMap, baseChangeHom_tmul_tmul, one_smul,
+      mapRingHom_single]
+    exact single_tmul_mem_truncSubmodule S _ hm _ _
+  · rw [truncSubmodule_def S, Submodule.span_le]
+    rintro _ ⟨m, hm, y, rfl⟩
+    induction y using TensorProduct.inductionOn with
+    | add y y' hy hy' => rw [tmul_add]; exact add_mem hy hy'
+    | tmul s x =>
+      refine ⟨s ⊗ₜ (single m 1 ⊗ₜ x), Submodule.tmul_mem_baseChange_of_mem s
+        (single_tmul_mem_truncSubmodule R L hm 1 x), ?_⟩
+      rw [LieHom.coe_toLinearMap, baseChangeHom_tmul_tmul, mapRingHom_single, map_one, smul_tmul,
+        smul_tmul', smul_eq_mul, mul_one]
 
 /-- **Finite coefficient extension matches the order filtrations**: the currents of order at least
 `N` with coefficients in `S ⊗[R] L` are the extensions of those with coefficients in `L`. -/
@@ -186,7 +217,7 @@ theorem map_baseChangeHom_orderSubmodule [Module.Finite R S] (N : ℤ) :
     trivial
   obtain ⟨p, hp, q, hq, rfl⟩ := Submodule.mem_sup.1 hz
   have hq' := map_baseChangeHom_orderSubmodule_le N (Submodule.mem_map_of_mem hq)
-  have hp' := map_baseChangeHom_truncSubmodule_le N (Submodule.mem_map_of_mem hp)
+  have hp' := (map_baseChangeHom_truncSubmodule N).le (Submodule.mem_map_of_mem hp)
   rw [LieHom.coe_toLinearMap] at hp' hq'
   rw [map_add] at hu ⊢
   rw [Submodule.disjoint_def.1 (isCompl_truncSubmodule_orderSubmodule S (S ⊗[R] L) N).disjoint _ hp'

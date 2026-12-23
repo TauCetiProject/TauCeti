@@ -295,8 +295,8 @@ theorem envelopingBaseChangeEquiv_symm_envelopingι (z : S ⊗[R] currentAlgebra
   envelopingBaseChangeInv_envelopingι S Φ hΦ hΦs a z
 
 /-- **Finitely presented coefficient extension commutes with the quotients** `U / I_N`: if `S` is a
-finitely presented `R`-module, the extension of the left `U(ĝ_Φ) / (ι K - a)`-module of classes
-modulo `I_N` is the module of classes modulo `I_N` over `S`. -/
+finitely presented `R`-module, the isomorphism of `S`-modules `S ⊗[R] (U / I_N) ≃ U_S / I_N` sending
+`s ⊗ [b]` to the class of the image of `s ⊗ b`. -/
 def orderQuotientBaseChangeEquiv (N : ℤ) :
     S ⊗[R] (UR ⧸ orderLeftIdeal Φ hΦ hΦs a N) ≃ₗ[S]
       US ⧸ orderLeftIdeal ΦS hΦS hΦsS (algebraMap R S a) N :=

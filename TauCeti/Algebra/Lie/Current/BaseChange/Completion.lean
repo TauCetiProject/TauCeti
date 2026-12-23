@@ -31,8 +31,8 @@ as an Artinian local one, and the completed enveloping algebra with coefficients
 For every `S`, the comparison extends the comparison of enveloping algebras
 (`TauCeti.CurrentAlgebra.envelopingBaseChangeHom`). It is the only homomorphism of `S`-algebras
 which does so and is continuous on `Û`. On a smooth module `M` over the enveloping algebra over `S`,
-the action of `Û_S` is determined through it by the action of `Û` on `M` and the scalars of `S`.
-When `S` is a finite `R`-module, the comparison is surjective, and when `S` is finitely presented
+the image of `s ⊗ x` acts as `x` followed by `s`. When `S` is a finite `R`-module, the comparison is
+surjective, so this determines the action of `Û_S` on `M`, and when `S` is finitely presented
 over `R`, it matches the kernels of the projections to `U / I_n`. None of this needs `S` to be
 projective, so it applies to a surjection of Artinian local rings `R → S`.
 
@@ -221,7 +221,9 @@ theorem completedEnvelopingBaseChangeHom_mem_completedOrderLeftIdeal_iff
   -- The two kernels are the same `R`-submodule, seen as left ideals over `Û` and over `U`.
   have h : (completedOrderLeftIdeal Φ hΦ hΦs a n).restrictScalars R =
       (LinearMap.ker ((orderQuotientTower Φ hΦ hΦs a).limπ n)).restrictScalars R :=
-    Submodule.ext fun _ ↦ mem_completedOrderLeftIdeal
+    Submodule.ext fun x ↦ by
+      rw [Submodule.restrictScalars_mem, Submodule.restrictScalars_mem,
+        mem_completedOrderLeftIdeal, LinearMap.mem_ker]
   rw [h]
   exact ModuleTower.limπ_limBaseChange_eq_zero_iff
     (orderLeftIdeal_natCast_antitone ΦS hΦS hΦsS aS) fU

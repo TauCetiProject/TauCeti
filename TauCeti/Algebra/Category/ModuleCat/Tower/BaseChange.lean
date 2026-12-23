@@ -108,13 +108,6 @@ theorem exists_le_comap_baseChangeRingHom (n : ℕ) :
 variable [Module R (quotients J hJ).lim] [IsScalarTower R A (quotients J hJ).lim]
   [Module S (quotients J' hJ').lim] [IsScalarTower S B (quotients J' hJ').lim]
 
-omit [Algebra R S] in
-/-- If `a` represents a coordinate of `x`, then `r • a` represents that coordinate of `r • x`. -/
-private theorem quotientsπ_smul_eq {x : (quotients J hJ).lim} {n : ℕ} {a : A}
-    (ha : quotientsπ J hJ n a = (quotients J hJ).limπ n x) (r : R) :
-    quotientsπ J hJ n (r • a) = (quotients J hJ).limπ n (r • x) := by
-  rw [← algebraMap_smul A r x, map_smul (limπ _ n), ← ha, ← map_smul, algebraMap_smul]
-
 omit [Module R (quotients J hJ).lim] [IsScalarTower R A (quotients J hJ).lim]
   [Module S (quotients J' hJ').lim] [IsScalarTower S B (quotients J' hJ').lim] in
 include hJJ' in
@@ -302,6 +295,11 @@ def limBaseChangeEquiv : S ⊗[R] (quotients J hJ).lim ≃ₗ[S] (quotients J' h
 theorem coe_limBaseChangeEquiv :
     ⇑(limBaseChangeEquiv hJ hJ' f hJJ' hf) = limBaseChange hJ' f fun n ↦ (hJJ' n).ge :=
   (rfl)
+
+@[simp]
+theorem limBaseChangeEquiv_symm_limBaseChange (z : S ⊗[R] (quotients J hJ).lim) :
+    (limBaseChangeEquiv hJ hJ' f hJJ' hf).symm (limBaseChange hJ' f (fun n ↦ (hJJ' n).ge) z) = z :=
+  (limBaseChangeEquiv hJ hJ' f hJJ' hf).symm_apply_apply z
 
 /-- On the images of `B` and `A`, the inverse comparison is the inverse of `f`. -/
 @[simp]
