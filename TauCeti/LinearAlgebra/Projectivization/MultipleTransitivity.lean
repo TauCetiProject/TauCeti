@@ -150,14 +150,17 @@ theorem not_isMultiplyPretransitive_three (h : 3 ≤ Module.rank K V) :
   have hy : ¬ Independent fun i ↦ mk K (w i) (hw i) := by
     rw [independent_mk_iff, Fintype.linearIndependent_iff]
     push Not
-    exact ⟨![1, 1, -1], by simp [w, Fin.sum_univ_three]; abel, 0, by simp⟩
+    refine ⟨![1, 1, -1], ?_, 0, by simp⟩
+    simp only [Fin.sum_univ_three, w, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_smul, neg_smul]
+    abel
   have hyinj : Injective fun i ↦ mk K (w i) (hw i) := by
-    have e01 := hne h01
-    have e02 := hne h02
-    have e12 := hne h12
-    clear hne
     intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all [w, eq_comm]
+    fin_cases i <;> fin_cases j <;>
+      simp only [w, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons] at hij ⊢
+    exacts [(hne h01 hij).elim, (hne h02 hij).elim, (hne h01 hij.symm).elim, (hne h12 hij).elim,
+      (hne h02 hij.symm).elim, (hne h12 hij.symm).elim]
   obtain ⟨g, hg⟩ := MulAction.exists_smul_eq G (⟨_, hyinj⟩ : Fin 3 ↪ ℙ K V) ⟨_, hx.injective⟩
   apply hy
   rw [← independent_smul_iff g]

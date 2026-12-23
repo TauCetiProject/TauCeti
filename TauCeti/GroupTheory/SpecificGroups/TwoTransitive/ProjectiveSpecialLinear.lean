@@ -98,35 +98,39 @@ instance isCancelSMul_embedding_three :
   rw [stabilizer_eq_center, SpecialLinearGroup.toGL_mem_center_iff] at hs
   exact (QuotientGroup.eq_one_iff s).2 hs
 
+/-- If `PSL(2, K)` is `3`-transitive on the projective line, then `PSL(2, K) → PGL(2, K)` is onto.
+-/
+private theorem toPGL_surjective_of_isMultiplyPretransitive_three
+    [IsMultiplyPretransitive (ProjectiveSpecialLinearGroup (Fin 2) K) (ℙ K (Fin 2 → K)) 3] :
+    Function.Surjective (toPGL (n := Fin 2) (R := K)) := by
+  -- An element of `GL(2, K)` agrees on a triple of distinct points with an element of
+  -- `SL(2, K)`, hence differs from it by a central element.
+  intro g
+  induction g using ProjGenLinGroup.induction_on with | mk g =>
+  let p : Fin 3 ↪ ℙ K (Fin 2 → K) :=
+    ⟨![mk K ![1, 0] (by simp), mk K ![1, 1] (by simp), mk K ![0, 1] (by simp)], by
+      intro i j hij
+      fin_cases i <;> fin_cases j <;> simp_all⟩
+  obtain ⟨t, ht⟩ := exists_smul_eq (ProjectiveSpecialLinearGroup (Fin 2) K) p (g • p)
+  obtain ⟨s, rfl⟩ := QuotientGroup.mk_surjective t
+  refine ⟨s, ?_⟩
+  rw [toPGL_mk, ProjGenLinGroup.mk_eq_mk_iff']
+  refine ⟨(SpecialLinearGroup.toGL s)⁻¹ * g, ?_, mul_inv_cancel_left _ _⟩
+  rw [← stabilizer_eq_center p, mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
+  ext i
+  rw [← ht, smul_apply, smul_apply, SpecialLinearGroup.toGL_smul_projectivization, smul_proj_mk]
+
 /-- **`PSL(2, K)` is `3`-transitive on the projective line exactly when every element of `K` is a
 square.** -/
 theorem isMultiplyPretransitive_three_iff_forall_isSquare :
     IsMultiplyPretransitive (ProjectiveSpecialLinearGroup (Fin 2) K) (ℙ K (Fin 2 → K)) 3 ↔
       ∀ a : K, IsSquare a := by
   constructor
-  · intro h
-    -- An element of `GL(2, K)` agrees on a triple of distinct points with an element of
-    -- `SL(2, K)`, hence differs from it by a central element: `PSL(2, K) → PGL(2, K)` is onto.
-    have hsurj : Function.Surjective (toPGL (n := Fin 2) (R := K)) := by
-      intro g
-      induction g using ProjGenLinGroup.induction_on with | mk g =>
-      let p : Fin 3 ↪ ℙ K (Fin 2 → K) :=
-        ⟨![mk K ![1, 0] (by simp), mk K ![1, 1] (by simp), mk K ![0, 1] (by simp)], by
-          intro i j hij
-          fin_cases i <;> fin_cases j <;> simp_all⟩
-      obtain ⟨t, ht⟩ := exists_smul_eq (ProjectiveSpecialLinearGroup (Fin 2) K) p (g • p)
-      obtain ⟨s, rfl⟩ := QuotientGroup.mk_surjective t
-      refine ⟨s, ?_⟩
-      rw [toPGL_mk, ProjGenLinGroup.mk_eq_mk_iff']
-      refine ⟨(SpecialLinearGroup.toGL s)⁻¹ * g, ?_, mul_inv_cancel_left _ _⟩
-      rw [← stabilizer_eq_center p, mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
-      ext i
-      rw [← ht, smul_apply, smul_apply, SpecialLinearGroup.toGL_smul_projectivization,
-        smul_proj_mk]
-    intro a
+  · intro h a
     rcases eq_or_ne a 0 with rfl | ha
     · exact IsSquare.zero
-    obtain ⟨k, hk⟩ := toPGL_surj_iff.1 hsurj (Units.mk0 a ha)
+    obtain ⟨k, hk⟩ :=
+      toPGL_surj_iff.1 toPGL_surjective_of_isMultiplyPretransitive_three (Units.mk0 a ha)
     rw [Fintype.card_fin, sq] at hk
     exact ⟨k, by rw [← Units.val_mul, hk, Units.val_mk0]⟩
   · intro h
