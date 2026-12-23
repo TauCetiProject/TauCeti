@@ -20,7 +20,7 @@ This gives the sequence of fixed vectors, followed by the sequence of coinvarian
 * `frobeniusConnecting_eq_splittingCocycle` identifies it with evaluation of a splitting
   cocycle whenever a linear splitting exists.
 * `frobeniusConnecting_naturality` transports the obstruction along a morphism of sequences.
-* `exists_fixed_lift_iff_of_splitting` gives the difference equation for lifting a
+* `frobeniusModuleCat_exists_fixed_lift_iff_splittingCocycle` describes lifts of a
   fixed vector through an extension.
 * `frobeniusConnecting_eq_zero_iff_of_fixed_basis` detects splitting when the quotient has a
   basis of fixed vectors.
@@ -243,7 +243,8 @@ theorem frobeniusConnecting_eq_splittingCocycle (s : S.X₃.carrier →ₗ[R] S.
   rw [map_splittingCocycle, hx]
 
 /-- A fixed lift exists exactly when the splitting cocycle value is a Frobenius difference. -/
-theorem exists_fixed_lift_iff_of_splitting (s : S.X₃.carrier →ₗ[R] S.X₂.carrier)
+theorem frobeniusModuleCat_exists_fixed_lift_iff_splittingCocycle
+    (s : S.X₃.carrier →ₗ[R] S.X₂.carrier)
     (hs : S.g.hom.f.hom.comp s = LinearMap.id) (x : LinearMap.ker S.X₃.frobeniusSubOne) :
     (∃ y : S.X₂.carrier, S.X₂.frobenius y = y ∧ S.g.hom.f y = x.val) ↔
       ∃ z : S.X₁.carrier, S.X₁.frobenius z - z = splittingCocycle hS s hs x := by
