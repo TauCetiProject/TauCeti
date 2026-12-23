@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CrossedProduct.BrauerClass
 public import TauCeti.Algebra.CrossedProduct.Cyclic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
@@ -46,6 +45,7 @@ variable (F : Type) [Field F] [ValuativeRel F] [TopologicalSpace F]
 nonarchimedean local fields and `b ∈ Kˣ`. The local invariant of the crossed product of the cyclic
 cocycle of `b` at arithmetic Frobenius is `v(b)/[F:K]`, where `v` is the normalized valuation of
 `K`. The extension is finite and Galois because it is unramified. -/
+@[simp]
 theorem invMap_brauerGroupEquivBr_crossedProductClass_cyclic_frobeniusAlgEquiv (b : Kˣ) :
     invMap K (brauerGroupEquivBr K (Additive.ofMul (BrauerGroup.crossedProductClass
         (TwoCocycle.cyclic (mem_zpowers_frobeniusAlgEquiv K F) b)))) =

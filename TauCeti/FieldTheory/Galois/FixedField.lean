@@ -87,8 +87,12 @@ the closure of `H`.
 * `IntermediateField.fixingSubgroup_inf_separableClosure`
 * `IntermediateField.fixedField_fixingSubgroup`: the correspondence over an intermediate field
   with Galois extension above it, without a Galois assumption on the original base
-* `IntermediateField.mem_range_algebraMap_of_apply_eq_self`: if `σ` restricts to a generator of
-  `Gal(F/K)`, an element of `F` fixed by `σ` comes from `K`
+* `IntermediateField.exists_units_algebraMap_eq_zpow`: an integer power of a nonzero element
+  fixed by a generator of a Galois subextension is the image of a unit of the base field.
+* `IntermediateField.exists_fixedField_zpowers_pow_algEquiv`: if `σ ^ r = 1`, the field fixed by
+  `σ ^ r` is the whole extension, compatibly with `σ`.
+* `IntermediateField.mem_range_algebraMap_of_apply_eq_self`: if `τ` generates `Gal(F/K)`,
+  an element of `F` fixed by `τ` comes from `K`
 * `IntermediateField.fixingSubgroup_eq_top_iff` and `IntermediateField.fixingSubgroup_eq_bot_iff`:
   in a Galois extension only `⊥` has fixing subgroup `⊤`, and, when `M / E` is Galois, only `⊤`
   has trivial fixing subgroup.
@@ -170,17 +174,38 @@ theorem mem_fixedField_zpowers_iff (σ : M ≃ₐ[K] M) (x : M) :
   exact (MulAction.mem_fixedBy_zpowers_iff_mem_fixedBy (g := σ) (a := x))
 
 /-- **Descent along a cyclic Galois subextension**: let `F` be an intermediate field of `M / K`,
-Galois over `K`, and let `σ` be an automorphism of `M / K` whose restriction `τ` to `F` generates
-`Gal(F/K)`. Then an element of `F` fixed by `σ` comes from `K`. -/
+Galois over `K`, and let `τ` generate `Gal(F/K)`. Then an element of `F` fixed by `τ` comes from
+`K`. -/
 theorem mem_range_algebraMap_of_apply_eq_self {F : IntermediateField K M} [IsGalois K F]
-    {σ : M ≃ₐ[K] M} {τ : F ≃ₐ[K] F} (hτ : ∀ ρ, ρ ∈ Subgroup.zpowers τ)
-    (hτσ : ∀ y : F, (τ y : M) = σ y) {x : M} (hxF : x ∈ F) (hx : σ x = x) :
-    x ∈ Set.range (algebraMap K M) := by
+    {τ : F ≃ₐ[K] F} (hτ : ∀ ρ, ρ ∈ Subgroup.zpowers τ) {x : M} (hxF : x ∈ F)
+    (hx : τ ⟨x, hxF⟩ = ⟨x, hxF⟩) : x ∈ Set.range (algebraMap K M) := by
   have hfixed : (⟨x, hxF⟩ : F) ∈ fixedField (Subgroup.zpowers τ) :=
-    (mem_fixedField_zpowers_iff _ _).2 (Subtype.ext ((hτσ _).trans hx))
+    (mem_fixedField_zpowers_iff _ _).2 hx
   obtain ⟨a, ha⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 fun ρ ↦
     (mem_fixedField_iff _ _).1 hfixed ρ (hτ ρ)
   exact ⟨a, by rw [IsScalarTower.algebraMap_apply K F M, ha, IntermediateField.algebraMap_apply]⟩
+
+/-- Let `F` be an intermediate field of `M / K`, Galois over `K`, and let `τ` generate `Gal(F/K)`.
+Then each integer power of a nonzero element of `F` fixed by `τ` is the image of a unit of `K`. -/
+theorem exists_units_algebraMap_eq_zpow {F : IntermediateField K M} [IsGalois K F]
+    {τ : F ≃ₐ[K] F} (hτ : ∀ ρ, ρ ∈ Subgroup.zpowers τ) {x : M} (hxF : x ∈ F)
+    (hx : τ ⟨x, hxF⟩ = ⟨x, hxF⟩) (hx0 : x ≠ 0) (n : ℤ) :
+    ∃ b : Kˣ, algebraMap K M (b : K) = x ^ n := by
+  obtain ⟨a, rfl⟩ := mem_range_algebraMap_of_apply_eq_self hτ hxF hx
+  have ha : a ≠ 0 := fun h ↦ hx0 (by rw [h, map_zero])
+  exact ⟨Units.mk0 a ha ^ n, by rw [Units.val_zpow_eq_zpow_val, map_zpow₀, Units.val_mk0]⟩
+
+/-- If `σ ^ r = 1`, the field fixed by `σ ^ r` is isomorphic to the whole extension, and the
+isomorphism commutes with `σ`. -/
+theorem exists_fixedField_zpowers_pow_algEquiv (σ : M ≃ₐ[K] M) {r : ℕ} (hσ : σ ^ r = 1) :
+    ∃ e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[K] M,
+      ∀ x, (e.symm (σ (e x)) : M) = σ x := by
+  have htop : fixedField (Subgroup.zpowers (σ ^ r)) = ⊤ := by
+    rw [hσ, Subgroup.zpowers_one_eq_bot, fixedField_bot]
+  let e := (equivOfEq htop).trans topEquiv
+  have he (x) : e x = (x : M) := by simp [e]
+  refine ⟨e, fun x ↦ ?_⟩
+  rw [← he (e.symm _), AlgEquiv.apply_symm_apply, he]
 
 /-- The Galois connection between fixing subgroups and fixed intermediate fields. -/
 theorem fixingSubgroup_fixedField_gc :

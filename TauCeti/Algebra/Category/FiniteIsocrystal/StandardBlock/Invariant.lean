@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.CrossedPro
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Cyclic
-import TauCeti.NumberTheory.LocalField.Frobenius.Basic
 
 /-!
 # The local invariant of the endomorphism algebra of a standard block
@@ -78,9 +77,8 @@ unramified extension `F` of `K` of degree `r`, such that `σ` is arithmetic Frob
 the Brauer class of the endomorphism algebra of `D(s,r)` has invariant `-s/r` mod `ℤ`.
 
 Under these hypotheses `End D(s,r)` is a central simple algebra, by
-`isSimpleRing_end_standardBlock`, `isCentral_end_standardBlock` and
-`finiteDimensional_end_standardBlock`. These facts are instance arguments, so that the theorem
-applies to the class formed with any proofs of them.
+`isSimpleRing_isCentral_finiteDimensional_end_standardBlock`. These facts are instance arguments,
+so that the theorem applies to the class formed with any proofs of them.
 
 The sign is relative to these conventions: arithmetic Frobenius, the inverse shift `Π` with
 `Π x = σ(x) Π` and `Π ^ r = π ^ (-s)`, and slope `s/r` for `D(s,r)`. -/
@@ -132,23 +130,10 @@ example {r : ℕ} (hr : Module.finrank K F = r) (hπ : IsUniformizer K π) (s : 
       invMap K (brauerGroupEquivBr K (Additive.ofMul (BrauerGroup.mk (CSA.of K End_F(s, r))))) =
         ((-s / r : ℚ) : AddCircle (1 : ℚ)) := by
   obtain ⟨e, he⟩ := exists_fixedField_frobeniusAlgEquiv_pow_algEquiv K (L := F) hr
-  have := e.symm.toLinearEquiv.finiteDimensional
-  have := IsGalois.of_algEquiv e.symm
-  have : NeZero r := ⟨hr ▸ Module.finrank_pos.ne'⟩
-  have hg := Subgroup.mem_zpowers_apply_of_surjective e.symm.autCongr.surjective
-    (mem_zpowers_frobeniusAlgEquiv K F)
-  have ho : orderOf (e.symm.autCongr (frobeniusAlgEquiv (K := K) (L := F))) = r := by
-    rw [e.symm.autCongr.orderOf_eq, orderOf_frobeniusAlgEquiv,
-      IsUnramified.inertiaDegree_eq_finrank, hr]
-  have hτ (x : fixedField (Subgroup.zpowers (frobeniusAlgEquiv (K := K) (L := F) ^ r))) :
-      (e.symm.autCongr (frobeniusAlgEquiv (K := K) (L := F)) x : F) =
-        frobeniusAlgEquiv (K := K) (L := F) x := by
-    simpa [AlgEquiv.autCongr_apply] using he x
-  have hσπ := (frobeniusAlgEquiv (K := K) (L := F)).commutes (π : K)
   have hπ0 := (π.isUnit.map (algebraMap K F)).ne_zero
-  have := isSimpleRing_end_standardBlock (hπ := hπ0) (s := s) _ hg ho hτ hσπ
-  have := isCentral_end_standardBlock (hπ := hπ0) (s := s) _ hg ho hτ hσπ
-  have := finiteDimensional_end_standardBlock (hπ := hπ0) (s := s) (r := r) hσπ
+  obtain ⟨_, _, _⟩ := isSimpleRing_isCentral_finiteDimensional_end_standardBlock (hπ := hπ0)
+    (s := s) (mem_zpowers_frobeniusAlgEquiv K F) hr e he
+    ((frobeniusAlgEquiv (K := K) (L := F)).commutes (π : K))
   exact ⟨inferInstance, inferInstance, inferInstance,
     invMap_brauerGroupEquivBr_mk_end_standardBlock e hπ s he hr⟩
 

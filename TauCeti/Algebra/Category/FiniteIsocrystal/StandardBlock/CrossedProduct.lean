@@ -43,6 +43,10 @@ the fixed field.
 * `TauCeti.FiniteIsocrystal.isSimpleRing_end_standardBlock` and
   `TauCeti.FiniteIsocrystal.isCentral_end_standardBlock`: the endomorphism algebra of `D(s,r)` is
   simple and central over the base field if the fixed field is Galois over it.
+* `TauCeti.FiniteIsocrystal.autCongr_symm_generator_orderOf_apply`: an isomorphism of the fixed
+  field with a cyclic extension `F` carries a generator of `Gal(F/E)` to one that acts as `σ`.
+* `TauCeti.FiniteIsocrystal.isSimpleRing_isCentral_finiteDimensional_end_standardBlock`: the three
+  central simple algebra facts, read through such an isomorphism.
 * `TauCeti.FiniteIsocrystal.mk_end_standardBlock_eq_crossedProductClass`: the Brauer class of the
   endomorphism algebra of `D(s,r)` is the class of the cyclic cocycle with parameter `π^(-s)`.
 
@@ -260,28 +264,15 @@ theorem isSimpleRing_end_standardBlock_of_algebraMap_eq_zpow
     IsSimpleRing (End (standardBlock σ hπ s r)) :=
   .of_ringEquiv (standardBlockCrossedProductEquiv τ hg ho hτ b hb hσπ).toRingEquiv inferInstance
 
-omit [NeZero r] in
-include hg hτ in
-/-- If `τ` generates the Galois group of the field fixed by `σ^r`, then `π` comes from the base
-field, because `σ` fixes it. So `π^(-s)` is the image of a unit of the base field. -/
-private theorem exists_algebraMap_eq_zpow [IsGalois E (fixedField (Subgroup.zpowers (σ ^ r)))]
-    (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ) : ∃ b : Eˣ, algebraMap E L (b : E) = π ^ (-s) := by
-  have hmem : π ∈ fixedField (Subgroup.zpowers (σ ^ r)) :=
-    (mem_fixedField_zpowers_iff _ _).2 (by rw [AlgEquiv.coe_pow, Function.iterate_fixed hσπ])
-  obtain ⟨a, haπ⟩ := mem_range_algebraMap_of_apply_eq_self hg hτ hmem hσπ
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    exact hπ (by rw [← haπ, map_zero])
-  exact ⟨Units.mk0 a ha0 ^ (-s), by
-    rw [Units.val_zpow_eq_zpow_val, map_zpow₀, Units.val_mk0, haπ]⟩
-
 include hg ho hτ in
 /-- **The endomorphism algebra of `D(s,r)` is a simple ring**, when the field fixed by `σ^r` is
 Galois over the base field and the restriction `τ` of `σ` to it generates its Galois group and has
 order `r`. The integers `s` and `r` need not be coprime. -/
 theorem isSimpleRing_end_standardBlock [IsGalois E (fixedField (Subgroup.zpowers (σ ^ r)))]
     (hσπ : σ π = π) : IsSimpleRing (End (standardBlock σ hπ s r)) :=
-  let ⟨b, hb⟩ := exists_algebraMap_eq_zpow τ hg hτ hπ hσπ s
+  let ⟨b, hb⟩ := exists_units_algebraMap_eq_zpow hg
+    ((mem_fixedField_zpowers_iff _ π).2 (pow_mem (show σ ∈ MulAction.stabilizer _ π from hσπ) r))
+    (Subtype.ext ((hτ _).trans hσπ)) hπ (-s)
   isSimpleRing_end_standardBlock_of_algebraMap_eq_zpow τ hg ho hτ b hb hσπ
 
 include hg ho hτ in
@@ -290,11 +281,52 @@ include hg ho hτ in
 and has order `r`. The integers `s` and `r` need not be coprime. -/
 theorem isCentral_end_standardBlock [IsGalois E (fixedField (Subgroup.zpowers (σ ^ r)))]
     (hσπ : σ π = π) : Algebra.IsCentral E (End (standardBlock σ hπ s r)) := by
-  obtain ⟨b, hb⟩ := exists_algebraMap_eq_zpow τ hg hτ hπ hσπ s
+  obtain ⟨b, hb⟩ := exists_units_algebraMap_eq_zpow hg
+    ((mem_fixedField_zpowers_iff _ π).2 (pow_mem (show σ ∈ MulAction.stabilizer _ π from hσπ) r))
+    (Subtype.ext ((hτ _).trans hσπ)) hπ (-s)
   have : Algebra.IsInvariant E (fixedField (Subgroup.zpowers (σ ^ r)))
       (fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] fixedField (Subgroup.zpowers (σ ^ r))) :=
     ⟨fun x hx ↦ (InfiniteGalois.mem_range_algebraMap_iff_fixed x).2 hx⟩
   exact .of_algEquiv E _ _ (standardBlockCrossedProductEquiv τ hg ho hτ b hb hσπ)
+
+/-! ### Coefficient fields read through an isomorphism -/
+
+omit [NeZero r] in
+/-- Let `e` identify the field fixed by `σ^r` with a finite Galois extension `F` of the base field
+of degree `r`, such that a generator `φ` of `Gal(F/E)` becomes `σ`. Then the transport of `φ` along
+`e` generates the automorphism group of the fixed field, has order `r`, and acts as `σ`.
+Moreover the fixed field is finite and Galois over the base field. -/
+theorem autCongr_symm_generator_orderOf_apply {F : Type*} [Field F] [Algebra E F]
+    [FiniteDimensional E F] [IsGalois E F] {φ : F ≃ₐ[E] F} (hφ : ∀ ρ, ρ ∈ Subgroup.zpowers φ)
+    (hr : Module.finrank E F = r) (e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] F)
+    (hσ : ∀ x, (e.symm (φ (e x)) : L) = σ x) :
+    (∀ ρ, ρ ∈ Subgroup.zpowers (e.symm.autCongr φ)) ∧ orderOf (e.symm.autCongr φ) = r ∧
+      (∀ x, (e.symm.autCongr φ x : L) = σ x) ∧
+      FiniteDimensional E (fixedField (Subgroup.zpowers (σ ^ r))) ∧
+      IsGalois E (fixedField (Subgroup.zpowers (σ ^ r))) := by
+  refine ⟨Subgroup.mem_zpowers_apply_of_surjective e.symm.autCongr.surjective hφ, ?_,
+    fun x ↦ by simpa [AlgEquiv.autCongr_apply] using hσ x,
+    e.symm.toLinearEquiv.finiteDimensional, .of_algEquiv e.symm⟩
+  rw [e.symm.autCongr.orderOf_eq, orderOf_eq_card_of_forall_mem_zpowers hφ,
+    IsGalois.card_aut_eq_finrank, hr]
+
+omit [NeZero r] in
+/-- **The endomorphism algebra of `D(s,r)` is central simple**: it is a simple ring, central and
+finite-dimensional over the base field, when an isomorphism `e` identifies the field fixed by `σ^r`
+with a finite Galois extension `F` of the base field of degree `r`, such that a generator `φ` of
+`Gal(F/E)` becomes `σ`. The integers `s` and `r` need not be coprime. -/
+theorem isSimpleRing_isCentral_finiteDimensional_end_standardBlock {F : Type*} [Field F]
+    [Algebra E F] [FiniteDimensional E F] [IsGalois E F] {φ : F ≃ₐ[E] F}
+    (hφ : ∀ ρ, ρ ∈ Subgroup.zpowers φ) (hr : Module.finrank E F = r)
+    (e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] F)
+    (hσ : ∀ x, (e.symm (φ (e x)) : L) = σ x) (hσπ : σ π = π) :
+    IsSimpleRing (End (standardBlock σ hπ s r)) ∧
+      Algebra.IsCentral E (End (standardBlock σ hπ s r)) ∧
+      FiniteDimensional E (End (standardBlock σ hπ s r)) := by
+  have : NeZero r := ⟨hr ▸ Module.finrank_pos.ne'⟩
+  obtain ⟨hg, ho, hτ, _, _⟩ := autCongr_symm_generator_orderOf_apply hφ hr e hσ
+  exact ⟨isSimpleRing_end_standardBlock _ hg ho hτ hσπ, isCentral_end_standardBlock _ hg ho hτ hσπ,
+    finiteDimensional_end_standardBlock hσπ⟩
 
 /-! ### The Brauer class of the endomorphism algebra -/
 
@@ -318,15 +350,7 @@ theorem mk_end_standardBlock_eq_crossedProductClass {F : Type u} [Field F] [Alge
     BrauerGroup.mk (CSA.of E (End (standardBlock σ hπ s r))) =
       BrauerGroup.crossedProductClass (TwoCocycle.cyclic hφ b) := by
   have : NeZero r := ⟨hr ▸ Module.finrank_pos.ne'⟩
-  have : FiniteDimensional E (fixedField (Subgroup.zpowers (σ ^ r))) :=
-    e.symm.toLinearEquiv.finiteDimensional
-  have : IsGalois E (fixedField (Subgroup.zpowers (σ ^ r))) := .of_algEquiv e.symm
-  have hg := Subgroup.mem_zpowers_apply_of_surjective e.symm.autCongr.surjective hφ
-  have ho : orderOf (e.symm.autCongr φ) = r := by
-    rw [e.symm.autCongr.orderOf_eq, orderOf_eq_card_of_forall_mem_zpowers hφ,
-      IsGalois.card_aut_eq_finrank, hr]
-  have hτ (x : fixedField (Subgroup.zpowers (σ ^ r))) : (e.symm.autCongr φ x : L) = σ x := by
-    simpa [AlgEquiv.autCongr_apply] using hσ x
+  obtain ⟨hg, ho, hτ, _, _⟩ := autCongr_symm_generator_orderOf_apply hφ hr e hσ
   rw [BrauerGroup.crossedProductClass_eq_of_algEquiv _ (TwoCocycle.cyclic hg b) e.symm
       fun x y ↦ (TwoCocycle.cyclic_toFun_autCongr hφ e.symm b x y).symm,
     BrauerGroup.crossedProductClass_def]

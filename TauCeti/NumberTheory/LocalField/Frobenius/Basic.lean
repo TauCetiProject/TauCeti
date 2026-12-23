@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Teichmuller
 public import Mathlib.RingTheory.Frobenius
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # Frobenius in unramified local fields
@@ -313,13 +314,7 @@ theorem exists_fixedField_frobeniusAlgEquiv_pow_algEquiv {r : ℕ} (hr : finrank
         frobeniusAlgEquiv (K := K) (L := L) x := by
   have hσ : frobeniusAlgEquiv (K := K) (L := L) ^ r = 1 := by
     rw [← hr, ← IsGalois.card_aut_eq_finrank, pow_card_eq_one']
-  have htop : IntermediateField.fixedField
-      (Subgroup.zpowers (frobeniusAlgEquiv (K := K) (L := L) ^ r)) = ⊤ := by
-    rw [hσ, Subgroup.zpowers_one_eq_bot, IntermediateField.fixedField_bot]
-  let e := (IntermediateField.equivOfEq htop).trans IntermediateField.topEquiv
-  have he (x) : e x = (x : L) := by simp [e]
-  refine ⟨e, fun x ↦ ?_⟩
-  rw [← he (e.symm _), AlgEquiv.apply_symm_apply, he]
+  exact IntermediateField.exists_fixedField_zpowers_pow_algEquiv _ hσ
 
 /-- The arithmetic Frobenius of `L/K`, raised to the degree of `M/K` and viewed as
 an automorphism over `M`. This construction needs no valuation on `M`. -/
