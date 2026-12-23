@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Commensurable
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.ContinuousMap.Basic
@@ -12,7 +13,10 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.GroupTheory.Commensurable
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # Discrete subgroups with compact coset space
@@ -34,6 +38,10 @@ Let `Γ` be a discrete subgroup of a locally compact topological group `G` whose
   (`Subgroup.compactSpace_of_compactSpace_subgroup`), as the projection `G → G ⧸ Γ` is proper.
   This uses neither discreteness nor local compactness.
 
+For an arbitrary subgroup `Γ`, compactness of `G ⧸ Γ` does not change when `Γ` is replaced by a
+subgroup of finite index in it, or more generally by a commensurable subgroup
+(`Subgroup.Commensurable.compactSpace_quotient_iff`).
+
 The compact-set lifting lemma `QuotientGroup.exists_isCompact_subset_image_mk` gives a compact set
 meeting every coset, used in `Subgroup.exists_isOpen_isCompact_forall_exists_mul_mem`.
 
@@ -52,6 +60,9 @@ Lie group with semisimple Lie algebra has finite fundamental group.
   finite set.
 * `Subgroup.compactSpace_of_compactSpace_subgroup`: if `Γ` and `G ⧸ Γ` are compact, `G` is
   compact.
+* `Subgroup.compactSpace_quotient_iff_of_isFiniteRelIndex`,
+  `Subgroup.Commensurable.compactSpace_quotient_iff`: commensurable subgroups are cocompact
+  together.
 * `Subgroup.exists_isOpen_isCompact_forall_exists_mul_mem`: an open neighbourhood of `1` inside a
   compact set, meeting every coset `g Γ`.
 * `Subgroup.fg_of_compactSpace_quotient`: a discrete subgroup with compact coset space of a
@@ -107,6 +118,56 @@ theorem compactSpace_of_compactSpace_subgroup {G : Type*} [Group G] [Topological
   have hΓ : IsCompact (Γ : Set G) := isCompact_iff_compactSpace.mpr ‹_›
   have hp := QuotientGroup.isProperMap_mk_of_isCompact hΓ
   exact ⟨by simpa using hp.isCompact_preimage isCompact_univ⟩
+
+/-- **Cocompactness and finite index**: if `Γ` has finite index in `Λ`, then `G ⧸ Γ` is compact
+exactly when `G ⧸ Λ` is. -/
+theorem compactSpace_quotient_iff_of_isFiniteRelIndex {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {Γ Λ : Subgroup G} (h : Γ ≤ Λ) [Γ.IsFiniteRelIndex Λ] :
+    CompactSpace (G ⧸ Γ) ↔ CompactSpace (G ⧸ Λ) := by
+  have : (Γ.subgroupOf Λ).FiniteIndex := IsFiniteRelIndex.to_finiteIndex_subgroupOf
+  -- The projection `P : G ⧸ Γ → G ⧸ Λ` is closed, with finite fibres.
+  let P : G ⧸ Γ → G ⧸ Λ := quotientMapOfLE h
+  have hP (g : G) : P g = g := quotientMapOfLE_apply_mk h g
+  have hrep {g k : G} (hgk : (g : G ⧸ Λ) = k) :
+      ∃ q : Λ ⧸ Γ.subgroupOf Λ, (g : G ⧸ Γ) = (k * (q.out : G) : G) := by
+    let l : Λ := ⟨k⁻¹ * g, QuotientGroup.eq.1 hgk.symm⟩
+    refine ⟨l, (QuotientGroup.eq.2 ?_).symm⟩
+    have hl : ((l : Λ ⧸ Γ.subgroupOf Λ).out)⁻¹ * l ∈ Γ.subgroupOf Λ :=
+      QuotientGroup.eq.1 (Quotient.out_eq' _)
+    simpa [l, mem_subgroupOf, mul_assoc] using hl
+  refine ⟨fun _ ↦ compactSpace_quotient_of_le h, fun _ ↦ ?_⟩
+  suffices H : IsProperMap P from H.compactSpace
+  refine isProperMap_iff_isClosedMap_and_compact_fibers.2 ⟨continuous_quotientMapOfLE h,
+    fun C hC ↦ ?_, QuotientGroup.mk_surjective.forall.2 fun k ↦ Set.Finite.isCompact ?_⟩
+  · have hpre : ((↑) : G → G ⧸ Λ) ⁻¹' (P '' C) =
+        ⋃ q : Λ ⧸ Γ.subgroupOf Λ, (fun g : G ↦ ((g * (q.out : G) : G) : G ⧸ Γ)) ⁻¹' C := by
+      ext k
+      rw [mem_iUnion]
+      constructor
+      · rintro ⟨c, hc, hk⟩
+        obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
+        rw [hP] at hk
+        obtain ⟨q, hq⟩ := hrep hk
+        exact ⟨q, by rwa [mem_preimage, ← hq]⟩
+      · rintro ⟨q, hq⟩
+        exact ⟨_, hq, by rw [hP]; exact QuotientGroup.mk_mul_of_mem k q.out.property⟩
+    rw [← QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.isClosed_preimage, hpre]
+    exact isClosed_iUnion_of_finite fun q ↦
+      hC.preimage (QuotientGroup.continuous_mk.comp (continuous_mul_const _))
+  · refine (finite_range fun q : Λ ⧸ Γ.subgroupOf Λ ↦
+      ((k * (q.out : G) : G) : G ⧸ Γ)).subset fun c hc ↦ ?_
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
+    rw [mem_preimage, mem_singleton_iff, hP] at hc
+    exact (hrep hc).imp fun _ ↦ Eq.symm
+
+/-- **Commensurable subgroups are cocompact together.** -/
+theorem Commensurable.compactSpace_quotient_iff {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {Γ Λ : Subgroup G} (h : Commensurable Γ Λ) :
+    CompactSpace (G ⧸ Γ) ↔ CompactSpace (G ⧸ Λ) := by
+  have := h.isFiniteRelIndex_inf_left
+  have := h.isFiniteRelIndex_inf_right
+  exact (compactSpace_quotient_iff_of_isFiniteRelIndex inf_le_left).symm.trans
+    (compactSpace_quotient_iff_of_isFiniteRelIndex inf_le_right)
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] (Γ : Subgroup G) [CompactSpace (G ⧸ Γ)]

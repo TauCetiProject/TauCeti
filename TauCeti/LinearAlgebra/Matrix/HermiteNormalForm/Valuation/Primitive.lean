@@ -33,6 +33,8 @@ coordinates the multiples of one unit of `A`.
 
 * `Subring.IsValuationPair.exists_blockTriangular_mul_eq_map`: for a ranking `wt` of the columns
   by a preorder, some `b ∈ GL_p(A)` block upper triangular for `wt` makes `X b` primitive.
+* `Subring.exists_forall_mem_conjTranspose_mulVec_eq`: for a star-closed `R` and `X b` primitive,
+  a vector `a` with `b* a` over `R` is `X* l` for a vector `l` over `R`.
 * `Subring.IsValuationPair.exists_unit_forall_exists_mulVec_mem_iff`: the `i`-th coordinates of
   the vectors `v` with `X v` integral that vanish above the rank of `i` form `c R` for a unit `c`.
 
@@ -136,6 +138,25 @@ theorem IsValuationPair.exists_blockTriangular_mul_eq_map (hR : R.IsValuationPai
       Matrix.map_mul (f := R.subtype)
     rw [hX, hmap, hE, ← hW, ← hTu]
     simp only [Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+
+/-- **Coordinates along a primitive frame.** Let `R ⊆ A` be closed under `star`, and let
+`X b = Y` for a square matrix `b` over `A` and a matrix `Y` over `R` with a left inverse `M` over
+`R`. If `b* a` has entries in `R`, then `a = X* l` for a vector `l` with entries in `R`. -/
+theorem exists_forall_mem_conjTranspose_mulVec_eq [StarRing A] (hR : ∀ x ∈ R, star x ∈ R)
+    {X : Matrix n p A} {b : Matrix p p A} {Y : Matrix n p R} {M : Matrix p n R} (hMY : M * Y = 1)
+    (hXb : X * b = Y.map Subtype.val) {a : p → A} (ha : ∀ i, (bᴴ *ᵥ a) i ∈ R) :
+    ∃ l : n → A, (∀ i, l i ∈ R) ∧ Xᴴ *ᵥ l = a := by
+  refine ⟨(M.map Subtype.val)ᴴ *ᵥ (bᴴ *ᵥ a), fun k ↦ ?_, ?_⟩
+  · simp only [mulVec, dotProduct, conjTranspose_apply, map_apply]
+    exact sum_mem fun j _ ↦ mul_mem (hR _ (M j k).property) (ha j)
+  -- `M X b = M Y = 1`, so `X* M*` inverts `b*`.
+  have hmap : (M * Y).map Subtype.val = M.map Subtype.val * Y.map Subtype.val :=
+    Matrix.map_mul (f := R.subtype)
+  have hMX : M.map Subtype.val * X * b = 1 := by
+    rw [Matrix.mul_assoc, hXb, ← hmap, hMY, Matrix.map_one _ rfl rfl]
+  have h1 : bᴴ * (Xᴴ * (M.map Subtype.val)ᴴ) = 1 := by
+    simpa [Matrix.mul_assoc, conjTranspose_mul] using congrArg conjTranspose hMX
+  rw [mulVec_mulVec, mulVec_mulVec, mul_eq_one_comm.1 h1, one_mulVec]
 
 /-- **Leading coordinates of a lattice over a valuation pair.** Let `R ⊆ A` be a valuation pair,
 `X` an `n × p` matrix over `A` with a left inverse, `wt` a ranking of `p` and `i ∈ p`. The vectors
