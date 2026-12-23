@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
-import TauCeti.AlgebraicGeometry.VectorBundle.Reduced
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalTriviality
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
@@ -16,9 +15,8 @@ public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
 
 A section of a line bundle on an integral scheme is determined by its restriction to any
 nonempty open subset, and even by its germ at any point of its domain. In particular, the
-map to the generic stalk is injective, so a subsheaf of a line bundle with zero generic stalk is
-zero (`isZero_of_mono_of_subsingleton_stalk_genericPoint`). A rational section is regular on an
-open subset exactly when it comes from the stalk at every point of that subset
+map to the generic stalk is injective. A rational section is regular on an open subset exactly
+when it comes from the stalk at every point of that subset
 (`mem_range_genericPoint_germ_iff`). These are the uniqueness and gluing inputs for realizing a
 line bundle as a subsheaf of rational sections in the divisor--line-bundle correspondence.
 
@@ -105,17 +103,6 @@ theorem germ_injective_of_isIntegral (L : InvertibleSheaf X) {U : X.Opens} (x : 
   obtain ⟨V, hxV, i, j, h⟩ := L.obj.presheaf.germ_eq x hx hx a b hab
   let : Nonempty V := ⟨⟨x, hxV⟩⟩
   exact L.map_injective_of_isIntegral i (by simpa only [Subsingleton.elim j i] using h)
-
-/-- **Line bundles on an integral scheme are torsion-free**: an `𝒪_X`-module mapping
-monomorphically to a line bundle is zero when its stalk at the generic point is zero. -/
-theorem isZero_of_mono_of_subsingleton_stalk_genericPoint (L : InvertibleSheaf X) {M : X.Modules}
-    (f : M ⟶ L.obj) [Mono f] [Subsingleton (M.presheaf.stalk (genericPoint X))] :
-    Limits.IsZero M := by
-  refine Limits.IsZero.of_mono_eq_zero f <|
-    ((toFiniteLocallyFree X).obj L).hom_eq_zero_of_stalkₗ_eq_zero
-      (dense_iff_closure_eq.2 (genericPoint_closure X)) f fun x hx ↦ ?_
-  obtain rfl := Set.mem_singleton_iff.1 hx
-  exact LinearMap.ext fun m ↦ by rw [Subsingleton.elim m 0, map_zero, map_zero]
 
 /-- A rational section of a line bundle is regular on a nonempty open subset if and only if
 it lies in the image of the stalk at every point of that open subset. The local images are taken

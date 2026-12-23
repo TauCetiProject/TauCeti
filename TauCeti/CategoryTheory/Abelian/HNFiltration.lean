@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
-public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
 public import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
 
 /-!
@@ -45,8 +44,7 @@ then the images in `X₂` of the steps of the first, followed by the preimages o
 second, are a Harder–Narasimhan filtration of `X₂`. When `X₁` and `X₃` lie in `P` and
 `φ X₃ < φ X₁`, this gives the filtration `0 ≤ X₁ ≤ X₂` with two factors.
 
-The class of `E` in the Grothendieck group of `C` is the sum of the classes of the factors. A
-filtration only depends on `P` and on the order of the phases of objects of `P`: replacing `P` by
+A filtration only depends on `P` and on the order of the phases of objects of `P`: replacing `P` by
 an equivalent class, and `φ` by a function ordering its objects in the same way, gives the same
 filtrations.
 
@@ -99,8 +97,6 @@ factors, of dimensions `2` and `1`.
   filtration has no factors exactly when the object is zero.
 * `CategoryTheory.Abelian.HNFiltration.n_eq_one_iff`: when `P` is closed under isomorphisms and the
   filtrations of `E` are unique, a filtration of `E` has one factor exactly when `E` lies in `P`.
-* `CategoryTheory.Abelian.HNFiltration.of_eq_sum_factor`: the class of `E` in abelian `K₀` is the
-  sum of the classes of the factors.
 
 ## References
 
@@ -110,13 +106,13 @@ factors, of dimensions `2` and `1`.
 
 public section
 
-open TauCeti (AbelianK0 SubquotientPresentation)
+open TauCeti (SubquotientPresentation)
 
 namespace CategoryTheory
 
 open Limits
 
-universe w v u
+universe v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C] {T : Type*}
 
@@ -371,38 +367,6 @@ theorem n_eq_one_iff [P.IsClosedUnderIsomorphisms] [Subsingleton (HNFiltration P
     (F : HNFiltration P φ E) : F.n = 1 ↔ P E := by
   refine ⟨fun h => ?_, fun hE => by rw [Subsingleton.elim F (single hE), single_n]⟩
   exact P.prop_of_iso (F.factorZeroIso h.le) (F.isSemistable_factor 0 (by omega))
-
-/-! ### Classes in the Grothendieck group -/
-
-section GrothendieckGroup
-
-variable [EssentiallySmall.{w} C]
-
-/-- The class in abelian `K₀` of the step `Eᵢ` of a Harder–Narasimhan filtration is the sum of the
-classes of the factors `Eⱼ₊₁ / Eⱼ` with `j < i`. This holds beyond the number of factors as well,
-since the remaining factors `⊤ / ⊤` are zero. -/
-theorem of_chain_eq_sum_factor (F : HNFiltration P φ E) (i : ℕ) :
-    (AbelianK0.of (F.chain i : C) : AbelianK0.{w} C) =
-      ∑ j ∈ Finset.range i, AbelianK0.of (F.factor j) := by
-  induction i with
-  | zero =>
-    rw [Finset.sum_range_zero]
-    refine AbelianK0.of_eq_zero_of_isZero ?_
-    rw [F.chain_zero]
-    exact (isZero_zero C).of_iso Subobject.botCoeIsoZero
-  | succ i ih =>
-    rw [Finset.sum_range_succ, ← ih]
-    exact AbelianK0.of_eq_add_of_cokernel _
-
-/-- The class in abelian `K₀` of an object with a Harder–Narasimhan filtration is the sum of the
-classes of the factors of the filtration. -/
-theorem of_eq_sum_factor (F : HNFiltration P φ E) :
-    (AbelianK0.of E : AbelianK0.{w} C) = ∑ i ∈ Finset.range F.n, AbelianK0.of (F.factor i) := by
-  have : IsIso (F.chain F.n).arrow :=
-    (Subobject.isIso_arrow_iff_eq_top _).2 (F.chain_eq_top _ le_rfl)
-  rw [← AbelianK0.of_congr (asIso (F.chain F.n).arrow), of_chain_eq_sum_factor]
-
-end GrothendieckGroup
 
 /-! ### Changing the phase function -/
 

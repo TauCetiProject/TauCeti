@@ -21,9 +21,10 @@ For the rank and the degree of coherent sheaves on a curve this is slope stabili
 
 When the objects of `C` are Noetherian, `Z` has the Harder–Narasimhan property
 (`CategoryTheory.StabilityFunction.hasHNProperty_ofRankDegree`), even though the objects of `C`
-need not be Artinian. The two chain conditions of Bridgeland's Proposition 2.4 hold because a
-proper subobject of the same rank has a quotient of rank zero and so has smaller degree: a
-subobject of larger phase has strictly smaller rank, and ranks are natural numbers.
+need not be Artinian. Of the two chain conditions of Bridgeland's Proposition 2.4, the one on
+quotients holds because objects are Noetherian. The one on subobjects holds because a proper
+subobject of the same rank has a quotient of rank zero and so has smaller degree: a subobject of
+larger phase has strictly smaller rank, and ranks are natural numbers.
 
 ## Main definitions
 

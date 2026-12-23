@@ -61,18 +61,36 @@ variable [IsIntegral X] {F G : FinitelyPresentedSheaf X}
 
 /-- The numerical class `(rk F, deg F)` of a coherent sheaf `F` on an integral scheme over `k`, the
 class of its underlying sheaf of modules. -/
-noncomputable abbrev curveSheafClass (F : FinitelyPresentedSheaf X) : CurveSheafClass :=
+noncomputable def curveSheafClass (F : FinitelyPresentedSheaf X) : CurveSheafClass :=
   ((toModules X).obj F).curveSheafClass k
 
+/-- The class of a coherent sheaf is the class of its underlying sheaf of modules. -/
+lemma curveSheafClass_def (F : FinitelyPresentedSheaf X) :
+    curveSheafClass k F = ((toModules X).obj F).curveSheafClass k :=
+  (rfl)
+
+/-- The rank of the class of `F` is the generic rank of the underlying sheaf of modules. -/
+@[simp]
+lemma rank_curveSheafClass (F : FinitelyPresentedSheaf X) :
+    (curveSheafClass k F).rank = ((toModules X).obj F).genericRank := by
+  rw [curveSheafClass_def, Scheme.Modules.rank_curveSheafClass]
+
+/-- The degree of the class of `F` is the degree of the underlying sheaf of modules. -/
+@[simp]
+lemma degree_curveSheafClass (F : FinitelyPresentedSheaf X) :
+    (curveSheafClass k F).degree = ((toModules X).obj F).eulerDegree k := by
+  rw [curveSheafClass_def, Scheme.Modules.degree_curveSheafClass]
+
 /-- Isomorphic coherent sheaves have the same class. -/
-theorem curveSheafClass_congr (e : F ≅ G) : curveSheafClass k F = curveSheafClass k G :=
-  Scheme.Modules.curveSheafClass_congr k ((toModules X).mapIso e)
+theorem curveSheafClass_congr (e : F ≅ G) : curveSheafClass k F = curveSheafClass k G := by
+  rw [curveSheafClass_def, curveSheafClass_def]
+  exact Scheme.Modules.curveSheafClass_congr k ((toModules X).mapIso e)
 
 /-- The class of a line bundle `L`, as a coherent sheaf, is `(1, deg L)`. -/
 @[simp]
 theorem curveSheafClass_toFinitelyPresented_obj (L : InvertibleSheaf X) :
     curveSheafClass k ((InvertibleSheaf.toFinitelyPresented X).obj L) = ⟨1, L.eulerDegree k⟩ := by
-  rw [curveSheafClass, InvertibleSheaf.toModules_obj_toFinitelyPresented_obj,
+  rw [curveSheafClass_def, InvertibleSheaf.toModules_obj_toFinitelyPresented_obj,
     L.curveSheafClass_obj k]
 
 end Integral
@@ -86,13 +104,13 @@ nonzero. -/
 @[simp]
 theorem isNonzeroEffective_curveSheafClass_iff :
     (curveSheafClass k F).IsNonzeroEffective ↔ ¬ IsZero F := by
-  rw [Scheme.Modules.isNonzeroEffective_curveSheafClass_iff k
+  rw [curveSheafClass_def, Scheme.Modules.isNonzeroEffective_curveSheafClass_iff k
     (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le, (toModules X).isZero_obj_iff]
 
 /-- The class of a coherent sheaf on a curve is zero exactly when the sheaf is zero. -/
 @[simp]
 theorem curveSheafClass_eq_zero_iff : curveSheafClass k F = 0 ↔ IsZero F := by
-  rw [Scheme.Modules.curveSheafClass_eq_zero_iff k
+  rw [curveSheafClass_def, Scheme.Modules.curveSheafClass_eq_zero_iff k
     (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le, (toModules X).isZero_obj_iff]
 
 variable [IsLocallyNoetherian X]
@@ -100,12 +118,13 @@ variable [IsLocallyNoetherian X]
 /-- **Additivity of the class** in a short exact sequence of coherent sheaves on a curve. -/
 theorem curveSheafClass_eq_add_of_shortExact {S : ShortComplex (FinitelyPresentedSheaf X)}
     (hS : S.ShortExact) :
-    curveSheafClass k S.X₂ = curveSheafClass k S.X₁ + curveSheafClass k S.X₃ :=
+    curveSheafClass k S.X₂ = curveSheafClass k S.X₁ + curveSheafClass k S.X₃ := by
   have : (S.map (toModules X)).X₁.IsFinitePresentation :=
     inferInstanceAs ((toModules X).obj S.X₁).IsFinitePresentation
   have : (S.map (toModules X)).X₂.IsFinitePresentation :=
     inferInstanceAs ((toModules X).obj S.X₂).IsFinitePresentation
-  Scheme.Modules.curveSheafClass_eq_add_of_shortExact k
+  simp only [curveSheafClass_def]
+  exact Scheme.Modules.curveSheafClass_eq_add_of_shortExact k
     (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le (hS.map_of_exact (toModules X))
 
 section GrothendieckGroup

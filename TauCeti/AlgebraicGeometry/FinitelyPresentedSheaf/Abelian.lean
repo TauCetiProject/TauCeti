@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import Mathlib.Data.DFinsupp.WellFounded
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # The abelian category of coherent sheaves
@@ -65,9 +65,8 @@ theorem mem_sectionsSubmodule_iff {A : Subobject F} {U : X.Opens}
   simp [sectionsSubmodule]
 
 /-- The sections of a larger coherent subsheaf contain those of a smaller one. -/
-theorem sectionsSubmodule_mono (U : X.Opens) :
-    Monotone fun A : Subobject F ↦ A.sectionsSubmodule U := by
-  intro A B hAB
+theorem sectionsSubmodule_mono {A B : Subobject F} (hAB : A ≤ B) (U : X.Opens) :
+    A.sectionsSubmodule U ≤ B.sectionsSubmodule U := by
   simp only [sectionsSubmodule]
   rw [← ofLE_arrow hAB, Functor.map_comp, Scheme.Modules.Hom.appₗ_comp]
   exact LinearMap.range_comp_le_range _ _
@@ -118,12 +117,15 @@ instance isNoetherianObject [CompactSpace X] (F : FinitelyPresentedSheaf X) :
     have := IsLocallyNoetherian.component_noetherian U.val
     have := ((toModules X).obj F).finite_sections_of_isAffineOpen U.val U.val.property
     infer_instance
-  let f (A : Subobject F) : ∀ U : s, (Submodule Γ(X, U.val) Γ((toModules X).obj F, U.val))ᵒᵈ :=
-    fun U ↦ OrderDual.toDual (A.sectionsSubmodule U.val)
-  refine ⟨⟨(Subrelation.wf (fun {A B} (hAB : B < A) ↦ ?_)
-    (InvImage.wf f wellFounded_lt)).apply⟩⟩
-  refine lt_of_le_not_ge (fun U ↦ Subobject.sectionsSubmodule_mono _ hAB.le) fun h ↦ hAB.ne ?_
-  exact eq_of_le_of_forall_sectionsSubmodule_le (U := fun U : s ↦ U.val.val)
-    (fun U ↦ U.val.property) (by rw [hcover, iSup_subtype]) hAB.le h
+  let f (A : Subobject F) (U : s) : (Submodule Γ(X, U.val) Γ((toModules X).obj F, U.val))ᵒᵈ :=
+    OrderDual.toDual (A.sectionsSubmodule U.val)
+  have hf : StrictAnti f := fun A B hAB ↦ by
+    refine lt_of_le_not_ge
+      (fun U ↦ OrderDual.toDual_le_toDual.2 (Subobject.sectionsSubmodule_mono hAB.le _))
+      fun h ↦ hAB.ne ?_
+    exact eq_of_le_of_forall_sectionsSubmodule_le (U := fun U : s ↦ U.val.val)
+      (fun U ↦ U.val.property) (by rw [hcover, iSup_subtype]) hAB.le
+      fun U ↦ OrderDual.toDual_le_toDual.1 (h U)
+  exact ⟨hf.wellFoundedGT⟩
 
 end TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf

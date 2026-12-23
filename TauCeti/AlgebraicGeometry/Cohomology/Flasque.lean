@@ -45,6 +45,8 @@ where the dimension counts behind Riemann–Roch take place.
 * `Scheme.Modules.subsingleton_cohomology_succ_of_isFlasque` and
   `Scheme.Modules.subsingleton_cohomologyOn_succ_of_isFlasque`: a flasque sheaf of modules has
   vanishing cohomology in every positive degree, over `X` and over every open subset;
+* `Scheme.Modules.isZero_of_subsingleton_globalSections_of_isFlasque`: a flasque sheaf of modules
+  with no nonzero global section is zero;
 * `Scheme.Modules.isFlasque_of_finite_support`: on a scheme whose underlying space is Jacobson, a
   sheaf of modules with finitely many nonzero stalks is flasque. So it has no cohomology in positive
   degrees (`Scheme.Modules.subsingleton_cohomology_succ_of_finite_support`), and it is zero when it
@@ -206,10 +208,21 @@ open TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
 
+variable {X : Scheme.{u}} (M : X.Modules)
+
+/-- **A nonzero flasque sheaf of modules has a nonzero global section.** -/
+theorem isZero_of_subsingleton_globalSections_of_isFlasque [M.presheaf.IsFlasque]
+    [Subsingleton Γ(M, ⊤)] : IsZero M := by
+  refine M.isZero_iff_forall_subsingleton_stalk.2 fun x ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_
+  obtain ⟨U, hxU, s, rfl⟩ := M.presheaf.exists_germ_eq m
+  -- sections over `U` extend to global sections, so they vanish
+  obtain ⟨t, rfl⟩ := (AddCommGrpCat.epi_iff_surjective _).1
+    (TopCat.Presheaf.IsFlasque.epi (F := M.presheaf) (homOfLE le_top : U ⟶ ⊤).op) s
+  rw [Subsingleton.elim (α := Γ(M, ⊤)) t 0, map_zero, map_zero]
+
 /-! ### Sheaves of modules with finite support -/
 
-variable {X : Scheme.{u}} [JacobsonSpace X] (M : X.Modules)
-  (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite)
+variable [JacobsonSpace X] (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite)
 include hM
 
 /-- **Sheaves with finite support are flasque**: on a scheme whose underlying space is Jacobson, an
@@ -227,13 +240,8 @@ theorem subsingleton_cohomology_succ_of_finite_support (i : ℕ) :
 /-- **A nonzero sheaf with finite support has a nonzero global section**, on a scheme whose
 underlying space is Jacobson. -/
 theorem isZero_of_subsingleton_globalSections_of_finite_support [Subsingleton Γ(M, ⊤)] :
-    IsZero M := by
+    IsZero M :=
   have := M.isFlasque_of_finite_support hM
-  refine M.isZero_iff_forall_subsingleton_stalk.2 fun x ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_
-  obtain ⟨U, hxU, s, rfl⟩ := M.presheaf.exists_germ_eq m
-  -- sections over `U` extend to global sections, so they vanish
-  obtain ⟨t, rfl⟩ := (AddCommGrpCat.epi_iff_surjective _).1
-    (TopCat.Presheaf.IsFlasque.epi (F := M.presheaf) (homOfLE le_top : U ⟶ ⊤).op) s
-  rw [Subsingleton.elim (α := Γ(M, ⊤)) t 0, map_zero, map_zero]
+  M.isZero_of_subsingleton_globalSections_of_isFlasque
 
 end AlgebraicGeometry.Scheme.Modules

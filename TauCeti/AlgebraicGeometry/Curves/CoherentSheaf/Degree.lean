@@ -263,12 +263,18 @@ theorem FiniteLocallyFreeSheaf.FixedRank.curveSheafClass_obj_obj {r : ℕ} (E : 
     Scheme.Modules.curveSheafClass k E.obj.obj = ⟨r, E.vectorBundleDegree k⟩ :=
   CurveSheafClass.ext E.genericRank_obj_obj (E.eulerDegree_obj_obj k)
 
+/-- The degree of a line bundle as a sheaf of modules is its degree as a line bundle. -/
+@[simp]
+theorem InvertibleSheaf.eulerDegree_obj (L : InvertibleSheaf X) :
+    Scheme.Modules.eulerDegree k L.obj = L.eulerDegree k := by
+  have h := ((InvertibleSheaf.toFixedRankOne X).obj L).eulerDegree_obj_obj k
+  rwa [FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_toFixedRankOne_obj,
+    InvertibleSheaf.toFixedRankOne_obj_obj, ObjectProperty.ιOfLE_obj_obj] at h
+
 /-- **The class of a line bundle** `L` is `(1, deg L)`. -/
 @[simp]
 theorem InvertibleSheaf.curveSheafClass_obj (L : InvertibleSheaf X) :
-    Scheme.Modules.curveSheafClass k L.obj = ⟨1, L.eulerDegree k⟩ := by
-  have h := ((InvertibleSheaf.toFixedRankOne X).obj L).curveSheafClass_obj_obj k
-  rwa [FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_toFixedRankOne_obj,
-    InvertibleSheaf.toFixedRankOne_obj_obj, ObjectProperty.ιOfLE_obj_obj] at h
+    Scheme.Modules.curveSheafClass k L.obj = ⟨1, L.eulerDegree k⟩ :=
+  CurveSheafClass.ext L.genericRank_obj (L.eulerDegree_obj k)
 
 end TauCeti.AlgebraicGeometry

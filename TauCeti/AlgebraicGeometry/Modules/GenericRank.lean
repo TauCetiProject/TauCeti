@@ -45,7 +45,8 @@ zero exactly when its generic stalk vanishes, that is, when it is a torsion shea
 * `AlgebraicGeometry.Scheme.genericRank_skyscraperResidueField`: the skyscraper sheaf of the residue
   field at a point other than the generic point has generic rank zero.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.genericRank_obj`: the generic rank of a vector
-  bundle is its rank at the generic point.
+  bundle is its rank at the generic point. It is `1` for a line bundle
+  (`TauCeti.AlgebraicGeometry.InvertibleSheaf.genericRank_obj`).
 
 ## References
 
@@ -152,3 +153,16 @@ theorem FixedRank.genericRank_obj_obj {r : ℕ} (E : FixedRank X r) :
   rw [genericRank_obj, FixedRank.rank_apply]
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+open _root_.AlgebraicGeometry
+
+/-- The generic rank of a line bundle is `1`. -/
+@[simp]
+theorem genericRank_obj {X : Scheme.{u}} [IsIntegral X] (L : InvertibleSheaf X) :
+    Scheme.Modules.genericRank L.obj = 1 := by
+  have h := ((toFixedRankOne X).obj L).genericRank_obj_obj
+  rwa [toFixedRankOne_obj_obj, ObjectProperty.ιOfLE_obj_obj] at h
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf

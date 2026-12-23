@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.CoherentSheaf.NumericalClass
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.RankDegree
+import TauCeti.AlgebraicGeometry.VectorBundle.Reduced
+import TauCeti.CategoryTheory.GrothendieckGroup.HNFiltration
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
@@ -105,6 +107,19 @@ structure IsSemistable (F : FinitelyPresentedSheaf X) : Prop where
   slope_le_of_mono ⦃G : FinitelyPresentedSheaf X⦄ (i : G ⟶ F) [Mono i] (hG : ¬ IsZero G) :
     slope k G ≤ slope k F
 
+/-- Semistable coherent sheaves are nonzero. -/
+instance : ObjectProperty.NotIsZero (IsSemistable k (X := X)) :=
+  ⟨fun _ h ↦ h.not_isZero⟩
+
+/-- Semistability is invariant under isomorphism of coherent sheaves. -/
+instance : ObjectProperty.IsClosedUnderIsomorphisms (IsSemistable k (X := X)) where
+  of_iso e h := ⟨fun hG ↦ h.not_isZero (hG.of_iso e), fun _ i _ hH ↦
+    (h.slope_le_of_mono (i ≫ e.inv) hH).trans_eq (slope_congr k e)⟩
+
+/-- A nonzero coherent sheaf of slope `⊤`, that is, a nonzero torsion sheaf, is semistable. -/
+theorem isSemistable_of_slope_eq_top (hF : ¬ IsZero F) (h : slope k F = ⊤) : IsSemistable k F :=
+  ⟨hF, fun _ _ _ _ ↦ h ▸ le_top⟩
+
 end Slope
 
 /-! ### The stability function -/
@@ -170,16 +185,6 @@ end StabilityFunction
 
 /-! ### Harder–Narasimhan filtrations -/
 
-/-- Semistable coherent sheaves are nonzero. -/
-instance : ObjectProperty.NotIsZero (IsSemistable k (X := X)) :=
-  ⟨fun _ h ↦ h.not_isZero⟩
-
-/-- Semistability is invariant under isomorphism of coherent sheaves. -/
-instance : ObjectProperty.IsClosedUnderIsomorphisms (IsSemistable k (X := X)) where
-  of_iso e h := by
-    rw [← isSemistable_stabilityFunction_iff.{u + 1}] at h ⊢
-    exact ((stabilityFunction k X).isSemistable_iff_of_iso e).1 h
-
 /-- There are no nonzero morphisms from a semistable coherent sheaf on a curve to a semistable
 coherent sheaf of smaller slope. -/
 instance : ObjectProperty.HomVanishing (IsSemistable k (X := X)) (slope k) where
@@ -218,8 +223,8 @@ noncomputable def hnType (F : FinitelyPresentedSheaf X) : CurveSheafClass.HNType
     obtain ⟨i, rfl⟩ := List.mem_ofFn.1 hc
     exact (isNonzeroEffective_curveSheafClass_iff k).2
       ((hnFiltration k F).isSemistable_factor i i.isLt).not_isZero
-  pairwise_slope_lt := List.pairwise_ofFn.2 fun _ j hij ↦
-    (hnFiltration k F).phase_factor_lt hij j.isLt
+  pairwise_slope_lt := List.pairwise_ofFn.2 fun _ j hij ↦ by
+    simpa only [slope_def] using (hnFiltration k F).phase_factor_lt hij j.isLt
 
 /-- The Harder–Narasimhan type of `F` is computed by any filtration of `F` with semistable quotients
 of strictly decreasing slopes. -/
@@ -277,10 +282,13 @@ theorem classes_hnType_eq_append_of_shortExact {S : ShortComplex (FinitelyPresen
     (hnType k S.X₂).classes = (hnType k S.X₁).classes ++ (hnType k S.X₃).classes := by
   let H₁ := hnFiltration k S.X₁
   let H₃ := hnFiltration k S.X₃
+  rw [classes_hnType_eq_ofFn k H₁, classes_hnType_eq_ofFn k H₃] at h ⊢
   let H := Abelian.HNFiltration.ofShortExact hS H₁ H₃ (fun _ _ e _ _ ↦ slope_congr k e)
-    fun i hi j hj ↦ h _ (List.mem_ofFn.2 ⟨⟨i, hi⟩, rfl⟩) _ (List.mem_ofFn.2 ⟨⟨j, hj⟩, rfl⟩)
+    fun i hi j hj ↦ by
+      rw [slope_def, slope_def]
+      exact h _ (List.mem_ofFn.2 ⟨⟨i, hi⟩, rfl⟩) _ (List.mem_ofFn.2 ⟨⟨j, hj⟩, rfl⟩)
   have hn : H.n = H₁.n + H₃.n := Abelian.HNFiltration.ofShortExact_n hS H₁ H₃ _ _
-  rw [classes_hnType_eq_ofFn k H, classes_hnType_eq_ofFn k H₁, classes_hnType_eq_ofFn k H₃]
+  rw [classes_hnType_eq_ofFn k H]
   refine ((List.ofFn_congr hn _).trans List.ofFn_add).trans ?_
   congr 2 <;> funext i
   · exact curveSheafClass_congr k
@@ -297,13 +305,7 @@ theorem hnType_congr (e : F ≅ G) : hnType k F = hnType k G := by
   have h := classes_hnType_eq_append_of_shortExact k hS (by simp [h0])
   exact CurveSheafClass.HNType.classes_injective (by simpa [h0] using h.symm)
 
-/-! ### Torsion sheaves and line bundles -/
-
-omit [X.IsCurveOver k] [IsLocallyNoetherian X] in
-/-- A nonzero coherent sheaf of slope `⊤`, that is, a nonzero torsion sheaf, is semistable. -/
-theorem isSemistable_of_slope_eq_top [IsIntegral X] (hF : ¬ IsZero F) (h : slope k F = ⊤) :
-    IsSemistable k F :=
-  ⟨hF, fun _ _ _ _ ↦ h ▸ le_top⟩
+/-! ### Line bundles -/
 
 /-- A coherent sheaf of rank one on a curve whose nonzero coherent subsheaves have nonzero rank is
 semistable. -/
@@ -335,14 +337,15 @@ theorem isSemistable_toFinitelyPresented_obj (L : InvertibleSheaf X) :
     IsSemistable k ((InvertibleSheaf.toFinitelyPresented X).obj L) := by
   refine isSemistable_of_rank_eq_one k (by simp) fun G i _ hG h0 ↦ hG ?_
   -- a coherent subsheaf of rank zero has zero generic stalk
-  rw [Scheme.Modules.rank_curveSheafClass, Scheme.Modules.genericRank_eq_zero_iff] at h0
-  have hL : SheafOfModules.isInvertible X
+  rw [rank_curveSheafClass, Scheme.Modules.genericRank_eq_zero_iff] at h0
+  have hL : Scheme.Modules.isFiniteLocallyFree X
       ((toModules X).obj ((InvertibleSheaf.toFinitelyPresented X).obj L)) := by
     rw [InvertibleSheaf.toModules_obj_toFinitelyPresented_obj]
-    exact L.property
+    exact ((InvertibleSheaf.toFiniteLocallyFree X).obj L).property
   exact (toModules X).isZero_of_isZero_obj
-    (InvertibleSheaf.isZero_of_mono_of_subsingleton_stalk_genericPoint ⟨_, hL⟩
-      ((toModules X).map i))
+    (FiniteLocallyFreeSheaf.isZero_of_mono_of_subsingleton_stalk ⟨_, hL⟩
+      (dense_iff_closure_eq.2 (genericPoint_closure X)) ((toModules X).map i)
+      fun _ hx ↦ Set.mem_singleton_iff.1 hx ▸ h0)
 
 /-- **The Harder–Narasimhan type of a direct sum of two line bundles** `L ⊕ M` with
 `deg M < deg L` is `(1, deg L), (1, deg M)`. For instance `𝒪(2) ⊕ 𝒪(-1)` on the projective line has
