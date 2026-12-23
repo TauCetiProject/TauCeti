@@ -148,7 +148,7 @@ private theorem enorm_integral_martingaleTransform_adjoint_apply_le (hp : 1 < p)
     eLpNorm (g b) q μ * ENNReal.ofReal Cz) (by finiteness [hgb.eLpNorm_ne_top]) fun δ hδ ↦ ?_
   -- Replace `f` on a long window `[a', b]` by a finite test `k` started from `c`.
   obtain ⟨a', ha'', c, hcp, hδc, hk, hkp, hkn⟩ :=
-    hf.exists_finiteTest_eLpNorm_sub_lt hp hp_top hfp a b (ENNReal.ofReal_pos.2 hδ)
+    hf.exists_finiteTest_eLpNorm_sub_lt hp hp_top a b (hfp b) (ENNReal.ofReal_pos.2 hδ)
   have ha' : a' ≤ a := ha''.trans (min_le_left a b)
   have ha'b : a' ≤ b := ha''.trans (min_le_right a b)
   set k : ℤ → Ω → E := fun n ↦ c + (f (min n b) - f (min n a'))
@@ -217,7 +217,8 @@ theorem eLpNorm_martingaleTransform_adjoint_le_of_finiteTest_bound (hp : 1 < p) 
       (fun j ω ↦ ContinuousLinearMap.precomp ℝ (v j ω)) a g b) q μ ≤
         K * eLpNorm (g b) q μ :=
   eLpNorm_martingaleTransform_adjoint_le_of_pairing_le (p := p) hab
-    (fun x ↦ (hz x).mono (iInf_le _ a)) hzC (fun j hj x ↦ hv j (mem_Ioc.1 hj).2 x)
+    (fun x ↦ ((hz x).mono (iInf_le_of_le 0 (ℱ.le 0))).aestronglyMeasurable) hzC
+    (fun j hj x ↦ ((hv j (mem_Ioc.1 hj).2 x).mono (ℱ.le _)).aestronglyMeasurable)
     (fun j hj ↦ hvC j (mem_Ioc.1 hj).2) hz' hv' hg hgb fun _ hf hfp ↦
       enorm_integral_martingaleTransform_adjoint_apply_le hp hp_top hz hzC hv hvC hK hg hab hga
         hgb hf hfp
@@ -249,7 +250,7 @@ private theorem enorm_integral_apply_martingaleTransform_le (hq : 1 < q) (hq_top
     (by finiteness [hfb.eLpNorm_ne_top, hzf.eLpNorm_ne_top]) fun δ hδ ↦ ?_
   -- Replace `g` on a long window `[a', b]` by a finite test `k` started from `c`.
   obtain ⟨a', ha'', c, hcq, hδc, hk, hkq, hkn⟩ :=
-    hg.exists_finiteTest_eLpNorm_sub_lt hq hq_top hgq a b (ENNReal.ofReal_pos.2 hδ)
+    hg.exists_finiteTest_eLpNorm_sub_lt hq hq_top a b (hgq b) (ENNReal.ofReal_pos.2 hδ)
   have ha' : a' ≤ a := ha''.trans (min_le_left a b)
   have ha'b : a' ≤ b := ha''.trans (min_le_right a b)
   set k : ℤ → Ω → StrongDual ℝ Y := fun n ↦ c + (g (min n b) - g (min n a'))
@@ -310,7 +311,8 @@ theorem eLpNorm_martingaleTransform_le_of_adjoint_finiteTest_bound (hq : 1 < q) 
     (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) (hfb : MemLp (f b) p μ) :
     eLpNorm (martingaleTransform z v a f b) p μ ≤ K * eLpNorm (f b) p μ :=
   eLpNorm_martingaleTransform_le_of_pairing_le (q := q) hab (fun x ↦ (hz x).mono (iInf_le _ a))
-    hzC (fun j hj x ↦ (hv j (mem_Ioc.1 hj).2 x)) (fun j hj ↦ hvC j (mem_Ioc.1 hj).2) hf hfb
+    hzC (fun j hj x ↦ (hv j (mem_Ioc.1 hj).2 x).mono (ℱ.mono (by omega)))
+    (fun j hj ↦ hvC j (mem_Ioc.1 hj).2) hf hfb
     fun _ hg hgq ↦
       enorm_integral_apply_martingaleTransform_le hq hq_top hz hzC hv hvC hK hf hab hfa hfb hg hgq
 

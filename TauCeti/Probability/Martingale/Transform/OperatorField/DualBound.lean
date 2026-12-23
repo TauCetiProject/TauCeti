@@ -51,18 +51,18 @@ variable {Ω E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 
 variable [CompleteSpace E] {ℱ : Filtration ℤ m} [SigmaFiniteFiltration μ ℱ]
 
-/-- **Adjoint bounds from pairing estimates.** Let the orbits of `z` be strongly measurable at the
-starting time `a ≤ b` and those of each `v j` at time `j - 1`, with essential bounds, and let the
-evaluations of the pointwise adjoint coefficients be strongly measurable at their current levels.
-If the adjoint transform of a dual-valued martingale `g` with `g b ∈ L^q`, paired with the
+/-- **Adjoint bounds from pairing estimates.** Let the orbits of `z` and of each `v j` be almost
+everywhere strongly measurable, with essential bounds, and let the evaluations of the pointwise
+adjoint coefficients be strongly measurable at the starting time `a ≤ b` and at their current
+levels. If the adjoint transform of a dual-valued martingale `g` with `g b ∈ L^q`, paired with the
 terminal value of every martingale `f` with levels in `Lᵖ`, is at most `C ‖g b‖_q ‖f b‖_p`, then
 `‖T* g‖_q ≤ C ‖g b‖_q`. The pairings are only tested against conditional expectations of simple
 functions. -/
 theorem eLpNorm_martingaleTransform_adjoint_le_of_pairing_le {C : ℝ≥0∞}
     (hab : a ≤ b)
-    (hz : ∀ x, StronglyMeasurable[ℱ a] fun ω ↦ z ω x)
+    (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ)
     (hzC : ∃ K, ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ K * ‖x‖)
-    (hv : ∀ j ∈ Ioc a b, ∀ x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
+    (hv : ∀ j ∈ Ioc a b, ∀ x, AEStronglyMeasurable (fun ω ↦ v j ω x) μ)
     (hvC : ∀ j ∈ Ioc a b, ∃ K, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ K * ‖x‖)
     (hz' : ∀ l : StrongDual ℝ Y, StronglyMeasurable[ℱ a] fun ω ↦ l.comp (z ω))
     (hv' : ∀ j ∈ Ioc a b, ∀ l : StrongDual ℝ Y,
@@ -86,8 +86,7 @@ theorem eLpNorm_martingaleTransform_adjoint_le_of_pairing_le {C : ℝ≥0∞}
     hu.integrable_martingaleTransform_adjoint_apply (hg.memLp_of_le hab hq hgb)
       (fun j hj ↦ (hg.memLp_of_le (mem_Ioc.mp hj).2 hq hgb).sub
         (hg.memLp_of_le (by have := (mem_Ioc.mp hj).2; omega) hq hgb))
-      (fun x ↦ ((hz x).mono (ℱ.le a)).aestronglyMeasurable) hzC
-      (fun j hj x ↦ ((hv j hj x).mono (ℱ.le _)).aestronglyMeasurable) hvC
+      hz hzC hv hvC
   have hmμ := (hm.mono (ℱ.le b)).aestronglyMeasurable (μ := μ)
   refine hmμ.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le (p := p) fun u hu ↦ ?_
   have hup : MemLp u p μ := by
@@ -122,8 +121,10 @@ theorem eLpNorm_martingaleTransform_adjoint_le_of_bound {C : ℝ≥0∞}
     eLpNorm (martingaleTransform (fun ω ↦ ContinuousLinearMap.precomp ℝ (z ω))
       (fun j ω ↦ ContinuousLinearMap.precomp ℝ (v j ω)) a g b) q μ ≤
         C * eLpNorm (g b) q μ := by
-  refine eLpNorm_martingaleTransform_adjoint_le_of_pairing_le (p := p) hab hz hzC hv hvC hz' hv' hg
-    hgb fun f hf hfp ↦ ?_
+  refine eLpNorm_martingaleTransform_adjoint_le_of_pairing_le (p := p) hab
+    (fun x ↦ ((hz x).mono (ℱ.le a)).aestronglyMeasurable) hzC
+    (fun j hj x ↦ ((hv j hj x).mono (ℱ.le _)).aestronglyMeasurable) hvC hz' hv' hg hgb
+    fun f hf hfp ↦ ?_
   rw [← integral_martingaleTransform_adjoint_pairing_of_memLp hf hg hab (hfp b) hgb hz hzC hv hvC]
   calc
     _ ≤ eLpNorm (g b) q μ * eLpNorm (martingaleTransform z v a f b) p μ :=

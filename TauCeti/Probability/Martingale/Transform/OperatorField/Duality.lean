@@ -51,7 +51,7 @@ variable {Ω E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   {a b : ℤ} {p q : ℝ≥0∞} [p.HolderConjugate q]
 
 /-- **Bounds from pairing estimates.** Let the orbits of `z` be strongly measurable at the
-starting time `a ≤ b` and those of each `v j` at time `j - 1`, with essential bounds. If the
+starting time `a ≤ b` and those of each `v j` at time `j`, with essential bounds. If the
 transform of a martingale `f` with `f b ∈ Lᵖ`, paired with the terminal value of every
 dual-valued martingale `g` with levels in `L^q`, is at most `C ‖f b‖_p ‖g b‖_q`, then
 `‖T f‖_p ≤ C ‖f b‖_p`. The pairings are only tested against conditional expectations of simple
@@ -60,7 +60,7 @@ theorem eLpNorm_martingaleTransform_le_of_pairing_le {C : ℝ≥0∞}
     (hab : a ≤ b)
     (hz : ∀ x, StronglyMeasurable[ℱ a] fun ω ↦ z ω x)
     (hzC : ∃ K, ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ K * ‖x‖)
-    (hv : ∀ j ∈ Ioc a b, ∀ x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
+    (hv : ∀ j ∈ Ioc a b, ∀ x, StronglyMeasurable[ℱ j] fun ω ↦ v j ω x)
     (hvC : ∀ j ∈ Ioc a b, ∃ K, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ K * ‖x‖)
     {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) (hfb : MemLp (f b) p μ)
     (hC : ∀ g : ℤ → Ω → StrongDual ℝ Y, MartingaleOnCover g ℱ μ → (∀ j, MemLp (g j) q μ) →
@@ -70,9 +70,7 @@ theorem eLpNorm_martingaleTransform_le_of_pairing_le {C : ℝ≥0∞}
   have : SigmaFinite μ := SigmaFinite.of_trim (ℱ.le a)
   have hp := ENNReal.HolderConjugate.one_le p q
   have hq := ENNReal.HolderConjugate.one_le q p
-  have hm := stronglyMeasurable_martingaleTransform
-    (fun j _ ↦ hf.stronglyAdapted j) hab hz
-    (fun j hj x ↦ (hv j hj x).mono (ℱ.mono (by omega)))
+  have hm := stronglyMeasurable_martingaleTransform (fun j _ ↦ hf.stronglyAdapted j) hab hz hv
   have hT := memLp_martingaleTransform (hf.memLp_of_le hab hp hfb)
     (fun j hj ↦ hf.memLp_of_le (mem_Ioc.mp hj).2 hp hfb)
     (fun x ↦ ((hz x).mono (ℱ.le a)).aestronglyMeasurable) hzC
@@ -110,8 +108,8 @@ theorem eLpNorm_martingaleTransform_le_of_adjoint_bound {C : ℝ≥0∞}
           C * eLpNorm (g b) q μ)
     {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) (hfb : MemLp (f b) p μ) :
     eLpNorm (martingaleTransform z v a f b) p μ ≤ C * eLpNorm (f b) p μ := by
-  refine eLpNorm_martingaleTransform_le_of_pairing_le (q := q) hab hz hzC hv hvC hf hfb
-    fun g hg hgq ↦ ?_
+  refine eLpNorm_martingaleTransform_le_of_pairing_le (q := q) hab hz hzC
+    (fun j hj x ↦ (hv j hj x).mono (ℱ.mono (by omega))) hvC hf hfb fun g hg hgq ↦ ?_
   rw [integral_martingaleTransform_adjoint_pairing_of_memLp hf hg hab hfb (hgq b) hz hzC hv hvC]
   calc
     _ ≤ eLpNorm (martingaleTransform (fun ω ↦ ContinuousLinearMap.precomp ℝ (z ω))

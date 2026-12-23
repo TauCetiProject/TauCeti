@@ -22,10 +22,11 @@ The statements concern finite tests, including their initial values, on arbitrar
 They supply the boundedness criteria before extending transforms to infinite paths. No generation
 assumption on the filtration or separate uniform bound on the coefficient norms is needed.
 
-A strong bound at one exponent `1 ≤ q < ∞` on finite tests is in particular a weak Hardy bound, so
-`TauCeti.MartingaleOnCover.eLpNorm_martingaleTransform_le_of_finiteTest_bound` bounds the terminal
-transform at every `1 < p < ∞` by `113 p (1 + p / q) p'` times the terminal `Lᵖ` norm, for every
-martingale on a cover that is almost everywhere constant up to its starting time.
+A strong bound `‖T g‖_q ≤ K ‖g b‖_q` on finite tests `g`, at one exponent `1 ≤ q < ∞`, is in
+particular a weak Hardy bound, so
+`TauCeti.MartingaleOnCover.eLpNorm_martingaleTransform_le_of_finiteTest_bound` gives
+`‖T f‖_p ≤ 113 p (1 + p / q) p' K ‖f b‖_p`, where `p' = p / (p - 1)`, at every `1 < p < ∞`, for
+every martingale on a cover `f` that is almost everywhere constant up to its starting time.
 
 ## References
 
