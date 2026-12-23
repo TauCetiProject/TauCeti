@@ -88,6 +88,7 @@ theorem bigSectionsRestrictLE_baseChangeHom_app (θ : (pullback f).obj M ⟶ N) 
 
 /-- For the comparison `(𝟙 S)^* M ≅ M`, the morphism `baseChangeHom` is the identification of
 the pullbacks along `q ≫ 𝟙 S` and `q`. -/
+@[simp]
 theorem baseChangeHom_pullbackId_hom_app {Y : Scheme.{u}} (q : Y ⟶ S) :
     baseChangeHom ((pullbackId S).hom.app M) q =
       (pullbackCongr (Category.comp_id q)).hom.app M := by

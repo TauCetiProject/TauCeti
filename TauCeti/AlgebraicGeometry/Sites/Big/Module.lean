@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Sites.Big.StructureSheaf
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 
 /-!
 # The presheaf of modules of a module on the big site
@@ -252,8 +253,7 @@ lemma bigSectionsRestrictLE_id {X : Scheme.{u}} (h : X ⟶ S) (U U' : X.Opens)
       ((pullback h).obj F).presheaf.map (homOfLE (hU.trans_eq (Hom.id_preimage U))).op s := by
   have key : (pullbackComp (𝟙 X) h).hom.app F ≫ (pullbackCongr (Category.id_comp h)).hom.app F =
       (pullbackId X).hom.app ((pullback h).obj F) := by
-    rw [← cancel_epi ((pullbackComp (𝟙 X) h).inv.app F), pseudofunctor_right_unitality_app]
-    simp [pullbackCongr]
+    simp [pullbackComp_id_left_hom_app, pullbackCongr]
   rw [bigSectionsRestrictLE_apply, key, Hom.pullbackSectionsLE_apply]
   -- `𝟙 X ⁻¹ᵁ U` is `U` by definition (`Hom.id_preimage`), and `Hom.app` is the component of the
   -- underlying morphism of presheaves of modules, so its naturality applies to the restriction.

@@ -25,6 +25,9 @@ of restrictions act on sections.
 * `AlgebraicGeometry.Scheme.Modules.modulesPullHom_id` and
   `AlgebraicGeometry.Scheme.Modules.modulesPullHom_modulesPullHom`: restriction along the identity
   and along a composite.
+* `AlgebraicGeometry.Scheme.Modules.pullback_map_comp_eq_iff_modulesPullHom_eq`: two morphisms
+  have equal restrictions around a commutative square exactly when their pullbacks agree through
+  the comparison `Scheme.Modules.pullbackCompIsoOfCommSq`.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_globalSectionsSmul`: restricting multiplication by
   `r` along `g` gives multiplication by `g^♯ r`.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_globalSectionsSmul_comp`: the same, composed with a
@@ -87,6 +90,22 @@ lemma modulesPullHom_modulesPullHom {X₁ X₂ Y Y' Y'' : Scheme.{u}} {M₁ : X�
   rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom]
   exact pullHom_pullHom (F := modulesPseudofunctor) φ a p₁ p₂ b
     q₁ q₂ h₁ h₂ h₁' h₂'
+
+/-- Around a commutative square `a ≫ g₁ = b ≫ g₂`, morphisms `φ₁ : g₁^* M ⟶ g₁^* N` and
+`φ₂ : g₂^* M ⟶ g₂^* N` have pullbacks along `a` and `b` that agree through the comparison
+`a^* g₁^* ≅ b^* g₂^*` exactly when their restrictions along `a` and `b` are equal. -/
+lemma pullback_map_comp_eq_iff_modulesPullHom_eq {X Y U₁ U₂ : Scheme.{u}} {M N : X.Modules}
+    {a : Y ⟶ U₁} {b : Y ⟶ U₂} {g₁ : U₁ ⟶ X} {g₂ : U₂ ⟶ X} (sq : CommSq a b g₁ g₂)
+    (φ₁ : (pullback g₁).obj M ⟶ (pullback g₁).obj N)
+    (φ₂ : (pullback g₂).obj M ⟶ (pullback g₂).obj N) :
+    (pullback a).map φ₁ ≫ (pullbackCompIsoOfCommSq sq).hom.app N =
+        (pullbackCompIsoOfCommSq sq).hom.app M ≫ (pullback b).map φ₂ ↔
+      modulesPullHom φ₁ a _ _ rfl rfl = modulesPullHom φ₂ b _ _ sq.w.symm sq.w.symm := by
+  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom,
+    modulesPseudofunctor_pullHom, pullbackCompIsoOfCommSq_hom_app, pullbackCompIsoOfCommSq_hom_app,
+    ← cancel_epi ((pullbackComp a g₁).inv.app M),
+    ← cancel_mono ((pullbackComp b g₂).hom.app N ≫ (pullbackCongr sq.w.symm).hom.app N)]
+  simp [pullbackCongr]
 
 /-- Multiplication by a global function commutes with the restriction maps `pullHom` of the
 presheaves of morphisms of the pullback pseudofunctor of modules: restricting multiplication by

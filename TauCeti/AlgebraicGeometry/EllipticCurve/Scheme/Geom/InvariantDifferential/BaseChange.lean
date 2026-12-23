@@ -213,6 +213,7 @@ theorem eq_invariantDifferentialLineBaseChangeIso (h0 : E'.zero ≫ g = f ≫ E.
 variable (E) in
 /-- The base change isomorphism for the identity square is the canonical isomorphism
 `(𝟙 S)^* ω_{E/S} ≅ ω_{E/S}`. -/
+@[simp]
 theorem invariantDifferentialLineBaseChangeIso_id :
     invariantDifferentialLineBaseChangeIso (E := E) (E' := E) (g := 𝟙 _) (f := 𝟙 S)
         (.of_horiz_isIso ⟨by simp⟩) (by simp) =

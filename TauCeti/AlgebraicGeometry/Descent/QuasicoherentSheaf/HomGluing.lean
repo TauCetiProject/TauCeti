@@ -52,22 +52,6 @@ namespace TauCeti.AlgebraicGeometry.Descent
 
 variable {X : Scheme.{u}} {M N : X.Modules}
 
-/-- Around a commutative square `a ≫ g₁ = b ≫ g₂`, morphisms `φ₁ : g₁^* M ⟶ g₁^* N` and
-`φ₂ : g₂^* M ⟶ g₂^* N` have pullbacks along `a` and `b` that agree through the comparison
-`a^* g₁^* ≅ b^* g₂^*` exactly when their restrictions to `Y` over `X` are equal. -/
-private lemma pullback_map_comp_eq_iff_modulesPullHom_eq {Y U₁ U₂ : Scheme.{u}} {a : Y ⟶ U₁}
-    {b : Y ⟶ U₂} {g₁ : U₁ ⟶ X} {g₂ : U₂ ⟶ X} (sq : CommSq a b g₁ g₂)
-    (φ₁ : (Scheme.Modules.pullback g₁).obj M ⟶ (Scheme.Modules.pullback g₁).obj N)
-    (φ₂ : (Scheme.Modules.pullback g₂).obj M ⟶ (Scheme.Modules.pullback g₂).obj N) :
-    (Scheme.Modules.pullback a).map φ₁ ≫ (pullbackCompIsoOfCommSq sq).hom.app N =
-        (pullbackCompIsoOfCommSq sq).hom.app M ≫ (Scheme.Modules.pullback b).map φ₂ ↔
-      modulesPullHom φ₁ a _ _ rfl rfl = modulesPullHom φ₂ b _ _ sq.w.symm sq.w.symm := by
-  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom,
-    modulesPseudofunctor_pullHom, pullbackCompIsoOfCommSq_hom_app, pullbackCompIsoOfCommSq_hom_app,
-    ← cancel_epi ((pullbackComp a g₁).inv.app M),
-    ← cancel_mono ((pullbackComp b g₂).hom.app N ≫ (pullbackCongr sq.w.symm).hom.app N)]
-  simp [pullbackCongr]
-
 /-- If the family `φ` agrees on the pairwise fibre products, its restriction to a scheme `Y` over
 `X` does not depend on the member of the family through which `Y ⟶ X` factors. -/
 private lemma modulesPullHom_eq_of_comp_eq {ι : Type v} {U : ι → Scheme.{u}} (g : ∀ i, U i ⟶ X)
