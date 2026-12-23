@@ -14,7 +14,7 @@ import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Analysis.InnerProductSpace.WeightedMean
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.MeasureTheory.Integral.LatticeFolding
+import TauCeti.MeasureTheory.Integral.Lattice.Folding
 
 /-!
 # The best predictor from a lattice
@@ -31,9 +31,9 @@ The functions of the observations are, in the spectral domain, the `2π/δ`-peri
 the predictor `H - latticeError f δ H` is the periodic function closest to `H` in `L²(f)`
 (`TauCeti.latticeError_isMinimal`). The proof folds `ℝ^d` onto a cell of the lattice
 `(2π/δ)ℤ^d`: an integral over `ℝ^d` is the integral over the cell of the sum over the aliases
-(`TauCeti.exists_lintegral_eq_setLIntegral_tsum_latticePoint`), and pointwise in the cell the
+(`TauCeti.exists_lintegral_eq_setLIntegral_tsum_add_smul_latticePoint`), and at each point the
 problem is a weighted least-squares problem over the constants, solved by the weighted mean
-(`TauCeti.tsum_ofReal_norm_sub_mean_le`).
+(`TauCeti.tsum_ofReal_norm_sub_mean_sq_mul_le`).
 
 ## Main definitions
 
@@ -142,8 +142,9 @@ private theorem lintegral_ofReal_latticeError_le (hf : ∀ ω, 0 ≤ f ω)
     (hGm : AEStronglyMeasurable G) : ∫⁻ ω, ENNReal.ofReal (‖latticeError f δ H ω‖ ^ 2 * f ω) ≤
       ∫⁻ ω, ENNReal.ofReal (‖H ω - G ω‖ ^ 2 * f ω) := by
   have hc : 2 * Real.pi / δ ≠ 0 := div_ne_zero (by positivity) hδ
-  obtain ⟨s, -, hfold⟩ := exists_lintegral_eq_setLIntegral_tsum_latticePoint (ι := Fin d) hc
-  have hsH := ae_summable_latticePoint hc hH
+  obtain ⟨s, -, hfold⟩ :=
+    exists_lintegral_eq_setLIntegral_tsum_add_smul_latticePoint (ι := Fin d) hc
+  have hsH := ae_summable_comp_add_smul_latticePoint hc hH
   have hPm := aestronglyMeasurable_sub_latticeError (δ := δ) hfm hHm
   have hper := sub_latticeError_add_smul_latticePoint f δ H
   set P := H - latticeError f δ H
@@ -169,7 +170,7 @@ private theorem lintegral_ofReal_latticeError_le (hf : ∀ ω, 0 ≤ f ω)
     simp only [P, Pi.sub_apply, sub_latticeError_apply, Complex.real_smul, Complex.ofReal_inv,
       Complex.ofReal_tsum, div_eq_inv_mul]
   rw [hmean]
-  exact tsum_ofReal_norm_sub_mean_le (fun j ↦ hf _) hω (G ω)
+  exact tsum_ofReal_norm_sub_mean_sq_mul_le (fun j ↦ hf _) hω (G ω)
 
 /-- **The best predictor from a lattice.** Let `f ≥ 0` be measurable, `δ ≠ 0`, and `H` measurable
 with `∫ ‖H‖² f < ∞`. Then the predictor `H - latticeError f δ H` is `2π/δ`-periodic in every

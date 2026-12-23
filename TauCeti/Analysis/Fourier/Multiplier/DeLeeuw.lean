@@ -15,7 +15,7 @@ import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
-import TauCeti.MeasureTheory.Integral.LatticeRiemannSum
+import TauCeti.MeasureTheory.Integral.Lattice.RiemannSum
 
 /-!
 # Periodic multiplier bounds give Euclidean multiplier bounds

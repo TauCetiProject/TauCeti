@@ -26,9 +26,9 @@ sum of squares is infinite for every `g ≠ 0`.
 
 ## Main results
 
-* `TauCeti.tsum_ofReal_norm_sub_mean_le_of_summable`: the weighted mean is the best constant, for
-  summable weights.
-* `TauCeti.tsum_ofReal_norm_sub_mean_le`: the same for arbitrary weights, if `∑ ‖h‖² w` converges.
+* `TauCeti.tsum_ofReal_norm_sub_mean_sq_mul_le_of_summable`: the weighted mean is the best constant
+  for summable weights.
+* `TauCeti.tsum_ofReal_norm_sub_mean_sq_mul_le`: the same for any weights if `∑ ‖h‖² w` converges.
 -/
 
 public section
@@ -43,7 +43,8 @@ variable {ι E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Comple
 /-- **Weighted least squares over the constants**, for summable weights `w ≥ 0`: the weighted mean
 `(∑ w)⁻¹ • ∑ w • h` minimizes `∑ⱼ ‖hⱼ - g‖² wⱼ` over `g`. If `∑ ‖h‖² w` diverges, the sum is
 infinite for every `g`. -/
-theorem tsum_ofReal_norm_sub_mean_le_of_summable (hw : ∀ j, 0 ≤ w j) (hws : Summable w) (g : E) :
+theorem tsum_ofReal_norm_sub_mean_sq_mul_le_of_summable (hw : ∀ j, 0 ≤ w j)
+    (hws : Summable w) (g : E) :
     ∑' j, ENNReal.ofReal (‖h j - (∑' j, w j)⁻¹ • ∑' j, w j • h j‖ ^ 2 * w j) ≤
       ∑' j, ENNReal.ofReal (‖h j - g‖ ^ 2 * w j) := by
   set m := (∑' j, w j)⁻¹ • ∑' j, w j • h j with hm
@@ -86,12 +87,12 @@ theorem tsum_ofReal_norm_sub_mean_le_of_summable (hw : ∀ j, 0 ≤ w j) (hws : 
 `∑ ‖h‖² w < ∞`, the weighted mean `(∑ w)⁻¹ • ∑ w • h` minimizes `∑ⱼ ‖hⱼ - g‖² wⱼ` over `g`. If the
 weights are not summable, the mean takes the junk value `0`, and every `g ≠ 0` gives an infinite
 sum. -/
-theorem tsum_ofReal_norm_sub_mean_le (hw : ∀ j, 0 ≤ w j)
+theorem tsum_ofReal_norm_sub_mean_sq_mul_le (hw : ∀ j, 0 ≤ w j)
     (hwh : Summable fun j ↦ ‖h j‖ ^ 2 * w j) (g : E) :
     ∑' j, ENNReal.ofReal (‖h j - (∑' j, w j)⁻¹ • ∑' j, w j • h j‖ ^ 2 * w j) ≤
       ∑' j, ENNReal.ofReal (‖h j - g‖ ^ 2 * w j) := by
   by_cases hws : Summable w
-  · exact tsum_ofReal_norm_sub_mean_le_of_summable hw hws g
+  · exact tsum_ofReal_norm_sub_mean_sq_mul_le_of_summable hw hws g
   rw [tsum_eq_zero_of_not_summable hws, inv_zero, zero_smul]
   rcases eq_or_ne g 0 with rfl | hg
   · exact le_rfl

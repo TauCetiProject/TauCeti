@@ -25,12 +25,10 @@ For `c = 1` the cube is explicit:
 
 ## Main results
 
-* `TauCeti.tsum_add_smul_latticePoint`: shifting by a lattice vector preserves the sum over
-  lattice translates.
-* `TauCeti.exists_lintegral_eq_setLIntegral_tsum_latticePoint`: folding onto a cell of the lattice
+* `TauCeti.exists_lintegral_eq_setLIntegral_tsum_add_smul_latticePoint`: folding onto a cell of
   `c • ℤ^ι`, for `c ≠ 0`.
-* `TauCeti.ae_summable_latticePoint`: an integrable function is summable over the translates
-  `ω + c • latticePoint j` of almost every `ω`.
+* `TauCeti.ae_summable_comp_add_smul_latticePoint`: an integrable function is summable over
+  the translates `ω + c • latticePoint j` of almost every `ω`.
 -/
 
 public section
@@ -40,23 +38,13 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {ι : Type*} {c : ℝ}
-
-/-- Shifting the base point by a lattice vector permutes the terms of the sum over translates. -/
-theorem tsum_add_smul_latticePoint {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
-    (φ : EuclideanSpace ℝ ι → α) (ω : EuclideanSpace ℝ ι) (k : ι → ℤ) :
-    ∑' j, φ (ω + c • latticePoint k + c • latticePoint j) =
-      ∑' j, φ (ω + c • latticePoint j) := by
-  simp only [add_assoc, ← smul_add, ← latticePoint_add]
-  exact (Equiv.addLeft k).tsum_eq fun j ↦ φ (ω + c • latticePoint j)
-
-variable [Fintype ι]
+variable {ι : Type*} {c : ℝ} [Fintype ι]
 
 /-- **Folding onto a cell of the lattice `c • ℤ^ι`.** For `c ≠ 0` there is a measurable cell `s` of
 the lattice `c • ℤ^ι` such that the integral over the whole space of every almost everywhere
 measurable `φ ≥ 0` is the integral over `s` of the sum of `φ` over the translates
 `ω + c • latticePoint j`. -/
-theorem exists_lintegral_eq_setLIntegral_tsum_latticePoint (hc : c ≠ 0) :
+theorem exists_lintegral_eq_setLIntegral_tsum_add_smul_latticePoint (hc : c ≠ 0) :
     ∃ s : Set (EuclideanSpace ℝ ι), MeasurableSet s ∧
       ∀ φ : EuclideanSpace ℝ ι → ℝ≥0∞, AEMeasurable φ →
         ∫⁻ ω, φ ω = ∫⁻ ω in s, ∑' j, φ (ω + c • latticePoint j) := by
@@ -78,10 +66,11 @@ theorem exists_lintegral_eq_setLIntegral_tsum_latticePoint (hc : c ≠ 0) :
 
 /-- For `c ≠ 0` an integrable function is summable over the translates `ω + c • latticePoint j`,
 `j : ι → ℤ`, of almost every point `ω`. -/
-theorem ae_summable_latticePoint (hc : c ≠ 0) {E : Type*} [NormedAddCommGroup E] [CompleteSpace E]
+theorem ae_summable_comp_add_smul_latticePoint (hc : c ≠ 0) {E : Type*}
+    [NormedAddCommGroup E] [CompleteSpace E]
     {ψ : EuclideanSpace ℝ ι → E} (hψ : Integrable ψ) :
     ∀ᵐ ω, Summable fun j ↦ ψ (ω + c • latticePoint j) := by
-  obtain ⟨s, -, hfold⟩ := exists_lintegral_eq_setLIntegral_tsum_latticePoint (ι := ι) hc
+  obtain ⟨s, -, hfold⟩ := exists_lintegral_eq_setLIntegral_tsum_add_smul_latticePoint (ι := ι) hc
   set Φ := fun ω ↦ ∑' j, ENNReal.ofReal ‖ψ (ω + c • latticePoint j)‖
   have hΦm : AEMeasurable Φ := AEMeasurable.tsum fun j ↦
     (hψ.aestronglyMeasurable.comp_measurePreserving
