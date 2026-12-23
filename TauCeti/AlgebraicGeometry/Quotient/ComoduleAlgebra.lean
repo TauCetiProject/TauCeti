@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Integral
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -24,7 +25,10 @@ with quotient morphism `X ⟶ X // G` induced by the inclusion of the invariant 
 
 The quotient morphism is invariant: it has the same composite with the action
 `Spec (A ⊗[R] H) ⟶ X` and with the projection `Spec (A ⊗[R] H) ⟶ X`
-(`TauCeti.ComoduleAlgebra.AffineQuotient.act_projection`). Every invariant morphism from `X` to
+(`TauCeti.ComoduleAlgebra.AffineQuotient.act_projection`). For a Hopf algebra `H`, it is also
+constant on the orbits of the action `TauCeti.ComoduleAlgebra.specModObj`, the left action
+`g • x = x · g⁻¹`, for points with values in any scheme over `Spec R`
+(`TauCeti.ComoduleAlgebra.AffineQuotient.smul_overProjection`). Every invariant morphism from `X` to
 an affine scheme factors uniquely through it
 (`TauCeti.ComoduleAlgebra.AffineQuotient.existsUnique_desc`): `X // G` is a categorical quotient
 in affine schemes. No hypothesis on `G` is needed for this.
@@ -53,6 +57,10 @@ a ring by a monoid action, `TauCeti.AffineInvariantQuotient` in
 * `TauCeti.ComoduleAlgebra.AffineQuotient.overProjection`: the quotient morphism as a morphism over
   `Spec R`. Over a field, the image of a rational point is a closed point
   (`TauCeti.ComoduleAlgebra.AffineQuotient.isClosed_singleton_projection`).
+* `TauCeti.ComoduleAlgebra.AffineQuotient.smul_overProjection` and
+  `TauCeti.ComoduleAlgebra.AffineQuotient.smul_left_projection`: a translate `g • x` of a point has
+  the same image in the quotient as `x`, for morphisms over `Spec R` and for the underlying
+  morphisms of schemes.
 * `TauCeti.ComoduleAlgebra.AffineQuotient.desc`: descent of an invariant morphism to an affine
   target.
 * `TauCeti.ComoduleAlgebra.AffineQuotient.existsUnique_desc`: the affine-target universal
@@ -324,6 +332,49 @@ theorem overProjection_left : (overProjection R H A).left = projection R H A := 
   rfl
 
 end Projection
+
+section Action
+
+open CartesianMonoidalCategory
+open scoped CategoryTheory.MonObj CategoryTheory.Obj
+
+/-- The affine group scheme `G = Spec H` over `Spec R`. -/
+local notation "𝐆[" R ", " H "]" =>
+  Grp.X (Functor.obj (hopfSpec (CommRingCat.of R)) (op (CommHopfAlgCat.of R H)))
+
+attribute [local instance] specModObj
+
+variable {R H A : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
+  [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
+
+/-- The quotient morphism over `Spec R` is invariant: a translate `g • x` of a point `x` of `X` with
+values in any scheme `T` over `Spec R` has the same image in `X // G` as `x`. -/
+@[reassoc (attr := simp)]
+theorem smul_overProjection {T : Over (Spec (CommRingCat.of R))} (g : T ⟶ 𝐆[R, H])
+    (x : T ⟶ 𝐗[R, A]) : (g • x) ≫ overProjection R H A = x ≫ overProjection R H A := by
+  have h₁ : (CommAlgCat.ofHom (coactAlgHom R H A)).op ≫
+        (CommAlgCat.ofHom (coinvariants R H A).val).op =
+      fst (op (CommAlgCat.of R A)) (op (CommAlgCat.of R H)) ≫
+        (CommAlgCat.ofHom (coinvariants R H A).val).op := by
+    apply Quiver.Hom.unop_inj
+    apply CommAlgCat.hom_ext
+    ext a
+    simpa using mem_coinvariants.1 a.property
+  have h₂ := congrArg (· ≫ overProjection R H A) (specModObj_smul R H A)
+  simp only [overProjection_def, Category.assoc, ← Functor.map_comp, h₁, lift_fst_assoc] at h₂
+  rw [Functor.map_comp, Functor.Monoidal.μ_snd_assoc] at h₂
+  rw [Hom.smul_def, Category.assoc, overProjection_def]
+  exact (congrArg (lift g x ≫ ·) h₂).trans (lift_snd_assoc g x _)
+
+/-- **The quotient morphism is constant on orbits**: a translate `g • x` of a point `x` of `X` with
+values in any scheme `T` has the same image in `X // G` as `x`. -/
+@[reassoc (attr := simp)]
+theorem smul_left_projection {T : Over (Spec (CommRingCat.of R))} (g : T ⟶ 𝐆[R, H])
+    (x : T ⟶ 𝐗[R, A]) : (g • x).left ≫ projection R H A = x.left ≫ projection R H A := by
+  rw [← overProjection_left]
+  exact congrArg Over.Hom.left (smul_overProjection g x)
+
+end Action
 
 /-- The image of a rational point in `X // G` is a closed point. -/
 theorem isClosed_singleton_projection {k H A : Type u} [Field k] [CommRing H] [Bialgebra k H]
