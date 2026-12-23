@@ -59,7 +59,8 @@ read through `e` for base points `z₀ i x` within `σ i` of `(φ x).1`, where `
   structures `Jₐ a x`, `‖Jₐ a x v - J_fr a x v‖ ≤ C (|a| + σ a) ‖v‖`
   (`TauCeti.exists_eventually_norm_sub_le_mul_add_of_normalDilation`);
 * **cone defects**: if a field of two-vectors `Ω x` tames `J_N x` with constant `c₀ > 0` and
-  `‖Ω x‖ ≤ B`, then for every field `ξ`
+  `‖Ω x‖ ≤ B`, then for every field `ξ` whose norm and whose distance to the cones of `J_fr i x`
+  are integrable
 
   `∫ dist(ξ, cone(J_N)) ≤ (1 + C σ i) ∫ dist(ξ, cone(J_fr i)) + C σ i ∫ ‖ξ‖`
 
@@ -281,7 +282,8 @@ open AlmostComplexStructure in
 hypotheses of `TauCeti.exists_eventually_norm_sub_le_mul_of_normalLinearization`, let two-vectors
 `Ω x` tame `J_N x` with constant `c₀ > 0`, `Ω x (v, J_N x v) ≥ c₀ ‖v‖²`, with `‖Ω x‖ ≤ B`, both
 almost everywhere. Then there is a constant `C` such that eventually, for every field `ξ` of
-two-vectors,
+two-vectors whose norm and whose distance to the cones of complex lines of `J_fr i x` are
+integrable,
 
 `∫ dist(ξ, cone(J_N)) ≤ (1 + C σ i) ∫ dist(ξ, cone(J_fr i)) + C σ i ∫ ‖ξ‖`. -/
 theorem exists_eventually_integral_infDist_complexLineCone_le_of_normalLinearization
@@ -302,9 +304,9 @@ theorem exists_eventually_integral_infDist_complexLineCone_le_of_normalLineariza
   obtain ⟨C, -, hC⟩ :=
     exists_eventually_norm_sub_le_mul_of_normalLinearization hU hJ hK hKU hφ hJ_N hσ hz₀ hJ_fr
   refine ⟨2 * B / c₀ * C, ?_⟩
+  filter_upwards [hC] with i hi ξ hD hξ
   simpa only [mul_assoc] using
-    eventually_integral_infDist_complexLineCone_le_add_mul_integral_norm (μ := μ) hc₀ hΩ hB
-      (by simpa using hσ.const_mul C) (hC.mono fun _ h ↦ .of_forall h)
+    integral_infDist_complexLineCone_le_add_mul_integral_norm hc₀ hΩ hB (.of_forall hi) hD hξ
 
 end Identification
 

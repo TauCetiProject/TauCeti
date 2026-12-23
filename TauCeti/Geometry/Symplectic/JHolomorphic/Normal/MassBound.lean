@@ -40,7 +40,8 @@ With it, the mass is bounded by the pairing with the coupling form and the cone 
 
 `(c₀ / 2) ∫ ‖ξ‖ ≤ K₁ ∫ ⟪Ω, ξ⟫ + C ∫ dist(ξ, cone(δ_a^* J))`
 
-for all small `a ≠ 0` and every field `ξ` of two-vectors, with constants independent of `a` and
+for all small `a ≠ 0` and every field `ξ` of two-vectors whose norm, whose pairing with `Ω` and
+whose distance to the cones of `δ_a^* J` are integrable, with constants independent of `a` and
 `ξ` (`TauCeti.`
 `exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_normalCouplingForm`).
 When `Ω` is closed, the pairing with it of the dilated curvature currents of a Seiberg–Witten
@@ -161,7 +162,9 @@ fibre, a continuous two-form `ω` tames the structure of the zero section,
 in the disk bundle of radius `R` over `B`, and let `Jₐ a x` and `J_N x` be `δ_a^* J (φ x)` and
 `J_N (φ x)` read through `e : V ≃L[ℝ] E × ℂ`. For every large `K` let `Ω x` be the two-vector
 representing the coupling form `K π^* ω + dλ` at `φ x`, read through `e`. Then there are constants
-`c₀ > 0`, `K₁ ≥ 0` and `C` such that for all small `a ≠ 0` and every field `ξ` of two-vectors,
+`c₀ > 0`, `K₁ ≥ 0` and `C` such that for all small `a ≠ 0` and every field `ξ` of two-vectors whose
+norm, whose pairing with `Ω` and whose distance to the cones of complex lines of `Jₐ a x` are
+integrable,
 
 `(c₀ / 2) ∫ ‖ξ‖ ≤ K₁ ∫ ⟪Ω, ξ⟫ + C ∫ dist(ξ, cone(Jₐ a))`. -/
 theorem exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_normalCouplingForm

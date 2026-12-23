@@ -38,12 +38,14 @@ two-vectors `ξ` over a measure space `X` sits over the points `φ x` of a compa
   (`TauCeti.exists_forall_norm_sub_le_mul_abs_of_normalDilation`), by the rate of
   `TauCeti.exists_forall_norm_normalDilation_sub_normalLinearization_le_of_isOpen`;
 * **cone defects**: if a field of two-vectors `Ω x` tames `J_N x` with constant `c₀ > 0` and
-  `‖Ω x‖ ≤ B`, then for every field `ξ`
+  `‖Ω x‖ ≤ B`, then for every field `ξ` whose norm and whose distance to the cones of `J_a x` are
+  integrable
 
   `∫ dist(ξ, cone(J_N)) ≤ (1 + C |a|) ∫ dist(ξ, cone(J_a)) + C |a| ∫ ‖ξ‖`
 
   for all small `a ≠ 0` (`TauCeti.exists_eventually_integral_infDist_complexLineCone_le`);
-* **mass**: for all small `a ≠ 0` and every field `ξ`,
+* **mass**: for all small `a ≠ 0` and every field `ξ` whose norm, whose pairing with `Ω` and whose
+  distance to the cones of `J_a x` are integrable,
 
   `(c₀ / 2) ∫ ‖ξ‖ ≤ K₀ ∫ ⟪Ω, ξ⟫ + C ∫ dist(ξ, cone(J_a))`
 
@@ -54,11 +56,9 @@ two-vectors `ξ` over a measure space `X` sits over the points `φ x` of a compa
 The constants are uniform in `a` and in `ξ`, so these apply to a family of dilated currents `ξ_a`
 depending on `a`: the cone defect for `J_N` of the dilated currents is `1 + O(a)` times their cone
 defect for `δ_a^* J` plus `O(a)` times their mass, and their mass is bounded by their pairing with
-the taming form plus their cone defect for `δ_a^* J`. The last two estimates use only the rate:
-they are the case `ε a = C |a|` of the estimates for any family of almost complex structures
-converging to a tamed one,
-`TauCeti.AlmostComplexStructure.`
-`eventually_integral_infDist_complexLineCone_le_add_mul_integral_norm` and
+the taming form plus their cone defect for `δ_a^* J`, whenever the integrals involved exist. The
+last two estimates use only the rate: they are the case `ε a = C |a|` of
+`TauCeti.AlmostComplexStructure.integral_infDist_complexLineCone_le_add_mul_integral_norm` and of
 `TauCeti.AlmostComplexStructure.`
 `eventually_div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist`, which
 apply as well to other replacements with a rate tending to zero.
@@ -248,7 +248,8 @@ variable [FiniteDimensional ℝ V] [MeasurableSpace X] {μ : Measure X}
 the hypotheses of `TauCeti.exists_forall_norm_sub_le_mul_abs_of_normalDilation`, let two-vectors
 `Ω x` tame `J_N x` with constant `c₀ > 0`, `Ω x (v, J_N x v) ≥ c₀ ‖v‖²`, with `‖Ω x‖ ≤ B`, both
 almost everywhere. Then there is a constant `C` such that for all small `a ≠ 0` and every field `ξ`
-of two-vectors,
+of two-vectors whose norm and whose distance to the cones of complex lines of `Jₐ a x` are
+integrable,
 
 `∫ dist(ξ, cone(J_N)) ≤ (1 + C |a|) ∫ dist(ξ, cone(Jₐ a)) + C |a| ∫ ‖ξ‖`. -/
 theorem exists_eventually_integral_infDist_complexLineCone_le (hU : IsOpen U)
@@ -268,18 +269,18 @@ theorem exists_eventually_integral_infDist_complexLineCone_le (hU : IsOpen U)
   obtain ⟨C, -, hC⟩ :=
     exists_forall_norm_sub_le_mul_abs_of_normalDilation hU hJ hJ₀ hK hKU hφ hJₐ hJ_N
   refine ⟨2 * B / c₀ * C, ?_⟩
+  filter_upwards [hC] with a ha ξ hD hξ
   simpa only [mul_assoc] using
-    AlmostComplexStructure.eventually_integral_infDist_complexLineCone_le_add_mul_integral_norm
-      (μ := μ) hc₀ hΩ hB
-      (by simpa using (tendsto_abs_nhdsNE_zero.mono_right nhdsWithin_le_nhds).const_mul C)
-      (hC.mono fun _ h ↦ .of_forall h)
+    AlmostComplexStructure.integral_infDist_complexLineCone_le_add_mul_integral_norm
+      hc₀ hΩ hB (.of_forall ha) hD hξ
 
 open AlmostComplexStructure in
 /-- **Mass control by a taming form of the normal linearization and the cone defect for the normal
 dilations.** Under the hypotheses of `TauCeti.exists_forall_norm_sub_le_mul_abs_of_normalDilation`,
 let two-vectors `Ω x` tame `J_N x` with constant `c₀ > 0`, `Ω x (v, J_N x v) ≥ c₀ ‖v‖²`, with
 `‖Ω x‖ ≤ B`, both almost everywhere. Then there are constants `K₀ ≥ 0` and `C` such that for all
-small `a ≠ 0` and every field `ξ` of two-vectors,
+small `a ≠ 0` and every field `ξ` of two-vectors whose norm, whose pairing with `Ω` and whose
+distance to the cones of complex lines of `Jₐ a x` are integrable,
 
 `(c₀ / 2) ∫ ‖ξ‖ ≤ K₀ ∫ ⟪Ω, ξ⟫ + C ∫ dist(ξ, cone(Jₐ a))`.
 
