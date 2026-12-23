@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.Kaehler.Basic
+import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 import TauCeti.RingTheory.Kaehler.Fiber
 
@@ -81,8 +82,8 @@ theorem finrank_tensor_kaehlerDifferential_le_of_forall {d : ℕ} {X : Scheme.{u
   · -- if the pull-back along `l` is constant, `l` kills every `dx`, and these span
     have hl' : (TrivSqZeroExt.map (Dual.eval k _ l)).toRingHom.comp τ =
         (algebraMap k (TrivSqZeroExt k k)).comp (algebraMap B k) := by
-      simp only [← Spec.map_comp_assoc] at hl
-      exact congrArg CommRingCat.Hom.hom (Spec.map_injective ((cancel_mono j).mp hl))
+      simp only [← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp] at hl
+      exact Hom.eq_of_specMap_comp_eq (B := .of (TrivSqZeroExt k k)) j hl
     refine LinearMap.ext_on_range (span_range_tmul_D R k) fun b ↦ ?_
     have := congrArg TrivSqZeroExt.snd (RingHom.congr_fun hl' b)
     simpa [hτ_snd, D', TrivSqZeroExt.algebraMap_eq_inl] using this

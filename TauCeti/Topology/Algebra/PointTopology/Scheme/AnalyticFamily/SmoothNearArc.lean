@@ -61,107 +61,115 @@ public section
 open CategoryTheory AlgebraicGeometry IsLocalRing Topology Filter TrivSqZeroExt TensorProduct
   KaehlerDifferential Module
 
+universe u
+
 namespace TauCeti.SchemePointTopology
 
-variable {R : Type} [CommRing R] [Algebra R ℂ] {X : Scheme.{0}} {s : X ⟶ Spec (.of R)} {d : ℕ}
-  {φ : (Fin d → ℂ) → Points (R := ℂ) s} {w₀ : Fin d → ℂ}
+section General
+
+variable {R 𝕜 : Type u} [CommRing R] [NontriviallyNormedField 𝕜] [Algebra R 𝕜] {X : Scheme.{u}}
+  {s : X ⟶ Spec (.of R)}
 
 /-- In an affine chart `W` of `X`, let `A` act on `Γ(X, W)` with `Γ(X, W)[1/f]` formally unramified
 over `A`, and let the point `φ w₀` of a family that is an analytic immersion at `w₀` lie in the
 basic open of `f`. If the functions coming from `A` are constant to first order along the family in
 the direction `v`, then `v = 0`. -/
-theorem IsAnalyticImmersionAt.eq_zero_of_fderiv_algebraMap_eq_zero {A : Type} [CommRing A]
-    {W : X.Opens} (hW : IsAffineOpen W) [Algebra A Γ(X, W)] {f : Γ(X, W)}
+theorem IsAnalyticImmersionAt.eq_zero_of_fderiv_algebraMap_eq_zero {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace 𝕜 P] {φ : P → Points (R := 𝕜) s} {w₀ : P} {A : Type u}
+    [CommRing A] {W : X.Opens} (hW : IsAffineOpen W) [Algebra A Γ(X, W)] {f : Γ(X, W)}
     [Algebra.FormallyUnramified A (Localization.Away f)] (h_imm : IsAnalyticImmersionAt φ w₀)
-    (hf : (φ w₀).val (closedPoint ℂ) ∈ X.basicOpen f) {v : Fin d → ℂ}
-    (hA : ∀ a : A, fderiv ℂ (fun w ↦ (φ w).val.sectionValue (algebraMap A Γ(X, W) a)) w₀ v = 0) :
+    (hf : (φ w₀).val (closedPoint 𝕜) ∈ X.basicOpen f) {v : P}
+    (hA : ∀ a : A, fderiv 𝕜 (fun w ↦ (φ w).val.sectionValue (algebraMap A Γ(X, W) a)) w₀ v = 0) :
     v = 0 := by
-  -- The jet `x` along `v` factors through `Spec Γ(X, W)[1/f]`, by a ring map `θ` to `ℂ[ε]` that is
-  -- constant on `A`, hence the constant lift of its reduction: `x` is the constant point.
+  -- The jet `x` along `v` factors through `Spec Γ(X, W)[1/f]`, by a ring map `θ` to `𝕜[ε]` that is
+  -- constant on `A`, hence the constant lift of its reduction: `φ` is constant to first order.
   obtain ⟨h_an, h_imm⟩ := isAnalyticImmersionAt_iff.mp h_imm
   obtain ⟨x, hx⟩ := h_an.exists_isJet v
   refine h_imm v ?_
   obtain ⟨θ, hθ⟩ :=
     hW.exists_specMap_comp_eq_of_mem_basicOpen f x.val (hx.apply_closedPoint_mem hf)
-  have hW₀ : (φ w₀).val (closedPoint ℂ) ∈ W := X.basicOpen_le f hf
-  have θ_snd (a : A) : (θ (algebraMap A (Localization.Away f) a)).snd = 0 := by
-    have h_val := isJet_iff.mp hx W hW₀ (algebraMap A Γ(X, W) a)
+  have hW₀ : (φ w₀).val (closedPoint 𝕜) ∈ W := X.basicOpen_le f hf
+  have h_val (b : Γ(X, W)) : θ (algebraMap Γ(X, W) (Localization.Away f) b) =
+      jetDualNumber (fun w ↦ (φ w).val.sectionValue b) w₀ v := by
+    have h := isJet_iff.mp hx W hW₀ b
     rw [← hθ, ← Category.assoc, ← Spec.map_comp,
-      Scheme.Hom.sectionValue_specMap_comp_fromSpec] at h_val
-    rw [IsScalarTower.algebraMap_apply A Γ(X, W) (Localization.Away f)]
-    simpa [snd_jetDualNumber, hA a] using congrArg TrivSqZeroExt.snd h_val
+      Scheme.Hom.sectionValue_specMap_comp_fromSpec] at h
+    simpa using h
+  have θ_snd (a : A) : (θ (algebraMap A (Localization.Away f) a)).snd = 0 := by
+    rw [IsScalarTower.algebraMap_apply A Γ(X, W) (Localization.Away f), h_val, snd_jetDualNumber,
+      hA a]
   have θ_eq := Algebra.FormallyUnramified.eq_inlHom_comp_of_snd_algebraMap_eq_zero θ.hom θ_snd
-  -- So `x` is the constant point at its reduction `φ w₀`.
-  have hθ' : θ = CommRingCat.ofHom ((inlHom ℂ ℂ).comp ((fstHom ℂ ℂ ℂ).toRingHom.comp θ.hom)) :=
-    CommRingCat.hom_ext θ_eq
-  have hx_eq : x = mapAlgHom (inlAlgHom R ℂ ℂ) (φ w₀) := by
-    rw [← hx.mapAlgHom_fstHom]
-    refine Subtype.ext ?_
-    rw [mapAlgHom_val, mapAlgHom_val, ← hθ, hθ']
-    simp only [← Spec.map_comp_assoc]
-    congr 2
-  rw [isFirstOrderConstAt_iff_isJet, ← hx_eq]
-  exact hx
+  refine (h_an.isFirstOrderConstAt_iff_of_isAffineOpen hW hW₀).2 fun b ↦ ?_
+  have h := congrArg TrivSqZeroExt.snd
+    ((h_val b).symm.trans (RingHom.congr_fun θ_eq (algebraMap Γ(X, W) (Localization.Away f) b)))
+  simpa [snd_jetDualNumber] using h
 
-/-- In an affine chart `W` over `Spec R`, with `R ⊆ ℂ`, let `R[X₁, …, X_d]` act on `Γ(X, W)` over
-`R`, with `Γ(X, W)[1/f]` formally unramified over it, and let `φ` be a family that is an analytic
-immersion at `w₀`, with `φ w₀` in the basic open of `f` and specialising to its nearby points.
+/-- In an affine chart `W` over `Spec R`, with `R` inside a complete field `𝕜`, let
+`R[X₁, …, X_d]` act on `Γ(X, W)` over `R`, with `Γ(X, W)[1/f]` formally unramified over it, and
+let `φ` be a family that is an analytic immersion at `w₀`, with `φ w₀` in the basic open of `f`
+and specialising to its nearby points.
 Then a polynomial whose image vanishes at `φ w₀` is zero, that is, the values at `φ w₀` of the
 images of the `Xᵢ` are algebraically independent over `R`. -/
-theorem IsAnalyticImmersionAt.eq_zero_of_sectionValue_algebraMap_eq_zero {W : X.Opens}
+theorem IsAnalyticImmersionAt.eq_zero_of_sectionValue_algebraMap_eq_zero [CompleteSpace 𝕜]
+    {d : ℕ} {φ : (Fin d → 𝕜) → Points (R := 𝕜) s} {w₀ : Fin d → 𝕜} {W : X.Opens}
     (hW : IsAffineOpen W) [Algebra R Γ(X, W)]
     (hρ : Spec.map (CommRingCat.ofHom (algebraMap R Γ(X, W))) = hW.fromSpec ≫ s)
-    (h_inj : Function.Injective (algebraMap R ℂ)) [Algebra (MvPolynomial (Fin d) R) Γ(X, W)]
+    (h_inj : Function.Injective (algebraMap R 𝕜)) [Algebra (MvPolynomial (Fin d) R) Γ(X, W)]
     [IsScalarTower R (MvPolynomial (Fin d) R) Γ(X, W)] {f : Γ(X, W)}
     [Algebra.FormallyUnramified (MvPolynomial (Fin d) R) (Localization.Away f)]
-    (h_imm : IsAnalyticImmersionAt φ w₀) (hf : (φ w₀).val (closedPoint ℂ) ∈ X.basicOpen f)
-    (h_spec : ∀ᶠ w in 𝓝 w₀, (φ w₀).val (closedPoint ℂ) ⤳ (φ w).val (closedPoint ℂ))
+    (h_imm : IsAnalyticImmersionAt φ w₀) (hf : (φ w₀).val (closedPoint 𝕜) ∈ X.basicOpen f)
+    (h_spec : ∀ᶠ w in 𝓝 w₀, (φ w₀).val (closedPoint 𝕜) ⤳ (φ w).val (closedPoint 𝕜))
     {Q : MvPolynomial (Fin d) R}
     (hQ : (φ w₀).val.sectionValue (algebraMap (MvPolynomial (Fin d) R) Γ(X, W) Q) = 0) :
     Q = 0 := by
   -- The images of the `Xᵢ` form a submersion along `φ` at `w₀`, and `Q` vanishes on its values
   -- near `w₀`.
   have h_an := (isAnalyticImmersionAt_iff.mp h_imm).1
-  have hW₀ : (φ w₀).val (closedPoint ℂ) ∈ W := X.basicOpen_le f hf
+  have hW₀ : (φ w₀).val (closedPoint 𝕜) ∈ W := X.basicOpen_le f hf
   -- The coordinates `Z` of the family: the values of the images of the `Xᵢ`.
-  let Z : (Fin d → ℂ) → Fin d → ℂ := fun w i ↦
+  let Z : (Fin d → 𝕜) → Fin d → 𝕜 := fun w i ↦
     (φ w).val.sectionValue (algebraMap (MvPolynomial (Fin d) R) Γ(X, W) (MvPolynomial.X i))
-  have h_val (w : Fin d → ℂ) (hw : (φ w).val (closedPoint ℂ) ∈ W) (P : MvPolynomial (Fin d) R) :
+  have h_val (w : Fin d → 𝕜) (hw : (φ w).val (closedPoint 𝕜) ∈ W) (P : MvPolynomial (Fin d) R) :
       (φ w).val.sectionValue (algebraMap (MvPolynomial (Fin d) R) Γ(X, W) P) =
         MvPolynomial.aeval (Z w) P :=
     sectionValue_algebraMap_eq_aeval s hW hρ.symm (φ w) hw P
-  have h_ev : ∀ᶠ w in 𝓝 w₀, (φ w).val (closedPoint ℂ) ∈ W := h_an.eventually_mem hW₀
-  have hZ_an : AnalyticAt ℂ Z w₀ :=
+  have h_ev : ∀ᶠ w in 𝓝 w₀, (φ w).val (closedPoint 𝕜) ∈ W := h_an.eventually_mem hW₀
+  have hZ_an : AnalyticAt 𝕜 Z w₀ :=
     AnalyticAt.pi (f := fun i w ↦ (φ w).val.sectionValue
       (algebraMap (MvPolynomial (Fin d) R) Γ(X, W) (MvPolynomial.X i)))
       fun i ↦ isAnalyticFamilyAt_iff.mp h_an W hW₀ _
   have hP (P : MvPolynomial (Fin d) R) :
-      AnalyticAt ℂ (fun y : Fin d → ℂ ↦ MvPolynomial.aeval y P) (Z w₀) :=
-    AnalyticAt.aeval_mvPolynomial (f := fun y : Fin d → ℂ ↦ y)
-      (fun i ↦ (ContinuousLinearMap.proj i : (Fin d → ℂ) →L[ℂ] ℂ).analyticAt _) P
+      AnalyticAt 𝕜 (fun y : Fin d → 𝕜 ↦ MvPolynomial.aeval y P) (Z w₀) :=
+    AnalyticAt.aeval_mvPolynomial (f := fun y : Fin d → 𝕜 ↦ y)
+      (fun i ↦ (ContinuousLinearMap.proj i : (Fin d → 𝕜) →L[𝕜] 𝕜).analyticAt _) P
   -- The derivative of `Z` at `w₀` is injective, hence surjective.
-  have h_der : Function.Injective (fderiv ℂ Z w₀) := by
+  have h_der : Function.Injective (fderiv 𝕜 Z w₀) := by
     refine (injective_iff_map_eq_zero _).mpr fun v hv ↦
       h_imm.eq_zero_of_fderiv_algebraMap_eq_zero (A := MvPolynomial (Fin d) R) hW hf fun P ↦ ?_
     have h_eq : (fun w ↦ (φ w).val.sectionValue (algebraMap (MvPolynomial (Fin d) R) Γ(X, W) P))
-        =ᶠ[𝓝 w₀] (fun y : Fin d → ℂ ↦ MvPolynomial.aeval y P) ∘ Z :=
+        =ᶠ[𝓝 w₀] (fun y : Fin d → 𝕜 ↦ MvPolynomial.aeval y P) ∘ Z :=
       h_ev.mono fun w hw ↦ h_val w hw P
     rw [h_eq.fderiv_eq, fderiv_comp _ (hP P).differentiableAt hZ_an.differentiableAt,
       ContinuousLinearMap.comp_apply, hv, map_zero]
-  have h_surj : (fderiv ℂ Z w₀).range = ⊤ :=
+  have h_surj : (fderiv 𝕜 Z w₀).range = ⊤ :=
     LinearMap.range_eq_top.mpr <| LinearMap.injective_iff_surjective
-      (f := (fderiv ℂ Z w₀ : (Fin d → ℂ) →ₗ[ℂ] Fin d → ℂ)).mp h_der
+      (f := (fderiv 𝕜 Z w₀ : (Fin d → 𝕜) →ₗ[𝕜] Fin d → 𝕜)).mp h_der
   refine MvPolynomial.eq_zero_of_eventually_eval_map_comp_eq_zero h_inj
     hZ_an.hasStrictFDerivAt h_surj ?_
   -- `Q` vanishes on the coordinates of the points near `w₀`, which specialise from `φ w₀`.
   filter_upwards [h_ev, h_spec] with w hw hsp
   rw [MvPolynomial.eval_map, ← MvPolynomial.aeval_def, ← h_val w hw Q]
   by_contra hne
-  have hmem : (φ w).val (closedPoint ℂ) ∈
+  have hmem : (φ w).val (closedPoint 𝕜) ∈
       X.basicOpen (algebraMap (MvPolynomial (Fin d) R) Γ(X, W) Q) :=
     (Scheme.Hom.apply_closedPoint_mem_basicOpen_iff _ _).mpr ⟨hw, Ne.isUnit hne⟩
   exact ((Scheme.Hom.apply_closedPoint_mem_basicOpen_iff _ _).mp
     (hsp.mem_open (X.basicOpen _).isOpen hmem)).2.ne_zero hQ
+
+end General
+
+variable {R : Type} [CommRing R] [Algebra R ℂ] {X : Scheme.{0}} {s : X ⟶ Spec (.of R)} {d : ℕ}
+  {φ : (Fin d → ℂ) → Points (R := ℂ) s} {w₀ : Fin d → ℂ}
 
 /-- Let an arc `Spec V ⟶ X` extend `φ w₀` and be given on an affine chart `W` by `α : Γ(X, W) → V`,
 let `R[X₁, …, X_d]` act on `Γ(X, W)` over `R` with `Γ(X, W)[1/f]` formally unramified over it, and
