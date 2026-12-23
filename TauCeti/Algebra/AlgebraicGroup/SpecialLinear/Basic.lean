@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
@@ -140,6 +140,21 @@ theorem coordinateMap_determinantGroupLike :
     Ideal.Quotient.mk_eq_one_iff_sub_mem,
     definingHopfIdeal_toIdeal]
   exact Ideal.mem_span_singleton_self _
+
+/-- The coordinate morphism `O(GLₙ) ⟶ O(SLₙ)` sends the determinant, as a group-like element,
+to `1`. -/
+@[simp↓]
+theorem mapGroupLike_coordinateMap_determinantGroupLike :
+    (coordinateMap R n).hom.mapGroupLike (GeneralLinear.determinantGroupLike R n) = 1 :=
+  GroupLike.val_injective <| by
+    rw [BialgHom.val_mapGroupLike, coordinateMap_determinantGroupLike, GroupLike.val_one]
+
+/-- The coordinate morphism `O(GLₙ) ⟶ O(SLₙ)` sends every power of the determinant, as a
+group-like element, to `1`. -/
+@[simp↓]
+theorem mapGroupLike_coordinateMap_determinantGroupLike_zpow (a : ℤ) :
+    (coordinateMap R n).hom.mapGroupLike (GeneralLinear.determinantGroupLike R n ^ a) = 1 := by
+  rw [map_zpow, mapGroupLike_coordinateMap_determinantGroupLike, one_zpow]
 
 /-- The generic matrix of `SLₙ`, the image in `O(SLₙ)` of the generic matrix of `GLₙ`, has
 determinant one. -/

@@ -42,21 +42,13 @@ theorem det_coefficientMatrix_basisFun :
 
 end Standard
 
-/-- Restriction to `SLₙ` sends every power of the determinant to `1`. -/
-theorem mapGroupLike_specialLinear_determinantGroupLike_zpow (a : ℤ) :
-    (SpecialLinear.coordinateMap R n).hom.mapGroupLike (determinantGroupLike R n ^ a) = 1 := by
-  have h : (SpecialLinear.coordinateMap R n).hom.mapGroupLike (determinantGroupLike R n) = 1 :=
-    GroupLike.val_injective <| by
-      rw [BialgHom.val_mapGroupLike, SpecialLinear.coordinateMap_determinantGroupLike,
-        GroupLike.val_one]
-  rw [map_zpow, h, one_zpow]
-
 private theorem coordinateMap_determinantGroupLike_zpow (a : ℤ) :
     (SpecialLinear.coordinateMap R n).hom.toCoalgHom
         (determinantGroupLike R n ^ a : GroupLike R (coordinateHopfAlgebra R n)) =
       (1 : GroupLike R (SpecialLinear.coordinateHopfAlgebra R n)) :=
   (BialgHom.val_mapGroupLike _ _).symm.trans <|
-    congrArg GroupLike.val (mapGroupLike_specialLinear_determinantGroupLike_zpow R n a)
+    congrArg GroupLike.val <|
+      SpecialLinear.mapGroupLike_coordinateMap_determinantGroupLike_zpow R n a
 
 /-- The restriction to `SLₙ` of the line on which `GLₙ` acts by `det ^ a` is isomorphic to the
 trivial representation. -/

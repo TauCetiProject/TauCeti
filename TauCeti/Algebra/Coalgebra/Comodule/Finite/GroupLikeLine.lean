@@ -56,6 +56,7 @@ theorem line_coact_apply (g : GroupLike R C) (r : R) :
   Comodule.groupLike_coact_apply g r
 
 /-- The matrix coefficients of the line of `g` are the multiples of `g`. -/
+@[simp]
 theorem matrixCoefficientSubmodule_line (g : GroupLike R C) :
     Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := g.line) =
       Submodule.span R {(g : C)} :=
