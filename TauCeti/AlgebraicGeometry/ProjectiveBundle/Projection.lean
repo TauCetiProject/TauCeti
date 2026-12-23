@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.RelativeProj.Proper
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Frame
 
 /-!
 # The projection of a projective bundle
@@ -143,17 +144,8 @@ private theorem exists_smoothOfRelativeDimension_projection_morphismRestrict
     (E : FiniteLocallyFreeSheaf S) (x : S) :
     ∃ U : S.Opens, x ∈ U ∧
       SmoothOfRelativeDimension (E.rank x - 1) (projection S E.obj ∣_ U) := by
-  obtain ⟨ι, _, hcard, V, hxV, t, ht⟩ := E.exists_bijective_linearCombination x
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, hUV⟩ :=
-    S.isBasis_affineOpens.exists_subset_of_mem_open hxV V.isOpen
-  let i : U ⟶ V := homOfLE hUV
-  -- the restrictions of the local frame `t` to `U` form a basis of the sections over `U`
-  let b : Module.Basis ι Γ(S, U) Γ(E.obj, U) := .ofEquivFun
-    (LinearEquiv.ofBijective (Fintype.linearCombination Γ(S, U)
-      fun k ↦ E.obj.presheaf.map i.op (t k)) (ht U i)).symm
-  refine ⟨U, hxU, ?_⟩
-  have h := smoothOfRelativeDimension_projection_morphismRestrict hU b
-  rwa [Nat.card_eq_fintype_card, hcard] at h
+  obtain ⟨U, hU, hxU, _, ⟨b⟩⟩ := E.exists_isAffineOpen_basis_sections (W := ⊤) (x := x) trivial
+  exact ⟨U, hxU, by simpa using smoothOfRelativeDimension_projection_morphismRestrict hU b⟩
 
 /-- **The projective bundle of a vector bundle of rank `d + 1` is smooth of relative dimension
 `d`** over the base. -/

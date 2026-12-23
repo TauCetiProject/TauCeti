@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.MeasureTheory.Measure.ContinuousPreimage
+import TauCeti.MeasureTheory.Group.AEStabilizer
 
 /-!
 # Overlap with small translates
@@ -35,17 +36,13 @@ in positive measure. -/
 theorem eventually_measure_inter_preimage_ne_zero
     {S : Set X} (hS : NullMeasurableSet S ν) (hp : ν S ≠ 0) (hfin : ν S ≠ ⊤) :
     ∀ᶠ u : G in 𝓝 1, ν (S ∩ (fun x ↦ u • x) ⁻¹' S) ≠ 0 := by
-  let F : C(G, C(X, X)) := (⟨fun p : G × X ↦ p.1 • p.2, continuous_smul⟩ : C(G × X, X)).curry
-  have hf (g : G) : MeasurePreserving (F g) ν ν := measurePreserving_smul g ν
-  have ht := tendsto_measure_symmDiff_preimage_nhds_zero (F.continuous.tendsto 1)
-    (.of_forall hf) (hf 1) hS hfin
+  have ht := hS.tendsto_measure_symmDiff_preimage_smul hfin (tendsto_id (x := 𝓝 (1 : G)))
   filter_upwards [ht.eventually (gt_mem_nhds (pos_iff_ne_zero.mpr hp))] with g hg
   intro he
   apply hg.not_ge
   apply measure_mono_ae
   filter_upwards [measure_eq_zero_iff_ae_notMem.mp he] with x hx hxS
-  simp only [F, Set.mem_symmDiff, Set.mem_preimage, ContinuousMap.curry_apply,
-    ContinuousMap.coe_mk, one_smul]
+  simp only [Set.mem_symmDiff, Set.mem_preimage, one_smul]
   exact Or.inr ⟨hxS, fun h ↦ hx ⟨hxS, h⟩⟩
 
 end MeasureTheory

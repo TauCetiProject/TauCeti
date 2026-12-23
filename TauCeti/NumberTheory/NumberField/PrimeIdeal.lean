@@ -17,6 +17,7 @@ import Mathlib.RingTheory.KrullDimension.Basic
 import Mathlib.RingTheory.RamificationInertia.Basic
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.RamificationInertia.Inert
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
@@ -36,8 +37,10 @@ prime into them.
 * `TauCeti.NumberField.heightOneSpectrumOfLiesOver`: a prime of `𝓞 K` above a rational prime,
   as a height-one prime.
 * `TauCeti.NumberField.heightOneSpectrumPrimesOverFinset`: the finite set of height-one primes
-  of `𝓞 K` above a rational prime `p`, with membership (`mem_heightOneSpectrumPrimesOverFinset_iff`)
-  and product reindexing (`prod_primesOverFinset_eq_prod_heightOneSpectrumPrimesOverFinset`).
+  of `𝓞 K` above a rational prime `p`, with membership (`mem_heightOneSpectrumPrimesOverFinset_iff`
+  and `notMem_heightOneSpectrumPrimesOverFinset_of_natCast_mem`), compatibility with the prime
+  below in a subfield (`under_mem_heightOneSpectrumPrimesOverFinset_iff`), and product reindexing
+  (`prod_primesOverFinset_eq_prod_heightOneSpectrumPrimesOverFinset`).
 * `TauCeti.NumberField.eq_heightOneSpectrumOfLiesOver_of_primesOver_eq_singleton`: if a single
   prime lies above `p`, it is the only height-one prime containing `p`.
 * `TauCeti.NumberField.absNorm_eq_pow_finrank_of_primesOver_eq_singleton`: an unramified prime
@@ -216,6 +219,23 @@ theorem liesOver_of_mem_heightOneSpectrumPrimesOverFinset {P : HeightOneSpectrum
     (hP : P ∈ heightOneSpectrumPrimesOverFinset K p) :
     P.asIdeal.LiesOver (span {(p : ℤ)}) :=
   (liesOver_span_natCast_iff P.isPrime.ne_top).mpr (mem_heightOneSpectrumPrimesOverFinset_iff.mp hP)
+
+/-- A height-one prime of `𝓞 K` lies above `p` exactly when the prime of `𝓞 F` below it does, for
+a subfield `F` of `K`. -/
+theorem under_mem_heightOneSpectrumPrimesOverFinset_iff {F : Type*} [Field F] [NumberField F]
+    [Algebra F K] {P : HeightOneSpectrum (𝓞 K)} :
+    P.under (𝓞 F) ∈ heightOneSpectrumPrimesOverFinset F p ↔
+      P ∈ heightOneSpectrumPrimesOverFinset K p := by
+  rw [mem_heightOneSpectrumPrimesOverFinset_iff, mem_heightOneSpectrumPrimesOverFinset_iff,
+    HeightOneSpectrum.under_asIdeal, Ideal.mem_comap, map_natCast]
+
+/-- A height-one prime of `𝓞 K` containing a natural number that `p` does not divide does not lie
+above `p`. -/
+theorem notMem_heightOneSpectrumPrimesOverFinset_of_natCast_mem {q : ℕ} (hq : ¬ p ∣ q)
+    {P : HeightOneSpectrum (𝓞 K)} (hP : (q : 𝓞 K) ∈ P.asIdeal) :
+    P ∉ heightOneSpectrumPrimesOverFinset K p := fun h ↦
+  have := liesOver_of_mem_heightOneSpectrumPrimesOverFinset h
+  hq ((P.asIdeal.natCast_mem_iff_dvd_of_liesOver (p := p)).mp hP)
 
 /-- Reindexing a product over `primesOverFinset (span {(p : ℤ)}) (𝓞 K)` to a product over
 `heightOneSpectrumPrimesOverFinset K p`. -/
