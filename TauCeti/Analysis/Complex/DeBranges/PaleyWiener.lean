@@ -171,7 +171,7 @@ theorem deBrangesKernel_cexp (t : ℝ) (w z : ℂ) :
     have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
     have h1 : u - conj w ≠ 0 := sub_ne_zero.2 hu
     have h2 : conj w - u ≠ 0 := sub_ne_zero.2 hu.symm
-    -- The two products of exponentials in the kernel are the exponentials in `sin (t (u - conj w))`.
+    -- The products of exponentials in the kernel are the exponentials in `sin (t (u - conj w))`.
     have hE : cexp (-I * t * u) * conj (cexp (-I * t * w)) = cexp (-(t * (u - conj w)) * I) := by
       rw [← Complex.exp_conj, ← Complex.exp_add]
       simp only [map_neg, map_mul, conj_I, conj_ofReal]
