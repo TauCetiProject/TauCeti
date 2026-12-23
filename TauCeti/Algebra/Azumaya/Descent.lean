@@ -73,7 +73,7 @@ theorem of_baseChange_pi {ι : Type*} [Finite ι] (B : ι → Type w) [∀ i, Co
       simp only [Pi.algebraMap_apply, algebraMap_smul]
       rw [← TensorProduct.tmul_smul, ← TensorProduct.tmul_smul, hrs a]
     | add x y hx hy => rw [smul_add, smul_add, hx, hy]
-  · refine LinearMap.bijective_of_lTensor_of_faithfullyFlat_pi (B := B)
+  · refine LinearMap.bijective_of_lTensor_of_faithfullyFlat_pi (P := B)
       (AlgHom.mulLeftRight R A).toLinearMap fun i ↦ ?_
     have hb : Function.Bijective ((LinearMap.isBaseChange_baseChangeHom R (B i) A A).equiv ∘
         (AlgHom.mulLeftRight R A).toLinearMap.baseChange (B i)) := by

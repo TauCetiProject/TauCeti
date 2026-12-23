@@ -31,6 +31,8 @@ inverse tensor comparison at the transported factors.
   whiskering by a morphism commutes with transports of the tensor factors.
 * `TauCeti.eqToHom_comp_whiskerLeft` and `TauCeti.eqToHom_comp_whiskerRight`: whiskering by a
   morphism commutes with a transport of the other tensor factor.
+* `TauCeti.eqToHom_tensorHom_conjugate_trans`: two successive transports of a morphism out of a
+  tensor product, along equalities of the factors and of the target, compose to one.
 * `CategoryTheory.Functor.eqToHom_conjugate_inv_δ_comp_map`: transporting
   `inv (δ F M N) ≫ F.map φ` along equalities `M = M'`, `N = N'` and `P = P'` gives
   `inv (δ F M' N') ≫ F.map ψ`, where `ψ` is the transport of `φ`;
@@ -95,6 +97,17 @@ theorem whiskerLeft_comp_tensorHom_eqToHom {L L' A A' B B' : C} (hL : L = L') (h
     L ◁ g ≫ (eqToHom hL ⊗ₘ eqToHom hB) =
       (eqToHom hL ⊗ₘ eqToHom hA) ≫ L' ◁ (eqToHom hA.symm ≫ g ≫ eqToHom hB) := by
   subst hL hA hB
+  simp
+
+/-- Transporting a morphism `m : A₂ ⊗ B₂ ⟶ P₂` along equalities of the tensor factors and of the
+target, and then transporting the result again, is the same as transporting `m` once along the
+composite equalities. -/
+theorem eqToHom_tensorHom_conjugate_trans {A₀ A₁ A₂ B₀ B₁ B₂ P₀ P₁ P₂ : C} (hA : A₀ = A₁)
+    (hA' : A₁ = A₂) (hB : B₀ = B₁) (hB' : B₁ = B₂) (hP : P₂ = P₁) (hP' : P₁ = P₀)
+    (m : A₂ ⊗ B₂ ⟶ P₂) :
+    (eqToHom hA ⊗ₘ eqToHom hB) ≫ ((eqToHom hA' ⊗ₘ eqToHom hB') ≫ m ≫ eqToHom hP) ≫ eqToHom hP' =
+      (eqToHom (hA.trans hA') ⊗ₘ eqToHom (hB.trans hB')) ≫ m ≫ eqToHom (hP.trans hP') := by
+  subst hA hA' hB hB' hP hP'
   simp
 
 /-- Left whiskering by a morphism commutes with a transport of the left tensor factor. -/

@@ -25,7 +25,8 @@ algebras on `Spec R`, and pullback along `Spec S ⟶ Spec R` is the base change 
   `R`-algebra `A`, functorial for isomorphisms by `ofAlgebraIso`, with
   `nonempty_ofAlgebra_iso_iff` and `exists_ofAlgebra_iso`.
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.pullbackOfAlgebraIso`: the pullback of `A~` to `Spec S` is
-  `(S ⊗[R] A)~`.
+  `(S ⊗[R] A)~`, naturally in `A`
+  (`pullback_map_ofAlgebraIso_hom_comp_pullbackOfAlgebraIso_hom`).
 
 ## References
 
@@ -163,6 +164,16 @@ theorem ofAlgebraIso_hom (e : A ≃ₐ[R] B) :
   -- The transports are identities here, where `ofAlgebra` unfolds.
   ((Category.id_comp _).trans (Category.comp_id _)).symm
 
+/-- The underlying morphism of modules of `ofAlgebraIso e` is the morphism of sheaves associated
+with the linear map `e`, transported along `ofAlgebra_obj_X`. -/
+@[simp]
+theorem ofAlgebraIso_hom_hom_hom (e : A ≃ₐ[R] B) :
+    (ofAlgebraIso e).hom.hom.hom =
+      eqToHom (ofAlgebra_obj_X R A) ≫
+        (tilde.functor (.of R)).map (ModuleCat.ofHom (e : A →ₐ[R] B).toLinearMap) ≫
+          eqToHom (ofAlgebra_obj_X R B).symm :=
+  tildeFunctor_map_hom_hom (.of R) (AlgCat.ofHom (e : A →ₐ[R] B))
+
 /-- The inverse of `ofAlgebraIso e` is that of the inverse isomorphism of algebras. -/
 theorem ofAlgebraIso_inv (e : A ≃ₐ[R] B) : (ofAlgebraIso e).inv = (ofAlgebraIso e.symm).hom :=
   (rfl)
@@ -259,6 +270,39 @@ theorem pullbackOfAlgebraIso_hom_hom_hom :
         (ModuleCat.of R A) ≫ (tilde.functor (.of S)).map t ≫
           eqToHom (ofAlgebra_obj_X S (S ⊗[R] A)).symm)
       (AlgCat.extendScalarsMapMonIso_hom_hom R A S))
+
+variable {R A} {B : Type u} [Ring B] [Algebra R B]
+
+/-- `pullbackOfAlgebraIso` is natural in the algebra: it takes the pullback of `ofAlgebraIso e` to
+the isomorphism induced by the base change `S ⊗[R] e`. -/
+@[reassoc]
+theorem pullback_map_ofAlgebraIso_hom_comp_pullbackOfAlgebraIso_hom (e : A ≃ₐ[R] B) :
+    (pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).map (ofAlgebraIso e).hom ≫
+        (pullbackOfAlgebraIso R S B).hom =
+      (pullbackOfAlgebraIso R S A).hom ≫
+        (ofAlgebraIso (Algebra.TensorProduct.congr (AlgEquiv.refl : S ≃ₐ[S] S) e)).hom := by
+  let F := tilde.functor (.of S)
+  let G := Scheme.Modules.pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))
+  let c := (tildeFunctorCompPullbackIso (CommRingCat.ofHom (algebraMap R S))).hom
+  let f : ModuleCat.of R A ⟶ ModuleCat.of R B := ModuleCat.ofHom (e : A →ₐ[R] B).toLinearMap
+  let ε (M : ModuleCat.{u} R) := (ModuleCat.extendScalarsAlgebraMapIso (S := S) M).hom
+  let g : ModuleCat.of S (S ⊗[R] A) ⟶ ModuleCat.of S (S ⊗[R] B) := ModuleCat.ofHom
+    (Algebra.TensorProduct.congr (AlgEquiv.refl : S ≃ₐ[S] S) e : S ⊗[R] A →ₐ[S] _).toLinearMap
+  -- The two comparisons that make up `pullbackOfAlgebraIso` are natural in the module.
+  have hε : (ModuleCat.extendScalars (algebraMap R S)).map f ≫ ε _ = ε _ ≫ g :=
+    (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality f).trans <|
+      congrArg (ε _ ≫ ·) <| ModuleCat.hom_ext <| TensorProduct.AlgebraTensorModule.ext fun _ _ ↦ rfl
+  have h : G.map ((tilde.functor (.of R)).map f) ≫ c.app _ ≫ F.map (ε _) =
+      c.app _ ≫ F.map (ε _) ≫ F.map g := by
+    refine (Category.assoc _ _ _).symm.trans
+      ((congrArg (· ≫ F.map (ε _)) (c.naturality f)).trans ?_)
+    refine (Category.assoc _ _ _).trans (congrArg (c.app _ ≫ ·) ?_)
+    exact (F.map_comp _ _).symm.trans ((congrArg F.map hε).trans (F.map_comp _ _))
+  refine hom_ext_of_hom ?_
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Mon.comp_hom', pullback_map_hom_hom,
+    ofAlgebraIso_hom_hom_hom, pullbackOfAlgebraIso_hom_hom_hom, Functor.map_comp, eqToHom_map,
+    Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  exact congrArg (eqToHom _ ≫ ·) (by simpa only [Category.assoc] using congrArg (· ≫ eqToHom _) h)
 
 end BaseChange
 

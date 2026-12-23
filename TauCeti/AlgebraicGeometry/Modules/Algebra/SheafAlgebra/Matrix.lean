@@ -72,6 +72,13 @@ def pullbackIntMatrixIso (f : X ⟶ Spec (.of (ULift.{u} ℤ))) :
     (pullback f).obj (ofAlgebra (ULift.{u} ℤ) (Matrix n n (ULift.{u} ℤ))) ≅ matrix X n :=
   eqToIso (by rw [matrix_def, specULiftZIsTerminal.hom_ext f (specULiftZIsTerminal.from X)])
 
+/-- For the morphism used in the definition of `matrix`, the identification `pullbackIntMatrixIso`
+is the identity. -/
+private theorem pullbackIntMatrixIso_from_hom :
+    (pullbackIntMatrixIso n (specULiftZIsTerminal.from X)).hom = 𝟙 (matrix X n) :=
+  -- `matrix X n` unfolds to the pullback on the left, so the transport `eqToIso` is an identity.
+  (rfl)
+
 variable {X} in
 /-- The pullback of a matrix algebra is the matrix algebra of the same size. -/
 def pullbackMatrixIso (f : Y ⟶ X) : (pullback f).obj (matrix X n) ≅ matrix Y n :=
@@ -86,7 +93,10 @@ theorem pullbackIntMatrixIso_hom_comp_pullbackMatrixIso_hom (f : Y ⟶ X)
     (pullback f).map (pullbackIntMatrixIso n g).hom ≫ (pullbackMatrixIso n f).hom =
       (pullbackComp f g).hom.app _ ≫ (pullbackIntMatrixIso n (f ≫ g)).hom := by
   obtain rfl := specULiftZIsTerminal.hom_ext g (specULiftZIsTerminal.from X)
-  exact (congrArg (· ≫ _) ((pullback f).map_id _)).trans (Category.id_comp _)
+  -- What remains is the definition of `pullbackMatrixIso`.
+  exact (congrArg (· ≫ (pullbackMatrixIso n f).hom)
+    ((congrArg (pullback f).map (pullbackIntMatrixIso_from_hom X n)).trans
+      ((pullback f).map_id _))).trans (Category.id_comp _)
 
 /-- On `Spec R` the matrix algebra is the sheaf of algebras associated with `Matrix n n R`. -/
 def matrixSpecIso (R : Type u) [CommRing R] :
@@ -121,7 +131,10 @@ theorem pullbackIntMatrixIso_hom_comp_matrixReindexIso_hom (f : X ⟶ Spec (.of 
       (pullback f).map (ofAlgebraIso (Matrix.reindexAlgEquiv (ULift.{u} ℤ) (ULift.{u} ℤ) e)).hom ≫
         (pullbackIntMatrixIso n f).hom := by
   obtain rfl := specULiftZIsTerminal.hom_ext f (specULiftZIsTerminal.from X)
-  exact (Category.id_comp _).trans (Category.comp_id _).symm
+  -- Without the identities, both sides are the definition of `matrixReindexIso`.
+  exact ((congrArg (· ≫ (matrixReindexIso X e).hom) (pullbackIntMatrixIso_from_hom X m)).trans
+    (Category.id_comp _)).trans
+      ((congrArg (_ ≫ ·) (pullbackIntMatrixIso_from_hom X n)).trans (Category.comp_id _)).symm
 
 /-- Reindexing along the identity is the identity. -/
 @[simp]
@@ -175,8 +188,11 @@ theorem pullbackIntMatrixIso_hom_comp_matrixUniqueIso_hom [Unique n]
         (Equiv.ofUnique n Unit)).trans Matrix.uniqueAlgEquiv)).hom ≫
           (ofAlgebraSelfIso (ULift.{u} ℤ)).hom) ≫ (pullbackTensorUnitIso f).hom := by
   obtain rfl := specULiftZIsTerminal.hom_ext f (specULiftZIsTerminal.from X)
-  refine (Category.id_comp _).trans ?_
+  refine ((congrArg (· ≫ (matrixUniqueIso X n).hom) (pullbackIntMatrixIso_from_hom X n)).trans
+    (Category.id_comp _)).trans ?_
   rw [ofAlgebraIso_trans, Iso.trans_hom, Category.assoc, Functor.map_comp, Category.assoc]
+  -- Both sides are now the composite of three isomorphisms defining `matrixUniqueIso`, of which the
+  -- first is `matrixReindexIso`, by definition the pullback of the reindexing.
   rfl
 
 /-- The tensor product of two matrix algebras is a matrix algebra, by the Kronecker product. -/
@@ -196,8 +212,13 @@ theorem tensorHom_pullbackIntMatrixIso_hom_comp_matrixTensorIso_hom
         (ofAlgebraIso (Matrix.kroneckerAlgEquiv m n (ULift.{u} ℤ))).hom) ≫
           (pullbackIntMatrixIso (m × n) f).hom := by
   obtain rfl := specULiftZIsTerminal.hom_ext f (specULiftZIsTerminal.from X)
-  refine (congrArg (· ≫ _) (id_tensorHom_id _ _)).trans ((Category.id_comp _).trans ?_)
-  exact congrArg ((pullbackTensorIso _ _ _).inv ≫ ·) (Category.comp_id _).symm
+  refine (congrArg (· ≫ (matrixTensorIso X m n).hom)
+    ((congrArg₂ (· ⊗ₘ ·) (pullbackIntMatrixIso_from_hom X m)
+      (pullbackIntMatrixIso_from_hom X n)).trans (id_tensorHom_id _ _))).trans
+        ((Category.id_comp _).trans ?_)
+  -- What remains is the definition of `matrixTensorIso`, up to an identity on the right.
+  exact congrArg ((pullbackTensorIso _ _ _).inv ≫ ·)
+    ((congrArg (_ ≫ ·) (pullbackIntMatrixIso_from_hom X (m × n))).trans (Category.comp_id _)).symm
 
 /-- A matrix algebra is isomorphic to its opposite, by transposition. -/
 def matrixOppositeIso : (matrix X n).opposite ≅ matrix X n :=
@@ -216,8 +237,12 @@ theorem oppositeIso_pullbackIntMatrixIso_hom_comp_matrixOppositeIso_hom
         (ofAlgebraIso (Matrix.transposeAlgEquiv n (ULift.{u} ℤ) (ULift.{u} ℤ)).symm).hom) ≫
           (pullbackIntMatrixIso n f).hom := by
   obtain rfl := specULiftZIsTerminal.hom_ext f (specULiftZIsTerminal.from X)
-  refine (congrArg (· ≫ _) (oppositeMap_id _)).trans ((Category.id_comp _).trans ?_)
-  exact congrArg ((pullbackOppositeIso _ _).inv ≫ ·) (Category.comp_id _).symm
+  refine (congrArg (· ≫ (matrixOppositeIso X n).hom)
+    ((congrArg oppositeMap (pullbackIntMatrixIso_from_hom X n)).trans (oppositeMap_id _))).trans
+      ((Category.id_comp _).trans ?_)
+  -- What remains is the definition of `matrixOppositeIso`, up to an identity on the right.
+  exact congrArg ((pullbackOppositeIso _ _).inv ≫ ·)
+    ((congrArg (_ ≫ ·) (pullbackIntMatrixIso_from_hom X n)).trans (Category.comp_id _)).symm
 
 end
 

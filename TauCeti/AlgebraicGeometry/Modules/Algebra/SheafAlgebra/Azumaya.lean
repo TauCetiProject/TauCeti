@@ -172,10 +172,10 @@ theorem isAzumaya_ofAlgebra_iff : (ofAlgebra R C).IsAzumaya ↔ _root_.IsAzumaya
   refine forall_congr' fun p ↦ ⟨fun ⟨U, f, hf, ⟨u, hu⟩, d, hd, h⟩ ↦ ?_,
     fun ⟨d, hd, S, _, _, hS, hp, h⟩ ↦ ?_⟩
   · -- Shrink the étale neighbourhood `U` to an affine one, `Spec S`.
-    obtain ⟨i, y, hy⟩ : ∃ i, ∃ y : Spec (U.affineOpenCover.X i), U.affineCover.f i y = u :=
-      U.affineCover.exists_eq u
+    let i := U.affineOpenCover.idx u
+    obtain ⟨y, hy⟩ := U.affineOpenCover.covers u
     let S : CommRingCat.{u} := U.affineOpenCover.X i
-    let g : Spec S ⟶ U := U.affineCover.f i
+    let g : Spec S ⟶ U := U.affineOpenCover.f i
     have : IsOpenImmersion g := U.affineOpenCover.map_prop i
     obtain ⟨φ, hφ⟩ := Spec.map_surjective (g ≫ f)
     let : Algebra R S := φ.hom.toAlgebra

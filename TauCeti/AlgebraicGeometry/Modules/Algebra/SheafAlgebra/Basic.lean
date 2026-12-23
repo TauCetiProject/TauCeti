@@ -91,6 +91,13 @@ are. -/
 lemma hom_ext_of_hom {f g : A ⟶ B} (h : f.hom.hom = g.hom.hom) : f = g :=
   ObjectProperty.hom_ext _ (Mon.Hom.ext h)
 
+/-- The underlying morphism of modules of a transport along an equality of sheaves of algebras is
+the transport along the induced equality of modules. -/
+theorem eqToHom_hom_hom {A B : SheafAlgebra X} (h : A = B) :
+    (eqToHom h).hom.hom = eqToHom (congrArg (fun C : SheafAlgebra X ↦ C.obj.X) h) := by
+  subst h
+  rfl
+
 variable (X) in
 /-- The scalar algebra `𝒪_X`: the tensor unit of `X.Modules` with its trivial monoid
 structure. -/
