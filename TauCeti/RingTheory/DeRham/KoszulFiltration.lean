@@ -49,8 +49,8 @@ construct the Gauss–Manin connection.
 * `TauCeti.DeRham.pullback_mem_koszulFiltration`: an `r`-form pulled back from `A` lies in
   `Kʳ Ωʳ_(S/R)`.
 * `TauCeti.DeRham.d_mem_koszulFiltration`: the de Rham differential preserves `Kʳ`.
-* `TauCeti.DeRham.koszulGradedMap_tmul`: the comparison map sends `α ⊗ η` to the class of `α ∧ ξ`,
-  for any lift `ξ` of `η`.
+* `TauCeti.DeRham.koszulGradedMap_tmul_map`: the comparison map sends `α ⊗ η` to the class of
+  `α ∧ ξ`, for any lift `ξ` of `η`.
 * `TauCeti.DeRham.range_koszulGradedMap` and `TauCeti.DeRham.koszulGradedMap_injective`: its
   range is the image of `Kʳ`, and it is injective for a left exact cotangent sequence with
   `Ω[S⁄A]` projective.
@@ -203,7 +203,7 @@ theorem koszulQuotientD_comp_koszulQuotientD (n r : ℕ) :
 /-- The canonical map `Ωʳ_(A/R) ⊗[A] Ωʲ_(S/A) → Ωʳ⁺ʲ_(S/R) ⧸ Kʳ⁺¹` onto the graded piece
 `Kʳ ⧸ Kʳ⁺¹` of the Koszul filtration. It sends `α ⊗ η` to the class of `α ∧ ξ`, where `α` is
 pulled back to `S` and `ξ` is any lift of `η` along `Ω•_(S/R) → Ω•_(S/A)`
-(`koszulGradedMap_tmul`). Its range is the image of `Kʳ` (`range_koszulGradedMap`), and it is
+(`koszulGradedMap_tmul_map`). Its range is the image of `Kʳ` (`range_koszulGradedMap`), and it is
 injective when `S ⊗[A] Ω[A⁄R] → Ω[S⁄R]` is injective and `Ω[S⁄A]` is projective
 (`koszulGradedMap_injective`). It intertwines `(-1)ʳ (id ⊗ d)` with the de Rham differential
 (`koszulQuotientD_koszulGradedMap`). -/
@@ -218,7 +218,7 @@ def koszulGradedMap (r j : ℕ) :
 /-- The comparison map sends `α ⊗ η` to the class of the wedge of the pullback of `α` with any
 lift `ξ` of `η`. -/
 @[simp]
-theorem koszulGradedMap_tmul {r j : ℕ} (α : Forms R A r) (η : Forms R S j) :
+theorem koszulGradedMap_tmul_map {r j : ℕ} (α : Forms R A r) (η : Forms R S j) :
     koszulGradedMap R A S r j (α ⊗ₜ exteriorPower.map j (map R A S S) η) =
       Submodule.Quotient.mk (exteriorPower.wedge S Ω[S⁄R] r j
         (pullback (IsScalarTower.toAlgHom R A S) r α) η) := by
@@ -252,7 +252,7 @@ theorem koszulGradedMap_injective [Module.Projective S Ω[S⁄A]]
 `Ω[S⁄A]` is projective (both hold when `S` is smooth over `A`), then `Ωʳ_(A/R) ⊗[A] Ωʲ_(S/A)` is
 isomorphic to the graded piece `Kʳ ⧸ Kʳ⁺¹` of `Ωʳ⁺ʲ_(S/R)`, realized as the image of `Kʳ` in
 `Ωʳ⁺ʲ_(S/R) ⧸ Kʳ⁺¹`. It sends `α ⊗ η` to the class of `α ∧ ξ`, for any lift `ξ` of `η`
-(`koszulGradedMap_tmul`). -/
+(`koszulGradedMap_tmul_map`). -/
 def koszulGradedEquiv [Module.Projective S Ω[S⁄A]]
     (hf : Function.Injective (mapBaseChange R A S)) (r j : ℕ) :
     Forms R A r ⊗[A] Forms A S j ≃ₗ[A]
@@ -280,8 +280,8 @@ theorem koszulQuotientD_koszulGradedMap {r j : ℕ} (t : Forms R A r ⊗[A] Form
   | add x y hx hy => simp only [map_add, hx, hy, smul_add]
   | tmul α η =>
     obtain ⟨η, rfl⟩ := exteriorPower.map_surjective (n := j) (map_surjective R A S) η
-    rw [LinearMap.lTensor_tmul, ← exteriorPower_map_map_d, koszulGradedMap_tmul,
-      koszulGradedMap_tmul, koszulQuotientD_mk, ← Submodule.Quotient.mk_smul,
+    rw [LinearMap.lTensor_tmul, ← exteriorPower_map_map_d, koszulGradedMap_tmul_map,
+      koszulGradedMap_tmul_map, koszulQuotientD_mk, ← Submodule.Quotient.mk_smul,
       Submodule.Quotient.eq]
     exact d_wedge_pullback_sub_mem R A S α η
 
