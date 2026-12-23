@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.AdjoinRoot.Jet
 public import TauCeti.RingTheory.PowerSeries.Jet
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
-import Mathlib.RingTheory.AdicCompletion.Completeness
+import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.MvPowerSeries
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Trunc
@@ -133,8 +133,10 @@ private theorem completionRingEquiv_of (x : A) :
 /-- The completion along a regular generator of the augmentation ideal is a power series algebra. -/
 noncomputable def completionEquivOfKer (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
     (ht : IsLeftRegular t) : AdicCompletion (Ideal.span {t}) A ≃ₐ[R] R⟦X⟧ :=
-  AlgEquiv.ofCommutes (completionRingEquiv ε h ht) fun x ↦
-    (completionRingEquiv_of ε h ht (algebraMap R A x)).trans ((ε.expansionOfKer h ht).commutes x)
+  AlgEquiv.ofCommutes (completionRingEquiv ε h ht) fun x ↦ by
+    rw [AdicCompletion.algebraMap_apply]
+    exact (completionRingEquiv_of ε h ht (algebraMap R A x)).trans
+      ((ε.expansionOfKer h ht).commutes x)
 
 /-- The completion isomorphism sends the image of an element to its expansion. -/
 @[simp]
@@ -142,6 +144,26 @@ theorem completionEquivOfKer_of (x : A) :
     completionEquivOfKer ε h ht (AdicCompletion.of (Ideal.span {t}) A x) =
       expansionOfKer ε h ht x := by
   exact completionRingEquiv_of ε h ht x
+
+/-- The order-`n` jet of a completed element is its residue class modulo `t ^ n`,
+expressed in the polynomial basis. -/
+@[simp]
+theorem jet_completionEquivOfKer (n : ℕ) (x : AdicCompletion (Ideal.span {t}) A) :
+    jet R n (ε.completionEquivOfKer h ht x) =
+      (ε.jetEquivOfKer h ht n).symm (AdicCompletion.toQuotient (Ideal.span {t})
+        (K := Ideal.span {t ^ n}) ⟨n, by rw [Ideal.span_singleton_pow]⟩ x) := by
+  let I := Ideal.span ({t} : Set A)
+  have hn : ∃ m : ℕ, I ^ m ≤ Ideal.span {t ^ n} := ⟨n, by rw [Ideal.span_singleton_pow]⟩
+  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.toQuotient I hn x)
+  have hd : x - AdicCompletion.of I A a ∈ RingHom.ker (AdicCompletion.toQuotient I hn) := by
+    rw [RingHom.mem_ker, map_sub, AdicCompletion.toQuotient_of, ha, sub_self]
+  rw [AdicCompletion.ker_toQuotient I hn (Submodule.fg_span_singleton _), Ideal.map_span,
+    Set.image_singleton, Ideal.mem_span_singleton, map_pow, AdicCompletion.algebraMap_apply,
+    Algebra.algebraMap_self_apply] at hd
+  rw [← ha, ← jet_expansionOfKer, ← completionEquivOfKer_of, ← sub_eq_zero, ← map_sub,
+    ← map_sub, jet_eq_zero_iff]
+  simpa only [I, map_pow, completionEquivOfKer_of, expansionOfKer_parameter] using
+    map_dvd (ε.completionEquivOfKer h ht) hd
 
 /-- Expansion is faithful exactly when the source is separated for the parameter ideal. -/
 theorem expansionOfKer_injective_iff :

@@ -390,11 +390,6 @@ theorem surjective_mk_ker_comp_algebraMap :
   exact ε.sub_algebraMap_apply_mem_ker y
 
 include h in
-/-- A generator of the augmentation ideal maps to zero. -/
-theorem apply_eq_zero_of_ker_eq_span : ε t = 0 :=
-  (ε.dvd_iff_of_ker_eq_span h t).mp dvd_rfl
-
-include h in
 /-- Every element has polynomial approximations in a generator of the kernel to all orders. -/
 theorem exists_pow_dvd_sub_aeval_of_ker_eq_span (x : A) (n : ℕ) :
     ∃ p : R[X], t ^ n ∣ x - Polynomial.aeval t p := by
@@ -424,7 +419,7 @@ theorem pow_dvd_aeval_iff (he : ε t = 0) (ht : IsLeftRegular t) (p : R[X]) (n :
   refine ⟨?_, fun hd ↦ by simpa using map_dvd (Polynomial.aeval t) hd⟩
   have hreg : IsRegular (Polynomial.aeval (R := R) t Polynomial.X) := by
     rw [Polynomial.aeval_X]
-    exact ⟨ht, fun x y hxy ↦ ht (by simpa only [mul_comm t] using hxy)⟩
+    exact (Commute.isRegular_iff (Commute.all _)).mpr ht
   intro hd
   refine TauCeti.pow_dvd_of_map_pow_dvd (Polynomial.aeval t) hreg ?_ (by simpa using hd)
   intro q hq
