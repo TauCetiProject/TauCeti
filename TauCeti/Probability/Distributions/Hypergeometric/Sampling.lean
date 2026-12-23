@@ -122,8 +122,6 @@ theorem map_sum_sampleWithoutReplacement_dirac_indicator {ι κ : Type*} [Fintyp
         (fun y ↦ ∑ i, y i) =
       (hypergeometricMeasure (Fintype.card κ) #t (Fintype.card ι)).map (Nat.cast : ℕ → ℝ) := by
   classical
-  let _ : MeasurableSpace (Finset κ) := ⊤
-  have : MeasurableSingletonClass (Finset κ) := ⟨fun _ ↦ trivial⟩
   -- The hypergeometric law is the marked count of the image set of an injective selection.
   have hhyp := map_card_inter_uniformOn_powersetCard (univ : Finset κ) t (Fintype.card ι)
   rw [card_univ, univ_inter, ← Set.powersetCard.coe_finset,
