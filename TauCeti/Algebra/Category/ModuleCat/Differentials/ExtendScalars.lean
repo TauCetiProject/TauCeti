@@ -147,6 +147,83 @@ lemma hom_ext {M : ModuleCat.{u} B} {f g : tensorDifferentials A π ⟶ M}
     | smul t _ _ hx => rw [ι_smul]; exact N.smul_mem _ hx
   exact ModuleCat.ExtendScalars.hom_ext hN
 
+section TensorProduct
+
+variable [Algebra T B] (h : algebraMap T B = π)
+
+/-- The linear map to Mathlib's tensor product of modules sending `1 ⊗ dt` to `1 ⊗ dt`. -/
+private noncomputable def toTensorProduct :
+    tensorDifferentials A π ⟶ ModuleCat.of B (B ⊗[T] Ω[T⁄A]) :=
+  desc (M := ModuleCat.of B (B ⊗[T] Ω[T⁄A]))
+    (fun t ↦ (1 : B) ⊗ₜ[T] KaehlerDifferential.D A T t)
+    (fun s t ↦ by rw [map_add, TensorProduct.tmul_add])
+    (fun s t ↦ by
+      subst h
+      simp only [Derivation.leibniz, TensorProduct.tmul_add, TensorProduct.tmul_smul,
+        algebraMap_smul])
+    (fun r ↦ by rw [Derivation.map_algebraMap, TensorProduct.tmul_zero])
+
+/-- The linear map from Mathlib's tensor product of modules sending `b ⊗ ω` to `b ⊗ ω`. -/
+private noncomputable def ofTensorProduct : B ⊗[T] Ω[T⁄A] →ₗ[B] tensorDifferentials A π :=
+  letI : Module T (tensorDifferentials A π) := Module.compHom _ π
+  haveI : IsScalarTower T B (tensorDifferentials A π) := by
+    subst h
+    exact .of_compHom T B _
+  LinearMap.liftBaseChange B
+    ({ ι A π with map_smul' := ι_smul A π } : Ω[T⁄A] →ₗ[T] tensorDifferentials A π)
+
+private lemma ofTensorProduct_tmul (b : B) (ω : Ω[T⁄A]) :
+    ofTensorProduct h (b ⊗ₜ[T] ω) = b • ι A π ω := by
+  let : Module T (tensorDifferentials A π) := Module.compHom _ π
+  have : IsScalarTower T B (tensorDifferentials A π) := by
+    subst h
+    exact .of_compHom T B _
+  exact LinearMap.liftBaseChange_tmul ..
+
+private lemma toTensorProduct_ι (ω : Ω[T⁄A]) :
+    (toTensorProduct h).hom (ι A π ω) = (1 : B) ⊗ₜ[T] ω := by
+  induction (KaehlerDifferential.span_range_derivation A T).ge (Submodule.mem_top (x := ω))
+    using Submodule.span_induction with
+  | mem _ hx =>
+    obtain ⟨t, rfl⟩ := hx
+    exact desc_D ..
+  | zero => rw [map_zero, map_zero, TensorProduct.tmul_zero]
+  | add _ _ _ _ hx hy => rw [map_add, map_add, hx, hy, TensorProduct.tmul_add]
+  | smul t _ _ hx => rw [ι_smul, map_smul, hx, ← h, TensorProduct.tmul_smul, algebraMap_smul]
+
+/-- The module `B ⊗_T Ω_(T/A)` is Mathlib's tensor product of modules, when `B` is a `T`-algebra
+through `π`. The isomorphism sends `1 ⊗ dt` to `1 ⊗ dt` (`isoTensorProduct_hom_D`). -/
+noncomputable def isoTensorProduct :
+    tensorDifferentials A π ≅ ModuleCat.of B (B ⊗[T] Ω[T⁄A]) where
+  hom := toTensorProduct h
+  inv := ModuleCat.ofHom (Y := tensorDifferentials A π) (ofTensorProduct h)
+  hom_inv_id := hom_ext fun t ↦ by
+    have h₁ := congrArg (ofTensorProduct h) (toTensorProduct_ι h (KaehlerDifferential.D A T t))
+    rw [ofTensorProduct_tmul, one_smul] at h₁
+    exact h₁
+  inv_hom_id := by
+    refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+    | tmul b ω =>
+      refine (congrArg (toTensorProduct h).hom (ofTensorProduct_tmul h b ω)).trans ?_
+      rw [map_smul, toTensorProduct_ι, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+      rfl
+
+@[simp]
+lemma isoTensorProduct_hom_D (t : T) :
+    (isoTensorProduct (A := A) h).hom.hom (D A π t) =
+      (1 : B) ⊗ₜ[T] KaehlerDifferential.D A T t :=
+  toTensorProduct_ι h _
+
+@[simp]
+lemma isoTensorProduct_inv_tmul_D (b : B) (t : T) :
+    (isoTensorProduct (A := A) h).inv.hom (b ⊗ₜ[T] KaehlerDifferential.D A T t) =
+      b • D A π t :=
+  ofTensorProduct_tmul h _ _
+
+end TensorProduct
+
 /-- If `T` is a polynomial algebra over `A`, then `B ⊗_T Ω_(T/A)` is flat over `B`. -/
 lemma flat_mvPolynomial {σ : Type u} (π : MvPolynomial σ A →+* B) :
     Module.Flat B (tensorDifferentials A π) := by
