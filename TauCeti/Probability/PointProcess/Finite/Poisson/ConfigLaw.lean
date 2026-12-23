@@ -45,7 +45,8 @@ multiplicities; for `μ W = ∞`, the measure is zero.
 * `TauCeti.poissonConfigLaw_toMeasurable`: a window can be replaced by a measurable hull.
 * `TauCeti.measurable_of_forall_notMem_mul_eq`, `TauCeti.measurable_of_forall_notMem_add_eq`: a
   function `f` of a configuration with `l x ξ * f x = f (x ∪ {ξ})`, respectively
-  `l x ξ + f x = f (x ∪ {ξ})`, for `ξ ∉ x` is measurable when `l` is.
+  `l x ξ + f x = f (x ∪ {ξ})`, for `ξ ∉ x` is measurable when the diagonal is measurable
+  and `l` is measurable on every tuple space.
 * `TauCeti.measurable_prod_config`, `TauCeti.measurable_sum_config`: for a measurable diagonal
   and a measurable `g`, the product `x ↦ ∏_{u ∈ x} g(u)` and the sum `x ↦ ∑_{u ∈ x} g(u)` over
   the points of a configuration are measurable.
@@ -382,12 +383,12 @@ theorem measurable_sum_erase [DecidableEq S] [MeasurableEq S] {g : S → Finset 
     Measurable fun x : Finset S ↦ ∑ ξ ∈ x, g ξ (x.erase ξ) :=
   measurable_sum_erase_of_measurable_comp_toConfig hg.comp_toConfig_snd
 
-/-- A function `f` on finite configurations with `l x ξ * f x = f (x ∪ {ξ})` for `ξ ∉ x` is
-measurable as soon as `l` is measurable on every tuple space: the values of `f` are built up from
-`f ∅` one point at a time. -/
-@[to_additive /-- A function `f` on finite configurations with `l x ξ + f x = f (x ∪ {ξ})` for
-`ξ ∉ x` is measurable as soon as `l` is measurable on every tuple space: the values of `f` are
-built up from `f ∅` one point at a time. -/]
+/-- On a space with measurable diagonal, a function `f` on finite configurations
+with `l x ξ * f x = f (x ∪ {ξ})` for `ξ ∉ x` is measurable if `l` is measurable on each tuple space.
+The values of `f` are built up from `f ∅` one point at a time. -/
+@[to_additive /-- On a space with measurable diagonal, a function `f` on finite configurations
+with `l x ξ + f x = f (x ∪ {ξ})` for `ξ ∉ x` is measurable if `l` is measurable on each tuple space.
+The values of `f` are built up from `f ∅` one point at a time. -/]
 theorem measurable_of_forall_notMem_mul_eq [DecidableEq S] [MeasurableEq S] {M : Type*} [Mul M]
     [MeasurableSpace M] [MeasurableMul₂ M] {f : Finset S → M} {l : Finset S → S → M}
     (hl : ∀ n, Measurable fun z : S × (Fin n → S) ↦ l (toConfig z.2) z.1)

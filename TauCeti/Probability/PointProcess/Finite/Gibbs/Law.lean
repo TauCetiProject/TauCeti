@@ -193,13 +193,15 @@ theorem gibbsLaw_def (μ : Measure S) (Λ : Set S) (z : ℝ≥0) (β : ℝ) (H :
     gibbsLaw μ Λ z β H = configLaw μ Λ fun x ↦ z ^ x.card * gibbsWeight β H x :=
   (rfl)
 
-/-- The unnormalised density `z^{n(x)} e^{-β H x}` of a measurable energy is measurable. -/
+/-- For a measurable energy on a space with measurable diagonal, the unnormalised density
+`z^{n(x)} e^{-β H x}` is measurable. -/
 theorem measurable_pow_card_mul_gibbsWeight [MeasurableEq S] (hH : IsEnergyMeasurable H)
     (z : ℝ≥0) (β : ℝ) : Measurable fun x : Finset S ↦ z ^ x.card * gibbsWeight β H x :=
   (measurable_const.pow measurable_card).mul (measurable_gibbsWeight hH β)
 
 /-- An infinite partition function gives the zero Gibbs measure. -/
-@[simp] theorem gibbsLaw_of_partitionFunction_eq_top (hZ : partitionFunction μ Λ z β H = ∞) :
+@[simp] theorem gibbsLaw_eq_zero_of_partitionFunction_eq_top
+    (hZ : partitionFunction μ Λ z β H = ∞) :
     gibbsLaw μ Λ z β H = 0 := by
   rw [partitionFunction_def] at hZ
   rw [gibbsLaw_def]
@@ -207,8 +209,9 @@ theorem measurable_pow_card_mul_gibbsWeight [MeasurableEq S] (hH : IsEnergyMeasu
 
 /-- For a measurable energy on a space with measurable diagonal, a zero partition function
 gives the zero Gibbs measure. -/
-@[simp] theorem gibbsLaw_of_partitionFunction_eq_zero [MeasurableEq S] (hH : IsEnergyMeasurable H)
-    (hZ : partitionFunction μ Λ z β H = 0) : gibbsLaw μ Λ z β H = 0 := by
+@[simp] theorem gibbsLaw_eq_zero_of_partitionFunction_eq_zero [MeasurableEq S]
+    (hH : IsEnergyMeasurable H) (hZ : partitionFunction μ Λ z β H = 0) :
+    gibbsLaw μ Λ z β H = 0 := by
   rw [partitionFunction_def] at hZ
   rw [gibbsLaw_def]
   exact configLaw_eq_zero_of_lintegral_eq_zero
@@ -302,7 +305,7 @@ theorem lintegral_sum_erase_gibbsLaw [DecidableEq S] [MeasurableEq S]
     ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂gibbsLaw μ Λ z β H =
       ∫⁻ ξ in Λ, ∫⁻ x, g ξ x * gibbsIntensity z β H x ξ ∂gibbsLaw μ Λ z β H ∂μ := by
   by_cases hZ : partitionFunction μ Λ z β H = 0
-  · simp [gibbsLaw_of_partitionFunction_eq_zero hH hZ]
+  · simp [gibbsLaw_eq_zero_of_partitionFunction_eq_zero hH hZ]
   simp_rw [gibbsLaw_eq_smul hZ, lintegral_smul_measure, smul_eq_mul]
   rw [lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hZ),
     lintegral_sum_erase_withDensity_gibbsWeight hher hH z β hg]
