@@ -120,7 +120,7 @@ theorem sInf_secantSlopes_heights_zero : sInf (secantSlopes heights 0) = 0 := by
     positivity
 
 /-- The index `1` is the largest one attaining the minimal secant slope from the origin. -/
-theorem isGreatest_heights :
+theorem isGreatest_setOf_secantSlope_eq_sInf_secantSlopes_heights_zero :
     IsGreatest {n | 0 < n ∧ heights n ≠ ⊤ ∧
       ((heights n).untop₀ - (heights 0).untop₀) / ((n : ℝ) - (0 : ℕ)) =
         sInf (secantSlopes heights 0)} 1 := by
