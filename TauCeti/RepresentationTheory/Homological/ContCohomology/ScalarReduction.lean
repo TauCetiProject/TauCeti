@@ -9,18 +9,16 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.RepresentationTheory.BaseChange
-public import TauCeti.RepresentationTheory.Continuous.TopRep.Subquotients
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExactCochains.OpenQuotient
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TopHomologySequence
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RepresentationTheory.Homological.ContCohomology.LowDegree
-import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 import Mathlib.Topology.Algebra.Module.Compact
 import TauCeti.Algebra.Module.Torsion.EulerQuotient
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.RepresentationTheory.BaseChange.Invariants
+import TauCeti.RepresentationTheory.BaseChange.Noetherian
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Averaging
-import TauCeti.RepresentationTheory.QuotSMulTop
 import TauCeti.RingTheory.QuotSMulTop
 
 /-!
@@ -30,6 +28,9 @@ Let `X` be a topological representation of `G` over a commutative ring `R`, and 
 `0 → X → X → Y → 0`, with first map multiplication by `r`, is topologically short exact, then the
 long exact sequence gives exact sequences
 `0 → Hⁿ(G, X)/r → Hⁿ(G, Y) → Hⁿ⁺¹(G, X)[r] → 0`. This file counts along them.
+`TopRep.topShortExact_smul_quotientπ` gives such a sequence with `Y = X/rX` for compact Hausdorff
+`X` with `X/rX` finite, multiplication by `r` injective on `X` and `G` acting jointly continuously
+on `X`.
 
 If `#G` divides `r` in `R`, then `r` kills `Hⁿ⁺¹(G, X)`, so the last term is all of `Hⁿ⁺¹(G, X)`.
 In degree `0`, for a finite free `ℤ_p`-module `T` and `r = pⁿ`, this gives
@@ -46,8 +47,6 @@ the norm element, `T^G = 0` and `H¹(G, T) = ℤ/p²`, while `(T/pT)^G` has orde
   `#Hⁿ(G, Y) = #(Hⁿ(G, X)/r) * #Hⁿ⁺¹(G, X)[r]`.
 * `CategoryTheory.ShortComplex.TopShortExact.natCard_continuousCohomology_eq_mul_of_natCard_dvd`:
   the last factor is `#Hⁿ⁺¹(G, X)` when `#G` divides `r`.
-* `TopRep.topShortExact_smul_quotientπ`: `0 → X → X → X/rX → 0` is topologically short exact for
-  compact Hausdorff `X` with `X/rX` finite and multiplication by `r` injective.
 * `TopRep.natCard_invariants_quotient_pow_of_natCard_dvd` and
   `TopRep.natCard_invariants_quotient_pow_of_natCard_eq_two`: the count for lattices over `ℤ_p`.
 
@@ -130,63 +129,6 @@ theorem natCard_invariants_eq_pow_mul_of_natCard_dvd [IsDomain R] [IsPrincipalId
 end CategoryTheory.ShortComplex.TopShortExact
 
 namespace TopRep
-
-section Quotient
-
-variable {R : Type u} [CommRing R] [TopologicalSpace R] {G : Type v} [Group G]
-  (X : TopRep.{v} R G) (r : R)
-
-/-- The endomorphism `r • 𝟙 X` of a topological representation acts as multiplication by `r`. -/
-theorem smul_id_apply (x : X) : (r • 𝟙 X : X ⟶ X).hom x = r • x := by
-  rw [hom_smul, _root_.smul_apply]
-  -- the underlying map of `𝟙 X` is the identity of the carrier
-  rfl
-
-/-- The submodule `rX` of a topological representation `X` is invariant. -/
-theorem smul_top_stable (g : G) (x : X.V) (hx : x ∈ r • (⊤ : Submodule R X.V)) :
-    X.ρ g x ∈ r • (⊤ : Submodule R X.V) :=
-  X.ρ.toRepresentation.smul_top_le_comap_smul_top r g hx
-
-/-- The sequence `X → X → X/rX`, with first map multiplication by `r`, is exact. -/
-theorem exact_smul_quotientπ :
-    Function.Exact (r • 𝟙 X : X ⟶ X).hom (quotientπ X (r • ⊤) (X.smul_top_stable r)).hom :=
-  fun x ↦ by
-    rw [quotientπ_apply, Quotient.mk_eq_zero, mem_smul_pointwise_iff_exists]
-    simp only [mem_top, true_and, Set.mem_range, smul_id_apply]
-
-/-- Multiplication by `r` on `X` followed by the projection to `X/rX` is zero. -/
-theorem smul_comp_quotientπ :
-    (r • 𝟙 X) ≫ quotientπ X (r • ⊤) (X.smul_top_stable r) = 0 := by
-  ext x
-  exact (X.exact_smul_quotientπ r).apply_apply_eq_zero x
-
-variable {r}
-
-/-- **Reduction modulo `r` of a compact representation.** If `X` is compact and Hausdorff, `X/rX`
-is finite, multiplication by `r` is injective on `X` and `G` acts jointly continuously, then
-`0 → X → X → X/rX → 0`, with first map multiplication by `r`, is topologically short exact. -/
-theorem topShortExact_smul_quotientπ [TopologicalSpace G] [CompactSpace X] [T2Space X]
-    [Finite (QuotSMulTop r X)] (hr : Function.Injective fun x : X ↦ r • x)
-    (hρ : Continuous fun p : G × X ↦ X.ρ p.1 p.2) :
-    (ShortComplex.mk (r • 𝟙 X) (quotientπ X (r • ⊤) (X.smul_top_stable r))
-      (X.smul_comp_quotientπ r)).TopShortExact := by
-  have hcont : Continuous fun x : X ↦ r • x := continuous_const_smul r
-  -- `rX` is closed, as a compact subset, and of finite index, so it is open
-  have hclosed : IsClosed ((r • ⊤ : Submodule R X) : Set X) := by
-    convert (isCompact_range hcont).isClosed using 1
-    ext x
-    exact (mem_smul_pointwise_iff_exists x r ⊤).trans (by simp)
-  have : Finite (X ⧸ (r • ⊤ : Submodule R X).toAddSubgroup) := ‹Finite (QuotSMulTop r X)›
-  have := (r • ⊤ : Submodule R X).toAddSubgroup.finiteIndex_of_finite_quotient
-  have : DiscreteTopology (quotient X (r • ⊤) (X.smul_top_stable r)) :=
-    discreteTopology_quotient X _ _
-      ((r • ⊤ : Submodule R X).toAddSubgroup.isOpen_of_isClosed_of_finiteIndex hclosed)
-  refine .of_discreteTopology ?_ (X.exact_smul_quotientπ r)
-    (quotientπ_surjective X _ (X.smul_top_stable r)) hρ
-  convert (hcont.isClosedEmbedding hr).isEmbedding using 1
-  exact funext (X.smul_id_apply r)
-
-end Quotient
 
 section Padic
 

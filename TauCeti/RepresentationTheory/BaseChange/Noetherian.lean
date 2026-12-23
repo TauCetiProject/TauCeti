@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RepresentationTheory.BaseChange
+import Mathlib.LinearAlgebra.Dimension.Localization
+import Mathlib.RingTheory.Flat.Localization
 
 /-!
 # Invariants on a Noetherian module under flat scalar extension
@@ -30,6 +33,8 @@ finitely generated, so the finitely generated case
   vectors fixed by finitely many elements of the group.
 * `Representation.invariantsBaseChangeMap_bijective_of_isNoetherian`: the comparison map is
   bijective for flat coefficients and a Noetherian module.
+* `Representation.finrank_invariants_baseChange_of_isFractionRing`: for the fraction field `K` of a
+  domain `R`, the dimension of `(K ⊗_R V)^G` is the rank of `V^G`.
 -/
 
 public section
@@ -77,5 +82,15 @@ theorem invariantsBaseChangeMap_bijective_of_isNoetherian [Module.Flat R A]
       rw [baseChange_comp]
       exact (mem_invariants _ _).1 y.property h
   exact ⟨x, Subtype.ext ((ρ.coe_invariantsBaseChangeMap x).trans hx)⟩
+
+/-- For a Noetherian module `V` over a domain `R` with fraction field `K` and every group `G`, the
+dimension of `(K ⊗_R V)^G` over `K` is the rank of `V^G` over `R`. -/
+theorem finrank_invariants_baseChange_of_isFractionRing (K : Type*) [IsDomain R] [Field K]
+    [Algebra R K] [IsFractionRing R K] (ρ : Representation R G V) :
+    Module.finrank K (baseChange K ρ).invariants = Module.finrank R ρ.invariants := by
+  have : Module.Flat R K := IsLocalization.flat K (nonZeroDivisors R)
+  exact (LinearEquiv.ofBijective _
+    (ρ.invariantsBaseChangeMap_bijective_of_isNoetherian (A := K))).finrank_eq.symm.trans
+      (TensorProduct.isBaseChange R ρ.invariants K).finrank_eq
 
 end Representation
