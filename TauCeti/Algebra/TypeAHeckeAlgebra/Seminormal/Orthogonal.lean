@@ -85,6 +85,7 @@ theorem forall_isSelfAdjoint_seminormalBlockRep_T_iff (μ : n.Partition)
     (hμ := fun d hd hdμ => hn d hd (hdμ.le.trans_eq (card_ofPartition μ)))
     (fun d hd hdμ => hn d hd (hdμ.trans_eq (card_ofPartition μ)))]
   simp_rw [seminormalBlockRep_T]
+  -- Casting to the block index and back preserves the value and bound by Fin structure eta.
   exact ⟨fun h j => h (Fin.cast (by rw [card_ofPartition]) j), fun h i => h _⟩
 
 end Field
@@ -110,6 +111,12 @@ noncomputable def seminormalOrthonormalEquiv :
 theorem seminormalOrthonormalEquiv_apply (φ : StandardYoungTableau μ → ℝ)
     (U : StandardYoungTableau μ) :
     seminormalOrthonormalEquiv hQ μ φ U = √(seminormalGamma Q U) * φ U :=
+  (rfl)
+
+@[simp]
+theorem seminormalOrthonormalEquiv_symm_apply
+    (u : EuclideanSpace ℝ (StandardYoungTableau μ)) (U : StandardYoungTableau μ) :
+    (seminormalOrthonormalEquiv hQ μ).symm u U = (√(seminormalGamma Q U))⁻¹ * u U :=
   (rfl)
 
 /-- The orthonormal rescaling carries the seminormal form to the inner product. -/
@@ -216,10 +223,9 @@ theorem orthogonalFamily_range_seminormalCentralIdempotent :
   rintro μ ν hμν ⟨_, hx⟩ ⟨_, hy⟩
   obtain ⟨x, rfl⟩ := LinearMap.mem_range.mp hx
   obtain ⟨y, rfl⟩ := LinearMap.mem_range.mp hy
-  rw [Submodule.coe_subtypeₗᵢ, Submodule.coe_subtypeₗᵢ, Submodule.coe_subtype,
-    Submodule.coe_subtype, isSymmetric_seminormalCentralIdempotent hρ hn, ← mul_apply_eq_comp,
-    ← map_mul, seminormalCentralIdempotent_mul, ite_eq_right hμν, map_zero, LinearMap.zero_apply,
-    inner_zero_right]
+  simp only [Submodule.coe_subtypeₗᵢ, Submodule.coe_subtype]
+  rw [isSymmetric_seminormalCentralIdempotent hρ hn]
+  simp [← mul_apply_eq_comp, ← map_mul, seminormalCentralIdempotent_mul, hμν]
 
 /-- **Isometric embedding of a block.** If the central Young idempotent `z_μ` does not act by zero
 in a unitary representation `ρ` of the split Hecke algebra over `ℝ`, then Young's orthogonal form
@@ -255,8 +261,10 @@ theorem exists_linearIsometry_comp_seminormalOrthogonalBlockRep_eq_comp (μ : n.
     rw [← D.apply_symm_apply u, ← D.apply_symm_apply v, inner_seminormalOrthonormalEquiv]
     simp only [j, LinearMap.smul_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply, real_inner_smul_left, real_inner_smul_right, hcf]
-    field_simp
-    rw [Real.sq_sqrt hc0.le]
+    calc
+      _ = ((√c) * (√c))⁻¹ * c *
+          seminormalForm ((q : ℝ) ^ 2) (ofPartition μ) (D.symm u) (D.symm v) := by ring
+      _ = _ := by rw [Real.mul_self_sqrt hc0.le, inv_mul_cancel₀ hc0.ne', one_mul]
   refine ⟨j.isometryOfInner hj, fun a => LinearMap.ext fun u => ?_⟩
   simp only [LinearMap.comp_apply, LinearIsometry.coe_toLinearMap, LinearMap.coe_isometryOfInner,
     j, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap, D,
@@ -278,36 +286,32 @@ theorem exists_linearIsometryEquiv_pi_seminormalOrthogonalBlockRep [FiniteDimens
       ∀ a w, φ (WithLp.toLp 2 fun μ => seminormalOrthogonalBlockRep hn μ.val a (w μ)) =
         ρ a (φ w) := by
   classical
-  have hne (μ : {μ // p μ}) : ρ (seminormalCentralIdempotent hn μ.val) ≠ 0 := by
-    intro h
-    have := hp μ.val
-    rw [h, LinearMap.range_zero, finrank_bot, ite_eq_left μ.property] at this
-    exact standardCount_ne_zero _ this.symm
+  have hne (μ : {μ // p μ}) : ρ (seminormalCentralIdempotent hn μ.val) ≠ 0 :=
+    seminormalCentralIdempotent_ne_zero_of_finrank_range hn ρ μ.val
+      (by simpa only [ite_eq_left μ.property] using hp μ.val)
   choose j hj using fun μ : {μ // p μ} =>
     exists_linearIsometry_comp_seminormalOrthogonalBlockRep_eq_comp hρ hn μ.val (hne μ)
   have hja (μ : {μ // p μ}) (a : TypeAHeckeAlgebra ℝ q n) u :
       j μ (seminormalOrthogonalBlockRep hn μ.val a u) = ρ a (j μ u) :=
     LinearMap.congr_fun (hj μ a) u
   -- The isometric copies of distinct blocks are orthogonal.
-  have horth (μ ν : {μ // p μ}) (hμν : μ ≠ ν) u v : ⟪j μ u, j ν v⟫_ℝ = 0 := by
-    have hz (u : EuclideanSpace ℝ (StandardYoungTableau (ofPartition μ.val))) :
-        ρ (seminormalCentralIdempotent hn μ.val) (j μ u) = j μ u := by
-      rw [← hja, seminormalOrthogonalBlockRep_seminormalCentralIdempotent, ite_eq_left rfl,
-        one_apply_eq_self]
-    rw [← hz, isSymmetric_seminormalCentralIdempotent hρ hn, ← hja,
-      seminormalOrthogonalBlockRep_seminormalCentralIdempotent,
-      ite_eq_right fun h => hμν (Subtype.ext h)]
-    simp
+  have hz (μ : {μ // p μ}) (u) :
+      ρ (seminormalCentralIdempotent hn μ.val) (j μ u) = j μ u := by
+    rw [← hja, seminormalOrthogonalBlockRep_seminormalCentralIdempotent, ite_eq_left rfl,
+      one_apply_eq_self]
+  have horth : OrthogonalFamily ℝ (fun μ : {μ // p μ} =>
+      EuclideanSpace ℝ (StandardYoungTableau (ofPartition μ.val))) j := by
+    intro μ ν hμν u v
+    exact orthogonalFamily_range_seminormalCentralIdempotent hρ hn
+      (fun h => hμν (Subtype.ext h))
+      ⟨_, LinearMap.mem_range.mpr ⟨_, hz μ u⟩⟩ ⟨_, LinearMap.mem_range.mpr ⟨_, hz ν v⟩⟩
   let ψ := LinearMap.lsum ℝ _ ℝ (fun μ => (j μ).toLinearMap) ∘ₗ
     (WithLp.linearEquiv 2 ℝ _).toLinearMap
   have hψ (w : PiLp 2 fun μ : {μ // p μ} =>
       EuclideanSpace ℝ (StandardYoungTableau (ofPartition μ.val))) : ψ w = ∑ μ, j μ (w μ) := by
     simp [ψ]
   have hψi (w w') : ⟪ψ w, ψ w'⟫_ℝ = ⟪w, w'⟫_ℝ := by
-    rw [hψ, hψ, sum_inner, PiLp.inner_apply]
-    refine Finset.sum_congr rfl fun μ _ => ?_
-    rw [inner_sum, Finset.sum_eq_single μ (fun ν _ hν => horth μ ν (Ne.symm hν) _ _) (by simp),
-      LinearIsometry.inner_map_map]
+    rw [hψ, hψ, horth.inner_sum, PiLp.inner_apply]
   have hfin : finrank ℝ (PiLp 2 fun μ : {μ // p μ} =>
       EuclideanSpace ℝ (StandardYoungTableau (ofPartition μ.val))) = finrank ℝ V := by
     obtain ⟨φ₀, -⟩ := exists_linearEquiv_pi_seminormalBlockRep hn ρ p hp

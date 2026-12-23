@@ -12,6 +12,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Seminormal
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Character
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Decomposition
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Orthogonal
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.RepresentationTheory.Symmetric.Specht.Pieri
 
 /-!
@@ -27,9 +28,10 @@ positive real parameter `q` it is proved when the rest block is nonempty, that i
 Equivalently, on the fixed regular shuffle carrier the continuous projection `z_Λ(Q) B_t(Q)` has
 rank `f^Λ` on horizontal strips and rank zero otherwise. Since `f^Λ` is the dimension of the
 seminormal block `S^Λ`, these dimensions give the Pieri rule as an isomorphism of representations,
-`Sh_k(S^ν) ≅ ⊕_(Λ / ν horizontal strip) S^Λ`, with multiplicity one. At a positive real parameter,
-with the blocks in Young's orthogonal form and `Sh_k(S^ν)` carrying the orthonormal-mask inner
-product, the isomorphism can be taken unitary, which is the orthogonal form of the decomposition.
+`Sh_k(S^ν) ≅ ⊕_(Λ / ν horizontal strip) S^Λ`, with multiplicity one. At a positive real parameter
+and for a nonempty rest block, with the blocks in Young's orthogonal form and `Sh_k(S^ν)` carrying
+the orthonormal-mask inner product, the isomorphism can be taken unitary, which is the orthogonal
+form of the decomposition.
 
 ## The argument
 
@@ -71,8 +73,8 @@ product, the isomorphism can be taken unitary, which is the orthogonal form of t
   isomorphism `Sh_k(S^ν) ≅ ⊕ S^Λ` at parameter one over every field of characteristic zero.
 * `TauCeti.TypeAHeckeAlgebra.exists_linearEquiv_pi_seminormalBlockRep_shuffleRep`: the same
   isomorphism over `ℝ` at every positive parameter, for a nonempty rest block.
-* `exists_linearIsometryEquiv_pi_seminormalOrthogonalBlockRep_shuffleHilbertRep`
-  (namespace `TauCeti.TypeAHeckeAlgebra`): the orthogonal form, a unitary isomorphism of the
+* `TauCeti.TypeAHeckeAlgebra.exists_linearIsometryEquiv_pi_seminormalOrthogonalBlockRep_shuffleHilbertRep`:
+  over `ℝ` at every positive parameter, for a nonempty rest block, a unitary isomorphism of the
   Hilbert carrier of `Sh_k(S^ν)` with the orthogonal direct sum of the blocks `S^Λ` in Young's
   orthogonal form.
 
@@ -224,7 +226,7 @@ theorem exists_linearEquiv_pi_seminormalBlockRep_shuffleRep (q : ℝˣ) (hq : 0 
 
 /-- Passing from the seminormal block to Young's orthogonal form, and to the Hilbert carrier of the
 shuffle module, does not change the dimension of the image of an element. -/
-private theorem finrank_range_shuffleHilbertRep_seminormalOrthogonalBlockRep {q : ℝˣ} {l : ℕ}
+theorem finrank_range_shuffleHilbertRep_seminormalOrthogonalBlockRep {q : ℝˣ} {l : ℕ}
     (hn : ∀ d : ℕ, 0 < d → d ≤ l → additiveContent ((q : ℝ) ^ 2) d ≠ 0) (ν : l.Partition)
     (x : TypeAHeckeAlgebra ℝ q (k + l)) :
     finrank ℝ (LinearMap.range (shuffleHilbertRep k (seminormalOrthogonalBlockRep hn ν) x)) =
@@ -240,10 +242,12 @@ private theorem finrank_range_shuffleHilbertRep_seminormalOrthogonalBlockRep {q 
       E.toLinearMap ∘ₗ shuffleRep k (seminormalBlockRep hn ν) x := by
     refine LinearMap.ext fun f => PiLp.ext fun S => ?_
     have hf : (LinearEquiv.piCongrRight fun _ => D) f =
-        D.toLinearMap.compLeft (ShuffleMask k l) f := (rfl)
+        D.toLinearMap.compLeft (ShuffleMask k l) f := by
+      funext S
+      simp only [LinearEquiv.piCongrRight_apply, LinearMap.compLeft_apply,
+        LinearEquiv.coe_toLinearMap, Function.comp_apply]
     simpa [E, hf] using (congrFun (LinearMap.congr_fun h f) S).symm
-  rw [← LinearMap.range_comp_of_range_eq_top _ E.range, hE, LinearMap.range_comp,
-    LinearEquiv.finrank_map_eq]
+  exact LinearMap.finrank_range_eq_of_comp_eq _ E E.surjective hE
 
 open scoped Classical in
 /-- **The orthogonal positive-real parabolic Pieri rule.** For a positive real parameter `q` and a

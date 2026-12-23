@@ -131,6 +131,15 @@ theorem range_seminormalCentralIdempotent_eq_range_of_comp_seminormalBlockRep_eq
 
 end Intertwiner
 
+/-- A Young summand of the expected positive dimension has a nonzero central idempotent action. -/
+theorem seminormalCentralIdempotent_ne_zero_of_finrank_range (μ : n.Partition)
+    (hμ : Module.finrank K (LinearMap.range (ρ (seminormalCentralIdempotent hn μ))) =
+      standardCount (YoungDiagram.ofPartition μ)) :
+    ρ (seminormalCentralIdempotent hn μ) ≠ 0 := by
+  intro h
+  rw [h, LinearMap.range_zero, finrank_bot] at hμ
+  exact standardCount_ne_zero _ hμ.symm
+
 /-- **Multiplicity-free decomposition.** Let `ρ` be a finite-dimensional representation of the
 split Hecke algebra, and `p` a predicate on the partitions of `n`. If the image of every central
 Young idempotent `z_μ` has dimension `f^μ` when `p μ` holds and is zero otherwise, then `ρ` is
@@ -143,11 +152,9 @@ theorem exists_linearEquiv_pi_seminormalBlockRep [FiniteDimensional K V]
     ∃ φ : (Π μ : {μ // p μ}, StandardYoungTableau (YoungDiagram.ofPartition μ.val) → K) ≃ₗ[K] V,
       ∀ a w, φ (fun μ => seminormalBlockRep hn μ.val a (w μ)) = ρ a (φ w) := by
   classical
-  have hne (μ : {μ // p μ}) : ρ (seminormalCentralIdempotent hn μ.val) ≠ 0 := by
-    intro h
-    have := hp μ.val
-    rw [h, LinearMap.range_zero, finrank_bot, ite_eq_left μ.property] at this
-    exact standardCount_ne_zero _ this.symm
+  have hne (μ : {μ // p μ}) : ρ (seminormalCentralIdempotent hn μ.val) ≠ 0 :=
+    seminormalCentralIdempotent_ne_zero_of_finrank_range hn ρ μ.val
+      (by simpa only [ite_eq_left μ.property] using hp μ.val)
   choose ι hιinj hιρ using fun μ : {μ // p μ} =>
     exists_injective_comp_seminormalBlockRep_eq_comp hn ρ μ.val (hne μ)
   -- The sum of the chosen copies of the blocks.
