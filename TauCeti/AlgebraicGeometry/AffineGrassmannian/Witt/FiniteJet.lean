@@ -101,12 +101,6 @@ namespace RigidifiedWittLattice
 
 section Map
 
-private theorem map_comp_algebraMap (f : R →+* R') :
-    (TruncatedWittVector.map h f).comp
-        (algebraMap (WittVector p R) (TruncatedWittVector p h R)) =
-      (algebraMap (WittVector p R') (TruncatedWittVector p h R')).comp (WittVector.map f) :=
-  RingHom.ext fun x ↦ TruncatedWittVector.map_wittVector_truncate h f x
-
 variable [FaithfulSMul (WittVector p R') (Localization.Away (p : WittVector p R'))]
 
 /-- The map on rigidified lattices induced by a ring homomorphism `f : R →+* R'`: the lattice is
@@ -114,20 +108,37 @@ base changed along `W(R) → W(R')` and its trivialization along `W_h(R) → W_h
 when `W(R')` embeds in `W(R')[1/p]`, for instance for perfect `R'` of characteristic `p`. -/
 noncomputable def map (f : R →+* R') (x : RigidifiedWittLattice p h R ι) :
     RigidifiedWittLattice p h R' ι :=
-  x.awayNatCastBaseChange (WittVector.map f) (TruncatedWittVector.map h f) (map_comp_algebraMap f)
+  x.awayNatCastBaseChange (WittVector.map f) (TruncatedWittVector.map h f)
+    (TruncatedWittVector.map_comp_algebraMap h f)
+
+/-- `RigidifiedWittLattice.map` is base change along `W(R) → W(R')` and `W_h(R) → W_h(R')`. -/
+theorem map_eq_awayNatCastBaseChange (f : R →+* R') (x : RigidifiedWittLattice p h R ι) :
+    x.map f = x.awayNatCastBaseChange (WittVector.map f) (TruncatedWittVector.map h f)
+      (TruncatedWittVector.map_comp_algebraMap h f) :=
+  (rfl)
 
 /-- The lattice of the image of `x` is the base change of the lattice of `x`. -/
 @[simp]
 theorem lattice_map (f : R →+* R') (x : RigidifiedWittLattice p h R ι) :
-    (x.map f).lattice = x.lattice.awayNatCastBaseChange (WittVector.map f) :=
-  x.lattice_awayNatCastBaseChange
+    (x.map f).lattice = x.lattice.awayNatCastBaseChange (WittVector.map f) := by
+  rw [map_eq_awayNatCastBaseChange, RigidifiedLattice.lattice_awayNatCastBaseChange]
 
 /-- `RigidifiedWittLattice.map` commutes with the change of trivialization. -/
 @[simp]
 theorem map_op_smul (f : R →+* R') (γ : GL ι (TruncatedWittVector p h R))
     (x : RigidifiedWittLattice p h R ι) :
-    map f (op γ • x) = op (GeneralLinearGroup.map (TruncatedWittVector.map h f) γ) • x.map f :=
-  x.awayNatCastBaseChange_op_smul γ
+    map f (op γ • x) = op (GeneralLinearGroup.map (TruncatedWittVector.map h f) γ) • x.map f := by
+  rw [map_eq_awayNatCastBaseChange, map_eq_awayNatCastBaseChange,
+    RigidifiedLattice.awayNatCastBaseChange_op_smul]
+
+/-- The image of the rigidified lattice of an invertible matrix `g` over `W(R)[1/p]` is the
+rigidified lattice of the image of `g` over `W(R')[1/p]`. -/
+@[simp]
+theorem map_ofGL [FaithfulSMul (WittVector p R) (Localization.Away (p : WittVector p R))]
+    (f : R →+* R') (g : GL ι (Localization.Away (p : WittVector p R))) :
+    map (h := h) f (RigidifiedLattice.ofGL _ _ g) = RigidifiedLattice.ofGL _ _
+      (GeneralLinearGroup.map (Localization.awayNatCastMap p (WittVector.map f)) g) := by
+  rw [map_eq_awayNatCastBaseChange, RigidifiedLattice.awayNatCastBaseChange_ofGL]
 
 /-- The map induced by the identity is the identity. -/
 @[simp]
@@ -142,16 +153,18 @@ theorem map_comp [FaithfulSMul (WittVector p R'') (Localization.Away (p : WittVe
     (f : R →+* R') (g : R' →+* R'')
     (x : RigidifiedWittLattice p h R ι) : x.map (g.comp f) = (x.map f).map g := by
   simpa only [map, WittVector.map_comp, TruncatedWittVector.map_comp] using
-    x.awayNatCastBaseChange_comp (h := map_comp_algebraMap f) (WittVector.map g)
-      (TruncatedWittVector.map h g) (map_comp_algebraMap g)
+    x.awayNatCastBaseChange_comp (h := TruncatedWittVector.map_comp_algebraMap h f)
+      (WittVector.map g) (TruncatedWittVector.map h g) (TruncatedWittVector.map_comp_algebraMap h g)
 
 /-- The jet of the image of `x` is the image of the jet of `x`. -/
 theorem jet_map [FaithfulSMul (WittVector p R) (Localization.Away (p : WittVector p R))]
     (f : R →+* R') {x : RigidifiedWittLattice p h R ι}
     (hx : x.lattice ≤ ProjectiveLattice.standard _ _ ι)
     (hx' : (x.map f).lattice ≤ ProjectiveLattice.standard _ _ ι) :
-    (x.map f).jet hx' = (x.jet hx).map (TruncatedWittVector.map h f) :=
-  x.jet_awayNatCastBaseChange hx hx'
+    (x.map f).jet hx' = (x.jet hx).map (TruncatedWittVector.map h f) := by
+  revert hx'
+  rw [map_eq_awayNatCastBaseChange]
+  exact x.jet_awayNatCastBaseChange hx
 
 /-- The map induced by `f : R →+* R'` preserves the rigidified lattices of determinant `p ^ N`. -/
 theorem hasDeterminant_lattice_map
@@ -221,10 +234,9 @@ theorem map_stabilizerEquiv [CharP R' p] [PerfectRing R' p] (hNh : N < h) (f : R
   obtain ⟨g, hg⟩ := isUnit_map_of_mem_detLocus
     (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : WittVector p R)) _) hq
   rw [coe_stabilizerEquiv hNh q hg.symm, coe_stabilizerEquiv hNh _ (g := GeneralLinearGroup.map
-    (Localization.awayNatCastMap p (WittVector.map f)) g), map_op_smul]
-  · exact congrArg _ (RigidifiedLattice.awayNatCastBaseChange_ofGL g)
-  · ext i j
-    simp [hg]
+    (Localization.awayNatCastMap p (WittVector.map f)) g), map_op_smul, map_ofGL]
+  ext i j
+  simp [hg]
 
 end Stabilizer
 

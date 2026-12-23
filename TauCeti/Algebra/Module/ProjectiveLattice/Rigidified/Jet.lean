@@ -128,8 +128,9 @@ theorem jet_op_smul (γ : GL ι C) (h : (op γ • x).lattice ≤ standard B K �
     (op γ • x).jet h = x.jet (lattice_op_smul γ x ▸ h) * γ := by
   refine mulVec_injective (funext fun v ↦ ?_)
   obtain ⟨Λ, e⟩ := x
-  rw [← mulVec_mulVec, jet_mulVec, jet_mulVec]
-  exact congrArg _ (triv_op_smul γ _ v)
+  rw [jet_congr (op_smul_mk γ Λ e) h, ← mulVec_mulVec, jet_mulVec, jet_mulVec,
+    LinearEquiv.trans_apply]
+  simp
 
 /-- The jet of the rigidified lattice of an invertible matrix `g` with entries in `B` is the
 reduction of `g`. -/
@@ -185,9 +186,7 @@ theorem mem_integral_iff_mem_range_jet (hC : Function.Surjective (algebraMap B C
     choose z hz using hdvd
     obtain rfl : x.lattice.toPi hx.le_standard u + π ^ N • z = v := funext fun i ↦ by
       simp [← hz]
-    refine add_mem (mem_integral.mpr ?_) (hx.smul_mem_integral z)
-    rw [algebraMap_comp_toPi]
-    exact u.property
+    exact add_mem (toPi_mem_integral _ u) (hx.smul_mem_integral z)
 
 /-- **The lattice is determined by a finite jet.** Let `B → C` be surjective with kernel contained
 in `(π ^ h)`, and `N ≤ h`. If the lattices of `x` and `y` have determinant `π ^ N` and `x` and `y`

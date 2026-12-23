@@ -132,6 +132,12 @@ theorem map_wittVector_truncate (n : ℕ) (f : A →+* B) (x : WittVector p A) :
     map n f (WittVector.truncate n x) = WittVector.truncate n (WittVector.map f x) :=
   RingHom.liftOfRightInverse_comp_apply _ _ _ _ _
 
+/-- Coefficient change commutes with the structure maps of `W_n(A)` as an algebra over `W(A)`. -/
+theorem map_comp_algebraMap (n : ℕ) (f : A →+* B) :
+    (map n f).comp (algebraMap (WittVector p A) (TruncatedWittVector p n A)) =
+      (algebraMap (WittVector p B) (TruncatedWittVector p n B)).comp (WittVector.map f) :=
+  RingHom.ext fun x ↦ map_wittVector_truncate n f x
+
 /-- Coefficient change applies the coefficient homomorphism in every coordinate. -/
 @[simp]
 theorem map_coeff (n : ℕ) (f : A →+* B) (x : TruncatedWittVector p n A) (i : Fin n) :

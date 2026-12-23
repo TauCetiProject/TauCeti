@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.Rigidified.Basic
 
+import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
@@ -123,10 +124,7 @@ theorem isLift_ofGL (g : GL ι K) : (ofGL B C g).IsLift (g : Matrix ι ι K) := 
   refine isLift_iff.mpr fun j ↦ ?_
   have hcol : (ProjectiveLattice.piEquivGLSmulStandard g (Pi.single j (1 : B)) : ι → K) =
       (g : Matrix ι ι K).col j := by
-    have hj : algebraMap B K ∘ Pi.single j (1 : B) = Pi.single j 1 := by
-      ext i
-      simp [Pi.single_apply, apply_ite (algebraMap B K)]
-    rw [ProjectiveLattice.coe_piEquivGLSmulStandard, hj, mulVec_single_one]
+    rw [ProjectiveLattice.coe_piEquivGLSmulStandard, map_comp_single, map_one, mulVec_single_one]
   refine ⟨hcol ▸ Subtype.property _, ?_⟩
   -- Unfold the definition of the trivialization, which has no other public description.
   change (ProjectiveLattice.piEquivGLSmulStandard g).baseChange B C _ _

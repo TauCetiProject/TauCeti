@@ -100,6 +100,19 @@ theorem toPi_eq {Λ : ProjectiveLattice B K (ι → K)} (h : Λ ≤ standard B K
     {v : ι → B} (hx : (x : ι → K) = algebraMap B K ∘ v) : Λ.toPi h x = v :=
   (FaithfulSMul.algebraMap_injective B K).comp_left ((algebraMap_comp_toPi h x).trans hx)
 
+/-- The inclusion `Λ → B^ι` takes values in the integral vectors of `Λ`. -/
+theorem toPi_mem_integral {Λ : ProjectiveLattice B K (ι → K)} (h : Λ ≤ standard B K ι)
+    (x : Λ.toSubmodule) : Λ.toPi h x ∈ Λ.integral := by
+  rw [mem_integral, algebraMap_comp_toPi]
+  exact x.property
+
+/-- The range of the inclusion `Λ → B^ι` consists of the integral vectors of `Λ`. -/
+@[simp]
+theorem range_toPi {Λ : ProjectiveLattice B K (ι → K)} (h : Λ ≤ standard B K ι) :
+    LinearMap.range (Λ.toPi h) = Λ.integral :=
+  le_antisymm (LinearMap.range_le_iff_comap.mpr <| Submodule.eq_top_iff'.mpr (toPi_mem_integral h))
+    fun _ hv ↦ ⟨⟨_, mem_integral.mp hv⟩, toPi_eq h rfl⟩
+
 end Integral
 
 variable [Fintype ι] [FaithfulSMul B K]

@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
 public import TauCeti.Algebra.Module.ProjectiveLattice.Rigidified.BaseChange
 
+import TauCeti.Algebra.Group.Pi.Lemmas
+
 /-!
 # Base change of rigidified lattices over `B[1/n]` along ring maps
 
@@ -230,7 +232,9 @@ theorem awayNatCastBaseChange_id [FaithfulSMul B (Localization.Away (n : B))]
           (x.awayNatCastBaseChange (.id B) (.id C) rfl).lattice := by simp
       rw [awayNatCastReductionMap_tmul x c v (v' := ⟨v, hv⟩) (by simp), LinearEquiv.lTensor_tmul]
       exact congrArg _ (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
-  exact (congrArg _ (triv_awayNatCastBaseChange x (Pi.single j 1))).trans (key _)
+  have h₁ := triv_awayNatCastBaseChange (f := .id B) (φ := .id C) (h := rfl) x (Pi.single j 1)
+  rw [map_comp_single, map_one] at h₁
+  rw [h₁, key]
 
 /-- Base change along composites is the composite of base changes. -/
 theorem awayNatCastBaseChange_comp [FaithfulSMul B'' (Localization.Away (n : B''))]
@@ -266,18 +270,11 @@ theorem awayNatCastBaseChange_comp [FaithfulSMul B'' (Localization.Away (n : B''
           (by rw [Localization.awayNatCastMap_comp, RingHom.coe_comp, Function.comp_assoc]),
         LinearEquiv.lTensor_tmul]
       exact congrArg _ (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
-  have hφ : φ ∘ Pi.single j (1 : C) = Pi.single j 1 := by
-    ext i
-    simp [Pi.single_apply, apply_ite φ]
-  have hψ : ψ ∘ Pi.single j (1 : C') = Pi.single j 1 := by
-    ext i
-    simp [Pi.single_apply, apply_ite ψ]
   have h₁ := triv_awayNatCastBaseChange (h := hgf) x (Pi.single j 1)
   have h₂ := triv_awayNatCastBaseChange (h := h') (x.awayNatCastBaseChange f φ h) (Pi.single j 1)
   have h₃ := triv_awayNatCastBaseChange (h := h) x (Pi.single j 1)
-  rw [hφ] at h₃
-  rw [RingHom.coe_comp, Function.comp_assoc, hφ, hψ] at h₁
-  rw [hψ, h₃] at h₂
+  rw [map_comp_single, map_one] at h₁ h₂ h₃
+  rw [h₃] at h₂
   rw [h₁, h₂, key]
 
 end TauCeti.RigidifiedLattice

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Jacobson.Ideal
+import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.RingTheory.Jacobson.Associated
@@ -237,9 +238,8 @@ theorem image_map_detLocus {f : B →+* C} (hf : Function.Surjective f)
     (hker : RingHom.ker f ≤ span {π ^ h}) (hπ : π ∈ Ring.jacobson B) (hNh : N < h) :
     (fun A : Matrix n n B ↦ A.map f) '' detLocus n π N = detLocus n (f π) N := by
   refine Set.Subset.antisymm (Set.image_subset_iff.mpr fun A ↦ map_mem_detLocus _) fun A hA ↦ ?_
-  choose c hc using fun i j ↦ hf (A i j)
-  obtain rfl : (of c).map f = A := ext fun i j ↦ by simp [hc]
-  exact ⟨of c, (map_mem_detLocus_iff hf hker hπ hNh).mp hA, rfl⟩
+  obtain ⟨A, rfl⟩ := map_surjective hf A
+  exact ⟨A, (map_mem_detLocus_iff hf hker hπ hNh).mp hA, rfl⟩
 
 /-- **The column span is determined by a finite jet.** For `π` in the Jacobson radical and
 `N < h`, the column span of a matrix in the determinant locus `V_N` depends only on the image of the
