@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.Algebra.Module.Torsion.Domain
 import TauCeti.LinearAlgebra.LinearMap.TransferProduct
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Span.FiniteRange
 
 /-!
@@ -87,7 +88,7 @@ theorem map_mem_locallyFiniteSubmodule_iff {V W : Type*} [AddCommMonoid V] [AddC
     f x ∈ U.locallyFiniteSubmodule ↔ x ∈ T.locallyFiniteSubmodule := by
   rw [mem_locallyFiniteSubmodule, mem_locallyFiniteSubmodule, Module.Finite.iff_fg,
     Module.Finite.iff_fg, ← span_range_iterate_map f h]
-  exact ⟨Submodule.fg_of_fg_map_injective f hf, fun hx ↦ hx.map _⟩
+  exact Submodule.fg_map_iff f hf
 
 /-- An endomorphism sends locally finite vectors to locally finite vectors. -/
 theorem mapsTo_locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module R V]
@@ -226,9 +227,8 @@ theorem sum_mem_locallyFiniteSubmodule_iff {k W ι : Type*} {V : ι → Type*}
     have hinj : Function.Injective E := fun v w hv ↦ hi ((hE v).symm.trans (hv.trans (hE w)))
     rw [← hE, map_mem_locallyFiniteSubmodule_iff E hinj hc, mem_locallyFiniteSubmodule,
       Module.Finite.iff_fg] at h
-    have hp : (T i).comp (LinearMap.proj i) = (LinearMap.proj i).comp D := by
-      ext v
-      simp [D]
+    have hp : (T i).comp (LinearMap.proj i) = (LinearMap.proj i).comp D :=
+      (LinearMap.proj_comp_piMap T i).symm
     rw [mem_locallyFiniteSubmodule, Module.Finite.iff_fg, ← LinearMap.proj_apply (R := k) i x,
       ← span_range_iterate_map _ hp]
     exact h.map _

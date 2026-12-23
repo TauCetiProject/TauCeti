@@ -81,8 +81,8 @@ theorem map_mem_laurentModelSubmodule_pullbackPow_iff
   have H := Module.End.map_mem_locallyFiniteSubmodule_iff _ hi' (orbit_comp d M N r a f hf) v
   -- Here v is given in M.carrier, before restricting the action to the constants.
   erw [overConstants_apply] at H
-  exact (mem_laurentModelSubmodule_iff_mem_locallyFiniteSubmodule N r (d * a) _).trans
-    (H.trans (mem_laurentModelSubmodule_iff_mem_locallyFiniteSubmodule M r a v).symm)
+  erw [Module.End.mem_locallyFiniteSubmodule, Module.End.mem_locallyFiniteSubmodule] at H
+  simpa only [mem_laurentModelSubmodule_iff] using H
 
 open FrobeniusModuleCat
 
@@ -137,9 +137,9 @@ theorem sum_mem_laurentModelSubmodule_pullbackPow_iff
   simp only [Module.End.locallyFiniteSubmodule_unit_smul] at h
   -- The sum in h is in the constant-field restriction of N.
   erw [hs x] at h
-  exact (mem_laurentModelSubmodule_iff_mem_locallyFiniteSubmodule N r (d * a) _).trans
-    (h.trans (forall_congr' fun i ↦
-      (mem_laurentModelSubmodule_iff_mem_locallyFiniteSubmodule M r a (x i)).symm))
+  erw [Module.End.mem_locallyFiniteSubmodule] at h
+  simp only [mem_laurentModelSubmodule_iff]
+  exact h.trans (forall_congr' fun i ↦ Module.End.mem_locallyFiniteSubmodule _ _)
 
 open ModuleCat.ExtendScalars
 

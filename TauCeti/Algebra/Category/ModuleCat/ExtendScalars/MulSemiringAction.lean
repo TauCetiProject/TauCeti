@@ -124,6 +124,9 @@ noncomputable def galoisFixed :
 /-- Invariance over a specified scalar map is membership in the fixed submodule. -/
 def IsGaloisFixed (y : (ModuleCat.extendScalars f).obj X) : Prop := y ∈ galoisFixed f X
 
+@[simp] theorem mem_galoisFixed_iff (y : (ModuleCat.extendScalars f).obj X) :
+    y ∈ galoisFixed f X ↔ IsGaloisFixed f X y := Iff.rfl
+
 /-- Fixed vectors are unchanged by every coefficient automorphism over the base. -/
 theorem isGaloisFixed_iff (y : (ModuleCat.extendScalars f).obj X) :
     IsGaloisFixed f X y ↔

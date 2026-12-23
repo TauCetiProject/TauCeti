@@ -201,12 +201,6 @@ theorem mem_laurentModelSubmodule_iff (M : FrobeniusModuleCat ((rescale q).toRin
         (orbitOp M r a)^[n] (show (restrictBase).obj M.carrier from v))) :=
   Module.End.mem_locallyFiniteSubmodule (orbitOp M r a) v
 
-/-- The Laurent model consists of the locally finite vectors of the normalized operator. -/
-theorem mem_laurentModelSubmodule_iff_mem_locallyFiniteSubmodule
-    (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) (x : M.carrier) :
-    x ∈ laurentModelSubmodule M r a ↔ x ∈ (orbitOp M r a).locallyFiniteSubmodule :=
-  (mem_laurentModelSubmodule_iff M r a x).trans (Module.End.mem_locallyFiniteSubmodule _ _).symm
-
 /-- Membership in `laurentModelSubmodule` is equivalent to annihilation by a nonzero polynomial
 in `orbitOp M r a`. -/
 theorem mem_laurentModelSubmodule_iff_exists_aeval_apply_eq_zero
