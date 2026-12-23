@@ -94,7 +94,7 @@ private theorem setLIntegral_dirichletIntegrand_eq (φ : 𝓓(TauCeti.upperHalfP
         Γ.periodizeLp (restrictTestFunction φ)⟫_ℂ) := by
   rw [← ofReal_integral_norm_eq_lintegral_eNorm (Γ.integrableOn_dirichletIntegrand_periodize
       (restrictTestFunction φ).hasCompactSupport
-      (contDiffOn_two_restrictTestFunction_comp_ofComplex φ) hs),
+      ((contDiffOn_two_restrictTestFunction_comp_ofComplex φ).of_le one_le_two) hs),
     ← periodizedLaplacian_apply, Γ.inner_periodizedLaplacian_self φ hs, RCLike.re_to_complex,
     Complex.ofReal_re]
   simp only [norm_dirichletIntegrand_self]

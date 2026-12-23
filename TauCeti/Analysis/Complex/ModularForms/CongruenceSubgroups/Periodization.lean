@@ -376,13 +376,13 @@ variable {Γ}
 /-- The orbit sum of the Dirichlet integrand of the periodization `u` of `h` against the
 translates of `h` is the Dirichlet integrand of `u` against itself. -/
 private theorem tsum_dirichletIntegrand_smul (hh : HasCompactSupport h)
-    (hC : ContDiffOn ℝ 2 (h ∘ ofComplex) upperHalfPlaneSet) (z : ℍ) :
+    (hC : ContDiffOn ℝ 1 (h ∘ ofComplex) upperHalfPlaneSet) (z : ℍ) :
     ∑' g : Γ.map sl2zToPSL2R,
         dirichletIntegrand (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z)) h (g • z) =
       dirichletIntegrand (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z))
         (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z)) z := by
   set u : ℍ → ℂ := fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z)
-  have hu : ContDiffOn ℝ 2 (u ∘ ofComplex) upperHalfPlaneSet := contDiffOn_periodize hh hC
+  have hu : ContDiffOn ℝ 1 (u ∘ ofComplex) upperHalfPlaneSet := contDiffOn_periodize hh hC
   have hhg (g : PSL(2, ℝ)) : DifferentiableAt ℝ ((fun τ ↦ h (g • τ)) ∘ ofComplex) z :=
     (contDiffAt_comp_psl_smul g (hC.contDiffAt_coe_upperHalfPlane _)).differentiableAt (by norm_num)
   -- by conformal invariance, each term is the integrand of `u` against a translate of `h` at `z`
@@ -409,16 +409,15 @@ private theorem tsum_dirichletIntegrand_smul (hh : HasCompactSupport h)
   · exact dirichletIntegrand_eq_zero_of_notMem_tsupport (hzero g hg)
 
 /-- The Dirichlet integrand `y² (|∂ₓ u|² + |∂ᵧ u|²)` of the periodization `u` of a compactly
-supported `C²` function on `ℍ` is integrable over every fundamental domain. -/
+supported `C¹` function on `ℍ` is integrable over every fundamental domain. -/
 theorem integrableOn_dirichletIntegrand_periodize (hh : HasCompactSupport h)
-    (hC : ContDiffOn ℝ 2 (h ∘ ofComplex) upperHalfPlaneSet) {s : Set ℍ}
+    (hC : ContDiffOn ℝ 1 (h ∘ ofComplex) upperHalfPlaneSet) {s : Set ℍ}
     (hs : IsFundamentalDomain (Γ.map sl2zToPSL2R) s) :
     IntegrableOn (dirichletIntegrand (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z))
       (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z))) s := by
   have hu := contDiffOn_periodize (Γ := Γ) hh hC
-  have hi := integrable_dirichletIntegrand (hu.of_le one_le_two) (hC.of_le one_le_two) hh
-  refine ⟨(continuous_dirichletIntegrand (hu.of_le one_le_two)
-    (hu.of_le one_le_two)).aestronglyMeasurable, lt_of_le_of_lt ?_ hi.2⟩
+  have hi := integrable_dirichletIntegrand hu hC hh
+  refine ⟨(continuous_dirichletIntegrand hu hu).aestronglyMeasurable, lt_of_le_of_lt ?_ hi.2⟩
   have hm (g : Γ.map sl2zToPSL2R) : AEMeasurable (fun z ↦ ‖dirichletIntegrand
       (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z)) h (g • z)‖ₑ) (volume.restrict s) :=
     (hi.aestronglyMeasurable.comp_quasiMeasurePreserving
@@ -452,8 +451,8 @@ theorem integral_periodize_hyperbolicLaplacian_mul_conj_self (hh : HasCompactSup
       (hC.of_le one_le_two) hh),
     ← integral_complex_ofReal]
   refine setIntegral_congr_fun₀ hs.nullMeasurableSet fun z _ ↦ ?_
-  rw [tsum_dirichletIntegrand_smul hh hC z, dirichletIntegrand_apply, Complex.mul_conj',
-    Complex.mul_conj']
+  rw [tsum_dirichletIntegrand_smul hh (hC.of_le one_le_two) z, dirichletIntegrand_apply,
+    Complex.mul_conj', Complex.mul_conj']
   push_cast
   ring
 
