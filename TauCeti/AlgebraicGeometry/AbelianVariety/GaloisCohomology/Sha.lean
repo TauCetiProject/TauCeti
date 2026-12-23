@@ -105,8 +105,11 @@ theorem shaMap_id : shaMap (𝟙 A) = AddMonoidHom.id (sha A) := by
   rfl
 
 /-- The push-forward on `Sha` is functorial. -/
+@[simp]
 theorem shaMap_comp (f : A ⟶ B) (g : B ⟶ C) : shaMap (f ≫ g) = (shaMap g).comp (shaMap f) := by
   rw [shaMap, galoisModuleMap_comp, TauCeti.ContinuousCohomology.tateShafarevichMap_comp]
+  -- The two composites differ only in writing `sha` for its defining Tate–Shafarevich groups and
+  -- `shaMap` for the map of Tate–Shafarevich groups it abbreviates.
   rfl
 
 open scoped Hom in
@@ -114,6 +117,8 @@ open scoped Hom in
 @[simp]
 theorem shaMap_mul (f g : A ⟶ B) : shaMap (f * g) = shaMap f + shaMap g := by
   rw [shaMap, galoisModuleMap_mul, TauCeti.ContinuousCohomology.tateShafarevichMap_add]
+  -- The two sums differ only in writing `sha` for its defining Tate–Shafarevich groups and
+  -- `shaMap` for the map of Tate–Shafarevich groups it abbreviates.
   rfl
 
 open scoped Hom in

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
+public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgEquiv
@@ -73,30 +74,19 @@ namespace algClosurePoints
 
 variable {A B C : AbelianVariety K}
 
--- The fields are checked on `Additive.toMul`, through which the action under construction is
--- the action of `Field.absoluteGaloisGroup.toAlgEquiv σ` on morphisms by definition.
-/-- The absolute Galois group acts on `A(Kᵃˡᵍ)` by `σ • P = P ∘ Spec σ`, by group automorphisms. -/
-noncomputable instance : DistribMulAction (Field.absoluteGaloisGroup K) A.algClosurePoints where
-  smul σ P := Additive.ofMul (Field.absoluteGaloisGroup.toAlgEquiv σ • P.toMul)
-  one_smul P := by
-    apply Additive.toMul.injective
-    exact (congrArg (fun τ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K ↦ τ • P.toMul)
-      (_root_.map_one Field.absoluteGaloisGroup.toAlgEquiv)).trans (one_smul _ P.toMul)
-  mul_smul σ τ P := by
-    apply Additive.toMul.injective
-    exact (congrArg (fun τ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K ↦ τ • P.toMul)
-      (_root_.map_mul Field.absoluteGaloisGroup.toAlgEquiv σ τ)).trans (mul_smul _ _ P.toMul)
-  smul_zero σ := by
-    apply Additive.toMul.injective
-    exact smul_one
-      (N := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K (AlgebraicClosure K)))) ⟶ A.toOver)
-      (Field.absoluteGaloisGroup.toAlgEquiv σ)
-  smul_add σ P Q := by
-    apply Additive.toMul.injective
-    exact smul_mul' (Field.absoluteGaloisGroup.toAlgEquiv σ) P.toMul Q.toMul
+/-- The absolute Galois group acts on `A(Kᵃˡᵍ)` by `σ • P = P ∘ Spec σ`, by group automorphisms:
+the action of `G_K` on morphisms by monoid automorphisms, through
+`Field.absoluteGaloisGroup.toAlgEquiv`, read additively by `Additive.distribMulAction`. -/
+noncomputable instance : DistribMulAction (Field.absoluteGaloisGroup K) A.algClosurePoints :=
+  letI := MulDistribMulAction.compHom
+    (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K (AlgebraicClosure K)))) ⟶ A.toOver)
+    (Field.absoluteGaloisGroup.toAlgEquiv (k := K)).toMonoidHom
+  Additive.distribMulAction
 
+-- The general `Additive.toMul_smul` also applies, but leaves the action through the
+-- `MulDistribMulAction.compHom` instance above; this lemma takes priority to name the automorphism.
 /-- The Galois action on `A(Kᵃˡᵍ)` is precomposition with the spectrum of the automorphism. -/
-@[simp]
+@[simp high]
 theorem toMul_smul (σ : Field.absoluteGaloisGroup K) (P : A.algClosurePoints) :
     Additive.toMul (σ • P) = Field.absoluteGaloisGroup.toAlgEquiv σ • Additive.toMul P :=
   (rfl)
@@ -134,8 +124,9 @@ theorem toMul_map (f : A ⟶ B) (P : A.algClosurePoints) :
   (rfl)
 
 /-- The map on points induced by a homomorphism commutes with the Galois action. -/
-theorem map_smul (f : A ⟶ B) (σ : Field.absoluteGaloisGroup K) (P : A.algClosurePoints) :
-    map f (σ • P) = σ • map f P :=
+@[simp]
+protected theorem map_smul (f : A ⟶ B) (σ : Field.absoluteGaloisGroup K)
+    (P : A.algClosurePoints) : map f (σ • P) = σ • map f P :=
   congrArg Additive.ofMul
     (Over.pointGaloisAction_smul_comp A.toOver (Field.absoluteGaloisGroup.toAlgEquiv σ) P.toMul
       (Hom.toOverHom f))
@@ -148,6 +139,7 @@ theorem map_id : map (𝟙 A) = AddMonoidHom.id A.algClosurePoints := by
   simp only [toMul_map, Hom.toOverHom_id, Category.comp_id, AddMonoidHom.id_apply]
 
 /-- The map on points is functorial. -/
+@[simp]
 theorem map_comp (f : A ⟶ B) (g : B ⟶ C) : map (f ≫ g) = (map g).comp (map f) := by
   refine AddMonoidHom.ext fun P ↦ ?_
   apply Additive.toMul.injective
@@ -157,7 +149,7 @@ theorem map_comp (f : A ⟶ B) (g : B ⟶ C) : map (f ≫ g) = (map g).comp (map
 open scoped Hom in
 /-- The pointwise product of homomorphisms induces the sum of the maps on points. -/
 @[simp]
-theorem map_mul (f g : A ⟶ B) : map (f * g) = map f + map g := by
+protected theorem map_mul (f g : A ⟶ B) : map (f * g) = map f + map g := by
   refine AddMonoidHom.ext fun P ↦ ?_
   apply Additive.toMul.injective
   rw [add_apply, toMul_add, toMul_map, toMul_map, toMul_map, Hom.toOverHom_mul,
@@ -166,7 +158,7 @@ theorem map_mul (f g : A ⟶ B) : map (f * g) = map f + map g := by
 open scoped Hom in
 /-- The identity element of the group of homomorphisms induces the zero map on points. -/
 @[simp]
-theorem map_one : map (1 : A ⟶ B) = 0 := by
+protected theorem map_one : map (1 : A ⟶ B) = 0 := by
   refine AddMonoidHom.ext fun P ↦ ?_
   apply Additive.toMul.injective
   rw [zero_apply, toMul_zero, toMul_map, Hom.toOverHom_one, MonObj.comp_one]
@@ -211,53 +203,56 @@ theorem galoisModuleMap_hom_apply (f : A ⟶ B) (P : A.algClosurePoints) :
     (galoisModuleMap f).hom P = algClosurePoints.map f P :=
   (rfl)
 
--- In the lemmas below, after rewriting the left-hand side to the map on points, the remaining
--- evaluation of an identity, composite, sum or integer multiple of morphisms of `TopRep` at a
--- point holds by definition (Mathlib's `TopRep.hom_id`, `TopRep.hom_comp`, `TopRep.hom_add` and
--- `TopRep.hom_smul` are all `rfl`), and is closed by `rfl`.
-/-- Two morphisms out of `galoisModule A` agree when they agree on points. -/
-private theorem galoisModuleMap_ext {X : TopRep.{u} ℤ (Field.absoluteGaloisGroup K)}
-    {φ ψ : galoisModule A ⟶ X} (h : ∀ P : algClosurePoints A, φ.hom P = ψ.hom P) : φ = ψ :=
+/-- Two morphisms out of the Galois module `galoisModule A` agree when they agree on points. -/
+@[ext]
+theorem galoisModule_hom_ext {X : TopRep.{u} ℤ (Field.absoluteGaloisGroup K)}
+    {φ ψ : galoisModule A ⟶ X} (h : ∀ P : galoisModule A, φ.hom P = ψ.hom P) : φ = ψ :=
   TopRep.hom_ext (DFunLike.ext _ _ h)
 
 /-- The identity homomorphism induces the identity of Galois modules. -/
 @[simp]
 theorem galoisModuleMap_id : galoisModuleMap (𝟙 A) = 𝟙 (galoisModule A) :=
-  galoisModuleMap_ext fun P ↦ by
-    rw [galoisModuleMap_hom_apply, algClosurePoints.map_id]
-    rfl
+  galoisModule_hom_ext fun P ↦ by
+    rw [TopRep.hom_id, ContIntertwiningMap.id_apply, galoisModuleMap_hom_apply (𝟙 A) P,
+      algClosurePoints.map_id]
+    exact AddMonoidHom.id_apply _ P
 
 /-- The morphism of Galois modules is functorial. -/
 @[simp]
 theorem galoisModuleMap_comp (f : A ⟶ B) (g : B ⟶ C) :
     galoisModuleMap (f ≫ g) = galoisModuleMap f ≫ galoisModuleMap g :=
-  galoisModuleMap_ext fun P ↦ by
-    rw [galoisModuleMap_hom_apply, algClosurePoints.map_comp]
-    rfl
+  galoisModule_hom_ext fun P ↦ by
+    rw [TopRep.comp_apply, galoisModuleMap_hom_apply (f ≫ g) P, galoisModuleMap_hom_apply f P,
+      galoisModuleMap_hom_apply g, algClosurePoints.map_comp]
+    exact AddMonoidHom.comp_apply _ _ P
 
 open scoped Hom in
 /-- The pointwise product of homomorphisms induces the sum of morphisms of Galois modules. -/
 @[simp]
 theorem galoisModuleMap_mul (f g : A ⟶ B) :
     galoisModuleMap (f * g) = galoisModuleMap f + galoisModuleMap g :=
-  galoisModuleMap_ext fun P ↦ by
-    rw [galoisModuleMap_hom_apply, algClosurePoints.map_mul]
-    rfl
+  galoisModule_hom_ext fun P ↦ by
+    rw [TopRep.hom_add, add_apply, galoisModuleMap_hom_apply (f * g) P,
+      galoisModuleMap_hom_apply f P, galoisModuleMap_hom_apply g P, algClosurePoints.map_mul]
+    exact add_apply _ _ P
 
 open scoped Hom in
 /-- The identity element of the group of homomorphisms induces the zero morphism. -/
 @[simp]
 theorem galoisModuleMap_one : galoisModuleMap (1 : A ⟶ B) = 0 :=
-  galoisModuleMap_ext fun P ↦ by
-    rw [galoisModuleMap_hom_apply, algClosurePoints.map_one]
-    rfl
+  galoisModule_hom_ext fun P ↦ by
+    rw [TopRep.hom_zero, zero_apply, galoisModuleMap_hom_apply 1 P, algClosurePoints.map_one]
+    exact zero_apply (F := A.algClosurePoints →+ B.algClosurePoints) P
 
-/-- Multiplication by `n` on `A` induces multiplication by `n` on its Galois module. -/
+open scoped Hom in
+/-- Multiplication by `n` on `A` induces multiplication by `n` on its Galois module: `[n]` is the
+`n`-th power of the identity for the pointwise group law, and `galoisModuleMap` sends products to
+sums. -/
 @[simp]
 theorem galoisModuleMap_mulBy (n : ℤ) :
-    galoisModuleMap (mulBy A n) = n • 𝟙 (galoisModule A) :=
-  galoisModuleMap_ext fun P ↦ by
-    rw [galoisModuleMap_hom_apply, algClosurePoints.map_mulBy]
-    rfl
+    galoisModuleMap (mulBy A n) = n • 𝟙 (galoisModule A) := by
+  rw [mulBy_eq_zpow, ← galoisModuleMap_id]
+  exact map_zsmul (AddMonoidHom.mk' (fun g : Additive (A ⟶ A) ↦ galoisModuleMap g.toMul)
+    fun g h ↦ galoisModuleMap_mul g.toMul h.toMul) n (Additive.ofMul (𝟙 A))
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

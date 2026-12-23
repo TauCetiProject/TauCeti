@@ -86,42 +86,39 @@ theorem coe_tateShafarevichMap_apply (f : X ⟶ Y) (x : tateShafarevich L X n) :
         (x : continuousCohomology n X) :=
   (rfl)
 
-/-- Two maps into a Tate–Shafarevich group agree when they agree after inclusion into
-cohomology. -/
-private theorem tateShafarevichMap_ext {f g : tateShafarevich L X n →+ tateShafarevich L Y n}
-    (h : ∀ x, (f x : continuousCohomology n Y) = g x) : f = g :=
-  AddMonoidHom.ext fun x ↦ Subtype.ext (h x)
-
 /-- The identity of the coefficients induces the identity of Tate–Shafarevich groups. -/
 @[simp]
 theorem tateShafarevichMap_id :
     tateShafarevichMap L n (𝟙 X) = AddMonoidHom.id (tateShafarevich L X n) :=
-  tateShafarevichMap_ext L n fun x ↦ by
-    rw [coe_tateShafarevichMap_apply, CategoryTheory.Functor.map_id]
-    rfl
+  AddMonoidHom.ext fun x ↦ Subtype.ext <| by
+    rw [coe_tateShafarevichMap_apply, CategoryTheory.Functor.map_id, ConcreteCategory.id_apply,
+      AddMonoidHom.id_apply]
 
 /-- The map of Tate–Shafarevich groups is functorial in the coefficients. -/
+@[simp]
 theorem tateShafarevichMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
     tateShafarevichMap L n (f ≫ g) = (tateShafarevichMap L n g).comp (tateShafarevichMap L n f) :=
-  tateShafarevichMap_ext L n fun x ↦ by
-    rw [coe_tateShafarevichMap_apply, CategoryTheory.Functor.map_comp, TopModuleCat.hom_comp]
-    rfl
+  AddMonoidHom.ext fun x ↦ Subtype.ext <| by
+    rw [coe_tateShafarevichMap_apply, CategoryTheory.Functor.map_comp, TopModuleCat.hom_comp,
+      ContinuousLinearMap.comp_apply, AddMonoidHom.comp_apply, coe_tateShafarevichMap_apply,
+      coe_tateShafarevichMap_apply]
 
 /-- The map of Tate–Shafarevich groups is additive in the coefficient morphism. -/
 @[simp]
 theorem tateShafarevichMap_add (f g : X ⟶ Y) :
     tateShafarevichMap L n (f + g) = tateShafarevichMap L n f + tateShafarevichMap L n g :=
-  tateShafarevichMap_ext L n fun x ↦ by
-    rw [coe_tateShafarevichMap_apply, CategoryTheory.Functor.map_add, TopModuleCat.hom_add]
-    rfl
+  AddMonoidHom.ext fun x ↦ Subtype.ext <| by
+    rw [coe_tateShafarevichMap_apply, CategoryTheory.Functor.map_add, TopModuleCat.hom_add,
+      add_apply, add_apply, AddSubgroup.coe_add, coe_tateShafarevichMap_apply,
+      coe_tateShafarevichMap_apply]
 
 /-- The zero morphism of coefficients induces the zero map of Tate–Shafarevich groups. -/
 @[simp]
 theorem tateShafarevichMap_zero :
     tateShafarevichMap L n (0 : X ⟶ Y) = 0 :=
-  tateShafarevichMap_ext L n fun x ↦ by
-    rw [coe_tateShafarevichMap_apply, CategoryTheory.Functor.map_zero, TopModuleCat.hom_zero]
-    rfl
+  AddMonoidHom.ext fun x ↦ Subtype.ext <| by
+    rw [coe_tateShafarevichMap_apply, CategoryTheory.Functor.map_zero, TopModuleCat.hom_zero,
+      zero_apply, zero_apply, AddSubgroup.coe_zero]
 
 /-- An integer multiple of a coefficient morphism induces the same multiple of its map of
 Tate–Shafarevich groups. -/
