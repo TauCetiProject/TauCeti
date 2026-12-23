@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation.Mass
 
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import TauCeti.Analysis.Calculus.BumpFunction.PrescribedDeriv
 import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 
 /-!
@@ -35,12 +35,14 @@ open grassmannBundle
 
 section Volume
 
+attribute [local instance]
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfOne
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M] [T2Space M]
   [LindelofSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
 
 /-- A varifold of full dimension whose weight is the Riemannian volume is stationary. -/
@@ -60,33 +62,14 @@ end Volume
 
 section PointMass
 
-/-- For every `a` there is a `C¹` function on the line, supported in `[p - 1, p + 1]` and bounded by
-one, with derivative `a` at `p`. -/
-theorem exists_contDiff_deriv_eq (p a : ℝ) :
-    ∃ f : ℝ → ℝ, ContDiff ℝ 1 f ∧ tsupport f ⊆ Metric.closedBall p 1 ∧ (∀ x, ‖f x‖ ≤ 1) ∧
-      deriv f p = a := by
-  let χ : ContDiffBump p := ⟨1 / 2, 1, by norm_num, by norm_num⟩
-  refine ⟨fun x ↦ χ x * Real.sin (a * (x - p)), χ.contDiff.mul (by fun_prop), ?_, fun x ↦ ?_, ?_⟩
-  · exact (tsupport_mul_subset_left (f := χ)).trans χ.tsupport_eq.subset
-  · rw [norm_mul, Real.norm_of_nonneg χ.nonneg]
-    exact (mul_le_mul χ.le_one (Real.abs_sin_le_one _) (abs_nonneg _) zero_le_one).trans_eq
-      (mul_one 1)
-  · have hs : HasDerivAt (fun x ↦ Real.sin (a * (x - p))) a p := by
-      simpa using (((hasDerivAt_id p).sub_const p).const_mul a).sin
-    refine (hs.congr_of_eventuallyEq ?_).deriv
-    filter_upwards [χ.eventuallyEq_one] with x hx
-    simp [hx]
-
 /-- The first variation of a point mass on the line is the derivative of the field at the point.
 Tangent vectors to the line are read as real numbers through `TangentSpace 𝓘(ℝ, ℝ) x = ℝ`. -/
 theorem firstVariation_dirac_real
     (p : grassmannBundle ℝ (TangentSpace 𝓘(ℝ, ℝ) : ℝ → Type _) (Module.finrank ℝ ℝ))
-    {X : (x : ℝ) → TangentSpace 𝓘(ℝ, ℝ) x} (hX : ContDiff ℝ 1 (F := ℝ) X) :
+    {X : (x : ℝ) → TangentSpace 𝓘(ℝ, ℝ) x} (hX : DifferentiableAt ℝ (F := ℝ) X (proj p)) :
     firstVariation 𝓘(ℝ, ℝ) (Measure.dirac p) X = deriv (F := ℝ) X (proj p) := by
-  rw [firstVariation_def, integral_dirac' _ _ (continuous_tangentialDivergence 𝓘(ℝ, ℝ)
-    (contMDiff_vectorSpace_iff_contDiff.2 hX)).stronglyMeasurable, tangentialDivergence_finrank]
-  refine (Manifold.divergence_eq_trace_fderiv_model_space
-    (hX.differentiable one_ne_zero (proj p))).trans ?_
+  rw [firstVariation_finrank, weight_dirac, integral_dirac]
+  refine (Manifold.divergence_eq_trace_fderiv_model_space hX).trans ?_
   simpa [LinearMap.trace_eq_sum_inner _ (OrthonormalBasis.singleton Unit ℝ)] using
     fderiv_apply_one_eq_deriv (𝕜 := ℝ) (F := ℝ) (f := X) (x := proj p)
 
@@ -98,11 +81,13 @@ theorem not_hasLocallyBoundedFirstVariation_dirac_real
   rw [hasLocallyBoundedFirstVariation_def]
   intro h
   obtain ⟨C, hC⟩ := h (Metric.closedBall (proj p) 1) (isCompact_closedBall _ _)
-  obtain ⟨f, hf, hfK, hf1, hfd⟩ := exists_contDiff_deriv_eq (proj p) (|C| + 1)
+  obtain ⟨f, hf, hfK, hf1, hfd⟩ := exists_contDiff_hasFDerivAt_eq (proj p) one_pos
+    (ContinuousLinearMap.toSpanSingleton ℝ (|C| + 1))
   let X : (x : ℝ) → TangentSpace 𝓘(ℝ, ℝ) x := f
-  have := hC X (contMDiff_vectorSpace_iff_contDiff.2 hf) hfK fun x ↦
+  have := hC X (contMDiff_vectorSpace_iff_contDiff.2 (hf.of_le (mod_cast le_top))) hfK fun x ↦
     (norm_tangentSpace_vectorSpace (v := X x)).trans_le (hf1 x)
-  rw [firstVariation_dirac_real p (X := X) hf, hfd, abs_of_pos (by positivity)] at this
+  rw [firstVariation_dirac_real p (X := X) hfd.differentiableAt, hfd.hasDerivAt.deriv,
+    ContinuousLinearMap.toSpanSingleton_apply, one_smul, abs_of_pos (by positivity)] at this
   linarith [le_abs_self C]
 
 end PointMass

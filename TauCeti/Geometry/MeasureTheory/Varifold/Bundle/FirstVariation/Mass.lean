@@ -24,18 +24,22 @@ with first variation `δV` (`TauCeti.grassmannBundle.firstVariation`).
 ## Main results
 
 * `TauCeti.grassmannBundle.abs_firstVariation_le_mul_firstVariationMass`:
-  `|δV(X)| ≤ c ‖δV‖(U)` when `‖δV‖(U) < ∞` and `X` is supported in `U` with `|X| ≤ c`.
+  `|δV(X)| ≤ c ‖δV‖(U)` when `‖δV‖(U) < ∞` and `X` is a compactly supported `C¹` vector field
+  with support in `U` and `|X| ≤ c`.
 * `TauCeti.grassmannBundle.hasLocallyBoundedFirstVariation_iff_forall_isCompact` and
   `TauCeti.grassmannBundle.hasLocallyBoundedFirstVariation_iff_forall_isOpen`: `V` has locally
   bounded first variation if and only if `‖δV‖` is finite on compact sets, or on open sets with
   compact closure.
 * `TauCeti.grassmannBundle.isStationary_iff_firstVariationMass_univ_eq_zero`: `V` is stationary if
   and only if `‖δV‖(M) = 0`.
-* `TauCeti.grassmannBundle.firstVariationMass_le_measure`: if `|δV(X)| ≤ ∫ |X| dμ` for every `X`,
-  then `‖δV‖ ≤ μ`. This applies when `δV(X) = ∫ ⟪η, X⟫ dμ` with `|η| ≤ 1`
-  (`TauCeti.grassmannBundle.eNorm_firstVariation_le_of_eq_integral_inner`).
-* `TauCeti.grassmannBundle.firstVariationMass_eq_zero_of_weight_eq_zero`: `‖δV‖` vanishes on the
-  sets of zero weight, in particular off `spt ‖V‖`.
+* `TauCeti.grassmannBundle.firstVariationMass_le_measure`: if `|δV(X)| ≤ ∫ |X| dμ` for every
+  compactly supported `C¹` field `X`, then `‖δV‖ ≤ μ`.
+* `TauCeti.grassmannBundle.hasLocallyBoundedFirstVariation_of_eq_integral_inner`: `V` has locally
+  bounded first variation if `δV(X) = ∫ ⟪η, X⟫ dμ` for every such `X`, with `|η| ≤ 1` and `μ` finite
+  on compact sets.
+* `TauCeti.grassmannBundle.firstVariationMass_eq_zero_of_weight_eq_zero` and
+  `TauCeti.grassmannBundle.firstVariationMass_compl_support_weight`: `‖δV‖` vanishes on the sets of
+  zero weight, and off `spt ‖V‖`.
 * `TauCeti.grassmannBundle.firstVariationMass_add_le`,
   `TauCeti.grassmannBundle.firstVariationMass_smul`: `‖δ(V + V')‖ ≤ ‖δV‖ + ‖δV'‖` and
   `‖δ(cV)‖ = c ‖δV‖`.
@@ -141,8 +145,8 @@ theorem firstVariationMass_empty (V : Measure (G k)) : firstVariationMass I V �
   have hX0 : X = 0 := funext fun x ↦ image_eq_zero_of_notMem_tsupport (α := E) fun hx ↦ hX hx
   simp [hX0]
 
-/-- **The bound by the total first variation.** If `‖δV‖(U) < ∞`, `X` is supported in `U` and
-`|X| ≤ c`, then `|δV(X)| ≤ c ‖δV‖(U)`. -/
+/-- **The bound by the total first variation.** If `‖δV‖(U) < ∞` and `X` is a compactly
+supported `C¹` vector field with support in `U` and `|X| ≤ c`, then `|δV(X)| ≤ c ‖δV‖(U)`. -/
 theorem abs_firstVariation_le_mul_firstVariationMass (hU : firstVariationMass I V U ≠ ∞)
     (hX : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
     (hXc : HasCompactSupport (β := E) X) (hXU : tsupport (α := E) X ⊆ U) {c : ℝ≥0}
@@ -255,15 +259,10 @@ theorem firstVariationMass_le_measure
       ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
         HasCompactSupport (β := E) X → ‖firstVariation I V X‖ₑ ≤ ∫⁻ x, ‖X x‖ₑ ∂μ) (U : Set M) :
     firstVariationMass I V U ≤ μ U := by
-  classical
   refine firstVariationMass_le_iff.2 fun X hX hXc hXU hX1 ↦ ?_
-  calc ENNReal.ofReal (firstVariation I V X)
-      ≤ ‖firstVariation I V X‖ₑ := Real.ofReal_le_eNorm _
-    _ ≤ ∫⁻ x, ‖X x‖ₑ ∂μ := h X hX hXc
-    _ ≤ ∫⁻ x, U.indicator 1 x ∂μ := lintegral_mono fun x ↦ ?_
-    _ ≤ μ U := lintegral_indicator_one_le U
-  by_cases hx : x ∈ U
-  · rw [indicator_of_mem hx, Pi.one_apply, ← ofReal_norm]
+  refine (Real.ofReal_le_eNorm _).trans ((h X hX hXc).trans (lintegral_le_meas (fun x ↦ ?_)
+    fun x hx ↦ ?_))
+  · rw [← ofReal_norm]
     exact ENNReal.ofReal_le_one.2 (hX1 x)
   · have hX0 : X x = 0 := image_eq_zero_of_notMem_tsupport (α := E) fun h ↦ hx (hXU h)
     simp [hX0]
@@ -278,13 +277,6 @@ theorem hasLocallyBoundedFirstVariation_of_eNorm_firstVariation_le [IsFiniteMeas
   hasLocallyBoundedFirstVariation_iff_forall_isCompact.2 fun K hK ↦
     ne_top_of_le_ne_top hK.measure_lt_top.ne (firstVariationMass_le_measure h K)
 
-/-- If `δV(X) = ∫ ⟪η, X⟫ dμ` for a field `η` with `|η| ≤ 1` almost everywhere, then
-`|δV(X)| ≤ ∫ |X| dμ`. -/
-theorem eNorm_firstVariation_le_of_eq_integral_inner {η : (x : M) → TangentSpace I x}
-    (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ 1) (h : firstVariation I V X = ∫ x, ⟪η x, X x⟫ ∂μ) :
-    ‖firstVariation I V X‖ₑ ≤ ∫⁻ x, ‖X x‖ₑ ∂μ :=
-  h ▸ eNorm_integral_inner_le_lintegral_eNorm hη X
-
 /-- **Locally bounded first variation from an integral representation.** If
 `δV(X) = ∫ ⟪η, X⟫ dμ` for every compactly supported `C¹` vector field `X`, for a measure `μ` finite
 on compact sets and a field `η` of norm at most one `μ`-almost everywhere, then `V` has locally
@@ -296,7 +288,7 @@ theorem hasLocallyBoundedFirstVariation_of_eq_integral_inner [IsFiniteMeasureOnC
         HasCompactSupport (β := E) X → firstVariation I V X = ∫ x, ⟪η x, X x⟫ ∂μ) :
     HasLocallyBoundedFirstVariation I V :=
   hasLocallyBoundedFirstVariation_of_eNorm_firstVariation_le fun X hX hXc ↦
-    eNorm_firstVariation_le_of_eq_integral_inner hη (h X hX hXc)
+    (h X hX hXc) ▸ eNorm_integral_inner_le_lintegral_eNorm hη X
 
 end Domination
 
@@ -345,46 +337,32 @@ theorem HasLocallyBoundedFirstVariation.smul (hV : HasLocallyBoundedFirstVariati
 
 /-! ### Locality -/
 
-/-- The part `V⌞W` of `V` over `W` has the first variation of `V` at the fields supported in
-`W`. -/
-theorem firstVariation_restrict (V : Measure (G k)) (hXW : tsupport (α := E) X ⊆ W) :
-    firstVariation I (V.restrict (proj ⁻¹' W)) X = firstVariation I V X := by
-  rw [firstVariation_def, firstVariation_def]
-  exact setIntegral_eq_integral_of_forall_compl_eq_zero fun p hp ↦
-    tangentialDivergence_eq_zero_of_notMem_tsupport I p fun h ↦ hp (mem_preimage.2 (hXW h))
-
 /-- **Total first variation of a restriction.** The part `V⌞W` of `V` over `W` has the total first
 variation of `V` on every `U ⊆ W`. -/
 theorem firstVariationMass_restrict (V : Measure (G k)) (hUW : U ⊆ W) :
     firstVariationMass I (V.restrict (proj ⁻¹' W)) U = firstVariationMass I V U := by
   simp only [firstVariationMass_def]
   refine iSup_congr fun X ↦ iSup_congr fun _ ↦ iSup_congr fun _ ↦ iSup_congr fun hXU ↦ ?_
-  rw [firstVariation_restrict V (hXU.trans hUW)]
+  rw [firstVariation_restrict I V (hXU.trans hUW)]
 
 section Weight
 
 variable [MeasurableSpace M] [BorelSpace M]
-
-/-- The first variation of a field supported in a set of zero weight is `0`. -/
-theorem firstVariation_eq_zero_of_weight_eq_zero (h : weight V U = 0)
-    (hXU : tsupport (α := E) X ⊆ U) : firstVariation I V X = 0 := by
-  have hX0 := measure_mono_null hXU h
-  rw [weight_apply (isClosed_tsupport (α := E) X).measurableSet] at hX0
-  rw [← firstVariation_restrict V (W := tsupport (α := E) X) subset_rfl,
-    Measure.restrict_eq_zero.2 hX0,
-    firstVariation_zero_measure]
 
 /-- **Locality of the total first variation.** The total first variation vanishes on the sets of
 zero weight. -/
 theorem firstVariationMass_eq_zero_of_weight_eq_zero (h : weight V U = 0) :
     firstVariationMass I V U = 0 :=
   nonpos_iff_eq_zero.1 (firstVariationMass_le_iff.2 fun X _ _ hXU _ ↦ by
-    simp [firstVariation_eq_zero_of_weight_eq_zero h hXU])
+    simp [firstVariation_eq_zero_of_weight_eq_zero I h hXU])
 
 /-- The total first variation vanishes off the support `spt ‖V‖` of the weight. -/
-theorem firstVariationMass_compl_support_weight [HereditarilyLindelofSpace M]
-    (V : Measure (G k)) : firstVariationMass I V (weight V).supportᶜ = 0 :=
-  firstVariationMass_eq_zero_of_weight_eq_zero Measure.support_mem_ae
+@[simp]
+theorem firstVariationMass_compl_support_weight (V : Measure (G k)) :
+    firstVariationMass I V (weight V).supportᶜ = 0 :=
+  nonpos_iff_eq_zero.1 (firstVariationMass_le_iff.2 fun X _ hXc hXU _ ↦ by
+    simp [firstVariation_eq_zero_of_weight_eq_zero I
+      (Measure.measure_eq_zero_of_isCompact_subset_compl_support hXc hXU) subset_rfl])
 
 end Weight
 
