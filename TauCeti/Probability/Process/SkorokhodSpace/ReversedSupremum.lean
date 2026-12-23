@@ -87,7 +87,8 @@ theorem runningSup_reverseAt_sub_reverseAt (ht : leftLim x t ≤ x t) (hs : 0 < 
 
 /-- The record jump of the reversed path at an interior time is the surviving ancestral
 weight of the corresponding jump of the original path. -/
-theorem runningSup_reverseAt_sub_leftLim (ht : leftLim x t ≤ x t) (hs : 0 < s) (hst : s < t) :
+theorem runningSup_reverseAt_sub_leftLim_runningSup
+    (ht : leftLim x t ≤ x t) (hs : 0 < s) (hst : s < t) :
     (reverseAt t x).runningSup (t - s) - leftLim (reverseAt t x).runningSup (t - s) =
       max (x.pathInf s t - leftLim x s) 0 := by
   rw [runningSup_eq_max_leftLim, ← max_sub_sub_right, sub_self,
