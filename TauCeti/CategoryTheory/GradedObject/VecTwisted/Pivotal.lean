@@ -93,15 +93,13 @@ variable [DecidableEq G]
 characterized by `VecTwisted.homForm_doubleRightDualIso_hom`. -/
 def doubleRightDualIso (u : Additive G → Rˣ) (X : VecTwisted R G c) : X ≅ (Xᘁ)ᘁ :=
   ObjectProperty.isoMk _ <| CategoryTheory.GradedObject.isoMk _ _ fun n ↦
-    { hom := (u n : R) • (bidualIsoApp X n).hom
-      inv := (((u n)⁻¹ : Rˣ) : R) • (bidualIsoApp X n).inv
-      hom_inv_id := by simp [Linear.comp_smul, smul_smul, ← Units.val_mul]
-      inv_hom_id := by simp [Linear.comp_smul, smul_smul, ← Units.val_mul] }
+    (u n • (bidualIsoApp X n).toLinearEquiv).toModuleIso
 
 private theorem doubleRightDualIso_hom_hom (u : Additive G → Rˣ) (X : VecTwisted R G c)
     (n : Additive G) :
     (doubleRightDualIso u X).hom.hom n = (u n : R) • (bidualIsoApp X n).hom :=
-  -- Both `ObjectProperty.isoMk` and `GradedObject.isoMk` keep the given components by definition.
+  -- Both `ObjectProperty.isoMk` and `GradedObject.isoMk` keep the given components by definition,
+  -- and the underlying map of a unit multiple of a linear equivalence is the multiple of its map.
   (rfl)
 
 /-- The scaled comparison with the double dual turns the pairing of `Xᘁ` with `Xᘁᘁ` into the
