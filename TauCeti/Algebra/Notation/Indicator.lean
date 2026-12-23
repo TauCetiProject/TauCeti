@@ -18,6 +18,9 @@ the indicator vector of a set of coordinates, as for the states of the component
 Restricting every member of a family of functions to one set restricts the uncurried function to
 the preimage of that set under the second projection.
 
+A binary operation `op` which vanishes when one of its arguments is `0`, for instance a bilinear
+map, sends two indicator functions to the indicator function of the intersection.
+
 ## Main results
 
 * `Set.eq_indicator_one_of_eq_zero_or_eq_one`: if `f x = 0 ∨ f x = 1` for all `x`, then
@@ -26,6 +29,8 @@ the preimage of that set under the second projection.
   function of a `Finset`.
 * `Set.uncurry_indicator`, `Set.uncurry_mulIndicator`: the uncurried form of
   `fun i ↦ s.indicator (f i)` is `(Prod.snd ⁻¹' s).indicator (Function.uncurry f)`.
+* `Set.inter_indicator_map₂`: `(s ∩ t).indicator (fun i ↦ op (f i) (g i))` is
+  `op (s.indicator f i) (t.indicator g i)` at `i`, if `op 0 y = 0` and `op x 0 = 0`.
 -/
 
 public section
@@ -60,5 +65,16 @@ theorem uncurry_mulIndicator {ι α M : Type*} [One M] (f : ι → α → M) (s 
       (Prod.snd ⁻¹' s).mulIndicator (Function.uncurry f) := by
   ext ⟨i, x⟩
   by_cases hx : x ∈ s <;> simp [hx]
+
+/-- A binary operation `op` which vanishes when one of its arguments is `0` sends the indicator
+functions of `s` and `t` to the indicator function of `s ∩ t`. The multiplication is the case of
+`Set.inter_indicator_mul`. -/
+theorem inter_indicator_map₂ {M N P : Type*} [Zero M] [Zero N] [Zero P] {op : M → N → P}
+    (h_left : ∀ y, op 0 y = 0) (h_right : ∀ x, op x 0 = 0) (s t : Set α) (f : α → M) (g : α → N)
+    (i : α) :
+    (s ∩ t).indicator (fun j ↦ op (f j) (g j)) i = op (s.indicator f i) (t.indicator g i) := by
+  classical
+  simp only [indicator_apply, mem_inter_iff]
+  split_ifs <;> simp_all
 
 end Set
