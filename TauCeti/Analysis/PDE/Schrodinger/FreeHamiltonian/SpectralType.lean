@@ -127,34 +127,30 @@ theorem acSubspace_spectralPVM_freeHamiltonian_eq_top (hm : m ≠ 0) :
 /-- The free Hamiltonian has no pure point part, so it has no eigenvectors. -/
 theorem ppSubspace_spectralPVM_freeHamiltonian_eq_bot (hm : m ≠ 0) :
     ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).ppSubspace =
-      ⊥ := by
-  simpa [acSubspace_spectralPVM_freeHamiltonian_eq_top hm] using
-    ProjValMeasure.isOrtho_ppSubspace_acSubspace
-      ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)) volume
+      ⊥ :=
+  ((ProjValMeasure.acSubspace_eq_top_iff _ volume).1
+    (acSubspace_spectralPVM_freeHamiltonian_eq_top hm)).1
 
 /-- The free Hamiltonian has no singular continuous part. -/
 theorem scSubspace_spectralPVM_freeHamiltonian_eq_bot (hm : m ≠ 0) :
     ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).scSubspace
-      volume = ⊥ := by
-  simpa [acSubspace_spectralPVM_freeHamiltonian_eq_top hm] using
-    ProjValMeasure.isOrtho_acSubspace_scSubspace
-      ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)) volume
+      volume = ⊥ :=
+  ((ProjValMeasure.acSubspace_eq_top_iff _ volume).1
+    (acSubspace_spectralPVM_freeHamiltonian_eq_top hm)).2
 
 /-- The pure point spectrum of the free Hamiltonian is empty. -/
 theorem ppSpectrum_spectralPVM_freeHamiltonian_eq_empty (hm : m ≠ 0) :
     ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).ppSpectrum =
-      ∅ := by
-  rw [← ProjValMeasure.spectrumOf_mem_ppSubspace, ppSubspace_spectralPVM_freeHamiltonian_eq_bot hm,
-    ProjValMeasure.spectrumOf_eq_empty_iff]
-  simp
+      ∅ :=
+  (ProjValMeasure.ppSpectrum_eq_empty_iff_ppSubspace_eq_bot _).2
+    (ppSubspace_spectralPVM_freeHamiltonian_eq_bot hm)
 
 /-- The singular continuous spectrum of the free Hamiltonian is empty. -/
 theorem scSpectrum_spectralPVM_freeHamiltonian_eq_empty (hm : m ≠ 0) :
     ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).scSpectrum
-      volume = ∅ := by
-  rw [← ProjValMeasure.spectrumOf_mem_scSubspace, scSubspace_spectralPVM_freeHamiltonian_eq_bot hm,
-    ProjValMeasure.spectrumOf_eq_empty_iff]
-  simp
+      volume = ∅ :=
+  (ProjValMeasure.scSpectrum_eq_empty_iff_scSubspace_eq_bot _ _).2
+    (scSubspace_spectralPVM_freeHamiltonian_eq_bot hm)
 
 /-- **The absolutely continuous spectrum of the free Hamiltonian is `[0, ∞)`.** -/
 theorem acSpectrum_spectralPVM_freeHamiltonian [Nontrivial F] (hm : 0 < m) :

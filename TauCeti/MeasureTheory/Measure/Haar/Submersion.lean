@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Geometry.Manifold.Submersion
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
-import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.MeasureTheory.Measure.Haar.Disintegration
 import TauCeti.Geometry.Manifold.Submersion.Split
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Measure.Haar.Differentiable
 
 /-!
@@ -53,8 +53,7 @@ pull back along submersions.
 * `MeasureTheory.AEStronglyMeasurable.comp_contDiffOn_of_surjective_fderiv`: precomposition with
   such a map preserves almost-everywhere strong measurability.
 * `MeasureTheory.Measure.map_const_mul_norm_sq_absolutelyContinuous`: for `c ≠ 0`, the image of a
-  Haar measure on a nontrivial inner product space under `x ↦ c * ‖x‖ ^ 2` is absolutely
-  continuous.
+  Haar measure on a nontrivial normed space under `x ↦ c * ‖x‖ ^ 2` is absolutely continuous.
 
 ## References
 
@@ -207,21 +206,21 @@ end MeasureTheory.AEStronglyMeasurable
 
 namespace MeasureTheory.Measure
 
-/-- For `c ≠ 0`, the image of an additive Haar measure on a nontrivial finite-dimensional inner
-product space under `x ↦ c * ‖x‖ ^ 2` is absolutely continuous with respect to Lebesgue measure. -/
+/-- For `c ≠ 0`, the image of an additive Haar measure on a nontrivial finite-dimensional normed
+space under `x ↦ c * ‖x‖ ^ 2` is absolutely continuous with respect to Lebesgue measure. -/
 theorem map_const_mul_norm_sq_absolutelyContinuous {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
     [Nontrivial V] (ν : Measure V) [ν.IsAddHaarMeasure] {c : ℝ} (hc : c ≠ 0) :
     ν.map (fun x ↦ c * ‖x‖ ^ 2) ≪ volume := by
-  -- The derivative `2c ⟪x, ·⟫` is surjective away from the origin, which is a null set.
-  have h := TauCeti.quasiMeasurePreserving_restrict_of_surjective_fderiv ν (volume : Measure ℝ)
-    (A := {0}ᶜ) (Ω := univ) (θ := fun x ↦ c * ‖x‖ ^ 2)
-    (fun x _ ↦ contDiffAt_const.mul (contDiff_norm_sq ℝ).contDiffAt) (fun x hx ↦ ?_)
-    (mapsTo_univ _ _)
-  · simpa only [Measure.restrict_univ, restrict_compl_singleton] using h.absolutelyContinuous
-  · rw [((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul c).fderiv]
+  -- The derivative `2cr` of `r ↦ c * r ^ 2` vanishes only at the origin, which is a null set.
+  have h := TauCeti.quasiMeasurePreserving_restrict_of_surjective_fderiv (volume : Measure ℝ)
+    (volume : Measure ℝ) (A := {0}ᶜ) (Ω := univ) (θ := fun r ↦ c * r ^ 2)
+    (fun _ _ ↦ by fun_prop) (fun r hr ↦ ?_) (mapsTo_univ _ _)
+  · rw [Measure.restrict_univ, restrict_compl_singleton] at h
+    exact (h.comp TauCeti.quasiMeasurePreserving_norm).absolutelyContinuous
+  · rw [((hasDerivAt_pow 2 r).const_mul c).hasFDerivAt.fderiv]
     refine LinearMap.surjective_iff_ne_zero.2 fun h₀ ↦ ?_
-    have hx' : x ≠ 0 := hx
-    simpa [hc, hx'] using DFunLike.congr_fun h₀ x
+    have hr' : r ≠ 0 := hr
+    simpa [hc, hr'] using DFunLike.congr_fun h₀ 1
 
 end MeasureTheory.Measure
