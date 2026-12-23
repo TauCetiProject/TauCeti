@@ -69,6 +69,8 @@ equal weights both nonzero maps and nonsplit extensions occur.
 * `TauCeti.isInternal_weightPart`: if every characteristic root is a Weil number, `V` is the
   internal direct sum of the weight parts of `F`.
 * `TauCeti.map_weightPart_le`: equivariant maps preserve weight parts.
+* `TauCeti.map_weightPart_of_surjective`: a surjective equivariant map carries the weight-`n` part
+  onto the weight-`n` part.
 * `TauCeti.eq_zero_of_comp_eq_of_isPure`, `TauCeti.eq_zero_of_comp_eq_of_isIotaPure`: there are
   no nonzero equivariant maps between pure spaces of different weights.
 * `TauCeti.existsUnique_isCompl_of_isPure`: an invariant subspace pure of weight `n` with
@@ -359,6 +361,30 @@ theorem map_weightPart_le (u : V →ₗ[K] W) (hu : G ∘ₗ u = u ∘ₗ F) :
     (isCoprime_weightFactor_of_eq_mul G.charpoly_monic.ne_zero hB F.charpoly) ?_
   rw [LinearMap.mem_ker, ← LinearMap.comp_apply, Module.End.aeval_comp_of_comp_eq hu,
     LinearMap.comp_apply, (mem_weightPart.1 hx), map_zero]
+
+/-- **Exactness of the weight decomposition.** A surjective linear map intertwining `F` and `G`
+carries the weight-`n` part of `F` onto the weight-`n` part of `G`. -/
+theorem map_weightPart_of_surjective (u : V →ₗ[K] W) (hu : G ∘ₗ u = u ∘ₗ F)
+    (hsurj : Function.Surjective u) : (weightPart q n F).map u = weightPart q n G := by
+  refine le_antisymm (map_weightPart_le u hu) fun y hy ↦ ?_
+  obtain ⟨B, hB, hc⟩ := exists_charpoly_eq_weightFactor_mul (q := q) (n := n) (F := F)
+  obtain ⟨x, rfl⟩ := hsurj y
+  -- The characteristic polynomial of `F` kills `G`, so its weight-`n` factor kills `u x`.
+  have hG : aeval G F.charpoly = 0 := by
+    rw [← LinearMap.cancel_right hsurj, Module.End.aeval_comp_of_comp_eq hu,
+      LinearMap.aeval_self_charpoly, LinearMap.comp_zero, LinearMap.zero_comp]
+  have hx : aeval G (weightFactor q n F.charpoly) (u x) = 0 := LinearMap.mem_ker.1 <|
+    Module.End.ker_aeval_le_ker_aeval_of_isCoprime (hB ▸ hG)
+      (isCoprime_weightFactor_of_eq_mul F.charpoly_monic.ne_zero hB G.charpoly) hy
+  -- Split `x` along the coprime factorization; the part outside the weight-`n` part maps to zero.
+  obtain ⟨s, t, hst⟩ := hc
+  refine ⟨aeval F (t * B) x, mem_weightPart.2 ?_, ?_⟩
+  · rw [← mul_apply_eq_comp, ← map_mul, mul_left_comm, ← hB, map_mul,
+      LinearMap.aeval_self_charpoly, mul_zero, LinearMap.zero_apply]
+  · have h1 := LinearMap.congr_fun (congrArg (aeval G) hst) (u x)
+    rw [map_add, map_mul, LinearMap.add_apply, mul_apply_eq_comp, hx, map_zero, zero_add,
+      map_one, one_apply_eq_self] at h1
+    rw [← LinearMap.comp_apply, ← Module.End.aeval_comp_of_comp_eq hu, LinearMap.comp_apply, h1]
 
 /-- There is no nonzero linear map intertwining an endomorphism pure of weight `n` with one pure
 of a different weight `m`. -/

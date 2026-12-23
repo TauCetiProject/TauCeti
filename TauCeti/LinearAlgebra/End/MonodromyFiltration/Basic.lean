@@ -39,6 +39,8 @@ quotients: for each `r ≥ 0`, `N ^ r (F (c + r)) ⊔ F (c - r - 1) = F (c - r)`
   two steps by `N`, for which the powers of `N` induce isomorphisms between the graded pieces
   placed symmetrically about the centre `c`.
 * `Module.End.IsMonodromyFiltration.unique`: over any semiring, such a filtration is unique.
+* `Module.End.IsMonodromyFiltration.ker_pow_succ_le`: the kernel of `N ^ (r + 1)` lies in the step
+  `c + r` of a monodromy filtration centred at `c`.
 * `Module.End.IsMonodromyFiltration.isNilpotent`: an endomorphism with a monodromy filtration is
   nilpotent.
 * `Module.End.monodromyFiltration_prodMap`: the monodromy filtration of a product of
@@ -307,6 +309,22 @@ theorem map_pow_le (hF : N.IsMonodromyFiltration c F) (k : ℕ) (a : ℤ) :
 theorem le_comap_pow (hF : N.IsMonodromyFiltration c F) {k : ℕ} {a b : ℤ} (h : a - 2 * k ≤ b) :
     F a ≤ (F b).comap (N ^ k) :=
   map_le_iff_le_comap.1 ((hF.map_pow_le k a).trans (hF.monotone h))
+
+/-- The kernel of `N ^ (r + 1)` lies in the step `c + r` of a monodromy filtration, because `N ^ s`
+is injective on `gr_{c + s}` for every `s > r`. -/
+theorem ker_pow_succ_le (hF : N.IsMonodromyFiltration c F) (r : ℕ) :
+    LinearMap.ker (N ^ (r + 1)) ≤ F (c + r) := by
+  intro x hx
+  have key (n : ℕ) : x ∈ F (c + (r + n : ℕ)) → x ∈ F (c + r) := by
+    induction n with
+    | zero => exact id
+    | succ n ih =>
+      refine fun hn ↦ ih ?_
+      have h0 : (N ^ (r + (n + 1))) x = 0 := pow_map_zero_of_le (by omega) hx
+      have := (hF.inf_comap_pow (r + (n + 1))).le ⟨hn, by simp [h0]⟩
+      rwa [show c + ((r + (n + 1) : ℕ) : ℤ) - 1 = c + (r + n : ℕ) by push_cast; ring] at this
+  obtain ⟨B, hB⟩ := hF.exists_eq_top_and_eq_bot
+  exact key B (((hB _).1 (by push_cast; omega)).ge mem_top)
 
 /-- An endomorphism with a monodromy filtration is nilpotent: a power of `N` lowers the step
 where the filtration is everything to a step where it vanishes. -/
