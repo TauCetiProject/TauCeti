@@ -235,7 +235,7 @@ theorem IsAnalyticFamilyAt.exists_sectionValue_eq_inl_add_inr {M : Type u} [AddC
   · rw [chartPoint_val, Scheme.Hom.comp_preimage, hU.fromSpec_preimage_self,
       Scheme.Hom.preimage_top]
   · rw [chartPoint_val, Scheme.Hom.sectionValue_specMap_comp_fromSpec]
-    rfl
+    simp [ρ]
 
 /-- **Jets exist**: a family of points analytic at `w` has a jet at `w` in every direction. On an
 affine open neighbourhood `U` of `φ w` it is the point of the ring homomorphism
