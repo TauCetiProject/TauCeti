@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
+public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # The test function `a ⋆ 1_U` of an element of the group algebra
@@ -22,8 +24,9 @@ The map `a ↦ a ⋆ 1_U` is how elements of the group algebra are turned into t
 locally profinite group such as the finite adelic points of a reductive group: it is `R`-linear,
 intertwines left multiplication on `R[G]` with left translation of functions, is unchanged by right
 multiplication by elements of `U`, and its image is exactly the space of test functions invariant
-under right translation by `U`. On a weakly locally compact nonarchimedean group every test
-function is of the form `a ⋆ 1_U` for some compact open subgroup `U`.
+under right translation by `U`. On a topological group with a compact open subgroup, for instance a
+locally profinite group, every test function is of the form `a ⋆ 1_U` for some compact open subgroup
+`U`.
 
 ## Main definitions
 
@@ -49,8 +52,11 @@ function is of the form `a ⋆ 1_U` for some compact open subgroup `U`.
 * `TauCeti.mem_range_convIndicator_iff`: the test functions of the form `a ⋆ 1_U` are those
   invariant under right translation by `U`; `TauCeti.mem_range_cosetIndicator_iff` is the same
   description of the image of `R[G ⧸ U]`.
-* `TauCeti.exists_convIndicator_eq`: on a weakly locally compact nonarchimedean group, every test
-  function is `a ⋆ 1_U` for some compact open subgroup `U` and some `a ∈ R[G]`.
+* `TauCeti.exists_convIndicator_eq`: if `G` has a compact open subgroup, every test function is
+  `a ⋆ 1_U` for some compact open subgroup `U` and some `a ∈ R[G]`; for a nonzero test function no
+  assumption on `G` is needed (`TauCeti.exists_convIndicator_eq_of_ne_zero`).
+  `TauCeti.exists_cosetIndicator_eq` and `TauCeti.exists_cosetIndicator_eq_of_ne_zero` are the same
+  statements for `R[G ⧸ U]`.
 * `TauCeti.convIndicator_mapDomain_eq_indicator`: if `q` sends each supported `b` into the
   left coset `bK` and into an open subgroup `M`, then cutting `K` to `K ⊓ M` and pushing `a`
   forward along `q` restricts `a ⋆ 1_K` to `M`.
@@ -320,17 +326,62 @@ theorem mem_range_cosetIndicator_iff {f : compactlySupported R G R} :
 
 end CommSemiring
 
-/-- **Every test function is some `a ⋆ 1_U`.** On a weakly locally compact nonarchimedean group,
+section Exists
+
+variable [IsTopologicalGroup G]
+
+/-- **Every nonzero test function is some `a ⋆ 1_U`**, for a compact open subgroup `U` and an
+element `a` of the group algebra. No assumption on the topological group `G` is needed. -/
+theorem exists_convIndicator_eq_of_ne_zero [Semiring R] {f : compactlySupported R G R}
+    (hf : f ≠ 0) :
+    ∃ (U : OpenSubgroup G) (hU : IsCompact (U : Set G)) (a : R[G]), convIndicator R U hU a = f := by
+  obtain ⟨y, hy⟩ : ∃ y, (f : LocallyConstant G R) y ≠ 0 := by
+    by_contra! h
+    exact hf (compactlySupported.ext h)
+  have hfc := mem_compactlySupported.1 f.property
+  let U : OpenSubgroup G := ⟨rightTranslationStabilizer (f : LocallyConstant G R),
+    isOpen_rightTranslationStabilizer_of_hasCompactSupport
+      (LocallyConstant.isLocallyConstant _) hfc⟩
+  -- The stabilizer `U` is closed, and `y U` lies in the compact support of `f`.
+  have hU : IsCompact (U : Set G) := by
+    refine ((Homeomorph.mulLeft y).isCompact_preimage.2 hfc).of_isClosed_subset U.isClosed
+      fun u hu ↦ subset_tsupport _ ?_
+    rwa [mem_support, Homeomorph.coe_mulLeft, mem_rightTranslationStabilizer.1 hu]
+  obtain ⟨a, ha⟩ := (mem_range_convIndicator_iff (hU := hU)).2 fun u hu ↦
+    mem_rightTranslationStabilizer.1 hu
+  exact ⟨U, hU, a, ha⟩
+
+/-- **Every test function is some `a ⋆ 1_U`.** On a topological group with a compact open subgroup,
 in particular on a locally profinite group, every locally constant function with compact support
 is the test function `a ⋆ 1_U` of an element `a` of the group algebra, for some compact open
 subgroup `U`. -/
-theorem exists_convIndicator_eq [Semiring R] [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
+theorem exists_convIndicator_eq [Semiring R] [Nonempty (CompactOpenSubgroup G)]
     (f : compactlySupported R G R) :
     ∃ (U : OpenSubgroup G) (hU : IsCompact (U : Set G)) (a : R[G]), convIndicator R U hU a = f := by
-  obtain ⟨U, hU, hf⟩ :=
-    exists_isCompact_openSubgroup_forall_mul_eq (mem_compactlySupported.1 f.property)
-  obtain ⟨a, ha⟩ := mem_range_convIndicator_iff.2 fun u hu x ↦ (hf u hu x).2
-  exact ⟨U, hU, a, ha⟩
+  by_cases hf : f = 0
+  · let K := Classical.arbitrary (CompactOpenSubgroup G)
+    exact ⟨K.toOpenSubgroup, K.isCompact, 0, by rw [map_zero, hf]⟩
+  · exact exists_convIndicator_eq_of_ne_zero hf
+
+/-- **A nonzero test function has a level**: it is a combination of indicators of cosets of a
+compact open subgroup. No assumption on the topological group `G` is needed. -/
+theorem exists_cosetIndicator_eq_of_ne_zero [CommSemiring R] {f : compactlySupported R G R}
+    (hf : f ≠ 0) :
+    ∃ (K : CompactOpenSubgroup G) (x : R[G ⧸ (K.toOpenSubgroup : Subgroup G)]),
+      cosetIndicator R K.toOpenSubgroup K.isCompact x = f := by
+  obtain ⟨U, hU, a, rfl⟩ := exists_convIndicator_eq_of_ne_zero hf
+  exact ⟨⟨U, hU⟩, _, cosetIndicator_mapDomain a⟩
+
+/-- Every test function is a combination of indicators of cosets of a compact open subgroup, as soon
+as `G` has a compact open subgroup, for instance if `G` is locally profinite. -/
+theorem exists_cosetIndicator_eq [CommSemiring R] [Nonempty (CompactOpenSubgroup G)]
+    (f : compactlySupported R G R) :
+    ∃ (K : CompactOpenSubgroup G) (x : R[G ⧸ (K.toOpenSubgroup : Subgroup G)]),
+      cosetIndicator R K.toOpenSubgroup K.isCompact x = f := by
+  obtain ⟨U, hU, a, rfl⟩ := exists_convIndicator_eq f
+  exact ⟨⟨U, hU⟩, _, cosetIndicator_mapDomain a⟩
+
+end Exists
 
 /-- **Cutting a test function after removing a component.** If `q` sends each supported `b` into
 the left coset `bK` and into an open subgroup `M`, then the test function at `K ⊓ M` of the

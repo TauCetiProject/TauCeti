@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Transfer
+import TauCeti.Algebra.GroupAction.CosetRepresentation
+import TauCeti.RepresentationTheory.Rep.OfMulAction
 
 /-!
 # Right translation between permutation representations on cosets
@@ -126,54 +128,47 @@ theorem cosetProjection_comp_cosetTranslation {g : G} (h : ConjAct.toConjAct g �
   ext1
   simp [IntertwiningMap.comp_apply]
 
-/-- **Translation onto the conjugate is pullback of functions**: for `V = g U g⁻¹`, the coefficient
-of the translate of `x` at `y V` is the coefficient of `x` at `y g U`. -/
-theorem coeff_cosetTranslation {g : G} (h : ConjAct.toConjAct g • U = V)
-    (x : MonoidAlgebra A (G ⧸ U)) (y : G) :
-    (cosetTranslation A g h.le x).coeff (y : G ⧸ V) = x.coeff ((y * g : G) : G ⧸ U) := by
-  classical
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x x' hx hx' => simp [hx, hx']
-  | single q c =>
-    obtain ⟨z, rfl⟩ := QuotientGroup.mk_surjective q
-    have key : (y : G ⧸ V) = ((z * g⁻¹ : G) : G ⧸ V) ↔ ((y * g : G) : G ⧸ U) = z := by
-      rw [QuotientGroup.eq, QuotientGroup.eq, ← h, Subgroup.mem_pointwise_smul_iff_inv_smul_mem,
-        ← map_inv, ConjAct.toConjAct_smul]
-      simp [mul_assoc]
-    simp only [cosetTranslation_single, MonoidAlgebra.coeff_single, Finsupp.single_apply, key]
-
 section Equiv
 
 variable (A) in
 /-- **Right translation onto the conjugate** `V = g U g⁻¹`, as an equivalence
-`A[G ⧸ U] ≃ A[G ⧸ V]`, `x U ↦ x g⁻¹ V`. -/
+`A[G ⧸ U] ≃ A[G ⧸ V]`, `x U ↦ x g⁻¹ V`: the equivalence of permutation representations induced by
+`Subgroup.quotientEquivOfConjAct`. -/
 def cosetTranslationEquiv (g : G) (h : ConjAct.toConjAct g • U = V) :
-    (ofMulAction A G (G ⧸ U)).Equiv (ofMulAction A G (G ⧸ V)) where
-  __ := cosetTranslation A g h.le
-  invFun := cosetTranslation A g⁻¹ (by rw [map_inv, ← h, inv_smul_smul])
-  left_inv x := by
-    simp [← IntertwiningMap.comp_apply]
-  right_inv x := by
-    simp [← IntertwiningMap.comp_apply]
+    (ofMulAction A G (G ⧸ U)).Equiv (ofMulAction A G (G ⧸ V)) :=
+  TauCeti.ofMulActionEquivCongr A (Subgroup.quotientEquivOfConjAct h)
+    (Subgroup.quotientEquivOfConjAct_smul h)
 
 @[simp]
 theorem toIntertwiningMap_cosetTranslationEquiv (g : G) (h : ConjAct.toConjAct g • U = V) :
-    (cosetTranslationEquiv A g h).toIntertwiningMap = cosetTranslation A g h.le :=
-  (rfl)
+    (cosetTranslationEquiv A g h).toIntertwiningMap = cosetTranslation A g h.le := by
+  ext1
+  simp [cosetTranslationEquiv]
 
 @[simp]
 theorem cosetTranslationEquiv_apply (g : G) (h : ConjAct.toConjAct g • U = V)
     (x : MonoidAlgebra A (G ⧸ U)) :
     cosetTranslationEquiv A g h x = cosetTranslation A g h.le x :=
-  (rfl)
+  congr($(toIntertwiningMap_cosetTranslationEquiv g h) x)
 
 /-- The inverse of translation by `g` is translation by `g⁻¹`. -/
 @[simp]
 theorem cosetTranslationEquiv_symm (g : G) (h : ConjAct.toConjAct g • U = V) :
     (cosetTranslationEquiv A g h).symm =
-      cosetTranslationEquiv A g⁻¹ (by rw [map_inv, ← h, inv_smul_smul]) :=
-  Equiv.ext (funext fun _ ↦ (rfl))
+      cosetTranslationEquiv A g⁻¹ (by rw [map_inv, ← h, inv_smul_smul]) := by
+  have key : (cosetTranslationEquiv A g h).symm.toIntertwiningMap =
+      cosetTranslation A g⁻¹ (by rw [map_inv, ← h, inv_smul_smul]) := by
+    ext1
+    simp [cosetTranslationEquiv]
+  exact Equiv.ext <| funext fun x ↦ by simpa using congr($key x)
+
+/-- **Translation onto the conjugate is pullback of functions**: for `V = g U g⁻¹`, the coefficient
+of the translate of `x` at `y V` is the coefficient of `x` at `y g U`. -/
+theorem coeff_cosetTranslation {g : G} (h : ConjAct.toConjAct g • U = V)
+    (x : MonoidAlgebra A (G ⧸ U)) (y : G) :
+    (cosetTranslation A g h.le x).coeff (y : G ⧸ V) = x.coeff ((y * g : G) : G ⧸ U) := by
+  rw [← cosetTranslationEquiv_apply g h, cosetTranslationEquiv,
+    TauCeti.coeff_ofMulActionEquivCongr, Subgroup.quotientEquivOfConjAct_symm_mk]
 
 end Equiv
 

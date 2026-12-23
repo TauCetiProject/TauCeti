@@ -34,8 +34,8 @@ Sending the coset `g K` to its indicator function embeds `R[G ⧸ K]` into `C_c^
   `R` nonzero and `G` locally profinite, Hausdorff and not discrete.
 
 Only the last statement uses that `G` is locally profinite. For the others, a nonzero test function
-on a topological group has a compact open stabilizer under right translation
-(`TauCeti.exists_cosetIndicator_eq_of_ne_zero`), and a group without compact open subgroups has no
+on a topological group is a combination of indicators of cosets of some compact open subgroup
+(`TauCeti.exists_cosetIndicator_eq_of_ne_zero`), so a group without compact open subgroups has no
 nonzero test function.
 
 ## Main definitions
@@ -154,38 +154,9 @@ section Desc
 variable {R G V : Type*} [CommSemiring R] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [AddCommMonoid V] [Module R V] {σ : Representation R G V}
 
-/-- **A nonzero test function has a level**: it is a combination of indicators of cosets of a
-compact open subgroup, namely of its stabilizer under right translation. No assumption on the
-topological group `G` is needed. -/
-theorem exists_cosetIndicator_eq_of_ne_zero {f : compactlySupported R G R} (hf : f ≠ 0) :
-    ∃ (K : CompactOpenSubgroup G) (x : R[G ⧸ (K.toOpenSubgroup : Subgroup G)]),
-      cosetIndicator R K.toOpenSubgroup K.isCompact x = f := by
-  obtain ⟨y, hy⟩ : ∃ y, (f : LocallyConstant G R) y ≠ 0 := by
-    by_contra! h
-    exact hf (compactlySupported.ext h)
-  let U : OpenSubgroup G := ⟨(compactlySupportedRightRep R G R).stabilizer f,
-    (isSmooth_compactlySupportedRightRep (R := R) (G := G) (M := R)).isOpen_stabilizer f⟩
-  -- The stabilizer `U` is closed, and `y U` lies in the compact support of `f`.
-  have hU : IsCompact (U : Set G) := by
-    refine ((Homeomorph.mulLeft y).isCompact_preimage.2
-      (mem_compactlySupported.1 f.property)).of_isClosed_subset U.isClosed fun u hu ↦ ?_
-    refine subset_tsupport _ ?_
-    rwa [Function.mem_support, Homeomorph.coe_mulLeft, ← compactlySupportedRightRep_apply_coe,
-      mem_stabilizer.1 hu]
-  exact ⟨⟨U, hU⟩, mem_range_cosetIndicator_iff.2 fun u hu ↦ mem_stabilizer.1 hu⟩
-
-/-- Every test function is a combination of indicators of cosets of a compact open subgroup, as soon
-as `G` has a compact open subgroup, for instance if `G` is locally profinite. -/
-theorem exists_cosetIndicator_eq [Nonempty (CompactOpenSubgroup G)]
-    (f : compactlySupported R G R) :
-    ∃ (K : CompactOpenSubgroup G) (x : R[G ⧸ (K.toOpenSubgroup : Subgroup G)]),
-      cosetIndicator R K.toOpenSubgroup K.isCompact x = f := by
-  by_cases hf : f = 0
-  · exact ⟨Classical.arbitrary _, 0, by rw [map_zero, hf]⟩
-  · exact exists_cosetIndicator_eq_of_ne_zero hf
-
 /-- Two intertwining maps out of the test functions that agree on the indicators of the cosets of
 every compact open subgroup are equal. -/
+@[ext]
 theorem compactlySupportedRep_intertwiningMap_ext
     {φ ψ : IntertwiningMap (compactlySupportedRep R G G R) σ}
     (h : ∀ K : CompactOpenSubgroup G,
@@ -400,15 +371,14 @@ variable {R G}
 
 /-- **The inverse limit of the tower of levels along the projections is not smooth**, unless `G` is
 discrete: for a locally profinite group `G` whose points are closed and a nontrivial ring `R`, the
-limit in all representations is smooth exactly when `G` is discrete. The reason is that the vector
-of the limit with component the coset `K` at every level `K`, the Dirac measure at `1`, has trivial
-stabilizer. -/
+limit in all representations is smooth exactly when `G` is discrete. -/
 theorem isSmooth_iff_discreteTopology_of_isLimit_cosetProjectionFunctor [Nontrivial R]
     [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] [T1Space G]
     {c : Cone (cosetProjectionFunctor R G ⋙ SmoothRep.ι R G)} (hc : IsLimit c) :
     IsSmooth c.pt.ρ ↔ DiscreteTopology G := by
   refine ⟨fun h ↦ ?_, fun _ ↦ inferInstance⟩
   -- The projections `R[G ⧸ ⊥] → R[G ⧸ K]` form a cone; `v` is the image of the basis vector at `1`.
+  -- Its component at every level `K` is the coset `K`, so it has trivial stabilizer.
   let d : Cone (cosetProjectionFunctor R G ⋙ SmoothRep.ι R G) :=
     { pt := .of (ofMulAction R G (G ⧸ (⊥ : Subgroup G)))
       π.app K := Rep.ofHom (cosetProjection R bot_le)
