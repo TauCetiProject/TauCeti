@@ -199,12 +199,9 @@ theorem quadricMeasure_apply {s : Set (SplitIndex 1 ι → A)} (hs : MeasurableS
 /-- The quadric measure is nonzero: it is the image of a product of nonzero measures. -/
 theorem quadricMeasure_ne_zero : P.quadricMeasure T β ≠ 0 := by
   have := P.isAddHaarMeasure_volume
-  rw [quadricMeasure_def, Ne, Measure.map_eq_zero_iff (P.measurable_quadricChart T β).aemeasurable,
-    ← Measure.measure_univ_eq_zero, ← Set.univ_prod_univ, Measure.prod_prod, ← Set.univ_prod_univ,
-    Measure.prod_prod]
-  exact mul_ne_zero (Measure.measure_univ_ne_zero.2 (NeZero.ne _))
-    (mul_ne_zero (Measure.measure_univ_ne_zero.2 (NeZero.ne (volume : Measure (ι → A))))
-      (Measure.measure_univ_ne_zero.2 (NeZero.ne _)))
+  have : SFinite P.ν := inferInstance
+  rw [quadricMeasure_def]
+  exact (Measure.map_ne_zero_iff (P.measurable_quadricChart T β).aemeasurable).2 (NeZero.ne _)
 
 open ProbabilityTheory in
 /-- The quadric measures are an s-finite kernel in the skew level `β`. -/
