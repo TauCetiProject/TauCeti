@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.TangentSpace.Basic
 public import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # The tangent map of a morphism over a field
@@ -129,9 +130,9 @@ theorem algebraMap_zariskiTangentSpaceEquivDual_apply
     (v : ZariskiTangentSpace X x) (w : ZariskiCotangentSpace X x) :
     algebraMap k (ResidueField (X.presheaf.stalk x)) (zariskiTangentSpaceEquivDual hx v w) =
       v w := by
-  rw [zariskiTangentSpaceEquivDual, LinearEquiv.trans_apply]
-  -- By definition, `LinearEquiv.congrRight` composes with the given equivalence, and the inverse of
-  -- `LinearMap.extendScalarsOfSurjectiveEquiv` does not change the values of a linear map.
+  rw [zariskiTangentSpaceEquivDual, LinearEquiv.trans_apply,
+    LinearMap.extendScalarsOfSurjectiveEquiv_symm_apply, LinearEquiv.congrRight_apply_apply,
+    LinearMap.restrictScalars_apply]
   exact (LinearEquiv.ofBijective (Algebra.linearMap k (ResidueField (X.presheaf.stalk x)))
     ⟨(algebraMap k _).injective, hx⟩).apply_symm_apply (v w)
 

@@ -66,6 +66,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
   local rings as `k`-algebras.
 * `Scheme.baseStalkResidueFieldIsScalarTower`: compatibility of the base, stalk, and residue-field
   algebra structures.
+* `Scheme.algebraMap_residueField_surjective_iff`: the residue field at a point is `k` exactly when
+  that of the local ring is.
 * `Scheme.baseStalkFunctionFieldIsScalarTower`: compatibility of the base, stalk, and
   function-field algebra structures.
 * `Scheme.residueFieldBaseAlgebra_eq_compHom`: the base-ring algebra structure on a residue field
@@ -269,6 +271,18 @@ instance baseStalkResidueFieldIsScalarTower (x : X) :
   rw [Scheme.algebraMap_residueField_eq_residue_comp_baseRingToStalk,
     Scheme.algebraMap_stalk_residueField_eq_residue,
     Scheme.algebraMap_stalk_eq_baseRingToStalk]
+
+/-- The point `x` has residue field `k` as a point of the scheme `X`, that is, `k → κ(x)` is
+surjective, exactly when `k` maps onto the residue field of the local ring `𝒪_{X,x}`. -/
+lemma algebraMap_residueField_surjective_iff (x : X) :
+    Function.Surjective (algebraMap k (X.residueField x)) ↔
+      Function.Surjective (algebraMap k (IsLocalRing.ResidueField (X.presheaf.stalk x))) := by
+  rw [IsScalarTower.algebraMap_eq k (X.presheaf.stalk x) (X.residueField x),
+    IsScalarTower.algebraMap_eq k (X.presheaf.stalk x)
+      (IsLocalRing.ResidueField (X.presheaf.stalk x))]
+  -- `X.residueField x` is by definition the residue field of the stalk, and the algebra maps from
+  -- the stalk to both are the residue map. No lemma states this equality of types.
+  exact .rfl
 
 /-- The residue at `x` of the image of a base ring element in the stalk is the evaluation at `x`
 of the corresponding global function: both are the germ at `x` followed by the residue map. -/
@@ -772,15 +786,14 @@ theorem stalkAlgHom_bijective (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y
 the local ring of `X` at `x`, as `k`-algebras. -/
 def stalkAlgEquivOfIsOpenImmersion (f : X ⟶ Y) [IsOpenImmersion f] [f.IsOver (Spec (.of k))]
     (x : X) : Y.presheaf.stalk (f x) ≃ₐ[k] X.presheaf.stalk x :=
-  AlgEquiv.ofCommutes (e := (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv)
-    (stalkMap_algebraMap k f x)
+  .ofBijective (f.stalkAlgHom k rfl) (f.stalkAlgHom_bijective k rfl)
 
 /-- `stalkAlgEquivOfIsOpenImmersion` is the stalk map. -/
 @[simp]
 lemma stalkAlgEquivOfIsOpenImmersion_apply (f : X ⟶ Y) [IsOpenImmersion f]
     [f.IsOver (Spec (.of k))] (x : X) (a : Y.presheaf.stalk (f x)) :
-    f.stalkAlgEquivOfIsOpenImmersion k x a = f.stalkMap x a :=
-  (rfl)
+    f.stalkAlgEquivOfIsOpenImmersion k x a = f.stalkMap x a := by
+  rw [stalkAlgEquivOfIsOpenImmersion, AlgEquiv.ofBijective_apply, stalkAlgHom_rfl_apply]
 
 end StalkMap
 

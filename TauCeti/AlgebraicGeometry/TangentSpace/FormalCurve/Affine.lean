@@ -121,7 +121,6 @@ theorem formalCurveSpan_kernelPoint_eq_top [Algebra.FormallySmooth k A] :
   have hx : Function.Surjective
       (algebraMap k (ResidueField ((Spec (.of A)).presheaf.stalk ρ.kernelPoint))) := fun a ↦
     ⟨e.symm a, by rw [← e.commutes, Algebra.algebraMap_self_apply, e.apply_symm_apply]⟩
-  -- `Scheme.residueField` is the residue field of the stalk, by definition.
-  exact formalCurveSpan_eq_top hx
+  exact formalCurveSpan_eq_top ((Scheme.algebraMap_residueField_surjective_iff k _ _).mpr hx)
 
 end TauCeti.AlgebraicGeometry

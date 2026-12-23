@@ -233,7 +233,8 @@ theorem formalCurveDerivatives_eq_univ [Algebra.FormallySmooth k (X.presheaf.sta
     (hx : Function.Surjective (algebraMap k (X.residueField x))) :
     formalCurveDerivatives k X x = Set.univ :=
   Set.eq_univ_of_forall fun v ↦ mem_formalCurveDerivatives_iff.mpr <|
-    Algebra.FormallySmooth.exists_curveDerivative_eq hx v
+    Algebra.FormallySmooth.exists_curveDerivative_eq
+      ((X.algebraMap_residueField_surjective_iff k x).mp hx) v
 
 /-- At a `k`-rational point whose local ring is formally smooth over `k`, the curve span is the
 whole tangent space. -/

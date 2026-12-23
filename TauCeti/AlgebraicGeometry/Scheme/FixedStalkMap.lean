@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import Mathlib.CategoryTheory.Endomorphism
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
 
 /-!
 # Stalk maps at fixed points
@@ -149,19 +149,18 @@ theorem _root_.CategoryTheory.End.fixedStalkAlgHom_toLinearMap_pow_eq_one
 variable [IsLocalRing R]
 
 /-- Evaluation along a section over a local ring as an algebra homomorphism from the stalk
-at the image of the closed point to the base ring. -/
+at the image of the closed point to the base ring. It is `stalkAlgHom` for the section, followed by
+the identification of the stalk of `Spec R` at the closed point with `R`. -/
 noncomputable def sectionStalkAlgHom (p : Spec (.of R) ⟶ X) (f : X ⟶ Spec (.of R))
     (hp : p ≫ f = 𝟙 _) :
     letI : X.Over (Spec (.of R)) := ⟨f⟩
     X.presheaf.stalk (p (IsLocalRing.closedPoint R)) →ₐ[R] R := by
   letI : X.Over (Spec (.of R)) := ⟨f⟩
-  have h : X.fromSpecStalk (p (IsLocalRing.closedPoint R)) ≫ f =
-      Spec.map (CommRingCat.ofHom
-        (algebraMap R (X.presheaf.stalk (p (IsLocalRing.closedPoint R))))) :=
-    Scheme.fromSpecStalk_comp_over R X _
-  exact Spec.homEquivAlgHom ⟨Spec.map (Scheme.stalkClosedPointTo p), by
-    rw [Spec.algebraMap, ← h, Scheme.Spec_stalkClosedPointTo_fromSpecStalk_assoc, hp,
-      Spec.algebraMap, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]⟩
+  haveI : p.IsOver (Spec (.of R)) := ⟨by
+    rw [specOverSpec_over, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+    exact hp⟩
+  exact (TauCeti.AlgebraicGeometry.StructureSheaf.closedPointStalkAlgEquiv R (.of R)).toAlgHom.comp
+    (p.stalkAlgHom R rfl)
 
 /-- The algebra homomorphism evaluating a section agrees with its ring map on stalk elements. -/
 @[simp]
@@ -169,8 +168,8 @@ theorem sectionStalkAlgHom_apply (p : Spec (.of R) ⟶ X) (f : X ⟶ Spec (.of R
     (hp : p ≫ f = 𝟙 _) (y : X.presheaf.stalk (p (IsLocalRing.closedPoint R))) :
     p.sectionStalkAlgHom f hp y = Scheme.stalkClosedPointTo p y := by
   let : X.Over (Spec (.of R)) := ⟨f⟩
-  unfold sectionStalkAlgHom
-  exact DFunLike.congr_fun (Spec.homEquivAlgHom_apply_specMap_toRingHom _ _) y
+  rw [sectionStalkAlgHom, AlgHom.comp_apply, stalkAlgHom_rfl_apply, AlgEquiv.coe_toAlgHom,
+    TauCeti.AlgebraicGeometry.StructureSheaf.closedPointStalkAlgEquiv_stalkMap]
 
 /-- A section is invariant under an endomorphism over the affine base if evaluation at the
 section is invariant under the induced endomorphism of the stalk at its closed point. -/

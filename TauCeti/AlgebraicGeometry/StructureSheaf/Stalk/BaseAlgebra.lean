@@ -34,6 +34,8 @@ instance search for `Scheme.Hom.IsOver` in importers of that file.
   `k`-algebra `R`, the map to the stalk at the closed point is bijective.
 * `TauCeti.AlgebraicGeometry.StructureSheaf.closedPointStalkAlgEquiv`: for a local `k`-algebra `R`,
   the stalk of `Spec R` at the closed point is `R`, as a `k`-algebra.
+* `TauCeti.AlgebraicGeometry.StructureSheaf.closedPointStalkAlgEquiv_stalkMap`: under this
+  identification, the stalk map of `f : Spec R ⟶ X` is Mathlib's `Scheme.stalkClosedPointTo f`.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_stalkAlgHom_eq`: local homomorphisms of `k`-algebras
   from a stalk of `X` to `R` come from morphisms `Spec R ⟶ X` over `Spec k`.
 * `TauCeti.AlgebraicGeometry.StructureSheaf.isScalarTower_functionField_Spec`: for a `k`-algebra
@@ -135,6 +137,25 @@ lemma closedPointStalkAlgEquiv_symm_apply [IsLocalRing R] (r : R) :
       StructureSheaf.toStalk R (specClosedPoint R) r := by
   rw [closedPointStalkAlgEquiv, AlgEquiv.symm_symm, AlgEquiv.ofBijective_apply, coe_toStalkAlgHom]
 
+/-- The ring homomorphism underlying `closedPointStalkAlgEquiv` is Mathlib's
+`stalkClosedPointIso`. Not a simp lemma, because `closedPointStalkAlgEquiv_toStalk` evaluates
+`closedPointStalkAlgEquiv` on germs. -/
+lemma closedPointStalkAlgEquiv_apply [IsLocalRing R]
+    (a : (Spec R).presheaf.stalk (specClosedPoint R)) :
+    closedPointStalkAlgEquiv k R a = (stalkClosedPointIso R).hom a := by
+  apply (closedPointStalkAlgEquiv k R).symm.injective
+  rw [AlgEquiv.symm_apply_apply, closedPointStalkAlgEquiv_symm_apply, ← stalkClosedPointIso_inv]
+  exact ((stalkClosedPointIso R).hom_inv_id_apply a).symm
+
+/-- Pulling a germ back along a morphism `f : Spec R ⟶ X` and identifying the stalk at the closed
+point with `R` is Mathlib's `Scheme.stalkClosedPointTo`. -/
+@[simp]
+lemma closedPointStalkAlgEquiv_stalkMap [IsLocalRing R] {X : Scheme.{u}} (f : Spec R ⟶ X)
+    (a : X.presheaf.stalk (f (specClosedPoint R))) :
+    closedPointStalkAlgEquiv k R (f.stalkMap (specClosedPoint R) a) =
+      Scheme.stalkClosedPointTo f a := by
+  rw [closedPointStalkAlgEquiv_apply, Scheme.stalkClosedPointTo, CommRingCat.comp_apply]
+
 /-- `closedPointStalkAlgEquiv` takes the germ of an element of `R` at the closed point to the
 element. -/
 @[simp]
@@ -185,23 +206,17 @@ theorem exists_stalkAlgHom_eq (φ : X.presheaf.stalk x →ₐ[k] R) [IsLocalHom 
     -- the composite ring homomorphism. `CommRingCat.ofHom_comp` does not rewrite here, because the
     -- stalk is the carrier of a colimit in `CommRingCat` and not syntactically of the form `.of _`.
     exact congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g)) φ.comp_algebraMap⟩
-  have h : γ (specClosedPoint (.of R)) = x := hx
-  have key : X.presheaf.stalkSpecializes (specializes_of_eq h) ≫
-      γ.stalkMap (specClosedPoint (.of R)) =
-        f ≫ StructureSheaf.toStalk (CommRingCat.of R) (specClosedPoint (.of R)) := by
-    rw [← stalkClosedPointIso_inv]
-    -- `hγf` is this equation by definition: `Scheme.stalkClosedPointTo γ` is the stalk map of `γ`
-    -- followed by `stalkClosedPointIso`, and `stalkCongr` consists of the two specialization maps.
-    exact (Iso.inv_comp_eq (X.presheaf.stalkCongr (.of_eq h))).mpr
-      (((Iso.eq_comp_inv _).mpr hγf).trans (Category.assoc ..))
-  refine ⟨γ, hγ, h, AlgHom.ext fun a ↦
-    (StructureSheaf.closedPointStalkAlgEquiv k (.of R)).symm.injective ?_⟩
-  have key' := congr($key a)
-  rw [CommRingCat.comp_apply, CommRingCat.comp_apply f] at key'
-  rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply,
-    StructureSheaf.closedPointStalkAlgEquiv_symm_apply, γ.stalkAlgHom_apply k h]
-  -- `f a` is `φ a`, by definition of the local abbreviation `f`.
-  exact key'
+  rw [SpecToEquivOfLocalRing_apply_fst] at hx
+  rw [SpecToEquivOfLocalRing_apply_snd_coe] at hγf
+  refine ⟨γ, hγ, hx, AlgHom.ext fun a ↦ ?_⟩
+  have hf' : X.presheaf.stalkSpecializes (specializes_of_eq hx) ≫ Scheme.stalkClosedPointTo γ =
+      f := by
+    rw [← TopCat.Presheaf.stalkCongr_inv X.presheaf (.of_eq hx)]
+    exact (Iso.inv_comp_eq _).mpr hγf
+  rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, γ.stalkAlgHom_apply k hx,
+    StructureSheaf.closedPointStalkAlgEquiv_stalkMap, ← CommRingCat.comp_apply, hf']
+  -- `f` abbreviates `CommRingCat.ofHom φ`.
+  exact congr($(CommRingCat.hom_ofHom φ.toRingHom) a)
 
 end Scheme
 

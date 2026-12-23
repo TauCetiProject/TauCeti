@@ -48,9 +48,10 @@ interface used by every later construction at the identity — the zero section
 `AbelianVariety.zeroSection`, the identity point `AbelianVariety.zeroPoint`, which is a closed
 point (`AbelianVariety.isClosed_singleton_zeroPoint`), and the resulting
 identification `AbelianVariety.zeroResidueFieldRingEquiv : κ(0) ≃+* K` of the residue field there
-with the ground field, with its `K`-algebra instance. These specialize the rational-point API of
+with the ground field. These specialize the rational-point API of
 `TauCeti.AlgebraicGeometry.RationalPoint.Basic` at the unit section; the tangent space built on
-them lives in `TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace`.
+them, and the comparison of this identification with the `K`-algebra structure of `κ(0)`, live in
+`TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace`.
 
 No external mathematics is vendored; the proofs reuse Mathlib's `Over`/`GrpObj` monoidal API, the
 `GeometricallyIntegral`/`IsProper` morphism-property instances, and the commutativity theorem in
@@ -209,19 +210,6 @@ lemma zeroResidueFieldRingEquiv_residue (D : AbelianVariety K)
   simpa only [ConcreteCategory.comp_apply] using
     congrArg (fun (F : _ ⟶ CommRingCat.of K) ↦
       F ((D.toScheme.presheaf.stalkCongr (.of_eq D.zeroPoint_def)).hom a)) h
-
-/-- The residue field at the identity is a `K`-algebra through `zeroResidueFieldRingEquiv`. -/
-noncomputable instance algebraZeroResidueField (A : AbelianVariety K) :
-    Algebra K (IsLocalRing.ResidueField (A.toScheme.presheaf.stalk A.zeroPoint)) :=
-  A.zeroResidueFieldRingEquiv.symm.toRingHom.toAlgebra
-
-/-- The structure map of the `K`-algebra `κ(0)` is the inverse of
-`zeroResidueFieldRingEquiv`. -/
-@[simp]
-lemma algebraMap_zeroResidueField (A : AbelianVariety K) (k : K) :
-    algebraMap K (IsLocalRing.ResidueField (A.toScheme.presheaf.stalk A.zeroPoint)) k =
-      A.zeroResidueFieldRingEquiv.symm k := by
-  rw [RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- A constructor for abelian varieties from Mathlib's geometrically integral package. -/
 noncomputable def ofGeometricallyIntegral (G : Over (Spec (.of K))) [GrpObj G]
