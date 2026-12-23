@@ -162,7 +162,6 @@ theorem norm_sub_taylor_partialSum_le
       M * (r / ρ) ^ N / (1 - r / ρ) := by
   have hr : 0 ≤ r := (norm_nonneg q).trans hq
   have hρ : 0 < ρ := hr.trans_lt hrρ
-  have hM0 := Complex.nonneg_of_forall_mem_sphere_norm_le H hρ.le hM
   let a : ℕ → E := fun n ↦
     ((n.factorial : ℂ)⁻¹ * q ^ n) • iteratedDeriv n H 0
   have hqρ : ‖q‖ < ρ := hq.trans_lt hrρ
