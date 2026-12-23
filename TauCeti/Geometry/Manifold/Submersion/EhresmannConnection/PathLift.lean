@@ -383,10 +383,11 @@ theorem exists_isHorizontalLiftOn [CompleteSpace E] (hD : IsEhresmannConnection 
   have hA : LocallyLipschitzOn (univ ×ˢ U) fun q : F × E ↦ hD.chartLift x₀ q.2 :=
     (hK.comp LipschitzWith.prod_snd.lipschitzOnWith mapsTo_snd_prod).locallyLipschitzOn
   -- The times of `T` at which `γ` lies in the chart at `f x₀`, where `ψ ∘ γ` is `C¹`.
-  obtain ⟨hT₀, hγ₀⟩ := hγ.isOpen_and_contDiffOn_extChartAt_comp hT (f x₀)
   set ψ := extChartAt J (f x₀)
   set T₀ := T ∩ γ ⁻¹' ψ.source
-  replace hγ₀ : ContDiffOn ℝ 1 (fun r ↦ ψ (γ r)) T₀ := hγ₀
+  have hT₀ : IsOpen T₀ := hγ.continuousOn.isOpen_inter_preimage hT (isOpen_extChartAt_source _)
+  have hγ₀ : ContDiffOn ℝ 1 (fun r ↦ ψ (γ r)) T₀ :=
+    (hγ.mono inter_subset_left).contDiffOn_extChartAt_comp fun _ hy ↦ hy.2
   set S := graphLiftDomain (univ ×ˢ U) (fun r ↦ ψ (γ r)) T₀
   set V := graphLiftField (fun q : F × E ↦ hD.chartLift x₀ q.2) (fun r ↦ ψ (γ r))
   have hVL := fun q (hq : q ∈ S) ↦
@@ -426,11 +427,13 @@ theorem eventuallyEq_of_isHorizontalLiftOn (hD : IsEhresmannConnection I J 1 f D
   have hA : LocallyLipschitzOn (univ ×ˢ U) fun q : F × E ↦ hD.chartLift x₀ q.2 :=
     (hK.comp LipschitzWith.prod_snd.lipschitzOnWith mapsTo_snd_prod).locallyLipschitzOn
   -- Work at the interior times of `s` at which `γ` lies in the chart at `f x₀`.
-  obtain ⟨hT₀, hγ₀⟩ :=
-    (hγ.mono interior_subset).isOpen_and_contDiffOn_extChartAt_comp isOpen_interior (f x₀)
   set ψ := extChartAt J (f x₀)
   set T₀ := interior s ∩ γ ⁻¹' ψ.source
-  replace hγ₀ : ContDiffOn ℝ 1 (fun r ↦ ψ (γ r)) T₀ := hγ₀
+  have hT₀ : IsOpen T₀ := (hγ.mono interior_subset).continuousOn.isOpen_inter_preimage
+    isOpen_interior (isOpen_extChartAt_source _)
+  have hγ₀ : ContDiffOn ℝ 1 (fun r ↦ ψ (γ r)) T₀ :=
+    (hγ.mono (inter_subset_left.trans interior_subset)).contDiffOn_extChartAt_comp
+      fun _ hy ↦ hy.2
   have hγt₀ : γ t₀ ∈ ψ.source := by
     rw [← h₁.apply_eq (mem_of_mem_nhds hs)]
     exact mem_extChartAt_source (f x₀)
