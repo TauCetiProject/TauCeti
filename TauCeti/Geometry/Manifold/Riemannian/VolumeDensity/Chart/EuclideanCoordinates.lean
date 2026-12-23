@@ -329,16 +329,17 @@ theorem contDiffOn_chartVolumeDensity_chartInvMap (p : M)
   exact ((contMDiffOn_chartVolumeDensity (I := I) (n := ∞) p).comp
     (contMDiffOn_chartInvMap p hs) (mapsTo_chartInvMap_baseSet p hs)).contDiffOn
 
-/-- Smoothness of the density-weighted coordinate reading `chartWeighted p g` when the Riemannian
-metric is smooth and `g` is smooth on `chartInvMap p '' s`. -/
-theorem contDiffOn_chartWeighted (p : M)
+/-- The density-weighted coordinate reading `chartWeighted p g` is `Cᵏ`, `k ≤ ∞`, when the
+Riemannian metric is smooth and `g` is `Cᵏ` on `chartInvMap p '' s`. -/
+theorem contDiffOn_chartWeighted {k : ℕ∞} (p : M)
     {s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     (hs : MapsTo (finBasis ℝ E).euclideanEquivL.symm s (extChartAt I p).target)
-    {g : M → ℝ} (hg : ContMDiffOn I 𝓘(ℝ) ∞ g (chartInvMap (I := I) p '' s)) :
-    ContDiffOn ℝ ∞ (chartWeighted (I := I) p g) s := by
+    {g : M → ℝ} (hg : ContMDiffOn I 𝓘(ℝ) k g (chartInvMap (I := I) p '' s)) :
+    ContDiffOn ℝ k (chartWeighted (I := I) p g) s := by
+  have hk : (k : ℕ∞ω) ≤ (⊤ : ℕ∞) := by exact_mod_cast le_top
   rw [chartWeighted_def]
-  exact (contDiffOn_chartVolumeDensity_chartInvMap p hs).mul
-    (hg.comp (contMDiffOn_chartInvMap p hs) (mapsTo_image _ _)).contDiffOn
+  exact ((contDiffOn_chartVolumeDensity_chartInvMap p hs).of_le hk).mul
+    (hg.comp ((contMDiffOn_chartInvMap p hs).of_le hk) (mapsTo_image _ _)).contDiffOn
 
 end SmoothCoefficients
 

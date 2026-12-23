@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H1
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+import TauCeti.Analysis.PDE.Regularity.ContDiffForcing
 import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
 import TauCeti.Analysis.PDE.Regularity.Smooth
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Geometry.Manifold.ContMDiff.LocalRepresentative
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Poisson
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Chart
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
@@ -29,10 +31,15 @@ transfers Euclidean interior regularity to `H¹(M)` for linear elliptic equation
   for a continuous Riemannian metric and a forcing `f ∈ Lʳ(M)` with `r ≥ 2` and `r > dim M / 2`,
   every weak solution `w ∈ H¹(M)` of `Δ⁺w = f` agrees almost everywhere with a continuous function
   on `M`.
-* **Weak-to-classical equation for smooth representatives**
-  (`TauCeti.Manifold.SobolevH1.eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq`):
-  for a `C¹` metric and continuous forcing `f`, a weak solution agreeing almost everywhere with a
-  smooth function `u` equals `ofSmooth u` and satisfies `Δ⁺u = f` pointwise everywhere.
+* **Weak-to-classical equation for `C²` representatives**
+  (`TauCeti.Manifold.SobolevH1.neg_laplaceBeltrami_eq_of_dirichletForm_eq`):
+  for a `C¹` metric and continuous forcing `f`, if a weak solution agrees almost everywhere with a
+  `C²` function `u`, then `Δ⁺u = f` pointwise everywhere.
+* **One classical derivative in every dimension**
+  (`TauCeti.Manifold.SobolevH1.exists_contMDiff_succ_ae_eq_of_dirichletForm_eq`): for a smooth
+  metric and `f` of class `Cᵏ`, a weak solution of `Δ⁺w = f` has a representative of class
+  `C^{k+1}`. In coordinates this is
+  `TauCeti.PDE.UniformlyEllipticOn.exists_contDiffOn_succ_ae_eq`.
 * **Linear `C^∞` regularity in every dimension**
   (`SobolevH1.exists_eq_ofSmooth_and_neg_laplaceBeltrami_add_mul_eq_of_dirichletForm_add_eq`):
   if the metric, a potential `V` and a forcing `f` are smooth, every weak solution `w ∈ H¹(M)` of
@@ -55,14 +62,18 @@ classically: by Green's identity, `Δ⁺u - f` is continuous and orthogonal to e
 hence zero (`ae_eq_zero_of_integral_contMDiff_smul_eq_zero`).
 
 Interior `H²` regularity and its a priori estimate live in
-`TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.H2`, and the semilinear `C^∞` bootstrap in
-dimension at most three lives in
-`TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Semilinear`.
+`TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.H2`, and the semilinear `C^∞` bootstrap
+lives in `TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Semilinear`.
 
 ## Main results
 
 * `TauCeti.Manifold.SobolevH1.exists_continuous_ae_eq_of_dirichletForm_eq`: De Giorgi continuity of
   weak solutions of `Δ⁺w = f` for `f ∈ Lʳ(M)`, `r ≥ 2`, `r > dim M / 2`.
+* `TauCeti.Manifold.SobolevH1.neg_laplaceBeltrami_eq_of_dirichletForm_eq`: a `C²` representative
+  of a weak solution of `Δ⁺w = f` solves the equation everywhere.
+* `TauCeti.Manifold.SobolevH1.exists_contMDiff_succ_ae_eq_of_dirichletForm_eq` and
+  `TauCeti.Manifold.SobolevH1.contMDiff_succ_of_dirichletForm_eq`: a weak solution of `Δ⁺w = f`
+  with `f` of class `Cᵏ` is of class `C^{k+1}`.
 * `TauCeti.Manifold.SobolevH1.eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq`: a weak
   solution agreeing almost everywhere with a smooth function `u` is `ofSmooth u`, and `u` solves
   `Δ⁺u = f` everywhere.
@@ -190,28 +201,31 @@ variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfOne
 
-/-- If `w ∈ H¹(M)` agrees almost everywhere with a smooth function `u` and solves `D(w, φ) = ∫ f φ`
-for a continuous function `f`, then `w = ofSmooth u` and `-laplaceBeltrami I u x = f x` holds
-pointwise everywhere on `M`. -/
-theorem eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq
-    {w : SobolevH1 I M} {u : C^∞⟮I, M; ℝ⟯} {f : M → ℝ} (hf : Continuous f)
+/-- **The weak equation is the classical equation for `C²` functions.** If `w ∈ H¹(M)` agrees
+almost everywhere with a `C²` function `u` and solves `D(w, φ) = ∫ f φ` against every smooth
+function `φ`, for a continuous function `f`, then `-laplaceBeltrami I u x = f x` holds pointwise
+everywhere on `M`. -/
+theorem neg_laplaceBeltrami_eq_of_dirichletForm_eq
+    {w : SobolevH1 I M} {u f : M → ℝ} (hu : ContMDiff I 𝓘(ℝ) 2 u) (hf : Continuous f)
     (hwu : toLp w =ᵐ[riemannianVolume I M] u)
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯,
-      dirichletForm w (ofSmooth φ) = ∫ x, f x * φ x ∂riemannianVolume I M) :
-    w = ofSmooth u ∧ ∀ x, -laplaceBeltrami I u x = f x := by
-  have hw_eq : w = ofSmooth u := toLp_ae_eq_iff_eq_ofSmooth.1 hwu
-  refine ⟨hw_eq, fun x ↦ sub_eq_zero.1 ?_⟩
-  have hΔ_cont : Continuous (-laplaceBeltrami I u) :=
-    (continuous_laplaceBeltrami (u.contMDiff.of_le (by simp))).neg
+      dirichletForm w (ofSmooth φ) = ∫ x, f x * φ x ∂riemannianVolume I M) (x : M) :
+    -laplaceBeltrami I u x = f x := by
+  refine sub_eq_zero.1 ?_
+  have hΔ_cont : Continuous (-laplaceBeltrami I u) := (continuous_laplaceBeltrami hu).neg
   have hdiff_cont : Continuous fun y ↦ -laplaceBeltrami I u y - f y := hΔ_cont.sub hf
   -- Green's identity turns the weak equation into orthogonality of `-Δu - f` to every smooth `φ`.
   have horth (φ : C^∞⟮I, M; ℝ⟯) :
       ∫ y, φ y • (-laplaceBeltrami I u y - f y) ∂riemannianVolume I M = 0 := by
     have h1 := hw φ
-    rw [hw_eq, dirichletForm_comm, dirichletForm_ofSmooth_right] at h1
-    have h2 : ∫ y, toLp (ofSmooth φ) y * -laplaceBeltrami I u y ∂riemannianVolume I M =
-        ∫ y, φ y * -laplaceBeltrami I u y ∂riemannianVolume I M :=
-      integral_congr_ae ((toLp_ofSmooth_ae_eq φ).mono fun y hy ↦ congrArg (· * _) hy)
+    rw [dirichletForm_ofSmooth_right] at h1
+    have h2 : ∫ y, toLp w y * -laplaceBeltrami I φ y ∂riemannianVolume I M =
+        ∫ y, φ y * -laplaceBeltrami I u y ∂riemannianVolume I M := by
+      rw [integral_congr_ae (hwu.mono fun y hy ↦ congrArg (· * -laplaceBeltrami I φ y) hy)]
+      simp only [mul_neg, integral_neg]
+      rw [integral_mul_laplaceBeltrami_right_eq_left hu (HasCompactSupport.of_compactSpace _)
+        (φ.contMDiff.of_le (by simp))]
+      simp_rw [mul_comm]
     have hint1 : Integrable (fun y ↦ φ y * -laplaceBeltrami I u y) (riemannianVolume I M) :=
       ((map_continuous φ).mul hΔ_cont).integrable_of_compactSpace
     have hint2 : Integrable (fun y ↦ φ y * f y) (riemannianVolume I M) :=
@@ -226,11 +240,63 @@ theorem eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq
       fun φ hφ _ ↦ horth ⟨φ, hφ⟩
   exact congrFun (Measure.eq_of_ae_eq hzero hdiff_cont continuous_zero) x
 
+/-- If `w ∈ H¹(M)` agrees almost everywhere with a smooth function `u` and solves `D(w, φ) = ∫ f φ`
+for a continuous function `f`, then `w = ofSmooth u` and `-laplaceBeltrami I u x = f x` holds
+pointwise everywhere on `M`. -/
+theorem eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq
+    {w : SobolevH1 I M} {u : C^∞⟮I, M; ℝ⟯} {f : M → ℝ} (hf : Continuous f)
+    (hwu : toLp w =ᵐ[riemannianVolume I M] u)
+    (hw : ∀ φ : C^∞⟮I, M; ℝ⟯,
+      dirichletForm w (ofSmooth φ) = ∫ x, f x * φ x ∂riemannianVolume I M) :
+    w = ofSmooth u ∧ ∀ x, -laplaceBeltrami I u x = f x :=
+  ⟨toLp_ae_eq_iff_eq_ofSmooth.1 hwu,
+    neg_laplaceBeltrami_eq_of_dirichletForm_eq (u.contMDiff.of_le (by simp)) hf hwu hw⟩
+
 end C1
 
 variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+/-- **Weak solutions with `Cᵏ` data are `C^{k+1}`.** Let `M` be a closed smooth Riemannian manifold,
+of any dimension, and let `f` be of class `Cᵏ` on `M`. If `w ∈ H¹(M)` solves `D(w, φ) = ∫ f φ dV`
+against every smooth function `φ`, then `w` agrees almost everywhere with a function of class
+`C^{k+1}` on `M`. -/
+theorem exists_contMDiff_succ_ae_eq_of_dirichletForm_eq {k : ℕ} {f : M → ℝ}
+    (hf : ContMDiff I 𝓘(ℝ) k f) {w : SobolevH1 I M}
+    (hw : ∀ φ : C^∞⟮I, M; ℝ⟯,
+      dirichletForm w (ofSmooth φ) = ∫ x, f x * φ x ∂riemannianVolume I M) :
+    ∃ u : M → ℝ, ContMDiff I 𝓘(ℝ) (k + 1) u ∧ toLp w =ᵐ[riemannianVolume I M] u := by
+  have : IsManifold I (((k + 1 : ℕ) : ℕ∞) : ℕ∞ω) M :=
+    IsManifold.of_le (n := ∞) (by exact_mod_cast le_top)
+  -- Glue the `C^{k+1}` representatives found in charts.
+  refine exists_contMDiff_ae_eq_of_locally (I' := 𝓘(ℝ)) fun p ↦ ?_
+  obtain ⟨Ω, T, d⟩ := exists_isChartPDEData (I := I) p
+  obtain ⟨_, _, hell⟩ := d.exists_uniformlyEllipticOn
+  -- In coordinates `w` solves a divergence-form equation with the `Cᵏ` datum `ρ (f ∘ ψ)`.
+  obtain ⟨g, hg, hwg⟩ := hell.exists_contDiffOn_succ_ae_eq (k := k)
+    (contDiffOn_chartMatrix p d.mapsTo_target)
+    (contDiffOn_chartWeighted (k := k) p d.mapsTo_target hf.contMDiffOn) fun φ ↦ by
+      obtain ⟨Φ, hD, hI⟩ := d.exists_contMDiff_testFunction φ
+      exact (hD w).symm.trans ((hw Φ).trans (hI f))
+  refine ⟨_, (isOpen_chartSet p Ω).mem_nhds (mem_chartSet_self p d.mem_domain),
+    fun x ↦ g ((finBasis ℝ E).euclideanEquivL (extChartAt I p x)), ?_,
+    (ae_eq_restrict_chartSet_iff p d.mapsTo_target).2 ?_⟩
+  · exact_mod_cast contMDiffOn_comp_euclideanEquivL_extChartAt (k := (k + 1 : ℕ)) p
+      (by exact_mod_cast hg)
+  · filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet, (d.value_ae_eq w).symm, hwg]
+      with y hy h₁ h₂
+    rw [h₁, h₂, euclideanEquivL_extChartAt_chartInvMap (d.mapsTo_target hy)]
+
+/-- If a weak solution `w ∈ H¹(M)` of `Δ⁺w = f`, with `f` of class `Cᵏ` on `M`, agrees almost
+everywhere with a continuous function `u`, then `u` is of class `C^{k+1}`. -/
+theorem contMDiff_succ_of_dirichletForm_eq {k : ℕ} {f u : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f)
+    {w : SobolevH1 I M} (hu : Continuous u) (hwu : toLp w =ᵐ[riemannianVolume I M] u)
+    (hw : ∀ φ : C^∞⟮I, M; ℝ⟯,
+      dirichletForm w (ofSmooth φ) = ∫ x, f x * φ x ∂riemannianVolume I M) :
+    ContMDiff I 𝓘(ℝ) (k + 1) u := by
+  obtain ⟨u', hu', hwu'⟩ := exists_contMDiff_succ_ae_eq_of_dirichletForm_eq hf hw
+  rwa [Measure.eq_of_ae_eq (hwu.symm.trans hwu') hu hu'.continuous]
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **Smoothness in a chart for `Δ⁺ + V`.** If `w ∈ H¹(M)` weakly solves `Δ⁺w + V w = f` with
