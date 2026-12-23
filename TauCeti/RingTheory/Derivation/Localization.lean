@@ -38,13 +38,23 @@ the extension of `δ` to `A` equals `algebraMap R A s • D`: lifting `Ω[R⁄k]
 `A`. Under the same finite-presentation hypothesis on `Ω[R⁄k]`, taking derivative ideals therefore
 commutes with localization (`Ideal.map_derivativeIdeal`).
 
+Likewise, a compatible pair in `Derivation.couple k R S` (derivations of `S` and `R`
+compatible with `algebraMap R S`) extends uniquely to a localization `T` of `S` with the
+same base derivation on `R`, preserving addition, `k`-scalars, Lie brackets, and iterated
+localization.
+
 ## Main declarations
 
 * `IsLocalization.eq_of_leibniz`: two maps `T → N` satisfying the Leibniz rule and agreeing on
   the image of `A` are equal;
 * `Derivation.extendOfIsLocalization`: the extension of a derivation of `A` to `T`, with
-  `Derivation.extendOfIsLocalization_algebraMap` stating that it extends and
-  `Derivation.extendOfIsLocalization_smul_apply` that it commutes with multiplication by `A`;
+  `Derivation.extendOfIsLocalization_algebraMap`, `Derivation.eq_extendOfIsLocalization`,
+  `Derivation.extendOfIsLocalization_trans`, and
+  `Derivation.extendOfIsLocalization_smul_apply`;
+* `Derivation.Compatible.extendOfIsLocalization`,
+  `Derivation.Compatible.eq_extendOfIsLocalization`, and
+  `Derivation.Compatible.extendOfIsLocalization_trans`: unique extension and transitivity
+  for compatible derivation pairs;
 * `Derivation.exists_extendOfIsLocalization_eq_smul`: when `Ω[R⁄k]` is finitely presented over
   `R`, for every derivation `D` of a localization `A` of `R`, there exist `s ∈ S` and a global
   derivation `δ` of `R` whose extension to `A` equals `algebraMap R A s • D`;
@@ -165,6 +175,38 @@ theorem exists_extendOfIsLocalization_eq_smul {k R A : Type*} [CommRing k] [Comm
   rw [LinearMap.smul_apply, hf, Submonoid.smul_def, Algebra.smul_def] at hg_r
   exact (hδ r).trans hg_r
 
+section UniqueTrans
+
+/-- Uniqueness of the extension of an `R`-derivation `D : A → N` to a localization `T` of `A`
+at `S`: any `R`-derivation `E : T → N` agreeing with `D` on `algebraMap A T` equals
+`D.extendOfIsLocalization S`. -/
+theorem eq_extendOfIsLocalization {R A T N : Type*} [CommRing R] [CommRing A] [CommRing T]
+    [Algebra R T] [Algebra A T] [AddCommGroup N] [Module T N] [Module R N] [Algebra R A]
+    [IsScalarTower R A T] [Module A N] [IsScalarTower A T N] [IsScalarTower R A N]
+    (S : Submonoid A) [IsLocalization S T] {D : Derivation R A N} {E : Derivation R T N}
+    (h : ∀ a : A, E (algebraMap A T a) = D a) : E = D.extendOfIsLocalization S :=
+  Derivation.ext fun t ↦ congrFun
+    (IsLocalization.eq_of_leibniz (A := A) (T := T) S E.leibniz
+      (D.extendOfIsLocalization S).leibniz fun a ↦ by
+        rw [extendOfIsLocalization_algebraMap, h a]) t
+
+/-- Repeated localization of a single derivation `D : Derivation k S S` from `S` to `T₁` and then
+to `T₂` agrees with direct localization from `S` to `T₂`. -/
+theorem extendOfIsLocalization_trans {k S T₁ T₂ : Type*} [CommRing k] [CommRing S] [CommRing T₁]
+    [CommRing T₂] [Algebra k S] [Algebra k T₁] [Algebra S T₁] [IsScalarTower k S T₁]
+    [Algebra k T₂] [Algebra S T₂] [Algebra T₁ T₂] [IsScalarTower k S T₂] [IsScalarTower k T₁ T₂]
+    [IsScalarTower S T₁ T₂] (M₁ : Submonoid S) (M₂ : Submonoid T₁) (M₁₂ : Submonoid S)
+    [IsLocalization M₁ T₁] [IsLocalization M₂ T₂] [IsLocalization M₁₂ T₂]
+    (D : Derivation k S S) :
+    ((Algebra.linearMap T₁ T₂).compDer
+        (((Algebra.linearMap S T₁).compDer D).extendOfIsLocalization M₁)).extendOfIsLocalization
+        M₂ =
+      ((Algebra.linearMap S T₂).compDer D).extendOfIsLocalization (T := T₂) M₁₂ :=
+  Derivation.eq_extendOfIsLocalization (T := T₂) M₁₂ fun s ↦ by
+    simp [IsScalarTower.algebraMap_apply S T₁ T₂]
+
+end UniqueTrans
+
 section Compatible
 
 variable {k R S T : Type*} [CommRing k] [CommRing R] [CommRing S] [CommRing T]
@@ -181,8 +223,17 @@ noncomputable def Compatible.extendOfIsLocalization (M : Submonoid S) (T : Type*
   Compatible.mk
     (Derivation.extendOfIsLocalization M ((Algebra.linearMap S T).compDer P.val.1))
     P.val.2 <| funext fun r ↦ by
-      have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := Compatible.apply P r
+      have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := by
+        simpa only [Algebra.ofId_apply] using Compatible.apply P r
       simp [IsScalarTower.algebraMap_apply R S T, hP]
+
+/-- The upper component of `Compatible.extendOfIsLocalization M T P` is
+`Derivation.extendOfIsLocalization M ((Algebra.linearMap S T).compDer P.val.1)`. -/
+theorem Compatible.extendOfIsLocalization_left (M : Submonoid S) [IsLocalization M T]
+    (P : Derivation.couple k R S) :
+    (Compatible.extendOfIsLocalization M T P).val.1 =
+      Derivation.extendOfIsLocalization M ((Algebra.linearMap S T).compDer P.val.1) :=
+  Compatible.mk_left _ _ _
 
 /-- The upper derivation of `Compatible.extendOfIsLocalization M T P` agrees with `P.val.1` on the
 image of `S`. -/
@@ -191,7 +242,8 @@ theorem Compatible.extendOfIsLocalization_left_algebraMap (M : Submonoid S) [IsL
     (P : Derivation.couple k R S) (s : S) :
     (Compatible.extendOfIsLocalization M T P).val.1 (algebraMap S T s) =
       algebraMap S T (P.val.1 s) := by
-  simp [Compatible.extendOfIsLocalization, Compatible.mk_left]
+  rw [Compatible.extendOfIsLocalization_left, extendOfIsLocalization_algebraMap]
+  rfl
 
 /-- `Compatible.extendOfIsLocalization M T P` has the same base derivation on `R` as `P`. -/
 @[simp]
@@ -210,11 +262,8 @@ theorem Compatible.eq_extendOfIsLocalization (M : Submonoid S) [IsLocalization M
     Q = Compatible.extendOfIsLocalization M T P := by
   apply Subtype.ext
   apply Prod.ext
-  · ext t
-    exact congrFun
-      (IsLocalization.eq_of_leibniz (A := S) (T := T) M Q.val.1.leibniz
-        (Compatible.extendOfIsLocalization M T P).val.1.leibniz fun s ↦ by
-          simp [h₁ s]) t
+  · rw [Compatible.extendOfIsLocalization_left]
+    exact Derivation.eq_extendOfIsLocalization M fun s ↦ h₁ s
   · simpa [extendOfIsLocalization_right] using h₂
 
 /-- Repeated localization of a compatible derivation pair agrees with a single localization. -/
@@ -228,10 +277,38 @@ theorem Compatible.extendOfIsLocalization_trans {T₁ T₂ : Type*} [CommRing T�
     [IsLocalization M₁ T₁] [IsLocalization M₂ T₂] [IsLocalization M₁₂ T₂]
     (P : Derivation.couple k R S) :
     Compatible.extendOfIsLocalization M₂ T₂ (Compatible.extendOfIsLocalization M₁ T₁ P) =
-      Compatible.extendOfIsLocalization M₁₂ T₂ P :=
-  Compatible.eq_extendOfIsLocalization M₁₂ P
-    (fun s ↦ by simp [IsScalarTower.algebraMap_apply S T₁ T₂])
-    (by simp)
+      Compatible.extendOfIsLocalization M₁₂ T₂ P := by
+  apply Subtype.ext
+  apply Prod.ext
+  · simp only [Compatible.extendOfIsLocalization_left]
+    exact Derivation.extendOfIsLocalization_trans M₁ M₂ M₁₂ P.val.1
+  · simp
+
+/-- Localization of compatible derivation pairs preserves addition. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_add (M : Submonoid S) [IsLocalization M T]
+    (P Q : Derivation.couple k R S) :
+    Compatible.extendOfIsLocalization M T (P + Q) =
+      Compatible.extendOfIsLocalization M T P + Compatible.extendOfIsLocalization M T Q :=
+  (Compatible.eq_extendOfIsLocalization M (P + Q) (fun s ↦ by simp) (by simp)).symm
+
+/-- Localization of compatible derivation pairs preserves `k`-scalar multiplication. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_smul (M : Submonoid S) [IsLocalization M T]
+    (c : k) (P : Derivation.couple k R S) :
+    Compatible.extendOfIsLocalization M T (c • P) =
+      c • Compatible.extendOfIsLocalization M T P :=
+  (Compatible.eq_extendOfIsLocalization M (c • P)
+    (fun s ↦ by simp [Algebra.smul_def, IsScalarTower.algebraMap_apply k S T]) (by simp)).symm
+
+/-- Localization of compatible derivation pairs preserves the Lie bracket. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_lie (M : Submonoid S) [IsLocalization M T]
+    (P Q : Derivation.couple k R S) :
+    Compatible.extendOfIsLocalization M T ⁅P, Q⁆ =
+      ⁅Compatible.extendOfIsLocalization M T P, Compatible.extendOfIsLocalization M T Q⁆ :=
+  (Compatible.eq_extendOfIsLocalization M ⁅P, Q⁆
+    (fun s ↦ by simp [Derivation.commutator_apply]) (by simp)).symm
 
 end Compatible
 

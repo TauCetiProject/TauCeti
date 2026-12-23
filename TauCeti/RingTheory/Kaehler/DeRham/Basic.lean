@@ -683,26 +683,27 @@ theorem map_comp (g : B →ₐ[R] C) (f : A →ₐ[R] B) :
     map (g.comp f) = (map g).comp (map f) :=
   dgAlgHom_ext fun a ↦ by simp
 
-/-- `TauCeti.KaehlerDeRham.map f` commutes with the grade involution `CliffordAlgebra.involute`. -/
-@[simp]
-theorem map_involute (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
-    map f (CliffordAlgebra.involute (Q := (0 : QuadraticForm A Ω[A⁄R])) x) =
-      CliffordAlgebra.involute (Q := (0 : QuadraticForm B Ω[B⁄R])) (map f x) := by
+/-- `TauCeti.KaehlerDeRham.map f` agrees pointwise with
+`ExteriorAlgebra.semilinearMap (KaehlerDifferential.mapSemilinear f)`. -/
+theorem map_eq_semilinearMap (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
+    map f x = ExteriorAlgebra.semilinearMap (KaehlerDifferential.mapSemilinear f) x := by
   have h : (RingHomClass.toRingHom (map f) :
       ExteriorAlgebra A Ω[A⁄R] →+* ExteriorAlgebra B Ω[B⁄R]) =
       ExteriorAlgebra.semilinearMap (KaehlerDifferential.mapSemilinear f) :=
     ExteriorAlgebra.ringHom_ext
       (fun a ↦ by
-        simp only [RingHom.coe_coe, map_algebraMap]
-        exact (ExteriorAlgebra.semilinearMap_algebraMap
-          (KaehlerDifferential.mapSemilinear f) a).symm)
+        rw [RingHom.coe_coe, map_algebraMap, ExteriorAlgebra.semilinearMap_algebraMap,
+          AlgHom.toRingHom_eq_coe, RingHom.coe_coe])
       (fun ω ↦ by
-        simp only [RingHom.coe_coe, map_ι]
-        exact (ExteriorAlgebra.semilinearMap_ι
-          (KaehlerDifferential.mapSemilinear f) ω).symm)
-  exact (RingHom.congr_fun h _).trans <|
-    (ExteriorAlgebra.semilinearMap_involute (KaehlerDifferential.mapSemilinear f) x).trans <|
-      congrArg _ (RingHom.congr_fun h x).symm
+        rw [RingHom.coe_coe, map_ι, ExteriorAlgebra.semilinearMap_ι])
+  simpa only [RingHom.coe_coe] using RingHom.congr_fun h x
+
+/-- `TauCeti.KaehlerDeRham.map f` commutes with the grade involution `CliffordAlgebra.involute`. -/
+@[simp]
+theorem map_involute (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
+    map f (CliffordAlgebra.involute (Q := (0 : QuadraticForm A Ω[A⁄R])) x) =
+      CliffordAlgebra.involute (Q := (0 : QuadraticForm B Ω[B⁄R])) (map f x) := by
+  rw [map_eq_semilinearMap, map_eq_semilinearMap, ExteriorAlgebra.semilinearMap_involute]
 
 end Functoriality
 

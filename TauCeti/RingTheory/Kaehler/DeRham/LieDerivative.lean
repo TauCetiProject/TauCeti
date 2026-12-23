@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Kaehler.LieDeriv
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Contraction
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -62,6 +63,8 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   `Derivation.deRhamLieDeriv_sub`, `Derivation.deRhamLieDeriv_sum`,
   `Derivation.smul_deRhamLieDeriv`: congruence and linearity in the derivation.
 * `Derivation.map_deRhamLieDeriv`: naturality with `TauCeti.KaehlerDeRham.map`.
+* `Derivation.map_contractLeft`: naturality of contraction with `TauCeti.KaehlerDeRham.map`
+  along an `R`-algebra homomorphism intertwining two `R`-derivations.
 * `Derivation.deRhamLieDeriv_commutator`: `(⁅δ₁, δ₂⁆).deRhamLieDeriv` is the commutator of
   `δ₁.deRhamLieDeriv` and `δ₂.deRhamLieDeriv`.
 * `Derivation.commute_deRhamLieDeriv_of_lie_eq_zero`: commuting derivations of `S` lift to
@@ -504,15 +507,17 @@ theorem map_contractLeft {R A B : Type*} [CommRing R] [CommRing A] [CommRing B]
           δA.liftKaehlerDifferential x) =
       CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm B Ω[B⁄R]))
         δB.liftKaehlerDifferential (TauCeti.KaehlerDeRham.map f x) := by
-  induction x using TauCeti.KaehlerDeRham.inductionOn with
-  | algebraMap a => simp
-  | ι_D a =>
-    simp only [CliffordAlgebra.contractLeft_ι, liftKaehlerDifferential_comp_D,
-      TauCeti.KaehlerDeRham.map_algebraMap, TauCeti.KaehlerDeRham.map_ι,
-      KaehlerDifferential.mapSemilinear_D, hf]
-  | mul x y ihx ihy =>
-    simp only [CliffordAlgebra.contractLeft_mul, map_add, map_mul, ihx, ihy,
-      TauCeti.KaehlerDeRham.map_involute]
-  | add x y ihx ihy => simp only [map_add, ihx, ihy]
+  rw [TauCeti.KaehlerDeRham.map_eq_semilinearMap, TauCeti.KaehlerDeRham.map_eq_semilinearMap]
+  refine ExteriorAlgebra.semilinearMap_contractLeft (KaehlerDifferential.mapSemilinear f)
+    (fun ω ↦ ?_) x
+  induction ω using KaehlerDifferential.inductionOn with
+  | D a =>
+    rw [KaehlerDifferential.mapSemilinear_D, liftKaehlerDifferential_comp_D,
+      liftKaehlerDifferential_comp_D, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hf a]
+  | smul a ω ih =>
+    rw [KaehlerDifferential.mapSemilinear_smul, LinearMap.map_smul, LinearMap.map_smul,
+      smul_eq_mul, smul_eq_mul, ih, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_mul]
+  | add ω₁ ω₂ ih₁ ih₂ =>
+    rw [map_add, map_add, map_add, map_add, ih₁, ih₂]
 
 end Derivation

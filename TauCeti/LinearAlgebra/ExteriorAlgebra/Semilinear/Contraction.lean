@@ -24,6 +24,8 @@ semilinearContraction φ y + semilinearContraction φ x * semilinearMap (snd ∘
 
 ## Main definitions and results
 
+* `ExteriorAlgebra.semilinearMap_contractLeft`: naturality of `CliffordAlgebra.contractLeft`
+  under `ExteriorAlgebra.semilinearMap`.
 * `ExteriorAlgebra.semilinearContraction`,
   `ExteriorAlgebra.semilinearContraction_apply`,
   `ExteriorAlgebra.semilinearContraction_one`,
@@ -164,6 +166,21 @@ theorem semilinearContraction_map_smul (φ : M →ₛₗ[a] R' × M') (r : R)
   | mul x y hx hy =>
     simp only [map_mul, semilinearContraction_mul, semilinearMap_map_smul, hx, hy, map_add,
       ExteriorAlgebra.map_involute, smul_add, mul_smul_comm, smul_mul_assoc]
+
+/-- **Naturality of left contraction under semilinear maps of exterior algebras.** If
+`f : M →ₛₗ[a] M'` intertwines linear forms `d : Module.Dual R M` and `d' : Module.Dual R' M'`
+via `d' (f m) = a (d m)`, then `ExteriorAlgebra.semilinearMap f` intertwines `contractLeft d`
+and `contractLeft d'`. -/
+theorem semilinearMap_contractLeft (f : M →ₛₗ[a] M') {d : Module.Dual R M}
+    {d' : Module.Dual R' M'} (h : ∀ m, d' (f m) = a (d m)) (x : ExteriorAlgebra R M) :
+    semilinearMap f (contractLeft (Q := (0 : QuadraticForm R M)) d x) =
+      contractLeft (Q := (0 : QuadraticForm R' M')) d' (semilinearMap f x) := by
+  induction x using ExteriorAlgebra.induction with
+  | algebraMap r => simp
+  | ι m => simp [h m]
+  | mul x y ihx ihy =>
+    simp only [contractLeft_mul, map_add, map_mul, ihx, ihy, semilinearMap_involute]
+  | add x y ihx ihy => simp only [map_add, ihx, ihy]
 
 end Contraction
 
