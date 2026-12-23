@@ -25,6 +25,7 @@ import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Perfect
 import TauCeti.Algebra.Lie.SemiDirect.Basic
+import TauCeti.LinearAlgebra.Semisimple
 
 /-!
 # Reductive Lie algebras: the structure theorem
@@ -633,13 +634,9 @@ theorem coe_mem_comap_derivedSeriesProj_iff {S : LieSubalgebra K (derivedSeries 
 /-- The projection `L → [L, L]` along the centre preserves `ad`-semisimplicity. -/
 theorem isSemisimple_ad_derivedSeriesProj {t : L} (ht : (ad K L t).IsSemisimple) :
     (ad K (derivedSeries K L 1) (derivedSeriesProj K L t)).IsSemisimple := by
-  have hD : ∀ d ∈ (derivedSeries K L 1).toSubmodule,
-      ad K L t d ∈ (derivedSeries K L 1).toSubmodule := fun d hd ↦ (derivedSeries K L 1).lie_mem hd
-  convert ht.restrict hD using 1
-  ext d
-  have h := derivedSeriesProj_derivedSeries K L ⟨⁅t, (d : L)⁆, hD d d.property⟩
-  rw [LieHom.map_lie, derivedSeriesProj_derivedSeries] at h
-  exact congrArg Subtype.val h
+  refine ht.of_surjective (derivedSeriesProj K L).toLinearMap (derivedSeriesProj_surjective K L)
+    (LinearMap.ext fun x ↦ ?_)
+  simp [LieHom.map_lie]
 
 /-- **`z(L) ⊕ H` is abelian** for every Cartan subalgebra `H` of the derived ideal `[L, L]`. -/
 instance isLieAbelian_comap_derivedSeriesProj (H : LieSubalgebra K (derivedSeries K L 1))

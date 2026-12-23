@@ -26,10 +26,10 @@ bounds the joint eigenspaces of `z(L) ⊕ H` in `L`.
 
 ## Main declarations
 
-* `TauCeti.exists_isCartanSubalgebra_eq_comap`: the criterion for an abelian subalgebra to be
+* `LieHom.exists_isCartanSubalgebra_eq_comap`: the criterion for an abelian subalgebra to be
   `z(L) ⊕ H`.
-* `TauCeti.finrank_le_one_of_forall_exists_lie_eq_smul`: a nonzero joint weight space of `z(L) ⊕ H`
-  has dimension at most one.
+* `LieSubalgebra.finrank_le_one_of_forall_exists_lie_eq_smul`: a nonzero joint weight space of
+  `z(L) ⊕ H` has dimension at most one.
 
 ## References
 
@@ -52,7 +52,7 @@ variable {K L : Type*} [Field K] [CharZero K] [IsAlgClosed K] [LieRing L] [LieAl
 `z(L) ⊕ H` for a Cartan subalgebra `H` of `[L, L]`.** Here `ρ` is a faithful representation of the
 reductive Lie algebra `L` in which the centre acts semisimply, `t` is `ad`-semisimple, and `S`
 contains every `x` which commutes with `t` and acts semisimply in `ρ`. -/
-theorem exists_isCartanSubalgebra_eq_comap {V : Type*} [AddCommGroup V] [Module K V]
+theorem _root_.LieHom.exists_isCartanSubalgebra_eq_comap {V : Type*} [AddCommGroup V] [Module K V]
     [FiniteDimensional K V] (ρ : L →ₗ⁅K⁆ End K V) (hρ : Function.Injective ρ)
     (hz : ∀ z ∈ center K L, (ρ z).IsSemisimple)
     (S : LieSubalgebra K L) [IsLieAbelian S] {t : L} (ht : (ad K L t).IsSemisimple)
@@ -86,8 +86,8 @@ theorem exists_isCartanSubalgebra_eq_comap {V : Type*} [AddCommGroup V] [Module 
 /-- **A nonzero joint weight space of `z(L) ⊕ H` has dimension at most one**, for `H` a Cartan
 subalgebra of the derived algebra of a reductive Lie algebra `L`. Here `W` is a space of joint
 eigenvectors for `z(L) ⊕ H` on which some element `t` has a nonzero eigenvalue. -/
-theorem finrank_le_one_of_forall_exists_lie_eq_smul (H : LieSubalgebra K (derivedSeries K L 1))
-    [H.IsCartanSubalgebra] (W : Submodule K L)
+theorem _root_.LieSubalgebra.finrank_le_one_of_forall_exists_lie_eq_smul
+    (H : LieSubalgebra K (derivedSeries K L 1)) [H.IsCartanSubalgebra] (W : Submodule K L)
     (hW : ∀ x ∈ H.comap (derivedSeriesProj K L), ∃ a : K, ∀ w ∈ W, ⁅x, w⁆ = a • w)
     {t : L} (ht : t ∈ H.comap (derivedSeriesProj K L))
     {a : K} (ha : a ≠ 0) (hta : ∀ w ∈ W, ⁅t, w⁆ = a • w) :
@@ -108,12 +108,9 @@ theorem finrank_le_one_of_forall_exists_lie_eq_smul (H : LieSubalgebra K (derive
   obtain ⟨w, hw⟩ := exists_ne (0 : W)
   choose μ hμ using fun h : H ↦ hW h (coe_mem_comap_derivedSeriesProj_iff.mpr h.property)
   have hmem (w : W) : p w ∈ rootSpace H μ := by
-    rw [rootSpace, LieModule.mem_genWeightSpace]
-    refine fun h ↦ ⟨1, ?_⟩
+    refine weightSpace_le_genWeightSpace _ _ ((mem_weightSpace _ _).mpr fun h ↦ ?_)
     have := congrArg (derivedSeriesProj K L) (hμ h w w.property)
-    rw [LieHom.map_lie, derivedSeriesProj_derivedSeries, map_smul] at this
-    rw [pow_one, LinearMap.sub_apply, sub_eq_zero]
-    exact this
+    rwa [LieHom.map_lie, derivedSeriesProj_derivedSeries, map_smul] at this
   let α : Weight K H (derivedSeries K L 1) := ⟨μ, fun h ↦ hw <| hp <| by
     have := hmem w
     rw [rootSpace, h] at this

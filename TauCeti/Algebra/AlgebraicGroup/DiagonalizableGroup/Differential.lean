@@ -85,8 +85,9 @@ theorem iSup_eigenspace_differential_eq_top (π : H →ₐc[R] MonoidAlgebra R X
   exact le_iSup _ _
 
 /-- The differential of the trivial character is zero. -/
-theorem algEquivSelf_derivation_single_one {R B X : Type*} [CommSemiring R] [Ring B] [Algebra R B]
-    [CommMonoid X]
+@[simp↓]
+theorem _root_.Derivation.algEquivSelf_apply_single_one {R B X : Type*} [CommSemiring R]
+    [Ring B] [Algebra R B] [CommMonoid X]
     (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B)) :
     Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
       (d (MonoidAlgebra.single 1 1)) = 0 := by

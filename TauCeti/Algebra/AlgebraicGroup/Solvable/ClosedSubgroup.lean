@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
 import TauCeti.Algebra.Lie.Basic
 
 /-!
@@ -20,15 +18,13 @@ Let `B` be a closed subgroup of an affine group `G` over an algebraically closed
 be a maximal torus of `G` contained in `B`. Then `T` is a maximal torus of `B`. When `B` is
 connected and solvable and the characteristic is zero, `B` is the semidirect product of its
 unipotent radical `N` and `T`. This file records what this says about the Lie algebras of `N`, `T`
-and `B` inside `Lie G`: `Lie B` is the direct sum of `Lie N` and `Lie T`, and `Lie N` is stable
-under brackets with `Lie B`.
+and `B` inside `Lie G`: `Lie B` is spanned by `Lie N` and `Lie T`. These two meet trivially by
+`TauCeti.HopfIdeal.disjoint_lieSubalgebra_unipotentRadical`, so the sum is direct.
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.unipotentRadical_eq_augmentation_of_groupLikeSpanned`: a diagonalizable
-  closed subgroup has trivial unipotent radical.
-* `TauCeti.HopfIdeal.disjoint_lieSubalgebra_unipotentRadical`: `Lie N ∩ Lie T = 0`.
-* `TauCeti.HopfIdeal.lie_mem_lieSubalgebra_unipotentRadical`: `[Lie B, Lie N] ⊆ Lie N`.
+* `TauCeti.HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadicalDefiningIdeal_sup_eq_top`:
+  `Lie N + Lie T = Lie G` when `G` itself is connected and solvable.
 * `TauCeti.HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra`:
   `Lie N + Lie T = Lie B`.
 
@@ -53,36 +49,6 @@ open FiniteTypeCommHopfAlgCat
 variable {k : Type u} [Field k] [IsAlgClosed k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
   {B J : HopfIdeal k G}
 
-/-- **A diagonalizable closed subgroup has trivial unipotent radical.** -/
-theorem unipotentRadical_eq_augmentation_of_groupLikeSpanned
-    (hB : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G B)) :
-    B.unipotentRadical = augmentation k G := by
-  rw [← sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent G hB
-    B.smoothUnipotent_unipotentRadical, sup_eq_right.mpr B.le_unipotentRadical]
-
-/-- The Lie algebras of the unipotent radical of a closed subgroup and of a diagonalizable closed
-subgroup meet trivially. -/
-theorem disjoint_lieSubalgebra_unipotentRadical (B : HopfIdeal k G)
-    (hJ : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G J)) :
-    Disjoint (B.unipotentRadical.lieSubalgebra (B := k)).toSubmodule
-      (J.lieSubalgebra (B := k)).toSubmodule := by
-  rw [Submodule.disjoint_def]
-  intro d hdN hdJ
-  have h := (mem_lieSubalgebra_sup_iff J B.unipotentRadical d).mpr ⟨hdJ, hdN⟩
-  rwa [sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent G hJ
-    B.smoothUnipotent_unipotentRadical, lieSubalgebra_augmentation, LieSubalgebra.mem_bot] at h
-
-omit [IsAlgClosed k] in
-/-- The Lie algebra of the unipotent radical of a closed subgroup `B` is stable under brackets
-with the Lie algebra of `B`. -/
-theorem lie_mem_lieSubalgebra_unipotentRadical
-    {x y : Derivation k G (Bialgebra.CounitAlgebra k G k)} (hx : x ∈ B.lieSubalgebra (B := k))
-    (hy : y ∈ B.unipotentRadical.lieSubalgebra (B := k)) :
-    ⁅x, y⁆ ∈ B.unipotentRadical.lieSubalgebra (B := k) := by
-  rw [unipotentRadical_def] at hy ⊢
-  rw [← kerOfSurjective_mkBialgHom B] at hx
-  exact (isNormal_unipotentRadicalDefiningIdeal _).lie_mem_lieSubalgebra_comapOfSurjective _ _ hx hy
-
 variable [CharZero k]
 
 /-- **The Lie algebra of a connected solvable group is spanned by those of its unipotent radical
@@ -93,8 +59,8 @@ theorem IsMaximalTorus.lieSubalgebra_unipotentRadicalDefiningIdeal_sup_eq_top
     ((unipotentRadicalDefiningIdeal G).lieSubalgebra (B := k)).toSubmodule ⊔
       (J.lieSubalgebra (B := k)).toSubmodule = ⊤ := by
   have := isMaximalTorus_iff_isIso.mp hJ
-  have h := CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal_sup_eq_top_of_isIso
-    (CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal G)) J
+  have h := (CommHopfAlgCat.coinvariantsι
+    (isNormal_unipotentRadicalDefiningIdeal G)).lieSubalgebra_kernelHopfIdeal_sup_eq_top_of_isIso J
   rwa [CommHopfAlgCat.kernelHopfIdeal_coinvariantsι] at h
 
 /-- **The Lie algebra of a connected solvable closed subgroup is spanned by those of its
@@ -105,17 +71,22 @@ theorem IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra
     (hBJ : B ≤ J) :
     (B.unipotentRadical.lieSubalgebra (B := k)).toSubmodule ⊔
       (J.lieSubalgebra (B := k)).toSubmodule = (B.lieSubalgebra (B := k)).toSubmodule := by
+  let π := Bialgebra.Quotient.mkBialgHom (R := k) B.toIdeal
+  have hπ : Function.Surjective π := Bialgebra.Quotient.mkBialgHom_surjective B.toIdeal
+  -- The three Lie algebras are images under the differential of the inclusion of `B`.
+  have hN : B.unipotentRadical.lieSubalgebra (B := k) =
+      ((unipotentRadicalDefiningIdeal (quotient G B)).lieSubalgebra (B := k)).map
+        (derivationCompLieHom (B := k) π) := by
+    rw [unipotentRadical_def, lieSubalgebra_comapOfSurjective, CommHopfAlgCat.hom_mkQuotient]
+  have hT : J.lieSubalgebra (B := k) =
+      ((J.map π).lieSubalgebra (B := k)).map (derivationCompLieHom (B := k) π) := by
+    rw [← lieSubalgebra_comapOfSurjective _ π hπ, comapOfSurjective_map_mkBialgHom hBJ]
+  have hB : B.lieSubalgebra (B := k) = (derivationCompLieHom (B := k) π).range := by
+    rw [← π.lieSubalgebra_kerOfSurjective hπ, kerOfSurjective_mkBialgHom]
   have h := (IsMaximalTorus.map_of_le (H := G) hJ
     hBJ).lieSubalgebra_unipotentRadicalDefiningIdeal_sup_eq_top (G := quotient G B)
-  rw [← CommHopfAlgCat.hom_mkQuotient] at h
-  have hJ' : (J.map (CommHopfAlgCat.mkQuotient G.obj B).hom).comapOfSurjective _
-    (CommHopfAlgCat.mkQuotient_surjective G.obj B) = J := comapOfSurjective_map_mkBialgHom hBJ
-  conv_lhs => rw [← hJ']
-  rw [unipotentRadical_def, lieSubalgebra_comapOfSurjective,
-    lieSubalgebra_comapOfSurjective, LieSubalgebra.map_toSubmodule, LieSubalgebra.map_toSubmodule,
-    ← Submodule.map_sup, h, Submodule.map_top, ← LieHom.range_toSubmodule,
-    CommHopfAlgCat.hom_mkQuotient, ← lieSubalgebra_kerOfSurjective _
-      (Bialgebra.Quotient.mkBialgHom_surjective B.toIdeal), kerOfSurjective_mkBialgHom]
+  rw [hN, hT, hB, LieSubalgebra.map_toSubmodule, LieSubalgebra.map_toSubmodule,
+    ← Submodule.map_sup, h, Submodule.map_top, LieHom.range_toSubmodule]
 
 end HopfIdeal
 

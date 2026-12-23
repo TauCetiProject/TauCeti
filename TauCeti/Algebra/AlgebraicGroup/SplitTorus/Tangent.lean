@@ -25,8 +25,9 @@ The coordinate vectors are the differentials of its coordinate cocharacters.
 * `tangentLinearEquiv`: the coordinate equivalence over any commutative coefficient algebra.
 * `tangentBasis_apply`: the basis vectors are the coordinate-cocharacter differentials.
 * `algEquivSelf_tangentBasis_single`: a basis vector differentiates a character to its exponent.
-* `exists_derivation_ne_zero` and `exists_derivation_injOn`: in characteristic zero some tangent
-  vector does not kill a given nontrivial character, or separates a given finite set of characters.
+* `exists_derivation_ne_zero` and `Set.Finite.exists_splitTorus_derivation_injOn`: in
+  characteristic zero some tangent vector does not kill a given nontrivial character, or separates
+  a given finite set of characters.
 * `tangentLinearEquiv_symm_apply`: the finite coordinate decomposition.
 * `range_derivationCompLieHom`: the tangent image is spanned by the cocharacter differentials.
 * `linearIndependent_derivationCompLieHom_cocharacter`: independence under injective differentials.
@@ -183,6 +184,7 @@ theorem tangentBasis_apply [Finite I] (i : I) :
 
 /-- The tangent basis vector of index `i` of a split torus differentiates the character `x` to its
 `i`-th exponent. -/
+@[simp↓]
 theorem algEquivSelf_tangentBasis_single [Finite I] (i : I) (x : Multiplicative (I →₀ ℤ)) :
     CounitAlgebra.algEquivSelf R A B
       (tangentBasis (R := R) (B := B) i (MonoidAlgebra.single x 1)) = (x.toAdd i : B) := by
@@ -200,7 +202,7 @@ theorem exists_derivation_ne_zero [CharZero B] {x : Multiplicative (I →₀ ℤ
 
 /-- **Some tangent vector of a split torus separates any finite set of characters** in
 characteristic zero. -/
-theorem exists_derivation_injOn {K I : Type*} [Field K] [CharZero K]
+theorem _root_.Set.Finite.exists_splitTorus_derivation_injOn {K I : Type*} [Field K] [CharZero K]
     {s : Set (Multiplicative (I →₀ ℤ))} (hs : s.Finite) :
     ∃ d : Derivation K (MonoidAlgebra K (Multiplicative (I →₀ ℤ)))
         (CounitAlgebra K (MonoidAlgebra K (Multiplicative (I →₀ ℤ))) K),

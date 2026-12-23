@@ -34,8 +34,8 @@ generation then identifies it with a finite-rank free abelian group.
   geometrically connected, and geometrically reduced.
 * `TauCeti.splitTorusCommHopfAlgProperty.of_groupLikeSetSpan_eq_top`: a reduced connected
   diagonalizable group is a split torus.
-* `TauCeti.torus_quotient_identityComponent`: in characteristic zero the identity component of a
-  diagonalizable closed subgroup is a torus.
+* `TauCeti.torusCommHopfAlgProperty_quotient_identityComponent`: in characteristic zero the
+  identity component of a diagonalizable closed subgroup is a torus.
 
 ## References
 
@@ -146,7 +146,7 @@ theorem splitTorusCommHopfAlgProperty.of_groupLikeSetSpan_eq_top {k : Type u} [F
 
 /-- **The identity component of a diagonalizable closed subgroup is a torus** in characteristic
 zero. -/
-theorem torus_quotient_identityComponent {k : Type u} [Field k] [CharZero k]
+theorem torusCommHopfAlgProperty_quotient_identityComponent {k : Type u} [Field k] [CharZero k]
     {G : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k G}
     (hI : DiagonalizableGroup.groupLikeSpannedProperty k (FiniteTypeCommHopfAlgCat.quotient G I)) :
     torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G I.identityComponent) := by

@@ -14,7 +14,6 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.OffDiagonal
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
@@ -70,6 +69,55 @@ private theorem groupLikeSpanned_quotient_map_diagonalTorus {k : Type u} [Field 
     ((GeneralLinear.splitTorusCommHopfAlgProperty_quotient_diagonalTorusDefiningIdeal
       k _).groupLikeSpanned k _)
 
+section DiagonalSubgroup
+
+variable {k H V : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+  [AddCommGroup V] [Module k V] [Comodule k H V] {n : ℕ} (b : Basis (Fin n) k V)
+
+private theorem coordinateBialgHom_coordinate (i j : Fin n) :
+    Comodule.coordinateBialgHom (H := H) b (GeneralLinear.coordinateHopfAlgebraAlgEquiv k _
+      (GeneralLinear.coordinateRingMap k _ (MvPolynomial.X (i, j)))) =
+      Comodule.matrixCoefficient (R := k) (C := H) (b.coord i) (b j) :=
+  (Comodule.coordinateBialgHom_X b i j).trans (Comodule.coefficientMatrix_apply ..)
+
+/-- If a diagonalizable group acts diagonally in the basis `b`, it lies in the closed subgroup of
+elements acting diagonally in `b`. -/
+private theorem map_eq_zero_of_mem_map_diagonalTorusDefiningIdeal {X : Type*} [CommGroup X]
+    {π : H →ₐc[k] MonoidAlgebra k X} {χ : Fin n → X}
+    (hb : ∀ j, b j ∈ DiagonalizableGroup.weightSpace V π.toCoalgHom (χ j)) {y : H}
+    (hy : y ∈ (GeneralLinear.diagonalTorusDefiningIdeal k n).map
+      (Comodule.coordinateBialgHom (H := H) b)) : π y = 0 := by
+  rw [← HopfIdeal.mem_toIdeal, HopfIdeal.map_toIdeal,
+    GeneralLinear.diagonalTorusDefiningIdeal_toIdeal_eq_span, Ideal.map_span] at hy
+  refine Ideal.span_le (I := RingHom.ker (π : H →+* MonoidAlgebra k X)).mpr ?_ hy
+  rintro _ ⟨z, hz, rfl⟩
+  obtain ⟨i, j, hij, rfl⟩ := (GeneralLinear.mem_offDiagonalCoordinateSet k).mp hz
+  refine (congrArg π (coordinateBialgHom_coordinate b i j)).trans ?_
+  refine (DiagonalizableGroup.map_matrixCoefficient_of_mem_weightSpace π.toCoalgHom (hb j)
+    (b.coord i)).trans ?_
+  simp [Finsupp.single_eq_of_ne hij]
+
+/-- A tangent vector acting diagonally in the basis `b` is tangent to the closed subgroup of
+elements acting diagonally in `b`. -/
+private theorem mem_lieSubalgebra_map_diagonalTorusDefiningIdeal
+    {d : Derivation k H (Bialgebra.CounitAlgebra k H k)} {μ : Fin n → k}
+    (hb : ∀ j, Comodule.differential (R := k) (H := H) (M := V) d (b j) = μ j • b j) :
+    d ∈ ((GeneralLinear.diagonalTorusDefiningIdeal k n).map
+      (Comodule.coordinateBialgHom (H := H) b)).lieSubalgebra (B := k) := by
+  rw [HopfIdeal.lieSubalgebra_map, LieSubalgebra.mem_comap, derivationCompLieHom_apply,
+    HopfIdeal.mem_lieSubalgebra_iff_of_toIdeal_eq_span _
+      (GeneralLinear.diagonalTorusDefiningIdeal_toIdeal_eq_span k)]
+  intro z hz
+  obtain ⟨i, j, hij, rfl⟩ := (GeneralLinear.mem_offDiagonalCoordinateSet k).mp hz
+  apply (Bialgebra.CounitAlgebra.algEquivSelf k _ k).injective
+  rw [algEquivSelf_derivationComp_apply, map_zero]
+  refine (congrArg (fun y ↦ Bialgebra.CounitAlgebra.algEquivSelf k H k (d y))
+    (coordinateBialgHom_coordinate b i j)).trans ?_
+  rw [d.apply_matrixCoefficient, hb j]
+  simp [Finsupp.single_eq_of_ne hij]
+
+end DiagonalSubgroup
+
 namespace SplitMaximalTorus
 
 /-- The Lie algebra of a split maximal torus is the image of the differential of its inclusion. -/
@@ -77,7 +125,7 @@ theorem lieSubalgebra_definingIdeal {R : Type u} [CommRing R] {H : CommHopfAlgCa
     [Algebra.FiniteType R H] {r : ℕ} (T : SplitMaximalTorus R H r) :
     T.definingIdeal.lieSubalgebra (B := R) =
       (derivationCompLieHom (B := R) T.coordinateMap.hom).range := by
-  rw [← HopfIdeal.lieSubalgebra_kerOfSurjective _ T.surjective]
+  rw [← BialgHom.lieSubalgebra_kerOfSurjective _ T.surjective]
   congr 1
   ext x
   simp
@@ -107,51 +155,27 @@ theorem mem_lieSubalgebra_of_isSemisimple_differential (T : SplitMaximalTorus k 
     (hss : (Comodule.differential (R := k) (H := H) (M := V)
       (Derivation.cotangentLinearEquiv (B := k) x)).IsSemisimple) :
     Derivation.cotangentLinearEquiv (B := k) x ∈ T.definingIdeal.lieSubalgebra (B := k) := by
-  classical
   set d := Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k) x
   have := hV.finite
-  obtain ⟨b, χ, μ, hb⟩ := DiagonalizableGroup.exists_basis_mem_weightSpace_and_eigenspace
+  obtain ⟨b, χ, μ, hb⟩ := CoalgHom.exists_basis_mem_weightSpace_and_eigenspace
     T.coordinateMap.hom.toCoalgHom hss
     fun _ _ hv ↦ Derivation.differential_mem_weightSpace_of_mem_adjointWeightSpace_one hx hv
   let φ := Comodule.coordinateBialgHom (H := H) b
   have hφ : Function.Surjective φ :=
     (Comodule.coordinateBialgHom_surjective_iff_isFaithful b).mpr hV
-  let D := GeneralLinear.diagonalTorusDefiningIdeal k (finrank k V)
-  let I : HopfIdeal k H := D.map φ
-  have hD := GeneralLinear.diagonalTorusDefiningIdeal_toIdeal_eq_span k (N := finrank k V)
-  have hX (i j : Fin (finrank k V)) : φ (GeneralLinear.coordinateHopfAlgebraAlgEquiv k _
-      (GeneralLinear.coordinateRingMap k _ (MvPolynomial.X (i, j)))) =
-      Comodule.matrixCoefficient (R := k) (C := H) (b.coord i) (b j) :=
-    (Comodule.coordinateBialgHom_X b i j).trans (Comodule.coefficientMatrix_apply ..)
-  have hIT : I ≤ T.definingIdeal := by
-    refine HopfIdeal.map_le_iff.mpr fun y hy ↦ ?_
-    rw [← HopfIdeal.mem_toIdeal, hD] at hy
-    refine Ideal.span_le (I := T.definingIdeal.toIdeal.comap (φ : _ →+* H)).mpr ?_ hy
-    intro z hz
-    obtain ⟨i, j, hij, rfl⟩ := (GeneralLinear.mem_offDiagonalCoordinateSet k).mp hz
-    have h := DiagonalizableGroup.map_matrixCoefficient_of_mem_weightSpace
-      T.coordinateMap.hom.toCoalgHom (hb j).1 (b.coord i)
-    rw [SetLike.mem_coe, Ideal.mem_comap, HopfIdeal.mem_toIdeal, T.mem_definingIdeal,
-      RingHom.coe_coe, hX]
-    refine h.trans ?_
-    simp [Finsupp.single_eq_of_ne hij]
-  have hdI : d ∈ I.lieSubalgebra (B := k) := by
-    rw [HopfIdeal.lieSubalgebra_map, LieSubalgebra.mem_comap, derivationCompLieHom_apply,
-      HopfIdeal.mem_lieSubalgebra_iff_of_toIdeal_eq_span _ hD]
-    intro z hz
-    obtain ⟨i, j, hij, rfl⟩ := (GeneralLinear.mem_offDiagonalCoordinateSet k).mp hz
-    apply (Bialgebra.CounitAlgebra.algEquivSelf k _ k).injective
-    rw [algEquivSelf_derivationComp_apply, map_zero]
-    refine (congrArg (fun y ↦ Bialgebra.CounitAlgebra.algEquivSelf k H k (d y)) (hX i j)).trans ?_
-    rw [d.apply_matrixCoefficient, (hb j).2]
-    simp [Finsupp.single_eq_of_ne hij]
+  let I : HopfIdeal k H := (GeneralLinear.diagonalTorusDefiningIdeal k _).map φ
+  have hIT : I ≤ T.definingIdeal := fun y hy ↦ (T.mem_definingIdeal y).mpr
+    (map_eq_zero_of_mem_map_diagonalTorusDefiningIdeal b (fun j ↦ (hb j).1) hy)
+  have hdI : d ∈ I.lieSubalgebra (B := k) :=
+    mem_lieSubalgebra_map_diagonalTorusDefiningIdeal b fun j ↦ (hb j).2
   let G := FiniteTypeCommHopfAlgCat.of k H
   let J : HopfIdeal k G := HopfIdeal.identityComponent (H := G) I
   have hJT : J ≤ T.definingIdeal := HopfIdeal.identityComponent_le_of_le hIT
     (torusCommHopfAlgProperty.geometricallyConnected k _
       (splitTorusCommHopfAlgProperty.torus k _ T.splitTorus_quotient))
   have hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G J) :=
-    torus_quotient_identityComponent (G := G) (groupLikeSpanned_quotient_map_diagonalTorus G φ hφ)
+    torusCommHopfAlgProperty_quotient_identityComponent (G := G)
+      (groupLikeSpanned_quotient_map_diagonalTorus G φ hφ)
   have hTJ := ((HopfIdeal.isMaximalTorus_iff _ _ _).mp T.isMaximalTorus).2 J hJ hJT
   rw [← HopfIdeal.lieSubalgebra_identityComponent (H := G) I] at hdI
   exact HopfIdeal.lieSubalgebra_antitone hTJ hdI

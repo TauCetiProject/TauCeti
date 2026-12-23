@@ -23,7 +23,7 @@ proves that the weight space of the trivial character is `Lie T` and that every 
 one-dimensional.
 
 The Lie algebra of `G` is reductive, and `Lie T` is the sum of its centre and a Cartan subalgebra
-of its derived algebra, by the criterion of `TauCeti.exists_isCartanSubalgebra_eq_comap`: tangent
+of its derived algebra, by the criterion of `LieHom.exists_isCartanSubalgebra_eq_comap`: tangent
 vectors commuting with `T` that are semisimple in a faithful representation of `G` belong to
 `Lie T`. Both statements then follow from the corresponding facts for semisimple Lie algebras.
 
@@ -97,13 +97,13 @@ private theorem exists_regular (T : SplitMaximalTorus k H r) :
         (derivationComp (B := k) T.coordinateMap.hom e), x⁆ = 0 →
         x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
   let π := T.coordinateMap.hom
-  obtain ⟨e, he⟩ := SplitTorus.exists_derivation_injOn (K := k)
-    ((Derivation.finite_nontrivialAdjointWeights π).insert 1)
+  have hs := (Derivation.finite_nontrivialAdjointWeights π).insert 1
+  obtain ⟨e, he⟩ := hs.exists_splitTorus_derivation_injOn (K := k)
   refine ⟨e, fun x hx ↦ ?_⟩
   rw [Derivation.adjointWeightSpace_eq_weightSpace,
     DiagonalizableGroup.weightSpace_eq_eigenspace_differential_of_injOn _ π e (fun y hy ↦ ?_) he
       (Set.mem_insert 1 _), End.mem_eigenspace_iff, Derivation.differential_adjointComodule, hx,
-    DiagonalizableGroup.algEquivSelf_derivation_single_one, zero_smul]
+    Derivation.algEquivSelf_apply_single_one, zero_smul]
   rw [Set.mem_insert_iff, not_or] at hy
   exact (Derivation.adjointWeightSpace_eq_weightSpace π y).symm.trans
     (Derivation.adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights hy.1 hy.2)
@@ -129,7 +129,8 @@ private theorem exists_cartan
   have := hV.finite
   have := T.isLieAbelian_toral
   obtain ⟨e, he⟩ := T.exists_regular
-  refine exists_isCartanSubalgebra_eq_comap ((Comodule.differential (R := k) (H := H) (M := V)).comp
+  refine LieHom.exists_isCartanSubalgebra_eq_comap
+    ((Comodule.differential (R := k) (H := H) (M := V)).comp
     (Derivation.cotangentDualLieEquiv (R := k) (H := H)).toLieHom)
     (hV.differential_injective.comp (Derivation.cotangentDualLieEquiv (R := k) (H := H)).injective)
     (fun z hz ↦ ?_) T.toral (T.isSemisimple_ad e) fun x hx hss ↦ ?_
@@ -156,8 +157,8 @@ theorem mem_adjointWeightSpace_one_iff
     intro y hy
     rw [← hTC, mem_toral_iff] at hy
     obtain ⟨d, rfl⟩ := hy
-    rw [Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace _ d hx,
-      DiagonalizableGroup.algEquivSelf_derivation_single_one, zero_smul]
+    rw [Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace d hx,
+      Derivation.algEquivSelf_apply_single_one, zero_smul]
     exact zero_mem _
   · intro hx
     obtain ⟨e, he⟩ := T.exists_regular
@@ -175,14 +176,14 @@ theorem finrank_adjointWeightSpace_eq_one
   obtain ⟨C, hC, hTC⟩ := T.exists_cartan hH
   rw [Derivation.mem_nontrivialAdjointWeights] at hα
   obtain ⟨e, he⟩ := SplitTorus.exists_derivation_ne_zero (R := k) (B := k) hα.1
-  refine le_antisymm (finrank_le_one_of_forall_exists_lie_eq_smul C _ (fun x hx ↦ ?_)
+  refine le_antisymm (C.finrank_le_one_of_forall_exists_lie_eq_smul _ (fun x hx ↦ ?_)
     (t := Derivation.cotangentDualLieEquiv.symm (derivationComp (B := k) T.coordinateMap.hom e))
     ?_ he fun w hw ↦
-      Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace _ e hw) ?_
+      Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace e hw) ?_
   · rw [← hTC, mem_toral_iff] at hx
     obtain ⟨d, rfl⟩ := hx
     exact ⟨_, fun w hw ↦
-      Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace _ d hw⟩
+      Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace d hw⟩
   · rw [← hTC, mem_toral_iff]
     exact ⟨e, rfl⟩
   · exact Submodule.one_le_finrank_iff.mpr hα.2

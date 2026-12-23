@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Infinitesimal
 public import Mathlib.Algebra.Lie.Ideal
 
@@ -97,7 +96,7 @@ theorem IsNormal.lie_mem_lieSubalgebra_comapOfSurjective {K : Type*} [CommRing K
     (hx : x ∈ (kerOfSurjective f hf).lieSubalgebra (B := B))
     (hy : y ∈ (J.comapOfSurjective f hf).lieSubalgebra (B := B)) :
     ⁅x, y⁆ ∈ (J.comapOfSurjective f hf).lieSubalgebra (B := B) := by
-  rw [lieSubalgebra_kerOfSurjective, LieHom.mem_range] at hx
+  rw [f.lieSubalgebra_kerOfSurjective, LieHom.mem_range] at hx
   rw [lieSubalgebra_comapOfSurjective] at hy ⊢
   obtain ⟨x, rfl⟩ := hx
   obtain ⟨y, hy, rfl⟩ := hy

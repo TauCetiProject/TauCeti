@@ -17,6 +17,7 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Quotient
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 
 /-!
 # Weight spaces by corestriction to a monoid algebra
@@ -93,8 +94,8 @@ specialization to the adjoint representation.
 * `TauCeti.DiagonalizableGroup.map_det_coefficientMatrix_of_forall_mem_weightSpace`: the
   determinant of a finite free comodule of pure weight `x` restricts to `x ^ n`, where `n` is the
   rank.
-* `TauCeti.DiagonalizableGroup.exists_basis_mem_weightSpace_and_eigenspace`: joint eigenbases of a
-  diagonalizable group and a semisimple endomorphism preserving its weight spaces.
+* `CoalgHom.exists_basis_mem_weightSpace_and_eigenspace`: joint eigenbases of a diagonalizable group
+  and a semisimple endomorphism preserving its weight spaces.
 
 ## References
 
@@ -561,7 +562,7 @@ variable [AddCommGroup V] [Module k V] [FiniteDimensional k V] [Comodule k A V]
 /-- **Joint eigenbases.** A semisimple endomorphism `f` of a finite-dimensional representation of a
 diagonalizable group which preserves every weight space has a basis of eigenvectors which are also
 weight vectors. -/
-theorem exists_basis_mem_weightSpace_and_eigenspace
+theorem _root_.CoalgHom.exists_basis_mem_weightSpace_and_eigenspace
     (π : A →ₗc[k] MonoidAlgebra k X) {f : Module.End k V} (hf : f.IsSemisimple)
     (hfπ : ∀ x, ∀ v ∈ weightSpace V π x, f v ∈ weightSpace V π x) :
     ∃ (b : Module.Basis (Fin (Module.finrank k V)) k V) (χ : Fin (Module.finrank k V) → X)
@@ -569,17 +570,13 @@ theorem exists_basis_mem_weightSpace_and_eigenspace
       ∀ i, b i ∈ weightSpace V π (χ i) ∧ f (b i) = μ i • b i := by
   have hfe : ⨆ μ, f.genEigenspace μ 1 = ⊤ := hf.iSup_eigenspace_eq_top
   let s : Set V := {v | (∃ x, v ∈ weightSpace V π x) ∧ ∃ μ : k, f v = μ • v}
-  have hs : ⊤ ≤ Submodule.span k s := by
-    rw [← (isInternal_weightSpace V π).submodule_iSup_eq_top]
+  have hs : Submodule.span k s = ⊤ := by
+    rw [eq_top_iff, ← (isInternal_weightSpace V π).submodule_iSup_eq_top]
     refine iSup_le fun x ↦ ?_
     rw [Submodule.eq_iSup_inf_genEigenspace 1 (hfπ x) hfe]
     exact iSup_le fun μ v hv ↦ Submodule.subset_span
       ⟨⟨x, hv.1⟩, μ, Module.End.mem_eigenspace_iff.mp hv.2⟩
-  let b₀ := Module.Basis.ofSpan hs
-  have : Finite _ := Module.Finite.finite_basis b₀
-  let := Fintype.ofFinite ((linearIndepOn_empty k id).extend (Set.empty_subset s))
-  let b := b₀.reindex (Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b₀).symm)
-  have hb (i) : b i ∈ s := Module.Basis.ofSpan_subset hs ⟨_, (b₀.reindex_apply _ i).symm⟩
+  obtain ⟨b, hb⟩ := (Module.finBasis k V).exists_forall_mem_of_span_eq_top hs
   choose χ hχ using fun i ↦ (hb i).1
   choose μ hμ using fun i ↦ (hb i).2
   exact ⟨b, χ, μ, fun i ↦ ⟨hχ i, hμ i⟩⟩

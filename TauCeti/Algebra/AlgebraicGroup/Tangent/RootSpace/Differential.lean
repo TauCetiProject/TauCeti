@@ -109,7 +109,7 @@ attribute [local instance] adjointComodule
 /-- A tangent vector coming from a diagonalizable group brackets with an adjoint weight vector
 through the differential of its weight. -/
 theorem lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace
-    (π : H →ₐc[R] MonoidAlgebra R M)
+    {π : H →ₐc[R] MonoidAlgebra R M}
     (e : Derivation R (MonoidAlgebra R M) (Bialgebra.CounitAlgebra R (MonoidAlgebra R M) R))
     {α : M} {x : Module.Dual R (Bialgebra.CotangentSpace R H)} (hx : x ∈ adjointWeightSpace π α) :
     ⁅cotangentDualLieEquiv.symm (derivationComp (B := R) π e), x⁆ =
@@ -122,14 +122,14 @@ theorem lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace
 /-- The bracket formula `[dπ(e), x] = α(e) • x` for an adjoint weight vector `x` of weight `α`, in
 the derivation model of the Lie algebra. -/
 theorem lie_derivationComp_cotangentLinearEquiv_of_mem_adjointWeightSpace
-    (π : H →ₐc[R] MonoidAlgebra R M)
+    {π : H →ₐc[R] MonoidAlgebra R M}
     (e : Derivation R (MonoidAlgebra R M) (Bialgebra.CounitAlgebra R (MonoidAlgebra R M) R))
     {α : M} {x : Module.Dual R (Bialgebra.CotangentSpace R H)} (hx : x ∈ adjointWeightSpace π α) :
     ⁅derivationComp (B := R) π e, cotangentLinearEquiv (B := R) x⁆ =
       Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R M) R
         (e (MonoidAlgebra.single α 1)) • cotangentLinearEquiv (B := R) x := by
   have h := congrArg (cotangentDualLieEquiv (R := R) (H := H))
-    (lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace π e hx)
+    (lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace e hx)
   rw [LieEquiv.map_lie, LieEquiv.apply_symm_apply, cotangentDualLieEquiv_apply,
     cotangentDualLieEquiv_apply] at h
   exact h.trans ((cotangentLinearEquiv (R := R) (A := H) (B := R)).map_smul _ x)

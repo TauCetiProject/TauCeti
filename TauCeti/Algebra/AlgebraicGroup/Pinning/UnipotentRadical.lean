@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Diagonalizable.Basic
 
 /-!
 # The unipotent radical of the Borel subgroup of a pinning
@@ -138,7 +139,7 @@ theorem IsPositiveRoot.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical
   obtain ⟨c, hc, hbr⟩ : ∃ c : k, c ≠ 0 ∧ ⁅derivationComp (B := k) T.coordinateMap.hom e,
       Derivation.cotangentLinearEquiv (B := k) x⁆ =
         c • Derivation.cotangentLinearEquiv (B := k) x :=
-    ⟨_, he, Derivation.lie_derivationComp_cotangentLinearEquiv_of_mem_adjointWeightSpace _ e hx⟩
+    ⟨_, he, Derivation.lie_derivationComp_cotangentLinearEquiv_of_mem_adjointWeightSpace e hx⟩
   have hτ : derivationComp (B := k) T.coordinateMap.hom e ∈
       T.definingIdeal.lieSubalgebra (B := k) := by
     rw [lieSubalgebra_definingIdeal, LieHom.mem_range]
@@ -200,6 +201,7 @@ open FiniteTypeCommHopfAlgCat
 variable {k : Type u} [Field k] [IsAlgClosed k] {H : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
 
+omit [IsAlgClosed k] in
 /-- The torus of a pinning is a maximal torus of its Borel subgroup. -/
 theorem isMaximalTorus_map_torus (P : Pinning k H r) :
     HopfIdeal.IsMaximalTorus k (CommHopfAlgCat.quotient H P.borel)
