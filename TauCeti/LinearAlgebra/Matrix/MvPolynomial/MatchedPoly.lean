@@ -29,6 +29,9 @@ exchange identity between products of determinants.
 ## Main definitions and results
 
 * `TauCeti.variableMinor`: the minor `Matrix.mvPolynomialMinor` renamed into the block `X_τ`.
+* `TauCeti.variableMinor_eq_det`: the minor as a determinant of variables.
+* `TauCeti.rename_variableMinor`: renaming the blocks, rows and columns of the variables of a minor
+  gives the minor in the renamed block, rows and columns.
 * `TauCeti.variableMinor_ne_zero`: over a nontrivial ring, a minor with injective row and column
   maps is nonzero.
 * `TauCeti.familyMvPolynomialSubst_variableMinor_id`,
@@ -40,6 +43,8 @@ exchange identity between products of determinants.
   `TauCeti.aeval_matchedPoly`: coefficient maps and evaluation.
 * `TauCeti.matchedPoly_smul`: scaling every `η τ k` by `w` multiplies `matchedPoly` by
   `∏ τ, (w ^ card p) ^ card (ι τ)`.
+* `TauCeti.map_matchedPoly_of_map_blocks`: the image of `matchedPoly` under an endomorphism that
+  fixes the variables of the minors `y⁻_τ` and sends each block `y_τ` to `K τ * y_τ * H τ`.
 * `TauCeti.familyMvPolynomialSubst_matchedPoly`: the substitution
   `X_τ ↦ diag (K τ, 1) * X_τ * diag (H τ, 1)` sends `matchedPoly j f η` to
   `(∏ τ, det (H τ) ^ card (ι τ)) • matchedPoly j f (η * K)`.
@@ -48,6 +53,7 @@ exchange identity between products of determinants.
   the column map `f`, respectively the row map `j`, may be arbitrary.
 * `TauCeti.stackedDetAt_submatrix_one`: the stacked determinant of the standard frame `(1 0)`, the
   matrix of some rows of the identity, over `X_τ` is a minor of `X_τ`.
+  `TauCeti.stackedDetProd_submatrix_one` is the product of these over all `τ` and `k : ι τ`.
 
 ## Attribution
 
@@ -83,6 +89,28 @@ noncomputable def variableMinor [Fintype l] [DecidableEq l] (τ : Φ) (i : l →
 theorem variableMinor_def [Fintype l] [DecidableEq l] (τ : Φ) (i : l → N) (i' : l → L) :
     (variableMinor τ i i' : MvPolynomial (Φ × N × L) R) =
       rename (Prod.mk τ) (mvPolynomialMinor R i i') := (rfl)
+
+/-- `variableMinor τ i i'` is the determinant of the matrix of variables `X (τ, i a, i' b)`. -/
+theorem variableMinor_eq_det [Fintype l] [DecidableEq l] (τ : Φ) (i : l → N) (i' : l → L) :
+    (variableMinor τ i i' : MvPolynomial (Φ × N × L) R) =
+      (of fun a b ↦ X (τ, i a, i' b)).det := by
+  rw [variableMinor_def, mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det]
+  congr 1
+  ext
+  simp [mvPolynomialX_apply]
+
+/-- Renaming the blocks by `g`, the rows by `r` and the columns by `c` sends the minor of block `τ`
+in the rows `i` and columns `i'` to the minor of block `g τ` in the rows `r ∘ i` and columns
+`c ∘ i'`. -/
+@[simp]
+theorem rename_variableMinor {Φ' N' L' : Type*} [Fintype l] [DecidableEq l] (g : Φ → Φ')
+    (r : N → N') (c : L → L') (τ : Φ) (i : l → N) (i' : l → L) :
+    rename (Prod.map g (Prod.map r c)) (variableMinor τ i i' : MvPolynomial (Φ × N × L) R) =
+      variableMinor (g τ) (r ∘ i) (c ∘ i') := by
+  rw [variableMinor_eq_det, variableMinor_eq_det, AlgHom.map_det]
+  congr 1
+  ext
+  simp
 
 /-- Over a nontrivial ring, a minor of the variable matrix with injective row map `i` and
 injective column map `i'` is a nonzero polynomial. -/
@@ -198,7 +226,7 @@ omit [Fintype L] in
 /-- If an endomorphism `S` fixes the variables of the minors `y⁻_τ` and sends each block `y_τ` to
 `K τ * y_τ * H τ`, then it sends `matchedPoly j f η` to `matchedPoly j f (η * K)`, times
 `∏ τ, det (H τ) ^ card (ι τ)`. -/
-private theorem map_matchedPoly_of_map_blocks (j : m ⊕ l → N) (f : p ⊕ l → L)
+theorem map_matchedPoly_of_map_blocks (j : m ⊕ l → N) (f : p ⊕ l → L)
     (η : (τ : Φ) → ι τ → Matrix p m R) (K : Φ → Matrix m m R) (H : Φ → Matrix p p R)
     (S : MvPolynomial (Φ × N × L) R →ₐ[R] MvPolynomial (Φ × N × L) R)
     (hNeg : ∀ τ, (of fun a b ↦ (X (τ, j (inr a), f (inr b)) : MvPolynomial _ R)).map S =
@@ -207,13 +235,6 @@ private theorem map_matchedPoly_of_map_blocks (j : m ⊕ l → N) (f : p ⊕ l �
       (K τ).map C * (of fun a b ↦ X (τ, j (inl a), f (inl b))) * (H τ).map C) :
     S (matchedPoly j f η) =
       (∏ τ : Φ, (H τ).det ^ card (ι τ)) • matchedPoly j f fun τ k ↦ η τ k * K τ := by
-  -- The minor `y⁻_τ` is the determinant of the block of variables in the rows and columns `inr`.
-  have hMinor (τ : Φ) : (variableMinor τ (j ∘ inr) (f ∘ inr) : MvPolynomial (Φ × N × L) R) =
-      (of fun a b ↦ (X (τ, j (inr a), f (inr b)) : MvPolynomial (Φ × N × L) R)).det := by
-    rw [variableMinor_def, mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det]
-    congr 1
-    ext
-    simp [mvPolynomialX_apply]
   have hC : (fun x ↦ S (C x)) = C := funext fun x ↦ algHom_C S x
   have hDet (τ : Φ) (k : ι τ) : S ((η τ k).map C * of fun a b ↦ X (τ, j (inl a), f (inl b))).det =
       C (H τ).det * ((η τ k * K τ).map C * of fun a b ↦ X (τ, j (inl a), f (inl b))).det := by
@@ -221,8 +242,9 @@ private theorem map_matchedPoly_of_map_blocks (j : m ⊕ l → N) (f : p ⊕ l �
     simp only [Matrix.map_mul, hPos, Matrix.map_map, Function.comp_def, hC, ← Matrix.mul_assoc,
       Matrix.det_mul, RingHom.map_det, RingHom.mapMatrix_apply]
     ring
-  simp only [matchedPoly_def, map_mul, map_prod, map_pow, hMinor, AlgHom.map_det,
-    AlgHom.mapMatrix_apply, hNeg, hDet, prod_mul_distrib, prod_const, card_univ, smul_eq_C_mul]
+  simp only [matchedPoly_def, map_mul, map_prod, map_pow, variableMinor_eq_det, AlgHom.map_det,
+    AlgHom.mapMatrix_apply, Function.comp_apply, hNeg, hDet, prod_mul_distrib, prod_const,
+    card_univ, smul_eq_C_mul]
   ring
 
 /-- The substitution `X_τ ↦ diag (K τ, 1) * X_τ * diag (H τ, 1)`, block diagonal for the splittings
@@ -280,5 +302,15 @@ theorem stackedDetAt_submatrix_one [DecidableEq L] [Fintype N] [DecidableEq N] [
     stackedDetAt τ ((1 : Matrix L L R).submatrix (e ∘ inl) id) e =
       variableMinor τ id (e ∘ inr) := by
   rw [stackedDetAt_def, stackedDet_submatrix_one, variableMinor_def]
+
+/-- The product of the stacked determinants of the standard frame `(1 0)`, with `card (ι τ)` factors
+at `τ`, is the product of the powers `card (ι τ)` of the minors of `X_τ` in all rows and the columns
+`e ∘ inr`. -/
+@[simp]
+theorem stackedDetProd_submatrix_one [DecidableEq L] [Fintype N] [DecidableEq N] [Fintype p]
+    [DecidableEq p] [Fintype Φ] {ι : Φ → Type*} [∀ τ, Fintype (ι τ)] (e : p ⊕ N ↪ L) :
+    stackedDetProd e (fun τ (_ : ι τ) ↦ (1 : Matrix L L R).submatrix (e ∘ inl) id) =
+      ∏ τ, variableMinor τ id (e ∘ inr) ^ card (ι τ) := by
+  simp only [stackedDetProd_def, stackedDetAt_submatrix_one, prod_const, card_univ]
 
 end TauCeti
