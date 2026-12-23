@@ -198,8 +198,7 @@ theorem motivicZeta_eq_localMotivicZeta_add :
   have hT : (LaurentPolynomial.T (-1) * LaurentPolynomial.T 1 : LaurentPolynomial ℤ) = 1 := by
     rw [← LaurentPolynomial.T_add, neg_add_cancel, LaurentPolynomial.T_zero]
   rw [← (M.initial v).X_sub_one_mul_reducedCharacteristicPolynomial hE,
-    map_mul, map_sub, Polynomial.toLaurent_X, map_one, sub_eq_add_neg (1 : ℤ),
-    LaurentPolynomial.T_add]
+    map_mul, map_sub, Polynomial.toLaurent_X, map_one, LaurentPolynomial.T_sub]
   linear_combination
     (Polynomial.toLaurent (M.initial v).reducedCharacteristicPolynomial *
       LaurentPolynomial.T (-N)) * hT
