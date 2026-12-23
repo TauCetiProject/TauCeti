@@ -69,12 +69,8 @@ theorem isLocallyConstant_coindV_inv_of_mem_smoothVectors {f : σ.coindV H.subty
 /-- A smooth coinduced function is locally constant. -/
 theorem isLocallyConstant_coindV_of_mem_smoothVectors {f : σ.coindV H.subtype}
     (hf : f ∈ (σ.coind H.subtype).smoothVectors) : IsLocallyConstant f.val := by
-  rw [IsLocallyConstant.iff_exists_open]
-  intro x
-  refine ⟨(x⁻¹ * ·) ⁻¹' ((σ.coind H.subtype).stabilizer f : Set G),
-    (mem_smoothVectors_iff.1 hf).preimage (continuous_const_mul _), by simp, fun y hy ↦ ?_⟩
-  have h := congrArg (fun v : σ.coindV H.subtype ↦ v.val x) (mem_stabilizer.1 hy)
-  simpa only [coe_coind_apply, mul_inv_cancel_left] using h
+  rw [mem_smoothVectors_iff, stabilizer_coind_eq] at hf
+  exact TauCeti.isLocallyConstant_of_isOpen_rightTranslationStabilizer hf
 
 /-- The support modulo `H` of a smooth vector of coinduction is closed. -/
 theorem isClosed_coindSupport_of_mem_smoothVectors {f : σ.coindV H.subtype}
@@ -137,9 +133,7 @@ private theorem mem_smoothVectors_of_isLocallyConstant {f : σ.coindV H.subtype}
       (fun S T ⟨K, hK1, hK⟩ ⟨L, hL1, hL⟩ ↦ ⟨K ∩ L, Filter.inter_mem hK1 hL1,
         fun x hx k hk ↦ hx.elim (hK x · k hk.1) (hL x · k hk.2)⟩)
       fun q _ ↦ ?_
-    obtain ⟨x, rfl⟩ : ∃ x : G, ((x⁻¹ : G) : G ⧸ H) = q := by
-      obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
-      exact ⟨y⁻¹, by rw [inv_inv]⟩
+    obtain ⟨x, rfl⟩ := QuotientGroup.isOpenQuotientMap_mk_inv.surjective q
     obtain ⟨K, hKo, hK1, hK⟩ := exists_open_nhds_one_mul_subset
       (((hf.isOpen_fiber (f.val x)).preimage (continuous_const_mul x)).mem_nhds
         (by simp : (1 : G) ∈ (x * ·) ⁻¹' {y | f.val y = f.val x}))
@@ -183,7 +177,7 @@ theorem exists_mem_compactInduction_indicator {f : σ.coindV H.subtype}
     ∃ f' ∈ σ.compactInduction, ∀ x : G,
       f'.val x = (H.invCosetPreimage U).indicator f.val x := by
   have hU' : IsClopen (H.invCosetPreimage U) :=
-    H.invCosetPreimage_def U ▸ hU.preimage (QuotientGroup.continuous_mk.comp continuous_inv)
+    H.invCosetPreimage_def U ▸ hU.preimage QuotientGroup.isOpenQuotientMap_mk_inv.continuous
   let F : σ.coindV H.subtype := ⟨(H.invCosetPreimage U).indicator f.val, mem_coindV.2 fun h x ↦ by
     by_cases hx : x ∈ H.invCosetPreimage U
     · have hhx := (H.mul_mem_invCosetPreimage_left_iff h).2 hx
@@ -198,8 +192,7 @@ theorem exists_mem_compactInduction_indicator {f : σ.coindV H.subtype}
   -- The support of the new function is the intersection of `U` with the support of `f`.
   have hsupp : coindSupport F = coindSupport f ∩ U := by
     ext q
-    obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
-    obtain ⟨x, rfl⟩ := inv_surjective y
+    obtain ⟨x, rfl⟩ := QuotientGroup.isOpenQuotientMap_mk_inv.surjective q
     rw [mem_inter_iff, coindSupport_mk_inv_mem_iff, coindSupport_mk_inv_mem_iff, and_comm,
       ← Subgroup.mem_invCosetPreimage]
     exact indicator_apply_ne_zero

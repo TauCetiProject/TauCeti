@@ -10,10 +10,10 @@ public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Sections
 /-!
 # Examples of sections over the coset space
 
-When the inducing subgroup is the whole group, the coset space is a point and the sections over it
-are the inducing module. The zero representation has only the zero section. When the inducing
-subgroup is trivial, compact induction is the space `C_c^∞(G, V)` of locally constant functions
-with compact support.
+When the inducing subgroup is the whole group, the coset space is a point and, for a smooth inducing
+representation, the sections over it are the inducing module. The zero representation has only the
+zero section. When the inducing subgroup is trivial, compact induction is the space `C_c^∞(G, V)` of
+locally constant functions with compact support.
 -/
 
 public section
@@ -22,7 +22,7 @@ open Function Representation Set
 
 namespace TauCeti
 
-/-- For `H = G`, the sections over `G ⧸ H` are the inducing module. -/
+/-- For `H = G` and `σ` smooth, the sections over `G ⧸ H` are the inducing module. -/
 example {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
     [AddCommMonoid V] [Module A V] (σ : Representation A (⊤ : Subgroup G) V) [IsSmooth σ] :
     Nonempty (σ.coindSections (univ : Set (G ⧸ (⊤ : Subgroup G))) ≃ₗ[A] V) := by

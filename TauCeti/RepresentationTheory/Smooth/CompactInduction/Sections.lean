@@ -42,7 +42,8 @@ of representations of `Q`
 * `Representation.coindSections σ Z`, `Representation.compactCoindSections σ Z`: the sections over
   `Z`, and those with compact support.
 * `Representation.compactInductionIn σ W`: the vectors of `c-Ind_H^G σ` supported in `W`. For a
-  `Q`-stable subset `W` they form the subrepresentation `Representation.compactInductionInRep σ W`.
+  `Q`-stable subset `W` they form the subrepresentation
+  `Representation.compactInductionInSubrep σ W`.
 * `Representation.compactInductionRestrict`: restriction of the vectors supported in `W` to
   compactly supported sections over `W \ U`, for `U` open.
 * `Representation.compactCoindSectionsRep σ Z`: the action of `Q` by right translation on the
@@ -63,6 +64,8 @@ of representations of `Q`
 * `Representation.compactCoindSectionsExtendByZero_injective`,
   `Representation.exact_compactCoindSectionsExtendByZero_compactInductionRestrictCompl`,
   `Representation.compactInductionRestrictCompl_surjective`: the exact sequence.
+* `Representation.isSmooth_compactCoindSectionsRep`: the compactly supported sections over any
+  `Q`-stable subset form a smooth representation of `Q`.
 * `Representation.compactCoindSectionsTopEquiv`: `Γ_c(G ⧸ H, σ)` is `c-Ind_H^G σ`.
 
 ## References
@@ -421,7 +424,7 @@ variable {Q : Subgroup G}
 
 /-- The vectors of `c-Ind_H^G σ` supported in a `Q`-stable subset `W` of `G ⧸ H` form a
 subrepresentation of the restriction of `c-Ind_H^G σ` to `Q`. -/
-abbrev compactInductionInRep (W : SubMulAction Q (G ⧸ H)) :
+abbrev compactInductionInSubrep (W : SubMulAction Q (G ⧸ H)) :
     Subrepresentation (σ.compactInduction.toRepresentation.comp Q.subtype) where
   toSubmodule := σ.compactInductionIn W
   apply_mem_toSubmodule q f hf := mem_compactInductionIn_iff.2 fun x hx ↦ by
@@ -430,11 +433,11 @@ abbrev compactInductionInRep (W : SubMulAction Q (G ⧸ H)) :
 
 /-- For `Q`-stable subsets `U` and `W` of `G ⧸ H`, the vectors supported in `W` and in `U` form a
 subrepresentation of those supported in `W`. -/
-abbrev compactInductionInSubrep (U W : SubMulAction Q (G ⧸ H)) :
-    Subrepresentation (σ.compactInductionInRep W).toRepresentation where
+abbrev compactInductionInSubrepOf (U W : SubMulAction Q (G ⧸ H)) :
+    Subrepresentation (σ.compactInductionInSubrep W).toRepresentation where
   toSubmodule := (σ.compactInductionIn (U : Set (G ⧸ H))).comap (σ.compactInductionIn W).subtype
   apply_mem_toSubmodule q f hf :=
-    (σ.compactInductionInRep U).apply_mem_toSubmodule q (v := f.val) hf
+    (σ.compactInductionInSubrep U).apply_mem_toSubmodule q (v := f.val) hf
 
 end Defs
 
@@ -662,14 +665,14 @@ variable {A G V : Type*} [Ring A] [Group G] [TopologicalSpace G] [Nonarchimedean
 def compactInductionStratumRepEquiv (σ : Representation A H V) {U W Z : SubMulAction Q (G ⧸ H)}
     (hU : IsOpen (U : Set (G ⧸ H))) (hW : IsOpen (W : Set (G ⧸ H)))
     (hZ : (Z : Set (G ⧸ H)) = (W : Set (G ⧸ H)) \ U) :
-    (σ.compactInductionInSubrep U W).quotient.Equiv (σ.compactCoindSectionsRep Z) :=
+    (σ.compactInductionInSubrepOf U W).quotient.Equiv (σ.compactCoindSectionsRep Z) :=
   .mk (σ.compactInductionStratumEquiv hU hW hZ) fun q ↦ LinearMap.ext fun f ↦ by
     induction f using Submodule.Quotient.induction_on with | H f =>
     refine Subtype.ext (funext fun x ↦ ?_)
     -- `Subrepresentation.quotient_apply_mk` is stated with `⟦f⟧`, so restate it with
     -- `Submodule.Quotient.mk f` before rewriting.
-    have hq : (σ.compactInductionInSubrep U W).quotient q (Submodule.Quotient.mk f) =
-        Submodule.Quotient.mk ((σ.compactInductionInRep W).toRepresentation q f) :=
+    have hq : (σ.compactInductionInSubrepOf U W).quotient q (Submodule.Quotient.mk f) =
+        Submodule.Quotient.mk ((σ.compactInductionInSubrep W).toRepresentation q f) :=
       Subrepresentation.quotient_apply_mk _ q f
     rw [LinearMap.comp_apply, LinearMap.comp_apply, hq, LinearEquiv.coe_toLinearMap,
       compactInductionStratumEquiv_mk, compactInductionStratumEquiv_mk,
@@ -759,16 +762,21 @@ theorem compactInductionRestrictCompl_surjective :
     ((SubMulAction.coe_compl Y).trans (compl_eq_univ_sdiff _)) s
   exact ⟨f.val, hf⟩
 
-/-- The compactly supported sections over a stable open subset form a smooth representation. -/
-theorem isSmooth_compactCoindSectionsRep_of_isOpen (hY : IsOpen (Y : Set (G ⧸ H))) :
-    IsSmooth (σ.compactCoindSectionsRep Y) :=
-  .of_injective _ (compactCoindSectionsExtendByZero_injective hY)
-
-/-- The compactly supported sections over the closed complement of a stable open subset form a
-smooth representation. -/
-theorem isSmooth_compactCoindSectionsRep_compl (hY : IsOpen (Y : Set (G ⧸ H))) :
-    IsSmooth (σ.compactCoindSectionsRep Yᶜ) :=
-  .of_surjective _ (compactInductionRestrictCompl_surjective hY)
+/-- The compactly supported sections over any `Q`-stable subset of `G ⧸ H` form a smooth
+representation of `Q`: such a section is the restriction of a vector of compact induction, and an
+element of `Q` that fixes the vector fixes the section. -/
+instance isSmooth_compactCoindSectionsRep (Z : SubMulAction Q (G ⧸ H)) :
+    IsSmooth (σ.compactCoindSectionsRep Z) where
+  isOpen_stabilizer s := by
+    obtain ⟨f, hf, -, hfs⟩ := exists_mem_compactInduction_forall_eq_of_mem_compactCoindSections
+      isOpen_univ (subset_univ _) s.property
+    refine Subgroup.isOpen_mono (H₁ := ((σ.coind H.subtype).stabilizer f).subgroupOf Q)
+      (fun q hq ↦ mem_stabilizer.2 <| Subtype.ext <| funext fun x ↦ ?_)
+      ((mem_smoothVectors_iff.1 (mem_compactInduction_iff.1 hf).1).preimage continuous_subtypeVal)
+    rw [compactCoindSectionsRep_apply, ← hfs, ← hfs]
+    have h := congrArg (fun v : σ.coindV H.subtype ↦ v.val x)
+      (mem_stabilizer.1 (Subgroup.mem_subgroupOf.1 hq))
+    simpa only [coe_coind_apply] using h
 
 variable (σ Q) in
 /-- **Compact induction is the space of compactly supported sections over `G ⧸ H`**, as a
