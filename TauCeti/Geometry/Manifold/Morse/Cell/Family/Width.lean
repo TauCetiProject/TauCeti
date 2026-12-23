@@ -125,13 +125,16 @@ theorem _root_.ContinuousOn.eventually_exists_homotopy_morseFamilyCharacteristic
   refine ⟨hε, fun p i y hy ↦ (ht i (p, y) (hd i ⟨mem_univ p, hy⟩)).1,
     fun p i y hy ↦ (ht i (p, y) (hd i ⟨mem_univ p, hy⟩)).2.1,
     fun i ↦ (hinv₀ i).mono (hd i),
-    fun i ↦
-      Continuous.continuousOn_uncurry_prod_closedBall_inter_range_piLpExtendByZero_castLEEmb
-      (hk := hk i) (𝕜 := ℝ)
-      (φ := fun p ↦ (ψ₁ p i).symm) (((G i).continuous.comp
-        (f := fun q : P × closedBall (0 : EuclideanSpace ℝ (Fin (k i))) √ε ↦
-          (q.1, 0, q.2)) (by fun_prop)).congr fun q ↦ hG₀ i q.1 q.2),
-    hεδ, hband, hcrit, g, heq, hgc, ?_⟩
+    ?_, hεδ, hband, hcrit, g, heq, hgc, ?_⟩
+  · intro i
+    rw [← LinearIsometry.range_piLpExtendByZero_castLEEmb (𝕜 := ℝ) (hk i),
+      LinearIsometry.range_piLpExtendByZero]
+    exact
+      ((Fin.castLEEmb (hk i)).continuousOn_uncurry_prod_closedBall_inter_range_piLpExtendByZero_iff
+        (𝕜 := ℝ) (φ := fun p ↦ (ψ₁ p i).symm)).mpr
+        (((G i).continuous.comp
+          (f := fun q : P × closedBall (0 : EuclideanSpace ℝ (Fin (k i))) √ε ↦
+            (q.1, 0, q.2)) (by fun_prop)).congr fun q ↦ hG₀ i q.1 q.2)
   refine (Classical.skolem (p := fun i K ↦ ∀ t p (s : TopCat.diskBoundary.{u} (k i)),
     (K : ContinuousMap.Homotopy _ _) (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈
       {y : {x | f x ≤ c + ε} | f y ≤ c - ε})).mp ?_
