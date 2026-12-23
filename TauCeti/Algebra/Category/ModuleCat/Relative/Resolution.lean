@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.RelativeExact
+public import TauCeti.Algebra.Category.ModuleCat.Relative.Exact
 public import TauCeti.CategoryTheory.Exact.Resolution.Unbounded.OfChainComplex
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 

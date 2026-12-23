@@ -201,25 +201,6 @@ theorem hochschildBimoduleCochainComplexXIso_hochschildBarCochainIso_hom_f_apply
 variable {N : Type u} [AddCommGroup N] [Module k N] [Module A N] [Module Aᵐᵒᵖ N]
   [IsScalarTower k A N] [IsScalarTower k Aᵐᵒᵖ N] [SMulCommClass A Aᵐᵒᵖ N]
 
-/-- The map of Hochschild cochain complexes induced by a homomorphism of `A`-bimodules, given as a
-linear map over the enveloping algebra. -/
-noncomputable def hochschildEnvelopingCochainMap (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) :
-    hochschildBimoduleCochainComplex k A M ⟶ hochschildBimoduleCochainComplex k A N :=
-  (NonUnitalAlgHom.id k A).hochschildBimoduleCochainComplexMap (f.restrictScalars k)
-    (fun a x ↦ by
-      simpa [TensorProduct.Algebra.smul_def] using f.map_smul (a ⊗ₜ[k] (1 : Aᵐᵒᵖ)) x)
-    (fun a x ↦ by
-      simpa [TensorProduct.Algebra.smul_def] using f.map_smul ((1 : A) ⊗ₜ[k] op a) x)
-
-/-- In each degree, the map of cochain complexes induced by a homomorphism `f` of bimodules is
-postcomposition with `f`. -/
-@[reassoc]
-theorem hochschildEnvelopingCochainMap_f (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (n : ℕ) :
-    (hochschildEnvelopingCochainMap f).f n ≫ (hochschildBimoduleCochainComplexXIso k A N n).hom =
-      (hochschildBimoduleCochainComplexXIso k A M n).hom ≫
-        ModuleCat.ofHom ((f.restrictScalars k).compMultilinearMapₗ k) :=
-  NonUnitalAlgHom.hochschildBimoduleCochainComplexMap_id_f _ _ _ n
-
 /-- The isomorphism `Hom_{Aᵉ}(B•(A), M) ≅ C^•(A, M)` is natural in the bimodule `M`. -/
 @[reassoc]
 theorem linearYonedaObjMap_comp_hochschildBarCochainIso_hom (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) :

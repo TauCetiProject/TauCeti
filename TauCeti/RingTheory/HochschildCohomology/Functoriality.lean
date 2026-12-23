@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Linear
 public import Mathlib.AlgebraicTopology.SimplexCategory.MorphismProperty
 public import TauCeti.Algebra.Algebra.NonUnitalHom
+public import TauCeti.Algebra.TensorProduct.Module
 public import TauCeti.LinearAlgebra.Multilinear.Comp.Basic
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
 -- The cochain complex and the identification of its terms with the cochains are not exposed; the
@@ -55,6 +56,9 @@ nonunital constructions live in `NonUnitalAlgHom` and the ones that need the uni
   cosimplicial modules.
 * `NonUnitalAlgHom.hochschildBimoduleCochainComplexMap`: the ordinary nonunital cochain map
   `C^•(B, N) ⟶ C^•(A, M)`.
+* `TauCeti.hochschildEnvelopingCochainMap`: the cochain map `C^•(A, M) ⟶ C^•(A, N)` of a
+  homomorphism `M → N` of `A`-bimodules, given as a linear map over the enveloping algebra
+  `A ⊗[k] Aᵐᵒᵖ`.
 * `NonUnitalAlgHom.hochschildBimoduleCohomologyMap`: the induced map
   `HHⁿ(B, N) → HHⁿ(A, M)`.
 
@@ -583,6 +587,48 @@ theorem hochschildBimoduleCochainComplexMap_smul (φ : A →ₙₐ[R] B) (c : R)
 end Complex
 
 end NonUnitalAlgHom
+
+/-! ### Coefficient maps over the enveloping algebra -/
+
+namespace TauCeti
+
+section Enveloping
+
+open scoped TensorProduct
+
+universe u v w
+
+-- The action `(a ⊗ op b) • m = a • op b • m` of the enveloping algebra on a bimodule.
+attribute [local instance 10] TensorProduct.Algebra.module
+attribute [local instance] Algebra.TensorProduct.isScalarTower_module
+
+variable {k : Type u} {A : Type v} {M N : Type w} [CommRing k] [Semiring A] [Algebra k A]
+  [AddCommGroup M] [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M]
+  [IsScalarTower k Aᵐᵒᵖ M] [SMulCommClass A Aᵐᵒᵖ M] [AddCommGroup N] [Module k N] [Module A N]
+  [Module Aᵐᵒᵖ N] [IsScalarTower k A N] [IsScalarTower k Aᵐᵒᵖ N] [SMulCommClass A Aᵐᵒᵖ N]
+
+/-- The map of Hochschild cochain complexes induced by a homomorphism of `A`-bimodules, given as a
+linear map over the enveloping algebra. -/
+def hochschildEnvelopingCochainMap (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) :
+    hochschildBimoduleCochainComplex k A M ⟶ hochschildBimoduleCochainComplex k A N :=
+  (NonUnitalAlgHom.id k A).hochschildBimoduleCochainComplexMap (f.restrictScalars k)
+    (fun a x ↦ by
+      simpa [TensorProduct.Algebra.smul_def] using f.map_smul (a ⊗ₜ[k] (1 : Aᵐᵒᵖ)) x)
+    (fun a x ↦ by
+      simpa [TensorProduct.Algebra.smul_def] using f.map_smul ((1 : A) ⊗ₜ[k] op a) x)
+
+/-- In each degree, the map of cochain complexes induced by a homomorphism `f` of bimodules is
+postcomposition with `f`. -/
+@[reassoc]
+theorem hochschildEnvelopingCochainMap_f (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (n : ℕ) :
+    (hochschildEnvelopingCochainMap f).f n ≫ (hochschildBimoduleCochainComplexXIso k A N n).hom =
+      (hochschildBimoduleCochainComplexXIso k A M n).hom ≫
+        ModuleCat.ofHom ((f.restrictScalars k).compMultilinearMapₗ k) :=
+  NonUnitalAlgHom.hochschildBimoduleCochainComplexMap_id_f _ _ _ n
+
+end Enveloping
+
+end TauCeti
 
 /-! ### The map on Hochschild cohomology -/
 

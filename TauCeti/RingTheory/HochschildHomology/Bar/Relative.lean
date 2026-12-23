@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.RelativeResolution
+public import TauCeti.Algebra.Category.ModuleCat.Relative.Resolution
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.CategoryTheory.Exact.Resolution.Unbounded.Comparison
 public import TauCeti.RingTheory.HochschildHomology.Bar.Resolution
