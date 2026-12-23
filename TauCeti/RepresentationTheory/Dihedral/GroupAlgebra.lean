@@ -143,6 +143,7 @@ private lemma letter_mul_word_mem (i : Bool) (j : Bool × Fin q × Bool) :
         mul_assoc _ Y Y, letter_mul_self, mul_zero, Submodule.zero_mem]
 
 /-- For positive q the normal words span, over any commutative semiring. -/
+@[simp]
 theorem span_range_word_eq_top [NeZero q] : Submodule.span R (Set.range (word R q)) = ⊤ := by
   let S := Submodule.span R (Set.range (word R q))
   refine top_unique fun a ha ↦ ?_
@@ -238,17 +239,19 @@ private lemma shift (k : Fin q) (b : Bool) :
 private def lastIndex (q : ℕ) [NeZero q] : Fin q :=
   ⟨q - 1, Nat.sub_lt (NeZero.pos q) Nat.one_pos⟩
 
+private lemma lastIndex_val_add_one : (lastIndex q).val + 1 = q := by
+  simp only [lastIndex, Fin.val_mk, Nat.sub_add_cancel (NeZero.pos q)]
+
 private lemma pow_eq_pow_lastIndex_mul (f : Module.End R V) :
     f ^ q = f ^ (lastIndex q).val * f := by
-  rw [← pow_succ, show (lastIndex q).val + 1 = q from Nat.sub_add_cancel (NeZero.pos q)]
+  rw [← pow_succ, lastIndex_val_add_one]
 
 private lemma shift_end (b : Bool) :
     ((M * L) ^ q) (B (false, 0, b)) =
       if b then 0 else B (true, lastIndex q, true) := by
-  have h : (lastIndex q).val + 1 = q := Nat.sub_add_cancel (NeZero.pos q)
   rw [pow_eq_pow_lastIndex_mul, ← pow_succ, pow_succ']
   rw [mul_apply_eq_comp, shift, mul_apply_eq_comp, act_false, act, Basis.constr_basis]
-  simp only [↓reduceIte, h, lt_self_iff_false, ↓reduceDIte]
+  simp only [↓reduceIte, lastIndex_val_add_one, lt_self_iff_false, ↓reduceDIte]
 
 private lemma shift_full (k : Fin q) (b : Bool) :
     ((M * L) ^ q) (B (false, k, b)) =
@@ -335,6 +338,14 @@ end WordAlgebra
 def wordBasis [NeZero q] : Basis (Bool × Fin q × Bool) R (WordAlgebra R q) :=
   Basis.mk (WordAlgebra.linearIndependent_word R q) (WordAlgebra.span_range_word_eq_top R q).ge
 
+/-- The alternating words freely generate the underlying module for positive `q`. -/
+instance [NeZero q] : Module.Free R (WordAlgebra R q) :=
+  Module.Free.of_basis (wordBasis R q)
+
+/-- The alternating word basis is finite for positive `q`. -/
+instance [NeZero q] : Module.Finite R (WordAlgebra R q) :=
+  Module.Finite.of_basis (wordBasis R q)
+
 @[simp]
 theorem wordBasis_apply [NeZero q] (j : Bool × Fin q × Bool) :
     wordBasis R q j = WordAlgebra.word R q j := by
@@ -342,6 +353,7 @@ theorem wordBasis_apply [NeZero q] (j : Bool × Fin q × Bool) :
 
 /-- For positive q over a commutative semiring satisfying the strong rank condition,
 the presentation has rank 4q. At zero its infinite rank gives finrank zero. -/
+@[simp]
 theorem finrank_wordAlgebra [StrongRankCondition R] :
     finrank R (WordAlgebra R q) = 4 * q := by
   rcases eq_or_ne q 0 with rfl | hq
@@ -372,6 +384,7 @@ theorem reflectionDiff_def (i : Bool) :
 
 open scoped Pointwise in
 /-- The two adjacent reflection differences generate the entire group algebra. -/
+@[simp↓]
 theorem adjoin_range_reflectionDiff :
     Algebra.adjoin R (Set.range (reflectionDiff R m)) = ⊤ := by
   let S := Algebra.adjoin R (Set.range (reflectionDiff R m))
@@ -461,8 +474,6 @@ algebra of the dihedral group of order `4 * 2^n`. Letters map to reflection diff
 def groupAlgebraEquiv : WordAlgebra R (2 ^ n) ≃ₐ[R] MonoidAlgebra R D :=
   AlgEquiv.ofBijective (toGroupAlgebra R n) (by
     have : Nontrivial R := CharP.nontrivial_of_char_ne_one (v := 2) (by decide)
-    let := Module.Free.of_basis (wordBasis R (2 ^ n))
-    let := Module.Finite.of_basis (wordBasis R (2 ^ n))
     refine OrzechProperty.bijective_of_surjective_of_finrank_le
       (toGroupAlgebra R n).toLinearMap (toGroupAlgebra_surjective R n) ?_
     rw [finrank_wordAlgebra, (MonoidAlgebra.coeffLinearEquiv R (S := R) (M := D)).finrank_eq,
@@ -471,8 +482,10 @@ def groupAlgebraEquiv : WordAlgebra R (2 ^ n) ≃ₐ[R] MonoidAlgebra R D :=
 
 @[simp]
 theorem groupAlgebraEquiv_letter (i : Bool) :
-    groupAlgebraEquiv R n (letter R (2 ^ n) i) = reflectionDiff R (2 * 2 ^ n) i :=
-  toGroupAlgebra_letter R n i
+    groupAlgebraEquiv R n (letter R (2 ^ n) i) = reflectionDiff R (2 * 2 ^ n) i := by
+  -- The bijectivity proof is for the underlying linear map, so match its coercion
+  -- with that of the algebra homomorphism in ofBijective_apply.
+  erw [groupAlgebraEquiv, AlgEquiv.ofBijective_apply, toGroupAlgebra_letter]
 
 @[simp]
 theorem groupAlgebraEquiv_symm_reflectionDiff (i : Bool) :
