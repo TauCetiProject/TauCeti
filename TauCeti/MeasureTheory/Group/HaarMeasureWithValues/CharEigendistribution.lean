@@ -7,13 +7,13 @@ module
 
 public import Mathlib.MeasureTheory.Group.Integral
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
-public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.InvariantDistribution
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
-import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
+import TauCeti.Topology.LocallyConstant.Distribution.Basic
 
 /-!
 # Eigendistributions of a smooth character are unique up to a scalar
@@ -37,8 +37,9 @@ profinite group, such as the multiplicative group of a nonarchimedean local fiel
 
 (`TauCeti.charIntegral ν ω`), an `ω⁻¹`-eigendistribution for the contragredient
 (`TauCeti.charEigenspace_dual_compactlySupportedRep_eq_span_charIntegral`). Continuity of `ω`
-already forces it to be smooth, as `ℂˣ` has no small subgroups. In Tate's thesis, for the
-multiplicative group of a local field, this says that the distributions on `C_c^∞(Fˣ)` transforming
+already forces it to be smooth, as `ℂˣ` has no small subgroups
+(`ContinuousMonoidHom.isSmoothCharacter`). In Tate's thesis, for the multiplicative group of a
+nonarchimedean local field, this says that the distributions on `C_c^∞(Fˣ)` transforming
 by `ω` under scaling are the multiples of `ω(x) d^×x`.
 
 ## Main definitions
@@ -51,8 +52,6 @@ by `ω` under scaling are the multiples of `ω(x) d^×x`.
   spans all of them, when `G` has a compact open subgroup of pro-order invertible in `k`.
 * `TauCeti.finrank_charEigenspace_dual_compactlySupportedRep`: the `χ`-eigendistributions form a
   line.
-* `ContinuousMonoidHom.isSmoothCharacter`: a continuous character of a nonarchimedean group with
-  values in `ℂˣ`, or in the units of any normed ring with integer norm homogeneity, is smooth.
 * `TauCeti.charIntegral_mem_charEigenspace`: for a left-invariant `ν`, `f ↦ ∫ f ω dν` is an
   `ω⁻¹`-eigendistribution for the contragredient, that is `T(g • f) = ω(g) T(f)`.
 * `TauCeti.charIntegral_ne_zero`: it is nonzero for a Haar measure `ν`.
@@ -76,60 +75,86 @@ open LocallyConstant LocallyConstant.compactlySupported MeasureTheory Representa
 
 namespace TauCeti
 
-variable {G : Type*} [Group G] [TopologicalSpace G]
+variable {G : Type*} [TopologicalSpace G]
+
+section Twist
+
+variable {k : Type*} [Field k]
+
+/-- Multiplying the test functions by a locally constant `w`, read on linear forms: the action
+`T ↦ w • T` of `LocallyConstant G k` on `TauCeti.LocallyConstantDistribution k G k`, transported
+along `TauCeti.LocallyConstantDistribution.equivLinearMap`. -/
+private def twist (w : LocallyConstant G k) (T : Module.Dual k (compactlySupported k G k)) :
+    Module.Dual k (compactlySupported k G k) :=
+  LocallyConstantDistribution.equivLinearMap k G k
+    (w • (LocallyConstantDistribution.equivLinearMap k G k).symm T)
+
+/-- The twist by `w` evaluates `T` on `f w`. -/
+private theorem twist_apply (w : LocallyConstant G k) (T : Module.Dual k (compactlySupported k G k))
+    (f : compactlySupported k G k) : twist w T f = T (smulLocallyConstant f w) := by
+  simp [twist]
+
+/-- Twisting sends the zero distribution to `0`. -/
+private theorem twist_zero (w : LocallyConstant G k) : twist w 0 = 0 := by
+  simp [twist]
+
+/-- Twisting commutes with scalars of `k`. -/
+private theorem twist_smul (w : LocallyConstant G k) (c : k)
+    (T : Module.Dual k (compactlySupported k G k)) : twist w (c • T) = c • twist w T := by
+  simp [twist, smul_comm w c]
+
+end Twist
+
+variable [Group G]
 
 section Field
 
 variable [IsTopologicalGroup G] {k : Type*} [Field k] {χ : G →* kˣ}
 
+/-- Twisting by `χ` undoes twisting by `χ⁻¹`. -/
+private theorem twist_toLocallyConstant_inv (hχ : IsSmoothCharacter χ)
+    (T : Module.Dual k (compactlySupported k G k)) :
+    twist hχ.toLocallyConstant (twist hχ.inv.toLocallyConstant T) = T := by
+  have h : hχ.toLocallyConstant * hχ.inv.toLocallyConstant = 1 := LocallyConstant.ext fun g ↦ by
+    simp
+  simp [twist, smul_smul, h]
+
+/-- Twisting by `χ⁻¹` undoes twisting by `χ`. -/
+private theorem twist_inv_toLocallyConstant (hχ : IsSmoothCharacter χ)
+    (T : Module.Dual k (compactlySupported k G k)) :
+    twist hχ.inv.toLocallyConstant (twist hχ.toLocallyConstant T) = T := by
+  have h : hχ.inv.toLocallyConstant * hχ.toLocallyConstant = 1 := LocallyConstant.ext fun g ↦ by
+    simp
+  simp [twist, smul_smul, h]
+
 /-- Multiplying by the values of `χ` turns the translate `g • f` into `χ(g)` times the translate of
 the product: `χ · (g • f) = χ(g) (g • (χ · f))`. -/
-private theorem smulLocallyConstantₗ_compactlySupportedRep (hχ : IsSmoothCharacter χ) (g : G)
+private theorem smulLocallyConstant_compactlySupportedRep (hχ : IsSmoothCharacter χ) (g : G)
     (f : compactlySupported k G k) :
-    smulLocallyConstantₗ k hχ.toLocallyConstant (compactlySupportedRep k G G k g f) =
-      (χ g : k) • compactlySupportedRep k G G k g
-        (smulLocallyConstantₗ k hχ.toLocallyConstant f) := by
+    smulLocallyConstant (compactlySupportedRep k G G k g f) hχ.toLocallyConstant =
+      (χ g : k) • compactlySupportedRep k G G k g (smulLocallyConstant f hχ.toLocallyConstant) := by
   ext x
-  simp only [smulLocallyConstantₗ_apply, smulLocallyConstant_apply, compactlySupportedRep_apply_coe,
+  simp only [smulLocallyConstant_apply, compactlySupportedRep_apply_coe,
     IsSmoothCharacter.coe_toLocallyConstant, smul_eq_mul, SetLike.val_smul, FunLike.coe_smul,
     Pi.smul_apply, map_mul, map_inv, Units.val_mul]
   rw [mul_left_comm, ← mul_assoc (χ g : k), Units.mul_inv, one_mul]
 
-/-- Multiplying by the values of `χ⁻¹` undoes multiplying by the values of `χ`. -/
-private theorem smulLocallyConstantₗ_inv_smulLocallyConstantₗ (hχ : IsSmoothCharacter χ)
-    (f : compactlySupported k G k) :
-    smulLocallyConstantₗ k hχ.toLocallyConstant
-      (smulLocallyConstantₗ k hχ.inv.toLocallyConstant f) = f := by
-  ext x
-  simp
-
-/-- Multiplication by the values of a smooth character is surjective on test functions. -/
-private theorem smulLocallyConstantₗ_surjective (hχ : IsSmoothCharacter χ) :
-    Function.Surjective (smulLocallyConstantₗ k hχ.toLocallyConstant) :=
-  fun f ↦ ⟨_, smulLocallyConstantₗ_inv_smulLocallyConstantₗ hχ f⟩
-
-/-- Composing a `χ`-eigendistribution with multiplication by `χ` gives an invariant
-distribution. -/
-private theorem dualMap_smulLocallyConstantₗ_mem_invariants (hχ : IsSmoothCharacter χ)
+/-- Twisting a `χ`-eigendistribution by `χ` gives an invariant distribution. -/
+private theorem twist_mem_invariants (hχ : IsSmoothCharacter χ)
     {T : Module.Dual k (compactlySupported k G k)}
     (hT : T ∈ (compactlySupportedRep k G G k).dual.charEigenspace χ) :
-    (smulLocallyConstantₗ k hχ.toLocallyConstant).dualMap T ∈
-      (compactlySupportedRep k G G k).dual.invariants := by
+    twist hχ.toLocallyConstant T ∈ (compactlySupportedRep k G G k).dual.invariants := by
   refine Representation.mem_invariants_dual_iff.2 fun g f ↦ ?_
-  rw [LinearMap.dualMap_apply, LinearMap.dualMap_apply,
-    smulLocallyConstantₗ_compactlySupportedRep hχ, map_smul,
+  rw [twist_apply, twist_apply, smulLocallyConstant_compactlySupportedRep hχ, map_smul,
     (mem_charEigenspace_dual_iff _ _).1 hT, smul_eq_mul, ← mul_assoc, Units.mul_inv, one_mul]
 
-/-- Composing an invariant distribution with multiplication by `χ⁻¹` gives a
-`χ`-eigendistribution. -/
-private theorem dualMap_smulLocallyConstantₗ_inv_mem_charEigenspace (hχ : IsSmoothCharacter χ)
+/-- Twisting an invariant distribution by `χ⁻¹` gives a `χ`-eigendistribution. -/
+private theorem twist_inv_mem_charEigenspace (hχ : IsSmoothCharacter χ)
     {S : Module.Dual k (compactlySupported k G k)}
     (hS : S ∈ (compactlySupportedRep k G G k).dual.invariants) :
-    (smulLocallyConstantₗ k hχ.inv.toLocallyConstant).dualMap S ∈
-      (compactlySupportedRep k G G k).dual.charEigenspace χ := by
+    twist hχ.inv.toLocallyConstant S ∈ (compactlySupportedRep k G G k).dual.charEigenspace χ := by
   refine (mem_charEigenspace_dual_iff _ _).2 fun g f ↦ ?_
-  rw [LinearMap.dualMap_apply, LinearMap.dualMap_apply,
-    smulLocallyConstantₗ_compactlySupportedRep hχ.inv, map_smul,
+  rw [twist_apply, twist_apply, smulLocallyConstant_compactlySupportedRep hχ.inv, map_smul,
     Representation.apply_of_mem_invariants_dual hS, smul_eq_mul, _root_.inv_apply]
 
 variable {U₀ : OpenSubgroup G}
@@ -145,20 +170,20 @@ theorem charEigenspace_dual_compactlySupportedRep_eq_span [T2Space G]
   refine le_antisymm (fun T hT ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).2 hT₀)
   -- Multiplication by `χ` carries both `T` and `T₀` to invariant distributions, which are
   -- multiples of the normalised Haar integral.
-  have hΦ := LinearMap.dualMap_injective_of_surjective (smulLocallyConstantₗ_surjective hχ)
-  obtain ⟨a, ha⟩ : ∃ a : k, (smulLocallyConstantₗ k hχ.toLocallyConstant).dualMap T =
+  have hΦ := Function.LeftInverse.injective (twist_inv_toLocallyConstant hχ)
+  obtain ⟨a, ha⟩ : ∃ a : k, twist hχ.toLocallyConstant T =
       a • (HaarMeasureWithValues.normalized k U₀ hU₀ h).integral :=
     ⟨_, HaarMeasureWithValues.eq_smul_integral_normalized_of_mem_invariants_dual hU₀ h
-      (dualMap_smulLocallyConstantₗ_mem_invariants hχ hT)⟩
-  obtain ⟨a₀, ha₀⟩ : ∃ a₀ : k, (smulLocallyConstantₗ k hχ.toLocallyConstant).dualMap T₀ =
+      (twist_mem_invariants hχ hT)⟩
+  obtain ⟨a₀, ha₀⟩ : ∃ a₀ : k, twist hχ.toLocallyConstant T₀ =
       a₀ • (HaarMeasureWithValues.normalized k U₀ hU₀ h).integral :=
     ⟨_, HaarMeasureWithValues.eq_smul_integral_normalized_of_mem_invariants_dual hU₀ h
-      (dualMap_smulLocallyConstantₗ_mem_invariants hχ hT₀)⟩
+      (twist_mem_invariants hχ hT₀)⟩
   have hne : a₀ ≠ 0 := by
     rintro rfl
-    exact h0 (hΦ (by rw [ha₀, zero_smul, map_zero]))
+    exact h0 (hΦ (by rw [ha₀, zero_smul, twist_zero]))
   refine Submodule.mem_span_singleton.2 ⟨a / a₀, hΦ ?_⟩
-  rw [map_smul, ha, ha₀, smul_smul, div_mul_cancel₀ _ hne]
+  rw [twist_smul, ha, ha₀, smul_smul, div_mul_cancel₀ _ hne]
 
 /-- **The eigendistributions of a smooth character form a line.** If `G` has a compact open
 subgroup of pro-order invertible in the field `k`, the `χ`-eigendistributions for the contragredient
@@ -174,23 +199,13 @@ theorem finrank_charEigenspace_dual_compactlySupportedRep [T2Space G]
       compactOpenIndicator_mem_compactlySupported _ 1⟩
     simp [J, CompactOpensAddContent.integral_compactOpenIndicator,
       HaarMeasureWithValues.normalized_apply_self] at this
-  have hΨ := LinearMap.dualMap_injective_of_surjective (smulLocallyConstantₗ_surjective hχ.inv)
-  have h0 : (smulLocallyConstantₗ k hχ.inv.toLocallyConstant).dualMap J ≠ 0 :=
-    fun h0 ↦ hJ (hΨ (by rw [h0, map_zero]))
+  have h0 : twist hχ.inv.toLocallyConstant J ≠ 0 := fun h0 ↦
+    hJ (by rw [← twist_toLocallyConstant_inv hχ J, h0, twist_zero])
   rw [charEigenspace_dual_compactlySupportedRep_eq_span hU₀ h hχ
-    (dualMap_smulLocallyConstantₗ_inv_mem_charEigenspace hχ
-      (HaarMeasureWithValues.integral_mem_invariants_dual _)) h0, finrank_span_singleton h0]
+    (twist_inv_mem_charEigenspace hχ (HaarMeasureWithValues.integral_mem_invariants_dual _)) h0,
+    finrank_span_singleton h0]
 
 end Field
-
-/-- **Continuous characters of nonarchimedean groups are smooth.** A continuous homomorphism from a
-nonarchimedean group to the units of a normed ring with integer norm homogeneity, such as `ℂˣ`, has
-open kernel: it kills every subgroup near `1`, and there are open ones. -/
-theorem _root_.ContinuousMonoidHom.isSmoothCharacter [NonarchimedeanGroup G] {A : Type*}
-    [NormedRing A] [NormSMulClass ℤ A] (f : G →ₜ* Aˣ) : IsSmoothCharacter (f : G →* Aˣ) := by
-  obtain ⟨N, hN, hNker⟩ := f.exists_mem_nhds_one_forall_le_ker
-  obtain ⟨H, hH⟩ := NonarchimedeanGroup.is_nonarchimedean N hN
-  exact isSmoothCharacter_iff_exists_openSubgroup.2 ⟨H, hNker H hH⟩
 
 /-! ### Integration against `ω dν` -/
 
@@ -236,8 +251,7 @@ theorem charIntegral_one_apply (f : compactlySupported ℂ G ℂ) :
 theorem charIntegral_smul_measure (c : NNReal) :
     charIntegral (c • ν) ω = (c : ℂ) • charIntegral ν ω :=
   LinearMap.ext fun f ↦ by
-    rw [charIntegral_apply, integral_smul_nnreal_measure, LinearMap.smul_apply, charIntegral_apply,
-      NNReal.smul_def, Complex.real_smul, smul_eq_mul]
+    simp [integral_smul_nnreal_measure, NNReal.smul_def]
 
 /-- **`ω dν` is an eigendistribution.** For a left-invariant `ν`,
 `∫ f(g⁻¹ x) ω(x) dν(x) = ω(g) ∫ f(x) ω(x) dν(x)`: integration against `ω dν` is an
@@ -268,7 +282,7 @@ theorem charIntegral_ne_zero [ν.IsHaarMeasure] : charIntegral ν ω ≠ 0 := by
   have h := LinearMap.congr_fun h0 ⟨compactOpenIndicator (U.toCompactOpens hU) 1,
     compactOpenIndicator_mem_compactlySupported _ 1⟩
   have hint : (fun x ↦ (compactOpenIndicator (U.toCompactOpens hU) (1 : ℂ) : G → ℂ) x * ω x) =
-      fun x ↦ (U : Set G).indicator 1 x := by
+      (U : Set G).indicator fun _ ↦ 1 := by
     ext x
     by_cases hx : x ∈ U
     · have hωx : ω x = 1 := MonoidHom.mem_ker.1 (hUω hx)
@@ -276,10 +290,10 @@ theorem charIntegral_ne_zero [ν.IsHaarMeasure] : charIntegral ν ω ≠ 0 := by
       simp
     · rw [Set.indicator_of_notMem hx, compactOpenIndicator_of_notMem (by simpa using hx),
         zero_mul]
-  rw [charIntegral_apply, LinearMap.zero_apply, hint, integral_indicator U.isOpen.measurableSet,
-    Pi.one_def, setIntegral_const, Complex.real_smul, mul_one] at h
-  exact (ENNReal.toReal_pos (U.isOpen.measure_ne_zero ν ⟨1, U.one_mem⟩)
-    hU.measure_lt_top.ne).ne' (Complex.ofReal_eq_zero.1 h)
+  rw [charIntegral_apply, hint, integral_indicator_const _ U.isOpen.measurableSet] at h
+  simp only [LinearMap.zero_apply, smul_eq_zero, one_ne_zero, or_false,
+    measureReal_eq_zero_iff hU.measure_lt_top.ne] at h
+  exact U.isOpen.measure_ne_zero ν ⟨1, U.one_mem⟩ h
 
 /-- **The eigendistributions of `ω⁻¹` are the multiples of `ω dν`.** On a weakly locally compact
 nonarchimedean group with Haar measure `ν`, the linear forms `T` on `C_c^∞(G, ℂ)` with

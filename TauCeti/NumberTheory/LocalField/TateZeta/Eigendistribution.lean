@@ -121,11 +121,8 @@ theorem mem_eigendistributions_iff {ω : G₀ˣ →* ℂˣ}
     T ∈ eigendistributions ω ↔
       ∀ (a : G₀ˣ) (f : compactlySupported ℂ G₀ ℂ),
         T (compactlySupportedRep ℂ G₀ˣ G₀ ℂ a f) = ω a * T f := by
-  rw [eigendistributions, mem_charEigenspace_iff]
-  refine ⟨fun h a f => ?_, fun h a => LinearMap.ext fun f => ?_⟩
-  · have := LinearMap.congr_fun (h a⁻¹) f
-    simpa [Module.Dual.transpose_apply] using this
-  · simp [Module.Dual.transpose_apply, h]
+  rw [eigendistributions, mem_charEigenspace_dual_iff]
+  simp
 
 /-- **`δ₀` is invariant**: evaluation at `0` is an eigendistribution for the trivial character. -/
 theorem evalₗ_zero_mem_eigendistributions_one :
@@ -252,8 +249,7 @@ theorem exists_apply_extendByZeroUnits_eq_mul_integral [MeasurableSpace G₀ˣ] 
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1
     ((charEigenspace_dual_compactlySupportedRep_eq_span_charIntegral ν ω).le
       (restrictUnits (ω : G₀ˣ →* ℂˣ) ⟨T, hT⟩).property)
-  refine ⟨c, fun f ↦ ?_⟩
-  rw [← charIntegral_apply, ← smul_eq_mul, ← LinearMap.smul_apply, hc, restrictUnits_apply_apply]
+  exact ⟨c, fun f ↦ by simpa using (LinearMap.congr_fun hc f).symm⟩
 
 end Eigendistribution
 

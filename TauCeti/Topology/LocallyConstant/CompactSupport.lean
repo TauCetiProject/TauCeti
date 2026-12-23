@@ -48,8 +48,6 @@ are treated in `TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport`.
   compact open set `K`, a locally constant function with compact support.
 * `LocallyConstant.compactlySupported.smulLocallyConstant F w`: the test function `x ↦ F(x) • w(x)`
   of a scalar test function `F` and a locally constant function `w`.
-* `LocallyConstant.compactlySupported.smulLocallyConstantₗ R w`: the same product, as an `R`-linear
-  map in `F`.
 * `LocallyConstant.compactlySupported.congrLeftₗ h`: composition with the inverse of a
   homeomorphism `h`, as a linear equivalence of spaces of test functions.
 
@@ -300,21 +298,6 @@ theorem compactlySupported.smulLocallyConstant_apply (F : compactlySupported R X
     (w : LocallyConstant X M) (x : X) :
     (compactlySupported.smulLocallyConstant F w : LocallyConstant X M) x =
       (F : LocallyConstant X R) x • w x :=
-  (rfl)
-
-variable (R) in
-/-- The product `F ↦ (x ↦ F(x) • w(x))` with a fixed locally constant function `w`, as an
-`R`-linear map from scalar test functions to `M`-valued ones. -/
-def compactlySupported.smulLocallyConstantₗ (w : LocallyConstant X M) :
-    compactlySupported R X R →ₗ[R] compactlySupported R X M where
-  toFun F := compactlySupported.smulLocallyConstant F w
-  map_add' F F' := compactlySupported.ext fun x => by simp [add_smul]
-  map_smul' c F := compactlySupported.ext fun x => by simp [mul_smul]
-
-@[simp]
-theorem compactlySupported.smulLocallyConstantₗ_apply (w : LocallyConstant X M)
-    (F : compactlySupported R X R) :
-    compactlySupported.smulLocallyConstantₗ R w F = compactlySupported.smulLocallyConstant F w :=
   (rfl)
 
 variable (R M) in
