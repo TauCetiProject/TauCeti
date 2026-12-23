@@ -14,7 +14,6 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Localization
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.Algebra.GroupWithZero.Indicator
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
-import Mathlib.RingTheory.RingHom.Surjective
 import Mathlib.RingTheory.SurjectiveOnStalks
 import TauCeti.Algebra.Module.Equiv.Length
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
