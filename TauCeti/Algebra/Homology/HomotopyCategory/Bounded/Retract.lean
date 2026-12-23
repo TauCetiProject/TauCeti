@@ -65,11 +65,8 @@ private lemma eq_zero_of_singleImage (i : ℤ) (X Y : HomotopyCategory D (.up �
     (hi : 0 < i) (hX : F.singleImage X) (hY : F.singleImage Y) : f = 0 := by
   obtain ⟨A, ⟨e⟩⟩ := hX
   obtain ⟨B, ⟨e'⟩⟩ := hY
-  let e'' : Y⟦i⟧ ≅ (HomotopyCategory.singleFunctor D (-i)).obj (F.obj B) :=
-    ((shiftFunctor _ i).mapIso e').symm ≪≫
-      ((HomotopyCategory.singleFunctors D).shiftIso i (-i) 0 (by lia)).app (F.obj B)
-  rw [← cancel_epi e.hom, ← cancel_mono e''.hom, comp_zero, zero_comp]
-  exact HomotopyCategory.singleFunctor_hom_eq_zero (by lia) _
+  rw [← cancel_epi e.hom, ← cancel_mono (e'.inv⟦i⟧'), comp_zero, zero_comp]
+  exact HomotopyCategory.singleFunctor_hom_shift_eq_zero (by lia) _
 
 variable [Preadditive C] [HasZeroObject C] [F.Additive]
 

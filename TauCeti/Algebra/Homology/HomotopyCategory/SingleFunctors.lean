@@ -21,6 +21,7 @@ objects placed in different degrees.
   `(HomotopyCategory.singleFunctor C n).Faithful`.
 * `HomotopyCategory.singleFunctor_hom_eq_zero`: morphisms in the homotopy category between objects
   placed in different degrees vanish.
+* `HomotopyCategory.singleFunctor_hom_shift_eq_zero`: the same for a shift of the target.
 -/
 
 public section
@@ -53,5 +54,12 @@ theorem singleFunctor_hom_eq_zero {p q : ℤ} (hpq : p ≠ q) {X Y : C}
     ((HomologicalComplex.isZero_single_obj_X _ _ _ _ hpq).eq_of_tgt _ _)
   rw [← cancel_epi eX.inv, ← cancel_mono eY.hom, Category.assoc, ← hg, hg₀, Functor.map_zero,
     comp_zero, zero_comp]
+
+/-- In the homotopy category, morphisms from an object placed in degree `p` to the shift by `i` of
+an object placed in degree `q` vanish unless `p + i = q`. -/
+theorem singleFunctor_hom_shift_eq_zero {p q i : ℤ} (h : p + i ≠ q) {X Y : C}
+    (f : (singleFunctor C p).obj X ⟶ ((singleFunctor C q).obj Y)⟦i⟧) : f = 0 := by
+  rw [← cancel_mono (((singleFunctors C).shiftIso i (q - i) q (by lia)).hom.app Y), zero_comp]
+  exact singleFunctor_hom_eq_zero (by lia) _
 
 end HomotopyCategory
