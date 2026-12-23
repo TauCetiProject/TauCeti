@@ -138,8 +138,7 @@ private theorem edist_lt_of_trans_eq_none {D : IntervalDecomposition R V}
 
 /-- **Matchings give interleavings.** Let `V` and `W` be `q`-tame modules with interval
 decompositions, over a ring with the strong rank condition. A matching of their diagrams of cost
-less than `ε` gives an `ε`-interleaving of `V` and `W`: matched bars are interleaved with each
-other and all other bars with zero. -/
+less than `ε` gives an `ε`-interleaving of `V` and `W`. -/
 theorem isInterleaved_of_cost_lt (D : IntervalDecomposition R V) (D' : IntervalDecomposition R W)
     (hV : IsQTame V) (hW : IsQTame W) {M : Matching (rankDiagram V) (rankDiagram W)} {ε : ℝ≥0}
     (hM : M.cost < ε) : IsInterleaved V W ε := by

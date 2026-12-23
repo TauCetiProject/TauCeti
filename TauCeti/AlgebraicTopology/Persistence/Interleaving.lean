@@ -425,20 +425,14 @@ theorem IsInterleaved.sigma_of_pequiv {κ : Type} {G : κ → PersistenceModule 
       | none => simpa [F₀, G₀, π₀, hk] using hG k hk
       | some i => simp [F₀, G₀, π₀, hk]
   -- the zero summands do not change the coproducts
-  have eF : ∐ F ≅ ∐ F₀ :=
-    Sigma.whiskerEquiv (g := fun a : Set.range (Sum.inl : ι → ι ⊕ κ) ↦ F₀ a.val)
-        (Equiv.ofInjective Sum.inl Sum.inl_injective) (fun _ ↦ Iso.refl _) ≪≫
-      Sigma.subtypeIsoOfIsInitial F₀ (· ∈ Set.range Sum.inl) fun x hx ↦ by
-        rcases x with i | k
-        · exact absurd ⟨i, rfl⟩ hx
-        · exact hZ.isInitial
-  have eG : ∐ G ≅ ∐ G₀ :=
-    Sigma.whiskerEquiv (g := fun a : Set.range (Sum.inr : κ → ι ⊕ κ) ↦ G₀ a.val)
-        (Equiv.ofInjective Sum.inr Sum.inr_injective) (fun _ ↦ Iso.refl _) ≪≫
-      Sigma.subtypeIsoOfIsInitial G₀ (· ∈ Set.range Sum.inr) fun x hx ↦ by
-        rcases x with i | k
-        · exact hZ.isInitial
-        · exact absurd ⟨k, rfl⟩ hx
+  have eF : ∐ F ≅ ∐ F₀ := Sigma.compIsoOfInjectiveOfIsInitial F₀ Sum.inl_injective fun x hx ↦ by
+    rcases x with i | k
+    · exact absurd ⟨i, rfl⟩ hx
+    · exact hZ.isInitial
+  have eG : ∐ G ≅ ∐ G₀ := Sigma.compIsoOfInjectiveOfIsInitial G₀ Sum.inr_injective fun x hx ↦ by
+    rcases x with i | k
+    · exact hZ.isInitial
+    · exact absurd ⟨k, rfl⟩ hx
   exact (Iso.isInterleaved_congr eF.symm (Sigma.reindex (hπ.toPerm π₀) G₀ ≪≫ eG.symm)).1
     (IsInterleaved.sigma hmatch)
 

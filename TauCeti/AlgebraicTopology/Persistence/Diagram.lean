@@ -539,11 +539,12 @@ theorem rankDiagram_eq_encard_of_decomposition (hV : IsQTame V) (D : IntervalDec
     exact Set.encard_le_encard (Set.iInter_subset _ _)
 
 /-- For a `q`-tame module over a ring with the strong rank condition, finitely many intervals of a
-decomposition have given endpoints `p < q`: they all contain two reals `r₁ < r₂` between `p` and
-`q`, and they are counted by the rank of `V_{r₁} → V_{r₂}`. -/
+decomposition have given endpoints `p < q`. -/
 theorem IntervalDecomposition.finite_setOf_lowerEnd_eq_upperEnd_eq (hV : IsQTame V)
     (D : IntervalDecomposition R V) (x : OffDiag) :
     {j | lowerEnd (D.I j) = x.val.1 ∧ upperEnd (D.I j) = x.val.2}.Finite := by
+  -- such bars contain two reals `r₁ < r₂` between the endpoints, and the bars containing both are
+  -- at most as many as the rank of `V_{r₁} → V_{r₂}`
   obtain ⟨r₁, hp, hr₁⟩ := EReal.lt_iff_exists_real_btwn.1 x.property
   obtain ⟨r₂, hr, hq⟩ := EReal.lt_iff_exists_real_btwn.1 hr₁
   have hr' := EReal.coe_lt_coe_iff.1 hr
