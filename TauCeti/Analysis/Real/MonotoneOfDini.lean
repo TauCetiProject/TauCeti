@@ -45,9 +45,11 @@ below `m` gives a function `g` with `g b < g a`. Some level strictly between the
 of reals is not. The last point of `[a, b]` at which `g` reaches that level lies in `(a, b)`
 outside the exceptional set, and the upper right Dini derivative of `f` there is below `m`.
 
-For `monotoneOn_of_lowerDini_nonneg`, tilting `f` by `t ↦ ε * t` with `ε > 0` makes it not
-decrease just to the right, and not increase just to the left, of every point; then
-`TauCeti.monotoneOn_Icc_of_eventually_le` applies, and `ε → 0`.
+For `mul_sub_le_image_sub_of_le_lowerDini`, fix `c < m`. The two Dini bounds let us apply
+`TauCeti.monotoneOn_Icc_of_eventually_le` to show that `t ↦ f t - c * t` is monotone on
+`[a, b]`. Comparing endpoint values gives `c * (b - a) ≤ f b - f a`. Letting `c` approach
+`m` from below gives the desired inequality. Applying it with `m = 0` on each subinterval
+proves `monotoneOn_of_lowerDini_nonneg`.
 
 ## References
 
