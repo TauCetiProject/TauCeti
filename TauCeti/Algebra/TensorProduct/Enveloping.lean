@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Azumaya.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Opposite
 public import Mathlib.RingTheory.TensorProduct.Maps
-public import TauCeti.Algebra.Algebra.CyclicQuotient
+public import TauCeti.Algebra.Algebra.BimoduleCommutator
 public import TauCeti.Algebra.TensorProduct.Module
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 
@@ -24,22 +24,21 @@ Balancing `M ⊗ A` over `Aᵉ` identifies `m ⊗ a` with `m a ⊗ 1` and `m a �
 
 `M ⊗_{Aᵉ} A ≃ M / [A, M]`, `m ⊗ a ↦ [m a]`,
 
-where `[A, M]` is spanned by the commutators `m a - a m`. For `M = A` this is the cyclic quotient
-`A / [A, A]` of `TauCeti.cyclicQuotient`.
+where `[A, M]` is the submodule `TauCeti.bimoduleCommutator` spanned by the commutators `m a - a m`.
+For `M = A` this is the cyclic quotient `A / [A, A]` of `TauCeti.cyclicQuotient`.
 
 ## Main definitions
 
 * `TauCeti.envelopingOpEquiv`: the swap `(Aᵉ)ᵐᵒᵖ ≃ₐ[k] Aᵉ`.
 * `TauCeti.envelopingRightModule`: the right `Aᵉ`-module structure of a bimodule.
-* `TauCeti.bimoduleCommutator`: the submodule `[A, M]`.
 * `TauCeti.balancedTensorEnvelopingEquiv`: the equivalence `M ⊗_{Aᵉ} A ≃ M / [A, M]`.
 
 ## Main results
 
 * `TauCeti.envelopingRightModule_smul_def`: the right action of `Aᵉ` is the left action along the
   swap.
-* `TauCeti.bimoduleCommutator_self`: for `M = A`, the submodule `[A, M]` is
-  `TauCeti.commutatorSubmodule`.
+* `TauCeti.balancedTensorEnvelopingEquiv_tmul`, `TauCeti.balancedTensorEnvelopingEquiv_symm_mk`:
+  the equivalence sends `m ⊗ a` to `[m a]`, and its inverse sends `[m]` to `m ⊗ 1`.
 
 ## References
 
@@ -101,8 +100,9 @@ theorem envelopingRightModule_smul_def (e : (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ) (m :
     let := envelopingRightModule k A M
     let : Module (A ⊗[k] Aᵐᵒᵖ) M := TensorProduct.Algebra.module
     e • m = envelopingOpEquiv k A e • m :=
-  -- Mathlib has no lemma for the scalar action of `Module.compHom`; this unfolds it.
-  (rfl)
+  let : Module (A ⊗[k] Aᵐᵒᵖ) M := TensorProduct.Algebra.module
+  MulAction.compHom_smul_def
+    (envelopingOpEquiv k A : (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ →* A ⊗[k] Aᵐᵒᵖ) e m
 
 /-- The right action of a pure tensor of the enveloping algebra is `m (a ⊗ op b) = b m a`. -/
 @[simp]
@@ -127,56 +127,6 @@ theorem isScalarTower_envelopingRightModule :
   rw [envelopingRightModule_smul_def, envelopingRightModule_smul_def, map_smul, smul_assoc]
 
 end RightModule
-
-section Commutator
-
-variable (k A M : Type*) [Semiring k] [Semiring A] [AddCommGroup M] [Module k M]
-  [Module A M] [Module Aᵐᵒᵖ M]
-
-/-- The submodule `[A, M]` of an `A`-bimodule spanned by the commutators `m a - a m`. -/
-def bimoduleCommutator : Submodule k M :=
-  Submodule.span k {x | ∃ (a : A) (m : M), x = op a • m - a • m}
-
-/-- The submodule `[A, M]` is spanned by the commutators `m a - a m`. -/
-theorem bimoduleCommutator_def :
-    bimoduleCommutator k A M = Submodule.span k {x | ∃ (a : A) (m : M), x = op a • m - a • m} :=
-  (rfl)
-
-variable {A M}
-
-/-- The commutators `m a - a m` belong to `[A, M]`. -/
-@[simp]
-theorem op_smul_sub_smul_mem_bimoduleCommutator (a : A) (m : M) :
-    op a • m - a • m ∈ bimoduleCommutator k A M :=
-  Submodule.subset_span ⟨a, m, rfl⟩
-
-/-- In `M / [A, M]`, `[m a] = [a m]`. -/
-theorem mk_op_smul_eq_mk_smul (k : Type*) [Ring k] [Module k M] (a : A) (m : M) :
-    (Submodule.Quotient.mk (op a • m) : M ⧸ bimoduleCommutator k A M) =
-      Submodule.Quotient.mk (a • m) :=
-  (Submodule.Quotient.eq _).2 (op_smul_sub_smul_mem_bimoduleCommutator k a m)
-
-/-- `[A, M]` is contained in a submodule as soon as all commutators are. -/
-theorem bimoduleCommutator_le_iff {S : Submodule k M} :
-    bimoduleCommutator k A M ≤ S ↔ ∀ (a : A) (m : M), op a • m - a • m ∈ S := by
-  rw [bimoduleCommutator_def, Submodule.span_le]
-  exact ⟨fun h a m ↦ h ⟨a, m, rfl⟩, by rintro h _ ⟨a, m, rfl⟩; exact h a m⟩
-
-/-- For a symmetric bimodule (`IsCentralScalar A M`), such as a commutative algebra,
-`[A, M] = 0`. -/
-theorem bimoduleCommutator_eq_bot [IsCentralScalar A M] : bimoduleCommutator k A M = ⊥ :=
-  le_bot_iff.1 <| (bimoduleCommutator_le_iff k).2 fun a m ↦ by simp [op_smul_eq_smul]
-
-/-- For the regular bimodule, `[A, A]` is the span `TauCeti.commutatorSubmodule` of the additive
-commutators, so `A / [A, A]` is the cyclic quotient `TauCeti.cyclicQuotient`. -/
-@[simp]
-theorem bimoduleCommutator_self (k A : Type*) [Semiring k] [Ring A] [Module k A] :
-    bimoduleCommutator k A A = commutatorSubmodule k A :=
-  le_antisymm ((bimoduleCommutator_le_iff k).2 fun a m ↦ by simp)
-    (commutatorSubmodule_le_iff.2 fun m a ↦ by
-      simpa using op_smul_sub_smul_mem_bimoduleCommutator k a m)
-
-end Commutator
 
 section Balanced
 
