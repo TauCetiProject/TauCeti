@@ -28,6 +28,7 @@ constructed directly.
   four-point condition, every injective path from `a` to `b` has range `treeSegment a b`.
 * `TauCeti.FourPointCondition.isRealTree` and `TauCeti.isRealTree_iff_fourPointCondition`: a
   nonempty geodesic space is a real tree if and only if it satisfies the four-point condition.
+* `TauCeti.treeSegment_real`: the segments of `ℝ` are the closed intervals.
 * `TauCeti.fourPointCondition_real`, `TauCeti.isRealTree_real` and `TauCeti.isRealTree_Icc`: `ℝ`
   and its nonempty closed intervals are real trees.
 
@@ -158,6 +159,13 @@ theorem isRealTree_iff_fourPointCondition [Nonempty T] [IsGeodesicSpace T] :
   ⟨IsRealTree.fourPointCondition, fun h => h.isRealTree⟩
 
 /-! ### The real line -/
+
+/-- The segments of the real line are the closed intervals. -/
+@[simp]
+theorem treeSegment_real (a b : ℝ) : treeSegment a b = uIcc a b := by
+  ext x
+  simp only [mem_treeSegment, Real.dist_eq, mem_uIcc]
+  grind
 
 /-- The real line satisfies the four-point condition. -/
 theorem fourPointCondition_real : FourPointCondition ℝ where
