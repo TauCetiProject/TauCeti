@@ -250,9 +250,8 @@ theorem IsOrientedChangeOfParameter.ae_curveVelocity_comp_eq_smul
     refine hd (MDifferentiableAt.congr_of_eventuallyEq ?_ hev)
     exact MDifferentiableAt.comp (φ x) (by rwa [hl hxs])
       (hψx hxs).1.differentiableAt.mdifferentiableAt
-  rw [curveVelocity_apply, curveVelocity_apply, mfderiv_zero_of_not_mdifferentiableAt hd,
-    mfderiv_zero_of_not_mdifferentiableAt hd']
-  exact (smul_zero _).symm
+  rw [curveVelocity_eq_zero_of_not_mdifferentiableAt hd,
+    curveVelocity_eq_zero_of_not_mdifferentiableAt hd', smul_zero]
 
 /-- One direction of `TauCeti.IsOrientedReparametrization.ae_curveVelocityLift_mem_iff`. -/
 private theorem IsOrientedReparametrization.ae_curveVelocityLift_mem {C : Set (TangentBundle I M)}

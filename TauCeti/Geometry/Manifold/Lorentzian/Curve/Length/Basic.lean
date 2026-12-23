@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Curve.OrientedReparametrization
-public import TauCeti.Geometry.Manifold.LipschitzCurve.Metric
+public import TauCeti.Geometry.Manifold.Curve.AbsolutelyContinuous.Metric
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Lipschitz.Basic
 
 /-!
@@ -20,11 +19,11 @@ It is meant for causal curves. With the convention `√x = 0` for `x ≤ 0`, the
 spacelike part of an arbitrary curve.
 
 The metric may be of any class `C^k`, continuous metrics included. The integrand is integrable for
-every locally Lipschitz curve, so that the length is finite and additive under concatenation. The
-length is invariant under all oriented changes of parameter, in particular under increasing
-bi-Lipschitz ones and under increasing piecewise `C¹` ones with positive one-sided derivatives. The
-length of a causal curve vanishes exactly when almost all its velocities are null, and the length of
-a timelike curve is positive.
+every locally absolutely continuous curve, in particular for every locally Lipschitz one, so that
+the length is finite and additive under concatenation. The length is invariant under all oriented
+changes of parameter, in particular under increasing bi-Lipschitz ones and under increasing
+piecewise `C¹` ones with positive one-sided derivatives. The length of a causal curve vanishes
+exactly when almost all its velocities are null, and the length of a timelike curve is positive.
 
 ## Main definitions
 
@@ -32,8 +31,8 @@ a timelike curve is positive.
 
 ## Main results
 
-* `TauCeti.Manifold.IsLocallyLipschitzCurveOn.intervalIntegrable_sqrt_neg_apply_curveVelocity`:
-  integrability of the integrand.
+* `intervalIntegrable_sqrt_neg_apply_curveVelocity`, in the namespace
+  `TauCeti.Manifold.IsLocallyAbsolutelyContinuousCurveOn`: integrability of the integrand.
 * `TauCeti.Manifold.lorentzianLength_add_adjacent` and `TauCeti.Manifold.lorentzianLength_if_le`:
   additivity and concatenation.
 * `TauCeti.Manifold.lorentzianLength_comp` and
@@ -92,16 +91,9 @@ private theorem sqrt_neg_apply_curveVelocity_congr (g : LorentzianMetric I M k)
     EqOn (fun t ↦ √(-g (γ t) (curveVelocity I γ t) (curveVelocity I γ t)))
       (fun t ↦ √(-g (δ t) (curveVelocity I δ t) (curveVelocity I δ t))) (uIoo a b) := by
   intro t ht
-  have hlift : curveVelocityLift I γ t = curveVelocityLift I δ t := by
-    have hev := h.eventuallyEq_of_mem (isOpen_Ioo.mem_nhds ht)
-    rw [← curveVelocityLiftWithin_univ, ← curveVelocityLiftWithin_univ]
-    exact (hev.filter_mono nhdsWithin_le_nhds).curveVelocityLiftWithin_eq hev.eq_of_nhds
-  -- The integrand is a function of the velocity as a point of the tangent bundle.
-  let f (p : TangentBundle I M) : ℝ := √(-g p.proj p.snd p.snd)
-  have key (η : ℝ → M) : √(-g (η t) (curveVelocity I η t) (curveVelocity I η t)) =
-      f (curveVelocityLift I η t) := by
-    rw [curveVelocityLift_apply]
-  exact (key γ).trans ((congrArg f hlift).trans (key δ).symm)
+  have hev := h.eventuallyEq_of_mem (isOpen_Ioo.mem_nhds ht)
+  beta_reduce
+  rw [hev.curveVelocity_eq, h ht]
 
 /-- The Lorentzian length on `[a, b]` only depends on the values of the curve on `(a, b)`. -/
 theorem lorentzianLength_congr (g : LorentzianMetric I M k) (h : EqOn γ δ (uIoo a b)) :
@@ -130,40 +122,35 @@ section Integrable
 
 variable [CompleteSpace E]
 
-/-- **Finiteness of the Lorentzian length**: for a locally Lipschitz curve on a compact interval the
-integrand `√(-g(γ', γ'))` is integrable. -/
-theorem IsLocallyLipschitzCurveOn.intervalIntegrable_sqrt_neg_apply_curveVelocity
-    (h : IsLocallyLipschitzCurveOn I γ (uIcc a b)) (g : LorentzianMetric I M k) :
+/-- **Finiteness of the Lorentzian length**: for a locally absolutely continuous curve on a compact
+interval the integrand `√(-g(γ', γ'))` is integrable. -/
+theorem IsLocallyAbsolutelyContinuousCurveOn.intervalIntegrable_sqrt_neg_apply_curveVelocity
+    (h : IsLocallyAbsolutelyContinuousCurveOn I γ (uIcc a b)) (g : LorentzianMetric I M k) :
     IntervalIntegrable (fun t ↦ √(-g (γ t) (curveVelocity I γ t) (curveVelocity I γ t)))
       volume a b := by
-  have hf := h.intervalIntegrable_apply_curveVelocity g.val
-  simp only [LorentzianMetric.val_apply] at hf
-  refine (hf.norm.add (intervalIntegrable_const (c := 1))).mono_fun
-    (Real.continuous_sqrt.comp_aestronglyMeasurable
-      (intervalIntegrable_iff.1 hf.neg).aestronglyMeasurable)
-    (.of_forall fun t ↦ ?_)
-  have key (x : ℝ) : ‖√(-x)‖ ≤ ‖‖x‖ + 1‖ := by
-    simp only [Real.norm_eq_abs]
-    rw [abs_of_nonneg (Real.sqrt_nonneg _), abs_of_nonneg (by positivity), Real.sqrt_le_iff]
-    exact ⟨by positivity, by nlinarith [neg_abs_le x, abs_nonneg x]⟩
-  exact key _
+  have hle (x : ℝ) : |√(-x)| ≤ √|x| := by
+    rw [abs_of_nonneg (Real.sqrt_nonneg _)]
+    exact Real.sqrt_le_sqrt (neg_le_abs x)
+  simpa only [LorentzianMetric.val_apply] using
+    h.intervalIntegrable_comp_apply_curveVelocity g.val (f := fun x ↦ √(-x))
+      (Real.continuous_sqrt.comp continuous_neg) hle
 
-/-- **Additivity**: for a curve that is locally Lipschitz on `[a, b]` and on `[b, c]`, the
-Lorentzian lengths over the two intervals add up to the one over `[a, c]`. -/
+/-- **Additivity**: for a curve that is locally absolutely continuous on `[a, b]` and on `[b, c]`,
+the Lorentzian lengths over the two intervals add up to the one over `[a, c]`. -/
 theorem lorentzianLength_add_adjacent (g : LorentzianMetric I M k)
-    (hab : IsLocallyLipschitzCurveOn I γ (uIcc a b))
-    (hbc : IsLocallyLipschitzCurveOn I γ (uIcc b c)) :
+    (hab : IsLocallyAbsolutelyContinuousCurveOn I γ (uIcc a b))
+    (hbc : IsLocallyAbsolutelyContinuousCurveOn I γ (uIcc b c)) :
     lorentzianLength g γ a b + lorentzianLength g γ b c = lorentzianLength g γ a c :=
   intervalIntegral.integral_add_adjacent_intervals
     (hab.intervalIntegrable_sqrt_neg_apply_curveVelocity g)
     (hbc.intervalIntegrable_sqrt_neg_apply_curveVelocity g)
 
-/-- **Additivity under concatenation**: the length of the concatenation of two locally Lipschitz
-curves is the sum of their lengths. The curves are usually assumed to satisfy `γ b = δ b`, but a
-jump does not contribute to the length. -/
+/-- **Additivity under concatenation**: the length of the concatenation of two locally absolutely
+continuous curves is the sum of their lengths. The curves are usually assumed to satisfy
+`γ b = δ b`, but a jump does not contribute to the length. -/
 theorem lorentzianLength_if_le (g : LorentzianMetric I M k) (hab : a ≤ b) (hbc : b ≤ c)
-    (hγ : IsLocallyLipschitzCurveOn I γ (Icc a b))
-    (hδ : IsLocallyLipschitzCurveOn I δ (Icc b c)) :
+    (hγ : IsLocallyAbsolutelyContinuousCurveOn I γ (Icc a b))
+    (hδ : IsLocallyAbsolutelyContinuousCurveOn I δ (Icc b c)) :
     lorentzianLength g (fun t ↦ if t ≤ b then γ t else δ t) a c =
       lorentzianLength g γ a b + lorentzianLength g δ b c := by
   have h₁ : EqOn (fun t ↦ if t ≤ b then γ t else δ t) γ (uIoo a b) := fun t ht ↦
@@ -197,8 +184,10 @@ theorem lorentzianLength_comp (g : LorentzianMetric I M k) (γ : ℝ → M) (hcd
     ← integral_Icc_eq_integral_Ioc, ← hφ.setIntegral_deriv_smul_comp]
   refine setIntegral_congr_ae measurableSet_Icc ?_
   filter_upwards [hφ.ae_curveVelocity_comp_eq_smul (I := I) γ, hφ.ae_deriv_pos] with t hv hpos ht
-  rw [hv ht, Function.comp_apply, map_smul, map_smul, smul_apply, smul_smul, ← smul_neg,
-    smul_eq_mul, Real.sqrt_mul (mul_self_nonneg _), Real.sqrt_mul_self (hpos ht).le, smul_eq_mul]
+  have key (x : ℝ) : √(-(deriv φ t • deriv φ t • x)) = deriv φ t • √(-x) := by
+    simp only [smul_eq_mul]
+    rw [← mul_assoc, ← mul_neg, Real.sqrt_mul (mul_self_nonneg _), Real.sqrt_mul_self (hpos ht).le]
+  rw [hv ht, Function.comp_apply, map_smul, map_smul, smul_apply, key]
 
 end Manifold
 
@@ -238,8 +227,10 @@ variable [CompleteSpace E] {g : LorentzianMetric I M k} {τ : g.TimeOrientation}
 theorem IsFutureCausalCurve.lorentzianLength_eq_zero_iff (h : τ.IsFutureCausalCurve γ a b) :
     lorentzianLength g γ a b = 0 ↔
       ∀ᵐ t ∂volume.restrict (Icc a b), (g (γ t)).toBilinForm.IsNull (curveVelocity I γ t) := by
-  have hint := (uIcc_of_le h.lt.le ▸ h.isLocallyLipschitzCurveOn :
-    IsLocallyLipschitzCurveOn I γ (uIcc a b)).intervalIntegrable_sqrt_neg_apply_curveVelocity g
+  have hint := (uIcc_of_le h.lt.le ▸
+    h.isLocallyLipschitzCurveOn.isLocallyAbsolutelyContinuousCurveOn :
+    IsLocallyAbsolutelyContinuousCurveOn I γ (uIcc a b))
+      |>.intervalIntegrable_sqrt_neg_apply_curveVelocity g
   rw [lorentzianLength_def, intervalIntegral.integral_eq_zero_iff_of_le_of_nonneg_ae h.lt.le
     (.of_forall fun _ ↦ Real.sqrt_nonneg _) hint, restrict_Ioc_eq_restrict_Icc]
   refine Filter.eventually_congr ?_

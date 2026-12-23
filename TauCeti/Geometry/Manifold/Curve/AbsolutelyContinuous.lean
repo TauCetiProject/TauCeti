@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Curve.OrientedReparametrization
+public import TauCeti.Geometry.Manifold.LipschitzCurve
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Convex.Measure
@@ -37,6 +38,8 @@ almost every parameter.
   and images.
 * `TauCeti.Manifold.isLocallyAbsolutelyContinuousCurveOn_modelSpace_iff`: in a normed space this is
   local absolute continuity.
+* `TauCeti.Manifold.IsLocallyLipschitzCurveOn.isLocallyAbsolutelyContinuousCurveOn`: locally
+  Lipschitz curves are locally absolutely continuous.
 * `TauCeti.IsOrientedReparametrization.isLocallyAbsolutelyContinuousCurveOn_iff`: invariance under
   oriented reparametrizations.
 * `TauCeti.Manifold.IsLocallyAbsolutelyContinuousCurveOn.ae_mdifferentiableAt`: differentiability
@@ -136,6 +139,14 @@ theorem _root_.ContMDiffOn.isLocallyAbsolutelyContinuousCurveOn
   refine ⟨hγ.continuousOn, fun t ht ↦ ?_⟩
   obtain ⟨-, hd⟩ := contMDiffWithinAt_iff_target.1 (hγ t ht)
   obtain ⟨K, U, hU, hK⟩ := hd.contDiffWithinAt.exists_lipschitzOnWith hs.convex
+  exact ⟨U, hU, locallyAbsolutelyContinuousOn_iff.2 fun a b hab ↦
+    (hK.mono hab).absolutelyContinuousOnInterval⟩
+
+/-- A locally Lipschitz curve is locally absolutely continuous. -/
+theorem IsLocallyLipschitzCurveOn.isLocallyAbsolutelyContinuousCurveOn
+    (h : IsLocallyLipschitzCurveOn I γ s) : IsLocallyAbsolutelyContinuousCurveOn I γ s := by
+  refine ⟨h.continuousOn, fun t ht ↦ ?_⟩
+  obtain ⟨U, hU, K, -, hK⟩ := isLocallyLipschitzCurveOn_iff.1 h t ht
   exact ⟨U, hU, locallyAbsolutelyContinuousOn_iff.2 fun a b hab ↦
     (hK.mono hab).absolutelyContinuousOnInterval⟩
 
