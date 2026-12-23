@@ -36,6 +36,8 @@ finiteness or torsion-freeness is assumed.
 * `TauCeti.IsMonicCofinalChain g p`: the `p n` are monic, start at `1`, divide each other
   successively, and are mutually cofinal with the family `g` for divisibility.
 * `TauCeti.PolyFamilyLimitModule.digitsEquiv M hp`: the digits along the chain.
+* `TauCeti.PolyFamilyLimitModule.digitsSigmaEquiv M hp`: the digits as one family, which identifies
+  the limit with a power of `M`.
 
 ## Main results
 
@@ -295,6 +297,30 @@ noncomputable def digitsEquiv :
     PolyFamilyLimitModule g (PolynomialModule R M) ≃ₗ[R]
       ∀ n, Fin ((p (n + 1)).natDegree - (p n).natDegree) → M :=
   (LinearEquiv.ofBijective (ofDigits M hp) (ofDigits_bijective hp)).symm
+
+variable (M) in
+/-- The digits as one family, indexed by the pairs of a block and a position in it. This identifies
+the limit with a power of `M`. -/
+noncomputable def digitsSigmaEquiv :
+    PolyFamilyLimitModule g (PolynomialModule R M) ≃ₗ[R]
+      ((Σ n, Fin ((p (n + 1)).natDegree - (p n).natDegree)) → M) :=
+  digitsEquiv M hp ≪≫ₗ (LinearEquiv.piCurry R fun _ _ ↦ M).symm
+
+/-- The entry at `⟨n, k⟩` is the `k`-th digit of the `n`-th block. -/
+@[simp]
+theorem digitsSigmaEquiv_apply (x : PolyFamilyLimitModule g (PolynomialModule R M))
+    (i : Σ n, Fin ((p (n + 1)).natDegree - (p n).natDegree)) :
+    digitsSigmaEquiv M hp x i = digitsEquiv M hp x i.1 i.2 := by
+  simp [digitsSigmaEquiv, Sigma.uncurry]
+
+/-- The element with a given family of digits, in terms of `digitsEquiv`. -/
+@[simp]
+theorem digitsSigmaEquiv_symm_apply
+    (c : (Σ n, Fin ((p (n + 1)).natDegree - (p n).natDegree)) → M) :
+    (digitsSigmaEquiv M hp).symm c = (digitsEquiv M hp).symm fun n k ↦ c ⟨n, k⟩ := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext i
+  rw [digitsSigmaEquiv_apply, LinearEquiv.apply_symm_apply]
 
 /-- Modulo a divisor `g i` of `p n`, the element with digits `c` is the sum of its first `n`
 blocks. -/

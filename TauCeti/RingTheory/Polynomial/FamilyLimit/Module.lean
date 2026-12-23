@@ -90,6 +90,9 @@ divisibility, the kernels of the single projections already form such a basis, a
   kernels of the projections form a basis of neighborhoods of `0`.
 * `TauCeti.PolyFamilyLimitModule.summable_iff_forall_eventually_proj_eq_zero`: a family is summable
   exactly when, for every index `i`, all but finitely many of its members vanish modulo `g i`.
+* `TauCeti.PolyFamilyLimitModule.summable_of_forall_eventually_dvd`: the images of the products
+  `p a • c a` are summable when, for every index `i`, all but finitely many of the `p a` are
+  multiples of `g i`.
 * `TauCeti.PolyFamilyLimitModule.hasBasis_nhds`, `TauCeti.PolyFamilyLimitModule.hasBasis_nhds_zero`:
   for a directed family, the elements that agree with `x` at one index form a basis of
   neighborhoods of `x`.
@@ -389,6 +392,15 @@ theorem summable_iff_forall_eventually_proj_eq_zero {α : Type*}
   refine (NonarchimedeanAddGroup.summable_iff_tendsto_cofinite_zero x).trans ?_
   rw [nhds_eq_iInf, tendsto_iInf]
   simp only [tendsto_principal, Set.mem_ofPred_eq, map_zero]
+
+/-- The images of the products `p a • c a` are summable, for any elements `c a` of `N`, if for every
+index `i` all but finitely many of the polynomials `p a` are multiples of `g i`. -/
+theorem summable_of_forall_eventually_dvd {α : Type*} {p : α → R[X]}
+    (hp : ∀ i, ∀ᶠ a in cofinite, g i ∣ p a) (c : α → N) :
+    Summable fun a ↦ of g N (p a • c a) := by
+  refine summable_iff_forall_eventually_proj_eq_zero.2 fun i ↦ (hp i).mono fun a ⟨d, hd⟩ ↦ ?_
+  rw [proj_of, Submodule.Quotient.mk_eq_zero, hd, mul_smul]
+  exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top
 
 /-- For a directed family, the elements with the same coordinate as `x` at one index form a
 neighborhood basis of `x`. -/

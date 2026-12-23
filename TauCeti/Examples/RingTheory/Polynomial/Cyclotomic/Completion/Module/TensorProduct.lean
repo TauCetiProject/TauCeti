@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Module.TensorProduct
-import Mathlib.RingTheory.FractionalIdeal.Operations
+import TauCeti.Data.Rat.ZMultiples
 
 /-!
 # The tensor comparison for completed polynomial modules: checks
@@ -57,32 +57,14 @@ example (S : Set ℕ) : Function.Bijective
   have := Module.finitePresentation_of_finite ℤ (ZMod 2)
   CycloCompletionModule.ofTensorProduct_bijective ℤ S (ZMod 2)
 
-/-- No finitely generated subgroup of `ℚ` contains `1 / n!` for every `n`. -/
-theorem not_exists_fg_forall_inv_factorial_mem :
-    ¬ ∃ P : Submodule ℤ ℚ, P.FG ∧ ∀ n : ℕ, (n ! : ℚ)⁻¹ ∈ P := by
-  rintro ⟨P, hP, h⟩
-  obtain ⟨d, hd, hdP⟩ := FractionalIdeal.isFractional_of_fg (S := nonZeroDivisors ℤ) hP
-  have hd0 : d ≠ 0 := nonZeroDivisors.ne_zero hd
-  -- For `n = |d| + 1` the number `d / n!` is not an integer.
-  obtain ⟨a, ha⟩ := hdP _ (h (d.natAbs + 1))
-  have hfac : ((d.natAbs + 1)! : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
-  have hdvd : ((d.natAbs + 1)! : ℤ) ∣ d := by
-    refine ⟨a, ?_⟩
-    rw [zsmul_eq_mul, eq_mul_inv_iff_mul_eq₀ hfac, eq_intCast] at ha
-    rw [mul_comm]
-    exact_mod_cast ha.symm
-  have := Nat.le_of_dvd (Int.natAbs_pos.2 hd0) (Int.natCast_dvd.1 hdvd)
-  have := Nat.self_le_factorial (d.natAbs + 1)
-  lia
-
 /-- The completed vector `∑ P_n • (1 / n!)` over `ℚ` is not in the image of
 `ℤ[q]^{n > 0} ⊗ ℚ`. -/
 example : ∃ x : CycloCompletionModule ℤ {n | 0 < n} ℚ,
     HasSum (fun n ↦ of _ _ (factorialPoly ℤ n • single ℤ 0 (n ! : ℚ)⁻¹)) x ∧
       x ∉ LinearMap.range (ofTensorProduct (fun f : cycloIndex ℤ {n | 0 < n} ↦ (f : ℤ[X])) ℚ) := by
-  obtain ⟨x, hx⟩ := CycloCompletionModule.summable_factorialPoly_smul (S := {n | 0 < n})
+  obtain ⟨x, hx⟩ := CycloCompletionModule.summable_factorialPoly_smul (R := ℤ) (S := {n | 0 < n})
     fun n ↦ single ℤ 0 (n ! : ℚ)⁻¹
-  exact ⟨x, hx, fun h ↦ not_exists_fg_forall_inv_factorial_mem <|
+  exact ⟨x, hx, fun h ↦ Rat.not_exists_fg_forall_inv_factorial_mem <|
     (CycloCompletionModule.mem_range_ofTensorProduct_iff_of_hasSum_factorialPoly hx).1 h⟩
 
 /-- The completed vector `∑ P_n • e_n` over the free module with basis `e_0, e_1, …` is not in the
@@ -91,18 +73,14 @@ example : ∃ x : CycloCompletionModule ℤ {n | 0 < n} (ℕ →₀ ℤ),
     HasSum (fun n ↦ of _ _ (factorialPoly ℤ n • single ℤ 0 (Finsupp.single n 1))) x ∧
       x ∉ LinearMap.range
         (ofTensorProduct (fun f : cycloIndex ℤ {n | 0 < n} ↦ (f : ℤ[X])) (ℕ →₀ ℤ)) := by
-  obtain ⟨x, hx⟩ := CycloCompletionModule.summable_factorialPoly_smul (S := {n | 0 < n})
+  obtain ⟨x, hx⟩ := CycloCompletionModule.summable_factorialPoly_smul (R := ℤ) (S := {n | 0 < n})
     fun n ↦ single ℤ 0 (Finsupp.single n (1 : ℤ))
   refine ⟨x, hx, fun h ↦ ?_⟩
   obtain ⟨P, hP, hmem⟩ :=
     (CycloCompletionModule.mem_range_ofTensorProduct_iff_of_hasSum_factorialPoly hx).1 h
   -- A submodule containing the basis is everything, so the free module would have finite rank.
-  have htop : P = ⊤ := by
-    rw [eq_top_iff, ← (Finsupp.basisSingleOne (R := ℤ) (ι := ℕ)).span_eq, Submodule.span_le]
-    rintro _ ⟨n, rfl⟩
-    simpa using hmem n
-  have : Module.Finite ℤ (ℕ →₀ ℤ) := ⟨htop ▸ hP⟩
-  exact not_finite_iff_infinite.2 inferInstance
-    (Module.Finite.finite_basis (Finsupp.basisSingleOne (R := ℤ) (ι := ℕ)))
+  let b := Finsupp.basisSingleOne (R := ℤ) (ι := ℕ)
+  have htop : P = ⊤ := (Submodule.eq_top_iff_forall_basis_mem b).2 fun n ↦ by simpa [b] using hmem n
+  exact Module.not_finite_of_infinite_basis b ⟨htop ▸ hP⟩
 
 end TauCeti.Examples

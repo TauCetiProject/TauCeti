@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Module.Basic
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.Algebra.Polynomial.Module.TensorProduct
 
 /-!
 # Coefficients and evaluation of polynomial modules
@@ -30,6 +32,10 @@ This file records facts on the polynomial module `PolynomialModule R M` of an `R
   identity to the identity and composites to composites (`PolynomialModule.mapLinear_id`,
   `PolynomialModule.mapLinear_comp`), and surjective maps to surjective maps
   (`PolynomialModule.mapLinear_surjective`).
+* For a commutative ring `R`, the constant vectors of a generating set of `M` over `R` generate
+  `PolynomialModule R M` over `R[X]` (`PolynomialModule.span_single_zero_image_eq_top`). For a
+  finite generating family this is a surjective linear map from a finite free `R[X]`-module
+  (`PolynomialModule.fintypeLinearCombination_single_zero_surjective`).
 * For a family of submodules `P` of `M`, every coefficient of a monomial `m tⁿ` with `m ∈ P n`
   lies in the corresponding member of the family (`PolynomialModule.coeff_single_mem`).
 -/
@@ -127,16 +133,33 @@ theorem mapLinear_comp (ψ : M' →ₗ[R] M'') (φ : M →ₗ[R] M') :
 theorem mapLinear_surjective {φ : M →ₗ[R] M'} (hφ : Function.Surjective φ) :
     Function.Surjective (mapLinear φ) := by
   intro x
-  induction x using induction_linear with
-  | zero => exact ⟨0, map_zero _⟩
-  | add x y hx hy =>
-    obtain ⟨a, rfl⟩ := hx
-    obtain ⟨b, rfl⟩ := hy
-    exact ⟨a + b, map_add _ a b⟩
-  | single i m =>
-    obtain ⟨m, rfl⟩ := hφ m
-    exact ⟨single R i m, by simp⟩
+  obtain ⟨y, hy⟩ := Finsupp.mapRange_surjective φ (map_zero φ) hφ x.coeff
+  exact ⟨ofCoeff R y, coeff_injective hy⟩
 
 end Map
+
+section Span
+
+variable {M : Type*} [AddCommGroup M] [Module R M]
+
+/-- The constant vectors of a generating set of `M` over `R` generate the polynomial module of `M`
+over `R[X]`. -/
+theorem span_single_zero_image_eq_top {s : Set M} (hs : Submodule.span R s = ⊤) :
+    Submodule.span R[X] (single R 0 '' s) = ⊤ := by
+  change Submodule.span R[X] (lsingle R 0 '' s) = ⊤
+  rw [← Submodule.span_span_of_tower R R[X], Submodule.span_image, hs, Submodule.map_top,
+    ← LinearMap.range_liftBaseChange]
+  exact LinearMap.range_eq_top.2 (polynomialTensorProductLEquivPolynomialModule R M).surjective
+
+/-- If a finite family `m` generates `M` over `R`, every polynomial vector is an `R[X]`-linear
+combination of the constant vectors `m j`. -/
+theorem fintypeLinearCombination_single_zero_surjective {ι : Type*} [Fintype ι] {m : ι → M}
+    (hm : Submodule.span R (Set.range m) = ⊤) :
+    Function.Surjective
+      (Fintype.linearCombination R[X] fun j ↦ (single R 0 (m j) : PolynomialModule R M)) := by
+  rw [← span_range_eq_top_iff_surjective_fintypeLinearCombination,
+    ← span_single_zero_image_eq_top hm, ← Set.range_comp']
+
+end Span
 
 end PolynomialModule

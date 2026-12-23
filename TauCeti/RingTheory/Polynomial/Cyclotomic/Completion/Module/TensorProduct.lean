@@ -87,11 +87,7 @@ identification of the completion of the module `R[q]` with the ring `R[q]^S`. -/
 theorem scalarEquiv_ofTensorProduct (t : CycloCompletion R S ⊗[R] R) :
     scalarEquiv (ofTensorProduct (fun f : cycloIndex R S ↦ (f : R[X])) R t) =
       TensorProduct.AlgebraTensorModule.rid R (CycloCompletion R S) (CycloCompletion R S) t := by
-  induction t using TensorProduct.inductionOn with
-  | tmul a r =>
-    rw [ofTensorProduct_tmul, _root_.map_smul, scalarEquiv_of]
-    simp [Algebra.smul_def, mul_comm, equivPolynomialSelf_apply_eq, CycloCompletion.fromPoly_C]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  rw [scalarEquiv_def, PolyFamilyLimitModule.polyFamilyLimitModuleEquiv_symm_ofTensorProduct]
 
 /-! ### Bijectivity -/
 
@@ -122,6 +118,20 @@ theorem ofTensorProductEquiv_apply [Module.FinitePresentation R M]
     (t : CycloCompletion R S ⊗[R] M) :
     ofTensorProductEquiv R S M t = ofTensorProduct _ M t :=
   LinearEquiv.ofBijective_apply _ _
+
+/-- The tensor comparison cancels its inverse. -/
+@[simp]
+theorem ofTensorProduct_ofTensorProductEquiv_symm [Module.FinitePresentation R M]
+    (x : CycloCompletionModule R S M) :
+    ofTensorProduct _ M ((ofTensorProductEquiv R S M).symm x) = x := by
+  rw [← ofTensorProductEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- The inverse of the tensor comparison cancels it. -/
+@[simp]
+theorem ofTensorProductEquiv_symm_ofTensorProduct [Module.FinitePresentation R M]
+    (t : CycloCompletion R S ⊗[R] M) :
+    (ofTensorProductEquiv R S M).symm (ofTensorProduct _ M t) = t := by
+  rw [← ofTensorProductEquiv_apply, LinearEquiv.symm_apply_apply]
 
 /-- The inverse of the tensor comparison sends the image of the constant vector `m` to `1 ⊗ m`. -/
 @[simp]
@@ -164,8 +174,8 @@ theorem mem_range_ofTensorProduct_iff_of_hasSum_factorialPoly {b : ℕ → M}
   · have h : (n + 1) * (n + 1 + 1) = n * (n + 1) + 2 * (n + 1) := by ring
     rw [hdeg, hdeg, h]
     lia
-  · convert hx using 3 with n
-    rw [coe_factorialIndex, single_smul, ← algebraMap_smul R[X] ((-1 : R) ^ n), smul_smul, map_pow,
-      map_neg, map_one, mul_right_comm, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+  · refine hx.congr_fun fun n ↦ ?_
+    rw [coe_factorialIndex, single_smul]
+    rcases Nat.even_or_odd n with h | h <;> simp [h.neg_one_pow]
 
 end TauCeti.CycloCompletionModule
