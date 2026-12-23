@@ -57,6 +57,8 @@ local Kummer map serve as the local condition at `L` of the `m`-Selmer group.
 
 * `WeierstrassCurve.pointCoeffBaseChange_smul`: `pointCoeffBaseChange τ` is equivariant along
   `absoluteGaloisGroupMap τ`.
+* `WeierstrassCurve.smul_mem_map_torsionCoeffBaseChange`: the image in `E(Lˢ)[m]` of a
+  `G_K`-stable subgroup of `E(Kˢ)[m]` is `G_L`-stable.
 * `WeierstrassCurve.pointCoeffBaseChange_pointCoeffEquiv`: it is Mathlib's point map along `τ`.
 * `WeierstrassCurve.pointCoeffBaseChange_basePointCoeff`: on points of `E(K)` it is base change
   to `L`.
@@ -208,6 +210,16 @@ theorem torsionCoeffBaseChange_smul (g : AbsoluteGaloisGroup L) (P : W.TorsionCo
   Subtype.ext <| by
     rw [coe_torsionCoeffBaseChange, coe_smul_torsionCoeff, coe_smul_torsionCoeff,
       coe_torsionCoeffBaseChange, pointCoeffBaseChange_smul]
+
+/-- **The image of a `G_K`-stable subgroup is `G_L`-stable**: if `C ≤ E(Kˢ)[m]` is stable under
+`G_K`, then its image in `E(Lˢ)[m]` under `torsionCoeffBaseChange τ m` is stable under `G_L`. -/
+theorem smul_mem_map_torsionCoeffBaseChange {C : AddSubgroup (W.TorsionCoeff m)}
+    (hC : ∀ σ : AbsoluteGaloisGroup K, ∀ P ∈ C, σ • P ∈ C) (g : AbsoluteGaloisGroup L)
+    {P : (W⁄L).TorsionCoeff m} (hP : P ∈ C.map (W.torsionCoeffBaseChange τ m)) :
+    g • P ∈ C.map (W.torsionCoeffBaseChange τ m) := by
+  obtain ⟨Q, hQ, rfl⟩ := AddSubgroup.mem_map.1 hP
+  exact AddSubgroup.mem_map.2
+    ⟨_, hC _ Q hQ, W.torsionCoeffBaseChange_smul τ m g Q⟩
 
 /-- Precomposing an embedding by a Galois automorphism composes its map on torsion points
 with the same automorphism's action. -/
