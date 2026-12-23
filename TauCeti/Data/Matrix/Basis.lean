@@ -41,6 +41,9 @@ homomorphism lemmas for matrix units `Matrix.single i j c`.
   `Matrix.sum_single_mul_single_one`, `Matrix.single_one_mul_mul_single_one`, and
   `Matrix.sum_single_mul_single`: column, row, and entry matrix-unit identities valid without
   associativity.
+* `Matrix.mul_single_one_mul_eq_sum` and `Matrix.sum_bilin_conj_single`: `k E_{ab} k'` along the
+  matrix units, and invariance of `∑ a b, β (E_{ab}) (E_{ba})` for a bilinear map `β` under
+  conjugation `X ↦ k X k'` with `k k' = 1`.
 -/
 
 public section
@@ -306,6 +309,57 @@ theorem sum_single_mul_single {l m n o p q A : Type*} [NonUnitalNonAssocSemiring
     (Y : Matrix m n A) (i : l) (j : n) (r : o) (s : p) (t : q) :
     ∑ u : m, single r s (X i u) * single s t (Y u j) = single r t ((X * Y) i j) := by
   simp_rw [single_mul_single_same]; ext u v; simp [Matrix.sum_apply, Matrix.mul_apply, single]
+
+/-! ### Conjugating matrix units -/
+
+section ConjSingle
+
+open Finset
+
+variable {ι R M : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- `k E_{ab} k'` expanded along the matrix units: its `(i, j)` entry is `k i a * k' b j`. -/
+theorem mul_single_one_mul_eq_sum (k k' : Matrix ι ι R) (a b : ι) :
+    k * (single a b 1 : Matrix ι ι R) * k' =
+      ∑ i, ∑ j, (k i a * k' b j) • (single i j 1 : Matrix ι ι R) := by
+  conv_lhs => rw [matrix_eq_sum_single (k * single a b 1 * k')]
+  simp [Matrix.mul_single_mul_apply, smul_single]
+
+omit [DecidableEq ι] in
+private theorem sum_sum_sum_sum_comm {N : Type*} [AddCommMonoid N] (f : ι → ι → ι → ι → N) :
+    ∑ a, ∑ b, ∑ i, ∑ j, f a b i j = ∑ i, ∑ j, ∑ a, ∑ b, f a b i j :=
+  calc ∑ a, ∑ b, ∑ i, ∑ j, f a b i j = ∑ a, ∑ i, ∑ b, ∑ j, f a b i j :=
+        sum_congr rfl fun _ _ ↦ sum_comm
+    _ = ∑ i, ∑ a, ∑ b, ∑ j, f a b i j := sum_comm
+    _ = ∑ i, ∑ a, ∑ j, ∑ b, f a b i j :=
+        sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ sum_comm
+    _ = ∑ i, ∑ j, ∑ a, ∑ b, f a b i j := sum_congr rfl fun _ _ ↦ sum_comm
+
+private theorem sum_sum_smul_single_eq (k k' : Matrix ι ι R) (i j : ι) :
+    ∑ a, ∑ b, (k i a * k' b j) • (single b a 1 : Matrix ι ι R) = k' * single j i 1 * k := by
+  ext x y
+  simp [Matrix.sum_apply, single_apply, Matrix.mul_single_mul_apply, ite_and, mul_comm]
+
+/-- **Invariance of the Casimir tensor.** For `k * k' = 1`, conjugating the matrix units by `k`
+does not change `∑ a b, β (E a b) (E b a)`. -/
+theorem sum_bilin_conj_single (β : Matrix ι ι R →ₗ[R] Matrix ι ι R →ₗ[R] M)
+    {k k' : Matrix ι ι R} (hk : k * k' = 1) :
+    ∑ a, ∑ b, β (k * single a b 1 * k') (k * single b a 1 * k') =
+      ∑ a, ∑ b, β (single a b 1) (single b a 1) := by
+  calc ∑ a, ∑ b, β (k * single a b 1 * k') (k * single b a 1 * k')
+      = ∑ a, ∑ b, ∑ i, ∑ j, (k i a * k' b j) • β (single i j 1) (k * single b a 1 * k') := by
+        refine sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ ?_
+        rw [mul_single_one_mul_eq_sum k k' a b]
+        simp only [map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply]
+    _ = ∑ i, ∑ j, β (single i j 1) (k * (∑ a, ∑ b, (k i a * k' b j) • single b a 1) * k') := by
+        rw [sum_sum_sum_sum_comm]
+        simp only [Finset.mul_sum, Finset.sum_mul, Matrix.mul_smul, Matrix.smul_mul, map_sum,
+          map_smul]
+    _ = ∑ a, ∑ b, β (single a b 1) (single b a 1) := by
+        simp only [sum_sum_smul_single_eq, ← Matrix.mul_assoc, hk, Matrix.one_mul]
+        simp [Matrix.mul_assoc, hk]
+
+end ConjSingle
 
 end Matrix
 end
