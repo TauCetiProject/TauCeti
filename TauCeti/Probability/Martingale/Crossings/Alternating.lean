@@ -64,9 +64,7 @@ theorem mul_upcrossingsBefore_le_sum_add_posPart (hab : a < b) :
   have hg (n : ℕ) (hn : n ≤ M) : g n = f n := Function.update_of_ne (by omega) _ _
   have hgM : g (M + 1) ω = f (M + 1) ω + (a - f (M + 1) ω)⁺ := by
     simp only [g, Function.update_self]
-    rcases le_total a (f (M + 1) ω) with h | h
-    · simp [h]
-    · simp [h]
+    exact sup_eq_add_posPart_sub a (f (M + 1) ω)
   have hcongr (n : ℕ) (hn : n ≤ M) : f n ω = g n ω := by rw [hg n hn]
   have key := mul_upcrossingsBefore_le (f := g) (N := M + 1) (ω := ω) (a := a)
     (by simp [g]) hab
