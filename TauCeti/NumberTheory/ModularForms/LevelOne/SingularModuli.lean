@@ -166,11 +166,6 @@ private theorem eval_cyclicIsogenyPolynomial_j_eq_prod :
   funext τ
   simp [cyclicIsogenyPolynomial_def, eval_prod, Finset.prod_apply]
 
-private theorem meromorphicAt_cuspFunction_j_nat :
-    MeromorphicAt (cuspFunction n j) 0 := by
-  simpa [nPNat] using meromorphicAt_cuspFunction_pnat_mul one_pos periodic_j_comp_ofComplex
-    meromorphicAt_cuspFunction_j (nPNat n)
-
 private theorem laurentQExpansion_j_nat :
     laurentQExpansion n j = LaurentSeries.expand ℂ (nPNat n) (laurentQExpansion 1 j) := by
   simpa [nPNat] using laurentQExpansion_pnat_mul periodic_j_comp_ofComplex
@@ -179,7 +174,7 @@ private theorem laurentQExpansion_j_nat :
 private theorem meromorphicAt_cuspFunction_sub_j_toGLReal_smul
     {A : FixedDetMatrix (Fin 2) ℤ n} (hA : A ∈ reps (n : ℤ)) :
     MeromorphicAt (cuspFunction n fun τ ↦ j τ - j (toGLReal (NeZero.ne (n : ℤ)) A • τ)) 0 :=
-  meromorphicAt_cuspFunction_sub meromorphicAt_cuspFunction_j_nat
+  meromorphicAt_cuspFunction_sub (meromorphicAt_cuspFunction_pnat_j (nPNat n))
     (meromorphicAt_cuspFunction_j_toGLReal_smul hA)
 
 private theorem laurentQExpansion_sub_j_toGLReal_smul
@@ -189,7 +184,7 @@ private theorem laurentQExpansion_sub_j_toGLReal_smul
         LaurentSeries.expand ℂ (repsExponent A)
           (LaurentSeries.rescale (repsTwist A) (laurentQExpansion 1 j)) := by
   rw [← laurentQExpansion_j_nat, ← laurentQExpansion_j_toGLReal_smul hA]
-  exact laurentQExpansion_sub meromorphicAt_cuspFunction_j_nat
+  exact laurentQExpansion_sub (meromorphicAt_cuspFunction_pnat_j (nPNat n))
     (meromorphicAt_cuspFunction_j_toGLReal_smul hA)
 
 /-- `Φ_n(j(τ), j(τ))` is holomorphic. -/

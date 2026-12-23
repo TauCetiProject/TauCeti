@@ -56,9 +56,7 @@ private theorem qExpansion_zero_of_modular_relation (n : ℕ+) (P : ℂ[X][Y])
   have hc (τ : ℍ) : c • τ = scaleGL (n : ℕ) • τ := by
     ext1
     simp [coe_pos_real_smul, coe_scaleGL_smul, c, Complex.real_smul]
-  have hper := meromorphicAt_cuspFunction_pnat_mul one_pos periodic_j_comp_ofComplex
-    meromorphicAt_cuspFunction_j n
-  have hm : MeromorphicAt (cuspFunction ((n : ℕ) : ℝ) j) 0 := by simpa using hper
+  have hm := meromorphicAt_cuspFunction_pnat_j n
   have h1 := meromorphicAt_cuspFunction_pos_real_smul hn c hm
   have h2 := laurentQExpansion_pos_real_smul hn c hm
   have hdiv : (n : ℝ) / c = 1 := div_self (by positivity)

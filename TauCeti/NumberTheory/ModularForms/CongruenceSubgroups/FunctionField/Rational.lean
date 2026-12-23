@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Diagonal
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.Relrank
+import TauCeti.FieldTheory.IntermediateField.ScalarTower
 
 /-!
 # The function field of `X(N)` over a subfield of `ℂ`
@@ -93,7 +94,7 @@ theorem adjoin_coeffSubfield_eq_top (K : Subfield ℂ) :
   have hle (F : modularFunctionField N) :
       (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient) ∈ E := by
     have hF : F ∈ E.toSubfield.comap (modularFunctionField N).subtype := htop ▸ Subfield.mem_top F
-    exact hF
+    rwa [Subfield.mem_comap, Subfield.subtype_apply, IntermediateField.mem_toSubfield] at hF
   rw [eq_top_iff, ← adjoin_insert_image_frickeMeromorphicFunction_eq_top,
     IntermediateField.adjoin_le_iff, Set.insert_subset_iff, Set.image_subset_iff]
   exact ⟨hle ⟨_, compactifiedQuotientComap_jMeromorphicFunction_mem_modularFunctionField⟩,
@@ -116,7 +117,7 @@ theorem finrank_adjoin_modularFunctionJ (K : Subfield ℂ) :
     have h := Subfield.relfinrank_map_map (K⟮modularFunctionJ N K⟯).toSubfield ⊤
       B.toSubfield.subtype
     rwa [Subfield.relfinrank_top_right, ← RingHom.fieldRange_eq_map,
-      Subfield.fieldRange_subtype] at h
+      Subfield.fieldRange_subtype, IntermediateField.finrank_toSubfield] at h
   have hBC : B.toSubfield ⊔ C = ⊤ := by
     have h := congrArg IntermediateField.toSubfield (adjoin_coeffSubfield_eq_top N K)
     rwa [IntermediateField.adjoin_toSubfield, Subfield.closure_union, Subfield.closure_eq,
@@ -136,8 +137,8 @@ theorem finrank_adjoin_modularFunctionJ (K : Subfield ℂ) :
     exact Module.finrank_pos.ne'
   calc Nat.card (modularFunctionActionZMod N).range.unop
       = (IntermediateField.adjoin ℂ {(modularFunctionJ N K : M)}).toSubfield.relfinrank ⊤ := by
-        rw [Subfield.relfinrank_top_right, ← finrank_adjoin_coe_modularFunctionJ N K]
-        rfl -- an intermediate field and its underlying subfield have the same scalar action
+        rw [Subfield.relfinrank_top_right, IntermediateField.finrank_toSubfield,
+          finrank_adjoin_coe_modularFunctionJ N K]
     _ ≤ (A ⊔ C).relfinrank ⊤ := Subfield.relfinrank_le_of_le_left hAC (by
         rw [← hBC]
         exact (Subfield.relfinrank_ne_zero_iff.mpr
