@@ -76,7 +76,7 @@ example (R : Type u) [CommRing R] (U : Clopens (PrimeSpectrum R)) {k : ℕ} (hk 
 
 /-- The class of `[L] - 1` in `gr¹` corresponds to `L`. -/
 example (R : Type u) [CommRing R] (L : CommRing.Pic R) :
-    quotientGammaFiltrationTwoEquivPic R (Submodule.Quotient.mk
+    gammaFiltrationOneQuotientTwoEquivPic R (Submodule.Quotient.mk
       ⟨SplitK0.of.{u} (of R L) - 1, of_pic_sub_one_mem_gammaFiltration_one L⟩) = .ofMul L := by
   simp
 

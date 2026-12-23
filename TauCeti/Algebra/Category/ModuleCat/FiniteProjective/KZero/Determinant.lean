@@ -38,6 +38,8 @@ a tensor product.
 
 * `TauCeti.FiniteProjectiveModules.det_extend`: the determinant commutes with extension of scalars.
 * `TauCeti.FiniteProjectiveModules.det_mul`: the determinant of a product.
+* `TauCeti.FiniteProjectiveModules.det_clopenProjective_mul`: the determinant of a product with the
+  class `[P_U]` of a clopen set `U`.
 * `TauCeti.FiniteProjectiveModules.det_rankSection`: the classes `rankSection R f` have trivial
   determinant.
 
@@ -63,10 +65,10 @@ private noncomputable def detInvariant :
     SplitK0.AdditiveInvariant (finiteProjectiveModules R).FullSubcategory (Additive (Pic R)) where
   obj P := .ofMul (Pic.mk R (projectiveDeterminant R P.obj))
   map_iso _ _ e := congrArg Additive.ofMul
-    (mk_projectiveDeterminant_congr ((finiteProjectiveModules R).ι.mapIso e).toLinearEquiv)
+    (Pic.mk_projectiveDeterminant_congr ((finiteProjectiveModules R).ι.mapIso e).toLinearEquiv)
   map_biprod P Q := by
-    rw [mk_projectiveDeterminant_congr (biprodLinearEquiv P Q), mk_projectiveDeterminant_prod,
-      ofMul_mul]
+    rw [Pic.mk_projectiveDeterminant_congr (biprodLinearEquiv P Q),
+      Pic.mk_projectiveDeterminant_prod, ofMul_mul]
 
 /-- **The determinant on projective `K₀`**: the homomorphism `K₀(R) → Pic R` sending the class of a
 finite projective module to the class of its determinant line. -/
@@ -87,13 +89,14 @@ precedence over `det_of`, which would leave the class of a determinant line. -/
 theorem det_of_pic (L : Pic R) : det R (SplitK0.of.{u} (of R L)) = .ofMul L := by
   rw [det_of]
   -- the module underlying `of R L` is `L` by definition
-  exact congrArg Additive.ofMul ((mk_projectiveDeterminant_of_invertible L).trans Pic.mk_eq_self)
+  exact congrArg Additive.ofMul
+    ((Pic.mk_projectiveDeterminant_of_invertible L).trans Pic.mk_eq_self)
 
 @[simp]
 theorem det_one : det R 1 = 0 := by
   rw [← splitK0_of_self, det_of]
   have : Module.Free R (of R R).obj := inferInstanceAs (Module.Free R R)
-  rw [mk_projectiveDeterminant_of_free, ofMul_one]
+  rw [Pic.mk_projectiveDeterminant_of_free, ofMul_one]
 
 /-- The determinant commutes with scalar extension. -/
 @[simp]
@@ -106,8 +109,8 @@ theorem det_extend {S : Type u} [CommRing S] (f : R →+* S)
     algebraize [f]
     simp only [AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
       RingHom.finiteProjectiveModulesSplitK0Extend_of, det_of]
-    rw [← mk_projectiveDeterminant_congr (f.finiteProjectiveModulesExtendScalarsObjEquiv P),
-      mk_projectiveDeterminant_baseChange, ← Pic.mapRingHom_algebraMap]
+    rw [← Pic.mk_projectiveDeterminant_congr (f.finiteProjectiveModulesExtendScalarsObjEquiv P),
+      Pic.mk_projectiveDeterminant_baseChange, ← Pic.mapRingHom_algebraMap]
     -- `algebraMap R S` is `f`, by the choice of the algebra structure
     rfl
   exact DFunLike.congr_fun h x
@@ -115,7 +118,8 @@ theorem det_extend {S : Type u} [CommRing S] (f : R →+* S)
 /-! ### Products -/
 
 /-- The determinant of `[P_U] x` is that of `x` on `U` and trivial off `U`. -/
-private theorem det_clopenProjective_mul (U : Clopens (PrimeSpectrum R))
+@[simp]
+theorem det_clopenProjective_mul (U : Clopens (PrimeSpectrum R))
     (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
     det R (SplitK0.of.{u} (clopenProjective R U) * x) =
       LocallyConstant.charFn ℤ U.isClopen • det R x := by
@@ -141,6 +145,13 @@ private theorem det_clopenProjective_mul (U : Clopens (PrimeSpectrum R))
     rw [toMul_ofMul, Pic.mapRingHom_mulIndicator_of_map_eq_zero _ h, hext, map_mul, h0, zero_mul,
       map_zero, toMul_zero]
 
+/-- The class `[P_U]` of a clopen set has trivial determinant. This takes precedence over `det_of`,
+which would leave the class of a determinant line. -/
+@[simp high]
+theorem det_of_clopenProjective (U : Clopens (PrimeSpectrum R)) :
+    det R (SplitK0.of.{u} (clopenProjective R U)) = 0 := by
+  simpa using det_clopenProjective_mul U 1
+
 /-- Multiplication by `rankSection R f` raises the determinant to the locally constant power `f`. -/
 @[simp]
 theorem det_rankSection_mul (f : LocallyConstant (PrimeSpectrum R) ℤ)
@@ -148,7 +159,7 @@ theorem det_rankSection_mul (f : LocallyConstant (PrimeSpectrum R) ℤ)
     det R (rankSection R f * x) = f • det R x := by
   have h : (det R).comp ((AddMonoidHom.mulRight x).comp (rankSection R).toAddMonoidHom) =
       (smulAddHom (LocallyConstant (PrimeSpectrum R) ℤ) (Additive (Pic R))).flip (det R x) :=
-    LocallyConstant.addMonoidHom_ext_charFn fun U ↦ by simp [det_clopenProjective_mul]
+    LocallyConstant.addMonoidHom_ext_charFn fun U ↦ by simp
   exact DFunLike.congr_fun h f
 
 /-- The classes `rankSection R f` have trivial determinant. -/
@@ -179,7 +190,7 @@ theorem det_mul_of_mem_reducedK0
       rw [det_of, det_of, det_of, ← ofMul_pow, ← ofMul_pow, ← ofMul_mul]
       -- `(P ⊗ Q).obj` is `P.obj ⊗[R] Q.obj` by definition (`ObjectProperty.tensorObj_obj`); the
       -- instances on the module depend on it, so it cannot be rewritten
-      exact congrArg Additive.ofMul (mk_projectiveDeterminant_tensorProduct
+      exact congrArg Additive.ofMul (Pic.mk_projectiveDeterminant_tensorProduct
         ((rank_of_eq_natCast_iff P p).1 hP) ((rank_of_eq_natCast_iff Q q).1 hQ))
     have hmul : (SplitK0.of.{u} P - p) * (SplitK0.of.{u} Q - q) = SplitK0.of.{u} (P ⊗ Q)
         - q • SplitK0.of.{u} P - p • SplitK0.of.{u} Q + (p * q : ℕ) := by

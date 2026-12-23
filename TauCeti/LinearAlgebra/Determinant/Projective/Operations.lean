@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.RingTheory.LocalProperties.Submodule
 import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.LinearAlgebra.Charpoly.Comp
+import TauCeti.LinearAlgebra.Charpoly.Trace
 
 /-!
 # Determinants of products, transposes and composites on finite projective modules
@@ -84,9 +85,6 @@ theorem projectiveDet_comp_comm [Module.Finite R N] [Module.Projective R N]
   have hr : finrank A (A ⊗[R] M) = finrank A (A ⊗[R] N) := by
     simpa only [rankAtStalk_eq_finrank_tensorProduct] using congrFun h ⟨P, inferInstance⟩
   simp only [Algebra.linearMap_apply, ← projectiveDet_baseChange, baseChange_comp]
-  -- the determinant is, up to a sign depending on the rank, a coefficient of the characteristic
-  -- polynomial
-  rw [projectiveDet_eq_det, projectiveDet_eq_det, det_eq_sign_charpoly_coeff,
-    det_eq_sign_charpoly_coeff, charpoly_comp_comm _ _ hr, hr]
+  rw [projectiveDet_eq_det, projectiveDet_eq_det, det_eq_of_charpoly_eq (charpoly_comp_comm _ _ hr)]
 
 end LinearMap

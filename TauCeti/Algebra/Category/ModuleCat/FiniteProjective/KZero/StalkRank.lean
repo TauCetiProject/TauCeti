@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.Rank
+public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.ScalarChange
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.StableEquivalent
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
@@ -13,6 +14,7 @@ public import TauCeti.RingTheory.Idempotents.Product
 public import TauCeti.RingTheory.Idempotents.Projective
 public import TauCeti.Topology.LocallyConstant.ClopenRingHom
 import TauCeti.RingTheory.Idempotents.BalancedExtension
+import TauCeti.RingTheory.PicardGroup.RankOne
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 import TauCeti.RingTheory.Spectrum.Prime.Idempotent
 import TauCeti.Topology.LocallyConstant.CharFn
@@ -85,6 +87,8 @@ so `S ⊗_R P_U ≅ S ⧸ (1 - f e_U)` is the module of that preimage, and hence
   `[P_U]` to the class of the module of the preimage of `U` under `Spec f`.
 * `TauCeti.FiniteProjectiveModules.rank_of_eq_natCast_iff`: the rank of `[P]` is the constant `n`
   exactly when `P` has rank `n` at every prime.
+* `TauCeti.FiniteProjectiveModules.rank_of_invertible`: the class of an invertible module has rank
+  `1`.
 * `TauCeti.FiniteProjectiveModules.extend_comp_rankSection`,
   `TauCeti.FiniteProjectiveModules.extend_rankSection`: the rank section commutes with extension
   of scalars.
@@ -156,6 +160,13 @@ variable {R} in
 theorem rank_of_eq_natCast_iff (P : (finiteProjectiveModules R).FullSubcategory) (n : ℕ) :
     rank R (SplitK0.of.{u} P) = n ↔ ∀ p, Module.rankAtStalk (R := R) P.obj p = n :=
   LocallyConstant.ext_iff.trans <| forall_congr' fun p ↦ by simp
+
+/-- The class of an invertible module has rank `1`. -/
+@[simp]
+theorem rank_of_invertible (L : Type u) [AddCommGroup L] [Module R L] [Module.Invertible R L] :
+    rank R (SplitK0.of.{u} (of R L)) = 1 := by
+  rw [← Nat.cast_one, rank_of_eq_natCast_iff]
+  exact Module.Invertible.rankAtStalk_eq_one
 
 /-! ### The projective module of a clopen set -/
 

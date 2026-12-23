@@ -116,14 +116,12 @@ theorem splitK0_of_pic_one : SplitK0.of.{u} (of A (1 : CommRing.Pic A)) = 1 := b
   exact SplitK0.of_congr (CategoryTheory.ObjectProperty.isoMk _
     (Module.Invertible.free_iff_linearEquiv.mp inferInstance).some.toModuleIso)
 
-open CategoryTheory MonoidalCategory in
 /-- The class in projective `K₀(A)` of the invertible module of a Picard class is multiplicative. -/
 theorem splitK0_of_pic_mul (L M : CommRing.Pic A) :
     SplitK0.of.{u} (of A (L * M : CommRing.Pic A)) =
       SplitK0.of.{u} (of A L) * SplitK0.of.{u} (of A M) := by
-  rw [SplitK0.of_mul_of, CommRing.Pic.mul_eq_tensor]
-  -- The tensor product in the category is the module `L ⊗[A] M`.
-  exact SplitK0.of_congr (ObjectProperty.isoMk _
+  rw [← splitK0_of_tensorProduct, CommRing.Pic.mul_eq_tensor]
+  exact SplitK0.of_congr (CategoryTheory.ObjectProperty.isoMk _
     (CommRing.Pic.mk.linearEquiv A (TensorProduct A L M)).toModuleIso)
 
 open scoped TensorProduct in

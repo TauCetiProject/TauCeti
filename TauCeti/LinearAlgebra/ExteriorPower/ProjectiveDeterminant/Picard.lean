@@ -7,11 +7,11 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.BaseChange
 public import TauCeti.RingTheory.PicardGroup.TensorPower
+import TauCeti.Algebra.Module.Equiv.SpanEqTop
 import TauCeti.LinearAlgebra.Determinant.Projective.Operations
 import TauCeti.LinearAlgebra.Determinant.Projective.TensorProduct
 import TauCeti.LinearAlgebra.ExteriorPower.Determinant
 import TauCeti.LinearAlgebra.PiTensorProduct.Map
-import TauCeti.RingTheory.Ideal.LinearEquiv
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
@@ -21,25 +21,25 @@ The determinant line `TauCeti.projectiveDeterminant R P` of a finite projective 
 class in the Picard group of `R`. This class depends only on the isomorphism class of `P`, turns
 products into products, is trivial for free modules and is compatible with every scalar extension.
 
-For modules of constant rank it is computed on tensor products and exterior powers by the formulas
-known for free modules:
+For modules of constant rank it is computed on tensor products and exterior powers:
 
 ```text
 [det (P ⊗ Q)] = [det P] ^ q * [det Q] ^ p            (P, Q of ranks p, q),
 [det (⋀ᵏ P)] = [det P] ^ (p - 1).choose (k - 1)      (P of rank p, k ≥ 1).
 ```
 
-For a free module these are the determinants of the induced endomorphisms. To pass to projective
-modules, compare both lines with the corresponding line for `Rᵖ`: every pair of maps `Rᵖ → P → Rᵖ`
-relates them by maps whose composites are powers of the determinant of `Rᵖ → Rᵖ`, and these
-determinants generate the unit ideal (`LinearMap.span_projectiveDet_comp_eq_top`).
+The exponents are those in the determinants of the induced endomorphisms,
+`det (f ⊗ g) = det f ^ q * det g ^ p` and `det (⋀ᵏ f) = det f ^ (p - 1).choose (k - 1)`. To deduce
+the formulas from these, compare both lines with the corresponding line for `Rᵖ`: every pair of maps
+`Rᵖ → P → Rᵖ` relates them by maps whose composites are powers of the determinant of `Rᵖ → Rᵖ`, and
+these determinants generate the unit ideal (`LinearMap.span_projectiveDet_comp_eq_top`).
 
 ## Main results
 
-* `TauCeti.mk_projectiveDeterminant_prod`: `[det (P × Q)] = [det P] * [det Q]`.
-* `TauCeti.mk_projectiveDeterminant_tensorProduct`: the determinant of a tensor product.
-* `TauCeti.mk_projectiveDeterminant_exteriorPower`: the determinant of an exterior power.
-* `TauCeti.mk_projectiveDeterminant_baseChange`: compatibility with scalar extension.
+* `CommRing.Pic.mk_projectiveDeterminant_prod`: `[det (P × Q)] = [det P] * [det Q]`.
+* `CommRing.Pic.mk_projectiveDeterminant_tensorProduct`: the determinant of a tensor product.
+* `CommRing.Pic.mk_projectiveDeterminant_exteriorPower`: the determinant of an exterior power.
+* `CommRing.Pic.mk_projectiveDeterminant_baseChange`: compatibility with scalar extension.
 
 ## References
 
@@ -48,9 +48,9 @@ determinants generate the unit ideal (`LinearMap.span_projectiveDet_comp_eq_top`
 
 public section
 
-open Module TensorProduct CommRing
+open Module TensorProduct TauCeti
 
-namespace TauCeti
+namespace CommRing.Pic
 
 universe u
 
@@ -153,7 +153,8 @@ private theorem mk_det_of_functorial {p e : ℕ}
     simp only [hD, hD', PiTensorProduct.map_smul_univ, PiTensorProduct.map_id, Fin.prod_const,
       LinearMap.rTensor_smul, LinearMap.rTensor_id]
 
-/-- The case of `mk_projectiveDeterminant_tensorProduct` with `P` replaced by `Rᵖ` in one factor. -/
+/-- Replacing `P`, of constant rank `p`, by `Rᵖ` in `P ⊗ Q` divides the determinant class by
+`[det P] ^ q`, where `q` is the constant rank of `Q`. -/
 private theorem mk_det_tensorProduct_aux {p q : ℕ}
     (hP : ∀ x, rankAtStalk (R := R) P x = p) (hQ : ∀ x, rankAtStalk (R := R) Q x = q) :
     Pic.mk R (projectiveDeterminant R (P ⊗[R] Q)) = Pic.mk R (projectiveDeterminant R P) ^ q *
@@ -192,4 +193,4 @@ theorem mk_projectiveDeterminant_exteriorPower {p k : ℕ}
         LinearMap.projectiveDet_exteriorPower_map (rankAtStalk_fin_fun p) _ hk]),
     mk_projectiveDeterminant_of_free (F := ⋀[R]^k (Fin p → R)), mul_one]
 
-end TauCeti
+end CommRing.Pic

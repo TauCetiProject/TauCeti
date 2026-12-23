@@ -35,7 +35,7 @@ This holds for every commutative ring; `Spec R` need not be connected, nor `R` N
 
 ## Main definitions
 
-* `TauCeti.FiniteProjectiveModules.quotientGammaFiltrationTwoEquivPic`: the isomorphism
+* `TauCeti.FiniteProjectiveModules.gammaFiltrationOneQuotientTwoEquivPic`: the isomorphism
   `F¹ / F² ≃+ Pic R` induced by the determinant.
 
 ## Main results
@@ -46,7 +46,7 @@ This holds for every commutative ring; `Spec R` need not be connected, nor `R` N
   `x ≡ [det x] - 1` modulo `F²` for `x` of rank zero.
 * `TauCeti.FiniteProjectiveModules.mem_gammaFiltration_two_iff`: `F²` is the simultaneous kernel of
   the rank and the determinant.
-* `TauCeti.FiniteProjectiveModules.quotientGammaFiltrationTwoEquivPic_extend`: naturality of
+* `TauCeti.FiniteProjectiveModules.gammaFiltrationOneQuotientTwoEquivPic_extend`: naturality of
   `gr¹ ≃ Pic R` under extension of scalars.
 
 ## References
@@ -101,7 +101,7 @@ private theorem det_lambda_sub_natCast {P : (finiteProjectiveModules R).FullSubc
       rw [exteriorLambda_lambda_of, det_of, det_of, ← ofMul_pow]
       -- `(exteriorPower P k).obj` is `⋀[R]^k P.obj` by definition (`exteriorPower_obj`); the
       -- instances on the module depend on it, so it cannot be rewritten
-      exact congrArg Additive.ofMul (mk_projectiveDeterminant_exteriorPower
+      exact congrArg Additive.ofMul (Pic.mk_projectiveDeterminant_exteriorPower
         ((rank_of_eq_natCast_iff P p).1 hP) n.succ_pos)
     rw [natCast_zsmul, ← hdet, ← h1, ← sub_add_cancel (SplitK0.of.{u} P) (p : SplitK0 _),
       PreLambdaStructure.lambda_add_natCast_of_isLine_one (isLine_exteriorLambda_one R),
@@ -184,10 +184,7 @@ private theorem gammaFiltration_two_le :
 /-- The class `[L] - 1` of a Picard class `L` has rank zero. -/
 theorem of_pic_sub_one_mem_reducedK0 (L : Pic R) :
     SplitK0.of.{u} (of R L) - 1 ∈ reducedK0 R := by
-  rw [mem_reducedK0_iff, map_sub, map_one, sub_eq_zero]
-  ext p
-  rw [rank_of]
-  simpa using Module.Invertible.rankAtStalk_eq_one (R := R) (M := L) p
+  simp
 
 /-- The class `[L] - 1` of a Picard class `L` lies in `F¹`. -/
 theorem of_pic_sub_one_mem_gammaFiltration_one (L : Pic R) :
@@ -279,7 +276,7 @@ variable (R) in
 /-- **`gr¹ = Pic R`.** The determinant induces an isomorphism from the first γ-graded quotient
 `F¹ / F²` of projective `K₀` to the Picard group. Its inverse sends `L` to the class of
 `[L] - 1`. -/
-noncomputable def quotientGammaFiltrationTwoEquivPic :
+noncomputable def gammaFiltrationOneQuotientTwoEquivPic :
     (↥((exteriorLambda R).gammaFiltration (reducedK0 R) 1) ⧸
       ((exteriorLambda R).gammaFiltration (reducedK0 R) 2).submoduleOf
         ((exteriorLambda R).gammaFiltration (reducedK0 R) 1)) ≃+ Additive (Pic R) :=
@@ -297,28 +294,28 @@ noncomputable def quotientGammaFiltrationTwoEquivPic :
 
 /-- The inverse of `gr¹ ≃ Pic R` sends a Picard class `L` to the class of `[L] - 1`. -/
 @[simp]
-theorem quotientGammaFiltrationTwoEquivPic_symm_apply (L : Additive (Pic R)) :
-    (quotientGammaFiltrationTwoEquivPic R).symm L = Submodule.Quotient.mk
+theorem gammaFiltrationOneQuotientTwoEquivPic_symm_apply (L : Additive (Pic R)) :
+    (gammaFiltrationOneQuotientTwoEquivPic R).symm L = Submodule.Quotient.mk
       ⟨SplitK0.of.{u} (of R L.toMul) - 1, of_pic_sub_one_mem_gammaFiltration_one L.toMul⟩ :=
   -- the inverse is the right inverse `L ↦ [L] - 1` followed by the quotient map, by definition
   (rfl)
 
 /-- The isomorphism `gr¹ ≃ Pic R` is induced by the determinant. -/
 @[simp]
-theorem quotientGammaFiltrationTwoEquivPic_mk
+theorem gammaFiltrationOneQuotientTwoEquivPic_mk
     (x : (exteriorLambda R).gammaFiltration (reducedK0 R) 1) :
-    quotientGammaFiltrationTwoEquivPic R (Submodule.Quotient.mk x) = det R x :=
+    gammaFiltrationOneQuotientTwoEquivPic R (Submodule.Quotient.mk x) = det R x :=
   -- the isomorphism is the map that `det` induces on the quotient, by definition
   (rfl)
 
 /-- The isomorphism `gr¹ ≃ Pic R` is natural for extension of scalars. -/
-theorem quotientGammaFiltrationTwoEquivPic_extend {S : Type u} [CommRing S] (f : R →+* S)
+theorem gammaFiltrationOneQuotientTwoEquivPic_extend {S : Type u} [CommRing S] (f : R →+* S)
     (x : (exteriorLambda R).gammaFiltration (reducedK0 R) 1) :
-    quotientGammaFiltrationTwoEquivPic S (Submodule.Quotient.mk
+    gammaFiltrationOneQuotientTwoEquivPic S (Submodule.Quotient.mk
         ⟨f.finiteProjectiveModulesSplitK0Extend x,
           extend_mem_gammaFiltration_reducedK0 f x.property⟩) =
       (Pic.mapRingHom f).toAdditive
-        (quotientGammaFiltrationTwoEquivPic R (Submodule.Quotient.mk x)) := by
+        (gammaFiltrationOneQuotientTwoEquivPic R (Submodule.Quotient.mk x)) := by
   simp
 
 end TauCeti.FiniteProjectiveModules
