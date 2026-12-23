@@ -313,13 +313,6 @@ theorem carrierEquiv_nullClass_of_rotation (g : Isometry L L) {k : ZMod n}
   simp only [C.nullClass_def, map_sum, hg]
   exact Equiv.sum_comp (Equiv.addRight k) C.comp
 
-/-- An isometry fixing the null class has displacement perpendicular to it. -/
-theorem carrierEquiv_sub_mem_nullOrthogonal_of_map_nullClass_eq (g : Isometry L L)
-    (hδ : g.carrierEquiv C.nullClass = C.nullClass) (x : L) :
-    g.carrierEquiv x - x ∈ L.integralForm.orthogonal (ℤ ∙ C.nullClass) := by
-  rw [← C.nullOrthogonal_def, mem_nullOrthogonal_iff, map_sub, LinearMap.sub_apply, sub_eq_zero]
-  simpa only [hδ] using g.carrierEquiv_map_integralForm x C.nullClass
-
 /-- Rotating the components translates the first moment of the intersection numbers by the
 rotation index times the intersection with the null class. -/
 theorem sum_mul_integralForm_carrierEquiv_of_rotation (g : Isometry L L) {k : ZMod n}
