@@ -172,7 +172,6 @@ theorem isPushout_functionFieldMap_of_isPullback [IsDominant f] [IsDominant f'] 
     IsPushout f.functionFieldMap πY.functionFieldMap πX.functionFieldMap f'.functionFieldMap := by
   algebraize [f.functionFieldMap.hom, πY.functionFieldMap.hom, f'.functionFieldMap.hom,
     πX.functionFieldMap.hom, (πX ≫ f).functionFieldMap.hom]
-  have : Algebra.IsIntegral Y.functionField X.functionField := ⟨hf⟩
   obtain ⟨_, _⟩ := Scheme.Hom.isScalarTower_functionField_of_comp_eq w
   -- the `K`- and `K'`-structures of the four function fields
   have : IsScalarTower K Y.functionField X.functionField :=
