@@ -17,12 +17,13 @@ that `Q` is a *resolution functor*, with a natural transformation `ε : Q ⋙ ι
 components lie in `W`, or a *coresolution functor*, with a natural transformation
 `ε : 𝟭 D ⟶ Q ⋙ ι` whose components lie in `W`. For instance `D` may be a category of complexes,
 with `D₀` its full subcategory of K-flat complexes and `Q` a functorial K-flat resolution, or with
-`D₀` its full subcategory of K-injective complexes and `Q` a functorial K-injective resolution. The
-reflector of a reflective full subcategory whose unit has components in `W` is also a coresolution
-functor. This file shows that the localization of the nerve of `D₀` at the maps of `W` between its
-objects is equivalent to the localization of the nerve of `D` at `W`, both in the sense of
-`SSet.IsLocalization` and with quasicategory targets: the map induced by `ι` on the localizations is
-a categorical equivalence.
+`D₀` its full subcategory of K-injective complexes and `Q` a functorial K-injective resolution. If
+`W` has the two-out-of-three property, the reflector of a reflective full subcategory whose unit has
+components in `W` is also a coresolution functor: it sends `W` into the maps that `ι` sends to `W`
+by the naturality of the unit. This file shows that the localization of the nerve of `D₀` at the
+maps of `W` between its objects is equivalent to the localization of the nerve of `D` at `W`, both
+in the sense of `SSet.IsLocalization` and with quasicategory targets: the map induced by `ι` on the
+localizations is a categorical equivalence.
 
 The result is first proved for two arbitrary functors `ι : D₀ ⥤ D` and `Q : D ⥤ D₀` between
 categories with classes of maps `W₀` and `W`, such that `ι ⋙ Q` and `𝟭 D₀` are joined by a zigzag of
