@@ -145,12 +145,19 @@ namespace ExtraDegeneracy
 variable {X : Augmented C} (ed : ExtraDegeneracy (opFunctor.obj X))
 
 /-- The section of the augmentation of `X` given by an extra degeneracy of the reversed object. -/
+@[no_expose]
 def lastS' : X.right ⟶ X.left _⦋0⦌ := ed.s'
 
 /-- The extra degeneracy of the reversed object, as a morphism between terms of `X`. The terms of
 `opFunctor.obj X` are those of `X` by definition. -/
+@[no_expose]
 def lastS (n : ℕ) : X.left _⦋n⦌ ⟶ X.left _⦋n + 1⦌ := ed.s n
 
+lemma lastS'_def : ed.lastS' = ed.s' := (rfl)
+
+lemma lastS_def (n : ℕ) : ed.lastS n = ed.s n := (rfl)
+
+/-- The section `lastS'` splits the augmentation of `X`. -/
 @[reassoc (attr := simp)]
 lemma lastS'_comp_ε : ed.lastS' ≫ X.hom.app (op ⦋0⦌) = 𝟙 X.right := by
   have h := ed.s'_comp_ε

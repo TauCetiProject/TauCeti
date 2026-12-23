@@ -106,6 +106,7 @@ def mvPolynomialIso (σ : Type u) [HasDerivedCategory.{w} (ModuleCat.{u} (MvPoly
 /-- The isomorphism `mvPolynomialIso` is the morphism to Kähler differentials, followed by the
 isomorphism sending `dX_j` to the basis vector at `j`
 (`KaehlerDifferential.mvPolynomialBasis_repr_D_X`). -/
+@[simp]
 lemma mvPolynomialIso_hom (σ : Type u)
     [HasDerivedCategory.{w} (ModuleCat.{u} (MvPolynomial σ A))] :
     (mvPolynomialIso A σ).hom = toKaehler A (MvPolynomial σ A) ≫
@@ -123,6 +124,7 @@ def polynomialIso [HasDerivedCategory.{w} (ModuleCat.{u} A[X])] :
 open Polynomial in
 /-- The isomorphism `polynomialIso` is the morphism to Kähler differentials, followed by the
 isomorphism sending `dP` to the derivative of `P`, and so `dt` to `1`. -/
+@[simp]
 lemma polynomialIso_hom [HasDerivedCategory.{w} (ModuleCat.{u} A[X])] :
     (polynomialIso A).hom = toKaehler A A[X] ≫
       (DerivedCategory.singleFunctor _ 0).map
