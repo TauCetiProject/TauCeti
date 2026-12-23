@@ -372,8 +372,7 @@ theorem integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq_sum (θ : 
     (hJpar : ∀ τ : Π y : M, V y, CMDiff ∞ (T% τ) →
       ∀ x v, cov (fun y ↦ J y (τ y)) x v = J x (cov τ x v))
     (hTs : CMDiff ∞ (T% T)) (hTpar : ∀ x, leviCivitaConnection I M T x = 0)
-    (hT1 : ∀ x, ‖T x‖ = 1) {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y)
-    (he : ∀ i, CMDiff ∞ (T% (e i)))
+    {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y) (he : ∀ i, CMDiff ∞ (T% (e i)))
     (hframe : ∀ x, ∃ b : OrthonormalBasis (Option ι) ℝ (TangentSpace I x),
       b none = T x ∧ ∀ i, b (some i) = e i x)
     (hbr : ∀ i x, VectorField.mlieBracket I T (e i) x = 0)
@@ -390,7 +389,7 @@ theorem integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq_sum (θ : 
     (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
   rw [integral_norm_diracOperator_sq_eq_sum_curvatureOperator hc hskew
     (fun Y τ hY hτ x u ↦ addOneForm_smulRightOneForm_clifford_apply θ (hJc x) (hcomp Y τ hY hτ x u))
-    (hcov.addOneForm_smulRightOneForm θ hJskew) hcl hTs hTpar hT1 e he hframe hbr hσ hσc]
+    (hcov.addOneForm_smulRightOneForm θ hJskew) hcl hTs hTpar e he hframe hbr hσ hσc]
   congr 1
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   have hσ' : CMDiff (∞ + 1) (T% σ) := by simpa using hσ
@@ -426,8 +425,7 @@ theorem integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq (θ : Smoo
     (hJpar : ∀ τ : Π y : M, V y, CMDiff ∞ (T% τ) →
       ∀ x v, cov (fun y ↦ J y (τ y)) x v = J x (cov τ x v))
     (hTs : CMDiff ∞ (T% T)) (hTpar : ∀ x, leviCivitaConnection I M T x = 0)
-    (hT1 : ∀ x, ‖T x‖ = 1) {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y)
-    (he : ∀ i, CMDiff ∞ (T% (e i)))
+    {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y) (he : ∀ i, CMDiff ∞ (T% (e i)))
     (hframe : ∀ x, ∃ b : OrthonormalBasis (Option ι) ℝ (TangentSpace I x),
       b none = T x ∧ ∀ i, b (some i) = e i x)
     (hbr : ∀ i x, VectorField.mlieBracket I T (e i) x = 0)
@@ -441,7 +439,7 @@ theorem integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq (θ : Smoo
           ∫ x, ⟪σ x, c x (T x) (c x (∑ i, mextDeriv θ.val x ![T x, e i x] • e i x)
             (J x (σ x)))⟫ ∂riemannianVolume I M := by
   rw [integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq_sum θ hc hskew hcomp hcov hcl
-    hJs hJskew hJc hJpar hTs hTpar hT1 e he hframe hbr hσ hσc]
+    hJs hJskew hJc hJpar hTs hTpar e he hframe hbr hσ hσc]
   simp only [hR, map_zero, Finset.sum_const_zero, zero_add]
 
 end IsMetricCompatible
