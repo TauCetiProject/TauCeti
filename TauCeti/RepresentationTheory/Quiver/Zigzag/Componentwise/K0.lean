@@ -118,6 +118,8 @@ def zigzagAlgebraGradedProjectiveClassBasis :
       (LaurentK0.{max u w} (gradedFiniteProjectiveModulesExactStructure A)) := by
   let _ := zigzagAlgebraIntegerGradedAlgebra k G
   exact gradedIndecomposableProjectiveClassBasis
+    -- The finite-dimensional algebra vanishes in sufficiently negative degree.
+    (DirectSum.Decomposition.isInternal _).exists_forall_lt_eq_bot.choose_spec
     (fun i ↦ ⟨P i, gradedFiniteProjectiveModules_zigzagAlgebraGradedProjective k G i⟩)
     (indecomposable_zigzagAlgebraGradedProjective k G)
     (fun i j hij d ↦ ⟨fun f ↦
@@ -133,7 +135,7 @@ theorem zigzagAlgebraGradedProjectiveClassBasis_apply (i : V) :
   let _ := zigzagAlgebraIntegerGradedAlgebra k G
   rw [zigzagAlgebraGradedProjectiveClass_def]
   unfold zigzagAlgebraGradedProjectiveClassBasis
-  exact gradedIndecomposableProjectiveClassBasis_apply _ _ _ _ i
+  exact gradedIndecomposableProjectiveClassBasis_apply _ _ _ _ _ i
 
 /-- The coordinate of a vertex-projective class is the corresponding coordinate vector. -/
 @[simp]

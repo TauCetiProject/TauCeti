@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Basic
+public import TauCeti.Algebra.Category.GradedModuleCat.LocallyFinite
 import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 import TauCeti.Algebra.Category.GradedModuleCat.HomLaurentSupport
 import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.GradedDimension
@@ -17,20 +18,24 @@ import TauCeti.CategoryTheory.Preadditive.Radical.Multiplicity
 /-!
 # The indecomposable graded projective basis of `K₀^gr(proj A)`
 
-Over a finite-dimensional algebra, every finite graded projective is a finite direct sum of
-indecomposable graded projectives. If a family meets all such indecomposables up to internal
-shift, its classes span `K₀^gr(proj A)` over `ℤ[q,q⁻¹]`: shifting a summand by `d` multiplies its
-class by `qᵈ`. No uniqueness of decomposition or splitting-field hypothesis is needed for this.
+Suppose the graded maps between finite graded projective `A`-modules form finite-dimensional
+spaces, as they do when `A` is finite-dimensional, or more generally when its homogeneous pieces
+are (`TauCeti.GradedModuleCat.instFiniteHom`), as for quiver Hecke algebras. Then every finite
+graded projective is a finite direct sum of indecomposable graded projectives, by induction on the
+dimension of its endomorphisms. If a family meets all such indecomposables up to internal shift,
+its classes span `K₀^gr(proj A)` over `ℤ[q,q⁻¹]`: shifting a summand by `d` multiplies its class
+by `qᵈ`. No uniqueness of decomposition or splitting-field hypothesis is needed for this.
 
-Conversely, when `𝒜` is a decomposition of `A`, the classes of indecomposable finite graded
-projectives that are pairwise non-isomorphic up to shift are linearly independent over
-`ℤ[q,q⁻¹]`. The coordinates detecting them are Krull–Schmidt multiplicities read through the
-radical of the category: for an indecomposable `Y`, the dimension of `(X ⟶ Y) / rad(X, Y)` is
-additive in `X` on the split conflations of graded projectives, vanishes on indecomposables not
-isomorphic to `Y`, and is positive on `Y`. Together the two halves give a `ℤ[q,q⁻¹]`-basis of
-`K₀^gr(proj A)` indexed by the indecomposable graded projectives up to shift, the projective-side
-basis in which the graded Cartan map becomes a matrix. Indecomposability is taken in the full
-category of finite graded projectives.
+Conversely, when `𝒜` is a grading of `A` vanishing below some degree, the classes of
+indecomposable finite graded projectives that are pairwise non-isomorphic up to shift are linearly
+independent over `ℤ[q,q⁻¹]`. The lower bound rules out `P ≅ P{d}` for `d ≠ 0`, which happens over
+the Laurent polynomial ring `k[t, t⁻¹]` with `t` in degree `1`. The coordinates detecting them
+are Krull–Schmidt multiplicities read through the radical of the category: for an indecomposable
+`Y`, the dimension of `(X ⟶ Y) / rad(X, Y)` is additive in `X` on the split conflations of graded
+projectives, vanishes on indecomposables not isomorphic to `Y`, and is positive on `Y`. Together
+the two halves give a `ℤ[q,q⁻¹]`-basis of `K₀^gr(proj A)` indexed by the indecomposable graded
+projectives up to shift, the projective-side basis in which the graded Cartan map becomes a
+matrix. Indecomposability is taken in the full category of finite graded projectives.
 
 ## Main definitions
 
@@ -47,8 +52,13 @@ category of finite graded projectives.
   pairwise non-isomorphic up to shift have linearly independent classes over `ℤ[q,q⁻¹]`.
 * `TauCeti.indecomposable_shiftObj`: an internal shift of an indecomposable finite graded
   projective is indecomposable.
-* The instance `Module.Finite k (X ⟶ Y)`: over a finite-dimensional algebra, graded maps between
-  finite graded projectives form a finite-dimensional space.
+* `TauCeti.exists_isExhaustive_pairwise_isEmpty_iso_shiftObj`: a finite exhaustive family has an
+  exhaustive subfamily which is pairwise non-isomorphic up to shift.
+* `TauCeti.exists_basis_laurentK0_projective`: hence a finite exhaustive family of
+  indecomposables contains a basis of `K₀^gr(proj A)`.
+* The instances `Module.Finite k (X ⟶ Y)`: over a finite-dimensional algebra, or over a
+  Noetherian ring for a graded algebra with finitely generated pieces, graded maps between finite
+  graded projectives form a finitely generated module.
 
 ## References
 
@@ -93,33 +103,86 @@ theorem isExhaustiveGradedIndecomposableProjectiveFamily_iff
           ⟨(P i).obj.shiftObj d, gradedFiniteProjectiveModules_shiftObj (P i).property d⟩) :=
   Iff.rfl
 
+/-- **A finite exhaustive family has an exhaustive subfamily that is pairwise non-isomorphic up to
+shift.** Take a minimal exhaustive subfamily: if two of its members `P i ≅ (P j){d}` were
+isomorphic up to shift, every shift of `P i` would be a shift of `P j`, so `P i` could be dropped.
+-/
+theorem exists_isExhaustive_pairwise_isEmpty_iso_shiftObj [Finite I]
+    (P : I → (gradedFiniteProjectiveModules 𝒜).FullSubcategory)
+    (hP : IsExhaustiveGradedIndecomposableProjectiveFamily P) :
+    ∃ s : Set I, IsExhaustiveGradedIndecomposableProjectiveFamily (fun i : s ↦ P i) ∧
+      Pairwise fun i j : s ↦ ∀ d, IsEmpty (P i ≅
+        ⟨(P j).obj.shiftObj d, gradedFiniteProjectiveModules_shiftObj (P j).property d⟩) := by
+  obtain ⟨s, -, hs, hmin⟩ := exists_minimal_le_of_wellFoundedLT
+    (fun s : Set I ↦ IsExhaustiveGradedIndecomposableProjectiveFamily (fun i : s ↦ P i))
+    Set.univ fun M hM ↦ by
+      obtain ⟨i, d, ⟨e⟩⟩ := hP M hM
+      exact ⟨⟨i, Set.mem_univ i⟩, d, ⟨e⟩⟩
+  refine ⟨s, hs, fun i j hij d ↦ ⟨fun e ↦ ?_⟩⟩
+  -- Without `i` the family stays exhaustive, contradicting minimality.
+  have hi : s \ {i.val} < s := Set.sdiff_singleton_ssubset.2 i.property
+  refine hi.not_ge (hmin (fun M hM ↦ ?_) hi.le)
+  obtain ⟨l, d', ⟨f⟩⟩ := hs M hM
+  by_cases hl : l = i
+  · subst hl
+    -- `M ≅ (P l){d'} ≅ ((P j){d}){d'} ≅ (P j){d + d'}`.
+    refine ⟨⟨j, j.property, fun h ↦ hij (Subtype.ext h).symm⟩, d + d', ⟨f ≪≫ ObjectProperty.isoMk _
+      ((GradedModuleCat.shiftFunctor d').mapIso ((gradedFiniteProjectiveModules 𝒜).ι.mapIso e) ≪≫
+        (GradedModuleCat.shiftFunctorAddIso 𝒜 d d').app (P j).obj)⟩⟩
+  · exact ⟨⟨l, l.property, fun h ↦ hl (Subtype.ext h)⟩, d', ⟨f⟩⟩
+
 end Exhaustive
+
+/-! ### Hom-finiteness -/
+
+section HomFinite
+
+variable {k : Type uk} {A : Type uA} [Ring A]
+
+/-- **Graded maps between finite graded projectives over a finite-dimensional algebra form a
+finite-dimensional space**, as graded maps between finite-dimensional graded modules. -/
+instance [Field k] [Algebra k A] [Module.Finite k A] {𝒜 : ℤ → Submodule k A}
+    (X Y : (gradedFiniteProjectiveModules 𝒜).FullSubcategory) :
+    Module.Finite k (X ⟶ Y) :=
+  Module.Finite.equiv InducedCategory.homLinearEquiv.symm
+
+/-- **Graded maps between finite graded projectives over a locally finite graded algebra form a
+finitely generated module** over a Noetherian coefficient ring
+(`TauCeti.GradedModuleCat.instFiniteHom`). -/
+instance [CommRing k] [IsNoetherianRing k] [Algebra k A] {𝒜 : ℤ → Submodule k A}
+    [GradedAlgebra 𝒜] [∀ p, Module.Finite k (𝒜 p)]
+    (X Y : (gradedFiniteProjectiveModules 𝒜).FullSubcategory) :
+    Module.Finite k (X ⟶ Y) :=
+  have := (gradedFiniteProjectiveModules_iff.1 X.property).1
+  have := (gradedFiniteProjectiveModules_iff.1 Y.property).1
+  Module.Finite.equiv InducedCategory.homLinearEquiv.symm
+
+end HomFinite
 
 section Span
 
-variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A] [Module.Finite k A]
+variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
   {𝒜 : ℤ → Submodule k A} {I : Type uI}
+  [∀ X Y : (gradedFiniteProjectiveModules 𝒜).FullSubcategory, Module.Finite k (X ⟶ Y)]
   (P : I → (gradedFiniteProjectiveModules 𝒜).FullSubcategory)
 
-private theorem finrank_pos_of_not_isZero
+private theorem finrank_end_pos_of_not_isZero
     (M : (gradedFiniteProjectiveModules 𝒜).FullSubcategory) (hM : ¬IsZero M) :
-    0 < Module.finrank k M.obj := by
-  by_contra h
-  have : Subsingleton M.obj := (Module.finrank_zero_iff (R := k)).mp (by omega)
-  exact hM <| IsZero.of_full_of_faithful_of_isZero (gradedFiniteProjectiveModules 𝒜).ι M
-    (GradedModuleCat.isZero_of_subsingleton M.obj)
+    0 < Module.finrank k (M ⟶ M) :=
+  Module.finrank_pos_iff_exists_ne_zero.2 ⟨𝟙 M, fun h ↦ hM ((IsZero.iff_id_eq_zero M).2 h)⟩
 
-private theorem finrank_eq_add_of_iso_biprod
+/-- The endomorphisms of the two summands embed in those of a biproduct, as diagonal maps. -/
+private theorem finrank_end_add_finrank_end_le_of_iso_biprod
     (M Y Z : (gradedFiniteProjectiveModules 𝒜).FullSubcategory) (e : M ≅ Y ⊞ Z) :
-    Module.finrank k M.obj = Module.finrank k Y.obj + Module.finrank k Z.obj := by
-  -- Forgetting the grading sends this biproduct decomposition to a product of modules.
-  let F := (gradedFiniteProjectiveModules 𝒜).ι ⋙ GradedModuleCat.toModuleCat
-  let : PreservesBinaryBiproduct Y Z F :=
-    preservesBinaryBiproduct_of_preservesBinaryCoproduct F
-  let e' : ModuleCat.of A M.obj ≅ ModuleCat.of A (Y.obj × Z.obj) :=
-    F.mapIso e ≪≫ F.mapBiprod Y Z ≪≫
-    ModuleCat.biprodIsoProd (F.obj Y) (F.obj Z)
-  exact (e'.toLinearEquiv.restrictScalars k).finrank_eq.trans Module.finrank_prod
+    Module.finrank k (Y ⟶ Y) + Module.finrank k (Z ⟶ Z) ≤ Module.finrank k (M ⟶ M) := by
+  let φ : (Y ⟶ Y) × (Z ⟶ Z) →ₗ[k] (Y ⊞ Z ⟶ Y ⊞ Z) :=
+    ((Linear.rightComp k _ biprod.inl).comp (Linear.leftComp k _ biprod.fst)).coprod
+      ((Linear.rightComp k _ biprod.inr).comp (Linear.leftComp k _ biprod.snd))
+  have hφ : Function.Injective φ := fun a b h ↦ Prod.ext
+    (by simpa [φ] using congrArg (fun f ↦ biprod.inl ≫ f ≫ biprod.fst) h)
+    (by simpa [φ] using congrArg (fun f ↦ biprod.inr ≫ f ≫ biprod.snd) h)
+  rw [← Module.finrank_prod, (Linear.homCongr k e e).finrank_eq]
+  exact LinearMap.finrank_le_finrank_of_injective hφ
 
 private theorem laurentK0_projective_of_mem_span
     (hP : IsExhaustiveGradedIndecomposableProjectiveFamily P)
@@ -132,7 +195,7 @@ private theorem laurentK0_projective_of_mem_span
   set G := Submodule.span (LaurentPolynomial ℤ)
     (Set.range fun i =>
       LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) (P i))
-  induction hn : Module.finrank k M.obj using Nat.strong_induction_on generalizing M with
+  induction hn : Module.finrank k (M ⟶ M) using Nat.strong_induction_on generalizing M with
   | _ n ih =>
     by_cases hM : IsZero M
     · rw [← LaurentK0.ofExactK0_exactK0_of.{uA}, ExactK0.of_eq_zero_of_isZero.{uA} hM,
@@ -147,9 +210,9 @@ private theorem laurentK0_projective_of_mem_span
         ∃ Y Z, ∃ _ : M ≅ Y ⊞ Z, ¬IsZero Y ∧ ¬IsZero Z := by
       simpa only [Indecomposable, hM, not_false_eq_true, true_and, not_forall,
         not_or, exists_prop] using hind
-    have hdim := finrank_eq_add_of_iso_biprod M Y Z e
-    have hYpos := finrank_pos_of_not_isZero Y hY
-    have hZpos := finrank_pos_of_not_isZero Z hZ
+    have hdim := finrank_end_add_finrank_end_le_of_iso_biprod M Y Z e
+    have hYpos := finrank_end_pos_of_not_isZero Y hY
+    have hZpos := finrank_end_pos_of_not_isZero Z hZ
     have hclass : LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) M =
         LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) Y +
           LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) Z := by
@@ -210,21 +273,12 @@ theorem indecomposable_shiftObj {X : (gradedFiniteProjectiveModules 𝒜).FullSu
     have := GradedModuleCat.map_mem (M := X.obj.shiftObj d) (N := X.obj.shiftObj d) g.hom hx'
     rwa [GradedModuleCat.mem_shiftObj_piece_iff, add_sub_cancel_right, ← add_zero p] at this
 
-variable [Module.Finite k A]
+variable [GradedAlgebra 𝒜] {b : ℤ} (h𝒜 : ∀ p < b, 𝒜 p = ⊥)
 
-/-- **Graded maps between finite graded projectives over a finite-dimensional algebra form a
-finite-dimensional space**, as graded maps between finite-dimensional graded modules. -/
-instance (X Y : (gradedFiniteProjectiveModules 𝒜).FullSubcategory) :
-    Module.Finite k (X ⟶ Y) :=
-  Module.Finite.equiv InducedCategory.homLinearEquiv.symm
-
-/-- An indecomposable finite graded projective has a local endomorphism ring. -/
-private theorem isLocalRing_end {X : (gradedFiniteProjectiveModules 𝒜).FullSubcategory}
-    (hX : Indecomposable X) : IsLocalRing (End X) :=
-  isLocalRing_end_of_indecomposable (R := k) hX
-
-/-- A nonzero finite graded projective is not isomorphic to a nontrivial shift of itself
-(`TauCeti.GradedModuleCat.eq_zero_of_iso_shiftObj`). -/
+include h𝒜 in
+/-- A nonzero finite graded projective is not isomorphic to a nontrivial shift of itself, over a
+graded algebra vanishing below some degree
+(`TauCeti.GradedModuleCat.eq_zero_of_iso_shiftObj_of_forall_lt_piece_eq_bot`). -/
 private theorem isEmpty_iso_shiftObj (X : (gradedFiniteProjectiveModules 𝒜).FullSubcategory)
     (hX : ¬IsZero X) {d : ℤ} (hd : d ≠ 0) :
     IsEmpty (X ≅ ⟨X.obj.shiftObj d, gradedFiniteProjectiveModules_shiftObj X.property d⟩) := by
@@ -232,9 +286,18 @@ private theorem isEmpty_iso_shiftObj (X : (gradedFiniteProjectiveModules 𝒜).F
   have : Nontrivial X.obj := not_subsingleton_iff_nontrivial.1 fun _ ↦ hX <|
     IsZero.of_full_of_faithful_of_isZero (gradedFiniteProjectiveModules 𝒜).ι X
       (GradedModuleCat.isZero_of_subsingleton X.obj)
-  exact X.obj.eq_zero_of_iso_shiftObj (k := k) ((gradedFiniteProjectiveModules 𝒜).ι.mapIso e)
+  have := (gradedFiniteProjectiveModules_iff.1 X.property).1
+  obtain ⟨c, hc⟩ := GradedModuleCat.exists_piece_eq_bot_of_lt X.obj h𝒜
+  exact X.obj.eq_zero_of_iso_shiftObj_of_forall_lt_piece_eq_bot hc
+    ((gradedFiniteProjectiveModules 𝒜).ι.mapIso e)
 
-variable [DirectSum.Decomposition 𝒜]
+variable [∀ X Y : (gradedFiniteProjectiveModules 𝒜).FullSubcategory, Module.Finite k (X ⟶ Y)]
+
+omit [GradedAlgebra 𝒜] in
+/-- An indecomposable finite graded projective has a local endomorphism ring. -/
+private theorem isLocalRing_end {X : (gradedFiniteProjectiveModules 𝒜).FullSubcategory}
+    (hX : Indecomposable X) : IsLocalRing (End X) :=
+  isLocalRing_end_of_indecomposable (R := k) hX
 
 /-- For a fixed finite graded projective `Y`, the dimension of `(X ⟶ Y) / rad(X, Y)` as an
 invariant of `X`; it is additive on conflations, which split. -/
@@ -266,6 +329,7 @@ private theorem radicalCoordinate_of (Y X : (gradedFiniteProjectiveModules 𝒜)
 
 variable (P : I → (gradedFiniteProjectiveModules 𝒜).FullSubcategory)
 
+include h𝒜 in
 /-- On a Laurent multiple `c • [P j]`, the coordinate attached to `P i` is the constant
 coefficient of `c` times `dim (P i ⟶ P i) / rad` when `j = i`, and zero otherwise. -/
 private theorem radicalCoordinate_smul_of [DecidableEq I] (hind : ∀ i, Indecomposable (P i))
@@ -294,16 +358,18 @@ private theorem radicalCoordinate_smul_of [DecidableEq I] (hind : ∀ i, Indecom
           (Iso.refl _)]
         simp
       · rw [finrank_quotient_jacobsonRadicalSubmodule_eq_zero k
-          ⟨fun e ↦ (isEmpty_iso_shiftObj (P j) (hind j).1 hn).false e.symm⟩]
+          ⟨fun e ↦ (isEmpty_iso_shiftObj h𝒜 (P j) (hind j).1 hn).false e.symm⟩]
         simp [Ne.symm hn]
     · rw [finrank_quotient_jacobsonRadicalSubmodule_eq_zero k
         ⟨fun e ↦ (hnoniso (Ne.symm hji) n).false e.symm⟩]
       simp [hji]
 
+include h𝒜 in
 /-- **Indecomposable graded projectives which are pairwise non-isomorphic up to shift have
-`ℤ[q,q⁻¹]`-linearly independent classes in `K₀^gr(proj A)`.** The hypothesis only compares
-distinct indices: a nonzero finite graded projective is never isomorphic to a nontrivial shift of
-itself. -/
+`ℤ[q,q⁻¹]`-linearly independent classes in `K₀^gr(proj A)`**, over a graded algebra vanishing
+below some degree whose finite graded projectives have finite-dimensional spaces of graded maps.
+The hypothesis only compares distinct indices: over such an algebra a nonzero finite graded
+projective is never isomorphic to a nontrivial shift of itself. -/
 theorem linearIndependent_laurentK0_projective (hind : ∀ i, Indecomposable (P i))
     (hnoniso : Pairwise fun i j ↦ ∀ d, IsEmpty (P i ≅
       ⟨(P j).obj.shiftObj d, gradedFiniteProjectiveModules_shiftObj (P j).property d⟩)) :
@@ -315,13 +381,14 @@ theorem linearIndependent_laurentK0_projective (hind : ∀ i, Indecomposable (P 
   have h := congrArg (fun x ↦ radicalCoordinate (k := k) (P i)
     ((LaurentPolynomial.T (-e) : LaurentPolynomial ℤ) • x)) hg
   simp only [Finset.smul_sum, smul_smul, map_sum, smul_zero, map_zero,
-    radicalCoordinate_smul_of (k := k) P hind hnoniso, Finset.sum_ite_eq', hi, ite_true] at h
+    radicalCoordinate_smul_of (k := k) h𝒜 P hind hnoniso, Finset.sum_ite_eq', hi, ite_true] at h
   have := isLocalRing_end (k := k) (hind i)
   have hpos := finrank_quotient_jacobsonRadicalSubmodule_self_pos k (P i)
   rw [LaurentPolynomial.T, AddMonoidAlgebra.coeff_single_mul_eq_mul_coeff e fun _ _ ↦ by omega,
     one_mul] at h
   simpa [hpos.ne'] using h
 
+include h𝒜 in
 /-- **The indecomposable graded projective basis of `K₀^gr(proj A)`.** A family of indecomposable
 finite graded projectives which is pairwise non-isomorphic up to shift and meets every
 indecomposable finite graded projective up to shift gives a `ℤ[q,q⁻¹]`-basis of the Laurent
@@ -332,7 +399,7 @@ noncomputable def gradedIndecomposableProjectiveClassBasis (hind : ∀ i, Indeco
     (hP : IsExhaustiveGradedIndecomposableProjectiveFamily P) :
     Module.Basis I (LaurentPolynomial ℤ)
       (LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)) :=
-  Module.Basis.mk (linearIndependent_laurentK0_projective P hind hnoniso)
+  Module.Basis.mk (linearIndependent_laurentK0_projective h𝒜 P hind hnoniso)
     (span_range_laurentK0_projective_of_eq_top P hP).ge
 
 /-- The basis vector of `TauCeti.gradedIndecomposableProjectiveClassBasis` at `i` is `[P i]`. -/
@@ -341,9 +408,23 @@ theorem gradedIndecomposableProjectiveClassBasis_apply (hind : ∀ i, Indecompos
     (hnoniso : Pairwise fun i j ↦ ∀ d, IsEmpty (P i ≅
       ⟨(P j).obj.shiftObj d, gradedFiniteProjectiveModules_shiftObj (P j).property d⟩))
     (hP : IsExhaustiveGradedIndecomposableProjectiveFamily P) (i : I) :
-    gradedIndecomposableProjectiveClassBasis P hind hnoniso hP i =
+    gradedIndecomposableProjectiveClassBasis h𝒜 P hind hnoniso hP i =
       LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) (P i) :=
   Module.Basis.mk_apply _ _ i
+
+include h𝒜 in
+/-- **A finite exhaustive family of indecomposable graded projectives contains a basis of
+`K₀^gr(proj A)`**: an exhaustive subfamily which is pairwise non-isomorphic up to shift
+(`TauCeti.exists_isExhaustive_pairwise_isEmpty_iso_shiftObj`) has classes forming a
+`ℤ[q,q⁻¹]`-basis. -/
+theorem exists_basis_laurentK0_projective [Finite I] (hind : ∀ i, Indecomposable (P i))
+    (hP : IsExhaustiveGradedIndecomposableProjectiveFamily P) :
+    ∃ (s : Set I) (B : Module.Basis s (LaurentPolynomial ℤ)
+      (LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜))),
+      ∀ i, B i = LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) (P i) := by
+  obtain ⟨s, hs, hnoniso⟩ := exists_isExhaustive_pairwise_isEmpty_iso_shiftObj P hP
+  exact ⟨s, gradedIndecomposableProjectiveClassBasis h𝒜 (fun i : s ↦ P i) (fun i ↦ hind i)
+    hnoniso hs, gradedIndecomposableProjectiveClassBasis_apply h𝒜 _ _ _ _⟩
 
 end Independence
 

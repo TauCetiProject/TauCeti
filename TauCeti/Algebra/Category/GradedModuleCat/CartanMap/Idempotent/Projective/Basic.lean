@@ -18,10 +18,11 @@ import Mathlib.RingTheory.LocalRing.Basic
 /-!
 # Exhausting graded projectives with homogeneous idempotents
 
-For a finite-dimensional graded algebra, a complete family of homogeneous degree-zero
-idempotents whose associated graded ideals are indecomposable meets every finite graded
-indecomposable projective up to shift. Consequently their classes span the actual Laurent
-Grothendieck group of graded projectives.
+For a graded algebra whose finite graded projectives have finite-dimensional spaces of graded
+maps, for instance a finite-dimensional one or one with finite-dimensional pieces, a complete
+family of homogeneous degree-zero idempotents whose associated graded ideals are indecomposable
+meets every finite graded indecomposable projective up to shift. Consequently their classes span
+the actual Laurent Grothendieck group of graded projectives.
 
 A finite graded free cover splits over a projective. Resolving each of its regular summands
 using the complete idempotents expresses the identity of the projective as a finite sum of
@@ -295,11 +296,12 @@ theorem isEmpty_linearEquiv_span_singleton_of_gradeZero_le_span {i j : I} (hij :
 
 end Corner
 
-variable [Module.Finite k A]
-
 /-- A complete family of orthogonal idempotents whose left ideals are homogeneous and
-indecomposable exhausts all finite graded indecomposable projectives up to internal shift. -/
+indecomposable exhausts all finite graded indecomposable projectives up to internal shift. The
+graded maps between finite graded projectives need only form finite-dimensional spaces, as they do
+over a finite-dimensional algebra or one with finite-dimensional pieces. -/
 theorem isExhaustiveGradedIndecomposableProjectiveFamily_of_completeOrthogonalIdempotents
+    [∀ X Y : (gradedFiniteProjectiveModules 𝒜).FullSubcategory, Module.Finite k (X ⟶ Y)]
     (hind : ∀ i, Indecomposable
       (⟨GradedModuleCat.ofIdeal 𝒜 (Ideal.span {e i}) (hI i),
         gradedFiniteProjectiveModules_ofIdeal_span_singleton (he.idem i) (hI i)⟩ :
@@ -362,7 +364,6 @@ theorem isExhaustiveGradedIndecomposableProjectiveFamily_of_completeOrthogonalId
 
 section Basis
 
-omit [Module.Finite k A] in
 /-- **The graded projective `A f` of a primitive idempotent `f` is indecomposable.** A graded
 endomorphism of `A f` is in particular an `A`-linear endomorphism, and `A f` is an indecomposable
 module (`TauCeti.IsPrimitiveIdempotent.isIndecomposableModule`), so its only idempotent graded
@@ -383,7 +384,7 @@ theorem indecomposable_ofIdeal_span_singleton {f : A} (hf : IsPrimitiveIdempoten
     · exact .inl (ObjectProperty.hom_ext _ (GradedModuleCat.hom_ext h))
     · exact .inr (ObjectProperty.hom_ext _ (GradedModuleCat.hom_ext h))
 
-variable (hprim : ∀ i, IsPrimitiveIdempotent (e i))
+variable [Module.Finite k A] (hprim : ∀ i, IsPrimitiveIdempotent (e i))
   (hnoniso : Pairwise fun i j =>
     IsEmpty ((Ideal.span {e i} : Ideal A) ≃ₗ[A] (Ideal.span {e j} : Ideal A)))
 
@@ -398,7 +399,9 @@ not split the simple modules. This is the graded counterpart of
 def gradedIdempotentProjectiveBasisOfPrimitive :
     Module.Basis I (LaurentPolynomial ℤ)
       (LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)) :=
-  gradedIndecomposableProjectiveClassBasis _
+  gradedIndecomposableProjectiveClassBasis
+    -- A finite-dimensional graded algebra vanishes in sufficiently negative degree.
+    (DirectSum.Decomposition.isInternal 𝒜).exists_forall_lt_eq_bot.choose_spec _
     (fun i => indecomposable_ofIdeal_span_singleton (hprim i) (hI i))
     -- A graded isomorphism `A eᵢ ≅ (A eⱼ){d}` forgets to an `A`-linear isomorphism `A eᵢ ≃ A eⱼ`.
     (fun _ _ hij _ => ⟨fun φ => (hnoniso hij).false
@@ -415,7 +418,7 @@ theorem gradedIdempotentProjectiveBasisOfPrimitive_apply (i : I) :
       LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
         ⟨GradedModuleCat.ofIdeal 𝒜 (Ideal.span {e i}) (hI i),
           gradedFiniteProjectiveModules_ofIdeal_span_singleton (he.idem i) (hI i)⟩ :=
-  gradedIndecomposableProjectiveClassBasis_apply _ _ _ _ i
+  gradedIndecomposableProjectiveClassBasis_apply _ _ _ _ _ i
 
 variable (hneg : ∀ p < 0, 𝒜 p = ⊥) (hspan : 𝒜 0 ≤ Submodule.span k (Set.range e))
   (hne : ∀ i, e i ≠ 0)

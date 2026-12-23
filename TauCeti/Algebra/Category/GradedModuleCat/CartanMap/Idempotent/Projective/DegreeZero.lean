@@ -20,10 +20,15 @@ So if `f` is primitive in `A₀`, the graded module `A f` has no idempotent grad
 other than `0` and the identity and is indecomposable among the finite graded projectives. The
 idempotent `f` need not be primitive in `A`.
 
-If moreover `A` is finite-dimensional over a field, then so is `A₀`, and `1` is a sum of
-orthogonal primitive idempotents of `A₀`. These idempotents exhaust the finite graded
-indecomposable projectives up to shift. Hence every finite graded indecomposable projective is
-an internal shift `(A f){d}` of such an `A f`. No positivity of the grading is needed.
+If moreover `A₀` is finite-dimensional over a field, `1` is a sum of orthogonal primitive
+idempotents of `A₀`. When the graded maps between finite graded projectives form
+finite-dimensional spaces, as they do if `A` is finite-dimensional or merely has
+finite-dimensional homogeneous pieces, these idempotents exhaust the finite graded indecomposable
+projectives up to shift. Hence every finite graded indecomposable projective is an internal shift
+`(A f){d}` of such an `A f`. No positivity of the grading is needed. If `A`
+also vanishes below some degree, finitely many of these `A f`, pairwise non-isomorphic up to
+shift, have classes forming a basis of `K₀^gr(proj A)` over `ℤ[q,q⁻¹]`: this is the graded
+Krull–Schmidt theorem for such algebras.
 
 For a quotient of graded algebras along which degree-zero idempotents lift, such as the
 quotient map from a quiver Hecke algebra to a cyclotomic quotient, it follows that every finite
@@ -35,8 +40,11 @@ a degree-zero idempotent upstairs.
 * `TauCeti.indecomposable_gradedIdempotentProjective`: `A f` is indecomposable for `f`
   primitive in `A₀`.
 * `TauCeti.exists_isPrimitiveIdempotent_nonempty_iso_shiftObj_gradedIdempotentProjective`:
-  over a finite-dimensional graded algebra, every finite graded indecomposable projective is a
-  shift of `A f` for an idempotent `f` primitive in `A₀`.
+  over a graded algebra with finite-dimensional `A₀` and Hom-finite graded projectives, every
+  finite graded indecomposable projective is a shift of `A f` for an idempotent `f` primitive in
+  `A₀`.
+* `TauCeti.exists_basis_laurentK0_gradedIdempotentProjective`: if moreover `A` vanishes below
+  some degree, finitely many such `A f` have classes forming a basis of `K₀^gr(proj A)`.
 * `TauCeti.isExhaustiveGradedIndecomposableProjectiveFamily_gradedIdempotentProjective_map`:
   if degree-zero idempotents lift along a map `π : B → A`, the graded projectives `A π(b)`
   exhaust the finite graded indecomposable projectives up to shift.
@@ -111,17 +119,15 @@ theorem indecomposable_gradedIdempotentProjective {f : 𝒜 0} (hf : IsPrimitive
 end Indecomposable
 
 variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
-  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜] [Module.Finite k A]
+  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜] [Module.Finite k (𝒜 0)]
+  [∀ X Y : (gradedFiniteProjectiveModules 𝒜).FullSubcategory, Module.Finite k (X ⟶ Y)]
 
-/-- **Every finite graded indecomposable projective is a shift of `A f`** for an idempotent `f`
-of degree zero that is primitive in the degree-zero part `A₀`, over a finite-dimensional
-graded algebra. -/
-theorem exists_isPrimitiveIdempotent_nonempty_iso_shiftObj_gradedIdempotentProjective
-    (M : (gradedFiniteProjectiveModules 𝒜).FullSubcategory) (hM : Indecomposable M) :
-    ∃ (f : 𝒜 0) (hf : IsPrimitiveIdempotent f) (d : ℤ),
-      Nonempty (M ≅ ⟨(gradedIdempotentProjective
-          (SetLike.GradeZero.isIdempotentElem_coe.2 hf.isIdempotentElem) f.property).obj.shiftObj d,
-        gradedFiniteProjectiveModules_shiftObj (gradedIdempotentProjective _ _).property d⟩) := by
+/-- A complete family of orthogonal primitive idempotents of `A₀` whose graded projectives
+`A eᵢ` exhaust the finite graded indecomposable projectives up to shift. -/
+private theorem exists_isPrimitiveIdempotent_isExhaustive :
+    ∃ (n : ℕ) (e : Fin n → 𝒜 0) (hprim : ∀ i, IsPrimitiveIdempotent (e i)),
+      IsExhaustiveGradedIndecomposableProjectiveFamily fun i ↦ gradedIdempotentProjective
+        (SetLike.GradeZero.isIdempotentElem_coe.2 (hprim i).isIdempotentElem) (e i).property := by
   -- The ring structure of `A₀` is that of the degree-zero subalgebra, finite-dimensional over `k`.
   have : Module.Finite k (SetLike.GradeZero.subalgebra 𝒜) :=
     inferInstanceAs (Module.Finite k (𝒜 0))
@@ -130,11 +136,45 @@ theorem exists_isPrimitiveIdempotent_nonempty_iso_shiftObj_gradedIdempotentProje
   obtain ⟨n, e, he, hprim⟩ := exists_completeOrthogonalIdempotents_isPrimitiveIdempotent (𝒜 0)
   have hI (i : Fin n) : (Ideal.span {(e i : A)} : Ideal A).IsHomogeneous 𝒜 :=
     Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, (e i).property⟩
-  obtain ⟨i, d, ⟨φ⟩⟩ := (isExhaustiveGradedIndecomposableProjectiveFamily_iff _).1
-    (isExhaustiveGradedIndecomposableProjectiveFamily_of_completeOrthogonalIdempotents
+  exact ⟨n, e, hprim,
+    isExhaustiveGradedIndecomposableProjectiveFamily_of_completeOrthogonalIdempotents
       (he.map (SetLike.GradeZero.subring 𝒜).subtype) hI
-      (fun i => indecomposable_gradedIdempotentProjective (hprim i))) M hM
+      (fun i => indecomposable_gradedIdempotentProjective (hprim i))⟩
+
+/-- **Every finite graded indecomposable projective is a shift of `A f`** for an idempotent `f`
+of degree zero that is primitive in the degree-zero part `A₀`, over a graded algebra whose
+degree-zero part is finite-dimensional and whose finite graded projectives have
+finite-dimensional spaces of graded maps: for instance a finite-dimensional graded algebra, or
+one with finite-dimensional pieces (a graded Krull–Schmidt setting). -/
+theorem exists_isPrimitiveIdempotent_nonempty_iso_shiftObj_gradedIdempotentProjective
+    (M : (gradedFiniteProjectiveModules 𝒜).FullSubcategory) (hM : Indecomposable M) :
+    ∃ (f : 𝒜 0) (hf : IsPrimitiveIdempotent f) (d : ℤ),
+      Nonempty (M ≅ ⟨(gradedIdempotentProjective
+          (SetLike.GradeZero.isIdempotentElem_coe.2 hf.isIdempotentElem) f.property).obj.shiftObj d,
+        gradedFiniteProjectiveModules_shiftObj (gradedIdempotentProjective _ _).property d⟩) := by
+  obtain ⟨n, e, hprim, hP⟩ := exists_isPrimitiveIdempotent_isExhaustive (𝒜 := 𝒜)
+  obtain ⟨i, d, ⟨φ⟩⟩ := (isExhaustiveGradedIndecomposableProjectiveFamily_iff _).1 hP M hM
   exact ⟨e i, hprim i, d, ⟨φ⟩⟩
+
+/-- **The graded projectives `A f` of primitive degree-zero idempotents give a basis of
+`K₀^gr(proj A)`**: there are finitely
+many idempotents `fⱼ` of degree zero, primitive in `A₀`, whose classes `[A fⱼ]` form a
+`ℤ[q,q⁻¹]`-basis of the Laurent Grothendieck group of finite graded projectives. This holds over a
+graded algebra vanishing below some degree, with finite-dimensional degree-zero part and
+finite-dimensional spaces of graded maps between finite graded projectives, for instance one with
+finite-dimensional pieces. The lower bound is needed: over the Laurent polynomial ring
+`k[t, t⁻¹]`, with `t` of degree `1`, `A ≅ A{1}`, so `(1 - q)[A] = 0`. -/
+theorem exists_basis_laurentK0_gradedIdempotentProjective {b : ℤ} (h𝒜 : ∀ p < b, 𝒜 p = ⊥) :
+    ∃ (J : Type) (_ : Finite J) (f : J → 𝒜 0) (hf : ∀ j, IsPrimitiveIdempotent (f j))
+      (B : Module.Basis J (LaurentPolynomial ℤ)
+        (LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜))),
+      ∀ j, B j = LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
+        (gradedIdempotentProjective (SetLike.GradeZero.isIdempotentElem_coe.2
+          (hf j).isIdempotentElem) (f j).property) := by
+  obtain ⟨n, e, hprim, hP⟩ := exists_isPrimitiveIdempotent_isExhaustive (𝒜 := 𝒜)
+  obtain ⟨s, B, hB⟩ := exists_basis_laurentK0_projective h𝒜 _
+    (fun i ↦ indecomposable_gradedIdempotentProjective (hprim i)) hP
+  exact ⟨s, inferInstance, fun j ↦ e j, fun j ↦ hprim j, B, hB⟩
 
 /-- **Degree-zero idempotents lifted along a map give exhaustive graded projectives.** Let
 `π : B → A` be multiplicative and `B₀ ⊆ B` a subset sent into `A₀`, such that every idempotent of

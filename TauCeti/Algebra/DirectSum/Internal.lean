@@ -10,6 +10,8 @@ public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Order.SupIndep
+public import Mathlib.RingTheory.Noetherian.Defs
+import Mathlib.Order.CompactlyGenerated.Basic
 import TauCeti.Data.DFinsupp.ExtendDomain
 import TauCeti.LinearAlgebra.Submodule.Independent
 
@@ -438,6 +440,14 @@ theorem Decomposition.eq_of_subset_shift {ι κ M S : Type*}
     (h : ∀ i ⦃x : M⦄, x ∈ ℳ i → x ∈ 𝓝 (σ i)) (i : ι) :
     ℳ i = 𝓝 (σ i) :=
   SetLike.ext fun _ ↦ Decomposition.mem_iff_of_mem_shift ℳ 𝓝 hσ h i
+
+/-- **An internal direct sum of a Noetherian module vanishes in sufficiently negative degree**:
+only finitely many of its independent summands are nonzero. -/
+theorem IsInternal.exists_forall_lt_eq_bot {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [IsNoetherian R M] {N : ℤ → Submodule R M} (h : IsInternal N) :
+    ∃ b : ℤ, ∀ p < b, N p = ⊥ := by
+  obtain ⟨b, hb⟩ := (WellFoundedGT.finite_ne_bot_of_iSupIndep h.submodule_iSupIndep).bddBelow
+  exact ⟨b, fun p hp ↦ by_contra fun hne ↦ (hb hne).not_gt hp⟩
 
 /-- Two internal decompositions of an additive commutative monoid indexed by the same type are
 equal as soon as each summand of the first is contained in the corresponding summand of the
