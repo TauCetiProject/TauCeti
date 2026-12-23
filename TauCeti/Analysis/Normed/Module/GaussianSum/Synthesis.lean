@@ -6,15 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.GaussianSum.Cotype.Basic
-public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
-public import Mathlib.MeasureTheory.Function.SimpleFunc
+public import TauCeti.Analysis.Normed.Module.TypeCotype.SimpleFunc
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.InnerProductSpace.PiL2
-import TauCeti.Analysis.Normed.Module.GaussianSum.Comparison
-import TauCeti.Analysis.Normed.Module.TypeCotype.Length
 import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.Gaussian
 import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.Pietsch
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -67,7 +64,7 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-variable {Ω ι κ E : Type*} [MeasurableSpace Ω] [Fintype ι] [Fintype κ]
+variable {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
   [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure Ω} {C : ℝ≥0}
 
 private theorem integral_norm_sq_synthesis_le [SFinite μ]
@@ -165,62 +162,6 @@ theorem HasGaussianCotype.eLpNorm_sum_smul_le (hE : HasGaussianCotype E 2 C)
     ← ENNReal.ofReal_mul (mul_nonneg C.coe_nonneg A.coe_nonneg)]
   exact ENNReal.ofReal_le_ofReal (hE.lpNorm_sum_smul_le hf x A.coe_nonneg hreal)
 
-/-- The weighted values `√m_c • c` of a square-integrable simple function, where `m_c` is the
-measure of the cell on which it takes the value `c`, compute the integral of its squared norm
-after any continuous linear map. -/
-private theorem integral_norm_sq_comp_simpleFunc {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (G : SimpleFunc Ω E) (hG : MemLp G 2 μ) (ψ : E →L[ℝ] F) :
-    ∫ ω, ‖ψ (G ω)‖ ^ 2 ∂μ =
-      ∑ c : G.range, ‖ψ (√(μ.real (G ⁻¹' {(c : E)})) • (c : E))‖ ^ 2 := by
-  have hGi : Integrable G μ := (SimpleFunc.memLp_iff_integrable (by simp)).mp hG
-  have hint : Integrable (G.map fun c ↦ ‖ψ c‖ ^ 2) μ := by
-    simpa [SimpleFunc.coe_map, Function.comp_def] using
-      (ψ.comp_memLp' hG).integrable_norm_pow two_ne_zero
-  rw [Finset.sum_coe_sort G.range (fun c ↦ ‖ψ (√(μ.real (G ⁻¹' {c})) • c)‖ ^ 2)]
-  calc ∫ ω, ‖ψ (G ω)‖ ^ 2 ∂μ = (G.map fun c ↦ ‖ψ c‖ ^ 2).integral μ := by
-        rw [SimpleFunc.integral_eq_integral _ hint]
-        simp [SimpleFunc.coe_map]
-    _ = _ := by
-        rw [SimpleFunc.map_integral G _ hGi (by simp)]
-        refine Finset.sum_congr rfl fun c _ ↦ ?_
-        rw [map_smul, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
-          Real.sq_sqrt measureReal_nonneg, smul_eq_mul]
-
-/-- **Gaussian type for simple functions.** If the scalar covariance of a finite family `z`
-is dominated by that of a square-integrable simple function `G`, then the Gaussian second
-moment of `z` is at most the optimal Gaussian type-two constant times the `L²` norm of `G`. -/
-theorem _root_.MeasureTheory.SimpleFunc.ofReal_gaussianSecondMoment_le_tau_mul_eLpNorm
-    (G : SimpleFunc Ω E) (hG : MemLp G 2 μ) (z : κ → E)
-    (h : ∀ φ : StrongDual ℝ E, ∑ k, |φ (z k)| ^ 2 ≤ ∫ ω, |φ (G ω)| ^ 2 ∂μ) :
-    ENNReal.ofReal (gaussianSecondMoment z) ≤
-      TypeCotype.tau E (gaussianReal 0 1) 2 2 * eLpNorm G 2 μ := by
-  let y : G.range → E := fun c ↦ √(μ.real (G ⁻¹' {(c : E)})) • (c : E)
-  have hzy : gaussianSecondMoment z ≤ gaussianSecondMoment y :=
-    gaussianSecondMoment_le_of_weakTwo_le z y fun φ ↦ (h φ).trans_eq <| by
-      simpa only [Real.norm_eq_abs] using integral_norm_sq_comp_simpleFunc G hG φ
-  have hnorm : ENNReal.ofReal ‖WithLp.toLp 2 y‖ = eLpNorm G 2 μ := by
-    rw [hG.eLpNorm_two_eq_ofReal_sqrt_integral, PiLp.norm_eq_of_L2]
-    simpa using congrArg (fun t ↦ ENNReal.ofReal √t)
-      (integral_norm_sq_comp_simpleFunc G hG (ContinuousLinearMap.id ℝ E)).symm
-  have hy := TypeCotype.typeAt_card_le_iff.mp
-    (TypeCotype.typeAt_le_tau (E := E) (ν := gaussianReal 0 1) (p := 2) (s := 2)
-      (Fintype.card G.range)) y
-  rw [Measure.lawNorm_gaussianReal_two, hnorm] at hy
-  exact (ENNReal.ofReal_le_ofReal hzy).trans hy
-
-/-- A functional composed with the Gaussian synthesis map of `x` has norm at most the
-Euclidean norm of its values on `x`. -/
-private theorem enorm_comp_gaussianSumCLM_le (x : ι → E) (φ : StrongDual ℝ E) :
-    ‖φ.comp (gaussianSumCLM x)‖ₑ ≤ ENNReal.ofReal ‖WithLp.toLp 2 fun i ↦ φ (x i)‖ := by
-  rw [← ofReal_norm, ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)]
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
-  have hv : φ.comp (gaussianSumCLM x) v = ∑ i, v i * φ (x i) := by
-    simp [gaussianSumCLM_apply, map_sum, map_smul]
-  rw [hv, Real.norm_eq_abs, mul_comm]
-  calc |∑ i, v i * φ (x i)| = |inner ℝ v (WithLp.toLp 2 fun i ↦ φ (x i))| := by
-        simp [PiLp.inner_apply, mul_comm]
-    _ ≤ ‖v‖ * ‖WithLp.toLp 2 fun i ↦ φ (x i)‖ := abs_real_inner_le_norm _ _
-
 /-- Replacing the coefficient vector `F` by a simple function at `L²` distance at most `δ`
 lowers the scalar frame bound by at most `δ` and raises the vector-valued `L²` norm by at most
 `‖gaussianSumCLM x‖ * δ`, so the simple case of the lower synthesis bound applies. -/
@@ -245,6 +186,14 @@ private theorem sub_mul_gaussianSecondMoment_le {F : Ω → EuclideanSpace ℝ �
   set c : ℝ := ((B - δ : ℝ≥0) : ℝ)
   have hdom (φ : StrongDual ℝ E) : ∑ k, |φ (c • x k)| ^ 2 ≤ ∫ ω, |φ (G ω)| ^ 2 ∂μ := by
     set a := ‖WithLp.toLp 2 fun i ↦ φ (x i)‖
+    have hnorm : ‖φ.comp L‖ₑ = ENNReal.ofReal a := by
+      classical
+      rw [← ofReal_norm]
+      congr 1
+      apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
+      rw [EuclideanSpace.norm_sq_eq_sum_apply_single_sq, EuclideanSpace.real_norm_sq_eq]
+      simp only [L, ContinuousLinearMap.comp_apply, ← EuclideanSpace.basisFun_apply,
+        gaussianSumCLM_basisFun]
     have hFG : eLpNorm (fun ω ↦ φ (L (F ω))) 2 μ ≤
         eLpNorm (fun ω ↦ φ (G ω)) 2 μ + ENNReal.ofReal a * δ := by
       calc eLpNorm (fun ω ↦ φ (L (F ω))) 2 μ = eLpNorm ((fun ω ↦ φ (G ω)) +
@@ -253,7 +202,7 @@ private theorem sub_mul_gaussianSecondMoment_le {F : Ω → EuclideanSpace ℝ �
             funext ω
             simp [G]
         _ ≤ _ := (eLpNorm_add_le one_le_two).trans <| by
-            grw [(φ.comp L).eLpNorm_comp_le, enorm_comp_gaussianSumCLM_le, eLpNorm_sub_comm, hHF]
+            grw [(φ.comp L).eLpNorm_comp_le, hnorm, eLpNorm_sub_comm, hHF]
     have hφG : eLpNorm (fun ω ↦ φ (G ω)) 2 μ = ENNReal.ofReal √(∫ ω, ‖φ (G ω)‖ ^ 2 ∂μ) :=
       (φ.comp_memLp' hG).eLpNorm_two_eq_ofReal_sqrt_integral
     have hca : ENNReal.ofReal (c * a) ≤ eLpNorm (fun ω ↦ φ (G ω)) 2 μ := by
