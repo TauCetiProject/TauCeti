@@ -40,15 +40,10 @@ variable (S : Scheme.{u}) (Γ : Type u) [Group Γ] [Finite Γ]
 
 namespace GroupSpace
 
-/-- The group law of the constant group scheme `Γ_S`, on its underlying object written as
-`Over.mk`. -/
-noncomputable instance grpObjOverMkConstant : GrpObj (Over.mk (constant S Γ).X.hom) :=
-  inferInstanceAs (GrpObj (constant S Γ).X)
-
 /-- The constant group algebraic space `Γ_S` of a finite group `Γ`. -/
 @[expose]
 noncomputable def constant : GroupSpace S :=
-  ofGroupScheme (GroupScheme.constant S Γ).X.hom
+  ofGroupScheme (GroupScheme.constant S Γ).X
 
 /-- The underlying presheaf of `Γ_S` is that of the constant group scheme. -/
 @[simp]

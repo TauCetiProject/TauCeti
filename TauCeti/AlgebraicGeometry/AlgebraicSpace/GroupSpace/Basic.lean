@@ -38,8 +38,8 @@ section is not (`TauCeti.ModObj.not_isFree_of_smul_eq`), and freeness is stable 
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.Groups.GroupSpace S`: group algebraic spaces over `S`.
-* `TauCeti.AlgebraicGeometry.Groups.GroupSpace.ofGroupScheme f`: the group algebraic space of a
-  group scheme `f : G ⟶ S`.
+* `TauCeti.AlgebraicGeometry.Groups.GroupSpace.ofGroupScheme G`: the group algebraic space of a
+  group scheme `G` over `S`.
 * `TauCeti.AlgebraicGeometry.Groups.GroupSpace.ofGroupSchemeFunctor S`: the functor from group
   schemes over `S` to group objects over `h_S`.
 * `TauCeti.AlgebraicGeometry.Groups.GroupSpace.baseChange`: base change along `S' ⟶ S`.
@@ -124,32 +124,31 @@ noncomputable instance monoidalOverPostYoneda (S : Scheme.{u}) :
     (Over.post (X := S) yoneda).Monoidal :=
   .ofChosenFiniteProducts _
 
-/-- The group algebraic space of a group scheme `f : G ⟶ S`. -/
+/-- The group algebraic space of a group scheme `G` over `S`. -/
 @[expose]
-noncomputable def ofGroupScheme {S G : Scheme.{u}} (f : G ⟶ S) [GrpObj (Over.mk f)] :
-    GroupSpace S where
-  obj := (Over.post yoneda).obj (Over.mk f)
-  isSpace := .yoneda_obj G
+noncomputable def ofGroupScheme {S : Scheme.{u}} (G : Over S) [GrpObj G] : GroupSpace S where
+  obj := (Over.post yoneda).obj G
+  isSpace := .yoneda_obj G.left
   grp := Functor.grpObjObj
 
-/-- The underlying presheaf of the group algebraic space of `f : G ⟶ S` is that of `G`. -/
+/-- The underlying presheaf of the group algebraic space of `G` is the one `G` represents. -/
 @[simp]
-theorem ofGroupScheme_obj {S G : Scheme.{u}} (f : G ⟶ S) [GrpObj (Over.mk f)] :
-    (ofGroupScheme f).obj = (Over.post yoneda).obj (Over.mk f) :=
+theorem ofGroupScheme_obj {S : Scheme.{u}} (G : Over S) [GrpObj G] :
+    (ofGroupScheme G).obj = (Over.post yoneda).obj G :=
   (rfl)
 
 /-- The functor from group schemes over `S` to group objects over `h_S`: the Yoneda embedding, with
 the group law it induces. Its values are the group algebraic spaces `ofGroupScheme`
-(`ofGroupSchemeFunctor_obj`). It is an abbreviation for `Functor.mapGrp`, so that Mathlib's instances
-show that it is full and faithful. -/
+(`ofGroupSchemeFunctor_obj`). It is an abbreviation for `Functor.mapGrp`, so that Mathlib's
+instances show that it is full and faithful. -/
 noncomputable abbrev ofGroupSchemeFunctor (S : Scheme.{u}) :
     Grp (Over S) ⥤ Grp (Over (yoneda.obj S)) :=
   (Over.post yoneda).mapGrp
 
 /-- The functor `ofGroupSchemeFunctor S` sends a group scheme to its group algebraic space. -/
 @[simp]
-theorem ofGroupSchemeFunctor_obj {S G : Scheme.{u}} (f : G ⟶ S) [GrpObj (Over.mk f)] :
-    (ofGroupSchemeFunctor S).obj ⟨Over.mk f⟩ = ⟨(ofGroupScheme f).obj⟩ :=
+theorem ofGroupSchemeFunctor_obj {S : Scheme.{u}} (G : Grp (Over S)) :
+    (ofGroupSchemeFunctor S).obj G = ⟨(ofGroupScheme G.X).obj⟩ :=
   (rfl)
 
 /-- The values of `ofGroupSchemeFunctor S` are algebraic spaces. -/
@@ -162,20 +161,15 @@ theorem ofGroupSchemeFunctor_comp_forget (S : Scheme.{u}) :
     ofGroupSchemeFunctor S ⋙ Grp.forget _ = Grp.forget (Over S) ⋙ Over.post yoneda :=
   (rfl)
 
-/-- A homomorphism of group schemes is determined by the homomorphism of group algebraic spaces. -/
-theorem ofGroupSchemeFunctor_faithful (S : Scheme.{u}) : (ofGroupSchemeFunctor S).Faithful :=
-  inferInstance
-
-/-- The points of the group algebraic space of a group scheme `f : G ⟶ S` with values in a scheme
+/-- The points of the group algebraic space of a group scheme `G` over `S` with values in a scheme
 `T` over `S` form the group of points of the group scheme. -/
-noncomputable def ofGroupSchemePointsEquiv {S G : Scheme.{u}} (f : G ⟶ S) [GrpObj (Over.mk f)]
-    (T : Over S) : (T ⟶ Over.mk f) ≃* ((Over.post yoneda).obj T ⟶ (ofGroupScheme f).obj) :=
+noncomputable def ofGroupSchemePointsEquiv {S : Scheme.{u}} (G : Over S) [GrpObj G] (T : Over S) :
+    (T ⟶ G) ≃* ((Over.post yoneda).obj T ⟶ (ofGroupScheme G).obj) :=
   (Functor.FullyFaithful.ofFullyFaithful (Over.post yoneda)).homMulEquiv
 
 /-- The points of `ofGroupSchemePointsEquiv` are given by the Yoneda embedding. -/
-theorem ofGroupSchemePointsEquiv_apply {S G : Scheme.{u}} (f : G ⟶ S) [GrpObj (Over.mk f)]
-    {T : Over S} (g : T ⟶ Over.mk f) :
-    ofGroupSchemePointsEquiv f T g = (Over.post yoneda).map g :=
+theorem ofGroupSchemePointsEquiv_apply {S : Scheme.{u}} (G : Over S) [GrpObj G] {T : Over S}
+    (g : T ⟶ G) : ofGroupSchemePointsEquiv G T g = (Over.post yoneda).map g :=
   (rfl)
 
 end OfGroupScheme
