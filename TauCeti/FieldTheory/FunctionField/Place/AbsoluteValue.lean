@@ -41,6 +41,7 @@ absolute value over `k₁` (`TauCeti.Place.absVal_restrict_self`).
 
 ## Main results
 
+* `TauCeti.Place.absVal_le_one_iff`: the closed unit ball is the valuation ring of the place.
 * `TauCeti.Place.absVal_isEquiv_absVal_iff`: different places have inequivalent absolute values.
 * `TauCeti.Place.exists_forall_absVal_eq_zpow`: the absolute value of a place is discrete.
 * `TauCeti.Place.finprod_absVal_eq_one`: the product formula.
@@ -131,6 +132,15 @@ include hF
 theorem absVal_lt_one_iff {f : F} (hf : f ≠ 0) : P.absVal f < 1 ↔ 0 < P.ord f := by
   have hd : (0 : ℝ) < P.degree := mod_cast P.one_le_degree_of_isFunctionField hF
   rw [absVal_apply hf, Real.exp_lt_one_iff, neg_lt_zero, mul_pos_iff_of_pos_left hd, Int.cast_pos]
+
+/-- **The closed unit ball is the valuation ring**: the absolute value of a place is at most `1`
+exactly at the functions without a pole there. -/
+theorem absVal_le_one_iff {f : F} : P.absVal f ≤ 1 ↔ f ∈ P.integers := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp [zero_mem]
+  have hd : (0 : ℝ) < P.degree := mod_cast P.one_le_degree_of_isFunctionField hF
+  rw [absVal_apply hf, Real.exp_le_one_iff, neg_nonpos, mul_nonneg_iff_of_pos_left hd,
+    Int.cast_nonneg_iff, mem_integers_iff_ord_nonneg]
 
 /-- The absolute value of a place is `1` exactly at the functions with neither a zero nor a pole
 there. -/
