@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Functor
 
 /-!
 # End factors of finite flags
@@ -38,18 +39,9 @@ theorem hasFiniteFlag.exists_epi (h : E.hasFiniteFlag P X)
 /-- A nonzero filtered object contains an allowed factor as a subobject. -/
 theorem hasFiniteFlag.exists_mono (h : E.hasFiniteFlag P X)
     (hx : ¬ IsZero X) : ∃ Y, P Y ∧ ∃ f : Y ⟶ X, Mono f := by
-  revert hx
-  refine h.induction_on (motive := fun X ↦ ¬ IsZero X → ∃ Y, P Y ∧ ∃ f : Y ⟶ X, Mono f)
-    (fun hz hn ↦ (hn hz).elim) ?_
-  · intro S hS ih hY _
-    have hp := E.isKernelCokernelPair S hS
-    by_cases hz : IsZero S.X₁
-    · have : IsIso S.g :=
-        CokernelCofork.IsColimit.isIso_π _ hp.gIsCokernel (hz.eq_of_src _ _)
-      exact ⟨S.X₃, hY, inv S.g, inferInstance⟩
-    · obtain ⟨Y, hY, f, hf⟩ := ih hz
-      have := hp.mono_f
-      exact ⟨Y, hY, f ≫ S.f, inferInstance⟩
+  have ho := (hasFiniteFlag_op_iff (X := Opposite.op X)).mpr h
+  obtain ⟨Y, hY, f, hf⟩ := ho.exists_epi (fun hz ↦ hx hz.unop)
+  exact ⟨Y.unop, (P.op_iff Y).mp hY, f.unop, inferInstance⟩
 
 /-- A nonzero filtered object surjects onto an allowed factor. -/
 theorem hasFiniteFlag.exists_epi_ofObjOn (h : E.hasFiniteFlag (ObjectProperty.ofObjOn F s) X)

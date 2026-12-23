@@ -9,13 +9,14 @@ public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Endpoints
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Flag
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Head
 import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Kernel
+import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.ProjectiveFlag
 
 /-!
 # Recovering standards from standard flags
 
 The last factor of a flag of a standard has the same simple head. Thus an inclusion
 of filtered classes gives a quotient comparison, and equality recovers every allowed
-standard by comparing its trace kernel. The two preorders need not be comparable.
+standard by comparing its trace kernel. Only reflexivity is required of each relation.
 
 ## References
 
@@ -33,11 +34,12 @@ namespace TauCeti.StratifiedAlgebras
 universe u v w
 
 variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
-  (B : ExactStructure (ModuleCat.{v} R)) [r : Preorder I] (s : Preorder I) {a b : Set I}
+  (B : ExactStructure (ModuleCat.{v} R)) [r : LE I] [Std.Refl r.le] (s : LE I)
+  [Std.Refl s.le] {a b : Set I}
 
-local notation "Δ[" t "]" => @standardQuotient R _ I (@Preorder.toLE I t) D.P
+local notation "Δ[" t "]" => @standardQuotient R _ I t D.P
 local notation "𝓕[" t "]" => (fun u ↦ ExactStructure.hasFiniteFlag B
-  (@standardObjects R _ I (@Preorder.toLE I t) D.P u))
+  (@standardObjects R _ I t D.P u))
 
 /-- Inclusion of standard flag classes preserves allowed labels and gives a surjection
 from each old standard to the new standard of the same label. -/
@@ -48,12 +50,11 @@ theorem exists_epi_standardQuotient_of_hasFiniteFlag_le
   have hf := h _ (B.le_hasFiniteFlag (standardObjects D.P a) _
     (standardObjects_standardQuotient D.P hi))
   obtain ⟨j, hj, f, he⟩ := hf.exists_epi_ofObjOn
-    (fun hz ↦ (isZero_standardQuotient_iff D i).mp hz le_rfl)
+    (fun hz ↦ (isZero_standardQuotient_iff D i).mp hz (Std.Refl.refl i))
   have hij : i = j := by
-    by_contra hn
-    have hz := hom_standardQuotient_simple_eq_zero D i hn
-      (f ≫ (letI := s; standardHead D j le_rfl))
-    exact Simple.not_isZero _ (IsZero.of_epi_eq_zero _ hz)
+    let := s
+    exact (eq_and_exists_iso_of_epi_standardQuotient D i (Std.Refl.refl j)
+      (@standardQuotientπ R _ I r D.P i ≫ f)).1
   subst j
   exact ⟨hj, f, he⟩
 

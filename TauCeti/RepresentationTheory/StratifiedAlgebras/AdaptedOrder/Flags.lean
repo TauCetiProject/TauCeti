@@ -48,8 +48,9 @@ theorem essentialOrder_eq_iff_hasFiniteFlag_standardObjects_eq :
       B.hasFiniteFlag (letI := r; standardObjects D.P Set.univ) =
       B.hasFiniteFlag (letI := s; standardObjects D.P Set.univ) := by
   let := r
+  have : Std.Refl s.toPreorder.toLE.le := ⟨s.le_refl⟩
   rw [h.essentialOrder_eq_iff_nonempty_iso_standardQuotient hι s hs,
-    hasFiniteFlag_standardObjects_eq_iff (r := r.toPreorder) D B s.toPreorder]
+    hasFiniteFlag_standardObjects_eq_iff (r := r.toPreorder.toLE) D B s.toPreorder.toLE]
   simp only [Set.mem_univ, forall_const]
 
 /-- Two adapted orders have the same essential order exactly when they admit the same
@@ -59,8 +60,10 @@ theorem essentialOrder_eq_iff_hasFiniteFlag_costandardObjects_eq :
       B.hasFiniteFlag (letI := r; costandardObjects E Set.univ) =
       B.hasFiniteFlag (letI := s; costandardObjects E Set.univ) := by
   let := r
+  have : Std.Refl s.toPreorder.toLE.le := ⟨s.le_refl⟩
   rw [h.essentialOrder_eq_iff_nonempty_iso_costandard hι s hs,
-    hasFiniteFlag_costandardObjects_eq_iff (r := r.toPreorder) hι B s.toPreorder]
+    hasFiniteFlag_costandardObjects_eq_iff (r := r.toPreorder.toLE) D.distinct hι B
+      s.toPreorder.toLE (fun i _ ↦ inferInstance)]
   simp only [Set.mem_univ, forall_const]
 
 end TauCeti.StratifiedAlgebras.IsAdapted

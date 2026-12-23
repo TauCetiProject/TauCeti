@@ -8,14 +8,15 @@ module
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Endpoints
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Flag
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Support
-import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle
+import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Hom
 
 /-!
 # Recovering costandards from costandard flags
 
 The initial factor of a flag of a costandard has the same simple socle. Mutual
-inclusion of flag classes thus gives mutual support bounds and identifies the
-costandards inside their common injective envelopes.
+inclusion of flag classes thus gives embeddings in both directions. When the ambient
+module at a tested label is injective, the composite is invertible by its action on
+the essential socle. No projective covers or transitivity are required.
 
 ## References
 
@@ -32,15 +33,17 @@ namespace TauCeti.StratifiedAlgebras
 
 universe u v w
 
-variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
-  {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i} (hι : ∀ i, IsEssentialMono (ι i))
-  (B : ExactStructure (ModuleCat.{v} R)) [r : Preorder I] (s : Preorder I) {a b : Set I}
+variable {R : Type u} [Ring R] {I : Type w}
+  {L E : I → ModuleCat.{v} R} [∀ i, Simple (L i)] {ι : ∀ i, L i ⟶ E i}
+  (hd : ∀ i j, Nonempty (L i ≅ L j) → i = j) (hι : ∀ i, IsEssentialMono (ι i))
+  (B : ExactStructure (ModuleCat.{v} R)) [r : LE I] [Std.Refl r.le] (s : LE I)
+  [Std.Refl s.le] {a b : Set I}
 
-local notation "∇[" t "]" => @costandard R _ I (@Preorder.toLE I t) E
+local notation "∇[" t "]" => @costandard R _ I t E
 local notation "𝓕[" t "]" => (fun u ↦ ExactStructure.hasFiniteFlag B
-  (@costandardObjects R _ I (@Preorder.toLE I t) E u))
+  (@costandardObjects R _ I t E u))
 
-include hι
+include hd hι
 
 /-- Inclusion of costandard flag classes preserves allowed labels and embeds the new
 costandard at each old label into the old costandard. -/
@@ -51,30 +54,37 @@ theorem exists_mono_costandard_of_hasFiniteFlag_le
   have hf := h _ (B.le_hasFiniteFlag (costandardObjects E a) _
     (ObjectProperty.ofObjOn_apply (costandard E) hi))
   have := (hι i).mono
-  let u := costandardLift E i (ι i) (socle_comp_eq_zero_of_not_le hι i)
+  let u := costandardLift E i (ι i)
+    (socle_comp_eq_zero_of_not_le_of_distinct hd hι i (Std.Refl.refl i))
   obtain ⟨j, hj, f, hm⟩ := hf.exists_mono_ofObjOn
     (fun hz ↦ Simple.not_isZero _ (IsZero.of_mono u hz))
   have hij : j = i := by
     by_contra hn
     have := (hι j).mono
-    let v := (letI := s; costandardLift E j (ι j) (socle_comp_eq_zero_of_not_le hι j))
-    have hz := (hι i).hom_eq_zero_of_not_iso (fun e ↦ hn (D.distinct j i e))
+    let v := (letI := s; costandardLift E j (ι j)
+      (socle_comp_eq_zero_of_not_le_of_distinct hd hι j (Std.Refl.refl j)))
+    have hz := (hι i).hom_eq_zero_of_not_iso (fun e ↦ hn (hd j i e))
       (v ≫ f ≫ costandardι E i)
     exact Simple.not_isZero _ (IsZero.of_mono_eq_zero _ hz)
   subst j
   exact ⟨hj, f, hm⟩
 
 /-- Equality of the two flag classes on a set detects the costandards on that set. -/
-theorem hasFiniteFlag_costandardObjects_eq_iff [∀ i, Injective (E i)] :
+theorem hasFiniteFlag_costandardObjects_eq_iff (hinj : ∀ i ∈ a, Injective (E i)) :
     𝓕[r] a = 𝓕[s] a ↔ ∀ i ∈ a, Nonempty (∇[r] i ≅ ∇[s] i) := by
   let := r
   refine ⟨fun h i hi ↦ ?_, fun h ↦ congrArg B.hasFiniteFlag (ObjectProperty.ofObjOn_congr h)⟩
-  obtain ⟨_, f, hf⟩ := exists_mono_costandard_of_hasFiniteFlag_le hι B s h.le hi
+  obtain ⟨_, f, hf⟩ := exists_mono_costandard_of_hasFiniteFlag_le hd hι B s h.le hi
   obtain ⟨_, g, hg⟩ :=
-    exists_mono_costandard_of_hasFiniteFlag_le (r := s) hι B r h.ge hi
-  obtain ⟨e, _⟩ := exists_costandard_iso_of_supportedOn hι s.le i
-    ((D.supportedOn _).prop_of_mono g (letI := s; supportedOn_costandard hι i))
-    ((D.supportedOn _).prop_of_mono f (supportedOn_costandard hι i))
-  exact ⟨e⟩
+    exists_mono_costandard_of_hasFiniteFlag_le (r := s) hd hι B r h.ge hi
+  have := hinj i hi
+  have := (hι i).mono
+  have : IsIso (g ≫ f) := isIso_of_costandardLift_comp_ne_zero_of_subset
+    (socle_comp_eq_zero_of_not_le_of_distinct hd hι i (Std.Refl.refl i))
+    (hι i) (g ≫ f) (hι i) (fun _ h ↦ h)
+    (fun hz ↦ Simple.not_isZero _ (IsZero.of_mono_eq_zero _ hz))
+  have : Epi f := epi_of_epi g f
+  have : IsIso f := isIso_of_mono_of_epi f
+  exact ⟨(asIso f).symm⟩
 
 end TauCeti.StratifiedAlgebras
