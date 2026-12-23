@@ -223,10 +223,12 @@ theorem conjMap_naturality (N : Type u) [AddCommGroup N] [TopologicalSpace N]
     [DiscreteTopology N] [DistribMulAction G N] (f : M →+[G] N) (g : G)
     (hVU : V = U.map (MulAut.conj g).toMonoidHom) (n : ℕ) :
     conjMap U V M g hVU n ≫
-        coeffMap (ofDiscreteModuleMap (G := V) f.toAddMonoidHom.toIntLinearMap
-          fun v m => _root_.map_smul f (v : G) m) n =
-      coeffMap (ofDiscreteModuleMap (G := U) f.toAddMonoidHom.toIntLinearMap
-          fun u m => _root_.map_smul f (u : G) m) n ≫
+        (continuousCohomologyFunctor _ _ n).map
+          (ofDiscreteModuleMap (G := V) f.toAddMonoidHom.toIntLinearMap
+          fun v m => _root_.map_smul f (v : G) m) =
+      (continuousCohomologyFunctor _ _ n).map
+        (ofDiscreteModuleMap (G := U) f.toAddMonoidHom.toIntLinearMap
+          fun u m => _root_.map_smul f (u : G) m) ≫
         conjMap U V N g hVU n := by
   refine map_comp_coeffMap _ _ _ _ _ ?_ n
   refine TopRep.hom_ext (DFunLike.ext _ _ fun (m : M) => ?_)

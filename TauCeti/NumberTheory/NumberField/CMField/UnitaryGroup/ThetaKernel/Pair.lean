@@ -184,6 +184,20 @@ theorem modKernel_smul_left (c : ℂ) (p : adelicUnitaryGroup E s × adelicUnita
     W.modKernel a b h₄ h₇ θ h𝔪 (c • Ψ) P p = c * W.modKernel a b h₄ h₇ θ h𝔪 Ψ P p := by
   rw [modKernel_apply, modKernel_apply, modDatum_smul_left, pairTheta_smul]
 
+/-- The kernel modulo `𝔪` is linear in the function of residues, for finite sums:
+`θ^{a,b}[Σ_t c_t Ψ_t, P] = Σ_t c_t θ^{a,b}[Ψ_t, P]`. -/
+theorem modKernel_sum_smul_left {ι : Type*} (A : Finset ι) (c : ι → ℂ)
+    (Ψ : ι → (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    W.modKernel a b h₄ h₇ θ h𝔪 (∑ t ∈ A, c t • Ψ t) P p =
+      ∑ t ∈ A, c t * W.modKernel a b h₄ h₇ θ h𝔪 (Ψ t) P p := by
+  classical
+  induction A using Finset.induction_on with
+  | empty =>
+    rw [Finset.sum_empty, Finset.sum_empty, modKernel_apply, modDatum_zero_left, pairTheta_zero]
+  | insert t A ht ih =>
+    rw [Finset.sum_insert ht, Finset.sum_insert ht, modKernel_add_left, modKernel_smul_left, ih]
+
 /-- The kernel modulo `𝔪` is additive in the polynomial. -/
 theorem modKernel_add_right (P' : MvPolynomial (InfinitePlace E × n' × n) ℂ)
     (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
