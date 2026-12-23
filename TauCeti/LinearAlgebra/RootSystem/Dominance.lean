@@ -20,6 +20,8 @@ monoid: a fraction of a simple root need not be an allowed increment. A coweight
 simple roots is strictly increasing along it
 (`RootPairing.toLinearMap_apply_lt_of_rootLE_of_ne`). In a nonempty finite family of vectors, some
 member does not become another by adding a positive root (`RootPairing.exists_forall_ne_add_root`).
+Two weights have a common upper bound exactly when their difference lies in the root lattice
+(`RootPairing.exists_rootLE_and_rootLE_iff`).
 
 The relation is defined on the whole weight module, with no spanning assumption, so central
 directions are retained. For coweights use `P.flip` and `b.flip`; the increments are then
@@ -111,6 +113,34 @@ theorem rootLE_add {x₁ y₁ x₂ y₂ : M} (h₁ : P.rootLE b x₁ y₁)
     (h₂ : P.rootLE b x₂ y₂) : P.rootLE b (x₁ + x₂) (y₁ + y₂) := by
   rw [rootLE] at *
   simpa only [add_sub_add_comm] using (posRootCone P b).add_mem h₁ h₂
+
+/-- **Two weights have a common upper bound for integral root dominance exactly when they differ by
+an element of the root lattice.** -/
+theorem exists_rootLE_and_rootLE_iff {x y : M} :
+    (∃ z, P.rootLE b x z ∧ P.rootLE b y z) ↔ x - y ∈ P.rootSpan ℤ := by
+  have hcone : posRootCone P b ≤ (P.rootSpan ℤ).toAddSubmonoid := by
+    rw [posRootCone_def, AddSubmonoid.closure_le]
+    exact (Set.image_subset_range _ _).trans Submodule.subset_span
+  constructor
+  · rintro ⟨z, hx, hy⟩
+    rw [rootLE_iff_sub_mem_posRootCone] at hx hy
+    have hx' : z - x ∈ P.rootSpan ℤ := hcone hx
+    have hy' : z - y ∈ P.rootSpan ℤ := hcone hy
+    simpa only [sub_sub_sub_cancel_left] using sub_mem hy' hx'
+  · intro h
+    -- An element of the root lattice is a difference of two members of the positive root cone.
+    rw [rootSpan, ← b.span_int_root_support, ← Submodule.mem_toAddSubgroup,
+      Submodule.span_int_eq_addSubgroupClosure, ← AddSubgroup.mem_toAddSubmonoid,
+      AddSubgroup.closure_toAddSubmonoid, AddSubmonoid.closure_union, AddSubmonoid.closure_neg,
+      ← posRootCone_def, AddSubmonoid.mem_sup] at h
+    obtain ⟨p, hp, q, hq, hpq⟩ := h
+    refine ⟨y + p, ?_, ?_⟩
+    · have hq' : y + p - x = -q := by
+        rw [eq_sub_of_add_eq hpq]
+        abel
+      rw [rootLE_iff_sub_mem_posRootCone, hq']
+      exact AddSubmonoid.mem_neg.mp hq
+    · rwa [rootLE_iff_sub_mem_posRootCone, add_sub_cancel_left]
 
 /-- Negation reverses integral root dominance. -/
 @[simp]
