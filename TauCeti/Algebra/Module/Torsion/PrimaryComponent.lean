@@ -354,7 +354,7 @@ theorem mem_primaryComponent_span_iff_of_isNoetherian {N : Type*} [AddCommGroup 
     obtain ⟨n, hn⟩ := exists_pow_le_of_le_radical_of_fg hle (IsNoetherian.noetherian _)
     rw [← Ideal.map_pow, map_le_iff_le_comap] at hn
     refine (primaryComponent_mem _ _ _).mpr ⟨n, (mem_torsionBySet_iff _ _).mpr fun r ↦ ?_⟩
-    rw [← mem_torsionOf_iff, ← Quotient.eq_zero_iff_mem]
+    rw [← mem_torsionOf_iff, ← Quotient.eq_zero_iff_mem, ← Ideal.mem_bot, ← Ideal.mem_comap]
     exact hn r.property
 
 /-- An element is in the primary component of `(r)` exactly when a power of `r` kills it. -/

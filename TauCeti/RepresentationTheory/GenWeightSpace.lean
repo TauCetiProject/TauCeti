@@ -205,8 +205,7 @@ theorem genWeightSpace_le_comap (c : Z →* S) (z : Z) :
     ρ.genWeightSpace c ≤ (ρ.genWeightSpace c).comap (ρ.baseChange S z) := by
   intro x hx
   let f := IntertwiningMap.centralMul ρ z (by simp)
-  -- `centralMul` is defined as the intertwining map with underlying linear map `ρ z`.
-  have hf : f.toLinearMap = ρ z := rfl
+  have hf : f.toLinearMap = ρ z := LinearMap.ext fun v ↦ by simp [f]
   rw [Submodule.mem_comap, baseChange_apply, ← hf, ← IntertwiningMap.coe_baseChange]
   exact f.baseChange_mem_genWeightSpace hx
 
