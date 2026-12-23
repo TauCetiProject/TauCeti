@@ -34,6 +34,9 @@ is the determinant of the square submatrix `M.submatrix e e`.
 
 Multiplying a matrix indexed by `n × ι` on both sides by block-diagonal matrices multiplies each
 of its blocks on both sides by the corresponding diagonal blocks.
+For a matrix `D` that is block diagonal for a partition `b` of the indices, the block of the
+commutator `D * M - M * D` at the labels `a` and `c` is the Sylvester operator of the diagonal
+blocks `a` and `c` of `D`, applied to the block of `M`.
 
 A scalar multiple of a block triangular matrix is block triangular.
 
@@ -92,6 +95,8 @@ identity matrices.
   off the image of an embedding `e` are those of `1` is the determinant of `M.submatrix e e`.
 * `Matrix.submatrix_blockDiagonal_mul_mul_blockDiagonal`: the blocks of
   `blockDiagonal d * X * blockDiagonal d'`.
+* `Matrix.toBlock_mul_sub_mul_of_blockDiagonal`: a block of the commutator with a block-diagonal
+  matrix is the Sylvester operator of the corresponding diagonal blocks.
 * `Matrix.BlockTriangular.smul`: `c • M` is block triangular when `M` is.
 * `Matrix.BlockTriangular.conjTranspose` and `Matrix.BlockTriangular.conjTranspose_of_toDual`:
   conjugate transposition reverses the ranking of a block triangular matrix.
@@ -379,6 +384,21 @@ public theorem toBlock_mul_of_mul_eq_zero {n p : Type*} [Fintype n] [AddCommMono
   exact (Fintype.sum_of_injective Subtype.val Subtype.val_injective _ _
     (fun j hj ↦ h i j k i.property (fun hq ↦ hj ⟨⟨j, hq⟩, rfl⟩) k.property)
     (fun _ ↦ rfl)).symm
+
+/-- If `D` is block diagonal for the partition `b`, then on the block of the labels `a` and `c`
+the commutator `D * M - M * D` is the Sylvester operator of the diagonal blocks `a` and `c`
+of `D`. -/
+public theorem toBlock_mul_sub_mul_of_blockDiagonal [Fintype m] [DecidableEq α]
+    [NonUnitalNonAssocRing R]
+    {b : m → α} {D : Matrix m m R} (hD : ∀ i j, b i ≠ b j → D i j = 0) (M : Matrix m m R)
+    (a c : α) :
+    (D * M - M * D).toBlock (b · = a) (b · = c) =
+      D.toBlock (b · = a) (b · = a) * M.toBlock (b · = a) (b · = c) -
+        M.toBlock (b · = a) (b · = c) * D.toBlock (b · = c) (b · = c) := by
+  rw [toBlock_sub, toBlock_mul_of_mul_eq_zero D M _ (b · = a) _ fun i j _ hi hj _ ↦ by
+      rw [hD i j (by rw [hi]; exact Ne.symm hj), zero_mul],
+    toBlock_mul_of_mul_eq_zero M D _ (b · = c) _ fun _ j k _ hj hk ↦ by
+      rw [hD j k (by rw [hk]; exact hj), mul_zero]]
 
 /-- Multiplication on both sides by matrices supported on the diagonal blocks restricts to
 multiplication by their respective diagonal blocks. -/

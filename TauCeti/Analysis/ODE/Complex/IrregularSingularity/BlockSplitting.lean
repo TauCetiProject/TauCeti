@@ -45,6 +45,8 @@ the term `(k - r) T_{k-r}` then involves `T_k` itself
 
 ## Main results
 
+* `TauCeti.isFormalGauge_one_iff`: the identity is a gauge transformation from `B` to `A` exactly
+  when `A = B`.
 * `TauCeti.IsFormalGauge.mul`: gauge transformations compose.
 * `TauCeti.isFormalGauge_iff_coeff`: the homological equation coefficient by coefficient.
 * `TauCeti.existsUnique_formalBlockSplitting`: the formal block splitting, over any commutative
@@ -89,12 +91,16 @@ theorem isFormalGauge_iff :
     IsFormalGauge r A B T ↔ (X ^ (r + 1) : R⟦X⟧) • T.map d⁄dX = A * T - T * B :=
   Iff.rfl
 
-/-- The identity is a gauge transformation from every system to itself. -/
+/-- The identity is a gauge transformation from `B` to `A` exactly when `A = B`. -/
 @[simp]
-theorem isFormalGauge_one [DecidableEq ι] (r : ℕ) (A : Matrix ι ι R⟦X⟧) :
-    IsFormalGauge r A A 1 := by
+theorem isFormalGauge_one_iff [DecidableEq ι] : IsFormalGauge r A B 1 ↔ A = B := by
   rw [isFormalGauge_iff, Derivation.map_matrix_one, smul_zero, Matrix.mul_one, Matrix.one_mul,
-    sub_self]
+    eq_comm, sub_eq_zero]
+
+/-- The identity is a gauge transformation from every system to itself. -/
+theorem isFormalGauge_one [DecidableEq ι] (r : ℕ) (A : Matrix ι ι R⟦X⟧) :
+    IsFormalGauge r A A 1 :=
+  isFormalGauge_one_iff.2 rfl
 
 /-- Gauge transformations compose: if `T` carries `B` to `A` and `U` carries `C` to `B`, then
 `T * U` carries `C` to `A`. -/
@@ -104,22 +110,6 @@ theorem IsFormalGauge.mul (hT : IsFormalGauge r A B T) (hU : IsFormalGauge r B C
     ← Matrix.mul_smul, isFormalGauge_iff.1 hT, isFormalGauge_iff.1 hU, Matrix.sub_mul,
     Matrix.mul_sub, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc]
   abel
-
-/-- The coefficient matrix of order `k` of `X^(r+1) T′` is `(k - r) T_{k-r}` for `k > r` and `0`
-otherwise. -/
-private theorem map_coeff_X_pow_smul_map_derivative {m n : Type*} (T : Matrix m n R⟦X⟧)
-    (k : ℕ) :
-    ((X ^ (r + 1) : R⟦X⟧) • T.map d⁄dX).map (coeff k) =
-      if r < k then (k - r) • T.map (coeff (k - r)) else 0 := by
-  ext i j
-  rw [map_apply, Matrix.smul_apply, smul_eq_mul, coeff_X_pow_mul']
-  split_ifs with h₁ h₂ h₂
-  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt h₂
-    simp [coeff_derivative, show r + n + 1 - (r + 1) = n by omega,
-      show r + n + 1 - r = n + 1 by omega, nsmul_eq_mul, mul_comm]
-  · omega
-  · omega
-  · simp
 
 /-- **The homological equation coefficient by coefficient.** `T` is a gauge transformation from
 `B` to `A` exactly when, for every `k`, `(k - r) T_{k-r}` (read as `0` for `k ≤ r`) is the
@@ -201,6 +191,21 @@ private theorem splittingStep_congr {r k : ℕ} {A : Matrix ι ι R⟦X⟧}
   unfold SplittingStep
   rw [hl, hr]
 
+/-- At order `0` the conditions are `T₀ = 1` and `B₀ = A₀`. -/
+private theorem splittingStep_zero_iff {r : ℕ} {A : Matrix ι ι R⟦X⟧}
+    (hblock : ∀ i j, p i ≠ p j → constantCoeff (A i j) = 0)
+    (s : ℕ → Matrix ι ι R × Matrix ι ι R) (x : Matrix ι ι R × Matrix ι ι R) :
+    SplittingStep r A p 0 s x ↔ x = (1, A.map (coeff 0)) := by
+  obtain ⟨T₀, B₀⟩ := x
+  simp only [SplittingStep, gaugeLHS, not_lt_zero, ↓reduceIte, gaugeRHS,
+    HasAntidiagonal.antidiagonal_zero, sum_singleton, Function.update_self, Prod.mk.injEq]
+  constructor
+  · rintro ⟨⟨rfl, -⟩, h⟩
+    rw [Matrix.mul_one, Matrix.one_mul, eq_comm, sub_eq_zero] at h
+    exact ⟨rfl, h.symm⟩
+  · rintro ⟨rfl, rfl⟩
+    exact ⟨⟨rfl, fun i j hij ↦ by simp [hblock i j hij]⟩, by simp⟩
+
 /-- In the equation of order `k ≥ 1`, with `T₀ = 1` and `B₀ = A₀`, the coefficients `(T_k, B_k)`
 enter only through `A₀ T_k - T_k A₀ - B_k`. -/
 private theorem gaugeRHS_update {A : Matrix ι ι R⟦X⟧} {k : ℕ} (hk : k ≠ 0)
@@ -231,26 +236,12 @@ private theorem existsUnique_splittingStep [DecidableEq κ] {r : ℕ} (hr : r �
   have hA₀ : A.map (coeff 0) = A.map constantCoeff := by
     simp [coeff_zero_eq_constantCoeff]
   rcases eq_or_ne k 0 with rfl | hk
-  · -- At order `0` the conditions are `T₀ = 1` and `B₀ = A₀`.
-    refine ⟨(1, A.map (coeff 0)), ⟨⟨by simp, fun i j hij ↦ by simp [hblock i j hij]⟩, ?_⟩, ?_⟩
-    · simp [gaugeLHS, gaugeRHS]
-    · rintro ⟨T₀, B₀⟩ ⟨⟨hT₀, -⟩, h⟩
-      simp only [↓reduceIte] at hT₀
-      subst hT₀
-      simp only [gaugeLHS, not_lt_zero, ↓reduceIte, gaugeRHS, HasAntidiagonal.antidiagonal_zero,
-        sum_sub_distrib, sum_singleton, coeff_zero_eq_constantCoeff, Function.update_self, mul_one,
-        one_mul] at h
-      rw [eq_comm, sub_eq_zero] at h
-      rw [hA₀, h]
+  · exact ⟨(1, A.map (coeff 0)), (splittingStep_zero_iff hblock s _).2 rfl,
+      fun x ↦ (splittingStep_zero_iff hblock s x).1⟩
   · -- At order `k ≥ 1`, with `T₀ = 1` and `B₀ = A₀`, the equation reads
     -- `A₀ T_k - T_k A₀ - B_k = W` with `W` given by the earlier coefficients.
-    have hs₀ : s 0 = (1, A.map (coeff 0)) := by
-      obtain ⟨⟨hT₀, -⟩, h⟩ := hs 0 (Nat.pos_of_ne_zero hk)
-      simp only [↓reduceIte, Function.update_eq_self] at hT₀ h
-      simp only [gaugeLHS, not_lt_zero, ↓reduceIte, gaugeRHS, HasAntidiagonal.antidiagonal_zero,
-        sum_sub_distrib, sum_singleton, coeff_zero_eq_constantCoeff, hT₀, mul_one, one_mul] at h
-      rw [eq_comm, sub_eq_zero] at h
-      exact Prod.ext hT₀ (by rw [hA₀, h])
+    have hs₀ : s 0 = (1, A.map (coeff 0)) :=
+      (splittingStep_zero_iff hblock s (s 0)).1 (hs 0 (Nat.pos_of_ne_zero hk))
     have hl (x : Matrix ι ι R × Matrix ι ι R) :
         gaugeLHS r (Function.update s k x) k = gaugeLHS r s k := by
       unfold gaugeLHS

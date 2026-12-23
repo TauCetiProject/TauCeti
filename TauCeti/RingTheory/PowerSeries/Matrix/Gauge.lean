@@ -40,6 +40,8 @@ existence needs the division by `k + 1`, so a `ℚ`-algebra structure.
 ## Main results
 
 * `PowerSeries.map_coeff_map_derivative`: the coefficients of the entrywise derivative.
+* `PowerSeries.map_coeff_X_pow_smul_map_derivative`: the coefficients of `X^(r+1)` times the
+  entrywise derivative.
 * `PowerSeries.eq_of_map_derivative_eq_mul_sub_mul`: two solutions of `Y' = Y A - B Y` with the
   same constant term are equal, if `R` has unique division by positive integers.
 * `PowerSeries.exists_map_derivative_eq_mul_sub_mul`: over a `ℚ`-algebra, `Y' = Y A - B Y` has a
@@ -71,6 +73,21 @@ theorem map_coeff_map_derivative (M : Matrix m n R⟦X⟧) (k : ℕ) :
     (M.map d⁄dX).map (coeff k) = (k + 1) • M.map (coeff (k + 1)) := by
   ext i j
   simp [coeff_derivative, nsmul_eq_mul, mul_comm]
+
+/-- The `k`-th coefficient matrix of `X^(r+1) M′`, for the entrywise derivative `M′`, is
+`(k - r) Mₖ₋ᵣ` for `k > r` and `0` otherwise. -/
+theorem map_coeff_X_pow_smul_map_derivative (M : Matrix m n R⟦X⟧) (r k : ℕ) :
+    ((X ^ (r + 1) : R⟦X⟧) • M.map d⁄dX).map (coeff k) =
+      if r < k then (k - r) • M.map (coeff (k - r)) else 0 := by
+  ext i j
+  rw [map_apply, Matrix.smul_apply, smul_eq_mul, coeff_X_pow_mul']
+  split_ifs with h₁ h₂ h₂
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt h₂
+    simp [coeff_derivative, show r + n + 1 - (r + 1) = n by omega,
+      show r + n + 1 - r = n + 1 by omega, nsmul_eq_mul, mul_comm]
+  · omega
+  · omega
+  · simp
 
 end CommSemiring
 
