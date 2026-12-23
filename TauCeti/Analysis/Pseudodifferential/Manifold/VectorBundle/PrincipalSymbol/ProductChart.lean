@@ -60,6 +60,47 @@ this holds once `ε` is small, uniformly in the conic cutoff
 frequency of `ξ` is small against that of `η` in one pair of charts, it is small in every pair, up
 to constants comparing the charts on the compact supports.
 
+The cones of the cutoffs are cones in the chart frequencies, which change from chart to chart. They
+are compared with cones `q₂(y, η) ≤ q₁(x, ξ)` defined by weights on the cotangent bundles, such as
+the squared lengths of covectors for Riemannian metrics on `M` and `N`, which are the cones of the
+cut-off external product `TauCeti.sectionExternalProductCotangentSymbol`. Over the supports of the
+cutoffs the chart frequencies are comparable with the weights
+(`TauCeti.exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow`,
+`TauCeti.exists_pos_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le_mul`), so there is
+`ε₀ > 0` such that for `0 < |ε| ≤ ε₀` every conic cutoff in the sum over the charts is `1` wherever
+its term contributes on the cone `q₂ ≤ q₁`. There the sum of the approximations of `P ⊗ 1` has
+principal symbol `(∑ⱼ θⱼ θ'ⱼ) · σ_m(∑ᵢ Op_{eᵢ}(aᵢ)) ⊗ 1`, with no conic cutoff left
+(`exists_pos_sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_rTensor`),
+and on the cone `q₁ ≤ q₂` that of `1 ⊗ Q` is the uncut lift
+`(∑ᵢ θᵢ θ'ᵢ) · 1 ⊗ σ_m(∑ⱼ Op_{e'ⱼ}(bⱼ))`
+(`exists_pos_sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_lTensor`).
+When the `θ'ⱼ` are `1` on the supports of the `θⱼ` and the `θⱼ` add up to `1`, and likewise for
+the `θᵢ`, the scalars are `1` on these cones, as are the two cutoffs of the cut-off external
+product.
+
+That positivity needs, at every nonzero covector, one positive scalar on a factor where the
+covector is nonzero. When the weights of the two sums are the same, `wᵢⱼ = ρᵢ(x) ρ'ⱼ(y)` on pairs
+of charts of `M` and `N`, the two scalars `c₁` of `P ⊗ 1` and `c₂` of `1 ⊗ Q` add up to at least
+`∑ᵢ ∑ⱼ wᵢⱼ` for `0 < |ε| ≤ 1`
+(`TauCeti.sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff`): for each pair, the
+larger of the squared chart frequencies `‖ξₑᵢ‖²` and `‖ηₑ'ⱼ‖²` is at least half their sum, so one
+of the two cutoffs is `1`. Hence if the weights have positive sum, `c₁ > 0` with `ξ ≠ 0` or
+`c₂ > 0` with `η ≠ 0`
+(`TauCeti.pos_and_prodCotangentFst_ne_zero_or_pos_and_prodCotangentSnd_ne_zero`).
+
+**Positivity relative to the uncut block.** At a nonzero covector `ζ`, the two scalars `c₁` of
+the approximations of `P ⊗ 1` and `c₂` of those of `1 ⊗ Q`, summed over the same pairs of charts
+`(eᵢ, e'ⱼ)` with nonnegative weights, cannot both vanish on the relevant component: if `0 < |ε| ≤ 1`
+and the weights of some pair of charts around `p` are positive, then either `ξ ≠ 0` and `c₁ > 0`,
+or `η ≠ 0` and `c₂ > 0`
+(`TauCeti.prodCotangentFst_ne_zero_and_sum_sum_pos_or_prodCotangentSnd_ne_zero_and_sum_sum_pos`),
+because in that pair of charts one of the two ratios in the cutoffs is at least `1 / 2`. So for
+`σ_P` and `σ_Q` bijective at nonzero covectors, a block of these sums whose entries have the
+principal symbols `c₁ σ_P ⊗ 1`, `-c₂ 1 ⊗ σ_Q†`, `c₂ 1 ⊗ σ_Q` and `c₁ σ_P† ⊗ 1` at `ζ` is positive
+relative to the uncut block there
+(`TauCeti.re_inner_sectionClassicalPrincipalSymbol_blockLinearMap_pos`; both results are in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Block`).
+
 The frequencies of a covector in a product chart are the blocks of its frequency in `c`
 (`TauCeti.finAddEquivProd_toDual_symm_comp_inverse_mvfderiv_prodEuclidean`), so the conic cutoff
 of `TauCeti.HomogeneousSymbol.conicLift` reads `χ(‖ξₑ‖² / (ε² (‖ξₑ‖² + ‖ηₑ'‖²)))`, and the frames
@@ -79,6 +120,14 @@ of `TauCeti.HomogeneousSymbol.conicLift` reads `χ(‖ξₑ‖² / (ε² (‖ξ�
 * `TauCeti.exists_pos_forall_sum_sum_conicCutoff_pos_or_sum_sum_conicCutoff_pos`: for small `ε`,
   at every nonzero covector one of the scalars of the two sums is positive, on a nonzero
   component.
+* `exists_pos_sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_rTensor`,
+  `exists_pos_sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_lTensor`:
+  for small `ε`, on the cones `q₂ ≤ q₁` and `q₁ ≤ q₂` of weights on the cotangent bundles, these
+  sums have the uncut lifted principal symbols.
+* `TauCeti.sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff`,
+  `TauCeti.pos_and_prodCotangentFst_ne_zero_or_pos_and_prodCotangentSnd_ne_zero`: the scalars of
+  `P ⊗ 1` and `1 ⊗ Q` with common weights add up to at least the weights, so at a nonzero covector
+  one of them is positive, on a nonzero component.
 
 ## References
 
@@ -94,26 +143,51 @@ noncomputable section
 
 open Bundle Set Function
 open Bundle.Trivialization (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor)
+open OpenPartialHomeomorph
+  (sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem_symm_image)
 open scoped ContDiff Manifold TensorProduct Distributions
 
 namespace TauCeti
+
+/-- The chain of comparisons behind the cones of the product-chart approximations: if
+`b ^ k ≤ C' v`, `v ≤ u` and `u ≤ C a ^ k`, with `a > 0`, `0 ≤ C ≤ S`, `0 ≤ C' ≤ S'` and
+`|ε| (1 + (S S') ^ (1 / k)) ≤ 1`, then a conic cutoff is `1` at `a² / (ε² (a² + b²))`. -/
+private theorem conicCutoff_apply_div_eq_one_of_le_mul (χ : ConicCutoff)
+    {k S S' C C' a b u v ε : ℝ} (hk : 0 < k) (hC : 0 ≤ C) (hC' : 0 ≤ C') (hCS : C ≤ S)
+    (hC'S' : C' ≤ S') (ha : 0 < a) (hb : 0 ≤ b) (hbv : b ^ k ≤ C' * v) (hvu : v ≤ u)
+    (hua : u ≤ C * a ^ k) (hε : ε ≠ 0) (hεD : |ε| ≤ (1 + (S * S') ^ k⁻¹)⁻¹) :
+    χ (a ^ 2 / (ε ^ 2 * (a ^ 2 + b ^ 2))) = 1 := by
+  have hCC : C' * C ≤ S * S' := by
+    rw [mul_comm S]
+    exact mul_le_mul hC'S' hCS hC (hC'.trans hC'S')
+  refine χ.apply_div_eq_one_of_rpow_le hk
+    (mul_nonneg (hC.trans hCS) (hC'.trans hC'S')) ha hb ?_ hε hεD
+  calc b ^ k ≤ C' * v := hbv
+    _ ≤ C' * u := mul_le_mul_of_nonneg_left hvu hC'
+    _ ≤ C' * (C * a ^ k) := mul_le_mul_of_nonneg_left hua hC'
+    _ ≤ S * S' * a ^ k := by
+      rw [← mul_assoc]
+      exact mul_le_mul_of_nonneg_right hCC (Real.rpow_nonneg ha.le _)
 
 section ProductChart
 
 attribute [local instance] prodEuclideanChartedSpace
 
+-- The real structures of the fibres of `E₀` and `E₁` are their underlying real structures, as for
+-- the fibres of `E` in the section on `1 ⊗ Q`, so that the real structures of the external tensor
+-- products, and the lemmas of both sections, agree on the same bundles over `M × N`.
 variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
   [ChartedSpace (CoordinateSpace n) M] [ChartedSpace (CoordinateSpace n') N]
   [T2Space M] [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [IsManifold 𝓘(ℝ, CoordinateSpace n') ∞ N]
   {V₀ : Type*} [NormedAddCommGroup V₀] [NormedSpace ℂ V₀] [FiniteDimensional ℂ V₀]
   {E₀ : M → Type*} [TopologicalSpace (TotalSpace V₀ E₀)] [∀ x, AddCommGroup (E₀ x)]
-  [∀ x, Module ℝ (E₀ x)] [∀ x, Module ℂ (E₀ x)] [∀ x, TopologicalSpace (E₀ x)]
+  [∀ x, Module ℂ (E₀ x)] [∀ x, TopologicalSpace (E₀ x)]
   [FiberBundle V₀ E₀] [VectorBundle ℝ V₀ E₀] [VectorBundle ℂ V₀ E₀]
   [ContMDiffVectorBundle ∞ V₀ E₀ 𝓘(ℝ, CoordinateSpace n)]
   {V₁ : Type*} [NormedAddCommGroup V₁] [NormedSpace ℂ V₁] [FiniteDimensional ℂ V₁]
   {E₁ : M → Type*} [TopologicalSpace (TotalSpace V₁ E₁)] [∀ x, AddCommGroup (E₁ x)]
-  [∀ x, Module ℝ (E₁ x)] [∀ x, Module ℂ (E₁ x)] [∀ x, TopologicalSpace (E₁ x)]
+  [∀ x, Module ℂ (E₁ x)] [∀ x, TopologicalSpace (E₁ x)]
   [FiberBundle V₁ E₁] [VectorBundle ℝ V₁ E₁] [VectorBundle ℂ V₁ E₁]
   [ContMDiffVectorBundle ∞ V₁ E₁ 𝓘(ℝ, CoordinateSpace n)]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
@@ -121,8 +195,7 @@ variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
   [∀ y, Module ℂ (F y)] [∀ y, TopologicalSpace (F y)] [FiberBundle G F] [VectorBundle ℂ G F]
   {m : ℝ}
 
-omit [T2Space M] [T2Space N] [∀ x, Module ℝ (E₀ x)] [VectorBundle ℝ V₀ E₀] [∀ x, Module ℝ (E₁ x)]
-  [VectorBundle ℝ V₁ E₁] in
+omit [T2Space M] [T2Space N] [VectorBundle ℝ V₀ E₀] [VectorBundle ℝ V₁ E₁] in
 /-- Over the base sets, the frames `t₀ ⊠ τ` and `t₁ ⊠ τ` read the operator `r (A ⊗ 1)` of the
 model fibres as `r t₁⁻¹ A t₀ ⊗ 1` on pure tensors. -/
 private theorem externalTensor_symm_smul_mapL_id_continuousLinearMapAt_tmul
@@ -146,7 +219,8 @@ private theorem externalTensor_symm_smul_mapL_id_continuousLinearMapAt_tmul
     Trivialization.externalTensor_symm_apply_tmul ⟨hx₁, hy⟩, ← τ.symmL_apply (R := ℂ) hy,
     τ.symmL_continuousLinearMapAt hy, ExternalTensor.smul_tmul']
 
-variable [VectorBundle ℝ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E₀ F)]
+variable [∀ p, Module ℝ (ExternalTensor ℂ E₀ F p)] [∀ p, Module ℝ (ExternalTensor ℂ E₁ F p)]
+  [VectorBundle ℝ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E₀ F)]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E₀ F)
     𝓘(ℝ, CoordinateSpace (n + n'))]
   [VectorBundle ℝ (ProjectiveTensor ℂ V₁ G) (ExternalTensor ℂ E₁ F)]
@@ -422,6 +496,180 @@ theorem sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLi
   push_cast
   ring
 
+/-- One term of
+`exists_pos_sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_rTensor`: if
+`q₁ ≤ C ‖ξₑ‖ ^ k` over `e⁻¹(supp φ)` and `‖ηₑ'‖ ^ k ≤ C' q₂` over `e'⁻¹(supp θ)`, then for
+`|ε| (1 + (S S') ^ (1 / k)) ≤ 1` the approximation of the chart term has the uncut principal symbol
+on the cone `q₂ ≤ q₁`. -/
+private theorem
+    sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTensor_of_weight_le
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    {e' : OpenPartialHomeomorph N (CoordinateSpace n')}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') ∞ N)
+    (t₀ : Trivialization V₀ (π V₀ E₀)) [MemTrivializationAtlas t₀]
+    (t₁ : Trivialization V₁ (π V₁ E₁)) [MemTrivializationAtlas t₁]
+    (τ : Trivialization G (π G F)) [MemTrivializationAtlas τ]
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ : e.symm '' tsupport φ ⊆ t₁.baseSet)
+    (hψ : e.symm '' tsupport ψ ⊆ t₀.baseSet) {θ θ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)}
+    (hθ : e'.symm '' tsupport θ ⊆ τ.baseSet) (hθ' : e'.symm '' tsupport θ' ⊆ τ.baseSet)
+    (a : ClassicalSymbol n V₀ V₁ m) (χ : ConicCutoff)
+    (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ} (hε : ε ≠ 0) (hR : 1 ≤ R)
+    {k S S' C C' : ℝ} (hk : 0 < k) (hC0 : 0 ≤ C) (hC'0 : 0 ≤ C') (hCS : C ≤ S) (hC'S' : C' ≤ S')
+    {q₁ : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
+    {q₂ : (y : N) → (TangentSpace 𝓘(ℝ, CoordinateSpace n') y →L[ℝ] ℝ) → ℝ}
+    (hC : ∀ x ∈ e.symm '' tsupport φ, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ,
+      q₁ x ξ ≤ C * ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+        (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)‖ ^ k)
+    (hC' : ∀ y ∈ e'.symm '' tsupport θ, ∀ η : TangentSpace 𝓘(ℝ, CoordinateSpace n') y →L[ℝ] ℝ,
+      ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+        (η.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n') e' y).inverse)‖ ^ k ≤ C' * q₂ y η)
+    (hεD : |ε| ≤ (1 + (S * S') ^ k⁻¹)⁻¹) {p : M × N}
+    {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n + n')) p →L[ℝ] ℝ}
+    (hle : q₂ p.2 (prodCotangentSnd p ζ) ≤ q₁ p.1 (prodCotangentFst p ζ)) :
+    haveI := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
+    sectionClassicalPrincipalSymbol m ((e.prodEuclidean e').sectionChartQuantization
+        (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t₀.externalTensor ℂ τ)
+        (t₁.externalTensor ℂ τ) (e.prodEuclideanCutoff e' φ θ) (e.prodEuclideanCutoff e' ψ θ')
+        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hφ hθ)
+        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hψ hθ')
+        ((a.rTensor G).conicLift ((WithLp.fstL 2 ℝ _ _).comp
+          (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
+            ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε hR)) p ζ =
+      ((e'.cutoffPullback he' θ 1 p.2 * e'.cutoffPullback he' θ' 1 p.2 : ℝ) : ℂ) •
+        sectionLiftFstCotangentSymbol F
+          (sectionClassicalPrincipalSymbol m (e.sectionChartQuantization he t₀ t₁ φ ψ hφ hψ a))
+          p ζ := by
+  rw [sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTensor he he' t₀ t₁ τ
+    hφ hψ θ θ' (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hφ hθ)
+    (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hψ hθ')]
+  -- Either the lifted principal symbol vanishes, or the conic cutoff is `1`.
+  set c := e'.cutoffPullback he' θ 1 p.2 * e'.cutoffPullback he' θ' 1 p.2
+  by_cases hc : c = 0
+  · simp [hc]
+  by_cases h0 : p.1 ∉ e.symm '' tsupport φ ∨ prodCotangentFst p ζ = 0
+  · rw [show sectionLiftFstCotangentSymbol F (sectionClassicalPrincipalSymbol m
+        (e.sectionChartQuantization he t₀ t₁ φ ψ hφ hψ a)) p ζ = 0 by
+      rw [sectionLiftFstCotangentSymbol_def]
+      rcases h0 with hx | hξ
+      · rw [sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem_symm_image he t₀ t₁
+          φ ψ hφ hψ a hx, LinearMap.rTensor_zero]
+        -- The two zero maps differ only in writing the fibres as `ExternalTensor ℂ E F p` or
+        -- `E p.1 ⊗[ℂ] F p.2`, which `rfl` unfolds.
+        rfl
+      · rw [hξ, sectionClassicalPrincipalSymbol_zero_covector, LinearMap.rTensor_zero]
+        rfl, smul_zero, smul_zero]
+  obtain ⟨hx, hξ⟩ := not_or.1 h0
+  rw [not_not] at hx
+  -- Over the supports of the cutoffs, `‖ηₑ'‖ ^ k ≤ C' q₂ ≤ C' q₁ ≤ C' C ‖ξₑ‖ ^ k`, so the conic
+  -- cutoff is `1`.
+  have hy : p.2 ∈ e'.symm '' tsupport θ :=
+    OpenPartialHomeomorph.tsupport_cutoffPullback_subset he' θ 1
+      (subset_tsupport _ (left_ne_zero_of_mul hc))
+  have hξ' := norm_pos_iff.2 (toDual_symm_comp_inverse_mvfderiv_ne_zero
+    (IsManifold.maximalAtlas_subset_of_le (show (1 : ℕ∞ω) ≤ ∞ by simp) he)
+    (e.symm_image_tsupport_subset_source φ hx) hξ)
+  rw [conicCutoff_apply_div_eq_one_of_le_mul χ hk hC0 hC'0 hCS hC'S' hξ' (norm_nonneg _)
+    (hC' p.2 hy _) hle (hC p.1 hx _) hε hεD, mul_one]
+
+/-- **For small `ε`, the sum of the approximations of the chart terms of `P ⊗ 1` has the uncut
+principal symbol on the cone `q₂ ≤ q₁`.** Let `∑ᵢ Op_{eᵢ}(aᵢ)` be a finite sum of chart
+quantizations on `M`, `θⱼ`, `θ'ⱼ` cutoffs in charts `e'ⱼ` of `N`, and `q₁`, `q₂` smooth positively
+homogeneous functions of a common degree `k > 0` on the cotangent bundles of `M` and `N`, with `q₂`
+positive at nonzero covectors, such as the squared lengths `|ξ|²`, `|η|²` of covectors for
+Riemannian metrics. There is `ε₀ > 0` such that for every conic cutoff `χ`, frequency cutoff,
+`0 < |ε| ≤ ε₀` and `R ≥ 1`, at every covector `ζ = (ξ, η)` of `M × N` at `p = (x, y)` with
+`q₂(y, η) ≤ q₁(x, ξ)`,
+
+`σ_m(∑ᵢ ∑ⱼ Q_{ε,ij})(p, ζ) = (∑ⱼ θⱼ(y) θ'ⱼ(y)) · σ_m(∑ᵢ Op_{eᵢ}(aᵢ))(x, ξ) ⊗ 1`,
+
+with `θⱼ`, `θ'ⱼ` read on `N` (`OpenPartialHomeomorph.cutoffPullback`). So on this cone no conic
+cutoff remains in the scalar `c` of
+`TauCeti.sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_rTensor`. When
+the `θ'ⱼ` are `1` on the supports of the `θⱼ` and the `θⱼ` add up to `1` on `N`, the scalar is `1`
+and the principal symbol is the lift of that of `∑ᵢ Op_{eᵢ}(aᵢ)`. -/
+theorem
+    exists_pos_sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_rTensor
+    {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {e' : κ → OpenPartialHomeomorph N (CoordinateSpace n')}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') ∞ N)
+    (t₀ : ι → Trivialization V₀ (π V₀ E₀)) [∀ i, MemTrivializationAtlas (t₀ i)]
+    (t₁ : ι → Trivialization V₁ (π V₁ E₁)) [∀ i, MemTrivializationAtlas (t₁ i)]
+    (τ : κ → Trivialization G (π G F)) [∀ j, MemTrivializationAtlas (τ j)]
+    {φ ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (hφ : ∀ i, (e i).symm '' tsupport (φ i) ⊆ (t₁ i).baseSet)
+    (hψ : ∀ i, (e i).symm '' tsupport (ψ i) ⊆ (t₀ i).baseSet)
+    {θ θ' : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ)}
+    (hθ : ∀ j, (e' j).symm '' tsupport (θ j) ⊆ (τ j).baseSet)
+    (hθ' : ∀ j, (e' j).symm '' tsupport (θ' j) ⊆ (τ j).baseSet)
+    (a : ι → ClassicalSymbol n V₀ V₁ m) {k : ℝ} (hk : 0 < k)
+    {q₁ : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
+    {q₂ : (y : N) → (TangentSpace 𝓘(ℝ, CoordinateSpace n') y →L[ℝ] ℝ) → ℝ}
+    (hq₁ : (fun x ξ ↦ (q₁ x ξ : ℂ)) ∈ homogeneousCotangentSymbols n M k)
+    (hq₂ : (fun y η ↦ (q₂ y η : ℂ)) ∈ homogeneousCotangentSymbols n' N k)
+    (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η) :
+    ∃ ε₀, 0 < ε₀ ∧ ∀ (χ : ConicCutoff) (f : FrequencyCutoff (CoordinateSpace (n + n')))
+      {ε R : ℝ} (hε : ε ≠ 0) (hR : 1 ≤ R), |ε| ≤ ε₀ → ∀ (p : M × N)
+      (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n + n')) p →L[ℝ] ℝ),
+      q₂ p.2 (prodCotangentSnd p ζ) ≤ q₁ p.1 (prodCotangentFst p ζ) →
+      haveI := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M)
+        (N := N) ∞
+      sectionClassicalPrincipalSymbol m (∑ i, ∑ j,
+        ((e i).prodEuclidean (e' j)).sectionChartQuantization
+          (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he i) (he' j))
+          ((t₀ i).externalTensor ℂ (τ j)) ((t₁ i).externalTensor ℂ (τ j))
+          ((e i).prodEuclideanCutoff (e' j) (φ i) (θ j))
+          ((e i).prodEuclideanCutoff (e' j) (ψ i) (θ' j))
+          (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor (hφ i) (hθ j))
+          (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor (hψ i) (hθ' j))
+          (((a i).rTensor G).conicLift ((WithLp.fstL 2 ℝ _ _).comp
+            (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
+              ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε hR)) p ζ =
+        ((∑ j, (e' j).cutoffPullback (he' j) (θ j) 1 p.2 *
+            (e' j).cutoffPullback (he' j) (θ' j) 1 p.2 : ℝ) : ℂ) •
+          sectionLiftFstCotangentSymbol F (sectionClassicalPrincipalSymbol m
+            (∑ i, (e i).sectionChartQuantization (he i) (t₀ i) (t₁ i) (φ i) (ψ i) (hφ i) (hψ i)
+              (a i))) p ζ := by
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
+  -- The weights are comparable with the chart frequencies over the supports of the cutoffs.
+  choose C hC0 hC using fun i ↦
+    exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow hq₁ (he i)
+    ((e i).isCompact_symm_image_tsupport (φ i)) ((e i).symm_image_tsupport_subset_source (φ i))
+  choose C' hC'0 hC' using fun j ↦
+    exists_pos_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le_mul hk.ne' hq₂ hq₂pos (he' j)
+    ((e' j).isCompact_symm_image_tsupport (θ j)) ((e' j).symm_image_tsupport_subset_source (θ j))
+  have hD : 0 ≤ (∑ i, C i) * ∑ j, C' j :=
+    mul_nonneg (Finset.sum_nonneg fun i _ ↦ (hC0 i).le) (Finset.sum_nonneg fun j _ ↦ (hC'0 j).le)
+  refine ⟨(1 + ((∑ i, C i) * ∑ j, C' j) ^ k⁻¹)⁻¹,
+    inv_pos.2 (by linarith [Real.rpow_nonneg hD k⁻¹]), fun χ f ε R hε hR hεD p ζ hle ↦ ?_⟩
+  have hmem (i : ι) :=
+    OpenPartialHomeomorph.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators
+      (he i) (t₀ i) (t₁ i) (φ i) (ψ i) (hφ i) (hψ i) (a i)
+  -- The right side is the double sum of the lifts of the principal symbols of the chart terms.
+  have hlift : sectionLiftFstCotangentSymbol F (sectionClassicalPrincipalSymbol m
+      (∑ i, (e i).sectionChartQuantization (he i) (t₀ i) (t₁ i) (φ i) (ψ i) (hφ i) (hψ i)
+        (a i))) p ζ = ∑ i, sectionLiftFstCotangentSymbol F (sectionClassicalPrincipalSymbol m
+          ((e i).sectionChartQuantization (he i) (t₀ i) (t₁ i) (φ i) (ψ i) (hφ i) (hψ i)
+            (a i))) p ζ := by
+    refine ExternalTensor.linearMap_ext fun v w ↦ ?_
+    simp only [sectionLiftFstCotangentSymbol_tmul, LinearMap.sum_apply,
+      sectionClassicalPrincipalSymbol_sum _ fun i _ ↦ hmem i]
+    exact TensorProduct.sum_tmul _ _ _
+  rw [hlift, Finset.smul_sum,
+    sectionClassicalPrincipalSymbol_sum _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
+      OpenPartialHomeomorph.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators
+        _ _ _ _ _ _ _ _]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Complex.ofReal_sum, Finset.sum_smul, sectionClassicalPrincipalSymbol_sum _ fun j _ ↦
+    OpenPartialHomeomorph.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators
+      _ _ _ _ _ _ _ _]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  exact sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTensor_of_weight_le
+    (he i) (he' j) (t₀ i) (t₁ i) (τ j) (hφ i) (hψ i) (hθ j) (hθ' j) (a i) χ f hε hR hk (hC0 i).le
+    (hC'0 j).le (Finset.single_le_sum (fun i _ ↦ (hC0 i).le) (Finset.mem_univ i))
+    (Finset.single_le_sum (fun j _ ↦ (hC'0 j).le) (Finset.mem_univ j)) (hC i) (hC' j) hεD hle
+
 end ProductChart
 
 section Snd
@@ -472,7 +720,8 @@ private theorem externalTensor_symm_smul_mapL_id_left_continuousLinearMapAt_tmul
     Trivialization.externalTensor_symm_apply_tmul ⟨hx, hy₁⟩, ← t.symmL_apply (R := ℂ) hx,
     t.symmL_continuousLinearMapAt hx, ExternalTensor.tmul_smul]
 
-variable [VectorBundle ℝ (ProjectiveTensor ℂ V G₀) (ExternalTensor ℂ E F₀)]
+variable [∀ p, Module ℝ (ExternalTensor ℂ E F₀ p)] [∀ p, Module ℝ (ExternalTensor ℂ E F₁ p)]
+  [VectorBundle ℝ (ProjectiveTensor ℂ V G₀) (ExternalTensor ℂ E F₀)]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V G₀) (ExternalTensor ℂ E F₀)
     𝓘(ℝ, CoordinateSpace (n + n'))]
   [VectorBundle ℝ (ProjectiveTensor ℂ V G₁) (ExternalTensor ℂ E F₁)]
@@ -750,6 +999,173 @@ theorem sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLi
   push_cast
   ring
 
+/-- One term of
+`exists_pos_sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_lTensor`: if
+`q₂ ≤ C ‖ηₑ'‖ ^ k` over `e'⁻¹(supp φ)` and `‖ξₑ‖ ^ k ≤ C' q₁` over `e⁻¹(supp θ)`, then for
+`|ε| (1 + (S S') ^ (1 / k)) ≤ 1` the approximation of the chart term has the uncut principal symbol
+on the cone `q₁ ≤ q₂`. -/
+private theorem
+    sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTensor_of_weight_le
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    {e' : OpenPartialHomeomorph N (CoordinateSpace n')}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') ∞ N)
+    (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+    (τ₀ : Trivialization G₀ (π G₀ F₀)) [MemTrivializationAtlas τ₀]
+    (τ₁ : Trivialization G₁ (π G₁ F₁)) [MemTrivializationAtlas τ₁]
+    {φ ψ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hφ : e'.symm '' tsupport φ ⊆ τ₁.baseSet)
+    (hψ : e'.symm '' tsupport ψ ⊆ τ₀.baseSet) {θ θ' : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    (hθ : e.symm '' tsupport θ ⊆ t.baseSet) (hθ' : e.symm '' tsupport θ' ⊆ t.baseSet)
+    (b : ClassicalSymbol n' G₀ G₁ m) (χ : ConicCutoff)
+    (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ} (hε : ε ≠ 0) (hR : 1 ≤ R)
+    {k S S' C C' : ℝ} (hk : 0 < k) (hC0 : 0 ≤ C) (hC'0 : 0 ≤ C') (hCS : C ≤ S) (hC'S' : C' ≤ S')
+    {q₁ : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
+    {q₂ : (y : N) → (TangentSpace 𝓘(ℝ, CoordinateSpace n') y →L[ℝ] ℝ) → ℝ}
+    (hC : ∀ y ∈ e'.symm '' tsupport φ, ∀ η : TangentSpace 𝓘(ℝ, CoordinateSpace n') y →L[ℝ] ℝ,
+      q₂ y η ≤ C * ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+        (η.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n') e' y).inverse)‖ ^ k)
+    (hC' : ∀ x ∈ e.symm '' tsupport θ, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ,
+      ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+        (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)‖ ^ k ≤ C' * q₁ x ξ)
+    (hεD : |ε| ≤ (1 + (S * S') ^ k⁻¹)⁻¹) {p : M × N}
+    {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n + n')) p →L[ℝ] ℝ}
+    (hle : q₁ p.1 (prodCotangentFst p ζ) ≤ q₂ p.2 (prodCotangentSnd p ζ)) :
+    haveI := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
+    sectionClassicalPrincipalSymbol m ((e.prodEuclidean e').sectionChartQuantization
+        (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t.externalTensor ℂ τ₀)
+        (t.externalTensor ℂ τ₁) (e.prodEuclideanCutoff e' θ φ) (e.prodEuclideanCutoff e' θ' ψ)
+        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hθ hφ)
+        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hθ' hψ)
+        ((b.lTensor V).conicLift ((WithLp.sndL 2 ℝ _ _).comp
+          (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
+            ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε hR)) p ζ =
+      ((e.cutoffPullback he θ 1 p.1 * e.cutoffPullback he θ' 1 p.1 : ℝ) : ℂ) •
+        sectionLiftSndCotangentSymbol E
+          (sectionClassicalPrincipalSymbol m (e'.sectionChartQuantization he' τ₀ τ₁ φ ψ hφ hψ b))
+          p ζ := by
+  rw [sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTensor he he' t τ₀ τ₁
+    hφ hψ θ θ' (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hθ hφ)
+    (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hθ' hψ)]
+  -- Either the lifted principal symbol vanishes, or the conic cutoff is `1`.
+  set c := e.cutoffPullback he θ 1 p.1 * e.cutoffPullback he θ' 1 p.1
+  by_cases hc : c = 0
+  · simp [hc]
+  by_cases h0 : p.2 ∉ e'.symm '' tsupport φ ∨ prodCotangentSnd p ζ = 0
+  · rw [show sectionLiftSndCotangentSymbol E (sectionClassicalPrincipalSymbol m
+        (e'.sectionChartQuantization he' τ₀ τ₁ φ ψ hφ hψ b)) p ζ = 0 by
+      rw [sectionLiftSndCotangentSymbol_def]
+      rcases h0 with hy | hη
+      · rw [sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem_symm_image he' τ₀ τ₁
+          φ ψ hφ hψ b hy, LinearMap.lTensor_zero]
+        -- The two zero maps differ only in writing the fibres as `ExternalTensor ℂ E F p` or
+        -- `E p.1 ⊗[ℂ] F p.2`, which `rfl` unfolds.
+        rfl
+      · rw [hη, sectionClassicalPrincipalSymbol_zero_covector, LinearMap.lTensor_zero]
+        rfl, smul_zero, smul_zero]
+  obtain ⟨hy, hη⟩ := not_or.1 h0
+  rw [not_not] at hy
+  -- Over the supports of the cutoffs, `‖ξₑ‖ ^ k ≤ C' q₁ ≤ C' q₂ ≤ C' C ‖ηₑ'‖ ^ k`, so the conic
+  -- cutoff is `1`.
+  have hx : p.1 ∈ e.symm '' tsupport θ :=
+    OpenPartialHomeomorph.tsupport_cutoffPullback_subset he θ 1
+      (subset_tsupport _ (left_ne_zero_of_mul hc))
+  have hη' := norm_pos_iff.2 (toDual_symm_comp_inverse_mvfderiv_ne_zero
+    (IsManifold.maximalAtlas_subset_of_le (show (1 : ℕ∞ω) ≤ ∞ by simp) he')
+    (e'.symm_image_tsupport_subset_source φ hy) hη)
+  rw [add_comm (‖_‖ ^ 2), conicCutoff_apply_div_eq_one_of_le_mul χ hk hC0 hC'0 hCS hC'S' hη'
+    (norm_nonneg _) (hC' p.1 hx _) hle (hC p.2 hy _) hε hεD, mul_one]
+
+/-- **For small `ε`, the sum of the approximations of the chart terms of `1 ⊗ Q` has the uncut
+principal symbol on the cone `q₁ ≤ q₂`.** This is the counterpart of
+`exists_pos_sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_rTensor`
+for a finite sum `∑ⱼ Op_{e'ⱼ}(bⱼ)` of chart quantizations on `N` and cutoffs `θᵢ`, `θ'ᵢ` in charts
+`eᵢ` of `M`, now with `q₁` positive at nonzero covectors: there is `ε₀ > 0` such that for every
+conic cutoff `χ`, frequency cutoff, `0 < |ε| ≤ ε₀` and `R ≥ 1`, at every covector `ζ = (ξ, η)` of
+`M × N` at `p = (x, y)` with `q₁(x, ξ) ≤ q₂(y, η)`,
+
+`σ_m(∑ᵢ ∑ⱼ Q_{ε,ij})(p, ζ) = (∑ᵢ θᵢ(x) θ'ᵢ(x)) · 1 ⊗ σ_m(∑ⱼ Op_{e'ⱼ}(bⱼ))(y, η)`. -/
+theorem
+    exists_pos_sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_lTensor
+    {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {e' : κ → OpenPartialHomeomorph N (CoordinateSpace n')}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') ∞ N)
+    (t : ι → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
+    (τ₀ : κ → Trivialization G₀ (π G₀ F₀)) [∀ j, MemTrivializationAtlas (τ₀ j)]
+    (τ₁ : κ → Trivialization G₁ (π G₁ F₁)) [∀ j, MemTrivializationAtlas (τ₁ j)]
+    {φ ψ : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ)}
+    (hφ : ∀ j, (e' j).symm '' tsupport (φ j) ⊆ (τ₁ j).baseSet)
+    (hψ : ∀ j, (e' j).symm '' tsupport (ψ j) ⊆ (τ₀ j).baseSet)
+    {θ θ' : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (hθ : ∀ i, (e i).symm '' tsupport (θ i) ⊆ (t i).baseSet)
+    (hθ' : ∀ i, (e i).symm '' tsupport (θ' i) ⊆ (t i).baseSet)
+    (b : κ → ClassicalSymbol n' G₀ G₁ m) {k : ℝ} (hk : 0 < k)
+    {q₁ : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
+    {q₂ : (y : N) → (TangentSpace 𝓘(ℝ, CoordinateSpace n') y →L[ℝ] ℝ) → ℝ}
+    (hq₁ : (fun x ξ ↦ (q₁ x ξ : ℂ)) ∈ homogeneousCotangentSymbols n M k)
+    (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ)
+    (hq₂ : (fun y η ↦ (q₂ y η : ℂ)) ∈ homogeneousCotangentSymbols n' N k) :
+    ∃ ε₀, 0 < ε₀ ∧ ∀ (χ : ConicCutoff) (f : FrequencyCutoff (CoordinateSpace (n + n')))
+      {ε R : ℝ} (hε : ε ≠ 0) (hR : 1 ≤ R), |ε| ≤ ε₀ → ∀ (p : M × N)
+      (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n + n')) p →L[ℝ] ℝ),
+      q₁ p.1 (prodCotangentFst p ζ) ≤ q₂ p.2 (prodCotangentSnd p ζ) →
+      haveI := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M)
+        (N := N) ∞
+      sectionClassicalPrincipalSymbol m (∑ i, ∑ j,
+        ((e i).prodEuclidean (e' j)).sectionChartQuantization
+          (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he i) (he' j))
+          ((t i).externalTensor ℂ (τ₀ j)) ((t i).externalTensor ℂ (τ₁ j))
+          ((e i).prodEuclideanCutoff (e' j) (θ i) (φ j))
+          ((e i).prodEuclideanCutoff (e' j) (θ' i) (ψ j))
+          (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor (hθ i) (hφ j))
+          (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor (hθ' i) (hψ j))
+          (((b j).lTensor V).conicLift ((WithLp.sndL 2 ℝ _ _).comp
+            (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
+              ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε hR)) p ζ =
+        ((∑ i, (e i).cutoffPullback (he i) (θ i) 1 p.1 *
+            (e i).cutoffPullback (he i) (θ' i) 1 p.1 : ℝ) : ℂ) •
+          sectionLiftSndCotangentSymbol E (sectionClassicalPrincipalSymbol m
+            (∑ j, (e' j).sectionChartQuantization (he' j) (τ₀ j) (τ₁ j) (φ j) (ψ j) (hφ j)
+              (hψ j) (b j))) p ζ := by
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
+  -- The weights are comparable with the chart frequencies over the supports of the cutoffs.
+  choose C hC0 hC using fun j ↦
+    exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow hq₂ (he' j)
+    ((e' j).isCompact_symm_image_tsupport (φ j)) ((e' j).symm_image_tsupport_subset_source (φ j))
+  choose C' hC'0 hC' using fun i ↦
+    exists_pos_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le_mul hk.ne' hq₁ hq₁pos (he i)
+    ((e i).isCompact_symm_image_tsupport (θ i)) ((e i).symm_image_tsupport_subset_source (θ i))
+  have hD : 0 ≤ (∑ j, C j) * ∑ i, C' i :=
+    mul_nonneg (Finset.sum_nonneg fun j _ ↦ (hC0 j).le) (Finset.sum_nonneg fun i _ ↦ (hC'0 i).le)
+  refine ⟨(1 + ((∑ j, C j) * ∑ i, C' i) ^ k⁻¹)⁻¹,
+    inv_pos.2 (by linarith [Real.rpow_nonneg hD k⁻¹]), fun χ f ε R hε hR hεD p ζ hle ↦ ?_⟩
+  have hmem (j : κ) :=
+    OpenPartialHomeomorph.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators
+      (he' j) (τ₀ j) (τ₁ j) (φ j) (ψ j) (hφ j) (hψ j) (b j)
+  -- The right side is the double sum of the lifts of the principal symbols of the chart terms.
+  have hlift : sectionLiftSndCotangentSymbol E (sectionClassicalPrincipalSymbol m
+      (∑ j, (e' j).sectionChartQuantization (he' j) (τ₀ j) (τ₁ j) (φ j) (ψ j) (hφ j) (hψ j)
+        (b j))) p ζ = ∑ j, sectionLiftSndCotangentSymbol E (sectionClassicalPrincipalSymbol m
+          ((e' j).sectionChartQuantization (he' j) (τ₀ j) (τ₁ j) (φ j) (ψ j) (hφ j) (hψ j)
+            (b j))) p ζ := by
+    refine ExternalTensor.linearMap_ext fun v w ↦ ?_
+    simp only [sectionLiftSndCotangentSymbol_tmul, LinearMap.sum_apply,
+      sectionClassicalPrincipalSymbol_sum _ fun j _ ↦ hmem j]
+    exact TensorProduct.tmul_sum _ _ _
+  rw [hlift, Complex.ofReal_sum, Finset.sum_smul,
+    sectionClassicalPrincipalSymbol_sum _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
+      OpenPartialHomeomorph.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators
+        _ _ _ _ _ _ _ _]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Finset.smul_sum, sectionClassicalPrincipalSymbol_sum _ fun j _ ↦
+    OpenPartialHomeomorph.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators
+      _ _ _ _ _ _ _ _]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  exact sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTensor_of_weight_le
+    (he i) (he' j) (t i) (τ₀ j) (τ₁ j) (hφ j) (hψ j) (hθ i) (hθ' i) (b j) χ f hε hR hk (hC0 j).le
+    (hC'0 i).le (Finset.single_le_sum (fun j _ ↦ (hC0 j).le) (Finset.mem_univ j))
+    (Finset.single_le_sum (fun i _ ↦ (hC'0 i).le) (Finset.mem_univ i)) (hC j) (hC' i) hεD hle
+
 end Snd
 
 /-! ### At every covector, one of the two cutoff scalars is positive -/
@@ -930,5 +1346,130 @@ theorem exists_pos_forall_sum_sum_conicCutoff_pos_or_sum_sum_conicCutoff_pos
     exact mul_pos hj₂ hi₂
 
 end Positive
+
+/-! ### The two cut-off scalars do not vanish together -/
+
+section CutoffScalars
+
+attribute [local instance] prodEuclideanChartedSpace
+
+variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
+  [ChartedSpace (CoordinateSpace n) M] [ChartedSpace (CoordinateSpace n') N]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) 1 M] [IsManifold 𝓘(ℝ, CoordinateSpace n') 1 N]
+  {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {e' : κ → OpenPartialHomeomorph N (CoordinateSpace n')}
+
+/-- **The cut-off scalars of `P ⊗ 1` and `1 ⊗ Q` add up to at least the weights.** Let `w i j ≥ 0`
+be weights on pairs of charts `eᵢ` of `M` and `e'ⱼ` of `N`, nonzero only when `p = (x, y)` lies in
+both chart sources, and let `ξᵢ` and `ηⱼ` be the frequencies in `eᵢ` and `e'ⱼ` of the components
+on `M` and `N` of a nonzero covector `ζ` at `p`. For `0 < |ε| ≤ 1` and every conic cutoff `χ`,
+
+`∑ᵢ ∑ⱼ wᵢⱼ ≤ c₁ + c₂`, `c₁ = ∑ᵢ ∑ⱼ wᵢⱼ χ(‖ξᵢ‖² / (ε² (‖ξᵢ‖² + ‖ηⱼ‖²)))`,
+`c₂ = ∑ᵢ ∑ⱼ wᵢⱼ χ(‖ηⱼ‖² / (ε² (‖ξᵢ‖² + ‖ηⱼ‖²)))`.
+
+With `wᵢⱼ = ρᵢ(x) ρ'ⱼ(y)` for the weights `ρᵢ`, `ρ'ⱼ` of chart decompositions of `P` and `Q`,
+when the products `θ θ'` of the localizing cutoffs are `ρ'ⱼ` on `N` and `ρᵢ` on `M`, `c₁` and `c₂`
+are the scalars by which the principal symbols of the product-chart approximations of `P ⊗ 1`
+and `1 ⊗ Q` are multiples of the lifts of `σ_P` and `σ_Q`
+(`TauCeti.sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_rTensor`,
+`TauCeti.sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_lTensor`).
+For partitions of unity the weights add up to `1`, so `c₁ + c₂ ≥ 1`. -/
+theorem sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
+    (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') 1 N)
+    (χ : ConicCutoff) {ε : ℝ} (hε : ε ≠ 0) (hε1 : |ε| ≤ 1) {p : M × N} {w : ι → κ → ℝ}
+    (hw : ∀ i j, 0 ≤ w i j)
+    (hwe : ∀ i j, w i j ≠ 0 → p.1 ∈ (e i).source ∧ p.2 ∈ (e' j).source)
+    {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n + n')) p →L[ℝ] ℝ} (hζ : ζ ≠ 0) :
+    ∑ i, ∑ j, w i j ≤
+      ∑ i, ∑ j, w i j *
+          χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+              ((prodCotangentFst p ζ).comp
+                (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 /
+            (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+              ((prodCotangentFst p ζ).comp
+                (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
+              ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+                ((prodCotangentSnd p ζ).comp
+                  (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2))) +
+        ∑ i, ∑ j, w i j *
+          χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+              ((prodCotangentSnd p ζ).comp
+                (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2 /
+            (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+              ((prodCotangentFst p ζ).comp
+                (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
+              ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+                ((prodCotangentSnd p ζ).comp
+                  (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2))) := by
+  simp only [← Finset.sum_add_distrib, ← mul_add]
+  refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_
+  rcases (hw i j).eq_or_lt with h | h
+  · simp [← h]
+  obtain ⟨hx, hy⟩ := hwe i j h.ne'
+  -- Both components of `ζ` vanish only if `ζ` does, so one of the two frequencies is nonzero.
+  have hpos : 0 < ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+        ((prodCotangentFst p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
+      ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+        ((prodCotangentSnd p ζ).comp
+          (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2 := by
+    by_cases hξ : prodCotangentFst p ζ = 0
+    · have hη : prodCotangentSnd p ζ ≠ 0 := fun hη ↦
+        hζ (prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff.1 ⟨hξ, hη⟩)
+      exact add_pos_of_nonneg_of_pos (sq_nonneg _)
+        (pow_pos (norm_pos_iff.2 (toDual_symm_comp_inverse_mvfderiv_ne_zero (he' j) hy hη)) 2)
+    · exact add_pos_of_pos_of_nonneg
+        (pow_pos (norm_pos_iff.2 (toDual_symm_comp_inverse_mvfderiv_ne_zero (he i) hx hξ)) 2)
+        (sq_nonneg _)
+  exact le_mul_of_one_le_right h.le
+    (χ.one_le_apply_div_add_apply_div hpos.ne' hε hε1)
+
+/-- **One of the two cut-off scalars is positive, on a nonzero component.** In the setting of
+`TauCeti.sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff`, if the weights `wᵢⱼ`
+have positive sum, then at every nonzero covector `ζ` either the scalar `c₁` of `P ⊗ 1` is positive
+and the component `ξ` of `ζ` on `M` is nonzero, or the scalar `c₂` of `1 ⊗ Q` is positive and the
+component `η` on `N` is nonzero. So where `c₁ > 0` the principal symbol of an elliptic `P` is
+invertible at `ξ`, and where `c₂ > 0` that of an elliptic `Q` is invertible at `η`: the rescaled
+external product block of `c₁ σ_P` and `c₂ σ_Q` is then positive relative to the uncut block
+(`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left`,
+`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_right`). -/
+theorem pos_and_prodCotangentFst_ne_zero_or_pos_and_prodCotangentSnd_ne_zero
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
+    (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') 1 N)
+    (χ : ConicCutoff) {ε : ℝ} (hε : ε ≠ 0) (hε1 : |ε| ≤ 1) {p : M × N} {w : ι → κ → ℝ}
+    (hw : ∀ i j, 0 ≤ w i j) (hw0 : 0 < ∑ i, ∑ j, w i j)
+    (hwe : ∀ i j, w i j ≠ 0 → p.1 ∈ (e i).source ∧ p.2 ∈ (e' j).source)
+    {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n + n')) p →L[ℝ] ℝ} (hζ : ζ ≠ 0) :
+    (0 < ∑ i, ∑ j, w i j *
+          χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+              ((prodCotangentFst p ζ).comp
+                (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 /
+            (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+              ((prodCotangentFst p ζ).comp
+                (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
+              ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+                ((prodCotangentSnd p ζ).comp
+                  (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2))) ∧
+        prodCotangentFst p ζ ≠ 0) ∨
+      (0 < ∑ i, ∑ j, w i j *
+          χ (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+              ((prodCotangentSnd p ζ).comp
+                (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2 /
+            (ε ^ 2 * (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+              ((prodCotangentFst p ζ).comp
+                (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) p.1).inverse)‖ ^ 2 +
+              ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n')).symm
+                ((prodCotangentSnd p ζ).comp
+                  (mvfderiv 𝓘(ℝ, CoordinateSpace n') (e' j) p.2).inverse)‖ ^ 2))) ∧
+        prodCotangentSnd p ζ ≠ 0) := by
+  have hle := sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff he he' χ hε hε1 hw
+    hwe hζ
+  -- One of the two scalars is positive, and it vanishes if the component of `ζ` that its cutoffs
+  -- measure does, as `χ 0 = 0`.
+  obtain h | h := lt_or_lt_of_add_lt_add ((add_zero (0 : ℝ)).trans_lt (hw0.trans_le hle))
+  · exact .inl ⟨h, fun hξ ↦ h.ne' (by simp [hξ])⟩
+  · exact .inr ⟨h, fun hη ↦ h.ne' (by simp [hη])⟩
+
+end CutoffScalars
 
 end TauCeti
