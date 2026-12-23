@@ -36,7 +36,10 @@ lattice annihilate each other. It is the pairing scheme
 `TauCeti.AlgebraicGeometry.pairingSchemeι`, is a closed immersion into the incidence scheme of
 the chain. When `O` is a discrete valuation ring and the chain is self-dual, this is the local
 model of Rapoport and Zink of `GSp_{2m}` for the lattice chain and its minuscule cocharacter. Its
-flatness is not treated here.
+generic fibre is identified with the Lagrangian Grassmannian in
+`TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Symplectic.GenericFiber`
+(`TauCeti.AlgebraicGeometry.isIso_pullback_map_standardSymplecticChainProjection`). Its flatness
+is not treated here.
 
 The summands attached to dual lattices are not merely orthogonal: each is the orthogonal of the
 other (`TauCeti.AlgebraicGeometry.standardSymplecticChain_toSubmodule_eq_orthogonal`), because

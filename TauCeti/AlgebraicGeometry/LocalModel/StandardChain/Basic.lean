@@ -50,6 +50,10 @@ of the chain, and that a chain of period one gives the Grassmannian of `O^h`
   transition of the chain `a`.
 * `TauCeti.AlgebraicGeometry.standardChainTransition π a i`: the `i`th transition of the chain
   `a`, from the lattice `Λ_{a (i+1)}` to `Λ_{a i}`, in the standard bases.
+* `TauCeti.AlgebraicGeometry.standardLatticeInclusion O π j`: the inclusion of `Λ_j` in `Λ_0`, in
+  the standard bases.
+* `TauCeti.AlgebraicGeometry.standardChainPeriodMap O π a i`: the inclusion of `π Λ_{a 0}` in
+  `Λ_{a i}`, in the standard bases.
 * `TauCeti.AlgebraicGeometry.standardChainScheme O π q a`: the incidence scheme of the chain.
 
 ## Main results
@@ -61,6 +65,8 @@ of the chain, and that a chain of period one gives the Grassmannian of `O^h`
   by exactly one transition of the period.
 * `TauCeti.AlgebraicGeometry.prod_ofFn_standardChainTransition`: the transitions around one
   period compose to multiplication by `π`.
+* `TauCeti.AlgebraicGeometry.map_standardChainPeriodMap_le`: a family of submodules compatible with
+  the transitions is compatible with the inclusions `π Λ_{a 0} ⊆ Λ_{a i}`.
 * `TauCeti.AlgebraicGeometry.isIso_transitionSchemeπ_standardChainTransition`: for a chain of
   period one, the incidence scheme is the Grassmannian.
 
@@ -78,7 +84,7 @@ public section
 
 universe u
 
-open CategoryTheory _root_.AlgebraicGeometry
+open CategoryTheory _root_.AlgebraicGeometry TensorProduct
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -92,19 +98,26 @@ def standardChainStep (a : Fin r → Fin h) (i : Fin r) : Finset (Fin h) :=
   if a i < a (finRotate r i) then Finset.Ico (a i) (a (finRotate r i))
   else (Finset.Ico (a (finRotate r i)) (a i))ᶜ
 
+/-- Membership in the step from `a i` to `a (i+1)`, by whether the lattice index grows. -/
+theorem mem_standardChainStep_iff {a : Fin r → Fin h} {i : Fin r} {k : Fin h} :
+    k ∈ standardChainStep a i ↔ if a i < a (finRotate r i) then a i ≤ k ∧ k < a (finRotate r i)
+      else ¬(a (finRotate r i) ≤ k ∧ k < a i) := by
+  rw [standardChainStep]
+  split_ifs <;> simp only [Finset.mem_compl, Finset.mem_Ico]
+
 /-- Before the last index, the step of a strictly increasing chain is the interval from `a i` to
 the next lattice index. -/
 theorem mem_standardChainStep_of_ne_last {m : ℕ} {a : Fin (m + 1) → Fin h} (ha : StrictMono a)
     {i : Fin (m + 1)} (hi : i ≠ Fin.last m) {k : Fin h} :
     k ∈ standardChainStep a i ↔ a i ≤ k ∧ k < a (finRotate _ i) := by
-  rw [standardChainStep, ite_eq_left (ha ((lt_finRotate_iff_ne_last i).2 hi)), Finset.mem_Ico]
+  rw [mem_standardChainStep_iff, ite_eq_left (ha ((lt_finRotate_iff_ne_last i).2 hi))]
 
 /-- The last step of a monotone chain, the periodicity step, is the complement of the interval
 from `a 0` to the last lattice index. -/
 theorem mem_standardChainStep_last {m : ℕ} {a : Fin (m + 1) → Fin h} (ha : Monotone a)
     {k : Fin h} : k ∈ standardChainStep a (Fin.last m) ↔ ¬(a 0 ≤ k ∧ k < a (Fin.last m)) := by
-  rw [standardChainStep, finRotate_last, ite_eq_right (not_lt.2 (ha (Fin.zero_le (Fin.last m)))),
-    Finset.mem_compl, Finset.mem_Ico]
+  rw [mem_standardChainStep_iff, finRotate_last,
+    ite_eq_right (not_lt.2 (ha (Fin.zero_le (Fin.last m))))]
 
 /-- **Every basis vector is rescaled by exactly one transition of the period.** The steps of a
 standard lattice chain partition the basis vectors. -/
@@ -202,6 +215,74 @@ theorem standardChainTransition_eq_smul_one (a : Fin 1 → Fin h) (i : Fin 1) :
     standardChainTransition R π a i = π • 1 := by
   ext x k
   simp [standardChainDiag, standardChainStep]
+
+variable (R) in
+/-- The inclusion of the standard lattice `Λ_j` in `Λ_0 = R^h`, in the standard bases: the diagonal
+endomorphism of `R^h` with entries `π` at the indices `k < j` and `1` elsewhere. -/
+noncomputable def standardLatticeInclusion (j : Fin h) : Module.End R (Fin h → R) :=
+  LinearMap.mulLeft R fun k ↦ if k < j then π else 1
+
+@[simp]
+theorem standardLatticeInclusion_apply (j : Fin h) (x : Fin h → R) :
+    standardLatticeInclusion R π j x = (fun k ↦ if k < j then π else 1) * x :=
+  (rfl)
+
+variable (R) in
+/-- The inclusion of the first lattice of the next period, `π Λ_{a 0} ⊆ Λ_{a i}`, in the standard
+bases: the diagonal endomorphism of `R^h` with entries `1` at the indices `k` with
+`a 0 ≤ k < a i` and `π` elsewhere. -/
+noncomputable def standardChainPeriodMap (a : Fin (r + 1) → Fin h) (i : Fin (r + 1)) :
+    Module.End R (Fin h → R) :=
+  LinearMap.mulLeft R fun k ↦ if a 0 ≤ k ∧ k < a i then 1 else π
+
+@[simp]
+theorem standardChainPeriodMap_apply (a : Fin (r + 1) → Fin h) (i : Fin (r + 1))
+    (x : Fin h → R) :
+    standardChainPeriodMap R π a i x = (fun k ↦ if a 0 ≤ k ∧ k < a i then 1 else π) * x :=
+  (rfl)
+
+/-- The inclusion of `π Λ_{a 0}` in the last lattice of the period is the periodicity
+transition. -/
+theorem standardChainPeriodMap_last {a : Fin (r + 1) → Fin h} (ha : Monotone a) :
+    standardChainPeriodMap R π a (Fin.last r) = standardChainTransition R π a (Fin.last r) := by
+  refine LinearMap.ext fun x ↦ funext fun k ↦ ?_
+  have hk := mem_standardChainStep_last (k := k) ha
+  rw [standardChainPeriodMap_apply, standardChainTransition_apply, standardChainDiag, Pi.mul_apply]
+  grind
+
+/-- The inclusion of `π Λ_{a 0}` in a lattice of the period is its inclusion in the next lattice
+followed by the transition. -/
+theorem standardChainTransition_comp_standardChainPeriodMap {a : Fin (r + 1) → Fin h}
+    (ha : StrictMono a) (i : Fin r) :
+    standardChainTransition R π a i.castSucc ∘ₗ standardChainPeriodMap R π a i.succ =
+      standardChainPeriodMap R π a i.castSucc := by
+  refine LinearMap.ext fun x ↦ funext fun k ↦ ?_
+  have hi : finRotate (r + 1) i.castSucc = i.succ := finRotate_of_lt i.isLt
+  have hk := mem_standardChainStep_of_ne_last (k := k) ha (Fin.castSucc_ne_last i)
+  have h₀ := ha.monotone (Fin.zero_le i.castSucc)
+  have h₁ := ha i.castSucc_lt_succ
+  rw [hi] at hk
+  rw [LinearMap.comp_apply, standardChainPeriodMap_apply, standardChainPeriodMap_apply,
+    standardChainTransition_apply, standardChainDiag, Pi.mul_apply, Pi.mul_apply]
+  grind
+
+/-- **Compatibility with the period inclusions.** A family of submodules `N i` of the base changes
+of the lattices `Λ_{a i}` that is compatible with the transitions of the chain is compatible with
+the inclusions `π Λ_{a 0} ⊆ Λ_{a i}`. -/
+theorem map_standardChainPeriodMap_le {A : Type*} [CommRing A] [Algebra R A]
+    {a : Fin (r + 1) → Fin h} (ha : StrictMono a)
+    {N : Fin (r + 1) → Submodule A (A ⊗[R] (Fin h → R))}
+    (hN : ∀ i, (N (finRotate _ i)).map ((standardChainTransition R π a i).baseChange A) ≤ N i)
+    (i : Fin (r + 1)) :
+    (N 0).map ((standardChainPeriodMap R π a i).baseChange A) ≤ N i := by
+  induction i using Fin.reverseInduction with
+  | last =>
+    simpa only [standardChainPeriodMap_last π ha.monotone, finRotate_last] using hN (Fin.last r)
+  | cast i ih =>
+    have hi : finRotate (r + 1) i.castSucc = i.succ := finRotate_of_lt i.isLt
+    rw [← standardChainTransition_comp_standardChainPeriodMap π ha, LinearMap.baseChange_comp,
+      Submodule.map_comp]
+    exact (Submodule.map_mono ih).trans (by simpa only [hi] using hN i.castSucc)
 
 variable (R) in
 /-- The incidence scheme of the standard periodic lattice chain `a` and the quotient rank `q`:

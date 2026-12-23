@@ -1,0 +1,366 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Grassmannian.Isotropic.Basic
+public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.GenericFiber
+public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Symplectic.Basic
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+
+/-!
+# The generic fibre of a standard symplectic lattice chain
+
+Let `R` be a commutative ring with an element `π`, and let `a` be a standard lattice chain in
+`R[1/π]^(2m)`, with the antidiagonal alternating form `Q` (`TauCeti.JAntidiag`). The restriction of
+`Q` to the standard lattice `Λ_j`, read in its standard basis, is an alternating form
+`TauCeti.AlgebraicGeometry.standardLatticeForm R π m j` on `R^(2m)`. It is `Q` itself for `j = 0`,
+and it becomes perfect wherever `π` is invertible. The *Lagrangian Grassmannian* of `Λ_j`
+(`TauCeti.AlgebraicGeometry.standardLagrangianGrassmannian`) is the closed subscheme of the
+Grassmannian of `R^(2m)` of quotient rank `m` over which this form vanishes on the tautological
+submodule.
+
+Suppose that the chain is strictly increasing and contains the dual lattice of its first lattice.
+Then the first summand of every point of the symplectic incidence scheme is isotropic for the
+restricted form, even where `π` is not invertible, so the projection to the first lattice maps the
+symplectic incidence scheme to the Lagrangian Grassmannian of `Λ_{a 0}`
+(`TauCeti.AlgebraicGeometry.standardSymplecticChainProjection`). This file proves that the
+projection becomes an isomorphism after every base change that inverts `π`. Over a discrete
+valuation ring with uniformizer `π` this identifies the generic fibre of the symplectic local model
+with the Lagrangian Grassmannian of the symplectic space.
+
+The proof compares the pairings of the lattices. Inside `R[1/π]^(2m)` the form `Q` pairs `Λ_j` with
+`Λ_{2m - j}` to `π` times the perfect pairing of `Λ_j` with its dual lattice
+`Λ_{-j} = π⁻¹ Λ_{2m - j}`
+(`TauCeti.AlgebraicGeometry.compl₁₂_standardLatticeInclusion_neg`). Where `π` is invertible all
+summands of a point have the same image in the base change of `Λ_0`, and every annihilator condition
+says that this image is isotropic for `Q`.
+
+## Main definitions
+
+* `TauCeti.AlgebraicGeometry.standardLatticeForm R π m j`: the restriction of the antidiagonal
+  form to the lattice `Λ_j`.
+* `TauCeti.AlgebraicGeometry.standardLagrangianGrassmannian R π m j`: the points of the
+  Grassmannian of `Λ_j` of quotient rank `m` that are isotropic for this form.
+* `TauCeti.AlgebraicGeometry.standardSymplecticChainProjection`: the projection of the symplectic
+  incidence scheme to the Lagrangian Grassmannian of the first lattice.
+
+## Main results
+
+* `TauCeti.AlgebraicGeometry.isPerfPair_baseChange_standardLatticeForm`: the restricted form is a
+  perfect pairing wherever `π` is invertible.
+* `TauCeti.AlgebraicGeometry.toSubmodule_eq_orthogonal_of_le_orthogonal`: wherever `π` is
+  invertible, the points of this Grassmannian are their own orthogonals.
+* `TauCeti.AlgebraicGeometry.standardSymplecticChain_le_orthogonal`: the first summand of a point
+  of the symplectic incidence scheme is isotropic for the restricted form, over every algebra.
+* `TauCeti.AlgebraicGeometry.isIso_pullback_map_standardSymplecticChainProjection`: the projection
+  becomes an isomorphism after every base change that inverts `π`.
+
+## References
+
+* U. Görtz, *On the flatness of local models for the symplectic group*, Adv. Math. 176 (2003), §2,
+  for the standard self-dual lattice chains and the generic fibre of the symplectic local models.
+* M. Rapoport, Th. Zink, *Period spaces for p-divisible groups*, Annals of Mathematics Studies
+  141 (1996), Definition 3.27.
+-/
+
+public section
+
+universe u
+
+open CategoryTheory _root_.AlgebraicGeometry Matrix Module.Grassmannian TensorProduct
+open scoped Module.Grassmannian
+
+namespace TauCeti.AlgebraicGeometry
+
+variable {R : Type u} [CommRing R] {π : R} {m : ℕ}
+
+/-! ### The restriction of the symplectic form to a standard lattice -/
+
+section Form
+
+variable (R π m) in
+/-- The restriction of the antidiagonal alternating form `Q` to the standard lattice
+`Λ_j = π R e₀ ⊕ ⋯ ⊕ π R e_{j-1} ⊕ R e_j ⊕ ⋯`, in the standard basis `π e₀, …, π e_{j-1}, e_j, …`. -/
+noncomputable def standardLatticeForm (j : Fin (m + m)) :
+    LinearMap.BilinForm R (Fin (m + m) → R) :=
+  (toBilin' (JAntidiag m R)).compl₁₂ (standardLatticeInclusion R π j)
+    (standardLatticeInclusion R π j)
+
+@[simp]
+theorem standardLatticeForm_apply (j : Fin (m + m)) (x y : Fin (m + m) → R) :
+    standardLatticeForm R π m j x y =
+      toBilin' (JAntidiag m R) (standardLatticeInclusion R π j x)
+        (standardLatticeInclusion R π j y) :=
+  (rfl)
+
+/-- The base change of the restricted form is the pullback of the base change of the antidiagonal
+form along the inclusion of the lattice in `Λ_0`. -/
+theorem baseChange_standardLatticeForm (A : Type*) [CommRing A] [Algebra R A]
+    (j : Fin (m + m)) :
+    (standardLatticeForm R π m j).baseChange A =
+      ((toBilin' (JAntidiag m R)).baseChange A).compl₁₂
+        ((standardLatticeInclusion R π j).baseChange A)
+        ((standardLatticeInclusion R π j).baseChange A) :=
+  LinearMap.BilinForm.baseChange_compl₁₂ _ _ _
+
+/-- The restriction to `Λ_0` is the antidiagonal form itself. -/
+theorem standardLatticeForm_of_val_eq_zero {j : Fin (m + m)} (hj : j.val = 0) :
+    standardLatticeForm R π m j = toBilin' (JAntidiag m R) := by
+  have h : standardLatticeInclusion R π j = LinearMap.id := by
+    refine LinearMap.ext fun x ↦ funext fun k ↦ ?_
+    simp [standardLatticeInclusion_apply, Fin.lt_def, hj]
+  rw [standardLatticeForm, h, LinearMap.compl₁₂_id_id]
+
+/-- The restriction of the antidiagonal form to a standard lattice is alternating. -/
+theorem isAlt_standardLatticeForm (j : Fin (m + m)) : (standardLatticeForm R π m j).IsAlt :=
+  fun _ ↦ isAlt_toBilin'_JAntidiag R _
+
+/-- **The restricted form is generically perfect.** Where the period parameter is invertible, the
+restriction of the antidiagonal form to a standard lattice is a perfect pairing. -/
+theorem isPerfPair_baseChange_standardLatticeForm {A : Type u} [CommRing A] [Algebra R A]
+    (hπ : IsUnit (algebraMap R A π)) (j : Fin (m + m)) :
+    ((standardLatticeForm R π m j).baseChange A).IsPerfPair := by
+  let e := LinearEquiv.ofBijective _ (bijective_baseChange_standardLatticeInclusion π hπ j)
+  refine LinearMap.IsPerfPair.congr ((toBilin' (JAntidiag m R)).baseChange A) e e _ ?_
+  rw [baseChange_standardLatticeForm]
+  ext x y
+  simp [e]
+
+/-- **Isotropic points are generically Lagrangian.** Where the period parameter is invertible, a
+point of the Grassmannian of `R^(2m)` of quotient rank `m` that is isotropic for the restriction of
+the antidiagonal form to `Λ_j` is its own orthogonal. -/
+theorem toSubmodule_eq_orthogonal_of_le_orthogonal {A : Type u} [CommRing A] [Algebra R A]
+    (hπ : IsUnit (algebraMap R A π)) {j : Fin (m + m)} {N : G(m, A ⊗[R] (Fin (m + m) → R); A)}
+    (hN : N.toSubmodule ≤
+      ((standardLatticeForm R π m j).baseChange A).orthogonal N.toSubmodule) :
+    N.toSubmodule = ((standardLatticeForm R π m j).baseChange A).orthogonal N.toSubmodule := by
+  have := isPerfPair_baseChange_standardLatticeForm hπ j
+  refine (le_orthogonal_iff_eq (fun p ↦ ?_) _ N).mp hN
+  have := p.nontrivial
+  have := (algebraMap R A).domain_nontrivial
+  rw [Module.rankAtStalk_baseChange, Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply,
+    Module.finrank_fin_fun, Nat.cast_id]
+
+/-- **The pairing of a lattice with its dual.** For `j ≠ 0`, the antidiagonal form restricts on
+`Λ_j × Λ_{2m - j}` to `π` times the perfect pairing of `Λ_j` with its dual lattice
+`Λ_{-j} = π⁻¹ Λ_{2m - j}`, whose Gram matrix in the standard bases is the antidiagonal one. For
+`j = 0` the lattice is self-dual and no factor appears. -/
+theorem compl₁₂_standardLatticeInclusion_neg (j : Fin (m + m)) :
+    (toBilin' (JAntidiag m R)).compl₁₂ (standardLatticeInclusion R π j)
+        (standardLatticeInclusion R π (-j)) =
+      (if j.val = 0 then 1 else π) • toBilin' (JAntidiag m R) := by
+  refine LinearMap.ext₂ fun x y ↦ ?_
+  have hj := Fin.val_neg' j
+  rw [LinearMap.compl₁₂_apply, standardLatticeInclusion_apply, standardLatticeInclusion_apply,
+    toBilin'_JAntidiag_mul_mul (c' := fun _ ↦ if j.val = 0 then 1 else π) (d' := 1)
+      (fun k ↦ ?_), one_mul]
+  · -- a constant rescaling of the first argument is a scalar multiple
+    rw [show (fun _ ↦ if j.val = 0 then 1 else π) * x = (if j.val = 0 then 1 else π) • x from rfl,
+      map_smul, LinearMap.smul_apply, LinearMap.smul_apply, LinearMap.smul_apply]
+  · -- exactly one of `k < j` and `2m - 1 - k < 2m - j` holds
+    simp only [Fin.lt_def, Fin.val_rev, hj, Pi.one_apply, mul_one]
+    have := j.isLt
+    rcases Nat.eq_zero_or_pos j.val with h | h
+    · simp [h]
+    · rw [Nat.mod_eq_of_lt (by omega)]
+      grind
+
+/-- **The restricted form through the dual lattice.** Suppose that the first lattice `Λ_{a 0}` of
+the chain is not `Λ_0` and that its dual is represented at the index `j`, that is
+`Λ_{a 0}^∨ = π⁻¹ Λ_{a j}`. Then the restriction of the antidiagonal form to `Λ_{a 0}` pairs `x`
+with `y` to the perfect pairing of `x` with the image of `π y` in `Λ_{a j}`. -/
+theorem standardLatticeForm_eq_compl₁₂_standardChainPeriodMap {r : ℕ}
+    {a : Fin (r + 1) → Fin (m + m)} {j : Fin (r + 1)} (h₀ : (a 0).val ≠ 0) (ha : a 0 ≤ a j)
+    (hj : a j = -a 0) :
+    standardLatticeForm R π m (a 0) =
+      (toBilin' (JAntidiag m R)).compl₁₂ LinearMap.id (standardChainPeriodMap R π a j) := by
+  refine LinearMap.ext₂ fun x y ↦ ?_
+  have hj' : (a j).val = m + m - (a 0).val := by
+    rw [hj, Fin.val_neg', Nat.mod_eq_of_lt (by omega)]
+  rw [standardLatticeForm_apply, LinearMap.compl₁₂_apply, standardLatticeInclusion_apply,
+    standardLatticeInclusion_apply, standardChainPeriodMap_apply,
+    toBilin'_JAntidiag_mul_mul (c' := 1) (d' := fun k ↦ if a 0 ≤ k ∧ k < a j then 1 else π)
+      (fun k ↦ ?_), one_mul, LinearMap.id_apply]
+  -- `k < a 0` and `2m - 1 - k < a 0` do not both hold, because `a 0 ≤ m`
+  simp only [Fin.lt_def, Fin.le_def, Fin.val_rev, Pi.one_apply, one_mul] at ha ⊢
+  grind
+
+end Form
+
+/-! ### The projection to the Lagrangian Grassmannian of the first lattice -/
+
+variable (R π m) in
+/-- The **Lagrangian Grassmannian** of the standard lattice `Λ_j`: the closed subscheme of the
+Grassmannian of `R^(2m)` of quotient rank `m` over which the tautological submodule is isotropic
+for the restriction `TauCeti.AlgebraicGeometry.standardLatticeForm R π m j` of the antidiagonal
+form. Where `π` is invertible, the isotropic submodules of quotient rank `m` are Lagrangian
+(`TauCeti.AlgebraicGeometry.toSubmodule_eq_orthogonal_of_le_orthogonal`). -/
+noncomputable abbrev standardLagrangianGrassmannian (j : Fin (m + m)) : Over (Spec (.of R)) :=
+  Over.mk ((schemeIsotropicLocus m (standardLatticeForm R π m j)).subschemeι ≫
+    toSpec R (Fin (m + m) → R) m)
+
+variable {r : ℕ} {a : Fin (r + 1) → Fin (m + m)} {A : Type u} [CommRing A] [Algebra R A]
+
+/-- **The first summand is isotropic for the restricted form.** Suppose that the chain is strictly
+increasing and contains the dual of its first lattice. For an affine point of the symplectic
+incidence scheme over any algebra `A`, the summand of the first lattice `Λ_{a 0}` is isotropic for
+the restriction of the antidiagonal form to `Λ_{a 0}`. -/
+theorem standardSymplecticChain_le_orthogonal (ha : StrictMono a) (hdual : ∃ j, a j = -a 0)
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+      standardSymplecticChainScheme R π m a) :
+    ((pairingSchemeHomEquiv g).val 0).toSubmodule ≤
+      ((standardLatticeForm R π m (a 0)).baseChange A).orthogonal
+        ((pairingSchemeHomEquiv g).val 0).toSubmodule := by
+  obtain ⟨j, hj⟩ := hdual
+  obtain ⟨htrans, hpair⟩ := (pairingSchemeHomEquiv g).property
+  intro y hy
+  rw [LinearMap.BilinForm.mem_orthogonal_iff]
+  intro x hx
+  by_cases h₀ : (a 0).val = 0
+  · -- the first lattice is `Λ_0`, which is self-dual
+    rw [standardLatticeForm_of_val_eq_zero h₀]
+    refine hpair ⟨(0, 0), Fin.ext ?_⟩ x hx y hy
+    simp [Fin.val_neg', h₀]
+  · -- the period inclusion maps the first summand to the summand of the dual lattice
+    rw [standardLatticeForm_eq_compl₁₂_standardChainPeriodMap h₀ (ha.monotone (Fin.zero_le j)) hj,
+      LinearMap.BilinForm.baseChange_compl₁₂, LinearMap.compl₁₂_apply, LinearMap.baseChange_id,
+      LinearMap.id_apply]
+    exact hpair ⟨(0, j), hj⟩ x hx _ <| map_standardChainPeriodMap_le π ha
+      (N := fun i ↦ ((pairingSchemeHomEquiv g).val i).toSubmodule) htrans j
+      (Submodule.mem_map_of_mem hy)
+
+/-- **Isotropy of one summand implies every annihilator condition.** Where the period parameter is
+invertible, if the first summand of a family compatible with the transitions is isotropic for the
+restriction of the antidiagonal form to the first lattice, then the summands attached to dual
+lattices are orthogonal. -/
+theorem baseChange_toBilin'_JAntidiag_apply_eq_zero (hπ : IsUnit (algebraMap R A π))
+    {N : ∀ _ : Fin (r + 1), G(m, A ⊗[R] (Fin (m + m) → R); A)}
+    (hN : ∀ i, (N (finRotate _ i)).toSubmodule.map
+      ((standardChainTransition R π a i).baseChange A) ≤ (N i).toSubmodule)
+    (h₀ : (N 0).toSubmodule ≤
+      ((standardLatticeForm R π m (a 0)).baseChange A).orthogonal (N 0).toSubmodule)
+    {i j : Fin (r + 1)} (hij : a j = -a i) {x y : A ⊗[R] (Fin (m + m) → R)}
+    (hx : x ∈ (N i).toSubmodule) (hy : y ∈ (N j).toSubmodule) :
+    (toBilin' (JAntidiag m R)).baseChange A x y = 0 := by
+  have himage := (standardChain_compatible_iff_map_standardLatticeInclusion π a hπ N).mp hN
+  -- the images of `x` and `y` in the base change of `Λ_0` come from the first summand
+  obtain ⟨x₀, hx₀, hx'⟩ := (himage i).le (Submodule.mem_map_of_mem hx)
+  obtain ⟨y₀, hy₀, hy'⟩ := (himage j).le (Submodule.mem_map_of_mem hy)
+  have h : ((standardLatticeForm R π m (a 0)).baseChange A) x₀ y₀ = 0 :=
+    LinearMap.BilinForm.mem_orthogonal_iff.mp (h₀ hy₀) x₀ hx₀
+  -- there, the pairing of the lattices is a unit times the perfect pairing
+  rw [baseChange_standardLatticeForm, LinearMap.compl₁₂_apply, hx', hy', hij,
+    ← LinearMap.compl₁₂_apply, ← LinearMap.BilinForm.baseChange_compl₁₂,
+    compl₁₂_standardLatticeInclusion_neg, LinearMap.BilinForm.baseChange_smul,
+    LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul] at h
+  refine (IsUnit.mul_right_eq_zero ?_).mp h
+  split_ifs <;> simp [hπ]
+
+/-- The factorization of the projection to the first lattice through the Lagrangian Grassmannian,
+determined by its values on affine points. -/
+private noncomputable def firstSummandLift (ha : StrictMono a) (hdual : ∃ j, a j = -a 0) :
+    (standardSymplecticChainScheme R π m a).left ⟶
+      (schemeIsotropicLocus m (standardLatticeForm R π m (a 0))).subscheme :=
+  Scheme.homOfAffinePointsOver (standardSymplecticChainScheme R π m a).hom
+    (fun _ _ _ g hg ↦ (schemeIsotropicLocusHomEquiv m (standardLatticeForm R π m (a 0)) _
+      ⟨_, standardSymplecticChain_le_orthogonal ha hdual (Over.homMk g hg)⟩).val)
+    fun _ _ _ _ _ _ _ _ _ _ ↦ by
+      rw [← cancel_mono (schemeIsotropicLocus m (standardLatticeForm R π m (a 0))).subschemeι,
+        Category.assoc, schemeIsotropicLocusHomEquiv_apply_comp_subschemeι,
+        schemeIsotropicLocusHomEquiv_apply_comp_subschemeι,
+        toSchemeHom_pairingSchemeHomEquiv_apply, toSchemeHom_pairingSchemeHomEquiv_apply]
+      simp only [Over.homMk_left, Category.assoc]
+
+private theorem firstSummandLift_subschemeι (ha : StrictMono a) (hdual : ∃ j, a j = -a 0) :
+    firstSummandLift (R := R) (π := π) ha hdual ≫
+        (schemeIsotropicLocus m (standardLatticeForm R π m (a 0))).subschemeι =
+      pairingSchemeπ R _ _ _ _ _ _ _ _ 0 :=
+  Scheme.hom_ext_of_forall_spec_over (standardSymplecticChainScheme R π m a).hom
+    fun _ _ _ g hg ↦ by
+      rw [firstSummandLift, Scheme.comp_homOfAffinePointsOver_assoc _ _ _ g hg,
+        schemeIsotropicLocusHomEquiv_apply_comp_subschemeι,
+        toSchemeHom_pairingSchemeHomEquiv_apply]
+      simp only [Over.homMk_left]
+
+/-- **The projection to the first lattice.** For a strictly increasing chain containing the dual of
+its first lattice, the projection of the symplectic incidence scheme to the Grassmannian of the
+first lattice `Λ_{a 0}` factors through the Lagrangian Grassmannian of `Λ_{a 0}`. This is a
+morphism over the base ring, defined without inverting `π`. -/
+noncomputable def standardSymplecticChainProjection (ha : StrictMono a)
+    (hdual : ∃ j, a j = -a 0) :
+    standardSymplecticChainScheme R π m a ⟶ standardLagrangianGrassmannian R π m (a 0) :=
+  Over.homMk (firstSummandLift ha hdual) <| (Category.assoc _ _ _).symm.trans <| by
+    rw [firstSummandLift_subschemeι, pairingSchemeπ_toSpec]
+
+/-- The projection to the Lagrangian Grassmannian, followed by the inclusion into the Grassmannian,
+is the projection of the pairing scheme to its first Grassmannian. -/
+@[reassoc (attr := simp)]
+theorem standardSymplecticChainProjection_left_comp_subschemeι (ha : StrictMono a)
+    (hdual : ∃ j, a j = -a 0) :
+    (standardSymplecticChainProjection (R := R) (π := π) ha hdual).left ≫
+        (schemeIsotropicLocus m (standardLatticeForm R π m (a 0))).subschemeι =
+      pairingSchemeπ R _ _ _ _ _ _ _ _ 0 :=
+  firstSummandLift_subschemeι ha hdual
+
+/-- Postcomposition with the projection to the Lagrangian Grassmannian of the first lattice is a
+bijection on affine points wherever the period parameter is invertible. -/
+theorem comp_standardSymplecticChainProjection_bijective (ha : StrictMono a)
+    (hdual : ∃ j, a j = -a 0) (hπ : IsUnit (algebraMap R A π)) :
+    Function.Bijective (fun f : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+      standardSymplecticChainScheme R π m a ↦ f ≫ standardSymplecticChainProjection ha hdual) := by
+  have hGL := comp_standardChainProjection_bijective π a hπ m
+  constructor
+  · intro f g hfg
+    -- forgetting the annihilator conditions reduces injectivity to the incidence scheme for `GL`
+    have : Mono (pairingSchemeι R (Fin (m + m) → R) (fun _ ↦ m) (finRotate (r + 1)) id
+        (standardChainTransition R π a)
+        (fun p : {p : Fin (r + 1) × Fin (r + 1) // a p.2 = -a p.1} ↦ p.val.1) (fun p ↦ p.val.2)
+        fun _ ↦ toBilin' (JAntidiag m R)) := Over.mono_of_mono_left _
+    refine (cancel_mono (pairingSchemeι R _ _ _ _ _ _ _ _)).mp
+      (hGL.injective (Over.OverMorphism.ext ?_))
+    have h := congrArg (· ≫ (schemeIsotropicLocus m
+      (standardLatticeForm R π m (a 0))).subschemeι) (congrArg Over.Hom.left hfg)
+    simpa using h
+  · intro g
+    -- a Lagrangian point is a point of the Grassmannian, so it lifts to a chain for `GL`
+    let g' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+        Over.mk (toSpec R (Fin (m + m) → R) m) :=
+      Over.homMk (g.left ≫ (schemeIsotropicLocus m (standardLatticeForm R π m (a 0))).subschemeι)
+        ((Category.assoc _ _ _).trans (Over.w g))
+    obtain ⟨f, hf⟩ := hGL.surjective g'
+    have hN : toSchemeHom ((transitionSchemeHomEquiv f).val 0) =
+        g.left ≫ (schemeIsotropicLocus m (standardLatticeForm R π m (a 0))).subschemeι := by
+      rw [toSchemeHom_transitionSchemeHomEquiv_apply]
+      simpa [g'] using congrArg Over.Hom.left hf
+    have h₀ := (schemeIsotropicLocus_le_ker_toSchemeHom_iff (standardLatticeForm R π m (a 0))
+      ((transitionSchemeHomEquiv f).val 0)).mp <| by
+        rw [hN]
+        exact (Scheme.IdealSheafData.ker_subschemeι _).ge.trans (Scheme.Hom.le_ker_comp _ _)
+    -- its first summand is isotropic, so the chain satisfies every annihilator condition
+    refine ⟨pairingSchemeHomEquiv.symm ⟨(transitionSchemeHomEquiv f).val,
+      (transitionSchemeHomEquiv f).property, fun p _ hx _ hy ↦
+        baseChange_toBilin'_JAntidiag_apply_eq_zero hπ
+          (transitionSchemeHomEquiv f).property h₀ p.property hx hy⟩, Over.OverMorphism.ext ?_⟩
+    rw [← cancel_mono (schemeIsotropicLocus m (standardLatticeForm R π m (a 0))).subschemeι,
+      Over.comp_left, Category.assoc, standardSymplecticChainProjection_left_comp_subschemeι,
+      pairingSchemeHomEquiv_symm_apply_π, hN]
+
+/-- **The generic fibre of the symplectic incidence scheme.** For a strictly increasing chain
+containing the dual of its first lattice, the projection to the Lagrangian Grassmannian of the
+first lattice becomes an isomorphism after any base change that makes the period parameter
+invertible. In particular, over a discrete valuation ring with uniformizer `π`, the generic fibre
+of the symplectic local model is the Lagrangian Grassmannian of the symplectic space. -/
+theorem isIso_pullback_map_standardSymplecticChainProjection (ha : StrictMono a)
+    (hdual : ∃ j, a j = -a 0) {K : Type u} [CommRing K] [Algebra R K]
+    (hπ : IsUnit (algebraMap R K π)) :
+    IsIso ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).map
+      (standardSymplecticChainProjection (R := R) (π := π) ha hdual)) := by
+  refine CommAlgCat.isIso_pullback_map_of_bijective _ fun A _ _ _ _ ↦
+    comp_standardSymplecticChainProjection_bijective ha hdual ?_
+  rw [IsScalarTower.algebraMap_apply R K A]
+  exact hπ.map (algebraMap K A)
+
+end TauCeti.AlgebraicGeometry
