@@ -49,9 +49,25 @@ their images under the indicator of `(0, ∞)` stay at the point mass at `1`.
 On the nonnegative real half-line, square-root and squaring pushforwards preserve and reflect
 weak convergence (`MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_map_sqrt` and
 `MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_map_sq`).
+
+`MeasureTheory.Measure.toProbabilityMeasure_map_map`: the image under `g` of the law of an almost
+everywhere measurable `f`, as a probability measure, is the law of `g ∘ f`.
 -/
 
 public section
+
+namespace MeasureTheory.Measure
+
+/-- The image under `g` of the law of `f`, as a probability measure, is the law of `g ∘ f`. This is
+`AEMeasurable.map_map_of_aemeasurable` for bundled probability measures. -/
+theorem toProbabilityMeasure_map_map {Ω X Y : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
+    [MeasurableSpace Y] {μ : Measure Ω} [IsProbabilityMeasure μ] {f : Ω → X} {g : X → Y}
+    (hg : AEMeasurable g (μ.map f)) (hf : AEMeasurable f μ) :
+    (μ.map f).toProbabilityMeasure.map g = (μ.map (g ∘ f)).toProbabilityMeasure := by
+  rw [← toProbabilityMeasure_map, toProbabilityMeasure_inj]
+  exact hg.map_map_of_aemeasurable hf
+
+end MeasureTheory.Measure
 
 namespace MeasureTheory.ProbabilityMeasure
 

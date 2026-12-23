@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.Option
 
 /-! # Probability measure support lemmas
 
@@ -32,6 +34,11 @@ simplifies totalized distribution laws that reduce to zero outside their paramet
 * `MeasureTheory.Measure.measure_singleton_add_measure_singleton_le`: the masses of two distinct
   points add up to at most one.
 * `MeasureTheory.not_isProbabilityMeasure_zero`
+* `MeasureTheory.Measure.ext_of_singleton_of_ne`: on a countable space, probability measures that
+  agree on all singletons but one are equal.
+* `MeasureTheory.Measure.measure_mem_eq_of_forall_eq_some`: two partially defined random variables
+  with countably many values have the same law as soon as they take each value with the same
+  probability.
 * `Finset.norm_prod_measureReal_le_one`: a finite product of real masses of a zero-or-probability
   measure has norm at most one.
 
@@ -116,6 +123,46 @@ theorem ext_of_singleton_of_tsum_eq_one {β : Type*} [MeasurableSpace β]
     rw [hts, hsum (hS.mono Set.inter_subset_right)]
   refine Measure.ext fun t ht => ?_
   rw [key μ hμ t ht, key ν hν t ht]
+
+/-- On a countable space, two probability measures are equal as soon as they agree on all singletons
+but one: the mass of the remaining point is one minus the mass of the others. Singletons need not be
+measurable. -/
+theorem ext_of_singleton_of_ne {β : Type*} [MeasurableSpace β] [Countable β] {μ ν : Measure β}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (a : β) (h : ∀ b ≠ a, μ {b} = ν {b}) :
+    μ = ν := by
+  -- On a measurable set without `a`, both measures restrict to the same measure.
+  have key {s : Set β} (hs : MeasurableSet s) (ha : a ∉ s) : μ s = ν s := by
+    have hrestrict : μ.restrict s = ν.restrict s := ext_of_singleton fun b ↦ by
+      rw [restrict_apply' hs, restrict_apply' hs]
+      by_cases hb : b ∈ s
+      · rw [Set.inter_eq_left.2 (Set.singleton_subset_iff.2 hb)]
+        exact h b (ne_of_mem_of_not_mem hb ha)
+      · simp [Set.singleton_inter_eq_empty.2 hb]
+    simpa using congrArg (· Set.univ) hrestrict
+  ext s hs
+  by_cases ha : a ∈ s
+  · rw [← compl_compl s, prob_compl_eq_one_sub hs.compl, prob_compl_eq_one_sub hs.compl,
+      key hs.compl fun ha' ↦ ha' ha]
+  · exact key hs ha
+
+/-- Two partially defined random variables with values in a countable type have the same law as soon
+as they take each value with the same probability. -/
+theorem measure_mem_eq_of_forall_eq_some {Ω Ω' β : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] [Countable β] {μ : Measure Ω} {μ' : Measure Ω'} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure μ'] {f : Ω → Option β} {g : Ω' → Option β}
+    (hf : ∀ b, MeasurableSet {ω | f ω = some b}) (hg : ∀ b, MeasurableSet {ω | g ω = some b})
+    (h : ∀ b, μ {ω | f ω = some b} = μ' {ω | g ω = some b}) (S : Set (Option β)) :
+    μ {ω | f ω ∈ S} = μ' {ω | g ω ∈ S} := by
+  let : MeasurableSpace (Option β) := ⊤
+  have hf : Measurable f := Option.measurable_of_measurableSet_eq_some hf
+  have hg : Measurable g := Option.measurable_of_measurableSet_eq_some hg
+  have hmap : μ.map f = μ'.map g := ext_of_singleton_of_ne none fun o ho ↦ by
+    obtain ⟨b, rfl⟩ := Option.ne_none_iff_exists'.1 ho
+    rw [map_apply hf (measurableSet_singleton _), map_apply hg (measurableSet_singleton _)]
+    exact h b
+  have hS : MeasurableSet S := .of_discrete
+  have := congrArg (· S) hmap
+  rwa [map_apply hf hS, map_apply hg hS] at this
 
 end MeasureTheory.Measure
 

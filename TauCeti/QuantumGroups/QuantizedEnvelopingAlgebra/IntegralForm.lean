@@ -8,6 +8,8 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
+import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
+
 /-!
 # Lusztig's integral form of the quantized enveloping algebra
 
@@ -27,6 +29,8 @@ generators is a module over `U_A` (`integralFormSubmodule`).
 
 ## Main definitions
 
+* `TauCeti.QuantizedEnvelopingAlgebra.laurentQuantumBinomialAt D i n r`: the Gaussian binomial
+  `[n choose r]` in `vᵢ`, as an element of `A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormGenerators D K`: the generating set.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralForm D K`: the `A`-subalgebra `U_A` it generates,
   with the induction principle `integralForm_induction`.
@@ -47,8 +51,11 @@ generators is a module over `U_A` (`integralFormSubmodule`).
 * `adjoin_preimage_integralFormGenerators`: the generators, as elements of `U_A`, generate `U_A`.
 * `toralBinomial_simpleTorus_mem_integralForm`: `[Kᵢ; c choose m]` in `vᵢ` lies in `U_A` for every
   `c ≥ 0`, and `toralBinomial_neg_simpleTorus_mem_integralForm`: so does `[Kᵢ⁻¹; 0 choose m]`.
-* `antipodeLinearEquiv_mem_integralForm`, `chevalleyInvolution_mem_integralForm`: `U_A` is stable
-  under the antipode and the Chevalley involution.
+* `antipodeLinearEquiv_mem_integralForm`, `chevalleyInvolution_mem_integralForm`,
+  `reverse_mem_integralForm`: `U_A` is stable under the antipode, the Chevalley involution and the
+  anti-involution `reverse`.
+* `map_chevalleyInvolution_integralFormPositive`: the Chevalley involution maps `U_A^+` onto
+  `U_A^-`; and `map_chevalleyInvolution_integralFormNegative`: it maps `U_A^-` onto `U_A^+`.
 * `counitAlgHom_toralBinomial_laurentParameter`: `ε([K_y; c choose m]) = [c choose m]_v`, the
   signed Laurent Gaussian, when `[m]_v! ≠ 0`, and `counitAlgHom_mem_range_of_mem_integralForm`:
   `ε(U_A)` lies in the image of `A`.
@@ -67,6 +74,52 @@ open Finset LaurentPolynomial
 namespace TauCeti
 
 namespace QuantizedEnvelopingAlgebra
+
+/-! ### Gaussian binomials in `vᵢ` -/
+
+section LaurentQuantumBinomialAt
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
+
+/-- The Gaussian binomial `[n choose r]` in `vᵢ = v^(dᵢ)`, as an element of `ℤ[v, v⁻¹]`. -/
+noncomputable def laurentQuantumBinomialAt (i : ι) (n r : ℕ) : ℤ[T;T⁻¹] :=
+  laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit) (laurentQuantumBinomial n r)
+
+theorem laurentQuantumBinomialAt_def (i : ι) (n r : ℕ) :
+    laurentQuantumBinomialAt D i n r =
+      laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit) (laurentQuantumBinomial n r) :=
+  (rfl)
+
+@[simp]
+theorem laurentQuantumBinomialAt_zero_right (i : ι) (n : ℕ) :
+    laurentQuantumBinomialAt D i n 0 = 1 := by
+  simp [laurentQuantumBinomialAt_def]
+
+@[simp]
+theorem laurentQuantumBinomialAt_self (i : ι) (n : ℕ) :
+    laurentQuantumBinomialAt D i n n = 1 := by
+  simp [laurentQuantumBinomialAt_def]
+
+/-- The Gaussian binomial `[n choose r]` in `vᵢ` vanishes for `n < r`. -/
+@[simp]
+theorem laurentQuantumBinomialAt_eq_zero_of_lt (i : ι) {n r : ℕ} (h : n < r) :
+    laurentQuantumBinomialAt D i n r = 0 := by
+  simp [laurentQuantumBinomialAt_def, h]
+
+/-- In a field, `[n choose r]` in `vᵢ` is the quantum binomial at `v^(dᵢ)`. -/
+@[simp]
+theorem algebraMap_laurentQuantumBinomialAt (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K] (i : ι)
+    (n r : ℕ) :
+    algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomialAt D i n r) =
+      quantumBinomial (laurentParameter K ^ D.symmetrizer i) n r := by
+  have h := DFunLike.congr_fun (comp_laurentEval (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
+    (isUnit_T (R := ℤ) (D.symmetrizer i)).unit) (laurentQuantumBinomial n r)
+  rw [laurentQuantumBinomialAt_def]
+  refine h.trans ?_
+  rw [laurentEval_laurentQuantumBinomial]
+  simp
+
+end LaurentQuantumBinomialAt
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
@@ -369,7 +422,7 @@ theorem toralBinomial_neg_simpleTorus_mem_integralForm (i : ι) (m : ℕ) :
   | zero => simp
   | succ t => simpa using toralBinomial_simpleTorus_mem_integralForm (D := D) (K := K) i t (t + 1)
 
-/-! ### Stability under the antipode and the Chevalley involution -/
+/-! ### Stability under the antipode, the Chevalley involution and the reversal -/
 
 theorem smul_mem_integralForm_of_algebraMap_eq (a : ℤ[T;T⁻¹]) {c : K}
     (hc : algebraMap ℤ[T;T⁻¹] K a = c)
@@ -426,6 +479,49 @@ theorem chevalleyInvolution_mem_integralForm
   · rw [map_add]; exact add_mem hx hy
   · rw [map_mul]; exact mul_mem hx hy
 
+/-- The anti-involution `reverse` maps `U_A` into itself. -/
+theorem reverse_mem_integralForm
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralForm D K) :
+    reverse D (laurentParameter K) x ∈ integralForm D K := by
+  refine integralForm_induction (fun i m => ?_) (fun i m => ?_) (fun y => ?_) (fun i m => ?_)
+    (fun y c m => ?_) (fun a => ?_) (fun x y hx hy => ?_) (fun x y hx hy => ?_) hx
+  · simpa using quantumDividedPower_e_mem_integralForm (D := D) (K := K) i m
+  · simpa using quantumDividedPower_f_mem_integralForm (D := D) (K := K) i m
+  · simpa using k_mem_integralForm (D := D) (K := K) (-y)
+  · simpa [simpleToralBinomial_def] using
+      toralBinomial_neg_simpleTorus_mem_integralForm (D := D) (K := K) i m
+  · simpa using toralBinomial_mem_integralForm (D := D) (K := K) (-y) c m
+  · rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K, reverse_algebraMap,
+      ← IsScalarTower.algebraMap_apply]
+    exact Subalgebra.algebraMap_mem _ a
+  · rw [map_add]; exact add_mem hx hy
+  · rw [reverse_mul]; exact mul_mem hy hx
+
+variable (D K) in
+/-- **The Chevalley involution maps `U_A^+` onto `U_A^-`.** -/
+@[simp]
+theorem map_chevalleyInvolution_integralFormPositive :
+    (integralFormPositive D K).map
+        ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
+      integralFormNegative D K := by
+  rw [integralFormPositive_def, integralFormNegative_def, AlgHom.map_adjoin, ← Set.range_comp]
+  congr 2
+  funext p
+  simp
+
+variable (D K) in
+/-- **The Chevalley involution maps `U_A^-` onto `U_A^+`.** -/
+@[simp]
+theorem map_chevalleyInvolution_integralFormNegative :
+    (integralFormNegative D K).map
+        ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
+      integralFormPositive D K := by
+  have h : AlgHom.comp
+      ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹])
+      ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
+        AlgHom.id ℤ[T;T⁻¹] _ := AlgHom.ext fun x => by simp
+  rw [← map_chevalleyInvolution_integralFormPositive, Subalgebra.map_map, h, Subalgebra.map_id]
+
 /-! ### The counit -/
 
 /-- The counit of a full-lattice binomial is the signed Laurent Gaussian:
@@ -454,13 +550,7 @@ theorem counitAlgHom_mem_range_of_mem_integralForm
     | zero => simp
     | succ t => simp [simpleToralBinomial_def, prod_range_succ', zero_mem]
   · by_cases hm : quantumFactorial (laurentParameter K) m = 0
-    · -- Some denominator `v^(s+1) - v^(-(s+1))` vanishes, and with it the binomial.
-      obtain ⟨s, hs, h⟩ := quantumFactorial_eq_zero_iff.mp hm
-      rw [quantumInteger_def, div_eq_zero_iff] at h
-      obtain ⟨s, hs, h⟩ : ∃ s < m, laurentParameter K ^ ((s : ℤ) + 1) -
-          laurentParameter K ^ (-((s : ℤ) + 1)) = 0 :=
-        h.elim (fun h => ⟨s, hs, h⟩) fun h => ⟨0, by omega, by simpa using h⟩
-      rw [toralBinomial_eq_zero_of_lt D _ hs h, map_zero]
+    · rw [toralBinomial_eq_zero_of_quantumFactorial_eq_zero D _ hm, map_zero]
       exact zero_mem _
     · rw [counitAlgHom_toralBinomial_laurentParameter _ _ hm]
       exact RingHom.mem_range_self _ _
@@ -474,18 +564,15 @@ variable (D K) in
 injection `ℤ[v, v⁻¹] → K`. -/
 noncomputable def integralFormCounit [FaithfulSMul ℤ[T;T⁻¹] K] :
     integralForm D K →ₐ[ℤ[T;T⁻¹]] ℤ[T;T⁻¹] :=
-  (AlgEquiv.ofInjective (Algebra.ofId ℤ[T;T⁻¹] K)
-      (FaithfulSMul.algebraMap_injective _ _)).symm.toAlgHom.comp
-    ((((counitAlgHom D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).comp
-      (integralForm D K).val).codRestrict _ fun x => by
-        obtain ⟨a, ha⟩ := counitAlgHom_mem_range_of_mem_integralForm x.property
-        exact ⟨a, ha⟩)
+  (((counitAlgHom D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).comp
+    (integralForm D K).val).codRestrictBase fun x => by
+      obtain ⟨a, ha⟩ := counitAlgHom_mem_range_of_mem_integralForm x.property
+      exact Algebra.mem_bot.mpr ⟨a, ha⟩
 
 @[simp] theorem algebraMap_integralFormCounit [FaithfulSMul ℤ[T;T⁻¹] K] (x : integralForm D K) :
     algebraMap ℤ[T;T⁻¹] K (integralFormCounit D K x) =
       counitAlgHom D (laurentParameter K) (x : QuantizedEnvelopingAlgebra D (laurentParameter K)) :=
-  congrArg Subtype.val ((AlgEquiv.ofInjective (Algebra.ofId ℤ[T;T⁻¹] K)
-    (FaithfulSMul.algebraMap_injective _ _)).apply_symm_apply _)
+  AlgHom.algebraMap_codRestrictBase _ _ x
 
 /-! ### Lattices stable under the integral form -/
 

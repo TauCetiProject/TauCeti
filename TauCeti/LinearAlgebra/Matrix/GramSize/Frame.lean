@@ -152,11 +152,8 @@ theorem det_submatrix_frameGram_mem_of_bounded_representatives {ϱ l : ℕ} {κ 
     (by simpa using fun a ↦ (hcol a).2) (by simpa using fun a ↦ (hcol a).1)
   let M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A := (γ : GL (BesselIndex ϱ κ) A)
   have heq : Fᴴ * splitGram ϱ T * (M * F) =
-      (frameGram T M).submatrix (Fin.castLE hl) (Fin.castLE hl) := calc
-    _ = Fᴴ * (splitGram ϱ T * M) * F := by simp only [Matrix.mul_assoc]
-    _ = (splitGram ϱ T * M).submatrix e e := by
-      simp only [F, conjTranspose_submatrix, conjTranspose_one, submatrix_one_mul_mul_submatrix_one]
-    _ = _ := by ext a b; simp [e]
+      (frameGram T M).submatrix (Fin.castLE hl) (Fin.castLE hl) :=
+    frameColumns_submatrix_gram T M (Fin.castLE hl)
   rw [← heq]
   rcases Nat.eq_zero_or_pos l with rfl | hlpos
   · simp

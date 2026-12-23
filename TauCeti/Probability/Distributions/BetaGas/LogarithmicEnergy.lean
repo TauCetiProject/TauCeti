@@ -349,9 +349,8 @@ private theorem lowerSemicontinuous_logarithmicEnergyKernel_sub_toENNReal {V : �
     (hV : LowerSemicontinuous V) (a : ℝ) :
     LowerSemicontinuous (fun z ↦ (logarithmicEnergyKernel V z - (a : EReal)).toENNReal) := by
   simp only [sub_eq_add_neg, ← EReal.coe_neg]
-  exact EReal.continuous_toENNReal.comp_lowerSemicontinuous
-    ((lowerSemicontinuous_logarithmicEnergyKernel hV).ereal_add lowerSemicontinuous_const)
-    (fun _ _ h ↦ EReal.toENNReal_le_toENNReal h)
+  exact ((lowerSemicontinuous_logarithmicEnergyKernel hV).ereal_add
+    lowerSemicontinuous_const).ereal_toENNReal
 
 /-- A shift by any real lower bound for the kernel gives the same energy. -/
 theorem logarithmicEnergy_eq_lintegral_sub_add {V : ℝ → ℝ} (μ : ProbabilityMeasure ℝ)
@@ -893,9 +892,8 @@ theorem isGoodRateFunction_logarithmicEnergyRate {V : ℝ → ℝ} (hV : LowerSe
   constructor
   · rw [funext (logarithmicEnergyRate_eq_sub_toReal_iInf hfin)]
     simp only [sub_eq_add_neg, ← EReal.coe_neg]
-    apply EReal.continuous_toENNReal.comp_lowerSemicontinuous _
-      (fun _ _ h ↦ EReal.toENNReal_le_toENNReal h)
-    exact (lowerSemicontinuous_logarithmicEnergy hV).ereal_add lowerSemicontinuous_const
+    exact ((lowerSemicontinuous_logarithmicEnergy hV).ereal_add
+      lowerSemicontinuous_const).ereal_toENNReal
   · intro α hα
     simpa only [logarithmicEnergyRate_le_iff, ← hm, ← EReal.coe_ennreal_toReal hα,
       ← EReal.coe_add] using isCompact_sublevel_logarithmicEnergy hV hconf (α.toReal + m)
@@ -1308,9 +1306,7 @@ theorem exists_ae_mem_Icc_tendsto_logarithmicEnergy {V : ℝ → ℝ} (μ : Prob
     exact one_ne_zero this
   set J : ℕ → Set ℝ := fun k ↦ I (k + k₀)
   have hJmono : Monotone J := fun k l hkl ↦ hImono (Nat.add_le_add_right hkl k₀)
-  have hJunion : ⋃ k, J k = univ := eq_univ_of_forall fun x ↦ by
-    obtain ⟨k, hk⟩ := mem_iUnion.1 (hIunion.symm ▸ mem_univ x : x ∈ ⋃ k, I k)
-    exact mem_iUnion.2 ⟨k, hImono (Nat.le_add_right k k₀) hk⟩
+  have hJunion : ⋃ k, J k = univ := (hImono.iUnion_nat_add k₀).trans hIunion
   have hJ0 (k : ℕ) : (μ : Measure ℝ) (J k) ≠ 0 :=
     fun h ↦ hk₀ (measure_mono_null (hImono (Nat.le_add_left k₀ k)) h)
   -- The masses `μ(J k)` increase to one.
@@ -1320,7 +1316,7 @@ theorem exists_ae_mem_Icc_tendsto_logarithmicEnergy {V : ℝ → ℝ} (μ : Prob
   set ν : ℕ → ProbabilityMeasure ℝ := fun k ↦ ⟨ProbabilityTheory.cond (μ : Measure ℝ) (J k),
     ProbabilityTheory.cond_isProbabilityMeasure (hJ0 k)⟩
   refine ⟨ν, fun k ↦ ⟨(k + k₀ : ℕ), ProbabilityTheory.ae_cond_mem measurableSet_Icc⟩,
-    ProbabilityMeasure.tendsto_of_coe_eq_cond (fun _ ↦ rfl) (by
+    ProbabilityMeasure.tendsto_of_coe_eq_cond (.of_forall fun _ ↦ rfl) (by
       simpa [Function.comp_def, measureReal_def] using
         (ENNReal.tendsto_toReal ENNReal.one_ne_top).comp hmass), ?_⟩
   -- The energy integrals over `J k × J k` increase to the full one.
