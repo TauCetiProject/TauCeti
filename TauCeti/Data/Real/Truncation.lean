@@ -22,9 +22,9 @@ The closed-interval cutoff `Real.truncate c` is `x` on `[-c, c]` and `0` outside
 simp lemmas, absolute-value bounds, measurability and continuity away from `|x| = c` support
 truncated moments, the three-series theorem and (at level one) Lévy–Khintchine triplets. On
 `[0, ∞)` it is the indicator of `(0, c]` (`Real.truncate_eq_indicator_Ioc_of_nonneg`), the form
-used for measures without negative jumps. At level one it differs from the continuous truncation
-`max (-1) (min x 1)` by at most `min 1 (x ^ 2)` (`Real.abs_max_neg_min_sub_truncate_one_le`), and
-so does `sin x` (`Real.abs_truncate_one_sub_sin_le`).
+used for measures without negative jumps. At level one it differs by at most `min 1 (x ^ 2)` both
+from the continuous truncation `max (-1) (min x 1)` (`Real.abs_max_neg_min_sub_truncate_one_le`)
+and from `sin x` (`Real.abs_truncate_one_sub_sin_le`).
 
 ## References
 
