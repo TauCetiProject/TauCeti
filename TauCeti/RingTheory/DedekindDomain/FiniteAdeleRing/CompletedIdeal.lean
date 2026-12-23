@@ -29,8 +29,8 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
 * `IsDedekindDomain.FiniteAdeleRing.completedIdeal`: the ideal `NÔ` of the integral finite
   adeles, together with `completedIdeal_span_singleton` and `completedIdeal_span_natCast` for
   principal ideals `r R` and `M R`.
-* `IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_completedIdeal_iff`: for `N ≠ ⊥`, the rational
-  points of `NÔ` are the elements of `N`.
+* `IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_completedIdeal_iff`: for `N ≠ ⊥`, or for every
+  `N` when `R` is not a field, the rational points of `NÔ` are the elements of `N`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_mem_algebraMap_eq_of_mem_completedIdeal`: for
   `N ≠ ⊥`, the elements of `K` whose diagonal image lies in `NÔ` come from `N`.
 * `IsDedekindDomain.FiniteAdeleRing.completedIdeal_prod_eq_iInf`: the completion of a product of
@@ -217,9 +217,16 @@ theorem coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal {N : Ideal R} (hN : N �
     simpa only [Subalgebra.coe_sub, Subalgebra.coe_algebraMap, sub_sub_cancel] using h
   simpa using add_mem hr (algebraMap_mem_completedIdeal (K := K) hrN)
 
-/-- For `N ≠ ⊥`, the rational points of `NÔ` are the elements of `N`. -/
-theorem algebraMap_mem_completedIdeal_iff {N : Ideal R} (hN : N ≠ ⊥) {r : R} :
+/-- The rational points of `NÔ` are the elements of `N`, if `N ≠ ⊥` or `R` is not a field. (If `R`
+is a field, then `Ô = 0`, so every element of `R` maps into `0Ô`.) -/
+theorem algebraMap_mem_completedIdeal_iff {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R) {r : R} :
     algebraMap R (integralAdeles R K) r ∈ completedIdeal K N ↔ r ∈ N := by
+  rcases eq_or_ne N ⊥ with rfl | hN
+  · have hR := hN.resolve_left (not_not_intro rfl)
+    rw [completedIdeal_bot, Ideal.mem_bot, Ideal.mem_bot, Subtype.ext_iff,
+      Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K, ZeroMemClass.coe_zero,
+      map_eq_zero_iff _ (algebraMap_injective K hR),
+      map_eq_zero_iff _ (IsFractionRing.injective R K)]
   rw [← coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal hN, Subalgebra.coe_algebraMap,
     algebraMap_mem_finiteAdelicIdeal_mk0_iff hN]
 
@@ -231,7 +238,7 @@ theorem exists_mem_algebraMap_eq_of_mem_completedIdeal {N : Ideal R} (hN : N ≠
   obtain ⟨r, rfl⟩ := (algebraMap_mem_integralAdeles_iff (R := R) x).mp (hx ▸ c.property)
   have hrc : algebraMap R (integralAdeles R K) r = c :=
     Subtype.ext (by rw [hx, Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K])
-  exact ⟨r, (algebraMap_mem_completedIdeal_iff hN).mp (hrc ▸ hc), rfl⟩
+  exact ⟨r, (algebraMap_mem_completedIdeal_iff (.inl hN)).mp (hrc ▸ hc), rfl⟩
 
 variable (K) in
 /-- The completion of a finite product of pairwise coprime ideals is the intersection of their
@@ -247,7 +254,7 @@ variable (K) in
 /-- For `N ≠ ⊥`, pulling `NÔ` back along the diagonal map recovers `N`. -/
 theorem comap_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) :
     (completedIdeal K N).comap (algebraMap R (integralAdeles R K)) = N :=
-  Ideal.ext fun _ ↦ algebraMap_mem_completedIdeal_iff hN
+  Ideal.ext fun _ ↦ algebraMap_mem_completedIdeal_iff (.inl hN)
 
 variable (K) in
 /-- For `N ≠ ⊥`, the kernel of the diagonal map `R → Ô ⧸ NÔ` is `N`. -/

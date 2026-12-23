@@ -113,7 +113,7 @@ theorem torsionOf_residueTorsionClass {π : K} (hπ : w.valuation K π = WithZer
   ext r
   rw [mem_torsionOf_iff, smul_residueTorsionClass, Submodule.Quotient.mk_eq_zero,
     Subalgebra.mem_toSubmodule, single_mul_inv_mem_integralAdeles_iff hπ,
-    algebraMap_mem_completedIdeal_iff w.ne_bot]
+    algebraMap_mem_completedIdeal_iff (.inl w.ne_bot)]
 
 /-- If `π ∈ K` has `w`-adic valuation `exp (-1)`, then the class of the finite adele supported at
 `w` with component `π⁻¹` is killed by `w`. -/

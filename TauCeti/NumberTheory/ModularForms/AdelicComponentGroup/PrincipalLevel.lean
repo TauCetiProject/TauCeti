@@ -25,7 +25,7 @@ components `GL₂(ℚ)^+\GL₂(𝔸_f)/K(N)` are indexed by `(ℤ/N)^×`: the bi
 of `g ∈ GL₂(Ô)` to `det g` modulo `N`
 (`TauCeti.AdelicExamples.GL2.componentsPrincipalLevelEquiv`). For `g ∈ GL₂(Ô)` the congruence group
 `Γ_{g,K(N)}` of the component is `Γ(N)`, because `K(N)` is normal in `GL₂(Ô)`
-(`TauCeti.AdelicExamples.GL2.componentGroup_principalLevel`).
+(`TauCeti.AdelicExamples.GL2.componentGroup_principalLevel`); this holds for `N = 0` as well.
 
 Every open subgroup `U` contains some `K(N)`, so it has finitely many components
 (`TauCeti.AdelicExamples.GL2.finite_components`).
@@ -182,6 +182,7 @@ theorem finite_components {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
     .of_equiv _ (componentsPrincipalLevelEquiv M).symm
   exact Finite.of_surjective _ (DoubleCoset.quotientMapOfLERight_surjective glPosRat hMU')
 
+omit [NeZero N] in
 /-- **The congruence groups at principal level are `Γ(N)`.** For `g ∈ GL₂(Ô)`, the group
 `Γ_{g,K(N)}` is the image in `GL₂(ℚ)` of the principal congruence subgroup `Γ(N)` of `SL₂(ℤ)`. -/
 theorem componentGroup_principalLevel {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
@@ -199,6 +200,7 @@ theorem componentGroup_principalLevel {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
     ((principalLevel_mono ℚ (Fin 2) le_top).trans (principalLevel_top ℚ (Fin 2)).le)
     map_algebraMap_mem_principalLevel_iff_mem_Gamma
 
+omit [NeZero N] in
 /-- The image in `GL₂(ℝ)` of `Γ_{g,K(N)}`, for `g ∈ GL₂(Ô)`, is that of `Γ(N)`. -/
 theorem componentGroupReal_principalLevel {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
     (hg : g ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range) :

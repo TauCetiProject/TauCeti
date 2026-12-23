@@ -90,6 +90,12 @@ theorem levelSetoid_def {x y : ℍ × GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} :
 `GL₂(ℚ)\GL₂(𝔸)/ℝ^×SO(2)U`. -/
 abbrev LevelSpace : Type := Quotient (levelSetoid U)
 
+/-- The class of `(z, a u)` is that of `(z, a)` for `u ∈ U`. -/
+theorem mk_mul_right_of_mem (z : ℍ) (a : GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
+    {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hu : u ∈ U) :
+    Quotient.mk (levelSetoid U) (z, a * u) = Quotient.mk (levelSetoid U) (z, a) :=
+  (Quotient.sound ((levelSetoid_def U).2 ⟨1, one_mem _, u, hu, by simp, by simp⟩)).symm
+
 /-- The projection `ℍ × GL₂(𝔸_f) → X_U` is an open quotient map: its fibres are the orbits of
 `GL₂(ℚ)^+ × U`, which acts by homeomorphisms. -/
 theorem isOpenQuotientMap_mk_levelSetoid :
@@ -179,17 +185,13 @@ theorem isOpenMap_componentMap (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRin
   intro W hW
   have key : componentMap U g '' W = Quotient.mk (levelSetoid U) ''
       ((Quotient.mk _ ⁻¹' W) ×ˢ ((g * ·) '' (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))) := by
-    -- The class of `(z, g u)` is that of `(z, g)`.
-    have hmk (z : ℍ) {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hu : u ∈ U) :
-        Quotient.mk (levelSetoid U) (z, g) = Quotient.mk (levelSetoid U) (z, g * u) :=
-      Quotient.sound ((levelSetoid_def U).2 ⟨1, one_mem _, u, hu, by simp, by simp⟩)
     ext x
     constructor
     · rintro ⟨y, hy, rfl⟩
       induction y using Quotient.inductionOn with | _ z
-      exact ⟨(z, g * 1), ⟨hy, 1, one_mem U, rfl⟩, (hmk z (one_mem U)).symm⟩
+      exact ⟨(z, g * 1), ⟨hy, 1, one_mem U, rfl⟩, mk_mul_right_of_mem U z g (one_mem U)⟩
     · rintro ⟨⟨z, _⟩, ⟨hz, u, hu, rfl⟩, rfl⟩
-      exact ⟨Quotient.mk _ z, hz, hmk z hu⟩
+      exact ⟨Quotient.mk _ z, hz, (mk_mul_right_of_mem U z g hu).symm⟩
   rw [key]
   exact (isOpenQuotientMap_mk_levelSetoid U).isOpenMap _
     ((hW.preimage continuous_quotient_mk').prod (isOpenMap_mul_left g _ hU))
@@ -265,6 +267,13 @@ theorem levelSpaceHomeomorph_mk (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRi
     (hdet : integralUnits ℤ ℚ ≤ U.map GeneralLinearGroup.det)
     (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) (z : ℍ) :
     levelSpaceHomeomorph hU hdet g (Quotient.mk _ z) = Quotient.mk (levelSetoid U) (z, g) :=
+  (rfl)
+
+/-- `levelSpaceHomeomorph` is the component map. -/
+theorem levelSpaceHomeomorph_apply (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
+    (hdet : integralUnits ℤ ℚ ≤ U.map GeneralLinearGroup.det)
+    (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) (x : orbitRel.Quotient (componentGroupReal U g) ℍ) :
+    levelSpaceHomeomorph hU hdet g x = componentMap U g x :=
   (rfl)
 
 /-- If the component group `Γ_{g,U}` is the image of the subgroup `Γ` of `SL₂(ℤ)`, then `Γ\ℍ` is

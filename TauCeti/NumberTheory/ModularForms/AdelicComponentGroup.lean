@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Adelic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
@@ -57,7 +58,7 @@ number whose principal finite idele lies in `Ô^×` is a unit of `ℤ`, hence eq
 * `TauCeti.AdelicExamples.GL2.isCongruenceSubgroup_comap_mapGL_componentGroup`: then, for
   `M ≠ 0`, `Γ_{g,U} ∩ SL₂(ℤ)` is a congruence subgroup of `SL₂(ℤ)`, hence of finite index.
 * `TauCeti.AdelicExamples.GL2.mapGL_mem_componentGroup_principalLevel_one_iff`: at principal
-  level `N ≠ 0`, the integral matrices of `Γ_{1,K(N)}` form `Γ(N)`.
+  level `N`, the integral matrices of `Γ_{1,K(N)}` form `Γ(N)`.
 
 ## References
 
@@ -191,8 +192,6 @@ theorem componentGroup_one_of_le_range_integralGL
         (integralGL ℚ (Fin 2) (R := ℤ)).range := hU (by simpa using (mem_componentGroup_iff.1 hγ).2)
     have hc : IsCompact ((integralGL ℚ (Fin 2) (R := ℤ)).range :
         Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) := by
-      have (v : HeightOneSpectrum ℤ) : Finite (ℤ ⧸ v.asIdeal) :=
-        Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
       rw [← level0_top]
       exact isCompact_level0 ℚ ⊤
     obtain ⟨δ, rfl⟩ := mem_range_mapGL_of_det_eq_one (R := ℤ)
@@ -216,10 +215,10 @@ theorem map_Gamma_le_componentGroup {U : Subgroup (GL (Fin 2) (FiniteAdeleRing �
     simp [Fin.forall_fin_two, Ideal.mem_span_singleton, h00, h01, h10, h11]
   exact mapGL_mem_componentGroup_iff.mpr (h (map_algebraMap_mem_principalLevel hmem))
 
-/-- **At principal level `N ≠ 0`, the elements of `SL₂(ℤ)` in `Γ_{1,K(N)}` are those of
+/-- **At principal level `N`, the elements of `SL₂(ℤ)` in `Γ_{1,K(N)}` are those of
 `Γ(N)`**: an element of `SL₂(ℤ)` lies in `Γ_{1,K(N)}` exactly when it lies in the principal
 congruence subgroup `Γ(N)`. -/
-theorem mapGL_mem_componentGroup_principalLevel_one_iff {N : ℕ} [NeZero N] {γ : SL(2, ℤ)} :
+theorem mapGL_mem_componentGroup_principalLevel_one_iff {N : ℕ} {γ : SL(2, ℤ)} :
     SpecialLinearGroup.mapGL ℚ γ ∈
         componentGroup (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})) 1 ↔
       γ ∈ CongruenceSubgroup.Gamma N := by

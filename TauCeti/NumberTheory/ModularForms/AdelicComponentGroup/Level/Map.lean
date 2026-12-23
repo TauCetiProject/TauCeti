@@ -36,6 +36,8 @@ by `z ↦ q⁻¹ z`.
 * `TauCeti.AdelicExamples.GL2.finite_preimage_levelMap`: its fibres are finite for `U'` open and `U`
   compact.
 * `TauCeti.AdelicExamples.GL2.levelMap_componentMap_mul_mul`: its effect on components.
+* `TauCeti.AdelicExamples.GL2.levelMap_componentMap_quotientComponentHomeomorph`: on components with
+  groups `Γ' ≤ Γ` in `SL₂(ℤ)`, it is the natural map `Γ'\ℍ → Γ\ℍ`.
 * `TauCeti.AdelicExamples.GL2.levelMap_translate`: right translation commutes with change of level.
 
 ## References
@@ -115,8 +117,7 @@ theorem levelMap_eq_mk_iff (h : U' ≤ U) {x : LevelSpace U'} {z : ℍ}
     refine ⟨u⁻¹, inv_mem hu, Quotient.sound ((levelSetoid U').symm ?_)⟩
     exact (levelSetoid_def U').2 ⟨q, hq, 1, one_mem _, h₁, by simp [h₂]⟩
   · rintro ⟨u, hu, rfl⟩
-    refine Quotient.sound ((levelSetoid U).symm ?_)
-    exact (levelSetoid_def U).2 ⟨1, one_mem _, u, hu, by simp, by simp⟩
+    exact mk_mul_right_of_mem U z a hu
 
 /-- **The change-of-level map has finite fibres** when `U'` has finite index in `U`. -/
 theorem finite_preimage_levelMap_of_isFiniteRelIndex (h : U' ≤ U) [U'.IsFiniteRelIndex U]
@@ -126,9 +127,9 @@ theorem finite_preimage_levelMap_of_isFiniteRelIndex (h : U' ≤ U) [U'.IsFinite
   have : Finite (U ⧸ U'.subgroupOf U) := inferInstance
   -- The class of `(z, a u)` in `X_{U'}` depends only on the coset `u U'`.
   let f : U ⧸ U'.subgroupOf U → LevelSpace U' :=
-    Quotient.lift (fun u ↦ Quotient.mk (levelSetoid U') (z, a * u)) fun u v huv ↦
-      Quotient.sound <| (levelSetoid_def U').2 ⟨1, one_mem _, (u⁻¹ * v : U),
-        Subgroup.mem_subgroupOf.1 (QuotientGroup.leftRel_apply.1 huv), by simp, by simp⟩
+    Quotient.lift (fun u ↦ Quotient.mk (levelSetoid U') (z, a * u)) fun u v huv ↦ by
+      simpa [mul_assoc] using (mk_mul_right_of_mem U' z (a * u)
+        (Subgroup.mem_subgroupOf.1 (QuotientGroup.leftRel_apply.1 huv))).symm
   refine (Set.finite_range f).subset fun y hy ↦ ?_
   obtain ⟨u, hu, rfl⟩ := (levelMap_eq_mk_iff h).1 hy
   exact ⟨QuotientGroup.mk ⟨u, hu⟩, rfl⟩
@@ -152,6 +153,22 @@ theorem levelMap_componentMap (h : U' ≤ U) (g : GL (Fin 2) (FiniteAdeleRing �
   induction x using Quotient.inductionOn with | _ z
   rw [componentMap_mk, levelMap_mk]
   exact (componentMap_mk U g z).symm
+
+/-- **Change of level for integral component groups.** If the component groups `Γ_{g,U'}` and
+`Γ_{g,U}` are the images of subgroups `Γ' ≤ Γ` of `SL₂(ℤ)`, then the change-of-level map restricts
+on the component of `g` to the natural map `Γ'\ℍ → Γ\ℍ`. -/
+theorem levelMap_componentMap_quotientComponentHomeomorph (h : U' ≤ U)
+    {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} {Γ Γ' : Subgroup SL(2, ℤ)} (hle : Γ' ≤ Γ)
+    (hΓ' : componentGroupReal U' g = Γ'.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ))
+    (hΓ : componentGroupReal U g = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ))
+    (x : orbitRel.Quotient Γ' ℍ) :
+    levelMap h (componentMap U' g (quotientComponentHomeomorph hΓ' x)) =
+      componentMap U g (quotientComponentHomeomorph hΓ
+        (Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (X := ℍ) hle) x)) := by
+  induction x using Quotient.inductionOn with | _ z
+  rw [quotientComponentHomeomorph_mk, componentMap_mk, levelMap_mk]
+  exact ((congrArg (componentMap U g) (quotientComponentHomeomorph_mk hΓ z)).trans
+    (componentMap_mk U g z)).symm
 
 /-- **Change of level on components.** If `g' = q g u` with `q ∈ GL₂(ℚ)^+` and `u ∈ U`, then the
 change-of-level map sends the point of the component `Γ_{g',U'}\ℍ` represented by `z` to the point
@@ -210,8 +227,7 @@ theorem levelMap_translate_of_mem {h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hh
       (translate U h x) = x := by
   induction x using Quotient.inductionOn with | _ x
   rw [translate_mk, levelMap_mk]
-  refine Quotient.sound ((levelSetoid U).symm ?_)
-  exact (levelSetoid_def U).2 ⟨1, one_mem _, h, hh, by simp, by simp⟩
+  exact mk_mul_right_of_mem U x.1 x.2 hh
 
 /-- Right translation by `h` followed by right translation by `k` is right translation by `hk`, up
 to the equality `k⁻¹(h⁻¹Uh)k = (hk)⁻¹U(hk)`. -/
