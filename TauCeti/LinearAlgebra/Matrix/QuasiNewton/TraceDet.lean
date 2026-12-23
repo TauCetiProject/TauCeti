@@ -93,12 +93,19 @@ theorem det_bfgsUpdate (B : Matrix ι ι 𝕜) {s : ι → 𝕜} (hs : s ⬝ᵥ 
       show s ⬝ᵥ (B *ᵥ s) = a from rfl, show y ⬝ᵥ s = b from rfl]
     simp only [vecMulVec_sub, vecMulVec_smul, smul_vecMulVec, sub_vecMulVec]
     module
+  -- The perturbing factor has determinant `1`, since `uᵀ s = 0`.
+  have hu : (b⁻¹ • y - a⁻¹ • (s ᵥ* B)) ⬝ᵥ s = 0 := by
+    rw [sub_dotProduct, smul_dotProduct, smul_dotProduct, hsB, smul_eq_mul, smul_eq_mul,
+      inv_mul_cancel₀ hb, inv_mul_cancel₀ hs, sub_self]
+  -- The matrix determinant lemma for `B + a⁻¹ (y - B s) sᵀ B` reduces via `B adj B = det B`.
+  have hadj (v : ι → 𝕜) : (s ᵥ* B) ⬝ᵥ (B.adjugate *ᵥ v) = B.det * (s ⬝ᵥ v) := by
+    rw [← dotProduct_mulVec, mulVec_mulVec, mul_adjugate, smul_mulVec, one_mulVec,
+      dotProduct_smul, smul_eq_mul]
+  have hsv : s ⬝ᵥ (a⁻¹ • (y - B *ᵥ s)) = a⁻¹ * (b - a) := by
+    rw [dotProduct_smul, dotProduct_sub, smul_eq_mul, dotProduct_comm s y]
   have hdet := congrArg det h
-  rw [det_mul, TauCeti.det_one_sub_vecMulVec, sub_dotProduct, smul_dotProduct, smul_dotProduct,
-    hsB, smul_eq_mul, smul_eq_mul, inv_mul_cancel₀ hb, inv_mul_cancel₀ hs, sub_self, sub_zero,
-    mul_one, det_add_vecMulVec, ← dotProduct_mulVec, mulVec_mulVec, mul_adjugate, smul_mulVec,
-    one_mulVec, dotProduct_smul, dotProduct_smul, dotProduct_sub, smul_eq_mul, smul_eq_mul,
-    dotProduct_comm s y] at hdet
+  rw [det_mul, TauCeti.det_one_sub_vecMulVec, hu, sub_zero, mul_one, det_add_vecMulVec, hadj,
+    hsv] at hdet
   rw [hdet]
   field_simp
   ring
