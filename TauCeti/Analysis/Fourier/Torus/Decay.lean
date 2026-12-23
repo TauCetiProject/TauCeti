@@ -15,6 +15,7 @@ import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Basic.Complex.BigOperators
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
@@ -64,6 +65,8 @@ functions are dense, the uniqueness part of the Schwartz kernel theorem.
 ## Main results
 
 * `UnitAddTorus.mFourierCoeff_comp_add`: the coefficients of a translate.
+* `TauCeti.UnitAddTorus.mFourierCoeff_eq_zero_of_ae_add_eq_smul`: a function multiplied by a
+  scalar under a translation has no frequencies whose character takes another value there.
 * `TauCeti.UnitAddTorus.mFourierCoeff_eq_smul_of_hasDerivAt`: the coefficients of a directional
   derivative.
 * `TauCeti.UnitAddTorus.exists_continuous_comp_coe_eq_iteratedFDeriv` and
@@ -145,28 +148,6 @@ theorem mFourierCoeff_comp_add (f : UnitAddTorus d → E) (v : UnitAddTorus d) (
   rw [smul_smul, mFourier_apply_add, mul_left_comm, ← mFourier_add, add_neg_cancel, mFourier_zero,
     one_apply, mul_one]
 
-/-- A Fourier monomial at a point with a single nonzero coordinate `t` is the one-variable
-character of that coordinate's frequency, evaluated at `t`. These are the translation characters
-of the coordinate translations. -/
-theorem mFourier_apply_single [DecidableEq d] (n : d → ℤ) (i : d) (t : UnitAddCircle) :
-    mFourier n (Pi.single i t) = AddCircle.fourier (n i) t := by
-  simp only [mFourier, ContinuousMap.coe_mk]
-  rw [Finset.prod_eq_single i (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj])
-    (by simp), Pi.single_eq_same]
-
-/-- If translating `f` by `v` multiplies it by the scalar `a`, then every Fourier coefficient of
-`f` whose character does not take the value `a` at `v` vanishes. For instance, a function
-invariant under a translation has no frequencies whose character is nontrivial there, and a
-function changing sign under it has none whose character is trivial there. -/
-theorem mFourierCoeff_eq_zero_of_forall_add_eq_smul {f : UnitAddTorus d → E} {v : UnitAddTorus d}
-    {a : ℂ} (hf : ∀ z, f (z + v) = a • f z) {n : d → ℤ} (ha : mFourier n v ≠ a) :
-    mFourierCoeff f n = 0 := by
-  have h := mFourierCoeff_comp_add f v n
-  have hsmul : mFourierCoeff (fun z ↦ f (z + v)) n = a • mFourierCoeff f n := by
-    simp only [hf, mFourierCoeff, smul_comm _ a, integral_smul]
-  rw [hsmul, ← sub_eq_zero, ← sub_smul] at h
-  exact (smul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr ha.symm)
-
 end UnitAddTorus
 
 namespace TauCeti.UnitAddTorus
@@ -174,6 +155,21 @@ namespace TauCeti.UnitAddTorus
 open _root_.UnitAddTorus
 
 variable {d : Type*} {E : Type*} [NormedAddCommGroup E] [Fintype d] [NormedSpace ℂ E]
+
+/-- If translating `f` by `v` multiplies it almost everywhere by the scalar `a`, then every
+Fourier coefficient of `f` whose character does not take the value `a` at `v` vanishes. For
+instance, a function invariant under a translation has no frequencies whose character is
+nontrivial there, and a function changing sign under it has none whose character is trivial
+there. -/
+theorem mFourierCoeff_eq_zero_of_ae_add_eq_smul {f : UnitAddTorus d → E} {v : UnitAddTorus d}
+    {a : ℂ} (hf : ∀ᵐ z ∂volume, f (z + v) = a • f z) {n : d → ℤ} (ha : mFourier n v ≠ a) :
+    mFourierCoeff f n = 0 := by
+  have h := mFourierCoeff_comp_add f v n
+  have hsmul : mFourierCoeff (fun z ↦ f (z + v)) n = a • mFourierCoeff f n := by
+    rw [← mFourierCoeff_smul, mFourierCoeff_eq_integral_volume, mFourierCoeff_eq_integral_volume]
+    exact integral_congr_ae (hf.mono fun z hz ↦ by simp only [hz, Pi.smul_apply])
+  rw [hsmul, ← sub_eq_zero, ← sub_smul] at h
+  exact (smul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr ha.symm)
 
 /-- The Fourier coefficients of `f` are bounded by any bound for `f`. -/
 theorem norm_mFourierCoeff_le {f : UnitAddTorus d → E} {M : ℝ} (hM : ∀ z, ‖f z‖ ≤ M)

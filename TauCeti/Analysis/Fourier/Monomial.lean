@@ -408,6 +408,16 @@ theorem mFourier_coe_apply (n : d → ℤ) (x : d → ℝ) :
   push_cast
   ring
 
+/-- A Fourier monomial at a point with a single nonzero coordinate `t` is the one-variable
+character of that coordinate's frequency, evaluated at `t`. These are the translation characters
+of the coordinate translations. -/
+@[simp]
+theorem mFourier_apply_single [DecidableEq d] (n : d → ℤ) (i : d) (t : UnitAddCircle) :
+    mFourier n (Pi.single i t) = AddCircle.fourier (n i) t := by
+  simp only [mFourier, ContinuousMap.coe_mk]
+  rw [Finset.prod_eq_single i (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj])
+    (by simp), Pi.single_eq_same]
+
 /-- In the coordinates `φ` of a real basis `b` of `V`, the character `exp (2πi f)` of a real linear
 form `f` with integer values `f (b i) = n i` on the basis vectors is the Fourier monomial
 `mFourier n` of the torus, at the image of `φ`. -/
