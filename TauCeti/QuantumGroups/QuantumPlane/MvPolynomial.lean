@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.QuantumGroups.QuantumPlane.Grading
 
+import Mathlib.Algebra.BigOperators.Finsupp.Fin
 import Mathlib.Algebra.MvPolynomial.Coeff
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
@@ -45,11 +46,15 @@ variable {R : Type*} [CommSemiring R]
 
 /-- The exponent vector of `y^j x^k`, with `x = X 0` and `y = X 1`. -/
 private def exponentEquiv : ℕ × ℕ ≃ (Fin 2 →₀ ℕ) :=
-  ((Equiv.prodComm ℕ ℕ).trans (finTwoArrowEquiv ℕ).symm).trans Finsupp.equivFunOnFinite.symm
+  (Equiv.prodComm ℕ ℕ).trans (finTwoArrowEquiv' ℕ).symm
+
+private theorem exponentEquiv_apply (j k : ℕ) :
+    exponentEquiv (j, k) = (finTwoArrowEquiv' ℕ).symm (k, j) := by
+  rw [exponentEquiv, Equiv.trans_apply, Equiv.prodComm_apply, Prod.swap_prod_mk]
 
 private theorem monomial_exponentEquiv (j k : ℕ) :
     monomial (exponentEquiv (j, k)) (1 : R) = X 1 ^ j * X 0 ^ k := by
-  simpa [exponentEquiv, mul_comm] using monomial_fin_two (exponentEquiv (j, k)) (1 : R)
+  simpa [exponentEquiv_apply, mul_comm] using monomial_fin_two (exponentEquiv (j, k)) (1 : R)
 
 /-- The quantum plane with parameter `1` is the polynomial ring in `x = X 0` and `y = X 1`. -/
 def equivMvPolynomial {q : R} (hq : q = 1) : QuantumPlane q ≃ₐ[R] MvPolynomial (Fin 2) R :=
@@ -103,8 +108,8 @@ theorem map_equivMvPolynomial_homogeneousSubmodule (n : ℕ) :
   · refine MvPolynomial.homogeneousSubmodule_le_iff.mpr fun d hdeg => ?_
     obtain ⟨⟨j, k⟩, rfl⟩ := exponentEquiv.surjective d
     have hjk : j + k = n := by
-      rw [← hdeg, Finsupp.degree_eq_sum]
-      simp [exponentEquiv, add_comm]
+      rw [← hdeg, Finsupp.degree_eq_sum, exponentEquiv_apply,
+        ← Finsupp.sum_fintype _ (fun _ m => m) fun _ => rfl, finTwoArrowEquiv'_sum_eq, add_comm]
     rw [monomial_exponentEquiv]
     refine ⟨basis q (j, k), hjk ▸ basis_mem_homogeneousSubmodule q j k, ?_⟩
     simp
