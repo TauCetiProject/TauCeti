@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict.Full
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.Resolution
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Split
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Map
-public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Bounded
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.ExternalTensor
-import TauCeti.Algebra.Coalgebra.Comodule.Weight.Bounded
+import TauCeti.Algebra.Coalgebra.Hom
 import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
@@ -32,8 +33,10 @@ resolutions with common subcoalgebras.
 
 For coordinate rings of affine group schemes `G₁` and `G₂` this resolves representations of
 `G₁ × G₂` by exterior products. If `T` is a split torus in `G₁ × G₂`, only finitely many weights of
-`T` occur in the whole resolution. There is no condition on the groups beyond the structure of their
-coordinate rings as modules: they can be disconnected, and no orders are inverted.
+`T` occur in the whole resolution. The condition on the groups is that their coordinate rings have
+split finite subcoalgebras (`TauCeti.HasSplitFiniteSubcoalgebras`). This holds for coordinate rings
+which are free over a principal ideal domain such as `ℤ` or `ℤ_ℓ`, and for extensions of scalars of
+these. The groups can be disconnected, and no orders are inverted.
 
 The construction is as follows. The matrix coefficients of `V` lie in `D₁ ⊗ D₂` for split finite
 projective subcoalgebras `D₁` and `D₂`, so `V` is a comodule over `D₁ ⊗ D₂`. There it has the free
@@ -47,7 +50,7 @@ tensor products of free comodules over `D₁` and `D₂`.
 * `TauCeti.ComoduleCat.IsExternalTensorResolution`: resolutions with terms of this form.
 * `TauCeti.ComoduleCat.exists_isExternalTensorResolution`: existence.
 * `TauCeti.ComoduleCat.exists_isExternalTensorResolution_map`: existence for a morphism.
-* `TauCeti.ComoduleCat.IsExternalTensorResolution.exists_finset_forall_weightSpace_corestrict_eq_bot`:
+* `TauCeti.ComoduleCat.IsExternalTensorResolution.exists_finset_forall_weightSpace_eq_bot`:
   only finitely many weights occur in a resolution.
 
 ## References
@@ -80,11 +83,35 @@ variable {B₁ : Type v₁} [AddCommGroup B₁] [Module R B₁] [Coalgebra R B�
 and in `E₂`. -/
 def IsExternalTensorWithCoefficientsIn (E₁ : Subcoalgebra R B₁) (E₂ : Subcoalgebra R B₂)
     (X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) : Prop :=
-  ∃ (M : ComoduleCat.{u, v₁, max u v₁ v₂ w} R B₁) (N : ComoduleCat.{u, v₂, max u v₂} R B₂),
+  ∃ (M : ComoduleCat.{u, v₁, max u v₁ v₂ w} R B₁) (N : ComoduleCat.{u, v₂, max u v₁ v₂ w} R B₂),
     Module.Finite R M ∧ Module.Projective R M ∧ Module.Finite R N ∧ Module.Projective R N ∧
     (∀ (φ : Module.Dual R M) (m : M), Comodule.matrixCoefficient φ m ∈ E₁) ∧
     (∀ (φ : Module.Dual R N) (n : N), Comodule.matrixCoefficient φ n ∈ E₂) ∧
     Nonempty (X ≅ of R (B₁ ⊗[R] B₂) (M ⊗[R] N))
+
+/-- The defining property of `IsExternalTensorWithCoefficientsIn`. -/
+theorem isExternalTensorWithCoefficientsIn_iff {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂}
+    {X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)} :
+    IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ X ↔
+      ∃ (M : ComoduleCat.{u, v₁, max u v₁ v₂ w} R B₁)
+        (N : ComoduleCat.{u, v₂, max u v₁ v₂ w} R B₂),
+        Module.Finite R M ∧ Module.Projective R M ∧ Module.Finite R N ∧ Module.Projective R N ∧
+        (∀ (φ : Module.Dual R M) (m : M), Comodule.matrixCoefficient φ m ∈ E₁) ∧
+        (∀ (φ : Module.Dual R N) (n : N), Comodule.matrixCoefficient φ n ∈ E₂) ∧
+        Nonempty (X ≅ of R (B₁ ⊗[R] B₂) (M ⊗[R] N)) :=
+  .rfl
+
+/-- A comodule isomorphic to the external tensor product of two finite projective comodules `M` and
+`N`, with matrix coefficients in `E₁` and `E₂`, satisfies `IsExternalTensorWithCoefficientsIn`. -/
+theorem IsExternalTensorWithCoefficientsIn.of_externalTensor_iso {E₁ : Subcoalgebra R B₁}
+    {E₂ : Subcoalgebra R B₂} {X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)}
+    (M : ComoduleCat.{u, v₁, max u v₁ v₂ w} R B₁) (N : ComoduleCat.{u, v₂, max u v₁ v₂ w} R B₂)
+    [Module.Finite R M] [Module.Projective R M] [Module.Finite R N] [Module.Projective R N]
+    (hM : ∀ (φ : Module.Dual R M) (m : M), Comodule.matrixCoefficient φ m ∈ E₁)
+    (hN : ∀ (φ : Module.Dual R N) (n : N), Comodule.matrixCoefficient φ n ∈ E₂)
+    (e : X ≅ of R (B₁ ⊗[R] B₂) (M ⊗[R] N)) :
+    IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ X :=
+  ⟨M, N, inferInstance, inferInstance, inferInstance, inferInstance, hM, hN, ⟨e⟩⟩
 
 /-- An external tensor product of finite projective comodules is finite. -/
 theorem IsExternalTensorWithCoefficientsIn.finite {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂}
@@ -138,9 +165,9 @@ variable {D₁ : Type v₁} [AddCommGroup D₁] [Module R D₁] [Coalgebra R D�
 
 attribute [local instance] Comodule.free
 
-/-- Let `D₁` and `D₂` be finite projective coalgebras mapping to `B₁` and `B₂`. A free comodule over
-`D₁ ⊗ D₂`, corestricted to `B₁ ⊗ B₂`, is an external tensor product, with matrix coefficients in the
-images of `D₁` and `D₂`. -/
+/-- Let `D₁` and `D₂` be finite projective coalgebras mapping to `B₁` and `B₂`. The free comodule
+over `D₁ ⊗ D₂` on a finite projective module, corestricted to `B₁ ⊗ B₂`, is an external tensor
+product of finite projective comodules, with matrix coefficients in the images of `D₁` and `D₂`. -/
 theorem isExternalTensorWithCoefficientsIn_corestrict_free (i₁ : D₁ →ₗc[R] B₁) (i₂ : D₂ →ₗc[R] B₂)
     (K : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (D₁ ⊗[R] D₂)) [Module.Finite R K]
     [Module.Projective R K] :
@@ -149,26 +176,26 @@ theorem isExternalTensorWithCoefficientsIn_corestrict_free (i₁ : D₁ →ₗc[
       ((corestrict (Coalgebra.TensorProduct.map i₁ i₂)).obj
         ((freeOnUnderlying.{u, max v₁ v₂, w} R (D₁ ⊗[R] D₂)).obj K)) := by
   let M₀ := of R D₁ (WithConv (Module.Dual R D₁) ⊗[R] K)
-  let N₀ := of R D₂ (WithConv (Module.Dual R D₂) ⊗[R] R)
-  let e₁ := externalTensorFreeIso R D₁ D₂ K R
-  let e₂ := freeIsoOfLinearEquiv R (D₁ ⊗[R] D₂) (TensorProduct.rid R K)
-  refine ⟨(corestrict i₁).obj M₀, (corestrict i₂).obj N₀,
-    inferInstanceAs (Module.Finite R (WithConv (Module.Dual R D₁) ⊗[R] K)),
-    inferInstanceAs (Module.Projective R (WithConv (Module.Dual R D₁) ⊗[R] K)),
-    inferInstanceAs (Module.Finite R (WithConv (Module.Dual R D₂) ⊗[R] R)),
-    inferInstanceAs (Module.Projective R (WithConv (Module.Dual R D₂) ⊗[R] R)), ?_, ?_, ⟨?_⟩⟩
+  let N₀ := of R D₂ (WithConv (Module.Dual R D₂) ⊗[R] ULift.{max v₁ v₂ w} R)
+  let e₁ := externalTensorFreeIso R D₁ D₂ K (ULift.{max v₁ v₂ w} R)
+  let e₂ := freeIsoOfLinearEquiv R (D₁ ⊗[R] D₂)
+    ((ULift.moduleEquiv : ULift.{max v₁ v₂ w} R ≃ₗ[R] R).lTensor K ≪≫ₗ TensorProduct.rid R K)
+  have : Module.Finite R ((corestrict i₁).obj M₀) :=
+    inferInstanceAs (Module.Finite R (WithConv (Module.Dual R D₁) ⊗[R] K))
+  have : Module.Projective R ((corestrict i₁).obj M₀) :=
+    inferInstanceAs (Module.Projective R (WithConv (Module.Dual R D₁) ⊗[R] K))
+  have : Module.Finite R ((corestrict i₂).obj N₀) :=
+    inferInstanceAs (Module.Finite R (WithConv (Module.Dual R D₂) ⊗[R] ULift.{max v₁ v₂ w} R))
+  have : Module.Projective R ((corestrict i₂).obj N₀) :=
+    inferInstanceAs (Module.Projective R (WithConv (Module.Dual R D₂) ⊗[R] ULift.{max v₁ v₂ w} R))
+  rw [freeOnUnderlying_obj]
+  refine .of_externalTensor_iso ((corestrict i₁).obj M₀) ((corestrict i₂).obj N₀) ?_ ?_ ?_
   · exact fun φ m ↦ Subcoalgebra.mem_toSubmodule.mp <| (Subcoalgebra.map_top_toSubmodule i₁).symm ▸
       matrixCoefficient_corestrict_mem_range i₁ M₀ φ m
   · exact fun φ n ↦ Subcoalgebra.mem_toSubmodule.mp <| (Subcoalgebra.map_top_toSubmodule i₂).symm ▸
       matrixCoefficient_corestrict_mem_range i₂ N₀ φ n
   · refine (corestrict (Coalgebra.TensorProduct.map i₁ i₂)).mapIso (e₁ ≪≫ e₂).symm ≪≫ eqToIso ?_
-    exact congrArg
-      (fun σ : Comodule R (B₁ ⊗[R] B₂)
-          ((WithConv (Module.Dual R D₁) ⊗[R] K) ⊗[R] (WithConv (Module.Dual R D₂) ⊗[R] R)) ↦
-        letI := σ
-        of R (B₁ ⊗[R] B₂)
-          ((WithConv (Module.Dual R D₁) ⊗[R] K) ⊗[R] (WithConv (Module.Dual R D₂) ⊗[R] R)))
-      (Comodule.externalTensor_corestrict i₁ i₂).symm
+    rw [corestrict_obj, corestrict_obj, corestrict_obj, ← Comodule.externalTensor_corestrict]
 
 /-- The property of being an external tensor product is invariant under isomorphism. -/
 theorem IsExternalTensorWithCoefficientsIn.of_iso {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂}
@@ -216,7 +243,7 @@ end FiniteProjective
 coalgebra map `f : B₁ ⊗ B₂ → R[G]`, for instance the restriction of functions to a split torus with
 character lattice `G`, there is a finite set `S` of weights which contains the weights of every
 term. -/
-theorem IsExternalTensorResolution.exists_finset_forall_weightSpace_corestrict_eq_bot {G : Type*}
+theorem IsExternalTensorResolution.exists_finset_forall_weightSpace_eq_bot {G : Type*}
     {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂} (hE₁ : E₁.toSubmodule.FG)
     (hE₂ : E₂.toSubmodule.FG)
     {K : ChainComplex (ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) ℕ}
@@ -224,10 +251,10 @@ theorem IsExternalTensorResolution.exists_finset_forall_weightSpace_corestrict_e
     (h : IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K ε)
     (f : B₁ ⊗[R] B₂ →ₗc[R] MonoidAlgebra R G) :
     ∃ S : Finset G, ∀ n, ∀ g ∉ S,
-      Comodule.weightSpace R G ((corestrict f).obj (K.X n)) g = ⊥ := by
+      DiagonalizableGroup.weightSpace (K.X n) f g = ⊥ := by
   have : Module.Finite R E₁.toSubmodule := Module.Finite.iff_fg.mpr hE₁
   have : Module.Finite R E₂.toSubmodule := Module.Finite.iff_fg.mpr hE₂
-  obtain ⟨S, hS⟩ := Comodule.exists_finset_forall_weightSpace_corestrict_eq_bot f
+  obtain ⟨S, hS⟩ := DiagonalizableGroup.exists_finset_forall_weightSpace_eq_bot f
     (Module.Finite.iff_fg.mp (inferInstance :
       Module.Finite R (LinearMap.range (TensorProduct.mapIncl E₁.toSubmodule E₂.toSubmodule))))
   refine ⟨S, fun n g hg ↦ ?_⟩
@@ -255,14 +282,13 @@ theorem exists_isExternalTensorResolution_map [HasSplitFiniteSubcoalgebras R B�
   obtain ⟨D₁, _, _, _, i₁, r₁, D₂, _, _, _, i₂, r₂, _, _, _, _, hr₁, hr₂, h⟩ :=
     HasSplitFiniteSubcoalgebras.exists_split_tensorProduct_of_fg (hP.sup hQ)
   let j := Coalgebra.TensorProduct.map i₁ i₂
-  have hj : P ⊔ Q ≤ LinearMap.range j.toLinearMap := h
   have hr := Coalgebra.TensorProduct.leftInverse_map hr₁ hr₂
   obtain ⟨V', ⟨eV⟩⟩ := exists_corestrict_iso_of_leftInverse hr V fun v ↦
     TensorProduct.range_map_mono le_rfl
-      (P.range_subtype.trans_le (le_sup_left.trans hj)) (hVP v)
+      (P.range_subtype.trans_le (le_sup_left.trans h)) (hVP v)
   obtain ⟨W', ⟨eW⟩⟩ := exists_corestrict_iso_of_leftInverse hr W fun w ↦
     TensorProduct.range_map_mono le_rfl
-      (Q.range_subtype.trans_le (le_sup_right.trans hj)) (hWQ w)
+      (Q.range_subtype.trans_le (le_sup_right.trans h)) (hWQ w)
   have : Module.Finite R V' := .equiv (isoToLinearEquiv R _ eV).symm
   have : Module.Projective R V' := .of_equiv (isoToLinearEquiv R _ eV).symm
   have : Module.Finite R W' := .equiv (isoToLinearEquiv R _ eW).symm

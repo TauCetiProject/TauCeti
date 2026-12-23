@@ -92,7 +92,7 @@ attribute [local instance] Comodule.free
 /-- The object map of `freeOnUnderlying` is the free comodule. -/
 @[simp]
 theorem freeOnUnderlying_obj (V : ComoduleCat.{u, v, max u v w} R C) :
-    (freeOnUnderlying.{u, v, w} R C).obj V = of R C (WithConv (Module.Dual R C) ⊗[R] V) := rfl
+    (freeOnUnderlying.{u, v, w} R C).obj V = of R C (WithConv (Module.Dual R C) ⊗[R] V) := (rfl)
 
 /-- On underlying modules, `freeOnUnderlying` sends `f` to `id ⊗ f`. -/
 @[simp]
@@ -102,15 +102,16 @@ theorem freeOnUnderlying_map_toLinearMap {V W : ComoduleCat.{u, v, max u v w} R 
 
 variable {R C} in
 /-- The cover of a comodule by the free comodule on its underlying module. -/
-@[expose] def freeCounit (V : ComoduleCat.{u, v, max u v w} R C) :
+def freeCounit (V : ComoduleCat.{u, v, max u v w} R C) :
     (freeOnUnderlying.{u, v, w} R C).obj V ⟶ V :=
   ofHom R C (Comodule.Hom.freeCounit R C V)
 
 variable {R C} in
 /-- The cover of a comodule contracts the coaction. -/
+@[simp]
 theorem freeCounit_tmul (V : ComoduleCat.{u, v, max u v w} R C)
     (φ : WithConv (Module.Dual R C)) (v : V) :
-    freeCounit.{u, v, w} V (φ ⊗ₜ v) =
+    hom R C (freeCounit.{u, v, w} V) (φ ⊗ₜ v) =
       LinearMap.tensorComponent φ.ofConv (Comodule.coact (R := R) (C := C) v) :=
   Comodule.Hom.freeCounit_tmul φ v
 
@@ -118,17 +119,33 @@ instance (V : ComoduleCat.{u, v, max u v w} R C) : Epi (freeCounit.{u, v, w} V) 
   ConcreteCategory.epi_of_surjective _ Comodule.Hom.freeCounit_surjective
 
 /-- The functorial presentation of comodules as quotients of free comodules. -/
-@[expose] def freeCover : Abelian.LeftResolution (𝟭 (ComoduleCat.{u, v, max u v w} R C)) where
+def freeCover : Abelian.LeftResolution (𝟭 (ComoduleCat.{u, v, max u v w} R C)) where
   F := freeOnUnderlying.{u, v, w} R C
   π :=
     { app V := freeCounit.{u, v, w} V
       naturality _ _ f := Comodule.Hom.freeCounit_naturality f }
   epi_π_app V := inferInstanceAs (Epi (freeCounit.{u, v, w} V))
 
+/-- The functor of the presentation `freeCover` is `freeOnUnderlying`. -/
+@[simp]
+theorem freeCover_F : (freeCover.{u, v, w} R C).F = freeOnUnderlying.{u, v, w} R C := (rfl)
+
+variable {R C} in
+/-- The epimorphism of the presentation `freeCover` at `V` is `freeCounit V`, up to the
+identification `freeCover_F` of its source. -/
+theorem freeCover_π_app (V : ComoduleCat.{u, v, max u v w} R C) :
+    (freeCover.{u, v, w} R C).π.app V =
+      eqToHom (congrArg (·.obj V) (freeCover_F.{u, v, w} R C)) ≫ freeCounit.{u, v, w} V :=
+  (Category.id_comp (freeCounit.{u, v, w} V)).symm
+
 /-- The free resolution of a comodule, functorial in the comodule. -/
 def freeResolution : ComoduleCat.{u, v, max u v w} R C ⥤
     ChainComplex (ComoduleCat.{u, v, max u v w} R C) ℕ :=
   (freeCover.{u, v, w} R C).chainComplexFunctor
+
+/-- The free resolution is the functorial resolution attached to the presentation `freeCover`. -/
+theorem freeResolution_def :
+    freeResolution.{u, v, w} R C = (freeCover.{u, v, w} R C).chainComplexFunctor := (rfl)
 
 variable {R C}
 
@@ -136,6 +153,14 @@ variable {R C}
 def freeResolutionAugmentation (V : ComoduleCat.{u, v, max u v w} R C) :
     ((freeResolution.{u, v, w} R C).obj V).X 0 ⟶ V :=
   (freeCover.{u, v, w} R C).augmentation V
+
+/-- The augmentation of the free resolution is the augmentation attached to the presentation
+`freeCover`, up to the identification `freeResolution_def` of its source. -/
+theorem freeResolutionAugmentation_def (V : ComoduleCat.{u, v, max u v w} R C) :
+    freeResolutionAugmentation.{u, v, w} V =
+      eqToHom (congrArg (fun F ↦ (F.obj V).X 0) (freeResolution_def.{u, v, w} R C)) ≫
+        (freeCover.{u, v, w} R C).augmentation V :=
+  (Category.id_comp ((freeCover.{u, v, w} R C).augmentation V)).symm
 
 /-- The augmentation of the free resolution is natural. -/
 @[reassoc]

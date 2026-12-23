@@ -134,8 +134,7 @@ theorem freeEquiv_symm_apply (g : M →ₗ[R] V) : freeEquiv.symm g = freeLift (
 theorem comp_freeLift (f : Hom R C V W) (g : M →ₗ[R] V) :
     comp f (freeLift g) = freeLift (f.toLinearMap ∘ₗ g) :=
   free_hom_ext fun m ↦ by
-    rw [comp_apply, freeLift_one_tmul, freeLift_one_tmul]
-    rfl
+    rw [comp_apply, freeLift_one_tmul, freeLift_one_tmul, LinearMap.comp_apply, coe_toLinearMap]
 
 /-- The morphism of free comodules induced by a linear map, `φ ⊗ m ↦ φ ⊗ f m`. -/
 def freeMap (f : M →ₗ[R] N) :

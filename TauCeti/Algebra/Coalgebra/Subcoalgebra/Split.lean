@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Finite
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Structure
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Coalgebra.Hom
 import TauCeti.Algebra.Module.Projective.Saturation
 
 /-!
@@ -64,7 +65,7 @@ class HasSplitFiniteSubcoalgebras (R : Type u) (B : Type v) [CommRing R] [AddCom
   exists_split_of_fg (N : Submodule R B) (hN : N.FG) :
     ∃ (D : Type v) (_ : AddCommGroup D) (_ : Module R D) (_ : Coalgebra R D)
       (i : D →ₗc[R] B) (r : B →ₗ[R] D), Module.Finite R D ∧ Module.Projective R D ∧
-        Function.LeftInverse r i ∧ (N : Set B) ⊆ Set.range i
+        Function.LeftInverse r i ∧ N ≤ LinearMap.range i.toLinearMap
 
 /-- A finite projective coalgebra has split finite subcoalgebras: take the whole coalgebra. -/
 instance (priority := low) HasSplitFiniteSubcoalgebras.of_finite_of_projective (R : Type u)
@@ -72,7 +73,7 @@ instance (priority := low) HasSplitFiniteSubcoalgebras.of_finite_of_projective (
     [Module.Finite R B] [Module.Projective R B] :
     HasSplitFiniteSubcoalgebras R B where
   exists_split_of_fg _ _ := ⟨B, _, _, _, .id R B, .id, inferInstance, inferInstance, fun _ ↦ rfl,
-    fun x _ ↦ ⟨x, rfl⟩⟩
+    fun x _ ↦ LinearMap.mem_range.mpr ⟨x, rfl⟩⟩
 
 section Saturation
 
@@ -118,24 +119,12 @@ instance (priority := low) HasSplitFiniteSubcoalgebras.of_free [IsDomain R]
     exact ⟨T.toSubmodule, inferInstance, inferInstance, T.coalgebra, T.subtypeCoalgHom, r,
       inferInstance, inferInstance,
       fun x ↦ (congrArg r (T.subtypeCoalgHom_apply x)).trans (LinearMap.congr_fun hr x),
-      fun x hx ↦ ⟨⟨x, Submodule.mem_saturation_of_mem (hND hx)⟩, T.subtypeCoalgHom_apply _⟩⟩
+      fun x hx ↦ LinearMap.mem_range.mpr
+        ⟨⟨x, Submodule.mem_saturation_of_mem (hND hx)⟩, T.subtypeCoalgHom_apply _⟩⟩
 
 end Saturation
 
 section TensorProduct
-
-/-- The tensor product of retractions is a retraction of the tensor product of coalgebra maps. -/
-theorem _root_.Coalgebra.TensorProduct.leftInverse_map {R A B D E : Type*} [CommRing R]
-    [AddCommGroup A] [Module R A] [Coalgebra R A] [AddCommGroup B] [Module R B] [Coalgebra R B]
-    [AddCommGroup D] [Module R D]
-    [Coalgebra R D] [AddCommGroup E] [Module R E] [Coalgebra R E] {i : D →ₗc[R] A} {r : A →ₗ[R] D}
-    {j : E →ₗc[R] B} {s : B →ₗ[R] E} (hr : Function.LeftInverse r i)
-    (hs : Function.LeftInverse s j) :
-    Function.LeftInverse (TensorProduct.map r s) (Coalgebra.TensorProduct.map i j) := by
-  intro x
-  induction x with
-  | tmul d e => simp [hr d, hs e]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 variable (R : Type u) (A : Type w) (B : Type v) [CommRing R]
   [AddCommGroup A] [Module R A] [Coalgebra R A] [HasSplitFiniteSubcoalgebras R A]
@@ -153,7 +142,7 @@ theorem HasSplitFiniteSubcoalgebras.exists_split_tensorProduct_of_fg {N : Submod
       (j : E →ₗc[R] B) (s : B →ₗ[R] E),
       Module.Finite R D ∧ Module.Projective R D ∧ Module.Finite R E ∧ Module.Projective R E ∧
       Function.LeftInverse r i ∧ Function.LeftInverse s j ∧
-      (N : Set (A ⊗[R] B)) ⊆ Set.range (Coalgebra.TensorProduct.map i j) := by
+      N ≤ LinearMap.range (Coalgebra.TensorProduct.map i j).toLinearMap := by
   obtain ⟨t, rfl⟩ := hN
   obtain ⟨M₁, M₂, h₁, h₂, ht⟩ :=
     TensorProduct.exists_finite_submodule_of_setFinite _ t.finite_toSet
@@ -162,8 +151,8 @@ theorem HasSplitFiniteSubcoalgebras.exists_split_tensorProduct_of_fg {N : Submod
   obtain ⟨E, _, _, _, j, s, hE, hE', hs, hj⟩ :=
     HasSplitFiniteSubcoalgebras.exists_split_of_fg M₂ (Module.Finite.iff_fg.mp h₂)
   refine ⟨D, _, _, _, i, r, E, _, _, _, j, s, hD, hD', hE, hE', hr, hs, ?_⟩
-  suffices Submodule.span R (t : Set (A ⊗[R] B)) ≤
-      LinearMap.range (TensorProduct.map i.toLinearMap j.toLinearMap) from this
+  rw [CoalgHom.toLinearMap_eq_ofClass, Coalgebra.TensorProduct.map_toLinearMap,
+    TensorProduct.AlgebraTensorModule.map_eq]
   exact Submodule.span_le.mpr <| ht.trans <| TensorProduct.range_map_mono
     (by rwa [Submodule.range_subtype]) (by rwa [Submodule.range_subtype])
 
@@ -174,8 +163,9 @@ instance HasSplitFiniteSubcoalgebras.tensorProduct :
   exists_split_of_fg N hN := by
     obtain ⟨D, _, _, _, i, r, E, _, _, _, j, s, _, _, _, _, hr, hs, h⟩ :=
       HasSplitFiniteSubcoalgebras.exists_split_tensorProduct_of_fg hN
-    exact ⟨D ⊗[R] E, _, _, _, Coalgebra.TensorProduct.map i j, TensorProduct.map r s,
-      inferInstance, inferInstance, Coalgebra.TensorProduct.leftInverse_map hr hs, h⟩
+    exact ⟨D ⊗[R] E, _, _, _, Coalgebra.TensorProduct.map i j,
+      TensorProduct.AlgebraTensorModule.map r s, inferInstance, inferInstance,
+      Coalgebra.TensorProduct.leftInverse_map hr hs, h⟩
 
 end TensorProduct
 
@@ -194,20 +184,18 @@ instance HasSplitFiniteSubcoalgebras.baseChange :
       TensorProduct.exists_finite_submodule_right_of_setFinite (t : Set (S ⊗[R] B)) t.finite_toSet
     obtain ⟨D, _, _, _, i, r, _, _, hr, hi⟩ :=
       HasSplitFiniteSubcoalgebras.exists_split_of_fg M (Module.Finite.iff_fg.mp hM)
-    refine ⟨S ⊗[R] D, _, _, _, Coalgebra.TensorProduct.map (.id S S) i, r.baseChange S,
-      inferInstance, inferInstance, ?_, ?_⟩
-    · intro x
-      induction x with
-      | tmul s d => simp [hr d]
-      | add x y hx hy => rw [map_add, map_add, hx, hy]
-    · suffices Submodule.span S (t : Set (S ⊗[R] B)) ≤
-          LinearMap.range (i.toLinearMap.baseChange S) from this
-      have hle : LinearMap.range (M.subtype.lTensor S) ≤
-          LinearMap.range (i.toLinearMap.lTensor S) :=
-        TensorProduct.range_map_mono le_rfl (by rwa [Submodule.range_subtype])
-      refine Submodule.span_le.mpr fun x hx ↦ ?_
-      obtain ⟨y, hy⟩ := hle (ht hx)
-      exact ⟨y, hy⟩
+    refine ⟨S ⊗[R] D, _, _, _, Coalgebra.TensorProduct.map (.id S S) i,
+      TensorProduct.AlgebraTensorModule.map .id r, inferInstance, inferInstance,
+      Coalgebra.TensorProduct.leftInverse_map (fun _ ↦ rfl) hr, ?_⟩
+    have hle : LinearMap.range (M.subtype.lTensor S) ≤
+        LinearMap.range (i.toLinearMap.lTensor S) :=
+      TensorProduct.range_map_mono le_rfl (by rwa [Submodule.range_subtype])
+    refine Submodule.span_le.mpr fun x hx ↦ ?_
+    obtain ⟨y, hy⟩ := LinearMap.mem_range.mp (hle (ht hx))
+    refine LinearMap.mem_range.mpr ⟨y, ?_⟩
+    rw [CoalgHom.toLinearMap_eq_ofClass, Coalgebra.TensorProduct.map_toLinearMap,
+      CoalgHom.id_toLinearMap, ← LinearMap.baseChange, LinearMap.baseChange_eq_lTensor, ← hy,
+      CoalgHom.toLinearMap_eq_ofClass]
 
 end BaseChange
 

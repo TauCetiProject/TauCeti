@@ -6,12 +6,16 @@ Authors: Codex
 module
 
 public import Mathlib.RingTheory.Coalgebra.Hom
+public import Mathlib.RingTheory.Coalgebra.TensorProduct
+import TauCeti.LinearAlgebra.TensorProduct.Retraction
 
 /-!
-# Coalgebra homomorphisms from factorizations
+# Factorizations and retractions of coalgebra homomorphisms
 
 A linear map is a coalgebra homomorphism if its composite with a coalgebra homomorphism
 is one and the latter map has injective tensor square.
+
+Linear retractions of two coalgebra homomorphisms give a linear retraction of their tensor product.
 -/
 
 public section
@@ -56,3 +60,18 @@ theorem ofComp_toLinearMap (j : B →ₗc[R] C) (f : A →ₗ[R] B) (h : A →�
     (j.ofComp f h hjj hf : A →ₗ[R] B) = f := (rfl)
 
 end CoalgHom
+
+/-- The tensor product of linear retractions of two coalgebra homomorphisms is a retraction of the
+tensor product of the homomorphisms. -/
+theorem Coalgebra.TensorProduct.leftInverse_map {R S M N P Q : Type*} [CommSemiring R]
+    [CommSemiring S] [Algebra R S]
+    [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M] [Coalgebra S M]
+    [AddCommMonoid N] [Module R N] [Module S N] [IsScalarTower R S N] [Coalgebra S N]
+    [AddCommMonoid P] [Module R P] [Coalgebra R P] [AddCommMonoid Q] [Module R Q] [Coalgebra R Q]
+    {i : M →ₗc[S] N} {r : N →ₗ[S] M} {j : P →ₗc[R] Q} {s : Q →ₗ[R] P}
+    (hr : Function.LeftInverse r i) (hs : Function.LeftInverse s j) :
+    Function.LeftInverse (_root_.TensorProduct.AlgebraTensorModule.map r s)
+      (Coalgebra.TensorProduct.map i j) := fun x ↦ by
+  rw [← CoalgHom.coe_linearMapOfClass, Coalgebra.TensorProduct.map_toLinearMap]
+  exact _root_.TensorProduct.AlgebraTensorModule.leftInverse_map
+    (by rwa [CoalgHom.coe_linearMapOfClass]) (by rwa [CoalgHom.coe_linearMapOfClass]) x
