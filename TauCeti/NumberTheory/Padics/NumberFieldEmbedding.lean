@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RamificationInertia.Inertia
+public import TauCeti.NumberTheory.Enclosure.Padic
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
@@ -29,7 +30,9 @@ Frobenius element fixing the corresponding coset.
 The prime is also unramified over `p` (`RingHom.ramificationIdx_padicPrime`), and `v_p ∘ φ` is
 its normalized valuation: for `x ≠ 0`, the valuation of `x` at `φ.padicPrime p` is
 `exp (-v_p(φ x))` (`RingHom.valuation_padicPrime_eq_exp_neg_valuation`). So valuations at this
-prime are read off from `p`-adic approximations of `φ x`.
+prime are read off from `p`-adic approximations of `φ x`: an enclosure `(c, N)` of `φ x` whose
+record has valuation component `v < N` certifies that the valuation of `x` at `φ.padicPrime p` is
+`exp (-v)` (`RingHom.valuation_padicPrime_eq_exp_neg_normalizedVal`).
 
 The converse, for a prime of ramification index and residue degree one, whose completion is
 `ℚ_[p]`, is not proved here. Residue degree one alone does not suffice: `2` is totally ramified in
@@ -41,6 +44,8 @@ The converse, for a prime of ramification index and residue degree one, whose co
   residue degree one over the prime of `𝓞 ℚ` above `p`.
 * `RingHom.valuation_padicPrime_eq_exp_neg_valuation`: its valuation at `x ≠ 0` is
   `exp (-v_p(φ x))`.
+* `RingHom.valuation_padicPrime_eq_exp_neg_normalizedVal`: this valuation is certified by an
+  enclosure of `φ x` whose record has valuation component below its precision.
 * `RingHom.ramificationIdx_padicPrime`: it has ramification index one over the prime of `𝓞 ℚ`
   above `p`.
 -/
@@ -111,16 +116,19 @@ theorem RingHom.valuation_padicPrime_eq_exp_neg_valuation {K : Type*} [Field K] 
     rintro rfl
     exact exp_ne_zero (map_zero (v.valuation K) ▸ hπ).symm
   have hk : 0 < (φ π).valuation := by
-    have h := (φ.norm_apply_le_norm_apply_iff p 1 π).not
-    rw [map_one, map_one, norm_one, hπ, not_le, not_le, hnorm π hπ0,
-      zpow_lt_one_iff_right₀ hp1] at h
-    exact neg_neg_iff_pos.mp (h.mpr (by simp [← exp_zero]))
+    -- `v π = exp (-1) < 1 = v 1`, so `‖φ π‖ < ‖φ 1‖ = 1`.
+    have h : ‖φ π‖ < 1 := by
+      have h₁ : ‖φ 1‖ ≤ ‖φ π‖ ↔ v.valuation K 1 ≤ v.valuation K π :=
+        φ.norm_apply_le_norm_apply_iff p 1 π
+      simpa using h₁.not.mpr (by simp [hπ, ← exp_zero])
+    rw [hnorm π hπ0, zpow_lt_one_iff_right₀ hp1] at h
+    omega
   have hlog (y : K) (hy : y ≠ 0) :
       (φ y).valuation = -log (v.valuation K y) * (φ π).valuation := by
-    have hy' : v.valuation K y ≠ 0 := (Valuation.ne_zero_iff _).mpr hy
-    have h := hunit (y * π ^ log (v.valuation K y)) (by
-      rw [map_mul, map_zpow₀, hπ, ← exp_zsmul, smul_neg, smul_eq_mul, mul_one, exp_neg,
-        exp_log hy', mul_inv_cancel₀ hy'])
+    -- Write `v y = exp n`; then `v (y π ^ (-n)) = exp n * exp (-n) = 1`.
+    obtain ⟨n, hn⟩ : ∃ n, v.valuation K y = exp n :=
+      ⟨_, (exp_log ((Valuation.ne_zero_iff _).mpr hy)).symm⟩
+    have h := hunit (y * π ^ log (v.valuation K y)) (by simp [hπ, hn, ← exp_zsmul, ← exp_add])
     rw [map_mul, map_zpow₀, Padic.valuation_mul ((_root_.map_ne_zero φ).mpr hy)
       (zpow_ne_zero _ ((_root_.map_ne_zero φ).mpr hπ0)), Padic.valuation_zpow] at h
     linarith
@@ -130,6 +138,18 @@ theorem RingHom.valuation_padicPrime_eq_exp_neg_valuation {K : Type*} [Field K] 
     rw [map_natCast, Padic.valuation_p] at h
     exact Int.eq_one_of_mul_eq_one_left hk.le h.symm
   rw [hlog x hx, hk1, mul_one, neg_neg, exp_log ((Valuation.ne_zero_iff _).mpr hx)]
+
+open WithZero in
+/-- **The valuation at the prime of an embedding, certified by an enclosure.** If a number field
+`K` embeds into `ℚ_[p]` by `φ`, and the record of an enclosure `(c, N)` of `φ x` has valuation
+component `v < N` (that is, `c ≠ 0` and `v = v_p(c) < N`), then the valuation of `x` at the prime
+`φ.padicPrime p` is `exp (-v)`. -/
+theorem RingHom.valuation_padicPrime_eq_exp_neg_normalizedVal {K : Type*} [Field K]
+    [NumberField K] {p : ℕ} [Fact p.Prime] (φ : K →+* ℚ_[p]) {x : K}
+    (E : TauCeti.PadicEnclosure p (φ x)) (h : E.normalizedVal < E.prec) :
+    (φ.padicPrime p).valuation K x = exp (-E.normalizedVal) := by
+  have hx : x ≠ 0 := (_root_.map_ne_zero φ).mp (E.normalizedVal_lt_prec_iff_valuation_lt.mp h).1
+  rw [φ.valuation_padicPrime_eq_exp_neg_valuation hx, E.valuation_eq_normalizedVal h]
 
 open WithZero in
 /-- **An embedding into `ℚ_[p]` gives an unramified prime.** If a number field `K` embeds into

@@ -583,7 +583,7 @@ example : (PadicEnclosure.ofRat (p := 3) 5 1).normalizedVal = 0 ∧
 /-! At `p = 3`, the enclosures `(3, 4)` and `(9, 5)` have valuation components `1` and `2`, so their
 product is the enclosure `(27, 6)`. The product of `(0, 4)` and `(9, 5)` also has precision `6`:
 the zero centre has valuation component `4`, not `padicValRat 3 0 = 0`, which would only give
-precision `4`. -/
+precision `min (0 + 5) (4 + 2) = 5`. -/
 
 private theorem padicValRat_three_nine : padicValRat 3 9 = 2 := by
   rw [show (9 : ℚ) = ((3 : ℕ) : ℚ) ^ 2 by norm_num, padicValRat.pow, padicValRat.self (by norm_num)]
@@ -596,7 +596,7 @@ example : ((PadicEnclosure.ofRat (p := 3) 3 4).mul (PadicEnclosure.ofRat 9 5)).c
     PadicEnclosure.normalizedVal_of_center_ne_zero _ (by simp)]
   simp only [PadicEnclosure.ofRat_center, PadicEnclosure.ofRat_prec, padicValRat_three_nine,
     show padicValRat 3 3 = 1 from padicValRat.self (p := 3) (by norm_num)]
-  rfl
+  omega
 
 example : ((PadicEnclosure.ofRat (p := 3) 0 4).mul (PadicEnclosure.ofRat 9 5)).center = 0 ∧
     ((PadicEnclosure.ofRat (p := 3) 0 4).mul (PadicEnclosure.ofRat 9 5)).prec = 6 := by
@@ -604,6 +604,6 @@ example : ((PadicEnclosure.ofRat (p := 3) 0 4).mul (PadicEnclosure.ofRat 9 5)).c
   rw [PadicEnclosure.mul_prec, PadicEnclosure.normalizedVal_of_center_eq_zero _ (by simp),
     PadicEnclosure.normalizedVal_of_center_ne_zero (PadicEnclosure.ofRat 9 5) (by simp)]
   simp only [PadicEnclosure.ofRat_center, PadicEnclosure.ofRat_prec, padicValRat_three_nine]
-  rfl
+  omega
 
 end TauCeti

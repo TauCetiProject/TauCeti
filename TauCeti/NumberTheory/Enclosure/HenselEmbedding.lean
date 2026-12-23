@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.PowerBasis
 import Mathlib.Algebra.Algebra.Hom.Rat
 public import TauCeti.NumberTheory.Enclosure.Padic
 public import TauCeti.NumberTheory.Padics.Hensel
-public import TauCeti.NumberTheory.Padics.NumberFieldEmbedding
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.AdjoinRoot
@@ -53,7 +52,8 @@ certifies `v_p(σ_a α) = v_p(c)`, and valuation data of `σ_a α` and `σ_a β`
 datum of `σ_a α · σ_a β = σ_a (α β)` (`TauCeti.PadicEnclosure.mul`). For a number field `K`, the
 prime `𝔭_a = σ_a.padicPrime p` of `𝓞 K` (the integers `x` with `‖σ_a x‖ < 1`) has ramification
 index and residue degree one over `p`, and a valuation datum `(c, N)` of `σ_a α` certifies that the
-valuation of `α` at `𝔭_a` is `exp (-v_p(c))`.
+valuation of `α` at `𝔭_a` is `exp (-v_p(c))`
+(`RingHom.valuation_padicPrime_eq_exp_neg_normalizedVal`, for any embedding into `ℚ_[p]`).
 
 ## Main definitions
 
@@ -89,8 +89,6 @@ valuation of `α` at `𝔭_a` is `exp (-v_p(c))`.
   `α ≠ 0` exactly when some enclosure of `σ_a α` with centre `Σ_j a_j b^j` excludes `0`.
 * `TauCeti.PadicEmbeddingDatum.exists_enclosure_normalizedVal_lt_prec`: for `α ≠ 0`, valuation
   data of `σ_a α` with these centres exist at every precision above `v_p(σ_a α)`.
-* `TauCeti.PadicEmbeddingDatum.valuation_padicPrime_embedding_eq_exp_neg_normalizedVal`: a
-  valuation datum of `σ_a α` certifies the valuation of `α` at the prime `𝔭_a`.
 
 The examples at the end check the data `a = 3` and `a = 4` of the two embeddings of `ℚ(√2)` into
 `ℚ_[7]`, the congruences `σ_3 θ ≡ 10 (mod 49)` and `σ_3 θ ≡ 108 (mod 343)`, the zero test on
@@ -486,34 +484,6 @@ theorem ne_zero_iff_exists_zero_notMem_closedBall (α : K) :
     (lt_add_one (c.embedding α).valuation)
   exact ⟨b, E, hc, E.zero_notMem_closedBall_iff.mpr hlt⟩
 
-end PadicEmbeddingDatum
-
-end TauCeti
-
-namespace TauCeti.PadicEmbeddingDatum
-
-/-! ### Valuations at the prime of a datum
-
-For a number field `K`, the embedding `σ_a` of a datum has the prime
-`𝔭_a = σ_a.padicPrime p` of `𝓞 K`, the integers `x` with `‖σ_a x‖ < 1`
-(`RingHom.mem_padicPrime_iff`). It has ramification index and residue degree one over `p`
-(`RingHom.ramificationIdx_padicPrime`, `RingHom.inertiaDeg_padicPrime`), and the valuation of
-`α ≠ 0` at `𝔭_a` is `exp (-v_p(σ_a α))`, so it is read off from an enclosure of `σ_a α`. -/
-
-variable {K : Type*} [Field K] [NumberField K] {pb : PowerBasis ℚ K} {p : ℕ} [Fact p.Prime]
-  (c : PadicEmbeddingDatum pb p)
-
-/-- **The valuation at the prime of a datum, certified by an enclosure.** If the record of an
-enclosure `(c, N)` of `σ_a α` has valuation component `v < N` (that is, `c ≠ 0` and
-`v = v_p(c) < N`), then the valuation of `α` at the prime `𝔭_a = σ_a.padicPrime p` of `𝓞 K` is
-`exp (-v)`. -/
-theorem valuation_padicPrime_embedding_eq_exp_neg_normalizedVal {α : K}
-    (E : PadicEnclosure p (c.embedding α)) (h : E.normalizedVal < E.prec) :
-    (c.embedding.padicPrime p).valuation K α = WithZero.exp (-E.normalizedVal) := by
-  have hα : α ≠ 0 :=
-    (_root_.map_ne_zero c.embedding).mp (E.normalizedVal_lt_prec_iff_valuation_lt.mp h).1
-  rw [c.embedding.valuation_padicPrime_eq_exp_neg_valuation hα, E.valuation_eq_normalizedVal h]
-
 /-! ### Examples
 
 In `ℚ(√2) = ℚ[X]/(X² - 2)`, with the power basis `1, θ` of `AdjoinRoot`, the integral minimal
@@ -642,4 +612,6 @@ example : IsEmpty (PadicEmbeddingDatum pbSqrtTwo 5) := by
 
 end Examples
 
-end TauCeti.PadicEmbeddingDatum
+end PadicEmbeddingDatum
+
+end TauCeti
