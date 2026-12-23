@@ -15,9 +15,10 @@ public import TauCeti.Geometry.Symplectic.SymplecticTransport
 import TauCeti.Geometry.Manifold.ContMDiff.Pi
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.Flow.Locality
-import TauCeti.Geometry.Manifold.Flow.Related
+import TauCeti.Geometry.Manifold.Flow.LieBracket
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Symplectic.Hamiltonian.Bracket
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
@@ -53,16 +54,17 @@ commutes with the flow of `g`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.apply_globalFlow_hamiltonianVectorField`). The same
 argument applies to the maximal flow `φ` of a function `f` with `{g, f} = 0`, which need not be
 complete: where `φₛ` is defined it preserves `σ` and `g`, so its differential carries `X_g` to `X_g`
-(`TauCeti.SmoothTwoForm.IsSymplectic.mfderiv_flowOf_apply_hamiltonianVectorField`). It therefore
-maps integral curves of `X_g` to integral curves of `X_g`, and uniqueness of integral curves shows
-that **Poisson-commuting Hamiltonian flows commute wherever their composites are defined**: if
+(`TauCeti.SmoothTwoForm.IsSymplectic.mfderiv_flowOf_apply_hamiltonianVectorField`), and only
+needs `{g, f}` to vanish on an open set containing the trajectory of `φ` through `x`
+(`IsSymplectic.mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen`). Where `{g, f}` vanishes
+near a point, so does `[X_f, X_g] = -X_{{f, g}}`, and the flows of fields with vanishing Lie
+bracket commute (`TauCeti.flowOf_flowOf_comm_of_forall_mlieBracket_eq_zero`). So
+**Poisson-commuting Hamiltonian flows commute wherever their composites are defined**: if
 `φₛ (ψᵤ x)` is defined for every time `u` between `0` and `t`, where `ψ` is the maximal flow of
 `g`, then `ψₜ (φₛ x)` is defined and equals `φₛ (ψₜ x)`
 (`TauCeti.SmoothTwoForm.IsSymplectic.flowOf_flowOf_comm`). Only the points `φᵥ (ψᵤ x)` with `v`
 between `0` and `s` matter: it suffices that `{g, f}` vanish on an open set containing them
-(`TauCeti.SmoothTwoForm.IsSymplectic.flowOf_flowOf_comm_of_isOpen`), since the nearby trajectories
-of `φ` over `[0, s]` then stay in that open set, so `φₛ` still preserves `g` near each `ψᵤ x`
-(`IsSymplectic.mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen`). For complete Hamiltonian
+(`TauCeti.SmoothTwoForm.IsSymplectic.flowOf_flowOf_comm_of_isOpen`). For complete Hamiltonian
 vector fields this says that the time maps of the two flows commute
 (`TauCeti.SmoothTwoForm.IsSymplectic.commute_globalFlowDiffeomorph`).
 
@@ -443,16 +445,17 @@ theorem mfderiv_flowOf_apply_hamiltonianVectorField (hf : ContMDiff I 𝓘(ℝ) 
   hσ.mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen hf isOpen_univ (fun y _ ↦ hg y)
     (fun y _ ↦ isFirstIntegral_iff.1 hfg y) hx (Set.mapsTo_univ _ _)
 
+omit [BoundarylessManifold I M] in
 /-- **Locally Poisson-commuting local Hamiltonian flows commute.** Let `σ` be symplectic, let `f`
-be a `C³` function and `g` a `C²` function, and write `φ` and `ψ` for the maximal flows of their
-Hamiltonian vector fields. Let `W` be an open set on which `{g, f} = 0`. Suppose that for every time
-`u` between `0` and `t` the flow `ψ` through `x` is defined at time `u`, and `φ` through `ψᵤ x` is
-defined at time `s` and stays in `W` at every time between `0` and `s`. Then `ψ` through `φₛ x` is
-defined at time `t`, and `ψₜ (φₛ x) = φₛ (ψₜ x)`. No completeness is assumed, and the bracket only
-has to vanish on an open set containing the points `φᵥ (ψᵤ x)` of the rectangle of times. The
-hypotheses also hold for every `s'` between `0` and `s` and `t'` between `0` and `t`, so
-`ψ_{t'}` through `φ_{s'} x` is defined and commutes with `φ_{s'}` there too. -/
-theorem flowOf_flowOf_comm_of_isOpen (hf : ContMDiff I 𝓘(ℝ) 3 f) (hg : ContMDiff I 𝓘(ℝ) 2 g)
+and `g` be `C²` functions, and write `φ` and `ψ` for the maximal flows of their Hamiltonian vector
+fields. Let `W` be an open set on which `{g, f} = 0`. Suppose that for every time `u` between `0`
+and `t` the flow `ψ` through `x` is defined at time `u`, and `φ` through `ψᵤ x` is defined at time
+`s` and stays in `W` at every time between `0` and `s`. Then `ψ` through `φₛ x` is defined at time
+`t`, and `ψₜ (φₛ x) = φₛ (ψₜ x)`. No completeness is assumed, and the bracket only has to vanish on
+an open set containing the points `φᵥ (ψᵤ x)` of the rectangle of times. The hypotheses also hold
+for every `s'` between `0` and `s` and `t'` between `0` and `t`, so `ψ_{t'}` through `φ_{s'} x` is
+defined and commutes with `φ_{s'}` there too. -/
+theorem flowOf_flowOf_comm_of_isOpen (hf : ContMDiff I 𝓘(ℝ) 2 f) (hg : ContMDiff I 𝓘(ℝ) 2 g)
     {W : Set M} (hW : IsOpen W) (hfg : ∀ y ∈ W, σ.poissonBracket g f y = 0) {s t : ℝ} {x : M}
     (h : ∀ u ∈ Set.uIcc 0 t, (u, x) ∈ flowDomain (σ.hamiltonianVectorField g) ∧
       (s, flowOf (σ.hamiltonianVectorField g) u x) ∈ flowDomain (σ.hamiltonianVectorField f) ∧
@@ -462,28 +465,25 @@ theorem flowOf_flowOf_comm_of_isOpen (hf : ContMDiff I 𝓘(ℝ) 3 f) (hg : Cont
     (t, flowOf (σ.hamiltonianVectorField f) s x) ∈ flowDomain (σ.hamiltonianVectorField g) ∧
       flowOf (σ.hamiltonianVectorField g) t (flowOf (σ.hamiltonianVectorField f) s x) =
         flowOf (σ.hamiltonianVectorField f) s (flowOf (σ.hamiltonianVectorField g) t x) := by
-  set X := σ.hamiltonianVectorField f
-  set Y := σ.hamiltonianVectorField g
-  have hX : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M)) :=
-    hσ.isNondegenerate.contMDiff_hamiltonianVectorField (by simp) (hf.of_le (by norm_num))
-  have hY : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I M)) :=
+  have hX : ContMDiff I I.tangent 1
+      (fun y ↦ (⟨y, σ.hamiltonianVectorField f y⟩ : TangentBundle I M)) :=
+    hσ.isNondegenerate.contMDiff_hamiltonianVectorField (by simp) (by norm_num [hf])
+  have hY : ContMDiff I I.tangent 1
+      (fun y ↦ (⟨y, σ.hamiltonianVectorField g y⟩ : TangentBundle I M)) :=
     hσ.isNondegenerate.contMDiff_hamiltonianVectorField (by simp) (by norm_num [hg])
-  -- The points whose `φ`-trajectory is defined at time `s` and stays in `W` up to time `s` form
-  -- an open set `U`, on which `φₛ` is differentiable and carries `Y` to `Y`. The trajectory of `Y`
-  -- through `x` up to time `t` stays in `U`, so `φₛ` carries it to the trajectory through `φₛ x`.
-  set U : Set M := {y | (s, y) ∈ flowDomain X ∧ Set.MapsTo (fun v ↦ flowOf X v y) (Set.uIcc 0 s) W}
-  have hU : IsOpen U := isOpen_iff_eventually.2 fun y hy ↦
-    eventually_mem_flowDomain_and_mapsTo_flowOf hX hW hy.1 hy.2
-  have hφ : MDifferentiableOn I I (flowOf X s) U := fun y hy ↦
-    (mdifferentiableAt_flowOf_apply hX hy.1).mdifferentiableWithinAt
-  have h' := hφ.mem_flowDomain_and_apply_flowOf hU hY hY
-    (fun y hy ↦ hσ.mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen hf hW
-      (fun z _ ↦ hg.mdifferentiable two_ne_zero z) hfg hy.1 hy.2)
-    (h t Set.right_mem_uIcc).1 fun u hu ↦ (h u hu).2
+  -- On the open set `W`, `{f, g} = -{g, f}` vanishes near every point, hence so does `[X_f, X_g]`.
+  have hXY (y : M) (hy : y ∈ W) :
+      VectorField.mlieBracket I (σ.hamiltonianVectorField f) (σ.hamiltonianVectorField g) y = 0 :=
+    hσ.isNondegenerate.mlieBracket_hamiltonianVectorField_eq_zero hσ.isClosed hf hg <| by
+      filter_upwards [hW.mem_nhds hy] with z hz
+      rw [← neg_poissonBracket, hfg z hz, neg_zero]
+  have h' := flowOf_flowOf_comm_of_forall_mlieBracket_eq_zero hX hY (h t Set.right_mem_uIcc).1
+    (fun u hu ↦ (h u hu).2.1) fun _ hv u hu ↦ hXY _ ((h u hu).2.2 hv)
   exact ⟨h'.1, h'.2.symm⟩
 
+omit [BoundarylessManifold I M] in
 /-- **Poisson-commuting local Hamiltonian flows commute.** Let `σ` be symplectic, let `f` be a
-`C³` function and let `g` be a `C²` first integral of `f`, `{g, f} = 0`, and write `φ` and `ψ`
+`C²` function and let `g` be a `C²` first integral of `f`, `{g, f} = 0`, and write `φ` and `ψ`
 for the maximal flows of their Hamiltonian vector fields. Suppose that for every time `u` between
 `0` and `t` the flow `ψ` through `x` is defined at time `u`, and `φ` through `ψᵤ x` is defined at
 time `s`. Then `ψ` through `φₛ x` is defined at time `t`, and `ψₜ (φₛ x) = φₛ (ψₜ x)`. No
@@ -497,7 +497,7 @@ of the momenta `p₁` and `p₂` Poisson-commute and their flows cover the trans
 `q₂`, but the two composites move a point along opposite sides of a square around the puncture and
 end at different lifts of the same corner. This counterexample is formalised as
 `TauCeti.Examples.CommutingFlow.not_forall_flowOf_flowOf_comm`. -/
-theorem flowOf_flowOf_comm (hf : ContMDiff I 𝓘(ℝ) 3 f) (hg : ContMDiff I 𝓘(ℝ) 2 g)
+theorem flowOf_flowOf_comm (hf : ContMDiff I 𝓘(ℝ) 2 f) (hg : ContMDiff I 𝓘(ℝ) 2 g)
     (hfg : σ.IsFirstIntegral f g) {s t : ℝ} {x : M}
     (h : ∀ u ∈ Set.uIcc 0 t, (u, x) ∈ flowDomain (σ.hamiltonianVectorField g) ∧
       (s, flowOf (σ.hamiltonianVectorField g) u x) ∈ flowDomain (σ.hamiltonianVectorField f)) :

@@ -9,8 +9,9 @@ public import Mathlib.Geometry.Manifold.VectorField.LieBracket
 public import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Geometry.Manifold.Flow.Variational
-import TauCeti.Geometry.Manifold.Flow.Locality
-import TauCeti.Geometry.Manifold.Flow.Related
+import TauCeti.Geometry.Manifold.Flow.Diffeomorph
+import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -32,9 +33,9 @@ times forces `[X, Y] x = 0` (`TauCeti.mlieBracket_eq_zero_of_eventually_mfderiv_
 
 So `φₛ` carries integral curves of `Y` to integral curves of `Y`, and the flows commute. Let `ψ`
 be the maximal flow of a `C¹` field `Y`. If `ψₜ x` is defined, `φₛ` is defined along the segment
-`ψ_τ x`, `τ ∈ [[0, t]]`, and `[X, Y]` vanishes near the rectangle of points `φ_σ (ψ_τ x)`, then
+`ψ_τ x`, `τ ∈ [[0, t]]`, and `[X, Y]` vanishes at the rectangle of points `φ_σ (ψ_τ x)`, then
 `ψₜ (φₛ x)` is defined and equals `φₛ (ψₜ x)`
-(`TauCeti.flowOf_flowOf_comm_of_forall_mlieBracket_eventuallyEq_zero`).
+(`TauCeti.flowOf_flowOf_comm_of_forall_mlieBracket_eq_zero`).
 Neither field need be complete. When `X` is complete, `[X, Y] = 0` if and only if
 `φₛ ∘ ψₜ = ψₜ ∘ φₛ` for all `s` and `t` (`TauCeti.mlieBracket_eq_zero_iff_flowOf_flowOf_comm`). For
 globally Lipschitz fields on a Banach space these are
@@ -240,33 +241,25 @@ theorem mlieBracket_eq_zero_iff_forall_mfderiv_flowOf_apply (hY : MDiff (T% Y)) 
 
 /-- **Flows of fields with vanishing bracket commute** [Lee, Thm. 9.44]. Let `φ` and `ψ` be the
 maximal flows of `X` and of a `C¹` field `Y`. Suppose that `ψₜ x` is defined, that `φₛ` is
-defined at every point `ψ_τ x` with `τ ∈ [[0, t]]`, and that `[X, Y]` vanishes near every point
+defined at every point `ψ_τ x` with `τ ∈ [[0, t]]`, and that `[X, Y]` vanishes at every point
 `φ_σ (ψ_τ x)` with `σ ∈ [[0, s]]` and `τ ∈ [[0, t]]`. Then `ψₜ (φₛ x)` is defined and
 `φₛ (ψₜ x) = ψₜ (φₛ x)`.
 
 The hypothesis on the whole rectangle cannot be weakened to both sides being defined: on the
 universal cover of a punctured plane, with the lifts of the two coordinate fields, the two
 composites can both be defined and lie on different sheets. -/
-theorem flowOf_flowOf_comm_of_forall_mlieBracket_eventuallyEq_zero
+theorem flowOf_flowOf_comm_of_forall_mlieBracket_eq_zero
     (hY : CMDiff 1 (T% Y)) {s : ℝ} (ht : (t, x) ∈ flowDomain Y)
     (hs : ∀ τ ∈ uIcc 0 t, (s, flowOf Y τ x) ∈ flowDomain X)
-    (hXY : ∀ σ ∈ uIcc 0 s, ∀ τ ∈ uIcc 0 t,
-      mlieBracket I X Y =ᶠ[𝓝 (flowOf X σ (flowOf Y τ x))] 0) :
+    (hXY : ∀ σ ∈ uIcc 0 s, ∀ τ ∈ uIcc 0 t, mlieBracket I X Y (flowOf X σ (flowOf Y τ x)) = 0) :
     (t, flowOf X s x) ∈ flowDomain Y ∧ flowOf X s (flowOf Y t x) = flowOf Y t (flowOf X s x) := by
   have : IsManifold I 1 M := .of_le (n := 2) (by norm_num)
-  -- The points whose `φ`-trajectory up to time `s` stays where `[X, Y]` vanishes nearby form an
-  -- open set `U`, on which `dφₛ` carries `Y` to itself.
-  set U := {y | (s, y) ∈ flowDomain X ∧
-    MapsTo (fun σ ↦ flowOf X σ y) (uIcc 0 s) (interior {z | mlieBracket I X Y z = 0})}
-  have hU : IsOpen U := isOpen_iff_eventually.2 fun y hy ↦
-    eventually_mem_flowDomain_and_mapsTo_flowOf hX isOpen_interior hy.1 hy.2
-  have hφ : MDifferentiableOn I I (flowOf X s) U := fun y hy ↦
-    (mdifferentiableAt_flowOf_apply hX hy.1).mdifferentiableWithinAt
-  have hYU : ∀ y ∈ U, mfderiv I I (flowOf X s) y (Y y) = Y (flowOf X s y) := fun y hy ↦
-    mfderiv_flowOf_apply_of_forall_mlieBracket_eq_zero hX hy.1
-      (fun _ _ ↦ (hY _).mdifferentiableAt one_ne_zero) fun _ hσ ↦ interior_subset (hy.2 hσ)
-  exact hφ.mem_flowDomain_and_apply_flowOf hU hY hY hYU ht fun τ hτ ↦
-    ⟨hs τ hτ, fun σ hσ ↦ mem_interior_iff_mem_nhds.2 (hXY σ hσ τ hτ)⟩
+  -- At each point `ψ_τ x`, `dφₛ` carries `Y` to itself, so `φₛ` carries the trajectory segment of
+  -- `Y` through `x` to the one through `φₛ x`.
+  exact mem_flowDomain_and_apply_flowOf hY hY ht
+    (fun τ hτ ↦ mdifferentiableAt_flowOf_apply hX (hs τ hτ)) fun τ hτ ↦
+      mfderiv_flowOf_apply_of_forall_mlieBracket_eq_zero hX (hs τ hτ)
+        (fun _ _ ↦ (hY _).mdifferentiableAt one_ne_zero) fun σ hσ ↦ hXY σ hσ τ hτ
 
 /-- **Flows of commuting fields commute** [Lee, Thm. 9.44]. Let `φ` and `ψ` be the maximal flows
 of `X` and of a `C¹` field `Y` with `[X, Y] = 0`. If `ψₜ x` is defined and `φₛ` is defined at
@@ -276,8 +269,7 @@ theorem flowOf_flowOf_comm_of_mlieBracket_eq_zero (hY : CMDiff 1 (T% Y))
     (hXY : mlieBracket I X Y = 0) {s : ℝ} (ht : (t, x) ∈ flowDomain Y)
     (hs : ∀ τ ∈ uIcc 0 t, (s, flowOf Y τ x) ∈ flowDomain X) :
     (t, flowOf X s x) ∈ flowDomain Y ∧ flowOf X s (flowOf Y t x) = flowOf Y t (flowOf X s x) :=
-  flowOf_flowOf_comm_of_forall_mlieBracket_eventuallyEq_zero hX hY ht hs
-    fun _ _ _ _ ↦ hXY ▸ EventuallyEq.rfl
+  flowOf_flowOf_comm_of_forall_mlieBracket_eq_zero hX hY ht hs fun _ _ _ _ ↦ congrFun hXY _
 
 /-- **Flows commuting for short times force the bracket to vanish.** If `Y` is `C¹` and the
 maximal flows `φ` of `X` and `ψ` of `Y` satisfy `φₛ (ψₜ x) = ψₜ (φₛ x)` for all `(s, t)` near
@@ -294,20 +286,15 @@ theorem mlieBracket_eq_zero_of_eventually_flowOf_flowOf_comm (hY : CMDiff 1 (T% 
     continuous_const).mem_nhds (mem_flowDomain_zero (hX x))] with s hs hsd
   -- Differentiate `t ↦ φₛ (ψₜ x) = ψₜ (φₛ x)` at `t = 0`: the left side has velocity
   -- `dφₛ (Y x)` by the chain rule, the right side `Y (φₛ x)`.
-  have hψ := (isMIntegralCurveAt_flowOf hY (mem_flowDomain_zero (hY x))).hasMFDerivAt
   have hφ : MDifferentiableAt I I (flowOf X s) (flowOf Y 0 x) := by
     rw [flowOf_zero]
     exact mdifferentiableAt_flowOf_apply hX hsd
-  have hs' : (fun t ↦ flowOf X s (flowOf Y t x)) =ᶠ[𝓝 0] fun t ↦ flowOf Y t (flowOf X s x) := hs
-  have hγ := ((isMIntegralCurveAt_flowOf hY
-    (mem_flowDomain_zero (hY (flowOf X s x)))).hasMFDerivAt).congr_of_eventuallyEq_abuse hs'
-  have h := DFunLike.congr_fun ((hφ.hasMFDerivAt.comp 0 hψ).mfderiv.symm.trans hγ.mfderiv) (1 : ℝ)
-  rw [flowOf_zero, flowOf_zero] at h
-  -- Both sides of `h` are the curve velocities at time `0` applied to `1`; the tangent spaces at
-  -- `x` and `φₛ x` are both `E`, in which the equation is read.
-  have h' : @Eq E (mfderiv I I (flowOf X s) x ((1 : ℝ) • Y x)) ((1 : ℝ) • Y (flowOf X s x)) := h
-  rw [one_smul, one_smul] at h'
-  exact h'
+  have h := mfderiv_apply_mfderiv_of_eventuallyEq_comp (Ψ := fun t ↦ flowOf Y t x)
+    (κ := fun t ↦ flowOf Y t (flowOf X s x)) hs hφ
+    (isMIntegralCurveAt_flowOf hY (mem_flowDomain_zero (hY x))).hasMFDerivAt.mdifferentiableAt
+    (1 : ℝ)
+  rwa [mfderiv_flowOf_trajectory_zero_apply hY, mfderiv_flowOf_trajectory_zero_apply hY,
+    one_smul, one_smul, flowOf_zero] at h
 
 /-- **Commuting fields are those with commuting flows** [Lee, Thm. 9.44]. If `X` is complete and
 `Y` is `C¹`, then `[X, Y] = 0` if and only if `φₛ ∘ ψₜ = ψₜ ∘ φₛ` for all times, where `φ` and `ψ`
@@ -319,14 +306,15 @@ theorem mlieBracket_eq_zero_iff_flowOf_flowOf_comm (hY : CMDiff 1 (T% Y))
   have : IsManifold I 1 M := .of_le (n := 2) (by norm_num)
   refine ⟨fun h s t x ↦ ?_, fun h ↦ funext fun x ↦
     mlieBracket_eq_zero_of_eventually_flowOf_flowOf_comm hX hY (.of_forall fun p ↦ h p.1 p.2 x)⟩
-  by_cases ht : (t, x) ∈ flowDomain Y
-  · exact (flowOf_flowOf_comm_of_mlieBracket_eq_zero hX hY h ht
-      fun _ _ ↦ hXc.mem_flowDomain _ _).2
-  -- If `ψₜ (φₛ x)` were defined, flowing back by `φ₋ₛ` would show that `ψₜ x` is defined.
-  have hts : (t, flowOf X s x) ∉ flowDomain Y := fun hts ↦ ht <| by
-    have h' := (flowOf_flowOf_comm_of_mlieBracket_eq_zero hX hY h hts
-      (s := -s) fun _ _ ↦ hXc.mem_flowDomain _ _).1
-    rwa [flowOf_neg_flowOf hX (hXc.mem_flowDomain s x)] at h'
-  rw [flowOf_of_notMem ht, flowOf_of_notMem hts]
+  -- The time-`s` map of `X` is a diffeomorphism carrying `Y` to itself, so it conjugates the
+  -- flow of `Y` to itself, including at times outside the flow domain.
+  set φ := globalFlowDiffeomorph hXc (n := 1) le_rfl hX s
+  have hφ : ⇑φ = flowOf X s := by rw [coe_globalFlowDiffeomorph, flowOf_eq_globalFlow hX hXc]
+  have hφY (y : M) : mfderiv I I φ y (Y y) = Y (φ y) := by
+    rw [hφ]
+    exact mfderiv_flowOf_apply_of_mlieBracket_eq_zero hX (hY.mdifferentiable one_ne_zero) h
+      (hXc.mem_flowDomain s y)
+  have h' := φ.apply_flowOf one_ne_zero hY hφY t x
+  rwa [hφ] at h'
 
 end TauCeti
