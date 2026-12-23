@@ -26,7 +26,7 @@ universe v u
 namespace TauCeti.PivotalCategory
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C]
-  (u : Aut (LaxMonoidalFunctor.of (𝟭 C))) (P : PivotalCategory C)
+  (P : PivotalCategory C) (u : Aut (LaxMonoidalFunctor.of (𝟭 C)))
 
 /-- The right trace of `f` for the twisted pivotal structure `u • P` is the right trace of `u_X ≫ f`
 for `P`. -/
@@ -49,16 +49,16 @@ theorem leftTrace_smul {X : C} (f : X ⟶ X) :
 `P`. -/
 theorem rightDim_smul (X : C) :
     @rightDim C _ _ _ (u • P) X =
-      rightTrace (X := X) ((LaxMonoidalFunctor.forgetAut (𝟭 C) u).asIso.hom.app X) := by
-  rw [rightDim_eq_rightTrace (u • P) P X, smul_pivotalIsoApp, Iso.trans_hom, Category.assoc,
-    Iso.hom_inv_id, Category.comp_id, Iso.app_hom]
+      rightTrace (X := X) ((LaxMonoidalFunctor.forgetAut (𝟭 C) u).asIso.hom.app X) :=
+  (@rightTrace_id C _ _ _ (u • P) X).symm.trans <|
+    (rightTrace_smul P u (𝟙 X)).trans (congrArg rightTrace (Category.comp_id _))
 
 /-- The left dimension for the twisted pivotal structure `u • P` is the left trace of `u⁻¹` for
 `P`. -/
 theorem leftDim_smul (X : C) :
     @leftDim C _ _ _ (u • P) X =
-      leftTrace (X := X) ((LaxMonoidalFunctor.forgetAut (𝟭 C) u).asIso.inv.app X) := by
-  rw [leftDim_eq_leftTrace (u • P) P X, smul_pivotalIsoApp, Iso.trans_inv, Iso.hom_inv_id_assoc,
-    Iso.app_inv]
+      leftTrace (X := X) ((LaxMonoidalFunctor.forgetAut (𝟭 C) u).asIso.inv.app X) :=
+  (@leftTrace_id C _ _ _ (u • P) X).symm.trans <|
+    (leftTrace_smul P u (𝟙 X)).trans (congrArg leftTrace (Category.comp_id _))
 
 end TauCeti.PivotalCategory
