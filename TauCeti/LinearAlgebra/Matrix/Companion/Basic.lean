@@ -25,7 +25,8 @@ combinations of `w, Φ w, …, Φ ^ (n - 1) w` (`LinearMap.sum_companion_mulVec_
 
 ## Main results
 
-* `Matrix.companion_mulVec_zero`, `Matrix.companion_mulVec_succ`: the action on column vectors,
+* `Matrix.companion_mulVec_apply_zero`, `Matrix.companion_mulVec_apply_succ`: the action on
+  column vectors,
   `(x₀, …, xₙ) ↦ (a₀ xₙ, x₀ + a₁ xₙ, …, xₙ₋₁ + aₙ xₙ)`.
 -/
 
@@ -68,13 +69,13 @@ variable {R : Type*} [NonAssocSemiring R] {n : ℕ}
 
 /-- The coordinate of index `0` of the product of a companion matrix and a column vector. -/
 @[simp]
-theorem companion_mulVec_zero (a x : Fin (n + 1) → R) :
+theorem companion_mulVec_apply_zero (a x : Fin (n + 1) → R) :
     (companion a *ᵥ x) 0 = a 0 * x (Fin.last n) := by
   simp [mulVec, dotProduct, Fin.sum_univ_castSucc]
 
 /-- The coordinates of positive index of the product of a companion matrix and a column vector. -/
 @[simp]
-theorem companion_mulVec_succ (a x : Fin (n + 1) → R) (i : Fin n) :
+theorem companion_mulVec_apply_succ (a x : Fin (n + 1) → R) (i : Fin n) :
     (companion a *ᵥ x) i.succ = x i.castSucc + a i.succ * x (Fin.last n) := by
   simp [mulVec, dotProduct, Fin.sum_univ_castSucc]
 

@@ -66,7 +66,7 @@ The proof works over `L` itself, without adjoining a root of `π`.
 public section
 
 open Finset Function IsLocalRing Module
-open Matrix (mulVecSemilinear_apply companion_mulVec_zero companion_mulVec_succ)
+open Matrix (mulVecSemilinear_apply companion_mulVec_apply_zero companion_mulVec_apply_succ)
 open scoped WithZero
 
 namespace LinearMap
@@ -165,9 +165,9 @@ private theorem weight_companion_le (hσ : ∀ x, v (σ x) = v x)
     weight v i₀ (v (a i₀)) i ((Matrix.companion a).mulVecSemilinear σ x i) ≤ v (a i₀) * γ := by
   have hlast := (weight_map_mul_le hσ hle i (x (Fin.last n))).trans (mul_le_mul_right (hx _) _)
   cases i using Fin.cases with
-  | zero => rwa [mulVecSemilinear_apply, companion_mulVec_zero, Function.comp_apply]
+  | zero => rwa [mulVecSemilinear_apply, companion_mulVec_apply_zero, Function.comp_apply]
   | succ i =>
-    simp only [mulVecSemilinear_apply, companion_mulVec_succ, Function.comp_apply]
+    simp only [mulVecSemilinear_apply, companion_mulVec_apply_succ, Function.comp_apply]
     refine weight_add_le_max.trans (max_le ?_ hlast)
     rw [weight_succ_map hσ]
     exact mul_le_mul_right (hx _) _
@@ -196,10 +196,10 @@ private theorem IsExtremal.companion (hσ : ∀ x, v (σ x) = v x) (hα : a i₀
   refine ⟨weight_companion_le hσ hle hx.le, fun i hi => ?_, ?_⟩
   · cases i using Fin.cases with
     | zero =>
-      simpa only [mulVecSemilinear_apply, companion_mulVec_zero, Function.comp_apply]
+      simpa only [mulVecSemilinear_apply, companion_mulVec_apply_zero, Function.comp_apply]
         using hlast 0 hi
     | succ i =>
-      simp only [mulVecSemilinear_apply, companion_mulVec_succ, Function.comp_apply]
+      simp only [mulVecSemilinear_apply, companion_mulVec_apply_succ, Function.comp_apply]
       exact weight_add_le_max.trans_lt
         (max_lt (hshift i (i.castSucc_lt_succ.trans hi)) (hlast _ hi))
   · rcases (hx.le (Fin.last n)).eq_or_lt with h | h
@@ -209,9 +209,9 @@ private theorem IsExtremal.companion (hσ : ∀ x, v (σ x) = v x) (hα : a i₀
           weight v i₀ (v (a i₀)) i ((Matrix.companion a).mulVecSemilinear σ x i) =
             v (a i₀) * γ := by
         cases i using Fin.cases with
-        | zero => rwa [mulVecSemilinear_apply, companion_mulVec_zero, Function.comp_apply]
+        | zero => rwa [mulVecSemilinear_apply, companion_mulVec_apply_zero, Function.comp_apply]
         | succ i =>
-          simp only [mulVecSemilinear_apply, companion_mulVec_succ, Function.comp_apply]
+          simp only [mulVecSemilinear_apply, companion_mulVec_apply_succ, Function.comp_apply]
           rwa [add_comm, weight_add_eq_of_lt hα']
           rw [h]
           exact hshift i (i.castSucc_lt_succ.trans_le hi)
@@ -224,7 +224,7 @@ private theorem IsExtremal.companion (hσ : ∀ x, v (σ x) = v x) (hα : a i₀
       refine ⟨i.succ, hi.trans i.castSucc_lt_succ.le, ?_⟩
       have h₁ : weight v i₀ (v (a i₀)) i.succ (σ (x i.castSucc)) = v (a i₀) * γ := by
         rw [weight_succ_map hσ, hiγ]
-      simp only [mulVecSemilinear_apply, companion_mulVec_succ, Function.comp_apply]
+      simp only [mulVecSemilinear_apply, companion_mulVec_apply_succ, Function.comp_apply]
       rw [weight_add_eq_of_lt hα', h₁]
       rw [h₁]
       exact (weight_map_mul_le hσ hle _ _).trans_lt (hmul h)

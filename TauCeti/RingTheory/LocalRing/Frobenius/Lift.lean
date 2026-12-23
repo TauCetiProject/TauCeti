@@ -26,13 +26,14 @@ let `φ` be an endomorphism of `O` which lifts the `p ^ f`-power Frobenius of th
 
 The Teichmüller lift of an element of the residue field whose period under `x ↦ x ^ (p ^ f)` is `n`
 has period `n` under `φ`. The equation `φ x = u x`, for a unit `u`, says that `x` is fixed by the
-semilinear map `u⁻¹ φ` of the module `O`, so it has a unit solution by Lang's lemma and successive
-approximation.
+semilinear map `u⁻¹ φ` of the module `O`. If the maximal ideal of `O` is finitely generated, it
+has a unit solution by Lang's lemma and successive approximation.
 
 ## Main results
 
 * `TauCeti.IsLocalRing.exists_minimalPeriod_eq`: `φ` has elements of every minimal period `n ≥ 1`.
-* `TauCeti.IsLocalRing.exists_units_map_eq_mul`: every unit is of the form `φ x / x` for a unit `x`.
+* `TauCeti.IsLocalRing.exists_units_map_eq_mul`: if the maximal ideal is finitely generated, every
+  unit is of the form `φ x / x` for a unit `x`.
 -/
 
 public section

@@ -114,9 +114,9 @@ theorem sum_companion_mulVec_smul {n : ℕ} {a : Fin (n + 1) → R} (Φ : V →�
     ∑ i, (Matrix.companion a).mulVec (σ ∘ x) i • Φ^[i] w = Φ (∑ i, x i • Φ^[i] w) := by
   rw [map_sum, Fin.sum_univ_castSucc (n := n) (fun i ↦ Φ (x i • Φ^[i] w))]
   simp only [map_smulₛₗ, ← iterate_succ_apply', Fin.val_castSucc, Fin.val_last]
-  rw [← hw, Finset.smul_sum, Fin.sum_univ_succ, Matrix.companion_mulVec_zero,
+  rw [← hw, Finset.smul_sum, Fin.sum_univ_succ, Matrix.companion_mulVec_apply_zero,
     Fin.sum_univ_succ (n := n) (fun i ↦ σ (x (Fin.last n)) • a i • Φ^[i] w)]
-  simp only [Matrix.companion_mulVec_succ, Function.comp_apply, add_smul, mul_smul,
+  simp only [Matrix.companion_mulVec_apply_succ, Function.comp_apply, add_smul, mul_smul,
     Finset.sum_add_distrib, Fin.val_succ, smul_comm (a _)]
   exact add_left_comm ..
 
