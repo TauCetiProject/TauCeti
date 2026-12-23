@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.ModEq
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 
 /-!
 # Geometric sums in semirings and rings
@@ -117,12 +118,9 @@ theorem sum_range_pow_mul_sub_mul_pow {R : Type*} [Ring R] (x y : R) (n : ℕ) :
 /-- If `x ^ n = 1`, then `∑ i < n, x ^ i` absorbs the powers of `x` on the left. -/
 theorem pow_mul_geom_sum_of_pow_eq_one {R : Type*} [Semiring R] {x : R} {n : ℕ} (hx : x ^ n = 1)
     (k : ℕ) : x ^ k * ∑ i ∈ range n, x ^ i = ∑ i ∈ range n, x ^ i := by
-  have h : x * ∑ i ∈ range n, x ^ i = ∑ i ∈ range n, x ^ i := by
-    cases n with
-    | zero => simp
-    | succ n =>
-      conv_rhs => rw [sum_range_succ', pow_zero, ← hx]
-      simp_rw [mul_sum, ← pow_succ', sum_range_succ]
+  have h : x * ∑ i ∈ range n, x ^ i = ∑ i ∈ range n, x ^ i :=
+    map_sum_range_eq_self_of_periodic (AddMonoidHom.mulLeft x) (fun i ↦ x ^ i) (by simp [hx])
+      fun i ↦ pow_succ' x i
   induction k with
   | zero => rw [pow_zero, one_mul]
   | succ k ih => rw [pow_succ, mul_assoc, h, ih]
