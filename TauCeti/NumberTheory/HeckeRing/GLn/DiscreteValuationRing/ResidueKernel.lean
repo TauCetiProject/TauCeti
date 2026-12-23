@@ -138,9 +138,8 @@ theorem exists_forall_map_eq_and_residueKer_eq (hϖ : Irreducible ϖ)
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
     exact (map_ne_zero_iff _ hinj).2
       ((associated_det_pow_finrank_residueKer hϖ (hAB U)).ne_zero_iff.2 (pow_ne_zero _ hϖ.ne_zero))
-  -- the matrix of `mkOfDetNeZero M h` is `M` by definition (Mathlib states no lemma for it)
   exact ⟨fun U ↦ GeneralLinearGroup.mkOfDetNeZero _ (h_det U), fun U ↦
-    ⟨A U, B U, rfl, hAB U, hA U⟩⟩
+    ⟨A U, B U, (GeneralLinearGroup.val_mkOfDetNeZero _ (h_det U)).symm, hAB U, hA U⟩⟩
 
 /-- **The double coset `K₀ η_j K₀`.** For `j ≤ n`, an element `g ∈ GL_n(K)` lies in
 `GL_n(R) η_j GL_n(R)` exactly when it is the image of an integral matrix `A` with

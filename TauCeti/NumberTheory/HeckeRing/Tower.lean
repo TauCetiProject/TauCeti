@@ -14,7 +14,6 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.Filter.Finite
 import TauCeti.Algebra.Module.LinearMap.BigOperators
-import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.NumberTheory.HeckeRing.LinearExtension
 
 /-!

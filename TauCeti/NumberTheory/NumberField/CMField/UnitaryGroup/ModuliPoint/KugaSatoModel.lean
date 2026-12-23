@@ -50,9 +50,6 @@ relation is asked.
 
 ## Main results
 
-* `TauCeti.SchemeAction.IsGaloisCovering.existsUnique_pointsAlong_map_app_eq`: for a Galois
-  covering of schemes over `R`, two points along `f : R → k`, `k` a field of characteristic zero,
-  with the same image differ by a unique element of the group.
 * `TauCeti.KugaSatoModel.exists_isLevelIso_of_app_leg_eq`: an equation `m_α (p_g x) = p_1 x` at a
   complex point `x` of a cover comes from an isomorphism `a (g, α) ≅ a` of a moduli point.
 * `TauCeti.KugaSatoModel.app_leg_one_app_deck`, `TauCeti.KugaSatoModel.existsUnique_app_deck_eq`:
@@ -84,26 +81,6 @@ open scoped NumberField.AdeleRing nonZeroDivisors
 namespace TauCeti
 
 universe u
-
-/-- **Points of a Galois covering.** Let `c : W ⟶ Z` be a morphism of schemes over `R` that is a
-Galois covering with the group `Δ` acting through `a`. Two points of `W` along `f : R → k`, for a
-field `k` of characteristic zero, with the same image under `c` differ by a unique `δ ∈ Δ`. -/
-theorem SchemeAction.IsGaloisCovering.existsUnique_pointsAlong_map_app_eq {R k : Type u}
-    [CommRing R] [Field k] [CharZero k] (f : R →+* k) {W Z : Over (Spec (CommRingCat.of R))}
-    {c : W ⟶ Z} {Δ : Type*} [Group Δ] [Finite Δ] {a : Δ →* Aut W}
-    (hc : SchemeAction.IsGaloisCovering c.left (((Over.forget _).mapAut W).comp a))
-    {x y : ((pointsAlong f).obj W).obj (.of k k)}
-    (h : ((pointsAlong f).map c).app _ x = ((pointsAlong f).map c).app _ y) :
-    ∃! δ : Δ, ((pointsAlong f).map (a δ).asIso.hom).app _ x = y := by
-  let _ := f.toAlgebra
-  -- a point along `f` is a morphism from `Spec k` over `Spec R`
-  let x' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R k))) ⟶ W := x
-  let y' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R k))) ⟶ W := y
-  rw [pointsAlong_map_app_apply, pointsAlong_map_app_apply] at h
-  simp only [pointsAlong_map_app_apply]
-  obtain ⟨δ, hδ, hδ'⟩ := hc.existsUnique_comp_eq_of_comp_eq k x'.left y'.left
-    (congrArg Over.Hom.left h)
-  exact ⟨δ, Over.OverMorphism.ext hδ, fun ε hε ↦ hδ' ε (congrArg Over.Hom.left hε)⟩
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
