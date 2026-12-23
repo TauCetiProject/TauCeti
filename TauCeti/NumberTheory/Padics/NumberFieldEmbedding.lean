@@ -14,7 +14,9 @@ import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Basic
+import TauCeti.RingTheory.Valuation.Discrete.Order
 
 /-!
 # Embeddings of number fields into `ℚ_[p]`
@@ -28,11 +30,11 @@ at `p`: at a prime unramified in a Galois closure, a residue-degree-one prime is
 Frobenius element fixing the corresponding coset.
 
 The prime is also unramified over `p` (`RingHom.ramificationIdx_padicPrime`), and `v_p ∘ φ` is
-its normalized valuation: for `x ≠ 0`, the valuation of `x` at `φ.padicPrime p` is
-`exp (-v_p(φ x))` (`RingHom.valuation_padicPrime_eq_exp_neg_valuation`). So valuations at this
-prime are read off from `p`-adic approximations of `φ x`: an enclosure `(c, N)` of `φ x` whose
-record has valuation component `v < N` certifies that the valuation of `x` at `φ.padicPrime p` is
-`exp (-v)` (`RingHom.valuation_padicPrime_eq_exp_neg_normalizedVal`).
+its normalized valuation (`RingHom.valuation_padicPrime`): for `x ≠ 0`, the valuation of `x` at
+`φ.padicPrime p` is `exp (-v_p(φ x))` (`RingHom.valuation_padicPrime_eq_exp_neg_valuation`). So
+valuations at this prime are read off from `p`-adic approximations of `φ x`: an enclosure `(c, N)`
+of `φ x` whose record has valuation component `v < N` certifies that the valuation of `x` at
+`φ.padicPrime p` is `exp (-v)` (`RingHom.valuation_padicPrime_eq_exp_neg_normalizedVal`).
 
 The converse, for a prime of ramification index and residue degree one, whose completion is
 `ℚ_[p]`, is not proved here. Residue degree one alone does not suffice: `2` is totally ramified in
@@ -42,7 +44,8 @@ The converse, for a prime of ramification index and residue degree one, whose co
 
 * `RingHom.inertiaDeg_padicPrime`: the prime of an embedding of a number field into `ℚ_[p]` has
   residue degree one over the prime of `𝓞 ℚ` above `p`.
-* `RingHom.valuation_padicPrime_eq_exp_neg_valuation`: its valuation at `x ≠ 0` is
+* `RingHom.valuation_padicPrime`, `RingHom.valuation_padicPrime_eq_exp_neg_valuation`: its adic
+  valuation is `v_p ∘ φ`, that is `Padic.mulValuation` pulled back along `φ`; at `x ≠ 0` it is
   `exp (-v_p(φ x))`.
 * `RingHom.valuation_padicPrime_eq_exp_neg_normalizedVal`: this valuation is certified by an
   enclosure of `φ x` whose record has valuation component below its precision.
@@ -86,58 +89,28 @@ theorem RingHom.inertiaDeg_padicPrime {K : Type*} [Field K] [NumberField K] {p :
     Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm (R := 𝓞 ℚ) ⟨p, hp.out⟩,
     Nat.pow_eq_self_iff hp.out.one_lt] at h
 
-open WithZero in
 /-- **The valuation of an embedding into `ℚ_[p]` is that of its prime.** If a number field `K`
-embeds into `ℚ_[p]` by `φ`, then for `x ≠ 0` the valuation of `x` at the prime `φ.padicPrime p`
-is `exp (-v_p(φ x))`: the `p`-adic valuation `v_p ∘ φ` is the normalized valuation of the
-prime. -/
+embeds into `ℚ_[p]` by `φ`, then the adic valuation of the prime `φ.padicPrime p` is the `p`-adic
+valuation `v_p ∘ φ`, read multiplicatively: it is `Padic.mulValuation` pulled back along `φ`. -/
+theorem RingHom.valuation_padicPrime {K : Type*} [Field K] [NumberField K] {p : ℕ}
+    [hp : Fact p.Prime] (φ : K →+* ℚ_[p]) :
+    (φ.padicPrime p).valuation K = Padic.mulValuation.comap φ := by
+  -- `v_p ∘ φ` takes the value `exp (-1)` at `p`, so it is normalized, and its value is below `1`
+  -- on an integer `r` exactly when `‖φ r‖ < 1`, that is when `r` lies in the prime.
+  refine Valuation.eq_valuation_of_forall_mem_asIdeal_iff
+    (Valuation.surjective_of_map_eq_exp_neg_one _ (t := (p : K)) ?_) fun r ↦ ?_
+  · simp [hp.out.ne_zero]
+  · rw [RingHom.mem_padicPrime_iff, Valuation.comap_apply,
+      ← (Padic.mulValuation (p := p)).map_one, ← Padic.norm_lt_norm_iff_mulValuation_lt, norm_one,
+      RingOfIntegers.coe_eq_algebraMap]
+
+open WithZero in
+/-- For `x ≠ 0`, the valuation of `x` at the prime `φ.padicPrime p` of an embedding
+`φ : K →+* ℚ_[p]` is `exp (-v_p(φ x))` (`RingHom.valuation_padicPrime`). -/
 theorem RingHom.valuation_padicPrime_eq_exp_neg_valuation {K : Type*} [Field K] [NumberField K]
-    {p : ℕ} [hp : Fact p.Prime] (φ : K →+* ℚ_[p]) {x : K} (hx : x ≠ 0) :
+    {p : ℕ} [Fact p.Prime] (φ : K →+* ℚ_[p]) {x : K} (hx : x ≠ 0) :
     (φ.padicPrime p).valuation K x = exp (-(φ x).valuation) := by
-  set v := φ.padicPrime p
-  have hp1 : (1 : ℝ) < p := Nat.one_lt_cast.mpr hp.out.one_lt
-  -- The `p`-adic valuation of `φ y` is positive, zero or negative as the valuation of `y` at `v`
-  -- is below, at or above `1`.
-  have hcmp (y : K) : ‖φ y‖ ≤ 1 ↔ v.valuation K y ≤ 1 := by
-    simpa using φ.norm_apply_le_norm_apply_iff p y 1
-  have hnorm (y : K) (hy : y ≠ 0) : ‖φ y‖ = (p : ℝ) ^ (-(φ y).valuation) :=
-    Padic.norm_eq_zpow_neg_valuation ((_root_.map_ne_zero φ).mpr hy)
-  have hunit (y : K) (hy : v.valuation K y = 1) : (φ y).valuation = 0 := by
-    have hy0 : y ≠ 0 := by rintro rfl; simp at hy
-    have h₁ := (hcmp y).mpr hy.le
-    have h₂ := (hcmp y⁻¹).mpr (by rw [map_inv₀, hy, inv_one])
-    rw [hnorm y hy0, zpow_le_one_iff_right₀ hp1] at h₁
-    rw [hnorm _ (inv_ne_zero hy0), map_inv₀, Padic.valuation_inv, neg_neg,
-      zpow_le_one_iff_right₀ hp1] at h₂
-    omega
-  -- A uniformizer `π` of `v` has `p`-adic valuation `k > 0`, and `v_p(φ y) = -log (v y) * k`.
-  obtain ⟨π, hπ⟩ := v.valuation_exists_uniformizer K
-  have hπ0 : π ≠ 0 := by
-    rintro rfl
-    exact exp_ne_zero (map_zero (v.valuation K) ▸ hπ).symm
-  have hk : 0 < (φ π).valuation := by
-    -- `v π = exp (-1) < 1 = v 1`, so `‖φ π‖ < ‖φ 1‖ = 1`.
-    have h : ‖φ π‖ < 1 := by
-      have h₁ : ‖φ 1‖ ≤ ‖φ π‖ ↔ v.valuation K 1 ≤ v.valuation K π :=
-        φ.norm_apply_le_norm_apply_iff p 1 π
-      simpa using h₁.not.mpr (by simp [hπ, ← exp_zero])
-    rw [hnorm π hπ0, zpow_lt_one_iff_right₀ hp1] at h
-    omega
-  have hlog (y : K) (hy : y ≠ 0) :
-      (φ y).valuation = -log (v.valuation K y) * (φ π).valuation := by
-    -- Write `v y = exp n`; then `v (y π ^ (-n)) = exp n * exp (-n) = 1`.
-    obtain ⟨n, hn⟩ : ∃ n, v.valuation K y = exp n :=
-      ⟨_, (exp_log ((Valuation.ne_zero_iff _).mpr hy)).symm⟩
-    have h := hunit (y * π ^ log (v.valuation K y)) (by simp [hπ, hn, ← exp_zsmul, ← exp_add])
-    rw [map_mul, map_zpow₀, Padic.valuation_mul ((_root_.map_ne_zero φ).mpr hy)
-      (zpow_ne_zero _ ((_root_.map_ne_zero φ).mpr hπ0)), Padic.valuation_zpow] at h
-    linarith
-  -- At `p`, whose `p`-adic valuation is `1`, this forces `k = 1`.
-  have hk1 : (φ π).valuation = 1 := by
-    have h := hlog p (Nat.cast_ne_zero.mpr hp.out.ne_zero)
-    rw [map_natCast, Padic.valuation_p] at h
-    exact Int.eq_one_of_mul_eq_one_left hk.le h.symm
-  rw [hlog x hx, hk1, mul_one, neg_neg, exp_log ((Valuation.ne_zero_iff _).mpr hx)]
+  simp [φ.valuation_padicPrime, (_root_.map_ne_zero φ).mpr hx]
 
 open WithZero in
 /-- **The valuation at the prime of an embedding, certified by an enclosure.** If a number field
