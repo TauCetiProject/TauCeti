@@ -28,6 +28,7 @@ where the canonical polar factor attains the nuclear seminorm over the operator-
 
 * `LinearMap.abs_traceInner_le_frobenius_mul_frobenius`: Cauchy–Schwarz,
   `|⟪A, B⟫| ≤ ‖A‖_F ‖B‖_F`.
+* `LinearMap.traceInner_self_eq_zero_iff`: definiteness, `⟪A, A⟫ = 0 ↔ A = 0`.
 * `LinearMap.traceInner_linearIsometry_comp`, `LinearMap.traceInner_linearIsometryEquiv_comp`:
   `⟪W A, W B⟫ = ⟪A, B⟫` for a linear isometry, or a linear isometric equivalence, `W`.
 * `LinearMap.traceInner_comp_linearIsometryEquiv`: `⟪A V, B V⟫ = ⟪A, B⟫` for a linear isometric
@@ -121,6 +122,12 @@ where the scalar acts through the inclusion `ℝ → 𝕜`. -/
 @[simp] theorem traceInner_self_eq_sq_frobenius (A : E →ₗ[𝕜] F) :
     traceInner A A = TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A ^ 2 := by
   rw [traceInner_def, ← TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_eq_re_trace]
+
+/-- The real trace pairing is definite: `⟪A, A⟫ = 0` only for `A = 0`. This is a pre-order simp
+lemma so that it fires before `traceInner_self_eq_sq_frobenius` rewrites the diagonal. -/
+@[simp↓] theorem traceInner_self_eq_zero_iff {A : E →ₗ[𝕜] F} : traceInner A A = 0 ↔ A = 0 := by
+  rw [traceInner_self_eq_sq_frobenius, sq_eq_zero_iff,
+    TauCeti.UnitarilyInvariantSeminorm.frobenius_apply_eq_zero_iff]
 
 /-- The real trace pairing agrees with the Hilbert–Schmidt inner product. -/
 theorem traceInner_eq_hilbertSchmidtInner {E F : Type*}
@@ -231,10 +238,10 @@ theorem frobenius_le_one_and_traceInner_eq_frobenius_iff {A : E →ₗ[𝕜] F} 
     rw [traceInner_self_eq_sq_frobenius D, traceInner_self_eq_sq_frobenius A]
     field_simp
     ring
-  rw [traceInner_self_eq_sq_frobenius] at hsq
   have hd := apply_nonneg (TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F) D
-  have h0 := pow_eq_zero_iff two_ne_zero |>.1 <|
-    le_antisymm (hsq.trans_le (by nlinarith [hD, hd])) (sq_nonneg _)
-  exact sub_eq_zero.1 (TauCeti.UnitarilyInvariantSeminorm.frobenius_apply_eq_zero_iff.1 h0)
+  refine sub_eq_zero.1 <| traceInner_self_eq_zero_iff.1 <|
+    le_antisymm (hsq.trans_le (by nlinarith [hD, hd])) ?_
+  rw [traceInner_self_eq_sq_frobenius]
+  positivity
 
 end LinearMap

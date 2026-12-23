@@ -171,8 +171,9 @@ theorem sq_frobenius_apply (b : OrthonormalBasis ι 𝕜 E) (A : E →ₗ[𝕜] 
     frobenius 𝕜 E F A ^ 2 = ∑ i, ‖A (b i)‖ ^ 2 := by
   rw [frobenius_apply b, Real.sq_sqrt (by positivity)]
 
-/-- The Frobenius seminorm is a norm: `‖A‖_F = 0` only for `A = 0`. -/
-@[simp]
+/-- The Frobenius seminorm is a norm: `‖A‖_F = 0` only for `A = 0`. This is a pre-order simp lemma
+so that it fires before `frobenius 𝕜 E F A` is unfolded into singular values. -/
+@[simp↓]
 theorem frobenius_apply_eq_zero_iff {A : E →ₗ[𝕜] F} : frobenius 𝕜 E F A = 0 ↔ A = 0 := by
   refine ⟨fun h ↦ (stdOrthonormalBasis 𝕜 E).toBasis.ext fun i ↦ ?_, fun h ↦ h ▸ map_zero _⟩
   have hsum := sq_frobenius_apply (stdOrthonormalBasis 𝕜 E) A
