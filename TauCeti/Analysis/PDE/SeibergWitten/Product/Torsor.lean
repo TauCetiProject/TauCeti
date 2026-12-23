@@ -91,15 +91,6 @@ variable {p : ℝ} [Fact (0 < p)] {Y : Type} [TopologicalSpace Y]
   [ChartedSpace H Y] [T2Space Y] [SecondCountableTopology Y] [CompactSpace Y] [IsManifold I ∞ Y]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ} [NeZero n]
 
-omit [Fact (0 < p)] [T2Space Y] [SecondCountableTopology Y] [CompactSpace Y] in
-/-- The pullback `pr₂^*` is injective on `H²(Y; ℤ)`, since `pr₂` has a section. -/
-private theorem pullback_snd_injective : Function.Injective pr₂^*[p, Y] := by
-  have h : TopCat.ofHom ⟨fun y : Y ↦ ((0 : AddCircle p), y), by fun_prop⟩ ≫
-      TopCat.ofHom ⟨(Prod.snd : AddCircle p × Y → Y), continuous_snd⟩ = 𝟙 (TopCat.of Y) := rfl
-  exact Function.LeftInverse.injective (g := TopCat.singularCohomologyMap
-    (R := ModuleCat.of ℤ ℤ) (k := ℤ) (M := ModuleCat.of ℤ ℤ) _ 2) fun c ↦
-      TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id h c
-
 section Action
 
 variable {V : AddCircle p × Y → Type}
@@ -172,7 +163,11 @@ theorem existsUnique_pullback_snd_vadd_eq {c d : IsoClass F V n}
     ∃! a : H²(Y; ℤ), pr₂^*[p, Y] a +ᵥ c = d := by
   obtain ⟨b, rfl, hb⟩ := existsUnique_vadd_eq (𝓘(ℝ).prod I) o h
   obtain ⟨a, rfl⟩ := (firstChernClass_vadd_mem_range_iff I b c hc).1 hd
-  exact ⟨a, rfl, fun a' ha' ↦ pullback_snd_injective (hb _ ha')⟩
+  -- `pr₂^*` is injective on `H²(Y; ℤ)`, since `y ↦ (0, y)` is a section of `pr₂`.
+  refine ⟨a, rfl, fun a' ha' ↦ TopCat.singularCohomologyMap_injective_of_comp_eq_id
+    (g := TopCat.ofHom ⟨fun y : Y ↦ ((0 : AddCircle p), y), by fun_prop⟩) ?_ 2 (hb _ ha')⟩
+  ext y
+  rfl
 
 /-- **The `H²(Y; ℤ)` torsor of `Spinᶜ` structures on `(ℝ / pℤ) × Y` with pulled-back first Chern
 class.** Over a compact manifold `Y`, the isomorphism classes of `Spinᶜ` structures on `V` which
@@ -200,11 +195,11 @@ def pulledBackIsoClassAddTorsor (σ : ∀ x, Orientation ℝ (V x) (Fin n))
     vsub_vadd' d c := Subtype.ext
       (existsUnique_pullback_snd_vadd_eq I o c.property.2 d.property.2
         (c.property.1.trans d.property.1.symm)).choose_spec.1
-    vadd_vsub' a c := pullback_snd_injective <| vadd_left_injective _ c.val
-      (existsUnique_pullback_snd_vadd_eq I o c.property.2
+    vadd_vsub' a c := by
+      have h := existsUnique_pullback_snd_vadd_eq I o c.property.2
         ((firstChernClass_vadd_mem_range_iff I _ c.val c.property.2).2 ⟨a, rfl⟩)
-        (c.property.1.trans
-          ((fiberOrientation_vadd _ _ c.val o).trans c.property.1).symm)).choose_spec.1 }
+        (c.property.1.trans ((fiberOrientation_vadd _ _ c.val o).trans c.property.1).symm)
+      exact h.unique h.choose_spec.1 rfl }
 
 /-- The action in the `H²(Y; ℤ)` torsor is the action of the pulled-back classes on isomorphism
 classes of `Spinᶜ` structures. -/

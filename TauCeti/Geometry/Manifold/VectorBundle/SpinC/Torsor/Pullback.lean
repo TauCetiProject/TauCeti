@@ -93,10 +93,7 @@ theorem nonempty_twist_pullback_equiv_twist_pullback_iff
     exact hfg y
   rw [nonempty_twist_equiv_twist_iff IM, circleBundleTransitionClass_pullback f,
     circleBundleTransitionClass_pullback f, ← circleBundleTransitionClass_eq_iff_nonempty_equiv IN]
-  exact (Function.LeftInverse.injective (g := TopCat.singularCohomologyMap
-    (R := ModuleCat.of ℤ ℤ) (k := ℤ) (M := ModuleCat.of ℤ ℤ)
-      (TopCat.ofHom ⟨g, g.contMDiff.continuous⟩) 2) fun c ↦
-        TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id h c).eq_iff
+  exact (TopCat.singularCohomologyMap_injective_of_comp_eq_id h 2).eq_iff
 
 include hfg in
 /-- **Twists by circle bundles with a pulled-back transition class.** Let `f : M → N` be a smooth
@@ -143,9 +140,8 @@ theorem nonempty_pullback_equiv_pullback_iff (s t : SpinCStructure F W n) :
     rw [← hfg y, ← OrthonormalFrameLift.fiberOrientation_pullback s det_toSpecialOrthogonal_pos f,
       ← OrthonormalFrameLift.fiberOrientation_pullback t det_toSpecialOrthogonal_pos f]
     exact (φ.fiberOrientation_eq det_toSpecialOrthogonal_pos o (g y)).symm
-  obtain ⟨Q₀, _, _, _, _, _, ⟨ψ₀⟩⟩ := (exists_twist_equiv_iff_fiberOrientation_eq s t o).2 ho
-  obtain ⟨Q, _, _, _, _, _, _, ⟨e⟩⟩ := exists_contMDiffFiberBundle_equiv IN Q₀
-  let ψ : (s.twist Q).Equiv t := (twistEquiv (.refl s) e.symm).trans ψ₀
+  obtain ⟨Q, _, _, _, _, _, _, ⟨ψ⟩⟩ :=
+    exists_contMDiff_twist_equiv_of_fiberOrientation_eq IN o s t ho
   let (y : N) := nonempty_fiber_of_nonempty Circle Q y
   -- Then `f^* s ⊗ f^* Q ≃ f^* s`, so `Q` is trivial.
   obtain ⟨χ⟩ := (nonempty_twist_pullback_equiv_twist_pullback_iff f g hfg (s.pullback f) Q
@@ -177,10 +173,9 @@ theorem exists_equiv_pullback_iff_exists_twist_pullback_equiv (hf : Function.Sur
       obtain ⟨x, rfl⟩ := hf y
       rw [← h x, ← OrthonormalFrameLift.fiberOrientation_pullback t' det_toSpecialOrthogonal_pos f]
       exact (φ.fiberOrientation_eq det_toSpecialOrthogonal_pos o x).symm
-    obtain ⟨Q₀, _, _, _, _, _, ⟨ψ₀⟩⟩ := (exists_twist_equiv_iff_fiberOrientation_eq s t' o).2 ho
-    obtain ⟨Q, i₁, i₂, i₃, i₄, i₅, i₆, ⟨e⟩⟩ := exists_contMDiffFiberBundle_equiv IN Q₀
+    obtain ⟨Q, i₁, i₂, i₃, i₄, i₅, i₆, ⟨ψ⟩⟩ :=
+      exists_contMDiff_twist_equiv_of_fiberOrientation_eq IN o s t' ho
     have hQ (y : N) := nonempty_fiber_of_nonempty Circle Q y
-    let ψ : (s.twist Q).Equiv t' := (twistEquiv (.refl s) e.symm).trans ψ₀
     refine ⟨Q, i₁, i₂, i₃, i₄, i₅, i₆, hQ, ⟨?_⟩⟩
     exact ((s.twistPullbackEquiv _ _ _ _ _ f).trans (ψ.pullback f)).trans φ.symm
   · rintro ⟨Q, _, _, _, _, _, _, _, ⟨φ⟩⟩
