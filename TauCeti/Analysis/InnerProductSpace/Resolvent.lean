@@ -20,7 +20,9 @@ are proximal maps.
 For monotone `Γ` and `γ > 0` the defining point is unique whenever it exists
 (`TauCeti.IsMonotoneSet.resolvent_eq`), and the resolvent is firmly nonexpansive on the set of
 `z` where it exists (`TauCeti.IsMonotoneSet.firmlyNonexpansiveOn_resolvent`). By Minty's theorem
-it exists everywhere when `Γ` is maximal monotone and `E` is complete (`TauCeti.resolvent_spec`).
+it exists everywhere when `Γ` is maximal monotone and `E` is complete (`TauCeti.resolvent_spec`),
+and then the reflected resolvent `2 • J_{γΓ} - id` is nonexpansive
+(`Maximal.lipschitzWith_reflection_resolvent`).
 Monotonicity also bounds the norm of the scaled step `γ⁻¹ • (z - J_{γΓ} z)`
 (`TauCeti.IsMonotoneSet.norm_le_of_sub_eq_smul`).
 Conversely every firmly nonexpansive map `T` of `E` is the resolvent of the maximal monotone set
@@ -127,6 +129,15 @@ theorem resolvent_spec [CompleteSpace E] (hΓ : Maximal (IsMonotoneSet (innerₗ
   refine ⟨fun z ↦ ?_, (hΓ.prop.firmlyNonexpansiveOn_resolvent hγ).mono fun z _ ↦ hex z⟩
   obtain ⟨x, hx⟩ := hex z
   exact ⟨x, hx, fun _ hy ↦ hΓ.prop.resolvent_unique hγ hy hx⟩
+
+/-- For maximal monotone `Γ` in a real Hilbert space and `γ > 0`, the reflected resolvent
+`2 • J_{γΓ} - id` is nonexpansive (Bauschke–Combettes, Corollary 23.11(ii)). -/
+theorem _root_.Maximal.lipschitzWith_reflection_resolvent [CompleteSpace E]
+    (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ) (hγ : 0 < γ) :
+    LipschitzWith 1 fun z ↦ (2 : ℝ) • resolvent Γ γ z - z :=
+  lipschitzOnWith_univ.1
+    ((FirmlyNonexpansiveOn.iff_lipschitzOnWith_reflection (𝕜 := ℝ) _ _).1
+      (resolvent_spec hΓ hγ).2)
 
 /-- **Every firmly nonexpansive map is a resolvent** (Bauschke–Combettes, Proposition 23.8 and
 Corollary 23.9): for `T` firmly nonexpansive on `E`, the set `{(T z, z - T z)}` is maximal
