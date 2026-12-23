@@ -615,21 +615,23 @@ theorem morseFamilyCharacteristicMap_apply (i : ι) (q : P × TopCat.disk.{u} (k
   (rfl)
 
 /-- The underlying point of a family characteristic map is the chart's cell map. -/
-theorem coe_morseFamilyCharacteristicMap_apply (i : ι) (p : P) (w : TopCat.disk.{u} (k i)) :
-    (morseFamilyCharacteristicMap ψ k hk hε hdisc hf hs i (p, w) : M) =
-      (ψ p i).morseCellMap (hk i) ε w.down := by
+@[simp↓]
+theorem coe_morseFamilyCharacteristicMap_apply (i : ι) (q : P × TopCat.disk.{u} (k i)) :
+    (morseFamilyCharacteristicMap ψ k hk hε hdisc hf hs i q : M) =
+      (ψ q.1 i).morseCellMap (hk i) ε q.2.down := by
   rw [morseFamilyCharacteristicMap_apply, OpenPartialHomeomorph.coe_morseCharacteristicMap_apply]
 
 /-- Precomposing a family characteristic map with a family of disk isometries applies
 the isometry to the coordinate before evaluating the cell map. -/
+@[simp↓]
 theorem coe_morseFamilyCharacteristicMap_comp_diskMapFamily_apply (i : ι)
     (g : P → EuclideanSpace ℝ (Fin (k i)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (k i)))
     (hg : Continuous fun p ↦ (g p :
       EuclideanSpace ℝ (Fin (k i)) →L[ℝ] EuclideanSpace ℝ (Fin (k i))))
-    (p : P) (w : TopCat.disk.{u} (k i)) :
+    (q : P × TopCat.disk.{u} (k i)) :
     (((morseFamilyCharacteristicMap ψ k hk hε hdisc hf hs i).comp
-      (ContinuousMap.fst.prodMk (diskMapFamily.{u} g hg))) (p, w) : M) =
-      (ψ p i).morseCellMap (hk i) ε (g p w.down) := by
+      (ContinuousMap.fst.prodMk (diskMapFamily.{u} g hg))) q : M) =
+      (ψ q.1 i).morseCellMap (hk i) ε (g q.1 q.2.down) := by
   simp only [ContinuousMap.comp_apply, ContinuousMap.prod_eval, ContinuousMap.fst_apply,
     coe_morseFamilyCharacteristicMap_apply, coe_diskMapFamily_apply_down]
 

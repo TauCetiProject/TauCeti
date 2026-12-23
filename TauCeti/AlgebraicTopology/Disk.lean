@@ -13,6 +13,7 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Topology.Category.TopPair
 public import TauCeti.Topology.Homotopy.Cube.Radius
 public import TauCeti.Topology.Homotopy.Extension.Ball
+import TauCeti.Topology.ContinuousMap.CodRestrict
 
 import TauCeti.AlgebraicTopology.Sphere.Puncture
 import TauCeti.Analysis.InnerProductSpace.PiL2
@@ -164,7 +165,8 @@ namespace TauCeti
 open Metric unitInterval in
 /-- Rescale a continuous family on a closed ball to a homotopy on the unit disk.
 If the family maps into `A` and sends the sphere into `B`, the homotopy takes values
-in `A` and sends the disk boundary into `B` throughout. -/
+in `A` and sends the disk boundary into `B` throughout. Its value at `(t, (p, w))`
+is the original family evaluated at `(p, t, r • w)`. -/
 theorem _root_.ContinuousMap.exists_homotopy_disk_of_closedBall
     {P M : Type*} [TopologicalSpace P]
     [TopologicalSpace M] {A B : Set M} {k : ℕ} {r : ℝ}
@@ -178,18 +180,32 @@ theorem _root_.ContinuousMap.exists_homotopy_disk_of_closedBall
     (hb : ∀ p w (v : closedBall (0 : EuclideanSpace ℝ (Fin k)) r),
       (v : EuclideanSpace ℝ (Fin k)) = r • (w : TopCat.disk.{u} k).down.val →
       G (p, 1, v) = (b (p, w) : M)) :
-    ∃ K : a.Homotopy b, ∀ t p (s : TopCat.diskBoundary.{u} k),
-      (K (t, (p, TopCat.diskBoundaryInclusion k s)) : M) ∈ B := by
+    ∃ K : a.Homotopy b,
+      (∀ t p (w : TopCat.disk.{u} k), (K (t, (p, w)) : M) =
+        G (p, t, ⟨r • w.down.val, by
+          simpa using add_smul_mem_closedBall (c := 0) hr w.down.property⟩)) ∧
+      ∀ t p (s : TopCat.diskBoundary.{u} k),
+        (K (t, (p, TopCat.diskBoundaryInclusion k s)) : M) ∈ B := by
   let scale (w : TopCat.disk.{u} k) : closedBall (0 : EuclideanSpace ℝ (Fin k)) r :=
     ⟨r • w.down.val, by simpa using add_smul_mem_closedBall (c := 0) hr w.down.property⟩
   have hc : Continuous scale := by unfold scale; fun_prop
-  refine ⟨{ toFun := fun q ↦ ⟨G (q.2.1, q.1, scale q.2.2), hA _ _ _⟩
-            continuous_toFun := by fun_prop
-            map_zero_left := fun q ↦ Subtype.ext (ha _ _ _ rfl)
-            map_one_left := fun q ↦ Subtype.ext (hb _ _ _ rfl) }, ?_⟩
+  let F : C(I × (P × TopCat.disk.{u} k), M) :=
+    G.comp ⟨fun q ↦ (q.2.1, q.1, scale q.2.2), by fun_prop⟩
+  let H := F.codRestrict A fun _ ↦ hA _ _ _
+  have hH (t : I) (q : P × TopCat.disk.{u} k) :
+      (H (t, q) : M) = G (q.1, t, scale q.2) :=
+    F.coe_codRestrict_apply A _ _
+  refine ⟨{ toContinuousMap := H
+            map_zero_left := fun q ↦ Subtype.ext ((hH 0 q).trans (ha _ _ _ rfl))
+            map_one_left := fun q ↦ Subtype.ext ((hH 1 q).trans (hb _ _ _ rfl)) },
+    fun t p w ↦ hH t (p, w), ?_⟩
   intro t p s
+  change (H _ : M) ∈ B
+  rw [hH]
   apply hB p t (scale (TopCat.diskBoundaryInclusion k s))
-  simp only [scale, norm_smul, Real.norm_of_nonneg hr, TopCat.norm_diskBoundaryInclusion, mul_one]
+  apply mem_sphere_zero_iff_norm.1
+  simpa only [scale, TopCat.coe_diskBoundaryInclusion_apply_down, zero_add] using
+    add_smul_mem_sphere_one (c := 0) hr s.down.property
 
 end TauCeti
 

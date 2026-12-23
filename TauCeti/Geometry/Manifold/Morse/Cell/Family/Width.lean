@@ -5,30 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Polar.Bounded
 public import TauCeti.Geometry.Manifold.Morse.Cell.Map
-public import TauCeti.Geometry.Manifold.Morse.Cell.NegativeDisc
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Geometry.Manifold.Morse.Cell.NegativeDisc
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
-import TauCeti.Topology.MetricSpace.Isometry.Restrict
-import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Topology.Maps.IsInducing
+import TauCeti.Topology.MetricSpace.Pseudo.Prod
 
 /-!
 # Uniform widths for families of Morse cells
 
-A comparison of two families of characteristic maps needs a single width for the
-critical band and a common domain for the chart transitions. The neighbourhoods on
-which the charts and their derivatives are controlled can initially depend on both
-the parameter and the cell.
+For finitely many cells parametrized by a compact space, a single width works
+for every chart transition, even when the neighbourhoods depend on the cell and
+the parameter. `IsCompact.eventually_prod_closedBall_subset` fits the balls uniformly.
 
-`ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset`
-excludes critical values different from `c` in the smaller band.
-`IsCompact.eventually_prod_closedBall_subset` fits the balls uniformly.
-
-* `ContinuousOn.eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor`
-  gives the homotopies of pairs for every sufficiently small positive width. The
+* `TauCeti.eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor`
+  gives homotopies of pairs for every sufficiently small positive width. The
   orthogonal changes of coordinates are prescribed by the transition derivatives
   at zero, independently of the width.
+* `ContinuousOn.eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor`
+  also isolates the critical value in a compact band using
+  `ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset`.
 
 The comparison uses Milnor, *Morse Theory* (1963), §3, Remark 3.3 and Lemma 3.6,
 via `TauCeti.exists_negativeDisc_homotopy_family_of_charts_euclidean`.
@@ -54,14 +53,104 @@ variable {n : ℕ}
 
 variable [CompactSpace P]
 
-/-- Two compact families of normal-form charts with common centres give homotopic
+/-- For finitely many cells parametrized by a compact space, two families of
+normal-form charts with common centres give homotopic
 characteristic maps of pairs after the polar change of negative coordinates, for all
 sufficiently small positive widths. The joint neighbourhoods `U i` need only contain
 the zero section locally. On these sets both charts must admit the coordinates, the transitions
 must be defined and differentiable with jointly continuous derivatives, and the first inverse
 chart must be jointly continuous. The small-disc homotopy supplies joint continuity
-of the second inverse on the negative discs. The function need only be continuous
-on the compact band, which may contain any finite set of critical values. -/
+of the second inverse on the negative discs. -/
+theorem eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
+    (ψ₀ ψ₁ : P → ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
+    (k : ι → ℕ) (hk : ∀ i, k i ≤ n)
+    (hf₀ : ∀ p i, ∀ y ∈ (ψ₀ p i).source,
+      f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ₀ p i y j ^ 2)
+    (hf₁ : ∀ p i, ∀ y ∈ (ψ₁ p i).source,
+      f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ₁ p i y j ^ 2)
+    (hp : ∀ p i, (ψ₀ p i).symm 0 = (ψ₁ p i).symm 0)
+    {U : ι → Set (P × EuclideanSpace ℝ (Fin n))} (hU : ∀ i p, U i ∈ 𝓝 (p, 0))
+    (ht : ∀ i, ∀ q ∈ U i, q.2 ∈ (ψ₀ q.1 i).target ∧ q.2 ∈ (ψ₁ q.1 i).target ∧
+      (ψ₁ q.1 i).symm q.2 ∈ (ψ₀ q.1 i).source)
+    (hinv₀ : ∀ i, ContinuousOn (fun q ↦ (ψ₀ q.1 i).symm q.2) (U i))
+    {D : ι → P → EuclideanSpace ℝ (Fin n) →
+      EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)}
+    (hT : ∀ i, ∀ q ∈ U i, HasFDerivAt (fun z ↦ ψ₀ q.1 i ((ψ₁ q.1 i).symm z)) (D i q.1 q.2) q.2)
+    (hD : ∀ i, ContinuousOn (Function.uncurry (D i)) (U i)) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ (hε : 0 < ε)
+    (hdisc₀ : ∀ p i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₀ p i).target)
+    (hdisc₁ : ∀ p i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₁ p i).target)
+    (hs₀ : ∀ i, ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (ψ₀ q.1 i).symm q.2)
+      (univ ×ˢ (closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0})))
+    (hs₁ : ∀ i, ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (ψ₁ q.1 i).symm q.2)
+      (univ ×ˢ (closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0}))),
+    ∃ g : ∀ i, P → EuclideanSpace ℝ (Fin (k i)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (k i)),
+      (∀ i p, ⇑(g i p) = (ContinuousLinearMap.adjoint
+          (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).toContinuousLinearMap ∘L D i p 0 ∘L
+            (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).toContinuousLinearMap).polarFactor) ∧
+      ∃ (hgc : ∀ i, Continuous fun p ↦ (g i p :
+          EuclideanSpace ℝ (Fin (k i)) →L[ℝ] EuclideanSpace ℝ (Fin (k i))))
+        (K : ∀ i, (morseFamilyCharacteristicMap ψ₁ k hk hε.le hdisc₁ hf₁ hs₁ i).Homotopy
+          ((morseFamilyCharacteristicMap ψ₀ k hk hε.le hdisc₀ hf₀ hs₀ i).comp
+            (ContinuousMap.fst.prodMk (diskMapFamily.{u} (g i) (hgc i))))),
+        ∀ i t p (s : TopCat.diskBoundary.{u} (k i)),
+          K i (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈
+            {y : {x | f x ≤ c + ε} | f y ≤ c - ε} := by
+  have hs : Tendsto Real.sqrt (𝓝[>] (0 : ℝ)) (𝓝 0) :=
+    Real.tendsto_sqrt_nhdsGT_zero.mono_right nhdsWithin_le_nhds
+  have hw := (eventually_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0)).and
+    (eventually_all.2 fun i ↦ hs.eventually
+      (isCompact_univ.eventually_prod_closedBall_subset fun p _ ↦ hU i p))
+  obtain ⟨a, ha, hfit⟩ := hw.exists
+  have hb (i : ι) : univ ×ˢ ball 0 √a ⊆ U i :=
+    (prod_mono_right ball_subset_closedBall).trans (hfit i)
+  have ht' (i : ι) (p : P) (y) (hy : y ∈ ball 0 √a) := ht i (p, y) (hb i ⟨mem_univ p, hy⟩)
+  have key (i : ι) := exists_negativeDisc_homotopy_family_of_charts_euclidean
+    (fun p ↦ ψ₀ p i) (fun p ↦ ψ₁ p i) (hk i) (fun p ↦ hf₀ p i) (fun p ↦ hf₁ p i)
+    (fun p ↦ hp p i) (Real.sqrt_pos.2 ha) (fun p y hy ↦ (ht' i p y hy).1)
+    (fun p y hy ↦ (ht' i p y hy).2) ((hinv₀ i).mono (hb i)) (D := D i)
+    (fun p y hy ↦ hT i (p, y) (hb i ⟨mem_univ p, hy⟩)) ((hD i).mono (hb i))
+  choose g heq hgc r hr hG using key
+  filter_upwards [hw, eventually_all.2 fun i ↦ hs.eventually (ge_mem_nhds (hr i))]
+    with ε ⟨hε, hfit'⟩ hsmall
+  choose G hG₀ hG₁ hGf using fun i ↦ hG i √ε ⟨Real.sqrt_pos.2 hε, hsmall i⟩
+  have hd (i : ι) : univ ×ˢ (closedBall 0 √ε ∩
+      {y | ∀ j : Fin n, k i ≤ j.val → y j = 0}) ⊆ U i :=
+    (prod_mono_right inter_subset_left).trans (hfit' i)
+  refine ⟨hε, fun p i y hy ↦ (ht i (p, y) (hd i ⟨mem_univ p, hy⟩)).1,
+    fun p i y hy ↦ (ht i (p, y) (hd i ⟨mem_univ p, hy⟩)).2.1,
+    fun i ↦ (hinv₀ i).mono (hd i), ?_, g, heq, hgc, ?_⟩
+  · intro i
+    rw [← LinearIsometry.range_piLpExtendByZero_castLEEmb (𝕜 := ℝ) (hk i)]
+    have he := (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).isometry
+    have hpre := he.preimage_closedBall 0 √ε
+    rw [map_zero] at hpre
+    rw [← image_preimage_eq_inter_range, hpre]
+    exact (he.isUniformInducing.isInducing.continuousOn_uncurry_prod_image_iff _
+      (φ := fun p ↦ (ψ₁ p i).symm)).mpr (((G i).continuous.comp
+        (f := fun q : P × closedBall (0 : EuclideanSpace ℝ (Fin (k i))) √ε ↦
+          (q.1, 0, q.2)) (by fun_prop)).congr fun q ↦ hG₀ i q.1 q.2)
+  refine (Classical.skolem (p := fun i K ↦ ∀ t p (s : TopCat.diskBoundary.{u} (k i)),
+    (K : ContinuousMap.Homotopy _ _) (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈
+      {y : {x | f x ≤ c + ε} | f y ≤ c - ε})).mp ?_
+  intro i
+  refine ((G i).exists_homotopy_disk_of_closedBall (B := {x | f x ≤ c - ε})
+    (Real.sqrt_nonneg ε) (fun p t v ↦ (hGf i p t v).trans
+      ((sub_le_self _ (sq_nonneg _)).trans (le_add_of_nonneg_right hε.le)))
+    ?_ _ _ ?_ ?_).imp fun _ h ↦ h.2
+  · exact fun p t v hv ↦ (hGf i p t v).trans_eq (by rw [hv, Real.sq_sqrt hε.le])
+  · intro p w v hv
+    refine Eq.trans ?_ (coe_morseFamilyCharacteristicMap_apply ψ₁ k hk hε.le _ hf₁ _ i (p, w)).symm
+    rw [hG₀, hv, map_smul, morseCellMap_def]
+  · intro p w v hv
+    refine Eq.trans ?_ (coe_morseFamilyCharacteristicMap_comp_diskMapFamily_apply
+      ψ₀ k hk hε.le _ hf₀ _ i (g i) (hgc i) (p, w)).symm
+    rw [hG₁, hv, map_smul, map_smul, morseCellMap_def]
+
+/-- For finitely many cells parametrized by a compact space, choose the common width
+for the homotopies of pairs so that the smaller band is compact and contains no critical
+values other than `c`. Continuity and finiteness of the critical values are needed only
+on the original compact band. -/
 theorem _root_.ContinuousOn.eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
     (hf : ContinuousOn f (f ⁻¹' Icc (c - δ) (c + δ)))
     (hδ : 0 < δ) (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ)))
@@ -102,55 +191,10 @@ theorem _root_.ContinuousOn.eventually_exists_homotopy_morseFamilyCharacteristic
         ∀ i t p (s : TopCat.diskBoundary.{u} (k i)),
           K i (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈
             {y : {x | f x ≤ c + ε} | f y ≤ c - ε} := by
-  have hs : Tendsto Real.sqrt (𝓝[>] (0 : ℝ)) (𝓝 0) :=
-    Real.tendsto_sqrt_nhdsGT_zero.mono_right nhdsWithin_le_nhds
-  have hw := (hf.eventually_criticalPoints_inter_preimage_Icc_subset hδ hcompact hfin).and
-    (eventually_all.2 fun i ↦ hs.eventually
-      (isCompact_univ.eventually_prod_closedBall_subset fun p _ ↦ hU i p))
-  obtain ⟨a, ⟨ha, -, -, -⟩, hfit⟩ := hw.exists
-  have hb (i : ι) : univ ×ˢ ball 0 √a ⊆ U i :=
-    (prod_mono_right ball_subset_closedBall).trans (hfit i)
-  have ht' (i : ι) (p : P) (y) (hy : y ∈ ball 0 √a) := ht i (p, y) (hb i ⟨mem_univ p, hy⟩)
-  have key (i : ι) := exists_negativeDisc_homotopy_family_of_charts_euclidean
-    (fun p ↦ ψ₀ p i) (fun p ↦ ψ₁ p i) (hk i) (fun p ↦ hf₀ p i) (fun p ↦ hf₁ p i)
-    (fun p ↦ hp p i) (Real.sqrt_pos.2 ha) (fun p y hy ↦ (ht' i p y hy).1)
-    (fun p y hy ↦ (ht' i p y hy).2) ((hinv₀ i).mono (hb i)) (D := D i)
-    (fun p y hy ↦ hT i (p, y) (hb i ⟨mem_univ p, hy⟩)) ((hD i).mono (hb i))
-  choose g heq hgc r hr hG using key
-  filter_upwards [hw, eventually_all.2 fun i ↦ hs.eventually (ge_mem_nhds (hr i))]
-    with ε ⟨⟨hε, hεδ, hband, hcrit⟩, hfit'⟩ hsmall
-  choose G hG₀ hG₁ hGf using fun i ↦ hG i √ε ⟨Real.sqrt_pos.2 hε, hsmall i⟩
-  have hd (i : ι) : univ ×ˢ (closedBall 0 √ε ∩
-      {y | ∀ j : Fin n, k i ≤ j.val → y j = 0}) ⊆ U i :=
-    (prod_mono_right inter_subset_left).trans (hfit' i)
-  refine ⟨hε, fun p i y hy ↦ (ht i (p, y) (hd i ⟨mem_univ p, hy⟩)).1,
-    fun p i y hy ↦ (ht i (p, y) (hd i ⟨mem_univ p, hy⟩)).2.1,
-    fun i ↦ (hinv₀ i).mono (hd i),
-    ?_, hεδ, hband, hcrit, g, heq, hgc, ?_⟩
-  · intro i
-    rw [← LinearIsometry.range_piLpExtendByZero_castLEEmb (𝕜 := ℝ) (hk i)]
-    have he := (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).isometry
-    have hcont := (he.continuousOn_uncurry_prod_closedBall_inter_range_iff 0 √ε
-      (φ := fun p ↦ (ψ₁ p i).symm)).mpr (((G i).continuous.comp
-        (f := fun q : P × closedBall (0 : EuclideanSpace ℝ (Fin (k i))) √ε ↦
-          (q.1, 0, q.2)) (by fun_prop)).congr fun q ↦ hG₀ i q.1 q.2)
-    rw [map_zero] at hcont
-    exact hcont
-  refine (Classical.skolem (p := fun i K ↦ ∀ t p (s : TopCat.diskBoundary.{u} (k i)),
-    (K : ContinuousMap.Homotopy _ _) (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈
-      {y : {x | f x ≤ c + ε} | f y ≤ c - ε})).mp ?_
-  intro i
-  refine (G i).exists_homotopy_disk_of_closedBall (B := {x | f x ≤ c - ε})
-    (Real.sqrt_nonneg ε) (fun p t v ↦ (hGf i p t v).trans
-      ((sub_le_self _ (sq_nonneg _)).trans (le_add_of_nonneg_right hε.le))) ?_ _ _ ?_ ?_
-  · intro p t v hv
-    exact (hGf i p t v).trans_eq (by rw [hv, Real.sq_sqrt hε.le])
-  · intro p w v hv
-    refine Eq.trans ?_ (coe_morseFamilyCharacteristicMap_apply ψ₁ k hk hε.le _ hf₁ _ i p w).symm
-    rw [hG₀, hv, map_smul, morseCellMap_def]
-  · intro p w v hv
-    refine Eq.trans ?_ (coe_morseFamilyCharacteristicMap_comp_diskMapFamily_apply
-      ψ₀ k hk hε.le _ hf₀ _ i (g i) (hgc i) p w).symm
-    rw [hG₁, hv, map_smul, map_smul, morseCellMap_def]
+  filter_upwards [hf.eventually_criticalPoints_inter_preimage_Icc_subset hδ hcompact hfin,
+    TauCeti.eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
+      ψ₀ ψ₁ k hk hf₀ hf₁ hp hU ht hinv₀ hT hD]
+    with ε ⟨_, hεδ, hband, hcrit⟩ ⟨hε, hd₀, hd₁, hs₀, hs₁, h⟩
+  exact ⟨hε, hd₀, hd₁, hs₀, hs₁, hεδ, hband, hcrit, h⟩
 
 end TauCeti

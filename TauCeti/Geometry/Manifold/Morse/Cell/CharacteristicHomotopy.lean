@@ -287,10 +287,10 @@ theorem exists_homotopy_morseFamilyCharacteristicMap_polarFactor (hfs : ContMDif
   have hχ₀ (p : P) (w : TopCat.disk.{u} (k i)) :
       χ₀ (p, w) = (ψ₀ p i).morseCellMap (hk i) ε (g p w.down) :=
     coe_morseFamilyCharacteristicMap_comp_diskMapFamily_apply ψ₀ k hk hε.le hdisc₀ hf₀ hs₀ i
-      g hgc p w
+      g hgc (p, w)
   have hχ₁ (p : P) (w : TopCat.disk.{u} (k i)) :
       χ₁ (p, w) = (ψ₁ p i).morseCellMap (hk i) ε w.down :=
-    coe_morseFamilyCharacteristicMap_apply ψ₁ k hk hε.le hdisc₁ hf₁ hs₁ i p w
+    coe_morseFamilyCharacteristicMap_apply ψ₁ k hk hε.le hdisc₁ hf₁ hs₁ i (p, w)
   have hχf (ψ : P → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
       (hdisc : ∀ p, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
         (ψ p).target)
