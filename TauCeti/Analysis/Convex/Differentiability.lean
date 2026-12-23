@@ -251,7 +251,7 @@ theorem tendsto_snd_subdifferentialNhds
     fun z hz => by
       simpa only [innerSL_apply_apply, innerₗ_apply_apply, real_inner_comm] using
         toReal_add_le_toReal_of_mem_subdifferential (innerₗ E) hy' (hball z hz).1
-  have h := apply_sub_apply_le_of_forall_add_le hr hexp hx' hsub (y' - y)
+  have h := apply_sub_apply_le_of_forall_add_le hexp hx' hsub (y' - y)
   rw [innerSL_apply_apply, innerSL_apply_apply, ← inner_sub_left,
     real_inner_self_eq_norm_sq] at h
   nlinarith [norm_nonneg (y' - y)]

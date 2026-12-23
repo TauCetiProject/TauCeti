@@ -27,7 +27,8 @@ Extension of scalars commutes with taking images of submodules under linear maps
 products and powers of submodules of an algebra (`Submodule.baseChange_mul`,
 `Submodule.baseChange_pow`). The latter applies, in particular, to the homogeneous pieces of
 tensor and exterior algebras, defined as powers of their generators. It also commutes with
-multiplication of a submodule by an ideal, extended to the algebra (`Submodule.baseChange_smul`).
+multiplication of a submodule by an ideal, extended to the algebra (`Submodule.baseChange_smul`),
+so it carries `I ^ i • M` to `(I A) ^ i • (A ⊗[R] M)` (`Submodule.baseChange_pow_smul_top`).
 When `A ⊗[R] p → A ⊗[R] M` is injective, `A ⊗[R] p` is isomorphic to the base change
 `p.baseChange A` (`Submodule.baseChangeEquivOfInjective`).
 
@@ -341,6 +342,12 @@ theorem baseChange_smul (I : Ideal R) (p : Submodule R M) :
       LinearMap.id_apply, ← h]
     exact tmul_mem_baseChange_of_mem 1 (smul_mem_smul ha hn)
   exact hle hy
+
+/-- The base change of `I ^ i • M` is `(I A) ^ i • (A ⊗[R] M)`, where `I A` is the extension of
+`I` to `A`. -/
+theorem baseChange_pow_smul_top (I : Ideal R) (i : ℕ) :
+    (I ^ i • ⊤ : Submodule R M).baseChange A = I.map (algebraMap R A) ^ i • ⊤ := by
+  rw [baseChange_smul, Ideal.map_pow, baseChange_top]
 
 end Smul
 
