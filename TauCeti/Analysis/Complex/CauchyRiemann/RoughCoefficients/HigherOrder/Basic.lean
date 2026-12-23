@@ -69,7 +69,8 @@ namespace IsWeakCRSolution
 /-- **The equation for `∂_t ξ`.** Let `ξ` be a weak solution of `∂_s ξ + J ∂_t ξ + S ξ = η` on
 `Ω` with Sobolev coefficients, `1/p + 1/q ≤ 1` and `p, q` finite. Suppose that `ξ` has a weak
 derivative `Dξ ∈ L^q_loc`, that `S` has a weak derivative `DS ∈ Lᵖ_loc` in the direction `I`, and
-that `η` has a weak derivative `Dη` in the direction `I`. Then `∂_t ξ = Dξ · I` is a weak solution of
+that `η` has a weak derivative `Dη` in the direction `I`. Then `∂_t ξ = Dξ · I` is a weak solution
+of
 
 `∂_s (∂_t ξ) + J ∂_t (∂_t ξ) + (S + ∂_t J) ∂_t ξ = ∂_t η - (∂_t S) ξ`. -/
 theorem apply_I_of_hasWeakFDerivOn [FiniteDimensional ℝ V] {p q : ℝ≥0∞}

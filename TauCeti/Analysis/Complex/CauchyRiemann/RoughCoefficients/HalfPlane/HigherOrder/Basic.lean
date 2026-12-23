@@ -160,8 +160,9 @@ reflection of `ξ` be a weak solution on `Ω` of the reflected equation with rig
 reflection of `η`, of class `W^{1,q}_loc(Ω)`. Let `J² = -1` almost everywhere on `Ω ∩ {0 ≤ t}`,
 and let `Dξ` be a weak derivative of `ξ` on the open upper part, and `DS` and `Dη` weak derivatives
 of `S` and `η` there in the direction `1` only, with `Dη` integrable and `DS` locally `Lᵖ` up to the
-axis, and `(∂_s J) J ∈ Lᵖ_loc` up to the axis. Then the twisted reflection of `∂_s ξ` is a weak solution on `Ω` of the reflected
-equation with zeroth-order coefficient `S + (∂_s J) J` and right side the twisted reflection of
+axis, and `(∂_s J) J ∈ Lᵖ_loc` up to the axis. Then the twisted reflection of `∂_s ξ` is a weak
+solution on `Ω` of the reflected equation with zeroth-order coefficient `S + (∂_s J) J` and right
+side the twisted reflection of
 `∂_s η - (∂_s J) J (S ξ - η) - (∂_s S) ξ`. -/
 theorem IsWeakCRSolution.crReflection_partial_one [FiniteDimensional ℝ V] {p q : ℝ≥0∞}
     (hΩ : MapsTo (starRingEnd ℂ) Ω Ω)
