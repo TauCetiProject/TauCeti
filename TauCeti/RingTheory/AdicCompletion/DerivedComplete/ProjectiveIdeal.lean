@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Module.Projective
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.Finiteness.Ideal
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.BoundedTorsion
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient
 import TauCeti.RingTheory.Ideal.Dual
@@ -53,7 +55,7 @@ theorem isHausdorff_of_projective (hR : IsDerivedComplete I R) (hI : I.FG) [Modu
   rw [← AdicCompletion.of_injective_iff, ← LinearMap.ker_eq_bot]
   -- The kernel `K = ⋂ₙ Iⁿ` of `R → R̂` is derived `I`-complete, since `R` and `R̂` are.
   have hmem (x : R) : x ∈ (AdicCompletion.of I R).ker ↔ ∀ n, x ∈ I ^ n := by
-    simp [AdicCompletion.ker_of]
+    simp only [AdicCompletion.ker_of, Submodule.mem_iInf, smul_eq_mul, Ideal.mul_top]
   have hcompl : IsAdicComplete I (AdicCompletion I R) := AdicCompletion.isAdicComplete hI
   have hK : IsDerivedComplete I (AdicCompletion.of I R).ker := hR.ker .of_isAdicComplete _
   -- Functionals on `I` carry `K` into `K`, so `K = I K`.
