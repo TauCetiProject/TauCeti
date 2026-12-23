@@ -23,8 +23,12 @@ the dominance order on the relative positions of two lattices.
 A chain `L = Λ 0, Λ 1, …, Λ m = M` of full lattices whose `j`-th step is bounded by `μ j` is a
 factorization of the modification from `L` to `M` into bounded steps. This file constructs such
 chains: if the elementary divisors of `(L, M)` are bounded by `∑ j, μ j`, then there is a chain
-from `L` to `M` whose `j`-th step is bounded by `μ j`. Hence the map from bounded chains to their
-end points is onto the pairs bounded by the sum. There is in general more than one chain.
+from `L` to `M` whose `j`-th step is bounded by `μ j`. Hence the end points of the bounded chains
+include every pair bounded by the sum. There is in general more than one chain.
+
+The converse is not claimed, and it fails for bounds that are not ordered in the same way: scaling
+the first vector of a basis of `L` twice by a uniformizer gives two steps bounded by `(1, 0)` and
+`(0, 1)`, but the end points have elementary divisors `2, 0` and are not bounded by `(1, 1)`.
 
 The proof has two parts. A vector majorized by `∑ j, μ j` is a sum of vectors `x j` majorized by
 `μ j` (`TauCeti.Majorizes.exists_eq_sum`). If `L` has basis `b i` and `M` has basis
