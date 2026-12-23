@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # The weight filtration of a cocharacter
@@ -21,7 +23,8 @@ A vector `v` has weight `n` precisely when its coaction restricts to `v ⊗ Tⁿ
 `v` by its `n`-th power (`BialgHom.endOfPoint_tmul_of_mem_cocharacterWeightSpace`).
 The projection `pₙ` (`BialgHom.cocharacterWeightProj`) extracts the coefficient of `Tⁿ` from
 the restricted coaction (`BialgHom.cocharacterWeightProj_apply`). The projections are
-orthogonal idempotents.
+orthogonal idempotents, and `V` is the internal direct sum of the `Vₙ`
+(`BialgHom.isInternal_cocharacterWeightSpace`).
 
 The decreasing filtration `Fᵃ V` (`BialgHom.weightFiltration`) is the sum of the `Vₙ` for
 `n ≥ a`. It consists of the vectors whose lower components vanish
@@ -33,6 +36,11 @@ vectors. Both are finite sums of their weight components in the `V` factor
 (`BialgHom.eventually_sum_cocharacterWeightProj` and
 `BialgHom.eventually_sum_cocharacterWeightProj_rTensor`), even if infinitely many weights
 occur in `V`. All results hold for bialgebras over commutative semirings.
+
+A morphism of comodules `f : V → W` commutes with the projections
+(`BialgHom.map_cocharacterWeightProj`), so it induces linear maps `Fᵃ V → Fᵃ W`
+(`BialgHom.weightFiltrationMap`), functorial in `f`. Their exactness is proved in
+`TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact`.
 
 ## References
 
@@ -149,13 +157,18 @@ theorem weightFiltration_antitone : Antitone (l.weightFiltration V) := by
   rw [weightFiltration_def l V b]
   exact iSup₂_le fun _ h ↦ l.cocharacterWeightSpace_le_weightFiltration V (hab.trans h)
 
+/-- A comodule is the internal direct sum of its cocharacter weight spaces. -/
+theorem isInternal_cocharacterWeightSpace :
+    DirectSum.IsInternal (l.cocharacterWeightSpace V) := by
+  refine DirectSum.IsInternal.comp_equiv ?_ Multiplicative.ofAdd
+  -- The weight decomposition is stated with classical decidable equality on the characters.
+  convert isInternal_weightSpace V
+    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l).toCoalgHom
+
 /-- The cocharacter weight spaces span the whole comodule. -/
 @[simp]
-theorem iSup_cocharacterWeightSpace_eq_top : ⨆ n, l.cocharacterWeightSpace V n = ⊤ := by
-  -- Match the equality decision used by the internal direct sum of the weight spaces.
-  let : DecidableEq (Multiplicative ℤ) := Classical.decEq _
-  simp only [cocharacterWeightSpace_def]
-  rw [Multiplicative.ofAdd.iSup_comp, (isInternal_weightSpace V _).submodule_iSup_eq_top]
+theorem iSup_cocharacterWeightSpace_eq_top : ⨆ n, l.cocharacterWeightSpace V n = ⊤ :=
+  (l.isInternal_cocharacterWeightSpace V).submodule_iSup_eq_top
 
 /-- The image of the weight-`a` projection is the whole weight-`a` space. -/
 @[simp]
@@ -222,6 +235,19 @@ theorem cocharacterWeightProj_of_mem_of_ne {a b : ℤ} (h : a ≠ b) {v : V}
   rw [cocharacterWeightProj_def]
   exact convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne
     (Multiplicative.ofAdd.injective.ne h) (l.mem_cocharacterWeightSpace_iff_mem_weightSpace.mp hv)
+
+/-- If the cocharacter acts on all of `V` through `t ↦ tᵃ`, then no other weight occurs. -/
+theorem cocharacterWeightSpace_eq_bot_of_eq_top {a b : ℤ} (h : l.cocharacterWeightSpace V a = ⊤)
+    (hb : b ≠ a) : l.cocharacterWeightSpace V b = ⊥ := by
+  rw [cocharacterWeightSpace_def] at h ⊢
+  exact weightSpace_eq_bot_of_eq_top h (Multiplicative.ofAdd.injective.ne hb)
+
+/-- If the cocharacter acts on a nontrivial `V` through `t ↦ tᵃ`, then `a` is the only weight
+through which it acts on all of `V`. -/
+theorem cocharacterWeightSpace_eq_top_iff_of_eq_top [Nontrivial V] {a b : ℤ}
+    (h : l.cocharacterWeightSpace V a = ⊤) : l.cocharacterWeightSpace V b = ⊤ ↔ b = a := by
+  rw [cocharacterWeightSpace_def] at h ⊢
+  rw [weightSpace_eq_top_iff_of_eq_top h, Multiplicative.ofAdd.injective.eq_iff]
 
 /-- Projecting twice to the same weight has the same effect as projecting once. -/
 @[simp]
@@ -332,5 +358,69 @@ theorem cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration {a : ℤ} {v :
   rcases (Int.lt_add_one_iff.mp hi).eq_or_lt with rfl | hia
   · exact h
   · exact l.mem_weightFiltration_iff.mp hv i hia
+
+section Map
+
+variable {W X : Type*} [AddCommMonoid W] [Module R W] [Comodule R H W]
+  [AddCommMonoid X] [Module R X] [Comodule R H X]
+
+/-- A comodule morphism commutes with the projection onto each weight space. -/
+@[simp]
+theorem map_cocharacterWeightProj (f : Comodule.Hom R H V W) (a : ℤ) (v : V) :
+    f (l.cocharacterWeightProj V a v) = l.cocharacterWeightProj W a (f v) := by
+  rw [l.cocharacterWeightProj_def, l.cocharacterWeightProj_def, f.map_convolutionAction]
+
+/-- A comodule morphism sends vectors of weight `a` to vectors of weight `a`. -/
+theorem map_mem_cocharacterWeightSpace (f : Comodule.Hom R H V W) {a : ℤ} {v : V}
+    (hv : v ∈ l.cocharacterWeightSpace V a) : f v ∈ l.cocharacterWeightSpace W a := by
+  rw [cocharacterWeightSpace_def] at hv ⊢
+  exact map_mem_weightSpace _ f hv
+
+/-- A comodule morphism sends each step of the filtration into the step at the same cutoff. -/
+theorem map_mem_weightFiltration (f : Comodule.Hom R H V W) {a : ℤ} {v : V}
+    (hv : v ∈ l.weightFiltration V a) : f v ∈ l.weightFiltration W a := by
+  refine l.mem_weightFiltration_iff.mpr fun i hi ↦ ?_
+  rw [← l.map_cocharacterWeightProj, l.mem_weightFiltration_iff.mp hv i hi, map_zero]
+
+/-- The linear map `Fᵃ V → Fᵃ W` induced by a comodule morphism `V → W`. -/
+noncomputable def weightFiltrationMap (f : Comodule.Hom R H V W) (a : ℤ) :
+    l.weightFiltration V a →ₗ[R] l.weightFiltration W a :=
+  f.toLinearMap.restrict fun _ ↦ l.map_mem_weightFiltration f
+
+/-- The induced map on a filtration step is the restriction of the underlying linear map. -/
+theorem weightFiltrationMap_def (f : Comodule.Hom R H V W) (a : ℤ) :
+    l.weightFiltrationMap f a =
+      f.toLinearMap.restrict fun _ ↦ l.map_mem_weightFiltration f :=
+  (rfl)
+
+/-- The induced map on a filtration step agrees with the original morphism on vectors. -/
+@[simp]
+theorem coe_weightFiltrationMap_apply (f : Comodule.Hom R H V W) (a : ℤ)
+    (v : l.weightFiltration V a) : (l.weightFiltrationMap f a v : W) = f v :=
+  (rfl)
+
+variable (V) in
+/-- The identity morphism induces the identity on each filtration step. -/
+-- This is not a `simp` lemma, for the reason given at `TauCeti.Comodule.Hom.baseChange_id`.
+theorem weightFiltrationMap_id (a : ℤ) :
+    l.weightFiltrationMap (Comodule.Hom.id R H V) a = LinearMap.id := by
+  ext v
+  rw [coe_weightFiltrationMap_apply, Comodule.Hom.id_apply, LinearMap.id_apply]
+
+/-- The map induced by a composite is the composite of the induced maps. -/
+@[simp]
+theorem weightFiltrationMap_comp (g : Comodule.Hom R H W X) (f : Comodule.Hom R H V W) (a : ℤ) :
+    l.weightFiltrationMap (g.comp f) a =
+      l.weightFiltrationMap g a ∘ₗ l.weightFiltrationMap f a := by
+  simp only [weightFiltrationMap_def, Comodule.Hom.comp_toLinearMap]
+  exact LinearMap.restrict_comp _ _
+
+/-- An injective comodule morphism is injective on each filtration step. -/
+theorem weightFiltrationMap_injective {f : Comodule.Hom R H V W} (hf : Function.Injective f)
+    (a : ℤ) : Function.Injective (l.weightFiltrationMap f a) := by
+  rw [weightFiltrationMap_def]
+  exact LinearMap.injective_restrict hf _
+
+end Map
 
 end BialgHom

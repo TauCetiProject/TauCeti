@@ -21,6 +21,8 @@ These are the metrics written in global linear coordinates, such as the Minkowsk
 
 ## Main definitions and results
 
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.chartMetric_model_space`: the chart metric at any
+  point of `E` is the metric itself.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofContDiff`: the metric on `E` with coefficient
   field `b`, with `ofContDiff_apply`, `chartMetric_ofContDiff`, `signature_ofContDiff` and
   `isStrong_ofContDiff_iff`.
@@ -40,6 +42,18 @@ namespace TauCeti.Manifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {k : ℕ∞ω}
 
 namespace ContMDiffNondegenerateMetric
+
+/-- On a normed space, the chart metric at any point is the metric itself. -/
+theorem chartMetric_model_space (g : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, E)) (M := E) k)
+    (x₀ z : E) : g.chartMetric x₀ z = g z := by
+  ext u w
+  rw [chartMetric_apply _ (by simp), ← Trivialization.symmL_apply (R := ℝ) _ (by simp),
+    trivializationAt_model_space_symmL, ← Trivialization.symmL_apply (R := ℝ) _ (by simp),
+    trivializationAt_model_space_symmL]
+  have hz : (extChartAt 𝓘(ℝ, E) x₀).symm z = z := by
+    rw [extChartAt_model_space_eq_id, PartialEquiv.refl_symm, PartialEquiv.refl_coe, id]
+  -- Every tangent space `TangentSpace 𝓘(ℝ, E) y` is `E`, so the values of `g` have one type.
+  exact congrArg (fun y ↦ (show E →L[ℝ] E →L[ℝ] ℝ from g y) u w) hz
 
 /-- The nondegenerate metric of class `C^k` on a normed space `E` whose value at `x` is `b x`, for
 a `C^k` field `b` of symmetric nondegenerate continuous bilinear forms on `E`. -/
@@ -62,14 +76,8 @@ theorem ofContDiff_apply (x : E) (v w : TangentSpace 𝓘(ℝ, E) x) :
 /-- In the chart at any point, the metric `ofContDiff b` is the field `b` itself. -/
 @[simp]
 theorem chartMetric_ofContDiff (x₀ z : E) :
-    (ofContDiff b hb hsymm hnd).chartMetric x₀ z = b z := by
-  ext u w
-  rw [chartMetric_apply _ (by simp)]
-  rw [← Trivialization.symmL_apply (R := ℝ) _ (by simp), trivializationAt_model_space_symmL,
-    ← Trivialization.symmL_apply (R := ℝ) _ (by simp), trivializationAt_model_space_symmL]
-  -- The chart of the normed space is the identity, read in `E` and in `TangentSpace 𝓘(ℝ, E) z`.
-  change b ((extChartAt 𝓘(ℝ, E) x₀).symm z) u w = b z u w
-  simp
+    (ofContDiff b hb hsymm hnd).chartMetric x₀ z = b z :=
+  chartMetric_model_space _ x₀ z
 
 /-- The signature of `ofContDiff b` at `x` is the pair of inertia indices of `b x`. -/
 theorem signature_ofContDiff (x : E) :
