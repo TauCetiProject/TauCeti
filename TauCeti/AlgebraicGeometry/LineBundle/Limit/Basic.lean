@@ -785,4 +785,36 @@ theorem exists_lineBundleClass_pullback_finiteType {X S G : Scheme.{u}}
   obtain ⟨i, b, hb⟩ := hE.exists_lineBundleClass_pullback_eq i₀ a
   exact ⟨D.obj i, (hstage i).1, (hstage i).2, π.app i, b, hb⟩
 
+/-- **Spreading out a line-bundle class on a base change.** Let `Y` be the base change of a
+quasi-compact, quasi-separated morphism `x : X ⟶ S` along an affine morphism `β : G ⟶ S` to a
+quasi-compact, quasi-separated scheme, such as `Spec K ⟶ Spec k`. For every line-bundle class `c` on
+`Y`, the morphism `β` factors as `u : G ⟶ U` followed by an affine morphism `U ⟶ S` of finite type,
+such that `c` is the restriction along `Y ⟶ X ×_S U` of a class on `X ×_S U`. The square of `Y` over
+`u` is cartesian. -/
+theorem exists_isPullback_lineBundleClass_pullback_finiteType {X Y S G : Scheme.{u}}
+    {x : X ⟶ S} [QuasiCompact x] [QuasiSeparated x] [CompactSpace S] [QuasiSeparatedSpace S]
+    {β : G ⟶ S} [IsAffineHom β] {g : Y ⟶ X} {y : Y ⟶ G} (H : IsPullback g y x β)
+    (c : LineBundleClass Y) :
+    ∃ (U : Over S) (_ : IsAffineHom U.hom) (_ : LocallyOfFiniteType U.hom) (u : G ⟶ U.left)
+      (h : Y ⟶ pullback U.hom x) (b : LineBundleClass (pullback U.hom x)),
+      IsPullback h y (pullback.fst U.hom x) u ∧ h ≫ pullback.snd U.hom x = g ∧
+        u ≫ U.hom = β ∧ LineBundleClass.pullback h b = c := by
+  obtain ⟨U, hU, hU', ι, b, hb⟩ := exists_lineBundleClass_pullback_finiteType x β
+    (LineBundleClass.pullback H.flip.isoPullback.inv c)
+  have hι : ι.left ≫ U.hom = β := Over.w ι
+  let h : Y ⟶ pullback U.hom x :=
+    pullback.lift (y ≫ ι.left) g (by rw [Category.assoc, hι]; exact H.w.symm)
+  have hh : h = H.flip.isoPullback.hom ≫ ((Over.pullback x).map ι).left := by
+    apply pullback.hom_ext
+    · simp only [h, pullback.lift_fst, Category.assoc, Over.pullback_map_left]
+      exact (H.flip.isoPullback_hom_fst_assoc _).symm
+    · simp only [h, pullback.lift_snd, Category.assoc, Over.pullback_map_left]
+      exact H.flip.isoPullback_hom_snd.symm
+  have hg : h ≫ pullback.snd U.hom x = g := pullback.lift_snd _ _ _
+  refine ⟨U, hU, hU', ι.left, h, b, ?_, hg, hι, ?_⟩
+  · refine .of_right (t := (IsPullback.of_hasPullback U.hom x).flip) ?_ (pullback.lift_fst _ _ _)
+    rwa [hg, hι]
+  · rw [hh, ← LineBundleClass.pullback_comp, hb, LineBundleClass.pullback_comp, Iso.hom_inv_id,
+      LineBundleClass.pullback_id]
+
 end TauCeti.AlgebraicGeometry
