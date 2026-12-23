@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.HardySpace.Atom
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.MeasureTheory.Integral.Lebesgue.HasSum
+import TauCeti.MeasureTheory.Integral.Lebesgue.Tsum
 
 /-!
 # The atomic `(1, q)`-norm
