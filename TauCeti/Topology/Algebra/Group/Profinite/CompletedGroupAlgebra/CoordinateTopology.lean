@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.ProcyclicProdCoordinate
-public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.ProdPadicIntCoordinate
+public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Prod.PadicIntCoordinate
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
