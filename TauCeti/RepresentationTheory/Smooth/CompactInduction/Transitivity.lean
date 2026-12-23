@@ -327,12 +327,14 @@ variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
 /-- For open subgroups `K ≤ H`, transitivity of compact induction sends the identity-coset vector of
 the identity-coset vector of `w` to the identity-coset vector of `w`. -/
 theorem compactInductionCompactInductionEquiv_compactInductionOfSmooth (hH : IsOpen (H : Set G))
-    (hK : IsOpen (K : Set G)) {w : V} (hw : IsOpen (σ.stabilizer w : Set (K.subgroupOf H)))
-    (hw' : IsOpen (stabilizer (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom) w : Set K)) :
+    (hK : IsOpen (K : Set G)) {w : V} (hw : IsOpen (σ.stabilizer w : Set (K.subgroupOf H))) :
     compactInductionCompactInductionEquiv σ hKH (H.isClosed_of_isOpen hH)
         (compactInductionOfSmooth hH (IsSmooth.isOpen_stabilizer
           (compactInductionOfSmooth (Subgroup.subgroupOf_isOpen H K hK) hw))) =
-      compactInductionOfSmooth hK hw' := by
+      compactInductionOfSmooth hK (τ := σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom) (w := w)
+        (by
+          rw [stabilizer_comp]
+          exact hw.preimage (Subgroup.subgroupOfContinuousMulEquivOfLe hKH).symm.continuous) := by
   classical
   refine Subtype.ext (Subtype.ext (funext fun g ↦ ?_))
   rw [compactInductionCompactInductionEquiv_apply_val_val, compactInductionOfSmooth_apply,
@@ -369,7 +371,7 @@ theorem compactInductionCompactInductionEquiv_compactInductionUnit
       (IsSmooth.isOpen_stabilizer w),
     compactInductionUnit_apply hH _ (IsSmooth.isOpen_stabilizer _),
     compactInductionUnit_apply hK w (IsSmooth.isOpen_stabilizer w)]
-  exact compactInductionCompactInductionEquiv_compactInductionOfSmooth hKH hH hK _ _
+  exact compactInductionCompactInductionEquiv_compactInductionOfSmooth hKH hH hK _
 
 /-- For open subgroups `K ≤ H`, transitivity of compact induction corresponds to the map `Φ` from
 iterated algebraic induction to algebraic induction that sends `⟦1 ⊗ ⟦k ⊗ w⟧⟧` to `⟦k ⊗ w⟧`. -/
@@ -390,7 +392,9 @@ private theorem compactInductionToInd_compactInductionCompactInductionEquiv
   let L := (compactInductionToInd hK).comp E.toIntertwiningMap
   let R := Φ.comp (((compactInductionToInd (σ := σ) hK').ind H.subtype).comp
     (compactInductionToInd (V := σ.compactInduction.toSubmodule) hH))
-  suffices hLR : L.toLinearMap = R.toLinearMap from LinearMap.congr_fun hLR F
+  suffices hLR : L.toLinearMap = R.toLinearMap by
+    simpa only [L, R, E, IntertwiningMap.toLinearMap_apply, IntertwiningMap.comp_apply,
+      Equiv.coe_toIntertwiningMap] using LinearMap.congr_fun hLR F
   -- The translates of the iterated identity-coset vectors span the source.
   refine LinearMap.ext_on (span_range_compactInduction_compactInductionUnit_eq_top hH
     (span_range_compactInduction_compactInductionUnit_eq_top (τ := σ) hK'
@@ -400,10 +404,10 @@ private theorem compactInductionToInd_compactInductionCompactInductionEquiv
   have hL : L (compactInductionUnit hH (σ.compactInduction.toRepresentation k
       (compactInductionUnit hK' w))) = IndV.mk K.subtype _ (k : G)⁻¹ w := by
     have h₂ : L (compactInductionUnit hH (compactInductionUnit hK' w)) =
-        IndV.mk K.subtype _ 1 w :=
-      (congrArg (compactInductionToInd hK)
-        (compactInductionCompactInductionEquiv_compactInductionUnit hKH hH hK w)).trans
-        (compactInductionToInd_compactInductionUnit hK w)
+        IndV.mk K.subtype _ 1 w := by
+      simp only [L, E, IntertwiningMap.comp_apply, Equiv.coe_toIntertwiningMap]
+      rw [compactInductionCompactInductionEquiv_compactInductionUnit hKH hH hK w,
+        compactInductionToInd_compactInductionUnit]
     rw [(compactInductionUnit hH).isIntertwining]
     refine (IntertwiningMap.isIntertwining _ _ L (k : G) _).trans ?_
     rw [h₂, ind_mk, one_mul]

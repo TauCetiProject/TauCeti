@@ -91,15 +91,20 @@ theorem compactInductionProjectionEquiv_tmul_val_val (hH : IsOpen (H : Set G))
   suffices h : ev' ∘ₗ (indToCompactInduction hH).toLinearMap ∘ₗ
       indProjectionInv H.subtype σ π ∘ₗ (TensorProduct.mk A _ W).flip v =
       (TensorProduct.mk A V W).flip (π g v) ∘ₗ ev ∘ₗ
-        (indToCompactInduction (σ := σ) hH).toLinearMap from LinearMap.congr_fun h z
-  refine IndV.hom_ext H.subtype σ fun x ↦ LinearMap.ext fun w ↦ ?_
-  have h₁ := indToCompactInduction_mk (σ := σ) hH x w
-  have h₂ := (congrArg (indToCompactInduction hH) (indProjectionInv_apply_mk H.subtype σ π x w v)
-    ).trans (indToCompactInduction_mk hH x (w ⊗ₜ[A] π x v))
-  refine (congrArg ev' h₂).trans
-    (Eq.trans ?_ (congrArg (fun u ↦ ev u ⊗ₜ[A] π g v) h₁).symm)
-  simp only [ev, ev', LinearMap.comp_apply, LinearMap.proj_apply, Submodule.subtype_apply]
-  rw [compactInduction_apply_apply, compactInduction_apply_apply,
+        (indToCompactInduction (σ := σ) hH).toLinearMap by
+    simpa only [ev, ev', LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mk_apply,
+      LinearMap.proj_apply, Submodule.subtype_apply, IntertwiningMap.toLinearMap_apply]
+      using LinearMap.congr_fun h z
+  suffices h : ∀ x w, (indToCompactInduction hH (indProjectionInv H.subtype σ π
+      (IndV.mk H.subtype σ x w ⊗ₜ v))).val.val g =
+      (indToCompactInduction hH (IndV.mk H.subtype σ x w)).val.val g ⊗ₜ[A] π g v from
+    IndV.hom_ext H.subtype σ fun x ↦ LinearMap.ext fun w ↦ by
+      simpa only [ev, ev', LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mk_apply,
+        LinearMap.proj_apply, Submodule.subtype_apply, IntertwiningMap.toLinearMap_apply]
+        using h x w
+  intro x w
+  rw [indProjectionInv_apply_mk, indToCompactInduction_mk, indToCompactInduction_mk,
+    compactInduction_apply_apply, compactInduction_apply_apply,
     compactInductionUnit_apply_val_val, compactInductionUnit_apply_val_val]
   split_ifs with hx
   · simp [← mul_apply_eq_comp, ← map_mul]
