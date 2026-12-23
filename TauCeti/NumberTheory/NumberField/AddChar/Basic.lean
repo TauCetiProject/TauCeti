@@ -78,15 +78,13 @@ theorem numberFieldTraceChar_algebraMap (r : 𝓞 K) :
   (numberFieldTraceChar_apply_eq_one_iff K _).mpr
     ⟨Algebra.trace ℤ (𝓞 K) r, by simpa using Algebra.coe_trace_int r⟩
 
-/-- The trace character of a number field is nontrivial: at `1 / (2 [K : ℚ])` the trace is `1 / 2`,
-and the character takes the value `-1`. -/
+/-- The trace character of a number field is nontrivial: some element has trace `1 / 2`
+(`Algebra.trace_surjective`), and there the character takes the value `-1`. -/
 theorem numberFieldTraceChar_ne_one : numberFieldTraceChar K ≠ 1 := by
   intro h
-  have hn : (Module.finrank ℚ K : ℚ) ≠ 0 := by exact_mod_cast Module.finrank_pos.ne'
-  obtain ⟨m, hm⟩ := (numberFieldTraceChar_apply_eq_one_iff K
-    (algebraMap ℚ K (2 * Module.finrank ℚ K : ℚ)⁻¹)).1 (by rw [h, one_apply])
-  rw [Algebra.trace_algebraMap, nsmul_eq_mul, mul_inv, ← mul_assoc, mul_comm _ (2⁻¹ : ℚ),
-    mul_assoc, mul_inv_cancel₀ hn, mul_one, eq_intCast] at hm
+  obtain ⟨x, hx⟩ := Algebra.trace_surjective ℚ K 2⁻¹
+  obtain ⟨m, hm⟩ := (numberFieldTraceChar_apply_eq_one_iff K x).1 (by rw [h, one_apply])
+  rw [hx, eq_intCast] at hm
   have h2 : ((2 * m : ℤ) : ℚ) = 1 := by push_cast; rw [hm]; norm_num
   have h3 : 2 * m = 1 := by exact_mod_cast h2
   omega
