@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.WeightSpace.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.ContinuousLift
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
@@ -27,8 +28,8 @@ A weight `κ : ℤ_pˣ → Sˣ` extends to a unique continuous `ℤ_p`-algebra h
 the specialisation of `Λ` at `κ`. It sends the variable `T = [γ] - 1` of `Λ`, where
 `γ = exp q`, to the coordinate `T_κ = κ(γ) - 1`
 (`TauCeti.WeightSpace.specialization_of_padicUnitsGenerator_sub_one`). Conversely, a continuous
-algebra homomorphism `φ : Λ → S` restricts on the group elements to a weight,
-`TauCeti.WeightSpace.ofContinuousAlgHom φ hφ`, and the two constructions are inverse to each
+algebra homomorphism `φ : Λ →A[ℤ_p] S` restricts on the group elements to a weight,
+`TauCeti.WeightSpace.ofContinuousAlgHom φ`, and the two constructions are inverse to each
 other (`TauCeti.WeightSpace.specializationEquiv`): `Λ` represents the weights.
 
 Over a complete separated linearly topologised commutative `ℤ_p`-algebra, combining this with the
@@ -39,8 +40,10 @@ a unique continuous algebra homomorphism `Λ → S` sending `[ω(δ)]` to `η(δ
 `TauCeti.WeightSpace.ofHasEval η hz`, which sends `[x]` to `η(x mod q) · (1 + z) ^ s` for
 `x = ω(x mod q) exp(q s)`. Over a complete ultrametric normed commutative `ℤ_p`-algebra the same
 holds for every `t` with `tⁿ → 0`, through `TauCeti.WeightSpace.ofCoord`
-(`TauCeti.WeightSpace.existsUnique_continuousAlgHom_of_tendsto_pow`). Both rest on the fact that a
-continuous algebra homomorphism out of `Λ` is determined by its values at the `[ω(δ)]` and at `T`
+(`TauCeti.WeightSpace.existsUnique_continuousAlgHom_of_tendsto_pow`). Both are instances of the
+universal property in coordinates for an arbitrary weight
+(`TauCeti.WeightSpace.existsUnique_continuousAlgHom_finiteChar_coord`), which rests on the fact that
+a continuous algebra homomorphism out of `Λ` is determined by its values at the `[ω(δ)]` and at `T`
 (`TauCeti.WeightSpace.eq_specialization_of_finiteChar_coord`). When both sets of hypotheses hold
 there is a single specialisation, and the two weights agree
 (`TauCeti.WeightSpace.ofHasEval_eq_ofCoord`).
@@ -49,8 +52,8 @@ there is a single specialisation, and the two weights agree
 
 * `TauCeti.WeightSpace.specialization κ`: the continuous algebra homomorphism `Λ → S` extending a
   weight `κ`.
-* `TauCeti.WeightSpace.ofContinuousAlgHom φ hφ`: the weight `x ↦ φ([x])` of a continuous algebra
-  homomorphism `φ : Λ → S`.
+* `TauCeti.WeightSpace.ofContinuousAlgHom φ`: the weight `x ↦ φ([x])` of a continuous algebra
+  homomorphism `φ : Λ →A[ℤ_p] S`.
 * `TauCeti.WeightSpace.specializationEquiv`: the bijection between weights and continuous algebra
   homomorphisms `Λ → S`.
 
@@ -63,6 +66,9 @@ there is a single specialisation, and the two weights agree
   the coordinate of `κ`.
 * `TauCeti.WeightSpace.eq_specialization_of_finiteChar_coord`: a continuous algebra homomorphism
   out of `Λ` is determined by its values at the `[ω(δ)]` and at `T`.
+* `TauCeti.WeightSpace.existsUnique_continuousAlgHom_finiteChar_coord`: the specialisation at `κ`
+  is the unique continuous algebra homomorphism sending `[ω(δ)]` to the finite part of `κ` and `T`
+  to its coordinate.
 * `TauCeti.WeightSpace.existsUnique_continuousAlgHom_of_hasEval`,
   `TauCeti.WeightSpace.existsUnique_continuousAlgHom_of_tendsto_pow`: the adic and normed
   universal properties of `Λ` in terms of a finite part and a topologically nilpotent coordinate.
@@ -90,16 +96,22 @@ variable {S : Type*} [Ring S] [Algebra ℤ_[p] S] [TopologicalSpace S]
 
 /-- The weight `x ↦ φ([x])` of a continuous `ℤ_p`-algebra homomorphism
 `φ : ℤ_p[[ℤ_pˣ]] → S`: its values at the group elements are units, since `[x]` is. -/
-noncomputable def ofContinuousAlgHom (φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →ₐ[ℤ_[p]] S)
-    (hφ : Continuous φ) : WeightSpace p S where
+noncomputable def ofContinuousAlgHom (φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →A[ℤ_[p]] S) :
+    WeightSpace p S where
   toMonoidHom := ((φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →* S).comp (of ℤ_[p] ℤ_[p]ˣ)).toHomUnits
-  continuous_toFun := (MonoidHom.continuous_iff_continuous_val _).2 (hφ.comp (continuous_of _ _))
+  continuous_toFun :=
+    (MonoidHom.continuous_iff_continuous_val _).2 (φ.continuous.comp (continuous_of _ _))
 
 @[simp]
-theorem coe_ofContinuousAlgHom_apply (φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →ₐ[ℤ_[p]] S)
-    (hφ : Continuous φ) (x : ℤ_[p]ˣ) :
-    (ofContinuousAlgHom φ hφ x : S) = φ (of ℤ_[p] ℤ_[p]ˣ x) :=
+theorem coe_ofContinuousAlgHom_apply (φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →A[ℤ_[p]] S)
+    (x : ℤ_[p]ˣ) : (ofContinuousAlgHom φ x : S) = φ (of ℤ_[p] ℤ_[p]ˣ x) :=
   (rfl)
+
+/-- The coordinate of the weight of `φ` is the image `φ(T)` of the variable `T = [γ] - 1`. -/
+@[simp]
+theorem coord_ofContinuousAlgHom (φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →A[ℤ_[p]] S) :
+    (ofContinuousAlgHom φ).coord = φ (of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) := by
+  rw [coord_def, map_sub, map_one, coe_ofContinuousAlgHom_apply]
 
 end OfContinuousAlgHom
 
@@ -114,15 +126,16 @@ continuous `ℤ_p`-algebra homomorphism `ℤ_p[[ℤ_pˣ]] → S` sending each gr
 `κ(x)`. -/
 noncomputable def specialization (κ : WeightSpace p S) :
     completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →ₐ[ℤ_[p]] S :=
-  continuousLiftOfCompleteSpace ((Units.coeHom S).comp κ.toMonoidHom)
-    (Units.continuous_val.comp κ.continuous)
+  continuousLiftOfCompleteSpace (κ.unitsVal : ℤ_[p]ˣ →* S) (map_continuous κ.unitsVal)
 
 /-- The specialisation at `κ` sends the group element `[x]` to `κ(x)`. -/
 @[simp]
 theorem specialization_of (κ : WeightSpace p S) (x : ℤ_[p]ˣ) :
-    κ.specialization (of ℤ_[p] ℤ_[p]ˣ x) = κ x :=
-  continuousLiftOfCompleteSpace_of _ _ x
+    κ.specialization (of ℤ_[p] ℤ_[p]ˣ x) = κ x := by
+  rw [specialization, continuousLiftOfCompleteSpace_of, MonoidHom.coe_ofClass,
+    ContinuousMonoidHom.unitsVal_apply]
 
+/-- The specialisation at `κ` is continuous. -/
 theorem continuous_specialization (κ : WeightSpace p S) : Continuous κ.specialization :=
   continuous_continuousLiftOfCompleteSpace _ _
 
@@ -131,7 +144,8 @@ theorem continuous_specialization (κ : WeightSpace p S) : Continuous κ.special
 theorem eq_specialization (κ : WeightSpace p S)
     {φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →ₐ[ℤ_[p]] S} (hφ : Continuous φ)
     (h : ∀ x : ℤ_[p]ˣ, φ (of ℤ_[p] ℤ_[p]ˣ x) = κ x) : φ = κ.specialization :=
-  eq_continuousLiftOfCompleteSpace _ _ hφ h
+  eq_continuousLiftOfCompleteSpace _ _ hφ fun x ↦ by
+    rw [h, MonoidHom.coe_ofClass, ContinuousMonoidHom.unitsVal_apply]
 
 /-- The specialisation at `κ` sends the variable `T = [γ] - 1` of `ℤ_p[[ℤ_pˣ]]`, where
 `γ = exp q`, to the coordinate `T_κ = κ(γ) - 1`. -/
@@ -140,14 +154,17 @@ theorem specialization_of_padicUnitsGenerator_sub_one (κ : WeightSpace p S) :
     κ.specialization (of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) = κ.coord := by
   rw [map_sub, map_one, specialization_of, coord_def]
 
+/-- Specialising at the weight of a continuous algebra homomorphism `φ` gives back `φ`. -/
 @[simp]
-theorem specialization_ofContinuousAlgHom (φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →ₐ[ℤ_[p]] S)
-    (hφ : Continuous φ) : (ofContinuousAlgHom φ hφ).specialization = φ :=
-  (eq_specialization _ hφ fun x ↦ (coe_ofContinuousAlgHom_apply φ hφ x).symm).symm
+theorem specialization_ofContinuousAlgHom
+    (φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →A[ℤ_[p]] S) :
+    (ofContinuousAlgHom φ).specialization = φ :=
+  (eq_specialization _ φ.continuous fun x ↦ (coe_ofContinuousAlgHom_apply φ x).symm).symm
 
+/-- The weight of the specialisation at `κ` is `κ`. -/
 @[simp]
 theorem ofContinuousAlgHom_specialization (κ : WeightSpace p S) :
-    ofContinuousAlgHom κ.specialization κ.continuous_specialization = κ := by
+    ofContinuousAlgHom ⟨κ.specialization, κ.continuous_specialization⟩ = κ := by
   ext x
   simp
 
@@ -159,11 +176,12 @@ theorem eq_specialization_of_finiteChar_coord (κ : WeightSpace p S)
     {φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →ₐ[ℤ_[p]] S} (hφ : Continuous φ)
     (hη : ∀ δ, φ (of ℤ_[p] ℤ_[p]ˣ (padicUnitsSection p δ)) = κ.finiteChar δ)
     (hT : φ (of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) = κ.coord) : φ = κ.specialization := by
-  rw [← specialization_ofContinuousAlgHom φ hφ]
-  congr 1
-  refine ext_finiteChar_coord (MonoidHom.ext fun δ ↦ Units.ext ?_) ?_
-  · simp [hη]
-  · rw [coord_def, ← hT, map_sub, map_one, coe_ofContinuousAlgHom_apply]
+  have h : ofContinuousAlgHom ⟨φ, hφ⟩ = κ := by
+    refine ext_finiteChar_coord (MonoidHom.ext fun δ ↦ Units.ext ?_) ?_
+    · rw [finiteChar_apply, coe_ofContinuousAlgHom_apply, ContinuousAlgHom.coe_mk', hη]
+    · rw [coord_ofContinuousAlgHom, ContinuousAlgHom.coe_mk', hT]
+  subst h
+  exact (specialization_ofContinuousAlgHom ⟨φ, hφ⟩).symm
 
 variable (p S) in
 /-- **The completed group algebra represents the weights.** Weights of `ℤ_pˣ` with values in a
@@ -171,23 +189,33 @@ complete Hausdorff nonarchimedean `ℤ_p`-algebra `S` correspond to the continuo
 homomorphisms `ℤ_p[[ℤ_pˣ]] → S`, through the specialisation and the restriction to the group
 elements. -/
 noncomputable def specializationEquiv :
-    WeightSpace p S ≃ {φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →ₐ[ℤ_[p]] S // Continuous φ} where
+    WeightSpace p S ≃ (completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →A[ℤ_[p]] S) where
   toFun κ := ⟨κ.specialization, κ.continuous_specialization⟩
-  invFun φ := ofContinuousAlgHom φ φ.property
+  invFun := ofContinuousAlgHom
   left_inv := ofContinuousAlgHom_specialization
-  right_inv φ := Subtype.ext <| by simp
+  right_inv φ := ContinuousAlgHom.coe_inj.1 (specialization_ofContinuousAlgHom φ)
 
 @[simp]
 theorem coe_specializationEquiv_apply (κ : WeightSpace p S) :
-    (specializationEquiv p S κ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →ₐ[ℤ_[p]] S) =
-      κ.specialization :=
+    ⇑(specializationEquiv p S κ) = κ.specialization :=
   (rfl)
 
 @[simp]
-theorem specializationEquiv_symm_apply
-    (φ : {φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →ₐ[ℤ_[p]] S // Continuous φ}) :
-    (specializationEquiv p S).symm φ = ofContinuousAlgHom φ φ.property :=
+theorem specializationEquiv_symm_apply (φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →A[ℤ_[p]] S) :
+    (specializationEquiv p S).symm φ = ofContinuousAlgHom φ :=
   (rfl)
+
+/-- **The universal property of `ℤ_p[[ℤ_pˣ]]` in coordinates.** For a weight `κ`, the
+specialisation at `κ` is the unique continuous `ℤ_p`-algebra homomorphism `ℤ_p[[ℤ_pˣ]] → S`
+sending `[ω(δ)]` to the finite part `κ.finiteChar δ` and `T = [γ] - 1` to the coordinate `T_κ`,
+where `ω` is the section `TauCeti.padicUnitsSection p` and `γ = exp q`. -/
+theorem existsUnique_continuousAlgHom_finiteChar_coord (κ : WeightSpace p S) :
+    ∃! φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →A[ℤ_[p]] S,
+      (∀ δ, φ (of ℤ_[p] ℤ_[p]ˣ (padicUnitsSection p δ)) = κ.finiteChar δ) ∧
+      φ (of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) = κ.coord :=
+  ⟨specializationEquiv p S κ, ⟨fun δ ↦ by simp, by simp⟩,
+    fun φ ⟨hη, hT⟩ ↦ ContinuousAlgHom.coe_inj.1
+      (eq_specialization_of_finiteChar_coord κ φ.continuous hη hT)⟩
 
 end Specialization
 
@@ -204,13 +232,11 @@ element `t ∈ R` with `tⁿ → 0` determine a unique continuous `ℤ_p`-algebr
 `TauCeti.WeightSpace.ofCoord η t ht`. -/
 theorem existsUnique_continuousAlgHom_of_tendsto_pow (η : (ZMod (p ^ padicUnitsDepth p))ˣ →* Rˣ)
     {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) :
-    ∃! φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →ₐ[ℤ_[p]] R, Continuous φ ∧
+    ∃! φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →A[ℤ_[p]] R,
       (∀ δ, φ (of ℤ_[p] ℤ_[p]ˣ (padicUnitsSection p δ)) = η δ) ∧
-      φ (of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) = t :=
-  ⟨(ofCoord η t ht).specialization,
-    ⟨continuous_specialization _, fun δ ↦ by simp [← finiteChar_apply], by simp⟩,
-    fun _ ⟨hφ, hη, hT⟩ ↦ eq_specialization_of_finiteChar_coord _ hφ (by simpa using hη)
-      (by simpa using hT)⟩
+      φ (of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) = t := by
+  have h := existsUnique_continuousAlgHom_finiteChar_coord (ofCoord η t ht)
+  rwa [finiteChar_ofCoord, coord_ofCoord] at h
 
 end Normed
 
@@ -229,14 +255,12 @@ at the weight `TauCeti.WeightSpace.ofHasEval η hz`, which sends `[x]` to `η(x 
 for `x = ω(x mod q) exp(q s)`. -/
 theorem existsUnique_continuousAlgHom_of_hasEval (η : (ZMod (p ^ padicUnitsDepth p))ˣ →* Sˣ)
     {z : S} (hz : PowerSeries.HasEval z) :
-    ∃! φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →ₐ[ℤ_[p]] S, Continuous φ ∧
+    ∃! φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →A[ℤ_[p]] S,
       (∀ δ, φ (of ℤ_[p] ℤ_[p]ˣ (padicUnitsSection p δ)) = η δ) ∧
-      φ (of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) = z :=
+      φ (of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) = z := by
   have := IsLinearTopology.nonarchimedeanAddGroup S (M := S)
-  ⟨(ofHasEval η hz).specialization,
-    ⟨continuous_specialization _, fun δ ↦ by simp [← finiteChar_apply], by simp⟩,
-    fun _ ⟨hφ, hη, hz'⟩ ↦ eq_specialization_of_finiteChar_coord _ hφ (by simpa using hη)
-      (by simpa using hz')⟩
+  have h := existsUnique_continuousAlgHom_finiteChar_coord (ofHasEval η hz)
+  rwa [finiteChar_ofHasEval, coord_ofHasEval] at h
 
 end Adic
 
