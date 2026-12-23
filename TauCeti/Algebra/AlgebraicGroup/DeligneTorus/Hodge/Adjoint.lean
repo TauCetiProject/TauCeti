@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
-public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
+public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge.Invariants
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 
 /-!
@@ -18,6 +18,19 @@ Lie algebra through the adjoint representation. We form the Hodge components of 
 Conjugating the homomorphism transports each component by the adjoint action of the
 conjugating point. The differential of a homomorphism of target groups maps components into
 components, and onto them when it is surjective. The Lie bracket adds Hodge types.
+
+The real points of the Deligne torus act on the real Lie algebra itself. The vectors they fix form
+a Lie subalgebra, which centralizes the homomorphism, and its complexification is the component of
+type `(0,0)`. Both the action and this subalgebra are compatible with conjugation and with
+homomorphisms of target groups.
+
+## Main declarations
+
+* `TauCeti.DeligneTorus.adjointHodgeComponent`: the Hodge components of the adjoint action.
+* `TauCeti.DeligneTorus.lie_mem_adjointHodgeComponent`: the bracket adds Hodge types.
+* `TauCeti.DeligneTorus.adjointRealAction`: the action of the real points on the Lie algebra.
+* `TauCeti.DeligneTorus.centralizerLieSubalgebra`: the subalgebra fixed by that action; its
+  complexification is computed by `TauCeti.DeligneTorus.baseChange_centralizerLieSubalgebra`.
 -/
 
 public section
@@ -79,12 +92,6 @@ theorem mem_adjointHodgeComponent_iff (h : H ⟶ CommHopfAlgCat.of ℝ S)
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
   rw [Derivation.adjointComodule_endOfPoint_corestrict_eq_adjointActionHom h.hom A]
 
-/-- Scalars come out of both arguments of the bracket of an extension of scalars. A general Lie
-algebra `L` lets instance search find the scalar action, which it does not on the cotangent dual. -/
-private theorem smul_lie_smul_extendScalars {A L : Type*} [CommRing A] [Algebra ℝ A] [LieRing L]
-    [LieAlgebra ℝ L] (a b : A) (x y : A ⊗[ℝ] L) : ⁅a • x, b • y⁆ = (a * b) • ⁅x, y⁆ := by
-  rw [smul_lie, lie_smul, smul_smul]
-
 /-- **The bracket adds adjoint Hodge types**: the bracket of vectors of types `(p,q)` and `(r,s)`
 has type `(p + r, q + s)`. -/
 theorem lie_mem_adjointHodgeComponent {h : H ⟶ CommHopfAlgCat.of ℝ S} {p q r s : ℤ}
@@ -98,8 +105,13 @@ theorem lie_mem_adjointHodgeComponent {h : H ⟶ CommHopfAlgCat.of ℝ S} {p q r
       ⁅LinearMap.rTensor 𝔤 φ.toLinearMap x, LinearMap.rTensor 𝔤 φ.toLinearMap y⁆ :=
     LieHom.map_lie (LieAlgebra.ExtendScalars.map φ (LieHom.id : 𝔤 →ₗ⁅ℝ⁆ 𝔤)) x y
   rw [hφ]
+  -- `rw [smul_lie, lie_smul]` does not find the scalar action on an extension of `𝔤`.
+  have hsmul (a b : MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
+      (x y : MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)) ⊗[ℝ] 𝔤) :
+      ⁅a • x, b • y⁆ = (a * b) • ⁅x, y⁆ :=
+    (smul_lie a x _).trans ((congrArg _ (lie_smul b x y)).trans (smul_smul _ _ _))
   refine (Derivation.adjointActionHom_bracket _ _ _ _).trans
-    ((congrArg₂ Bracket.bracket hv hw).trans ((smul_lie_smul_extendScalars _ _ _ _).trans ?_))
+    ((congrArg₂ Bracket.bracket hv hw).trans ((hsmul _ _ _ _).trans ?_))
   rw [MonoidAlgebra.single_mul_single, one_mul, ← ofAdd_add, Prod.mk_add_mk, neg_add, neg_add]
 
 /-- A Deligne torus point acts on an adjoint Hodge vector by the split character
@@ -170,6 +182,122 @@ theorem isInternal_adjointHodgeComponent (h : H ⟶ CommHopfAlgCat.of ℝ S) :
   unfold adjointHodgeComponent
   exact isInternal_hodgeComponent 𝔤
 
+/-- The adjoint action of `S(ℝ)` on the real Lie algebra `𝔤`, through `h : S → G`. -/
+noncomputable def adjointRealAction (h : H ⟶ CommHopfAlgCat.of ℝ S) :
+    Representation ℝ (WithConv (S →ₐ[ℝ] ℝ)) 𝔤 :=
+  letI := Derivation.adjointComodule (R := ℝ) (H := H)
+  letI := Comodule.Corestrict (M := 𝔤) h.hom.toCoalgHom
+  Comodule.basePointsRepresentation (R := ℝ) (H := S) 𝔤
+
+/-- The adjoint action of `S(ℝ)` is the action of real points on the restricted adjoint comodule. -/
+theorem adjointRealAction_def (h : H ⟶ CommHopfAlgCat.of ℝ S) :
+    adjointRealAction h =
+      (letI := Derivation.adjointComodule (R := ℝ) (H := H)
+       letI := Comodule.Corestrict (M := 𝔤) h.hom.toCoalgHom
+       Comodule.basePointsRepresentation (R := ℝ) (H := S) 𝔤) :=
+  (rfl)
+
+/-- A real point `z` of the Deligne torus acts on `𝔤` as `Ad (h z)`. -/
+theorem adjointRealAction_apply (h : H ⟶ CommHopfAlgCat.of ℝ S) (z : WithConv (S →ₐ[ℝ] ℝ))
+    (X : 𝔤) :
+    adjointRealAction h z X =
+      Derivation.basePointsAdjointLieEquiv (BialgHom.mapDomain h.hom z) X := by
+  let := Derivation.adjointComodule (R := ℝ) (H := H)
+  rw [adjointRealAction_def, Derivation.basePointsAdjointLieEquiv_apply]
+  exact LinearMap.congr_fun (Comodule.basePointsRepresentation_corestrict h.hom z) X
+
+/-- The Deligne torus acts on `𝔤` by Lie algebra automorphisms. -/
+theorem adjointRealAction_lie (h : H ⟶ CommHopfAlgCat.of ℝ S) (z : WithConv (S →ₐ[ℝ] ℝ))
+    (X Y : 𝔤) :
+    adjointRealAction h z ⁅X, Y⁆ = ⁅adjointRealAction h z X, adjointRealAction h z Y⁆ := by
+  simp only [adjointRealAction_apply, LieEquiv.map_lie]
+
+/-- On the adjoint Hodge component of type `(p, q)`, a real point `z` acts by
+`z ^ (-p) * conj z ^ (-q)`. -/
+theorem baseChange_adjointRealAction_of_mem_adjointHodgeComponent
+    (h : H ⟶ CommHopfAlgCat.of ℝ S) (z : WithConv (S →ₐ[ℝ] ℝ)) {p q : ℤ} {v : ℂ ⊗[ℝ] 𝔤}
+    (hv : v ∈ adjointHodgeComponent h p q) :
+    (adjointRealAction h z).baseChange ℂ v =
+      ((realPointsMulEquiv z ^ (-p) * star (realPointsMulEquiv z) ^ (-q) : ℂˣ) : ℂ) • v := by
+  let := Derivation.adjointComodule (R := ℝ) (H := H)
+  let := Comodule.Corestrict (M := 𝔤) h.hom.toCoalgHom
+  rw [adjointRealAction_def]
+  exact baseChange_basePointsRepresentation_of_mem_hodgeComponent z
+    ((adjointHodgeComponent_def h p q).le hv)
+
+/-- The Lie subalgebra `𝔨` of `𝔤` fixed by the adjoint action of `S(ℝ)` through `h`. It is the Lie
+algebra centralizing `h`. -/
+noncomputable def centralizerLieSubalgebra (h : H ⟶ CommHopfAlgCat.of ℝ S) : LieSubalgebra ℝ 𝔤 where
+  __ := Representation.invariants (G := WithConv (S →ₐ[ℝ] ℝ)) (adjointRealAction h)
+  lie_mem' {X Y} hX hY := (Representation.mem_invariants _ _).2 fun z ↦ by
+    rw [adjointRealAction_lie, (Representation.mem_invariants _ _).1 hX z,
+      (Representation.mem_invariants _ _).1 hY z]
+
+/-- The underlying subspace of `centralizerLieSubalgebra h` is the space of invariants of the
+adjoint action of `S(ℝ)`. -/
+theorem centralizerLieSubalgebra_toSubmodule (h : H ⟶ CommHopfAlgCat.of ℝ S) :
+    (centralizerLieSubalgebra h).toSubmodule =
+      Representation.invariants (G := WithConv (S →ₐ[ℝ] ℝ)) (adjointRealAction h) :=
+  (rfl)
+
+/-- An element is in `centralizerLieSubalgebra h` exactly when all real points of the
+torus fix it. -/
+@[simp]
+theorem mem_centralizerLieSubalgebra_iff {h : H ⟶ CommHopfAlgCat.of ℝ S} {X : 𝔤} :
+    X ∈ centralizerLieSubalgebra h ↔ ∀ z, adjointRealAction h z X = X := by
+  rw [← LieSubalgebra.mem_toSubmodule, centralizerLieSubalgebra_toSubmodule,
+    Representation.mem_invariants]
+
+/-- An element is in `centralizerLieSubalgebra h` exactly when its complexification has
+type `(0, 0)`. -/
+theorem mem_centralizerLieSubalgebra_iff_one_tmul_mem {h : H ⟶ CommHopfAlgCat.of ℝ S} {X : 𝔤} :
+    X ∈ centralizerLieSubalgebra h ↔ (1 : ℂ) ⊗ₜ[ℝ] X ∈ adjointHodgeComponent h 0 0 := by
+  let := Derivation.adjointComodule (R := ℝ) (H := H)
+  let := Comodule.Corestrict (M := 𝔤) h.hom.toCoalgHom
+  rw [← LieSubalgebra.mem_toSubmodule, centralizerLieSubalgebra_toSubmodule,
+    adjointRealAction_def, adjointHodgeComponent_def]
+  exact mem_invariants_basePointsRepresentation_iff (V := 𝔤)
+
+/-- The complexification of `centralizerLieSubalgebra h` is the adjoint Hodge component of type
+`(0, 0)`. -/
+theorem baseChange_centralizerLieSubalgebra (h : H ⟶ CommHopfAlgCat.of ℝ S) :
+    (centralizerLieSubalgebra h).toSubmodule.baseChange ℂ = adjointHodgeComponent h 0 0 := by
+  let := Derivation.adjointComodule (R := ℝ) (H := H)
+  let := Comodule.Corestrict (M := 𝔤) h.hom.toCoalgHom
+  rw [centralizerLieSubalgebra_toSubmodule, adjointRealAction_def, adjointHodgeComponent_def]
+  exact baseChange_invariants_basePointsRepresentation 𝔤
+
+section Conjugation
+
+variable (g : HopfAlgebra.points (H := H) (CommAlgCat.of ℝ ℝ)) (h : H ⟶ CommHopfAlgCat.of ℝ S)
+
+/-- `Ad g` intertwines the actions of the torus through `h` and through its conjugate by `g`. -/
+theorem basePointsAdjointLieEquiv_adjointRealAction (z : WithConv (S →ₐ[ℝ] ℝ)) (X : 𝔤) :
+    Derivation.basePointsAdjointLieEquiv g (adjointRealAction h z X) =
+      adjointRealAction ((H.innerConjugationIso g).hom ≫ h) z
+        (Derivation.basePointsAdjointLieEquiv g X) := by
+  let x : HopfAlgebra.points (H := H) (CommAlgCat.of ℝ ℝ) := BialgHom.mapDomain h.hom z
+  have hz : BialgHom.mapDomain ((H.innerConjugationIso g).hom ≫ h).hom z = g * x * g⁻¹ := by
+    rw [CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+      BialgHom.mapDomain_apply, CommHopfAlgCat.innerConjugationIso_hom_toAlgHom,
+      HopfAlgebra.comp_pointConjugationAlgHom, Algebra.ofId_self, AlgHom.mapValue_id,
+      MonoidHom.id_apply]
+  rw [adjointRealAction_apply, adjointRealAction_apply, hz, ← LieEquiv.trans_apply,
+    ← LieEquiv.trans_apply, ← Derivation.basePointsAdjointLieEquiv_mul,
+    ← Derivation.basePointsAdjointLieEquiv_mul, inv_mul_cancel_right]
+
+/-- `Ad g` carries the subalgebra centralizing `h` to the one centralizing its conjugate by `g`. -/
+theorem map_centralizerLieSubalgebra_innerConjugationIso :
+    (centralizerLieSubalgebra h).map (Derivation.basePointsAdjointLieEquiv g).toLieHom =
+      centralizerLieSubalgebra ((H.innerConjugationIso g).hom ≫ h) := by
+  ext X
+  obtain ⟨X, rfl⟩ := (Derivation.basePointsAdjointLieEquiv g).surjective X
+  simp only [LieSubalgebra.mem_map, LieEquiv.coe_toLieHom, EmbeddingLike.apply_eq_iff_eq,
+    exists_eq_right, mem_centralizerLieSubalgebra_iff,
+    ← basePointsAdjointLieEquiv_adjointRealAction]
+
+end Conjugation
+
 section Functoriality
 
 variable {K : CommHopfAlgCat ℝ} [Module.Finite ℝ (Bialgebra.CotangentSpace ℝ K)]
@@ -219,6 +347,25 @@ theorem map_baseChange_dualCotangentMap_adjointHodgeComponent (f : K ⟶ H)
   exact congrFun (((isInternal_adjointHodgeComponent
     (f ≫ h)).submodule_iSupIndep.le_iff_eq_of_iSup_eq_top htop).mp hle) (p, q)
 
+/-- The differential of a group homomorphism commutes with the adjoint actions of the torus. -/
+theorem dualCotangentMap_adjointRealAction (f : K ⟶ H) (h : H ⟶ CommHopfAlgCat.of ℝ S)
+    (z : WithConv (S →ₐ[ℝ] ℝ)) (X : 𝔤) :
+    Derivation.dualCotangentMap f.hom (adjointRealAction h z X) =
+      adjointRealAction (f ≫ h) z (Derivation.dualCotangentMap f.hom X) := by
+  let := Derivation.adjointComodule (R := ℝ) (H := H)
+  let := Derivation.adjointComodule (R := ℝ) (H := K)
+  rw [adjointRealAction_apply, adjointRealAction_apply, Derivation.basePointsAdjointLieEquiv_apply,
+    Derivation.basePointsAdjointLieEquiv_apply,
+    BialgHom.dualCotangentMap_basePointsRepresentation, CommHopfAlgCat.hom_comp,
+    BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
+/-- The differential of a group homomorphism preserves the centralizing subalgebras. -/
+theorem dualCotangentMap_mem_centralizerLieSubalgebra (f : K ⟶ H)
+    {h : H ⟶ CommHopfAlgCat.of ℝ S} {X : 𝔤} (hX : X ∈ centralizerLieSubalgebra h) :
+    Derivation.dualCotangentMap f.hom X ∈ centralizerLieSubalgebra (f ≫ h) :=
+  mem_centralizerLieSubalgebra_iff.2 fun z ↦ by
+    rw [← dualCotangentMap_adjointRealAction, mem_centralizerLieSubalgebra_iff.1 hX z]
+
 end Functoriality
 
 /-- For a commutative target group, the entire complexified Lie algebra has type `(0,0)`. -/
@@ -239,5 +386,11 @@ theorem adjointHodgeComponent_zero_zero_eq_top_of_isCocomm
     exact MonoidAlgebra.one_def.symm
   simpa only [hχ, one_smul] using
     (Derivation.tangentScalarExtensionEquiv (R := ℝ) (A := H)).injective ha
+
+/-- For a commutative group the centralizing subalgebra is the whole Lie algebra. -/
+@[simp]
+theorem centralizerLieSubalgebra_eq_top_of_isCocomm [_root_.Coalgebra.IsCocomm ℝ H]
+    (h : H ⟶ CommHopfAlgCat.of ℝ S) : centralizerLieSubalgebra h = ⊤ :=
+  eq_top_iff.2 fun X _ ↦ mem_centralizerLieSubalgebra_iff_one_tmul_mem.2 <| by simp
 
 end TauCeti.DeligneTorus
