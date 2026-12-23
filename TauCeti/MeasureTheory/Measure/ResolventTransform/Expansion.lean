@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
 import Mathlib.Analysis.SpecificLimits.Normed
 
@@ -37,6 +38,8 @@ infinity, used when the moment method and the resolvent method are compared for 
 * `MeasureTheory.tendsto_resolventTransform_cobounded`: the resolvent transform of a finite measure
   concentrated on `[-r, r]` tends to `0` at infinity.
 * `MeasureTheory.resolventTransform_add_sum_eq`: the exact expansion, with integral remainder.
+* `MeasureTheory.resolventTransform_withDensity_pow` identifies the scaled remainder with the
+  transform of `xʳ dμ` when `xʳ` is nonnegative almost everywhere.
 * `MeasureTheory.norm_resolventTransform_add_sum_le`: the bound on the remainder.
 * `MeasureTheory.tendsto_mul_I_pow_mul_resolventTransform_add_sum`: the sharp asymptotic of the
   remainder along the imaginary axis.
@@ -163,6 +166,21 @@ theorem resolventTransform_add_sum_eq [IsFiniteMeasure μ] {r : ℕ}
   simp_rw [hsum, resolventTransform_apply, ← integral_finsetSum _ hk,
     ← integral_add (integrable_resolvent_of_im_ne_zero hz) (integrable_finsetSum _ hk),
     ← integral_const_mul, resolvent_add_sum_eq hz]
+
+/-- Multiplication of the measure by `xʳ` when `xʳ ≥ 0` almost everywhere removes the first
+`r` terms from the resolvent expansion and shifts the remaining orders down by `r`. -/
+theorem resolventTransform_withDensity_pow [IsFiniteMeasure μ] {r : ℕ}
+    (hnn : 0 ≤ᵐ[μ] fun x : ℝ ↦ x ^ r)
+    (hr : Integrable (fun x : ℝ ↦ x ^ r) μ)
+    {z : ℂ} (hz : z.im ≠ 0) :
+    resolventTransform (μ.withDensity fun x ↦ ENNReal.ofReal (x ^ r)) z =
+      z ^ r * (resolventTransform μ z +
+        ∑ k ∈ range r, ((∫ x, x ^ k ∂μ : ℝ) : ℂ) * z⁻¹ ^ (k + 1)) := by
+  have hz' : z ≠ 0 := fun h ↦ hz (by simp [h])
+  rw [resolventTransform_add_sum_eq hr hz, inv_pow, mul_inv_cancel_left₀ (pow_ne_zero _ hz')]
+  rw [resolventTransform_apply,
+    TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop) hnn]
+  simp [Complex.real_smul]
 
 /-- The remainder integral `∫ x ^ r (x - z)⁻¹ dμ(x)` is bounded by `∫ |x| ^ r dμ / |Im z|`. -/
 theorem norm_integral_pow_mul_resolvent_le {r : ℕ} (hr : Integrable (fun x : ℝ ↦ x ^ r) μ)
