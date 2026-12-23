@@ -52,6 +52,7 @@ public section
 noncomputable section
 
 open IntermediateField Polynomial IsDedekindDomain
+open scoped Pointwise
 
 namespace TauCeti
 
@@ -69,14 +70,6 @@ namespace ValuationSubring
 
 variable {Ω : Type*} [Field Ω] (A : ValuationSubring Ω)
 
-/-- An element is a nonunit of `A` exactly when it is zero or its inverse is not in `A`. -/
-theorem mem_nonunits_iff_eq_zero_or_inv_notMem (x : Ω) : x ∈ A.nonunits ↔ x = 0 ∨ x⁻¹ ∉ A := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  rw [mem_nonunits_iff, ← A.valuation_le_one_iff, map_inv₀,
-    inv_le_one₀ (pos_iff_ne_zero.2 ((Valuation.ne_zero_iff _).2 hx))]
-  simp [hx]
-
 /-- If `x ∈ A` and `x (1 - x)` is a nonunit, exactly one of `x` and `1 - x` is a nonunit. -/
 theorem one_sub_mem_nonunits_iff {x : Ω} (hx : x ∈ A) (h : x * (1 - x) ∈ A.nonunits) :
     1 - x ∈ A.nonunits ↔ x ∉ A.nonunits := by
@@ -92,8 +85,8 @@ variable {A} {K : Type*} [Field K] [Algebra K Ω]
 /-- Elements of the decomposition group of `A` preserve the nonunits of `A`. -/
 theorem apply_mem_nonunits_iff_of_mem_decompositionSubgroup {g : Ω ≃ₐ[K] Ω}
     (hg : g ∈ A.decompositionSubgroup K) (x : Ω) : g x ∈ A.nonunits ↔ x ∈ A.nonunits := by
-  rw [mem_nonunits_iff_eq_zero_or_inv_notMem, mem_nonunits_iff_eq_zero_or_inv_notMem,
-    map_eq_zero_iff _ g.injective, ← map_inv₀, (mem_decompositionSubgroup_iff A g).1 hg]
+  have h := smul_mem_nonunits_pointwise_smul_iff (g := g) (A := A) (x := x)
+  rwa [MulAction.mem_stabilizer_iff.1 hg, AlgEquiv.smul_def] at h
 
 variable {n : ℕ} {η : Ω}
 
@@ -227,21 +220,7 @@ open _root_.NumberField
 open scoped AdicCompletionExtension
 
 variable {E L : Type*} [Field E] [Field L] [Algebra E L]
-
-/-- The place below `u` is `w` when `u` lies over `w`. -/
-theorem under_eq_of_liesOver {w : HeightOneSpectrum (𝓞 E)} (u : HeightOneSpectrum (𝓞 L))
-    [h : u.asIdeal.LiesOver w.asIdeal] : u.under (𝓞 E) = w :=
-  HeightOneSpectrum.ext h.over.symm
-
-variable [NumberField E] [IsCMField E] [NumberField L] [IsCMField L]
-
-/-- The conjugate of a place over a self-conjugate place lies over it. -/
-theorem liesOver_conjPlace {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace = w)
-    (u : HeightOneSpectrum (𝓞 L)) [u.asIdeal.LiesOver w.asIdeal] :
-    u.conjPlace.asIdeal.LiesOver w.asIdeal := by
-  have h := u.under_conjPlace_eq_conjPlace_under (K := E)
-  rw [under_eq_of_liesOver (w := w) u, hw] at h
-  exact ⟨congrArg HeightOneSpectrum.asIdeal h.symm⟩
+  [NumberField E] [IsCMField E] [NumberField L] [IsCMField L]
 
 /-- **Local degree one.** If `[L : E] ≤ 2`, a place `u` of `L` with `conj u ≠ u` over a place `w`
 of `E` with `conj w = w` has `[L_u : E_w] = 1`: `u` and `conj u` are two places over `w`, and the
@@ -254,19 +233,15 @@ theorem finrank_adicCompletion_eq_one_of_conjPlace_ne (hL : Module.finrank E L �
   let _ : Fintype {x : HeightOneSpectrum (𝓞 L) // x.asIdeal.LiesOver w.asIdeal} :=
     Fintype.ofFinite _
   have hsum := w.sum_finrank_adicCompletion_of_finite (K := E) (B := 𝓞 L) (L := L)
-  have := liesOver_conjPlace hw u
-  have hpos (x : HeightOneSpectrum (𝓞 L)) [x.asIdeal.LiesOver w.asIdeal] :
-      0 < Module.finrank (w.adicCompletion E) (x.adicCompletion L) := by
-    rw [w.finrank_adicCompletion_of_finite (K := E) (L := L) x]
-    exact Nat.mul_pos (Ideal.ramificationIdx_pos_of_isDedekindDomain' x.asIdeal w.ne_bot)
-      (Ideal.inertiaDeg_pos x.asIdeal (𝓞 E))
+  have : u.conjPlace.asIdeal.LiesOver w.asIdeal := by
+    simpa only [hw] using liesOver_conjPlace_of_liesOver (v := u) (u := w)
   have hle := Finset.add_le_sum (f := fun x : {x : HeightOneSpectrum (𝓞 L) //
       x.asIdeal.LiesOver w.asIdeal} ↦ Module.finrank (w.adicCompletion E) (x.val.adicCompletion L))
     (s := Finset.univ) (i := ⟨u, inferInstance⟩) (j := ⟨u.conjPlace, this⟩)
     (fun _ _ ↦ Nat.zero_le _)
     (Finset.mem_univ _) (Finset.mem_univ _) (fun h ↦ hu (congrArg Subtype.val h).symm)
-  have h1 := hpos u
-  have h2 := hpos u.conjPlace
+  have h1 := Module.finrank_pos (R := w.adicCompletion E) (M := u.adicCompletion L)
+  have h2 := Module.finrank_pos (R := w.adicCompletion E) (M := u.conjPlace.adicCompletion L)
   simp only at hle
   omega
 
