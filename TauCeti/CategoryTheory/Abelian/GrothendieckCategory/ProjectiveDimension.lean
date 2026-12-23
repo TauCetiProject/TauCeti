@@ -7,11 +7,12 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
-public import Mathlib.CategoryTheory.Subobject.Lattice
 
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Subobject
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.TransfiniteComposition
+import TauCeti.CategoryTheory.Subobject.Cokernel
 
 /-!
 # Auslander's lemma on well-ordered unions of subobjects
@@ -26,9 +27,15 @@ Auslander's Proposition 3 in [Au], stated there for modules over a ring.
 The subobjects `B i = ⋃_{j < i} A j` form a continuous chain starting at `0` whose successive
 quotients are the `A i / B i`, as unions of subobjects are directed colimits in a Grothendieck
 abelian category. When the index type has no largest element, `X` is the colimit of this chain,
-and `CategoryTheory.hasProjectiveDimensionLE_of_transfiniteCompositionOfShape` applies. When it
-has a largest element `m`, the chain ends at `B m`, and `A m = X` is an extension of `A m / B m`
-by `B m`.
+and `CategoryTheory.MorphismProperty.TransfiniteCompositionOfShape.hasProjectiveDimensionLE`
+applies. When it has a largest element `m`, the chain ends at `B m`, and `A m = X` is an extension
+of `A m / B m` by `B m`.
+
+The continuity of the chain is proved as in Mathlib's continuity instance for
+`CategoryTheory.IsGrothendieckAbelian.generatingMonomorphisms.functor` in
+`Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives` (Joël Riou), which also
+applies `CategoryTheory.IsGrothendieckAbelian.isColimitMapCoconeOfSubobjectMkEqISup` to the
+restriction of a chain of subobjects to `Set.Iio m`.
 
 ## References
 
@@ -70,6 +77,8 @@ private lemma strictSup_eq_iSup {m : J} (hm : Order.IsSuccLimit m) :
 
 variable [WellFoundedLT J]
 
+/- The proof follows Mathlib's continuity instance for
+`IsGrothendieckAbelian.generatingMonomorphisms.functor` (Joël Riou). -/
 private instance : (chain A).IsWellOrderContinuous where
   nonempty_isColimit m hm := ⟨by
     have := hm.nonempty_Iio.to_subtype
@@ -84,17 +93,7 @@ private instance : (chain A).IsWellOrderContinuous where
 private noncomputable def coconeTop :
     Cocone (((monotone_strictSup A).functor ⋙ Subobject.representative) ⋙ MonoOver.forget X) where
   pt := Over.mk (𝟙 X)
-  ι :=
-    { app i := Over.homMk (strictSup A i).arrow
-      naturality i i' f := by
-        ext
-        -- `Subobject.underlying` is defined as `representative ⋙ MonoOver.forget ⋙ Over.forget`,
-        -- so the left component of this square is the map of underlying objects; Mathlib has no
-        -- rewrite lemma for this unfolding.
-        change Subobject.underlying.map ((monotone_strictSup A).functor.map f) ≫
-          (strictSup A i').arrow = (strictSup A i).arrow ≫ 𝟙 X
-        rw [Category.comp_id]
-        exact Subobject.underlying_arrow ((monotone_strictSup A).functor.map f) }
+  ι := (Functor.isTerminalConst J Over.mkIdTerminal).from _
 
 /-- If the subobjects `⋃_{j < i} A j` have union `X`, then `X` is the colimit of their chain. -/
 private noncomputable def isColimitCoconeOfISupEqTop [Nonempty J] (htop : ⨆ i, strictSup A i = ⊤) :
@@ -132,12 +131,8 @@ private lemma hasProjectiveDimensionLE_cokernel_chain_map (hA : Monotone A) {n :
   have heq : strictSup A (Order.succ j) = A j :=
     le_antisymm (iSup₂_le fun k hk ↦ hA ((Order.lt_succ_iff_of_not_isMax hj).1 hk))
       (le_iSup₂_of_le j (Order.lt_succ_of_not_isMax hj) le_rfl)
-  have e : cokernel (Subobject.ofLE (strictSup A j) (strictSup A (Order.succ j))
-      (monotone_strictSup A (Order.le_succ j))) ≅
-      cokernel (Subobject.ofLE (strictSup A j) (A j) (iSup₂_le fun _ hk ↦ hA hk.le)) :=
-    cokernel.mapIso _ _ (Iso.refl _) (Subobject.isoOfEq _ _ heq)
-      (by simp [Subobject.ofLE_comp_ofLE])
-  exact hasProjectiveDimensionLT_of_iso e.symm (n + 1)
+  exact hasProjectiveDimensionLT_of_iso
+    (Subobject.cokernelOfLEIsoOfEq rfl heq _ (iSup₂_le fun _ hk ↦ hA hk.le)).symm (n + 1)
 
 end Chain
 
@@ -163,21 +158,18 @@ theorem hasProjectiveDimensionLE_of_iSup_eq_top {J : Type w} [LinearOrder J] [We
   · obtain ⟨m, hm⟩ := hmax
     let : OrderTop J := { top := m, le_top _ := le_of_not_gt hm.not_lt }
     have : HasProjectiveDimensionLE (strictSup A ⊤ : C) n :=
-      hasProjectiveDimensionLE_of_transfiniteCompositionOfShape
-        (transfiniteCompositionOfShape A (colimitOfDiagramTerminal isTerminalTop (chain A)))
-        (isZero_chain_obj_bot A) hsucc
-    have hS : (ShortComplex.mk _ _ (cokernel.condition (Subobject.ofLE (strictSup A ⊤) (A ⊤)
-        (iSup₂_le fun _ hj ↦ hA hj.le)))).ShortExact :=
-      { exact := ShortComplex.exact_cokernel _ }
-    have := hS.hasProjectiveDimensionLT_X₂ (n + 1) this (h ⊤)
+      (transfiniteCompositionOfShape A (colimitOfDiagramTerminal isTerminalTop (chain A)))
+        |>.hasProjectiveDimensionLE (isZero_chain_obj_bot A) hsucc
+    have hS := TauCeti.cokernelSequence_shortExact
+      (Subobject.ofLE (strictSup A ⊤) (A ⊤) (iSup₂_le fun _ hj ↦ hA hj.le))
+    have : HasProjectiveDimensionLE (A ⊤ : C) n := hS.hasProjectiveDimensionLT_X₂ (n + 1) this (h ⊤)
     have hAtop : A ⊤ = ⊤ := top_unique (htop ▸ iSup_le fun _ ↦ hA le_top)
     exact hasProjectiveDimensionLT_of_iso
       (Subobject.isoOfEq _ _ hAtop ≪≫ asIso (⊤ : Subobject X).arrow) (n + 1)
   · simp only [not_exists] at hmax
-    refine hasProjectiveDimensionLE_of_transfiniteCompositionOfShape
-      (transfiniteCompositionOfShape A (isColimitCoconeOfISupEqTop A ?_))
-      (isZero_chain_obj_bot A) hsucc
-    refine top_unique (htop ▸ iSup_le fun i ↦ le_iSup_of_le (Order.succ i) ?_)
-    exact le_iSup₂_of_le i (Order.lt_succ_of_not_isMax (hmax i)) le_rfl
+    let : NoMaxOrder J := noMaxOrder_iff.mpr hmax
+    exact (transfiniteCompositionOfShape A (isColimitCoconeOfISupEqTop A
+      ((biSup_lt_eq_iSup (f := A)).trans htop))).hasProjectiveDimensionLE
+        (isZero_chain_obj_bot A) hsucc
 
 end CategoryTheory.IsGrothendieckAbelian
