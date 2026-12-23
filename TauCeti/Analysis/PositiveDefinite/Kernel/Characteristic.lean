@@ -89,6 +89,17 @@ theorem isCharacteristic_def (hk : Matrix.PosSemidef k) :
       hk.kernelMeanEmbedding μ = hk.kernelMeanEmbedding ν → μ = ν :=
   Iff.rfl
 
+/-- A kernel is characteristic exactly when its mean embedding is injective on the set of
+probability measures with integrable feature map. -/
+theorem isCharacteristic_iff_injOn (hk : Matrix.PosSemidef k) :
+    hk.IsCharacteristic ↔ Set.InjOn hk.kernelMeanEmbedding
+      {μ : Measure X | IsProbabilityMeasure μ ∧ Integrable hk.kolmogorovFeature μ} := by
+  rw [isCharacteristic_def]
+  constructor
+  · rintro h μ ⟨hμ, hiμ⟩ ν ⟨hν, hiν⟩
+    exact h μ ν hμ hν hiμ hiν
+  · exact fun h μ ν hμ hν hiμ hiν ↦ @h μ ⟨hμ, hiμ⟩ ν ⟨hν, hiν⟩
+
 /-- A kernel is characteristic exactly when the maximum mean discrepancy vanishes only on equal
 probability measures with integrable feature map. -/
 theorem isCharacteristic_iff_mmd_eq_zero (hk : Matrix.PosSemidef k) :
