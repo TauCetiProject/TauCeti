@@ -223,18 +223,6 @@ theorem oneillT_apply_of_eventually_mem_ker {V : Π x : M, TangentSpace I x}
     h.leviCivitaConnection_starProjection_orthogonal_ker_of_eventually_mem_ker hV hVv]
   simp
 
-/-- A horizontal vector extends to a field which is horizontal everywhere and differentiable at
-the base point: the horizontal part of `FiberBundle.extend`. -/
-theorem exists_horizontal_extension {w : TangentSpace I x}
-    (hw : w ∈ (mfderiv I J f x).kerᗮ) :
-    ∃ Y : Π y : M, TangentSpace I y, MDiffAt (T% Y) x ∧ Y x = w ∧
-      ∀ y, Y y ∈ (mfderiv I J f y).kerᗮ :=
-  ⟨fun y ↦ (mfderiv I J f y).kerᗮ.starProjection (FiberBundle.extend E w y),
-    h.mdifferentiableAt_starProjection_orthogonal_ker_apply
-      (FiberBundle.mdifferentiableAt_extend I E w),
-    by simp [Submodule.starProjection_eq_self_iff.mpr hw],
-    fun _ ↦ Submodule.starProjection_apply_mem _ _⟩
-
 /-- A vertical vector extends to a field which is vertical everywhere and differentiable at the
 base point: the vertical part of `FiberBundle.extend`. -/
 private theorem exists_vertical_extension {w : TangentSpace I x}

@@ -20,7 +20,9 @@ regular vector fields to regular vector fields, by `ContMDiff.clm_bundle_apply`.
 covariant differentiation of the horizontal and vertical parts of a field, as needed in the
 fundamental equations of a submersion. Projecting a global section extension
 (`FiberBundle.exists_contMDiff_section_eq`) onto the vertical bundle likewise extends any vertical
-tangent vector to a global `C^n` vertical vector field (`exists_contMDiff_mem_ker`).
+tangent vector to a global `C^n` vertical vector field (`exists_contMDiff_mem_ker`), and
+projecting `FiberBundle.extend` onto the horizontal bundle extends a horizontal tangent vector to
+a horizontal field differentiable at the base point (`exists_horizontal_extension`).
 
 The projections are the native `Submodule.starProjection` maps for the kernel of the
 differential and its orthogonal complement, with the given Riemannian metric. There is no
@@ -111,6 +113,30 @@ theorem contMDiff_starProjection_ker (hn : n + 1 ≤ ∞) :
   abel
 
 end Projections
+
+section HorizontalExtension
+
+variable [IsManifold I ∞ M] [IsManifold J 1 N]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)]
+  {f : M → N} (h : IsRiemannianSubmersion I J f)
+
+include h
+
+/-- A horizontal vector extends to a field which is horizontal everywhere and differentiable at
+the base point: the horizontal part of `FiberBundle.extend`. -/
+theorem exists_horizontal_extension {x : M} {w : TangentSpace I x}
+    (hw : w ∈ (mfderiv I J f x).kerᗮ) :
+    ∃ Y : Π y : M, TangentSpace I y, MDiffAt (T% Y) x ∧ Y x = w ∧
+      ∀ y, Y y ∈ (mfderiv I J f y).kerᗮ := by
+  let : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  exact ⟨fun y ↦ (mfderiv I J f y).kerᗮ.starProjection (FiberBundle.extend E w y),
+    ((h.contMDiff_starProjection_orthogonal_ker (n := ∞) (by simp)).mdifferentiableAt
+      (by simp)).clm_bundle_apply (FiberBundle.mdifferentiableAt_extend I E w),
+    by simp [Submodule.starProjection_eq_self_iff.mpr hw],
+    fun _ ↦ Submodule.starProjection_apply_mem _ _⟩
+
+end HorizontalExtension
 
 section Extension
 

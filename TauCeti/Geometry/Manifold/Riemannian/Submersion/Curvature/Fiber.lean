@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Gauss.Manifold
 public import TauCeti.Geometry.Manifold.Riemannian.Submersion.Curvature.Scalar
+import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.LevelSet
 
 /-!
@@ -134,8 +135,7 @@ private theorem inner_immersionSecondFundamentalFormAt_eq_inner_oneillT
     (mfderiv I' I j z v)
   rw [hZζ, Submodule.starProjection_eq_self_iff.mpr (hvert v)] at hTζ
   have hskew := h.inner_oneillT (j z) (mfderiv I' I j z v) ζ (mfderiv I' I j z w)
-  rw [hTζ, Submodule.inner_starProjection_left_eq_right,
-    Submodule.starProjection_eq_self_iff.mpr (hvert w)] at hskew
+  rw [hTζ, Submodule.inner_starProjection_left_of_mem (hvert w)] at hskew
   rw [real_inner_comm _ ζ] at hskew
   linarith
 
@@ -160,12 +160,9 @@ theorem immersionSecondFundamentalFormAt_eq_oneillT (hj : ContMDiffAt I' I 2 j z
   have hTh : T ∈ Kᗮ :=
     h.oneillT_apply_mem_orthogonal_ker _ (range_mfderiv_le_ker_mfderiv_of_eventually_eq hfj
       ⟨w, rfl⟩)
-  -- A horizontal vector orthogonal to every horizontal vector vanishes.
-  have hd : B - T ∈ Kᗮ := Submodule.sub_mem _ hBh hTh
-  have h0 : ⟪B - T, B - T⟫_ℝ = 0 := by
-    rw [inner_sub_left, h.inner_immersionSecondFundamentalFormAt_eq_inner_oneillT hj hfj v w hd,
-      sub_self]
-  exact sub_eq_zero.1 (inner_self_eq_zero.1 h0)
+  -- Two horizontal vectors with the same inner products against horizontal vectors are equal.
+  exact congrArg Subtype.val (ext_inner_right ℝ (x := (⟨B, hBh⟩ : Kᗮ)) (y := ⟨T, hTh⟩)
+    fun ζ ↦ h.inner_immersionSecondFundamentalFormAt_eq_inner_oneillT hj hfj v w ζ.property)
 
 /-- **A fibre is totally geodesic exactly where `T` vanishes.** Under the hypotheses of
 `TauCeti.IsRiemannianSubmersion.immersionSecondFundamentalFormAt_eq_oneillT`, the second
@@ -175,20 +172,14 @@ theorem immersionSecondFundamentalFormAt_eq_zero_iff_oneillT_eq_zero
     (hker : (mfderiv I J f (j z)).ker ≤ (mfderiv I' I j z).range) :
     immersionSecondFundamentalFormAt (I := I') (leviCivitaConnection I M) j z = 0 ↔
       h.oneillT (j z) = 0 := by
-  rw [h.oneillT_eq_zero_iff]
-  refine ⟨fun hB u v hu hv ↦ ?_, fun hT ↦ ?_⟩
+  refine ⟨fun hB ↦ h.oneillT_eq_zero_iff.mpr fun u v hu hv ↦ ?_, fun hT ↦ ?_⟩
   · obtain ⟨a, rfl⟩ := hker hu
     obtain ⟨b, rfl⟩ := hker hv
     simp only [ContinuousLinearMap.coe_coe]
     rw [← h.immersionSecondFundamentalFormAt_eq_oneillT hj hfj hker, hB, zero_apply,
       zero_apply]
-  · have hrange : (mfderiv I' I j z).range ≤ (mfderiv I J f (j z)).ker :=
-      range_mfderiv_le_ker_mfderiv_of_eventually_eq hfj
-    ext v w
-    have hv : mfderiv I' I j z v ∈ (mfderiv I J f (j z)).ker := hrange ⟨v, rfl⟩
-    have hw : mfderiv I' I j z w ∈ (mfderiv I J f (j z)).ker := hrange ⟨w, rfl⟩
-    rw [h.immersionSecondFundamentalFormAt_eq_oneillT hj hfj hker, hT _ _ hv hw, zero_apply,
-      zero_apply]
+  · ext v w
+    simp only [h.immersionSecondFundamentalFormAt_eq_oneillT hj hfj hker, hT, zero_apply]
 
 end SecondFundamentalForm
 
