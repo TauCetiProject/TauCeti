@@ -45,14 +45,13 @@ closed immersion preserves cohomology. On `Z`, the ring `A = Γ(Z, 𝒪_Z)` is a
 hence the product of its localizations, so the finite `A`-module `Γ(Z, G)` is the product of its
 localizations `A_𝔮 ⊗_A Γ(Z, G) ≅ G_z` at the points `z` of `Z`; the `k`-dimension of the module
 `G_z` over the local `k`-algebra `𝒪_{Z,z}` is `ℓ(G_z) · [κ(z) : k]`
-(`AlgebraicGeometry.Scheme.Modules.finrank_globalSections_eq_finsum_of_isFinite`). Finally, `ι`
-identifies the stalk `G_z` with `M_{ι z}`, and lengths over `𝒪_{Z,z}` with lengths over `𝒪_{X,ι z}`
+(`AlgebraicGeometry.Scheme.Modules.finrank_globalSections_eq_finsum_of_isFinite`, in
+`TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteScheme`). Finally, `ι` identifies the stalk
+`G_z` with `M_{ι z}`, and lengths over `𝒪_{Z,z}` with lengths over `𝒪_{X,ι z}`
 (`AlgebraicGeometry.Scheme.Modules.length_stalk_pushforward`).
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.finrank_globalSections_eq_finsum_of_isFinite`: on a scheme
-  `Z` finite over `k`, `dim_k Γ(Z, G) = Σ_z [κ(z) : k] · ℓ(G_z)` for a coherent sheaf `G`.
 * `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_eq_finrank_globalSections_of_finite_support`:
   the Euler characteristic of a module with finite support on a Jacobson scheme is `dim_k Γ(X, M)`.
 * `AlgebraicGeometry.Scheme.Modules.finite_globalSections_of_finite_support`: the global sections

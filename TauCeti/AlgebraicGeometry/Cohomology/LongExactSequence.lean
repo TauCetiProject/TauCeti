@@ -48,9 +48,9 @@ varies the coefficients.
   `Scheme.Modules.finite_cohomology_of_kernel_cokernel`:
   over a Noetherian base, finiteness transfers along a monomorphism in degree zero and along a
   morphism with finite cohomology of its kernel, cokernel and target in all degrees;
-* `Scheme.Modules.exact_sections` and `Scheme.Modules.Hom.app_injective_of_mono`: global sections
-  are left exact, and `Scheme.Modules.sections_surjective`: they are exact on the right as soon as
-  `H¹(X, M₁)` vanishes. This last statement is the form in which the sequence is normally used;
+* `Scheme.Modules.exact_sections`: global sections are exact in the middle, and
+  `Scheme.Modules.sections_surjective`: they are exact on the right as soon as `H¹(X, M₁)`
+  vanishes. This last statement is the form in which the sequence is normally used;
 * `Scheme.Modules.cohomologyδ_naturality`, the naturality of the connecting map in the short
   exact sequence, and the linearity it gives: `Scheme.Modules.cohomologyδLinear` over the ring
   of global functions and `Scheme.Modules.cohomologyδBaseLinear` over the base ring of a scheme
@@ -66,8 +66,9 @@ varies the coefficients.
 Additivity of the Euler characteristic, and with it Riemann-Roch, rest on this sequence. The
 sequence itself is Mathlib's `CategoryTheory.Sheaf.H.longSequence`, repackaged in
 `TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence`; exactness of forgetting the
-module structures is in `TauCeti.AlgebraicGeometry.Modules.Sheaf`, and the comparison of
-degree-zero cohomology with global sections is `Scheme.Modules.cohomologyZeroEquiv`.
+module structures is in `TauCeti.AlgebraicGeometry.Modules.Sheaf`, as is the injectivity of a
+monomorphism on sections (`AlgebraicGeometry.Scheme.Modules.Hom.app_injective_of_mono`), and the
+comparison of degree-zero cohomology with global sections is `Scheme.Modules.cohomologyZeroEquiv`.
 -/
 
 public section
