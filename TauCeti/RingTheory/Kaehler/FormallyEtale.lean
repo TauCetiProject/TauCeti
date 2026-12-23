@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.Kaehler.JacobiZariski
-public import Mathlib.RingTheory.Kaehler.Polynomial
+public import TauCeti.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.RingHom.Etale
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.Etale.Locus
@@ -141,7 +141,7 @@ theorem formallyEtale_of_bijective_mapBaseChange [Algebra.FormallySmooth R T]
   · -- `Ω[T⁄R] → Ω[T⁄S]` is onto, and its kernel is the image of `T ⊗[S] Ω[S⁄R]`, which is all.
     obtain ⟨y, rfl⟩ := map_surjective R S T x
     exact (exact_mapBaseChange_map R S T y).mpr (h.2 y)
-  · exact subsingleton_H1Cotangent_of_injective_mapBaseChange h.1
+  · exact subsingleton_h1Cotangent_of_injective_mapBaseChange h.1
 
 /-- For `T` formally smooth over `R`, `T` is formally étale over `S` exactly when
 `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is bijective. -/
@@ -203,12 +203,9 @@ theorem formallyEtale_polynomial_aeval_of_basis [Algebra.FormallySmooth R T]
   let f := Polynomial.aeval (R := R) x
   let : Algebra (Polynomial R) T := f.toAlgebra
   have : IsScalarTower R (Polynomial R) T := .of_algebraMap_eq fun r ↦ (f.commutes r).symm
-  let b₀ := (Basis.singleton Unit (Polynomial R)).map (polynomialEquiv R).symm
   apply formallyEtale_of_bijective_mapBaseChange (R := R)
-  refine bijective_mapBaseChange_of_basis b₀ b (fun i ↦ ?_)
-  have h₀ : b₀ i = D R (Polynomial R) Polynomial.X :=
-    (polynomialEquiv R).injective (by simp [b₀])
-  rw [h₀, map_D, hb]
+  refine bijective_mapBaseChange_of_basis (polynomialBasis R) b (fun i ↦ ?_)
+  rw [polynomialBasis_apply, map_D, hb]
   exact congrArg (D R T) (Polynomial.aeval_X x)
 
 end TauCeti

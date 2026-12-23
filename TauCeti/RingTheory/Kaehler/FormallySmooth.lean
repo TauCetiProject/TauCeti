@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Kaehler.JacobiZariski
-public import Mathlib.RingTheory.Kaehler.Polynomial
+public import TauCeti.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.RingHom.Smooth
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.Smooth.Locus
@@ -40,7 +40,7 @@ variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
 
 /-- Injectivity on differentials and vanishing of the first cotangent homology
 over the ground ring imply its vanishing over the intermediate algebra. -/
-theorem subsingleton_H1Cotangent_of_injective_mapBaseChange
+theorem subsingleton_h1Cotangent_of_injective_mapBaseChange
     [Subsingleton (Algebra.H1Cotangent R T)] (hinj : Function.Injective (mapBaseChange R S T)) :
     Subsingleton (Algebra.H1Cotangent S T) := by
   refine subsingleton_of_forall_eq 0 fun x ↦ ?_
@@ -49,7 +49,8 @@ theorem subsingleton_H1Cotangent_of_injective_mapBaseChange
   obtain ⟨y, rfl⟩ := (Algebra.H1Cotangent.exact_map_δ R S T x).mp hδ
   rw [Subsingleton.elim y 0, map_zero]
 
-/-- Formal smoothness descends along a split injection of base-changed differentials. -/
+/-- If `T` is formally smooth over `R` and the map `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]`
+has a retraction, then `T` is formally smooth over `S`. -/
 theorem formallySmooth_of_retraction_mapBaseChange [Algebra.FormallySmooth R T]
     (h : ∃ l, l ∘ₗ mapBaseChange R S T = LinearMap.id) : Algebra.FormallySmooth S T := by
   have hs : Function.Surjective (KaehlerDifferential.map R S T T) ∧
@@ -57,9 +58,10 @@ theorem formallySmooth_of_retraction_mapBaseChange [Algebra.FormallySmooth R T]
   obtain ⟨hinj, hsplit⟩ := ((exact_mapBaseChange_map R S T).split_tfae'.out 1 2).mpr hs
   exact (Algebra.formallySmooth_iff S T).mpr
     ⟨(Projective.iff_split_of_projective _ (map_surjective R S T)).mpr hsplit,
-      subsingleton_H1Cotangent_of_injective_mapBaseChange hinj⟩
+      subsingleton_h1Cotangent_of_injective_mapBaseChange hinj⟩
 
-/-- A finite family of dual derivations splits the map of differentials. -/
+/-- Suppose `T` is formally smooth over `R` and `Ω[S⁄R]` has a finite basis `d aᵢ`.
+If `R`-derivations of `T` satisfy `δᵢ(aⱼ) = [j = i]`, then `T` is formally smooth over `S`. -/
 theorem formallySmooth_of_dual_derivations [Algebra.FormallySmooth R T]
     {ι : Type*} [Finite ι] [DecidableEq ι] (b : Basis ι S Ω[S⁄R])
     (a : ι → S) (ha : ∀ i, b i = D R S (a i))
@@ -79,17 +81,18 @@ theorem formallySmooth_aeval_of_dual_derivations [Algebra.FormallySmooth R T]
     {ι : Type*} [Finite ι] [DecidableEq ι] (a : ι → T) (δ : ι → Derivation R T T)
     (hδ : ∀ i j, δ i (a j) = if j = i then 1 else 0) :
     (MvPolynomial.aeval (R := R) a).toRingHom.FormallySmooth := by
+  unfold RingHom.FormallySmooth
   let f := MvPolynomial.aeval (R := R) a
-  let : Algebra (MvPolynomial ι R) T := f.toAlgebra
+  let : Algebra (MvPolynomial ι R) T := f.toRingHom.toAlgebra
   have : IsScalarTower R (MvPolynomial ι R) T := .of_algebraMap_eq fun r ↦ (f.commutes r).symm
   apply formallySmooth_of_dual_derivations (mvPolynomialBasis R ι) MvPolynomial.X
     (mvPolynomialBasis_apply _ _) δ
   intro i j
-  change δ i (MvPolynomial.aeval a (MvPolynomial.X j)) = _
-  rw [MvPolynomial.aeval_X, hδ]
+  rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    MvPolynomial.aeval_X, hδ]
 
-/-- A function whose differential generates a free module of rank one can serve
-as a base parameter. A unit derivative upstairs suffices for formal smoothness. -/
+/-- Suppose `T` is formally smooth over `R` and `d a` is a basis of `Ω[S⁄R]`.
+If an `R`-derivation of `T` takes `a` to a unit, then `T` is formally smooth over `S`. -/
 theorem formallySmooth_of_isUnit_derivation [Algebra.FormallySmooth R T]
     (a : S) (b : Basis Unit S Ω[S⁄R]) (hb : ∀ i, b i = D R S a)
     (δ : Derivation R T T) (hδ : IsUnit (δ (algebraMap S T a))) :
@@ -100,32 +103,47 @@ theorem formallySmooth_of_isUnit_derivation [Algebra.FormallySmooth R T]
   rw [smul_apply, smul_eq_mul, ite_eq_left (Subsingleton.elim j i)]
   exact hδ.unit.inv_mul
 
+/-- If `d a` is a basis of `Ω[S⁄R]` and `T` is smooth over `R` at `p`, a derivative of
+`a` outside `p` implies smoothness over `S` at `p`. -/
+theorem isSmoothAt_of_derivation_notMem (p : Ideal T) [p.IsPrime] [Algebra.IsSmoothAt R p]
+    (a : S) (b : Basis Unit S Ω[S⁄R]) (hb : ∀ i, b i = D R S a)
+    (δ : Derivation R T T) (hδ : δ (algebraMap S T a) ∉ p) :
+    Algebra.IsSmoothAt S p := by
+  let U := Localization.AtPrime p
+  let d := (Algebra.linearMap T U).compDer δ
+  have : IsScalarTower R S U := .to₁₂₄ R S T U
+  apply formallySmooth_of_isUnit_derivation a b hb
+    (d.extendOfIsLocalization (T := U) p.primeCompl)
+  rw [IsScalarTower.algebraMap_apply S T U,
+    Derivation.extendOfIsLocalization_algebraMap]
+  exact IsLocalization.map_units U (⟨_, hδ⟩ : p.primeCompl)
+
+/-- If `d a` is a basis of `Ω[S⁄R]` and `T` is smooth at `p` over `R` but fails to be
+smooth there over `S`, then `p` contains every `R`-derivative of `a`. -/
+theorem span_range_derivation_le_of_not_isSmoothAt (p : Ideal T) [p.IsPrime]
+    [Algebra.IsSmoothAt R p] (a : S) (b : Basis Unit S Ω[S⁄R]) (hb : ∀ i, b i = D R S a)
+    (hp : ¬ Algebra.IsSmoothAt S p) :
+    Ideal.span (Set.range fun δ : Derivation R T T ↦ δ (algebraMap S T a)) ≤ p := by
+  rw [Ideal.span_le, Set.range_subset_iff]
+  exact fun δ ↦ by_contra fun hδ ↦ hp (isSmoothAt_of_derivation_notMem p a b hb δ hδ)
+
 /-- Where a derivative of the parameter does not vanish, the map to the line
 is smooth provided the ambient algebra is smooth at the point. -/
 theorem isSmoothAt_polynomial_of_derivation_notMem [Algebra (Polynomial R) T]
     [IsScalarTower R (Polynomial R) T] (p : Ideal T) [p.IsPrime] [Algebra.IsSmoothAt R p]
     (δ : Derivation R T T) (hδ : δ (algebraMap (Polynomial R) T Polynomial.X) ∉ p) :
     Algebra.IsSmoothAt (Polynomial R) p := by
-  let U := Localization.AtPrime p
-  let d := (Algebra.linearMap T U).compDer δ
-  have : IsScalarTower R (Polynomial R) U := .to₁₂₄ R (Polynomial R) T U
-  let b := (Basis.singleton Unit (Polynomial R)).map (polynomialEquiv R).symm
-  have hb : ∀ i, b i = D R (Polynomial R) Polynomial.X :=
-    fun i ↦ (polynomialEquiv R).injective (by simp [b])
-  apply formallySmooth_of_isUnit_derivation Polynomial.X b hb
-    (d.extendOfIsLocalization (T := U) p.primeCompl)
-  rw [IsScalarTower.algebraMap_apply (Polynomial R) T U,
-    Derivation.extendOfIsLocalization_algebraMap]
-  exact IsLocalization.map_units U (⟨_, hδ⟩ : p.primeCompl)
+  exact isSmoothAt_of_derivation_notMem p Polynomial.X (polynomialBasis R)
+    (polynomialBasis_apply R) δ hδ
 
-/-- A non-smooth prime of the pencil in the ambient smooth locus contains all
-directional derivatives of its parameter. -/
-theorem span_range_derivation_le_of_not_isSmoothAt [Algebra (Polynomial R) T]
+/-- If `T` is smooth at `p` over `R` but fails to be smooth there over `R[X]`,
+then `p` contains `δ X` for every `R`-derivation `δ` of `T`. -/
+theorem span_range_derivation_polynomial_le_of_not_isSmoothAt [Algebra (Polynomial R) T]
     [IsScalarTower R (Polynomial R) T] (p : Ideal T) [p.IsPrime] [Algebra.IsSmoothAt R p]
     (hp : ¬ Algebra.IsSmoothAt (Polynomial R) p) :
     Ideal.span (Set.range fun δ : Derivation R T T ↦
       δ (algebraMap (Polynomial R) T Polynomial.X)) ≤ p := by
-  rw [Ideal.span_le, Set.range_subset_iff]
-  exact fun δ ↦ by_contra fun hδ ↦ hp (isSmoothAt_polynomial_of_derivation_notMem p δ hδ)
+  exact span_range_derivation_le_of_not_isSmoothAt p Polynomial.X (polynomialBasis R)
+    (polynomialBasis_apply R) hp
 
 end TauCeti
