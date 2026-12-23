@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.PeriodicConfiguration
 public import TauCeti.Dynamics.Billiard.PeriodicPolygon
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # The perimeter of a configuration and its critical points
@@ -96,13 +97,12 @@ inscribed in the table with vertices `γ(s₀), …, γ(s_{q-1})`. -/
 theorem configurationPerimeter_eq_inscribedPerimeter [NeZero q]
     (hs : s ∈ quasiPeriodicSequences ℓ p q) :
     T.configurationPerimeter q s = inscribedPerimeter T (fun k : ZMod q => s k.val) := by
-  rw [configurationPerimeter_def, inscribedPerimeter_def]
-  refine Finset.sum_nbij' (fun j => (j : ZMod q)) (fun k => k.val) (by simp)
-    (fun k _ => Finset.mem_range.2 (ZMod.val_lt k))
-    (fun j hj => ZMod.val_cast_of_lt (Finset.mem_range.1 hj)) (fun k _ => ZMod.natCast_zmod_val k)
-    fun j _ => ?_
-  simp only [chordLength_def, ← Nat.cast_add_one,
-    T.apply_val_natCast_of_mem_quasiPeriodicSequences hs]
+  rw [configurationPerimeter_def, inscribedPerimeter_def,
+    ← ZMod.sum_val_eq_sum_range (fun j : ℕ => T.chordLength (s j) (s (j + 1)))]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  have h := T.apply_val_natCast_of_mem_quasiPeriodicSequences hs (k.val + 1)
+  rw [Nat.cast_add_one (R := ZMod q), ZMod.natCast_zmod_val, Nat.cast_add_one (R := ℤ)] at h
+  simp only [chordLength_def, h]
 
 /-- **The perimeter is invariant** under shifts of the index and translations by multiples of
 `ℓ`. -/

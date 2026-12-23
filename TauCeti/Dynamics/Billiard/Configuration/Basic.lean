@@ -396,17 +396,11 @@ theorem configurationShift_natCast_zero_eq_configurationShift_zero_natCast
 theorem mul_add_mul_eq_zero_of_configurationShift_eq_self (hℓ : ℓ ≠ 0)
     (hs : s ∈ quasiPeriodicSequences ℓ p q) {m n : ℤ} (h : configurationShift ℓ m n s = s) :
     m * p + n * q = 0 := by
-  have key : ∀ i : ℕ, s (i * m) = s 0 - i * (n * ℓ) := by
-    intro i
-    induction i with
-    | zero => simp
-    | succ i ih =>
-      have h' := congrFun h (i * m)
-      rw [configurationShift_apply] at h'
-      push_cast
-      rw [add_mul, one_mul]
-      linarith
-  have h₁ := key q
+  have hm (j : ℤ) : s (j + m) = s j + -(n * ℓ) := by
+    rw [← sub_eq_add_neg, eq_sub_iff_add_eq, ← configurationShift_apply, h]
+  have h₁ : s (q * m) = s 0 - q * (n * ℓ) := by
+    simpa [sub_eq_add_neg] using
+      AddConstMapClass.map_nsmul_const (⟨s, hm⟩ : AddConstMap ℤ ℝ m (-(n * ℓ))) q
   have h₂ := apply_add_mul_of_mem_quasiPeriodicSequences hs 0 m
   rw [zero_add, mul_comm m, h₁] at h₂
   have h₃ : (m * p + n * q : ℝ) = 0 := by

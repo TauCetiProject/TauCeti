@@ -234,10 +234,9 @@ theorem billiardLift_configurationState (h : T.IsPeriodicConfiguration p q s) (j
 
 theorem iterate_billiardLift_configurationState (h : T.IsPeriodicConfiguration p q s) (j : ℤ)
     (n : ℕ) : T.billiardLift^[n] (T.configurationState s j) = T.configurationState s (j + n) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [iterate_succ_apply', ih, h.billiardLift_configurationState, Nat.cast_succ, add_assoc]
+  have hu : Semiconj (T.configurationState s) (· + 1) T.billiardLift :=
+    fun i => (h.billiardLift_configurationState i).symm
+  simpa using (hu.iterate_right n j).symm
 
 /-- **A periodic configuration of type `(p, q)` gives a periodic orbit of type `(p, q)`**:
 `F^q(x_0) = x_0 + (p ℓ, 0)`. -/
@@ -258,10 +257,9 @@ theorem billiardMap_configurationPhase (h : T.IsPeriodicConfiguration p q s) (j 
 
 theorem iterate_billiardMap_configurationPhase (h : T.IsPeriodicConfiguration p q s) (j : ℤ)
     (n : ℕ) : T.billiardMap^[n] (T.configurationPhase s j) = T.configurationPhase s (j + n) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [iterate_succ_apply', ih, h.billiardMap_configurationPhase, Nat.cast_succ, add_assoc]
+  have hu : Semiconj (T.configurationPhase s) (· + 1) T.billiardMap :=
+    fun i => (h.billiardMap_configurationPhase i).symm
+  simpa using (hu.iterate_right n j).symm
 
 theorem isPeriodicPt_billiardMap (h : T.IsPeriodicConfiguration p q s) (j : ℤ) :
     IsPeriodicPt T.billiardMap q (T.configurationPhase s j) := by

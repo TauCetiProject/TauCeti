@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.MaximalOrbit
+import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import TauCeti.Examples.Dynamics.Billiard.ConvexTable.ChordLength
 
@@ -92,21 +93,12 @@ theorem isPeriodicConfiguration_circle_iff (hp : 0 < p) (hpq : p < q) :
         linarith [hb.2]
       exact ((div_left_inj₀ (by positivity)).1 (Real.injOn_cos (hmem h₁) (hmem h₂) hr)).symm
     have hconst (j : ℤ) : s (j + 1) - s j = s 1 - s 0 := by
-      induction j using Int.induction_on with
-      | zero => rw [zero_add]
-      | succ j ih => rw [hgap, add_sub_cancel_right, ih]
-      | pred j ih => rw [← ih, hgap (-j), sub_add_cancel]
+      have hper : Function.Periodic (fun i : ℤ => s (i + 1) - s i) 1 :=
+        fun i => by simpa using hgap (i + 1)
+      simpa using hper.int_mul_eq j
     have hlin (j : ℤ) : s j = s 0 + j * (s 1 - s 0) := by
-      induction j using Int.induction_on with
-      | zero => simp
-      | succ j ih =>
-        push_cast at ih ⊢
-        linarith [hconst j]
-      | pred j ih =>
-        have := hconst (-j - 1)
-        rw [sub_add_cancel] at this
-        push_cast at ih ⊢
-        linarith
+      simpa using AddConstMapClass.map_zsmul_const
+        (⟨s, fun i => sub_eq_iff_eq_add'.1 (hconst i)⟩ : AddConstMap ℤ ℝ 1 (s 1 - s 0)) j
     refine ⟨s 0, funext fun j => ?_⟩
     have h₀ := h.apply_add_natCast 0
     rw [zero_add, hlin q, add_right_inj, Int.cast_natCast] at h₀
