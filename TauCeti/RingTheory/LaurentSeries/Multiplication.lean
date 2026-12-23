@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LaurentSeries
+public import Mathlib.LinearAlgebra.Matrix.Defs
 public import TauCeti.RingTheory.HahnSeries.Multiplication
 
 /-!
@@ -75,6 +76,21 @@ theorem LaurentSeries.exists_single_mul_of_le_orderTop {R : Type*} [Semiring R] 
   split_ifs with hn
   · exact (le_orderTop_iff_forall.mp hf n (by exact_mod_cast sub_neg.mp hn)).symm
   · simp [Int.natAbs_of_nonneg (le_of_not_gt hn)]
+
+/-- Clear all poles of a rectangular Laurent matrix with one power of the variable. -/
+theorem LaurentSeries.exists_map_ofPowerSeries_eq_single_smul
+    {R m n : Type*} [Semiring R] (A : Matrix m n R⸨X⸩) (d : ℤ)
+    (h : ∀ i j, -(A i j).order ≤ d) :
+    ∃ B : Matrix m n R⟦X⟧, B.map (HahnSeries.ofPowerSeries ℤ R) = single d (1 : R) • A := by
+  have hb (i : m) (j : n) : ((-d : ℤ) : WithTop ℤ) ≤ (A i j).orderTop := by
+    refine le_orderTop_iff_forall.mpr fun k hk ↦ coeff_eq_zero_of_lt_order ?_
+    have : k < -d := by exact_mod_cast hk
+    exact this.trans_le (by have := h i j; omega)
+  choose p hp using fun i j ↦ LaurentSeries.exists_single_mul_of_le_orderTop (hb i j)
+  refine ⟨Matrix.of p, ?_⟩
+  ext i j : 1
+  rw [Matrix.map_apply, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, ← hp i j,
+    ← mul_assoc, single_mul_single, add_neg_cancel, one_mul, single_zero_one, one_mul]
 
 variable {k : Type*} [Semiring k] [IsReduced k] {n : ℕ}
 
