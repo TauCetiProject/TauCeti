@@ -7,11 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Congr
-import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # Coordinate pullback of metric coefficients
@@ -58,17 +56,15 @@ variable {ι κ μ : Type*} [DecidableEq ι] [Fintype κ]
 `(ψ^* g)_ij(x) = Σ_{k, l} (Dψ(x) eᵢ)_k g_{kl}(ψ x) (Dψ(x) eⱼ)_l`. -/
 def coordinatePullback (ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ κ)
     (g : EuclideanSpace ℝ κ → Matrix κ κ ℝ) (x : EuclideanSpace ℝ ι) : Matrix ι ι ℝ :=
-  let J : Matrix κ ι ℝ := Matrix.of fun k i ↦ fderiv ℝ ψ x (EuclideanSpace.single i 1) k
-  Jᵀ * g (ψ x) * J
+  (Matrix.of (derivMatrix ψ x))ᵀ * g (ψ x) * Matrix.of (derivMatrix ψ x)
 
 /-- Matrix definition of `TauCeti.coordinatePullback`: at `x`, pulling back `g` along `ψ` yields
-`Jᵀ * g (ψ x) * J`, where `J` is the coordinate Jacobian matrix
-`Matrix.of fun k i ↦ fderiv ℝ ψ x (EuclideanSpace.single i 1) k`. -/
+`Jᵀ * g (ψ x) * J`, where `J = Matrix.of (TauCeti.derivMatrix ψ x)` is the coordinate Jacobian
+matrix. -/
 theorem coordinatePullback_def (ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ κ)
     (g : EuclideanSpace ℝ κ → Matrix κ κ ℝ) (x : EuclideanSpace ℝ ι) :
     coordinatePullback ψ g x =
-      (Matrix.of fun k i ↦ fderiv ℝ ψ x (EuclideanSpace.single i 1) k)ᵀ * g (ψ x) *
-        Matrix.of fun k i ↦ fderiv ℝ ψ x (EuclideanSpace.single i 1) k :=
+      (Matrix.of (derivMatrix ψ x))ᵀ * g (ψ x) * Matrix.of (derivMatrix ψ x) :=
   (rfl)
 
 /-- Unfolding lemma for `TauCeti.coordinatePullback`. -/
@@ -78,7 +74,7 @@ theorem coordinatePullback_apply (ψ : EuclideanSpace ℝ ι → EuclideanSpace 
       ∑ k, ∑ l, fderiv ℝ ψ x (EuclideanSpace.single i 1) k * g (ψ x) k l *
         fderiv ℝ ψ x (EuclideanSpace.single j 1) l := by
   simp only [coordinatePullback_def, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply,
-    Finset.sum_mul]
+    derivMatrix_apply, Finset.sum_mul]
   rw [Finset.sum_comm]
 
 /-- `TauCeti.coordinatePullback` at `x` depends only on the germ of `ψ` at `x` and the value of
@@ -88,7 +84,10 @@ theorem coordinatePullback_congr_of_eventuallyEq
     {g₁ g₂ : EuclideanSpace ℝ κ → Matrix κ κ ℝ} {x : EuclideanSpace ℝ ι}
     (hψ : ψ₁ =ᶠ[𝓝 x] ψ₂) (hg : g₁ (ψ₁ x) = g₂ (ψ₁ x)) :
     coordinatePullback ψ₁ g₁ x = coordinatePullback ψ₂ g₂ x := by
-  simp only [coordinatePullback_def, hψ.fderiv_eq, ← hψ.eq_of_nhds, hg]
+  have hJ : derivMatrix ψ₁ x = derivMatrix ψ₂ x := by
+    funext k i
+    simp only [derivMatrix_apply, hψ.fderiv_eq]
+  simp only [coordinatePullback_def, hJ, ← hψ.eq_of_nhds, hg]
 
 /-- Matrix formula for `TauCeti.coordinatePullback` in finite source dimension: at `x`, pulling
 back `g` along `ψ` yields `Jᵀ * g (ψ x) * J`, where `J` is the matrix of `fderiv ℝ ψ x` via
@@ -99,11 +98,7 @@ theorem coordinatePullback_eq_transpose_mul_mul [Fintype ι]
     coordinatePullback ψ g x =
       (Matrix.toEuclideanLin.symm (fderiv ℝ ψ x).toLinearMap)ᵀ * g (ψ x) *
         Matrix.toEuclideanLin.symm (fderiv ℝ ψ x).toLinearMap := by
-  have hJ : Matrix.of (fun k i ↦ fderiv ℝ ψ x (EuclideanSpace.single i 1) k) =
-      Matrix.toEuclideanLin.symm (fderiv ℝ ψ x).toLinearMap := by
-    ext k i
-    simp only [Matrix.of_apply, Matrix.toEuclideanLin_symm_apply, ContinuousLinearMap.coe_coe]
-  rw [coordinatePullback_def, hJ]
+  rw [coordinatePullback_def, of_derivMatrix_eq_toEuclideanLin_symm]
 
 omit [Fintype κ] in
 /-- Pulling back metric coefficients along a translation `y ↦ y + c` evaluates the coefficient
@@ -133,17 +128,8 @@ theorem coordinatePullback_comp [DecidableEq κ] [Fintype μ]
     (g : EuclideanSpace ℝ μ → Matrix μ μ ℝ) {x : EuclideanSpace ℝ ι}
     (hψ₁ : DifferentiableAt ℝ ψ₁ x) (hψ₂ : DifferentiableAt ℝ ψ₂ (ψ₁ x)) :
     coordinatePullback (ψ₂ ∘ ψ₁) g x = coordinatePullback ψ₁ (coordinatePullback ψ₂ g) x := by
-  have hJ : Matrix.of (fun m i ↦ fderiv ℝ (ψ₂ ∘ ψ₁) x (EuclideanSpace.single i 1) m) =
-      Matrix.of (fun m k ↦ fderiv ℝ ψ₂ (ψ₁ x) (EuclideanSpace.single k 1) m) *
-        Matrix.of (fun k i ↦ fderiv ℝ ψ₁ x (EuclideanSpace.single i 1) k) := by
-    ext m i
-    rw [Matrix.of_apply, Matrix.mul_apply, fderiv_comp x hψ₂ hψ₁, ContinuousLinearMap.comp_apply]
-    set D := (fderiv ℝ ψ₂ (ψ₁ x)).toLinearMap
-    set v := fderiv ℝ ψ₁ x (EuclideanSpace.single i 1)
-    simpa [D, v, Matrix.mulVec, dotProduct] using
-      congrFun (Matrix.ofLp_toLpLin 2 2 (Matrix.toEuclideanLin.symm D) v) m
-  simp only [coordinatePullback_def, Function.comp_apply, hJ, Matrix.transpose_mul,
-    Matrix.mul_assoc]
+  simp only [coordinatePullback_def, Function.comp_apply, of_derivMatrix_comp hψ₂ hψ₁,
+    Matrix.transpose_mul, Matrix.mul_assoc]
 
 section
 
