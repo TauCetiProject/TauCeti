@@ -210,8 +210,9 @@ theorem mem_range_mulVecLin_conj_iff {K n : Type*} [CommSemiring K] [Fintype n] 
     simp [mulVec_mulVec, ← Matrix.mul_assoc]
   · rintro ⟨y, hy⟩
     refine ⟨V⁻¹.val *ᵥ y, ?_⟩
-    rw [mulVecLin_apply, Matrix.mul_assoc, ← mulVec_mulVec, ← mulVec_mulVec,
-      mulVec_mulVec y, V.mul_inv, one_mulVec, ← mulVecLin_apply B, hy]
+    rw [mulVecLin_apply] at hy
+    have hcancel : V.val *ᵥ (V⁻¹.val *ᵥ y) = y := by simp [mulVec_mulVec]
+    simp only [mulVecLin_apply, ← mulVec_mulVec, hcancel, hy]
     simp [mulVec_mulVec]
 
 /-- The column range of the matrix with the two columns `u` and `v` is the span of `u` and `v`. -/

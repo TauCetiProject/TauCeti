@@ -62,10 +62,12 @@ theorem forall_existsUnique_mulVec_sub_inv_smul_apply_eq_zero_iff_isUnit
   constructor
   · intro h
     apply mulVec_injective_iff_isUnit.mp
+    rw [← coe_mulVecLin]
     refine (injective_iff_map_eq_zero C.mulVecLin).mpr fun x hx => ?_
     have hu := h (0 : n → K)
     simp only [mulVec_zero, Pi.zero_apply, mul_zero] at hu
-    exact hu.unique hx (mulVec_zero C)
+    rw [mulVecLin_apply, Pi.zero_def] at hx
+    exact hu.unique hx (by rw [mulVec_zero, Pi.zero_def])
   · intro h x
     have hb : Function.Bijective C.mulVec :=
       ⟨mulVec_injective_iff_isUnit.mpr h, mulVec_surjective_iff_isUnit.mpr h⟩
