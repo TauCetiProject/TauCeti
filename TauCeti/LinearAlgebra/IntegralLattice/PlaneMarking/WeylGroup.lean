@@ -756,7 +756,10 @@ theorem planeMarkingECoeff_carrierEquiv_planeMarkingH_nonpos {r : ℕ} (hr : r �
           simp [integralForm_planeMarkingLattice]
   linarith
 
-private theorem noether_inequality {r : ℕ} (hr : 3 ≤ r) {c : ℤ} (hc : 2 ≤ c) {m : Fin r → ℤ}
+/-- Noether’s inequality for the multiplicities of a homaloidal net. For a nonnegative
+nonincreasing sequence satisfying the two numerical equalities in degree `c ≥ 2`, the
+three largest multiplicities sum to more than the degree. -/
+theorem noether_inequality {r : ℕ} (hr : 3 ≤ r) {c : ℤ} (hc : 2 ≤ c) {m : Fin r → ℤ}
     (hm_nonneg : ∀ i, 0 ≤ m i) (hm_anti : Antitone m)
     (hsum : ∑ i, m i = 3 * c - 3) (hsq : ∑ i, m i ^ 2 = c ^ 2 - 1) :
     c < m ⟨0, by omega⟩ + m ⟨1, by omega⟩ + m ⟨2, by omega⟩ := by
