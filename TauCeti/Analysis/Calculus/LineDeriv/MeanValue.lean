@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Analysis.RCLike.Basic
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.MeanValue
 
@@ -15,10 +16,10 @@ import TauCeti.Analysis.Calculus.MeanValue
 # The mean value inequality for directional derivatives
 
 Mathlib's mean value inequality on a convex set,
-`Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le'`, assumes Fréchet derivatives. Along a
-segment only the derivative in the direction of the segment matters, so the same estimate holds
-for directional (Gâteaux) derivatives: if on a convex set `s` the map `f` has derivative
-`f' z (y - x)` at `z` in the direction `y - x`, and `‖f' z - φ‖ ≤ C` on `s`, then
+`Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le'`, assumes Fréchet derivatives over `ℝ` or
+`ℂ`. Along a segment only the derivative in the direction of the segment matters, so the same
+estimate holds for directional (Gâteaux) derivatives: if on a convex set `s` the map `f` has
+derivative `f' z (y - x)` at `z` in the direction `y - x`, and `‖f' z - φ‖ ≤ C` on `s`, then
 `‖f y - f x - φ (y - x)‖ ≤ C ‖y - x‖` for `x, y ∈ s`
 (`Convex.norm_image_sub_le_of_norm_hasLineDerivAt_le'`).
 
@@ -37,34 +38,36 @@ public section
 open Asymptotics Filter Metric Set
 open scoped Topology
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] {f : E → F} {f' : E → E →L[ℝ] F}
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {f' : E → E →L[𝕜] F}
 
-/-- **The mean value inequality for directional derivatives.** Let `s` be convex, let `f` have
-derivative `f' z (y - x)` in the direction `y - x` at every `z ∈ s`, and let `‖f' z - φ‖ ≤ C` for
-`z ∈ s`. Then `‖f y - f x - φ (y - x)‖ ≤ C ‖y - x‖` for `x, y ∈ s`. -/
-theorem Convex.norm_image_sub_le_of_norm_hasLineDerivAt_le' {s : Set E}
-    (hs : Convex ℝ s) {x y : E} {φ : E →L[ℝ] F} {C : ℝ}
-    (hf : ∀ z ∈ s, HasLineDerivAt ℝ f (f' z (y - x)) z (y - x))
+/-- **The mean value inequality for directional derivatives**, over `𝕜 = ℝ` or `ℂ`. Let `s` be
+convex, let `f` have derivative `f' z (y - x)` in the direction `y - x` at every `z ∈ s`, and let
+`‖f' z - φ‖ ≤ C` for `z ∈ s`. Then `‖f y - f x - φ (y - x)‖ ≤ C ‖y - x‖` for `x, y ∈ s`. -/
+theorem Convex.norm_image_sub_le_of_norm_hasLineDerivAt_le' [NormedSpace ℝ E] {s : Set E}
+    (hs : Convex ℝ s) {x y : E} {φ : E →L[𝕜] F} {C : ℝ}
+    (hf : ∀ z ∈ s, HasLineDerivAt 𝕜 f (f' z (y - x)) z (y - x))
     (bound : ∀ z ∈ s, ‖f' z - φ‖ ≤ C) (hx : x ∈ s) (hy : y ∈ s) :
     ‖f y - f x - φ (y - x)‖ ≤ C * ‖y - x‖ := by
-  have hmem : ∀ t ∈ Icc (0 : ℝ) 1, x + t • (y - x) ∈ s := fun t ht ↦
-    hs.add_smul_sub_mem hx hy ht
-  -- On the segment, `t ↦ f (x + t (y - x))` has derivative `f' (x + t (y - x)) (y - x)`, which
-  -- differs from `φ (y - x)` by at most `C ‖y - x‖`.
-  simpa using (convex_Icc (0 : ℝ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le'
-    (f := fun t : ℝ ↦ f (x + t • (y - x))) (φ := φ (y - x))
-    (fun t ht ↦ (hf _ (hmem t ht)).hasDerivAt_add_smul.hasDerivWithinAt)
-    (fun t ht ↦ by simpa using (f' _ - φ).le_of_opNorm_le (bound _ (hmem t ht)) (y - x))
-    (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
+  -- The parameters `t : 𝕜` with `x + t (y - x) ∈ s` form a convex set containing `0` and `1`.
+  have hconv : Convex ℝ {t : 𝕜 | x + t • (y - x) ∈ s} :=
+    (hs.translate_preimage_right x).linear_preimage
+      ((LinearMap.toSpanSingleton 𝕜 E (y - x)).restrictScalars ℝ)
+  -- There `t ↦ f (x + t (y - x))` has derivative `f' (x + t (y - x)) (y - x)`, which differs from
+  -- `φ (y - x)` by at most `C ‖y - x‖`.
+  simpa using hconv.norm_image_sub_le_of_norm_hasDerivWithin_le'
+    (f := fun t : 𝕜 ↦ f (x + t • (y - x))) (φ := φ (y - x)) (x := 0) (y := 1)
+    (fun t ht ↦ (hf _ ht).hasDerivAt_add_smul.hasDerivWithinAt)
+    (fun t ht ↦ by simpa using (f' _ - φ).le_of_opNorm_le (bound _ ht) (y - x))
+    (by simpa using hx) (by simpa using hy)
 
 namespace TauCeti
 
-/-- **Continuous directional derivatives give a strict derivative.** If `f` has derivative
-`f' z v` in every direction `v` at every point `z` near `x`, and `f'` is continuous at `x`, then
-`f` is strictly differentiable at `x` with derivative `f' x`. -/
+/-- **Continuous directional derivatives give a strict derivative**, over `𝕜 = ℝ` or `ℂ`. If `f`
+has derivative `f' z v` in every direction `v` at every point `z` near `x`, and `f'` is continuous
+at `x`, then `f` is strictly differentiable at `x` with derivative `f' x`. -/
 theorem hasStrictFDerivAt_of_hasLineDerivAt_of_continuousAt {x : E}
-    (hder : ∀ᶠ z in 𝓝 x, ∀ v, HasLineDerivAt ℝ f (f' z v) z v) (hcont : ContinuousAt f' x) :
+    (hder : ∀ᶠ z in 𝓝 x, ∀ v, HasLineDerivAt 𝕜 f (f' z v) z v) (hcont : ContinuousAt f' x) :
     HasStrictFDerivAt f (f' x) x := by
   rw [hasStrictFDerivAt_iff_isLittleO, isLittleO_iff]
   refine fun c hc ↦ eventually_nhds_iff_ball.mpr ?_
@@ -76,6 +79,7 @@ theorem hasStrictFDerivAt_of_hasLineDerivAt_of_continuousAt {x : E}
   have hf' : ∀ z ∈ ball x ε, ‖f' z - f' x‖ ≤ c := fun z hz ↦ by
     rw [← dist_eq_norm]
     exact (hε hz).2.le
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
   exact (convex_ball x ε).norm_image_sub_le_of_norm_hasLineDerivAt_le'
     (fun z hz ↦ (hε hz).1 _) hf' h.2 h.1
 
