@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Module.LinearMap.End
-import TauCeti.LinearAlgebra.End.PowMem
+import Mathlib.Algebra.Group.PowIterate
+import Mathlib.Data.Set.Function
 
 /-!
 # Strings of a pair of operators
@@ -31,14 +32,14 @@ first vector `w n 0` of every string. For a crystal lattice `L` over a local rin
 
 ## Main results
 
-* `TauCeti.IsOperatorString.pow_left_apply_zero`, `TauCeti.IsOperatorString.pow_right_apply_add`,
-  `TauCeti.IsOperatorString.pow_right_apply_self`,
+* `TauCeti.IsOperatorString.pow_left_apply`, `TauCeti.IsOperatorString.pow_left_apply_zero`,
+  `TauCeti.IsOperatorString.pow_right_apply_add`, `TauCeti.IsOperatorString.pow_right_apply_self`,
   `TauCeti.IsOperatorString.pow_right_apply_eq_zero`: the powers of `G` and `H` on a string.
 * `TauCeti.IsOperatorString.apply_zero_mem_of_sum_mem`: the components of an element of a stable
   subgroup.
 * `TauCeti.IsOperatorString.sum_sub_left_right_eq_apply_zero`: `x - G (H x)` is the component of `x`
   killed by `H`.
-* `TauCeti.IsOperatorString.pow_right_sum_eq_zero`: a power of `H` kills a sum of members of
+* `TauCeti.IsOperatorString.pow_right_apply_sum_eq_zero`: a power of `H` kills a sum of members of
   strings.
 * `TauCeti.IsOperatorString.pow_left_apply_mem_iff`,
   `TauCeti.IsOperatorString.pow_right_apply_mem_iff`: the powers of `G` and `H` on a string, modulo
@@ -57,7 +58,7 @@ open Finset Module
 
 namespace TauCeti
 
-variable {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V] {G H : End R V}
+variable {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V] {G H : End R V}
 
 /-- A **string** of length `N` for two operators `G` and `H`: a sequence `v 0, …, v N`, continued
 by `0`, with `G (v n) = v (n + 1)` for `n ≤ N`, `H (v (n + 1)) = v n` for `n < N`, and
@@ -85,11 +86,15 @@ theorem left_apply_eq (h : IsOperatorString G H v N) (n : ℕ) : G (v n) = v (n 
   · exact h.left_apply n hn
   · rw [h.eq_zero n hn, h.eq_zero (n + 1) (by omega), map_zero]
 
+/-- `Gᵏ (v n) = v (n + k)` for every `k` and `n`. -/
+theorem pow_left_apply (h : IsOperatorString G H v N) (k n : ℕ) : (G ^ k) (v n) = v (n + k) := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [pow_succ', mul_apply_eq_comp, ih, h.left_apply_eq, add_assoc]
+
 /-- `Gⁿ (v 0) = v n`. -/
 theorem pow_left_apply_zero (h : IsOperatorString G H v N) (n : ℕ) : (G ^ n) (v 0) = v n := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ', mul_apply_eq_comp, ih, h.left_apply_eq]
+  rw [h.pow_left_apply, zero_add]
 
 /-- `Hᵏ (v (k + n)) = v n` for `k + n ≤ N`. -/
 theorem pow_right_apply_add (h : IsOperatorString G H v N) {k n : ℕ} (hn : k + n ≤ N) :
@@ -113,7 +118,23 @@ theorem pow_right_apply_eq_zero (h : IsOperatorString G H v N) {k n : ℕ} (hn :
       pow_succ, mul_apply_eq_comp, h.right_apply_zero, map_zero]
   · rw [h.eq_zero n hN, map_zero]
 
-variable {S : AddSubgroup V}
+/-- `Hᵐ` kills a sum of the members `w n n` with `n < m` of strings `w n`. -/
+theorem pow_right_apply_sum_eq_zero {w : ℕ → ℕ → V} {N : ℕ → ℕ}
+    (hw : ∀ n, IsOperatorString G H (w n) (N n)) (m : ℕ) :
+    (H ^ m) (∑ n ∈ range m, w n n) = 0 := by
+  rw [map_sum]
+  exact sum_eq_zero fun n hn => (hw n).pow_right_apply_eq_zero (mem_range.mp hn)
+
+end IsOperatorString
+
+/-! ### Stable subgroups -/
+
+section AddCommGroup
+
+variable {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V] {G H : End R V} {v : ℕ → V}
+  {N : ℕ} {S : AddSubgroup V}
+
+namespace IsOperatorString
 
 /-- Let `v` be a string whose first vector is not in a subgroup `S` stable under `H`. For `n ≤ N`,
 the vector `Hᵏ (v n)` lies in `S` only when it is zero, that is, for `n < k`. -/
@@ -123,9 +144,8 @@ theorem pow_right_apply_mem_iff (h : IsOperatorString G H v N) (hH : ∀ x ∈ S
   · by_contra hlt
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.mp hlt)
     rw [h.pow_right_apply_add hn] at hk
-    have h1 : (H ^ m) (v m) ∈ S := End.pow_apply_mem_of_mapsTo (S := S) (fun x hx => hH x hx) m hk
-    rw [h.pow_right_apply_self (by omega)] at h1
-    exact hv h1
+    rw [← h.pow_right_apply_self (k := m) (by omega), pow_apply_eq_iterate] at hv
+    exact hv (Set.MapsTo.iterate (s := (S : Set V)) (fun x hx => hH x hx) m hk)
   · rw [h.pow_right_apply_eq_zero hk]
     exact zero_mem S
 
@@ -133,23 +153,17 @@ theorem pow_right_apply_mem_iff (h : IsOperatorString G H v N) (hH : ∀ x ∈ S
 `Gᵏ (v n)` lies in `S` only when it is zero, that is, for `N < n + k`. -/
 theorem pow_left_apply_mem_iff (h : IsOperatorString G H v N) (hH : ∀ x ∈ S, H x ∈ S)
     (hv : v 0 ∉ S) {k n : ℕ} : (G ^ k) (v n) ∈ S ↔ N < n + k := by
-  rw [← h.pow_left_apply_zero n, ← mul_apply_eq_comp, ← pow_add, h.pow_left_apply_zero, add_comm k]
+  rw [h.pow_left_apply]
   refine ⟨fun hk => ?_, fun hk => ?_⟩
   · by_contra hlt
-    have h1 := h.pow_right_apply_mem_iff hH hv (k := 0) (not_lt.mp hlt)
-    simp [hk] at h1
+    rw [← h.pow_right_apply_self (not_lt.mp hlt), pow_apply_eq_iterate] at hv
+    exact hv (Set.MapsTo.iterate (s := (S : Set V)) (fun x hx => hH x hx) (n + k) hk)
   · rw [h.eq_zero _ hk]
     exact zero_mem S
 
 /-! ### Sums of members of strings -/
 
 variable {w : ℕ → ℕ → V} {N : ℕ → ℕ}
-
-/-- `Hᵐ` kills a sum of the members `w n n` with `n < m` of strings `w n`. -/
-theorem pow_right_sum_eq_zero (hw : ∀ n, IsOperatorString G H (w n) (N n)) (m : ℕ) :
-    (H ^ m) (∑ n ∈ range m, w n n) = 0 := by
-  rw [map_sum]
-  exact sum_eq_zero fun n hn => (hw n).pow_right_apply_eq_zero (mem_range.mp hn)
 
 /-- **Components of an element of a stable subgroup.** Let `w n` be strings for `G` and `H`, of
 length at least `n` unless they are zero, and let `S` be an additive subgroup stable under `G` and
@@ -165,12 +179,15 @@ theorem apply_zero_mem_of_sum_mem (hw : ∀ n, IsOperatorString G H (w n) (N n))
     have htop : w m 0 ∈ S := by
       by_cases h0 : w m 0 = 0
       · exact h0 ▸ zero_mem S
-      · have h1 := End.pow_apply_mem_of_mapsTo (S := S) (fun x hx => hH x hx) m hm
-        rwa [map_add, pow_right_sum_eq_zero hw m, zero_add,
+      · have h1 : (H ^ m) (∑ n ∈ range m, w n n + w m m) ∈ S := by
+          rw [pow_apply_eq_iterate]
+          exact Set.MapsTo.iterate (s := (S : Set V)) (fun x hx => hH x hx) m hm
+        rwa [map_add, pow_right_apply_sum_eq_zero hw m, zero_add,
           (hw m).pow_right_apply_self (hN m h0)] at h1
     rcases Nat.lt_succ_iff_lt_or_eq.mp hn with hlt | rfl
-    · have h1 : (G ^ m) (w m 0) ∈ S :=
-        End.pow_apply_mem_of_mapsTo (S := S) (fun x hx => hG x hx) m htop
+    · have h1 : (G ^ m) (w m 0) ∈ S := by
+        rw [pow_apply_eq_iterate]
+        exact Set.MapsTo.iterate (s := (S : Set V)) (fun x hx => hG x hx) m htop
       rw [(hw m).pow_left_apply_zero] at h1
       exact ih (by simpa using sub_mem hm h1) hlt
     · exact htop
@@ -186,5 +203,7 @@ theorem sum_sub_left_right_eq_apply_zero (hw : ∀ n, IsOperatorString G H (w n)
   simp [sum_range_succ', hs, (hw 0).right_apply_zero]
 
 end IsOperatorString
+
+end AddCommGroup
 
 end TauCeti
