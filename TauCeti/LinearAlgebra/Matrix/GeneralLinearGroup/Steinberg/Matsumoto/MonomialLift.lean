@@ -312,7 +312,7 @@ theorem leftReflection_rightDiag {k l : ι} (h : k ⋖ l) (e : ι → Fˣ) (y : 
   obtain ⟨d, p, z⟩ := y
   have hcomp : e ∘ (Equiv.swap k l * p).symm = (e ∘ p.symm) ∘ Equiv.swap k l := by
     funext i
-    simp
+    simp [Equiv.Perm.mul_def]
   have hE := cocycle_comp_swap h d (e ∘ p.symm)
   rcases lt_or_ge (p.symm k) (p.symm l) with hp | hp
   · simp only [leftReflection, rightDiag, hp, ite_true]
@@ -334,7 +334,7 @@ theorem leftReflection_rightDiag {k l : ι} (h : k ⋖ l) (e : ι → Fˣ) (y : 
     · rfl
     · simp only [hcomp, hE, ht, Pi.mul_apply, Function.comp_apply, cocycle_mul_left,
         cocycle_coroot_left h, symbol_mul_left, symbol_mul_right, symbol_neg_left]
-      rw [Equiv.Perm.mul_symm_apply, Equiv.Perm.mul_symm_apply, Equiv.symm_swap,
+      rw [Equiv.Perm.mul_def, Equiv.symm_trans_apply, Equiv.symm_trans_apply, Equiv.symm_swap,
         Equiv.swap_apply_left, Equiv.swap_apply_right, symbol_swap (e (p.symm k)) (d l),
         symbol_swap (e (p.symm l)) (e (p.symm k)), symbol_one_left]
       linear_combination (norm := module) -two_nsmul_symbol_neg_one (e (p.symm k))
@@ -381,14 +381,14 @@ theorem rightStep_of_lt {m n : ι} (b : F) {y : MonomialLift ι F}
 
 /-- A left step of nonzero parameter that does not lengthen the permutation is a diagonal
 multiplication. -/
-theorem leftStep_coe {k l : ι} (a : Fˣ) {y : MonomialLift ι F}
+theorem leftStep_coe_of_not_lt {k l : ι} (a : Fˣ) {y : MonomialLift ι F}
     (h : ¬y.perm.symm k < y.perm.symm l) :
     leftStep k l (a : F) y = leftDiag (coroot k l a⁻¹) y := by
   simp [leftStep, h]
 
 /-- A right step of nonzero parameter that does not lengthen the permutation is a diagonal
 multiplication. -/
-theorem rightStep_coe {m n : ι} (b : Fˣ) {y : MonomialLift ι F}
+theorem rightStep_coe_of_not_lt {m n : ι} (b : Fˣ) {y : MonomialLift ι F}
     (h : ¬y.perm m < y.perm n) :
     rightStep m n (b : F) y = rightCoroot m n (-b) y := by
   simp [rightStep, h]
@@ -704,7 +704,6 @@ private theorem leftReflection_rightSwap (h : m ⋖ n) (y : MonomialLift ι R)
     (h₁ : ¬(y.perm m = k ∧ y.perm n = l)) (h₂ : ¬(y.perm m = l ∧ y.perm n = k)) :
     leftReflection k l (rightSwap m n y) = rightSwap m n (leftReflection k l y) := by
   have hlt := Equiv.Perm.mul_swap_symm_apply_lt_iff h y.perm h₁ h₂
-  simp only [Equiv.Perm.mul_symm_apply, Equiv.symm_swap] at hlt
   by_cases hy : y.perm.symm k < y.perm.symm l
   · simp [leftReflection, rightSwap, hlt, hy, mul_assoc]
   · simp [leftReflection, rightSwap, hlt, hy, mul_assoc]
@@ -783,9 +782,9 @@ private theorem leftStep_rightStep_of_pos (hkl : k ⋖ l) (h : m ⋖ n) (a b : F
       simp only [Units.val_mul, Units.val_mk0, Units.val_inv_eq_inv_val]
       field_simp
       ring
-    rw [h0', rightStep_coe _ (by simp [leftReflection_perm, hm, hn, hkl.lt.le]),
+    rw [h0', rightStep_coe_of_not_lt _ (by simp [leftReflection_perm, hm, hn, hkl.lt.le]),
       ← leftDiag_rightReflection_eq_rightCoroot_leftReflection h hkl hm hn,
-      ← leftStep_coe _ (by simp [← hm, ← hn, h.lt.le]),
+      ← leftStep_coe_of_not_lt _ (by simp [Equiv.Perm.mul_def, ← hm, ← hn, h.lt.le]),
       Units.val_mk0]
 
 private theorem leftCorrection_of_neg (hkl : k ⋖ l) (h : m ⋖ n) (a : F) (y : MonomialLift ι F)
@@ -830,7 +829,7 @@ private theorem leftStep_rightStep_coe_of_neg (hkl : k ⋖ l) (h : m ⋖ n) (a b
       push_cast; rw [Units.val_mk0]; field_simp; ring
     have h2 : (b + -(d k * (a : F)⁻¹ * (d l : F)⁻¹) : F) = (b * Units.mk0 _ hq : Fˣ) := by
       push_cast; rw [Units.val_mk0]; field_simp; ring
-    rw [h1, h2, leftStep_coe _ hpk, rightStep_coe _ hpm]
+    rw [h1, h2, leftStep_coe_of_not_lt _ hpk, rightStep_coe_of_not_lt _ hpm]
     refine (rightCoroot_leftDiag_eq_leftDiag_rightCoroot h hkl hm hn a b _
       (d k * (a * b * d l)⁻¹) ?_ ?_).symm
     · ext; push_cast; field_simp
@@ -848,28 +847,28 @@ private theorem leftStep_rightStep_of_neg (hkl : k ⋖ l) (h : m ⋖ n) (a b : F
   have hpm : ¬p m < p n := by simp [hm, hn, hkl.lt.le]
   have hpk' : (rightReflection m n ⟨d, p, z⟩).perm.symm k <
       (rightReflection m n ⟨d, p, z⟩).perm.symm l := by
-    simp [← hm, ← hn, h.lt]
+    simp [Equiv.Perm.mul_def, ← hm, ← hn, h.lt]
   have hpm' : (leftReflection k l ⟨d, p, z⟩).perm m < (leftReflection k l ⟨d, p, z⟩).perm n := by
     simp [leftReflection_perm, hm, hn, hkl.lt]
   rcases eq_or_ne a 0 with rfl | ha <;> rcases eq_or_ne b 0 with rfl | hb
   · simp [leftReflection_rightReflection hkl h]
   · lift b to Fˣ using hb.isUnit
-    rw [leftStep_zero, rightStep_coe b hpm, rightStep_of_lt _ hpm',
+    rw [leftStep_zero, rightStep_coe_of_not_lt b hpm, rightStep_of_lt _ hpm',
       ← leftDiag_rightCoroot_eq_rightReflection_leftReflection h hkl hm hn (-b),
-      ← leftStep_coe _ hpk]
+      ← leftStep_coe_of_not_lt _ hpk]
     congr 1
     simp
     ring
   · lift a to Fˣ using ha.isUnit
-    rw [rightStep_zero, leftStep_coe a hpk, leftStep_of_lt _ hpk',
+    rw [rightStep_zero, leftStep_coe_of_not_lt a hpk, leftStep_of_lt _ hpk',
       leftReflection_rightReflection_eq_rightCoroot_leftDiag h hkl hm hn a,
-      ← neg_neg (d k * (a * d l)⁻¹), ← rightStep_coe _ hpm]
+      ← neg_neg (d k * (a * d l)⁻¹), ← rightStep_coe_of_not_lt _ hpm]
     congr 1
     simp
     ring
   · lift a to Fˣ using ha.isUnit
     lift b to Fˣ using hb.isUnit
-    rw [rightStep_coe b hpm, leftStep_coe a hpk]
+    rw [rightStep_coe_of_not_lt b hpm, leftStep_coe_of_not_lt a hpk]
     exact leftStep_rightStep_coe_of_neg hkl h a b d p z hm hn
 
 /-- **Left and right steps commute**, once each parameter is corrected for the effect of the other
@@ -962,7 +961,7 @@ theorem entry_leftReflection (hkl : k ⋖ l) (y : MonomialLift ι R) :
     · simp [entry, leftReflection, h, hy, hl, hi]
     · rcases eq_or_ne i l with rfl | hi'
       · simp [entry, leftReflection, h, hy, hi, coroot_apply_right hkl.lt.ne]
-      · simp [entry, leftReflection, h, hy, hi, hi', hk, coroot_apply_of_ne hi hi']
+      · simp [entry, leftReflection, h, hy, hi, hi', hk]
 
 /-- The entries after a right reflection. -/
 theorem entry_rightReflection (h : m ⋖ n) (y : MonomialLift ι R) :
@@ -976,15 +975,17 @@ theorem entry_rightReflection (h : m ⋖ n) (y : MonomialLift ι R) :
     rcases eq_or_ne i (y.perm n) with rfl | hi <;> simp_all [entry, rightReflection, rightSwap]
   · have ht := titsSign_mul_swap (R := R) h y.perm (lt_of_le_of_ne (not_lt.1 hy) hne) i
     rcases eq_or_ne i (y.perm n) with rfl | hi
-    · simp [entry, rightReflection, rightSwap, rightCoroot, rightDiag, shift, hy, ht, hne.symm,
+    · have h0 : (y.perm * Equiv.swap m n).symm (y.perm n) = m := by simp [Equiv.symm_apply_eq]
+      simp [entry, rightReflection, rightSwap, rightCoroot, rightDiag, shift, hy, ht, hne.symm, h0,
         coroot_apply_left h.lt.ne]
     · rcases eq_or_ne i (y.perm m) with rfl | hi'
-      · simp [entry, rightReflection, rightSwap, rightCoroot, rightDiag, shift, hy, ht, hne,
+      · have h0 : (y.perm * Equiv.swap m n).symm (y.perm m) = n := by simp [Equiv.symm_apply_eq]
+        simp [entry, rightReflection, rightSwap, rightCoroot, rightDiag, shift, hy, ht, hne, h0,
           coroot_apply_right h.lt.ne]
-      · have h1 : Equiv.swap m n (y.perm.symm i) ≠ m := by
-          rwa [ne_eq, Equiv.swap_apply_eq_iff, Equiv.swap_apply_left, Equiv.symm_apply_eq]
-        have h2 : Equiv.swap m n (y.perm.symm i) ≠ n := by
-          rwa [ne_eq, Equiv.swap_apply_eq_iff, Equiv.swap_apply_right, Equiv.symm_apply_eq]
+      · have h1 : (y.perm * Equiv.swap m n).symm i ≠ m := by
+          rwa [ne_eq, Equiv.symm_apply_eq, Equiv.Perm.mul_apply, Equiv.swap_apply_left]
+        have h2 : (y.perm * Equiv.swap m n).symm i ≠ n := by
+          rwa [ne_eq, Equiv.symm_apply_eq, Equiv.Perm.mul_apply, Equiv.swap_apply_right]
         simp [entry, rightReflection, rightSwap, rightCoroot, rightDiag, shift, hy, ht, hi, hi',
           coroot_apply_of_ne h1 h2]
 

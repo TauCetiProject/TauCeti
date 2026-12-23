@@ -30,8 +30,9 @@ the step depends on it.
 ## Main results
 
 * `TauCeti.Matsumoto.MonomialLift.entry_eq_and_perm_eq`: uniqueness of the monomial factor.
-* `TauCeti.Matsumoto.MonomialLift.exists_weyl_mul_eq`,
-  `TauCeti.Matsumoto.MonomialLift.exists_mul_weyl_eq`: multiplication by a simple Weyl element.
+* `TauCeti.Matsumoto.MonomialLift.exists_transvectionWeylElement_mul_eq`,
+  `TauCeti.Matsumoto.MonomialLift.exists_mul_transvectionWeylElement_eq`: multiplication by a simple
+  Weyl element.
 * `TauCeti.Matsumoto.MonomialLift.apply_eq_of_mul_toGL_mul_eq_left`,
   `TauCeti.Matsumoto.MonomialLift.apply_eq_of_mul_toGL_mul_eq_right`: the parameter of a step is
   well defined.
@@ -186,7 +187,7 @@ variable {F : Type*} [Field F] {k l m n : ι} {u u' v v' : GL ι F}
 left by the Weyl element gives `v y₁ v'`, where `y₁` is the left step of `y` with parameter the
 `(k, l)` entry of `u`, and the simple entries of `v'` are those of `u'` corrected by
 `leftCorrection`. -/
-theorem exists_weyl_mul_eq (hkl : k ⋖ l) (y : MonomialLift ι F)
+theorem exists_transvectionWeylElement_mul_eq (hkl : k ⋖ l) (y : MonomialLift ι F)
     (hu : u ∈ upperUnitriangularGroup ι F) (hu' : u' ∈ upperUnitriangularGroup ι F) :
     ∃ v ∈ upperUnitriangularGroup ι F, ∃ v' ∈ upperUnitriangularGroup ι F,
       transvectionWeylElement hkl.lt.ne' * (u * y.toGL * u') =
@@ -218,7 +219,7 @@ theorem exists_weyl_mul_eq (hkl : k ⋖ l) (y : MonomialLift ι F)
   refine ⟨_, mul_mem hS (transvectionUnit_mem_upperUnitriangularGroup hkl.lt (-(a⁻¹ : Fˣ) : F)), _,
     mul_mem (transvectionUnit_mem_upperUnitriangularGroup hp'
       (((y.entry l)⁻¹ : Fˣ) * ((a⁻¹ : Fˣ) : F) * y.entry k)) hu', ?_, fun m n hmn ↦ ?_⟩
-  · rw [leftStep_coe a hp, toGL_leftDiag, hu₁]
+  · rw [leftStep_coe_of_not_lt a hp, toGL_leftDiag, hu₁]
     have h1 := transvectionWeylElement_mul_transvectionUnit hkl.lt.ne a
     have hc : coroot k l a⁻¹ = Pi.mulSingle k a⁻¹ * Pi.mulSingle l a := by
       rw [coroot_eq_mulSingle_mul_mulSingle, inv_inv]
@@ -245,7 +246,7 @@ theorem exists_weyl_mul_eq (hkl : k ⋖ l) (y : MonomialLift ι F)
 the right by the Weyl element gives `v y₁ v'`, where `y₁` is the right step of `y` with parameter
 the `(m, n)` entry of `u'`, and the simple entries of `v` are those of `u` corrected by
 `rightCorrection`. -/
-theorem exists_mul_weyl_eq (hmn : m ⋖ n) (y : MonomialLift ι F)
+theorem exists_mul_transvectionWeylElement_eq (hmn : m ⋖ n) (y : MonomialLift ι F)
     (hu : u ∈ upperUnitriangularGroup ι F) (hu' : u' ∈ upperUnitriangularGroup ι F) :
     ∃ v ∈ upperUnitriangularGroup ι F, ∃ v' ∈ upperUnitriangularGroup ι F,
       u * y.toGL * u' * transvectionWeylElement hmn.lt.ne =
@@ -278,7 +279,7 @@ theorem exists_mul_weyl_eq (hmn : m ⋖ n) (y : MonomialLift ι F)
       (y.entry (y.perm n) * ((b⁻¹ : Fˣ) : F) * ((y.entry (y.perm m))⁻¹ : Fˣ))), _,
     mul_mem (transvectionUnit_mem_upperUnitriangularGroup hmn.lt (-(b⁻¹ : Fˣ) : F)) hS, ?_,
     fun k l hkl ↦ ?_⟩
-  · rw [rightStep_coe b hp, rightCoroot_def, toGL_shift, toGL_rightDiag, hu₁]
+  · rw [rightStep_coe_of_not_lt b hp, rightCoroot_def, toGL_shift, toGL_rightDiag, hu₁]
     have h1 := transvectionUnit_mul_transvectionWeylElement hmn.lt.ne b
     have hc : coroot m n (-b) = Pi.mulSingle m (-b) * Pi.mulSingle n (-b⁻¹) := by
       rw [coroot_eq_mulSingle_mul_mulSingle, inv_neg]

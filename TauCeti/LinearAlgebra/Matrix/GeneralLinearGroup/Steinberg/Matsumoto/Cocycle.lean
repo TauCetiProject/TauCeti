@@ -70,14 +70,17 @@ theorem coroot_eq_mulSingle_mul_mulSingle (k l : ι) (u : Rˣ) :
     coroot k l u = Pi.mulSingle k u * Pi.mulSingle l u⁻¹ := (rfl)
 
 /-- The entry of a coroot at its first index. -/
+@[simp]
 theorem coroot_apply_left {k l : ι} (h : k ≠ l) (u : Rˣ) : coroot k l u k = u := by
   simp [coroot, h]
 
 /-- The entry of a coroot at its second index. -/
+@[simp]
 theorem coroot_apply_right {k l : ι} (h : k ≠ l) (u : Rˣ) : coroot k l u l = u⁻¹ := by
   simp [coroot, h.symm]
 
 /-- The entries of a coroot away from its two indices are `1`. -/
+@[simp]
 theorem coroot_apply_of_ne {k l i : ι} (hk : i ≠ k) (hl : i ≠ l) (u : Rˣ) :
     coroot k l u i = 1 := by
   simp [coroot, hk, hl]
@@ -87,6 +90,7 @@ theorem coroot_symm (k l : ι) (u : Rˣ) : coroot l k u = coroot k l u⁻¹ := b
   simp [coroot, mul_comm]
 
 /-- The inverse of a coroot has the inverse parameter. -/
+@[simp]
 theorem coroot_inv (k l : ι) (u : Rˣ) : (coroot k l u)⁻¹ = coroot k l u⁻¹ := by
   simp [coroot, ← Pi.mulSingle_inv, mul_comm]
 
@@ -141,10 +145,10 @@ private theorem sum_coroot_right {k l : ι} (hkl : k ≠ l) (P : ι → Prop) [D
       (if j = k then (if P k then symbol x u else 0) else 0) -
         (if j = l then (if P l then symbol x u else 0) else 0) := fun j ↦ by
     rcases eq_or_ne j k with rfl | hk
-    · simp [coroot_apply_left hkl, hkl]
+    · simp [hkl]
     · rcases eq_or_ne j l with rfl | hl
       · by_cases hP : P j <;> simp [coroot_apply_right hkl, hk, hP]
-      · simp [coroot_apply_of_ne hk hl, hk, hl]
+      · simp [hk, hl]
   simp [this]
 
 /-- Against a simple coroot on the right, the diagonal cocycle is a single symbol. -/

@@ -197,7 +197,7 @@ def leftWeyl (h : k ⋖ l) (x : BruhatPoint ι F) : BruhatPoint ι F where
   exists_eq := by
     have hx := x.exists_eq.choose_spec
     obtain ⟨u', hu', h'⟩ := hx.2
-    obtain ⟨v, hv, v', hv', hvv, -⟩ := exists_weyl_mul_eq h x.monomial hx.1 hu'
+    obtain ⟨v, hv, v', hv', hvv, -⟩ := exists_transvectionWeylElement_mul_eq h x.monomial hx.1 hu'
     exact ⟨v, hv, v', hv', by rw [← hvv, ← h']⟩
 
 /-- The matrix of a point after left multiplication by a simple Weyl element. -/
@@ -227,7 +227,7 @@ def rightWeyl (h : m ⋖ n) (x : BruhatPoint ι F) : BruhatPoint ι F where
   exists_eq := by
     have hx := x.exists_eq.choose_spec
     have h' := hx.2.choose_spec
-    obtain ⟨v, hv, v', hv', hvv, -⟩ := exists_mul_weyl_eq h x.monomial hx.1 h'.1
+    obtain ⟨v, hv, v', hv', hvv, -⟩ := exists_mul_transvectionWeylElement_eq h x.monomial hx.1 h'.1
     exact ⟨v, hv, v', hv', by rw [← hvv, ← h'.2]⟩
 
 /-- The matrix of a point after right multiplication by a simple Weyl element. -/
@@ -253,8 +253,8 @@ theorem rightWeyl_monomial (h : m ⋖ n) (x : BruhatPoint ι F) {u u' : GL ι F}
 theorem leftWeyl_rightWeyl (h : k ⋖ l) (h' : m ⋖ n) (x : BruhatPoint ι F) :
     leftWeyl h (rightWeyl h' x) = rightWeyl h' (leftWeyl h x) := by
   obtain ⟨u, hu, u', hu', hx⟩ := x.exists_eq
-  obtain ⟨v, hv, v', hv', hvv, hc⟩ := exists_mul_weyl_eq h' x.monomial hu hu'
-  obtain ⟨w, hw, w', hw', hww, hc'⟩ := exists_weyl_mul_eq h x.monomial hu hu'
+  obtain ⟨v, hv, v', hv', hvv, hc⟩ := exists_mul_transvectionWeylElement_eq h' x.monomial hu hu'
+  obtain ⟨w, hw, w', hw', hww, hc'⟩ := exists_transvectionWeylElement_mul_eq h x.monomial hu hu'
   have h1 := rightWeyl_monomial h' x hu hu' hx
   have h2 := leftWeyl_monomial h x hu hu' hx
   ext1

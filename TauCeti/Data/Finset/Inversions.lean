@@ -512,19 +512,13 @@ namespace Equiv.Perm
 
 open _root_.Finset
 
-/-- The inverse of a product of permutations applies the inverses of the factors in the opposite
-order. -/
-@[simp]
-theorem mul_symm_apply {α : Type*} (p q : Perm α) (a : α) :
-    (p * q).symm a = q.symm (p.symm a) := (rfl)
-
 /-- Multiplying a permutation `p` on the right by an adjacent transposition `(a b)` (`a ⋖ b`)
 preserves and reflects the order of the preimages of every pair other than `(p a, p b)` and
 `(p b, p a)`. -/
 theorem mul_swap_symm_apply_lt_iff {α : Type*} [LinearOrder α] {a b i j : α} (hab : a ⋖ b)
     (p : Perm α) (hne : ¬(p a = i ∧ p b = j)) (hne' : ¬(p a = j ∧ p b = i)) :
     (p * swap a b).symm i < (p * swap a b).symm j ↔ p.symm i < p.symm j := by
-  rw [mul_symm_apply, mul_symm_apply, symm_swap]
+  rw [mul_def, symm_trans_apply, symm_trans_apply, symm_swap]
   refine swap_apply_lt_swap_apply_iff hab ?_ ?_ <;> simp only [symm_apply_eq] <;> tauto
 
 variable {α : Type*} [LinearOrder α] [Fintype α]
