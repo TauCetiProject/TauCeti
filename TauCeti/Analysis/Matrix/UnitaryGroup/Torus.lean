@@ -246,8 +246,9 @@ section charpoly
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- Permuting the diagonal entries of a diagonal unitary matrix gives a conjugate matrix: the
-permutation matrix of `σ` conjugates `diag (z ∘ σ)` to `diag z`. -/
+/-- Permuting the diagonal entries of a diagonal unitary matrix gives a conjugate matrix:
+`Matrix.permutationUnitary σ`, the permutation matrix of `σ⁻¹`, conjugates `diag (z ∘ σ)` to
+`diag z`. -/
 theorem isConj_unitaryTorusHom_comp_perm (z : n → Circle) (σ : Equiv.Perm n) :
     IsConj (unitaryTorusHom n (z ∘ σ)) (unitaryTorusHom n z) := by
   refine isConj_iff.2 ⟨permutationUnitary σ, mul_inv_eq_iff_eq_mul.2 (Subtype.ext ?_)⟩
