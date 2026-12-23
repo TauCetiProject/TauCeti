@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Fourier
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
 import TauCeti.Analysis.Calculus.BumpFunction.Normed
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Real zero terms of base-adapted splittings on spaces of maps
@@ -21,14 +21,15 @@ term** of `D` on `Hom(V, T)` (`TauCeti.IsotropicSplitting.realZeroTerm`) is the 
 the real mixed model (`TauCeti.IsotropicSplitting.IsAdapted.mixedModel`) of the splitting of
 `Hom(V, T)` over `Hom(V₀, T)` induced by `D`: a continuous linear map from the Fock space of the
 real coordinates of `Hom(V, T)` to that of `Hom(V₀, T)`. On real insertions `v ⊗ f` the zero term
-of the induced splitting is `v[0] ⊗ T_0(pr_∞ f)`, with `v[0]` the real zero term of `v`. When
+`ev` of the induced splitting is `ev(v ⊗ f) = v[0] ⊗ ev(pr_∞ f)`, with `v[0]` the real zero term
+of `v` and `pr_∞` the real projection (`TauCeti.WeilData.projReal`). When
 hyperbolic planes are removed from an identity between theta integrals of two spaces of maps, the
 real vector on the side of the small space is replaced by its real zero term.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.zeroTerm_homSource_realIntegrated`: the zero term of the induced
-  splitting on a real insertion `v ⊗ f` is `v[0] ⊗ T_0(pr_∞ f)`.
+* `TauCeti.IsotropicSplitting.zeroTerm_homSource_realIntegrated`: the zero term `ev` of the
+  induced splitting on a real insertion is `ev(v ⊗ f) = v[0] ⊗ ev(pr_∞ f)`.
 * `TauCeti.IsotropicSplitting.realZeroTerm_vacuum`: the real zero term fixes the vacuum.
 * `TauCeti.IsotropicSplitting.hasFiniteMoments_realZeroTerm`: it keeps finite moments.
 * `TauCeti.IsotropicSplitting.realZeroTerm_eq_of_ι_eq`: the real zero term depends only on the core
@@ -119,8 +120,9 @@ theorem hasFiniteMoments_realZeroTerm
   rw [realZeroTerm_def]
   exact Fock.MixedModel.hasFiniteMoments_slice _ 0 hv
 
-/-- **The zero term on real insertions**: the zero term of the splitting of `Hom(V, T)` induced by
-`D` maps `v ⊗ f` to `v[0] ⊗ T_0(pr_∞ f)`, where `v[0]` is the real zero term of `v`. -/
+/-- **The zero term on real insertions**: the zero term `ev` of the splitting of `Hom(V, T)`
+induced by `D` satisfies `ev(v ⊗ f) = v[0] ⊗ ev(pr_∞ f)`, where `v[0]` is the real zero term of `v`
+and `pr_∞` is the real projection `W.projReal`. -/
 theorem zeroTerm_homSource_realIntegrated
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
     (f : W.spaceOfData (pairSigns s' s)) :
@@ -163,10 +165,8 @@ theorem realZeroTerm_reindex (e : p ≃ q)
     realZeroTerm W h₄ h₇ (hD.reindex e) T μ' hθ h_ne hθ₀ =
       realZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ := by
   refine realZeroTerm_eq_of_ι_eq W h₄ h₇ hD T μ hθ h_ne hθ₀ (hD.reindex e) (reindex_ι D e) ?_ μ'
-  have h := submatrix_mul_mul_submatrix D.kᴴ V.gram D.k e.symm id
-  rw [submatrix_id_id, D.gram_kk, submatrix_zero] at h
-  rw [reindex_k, conjTranspose_submatrix]
-  exact h
+  rw [reindex_k, conjTranspose_submatrix_id_mul_mul, D.gram_kk]
+  simp
 
 /-- **Real zero terms in stages**: for base-adapted splittings `D` of `V` over `V₀` and `D'` of
 `V₀` over `V₁`, the real zero term of `D ∘ D'` is the real zero term of `D` followed by that of

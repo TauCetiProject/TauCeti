@@ -124,8 +124,9 @@ theorem IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum {g : adelicUnitary
 
 include hθ h₄ h₇ hθ₀ in
 /-- **The zero term of the vacuum.** Let `D` be adapted to `1` and some `t`, as a base-adapted
-splitting is (with `t = 1`), and `θ ≠ 0`. There is `c ≠ 0` with `D₀(vac) = c vac₀`: this is the
-slice at `0` of `IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum`. Here `E` contains
+splitting is (with `t = 1`), and `θ ≠ 0`. There is `c ≠ 0` with `ev_D(vac) = c vac₀`, for the
+zero term `ev_D` of `D`: this is the slice at `0` of
+`IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum`. Here `E` contains
 primitive fourth and seventh roots of unity, `θ` is invariant under the rational vectors of `V`,
 `θ₀` is a theta functional of `V₀` for a right-invariant probability measure on the core
 quotient, and the zero term is taken against a right-invariant probability measure `μ` on
