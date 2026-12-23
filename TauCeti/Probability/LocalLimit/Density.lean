@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Cramer.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Law
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.CentralLimitTheorem.CharFun
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Gaussian.CharFun
@@ -146,11 +147,9 @@ theorem charFunDensity_map_inv_sqrt_mul_sum_sub (X : ℕ → Ω → ℝ)
   have hsn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 (hν₀.trans_le hn))
   have hS : AEMeasurable (fun ω ↦ ∑ i ∈ Finset.range n, X i ω) P :=
     Finset.aemeasurable_fun_sum _ fun i _ ↦ (hident i).aemeasurable_fst
-  refine Measure.charFunDensity_eq_of_eq_withDensity ?_ (by fun_prop)
-    (fun x ↦ mul_nonneg hsn.le (hg₀ _)) ?_
-  · rw [funext (charFun_map_inv_sqrt_mul_sum_sub hindep hident m n)]
-    obtain ⟨hc, h1, hint⟩ := charFun_map_sub_const_props hν m
-    exact integrable_pow_comp_div_sqrt hc.measurable h1 hint hn
+  refine continuous_eq_of_withDensity_ofReal_eq Measure.continuous_charFunDensity (by fun_prop)
+    Measure.charFunDensity_nonneg (fun x ↦ mul_nonneg hsn.le (hg₀ _))
+    ((localLimit_density_eq_withDensity X hindep hident hν m hn).symm.trans ?_)
   -- The normalized sum is the image of the sum under `y ↦ -(√n)⁻¹ n m + (√n)⁻¹ y`.
   have haff : (fun ω ↦ (√(n : ℝ))⁻¹ * (∑ i ∈ Finset.range n, X i ω - n * m)) =
       (fun y ↦ -((√(n : ℝ))⁻¹ * (n * m)) + (√(n : ℝ))⁻¹ * y) ∘

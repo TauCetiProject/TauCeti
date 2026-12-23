@@ -13,7 +13,6 @@ import TauCeti.Analysis.Bochner.BochnerTheorem
 import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Fourier inversion for measures with integrable characteristic function
@@ -45,8 +44,8 @@ it is also zero for a measure that is not finite, whose characteristic function 
   characteristic function has density `(𝓕⁻ (φ ∘ ((-2π) • ·))).re`.
 * `MeasureTheory.Measure.charFunDensity`: the inversion density of a measure on `ℝ`.
 * `MeasureTheory.Measure.eq_withDensity_charFunDensity`: **the inversion theorem** on `ℝ`.
-* `MeasureTheory.Measure.charFunDensity_eq_of_eq_withDensity`: the inversion density is the
-  continuous density, when there is one and the characteristic function is integrable.
+* `MeasureTheory.Measure.charFunDensity_of_not_absolutelyContinuous`: the inversion density of a
+  measure that is not absolutely continuous with respect to Lebesgue measure is zero.
 * `MeasureTheory.Measure.charFunDensity_nonneg`, `MeasureTheory.Measure.continuous_charFunDensity`
   and `MeasureTheory.Measure.charFunDensity_le`: nonnegativity, continuity and the uniform bound.
 
@@ -215,18 +214,11 @@ theorem eq_withDensity_charFunDensity [IsFiniteMeasure μ] (h : Integrable (char
   simp_rw [charFunDensity_eq_re_fourierInv]
   exact eq_withDensity_re_fourierInv_charFun h
 
-/-- **The inversion density is the continuous density.** If a finite measure on `ℝ` with integrable
-characteristic function has a continuous nonnegative density `f` with respect to Lebesgue measure,
-then its inversion density is `f`, at every point. -/
-theorem charFunDensity_eq_of_eq_withDensity [IsFiniteMeasure μ] (h : Integrable (charFun μ))
-    {f : ℝ → ℝ} (hf : Continuous f) (hf₀ : 0 ≤ f)
-    (hμ : μ = volume.withDensity fun x ↦ ENNReal.ofReal (f x)) :
-    charFunDensity μ = f :=
-  continuous_eq_of_withDensity_ofReal_eq continuous_charFunDensity hf charFunDensity_nonneg hf₀
-    ((eq_withDensity_charFunDensity h).symm.trans hμ)
-
 /-- The inversion density of a measure that is not absolutely continuous with respect to Lebesgue
-measure vanishes, since the characteristic function of such a measure is not integrable. -/
+measure vanishes. If the measure is finite, its characteristic function is not integrable, since
+otherwise the inversion theorem would give it a density; if it is not finite, its characteristic
+function and its inversion density are zero by convention. -/
+@[simp]
 theorem charFunDensity_of_not_absolutelyContinuous (hμ : ¬ μ ≪ volume) : charFunDensity μ = 0 := by
   by_cases hfin : IsFiniteMeasure μ
   · refine funext (charFunDensity_of_not_integrable fun h ↦ hμ ?_)
