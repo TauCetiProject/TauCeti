@@ -23,10 +23,12 @@ for a lattice `L` in a differential module over the field of Laurent series.
 
 ## Main statements
 
+In the comparisons of indices, `A` and `B` are commensurable, and so are `A` and `f⁻¹(A)`.
+
 * `Submodule.lengthIndex_comap_self_le_of_le`: `idx(f⁻¹(B), B) ≤ idx(f⁻¹(A), A)` for `A ≤ B`.
 * `Submodule.lengthIndex_comap_self_eq_iff_of_le`: equality holds exactly when `B ≤ A + f(M)`.
-* `Submodule.lengthIndex_comap_self_le_of_le_range`: if `A` and `B` are commensurable and
-  `A ≤ f(M)`, then `idx(f⁻¹(B), B) ≤ idx(f⁻¹(A), A)`.
+* `Submodule.lengthIndex_comap_self_le_of_le_range`: `idx(f⁻¹(B), B) ≤ idx(f⁻¹(A), A)` for
+  `A ≤ f(M)`.
 * `Submodule.lengthIndex_comap_self_eq_iff_of_le_range`: equality holds exactly when `B ≤ f(M)`.
 -/
 
@@ -50,7 +52,8 @@ private theorem lengthIndex_comap_self_eq_add_sub (hA : (A.comap f).Commensurabl
     lengthIndex_of_le hAB, lengthIndex_of_le (comap_mono hAB)]
   ring
 
-/-- **The index `idx(f⁻¹(A), A)` decreases with `A`** in a commensurability class. -/
+/-- **The index `idx(f⁻¹(A), A)` decreases with `A`** in a commensurability class: if `A ≤ B` are
+commensurable and `f⁻¹(A)` is commensurable with `A`, then `idx(f⁻¹(B), B) ≤ idx(f⁻¹(A), A)`. -/
 theorem lengthIndex_comap_self_le_of_le (hA : (A.comap f).Commensurable A) (hAB : A ≤ B)
     (h : A.Commensurable B) : lengthIndex (B.comap f) B ≤ lengthIndex (A.comap f) A := by
   have := ENat.toNat_le_toNat (length_quotient_comap_comap_le f A B)
@@ -58,8 +61,8 @@ theorem lengthIndex_comap_self_le_of_le (hA : (A.comap f).Commensurable A) (hAB 
   rw [lengthIndex_comap_self_eq_add_sub hA hAB h]
   lia
 
-/-- For commensurable `A ≤ B`, the indices `idx(f⁻¹(B), B)` and `idx(f⁻¹(A), A)` agree exactly
-when `B ≤ A + f(M)`. -/
+/-- For commensurable `A ≤ B` with `f⁻¹(A)` commensurable with `A`, the indices `idx(f⁻¹(B), B)` and
+`idx(f⁻¹(A), A)` agree exactly when `B ≤ A + f(M)`. -/
 theorem lengthIndex_comap_self_eq_iff_of_le (hA : (A.comap f).Commensurable A) (hAB : A ≤ B)
     (h : A.Commensurable B) :
     lengthIndex (B.comap f) B = lengthIndex (A.comap f) A ↔ B ≤ A ⊔ LinearMap.range f := by
@@ -78,8 +81,8 @@ private theorem lengthIndex_comap_self_inf_eq (hA : (A.comap f).Commensurable A)
   exact ((lengthIndex_comap_self_eq_iff_of_le (hA.comap_self hD.symm) inf_le_left hD).2
     (hAf.trans le_sup_right)).symm
 
-/-- **The index is largest on submodules of the range.** If `A` and `B` are commensurable and
-`A ≤ f(M)`, then `idx(f⁻¹(B), B) ≤ idx(f⁻¹(A), A)`. -/
+/-- **The index is largest on submodules of the range.** If `A` is commensurable with `B`
+and with `f⁻¹(A)`, and `A ≤ f(M)`, then `idx(f⁻¹(B), B) ≤ idx(f⁻¹(A), A)`. -/
 theorem lengthIndex_comap_self_le_of_le_range (hA : (A.comap f).Commensurable A)
     (h : A.Commensurable B) (hAf : A ≤ LinearMap.range f) :
     lengthIndex (B.comap f) B ≤ lengthIndex (A.comap f) A := by
@@ -87,8 +90,8 @@ theorem lengthIndex_comap_self_le_of_le_range (hA : (A.comap f).Commensurable A)
   exact lengthIndex_comap_self_le_of_le (hA.comap_self ((Commensurable.refl A).inf_right h))
     inf_le_right (h.inf_left (.refl B))
 
-/-- If `A` and `B` are commensurable and `A ≤ f(M)`, then the indices `idx(f⁻¹(B), B)` and
-`idx(f⁻¹(A), A)` agree exactly when `B ≤ f(M)`. -/
+/-- If `A` is commensurable with `B` and with `f⁻¹(A)`, and `A ≤ f(M)`, then the indices
+`idx(f⁻¹(B), B)` and `idx(f⁻¹(A), A)` agree exactly when `B ≤ f(M)`. -/
 theorem lengthIndex_comap_self_eq_iff_of_le_range (hA : (A.comap f).Commensurable A)
     (h : A.Commensurable B) (hAf : A ≤ LinearMap.range f) :
     lengthIndex (B.comap f) B = lengthIndex (A.comap f) A ↔ B ≤ LinearMap.range f := by
@@ -96,8 +99,8 @@ theorem lengthIndex_comap_self_eq_iff_of_le_range (hA : (A.comap f).Commensurabl
     (hA.comap_self ((Commensurable.refl A).inf_right h)) inf_le_right (h.inf_left (.refl B)),
     sup_eq_right.2 (inf_le_left.trans hAf)]
 
-/-- If the kernel of `f` has finite length and `f` maps `A` onto a submodule containing `B`, then
-`idx(f⁻¹(B), B)` is at most `length (ker f) + idx(A, B)`. -/
+/-- Let `B` be commensurable with `A` and with `f⁻¹(B)`. If the kernel of `f` has finite length and
+`B ≤ f(A)`, then `idx(f⁻¹(B), B)` is at most `length (ker f) + idx(A, B)`. -/
 theorem lengthIndex_comap_self_le_add_of_le_map (hB : (B.comap f).Commensurable B)
     (h : A.Commensurable B) (hBA : B ≤ A.map f) (hf : IsFiniteLength R (LinearMap.ker f)) :
     lengthIndex (B.comap f) B ≤ (length R (LinearMap.ker f)).toNat + lengthIndex A B := by

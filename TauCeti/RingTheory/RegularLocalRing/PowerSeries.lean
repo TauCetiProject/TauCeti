@@ -139,8 +139,7 @@ instance finite_residueField : Module.Finite (ResidueField R) (ResidueField R⟦
 
 /-- The residue field of `R⟦X⟧` has degree one over that of `R`. -/
 theorem finrank_residueField : Module.finrank (ResidueField R) (ResidueField R⟦X⟧) = 1 :=
-  (AlgEquiv.ofBijective (Algebra.ofId _ (ResidueField R⟦X⟧))
-    bijective_algebraMap_residueField).toLinearEquiv.finrank_eq.symm.trans (Module.finrank_self _)
+  Module.finrank_of_bijective_algebraMap bijective_algebraMap_residueField
 
 /-- A finite residue field passes to the power series ring. -/
 instance [Finite (ResidueField R)] : Finite (ResidueField R⟦X⟧) :=

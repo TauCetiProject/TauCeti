@@ -64,8 +64,8 @@ theorem exists_laurentLattice_le_comap {ι : Type*} [Finite ι]
     rw [e.repr_self, Finsupp.single_apply, mul_ite, mul_one, mul_zero]
     split_ifs
     · rw [deriv_eq_derivative]
-      exact lattice_antitone (by have := hA j; have := le_max_left (A + 1) (A - q); push_cast; lia)
-        (iterate_derivative_mem_lattice (hx i) 1)
+      exact lattice_antitone (by have := hA j; have := le_max_left (A + 1) (A - q); lia)
+        (derivative_mem_lattice (hx i))
     · exact Submodule.zero_mem _
   · exact lattice_antitone (by have := hA j; have := le_max_right (A + 1) (A - q); lia)
       (mul_mem_lattice (hx i) (hq (i, j)))

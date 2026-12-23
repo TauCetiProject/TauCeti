@@ -122,7 +122,7 @@ theorem derivative_mem_lattice {a : ℤ} {x : HahnModule ℤ R V}
   obtain ⟨f, rfl⟩ := (of R).surjective x
   rw [TauCeti.HahnModule.of_mem_lattice_iff] at hx
   rw [derivative_of, TauCeti.HahnModule.of_mem_lattice_iff]
-  exact TauCeti.LaurentSeries.iterate_derivative_mem_lattice hx 1
+  exact TauCeti.LaurentSeries.derivative_mem_lattice hx
 
 /-- The derivative commutes with applying a linear map to the coefficients. -/
 theorem derivative_map {W : Type*} [AddCommGroup W] [Module R W] (g : V →ₗ[R] W)

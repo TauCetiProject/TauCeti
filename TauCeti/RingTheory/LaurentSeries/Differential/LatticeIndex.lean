@@ -9,7 +9,9 @@ public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.RingTheory.Derivation.CyclicVector
 public import TauCeti.RingTheory.LaurentSeries.Differential.Basic
 public import TauCeti.RingTheory.LaurentSeries.Lattice
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Module.Lattice.ComapIndex
+import TauCeti.LinearAlgebra.CyclicVector
 import TauCeti.RingTheory.Derivation.Horizontal
 import TauCeti.RingTheory.LaurentSeries.Differential.Continuity
 import TauCeti.RingTheory.LaurentSeries.Differential.Operator
@@ -159,9 +161,9 @@ private theorem exists_laurentLattice_le_map [CharZero k] [Module.Finite k⸨X�
   have : CharZero k⸨X⸩ := HahnSeries.charZero
   obtain ⟨v, hv⟩ := exists_cyclicVector k⸨X⸩ deriv_ne_zero _ hD
   set n := finrank k⸨X⸩ V
-  let e : Basis (Fin n) k⸨X⸩ V :=
-    .mk hv (hv.span_eq_top_of_card_eq_finrank' (Fintype.card_fin n)).ge
-  have he (i : Fin n) : e i = D^[i] v := by simp [e]
+  have hv' : IsCyclicVector k⸨X⸩ D.toAddMonoidHom n v := .of_linearIndependent_iterate hv
+  let e := hv'.basis
+  have he (i : Fin n) : e i = D^[i] v := hv'.basis_apply i
   -- The monic relation `∑ cᵢ Dⁱ v = 0`.
   let c (i : ℕ) : k⸨X⸩ := if h : i < n then -e.repr (D^[n] v) ⟨i, h⟩ else 1
   have hc : ∑ i ∈ Finset.range (n + 1), c i • D^[i] v = 0 := by
@@ -207,13 +209,13 @@ private theorem exists_lattice_le_comap_le_range [CharZero k] [Module.Finite k�
   have hb₀ (i) : D (b₀ i) = 0 := LinearMap.mem_ker.1 (b₀ i).property
   have hli := hD.linearIndependent_of_map_eq_zero k hb₀
     (b₀.linearIndependent.map' _ (LinearMap.ker D).ker_subtype)
-  let b : Basis (Fin (finrank k⸨X⸩ V)) k⸨X⸩ V :=
-    .mk hli (hli.span_eq_top_of_card_eq_finrank' (Fintype.card_fin _)).ge
+  let b := basisOfLinearIndependentOfCardEqFinrank' _ hli (Fintype.card_fin _)
+  have hleib (f : k⸨X⸩) (v : V) : D (f • v) = f′ • v + f • D v := by
+    simpa only [LinearMap.toAddMonoidHom_coe] using hD.leibniz f v
   have hDb (f : Fin (finrank k⸨X⸩ V) → k⸨X⸩) :
       D (∑ i, f i • b i) = ∑ i, derivative k (f i) • b i := by
     rw [map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ (hD.leibniz _ _).trans ?_
-    simp [b, hb₀, deriv_eq_derivative]
+    simp [b, hleib, hb₀, deriv_eq_derivative]
   refine ⟨b.laurentLattice 0, inferInstance, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · have hx := Module.Basis.mem_laurentLattice.1 hx
     have hp (i) := (mem_range_laurentSeries_derivative_iff k (b.repr x i)).2
@@ -223,8 +225,9 @@ private theorem exists_lattice_le_comap_le_range [CharZero k] [Module.Finite k�
   · have hx := Module.Basis.mem_laurentLattice.1 hx
     refine Module.Basis.mem_laurentLattice.2 fun i ↦ ?_
     rw [← b.sum_repr x, hDb, b.repr_sum_self]
-    exact mem_lattice_iff_le_orderTop.2
-      (zero_le_orderTop_derivative (mem_lattice_iff_le_orderTop.1 (hx i)))
+    have := zero_le_orderTop_derivative (R := k) (f := b.repr x i) <| by
+      simpa [mem_lattice_iff_le_orderTop] using hx i
+    simpa [mem_lattice_iff_le_orderTop] using this
 
 /-- One lattice `N` in the image of `D` satisfies the estimate. -/
 private theorem exists_lattice_le_range [CharZero k] [Module.Finite k⸨X⸩ V]
