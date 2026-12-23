@@ -93,24 +93,12 @@ section Sections
 variable [HasSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
   {K : I ⥤ Sheaf J AddCommGrpCat.{v}} {c : Cocone K}
 
-omit [HasSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}] in
-/-- Two sections of an abelian sheaf which agree on the members of a covering family are equal. -/
-private lemma eq_of_sieve₀ {F : Sheaf J AddCommGrpCat.{v}} {U : C} {E : PreZeroHypercover.{v} U}
-    (hE : E.sieve₀ ∈ J U) {s t : F.obj.obj (op U)}
-    (h : ∀ i, F.obj.map (E.f i).op s = F.obj.map (E.f i).op t) : s = t := by
-  have hF : Presieve.IsSheaf J (F.obj ⋙ forget AddCommGrpCat.{v}) :=
-    (isSheaf_iff_isSheaf_of_type _ _).1
-      ((sheafCompose J (forget AddCommGrpCat.{v})).obj F).property
-  refine (hF _ hE).isSeparatedFor.ext fun W f hf ↦ ?_
-  obtain ⟨_, r, _, ⟨i⟩, rfl⟩ := hf
-  change F.obj.map (r ≫ E.f i).op s = F.obj.map (r ≫ E.f i).op t
-  rw [op_comp, F.obj.map_comp, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, h i]
-
 omit [IsFiltered I] [HasSheafify J AddCommGrpCat.{v}]
   [J.WEqualsLocallyBijective AddCommGrpCat.{v}] in
 private lemma ι_map {i j : I} (φ : i ⟶ j) {W : Cᵒᵖ} (s : (K.obj i).obj.obj W) :
     (c.ι.app j).hom.app W ((K.map φ).hom.app W s) = (c.ι.app i).hom.app W s := by
   rw [← c.w φ]
+  -- Composition of morphisms of sheaves is by definition composition of the underlying maps.
   rfl
 
 /-- Locally, a section of a filtered colimit of sheaves comes from a member of the diagram, and a
@@ -167,7 +155,7 @@ private lemma exists_map_app_eq_zero (h : IsFiniteCechBasis J B Cov) (hc : IsCol
   have := Fintype.ofFinite E.I₀
   choose k φ hφ using fun a ↦ H (E.f a) (hES _ (E.sieve₀_f a))
   obtain ⟨m, ψ, θ, hθ⟩ := IsFiltered.wideSpan φ
-  refine ⟨m, ψ, eq_of_sieve₀ (h.sieve₀_mem hE) fun a ↦ ?_⟩
+  refine ⟨m, ψ, E.ext_of_sieve₀_mem _ (h.sieve₀_mem hE) fun a ↦ ?_⟩
   have h₁ := ConcreteCategory.congr_hom ((K.map ψ).hom.naturality (E.f a).op) t
   refine h₁.symm.trans ?_
   rw [map_zero, ← hθ a, K.map_comp]
@@ -251,7 +239,7 @@ private lemma exists_ι_app_eq (h : IsFiniteCechBasis J B Cov) (hc : IsColimit c
         ((K.map (ψ (a, b))).hom.app _ (t' b))
       rw [← hθ (a, b), K.map_comp]
       exact h₂.symm.trans (h₁.trans h₃))
-  refine ⟨m, r, eq_of_sieve₀ (h.sieve₀_mem hE) fun a ↦ ?_⟩
+  refine ⟨m, r, E.ext_of_sieve₀_mem _ (h.sieve₀_mem hE) fun a ↦ ?_⟩
   have h₁ := ConcreteCategory.congr_hom ((c.ι.app m).hom.naturality (E.f a).op) r
   refine h₁.symm.trans ((congrArg ((c.ι.app m).hom.app _) (hr a)).trans ?_)
   exact (ι_map χ (t' a)).trans (ht' a)
@@ -389,7 +377,7 @@ theorem preservesColimitsOfShape_functorH (h : IsFiniteCechBasis J B Cov) {T : C
     (hT : IsTerminal T) (hTB : B T) (n : ℕ) (I : Type v) [SmallCategory I] [IsFiltered I] :
     PreservesColimitsOfShape I (Sheaf.functorH J n : Sheaf J AddCommGrpCat.{v} ⥤ _) :=
   have := h.preservesColimitsOfShape_cohomologyPresheafFunctor hTB n I
-  preservesColimitsOfShape_of_natIso (Sheaf.cohomologyPresheafEvaluationIsoFunctorH n hT)
+  preservesColimitsOfShape_of_natIso (Sheaf.cohomologyPresheafEvaluationIsoFunctorH J n hT)
 
 end Cohomology
 

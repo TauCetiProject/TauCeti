@@ -59,20 +59,6 @@ private lemma widePullback_eq_iInf {U : Opens X} {n : ℕ} (V : Fin (n + 1) → 
     (leOfHom (WidePullback.lift (homOfLE ((iInf_le V 0).trans (leOfHom (f 0))))
       (fun k ↦ homOfLE (iInf_le V k)) fun _ ↦ Subsingleton.elim _ _))
 
-/-- In a quasi-separated space, a nonempty finite intersection of quasi-compact open sets is
-quasi-compact. -/
-private lemma isCompact_iInf [QuasiSeparatedSpace X] {n : ℕ} (V : Fin (n + 1) → Opens X)
-    (hV : ∀ k, IsCompact (V k : Set X)) : IsCompact ((⨅ k, V k : Opens X) : Set X) := by
-  induction n with
-  | zero => simpa [iInf_unique] using hV 0
-  | succ n ih =>
-    have h : (⨅ k, V k) = V 0 ⊓ ⨅ k : Fin (n + 1), V k.succ :=
-      le_antisymm (le_inf (iInf_le _ _) (le_iInf fun k ↦ iInf_le _ _))
-        (le_iInf (Fin.cases inf_le_left fun k ↦ inf_le_right.trans (iInf_le _ k)))
-    rw [h, Opens.coe_inf]
-    exact QuasiSeparatedSpace.inter_isCompact _ _ (V 0).isOpen (hV 0) (Opens.isOpen _)
-      (ih _ fun k ↦ hV k.succ)
-
 /-- On a quasi-separated space with a basis of quasi-compact open sets, the finite coverings of
 quasi-compact open sets by quasi-compact open sets satisfy the conditions of `IsFiniteCechBasis`. -/
 theorem isFiniteCechBasis_finiteCompactCoverings [PrespectralSpace X] [QuasiSeparatedSpace X] :
@@ -85,9 +71,12 @@ theorem isFiniteCechBasis_finiteCompactCoverings [PrespectralSpace X] [QuasiSepa
   target_mem hE := hE.1
   X_mem hE := hE.2.2.1
   hasWidePullback _ _ _ := inferInstance
-  widePullback_mem hE n a _ := by
+  widePullback_mem {_ E} hE n a _ := by
     rw [widePullback_eq_iInf]
-    exact isCompact_iInf _ fun k ↦ hE.2.2.1 _
+    rw [Opens.coe_iInf, ← Set.sInter_range]
+    exact QuasiSeparatedSpace.isCompact_sInter_of_nonempty (Set.finite_range _)
+      (Set.range_nonempty _) (Set.forall_mem_range.2 fun k ↦ .inl (E.X (a k)).isOpen)
+      (Set.forall_mem_range.2 fun k ↦ hE.2.2.1 _)
   exists_sieve₀_le {U} hU S hS := by
     -- Choose a quasi-compact open neighbourhood in the sieve for each point, then finitely many.
     have h (x : X) (hx : x ∈ U) : ∃ V : Opens X, IsCompact (V : Set X) ∧ x ∈ V ∧
@@ -103,13 +92,14 @@ theorem isFiniteCechBasis_finiteCompactCoverings [PrespectralSpace X] [QuasiSepa
     let E : PreZeroHypercover.{u} U :=
       { I₀ := t
         X := fun x ↦ V x
-        f := fun x ↦ (f x (htU x x.2)) }
-    refine ⟨E, ⟨hU, inferInstanceAs (Finite t), fun x ↦ hVc _ (htU _ x.2), fun x hx ↦ ?_⟩, ?_⟩
+        f := fun x ↦ (f x (htU x x.property)) }
+    refine ⟨E, ⟨hU, inferInstanceAs (Finite t), fun x ↦ hVc _ (htU _ x.property),
+      fun x hx ↦ ?_⟩, ?_⟩
     · obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.1 (ht hx)
       exact ⟨⟨y, hy⟩, hxy⟩
     · refine (Sieve.generate_le_iff _ _).2 ?_
       rintro _ _ ⟨x⟩
-      exact hf _ (htU _ x.2)
+      exact hf _ (htU _ x.property)
 
 /-- On a quasi-separated space with a basis of quasi-compact open sets, the cohomology of a
 quasi-compact open set commutes with filtered colimits of abelian sheaves. -/

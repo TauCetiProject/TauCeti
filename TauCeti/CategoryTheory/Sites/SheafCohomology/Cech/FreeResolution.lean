@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.FilteredColimit
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
-public import Mathlib.CategoryTheory.Sites.Hypercover.Zero
+public import TauCeti.CategoryTheory.Sites.Hypercover.Zero
 public import Mathlib.CategoryTheory.Limits.Shapes.WidePullbacks
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 public import Mathlib.GroupTheory.FreeAbelianGroup
@@ -103,6 +103,7 @@ lemma map_fibreD {B' : Type*} {E' : B' → Type*} (φ : B → B') (ψ : ∀ b, E
     refine Eq.trans ?_ (fibreD_of n _).symm
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [map_zsmul]
+    -- Both sides are the generator of the `j`-th face, as `ψ` is applied entrywise.
     rfl
   | neg x h => rw [map_neg, map_neg, h, map_neg, map_neg]
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
@@ -147,7 +148,7 @@ lemma fibreD_fibreD (n : ℕ) (z : FreeAddCommGroup (Σ b, Fin (n + 2) → E b))
     fibreD n (fibreD (n + 1) z) = 0 := by
   classical
   induction n with
-  | zero => 
+  | zero =>
     induction z using FreeAddCommGroup.induction_on with
     | zero => simp
     | of x =>
@@ -217,11 +218,11 @@ variable {E} in
 @[expose]
 def CechLift.restrict {W W' : C} (r : W' ⟶ W) {g : W ⟶ U} (x : CechLift E g) :
     CechLift E (r ≫ g) :=
-  ⟨x.1, r ≫ x.2.1, by rw [Category.assoc, x.2.2]⟩
+  ⟨x.1, r ≫ x.2.val, by rw [Category.assoc, x.2.property]⟩
 
 variable {E} in
 lemma CechLift.ext {W : C} {g : W ⟶ U} {x y : CechLift E g} (h₁ : x.1 = y.1)
-    (h₂ : x.2.1 ≫ eqToHom (congrArg E.X h₁) = y.2.1) : x = y := by
+    (h₂ : x.2.val ≫ eqToHom (congrArg E.X h₁) = y.2.val) : x = y := by
   obtain ⟨i, x, hx⟩ := x
   obtain ⟨j, y, hy⟩ := y
   obtain rfl : i = j := h₁
@@ -231,7 +232,7 @@ lemma CechLift.ext {W : C} {g : W ⟶ U} {x y : CechLift E g} (h₁ : x.1 = y.1)
 variable {E} in
 lemma CechLift.ext' {W : C} {n : ℕ} {x y : Σ g : W ⟶ U, Fin n → CechLift E g} (h : x.1 = y.1)
     (h₁ : ∀ k, (x.2 k).1 = (y.2 k).1)
-    (h₂ : ∀ k, (x.2 k).2.1 ≫ eqToHom (congrArg E.X (h₁ k)) = (y.2 k).2.1) : x = y := by
+    (h₂ : ∀ k, (x.2 k).2.val ≫ eqToHom (congrArg E.X (h₁ k)) = (y.2 k).2.val) : x = y := by
   obtain ⟨g, x⟩ := x
   obtain ⟨g', y⟩ := y
   obtain rfl : g = g' := h
@@ -335,11 +336,11 @@ def cechCofan : Cofan fun a : Fin n → E.I₀ ↦ yoneda.obj (cechProd a) :=
 /-- The morphism to a fibre product of `n` members given by a section of `cechPresheaf E n`. -/
 abbrev cechToProd {W : C} (x : Σ g : W ⟶ U, Fin n → CechLift E g) :
     W ⟶ cechProd fun k ↦ (x.2 k).1 :=
-  WidePullback.lift x.1 (fun k ↦ (x.2 k).2.1) fun k ↦ (x.2 k).2.2
+  WidePullback.lift x.1 (fun k ↦ (x.2 k).2.val) fun k ↦ (x.2 k).2.property
 
 variable {E} in
 lemma cechToProd_π {W : C} (x : Σ g : W ⟶ U, Fin n → CechLift E g) (j : Fin n) :
-    cechToProd E x ≫ WidePullback.π (fun k ↦ E.f (x.2 k).1) j = (x.2 j).2.1 :=
+    cechToProd E x ≫ WidePullback.π (fun k ↦ E.f (x.2 k).1) j = (x.2 j).2.val :=
   WidePullback.lift_π _ _ _ _ _
 
 variable {E} in
@@ -446,6 +447,7 @@ lemma cechFreeSheafBicone_ι_comp_cechFreeSheafπ
   refine (congrArg (FreeAddCommGroup.map ((cechPresheafZeroIso E).hom.app W))
     (fibreD_of 0 (((cechCofan E).inj a).app W s))).trans ?_
   rw [Fin.sum_univ_one, Fin.val_zero, pow_zero, one_smul]
+  -- Forgetting the only lift of `s` leaves the composite of `s` with the structure morphism to `U`.
   rfl
 
 /-- The augmentation of the free complex of sheaves of a covering family is an epimorphism. -/
@@ -456,11 +458,7 @@ lemma epi_cechFreeSheafπ
   -- The morphism `h` is a section `s` of `F` over `U`, and it vanishes on the members of `E`.
   apply (freeYonedaSheafSectionsEquiv J U F).injective
   rw [map_zero]
-  have hF : Presieve.IsSheaf J (F.obj ⋙ forget AddCommGrpCat.{v}) :=
-    (isSheaf_iff_isSheaf_of_type _ _).1
-      ((sheafCompose J (forget AddCommGrpCat.{v})).obj F).property
-  refine (hF _ hE).isSeparatedFor.ext fun W f hf ↦ ?_
-  obtain ⟨_, r, _, ⟨i⟩, rfl⟩ := hf
+  refine E.ext_of_sieve₀_mem F hE fun i ↦ ?_
   let l : E.X i ⟶ cechProd fun _ : Fin 1 ↦ i :=
     WidePullback.lift (E.f i) (fun _ ↦ 𝟙 _) fun _ ↦ Category.id_comp _
   have hl : l ≫ WidePullback.base _ = E.f i := WidePullback.lift_base _ _ _ _
@@ -471,10 +469,7 @@ lemma epi_cechFreeSheafπ
         (Category.assoc _ _ _).trans <|
           (congrArg ((cechFreeSheafBicone E J).ι (fun _ ↦ i) ≫ ·) hh).trans comp_zero
     rw [← freeYonedaSheafSectionsEquiv_naturality_left, h₁, map_zero]
-  have h₁ : F.obj.map (r ≫ E.f i).op (freeYonedaSheafSectionsEquiv J U F h) = 0 := by
-    rw [← hl, op_comp, op_comp, F.obj.map_comp, F.obj.map_comp, ConcreteCategory.comp_apply,
-      ConcreteCategory.comp_apply, h₀, map_zero, map_zero]
-  exact h₁.trans (map_zero (F.obj.map (r ≫ E.f i).op).hom).symm
+  rw [map_zero, ← hl, op_comp, F.obj.map_comp, ConcreteCategory.comp_apply, h₀, map_zero]
 
 /-- **The free resolution of a covering family.** For a covering family `E` of `U`, the free
 abelian sheaf on `U` is the quotient of the degree one term of the free complex of `E` by a sheaf

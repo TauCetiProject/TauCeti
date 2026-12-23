@@ -148,6 +148,8 @@ lemma of_isBilimit [IsFiltered I] {J : Type*} [Finite J] {X : J → A} {b : Bico
     rw [map_zero]
     ext j
     obtain ⟨θ, hθ⟩ := hψ j
+    -- `biproductAddEquiv` has no computation lemma. By definition its component at `j` is
+    -- precomposition with `b.ι j`.
     change (mk₀ (b.ι j)).comp (y.comp (mk₀ (K.map ψ)) (add_zero n)) (zero_add n) = 0
     rw [← comp_assoc_of_third_deg_zero, ← hθ, K.map_comp, ← mk₀_comp_mk₀,
       ← comp_assoc_of_third_deg_zero, hφ, zero_comp]
@@ -267,7 +269,7 @@ theorem isColimitOn_of_isResolved [IsFiltered I] {G P : ObjectProperty A}
       | zero => exact hG₀ X hX
       | succ m =>
         refine ⟨fun x ↦ ?_, fun i y hy ↦ ?_⟩
-        · obtain ⟨N, X', f, g, w, hN, hX', hS, hx⟩ := hG X hX m _ x
+        · obtain ⟨N, X', f, g, w, hN, -, hS, hx⟩ := hG X hX m _ x
           obtain ⟨z, rfl⟩ := contravariant_sequence_exact₃ hS _ _ hx (add_comm 1 m)
           obtain ⟨i, s, rfl⟩ := (ih m m.lt_succ_self hN).surj z
           exact ⟨i, hS.extClass.comp s (add_comm 1 m), comp_assoc_of_third_deg_zero _ _ _ _⟩
