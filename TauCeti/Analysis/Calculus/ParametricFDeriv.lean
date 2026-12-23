@@ -50,6 +50,7 @@ over a general nontrivially normed field, it is analyticity.
 * `TauCeti.hasDerivAt_parameterCurve_uncurry`, `TauCeti.hasDerivAt_timeSlice_uncurry`: the same
   for a curried function `u`, as directional derivatives of `uncurry u`.
 * `TauCeti.hasDerivAt_comp_prodMk`: the chain rule along a curve `s ↦ F (s, γ s)`.
+* `DifferentiableAt.hasDerivAt_comp_diag`: differentiation along the diagonal from both slices.
 * `TauCeti.hasFDerivAt_apply_snd_fst`: the derivative of `(x, (t, e)) ↦ F t x`, in terms of the
   parameter velocity and the derivative of the slice `F t`.
 * `ContDiffAt.deriv_parameterCurve_eventuallyEq_timeFDeriv`: near a point, the derivatives of the
@@ -314,6 +315,15 @@ theorem hasDerivAt_comp_prodMk {F : 𝕜 × E → F'} {γ : 𝕜 → E} {v : E} 
       (timeFDeriv F t (γ t) + spatialFDeriv (𝕜 := 𝕜) F (γ t) t v) t := by
   refine (hF.hasFDerivAt.comp_hasDerivAt t ((hasDerivAt_id t).prodMk hγ)).congr_deriv ?_
   rw [timeFDeriv_apply, spatialFDeriv_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
+
+/-- The derivative along the diagonal is the sum of the derivatives of the two slices. -/
+theorem _root_.DifferentiableAt.hasDerivAt_comp_diag {F : 𝕜 × 𝕜 → F'} {t : 𝕜} {a b : F'}
+    (hF : DifferentiableAt 𝕜 F (t, t))
+    (ha : HasDerivAt (fun s ↦ F (s, t)) a t) (hb : HasDerivAt (fun s ↦ F (t, s)) b t) :
+    HasDerivAt (fun s ↦ F (s, s)) (a + b) t := by
+  have hleft := (hasDerivAt_parameterCurve hF).unique ha
+  have hright := (hasFDerivAt_timeSlice hF).hasDerivAt.unique hb
+  simpa only [id_eq, hleft, hright] using hasDerivAt_comp_prodMk hF (hasDerivAt_id t)
 
 /-- A scalar function `F(t, x)` of a parameter and a point, viewed as a function of
 `(x, (t, e))` that ignores the extra coordinate `e`, has derivative

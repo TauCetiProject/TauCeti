@@ -78,6 +78,9 @@ image of `Finset.antidiagonal k` under `(i, j) ↦ (p ^ i, p ^ j)`.
 
 For coprime `m` and `n`, `Nat.Coprime.divisors_filter_pow_dvd_mul` splits the divisors `d` of
 `m * n` with `d ^ k ∣ m * n` as products of the corresponding divisors of `m` and of `n`.
+Accordingly, `Nat.Coprime.sum_divisors_mul_eq_mul` splits a sum over the divisors of `m * n` into
+the product of a sum over the divisors of `m` and one over the divisors of `n`, when each summand
+`f (d * e)` factors as `g d * h e`.
 
 For `N ≠ 0`, `TauCeti.nontrivialDivisorEquiv` identifies divisors greater than one with the
 subtype of `N.divisors` omitting the unit divisor. `TauCeti.pnatDvdEquivDivisors`,
@@ -640,5 +643,16 @@ theorem Coprime.divisors_filter_pow_dvd_mul {m n : ℕ} (hmn : m.Coprime n) (k :
         (dvd_of_mul_left_dvd hdk)
   · rintro ⟨a, b, ⟨⟨⟨ha, hm⟩, hak⟩, ⟨hb, hn⟩, hbk⟩, rfl⟩
     exact ⟨⟨mul_dvd_mul ha hb, mul_ne_zero hm hn⟩, mul_pow a b k ▸ mul_dvd_mul hak hbk⟩
+
+/-- **A divisor sum splits along a coprime factorization.** For coprime `m` and `n`, if each
+summand `f (d * e)`, for `d ∣ m` and `e ∣ n`, factors as `g d * h e`, then the sum of `f` over the
+divisors of `m * n` is the product of the sums of `g` over the divisors of `m` and of `h` over the
+divisors of `n`. -/
+theorem Coprime.sum_divisors_mul_eq_mul {R : Type*} [NonUnitalNonAssocSemiring R] {m n : ℕ}
+    (hmn : m.Coprime n) {f g h : ℕ → R}
+    (hfgh : ∀ d ∈ m.divisors, ∀ e ∈ n.divisors, f (d * e) = g d * h e) :
+    ∑ d ∈ (m * n).divisors, f d = (∑ d ∈ m.divisors, g d) * ∑ e ∈ n.divisors, h e := by
+  rw [Nat.divisors_mul, Finset.mul_def, sum_image hmn.mul_injOn_divisors, sum_product, sum_mul_sum]
+  exact sum_congr rfl fun d hd ↦ sum_congr rfl fun e he ↦ hfgh d hd e he
 
 end Nat

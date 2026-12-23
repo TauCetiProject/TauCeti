@@ -398,12 +398,18 @@ theorem convolutionLp_sub (hp : p ≠ ∞) {k₁ k₂ : E → ℝ} (hk₁ : Inte
   rw [sub_eq_add_neg, convolutionLp_add hp hk₁ hk₂.neg, convolutionLp_neg, ← sub_eq_add_neg]
 
 /-- **Associativity of convolution on `Lᵖ`.** For integrable kernels `k₁` and `k₂`, convolving
-an `Lᵖ` function with `k₁ ⋆ k₂` is convolving it with `k₂` and then with `k₁`. -/
-theorem convolutionLp_convolution [CompleteSpace F] (hp : p ≠ ∞) {k₁ k₂ : E → ℝ}
+an `Lᵖ` function with `k₁ ⋆ k₂` is convolving it with `k₂` and then with `k₁`. When `Lᵖ(μ; F)` is
+not complete, both sides vanish. -/
+theorem convolutionLp_convolution (hp : p ≠ ∞) {k₁ k₂ : E → ℝ}
     (hk₁ : Integrable k₁ μ) (hk₂ : Integrable k₂ μ) :
     convolutionLp (F := F) hp (k₁ ⋆[lsmul ℝ ℝ, μ] k₂) μ =
       (convolutionLp hp k₁ μ).comp (convolutionLp hp k₂ μ) := by
   ext1 f
+  by_cases hL : CompleteSpace (Lp F p μ)
+  swap
+  · rw [convolutionLp_apply hp (hk₁.integrable_convolution (lsmul ℝ ℝ) hk₂), comp_apply,
+      convolutionLp_apply hp hk₁, integral_of_not_completeSpace hL,
+      integral_of_not_completeSpace hL]
   set τ : E → Lp F p μ := fun y ↦ μ.translateLp p (-y) f with hτ
   have hτc : Continuous τ := (Measure.continuous_translateLp hp f).comp continuous_neg
   -- The integrand `(w, y) ↦ k₁(y) k₂(w - y) • f(· - w)` is integrable on `E × E`.
@@ -435,7 +441,7 @@ theorem convolutionLp_convolution [CompleteSpace F] (hp : p ≠ ∞) {k₁ k₂ 
 
 /-- Convolution operators commute: `k₁ ⋆ (k₂ ⋆ f) = k₂ ⋆ (k₁ ⋆ f)`. Both sides vanish when
 either kernel is not integrable. -/
-theorem convolutionLp_comp_comm [CompleteSpace F] (hp : p ≠ ∞) (k₁ k₂ : E → ℝ) :
+theorem convolutionLp_comp_comm (hp : p ≠ ∞) (k₁ k₂ : E → ℝ) :
     (convolutionLp (F := F) hp k₁ μ).comp (convolutionLp hp k₂ μ) =
       (convolutionLp hp k₂ μ).comp (convolutionLp hp k₁ μ) := by
   by_cases hk₁ : Integrable k₁ μ
@@ -616,9 +622,12 @@ theorem convolutionLp_nonneg (hp : p ≠ ∞) {k : E → ℝ} (hk : 0 ≤ᵐ[μ]
   · rw [convolutionLp_of_not_integrable hp hki, _root_.zero_apply]
 
 /-- **Convolution multiplies integrals**: for `f ∈ L¹`, `∫ k ⋆ f = (∫ k) • ∫ f`. Both sides
-vanish when `k` is not integrable. -/
-theorem integral_convolutionLp [CompleteSpace F] (k : E → ℝ) (f : Lp F 1 μ) :
+vanish when `k` is not integrable or `F` is not complete. -/
+theorem integral_convolutionLp (k : E → ℝ) (f : Lp F 1 μ) :
     ∫ x, convolutionLp ENNReal.one_ne_top k μ f x ∂μ = (∫ x, k x ∂μ) • ∫ x, f x ∂μ := by
+  by_cases hF : CompleteSpace F
+  swap
+  · rw [integral_of_not_completeSpace hF, integral_of_not_completeSpace hF, smul_zero]
   by_cases hk : Integrable k μ
   · rw [integral_congr_ae (convolutionLp_ae_eq_convolution_coeFn ENNReal.one_ne_top hk f),
       integral_convolution _ hk (L1.integrable_coeFn f), lsmul_apply]

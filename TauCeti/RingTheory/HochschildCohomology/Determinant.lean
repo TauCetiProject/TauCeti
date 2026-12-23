@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.HochschildCohomology.Normalized
+public import TauCeti.RingTheory.HochschildCohomology.Normalized.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Derivation.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Basic

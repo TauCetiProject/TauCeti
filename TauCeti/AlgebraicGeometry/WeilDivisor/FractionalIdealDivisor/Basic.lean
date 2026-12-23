@@ -192,16 +192,14 @@ lemma fractionalIdealDivisorAddEquiv_toPrincipalIdeal (x : Kˣ) :
       (OrderSystem.ofDedekindDomain R K).principalDivisor (Additive.ofMul x) :=
   fractionalIdealDivisor_toPrincipalIdeal x
 
-/-- The divisor of a prime `v`, regarded as an invertible fractional ideal, is the point divisor
-`[v]`. This is the non-vacuity check identifying the divisor map on generators. -/
+/-- The divisor of the invertible fractional ideal `v.unitOfPrime K` of a prime `v` is the point
+divisor `[v]`. This is the non-vacuity check identifying the divisor map on generators. -/
 @[simp]
-lemma fractionalIdealDivisor_asIdeal (v : HeightOneSpectrum R) :
-    fractionalIdealDivisor R K
-        (Additive.ofMul (Units.mk0 (v.asIdeal : FractionalIdeal R⁰ K)
-          (FractionalIdeal.coeIdeal_ne_zero.mpr v.ne_bot))) = ofPoint v := by
+lemma fractionalIdealDivisor_unitOfPrime (v : HeightOneSpectrum R) :
+    fractionalIdealDivisor R K (Additive.ofMul (v.unitOfPrime K)) = ofPoint v := by
   ext w
   rw [coeff_fractionalIdealDivisor]
-  simp only [toMul_ofMul, Units.val_mk0]
+  simp only [toMul_ofMul, coe_unitOfPrime]
   by_cases h : v = w
   · subst h
     rw [FractionalIdeal.count_self, coeff_ofPoint_self]

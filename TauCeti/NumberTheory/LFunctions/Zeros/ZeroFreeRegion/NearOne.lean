@@ -143,12 +143,7 @@ private theorem eventually_entireLFunction_ne_zero_of_level_le_pow (B : ℕ) :
   filter_upwards [eventually_LFunction_ne_zero_of_level_le_pow B] with y hzero q _ χ hq s hs
   rcases eq_or_ne s 1 with rfl | hs₁
   · exact χ.entireLFunction_ne_zero_of_one_le_re (by simp)
-  · by_cases hχ : χ = 1
-    · subst χ
-      rw [entireLFunction_one_apply hs₁]
-      exact mul_ne_zero (sub_ne_zero.2 hs₁) (hzero q 1 hq s hs hs₁)
-    · rw [entireLFunction_of_ne_one hχ]
-      exact hzero q χ hq s hs hs₁
+  · exact fun h ↦ hzero q χ hq s hs hs₁ (χ.entireLFunction_eq_zero_iff.1 h).1
 
 -- Compare the norm on the larger disc to the norm at a reference point to the right of one.
 private theorem norm_entireLFunction_le_mul_reference {B q : ℕ} [NeZero q]

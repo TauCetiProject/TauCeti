@@ -26,6 +26,8 @@ It has the properties of the Robbin–Salamon index of pairs:
   (`Matrix.UnitaryGroup.pairMaslovIndex_eq_of_souriau_eq`);
 * it is natural: moving both paths by the same path of unitary matrices does not change it
   (`Matrix.UnitaryGroup.pairMaslovIndex_mul_mul`);
+* moving only the first path by a loop `W` of unitary matrices based at the identity adds
+  `2 deg (det W)` to it (`Matrix.UnitaryGroup.pairMaslovIndex_mul_left`);
 * it is invariant under homotopies of the two paths fixing their endpoints
   (`Matrix.UnitaryGroup.pairMaslovIndex_eq_of_homotopic`);
 * it is additive under catenation (`Matrix.UnitaryGroup.pairMaslovIndex_trans`), under
@@ -53,6 +55,7 @@ inverse of `(δ t)⁻¹ γ t`.
 * `Matrix.UnitaryGroup.pairMaslovIndex`: the Maslov index of a pair of paths of Lagrangian frames.
 * `Matrix.UnitaryGroup.pairMaslovIndex_eq_of_souriau_eq`: independence of the frames.
 * `Matrix.UnitaryGroup.pairMaslovIndex_eq_of_homotopic`: the homotopy axiom.
+* `Matrix.UnitaryGroup.pairMaslovIndex_mul_left`: the loop axiom.
 * `Matrix.UnitaryGroup.pairMaslovIndex_trans`, `Matrix.UnitaryGroup.pairMaslovIndex_sum`: the
   catenation and direct-sum axioms.
 * `Matrix.UnitaryGroup.finrank_realImage_inv_mul_inf_realSubspace`: moving the second Lagrangian
@@ -137,6 +140,30 @@ symplectic, matrices does not change the pair index. -/
 theorem pairMaslovIndex_mul_mul {A B U V U' V' : unitaryGroup n ℂ} (Ψ : Path A B) (γ : Path U V)
     (δ : Path U' V') : pairMaslovIndex (Ψ.mul γ) (Ψ.mul δ) = pairMaslovIndex γ δ :=
   pairMaslovIndex_eq_maslovIndex _ _ _ fun t ↦ by simp [mul_assoc]
+
+/-- **The loop axiom.** Moving the first path of Lagrangians by a loop `W` of unitary matrices
+based at the identity adds twice the winding number of `t ↦ det (W t)` to the pair index:
+`μ(W Λ, Λ') = μ(Λ, Λ') + 2 deg (det W)`. -/
+theorem pairMaslovIndex_mul_left {U V U' V' : unitaryGroup n ℂ}
+    (W : Path (1 : unitaryGroup n ℂ) 1) (γ : Path U V) (δ : Path U' V') :
+    pairMaslovIndex (W.mul γ) δ =
+      pairMaslovIndex γ δ + 2 * Circle.degree (W.map continuous_detCircle) := by
+  -- The determinant of the Souriau map of `(δ t)⁻¹ W t γ t` is that of `(δ t)⁻¹ γ t` times
+  -- `det (W t) ^ 2`, and at the endpoints `W` is the identity.
+  have hangle : Circle.angleChange (detSouriauPath (δ.inv.mul (W.mul γ))) =
+      2 * Circle.angleChange (W.map continuous_detCircle) +
+        Circle.angleChange (detSouriauPath (δ.inv.mul γ)) := by
+    rw [Circle.angleChange_congr _ (((W.map continuous_detCircle).mul
+        (W.map continuous_detCircle)).mul (detSouriauPath (δ.inv.mul γ))) fun t ↦ by
+          simp only [detSouriauPath_apply, detCircle_souriau, Path.mul_apply, Path.inv_apply,
+            Path.map_coe, Function.comp_apply, map_mul, sq]
+          ac_rfl,
+      Circle.angleChange_mul, Circle.angleChange_mul, two_mul]
+  have hπ := Real.pi_pos.ne'
+  rw [pairMaslovIndex_def, pairMaslovIndex_def, maslovIndex_def, maslovIndex_def, hangle,
+    Circle.angleChange_eq_degree_mul, one_mul, one_mul]
+  field_simp
+  ring
 
 /-- **Homotopy invariance.** Homotopies of the two paths of frames relative to their endpoints do
 not change the pair index. -/

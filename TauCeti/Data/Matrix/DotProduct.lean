@@ -42,7 +42,9 @@ multiset.
 
 Relabelling the row and column indices of a rectangular matrix `M` along equivalences `e₁`, `e₂`
 preserves the pairing `(u, v) ↦ u ⬝ᵥ M *ᵥ v`, the bilinear pairing of `Pᵀ * N * Q` at `(x, y)`
-pulls back to `N` at `(P *ᵥ x, Q *ᵥ y)`, and pairing a finite sum `∑ j ∈ s, A j *ᵥ w j` with `u`
+pulls back to `N` at `(P *ᵥ x, Q *ᵥ y)`; so the pairing of `G * J` is invariant under
+`(A, B)` when `J * B = C * J`, `G * C = Pᵀ * G` and `P * A = 1`. Pairing a finite sum
+`∑ j ∈ s, A j *ᵥ w j` with `u`
 adjoins to `∑ j ∈ s, w j ⬝ᵥ (A j)ᵀ *ᵥ u`. Over a non-unital ring, the bilinear form of a matrix
 with its diagonal removed is its sum over ordered off-diagonal pairs.
 
@@ -67,6 +69,8 @@ the same affine change of the bilinear form of `A`.
   preserves the matrix pairing.
 * `Matrix.dotProduct_transpose_mul_mul_mulVec`: the bilinear pairing of `Pᵀ * N * Q` at `(x, y)`
   is that of `N` at `(P *ᵥ x, Q *ᵥ y)`.
+* `Matrix.dotProduct_mulVec_mul_mulVec_mulVec_eq_of_mul_eq`: if `J * B = C * J`,
+  `G * C = Pᵀ * G` and `P * A = 1`, the pairing of `G * J` is invariant under `(A, B)`.
 * `Matrix.sum_mulVec_dotProduct`: `(∑ j ∈ s, A j *ᵥ w j) ⬝ᵥ u = ∑ j ∈ s, w j ⬝ᵥ (A j)ᵀ *ᵥ u`.
 * `Matrix.dotProduct_mulVec_sub_diagonal_eq_sum_offDiag`: the zero-diagonal part of a matrix
   bilinear form over a non-unital ring is its sum over ordered off-diagonal pairs.
@@ -287,6 +291,23 @@ theorem dotProduct_transpose_mul_mul_mulVec {ι₁ ι₂ κ₁ κ₂ S : Type*}
     x ⬝ᵥ ((Pᵀ * N * Q) *ᵥ y) = (P *ᵥ x) ⬝ᵥ (N *ᵥ (Q *ᵥ y)) := by
   rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
     Matrix.vecMul_transpose]
+
+omit [Fintype m] [Fintype n] in
+/-- Invariance of the bilinear pairing of `G * J` at `(A *ᵥ x, B *ᵥ y)`: if `J * B = C * J`,
+`G * C = Pᵀ * G` and `P * A = 1`, then
+`(A *ᵥ x) ⬝ᵥ (G * J) *ᵥ (B *ᵥ y) = x ⬝ᵥ (G * J) *ᵥ y`. -/
+theorem dotProduct_mulVec_mul_mulVec_mulVec_eq_of_mul_eq {ι κ S : Type*} [CommSemiring S]
+    [Fintype ι] [Fintype κ] [DecidableEq κ] {A C P G : Matrix κ κ S} {B : Matrix ι ι S}
+    {J : Matrix κ ι S}
+    (hJ : J * B = C * J) (hG : G * C = Pᵀ * G) (hP : P * A = 1) (x : κ → S) (y : ι → S) :
+    (A *ᵥ x) ⬝ᵥ (G * J) *ᵥ (B *ᵥ y) = x ⬝ᵥ (G * J) *ᵥ y := by
+  rw [← dotProduct_transpose_mul_mul_mulVec]
+  congr 2
+  calc Aᵀ * (G * J) * B = Aᵀ * (G * (J * B)) := by rw [Matrix.mul_assoc, Matrix.mul_assoc G]
+    _ = Aᵀ * (G * C * J) := by rw [hJ, Matrix.mul_assoc G]
+    _ = (P * A)ᵀ * (G * J) := by
+      rw [hG, transpose_mul, Matrix.mul_assoc Aᵀ, Matrix.mul_assoc Pᵀ]
+    _ = G * J := by rw [hP, transpose_one, Matrix.one_mul]
 
 omit [Fintype m] in
 /-- Pairing a finite sum `∑ j ∈ s, A j *ᵥ w j` of images under a family of rectangular matrices

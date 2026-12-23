@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.BrunnMinkowski.Parallel
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.BoundedVariation.Ball
 import TauCeti.Analysis.BoundedVariation.Convex
+import TauCeti.Analysis.BoundedVariation.Isoperimetric.Basic
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -29,17 +30,18 @@ when `K` is a closed ball of positive radius
 (`ConvexBody.perimeter_pow_eq_iff_exists_eq_closedBall`). Balls have equality by
 `TauCeti.perimeter_ball_pow`, which fixes the constant.
 
-The perimeter is the first variation of parallel volume: the volume of `K + t • closedBall 0 1`
-has right derivative `P(K)` at `t = 0` (`Convex.hasDerivWithinAt_measureReal_add_smul_closedBall`).
-Hence its `n`-th root has right derivative `P(K) / (n V^(1 - 1/n))`
-(`ConvexBody.hasDerivWithinAt_volume_real_add_smul_closedBall_rpow`). By the Brunn–Minkowski
-inequality this root is concave and bounded below by `V^(1/n) + t ω_n^(1/n)`, so the derivative is
-at least `ω_n^(1/n)` (`ConvexBody.volume_real_rpow_le_of_hasDerivWithinAt`), which is the
-inequality, in the real-valued form `n ω_n^(1/n) V^(1 - 1/n) ≤ P(K)`
-(`ConvexBody.mul_volume_real_rpow_mul_le_perimeter_toReal`). The derivative equals `ω_n^(1/n)`
-exactly when `K` is a closed ball
-(`ConvexBody.hasDerivWithinAt_volume_real_add_smul_closedBall_rpow_iff_exists_eq_closedBall`),
-which is the equality case.
+The inequality, also in the real-valued form `n ω_n^(1/n) V^(1 - 1/n) ≤ P(K)`
+(`ConvexBody.mul_volume_real_rpow_mul_le_perimeter_toReal`), is the case of convex bodies of the
+sharp isoperimetric inequality for null-measurable sets of finite positive volume
+(`MeasureTheory.NullMeasurableSet.finrank_pow_mul_volume_ball_mul_volume_pow_le_perimeter_pow`).
+
+For the equality case, the perimeter is the first variation of parallel volume: the volume of
+`K + t • closedBall 0 1` has right derivative `P(K)` at `t = 0`
+(`Convex.hasDerivWithinAt_measureReal_add_smul_closedBall`). Hence its `n`-th root has right
+derivative `P(K) / (n V^(1 - 1/n))`
+(`ConvexBody.hasDerivWithinAt_volume_real_add_smul_closedBall_rpow`). By the equality case of the
+Brunn–Minkowski inequality this derivative equals `ω_n^(1/n)` exactly when `K` is a closed ball
+(`ConvexBody.hasDerivWithinAt_volume_real_add_smul_closedBall_rpow_iff_exists_eq_closedBall`).
 
 For a positive finite-volume set that agrees almost everywhere with a convex set, the
 compact-convex equality theorem is transported using
@@ -102,33 +104,19 @@ theorem mul_volume_real_rpow_mul_le_perimeter_toReal (K : ConvexBody E)
     (hK : volume (K : Set E) ≠ 0) :
     finrank ℝ E * volume.real (ball (0 : E) 1) ^ (finrank ℝ E : ℝ)⁻¹ *
         volume.real (K : Set E) ^ (1 - (finrank ℝ E : ℝ)⁻¹) ≤
-      (perimeter volume ⊤ (K : Set E)).toReal := by
-  rcases eq_or_ne (finrank ℝ E) 0 with hn | hn
-  · simp [hn]
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (Nat.pos_of_ne_zero hn)
-  let B : ConvexBody E := ⟨closedBall 0 1, convex_closedBall 0 1, isCompact_closedBall 0 1,
-    nonempty_closedBall.2 zero_le_one⟩
-  have hB : (B : Set E) = closedBall 0 1 := ConvexBody.coe_mk _ _ _ _
-  have hV : 0 < volume.real (K : Set E) :=
-    ENNReal.toReal_pos hK K.isCompact.measure_lt_top.ne
-  have h := K.volume_real_rpow_le_of_hasDerivWithinAt B hn
-    (hB ▸ K.hasDerivWithinAt_volume_real_add_smul_closedBall_rpow hK)
-  rw [hB, Measure.addHaar_real_closedBall_eq_addHaar_real_ball, le_div_iff₀ (by positivity)] at h
-  linarith
+      (perimeter volume ⊤ (K : Set E)).toReal :=
+  K.isCompact.measurableSet.nullMeasurableSet.mul_volume_real_rpow_mul_le_perimeter_toReal
+    K.isCompact.measure_lt_top.ne hK (K.convex.perimeter_lt_top K.isCompact.isBounded).ne
 
-/-- **The isoperimetric inequality for convex bodies.** In dimension `n ≥ 1`, a convex body `K`
-of positive volume satisfies `P(K)^n ≥ n^n ω_n |K|^(n-1)`, where `ω_n = volume (ball 0 1)`. -/
+/-- **The isoperimetric inequality for convex bodies.** In dimension `n`, a convex body `K` of
+positive volume satisfies `P(K)^n ≥ n^n ω_n |K|^(n-1)`, where `ω_n = volume (ball 0 1)`. -/
 theorem finrank_pow_mul_volume_ball_mul_volume_pow_le_perimeter_pow (K : ConvexBody E)
-    (hn : finrank ℝ E ≠ 0) (hK : volume (K : Set E) ≠ 0) :
+    (hK : volume (K : Set E) ≠ 0) :
     (finrank ℝ E : ℝ≥0∞) ^ finrank ℝ E * volume (ball (0 : E) 1) *
         volume (K : Set E) ^ (finrank ℝ E - 1) ≤
-      perimeter volume ⊤ (K : Set E) ^ finrank ℝ E := by
-  have hP : perimeter volume ⊤ (K : Set E) ≠ ⊤ :=
-    (K.convex.perimeter_lt_top K.isCompact.isBounded).ne
-  rw [finrank_pow_mul_volume_ball_mul_volume_pow_eq_ofReal K.isCompact.measure_lt_top.ne hn,
-    ← ENNReal.ofReal_toReal hP, ← ENNReal.ofReal_pow ENNReal.toReal_nonneg]
-  exact ENNReal.ofReal_le_ofReal
-    (pow_le_pow_left₀ (by positivity) (K.mul_volume_real_rpow_mul_le_perimeter_toReal hK) _)
+      perimeter volume ⊤ (K : Set E) ^ finrank ℝ E :=
+  K.isCompact.measurableSet.nullMeasurableSet
+    |>.finrank_pow_mul_volume_ball_mul_volume_pow_le_perimeter_pow K.isCompact.measure_lt_top.ne hK
 
 /-- **Equality in the isoperimetric inequality for convex bodies.** In dimension `n ≥ 1`, a
 convex body `K` of positive volume satisfies `P(K)^n = n^n ω_n |K|^(n-1)`, where
