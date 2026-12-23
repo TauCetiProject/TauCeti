@@ -18,7 +18,8 @@ topology, is a compact Hausdorff space on which `Equiv.Perm M` acts by the logic
 configurations of `Language.order` on `M`, through the codes `TauCeti.RelationalConfiguration.ofRel`
 of relations. So the action is jointly continuous when `M` is discrete.
 
-The strict linear orders on `M` form a closed invariant subset. The orbit closure
+The strict linear orders on `M` form a closed invariant subset, a compact space on which every
+subgroup of `Equiv.Perm M` acts, jointly continuously when `M` is discrete. The orbit closure
 `TauCeti.orbitClosure H r` of a relation `r` under a subgroup `H` of `Equiv.Perm M` is a closed
 `H`-invariant subset, and its points are described by finite restrictions: `s` lies in the orbit
 closure exactly when, on every finite set, `s` agrees with some translate `g • r`, `g ∈ H` (Kechris,
@@ -34,10 +35,8 @@ made here.
 * `TauCeti.BinRel M`: binary relations on `M`, with the product topology and the logic action.
 * `TauCeti.BinRel.homeomorphConfiguration`: the equivariant homeomorphism with the relational
   configurations of `Language.order`.
-* `TauCeti.BinRel.linearOrders M`: the strict linear orders on `M`.
+* `TauCeti.BinRel.linearOrders M`: the strict linear orders on `M`, as an invariant subset.
 * `TauCeti.BinRel.ofLT M`: the strict order of a linearly ordered `M`.
-* `TauCeti.BinRel.orbitClosure H r`: the closure of the `H`-orbit of `r`, as an `H`-invariant
-  subset.
 
 ## Main results
 
@@ -45,8 +44,7 @@ made here.
   with the relabelling action on configurations.
 * `TauCeti.BinRel.instContinuousSMulPerm`: on a discrete `M`, the action of `Equiv.Perm M` is
   jointly continuous.
-* `TauCeti.BinRel.isClosed_linearOrders`, `TauCeti.BinRel.smul_mem_linearOrders`: the linear
-  orders form a closed invariant subset.
+* `TauCeti.BinRel.isClosed_linearOrders`: the linear orders form a closed subset.
 * `TauCeti.BinRel.mem_orbitClosure_iff`: the orbit closure is described by finite restrictions.
 * `TauCeti.BinRel.orbitClosure_eq_linearOrders`: the orbit closure of a linear order is the space
   of linear orders when every linear order agrees on every finite set with one of its translates.
@@ -172,9 +170,12 @@ instance instContinuousSMulPerm [TopologicalSpace M] [DiscreteTopology M] :
 
 /-! ### Linear orders -/
 
-/-- The strict linear orders on `M`: the relations that are strict total orders. -/
-def linearOrders (M : Type w) : Set (BinRel M) :=
-  {r | IsStrictTotalOrder M fun x y => r x y = true}
+/-- The strict linear orders on `M`: the relations that are strict total orders, an invariant subset
+for the logic action. -/
+def linearOrders (M : Type w) : SubMulAction (Equiv.Perm M) (BinRel M) where
+  carrier := {r | IsStrictTotalOrder M fun x y => r x y = true}
+  smul_mem' g r (_ : IsStrictTotalOrder M fun x y => r x y = true) :=
+    g⁻¹.injective.isStrictTotalOrder_onFun fun x y => r x y = true
 
 /-- Unfolding lemma for `TauCeti.BinRel.linearOrders`. -/
 @[simp]
@@ -196,15 +197,9 @@ theorem mem_linearOrders_iff_forall {r : BinRel M} :
     exact (h₃ x y hne).elim hx hy
   · simp [h₁]
 
-/-- The linear orders are invariant under the logic action. -/
-theorem smul_mem_linearOrders (g : Equiv.Perm M) {r : BinRel M} (hr : r ∈ linearOrders M) :
-    g • r ∈ linearOrders M :=
-  have := mem_linearOrders.1 hr
-  mem_linearOrders.2 (g⁻¹.injective.isStrictTotalOrder_onFun fun x y => r x y = true)
-
 /-- **The linear orders form a closed subset**: each defining condition constrains finitely many
 coordinates. -/
-theorem isClosed_linearOrders : IsClosed (linearOrders M) := by
+theorem isClosed_linearOrders : IsClosed (linearOrders M : Set (BinRel M)) := by
   have continuous_eval_eval (x y : M) : Continuous fun r : BinRel M => r x y :=
     continuous_apply_apply (ρ := fun _ _ : M => Bool) x y
   have h₁ : IsClosed {r : BinRel M | ∀ x, r x x = false} := by
@@ -223,6 +218,10 @@ theorem isClosed_linearOrders : IsClosed (linearOrders M) := by
       ((continuous_eval_eval x y).prodMk (continuous_eval_eval y x))
   convert h₁.inter (h₂.inter h₃) using 1
   exact Set.ext fun _ => mem_linearOrders_iff_forall
+
+/-- The space of linear orders is compact. -/
+instance : CompactSpace (linearOrders M) :=
+  isCompact_iff_compactSpace.1 isClosed_linearOrders.isCompact
 
 /-- The strict order of a linearly ordered `M`. -/
 def ofLT (M : Type w) [LinearOrder M] : BinRel M := fun x y => decide (x < y)
@@ -276,11 +275,13 @@ theorem orbitClosure_eq_linearOrders {H : Subgroup (Equiv.Perm M)} {r : BinRel M
     (hall : ∀ (F : Finset M) (s : BinRel M), s ∈ linearOrders M →
       ∃ g : H, ∀ x ∈ F, ∀ y ∈ F, ((g : Equiv.Perm M) • r) x y = s x y) :
     (orbitClosure H r : Set (BinRel M)) = linearOrders M := by
-  rw [coe_orbitClosure]
-  refine Set.Subset.antisymm (closure_minimal ?_ isClosed_linearOrders) fun s hs =>
-    mem_orbitClosure.1 (mem_orbitClosure_iff.2 fun F => hall F s hs)
-  rintro _ ⟨g, rfl⟩
-  exact smul_mem_linearOrders (g : Equiv.Perm M) hr
+  -- the linear orders, as an `H`-invariant subset
+  let S : SubMulAction H (BinRel M) :=
+    { carrier := linearOrders M
+      smul_mem' := fun g _ hs => (linearOrders M).smul_mem (g : Equiv.Perm M) hs }
+  have hS : IsClosed (S : Set (BinRel M)) := isClosed_linearOrders
+  exact Set.Subset.antisymm ((orbitClosure_le_iff hS).2 hr) fun s hs =>
+    mem_orbitClosure_iff.2 fun F => hall F s hs
 
 end BinRel
 

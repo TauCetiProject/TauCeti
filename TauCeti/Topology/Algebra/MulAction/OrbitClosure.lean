@@ -14,7 +14,8 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 For a monoid `G` acting on a topological space `X` by continuous maps, the closure of the orbit of a
 point is a closed `G`-invariant subset. `TauCeti.orbitClosure G x` bundles it as a `SubMulAction`,
 so that it carries an action of `G`. It is the least closed invariant subset containing `x`. No
-topology on `G` is involved. For a group `G`, the same applies to the action of a subgroup.
+topology on `G` is involved. The same applies to the action of a submonoid or, for a group `G`, of a
+subgroup.
 
 ## Main definitions
 
@@ -29,11 +30,17 @@ topology on `G` is involved. For a group `G`, the same applies to the action of 
 
 public section
 
+/-- A submonoid acts by continuous maps when the whole monoid does, so that orbit closures under
+submonoids are available. -/
+instance Submonoid.continuousConstSMul {G X : Type*} [Monoid G] [MulAction G X] [TopologicalSpace X]
+    [ContinuousConstSMul G X] (S : Submonoid G) : ContinuousConstSMul S X where
+  continuous_const_smul c := continuous_const_smul (c : G)
+
 /-- A subgroup acts by continuous maps when the whole group does, so that orbit closures under
 subgroups are available. -/
 instance Subgroup.continuousConstSMul {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X]
-    [ContinuousConstSMul G X] (H : Subgroup G) : ContinuousConstSMul H X where
-  continuous_const_smul c := continuous_const_smul (c : G)
+    [ContinuousConstSMul G X] (H : Subgroup G) : ContinuousConstSMul H X :=
+  H.toSubmonoid.continuousConstSMul
 
 namespace TauCeti
 

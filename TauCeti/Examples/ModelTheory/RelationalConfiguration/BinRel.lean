@@ -13,7 +13,8 @@ import TauCeti.ModelTheory.RelationalConfiguration.BinRel
 # Regression examples: binary relations, linear orders and orbit closures
 
 The action of `S∞ = Equiv.Perm ℕ` on binary relations on `ℕ` is jointly continuous, and the
-linear orders form a compact invariant subset. The orbit closure of the order of `ℕ` under the full
+linear orders form a compact invariant subset, on which every subgroup of `S∞` acts jointly
+continuously. The orbit closure of the order of `ℕ` under the full
 permutation group is the space of all linear orders: a finite set with a given linear order embeds
 in `ℕ` as an order, and a permutation of `ℕ` extends the embedding. A transposition moves
 every linear order of `ℕ`, so the full permutation group fixes none of them.
@@ -27,8 +28,10 @@ open TauCeti BinRel
 -- The action of `S∞` on binary relations on `ℕ` is jointly continuous.
 example : ContinuousSMul (Equiv.Perm ℕ) (BinRel ℕ) := inferInstance
 
--- The linear orders form a compact subset.
-example : IsCompact (linearOrders ℕ) := isClosed_linearOrders.isCompact
+-- The linear orders form a compact space on which every subgroup acts jointly continuously.
+example : CompactSpace (linearOrders ℕ) := inferInstance
+
+example (H : Subgroup (Equiv.Perm ℕ)) : ContinuousSMul H (linearOrders ℕ) := inferInstance
 
 -- Under the full permutation group, the orbit closure of the order of `ℕ` is the space of all
 -- linear orders.
