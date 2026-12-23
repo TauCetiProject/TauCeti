@@ -81,9 +81,7 @@ theorem angle_ofReal_mul_mul_exp_mul_I {u : ℂ} (hu : u ≠ 0) {r t : ℝ} (hr 
     InnerProductGeometry.angle ((r : ℂ) * (u * Complex.exp (t * Complex.I))) u = |t| := by
   rw [← Complex.real_smul, InnerProductGeometry.angle_smul_left_of_pos _ _ hr]
   rcases eq_or_ne t (-π) with rfl | hπ
-  · rw [ofReal_neg, neg_mul, Complex.exp_neg, exp_pi_mul_I, inv_neg, inv_one, mul_neg_one,
-      InnerProductGeometry.angle_neg_left, InnerProductGeometry.angle_self hu, abs_neg,
-      abs_of_pos Real.pi_pos, sub_zero]
+  · simp [Complex.exp_neg, InnerProductGeometry.angle_neg_left, InnerProductGeometry.angle_self hu]
   · have ht' := abs_le.1 ht
     rw [angle_eq_abs_arg (mul_ne_zero hu (Complex.exp_ne_zero _)) hu,
       mul_div_cancel_left₀ _ hu, arg_exp_mul_I,
@@ -159,8 +157,9 @@ theorem eq_or_eq_neg_of_angle_eq {u v : Circle} {t : ℝ} (ht : Real.sin t ≠ 0
   have hre (t : ℝ) : Real.cos (angle ((u : ℂ) * exp (t * I)) (v : ℂ)) =
       ((u : ℂ) * starRingEnd ℂ v).re * Real.cos t -
         ((u : ℂ) * starRingEnd ℂ v).im * Real.sin t := by
-    simp [cos_angle, Complex.inner, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im,
-      Complex.mul_re]
+    have hnorm : ‖(u : ℂ) * exp (t * I)‖ = 1 := by simp
+    rw [cos_angle, hnorm, Circle.norm_coe, one_mul, div_one, Complex.inner]
+    simp only [map_mul, mul_re, mul_im, conj_re, conj_im, exp_ofReal_mul_I_re, exp_ofReal_mul_I_im]
     ring
   have him : ((u : ℂ) * starRingEnd ℂ v).im = 0 := by
     have h₃ := (hre t).symm.trans ((congrArg Real.cos h).trans (hre (-t)))

@@ -227,9 +227,7 @@ theorem interiorAngle_ofSimplePolygon_of_convex (p : SimplePolygon ℝ ℂ)
         (p.toPolygon j - p.toPolygon (finRotate _ j)) := by
   have h := (ofSimplePolygon p).interiorAngle_start_of_convex hp
     (ofSimplePolygonSideEquiv p (finRotate _ j))
-  rwa [Side.symm_next_ofSimplePolygonSideEquiv, Equiv.symm_apply_apply,
-    Side.start_ofSimplePolygonSideEquiv, Side.start_ofSimplePolygonSideEquiv,
-    Side.finish_ofSimplePolygonSideEquiv] at h
+  simpa using h
 
 /-- The interior angle at vertex `j + 1` of a simple polygon is `π` exactly when this vertex lies
 on the open segment between the vertices `j` and `j + 2`. -/
@@ -239,9 +237,7 @@ theorem interiorAngle_ofSimplePolygon_eq_pi_iff (p : SimplePolygon ℝ ℂ) (j :
         (p.toPolygon (finRotate _ (finRotate _ j))) := by
   have h := (ofSimplePolygon p).interiorAngle_start_eq_pi_iff
     (ofSimplePolygonSideEquiv p (finRotate _ j))
-  rwa [Side.symm_next_ofSimplePolygonSideEquiv, Equiv.symm_apply_apply,
-    Side.start_ofSimplePolygonSideEquiv, Side.start_ofSimplePolygonSideEquiv,
-    Side.finish_ofSimplePolygonSideEquiv] at h
+  simpa using h
 
 /-- **The angle sum of a simple polygon**: the interior angles of the table bounded by a simple
 polygon with `n` vertices sum to `(n - 2) * π`. -/

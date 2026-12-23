@@ -73,8 +73,8 @@ theorem closure_openSquare_sdiff :
 /-- The interior of the table is the open square minus the closed hole. -/
 theorem interior_closure_openSquare_sdiff :
     interior (closure (openSquare \ closedHole)) = openSquare \ closedHole := by
-  rw [closure_openSquare_sdiff, sdiff_eq, interior_inter, interior_compl, interior_reProdIm,
-    interior_Icc, closure_reProdIm, closure_Ioo (by norm_num), ← sdiff_eq]
+  rw [closure_openSquare_sdiff]
+  simp [sdiff_eq, interior_reProdIm, closure_reProdIm]
 
 /-- The outer square polygon bounds `[0, 3] × [0, 3]`. -/
 private theorem mem_boundary_outer {z : ℂ} :
