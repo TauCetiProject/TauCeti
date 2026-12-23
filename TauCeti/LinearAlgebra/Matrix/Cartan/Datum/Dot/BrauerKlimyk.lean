@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Coxeter.Inversion
 public import TauCeti.Data.Fintype.Fiber
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DotAction
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Action
 import TauCeti.GroupTheory.Coxeter.Length
 
 /-!
