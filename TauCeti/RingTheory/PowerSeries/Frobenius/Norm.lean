@@ -64,9 +64,8 @@ regular `p`.
 * `PowerSeries.norm_frobeniusAlgebra_X`: `N X = (-1) ^ (p - 1) * X`.
 * `PowerSeries.units_map_C_mem_frobeniusNormFixedUnits_iff`: the constant unit `C c` is
   norm-fixed if and only if `c ^ (p - 1) = 1`.
-* `PowerSeries.map_norm_frobeniusAlgebra_eq_norm` identifies the specialized norm when the
-  scalar maps agree and the powers of the image of `Y` form a basis.
-* `PowerSeries.map_norm_frobeniusAlgebra_eq_norm_of_powerBasis` uses a power basis of degree `p`.
+* `PowerSeries.map_norm_frobeniusAlgebra_eq_norm_of_powerBasis` identifies the specialized norm
+  when the scalar maps agree and the image of `Y` generates a power basis of degree `p`.
 * `PowerSeries.map_norm_frobeniusAlgebra` gives compatibility with change of coefficients.
 * `PowerSeries.map_norm_frobeniusAlgebra_ringEquiv` gives it for a coefficient isomorphism, with
   no condition on `p` or the rings.
@@ -170,19 +169,6 @@ theorem norm_frobeniusAlgebra_X : N X = (-1) ^ (p - 1) * X := by
 
 /-! ### Specialization and change of coefficients -/
 
-/-- The determinant norm specializes when `t (φ a) = algebraMap A B (g a)` for all `a`
-and `1, t (1 + X), …, t (1 + X) ^ (p - 1)` form the given `A`-basis of `B`. -/
-theorem map_norm_frobeniusAlgebra_eq_norm {A B : Type*} [CommRing A] [Ring B] [Algebra A B]
-    (b : Module.Basis (Fin p) A B) (g : R⟦X⟧ →+* A) (t : R⟦X⟧ →+* B)
-    (ht : ∀ a, t (frobeniusSubst R p a) = algebraMap A B (g a))
-    (hb : ∀ i, b i = t (1 + X) ^ i.val) (f : R⟦X⟧) : g (N f) = Algebra.norm A (t f) := by
-  let := frobeniusAlgebra R p
-  refine (frobeniusBasis R p hp).map_norm_eq_norm b g t ?_ ?_ f
-  · intro a
-    rw [algebraMap_frobeniusAlgebra_apply, ht]
-  · intro i
-    rw [hb, frobeniusBasis_apply, map_pow]
-
 /-- The norm specializes when `t (φ a) = algebraMap A B (g a)` for all `a` and the powers
 of `t (1 + X)` form the given degree-`p` power basis of `B` over `A`. -/
 theorem map_norm_frobeniusAlgebra_eq_norm_of_powerBasis {A B : Type*}
@@ -190,9 +176,13 @@ theorem map_norm_frobeniusAlgebra_eq_norm_of_powerBasis {A B : Type*}
     (b : PowerBasis A B) (hd : b.dim = p) (g : R⟦X⟧ →+* A) (t : R⟦X⟧ →+* B)
     (ht : ∀ a, t (frobeniusSubst R p a) = algebraMap A B (g a))
     (hx : t (1 + X) = b.gen) (f : R⟦X⟧) : g (N f) = Algebra.norm A (t f) := by
-  refine map_norm_frobeniusAlgebra_eq_norm p hp (b.basis.reindex (finCongr hd)) g t ht ?_ f
-  intro i
-  rw [Module.Basis.reindex_apply, b.basis_eq_pow, hx, finCongr_symm_apply, Fin.val_cast]
+  let := frobeniusAlgebra R p
+  refine (frobeniusBasis R p hp).map_norm_eq_norm (b.basis.reindex (finCongr hd)) g t ?_ ?_ f
+  · intro a
+    rw [algebraMap_frobeniusAlgebra_apply, ht]
+  · intro i
+    rw [Module.Basis.reindex_apply, b.basis_eq_pow, finCongr_symm_apply, Fin.val_cast,
+      frobeniusBasis_apply, map_pow, hx]
 
 /-- For prime `p`, the determinant norm commutes with coefficient homomorphisms
 between `p`-adically complete commutative rings with regular `p`. -/
@@ -201,11 +191,11 @@ theorem map_norm_frobeniusAlgebra {S : Type*} [CommRing S]
     (hp' : IsSMulRegular S (p : S)) (ι : R →+* S) (f : R⟦X⟧) :
     map ι (N f) = @Algebra.norm S⟦X⟧ S⟦X⟧ _ _ (frobeniusAlgebra S p) (map ι f) := by
   let := frobeniusAlgebra S p
-  refine map_norm_frobeniusAlgebra_eq_norm p hp (frobeniusBasis S p hp') (map ι) (map ι) ?_ ?_ f
+  refine map_norm_frobeniusAlgebra_eq_norm_of_powerBasis p hp (frobeniusPowerBasis S p hp')
+    (frobeniusPowerBasis_dim ..) (map ι) (map ι) ?_ ?_ f
   · intro a
     rw [algebraMap_frobeniusAlgebra_apply, map_frobeniusSubst]
-  · intro i
-    simp
+  · simp
 
 end Basis
 
@@ -215,14 +205,11 @@ theorem map_norm_frobeniusAlgebra_ringEquiv {S : Type*} [CommRing S] (e : R ≃+
       @Algebra.norm S⟦X⟧ S⟦X⟧ _ _ (frobeniusAlgebra S p) (map (e : R →+* S) f) := by
   let := frobeniusAlgebra R p
   let := frobeniusAlgebra S p
-  let E : R⟦X⟧ ≃+* S⟦X⟧ := RingEquiv.ofRingHom (map (e : R →+* S)) (map (e.symm : S →+* R))
-    (RingHom.ext (map_map_symm e)) (RingHom.ext (map_symm_map e))
-  have hE (g : R⟦X⟧) : E g = map (e : R →+* S) g := RingEquiv.ofRingHom_apply ..
-  have h := Algebra.norm_eq_of_equiv_equiv E E (RingHom.ext fun a ↦ by
-    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, hE,
-      algebraMap_frobeniusAlgebra_apply, algebraMap_frobeniusAlgebra_apply, hE,
+  have h := Algebra.norm_eq_of_equiv_equiv (mapEquiv e) (mapEquiv e) (RingHom.ext fun a ↦ by
+    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, mapEquiv_apply,
+      algebraMap_frobeniusAlgebra_apply, algebraMap_frobeniusAlgebra_apply, mapEquiv_apply,
       map_frobeniusSubst]) f
-  rwa [E.eq_symm_apply, hE, hE] at h
+  rwa [(mapEquiv e).eq_symm_apply, mapEquiv_apply, mapEquiv_apply] at h
 
 /-! ### The corrected norm -/
 
