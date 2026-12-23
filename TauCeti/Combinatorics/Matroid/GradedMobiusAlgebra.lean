@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Basis.Basic
-public import Mathlib.LinearAlgebra.Finsupp.LSum
+public import Mathlib.LinearAlgebra.Basis.Bilinear
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -121,12 +121,12 @@ noncomputable def y (F : M.Flat) : M.GradedMobiusAlgebra R :=
 
 @[simp]
 theorem basis_apply (F : M.Flat) : basis M R F = y F :=
-  (rfl)
+  congrFun Finsupp.coe_basisSingleOne F
 
 /-- The coordinates of the basis vector `y_F`. -/
 @[simp]
-theorem repr_y (F : M.Flat) : (basis M R).repr (y F) = Finsupp.single F 1 :=
-  (basis M R).repr_self F
+theorem repr_y (F : M.Flat) : (basis M R).repr (y F) = Finsupp.single F 1 := by
+  rw [← basis_apply, Basis.repr_self]
 
 /-- An element lies in the span of the basis vectors `y F` of the flats in `s` exactly when its
 coordinates vanish outside `s`. -/
@@ -168,7 +168,7 @@ protected theorem mul_comm (f g : M.GradedMobiusAlgebra R) : mul M R f g = mul M
   classical
   suffices h : (mul M R).flip = mul M R by
     rw [← LinearMap.flip_apply (mul M R) g f, h]
-  refine (basis M R).ext fun F ↦ (basis M R).ext fun G ↦ ?_
+  refine LinearMap.ext_basis (basis M R) (basis M R) fun F G ↦ ?_
   simp only [LinearMap.flip_apply, basis_apply, mul_y_y, add_comm (M.eRk G), sup_comm G]
 
 /-- The basis vector `y ⊥` of the flat of loops is a left unit for the product. -/
@@ -336,8 +336,9 @@ instance [M.RankFinite] : SetLike.GradedMonoid (M.gradedMobiusGrading R) where
   mul_mem _ _ _ _ := mul_mem_gradedMobiusGrading
 
 /-- The graded pieces of the graded Möbius algebra form a direct sum decomposition. -/
-theorem isInternal_gradedMobiusGrading : DirectSum.IsInternal (M.gradedMobiusGrading R) :=
-  (basis M R).isInternal_span_image_fiber fun F ↦ (M.eRk F).toNat
+theorem isInternal_gradedMobiusGrading : DirectSum.IsInternal (M.gradedMobiusGrading R) := by
+  have h := (basis M R).isInternal_span_image_fiber fun F ↦ (M.eRk F).toNat
+  rwa [show ⇑(basis M R) = y from funext basis_apply] at h
 
 /-- For a matroid of finite rank, the graded Möbius algebra is graded by the rank of flats. -/
 noncomputable instance [M.RankFinite] : GradedAlgebra (M.gradedMobiusGrading R) where
@@ -362,7 +363,7 @@ theorem map_mul_of_map_y_mul_y {A : Type*} [NonUnitalNonAssocSemiring A] [Module
   -- Both sides are bilinear in `f` and `g`, so it suffices to compare them on basis vectors.
   suffices H : (mul M R).compr₂ φ = (LinearMap.mul R A).compl₁₂ φ φ from
     LinearMap.congr_fun₂ H f g
-  refine (basis M R).ext fun F ↦ (basis M R).ext fun G ↦ ?_
+  refine LinearMap.ext_basis (basis M R) (basis M R) fun F G ↦ ?_
   simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply', mul_apply,
     basis_apply]
   exact h F G
@@ -463,8 +464,8 @@ theorem irrelevant_pow_eq_bot {n : ℕ} (hn : M.eRank < n) :
 nilpotent. -/
 theorem isNilpotent_irrelevant :
     IsNilpotent (HomogeneousIdeal.irrelevant (M.gradedMobiusGrading R)).toIdeal := by
-  obtain ⟨r, hr⟩ := ENat.ne_top_iff_exists.1 (M.eRank_ne_top_iff.2 inferInstance)
-  exact ⟨r + 1, irrelevant_pow_eq_bot (by rw [← hr]; exact_mod_cast Nat.lt_succ_self r)⟩
+  obtain ⟨n, hn⟩ := ENat.exists_nat_gt (M.eRank_ne_top_iff.2 inferInstance)
+  exact ⟨n, irrelevant_pow_eq_bot hn⟩
 
 variable (M) in
 /-- The quotient of the graded Möbius algebra by its irrelevant ideal is the coefficient ring,
@@ -476,9 +477,10 @@ noncomputable def quotientIrrelevantAlgEquiv {R : Type*} [CommRing R] :
     Ideal.quotientKerAlgEquivOfSurjective fun r ↦ ⟨algebraMap R _ r, (augmentation M R).commutes r⟩
 
 /-- The isomorphism of the quotient by the irrelevant ideal with `R` is induced by the
-augmentation. This is not a simp lemma: simp rewrites the irrelevant ideal in the type of
-`Matroid.GradedMobiusAlgebra.quotientIrrelevantAlgEquiv` by `HomogeneousIdeal.toIdeal_irrelevant`,
-so the left-hand side is not in simp normal form. -/
+augmentation. It is a `simp↓` lemma, firing before simp rewrites the irrelevant ideal in the type
+of `Matroid.GradedMobiusAlgebra.quotientIrrelevantAlgEquiv` by
+`HomogeneousIdeal.toIdeal_irrelevant`. -/
+@[simp↓]
 theorem quotientIrrelevantAlgEquiv_mk {R : Type*} [CommRing R] (f : M.GradedMobiusAlgebra R) :
     quotientIrrelevantAlgEquiv M (Ideal.Quotient.mk _ f) = augmentation M R f := by
   rw [quotientIrrelevantAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk]

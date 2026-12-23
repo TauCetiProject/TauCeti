@@ -73,8 +73,9 @@ its lattice of flats.
   join exactly when finite bases of the two are disjoint with independent union.
 * `Matroid.Flat.eRk_eq_zero_iff`, `Matroid.Flat.eRk_sup_le`: the flat of loops is the only flat
   of rank zero, and the rank is subadditive on joins.
-* `Matroid.Flat.toNat_eRk_eq_zero_iff`, `Matroid.Flat.toNat_eRk_sup_of_eRk_add_eq`: the same
-  facts for ranks of flats of finite rank read as natural numbers.
+* `Matroid.Flat.toNat_eRk_eq_zero_iff`, `Matroid.Flat.toNat_eRk_sup_of_eRk_add_eq`: for flats
+  of finite rank, the rank read as a natural number still vanishes exactly on the flat of loops,
+  and the ranks read as natural numbers add up on a join whenever the extended ranks do.
 * `Matroid.Flat.eRk_add_eRk_eq_and_eRk_sup_add_eRk_eq_iff`: when the outer two of three flats
   have finite rank, the condition that the ranks of the three flats add up to the rank of their
   join does not depend on the bracketing.
@@ -329,6 +330,7 @@ lemma eRk_lt_eRk_of_lt {F G : M.Flat} (h : F < G) (hF : M.IsRkFinite F) :
   rwa [F.isFlat.closure, G.isFlat.closure, SetLike.coe_set_eq] at this
 
 /-- The bottom flat, the flat of loops, is the only flat of rank zero. -/
+@[simp]
 lemma eRk_eq_zero_iff {F : M.Flat} : M.eRk F = 0 ↔ F = ⊥ := by
   rw [M.eRk_eq_zero_iff F.coe_subset_ground, ← coe_bot, SetLike.coe_subset_coe, le_bot_iff]
 
@@ -365,27 +367,19 @@ lemma eRk_add_eRk_eq_and_eRk_sup_add_eRk_eq_iff {F G K : M.Flat} (hF : M.IsRkFin
   have h₃ := eRk_sup_le G K
   have h₄ := eRk_sup_le F (G ⊔ K)
   rw [sup_assoc] at h₂ ⊢
-  by_cases hG : M.IsRkFinite G
-  · have tF := eRk_ne_top_iff.2 hF
-    have tG := eRk_ne_top_iff.2 hG
-    have tK := eRk_ne_top_iff.2 hK
-    have tFG := ne_top_of_le_ne_top (WithTop.add_ne_top.2 ⟨tF, tG⟩) h₁
-    have tGK := ne_top_of_le_ne_top (WithTop.add_ne_top.2 ⟨tG, tK⟩) h₃
-    have tFGK := ne_top_of_le_ne_top (WithTop.add_ne_top.2 ⟨tF, tGK⟩) h₄
-    lift M.eRk F to ℕ using tF with a
-    lift M.eRk G to ℕ using tG with b
-    lift M.eRk K to ℕ using tK with c
-    lift M.eRk (F ⊔ G : M.Flat) to ℕ using tFG with d
-    lift M.eRk (G ⊔ K : M.Flat) to ℕ using tGK with e
-    lift M.eRk (F ⊔ (G ⊔ K) : M.Flat) to ℕ using tFGK with f
-    norm_cast at *
-    omega
-  · have hsup {X Y : M.Flat} (hXY : G ≤ X ⊔ Y) : M.eRk (X ⊔ Y : M.Flat) = ⊤ :=
-      top_le_iff.1 <| (eRk_eq_top_iff.2 hG).symm.trans_le <|
-        M.eRk_mono (SetLike.coe_subset_coe.2 hXY)
-    rw [eRk_eq_top_iff.2 hG, hsup le_sup_right, hsup le_sup_left,
-      hsup (le_sup_left.trans le_sup_right : G ≤ F ⊔ (G ⊔ K))]
-    simp
+  -- Both conditions say that the three ranks add up to at most the rank of the join: the
+  -- reverse inequalities are subadditivity, and the finite outer ranks cancel.
+  have tF := eRk_ne_top_iff.2 hF
+  have tK := eRk_ne_top_iff.2 hK
+  refine (?_ : _ ↔ M.eRk F + M.eRk G + M.eRk K ≤ M.eRk (F ⊔ (G ⊔ K) : M.Flat)).trans
+    (Iff.symm ?_)
+  · refine ⟨fun ⟨h, h'⟩ ↦ by rw [h, h'], fun h ↦ ?_⟩
+    have hd := le_antisymm h₁ ((ENat.add_le_add_iff_right tK).1 (h.trans h₂))
+    exact ⟨hd.symm, le_antisymm (by rwa [hd]) h₂⟩
+  · refine ⟨fun ⟨h, h'⟩ ↦ by rw [add_assoc, h, h'], fun h ↦ ?_⟩
+    rw [add_assoc] at h
+    have he := le_antisymm h₃ ((ENat.add_le_add_iff_left tF).1 (h.trans h₄))
+    exact ⟨he.symm, le_antisymm (by rwa [he]) h₄⟩
 
 /-- Bases of two flats together span the join of the flats. -/
 lemma closure_union_eq_sup_of_isBasis' {F G : M.Flat} {I J : Set α} (hI : M.IsBasis' I F)
