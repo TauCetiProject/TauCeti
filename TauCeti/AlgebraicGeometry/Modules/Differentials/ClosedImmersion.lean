@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!

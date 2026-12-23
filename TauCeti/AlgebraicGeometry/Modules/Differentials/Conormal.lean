@@ -7,14 +7,12 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
 public import TauCeti.AlgebraicGeometry.NormalCone.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 import TauCeti.AlgebraicGeometry.Modules.Differentials.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
@@ -57,7 +55,9 @@ follow because the opens `i⁻¹ U` form a basis of `Z`.
   `Z` is smooth over `R`.
 * `AlgebraicGeometry.Scheme.Hom.conormalMap`: the conormal map `C_i ⟶ i^* Ω_{X/R}` of a closed
   immersion `i : Y ⟶ X`, obtained from that of its ideal sheaf through `Y ≅ V(ker i)`, and killed
-  by the cotangent map (`AlgebraicGeometry.Scheme.Hom.conormalMap_comp_cotangentMap`).
+  by the cotangent map (`AlgebraicGeometry.Scheme.Hom.conormalMap_comp_cotangentMap`). It sends
+  the class of a local section of `ker i` to the restriction of its differential
+  (`AlgebraicGeometry.Scheme.Hom.conormalMap_app_pullbackSections`).
 
 ## References
 
@@ -382,6 +382,49 @@ theorem conormalMap_def :
       ((Modules.pullbackComp i.toImage i.imageι).app (X.relativeDifferentials R)).hom ≫
       ((Modules.pullbackCongr i.toImage_imageι).app (X.relativeDifferentials R)).hom :=
   (rfl)
+
+/-- The conormal map of a closed immersion `i` sends the class in the conormal sheaf of a local
+section `s` of the ideal sheaf of `i` to the restriction along `i` of its differential `ds`. -/
+theorem conormalMap_app_pullbackSections (U : X.Opens) (s : Γ(i.ker.sheaf, U)) :
+    -- The conormal sheaf is typed as a sheaf of modules, so `Modules.Hom.app` is not found by
+    -- dot notation on these morphisms.
+    Modules.Hom.app (i.conormalMap R) (i ⁻¹ᵁ U)
+        (Modules.Hom.app i.conormalObjIsoPullbackKer.inv (i ⁻¹ᵁ U)
+          (i.pullbackSections i.ker.sheaf U s)) =
+      i.pullbackSections (X.relativeDifferentials R) U
+        ((X.universalDerivation R).d (i.ker.sheafι.app U s)) := by
+  have hV : i ⁻¹ᵁ U ≤ i.toImage ⁻¹ᵁ (i.imageι ⁻¹ᵁ U) := by
+    rw [← Scheme.Hom.comp_preimage, i.toImage_imageι]
+  -- Rewriting `conormalMap_def` inside the sections is not type-correct, because the conormal
+  -- sheaf is typed as a sheaf of modules, so the composite is computed as a morphism first.
+  have e : (i.conormalObjIsoPullbackKer.inv ≫ i.conormalMap R :
+      (Modules.pullback i).obj i.ker.sheaf ⟶ (Modules.pullback i).obj (X.relativeDifferentials R)) =
+      ((Modules.pullbackCongr i.toImage_imageι.symm).app i.ker.sheaf).hom ≫
+        ((Modules.pullbackComp i.toImage i.imageι).app i.ker.sheaf).inv ≫
+        (Modules.pullback i.toImage).map (i.ker.conormalMap R) ≫
+        ((Modules.pullbackComp i.toImage i.imageι).app (X.relativeDifferentials R)).hom ≫
+        ((Modules.pullbackCongr i.toImage_imageι).app (X.relativeDifferentials R)).hom := by
+    rw [conormalMap_def]
+    exact Iso.inv_hom_id_assoc _ _
+  refine (ConcreteCategory.congr_hom (congrArg (Modules.Hom.app · (i ⁻¹ᵁ U)) e) _).trans ?_
+  rw [← Scheme.Hom.pullbackSectionsLE_self]
+  simp only [Modules.Hom.comp_app, ConcreteCategory.comp_apply, Iso.app_hom, Iso.app_inv]
+  rw [Scheme.Hom.pullbackSectionsLE_congr _ _ _ _ _ i.toImage_imageι.symm,
+    Scheme.Hom.pullbackSectionsLE_comp _ _ _ _ (i.imageι ⁻¹ᵁ U) le_rfl hV,
+    Scheme.Hom.pullbackSectionsLE_naturality, Scheme.Hom.pullbackSectionsLE_self,
+    IdealSheafData.conormalMap_app_pullbackSections]
+  -- The rest is the comparison of iterated and direct pullback of sections; `rw` cannot see these
+  -- patterns because of the mismatch between `SheafOfModules` and `Scheme.Modules`.
+  let x := (X.universalDerivation R).d (i.ker.sheafι.app U s)
+  let c := ((Modules.pullbackCongr i.toImage_imageι).hom.app (X.relativeDifferentials R)).app
+    (i ⁻¹ᵁ U)
+  exact (congrArg (fun z ↦ c (((Modules.pullbackComp i.toImage i.imageι).hom.app
+      (X.relativeDifferentials R)).app (i ⁻¹ᵁ U) (i.toImage.pullbackSectionsLE _ _ _ hV z)))
+      (Scheme.Hom.pullbackSectionsLE_self i.imageι _ U x).symm).trans
+    ((congrArg c
+      (Scheme.Hom.pullbackSectionsLE_comp_hom i.imageι _ U i.toImage _ le_rfl hV x)).trans
+      ((Scheme.Hom.pullbackSectionsLE_congr _ _ U _ _ i.toImage_imageι x).trans
+        (Scheme.Hom.pullbackSectionsLE_self i _ U x)))
 
 /-- Differentiating a local function vanishing on `Y` gives zero in the differentials of `Y`:
 the conormal map of a closed immersion `i` composed with its cotangent map is zero. -/
