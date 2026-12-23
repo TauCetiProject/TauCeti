@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Graph
 import TauCeti.Topology.Connected.Basic
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # Horizontal lifts of paths along an Ehresmann connection
@@ -368,14 +369,6 @@ theorem exists_isOpen_lipschitzOnWith_chartLift {x₀ : P} (hf : ContMDiffAt I J
     interior_subset.trans (inter_subset_left.trans inter_subset_right),
     fun p hp ↦ (interior_subset hp).2, K, hK.mono hUN⟩
 
-/-- A Lipschitz bound for the horizontal lift in charts on `U` makes the coefficient
-`(u, p) ↦ G p` of the graph connection on `F × E` locally Lipschitz on `univ ×ˢ U`. -/
-private theorem locallyLipschitzOn_chartLift_snd {x₀ : P} {U : Set E} {K : ℝ≥0}
-    (hK : LipschitzOnWith K (hD.chartLift x₀) U) :
-    LocallyLipschitzOn (univ ×ˢ U) (fun q : F × E ↦ hD.chartLift x₀ q.2) := fun _ _ ↦
-  ⟨K * 1, univ ×ˢ U, self_mem_nhdsWithin,
-    hK.comp LipschitzWith.prod_snd.lipschitzOnWith fun _ hq ↦ hq.2⟩
-
 end Regularity
 
 /-- **Local existence of horizontal lifts.** Let `D` be a `C¹` Ehresmann connection on a map `f`
@@ -387,7 +380,8 @@ theorem exists_isHorizontalLiftOn [CompleteSpace E] (hD : IsEhresmannConnection 
     (hγ : ContMDiffOn 𝓘(ℝ, ℝ) J 1 γ T) (hT : IsOpen T) (ht₀ : t₀ ∈ T) (hx₀ : f x₀ = γ t₀) :
     ∃ ε > 0, ∃ c : ℝ → P, c t₀ = x₀ ∧ IsHorizontalLiftOn f D γ c (Ioo (t₀ - ε) (t₀ + ε)) := by
   obtain ⟨U, hU, hx₀U, hUt, hUf, K, hK⟩ := hD.exists_isOpen_lipschitzOnWith_chartLift hf hx₀I
-  have hA := locallyLipschitzOn_chartLift_snd hD hK
+  have hA : LocallyLipschitzOn (univ ×ˢ U) fun q : F × E ↦ hD.chartLift x₀ q.2 :=
+    (hK.comp LipschitzWith.prod_snd.lipschitzOnWith mapsTo_snd_prod).locallyLipschitzOn
   -- The times of `T` at which `γ` lies in the chart at `f x₀`, where `ψ ∘ γ` is `C¹`.
   obtain ⟨hT₀, hγ₀⟩ := hγ.isOpen_and_contDiffOn_extChartAt_comp hT (f x₀)
   set ψ := extChartAt J (f x₀)
@@ -429,7 +423,8 @@ theorem eventuallyEq_of_isHorizontalLiftOn (hD : IsEhresmannConnection I J 1 f D
     (h : c₁ t₀ = c₂ t₀) : c₁ =ᶠ[𝓝 t₀] c₂ := by
   set x₀ := c₁ t₀
   obtain ⟨U, hU, hx₀U, -, -, K, hK⟩ := hD.exists_isOpen_lipschitzOnWith_chartLift hf hI
-  have hA := locallyLipschitzOn_chartLift_snd hD hK
+  have hA : LocallyLipschitzOn (univ ×ˢ U) fun q : F × E ↦ hD.chartLift x₀ q.2 :=
+    (hK.comp LipschitzWith.prod_snd.lipschitzOnWith mapsTo_snd_prod).locallyLipschitzOn
   -- Work at the interior times of `s` at which `γ` lies in the chart at `f x₀`.
   obtain ⟨hT₀, hγ₀⟩ :=
     (hγ.mono interior_subset).isOpen_and_contDiffOn_extChartAt_comp isOpen_interior (f x₀)
