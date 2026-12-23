@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension
+public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.Basic
 import TauCeti.Analysis.AbsoluteValue.Discrete
 import TauCeti.Analysis.AbsoluteValue.Extension.Tower
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
@@ -134,8 +134,8 @@ private theorem exists_uniformizer_of_mem_extendAbsValues {u : AbsoluteValue L �
   obtain ⟨⟨v, P⟩, rfl⟩ := hu
   rw [extendNonarch_mk]
   have hv := isNonarchimedean _ v.property
-  obtain ⟨π, h0, h1, hπ⟩ := exists_uniformizer v.property
-  refine exists_uniformizer_of_forall_eq_zpow ?_ h0 h1 fun y hy ↦ ?_
+  obtain ⟨π, h0, -, hπ⟩ := exists_uniformizer v.property
+  refine exists_uniformizer_of_forall_eq_zpow ?_ h0.ne' fun y hy ↦ ?_
   · exact (isEquiv_normalizedExtension hv P).isNontrivial_congr.mp
       ((isNontrivial_iff_of_liesOver _ v.val).mpr (isNontrivial_of_mem_nonarchAbsVal v.property))
   · obtain ⟨a, ha⟩ := exists_apply_eq_normalizedExtension hv P y

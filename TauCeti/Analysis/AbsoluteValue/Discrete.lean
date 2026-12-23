@@ -20,7 +20,7 @@ that the value group is discrete in the positive reals. For a nontrivial absolut
 this is also the criterion for its valuation ring to be a discrete valuation ring.
 
 `AbsoluteValue.exists_uniformizer_of_forall_eq_zpow` gives a uniformizer of a nontrivial absolute
-value whose values are powers of one real number.
+value whose nonzero values are powers of one real number.
 
 The bridge is Mathlib's `Subgroup.isCyclic_iff_discreteTopology` applied to the value
 group of `AbsoluteValue.toValuation`. The trivial absolute value has a discrete value
@@ -98,40 +98,35 @@ theorem isDiscrete_iff_discreteTopology_valueGroup {K : Type*} [DivisionRing K]
     rw [← Set.mem_singleton_iff, ← he]
     exact ⟨⟨Units.val_lt_val.mp hax', hy.trans hb⟩, u.mem_valueGroup (Set.mem_range_self x)⟩
 
-/-- If the nonzero values of a nontrivial absolute value `v` are powers of a real number
-`0 < c < 1`, then `v` has a uniformizer: an element `π` with `0 < v π < 1` such that every nonzero
-value of `v` is a power of `v π`. -/
-theorem exists_uniformizer_of_forall_eq_zpow (hnt : v.IsNontrivial) {c : ℝ} (hc0 : 0 < c)
-    (hc1 : c < 1) (h : ∀ x : K, x ≠ 0 → ∃ n : ℤ, v x = c ^ n) :
+/-- If the nonzero values of a nontrivial absolute value `v` are powers of a real number `c ≠ 0`,
+then `v` has a uniformizer: an element `π` with `0 < v π < 1` such that every nonzero value of `v`
+is a power of `v π`. -/
+theorem exists_uniformizer_of_forall_eq_zpow (hnt : v.IsNontrivial) {c : ℝ} (hc : c ≠ 0)
+    (h : ∀ x : K, x ≠ 0 → ∃ n : ℤ, v x = c ^ n) :
     ∃ π : K, 0 < v π ∧ v π < 1 ∧ ∀ x : K, x ≠ 0 → ∃ n : ℤ, v x = v π ^ n := by
-  classical
-  -- Take for `π` an element whose value is the least positive power of `c` that occurs.
-  have hex : ∃ m : ℕ, 0 < m ∧ ∃ x : K, v x = c ^ m := by
+  -- The group of nonzero values is contained in the powers of `c`, so it is cyclic.
+  let f : Kˣ →* ℝˣ := Units.map v.toMonoidHom
+  have hle : f.range ≤ Subgroup.zpowers (Units.mk0 c hc) := by
+    rintro _ ⟨x, rfl⟩
+    obtain ⟨n, hn⟩ := h x x.ne_zero
+    exact ⟨n, Units.ext (by simp [f, hn])⟩
+  obtain ⟨g, hg⟩ := f.range.isCyclic_iff_exists_zpowers_eq.mp (Subgroup.isCyclic_of_le hle)
+  obtain ⟨p, rfl⟩ : g ∈ f.range := hg ▸ Subgroup.mem_zpowers g
+  have hpow (x : K) (hx : x ≠ 0) : ∃ n : ℤ, v x = v p ^ n := by
+    obtain ⟨n, hn⟩ : f (Units.mk0 x hx) ∈ Subgroup.zpowers (f p) := hg ▸ ⟨_, rfl⟩
+    exact ⟨n, by simpa [f] using congrArg Units.val hn.symm⟩
+  have hp : v p ≠ 1 := fun hp ↦ by
     obtain ⟨x, hx0, hx1⟩ := hnt
-    obtain ⟨n, hn⟩ := h x hx0
-    have hn0 : n ≠ 0 := by
-      rintro rfl
-      exact hx1 (by simpa using hn)
-    rcases lt_or_gt_of_ne hn0 with hneg | hpos
-    · refine ⟨n.natAbs, by omega, x⁻¹, ?_⟩
-      rw [map_inv₀, hn, ← zpow_neg, ← zpow_natCast, Int.ofNat_natAbs_of_nonpos hneg.le]
-    · refine ⟨n.natAbs, by omega, x, ?_⟩
-      rw [hn, ← zpow_natCast, Int.natAbs_of_nonneg hpos.le]
-  obtain ⟨hm, π, hπ⟩ := Nat.find_spec hex
-  have hmin (l : ℕ) (hl : l < Nat.find hex) := Nat.find_min hex hl
-  generalize Nat.find hex = m at hm hπ hmin
-  have hpow (n : ℤ) : v π ^ n = c ^ (m * n) := by rw [hπ, ← zpow_natCast, ← zpow_mul]
-  refine ⟨π, hπ ▸ pow_pos hc0 _, hπ ▸ pow_lt_one₀ hc0.le hc1 hm.ne', fun x hx ↦ ?_⟩
-  obtain ⟨n, hn⟩ := h x hx
-  suffices hr : n % m = 0 from
-    ⟨n / m, by rw [hpow, hn, Int.mul_ediv_cancel' (Int.dvd_of_emod_eq_zero hr)]⟩
-  -- Otherwise `x / π ^ (n / m)` has as value a smaller positive power of `c`.
-  by_contra hr
-  have hr0 : 0 ≤ n % m := Int.emod_nonneg _ (by omega)
-  have hrm : n % m < m := Int.emod_lt_of_pos _ (by omega)
-  refine hmin (n % m).toNat (by omega) ⟨by omega, x / π ^ (n / m), ?_⟩
-  rw [map_div₀, map_zpow₀, hpow, hn, ← zpow_sub₀ hc0.ne', ← zpow_natCast,
-    Int.toNat_of_nonneg hr0, Int.emod_def]
+    obtain ⟨n, hn⟩ := hpow x hx0
+    exact hx1 (by rw [hn, hp, one_zpow])
+  -- The uniformizer is the generator with value less than `1`.
+  rcases lt_or_gt_of_ne hp with hlt | hgt
+  · exact ⟨p, v.pos p.ne_zero, hlt, hpow⟩
+  · refine ⟨p⁻¹, v.pos (inv_ne_zero p.ne_zero), ?_, fun x hx ↦ ?_⟩
+    · rw [map_inv₀]
+      exact inv_lt_one_of_one_lt₀ hgt
+    · obtain ⟨n, hn⟩ := hpow x hx
+      exact ⟨-n, by rw [hn, map_inv₀, inv_zpow, zpow_neg, inv_inv]⟩
 
 /-- For a nontrivial nonarchimedean absolute value, discreteness is equivalent to the
 valuation ring being a discrete valuation ring. -/

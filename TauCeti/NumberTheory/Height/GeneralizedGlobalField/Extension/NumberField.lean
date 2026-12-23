@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extend.Basic
+public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.GeneralizedGlobalField
 import TauCeti.Analysis.AbsoluteValue.Equivalence
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic

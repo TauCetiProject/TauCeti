@@ -7,8 +7,8 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Embeddings
-public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extend.Basic
-public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extend.NumberField
+public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.GeneralizedGlobalField
+public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.NumberField
 
 /-!
 # Tests of generalized global fields

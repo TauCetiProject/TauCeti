@@ -115,10 +115,8 @@ section Members
 variable [GeneralizedGlobalField K] {v : AbsoluteValue K ℝ}
 
 /-- The archimedean absolute values of a generalized global field are nontrivial. -/
-theorem isNontrivial_of_mem_archAbsVal (hv : v ∈ archAbsVal) : v.IsNontrivial := by
-  by_contra h
-  exact not_isNonarchimedean_of_mem_archAbsVal hv
-    (AbsoluteValue.isNonarchimedean_of_not_isNontrivial h)
+theorem isNontrivial_of_mem_archAbsVal (hv : v ∈ archAbsVal) : v.IsNontrivial :=
+  .of_not_isNonarchimedean (not_isNonarchimedean_of_mem_archAbsVal hv)
 
 /-- The nonarchimedean absolute values of a generalized global field are nontrivial. -/
 theorem isNontrivial_of_mem_nonarchAbsVal (hv : v ∈ nonarchAbsVal) : v.IsNontrivial := by
