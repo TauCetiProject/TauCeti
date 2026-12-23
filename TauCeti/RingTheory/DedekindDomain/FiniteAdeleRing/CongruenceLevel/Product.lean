@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.LocalLevel
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Local.Level
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
@@ -23,7 +23,8 @@ The finite levels at which automorphic forms on `GL₂` are studied are products
 finitely supported depths `n` and a set `T` of places, the **mixed level**
 `IsDedekindDomain.FiniteAdeleRing.mixedLevel K n T` consists of the `g ∈ GL₂(𝔸_f)` whose
 component at every finite place `v` lies in `K₁(𝔭_vⁿᵛ)` if `v ∈ T` and in `K₀(𝔭_vⁿᵛ)` otherwise.
-Outside the support of `n` that factor is `GL₂(𝒪_v)`, so `T` only matters on the support. This is
+Outside the support of `n` that factor is `GL₂(𝒪_v)`, so `T` only matters on the support
+(`IsDedekindDomain.FiniteAdeleRing.mixedLevel_congr`). This is
 the matrix form, for these local factors, of the product `∏_v U_v` that
 `TauCeti.AdelicPoints.productLevel` forms in the finite adelic points of an affine group; it is
 stated for matrices because the uniform levels it is compared with below are.
@@ -53,8 +54,9 @@ completed ideal `NÔ`
   level exactly when it lies in the local factor at `v`.
 * `IsDedekindDomain.FiniteAdeleRing.mixedLevel_le_mixedLevel`: increasing the depths or the
   set of `K₁` places shrinks the level.
-* `IsDedekindDomain.FiniteAdeleRing.isOpen_mixedLevel`, `isCompact_mixedLevel`,
-  `isOpen_localLevel0`, `isOpen_localLevel1`.
+* `IsDedekindDomain.FiniteAdeleRing.mixedLevel_congr`: only the `K₁` places in the support of
+  the depths matter.
+* `IsDedekindDomain.FiniteAdeleRing.isOpen_mixedLevel`, `isCompact_mixedLevel`.
 
 ## References
 
@@ -186,6 +188,19 @@ theorem mixedLevel_le_mixedLevel {n n' : HeightOneSpectrum R →₀ ℕ}
   mem_mixedLevel_iff.2 fun v ↦ ⟨localLevel0_antitone K v (hn v) (mem_mixedLevel_iff.1 hg v).1,
     fun hv ↦ localLevel1_antitone K v (hn v) ((mem_mixedLevel_iff.1 hg v).2 (hT hv))⟩
 
+/-- **Only the `K₁` places in the support of the depths matter**: sets of `K₁` places that agree
+on the support of `n` give the same mixed level, since off the support both local factors are
+`GL₂(𝒪_v)`. -/
+theorem mixedLevel_congr {n : HeightOneSpectrum R →₀ ℕ} {T T' : Set (HeightOneSpectrum R)}
+    (h : ∀ v ∈ n.support, v ∈ T ↔ v ∈ T') : mixedLevel K n T = mixedLevel K n T' := by
+  ext g
+  simp only [mem_mixedLevel_iff]
+  refine forall_congr' fun v ↦ and_congr_right fun h0 ↦ ?_
+  by_cases hv : v ∈ n.support
+  · rw [h v hv]
+  · rw [Finsupp.notMem_support_iff.1 hv, localLevel0_zero] at h0
+    simp only [Finsupp.notMem_support_iff.1 hv, localLevel1_zero, h0, implies_true]
+
 /-- **The matrix placed at a single place `v` lies in the mixed level exactly when it lies in the
 local factor at `v`**: in `K₀(𝔭_vⁿᵛ)`, and in `K₁(𝔭_vⁿᵛ)` if `v ∈ T`. -/
 @[simp]
@@ -213,29 +228,6 @@ theorem isOpen_mixedLevel (n : HeightOneSpectrum R →₀ ℕ) (T : Set (HeightO
     exact Finsupp.prod_ne_zero_iff.2 fun v _ ↦ pow_ne_zero _ v.ne_bot
   rw [mixedLevel_eq_level0_inf_level1, Subgroup.coe_inf]
   exact (isOpen_level0 K (hne n)).inter (isOpen_level1 K (hne _))
-
-/-- The local level `K₀(𝔭_vᵉ)` is open in `GL₂(K_v)`. -/
-theorem isOpen_localLevel0 (v : HeightOneSpectrum R) (e : ℕ) :
-    IsOpen (localLevel0 K v e : Set (GL (Fin 2) (v.adicCompletion K))) := by
-  -- it is the preimage of a mixed level under the continuous map placing a matrix at `v`
-  have h : (localLevel0 K v e : Set (GL (Fin 2) (v.adicCompletion K))) =
-      ofAdicCompletionGL K v ⁻¹' mixedLevel K (Finsupp.single v e) ∅ := by
-    ext g
-    simp
-  rw [h]
-  exact (isOpen_mixedLevel K _ _).preimage (continuous_ofAdicCompletionGL v)
-
-/-- The local level `K₁(𝔭_vᵉ)` is open in `GL₂(K_v)`. -/
-theorem isOpen_localLevel1 (v : HeightOneSpectrum R) (e : ℕ) :
-    IsOpen (localLevel1 K v e : Set (GL (Fin 2) (v.adicCompletion K))) := by
-  -- it is the preimage of a mixed level under the continuous map placing a matrix at `v`
-  have h : (localLevel1 K v e : Set (GL (Fin 2) (v.adicCompletion K))) =
-      ofAdicCompletionGL K v ⁻¹' mixedLevel K (Finsupp.single v e) Set.univ := by
-    ext g
-    simpa using
-      fun hg ↦ localLevel1_le_localLevel0 K v e hg
-  rw [h]
-  exact (isOpen_mixedLevel K _ _).preimage (continuous_ofAdicCompletionGL v)
 
 /-- With finite residue fields, a mixed level is compact. -/
 theorem isCompact_mixedLevel [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)]

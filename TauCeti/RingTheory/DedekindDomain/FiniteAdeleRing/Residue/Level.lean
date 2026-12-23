@@ -18,8 +18,8 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 Reduction of an integral adele at a place has kernel the completion of the corresponding prime
 ideal. Thus congruence modulo a squarefree product of primes can be tested in the individual
 residue fields, and congruence modulo any ideal `N` depends only on the components at the places
-dividing `N`. In particular an integral adele lies in the completion of the prime ideal of a
-place exactly when its component there has valuation at most `exp (-1)`.
+dividing `N`. The valuation form of membership in such a completed ideal is
+`IsDedekindDomain.FiniteAdeleRing.mem_completedIdeal_pow_iff` in `CompletedIdeal.lean`.
 
 On everywhere-integral finite ideles, reduction at `v` is `1` exactly on the components congruent
 to `1` modulo the maximal ideal, so its kernel is open and every character of the residue units,

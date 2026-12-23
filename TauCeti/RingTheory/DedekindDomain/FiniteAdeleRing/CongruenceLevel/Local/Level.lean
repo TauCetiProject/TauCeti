@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -33,6 +34,8 @@ the images of `TauCeti.GL2K0` and `TauCeti.GL2K1` over `𝒪_v`; at depth `0` bo
 * `IsDedekindDomain.FiniteAdeleRing.localLevel1_le_localLevel0`, `localLevel0_antitone`,
   `localLevel1_antitone`, `localLevel0_zero`, `localLevel1_zero`: comparison of the levels and
   their value at depth `0`.
+* `IsDedekindDomain.FiniteAdeleRing.isOpen_localLevel0`, `isOpen_localLevel1`: the local levels
+  are open in `GL₂(K_v)`.
 
 ## References
 
@@ -158,5 +161,35 @@ variable (K) in
 theorem localLevel1_zero (v : HeightOneSpectrum R) :
     localLevel1 K v 0 = (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype).range := by
   rw [localLevel1, pow_zero, Ideal.one_eq_top, GL2K1_top, ← MonoidHom.range_eq_map]
+
+variable (K) in
+/-- The local level `K₁(𝔭_vᵉ)` is open in `GL₂(K_v)`. -/
+theorem isOpen_localLevel1 (v : HeightOneSpectrum R) (e : ℕ) :
+    IsOpen (localLevel1 K v e : Set (GL (Fin 2) (v.adicCompletion K))) := by
+  -- `GL₂(𝒪_v)` is open, and each entry condition is the preimage of an open valuation ball
+  -- under a continuous entry map
+  have hB := v.isOpen_setOf_valued_le (K := K) (γ := WithZero.exp (-(e : ℤ))) WithZero.exp_ne_zero
+  have hentry (i j : Fin 2) : Continuous fun g : GL (Fin 2) (v.adicCompletion K) ↦
+      (g : Matrix (Fin 2) (Fin 2) (v.adicCompletion K)) i j :=
+    Units.continuous_val.matrix_elem i j
+  have h : (localLevel1 K v e : Set (GL (Fin 2) (v.adicCompletion K))) =
+      Set.range (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype) ∩
+        ((fun g : GL (Fin 2) (v.adicCompletion K) ↦
+            (g : Matrix (Fin 2) (Fin 2) (v.adicCompletion K)) 1 0) ⁻¹'
+              {z | Valued.v z ≤ WithZero.exp (-(e : ℤ))} ∩
+          (fun g : GL (Fin 2) (v.adicCompletion K) ↦
+            (g : Matrix (Fin 2) (Fin 2) (v.adicCompletion K)) 1 1 - 1) ⁻¹'
+              {z | Valued.v z ≤ WithZero.exp (-(e : ℤ))}) := by
+    ext g
+    simp [mem_localLevel1_iff]
+  rw [h]
+  exact (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _).inter
+    ((hB.preimage (hentry 1 0)).inter (hB.preimage ((hentry 1 1).sub continuous_const)))
+
+variable (K) in
+/-- The local level `K₀(𝔭_vᵉ)` is open in `GL₂(K_v)`, as it contains the open `K₁(𝔭_vᵉ)`. -/
+theorem isOpen_localLevel0 (v : HeightOneSpectrum R) (e : ℕ) :
+    IsOpen (localLevel0 K v e : Set (GL (Fin 2) (v.adicCompletion K))) :=
+  Subgroup.isOpen_mono (localLevel1_le_localLevel0 K v e) (isOpen_localLevel1 K v e)
 
 end IsDedekindDomain.FiniteAdeleRing
