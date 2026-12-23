@@ -73,8 +73,10 @@ private lemma exists_mem_ratEquiv_forall_height_lt [CompactSpace E] [IsLocallyNo
   have hι (u : p.fiber (p v)) : height (ι u) = height u + d := by
     rw [height_fiberι_eq_height_add_height k p u, hd, add_comm]
   obtain ⟨e, he, hel⟩ := mem_pointsOfDimension.mp hvl
-  have hlt := p.height_asFiber_lt_of_not_isFiberGenericPoint
-    (PureRelativeDimension.isPureDimensional_fiber (d := n) p (p v)) hv
+  have hlt : height z < n := by
+    have := height_lt_height_add_of_not_isFiberGenericPoint k p n hv
+    rw [height_eq_height_add_height_asFiber k p v] at this
+    exact (ENat.add_lt_add_iff_left (hfin (p v))).mp this
   obtain ⟨j, hj⟩ := ENat.ne_top_iff_exists.mp hlt.ne_top
   have hjn : j < n := by exact_mod_cast hj.trans_lt hlt
   have hje : j + d = e := by
@@ -166,6 +168,7 @@ theorem cycleClass_comp_cyclesPullback_surjective [CompactSpace E] [IsLocallyNoe
         · rw [cycleClass_eq_zero_iff.mpr hγ]
           exact zero_mem _
         · refine (hγx w fun heq ↦ hw ?_).trans_le hxd
+          rw [AddSubgroup.coe_sub, Function.locallyFinsuppWithin.coe_sub, Pi.sub_apply]
           exact sub_eq_zero.mpr heq
   rintro a -
   obtain ⟨α, rfl⟩ := cycleClass_surjective a

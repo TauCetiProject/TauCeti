@@ -40,9 +40,6 @@ algebraic cycles, `TauCeti.AlgebraicGeometry.Chow.cyclesPullback`.
 * `Scheme.Hom.topologicalKrullDim_closure_singleton_asFiber_of_isFiberGenericPoint`:
   if the fibre of `f` over `f x` is pure-dimensional of dimension `n`, the closure in that fibre
   of a generic point `x` of the fibre has dimension `n`.
-* `Scheme.Hom.height_asFiber_lt_of_not_isFiberGenericPoint`: if the fibre of `f` over `f x` is
-  pure-dimensional of dimension `n`, the closure in that fibre of a point `x` which is not generic
-  in the fibre has dimension less than `n`.
 * `Scheme.Hom.isPureDimensional_fiber_iff_forall_isFiberGenericPoint`: the fibre of `f` over `y`
   is pure-dimensional of dimension `n` exactly when this holds for every generic point of the
   fibre over `y`.
@@ -138,29 +135,6 @@ theorem topologicalKrullDim_closure_singleton_asFiber_of_isFiberGenericPoint
   -- `irreducibleComponents` membership of a point closure is, by definition of `genericPoints`,
   -- membership of the point in `genericPoints`.
   isPureDimensional_iff.mp hn _ ((f.isFiberGenericPoint_iff_asFiber_mem_genericPoints x).mp hx)
-
-/-- If the scheme-theoretic fibre of `f` over `f x` is pure-dimensional of dimension `n` and `x` is
-not a generic point of its fibre, then the closure of `x` in that fibre has dimension less than
-`n`. -/
-theorem height_asFiber_lt_of_not_isFiberGenericPoint (f : X ⟶ Y) {n : ℕ} {x : X}
-    (hn : IsPureDimensional n (f.fiber (f x))) (hx : ¬ f.IsFiberGenericPoint x) :
-    height (f.asFiber x) < n := by
-  rw [f.isFiberGenericPoint_iff_asFiber_mem_genericPoints] at hx
-  -- `ξ` is the generic point of an irreducible component of the fibre through `x`.
-  let ξ := genericPoints.ofComponent
-    ⟨_, irreducibleComponent_mem_irreducibleComponents (f.asFiber x)⟩
-  have hξ : ξ.val ⤳ f.asFiber x :=
-    (genericPoints.isGenericPoint_ofComponent _).specializes mem_irreducibleComponent
-  have hlt : f.asFiber x < ξ.val := lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hξ) fun h ↦
-    hx ((hξ.antisymm (Scheme.le_iff_specializes.mp h)).eq ▸ ξ.property)
-  have hn' : height ξ.val = n := by
-    -- `irreducibleComponents` membership of a point closure is, by definition of `genericPoints`,
-    -- membership of the point in `genericPoints`.
-    have := (height_eq_topologicalKrullDim_closure_singleton ξ.val).trans
-      (isPureDimensional_iff.mp hn _ ξ.property)
-    exact_mod_cast this
-  exact hn' ▸ height_strictMono hlt
-    ((height_mono hlt.le).trans_lt (hn' ▸ ENat.natCast_lt_top n))
 
 /-- The scheme-theoretic fibre of `f` over `y` is pure-dimensional of dimension `n` exactly when,
 for every generic point `x` of its fibre with `f x = y`, the closure of `x` in that fibre has

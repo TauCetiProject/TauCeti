@@ -7,9 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Pullback
 public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
-import Mathlib.AlgebraicGeometry.FunctionField
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
+import TauCeti.RingTheory.Length
 
 /-!
 # Multiplicities of the pullback of cycles under base change along preimmersions
@@ -25,8 +25,8 @@ or base field is needed.
 
 * `AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity_of_isPullback`: multiplicities under base
   change along a preimmersion.
-* `AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity_eq_one_of_isIntegral_fiber`: the
-  multiplicity at the generic point of an integral fibre is one, by base change to the fibre.
+* `AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity_eq_one_of_isReduced_fiber`: the
+  multiplicity at a generic point of a reduced fibre is one, by base change to the fibre.
 * `AlgebraicGeometry.AlgebraicCycle.pullback_single_of_isFiberGenericPoint`: hence the pullback of
   the cycle `[y]` is `[v]`, for `v` the generic point of an integral fibre over `y`.
 -/
@@ -65,38 +65,28 @@ theorem pullbackMultiplicity_of_isPullback [IsPreimmersion g] (H : IsPullback g'
     rw [← Scheme.Hom.map_maximalIdeal_stalkMap_comp, ← map_maximalIdeal_of_surjective _
       (g.stalkMap_surjective (f' x')), ← Scheme.Hom.map_maximalIdeal_stalkMap_comp, H.w]
   rw [hmap]
-  let _ := σ.toAlgebra
-  let π := (Ideal.Quotient.mk (J.map σ)).comp σ
-  have hπ : Function.Surjective π := Ideal.Quotient.mk_surjective.comp hσ
-  have hker : RingHom.ker π = J := by
-    rw [← RingHom.comap_ker, Ideal.mk_ker, Ideal.comap_map_of_surjective' σ hσ]
-    exact sup_eq_left.mpr (Scheme.Hom.ker_stalkMap_le_map_maximalIdeal_of_isPullback H x')
-  -- `e` commutes with the algebra maps by definition: `quotientKerEquivOfSurjective` sends the
-  -- class of `a` to `π a = mk (σ a)`, and the algebra map into the quotient is `mk` composed with
-  -- the algebra map `σ` of the local `σ.toAlgebra` instance (`Ideal.Quotient.algebraMap_eq`).
-  let e := AlgEquiv.ofCommutes (R := X.presheaf.stalk (g' x'))
-    (e := RingHom.quotientKerEquivOfSurjective hπ) fun a ↦ rfl
-  rw [← Module.length_eq_of_surjective (S := X.presheaf.stalk (g' x')) hσ,
-    ← e.toLinearEquiv.length_eq, (Submodule.quotEquivOfEq _ _ hker).length_eq]
+  -- `Ideal.length_quotient_map_of_surjective` is stated for a `RingHomClass`; its coercion of the
+  -- ring homomorphism `σ` to a ring homomorphism is `σ` by definition.
+  have hlen := Ideal.length_quotient_map_of_surjective (ψ := σ) J hσ
+  rw [show RingHomClass.toRingHom σ = σ from rfl,
+    sup_eq_left.mpr (Scheme.Hom.ker_stalkMap_le_map_maximalIdeal_of_isPullback H x')] at hlen
+  exact hlen
 
-/-- The multiplicity of the pullback of cycles at the generic point of an integral fibre is one. -/
-theorem pullbackMultiplicity_eq_one_of_isIntegral_fiber
-    {E X : Scheme.{u}} (p : E ⟶ X) {v : E} [IsIntegral (p.fiber (p v))]
+/-- The multiplicity of the pullback of cycles at a generic point of a reduced fibre is one. -/
+theorem pullbackMultiplicity_eq_one_of_isReduced_fiber
+    {E X : Scheme.{u}} (p : E ⟶ X) {v : E} [IsReduced (p.fiber (p v))]
     (hv : p.IsFiberGenericPoint v) : pullbackMultiplicity p v = 1 := by
   let q := p.fiberToSpecResidueField (p v)
   have H : IsPullback (p.fiberι (p v)) q p (X.fromSpecResidueField (p v)) := .of_hasPullback _ _
-  have hη : p.asFiber v = genericPoint (p.fiber (p v)) :=
-    (p.fiberι (p v)).isEmbedding.injective
-      ((p.fiberι_asFiber v).trans (hv.eq_fiberι_genericPoint rfl))
   have hm := pullbackMultiplicity_of_isPullback H (p.asFiber v)
   rw [p.fiberι_asFiber] at hm
   have hq : q.IsFiberGenericPoint (p.asFiber v) :=
     (Scheme.Hom.isFiberGenericPoint_iff_of_isPullback H _).mpr (by rwa [p.fiberι_asFiber])
   rw [← hm, pullbackMultiplicity_of_isFiberGenericPoint _ hq]
-  -- The local ring of the fibre at its generic point is a field.
-  have hF : IsField ((p.fiber (p v)).presheaf.stalk (p.asFiber v)) := by
-    rw [hη]
-    exact Field.toIsField (p.fiber (p v)).functionField
+  -- The local ring of the reduced fibre at its generic point `v` is a field.
+  have hF : IsField ((p.fiber (p v)).presheaf.stalk (p.asFiber v)) :=
+    isField_stalk_of_closure_mem_irreducibleComponents _ _
+      ((p.isFiberGenericPoint_iff_asFiber_mem_genericPoints v).mp hv)
   let _ := hF.toField
   have hI : (maximalIdeal ((Spec (X.residueField (p v))).presheaf.stalk
       (q (p.asFiber v)))).map (q.stalkMap (p.asFiber v)).hom = ⊥ :=
@@ -114,7 +104,7 @@ theorem pullback_single_of_isFiberGenericPoint {R : Type*} [Semiring R] {E X : S
     Function.locallyFinsuppWithin.single_apply]
   by_cases hwv : w = v
   · subst hwv
-    simp [pullbackMultiplicity_eq_one_of_isIntegral_fiber p hv]
+    simp [pullbackMultiplicity_eq_one_of_isReduced_fiber p hv]
   rw [ite_eq_right hwv]
   by_cases hpw : p w = p v
   swap

@@ -144,15 +144,17 @@ theorem ker_stalkMap_le_map_maximalIdeal_of_isPullback {g' : X' ⟶ X} {f' : X' 
     refine g'.isEmbedding.injective ?_
     refine congr($hl (closedPoint A)).trans ?_
     have : IsLocalHom q.hom := .of_surjective _ Ideal.Quotient.mk_surjective
-    exact congr(X.fromSpecStalk (g' x') $(comap_closedPoint q.hom)).trans
-      Scheme.fromSpecStalk_closedPoint
+    exact (Scheme.Hom.comp_apply _ _ _).trans <|
+      congr(X.fromSpecStalk (g' x') $(Spec_closedPoint (f := q))).trans
+        Scheme.fromSpecStalk_closedPoint
   obtain ⟨φ, hφ⟩ := Scheme.exists_eq_SpecMap_comp_fromSpecStalk _ hc
   rw [hφ, Category.assoc, ← Scheme.SpecMap_stalkMap_fromSpecStalk, ← Spec.map_comp_assoc,
     cancel_mono] at hl
   intro a ha
   refine Ideal.Quotient.eq_zero_iff_mem.mp ?_
   have := congr($(Spec.map_injective hl) a)
-  rw [CommRingCat.comp_apply, show g'.stalkMap x' a = 0 from ha, map_zero] at this
+  have ha' : g'.stalkMap x' a = 0 := RingHom.mem_ker.mp ha
+  rw [CommRingCat.comp_apply, ha', map_zero] at this
   exact this.symm
 
 end Preimmersion

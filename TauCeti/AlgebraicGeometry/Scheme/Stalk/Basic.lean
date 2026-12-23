@@ -141,6 +141,10 @@ theorem map_maximalIdeal_stalkMap_comp {U V W : Scheme.{u}} (a : U ⟶ V) (b : V
     (IsLocalRing.maximalIdeal (W.presheaf.stalk ((a ≫ b) x))).map ((a ≫ b).stalkMap x).hom =
       ((IsLocalRing.maximalIdeal (W.presheaf.stalk (b (a x)))).map (b.stalkMap (a x)).hom).map
         (a.stalkMap x).hom :=
+  -- The point `(a ≫ b) x` is `b (a x)` by definition, so the stalks of `W` at the two points, and
+  -- their maximal ideals, agree definitionally; the ascription on `φ` uses this. After
+  -- `rw [Scheme.Hom.stalkMap_comp]` the ideal is still over the stalk at `(a ≫ b) x`, but the map
+  -- starts at the stalk at `b (a x)`, and `CommRingCat.hom_comp` and `Ideal.map_map` do not apply.
   (congrArg (fun φ : W.presheaf.stalk (b (a x)) ⟶ _ ↦ Ideal.map φ.hom _)
     (Scheme.Hom.stalkMap_comp a b x)).trans (Ideal.map_map _ _).symm
 
