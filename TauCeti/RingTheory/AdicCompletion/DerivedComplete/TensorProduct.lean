@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivedTensorHom
 public import TauCeti.CategoryTheory.Functor.Whiskering
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
 import TauCeti.Algebra.Homology.ModuleCat.Tensor
-import TauCeti.Algebra.Homology.Monoidal.Braiding
+import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
 # The completed derived tensor product at a multiplicative subset
@@ -61,24 +61,6 @@ variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)] {S
 
 section Orthogonal
 
-omit [HasDerivedCategory.{w} (ModuleCat.{u} A)] in
-/-- If multiplication by `s` is an automorphism of the complex `X`, then it is an automorphism of
-`X ⊗ P`. -/
-private theorem isIso_smul_id_tensorObj {X : CochainComplex (ModuleCat.{u} A) ℤ} {s : A}
-    (hs : IsIso (s • 𝟙 X)) (P : CochainComplex (ModuleCat.{u} A) ℤ) :
-    IsIso (s • 𝟙 (X ⊗ P)) := by
-  -- Both sides are computed on pure tensors, where `(s • x) ⊗ y = s • (x ⊗ y)`.
-  have h : s • 𝟙 (X ⊗ P) = (s • 𝟙 X) ▷ P := by
-    rw [← id_whiskerRight]
-    ext n : 1
-    refine HomologicalComplex.tensorObj_X_hom_ext fun p q hpq x y ↦ ?_
-    rw [HomologicalComplex.smul_f_apply, ModuleCat.hom_smul, LinearMap.smul_apply,
-      HomologicalComplex.whiskerRight_f_ιTensorObj_tmul,
-      HomologicalComplex.whiskerRight_f_ιTensorObj_tmul]
-    simp [← TensorProduct.smul_tmul']
-  rw [h]
-  infer_instance
-
 variable {X : CochainComplex (ModuleCat.{u} A) ℤ} (hX : ∀ s ∈ S, IsIso (s • 𝟙 X))
   (L : DerivedCategory (ModuleCat.{u} A)) {N : DerivedCategory (ModuleCat.{u} A)}
   (hN : derivedCompleteAt S N)
@@ -90,25 +72,28 @@ from `X ⊗^L L` to a derived `S`-complete object vanishes. -/
 theorem derivedCompleteAt.derivedTensor_obj_Q_obj_hom_eq_zero
     (φ : ((derivedTensor (ModuleCat.{u} A)).obj (Q.obj X)).obj L ⟶ N) : φ = 0 := by
   obtain ⟨P, _, ⟨e⟩⟩ := L.exists_isKFlat_nonempty_Q_obj_iso
-  have : IsIso (((derivedTensorCounit (ModuleCat.{u} A)).app X).app P) :=
-    Functor.isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_isKFlat_right Q
-      (Localization.inverts _ _) _ X P
   let i : Q.obj (X ⊗ P) ≅ ((derivedTensor (ModuleCat.{u} A)).obj (Q.obj X)).obj L :=
     (asIso (((derivedTensorCounit (ModuleCat.{u} A)).app X).app P)).symm ≪≫
       ((derivedTensor (ModuleCat.{u} A)).obj (Q.obj X)).mapIso e
   rw [← cancel_epi i.hom, Limits.comp_zero]
-  exact hN.hom_eq_zero_of_isIso_smul_id (fun s hs ↦ isIso_smul_id_tensorObj (hX s hs) P) _
+  refine hN.hom_eq_zero_of_isIso_smul_id (fun s hs ↦ ?_) _
+  have := hX s hs
+  rw [← id_whiskerRight, ← HomologicalComplex.smul_whiskerRight]
+  infer_instance
 
 /-- If multiplication by every element of `S` is an automorphism of the complex `X`, then every map
 from `L ⊗^L X` to a derived `S`-complete object vanishes. -/
 theorem derivedCompleteAt.derivedTensor_obj_obj_Q_hom_eq_zero
     (φ : ((derivedTensor (ModuleCat.{u} A)).obj L).obj (Q.obj X) ⟶ N) : φ = 0 := by
   obtain ⟨P, _, ⟨e⟩⟩ := L.exists_isKFlat_nonempty_Q_obj_iso
-  let i : Q.obj (X ⊗ P) ≅ ((derivedTensor (ModuleCat.{u} A)).obj L).obj (Q.obj X) :=
-    Q.mapIso (β_ X P) ≪≫ (asIso (((derivedTensorCounit (ModuleCat.{u} A)).app P).app X)).symm ≪≫
+  let i : Q.obj (P ⊗ X) ≅ ((derivedTensor (ModuleCat.{u} A)).obj L).obj (Q.obj X) :=
+    (asIso (((derivedTensorCounit (ModuleCat.{u} A)).app P).app X)).symm ≪≫
       ((derivedTensor (ModuleCat.{u} A)).mapIso e).app (Q.obj X)
   rw [← cancel_epi i.hom, Limits.comp_zero]
-  exact hN.hom_eq_zero_of_isIso_smul_id (fun s hs ↦ isIso_smul_id_tensorObj (hX s hs) P) _
+  refine hN.hom_eq_zero_of_isIso_smul_id (fun s hs ↦ ?_) _
+  have := hX s hs
+  rw [← whiskerLeft_id, ← HomologicalComplex.whiskerLeft_smul]
+  infer_instance
 
 end Orthogonal
 
@@ -128,8 +113,7 @@ private theorem derivedCompleteAt_le_inverseImage_of_adj
     have : IsIso (s • 𝟙 (ModuleCat.of A (Localization S))) := by
       rw [ConcreteCategory.isIso_iff_bijective]
       exact IsLocalization.smul_bijective (Localization S) (⟨s, hs⟩ : S)
-    rw [← CategoryTheory.Functor.map_id, ← Functor.map_smul]
-    infer_instance
+    exact Functor.isIso_smul_id_obj (HomologicalComplex.single (ModuleCat.{u} A) (.up ℤ) n) s _
   exact (hF _ hX N hN _).trans (hF _ hX N hN _).symm
 
 /-- **Derived Hom into a complete object is complete.** If `N` is derived `S`-complete, then so is
@@ -303,7 +287,6 @@ def completedDerivedTensorAtHomAdj (L : DerivedCategory (ModuleCat.{u} A)) :
 
 /-- The bijection of `completedDerivedTensorAtHomAdj` is that of the derived tensor–Hom adjunction,
 composed with restriction along the unit of the derived completion. -/
-@[simp]
 theorem completedDerivedTensorAtHomAdj_homEquiv (L : DerivedCategory (ModuleCat.{u} A))
     (M N : (derivedCompleteAt S).FullSubcategory)
     (f : (reflector (derivedCompleteAt S).ι).obj
@@ -314,9 +297,10 @@ theorem completedDerivedTensorAtHomAdj_homEquiv (L : DerivedCategory (ModuleCat.
   have h : ((completedDerivedTensorAtHomAdj S L).unit.app M).hom =
       (derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L).unit.app
         M.obj ≫ ((TauCeti.derivedHom A (ModuleCat.{u} A)).obj (op L)).map
-          ((derivedCompletionAtUnit S).app _) :=
-    (Adjunction.map_restrictFullyFaithful_unit_app _ (derivedCompleteAt S).fullyFaithfulι
-      (Functor.FullyFaithful.id _) _ _ M).trans (by simp [ObjectProperty.liftCompιIso])
+          ((derivedCompletionAtUnit S).app _) := by
+    rw [← ObjectProperty.ι_map, completedDerivedTensorAtHomAdj,
+      Adjunction.map_restrictFullyFaithful_unit_app]
+    simp [ObjectProperty.liftCompιIso]
   simp [Adjunction.homEquiv_unit, h]
 
 end CompletedTensor

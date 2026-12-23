@@ -52,7 +52,6 @@ K-injective replacement of `L`, precomposition identifies `Hom(P, I)` with `RHom
 
 * `TauCeti.nonempty_derivedTensorHomAdj`: the functor `T(-, L)` is left adjoint to
   `RHom_A(L, -)`.
-* `TauCeti.isLeftAdjoint_derivedTensor_flip_obj`: the functor `- ⊗^L L` is a left adjoint.
 * `TauCeti.exists_derivedTensorHomAdj_eq`: `TauCeti.derivedTensorHomAdj` is
   `TauCeti.derivedTensorHomAdjOfQuasiIso` for some K-flat model.
 * `TauCeti.derivedTensorHomAdjOfIsKFlat_homEquiv` and
@@ -186,16 +185,5 @@ and `M`. No boundedness or perfectness of `L` is assumed. -/
 theorem nonempty_derivedTensorHomAdj (L : DerivedCategory (ModuleCat.{u} A)) :
     Nonempty (T.flip.obj L ⊣ (derivedHom A (ModuleCat.{u} A)).obj (op L)) :=
   ⟨derivedTensorHomAdj T α L⟩
-
-end TauCeti
-
-namespace TauCeti
-
-variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)]
-
-/-- The derived tensor product `K ↦ K ⊗^L L` with a fixed right factor is a left adjoint. -/
-instance isLeftAdjoint_derivedTensor_flip_obj (L : DerivedCategory (ModuleCat.{u} A)) :
-    ((derivedTensor (ModuleCat.{u} A)).flip.obj L).IsLeftAdjoint :=
-  (derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L).isLeftAdjoint
 
 end TauCeti
