@@ -493,7 +493,7 @@ theorem difference_clearing_of_component_clearing {N m : ℕ} {k : ℤ}
 /-- Separate lower Laurent support bounds for `P F` and `G` imply the same bound for their
 difference. Meromorphicity is derived from the two original kernel laws, not assumed for `P F-G`.
 -/
-theorem difference_pole_bound_of_component_bounds {N m : ℕ} [NeZero N]
+theorem difference_pole_bound_of_component_bounds {N m : ℕ}
     {Γρ Γσ : Subgroup SL(2, ℤ)} {k : ℤ}
     (ρ : Γρ →* V ≃ₗ[ℂ] V) (σ : Γσ →* W ≃ₗ[ℂ] W)
     (F : _root_.UpperHalfPlane → V) (G : _root_.UpperHalfPlane → W) (P : V →ₗ[ℂ] W)
