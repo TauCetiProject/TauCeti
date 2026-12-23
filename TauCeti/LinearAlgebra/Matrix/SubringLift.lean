@@ -25,12 +25,15 @@ with entries in `O`, and `0` at a matrix with an entry outside `O`.
 * `Subring.matrixLift_map`, `Subring.matrixLift_of_not_forall_mem`: the values of the lift.
 * `Subring.exists_map_eq_of_matrixLift_ne_zero`: a matrix where the lift does not vanish comes from
   a matrix over `O`.
+* `Subring.matrixLift_submatrix`: lifting commutes with reindexing along surjective maps.
 
 ## References
 
 Adapted from `New.liftIntegralFn` in `src/Lib/General/LinearAlgebra/IntegralLattices.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There the functions are complex valued.
+`Subring.matrixLift_submatrix` is adapted from a step of `New.Exchange.exchange_theorem` in
+`src/New/Determinant/Exchange/TheoremForPartners.lean` of the same repository.
 -/
 
 public section
@@ -79,5 +82,21 @@ theorem exists_map_eq_of_matrixLift_ne_zero {x : Matrix m n A} (hx : O.matrixLif
   rw [matrixLift_def, ← Function.mem_support] at hx
   obtain ⟨M, hM, he⟩ := Function.support_extend_zero_subset hx
   exact ⟨M, he, hM⟩
+
+/-- Lifting commutes with reindexing along surjective maps: the lift of `M ↦ f (M.submatrix r c)`
+is the lift of `f` composed with `x ↦ x.submatrix r c`. -/
+theorem matrixLift_submatrix {m' n' : Type*} {r : m → m'} {c : n → n'}
+    (hr : Function.Surjective r) (hc : Function.Surjective c) (x : Matrix m' n' A) :
+    O.matrixLift π (fun M ↦ f (M.submatrix r c)) x = O.matrixLift π f (x.submatrix r c) := by
+  by_cases hx : ∀ i j, x i j ∈ O
+  · obtain ⟨M, rfl⟩ : ∃ M : Matrix m' n' O, M.map Subtype.val = x :=
+      ⟨of fun i j ↦ ⟨x i j, hx i j⟩, rfl⟩
+    simp only [submatrix_map, matrixLift_map]
+  · rw [matrixLift_of_not_forall_mem _ _ _ hx, matrixLift_of_not_forall_mem _ _ _]
+    intro h
+    obtain ⟨i, j, hij⟩ : ∃ i j, x i j ∉ O := by simpa using hx
+    obtain ⟨i', rfl⟩ := hr i
+    obtain ⟨j', rfl⟩ := hc j
+    exact hij (h i' j')
 
 end Subring

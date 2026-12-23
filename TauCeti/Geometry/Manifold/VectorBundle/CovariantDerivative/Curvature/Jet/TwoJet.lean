@@ -21,7 +21,8 @@ For an invertible metric matrix, `invDerivOfJet` computes the first derivative o
 
 Erasing the second slot splits the Christoffel derivative and the Ricci trace into parts
 linear in the second jet and remainders depending only on the value and first jet. The Ricci
-trace of a chart metric jet agrees with the native Ricci tensor in the chart frame.
+second-jet term vanishes on rank-one derivative jets of infinitesimal diffeomorphism variations.
+The Ricci trace of a chart metric jet agrees with the native Ricci tensor in the chart frame.
 
 ## References
 
@@ -175,6 +176,26 @@ theorem ricciOfJet_split (q : MetricTwoJet ι) (i j : ι) :
   rw [christoffelDerivOfJet_split q k k i j, christoffelDerivOfJet_split q i k k j]
   simp only [eraseSecondJet_value, eraseSecondJet_first, eraseSecondJet_second,
     Pi.zero_apply, Matrix.zero_apply]
+  ring
+
+/-- The second-jet part of Ricci vanishes on the rank-one jet of an infinitesimal
+diffeomorphism variation `Hᵢⱼ = ξᵢ vⱼ + ξⱼ vᵢ`. No invertibility of the coefficient matrix
+is needed for this cancellation in the coordinate formula. -/
+theorem ricciOfJet_eraseSecondJet_of_second_eq (q : MetricTwoJet ι)
+    (ξ v : ι → ℝ) (hq : ∀ a b i j,
+      q.second a b i j = ξ a * ξ b * (ξ i * v j + ξ j * v i)) (i j : ι) :
+    ricciOfJet (eraseSecondJet q) i j = ricciOfJet q i j := by
+  symm
+  rw [ricciOfJet_split]
+  suffices (∑ k, (christoffelOfJet q.value (fun m u v ↦ q.second k m u v) i j k -
+      christoffelOfJet q.value (fun m u v ↦ q.second i m u v) k j k)) = 0 by rw [this, zero_add]
+  apply Finset.sum_eq_zero
+  intro k _
+  rw [sub_eq_zero, christoffelOfJet_def, christoffelOfJet_def]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro l _
+  simp only [hq]
   ring
 
 /-- The first inverse-metric derivative depends only on the first jet. -/
