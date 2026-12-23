@@ -40,7 +40,9 @@ homomorphism of Picard groups (`LineBundleClass.pullbackHom`), as needed for the
 an equivalence of categories of line bundles (`InvertibleSheaf.pullbackEquiv`) and a group
 isomorphism of Picard groups (`LineBundleClass.pullbackEquiv`). A class that is trivial on every
 residue fibre of a morphism is trivial on every field-valued fibre
-(`LineBundleClass.pullback_eq_one_of_fiberwise_trivial`).
+(`LineBundleClass.pullback_eq_one_of_fiberwise_trivial`). A class trivial on the inverse image of a
+morphism `s` is trivial along every morphism lying over `s`
+(`LineBundleClass.pullback_eq_one_of_comp_eq`).
 
 The functor `lineBundleClassFunctor : Schemeᵒᵖ ⥤ CommGrpCat` packages these Picard groups.
 Its values are groups of line-bundle classes, and `lineBundleClassFunctor_map_apply`
@@ -782,6 +784,22 @@ theorem pullback_eq_one_of_constant (f : X ⟶ Y)
     rintro _ ⟨x, rfl⟩
     exact hf x ▸ hy
   rw [← IsOpenImmersion.lift_fac V.ι f hr, ← pullback_comp, pullback_ι_mk_eq_one e, pullback_one]
+
+/-- A class trivial on the inverse image of `s : X ⟶ P` under `q : Q ⟶ P` is trivial along every
+morphism `z` to `Q` that lies over `s`. -/
+theorem pullback_eq_one_of_comp_eq {Q P X Z : Scheme.{u}} {q : Q ⟶ P} {s : X ⟶ P}
+    {c : LineBundleClass Q} (h : pullback (Limits.pullback.fst q s) c = 1) {z : Z ⟶ Q} {x : Z ⟶ X}
+    (w : z ≫ q = x ≫ s) : pullback z c = 1 := by
+  rw [← Limits.pullback.lift_fst z x w, ← pullback_comp, h, pullback_one]
+
+/-- Triviality of a class on the inverse image of `s : X ⟶ P` under `q : Q ⟶ P` is preserved by
+pullback along any `g : Q' ⟶ Q`. -/
+theorem pullback_fst_comp_pullback_eq_one {Q Q' P X : Scheme.{u}} {q : Q ⟶ P} {s : X ⟶ P}
+    {c : LineBundleClass Q} (h : pullback (Limits.pullback.fst q s) c = 1) (g : Q' ⟶ Q) :
+    pullback (Limits.pullback.fst (g ≫ q) s) (pullback g c) = 1 := by
+  rw [pullback_comp]
+  exact pullback_eq_one_of_comp_eq h (x := Limits.pullback.snd _ s)
+    (by rw [Category.assoc, Limits.pullback.condition])
 
 /-- A line-bundle class is trivial on an affine open neighbourhood of each point. -/
 theorem exists_isAffineOpen_pullback_fromSpec_eq_one (a : LineBundleClass X) (x : X) :
