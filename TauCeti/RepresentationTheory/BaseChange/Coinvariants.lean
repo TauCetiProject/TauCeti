@@ -35,7 +35,9 @@ For a normal subgroup `S` of a group `G`, the comparison for the `S`-coinvariant
 
 * `Representation.coinvariantsKer_baseChange`: the coinvariant kernel of `A ⊗_R V` is the base
   change of the coinvariant kernel of `V`.
-* `Representation.coinvariantsMap_baseChange_comp_coinvariantsBaseChangeEquiv`: naturality in `V`.
+* `Representation.coinvariantsMap_baseChange_comp_coinvariantsBaseChangeEquiv` and
+  `Representation.coinvariantsMap_baseChange_comp_quotientToCoinvariantsBaseChangeEquiv`:
+  naturality in `V` of the two comparisons.
 -/
 
 public section
@@ -156,6 +158,26 @@ theorem quotientToCoinvariantsBaseChangeEquiv_symm_mk_tmul (a : A) (v : V) :
       a ⊗ₜ[R] Coinvariants.mk (ρ.comp S.subtype) v := by
   rw [← quotientToCoinvariantsBaseChangeEquiv_tmul_mk, Equiv.symm_apply_apply]
 
+variable {ρ} in
+/-- **Naturality of the comparison** `A ⊗_R V_S ≃ (A ⊗_R V)_S` in the representation. -/
+theorem coinvariantsMap_baseChange_comp_quotientToCoinvariantsBaseChangeEquiv {W : Type*}
+    [AddCommGroup W] [Module R W] {σ : Representation R G W} (f : ρ.IntertwiningMap σ) :
+    Coinvariants.map ((ρ.baseChange A).comp S.subtype) ((σ.baseChange A).comp S.subtype)
+          ⟨(f.baseChange A).toLinearMap, fun s ↦ (f.baseChange A).isIntertwining' s⟩ ∘ₗ
+        (quotientToCoinvariantsBaseChangeEquiv A ρ S).toLinearMap =
+      (quotientToCoinvariantsBaseChangeEquiv A σ S).toLinearMap ∘ₗ
+        (Coinvariants.map (ρ.comp S.subtype) (σ.comp S.subtype)
+          ⟨f.toLinearMap, fun s ↦ f.isIntertwining' s⟩).baseChange A := by
+  refine LinearMap.ext fun y ↦ ?_
+  induction y using TensorProduct.inductionOn with
+  | add y z hy hz => rw [map_add, map_add, hy, hz]
+  | tmul a x =>
+    induction x using Coinvariants.induction_on with | h v => ?_
+    simp only [LinearMap.comp_apply, LinearMap.baseChange_tmul, Coinvariants.map_mk,
+      Equiv.coe_toLinearMap, quotientToCoinvariantsBaseChangeEquiv_tmul_mk]
+    -- The restrictions of `f` and `A ⊗ f` to `S` have the same underlying maps.
+    exact congrArg (Coinvariants.mk _) (IntertwiningMap.baseChange_tmul f A a v)
+
 end Quotient
 
 end
@@ -179,24 +201,12 @@ noncomputable def quotientToCoinvariantsExtendScalarsIso :
       extendScalars.{w, u, v} B ⋙ quotientToCoinvariantsFunctor B S :=
   NatIso.ofComponents (fun V ↦ mkIso (quotientToCoinvariantsBaseChangeEquiv B V.ρ S))
     fun {V W} f ↦ extendScalars_hom_ext B fun b x ↦ by
-      induction x using Coinvariants.induction_on with | h v => ?_
-      simp only [Functor.comp_map, hom_comp, IntertwiningMap.comp_apply]
-      -- Both sides are the class of `b ⊗ f v`.
-      calc
-        _ = quotientToCoinvariantsBaseChangeEquiv B W.ρ S
-            (b ⊗ₜ[A] Coinvariants.mk (W.ρ.comp S.subtype) (f.hom v)) :=
-          (mkIso_hom_hom_apply (quotientToCoinvariantsBaseChangeEquiv B W.ρ S) _).trans <|
-            congrArg _ <| (extendScalars_map_hom_tmul _ b _).trans <|
-            congrArg (b ⊗ₜ[A] ·) (quotientToCoinvariantsFunctor_map_hom_mk S f v)
-        _ = Coinvariants.mk ((W.ρ.baseChange B).comp S.subtype) (b ⊗ₜ[A] f.hom v) :=
-          quotientToCoinvariantsBaseChangeEquiv_tmul_mk B W.ρ S b _
-        _ = ((quotientToCoinvariantsFunctor B S).map ((extendScalars B).map f)).hom
-            (Coinvariants.mk ((V.ρ.baseChange B).comp S.subtype) (b ⊗ₜ[A] v)) :=
-          ((quotientToCoinvariantsFunctor_map_hom_mk S ((extendScalars B).map f) _).trans <|
-            congrArg _ (extendScalars_map_hom_tmul f b v)).symm
-        _ = _ := congrArg _ <|
-          ((mkIso_hom_hom_apply (quotientToCoinvariantsBaseChangeEquiv B V.ρ S) _).trans <|
-            quotientToCoinvariantsBaseChangeEquiv_tmul_mk B V.ρ S b v).symm
+      -- `mkIso` and the functor of coinvariants have the maps of the lemma as underlying maps.
+      exact (congrArg (quotientToCoinvariantsBaseChangeEquiv B W.ρ S)
+        (extendScalars_map_hom_tmul ((quotientToCoinvariantsFunctor A S).map f) b x)).trans
+          (LinearMap.congr_fun
+            (coinvariantsMap_baseChange_comp_quotientToCoinvariantsBaseChangeEquiv B S f.hom)
+            (b ⊗ₜ[A] x)).symm
 
 -- The two evaluation lemmas below are not `@[simp]`, like
 -- `Rep.extendRestrictScalarsAdj_counit_app_hom_tmul`: `simp` first rewrites the functor objects in
