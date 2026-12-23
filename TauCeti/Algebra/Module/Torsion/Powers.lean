@@ -15,6 +15,8 @@ import Mathlib.GroupTheory.Index
 For a finitely generated ideal `I`, finiteness of `M[I]` implies finiteness of all
 `M[I^n]`. This allows one to test the finiteness condition on a discrete coefficient
 module at the first layer and then use finite duality at every layer.
+For an abelian group `A` and a natural number `n`, `AddSubgroup.finite_torsionBy_pow` says that
+finiteness of `A[n]` implies finiteness of all `A[n ^ k]`.
 -/
 
 public section
@@ -63,3 +65,21 @@ theorem finite_torsionBySet_pow (hI : I.FG) [Finite (torsionBySet R M I)] (n : �
       fun _ _ h ↦ by simpa only [Subtype.ext_iff] using h
 
 end Ideal.FG
+
+namespace AddSubgroup
+
+open scoped AddSubgroup
+
+/-- If the `n`-torsion of an abelian group is finite, then so is its `n ^ k`-torsion. -/
+theorem finite_torsionBy_pow {A : Type*} [AddCommGroup A] (n : ℕ) [Finite A[n]] (k : ℕ) :
+    Finite A[(n ^ k : ℕ)] := by
+  have hmem (m : ℕ) (x : A) : x ∈ torsionBySet ℤ A (Ideal.span {(m : ℤ)}) ↔ x ∈ A[m] := by
+    rw [← torsionBySet_eq_torsionBySet_span, torsionBySet_singleton_eq, mem_torsionBy_iff,
+      natCast_zsmul, torsionBy.nsmul_iff]
+  have : Finite (torsionBySet ℤ A (Ideal.span {(n : ℤ)})) :=
+    Finite.of_equiv A[n] (Equiv.subtypeEquivRight fun x ↦ (hmem n x).symm)
+  have := Ideal.FG.finite_torsionBySet_pow (M := A) (fg_span_singleton (n : ℤ)) k
+  rw [Ideal.span_singleton_pow, ← Nat.cast_pow] at this
+  exact Finite.of_equiv _ (Equiv.subtypeEquivRight (hmem (n ^ k)))
+
+end AddSubgroup
