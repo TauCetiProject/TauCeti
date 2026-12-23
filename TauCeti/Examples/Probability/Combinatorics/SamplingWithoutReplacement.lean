@@ -16,7 +16,7 @@ total of the weights `p ^ #T (1 - p) ^ (#P - #T)` by the binomial theorem. Each 
 with probability `p`.
 
 For the four-element set `range 4`, sampling half of it (`r = 2`, so `s = 2`), with `E = {0}`,
-`η = 1/2` and `γ = 1/4`, the two-element subsets meeting `E` in at least `3/2` elements are those
+`η = 1/4` and `γ = 1/4`, the two-element subsets meeting `E` in at least `1` element are those
 containing `0`; there are `3`, within the bound `5 · exp (-1/8) · 6`.
 -/
 
@@ -32,9 +32,19 @@ example (P : Finset ℕ) (p : I) :
 example (P : Finset ℕ) (p : I) (i : P) : (bernoulliPi P p).real {x | x i = true} = p :=
   bernoulliPi_real_eval P p i
 
--- Sampling half of `range 4`, the two-element subsets containing `0` are few.
+-- Sampling half of `range 4`, the subsets counted are the three containing `0`.
+example : #(((range 4).powersetCard (#(range 4) / 2)).filter
+    fun S => ((1 / 4 : ℝ) + 1 / 4) * (#(range 4) / 2 : ℕ) ≤ #(S ∩ {0})) = 3 := by
+  have h (S : Finset ℕ) :
+      ((1 / 4 : ℝ) + 1 / 4) * (#(range 4) / 2 : ℕ) ≤ #(S ∩ {0}) ↔ 1 ≤ #(S ∩ {0}) := by
+    rw [← Nat.cast_le (α := ℝ)]
+    norm_num
+  simp only [h]
+  decide
+
+-- The bound for these subsets.
 example : (#(((range 4).powersetCard (#(range 4) / 2)).filter
-      fun S => ((1 / 2 : ℝ) + 1 / 4) * (#(range 4) / 2 : ℕ) ≤ #(S ∩ {0})) : ℝ) ≤
+      fun S => ((1 / 4 : ℝ) + 1 / 4) * (#(range 4) / 2 : ℕ) ≤ #(S ∩ {0})) : ℝ) ≤
     (#(range 4) + 1) * Real.exp (-2 * (1 / 4) ^ 2 * #(range 4) / 2 ^ 2) *
       (#(range 4)).choose (#(range 4) / 2) :=
   card_filter_powersetCard_le_exp (by decide) (by norm_num) (by norm_num)
