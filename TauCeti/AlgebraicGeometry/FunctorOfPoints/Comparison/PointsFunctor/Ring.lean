@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.CategoryTheory.Yoneda
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.BaseChange
 
 /-!
 # The functor of points of a scheme on rings
@@ -23,6 +24,10 @@ corepresented by `R`.
   by a morphism `s : X ⟶ Spec R`.
 * `AlgebraicGeometry.Scheme.Hom.ringPointsMap f`: the map of points `x ↦ x ≫ f` induced by a
   morphism of schemes `f : X ⟶ Y`.
+* `AlgebraicGeometry.Scheme.baseChangeRingPoints R`: the functor of points of the base change
+  `X_T` of a scheme `X` over `Spec R` to an `R`-algebra `T`, covariant in `X` and contravariant in
+  `T`, and `AlgebraicGeometry.Scheme.baseChangeRingPointsULift R`, the same with values lifted to
+  a universe `max u w`.
 
 ## References
 
@@ -35,7 +40,7 @@ public section
 
 open CategoryTheory Opposite
 
-universe u
+universe w u
 
 namespace AlgebraicGeometry.Scheme
 
@@ -113,9 +118,66 @@ lemma ringPointsMap_ringPointsToBase {X Y : Scheme.{u}} {R : CommRingCat.{u}} (f
     (s : Y ⟶ Spec R) : f.ringPointsMap ≫ s.ringPointsToBase = (f ≫ s).ringPointsToBase := by
   ext A (x : Spec A ⟶ X)
   refine ULift.ext ?_
+  -- `rw [NatTrans.comp_app, types_comp_apply, ringPointsMap_app_apply]` fails here: after `ext` the
+  -- point `x` has type `Spec A ⟶ X`, while the composite expects `X.ringPoints.obj A`, so the
+  -- evaluation of the composite at `x` is stated by `change`.
   change (s.ringPointsToBase.app A (x ≫ f)).down = ((f ≫ s).ringPointsToBase.app A x).down
   rw [ringPointsToBase_app_down, ringPointsToBase_app_down, Category.assoc]
 
 end Hom
+
+/-! ### Base change of the functor of points -/
+
+variable (R : CommRingCat.{u})
+
+/-- The base changes of the functors of points of schemes over `Spec R`: a scheme `X` over
+`Spec R` and an `R`-algebra `T` (an object of `Under R`) go to the functor of points of `X_T`,
+whose `B`-points are the pairs of a point `x : Spec B ⟶ X` and a ring map `φ : T ⟶ B` inducing
+the same map out of `R` (`CategoryTheory.Functor.baseChange`). A morphism `f : X ⟶ Y` over
+`Spec R` acts by `(x, φ) ↦ (x ≫ f, φ)` (`CategoryTheory.Functor.mapBaseChange`). It is covariant
+in `X` and contravariant in `T`. -/
+@[expose] noncomputable def baseChangeRingPoints :
+    Over (Spec R) ⥤ (Under R)ᵒᵖ ⥤ CommRingCat.{u} ⥤ Type u where
+  obj X := Functor.baseChange.{0} X.left.ringPoints X.hom.ringPointsToBase
+  map f := Functor.mapBaseChange f.left.ringPointsMap
+    (by rw [Hom.ringPointsMap_ringPointsToBase, Over.w f])
+  map_id X := by
+    ext T : 2
+    exact (Functor.isPullback_baseChange _ _ T).hom_ext (by simp) (by simp)
+  map_comp f g := by
+    ext T : 2
+    exact (Functor.isPullback_baseChange _ _ T).hom_ext (by simp) (by simp)
+
+@[simp]
+lemma baseChangeRingPoints_obj (X : Over (Spec R)) :
+    (baseChangeRingPoints R).obj X =
+      Functor.baseChange.{0} X.left.ringPoints X.hom.ringPointsToBase :=
+  (rfl)
+
+@[simp]
+lemma baseChangeRingPoints_map {X Y : Over (Spec R)} (f : X ⟶ Y) :
+    (baseChangeRingPoints R).map f = Functor.mapBaseChange f.left.ringPointsMap
+      (by rw [Hom.ringPointsMap_ringPointsToBase, Over.w f]) :=
+  (rfl)
+
+/-- The functor `baseChangeRingPoints R` with values lifted to the universe `max u w`. -/
+@[expose] noncomputable def baseChangeRingPointsULift :
+    Over (Spec R) ⥤ (Under R)ᵒᵖ ⥤ CommRingCat.{u} ⥤ Type (max u w) :=
+  baseChangeRingPoints R ⋙ (Functor.whiskeringRight _ _ _).obj
+    ((Functor.whiskeringRight _ _ _).obj uliftFunctor.{w, u})
+
+@[simp]
+lemma baseChangeRingPointsULift_obj (X : Over (Spec R)) :
+    (baseChangeRingPointsULift.{w} R).obj X =
+      (baseChangeRingPoints R).obj X ⋙
+        (Functor.whiskeringRight _ _ _).obj uliftFunctor.{w, u} :=
+  (rfl)
+
+@[simp]
+lemma baseChangeRingPointsULift_map {X Y : Over (Spec R)} (f : X ⟶ Y) :
+    (baseChangeRingPointsULift.{w} R).map f =
+      Functor.whiskerRight ((baseChangeRingPoints R).map f)
+        ((Functor.whiskeringRight _ _ _).obj uliftFunctor.{w, u}) :=
+  (rfl)
 
 end AlgebraicGeometry.Scheme
