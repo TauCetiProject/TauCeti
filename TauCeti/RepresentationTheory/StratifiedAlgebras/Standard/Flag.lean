@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
+public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Basic
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
@@ -31,24 +32,22 @@ variable {R : Type u} [Ring R] {I : Type w} [LE I] (P : I → ModuleCat.{v} R)
 
 /-- Standard quotients with labels in `s`, up to isomorphism. -/
 abbrev standardObjects (s : Set I) : ObjectProperty (ModuleCat.{v} R) :=
-  (ObjectProperty.ofObj fun j : s ↦ standardQuotient P j).isoClosure
+  ObjectProperty.ofObjOn (standardQuotient P) s
 
 /-- Membership means that some allowed label presents the module as a standard. -/
 theorem standardObjects_iff {s : Set I} {M : ModuleCat.{v} R} :
-    standardObjects P s M ↔ ∃ j ∈ s, Nonempty (M ≅ standardQuotient P j) := by
-  simp only [standardObjects, ObjectProperty.prop_isoClosure_iff, ObjectProperty.ofObj_iff]
-  exact ⟨fun ⟨_, ⟨j, rfl⟩, e⟩ ↦ ⟨j, j.property, e⟩,
-    fun ⟨j, hj, e⟩ ↦ ⟨_, ⟨⟨j, hj⟩, rfl⟩, e⟩⟩
+    standardObjects P s M ↔ ∃ j ∈ s, Nonempty (M ≅ standardQuotient P j) :=
+  ObjectProperty.ofObjOn_iff (standardQuotient P)
 
 /-- Each allowed standard belongs to the family. -/
 theorem standardObjects_standardQuotient {s : Set I} {j : I} (hj : j ∈ s) :
     standardObjects P s (standardQuotient P j) :=
-  (standardObjects_iff P).mpr ⟨j, hj, ⟨Iso.refl _⟩⟩
+  ObjectProperty.ofObjOn_apply (standardQuotient P) hj
 
 /-- Standards over a union are exactly those in either family. -/
 theorem standardObjects_union (s t : Set I) :
     standardObjects P (s ∪ t) = standardObjects P s ⊔ standardObjects P t := by
-  unfold standardObjects
+  unfold standardObjects ObjectProperty.ofObjOn
   rw [← ObjectProperty.isoClosure_sup]
   apply congrArg ObjectProperty.isoClosure
   funext M
@@ -61,11 +60,8 @@ theorem standardObjects_univ_eq_sup_compl (s : Set I) :
   rw [← standardObjects_union, Set.union_compl_self]
 
 /-- Enlarging the allowed label set preserves membership in the standard family. -/
-theorem standardObjects_monotone : Monotone (standardObjects P) := by
-  intro s t h
-  apply ObjectProperty.monotone_isoClosure
-  rw [ObjectProperty.ofObj_le_iff]
-  exact fun j ↦ ObjectProperty.ofObj_apply (fun i : t ↦ standardQuotient P i) ⟨j, h j.property⟩
+theorem standardObjects_monotone : Monotone (standardObjects P) :=
+  ObjectProperty.ofObjOn_monotone (standardQuotient P)
 
 /-- A flag by standards from `s` has no maps to a standard whose label lies
 above none of the labels in `s`. -/
