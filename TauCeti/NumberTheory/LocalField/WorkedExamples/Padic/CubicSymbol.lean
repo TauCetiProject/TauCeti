@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Invariant
 public import TauCeti.NumberTheory.LocalField.WorkedExamples.Padic.Teichmuller
 import Mathlib.FieldTheory.KummerPolynomial
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Steinberg
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # The cubic norm-residue symbol of `3` and `7` over `ℚ_7`
@@ -162,8 +163,7 @@ theorem normResidueSymbol_padic_seven_three_seven_ne_swap {a b : ℚ_[7]ˣ} (ha 
   have h' := congrArg (fun η : rootsOfUnity 3 ℚ_[7] ↦ ((η : ℚ_[7]ˣ) : ℚ_[7])) h
   simp only [normResidueSymbol_padic_seven_three_seven ha hb,
     normResidueSymbol_padic_seven_seven_three ha hb] at h'
-  refine hζ.pow_ne_one_of_pos_of_lt two_ne_zero (by norm_num) ?_
-  conv_rhs => rw [← inv_mul_cancel₀ (hζ.ne_zero three_ne_zero), h', ← sq]
+  exact absurd (hζ.inv_eq_self_iff.1 h') (by norm_num)
 
 /-- **The Artin symbol of `7` on the cube roots of `3`.** An automorphism `σ` representing the
 arithmetic Artin symbol of `7` sends every cube root `α` of `3` to `ω(2) α`. -/
