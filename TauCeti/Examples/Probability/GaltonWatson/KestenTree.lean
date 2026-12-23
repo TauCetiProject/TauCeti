@@ -96,9 +96,10 @@ theorem offspringMean_oneOrTwo : offspringMean oneOrTwo = 3 / 2 := by
     offspringMean_add, offspringMean_smul, offspringMean_dirac, ← smul_add, ENNReal.div_eq_inv_mul]
   norm_num [ENNReal.smul_def]
 
--- With offspring law `½ δ₁ + ½ δ₂`, the root of Kesten's tree has one child with probability
--- `1 · ½ / (3/2) = 1/3`.
-example : (kestenLaw oneOrTwo).map LocallyFiniteTree.rootDegree {1} = 3⁻¹ := by
+/-- With offspring law `½ δ₁ + ½ δ₂`, the root of Kesten's tree has one child with probability
+`1 · ½ / (3/2) = 1/3`. -/
+theorem map_rootDegree_kestenLaw_oneOrTwo_singleton_one :
+    (kestenLaw oneOrTwo).map LocallyFiniteTree.rootDegree {1} = 3⁻¹ := by
   rw [map_rootDegree_kestenLaw, ← map_fst_spineStepLaw, map_fst_spineStepLaw_singleton,
     offspringMean_oneOrTwo]
   simp [ENNReal.div_eq_inv_mul, ENNReal.mul_inv, mul_right_comm, ENNReal.mul_inv_cancel]

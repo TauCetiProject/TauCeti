@@ -368,19 +368,6 @@ section IdComp
 
 variable {Z : Scheme.{u}}
 
-/-- The unit of a graded algebra, in the form required by `isoMkOfEq` for the trivial
-identification of its components. -/
-private lemma one_eq_comp_eqToHom (P : GradedQuasicoherentAlgebra X) :
-    P.obj.toMon.one = P.obj.toMon.one ≫ eqToHom (congrFun (rfl : P.obj.X = P.obj.X) 0).symm :=
-  (Category.comp_id _).symm
-
-/-- The homogeneous multiplication of a graded algebra, in the form required by `isoMkOfEq` for
-the trivial identification of its components. -/
-private lemma mul_eq_comp_eqToHom (P : GradedQuasicoherentAlgebra X) (i j : ℕ) :
-    P.obj.toMon.mul i j = (eqToHom (by rfl) : P.obj.X i ⊗ P.obj.X j ⟶ P.obj.X i ⊗ P.obj.X j) ≫
-      P.obj.toMon.mul i j ≫ eqToHom (congrFun (rfl : P.obj.X = P.obj.X) (i + j)).symm :=
-  ((Category.id_comp _).trans (Category.comp_id _)).symm
-
 /-- `pullback_obj_one`, bracketed as required by `isoMkOfEq`. -/
 private lemma pullback_obj_one_eq :
     ((pullback f).obj A).obj.toMon.one =

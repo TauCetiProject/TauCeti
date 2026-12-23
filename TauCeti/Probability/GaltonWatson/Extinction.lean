@@ -51,9 +51,6 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
   `P(Z n > 0) > 0` for every `n`; `MeasureTheory.Measure.IsGaltonWatson.measure_pos_eq_zero_iff`:
   `P(Z n > 0) = 0` if and only if `n ≠ 0` and `m = 0`.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_exists_eq_zero`: `P(∃ n, Z n = 0) = q`.
-* `MeasureTheory.Measure.IsGaltonWatson.tendsto_measureReal_eq_zero`,
-  `MeasureTheory.Measure.IsGaltonWatson.tendsto_measure_pos`: `P(Z n = 0) → q` and
-  `P(Z n > 0) → 1 - q`.
 
 ## References
 
@@ -220,16 +217,11 @@ theorem IsGaltonWatson.measureReal_pos_pos (h : IsGaltonWatson ν Z μ)
 when `n ≠ 0` and the offspring mean is zero. -/
 theorem IsGaltonWatson.measure_pos_eq_zero_iff (h : IsGaltonWatson ν Z μ) {n : ℕ} :
     μ {ω | 0 < Z n ω} = 0 ↔ n ≠ 0 ∧ ν.offspringMean = 0 := by
-  constructor
-  · intro h0
-    refine ⟨?_, by_contra fun hm ↦ (h.measureReal_pos_pos hm n).ne' (by simp [measureReal_def, h0])⟩
-    rintro rfl
-    simp [h.measure_pos] at h0
-  · rintro ⟨hn, hm⟩
-    have hint := h.lintegral_eq_pow n
-    rw [hm, zero_pow hn, lintegral_eq_zero_iff' (by have := (h.hasLaw n).aemeasurable; fun_prop)]
-      at hint
-    exact measure_eq_zero_iff_ae_notMem.2 (by filter_upwards [hint] with ω hω; simpa using hω)
+  have hlaw : μ {ω | 0 < Z n ω} = (ν.gwKernel ^ n) 1 {0}ᶜ := by
+    simp only [Nat.pos_iff_ne_zero]
+    exact (h.hasLaw n).measure_eq (measurableSet_singleton 0).compl
+  rw [hlaw, ← offspringMean_eq_zero_iff, offspringMean_def, lintegral_gwKernel_pow_apply,
+    Nat.cast_one, one_mul, pow_eq_zero_iff', and_comm]
 
 /-- A Galton–Watson process dies out with probability `ν.extinctionProb`. -/
 theorem IsGaltonWatson.measureReal_exists_eq_zero (h : IsGaltonWatson ν Z μ) :
@@ -246,13 +238,6 @@ theorem IsGaltonWatson.tendsto_measureReal_eq_zero (h : IsGaltonWatson ν Z μ) 
     Tendsto (fun n => μ.real {ω | Z n ω = 0}) atTop (𝓝 ν.extinctionProb) := by
   simp only [h.measureReal_eq_zero, extinctionProb_eq_iSup]
   exact tendsto_iterate_pgf_zero ν
-
-/-- The probabilities that a Bienaymé–Galton–Watson process survives to generation `n` converge to
-the probability that it never dies out. -/
-theorem IsGaltonWatson.tendsto_measure_pos (h : IsGaltonWatson ν Z μ) :
-    Tendsto (fun n ↦ μ {ω | 0 < Z n ω}) atTop (𝓝 (ENNReal.ofReal (1 - ν.extinctionProb))) := by
-  simp only [h.measure_pos, ← h.measureReal_eq_zero]
-  exact ENNReal.tendsto_ofReal (h.tendsto_measureReal_eq_zero.const_sub 1)
 
 end Process
 

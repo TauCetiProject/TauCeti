@@ -78,8 +78,9 @@ sends each signed simple root subgroup into the image, hence preserves the image
 
 The statements follow the type `B₂` API of `TauCeti.DynkinType.b2ChevalleySpecialIsogeny`. The
 proof that `τ ∘ τ` is the Frobenius adapts that of
-`TauCeti.DynkinType.b2ChevalleySpecialIsogeny_apply_apply`, and bijectivity is deduced in both
-types from `TauCeti.DynkinType.ChevalleyDatum.bijective_of_apply_apply_eq_frobenius`.
+`TauCeti.DynkinType.ChevalleyDatum.b2ElementarySpecialIsogeny_apply_apply`, and bijectivity is
+deduced in both types from
+`TauCeti.DynkinType.ChevalleyDatum.bijective_of_apply_apply_eq_frobenius`.
 
 ## References
 
