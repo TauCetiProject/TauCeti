@@ -404,11 +404,13 @@ theorem exists_ne_zero_smul_apply_le_one {ι : Type*} [Finite ι] (x : ι → K)
   exact v.apply_le_one (y i)
 
 /-- **Comparing a finite place with a norm.** If `w(z) ^ ρ ≤ ‖σ z‖` for every `z`, where `σ`
-embeds `K` into a normed division ring, then `ρ > 0`. At `z = 0` the inequality excludes `ρ = 0`.
-If `ρ < 0`, pick a nonzero `d` with `w(d) ^ ρ ≥ 3`; then `w(1 + d) = 1`, so the inequality at
-`(1 + d)⁻¹` gives `‖σ (1 + d)‖ ≤ 1`, and `‖σ d‖ ≤ 2` contradicts the inequality at `d`. -/
+embeds `K` into a normed division ring, then `ρ > 0`. This fixes the sign of the exponent in
+any such comparison of `w` with `‖σ ·‖`. -/
 theorem pos_of_forall_rpow_le_norm {L : Type*} [NormedDivisionRing L] (w : FinitePlace K)
     (σ : K →+* L) {ρ : ℝ} (hσ : ∀ z, w z ^ ρ ≤ ‖σ z‖) : 0 < ρ := by
+  -- At `z = 0` the inequality excludes `ρ = 0`. If `ρ < 0`, pick a nonzero `d` with
+  -- `w(d) ^ ρ ≥ 3`; then `w(1 + d) = 1`, so the inequality at `(1 + d)⁻¹` gives
+  -- `‖σ (1 + d)‖ ≤ 1`, and `‖σ d‖ ≤ 2` contradicts the inequality at `d`.
   rcases lt_trichotomy ρ 0 with hρ | rfl | hρ
   · obtain ⟨d, hd0, hd⟩ := exists_ne_zero_forall_apply_le {w} (ε := fun _ ↦ (3 : ℝ) ^ ρ⁻¹)
       fun _ _ ↦ by positivity
