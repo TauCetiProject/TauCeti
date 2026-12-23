@@ -32,8 +32,9 @@ equivalent to the quotient stack `TauCeti.Stack.quotient` of the action groupoid
 (Proposition 95.15.3 (04WM));
 this is proved in `TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Torsor`.
 
-The comparison of restricting with forgetting the map (`TorsorWithMap.overMapPullbackCompProj`), the
-pseudofunctor `MulActionSheaf.torsorWithMapPseudofunctor` with the lemmas on its unit and
+The comparison of restricting with forgetting the map
+(`TorsorWithMap.overMapPullbackCompToTorsor`), the pseudofunctor
+`MulActionSheaf.torsorWithMapPseudofunctor` with the lemmas on its unit and
 composition isomorphisms, and `MulActionSheaf.torsorWithMapForget` follow the constructions
 `Torsor.overMapPullbackCompToSheaf`, `torsorPseudofunctor` and `torsorPseudofunctorForget` for
 torsors, in `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over`.
@@ -219,18 +220,18 @@ lemma overMapPullbackCompSymm_inv_app_left (a : V ⟶ U) (b : W ⟶ V) (ab : W �
 
 /-- Restricting and then forgetting the map is forgetting the map and then restricting, through
 identities. -/
-def overMapPullbackCompProj (a : V ⟶ U) :
+def overMapPullbackCompToTorsor (a : V ⟶ U) :
     overMapPullback a ⋙ toTorsor X V ≅ toTorsor X U ⋙ Torsor.overMapPullback a :=
   Functor.toCostructuredArrowCompProj _ _ _ _ _
 
 @[simp]
-lemma overMapPullbackCompProj_hom_app (a : V ⟶ U) (A : TorsorWithMap X U) :
-    (overMapPullbackCompProj a).hom.app A = 𝟙 ((Torsor.overMapPullback a).obj A.left) :=
+lemma overMapPullbackCompToTorsor_hom_app (a : V ⟶ U) (A : TorsorWithMap X U) :
+    (overMapPullbackCompToTorsor a).hom.app A = 𝟙 ((Torsor.overMapPullback a).obj A.left) :=
   (rfl)
 
 @[simp]
-lemma overMapPullbackCompProj_inv_app (a : V ⟶ U) (A : TorsorWithMap X U) :
-    (overMapPullbackCompProj a).inv.app A = 𝟙 ((Torsor.overMapPullback a).obj A.left) :=
+lemma overMapPullbackCompToTorsor_inv_app (a : V ⟶ U) (A : TorsorWithMap X U) :
+    (overMapPullbackCompToTorsor a).inv.app A = 𝟙 ((Torsor.overMapPullback a).obj A.left) :=
   (rfl)
 
 /-- The composition isomorphisms of the restriction are associative, as those of torsors are. -/
@@ -635,16 +636,16 @@ with a map to `X` to the pseudofunctor of torsors, with identity naturality isom
   Pseudofunctor.StrongTrans.ofComponents (F := torsorWithMapPseudofunctor X)
     (H := torsorPseudofunctor G)
     (fun U ↦ toTorsor X U.as.unop)
-    (by intro _ _ f; exact overMapPullbackCompProj f.as.unop)
-    (fun U A ↦ (congrArg (· ≫ _) (overMapPullbackCompProj_hom_app _ A)).trans
+    (by intro _ _ f; exact overMapPullbackCompToTorsor f.as.unop)
+    (fun U A ↦ (congrArg (· ≫ _) (overMapPullbackCompToTorsor_hom_app _ A)).trans
       ((Category.id_comp _).trans (torsorWithMapPseudofunctor_mapId_hom_app_left X U A).symm))
     (fun f g A ↦ by
-      refine (congrArg (· ≫ _) (overMapPullbackCompProj_hom_app _ A)).trans
+      refine (congrArg (· ≫ _) (overMapPullbackCompToTorsor_hom_app _ A)).trans
         ((Category.id_comp _).trans
           ((torsorWithMapPseudofunctor_mapComp_hom_app_left X f g A).symm.trans (Eq.symm ?_)))
-      refine (congrArg (_ ≫ ·) ((congrArg₂ (· ≫ ·) (overMapPullbackCompProj_hom_app _ _)
+      refine (congrArg (_ ≫ ·) ((congrArg₂ (· ≫ ·) (overMapPullbackCompToTorsor_hom_app _ _)
         ((congrArg (((torsorPseudofunctor G).map g).toFunctor.map ·)
-          (overMapPullbackCompProj_hom_app _ A)).trans
+          (overMapPullbackCompToTorsor_hom_app _ A)).trans
             (((torsorPseudofunctor G).map g).toFunctor.map_id _))).trans
               (Category.id_comp _))).trans (Category.comp_id _))
 
