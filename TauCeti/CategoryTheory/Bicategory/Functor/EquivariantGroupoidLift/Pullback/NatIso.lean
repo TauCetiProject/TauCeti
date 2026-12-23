@@ -327,17 +327,12 @@ lemma pullbackMapActionsTransHom_fiberFunctorIso_inv_app (l : Λ) (Y : L.jointFi
   refine ((L.pullback ψ).mapActionsCompHom_fiberFunctorIso_inv_app _ _ _ _ _ _ _ l Y).trans ?_
   exact NormalizedTransport.transportStrongTransComp_inv_as_app_toNatTrans_app _ _ _ _ _ _ _
 
-private lemma natTrans_prod_id_comp :
-    NatTrans.prod α.hom (𝟙 (𝟭 (SingleObj H))) ≫ NatTrans.prod β.hom (𝟙 (𝟭 (SingleObj H))) =
-      NatTrans.prod (α ≪≫ β).hom (𝟙 (𝟭 (SingleObj H))) := by
-  ext <;> simp
-
 /-- The joint modification of `pullbackMapActionsCompIso`: the composition comparisons of the
 joint pseudofunctor of `L`, followed by the inverse left unitor. -/
 private noncomputable def pullbackMapActionsJointCompIso :
     L.pullbackMapActionsJoint α ≫ L.pullbackMapActionsJoint β ≅
       𝟙 (L.pullback ψ).joint ≫ L.pullbackMapActionsJoint (α ≪≫ β) :=
-  (L.joint.mapNatTransComp' _ _ _ (natTrans_prod_id_comp α β)).symm ≪≫ (λ_ _).symm
+  (L.joint.mapNatTransComp' _ _ _ (by simp)).symm ≪≫ (λ_ _).symm
 
 private lemma pullbackMapActionsJointCompIso_hom_as_app_toNatTrans_app (l : Λ)
     (Y : L.jointFiber (ψ.obj l)) :
@@ -345,8 +340,7 @@ private lemma pullbackMapActionsJointCompIso_hom_as_app_toNatTrans_app (l : Λ)
       (L.jointMapComp (α.hom.app l) (β.hom.app l) ((α ≪≫ β).hom.app l) rfl).inv.app Y :=
   -- The left unitor of `Cat` has identity components.
   (Category.comp_id _).trans ((congrArg (fun m ↦ Cat.Hom₂.toNatTrans m |>.app Y)
-    (L.joint.mapNatTransComp'_inv_as_app _ _ _ (natTrans_prod_id_comp α β)
-      ⟨(l, SingleObj.star H)⟩)).trans
+    (L.joint.mapNatTransComp'_inv_as_app _ _ _ _ ⟨(l, SingleObj.star H)⟩)).trans
         (L.jointMapComp_inv_app (α.hom.app l) (β.hom.app l) _ rfl Y).symm)
 
 private lemma pullbackMapActionsJointCompIso_inv_as_app_toNatTrans_app (l : Λ)
@@ -354,8 +348,7 @@ private lemma pullbackMapActionsJointCompIso_inv_as_app_toNatTrans_app (l : Λ)
     ((L.pullbackMapActionsJointCompIso α β).inv.as.app ⟨(l, SingleObj.star H)⟩).toNatTrans.app Y =
       (L.jointMapComp (α.hom.app l) (β.hom.app l) ((α ≪≫ β).hom.app l) rfl).hom.app Y :=
   (Category.id_comp _).trans ((congrArg (fun m ↦ Cat.Hom₂.toNatTrans m |>.app Y)
-    (L.joint.mapNatTransComp'_hom_as_app _ _ _ (natTrans_prod_id_comp α β)
-      ⟨(l, SingleObj.star H)⟩)).trans
+    (L.joint.mapNatTransComp'_hom_as_app _ _ _ _ ⟨(l, SingleObj.star H)⟩)).trans
         (L.jointMapComp_hom_app (α.hom.app l) (β.hom.app l) _ rfl Y).symm)
 
 /-- The comparisons `pullbackMapActionsHom` of the pullbacks along isomorphic functors are

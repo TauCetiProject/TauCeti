@@ -622,10 +622,7 @@ are related by a morphism of lifts whose joint transformation is the identity. -
     (i : ∀ p, c' p ≅ c p) :
     Hom (⟨J, c, hc⟩ : EquivariantGroupoidLift Γ actions) ⟨J, c', hc'⟩ where
   joint := 𝟙 J
-  fiberIso p :=
-    whiskerRightIso (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w})
-        ((Prod.sectR p (SingleObj H)).toPseudofunctor.whiskerLeftId J) (c' p) ≪≫
-      Pseudofunctor.StrongTrans.leftUnitor (c' p) ≪≫ i p
+  fiberIso p := (Hom.id (⟨J, c', hc'⟩ : EquivariantGroupoidLift Γ actions)).fiberIso p ≪≫ i p
 
 section ofComparisonIso
 
@@ -643,17 +640,13 @@ lemma ofComparisonIso_joint : (ofComparisonIso J hc hc' i).joint = 𝟙 J :=
 lemma ofComparisonIso_fiberIso_hom_as_app (p : Γ) (a : LocallyDiscrete (SingleObj H)) :
     ((ofComparisonIso J hc hc' i).fiberIso p).hom.as.app a =
       (λ_ ((c' p).app a)).hom ≫ (i p).hom.as.app a :=
-  -- The first factor is the identity component of `whiskerLeftId`, whiskered by `c' p`.
-  (congrArg (· ≫ _) ((congrArg (· ▷ _) (Pseudofunctor.whiskerLeftId_hom_as_app _ _ _)).trans
-    (id_whiskerRight _ _))).trans (Category.id_comp _)
+  congrArg (· ≫ (i p).hom.as.app a) (id_fiberIso_hom_as_app ⟨J, c', hc'⟩ p a)
 
 @[simp]
 lemma ofComparisonIso_fiberIso_inv_as_app (p : Γ) (a : LocallyDiscrete (SingleObj H)) :
     ((ofComparisonIso J hc hc' i).fiberIso p).inv.as.app a =
       (i p).inv.as.app a ≫ (λ_ ((c' p).app a)).inv :=
-  -- As in `ofComparisonIso_fiberIso_hom_as_app`, the last factor is an identity.
-  (congrArg (_ ≫ ·) ((congrArg (· ▷ _) (Pseudofunctor.whiskerLeftId_inv_as_app _ _ _)).trans
-    (id_whiskerRight _ _))).trans (Category.comp_id _)
+  congrArg ((i p).inv.as.app a ≫ ·) (id_fiberIso_inv_as_app ⟨J, c', hc'⟩ p a)
 
 lemma ofComparisonIso_fiberFunctorIso_hom_app (p : Γ)
     (Y : (⟨J, c, hc⟩ : EquivariantGroupoidLift Γ actions).jointFiber p) :

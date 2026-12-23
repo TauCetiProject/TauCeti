@@ -15,7 +15,8 @@ import Mathlib.CategoryTheory.Bicategory.Adjunction.Mate
 A morphism of lifts is an equivalence: its component functors are equivalences because
 its prescribed-fiber comparisons identify their composites with equivalences. The inverse
 strong transformation inherits its fiber comparison from the original comparison and the
-component counits. The component units and counits then give compatible modifications.
+component counits (`Hom.ofJointInverse`, which applies to any right inverse of the joint
+transformation). The component units and counits then give compatible modifications.
 Thus every morphism is an adjoint equivalence in the native bicategory of lifts.
 
 ## References
@@ -71,21 +72,20 @@ private lemma inverseComparison_inv_as_app
 
 private lemma inverseCounit_compatibility {C D A : Cat.{v, w}}
     (F : C ⟶ D) (G : D ⟶ C) (E : D ⟶ A) (E₀ : C ⟶ A)
-    (i : F ≫ E ≅ E₀) (ε : G ≫ F ⟶ 𝟙 D) :
-    ε ▷ E ≫ (λ_ E).hom =
-      (α_ G F E).hom ≫ G ◁ i.hom ≫
-        (G ◁ i.inv ≫ (α_ G F E).inv ≫ ε ▷ E ≫ (λ_ E).hom) := by
-  simp
+    (i : F ≫ E ≅ E₀) (ε : G ≫ F ⟶ 𝟙 D) (m : G ≫ E₀ ⟶ E)
+    (hm : m = G ◁ i.inv ≫ (α_ G F E).inv ≫ ε ▷ E ≫ (λ_ E).hom) :
+    ε ▷ E ≫ (λ_ E).hom = (α_ G F E).hom ≫ G ◁ i.hom ≫ m := by
+  simp [hm]
 
 private lemma inverseUnit_compatibility {C D A : Cat.{v, w}}
     (F : C ⟶ D) [F.toFunctor.IsEquivalence] (E : D ⟶ A) (E₀ : C ⟶ A)
-    (i : F ≫ E ≅ E₀) :
-    (Cat.Hom.isoMk F.toFunctor.asEquivalence.unitIso).hom ▷ E₀ ≫
-        (α_ F F.toFunctor.inv.toCatHom E₀).hom ≫
-        F ◁ (F.toFunctor.inv.toCatHom ◁ i.inv ≫
-          (α_ F.toFunctor.inv.toCatHom F E).inv ≫
-          (Cat.Hom.isoMk F.toFunctor.asEquivalence.counitIso).hom ▷ E ≫ (λ_ E).hom) ≫
-        i.hom = (λ_ E₀).hom := by
+    (i : F ≫ E ≅ E₀) (η : 𝟙 C ⟶ F ≫ F.toFunctor.inv.toCatHom)
+    (hη : η = (Cat.Hom.isoMk F.toFunctor.asEquivalence.unitIso).hom)
+    (m : F.toFunctor.inv.toCatHom ≫ E₀ ⟶ E)
+    (hm : m = F.toFunctor.inv.toCatHom ◁ i.inv ≫ (α_ F.toFunctor.inv.toCatHom F E).inv ≫
+      (Cat.Hom.isoMk F.toFunctor.asEquivalence.counitIso).hom ▷ E ≫ (λ_ E).hom) :
+    η ▷ E₀ ≫ (α_ F F.toFunctor.inv.toCatHom E₀).hom ≫ F ◁ m ≫ i.hom = (λ_ E₀).hom := by
+  subst hη hm
   let adj := F.toFunctor.asEquivalence.toAdjunction.toCat
   apply (cancel_epi (λ_ E₀).inv).mp
   have h := congrArg (fun m => m ≫ i.hom) (adj.homEquiv₁.symm_apply_apply i.inv)
@@ -93,43 +93,95 @@ private lemma inverseUnit_compatibility {C D A : Cat.{v, w}}
     Bicategory.Adjunction.homEquiv₁_apply, Category.assoc, Iso.inv_hom_id,
     Iso.inv_hom_id_assoc] using! h
 
+/-- A right inverse `S` of the joint transformation of `φ : L.Hom L'`, up to an invertible
+modification `ε`, underlies a morphism of lifts `L' ⟶ L`. Its fiber isomorphisms are the inverses
+of those of `φ`, followed by `ε`. -/
+-- Exposed so that the joint transformation is definitionally `S`, which the statements about the
+-- components of its fiber isomorphisms require.
+@[expose] noncomputable def ofJointInverse (φ : L.Hom L') (S : L'.joint ⟶ L.joint)
+    (ε : S ≫ φ.joint ≅ 𝟙 L'.joint) : L'.Hom L where
+  joint := S
+  fiberIso p :=
+    let P := (CategoryTheory.Prod.sectR p (SingleObj H)).toPseudofunctor
+    whiskerLeftIso _ (φ.fiberIso p).symm ≪≫ (α_ _ _ _).symm ≪≫
+      whiskerRightIso
+        (Pseudofunctor.StrongTrans.isoMk (fun a => isoApp ε (P.obj a))
+          (fun f => by simpa only [isoApp_hom] using! ε.hom.as.naturality (P.map f)))
+        _ ≪≫ λ_ _
+
+section ofJointInverse
+
+variable (φ : L.Hom L') (S : L'.joint ⟶ L.joint) (ε : S ≫ φ.joint ≅ 𝟙 L'.joint)
+
+@[simp]
+lemma ofJointInverse_joint : (φ.ofJointInverse S ε).joint = S := (rfl)
+
+lemma ofJointInverse_fiberIso_hom_as_app (p : Γ) (a : LocallyDiscrete (SingleObj H)) :
+    ((φ.ofJointInverse S ε).fiberIso p).hom.as.app a =
+      S.app ⟨(p, a.as)⟩ ◁ (φ.fiberIso p).inv.as.app a ≫ (α_ _ _ _).inv ≫
+        ε.hom.as.app ⟨(p, a.as)⟩ ▷ (L'.comparison p).app a ≫
+          (λ_ ((L'.comparison p).app a)).hom := by
+  dsimp only [ofJointInverse]
+  rw [inverseComparison_hom_as_app]
+  simp only [Pseudofunctor.StrongTrans.isoMk, isoApp_hom]
+  rfl
+
+lemma ofJointInverse_fiberIso_inv_as_app (p : Γ) (a : LocallyDiscrete (SingleObj H)) :
+    ((φ.ofJointInverse S ε).fiberIso p).inv.as.app a =
+      (λ_ ((L'.comparison p).app a)).inv ≫
+        ε.inv.as.app ⟨(p, a.as)⟩ ▷ (L'.comparison p).app a ≫ (α_ _ _ _).hom ≫
+          S.app ⟨(p, a.as)⟩ ◁ (φ.fiberIso p).hom.as.app a := by
+  dsimp only [ofJointInverse]
+  rw [inverseComparison_inv_as_app]
+  simp only [Pseudofunctor.StrongTrans.isoMk, isoApp_inv]
+  rfl
+
+lemma ofJointInverse_fiberFunctorIso_hom_app (p : Γ) (Y : L'.jointFiber p) :
+    ((φ.ofJointInverse S ε).fiberFunctorIso p).hom.app Y =
+      (φ.fiberFunctorIso p).inv.app (((φ.ofJointInverse S ε).jointFunctor p).obj Y) ≫
+        (L'.fiberEquivalence p).functor.map
+          ((ε.hom.as.app ⟨(p, SingleObj.star H)⟩).toNatTrans.app Y) := by
+  refine ((φ.ofJointInverse S ε).fiberFunctorIso_hom_app p Y).trans ?_
+  refine (congrArg (fun m ↦ m.toNatTrans.app Y)
+    (φ.ofJointInverse_fiberIso_hom_as_app S ε p ⟨SingleObj.star H⟩)).trans ?_
+  rw [fiberFunctorIso_inv_app]
+  -- The unitors and associators of `Cat` have identity components.
+  exact congrArg (_ ≫ ·) ((Category.id_comp _).trans (Category.comp_id _))
+
+end ofJointInverse
+
 /-- Every morphism of equivariant lifts is an adjoint equivalence. Its forward morphism is
 the given morphism, and its inverse uses the chosen quasi-inverses of the component functors.
 The unit and counit are the compatible modifications induced by the component units and counits. -/
--- Keep the inverse and isomorphism records inline to expose their carriers while keeping
--- the compatibility proofs private.
+-- Keep the isomorphism records inline to expose their carriers while keeping the compatibility
+-- proofs private.
 @[expose] noncomputable def equivalence (φ : L.Hom L') : Bicategory.Equivalence L L' where
   hom := φ
-  inv := {
-    joint := φ.joint.equivalenceOfIsEquivalence.inv
-    fiberIso p :=
-      let P := (CategoryTheory.Prod.sectR p (SingleObj H)).toPseudofunctor
-      let e := φ.joint.equivalenceOfIsEquivalence
-      whiskerLeftIso _ (φ.fiberIso p).symm ≪≫ (α_ _ _ _).symm ≪≫
-        whiskerRightIso
-          (Pseudofunctor.StrongTrans.isoMk (fun a => isoApp e.counit (P.obj a))
-            (fun f => by simpa only [isoApp_hom] using! e.counit.hom.as.naturality (P.map f)))
-          _ ≪≫ λ_ _ }
+  inv := φ.ofJointInverse φ.joint.equivalenceOfIsEquivalence.inv
+    φ.joint.equivalenceOfIsEquivalence.counit
   unit := isoMk φ.joint.equivalenceOfIsEquivalence.unit
     (fun p a => by
       simp only [EquivariantGroupoidLift.id_fiberIso, EquivariantGroupoidLift.comp_fiberIso,
-        id_fiberIso_hom_as_app, comp_fiberIso_hom_as_app,
-        inverseComparison_hom_as_app, Pseudofunctor.StrongTrans.isoMk]
+        id_fiberIso_hom_as_app, comp_fiberIso_hom_as_app]
       have h := inverseUnit_compatibility (φ.joint.app ⟨(p, a.as)⟩)
         ((L'.comparison p).app a) ((L.comparison p).app a) (isoApp (φ.fiberIso p) a)
-      simpa only [equivalenceOfIsEquivalence_unit_hom_as_app,
-        equivalenceOfIsEquivalence_counit_hom_as_app, isoApp_hom, isoApp_inv] using! h)
+        _ (φ.joint.equivalenceOfIsEquivalence_unit_hom_as_app ⟨(p, a.as)⟩)
+        (((φ.ofJointInverse _ φ.joint.equivalenceOfIsEquivalence.counit).fiberIso p).hom.as.app a)
+        (by simpa only [equivalenceOfIsEquivalence_counit_hom_as_app, isoApp_inv] using!
+          φ.ofJointInverse_fiberIso_hom_as_app _ φ.joint.equivalenceOfIsEquivalence.counit p a)
+      simpa only [isoApp_hom] using! h)
   counit := isoMk φ.joint.equivalenceOfIsEquivalence.counit
     (fun p a => by
       simp only [EquivariantGroupoidLift.id_fiberIso, EquivariantGroupoidLift.comp_fiberIso,
-        id_fiberIso_hom_as_app, comp_fiberIso_hom_as_app,
-        inverseComparison_hom_as_app, Pseudofunctor.StrongTrans.isoMk]
-      simpa only [isoApp_hom, isoApp_inv] using!
-        inverseCounit_compatibility (φ.joint.app ⟨(p, a.as)⟩)
-          (φ.joint.equivalenceOfIsEquivalence.inv.app ⟨(p, a.as)⟩)
-          ((L'.comparison p).app a) ((L.comparison p).app a)
-          (isoApp (φ.fiberIso p) a)
-          (φ.joint.equivalenceOfIsEquivalence.counit.hom.as.app ⟨(p, a.as)⟩))
+        id_fiberIso_hom_as_app, comp_fiberIso_hom_as_app]
+      have h := inverseCounit_compatibility (φ.joint.app ⟨(p, a.as)⟩)
+        (φ.joint.equivalenceOfIsEquivalence.inv.app ⟨(p, a.as)⟩)
+        ((L'.comparison p).app a) ((L.comparison p).app a) (isoApp (φ.fiberIso p) a)
+        (φ.joint.equivalenceOfIsEquivalence.counit.hom.as.app ⟨(p, a.as)⟩)
+        (((φ.ofJointInverse _ φ.joint.equivalenceOfIsEquivalence.counit).fiberIso p).hom.as.app a)
+        (by simpa only [isoApp_inv] using!
+          φ.ofJointInverse_fiberIso_hom_as_app _ φ.joint.equivalenceOfIsEquivalence.counit p a)
+      simpa only [isoApp_hom] using! h)
   left_triangle := Iso.ext (Subsingleton.elim _ _)
 
 @[simp]
@@ -167,11 +219,8 @@ lemma equivalence_inv_fiberIso_hom_as_app (φ : L.Hom L') (p : Γ)
       φ.joint.equivalenceOfIsEquivalence.inv.app ⟨(p, a.as)⟩ ◁ (φ.fiberIso p).inv.as.app a ≫
         (α_ _ _ _).inv ≫
         φ.joint.equivalenceOfIsEquivalence.counit.hom.as.app ⟨(p, a.as)⟩ ▷
-          (L'.comparison p).app a ≫ (λ_ ((L'.comparison p).app a)).hom := by
-  dsimp only [equivalence]
-  rw [inverseComparison_hom_as_app]
-  simp only [Pseudofunctor.StrongTrans.isoMk, isoApp_hom]
-  rfl
+          (L'.comparison p).app a ≫ (λ_ ((L'.comparison p).app a)).hom :=
+  φ.ofJointInverse_fiberIso_hom_as_app _ _ p a
 
 /-- The inverse direction of the inverse fiber comparison. -/
 lemma equivalence_inv_fiberIso_inv_as_app (φ : L.Hom L') (p : Γ)
@@ -180,11 +229,8 @@ lemma equivalence_inv_fiberIso_inv_as_app (φ : L.Hom L') (p : Γ)
       (λ_ ((L'.comparison p).app a)).inv ≫
         φ.joint.equivalenceOfIsEquivalence.counit.inv.as.app ⟨(p, a.as)⟩ ▷
           (L'.comparison p).app a ≫ (α_ _ _ _).hom ≫
-        φ.joint.equivalenceOfIsEquivalence.inv.app ⟨(p, a.as)⟩ ◁ (φ.fiberIso p).hom.as.app a := by
-  dsimp only [equivalence]
-  rw [inverseComparison_inv_as_app]
-  simp only [Pseudofunctor.StrongTrans.isoMk, isoApp_inv]
-  rfl
+        φ.joint.equivalenceOfIsEquivalence.inv.app ⟨(p, a.as)⟩ ◁ (φ.fiberIso p).hom.as.app a :=
+  φ.ofJointInverse_fiberIso_inv_as_app _ _ p a
 
 /-- The inverse of the equivalence uses the chosen quasi-inverse on each joint fiber. -/
 @[simp]

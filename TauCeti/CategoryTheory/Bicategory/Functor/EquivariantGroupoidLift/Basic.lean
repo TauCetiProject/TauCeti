@@ -425,7 +425,8 @@ lemma transportComp_inv_app {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶
 
 /-- The composition isomorphism of transport along `g` and `h` is compatible with that of the joint
 functors through the units of the fiber comparisons: transporting `Y` along `g ≫ h` in one step
-or in two steps gives the same comparison `F_h (F_g Y) ⟶ E_h (E_g Y)` on prescribed fibers. -/
+or in two steps gives the same comparison `e_r (F (h, 1) (F (g, 1) Y)) ⟶ E_h (E_g (e_p Y))` on
+prescribed fibers. -/
 lemma map_unit_comp_transportComp_inv_app {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ r)
     (hgh : g ≫ h = gh) (Y : L.jointFiber p) :
     (L.fiberEquivalence r).functor.map ((L.jointMapComp g h gh hgh).inv.app Y) ≫

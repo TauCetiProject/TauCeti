@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Comp
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Hom
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.NatIso
-
-import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Hom
 
 /-!
 # Descent of equivariant lifts along an equivalence
@@ -26,7 +25,7 @@ by it, up to equivalence of lifts.
 * *Uniqueness.* Let `M` be any lift along `Λ` whose pullback along `e.functor` is identified with
   `L` by equivariant equivalences `χ p` of the prescribed actions. Then `M` is equivalent to the
   descent of `L`, after changing its prescribed actions along its own transport for the counit of
-  `e` and along `χ` (`nonempty_equivalence_pullback_inverse`).
+  `e` and along `χ` (`pullbackInverseUniqueHom`, `nonempty_equivalence_pullback_inverse`).
 
 The change of prescribed actions cannot be omitted, even when all the actions involved are equal.
 If `g : p ⟶ p'` is an arrow of `Γ` between different objects with `e.functor.map g` an identity,
@@ -48,6 +47,10 @@ categories with loop group action over it descends to one over the groupoid of l
 
 * `TauCeti.EquivariantGroupoidLift.pullbackInverseRecoverHom`: the morphism of lifts from the
   pullback of the descent to the original lift;
+* `TauCeti.EquivariantGroupoidLift.pullbackFunctorInverseHom`: the morphism of lifts from a lift
+  along `Λ` to its pullback along `e.functor` and then along `e.inverse`;
+* `TauCeti.EquivariantGroupoidLift.pullbackInverseUniqueHom`: the morphism of lifts to the descent
+  of `L` from a lift whose pullback is `L`;
 * `TauCeti.EquivariantGroupoidLift.nonempty_equivalence_pullback_inverse`: a lift whose pullback
   is `L` is equivalent to the descent of `L`.
 
@@ -85,13 +88,13 @@ unit of `e`. It is an equivalence of lifts by `Hom.equivalence`. -/
     (((L.pullback e.inverse).pullback e.functor).mapActions
       (fun p ↦ L.normalizedTransport.transportStrongTrans (e.unitInv.app p))
       (fun _ ↦ inferInstance)).Hom L :=
-  ((L.pullbackCompHom e.inverse e.functor).mapActions _ _).comp
+  ((L.pullbackCompInv e.inverse e.functor).mapActions _ _).comp
     ((L.pullbackMapActionsHom e.unitIso.symm).comp L.pullbackIdHom)
 
 @[simp]
 lemma pullbackInverseRecoverHom_joint :
     (L.pullbackInverseRecoverHom e).joint =
-      (L.pullbackCompHom e.inverse e.functor).joint ≫
+      (L.pullbackCompInv e.inverse e.functor).joint ≫
         (L.pullbackMapActionsHom e.unitIso.symm).joint ≫ L.pullbackIdHom.joint :=
   (rfl)
 
@@ -102,11 +105,11 @@ lemma pullbackInverseRecoverHom_fiberFunctorIso_hom_app (p : Γ)
     ((L.pullbackInverseRecoverHom e).fiberFunctorIso p).hom.app Y =
       (L.fiberEquivalence p).functor.map ((L.jointMap (e.unitInv.app p)).map
         ((L.fiberEquivalence (e.inverse.obj (e.functor.obj p))).unit.app Y)) := by
-  have h₁ := (((L.pullbackCompHom e.inverse e.functor).mapActions_fiberFunctorIso_hom_app
+  have h₁ := (((L.pullbackCompInv e.inverse e.functor).mapActions_fiberFunctorIso_hom_app
     (fun p ↦ L.normalizedTransport.transportStrongTrans (e.unitInv.app p))
       (fun _ ↦ inferInstance) p Y).trans
         (congrArg (L.transport (e.unitInv.app p)).map
-          (L.pullbackCompHom_fiberFunctorIso_hom_app e.inverse e.functor p Y))).trans
+          (L.pullbackCompInv_fiberFunctorIso_hom_app e.inverse e.functor p Y))).trans
             ((L.transport (e.unitInv.app p)).map_id _)
   have h₂ := (Hom.comp_fiberFunctorIso_hom_app (L.pullbackMapActionsHom e.unitIso.symm)
     L.pullbackIdHom p Y).trans ((congrArg₂ (· ≫ ·)
@@ -115,7 +118,7 @@ lemma pullbackInverseRecoverHom_fiberFunctorIso_hom_app (p : Γ)
         (Category.id_comp _))
   -- The fibers of the pullbacks are those of `L` only up to unfolding, so the components are
   -- combined by terms rather than by rewriting.
-  exact (Hom.comp_fiberFunctorIso_hom_app ((L.pullbackCompHom e.inverse e.functor).mapActions _ _)
+  exact (Hom.comp_fiberFunctorIso_hom_app ((L.pullbackCompInv e.inverse e.functor).mapActions _ _)
     ((L.pullbackMapActionsHom e.unitIso.symm).comp L.pullbackIdHom) p Y).trans
       ((congrArg₂ (· ≫ ·) h₂ h₁).trans (Category.comp_id _))
 
@@ -129,33 +132,141 @@ lemma pullbackInverseRecoverHom_fiberFunctorIso_inv_app (p : Γ)
       ((L.fiberEquivalence (e.inverse.obj (e.functor.obj p))).unitIso.app Y)))).mpr
         (L.pullbackInverseRecoverHom_fiberFunctorIso_hom_app e p Y)
 
+/-! ### Uniqueness -/
+
+section Unique
+
+variable {actionsΛ : Λ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}}
+  (M : EquivariantGroupoidLift Λ actionsΛ)
+
+/-- The morphism of lifts from `M`, with its prescribed action at `l` moved to that at
+`e.functor (e.inverse l)` along the transport of `M` for the inverse counit of `e`, to the pullback
+of `M` along `e.functor` and then along `e.inverse`. -/
+-- Exposed so that the joint functors on fibers reduce to those of `M` along `e.counitInv`, as the
+-- statements of the component lemmas below require.
+@[expose] noncomputable def pullbackFunctorInverseHom :
+    (M.mapActions (fun l ↦ M.normalizedTransport.transportStrongTrans (e.counitInv.app l))
+      (fun _ ↦ inferInstance)).Hom ((M.pullback e.functor).pullback e.inverse) :=
+  (M.pullbackIdInv.mapActions _ _).comp
+    ((M.pullbackMapActionsHom e.counitIso.symm).comp (M.pullbackCompHom e.functor e.inverse))
+
+@[simp]
+lemma pullbackFunctorInverseHom_joint :
+    (M.pullbackFunctorInverseHom e).joint =
+      M.pullbackIdInv.joint ≫ (M.pullbackMapActionsHom e.counitIso.symm).joint ≫
+        (M.pullbackCompHom e.functor e.inverse).joint :=
+  (rfl)
+
+/-- On prescribed fibers, the comparison of `M` with its iterated pullback is the unit of the fiber
+comparison of `M`, transported along the inverse counit of `e`. -/
+lemma pullbackFunctorInverseHom_fiberFunctorIso_hom_app (l : Λ) (Y : M.jointFiber l) :
+    ((M.pullbackFunctorInverseHom e).fiberFunctorIso l).hom.app Y =
+      (M.fiberEquivalence (e.functor.obj (e.inverse.obj l))).functor.map
+        ((M.jointMap (e.counitInv.app l)).map ((M.fiberEquivalence l).unit.app Y)) := by
+  have h₁ := ((M.pullbackIdInv.mapActions_fiberFunctorIso_hom_app
+    (fun l ↦ M.normalizedTransport.transportStrongTrans (e.counitInv.app l))
+      (fun _ ↦ inferInstance) l Y).trans (congrArg (M.transport (e.counitInv.app l)).map
+        (M.pullbackIdInv_fiberFunctorIso_hom_app l Y))).trans
+          ((M.transport (e.counitInv.app l)).map_id _)
+  have h₂ := (Hom.comp_fiberFunctorIso_hom_app (M.pullbackMapActionsHom e.counitIso.symm)
+    (M.pullbackCompHom e.functor e.inverse) l Y).trans ((congrArg₂ (· ≫ ·)
+      (M.pullbackCompHom_fiberFunctorIso_hom_app e.functor e.inverse l
+        ((M.jointMap (e.counitInv.app l)).obj Y))
+      (M.pullbackMapActionsHom_fiberFunctorIso_hom_app e.counitIso.symm l Y)).trans
+        (Category.id_comp _))
+  -- As in `pullbackInverseRecoverHom_fiberFunctorIso_hom_app`, the components are combined by
+  -- terms.
+  exact (Hom.comp_fiberFunctorIso_hom_app (M.pullbackIdInv.mapActions _ _)
+    ((M.pullbackMapActionsHom e.counitIso.symm).comp
+      (M.pullbackCompHom e.functor e.inverse)) l Y).trans
+        ((congrArg₂ (· ≫ ·) h₂ h₁).trans (Category.comp_id _))
+
+lemma pullbackFunctorInverseHom_fiberFunctorIso_inv_app (l : Λ) (Y : M.jointFiber l) :
+    ((M.pullbackFunctorInverseHom e).fiberFunctorIso l).inv.app Y =
+      (M.fiberEquivalence (e.functor.obj (e.inverse.obj l))).functor.map
+        ((M.jointMap (e.counitInv.app l)).map ((M.fiberEquivalence l).unitInv.app Y)) :=
+  (Iso.inv_eq_inv (((M.pullbackFunctorInverseHom e).fiberFunctorIso l).app Y)
+    ((M.fiberEquivalence (e.functor.obj (e.inverse.obj l))).functor.mapIso
+      ((M.jointMap (e.counitInv.app l)).mapIso ((M.fiberEquivalence l).unitIso.app Y)))).mpr
+        (M.pullbackFunctorInverseHom_fiberFunctorIso_hom_app e l Y)
+
+variable (χ : ∀ p, actionsΛ (e.functor.obj p) ⟶ actions p)
+  (hχ : ∀ p, ((χ p).app ⟨SingleObj.star H⟩).toFunctor.IsEquivalence)
+  (f : ((M.pullback e.functor).mapActions χ hχ).Hom L)
+
 /-- Uniqueness of the descent. Let `M` be a lift along `Λ` whose pullback along `e.functor` maps to
-`L` once its prescribed actions are identified with those of `L` by equivariant equivalences `χ p`.
-Then `M` is equivalent to the descent `L.pullback e.inverse`, once its prescribed action at `l` is
-moved to that at `e.functor (e.inverse l)` along the transport of `M` for the inverse counit of `e`,
-and then to `actions (e.inverse l)` along `χ`. -/
+`L` by `f`, once its prescribed actions are identified with those of `L` by equivariant equivalences
+`χ p`. This is the morphism of lifts to the descent `L.pullback e.inverse` from `M`, with its
+prescribed action at `l` moved to that at `e.functor (e.inverse l)` along the transport of `M` for
+the inverse counit of `e`, and then to `actions (e.inverse l)` along `χ`. It is an equivalence of
+lifts by `Hom.equivalence`. -/
+-- Exposed so that the joint functors on fibers reduce to those of `M` along `e.counitInv` followed
+-- by those of `f`, as the statements of the component lemmas below require.
+@[expose] noncomputable def pullbackInverseUniqueHom :
+    ((M.mapActions (fun l ↦ M.normalizedTransport.transportStrongTrans (e.counitInv.app l))
+      (fun _ ↦ inferInstance)).mapActions (fun l ↦ χ (e.inverse.obj l))
+        (fun l ↦ hχ (e.inverse.obj l))).Hom (L.pullback e.inverse) :=
+  ((M.pullbackFunctorInverseHom e).mapActions _ _).comp
+    (((M.pullback e.functor).mapActionsPullbackHom χ hχ e.inverse).comp (f.pullback e.inverse))
+
+@[simp]
+lemma pullbackInverseUniqueHom_joint :
+    (L.pullbackInverseUniqueHom e M χ hχ f).joint =
+      (M.pullbackFunctorInverseHom e).joint ≫
+        𝟙 ((M.pullback e.functor).pullback e.inverse).joint ≫ (f.pullback e.inverse).joint :=
+  (rfl)
+
+/-- On prescribed fibers, the comparison of `M` with the descent of `L` is that of `f`, followed by
+the image under `χ` of the unit of the fiber comparison of `M`, transported along the inverse counit
+of `e`. -/
+lemma pullbackInverseUniqueHom_fiberFunctorIso_hom_app (l : Λ) (Y : M.jointFiber l) :
+    ((L.pullbackInverseUniqueHom e M χ hχ f).fiberFunctorIso l).hom.app Y =
+      (f.fiberFunctorIso (e.inverse.obj l)).hom.app
+          ((M.jointMap (e.counitInv.app l)).obj Y) ≫
+        ((χ (e.inverse.obj l)).app ⟨SingleObj.star H⟩).toFunctor.map
+          ((M.fiberEquivalence (e.functor.obj (e.inverse.obj l))).functor.map
+            ((M.jointMap (e.counitInv.app l)).map ((M.fiberEquivalence l).unit.app Y))) := by
+  let Z := (M.jointMap (e.counitInv.app l)).obj Y
+  have h₁ := ((M.pullbackFunctorInverseHom e).mapActions_fiberFunctorIso_hom_app
+    (fun l ↦ χ (e.inverse.obj l)) (fun l ↦ hχ (e.inverse.obj l)) l Y).trans
+      (congrArg ((χ (e.inverse.obj l)).app ⟨SingleObj.star H⟩).toFunctor.map
+        (M.pullbackFunctorInverseHom_fiberFunctorIso_hom_app e l Y))
+  have h₂ := (Hom.comp_fiberFunctorIso_hom_app
+    ((M.pullback e.functor).mapActionsPullbackHom χ hχ e.inverse) (f.pullback e.inverse) l Z).trans
+      ((congrArg₂ (· ≫ ·) (f.pullback_fiberFunctorIso_hom_app e.inverse l Z)
+        ((M.pullback e.functor).mapActionsPullbackHom_fiberFunctorIso_hom_app
+          χ hχ e.inverse l Z)).trans (Category.comp_id _))
+  exact (Hom.comp_fiberFunctorIso_hom_app ((M.pullbackFunctorInverseHom e).mapActions _ _)
+    (((M.pullback e.functor).mapActionsPullbackHom χ hχ e.inverse).comp (f.pullback e.inverse))
+      l Y).trans (congrArg₂ (· ≫ ·) h₂ h₁)
+
+lemma pullbackInverseUniqueHom_fiberFunctorIso_inv_app (l : Λ) (Y : M.jointFiber l) :
+    ((L.pullbackInverseUniqueHom e M χ hχ f).fiberFunctorIso l).inv.app Y =
+      ((χ (e.inverse.obj l)).app ⟨SingleObj.star H⟩).toFunctor.map
+          ((M.fiberEquivalence (e.functor.obj (e.inverse.obj l))).functor.map
+            ((M.jointMap (e.counitInv.app l)).map ((M.fiberEquivalence l).unitInv.app Y))) ≫
+        (f.fiberFunctorIso (e.inverse.obj l)).inv.app
+          ((M.jointMap (e.counitInv.app l)).obj Y) :=
+  (Iso.inv_eq_inv (((L.pullbackInverseUniqueHom e M χ hχ f).fiberFunctorIso l).app Y)
+    ((f.fiberFunctorIso (e.inverse.obj l)).app ((M.jointMap (e.counitInv.app l)).obj Y) ≪≫
+      ((χ (e.inverse.obj l)).app ⟨SingleObj.star H⟩).toFunctor.mapIso
+        ((M.fiberEquivalence (e.functor.obj (e.inverse.obj l))).functor.mapIso
+          ((M.jointMap (e.counitInv.app l)).mapIso
+            ((M.fiberEquivalence l).unitIso.app Y))))).mpr
+              (L.pullbackInverseUniqueHom_fiberFunctorIso_hom_app e M χ hχ f l Y)
+
+/-- The descent is unique up to equivalence of lifts: a lift `M` along `Λ` whose pullback along
+`e.functor` maps to `L` is equivalent to `L.pullback e.inverse`, after the change of prescribed
+actions in `pullbackInverseUniqueHom`. -/
 theorem nonempty_equivalence_pullback_inverse
-    {actionsΛ : Λ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}}
-    (M : EquivariantGroupoidLift Λ actionsΛ) (χ : ∀ p, actionsΛ (e.functor.obj p) ⟶ actions p)
-    (hχ : ∀ p, ((χ p).app ⟨SingleObj.star H⟩).toFunctor.IsEquivalence)
     (f : ((M.pullback e.functor).mapActions χ hχ).Hom L) :
     Nonempty (Bicategory.Equivalence
-      (M.mapActions
-        (fun l ↦ M.normalizedTransport.transportStrongTrans (e.counitInv.app l) ≫
-          χ (e.inverse.obj l))
-        (fun l ↦ by have := hχ (e.inverse.obj l); infer_instance))
-      (L.pullback e.inverse)) := by
-  -- `M`, moved along its transport for the inverse counit, is its pullback along `e.functor` and
-  -- then along `e.inverse`.
-  let g : (M.mapActions (fun l ↦ M.normalizedTransport.transportStrongTrans (e.counitInv.app l))
-      (fun _ ↦ inferInstance)).Hom ((M.pullback e.functor).pullback e.inverse) :=
-    (Hom.mapActions _ _ M.pullbackIdHom.equivalence.inv).comp
-      ((M.pullbackMapActionsHom e.counitIso.symm).comp
-        (M.pullbackCompHom e.functor e.inverse).equivalence.inv)
-  -- Changing the prescribed actions of both sides along `χ` and pulling `f` back gives the claim.
-  exact ⟨((M.mapActionsCompHom _ _ _ _ _ _ (fun _ ↦ Iso.refl _)).equivalence.inv.comp
-    ((Hom.mapActions _ _ g).comp
-      (((M.pullback e.functor).mapActionsPullbackHom χ hχ e.inverse).equivalence.inv.comp
-        (f.pullback e.inverse)))).equivalence⟩
+      ((M.mapActions (fun l ↦ M.normalizedTransport.transportStrongTrans (e.counitInv.app l))
+        (fun _ ↦ inferInstance)).mapActions (fun l ↦ χ (e.inverse.obj l))
+          (fun l ↦ hχ (e.inverse.obj l)))
+      (L.pullback e.inverse)) :=
+  ⟨(L.pullbackInverseUniqueHom e M χ hχ f).equivalence⟩
+
+end Unique
 
 end TauCeti.EquivariantGroupoidLift
