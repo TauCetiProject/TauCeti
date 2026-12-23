@@ -143,10 +143,6 @@ theorem models_WKL0_iff : M ⊨ WKL0 ↔ M ⊨ RCA0 ∧ M.ModelsWKL := by
 theorem models_RCA0_of_models_WKL0 (hM : M ⊨ WKL0) : M ⊨ RCA0 :=
   (models_WKL0_iff.mp hM).1
 
-/-- Every model of `WKL₀` satisfies the sentence `WKL`. -/
-theorem models_WKL_of_models_WKL0 (hM : M ⊨ WKL0) : M ⊨ WKL :=
-  M.satisfies_WKL.mpr (models_WKL0_iff.mp hM).2
-
 /-- Every model of `WKL₀` satisfies `ModelsWKL`. -/
 theorem modelsWKL_of_models_WKL0 (hM : M ⊨ WKL0) : M.ModelsWKL :=
   (models_WKL0_iff.mp hM).2

@@ -62,7 +62,7 @@ theorem pair_def {N : Type w} [L2.Structure N] (i j : N) :
   (rfl)
 
 /-- In a `CompatibleArith` structure, `L2.pair i j` equals `(i + j) * (i + j) + i`. -/
-@[simp] theorem pair_eq {M : Type w} [Zero M] [One M] [Add M] [Mul M] [LT M] [CompatibleArith M]
+theorem pair_eq {M : Type w} [Zero M] [One M] [Add M] [Mul M] [LT M] [CompatibleArith M]
     (i j : M) : pair i j = (i + j) * (i + j) + i := by
   simp [pair_def]
 
@@ -87,6 +87,10 @@ theorem betaMem_iff (k m n i : N) :
     BetaMem k m n i ↔
       lt i k ∧ ∃ q : N, lt q (add n one) ∧ mul (add (mul m (add i one)) one) q = n :=
   (Iff.rfl)
+
+/-- Every element `i` of a `β`-coded set `(k, m, n)` satisfies `L2.lt i k`. -/
+theorem BetaMem.lt {k m n i : N} (h : BetaMem k m n i) : lt i k :=
+  h.1
 
 /-- `c = (k, (m, n))` is the canonical (`<`-least) `β`-code for its represented set inside `N`
 (purely first-order and bounded, without ambient sets) [S, II.2.5]. -/
@@ -149,6 +153,13 @@ theorem isSeqCode_iff (s l : N) :
             ∃ j : N, lt j k ∧ BetaMem k m n (pair i j) ∧
               ∀ j' : N, lt j' k → BetaMem k m n (pair i j') → j' = j) :=
   (Iff.rfl)
+
+/-- A coded sequence `s` of length `l` has an entry at every index `i` with `L2.lt i l`. -/
+theorem IsSeqCode.exists_seqAt {s l i : N} (hs : IsSeqCode s l) (hi : lt i l) :
+    ∃ j : N, SeqAt s i j := by
+  obtain ⟨k, hk, m, hm, n, hn, hc, -, hfun⟩ := hs
+  obtain ⟨j, -, hbm, -⟩ := hfun i hi
+  exact ⟨j, k, hk, m, hm, n, hn, hc, hbm⟩
 
 /-- Coded binary sequence of length `l`: every entry is `0` or `1` [S, I.10.1]. -/
 def IsBinarySeqCode (s l : N) : Prop :=
