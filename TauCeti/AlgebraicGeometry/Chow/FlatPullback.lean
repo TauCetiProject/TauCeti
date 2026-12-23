@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Chow.OpenRestriction
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.FlatPullback
 public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
+import TauCeti.AlgebraicGeometry.AlgebraicCycle.BaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
@@ -50,6 +51,13 @@ Theory*, §1.7.
   ([Stacks, Lemma 42.15.1](https://stacks.math.columbia.edu/tag/02RG)) identifies this cycle with
   `f^*` of the cycle of `F`; this is how flat pullback preserves rational equivalence (Fulton,
   *Intersection Theory*, Theorem 1.7; [Stacks, Lemma 42.20.2](https://stacks.math.columbia.edu/tag/02S2)).
+* `Chow.RatEquivFamily.cycle_flatPullback` and `Chow.cyclesPullback_mem_ratEquiv`: by that
+  identity the cycle of `RatEquivFamily.flatPullback k F f n` is `f^*` of the cycle of `F`, so flat
+  pullback sends cycles rationally equivalent to zero to cycles rationally equivalent to zero.
+* `Chow.ChowGroup.flatPullback k f n`: the flat pullback `f^* : CH_m(Y) →+ CH_{m+n}(X)` on Chow
+  groups, with `Chow.ChowGroup.flatPullback_id` and the functoriality `(g f)^* = f^* g^*`
+  (`Chow.ChowGroup.flatPullback_comp`), up to the identification `Chow.ChowGroup.equivOfEq` of the
+  dimensions `m + d` and `m + n' + n`.
 -/
 
 public section
@@ -335,9 +343,95 @@ theorem cycle_flatPullback_apply [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
   have := LocallyOfFiniteType.isLocallyNoetherian (pullback.fst f (F.i j))
   rw [cycle_pushforward, baseChange, cycle_flatPullbackDiv]
 
+/-- **The flat pullback of a rational equivalence has the pulled-back cycle.** For a rational
+equivalence `F` on `Y` and `f` flat of pure relative dimension `n`, the cycle of
+`RatEquivFamily.flatPullback k F f n` is `f^*` of the cycle of `F`. Each summand
+`(g'_j)_* (f'_j)^* div (r j)` of `RatEquivFamily.cycle_flatPullback_apply` is
+`f^* (i_j)_* div (r j)` by the base-change identity of
+[Stacks, Lemma 42.15.1](https://stacks.math.columbia.edu/tag/02RG)
+(`AlgebraicGeometry.AlgebraicCycle.map_height_pullback_of_isPullback`). -/
+theorem cycle_flatPullback [IsLocallyNoetherian X] [IsLocallyNoetherian Y] [Flat f] (n : ℕ)
+    [PureRelativeDimension n f] :
+    (F.flatPullback k f n).cycle = AlgebraicCycle.pullback f F.cycle := by
+  have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
+  ext x
+  rw [cycle_flatPullback_apply, AlgebraicCycle.pullback_apply, cycle_apply, finsum_mul]
+  refine finsum_congr fun j ↦ ?_
+  -- The structure morphisms of `X ×_Y W j` and `W j` are defined through `X` and `Y`.
+  have : (pullback.fst f (F.i j)).IsOver (Spec (.of k)) := ⟨rfl⟩
+  have : (F.i j).IsOver (Spec (.of k)) := ⟨rfl⟩
+  rw [AlgebraicCycle.map_height_pullback_of_isPullback k (IsPullback.of_hasPullback f (F.i j)) n,
+    AlgebraicCycle.pullback_apply, component_def]
+
 end BaseChange
 
 end RatEquivFamily
+
+section ChowGroup
+
+variable {X Y Z : Scheme.{u}} [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
+  [Z.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
+  [LocallyOfFiniteType (Y ↘ Spec (.of k))] [LocallyOfFiniteType (Z ↘ Spec (.of k))]
+  [IsLocallyNoetherian X] [IsLocallyNoetherian Y] [IsLocallyNoetherian Z]
+
+/-- **Flat pullback preserves rational equivalence** (Fulton, *Intersection Theory*, Theorem 1.7;
+[Stacks, Lemma 42.20.2](https://stacks.math.columbia.edu/tag/02S2)). For `f` flat of pure relative
+dimension `n` between schemes locally of finite type over a field `k`, the pullback of an
+`m`-cycle rationally equivalent to zero is an `(m + n)`-cycle rationally equivalent to zero. -/
+theorem cyclesPullback_mem_ratEquiv (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of k))] (n : ℕ)
+    [PureRelativeDimension n f] {m : ℤ} {α : cyclesOfDimension Y m} (hα : α ∈ RatEquiv Y m) :
+    cyclesPullback k f n α ∈ RatEquiv X (m + n) := by
+  obtain ⟨F, hF⟩ := mem_ratEquiv_iff.mp hα
+  exact mem_ratEquiv_iff.mpr
+    ⟨F.flatPullback k f n, by rw [RatEquivFamily.cycle_flatPullback, hF, coe_cyclesPullback]⟩
+
+namespace ChowGroup
+
+/-- **Flat pullback** `f^* : CH_m(Y) →+ CH_{m+n}(X)` on Chow groups, for `f : X ⟶ Y` flat of
+pure relative dimension `n` between schemes locally of finite type over a field `k`: the class of an
+`m`-cycle goes to the class of its flat pullback `f^*[V] = [f⁻¹(V)]_{m+n}` (Fulton, *Intersection
+Theory*, §1.7 and Theorem 1.7; [Stacks, Section 42.20](https://stacks.math.columbia.edu/tag/02S0)).
+-/
+noncomputable def flatPullback (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of k))] (n : ℕ)
+    [PureRelativeDimension n f] {m : ℤ} : ChowGroup Y m →+ ChowGroup X (m + n) :=
+  lift (cycleClass.comp (cyclesPullback k f n)) fun _ hα ↦
+    cycleClass_eq_zero_iff.mpr (cyclesPullback_mem_ratEquiv k f n hα)
+
+/-- Flat pullback sends a cycle class to the class of the pulled-back cycle. -/
+@[simp]
+lemma flatPullback_cycleClass (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of k))] (n : ℕ)
+    [PureRelativeDimension n f] {m : ℤ} (α : cyclesOfDimension Y m) :
+    flatPullback k f n (cycleClass α) = cycleClass (cyclesPullback k f n α) :=
+  lift_cycleClass _ _ α
+
+/-- Flat pullback along the identity, of pure relative dimension zero, is the identification
+`CH_m(X) ≃ CH_{m+0}(X)`. -/
+lemma flatPullback_id {m : ℤ} :
+    flatPullback k (𝟙 X) 0 (m := m) = (equivOfEq (by simp)).toAddMonoidHom := by
+  ext α
+  simp only [AddMonoidHom.comp_apply, flatPullback_cycleClass, AddEquiv.coe_toAddMonoidHom,
+    equivOfEq_cycleClass]
+  exact congrArg cycleClass (Subtype.ext (coe_cyclesPullback_id α))
+
+/-- **Functoriality of flat pullback** `(g ∘ f)^* = f^* g^*` on Chow groups (Fulton, *Intersection
+Theory*, §1.7). For `f : X ⟶ Y` and `g : Y ⟶ Z` flat of pure relative dimensions `n` and `n'`,
+and `f ≫ g` of pure relative dimension `d = n + n'`, the pullback
+`(g ∘ f)^* : CH_m(Z) → CH_{m+d}(X)` is the composite `f^* g^* : CH_m(Z) → CH_{m+n'+n}(X)`,
+up to the identification `ChowGroup.equivOfEq` of the two dimensions. -/
+lemma flatPullback_comp (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of k))] (g : Y ⟶ Z) [Flat g]
+    [g.IsOver (Spec (.of k))] (n n' d : ℕ) [PureRelativeDimension n f]
+    [PureRelativeDimension n' g] [PureRelativeDimension d (f ≫ g)] (hd : d = n + n') {m : ℤ} :
+    flatPullback k (f ≫ g) d (m := m) =
+      (equivOfEq (by rw [hd]; push_cast; ring)).toAddMonoidHom.comp
+        ((flatPullback k f n).comp (flatPullback k g n')) := by
+  ext α
+  simp only [AddMonoidHom.comp_apply, flatPullback_cycleClass, AddEquiv.coe_toAddMonoidHom,
+    equivOfEq_cycleClass]
+  exact congrArg cycleClass (Subtype.ext (coe_cyclesPullback_comp f g n n' d α))
+
+end ChowGroup
+
+end ChowGroup
 
 end RatEquiv
 
