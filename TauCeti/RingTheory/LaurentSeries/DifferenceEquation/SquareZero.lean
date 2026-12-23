@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.DualNumber.DifferenceEquation
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Bitorsor
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.Ideal.Operations
@@ -29,9 +30,9 @@ nonresonance hypothesis.
 * `constantCoeff_mul_of_isHorizontal` describes composition.
 * `existsUnique_isUnit_isHorizontal_constantCoeff_eq_one`
 gives the normalized gauge to a constant system.
-* `existsUnique_isHorizontal_iff` gives the lift of any intertwiner.
+* `existsUnique_isHorizontal_constantCoeff_eq_iff` gives the lift of any intertwiner.
 * `exists_isUnit_isHorizontal_iff` classifies systems up to invertible gauge.
-* `exists_isHorizontal_sub_one_iff` classifies systems with a fixed identification modulo `I`.
+* `exists_coeffsIn_sub_one_isHorizontal_iff` classifies systems with fixed reduction modulo `I`.
 -/
 
 public section
@@ -81,33 +82,15 @@ def CoeffsIn (I : Ideal R) (E : Matrix m n R⸨X⸩) : Prop :=
   ∀ i j k, (E i j).coeff k ∈ I
 
 /-- The matrix of coefficients in degree zero. -/
-def constantCoeff (F : Matrix m n R⸨X⸩) : Matrix m n R := F.map (fun x ↦ x.coeff 0)
+def constantCoeff : Matrix m n R⸨X⸩ →+ Matrix m n R :=
+  (HahnSeries.coeff.addMonoidHom 0).mapMatrix
 
 @[simp] theorem constantCoeff_apply (F : Matrix m n R⸨X⸩) (i : m) (j : n) :
     constantCoeff F i j = (F i j).coeff 0 := by simp [constantCoeff]
 
-@[simp] theorem constantCoeff_zero : constantCoeff (0 : Matrix m n R⸨X⸩) = 0 := by
-  ext i j
-  simp
-
 @[simp] theorem constantCoeff_one [DecidableEq n] : constantCoeff (1 : Matrix n n R⸨X⸩) = 1 := by
   ext i j
   by_cases h : i = j <;> simp [Matrix.one_apply, h]
-
-@[simp] theorem constantCoeff_add (E F : Matrix m n R⸨X⸩) :
-    constantCoeff (E + F) = constantCoeff E + constantCoeff F := by
-  ext i j
-  simp
-
-@[simp] theorem constantCoeff_neg (E : Matrix m n R⸨X⸩) :
-    constantCoeff (-E) = -constantCoeff E := by
-  ext i j
-  simp
-
-@[simp] theorem constantCoeff_sub (E F : Matrix m n R⸨X⸩) :
-    constantCoeff (E - F) = constantCoeff E - constantCoeff F := by
-  ext i j
-  simp
 
 @[simp] theorem constantCoeff_map_C (U : Matrix m n R) :
     constantCoeff (U.map (C (Γ := ℤ))) = U := by
@@ -226,22 +209,34 @@ omit [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] in
 @[simp high] theorem map_rescale_map_C (U : Matrix m n R) (q : Rˣ) :
     (U.map C).map (rescale q) = U.map C := by
   ext i j : 1
-  simp [C_apply, rescale_single]
+  simp only [Matrix.map_apply, rescale_C]
 
 /-- A horizontal matrix intertwines the two semilinear operators. -/
 def IsHorizontal (q : Rˣ) (A : Matrix m m R⸨X⸩) (B : Matrix n n R⸨X⸩)
     (G : Matrix m n R⸨X⸩) : Prop :=
   (1 + A) * G.map (rescale q) = G * (1 + B)
 
-theorem isHorizontal_iff_eq (G : Matrix m n R⸨X⸩) :
+theorem isHorizontal_iff (G : Matrix m n R⸨X⸩) :
     IsHorizontal q A B G ↔ (1 + A) * G.map (rescale q) = G * (1 + B) := Iff.rfl
+
+/-- Identity matrices are horizontal. -/
+theorem isHorizontal_one (q : Rˣ) (A : Matrix m m R⸨X⸩) : IsHorizontal q A A 1 := by
+  rw [isHorizontal_iff, Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one, Matrix.one_mul]
+
+/-- Horizontal matrices compose. -/
+theorem IsHorizontal.mul [Fintype l] [DecidableEq l] {D : Matrix l l R⸨X⸩}
+    {G : Matrix m n R⸨X⸩} {H : Matrix n l R⸨X⸩}
+    (hg : IsHorizontal q A B G) (hh : IsHorizontal q B D H) :
+    IsHorizontal q A D (G * H) := by
+  rw [isHorizontal_iff] at hg hh ⊢
+  rw [Matrix.map_mul, ← Matrix.mul_assoc, hg, Matrix.mul_assoc, hh, Matrix.mul_assoc]
 
 include ha hb hI hq in
 /-- Linearization of the horizontal equation, including the converse. -/
-theorem isHorizontal_iff (G : Matrix m n R⸨X⸩) :
+theorem isHorizontal_iff_map_rescale_sub_eq (G : Matrix m n R⸨X⸩) :
     IsHorizontal q A B G ↔
       G.map (rescale q) - G = (constantCoeff G).map C * B - A * (constantCoeff G).map C := by
-  rw [isHorizontal_iff_eq, Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
+  rw [isHorizontal_iff, Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
     add_comm G (G * B),
     ← sub_eq_sub_iff_add_eq_add]
   have aux (h : CoeffsIn I (G.map (rescale q) - G)) :
@@ -263,21 +258,18 @@ include hq in
 omit [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] in
 private theorem unique_difference (G H : Matrix m n R⸨X⸩) (h : constantCoeff G = constantCoeff H)
     (e : G.map (rescale q) - G = H.map (rescale q) - H) : G = H := by
-  ext i j k
-  by_cases hk : k = 0
-  · subst k
-    exact congrArg (fun Z ↦ Z i j) h
-  apply (hq k hk).mul_left_cancel
-  have he := congrArg (fun Z : Matrix m n R⸨X⸩ ↦ (Z i j).coeff k) e
-  simpa only [Matrix.sub_apply, Matrix.map_apply, coeff_sub, coeff_rescale, sub_one_mul] using he
+  ext i j : 1
+  apply eq_of_rescale_sub_eq hq
+  · simpa only [constantCoeff_apply] using congrArg (fun Z ↦ Z i j) h
+  · simpa only [Matrix.sub_apply, Matrix.map_apply] using congrArg (fun Z ↦ Z i j) e
 
 include ha hb hI hq in
 /-- A horizontal matrix agrees with its constant coefficient modulo the ideal. -/
-theorem sub_map_C_constantCoeff_of_isHorizontal (G : Matrix m n R⸨X⸩)
+theorem coeffsIn_sub_map_C_constantCoeff_of_isHorizontal (G : Matrix m n R⸨X⸩)
     (hg : IsHorizontal q A B G) :
     CoeffsIn I (G - (constantCoeff G).map C) := by
   apply CoeffsIn.sub_map_C_constantCoeff_of_map_rescale_sub hq
-  rw [(isHorizontal_iff hI hq ha hb G).mp hg]
+  rw [(isHorizontal_iff_map_rescale_sub_eq hI hq ha hb G).mp hg]
   exact (hb.mul_left _).sub (ha.mul_right _)
 
 include ha hb hI hq in
@@ -287,12 +279,12 @@ theorem constantCoeff_mul_of_isHorizontal [Fintype l] [DecidableEq l] {D : Matri
     (hg : IsHorizontal q A B G)
     (hh : IsHorizontal q B D H) :
     constantCoeff (G * H) = constantCoeff G * constantCoeff H := by
-  have he := (sub_map_C_constantCoeff_of_isHorizontal hI hq ha hb G hg).mul_eq_zero
-    (sub_map_C_constantCoeff_of_isHorizontal hI hq hb hd H hh) hI
+  have he := (coeffsIn_sub_map_C_constantCoeff_of_isHorizontal hI hq ha hb G hg).mul_eq_zero
+    (coeffsIn_sub_map_C_constantCoeff_of_isHorizontal hI hq hb hd H hh) hI
   rw [Matrix.sub_mul, Matrix.mul_sub, sub_eq_zero] at he
   have h := congrArg constantCoeff he
-  rw [constantCoeff_sub, constantCoeff_mul_map_C, constantCoeff_map_C_mul,
-    constantCoeff_sub, constantCoeff_map_C, sub_self, Matrix.mul_zero,
+  rw [map_sub, constantCoeff_mul_map_C, constantCoeff_map_C_mul,
+    map_sub, constantCoeff_map_C, sub_self, Matrix.mul_zero,
     sub_eq_zero] at h
   exact h
 
@@ -301,21 +293,21 @@ include ha hb hI hq in
 theorem constantCoeff_mul_constantCoeff_eq_of_isHorizontal (G : Matrix m n R⸨X⸩)
     (hg : IsHorizontal q A B G) :
     constantCoeff A * constantCoeff G = constantCoeff G * constantCoeff B := by
-  have he := congrArg constantCoeff ((isHorizontal_iff hI hq ha hb G).mp hg)
-  rw [constantCoeff_sub, constantCoeff_map_rescale, sub_self,
-    constantCoeff_sub, constantCoeff_map_C_mul, constantCoeff_mul_map_C] at he
+  have he := congrArg constantCoeff ((isHorizontal_iff_map_rescale_sub_eq hI hq ha hb G).mp hg)
+  rw [map_sub, constantCoeff_map_rescale, sub_self,
+    map_sub, constantCoeff_map_C_mul, constantCoeff_mul_map_C] at he
   exact (sub_eq_zero.mp he.symm).symm
 
 include ha hb hI hq in
 /-- A constant matrix lifts uniquely precisely when it intertwines the constant terms. -/
-theorem existsUnique_isHorizontal_iff (U : Matrix m n R) :
+theorem existsUnique_isHorizontal_constantCoeff_eq_iff (U : Matrix m n R) :
     (∃! G : Matrix m n R⸨X⸩, IsHorizontal q A B G ∧ constantCoeff G = U) ↔
       constantCoeff A * U = U * constantCoeff B := by
   symm
   let D := U.map (C (Γ := ℤ)) * B - A * U.map C
   have he : constantCoeff D = U * constantCoeff B - constantCoeff A * U := by
     unfold D
-    rw [constantCoeff_sub, constantCoeff_map_C_mul, constantCoeff_mul_map_C]
+    rw [map_sub, constantCoeff_map_C_mul, constantCoeff_mul_map_C]
   constructor
   · intro h
     have hz : constantCoeff D = 0 := by rw [he, h, sub_self]
@@ -329,16 +321,46 @@ theorem existsUnique_isHorizontal_iff (U : Matrix m n R) :
       rw [Matrix.map_add _ (map_add _), map_rescale_map_C, add_sub_add_left_eq_sub]
       ext i j : 1
       exact hye i j
-    refine ⟨G, ⟨by rw [isHorizontal_iff hI hq ha hb, hg, hg'], hg⟩, ?_⟩
+    refine ⟨G, ⟨by rw [isHorizontal_iff_map_rescale_sub_eq hI hq ha hb, hg, hg'], hg⟩, ?_⟩
     rintro H ⟨e, hu⟩
     apply unique_difference hq _ _ (hu.trans hg.symm)
-    rw [(isHorizontal_iff hI hq ha hb H).mp e, hu, hg']
+    rw [(isHorizontal_iff_map_rescale_sub_eq hI hq ha hb H).mp e, hu, hg']
   · rintro ⟨G, ⟨e, rfl⟩, _⟩
     exact constantCoeff_mul_constantCoeff_eq_of_isHorizontal hI hq ha hb G e
 
 end
 
 variable [Fintype n] [DecidableEq n] {A B G : Matrix n n R⸨X⸩}
+
+/-- The inverse of an invertible horizontal matrix is horizontal in the reverse direction. -/
+theorem IsHorizontal.inv (hg : IsHorizontal q A B G) (hu : IsUnit G) :
+    IsHorizontal q B A G⁻¹ := by
+  rw [isHorizontal_iff] at hg ⊢
+  have hi := G.isUnit_iff_isUnit_det.mp hu
+  apply hu.mul_left_cancel
+  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hi, Matrix.one_mul,
+    ← hg, Matrix.mul_assoc, ← Matrix.map_mul, Matrix.mul_nonsing_inv _ hi,
+    Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one]
+
+/-- In the system matrix convention the two semilinear operators are inverted. -/
+theorem isHorizontal_iff_mem_horizontalIsos (q : Rˣ) (ha : IsUnit (1 + A))
+    (hb : IsUnit (1 + B)) (g : (Matrix n n R⸨X⸩)ˣ) :
+    IsHorizontal q A B g.val ↔
+      g ∈ MatrixDifferenceSystem.horizontalIsos (rescale q).toRingEquiv.toRingHom
+        hb.unit⁻¹ ha.unit⁻¹ := by
+  rw [isHorizontal_iff, MatrixDifferenceSystem.mem_horizontalIsos]
+  change _ ↔ g.val.map (rescale q) * (hb.unit⁻¹).val = (ha.unit⁻¹).val * g.val
+  have hl : (1 + A) * (ha.unit⁻¹).val = 1 := ha.unit.mul_inv
+  have hr : (hb.unit⁻¹).val * (1 + B) = 1 := hb.unit.inv_mul
+  have hr' : (1 + B) * (hb.unit⁻¹).val = 1 := hb.unit.mul_inv
+  constructor
+  · intro h
+    apply ha.mul_left_cancel
+    rw [← mul_assoc, ← mul_assoc, hl, one_mul, h, mul_assoc, hr', mul_one]
+  · intro h
+    have h' := congrArg (fun Z ↦ (1 + A) * Z * (1 + B)) h
+    rw [← mul_assoc, ← mul_assoc (1 + A) _ g.val, hl, one_mul, mul_assoc, hr, mul_one] at h'
+    exact h'
 
 /-- Adding a matrix with coefficients in a square-zero ideal preserves invertibility. -/
 theorem CoeffsIn.isUnit_add (hI : I ^ 2 = ⊥) (ha : CoeffsIn I A) (hg : IsUnit G) :
@@ -354,7 +376,7 @@ theorem isUnit_iff_isUnit_constantCoeff (hI : I ^ 2 = ⊥)
     (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1))
     (ha : CoeffsIn I A) (hb : CoeffsIn I B)
     (hg : IsHorizontal q A B G) : IsUnit G ↔ IsUnit (constantCoeff G) := by
-  have he := sub_map_C_constantCoeff_of_isHorizontal hI hq ha hb G hg
+  have he := coeffsIn_sub_map_C_constantCoeff_of_isHorizontal hI hq ha hb G hg
   constructor
   · intro hu
     have hh : CoeffsIn I ((constantCoeff G).map C - G) := by simpa only [neg_sub] using he.neg
@@ -376,11 +398,12 @@ theorem exists_isUnit_isHorizontal_iff (hI : I ^ 2 = ⊥)
     exact ⟨constantCoeff G, (isUnit_iff_isUnit_constantCoeff hI hq ha hb h).mp hu,
       constantCoeff_mul_constantCoeff_eq_of_isHorizontal hI hq ha hb G h⟩
   · rintro ⟨U, hu, h⟩
-    obtain ⟨G, ⟨hg, he⟩, _⟩ := (existsUnique_isHorizontal_iff hI hq ha hb U).mpr h
+    obtain ⟨G, ⟨hg, he⟩, _⟩ :=
+      (existsUnique_isHorizontal_constantCoeff_eq_iff hI hq ha hb U).mpr h
     exact ⟨G, (isUnit_iff_isUnit_constantCoeff hI hq ha hb hg).mpr (he.symm ▸ hu), hg⟩
 
 /-- A gauge reducing to the identity exists exactly when the constant terms agree. -/
-theorem exists_isHorizontal_sub_one_iff (hI : I ^ 2 = ⊥)
+theorem exists_coeffsIn_sub_one_isHorizontal_iff (hI : I ^ 2 = ⊥)
     (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1))
     (ha : CoeffsIn I A) (hb : CoeffsIn I B) :
     (∃ G : Matrix n n R⸨X⸩, CoeffsIn I (G - 1) ∧ IsHorizontal q A B G) ↔
@@ -397,9 +420,10 @@ theorem exists_isHorizontal_sub_one_iff (hI : I ^ 2 = ⊥)
     rwa [← constantCoeff_mul_map_C A (constantCoeff G),
     ← constantCoeff_map_C_mul (constantCoeff G) B, hl, hr] at he
   · intro h
-    obtain ⟨G, ⟨hg, he⟩, _⟩ := (existsUnique_isHorizontal_iff hI hq ha hb 1).mpr (by simpa)
+    obtain ⟨G, ⟨hg, he⟩, _⟩ :=
+      (existsUnique_isHorizontal_constantCoeff_eq_iff hI hq ha hb 1).mpr (by simpa)
     refine ⟨G, ?_, hg⟩
-    simpa [he] using sub_map_C_constantCoeff_of_isHorizontal hI hq ha hb G hg
+    simpa [he] using coeffsIn_sub_map_C_constantCoeff_of_isHorizontal hI hq ha hb G hg
 
 /-- Every deformation has a unique gauge to its constant model normalized by
 `constantCoeff G = 1`. -/
@@ -408,7 +432,8 @@ theorem existsUnique_isUnit_isHorizontal_constantCoeff_eq_one (hI : I ^ 2 = ⊥)
     ∃! G : Matrix n n R⸨X⸩, IsUnit G ∧
       IsHorizontal q A ((constantCoeff A).map C) G ∧ constantCoeff G = 1 := by
   have hb := ha.map_C_constantCoeff
-  obtain ⟨G, ⟨hg, he⟩, hu⟩ := (existsUnique_isHorizontal_iff hI hq ha hb 1).mpr (by simp)
+  obtain ⟨G, ⟨hg, he⟩, hu⟩ :=
+      (existsUnique_isHorizontal_constantCoeff_eq_iff hI hq ha hb 1).mpr (by simp)
   exact ⟨G, ⟨(isUnit_iff_isUnit_constantCoeff hI hq ha hb hg).mpr (by rw [he]; exact isUnit_one),
     hg, he⟩,
     fun H h ↦ hu H h.2⟩

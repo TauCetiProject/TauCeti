@@ -14,7 +14,7 @@ import Mathlib.Tactic.LinearCombination
 # Gauge equivalence of rank-one infinitesimal difference systems
 
 The systems `1 + a ε` and `1 + b ε` are gauge equivalent exactly when `b - a` is an
-additive coboundary. One may then take a gauge with scalar part one.
+additive coboundary.
 -/
 
 public section
@@ -37,8 +37,9 @@ theorem exists_dualNumberMap_mul_eq_mul_iff (σ : S →ₐ[R] S) (a b : S) :
     have e : Units.map σ.toRingHom.toIntAlgHom.dualNumberMap.toRingHom.toMonoidHom u *
         dualNumberUnit a = dualNumberUnit b * u := by
       apply Units.ext
-      change σ.toRingHom.toIntAlgHom.dualNumberMap g * _ = _
-      have hmap : σ.toRingHom.toIntAlgHom.dualNumberMap g = σ.dualNumberMap g := by
+      simp only [u, Units.val_mul, Units.coe_map, IsUnit.unit_spec,
+        RingHom.coe_toMonoidHom, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+      have hmap : (σ : S →+* S).toIntAlgHom.dualNumberMap g = σ.dualNumberMap g := by
         ext <;> simp
       rw [hmap]
       exact h
@@ -54,7 +55,9 @@ theorem exists_dualNumberMap_mul_eq_mul_iff (σ : S →ₐ[R] S) (a b : S) :
     refine ⟨_, (dualNumberUnit x).isUnit, ?_⟩
     apply TrivSqZeroExt.ext
     · simp [coe_dualNumberUnit]
-    · simp [coe_dualNumberUnit]
+    · simp only [coe_dualNumberUnit, snd_mul, dualNumberMap_snd, dualNumberMap_fst,
+        fst_add, snd_add, fst_one, snd_one, fst_inr, snd_inr, zero_add, add_zero,
+        map_one, one_smul, MulOpposite.op_one]
       linear_combination hx
 
 end AlgHom

@@ -44,22 +44,22 @@ theorem coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul (q : Kˣ) (a b : RatFu
   rw [hf, map_sub, coeff_sub, sub_eq_zero] at he
   exact he.symm
 
-/-- A constant rational function has its original value as constant Laurent coefficient. -/
-theorem coeff_zero_algebraMap_algebraMap (a : K) :
-    (algebraMap (RatFunc K) K⸨X⸩ (algebraMap K (RatFunc K) a)).coeff 0 = a := by
-  rw [← IsScalarTower.algebraMap_apply, LaurentSeries.algebraMap_apply, C_apply]
-  simp
+end RatFunc
 
-/-- For constant parameters this invariant is complete for every nonzero dilation. -/
+namespace TauCeti.RatFunc
+variable {K : Type*} [Field K]
+
+/-- For constants `a, b` and any unit dilation `q`, the systems `1 + a ε` and `1 + b ε`
+are gauge equivalent over the rational function field exactly when `a = b`. -/
 theorem exists_dualNumberMap_rescale_mul_eq_mul_iff (q : Kˣ) (a b : K) :
     (∃ g : (RatFunc K)[ε], IsUnit g ∧
       (rescale q).toAlgHom.dualNumberMap g * dualNumberUnit (algebraMap K (RatFunc K) a) =
         dualNumberUnit (algebraMap K (RatFunc K) b) * g) ↔ a = b := by
   constructor
   · rintro ⟨g, hu, h⟩
-    have he := coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul q _ _ g hu h
-    simpa only [coeff_zero_algebraMap_algebraMap] using he
+    have he := _root_.RatFunc.coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul q _ _ g hu h
+    simpa [RatFunc.algebraMap_eq_C, TauCeti.RatFunc.coe_C, C_apply] using he
   · rintro rfl
     exact ⟨1, isUnit_one, by simp⟩
 
-end RatFunc
+end TauCeti.RatFunc

@@ -107,6 +107,10 @@ theorem rescale_single (a : Rˣ) (n : ℤ) (c : R) :
   · simp
   · simp [coeff_single_of_ne h]
 
+/-- Dilation fixes constant series. -/
+@[simp↓] theorem rescale_C (q : Rˣ) (c : R) : rescale q (C c) = C c := by
+  simp [C_apply, rescale_single]
+
 /-- On power series, rescaling Laurent series is `PowerSeries.rescale`. -/
 @[simp]
 theorem rescale_coe (a : Rˣ) (f : R⟦X⟧) :
@@ -291,6 +295,18 @@ theorem exists_rescale_sub_eq_iff (q : Sˣ) (x : S⸨X⸩) :
     · simp [g, hk]
     simpa only [g, ite_eq_right hk] using (hf k).symm
 
+/-- A nonresonant additive difference determines a Laurent series up to its constant term. -/
+theorem eq_of_rescale_sub_eq
+    (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : S) - 1))
+    {f g : S⸨X⸩} (h0 : f.coeff 0 = g.coeff 0)
+    (h : rescale q f - f = rescale q g - g) : f = g := by
+  ext k
+  by_cases hk : k = 0
+  · exact hk.symm ▸ h0
+  apply (hq k hk).mul_left_cancel
+  simpa only [coeff_sub, coeff_rescale, sub_one_mul] using
+    congrArg (fun z : S⸨X⸩ ↦ z.coeff k) h
+
 /-- When all nonzero modes are invertible, a zero constant coefficient suffices for
 a solution with vanishing constant coefficient. -/
 theorem exists_rescale_sub_eq_of_coeff_zero_eq_zero
@@ -304,8 +320,8 @@ theorem exists_rescale_sub_eq_of_coeff_zero_eq_zero
     exact (hq k hk).dvd
   obtain ⟨y, hy⟩ := (exists_rescale_sub_eq_iff q x).mpr h
   refine ⟨y - C (y.coeff 0), by simp [C_apply], ?_⟩
-  rw [map_sub, C_apply, rescale_single]
-  simpa using hy
+  rw [map_sub, rescale_C, sub_sub_sub_cancel_right]
+  exact hy
 
 end
 
