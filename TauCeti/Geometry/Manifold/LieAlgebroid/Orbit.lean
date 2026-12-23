@@ -8,9 +8,13 @@ module
 public import Mathlib.Order.Setoid.Partition
 public import TauCeti.Geometry.Manifold.Flow.Ordered
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
+import Mathlib.Geometry.Manifold.BumpFunction
+import Mathlib.Topology.DiscreteQuotient
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Homogeneity
+import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Flow.RestPoint
-import TauCeti.Geometry.Manifold.Submersion.Split
+import TauCeti.Geometry.Manifold.Flow.SpanningFamily
+import TauCeti.Geometry.Manifold.Submersion.Basic
 
 /-!
 # Orbits of a Lie algebroid
@@ -23,7 +27,10 @@ section `a` of `A` (`TauCeti.LieAlgebroid.orbitRel`). Its classes are the **orbi
 each orbit to itself (`TauCeti.LieAlgebroid.orbit_flowOf`). A flow keeps every point in its
 connected component, so every orbit lies in a connected component of `M`, and when every orbit is
 open, the orbits are exactly the connected components
-(`TauCeti.LieAlgebroid.orbit_eq_connectedComponent_of_forall_isOpen`).
+(`TauCeti.LieAlgebroid.orbit_eq_connectedComponent_of_forall_isOpen`). An interior point of `M` at
+which the anchor vanishes is an orbit
+(`TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_apply_eq_zero`): every flow fixes it, and by
+local uniqueness of integral curves no other point flows to it.
 
 On a Hausdorff manifold without boundary, integral curves are unique. A step along the flow of
 `ρ(a)` for a time `t` of the flow domain is then undone by the flow for time `-t`, which is again in
@@ -31,20 +38,20 @@ the flow domain, so the orbit of `x` consists of the points reached from `x` by 
 successive flows (`TauCeti.LieAlgebroid.mem_orbit_iff_reflTransGen`). Each trajectory is continuous
 on the times of the flow domain, so the trajectory segments joining these points show that orbits
 are connected (`TauCeti.LieAlgebroid.isConnected_orbit`). If moreover the anchors of finitely many
-sections are complete vector fields spanning the tangent space at `x`, their composite flow
-`t ↦ φ^ρ(a 0)_(t 0) ∘ ⋯ ∘ φ^ρ(a (k-1))_(t (k-1)) x` is a submersion at `t = 0`, so the orbit of
-`x` is a neighbourhood of `x` (`TauCeti.LieAlgebroid.orbit_mem_nhds_of_span_eq_top`).
+sections span the tangent space at `x`, the orbit of `x` is a neighbourhood of `x`
+(`TauCeti.LieAlgebroid.orbit_mem_nhds_of_span_eq_top`). Multiplied by a bump function at `x`, the
+sections keep their anchors at `x` and have complete anchors, whose composite flow
+`t ↦ φ^ρ(a 0)_(t 0) ∘ ⋯ ∘ φ^ρ(a (k-1))_(t (k-1)) x` is a submersion at `t = 0`.
 
-The orbit theorem shows that each orbit is an immersed submanifold whose tangent spaces are the
-anchor distribution `ρ(A)`, which is invariant under the flows
-(`TauCeti.LieAlgebroid.map_mfderiv_flowOf_anchorField`, in
+For a smooth Lie algebroid of finite rank over a finite-dimensional Hausdorff manifold without
+boundary, the orbit theorem shows that each orbit is an immersed submanifold whose tangent spaces
+are the anchor distribution `ρ(A)`. In that setting the anchor distribution is invariant under the
+flows (`TauCeti.LieAlgebroid.map_mfderiv_flowOf_anchorField`, in
 `TauCeti.Geometry.Manifold.LieAlgebroid.AnchorDistribution`). The orbit charts are not built here.
 The two extreme cases of the theorem are proved directly:
 
 * if the anchor vanishes, every point is an orbit
-  (`TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_eq_zero`). On a Hausdorff manifold without
-  boundary, every point at which the anchor vanishes is an orbit
-  (`TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_apply_eq_zero`);
+  (`TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_eq_zero`), over any base;
 * on a finite-dimensional Hausdorff manifold without boundary, the orbits of the tangent algebroid
   are the connected components of `M` (`TauCeti.LieAlgebroid.orbit_tangent`). By Milnor's
   homogeneity lemma (`TauCeti.eventually_exists_flowOf_one_eq`), every point near `x` is reached
@@ -69,15 +76,15 @@ The two extreme cases of the theorem are proved directly:
   are the connected components.
 * `TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_eq_zero`: for zero anchor the orbits are
   points.
+* `TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_apply_eq_zero`: an interior point at which the
+  anchor vanishes is an orbit.
 * `TauCeti.LieAlgebroid.mem_orbit_iff_reflTransGen`: on a Hausdorff manifold without boundary, the
   orbit of `x` consists of the points reached from `x` by piecewise flows.
 * `TauCeti.LieAlgebroid.isConnected_orbit`: on a Hausdorff manifold without boundary, orbits are
   connected.
-* `TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_apply_eq_zero`: on a Hausdorff manifold
-  without boundary, a point at which the anchor vanishes is an orbit.
 * `TauCeti.LieAlgebroid.orbit_mem_nhds_of_span_eq_top`: on a Hausdorff manifold without boundary,
   an orbit is a neighbourhood of each of its points at which the anchors of finitely many sections
-  are complete and span the tangent space.
+  span the tangent space.
 * `TauCeti.LieAlgebroid.orbit_tangent`: on a finite-dimensional Hausdorff manifold without
   boundary, the orbits of the tangent algebroid are the connected components.
 
@@ -85,8 +92,9 @@ The two extreme cases of the theorem are proved directly:
 
 The API of orbits follows Mathlib's orbits of group actions: `MulAction.orbitRel`,
 `MulAction.orbit.eq_or_disjoint`, `MulAction.orbit.pairwiseDisjoint` and
-`MulAction.IsPartition.of_orbits`. The proof that open orbits are closed follows
-`TauCeti.isClosed_orbit_of_forall_isOpen_orbit`.
+`MulAction.IsPartition.of_orbits`. The proof that every orbit is closed when all orbits are open
+follows `TauCeti.isClosed_orbit_of_forall_isOpen_orbit`: the orbit relation is then a
+`DiscreteQuotient`, whose classes are clopen (`DiscreteQuotient.isClopen_setOfPred_rel`).
 
 ## References
 
@@ -190,7 +198,9 @@ theorem orbit_eq_or_disjoint (x y : M) :
 
 /-- The flow of the anchor of a section stays in the orbit of its initial point. This holds at
 every time: outside the domain of the flow, `TauCeti.flowOf` takes the initial point as its junk
-value. -/
+value. It is a pre-simp lemma (`simp↓`), because `TauCeti.flowOf_apply` would otherwise rewrite
+`TauCeti.flowOf` first. -/
+@[simp↓]
 theorem flowOf_mem_orbit (a : Cₛ^∞⟮I; F, V⟯) (t : ℝ) (x : M) :
     flowOf (A.anchorField a) t x ∈ A.orbit x := by
   by_cases ht : (t, x) ∈ flowDomain (A.anchorField a)
@@ -199,6 +209,7 @@ theorem flowOf_mem_orbit (a : Cₛ^∞⟮I; F, V⟯) (t : ℝ) (x : M) :
     exact A.mem_orbit_self x
 
 /-- **Orbits are invariant under the flows of anchors of sections.** -/
+@[simp↓]
 theorem orbit_flowOf (a : Cₛ^∞⟮I; F, V⟯) (t : ℝ) (x : M) :
     A.orbit (flowOf (A.anchorField a) t x) = A.orbit x :=
   A.orbit_eq_iff.2 (A.flowOf_mem_orbit a t x)
@@ -230,15 +241,13 @@ theorem orbit_subset_connectedComponent (x : M) : A.orbit x ⊆ connectedCompone
   exact fun y hy ↦ connectedComponent_eq_iff_mem.1
     (Setoid.ker_def.1 (Setoid.le_def.1 h (A.mem_orbit_iff.1 hy))).symm
 
-/-- **If all orbits are open, they are the connected components of the base.** Each orbit is then
-also closed, since the other orbits cover its complement. -/
+/-- **If all orbits are open, they are the connected components of the base.** The orbit relation
+is then a discrete quotient of `M`, so each orbit is also closed. -/
 theorem orbit_eq_connectedComponent_of_forall_isOpen (h : ∀ y, IsOpen (A.orbit y)) (x : M) :
     A.orbit x = connectedComponent x := by
-  have hc : IsClosed (A.orbit x) := isOpen_compl_iff.1 <| isOpen_iff_mem_nhds.2 fun z hz ↦
-    mem_of_superset ((h z).mem_nhds (A.mem_orbit_self z)) fun w hw hwx ↦
-      hz (A.orbit_eq_iff.1 ((A.orbit_eq_iff.2 hw).symm.trans (A.orbit_eq_iff.2 hwx)))
+  let S : DiscreteQuotient M := ⟨A.orbitRel, h⟩
   exact (A.orbit_subset_connectedComponent x).antisymm
-    (IsClopen.connectedComponent_subset ⟨hc, h x⟩ (A.mem_orbit_self x))
+    ((S.isClopen_setOfPred_rel x).connectedComponent_subset (A.mem_orbit_self x))
 
 /-- Every flow of the anchor of a section fixes a point at which the anchor vanishes. -/
 theorem flowOf_anchorField_eq_self_of_anchor_apply_eq_zero {x : M} (hx : A.anchor x = 0)
@@ -258,6 +267,22 @@ theorem orbit_eq_singleton_of_anchor_eq_zero {A : LieAlgebroid I F V} (hA : A.an
   have hxy := Setoid.le_def.1 h (A.mem_orbit_iff.1 hy)
   rw [Setoid.bot_def] at hxy
   exact hxy.symm
+
+/-- **An interior point at which the anchor vanishes is an orbit.** Every flow of the anchor of a
+section fixes such a point, and by local uniqueness of integral curves at the interior point `x` no
+other point flows to it (`ContMDiffAt.eq_of_flowOf_eq_of_eq_zero`). So every step of the orbit
+relation starts at `x` exactly when it ends there. -/
+theorem orbit_eq_singleton_of_anchor_apply_eq_zero {x : M} (hx : A.anchor x = 0)
+    (hxI : I.IsInteriorPoint x) : A.orbit x = {x} := by
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  have h : A.orbitRel ≤ Setoid.ker (· = x) := A.orbitRel_le_iff.2 fun a t y _ ↦ by
+    refine Setoid.ker_def.2 (propext ⟨?_, fun hy ↦ ?_⟩)
+    · rintro rfl
+      exact A.flowOf_anchorField_eq_self_of_anchor_apply_eq_zero hx a t
+    · exact ((A.anchorField a).contMDiff.contMDiffAt.of_le (by simp)).eq_of_flowOf_eq_of_eq_zero
+        hxI (by simp [hx]) hy
+  refine eq_singleton_iff_unique_mem.2 ⟨A.mem_orbit_self x, fun y hy ↦ ?_⟩
+  exact (eq_iff_iff.1 (Setoid.ker_def.1 (Setoid.le_def.1 h (A.mem_orbit_iff.1 hy)))).1 rfl
 
 section Flow
 
@@ -280,20 +305,6 @@ theorem mem_orbit_iff_reflTransGen {x y : M} :
     y ∈ A.orbit x ↔ Relation.ReflTransGen A.OrbitStep x y := by
   have : Std.Symm A.OrbitStep := ⟨fun _ _ ↦ OrbitStep.symm⟩
   rw [A.mem_orbit_iff, A.orbitRel_apply, Relation.eqvGen_eq_reflTransGen]
-
-/-- **A point at which the anchor vanishes is an orbit.** Every flow of the anchor of a section
-fixes such a point, and each step of the orbit relation can be undone, so no other point reaches
-it either. -/
-theorem orbit_eq_singleton_of_anchor_apply_eq_zero {x : M} (hx : A.anchor x = 0) :
-    A.orbit x = {x} := by
-  refine eq_singleton_iff_unique_mem.2 ⟨A.mem_orbit_self x, fun y hy ↦ ?_⟩
-  rw [mem_orbit_iff_reflTransGen] at hy
-  induction hy with
-  | refl => rfl
-  | tail _ hbc ih =>
-    obtain ⟨a, t, -, rfl⟩ := A.orbitStep_iff.1 hbc
-    rw [ih]
-    exact A.flowOf_anchorField_eq_self_of_anchor_apply_eq_zero hx a t
 
 /-- Orbits are preconnected: each point of the orbit of `x` is joined to `x` by finitely many
 trajectory segments inside the orbit. -/
@@ -322,36 +333,43 @@ theorem isPreconnected_orbit (x : M) : IsPreconnected (A.orbit x) := by
 theorem isConnected_orbit (x : M) : IsConnected (A.orbit x) :=
   ⟨⟨x, A.mem_orbit_self x⟩, A.isPreconnected_orbit x⟩
 
-/-- **An orbit is a neighbourhood of each point at which complete anchors span.** Let the anchors
-of finitely many sections `a i` be complete vector fields spanning the tangent space at `y`. The
-derivative of their composite flow `t ↦ φ^ρ(a 0)_(t 0) ∘ ⋯ ∘ φ^ρ(a (k-1))_(t (k-1)) y` at `t = 0`
-is then onto, so that map is a submersion at `0`. A local section of it through `y` shows that its
-image, which lies in the orbit of `y`, contains a neighbourhood of `y`. The model space is
-finite-dimensional, since finitely many vectors span it. -/
+/-- **An orbit is a neighbourhood of each point at which the anchors span.** Let the anchors of
+finitely many sections `a i` span the tangent space at `y`, so that the model space is
+finite-dimensional. Multiplying the sections by a smooth bump function at `y` keeps their anchors
+at `y` and makes the anchors compactly supported, hence complete. The composite flow
+`t ↦ φ^ρ(a 0)_(t 0) ∘ ⋯ ∘ φ^ρ(a (k-1))_(t (k-1)) y` of the new anchors is then a submersion at
+`t = 0` (`TauCeti.eventually_isSubmersionAt_orderedFlowOf_comp`). A local section of it through `y`
+shows that its image, which lies in the orbit of `y`, contains a neighbourhood of `y`. -/
 theorem orbit_mem_nhds_of_span_eq_top {k : ℕ} {a : Fin k → Cₛ^∞⟮I; F, V⟯} {y : M}
-    (hc : ∀ i, IsCompleteVectorField (A.anchorField (a i)))
     (hspan : Submodule.span ℝ (range fun i ↦ A.anchorField (a i) y) = ⊤) :
     A.orbit y ∈ 𝓝 y := by
-  have : FiniteDimensional ℝ E := ⟨by
+  have : FiniteDimensional ℝ (TangentSpace I y) := ⟨by
     have h := Submodule.fg_span (R := ℝ) (finite_range fun i ↦ A.anchorField (a i) y)
     rwa [hspan] at h⟩
+  have : FiniteDimensional ℝ E :=
+    (VectorBundle.continuousLinearEquivAt ℝ E (TangentSpace I) y).toLinearEquiv.finiteDimensional
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have hg : ContMDiff 𝓘(ℝ, Fin k → ℝ) I ∞
-      fun t ↦ orderedFlowOf (fun i ↦ A.anchorField (a i)) t y :=
-    (contMDiff_orderedFlowOf_uncurry le_top (fun i ↦ (A.anchorField (a i)).contMDiff) hc).comp
-      (contMDiff_id.prodMk contMDiff_const)
-  have hs := surjective_mfderiv_orderedFlowOf_zero
-    (fun i ↦ (A.anchorField (a i)).contMDiff.of_le (m := 1) (by simp)) hc hspan
-  obtain ⟨U, hU, hyU, σ, -, -, hσ⟩ :=
-    (hg.contMDiffOn.isSubmersionAtOfComplement_of_surjective_mfderiv isOpen_univ (mem_univ 0)
-      (by simp) hs).isSubmersionAt.exists_contMDiffOn_section
-  have hy0 : orderedFlowOf (fun i ↦ A.anchorField (a i)) 0 y = y :=
+  obtain ⟨χ⟩ : Nonempty (SmoothBumpFunction I y) := inferInstance
+  let g : C^∞⟮I, M; ℝ⟯ := ⟨χ, χ.contMDiff⟩
+  let b : Fin k → Cₛ^∞⟮I; F, V⟯ := fun i ↦ g • a i
+  have hb (i : Fin k) (z : M) : A.anchorField (b i) z = χ z • A.anchorField (a i) z := by
+    simp only [b, anchorField_apply, ContMDiffSection.smul_apply]
+    simp [g]
+  have hc (i : Fin k) : IsCompleteVectorField (A.anchorField (b i)) :=
+    isCompleteVectorField_of_isCompact_of_eq_zero_off
+      ((A.anchorField (b i)).contMDiff.of_le (by simp)) χ.hasCompactSupport fun z hz ↦ by
+        rw [hb, image_eq_zero_of_notMem_tsupport hz, zero_smul]
+  obtain ⟨U, hU, hyU, σ, -, -, hσ⟩ := (eventually_isSubmersionAt_orderedFlowOf_comp
+    (J := 𝓘(ℝ, ℝ)) le_top (fun i ↦ (A.anchorField (b i)).contMDiff) hc
+    (contMDiff_const (c := y)) (z := (0 : ℝ))
+    (by simpa only [hb, χ.eq_one, one_smul] using hspan)).self_of_nhds.exists_contMDiffOn_section
+  have hy0 : orderedFlowOf (fun i ↦ A.anchorField (b i)) 0 y = y :=
     congrFun (orderedFlowOf_zero _) y
   rw [hy0] at hyU
   filter_upwards [hU.mem_nhds hyU] with z hz
   rw [← hσ z hz]
-  exact A.orderedFlowOf_mem_orbit a (σ z) y
+  exact A.orderedFlowOf_mem_orbit b (σ z).1 y
 
 section Tangent
 
@@ -365,7 +383,8 @@ theorem isOpen_orbit_tangent (x : M) : IsOpen ((tangent I M).orbit x) := by
   rw [← (tangent I M).orbit_eq_iff.2 hy]
   filter_upwards [eventually_exists_flowOf_one_eq (I := I) (x := y) univ_mem] with z hz
   obtain ⟨X, hX, -, rfl⟩ := hz
-  simpa using (tangent I M).flowOf_mem_orbit ⟨X, hX⟩ 1 y
+  simpa only [ContMDiffSection.tangent_anchorField, ContMDiffSection.coeFn_mk] using
+    (tangent I M).flowOf_mem_orbit ⟨X, hX⟩ 1 y
 
 /-- **The orbits of the tangent algebroid are the connected components of the base.** -/
 theorem orbit_tangent (x : M) : (tangent I M).orbit x = connectedComponent x :=
