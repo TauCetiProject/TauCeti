@@ -144,10 +144,6 @@ theorem prodOneSubSmulDeriv_comp_add_const (b : ℕ → ℝ) (f : ℝ → E) (s 
   | zero => simp only [prodOneSubSmulDeriv_zero]
   | succ n ih => simp only [prodOneSubSmulDeriv_succ, ih, deriv_comp_add_const]
 
-private theorem contDiff_deriv_deriv {F : ℝ → E} (hF : ContDiff ℝ ∞ F) :
-    ContDiff ℝ ∞ (deriv (deriv F)) :=
-  (contDiff_infty_iff_deriv.1 (contDiff_infty_iff_deriv.1 hF).2).2
-
 private theorem deriv_deriv_comp_add_const (F : ℝ → E) (s : ℝ) :
     deriv (deriv fun t ↦ F (t + s)) = fun t ↦ deriv (deriv F) (t + s) := by
   simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using iteratedDeriv_comp_add_const 2 F s
@@ -193,7 +189,7 @@ private theorem integral_step [CompleteSpace E] (hδ : 0 < δ) {b : ℝ} (hb : b
         congr 1
         · simpa using h 0
         · rw [← intervalIntegral.integral_eq_integral_of_support_subset_Icc
-              (f := fun x ↦ remainder δ b x • F x) hδ.le
+              (f := fun x ↦ remainder δ b x • F x)
               (Function.support_subset_iff'.2 fun x hx ↦ by rw [hr0 x hx, zero_smul]),
             integral_shortConv_smul hδ.le hr hH hH0 hF, ← intervalIntegral.integral_add
             (Continuous.intervalIntegrable (by fun_prop) _ _) ?_]
@@ -246,11 +242,11 @@ private theorem integral_baseKernel_smul [CompleteSpace E] (hδ : 0 < δ) {F : �
   have d1 := hχ1.continuous
   have : Continuous (deriv (deriv (cutoff δ))) := hχ1.continuous_deriv le_rfl
   rw [← intervalIntegral.integral_eq_integral_of_support_subset_Icc
-      (f := fun x ↦ baseKernel δ x • deriv (deriv F) x) hδ.le
+      (f := fun x ↦ baseKernel δ x • deriv (deriv F) x)
       (Function.support_subset_iff'.2 fun x hx ↦ by
         rw [baseKernel_eq_zero_of_notMem_Icc hδ hx, zero_smul]),
     ← intervalIntegral.integral_eq_integral_of_support_subset_Icc
-      (f := fun x ↦ baseRemainder δ x • F x) hδ.le
+      (f := fun x ↦ baseRemainder δ x • F x)
       (Function.support_subset_iff'.2 fun x hx ↦ by
         rw [baseRemainder_eq_zero_of_notMem_Icc hδ hx, zero_smul])]
   have hd (t : ℝ) : HasDerivAt (fun t ↦ (t * cutoff δ t) • deriv F t -
@@ -464,7 +460,8 @@ theorem exists_parametrix {ε : ℝ} (hε : 0 < ε) {τ : ℕ → ℝ} (hτ : �
       have hstep := integral_step (δ := ε / 2 ^ (n + 2)) (b := β n) (by positivity)
         (hb0 n (s n)).ne' (s n).property.contDiff_fst.continuous (s n).property.fst_eq_zero
         (s n).property.contDiff_snd.continuous (s n).property.snd_eq_zero hF.continuous
-        (contDiff_infty.1 (contDiff_prodOneSubSmulDeriv β (contDiff_deriv_deriv hF) n) 1) fun t ↦ by
+        (contDiff_infty.1 (contDiff_prodOneSubSmulDeriv β (f := deriv (deriv F))
+          (hF.iterate_deriv 2) n) 1) fun t ↦ by
           simpa only [deriv_deriv_comp_add_const, prodOneSubSmulDeriv_comp_add_const, zero_add]
             using ih (F := fun x ↦ F (x + t)) (hF.comp (contDiff_id.add contDiff_const))
       rw [hs, hG n (s n), hH n (s n)]
@@ -474,7 +471,8 @@ theorem exists_parametrix {ε : ℝ} (hε : 0 < ε) {τ : ℕ → ℝ} (hτ : �
     hF.continuous.continuousOn
   refine tendsto_nhds_unique
     (tendsto_integral_smul (fun n ↦ (s n).property.contDiff_fst.continuous) hG0 hglim hgb
-    (fun n ↦ (contDiff_prodOneSubSmulDeriv β (contDiff_deriv_deriv hF) n).continuous) hM hΦ) ?_
+    (fun n ↦ (contDiff_prodOneSubSmulDeriv β (f := deriv (deriv F))
+      (hF.iterate_deriv 2) n).continuous) hM hΦ) ?_
   simp_rw [fun n ↦ key n hF]
   exact (tendsto_integral_smul (Θ := fun _ ↦ F) (fun n ↦ (s n).property.contDiff_snd.continuous)
     hH0 hhlim hhb (fun _ ↦ hF.continuous) (fun _ ↦ hM') fun t _ ↦ tendsto_const_nhds).const_add _

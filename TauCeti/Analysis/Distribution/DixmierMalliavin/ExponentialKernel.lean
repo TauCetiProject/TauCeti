@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.DixmierMalliavin.ShortConvolution
 public import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.Calculus.Deriv.Shift
-import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
@@ -273,75 +272,15 @@ theorem contDiff_shortConv_kernel [CompleteSpace E] (hδ : 0 < δ) {b : ℝ} (hb
     (contDiff_kernel (δ := δ) (n := 0) b).continuous (by exact_mod_cast hΦ)
   exact contDiff_const.smul ((hΦ.add (by exact_mod_cast h1)).sub (by exact_mod_cast h2))
 
-/-- A continuous function supported in `[ρ, δ]` with `ρ > 0`, multiplied by `exp (-t / b)`, is
-`o(b ^ k)` as `b → 0⁺`, uniformly in `t`. -/
-private theorem eventually_norm_mul_exp_le {ρ : ℝ} (hρ : 0 < ρ) (k : ℕ) {ψ : ℝ → ℝ}
-    (hψ : Continuous ψ) (hψ0 : ∀ t ∉ Icc ρ δ, ψ t = 0) {e : ℝ} (he : 0 < e) :
-    ∀ᶠ b in 𝓝[>] (0 : ℝ), ∀ t, ‖ψ t * Real.exp (-t / b)‖ ≤ e * b ^ k := by
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := ρ) (b := δ)).exists_bound_of_continuousOn
-    hψ.continuousOn
-  have hM' : 0 < |M| + 1 := by positivity
-  filter_upwards [(tendsto_rpow_mul_exp_neg_div_nhdsGT_zero (-(k : ℝ)) hρ).eventually_lt_const
-    (div_pos he hM'), self_mem_nhdsWithin] with b hb hb0 t
-  have hb0 : 0 < b := hb0
-  rw [Real.rpow_neg hb0.le, Real.rpow_natCast, inv_mul_lt_iff₀ (pow_pos hb0 k)] at hb
-  by_cases ht : t ∈ Icc ρ δ
-  · have h1 : Real.exp (-t / b) ≤ Real.exp (-ρ / b) := by
-      gcongr
-      exact ht.1
-    rw [norm_mul, Real.norm_of_nonneg (Real.exp_nonneg _)]
-    calc ‖ψ t‖ * Real.exp (-t / b) ≤ (|M| + 1) * (b ^ k * (e / (|M| + 1))) :=
-          mul_le_mul ((hM t ht).trans ((le_abs_self M).trans (by linarith))) (h1.trans hb.le)
-            (Real.exp_nonneg _) hM'.le
-      _ = e * b ^ k := by field_simp
-  · rw [hψ0 t ht, zero_mul, norm_zero]
-    positivity
-
-/-- A smooth function supported in `[ρ, δ]` with `ρ > 0`, multiplied by `exp (-t / b)`, is `o(b ^
-k)` as `b → 0⁺` together with each of its derivatives, uniformly in `t`. -/
-private theorem eventually_norm_iteratedDeriv_mul_exp_le {ρ : ℝ} (hρ : 0 < ρ) (m k : ℕ) {ψ : ℝ → ℝ}
-    (hψ : ContDiff ℝ ∞ ψ) (hψ0 : ∀ t ∉ Icc ρ δ, ψ t = 0) {e : ℝ} (he : 0 < e) :
-    ∀ᶠ b in 𝓝[>] (0 : ℝ), ∀ t, ‖iteratedDeriv m (fun t ↦ ψ t * Real.exp (-t / b)) t‖ ≤
-      e * b ^ k := by
-  induction m generalizing ψ k e with
-  | zero =>
-    simpa only [iteratedDeriv_zero] using
-      eventually_norm_mul_exp_le hρ k hψ.continuous hψ0 he
-  | succ m ih =>
-    have hψ' : ContDiff ℝ ∞ (deriv ψ) := (contDiff_infty_iff_deriv.1 hψ).2
-    have hψ'0 : ∀ t ∉ Icc ρ δ, deriv ψ t = 0 := fun t ht ↦
-      deriv_of_notMem_tsupport fun h ↦ ht <| closure_minimal
-        (Function.support_subset_iff'.2 hψ0) isClosed_Icc h
-    filter_upwards [ih k hψ' hψ'0 (half_pos he), ih (k + 1) hψ hψ0 (half_pos he),
-      self_mem_nhdsWithin] with b h1 h2 hb t
-    have hb : 0 < b := hb
-    have hexp : ContDiff ℝ ∞ fun t : ℝ ↦ Real.exp (-t / b) :=
-      Real.contDiff_exp.comp (by fun_prop)
-    have hder : deriv (fun t ↦ ψ t * Real.exp (-t / b)) =
-        (fun t ↦ deriv ψ t * Real.exp (-t / b)) -
-          fun t ↦ b⁻¹ * (ψ t * Real.exp (-t / b)) := by
-      funext s
-      refine (((hψ.differentiable (by simp) s).hasDerivAt.mul
-        (Real.hasDerivAt_exp_neg_div b s)).congr_deriv ?_).deriv
-      simp only [Pi.sub_apply]
-      ring
-    rw [iteratedDeriv_succ', hder, iteratedDeriv_sub
-      ((hψ'.mul hexp).of_le (by exact_mod_cast le_top)).contDiffAt
-      ((contDiff_const.mul (hψ.mul hexp)).of_le (by exact_mod_cast le_top)).contDiffAt,
-      iteratedDeriv_const_mul_field]
-    refine (norm_sub_le _ _).trans ?_
-    rw [norm_mul, Real.norm_of_nonneg (inv_nonneg.2 hb.le)]
-    calc _ ≤ e / 2 * b ^ k + b⁻¹ * (e / 2 * b ^ (k + 1)) :=
-          add_le_add (h1 t) (mul_le_mul_of_nonneg_left (h2 t) (inv_nonneg.2 hb.le))
-      _ = e * b ^ k := by field_simp; ring
-
 /-- Each derivative of the error term tends to `0` uniformly as `b → 0⁺`. -/
 theorem eventually_norm_iteratedDeriv_remainder_le (hδ : 0 < δ) (m : ℕ) {e : ℝ} (he : 0 < e) :
     ∀ᶠ b in 𝓝[>] (0 : ℝ), ∀ t, ‖iteratedDeriv m (remainder δ b) t‖ ≤ e := by
-  simpa only [pow_zero, mul_one, ← remainder_apply] using
-    eventually_norm_iteratedDeriv_mul_exp_le (half_pos hδ) m 0
-    (contDiff_deriv_cutoff (δ := δ) (n := ⊤)) (fun t ht ↦ deriv_cutoff_eq_zero_of_notMem_Ioo hδ
-      fun h ↦ ht (Ioo_subset_Icc_self h)) he
+  have hr (b : ℝ) : remainder δ b = fun t ↦ Real.exp (-t / b) • deriv (cutoff δ) t :=
+    funext fun t ↦ by rw [remainder_apply, smul_eq_mul, mul_comm]
+  simpa only [pow_zero, mul_one, hr] using
+    eventually_norm_iteratedDeriv_exp_neg_div_smul_le (half_pos hδ) 0
+      (by exact_mod_cast contDiff_deriv_cutoff (δ := δ) (n := m))
+      (fun t ht ↦ deriv_cutoff_eq_zero_of_notMem_Ioo hδ fun h ↦ ht (Ioo_subset_Icc_self h)) he
 
 /-- Convolving a bounded function with the error term gives a function tending to `0` uniformly as
 `b → 0⁺`. -/
