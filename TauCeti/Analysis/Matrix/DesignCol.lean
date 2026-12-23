@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.EuclideanLin
 import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.Analysis.InnerProductSpace.LeastSquares.Matrix
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -223,17 +224,11 @@ theorem starProjection_columnSpan_apply {X : Matrix m ι 𝕜} {s : Finset ι}
   set G := (Xᴴ * X).submatrix (Subtype.val : s → ι) (Subtype.val : s → ι) with hG_def
   have hGXS : XSᴴ * XS = G := by
     rw [hXS, hG_def, conjTranspose_submatrix, submatrix_mul _ _ _ _ _ Function.bijective_id]
-  rw [← range_toEuclideanLin_submatrix]
-  refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero (LinearMap.mem_range_self _ _) ?_
-  rintro _ ⟨d, rfl⟩
-  rw [← LinearMap.adjoint_inner_left, ← toEuclideanLin_conjTranspose_eq_adjoint, map_sub,
-    sub_eq_zero.2, inner_zero_left]
-  -- both sides are `X_sᴴ v`, on the right because `G G⁻¹ = 1`
-  have hGG (w : s → 𝕜) : XSᴴ *ᵥ (XS *ᵥ (G⁻¹ *ᵥ w)) = w := by
-    rw [mulVec_mulVec (G⁻¹ *ᵥ w) XSᴴ XS, hGXS, mulVec_mulVec, mul_nonsing_inv _ hG, one_mulVec]
-  ext k
-  simp only [toLpLin_apply, WithLp.ofLp_toLp]
-  rw [hGG]
-  simp [mulVec, dotProduct]
+  -- `X_sᴴ v` is the restriction of `Xᴴ v` to the coordinates in `s`
+  have hv : XSᴴ *ᵥ v.ofLp = fun k : s ↦ (Xᴴ *ᵥ v.ofLp) k := by
+    ext k
+    simp [XS, mulVec, dotProduct]
+  rw [← range_toEuclideanLin_submatrix, starProjection_range_toEuclideanLin_apply XS (hGXS ▸ hG),
+    hGXS, hv]
 
 end Matrix

@@ -182,8 +182,10 @@ private theorem exists_restricted_isLassoSolution (X : Matrix (Fin n) ι ℝ) (S
       (βh j ≠ 0 → toEuclideanLin Xᵀ (y - toEuclideanLin X βh) j / n = lam * Real.sign (βh j)) ∧
         |toEuclideanLin Xᵀ (y - toEuclideanLin X βh) j / n| ≤ lam := by
   obtain ⟨βc, hβc⟩ := exists_isLassoSolution (X.submatrix id (Subtype.val : S → ι)) y hlam
-  set βh : EuclideanSpace ℝ ι := WithLp.toLp 2 fun j ↦ if h : j ∈ S then βc ⟨j, h⟩ else 0
-  have hβh0 (j : ι) (hj : j ∉ S) : βh j = 0 := by simp [βh, hj]
+  set βh : EuclideanSpace ℝ ι :=
+    LinearIsometry.piLpExtendByZero 2 ℝ ℝ (Function.Embedding.subtype (· ∈ S)) βc
+  have hβh0 (j : ι) (hj : j ∉ S) : βh j = 0 :=
+    LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa using hj) βc
   have hβhS (k : S) : βh k = βc k := by simp [βh]
   have hfit : toEuclideanLin X βh = toEuclideanLin (X.submatrix id (Subtype.val : S → ι)) βc := by
     rw [X.toEuclideanLin_eq_toEuclideanLin_submatrix hβh0]

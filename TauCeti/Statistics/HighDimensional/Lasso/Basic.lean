@@ -279,8 +279,8 @@ theorem IsLassoSolution.apply_eq_zero_of_abs_lt (h : IsLassoSolution X y lam βh
 
 /-- **Uniqueness of the lasso solution** (Wainwright, Lemma 7.23): for `λ ≥ 0`, if a lasso
 solution `β̂` satisfies the strict dual bound `|(Xᵀ(y - Xβ̂))ⱼ / n| < λ` for `j ∉ S` and the
-restriction `X_S` of `X` to the columns in `S` is injective, then `β̂` is the only lasso solution,
-and it vanishes outside `S`. -/
+restriction `X_S` of `X` to the columns in `S` is injective, then `β̂` is the only lasso solution.
+That it vanishes outside `S` is `IsLassoSolution.apply_eq_zero_of_abs_lt`. -/
 theorem IsLassoSolution.eq_of_abs_lt {S : Finset ι} (hlam : 0 ≤ lam)
     (hS : Function.Injective (X.submatrix id (Subtype.val : S → ι)).mulVec)
     (h : IsLassoSolution X y lam βh)
