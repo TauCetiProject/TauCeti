@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.LocalDegrees
-public import TauCeti.NumberTheory.ClassFieldTheory.UnitsLayer
 import TauCeti.NumberTheory.ClassFieldTheory.Global.ClassFormation
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.DegreeThree
 
@@ -92,15 +91,37 @@ theorem range_map_idelesToIdeleClass_eq_ker_δ :
     (mapShortComplex₃_exact (principalIdeleShortComplex_shortExact F K) (i := 2) rfl)
 
 /-- For a finite Galois extension `K/F` of number fields with group `G`, the connecting map
-identifies `H³(G, Kˣ)` with the quotient of `H²(G, C_K)` by the image of `H²(G, I_K)`. This is the
-bijection of the linear equivalence `Function.Exact.linearEquivOfSurjective`. -/
+induces a linear equivalence from the quotient of `H²(G, C_K)` by the image of `H²(G, I_K)` to
+`H³(G, Kˣ)` (`quotientRangeMapIdelesToIdeleClassEquiv_mk`). -/
 def quotientRangeMapIdelesToIdeleClassEquiv :
     (groupCohomology (principalIdeleShortComplex F K).X₃ 2 ⧸ LinearMap.range
-        (map (A := idelesRep F K) (MonoidHom.id _) (idelesToIdeleClass F K) 2).hom) ≃
+        (map (A := idelesRep F K) (MonoidHom.id _) (idelesToIdeleClass F K) 2).hom) ≃ₗ[ℤ]
       groupCohomology (Rep.ofAlgebraAutOnUnits F K) 3 :=
-  (Function.Exact.linearEquivOfSurjective
+  -- The quotient module structure of `Function.Exact.linearEquivOfSurjective` is not reducibly
+  -- the `ℤ`-module structure of the additive group, so we pass through `AddEquiv`.
+  let e := Function.Exact.linearEquivOfSurjective
     (LinearMap.exact_iff.2 (range_map_idelesToIdeleClass_eq_ker_δ F K).symm)
-    (surjective_δ_principalIdeleShortComplex_two F K)).toEquiv
+    (surjective_δ_principalIdeleShortComplex_two F K)
+  (AddEquiv.mk' e.toEquiv (map_add e)).toIntLinearEquiv
+
+/-- The inverse of `quotientRangeMapIdelesToIdeleClassEquiv` sends the image of a class of
+`H²(G, C_K)` under the connecting map to the class of its coset. -/
+theorem quotientRangeMapIdelesToIdeleClassEquiv_symm_δ
+    (x : groupCohomology (principalIdeleShortComplex F K).X₃ 2) :
+    (quotientRangeMapIdelesToIdeleClassEquiv F K).symm
+        (δ (principalIdeleShortComplex_shortExact F K) 2 3 rfl x) =
+      Submodule.Quotient.mk x :=
+  Function.Exact.linearEquivOfSurjective_symm_apply
+    (LinearMap.exact_iff.2 (range_map_idelesToIdeleClass_eq_ker_δ F K).symm)
+    (surjective_δ_principalIdeleShortComplex_two F K) x
+
+/-- `quotientRangeMapIdelesToIdeleClassEquiv` sends the coset of a class of `H²(G, C_K)` to its
+image under the connecting map `H²(G, C_K) → H³(G, Kˣ)`. -/
+theorem quotientRangeMapIdelesToIdeleClassEquiv_mk
+    (x : groupCohomology (principalIdeleShortComplex F K).X₃ 2) :
+    quotientRangeMapIdelesToIdeleClassEquiv F K (Submodule.Quotient.mk x) =
+      δ (principalIdeleShortComplex_shortExact F K) 2 3 rfl x :=
+  ((LinearEquiv.symm_apply_eq _).1 (quotientRangeMapIdelesToIdeleClassEquiv_symm_δ F K x)).symm
 
 /-- **The order of `H³(G, Kˣ)`.** For a finite Galois extension `K/F` of number fields with group
 `G`, the order of the image of `H²(G, I_K) → H²(G, C_K)` times the order of `H³(G, Kˣ)` is
@@ -110,7 +131,7 @@ theorem natCard_range_map_idelesToIdeleClass_mul_natCard_groupCohomology_three :
     Nat.card (LinearMap.range
         (map (A := idelesRep F K) (MonoidHom.id _) (idelesToIdeleClass F K) 2).hom) *
       Nat.card (groupCohomology (Rep.ofAlgebraAutOnUnits F K) 3) = Module.finrank F K := by
-  rw [← Nat.card_congr (quotientRangeMapIdelesToIdeleClassEquiv F K)]
+  rw [← Nat.card_congr (quotientRangeMapIdelesToIdeleClassEquiv F K).toEquiv]
   exact (Submodule.card_eq_card_quotient_mul_card _).symm.trans
     (natCard_groupCohomology_two_ideleClassRep F K)
 
@@ -120,7 +141,7 @@ theorem subsingleton_groupCohomology_three_ofAlgebraAutOnUnits_iff_surjective :
     Subsingleton (groupCohomology (Rep.ofAlgebraAutOnUnits F K) 3) ↔
       Function.Surjective
         (map (A := idelesRep F K) (MonoidHom.id _) (idelesToIdeleClass F K) 2) :=
-  ((quotientRangeMapIdelesToIdeleClassEquiv F K).subsingleton_congr.symm.trans
+  ((quotientRangeMapIdelesToIdeleClassEquiv F K).toEquiv.subsingleton_congr.symm.trans
     Submodule.Quotient.subsingleton_iff).trans LinearMap.range_eq_top
 
 /-- **When `H³(G, Kˣ)` vanishes.** For a finite Galois extension `K/F` of number fields with group
