@@ -23,8 +23,9 @@ its parts lie in `A` and
 * in the leaf convention, `∑_{i ∈ s} i = n`, or `n = 1` and `s` is empty, for a single vertex.
 
 In the leaf convention a single child of the same size `n` is allowed: a unary root does not
-change the number of leaves. Apart from this split `(n)`, every part of an allowed split is
-smaller than `n`. In the vertex convention every part is smaller than `n`.
+change the number of leaves. When the admissible sizes are positive, every part of an allowed
+split other than this split `(n)` is smaller than `n`. In the vertex convention every part is
+smaller than `n`, whatever the admissible sizes.
 
 Away from the terminal split of a single leaf, the root split is a partition of the size, less the
 root in the vertex convention. Multisets of positive integers with a given sum are identified with
@@ -46,14 +47,18 @@ by `Multiset.toFinset_sum_count_eq`, and `∑_j j m_j = ∑_{i ∈ s} i` is
 * `TauCeti.ButcherTree.allowed_rootSplit`: the root split of a tree is an allowed split of its
   size, with all positive integers admissible.
 * `TauCeti.ButcherTree.exists_parts_eq_rootSplit`: away from the terminal split of a single leaf,
-  the root split is a partition of the size of the tree, less one in the vertex convention.
+  the root split is a partition of the size of the tree, less one in the vertex convention. For a
+  fixed convention, `TauCeti.ButcherTree.exists_parts_eq_rootSplit_vertices` and
+  `TauCeti.ButcherTree.exists_parts_eq_rootSplit_leaves` give partitions of `t.order - 1` and of
+  `t.leafCount`.
 * `TauCeti.ButcherTree.size_node_of_allowed`: grafting trees whose sizes form an allowed split of
   a positive size `n` gives a tree of size `n`, with that root split by
   `TauCeti.ButcherTree.rootSplit_node`.
 * `TauCeti.ButcherTree.exists_rootSplit_eq_iff`: the pairs of a size and a root split that occur
   are exactly the positive sizes with their allowed splits.
-* `TauCeti.ButcherTree.Allowed.lt_of_mem_leaves`, `TauCeti.ButcherTree.Allowed.lt_of_mem_vertices`:
-  the parts of an allowed split are smaller than the size, except in the leaf split `(n)`.
+* `TauCeti.ButcherTree.Allowed.lt_of_mem`, `TauCeti.ButcherTree.Allowed.lt_of_mem_of_ne_singleton`:
+  the parts of an allowed split are smaller than the size, except in the leaf split `(n)`; in the
+  leaf convention this needs positive admissible sizes.
 
 ## References
 
@@ -143,13 +148,15 @@ theorem Allowed.mem {b : Size} {i : ℕ} (h : Allowed b A n s) (hi : i ∈ s) : 
 
 /-- With positive admissible sizes, a single vertex only has the empty split. -/
 theorem allowed_vertices_one_iff (hA : A ⊆ Set.Ioi 0) : Allowed .vertices A 1 s ↔ s = 0 := by
+  rw [allowed_vertices_iff]
   refine ⟨fun ⟨hpos, hsum⟩ ↦ ?_, by rintro rfl; simp⟩
-  exact Nat.Partition.partition_zero_parts ⟨s, fun hi ↦ hA (hpos _ hi), by omega⟩
+  exact Nat.Partition.partition_zero_parts ⟨s, fun hi ↦ hA (hpos _ hi), by simpa using hsum⟩
 
 /-- With positive admissible sizes including `1`, a single leaf either stops or has a single
 child with one leaf. -/
 theorem allowed_leaves_one_iff (hA : A ⊆ Set.Ioi 0) (h1 : 1 ∈ A) :
     Allowed .leaves A 1 s ↔ s = 0 ∨ s = {1} := by
+  rw [allowed_leaves_iff]
   refine ⟨fun ⟨hpos, h⟩ ↦ ?_, ?_⟩
   · rcases h with hsum | ⟨-, rfl⟩
     · exact Or.inr (Nat.Partition.partition_one_parts ⟨s, fun hi ↦ hA (hpos _ hi), hsum⟩)
@@ -157,17 +164,16 @@ theorem allowed_leaves_one_iff (hA : A ⊆ Set.Ioi 0) (h1 : 1 ∈ A) :
   · rintro (rfl | rfl) <;> simp [h1]
 
 /-- In the vertex convention every part of an allowed split is smaller than the size. -/
-theorem Allowed.lt_of_mem_vertices {i : ℕ} (h : Allowed .vertices A n s) (hi : i ∈ s) :
-    i < n := by
+theorem Allowed.lt_of_mem {i : ℕ} (h : Allowed .vertices A n s) (hi : i ∈ s) : i < n := by
   have := Multiset.le_sum_of_mem hi
-  have := h.2
+  have := (allowed_vertices_iff.mp h).2
   omega
 
 /-- In the leaf convention every part of an allowed split with positive parts is smaller than the
 size, unless the split is the single part `(n)`. -/
-theorem Allowed.lt_of_mem_leaves {i : ℕ} (h : Allowed .leaves A n s) (hA : A ⊆ Set.Ioi 0)
-    (hs : s ≠ {n}) (hi : i ∈ s) : i < n := by
-  obtain ⟨hpos, hsum | ⟨-, rfl⟩⟩ := h
+theorem Allowed.lt_of_mem_of_ne_singleton {i : ℕ} (h : Allowed .leaves A n s)
+    (hA : A ⊆ Set.Ioi 0) (hi : i ∈ s) (hs : s ≠ {n}) : i < n := by
+  obtain ⟨hpos, hsum | ⟨-, rfl⟩⟩ := allowed_leaves_iff.mp h
   · subst hsum
     exact Nat.Partition.lt_of_mem_parts (μ := ⟨s, fun hj ↦ hA (hpos _ hj), rfl⟩) hs hi
   · simp at hi
@@ -177,35 +183,48 @@ admissible. -/
 theorem allowed_rootSplit (b : Size) (t : ButcherTree) :
     Allowed b (Set.Ioi 0) (size b t) (rootSplit b t) := by
   obtain ⟨s, rfl⟩ : ∃ s, t = node s := ⟨_, (node_children t).symm⟩
-  refine ⟨?_, ?_⟩
-  · simp only [rootSplit_node, Multiset.forall_mem_map_iff, Set.mem_Ioi]
+  have hpos : ∀ i ∈ rootSplit b (node s), i ∈ Set.Ioi 0 := by
+    simp only [rootSplit_node, Multiset.forall_mem_map_iff, Set.mem_Ioi]
     exact fun u _ ↦ one_le_size b u
-  · cases b
-    · simp [add_comm]
-    · by_cases hs : s = 0 <;> simp [hs]
+  cases b
+  · exact allowed_vertices_iff.mpr ⟨hpos, by simp [add_comm]⟩
+  · exact allowed_leaves_iff.mpr ⟨hpos, by by_cases hs : s = 0 <;> simp [hs]⟩
+
+/-- In the vertex convention, the root split of a rooted tree is a partition of its order less the
+root. -/
+theorem exists_parts_eq_rootSplit_vertices (t : ButcherTree) :
+    ∃ μ : (t.order - 1).Partition, μ.parts = rootSplit .vertices t := by
+  obtain ⟨hpos, hsum⟩ := allowed_vertices_iff.mp (allowed_rootSplit .vertices t)
+  exact ⟨⟨rootSplit .vertices t, fun hi ↦ hpos _ hi, by simp only [size_vertices] at hsum; omega⟩,
+    rfl⟩
+
+/-- In the leaf convention, the root split of a rooted tree other than a single leaf is a partition
+of its leaf count. -/
+theorem exists_parts_eq_rootSplit_leaves {t : ButcherTree} (ht : t ≠ node 0) :
+    ∃ μ : t.leafCount.Partition, μ.parts = rootSplit .leaves t := by
+  obtain ⟨hpos, hsum | ⟨-, h0⟩⟩ := allowed_leaves_iff.mp (allowed_rootSplit .leaves t)
+  · exact ⟨⟨rootSplit .leaves t, fun hi ↦ hpos _ hi, hsum⟩, rfl⟩
+  · exact absurd (rootSplit_eq_zero_iff.mp h0) ht
 
 /-- Away from the terminal split of a single leaf, the root split of a rooted tree is a partition
-of its size, less the root in the vertex convention. -/
+of its size, less the root in the vertex convention. For a fixed convention,
+`TauCeti.ButcherTree.exists_parts_eq_rootSplit_vertices` and
+`TauCeti.ButcherTree.exists_parts_eq_rootSplit_leaves` state this without the `if`. -/
 theorem exists_parts_eq_rootSplit (b : Size) (t : ButcherTree) (h : b = .leaves → t ≠ node 0) :
     ∃ μ : Nat.Partition (size b t - if b = .vertices then 1 else 0), μ.parts = rootSplit b t := by
-  obtain ⟨hpos, hsum⟩ := allowed_rootSplit b t
-  refine ⟨⟨rootSplit b t, fun hi ↦ hpos _ hi, ?_⟩, rfl⟩
   cases b
-  · simp only [↓reduceIte]
-    omega
-  · rcases hsum with hsum | ⟨-, h0⟩
-    · simpa using hsum
-    · exact absurd (rootSplit_eq_zero_iff.mp h0) (h rfl)
+  · exact exists_parts_eq_rootSplit_vertices t
+  · exact exists_parts_eq_rootSplit_leaves (h rfl)
 
 /-- Grafting trees whose sizes form an allowed split of a positive size `n` gives a tree of size
 `n`. Its root split is that allowed split by `TauCeti.ButcherTree.rootSplit_node`. -/
 theorem size_node_of_allowed {b : Size} {s : Multiset ButcherTree}
     (h : Allowed b A n (s.map (size b))) (hn : 0 < n) : size b (node s) = n := by
-  obtain ⟨-, hsum⟩ := h
   cases b
-  · simp only [size_vertices, order_node] at hsum ⊢
+  · obtain ⟨-, hsum⟩ := allowed_vertices_iff.mp h
+    simp only [size_vertices, order_node] at hsum ⊢
     rw [← hsum, add_comm]
-  · rcases hsum with hsum | ⟨rfl, hs⟩
+  · obtain ⟨-, hsum | ⟨rfl, hs⟩⟩ := allowed_leaves_iff.mp h
     · have hs : s ≠ 0 := by
         rintro rfl
         simp at hsum
@@ -221,7 +240,7 @@ theorem exists_rootSplit_eq_iff {b : Size} :
   · rintro ⟨t, rfl, rfl⟩
     exact ⟨one_le_size b t, allowed_rootSplit b t⟩
   -- Graft, for each part `i`, a tree of size `i`.
-  have hpart (i : ℕ) (hi : i ∈ s) : ∃ u, size b u = i := 
+  have hpart (i : ℕ) (hi : i ∈ s) : ∃ u, size b u = i :=
     Set.mem_range.mp (by rw [range_size]; exact h.mem hi)
   choose f hf using hpart
   have hmap : (s.attach.map fun i ↦ f i.val i.property).map (size b) = s := by
