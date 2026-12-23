@@ -45,9 +45,9 @@ Turing order, and strictly contained in `Set.univ` because no `ω`-jump `Z.omega
 
 ## References
 
-* S. G. Simpson, *Subsystems of Second Order Arithmetic*, 2nd ed., Perspectives in Logic,
+* [S] S. G. Simpson, *Subsystems of Second Order Arithmetic*, 2nd ed., Perspectives in Logic,
   Cambridge University Press, 2009, §§III.1, VIII.1.11.
-* D. D. Dzhafarov and C. Mummert, *Reverse Mathematics: Problems, Reductions, and Proofs*,
+* [DM] D. D. Dzhafarov and C. Mummert, *Reverse Mathematics: Problems, Reductions, and Proofs*,
   Springer, 2022, §§5.6.4, 5.6.9.
 -/
 
