@@ -61,6 +61,9 @@ vanishing at a basis of `V`; hence `dim Vⁿ` agrees with a polynomial in `n` of
 
 ## Main results
 
+* `Ideal.isHomogeneous_weightedHomogeneousSubmodule_one_iff`: an ideal is homogeneous for the
+  grading by the weight `1` exactly when it is homogeneous for the grading by total degree, so
+  results about weighted gradings apply to ideals which are homogeneous in the usual sense.
 * `Ideal.hilbertFunction_bot`, `Ideal.hilbertFunction_top`: the Hilbert function of `⊥` counts
   the monomials of degree `s`, and that of `⊤` vanishes.
 * `Ideal.hilbertFunction_antitone`: in finitely many variables the Hilbert function is antitone
@@ -86,6 +89,17 @@ public section
 open MvPolynomial Filter
 
 attribute [local instance] MvPolynomial.gradedAlgebra
+
+attribute [local instance] MvPolynomial.weightedGradedAlgebra in
+/-- An ideal is homogeneous for the grading by the weight `1` exactly when it is homogeneous for
+the grading by total degree. The two gradings are the same by definition: Mathlib's
+`MvPolynomial.gradedAlgebra` is `weightedGradedAlgebra R 1`, and
+`MvPolynomial.weightedHomogeneousSubmodule_one` identifies their pieces. -/
+theorem Ideal.isHomogeneous_weightedHomogeneousSubmodule_one_iff {σ R : Type*} [CommSemiring R]
+    {I : Ideal (MvPolynomial σ R)} :
+    I.IsHomogeneous (weightedHomogeneousSubmodule R (1 : σ → ℕ)) ↔
+      I.IsHomogeneous (homogeneousSubmodule σ R) :=
+  Iff.rfl
 
 namespace Ideal
 

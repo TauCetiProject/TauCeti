@@ -109,6 +109,39 @@ theorem halfGenerator_pow_mem_halfGradedPiece (i : I) (n : ℕ) :
     halfGenerator χ hχ i ^ n ∈ halfGradedPiece χ hχ (Finsupp.single i n) := by
   simpa using SetLike.pow_mem_graded n (halfGenerator_mem_halfGradedPiece χ hχ i)
 
+/-- Left multiplication by `θᵢ` shifts the multidegree projections. -/
+theorem proj_halfGenerator_mul (ν : I →₀ ℕ) (i : I) (x : Half χ hχ) :
+    GradedAlgebra.proj (halfGradedPiece χ hχ) (ν + Finsupp.single i 1) (halfGenerator χ hχ i * x) =
+      halfGenerator χ hχ i * GradedAlgebra.proj (halfGradedPiece χ hχ) ν x := by
+  -- Mathlib has `IsCancelAdd` for finitely supported functions, but not the bundled class needed by
+  -- `DirectSum.coe_decompose_mul_add_of_left_mem`.
+  let _ : AddLeftCancelMonoid (I →₀ ℕ) := { add_left_cancel := fun _ _ _ => add_left_cancel }
+  rw [add_comm, GradedAlgebra.proj_apply, GradedAlgebra.proj_apply,
+    DirectSum.coe_decompose_mul_add_of_left_mem _ (halfGenerator_mem_halfGradedPiece χ hχ i)]
+
+/-- Right multiplication by `θᵢ` shifts the multidegree projections. -/
+theorem proj_mul_halfGenerator (ν : I →₀ ℕ) (i : I) (x : Half χ hχ) :
+    GradedAlgebra.proj (halfGradedPiece χ hχ) (ν + Finsupp.single i 1) (x * halfGenerator χ hχ i) =
+      GradedAlgebra.proj (halfGradedPiece χ hχ) ν x * halfGenerator χ hχ i := by
+  -- As above, Mathlib does not have the bundled class.
+  let _ : AddRightCancelMonoid (I →₀ ℕ) := { add_right_cancel := fun _ _ _ => add_right_cancel }
+  rw [GradedAlgebra.proj_apply, GradedAlgebra.proj_apply,
+    DirectSum.coe_decompose_mul_add_of_right_mem _ (halfGenerator_mem_halfGradedPiece χ hχ i)]
+
+/-- A product `θᵢ x` has no component in a degree not involving `αᵢ`. -/
+theorem proj_halfGenerator_mul_eq_zero {ν : I →₀ ℕ} {i : I} (hν : ν i = 0) (x : Half χ hχ) :
+    GradedAlgebra.proj (halfGradedPiece χ hχ) ν (halfGenerator χ hχ i * x) = 0 := by
+  rw [GradedAlgebra.proj_apply]
+  exact DirectSum.coe_decompose_mul_of_left_mem_of_not_le _
+    (halfGenerator_mem_halfGradedPiece χ hχ i) (by simp [hν])
+
+/-- A product `x θᵢ` has no component in a degree not involving `αᵢ`. -/
+theorem proj_mul_halfGenerator_eq_zero {ν : I →₀ ℕ} {i : I} (hν : ν i = 0) (x : Half χ hχ) :
+    GradedAlgebra.proj (halfGradedPiece χ hχ) ν (x * halfGenerator χ hχ i) = 0 := by
+  rw [GradedAlgebra.proj_apply]
+  exact DirectSum.coe_decompose_mul_of_right_mem_of_not_le _
+    (halfGenerator_mem_halfGradedPiece χ hχ i) (by simp [hν])
+
 /-- The projection to the half algebra preserves the multidegree. -/
 def halfMkGraded : 𝒯 →ₐᵍ[R] halfGradedPiece χ hχ where
   toAlgHom := halfMk χ hχ

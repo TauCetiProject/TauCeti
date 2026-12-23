@@ -26,7 +26,8 @@ off the entries of a reindexed matrix: `A.reindex eₘ eₙ = A'` gives `A' (e�
 (`Matrix.submatrix_mul_reindex_mul_submatrix`), restricts `M *ᵥ v` to chosen rows
 (`Matrix.submatrix_id_mulVec`), and shows that the `n × m` matrix of an injection
 `f : m ↪ n` has a left inverse, its transpose (`Matrix.submatrix_one_mul_submatrix_one`), and
-therefore has injective `mulVec` (`Matrix.mulVec_submatrix_one_injective`). A left
+therefore has injective `mulVec` (`Matrix.mulVec_submatrix_one_injective`); so has every matrix
+some of whose rows form the identity matrix (`Matrix.mulVec_injective_of_submatrix_eq_one`). A left
 inverse of a matrix restricts to a left inverse of any injectively indexed family of its columns
 (`Matrix.submatrix_mul_submatrix_eq_one`). Restricting to fixed rows and columns is linear
 (`Matrix.submatrixLinearMap`).
@@ -218,6 +219,13 @@ theorem mulVec_submatrix_one_injective {m n : Type*} [Fintype m] [DecidableEq n]
   classical
   exact funext fun i ↦ by
     simpa [Matrix.mulVec, dotProduct, Matrix.one_apply, f.injective.eq_iff] using congrFun h (f i)
+
+/-- A matrix `P` whose rows at some `e` form the identity matrix has injective `mulVec`. -/
+theorem mulVec_injective_of_submatrix_eq_one {m n α : Type*} [Fintype m] [DecidableEq m]
+    [NonAssocSemiring α] {P : Matrix n m α} {e : m → n} (h : P.submatrix e id = 1) :
+    Function.Injective P.mulVec := by
+  intro x x' hx
+  rw [← one_mulVec x, ← one_mulVec x', ← h, submatrix_id_mulVec, submatrix_id_mulVec, hx]
 
 /-- A left inverse `T` of `v` restricts to a left inverse of the columns of `v` indexed by an
 injective `e`.

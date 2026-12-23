@@ -273,10 +273,8 @@ theorem isColTermwiseHarmonic_staircaseProd [CommRing K] (hl' : Injective l')
     ε' x.2 = true} ∪ {x | (∃ j ∈ range n, k false j ≠ 0 ∧ #{b | l' b < l' x.1} < j) ∧
     ε' x.2 = false}
   -- Splitting the rows at `a` in the order of `l'`.
-  have hsplit (a : I) : #{b | l' b < l' a} + #{b | l' a < l' b} + 1 = n := by
-    have h := card_filter_lt_add_card_filter_gt_add_one (mem_image_of_mem l' (mem_univ a))
-    rwa [filter_image, filter_image, card_image_of_injective _ hl', card_image_of_injective _ hl',
-      card_image_of_injective _ hl', card_univ] at h
+  have hsplit (a : I) : #{b | l' b < l' a} + #{b | l' a < l' b} + 1 = n :=
+    card_filter_apply_lt_add_card_filter_apply_gt_add_one hl'.injOn (mem_univ a)
   refine isColTermwiseHarmonic_of_mem_supported (V := V) ?_ ?_
   · rintro a c d (⟨⟨i, hin, hi, hai⟩, hc⟩ | ⟨⟨j, hjn, hj, haj⟩, hc⟩)
       (⟨⟨i', hin', hi', hai'⟩, hd⟩ | ⟨⟨j', hjn', hj', haj'⟩, hd⟩)

@@ -37,6 +37,8 @@ Scott, are necessary conditions for the existence of a scheme with given paramet
 
 * `TauCeti.hadamard_eq_sum_kreinParam`: `E_i ⊙ E_j = |X|⁻¹ ∑_k q^k_ij E_k`.
 * `TauCeti.kreinParam_nonneg`: the Krein conditions `q^k_ij ≥ 0`.
+* `TauCeti.kreinParam_eq_sum_eigenmatrix`: `q^k_ij = (m_i m_j / |X|) ∑_l P_il P_jl P_kl / v_l²`
+  in terms of the first eigenmatrix `P`.
 * `TauCeti.kreinParam_zero_left`, `TauCeti.kreinParam_apply_zero`, `TauCeti.kreinParam_comm`,
   `TauCeti.sum_kreinParam`: `q^k_0j = δ_jk`, `q^0_ij = δ_ij m_j`, `q^k_ij = q^k_ji` and
   `∑_i q^k_ij = m_j`.
@@ -178,6 +180,23 @@ theorem kreinParam_apply_zero (h : IsAssocScheme rel) (hE : IsPrimitiveIdempoten
   · subst hij
     exact mul_div_cancel_left₀ _ h.natCast_card_ne_zero
   · exact zero_div _
+
+/-- The Krein parameters in terms of the first eigenmatrix `P`, the multiplicities `m_i = tr E_i`
+and the valencies `v_l`: `q^k_ij = (m_i m_j / |X|) ∑_l P_il P_jl P_kl / v_l²`. -/
+theorem kreinParam_eq_sum_eigenmatrix (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
+    (i j k : Fin (d + 1)) :
+    kreinParam rel E i j k = (E i).trace * (E j).trace / Fintype.card X *
+      ∑ l, eigenmatrix rel E i l * eigenmatrix rel E j l * eigenmatrix rel E k l /
+        valency rel l ^ 2 := by
+  -- `Q_la = m_a P_al / v_l`.
+  have hQ (a l : Fin (d + 1)) :
+      dualEigenmatrix rel E l a = (E a).trace * eigenmatrix rel E a l / valency rel l := by
+    rw [trace_mul_eigenmatrix_apply h hE, mul_div_cancel_left₀ _ (h.valency_ne_zero l)]
+  rw [kreinParam_def, div_eq_iff (mul_ne_zero h.natCast_card_ne_zero (hE.trace_ne_zero k)),
+    mul_sum, sum_mul]
+  refine sum_congr rfl fun l _ ↦ ?_
+  rw [hQ i l, hQ j l, hQ k l]
+  field_simp [h.valency_ne_zero l, h.natCast_card_ne_zero]
 
 /-- The sums of the Krein parameters over a lower index: `∑_i q^k_ij = m_j`, where
 `m_j = tr E_j`. -/

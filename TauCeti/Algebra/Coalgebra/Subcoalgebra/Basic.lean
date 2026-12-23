@@ -107,6 +107,31 @@ theorem comul_mem (D : Subcoalgebra R C) {c : C} (hc : c ∈ D) :
       LinearMap.range (TensorProduct.map D.carrier.subtype D.carrier.subtype) :=
   D.comul_mem' hc
 
+/-- An element of a subcoalgebra has a representation of its comultiplication whose legs all lie
+in the subcoalgebra. -/
+theorem exists_repr (D : Subcoalgebra R C) {c : C} (hc : c ∈ D) :
+    ∃ r : Coalgebra.Repr R c (D.carrier × D.carrier), ∀ i, r.left i ∈ D ∧ r.right i ∈ D := by
+  obtain ⟨w, hw⟩ := D.comul_mem hc
+  obtain ⟨S, rfl⟩ := TensorProduct.exists_finset w
+  exact ⟨⟨S, fun p ↦ p.1, fun p ↦ p.2, by simp [← hw, map_sum]⟩,
+    fun p ↦ ⟨p.1.property, p.2.property⟩⟩
+
+/-- The span of a family `u` is stable under comultiplication when each `Δ (u x)` has a
+representation whose legs lie in that span. -/
+theorem comul_mem_range_of_mem_span {α : Type*} {u : α → C} {ι : α → Type*}
+    (ru : ∀ x, Coalgebra.Repr R (u x) (ι x))
+    (hru : ∀ x, ∀ i ∈ (ru x).index, (ru x).left i ∈ Submodule.span R (Set.range u) ∧
+      (ru x).right i ∈ Submodule.span R (Set.range u))
+    {c : C} (hc : c ∈ Submodule.span R (Set.range u)) :
+    Coalgebra.comul (R := R) c ∈ LinearMap.range (TensorProduct.map
+      (Submodule.span R (Set.range u)).subtype (Submodule.span R (Set.range u)).subtype) := by
+  refine (Submodule.span_le
+    (p := (LinearMap.range _).comap (Coalgebra.comul (R := R) (A := C)))).mpr
+      (Set.range_subset_iff.mpr fun x ↦ ?_) hc
+  rw [SetLike.mem_coe, Submodule.mem_comap, ← (ru x).eq]
+  exact Submodule.sum_mem _ fun i hi ↦
+    ⟨⟨_, (hru x i hi).1⟩ ⊗ₜ[R] ⟨_, (hru x i hi).2⟩, by simp⟩
+
 /-- Constructor from a submodule and the tensor-square stability condition. -/
 @[expose] def ofSubmodule (D : Submodule R C) (hD :
       ∀ ⦃c : C⦄, c ∈ D →
