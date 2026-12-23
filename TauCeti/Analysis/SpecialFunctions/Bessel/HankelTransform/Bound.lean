@@ -115,16 +115,11 @@ theorem integrableOn_sqrt_mul_norm {μ : Measure ℝ} {f : ℝ → ℂ}
 /-! ### Absolute convergence -/
 
 /-- The integrand `f(r) J_ν(k r) r` of the Hankel transform is a.e. strongly measurable for every
-measure on `ℝ` for which `f` is, at every real `k`: `J_ν(z) = z^ν E_ν(z²)` is measurable. -/
+measure on `ℝ` for which `f` is, at every real `k`. -/
 theorem aestronglyMeasurable_hankelIntegrand (ν : ℂ) {μ : Measure ℝ} {f : ℝ → ℂ}
     (hf : AEStronglyMeasurable f μ) (k : ℝ) :
-    AEStronglyMeasurable (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) μ := by
-  have hJ : Measurable (besselJ ν) := by
-    rw [show besselJ ν = fun u ↦ u ^ ν * besselJEntire ν (u ^ 2) from
-      funext (besselJ_eq_cpow_mul_besselJEntire ν)]
-    exact (measurable_id.pow_const ν).mul
-      ((differentiable_besselJEntire ν).continuous.measurable.comp (measurable_id.pow_const 2))
-  exact (hf.mul (hJ.comp (by fun_prop)).aestronglyMeasurable).mul
+    AEStronglyMeasurable (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) μ :=
+  (hf.mul (by fun_prop : Measurable fun r : ℝ ↦ besselJ ν (k * r)).aestronglyMeasurable).mul
     continuous_ofReal.aestronglyMeasurable
 
 /-- The pointwise form of the kernel bound: given a bound `A` for `x^{1/2} |J_ν(x)|` on `(0, ∞)`,
