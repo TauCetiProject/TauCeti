@@ -281,6 +281,13 @@ theorem compression_pos (hg : ∀ {W : C} (k : Z ⟶ W), g ≫ F.map k = 0 → k
     (ha : 0 < a) : 0 < F.compression g a :=
   (map_nonneg _ ha.le).lt_of_ne' (mt (compression_eq_zero_iff hg ha.le).1 ha.ne')
 
+/-- The compression along `g` of the identity of a nonzero object is strictly positive when
+`g ≫ F.map k = 0` only for `k = 0`. -/
+theorem compression_one_pos (hg : ∀ {W : C} (k : Z ⟶ W), g ≫ F.map k = 0 → k = 0)
+    (hZ : ¬Limits.IsZero Z) : 0 < F.compression g 1 :=
+  compression_pos hg <| zero_le_one.lt_of_ne' fun h =>
+    hZ <| (Limits.IsZero.iff_id_eq_zero Z).2 <| congrArg End.asHom h
+
 end Compression
 
 end CategoryTheory.Functor

@@ -148,13 +148,11 @@ theorem evaluationClosure_pos {a : End X} (ha : 0 < a) : 0 < P.evaluationClosure
 
 /-- The coevaluation closure of the identity of a nonzero object is strictly positive. -/
 theorem coevaluationClosure_one_pos (hX : ¬Limits.IsZero X) : 0 < P.coevaluationClosure 1 :=
-  P.coevaluationClosure_pos <| zero_le_one.lt_of_ne' fun h =>
-    hX <| (Limits.IsZero.iff_id_eq_zero X).2 <| congrArg End.asHom h
+  Functor.compression_one_pos P.eq_zero_of_coevaluation_comp hX
 
 /-- The evaluation closure of the identity of a nonzero object is strictly positive. -/
 theorem evaluationClosure_one_pos (hX : ¬Limits.IsZero X) : 0 < P.evaluationClosure 1 :=
-  P.evaluationClosure_pos <| zero_le_one.lt_of_ne' fun h =>
-    hX <| (Limits.IsZero.iff_id_eq_zero X).2 <| congrArg End.asHom h
+  Functor.compression_one_pos P.eq_zero_of_dagger_evaluation_comp hX
 
 /-- A pairing is standard exactly when its two closures agree. -/
 theorem isStandard_iff_coevaluationClosure_eq :
@@ -296,6 +294,18 @@ theorem partialEvaluationClosure_pos {a : End (X ⊗ A)} (ha : 0 < a) :
     0 < P.partialEvaluationClosure A a :=
   Functor.compression_pos P.eq_zero_of_partial_dagger_evaluation_comp ha
 
+/-- The partial coevaluation closure of the identity of a nonzero object `A ⊗ X` is strictly
+positive. -/
+theorem partialCoevaluationClosure_one_pos (h : ¬Limits.IsZero (A ⊗ X)) :
+    0 < P.partialCoevaluationClosure A 1 :=
+  Functor.compression_one_pos P.eq_zero_of_partial_coevaluation_comp h
+
+/-- The partial evaluation closure of the identity of a nonzero object `X ⊗ A` is strictly
+positive. -/
+theorem partialEvaluationClosure_one_pos (h : ¬Limits.IsZero (X ⊗ A)) :
+    0 < P.partialEvaluationClosure A 1 :=
+  Functor.compression_one_pos P.eq_zero_of_partial_dagger_evaluation_comp h
+
 end Partial
 
 /-! ### Scalar-valued closures -/
@@ -355,6 +365,24 @@ theorem evaluationFunctional_eq_zero_iff {a : End X} (ha : 0 ≤ a) :
     P.evaluationFunctional hC a = 0 ↔ a = 0 := by
   rw [evaluationFunctional_apply, CStarAlgebra.scalarPart_eq_zero_iff,
     P.evaluationClosure_eq_zero_iff ha]
+
+/-- The coevaluation functional is strictly positive on nonzero positive endomorphisms. -/
+theorem coevaluationFunctional_pos {a : End X} (ha : 0 < a) : 0 < P.coevaluationFunctional hC a :=
+  (CStarAlgebra.scalarPart_pos_iff hC).2 (P.coevaluationClosure_pos ha)
+
+/-- The evaluation functional is strictly positive on nonzero positive endomorphisms. -/
+theorem evaluationFunctional_pos {a : End X} (ha : 0 < a) : 0 < P.evaluationFunctional hC a :=
+  (CStarAlgebra.scalarPart_pos_iff hC).2 (P.evaluationClosure_pos ha)
+
+/-- The coevaluation functional is strictly positive at the identity of a nonzero object. -/
+theorem coevaluationFunctional_one_pos (hX : ¬Limits.IsZero X) :
+    0 < P.coevaluationFunctional hC 1 :=
+  (CStarAlgebra.scalarPart_pos_iff hC).2 (P.coevaluationClosure_one_pos hX)
+
+/-- The evaluation functional is strictly positive at the identity of a nonzero object. -/
+theorem evaluationFunctional_one_pos (hX : ¬Limits.IsZero X) :
+    0 < P.evaluationFunctional hC 1 :=
+  (CStarAlgebra.scalarPart_pos_iff hC).2 (P.evaluationClosure_one_pos hX)
 
 /-- Over a scalar unit, a pairing is standard exactly when its two functionals agree. -/
 theorem isStandard_iff_coevaluationFunctional_eq :

@@ -12,7 +12,9 @@ public import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 
 If the structure map `ℂ → A` of a unital C*-algebra `A` is bijective, then `A` is a copy of `ℂ`,
 and its inverse is a positive linear functional `CStarAlgebra.scalarPart` on `A`. It is unital,
-multiplicative and isometric, and it sends a positive element to its norm.
+multiplicative and isometric, it preserves and reflects positivity, and it sends a positive element
+to its norm. Like every positive linear map between C*-algebras, it commutes with `star` by
+`map_star`.
 
 Mathlib's Gelfand-Mazur isomorphism `NormedRing.algEquivComplexOfComplete` proves bijectivity of
 the structure map when every nonzero element is invertible, and gives an algebra equivalence. Here
@@ -21,6 +23,8 @@ bijectivity is the hypothesis, and the inverse is bundled with its positivity.
 ## Main declarations
 
 * `CStarAlgebra.scalarPart`: the inverse of a bijective structure map, as a positive functional;
+* `CStarAlgebra.scalarPart_nonneg_iff`, `CStarAlgebra.scalarPart_pos_iff`: the scalar part
+  preserves and reflects positivity and strict positivity;
 * `CStarAlgebra.norm_scalarPart`: taking the scalar part preserves norms;
 * `CStarAlgebra.scalarPart_of_nonneg`: the scalar part of a positive element is its norm.
 -/
@@ -66,6 +70,17 @@ theorem scalarPart_injective : Function.Injective (scalarPart hA) :=
 /-- The scalar part vanishes only at zero. -/
 @[simp] theorem scalarPart_eq_zero_iff {a : A} : scalarPart hA a = 0 ↔ a = 0 :=
   map_eq_zero_iff _ (scalarPart_injective hA)
+
+/-- The scalar part is nonnegative exactly on nonnegative elements. -/
+@[simp] theorem scalarPart_nonneg_iff {a : A} : 0 ≤ scalarPart hA a ↔ 0 ≤ a := by
+  refine ⟨fun h => ?_, fun h => map_nonneg _ h⟩
+  rw [← algebraMap_scalarPart hA a]
+  exact map_nonneg (StarAlgHom.ofId ℂ A) h
+
+/-- The scalar part is strictly positive exactly on nonzero nonnegative elements. -/
+@[simp] theorem scalarPart_pos_iff {a : A} : 0 < scalarPart hA a ↔ 0 < a := by
+  simp only [lt_iff_le_and_ne, scalarPart_nonneg_iff, ne_comm (a := (0 : ℂ)),
+    ne_comm (a := (0 : A)), ne_eq, scalarPart_eq_zero_iff]
 
 /-- Taking the scalar part preserves norms. -/
 @[simp] theorem norm_scalarPart (a : A) : ‖scalarPart hA a‖ = ‖a‖ := by
