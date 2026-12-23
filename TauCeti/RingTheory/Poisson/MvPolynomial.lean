@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.Poisson.Basic
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Derivation
 
 /-!
 # Poisson brackets on polynomial algebras
@@ -25,8 +26,9 @@ identity is automatic, so every polynomial `h` gives a Poisson bracket with `{X�
 
 ## Main results
 
-* `TauCeti.PoissonBracket.apply_apply_eq_sum_pderiv`: the formula
-  `{f, g} = ∑ᵢⱼ ∂ᵢf ∂ⱼg {Xᵢ, Xⱼ}` in finitely many variables.
+* `TauCeti.PoissonBracket.apply_apply_eq_sum_vars_pderiv`: the formula
+  `{f, g} = ∑ᵢⱼ ∂ᵢf ∂ⱼg {Xᵢ, Xⱼ}`, summed over the variables of `f` and of `g`. In finitely many
+  variables, `TauCeti.PoissonBracket.apply_apply_eq_sum_pderiv` sums over all of them.
 * `TauCeti.PoissonBracket.mvPolynomial_ext`: a Poisson bracket on a polynomial algebra is
   determined by its values on the variables.
 * `TauCeti.PoissonBracket.plane_apply`: `{f, g} = h (∂₀f ∂₁g - ∂₁f ∂₀g)` for `plane h`.
@@ -50,14 +52,6 @@ section Prescribed
 
 variable (P : σ → σ → MvPolynomial σ R)
 
-/-- The biderivation of a polynomial algebra with prescribed values on the variables. -/
-private noncomputable def biderivation :
-    Derivation R (MvPolynomial σ R) (Derivation R (MvPolynomial σ R) (MvPolynomial σ R)) :=
-  mkDerivation R fun i ↦ mkDerivation R (P i)
-
-private theorem biderivation_X (i : σ) : biderivation P (X i) = mkDerivation R (P i) :=
-  mkDerivation_X ..
-
 variable (hself : ∀ i, P i i = 0) (hskew : ∀ i j, P i j + P j i = 0)
   (hjacobi : ∀ i j k, mkDerivation R (P i) (P j k) + mkDerivation R (P j) (P k i) +
     mkDerivation R (P k) (P i j) = 0)
@@ -66,14 +60,14 @@ variable (hself : ∀ i, P i i = 0) (hskew : ∀ i j, P i j + P j i = 0)
 of polynomials satisfying the Jacobi identity on the variables. The derivation
 `mkDerivation R (P i)` is the Hamiltonian derivation of `Xᵢ`. -/
 noncomputable def mvPolynomial : PoissonBracket R (MvPolynomial σ R) :=
-  ofAdjoinEqTop (biderivation P) adjoin_range_X (by simpa [biderivation_X] using hself)
-    (by simpa [biderivation_X] using hskew) (by simpa [biderivation_X] using hjacobi)
+  ofAdjoinEqTop (mkBiderivation R P) adjoin_range_X (by simpa using hself) (by simpa using hskew)
+    (by simpa using hjacobi)
 
 /-- The Hamiltonian derivation of a variable. -/
 @[simp]
 theorem mvPolynomial_X (i : σ) :
     mvPolynomial P hself hskew hjacobi (X i) = mkDerivation R (P i) :=
-  (ofAdjoinEqTop_apply ..).trans (biderivation_X P i)
+  (ofAdjoinEqTop_apply ..).trans (mkBiderivation_X P i)
 
 /-- The bracket of two variables is the prescribed polynomial. -/
 theorem mvPolynomial_X_X (i j : σ) :
@@ -81,7 +75,26 @@ theorem mvPolynomial_X_X (i j : σ) :
 
 end Prescribed
 
-/-- The Hamiltonian derivation of `f` is `∑ᵢ ∂ᵢf • {Xᵢ, ·}`. -/
+/-- Constant polynomials have zero Hamiltonian derivation. -/
+@[simp]
+theorem map_C (π : PoissonBracket R (MvPolynomial σ R)) (r : R) : π (C r) = 0 :=
+  derivation_C π.toDerivation r
+
+/-- The Hamiltonian derivation of `f` is `∑ᵢ ∂ᵢf • {Xᵢ, ·}`, summed over the variables of `f`. -/
+theorem apply_eq_sum_vars_pderiv_smul (π : PoissonBracket R (MvPolynomial σ R))
+    (f : MvPolynomial σ R) : π f = ∑ i ∈ f.vars, pderiv i f • π (X i) :=
+  derivation_apply_eq_sum_vars π.toDerivation f
+
+/-- A Poisson bracket on a polynomial algebra is `{f, g} = ∑ᵢⱼ ∂ᵢf ∂ⱼg {Xᵢ, Xⱼ}`, summed over the
+variables `Xᵢ` of `f` and `Xⱼ` of `g`. -/
+theorem apply_apply_eq_sum_vars_pderiv (π : PoissonBracket R (MvPolynomial σ R))
+    (f g : MvPolynomial σ R) :
+    π f g = ∑ i ∈ f.vars, ∑ j ∈ g.vars, pderiv i f * pderiv j g * π (X i) (X j) := by
+  rw [apply_eq_sum_vars_pderiv_smul]
+  simp [derivation_apply_eq_sum_vars (π (X _)) g, Finset.mul_sum, mul_assoc]
+
+/-- In finitely many variables the Hamiltonian derivation of `f` is `∑ᵢ ∂ᵢf • {Xᵢ, ·}`, summed over
+all variables. -/
 theorem apply_eq_sum_pderiv_smul [Fintype σ] (π : PoissonBracket R (MvPolynomial σ R))
     (f : MvPolynomial σ R) : π f = ∑ i, pderiv i f • π (X i) :=
   derivation_apply_eq_sum π.toDerivation f

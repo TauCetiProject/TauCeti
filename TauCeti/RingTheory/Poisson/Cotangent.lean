@@ -21,8 +21,9 @@ alternating form `⟨α, β⟩ = β(π♯α)` on `Ω[A⁄R]`. The Koszul bracket
 `[α, β] = L_{π♯α} β - L_{π♯β} α - d⟨α, β⟩`
 
 makes `Ω[A⁄R]` a Lie–Rinehart algebra over `(R, A)` with anchor `π♯`. It is the only skew-symmetric
-bracket with `[da, db] = d{a, b}` and `[α, a β] = a [α, β] + (π♯α)(a) β`. A Poisson homomorphism
-`A → B` induces a morphism of these Lie–Rinehart algebras.
+bracket that is additive in the second argument and satisfies `[da, db] = d{a, b}` and
+`[α, a β] = a [α, β] + (π♯α)(a) β`. A Poisson homomorphism `A → B` induces a morphism of these
+Lie–Rinehart algebras.
 
 No hypothesis on `A` is needed: the module `Ω[A⁄R]` need not be projective or finite. This is the
 algebraic version of the cotangent Lie algebroid of a Poisson manifold.
@@ -31,7 +32,7 @@ algebraic version of the cotangent Lie algebroid of a Poisson manifold.
 
 * `TauCeti.PoissonBracket.sharp`: the Hamiltonian map `π♯ : Ω[A⁄R] →ₗ[A] Derivation R A A`.
 * `TauCeti.PoissonBracket.pairing`: the form on `Ω[A⁄R]` with `⟨da, db⟩ = {a, b}`.
-* `TauCeti.PoissonBracket.koszulBracket`: the Koszul bracket on `Ω[A⁄R]`.
+* `TauCeti.PoissonBracket.koszulBracket`: the Koszul bracket on `Ω[A⁄R]`, an `R`-bilinear map.
 * `TauCeti.PoissonBracket.Cotangent`: the module `Ω[A⁄R]` with the instances
   `LieRing`, `LieAlgebra`, `LieRingModule`, `LieRinehartRing` and `LieRinehartAlgebra` given by `π`.
   The identification with `Ω[A⁄R]` is `TauCeti.PoissonBracket.ofKaehler`, and the universal
@@ -41,6 +42,9 @@ algebraic version of the cotangent Lie algebroid of a Poisson manifold.
 
 ## Main results
 
+* `TauCeti.PoissonBracket.koszulBracket_D_D`,
+  `TauCeti.PoissonBracket.koszulBracket_smul_right`: the Koszul bracket on exact differentials and
+  its Leibniz rule.
 * `TauCeti.PoissonBracket.lie_d_d`: `⁅da, db⁆ = d{a, b}`.
 * `TauCeti.PoissonBracket.anchor_ofKaehler`: the anchor is the Hamiltonian map.
 * `TauCeti.PoissonBracket.eq_lie_of_leibniz`: uniqueness of the bracket.
@@ -119,12 +123,18 @@ section Koszul
 
 variable (π : PoissonBracket R A)
 
-/-- The **Koszul bracket** `L_{π♯α} β - L_{π♯β} α - d⟨α, β⟩` of two differentials. It is the bracket
-of the Lie–Rinehart algebra `π.Cotangent`, where its properties are stated. -/
-noncomputable def koszulBracket (α β : Ω[A⁄R]) : Ω[A⁄R] :=
-  (π.sharp α).kaehlerLieDeriv (π.sharp α).D_apply_algebraMap_eq_zero β -
-    (π.sharp β).kaehlerLieDeriv (π.sharp β).D_apply_algebraMap_eq_zero α -
-    D R A (π.pairing α β)
+/-- The **Koszul bracket** `L_{π♯α} β - L_{π♯β} α - d⟨α, β⟩` of two differentials, as an
+`R`-bilinear map. It is the bracket of the Lie–Rinehart algebra `π.Cotangent`. -/
+noncomputable def koszulBracket : Ω[A⁄R] →ₗ[R] Ω[A⁄R] →ₗ[R] Ω[A⁄R] :=
+  let L : Ω[A⁄R] →ₗ[R] Module.End R Ω[A⁄R] :=
+    { toFun α := (π.sharp α).kaehlerLieDeriv (π.sharp α).D_apply_algebraMap_eq_zero
+      map_add' α β := by
+        simp only [map_add]
+        exact Derivation.kaehlerLieDeriv_add _ _
+      map_smul' r α := by
+        simp only [LinearMap.map_smul_of_tower]
+        exact Derivation.smul_kaehlerLieDeriv r _ }
+  L - L.flip - (π.pairing.restrictScalars₁₂ R R).compr₂ (D R A).toLinearMap
 
 /-- The defining formula of the Koszul bracket. -/
 theorem koszulBracket_def (α β : Ω[A⁄R]) :
@@ -133,58 +143,65 @@ theorem koszulBracket_def (α β : Ω[A⁄R]) :
         (π.sharp β).kaehlerLieDeriv (π.sharp β).D_apply_algebraMap_eq_zero α -
         D R A (π.pairing α β) := (rfl)
 
-private theorem neg_koszul (α β : Ω[A⁄R]) : -π.koszulBracket β α = π.koszulBracket α β := by
-  rw [koszulBracket, koszulBracket, ← π.neg_pairing β α, map_neg]
+/-- The Koszul bracket is skew-symmetric. -/
+theorem koszulBracket_skew (α β : Ω[A⁄R]) : -π.koszulBracket β α = π.koszulBracket α β := by
+  rw [koszulBracket_def, koszulBracket_def, ← π.neg_pairing β α, map_neg]
   abel
 
-private theorem koszul_self (α : Ω[A⁄R]) : π.koszulBracket α α = 0 := by
-  simp [koszulBracket, π.isAlt_pairing.self_eq_zero α]
+/-- The Koszul bracket is alternating. -/
+@[simp]
+theorem koszulBracket_self (α : Ω[A⁄R]) : π.koszulBracket α α = 0 := by
+  simp [koszulBracket_def, π.isAlt_pairing.self_eq_zero α]
 
-private theorem koszul_add (α β γ : Ω[A⁄R]) :
-    π.koszulBracket α (β + γ) = π.koszulBracket α β + π.koszulBracket α γ := by
-  simp only [koszulBracket, map_add, LinearMap.add_apply, Derivation.kaehlerLieDeriv_add
-    (π.sharp β).D_apply_algebraMap_eq_zero (π.sharp γ).D_apply_algebraMap_eq_zero]
-  abel
-
-private theorem koszul_smul (α : Ω[A⁄R]) (a : A) (β : Ω[A⁄R]) :
+/-- The Leibniz rule `[α, a β] = a [α, β] + (π♯α)(a) β` for the Koszul bracket. -/
+@[simp]
+theorem koszulBracket_smul_right (α : Ω[A⁄R]) (a : A) (β : Ω[A⁄R]) :
     π.koszulBracket α (a • β) = a • π.koszulBracket α β + π.sharp α a • β := by
-  simp only [koszulBracket, LinearMap.map_smul, Derivation.kaehlerLieDeriv_smul, smul_eq_mul,
+  simp only [koszulBracket_def, LinearMap.map_smul, Derivation.kaehlerLieDeriv_smul, smul_eq_mul,
     Derivation.leibniz, smul_sub, Derivation.smul_kaehlerLieDeriv_apply, ← π.pairing_apply β α,
     ← π.neg_pairing β α, neg_smul]
   abel
 
+/-- The Leibniz rule `[a α, β] = a [α, β] - (π♯β)(a) α` for the Koszul bracket. -/
+@[simp]
+theorem koszulBracket_smul_left (a : A) (α β : Ω[A⁄R]) :
+    π.koszulBracket (a • α) β = a • π.koszulBracket α β - π.sharp β a • α := by
+  rw [← koszulBracket_skew, koszulBracket_smul_right, ← π.koszulBracket_skew α β, smul_neg]
+  abel
+
 /-- The bracket with an exact differential `da` is the Lie derivative along `{a, ·}`. -/
-private theorem koszul_D_left (a : A) (β : Ω[A⁄R]) :
+theorem koszulBracket_D_left (a : A) (β : Ω[A⁄R]) :
     π.koszulBracket (D R A a) β = (π a).kaehlerLieDeriv (π a).D_apply_algebraMap_eq_zero β := by
   have h := Derivation.kaehlerLieDeriv_congr (π.sharp (D R A a)).D_apply_algebraMap_eq_zero
     (π a).D_apply_algebraMap_eq_zero (π.sharp_D a)
-  rw [koszulBracket, h, Derivation.kaehlerLieDeriv_D, ← π.neg_pairing, pairing_D_right, map_neg]
+  rw [koszulBracket_def, h, Derivation.kaehlerLieDeriv_D, ← π.neg_pairing, pairing_D_right, map_neg]
   abel
 
-private theorem koszul_D_D (a b : A) : π.koszulBracket (D R A a) (D R A b) = D R A (π a b) := by
-  rw [koszul_D_left, Derivation.kaehlerLieDeriv_D]
+/-- The bracket of exact differentials is `[da, db] = d{a, b}`. -/
+@[simp]
+theorem koszulBracket_D_D (a b : A) : π.koszulBracket (D R A a) (D R A b) = D R A (π a b) := by
+  rw [koszulBracket_D_left, Derivation.kaehlerLieDeriv_D]
 
 /-- The Hamiltonian map carries the bracket of differentials to the commutator of derivations. -/
-private theorem sharp_koszul (α β : Ω[A⁄R]) :
+@[simp]
+theorem sharp_koszulBracket (α β : Ω[A⁄R]) :
     π.sharp (π.koszulBracket α β) = ⁅π.sharp α, π.sharp β⁆ := by
   have step (α : Ω[A⁄R]) (h : ∀ b, π.sharp (π.koszulBracket α (D R A b)) = ⁅π.sharp α, π b⁆)
       (β : Ω[A⁄R]) : π.sharp (π.koszulBracket α β) = ⁅π.sharp α, π.sharp β⁆ := by
     induction β using KaehlerDifferential.inductionOn with
     | D b => rw [h, sharp_D]
     | smul b β ih =>
-      rw [koszul_smul, map_add, LinearMap.map_smul, LinearMap.map_smul, ih, LinearMap.map_smul,
-        LieRinehartRing.leibniz_smul_right, Derivation.bracket_eq_fun]
-    | add _ _ ih₁ ih₂ => rw [koszul_add, map_add, ih₁, ih₂, map_add, lie_add]
+      rw [koszulBracket_smul_right, map_add, LinearMap.map_smul, LinearMap.map_smul, ih,
+        LinearMap.map_smul, LieRinehartRing.leibniz_smul_right, Derivation.bracket_eq_fun]
+    | add _ _ ih₁ ih₂ => rw [map_add, map_add, ih₁, ih₂, map_add, lie_add]
   refine step α (fun b ↦ ?_) β
-  rw [← neg_koszul, map_neg, step (D R A b) (fun c ↦ ?_) α, sharp_D, lie_skew]
-  rw [koszul_D_D, sharp_D, sharp_D, π.map_apply]
+  rw [← koszulBracket_skew, map_neg, step (D R A b) (fun c ↦ ?_) α, sharp_D, lie_skew]
+  rw [koszulBracket_D_D, sharp_D, sharp_D, π.map_apply]
 
 /-- The Jacobi identity for the Koszul bracket, in the form of a Leibniz rule. -/
-private theorem koszul_jacobi (α β γ : Ω[A⁄R]) :
+theorem koszulBracket_jacobi (α β γ : Ω[A⁄R]) :
     π.koszulBracket α (π.koszulBracket β γ) =
       π.koszulBracket (π.koszulBracket α β) γ + π.koszulBracket β (π.koszulBracket α γ) := by
-  have neg_right (α β : Ω[A⁄R]) : π.koszulBracket α (-β) = -π.koszulBracket α β :=
-    map_neg (AddMonoidHom.mk' (π.koszulBracket α) (π.koszul_add α)) β
   -- Both sides satisfy the same Leibniz rule in `γ`, so it is enough to take `γ` exact.
   have step (α β : Ω[A⁄R])
       (h : ∀ c, π.koszulBracket α (π.koszulBracket β (D R A c)) =
@@ -195,11 +212,11 @@ private theorem koszul_jacobi (α β γ : Ω[A⁄R]) :
     induction γ using KaehlerDifferential.inductionOn with
     | D c => exact h c
     | smul c γ ih =>
-      simp only [koszul_smul, koszul_add, ih, sharp_koszul, Derivation.commutator_apply, sub_smul,
-        smul_add]
+      simp only [koszulBracket_smul_right, map_add, ih, sharp_koszulBracket,
+        Derivation.commutator_apply, sub_smul, smul_add]
       abel
     | add _ _ ih₁ ih₂ =>
-      simp only [koszul_add, ih₁, ih₂]
+      simp only [map_add, ih₁, ih₂]
       abel
   -- For `α = da` the operators are Lie derivatives.
   have hD (a : A) (β γ : Ω[A⁄R]) : π.koszulBracket (D R A a) (π.koszulBracket β γ) =
@@ -210,14 +227,16 @@ private theorem koszul_jacobi (α β γ : Ω[A⁄R]) :
       (π (π a c)).D_apply_algebraMap_eq_zero _ (π.map_apply a c)).trans
         (Derivation.kaehlerLieDeriv_commutator (π a).D_apply_algebraMap_eq_zero
           (π c).D_apply_algebraMap_eq_zero)) β
-    rw [koszul_D_D, ← neg_koszul _ β, ← neg_koszul _ β, ← neg_koszul _ _ (D R A c), neg_right]
-    simp only [koszul_D_left]
+    rw [koszulBracket_D_D, ← koszulBracket_skew _ β, ← koszulBracket_skew _ β,
+      ← koszulBracket_skew _ _ (D R A c), map_neg]
+    simp only [koszulBracket_D_left]
     rw [h, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.comp_apply]
     abel
   refine step α β (fun c ↦ ?_) γ
   have h := hD c α β
-  rw [← neg_koszul _ β (D R A c), ← neg_koszul _ _ (D R A c), ← neg_koszul _ α (D R A c), neg_right,
-    neg_right, h, ← neg_koszul _ (π.koszulBracket (D R A c) α) β]
+  rw [← koszulBracket_skew _ β (D R A c), ← koszulBracket_skew _ _ (D R A c),
+    ← koszulBracket_skew _ α (D R A c), map_neg, map_neg, h,
+    ← koszulBracket_skew _ (π.koszulBracket (D R A c) α) β]
   abel
 
 end Koszul
@@ -256,18 +275,19 @@ theorem ofKaehler_symm_d (a : A) : π.ofKaehler.symm (π.d a) = D R A a := (rfl)
 
 /-- Induction for elements of the cotangent Lie–Rinehart algebra. -/
 @[elab_as_elim]
-theorem cotangent_induction {motive : π.Cotangent → Prop} (x : π.Cotangent)
-    (d : ∀ a, motive (π.d a)) (smul : ∀ (a : A) (x), motive x → motive (a • x))
+theorem Cotangent.inductionOn {π : PoissonBracket R A} {motive : π.Cotangent → Prop}
+    (x : π.Cotangent) (d : ∀ a, motive (π.d a))
+    (smul : ∀ (a : A) (x), motive x → motive (a • x))
     (add : ∀ x y, motive x → motive y → motive (x + y)) : motive x :=
   KaehlerDifferential.inductionOn (motive := fun α ↦ motive (π.ofKaehler α)) x d smul add
 
 noncomputable instance : LieRing π.Cotangent where
   bracket x y := π.ofKaehler (π.koszulBracket (π.ofKaehler.symm x) (π.ofKaehler.symm y))
-  add_lie x y z := by
-    rw [← map_add, ← neg_koszul, map_add, koszul_add, neg_add, neg_koszul, neg_koszul]
-  lie_add x y z := by rw [← map_add, map_add, koszul_add]
-  lie_self x := by rw [koszul_self, map_zero]
-  leibniz_lie x y z := by simp only [LinearEquiv.symm_apply_apply, ← map_add, ← koszul_jacobi]
+  add_lie x y z := by rw [map_add, map_add, LinearMap.add_apply, map_add]
+  lie_add x y z := by rw [map_add, map_add, map_add]
+  lie_self x := by rw [koszulBracket_self, map_zero]
+  leibniz_lie x y z := by
+    simp only [LinearEquiv.symm_apply_apply, ← map_add, ← koszulBracket_jacobi]
 
 /-- The bracket of the cotangent Lie–Rinehart algebra is the Koszul bracket. -/
 theorem lie_ofKaehler (α β : Ω[A⁄R]) :
@@ -281,13 +301,13 @@ theorem ofKaehler_symm_lie (x y : π.Cotangent) :
 /-- The bracket of exact differentials is `⁅da, db⁆ = d{a, b}`. -/
 @[simp]
 theorem lie_d_d (a b : A) : ⁅π.d a, π.d b⁆ = π.d (π a b) := by
-  simp only [← ofKaehler_D, lie_ofKaehler, koszul_D_D]
+  simp only [← ofKaehler_D, lie_ofKaehler, koszulBracket_D_D]
 
 /-- The bracket with `da` is the Lie derivative along the Hamiltonian derivation `{a, ·}`. -/
 theorem lie_d_ofKaehler (a : A) (β : Ω[A⁄R]) :
     ⁅π.d a, π.ofKaehler β⁆ =
       π.ofKaehler ((π a).kaehlerLieDeriv (π a).D_apply_algebraMap_eq_zero β) := by
-  rw [← ofKaehler_D, lie_ofKaehler, koszul_D_left]
+  rw [← ofKaehler_D, lie_ofKaehler, koszulBracket_D_left]
 
 /-- The cotangent Lie–Rinehart algebra acts on `A` through the Hamiltonian map. -/
 noncomputable instance : LieRingModule π.Cotangent A where
@@ -295,7 +315,7 @@ noncomputable instance : LieRingModule π.Cotangent A where
   add_lie x y a := by simp
   lie_add x a b := by simp
   leibniz_lie x y a := by
-    rw [ofKaehler_symm_lie, sharp_koszul, Derivation.commutator_apply, sub_add_cancel]
+    rw [ofKaehler_symm_lie, sharp_koszulBracket, Derivation.commutator_apply, sub_add_cancel]
 
 /-- The action of the cotangent Lie–Rinehart algebra on `A` is given by the Hamiltonian map. -/
 theorem lie_apply (x : π.Cotangent) (a : A) : ⁅x, a⁆ = π.sharp (π.ofKaehler.symm x) a := (rfl)
@@ -313,8 +333,8 @@ instance : LieRinehartRing A π.Cotangent where
   lie_smul_eq_mul' a b x := by simp [lie_apply]
   leibniz_mul_right' x a b := by simp [lie_apply, mul_comm b]
   leibniz_smul_right' x y a := π.ofKaehler.symm.injective <| by
-    rw [ofKaehler_symm_lie, LinearEquiv.map_smul, koszul_smul, map_add, LinearEquiv.map_smul,
-      LinearEquiv.map_smul, ofKaehler_symm_lie, lie_apply]
+    rw [ofKaehler_symm_lie, LinearEquiv.map_smul, koszulBracket_smul_right, map_add,
+      LinearEquiv.map_smul, LinearEquiv.map_smul, ofKaehler_symm_lie, lie_apply]
 
 noncomputable instance : LieAlgebra R π.Cotangent where
   lie_smul r x y := by
@@ -348,7 +368,7 @@ theorem eq_lie_of_leibniz {β : π.Cotangent → π.Cotangent → π.Cotangent}
     (hd : ∀ a b, β (π.d a) (π.d b) = π.d (π a b)) (x y : π.Cotangent) : β x y = ⁅x, y⁆ := by
   have step (x : π.Cotangent) (h : ∀ b, β x (π.d b) = ⁅x, π.d b⁆) (y : π.Cotangent) :
       β x y = ⁅x, y⁆ := by
-    induction y using cotangent_induction with
+    induction y using Cotangent.inductionOn with
     | d b => exact h b
     | smul a y ih => rw [hsmul, ih, LieRinehartRing.leibniz_smul_right]
     | add y z ihy ihz => rw [hadd, ihy, ihz, lie_add]
@@ -381,10 +401,11 @@ theorem map_pairing (hf : IsPoissonHom π ρ f) (α β : Ω[A⁄R]) :
   | smul b β ih => simp only [mapSemilinear_smul, LinearMap.map_smul, smul_eq_mul, map_mul, ih]
   | add _ _ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
 
-private theorem mapSemilinear_koszul (hf : IsPoissonHom π ρ f) (α β : Ω[A⁄R]) :
+/-- The Koszul brackets are compatible with a Poisson homomorphism. -/
+theorem map_koszulBracket (hf : IsPoissonHom π ρ f) (α β : Ω[A⁄R]) :
     mapSemilinear f (π.koszulBracket α β) =
       ρ.koszulBracket (mapSemilinear f α) (mapSemilinear f β) := by
-  rw [koszulBracket, koszulBracket, map_sub, map_sub, mapSemilinear_D, hf.map_pairing,
+  rw [koszulBracket_def, koszulBracket_def, map_sub, map_sub, mapSemilinear_D, hf.map_pairing,
     Derivation.mapSemilinear_kaehlerLieDeriv f _ _ (hf.map_sharp α),
     Derivation.mapSemilinear_kaehlerLieDeriv f _ _ (hf.map_sharp β)]
 
@@ -397,7 +418,7 @@ noncomputable def cotangentMap (hf : IsPoissonHom π ρ f) :
   map_smul' r x := by
     rw [← algebraMap_smul A r x, LinearEquiv.map_smul, mapSemilinear_smul, f.commutes,
       LinearEquiv.map_smul, RingHom.id_apply, algebraMap_smul]
-  map_lie' {x y} := by rw [ofKaehler_symm_lie, hf.mapSemilinear_koszul, lie_ofKaehler]
+  map_lie' {x y} := by rw [ofKaehler_symm_lie, hf.map_koszulBracket, lie_ofKaehler]
   map_smul_apply' a x := by
     simp only [LieHom.coe_mk, LinearEquiv.map_smul, mapSemilinear_smul]
   apply_lie' a x := by rw [LieHom.coe_mk, lie_apply, hf.map_sharp, ofKaehler_lie]

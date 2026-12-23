@@ -72,7 +72,7 @@ example : anchor R (MvPolynomial (Fin 2) R) _ ((affinePlane R).d (X 1)) (X 0) = 
 example {A : Type*} [CommRing A] [Algebra R A] (x y : (0 : PoissonBracket R A).Cotangent) :
     ⁅x, y⁆ = 0 ∧ anchor R A _ x = 0 := by
   have h (x : (0 : PoissonBracket R A).Cotangent) (a : A) : ⁅x, a⁆ = 0 := by
-    induction x using cotangent_induction with
+    induction x using Cotangent.inductionOn with
     | d b => simp
     | smul b x ih => simp [ih]
     | add x y hx hy => simp [hx, hy]

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Derivation.Lie
 import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.Derivation.Biderivation
 
 /-!
 # Poisson brackets on commutative algebras
@@ -19,7 +20,7 @@ We bundle it as `TauCeti.PoissonBracket R A`, a derivation of `A` with values in
 derivation of `a`, and `π a b` is `{a, b}`.
 
 The bracket is a term and not a class on `A`, since one algebra can carry several Poisson brackets,
-for example the multiples of a given one.
+for example the `R`-scalar multiples of a given one.
 
 An alternating biderivation is determined by its values on algebra generators, and the Jacobi
 identity can be checked there. This gives the constructor
@@ -115,15 +116,33 @@ theorem jacobi (a b c : A) : π a (π b c) + π b (π c a) + π c (π a b) = 0 :
   abel
 
 /-- The Leibniz rule for the Hamiltonian derivation of a product. -/
+@[simp]
 theorem leibniz (a b : A) : π (a * b) = a • π b + b • π a := π.toDerivation.leibniz a b
 
 /-- The Leibniz rule in the first argument. In the second argument it is `Derivation.leibniz`. -/
 theorem mul_apply (a b c : A) : π (a * b) c = a * π b c + b * π a c := by
-  simp [π.leibniz]
+  simp
+
+/-- The Hamiltonian derivation of a power. -/
+@[simp]
+theorem leibniz_pow (a : A) (n : ℕ) : π (a ^ n) = n • a ^ (n - 1) • π a :=
+  π.toDerivation.leibniz_pow a n
 
 /-- Constants are Casimir elements: they have zero Hamiltonian derivation. -/
 @[simp]
 theorem map_algebraMap (r : R) : π (algebraMap R A r) = 0 := π.toDerivation.map_algebraMap r
+
+/-- The unit has zero Hamiltonian derivation. -/
+@[simp]
+theorem map_one_eq_zero : π 1 = 0 := π.toDerivation.map_one_eq_zero
+
+/-- Natural numbers have zero Hamiltonian derivation. -/
+@[simp]
+theorem map_natCast (n : ℕ) : π (n : A) = 0 := π.toDerivation.map_natCast n
+
+/-- Integers have zero Hamiltonian derivation. -/
+@[simp]
+theorem map_intCast (n : ℤ) : π (n : A) = 0 := π.toDerivation.map_intCast n
 
 end Identities
 
@@ -175,53 +194,6 @@ section OfAdjoin
 
 variable (δ : Derivation R A (Derivation R A A)) {s : Set A}
 
-private theorem add_swap_eq_zero (hs : adjoin R s = ⊤)
-    (hskew : ∀ a ∈ s, ∀ b ∈ s, δ a b + δ b a = 0) (a b : A) : δ a b + δ b a = 0 := by
-  have step (c : A) (hc : ∀ b ∈ s, δ c b + δ b c = 0) (b : A) : δ c b + δ b c = 0 := by
-    induction (hs ▸ mem_top : b ∈ adjoin R s) using adjoin_induction with
-    | mem b hb => exact hc b hb
-    | algebraMap r => simp
-    | add x y _ _ hx hy => simp only [map_add, add_apply]; linear_combination hx + hy
-    | mul x y _ _ hx hy =>
-      simp only [Derivation.leibniz, add_apply, smul_apply, smul_eq_mul]
-      linear_combination x * hy + y * hx
-  exact step a (fun c hc ↦ (add_comm _ _).trans (step c (hskew c hc) a)) b
-
-private theorem self_eq_zero (hs : adjoin R s = ⊤) (hself : ∀ a ∈ s, δ a a = 0)
-    (hskew : ∀ a ∈ s, ∀ b ∈ s, δ a b + δ b a = 0) (a : A) : δ a a = 0 := by
-  have h := add_swap_eq_zero δ hs hskew
-  induction (hs ▸ mem_top : a ∈ adjoin R s) using adjoin_induction with
-  | mem a ha => exact hself a ha
-  | algebraMap r => simp
-  | add x y _ _ hx hy => simp only [map_add, add_apply]; linear_combination hx + hy + h x y
-  | mul x y _ _ hx hy =>
-    simp only [Derivation.leibniz, add_apply, smul_apply, smul_eq_mul]
-    linear_combination x ^ 2 * hy + y ^ 2 * hx + x * y * h x y
-
-private theorem map_apply_of_adjoin (hs : adjoin R s = ⊤) (hskew : ∀ a b, δ a b + δ b a = 0)
-    (hjacobi : ∀ a ∈ s, ∀ b ∈ s, ∀ c ∈ s,
-      δ a (δ b c) + δ b (δ c a) + δ c (δ a b) = 0) (a b : A) :
-    δ (δ a b) = ⁅δ a, δ b⁆ := by
-  have hneg (x y : A) : δ x y = -δ y x := eq_neg_of_add_eq_zero_left (hskew x y)
-  -- The identity is a derivation in its last argument, so it is enough to test it on `s` there.
-  have hext {a b : A} (h : ∀ c ∈ s, δ (δ a b) c = ⁅δ a, δ b⁆ c) : δ (δ a b) = ⁅δ a, δ b⁆ :=
-    Derivation.ext_of_adjoin_eq_top s hs h
-  -- It is invariant under rotation, so each argument can be moved to the last place in turn.
-  have hrot {a b c : A} (h : δ (δ a b) = ⁅δ a, δ b⁆) : δ (δ b c) a = ⁅δ b, δ c⁆ a := by
-    have h := congr($h c)
-    simp only [Derivation.commutator_apply] at h ⊢
-    rw [hneg (δ b c) a, hneg c a, hneg b a, map_neg, map_neg, hneg c (δ a b), h]
-    ring
-  have h₁ (a : A) (ha : a ∈ s) (b : A) (hb : b ∈ s) : δ (δ a b) = ⁅δ a, δ b⁆ :=
-    hext fun c hc ↦ by
-      have h := hjacobi a ha b hb c hc
-      rw [hneg c a, map_neg] at h
-      rw [hneg, Derivation.commutator_apply]
-      linear_combination -h
-  have h₂ (a : A) (ha : a ∈ s) (b : A) : δ (δ a b) = ⁅δ a, δ b⁆ :=
-    hext fun c hc ↦ hrot (h₁ c hc a ha)
-  exact hext fun c hc ↦ hrot (h₂ c hc a)
-
 /-- A Poisson bracket from a derivation `δ : A → Derivation R A A`, that is, a biderivation
 `(a, b) ↦ δ a b`, which on a set of `R`-algebra generators of `A` is alternating and satisfies the
 Jacobi identity in cyclic form. -/
@@ -231,8 +203,8 @@ def ofAdjoinEqTop (hs : adjoin R s = ⊤) (hself : ∀ a ∈ s, δ a a = 0)
       δ a (δ b c) + δ b (δ c a) + δ c (δ a b) = 0) :
     PoissonBracket R A where
   toDerivation := δ
-  apply_self' := self_eq_zero δ hs hself hskew
-  map_apply' := map_apply_of_adjoin δ hs (add_swap_eq_zero δ hs hskew) hjacobi
+  apply_self' := δ.apply_self_eq_zero_of_adjoin_eq_top hs hself hskew
+  map_apply' := δ.map_apply_eq_lie_of_adjoin_eq_top hs hskew hjacobi
 
 /-- The values of `ofAdjoinEqTop` are those of the biderivation. -/
 @[simp]
