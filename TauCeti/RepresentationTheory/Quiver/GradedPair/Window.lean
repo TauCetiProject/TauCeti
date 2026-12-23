@@ -176,6 +176,19 @@ theorem SupportedIn.grade_eq_bot {S : GradedCoordSpace} (h : S.SupportedIn a n d
   obtain ⟨v, hv⟩ := h i
   exact hb ⟨v, hv.symm.trans hi⟩
 
+private theorem SupportedIn.forall_map_mem_grade {S T : GradedCoordSpace}
+    (h : S.SupportedIn a n d) (f : S.Carrier →ₗ[ℂ] T.Carrier) (c : ℤ)
+    (hf : ∀ (v : LineQuiver n) (x : S.grade (v.windowDegree a d)),
+      f x ∈ T.grade (v.windowDegree a d + c)) :
+    ∀ b x, x ∈ S.grade b → f x ∈ T.grade (b + c) := by
+  intro b x hx
+  by_cases hb : b ∈ Set.range (LineQuiver.windowDegree (n := n) a d)
+  · obtain ⟨v, rfl⟩ := hb
+    exact hf v ⟨x, hx⟩
+  · rw [h.grade_eq_bot hb, Submodule.mem_bot] at hx
+    subst x
+    simp
+
 /-- The grades at the vertices of a supporting window form an internal direct sum. -/
 theorem SupportedIn.isInternal {S : GradedCoordSpace} (h : S.SupportedIn a n d) :
     DirectSum.IsInternal (fun v : LineQuiver n ↦ S.grade (v.windowDegree a d)) := by
@@ -254,6 +267,11 @@ instance : Category (WindowPair a n d) where
   comp_id f := Hom.ext (LinearMap.comp_id _)
   assoc f g h := Hom.ext (LinearMap.comp_assoc _ _ _).symm
 
+/-- Morphisms of window pairs are determined by their underlying linear maps. -/
+@[ext]
+theorem hom_ext {P Q : WindowPair a n d} {f g : P ⟶ Q}
+    (h : f.toLinearMap = g.toLinearMap) : f = g := Hom.ext h
+
 @[simp]
 theorem toLinearMap_id (P : WindowPair a n d) : (𝟙 P : Hom P P).toLinearMap = LinearMap.id :=
   (rfl)
@@ -282,6 +300,11 @@ theorem isoOfPairEquiv_hom_toLinearMap {P Q : WindowPair a n d}
     (e : GradedPairEquiv P.pair Q.pair) :
     (isoOfPairEquiv e).hom.toLinearMap = e.toLinearEquiv.toLinearMap := (rfl)
 
+@[simp]
+theorem isoOfPairEquiv_inv_toLinearMap {P Q : WindowPair a n d}
+    (e : GradedPairEquiv P.pair Q.pair) :
+    (isoOfPairEquiv e).inv.toLinearMap = e.symm.toLinearEquiv.toLinearMap := (rfl)
+
 /-- A categorical isomorphism of window pairs induces a graded equivalence of the underlying
 pairs. -/
 def pairEquivOfIso {P Q : WindowPair a n d} (e : P ≅ Q) : GradedPairEquiv P.pair Q.pair where
@@ -298,6 +321,12 @@ def pairEquivOfIso {P Q : WindowPair a n d} (e : P ≅ Q) : GradedPairEquiv P.pa
 @[simp]
 theorem pairEquivOfIso_apply {P Q : WindowPair a n d} (e : P ≅ Q) (v : P.space.Carrier) :
     pairEquivOfIso e v = e.hom.toLinearMap v := (rfl)
+
+@[simp]
+theorem pairEquivOfIso_symm_apply {P Q : WindowPair a n d} (e : P ≅ Q) (w : Q.space.Carrier) :
+    (pairEquivOfIso e).symm w = e.inv.toLinearMap w := by
+  rw [← GradedPairEquiv.coe_toLinearEquiv_symm]
+  rfl
 
 /-- Two window pairs are isomorphic precisely when their underlying graded pairs are
 isomorphic. -/
@@ -418,14 +447,11 @@ of the underlying pairs. -/
 noncomputable def liftRepresentationMap {P Q : WindowPair a n d}
     (f : P.representation ⟶ Q.representation) : Hom P Q where
   toLinearMap := liftRepresentationMapLinear f
-  map_mem_grade b x hx := by
-    by_cases hb : b ∈ Set.range (LineQuiver.windowDegree (n := n) a d)
-    · obtain ⟨v, rfl⟩ := hb
-      rw [liftRepresentationMapLinear_apply f v ⟨x, hx⟩]
-      exact (f.app v ⟨x, hx⟩ : Q.vertexGrade v).property
-    · rw [P.supported.grade_eq_bot hb, Submodule.mem_bot] at hx
-      subst x
-      simp
+  map_mem_grade := by
+    simpa only [add_zero] using P.supported.forall_map_mem_grade (liftRepresentationMapLinear f) 0
+      (fun v x ↦ by
+        rw [liftRepresentationMapLinear_apply f v x, add_zero]
+        exact (f.app v x : Q.vertexGrade v).property)
   map_operator x := by
     classical
     induction x using P.supported.isInternal.induction with
@@ -579,17 +605,13 @@ noncomputable def ofRepresentation (a : ℤ) (d : StepDirection)
       exact DirectSum.homogeneousExtend _ (representationGradeMap M hM)
     isHomogeneous := by
       rw [LinearMap.isHomogeneous_def]
-      intro b x hx
-      by_cases hb : b ∈ Set.range (LineQuiver.windowDegree (n := n) a d)
-      · obtain ⟨v, rfl⟩ := hb
-        let := (supported_spaceOfDimensions (a := a) (d := d) (fun v ↦
-          finrank ℂ (M.obj v))).isInternal.chooseDecomposition
-        rw [DirectSum.homogeneousExtend_coe (fun w : LineQuiver n ↦
-          (representationSpace a d M).grade (w.windowDegree a d)) _ (i := v) ⟨x, hx⟩]
-        exact representationGradeMap_mem M hM v ⟨x, hx⟩
-      · rw [(supported_spaceOfDimensions _).grade_eq_bot hb, Submodule.mem_bot] at hx
-        subst x
-        simp }
+      apply (supported_spaceOfDimensions _).forall_map_mem_grade _ d.step
+      intro v x
+      let := (supported_spaceOfDimensions (a := a) (d := d) (fun v ↦
+        finrank ℂ (M.obj v))).isInternal.chooseDecomposition
+      rw [DirectSum.homogeneousExtend_coe (fun w : LineQuiver n ↦
+        (representationSpace a d M).grade (w.windowDegree a d)) _ (i := v) x]
+      exact representationGradeMap_mem M hM v x }
 
 /-- The extension of a finite-dimensional representation identifies its vertex space with the
 corresponding grade of the resulting pair. -/
@@ -625,13 +647,33 @@ theorem ofRepresentationIso_hom_app (a : ℤ) (d : StepDirection)
     (ofRepresentationIso a d M hM).hom.app v =
       (ofRepresentationGradeEquiv a d M hM v).toModuleIso.hom := (rfl)
 
-private noncomputable def extensionObjIso (a : ℤ) (d : StepDirection)
+@[simp]
+theorem ofRepresentationIso_inv_app (a : ℤ) (d : StepDirection)
+    (M : QuiverRep ℂ (LineQuiver n)) (hM : IsFinDim ℂ (LineQuiver n) M) (v : LineQuiver n) :
+    (ofRepresentationIso a d M hM).inv.app v =
+      (ofRepresentationGradeEquiv a d M hM v).toModuleIso.inv := (rfl)
+
+/-- The restriction of an extended object is isomorphic to the original object in the
+full subcategory of pointwise finite-dimensional representations. -/
+noncomputable def extensionObjIso (a : ℤ) (d : StepDirection)
     (M : ObjectProperty.FullSubcategory (IsFinDim ℂ (LineQuiver n))) :
     (representationFunctor a n d).obj (ofRepresentation a d M.obj M.property) ≅ M :=
   ObjectProperty.isoMk _ (ofRepresentationIso a d M.obj M.property).symm
 
+@[simp]
+theorem extensionObjIso_hom_hom
+    (M : ObjectProperty.FullSubcategory (IsFinDim ℂ (LineQuiver n))) :
+    (extensionObjIso a d M).hom.hom = (ofRepresentationIso a d M.obj M.property).inv := (rfl)
+
+@[simp]
+theorem extensionObjIso_inv_hom
+    (M : ObjectProperty.FullSubcategory (IsFinDim ℂ (LineQuiver n))) :
+    (extensionObjIso a d M).inv.hom = (ofRepresentationIso a d M.obj M.property).hom := (rfl)
+
+-- The extension object occurs in the types of its mapped morphisms and grade vectors.
 /-- Extension by zero from the finite path to integer-graded pairs. The underlying map of a
 morphism is assembled from its components, transported along the chosen grade equivalences. -/
+@[expose]
 noncomputable def extensionFunctor (a : ℤ) (n : ℕ) (d : StepDirection) :
     ObjectProperty.FullSubcategory (IsFinDim ℂ (LineQuiver n)) ⥤ WindowPair a n d where
   obj M := ofRepresentation a d M.obj M.property
@@ -649,16 +691,21 @@ theorem extensionFunctor_obj (M : ObjectProperty.FullSubcategory (IsFinDim ℂ (
     (extensionFunctor a n d).obj M = ofRepresentation a d M.obj M.property := (rfl)
 
 /-- The extension of a morphism acts on each chosen vertex grade by its original component. -/
+@[simp]
 theorem extensionFunctor_map_vertexMap
     {M N : ObjectProperty.FullSubcategory (IsFinDim ℂ (LineQuiver n))}
     (f : M ⟶ N) (v : LineQuiver n) (x : M.obj.obj v) :
-    vertexMap (eqToHom (extensionFunctor_obj (a := a) (d := d) M).symm ≫
-      (extensionFunctor a n d).map f ≫ eqToHom (extensionFunctor_obj (a := a) (d := d) N)) v
+    vertexMap ((extensionFunctor a n d).map f) v
         (ofRepresentationGradeEquiv a d M.obj M.property v x) =
       ofRepresentationGradeEquiv a d N.obj N.property v (f.hom.app v x) := by
+  -- The preimage under restriction lifts the underlying natural transformation, after
+  -- forgetting the full-subcategory wrappers.
   change vertexMap (liftRepresentationMap
-    ((extensionObjIso a d M).hom ≫ f ≫ (extensionObjIso a d N).inv).hom) v _ = _
+    ((ofRepresentationIso a d M.obj M.property).inv ≫ f.hom ≫
+      (ofRepresentationIso a d N.obj N.property).hom)) v _ = _
+  -- The vertex spaces in the natural transformation are definitionally grade submodules.
   erw [vertexMap_liftRepresentationMap]
+  -- Evaluate the composition on the chosen grade vector, forgetting ModuleCat's wrappers.
   change ofRepresentationGradeEquiv a d N.obj N.property v
     (f.hom.app v ((ofRepresentationGradeEquiv a d M.obj M.property v).symm
       (ofRepresentationGradeEquiv a d M.obj M.property v x))) = _
@@ -670,6 +717,18 @@ noncomputable def extensionCounit (a : ℤ) (n : ℕ) (d : StepDirection) :
     extensionFunctor a n d ⋙ representationFunctor a n d ≅ 𝟭 _ :=
   NatIso.ofComponents (extensionObjIso a d) fun f ↦ by
     simp [extensionFunctor]
+
+@[simp]
+theorem extensionCounit_hom_app_hom
+    (M : ObjectProperty.FullSubcategory (IsFinDim ℂ (LineQuiver n))) :
+    ((extensionCounit a n d).hom.app M).hom =
+      (ofRepresentationIso a d M.obj M.property).inv := (rfl)
+
+@[simp]
+theorem extensionCounit_inv_app_hom
+    (M : ObjectProperty.FullSubcategory (IsFinDim ℂ (LineQuiver n))) :
+    ((extensionCounit a n d).inv.app M).hom =
+      (ofRepresentationIso a d M.obj M.property).hom := (rfl)
 
 /-- The category of graded pairs supported on a finite window, in either direction, is equivalent
 to the category of pointwise finite-dimensional representations of the corresponding type-A
@@ -688,6 +747,46 @@ theorem representationEquivalence_functor :
 @[simp]
 theorem representationEquivalence_inverse :
     (representationEquivalence a n d).inverse = extensionFunctor a n d := (rfl)
+
+/-- The equivalence's counit is the natural comparison of the extended representation with
+the original one, transported along the functor equations. -/
+theorem representationEquivalence_counitIso :
+    (representationEquivalence a n d).counitIso =
+      eqToIso (congrArg₂ (· ⋙ ·) representationEquivalence_inverse
+        representationEquivalence_functor) ≪≫ extensionCounit a n d := by
+  -- The equivalence constructor keeps the counit, and both functor transports are reflexive.
+  change extensionCounit a n d = Iso.refl _ ≪≫ extensionCounit a n d
+  simp
+
+/-- The object obtained by restriction followed by extension is the chosen coordinate model. -/
+theorem representationEquivalence_inverse_obj_functor_obj (P : WindowPair a n d) :
+    (representationEquivalence a n d).inverse.obj
+        ((representationEquivalence a n d).functor.obj P) =
+      ofRepresentation a d P.representation P.isFinDim_representation := (rfl)
+
+-- Functor.id_obj and Functor.comp_obj simplify the dependent source of vertexMap, so use
+-- this equation with simp only or rw rather than registering it as a simp lemma.
+/-- At each vertex, the unit of the equivalence acts by the chosen grade equivalence. -/
+theorem representationEquivalence_unit_vertexMap (P : WindowPair a n d) (v : LineQuiver n)
+    (x : P.vertexGrade v) :
+    vertexMap ((representationEquivalence a n d).unit.app P ≫
+      eqToHom (representationEquivalence_inverse_obj_functor_obj P)) v x =
+      ofRepresentationGradeEquiv a d P.representation P.isFinDim_representation v x := by
+  have he := (representationEquivalence a n d).counitInv_app_functor P
+  -- Retype the triangle identity at the restriction and extension functors.
+  change (extensionCounit a n d).inv.app ((representationFunctor a n d).obj P) =
+    (representationFunctor a n d).map ((representationEquivalence a n d).unit.app P) at he
+  have hh := congrArg (fun f ↦ f.hom) he
+  -- The triangle identity lives in the full subcategory; its underlying morphism
+  -- is a natural transformation between the restricted representations.
+  erw [extensionCounit_inv_app_hom, representationFunctor_map_hom] at hh
+  have hv := congrArg (fun f ↦ f.app v x) hh
+  -- Both the unit's target transport and the restriction object equation are reflexive.
+  change (ofRepresentationIso a d P.representation P.isFinDim_representation).hom.app v x =
+    (representationMap ((representationEquivalence a n d).unit.app P ≫
+      eqToHom (representationEquivalence_inverse_obj_functor_obj P))).app v x at hv
+  erw [ofRepresentationIso_hom_app, representationMap_app] at hv
+  exact hv.symm
 
 /-- The interval classification can be transported along the restriction: two supported
 pairs are graded-isomorphic if and only if their path representations are isomorphic. -/
@@ -765,12 +864,15 @@ noncomputable def representationEnlargeIso (P : WindowPair a n d) : P.representa
     apply Subtype.ext
     rfl
 
+-- Functor.comp_obj simplifies the dependent component type, so use this equation with
+-- simp only or rw rather than registering it as a simp lemma.
 /-- The restriction comparison preserves the underlying vector at each vertex. -/
 theorem representationEnlargeIso_hom_app_apply (P : WindowPair a n d) (v : LineQuiver n)
     (x : P.vertexGrade v) :
     Subtype.val (α := P.space.Carrier)
       (p := (· ∈ (enlarge h P).vertexGrade ((LineQuiver.windowEmbedding h).obj v)))
       ((representationEnlargeIso h P).hom.app v x) = x.val := by
+  -- The component is the LinearEquiv.ofEq between the equal grade submodules.
   rfl
 
 /-- The window-restriction comparison commutes with the maps induced by graded intertwiners. -/
@@ -785,6 +887,8 @@ theorem representationEnlargeIso_naturality {P Q : WindowPair a n d} (f : P ⟶ 
   apply LinearMap.ext
   intro x
   apply Subtype.ext
+  -- Whiskering evaluates the component at the image vertex; both grade transports
+  -- preserve the underlying vector and the enlarged morphism keeps the linear map.
   rfl
 
 private noncomputable def enlargeFiberMap (P : WindowPair a n d) (v : LineQuiver m) :
@@ -811,6 +915,7 @@ private theorem enlargeFiberMap_bijective (P : WindowPair a n d) (v : LineQuiver
     apply (Function.Bijective.of_comp_iff' e.bijective _).mp
     have he : (enlarge h P).vertexGrade ((LineQuiver.windowEmbedding h).obj u) =
         P.vertexGrade u := by simp [vertexGrade, enlarge]
+    -- piUnique evaluates the fiber product at its default element, here ⟨u, rfl⟩.
     change Function.Bijective (fun x ↦ enlargeFiberMap h P _ x ⟨u, rfl⟩)
     exact (LinearEquiv.ofEq _ _ he).bijective
   · let : Subsingleton ((enlarge h P).vertexGrade v) :=
@@ -834,6 +939,7 @@ private theorem enlargeFiberMap_arrowMap (P : WindowPair a n d) {v w : LineQuive
     obtain ⟨e'⟩ := (LineQuiver.nonempty_hom_iff_windowDegree a d v u).mpr he
     have he' : (LineQuiver.windowEmbedding h).map e' = e := Subsingleton.elim _ _
     rw [← he']
+    -- The supplier's vertex spaces are the grade submodules via the restriction definition.
     erw [QuiverEmbedding.extendByZeroMap_map_apply]
     apply Subtype.ext
     rw [enlargeFiberMap_apply, coe_arrowMap_apply]
@@ -843,6 +949,7 @@ private theorem enlargeFiberMap_arrowMap (P : WindowPair a n d) {v w : LineQuive
   · have hx : x = 0 := Subtype.ext ((Submodule.mem_bot ℂ).mp
       (grade_enlarge_eq_bot h P v hv ▸ x.property))
     subst x
+    -- The fiber product is indexed by the vertex spaces, definitionally the grade spaces.
     erw [map_zero, map_zero, map_zero]
     rfl
 
@@ -874,6 +981,7 @@ noncomputable def representationEnlargeExtendByZeroIso (P : WindowPair a n d) :
       exact enlargeFiberMap_arrowMap h P e x
 
 /-- Over an original vertex, the extension-by-zero comparison identifies the same vector. -/
+@[simp]
 theorem representationEnlargeExtendByZeroIso_hom_app_apply (P : WindowPair a n d)
     (v : LineQuiver n) (x : (enlarge h P).vertexGrade ((LineQuiver.windowEmbedding h).obj v)) :
     Subtype.val (α := P.space.Carrier) (p := (· ∈ P.vertexGrade v))
@@ -881,11 +989,14 @@ theorem representationEnlargeExtendByZeroIso_hom_app_apply (P : WindowPair a n d
         ((representationEnlargeExtendByZeroIso h P).hom.app
           ((LineQuiver.windowEmbedding h).obj v) x)) = x.val := by
   erw [QuiverEmbedding.extendByZeroRepVertexSpaceEquiv_apply]
+  -- The component of the path iso is the composite of the fiber map with the inverse
+  -- vertex-space equivalence. Retype its ModuleCat application as that composite.
   change (((LineQuiver.windowEmbedding h).extendByZeroRepFiberEquiv P.representation _)
     (((LineQuiver.windowEmbedding h).extendByZeroRepFiberEquiv P.representation _).symm
       (enlargeFiberMap h P _ x)) ⟨v, rfl⟩ : P.vertexGrade v).val = _
+  -- The fiber equivalence is stated on QuiverRep.vertexSpace, rather than vertexGrade.
   erw [LinearEquiv.apply_symm_apply]
-  rfl
+  exact enlargeFiberMap_apply h P _ x ⟨v, rfl⟩
 
 /-- The extension-by-zero comparison is natural in graded intertwiners. -/
 theorem representationEnlargeExtendByZeroIso_naturality {P Q : WindowPair a n d} (f : P ⟶ Q) :
@@ -907,22 +1018,39 @@ theorem representationEnlargeExtendByZeroIso_naturality {P Q : WindowPair a n d}
     apply ((LineQuiver.windowEmbedding h).extendByZeroRepVertexSpaceEquiv
       Q.representation u).injective
     apply Subtype.ext
-    simp only [NatTrans.comp_app]
-    erw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
-      ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply]
-    erw [QuiverEmbedding.extendByZeroFunctor_map_app_apply]
+    let φ := LineQuiver.windowEmbedding h
+    let i := φ.obj u
+    let castP := eqToHom (φ.extendByZeroFunctor_obj (M := P.representation))
+    let castPInv := eqToHom (φ.extendByZeroFunctor_obj (M := P.representation)).symm
+    have hcancel : castPInv ≫ castP = 𝟙 (φ.extendByZeroRep P.representation) := by
+      simp [castP, castPInv]
+    have hcancel_app (z : (φ.extendByZeroRep P.representation).obj i) :
+        castP.app i (castPInv.app i z) = z :=
+      congrArg (fun g ↦ g.app i z) hcancel
+    have hmap (z : (φ.extendByZeroRep P.representation).obj i) :
+        φ.extendByZeroRepVertexSpaceEquiv Q.representation u
+          ((eqToHom (φ.extendByZeroFunctor_obj (M := Q.representation))).app i
+            (((φ.extendByZeroFunctor ℂ).map (representationMap f)).app i (castPInv.app i z))) =
+          (representationMap f).app u (φ.extendByZeroRepVertexSpaceEquiv P.representation u z) := by
+      -- The evaluation lemma uses QuiverRep.vertexSpace for the extended objects.
+      erw [QuiverEmbedding.extendByZeroFunctor_map_app_apply, hcancel_app]
+    -- Evaluate the two natural transformations on the grade vectors, using the
+    -- supplier's component computation with the inverse transports already canceled.
+    change (φ.extendByZeroRepVertexSpaceEquiv Q.representation u
+      ((representationEnlargeExtendByZeroIso h Q).hom.app i
+        (vertexMap ((enlargeFunctor h).map f) i x))).val =
+      (φ.extendByZeroRepVertexSpaceEquiv Q.representation u
+        ((eqToHom (φ.extendByZeroFunctor_obj (M := Q.representation))).app i
+          (((φ.extendByZeroFunctor ℂ).map (representationMap f)).app i
+            (castPInv.app i ((representationEnlargeExtendByZeroIso h P).hom.app i x))))).val
+    rw [hmap]
+    -- Restriction and enlargement act on each grade by the underlying linear map.
     erw [representationEnlargeExtendByZeroIso_hom_app_apply]
-    erw [← ModuleCat.comp_apply
-      ((eqToHom ((LineQuiver.windowEmbedding h).extendByZeroFunctor_obj
-        (M := P.representation)).symm).app ((LineQuiver.windowEmbedding h).obj u))
-      ((eqToHom ((LineQuiver.windowEmbedding h).extendByZeroFunctor_obj
-        (M := P.representation))).app ((LineQuiver.windowEmbedding h).obj u)),
-      ← NatTrans.comp_app, eqToHom_trans, eqToHom_refl, NatTrans.id_app, ModuleCat.id_apply]
     change f.toLinearMap (Subtype.val (α := P.space.Carrier)
-      (p := (· ∈ (enlarge h P).vertexGrade ((LineQuiver.windowEmbedding h).obj u))) x) =
+      (p := (· ∈ (enlarge h P).vertexGrade i)) x) =
       f.toLinearMap (Subtype.val (α := P.space.Carrier) (p := (· ∈ P.vertexGrade u))
-        ((LineQuiver.windowEmbedding h).extendByZeroRepVertexSpaceEquiv P.representation u
-          ((representationEnlargeExtendByZeroIso h P).hom.app _ x)))
+        (φ.extendByZeroRepVertexSpaceEquiv P.representation u
+          ((representationEnlargeExtendByZeroIso h P).hom.app i x)))
     erw [representationEnlargeExtendByZeroIso_hom_app_apply]
   · exact ((LineQuiver.windowEmbedding h).isZero_extendByZeroRep_obj_of_not_mem_range
       Q.representation v hv).eq_of_tgt _ _
