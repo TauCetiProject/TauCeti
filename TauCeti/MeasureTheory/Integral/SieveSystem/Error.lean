@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
 # Numerical bounds for sieve errors
@@ -33,24 +32,17 @@ theorem one_add_inv_pow_ten_pow_le_one_add_inv_pow_nine {b : ℝ} {f : ℕ}
     pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ hb1)
   let u := b⁻¹ ^ 9 / 1000
   have hu : 0 ≤ u := by positivity
-  have hsmall : |u| ≤ 1 := by rw [abs_of_nonneg hu]; dsimp [u]; linarith
-  calc
-    _ ≤ Real.exp (b⁻¹ ^ 10) ^ f := pow_le_pow_left₀ (by positivity)
-      (by simpa only [add_comm] using Real.add_one_le_exp (b⁻¹ ^ 10)) _
-    _ = Real.exp ((f : ℝ) * b⁻¹ ^ 10) := (Real.exp_natCast_mul _ _).symm
-    _ ≤ Real.exp u := by
-      apply Real.exp_le_exp.mpr
-      refine (mul_le_mul_of_nonneg_right hf (by positivity)).trans_eq ?_
-      dsimp [u]
-      rw [inv_pow, inv_pow]
-      field_simp
-    _ ≤ 1 + 2 * u := by
-      have h := Real.abs_exp_sub_one_le hsmall
-      rw [abs_of_nonneg hu] at h
-      linarith only [h, le_abs_self (Real.exp u - 1)]
-    _ ≤ 1 + b⁻¹ ^ 9 := by
-      dsimp only [u]
-      linarith [show 0 ≤ b⁻¹ ^ 9 by positivity]
+  have hsmall : u ≤ 1 / 2 := by dsimp [u]; linarith
+  have hlog : Real.log (1 + b⁻¹ ^ 10) ≤ b⁻¹ ^ 10 :=
+    Real.log_one_add_le_self (by linarith [show 0 ≤ b⁻¹ ^ 10 by positivity])
+  have hf' : (f : ℝ) * b⁻¹ ^ 10 ≤ u := by
+    refine (mul_le_mul_of_nonneg_right hf (by positivity)).trans_eq ?_
+    dsimp [u]
+    rw [inv_pow, inv_pow]
+    field_simp
+  refine (pow_le_one_add_two_mul_of_log_le hlog hf' hu hsmall).trans ?_
+  dsimp [u]
+  linarith [show 0 ≤ b⁻¹ ^ 9 by positivity]
 
 /-- For `0 ≤ u ≤ 1/1000`, the mass factors and additive sieve error are bounded by `1 + u⁴`. -/
 theorem sieveErrorFactor_le {u : ℝ} (hu : 0 ≤ u) (hu' : u ≤ 1 / 1000) :
