@@ -23,7 +23,8 @@ generator (every state leads to every state through positive off-diagonal entrie
 closed walk, the product of the entries equals the product of the entries along the reversed walk
 (`Matrix.IsMetzler.exists_hasDetailedBalance_iff_cycle`). The index type is arbitrary, possibly
 infinite or empty, and the entries lie in any partially ordered commutative group with zero in
-which `a * b < a * c` with `0 ≤ a` implies `b < c`, such as a linearly ordered semifield.
+which `0 ≤ 1` and `a * b < a * c` with `0 ≤ a` implies `b < c`, such as a linearly ordered
+semifield.
 
 Multiplying the detailed balance equations along a closed walk gives the condition
 (`Matrix.HasDetailedBalance.prod_range_eq_of_closed`). Conversely, fix a state `j₀` and, for each
@@ -85,15 +86,7 @@ private theorem prod_range_walkAppend {M : Type*} [CommMonoid M] (f : n → n �
     {m : ℕ} (h : c m = d 0) (l : ℕ) :
     ∏ k ∈ range (m + l), f (walkAppend c d m k) (walkAppend c d m (k + 1)) =
       (∏ k ∈ range m, f (c k) (c (k + 1))) * ∏ k ∈ range l, f (d k) (d (k + 1)) :=
-  prod_range_add_steps_eq f (fun _ ↦ walkAppend_apply_of_le) (walkAppend_apply_add h) l
-
-/-- The product of `f` along the steps of the reversed walk `k ↦ d (l - k)` is the product of
-`f` with swapped arguments along the steps of `d`. -/
-private theorem prod_range_reverse {M : Type*} [CommMonoid M] (f : n → n → M) (d : ℕ → n)
-    (l : ℕ) :
-    ∏ k ∈ range l, f (d (l - k)) (d (l - (k + 1))) = ∏ k ∈ range l, f (d (k + 1)) (d k) := by
-  simpa only [zero_add, Nat.sub_sub, Nat.add_sub_cancel] using
-    prod_range_add_sub_eq (fun i ↦ f (d i) (d (i - 1))) 0 l
+  prod_range_add_steps_eq f (fun _ ↦ walkAppend_apply_of_le) fun k _ ↦ walkAppend_apply_add h k
 
 end Walk
 
@@ -158,9 +151,9 @@ private theorem prod_mul_prod_swap_eq_of_cycle
       (∏ k ∈ range m, B (c (k + 1)) (c k)) * ∏ k ∈ range l, B (d k) (d (k + 1)) := by
   have h := prod_mul_prod_eq_of_cycle hcyc (d := fun k ↦ d (l - k)) (l := l)
     (by simpa using hend) (by simpa using h0.symm)
-  have hswap := prod_range_reverse (fun a b ↦ B b a) d l
+  have hswap := prod_range_reflect_steps (fun a b ↦ B b a) d l
   beta_reduce at hswap
-  rwa [prod_range_reverse B, hswap] at h
+  rwa [prod_range_reflect_steps B, hswap] at h
 
 end Cycle
 

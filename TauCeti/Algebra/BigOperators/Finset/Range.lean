@@ -93,6 +93,9 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
 * `Finset.prod_range_add_steps_eq`, `Finset.sum_range_add_steps_eq`: the product or sum of
   `f (e k) (e (k + 1))` along a sequence `e` that follows `c` up to time `m` and then `d` splits
   into the products or sums along the steps of `c` and of `d`.
+* `Finset.prod_range_reflect_steps`, `Finset.sum_range_reflect_steps`: the product or sum of `f`
+  along the steps of the reversed walk `k ↦ d (l - k)` is the product or sum of `f` with swapped
+  arguments along the steps of `d`.
 * `Finset.prod_range_two_mul_add_one_eq_prod_mul_mul`,
   `Finset.sum_range_two_mul_add_one_eq_sum_add_add`: split a product or sum over `range (2 * k + 1)`
   into the pairs of indices `i` and `2 * k - i` with `i < k`, and the middle index `k`.
@@ -198,7 +201,7 @@ of `c` and of `d`. -/
 `c` up to time `m` and then follows `d`, `e (m + k) = d k`, splits into the sums of `f` along the
 steps of `c` and of `d`. -/]
 theorem prod_range_add_steps_eq {α M : Type*} [CommMonoid M] (f : α → α → M) {c d e : ℕ → α}
-    {m : ℕ} (hc : ∀ k ≤ m, e k = c k) (hd : ∀ k, e (m + k) = d k) (l : ℕ) :
+    {m l : ℕ} (hc : ∀ k ≤ m, e k = c k) (hd : ∀ k ≤ l, e (m + k) = d k) :
     ∏ k ∈ range (m + l), f (e k) (e (k + 1)) =
       (∏ k ∈ range m, f (c k) (c (k + 1))) * ∏ k ∈ range l, f (d k) (d (k + 1)) := by
   rw [prod_range_add]
@@ -206,8 +209,19 @@ theorem prod_range_add_steps_eq {α M : Type*} [CommMonoid M] (f : α → α →
   · refine prod_congr rfl fun k hk ↦ ?_
     rw [mem_range] at hk
     rw [hc k hk.le, hc (k + 1) hk]
-  · refine prod_congr rfl fun k _ ↦ ?_
-    rw [hd, add_assoc, hd]
+  · refine prod_congr rfl fun k hk ↦ ?_
+    rw [mem_range] at hk
+    rw [hd k hk.le, add_assoc, hd (k + 1) hk]
+
+/-- The product of `f` along the steps of the reversed walk `k ↦ d (l - k)` is the product of `f`
+with swapped arguments along the steps of `d`. -/
+@[to_additive /-- The sum of `f` along the steps of the reversed walk `k ↦ d (l - k)` is the sum
+of `f` with swapped arguments along the steps of `d`. -/]
+theorem prod_range_reflect_steps {α M : Type*} [CommMonoid M] (f : α → α → M) (d : ℕ → α)
+    (l : ℕ) :
+    ∏ k ∈ range l, f (d (l - k)) (d (l - (k + 1))) = ∏ k ∈ range l, f (d (k + 1)) (d k) := by
+  simpa only [zero_add, Nat.sub_sub, Nat.add_sub_cancel] using
+    prod_range_add_sub_eq (fun i ↦ f (d i) (d (i - 1))) 0 l
 
 /-- A product over `range (2 * k + 1)` splits into the products over the pairs of indices `i` and
 `2 * k - i` with `i < k`, and the factor at the middle index `k`. -/
