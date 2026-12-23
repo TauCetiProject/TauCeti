@@ -99,8 +99,23 @@ variable {N : Type*} [CommSemiring N] [Bialgebra O N] {r : C →ₐc[O] N} {Γ A
 
 /-- The restriction of a relative pseudocharacter to the functions that are invariant under
 conjugation by all of `H`. -/
-abbrev toPseudocharacter (Θ : RelativePseudocharacter r Γ A) : Pseudocharacter O C Γ A :=
+def toPseudocharacter (Θ : RelativePseudocharacter r Γ A) : Pseudocharacter O C Γ A :=
   Θ.restrict fun _ ↦ tupleInvariants_le_tupleInvariantsAlong r
+
+@[simp]
+theorem toPseudocharacter_apply (Θ : RelativePseudocharacter r Γ A) {n : ℕ}
+    (f : tupleInvariantsAlong (BialgHom.id O C) (Fin n)) (γ : Fin n → Γ) :
+    Θ.toPseudocharacter.toAlgHom n f γ = Θ.toAlgHom n
+      (Subalgebra.inclusion (tupleInvariants_le_tupleInvariantsAlong r) f) γ :=
+  restrict_apply _ _ _ _
+
+/-- The restriction of the relative pseudocharacter of a homomorphism `ρ` is the pseudocharacter
+of `ρ`. -/
+@[simp]
+theorem toPseudocharacter_ofHom {Γ A : Type*} [MulOne Γ] [CommSemiring A] [Algebra O A]
+    (ρ : Γ →* WithConv (C →ₐ[O] A)) :
+    (ofHom r ρ).toPseudocharacter = ofHom (BialgHom.id O C) ρ :=
+  ext_apply fun _ f γ ↦ by simp
 
 /-- For an isomorphism `N ≃ H`, for example for `N = H⁰` and connected `H`, the relative
 pseudocharacters are the pseudocharacters with values in `H`. -/

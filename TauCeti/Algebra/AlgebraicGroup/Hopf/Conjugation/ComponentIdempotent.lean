@@ -79,9 +79,8 @@ theorem tupleEval_componentIdempotent (q : ι → Q) (x : ι → WithConv (C →
   rw [coe_componentIdempotent, tupleEval_tprod]
 
 /-- The inclusion of algebras of invariant functions preserves the component idempotents. -/
-@[simp]
 theorem inclusion_componentIdempotent {N' : Type*} [CommSemiring N'] [Bialgebra O N']
-    {r' : C →ₐc[O] N'} {hp' : ∀ x, r' (p x) = algebraMap O N' (Coalgebra.counit x)}
+    {r' : C →ₐc[O] N'} (hp' : ∀ x, r' (p x) = algebraMap O N' (Coalgebra.counit x))
     (h : tupleInvariantsAlong r ι ≤ tupleInvariantsAlong r' ι) (q : ι → Q) :
     Subalgebra.inclusion h (componentIdempotent hp q) = componentIdempotent hp' q :=
   (rfl)

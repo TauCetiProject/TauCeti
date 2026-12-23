@@ -114,7 +114,7 @@ theorem HasProjection.restrict {N' : Type*} [CommSemiring N'] [Bialgebra O N'] {
     {Θ : RelativePseudocharacter r' Γ A} (h : Θ.HasProjection hp' η)
     (hr : ∀ n, tupleInvariantsAlong r (Fin n) ≤ tupleInvariantsAlong r' (Fin n)) :
     (Θ.restrict hr).HasProjection hp η := fun n q γ ↦ by
-  rw [restrict_apply, inclusion_componentIdempotent hp (hp' := hp')]
+  rw [restrict_apply, inclusion_componentIdempotent hp hp']
   exact h n q γ
 
 /-- When `Q` is trivial, for example for connected `H` and `Q = H / H⁰`, the condition on the

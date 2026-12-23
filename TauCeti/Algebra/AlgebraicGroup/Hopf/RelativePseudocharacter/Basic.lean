@@ -35,7 +35,7 @@ for a generalized reductive group. When `H` is not connected, `O[Hⁿ]^{H⁰}` i
 * `TauCeti.HopfAlgebra.RelativePseudocharacter.map`,
   `TauCeti.HopfAlgebra.RelativePseudocharacter.comap`: change of the coefficients and of the group.
 * `TauCeti.HopfAlgebra.RelativePseudocharacter.restrict`: restriction to a smaller algebra of
-  invariant functions.
+  invariant functions, with its composition law and its commutation with `map` and `comap`.
 
 ## References
 
@@ -154,6 +154,31 @@ theorem restrict_apply {N' : Type*} [CommSemiring N'] [Bialgebra O N'] {r' : C �
     (Θ.restrict h).toAlgHom n f γ = Θ.toAlgHom n (Subalgebra.inclusion (h n) f) γ :=
   (rfl)
 
+/-- Restriction to the same algebra of invariant functions changes nothing. -/
+@[simp]
+theorem restrict_self (h : ∀ n, tupleInvariantsAlong r (Fin n) ≤ tupleInvariantsAlong r (Fin n))
+    (Θ : RelativePseudocharacter r Γ A) : Θ.restrict h = Θ :=
+  ext_apply fun _ f γ ↦ by rw [restrict_apply, Subalgebra.inclusion_self, AlgHom.id_apply]
+
+/-- Two successive restrictions are one restriction. -/
+@[simp]
+theorem restrict_restrict {N' N'' : Type*} [CommSemiring N'] [Bialgebra O N'] [CommSemiring N'']
+    [Bialgebra O N''] {r' : C →ₐc[O] N'} {r'' : C →ₐc[O] N''}
+    (h : ∀ n, tupleInvariantsAlong r (Fin n) ≤ tupleInvariantsAlong r' (Fin n))
+    (h' : ∀ n, tupleInvariantsAlong r' (Fin n) ≤ tupleInvariantsAlong r'' (Fin n))
+    (Θ : RelativePseudocharacter r'' Γ A) :
+    (Θ.restrict h').restrict h = Θ.restrict fun n ↦ (h n).trans (h' n) :=
+  ext_apply fun _ f γ ↦ by
+    rw [restrict_apply, restrict_apply, restrict_apply, Subalgebra.inclusion_inclusion]
+
+/-- Restriction to a smaller algebra of invariant functions commutes with the change of
+coefficients. -/
+@[simp]
+theorem map_restrict {N' : Type*} [CommSemiring N'] [Bialgebra O N'] {r' : C →ₐc[O] N'}
+    (φ : A →ₐ[O] B) (h : ∀ n, tupleInvariantsAlong r (Fin n) ≤ tupleInvariantsAlong r' (Fin n))
+    (Θ : RelativePseudocharacter r' Γ A) : (Θ.restrict h).map φ = (Θ.map φ).restrict h :=
+  ext_apply fun _ f γ ↦ by simp
+
 end Mul
 
 variable [MulOne Γ] [MulOne Γ'] [MulOne Γ'']
@@ -181,7 +206,15 @@ theorem comap_comap (h' : Γ'' →* Γ') (h : Γ' →* Γ) (Θ : RelativePseudoc
     (Θ.comap h).comap h' = Θ.comap (h.comp h') :=
   ext_apply fun _ f γ ↦ by simp [Function.comp_assoc]
 
-/-- Restriction commutes with the change of coefficients. -/
+/-- Restriction to a smaller algebra of invariant functions commutes with restriction along a
+homomorphism `Γ' → Γ`. -/
+@[simp]
+theorem comap_restrict {N' : Type*} [CommSemiring N'] [Bialgebra O N'] {r' : C →ₐc[O] N'}
+    (f : Γ' →* Γ) (h : ∀ n, tupleInvariantsAlong r (Fin n) ≤ tupleInvariantsAlong r' (Fin n))
+    (Θ : RelativePseudocharacter r' Γ A) : (Θ.restrict h).comap f = (Θ.comap f).restrict h :=
+  ext_apply fun _ g γ ↦ by simp
+
+/-- Restriction along a homomorphism `Γ' → Γ` commutes with the change of coefficients. -/
 theorem map_comap (φ : A →ₐ[O] B) (h : Γ' →* Γ) (Θ : RelativePseudocharacter r Γ A) :
     (Θ.comap h).map φ = (Θ.map φ).comap h :=
   ext_apply fun _ f γ ↦ by simp
