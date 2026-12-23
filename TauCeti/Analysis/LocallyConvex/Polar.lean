@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Dual
+public import Mathlib.Analysis.Normed.Module.WeakDual
+import TauCeti.Analysis.LocallyConvex.IsWeak
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -30,7 +32,8 @@ In addition, the polar of any neighborhood of zero in a topological module over 
 normed field is von Neumann bounded in the strong dual
 (`StrongDual.isVonNBounded_polar`), extending `NormedSpace.isBounded_polar_of_mem_nhds_zero`
 beyond normed spaces: every bounded subset of the primal space is absorbed by the
-neighborhood, so functionals in the polar are uniformly bounded on it.
+neighborhood, so functionals in the polar are uniformly bounded on it. Dually, the polar of an
+absorbent set is von Neumann bounded in the weak-star dual (`WeakDual.isVonNBounded_polar`).
 -/
 
 public section
@@ -97,6 +100,27 @@ theorem isVonNBounded_polar {U : Set E} (hU : U ∈ 𝓝 (0 : E)) :
 end Bounded
 
 end StrongDual
+
+namespace WeakDual
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  [TopologicalSpace E]
+
+/-- The weak-star polar of an absorbent set is von Neumann bounded: if `x ∈ c • s`, then every
+functional in the polar is bounded by `‖c‖` at `x`. -/
+theorem isVonNBounded_polar {s : Set E} (hs : Absorbent 𝕜 s) :
+    Bornology.IsVonNBounded 𝕜 (polar 𝕜 s) := by
+  rw [LinearMap.IsWeak.isVonNBounded_iff (pairing 𝕜 E)]
+  intro x
+  obtain ⟨c, hc⟩ := (hs x).eventually.exists
+  obtain ⟨t, ht, rfl⟩ := hc (Set.mem_singleton x)
+  refine ⟨‖c‖, ?_⟩
+  rintro _ ⟨f, hf, rfl⟩
+  rw [polar_def] at hf
+  simp only [pairing_apply_apply, map_smul, smul_eq_mul, norm_mul]
+  exact mul_le_of_le_one_right (norm_nonneg c) (hf t ht)
+
+end WeakDual
 
 namespace StrongDual
 

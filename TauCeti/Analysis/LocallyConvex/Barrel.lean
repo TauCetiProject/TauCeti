@@ -25,14 +25,16 @@ local convexity is needed for this. The two translations between barrels and sem
   (`Seminorm.isBarrel_closedBall`); for instance closed balls about zero in a seminormed space
   (`TauCeti.isBarrel_closedBall`);
 * the gauge of a barrel `T` is a lower semicontinuous seminorm
-  (`TauCeti.IsBarrel.lowerSemicontinuous_gauge`), whose open unit ball lies in `T`; hence in a
+  (`TauCeti.IsBarrel.lowerSemicontinuous_gauge`, a case of `IsClosed.lowerSemicontinuous_gauge` for
+  closed absorbent sets star-shaped about zero), whose open unit ball lies in `T`; hence in a
   barrelled space every barrel is a neighbourhood of zero (`TauCeti.IsBarrel.mem_nhds_zero`).
 
 In terms of the dual: on a barrelled space every bounded subset of the weak-star dual
-`WeakDual 𝕜 E` is equicontinuous (`WeakDual.equicontinuous_of_isVonNBounded`, the
+`WeakDual 𝕜 E` is equicontinuous (`Bornology.IsVonNBounded.equicontinuous_weakDual`, the
 Banach–Steinhaus theorem, over any nontrivially normed field), and a locally convex space with this
 property is barrelled (`TauCeti.barrelledSpace_iff_equicontinuous_of_isVonNBounded`): the polar of
-a barrel is weak-star bounded, and by the bipolar theorem the barrel is the polar of its polar.
+a barrel is weak-star bounded (`WeakDual.isVonNBounded_polar`), and by the bipolar theorem the
+barrel is the polar of its polar.
 
 ## References
 
@@ -45,9 +47,33 @@ public section
 open Bornology Filter Set Topology
 open scoped ComplexOrder Pointwise
 
+/-- The gauge of a closed absorbent set `T` that is star-shaped about zero, in a real topological
+vector space, is lower semicontinuous: for `r ≥ 0` the set `{x | gauge T x ≤ r}` is the
+intersection of the closed sets `r' • T`, `r' > r`. -/
+theorem IsClosed.lowerSemicontinuous_gauge {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [ContinuousConstSMul ℝ E] {T : Set E} (hT : IsClosed T)
+    (hc : StarConvex ℝ 0 T) (ha : Absorbent ℝ T) : LowerSemicontinuous (gauge T) := by
+  refine lowerSemicontinuous_iff_isClosed_preimage.2 fun r ↦ ?_
+  rcases lt_or_ge r 0 with hr | hr
+  · have : gauge T ⁻¹' Iic r = ∅ :=
+      eq_empty_of_forall_notMem fun x hx ↦ hr.not_ge <| (gauge_nonneg x).trans hx
+    rw [this]
+    exact isClosed_empty
+  · have : gauge T ⁻¹' Iic r = ⋂ (r' : ℝ) (_ : r < r'), r' • T := by
+      ext x
+      simp only [mem_preimage, mem_Iic, mem_iInter]
+      refine ⟨fun h r' hr' ↦ ?_, fun h ↦ le_of_forall_gt_imp_ge_of_dense fun r' hr' ↦
+        gauge_le_of_mem (hr.trans hr'.le) (h r' hr')⟩
+      by_contra hx
+      exact (h.trans_lt hr').not_ge (le_gauge_of_notMem hc (ha x) hx)
+    rw [this]
+    exact isClosed_iInter fun r' ↦ isClosed_iInter fun hr' ↦
+      hT.smul_of_ne_zero (hr.trans_lt hr').ne'
+
 namespace TauCeti
 
 /-- A *barrel* in a topological vector space is a closed, absolutely convex, absorbent set. -/
+@[mk_iff]
 structure IsBarrel (𝕜 : Type*) {E : Type*} [SeminormedRing 𝕜] [PartialOrder 𝕜]
     [AddCommMonoid E] [SMul 𝕜 E] [TopologicalSpace E] (T : Set E) : Prop where
   /-- A barrel is closed. -/
@@ -72,8 +98,8 @@ end SeminormedRing
 
 section NontriviallyNormedField
 
-variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [PartialOrder 𝕜] [AddCommGroup E]
-  [Module 𝕜 E] [TopologicalSpace E] {T : Set E}
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [PartialOrder 𝕜] [AddCommMonoid E]
+  [DistribMulAction 𝕜 E] [TopologicalSpace E] {T : Set E}
 
 /-- A barrel contains zero. -/
 theorem zero_mem (hT : IsBarrel 𝕜 T) : (0 : E) ∈ T :=
@@ -87,8 +113,11 @@ end NontriviallyNormedField
 
 section RealModule
 
-variable {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [Module ℝ E]
-  [IsScalarTower ℝ 𝕜 E] [TopologicalSpace E] {T : Set E}
+variable {𝕜 E : Type*} [RCLike 𝕜] [TopologicalSpace E] {T : Set E}
+
+section AddCommMonoid
+
+variable [AddCommMonoid E] [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
 
 /-- A barrel is convex over `ℝ`. -/
 theorem convex (hT : IsBarrel 𝕜 T) : Convex ℝ T :=
@@ -99,26 +128,15 @@ theorem absorbent_real (hT : IsBarrel 𝕜 T) : Absorbent ℝ T := fun x ↦
   (hT.absorbent x).restrict_scalars <| by
     simpa [Algebra.smul_def] using RCLike.tendsto_ofReal_cobounded_cobounded 𝕜
 
-/-- The gauge of a barrel is lower semicontinuous: for `r ≥ 0` the set `{x | gauge T x ≤ r}` is
-the intersection of the closed sets `r' • T`, `r' > r`. -/
+end AddCommMonoid
+
+variable [AddCommGroup E] [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
+
+/-- The gauge of a barrel is lower semicontinuous (`IsClosed.lowerSemicontinuous_gauge`). -/
 theorem lowerSemicontinuous_gauge [ContinuousConstSMul 𝕜 E] (hT : IsBarrel 𝕜 T) :
-    LowerSemicontinuous (gauge T) := by
-  refine lowerSemicontinuous_iff_isClosed_preimage.2 fun r ↦ ?_
-  rcases lt_or_ge r 0 with hr | hr
-  · have : gauge T ⁻¹' Iic r = ∅ :=
-      eq_empty_of_forall_notMem fun x hx ↦ hr.not_ge <| (gauge_nonneg x).trans hx
-    rw [this]
-    exact isClosed_empty
-  · -- The preimage `gauge T ⁻¹' Iic r` is the sublevel set, by definition of `Iic`.
-    change IsClosed {x | gauge T x ≤ r}
-    rw [setOfPred_gauge_le_eq hT.convex hT.zero_mem hT.absorbent_real hr]
-    refine isClosed_iInter fun r' ↦ isClosed_iInter fun hr' ↦ ?_
-    have hr'0 : (r' : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 (hr.trans_lt hr').ne'
-    have : r' • T = (r' : 𝕜) • T := by
-      rw [← image_smul, ← image_smul]
-      exact image_congr fun y _ ↦ RCLike.real_smul_eq_coe_smul r' y
-    rw [this]
-    exact hT.isClosed.smul_of_ne_zero hr'0
+    LowerSemicontinuous (gauge T) :=
+  have := IsScalarTower.continuousConstSMul ℝ 𝕜 E
+  hT.isClosed.lowerSemicontinuous_gauge (hT.convex.starConvex hT.zero_mem) hT.absorbent_real
 
 end RealModule
 
@@ -182,25 +200,25 @@ end RCLike
 
 end TauCeti
 
-namespace WeakDual
+namespace Bornology.IsVonNBounded
 
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [BarrelledSpace 𝕜 E]
 
 /-- **Banach–Steinhaus theorem for functionals.** On a barrelled space, every bounded subset of the
 weak-star dual is equicontinuous. -/
-theorem equicontinuous_of_isVonNBounded {s : Set (WeakDual 𝕜 E)} (hs : IsVonNBounded 𝕜 s) :
+theorem equicontinuous_weakDual {s : Set (WeakDual 𝕜 E)} (hs : IsVonNBounded 𝕜 s) :
     Equicontinuous fun f : s ↦ ((f : WeakDual 𝕜 E) : E → 𝕜) := by
   let _ : UniformSpace E := IsTopologicalAddGroup.rightUniformSpace E
   have _ : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
-  rw [LinearMap.IsWeak.isVonNBounded_iff (pairing 𝕜 E)] at hs
-  refine (PolynormableSpace.banach_steinhaus (𝓕 := fun f : s ↦ toStrongDual (f : WeakDual 𝕜 E))
-    fun x ↦ ?_).equicontinuous
-  obtain ⟨C, hC⟩ := hs x
-  rw [NormedSpace.isVonNBounded_iff, isBounded_iff_forall_norm_le]
-  exact ⟨C, by rintro _ ⟨f, rfl⟩; exact hC ⟨f, f.property, rfl⟩⟩
+  have H := (PolynormableSpace.banach_steinhaus
+    (𝓕 := fun f : s ↦ WeakDual.toStrongDual (f : WeakDual 𝕜 E)) fun x ↦ ?_).equicontinuous
+  · simpa only [Function.comp_def, WeakDual.coe_toStrongDual] using H
+  -- Evaluation at `x` is continuous on the weak-star dual, so it maps `s` to a bounded set.
+  simpa only [Set.image_eq_range, LinearMap.IsWeak.eval_apply_apply, WeakDual.pairing_apply_apply,
+    WeakDual.toStrongDual_apply] using hs.image (LinearMap.IsWeak.eval (WeakDual.pairing 𝕜 E) x)
 
-end WeakDual
+end Bornology.IsVonNBounded
 
 namespace TauCeti
 
@@ -213,25 +231,21 @@ theorem barrelledSpace_iff_equicontinuous_of_isVonNBounded :
     BarrelledSpace 𝕜 E ↔ ∀ s : Set (WeakDual 𝕜 E), IsVonNBounded 𝕜 s →
       Equicontinuous fun f : s ↦ ((f : WeakDual 𝕜 E) : E → 𝕜) := by
   have := PolynormableSpace.isTopologicalAddGroup (𝕜 := 𝕜) (E := E)
-  refine ⟨fun _ _ hs ↦ WeakDual.equicontinuous_of_isVonNBounded hs, fun h ↦ ?_⟩
+  refine ⟨fun _ _ hs ↦ hs.equicontinuous_weakDual, fun h ↦ ?_⟩
   refine barrelledSpace_iff_isBarrel.2 fun T hT ↦ ?_
-  -- The polar of the barrel `T` is weak-star bounded, since `T` is absorbent.
-  have hbdd : IsVonNBounded 𝕜 (WeakDual.polar 𝕜 T) := by
-    rw [LinearMap.IsWeak.isVonNBounded_iff (WeakDual.pairing 𝕜 E)]
-    intro x
-    obtain ⟨r, -, hrx⟩ := Absorbs.exists_pos (hT.absorbent x)
-    obtain ⟨c, hc⟩ := NormedField.exists_lt_norm 𝕜 r
-    obtain ⟨t, ht, htx⟩ := hrx c hc.le (mem_singleton x)
-    refine ⟨‖c‖, ?_⟩
-    rintro _ ⟨f, hf, rfl⟩
-    subst htx
-    simp only [WeakDual.pairing_apply_apply, map_smul, smul_eq_mul, norm_mul]
-    exact mul_le_of_le_one_right (norm_nonneg c) (hf t ht)
-  -- Equicontinuity at zero makes the polar of the polar a neighbourhood of zero.
-  have hU : {x : E | ∀ f ∈ WeakDual.polar 𝕜 T, ‖f x‖ < 1} ∈ 𝓝 (0 : E) := by
-    have := h _ hbdd 0 _ (Metric.dist_mem_uniformity one_pos)
+  -- The polar of the barrel `T` is weak-star bounded, since `T` is absorbent; equicontinuity at
+  -- zero makes the set where its elements are small a neighbourhood of zero.
+  have hU : {x : E | ∀ f ∈ StrongDual.polar 𝕜 T, ‖f x‖ < 1} ∈ 𝓝 (0 : E) := by
+    have := h _ (WeakDual.isVonNBounded_polar hT.absorbent) 0 _
+      (Metric.dist_mem_uniformity one_pos)
     filter_upwards [this] with x hx f hf
-    simpa using hx ⟨f, hf⟩
+    -- Pass from the strong-dual polar to the weak-star polar through `StrongDual.toWeakDual`.
+    have hf' : StrongDual.toWeakDual f ∈ WeakDual.polar 𝕜 T := by
+      rw [WeakDual.polar_def]
+      intro y hy
+      rw [StrongDual.toWeakDual_apply]
+      exact (StrongDual.mem_polar_iff (𝕜 := 𝕜) T).1 hf y hy
+    simpa [StrongDual.toWeakDual_apply] using hx ⟨_, hf'⟩
   -- By the bipolar theorem, that polar is the closed absolutely convex set `T` itself.
   let : Module ℝ E := Module.restrictScalars ℝ 𝕜 E
   have : IsScalarTower ℝ 𝕜 E := IsScalarTower.restrictScalars ℝ 𝕜 E
