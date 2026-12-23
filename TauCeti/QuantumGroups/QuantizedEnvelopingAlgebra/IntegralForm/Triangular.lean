@@ -31,6 +31,8 @@ integral PBW basis.
 
 * `toSubmodule_integralForm_eq_mul`: `U_A = U_A^- · U_A^0 · U_A^+`, when `v` is not a root of
   unity.
+* `toSubmodule_integralForm_eq_positive_mul_torus_mul_negative`: `U_A = U_A^+ · U_A^0 · U_A^-`
+  under the same hypothesis, by applying the Chevalley involution.
 * `toSubmodule_integralFormTorus_mul_integralFormNegative_le`,
   `toSubmodule_integralFormPositive_mul_integralFormTorus_le`: `U_A^0 U_A^- ⊆ U_A^- U_A^0` and
   `U_A^+ U_A^0 ⊆ U_A^0 U_A^+`.
@@ -193,6 +195,16 @@ private theorem quantumDividedPower_e_mul_mem_mul_of_mem (hv : IsGenericQuantumP
       (quantumDividedPower_e_mul_mem_mul hv i a ((Subalgebra.mem_toSubmodule _).1 hn)) hw)
   | add y₁ _ y₂ _ h₁ h₂ => rw [mul_add]; exact add_mem h₁ h₂
 
+/-- A product of three subalgebras of `U_A` is contained in `U_A`. -/
+private theorem mul_mul_le_integralForm {S₁ S₂ S₃ : Subalgebra ℤ[T;T⁻¹] U}
+    (h₁ : S₁ ≤ integralForm D K) (h₂ : S₂ ≤ integralForm D K) (h₃ : S₃ ≤ integralForm D K) :
+    Subalgebra.toSubmodule S₁ * Subalgebra.toSubmodule S₂ * Subalgebra.toSubmodule S₃ ≤
+      Subalgebra.toSubmodule (integralForm D K) := by
+  refine (mul_le_mul' (mul_le_mul' (Subalgebra.toSubmodule.monotone h₁)
+    (Subalgebra.toSubmodule.monotone h₂)) (Subalgebra.toSubmodule.monotone h₃)).trans_eq ?_
+  rw [(Subalgebra.isIdempotentElem_toSubmodule _).eq,
+    (Subalgebra.isIdempotentElem_toSubmodule _).eq]
+
 /-- **Triangular spanning of the integral form**: when `v` is not a root of unity,
 `U_A = U_A^- · U_A^0 · U_A^+` as `ℤ[v, v⁻¹]`-submodules of `U_v`. -/
 theorem toSubmodule_integralForm_eq_mul (hv : IsGenericQuantumParameter v) :
@@ -213,15 +225,30 @@ theorem toSubmodule_integralForm_eq_mul (hv : IsGenericQuantumParameter v) :
       (by rw [← integralForm_def]; exact (Subalgebra.mem_toSubmodule _).1 hx)
       (mem_mul_of_mem_integralFormPositive (one_mem (integralFormPositive D K)))
     rwa [smul_eq_mul, mul_one] at h
-  · calc 𝒩 * 𝒯 * 𝒫 ≤ Subalgebra.toSubmodule (integralForm D K) *
-          Subalgebra.toSubmodule (integralForm D K) * Subalgebra.toSubmodule (integralForm D K) :=
-        mul_le_mul' (mul_le_mul'
-          (Subalgebra.toSubmodule.monotone (integralFormNegative_le_integralForm D K))
-          (Subalgebra.toSubmodule.monotone (integralFormTorus_le_integralForm D)))
-          (Subalgebra.toSubmodule.monotone (integralFormPositive_le_integralForm D K))
-      _ = Subalgebra.toSubmodule (integralForm D K) := by
-        rw [(Subalgebra.isIdempotentElem_toSubmodule _).eq,
-          (Subalgebra.isIdempotentElem_toSubmodule _).eq]
+  · exact mul_mul_le_integralForm (integralFormNegative_le_integralForm D K)
+      (integralFormTorus_le_integralForm D) (integralFormPositive_le_integralForm D K)
+
+/-! ### The opposite order -/
+
+/-- **Triangular spanning of the integral form in the opposite order**: when `v` is not a root of
+unity, `U_A = U_A^+ · U_A^0 · U_A^-` as `ℤ[v, v⁻¹]`-submodules of `U_v`. -/
+theorem toSubmodule_integralForm_eq_positive_mul_torus_mul_negative
+    (hv : IsGenericQuantumParameter v) :
+    Subalgebra.toSubmodule (integralForm D K) = 𝒫 * 𝒯 * 𝒩 := by
+  refine le_antisymm (fun x hx => ?_) ?_
+  · have h := chevalleyInvolution_mem_integralForm ((Subalgebra.mem_toSubmodule _).mp hx)
+    rw [← Subalgebra.mem_toSubmodule, toSubmodule_integralForm_eq_mul hv] at h
+    have h' := Submodule.mem_map_of_mem
+      (f := ((chevalleyInvolution D v).toAlgHom.restrictScalars ℤ[T;T⁻¹]).toLinearMap) h
+    rw [Submodule.map_mul, Submodule.map_mul, ← Subalgebra.map_toSubmodule,
+      ← Subalgebra.map_toSubmodule, ← Subalgebra.map_toSubmodule,
+      map_chevalleyInvolution_integralFormNegative, map_chevalleyInvolution_integralFormTorus,
+      map_chevalleyInvolution_integralFormPositive] at h'
+    have hx' : ((chevalleyInvolution D v).toAlgHom.restrictScalars ℤ[T;T⁻¹]).toLinearMap
+        (chevalleyInvolution D v x) = x := by simp
+    rwa [hx'] at h'
+  · exact mul_mul_le_integralForm (integralFormPositive_le_integralForm D K)
+      (integralFormTorus_le_integralForm D) (integralFormNegative_le_integralForm D K)
 
 end QuantizedEnvelopingAlgebra
 

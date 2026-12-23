@@ -23,6 +23,9 @@ lies in `unitaryGroupOf A`.
 
 * `IsIdempotentElem.cutGL_mem_unitaryGroupOf`: the cut of an element of `unitaryGroupOf A` along a
   self-adjoint idempotent lies in `unitaryGroupOf A`.
+* `IsIdempotentElem.star_cutGL_of_mem_unitarySubgroup`: for `g` in the unitary subgroup of
+  `GL_n(R)`, the conjugate transpose of the cut of `g` along `e` is the inverse of the cut of `g`
+  along `star e`.
 -/
 
 public section
@@ -44,3 +47,10 @@ theorem IsIdempotentElem.cutGL_mem_unitaryGroupOf (he : IsIdempotentElem e)
     Matrix.mul_one]
   linear_combination (norm := module) (e * e) • hg +
     he.eq • ((2 : R) • A - Star.star (g : Matrix n n R) * A - A * (g : Matrix n n R))
+
+/-- For `g` in the unitary subgroup of `GL_n(R)`, the conjugate transpose of the cut of `g` along
+an idempotent `e` is the inverse of the cut of `g` along the idempotent `star e`. -/
+theorem IsIdempotentElem.star_cutGL_of_mem_unitarySubgroup (he : IsIdempotentElem e) {g : GL n R}
+    (hg : g ∈ unitarySubgroup (GL n R)) :
+    Star.star (he.cutGL g) = (he.star.cutGL g)⁻¹ := by
+  rw [he.star_cutGL, ← map_inv, inv_eq_of_mul_eq_one_left (Unitary.star_mul_self_of_mem hg)]
