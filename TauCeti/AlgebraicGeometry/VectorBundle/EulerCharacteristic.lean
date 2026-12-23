@@ -10,6 +10,17 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 import TauCeti.AlgebraicGeometry.Modules.Biprod
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
+import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
+import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Noetherian
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Images
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import TauCeti.AlgebraicGeometry.Modules.Stalk
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Basic
+import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # Twisting a sheaf supported on a semilocal scheme by a vector bundle
@@ -33,6 +44,11 @@ the pushforward of a module on its scheme-theoretic support `V(Ann M)`, which is
 bundle `E` with finitely supported cokernel changes the degree of `V ⊗ E` by `rank V` times the
 change in the degree of `E`.
 
+More generally, on a proper scheme of dimension at most one over `k`, where the Euler
+characteristic of coherent sheaves is additive, the invariant `χ(X, E ⊗ M) - r · χ(X, M)` of a
+coherent sheaf `M` is unchanged along a morphism `M ⟶ N` of coherent sheaves bijective on stalks
+at all but finitely many points: its kernel and its cokernel have finite support.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.eulerCharBelow_tensor_pushforward`:
@@ -40,6 +56,10 @@ change in the degree of `E`.
 * `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_tensor_of_finite_support`:
   `χ(X, E ⊗ M) = r · χ(X, M)` for a coherent sheaf `M` with finite support on a scheme locally of
   finite type over `k`.
+* `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_tensor_sub_mul_eq_of_finite`:
+  `χ(X, E ⊗ M) - r · χ(X, M) = χ(X, E ⊗ N) - r · χ(X, N)` for a morphism `M ⟶ N` of coherent
+  sheaves on a proper scheme of dimension at most one over `k`, bijective on stalks away from
+  finitely many points.
 
 ## References
 
@@ -94,5 +114,74 @@ theorem eulerCharBelow_tensor_of_finite_support (k : Type u) [Field k] [X.Over (
   have : IsAffine Z := isAffine_of_isAffineHom (ι ≫ X ↘ Spec (.of k))
   rw [eulerCharBelow_congr k (whiskerLeftIso E.obj.obj e), eulerCharBelow_congr k e,
     Scheme.Hom.eulerCharBelow_tensor_pushforward]
+
+/-- **Twisting by a vector bundle is additive up to the rank in short exact sequences.** On a
+scheme `X` proper over a field `k` of dimension at most one, let `E` be a vector bundle of constant
+rank `r` and `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` a short exact sequence of coherent sheaves. Then
+`χ(X, E ⊗ M) - r · χ(X, M)` is additive along it. -/
+private theorem eulerCharBelow_tensor_sub_mul_add_of_shortExact (k : Type u) [Field k]
+    [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1)
+    {r : ℕ} (E : FiniteLocallyFreeSheaf.FixedRank X r) {S : ShortComplex X.Modules}
+    (hS : S.ShortExact) [S.X₁.IsFinitePresentation] [S.X₂.IsFinitePresentation] :
+    eulerCharBelow k X (E.obj.obj ⊗ S.X₂) 2 - r * eulerCharBelow k X S.X₂ 2 =
+      (eulerCharBelow k X (E.obj.obj ⊗ S.X₁) 2 - r * eulerCharBelow k X S.X₁ 2) +
+        (eulerCharBelow k X (E.obj.obj ⊗ S.X₃) 2 - r * eulerCharBelow k X S.X₃ 2) := by
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  -- The Euler characteristic is additive along a short exact sequence of coherent sheaves, by
+  -- finiteness of cohomology and the vanishing of `H²` on a scheme of dimension at most one.
+  have hχ (T : ShortComplex X.Modules) (hT : T.ShortExact) [T.X₁.IsFinitePresentation]
+      [T.X₂.IsFinitePresentation] :
+      eulerCharBelow k X T.X₂ 2 = eulerCharBelow k X T.X₁ 2 + eulerCharBelow k X T.X₃ 2 :=
+    eulerCharBelow_eq_add k hT 2 (fun i _ _ ↦ finite_cohomology_of_isProper k T.X₁ i)
+      (fun i _ ↦ finite_cohomology_of_isProper k T.X₂ i)
+      (subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _ hX 2 le_rfl)
+  -- Tensoring with the vector bundle `E` keeps the sequence short exact and coherent.
+  have hS' := shortExact_map_tensorLeft E.obj.obj hS
+  have : (E.obj.obj ⊗ S.X₁).IsFinitePresentation :=
+    (isPseudoCoherent_of_isLocallyNoetherian _).isFinitePresentation
+  have : (E.obj.obj ⊗ S.X₂).IsFinitePresentation :=
+    (isPseudoCoherent_of_isLocallyNoetherian _).isFinitePresentation
+  have h₂ : eulerCharBelow k X (E.obj.obj ⊗ S.X₂) 2 =
+      eulerCharBelow k X (E.obj.obj ⊗ S.X₁) 2 + eulerCharBelow k X (E.obj.obj ⊗ S.X₃) 2 :=
+    @hχ _ hS' (by assumption) (by assumption)
+  rw [hχ S hS, h₂]
+  ring
+
+/-- **Twisting by a vector bundle away from finitely many points.** On a scheme `X` proper over a
+field `k` of dimension at most one, reducible and nonreduced ones included, let `E` be a vector
+bundle of constant rank `r` and `φ : M ⟶ N` a morphism of coherent sheaves which is bijective on
+the stalks at all but finitely many points. Then
+`χ(X, E ⊗ M) - r · χ(X, M) = χ(X, E ⊗ N) - r · χ(X, N)`: the kernel and the cokernel of `φ` are
+supported on finitely many points, where twisting by `E` multiplies the Euler characteristic by
+`r` (`AlgebraicGeometry.Scheme.Modules.eulerCharBelow_tensor_of_finite_support`). -/
+theorem eulerCharBelow_tensor_sub_mul_eq_of_finite (k : Type u) [Field k]
+    [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1)
+    {r : ℕ} (E : FiniteLocallyFreeSheaf.FixedRank X r) {M N : X.Modules}
+    [M.IsFinitePresentation] [N.IsFinitePresentation] (φ : M ⟶ N)
+    (hφ : {x : X | ¬ Function.Bijective (φ.stalkₗ x)}.Finite) :
+    eulerCharBelow k X (E.obj.obj ⊗ M) 2 - r * eulerCharBelow k X M 2 =
+      eulerCharBelow k X (E.obj.obj ⊗ N) 2 - r * eulerCharBelow k X N 2 := by
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have : (image φ).IsFinitePresentation :=
+    (isPseudoCoherent_of_isLocallyNoetherian (image φ)).isFinitePresentation
+  -- The kernel and the cokernel of `φ` vanish wherever `φ` is bijective on stalks.
+  have hK : {x : X | Nontrivial ((kernel φ).presheaf.stalk x)}.Finite :=
+    hφ.subset fun x hx h ↦ (not_nontrivial_iff_subsingleton.mpr
+      (φ.subsingleton_stalk_kernel_of_injective_stalkₗ h.1)) hx
+  have hC : {x : X | Nontrivial ((cokernel φ).presheaf.stalk x)}.Finite :=
+    hφ.subset fun x hx h ↦ (not_nontrivial_iff_subsingleton.mpr
+      (φ.subsingleton_stalk_cokernel_of_surjective_stalkₗ h.2)) hx
+  have hK' := eulerCharBelow_tensor_of_finite_support k E (kernel φ) hK 2
+  have hC' := eulerCharBelow_tensor_of_finite_support k E (cokernel φ) hC 2
+  -- `0 → ker φ → M → im φ → 0` and `0 → im φ → N → coker φ → 0` are short exact.
+  have h₁ := eulerCharBelow_tensor_sub_mul_add_of_shortExact k hX E
+    (ShortComplex.exact_of_f_is_kernel (ShortComplex.mk (kernel.ι φ) φ (kernel.condition φ))
+      (kernelIsKernel φ)).shortExact_factorThruImage
+  have h₂ := eulerCharBelow_tensor_sub_mul_add_of_shortExact k hX E
+    (ShortComplex.shortExact_image_ι_cokernel_π φ)
+  dsimp only at h₁ h₂
+  rw [h₁, h₂, hK', hC']
+  ring
 
 end AlgebraicGeometry.Scheme.Modules

@@ -43,8 +43,8 @@ generic point.
 
 Comparing a vector bundle with a trivial one by such a modification reduces statements about the
 degree of vector bundles on curves to the trivial bundle, line bundles and finitely supported
-sheaves, as for the degree of a tensor product,
-`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_tensor_of_isCurveOver`.
+sheaves, as for the degree of a twist,
+`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_twist`.
 
 ## Main results
 
