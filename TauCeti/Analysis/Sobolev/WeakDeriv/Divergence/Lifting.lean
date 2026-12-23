@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
+-- Unfold d1p0Submodule to use the closure of the linear map's range directly.
+import all TauCeti.Analysis.Sobolev.D1p0.Basic
 import TauCeti.Analysis.InnerProductSpace.WeakSolution
 import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -83,11 +85,8 @@ theorem exists_hasWeakDivergenceOn_of_mul_norm_le [IsFiniteMeasureOnCompacts μ]
   refine ⟨R, hR, fun q ↦ ⟨hasWeakDivergenceOn_iff_inner_gradientTestFunctionLp.2
     (fun φ ↦ ?_), ?_⟩⟩
   · simpa using hpair q φ
-  · have hq := hrange q
-    rw [Submodule.orthogonal_orthogonal_eq_closure, ← SetLike.mem_coe,
-      Submodule.topologicalClosure_coe, LinearMap.coe_range] at hq
-    rw [← SetLike.mem_coe, coe_d1p0Submodule]
-    rwa [funext (gradientTestFunctionLpₗ_apply (mu := μ) (Omega := Ω) 2)] at hq
+  · rw [d1p0Submodule, Submodule.mem_closure_iff, ← Submodule.orthogonal_orthogonal_eq_closure]
+    exact hrange q
 
 variable [μ.IsAddHaarMeasure] [Nontrivial E]
 
