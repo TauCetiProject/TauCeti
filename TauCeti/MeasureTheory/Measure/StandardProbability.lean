@@ -44,6 +44,8 @@ completion of Lebesgue measure on `unitInterval`.
   exactly when its restriction to a set of full measure is.
 * `MeasureTheory.Measure.isStandardNonatomicProbability_iff`: a probability is standard
   nonatomic exactly when it is standard and has no atoms.
+* `TauCeti.Mod0MeasureIso.isStandardNonatomicProbability_iff`: being standard nonatomic is
+  invariant under isomorphism modulo null sets.
 
 ## References
 
@@ -283,7 +285,13 @@ end MeasureTheory.Measure
 
 namespace TauCeti.Mod0MeasureIso
 
-variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+variable {X X' : Type*} [MeasurableSpace X] [MeasurableSpace X'] {μ : Measure X}
+  {μ' : Measure X'}
+
+/-- Being a standard nonatomic probability is invariant under isomorphism modulo null sets. -/
+theorem isStandardNonatomicProbability_iff (e : Mod0MeasureIso X X' μ μ') :
+    μ.IsStandardNonatomicProbability ↔ μ'.IsStandardNonatomicProbability :=
+  Measure.isStandardNonatomicProbability_iff_of_mod0MeasureIso_completion e.completion
 
 /-- A measure isomorphic modulo null sets to Lebesgue measure on the unit interval, without
 completing either, is a standard nonatomic probability. -/
