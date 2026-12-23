@@ -162,10 +162,11 @@ private theorem cardQuot_and_length {n : ℕ} (hn : finrank R F = n) (N : Submod
     set B := LinearMap.range (exteriorPower.map n N.subtype)
     have hBA : B ≤ A := range_map_le_range_map (by simp only [range_subtype, le_sup_left])
     -- index and length are both multiplicative along `B ≤ A` and along `N ≤ N + R e`
-    have hBcard : B.cardQuot = Nat.card (A.map B.mkQ) * A.cardQuot :=
-      (card_quotient_mul_card_quotient A B hBA).symm
-    have hNcard : N.cardQuot = Nat.card ((N ⊔ span R {e}).map N.mkQ) * (N ⊔ span R {e}).cardQuot :=
-      (card_quotient_mul_card_quotient _ _ hlt.le).symm
+    have hBcard : B.cardQuot = Nat.card (A.map B.mkQ) * A.cardQuot := by
+      simpa only [cardQuot_apply] using (card_quotient_mul_card_quotient A B hBA).symm
+    have hNcard :
+        N.cardQuot = Nat.card ((N ⊔ span R {e}).map N.mkQ) * (N ⊔ span R {e}).cardQuot := by
+      simpa only [cardQuot_apply] using (card_quotient_mul_card_quotient _ _ hlt.le).symm
     have hBlength : length R (⋀[R]^n F ⧸ B) =
         length R (A.map B.mkQ) + length R (⋀[R]^n F ⧸ A) := by
       rw [TauCeti.length_quotient_eq_length_map_add_length_quotient_sup A B, sup_eq_right.2 hBA]

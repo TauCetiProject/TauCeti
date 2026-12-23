@@ -74,8 +74,10 @@ noncomputable def quotientEquivOfIsMaximal (p : Ideal R) [p.IsMaximal] (x : M) (
 @[simp]
 theorem quotientEquivOfIsMaximal_apply_mk (p : Ideal R) [p.IsMaximal] (x : M) (hx : x ≠ 0)
     (hp : ∀ a ∈ p, a • x = 0) (hs : Function.Surjective (LinearMap.toSpanSingleton R M x))
-    (a : R) : quotientEquivOfIsMaximal p x hx hp hs (Ideal.Quotient.mk p a) = a • x :=
-  (rfl)
+    (a : R) : quotientEquivOfIsMaximal p x hx hp hs (Ideal.Quotient.mk p a) = a • x := by
+  rw [quotientEquivOfIsMaximal, ← Ideal.Quotient.mk_eq_mk, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk,
+    LinearMap.toSpanSingleton_apply]
 
 /-- Let `A` and `B` be submodules and `g` an element of `A` outside `B`, such that the maximal
 ideal `p` maps `g` into `B` and every element of `A` is a multiple of `g` modulo `B`. Then
@@ -83,7 +85,7 @@ ideal `p` maps `g` into `B` and every element of `A` is a multiple of `g` modulo
 noncomputable def quotientEquivMapMkQ (p : Ideal R) [p.IsMaximal] (A B : Submodule R M) (g : M)
     (hgA : g ∈ A) (hgB : g ∉ B) (hp : ∀ a ∈ p, a • g ∈ B)
     (hgen : ∀ a ∈ A, ∃ r : R, a - r • g ∈ B) : (R ⧸ p) ≃ₗ[R] A.map B.mkQ :=
-  quotientEquivOfIsMaximal p (⟨B.mkQ g, g, hgA, rfl⟩ : A.map B.mkQ)
+  quotientEquivOfIsMaximal p (⟨B.mkQ g, Submodule.mem_map_of_mem hgA⟩ : A.map B.mkQ)
     (fun h ↦ hgB <| by
       rw [← Submodule.Quotient.mk_eq_zero B, ← Submodule.mkQ_apply]
       exact Submodule.coe_eq_zero.2 h)
@@ -102,8 +104,10 @@ theorem coe_quotientEquivMapMkQ_apply_mk (p : Ideal R) [p.IsMaximal] (A B : Subm
     (g : M) (hgA : g ∈ A) (hgB : g ∉ B) (hp : ∀ a ∈ p, a • g ∈ B)
     (hgen : ∀ a ∈ A, ∃ r : R, a - r • g ∈ B) (a : R) :
     (quotientEquivMapMkQ p A B g hgA hgB hp hgen (Ideal.Quotient.mk p a) : M ⧸ B) =
-      a • B.mkQ g :=
-  (rfl)
+      a • B.mkQ g := by
+  rw [quotientEquivMapMkQ]
+  exact (congrArg Subtype.val (quotientEquivOfIsMaximal_apply_mk p _ _ _ _ a)).trans
+    (SetLike.val_smul _ _ _)
 
 end IsMaximal
 
