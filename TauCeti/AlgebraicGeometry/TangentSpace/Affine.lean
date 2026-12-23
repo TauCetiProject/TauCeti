@@ -55,18 +55,19 @@ namespace AlgHom
 
 universe u v
 
-variable {k : Type u} [Field k]
-variable {H : Type v} [CommRing H] [Algebra k H]
-variable (f : H →ₐ[k] k)
-
 /-- The stalk at an augmentation point is the localization of `H` at the augmentation kernel. -/
-instance isLocalization_atPrime_kernelStalk :
+instance isLocalization_atPrime_kernelStalk {k : Type u} [CommRing k] [IsDomain k] {H : Type v}
+    [CommRing H] [Algebra k H] (f : H →ₐ[k] k) :
+    haveI := RingHom.ker_isPrime (f : H →+* k)
     IsLocalization.AtPrime
       ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f))
       (RingHom.ker (f : H →+* k)) := by
   simpa only [IsLocalization.AtPrime, kernelPoint_asIdeal] using
     StructureSheaf.isLocalization_atPrime_stalk_Spec (.of H) (kernelPoint f)
 
+variable {k : Type u} [Field k]
+variable {H : Type v} [CommRing H] [Algebra k H]
+variable (f : H →ₐ[k] k)
 variable [Algebra k ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f))]
   [IsScalarTower k H ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f))]
 

@@ -49,16 +49,17 @@ noncomputable section
 
 namespace AlgHom
 
-variable {k A : Type u} [Field k] [CommRing A] [Algebra k A] (ρ : A →ₐ[k] k)
-
 /-- The germ of `a` at the rational point `ρ` lies in the maximal ideal exactly when `ρ a = 0`. -/
-theorem toStalkAlgHom_kernelPoint_mem_maximalIdeal_iff (a : A) :
+theorem toStalkAlgHom_kernelPoint_mem_maximalIdeal_iff {k A : Type u} [CommRing k] [IsDomain k]
+    [CommRing A] [Algebra k A] (ρ : A →ₐ[k] k) (a : A) :
     StructureSheaf.toStalkAlgHom k (.of A) ρ.kernelPoint a ∈
       maximalIdeal ((Spec (.of A)).presheaf.stalk ρ.kernelPoint) ↔ ρ a = 0 := by
   rw [StructureSheaf.coe_toStalkAlgHom]
   refine (StructureSheaf.toStalk_mem_maximalIdeal_iff (R := .of A) ρ.kernelPoint a).trans ?_
   rw [kernelPoint_asIdeal]
   exact RingHom.mem_ker
+
+variable {k A : Type u} [Field k] [CommRing A] [Algebra k A] (ρ : A →ₐ[k] k)
 
 /-- The differential at the rational point `ρ` of `Spec A` of a function `a : A`: the class of the
 germ of `a - ρ a` in the Zariski cotangent space. -/
@@ -111,7 +112,7 @@ theorem tangentMap_specMap_kernelPointDifferential {B : Type u} [CommRing B] [Al
       CommRingCat.ofHom_apply] at hg
     rw [StructureSheaf.coe_toStalkAlgHom, StructureSheaf.coe_toStalkAlgHom, ← AlgHom.coe_toRingHom,
       Scheme.Hom.toRingHom_stalkAlgHom]
-    -- What is left differs from `hg` only in notation: `f.hom` abbreviates `ConcreteCategory.hom f`,
+    -- What is left differs from `hg` only in notation: `f.hom` is `ConcreteCategory.hom f`,
     -- `g.toRingHom x` is `g x`, and the stalks of `Spec A` are those of its structure presheaf. No
     -- lemma rewrites the last, because `toStalk` is stated for the structure presheaf.
     exact hg
