@@ -33,6 +33,8 @@ fibre, whose components then carry the multiplicities `ord_C(π)`.
   codimension-one point is a unit exactly when its order there is zero;
 * `TauCeti.AlgebraicGeometry.Scheme.ord_germToFunctionField_eq_zero_iff`: the order of a nonzero
   regular function at a codimension-one point vanishes exactly when the function is a unit there;
+* `TauCeti.AlgebraicGeometry.Scheme.ord_germToFunctionField_eq_zero_of_mem_basicOpen`: a regular
+  function has order zero at every point where it does not vanish;
 * `TauCeti.AlgebraicGeometry.Scheme.ord_germToFunctionField_pos_iff`: the order of a nonzero
   regular function at a codimension-one point is positive exactly when the function vanishes there;
 * `TauCeti.AlgebraicGeometry.Scheme.exists_coheight_eq_one_specializes_ord_pos`: a nonzero germ
@@ -88,6 +90,16 @@ theorem ord_germToFunctionField_eq_zero_iff {U : X.Opens} [Nonempty U] {a : Γ(X
     ha (germ_injective_of_isIntegral X x hxU (h.trans (map_zero _).symm))
   rw [← X.algebraMap_germ_eq_germToFunctionField hxU, ord_algebraMap_eq_zero_iff_isUnit hx hα,
     X.mem_basicOpen'' a x, exists_prop_of_true hxU]
+
+/-- A regular function on `U` has order zero at the points where it does not vanish. -/
+theorem ord_germToFunctionField_eq_zero_of_mem_basicOpen {U : X.Opens} [Nonempty U] {a : Γ(X, U)}
+    {x : X} (hx : x ∈ X.basicOpen a) : X.ord (X.germToFunctionField U a) x = 0 := by
+  by_contra h
+  have ha : a ≠ 0 := by
+    rintro rfl
+    exact h (by rw [map_zero, X.ord_zero, Pi.zero_apply])
+  exact h ((ord_germToFunctionField_eq_zero_iff ha (X.basicOpen_le a hx)
+    (coheight_eq_one_of_ord_ne_zero h)).mpr hx)
 
 /-- The order of a nonzero regular function on `U` at a codimension-one point of `U` is positive
 exactly when the function vanishes at that point. -/

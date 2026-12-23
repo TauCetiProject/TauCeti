@@ -10,7 +10,8 @@ import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.MinimalPrimes
-import TauCeti.RingTheory.Length.MinimalPrimes
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.ZeroLocus
+import TauCeti.RingTheory.Intersection.PrincipalDivisor
 import TauCeti.RingTheory.OrderOfVanishing
 
 /-!
@@ -20,9 +21,10 @@ A global function `f` on a locally Noetherian scheme `X` cuts every integral clo
 which it does not vanish in the principal divisor `div (f|_V)`. Extending by linearity gives an
 operation `α ↦ f · α` on cycles. It refines the action of the first Chern class of the trivial line
 bundle: that class is zero, but `f · α` is a well-defined cycle supported on the zero locus of `f`.
-When this zero locus is a closed subscheme `i : D ⟶ X` cut out by a non-zero-divisor, `f · α` is the
-pushforward of the Gysin pullback `i^* α`. So `f · α` gives pullbacks to principal divisors on the
-level of cycles, for cycles meeting the divisor properly.
+As background, not proved here: if `f` is a non-zero-divisor with zero locus the effective Cartier
+divisor `i : D ⟶ X`, and no component of `α` is contained in `D`, then `f · α` represents the class
+`i_* i^* α`, where `i^*` is the Gysin pullback of cycle classes (Fulton, §2.6). So `f · α` serves as
+a pullback to a principal divisor on the level of cycles, for cycles meeting the divisor properly.
 
 If `f` vanishes on `V` we put `f · [V] = 0`. With this convention `f · α` is additive in `α`, but
 the formula `(f g) · α = f · α + g · α` needs `f` and `g` to be nonzero on the components of `α`
@@ -36,7 +38,7 @@ properly. On an integral scheme and at a point `z` of codimension two, this says
 `Σ_y ord_y(f) · ord_{𝒪_z/𝔭_y}(g) = Σ_y ord_y(g) · ord_{𝒪_z/𝔭_y}(f)`,
 the sums running over the points `y` of codimension one specializing to `z`. This is an identity of
 lengths over the two-dimensional local ring `𝒪_z`
-(`TauCeti.finsum_ord_localization_mul_ord_quotient_comm`).
+(`TauCeti.finsum_toNat_ord_localization_mul_toNat_ord_quotient_comm`).
 
 ## Main declarations
 
@@ -52,7 +54,7 @@ lengths over the two-dimensional local ring `𝒪_z`
 
 ## References
 
-* W. Fulton, *Intersection Theory*, 2nd ed., §2.3, Theorem 2.4 and
+* W. Fulton, *Intersection Theory*, 2nd ed., §2.3, Theorem 2.4, §2.6 and
   Appendix A.2. Fulton works up to rational equivalence; equality of cycles is Case 1 of the proof
   of Theorem 2.4.
 -/
@@ -86,8 +88,7 @@ private lemma germToFunctionField_appTop_eq_zero_iff {f : Γ(X, ⊤)} {v : X} :
   let W := (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme
   let i : W ⟶ X := (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
   have h : genericPoint W ∈ W.basicOpen (i.appTop f) ↔ i (genericPoint W) ∈ X.basicOpen f := by
-    rw [← Scheme.preimage_basicOpen_top]
-    rfl
+    rw [← Scheme.preimage_basicOpen_top, Scheme.Hom.mem_preimage]
   rw [subschemeι_genericPoint_vanishingIdeal_closure_singleton, W.mem_basicOpen_top] at h
   exact (isUnit_iff_ne_zero.symm.trans h).not_right
 
@@ -138,9 +139,12 @@ theorem principalIntersection_single_apply [DecidableEq X] (f : Γ(X, ⊤)) {W :
     AlgebraicCycle.map_height_apply_of_isClosedImmersion, toAlgebraicCycle_restrictDivisor,
     ← e.ord_functionFieldMap_of_isIso_stalkMap, ← CommRingCat.comp_apply,
     e.germToFunctionField_functionFieldMap ⊤]
-  have h := congr($(congrArg Scheme.Hom.appTop he).hom f)
-  rw [Scheme.Hom.comp_appTop] at h
-  rw [← h]
+  have h : e.appTop ((vanishingIdeal
+      ⟨closure {j (genericPoint W)}, isClosed_closure⟩).subschemeι.appTop f) = j.appTop f := by
+    rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, he]
+  rw [CommRingCat.comp_apply, ← h]
+  -- The sides differ only by `e ⁻¹ᵁ ⊤ = ⊤`, which holds by definition (`Scheme.Hom.preimage_top`)
+  -- and occurs in the types of the sections, where it cannot be rewritten.
   rfl
 
 /-- The intersection of `f` with the closure of `v` is supported on that closure. -/
@@ -171,16 +175,6 @@ theorem principalIntersection_single_subschemeι_apply [DecidableEq X] (f : Γ(X
     principalIntersection_single_apply f
       (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι w
 
-/-- A function has order zero at the points where it does not vanish. -/
-private lemma ord_germToFunctionField_eq_zero_of_mem_basicOpen [IsIntegral X] {f : Γ(X, ⊤)} {x : X}
-    (hx : x ∈ X.basicOpen f) : X.ord (X.germToFunctionField ⊤ f) x = 0 := by
-  by_cases hc : coheight x = 1
-  · rw [← X.algebraMap_germ_eq_germToFunctionField (x := x) trivial,
-      Scheme.ord_algebraMap_stalk hc,
-      Ring.ord_of_isUnit ((X.mem_basicOpen_top f x).mp hx)]
-    rfl
-  · exact Scheme.ord_eq_zero_of_coheight_neq_one hc _
-
 /-- A point at which `f · [closure {v}]` has a nonzero coefficient is a zero of `f` of codimension
 one in the closure of `v`. -/
 private lemma exists_of_principalIntersection_single_apply_ne_zero [DecidableEq X] {f : Γ(X, ⊤)}
@@ -192,10 +186,9 @@ private lemma exists_of_principalIntersection_single_apply_ne_zero [DecidableEq 
     not_not.mp fun hvx ↦ h (principalIntersection_single_apply_of_not_specializes f hvx)
   obtain ⟨w, rfl⟩ := (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff v x).mpr hvx
   rw [principalIntersection_single_subschemeι_apply] at h
-  refine ⟨hvx, fun hw ↦ h (ord_germToFunctionField_eq_zero_of_mem_basicOpen ?_), w, rfl,
-    not_not.mp fun hc ↦ h (Scheme.ord_eq_zero_of_coheight_neq_one hc _)⟩
-  rw [← Scheme.preimage_basicOpen_top]
-  exact hw
+  refine ⟨hvx, fun hw ↦ h (Scheme.ord_germToFunctionField_eq_zero_of_mem_basicOpen ?_), w, rfl,
+    Scheme.coheight_eq_one_of_ord_ne_zero h⟩
+  rwa [← Scheme.preimage_basicOpen_top, Scheme.Hom.mem_preimage]
 
 private lemma exists_of_mem_support_principalIntersection [DecidableEq X] {f : Γ(X, ⊤)}
     {α : AlgebraicCycle X ℤ} {x : X} (hx : x ∈ (principalIntersection f α).support) :
@@ -258,8 +251,8 @@ private lemma principalIntersection_single_apply_map [DecidableEq X] {Y : Scheme
       ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι ≫ i) w
     simp only [Scheme.Hom.comp_apply, subschemeι_genericPoint_vanishingIdeal_closure_singleton]
       at h
-    rw [h, principalIntersection_single_subschemeι_apply, Scheme.Hom.comp_appTop]
-    rfl
+    rw [h, principalIntersection_single_subschemeι_apply, Scheme.Hom.comp_appTop,
+      CommRingCat.comp_apply]
   · rw [principalIntersection_single_apply_of_not_specializes _ hvy,
       principalIntersection_single_apply_of_not_specializes _
         (i.isClosedEmbedding.isInducing.specializes_iff.not.mpr hvy)]
@@ -347,30 +340,6 @@ section Comm
 
 variable (κ : Type u) [Field κ] [X.Over (Spec (.of κ))] [LocallyOfFiniteType (X ↘ Spec (.of κ))]
 
-omit [IsLocallyNoetherian X] in
-include κ in
-/-- On an irreducible scheme over a field, a point `z` of codimension two has codimension one in the
-closure of every point `y ⤳ z` of codimension one, by the dimension formula. -/
-private lemma exists_subschemeι_eq_and_coheight_eq_one [IrreducibleSpace X] {y z : X}
-    (hz : coheight z = 2) (hy : coheight y = 1) (hyz : y ⤳ z) :
-    ∃ w, (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).subschemeι w = z ∧ coheight w = 1 := by
-  obtain ⟨w, hw⟩ := (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff y z).mpr hyz
-  refine ⟨w, hw, ?_⟩
-  have h1 := coheight_add_height_subschemeι_vanishingIdeal_closure_singleton κ y w
-  have h2 := (coheight_add_height_eq_topologicalKrullDim κ y).trans
-    (coheight_add_height_eq_topologicalKrullDim κ z).symm
-  rw [hw, height_eq_toNat_trdeg_residueField κ z, height_eq_toNat_trdeg_residueField κ y] at h1
-  rw [hy, hz, height_eq_toNat_trdeg_residueField κ z, height_eq_toNat_trdeg_residueField κ y] at h2
-  generalize (Algebra.trdeg κ (X.residueField z)).toNat = a at h1 h2
-  generalize (Algebra.trdeg κ (X.residueField y)).toNat = b at h1 h2
-  have h1' : coheight w + a = (b : ℕ∞) := by exact_mod_cast h1
-  have h2' : 1 + b = 2 + a := by exact_mod_cast h2
-  have hne : coheight w ≠ ⊤ := fun h ↦ by simp [h] at h1'
-  lift coheight w to ℕ using hne with c
-  have : c + a = b := by exact_mod_cast h1'
-  have : c = 1 := by omega
-  exact_mod_cast this
-
 include κ in
 /-- The contribution to `g · (f · [X])` at a point `z` of codimension two of the point `y` of
 codimension one given by a prime `q` of height one of `𝒪_{X,z}`. -/
@@ -385,7 +354,11 @@ private lemma ord_mul_principalIntersection_single_fromSpecStalk [DecidableEq X]
           (Ideal.Quotient.mk _ (X.presheaf.germ ⊤ z trivial g))).toNat : ℕ) := by
   have h : X.fromSpecStalk z q ⤳ z := Scheme.range_fromSpecStalk.subset ⟨q, rfl⟩
   have hy : coheight (X.fromSpecStalk z q) = 1 := (Scheme.coheight_fromSpecStalk q).trans hq
-  obtain ⟨w, hwz, hw⟩ := exists_subschemeι_eq_and_coheight_eq_one κ hz hy h
+  obtain ⟨w, hwz⟩ := (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff _ z).mpr h
+  have hw : coheight w = 1 := by
+    have h2 := coheight_add_coheight_eq_coheight_subschemeι_vanishingIdeal_closure_singleton κ _ w
+    rw [hwz, hz, hy, ← one_add_one_eq_two] at h2
+    exact WithTop.add_right_cancel ENat.one_ne_top h2
   have hq' := Scheme.comap_stalkSpecializes_maximalIdeal_fromSpecStalk q h
   -- The local ring of `X` at the point given by `q` is the localization at `q`.
   let := (X.presheaf.stalkSpecializes h).hom.toAlgebra
@@ -426,7 +399,7 @@ private lemma principalIntersection_principalIntersection_single_apply [Decidabl
     (ord_mul_principalIntersection_single_fromSpecStalk κ f g hz q hq).symm).symm
   rw [← finsum_mem_univ]
   refine finsum_mem_inter_support_eq' F _ _ fun y hy ↦ iff_of_true trivial ⟨?_, ?_⟩
-  · exact not_not.mp fun h ↦ left_ne_zero_of_mul hy (Scheme.ord_eq_zero_of_coheight_neq_one h _)
+  · exact Scheme.coheight_eq_one_of_ord_ne_zero (left_ne_zero_of_mul hy)
   · exact not_not.mp fun h ↦
       right_ne_zero_of_mul hy (principalIntersection_single_apply_of_not_specializes _ h)
 
@@ -442,19 +415,10 @@ private lemma principalIntersection_principalIntersection_single_eq_zero [Decida
   obtain rfl : x = genericPoint X := by
     by_contra hne
     exact hx (by simp [Function.locallyFinsuppWithin.single_apply, hne])
-  have h1 := coheight_add_height_eq_topologicalKrullDim κ z
-  rw [← (genericPoint_spec X).height_eq_topologicalKrullDim, ← hyx, ← hzy,
-    height_eq_toNat_trdeg_residueField κ z] at h1
-  refine hz ?_
-  generalize (Algebra.trdeg κ (X.residueField z)).toNat = a at h1
-  have h2 : coheight z + a = (a : ℕ∞) + 1 + 1 := by exact_mod_cast h1
-  have hne : coheight z ≠ ⊤ := fun h ↦ by
-    rw [h, top_add] at h2
-    exact ENat.top_ne_natCast (a + 1 + 1) (by exact_mod_cast h2)
-  lift coheight z to ℕ using hne with c
-  have : c + a = a + 1 + 1 := by exact_mod_cast h2
-  have : c = 2 := by omega
-  exact_mod_cast this
+  have hdim := coheight_add_height_eq_topologicalKrullDim κ z
+  rw [← (genericPoint_spec X).height_eq_topologicalKrullDim, ← hyx, ← hzy, add_assoc,
+    one_add_one_eq_two, add_comm (height z)] at hdim
+  exact hz (WithTop.add_right_cancel (height_ne_top κ z) (by exact_mod_cast hdim))
 
 include κ in
 /-- Commutativity for the fundamental cycle of an integral scheme. -/
@@ -508,6 +472,7 @@ private lemma principalIntersection_comm_single [DecidableEq X] {f g : Γ(X, ⊤
     ⟨i ≫ X ↘ Spec (.of κ)⟩
   have : LocallyOfFiniteType
       ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme ↘ Spec (.of κ)) :=
+    -- The structure morphism was just defined to be this composite.
     inferInstanceAs (LocallyOfFiniteType (i ≫ X ↘ Spec (.of κ)))
   have hs : (Function.locallyFinsuppWithin.single v 1 : AlgebraicCycle X ℤ) =
       AlgebraicCycle.map i height height
@@ -518,7 +483,7 @@ private lemma principalIntersection_comm_single [DecidableEq X] {f g : Γ(X, ⊤
     ← map_principalIntersection]
   refine congrArg _ (principalIntersection_comm_genericPoint κ fun y hy hyg ↦ ?_)
   by_contra hyf
-  rw [← Scheme.preimage_basicOpen_top] at hyf hyg
+  rw [← Scheme.preimage_basicOpen_top, Scheme.Hom.mem_preimage] at hyf hyg
   have hd := coheight_add_height_subschemeι_vanishingIdeal_closure_singleton κ v y
   rw [hy, add_comm] at hd
   exact h (i y) ((mem_range_subschemeι_vanishingIdeal_closure_singleton_iff v _).mp ⟨y, rfl⟩) hyf

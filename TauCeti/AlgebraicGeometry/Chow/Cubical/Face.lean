@@ -70,16 +70,14 @@ private def facePullback (i : Fin (n + 1)) (ε : Bool) :
 private lemma facePullback_apply (i : Fin (n + 1)) (ε : Bool)
     (α : AlgebraicCycle 𝔸(ULift.{u} (Fin (n + 1)); X) ℤ) (y : 𝔸(ULift.{u} (Fin n); X)) :
     facePullback i ε α y = principalIntersection (cubeFaceEquation X i (if ε then 1 else 0)) α
-      (cubeFace X i (if ε then 1 else 0) y) :=
-  Function.locallyFinsupp.comap_apply _ _ _ _ y
+      (cubeFace X i (if ε then 1 else 0) y) := by
+  rw [facePullback, AddMonoidHom.mk'_apply, Function.locallyFinsupp.comap_apply]
 
 include k in
 private lemma facePullback_mem_cubicalCycles (i : Fin (n + 1)) (ε : Bool)
     {α : AlgebraicCycle 𝔸(ULift.{u} (Fin (n + 1)); X) ℤ} (hα : α ∈ cubicalCycles X j (n + 1)) :
     facePullback i ε α ∈ cubicalCycles X j n := by
   let F := cubeFace X i (if ε then 1 else 0)
-  let : LocallyOfFiniteType (𝔸(ULift.{u} (Fin (n + 1)); X) ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType ((𝔸(ULift.{u} (Fin (n + 1)); X) ↘ X) ≫ X ↘ Spec (.of k)))
   refine mem_cubicalCycles_iff.mpr fun y hy ↦ ?_
   rw [Function.mem_support, facePullback_apply] at hy
   obtain ⟨v, hv, hvy, -, hh⟩ := exists_height_add_one_eq_of_mem_support_principalIntersection k
@@ -111,8 +109,9 @@ theorem cubicalFace_apply (i : Fin (n + 1)) (ε : Bool) (α : cubicalCycles X j 
     (y : 𝔸(ULift.{u} (Fin n); X)) :
     (cubicalFace k j i ε α : AlgebraicCycle _ ℤ) y =
       principalIntersection (cubeFaceEquation X i (if ε then 1 else 0)) (α : AlgebraicCycle _ ℤ)
-        (cubeFace X i (if ε then 1 else 0) y) :=
-  facePullback_apply i ε _ y
+        (cubeFace X i (if ε then 1 else 0) y) := by
+  simp only [cubicalFace, AddMonoidHom.codRestrict_apply, AddMonoidHom.comp_apply,
+    AddSubgroup.subtype_apply, facePullback_apply]
 
 /-- **Faces as intersections.** The pushforward of `∂_i^ε α` along the inclusion of the face is the
 intersection `(x_i - ε) · α`. -/
@@ -146,8 +145,6 @@ theorem cubicalFace_eq_zero (i : Fin (n + 1)) (ε : Bool) {α : cubicalCycles X 
     (h : ∀ v ∈ (α : AlgebraicCycle _ ℤ).support,
       Disjoint (closure {v}) (Set.range (cubeFace X i (if ε then 1 else 0)))) :
     cubicalFace k j i ε α = 0 := by
-  let : LocallyOfFiniteType (𝔸(ULift.{u} (Fin (n + 1)); X) ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType ((𝔸(ULift.{u} (Fin (n + 1)); X) ↘ X) ≫ X ↘ Spec (.of k)))
   ext y
   refine Function.notMem_support.mp fun hy ↦ ?_
   rw [Function.mem_support, cubicalFace_apply] at hy
@@ -167,7 +164,7 @@ private lemma height_add_one_ne_of_mem_support {α : cubicalCycles X j (n + 2)} 
   obtain ⟨z, rfl⟩ : y ∈ Set.range (cubeFace X l (if δ then 1 else 0)) := by
     rw [mem_range_cubeFace_iff,
       ← cubeFace_appTop_cubeFaceEquation_succAbove i l (if ε then 1 else 0),
-      ← Scheme.preimage_basicOpen_top]
+      ← Scheme.preimage_basicOpen_top, Scheme.Hom.mem_preimage]
     exact hl
   obtain ⟨hdim, hadm⟩ := mem_admissibleCubePoints_iff.mp (mem_cubicalCycles_iff.mp α.property hv)
   -- The double face of the closure of `v` has dimension at most `j + n`.
@@ -203,8 +200,6 @@ private lemma map_cubicalFace_cubicalFace (i : Fin (n + 2)) (l : Fin (n + 1)) (�
 theorem cubicalFace_comp_cubicalFace (i : Fin (n + 2)) (l : Fin (n + 1)) (ε δ : Bool) :
     (cubicalFace k j l δ).comp (cubicalFace (X := X) k j i ε) =
       (cubicalFace k j (l.predAbove i) ε).comp (cubicalFace k j (i.succAbove l) δ) := by
-  let : LocallyOfFiniteType (𝔸(ULift.{u} (Fin (n + 2)); X) ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType ((𝔸(ULift.{u} (Fin (n + 2)); X) ↘ X) ≫ X ↘ Spec (.of k)))
   ext1 α
   refine Subtype.ext (AlgebraicCycle.map_height_injective_of_isClosedImmersion
     (cubeFace X l (if δ then 1 else 0) ≫ cubeFace X i (if ε then 1 else 0)) ?_)

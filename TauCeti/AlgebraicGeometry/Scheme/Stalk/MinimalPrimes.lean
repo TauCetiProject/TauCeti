@@ -22,8 +22,7 @@ this correspondence the minimal primes of `𝒪_{X,x}` are the primes `𝔭_ξ` 
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.Scheme.coheight_fromSpecStalk` and
-  `TauCeti.AlgebraicGeometry.Scheme.bijOn_fromSpecStalk`: the primes of height `c` of `𝒪_{X,x}` are
+* `TauCeti.AlgebraicGeometry.Scheme.bijOn_fromSpecStalk`: the primes of height `c` of `𝒪_{X,x}` are
   the points of codimension `c` specializing to `x`.
 * `TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_mem_minimalPrimes_iff`: for
   a generization `η ⤳ x`, the prime `𝔭_η` is a minimal prime of `𝒪_{X,x}` exactly when `η` is the
@@ -51,16 +50,6 @@ theorem eq_of_comap_stalkSpecializes_maximalIdeal_eq {η η' : X} (h : η ⤳ x)
     η = η' :=
   (specializes_of_comap_stalkSpecializes_maximalIdeal_le h h' heq.le).antisymm
     (specializes_of_comap_stalkSpecializes_maximalIdeal_le h' h heq.ge) |>.eq
-
-/-- The codimension in `X` of the image of a point of `Spec 𝒪_{X,x}` is the height of the
-corresponding prime. -/
-theorem coheight_fromSpecStalk (q : Spec (X.presheaf.stalk x)) :
-    Order.coheight (X.fromSpecStalk x q) = q.asIdeal.height := by
-  have hq : X.fromSpecStalk x q ⤳ x := Scheme.range_fromSpecStalk.subset ⟨q, rfl⟩
-  have : q.asIdeal.IsPrime := q.isPrime
-  obtain ⟨η, hη, h, hηq⟩ := exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq q.asIdeal
-  rw [← hη, eq_of_comap_stalkSpecializes_maximalIdeal_eq hq h
-    ((comap_stalkSpecializes_maximalIdeal_fromSpecStalk q hq).trans hηq.symm)]
 
 /-- The primes of height `c` of `𝒪_{X,x}` are the points of codimension `c` of `X` specializing
 to `x`. -/

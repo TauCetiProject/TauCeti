@@ -53,6 +53,8 @@ sections as polynomial variables, also after evaluation along an algebra map.
   `Spec (.of A) ⟶ 𝔸(n; Spec (.of R))` attached to a coordinate tuple `x : n → A`.
 * `AlgebraicGeometry.AffineSpace.isLocallyNoetherian`: affine space in finitely many coordinates
   over a locally Noetherian scheme is locally Noetherian.
+* `AlgebraicGeometry.AffineSpace.locallyOfFiniteType_over`: affine space in finitely many
+  coordinates over a scheme locally of finite type over `B` is locally of finite type over `B`.
 -/
 
 public section
@@ -70,6 +72,13 @@ Noetherian. -/
 instance isLocallyNoetherian (n : Type u) [Finite n] (S : Scheme.{u}) [IsLocallyNoetherian S] :
     IsLocallyNoetherian 𝔸(n; S) :=
   LocallyOfFiniteType.isLocallyNoetherian (𝔸(n; S) ↘ S)
+
+/-- Affine space in finitely many coordinates over a scheme locally of finite type over `B` is
+locally of finite type over `B`. -/
+instance locallyOfFiniteType_over (n : Type u) [Finite n] (S B : Scheme.{u}) [S.Over B]
+    [LocallyOfFiniteType (S ↘ B)] : LocallyOfFiniteType (𝔸(n; S) ↘ B) := by
+  rw [← comp_over (𝔸(n; S) ↘ S) B]
+  infer_instance
 
 /-- Restricting the coordinates before pulling them back along `homOfVector` gives the
 corresponding restricted entries of the coordinate family. -/

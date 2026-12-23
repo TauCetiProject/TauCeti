@@ -237,7 +237,10 @@ lemma cubeFaceEquation_def (i : Fin (n + 1)) (a : Γ(S, ⊤)) :
       coord S (ULift.up i) - (𝔸(ULift.{u} (Fin (n + 1)); S) ↘ S).appTop a :=
   (rfl)
 
-private lemma cubeFace_appTop_over_appTop (i : Fin (n + 1)) (a b : Γ(S, ⊤)) :
+/-- A face pulls the function on the cube induced by a function `b` on the base back to the function
+on the smaller cube induced by `b`. -/
+@[simp]
+lemma cubeFace_appTop_over_appTop (i : Fin (n + 1)) (a b : Γ(S, ⊤)) :
     (cubeFace S i a).appTop ((𝔸(ULift.{u} (Fin (n + 1)); S) ↘ S).appTop b) =
       (𝔸(ULift.{u} (Fin n); S) ↘ S).appTop b := by
   rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, comp_over]
@@ -265,20 +268,17 @@ lemma mem_range_cubeFace_iff {i : Fin (n + 1)} {a : Γ(S, ⊤)}
       y ∉ 𝔸(ULift.{u} (Fin (n + 1)); S).basicOpen (cubeFaceEquation S i a) := by
   constructor
   · rintro ⟨x, rfl⟩ h
-    have h' : x ∈ cubeFace S i a ⁻¹ᵁ
-        𝔸(ULift.{u} (Fin (n + 1)); S).basicOpen (cubeFaceEquation S i a) := h
-    rw [Scheme.preimage_basicOpen_top, cubeFace_appTop_cubeFaceEquation_self,
-      Scheme.basicOpen_zero] at h'
-    exact h'
+    rw [← Scheme.Hom.mem_preimage, Scheme.preimage_basicOpen_top,
+      cubeFace_appTop_cubeFaceEquation_self, Scheme.basicOpen_zero] at h
+    exact h
   · intro hy
     -- The equation vanishes on the residue field of `y`, whose spectrum then maps to the face.
     let f := 𝔸(ULift.{u} (Fin (n + 1)); S).fromSpecResidueField y
     have hf : f.appTop (cubeFaceEquation S i a) = 0 := by
       rw [← basicOpen_eq_bot_iff, ← Scheme.preimage_basicOpen_top, eq_bot_iff]
       intro x hx
-      have hx' : f x ∈ 𝔸(ULift.{u} (Fin (n + 1)); S).basicOpen (cubeFaceEquation S i a) := hx
-      rw [Scheme.fromSpecResidueField_apply] at hx'
-      exact hy hx'
+      rw [Scheme.Hom.mem_preimage, Scheme.fromSpecResidueField_apply] at hx
+      exact hy hx
     have hfac : (f ≫ cubeForget S i) ≫ cubeFace S i a = f := by
       apply hom_ext (by simp)
       rintro ⟨k⟩
