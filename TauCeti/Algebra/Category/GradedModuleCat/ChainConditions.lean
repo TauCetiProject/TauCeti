@@ -9,6 +9,9 @@ public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 public import Mathlib.RingTheory.Artinian.Module
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
+import TauCeti.Algebra.Category.ModuleCat.Artinian
+import TauCeti.Algebra.Category.ModuleCat.Noetherian
+import TauCeti.CategoryTheory.Subobject.Functor
 
 /-!
 # Chain conditions on graded modules
@@ -16,8 +19,10 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 The graded submodules of a graded module `M` are its subobjects in the abelian category of graded
 modules. This file shows that they satisfy the ascending (descending) chain condition, that is,
 that `M` is a Noetherian (Artinian) object, as soon as all submodules of the underlying module do,
-over the algebra or over the base ring. In particular both hold for every graded module that is
-finite-dimensional over a base field, whatever the algebra.
+over the algebra or over the base ring. The reason is that the forgetful functor to modules
+preserves monomorphisms and reflects isomorphisms, and such a functor reflects both chain
+conditions. In particular both hold for every graded module that is finite-dimensional over a base
+field, whatever the algebra.
 
 The descending chain condition on graded submodules is strictly weaker than the one on all
 submodules: for a field `k`, the regular module over `k[x, x⁻¹]` with `x` in degree one is simple as
@@ -29,8 +34,6 @@ multiplicities (`CategoryTheory.exists_compositionSeries_of_isNoetherianObject_i
 
 ## Main results
 
-* `TauCeti.GradedModuleCat.range_subobject_arrow_strictMono`: the underlying submodule of a graded
-  submodule is a strictly monotone function of it.
 * `TauCeti.GradedModuleCat.isNoetherianObject_of_isNoetherian` and
   `TauCeti.GradedModuleCat.isArtinianObject_of_isArtinian`: a graded module that is Noetherian
   (Artinian) as a module is a Noetherian (Artinian) object.
@@ -55,34 +58,17 @@ universe uk uA v
 variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A] {𝒜 : ℤ → Submodule k A}
   (M : GradedModuleCat.{v} 𝒜)
 
-/-- The underlying submodule of a graded submodule of `M` is a strictly monotone function of it. -/
-theorem range_subobject_arrow_strictMono :
-    StrictMono fun B : Subobject M ↦ LinearMap.range B.arrow.hom := by
-  have hinj (B : Subobject M) : Function.Injective B.arrow.hom :=
-    (mono_iff_injective B.arrow).1 inferInstance
-  have hcomp {B B' : Subobject M} (h : B ≤ B') (x : (B : GradedModuleCat.{v} 𝒜)) :
-      B'.arrow.hom ((Subobject.ofLE B B' h).hom x) = B.arrow.hom x := by
-    rw [← LinearMap.comp_apply, ← hom_comp, Subobject.ofLE_arrow]
-  refine fun B B' h ↦ lt_of_le_of_ne ?_
-    fun (hB : LinearMap.range B.arrow.hom = LinearMap.range B'.arrow.hom) ↦ h.not_ge ?_
-  · rintro _ ⟨x, rfl⟩
-    exact ⟨(Subobject.ofLE B B' h.le).hom x, hcomp h.le x⟩
-  · have hsurj : Function.Surjective (Subobject.ofLE B B' h.le).hom := fun y ↦ by
-      obtain ⟨x, hx⟩ : B'.arrow.hom y ∈ LinearMap.range B.arrow.hom := hB ▸ ⟨y, rfl⟩
-      exact ⟨x, hinj B' ((hcomp h.le x).trans hx)⟩
-    have : IsIso (Subobject.ofLE B B' h.le) := (isIso_iff_bijective _).2
-      ⟨(mono_iff_injective _).1 inferInstance, hsurj⟩
-    exact Subobject.le_of_comm (inv (Subobject.ofLE B B' h.le)) (by simp)
-
 /-- A graded module that is Noetherian as a module is a Noetherian object: its graded submodules
 satisfy the ascending chain condition. -/
 instance isNoetherianObject_of_isNoetherian [IsNoetherian A M] : IsNoetherianObject M :=
-  ⟨(range_subobject_arrow_strictMono M).wellFoundedGT⟩
+  have : IsNoetherianObject (toModuleCat.obj M) := (ModuleCat.isNoetherianObject_iff _).2 ‹_›
+  toModuleCat.isNoetherianObject_of_obj M
 
 /-- A graded module that is Artinian as a module is an Artinian object: its graded submodules
 satisfy the descending chain condition. -/
 instance isArtinianObject_of_isArtinian [IsArtinian A M] : IsArtinianObject M :=
-  ⟨(range_subobject_arrow_strictMono M).wellFoundedLT⟩
+  have : IsArtinianObject (toModuleCat.obj M) := ⟨(ModuleCat.isArtinianObject_iff _).2 ‹_›⟩
+  toModuleCat.isArtinianObject_of_obj M
 
 /-- A graded module that is Noetherian over the base ring is a Noetherian object. In particular a
 graded module finite over a Noetherian base ring is one, whatever the algebra. -/

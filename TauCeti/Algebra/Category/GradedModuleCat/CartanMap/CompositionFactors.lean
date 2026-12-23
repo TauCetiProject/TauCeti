@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.SimpleFamily
 public import TauCeti.CategoryTheory.Abelian.Subobject.JordanHolder
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Class
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Subobject
 
 /-!
 # Graded Cartan entries count graded composition factors
@@ -88,41 +89,12 @@ theorem laurentK0_of_eq_sum_cokernel (M : (gradedFiniteModules 𝒜).FullSubcate
       ∑ i : Fin n, LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜)
         ⟨cokernel (Subobject.ofLE (s i.castSucc) (s i.succ) (hs i.castSucc_le_succ)),
           (gradedFiniteModules 𝒜).prop_of_epi (cokernel.π _) (hfin i.succ)⟩ := by
-  -- The chain is a finite flag of `M`, whose pieces are the cokernels.
-  let D : Fin (n + 1) ⥤ MonoOver M :=
-    { obj i :=
-        have : Mono (ObjectProperty.homMk (s i).arrow : ⟨_, hfin i⟩ ⟶ M) :=
-          (gradedFiniteModules 𝒜).ι.mono_of_mono_map (inferInstanceAs (Mono (s i).arrow))
-        MonoOver.mk (ObjectProperty.homMk (s i).arrow : ⟨_, hfin i⟩ ⟶ M)
-      map f := MonoOver.homMk (ObjectProperty.homMk (Subobject.ofLE _ _ (hs (leOfHom f))))
-        ((gradedFiniteModules 𝒜).ι.map_injective (Subobject.ofLE_arrow _)) }
-  have hD (i : Fin n) : (⟨D⟩ : Filtration M (Fin (n + 1))).flagStep i =
-      ObjectProperty.homMk (Subobject.ofLE (s i.castSucc) (s i.succ) (hs i.castSucc_le_succ)) :=
-    Filtration.flagStep_mk D i
-  let F : ExactStructure.FiniteFlag (gradedFiniteModulesExactStructure 𝒜).toExactStructure ⊤ M n :=
-    { filtration := ⟨D⟩
-      bottom := IsZero.of_full_of_faithful_of_isZero (gradedFiniteModules 𝒜).ι _
-        ((isZero_zero _).of_iso ((Subobject.isoOfEq _ _ h₀).trans Subobject.botCoeIsoZero))
-      top :=
-        have : IsIso (s (Fin.last n)).arrow := (Subobject.isIso_arrow_iff_eq_top _).2 h₁
-        let e : (⟨_, hfin (Fin.last n)⟩ : (gradedFiniteModules 𝒜).FullSubcategory) ≅ M :=
-          ObjectProperty.isoMk _ (asIso (s (Fin.last n)).arrow)
-        e.isIso_hom
-      piece i := ⟨cokernel (Subobject.ofLE (s i.castSucc) (s i.succ) (hs i.castSucc_le_succ)),
-        (gradedFiniteModules 𝒜).prop_of_epi (cokernel.π _) (hfin i.succ)⟩
-      π i := ObjectProperty.homMk (cokernel.π _)
-      zero i := by
-        rw [hD]
-        exact ObjectProperty.hom_ext _ (cokernel.condition _)
-      conflation i := by
-        let f := Subobject.ofLE (s i.castSucc) (s i.succ) (hs i.castSucc_le_succ)
-        simp_rw [hD]
-        exact (gradedFiniteModulesExactStructure_conflation_iff _).2
-          { exact := ShortComplex.exact_cokernel f
-            mono_f := inferInstanceAs (Mono f)
-            epi_g := inferInstanceAs (Epi (cokernel.π f)) }
-      factor _ := trivial }
-  exact F.obj_eq_sum_piece ⟨LaurentK0.of.{uA} _, fun _ ↦ LaurentK0.of_conflation.{uA} _⟩
+  simpa only [ExactStructure.FiniteFlag.piece_ofSubobjects] using
+    (ExactStructure.FiniteFlag.ofSubobjects (Q := ⊤) isExtensionClosed_gradedFiniteModules s hs hfin
+      h₀ h₁ fun _ ↦ trivial).obj_eq_sum_piece ⟨LaurentK0.of.{uA} _, fun _ hS ↦
+        LaurentK0.of_conflation.{uA} _ <| (gradedFiniteModulesExactStructure_conflation_iff _).2 <|
+          (ExactStructure.abelian_conflation _).1 <|
+            (ExactStructure.fullSubcategory_conflation_iff _ _).1 hS⟩
 
 /-! ### Counting composition factors -/
 
