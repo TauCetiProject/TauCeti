@@ -295,9 +295,7 @@ theorem existsUnique_hom_comp_eq_comp_projModelVariableChangeIso_hom (e : X ≅ 
     VariableChange.eq_of_forall_affineOpens_map_eq _ _ fun U ↦
     (uniq U (localι_comp_of_eq hX hX' _ e.hom he h' hC')).trans (hCU U).symm⟩
   -- over every affine open, both sides are induced by the restriction of `C`
-  have H := hCs U
-  rw [← hCU U] at H
-  obtain ⟨h₁, h₂⟩ := H
+  obtain ⟨h₁, h₂⟩ := (hCU U).symm ▸ hCs U
   subst hW
   rw [← Category.assoc, h₂, Category.assoc, Category.assoc, localι_fst, localι_fst_assoc,
     eqToHom_refl, Category.id_comp, projModelBaseChange_projModelVariableChangeIso_hom]
