@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 import Mathlib.LinearAlgebra.Basis.Submodule
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.LinearAlgebra.Basis.Filtration
 import TauCeti.LinearAlgebra.Dual.Lattice
 
@@ -90,6 +91,11 @@ def filtrationLattice (ϖ : A) (F : ℤ → Submodule K D) : Submodule A (B ⊗[
 
 variable {ϖ : A} {F : ℤ → Submodule K D} {G : ℤ → Submodule K D'}
 
+/-- `Fil⁰ (B ⊗ D)` is the `A`-span of the vectors `t⁻ⁱ ⊗ x` with `x ∈ F i`. -/
+theorem filtrationLattice_def :
+    filtrationLattice B ϖ F = span A (⋃ i, (fun x ↦ (algebraMap A B ϖ ^ (-i)) ⊗ₜ[K] x) '' F i) :=
+  (rfl)
+
 /-- The generators: `t⁻ⁱ ⊗ x` lies in `Fil⁰ (B ⊗ D)` for `x ∈ F i`. -/
 theorem zpow_neg_tmul_mem_filtrationLattice {i : ℤ} {x : D} (hx : x ∈ F i) :
     (algebraMap A B ϖ ^ (-i)) ⊗ₜ[K] x ∈ filtrationLattice B ϖ F :=
@@ -103,6 +109,7 @@ theorem filtrationLattice_le_iff {P : Submodule A (B ⊗[K] D)} :
   simp only [Set.subset_def, Set.mem_preimage, SetLike.mem_coe]
 
 /-- `Fil⁰ (B ⊗ D)` is monotone in the filtration. -/
+@[gcongr]
 theorem filtrationLattice_mono {F' : ℤ → Submodule K D} (h : F ≤ F') :
     filtrationLattice B ϖ F ≤ filtrationLattice B ϖ F' :=
   filtrationLattice_le_iff.mpr fun _ _ hx ↦ zpow_neg_tmul_mem_filtrationLattice (h _ hx)
@@ -129,41 +136,16 @@ private theorem zpow_mul_algebraMap_mem_one {n : ℤ} (hn : 0 ≤ n) (c : K) :
   lift n to ℕ using hn
   exact mem_one.mpr ⟨ϖ ^ n * algebraMap K A c, by simp [IsScalarTower.algebraMap_apply K A B]⟩
 
-/-- If `ϖ` is a nonzero nonunit of `A ⊆ B`, a negative power of `t` times a nonzero scalar of `K`
-does not lie in `A`. -/
-private theorem eq_zero_of_zpow_mul_algebraMap_mem_one [FaithfulSMul A B] (hϖ : ϖ ≠ 0)
-    (hϖu : ¬IsUnit ϖ) {n : ℤ} (hn : n < 0) {c : K}
-    (h : algebraMap A B ϖ ^ n * algebraMap K B c ∈ (1 : Submodule A B)) : c = 0 := by
-  by_contra hc
-  have ht : algebraMap A B ϖ ≠ 0 :=
-    (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective A B)).mpr hϖ
-  have hc' : algebraMap K B c ≠ 0 := (map_ne_zero_iff _ (algebraMap K B).injective).mpr hc
-  obtain ⟨a, ha⟩ := mem_one.mp h
-  obtain ⟨a', ha'⟩ := mem_one.mp <| zpow_mul_algebraMap_mem_one (A := A) (B := B) (ϖ := ϖ)
-    (show 0 ≤ -1 - n by omega) c⁻¹
-  -- `t⁻¹ = (tⁿ c) (t^(-1-n) c⁻¹)` would lie in `A`, making `ϖ` a unit.
-  refine hϖu (IsUnit.of_mul_eq_one (a * a') (FaithfulSMul.algebraMap_injective A B ?_))
-  have e : algebraMap A B ϖ * algebraMap A B ϖ ^ n * algebraMap A B ϖ ^ (-1 - n) = 1 := by
-    rw [← zpow_one_add₀ ht, ← zpow_add₀ ht, show 1 + n + (-1 - n) = 0 by ring, zpow_zero]
-  rw [map_mul, map_mul, ha, ha', map_one, map_inv₀]
-  calc _ = (algebraMap A B ϖ * algebraMap A B ϖ ^ n * algebraMap A B ϖ ^ (-1 - n)) *
-        (algebraMap K B c * (algebraMap K B c)⁻¹) := by ring
-    _ = 1 := by rw [e, mul_inv_cancel₀ hc', one_mul]
-
 /-- If `ϖ` is a nonzero nonunit of `A ⊆ B` and `c t^(j - 1) ∈ t^j A` for a scalar `c` of `K`,
 then `c = 0`. -/
 private theorem eq_zero_of_smul_zpow_sub_one_mem_span [FaithfulSMul A B] (hϖ : ϖ ≠ 0)
     (hϖu : ¬IsUnit ϖ) {j : ℤ} {c : K}
     (h : c • algebraMap A B ϖ ^ (j - 1) ∈ span A {algebraMap A B ϖ ^ j}) : c = 0 := by
-  have ht : algebraMap A B ϖ ≠ 0 :=
-    (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective A B)).mpr hϖ
-  obtain ⟨a, ha⟩ := mem_span_singleton.mp h
-  refine eq_zero_of_zpow_mul_algebraMap_mem_one (B := B) hϖ hϖu (show (-1 : ℤ) < 0 by omega)
-    (mem_one.mpr ⟨a, ?_⟩)
-  have hpow : algebraMap A B ϖ ^ (j - 1) = algebraMap A B ϖ ^ (-1 : ℤ) * algebraMap A B ϖ ^ j := by
-    rw [← zpow_add₀ ht, neg_add_eq_sub]
-  rw [Algebra.smul_def, Algebra.smul_def, hpow] at ha
-  exact mul_right_cancel₀ (zpow_ne_zero j ht) (by rw [ha]; ring)
+  by_contra hc
+  -- Dividing by `c` would give `t^(j - 1) ∈ t^j A`.
+  have hmem := smul_of_tower_mem _ c⁻¹ h
+  rw [inv_smul_smul₀ hc, algebraMap_zpow_mem_span_singleton_zpow_iff hϖ hϖu] at hmem
+  omega
 
 /-! ### Linear forms and the recovery of the filtration -/
 
