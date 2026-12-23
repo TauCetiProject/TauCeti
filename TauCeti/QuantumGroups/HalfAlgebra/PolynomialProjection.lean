@@ -33,6 +33,9 @@ integral domain the condition is that the norms are not zero.
 * `TauCeti.freePairing_ι_pow_left`: the pairing with `θᵢ^n` in terms of `freeToPolynomial`, without
   a condition on the norms.
 * `TauCeti.halfPairing_generator_pow_left`: the pairing with `θᵢ^n` in terms of `halfToPolynomial`.
+* `TauCeti.halfToPolynomial_halfRemove`: `halfToPolynomial` turns the skew derivative of the half
+  algebra into the `χᵢᵢ`-derivative of polynomials.
+* `TauCeti.coeff_zero_halfToPolynomial`: the constant coefficient is the augmentation.
 * `TauCeti.halfToPolynomial_aeval`: `halfToPolynomial` is a left inverse of the evaluation of
   polynomials at `θᵢ`.
 
@@ -99,15 +102,15 @@ variable (hχ : ∀ i j, χ i j = χ j i)
 for `j ≠ i`, over a commutative ring `R`, for a symmetric `χ` such that the norm of every power of
 `θᵢ` is regular in `R`. -/
 def halfToPolynomial (i : I)
-    (h : ∀ n : ℕ, IsRegular (freePairing χ (ι R i ^ n) (ι R i ^ n))) :
+    (h : ∀ n : ℕ, IsLeftRegular (freePairing χ (ι R i ^ n) (ι R i ^ n))) :
     Half χ hχ →ₐ[R] R[X] :=
   halfLift χ hχ (freeToPolynomial R i) fun x hx => by
     ext n
-    refine (h n).left.mul_left_eq_zero_iff.1 ?_
+    refine (h n).mul_left_eq_zero_iff.1 ?_
     rw [← freePairing_ι_pow_left, (isSymm_freePairing χ hχ).eq]
     exact mem_halfRadical.1 hx _
 
-variable {i : I} (h : ∀ n : ℕ, IsRegular (freePairing χ (ι R i ^ n) (ι R i ^ n)))
+variable {i : I} (h : ∀ n : ℕ, IsLeftRegular (freePairing χ (ι R i ^ n) (ι R i ^ n)))
 
 @[simp]
 theorem halfToPolynomial_halfMk (x : FreeAlgebra R I) :
@@ -123,6 +126,30 @@ theorem halfToPolynomial_generator_self :
 theorem halfToPolynomial_generator_of_ne {j : I} (hj : j ≠ i) :
     halfToPolynomial χ hχ i h (halfGenerator χ hχ j) = 0 := by
   rw [← halfMk_ι, halfToPolynomial_halfMk, freeToPolynomial_ι_of_ne hj]
+
+/-- The constant coefficient of the image under `halfToPolynomial` is the augmentation. -/
+@[simp]
+theorem coeff_zero_halfToPolynomial (x : Half χ hχ) :
+    (halfToPolynomial χ hχ i h x).coeff 0 = halfAugmentation χ hχ x := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
+  rw [halfToPolynomial_halfMk, coeff_zero_freeToPolynomial, halfAugmentation_halfMk]
+
+/-- `halfToPolynomial` turns the skew derivative `halfRemove χ hχ i` into the `χᵢᵢ`-derivative of
+polynomials. -/
+theorem halfToPolynomial_halfRemove (x : Half χ hχ) :
+    halfToPolynomial χ hχ i h (halfRemove χ hχ i x) =
+      qDerivative (χ i i) (halfToPolynomial χ hχ i h x) := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
+  rw [halfRemove_halfMk, halfToPolynomial_halfMk, halfToPolynomial_halfMk,
+    freeToPolynomial_freeRemove]
+
+/-- The coefficients of the image of `halfRemove χ hχ i x` under `halfToPolynomial`: the coefficient
+of `X^n` is `1 + χᵢᵢ + ⋯ + χᵢᵢ^n` times the coefficient of `X^(n+1)` in the image of `x`. -/
+theorem coeff_halfToPolynomial_halfRemove (x : Half χ hχ) (n : ℕ) :
+    (halfToPolynomial χ hχ i h (halfRemove χ hχ i x)).coeff n =
+      (∑ m ∈ Finset.range (n + 1), χ i i ^ m) *
+        (halfToPolynomial χ hχ i h x).coeff (n + 1) := by
+  rw [halfToPolynomial_halfRemove, coeff_qDerivative, mul_comm]
 
 /-- The pairing with `θᵢ^n` is the norm of `θᵢ^n` times the coefficient of `X^n` in the image under
 `halfToPolynomial`. -/
