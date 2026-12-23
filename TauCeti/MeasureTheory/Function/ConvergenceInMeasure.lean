@@ -69,6 +69,9 @@ with families converging in measure
   countably generated filter, with measurability required only eventually.
 * `MeasureTheory.TendstoInMeasure.bdd_smul`: pointwise scalar multiplication by a uniformly
   bounded function preserves convergence in measure without measurability or finiteness.
+* `MeasureTheory.TendstoInMeasure.of_norm_le_mul`: a family dominated pointwise by a constant
+  multiple of a real family tending to `0` in measure tends to `0` in measure, without
+  measurability or finiteness.
 * `MeasureTheory.tendstoInMeasure_of_tendsto_integral_norm_sq`: convergence in mean square
   implies convergence in measure for any measure and filter.
 * `MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem`: on a finite measure space, the
@@ -753,6 +756,23 @@ theorem TendstoInMeasure.bdd_smul [SeminormedAddCommGroup 𝕜] [PseudoMetricSpa
         hx.trans ((dist_smul_pair (c x) (f i x) (g x)).trans <| by
           rw [dist_zero_right]
           exact mul_le_mul_of_nonneg_right ((hc x).trans (le_max_left C 1)) dist_nonneg)
+
+/-- A family dominated pointwise by a constant multiple of a real family tending to `0` in measure
+tends to `0` in measure, with no measurability or finite-measure assumptions. -/
+theorem TendstoInMeasure.of_norm_le_mul [SeminormedAddCommGroup E] {f : ι → α → E}
+    {g : ι → α → ℝ} {K : ℝ} (hg : TendstoInMeasure μ g l 0) (hle : ∀ i x, ‖f i x‖ ≤ K * g i x) :
+    TendstoInMeasure μ f l 0 := by
+  rw [tendstoInMeasure_iff_norm] at hg ⊢
+  intro ε hε
+  have hK : 0 < |K| + 1 := by positivity
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (hg (ε / (|K| + 1)) (div_pos hε hK)) (fun _ ↦ zero_le) fun i ↦ measure_mono fun x hx ↦ ?_
+  simp only [Set.mem_ofPred_eq, Pi.zero_apply, sub_zero] at hx ⊢
+  rw [div_le_iff₀ hK]
+  calc ε ≤ ‖f i x‖ := hx
+    _ ≤ K * g i x := hle i x
+    _ ≤ |K| * ‖g i x‖ := by rw [Real.norm_eq_abs, ← abs_mul]; exact le_abs_self _
+    _ ≤ ‖g i x‖ * (|K| + 1) := by nlinarith [norm_nonneg (g i x)]
 
 /-- Finite sums preserve convergence in measure in any uniform additive commutative group and on
 any measure space. -/

@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Group.Arithmetic
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # The averaged iterate of stochastic approximation
@@ -175,7 +175,7 @@ theorem measurable_averagedIterate [MeasurableSpace E] [MeasurableAdd₂ E]
 
 /-- If the iterates `x (i + 1)` are almost everywhere strongly measurable, so is the averaged
 iterate. -/
-theorem aestronglyMeasurable_averagedIterate [TopologicalSpace E] [IsTopologicalAddGroup E]
+theorem aestronglyMeasurable_averagedIterate [TopologicalSpace E] [ContinuousAdd E]
     [ContinuousConstSMul ℝ E] {P : Measure Ω} (hx : ∀ i, AEStronglyMeasurable (x (i + 1)) P)
     (t : ℕ) : AEStronglyMeasurable (averagedIterate x t) P := by
   have h : AEStronglyMeasurable (fun ω ↦ ∑ i ∈ range t, x (i + 1) ω) P :=
@@ -229,23 +229,12 @@ theorem tendstoInMeasure_inv_sqrt_smul_sum_range_apply_of_norm_le {L : ℕ → �
     TendstoInMeasure P
       (fun (t : ℕ) ω ↦ (√(t : ℝ))⁻¹ • ∑ i ∈ range t, L t i (r i ω)) atTop 0 := by
   obtain ⟨C, hC⟩ := hL
-  have hK : 0 < max C 0 + 1 := by positivity
-  rw [tendstoInMeasure_iff_norm] at hr ⊢
-  intro ε hε
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (hr (ε / (max C 0 + 1)) (div_pos hε hK)) (fun _ ↦ zero_le)
-    fun t ↦ measure_mono fun ω hω ↦ ?_
-  simp only [Set.mem_ofPred_eq, Pi.zero_apply, sub_zero] at hω ⊢
-  have hnn : 0 ≤ (√(t : ℝ))⁻¹ * ∑ i ∈ range t, ‖r i ω‖ := by positivity
-  rw [Real.norm_of_nonneg hnn, div_le_iff₀ hK]
-  -- The linearization term is dominated by `max C 0 + 1` times the hypothesis' quantity.
-  refine hω.trans ?_
-  rw [norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_comm _ (max C 0 + 1),
-    mul_left_comm, mul_sum]
+  -- The linearization term is dominated by `C` times the hypothesis' quantity.
+  refine hr.of_norm_le_mul (K := C) fun t ω ↦ ?_
+  rw [norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_left_comm, mul_sum]
   gcongr
   refine (norm_sum_le _ _).trans (sum_le_sum fun i hi ↦ ?_)
-  exact (L t i).le_of_opNorm_le ((hC t i (mem_range.1 hi)).trans
-    ((le_max_left C 0).trans (le_add_of_nonneg_right zero_le_one))) _
+  exact (L t i).le_of_opNorm_le (hC t i (mem_range.1 hi)) _
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
