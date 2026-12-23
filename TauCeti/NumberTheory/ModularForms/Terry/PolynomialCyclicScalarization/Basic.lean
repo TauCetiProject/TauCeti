@@ -10,17 +10,13 @@ public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
 public import TauCeti.Analysis.ODE.Complex.System
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Wronskian
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
+import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 
 /-!
 # Local solution spaces for polynomial cyclic scalarization
 
-This file completes the local scalarization extension described in
-`TauCetiRoadmap/ModularCovariantDifferentialEquations/README.md`, accepted in
-TauCetiRoadmap PR #5007. The frozen accepted-files packet has SHA256
-`a5b3f7d59b738920afd55b87424cb0aecf9b22a00fa120067dda9b4c5dbdbeb6`.
-
-It constructs the linear equivalence between the local solution space
+This file constructs the linear equivalence between the local solution space
 `matrixODESolutionSpace B V` of the system and the solution space of the bundled scalar equation
 `scalarEquation B ℓ hV hB hℓ hdet`, proves the initial-jet statement, and derives the Wronskian,
 normalized-derivative, and changing-weight Serre-basis consequences from the cyclic construction
@@ -42,12 +38,12 @@ theorem hasDerivAt_extend_of_mem_matrixODESolutionSpace {d : ℕ}
     (X : matrixODESolutionSpace B V) {z : ℂ} (hz : z ∈ V) :
     HasDerivAt (Function.extend Subtype.val X.val 0)
       (B z *ᵥ Function.extend Subtype.val X.val 0 z) z := by
-  obtain ⟨Y, hY, hd⟩ := mem_matrixODESolutionSpace_iff.mp X.property
-  have heq : Function.extend Subtype.val X.val 0 =ᶠ[𝓝 z] Y := by
-    filter_upwards [hV.mem_nhds hz] with w hw
-    exact (Subtype.val_injective.extend_apply X.val 0 ⟨w, hw⟩).trans (hY ⟨w, hw⟩).symm
-  rw [heq.eq_of_nhds]
-  exact (hd z hz).congr_of_eventuallyEq heq
+  have hm : X.val ∈ linearODESolutionSpace (fun z ↦ (B z).mulVecCLM) V :=
+    mem_linearODESolutionSpace_iff.mpr
+      (by simpa only [Matrix.mulVecCLM_apply] using mem_matrixODESolutionSpace_iff.mp X.property)
+  have hd := (mem_linearODESolutionSpace_iff_of_isOpen hV).mp hm ⟨z, hz⟩
+  simpa only [Matrix.mulVecCLM_apply,
+    Subtype.val_injective.extend_apply X.val 0 ⟨z, hz⟩] using hd
 
 /-- Scalarization of the zero extension, as a complex-linear map from local system solutions to
 local solutions of `scalarEquation`. -/
@@ -130,16 +126,9 @@ theorem scalarize_initialJet_on {d : ℕ} (U : Set ℂ) (hU : IsOpen U)
   classical
   rw [iteratedDeriv_scalarize_on B _ X U hU hB
     (fun i ↦ (polynomialCovector_contDiff _ z₀ i).contDiffOn) hX j z₀ hz₀]
-  change rowIter B (polynomialCovector (matrixJetAt B z₀) z₀) j z₀ ⬝ᵥ X z₀ = X z₀ j
-  rw [rowIter_polynomialCovector_at_center B z₀
-    (fun p q ↦ (hB p q z₀ hz₀).contDiffAt (hU.mem_nhds hz₀)) j]
-  simp only [basisRow, dotProduct]
-  rw [Finset.sum_eq_single j]
-  · simp
-  · intro i _ hij
-    have hval : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
-    simp [hval]
-  · simp
+  change (cyclicMatrix B (polynomialCovector (matrixJetAt B z₀) z₀) z₀ *ᵥ X z₀) j = X z₀ j
+  rw [cyclicMatrix_polynomialCovector_at_center B z₀
+    (fun p q ↦ (hB p q z₀ hz₀).contDiffAt (hU.mem_nhds hz₀)), Matrix.one_mulVec]
 
 /-- The actual derivative matrix of scalarized solution columns is the cyclic gauge times the
 original solution matrix. The regularity and system equation are local to the open domain. -/
@@ -209,9 +198,7 @@ theorem iterate_normalizedDerivOfComplex_apply_coe (y : ℂ → ℂ) (n : ℕ) (
       ((2 * Real.pi * I)⁻¹) ^ n * iteratedDeriv n y z := by
   rw [TauCeti.iterate_normalizedDerivOfComplex_apply]
   congr 1
-  apply Filter.EventuallyEq.iteratedDeriv_eq
-  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
-  simp only [Function.comp_apply, ofComplex_apply_of_im_pos hw, coe_mk]
+  exact ((eventuallyEq_coe_comp_ofComplex z.im_pos).fun_comp y).iteratedDeriv_eq n
 
 /-- The actual monic normalized equation is equivalent, in both directions, to the ordinary
 monic equation with converted coefficients. -/
@@ -343,9 +330,9 @@ theorem scalarize_satisfies_serre_equation_on {d : ℕ}
       (fun i ↦ ((hℓ i w hw).contDiffAt (hV.mem_nhds hw)).differentiableAt (by simp))
       (hX w hw)).differentiableAt.differentiableWithinAt
   have hF : AnalyticAt ℂ ((fun w : UpperHalfPlane ↦ scalarize ℓ X w) ∘ ofComplex) (z : ℂ) := by
-    refine (hdiff.analyticAt (hV.mem_nhds hz)).congr ?_
-    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
-    simp only [Function.comp_apply, ofComplex_apply_of_im_pos hw, coe_mk]
+    simpa only [ofComplex_apply] using
+      TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex_of_im_pos (scalarize ℓ X) z.im_pos
+        (hdiff.analyticAt (hV.mem_nhds hz))
   rw [serreCoeffFromNormalized_equation k (d + 1) _ z hF, Fin.sum_univ_castSucc]
   simp only [Fin.lastCases_castSucc, Fin.lastCases_last, one_mul]
   rw [add_comm]

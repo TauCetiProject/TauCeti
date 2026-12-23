@@ -27,6 +27,7 @@ set with unique derivatives), Leibniz's rule
 
 ## Main results
 
+* `TauCeti.iteratedDeriv_sub_pow_at_center`: the derivatives of a shifted monomial at its center.
 * `TauCeti.iteratedDeriv_pow_sub_smul`: the `n`-th derivative of `z ↦ (z - a) ^ p • h z` at `a`
   equals `n.descFactorial p • iteratedDeriv (n - p) h a`, unconditionally for all `n p : ℕ`
   (vanishing automatically when `n < p`).
@@ -60,6 +61,14 @@ namespace TauCeti
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {a : 𝕜}
 
+/-- At the center of a shifted monomial, the derivative of order equal to its degree
+is the factorial of the degree. Derivatives of all other orders vanish there. -/
+theorem iteratedDeriv_sub_pow_at_center (a : 𝕜) (n p : ℕ) :
+    iteratedDeriv n (fun z : 𝕜 ↦ (z - a) ^ p) a =
+      if n = p then (p.factorial : 𝕜) else 0 := by
+  simpa only [sub_self, iteratedDeriv_fun_pow_zero, Nat.cast_ite, Nat.cast_zero] using
+    congrFun (iteratedDeriv_comp_sub_const n (fun z : 𝕜 ↦ z ^ p) a) a
+
 /-- The `n`-th derivative of `z ↦ (z - a) ^ p • h z` at `a` is
 `n.descFactorial p • iteratedDeriv (n - p) h a`: in Leibniz's rule every term other than `j = p`
 differentiates `(z - a) ^ p` the wrong number of times and vanishes at `a`. When `n < p`,
@@ -67,10 +76,6 @@ differentiates `(z - a) ^ p` the wrong number of times and vanishes at `a`. When
 theorem iteratedDeriv_pow_sub_smul (n p : ℕ) {h : 𝕜 → E} (hh : ContDiffAt 𝕜 n h a) :
     iteratedDeriv n (fun z ↦ (z - a) ^ p • h z) a =
       n.descFactorial p • iteratedDeriv (n - p) h a := by
-  have hpow (j : ℕ) : iteratedDeriv j (fun z : 𝕜 ↦ (z - a) ^ p) a =
-      if j = p then (p.factorial : 𝕜) else 0 := by
-    simpa only [sub_self, iteratedDeriv_fun_pow_zero, Nat.cast_ite, Nat.cast_zero] using
-      congrFun (iteratedDeriv_comp_sub_const j (fun w : 𝕜 ↦ w ^ p) a) a
   have hL := iteratedDerivWithin_smul (Set.mem_univ a) uniqueDiffOn_univ (n := n)
     (f := fun z : 𝕜 ↦ (z - a) ^ p) (by fun_prop) hh.contDiffWithinAt
   simp only [iteratedDerivWithin_univ] at hL
@@ -84,10 +89,10 @@ theorem iteratedDeriv_pow_sub_smul (n p : ℕ) {h : 𝕜 → E} (hh : ContDiffAt
     have hjp : j ≠ p := by
       have := Finset.mem_range.mp hj
       omega
-    simp [hpow j, hjp]
+    simp [iteratedDeriv_sub_pow_at_center, hjp]
   · rw [Finset.sum_eq_single_of_mem p (Finset.mem_range.mpr (by omega))
-      fun j _ hj ↦ by simp [hpow j, hj]]
-    simp only [hpow, ↓reduceIte, Nat.cast_smul_eq_nsmul, smul_smul,
+      fun j _ hj ↦ by simp [iteratedDeriv_sub_pow_at_center, hj]]
+    simp only [iteratedDeriv_sub_pow_at_center, ↓reduceIte, Nat.cast_smul_eq_nsmul, smul_smul,
       Nat.descFactorial_eq_factorial_mul_choose, mul_comm (n.choose p)]
 
 /-- The `k`-th derivative of `z ↦ (z - a) ^ p • iteratedDeriv q h z` at `a` equals

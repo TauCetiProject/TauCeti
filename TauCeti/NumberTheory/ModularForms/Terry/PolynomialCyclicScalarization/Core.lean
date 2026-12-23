@@ -17,6 +17,7 @@ public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Algebra.Polynomial.BigOperators
 public import Mathlib.Algebra.Polynomial.Eval.Degree
+public import Mathlib.Algebra.Polynomial.OfFn
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -29,14 +30,13 @@ public import TauCeti.Analysis.ODE.Complex.LinearEquation
 import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 
 /-!
 # Polynomial cyclic covectors for analytic matrix systems
 
-This file implements the local scalarization extension described in
-`TauCetiRoadmap/ModularCovariantDifferentialEquations/README.md`, accepted in
-TauCetiRoadmap PR #5007.  The frozen accepted-files packet has SHA256
-`a5b3f7d59b738920afd55b87424cb0aecf9b22a00fa120067dda9b4c5dbdbeb6`.
+This file constructs polynomial cyclic covectors for supplied analytic matrix systems.
 
 The construction starts with a finite jet recursion.  It does not assume a cyclic vector or a
 fundamental matrix.  Analytic realization and the two inverse maps between solution spaces are
@@ -203,15 +203,14 @@ theorem formalRowJet_cyclicCovectorJet (A : ℕ → Matrix (Fin d) (Fin d) ℂ) 
 
 /-- The component polynomial whose Taylor coefficients are the constructed cyclic jet. -/
 def covectorPolynomial (A : ℕ → Matrix (Fin d) (Fin d) ℂ) (i : Fin d) : Polynomial ℂ :=
-  ∑ n ∈ range d, Polynomial.monomial n ((n.factorial : ℂ)⁻¹ * cyclicCovectorJet A n i)
+  Polynomial.ofFn d fun n ↦ ((n.val.factorial : ℂ)⁻¹ * cyclicCovectorJet A n.val i)
 
 /-- Every component has degree at most `d - 1`. -/
 theorem covectorPolynomial_natDegree_le (A : ℕ → Matrix (Fin d) (Fin d) ℂ) (i : Fin d)
     (hd : 0 < d) : (covectorPolynomial A i).natDegree ≤ d - 1 := by
-  apply Polynomial.natDegree_sum_le_of_forall_le
-  intro n hn
-  simp only [mem_range] at hn
-  exact (Polynomial.natDegree_monomial_le _).trans (by omega)
+  have h := Polynomial.ofFn_natDegree_lt hd
+    (fun n : Fin d ↦ (n.val.factorial : ℂ)⁻¹ * cyclicCovectorJet A n.val i)
+  exact Nat.le_sub_one_of_lt h
 
 /-- The explicit polynomial cyclic covector, centered at `z₀`. -/
 def polynomialCovector (A : ℕ → Matrix (Fin d) (Fin d) ℂ) (z₀ z : ℂ) : Row d :=
@@ -221,21 +220,11 @@ theorem polynomialCovector_apply (A : ℕ → Matrix (Fin d) (Fin d) ℂ) (z₀ 
     (i : Fin d) :
     polynomialCovector A z₀ z i =
       ∑ n ∈ range d, ((n.factorial : ℂ)⁻¹ * cyclicCovectorJet A n i) * (z - z₀) ^ n := by
-  rw [polynomialCovector, covectorPolynomial, Polynomial.eval_finsetSum]
+  rw [polynomialCovector, covectorPolynomial, Polynomial.ofFn_eq_sum_monomial,
+    Polynomial.eval_finsetSum]
   simp only [Polynomial.eval_monomial]
-
-/-- Derivatives of a shifted monomial at its center. -/
-@[simp]
-theorem iteratedDeriv_sub_pow_at_center (z₀ : ℂ) (n m : ℕ) :
-    iteratedDeriv n (fun z : ℂ ↦ (z - z₀) ^ m) z₀ =
-      if n = m then (m.factorial : ℂ) else 0 := by
-  calc
-    _ = iteratedDeriv n (fun z : ℂ ↦ z ^ m) (z₀ - z₀) :=
-      congrFun (iteratedDeriv_comp_sub_const n (fun z : ℂ ↦ z ^ m) z₀) z₀
-    _ = iteratedDeriv n (fun z : ℂ ↦ z ^ m) 0 := by rw [sub_self]
-    _ = _ := by
-      rw [iteratedDeriv_fun_pow_zero]
-      split <;> simp_all
+  exact Fin.sum_univ_eq_sum_range
+    (fun n ↦ (n.factorial : ℂ)⁻¹ * cyclicCovectorJet A n i * (z - z₀) ^ n) d
 
 /-- The polynomial realizes the constructed Taylor jet through order `d - 1`. -/
 theorem iteratedDeriv_polynomialCovector (A : ℕ → Matrix (Fin d) (Fin d) ℂ)
@@ -246,7 +235,7 @@ theorem iteratedDeriv_polynomialCovector (A : ℕ → Matrix (Fin d) (Fin d) ℂ
     funext z
     exact polynomialCovector_apply A z₀ z i]
   rw [iteratedDeriv_fun_sum]
-  · simp only [iteratedDeriv_const_mul_field, iteratedDeriv_sub_pow_at_center]
+  · simp only [iteratedDeriv_const_mul_field, TauCeti.iteratedDeriv_sub_pow_at_center]
     rw [sum_eq_single n]
     · simp only [ite_true]
       have hfac : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
@@ -308,8 +297,7 @@ private theorem contDiffAt_eventually_contDiffAt {f : ℂ → ℂ} {z : ℂ}
     (h : ContDiffAt ℂ ∞ f z) : ∀ᶠ w in 𝓝 z, ContDiffAt ℂ ∞ f w := by
   have ha : AnalyticAt ℂ f z :=
     Complex.analyticAt_iff_eventually_differentiableAt.mpr
-      (((h.of_le (by simp) : ContDiffAt ℂ 1 f z).eventually (by simp)).mono
-        fun _ hw ↦ hw.differentiableAt one_ne_zero)
+      (h.eventually_differentiableAt (by simp))
   exact ha.eventually_analyticAt.mono fun _ hw ↦ hw.contDiffAt
 
 /-- The cyclic-row recursion is equivariant using only the germs at the evaluation point. -/
@@ -567,19 +555,18 @@ theorem companion_scalarEquation_mul_cyclicMatrix {d : ℕ}
   classical
   have hunit : IsUnit (cyclicMatrix B ℓ z).det := isUnit_iff_ne_zero.mpr (hdet z hz)
   ext i j
+  change (((scalarEquation B ℓ hV hB hℓ hdet).companion z) *ᵥ
+    fun k ↦ cyclicMatrix B ℓ z k j) i = successorMatrix B ℓ z i j
   by_cases hi : i.val + 1 < d + 1
-  · simp only [Matrix.mul_apply, LinearEquation.companion_apply, hi, ↓reduceIte, ite_mul,
-      one_mul, zero_mul]
-    rw [Finset.sum_eq_single ⟨i.val + 1, hi⟩
-      (fun k _ hk ↦ by simp [show k.val ≠ i.val + 1 from fun h ↦ hk (Fin.ext h)]) (by simp)]
+  · rw [LinearEquation.companion_mulVec_of_lt _ _ _ _ hi]
     simp [successorMatrix, cyclicMatrix]
-  · have hil : i = Fin.last d := Fin.ext (by simp only [Fin.val_last]; omega)
-    subst hil
-    simp only [Matrix.mul_apply, LinearEquation.companion_apply, hi, ↓reduceIte,
-      scalarEquation_extend_coeff B ℓ hV hB hℓ hdet hz]
-    change (-scalarEquationCoeff B ℓ z ᵥ* cyclicMatrix B ℓ z) j = rowIter B ℓ (d + 1) z j
-    rw [scalarEquationCoeff, neg_neg, Matrix.vecMul_vecMul, Matrix.nonsing_inv_mul _ hunit,
-      Matrix.vecMul_one]
+  · rw [LinearEquation.companion_mulVec_of_not_lt _ _ _ _ hi]
+    simp only [scalarEquation_extend_coeff B ℓ hV hB hℓ hdet hz]
+    have hlast : i = Fin.last d := Fin.ext (by simp only [Fin.val_last]; omega)
+    subst i
+    change (-(scalarEquationCoeff B ℓ z ᵥ* cyclicMatrix B ℓ z)) j = rowIter B ℓ (d + 1) z j
+    rw [← Matrix.neg_vecMul, scalarEquationCoeff, neg_neg, Matrix.vecMul_vecMul,
+      Matrix.nonsing_inv_mul _ hunit, Matrix.vecMul_one]
 
 /-- The companion gauge identity `C′ + C B = A C`, with `A` the companion matrix of
 `scalarEquation`. -/
