@@ -254,10 +254,7 @@ theorem zeroTerm_lagrangianEquiv (L₀ : {L₀ : Submodule E (n₀ → E) // V�
   have hcomp : (D.comp P₀).copy rfl gram_standard = D.comp (P₀.copy rfl gram_standard) :=
     IsotropicSplitting.ext (by simp) (by simp) (by simp)
   rw [hcomp, zeroTerm_homSource_comp D T W μ μ' h₄ h₇ hθ hθ₀ _ μ''
-    (isThetaFunctional_evalCLM_zero ν₁)]
-  -- Both sides are the value at `0` in the model of the chosen splitting of `L₀`.
-  rfl
-
+    (isThetaFunctional_evalCLM_zero ν₁), ContinuousLinearMap.comp_apply]
 
 end TauCeti.IsotropicSplitting
 

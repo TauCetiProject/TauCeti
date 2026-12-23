@@ -70,14 +70,14 @@ theorem smul_ι : (g • D).ι = ((g : GL n R) : Matrix n n R) * D.ι := by
 /-- The coordinate along `k` of the moved splitting is `kCoord g⁻¹`. -/
 @[simp]
 theorem smul_kCoord :
-    (g • D).kCoord = D.kCoord * (((g⁻¹ : unitaryGroupOf A) : GL n R) : Matrix n n R) :=
-  pullback_kCoord _ _ _
+    (g • D).kCoord = D.kCoord * (((g⁻¹ : unitaryGroupOf A) : GL n R) : Matrix n n R) := by
+  rw [smul_def, pullback_kCoord]
 
 /-- The coordinate along `l` of the moved splitting is `lCoord g⁻¹`. -/
 @[simp]
 theorem smul_lCoord :
-    (g • D).lCoord = D.lCoord * (((g⁻¹ : unitaryGroupOf A) : GL n R) : Matrix n n R) :=
-  pullback_lCoord _ _ _
+    (g • D).lCoord = D.lCoord * (((g⁻¹ : unitaryGroupOf A) : GL n R) : Matrix n n R) := by
+  rw [smul_def, pullback_lCoord]
 
 /-- The coordinate along the core of the moved splitting is `ιCoord g⁻¹`. -/
 @[simp]

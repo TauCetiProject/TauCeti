@@ -115,7 +115,7 @@ theorem IsLagrangian.smul (hL : A.IsLagrangian L) (g : unitaryGroupOf A) :
   have mem (y : n → R) : y ∈ g • L ↔ g⁻¹ • y ∈ L := Submodule.mem_pointwise_smul_iff_inv_smul_mem
   have pair (x y : n → R) : star (g • x) ⬝ᵥ A *ᵥ y = star x ⬝ᵥ A *ᵥ (g⁻¹ • y) := by
     conv_lhs => rw [← smul_inv_smul g y]
-    exact hg x _
+    simpa only [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec] using hg x (g⁻¹ • y)
   refine isLagrangian_iff.2 fun y ↦ ?_
   rw [mem, hL.mem_iff]
   constructor
