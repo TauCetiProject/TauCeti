@@ -542,7 +542,7 @@ the affine Weyl group. -/
 theorem exists_mem_affineWeylGroup_apply_mem_fundamentalAlcove {x : N}
     (hx : ∀ j (k : ℤ), P.root' j x ≠ k) :
     ∃ f ∈ P.affineWeylGroup, f x ∈ fundamentalAlcove P b :=
-  exists_mem_affineWeylGroup_apply_mem_fundamentalAlcove_of_lt b (fun j ↦ exists_int_lt _) hx
+  exists_mem_affineWeylGroup_apply_mem_fundamentalAlcove_of_lt b (fun _ ↦ exists_int_lt _) hx
 
 /-- **The affine Weyl group is transitive on the alcoves.** The alcove of a point `x` lying on no
 affine root hyperplane, the set of points lying on no affine root hyperplane and on the same side

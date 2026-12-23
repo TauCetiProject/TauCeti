@@ -45,9 +45,10 @@ then.
 ## Main results
 
 * `RootPairing.Base.exists_mem_affineWeylGroup_levelPairing_forall_coroot'_lt`,
-  `RootPairing.Base.eq_one_of_mem_affineWeylGroup_levelPairing_of_forall_coroot'_lt`: `W_ℓ` carries
-  a weight on no wall, at which every root of `P_ℓ` is bounded below by an integer, into the open
-  alcove, and only the identity carries a weight of the open alcove into it.
+  `RootPairing.Base.eq_one_of_mem_affineWeylGroup_levelPairing_of_forall_coroot'_lt`: if every root
+  of `P_ℓ` is bounded below by an integer at a weight on no wall, then `W_ℓ` carries that weight
+  into the open alcove; and only the identity carries a weight of the open alcove into it. The bound
+  holds at every weight over an archimedean field, and at every integral weight over any field.
 * `RootPairing.Base.existsUnique_dotAction_forall_coroot'_add_weylVector_lt`: **a regular integral
   dot orbit contains exactly one dominant integral weight `μ` with `⟨μ + ρ, β^∨⟩ < ℓ_β` for every
   positive root `β`**, without irreducibility.
@@ -81,20 +82,11 @@ variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
 variable (b : P.Base)
 
-/-- The projection of `y` to a simple factor `C` lies in the fundamental alcove of the level-`ℓ`
-pairing of `C` exactly when `0 < ⟨y, β^∨⟩ < ℓ_β` for the positive roots `β` of `C`. -/
-private theorem simpleFactorProj_mem_fundamentalAlcove_iff (C : P.SimpleFactor) (y : M) :
-    P.simpleFactorProj C y ∈
-        fundamentalAlcove ((P.simpleFactorPairing C).levelPairing (hd.simpleFactorPairing C) ℓ)
-          ((b.simpleFactorBase C).levelPairing (hd.simpleFactorPairing C) ℓ) ↔
-      ∀ i : C.supp, b.IsPos i → 0 < P.coroot' i y ∧ P.coroot' i y < rootLevel d ℓ i := by
-  rw [mem_fundamentalAlcove_levelPairing_iff]
-  simp only [isPos_simpleFactorBase_iff, coroot'_simpleFactorProj, rootLevel_def]
-
-/-- **A weight on no wall of `W_ℓ` is carried into the open alcove**, for a root pairing that need
-not be irreducible: if `x` lies on no wall of `W_ℓ`, and every root of `P_ℓ` is bounded below by an
-integer at `x`, then some `f ∈ W_ℓ` has `0 < ⟨f x, β^∨⟩ < ℓ_β` for every positive root `β`. Over an
-archimedean field the bound holds at every weight. -/
+/-- **A weight on no wall of `W_ℓ`, at which every root of `P_ℓ` is bounded below by an integer, is
+carried into the open alcove**, for a root pairing that need not be irreducible: some `f ∈ W_ℓ` has
+`0 < ⟨f x, β^∨⟩ < ℓ_β` for every positive root `β`. The bound holds at every weight over an
+archimedean field, and at every integral weight over any field
+(`RootPairing.exists_intCast_lt_root'_levelPairing`). -/
 theorem exists_mem_affineWeylGroup_levelPairing_forall_coroot'_lt {x : M}
     (hx : ∀ j, ∃ n : ℤ, (n : K) < (P.levelPairing hd ℓ).root' j x)
     (hreg : ∀ j (k : ℤ), (P.levelPairing hd ℓ).root' j x ≠ k) :
@@ -114,7 +106,7 @@ theorem exists_mem_affineWeylGroup_levelPairing_forall_coroot'_lt {x : M}
   have h := hgA C
   rw [← Subtype.coe_mk (g _) (hg _), ← congrFun hf,
     levelAffineWeylGroupEquiv_apply_simpleFactorProj] at h
-  exact (b.simpleFactorProj_mem_fundamentalAlcove_iff hd _ _).mp h ⟨j, hC⟩ hj
+  exact (b.simpleFactorProj_mem_fundamentalAlcove_levelPairing_iff hd _ _).mp h ⟨j, hC⟩ hj
 
 /-- **Only the identity of `W_ℓ` carries a weight of the open alcove into the open alcove**, for a
 root pairing that need not be irreducible. -/
@@ -126,9 +118,9 @@ theorem eq_one_of_mem_affineWeylGroup_levelPairing_of_forall_coroot'_lt {f : M �
   have h : P.levelAffineWeylGroupEquiv hd ℓ ⟨f, hf⟩ = 1 := funext fun C ↦ Subtype.ext <|
     eq_one_of_mem_affineWeylGroup_of_apply_mem_fundamentalAlcove
       ((b.simpleFactorBase C).levelPairing (hd.simpleFactorPairing C) ℓ) (Subtype.property _)
-      ((b.simpleFactorProj_mem_fundamentalAlcove_iff hd C x).mpr fun i ↦ hx i) <| by
+      ((b.simpleFactorProj_mem_fundamentalAlcove_levelPairing_iff hd C x).mpr fun i ↦ hx i) <| by
         rw [levelAffineWeylGroupEquiv_apply_simpleFactorProj]
-        exact (b.simpleFactorProj_mem_fundamentalAlcove_iff hd C _).mpr fun i ↦ hfx i
+        exact (b.simpleFactorProj_mem_fundamentalAlcove_levelPairing_iff hd C _).mpr fun i ↦ hfx i
   exact congrArg Subtype.val ((MulEquiv.map_eq_one_iff _).mp h)
 
 variable [Invertible (2 : K)]

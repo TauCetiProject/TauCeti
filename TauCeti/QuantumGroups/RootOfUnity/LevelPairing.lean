@@ -368,10 +368,9 @@ theorem exists_intCast_lt_root'_levelPairing {K M N : Type*} [Field K] [LinearOr
     {i : ι} {x : M} (hx : ∃ n : ℤ, P.coroot' i x = n) :
     ∃ n : ℤ, (n : K) < (P.levelPairing hd ℓ).root' i x := by
   obtain ⟨m, hm⟩ := hx
-  have hl : (1 : K) ≤ rootLevel d ℓ i := by exact_mod_cast rootLevel_pos i
-  refine ⟨-(|m| + 1), ?_⟩
-  rw [root'_levelPairing, inv_mul_eq_div, hm, lt_div_iff₀ (by linarith)]
-  push_cast
-  nlinarith [abs_nonneg (m : K), neg_abs_le (m : K)]
+  obtain ⟨n, hn⟩ := exists_int_lt ((rootLevel d ℓ i : ℚ)⁻¹ * m)
+  have h := (Rat.cast_lt (K := K)).mpr hn
+  push_cast at h
+  exact ⟨n, by rwa [root'_levelPairing, hm]⟩
 
 end RootPairing

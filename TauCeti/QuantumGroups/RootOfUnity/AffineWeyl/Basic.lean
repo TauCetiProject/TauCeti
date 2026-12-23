@@ -153,11 +153,10 @@ lattice. -/
 theorem exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing {f : M ≃ᵃ[K] M}
     (hf : f ∈ (P.levelPairing hd ℓ).affineWeylGroup) {x : M}
     (hx : ∀ j, ∃ n : ℤ, P.coroot' j x = n) (j : ι) : ∃ n : ℤ, P.coroot' j (f x) = n := by
-  obtain ⟨m, hm⟩ := hx j
+  have hx' : x ∈ P.flip.coweightLattice := by simpa only [mem_coweightLattice, flip_root'] using hx
   -- `P.flip.corootSpan ℤ` is `P.rootSpan ℤ` by definition.
-  obtain ⟨n, hn⟩ := P.flip.mem_coweightLattice.mp (P.flip.corootSpan_le_coweightLattice
-    (P.apply_sub_mem_rootSpan_of_mem_affineWeylGroup_levelPairing hd ℓ hf hx)) j
-  rw [flip_root', map_sub, hm, sub_eq_iff_eq_add] at hn
-  exact ⟨n + m, by rw [hn, Int.cast_add]⟩
+  have hfx := (P.flip.coweightLattice.sub_mem_iff_left hx').mp (P.flip.corootSpan_le_coweightLattice
+    (P.apply_sub_mem_rootSpan_of_mem_affineWeylGroup_levelPairing hd ℓ hf hx))
+  simpa only [flip_root'] using P.flip.mem_coweightLattice.mp hfx j
 
 end RootPairing
