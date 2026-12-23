@@ -26,13 +26,9 @@ larger ones. -/
 theorem strictAnti_of_sum_Ioi_lt {ι M : Type*} [Preorder ι] [LocallyFiniteOrderTop ι]
     [AddCommMonoid M] [PartialOrder M] [IsOrderedAddMonoid M] {x : ι → M}
     (hx : ∀ i, ∑ j ∈ Finset.Ioi i, x j < x i) : StrictAnti x := by
-  -- Every entry is nonnegative, by strong induction on the number of larger indices.
-  have h0 : ∀ n i, (Finset.Ioi i).card = n → 0 ≤ x i := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | _ n ih =>
-      intro i hi
-      refine (Finset.sum_nonneg fun j hj ↦ ih _ ?_ j rfl).trans (hx i).le
-      exact hi ▸ Finset.card_lt_card (Finset.Ioi_ssubset_Ioi (Finset.mem_Ioi.1 hj))
-  exact fun i _ hij ↦ (Finset.single_le_sum (fun j _ ↦ h0 _ j rfl)
-    (Finset.mem_Ioi.2 hij)).trans_lt (hx i)
+  -- Every entry is nonnegative, by induction from the larger indices down.
+  have h0 (i : ι) : 0 ≤ x i := by
+    induction i using WellFoundedGT.induction with
+    | ind i ih =>
+      exact (Finset.sum_nonneg fun j hj ↦ ih j (Finset.mem_Ioi.1 hj)).trans (hx i).le
+  exact fun i _ hij ↦ (Finset.single_le_sum (fun j _ ↦ h0 j) (Finset.mem_Ioi.2 hij)).trans_lt (hx i)

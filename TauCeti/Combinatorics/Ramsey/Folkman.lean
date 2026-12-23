@@ -173,10 +173,6 @@ theorem exists_finsetSum_color_eq_of_min_eq [Finite κ] (m : ℕ) (χ : ℕ → 
         χ (∑ i ∈ I, x i) = χ (∑ i ∈ J, x i) :=
   ((isMPCRowMonoBound_iff_mpcRowMonoNumber_le le_rfl).2 le_rfl).exists_superincreasing χ
 
-/-- The Folkman number is at most the `(m, 1, 1)` number. -/
-theorem folkmanNumber_le_mpcNumber [Finite κ] (m : ℕ) : folkmanNumber m κ ≤ mpcNumber m 1 1 κ :=
-  ((isMPCBound_iff_mpcNumber_le le_rfl).2 le_rfl).isFolkmanBound.folkmanNumber_le
-
 /-- **Folkman's theorem in finite form**: for finitely many colours, the Folkman bounds are
 exactly the naturals at least the Folkman number. -/
 theorem isFolkmanBound_iff_folkmanNumber_le [Finite κ] (m n : ℕ) :
@@ -221,6 +217,29 @@ theorem folkmanNumber_one_le : folkmanNumber 1 κ ≤ 1 :=
 theorem folkmanNumber_one [Nonempty κ] : folkmanNumber 1 κ = 1 :=
   le_antisymm folkmanNumber_one_le
     (IsFolkmanBound.one_le (m := 0) isFolkmanBound_one.isFolkmanBound_folkmanNumber)
+
+/-- With infinitely many colours there is no Folkman bound for `m ≥ 2`: give distinct integers
+distinct colours. -/
+theorem not_isFolkmanBound_add_two [Infinite κ] (m n : ℕ) : ¬ IsFolkmanBound (m + 2) κ n := by
+  intro h
+  obtain ⟨x, hx, -, -, hχ⟩ := h (Infinite.natEmbedding κ)
+  have h01 := hχ {0} {1} (singleton_nonempty _) (singleton_nonempty _)
+  rw [sum_singleton, sum_singleton] at h01
+  exact absurd (hx ((Infinite.natEmbedding κ).injective h01)) (by simp)
+
+/-- The Folkman number is at most the `(m, 1, 1)` number, for every `κ`. -/
+theorem folkmanNumber_le_mpcNumber (m : ℕ) : folkmanNumber m κ ≤ mpcNumber m 1 1 κ := by
+  rcases finite_or_infinite κ with hκ | hκ
+  · exact ((isMPCBound_iff_mpcNumber_le le_rfl).2 le_rfl).isFolkmanBound.folkmanNumber_le
+  -- For infinitely many colours the Folkman number is `0`, `1`, or `0` for `m ≥ 2`.
+  match m with
+  | 0 => simp
+  | 1 => simp
+  | m + 2 =>
+    have h : {n | IsFolkmanBound (m + 2) κ n} = ∅ :=
+      Set.eq_empty_of_forall_notMem (not_isFolkmanBound_add_two m)
+    rw [folkmanNumber_eq_sInf, h, Nat.sInf_empty]
+    exact Nat.zero_le _
 
 /-- Check: with one colour and `m = 2`, the Folkman number is `3`, attained by the generators
 `2, 1`. -/
