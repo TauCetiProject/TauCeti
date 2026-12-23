@@ -837,7 +837,8 @@ theorem coinvariantsDesc_coinvariantsWord {n : ℕ} (f : (Fin (n + 1) ↪ X) →
 
 /-- Linear maps out of `C_n(X)_G` agreeing on the classes of the words are equal. -/
 @[ext high]
-theorem coinvariants_X_hom_ext {n : ℕ} {f g : (coinvariants k G X).X n →ₗ[k] M}
+theorem coinvariants_X_hom_ext {N : Type*} [AddCommMonoid N] [Module k N] {n : ℕ}
+    {f g : (coinvariants k G X).X n →ₗ[k] N}
     (h : ∀ w, f (coinvariantsWord k G w) = g (coinvariantsWord k G w)) : f = g :=
   LinearMap.ext_on_range (span_range_coinvariantsWord k G X n) h
 
