@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Cauchy-Schwarz type inequalities for positive (semi)definite matrices
@@ -64,13 +65,12 @@ theorem star_dotProduct_conjTranspose_mul_mul_mulVec_le {m n R : Type*} [Fintype
   -- Expand `0 ≤ (v - C ζ)* B (v - C ζ)`: the three terms involving `C ζ` all equal
   -- `ζ* (Cᴴ * B * C) ζ`.
   have hcross : star (C *ᵥ ζ) ⬝ᵥ B *ᵥ v = star ζ ⬝ᵥ (Cᴴ * B * C) *ᵥ ζ := by
-    rw [star_mulVec, ← dotProduct_mulVec, h]
+    rw [star_mulVec_dotProduct, h]
   have hcross' : star v ⬝ᵥ B *ᵥ (C *ᵥ ζ) = star ζ ⬝ᵥ (Cᴴ * B * C) *ᵥ ζ := by
     rw [← hB.isHermitian.star_dotProduct_mulVec_comm, hcross,
       (isHermitian_conjTranspose_mul_mul C hB.isHermitian).star_dotProduct_mulVec_comm]
-  have hsq : star (C *ᵥ ζ) ⬝ᵥ B *ᵥ (C *ᵥ ζ) = star ζ ⬝ᵥ (Cᴴ * B * C) *ᵥ ζ := by
-    rw [star_mulVec, ← dotProduct_mulVec]
-    simp only [mulVec_mulVec, Matrix.mul_assoc]
+  have hsq : star (C *ᵥ ζ) ⬝ᵥ B *ᵥ (C *ᵥ ζ) = star ζ ⬝ᵥ (Cᴴ * B * C) *ᵥ ζ :=
+    (star_dotProduct_conjTranspose_mul_mul_mulVec C B C ζ ζ).symm
   have hnonneg := hB.dotProduct_mulVec_nonneg (v - C *ᵥ ζ)
   simpa only [star_sub, mulVec_sub, dotProduct_sub, sub_dotProduct, hcross, hcross', hsq, sub_self,
     sub_zero, sub_nonneg] using hnonneg

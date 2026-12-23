@@ -37,6 +37,7 @@ symmetry, positive definiteness over ordered star rings, transpose adjointness
 
 * `TauCeti.DualWeylModule.prodGramMatrix_def`,
   `TauCeti.DualWeylModule.prodGramMatrix_apply`,
+  `TauCeti.DualWeylModule.prodGramMatrix_bot`,
   `TauCeti.DualWeylModule.prodGramMatrix_map`,
   `TauCeti.DualWeylModule.prodGramMatrix_apply_mem`,
   `TauCeti.DualWeylModule.algebraMap_prodGramMatrix_mem`,
@@ -46,10 +47,13 @@ symmetry, positive definiteness over ordered star rings, transpose adjointness
   `TauCeti.DualWeylModule.transpose_prodGramMatrix`,
   `TauCeti.DualWeylModule.posDef_prodGramMatrix`,
   `TauCeti.DualWeylModule.posDef_prodGramMatrix_complex`, and
-  `TauCeti.DualWeylModule.posDef_map_prodGramMatrix`: entry formula, base change, integrality
-  of the entries, the case of a single place, factorization `G = ιᵀ * ι`, symmetry, and positive
-  definiteness over any commutative star ring with translation-invariant partial order satisfying
-  `0 < star x * x` for `x ≠ 0`, in particular over `ℂ` (also for the rational matrix mapped to `ℂ`).
+  `TauCeti.DualWeylModule.posDef_map_prodGramMatrix`: entry formula, the empty shape, base change,
+  integrality of the entries, the case of a single place, factorization `G = ιᵀ * ι`, symmetry,
+  and positive definiteness over any commutative star ring with translation-invariant partial
+  order satisfying `0 < star x * x` for `x ≠ 0`, in particular over `ℂ` (also for the rational
+  matrix mapped to `ℂ`).
+* `TauCeti.DualWeylModule.prodGramMatrix_eq_submatrix`: columns of full height do not change the
+  Gram matrix.
 * `TauCeti.DualWeylModule.kroneckerPi_schurMatrix_unique`: over a single place, the Kronecker
   product of Schur matrices is the one-place Schur matrix, reindexed.
 * `TauCeti.DualWeylModule.prodGramMatrix_mul_kroneckerPi_schurMatrix`: transpose adjointness
@@ -109,6 +113,12 @@ theorem prodGramMatrix_apply (μ : Φ → YoungDiagram)
     prodGramMatrix R N μ T U = ∏ τ : Φ, gramMatrix R (N τ) (μ τ) (T τ) (U τ) :=
   kroneckerPi_apply _ T U
 
+variable (R N) in
+/-- The multi-place Gram matrix of the empty shape at every place is the `1 × 1` identity matrix. -/
+@[simp]
+theorem prodGramMatrix_bot : prodGramMatrix R N (fun _ ↦ ⊥) = 1 := by
+  simp only [prodGramMatrix_def, gramMatrix_bot, kroneckerPi_one]
+
 /-- Base change of `prodGramMatrix` along any ring homomorphism `φ : R →+* S`. -/
 @[simp]
 theorem prodGramMatrix_map {S : Type*} [CommRing S] (φ : R →+* S) (μ : Φ → YoungDiagram) :
@@ -137,6 +147,21 @@ theorem prodGramMatrix_unique [Unique Φ] (μ : Φ → YoungDiagram) :
       (Equiv.piUnique fun τ ↦ BoundedSSYT (N τ) (μ τ))
       (Equiv.piUnique fun τ ↦ BoundedSSYT (N τ) (μ τ)) :=
   kroneckerPi_unique _
+
+/-- **Full columns of the multi-place Gram matrix.** If each `ν τ` is `μ τ` with `d τ` columns of
+the full height `N τ` prepended, both with at most `N τ` rows, then the Gram matrix for `ν` is that
+for `μ`, the tableaux being matched by deleting the full columns. -/
+theorem prodGramMatrix_eq_submatrix {d : Φ → ℕ} {μ ν : Φ → YoungDiagram}
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
+    (h : ∀ τ, ∀ i < N τ, (ν τ).rowLen i = (μ τ).rowLen i + d τ) :
+    prodGramMatrix R N ν = (prodGramMatrix R N μ).submatrix
+      (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ))
+      (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)) := by
+  ext T U
+  simp only [prodGramMatrix_apply, submatrix_apply]
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  rw [gramMatrix_eq_submatrix (hμ τ) (hν τ) (h τ)]
+  simp
 
 /-- Over a single place, the Kronecker product of the Schur matrices `schurMatrix (μ τ) (z τ)` is
 the one-place Schur matrix of `z default`, reindexed along `Equiv.piUnique`. -/

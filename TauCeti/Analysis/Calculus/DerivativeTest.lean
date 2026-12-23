@@ -18,6 +18,7 @@ import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Topology.Instances.Sign
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -63,6 +64,8 @@ ForTauCeti formalization, with topology compatibility repairs by Riccardo Brasca
   derivative just to the right of `x₀`.
 * `TauCeti.eventually_lt_of_deriv_deriv_pos`, `TauCeti.eventually_gt_of_deriv_deriv_neg`: the
   strict second-derivative tests.
+* `TauCeti.eventually_nhdsGT_gt_of_hasDerivWithinAt_Ici_neg`: a one-sided strict
+  second-derivative test at the left endpoint of `[a, ∞)`, with derivatives taken within `[a, ∞)`.
 * `ContDiffAt.min_deriv_deriv_le_of_eventually`: a local comparison by a minimum implies the
   corresponding comparison of second derivatives.
 * `ContDiffAt.deriv_deriv_nonpos_of_forall_min_le`: a symmetric local comparison against
@@ -289,6 +292,32 @@ local maximum of `f`. -/
 theorem eventually_gt_of_deriv_deriv_neg {f : ℝ → ℝ} {x₀ : ℝ} (hf : deriv (deriv f) x₀ < 0)
     (hd : deriv f x₀ = 0) (hc : ContinuousAt f x₀) : ∀ᶠ x in 𝓝[≠] x₀, f x < f x₀ := by
   simpa using eventually_lt_of_deriv_deriv_pos (f := (-f ·)) (by simpa) (by simpa) hc.neg
+
+/-- **One-sided strict second-derivative test.** Let `f : ℝ → ℝ` have derivative `f' x` within
+`[a, ∞)` at every `x ≥ a` near `a`, with `f' a ≤ 0`, and let `f'` have a negative derivative within
+`[a, ∞)` at `a`. Then `f x < f a` for every `x > a` close to `a`. -/
+theorem eventually_nhdsGT_gt_of_hasDerivWithinAt_Ici_neg {f f' : ℝ → ℝ} {a c : ℝ}
+    (hf : ∀ᶠ x in 𝓝[≥] a, HasDerivWithinAt f (f' x) (Set.Ici a) x) (ha : f' a ≤ 0)
+    (hf' : HasDerivWithinAt f' c (Set.Ici a) a) (hc : c < 0) : ∀ᶠ x in 𝓝[>] a, f x < f a := by
+  obtain ⟨u, hau, hu⟩ := mem_nhdsGE_iff_exists_Ico_subset.1 hf
+  obtain ⟨u', hau', hu'⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
+    ((hf'.mono Set.Ioi_subset_Ici_self).eventually_lt_of_neg hc)
+  have hd : ∀ y ∈ Set.Ico a u, HasDerivWithinAt f (f' y) (Set.Ici a) y := hu
+  have hneg : ∀ y ∈ Set.Ioo a u', f' y < f' a := hu'
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hau hau')] with x hx
+  have hxu : x < u := hx.2.trans_le (min_le_left _ _)
+  have hxu' : x < u' := hx.2.trans_le (min_le_right _ _)
+  -- On `[a, x]` the function `f` is differentiable, with negative derivative on `(a, x)`.
+  have hanti : StrictAntiOn f (Set.Icc a x) := by
+    refine strictAntiOn_of_hasDerivWithinAt_neg (f' := f') (convex_Icc a x)
+      (fun y hy ↦ (hd y ⟨hy.1, hy.2.trans_lt hxu⟩).continuousWithinAt.mono
+        Set.Icc_subset_Ici_self) (fun y hy ↦ ?_) (fun y hy ↦ ?_)
+    · rw [interior_Icc] at hy
+      exact (hd y ⟨hy.1.le, hy.2.trans hxu⟩).mono
+        (interior_subset.trans Set.Icc_subset_Ici_self)
+    · rw [interior_Icc] at hy
+      exact (hneg y ⟨hy.1, hy.2.trans hxu'⟩).trans_le ha
+  exact hanti (Set.left_mem_Icc.2 hx.1.le) (Set.right_mem_Icc.2 hx.1.le) hx.1
 
 /-- If `min (a σ - a x₀) (b σ - b x₀) ≤ v σ - v x₀` near `x₀`, for functions that are
 `C²` at `x₀` with the same derivative there, then `min (a'' x₀) (b'' x₀) ≤ v'' x₀`. -/

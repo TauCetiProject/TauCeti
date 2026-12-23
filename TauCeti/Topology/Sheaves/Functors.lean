@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Pullback
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Pushforward, pullback, and transport of sheaves on topological spaces
@@ -27,6 +28,10 @@ The inverse image functor `TopCat.Sheaf.pullback` along the identity is the iden
 images compose: for `f ≫ g = h`, the inverse image along `g` followed by the inverse image along `f`
 is the inverse image along `h`. These are `CategoryTheory.Functor.sheafPullbackId'` and
 `CategoryTheory.Functor.sheafPullbackComp'` for the functors `Opens.map`.
+Morphisms out of an inverse image `π^* F` are determined by their composites with the unit
+`F ⟶ π_* π^* F`. For `h ≫ π = π`, the identification `h^* π^* F ≅ π^* F` is adjoint to a morphism
+`π^* F ⟶ h_* π^* F`, which after the unit is a restriction along `π⁻¹ U = h⁻¹ (π⁻¹ U)`; these
+morphisms are the identity for `h = 𝟙` and compose along composites of maps `h`.
 
 It also records that the restriction maps of Mathlib's restriction of a sheaf along an open
 embedding, `Topology.IsOpenEmbedding.sheafPullback`, are restriction maps of the original sheaf
@@ -62,6 +67,12 @@ preadditive category is the constant sheaf with value a zero object.
   identity is the identity, and inverse images compose.
 * `TopCat.Sheaf.pullbackIdIso_eq`, `TopCat.Sheaf.pullbackCompIsoOfEq_eq`: these are
   `CategoryTheory.Functor.sheafPullbackId'` and `CategoryTheory.Functor.sheafPullbackComp'`.
+* `TopCat.Sheaf.pullback_hom_ext`: morphisms out of an inverse image are determined after the unit.
+* `TopCat.Sheaf.pullbackToPushforwardOfCompEq`: for `f ≫ g = h`, the morphism `g^* F ⟶ f_* h^* F`
+  adjoint to `TopCat.Sheaf.pullbackCompIsoOfEq`, with its characterization
+  `TopCat.Sheaf.unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app` and the laws
+  `TopCat.Sheaf.pullbackToPushforwardOfCompEq_id` and
+  `TopCat.Sheaf.pullbackToPushforwardOfCompEq_comp`.
 * `Topology.IsOpenEmbedding.sheafPullback_obj_obj_map`: the restriction maps of the restriction of
   a sheaf along an open embedding.
 * `TopCat.Hom.preservesFiniteLimits_sheafPullback`: the inverse image of sheaves along a
@@ -208,6 +219,103 @@ theorem pullbackCompIsoOfEq_eq {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (hfg : 
     pullbackCompIsoOfEq A hfg =
       Functor.sheafPullbackComp' ((Opens.mapComp f g).symm ≪≫ Opens.mapIso _ _ hfg) A _ _ _ :=
   (rfl)
+
+variable {A} (π : X ⟶ Y) (F : Y.Sheaf A)
+
+/-- Morphisms out of an inverse image `π^* F` are determined by their composites with the unit
+`F ⟶ π_* π^* F`. -/
+theorem pullback_hom_ext {G : X.Sheaf A} {φ₁ φ₂ : (pullback A π).obj F ⟶ G}
+    (h : ((pullbackPushforwardAdjunction A π).unit.app F).hom ≫
+        (Presheaf.pushforward A π).map φ₁.hom =
+      ((pullbackPushforwardAdjunction A π).unit.app F).hom ≫
+        (Presheaf.pushforward A π).map φ₂.hom) :
+    φ₁ = φ₂ :=
+  ((pullbackPushforwardAdjunction A π).homEquiv _ _).injective <| by
+    rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit]
+    exact ObjectProperty.hom_ext _ h
+
+variable {W : TopCat.{w}}
+
+/-- For `f ≫ g = h`, the canonical morphism `g^* F ⟶ f_* h^* F`: it is adjoint, under
+`f^* ⊣ f_*`, to the identification `f^* g^* F ≅ h^* F` of `TopCat.Sheaf.pullbackCompIsoOfEq`. -/
+noncomputable def pullbackToPushforwardOfCompEq {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (hfg : f ≫ g = h) (F : Z.Sheaf A) :
+    (pullback A g).obj F ⟶ (pushforward A f).obj ((pullback A h).obj F) :=
+  (pullbackPushforwardAdjunction A f).homEquiv _ _ ((pullbackCompIsoOfEq A hfg).hom.app F)
+
+/-- The characterizing property of `TopCat.Sheaf.pullbackToPushforwardOfCompEq`: after the unit
+`F ⟶ g_* g^* F`, its component over `g⁻¹ U` is the unit `F ⟶ h_* h^* F` followed by the
+restriction along `h⁻¹ U = f⁻¹ (g⁻¹ U)`. -/
+@[reassoc]
+theorem unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app {f : X ⟶ Y} {g : Y ⟶ Z}
+    {h : X ⟶ Z} (hfg : f ≫ g = h) (F : Z.Sheaf A) (U : Opens Z) :
+    ((pullbackPushforwardAdjunction A g).unit.app F).hom.app (op U) ≫
+        (pullbackToPushforwardOfCompEq hfg F).hom.app (op ((Opens.map g).obj U)) =
+      ((pullbackPushforwardAdjunction A h).unit.app F).hom.app (op U) ≫
+        ((pullback A h).obj F).presheaf.map
+          (eqToHom (congrArg (fun k ↦ op ((Opens.map k).obj U)) hfg.symm)) := by
+  -- the unit of `h^* ⊣ h_*` is that of `f^* g^* ⊣ g_* f_*` followed by `pullbackCompIsoOfEq`, up to
+  -- the identification `h_* ≅ g_* f_*` of `Functor.sheafPushforwardContinuousComp'`
+  have hc := unit_conjugateEquiv ((Opens.map g).sheafAdjunctionContinuous A _ _ |>.comp
+    ((Opens.map f).sheafAdjunctionContinuous A _ _)) ((Opens.map h).sheafAdjunctionContinuous A _ _)
+    (pullbackCompIsoOfEq A hfg).inv F
+  rw [pullbackCompIsoOfEq_eq, Functor.conjugateEquiv_sheafPullbackComp'_inv] at hc
+  have hu := (Iso.eq_comp_inv ((Functor.sheafPushforwardContinuousComp'
+    ((Opens.mapComp f g).symm ≪≫ Opens.mapIso _ _ hfg) A _ _ _).app _)).2 hc
+  rw [Adjunction.comp_unit_app] at hu
+  have hφ : (pullbackPushforwardAdjunction A g).unit.app F ≫
+      (pushforward A g).map (pullbackToPushforwardOfCompEq hfg F) =
+      (pullbackPushforwardAdjunction A h).unit.app F ≫
+        (Functor.sheafPushforwardContinuousComp'
+          ((Opens.mapComp f g).symm ≪≫ Opens.mapIso _ _ hfg) A _ _ _).inv.app _ := by
+    rw [pullbackToPushforwardOfCompEq, Adjunction.homEquiv_unit, pullbackCompIsoOfEq_eq]
+    simp only [pullbackPushforwardAdjunction, pushforward, pullback, Functor.map_comp]
+    rw [← Category.assoc, hu]
+    simp
+  -- on sections over `U`, that identification is a restriction, unique as opens form a thin
+  -- category
+  refine (congrArg (fun φ ↦ φ.hom.app (op U)) hφ).trans (congrArg (_ ≫ ·) ?_)
+  simp only [Functor.sheafPushforwardContinuousComp'_inv_app_hom_app]
+  exact congrArg _ (Subsingleton.elim _ _)
+
+/-- `TopCat.Sheaf.pullbackToPushforwardOfCompEq` for the identity is the identity. -/
+@[simp]
+theorem pullbackToPushforwardOfCompEq_id :
+    pullbackToPushforwardOfCompEq (Category.id_comp π) F = 𝟙 _ := by
+  refine pullback_hom_ext π F (NatTrans.ext (funext fun U ↦ ?_))
+  refine (unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app (Category.id_comp π) F
+    U.unop).trans ?_
+  -- the restriction along `π⁻¹ U = π⁻¹ U` is the identity, as morphisms of opens are unique
+  exact congrArg (_ ≫ ·) (Functor.map_eq_id _ _)
+
+/-- `TopCat.Sheaf.pullbackToPushforwardOfCompEq` is compatible with composition: for
+`f₂ ≫ g = h₂` and `f₁ ≫ h₂ = h`, the morphism for `(f₁ ≫ f₂) ≫ g = h` is that for `f₂`, followed
+by the direct image along `f₂` of that for `f₁`. -/
+theorem pullbackToPushforwardOfCompEq_comp {f₁ : W ⟶ X} {f₂ : X ⟶ Y} {g : Y ⟶ Z} {h₂ : X ⟶ Z}
+    {h : W ⟶ Z} (hf₁ : f₁ ≫ h₂ = h) (hf₂ : f₂ ≫ g = h₂) (F : Z.Sheaf A) :
+    pullbackToPushforwardOfCompEq (f := f₁ ≫ f₂) (by rw [Category.assoc, hf₂, hf₁]) F =
+      pullbackToPushforwardOfCompEq hf₂ F ≫
+        (pushforward A f₂).map (pullbackToPushforwardOfCompEq hf₁ F) := by
+  refine pullback_hom_ext g F (NatTrans.ext (funext fun U ↦ ?_))
+  refine (unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app
+    (f := f₁ ≫ f₂) (by rw [Category.assoc, hf₂, hf₁]) F U.unop).trans ?_
+  -- the components of a composite of sheaf morphisms and of a direct image are, by definition,
+  -- the composites of the components
+  change _ = ((pullbackPushforwardAdjunction A g).unit.app F).hom.app (op U.unop) ≫
+    (pullbackToPushforwardOfCompEq hf₂ F).hom.app (op ((Opens.map g).obj U.unop)) ≫
+      (pullbackToPushforwardOfCompEq hf₁ F).hom.app
+        (op ((Opens.map f₂).obj ((Opens.map g).obj U.unop)))
+  -- the objects agree only after unfolding, so `rw` cannot match: move the components of `f₂`
+  -- and `f₁` past the units in turn, using naturality, and merge the two restrictions
+  exact ((Category.assoc _ _ _).symm.trans <|
+    (congrArg (· ≫ _) (unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app hf₂ F
+      U.unop)).trans <|
+    (Category.assoc _ _ _).trans <|
+    (congrArg (_ ≫ ·) ((pullbackToPushforwardOfCompEq hf₁ F).hom.naturality _)).trans <|
+    (Category.assoc _ _ _).symm.trans <|
+    (congrArg (· ≫ _) (unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app hf₁ F
+      U.unop)).trans <|
+    (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Functor.map_comp_map_eq _ _ _ _))).symm
 
 end Pullback
 

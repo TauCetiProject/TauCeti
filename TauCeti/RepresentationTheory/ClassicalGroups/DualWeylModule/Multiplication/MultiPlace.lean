@@ -7,11 +7,11 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Basic
+import Mathlib.Analysis.Matrix.Order
 import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Norm
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Gram
 
 /-!
@@ -39,6 +39,8 @@ multiplication matrices `TauCeti.DualWeylModule.mulMatrix`:
 
 * `TauCeti.DualWeylModule.sum_vecMul_prodMulMatrix_smul_prod_rename_bideterminant`: it expands
   products of multi-place bideterminant combinations;
+* `TauCeti.DualWeylModule.conjTranspose_prodMulMatrix`: its entries are integers, so its conjugate
+  transpose is its transpose;
 * `TauCeti.DualWeylModule.transpose_prodMulMatrix_mul_prodGramMatrix_kronecker_mul_prodMulMatrix`:
   it is an isometry for the multi-place Gram matrices;
 * `TauCeti.DualWeylModule.re_star_dotProduct_prodGramMatrix_mulVec_le_mul_of_vecMul_eq`: hence
@@ -70,29 +72,40 @@ variable {N n : Φ → ℕ} {μ μ' ν : Φ → YoungDiagram}
 
 variable (R N) in
 /-- The **multi-place multiplication matrix**. If at every place `τ` the rows of `ν τ` are those
-of `μ τ` and `μ' τ` added up, its entry at a pair `(p, q)` of families of tableaux of shapes `μ`
-and `μ'` and at a family `U` of shape `ν` is the product over the places of the entries
-`mulMatrix R (N τ) (h τ) (p τ, q τ) (U τ)` of the one-place multiplication matrices. -/
+of `μ τ` and `μ' τ` added up, it is the Kronecker product over the places of the one-place
+multiplication matrices `mulMatrix R (N τ) (h τ)`, after splitting families of pairs of tableaux
+into pairs of families. Its entry at a pair `(p, q)` of families of tableaux of shapes `μ` and `μ'`
+and at a family `U` of shape `ν` is the product over the places of the entries
+`mulMatrix R (N τ) (h τ) (p τ, q τ) (U τ)` (`prodMulMatrix_apply`). -/
 noncomputable def prodMulMatrix (h : ∀ τ i, (ν τ).rowLen i = (μ τ).rowLen i + (μ' τ).rowLen i) :
     Matrix ((∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ' τ)))
       (∀ τ, BoundedSSYT (N τ) (ν τ)) R :=
-  Matrix.of fun p U ↦ ∏ τ, mulMatrix R (N τ) (h τ) (p.1 τ, p.2 τ) (U τ)
+  (kroneckerPi fun τ ↦ mulMatrix R (N τ) (h τ)).submatrix
+    (Equiv.arrowProdEquivProdArrow Φ _ _).symm id
 
 variable (h : ∀ τ i, (ν τ).rowLen i = (μ τ).rowLen i + (μ' τ).rowLen i)
+
+/-- Defining formula for `prodMulMatrix`. -/
+theorem prodMulMatrix_eq_submatrix : prodMulMatrix R N h =
+    (kroneckerPi fun τ ↦ mulMatrix R (N τ) (h τ)).submatrix
+      (Equiv.arrowProdEquivProdArrow Φ _ _).symm id :=
+  (rfl)
 
 @[simp]
 theorem prodMulMatrix_apply (p : (∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ' τ)))
     (U : ∀ τ, BoundedSSYT (N τ) (ν τ)) :
-    prodMulMatrix R N h p U = ∏ τ, mulMatrix R (N τ) (h τ) (p.1 τ, p.2 τ) (U τ) :=
-  (rfl)
+    prodMulMatrix R N h p U = ∏ τ, mulMatrix R (N τ) (h τ) (p.1 τ, p.2 τ) (U τ) := by
+  rw [prodMulMatrix_eq_submatrix, submatrix_apply, kroneckerPi_apply]
+  -- `(arrowProdEquivProdArrow Φ _ _).symm p τ` is `(p.1 τ, p.2 τ)` by definition.
+  rfl
 
-/-- The multi-place multiplication matrix is the Kronecker product of the one-place ones, after
-splitting families of pairs of tableaux into pairs of families. -/
-theorem prodMulMatrix_eq_submatrix : prodMulMatrix R N h =
-    (kroneckerPi fun τ ↦ mulMatrix R (N τ) (h τ)).submatrix
-      (Equiv.arrowProdEquivProdArrow Φ _ _).symm id := by
-  ext p U
-  simp [prodMulMatrix_apply, kroneckerPi_apply]
+/-- The multi-place multiplication matrix has integer entries, so its conjugate transpose equals
+its transpose over every commutative star ring. -/
+@[simp]
+theorem conjTranspose_prodMulMatrix [StarRing R] :
+    (prodMulMatrix R N h)ᴴ = (prodMulMatrix R N h)ᵀ := by
+  simp only [prodMulMatrix_eq_submatrix, conjTranspose_submatrix, transpose_submatrix,
+    conjTranspose_kroneckerPi, transpose_kroneckerPi, conjTranspose_mulMatrix]
 
 /-- **The multi-place multiplication matrix is a Gram isometry.** Over every commutative ring,
 `Cᵀ * ((G_μ ⊗ₖ G_{μ'}) * C) = G_ν` for `C = prodMulMatrix R N h` and the multi-place Gram matrices
@@ -100,10 +113,11 @@ theorem prodMulMatrix_eq_submatrix : prodMulMatrix R N h =
 theorem transpose_prodMulMatrix_mul_prodGramMatrix_kronecker_mul_prodMulMatrix [DecidableEq Φ] :
     (prodMulMatrix R N h)ᵀ * ((prodGramMatrix R N μ ⊗ₖ prodGramMatrix R N μ') *
       prodMulMatrix R N h) = prodGramMatrix R N ν := by
-  rw [prodMulMatrix_eq_submatrix, prodGramMatrix_def, prodGramMatrix_def,
-    kroneckerPi_kronecker_kroneckerPi, transpose_submatrix, submatrix_mul_equiv,
-    submatrix_mul_equiv, submatrix_id_id, transpose_kroneckerPi, ← kroneckerPi_mul,
-    ← kroneckerPi_mul, prodGramMatrix_def]
+  -- Write everything as reindexed Kronecker products over the places and cancel the reindexing.
+  simp only [prodMulMatrix_eq_submatrix, prodGramMatrix_def, kroneckerPi_kronecker_kroneckerPi,
+    transpose_submatrix, transpose_kroneckerPi, submatrix_mul_equiv, submatrix_id_id]
+  -- Multiply the Kronecker products factorwise and apply the one-place isometry at each place.
+  rw [← kroneckerPi_mul, ← kroneckerPi_mul]
   simp only [transpose_mulMatrix_mul_gramMatrix_kronecker_gramMatrix_mul_mulMatrix]
 
 /-- **Multiplication of multi-place bideterminant combinations.** Over every commutative ring,
@@ -121,6 +135,7 @@ theorem sum_vecMul_prodMulMatrix_smul_prod_rename_bideterminant [DecidableEq Φ]
         (∑ q, b q • ∏ τ, rename (Sigma.mk τ) (bideterminant R (μ' τ)
           ((YoungDiagram.colLen_le_of_rowLen_eq_add_right (h τ) 0).trans (hν τ))
           (ssytFilling (q τ)))) := by
+  -- Expand the product of two basic products place by place, then extend bilinearly.
   have key (p : (∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ' τ))) :
       (∏ τ, rename (Sigma.mk τ) (bideterminant R (μ τ)
           ((YoungDiagram.colLen_le_of_rowLen_eq_add_left (h τ) 0).trans (hν τ))
@@ -136,18 +151,7 @@ theorem sum_vecMul_prodMulMatrix_smul_prod_rename_bideterminant [DecidableEq Φ]
       (bideterminant_mul_bideterminant_eq_sum (R := R) (h τ) (hν τ) (p.1 τ, p.2 τ))]
     simp only [map_sum, smul_eq_C_mul, map_mul, rename_C, Fintype.prod_sum,
       Finset.prod_mul_distrib, prodMulMatrix_apply, map_prod]
-  rw [Finset.sum_mul_sum]
-  calc _ = ∑ p : (∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ' τ)),
-        (a p.1 * b p.2) • ∑ U, prodMulMatrix R N h p U •
-          ∏ τ, rename (Sigma.mk τ) (bideterminant R (ν τ) (hν τ) (ssytFilling (U τ))) := by
-        simp_rw [Finset.smul_sum, smul_smul]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun U _ ↦ ?_
-        rw [← Finset.sum_smul]
-        simp only [vecMul, dotProduct]
-    _ = _ := by
-        simp_rw [← key, ← smul_mul_smul_comm]
-        exact Fintype.sum_prod_type _
+  exact Matrix.sum_vecMul_smul_eq_sum_smul_mul_sum_smul key a b
 
 /-- **Submultiplicativity of the multi-place Gram norm (coordinate form).** Over `ℂ`, if the
 coordinate vectors `ξ, η, ζ` satisfy `(G_μ *ᵥ ξ ⊗ G_{μ'} *ᵥ η) ᵥ* C = G_ν *ᵥ ζ` for the
@@ -160,25 +164,18 @@ theorem re_star_dotProduct_prodGramMatrix_mulVec_le_mul_of_vecMul_eq [DecidableE
         prodMulMatrix ℂ N h = prodGramMatrix ℂ N ν *ᵥ ζ) :
     (star ζ ⬝ᵥ prodGramMatrix ℂ N ν *ᵥ ζ).re ≤
       (star ξ ⬝ᵥ prodGramMatrix ℂ N μ *ᵥ ξ).re * (star η ⬝ᵥ prodGramMatrix ℂ N μ' *ᵥ η).re := by
-  -- `G_μ ⊗ₖ G_{μ'}` is positive semidefinite, being `Eᴴ * E` for the Kronecker product `E` of
-  -- the tensor embeddings, and the multiplication matrix `C` is real, so `Cᴴ = Cᵀ`; the
-  -- isometry `Cᵀ * (G_μ ⊗ₖ G_{μ'}) * C = G_ν` then makes `C ζ` a projection of `ξ ⊗ η`.
-  have hB : (prodGramMatrix ℂ N μ ⊗ₖ prodGramMatrix ℂ N μ').PosSemidef := by
-    rw [prodGramMatrix_def, prodGramMatrix_def, kroneckerPi_gramMatrix_eq_conjTranspose_mul,
-      kroneckerPi_gramMatrix_eq_conjTranspose_mul, Matrix.mul_kronecker_mul,
-      ← Matrix.conjTranspose_kronecker]
-    exact posSemidef_conjTranspose_mul_self _
-  have hCt : (prodMulMatrix ℂ N h)ᴴ = (prodMulMatrix ℂ N h)ᵀ := by
-    rw [prodMulMatrix_eq_submatrix, conjTranspose_submatrix, transpose_submatrix,
-      conjTranspose_kroneckerPi, transpose_kroneckerPi]
-    simp only [conjTranspose_mulMatrix]
+  -- `G_μ ⊗ₖ G_{μ'}` is positive semidefinite, as a Kronecker product of positive definite
+  -- matrices, and the multiplication matrix `C` is real, so `Cᴴ = Cᵀ`; the isometry
+  -- `Cᵀ * (G_μ ⊗ₖ G_{μ'}) * C = G_ν` then makes `C ζ` a projection of `ξ ⊗ η`.
+  have hB : (prodGramMatrix ℂ N μ ⊗ₖ prodGramMatrix ℂ N μ').PosSemidef :=
+    ((posDef_prodGramMatrix_complex μ).kronecker (posDef_prodGramMatrix_complex μ')).posSemidef
   have hG : (prodMulMatrix ℂ N h)ᴴ * (prodGramMatrix ℂ N μ ⊗ₖ prodGramMatrix ℂ N μ') *
       prodMulMatrix ℂ N h = prodGramMatrix ℂ N ν := by
-    rw [hCt, Matrix.mul_assoc,
+    rw [conjTranspose_prodMulMatrix, Matrix.mul_assoc,
       transpose_prodMulMatrix_mul_prodGramMatrix_kronecker_mul_prodMulMatrix]
   have hle := hB.star_dotProduct_conjTranspose_mul_mul_mulVec_le (prodMulMatrix ℂ N h)
     (v := fun p ↦ ξ p.1 * η p.2) (ζ := ζ) (by
-      rw [hG, hCt, mulVec_transpose, Matrix.kronecker_mulVec_mul, hcoord])
+      rw [hG, conjTranspose_prodMulMatrix, mulVec_transpose, Matrix.kronecker_mulVec_mul, hcoord])
   -- The form of `ξ ⊗ η` is the product of the forms of `ξ` and `η`, the latter being real.
   have hstar : star (fun p : (∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ' τ)) ↦
       ξ p.1 * η p.2) = fun p ↦ star ξ p.1 * star η p.2 := funext fun _ ↦ star_mul' _ _
@@ -225,12 +222,9 @@ theorem nonneg (hF : HasWeightNormSqLe N n κ F b) : 0 ≤ b := by
 
 /-- **The constant `1` has weight `0` and squared norm at most `1`.** -/
 theorem one : HasWeightNormSqLe N n (fun _ ↦ ⊥) 1 1 := by
-  have hG : prodGramMatrix ℂ N (fun _ ↦ (⊥ : YoungDiagram)) = 1 := by
-    rw [prodGramMatrix_def]
-    simp only [gramMatrix_bot, kroneckerPi_one]
   refine ⟨fun _ ↦ by simp [YoungDiagram.colLen_bot], fun _ ↦ 1, ?_, ?_⟩
-  · simp [hG, bideterminant_eq_one_of_colLen_eq_zero, YoungDiagram.colLen_bot]
-  · simp [hG, dotProduct]
+  · simp [bideterminant_eq_one_of_colLen_eq_zero, YoungDiagram.colLen_bot]
+  · simp [dotProduct]
 
 /-- **Under products the weights add and the bounds multiply.** If `F` has weight `κ` and squared
 norm at most `b`, and `G` has weight `κ'` and squared norm at most `c`, then `F * G` has the
@@ -245,13 +239,11 @@ theorem mul (h : ∀ τ i, (ν τ).rowLen i = (κ τ).rowLen i + (κ' τ).rowLen
   have hν (τ : Φ) : (ν τ).colLen 0 ≤ n τ := YoungDiagram.rowLen_eq_zero_iff.mp <| by
     rw [h τ, YoungDiagram.rowLen_eq_zero_iff.mpr (hκ τ),
       YoungDiagram.rowLen_eq_zero_iff.mpr (hκ' τ)]
-  set v := (fun p ↦ (prodGramMatrix ℂ N κ *ᵥ ξ) p.1 * (prodGramMatrix ℂ N κ' *ᵥ η) p.2) ᵥ*
-    prodMulMatrix ℂ N h
-  have hdet : IsUnit (prodGramMatrix ℂ N ν).det :=
-    (posDef_prodGramMatrix_complex ν).isUnit.map detMonoidHom
-  have hζ : prodGramMatrix ℂ N ν *ᵥ ((prodGramMatrix ℂ N ν)⁻¹ *ᵥ v) = v := by
-    rw [mulVec_mulVec, mul_nonsing_inv _ hdet, one_mulVec]
-  refine ⟨hν, (prodGramMatrix ℂ N ν)⁻¹ *ᵥ v, ?_, ?_⟩
+  -- The coordinates of `F * G`, divided by the invertible Gram matrix of `ν`.
+  obtain ⟨ζ, hζ⟩ := mulVec_surjective_iff_isUnit.mpr (posDef_prodGramMatrix_complex ν).isUnit
+    ((fun p ↦ (prodGramMatrix ℂ N κ *ᵥ ξ) p.1 * (prodGramMatrix ℂ N κ' *ᵥ η) p.2) ᵥ*
+      prodMulMatrix ℂ N h)
+  refine ⟨hν, ζ, ?_, ?_⟩
   · rw [hζ]
     exact sum_vecMul_prodMulMatrix_smul_prod_rename_bideterminant h hν _ _
   · refine (re_star_dotProduct_prodGramMatrix_mulVec_le_mul_of_vecMul_eq h ξ η _ hζ.symm).trans ?_
