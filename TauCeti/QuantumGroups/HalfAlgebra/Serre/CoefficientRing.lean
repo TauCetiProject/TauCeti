@@ -19,7 +19,7 @@ import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.PrincipalIdealDomainOfPrime
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Jacobson.Int
-import TauCeti.RingTheory.Localization.FractionRing.Lift
+import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # The localized coefficient ring for the quantum Serre presentation
