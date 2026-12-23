@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.HardySpace.Atom
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Lebesgue.HasSum
 
 /-!
 # The atomic `(1, q)`-norm
@@ -19,8 +20,8 @@ non-degenerate regime is `1 ≤ q`, required for `eAtomicNorm_const_smul` (when 
 
 ## Main declarations
 
-* `TauCeti.eAtomicNorm`, `eAtomicNorm_def`: `⨅ ∑' n, ‖c n‖ₑ` over a.e. representations
-  `f = ∑' n, c n * a n`.
+* `TauCeti.eAtomicNorm`, `eAtomicNorm_def`: `⨅ ∑' n, ‖c n‖ₑ` over representations of `f` by
+  atoms `a n`, where `∑ n, c n * a n x` converges unconditionally (`HasSum`) to `f x` for a.e. `x`.
 * `TauCeti.eAtomicNorm_le`, `le_eAtomicNorm_iff`, `eAtomicNorm_lt_iff`: upper-, lower-, and
   strict-upper-bound characterizations.
 * `TauCeti.IsHardyAtom.eAtomicNorm_le_one`: every `(1, q)`-atom has norm at most `1`.
@@ -50,8 +51,9 @@ variable {X 𝕜 : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [RCLike 𝕜
   {μ : Measure X} {q : ℝ≥0∞} {f g : X → 𝕜}
 
 /-- The extended **atomic `(1, q)`-norm** of `f : X → 𝕜`: the infimum of `∑' n, ‖c n‖ₑ` over
-sequences `c : ℕ → 𝕜` and `(1, q)`-atoms `a : ℕ → X → 𝕜` with `∑' n, c n * a n x = f x` a.e.,
-taking the value `∞` if no such representation exists. -/
+sequences `c : ℕ → 𝕜` and `(1, q)`-atoms `a : ℕ → X → 𝕜` such that the series `∑ n, c n * a n x`
+converges unconditionally (`HasSum`) to `f x` for `μ`-a.e. `x`, taking the value `∞` if no such
+representation exists. -/
 def eAtomicNorm (f : X → 𝕜) (q : ℝ≥0∞) (μ : Measure X) : ℝ≥0∞ :=
   ⨅ (c : ℕ → 𝕜) (a : ℕ → X → 𝕜) (_ : ∀ n, IsHardyAtom (a n) q μ)
     (_ : ∀ᵐ x ∂μ, HasSum (fun n ↦ c n * a n x) (f x)), ∑' n, ‖c n‖ₑ
@@ -63,8 +65,8 @@ theorem eAtomicNorm_def :
         (_ : ∀ᵐ x ∂μ, HasSum (fun n ↦ c n * a n x) (f x)), ∑' n, ‖c n‖ₑ :=
   (rfl)
 
-/-- Any a.e. atomic representation `f = ∑' n, c n * a n` bounds `eAtomicNorm f q μ` above by
-`∑' n, ‖c n‖ₑ`. -/
+/-- If the `a n` are `(1, q)`-atoms and the series `∑ n, c n * a n x` converges unconditionally
+(`HasSum`) to `f x` for `μ`-a.e. `x`, then `eAtomicNorm f q μ ≤ ∑' n, ‖c n‖ₑ`. -/
 theorem eAtomicNorm_le {c : ℕ → 𝕜} {a : ℕ → X → 𝕜} (ha : ∀ n, IsHardyAtom (a n) q μ)
     (hsum : ∀ᵐ x ∂μ, HasSum (fun n ↦ c n * a n x) (f x)) : eAtomicNorm f q μ ≤ ∑' n, ‖c n‖ₑ :=
   iInf₂_le_of_le c a (iInf₂_le ha hsum)
@@ -85,7 +87,8 @@ theorem IsHardyAtom.eAtomicNorm_le_one {a : X → 𝕜} (ha : IsHardyAtom a q μ
     _ = 1 := by rw [Pi.single_eq_same, eNorm_one]
 
 /-- Lower bound characterization of `eAtomicNorm f q μ`: `r ≤ eAtomicNorm f q μ` iff
-`r ≤ ∑' n, ‖c n‖ₑ` for every a.e. `(1, q)`-atomic representation `f = ∑' n, c n * a n`. -/
+`r ≤ ∑' n, ‖c n‖ₑ` for all coefficients `c` and `(1, q)`-atoms `a` such that the series
+`∑ n, c n * a n x` converges unconditionally (`HasSum`) to `f x` for `μ`-a.e. `x`. -/
 theorem le_eAtomicNorm_iff {r : ℝ≥0∞} :
     r ≤ eAtomicNorm f q μ ↔
       ∀ (c : ℕ → 𝕜) (a : ℕ → X → 𝕜), (∀ n, IsHardyAtom (a n) q μ) →
@@ -93,8 +96,8 @@ theorem le_eAtomicNorm_iff {r : ℝ≥0∞} :
   simp only [eAtomicNorm, le_iInf_iff]
 
 /-- Strict upper-bound characterization of `eAtomicNorm f q μ`: `eAtomicNorm f q μ < r` iff
-there exist coefficients `c` and `(1, q)`-atoms `a` with `f = ∑' n, c n * a n` a.e. and
-`∑' n, ‖c n‖ₑ < r`. -/
+there exist coefficients `c` and `(1, q)`-atoms `a` with `∑' n, ‖c n‖ₑ < r` such that the series
+`∑ n, c n * a n x` converges unconditionally (`HasSum`) to `f x` for `μ`-a.e. `x`. -/
 theorem eAtomicNorm_lt_iff {r : ℝ≥0∞} :
     eAtomicNorm f q μ < r ↔
       ∃ (c : ℕ → 𝕜) (a : ℕ → X → 𝕜), (∀ n, IsHardyAtom (a n) q μ) ∧
@@ -163,38 +166,32 @@ theorem eAtomicNorm_const_smul (hq : 1 ≤ q) (t : 𝕜) :
   · simp [ht, eAtomicNorm_zero hq]
   · exact eAtomicNorm_const_smul_of_ne_zero ht
 
-/-- Two sequences `u` and `v` are the even and odd subsequences of a single sequence. -/
-private theorem exists_interleave {β : Type*} (u v : ℕ → β) :
-    ∃ w : ℕ → β, (∀ k, w (2 * k) = u k) ∧ ∀ k, w (2 * k + 1) = v k := by
-  refine ⟨fun n ↦ if n % 2 = 0 then u (n / 2) else v (n / 2), fun k ↦ ?_, fun k ↦ ?_⟩
-  · have hmod : 2 * k % 2 = 0 := by omega
-    have hdiv : 2 * k / 2 = k := by omega
-    change (if 2 * k % 2 = 0 then u (2 * k / 2) else v (2 * k / 2)) = u k
-    rw [ite_eq_left hmod, hdiv]
-  · have hmod : ¬(2 * k + 1) % 2 = 0 := by omega
-    have hdiv : (2 * k + 1) / 2 = k := by omega
-    change (if (2 * k + 1) % 2 = 0 then u ((2 * k + 1) / 2) else v ((2 * k + 1) / 2)) = v k
-    rw [ite_eq_right hmod, hdiv]
-
 /-- Subadditivity of the extended atomic `(1, q)`-norm. -/
 theorem eAtomicNorm_add_le : eAtomicNorm (f + g) q μ ≤ eAtomicNorm f q μ + eAtomicNorm g q μ := by
   rw [← tsub_le_iff_left, le_eAtomicNorm_iff]; intro c₂ a₂ ha₂ hsum₂
   rw [tsub_le_iff_left, ← tsub_le_iff_right, le_eAtomicNorm_iff]; intro c₁ a₁ ha₁ hsum₁
   rw [tsub_le_iff_right]
-  obtain ⟨c, hc_even, hc_odd⟩ := exists_interleave c₁ c₂
-  obtain ⟨a, ha_even, ha_odd⟩ := exists_interleave a₁ a₂
-  have ha : ∀ n, IsHardyAtom (a n) q μ := fun n ↦ by
-    rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
-    · rw [ha_even k]; exact ha₁ k
-    · rw [ha_odd k]; exact ha₂ k
-  have hsum : ∀ᵐ x ∂μ, HasSum (fun n ↦ c n * a n x) ((f + g) x) := by
+  -- Reindex both representations together over `ℕ ⊕ ℕ`; any bijection with `ℕ` serves.
+  obtain ⟨e⟩ : Nonempty (ℕ ≃ ℕ ⊕ ℕ) := ⟨Equiv.natSumNatEquivNat.symm⟩
+  have ha (s : ℕ ⊕ ℕ) : IsHardyAtom (Sum.elim a₁ a₂ s) q μ := by
+    rcases s with n | n
+    · simpa only [Sum.elim_inl] using ha₁ n
+    · simpa only [Sum.elim_inr] using ha₂ n
+  have hsum : ∀ᵐ x ∂μ,
+      HasSum (fun n ↦ Sum.elim c₁ c₂ (e n) * Sum.elim a₁ a₂ (e n) x) ((f + g) x) := by
     filter_upwards [hsum₁, hsum₂] with x hx₁ hx₂
-    exact HasSum.even_add_odd
-      (by simpa only [hc_even, ha_even] using hx₁)
-      (by simpa only [hc_odd, ha_odd] using hx₂)
-  refine (eAtomicNorm_le ha hsum).trans_eq ?_
-  rw [← tsum_even_add_odd CompleteLattice.summable CompleteLattice.summable]
-  simp only [hc_even, hc_odd]
+    have hx : HasSum (fun s ↦ Sum.elim c₁ c₂ s * Sum.elim a₁ a₂ s x) (f x + g x) :=
+      HasSum.sum (by simpa only [Function.comp_def, Sum.elim_inl] using hx₁)
+        (by simpa only [Function.comp_def, Sum.elim_inr] using hx₂)
+    simpa only [Function.comp_def, Pi.add_apply] using e.hasSum_iff.2 hx
+  calc eAtomicNorm (f + g) q μ
+      ≤ ∑' n, ‖Sum.elim c₁ c₂ (e n)‖ₑ :=
+        eAtomicNorm_le (c := fun n ↦ Sum.elim c₁ c₂ (e n)) (a := fun n ↦ Sum.elim a₁ a₂ (e n))
+          (fun n ↦ ha (e n)) hsum
+    _ = ∑' s, ‖Sum.elim c₁ c₂ s‖ₑ := e.tsum_eq fun s ↦ ‖Sum.elim c₁ c₂ s‖ₑ
+    _ = ∑' n, ‖c₁ n‖ₑ + ∑' n, ‖c₂ n‖ₑ := by
+        rw [Summable.tsum_sum CompleteLattice.summable CompleteLattice.summable]
+        simp only [Sum.elim_inl, Sum.elim_inr]
 
 /-- Exponent monotonicity: for `1 ≤ q₂ ≤ q₁`, `eAtomicNorm f q₂ μ ≤ eAtomicNorm f q₁ μ`. -/
 theorem eAtomicNorm_mono_exponent {q₁ q₂ : ℝ≥0∞} (hq₂ : 1 ≤ q₂) (hq : q₂ ≤ q₁) :
@@ -204,16 +201,16 @@ theorem eAtomicNorm_mono_exponent {q₁ q₂ : ℝ≥0∞} (hq₂ : 1 ≤ q₂) 
 /-- The `L¹` seminorm is dominated by the extended atomic `(1, q)`-norm. -/
 theorem eLpNorm_one_le_eAtomicNorm : eLpNorm f 1 μ ≤ eAtomicNorm f q μ := by
   refine le_eAtomicNorm_iff.2 fun c a ha hsum ↦ ?_
-  have hmeas : AEStronglyMeasurable f μ :=
-    aestronglyMeasurable_of_ae_hasSum (fun n ↦ (ha n).aestronglyMeasurable.const_mul (c n)) hsum
-  calc eLpNorm f 1 μ = ∫⁻ x, ‖f x‖ₑ ∂μ := eLpNorm_one_eq_lintegral_eNorm hmeas
-    _ ≤ ∫⁻ x, ∑' n, ‖(c n • a n) x‖ₑ ∂μ := lintegral_mono_ae <|
-        hsum.mono fun x hx ↦ hx.eNorm_le_of_bounded CompleteLattice.summable.hasSum fun _ ↦ le_rfl
-    _ = ∑' n, ∫⁻ x, ‖(c n • a n) x‖ₑ ∂μ :=
-        lintegral_tsum fun n ↦ ((ha n).aestronglyMeasurable.const_smul (c n)).eNorm
+  have hmeas (n : ℕ) : AEStronglyMeasurable (fun x ↦ c n * a n x) μ :=
+    (ha n).aestronglyMeasurable.const_mul (c n)
+  calc eLpNorm f 1 μ = ∫⁻ x, ‖f x‖ₑ ∂μ :=
+        eLpNorm_one_eq_lintegral_eNorm (aestronglyMeasurable_of_ae_hasSum hmeas hsum)
+    _ ≤ ∑' n, ∫⁻ x, ‖c n * a n x‖ₑ ∂μ :=
+        lintegral_eNorm_le_tsum_lintegral_eNorm_of_ae_hasSum hmeas hsum
     _ = ∑' n, ‖c n‖ₑ * eLpNorm (a n) 1 μ := tsum_congr fun n ↦ by
-        rw [← eLpNorm_one_eq_lintegral_eNorm ((ha n).aestronglyMeasurable.const_smul (c n)),
-          eLpNorm_const_smul (c n) (a n) 1 μ]
+        simp only [eNorm_mul]
+        rw [lintegral_const_mul' ‖c n‖ₑ _ eNorm_ne_top,
+          eLpNorm_one_eq_lintegral_eNorm (ha n).aestronglyMeasurable]
     _ ≤ ∑' n, ‖c n‖ₑ := tsum_le_tsum fun n ↦ mul_le_of_le_one_right' (ha n).eLpNorm_one_le_one
 
 /-- For `1 ≤ q`, the atomic `(1, q)`-norm of `f` is `0` if and only if `f = 0` almost everywhere. -/
