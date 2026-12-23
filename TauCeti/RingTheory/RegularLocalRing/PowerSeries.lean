@@ -32,6 +32,8 @@ completeness of `O` and no finiteness of its residue field is needed for this.
   of the series whose constant coefficient lies in `𝔪`.
 * `TauCeti.PowerSeries.maximalIdeal_eq_span_insert_X`: generators of `𝔪` together with `X`
   generate the maximal ideal of `R⟦X⟧`.
+* `TauCeti.PowerSeries.natCard_residueField`: over a field `k`, the residue field of `k⟦X⟧` has as
+  many elements as `k`.
 * `TauCeti.PowerSeries.isRegularLocalRing`: power series over a regular local ring form a regular
   local ring.
 * `TauCeti.PowerSeries.isRegularRing_quotient_span_X`: over a regular ring `R`, the quotient
@@ -122,6 +124,12 @@ theorem residueFieldEquiv_symm_residue (r : R) :
 /-- A finite residue field passes to the power series ring. -/
 instance [Finite (ResidueField R)] : Finite (ResidueField R⟦X⟧) :=
   .of_equiv _ residueFieldEquiv.symm.toEquiv
+
+/-- The residue field of `k⟦X⟧` over a field `k` has as many elements as `k`. -/
+theorem natCard_residueField {k : Type*} [Field k] :
+    Nat.card (ResidueField k⟦X⟧) = Nat.card k :=
+  (Nat.card_congr residueFieldEquiv.toEquiv).trans
+    (Nat.card_congr (.ofBijective (residue k) ⟨(residue k).injective, residue_surjective⟩)).symm
 
 end IsLocalRing
 
