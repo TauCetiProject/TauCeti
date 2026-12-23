@@ -86,6 +86,20 @@ theorem serreSumWithCoefficients_algebraMap {R A : Type*} [CommRing R] (S : Type
   simp only [serreSumWithCoefficients_def, fun (r : R) (a : A) => (algebraMap_smul S r a).symm,
     map_pow, map_neg, map_one]
 
+/-- Scaling the generators by `t` scales the Serre polynomial with any power coefficients by
+`tᵢ ^ n * tⱼ`, where `n = D.serreLength i j`. -/
+theorem serreSumWithCoefficients_smul {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
+    (D : CartanDatum ι X Y) (c : ℕ → R) (t : ι → R) (x : ι → A) (i j : ι) :
+    serreSumWithCoefficients D c (fun l => t l • x l) i j =
+      (t i ^ D.serreLength i j * t j) • serreSumWithCoefficients D c x i j := by
+  rw [serreSumWithCoefficients_def, serreSumWithCoefficients_def, smul_sum]
+  refine sum_congr rfl fun r hr => ?_
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.1 (mem_range.1 hr))
+  simp only [smul_pow, smul_mul_assoc, mul_smul_comm, smul_smul]
+  congr 1
+  rw [hm, Nat.add_sub_cancel_left, pow_add]
+  ring
+
 /-- The power coefficients of the quantum Serre relation whose first simple root is `i`. -/
 noncomputable abbrev serreCoefficients (D : CartanDatum ι X Y) (q : K) (i : ι) (n : ℕ) : K :=
   (quantumFactorial (q ^ D.symmetrizer i) n)⁻¹
@@ -144,13 +158,7 @@ theorem serreSum_smul {A : Type*} [Semiring A] [Algebra K A]
     (D : CartanDatum ι X Y) (q : K) (c : ι → K) (x : ι → A) (i j : ι) :
     serreSum D q (fun l => c l • x l) i j =
       (c i ^ D.serreLength i j * c j) • serreSum D q x i j := by
-  rw [serreSum_def, serreSum_def, smul_sum]
-  refine sum_congr rfl fun r hr => ?_
-  have hrm : r ≤ D.serreLength i j := Nat.lt_succ_iff.mp (mem_range.mp hr)
-  simp only [quantumDividedPower_smul, smul_mul_assoc, mul_smul_comm, smul_smul]
-  congr 1
-  rw [mul_comm (c j), ← mul_assoc (c i ^ _), ← pow_add, Nat.sub_add_cancel hrm]
-  ring
+  simp only [serreSum_eq_serreSumWithCoefficients, serreSumWithCoefficients_smul]
 
 private theorem serreSum_add_left_term {A : Type*} [Ring A] [Algebra K A]
     (D : CartanDatum ι X Y) (q : K) {x y : ι → A} {i j : ι} (hij : i ≠ j)
