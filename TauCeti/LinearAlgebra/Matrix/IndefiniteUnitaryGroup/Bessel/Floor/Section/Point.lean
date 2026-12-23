@@ -30,6 +30,10 @@ points describe the orbit of `e_a` under the elements `w_a(c)⁻¹ n`.
 * `TauCeti.star_floorSectionPoint_dotProduct_splitGram_mulVec`: the points `c n⁻¹ e*_a` are
   isotropic.
 * `TauCeti.frameOrbitPoint_floorWeylElement_inv_mul`: `(w_a(c)⁻¹ n)⁻¹ e_a = c n⁻¹ e*_a`.
+* `TauCeti.frameOrbitPoint_splitWeylElement_mul`: `(w_p σ)⁻¹ e_a = (star p_a) σ⁻¹ e*_a` for the
+  Weyl element `w_p` of the first `l > a` pairs.
+* `TauCeti.floorSectionPoint_apply_of_splitFloor_lt`: the points `c n⁻¹ e*_a` with `n ∈ H_a` vanish
+  on the floors below `a`.
 
 ## Attribution
 
@@ -39,7 +43,9 @@ Adapted from https://github.com/leanprover-community/riemann-hypothesis at commi
 (https://github.com/lsernau/grh-lean, `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), whose file `grh/src/New/Spanning/Frames/QuadricVolumes.lean` has
 `New.Floors.orbitPoint_floorWeyl_inv_mul`, here
-`TauCeti.frameOrbitPoint_floorWeylElement_inv_mul`.
+`TauCeti.frameOrbitPoint_floorWeylElement_inv_mul`. The last two results follow
+`New.Floors.orbitPoint_weylElem_mul` and `New.Floors.sectionPoint_apply_eq_zero_of_floorOf_lt` in
+the first of these files.
 -/
 
 public section
@@ -115,5 +121,33 @@ theorem frameOrbitPoint_floorWeylElement_inv_mul {κ : Type*} [Fintype κ] [Deci
       floorSectionPoint a (c : R) n := by
   rw [frameOrbitPoint_mul, frameOrbitPoint_def, inv_inv, besselFrame_castSucc,
     floorWeylElement_mulVec_single_inl, mulVec_smul, floorSectionPoint_def]
+
+section Bessel
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
+
+/-- A point `c n⁻¹ e*_a` with `n ∈ H_a` vanishes on the floors below `a`. -/
+theorem floorSectionPoint_apply_of_splitFloor_lt {a : Fin ϱ} (c : R)
+    {n : unitaryGroupOf (splitGram ϱ T)} (hn : n ∈ floorFixingSubgroup ϱ T a)
+    {i : BesselIndex ϱ κ} (hi : splitFloor i < a) : floorSectionPoint a c n i = 0 := by
+  rw [floorSectionPoint_def, mulVec_single_one, Pi.smul_apply, col_apply,
+    apply_eq_zero_of_mem_floorFixingSubgroup_of_not_le (inv_mem hn) hi.not_ge (by simp), smul_zero]
+
+/-- For `a < l`, the vector `(w_p σ)⁻¹ e_a` is the point `(star p_a) σ⁻¹ e*_a`. -/
+theorem frameOrbitPoint_splitWeylElement_mul {l : ℕ} (p : Fin ϱ → Rˣ) {a : Fin ϱ}
+    (ha : (a : ℕ) < l) (σ : unitaryGroupOf (splitGram ϱ T)) :
+    frameOrbitPoint a.castSucc (splitWeylElement l p T * σ) =
+      floorSectionPoint a ((star (p a) : Rˣ) : R) σ := by
+  have h : frameOrbitPoint a.castSucc (splitWeylElement l p T) =
+      ((star (p a) : Rˣ) : R) • Pi.single (.inr (.inr a)) 1 := by
+    rw [frameOrbitPoint_def, besselFrame_castSucc, splitWeylElement_inv, coe_splitWeylElement,
+      mulVec_single_one]
+    ext (b | b | b)
+    · by_cases hb : b = a <;> simp [hb, ha]
+    · simp
+    · by_cases hb : b = a <;> simp [hb, ha]
+  rw [frameOrbitPoint_mul, h, mulVec_smul, floorSectionPoint_def]
+
+end Bessel
 
 end TauCeti

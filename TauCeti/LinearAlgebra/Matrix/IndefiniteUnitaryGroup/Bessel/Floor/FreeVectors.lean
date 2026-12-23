@@ -123,6 +123,13 @@ theorem star_freeVectors_mulVec_dotProduct_splitGram_mulVec_freeVectors_mulVec
     star (F.freeVectors ϱ *ᵥ u) ⬝ᵥ splitGram ϱ T *ᵥ F.freeVectors ϱ *ᵥ w = star u ⬝ᵥ w := by
   rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, gram_freeVectors, one_mulVec]
 
+/-- The products of the free vectors with `v` depend only on the middle coordinates of `v`. -/
+theorem conjTranspose_freeVectors_mulVec_congr {v w : SplitIndex ϱ μ → A}
+    (h : ∀ i, v (.inr (.inl i)) = w (.inr (.inl i))) :
+    (F.freeVectors ϱ)ᴴ *ᵥ splitGram ϱ T *ᵥ v = (F.freeVectors ϱ)ᴴ *ᵥ splitGram ϱ T *ᵥ w := by
+  ext k
+  simp [mulVec, dotProduct, Fintype.sum_sum_type, h]
+
 end HyperbolicBasis
 
 end TauCeti

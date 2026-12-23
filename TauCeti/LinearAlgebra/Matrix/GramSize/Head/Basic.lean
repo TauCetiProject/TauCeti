@@ -277,6 +277,23 @@ theorem mem_span_splitFrameVec_of_forall [Finite κ] {l : ℕ} {v : BesselIndex 
   ext m
   simp [Pi.single_apply, eq_comm]
 
+omit [StarRing A] [Fintype κ] in
+/-- A vector in the span of the frame vectors `e_c`, `c < l`, vanishes outside the coordinates at
+these `e_c`. -/
+theorem apply_eq_zero_of_mem_span_splitFrameVec {l : ℕ}
+    {v : BesselIndex ϱ κ → A}
+    (hv : v ∈ Submodule.span A (splitFrameVec A ϱ κ '' Set.Iio l)) {i : BesselIndex ϱ κ}
+    (hi : ∀ c : Fin ϱ, (c : ℕ) < l → i ≠ .inl c) : v i = 0 := by
+  induction hv using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨b, hb, rfl⟩ := hx
+    obtain h | h := lt_or_ge b ϱ
+    · rw [splitFrameVec_of_lt h, Pi.single_eq_of_ne (hi ⟨b, h⟩ hb)]
+    · simp [splitFrameVec_of_le h]
+  | zero => rfl
+  | add x y _ _ hx hy => simp [hx, hy]
+  | smul c x _ hx => simp [hx]
+
 /-- An element `u` of `𝒩_{<j}` moves a vector `ω` orthogonal to the `e_b`, `b < j`,
 by an element of the span of these `e_b`. -/
 theorem mulVec_sub_mem_span_splitFrameVec_of_mem_unipotentBelow {j : ℕ}

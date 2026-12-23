@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.F
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Near
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.StableDepth.Measurable
 import TauCeti.MeasureTheory.Constructions.Polish.Units
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.Topology.MetricSpace.Polish.Matrix
 
@@ -34,6 +35,7 @@ every `g` the integral of `c(σ g)` over the `σ` of floor `j` with `σ g` near 
 * `TauCeti.PlaceData.depth`: the depth of `e_a` at two points, for the close pairs of a place datum.
 * `TauCeti.volumeExponent`: the volume exponent `s`.
 * `TauCeti.PlaceData.depthWeight`: the depth weight.
+* `TauCeti.PlaceData.invDepthWeight`: its inverse at the points near the box, and `0` elsewhere.
 * `TauCeti.PlaceData.FloorMassLe`: a bound for the mass of a function on a floor.
 
 ## Main results
@@ -42,6 +44,11 @@ every `g` the integral of `c(σ g)` over the `σ` of floor `j` with `σ g` near 
   `depth_a^{-s}`.
 * `TauCeti.PlaceData.depthWeight_mul_left`: the weight of length `j` at `x` and `x y` depends only
   on the coset `Q_j x`, for `Q_j = TauCeti.partialUnitriangularSubgroup ϱ T j`.
+* `TauCeti.PlaceData.depth_inv_mul_unipotentBelow_mul`: the depth of `e_a` at `x` and `y` depends
+  only on the coset `𝒩_{<a} y`, for `𝒩_{<a} = TauCeti.unipotentBelow ϱ T a`.
+* `TauCeti.PlaceData.invDepthWeight_mul_left`, `TauCeti.PlaceData.invDepthWeight_succ_le`: the
+  inverse depth weight depends only on the coset `Q_j z`, and passing from length `a` to `a + 1`
+  costs at most the factor `depth_a^s`.
 * `TauCeti.PlaceData.depth_ne_zero`, `TauCeti.PlaceData.depth_ne_top`,
   `TauCeti.PlaceData.measurable_depth`: the depth is positive, finite and measurable.
 * `TauCeti.PlaceData.depthWeight_ne_zero`, `TauCeti.PlaceData.depthWeight_ne_top`,
@@ -61,7 +68,9 @@ descended from https://github.com/lsernau/grh-lean): files
 `New.Floors.PlaceData.depthWeight_mul_left`, `New.Floors.PlaceData.depth_ne_zero`,
 `New.Floors.PlaceData.depth_ne_top`, `New.Floors.PlaceData.measurable_depth`,
 `New.Floors.PlaceData.depthWeight_ne_zero_and_ne_top`,
-`New.Floors.PlaceData.depthWeight_div_succ`, `New.Floors.measurable_depthWeight`) and
+`New.Floors.PlaceData.depthWeight_div_succ`, `New.Floors.measurable_depthWeight`,
+`New.Floors.PlaceData.depth_unipotentBelow_mul`, `New.Floors.PlaceData.invDepthWeight_mul_left`,
+`New.Floors.PlaceData.measurable_invDepthWeight`) and
 `src/New/Spanning/Frames/Correlations.lean` (`New.Floors.PlaceData.FloorMassLe`).
 -/
 
@@ -109,6 +118,32 @@ theorem depth_mul_left {a : Fin ϱ} (ha : (a : ℕ) < j) {ξ : unitaryGroupOf (s
   exact stableDepth_mul_left ξ.property (fun b hb ↦
     GramSize.mulVec_splitFrameVec_sub_mem_span_of_mem_partialUnitriangularSubgroup hξ
       (hb.trans_lt ha)) _ _
+
+/-- The depth of `e_a` at `x` and `y` depends only on the coset `𝒩_{<a} y`. -/
+theorem depth_inv_mul_unipotentBelow_mul (a : Fin ϱ) {ν : unitaryGroupOf (splitGram ϱ T)}
+    (hν : ν ∈ unipotentBelow ϱ T a) (x y : unitaryGroupOf (splitGram ϱ T)) :
+    F.depth a x (x⁻¹ * (ν * y)) = F.depth a x (x⁻¹ * y) := by
+  have h_dual (b : ℕ) (hb : b < a) (v : BesselIndex ϱ κ → A) :
+      star (GramSize.splitFrameVec A ϱ κ b) ⬝ᵥ splitGram ϱ T *ᵥ v =
+        v (.inr (.inr ⟨b, hb.trans a.is_lt⟩)) :=
+    GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec (hb.trans a.is_lt) v
+  have h_subset {ν : unitaryGroupOf (splitGram ϱ T)} (hν : ν ∈ unipotentBelow ϱ T a)
+      (y : unitaryGroupOf (splitGram ϱ T)) :=
+    stableProducts_subset_of_mulVec_sub_mem_span (J := splitGram ϱ T)
+      (e := GramSize.splitFrameVec A ϱ κ) (C := F.closePairs) (a := a)
+      (u := (ν : GL (BesselIndex ϱ κ) A))
+      (fun b hb c hc ↦ by
+        rw [h_dual b hb]
+        exact GramSize.apply_eq_zero_of_mem_span_splitFrameVec (l := a)
+          (Submodule.subset_span ⟨c, hc, rfl⟩) (by simp))
+      (fun ω hω ↦ GramSize.mulVec_sub_mem_span_splitFrameVec_of_mem_unipotentBelow hν
+        fun b hb ↦ (h_dual b hb ω).symm.trans (hω b hb)) x y
+  have h := (h_subset (inv_mem hν) (ν * y)).antisymm' <| by
+    simpa using h_subset hν y
+  rw [depth_def, depth_def, stableDepth_def, stableDepth_def]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv] at h ⊢
+  rw [inv_mul_cancel_left] at h
+  rw [h]
 
 /-- The **depth weight** of length `j` at the points `x` and `x y`: the product of the powers
 `depth_a(x, y)^{-s}` over the `e_a` with `a < j`, for `s = volumeExponent ϱ ι m`. -/
@@ -230,6 +265,65 @@ theorem depthWeight_div_succ (a : Fin ϱ) (x y : unitaryGroupOf (splitGram ϱ T)
     ENNReal.mul_inv_cancel (by simp) (by simp), one_mul, ← ENNReal.inv_pow, inv_inv]
 
 end Finite
+
+/-! ### The inverse depth weight -/
+
+section InvDepthWeight
+
+/-- The **inverse depth weight** of length `j`: the inverse of `F.depthWeight j z x` at the `z` near
+the box at `j`, and `0` elsewhere. -/
+noncomputable def invDepthWeight (j : ℕ) (x : unitaryGroupOf (splitGram ϱ T)) :
+    unitaryGroupOf (splitGram ϱ T) → ℝ≥0∞ :=
+  {z | IsFloorNear F.box j z}.indicator fun z ↦ (F.depthWeight j z x)⁻¹
+
+variable {x z ξ : unitaryGroupOf (splitGram ϱ T)}
+
+@[simp]
+theorem invDepthWeight_of_isFloorNear (h : IsFloorNear F.box j z) :
+    F.invDepthWeight j x z = (F.depthWeight j z x)⁻¹ :=
+  Set.indicator_of_mem (s := {z | IsFloorNear F.box j z}) h _
+
+@[simp]
+theorem invDepthWeight_of_not_isFloorNear (h : ¬IsFloorNear F.box j z) :
+    F.invDepthWeight j x z = 0 :=
+  Set.indicator_of_notMem (s := {z | IsFloorNear F.box j z}) h _
+
+/-- The inverse depth weight of length `0` is the indicator function of a set of points. -/
+theorem invDepthWeight_zero_le_one : F.invDepthWeight 0 x z ≤ 1 := by
+  by_cases h : IsFloorNear F.box 0 z
+  · rw [F.invDepthWeight_of_isFloorNear h, depthWeight_zero, inv_one]
+  · simp [F.invDepthWeight_of_not_isFloorNear h]
+
+/-- The inverse depth weight of length `j` depends only on the coset `Q_j z`. -/
+theorem invDepthWeight_mul_left (hξ : ξ ∈ partialUnitriangularSubgroup ϱ T j) :
+    F.invDepthWeight j x (ξ * z) = F.invDepthWeight j x z := by
+  by_cases h : IsFloorNear F.box j z
+  · rw [F.invDepthWeight_of_isFloorNear h,
+      F.invDepthWeight_of_isFloorNear ((isFloorNear_mul_iff hξ).2 h), F.depthWeight_mul_left hξ]
+  · rw [F.invDepthWeight_of_not_isFloorNear h,
+      F.invDepthWeight_of_not_isFloorNear (mt (isFloorNear_mul_iff hξ).1 h)]
+
+variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+
+/-- The inverse depth weight of length `a + 1` is at most that of length `a` times the power
+`depth_a^s`, and vanishes at the points that are not near at `a + 1`. -/
+theorem invDepthWeight_succ_le (a : Fin ϱ) :
+    F.invDepthWeight (a + 1) x z ≤ F.invDepthWeight a x z *
+      {z | IsFloorNear F.box (a + 1) z}.indicator
+        (fun z ↦ F.depth a z x ^ volumeExponent ϱ ι m) z := by
+  by_cases h : IsFloorNear F.box (a + 1) z
+  · rw [F.invDepthWeight_of_isFloorNear h, Set.indicator_of_mem h,
+      F.invDepthWeight_of_isFloorNear (h.anti (Nat.le_succ _)), depthWeight_succ,
+      ENNReal.mul_inv (by simp) (by simp), ← ENNReal.inv_pow, inv_inv]
+  · simp [F.invDepthWeight_of_not_isFloorNear h]
+
+/-- The inverse depth weight is a measurable function of the first point. -/
+@[fun_prop]
+theorem measurable_invDepthWeight (j : ℕ) (x : unitaryGroupOf (splitGram ϱ T)) :
+    Measurable (F.invDepthWeight j x) :=
+  Measurable.indicator (by fun_prop) (isClosed_setOf_isFloorNear F.isCompact_box _).measurableSet
+
+end InvDepthWeight
 
 /-! ### The mass of a function on a floor -/
 
