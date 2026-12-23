@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.MaximalMinor
 import TauCeti.RingTheory.MvPolynomial.TrivSqZeroExt
 import Mathlib.Analysis.Analytic.Polynomial
 import TauCeti.RingTheory.Kaehler.Section
+import TauCeti.Topology.Algebra.Module.Equiv.Pi
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Localization
 
 /-!
@@ -397,7 +398,7 @@ theorem IsStandardSmooth.exists_openPartialHomeomorph_points [IsStandardSmooth K
   refine ⟨_, fun i ↦ P.val (c.symm i), hx, fun y i ↦ ?_,
     hea.transHomeomorph_continuousLinearEquiv (.piCongrLeft K (fun _ ↦ K) c)⟩
   obtain ⟨i, rfl⟩ := c.surjective i
-  simp [he, ContinuousLinearEquiv.piCongrLeft]
+  simp [he, ContinuousLinearEquiv.piCongrLeft_apply_apply]
 
 /-- **Local charts on the points of a smooth algebra.** Every point `x` of a smooth `K`-algebra
 has an analytic chart: an open partial homeomorphism from the points, with their evaluation
