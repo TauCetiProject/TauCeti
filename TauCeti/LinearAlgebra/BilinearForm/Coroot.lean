@@ -127,7 +127,7 @@ theorem sub_apply_coroot_smul_ne_zero {γ δ : Dual K t} (hδ : δ ≠ 0) :
     δ - δ (B.coroot hB γ) • γ ≠ 0 := by
   rcases eq_or_ne γ 0 with rfl | hγ
   · simpa using hδ
-  have h : Dual.eval K t (B.coroot hB γ) γ = 2 := apply_coroot hγ
+  have h : Dual.eval K t (B.coroot hB γ) γ = 2 := (Dual.eval_apply ..).trans (apply_coroot hγ)
   simpa only [Module.reflection_apply, Dual.eval_apply] using
     (Module.reflection h).map_ne_zero_iff.mpr hδ
 
