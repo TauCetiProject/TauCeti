@@ -126,6 +126,7 @@ theorem schwarzian_homothety (a : Rˣ) : (homothety a).schwarzian = 0 := by
   simp
 
 /-- The Schwarzian of the infinitesimal coordinate change `X + e a`, `e² = 0`, is `e a'''`. -/
+@[simp]
 theorem schwarzian_infinitesimal {e : R} (he : e ^ 2 = 0) {a : R⟦X⟧}
     (ha : e * constantCoeff a = 0) :
     (infinitesimal e he a ha).schwarzian =

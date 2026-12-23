@@ -286,8 +286,9 @@ theorem pointOfMatrix_eq_one_iff {g : GL (Fin n) B} :
   rw [← Matrix.GeneralLinearGroup.innerAut_eq_one_iff, ← pointsMulEquiv_pointOfMatrix (R := R)]
   exact ((pointsMulEquiv n R (CommAlgCat.of R B)).map_eq_one_iff).symm
 
-/-- The homomorphism `GLₙ(B) → PGLₙ(B)` is natural in the coefficient algebra. -/
-@[simp]
+/-- The homomorphism `GLₙ(B) → PGLₙ(B)` is natural in the coefficient algebra.
+
+This is not a `simp` lemma: `AlgHom.mapValue_apply` already rewrites its left-hand side. -/
 theorem mapValue_pointOfMatrix {C : Type*} [CommRing C] [Algebra R C] (φ : B →ₐ[R] C)
     (g : GL (Fin n) B) :
     AlgHom.mapValue φ (pointOfMatrix n g) =
