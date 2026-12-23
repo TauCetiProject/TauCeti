@@ -478,7 +478,9 @@ theorem mk_involution (m : M) : mk J (J m) = mk J m := by
   exact ⟨m, rfl⟩
 
 variable {J} in
-/-- Additive maps out of the coinvariants agree when they agree on classes of elements. -/
+/-- Additive maps out of the coinvariants agree when they agree on classes of elements. The priority
+is above that of `QuotientAddGroup.addMonoidHom_ext`, so that `ext` gives goals about `mk`. -/
+@[ext 1200]
 theorem hom_ext {A : Type*} [AddMonoid A] {f g : J.Coinvariants →+ A}
     (h : f.comp (mk J) = g.comp (mk J)) : f = g :=
   QuotientAddGroup.addMonoidHom_ext _ h

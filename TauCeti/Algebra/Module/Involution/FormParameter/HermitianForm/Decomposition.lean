@@ -31,7 +31,7 @@ pairings which underlie a form are then the sums `ψ + ψᵀ`.
 
 In the namespace `TauCeti.ModuleWithInvolution.FormParameter.HermitianForm`:
 
-* `unitEquiv`: the forms on `R` are `Q`.
+* `selfEquiv`: the forms on `R` are `Q`.
 * `basisEquiv`: the forms on a free module.
 * `prodEquiv`: the forms on a direct sum.
 * `retractEquiv`: the forms on a retract.
@@ -65,7 +65,7 @@ variable {R M Q : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 variable (Λ) in
 /-- The hermitian forms on `R` with values in `Λ` are the elements of `Λ`: a form corresponds to its
 value at `1`. -/
-def unitEquiv : Λ.HermitianForm R ≃+ Q where
+def selfEquiv : Λ.HermitianForm R ≃+ Q where
   toFun h := h 1
   invFun x :=
     { pairing := LinearMap.toSpanSingleton R _ <|
@@ -85,17 +85,17 @@ def unitEquiv : Λ.HermitianForm R ≃+ Q where
   map_add' _ _ := by simp
 
 @[simp]
-theorem unitEquiv_apply (h : Λ.HermitianForm R) : unitEquiv Λ h = h 1 :=
+theorem selfEquiv_apply (h : Λ.HermitianForm R) : selfEquiv Λ h = h 1 :=
   (rfl)
 
 @[simp]
-theorem unitEquiv_symm_apply (x : Q) (r : R) : (unitEquiv Λ).symm x r = Λ.action r x :=
+theorem selfEquiv_symm_apply (x : Q) (r : R) : (selfEquiv Λ).symm x r = Λ.action r x :=
   (rfl)
 
 @[simp]
-theorem pairing_unitEquiv_symm (x : Q) (r s : R) :
-    ((unitEquiv Λ).symm x).pairing r s = s • J.secondAction r (Λ.restriction x) := by
-  simp [unitEquiv]
+theorem pairing_selfEquiv_symm (x : Q) (r s : R) :
+    ((selfEquiv Λ).symm x).pairing r s = s • J.secondAction r (Λ.restriction x) := by
+  simp [selfEquiv]
 
 /-! ### Forms on a free module -/
 
@@ -147,18 +147,32 @@ private noncomputable def diagonal [DecidableEq ι] (x : ι → Q) : Λ.Hermitia
     have hw : (b.repr w).support ⊆ s := Finset.subset_union_right
     have hvw : (b.repr (v + w)).support ⊆ s := by simpa using Finsupp.support_add
     -- Write all four sums over the union `s` of the supports of `v` and `w`.
-    have hsum {u : P} (hu : (b.repr u).support ⊆ s) (g : ι → R → Q) (hg : ∀ i, g i 0 = 0) :
-        (b.repr u).sum g = ∑ i ∈ s, g i (b.repr u i) :=
-      Finsupp.sum_of_support_subset _ hu g fun i _ ↦ hg i
-    rw [pairingBasisEquiv_diagonal_apply, map_finsuppSum, hsum hvw _ (by simp),
-      hsum hv _ (by simp), hsum hw _ (by simp), hsum hv _ (by simp), ← Finset.sum_add_distrib,
-      ← Finset.sum_add_distrib]
+    have hq {u : P} (hu : (b.repr u).support ⊆ s) :
+        ((b.repr u).sum fun i r ↦ Λ.action r (x i)) = ∑ i ∈ s, Λ.action (b.repr u i) (x i) :=
+      Finsupp.sum_of_support_subset _ hu _ (by simp)
+    have hφ : Λ.transfer (J.pairingBasisEquiv b b
+          (fun i ↦ Pi.single i (Λ.restriction (x i))) v w) =
+        ∑ i ∈ s, Λ.transfer (b.repr w i • J.secondAction (b.repr v i) (Λ.restriction (x i))) := by
+      rw [pairingBasisEquiv_diagonal_apply, map_finsuppSum]
+      exact Finsupp.sum_of_support_subset _ hv _ (by simp)
+    simp only [hq hvw, hq hv, hq hw, hφ, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [map_add, _root_.add_apply, add_comm (b.repr v i), action_add_apply,
       add_comm (Λ.action (b.repr w i) _)]
   restriction_toFun' v := by
     rw [pairingBasisEquiv_diagonal_apply, map_finsuppSum]
     simp [diagonalAction_apply, Finsupp.sum]
+
+@[simp]
+private theorem diagonal_apply_basis [DecidableEq ι] (x : ι → Q) (i : ι) :
+    (diagonal b x : Λ.HermitianForm P) (b i) = x i := by
+  simp [diagonal]
+
+@[simp]
+private theorem pairing_diagonal_basis [DecidableEq ι] (x : ι → Q) (i j : ι) :
+    (diagonal b x : Λ.HermitianForm P).pairing (b i) (b j) =
+      Pi.single (M := fun _ ↦ M) i (Λ.restriction (x i)) j := by
+  simp [diagonal]
 
 variable [LinearOrder ι]
 
@@ -173,12 +187,12 @@ noncomputable def basisEquiv :
     ofPairing Λ (J.pairingBasisEquiv b b fun i j ↦ if hij : i < j then x.snd ⟨(i, j), hij⟩ else 0)
   left_inv h := by
     refine ext_basis b (fun i ↦ ?_) fun i j hij ↦ ?_
-    · simp [diagonal]
-    · simp [diagonal, hij, hij.ne', hij.not_gt]
+    · simp
+    · simp [hij, hij.ne', hij.not_gt]
   right_inv x := by
     ext p
-    · simp [diagonal]
-    · simp [diagonal, p.property, p.property.ne', p.property.not_gt]
+    · simp
+    · simp [p.property, p.property.ne', p.property.not_gt]
   map_add' _ _ := by ext <;> simp
 
 @[simp]
@@ -224,8 +238,7 @@ theorem ofPairing_surjective [Module.Projective R P] (hΛ : Function.Surjective 
     · simp [ψ, hm]
     · simp [ψ, hij, hij.ne, hij.ne', hij.not_gt]
   exact ⟨J.formDualMap s ∘ₗ ψ ∘ₗ s, by
-    rw [← comap_ofPairing, hψ, ← AddMonoidHom.comp_apply, ← comap_comp, hs, comap_id,
-      AddMonoidHom.id_apply]⟩
+    simp [← comap_ofPairing, hψ, h', hs]⟩
 
 /-- If the transfer is surjective, then the pairings on a projective module which underlie a
 hermitian form are the sums of a pairing and its transpose. -/
@@ -255,8 +268,10 @@ def prodEquiv :
   left_inv h := by
     have hid : LinearMap.inl R P P' ∘ₗ LinearMap.fst R P P' +
         LinearMap.inr R P P' ∘ₗ LinearMap.snd R P P' = LinearMap.id := by ext <;> simp
-    conv_rhs => rw [← AddMonoidHom.id_apply _ h, ← comap_id, ← hid, comap_add]
-    simp [comap_comp, LinearMap.comp_assoc]
+    have hadd := comap_add (LinearMap.inl R P P' ∘ₗ LinearMap.fst R P P')
+      (LinearMap.inr R P P' ∘ₗ LinearMap.snd R P P') h
+    rw [hid, comap_id, AddMonoidHom.id_apply] at hadd
+    simpa [LinearMap.comp_assoc] using hadd.symm
   right_inv x := by
     ext <;> simp
   map_add' _ _ := by ext <;> simp
@@ -281,7 +296,7 @@ image of the pullback along the idempotent `i ∘ p` of `P'`. -/
 def retractEquiv (i : P →ₗ[R] P') (p : P' →ₗ[R] P) (hpi : p ∘ₗ i = LinearMap.id) :
     Λ.HermitianForm P ≃+ AddMonoidHom.mrange (comap (Λ := Λ) (i ∘ₗ p)) :=
   have hip : Function.LeftInverse (comap (Λ := Λ) i) (comap p) := fun h ↦ by
-    rw [← AddMonoidHom.comp_apply, ← comap_comp, hpi, comap_id, AddMonoidHom.id_apply]
+    simp [hpi]
   (AddEquiv.ofLeftInverse' (comap p) hip).trans <| AddEquiv.addSubmonoidCongr <| by
     rw [comap_comp, AddMonoidHom.mrange_comp, AddMonoidHom.mrange_eq_top.2 hip.surjective,
       ← AddMonoidHom.mrange_eq_map]

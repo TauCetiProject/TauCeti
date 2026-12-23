@@ -22,11 +22,15 @@ the first constant on the orbits of `J` and the second with values fixed by `J`,
 the norm `m ↦ m + J m`. The action of `R` on `Q` need not be additive in `R`: it is quadratic, with
 cross-effect `(r + s) x - r x - s x = transfer ((r ⊗ s) • restriction x)`.
 
-The notion goes back to Bak, whose form parameters are subgroups between the norms and the
-invariants which are stable under the diagonal action
+The notion goes back to Bak. In the present terms, his form parameters are the subgroups `S` of `M`
+which are stable under the diagonal action, contain the elements `m - J m` and are killed by the
+norm. The refinement of a quadratic form in his sense takes values in the quotient `M / S`, so his
+parameters correspond to the form parameters with surjective transfer, which range from the
+quadratic to the even one. Those with injective restriction, which range from the even to the
+symmetric one, are given by the stable subgroups of the invariants which contain the norms
 (`TauCeti.ModuleWithInvolution.FormParameter.ofAddSubgroup`). The generality used here, in which the
-restriction need not be injective, is that of Schlichting. For `M = ℤ` with the trivial involution,
-form parameters are special cases of the quadratic modules of Baues.
+transfer need not be surjective nor the restriction injective, is that of Schlichting. For `M = ℤ`
+with the trivial involution, form parameters are special cases of the quadratic modules of Baues.
 
 The hermitian forms with values in a form parameter are defined in
 `TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm.Basic`, and computed on free modules,
@@ -227,8 +231,7 @@ private theorem coe_restrictAction (S : AddSubgroup M)
   coe_restrictMap J S haction r x
 
 /-- The form parameter on a subgroup of the invariants which contains the norms and is stable under
-the diagonal action; the restriction is the inclusion. This is the classical notion of form
-parameter of Bak, *K-theory of forms*, with coefficients in a module with involution. -/
+the diagonal action; the restriction is the inclusion. -/
 def ofAddSubgroup (S : AddSubgroup M) (hS : S ≤ J.invariants) (hnorm : J.norm.range ≤ S)
     (haction : ∀ (r : R), ∀ m ∈ S, J.diagonalAction r m ∈ S) : J.FormParameter S where
   action := restrictAction J S haction

@@ -188,6 +188,14 @@ def evalHom (v : P) : Λ.HermitianForm P →+ Q where
 theorem evalHom_apply (v : P) (h : Λ.HermitianForm P) : evalHom Λ v h = h v :=
   (rfl)
 
+@[simp]
+theorem pairing_nsmul (n : ℕ) (h : Λ.HermitianForm P) : (n • h).pairing = n • h.pairing :=
+  map_nsmul (pairingHom Λ P) n h
+
+@[simp]
+theorem nsmul_apply (n : ℕ) (h : Λ.HermitianForm P) (v : P) : (n • h) v = n • h v :=
+  map_nsmul (evalHom Λ v) n h
+
 /-! ### Functoriality -/
 
 /-- The pullback of hermitian forms along a linear map. -/
@@ -224,6 +232,11 @@ theorem comap_comp (v : P' →ₗ[R] P'') (u : P →ₗ[R] P') :
   ext <;> simp
 
 @[simp]
+theorem comap_comap (u : P →ₗ[R] P') (v : P' →ₗ[R] P'') (h : Λ.HermitianForm P'') :
+    comap u (comap v h) = comap (v ∘ₗ u) h := by
+  rw [comap_comp, AddMonoidHom.comp_apply]
+
+@[simp]
 theorem comap_zero : comap (Λ := Λ) (0 : P →ₗ[R] P') = 0 := by
   ext <;> simp
 
@@ -255,6 +268,11 @@ theorem map_id : map (P := P) (Hom.id Λ) = AddMonoidHom.id _ := by
 theorem map_comp (g : Λ'.Hom Λ'') (f : Λ.Hom Λ') :
     map (P := P) (g.comp f) = (map g).comp (map f) := by
   ext <;> simp
+
+@[simp]
+theorem map_map (g : Λ'.Hom Λ'') (f : Λ.Hom Λ') (h : Λ.HermitianForm P) :
+    map g (map f h) = map (g.comp f) h := by
+  rw [map_comp, AddMonoidHom.comp_apply]
 
 /-- Pullback along a linear map commutes with the change of form parameter. -/
 theorem comap_map (f : Λ.Hom Λ') (u : P →ₗ[R] P') (h : Λ.HermitianForm P') :
@@ -406,6 +424,14 @@ theorem pairing_sub (h h' : Λ.HermitianForm P) : (h - h').pairing = h.pairing -
 @[simp]
 theorem sub_apply (h h' : Λ.HermitianForm P) (v : P) : (h - h') v = h v - h' v :=
   map_sub (evalHom Λ v) h h'
+
+@[simp]
+theorem pairing_zsmul (n : ℤ) (h : Λ.HermitianForm P) : (n • h).pairing = n • h.pairing :=
+  map_zsmul (pairingHom Λ P) n h
+
+@[simp]
+theorem zsmul_apply (n : ℤ) (h : Λ.HermitianForm P) (v : P) : (n • h) v = n • h v :=
+  map_zsmul (evalHom Λ v) n h
 
 end HermitianForm
 
