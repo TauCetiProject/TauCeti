@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.DirichletCharacter.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cyclotomic
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Cyclotomic
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Dirichlet characters as Galois characters

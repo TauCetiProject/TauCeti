@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.NumberTheory.ModularForms.BoundedAtCusp
 
 /-!
@@ -28,6 +29,7 @@ The limit-transport lemma records this factor, including the conjugation for neg
 ## Main declarations
 
 * `TauCeti.tendsto_slash_atImInfty_of_upperTriangular`: the limit of an upper-triangular slash.
+* `TauCeti.isBigO_exp_slash_of_upperTriangular` transports exponential growth bounds at infinity.
 * `UpperHalfPlane.isZeroAtImInfty_zero`: the zero analogue of Mathlib's
   `zero_form_isBoundedAtImInfty`, which is absent upstream.
 * `OnePoint.IsZeroAt.zero`, `OnePoint.IsBoundedAt.zero`: the zero function vanishes, and is
@@ -56,7 +58,7 @@ the sums, an arbitrary index type).
 
 public section
 
-open UpperHalfPlane
+open Asymptotics UpperHalfPlane
 
 open scoped MatrixGroups ModularForm Topology
 
@@ -74,6 +76,26 @@ lemma tendsto_slash_atImInfty_of_upperTriangular {f : ℍ → ℂ} {c : ℂ} (k 
   convert h.mul_const ((g 1 1 : ℂ) ^ (-k)) using 1
   ext z
   simp [ModularForm.slash_apply, denom, hg]
+
+-- This proof adapts David Loeffler's `UpperHalfPlane.IsBoundedAtImInfty.slash`
+-- (Mathlib/NumberTheory/ModularForms/BoundedAtCusp.lean,
+-- commit 3b556f815b813d7d43e156c4ffc2c07abb413ce0) to track the exponential rate.
+/-- An upper triangular slash preserves exponential growth at infinity, with the exponent
+rescaled by the dilation of the imaginary part. -/
+theorem isBigO_exp_slash_of_upperTriangular {f : ℍ → ℂ} {C : ℝ} (k : ℤ)
+    (g : GL (Fin 2) ℝ) (hg : g 1 0 = 0)
+    (hf : f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
+    (f ∣[k] g) =O[atImInfty] fun τ ↦
+      Real.exp (C * |g.det.val| / Complex.normSq (g 1 1 : ℂ) * τ.im) := by
+  have h := (hf.comp_tendsto (tendsto_smul_atImInfty hg)).norm_left
+  refine isBigO_norm_left.mp ((h.const_mul_left
+    (‖((|g.det.val| : ℝ) : ℂ) ^ (k - 1)‖ * ‖(g 1 1 : ℂ) ^ (-k)‖)).congr ?_ ?_)
+  · intro τ
+    simp [ModularForm.slash_apply, denom, hg, mul_comm, mul_left_comm]
+  · intro τ
+    simp only [Function.comp_apply, im_smul_eq_div_normSq, denom, hg, Complex.ofReal_zero,
+      zero_mul, zero_add]
+    ring_nf
 
 end TauCeti
 

@@ -32,6 +32,9 @@ Outside the ball of radius `R > 0`, `‖w'‖ ≤ (R + ‖w' - w‖) / R * ‖w�
 (`TauCeti.norm_le_add_norm_sub_div_mul_norm`), so a fixed translation changes norms far out by at
 most a bounded factor.
 
+A bound `r ≤ K ‖w‖` on a number `r ≥ 0` passes to every point `w'` with `‖w' - w‖ ≤ ε r` and
+`K ε < 1`, with the constant `K (1 - K ε)⁻¹` (`TauCeti.le_mul_inv_mul_norm_of_norm_sub_le`).
+
 * `TauCeti.norm_sub_mem_Icc_of_mem_closedBall`: on the closed disc of radius `c ‖a - z‖` about
   `z`, `c ≤ 1 / 2`, the distance to `a` is between `‖a - z‖ / 2` and `2 ‖a - z‖`.
 
@@ -66,6 +69,22 @@ theorem norm_le_add_norm_sub_div_mul_norm {R : ℝ} (hR : 0 < R) (hw : R ≤ ‖
   have h : ‖w' - w‖ * R ≤ ‖w' - w‖ * ‖w‖ := mul_le_mul_of_nonneg_left hw (norm_nonneg _)
   rw [div_mul_eq_mul_div, le_div_iff₀ hR]
   nlinarith [norm_le_norm_add_norm_sub' w' w]
+
+/-- If a number `r ≥ 0` satisfies `r ≤ K ‖w‖` and `w'` is within `ε r` of `w`, where `K ε < 1`,
+then `r ≤ K (1 - K ε)⁻¹ ‖w'‖`. The signs of `K` and `ε` are arbitrary. -/
+theorem le_mul_inv_mul_norm_of_norm_sub_le {E : Type*} [SeminormedAddGroup E] {w w' : E}
+    {r K ε : ℝ} (hr : 0 ≤ r) (hw : r ≤ K * ‖w‖) (hε : ‖w' - w‖ ≤ ε * r) (hKε : K * ε < 1) :
+    r ≤ K * (1 - K * ε)⁻¹ * ‖w'‖ := by
+  have h₁ := norm_le_norm_add_norm_sub w' w
+  have h₂ := norm_le_norm_add_norm_sub' w' w
+  rw [mul_right_comm, ← div_eq_mul_inv, le_div_iff₀ (sub_pos.2 hKε)]
+  rcases le_or_gt 0 K with hK | hK
+  · nlinarith [mul_le_mul_of_nonneg_left h₁ hK, mul_le_mul_of_nonneg_left hε hK]
+  · -- For `K < 0` the bounds force `r = 0` and `‖w‖ = 0`, hence `‖w'‖ = 0`.
+    obtain rfl : r = 0 := le_antisymm (by nlinarith [norm_nonneg w]) hr
+    have hw₀ : ‖w‖ = 0 := by nlinarith [norm_nonneg w]
+    have hw' : ‖w'‖ = 0 := by linarith [norm_nonneg w']
+    simp [hw']
 
 /-- On the closed disc of radius `c ‖a - z‖` about `z`, with `c ≤ 1 / 2`, the distance to `a` lies
 between `‖a - z‖ / 2` and `2 ‖a - z‖`. -/

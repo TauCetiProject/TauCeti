@@ -19,6 +19,7 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.WeakDeriv.Chain
 import TauCeti.Analysis.Sobolev.Wkp.Chain
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -154,13 +155,11 @@ theorem exists_mem_nhds_holderOnWith_iteratedFDeriv_inter_of_laplacian_of_contin
   -- At the boundary: `v` represents the weak solution `u ∈ H¹₀(Ω)` of `-Δu = -f`, which is
   -- regular up to the boundary. The datum `-f` extends to a Hölder function `-g` on `closure Ω`.
   obtain ⟨g, hgf, hg⟩ := hf.exists_eqOn_holderOnWith_closure hα
-  have : IsFiniteMeasure (volume.restrict Ω) := isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
-  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 (hf.isBounded_image hb)
   have hf2 : MemLp f 2 (volume.restrict Ω) :=
-    MemLp.of_bound ((hf.continuousOn hα).aestronglyMeasurable hΩm) M
-      ((ae_restrict_iff' hΩm).2 (ae_of_all _ fun x hx => hM _ (mem_image_of_mem f hx)))
+    ((hg.continuousOn hα).memLp_restrict_of_subset_isCompact hb.isCompact_closure hΩm
+      subset_closure 2).ae_eq (ae_restrict_of_forall_mem hΩm fun _ hx => hgf hx)
   have hgf' : (fun x => -g x) =ᵐ[volume.restrict Ω] fun x => -f x :=
-    (ae_restrict_iff' hΩm).2 (ae_of_all _ fun x hx => congrArg Neg.neg (hgf hx))
+    ae_restrict_of_forall_mem hΩm fun x hx => congrArg Neg.neg (hgf hx)
   let O : Opens E := ⟨Ω, hΩ⟩
   obtain ⟨u, huv, hu⟩ := exists_isWeakSolutionDirichlet_laplacian_of_contDiffOn (Omega := O)
     (mu := volume) hb hv hvc hv0 hf2
@@ -198,16 +197,13 @@ theorem exists_contDiffOn_laplacian_eq_and_holderOnWith_iteratedFDeriv_two {α :
       ∃ T ∈ 𝓝 y, ∃ L : ℝ≥0, HolderOnWith L α (Δ v) (T ∩ Ω) :=
     ⟨univ, univ_mem, K, by rw [univ_inter]; exact hf.congr fun z hz => (hΔ z hz).symm⟩
   -- The local Hölder bounds near the points of the compact set `closure Ω` patch together.
-  obtain ⟨L₁, hL₁⟩ := hb.isCompact_closure.exists_holderOnWith_of_forall_mem_nhds_inter
-    subset_closure fun x hx =>
+  have hD {k : ℕ} (hk : k ≤ 1) : ∃ L : ℝ≥0, HolderOnWith L α (iteratedFDeriv ℝ (k + 1) v) Ω :=
+    hb.isCompact_closure.exists_holderOnWith_of_forall_mem_nhds_inter subset_closure fun x hx =>
       exists_mem_nhds_holderOnWith_iteratedFDeriv_inter_of_laplacian_of_continuousOn hα hα1 hbdry hb
-        hv hvc hv0 hΔf zero_le_one hx
-  obtain ⟨L₂, hL₂⟩ := hb.isCompact_closure.exists_holderOnWith_of_forall_mem_nhds_inter
-    subset_closure fun x hx =>
-      exists_mem_nhds_holderOnWith_iteratedFDeriv_inter_of_laplacian_of_continuousOn hα hα1 hbdry hb
-        hv hvc hv0 hΔf le_rfl hx
-  exact ⟨v, hv, hvc, fun y hy => hv0 hy, hΔ, ⟨L₁, holderOnWith_iteratedFDeriv_one_iff.1 hL₁⟩, L₂,
-    hL₂⟩
+        hv hvc hv0 hΔf hk hx
+  obtain ⟨L₁, hL₁⟩ := hD zero_le_one
+  exact ⟨v, hv, hvc, fun y hy => hv0 hy, hΔ, ⟨L₁, holderOnWith_iteratedFDeriv_one_iff.1 hL₁⟩,
+    hD le_rfl⟩
 
 end PDE
 

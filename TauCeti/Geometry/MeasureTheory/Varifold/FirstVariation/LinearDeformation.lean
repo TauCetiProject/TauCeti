@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Jacobian
 import Mathlib.Analysis.Calculus.Deriv.Slope
+import TauCeti.Geometry.MeasureTheory.Varifold.Euclidean
 
 /-!
 # First variation under affine test deformations on an open domain
@@ -86,9 +87,7 @@ private theorem hasDerivAt_integral_displacementJacobian
   have hDX := X.contDiff.continuous_fderiv one_ne_zero
   have hA : Continuous A := hDX.comp (continuous_subtypeVal.comp continuous_fst)
   let K : Set Q := {q | (q.1 : E) ∈ tsupport X}
-  have hK : IsCompact K := isProperMap_fst_of_compactSpace.isCompact_preimage
-    (Topology.IsInducing.subtypeVal.isCompact_preimage' X.hasCompactSupport
-      (by simpa using X.tsupport_subset))
+  have hK : IsCompact K := isCompact_setOf_coe_fst_mem X.hasCompactSupport X.tsupport_subset
   obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hA.continuousOn
   let M := max C 1
   have hM : 0 < M := lt_of_lt_of_le one_pos (le_max_right _ _)

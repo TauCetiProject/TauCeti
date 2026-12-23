@@ -20,16 +20,14 @@ with Gaussian weight `W`, the **model interface area** of the labels `i`, `j` at
 `e^{−W} H^{q−2}`-measure of the translated closed face `x + Σ^m_ij`
 (`TauCeti.modelInterface`). It is used for distinct labels only.
 
-For `3 ≤ q`, so that the tangent space has dimension at least `2`, the reduced-boundary interface
-`Σ_ij = ∂*Ω_i ∩ ∂*Ω_j` of the model cluster `x + Ω^m` (`TauCeti.modelCluster`) and the closed
-face `x + Σ^m_ij` agree up to an `H^{q−2}`-null set
+For `2 ≤ q` the reduced-boundary interface `Σ_ij = ∂*Ω_i ∩ ∂*Ω_j` of the model cluster `x + Ω^m`
+(`TauCeti.modelCluster`) and the closed face `x + Σ^m_ij` agree up to an `H^{q−2}`-null set
 (`TauCeti.modelCluster_interface_ae_eq_vadd_modelInterface`): the interface lies in the face,
 and at a simple tie of the face the two cells are locally complementary half-spaces, so the tie
 lies on the essential boundaries of both cells, which agree with their reduced boundaries up to
 `H^{q−2}`-null sets. The closed face also contains the strata where three or more cells meet,
 which are null. Hence the interface areas of the model cluster are the model interface areas
-(`TauCeti.modelCluster_interfaceArea`), and the total Gaussian perimeter of the model cluster
-is `P_γ(x + Ω^m) = Σ_{i<j} A^m_ij(x)` (`TauCeti.modelCluster_perimeter`).
+(`TauCeti.modelCluster_interfaceArea`).
 
 For distinct labels the model interface areas are positive (`TauCeti.modelInterfaceArea_pos`): the
 weight `e^{−W}` is positive everywhere and the closed face has positive `H^{q−2}`-measure
@@ -42,9 +40,7 @@ weight `e^{−W}` is positive everywhere and the closed face has positive `H^{q�
   lies on the essential boundary of the cell `x + Ω^m_i`;
 * `TauCeti.modelCluster_interface_ae_eq_vadd_modelInterface`: interface and closed face agree up
   to an `H^{q−2}`-null set;
-* `TauCeti.modelCluster_interfaceArea`, `TauCeti.modelCluster_perimeter`: the interface areas
-  and the total perimeter of the model cluster;
-* `TauCeti.modelInterfaceArea_ne_top`: the model interface areas are finite;
+* `TauCeti.modelCluster_interfaceArea`: the interface areas of the model cluster;
 * `TauCeti.modelInterfaceArea_pos`: the model interface areas of distinct labels are positive.
 
 ## References
@@ -104,24 +100,21 @@ theorem mem_essentialBoundary_translatedModelCell_of_simpleTie {q : ℕ} {i j : 
   simp only [mem_ofPred_eq, inner_modelCellNormal]
   linarith
 
-/-- **The interface of the model cluster is its closed face, up to a null set.** For `3 ≤ q`,
-so that the tangent space has dimension at least `2`, and distinct labels, the reduced-boundary
-interface `Σ_ij` of the model cluster `x + Ω^m` and the translated closed face `x + Σ^m_ij` agree
-up to an `H^{q−2}`-null set. -/
-theorem modelCluster_interface_ae_eq_vadd_modelInterface {q : ℕ} (hq : 3 ≤ q)
+/-- **The interface of the model cluster is its closed face, up to a null set.** For `2 ≤ q` and
+distinct labels, the reduced-boundary interface `Σ_ij` of the model cluster `x + Ω^m` and the
+translated closed face `x + Σ^m_ij` agree up to an `H^{q−2}`-null set. -/
+theorem modelCluster_interface_ae_eq_vadd_modelInterface {q : ℕ} (hq : 2 ≤ q)
     (x : simplexTangent (Fin q)) {i j : Fin q} (hij : i ≠ j) :
-    (modelCluster (Nat.le_of_succ_le hq) x).interface i j =ᵐ[μHE[q - 2]]
+    (modelCluster hq x).interface i j =ᵐ[μHE[q - 2]]
       x +ᵥ modelInterface q i j := by
-  set Ω := modelCluster (Nat.le_of_succ_le hq) x
+  set Ω := modelCluster hq x
   have hdim := finrank_simplexTangent_fin_sub_one q
-  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
-    two_le_finrank_simplexTangent (by rwa [Fintype.card_fin])
   -- Off an `H^{q−2}`-null set, essential boundary points of a cell lie on its reduced boundary.
   have hred (k : Fin q) : ∀ᵐ z ∂μHE[q - 2],
       z ∈ essentialBoundary volume (translatedModelCell x k) →
         z ∈ reducedBoundary volume ⊤ (translatedModelCell x k) := by
     have h := essentialBoundary_inter_ae_eq_reducedBoundary (μ := volume)
-      (Ω := (⊤ : TopologicalSpace.Opens (simplexTangent (Fin q)))) hn
+      (Ω := (⊤ : TopologicalSpace.Opens (simplexTangent (Fin q))))
       (s := Ω.cell k) (locallyIntegrableOn_indicator_const
         ((Ω.nullMeasurableSet_cell k).mono Measure.restrict_le_self) 1)
       (Ω.exists_totalVariationOn_indicator_cell_ne_top contDiff_gaussianWeight k)
@@ -149,34 +142,14 @@ theorem modelCluster_interface_ae_eq_vadd_modelInterface {q : ℕ} (hq : 3 ≤ q
     hae] with z hz hzd
   exact hzd.2 (hz hzd.1)
 
-/-- **The interface areas of the model cluster.** For `3 ≤ q` and distinct labels, the
+/-- **The interface areas of the model cluster.** For `2 ≤ q` and distinct labels, the
 interface area `A_ij` of the model cluster `x + Ω^m` is the model interface area `A^m_ij(x)`. -/
-theorem modelCluster_interfaceArea {q : ℕ} (hq : 3 ≤ q) (x : simplexTangent (Fin q))
+theorem modelCluster_interfaceArea {q : ℕ} (hq : 2 ≤ q) (x : simplexTangent (Fin q))
     {i j : Fin q} (hij : i ≠ j) :
-    (modelCluster (Nat.le_of_succ_le hq) x).interfaceArea i j = modelInterfaceArea q i j x := by
+    (modelCluster hq x).interfaceArea i j = modelInterfaceArea q i j x := by
   have hdim := finrank_simplexTangent_fin_sub_one q
   rw [Cluster.interfaceArea_def, modelInterfaceArea_def, hdim]
   exact setLIntegral_congr (modelCluster_interface_ae_eq_vadd_modelInterface hq x hij)
-
-/-- **The total Gaussian perimeter of the model cluster** is the sum of its model interface
-areas: `P_γ(x + Ω^m) = Σ_{i<j} A^m_ij(x)`, for `3 ≤ q`. -/
-theorem modelCluster_perimeter {q : ℕ} (hq : 3 ≤ q) (x : simplexTangent (Fin q)) :
-    (modelCluster (Nat.le_of_succ_le hq) x).perimeter =
-      ∑ i, ∑ j ∈ Finset.Ioi i, modelInterfaceArea q i j x := by
-  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
-    two_le_finrank_simplexTangent (by rwa [Fintype.card_fin])
-  rw [Cluster.perimeter_eq_sum_interfaceArea contDiff_gaussianWeight hn]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j hj => ?_
-  exact modelCluster_interfaceArea hq x (Finset.mem_Ioi.1 hj).ne
-
-/-- For `3 ≤ q` and distinct labels, the model interface area is finite: it is an interface area
-of the model cluster, which has finite perimeter. -/
-theorem modelInterfaceArea_ne_top {q : ℕ} (hq : 3 ≤ q) (x : simplexTangent (Fin q))
-    {i j : Fin q} (hij : i ≠ j) : modelInterfaceArea q i j x ≠ ∞ := by
-  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
-    two_le_finrank_simplexTangent (by rwa [Fintype.card_fin])
-  rw [← modelCluster_interfaceArea hq x hij]
-  exact (modelCluster (Nat.le_of_succ_le hq) x).interfaceArea_ne_top contDiff_gaussianWeight hn hij
 
 /-- **The model interface areas are positive.** For distinct labels, `A^m_ij(x) > 0` at every
 apex `x`: the weight `e^{−W}` is positive and the closed face `x + Σ^m_ij` has positive
