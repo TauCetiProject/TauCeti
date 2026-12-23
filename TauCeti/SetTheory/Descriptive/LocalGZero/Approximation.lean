@@ -362,6 +362,7 @@ def localApproximations (p : GlobalApproximation n) (F : Setoid X) (Y : Set X) :
 
 variable {S} {p : GlobalApproximation n} {F F' : Setoid X} {Y Y' : Set X}
 
+@[simp]
 theorem mem_localApproximations_iff {l : (List.Vector Bool n → ℕ → ℕ) × (EdgeIndex n → ℕ → ℕ)} :
     l ∈ S.localApproximations p F Y ↔
       S.IsLocalApproximation l.1 l.2 ∧ GlobalApproximation.truncate l.1 l.2 = p ∧
@@ -427,10 +428,12 @@ variable (S) in
 def sndPoints (p : GlobalApproximation n) (F : Setoid X) (Y : Set X) : Set X :=
   (fun l => S.point (l.1 (S.word n).2)) '' S.localApproximations p F Y
 
+@[simp]
 theorem mem_fstPoints_iff {a : X} :
     a ∈ S.fstPoints p F Y ↔ ∃ l ∈ S.localApproximations p F Y, S.point (l.1 (S.word n).1) = a :=
   Iff.rfl
 
+@[simp]
 theorem mem_sndPoints_iff {a : X} :
     a ∈ S.sndPoints p F Y ↔ ∃ l ∈ S.localApproximations p F Y, S.point (l.1 (S.word n).2) = a :=
   Iff.rfl
@@ -448,6 +451,7 @@ theorem sndPoints_eq_fstPoints (hw : (S.word n).2 = (S.word n).1) :
 
 /-- At level `0`, the points of the compatible local approximations are the parametrized points
 of `Y`. -/
+@[simp]
 theorem fstPoints_zero (p : GlobalApproximation 0) :
     S.fstPoints p F Y = Y ∩ range S.point := by
   ext a
@@ -493,11 +497,16 @@ private theorem glue_snd_of_tail_eq_nil {e : EdgeIndex (n + 1)} (he : e.tail = [
   simp [glue, he]
 
 private theorem glue_snd_of_tail_eq {e : EdgeIndex n} {i : Bool} {e' : EdgeIndex (n + 1)}
-    (hk : e'.index = e.index) (ht : e'.tail = e.tail ++ [i]) :
+    (ht : e'.tail = e.tail ++ [i]) :
     (glue l₀ l₁ z).2 e' = (bif i then l₁ else l₀).2 e := by
   obtain ⟨k', t', h'⟩ := e'
-  simp only at hk ht
-  subst hk ht
+  simp only at ht
+  subst ht
+  -- the index is determined by the level and the length of the tail
+  obtain rfl : k' = e.index := by
+    have := e.index_add_length_add_one
+    simp only [List.length_append, List.length_singleton] at h'
+    omega
   simp only [glue, List.append_eq_nil_iff, List.cons_ne_self, and_false, ↓reduceDIte,
     List.getLast_concat, List.dropLast_concat]
 
@@ -515,7 +524,7 @@ private theorem truncate_glue_extends (h₀ : l₀ ∈ S.localApproximations p F
       (bif i then l₁ else l₀).2 = p := by
     cases i
     exacts [h₀.2.1, h₁.2.1]
-  refine ⟨n.le_succ, fun s s' hs => ?_, fun e e' hk ht => ?_⟩
+  refine ⟨n.le_succ, fun s s' hs => ?_, fun e e' _ ht => ?_⟩
   · -- `s'` is `s ++ [i]`, and the glued streams at `s'` are those of `lᵢ` at `s`
     obtain ⟨r, hr⟩ := hs
     have hlen : r.length = 1 := by
@@ -536,7 +545,7 @@ private theorem truncate_glue_extends (h₀ : l₀ ∈ S.localApproximations p F
       omega
     obtain ⟨i, rfl⟩ := List.length_eq_one_iff.1 hlen
     rw [← hp i, GlobalApproximation.toList_edge_truncate,
-      GlobalApproximation.toList_edge_truncate, glue_snd_of_tail_eq hk.symm hr.symm,
+      GlobalApproximation.toList_edge_truncate, glue_snd_of_tail_eq hr.symm,
       List.ofFn_succ']
     simp
 
@@ -555,7 +564,7 @@ private theorem isLocalApproximation_glue (h₀ : l₀ ∈ S.localApproximations
   · -- an old edge, copied from `lᵢ`
     have hkt' : k + t.length + 1 = n := by simp at hkt; omega
     let e : EdgeIndex n := ⟨k, t, hkt'⟩
-    rw [glue_snd_of_tail_eq (e := e) (i := i) rfl (by simp [e]),
+    rw [glue_snd_of_tail_eq (e := e) (i := i) (by simp [e]),
       glue_fst_of_toList_eq (s := S.edgeWordFst e) (i := i) (by simp [e]),
       glue_fst_of_toList_eq (s := S.edgeWordSnd e) (i := i) (by simp [e])]
     cases i
