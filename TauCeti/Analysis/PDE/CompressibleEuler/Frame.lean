@@ -101,7 +101,7 @@ section Complete
 
 variable [CompleteSpace E]
 
-theorem norm_normal : ‖normal W u p‖ = 1 := by
+@[simp] theorem norm_normal : ‖normal W u p‖ = 1 := by
   rw [normal_def, norm_normalize_eq_one_iff, ← norm_ne_zero_iff, LinearIsometryEquiv.norm_map,
     norm_ne_zero_iff]
   exact hd
