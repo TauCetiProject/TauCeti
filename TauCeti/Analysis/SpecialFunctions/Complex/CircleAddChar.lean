@@ -50,6 +50,9 @@ logarithmic estimate, after summing over nonzero frequencies.
   a unit `d` of `ZMod N`.
 * `ZMod.stdAddChar_intCast_natCast_mul`: for `N = m n`, the standard character modulo `N` at
   `n x` is the standard character modulo `m` at `x`.
+* `ZMod.stdAddChar_castHom_mul`: the standard character modulo `N` at `(u mod N) s` is the
+  standard character modulo `A N` at `A u s`, computed with the least nonnegative representative
+  of `s`.
 * `ZMod.map_stdAddChar_one_of_dvd`: for `M ∣ N`, a multiplicative map of `ℂ` sending `ζ_N` to
   `ζ_N^d` sends `ζ_M` to `ζ_M^d`, with `d` reduced modulo `M`.
 * `ZMod.stdAddChar_intCast_eq_mul_of_add_eq_one`: if `u n + v m = 1`, then
@@ -231,6 +234,25 @@ theorem stdAddChar_intCast_natCast_mul {N m n : ℕ} [NeZero N] [NeZero m] (hN :
   congr 1
   push_cast
   field_simp
+
+/-- **The standard character under reduction.** For `u` modulo `A N` and `s` modulo `N`, the
+standard character modulo `N` at `(u mod N) s` is the standard character modulo `A N` at
+`A u s`, computed with the least nonnegative representative `s.val` of `s`: both are
+`e^(2πi u.val s.val / N)`. -/
+theorem stdAddChar_castHom_mul {A : ℕ} [NeZero A] (u : ZMod (A * N)) (s : ZMod N) :
+    stdAddChar (castHom (dvd_mul_left N A) (ZMod N) u * s) =
+      stdAddChar (u * ((A * s.val : ℕ) : ZMod (A * N))) := by
+  have hu : castHom (dvd_mul_left N A) (ZMod N) u = (u.val : ZMod N) := by
+    conv_lhs => rw [← natCast_zmod_val u]
+    exact map_natCast _ _
+  have h := stdAddChar_intCast_natCast_mul (mul_comm A N) ((u.val * s.val : ℕ) : ℤ)
+  rw [hu]
+  convert h.symm using 2
+  · push_cast
+    rw [natCast_zmod_val]
+  · push_cast
+    rw [natCast_zmod_val]
+    ring
 
 /-- **Divisor levels.** For `M ∣ N`, a multiplicative map of `ℂ` sending `ζ_N = stdAddChar 1` to
 `ζ_N^d = stdAddChar d` sends `ζ_M = ζ_N^(N/M)` to `ζ_M^d = stdAddChar d`, with `d` reduced
