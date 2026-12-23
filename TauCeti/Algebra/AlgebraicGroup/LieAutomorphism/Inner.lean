@@ -11,7 +11,9 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Generated.Points
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.Reduced
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.ExpSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.Tangent
+public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.Algebra.Lie.AdjointAction.Matrix
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # The group scheme of inner automorphisms of a Lie algebra
@@ -148,8 +150,10 @@ theorem le_innerHopfIdeal_iff (I : HopfIdeal k (GeneralLinear.coordinateHopfAlge
   have hcurve := GeneralLinear.expSMulHom_ofAdd_X_mem_hopfIdealPointsSubgroup n I hM (h x hx)
   rw [GeneralLinear.mem_hopfIdealPointsSubgroup_iff, GeneralLinear.pointsMulEquiv_symm_apply,
     ← GeneralLinear.toConv_nilpotentOneParameterCoordinateMap n hM, ofConv_toConv] at hcurve
-  rw [RingHom.mem_ker, ← SymmetricAlgebra.equivPolynomial.map_eq_zero_iff]
-  exact (GeneralLinear.equivPolynomial_nilpotentExpCoordinateMap _ a).trans (hcurve a ha)
+  rw [BialgHom.mem_ker_toAlgHom_toRingHom, expAdCoordinateMap_def,
+    ← map_eq_zero_iff _ SymmetricAlgebra.equivPolynomial.injective,
+    GeneralLinear.equivPolynomial_nilpotentExpCoordinateMap]
+  exact hcurve a (HopfIdeal.mem_toIdeal.mp ha)
 
 /-- **The Lie algebra of the inner automorphism group scheme contains `ad x`** for every `x ∈ L`
 with `ad x` nilpotent: the matrix of `ad x` in the basis `b` lies in the Lie algebra of the
@@ -166,12 +170,11 @@ theorem toMatrixAlgEquiv_ad_mem_map_lieSubalgebra_innerHopfIdeal {x : L}
 basis `b` of every element of the group `Int(L)` of inner automorphisms of `L` is a `k`-point of
 the subgroup scheme cut out by `innerHopfIdeal b`. -/
 theorem map_intLieAlgebra_le_hopfIdealPointsSubgroup_innerHopfIdeal [LieAlgebra ℚ L] :
-    (intLieAlgebra k L).map (Units.mapEquiv (LinearMap.toMatrixAlgEquiv b).toMulEquiv) ≤
+    (intLieAlgebra k L).map (Matrix.GeneralLinearGroup.toLin' b).symm ≤
       GeneralLinear.hopfIdealPointsSubgroup n (innerHopfIdeal b) k := by
   rw [Subgroup.map_le_iff_le_comap, intLieAlgebra_le_iff]
   intro x hx
-  rw [Subgroup.mem_comap, MonoidHom.coe_ofClass,
-    b.mapEquiv_toMatrixAlgEquiv_ofLinearEquiv_expAd hx]
+  rw [Subgroup.mem_comap, MonoidHom.coe_ofClass, b.toLin'_symm_ofLinearEquiv, b.toGL_expAd hx]
   exact nilpotentExpUnit_mem_hopfIdealPointsSubgroup_innerHopfIdeal b hx
 
 end CommRing
@@ -204,7 +207,7 @@ basis `b`, of the elements of the group `Int(L)` of inner automorphisms of `L`. 
 theorem hopfIdealPointsSubgroup_innerHopfIdeal_eq_map_intLieAlgebra [IsAlgClosed k]
     [LieAlgebra ℚ L] :
     GeneralLinear.hopfIdealPointsSubgroup n (innerHopfIdeal b) k =
-      (intLieAlgebra k L).map (Units.mapEquiv (LinearMap.toMatrixAlgEquiv b).toMulEquiv) := by
+      (intLieAlgebra k L).map (Matrix.GeneralLinearGroup.toLin' b).symm := by
   refine le_antisymm ?_ (map_intLieAlgebra_le_hopfIdealPointsSubgroup_innerHopfIdeal b)
   rw [innerHopfIdeal_def, ← GeneralLinear.generatedPointsSubgroup_def,
     GeneralLinear.generatedPointsSubgroup_eq_closure, Subgroup.closure_le]
@@ -216,7 +219,7 @@ theorem hopfIdealPointsSubgroup_innerHopfIdeal_eq_map_intLieAlgebra [IsAlgClosed
     exact x.property.smul t
   refine ⟨_, ofLinearEquiv_expAd_mem_intLieAlgebra (t • (x : L)) hy, ?_⟩
   beta_reduce
-  rw [MonoidHom.coe_ofClass, b.mapEquiv_toMatrixAlgEquiv_ofLinearEquiv_expAd hy,
+  rw [MonoidHom.coe_ofClass, b.toLin'_symm_ofLinearEquiv, b.toGL_expAd hy,
     pointsMulEquiv_mapPointsFunctor_expAdCoordinateMap]
   refine Units.ext ?_
   rw [coe_nilpotentExpUnit, coe_expSMulHom, map_smul, map_smul]

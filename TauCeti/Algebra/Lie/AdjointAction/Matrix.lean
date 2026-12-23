@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.LinearAlgebra.Matrix.Exponential.Truncated
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Matrices of nilpotent adjoint exponentials
@@ -20,9 +21,8 @@ annihilating `ad e` suffices. This identifies adjoint exponentials with polynomi
 families in the scalar parameter, without assumptions on Cartan subalgebras or roots.
 
 Over any commutative ring, the matrix of a nilpotent `ad y` is nilpotent
-(`Module.Basis.isNilpotent_toMatrixAlgEquiv_ad`), and the matrix of the generator `exp (ad y)` of
-the group `TauCeti.intLieAlgebra` of inner automorphisms is the exponential of that matrix
-(`Module.Basis.mapEquiv_toMatrixAlgEquiv_ofLinearEquiv_expAd`).
+(`Module.Basis.isNilpotent_toMatrixAlgEquiv_ad`), and the invertible matrix `Module.Basis.toGL` of
+the inner automorphism `exp (ad y)` is the exponential of that matrix (`Module.Basis.toGL_expAd`).
 -/
 
 public section
@@ -43,17 +43,15 @@ theorem isNilpotent_toMatrixAlgEquiv_ad {x : L} (hx : IsNilpotent (ad R L x)) :
     IsNilpotent (LinearMap.toMatrixAlgEquiv b (ad R L x)) :=
   hx.map (LinearMap.toMatrixAlgEquiv b)
 
-/-- The matrix in the basis `b` of the generator `exp (ad y)` of `Int(L)` is the exponential of
-the matrix of `ad y`. -/
-theorem mapEquiv_toMatrixAlgEquiv_ofLinearEquiv_expAd [Algebra ℚ R] [LieAlgebra ℚ L] {y : L}
-    (hy : IsNilpotent (ad R L y)) :
-    Units.mapEquiv (LinearMap.toMatrixAlgEquiv b).toMulEquiv
-        (LinearMap.GeneralLinearGroup.ofLinearEquiv
-          (expAd y hy.exists_pow_apply_eq_zero).toLinearEquiv) =
+/-- The invertible matrix in the basis `b` of the inner automorphism `exp (ad y)` is the
+exponential of the matrix of `ad y`. -/
+theorem toGL_expAd [Algebra ℚ R] [LieAlgebra ℚ L] {y : L} (hy : IsNilpotent (ad R L y)) :
+    b.toGL (expAd y hy.exists_pow_apply_eq_zero).toLinearEquiv =
       nilpotentExpUnit (b.isNilpotent_toMatrixAlgEquiv_ad hy) := by
   refine Units.ext ?_
-  rw [Units.coe_mapEquiv, coe_ofLinearEquiv_expAd _ hy, coe_nilpotentExpUnit]
-  exact IsNilpotent.map_exp hy (LinearMap.toMatrixAlgEquiv b)
+  rw [coe_toGL, coe_nilpotentExpUnit, ← LinearMap.toMatrixAlgEquiv_eq_toMatrix,
+    ← IsNilpotent.map_exp hy (LinearMap.toMatrixAlgEquiv b)]
+  exact congrArg _ (LinearMap.ext (expAd_apply y hy))
 
 end NilpotentAd
 
