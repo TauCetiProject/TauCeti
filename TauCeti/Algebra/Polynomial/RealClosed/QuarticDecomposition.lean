@@ -10,7 +10,6 @@ public import Mathlib.FieldTheory.IsRealClosed.Basic
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Algebra.Polynomial.SpecificDegree
-import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
@@ -23,7 +22,7 @@ import TauCeti.Algebra.Polynomial.RealClosed.SumTwoSquares
 
 Let `R` be an ordered real closed field. A polynomial `p ∈ R[X]` of degree at most two that is
 nonnegative on `R` is either the square of a polynomial of degree at most one, or a positive
-multiple of `1 + (σ (X - r))²` with `σ ≠ 0`.
+multiple of `1 + (σ (X - r))²` with `σ ≠ 0` (`Polynomial.eq_sq_or_eq_C_mul_one_add_sq_of_nonneg`).
 
 For a polynomial `q` of degree at most two that is positive on `R`, every polynomial that is
 nonnegative on `R` is a value `η² + q ξ²` of the norm form of `q` (Pfister–Scheiderer,
