@@ -173,8 +173,7 @@ theorem SquareLaw.reindex {a' b' : Type*} [Fintype a'] [Fintype b'] [DecidableEq
     rw [h_det] at this
     rw [← this]
     congr 1
-    ext i j
-    simp [Matrix.mul_apply, ← ea.sum_comp]
+    exact (submatrix_mul_equiv (h : Matrix a' a' R) x ea ea (eb.sumCongr ea)).symm
   apply_mul_right h y := by
     have h_det :
         (GeneralLinearGroup.reindex _ eb.symm h).val.det = (h : Matrix b' b' R).det := by
@@ -184,15 +183,13 @@ theorem SquareLaw.reindex {a' b' : Type*} [Fintype a'] [Fintype b'] [DecidableEq
     rw [h_det] at this
     rw [← this]
     congr 1
-    ext i j
-    simp [Matrix.mul_apply, ← eb.sum_comp]
+    exact (submatrix_mul_equiv y (h : Matrix b' b' R) (eb.sumCongr ea) eb eb).symm
   sum_mul_eq Φ Ψ h := by
-    have := hL.sum_mul_eq _ _ (h.reindex ea eb)
+    have := hL.sum_mul_eq _ _ (h.reindex ea.symm eb.symm)
     rw [← (Matrix.reindex (eb.sumCongr ea) eb).sum_comp,
       ← (Matrix.reindex ea (eb.sumCongr ea)).sum_comp]
-    have h_id : ⇑(eb.symm.sumCongr ea.symm) ∘ ⇑(eb.sumCongr ea) = id := by
-      ext x
-      cases x <;> simp
+    have h_id : ⇑(eb.symm.sumCongr ea.symm) ∘ ⇑(eb.sumCongr ea) = id :=
+      (eb.sumCongr ea).symm_comp_self
     simpa [h_id] using this
 
 end MulChar
