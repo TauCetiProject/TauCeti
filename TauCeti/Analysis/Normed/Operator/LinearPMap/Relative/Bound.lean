@@ -128,14 +128,14 @@ theorem add (hV : V.IsRelativelyBounded A a b) (hW : W.IsRelativelyBounded A a' 
     (V + W).IsRelativelyBounded A (a + a') (b + b') where
   domain_le := le_inf hV.domain_le hW.domain_le
   norm_apply_le x := by
-    rw [add_apply]
+    rw [LinearPMap.add_apply]
     exact (norm_add_le _ _).trans (by linarith [hV.norm_apply_le x, hW.norm_apply_le x])
 
 /-- Negation does not change a relative bound. -/
 theorem neg (h : V.IsRelativelyBounded A a b) : (-V).IsRelativelyBounded A a b where
   domain_le := h.domain_le
   norm_apply_le x := by
-    rw [neg_apply, norm_neg]
+    rw [LinearPMap.neg_apply, norm_neg]
     exact h.norm_apply_le x
 
 /-- Relative bounds add under the difference of two partial linear maps. -/
@@ -149,7 +149,7 @@ theorem smul {M : Type*} [SeminormedRing M] [DistribMulAction M G] [IsBoundedSMu
     (c • V).IsRelativelyBounded A (‖c‖ * a) (‖c‖ * b) where
   domain_le := h.domain_le
   norm_apply_le x := by
-    rw [smul_apply]
+    rw [LinearPMap.smul_apply]
     calc ‖c • V ⟨x, h.domain_le x.property⟩‖ ≤ ‖c‖ * (a * ‖(x : E)‖ + b * ‖A x‖) :=
           (norm_smul_le _ _).trans (by gcongr; exact h.norm_apply_le x)
       _ = _ := by ring
@@ -161,7 +161,7 @@ theorem isRelativelyBounded_self_add {V : E →ₛₗ.[τ] F} (h : V.IsRelativel
   domain_le := h.domain_add.le
   norm_apply_le x := by
     let y : A.domain := ⟨x, h.domain_add.le x.property⟩
-    have hAV : (A + V) x = A y + V ⟨x, h.domain_le y.property⟩ := add_apply A V x
+    have hAV : (A + V) x = A y + V ⟨x, h.domain_le y.property⟩ := LinearPMap.add_apply A V x
     have hVy : ‖V ⟨x, h.domain_le y.property⟩‖ ≤ a * ‖(x : E)‖ + b * ‖A y‖ := h.norm_apply_le y
     have h₁ : ‖A y‖ ≤ ‖(A + V) x‖ + ‖V ⟨x, h.domain_le y.property⟩‖ := by
       rw [hAV]

@@ -60,12 +60,13 @@ theorem l2Integral_compMeasurePreserving_id
     apply hB.l2Integral_unique T
     intro s t hst ht A hA
     have hp := Lp.indicatorConstLp_compMeasurePreserving (p := 2)
-      (measurableSet_predictable_Ioc_prod s t hA) (measure_ne_top _ _) (1 : ℝ)
+      (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet (measure_ne_top _ _) (1 : ℝ)
       (Filtration.measurePreserving_id_predictableMeasure h P T)
-    have hrect : J (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA)
+    have hrect : J (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet
         (measure_ne_top _ _) 1) =
         hW.l2Integral T (indicatorConstLp 2
-          (measurableSet_predictable_Ioc_prod s t (h _ _ hA)) (measure_ne_top _ _) 1) :=
+          (measurableSet_predictable_Ioc_prod s t (h _ _ hA)).nullMeasurableSet
+          (measure_ne_top _ _) 1) :=
       congrArg (hW.l2Integral T) hp
     rw [hrect]
     exact hW.coeFn_l2Integral_indicatorConstLp_Ioc_prod_of_le hst.le ht (h _ _ hA) 1

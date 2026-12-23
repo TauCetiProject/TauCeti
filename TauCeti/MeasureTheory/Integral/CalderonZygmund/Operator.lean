@@ -962,7 +962,7 @@ omit [InnerProductSpace ℂ F] in
 /-- The `Lᵖ` norm of `c 1_B` for the unit ball `B`, the test function for the lower bounds. -/
 private theorem eLpNorm_indicatorConstLp_ball (c : F) (hs : volume (ball (0 : V) 1) ≠ ∞)
     {p : ℝ≥0∞} (hp : p ≠ 0) :
-    eLpNorm (indicatorConstLp 2 measurableSet_ball hs c) p volume =
+    eLpNorm (indicatorConstLp 2 measurableSet_ball.nullMeasurableSet hs c) p volume =
       ‖c‖ₑ * volume (ball (0 : V) 1) ^ (1 / p.toReal) := by
   rw [eLpNorm_congr_ae indicatorConstLp_coeFn, eLpNorm_indicator_const'
     measurableSet_ball.nullMeasurableSet (measure_ball_pos volume 0 one_pos).ne' hp]
@@ -992,7 +992,7 @@ theorem le_of_forall_eLpNorm_le_of_hasStandardKernel [Nontrivial F] {C : ℝ≥0
   obtain ⟨c, hc⟩ := exists_ne (0 : F)
   have hs0 : volume (ball (0 : V) 1) ≠ 0 := (measure_ball_pos volume 0 one_pos).ne'
   have hs : volume (ball (0 : V) 1) ≠ ∞ := measure_ball_lt_top.ne
-  set f := indicatorConstLp 2 measurableSet_ball hs c
+  set f := indicatorConstLp 2 measurableSet_ball.nullMeasurableSet hs c
   have hf := eLpNorm_indicatorConstLp_ball c hs hp
   have hf0 : eLpNorm f p volume ≠ 0 := by
     rw [hf]
@@ -1025,7 +1025,7 @@ theorem le_of_forall_mul_volume_lt_enorm_le_of_hasStandardKernel [Nontrivial F] 
   obtain ⟨c, hc⟩ := exists_ne (0 : F)
   have hs0 : volume (ball (0 : V) 1) ≠ 0 := (measure_ball_pos volume 0 one_pos).ne'
   have hs : volume (ball (0 : V) 1) ≠ ∞ := measure_ball_lt_top.ne
-  set f := indicatorConstLp 2 measurableSet_ball hs c
+  set f := indicatorConstLp 2 measurableSet_ball.nullMeasurableSet hs c
   obtain ⟨hT, hK⟩ := norm_le_and_hasStandardKernel_smul_id (V := V) (F := F) C hδ hM
   set T := (M : ℂ) • ContinuousLinearMap.id ℂ (Lp F 2 (volume : Measure V))
   -- For `t < M ‖c‖`, the level set `{‖T f‖ > t}` is the ball, up to a null set.
@@ -1034,7 +1034,7 @@ theorem le_of_forall_mul_volume_lt_enorm_le_of_hasStandardKernel [Nontrivial F] 
     have hset : volume {x | t < ‖T f x‖ₑ} = volume (ball (0 : V) 1) := by
       refine measure_congr ?_
       filter_upwards [Lp.coeFn_smul (M : ℂ) f, indicatorConstLp_coeFn (p := 2)
-        (hs := measurableSet_ball) (hμs := hs) (c := c)] with x h₁ h₂
+        (hs := measurableSet_ball.nullMeasurableSet) (hμs := hs) (c := c)] with x h₁ h₂
       rw [smul_apply, ContinuousLinearMap.id_apply, h₁, Pi.smul_apply, h₂]
       by_cases hx : x ∈ ball (0 : V) 1
       · simpa [hx, eNorm_smul, -Complex.coe_smul] using ht

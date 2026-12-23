@@ -46,12 +46,12 @@ def two : Ω₂ := ⟨2, rfl⟩
 variable (𝕜) in
 /-- The kernel `1_{(1, 2)}` of `A = E₁₂ : L²({2}) → L²({1})`. -/
 def kernelA : Lp 𝕜 2 ((Measure.count : Measure Ω₁).prod (Measure.count : Measure Ω₂)) :=
-  indicatorConstLp 2 (measurableSet_singleton (one, two)) (by simp) 1
+  indicatorConstLp 2 (nullMeasurableSet_singleton (one, two)) (by simp) 1
 
 variable (𝕜) in
 /-- The kernel `1_{(2, 1)}` of `C = E₂₁ : L²({1}) → L²({2})`. -/
 def kernelC : Lp 𝕜 2 ((Measure.count : Measure Ω₂).prod (Measure.count : Measure Ω₁)) :=
-  indicatorConstLp 2 (measurableSet_singleton (two, one)) (by simp) 1
+  indicatorConstLp 2 (nullMeasurableSet_singleton (two, one)) (by simp) 1
 
 @[simp]
 theorem kernelA_apply (p : Ω₁ × Ω₂) : kernelA 𝕜 p = 1 := by

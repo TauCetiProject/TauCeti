@@ -147,13 +147,14 @@ private theorem coeFn_l2Integral_simpleFunc_Ioc (hW : IsFilteredPreBrownianReal 
   let : MeasurableSpace Ω := ℱ s
   let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
   let R (c : ℝ) : Lp ℝ 2 (ℱ.predictableMeasure P T) :=
-    indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t (g.measurableSet_fiber c))
+    indicatorConstLp 2
+      (measurableSet_predictable_Ioc_prod s t (g.measurableSet_fiber c)).nullMeasurableSet
       (measure_ne_top _ _) c
   have hin : hg.toLp _ = ∑ c ∈ g.range, R c := by
     apply Lp.ext
     filter_upwards [hg.coeFn_toLp, Lp.coeFn_fun_finsetSum g.range R,
       (ae_ball_iff g.range.countable_toSet).2 (fun c _ ↦ indicatorConstLp_coeFn (p := 2)
-        (hs := measurableSet_predictable_Ioc_prod s t (g.measurableSet_fiber c))
+        (hs := (measurableSet_predictable_Ioc_prod s t (g.measurableSet_fiber c)).nullMeasurableSet)
         (hμs := measure_ne_top (ℱ.predictableMeasure P T) _) (c := c))] with p hp hsum hR
     rw [hp, hsum]
     simp only [R]

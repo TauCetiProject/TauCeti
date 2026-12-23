@@ -149,7 +149,7 @@ theorem norm_schurMultiplierOperator_triangleSymbol_constKernelOperator_sq :
     exact ENNReal.ofReal_ne_top
   have hk : SchattenClass.kernel (schurMultiplierOperator (triangleSymbol 𝕜)
       (constKernelOperator 𝕜))
-        = indicatorConstLp 2 measurableSet_strictUpperTriangle hfin (1 : 𝕜) :=
+        = indicatorConstLp 2 measurableSet_strictUpperTriangle.nullMeasurableSet hfin (1 : 𝕜) :=
     Lp.ext (kernel_schurMultiplierOperator_triangleSymbol_constKernelOperator_ae.trans
       (indicatorConstLp_coeFn).symm)
   rw [← SchattenClass.norm_kernel, hk, norm_indicatorConstLp (by norm_num) (by norm_num)]

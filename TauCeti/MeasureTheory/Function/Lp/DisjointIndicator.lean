@@ -71,7 +71,7 @@ variable {α 𝕜 ι E : Type*} [MeasurableSpace α] {μ : Measure α} [NormedFi
 private theorem norm_sum_indicatorConstLp_normalized (hq₀ : q ≠ 0) (hq : q ≠ ∞)
     (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞) (hμs₀ : ∀ i, μ (s i) ≠ 0)
     (hd : Pairwise (Function.onFun Disjoint s)) (t : Finset ι) (x : ι → E) :
-    ‖∑ i ∈ t, indicatorConstLp q (hs i) (hμs i)
+    ‖∑ i ∈ t, indicatorConstLp q (hs i).nullMeasurableSet (hμs i)
         (algebraMap ℝ 𝕜 (μ.real (s i) ^ q.toReal⁻¹)⁻¹ • x i : E)‖ =
       (∑ i ∈ t, ‖x i‖ ^ q.toReal) ^ (1 / q.toReal) := by
   have hq' : 0 < q.toReal := ENNReal.toReal_pos hq₀ hq
@@ -90,7 +90,7 @@ private theorem summable_indicatorConstLp_normalized [Fact (1 ≤ q)] [CompleteS
     (hq : q ≠ ∞) (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞)
     (hμs₀ : ∀ i, μ (s i) ≠ 0) (hd : Pairwise (Function.onFun Disjoint s))
     (f : lp (fun _ : ι ↦ E) q) :
-    Summable fun i ↦ indicatorConstLp q (hs i) (hμs i)
+    Summable fun i ↦ indicatorConstLp q (hs i).nullMeasurableSet (hμs i)
       (algebraMap ℝ 𝕜 (μ.real (s i) ^ q.toReal⁻¹)⁻¹ • f i : E) := by
   have hq₀ : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   have hq' : 0 < q.toReal := ENNReal.toReal_pos hq₀ hq
@@ -115,15 +115,15 @@ noncomputable def disjointIndicatorₗᵢ [Fact (1 ≤ q)] [CompleteSpace E] (hq
     (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞) (hμs₀ : ∀ i, μ (s i) ≠ 0)
     (hd : Pairwise (Function.onFun Disjoint s)) :
     lp (fun _ : ι ↦ E) q →ₗᵢ[𝕜] Lp E q μ where
-  toFun f := ∑' i, indicatorConstLp q (hs i) (hμs i)
+  toFun f := ∑' i, indicatorConstLp q (hs i).nullMeasurableSet (hμs i)
     (algebraMap ℝ 𝕜 (μ.real (s i) ^ q.toReal⁻¹)⁻¹ • f i : E)
   map_add' f g := by
     simp only [FunLike.coe_add, Pi.add_apply, smul_add, ← indicatorConstLp_add]
     exact (summable_indicatorConstLp_normalized (𝕜 := 𝕜) hq hs hμs hμs₀ hd f).tsum_add
       (summable_indicatorConstLp_normalized (𝕜 := 𝕜) hq hs hμs hμs₀ hd g)
   map_smul' a f := by
-    simp only [FunLike.coe_smul, Pi.smul_apply, smul_comm _ a, indicatorConstLp_smul (a := a),
-      RingHom.id_apply]
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_comm _ a,
+      indicatorConstLp_smul (hs _) (a := a), RingHom.id_apply]
     exact (summable_indicatorConstLp_normalized (𝕜 := 𝕜) hq hs hμs hμs₀ hd f).tsum_const_smul a
   norm_map' f := by
     have hq₀ : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
@@ -143,14 +143,14 @@ variable [Fact (1 ≤ q)] [CompleteSpace E] (hq : q ≠ ∞) (hs : ∀ i, Measur
 /-- `TauCeti.disjointIndicatorₗᵢ` evaluates to the series of the normalized indicator classes. -/
 theorem disjointIndicatorₗᵢ_apply (f : lp (fun _ : ι ↦ E) q) :
     disjointIndicatorₗᵢ 𝕜 hq hs hμs hμs₀ hd f =
-      ∑' i, indicatorConstLp q (hs i) (hμs i)
+      ∑' i, indicatorConstLp q (hs i).nullMeasurableSet (hμs i)
         (algebraMap ℝ 𝕜 (μ.real (s i) ^ q.toReal⁻¹)⁻¹ • f i : E) :=
   (rfl)
 
 /-- The normalized indicator classes of an `ℓ^q` sequence sum unconditionally to its image under
 `TauCeti.disjointIndicatorₗᵢ`. -/
 theorem hasSum_disjointIndicatorₗᵢ (f : lp (fun _ : ι ↦ E) q) :
-    HasSum (fun i ↦ indicatorConstLp q (hs i) (hμs i)
+    HasSum (fun i ↦ indicatorConstLp q (hs i).nullMeasurableSet (hμs i)
         (algebraMap ℝ 𝕜 (μ.real (s i) ^ q.toReal⁻¹)⁻¹ • f i : E))
       (disjointIndicatorₗᵢ 𝕜 hq hs hμs hμs₀ hd f) :=
   (summable_indicatorConstLp_normalized (𝕜 := 𝕜) hq hs hμs hμs₀ hd f).hasSum
@@ -160,7 +160,8 @@ theorem hasSum_disjointIndicatorₗᵢ (f : lp (fun _ : ι ↦ E) q) :
 @[simp]
 theorem disjointIndicatorₗᵢ_single [DecidableEq ι] (i : ι) (x : E) :
     disjointIndicatorₗᵢ 𝕜 hq hs hμs hμs₀ hd (lp.single q i x) =
-      indicatorConstLp q (hs i) (hμs i) (algebraMap ℝ 𝕜 (μ.real (s i) ^ q.toReal⁻¹)⁻¹ • x : E) := by
+      indicatorConstLp q (hs i).nullMeasurableSet (hμs i)
+        (algebraMap ℝ 𝕜 (μ.real (s i) ^ q.toReal⁻¹)⁻¹ • x : E) := by
   rw [disjointIndicatorₗᵢ_apply, tsum_eq_single i fun j hj ↦ by simp [hj]]
   simp
 

@@ -173,13 +173,14 @@ private theorem norm_toLp_laplacian_add_le (hu : ContDiff ℝ ∞ u) (hΔ : Δ u
   set c := 2 * (b * (C / R)) + C / R ^ 2 * a
   have hc0 : 0 ≤ c := by positivity
   set S := (hχc.smul_right (f' := u)).toSchwartzMap (hχ.smul hu)
-  set I := indicatorConstLp 2 (measurableSet_closedBall (x := (0 : E)) (ε := 2 * R))
+  set I := indicatorConstLp 2
+    (measurableSet_closedBall (x := (0 : E)) (ε := 2 * R)).nullMeasurableSet
     (measure_closedBall_lt_top (μ := volume)).ne c
   refine (Lp.norm_le_norm_of_ae_le (g := I) ?_).trans_eq ?_
   · filter_upwards [Lp.coeFn_add ((Δ S).toLp 2) (hf.toLp f),
       SchwartzMap.coeFn_toLp (Δ S) two_ne_zero volume, hf.coeFn_toLp,
       indicatorConstLp_coeFn (p := 2) (μ := volume)
-        (hs := measurableSet_closedBall (x := (0 : E)) (ε := 2 * R))
+        (hs := (measurableSet_closedBall (x := (0 : E)) (ε := 2 * R)).nullMeasurableSet)
         (hμs := (measure_closedBall_lt_top (μ := volume)).ne) (c := c)] with x h₁ h₂ h₃ h₄
     rw [h₁, Pi.add_apply, h₂, h₃, h₄, SchwartzMap.laplacian_apply, norm_indicator_eq_indicator_norm,
       Real.norm_of_nonneg hc0]

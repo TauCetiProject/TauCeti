@@ -115,8 +115,8 @@ theorem _root_.IsSelfAdjoint.surjective_pairShift_add [CompleteSpace E] {A V : E
   refine ⟨(Submodule.inclusion hdom z.1, Submodule.inclusion hdom z.2), e.injective ?_⟩
   rw [← hz, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, ← _root_.map_add]
   refine congrArg e (Prod.ext ?_ ?_) <;>
-    simp only [K, Vd, Submodule.inclusion_apply, pairShift_apply, add_apply, Subtype.coe_eta,
-      LinearMap.prod_apply, LinearMap.coe_neg, LinearMap.coe_comp, coe_toFun_eq_coe,
+    simp only [K, Vd, Submodule.inclusion_apply, pairShift_apply, LinearPMap.add_apply,
+      Subtype.coe_eta, LinearMap.prod_apply, LinearMap.coe_neg, LinearMap.coe_comp, coe_toFun_eq_coe,
       LinearMap.coe_snd, LinearMap.coe_fst, Function.prod_apply, Pi.neg_apply, Function.comp_apply,
       Prod.mk_add_mk] <;>
     abel
@@ -195,7 +195,7 @@ theorem _root_.IsSelfAdjoint.ofReal_mem_continuousResolventSet_add_of_isRelative
   refine (hA.add_of_isRelativelyBounded hV hAV hb).mem_continuousResolventSet_of_norm_le hc
     fun x ↦ ?_
   let y : A.domain := ⟨x, x.property.1⟩
-  have hx : (A + V) x = A y + V ⟨y, hAV.domain_le y.property⟩ := add_apply A V x
+  have hx : (A + V) x = A y + V ⟨y, hAV.domain_le y.property⟩ := LinearPMap.add_apply A V x
   have hS := sub_mul_norm_le_norm_smul_sub hγ t y
   have hAy := norm_apply_le_max_mul_norm_smul_sub hγ (sub_pos.1 hd) y
   have hVy := hAV.norm_apply_le y

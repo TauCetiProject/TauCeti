@@ -96,7 +96,7 @@ private theorem inner_exponential_rectangle
     let g := (hW.memLp_exponentialMartingale θ T (by norm_num : (2 : ℝ≥0∞) ≠ ∞)).toLp
       (exponentialMartingale θ W T)
     ⟪g, hW.l2Integral T (indicatorConstLp 2
-      (measurableSet_predictable_Ioc_prod s t hA) (measure_ne_top _ _) 1)⟫_ℝ =
+      (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet (measure_ne_top _ _) 1)⟫_ℝ =
       θ * ((t : ℝ) - s) * ∫ ω in A, exponentialMartingale θ W s ω ∂P := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   dsimp only
@@ -129,7 +129,7 @@ private theorem inner_exponential_l2Integral
   simp only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
     innerSL_apply_apply, smul_apply, smul_eq_mul]
   rw [real_inner_comm (indicatorConstLp 2
-    (measurableSet_predictable_Ioc_prod s t hA) (measure_ne_top _ _) 1) _,
+    (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet (measure_ne_top _ _) 1) _,
     L2.inner_indicatorConstLp_one]
   rw [inner_exponential_rectangle hW θ hst.le ht hA]
   have hZ : StronglyMeasurable[ℱ.predictable]
@@ -197,7 +197,7 @@ theorem coeFn_l2Integral_smul_toLp_exponentialMartingale
   let hG := hW.memLp_exponentialMartingale θ T (by norm_num : (2 : ℝ≥0∞) ≠ ∞)
   let f := hF.toLp (fun p : ℝ≥0 × Ω ↦ exponentialMartingale θ W p.1 p.2)
   let g := hG.toLp (exponentialMartingale θ W T)
-  let one : Lp ℝ 2 P := indicatorConstLp 2 MeasurableSet.univ (measure_ne_top _ _) 1
+  let one : Lp ℝ 2 P := indicatorConstLp 2 nullMeasurableSet_univ (measure_ne_top _ _) 1
   have hgnorm : ‖g‖ ^ 2 = exp (θ ^ 2 * T) := by
     simpa only [g, hG.norm_toLp_sq, Real.norm_eq_abs, sq_abs] using
       hW.integral_sq_exponentialMartingale θ T
@@ -231,7 +231,7 @@ theorem coeFn_l2Integral_smul_toLp_exponentialMartingale
     simpa only [norm_sub_rev] using this
   rw [heq]
   filter_upwards [Lp.coeFn_sub g one, hG.coeFn_toLp,
-    indicatorConstLp_coeFn (p := 2) (hs := MeasurableSet.univ)
+    indicatorConstLp_coeFn (p := 2) (hs := nullMeasurableSet_univ)
       (hμs := measure_ne_top P univ) (c := (1 : ℝ))] with ω hs hg ho
   rw [hs]
   dsimp only [Pi.sub_apply, g, one]

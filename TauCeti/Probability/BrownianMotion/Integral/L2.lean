@@ -66,7 +66,8 @@ private structure Rectangle (ℱ : Filtration ℝ≥0 mΩ) where
 -- This abbreviation lets rectangle indices elaborate directly as their indicator L² classes.
 private abbrev step [IsFiniteMeasure P] (T : ℝ≥0) (R : Rectangle ℱ) :
     Lp ℝ 2 (ℱ.predictableMeasure P T) :=
-  indicatorConstLp 2 (measurableSet_predictable_Ioc_prod R.s R.t R.known) (measure_ne_top _ _) 1
+  indicatorConstLp 2 (measurableSet_predictable_Ioc_prod R.s R.t R.known).nullMeasurableSet
+    (measure_ne_top _ _) 1
 
 private def Rectangle.height (R : Rectangle ℱ) : Ω → ℝ := R.event.indicator 1
 
@@ -156,8 +157,8 @@ The maximum makes empty or reversed intervals contribute zero, including interva
 theorem coeFn_l2Integral_indicatorConstLp_Ioc_prod (hW : IsFilteredPreBrownianReal ℱ W P)
     (T s t : ℝ≥0) {A : Set Ω} (hA : MeasurableSet[ℱ s] A) (c : ℝ) :
     letI := hW.toIsPreBrownianReal.hasLaw_eval 0 |>.isProbabilityMeasure
-    hW.l2Integral T (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA)
-      (measure_ne_top _ _) c) =ᵐ[P]
+    hW.l2Integral T (indicatorConstLp 2
+      (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet (measure_ne_top _ _) c) =ᵐ[P]
       fun ω ↦ A.indicator (fun _ ↦ c) ω * (W (max s (min t T)) ω - W s ω) := by
   let := hW.toIsPreBrownianReal.hasLaw_eval 0 |>.isProbabilityMeasure
   have h := increment_ae hW T ⟨s, t, A, hA⟩
@@ -178,8 +179,8 @@ theorem coeFn_l2Integral_indicatorConstLp_Ioc_prod_of_le
     {T s t : ℝ≥0} (hst : s ≤ t) (ht : t ≤ T) {A : Set Ω}
     (hA : MeasurableSet[ℱ s] A) (c : ℝ) :
     letI := hW.toIsPreBrownianReal.hasLaw_eval 0 |>.isProbabilityMeasure
-    hW.l2Integral T (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA)
-      (measure_ne_top _ _) c) =ᵐ[P]
+    hW.l2Integral T (indicatorConstLp 2
+      (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet (measure_ne_top _ _) c) =ᵐ[P]
       fun ω ↦ A.indicator (fun _ ↦ c) ω * (W t ω - W s ω) := by
   let := hW.toIsPreBrownianReal.hasLaw_eval 0 |>.isProbabilityMeasure
   simpa only [min_eq_left ht, max_eq_right hst] using
@@ -197,12 +198,13 @@ theorem coeFn_l2Integral_const (hW : IsFilteredPreBrownianReal ℱ W P)
     (measurableSet_predictable_Ioc_prod 0 T (𝓕 := ℱ) MeasurableSet.univ)
   rw [ℱ.predictableMeasure_restrict, min_self] at hb
   have heq : indicatorConstLp 2
-      (measurableSet_predictable_Ioc_prod 0 T (𝓕 := ℱ) MeasurableSet.univ)
+      (measurableSet_predictable_Ioc_prod 0 T (𝓕 := ℱ) MeasurableSet.univ).nullMeasurableSet
       (measure_ne_top (ℱ.predictableMeasure P T) _) c =
       Lp.const 2 (ℱ.predictableMeasure P T) c := by
     apply Lp.ext
     filter_upwards [indicatorConstLp_coeFn (p := 2) (c := c)
-      (hs := measurableSet_predictable_Ioc_prod 0 T (𝓕 := ℱ) MeasurableSet.univ)
+      (hs :=
+        (measurableSet_predictable_Ioc_prod 0 T (𝓕 := ℱ) MeasurableSet.univ).nullMeasurableSet)
       (hμs := measure_ne_top (ℱ.predictableMeasure P T) _),
       Lp.coeFn_const 2 (ℱ.predictableMeasure P T) c, hb] with p hp hc hmem
     simp only [hp, hc, Function.const_apply, indicator_of_mem hmem]
@@ -218,7 +220,7 @@ theorem l2Integral_unique (hW : IsFilteredPreBrownianReal ℱ W P) (T : ℝ≥0)
     (J : Lp ℝ 2 (ℱ.predictableMeasure P T) →L[ℝ] Lp ℝ 2 P)
     (hJ : ∀ ⦃s t : ℝ≥0⦄, s < t → t ≤ T → ∀ ⦃A : Set Ω⦄ (hA : MeasurableSet[ℱ s] A),
       letI := hW.toIsPreBrownianReal.hasLaw_eval 0 |>.isProbabilityMeasure
-      J (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA)
+      J (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet
         (measure_ne_top _ _) 1) =ᵐ[P]
         fun ω ↦ A.indicator (fun _ ↦ (1 : ℝ)) ω * (W t ω - W s ω)) :
     J = (hW.l2Integral T).toContinuousLinearMap := by
@@ -256,7 +258,7 @@ theorem l2Integral_congr {B : ℝ≥0 → Ω → ℝ}
 theorem integral_l2Integral (hW : IsFilteredPreBrownianReal ℱ W P) (T : ℝ≥0)
     (f : Lp ℝ 2 (ℱ.predictableMeasure P T)) : ∫ ω, hW.l2Integral T f ω ∂P = 0 := by
   let := hW.toIsPreBrownianReal.hasLaw_eval 0 |>.isProbabilityMeasure
-  let one : Lp ℝ 2 P := indicatorConstLp 2 MeasurableSet.univ (measure_ne_top _ _) 1
+  let one : Lp ℝ 2 P := indicatorConstLp 2 nullMeasurableSet_univ (measure_ne_top _ _) 1
   have hz : (innerSL ℝ one).comp (hW.l2Integral T).toContinuousLinearMap = 0 := by
     apply ContinuousLinearMap.ext_indicatorConstLp_Ioc_prod_predictableMeasure T
     intro s t hst ht A hA

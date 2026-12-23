@@ -381,10 +381,12 @@ private theorem apply_ae_eq_fourier_simpleFunc (hp : p ≠ ∞)
   induction F using Lp.simpleFunc.induction hp with
   | indicatorConst c hs hμs =>
     -- The indicator of `s` with value `c` is the elementary tensor `𝟙_s ⊗ c`.
-    set φ : Lp ℂ p (volume : Measure V) := indicatorConstLp p hs hμs.ne (1 : ℂ)
-    have hφ : Integrable (φ : V → ℂ) := integrable_indicatorConstLp hs hμs.ne (1 : ℂ)
-    have hc : (toSpanSingleton ℂ c).compLp φ = indicatorConstLp p hs hμs.ne c := by
-      rw [compLp_indicatorConstLp, toSpanSingleton_apply, one_smul]
+    set φ : Lp ℂ p (volume : Measure V) := indicatorConstLp p hs.nullMeasurableSet hμs.ne (1 : ℂ)
+    have hφ : Integrable (φ : V → ℂ) :=
+      integrable_indicatorConstLp hs.nullMeasurableSet hμs.ne (1 : ℂ)
+    have hc :
+        (toSpanSingleton ℂ c).compLp φ = indicatorConstLp p hs.nullMeasurableSet hμs.ne c := by
+      rw [compLp_indicatorConstLp _ hs, toSpanSingleton_apply, one_smul]
     rw [Lp.simpleFunc.coe_indicatorConst, ← hc, hU]
     exact toSpanSingleton_compLp_ae_eq_fourier hT c hφ
   | add hf hg _ hF hG =>

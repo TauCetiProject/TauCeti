@@ -183,15 +183,16 @@ omit [Fact (1 ≤ p)] in
 private theorem norm_smul_sub_indicatorConstLp_le {f : α → 𝕜} (hf : AEStronglyMeasurable f μ)
     {z : 𝕜} {ε : ℝ} {t : Set α} (ht : MeasurableSet t) (hμt : μ t ≠ ∞)
     (hts : ∀ x ∈ t, ‖hf.mk f x - z‖ < ε) (v : E)
-    (hu_dom : indicatorConstLp p ht hμt v ∈ (maximalMultiplication (E := E) p μ f).domain) :
-    ‖z • indicatorConstLp p ht hμt v -
-        maximalMultiplication p μ f ⟨indicatorConstLp p ht hμt v, hu_dom⟩‖ ≤
-      ε * ‖indicatorConstLp p ht hμt v‖ := by
-  set u : Lp E p μ := indicatorConstLp p ht hμt v
+    (hu_dom : indicatorConstLp p ht.nullMeasurableSet hμt v ∈
+      (maximalMultiplication (E := E) p μ f).domain) :
+    ‖z • indicatorConstLp p ht.nullMeasurableSet hμt v -
+        maximalMultiplication p μ f ⟨indicatorConstLp p ht.nullMeasurableSet hμt v, hu_dom⟩‖ ≤
+      ε * ‖indicatorConstLp p ht.nullMeasurableSet hμt v‖ := by
+  set u : Lp E p μ := indicatorConstLp p ht.nullMeasurableSet hμt v
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
   filter_upwards [Lp.coeFn_sub (z • u) (maximalMultiplication p μ f ⟨u, hu_dom⟩),
     Lp.coeFn_smul z u, coeFn_maximalMultiplication ⟨u, hu_dom⟩,
-    indicatorConstLp_coeFn (p := p) (hs := ht) (hμs := hμt) (c := v),
+    indicatorConstLp_coeFn (p := p) (hs := ht.nullMeasurableSet) (hμs := hμt) (c := v),
     hf.ae_eq_mk] with x hsub hsmul hMf hux hmk
   rw [hsub, Pi.sub_apply, hsmul, Pi.smul_apply, hMf, ← sub_smul, norm_smul, norm_sub_rev]
   by_cases hxt : x ∈ t
@@ -238,13 +239,14 @@ private theorem exists_measure_lt_norm_sub_eq_zero_of_nontrivial [SigmaFinite μ
   obtain ⟨t, ht, hts, hμt_pos, hμt_top⟩ :=
     Measure.exists_subset_measure_lt_top hs (pos_iff_ne_zero.2 (measure_congr hs_ae ▸ hμ))
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
-  set u : Lp E p μ := indicatorConstLp p ht hμt_top.ne v
+  set u : Lp E p μ := indicatorConstLp p ht.nullMeasurableSet hμt_top.ne v
   have hu_pos : 0 < ‖u‖ :=
     norm_pos_iff.2 fun hu0 ↦ (TauCeti.indicatorConstLp_eq_zero_iff.1 hu0).elim hμt_pos.ne' hv
   have hu_dom : u ∈ (maximalMultiplication (E := E) p μ f).domain := by
     refine boundedOnSupportSubmodule_le_domain_maximalMultiplication hf
       (mem_boundedOnSupportSubmodule_iff.2 ⟨ε + ‖z‖, ?_⟩)
-    filter_upwards [indicatorConstLp_coeFn (p := p) (hs := ht) (hμs := hμt_top.ne) (c := v),
+    filter_upwards [indicatorConstLp_coeFn (p := p) (hs := ht.nullMeasurableSet)
+        (hμs := hμt_top.ne) (c := v),
       hf.ae_eq_mk] with x hux hmk hne
     rw [hux] at hne
     have htri : ‖hf.mk f x‖ ≤ ‖hf.mk f x - z‖ + ‖z‖ := by
@@ -283,12 +285,13 @@ theorem aestronglyMeasurable_of_mem_continuousResolventSet_maximalMultiplication
   have hg_ind (n : ℕ) : AEStronglyMeasurable ((spanningSets μ n).indicator g) μ := by
     have hs := measurableSet_spanningSets μ n
     have hμs := (measure_spanningSets_lt_top μ n).ne
-    let y : Lp E p μ := indicatorConstLp p hs hμs v
+    let y : Lp E p μ := indicatorConstLp p hs.nullMeasurableSet hμs v
     let r : Lp E p μ := (maximalMultiplication (E := E) p μ f).resolvent z y
     have hr_ae : (spanningSets μ n).indicator r =ᵐ[μ]
         (fun c : 𝕜 ↦ c • v) ∘ (spanningSets μ n).indicator g := by
       filter_upwards [resolvent_maximalMultiplication_ae hz y,
-        indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := v)] with x hrx hyx
+        indicatorConstLp_coeFn (p := p) (hs := hs.nullMeasurableSet) (hμs := hμs) (c := v)]
+        with x hrx hyx
       by_cases hx : x ∈ spanningSets μ n
       · simp only [Function.comp_apply, Set.indicator_of_mem hx]
         rw [hrx, hyx, Set.indicator_of_mem hx]

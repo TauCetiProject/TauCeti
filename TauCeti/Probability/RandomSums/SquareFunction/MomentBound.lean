@@ -242,7 +242,7 @@ private theorem exists_atoms [Fact (1 ≤ s)] (hs : s ≠ ∞) (c : ι → 𝕜)
       Probability.integral_uniformOn_univ, Fintype.card_ulift, Fintype.card_fin, smul_eq_mul]
   -- The family puts the coefficient `c i` on the atom `a`.
   let x : ULift.{u} (Fin m) × ι → Lp 𝕜 s μ := fun k ↦
-    indicatorConstLp s (measurableSet_singleton k.1) (measure_ne_top μ _) (c k.2)
+    indicatorConstLp s (nullMeasurableSet_singleton k.1) (measure_ne_top μ _) (c k.2)
   have hx : ∀ᵐ t ∂μ, ∀ k, x k t = ({k.1} : Set _).indicator (fun _ ↦ c k.2) t :=
     ae_all_iff.2 fun _ ↦ indicatorConstLp_coeFn
   refine ⟨μ, x, ?_, ?_⟩

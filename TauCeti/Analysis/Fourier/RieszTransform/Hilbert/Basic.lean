@@ -375,10 +375,10 @@ theorem ae_rieszTransform_indicatorConstLp_eq_log_smul (v : ℝ) {a b : ℝ} (ha
     (c : F) :
     ∀ᵐ x, x ∉ Icc a b →
       rieszTransform F v
-          (indicatorConstLp (s := Icc a b) 2 measurableSet_Icc measure_Icc_lt_top.ne c) x =
+          (indicatorConstLp (s := Icc a b) 2 nullMeasurableSet_Icc measure_Icc_lt_top.ne c) x =
         (v / π * Real.log ((x - a) / (x - b))) • c := by
   set f : Lp F 2 (volume : Measure ℝ) :=
-    indicatorConstLp (s := Icc a b) 2 measurableSet_Icc measure_Icc_lt_top.ne c
+    indicatorConstLp (s := Icc a b) 2 nullMeasurableSet_Icc measure_Icc_lt_top.ne c
   have hf : (f : ℝ → F) =ᵐ[volume] (Icc a b).indicator fun _ ↦ c := indicatorConstLp_coeFn
   have hf0 : ∀ᵐ x, x ∉ Icc a b → f x = 0 := by
     filter_upwards [hf] with x hx hxs
@@ -402,10 +402,10 @@ norm is at least `|v| (b - a) ‖c‖ / (2 π x)`. -/
 theorem not_integrable_rieszTransform_indicatorConstLp {v : ℝ} (hv : v ≠ 0) {a b : ℝ}
     (hab : a < b) {c : F} (hc : c ≠ 0) :
     ¬ Integrable (rieszTransform F v
-      (indicatorConstLp (s := Icc a b) 2 measurableSet_Icc measure_Icc_lt_top.ne c)) := by
+      (indicatorConstLp (s := Icc a b) 2 nullMeasurableSet_Icc measure_Icc_lt_top.ne c)) := by
   intro hint
   set g := rieszTransform F v
-    (indicatorConstLp (s := Icc a b) 2 measurableSet_Icc measure_Icc_lt_top.ne c)
+    (indicatorConstLp (s := Icc a b) 2 nullMeasurableSet_Icc measure_Icc_lt_top.ne c)
   set m := max b |a|
   set C := |v| * (b - a) * ‖c‖ / (2 * π)
   have hC : 0 < C := by
@@ -448,7 +448,7 @@ theorem not_exists_eLpNorm_one_rieszTransform_real_le [Nontrivial F] {v : ℝ} (
   rintro ⟨C, hC⟩
   obtain ⟨c, hc⟩ := exists_ne (0 : F)
   set f : Lp F 2 (volume : Measure ℝ) :=
-    indicatorConstLp (s := Icc 0 1) 2 measurableSet_Icc measure_Icc_lt_top.ne c
+    indicatorConstLp (s := Icc 0 1) 2 nullMeasurableSet_Icc measure_Icc_lt_top.ne c
   have hf : eLpNorm f 1 volume < ∞ := by
     rw [eLpNorm_congr_ae indicatorConstLp_coeFn]
     exact (memLp_indicator_const 1 measurableSet_Icc.nullMeasurableSet c
@@ -493,10 +493,10 @@ right of `b` its norm is `(|v| / π) log ((x - a) / (x - b)) ‖c‖`, which ten
 theorem eLpNorm_top_rieszTransform_indicatorConstLp_eq_top {v : ℝ} (hv : v ≠ 0) {a b : ℝ}
     (hab : a < b) {c : F} (hc : c ≠ 0) :
     eLpNorm (rieszTransform F v
-      (indicatorConstLp (s := Icc a b) 2 measurableSet_Icc measure_Icc_lt_top.ne c)) ∞ volume =
+      (indicatorConstLp (s := Icc a b) 2 nullMeasurableSet_Icc measure_Icc_lt_top.ne c)) ∞ volume =
       ∞ := by
   set g := rieszTransform F v
-    (indicatorConstLp (s := Icc a b) 2 measurableSet_Icc measure_Icc_lt_top.ne c)
+    (indicatorConstLp (s := Icc a b) 2 nullMeasurableSet_Icc measure_Icc_lt_top.ne c)
   -- The logarithm `log ((x - a) / (x - b))` tends to `∞` as `x → b⁺`, hence so does the norm of
   -- `(v / π * log ((x - a) / (x - b))) • c`, which agrees with `g` almost everywhere on `(b, ∞)`.
   have hnorm : Tendsto (fun x ↦ ‖(v / π * Real.log ((x - a) / (x - b))) • c‖) (𝓝[>] b) atTop := by
@@ -525,7 +525,7 @@ theorem not_exists_eLpNorm_top_rieszTransform_real_le [Nontrivial F] {v : ℝ} (
   rintro ⟨C, hC⟩
   obtain ⟨c, hc⟩ := exists_ne (0 : F)
   set f : Lp F 2 (volume : Measure ℝ) :=
-    indicatorConstLp (s := Icc 0 1) 2 measurableSet_Icc measure_Icc_lt_top.ne c
+    indicatorConstLp (s := Icc 0 1) 2 nullMeasurableSet_Icc measure_Icc_lt_top.ne c
   have hf : eLpNorm f ∞ volume < ∞ := by
     rw [eLpNorm_congr_ae indicatorConstLp_coeFn]
     exact (memLp_indicator_const ∞ measurableSet_Icc.nullMeasurableSet c
@@ -595,7 +595,7 @@ theorem not_exists_eLpNorm_smul_rieszTransform_sub_rieszTransform_le [Nontrivial
   rintro ⟨C, hC⟩
   obtain ⟨c, hc⟩ := exists_ne (0 : F)
   set f : Lp F 2 (volume : Measure ℝ) :=
-    indicatorConstLp (s := Icc 0 1) 2 measurableSet_Icc measure_Icc_lt_top.ne c
+    indicatorConstLp (s := Icc 0 1) 2 nullMeasurableSet_Icc measure_Icc_lt_top.ne c
   have hf : (f : ℝ → F) =ᵐ[volume] (Icc 0 1).indicator fun _ ↦ c := indicatorConstLp_coeFn
   -- The function `x • f`, bounded by `‖c‖` and supported in `[0, 1]`, is in `L²`.
   have hg : MemLp ((Icc (0 : ℝ) 1).indicator fun x ↦ x • c) 2 volume := by
@@ -716,7 +716,7 @@ private theorem ae_mul_log_eq_setIntegral_of_hasStandardKernel [Nontrivial F] {v
         ∫ y in Icc (2 * N) (3 * N), K x y := by
   obtain ⟨e, he⟩ := exists_ne (0 : F)
   set f : Lp F 2 (volume : Measure ℝ) :=
-    indicatorConstLp (s := Icc (2 * N) (3 * N)) 2 measurableSet_Icc measure_Icc_lt_top.ne e
+    indicatorConstLp (s := Icc (2 * N) (3 * N)) 2 nullMeasurableSet_Icc measure_Icc_lt_top.ne e
   have hf : (f : ℝ → F) =ᵐ[volume] (Icc (2 * N) (3 * N)).indicator fun _ ↦ e :=
     indicatorConstLp_coeFn
   have hf0 : ∀ᵐ y, y ∉ Icc (2 * N) (3 * N) → f y = 0 := by

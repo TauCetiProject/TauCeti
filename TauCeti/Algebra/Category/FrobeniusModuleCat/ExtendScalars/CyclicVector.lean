@@ -57,7 +57,7 @@ theorem isCyclicVector_extendScalars (f : K →+* L)
   let := f.toAlgebra
   refine IsCyclicVector.of_basis (h.basis.baseChange L) fun j ↦ ?_
   exact (cyclicBasis_baseChange_apply f hf h j).trans
-    (congrFun (AddMonoid.End.coe_pow _
+    (congrFun (FunLike.coe_pow_eq_iterate (F := AddMonoid.End _)
       (((extendScalars f hf).obj M).frobenius.toAddMonoidHom) j.val) _).symm
 
 /-- The Laurent cyclic operator of the extended cyclic vector is obtained by mapping the

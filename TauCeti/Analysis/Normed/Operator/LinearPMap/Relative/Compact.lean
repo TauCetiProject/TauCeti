@@ -112,7 +112,7 @@ theorem add [ContinuousAdd G] (hV : V.IsRelativelyCompact A) (hW : W.IsRelativel
     obtain ⟨K, hK, hKV⟩ := hV.exists_isCompact C
     obtain ⟨L, hL, hLW⟩ := hW.exists_isCompact C
     exact ⟨K + L, hK.add hL, fun x hx ↦ by
-      rw [add_apply]
+      rw [LinearPMap.add_apply]
       exact Set.add_mem_add (hKV x hx) (hLW x hx)⟩
 
 /-- Relative compactness is stable under negation. -/
@@ -121,7 +121,7 @@ theorem neg [ContinuousNeg G] (hV : V.IsRelativelyCompact A) : (-V).IsRelatively
   exists_isCompact C := by
     obtain ⟨K, hK, hKV⟩ := hV.exists_isCompact C
     exact ⟨-K, hK.neg, fun x hx ↦ by
-      rw [neg_apply]
+      rw [LinearPMap.neg_apply]
       exact Set.neg_mem_neg.2 (hKV x hx)⟩
 
 /-- Relative compactness is stable under differences. -/
@@ -137,7 +137,7 @@ theorem smul {M : Type*} [Monoid M] [DistribMulAction M G] [ContinuousConstSMul 
   exists_isCompact C := by
     obtain ⟨K, hK, hKV⟩ := hV.exists_isCompact C
     exact ⟨c • K, hK.smul c, fun x hx ↦ by
-      rw [smul_apply]
+      rw [LinearPMap.smul_apply]
       exact Set.smul_mem_smul_set (hKV x hx)⟩
 
 /-- An extension of an `A`-compact map is `A`-compact. -/
@@ -199,7 +199,7 @@ theorem isRelativelyCompact_neg_right_iff :
     V.IsRelativelyCompact (-A) ↔ V.IsRelativelyCompact A := by
   have key (B : E →ₛₗ.[τ] F) : B.IsRelativelyBounded (-B) 0 1 :=
     { domain_le := le_rfl
-      norm_apply_le x := by simp [neg_apply] }
+      norm_apply_le x := by simp [LinearPMap.neg_apply] }
   exact ⟨fun h ↦ neg_neg A ▸ h.of_isRelativelyBounded (key (-A)),
     fun h ↦ h.of_isRelativelyBounded (key A)⟩
 

@@ -85,9 +85,9 @@ noncomputable def wittVectorSheafIterateVerschiebung (k : ℕ) :
         ((show AddMonoid.End (WittVector p Γ(X, U.unop)) from WittVector.verschiebung) ^ k)
       naturality U V i := by
         ext x : 2
-        exact (congrFun (FunLike.coe_pow_eq_iterate _ k) _).trans <|
+        exact (congrFun (FunLike.coe_pow_eq_iterate (F := AddMonoid.End _) _ k) _).trans <|
           (WittVector.map_iterate_verschiebung _ x k).symm.trans <|
-            congrArg _ (congrFun (FunLike.coe_pow_eq_iterate _ k) x).symm }
+            congrArg _ (congrFun (FunLike.coe_pow_eq_iterate (F := AddMonoid.End _) _ k) x).symm }
 
 /-- On sections over `U`, `V^k : WO_X → WO_X` is the iterated Verschiebung of `W(Γ(X, U))`. -/
 @[simp]
@@ -95,7 +95,7 @@ theorem wittVectorSheafIterateVerschiebung_hom_app_apply (k : ℕ) (U : X.Opens)
     (x : WittVector p Γ(X, U)) :
     (X.wittVectorSheafIterateVerschiebung p k).hom.app (op U) x =
       WittVector.verschiebung^[k] x :=
-  congrFun (FunLike.coe_pow_eq_iterate _ k) x
+  congrFun (FunLike.coe_pow_eq_iterate (F := AddMonoid.End _) _ k) x
 
 /-- The iterated Verschiebung `V^k : WₙO_X → W_{n+k}O_X` is a monomorphism. -/
 instance (n k : ℕ) : Mono (X.truncatedWittVectorSheafIterateVerschiebung p n k) :=

@@ -318,10 +318,8 @@ theorem frobenius_negativeSimpleRootSubgroup (d : ValidLieTypeIndex) (i : Fin d.
     | succ k ih =>
         simp [Function.iterate_succ_apply', ih, ← pow_mul, pow_succ]
   rw [DFunLike.congr_fun d.frobenius_eq_primeFrobenius_pow _]
-  -- The endomorphism power uses the dispatched ambient-group instance; erw reduces it
-  -- to the instance in FunLike.coe_pow_eq_iterate, which identifies powers with function iteration.
-  erw [FunLike.coe_pow_eq_iterate, fieldOrder_eq_characteristic_pow]
-  exact iterate d.fieldExponent
+  -- Powers in `Monoid.End` are function iterates by definition.
+  exact (iterate d.fieldExponent).trans (by rw [fieldOrder_eq_characteristic_pow])
 
 end
 
