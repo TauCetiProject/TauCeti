@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Etale.FrobeniusLift
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.PadicHabiroRing
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 
@@ -174,16 +175,10 @@ theorem map_mem_arithmeticHabiroRing {S : Type*} [CommRing S] [Algebra.FormallyE
     TaylorProduct.map g f ∈ arithmeticHabiroRing S := by
   rw [mem_arithmeticHabiroRing_iff_map_mem_padicHabiroRing] at hf ⊢
   intro p hp
-  -- The map of `p`-adic completions induced by `g`.
-  let G : AdicCompletion (span {(p : R)}) R →+* AdicCompletion (span {(p : S)}) S :=
-    (AdicCompletion.mapₐ g.toIntAlgHom span_natCast_le_comap).toRingHom
-  have hφ : (isFrobeniusLift_id_int.completedEtaleFrobenius S).comp G =
-      G.comp (isFrobeniusLift_id_int.completedEtaleFrobenius R) :=
-    RingHom.ext fun x ↦ (isFrobeniusLift_id_int.semiconj_completedEtaleFrobenius_of_semiconj
-      isFrobeniusLift_id_int (f := RingHom.id ℤ) (fun _ ↦ rfl) (Subsingleton.elim _ _) x).symm
-  have hG : G.comp (algebraMap R _) = (algebraMap S _).comp g :=
-    AdicCompletion.mapₐ_comp_algebraMap g.toIntAlgHom span_natCast_le_comap
-  simpa only [TaylorProduct.map_map, hG] using map_mem_padicHabiroRing hφ (hf p)
+  have hG := AdicCompletion.mapₐ_comp_algebraMap g.toIntAlgHom (span_natCast_le_comap (n := p))
+  simpa only [TaylorProduct.map_map, hG, RingHom.toIntAlgHom_toRingHom] using
+    map_mem_padicHabiroRing (isFrobeniusLift_id_int.completedEtaleFrobenius_comp_mapₐ g.toIntAlgHom
+      span_natCast_le_comap) (hf p)
 
 /-- **Constant families.** The constant family of `a : R` satisfies the gluing equations exactly
 when every completed Frobenius fixes `a`. So `R` does not embed into its arithmetic Habiro ring by
@@ -311,18 +306,26 @@ theorem map_id : map (RingHom.id R) = RingHom.id (arithmeticHabiroRing R) :=
 theorem map_comp (g : S →+* T) (g' : R →+* S) : map (g.comp g') = (map g).comp (map g') :=
   RingHom.ext fun f ↦ Subtype.ext <| by simp
 
+/-- Extension of coefficients to the `p`-adic completion is natural in the étale `ℤ`-algebra: a
+homomorphism `g : R →+* S` acts through the homomorphism of `p`-adic completions that it induces. -/
+theorem toPadic_map (p : ℕ) [Fact p.Prime] (g : R →+* S) (f : arithmeticHabiroRing R) :
+    toPadic S p (map g f) = padicHabiroRing.map
+      (AdicCompletion.mapₐ g.toIntAlgHom (span_natCast_le_comap (n := p)) : _ →+* _)
+      (isFrobeniusLift_id_int.completedEtaleFrobenius_comp_mapₐ g.toIntAlgHom _)
+      (toPadic R p f) := by
+  have hG := AdicCompletion.mapₐ_comp_algebraMap g.toIntAlgHom (span_natCast_le_comap (n := p))
+  exact Subtype.ext <| by
+    simp only [coe_toPadic, coe_map, padicHabiroRing.coe_map, TaylorProduct.map_map, hG,
+      RingHom.toIntAlgHom_toRingHom]
+
 /-- The local components at `p` are natural in the étale `ℤ`-algebra: a homomorphism `g : R →+* S`
 acts on them through the homomorphism of `p`-adic completions that it induces. -/
 theorem toLocal_map (p : ℕ) [Fact p.Prime] (g : R →+* S) (f : arithmeticHabiroRing R) :
     toLocal S p (map g f) = LocalHabiroRing.map p
-      (AdicCompletion.mapₐ g.toIntAlgHom (span_natCast_le_comap (n := p))).toRingHom
+      (AdicCompletion.mapₐ g.toIntAlgHom (span_natCast_le_comap (n := p)) : _ →+* _)
       (toLocal R p f) := by
-  have hg : (algebraMap S (AdicCompletion (span {(p : S)}) S)).comp g =
-      (AdicCompletion.mapₐ g.toIntAlgHom span_natCast_le_comap).toRingHom.comp (algebraMap R _) :=
-    (AdicCompletion.mapₐ_comp_algebraMap g.toIntAlgHom span_natCast_le_comap).symm
-  funext m
-  rw [toLocal_apply, coe_map, TaylorProduct.map_map, hg,
-    ← TaylorProduct.map_map, LocalHabiroRing.map_apply, toLocal_apply, TaylorProduct.map_apply]
+  rw [toLocal, RingHom.comp_apply, toPadic_map, padicHabiroRing.toLocal_map, toLocal,
+    RingHom.comp_apply]
 
 end Map
 

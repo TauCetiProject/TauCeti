@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AdicCompletion.Algebra
+public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Etale.Basic
@@ -61,6 +62,8 @@ ring with a Frobenius lift intertwines the two Frobenius maps as soon as it does
 * `TauCeti.DeltaRing.IsFrobeniusLift.semiconj_completedEtaleFrobenius`,
   `TauCeti.DeltaRing.IsFrobeniusLift.semiconj_completedEtaleFrobenius_of_semiconj`: naturality, for
   maps to a ring with a Frobenius lift and for maps of pairs `(A, R) → (A', R')`.
+* `TauCeti.DeltaRing.IsFrobeniusLift.completedEtaleFrobenius_comp_mapₐ`: it commutes with the map of
+  completions induced by an `A`-algebra homomorphism.
 * `TauCeti.DeltaRing.IsFrobeniusLift.eq_completedEtaleFrobenius_pow`: the `n`-th iterate is the
   unique endomorphism which extends `ψ ^ n` and lifts the `p ^ n`-th power map.
 * `TauCeti.DeltaRing.IsFrobeniusLift.completedEtaleFrobenius_algebraMap_of_isFrobeniusLift`: if `R`
@@ -193,6 +196,16 @@ theorem semiconj_completedEtaleFrobenius_of_semiconj {A' R' : Type*} [CommRing A
   rw [hg]
   intro a
   simp [hf a]
+
+/-- The completed étale Frobenius commutes with the map of `p`-adic completions induced by a
+homomorphism `g : R →ₐ[A] S` of formally étale `A`-algebras. -/
+theorem completedEtaleFrobenius_comp_mapₐ {S : Type*} [CommRing S] [Algebra A S]
+    [Algebra.FormallyEtale A S] (g : R →ₐ[A] S)
+    (hg : span {(p : R)} ≤ (span {(p : S)}).comap g) :
+    (hψ.completedEtaleFrobenius S).comp (AdicCompletion.mapₐ g hg : _ →+* _) =
+      (AdicCompletion.mapₐ g hg : _ →+* _).comp (hψ.completedEtaleFrobenius R) :=
+  RingHom.ext fun x ↦ (hψ.semiconj_completedEtaleFrobenius_of_semiconj hψ (f := RingHom.id A)
+    (fun _ ↦ rfl) (RingHom.ext fun a ↦ by simp) x).symm
 
 /-- **Uniqueness of the completed étale Frobenius.** Every Frobenius lift of the `p`-adic completion
 of `R` which extends `ψ` is the completed étale Frobenius. -/

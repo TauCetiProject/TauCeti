@@ -26,8 +26,12 @@ hypothesis on `I` is needed for the construction. When `I` is finitely generated
 A ring endomorphism of the `p`-adic completion of any commutative ring `R` is a Frobenius lift if
 and only if it lifts the `p`-th power map modulo `p` on the image of `R`.
 
-Nothing here assumes that `p` is prime, that `A` is `p`-torsion free, or that `A` is `I`-adically
+None of this assumes that `p` is prime, that `A` is `p`-torsion free, or that `A` is `I`-adically
 separated.
+
+A Frobenius lift `φ` of a ring `R` inherits properties of the `p`-th power map of `R ⧸ p`: if that
+map is surjective and `R` is `p`-adically complete, then `φ` is surjective; if it is injective, `R`
+is `p`-adically separated and `p` is regular in `R`, then `φ` is injective.
 
 ## Main definitions and results
 

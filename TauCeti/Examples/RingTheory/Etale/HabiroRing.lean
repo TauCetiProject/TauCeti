@@ -92,7 +92,7 @@ variable {B : Type*} [CommRing B] {φ : B →+* B}
 /-- If `φ i = -i`, the seed `i` gives `-i` in order `3` and `i` in order `9`. -/
 example [IsAdicComplete (span {((3 : ℕ) : B)}) B] (hφ : Function.Bijective φ) {i : B}
     (hi : φ i = -i) :
-    let f := (padicHabiroRing.toLocalEquiv (p := 3) hφ).symm (algebraMap B _ i)
+    let f := (padicHabiroRing.toLocalEquiv 3 hφ).symm (algebraMap B _ i)
     (f : TaylorProduct B) 1 = algebraMap B _ i ∧ (f : TaylorProduct B) 3 = algebraMap B _ (-i) ∧
       (f : TaylorProduct B) 9 = algebraMap B _ i :=
   ⟨padicHabiroRing.toLocalEquiv_symm_algebraMap_apply hφ (k := 0) (by simp) ⟨1, by decide⟩ rfl,

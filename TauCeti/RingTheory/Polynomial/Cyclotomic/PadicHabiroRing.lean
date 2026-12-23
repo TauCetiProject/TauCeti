@@ -301,9 +301,11 @@ theorem toLocal_surjective (hφ : Function.Surjective φ) : Function.Surjective 
   fun s ↦ ⟨⟨extend hφ s, extend_mem hφ s⟩, funext fun m ↦
     (toLocal_apply _ m).trans (extend_apply hφ s m)⟩
 
+variable (p) in
 /-- **Reconstruction from the prime-to-`p` orders.** For a bijective endomorphism `φ`, restriction
 to the orders prime to `p` is an isomorphism from the ring of families glued along `φ` onto the
-product `∏_{p ∤ m} A_m(B)⟦x⟧`. The inverse re-expands each component along its chain, see
+product `∏_{p ∤ m} A_m(B)⟦x⟧`. In order `p ^ k * m`, with `p ∤ m`, the inverse is the preimage
+under `φ ^ k` of the re-expansion of the component of order `m`, see
 `map_pow_toLocalEquiv_symm_apply`. -/
 noncomputable def toLocalEquiv (hφ : Function.Bijective φ) :
     padicHabiroRing p φ ≃+* LocalHabiroRing B p :=
@@ -311,14 +313,14 @@ noncomputable def toLocalEquiv (hφ : Function.Bijective φ) :
 
 @[simp]
 theorem toLocalEquiv_apply (hφ : Function.Bijective φ) (f : padicHabiroRing p φ) :
-    toLocalEquiv hφ f = toLocal p φ f :=
+    toLocalEquiv p hφ f = toLocal p φ f :=
   (rfl)
 
 /-- The reconstruction agrees with the given family in the orders prime to `p`. -/
 @[simp]
 theorem toLocalEquiv_symm_apply (hφ : Function.Bijective φ) (s : LocalHabiroRing B p)
     (m : {m : ℕ+ // ¬p ∣ (m : ℕ)}) :
-    ((toLocalEquiv hφ).symm s : TaylorProduct B) m = s m := by
+    ((toLocalEquiv p hφ).symm s : TaylorProduct B) m = s m := by
   rw [← toLocal_apply, ← toLocalEquiv_apply hφ, RingEquiv.apply_symm_apply]
 
 /-- **The component formula for the reconstruction.** For `p ∤ m`, the image under `φ ^ k` of the
@@ -326,7 +328,7 @@ component of order `n = p ^ k * m` is the re-expansion of the given component of
 `ζ_n`. -/
 theorem map_pow_toLocalEquiv_symm_apply (hφ : Function.Bijective φ) (s : LocalHabiroRing B p)
     (m : {m : ℕ+ // ¬p ∣ (m : ℕ)}) {k : ℕ} {n : ℕ+} (h : (n : ℕ) = p ^ k * (m : ℕ+)) :
-    TaylorProduct.map (φ ^ k) ((toLocalEquiv hφ).symm s : TaylorProduct B) n =
+    TaylorProduct.map (φ ^ k) ((toLocalEquiv p hφ).symm s : TaylorProduct B) n =
       PowerSeries.adicTaylorAlgHom _
         (root_sub_cyclotomicTransition_root_mem_radical_of_eq_pow_mul B hp.out h)
         (PowerSeries.map (cyclotomicTransition B (Dvd.intro_left (p ^ k) h.symm) : _ →+* _)
@@ -339,7 +341,7 @@ orders prime to `p` is constant in every order: in order `n = p ^ k * m`, with `
 theorem toLocalEquiv_symm_algebraMap_apply (hφ : Function.Bijective φ) {a b : B} {k : ℕ}
     (hb : (φ ^ k) b = a) (m : {m : ℕ+ // ¬p ∣ (m : ℕ)}) {n : ℕ+}
     (h : (n : ℕ) = p ^ k * (m : ℕ+)) :
-    ((toLocalEquiv (p := p) hφ).symm (algebraMap B _ a) : TaylorProduct B) n =
+    ((toLocalEquiv p hφ).symm (algebraMap B _ a) : TaylorProduct B) n =
       algebraMap B (TaylorProduct B) b n := by
   have hφ' : Function.Injective (φ ^ k) := by
     rw [RingHom.coe_pow]
@@ -371,6 +373,7 @@ theorem toLocal_untwist (f : padicHabiroRing p φ) :
     rw [toLocal_apply, toLocal_apply, coe_untwist, TaylorProduct.padicTwist_apply_of_not_dvd _ _
       m.prop]
 
+variable (p) in
 /-- For a bijective endomorphism `φ`, untwisting is an isomorphism from the ring of families glued
 along `φ` onto the ring of families glued along the identity. -/
 noncomputable def untwistEquiv (hφ : Function.Bijective φ) :
@@ -378,12 +381,12 @@ noncomputable def untwistEquiv (hφ : Function.Bijective φ) :
   RingEquiv.ofBijective (untwist p φ) <| by
     refine (Function.Bijective.of_comp_iff' (f := toLocal p (RingHom.id B))
       ⟨toLocal_injective Function.injective_id, toLocal_surjective Function.surjective_id⟩ _).mp ?_
-    convert (toLocalEquiv (p := p) hφ).bijective using 1
+    convert (toLocalEquiv p hφ).bijective using 1
     exact funext toLocal_untwist
 
 @[simp]
 theorem untwistEquiv_apply (hφ : Function.Bijective φ) (f : padicHabiroRing p φ) :
-    untwistEquiv hφ f = untwist p φ f :=
+    untwistEquiv p hφ f = untwist p φ f :=
   (rfl)
 
 /-- The inverse of untwisting does not change the components of order prime to `p`. For bijective
@@ -391,7 +394,7 @@ theorem untwistEquiv_apply (hφ : Function.Bijective φ) (f : padicHabiroRing p 
 @[simp]
 theorem toLocal_untwistEquiv_symm (hφ : Function.Bijective φ)
     (g : padicHabiroRing p (RingHom.id B)) :
-    toLocal p φ ((untwistEquiv hφ).symm g) = toLocal p (RingHom.id B) g := by
+    toLocal p φ ((untwistEquiv p hφ).symm g) = toLocal p (RingHom.id B) g := by
   rw [← toLocal_untwist, ← untwistEquiv_apply hφ, RingEquiv.apply_symm_apply]
 
 end Untwist
@@ -420,6 +423,22 @@ theorem toLocal_map (g : B →+* C) (hg : ψ.comp g = g.comp φ) (f : padicHabir
 theorem untwist_map (g : B →+* C) (hg : ψ.comp g = g.comp φ) (f : padicHabiroRing p φ) :
     untwist p ψ (map g hg f) = map g (by simp) (untwist p φ f) :=
   toLocal_injective Function.injective_id <| by simp only [toLocal_untwist, toLocal_map]
+
+/-- Reconstruction from the orders prime to `p` commutes with change of coefficients. -/
+theorem map_toLocalEquiv_symm (hφ : Function.Bijective φ) (hψ : Function.Bijective ψ)
+    (g : B →+* C) (hg : ψ.comp g = g.comp φ) (s : LocalHabiroRing B p) :
+    map g hg ((toLocalEquiv p hφ).symm s) =
+      (toLocalEquiv p hψ).symm (LocalHabiroRing.map p g s) := by
+  rw [RingEquiv.eq_symm_apply, toLocalEquiv_apply, toLocal_map, ← toLocalEquiv_apply hφ,
+    RingEquiv.apply_symm_apply]
+
+/-- The inverse of untwisting commutes with change of coefficients. -/
+theorem map_untwistEquiv_symm (hφ : Function.Bijective φ) (hψ : Function.Bijective ψ)
+    (g : B →+* C) (hg : ψ.comp g = g.comp φ) (f : padicHabiroRing p (RingHom.id B)) :
+    map g hg ((untwistEquiv p hφ).symm f) =
+      (untwistEquiv p hψ).symm (map g (by simp) f) := by
+  rw [RingEquiv.eq_symm_apply, untwistEquiv_apply, untwist_map, ← untwistEquiv_apply hφ,
+    RingEquiv.apply_symm_apply]
 
 @[simp]
 theorem map_id : map (RingHom.id B) (by simp) = RingHom.id (padicHabiroRing p φ) :=
