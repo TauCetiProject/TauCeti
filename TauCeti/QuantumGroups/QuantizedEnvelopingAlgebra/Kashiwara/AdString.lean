@@ -108,8 +108,12 @@ private theorem kashiwaraEquiv_term_f (i j : ι) (m n : ℕ) :
     simp [reverse_apply, mul_assoc]
   have h := kashiwaraEquiv_reverse_chevalleyInvolution_kashiwaraEquiv D q
     ((E^(n) i) * e D q j * E^(m) i)
-  rw [kashiwaraEquiv_term_e, map_smul, map_smul, map_smul, map_mul, chevalleyInvolution_k,
-    reverse_mul, hτ, reverse_k, neg_neg, map_mul, kashiwaraEquiv_k, add_comm n m] at h
+  have hk (y : Y) : reverse D q (chevalleyInvolution D q
+      (k D q (-y) * ((E^(n) i) * e D q j * E^(m) i))) =
+        (F^(m) i) * f D q j * (F^(n) i) * k D q (-y) := by
+    rw [map_mul, chevalleyInvolution_k, reverse_mul, hτ, reverse_k, neg_neg]
+  rw [kashiwaraEquiv_term_e, map_smul, map_smul, map_smul, hk, hτ, map_mul, kashiwaraEquiv_k,
+    add_comm n m] at h
   -- Now `h` reads `s • (Φ(x) * K_(-y)) = x` for the lowering term `x`.
   rw [zpow_neg, eq_inv_smul_iff₀ (zpow_ne_zero _ (pow_ne_zero _ hq))]
   conv_rhs => rw [← h, smul_mul_assoc, mul_assoc, k_neg_mul_k, mul_one]
