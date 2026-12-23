@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.SpecialOrthogonal
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
+import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Reflection
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Split.Reflection
 import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
 import TauCeti.LinearAlgebra.QuadraticForm.EtaleNormalForm
@@ -55,8 +56,7 @@ public section
 open CategoryTheory Matrix WithConv
 open QuadraticForm (IsFlatLocallySplit IsSplitting isFlatLocallySplit_iff isSplitting_iff
   baseChangeForm baseChangeForm_baseChangeForm baseChangeForm_algebraMap_comp)
-open TauCeti.QuadraticMap (reflection reflection_apply reflectionOrthogonal
-  coe_reflectionOrthogonal)
+open TauCeti.QuadraticMap (reflection reflectionOrthogonal coe_reflectionOrthogonal)
 open scoped TensorProduct
 
 namespace TauCeti.QuadraticOrthogonal
@@ -107,52 +107,13 @@ private theorem splitPointsMulEquiv_splitConj_reflectionOrthogonal {P : GL (Fin 
     QuadraticMap.IsometryEquiv.symm_apply_apply, ← hp, Units.val_mul, Units.val_mul,
     mulVec_mulVec, mulVec_mulVec, mul_assoc, mul_assoc, Units.inv_mul, mul_one]
 
-/-- Scalar extension of the point of `O(q)` given by a reflection. -/
-private theorem mapValue_pointsMulEquivOrthogonalGroup_symm_reflectionOrthogonal {B : Type*}
-    [CommRing B] [Algebra R B] [Algebra A B] [IsScalarTower R A B] (v : Fin (2 * n) → A)
-    [Invertible (baseChangeForm q A v)] [Invertible (baseChangeForm q B (algebraMap A B ∘ v))] :
-    AlgHom.mapValue (H := coordinateHopfAlgebra R (2 * n) q) (IsScalarTower.toAlgHom R A B)
-        ((pointsMulEquivOrthogonalGroup R (2 * n) q A).symm
-          (reflectionOrthogonal (baseChangeForm q A) v)) =
-      (pointsMulEquivOrthogonalGroup R (2 * n) q B).symm
-        (reflectionOrthogonal (baseChangeForm q B) (algebraMap A B ∘ v)) := by
-  set p := (pointsMulEquivOrthogonalGroup R (2 * n) q A).symm
-    (reflectionOrthogonal (baseChangeForm q A) v)
-  have hq (x : Fin (2 * n) → A) : baseChangeForm q B (algebraMap A B ∘ x) =
-      algebraMap A B (baseChangeForm q A x) :=
-    _root_.QuadraticForm.baseChangeForm_algHom_comp q (IsScalarTower.toAlgHom R A B) x
-  have hpolar (x : Fin (2 * n) → A) :
-      QuadraticMap.polar (baseChangeForm q B) (algebraMap A B ∘ v) (algebraMap A B ∘ x) =
-        algebraMap A B (QuadraticMap.polar (baseChangeForm q A) v x) :=
-    _root_.QuadraticForm.polar_baseChangeForm_algHom_comp q (IsScalarTower.toAlgHom R A B) v x
-  have hinv : ⅟(baseChangeForm q B (algebraMap A B ∘ v)) =
-      algebraMap A B (⅟(baseChangeForm q A v)) := by
-    refine invOf_eq_right_inv ?_
-    rw [hq, ← map_mul, mul_invOf_self, map_one]
-  rw [MulEquiv.eq_symm_apply]
-  refine Subtype.ext (LinearEquiv.toLinearMap_injective ((Pi.basisFun B _).ext fun i ↦ ?_))
-  have hi : (Pi.single i 1 : Fin (2 * n) → B) = algebraMap A B ∘ Pi.single i 1 := by
-    ext j
-    simp [Pi.single_apply, apply_ite (algebraMap A B)]
-  rw [Pi.basisFun_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
-    pointsMulEquivOrthogonalGroup_apply, coe_pointsMulEquiv_mapValue, coe_reflectionOrthogonal, hi,
-    reflection_apply, hpolar, hinv, ← map_mul]
-  have hp : ((pointsMulEquiv R (2 * n) q A p : GL (Fin (2 * n)) A) :
-      Matrix (Fin (2 * n)) (Fin (2 * n)) A) *ᵥ Pi.single i 1 =
-        reflection (baseChangeForm q A) v (Pi.single i 1) := by
-    rw [← pointsMulEquivOrthogonalGroup_apply, MulEquiv.apply_symm_apply, coe_reflectionOrthogonal]
-  funext j
-  have h := congrArg (algebraMap A B) (congrFun hp j)
-  rw [reflection_apply] at h
-  refine (RingHom.map_mulVec (algebraMap A B) _ _ j).symm.trans (h.trans ?_)
-  simp
-
 variable [NeZero n]
 
 /-- **Reflections have Dickson invariant `1`**: if `v` is a vector over an `R`-algebra `A` with
 `q(v)` a unit, the point of `O(q)` given by the reflection `y ↦ y - (b_q(v, y) / q(v)) v` has
 Dickson invariant `1`. Nothing is assumed of `2`: where `2 = 0` the reflection has determinant
 `1`, but it does not lie in `SO(q)`. -/
+@[simp]
 theorem dicksonMap_delta_reflectionOrthogonal (hq : IsFlatLocallySplit q) (v : Fin (2 * n) → A)
     [Invertible (baseChangeForm q A v)] :
     ((pointsMulEquivOrthogonalGroup R (2 * n) q A).symm
@@ -190,29 +151,23 @@ variable {R : Type u} [CommRing R] {n : ℕ} [NeZero n] {q : QuadraticForm R (Fi
 
 include hq in
 /-- For `e` in `A`, the element `1 - e` and the elements `q(v) e` generate the unit ideal. -/
-private theorem span_insert_range_mul_eq_top {A : Type u} [CommRing A] [Algebra R A] (e : A) :
+private theorem span_insert_range_mul_eq_top {A : Type w} [CommRing A] [Algebra R A] (e : A) :
     Ideal.span (insert (1 - e) (Set.range fun v ↦ baseChangeForm q A v * e)) = ⊤ := by
   set T : Set A := insert (1 - e) (Set.range fun v ↦ baseChangeForm q A v * e)
   have h1 : 1 - e ∈ Ideal.span T := Ideal.subset_span (Set.mem_insert _ _)
-  have h2 (a : A) (ha : a ∈ Ideal.span (Set.range (baseChangeForm q A))) :
-      a * e ∈ Ideal.span T := by
-    induction ha using Submodule.span_induction with
-    | mem a ha =>
-      obtain ⟨v, rfl⟩ := ha
-      exact Ideal.subset_span (Set.mem_insert_of_mem _ ⟨v, rfl⟩)
-    | zero => rw [zero_mul]; exact zero_mem _
-    | add a b _ _ ha hb => rw [add_mul]; exact add_mem ha hb
-    | smul c a _ ha => rw [smul_eq_mul, mul_assoc]; exact Ideal.mul_mem_left _ c ha
-  rw [Ideal.eq_top_iff_one]
   have hA := _root_.QuadraticForm.span_range_eq_top_of_isDiscrNondegenerate (Pi.basisFun A _)
-    (_root_.QuadraticForm.isFlatLocallySplit_iff_isDiscrNondegenerate.mp (hq.baseChangeForm A))
-  have h := add_mem h1 (h2 1 (hA ▸ Submodule.mem_top))
-  rwa [one_mul, sub_add_cancel] at h
+    ((_root_.QuadraticForm.isFlatLocallySplit_iff_isDiscrNondegenerate.mp hq).baseChangeForm A)
+  have h2 : e ∈ Ideal.span T := by
+    refine Submodule.mem_of_span_top_of_smul_mem (Ideal.span T) _ hA e ?_
+    rintro ⟨_, v, rfl⟩
+    exact Ideal.subset_span (Set.mem_insert_of_mem _ ⟨v, rfl⟩)
+  rw [Ideal.eq_top_iff_one]
+  simpa using add_mem h1 h2
 
 /-- **`D_q` is surjective for the Zariski topology**: a point `y` of `ℤ/2ℤ` with values in an
 `R`-algebra `A` is a value of `D_q` over every member of some finite cover of `Spec A` by principal
 open subsets. -/
-theorem exists_span_eq_top_and_forall_exists_comp_dicksonMap {A : Type u} [CommRing A] [Algebra R A]
+theorem exists_span_eq_top_and_forall_exists_comp_dicksonMap {A : Type w} [CommRing A] [Algebra R A]
     (y : ConstantGroup.coordinateRing R (Multiplicative (ZMod 2)) →ₐ[R] A) :
     ∃ s : Finset A, Ideal.span (s : Set A) = ⊤ ∧ ∀ f ∈ s,
       ∃ z : coordinateHopfAlgebra R (2 * n) q →ₐ[R] Localization.Away f,

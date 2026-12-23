@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.SpecialOrthogonal
+public import TauCeti.LinearAlgebra.QuadraticForm.EtaleNormalForm
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
 
@@ -25,7 +26,12 @@ determinant on `O(q)` also commutes with base change, but it is not `SO(q)` wher
 invertible.
 
 As for `TauCeti.QuadraticOrthogonal.coordinateHopfAlgebraBaseChangeIso`, the results are stated for
-any form `q'` over `S` with the coefficients of `q`, in particular for `q' = q_S`.
+any form `q'` over `S` with the coefficients of `q`, in particular for `q' = q_S`. Such a form is
+flat-locally split (`QuadraticForm.IsFlatLocallySplit.of_coefficientMatrix_map`), so its Dickson
+invariant is defined. For the split forms `q = q_{2n}` and `q' = q_{2n}`, the hypotheses are
+`QuadraticForm.isFlatLocallySplit_splitForm` and
+`TauCeti.QuadraticForm.coefficientMatrix_splitForm_map`, and
+`TauCeti.QuadraticOrthogonal.dicksonMap_splitForm` identifies the Dickson invariants.
 
 The two Dickson invariants are compared by the characterization
 `TauCeti.QuadraticOrthogonal.eq_dicksonMap_of_forall_splitConj`: over an `S`-algebra `A` over which
@@ -75,15 +81,15 @@ variable {R : Type u} {S : Type max u v} [CommRing R] [CommRing S] [Algebra R S]
 extension of `D_q` to `D_{q'}`. -/
 @[reassoc]
 theorem baseChangeMap_dicksonMap_comp_baseChangeIso_hom
-    (hq : IsFlatLocallySplit q) (hq' : IsFlatLocallySplit q')
+    (hq : IsFlatLocallySplit q)
     (h : (coefficientMatrix q (Pi.basisFun R (Fin (2 * n)))).map (algebraMap R S) =
       coefficientMatrix q' (Pi.basisFun S (Fin (2 * n)))) :
     CommHopfAlgCat.baseChangeMap (K := S) (dicksonMap hq) ≫
         (coordinateHopfAlgebraBaseChangeIso h).hom =
       (_root_.CommHopfAlgCat.isoMk (ConstantGroup.baseChangeCoordinateBialgEquiv R S
-          (Multiplicative (ZMod 2)))).hom ≫ dicksonMap hq' := by
+          (Multiplicative (ZMod 2)))).hom ≫ dicksonMap (hq.of_coefficientMatrix_map h) := by
   rw [← Iso.inv_comp_eq]
-  refine eq_dicksonMap_of_forall_splitConj hq' _ fun A _ _ P hP p ↦
+  refine eq_dicksonMap_of_forall_splitConj (hq.of_coefficientMatrix_map h) _ fun A _ _ P hP p ↦
     ConstantGroup.zmodTwo_point_ext S ?_
   let _ : Algebra R A := Algebra.compHom A (algebraMap R S)
   have : IsScalarTower R S A := .of_algebraMap_eq fun _ ↦ rfl
@@ -124,7 +130,7 @@ theorem baseChangeMap_dicksonMap_comp_baseChangeIso_hom
 point of `O(q')` over `S` and the point of `O(q)` over `R` it restricts to have the same Dickson
 invariant. -/
 theorem dicksonMap_delta_baseChangePointsMulEquiv
-    (hq : IsFlatLocallySplit q) (hq' : IsFlatLocallySplit q')
+    (hq : IsFlatLocallySplit q)
     (h : (coefficientMatrix q (Pi.basisFun R (Fin (2 * n)))).map (algebraMap R S) =
       coefficientMatrix q' (Pi.basisFun S (Fin (2 * n))))
     (A : CommAlgCat.{w} S)
@@ -133,78 +139,81 @@ theorem dicksonMap_delta_baseChangePointsMulEquiv
         ((CommHopfAlgCat.Hom.mapPointsFunctor
           (coordinateHopfAlgebraBaseChangeIso h).hom).app A p)).ofConv
         ((dicksonMap hq).hom (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)) =
-      p.ofConv ((dicksonMap hq').hom (ConstantGroup.delta S (Multiplicative (ZMod 2)) τ)) := by
+      p.ofConv ((dicksonMap (hq.of_coefficientMatrix_map h)).hom
+        (ConstantGroup.delta S (Multiplicative (ZMod 2)) τ)) := by
   refine ((CommHopfAlgCat.baseChangePointsMulEquiv_apply_apply _ _ _ _).trans
     (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply _ _ _ _)).trans (congrArg p.ofConv ?_)
   have hd := DFunLike.congr_fun (congrArg _root_.CommHopfAlgCat.Hom.hom
-    (baseChangeMap_dicksonMap_comp_baseChangeIso_hom hq hq' h))
+    (baseChangeMap_dicksonMap_comp_baseChangeIso_hom hq h))
     (1 ⊗ₜ[R] ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)
   rw [_root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.comp_apply,
     CommHopfAlgCat.baseChangeMap_apply_tmul] at hd
-  exact hd.trans (congrArg (dicksonMap hq').hom
+  exact hd.trans (congrArg (dicksonMap (hq.of_coefficientMatrix_map h)).hom
     (ConstantGroup.baseChangeCoordinateBialgEquiv_one_tmul_delta R S _ _))
 
 /-- **Base change of the Hopf ideal of `SO(q)`**: the base-change isomorphism of `O(q)` carries the
 base change of the Hopf ideal of `SO(q)` onto the Hopf ideal of `SO(q')`. -/
 theorem map_baseChangeHopfIdeal_dicksonKernelHopfIdeal
-    (hq : IsFlatLocallySplit q) (hq' : IsFlatLocallySplit q')
+    (hq : IsFlatLocallySplit q)
     (h : (coefficientMatrix q (Pi.basisFun R (Fin (2 * n)))).map (algebraMap R S) =
       coefficientMatrix q' (Pi.basisFun S (Fin (2 * n)))) :
     (CommHopfAlgCat.baseChangeHopfIdeal (K := S) (dicksonKernelHopfIdeal hq)).map
         (coordinateHopfAlgebraBaseChangeIso h).hom.hom =
-      dicksonKernelHopfIdeal hq' := by
+      dicksonKernelHopfIdeal (hq.of_coefficientMatrix_map h) := by
   refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_
   ext p
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff,
     CommHopfAlgCat.mem_quotientPointsSubgroup_baseChangeHopfIdeal_iff]
   refine (mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff hq
     (A := CommAlgCat.restrictScalarsObj (algebraMap R S) A) _).trans ?_
-  rw [dicksonMap_delta_baseChangePointsMulEquiv hq hq' h]
-  exact (mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff hq' (A := A) p).symm
+  rw [dicksonMap_delta_baseChangePointsMulEquiv hq h]
+  exact (mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff (hq.of_coefficientMatrix_map h)
+    (A := A) p).symm
 
 /-- **Base change of the coordinate Hopf algebra of `SO(q)`**: its scalar extension along `R → S`
 is the coordinate Hopf algebra of `SO(q')`. -/
 noncomputable def dicksonKernelCoordinateHopfAlgebraBaseChangeIso
-    (hq : IsFlatLocallySplit q) (hq' : IsFlatLocallySplit q')
+    (hq : IsFlatLocallySplit q)
     (h : (coefficientMatrix q (Pi.basisFun R (Fin (2 * n)))).map (algebraMap R S) =
       coefficientMatrix q' (Pi.basisFun S (Fin (2 * n)))) :
     CommHopfAlgCat.baseChange (K := S) (dicksonKernelCoordinateHopfAlgebra hq) ≅
-      dicksonKernelCoordinateHopfAlgebra hq' :=
+      dicksonKernelCoordinateHopfAlgebra (hq.of_coefficientMatrix_map h) :=
   CommHopfAlgCat.quotientBaseChangeIsoOfMapEq _ _ (coordinateHopfAlgebraBaseChangeIso h)
-    (map_baseChangeHopfIdeal_dicksonKernelHopfIdeal hq hq' h)
+    (map_baseChangeHopfIdeal_dicksonKernelHopfIdeal hq h)
 
 /-- The base-change isomorphism of the coordinate Hopf algebra of `SO(q)` is compatible with the
 quotient morphisms from the coordinate Hopf algebras of `O(q)` and `O(q')`. -/
 @[simp]
 theorem baseChangeMap_mkQuotient_comp_dicksonKernelCoordinateHopfAlgebraBaseChangeIso_hom
-    (hq : IsFlatLocallySplit q) (hq' : IsFlatLocallySplit q')
+    (hq : IsFlatLocallySplit q)
     (h : (coefficientMatrix q (Pi.basisFun R (Fin (2 * n)))).map (algebraMap R S) =
       coefficientMatrix q' (Pi.basisFun S (Fin (2 * n)))) :
     CommHopfAlgCat.baseChangeMap (K := S)
         (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R (2 * n) q)
           (dicksonKernelHopfIdeal hq)) ≫
-        (dicksonKernelCoordinateHopfAlgebraBaseChangeIso hq hq' h).hom =
+        (dicksonKernelCoordinateHopfAlgebraBaseChangeIso hq h).hom =
       (coordinateHopfAlgebraBaseChangeIso h).hom ≫
         CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra S (2 * n) q')
-          (dicksonKernelHopfIdeal hq') :=
+          (dicksonKernelHopfIdeal (hq.of_coefficientMatrix_map h)) :=
   CommHopfAlgCat.baseChangeMap_mkQuotient_comp_quotientBaseChangeIsoOfMapEq_hom _ _ _
-    (map_baseChangeHopfIdeal_dicksonKernelHopfIdeal hq hq' h)
+    (map_baseChangeHopfIdeal_dicksonKernelHopfIdeal hq h)
 
 /-- The inverse base-change isomorphism of the coordinate Hopf algebra of `SO(q)` is compatible with
 the quotient morphisms from the coordinate Hopf algebras of `O(q)` and `O(q')`. -/
 @[reassoc]
 theorem mkQuotient_comp_dicksonKernelCoordinateHopfAlgebraBaseChangeIso_inv
-    (hq : IsFlatLocallySplit q) (hq' : IsFlatLocallySplit q')
+    (hq : IsFlatLocallySplit q)
     (h : (coefficientMatrix q (Pi.basisFun R (Fin (2 * n)))).map (algebraMap R S) =
       coefficientMatrix q' (Pi.basisFun S (Fin (2 * n)))) :
-    CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra S (2 * n) q') (dicksonKernelHopfIdeal hq') ≫
-        (dicksonKernelCoordinateHopfAlgebraBaseChangeIso hq hq' h).inv =
+    CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra S (2 * n) q')
+          (dicksonKernelHopfIdeal (hq.of_coefficientMatrix_map h)) ≫
+        (dicksonKernelCoordinateHopfAlgebraBaseChangeIso hq h).inv =
       (coordinateHopfAlgebraBaseChangeIso h).inv ≫
         CommHopfAlgCat.baseChangeMap (K := S)
           (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R (2 * n) q)
             (dicksonKernelHopfIdeal hq)) :=
   CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIsoOfMapEq_inv _ _ _
-    (map_baseChangeHopfIdeal_dicksonKernelHopfIdeal hq hq' h)
+    (map_baseChangeHopfIdeal_dicksonKernelHopfIdeal hq h)
 
 end Coordinate
 
@@ -218,31 +227,31 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {n : ℕ} [NeZer
   {q : QuadraticForm R (Fin (2 * n) → R)} {q' : QuadraticForm S (Fin (2 * n) → S)}
 
 /-- **Base change of `SO(q)`**: if the coefficients of `q` map to those of `q'` along `R → S`, the
-base change of `SO(q)` to `S` is `SO(q')`. For `q' = q_S`, the form `q'` is flat-locally split by
-`QuadraticForm.IsFlatLocallySplit.baseChangeForm`. -/
+base change of `SO(q)` to `S` is `SO(q')`. The form `q'` is flat-locally split by
+`QuadraticForm.IsFlatLocallySplit.of_coefficientMatrix_map`. -/
 noncomputable def dicksonKernelGroupSchemeBaseChangeIso
-    (hq : IsFlatLocallySplit q) (hq' : IsFlatLocallySplit q')
+    (hq : IsFlatLocallySplit q)
     (h : (coefficientMatrix q (Pi.basisFun R (Fin (2 * n)))).map (algebraMap R S) =
       coefficientMatrix q' (Pi.basisFun S (Fin (2 * n)))) :
     (Over.pullback (AlgebraicGeometry.Spec.map (CommRingCat.ofHom (algebraMap R S)))).mapGrp.obj
         (dicksonKernelGroupScheme hq) ≅
-      dicksonKernelGroupScheme hq' :=
+      dicksonKernelGroupScheme (hq.of_coefficientMatrix_map h) :=
   AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso (S := S)
       (dicksonKernelCoordinateHopfAlgebra hq) ≪≫
     (AlgebraicGeometry.hopfSpec (CommRingCat.of S)).mapIso
-      (dicksonKernelCoordinateHopfAlgebraBaseChangeIso.{u, u} hq hq' h).symm.op
+      (dicksonKernelCoordinateHopfAlgebraBaseChangeIso.{u, u} hq h).symm.op
 
 /-- The base-change isomorphism of `SO(q)` is the comparison of Hopf spectra followed by the
 spectrum of the inverse base-change isomorphism of coordinate Hopf algebras. -/
 theorem dicksonKernelGroupSchemeBaseChangeIso_def
-    (hq : IsFlatLocallySplit q) (hq' : IsFlatLocallySplit q')
+    (hq : IsFlatLocallySplit q)
     (h : (coefficientMatrix q (Pi.basisFun R (Fin (2 * n)))).map (algebraMap R S) =
       coefficientMatrix q' (Pi.basisFun S (Fin (2 * n)))) :
-    dicksonKernelGroupSchemeBaseChangeIso hq hq' h =
+    dicksonKernelGroupSchemeBaseChangeIso hq h =
       AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso (S := S)
           (dicksonKernelCoordinateHopfAlgebra hq) ≪≫
         (AlgebraicGeometry.hopfSpec (CommRingCat.of S)).mapIso
-          (dicksonKernelCoordinateHopfAlgebraBaseChangeIso.{u, u} hq hq' h).symm.op :=
+          (dicksonKernelCoordinateHopfAlgebraBaseChangeIso.{u, u} hq h).symm.op :=
   (rfl)
 
 /-- **Base change of `SO(q)` is compatible with the inclusions.** Along the base-change isomorphisms
@@ -250,19 +259,20 @@ of `SO(q)` and `O(q)`, the base change of the inclusion of `SO(q)` into `O(q)` i
 `SO(q')` into `O(q')`. -/
 @[reassoc]
 theorem map_dicksonKernelInclusion_comp_groupSchemeBaseChangeIso_hom
-    (hq : IsFlatLocallySplit q) (hq' : IsFlatLocallySplit q')
+    (hq : IsFlatLocallySplit q)
     (h : (coefficientMatrix q (Pi.basisFun R (Fin (2 * n)))).map (algebraMap R S) =
       coefficientMatrix q' (Pi.basisFun S (Fin (2 * n)))) :
     (Over.pullback (AlgebraicGeometry.Spec.map (CommRingCat.ofHom (algebraMap R S)))).mapGrp.map
           (dicksonKernelInclusion hq) ≫ (groupSchemeBaseChangeIso h).hom =
-      (dicksonKernelGroupSchemeBaseChangeIso hq hq' h).hom ≫ dicksonKernelInclusion hq' := by
+      (dicksonKernelGroupSchemeBaseChangeIso hq h).hom ≫
+        dicksonKernelInclusion (hq.of_coefficientMatrix_map h) := by
   rw [dicksonKernelInclusion_def, dicksonKernelInclusion_def, CommHopfAlgCat.kernelSpecι_def,
     CommHopfAlgCat.kernelSpecι_def, CommHopfAlgCat.quotientSpecι_def,
     CommHopfAlgCat.quotientSpecι_def, groupSchemeBaseChangeIso_def,
     GeneralLinear.hopfIdealBaseChangeIso_def, dicksonKernelGroupSchemeBaseChangeIso_def]
   exact AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_trans_hom_naturality _ _ _ _
     (baseChangeMap_mkQuotient_comp_dicksonKernelCoordinateHopfAlgebraBaseChangeIso_hom.{u, u}
-      hq hq' h)
+      hq h)
 
 end GroupScheme
 
