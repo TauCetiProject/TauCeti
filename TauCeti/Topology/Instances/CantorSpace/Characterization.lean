@@ -51,6 +51,9 @@ from a compact space to Cantor space is a homeomorphism.
   disconnected perfect space is homeomorphic to `ℕ → Bool`.
 * `TauCeti.nonempty_homeomorph_cantor_iff`: Brouwer's theorem, a space is homeomorphic to
   `ℕ → Bool` if and only if it is nonempty, compact, metrizable, totally disconnected and perfect.
+* `TauCeti.nonempty_homeomorph_cantor_iff_of_metrizableSpace`: a subset of a metrizable space is
+  homeomorphic to `ℕ → Bool` if and only if it is nonempty, compact, perfect and totally
+  disconnected.
 * `TauCeti.nonempty_homeomorph_cantor_iff_of_orderTopology`,
   `TauCeti.nonempty_homeomorph_cantor_iff_of_real`: a subset of `ℝ`, or of a second countable
   densely ordered conditionally complete linear order, is homeomorphic to `ℕ → Bool` if and only if
@@ -280,7 +283,7 @@ theorem nonempty_homeomorph_cantor [Nonempty X] [CompactSpace X] [T2Space X]
     [SecondCountableTopology X] [TotallyDisconnectedSpace X] [PerfectSpace X] :
     Nonempty (X ≃ₜ (ℕ → Bool)) := by
   -- List a countable clopen basis as `V 0, V 1, …` and repeat each set infinitely often.
-  obtain ⟨s, hs, hsc, hsb⟩ := isTopologicalBasis_isClopen.exists_countable (α := X)
+  obtain ⟨s, hs, hsc, hsb⟩ := isTopologicalBasis_isClopen.exists_countable (X := X)
   obtain ⟨x₀⟩ := ‹Nonempty X›
   obtain ⟨v, hv, -⟩ := hsb.exists_subset_of_mem_open (mem_univ x₀) isOpen_univ
   obtain ⟨V, rfl⟩ := hsc.exists_eq_range ⟨v, hv⟩
@@ -304,6 +307,18 @@ theorem nonempty_homeomorph_cantor_iff (X : Type*) [TopologicalSpace X] :
   · rintro ⟨_, _, _, _, _⟩
     exact nonempty_homeomorph_cantor
 
+/-- **Subsets of a metrizable space as copies of Cantor space.** A subset of a metrizable space is
+homeomorphic to Cantor space `ℕ → Bool` if and only if it is nonempty, compact, perfect and totally
+disconnected. -/
+theorem nonempty_homeomorph_cantor_iff_of_metrizableSpace [MetrizableSpace X] (K : Set X) :
+    Nonempty (K ≃ₜ (ℕ → Bool)) ↔
+      K.Nonempty ∧ IsCompact K ∧ Perfect K ∧ IsTotallyDisconnected K := by
+  rw [nonempty_homeomorph_cantor_iff, nonempty_coe_sort, ← isCompact_iff_compactSpace,
+    ← totallyDisconnectedSpace_subtype_iff, ← IsEmbedding.subtypeVal.preperfect_range,
+    Subtype.range_coe]
+  refine ⟨fun ⟨hne, hK, _, htd, hpre⟩ ↦ ⟨hne, hK, ⟨hK.isClosed, hpre⟩, htd⟩,
+    fun ⟨hne, hK, hperf, htd⟩ ↦ ⟨hne, hK, inferInstance, htd, hperf.preperfect⟩⟩
+
 section Order
 
 variable {α : Type*} [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α]
@@ -314,22 +329,12 @@ homeomorphic to Cantor space `ℕ → Bool` if and only if it is nonempty, compa
 empty interior. -/
 theorem nonempty_homeomorph_cantor_iff_of_orderTopology (K : Set α) :
     Nonempty (K ≃ₜ (ℕ → Bool)) ↔ K.Nonempty ∧ IsCompact K ∧ Perfect K ∧ interior K = ∅ := by
-  refine ⟨fun h ↦ ?_, fun ⟨hne, hK, hperf, hint⟩ ↦ ?_⟩
-  · obtain ⟨hne, hK, -, htd, hperf⟩ := (nonempty_homeomorph_cantor_iff K).1 h
-    have hK := isCompact_iff_compactSpace.2 hK
-    -- `K` has two points, so the ambient order is nontrivial.
-    have := PerfectSpace.nontrivial K
-    have : Nontrivial α := (Subtype.val_injective (p := (· ∈ K))).nontrivial
-    refine ⟨nonempty_coe_sort.1 hne, hK, ⟨hK.isClosed, ?_⟩,
-      isTotallyDisconnected_iff_interior_eq_empty.1 (totallyDisconnectedSpace_subtype_iff.1 htd)⟩
-    rwa [← Subtype.range_coe (s := K), IsEmbedding.subtypeVal.preperfect_range]
-  · have := hne.to_subtype
-    have := isCompact_iff_compactSpace.1 hK
-    have := totallyDisconnectedSpace_subtype_iff.2 (isTotallyDisconnected_of_interior_eq_empty hint)
-    have : PerfectSpace K := by
-      rw [← IsEmbedding.subtypeVal.preperfect_range, Subtype.range_coe]
-      exact hperf.preperfect
-    exact nonempty_homeomorph_cantor
+  rw [nonempty_homeomorph_cantor_iff_of_metrizableSpace]
+  refine ⟨fun ⟨hne, hK, hperf, htd⟩ ↦ ⟨hne, hK, hperf, ?_⟩,
+    fun ⟨hne, hK, hperf, hint⟩ ↦ ⟨hne, hK, hperf, isTotallyDisconnected_of_interior_eq_empty hint⟩⟩
+  -- `K` is perfect and nonempty, so it has two points and the ambient order is nontrivial.
+  have : Nontrivial α := Set.nontrivial_of_nontrivial (hperf.preperfect.nontrivial hne)
+  exact isTotallyDisconnected_iff_interior_eq_empty.1 htd
 
 end Order
 

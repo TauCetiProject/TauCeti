@@ -45,6 +45,10 @@ mention a derived category at all.
 * `isStrictlyPerfect_le_isPerfectComplex`, `isPerfect_Q_obj_of_isStrictlyPerfect`,
   `isPerfect_singleFunctor_obj`: strictly perfect complexes, and finite locally free sheaves in
   one degree, are perfect.
+* `isPerfectComplex_iff_exists_quasiIso_of_forall_eq_top`,
+  `isPerfect_iff_exists_isStrictlyPerfect_of_forall_eq_top`: if every open neighbourhood of some
+  point is all of `X`, as for the closed point of the spectrum of a local ring, perfect complexes
+  and objects have global strictly perfect models.
 * `TauCeti.AlgebraicGeometry.Coherent.DQCoh.of_isPerfect`: perfect objects lie in
   `D_QCoh(𝒪_X)`.
 * `isPerfect_mapDerivedCategory_tilde_obj` and
@@ -167,6 +171,20 @@ theorem isPerfect_iff_exists_isOpenImmersion (E : DerivedCategory X.Modules) :
     let := HasDerivedCategory.standard j.opensRange.toScheme.Modules
     exact ⟨j.opensRange, hx, _, isStrictlyPerfect_restrict _ hP,
       ⟨Scheme.Hom.restrictIsoDerivedRestrict j j.isoOpensRange.inv _ j.isoOpensRange_inv_comp e⟩⟩
+
+/-- The open neighbourhoods in the definition of a perfect object may be taken affine. -/
+theorem exists_isAffineOpen_of_isPerfect {E : DerivedCategory X.Modules} (hE : isPerfect X E)
+    (x : X) : ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧
+      ∃ P : CochainComplex U.toScheme.Modules ℤ, isStrictlyPerfect U P ∧
+        letI := HasDerivedCategory.standard U.toScheme.Modules
+        Nonempty (Q.obj P ≅ U.ι.derivedRestrict.obj E) := by
+  obtain ⟨V, hx, P, hP, ⟨e⟩⟩ := hE x
+  obtain ⟨U, hU, hxU, hUV⟩ : ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧ U ≤ V :=
+    TopologicalSpace.Opens.isBasis_iff_nbhd.1 X.isBasis_affineOpens hx
+  let := HasDerivedCategory.standard V.toScheme.Modules
+  let := HasDerivedCategory.standard U.toScheme.Modules
+  exact ⟨U, hU, hxU, _, isStrictlyPerfect_restrict (X.homOfLE hUV) hP,
+    ⟨Scheme.Hom.restrictIsoDerivedRestrict V.ι (X.homOfLE hUV) U.ι (X.homOfLE_ι hUV) e⟩⟩
 
 /-- Perfectness is invariant under isomorphism in `D(𝒪_X)`. -/
 instance (X : Scheme.{u}) [HasDerivedCategory.{w} X.Modules] :
@@ -383,6 +401,47 @@ theorem isPerfectComplex_iff_of_isOpenCover {ι : Type*} {U : ι → X.Opens}
     ((restrictFunctor (U i).ι).mapDerivedCategoryFactors.app K)
 
 end ComplexProperties
+
+section ClosedPoint
+
+/-! ### Global models at a point whose only open neighbourhood is the whole scheme
+
+If every open neighbourhood of some point of `X` is all of `X`, as for the closed point of the
+spectrum of a local ring, the local models in the definition of perfectness are global. -/
+
+variable {X : Scheme.{u}} {x : X}
+
+/-- If every open neighbourhood of a point `x` of `X` is all of `X`, a complex is perfect exactly
+when it receives a quasi-isomorphism from a strictly perfect complex on `X`. -/
+theorem isPerfectComplex_iff_exists_quasiIso_of_forall_eq_top
+    (hx : ∀ U : X.Opens, x ∈ U → U = ⊤) (K : CochainComplex X.Modules ℤ) :
+    isPerfectComplex X K ↔ ∃ P : CochainComplex X.Modules ℤ, isStrictlyPerfect X P ∧
+      ∃ f : P ⟶ K, QuasiIso f := by
+  refine ⟨fun h ↦ ?_, fun ⟨P, hP, f, _⟩ ↦
+    (isPerfectComplex_iff_of_quasiIso f).1 (isStrictlyPerfect_le_isPerfectComplex X P hP)⟩
+  obtain ⟨U, hxU, P, hP, f, _⟩ := h x
+  obtain rfl := hx U hxU
+  -- transport the model on the open `⊤` to `X` along `X ≅ ⊤`
+  obtain ⟨P', hP', f', _⟩ :=
+    exists_quasiIso_restrict_restrict _ X.topIso.inv (𝟙 X) X.toIso_inv_ι hP f
+  exact ⟨P', hP', f' ≫ ((NatIso.mapHomologicalComplex restrictFunctorId (.up ℤ)).app K ≪≫
+    (Functor.mapHomologicalComplexIdIso _ _).app K).hom, inferInstance⟩
+
+/-- If every open neighbourhood of a point `x` of `X` is all of `X`, an object of `D(𝒪_X)` is
+perfect exactly when it is the image of a strictly perfect complex on `X`. -/
+theorem isPerfect_iff_exists_isStrictlyPerfect_of_forall_eq_top
+    [HasDerivedCategory.{w} X.Modules] (hx : ∀ U : X.Opens, x ∈ U → U = ⊤)
+    (E : DerivedCategory X.Modules) :
+    isPerfect X E ↔ ∃ P : CochainComplex X.Modules ℤ, isStrictlyPerfect X P ∧
+      Nonempty (Q.obj P ≅ E) := by
+  rw [isPerfect_iff_exists_isPerfectComplex]
+  refine ⟨fun ⟨K, hK, ⟨e⟩⟩ ↦ ?_,
+    fun ⟨P, hP, e⟩ ↦ ⟨P, isStrictlyPerfect_le_isPerfectComplex X P hP, e⟩⟩
+  obtain ⟨P, hP, f, _⟩ := (isPerfectComplex_iff_exists_quasiIso_of_forall_eq_top hx K).1 hK
+  have := (isIso_Q_map_iff_quasiIso _ f).2 inferInstance
+  exact ⟨P, hP, ⟨asIso (Q.map f) ≪≫ e⟩⟩
+
+end ClosedPoint
 
 section Affine
 

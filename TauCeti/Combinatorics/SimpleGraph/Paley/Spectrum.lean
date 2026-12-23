@@ -48,8 +48,9 @@ open SimpleGraph
 
 namespace TauCeti
 
-variable {F : Type*} [Field F] [Finite F] [DecidableEq F]
+variable {F : Type*} [Field F] [Fintype F] [DecidableEq F]
 
+-- Used in the proofs, after the given `Fintype` instance is replaced by this one.
 attribute [local instance] Fintype.ofFinite
 
 /-- **The spectrum of the Paley graph.** For a finite field with `q ≡ 1 (mod 4)` elements, the
@@ -60,6 +61,10 @@ theorem adjEigenvalues_paleyGraph (hF : Nat.card F % 4 = 1) (i : Fin (Fintype.ca
       if (i : ℕ) = 0 then ((Nat.card F : ℝ) - 1) / 2
       else if (i : ℕ) ≤ (Nat.card F - 1) / 2 then (√(Nat.card F) - 1) / 2
       else -(√(Nat.card F) + 1) / 2 := by
+  -- Replace the `Fintype` instance by the one of `TauCeti.paleyGraph_isSRGWith`, built from a
+  -- `Finite` instance that does not mention it.
+  have : Finite F := inferInstance
+  obtain rfl : ‹Fintype F› = Fintype.ofFinite F := Subsingleton.elim _ _
   have h := paleyGraph_isSRGWith hF
   have htop : paleyGraph F ≠ ⊤ :=
     paleyGraph_ne_top ((FiniteField.isSquare_neg_one_iff_natCard (K := F)).mpr (by omega))

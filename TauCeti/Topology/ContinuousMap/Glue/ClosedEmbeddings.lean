@@ -17,6 +17,8 @@ Let `i : X₁ → Y` and `j : X₂ → Y` be closed embeddings whose ranges cove
 `ContinuousMap.glueClosedEmbeddings`, restricting to `a` along `i` and to `b` along `j`. It is the
 only such map (`ContinuousMap.eq_glueClosedEmbeddings`), since a continuous map on `Y` is
 determined by its restrictions to the two pieces (`ContinuousMap.ext_of_range_union_range`).
+Consequently two spaces covered by closed embeddings of the same two pieces, with the same points
+of the pieces identified, are homeomorphic (`Homeomorph.ofIsClosedEmbeddings`).
 
 This is the universal property of a space recorded as the union of two closed pieces, as in
 `TauCeti.DehnFilling` and `TauCeti.SphereSurgery`. Mathlib's `ContinuousMap.liftCover` needs a
@@ -27,6 +29,8 @@ cover by neighbourhoods of every point, which two closed sets need not be.
 * `ContinuousMap.glueClosedEmbeddings`: the glued map, with the evaluation lemmas
   `ContinuousMap.glueClosedEmbeddings_apply_left` and
   `ContinuousMap.glueClosedEmbeddings_apply_right`.
+* `Homeomorph.ofIsClosedEmbeddings`: the homeomorphism between two spaces glued from the same two
+  pieces along the same identifications.
 
 ## Main results
 
@@ -126,3 +130,60 @@ theorem eq_glueClosedEmbeddings {f : C(Y, Z)} (hfi : ∀ x, f (i x) = a x)
   ext_of_range_union_range hij (by simpa using hfi) (by simpa using hfj)
 
 end ContinuousMap
+
+namespace Homeomorph
+
+variable {X₁ X₂ Y Y' : Type*} [TopologicalSpace X₁] [TopologicalSpace X₂] [TopologicalSpace Y]
+  [TopologicalSpace Y'] {i : X₁ → Y} {j : X₂ → Y} {i' : X₁ → Y'} {j' : X₂ → Y'}
+
+/-- **Two spaces glued from the same closed pieces along the same identifications are
+homeomorphic.** If closed embeddings `i`, `j` cover `Y`, closed embeddings `i'`, `j'` cover `Y'`,
+and `i x = j p` exactly when `i' x = j' p`, then `Y ≃ₜ Y'`, by a homeomorphism carrying `i` to `i'`
+and `j` to `j'`. -/
+def ofIsClosedEmbeddings (hi : IsClosedEmbedding i) (hj : IsClosedEmbedding j)
+    (hij : range i ∪ range j = univ) (hi' : IsClosedEmbedding i') (hj' : IsClosedEmbedding j')
+    (hij' : range i' ∪ range j' = univ) (h : ∀ x p, i x = j p ↔ i' x = j' p) : Y ≃ₜ Y' :=
+  let f := ContinuousMap.glueClosedEmbeddings ⟨i', hi'.continuous⟩ ⟨j', hj'.continuous⟩ hi hj hij
+    fun x p ↦ (h x p).1
+  let f' := ContinuousMap.glueClosedEmbeddings ⟨i, hi.continuous⟩ ⟨j, hj.continuous⟩ hi' hj' hij'
+    fun x p ↦ (h x p).2
+  { toFun := f
+    invFun := f'
+    left_inv := fun y ↦ by
+      obtain ⟨x, rfl⟩ | ⟨p, rfl⟩ := hij.symm ▸ mem_univ y <;> simp [f, f']
+    right_inv := fun y ↦ by
+      obtain ⟨x, rfl⟩ | ⟨p, rfl⟩ := hij'.symm ▸ mem_univ y <;> simp [f, f']
+    continuous_toFun := f.continuous
+    continuous_invFun := f'.continuous }
+
+variable (hi : IsClosedEmbedding i) (hj : IsClosedEmbedding j) (hij : range i ∪ range j = univ)
+  (hi' : IsClosedEmbedding i') (hj' : IsClosedEmbedding j') (hij' : range i' ∪ range j' = univ)
+  (h : ∀ x p, i x = j p ↔ i' x = j' p)
+
+/-- The homeomorphism `Homeomorph.ofIsClosedEmbeddings` carries `i` to `i'`. -/
+@[simp]
+theorem ofIsClosedEmbeddings_apply_left (x : X₁) :
+    ofIsClosedEmbeddings hi hj hij hi' hj' hij' h (i x) = i' x :=
+  ContinuousMap.glueClosedEmbeddings_apply_left (Z := Y') ⟨i', hi'.continuous⟩
+    ⟨j', hj'.continuous⟩ hi hj hij (fun x p ↦ (h x p).1) x
+
+/-- The homeomorphism `Homeomorph.ofIsClosedEmbeddings` carries `j` to `j'`. -/
+@[simp]
+theorem ofIsClosedEmbeddings_apply_right (p : X₂) :
+    ofIsClosedEmbeddings hi hj hij hi' hj' hij' h (j p) = j' p :=
+  ContinuousMap.glueClosedEmbeddings_apply_right (Z := Y') ⟨i', hi'.continuous⟩
+    ⟨j', hj'.continuous⟩ hi hj hij (fun x p ↦ (h x p).1) p
+
+/-- The inverse of the homeomorphism `Homeomorph.ofIsClosedEmbeddings` carries `i'` to `i`. -/
+@[simp]
+theorem ofIsClosedEmbeddings_symm_apply_left (x : X₁) :
+    (ofIsClosedEmbeddings hi hj hij hi' hj' hij' h).symm (i' x) = i x :=
+  (Homeomorph.symm_apply_eq _).2 (ofIsClosedEmbeddings_apply_left hi hj hij hi' hj' hij' h x).symm
+
+/-- The inverse of the homeomorphism `Homeomorph.ofIsClosedEmbeddings` carries `j'` to `j`. -/
+@[simp]
+theorem ofIsClosedEmbeddings_symm_apply_right (p : X₂) :
+    (ofIsClosedEmbeddings hi hj hij hi' hj' hij' h).symm (j' p) = j p :=
+  (Homeomorph.symm_apply_eq _).2 (ofIsClosedEmbeddings_apply_right hi hj hij hi' hj' hij' h p).symm
+
+end Homeomorph

@@ -333,7 +333,7 @@ private theorem forall_exp_mem_iff (G : ClosedSubgroup (Matrix.unitaryGroup n �
     (∀ t : ℝ, ∃ g ∈ G, (g : Matrix n n 𝕜) = NormedSpace.exp (t • X)) ↔
       (unitsLieAlgebraLieEquiv (R := Matrix n n 𝕜)).symm X ∈
         lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G) := by
-  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff (isClosed_toGL G)]
+  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff]
   refine forall_congr' fun t ↦ Iff.trans ?_ mem_toGL.symm
   simp only [Units.ext_iff, Unitary.val_toUnits_apply, expUnit_coe]
   -- Membership in `G` is elaborated for the entrywise and for the operator-norm topology on
@@ -530,10 +530,11 @@ theorem eq_zero_of_mem_matrixLieAlgebra_of_countable
   rw [TauCeti.Lie.lieSubalgebraOfSubgroup_eq_bot_of_countable (G.coe_toGL ▸ hG.image _),
     LieSubalgebra.mem_bot] at h
   have h0 := congrArg TauCeti.Lie.unitsLieAlgebraLieEquiv h
-  rw [LieEquiv.apply_symm_apply, map_zero] at h0
+  rw [LieEquiv.apply_symm_apply] at h0
   -- The two sides carry the zero of the operator-norm and of the entrywise structure on the
-  -- matrices, which agree by definition.
-  exact h0
+  -- matrices, which agree by definition. `LinearEquiv.map_zero` takes the zero of the Lie algebra
+  -- of `(Matrix n n 𝕜)ˣ` from the equivalence, instead of searching for it as `map_zero` would.
+  exact h0.trans TauCeti.Lie.unitsLieAlgebraLieEquiv.toLinearEquiv.map_zero
 
 /-- Every countable closed subgroup of `Matrix.unitaryGroup n 𝕜` has trivial Lie algebra `⊥`. -/
 theorem matrixLieAlgebra_eq_bot_of_countable

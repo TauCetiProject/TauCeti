@@ -13,7 +13,6 @@ public import TauCeti.Analysis.Calculus.Jet.Equivalence
 import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Symmetric
-import TauCeti.Analysis.Calculus.IteratedFDeriv.SymmetricFinite
 
 /-!
 # Realization of finite symmetric jets
@@ -292,7 +291,7 @@ theorem sameJetAt_finiteJetPolynomial_iteratedFDeriv [CharZero 𝕜] {r : ℕ} {
   rw [sameJetAt_iff]
   intro i hi
   exact iteratedFDeriv_finiteJetPolynomial_self r _ y ⟨i, Nat.lt_succ_of_le hi⟩
-    fun v σ ↦ hs.iteratedFDeriv_comp_perm_of_le
+    fun v σ ↦ hs.iteratedFDeriv_comp_perm_of_minSmoothness_le
       ((minSmoothness_monotone (by exact_mod_cast hi)).trans hn) v σ
 
 /-- **Truncating Taylor polynomials.** For `r' ≤ r`, the Taylor polynomial of degree `r` of a

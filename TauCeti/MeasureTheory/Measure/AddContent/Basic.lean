@@ -20,12 +20,14 @@ actions. Finitely additive probabilities on all subsets of a type are the set-th
 means on bounded functions, and on a group the invariant ones correspond to invariant means;
 unlike measures, they cannot be replaced by countably additive set functions on a σ-algebra.
 
-* For a ring of sets `C`, every content satisfies inclusion–exclusion, a content with values in an
-  additive group satisfies the difference formula `m (t \ s) = m t - m s` for `s ⊆ t`, and a
-  nonnegative content with values in an ordered additive monoid is monotone and finitely
-  subadditive. Mathlib proves the last facts only for canonically ordered values such as `ℝ≥0∞`,
-  which excludes real-valued contents. A content vanishing on the null sets of an outer measure
-  takes the same value at sets that agree almost everywhere (`MeasureTheory.addContent_congr_ae`).
+* For a ring of sets `C`, every content satisfies inclusion–exclusion and is the sum of its point
+  masses on finite sets whose singletons lie in `C`
+  (`MeasureTheory.addContent_coe_finset_eq_sum_singleton`), a content with values in an additive
+  group satisfies the difference formula `m (t \ s) = m t - m s` for `s ⊆ t`, and a nonnegative
+  content with values in an ordered additive monoid is monotone and finitely subadditive. Mathlib
+  proves the last facts only for canonically ordered values such as `ℝ≥0∞`, which excludes
+  real-valued contents. A content vanishing on the null sets of an outer measure takes the same
+  value at sets that agree almost everywhere (`MeasureTheory.addContent_congr_ae`).
 * `MeasureTheory.AddContent.toReal` turns a content with finite values on `C` into a real-valued
   one, and `MeasureTheory.AddContent.ofReal` turns a nonnegative real-valued content into an
   `ℝ≥0∞`-valued one. They are inverse on `C`, hence inverse when `C` is the set of all subsets.
@@ -87,6 +89,13 @@ theorem addContent_union_add_inter [AddCommMonoid G] {m : AddContent G C} (hC : 
       inter_union_sdiff]
   rw [hunion, ht']
   abel
+
+/-- The value of a content on a finite set is the sum of the contents of its points. -/
+theorem addContent_coe_finset_eq_sum_singleton [AddCommMonoid G] {m : AddContent G C}
+    (hC : IsSetRing C) {T : Finset α} (hT : ∀ a ∈ T, {a} ∈ C) : m T = ∑ a ∈ T, m {a} := by
+  have h : (T : Set α) = ⋃ a ∈ T, {a} := by ext; simp
+  rw [h]
+  exact addContent_biUnion hT (fun _ _ _ _ hab => by simpa using hab) (hC.biUnion_mem T hT)
 
 /-- In a ring of sets, a content with values in an additive group takes the difference of two
 nested sets to the difference of their values. -/
@@ -184,10 +193,8 @@ theorem addContent_eq_natCard_div_natCard {Γ : Type*} [SMul Γ α]
     rw [← smul_set_singleton, hm]
   -- Finite additivity writes every set as the sum over its points.
   have hsum (t : Set α) : m t = Nat.card t * m {x₀} := by
-    have ht : t = ⋃ x ∈ t.toFinset, ({x} : Set α) := by simp
-    nth_rw 1 [ht]
-    rw [addContent_biUnion_eq isSetRing_univ (fun _ _ ↦ mem_univ _)
-      (fun x _ y _ hxy ↦ disjoint_singleton.2 hxy)]
+    rw [← coe_toFinset t,
+      addContent_coe_finset_eq_sum_singleton isSetRing_univ fun _ _ ↦ mem_univ _]
     simp [hsingleton]
   have hx₀ : m {x₀} = (Nat.card α : ℝ≥0∞)⁻¹ := by
     have h := hsum univ

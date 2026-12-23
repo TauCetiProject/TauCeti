@@ -797,6 +797,26 @@ theorem eLorentzNorm_zero : eLorentzNorm (0 : α → ε) p q μ = 0 := by
 @[simp]
 theorem MemLorentz.zero : MemLorentz (0 : α → ε) p q μ := by simp [MemLorentz]
 
+/-- **Definiteness of Lorentz gauges.** For `p ≠ 0` and `q ≠ 0`, an a.e. strongly measurable
+function has vanishing Lorentz gauge exactly when it vanishes almost everywhere. -/
+theorem eLorentzNorm_eq_zero_iff {ε' : Type*} [TopologicalSpace ε'] [ENormedAddMonoid ε']
+    {f : α → ε'} (hf : AEStronglyMeasurable f μ) (hp : p ≠ 0) (hq : q ≠ 0) :
+    eLorentzNorm f p q μ = 0 ↔ f =ᵐ[μ] 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [eLorentzNorm_congr_ae h, eLorentzNorm_zero]⟩
+  rw [eLorentzNorm_eq_eLpNorm hf hp, eLpNorm_eq_zero_iff hq] at h
+  -- The positive weight forces `f* = 0` a.e. on `(0, ∞)`, so `∫₀¹ f* = 0`.
+  have hzero : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)),
+      μ.decreasingRearrangement (‖f ·‖ₑ) t = 0 := by
+    rw [← ae_multHaar_eq_ae_volume_Ioi]
+    filter_upwards [h, ae_pos_multHaar] with t ht htpos
+    simpa [(Real.rpow_pos_of_pos htpos p.toReal⁻¹).not_ge] using ht
+  have hint : μ.integratedDecreasingRearrangement (‖f ·‖ₑ) 1 = 0 := by
+    rw [μ.integratedDecreasingRearrangement_apply,
+      lintegral_congr_ae (ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self hzero)]
+    simp
+  filter_upwards [(μ.integratedDecreasingRearrangement_eq_zero_iff one_pos).1 hint] with x hx
+  exact eNorm_eq_zero.1 hx
+
 /-- **Indicator formula for Lorentz gauges.** For `0 < p < ∞`, `0 < q ≤ ∞`, and a `μ`-null
 measurable set `A`, `‖c 1_A‖_{p, q} = ‖c‖ₑ * (p / q) ^ (1 / q) * (μ A) ^ (1 / p)` (where the
 middle factor is `1` at `q = ∞`). -/
@@ -1134,22 +1154,11 @@ theorem eLorentzNorm_rpow_neg_inv_Ioi {p : ℝ≥0∞} (hp0 : p ≠ 0) (hptop : 
   have hr : 0 < r := ENNReal.toReal_pos (ENNReal.inv_ne_zero.2 hptop) (ENNReal.inv_ne_top.2 hp0)
   have hf : AEStronglyMeasurable (fun t : ℝ ↦ t ^ (-r)) (volume.restrict (Ioi 0)) :=
     (measurable_id.pow_const (-r)).aestronglyMeasurable
-  have hae : (fun t : ℝ ↦ ‖t ^ (-r)‖ₑ) =ᵐ[volume.restrict (Ioi 0)]
-      fun t : ℝ ↦ ENNReal.ofReal (t ^ (-r)) :=
-    (ae_restrict_mem measurableSet_Ioi).mono fun t (ht : 0 < t) ↦
-      Real.eNorm_of_nonneg (Real.rpow_nonneg ht.le _)
-  have hanti : AntitoneOn (fun t : ℝ ↦ ENNReal.ofReal (t ^ (-r))) (Ioi 0) :=
-    fun t₁ (ht₁ : 0 < t₁) _ _ hle ↦
-      ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos ht₁ hle (neg_nonpos.2 hr.le))
-  have hcont : ∀ t > 0, ContinuousWithinAt (fun s : ℝ ↦ ENNReal.ofReal (s ^ (-r))) (Ici t) t :=
-    fun t ht ↦ (ENNReal.continuous_ofReal.continuousAt.comp
-      (Real.continuousAt_rpow_const t (-r) (Or.inl ht.ne'))).continuousWithinAt
   rw [eLorentzNorm_top_eq_iSup_Ioi hf hp0]
   have hterm (s : ℝ) (hs : 0 < s) :
       ENNReal.ofReal (s ^ r) *
         (volume.restrict (Ioi 0)).decreasingRearrangement (fun t : ℝ ↦ ‖t ^ (-r)‖ₑ) s = 1 := by
-    rw [Measure.decreasingRearrangement_congr_ae _ hae,
-      Measure.decreasingRearrangement_eq_of_antitoneOn hanti hcont hs,
+    rw [Measure.decreasingRearrangement_eNorm_rpow_Ioi (neg_nonpos.mpr hr.le) hs,
       ← ENNReal.ofReal_mul (Real.rpow_nonneg hs.le r), ← Real.rpow_add hs, add_neg_cancel,
       Real.rpow_zero, ENNReal.ofReal_one]
   exact le_antisymm (iSup₂_le fun s hs ↦ (hterm s hs).le)

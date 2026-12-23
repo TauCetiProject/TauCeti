@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.RowCol
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Rows and columns of matrices
@@ -23,7 +24,11 @@ For the single column `vc = replicateCol ι v` of a vector `v` (`ι` with one el
 matrix `A`, `Matrix.conjTranspose_replicateCol_mul_mul_replicateCol` computes the `1 × 1` matrix
 `vcᴴ A vc` as the scalar `star v ⬝ᵥ A *ᵥ v`, the value at `v` of the sesquilinear form of `A`, and
 `Matrix.replicateCol_mul_conjTranspose_replicateCol_mul` the rank-one matrix `vc (vcᴴ A)` as
-`vecMulVec v (star v ᵥ* A)`.
+`vecMulVec v (star v ᵥ* A)`. The matrix `vc` has injective `mulVec` exactly when `v ≠ 0`
+(`Matrix.mulVec_replicateCol_injective_iff`), its column range is the line of `v`
+(`Matrix.range_mulVecLin_replicateCol`), and `vcᴴ A vc = 0` exactly when `v` is isotropic
+(`Matrix.conjTranspose_replicateCol_mul_mul_replicateCol_eq_zero_iff`). Every matrix with one
+column has this form (`Matrix.replicateCol_col_default`).
 -/
 
 public section
@@ -104,6 +109,37 @@ theorem mul_of_label_eq_of_label_mul {R m n p ι : Type*} [AddCommMonoid R] [Mul
     _ = (of (fun i j ↦ B (label i) i j) * Q) i j := by
       simp only [Matrix.mul_apply, of_apply]
 
+/-- Every column of `replicateCol ι v` is `v`. -/
+@[simp]
+theorem col_replicateCol {ι m R : Type*} (v : m → R) (j : ι) : (replicateCol ι v).col j = v := by
+  ext i
+  rw [col_apply, replicateCol_apply]
+
+section SingleColumn
+
+variable {ι m R : Type*} [Unique ι]
+
+/-- A matrix with one column is the column matrix of its only column. -/
+@[simp]
+theorem replicateCol_col_default (X : Matrix m ι R) : replicateCol ι (X.col default) = X := by
+  ext i j
+  rw [replicateCol_apply, col_apply, Unique.eq_default j]
+
+/-- The column range of a matrix with the single column `v` is the span of `v`. -/
+@[simp]
+theorem range_mulVecLin_replicateCol [CommSemiring R] (v : m → R) :
+    LinearMap.range (replicateCol ι v).mulVecLin = Submodule.span R {v} := by
+  rw [range_mulVecLin, Set.range_unique, col_replicateCol]
+
+/-- Over a domain, multiplication by a matrix with the single column `v` is injective exactly when
+`v` is nonzero. -/
+@[simp]
+theorem mulVec_replicateCol_injective_iff [CommRing R] [IsDomain R] {v : m → R} :
+    Function.Injective (replicateCol ι v).mulVec ↔ v ≠ 0 := by
+  rw [mulVec_injective_iff, linearIndependent_unique_iff, col_replicateCol]
+
+end SingleColumn
+
 section Form
 
 variable {ι m R : Type*} [Unique ι] [Fintype m] [Semiring R] [StarRing R]
@@ -117,6 +153,16 @@ theorem conjTranspose_replicateCol_mul_mul_replicateCol [DecidableEq ι] (v : m 
   obtain rfl := Subsingleton.elim i i'
   rw [Matrix.mul_assoc, ← replicateCol_mulVec, conjTranspose_replicateCol]
   simp [Matrix.mul_apply, dotProduct]
+
+/-- For the column `vc = replicateCol ι v` of a vector `v`, the matrix `vcᴴ A vc` vanishes exactly
+when `v` is isotropic for the sesquilinear form of `A`, that is `star v ⬝ᵥ A *ᵥ v = 0`. -/
+theorem conjTranspose_replicateCol_mul_mul_replicateCol_eq_zero_iff {v : m → R}
+    {A : Matrix m m R} :
+    (replicateCol ι v)ᴴ * A * replicateCol ι v = 0 ↔ star v ⬝ᵥ A *ᵥ v = 0 := by
+  classical
+  rw [conjTranspose_replicateCol_mul_mul_replicateCol]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, zero_smul]⟩
+  simpa using congrFun₂ h default default
 
 /-- For the column `vc = replicateCol ι v` of a vector `v`, the rank-one matrix `vc (vcᴴ A)` is
 `vecMulVec v (star v ᵥ* A)`. -/
