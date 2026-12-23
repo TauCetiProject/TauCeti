@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Cone.JacobiForm.AmbientStability
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Sphere.Prod
 import TauCeti.Analysis.Normed.Lp.ProdLp
+import TauCeti.Analysis.Normed.Lp.ProdLp.Sphere
 import TauCeti.Geometry.Manifold.Riemannian.Cone.JacobiForm.ConstantSecondFundamentalFormNormSq
 import TauCeti.Geometry.Manifold.Riemannian.Cone.Minimal
 
@@ -83,27 +84,25 @@ theorem range_parametrization_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (ha : a �
   ext z
   simp only [mem_range, mem_ofPred_eq, parametrization_def, Function.comp_apply]
   constructor
-  · rintro ⟨⟨⟨r, hr⟩, w⟩, rfl⟩
-    have hr0 : r ≠ 0 := ne_of_gt (by simpa using hr)
-    refine ⟨smul_ne_zero hr0 (ne_zero_of_mem_unit_sphere _), ?_⟩
+  · rintro ⟨⟨r, w⟩, rfl⟩
+    refine ⟨smul_ne_zero (coe_radiusDomain_pos r).ne' (ne_zero_of_mem_unit_sphere _), ?_⟩
     simp only [WithLp.smul_fst, WithLp.smul_snd, coe_sphereProdMap, WithLp.toLp_fst,
       WithLp.toLp_snd, norm_smul, norm_eq_of_mem_sphere, mul_pow, Real.norm_eq_abs, sq_abs]
     ring
   · rintro ⟨hz, h⟩
-    have hz' : 0 < ‖z‖ := norm_pos_iff.2 hz
-    have hn := WithLp.prod_norm_sq_eq_of_L2 z
-    have h₁ : ‖z.fst‖ = ‖z‖ * |a| := by
-      rw [← sq_eq_sq₀ (by positivity) (by positivity), mul_pow, sq_abs]
-      linear_combination (-‖z.fst‖ ^ 2) * hab + h - a ^ 2 * hn
-    have h₂ : ‖z.snd‖ = ‖z‖ * |b| := by
-      rw [← sq_eq_sq₀ (by positivity) (by positivity), mul_pow, sq_abs]
-      linear_combination (-‖z.snd‖ ^ 2) * hab - h - b ^ 2 * hn
-    have hu : ‖z‖⁻¹ • z ∈ sphere (0 : W) 1 := by simp [norm_smul, hz]
-    obtain ⟨w, hw⟩ := (mem_range_sphereProdMap_iff hab ha hb (u := ⟨_, hu⟩)).2
-      ⟨by simp [norm_smul, h₁, hz], by simp [norm_smul, h₂, hz]⟩
-    refine ⟨(⟨‖z‖, by simpa using hz'⟩, w), ?_⟩
-    rw [hw]
-    exact smul_inv_smul₀ hz'.ne' z
+    obtain ⟨⟨r, u⟩, rfl, -⟩ := exists_parametrization_coe_sphere_eq hz
+    simp only [parametrization_def, WithLp.smul_fst, WithLp.smul_snd, norm_smul, mul_pow] at h
+    have hu := sq_norm_fst_add_sq_norm_snd_eq_one u
+    have h' : b ^ 2 * ‖(u : W).fst‖ ^ 2 = a ^ 2 * ‖(u : W).snd‖ ^ 2 :=
+      mul_left_cancel₀ (pow_ne_zero 2 (norm_ne_zero_iff.2 (coe_radiusDomain_pos r).ne'))
+        (by linear_combination h)
+    obtain ⟨w, rfl⟩ := (mem_range_sphereProdMap_iff hab ha hb (u := u)).2
+      ⟨by
+        rw [← sq_eq_sq₀ (norm_nonneg _) (abs_nonneg _), sq_abs]
+        linear_combination (-‖(u : W).fst‖ ^ 2) * hab + h' + a ^ 2 * hu, by
+        rw [← sq_eq_sq₀ (norm_nonneg _) (abs_nonneg _), sq_abs]
+        linear_combination (-‖(u : W).snd‖ ^ 2) * hab - h' + b ^ 2 * hu⟩
+    exact ⟨(r, w), by rw [parametrization_def]⟩
 
 section Stability
 
