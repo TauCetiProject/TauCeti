@@ -236,27 +236,19 @@ theorem cokerMap_def (f : M ⟶ N) :
   rfl
 
 @[simp] theorem kerMap_comp (f : M ⟶ N) (g : N ⟶ P) :
-    kerMap (f ≫ g) = (kerMap g).comp (kerMap f) := by
-  apply LinearMap.ext
-  intro x
-  apply Subtype.ext
-  rw [LinearMap.comp_apply, kerMap_apply, kerMap_apply, kerMap_apply, comp_hom_f]
-  rfl
+    kerMap (f ≫ g) = (kerMap g).comp (kerMap f) :=
+  LinearMap.restrict_comp (f := (restrictScalarsHom f).hom) (g := (restrictScalarsHom g).hom)
+    (p := LinearMap.ker M.frobeniusSubOne) (p₂ := LinearMap.ker N.frobeniusSubOne)
+    (p₃ := LinearMap.ker P.frobeniusSubOne) (fun _ hx ↦ ker_frobeniusSubOne_le_comap f hx)
+    (fun _ hx ↦ ker_frobeniusSubOne_le_comap g hx)
 
-@[simp] theorem cokerMap_id (X : FrobeniusModuleCat σ) : cokerMap (𝟙 X) = LinearMap.id := by
-  apply LinearMap.ext
-  intro x
-  obtain ⟨y, rfl⟩ := (LinearMap.range X.frobeniusSubOne).mkQ_surjective x
-  rw [Submodule.mkQ_apply, cokerMap_mk, id_hom_f]
-  rfl
+@[simp] theorem cokerMap_id (X : FrobeniusModuleCat σ) : cokerMap (𝟙 X) = LinearMap.id :=
+  Submodule.mapQ_id _
 
 @[simp] theorem cokerMap_comp (f : M ⟶ N) (g : N ⟶ P) :
-    cokerMap (f ≫ g) = (cokerMap g).comp (cokerMap f) := by
-  apply LinearMap.ext
-  intro x
-  obtain ⟨y, rfl⟩ := (LinearMap.range M.frobeniusSubOne).mkQ_surjective x
-  rw [Submodule.mkQ_apply, LinearMap.comp_apply, cokerMap_mk, cokerMap_mk, cokerMap_mk, comp_hom_f]
-  rfl
+    cokerMap (f ≫ g) = (cokerMap g).comp (cokerMap f) :=
+  Submodule.mapQ_comp _ _ _ (restrictScalarsHom f).hom (restrictScalarsHom g).hom
+    (range_frobeniusSubOne_le_comap f) (range_frobeniusSubOne_le_comap g)
 
 end Maps
 
@@ -375,6 +367,19 @@ theorem cokerEquivOfIso_mk {M N : FrobeniusModuleCat σ} (e : M ≅ N) (x : M.ca
     cokerEquivOfIso e (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e.hom.hom.f x) := by
   exact (LinearMap.cokerEquivOfComp_mk _ _ (restrictScalarsHom_comp_frobeniusSubOne e.hom) x).trans
     (congrArg Submodule.Quotient.mk (Iso.toLinearEquiv_apply ((forget σ).mapIso e) x))
+
+@[simp] theorem kerEquivOfIso_toLinearMap {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
+    (kerEquivOfIso e).toLinearMap = kerMap e.hom := by
+  apply LinearMap.ext
+  intro x
+  exact Subtype.ext ((kerEquivOfIso_apply_val e x).trans (kerMap_apply e.hom x).symm)
+
+@[simp] theorem cokerEquivOfIso_toLinearMap {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
+    (cokerEquivOfIso e).toLinearMap = cokerMap e.hom := by
+  apply LinearMap.ext
+  intro x
+  obtain ⟨y, rfl⟩ := (LinearMap.range M.frobeniusSubOne).mkQ_surjective x
+  exact (cokerEquivOfIso_mk e y).trans (cokerMap_mk e.hom y).symm
 
 /-- The inverse on kernels applies the inverse bundle map. -/
 @[simp] theorem kerEquivOfIso_symm_apply_val {M N : FrobeniusModuleCat σ} (e : M ≅ N)
