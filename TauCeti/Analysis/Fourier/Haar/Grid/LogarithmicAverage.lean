@@ -72,15 +72,10 @@ theorem intervalIntegrable_inv_smul_integral_sum_randomHaarShiftGeneration_peter
   let g : ℝ → X := fun t ↦ t⁻¹ •
     ((fun y ↦ t⁻¹ * petermichlCorrelation (t⁻¹ * y)) ⋆[lsmul ℝ ℝ] f) x
   have hi (j : ℤ) : IntervalIntegrable (fun r ↦ (2 : ℝ) ^ j • g ((2 : ℝ) ^ j * r))
-      volume 1 2 := by
-    have ht : IntervalIntegrable g volume ((2 : ℝ) ^ j) ((2 : ℝ) ^ (j + 1)) :=
-      intervalIntegrable_inv_smul_convolution_petermichlCorrelation
-        (by positivity) (by positivity) hf x
-    simpa only [div_self (zpow_ne_zero j (by norm_num : (2 : ℝ) ≠ 0)),
-      zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0), zpow_one,
-      mul_div_cancel_left₀ _ (zpow_ne_zero j (by norm_num : (2 : ℝ) ≠ 0)),
-      Pi.smul_def] using
-      (ht.comp_mul_left (c := (2 : ℝ) ^ j)).smul ((2 : ℝ) ^ j)
+      volume 1 2 :=
+    TauCeti.intervalIntegral.intervalIntegrable_zpow_smul_comp_mul (by norm_num)
+      (intervalIntegrable_inv_smul_convolution_petermichlCorrelation
+        (by positivity) (by positivity) hf x)
   apply (IntervalIntegrable.sum (Finset.Ico m n) (fun j _ ↦ hi j)).congr_uIoo
   intro r hr
   have hrpos : 0 < r := (by norm_num : (0 : ℝ) < min 1 2).trans hr.1
@@ -140,9 +135,7 @@ theorem ae_tendsto_integral_inv_smul_integral_sum_randomHaarShiftGeneration_add_
         (Real.pi / 8) • (∫ y in {y | (2 : ℝ) ^ mn.1 ≤ |y| ∧ |y| ≤ (2 : ℝ) ^ mn.2},
           (Real.pi * y)⁻¹ • f (x - y))) (atBot ×ˢ atTop) (𝓝 0) := by
   have hlow : Tendsto (fun m : ℤ ↦ (2 : ℝ) ^ m) atBot (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.mpr ⟨tendsto_zpow_atBot_nhds_zero_of_one_lt (by norm_num),
-      .of_forall fun m ↦ by
-        simpa only [mem_Ioi] using (zpow_pos (by norm_num : (0 : ℝ) < 2) m)⟩
+    tendsto_zpow_atBot_nhdsGT_zero_of_one_lt (by norm_num)
   have hhigh := tendsto_zpow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 2)
   filter_upwards [ae_tendsto_convolution_integral_dilate_petermichlCorrelation_add
     hp hp_top hf] with x hx
@@ -163,9 +156,7 @@ theorem tendsto_eLpNorm_integral_inv_smul_integral_sum_randomHaarShiftGeneration
         (Real.pi / 8) • (∫ y in {y | (2 : ℝ) ^ mn.1 ≤ |y| ∧ |y| ≤ (2 : ℝ) ^ mn.2},
           (Real.pi * y)⁻¹ • f (x - y))) p volume) (atBot ×ˢ atTop) (𝓝 0) := by
   have hlow : Tendsto (fun m : ℤ ↦ (2 : ℝ) ^ m) atBot (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.mpr ⟨tendsto_zpow_atBot_nhds_zero_of_one_lt (by norm_num),
-      .of_forall fun m ↦ by
-        simpa only [mem_Ioi] using (zpow_pos (by norm_num : (0 : ℝ) < 2) m)⟩
+    tendsto_zpow_atBot_nhdsGT_zero_of_one_lt (by norm_num)
   have hhigh := tendsto_zpow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 2)
   apply ((tendsto_eLpNorm_convolution_integral_dilate_petermichlCorrelation_add
     hp hp_top hf).comp (hlow.prodMap hhigh)).congr'
