@@ -12,6 +12,7 @@ import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Matrix.Order
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Polynomial Gaussians as Schwartz functions
@@ -48,11 +49,7 @@ theorem exists_schwartzMap_eq_eval_mul_cexp (hM : M.PosDef) (P : MvPolynomial ι
   obtain ⟨B, hB, rfl⟩ : ∃ B : Matrix ι ι ℝ, IsUnit B ∧ M = star B * B := by
     open scoped Matrix.Norms.L2Operator MatrixOrder in
     exact CStarAlgebra.isStrictlyPositive_iff_eq_star_mul_self.1 hM.isStrictlyPositive
-  obtain ⟨A, hA⟩ : ∃ A : EuclideanSpace ℝ ι ≃L[ℝ] EuclideanSpace ℝ ι,
-      ∀ x, A x = toEuclideanCLM (𝕜 := ℝ) B x :=
-    ⟨ContinuousLinearEquiv.unitsEquiv ℝ _
-      (Units.map (toEuclideanCLM (n := ι) (𝕜 := ℝ)).toMonoidHom hB.unit), fun _ ↦ by
-        simp [ContinuousLinearEquiv.unitsEquiv_apply]⟩
+  let A := B.toEuclideanCLE ((isUnit_iff_isUnit_det B).1 hB).ne_zero
   have hP : (fun x : EuclideanSpace ℝ ι ↦ eval (fun i ↦ (x i : ℂ)) P).HasTemperateGrowth := by
     simpa using Function.HasTemperateGrowth.mvPolynomial_eval_basis_repr (𝕜 := ℂ)
       (EuclideanSpace.basisFun ι ℝ).toBasis P
@@ -60,8 +57,9 @@ theorem exists_schwartzMap_eq_eval_mul_cexp (hM : M.PosDef) (P : MvPolynomial ι
     (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ A
       (SchwartzMap.gaussian (b := 1 / 2) (by norm_num))), fun x ↦ ?_⟩
   have hnorm : ‖A x‖ ^ 2 = x.ofLp ⬝ᵥ ((star B * B) *ᵥ x.ofLp) := by
-    rw [hA, ← real_inner_self_eq_norm_sq, inner_toEuclideanCLM]
-    simp [star_eq_conjTranspose, dotProduct_mulVec, vecMul_transpose, ← vecMul_vecMul]
+    rw [toEuclideanCLE_apply, ← real_inner_self_eq_norm_sq,
+      inner_toEuclideanLin_toEuclideanLin_eq_star_dotProduct_mulVec, star_trivial,
+      star_eq_conjTranspose]
   rw [SchwartzMap.smulLeftCLM_apply_apply hP, smul_eq_mul,
     SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
     SchwartzMap.gaussian_apply, ← hnorm]
