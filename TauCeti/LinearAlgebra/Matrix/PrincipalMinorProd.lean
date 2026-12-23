@@ -59,6 +59,8 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
 * `Matrix.BlockTriangular.principalMinorProd_mul_right`,
   `Matrix.BlockTriangular.principalMinorProd_mul_left`: equivariance under block triangular
   matrices.
+* `Matrix.BlockTriangular.principalMinorProd_eq_prod_toSquareBlock`: for an invertible block
+  triangular matrix, `m_w` is the product of the `m_w` of the diagonal blocks.
 * `Matrix.principalMinorProd_eq_prod_zpow_of_principalMinor_eq_prod`,
   `Matrix.principalMinorProd_diagonal`, `Matrix.BlockTriangular.principalMinorProd_eq_diagChar`:
   the value `∏_a d_a ^ w_a` on matrices whose principal minors are the products of the nonzero
@@ -99,6 +101,12 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
   Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean), stated there
   for elements of a unitary group of signature `ε`.
+* `Matrix.BlockTriangular.principalMinorProd_eq_prod_toSquareBlock` is adapted from
+  `New.Orbital.prod_weightMinors_toSquareBlock` in
+  `src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean), stated there
+  for elements of the maximal compact subgroup of `U(p, q)`.
 -/
 
 public section
@@ -310,6 +318,29 @@ theorem BlockTriangular.principalMinorProd_eq_diagChar {α : Type*} [LinearOrder
     {b : Matrix ι ι K} {o : ι → α} (hb : b.BlockTriangular o) (ho : Function.Injective o)
     (hd : ∀ a, b a a ≠ 0) (w : ι → ℤ) : b.principalMinorProd w = diagChar w b :=
   principalMinorProd_eq_prod_zpow_of_principalMinor_eq_prod hd (hb.principalMinor_eq_prod_diag ho) w
+
+/-- For an invertible block triangular matrix, the product of principal minors of weight `w` is the
+product over the diagonal blocks of the products of principal minors, each for the restriction of
+`w` to the block. -/
+theorem BlockTriangular.principalMinorProd_eq_prod_toSquareBlock {α : Type*} [LinearOrder α]
+    [Fintype α] {g : Matrix ι ι K} {b : ι → α} (hb : g.BlockTriangular b) (hg : g.det ≠ 0)
+    (w : ι → ℤ) :
+    g.principalMinorProd w =
+      ∏ a, (g.toSquareBlock b a).principalMinorProd fun i ↦ w i := by
+  have hdet : g.det = ∏ a, (g.toSquareBlock b a).det := hb.det_fintype
+  have hblock (a : α) : (g.toSquareBlock b a).det ≠ 0 :=
+    prod_ne_zero_iff.1 (hdet ▸ hg) a (mem_univ a)
+  -- One window that contains all values of `w` serves for `g` and for every block.
+  simp_rw [principalMinorProd_eq_prod_Ioc hg (natAbs_le_sup_natAbs w),
+    principalMinorProd_eq_prod_Ioc (hblock _) fun i ↦ natAbs_le_sup_natAbs w i]
+  rw [prod_comm]
+  refine prod_congr rfl fun t _ ↦ ?_
+  rw [prod_div_distrib, hb.principalMinor_eq_prod_toSquareBlock]
+  congr 1
+  · simp
+  · split_ifs
+    · exact hdet
+    · simp
 
 /-- For singular `g` and a nonzero weight, the window of `Matrix.principalMinorProd` contains
 `t = 0`, whose factor has the denominator `det g = 0`; so the product is the junk value `0`. -/

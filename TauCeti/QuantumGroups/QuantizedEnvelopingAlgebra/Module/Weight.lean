@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.Eigenspace.Pi
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
-public import TauCeti.QuantumGroups.QuantumInteger.Basic
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
+public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Algebra.Module.Submodule.ISupRange
 
@@ -49,12 +49,25 @@ direct sums, and under submodules.
   `IsIntegrable.exists_pow_e_smul_eq_zero` and `InOint.exists_list_prod_e_smul_eq_zero`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_mem_weightSpace`: `Eᵢ M_λ ⊆ M_(λ+αᵢ)` and
-  `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`.
+  `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`
+  and the divided powers `quantumDividedPower_e_smul_mem_weightSpace`,
+  `quantumDividedPower_f_smul_mem_weightSpace`.
+* `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`,
+  `TauCeti.QuantizedEnvelopingAlgebra.list_prod_quantumDividedPower_f_smul_mem_weightSpace`: a word
+  in the `Fᵢ`, or in their divided powers, lowers the weight by the weight of the word.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_f_pow_succ_smul`: `EᵢFᵢⁿ⁺¹` on `M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_weightSpace`: for generic `q` the weight spaces
   are independent.
+* `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_smul_mem_weightSpace`: the toral binomials
+  preserve the weight spaces.
 * `TauCeti.QuantizedEnvelopingAlgebra.inf_iSup_weightSpace`: a `U`-submodule meets `⨆ λ, M_λ` in
   `⨆ λ, (S ⊓ M_λ)`, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_mem_weightSpace`,
+  `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`: words in the `Eᵢ` raise,
+  and words in the `Fᵢ` lower, weights by the sum of the corresponding simple roots.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero`:
+  if long words in a family of elements of `U` kill every weight vector of a type-1 weight module,
+  they kill every vector of it.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.of_iSup_range`: closure under sums of images of
@@ -206,6 +219,25 @@ theorem f_pow_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q
     rw [pow_succ', mul_smul, succ_nsmul, ← sub_sub]
     exact f_smul_mem_weightSpace ih i
 
+/-- `Eᵢ^(n)` raises the weight by `n αᵢ`. -/
+theorem quantumDividedPower_e_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ weightSpace D q M mu)
+    (i : ι) (n : ℕ) (d : K) :
+    quantumDividedPower d (e D q i) n • m ∈ weightSpace D q M (mu + n • D.root i) := by
+  rw [quantumDividedPower_def, smul_assoc]
+  exact Submodule.smul_mem _ _ (e_pow_smul_mem_weightSpace hm i n)
+
+/-- `Fᵢ^(n)` lowers the weight by `n αᵢ`. -/
+theorem quantumDividedPower_f_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ weightSpace D q M mu)
+    (i : ι) (n : ℕ) (d : K) :
+    quantumDividedPower d (f D q i) n • m ∈ weightSpace D q M (mu - n • D.root i) := by
+  rw [quantumDividedPower_def, smul_assoc]
+  exact Submodule.smul_mem _ _ (f_pow_smul_mem_weightSpace hm i n)
+
+/-- A vector killed by `Eᵢ` is killed by `Eᵢ^(r)` for `r > 0`. -/
+theorem quantumDividedPower_e_succ_smul_eq_zero {i : ι} {m : M} (he : e D q i • m = 0) (r : ℕ)
+    (d : K) : quantumDividedPower d (e D q i) (r + 1) • m = 0 := by
+  rw [quantumDividedPower_def, smul_assoc, pow_succ, mul_smul, he, smul_zero, smul_zero]
+
 /-- `Kᵢ` acts on `M_λ` by `qᵢ^⟨λ, hᵢ⟩`. -/
 theorem simpleK_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
     (i : ι) : simpleK D q i • m = (q ^ D.symmetrizer i) ^ D.pairing lam (D.coroot i) • m := by
@@ -218,6 +250,14 @@ theorem simpleKInv_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightS
     simpleKInv D q i • m = (q ^ D.symmetrizer i) ^ (-D.pairing lam (D.coroot i)) • m := by
   rw [simpleKInv_def, mem_weightSpace.mp hm, D.simpleTorus_def, map_neg, map_nsmul, nsmul_eq_mul,
     ← zpow_natCast, ← zpow_mul, mul_neg]
+
+/-- The toral binomials preserve the weight spaces. -/
+theorem toralBinomial_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ weightSpace D q M mu)
+    (u : K) (y : Y) (c : ℤ) (n : ℕ) :
+    toralBinomial D q u y c n • m ∈ weightSpace D q M mu := by
+  refine mem_weightSpace.mpr fun z => ?_
+  rw [← mul_smul, (commute_k_toralBinomial D q z u y c n).eq, mul_smul, mem_weightSpace.mp hm z,
+    smul_comm]
 
 /-- **The commutation of `Eᵢ` with `Fᵢⁿ⁺¹`** on `M_λ`, `p = ⟨λ, hᵢ⟩`:
 `Eᵢ Fᵢⁿ⁺¹ m = Fᵢⁿ⁺¹ Eᵢ m + [n + 1][p - n] Fᵢⁿ m`. -/
@@ -295,6 +335,30 @@ theorem list_prod_f_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpa
     simp only [List.map_cons, List.prod_cons, mul_smul, List.sum_cons]
     rw [add_comm, ← sub_sub]
     exact f_smul_mem_weightSpace ih i
+
+/-- The word `F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ)` in the divided powers lowers the weight by
+`n₁ α_(i₁) + ⋯ + nₖ α_(iₖ)`. -/
+theorem list_prod_quantumDividedPower_f_smul_mem_weightSpace {mu : X} {m : M}
+    (hm : m ∈ weightSpace D q M mu) (d : ι → K) (l : List (ι × ℕ)) :
+    (l.map fun p => quantumDividedPower (d p.1) (f D q p.1) p.2).prod • m ∈
+      weightSpace D q M (mu - (l.map fun p => p.2 • D.root p.1).sum) := by
+  induction l with
+  | nil => simpa using hm
+  | cons p l ih =>
+    simp only [List.map_cons, List.prod_cons, mul_smul, List.sum_cons]
+    rw [add_comm, ← sub_sub]
+    exact quantumDividedPower_f_smul_mem_weightSpace ih p.1 p.2 _
+
+/-- An `E`-word raises weights by the sum of the corresponding simple roots:
+`Eᵢ₁ ⋯ Eᵢₙ M_λ ⊆ M_(λ + (αᵢ₁ + ⋯ + αᵢₙ))`. -/
+theorem list_prod_e_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (w : List ι) : (w.map (e D q)).prod • m ∈ weightSpace D q M (lam + (w.map D.root).sum) := by
+  induction w with
+  | nil => simpa using hm
+  | cons i w ih =>
+    simp only [List.map_cons, List.prod_cons, mul_smul, List.sum_cons]
+    rw [add_comm (D.root i), ← add_assoc]
+    exact e_smul_mem_weightSpace ih i
 
 /-- An element `z⁺` of the positive half acts on a vector killed by every `Eᵢ` by the scalar
 `ε(z)`, the augmentation of `z`. -/
@@ -394,6 +458,24 @@ theorem list_prod_map_e_smul_eq_zero_of_le {m : M} {l : ℕ}
     (hw : l ≤ w.length) : (w.map (e D q)).prod • m = 0 := by
   rw [← List.take_append_drop (w.length - l) w, List.map_append, List.prod_append, mul_smul,
     h _ (by simp; omega), smul_zero]
+
+/-- If every weight vector is killed by all long words in a family `x : κ → U`, then so is every
+vector of a type-1 weight module. -/
+theorem IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero
+    (hM : IsTypeOneWeightModule D q M) {κ : Type*} (x : κ → QuantizedEnvelopingAlgebra D q)
+    (hx : ∀ lam, ∀ m ∈ weightSpace D q M lam,
+      ∃ l : ℕ, ∀ w : List κ, l ≤ w.length → (w.map x).prod • m = 0) (m : M) :
+    ∃ l : ℕ, ∀ w : List κ, l ≤ w.length → (w.map x).prod • m = 0 := by
+  have hm : m ∈ ⨆ lam, weightSpace D q M lam :=
+    (isTypeOneWeightModule_iff.mp hM).symm ▸ Submodule.mem_top
+  induction hm using Submodule.iSup_induction' with
+  | mem lam m hm => exact hx lam m hm
+  | zero => exact ⟨0, fun _ _ => smul_zero _⟩
+  | add m n _ _ hm hn =>
+    obtain ⟨l, hl⟩ := hm
+    obtain ⟨l', hl'⟩ := hn
+    exact ⟨max l l', fun w hw => by
+      rw [smul_add, hl w (le_of_max_le_left hw), hl' w (le_of_max_le_right hw), add_zero]⟩
 
 variable {α : Type*} {P : α → Type*} [∀ a, AddCommGroup (P a)] [∀ a, Module K (P a)]
   [∀ a, Module (QuantizedEnvelopingAlgebra D q) (P a)]
