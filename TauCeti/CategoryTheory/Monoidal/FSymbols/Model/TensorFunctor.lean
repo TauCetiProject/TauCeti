@@ -133,6 +133,8 @@ under the identification of the values of the tensor functor with tensor product
 theorem associatorNatIso_hom_app_app_app (X Y Z : Model P) :
     (((associatorNatIso P).hom.app X).app Y).app Z =
       eqToHom (by simp) ≫ (α_ X Y Z).hom ≫ eqToHom (by simp) :=
+  -- Both `eqToHom` are identities, since the values of the tensor functor are tensor products by
+  -- definition, and the component is `(α_ X Y Z).hom` by construction.
   ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 /-- The components of the inverse of `TauCeti.FSymbols.Model.associatorNatIso` are the inverse
@@ -142,9 +144,30 @@ products. -/
 theorem associatorNatIso_inv_app_app_app (X Y Z : Model P) :
     (((associatorNatIso P).inv.app X).app Y).app Z =
       eqToHom (by simp) ≫ (α_ X Y Z).inv ≫ eqToHom (by simp) :=
+  -- Both `eqToHom` are identities, since the values of the tensor functor are tensor products by
+  -- definition, and the component is `(α_ X Y Z).inv` by construction.
   ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 variable {P}
+
+/-- The pentagon equation for the tensor functor and the natural associator, in terms of the
+whiskerings and the associators of the model. -/
+private theorem pentagonAt_tensorFunctor_iff_associator (W X Y Z : Model P) :
+    (tensorFunctor P).PentagonAt (associatorNatIso P) W X Y Z ↔
+      (α_ W X Y).hom ▷ Z ≫ (α_ W (X ⊗ Y) Z).hom ≫ W ◁ (α_ X Y Z).hom =
+        (α_ (W ⊗ X) Y Z).hom ≫ (α_ W X (Y ⊗ Z)).hom := by
+  -- The values of the tensor functor are tensor products by definition, so its maps and the
+  -- components of the associator can be compared with those of the model without `eqToHom`.
+  have hl (A : Model P) {B B' : Model P} (g : B ⟶ B') : ((tensorFunctor P).obj A).map g = A ◁ g :=
+    id_tensorHom A g
+  have hr {A A' : Model P} (f : A ⟶ A') (B : Model P) : ((tensorFunctor P).map f).app B = f ▷ B :=
+    tensorHom_id f B
+  have hα (A B C : Model P) :
+      (((associatorNatIso P).hom.app A).app B).app C = (α_ A B C).hom := rfl
+  rw [Functor.pentagonAt_iff, hr, hl]
+  simp only [Iso.app_hom, hα]
+  -- What remains is `tensorFunctor_obj_obj` in the objects, which holds by definition.
+  exact Iff.rfl
 
 /-- The pentagon at four objects of the model, for its tensor functor and natural associator, is
 equivalent to the pentagon equations of the F-matrices at the grades in which the four objects have
@@ -153,7 +176,7 @@ theorem pentagonAt_tensorFunctor_iff (W X Y Z : Model P) :
     (tensorFunctor P).PentagonAt (associatorNatIso P) W X Y Z ↔
       ∀ A B C D, Nonempty (W.basis A) → Nonempty (X.basis B) → Nonempty (Y.basis C) →
         Nonempty (Z.basis D) → ∀ E, P.PentagonAt A B C D E :=
-  (Functor.pentagonAt_iff ..).trans (pentagon_iff W X Y Z)
+  (pentagonAt_tensorFunctor_iff_associator W X Y Z).trans (pentagon_iff W X Y Z)
 
 /-- The pentagon at four simple objects of the model is the pentagon equation of the F-matrices at
 the four labels, for every total. -/
