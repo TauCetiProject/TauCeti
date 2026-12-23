@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Descent.IsStack
+public import TauCeti.CategoryTheory.Sites.CoverPreserving
 public import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
-public import TauCeti.CategoryTheory.Sites.Over.Post
+import TauCeti.CategoryTheory.Comma.Over.Post
 
 /-!
 # Restricting a stack along a functor that is an equivalence on slices
@@ -23,8 +24,8 @@ topology `K` on `D`, provided that `P` preserves covers and that for each `S : D
 The condition on slices holds for equivalences, for the forgetful functors `Over.forget U` of
 slices, and for the functors `Over.map g : Over Y ⥤ Over X` given by a morphism `g : Y ⟶ X`. The
 last case is the base change of a stack on a slice: if `F` is a stack for `J.over X`, then its
-restriction along `Over.map g` is a stack for `J.over Y`
-(`CategoryTheory.Pseudofunctor.isStack_overMap`).
+restriction along `Over.map g` is a stack for `J.over Y`. These cases are in
+`TauCeti.CategoryTheory.Sites.Descent.Over`.
 
 The proof compares descent data. For a family `f i : X i ⟶ S` of morphisms of `D`, a descent datum
 for `F` relative to the family `P.map (f i)` restricts to a descent datum for the restriction of
@@ -82,7 +83,6 @@ def precomp : F.DescentData (fun i ↦ P.map (f i)) ⥤
 /-- Pulling back an object of `F` over `P.obj S` along the family `P.map (f i)` and restricting the
 descent datum along `P` is pulling it back along `f` for the restriction of `F`. The isomorphism
 has identity components. -/
-@[expose]
 def toDescentDataCompPrecompIso :
     F.toDescentData (fun i ↦ P.map (f i)) ⋙ precomp P F f ≅
       (P.op.toPseudofunctor.comp F).toDescentData f :=
@@ -106,54 +106,14 @@ def toDescentDataCompPrecompIso :
 lemma toDescentDataCompPrecompIso_hom_app_hom (M : F.obj (.mk (op (P.obj S)))) (i : ι) :
     ((toDescentDataCompPrecompIso P F f).hom.app M).hom i =
       𝟙 ((F.map (P.map (f i)).op.toLoc).toFunctor.obj M) :=
-  rfl
+  (rfl)
 
 /-- The inverse of the isomorphism `toDescentDataCompPrecompIso` has identity components. -/
 @[simp]
 lemma toDescentDataCompPrecompIso_inv_app_hom (M : F.obj (.mk (op (P.obj S)))) (i : ι) :
     ((toDescentDataCompPrecompIso P F f).inv.app M).hom i =
       𝟙 ((F.map (P.map (f i)).op.toLoc).toFunctor.obj M) :=
-  rfl
-
-/-! ### Lifting morphisms along `P` -/
-
-section Lift
-
-variable {P} [(Over.post (X := S) P).IsEquivalence]
-
-/-- Every morphism to `P.obj S` is, up to an isomorphism of its source, the image of a morphism
-to `S`. -/
-private lemma exists_iso_comp_eq_map {Y : C} (q : Y ⟶ P.obj S) :
-    ∃ (Z : D) (z : Z ⟶ S) (e : P.obj Z ≅ Y), e.hom ≫ q = P.map z :=
-  let e := (Over.post (X := S) P).objObjPreimageIso (Over.mk q)
-  ⟨_, _, (Over.forget _).mapIso e, Over.w e.hom⟩
-
-/-- A morphism `P.obj Z ⟶ P.obj Z'` over `P.obj S` is the image of a morphism `Z ⟶ Z'` over `S`. -/
-private lemma exists_map_eq {Z Z' : D} (z : Z ⟶ S) (z' : Z' ⟶ S) (u : P.obj Z ⟶ P.obj Z')
-    (hu : u ≫ P.map z' = P.map z) : ∃ v : Z ⟶ Z', v ≫ z' = z ∧ P.map v = u := by
-  obtain ⟨w, hw⟩ := (Over.post (X := S) P).map_surjective
-    (Over.homMk u hu : (Over.post P).obj (Over.mk z) ⟶ (Over.post P).obj (Over.mk z'))
-  exact ⟨w.left, Over.w w, congrArg CommaMorphism.left hw⟩
-
-/-- Two morphisms `Z ⟶ Z'` over `S` with the same image under `P` are equal. -/
-private lemma eq_of_map_eq {Z Z' : D} (z' : Z' ⟶ S) {v w : Z ⟶ Z'} (h : v ≫ z' = w ≫ z')
-    (h' : P.map v = P.map w) : v = w :=
-  congrArg CommaMorphism.left ((Over.post (X := S) P).map_injective
-    (a₁ := (Over.homMk v h : Over.mk (w ≫ z') ⟶ Over.mk z')) (a₂ := Over.homMk w rfl)
-    (by ext; exact h'))
-
-/-- Over `q : Y ⟶ P.obj S`, two morphisms `f₁ : Y ⟶ P.obj (X i₁)` and `f₂ : Y ⟶ P.obj (X i₂)`
-over `P.obj S` are, up to an isomorphism of `Y`, the images of morphisms of `D` over `S`. -/
-private lemma exists_lift {f : ∀ i, X i ⟶ S} {Y : C} (q : Y ⟶ P.obj S) :
-    ∃ (Z : D) (z : Z ⟶ S) (g : Y ⟶ P.obj Z), g ≫ P.map z = q ∧
-      ∀ ⦃i : ι⦄ (f₁ : Y ⟶ P.obj (X i)), f₁ ≫ P.map (f i) = q →
-        ∃ v : Z ⟶ X i, v ≫ f i = z ∧ g ≫ P.map v = f₁ := by
-  obtain ⟨Z, z, e, hz⟩ := exists_iso_comp_eq_map q
-  refine ⟨Z, z, e.inv, by rw [← hz, e.inv_hom_id_assoc], fun i f₁ hf₁ ↦ ?_⟩
-  obtain ⟨v, hv, hv'⟩ := exists_map_eq z (f i) (e.hom ≫ f₁) (by rw [Category.assoc, hf₁, hz])
-  exact ⟨v, hv, by rw [hv', e.inv_hom_id_assoc]⟩
-
-end Lift
+  (rfl)
 
 /-! ### Extending a descent datum from the image of `P` -/
 
@@ -196,19 +156,21 @@ private lemma exists_pullHom_mapHom_eq {Y : C} (q : Y ⟶ P.obj S) {i₁ i₂ : 
       ∀ ⦃Z : D⦄ (z : Z ⟶ S) (v₁ : Z ⟶ X i₁) (v₂ : Z ⟶ X i₂) (h₁ : v₁ ≫ f i₁ = z)
         (h₂ : v₂ ≫ f i₂ = z) (g : Y ⟶ P.obj Z) (hg₁ : g ≫ P.map v₁ = f₁)
         (hg₂ : g ≫ P.map v₂ = f₂), h = pullHom (mapHom E z v₁ v₂ h₁ h₂) g f₁ f₂ hg₁ hg₂ := by
-  obtain ⟨Z₀, z₀, e, hz₀⟩ := exists_iso_comp_eq_map q
-  obtain ⟨w₁, hw₁, hw₁'⟩ := exists_map_eq z₀ (f i₁) (e.hom ≫ f₁) (by rw [Category.assoc, hf₁, hz₀])
-  obtain ⟨w₂, hw₂, hw₂'⟩ := exists_map_eq z₀ (f i₂) (e.hom ≫ f₂) (by rw [Category.assoc, hf₂, hz₀])
+  obtain ⟨Z₀, z₀, e, hz₀⟩ := Over.exists_iso_hom_comp_eq_map q
+  obtain ⟨w₁, hw₁, hw₁'⟩ := Over.exists_comp_eq_and_map_eq z₀ (f i₁) (e.hom ≫ f₁) (by
+    rw [Category.assoc, hf₁, hz₀])
+  obtain ⟨w₂, hw₂, hw₂'⟩ := Over.exists_comp_eq_and_map_eq z₀ (f i₂) (e.hom ≫ f₂) (by
+    rw [Category.assoc, hf₂, hz₀])
   refine ⟨pullHom (mapHom E z₀ w₁ w₂ hw₁ hw₂) e.inv f₁ f₂ (by rw [hw₁', e.inv_hom_id_assoc])
     (by rw [hw₂', e.inv_hom_id_assoc]), fun Z z v₁ v₂ h₁ h₂ g hg₁ hg₂ ↦ ?_⟩
   -- `e.hom ≫ g` is the image of a morphism `w : Z₀ ⟶ Z` over `S`.
-  obtain ⟨w, hw, hw'⟩ := exists_map_eq z₀ z (e.hom ≫ g) (by
+  obtain ⟨w, hw, hw'⟩ := Over.exists_comp_eq_and_map_eq z₀ z (e.hom ≫ g) (by
     rw [← h₁, P.map_comp, Category.assoc, reassoc_of% hg₁, hf₁, hz₀])
   obtain rfl : g = e.inv ≫ P.map w := by rw [hw', e.inv_hom_id_assoc]
   rw [← pullHom_mapHom E w hw v₁ v₂ h₁ h₂ w₁ w₂
-    (eq_of_map_eq (f i₁) (by rw [Category.assoc, h₁, hw, hw₁]) (by
+    (Over.eq_of_map_eq (f i₁) (by rw [Category.assoc, h₁, hw, hw₁]) (by
       rw [P.map_comp, hw₁', ← hg₁, Category.assoc, e.hom_inv_id_assoc]))
-    (eq_of_map_eq (f i₂) (by rw [Category.assoc, h₂, hw, hw₂]) (by
+    (Over.eq_of_map_eq (f i₂) (by rw [Category.assoc, h₂, hw, hw₂]) (by
       rw [P.map_comp, hw₂', ← hg₂, Category.assoc, e.hom_inv_id_assoc])), pullHom_pullHom]
 
 /-- The compatibility morphisms of the extension of `E` to a descent datum for `F`. -/
@@ -239,19 +201,19 @@ private noncomputable def extend : F.DescentData (fun i ↦ P.map (f i)) where
   obj := extendObj E
   hom _ q _ _ f₁ f₂ hf₁ hf₂ := extendHom E q f₁ f₂ hf₁ hf₂
   pullHom_hom Y' Y g q q' hq i₁ i₂ f₁ f₂ hf₁ hf₂ gf₁ gf₂ hgf₁ hgf₂ := by
-    obtain ⟨Z, z, u, -, hu⟩ := exists_lift (f := f) q
+    obtain ⟨Z, z, u, -, hu⟩ := Over.exists_lift_factorizations q
     obtain ⟨v₁, h₁, hv₁⟩ := hu f₁ hf₁
     obtain ⟨v₂, h₂, hv₂⟩ := hu f₂ hf₂
     rw [extendHom_eq E q f₁ f₂ hf₁ hf₂ z v₁ v₂ h₁ h₂ u hv₁ hv₂, pullHom_pullHom]
     exact (extendHom_eq E q' gf₁ gf₂ _ _ z v₁ v₂ h₁ h₂ (g ≫ u) (by rw [Category.assoc, hv₁, hgf₁])
       (by rw [Category.assoc, hv₂, hgf₂])).symm
   hom_self Y q i g hg := by
-    obtain ⟨Z, z, u, -, hu⟩ := exists_lift (f := f) q
+    obtain ⟨Z, z, u, -, hu⟩ := Over.exists_lift_factorizations q
     obtain ⟨v, h, hv⟩ := hu g hg
     rw [extendHom_eq E q g g hg hg z v v h h u hv hv,
       show mapHom E z v v h h = 𝟙 _ from E.hom_self z v h, pullHom_id_self]
   hom_comp Y q i₁ i₂ i₃ f₁ f₂ f₃ hf₁ hf₂ hf₃ := by
-    obtain ⟨Z, z, u, -, hu⟩ := exists_lift (f := f) q
+    obtain ⟨Z, z, u, -, hu⟩ := Over.exists_lift_factorizations q
     obtain ⟨v₁, h₁, hv₁⟩ := hu f₁ hf₁
     obtain ⟨v₂, h₂, hv₂⟩ := hu f₂ hf₂
     obtain ⟨v₃, h₃, hv₃⟩ := hu f₃ hf₃
@@ -290,7 +252,7 @@ private lemma comm_of_forall_map {A B : F.DescentData (fun i ↦ P.map (f i))}
     (hf₁ : f₁ ≫ P.map (f i₁) = q) (hf₂ : f₂ ≫ P.map (f i₂) = q) :
     (F.map f₁.op.toLoc).toFunctor.map (ψ i₁) ≫ B.hom q f₁ f₂ hf₁ hf₂ =
       A.hom q f₁ f₂ hf₁ hf₂ ≫ (F.map f₂.op.toLoc).toFunctor.map (ψ i₂) := by
-  obtain ⟨Z, z, u, hz, hu⟩ := exists_lift (f := f) q
+  obtain ⟨Z, z, u, hz, hu⟩ := Over.exists_lift_factorizations q
   obtain ⟨v₁, h₁, hv₁⟩ := hu f₁ hf₁
   obtain ⟨v₂, h₂, hv₂⟩ := hu f₂ hf₂
   have h₁' : P.map v₁ ≫ P.map (f i₁) = P.map z := by rw [← h₁, P.map_comp]
@@ -320,14 +282,6 @@ end DescentData
 variable (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) {J : GrothendieckTopology C}
   {K : GrothendieckTopology D}
 
-variable {P} in
-/-- The image under a cover-preserving functor of a covering sieve generates a covering sieve. -/
-private lemma ofArrows_map_arrows_mem (hP : CoverPreserving K J P) {S : D} {R : Sieve S}
-    (hR : R ∈ K S) :
-    Sieve.ofArrows _ (fun g : R.arrows.category ↦ P.map g.obj.hom) ∈ J (P.obj S) := by
-  rw [← Sieve.functorPushforward_ofArrows, Sieve.ofArrows_category]
-  exact hP.cover_preserve hR
-
 variable {P} [∀ S : D, (Over.post (X := S) P).IsEquivalence]
 
 /-- **Restriction of prestacks.** If `P : D ⥤ C` preserves covers and is an equivalence on slices,
@@ -336,7 +290,8 @@ theorem isPrestack_comp (hP : CoverPreserving K J P) [F.IsPrestack J] :
     (P.op.toPseudofunctor.comp F).IsPrestack K :=
   .of_isPrestackFor fun _ R hR ↦ by
     rw [isPrestackFor_iff]
-    exact ⟨((F.fullyFaithfulToDescentData _ (ofArrows_map_arrows_mem hP hR)).comp
+    have hR' := hP.ofArrows_map_mem (by rwa [R.ofArrows_category])
+    exact ⟨((F.fullyFaithfulToDescentData _ hR').comp
       (.ofFullyFaithful (DescentData.precomp P F _))).ofIso
         (DescentData.toDescentDataCompPrecompIso P F _)⟩
 
@@ -346,29 +301,11 @@ theorem isStack_comp (hP : CoverPreserving K J P) [F.IsStack J] :
     (P.op.toPseudofunctor.comp F).IsStack K where
   toIsPrestack := isPrestack_comp F hP
   essSurj_of_sieve R hR :=
-    have := F.isEquivalence_toDescentData _ (ofArrows_map_arrows_mem hP hR)
+    have := F.isEquivalence_toDescentData _ (hP.ofArrows_map_mem (by rwa [R.ofArrows_category]))
     have h := Functor.isEquivalence_trans (F.toDescentData _)
       (DescentData.precomp P F (fun g : R.arrows.category ↦ g.obj.hom))
     -- The fibres of `F` over `P.obj S` and of its restriction over `S` agree by definition only,
     -- so the instance is supplied by hand.
     @Functor.essSurj_of_iso _ _ _ _ _ _ h.essSurj (DescentData.toDescentDataCompPrecompIso P F _)
-
-section Slice
-
-variable {X Y : C} (g : Y ⟶ X) (G : LocallyDiscrete (Over X)ᵒᵖ ⥤ᵖ Cat.{v', u'})
-
-/-- **Base change of prestacks on slices.** For a morphism `g : Y ⟶ X`, the restriction along
-`Over.map g` of a prestack on `Over X` is a prestack on `Over Y`. -/
-instance isPrestack_overMap [G.IsPrestack (J.over X)] :
-    ((Over.map g).op.toPseudofunctor.comp G).IsPrestack (J.over Y) :=
-  isPrestack_comp G (J.over_map_coverPreserving g)
-
-/-- **Base change of stacks on slices.** For a morphism `g : Y ⟶ X`, the restriction along
-`Over.map g` of a stack on `Over X` is a stack on `Over Y`. -/
-instance isStack_overMap [G.IsStack (J.over X)] :
-    ((Over.map g).op.toPseudofunctor.comp G).IsStack (J.over Y) :=
-  isStack_comp G (J.over_map_coverPreserving g)
-
-end Slice
 
 end CategoryTheory.Pseudofunctor

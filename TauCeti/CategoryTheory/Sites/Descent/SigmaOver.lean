@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.SigmaOver
 public import TauCeti.CategoryTheory.Sites.Descent.Over
 public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 public import TauCeti.CategoryTheory.Sites.IsSheafFor
+public import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # The extension of a stack on a slice is a stack

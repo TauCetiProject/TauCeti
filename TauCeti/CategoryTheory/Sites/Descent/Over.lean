@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Sites.Over
+public import TauCeti.CategoryTheory.Comma.Over.IteratedSlice
 public import TauCeti.CategoryTheory.Sites.Descent.Precomposition
-public import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # Restricting a pseudofunctor to a slice site
@@ -31,6 +32,11 @@ over `S` (`Pseudofunctor.DescentData.toDescentDataCompOverFunctorIso`). The equi
 the fact that a compatibility morphism of a descent datum for `F.over U`, over `q : Y ⟶ S`, is
 unchanged when `Y` is replaced by `Over.mk (q.left ≫ S.hom)` and the underlying morphisms of `C`
 are kept fixed (`Pseudofunctor.DescentData.hom_eq_hom_homMk`).
+
+The same result gives the base change of stacks on slices: for a morphism `g : Y ⟶ X`, if `G` is a
+prestack, respectively a stack, for `J.over X`, then its restriction along
+`Over.map g : Over Y ⥤ Over X` is a prestack, respectively a stack, for `J.over Y`
+(`Pseudofunctor.isPrestack_overMap`, `Pseudofunctor.isStack_overMap`).
 
 Strong transformations and modifications restrict along the same functor, by the precomposition
 pseudofunctor `Pseudofunctor.precomp Cat (Over.forget U).op.toPseudofunctor` of
@@ -146,44 +152,35 @@ lemma overEquivalence_unitIso_inv_app_hom (D : (F.over U).DescentData f) (i : ι
 /-- Pulling back an object of `F` over `S.left` along the family `f`, then passing to descent
 data for `F`, is pulling it back along the underlying family of `f`. The isomorphism has identity
 components. -/
-@[expose]
 def toDescentDataCompOverFunctorIso :
     (F.over U).toDescentData f ⋙ overFunctor F f ≅ F.toDescentData (fun i ↦ (f i).left) :=
-  NatIso.ofComponents (fun M ↦ isoMk (fun _ ↦ Iso.refl _) (fun _ q i₁ i₂ f₁ f₂ hf₁ hf₂ ↦ by
-      -- As for the unit of `overEquivalence`, the goal is type-correct only up to unfolding
-      -- `overFunctor F f` and `Pseudofunctor.comp`, so `erw` is needed to see the identities
-      -- `F.map (𝟙 _)`.
-      erw [Iso.refl_hom, Functor.map_id, Functor.map_id, Category.id_comp, Category.comp_id]
-      -- Both sides are the composites of the comparisons of `F.over U`, respectively `F`, which
-      -- agree by `comp_mapComp'_eq_mapComp'`.
-      have e₁ : Over.homMk (U := Over.mk (q ≫ S.hom)) f₁ (by simp [← hf₁]) ≫ f i₁ =
-          Over.homMk q := by ext; exact hf₁
-      have h₁ := comp_mapComp'_eq_mapComp' (Over.forget U).op.toPseudofunctor F (f i₁).op.toLoc
-        (Over.homMk (U := Over.mk (q ≫ S.hom)) f₁ (by simp [← hf₁])).op.toLoc
-        (Over.homMk q).op.toLoc (by rw [← e₁]; rfl)
-      have e₂ : Over.homMk (U := Over.mk (q ≫ S.hom)) f₂ (by simp [← hf₂]) ≫ f i₂ =
-          Over.homMk q := by ext; exact hf₂
-      have h₂ := comp_mapComp'_eq_mapComp' (Over.forget U).op.toPseudofunctor F (f i₂).op.toLoc
-        (Over.homMk (U := Over.mk (q ≫ S.hom)) f₂ (by simp [← hf₂])).op.toLoc
-        (Over.homMk q).op.toLoc (by rw [← e₂]; rfl)
-      exact congr($(h₁).inv.toNatTrans.app M ≫ $(h₂).hom.toNatTrans.app M).symm))
-    (fun _ ↦ by
-      ext
-      exact (Category.comp_id _).trans (Category.id_comp _).symm)
+  Functor.isoWhiskerRight (toDescentDataCompPrecompIso (Over.forget U) F f).symm _ ≪≫
+    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ (overEquivalence F f).counitIso ≪≫
+    Functor.rightUnitor _
 
 /-- The isomorphism `toDescentDataCompOverFunctorIso` has identity components. -/
 @[simp]
 lemma toDescentDataCompOverFunctorIso_hom_app_hom (M : (F.over U).obj (.mk (op S))) (i : ι) :
     ((toDescentDataCompOverFunctorIso F f).hom.app M).hom i =
-      𝟙 (((F.over U).map (f i).op.toLoc).toFunctor.obj M) :=
-  rfl
+      𝟙 (((F.over U).map (f i).op.toLoc).toFunctor.obj M) := by
+  -- By definition the component is that of `toDescentDataCompPrecompIso`, composed with those of
+  -- the associator, the counit of `overEquivalence` and the unitor, which are identities.
+  change ((toDescentDataCompPrecompIso (Over.forget U) F f).inv.app M).hom i ≫
+    𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = _
+  simp only [Category.comp_id]
+  exact toDescentDataCompPrecompIso_inv_app_hom (Over.forget U) F f M i
 
 /-- The inverse of the isomorphism `toDescentDataCompOverFunctorIso` has identity components. -/
 @[simp]
 lemma toDescentDataCompOverFunctorIso_inv_app_hom (M : (F.over U).obj (.mk (op S))) (i : ι) :
     ((toDescentDataCompOverFunctorIso F f).inv.app M).hom i =
-      𝟙 (((F.over U).map (f i).op.toLoc).toFunctor.obj M) :=
-  rfl
+      𝟙 (((F.over U).map (f i).op.toLoc).toFunctor.obj M) := by
+  -- By definition the component is that of `toDescentDataCompPrecompIso`, composed with those of
+  -- the associator, the counit of `overEquivalence` and the unitor, which are identities.
+  change ((𝟙 _ ≫ 𝟙 _) ≫ 𝟙 _) ≫
+    ((toDescentDataCompPrecompIso (Over.forget U) F f).hom.app M).hom i = _
+  simp only [Category.id_comp]
+  exact toDescentDataCompPrecompIso_hom_app_hom (Over.forget U) F f M i
 
 end DescentData
 
@@ -196,5 +193,23 @@ instance isPrestack_over [F.IsPrestack J] : (F.over U).IsPrestack (J.over U) :=
 /-- The restriction to `Over U` of a stack for `J` is a stack for `J.over U`. -/
 instance isStack_over [F.IsStack J] : (F.over U).IsStack (J.over U) :=
   isStack_comp F (J.over_forget_coverPreserving U)
+
+section Slice
+
+variable {J} {X Y : C} (g : Y ⟶ X) (G : LocallyDiscrete (Over X)ᵒᵖ ⥤ᵖ Cat.{v', u'})
+
+/-- **Base change of prestacks on slices.** For a morphism `g : Y ⟶ X`, the restriction along
+`Over.map g` of a prestack on `Over X` is a prestack on `Over Y`. -/
+instance isPrestack_overMap [G.IsPrestack (J.over X)] :
+    ((Over.map g).op.toPseudofunctor.comp G).IsPrestack (J.over Y) :=
+  isPrestack_comp G (J.over_map_coverPreserving g)
+
+/-- **Base change of stacks on slices.** For a morphism `g : Y ⟶ X`, the restriction along
+`Over.map g` of a stack on `Over X` is a stack on `Over Y`. -/
+instance isStack_overMap [G.IsStack (J.over X)] :
+    ((Over.map g).op.toPseudofunctor.comp G).IsStack (J.over Y) :=
+  isStack_comp G (J.over_map_coverPreserving g)
+
+end Slice
 
 end CategoryTheory.Pseudofunctor
