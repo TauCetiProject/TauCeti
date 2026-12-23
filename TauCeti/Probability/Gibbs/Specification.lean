@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.MarkovRandomField.Brook
 import Mathlib.MeasureTheory.Function.FactorsThrough
+import Mathlib.Probability.Kernel.Integral
 import Mathlib.Probability.Kernel.MeasurableIntegral
 
 /-!
@@ -234,6 +235,20 @@ theorem measurable_integral_kernel (Λ : Finset I)
     {h : X → ℝ} (hm : Measurable h) : Measurable fun ω ↦ ∫ η, h η ∂γ.kernel Λ ω :=
   (hm.stronglyMeasurable.integral_kernel
     (κ := (γ.kernel Λ).comap id (measurable_id'' (X.exterior_le Λ)))).measurable
+
+/-- The real mass `γ_Λ (C | ω)` of a measurable set takes values in `[0, 1]`, so it is integrable
+for every finite measure. -/
+theorem integrable_kernel_real (Λ : Finset I) {C : Set X} (hC : MeasurableSet C) (ν : Measure X)
+    [IsFiniteMeasure ν] : Integrable (fun ω => (γ.kernel Λ ω).real C) ν :=
+  -- The comap along `id` only enlarges the source σ-algebra; `Kernel.comap_apply` is `rfl`.
+  Kernel.IsMarkovKernel.integrable ν ((γ.kernel Λ).comap id (measurable_id'' (X.exterior_le Λ))) hC
+
+/-- The integral of the real mass `γ_Λ (C | ·)` of a measurable set is the real part of its lower
+integral. -/
+theorem integral_kernel_real (Λ : Finset I) {C : Set X} (hC : MeasurableSet C) (ν : Measure X) :
+    ∫ ω, (γ.kernel Λ ω).real C ∂ν = (∫⁻ ω, γ.kernel Λ ω C ∂ν).toReal :=
+  integral_toReal (γ.measurable_kernel_apply Λ hC).aemeasurable
+    (ae_of_all _ fun _ => measure_lt_top _ _)
 
 /-- The kernel `γ_Λ (· | ω)` of a specification depends only on the boundary condition `ω` off
 `Λ`. -/
@@ -573,24 +588,12 @@ theorem isGibbs_iff_ae_eq_condExp [IsFiniteMeasure μ] :
   have hκ (Λ : Finset I) {C : Set X} (hC : MeasurableSet C) :
       Measurable[X.exterior Λ] fun ω => (γ.kernel Λ ω).real C :=
     ((γ.kernel Λ).measurable_coe hC).ennreal_toReal
-  -- The function `γ_Λ (C | ·)` takes values in `[0, 1]`, so it is integrable and its integral is
-  -- the real part of its lower integral.
-  have hint (Λ : Finset I) {C : Set X} (hC : MeasurableSet C) :
-      Integrable (fun ω => (γ.kernel Λ ω).real C) μ :=
-    (integrable_const (1 : ℝ)).mono'
-      (γ.measurable_kernel_apply Λ hC).ennreal_toReal.aestronglyMeasurable <|
-        ae_of_all _ fun _ => by
-          rw [Real.norm_of_nonneg measureReal_nonneg]
-          exact measureReal_le_one
-  have hreal (Λ : Finset I) {C : Set X} (hC : MeasurableSet C) (ν : Measure X) :
-      ∫ ω, (γ.kernel Λ ω).real C ∂ν = (∫⁻ ω, γ.kernel Λ ω C ∂ν).toReal :=
-    integral_toReal (γ.measurable_kernel_apply Λ hC).aemeasurable
-      (ae_of_all _ fun _ => measure_lt_top _ _)
   refine ⟨fun hμ Λ C hC => ?_, fun h Λ => ?_⟩
   · refine ae_eq_condExp_of_forall_setIntegral_eq (X.exterior_le Λ)
-      ((integrable_const (1 : ℝ)).indicator hC) (fun _ _ _ => (hint Λ hC).integrableOn)
-      (fun B hB _ => ?_) (hκ Λ hC).aestronglyMeasurable
-    rw [hreal Λ hC, hμ.setLIntegral_kernel Λ hC hB, setIntegral_indicator hC]
+      ((integrable_const (1 : ℝ)).indicator hC)
+      (fun _ _ _ => (γ.integrable_kernel_real Λ hC μ).integrableOn) (fun B hB _ => ?_)
+      (hκ Λ hC).aestronglyMeasurable
+    rw [γ.integral_kernel_real Λ hC, hμ.setLIntegral_kernel Λ hC hB, setIntegral_indicator hC]
     simp [measureReal_def, inter_comm]
   · ext C hC
     rw [Measure.bind_apply hC (γ.measurable_kernel Λ).aemeasurable]
@@ -598,7 +601,7 @@ theorem isGibbs_iff_ae_eq_condExp [IsFiniteMeasure μ] :
     · exact ne_top_of_le_ne_top (measure_ne_top μ univ)
         ((lintegral_mono fun _ => prob_le_one).trans_eq lintegral_one)
     · calc (∫⁻ ω, γ.kernel Λ ω C ∂μ).toReal = ∫ ω, (γ.kernel Λ ω).real C ∂μ :=
-          (hreal Λ hC μ).symm
+          (γ.integral_kernel_real Λ hC μ).symm
         _ = ∫ ω, (μ[C.indicator 1 | X.exterior Λ]) ω ∂μ := integral_congr_ae (h Λ C hC)
         _ = ∫ ω, C.indicator 1 ω ∂μ := integral_condExp (X.exterior_le Λ)
         _ = (μ C).toReal := by simp [integral_indicator_one hC, measureReal_def]

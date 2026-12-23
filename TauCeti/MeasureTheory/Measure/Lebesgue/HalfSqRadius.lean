@@ -35,14 +35,19 @@ compute their Duistermaat–Heckman measures.
 Pushing forward instead by the total squared radius `ω ↦ ∑ ‖ω i‖²` of `ℂ^ι`, `k = card ι ≥ 1`,
 gives the measure on `(0, ∞)` with density `π ^ k r ^ (k - 1) / (k - 1)!`
 (`TauCeti.measurePreserving_sum_norm_sq`), read off from the volume `a ^ k π ^ k / k!` of the
-ball `∑ ‖ω i‖² < a` (`TauCeti.volume_sum_norm_sq_lt`).
+ball `∑ ‖ω i‖² < a` (`TauCeti.volume_sum_norm_sq_lt`). The density cancels the negative power
+`(∑ ‖ω i‖²) ^ -(k - 1)`, whose integral over the ball `∑ ‖ω i‖² ≤ a` is therefore
+`π ^ k / (k - 1)! * a` (`TauCeti.setLIntegral_inv_sum_norm_sq_pow`).
 
 ## Provenance
 
 `TauCeti.volume_sum_norm_sq_lt` and `TauCeti.measurePreserving_sum_norm_sq` are adapted from
 `New.volume_map_normSq_Iio` and `New.measurePreserving_normSq_sphereDensity` in
 `src/Lib/DiscreteSeries/Haar/TotalMass.lean` of grh-lean (https://github.com/lsernau/grh-lean,
-Apache 2.0, Copyright 2026 Anthropic, PBC).
+Apache 2.0, Copyright 2026 Anthropic, PBC). `TauCeti.setLIntegral_inv_sum_norm_sq_pow` is adapted
+from `New.Floors.setLIntegral_inv_pow_sphereDensity_le` in
+`src/New/Spanning/Frames/RealPlaceGauge.lean` of leanprover-community/riemann-hypothesis at commit
+bc0e48a9c6 (Apache 2.0, descended from grh-lean).
 
 ## References
 
@@ -234,6 +239,38 @@ theorem measurePreserving_sum_norm_sq [Nonempty ι] :
   push_cast [Nat.factorial_succ]
   field_simp
   ring
+
+/-- **The integral of a negative power of the length over a ball of `ℂ ^ ι`**, `k = card ι ≥ 1`: the
+integral of `(∑ ‖ω i‖²) ^ -(k - 1)` over the `ω` with `∑ ‖ω i‖² ≤ a` is `π ^ k / (k - 1)! * a`, read
+as `0` for `a ≤ 0`. -/
+theorem setLIntegral_inv_sum_norm_sq_pow [Nonempty ι] (a : ℝ) :
+    ∫⁻ ω : ι → ℂ in {ω | ∑ i, ‖ω i‖ ^ 2 ≤ a},
+        (ENNReal.ofReal (∑ i, ‖ω i‖ ^ 2))⁻¹ ^ (Fintype.card ι - 1) =
+      ENNReal.ofReal (π ^ Fintype.card ι / (Fintype.card ι - 1).factorial) * ENNReal.ofReal a := by
+  set s := Fintype.card ι - 1
+  set c : ℝ := π ^ Fintype.card ι / s.factorial with hc
+  have h_set : MeasurableSet (Iic a) := measurableSet_Iic
+  calc ∫⁻ ω : ι → ℂ in {ω | ∑ i, ‖ω i‖ ^ 2 ≤ a}, (ENNReal.ofReal (∑ i, ‖ω i‖ ^ 2))⁻¹ ^ s
+      = ∫⁻ r in Iic a, (ENNReal.ofReal r)⁻¹ ^ s ∂((volume.restrict (Ioi 0)).withDensity
+          fun r ↦ ENNReal.ofReal (π ^ Fintype.card ι * r ^ s / s.factorial)) :=
+        (measurePreserving_sum_norm_sq (ι := ι)).setLIntegral_comp_preimage
+          (f := fun r ↦ (ENNReal.ofReal r)⁻¹ ^ s) h_set (by fun_prop)
+    _ = ∫⁻ r in Ioc 0 a, ENNReal.ofReal (π ^ Fintype.card ι * r ^ s / s.factorial) *
+          (ENNReal.ofReal r)⁻¹ ^ s := by
+        rw [setLIntegral_withDensity_eq_setLIntegral_mul _ (by fun_prop) (by fun_prop) h_set,
+          Measure.restrict_restrict h_set, Iic_inter_Ioi]
+        simp only [Pi.mul_apply]
+    _ = ∫⁻ _ in Ioc 0 a, ENNReal.ofReal c := by
+        refine setLIntegral_congr_fun measurableSet_Ioc fun r hr ↦ ?_
+        -- the density cancels the negative power
+        have hr0 : 0 < r := hr.1
+        have h_real : π ^ Fintype.card ι * r ^ s / s.factorial * r⁻¹ ^ s = c := by
+          rw [hc, inv_pow]
+          field_simp
+        rw [← ENNReal.ofReal_inv_of_pos hr0, ← ENNReal.ofReal_pow (by positivity),
+          ← ENNReal.ofReal_mul (by positivity), h_real]
+    _ = ENNReal.ofReal c * ENNReal.ofReal a := by
+        rw [setLIntegral_const, Real.volume_Ioc, sub_zero]
 
 end SumNormSq
 

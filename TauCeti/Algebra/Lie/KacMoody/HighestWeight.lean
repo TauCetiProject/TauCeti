@@ -102,6 +102,12 @@ theorem mem_weightSpace_iff {μ : Module.Dual K H} {m : M} :
     m ∈ weightSpace R M μ ↔ ∀ x : H, ⁅cartanElement R x, m⁆ = μ x • m := by
   simp [weightSpace]
 
+/-- A weight vector of weight `μ` is an eigenvector of each Cartan element `x` with eigenvalue
+`μ x`. -/
+theorem weightSpace_le_eigenspace (μ : Module.Dual K H) (x : H) :
+    weightSpace R M μ ≤ (toEnd K (PresentedLieAlgebra R) M (cartanElement R x)).eigenspace (μ x) :=
+  iInf_le _ x
+
 variable (R M) in
 /-- Weight spaces of distinct weights are supremum-independent. -/
 theorem iSupIndep_weightSpace : iSupIndep (weightSpace R M) :=

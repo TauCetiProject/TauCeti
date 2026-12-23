@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Prime.Defs
+public import Mathlib.Data.Set.Card
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Dynamics.PeriodicPts.Lemmas
 import TauCeti.Dynamics.PeriodicPts.Finite
 
 /-!
@@ -45,6 +48,9 @@ periodic, and every point is fixed by `f^[0] = id`.
 * `Function.natCard_setOfPred_minimalPeriod_eq_sum_moebius`: the Möbius inversion of this sum.
 * `Function.dvd_natCard_setOfPred_minimalPeriod_eq`: `m ≠ 0` divides the number of points of
   minimal period `m`.
+* `Function.exists_minimalPeriod_eq_and_eq_insert_range`: for a prime `m`, a set of `m + 1` points
+  of period `m`, mapped into itself by `f` and containing exactly one fixed point of `f`, is that
+  fixed point and one orbit of least period `m`.
 
 ## References
 
@@ -138,5 +144,38 @@ theorem dvd_natCard_setOfPred_minimalPeriod_eq (hm : m ≠ 0) :
       exact ⟨⟨i, ⟨j % m, Nat.mod_lt j (Nat.pos_of_ne_zero hm)⟩⟩, Subtype.ext hj'⟩
   rw [← Nat.card_eq_of_bijective e he, Nat.card_prod, Nat.card_fin]
   exact dvd_mul_left m _
+
+/-- **One orbit of prime period from a count of periodic points.** Let `S` be a set of `m + 1`
+points of period `m`, for a prime `m`, which `f` maps into itself and in which `x₀` is the only
+fixed point of `f`. Then the points of `S` other than `x₀` form one orbit of least period `m`. -/
+theorem exists_minimalPeriod_eq_and_eq_insert_range {x₀ : α} (hm : m.Prime) {S : Set α}
+    (hS : ∀ z ∈ S, IsPeriodicPt f m z) (hSf : Set.MapsTo f S S) (hx₀ : x₀ ∈ S)
+    (hfx₀ : IsFixedPt f x₀) (hfix : ∀ z ∈ S, IsFixedPt f z → z = x₀) (hcard : S.ncard = m + 1) :
+    ∃ q, minimalPeriod f q = m ∧ S = insert x₀ (Set.range fun i : Fin m ↦ f^[i] q) := by
+  have hfin : S.Finite := Set.finite_of_ncard_pos (by omega)
+  have hcard' : (S \ {x₀}).ncard = m := by
+    have := Set.ncard_sdiff_singleton_add_one hx₀ hfin
+    omega
+  obtain ⟨q, hqS, hqx₀⟩ :=
+    Set.nonempty_of_ncard_ne_zero (s := S \ {x₀}) (by rw [hcard']; exact hm.ne_zero)
+  have hqx₀' : q ≠ x₀ := Set.mem_singleton_iff.not.1 hqx₀
+  -- `q` is not fixed by `f`, so its least period is the prime `m`.
+  have hper : minimalPeriod f q = m :=
+    minimalPeriod_eq_prime (hp := ⟨hm⟩) (hS q hqS) fun h ↦ hqx₀' (hfix q hqS h)
+  -- Its orbit consists of `m` distinct points of `S` other than `x₀`, hence is all of them.
+  have hsub : (Set.range fun i : Fin m ↦ f^[i] q) ⊆ S \ {x₀} := by
+    rintro _ ⟨i, rfl⟩
+    refine ⟨hSf.iterate i hqS, fun h ↦ hqx₀' ?_⟩
+    -- If `f^[i] q = x₀`, then `q = f^[m - i] (f^[i] q) = x₀`.
+    have hi : f^[i] q = x₀ := Set.mem_singleton_iff.1 h
+    rw [← (hS q hqS).eq, ← Nat.sub_add_cancel i.isLt.le, iterate_add_apply, hi,
+      iterate_fixed hfx₀]
+  have hinj : Injective fun i : Fin m ↦ f^[i] q := fun i j h ↦ Fin.ext <|
+    iterate_injOn_Iio_minimalPeriod (by simp [hper]) (by simp [hper]) h
+  have heq := Set.eq_of_subset_of_ncard_le hsub
+    (by rw [hcard', Set.ncard_range_of_injective hinj, Nat.card_eq_fintype_card, Fintype.card_fin])
+    hfin.sdiff
+  refine ⟨q, hper, ?_⟩
+  rw [heq, Set.insert_sdiff_singleton, Set.insert_eq_of_mem hx₀]
 
 end Function
