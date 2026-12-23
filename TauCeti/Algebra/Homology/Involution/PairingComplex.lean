@@ -18,9 +18,10 @@ Let `J` be a module with involution on `M` over a ring `R`, and write `D P = Hom
 coefficient dual of a left module (`TauCeti.ModuleWithInvolution.FormDual`). For chain complexes
 `K` and `L` of left `R`-modules indexed by `ℤ`, a **pairing of degree `n`** of `K` with `L` is a
 family of `R`-linear maps `K_p → D(L_q)`, one for every pair of degrees with `p + q + n = 0`; that
-is, a family of `M`-valued pairings `K_p × L_q → M`, linear in the first variable through the first
-action on `M` and in the second through the second action. They form the chain complex of abelian
-groups `Hom_R(K, DL)` (`TauCeti.ModuleWithInvolution.pairingComplex`), whose differential is
+is, a family of `M`-valued pairings `K_p × L_q → M`, linear in the first variable through the second
+action on `M` (`TauCeti.ModuleWithInvolution.secondAction`) and in the second variable through the
+given action. They form the chain complex of abelian groups `Hom_R(K, DL)`
+(`TauCeti.ModuleWithInvolution.pairingComplex`), whose differential is
 
 `(d f)(x, y) = (-1)^q f (x, d y) + (-1)^(p + q) f (d x, y)`
 
