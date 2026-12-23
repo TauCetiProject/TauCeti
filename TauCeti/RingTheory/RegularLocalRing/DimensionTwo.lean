@@ -21,6 +21,7 @@ import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.Regular.Pair
 import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Regular.RegularSequence
+import TauCeti.RingTheory.Regular.Kernel
 
 /-!
 # Regular local rings of dimension two
@@ -52,6 +53,8 @@ for instance over the Iwasawa algebra `O⟦T⟧`.
   regular is free.
 * `TauCeti.IsRegularLocalRing.free_dual`: over a regular local ring of dimension at most two, the
   dual of a finite module is free.
+* `TauCeti.IsRegularLocalRing.free_ker`: over a regular local ring of dimension at most two, the
+  kernel of a linear map from a finite free module to a torsion-free module is free.
 * `TauCeti.IsRegularLocalRing.free_of_isReflexive`: over a regular local ring of dimension at most
   two, a finite reflexive module is free.
 
@@ -187,6 +190,16 @@ is free, since a weakly regular pair on `A` is weakly regular on `Hom(N, A)`. -/
 theorem free_dual (hdim : ringKrullDim A ≤ 2) (N : Type*) [AddCommGroup N] [Module A N]
     [Module.Finite A N] : Module.Free A (Dual A N) :=
   free_of_ringKrullDim_le_two hdim _ fun _ _ h ↦ h.linearMap (by simp)
+
+/-- Over a regular local ring of dimension at most two, the kernel of a linear map from a finite
+free module to a torsion-free module is free. -/
+theorem free_ker (hdim : ringKrullDim A ≤ 2) {F G : Type*} [AddCommGroup F] [Module A F]
+    [Module.Finite A F] [Module.Free A F] [AddCommGroup G] [Module A G] [Module.IsTorsionFree A G]
+    (d : F →ₗ[A] G) : Module.Free A (LinearMap.ker d) := by
+  refine free_of_ringKrullDim_le_two hdim _ fun x y hxy ↦ ?_
+  have hF := ((TensorProduct.rid A F).isWeaklyRegular_congr _).mp hxy.isWeaklyRegular_lTensor
+  exact .ker d hF (isLeftRegular_iff_isRegular.mp ((isWeaklyRegular_cons_iff _ _ _).mp hxy).1
+    ).isSMulRegular
 
 /-- **Reflexive modules are free in dimension two.** Over a regular local ring of dimension at
 most two, a finite reflexive module is free, being isomorphic to the dual of its dual. -/
