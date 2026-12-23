@@ -146,8 +146,9 @@ theorem DblCat.exists_equivalence_hom_eq_iff_isEquivalence_toFunctor_and_mapHomF
   · rintro ⟨C⟩
     obtain ⟨-, -, hfib⟩ := (Functor.CompatibleEquivalence.exists_compatibleEquivalence_iff
       F.toPrelaxDoubleFunctor.mapLooseArrow_comp_srcTgt).mp
-      ⟨C.tight.prod C.tight, by rw [Equivalence.prod_functor, C.tight_functor], C.toFibered,
-        by rw [C.toFibered_equiv, C.looseArrow_functor]⟩
+      ⟨C.tight.prod C.tight, by rw [Equivalence.prod_functor, C.tight_functor],
+        C.toSrcTgtCompatibleEquivalence,
+        by rw [C.toSrcTgtCompatibleEquivalence_equiv, C.looseArrow_functor]⟩
     exact ⟨C.tight_functor ▸ C.tight.isEquivalence_functor,
       fun a b => (F.toPrelaxDoubleFunctor.isEquivalence_mapSquare_iff a b).mp (hfib (a, b))⟩
   · rintro ⟨hF, hhom⟩
@@ -159,7 +160,7 @@ theorem DblCat.exists_equivalence_hom_eq_iff_isEquivalence_toFunctor_and_mapHomF
         rw [Equivalence.prod_functor, Functor.asEquivalence_functor]
         infer_instance,
         fun S => (F.toPrelaxDoubleFunctor.isEquivalence_mapSquare_iff S.1 S.2).mpr (hhom S.1 S.2)⟩
-    exact ⟨DblCat.CompatibleEquivalences.ofFibered F.toFunctor.asEquivalence
+    exact ⟨DblCat.CompatibleEquivalences.ofSrcTgtCompatibleEquivalence F.toFunctor.asEquivalence
       F.toFunctor.asEquivalence_functor e he⟩
 
 end Criterion
