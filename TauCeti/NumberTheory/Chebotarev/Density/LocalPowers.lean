@@ -40,8 +40,9 @@ lies in the decomposition group of `Q`.
 
 Apply this to `f = X ^ n - x` and its splitting field `M`. Every automorphism of `M / K` fixes an
 `n`-th root of `x`. If `K(μ_n) / K` is cyclic, a root fixed by a lift of a generator lies in `K`
-(`TauCeti.exists_pow_eq_of_forall_exists_apply_eq`). This replaces the usual two steps, the descent
-of `x` to an `n`-th power in `K(μ_n)` and the vanishing of `H¹(Gal(K(μ_n) / K), μ_n)`.
+(`IntermediateField.exists_pow_eq_of_forall_exists_apply_eq`). The fixed roots are needed here: an
+`n`-th power in `K(μ_n)` need not be one in `K`. For example, `-4 = (1 + i) ^ 4` is a fourth power
+in `ℚ(μ_4) = ℚ(i)`, but not in `ℚ`.
 
 For a prime power `n = p ^ r` the extension `K(μ_n) / K` is cyclic if `p` is odd, if `n ∣ 4`, or if
 `K` is not exceptional. The general case follows by writing `n` as a product of coprime factors.
@@ -77,16 +78,18 @@ namespace NumberField.Chebotarev
 variable {K : Type*} [Field K] [NumberField K]
 
 /-- **Local roots give fixed roots.** Let `M / K` be a Galois extension of number fields and
-`f ∈ K[X]` a nonzero polynomial that splits in `M`. If `f` has a root in `K_w` for every finite
+`f ∈ K[X]` a polynomial that splits in `M`. If `f` has a root in `K_w` for every finite
 place `w` of prime absolute norm outside a finite set `T`, then every automorphism of `M / K`
 fixes a root of `f` in `M`. The root may depend on the automorphism. -/
 theorem exists_aeval_eq_zero_apply_eq_of_forall_adicCompletion
     {M : Type*} [Field M] [NumberField M] [Algebra K M] [IsGalois K M]
-    {T : Set (HeightOneSpectrum (𝓞 K))} (hT : T.Finite) {f : K[X]} (hf0 : f ≠ 0)
+    {T : Set (HeightOneSpectrum (𝓞 K))} (hT : T.Finite) {f : K[X]}
     (hf : (f.map (algebraMap K M)).Splits)
     (h : ∀ w : HeightOneSpectrum (𝓞 K), w ∉ T → (Ideal.absNorm w.asIdeal).Prime →
       ∃ c : w.adicCompletion K, aeval c f = 0) (τ : Gal(M/K)) :
     ∃ y : M, aeval y f = 0 ∧ τ y = y := by
+  rcases eq_or_ne f 0 with rfl | hf0
+  · exact ⟨0, by simp, map_zero τ⟩
   obtain ⟨w, hwT, hw_prime, hw_frob⟩ :=
     exists_notMem_prime_absNorm_mem_frobeniusPrimeSet hT (ConjClasses.mk τ)
   obtain ⟨⟨Qideal, hQ_prime, hQ_over⟩, hτ_frob⟩ :=
@@ -131,11 +134,11 @@ theorem exists_pow_eq_of_isCyclic_of_forall_adicCompletion {n : ℕ} [NeZero n]
   have : Normal K L := (IsCyclotomicExtension.isGalois {n} K L).to_normal
   have : IsCyclic Gal(L/K) := (AlgEquiv.autCongr
     (IsCyclotomicExtension.algEquiv {n} K (CyclotomicField n K) L)).isCyclic.1 inferInstance
-  refine TauCeti.exists_pow_eq_of_forall_exists_apply_eq L (fun η hη ↦ ?_) fun τ ↦ ?_
+  refine L.exists_pow_eq_of_forall_exists_apply_eq (fun η hη ↦ ?_) fun τ ↦ ?_
   · obtain ⟨i, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hη
     exact pow_mem (IntermediateField.mem_adjoin_simple_self K ζ) i
   · obtain ⟨y, hy, hτy⟩ := exists_aeval_eq_zero_apply_eq_of_forall_adicCompletion hT
-      (X_pow_sub_C_ne_zero (NeZero.pos n) x) (SplittingField.splits f)
+      (f := X ^ n - C x) (SplittingField.splits f)
       (fun w hw hw' ↦ (hx w hw hw').imp fun c hc ↦ by simp [hc]) τ
     exact ⟨y, by simpa [sub_eq_zero] using hy, hτy⟩
 

@@ -15,8 +15,10 @@ import TauCeti.RingTheory.RootsOfUnity.PPower
 /-!
 # Descending roots along a field extension
 
-Let `L / K` be a field extension and let `x ∈ K` be an `n`-th power in `L`. This file gives three
-conditions under which `x` is already an `n`-th power in `K`.
+This file gives three conditions under which an element `x` of a field `K` is an `n`-th power
+in `K`.
+
+For the first two, let `L / K` be a field extension and let `x` be an `n`-th power in `L`.
 
 * If `n` is coprime to `[L : K]`, write `x = yⁿ` with `y ∈ L`. Taking norms gives
   `N(y)ⁿ = x ^ [L : K]`, and a Bézout identity between `n` and `[L : K]` turns this into an `n`-th
@@ -26,9 +28,13 @@ conditions under which `x` is already an `n`-th power in `K`.
   fixed by the Galois group, so it lies in `K`. In particular, if `L` contains no primitive
   `p ^ (k + 1)`-th root of unity for a prime `p` and `x` is a `p ^ (k + e)`-th power in `L`, then
   `x` is a `p ^ e`-th power in `K`.
-* If `M / K` is Galois, every automorphism of `M / K` fixes some `n`-th root of `x` in `M`, and the
-  `n`-th roots of unity of `M` lie in an intermediate field `L` with `L / K` cyclic, then an `n`-th
-  root fixed by a lift of a generator of `Gal(L / K)` lies in `K`.
+
+For the third, let `M / K` be a Galois extension in which `x` has an `n`-th root, and let `L` be an
+intermediate field that contains the `n`-th roots of unity of `M` and is cyclic over `K`. Here `x`
+need not be an `n`-th power in `L`.
+
+* If every automorphism of `M / K` fixes some `n`-th root of `x` in `M`, then an `n`-th root fixed
+  by a lift of a generator of `Gal(L / K)` lies in `K`.
 
 The first two are descent steps in Chevalley's proof that a congruence condition detects the
 `n`-th powers in a finitely generated subgroup of the multiplicative group of a number field `M`.
@@ -47,9 +53,9 @@ field, Chebotarev's theorem supplies the fixed roots.
 * `TauCeti.exists_pow_eq_of_forall_not_isPrimitiveRoot`: for `L / K` Galois without primitive
   `p ^ (k + 1)`-th roots of unity, a `p ^ (k + e)`-th power in `L` of an element of `K` is a
   `p ^ e`-th power in `K`.
-* `TauCeti.exists_pow_eq_of_forall_exists_apply_eq`: for `M / K` Galois whose `n`-th roots of unity
-  lie in a cyclic subextension, an element of `K` is an `n`-th power in `K` once every
-  automorphism of `M / K` fixes one of its `n`-th roots.
+* `IntermediateField.exists_pow_eq_of_forall_exists_apply_eq`: for `M / K` Galois whose `n`-th
+  roots of unity lie in a cyclic subextension, an element of `K` is an `n`-th power in `K` once
+  every automorphism of `M / K` fixes one of its `n`-th roots.
 
 ## References
 
@@ -108,9 +114,9 @@ where the root may depend on the automorphism, then `x` is an `n`-th power in `K
 
 The cyclicity cannot be dropped: every automorphism of `ℚ(ζ₈) / ℚ` fixes one of `√2`, `√-2` and
 `1 + i`, which are eighth roots of `16`, but `16` is not an eighth power in `ℚ`. -/
-theorem exists_pow_eq_of_forall_exists_apply_eq {M : Type*} [Field M] [Algebra K M] [IsGalois K M]
-    (L : IntermediateField K M) [Normal K L] [IsCyclic Gal(L/K)] {n : ℕ}
-    (hL : ∀ ζ : M, ζ ^ n = 1 → ζ ∈ L) {x : K}
+theorem _root_.IntermediateField.exists_pow_eq_of_forall_exists_apply_eq {M : Type*} [Field M]
+    [Algebra K M] [IsGalois K M] (L : IntermediateField K M) [Normal K L] [IsCyclic Gal(L/K)]
+    {n : ℕ} (hL : ∀ ζ : M, ζ ^ n = 1 → ζ ∈ L) {x : K}
     (h : ∀ σ : Gal(M/K), ∃ y : M, y ^ n = algebraMap K M x ∧ σ y = y) : ∃ z : K, z ^ n = x := by
   rcases eq_or_ne n 0 with rfl | hn
   · obtain ⟨y, hy, -⟩ := h 1
