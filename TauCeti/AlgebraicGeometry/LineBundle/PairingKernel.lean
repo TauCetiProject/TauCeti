@@ -229,7 +229,7 @@ field this is the classical description `K(L) = {a | t_a^*L ≅ L}`. -/
 lemma mem_pairingKernel_iff_of_subsingleton [Subsingleton (LineBundleClass T.left)] {a : T ⟶ G} :
     a ∈ pairingKernel c T ↔
       pullback ((fst T G ≫ a) * snd T G).left c = pullback (snd T G).left c :=
-  pairing_fst_comp_snd_eq_one_iff
+  mem_pairingKernel_iff.trans pairing_fst_comp_snd_eq_one_iff
 
 /-- **Powers of points in the kernel.** When the cube class of `c` is trivial, `aⁿ` is in the
 kernel of the pairing of `c` exactly when `a` is in the kernel of the pairing of `cⁿ`. -/
