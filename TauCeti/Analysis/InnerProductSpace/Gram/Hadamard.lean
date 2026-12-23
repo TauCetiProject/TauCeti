@@ -69,6 +69,8 @@ Gram/covolume calculation of J.-M. Couveignes, *Enumerating number fields*, Ann.
 * `Matrix.norm_det_le_prod_norm_toLp`, `Matrix.abs_det_le_prod_norm_toLp`,
   `Matrix.norm_det_eq_prod_norm_toLp_iff`, `Matrix.abs_det_eq_prod_norm_toLp_iff`: Hadamard's
   inequality and its equality case for a square matrix, in terms of the Euclidean rows.
+* `Matrix.norm_det_le_prod_norm_toLp_col`, `Matrix.natAbs_det_le_prod_norm_toLp_col`: Hadamard's
+  inequality in terms of the Euclidean columns, for a square matrix over `𝕜` and over `ℤ`.
 * `Matrix.PosSemidef.det_le_prod_diag`, `Matrix.PosSemidef.re_det_le_prod_re_diag`: Hadamard's
   inequality for a positive-semidefinite matrix, in `ComplexOrder` and for the real parts.
 
@@ -387,6 +389,21 @@ theorem norm_det_le_prod_norm_toLp (A : Matrix ι ι 𝕜) :
 theorem abs_det_le_prod_norm_toLp (A : Matrix ι ι ℝ) :
     |A.det| ≤ ∏ i, ‖WithLp.toLp 2 (A i)‖ :=
   norm_det_le_prod_norm_toLp A
+
+/-- **Hadamard's inequality for the columns of a square matrix.** The determinant of `A` has norm at
+most the product of the Euclidean norms of its columns. -/
+theorem norm_det_le_prod_norm_toLp_col (A : Matrix ι ι 𝕜) :
+    ‖A.det‖ ≤ ∏ j, ‖WithLp.toLp 2 (A.col j)‖ := by
+  rw [← det_transpose, ← row_transpose]
+  simpa only [row_apply'] using norm_det_le_prod_norm_toLp Aᵀ
+
+/-- **Hadamard's inequality for the columns of an integer matrix.** The absolute value of the
+determinant of `A` is at most the product of the Euclidean norms of its columns. -/
+theorem natAbs_det_le_prod_norm_toLp_col (A : Matrix ι ι ℤ) :
+    (A.det.natAbs : ℝ) ≤ ∏ j, ‖WithLp.toLp 2 fun i ↦ (A i j : ℝ)‖ := by
+  have h := norm_det_le_prod_norm_toLp_col (A.map ((↑) : ℤ → ℝ))
+  rw [← Int.cast_det, Real.norm_eq_abs, ← Int.cast_abs, ← Nat.cast_natAbs] at h
+  simpa only [col_apply', map_apply] using h
 
 /-- **Equality in Hadamard's inequality for a square matrix.** The determinant of `A` has norm equal
 to the product of the Euclidean norms of its rows if and only if some row is zero or the Euclidean

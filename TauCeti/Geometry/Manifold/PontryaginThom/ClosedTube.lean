@@ -93,22 +93,9 @@ theorem isIso_singularCohomologyComplRestrict_of_isClosed (h : IsFramedTube f τ
     (h.isClosed_range_of_isClosed_image_preimage_snd h0 hN).isOpen_compl
     (by rw [compl_compl]; exact h.range_subset_range) n
   have hc := isIso_singularCohomologyMap_preimage_snd_compl_of_starConvex R k M S hK h0 hKb n
-  have hKZ : (Prod.snd ⁻¹' Kᶜ : Set (S × V)) ⊆ Prod.snd ⁻¹' ({0} : Set V)ᶜ :=
-    preimage_mono (compl_subset_compl.2 (singleton_subset_iff.2 h0))
-  -- Both composites of the square are the tube as a map `(S × V, S × (V ∖ K)) ⟶ (Y, Y ∖ f(S))`.
-  have hsq := congrArg (TopPair.singularCohomologyMap (R := R) (k := k) (M := M) · n)
-    ((TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq (g := 𝟙 (TopCat.of (S × V))) hKZ hmapsZ
-        (hmapsZ.mono_left hKZ) (Category.id_comp g)).trans
-      (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq (g := g) (g' := 𝟙 (TopCat.of Y)) hmapsN
-        (TopCat.mapsTo_id_compl (h.range_subset_image_preimage_snd h0)) (hmapsZ.mono_left hKZ)
-        (Category.comp_id g)).symm)
-  simp only [TopPair.singularCohomologyMap_comp] at hsq
-  have : IsIso (TopCat.singularCohomologyComplRestrict R k M (X := TopCat.of Y)
-      (h.range_subset_image_preimage_snd h0) n ≫ TopPair.singularCohomologyMap
-        (TopPair.ofSubsetMap g hmapsN) n) := by
-    rw [TopCat.singularCohomologyComplRestrict, ← hsq]
-    infer_instance
-  exact IsIso.of_isIso_comp_right _ (TopPair.singularCohomologyMap (TopPair.ofSubsetMap g hmapsN) n)
+  exact TopCat.isIso_singularCohomologyComplRestrict_of_isIso_ofSubsetMap R k M g
+    (preimage_mono (compl_subset_compl.2 (singleton_subset_iff.2 h0)))
+    (h.range_subset_image_preimage_snd h0) hmapsN hmapsZ n ha hb hc
 
 /-- **Classes supported on the core of a framed tube are those supported on a closed tube about
 it**, for a compact core in a Hausdorff space. Let `K ∋ 0` be compact and star-convex about `0`,
