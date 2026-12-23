@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Identity
@@ -138,6 +139,28 @@ theorem cartanExponents_diagGL_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R K
     {a : Fin n → ℤ} (ha : Monotone a) :
     (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a :=
   (cartanExponents_eq_iff hϖ hπ _ a).mpr ⟨ha, mem_doubleCoset_self _ _ _⟩
+
+/-- A map of discrete valuation rings taking a uniformizer to a uniformizer preserves
+the ordered Cartan exponents over their fraction fields. -/
+theorem cartanExponents_map_of_irreducible {S L : Type*} [CommRing S] [IsDomain S]
+    [IsDiscreteValuationRing S] [Field L] [Algebra S L] [IsFractionRing S L]
+    (φ : R →+* S) (f : K →+* L) (hf : f.comp (algebraMap R K) = (algebraMap S L).comp φ)
+    (hϖ : Irreducible ϖ) (hφ : Irreducible (φ ϖ)) (g : GL (Fin n) K) :
+    (map f g).cartanExponents S = g.cartanExponents R := by
+  let π := Units.mk0 (algebraMap R K ϖ) ((map_ne_zero_iff _
+    (IsFractionRing.injective R K)).mpr hϖ.ne_zero)
+  have hπ : algebraMap R K ϖ = π := rfl
+  have hτ : algebraMap S L (φ ϖ) = Units.map (f : K →* L) π :=
+    (DFunLike.congr_fun hf ϖ).symm
+  have hmap (x : GL (Fin n) R) :
+      map f (map (algebraMap R K) x) = map (algebraMap S L) (map φ x) := by
+    ext i j
+    exact DFunLike.congr_fun hf (x i j)
+  obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
+  conv_lhs => rw [hg, map_mul, map_mul, hmap, hmap, map_diagGL]
+  rw [cartanExponents_mul_map_right, cartanExponents_mul_map_left]
+  simp_rw [map_zpow]
+  exact cartanExponents_diagGL_zpow hφ hτ (g.monotone_cartanExponents (R := R))
 
 /-- The Cartan exponents of the identity matrix are all zero. -/
 @[simp] theorem cartanExponents_one : (1 : GL (Fin n) K).cartanExponents R = 0 := by

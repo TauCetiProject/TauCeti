@@ -74,13 +74,13 @@ theorem singularSupport_inv (G : LocalFrames k F n) : singularSupport G⁻¹ = G
     Subgroup.inv_mem_iff]
 
 /-- A single rational change of frame at every place. -/
-def diagonal (hF : IsFunctionField k F) : GL (Fin n) F →* LocalFrames k F n :=
+def ofRational (hF : IsFunctionField k F) : GL (Fin n) F →* LocalFrames k F n :=
   rationalDiagonal (fun _ ↦ MonoidHom.id _) _
     (Place.eventually_mem_range_map_algebraMap_integers hF)
 
 @[simp]
-theorem diagonal_apply (hF : IsFunctionField k F) (A : GL (Fin n) F) (P : Place k F) :
-    diagonal hF A P = A := rationalDiagonal_apply _ _ _ A P
+theorem ofRational_apply (hF : IsFunctionField k F) (A : GL (Fin n) F) (P : Place k F) :
+    ofRational hF A P = A := rationalDiagonal_apply _ _ _ A P
 
 /-- The determinant idele obtained by embedding each determinant into the completion. -/
 def detIdele : LocalFrames k F n →* IdeleGroup k F :=
@@ -102,9 +102,9 @@ theorem detIdele_apply (G : LocalFrames k F n) (P : Place k F) :
 
 /-- A rational frame gives the principal idele of its determinant. -/
 @[simp]
-theorem detIdele_diagonal (hF : IsFunctionField k F) (A : GL (Fin n) F) :
-    detIdele (diagonal hF A) = IdeleGroup.unitEmbedding hF (Matrix.GeneralLinearGroup.det A) := by
-  rw [← MonoidHom.comp_apply, detIdele, diagonal, restrictedProductMap_comp_rationalDiagonal]
+theorem detIdele_ofRational (hF : IsFunctionField k F) (A : GL (Fin n) F) :
+    detIdele (ofRational hF A) = IdeleGroup.unitEmbedding hF (Matrix.GeneralLinearGroup.det A) := by
+  rw [← MonoidHom.comp_apply, detIdele, ofRational, restrictedProductMap_comp_rationalDiagonal]
   ext P
   simp
 
@@ -150,9 +150,9 @@ theorem detDivisor_inv (G : LocalFrames k F n) : detDivisor G⁻¹ = -detDivisor
   simp [detDivisor]
 
 @[simp]
-theorem detDivisor_diagonal (hF : IsFunctionField k F) (A : GL (Fin n) F) :
-    detDivisor (diagonal hF A) = Divisor.principal hF (Matrix.GeneralLinearGroup.det A) := by
-  rw [detDivisor, detIdele_diagonal, IdeleGroup.divisor_unitEmbedding]
+theorem detDivisor_ofRational (hF : IsFunctionField k F) (A : GL (Fin n) F) :
+    detDivisor (ofRational hF A) = Divisor.principal hF (Matrix.GeneralLinearGroup.det A) := by
+  rw [detDivisor, detIdele_ofRational, IdeleGroup.divisor_unitEmbedding]
 
 end LocalFrames
 
@@ -213,11 +213,11 @@ theorem mem_singularSupport_transportLocalFrames (G : LocalFrames k F n) (P : Pl
 
 /-- Transporting a rational frame applies the automorphism to its entries. -/
 @[simp]
-theorem transportLocalFrames_diagonal (hF : IsFunctionField k F) (A : GL (Fin n) F) :
-    transportLocalFrames σ (diagonal hF A) =
-      diagonal hF (Matrix.GeneralLinearGroup.map (σ : F →+* F) A) := by
+theorem transportLocalFrames_ofRational (hF : IsFunctionField k F) (A : GL (Fin n) F) :
+    transportLocalFrames σ (ofRational hF A) =
+      ofRational hF (Matrix.GeneralLinearGroup.map (σ : F →+* F) A) := by
   ext P : 1
-  rw [transportLocalFrames_apply, LocalFrames.diagonal_apply, LocalFrames.diagonal_apply]
+  rw [transportLocalFrames_apply, LocalFrames.ofRational_apply, LocalFrames.ofRational_apply]
 
 @[simp]
 theorem detDivisor_transportLocalFrames (G : LocalFrames k F n) :
@@ -242,10 +242,10 @@ theorem gaugeLocalFrames_apply (G A : LocalFrames k F n) (P : Place k F) :
 
 /-- A rational gauge acts simultaneously at all places by the usual matrix formula. -/
 @[simp]
-theorem gaugeLocalFrames_diagonal (hF : IsFunctionField k F) (G A : GL (Fin n) F) :
-    gaugeLocalFrames σ (diagonal hF G) (diagonal hF A) =
-      diagonal hF (Matrix.GeneralLinearGroup.map (σ : F →+* F) G * A * G⁻¹) := by
-  rw [gaugeLocalFrames, transportLocalFrames_diagonal, map_mul, map_mul, map_inv]
+theorem gaugeLocalFrames_ofRational (hF : IsFunctionField k F) (G A : GL (Fin n) F) :
+    gaugeLocalFrames σ (ofRational hF G) (ofRational hF A) =
+      ofRational hF (Matrix.GeneralLinearGroup.map (σ : F →+* F) G * A * G⁻¹) := by
+  rw [gaugeLocalFrames, transportLocalFrames_ofRational, map_mul, map_mul, map_inv]
 
 @[simp]
 theorem gaugeLocalFrames_one (A : LocalFrames k F n) : gaugeLocalFrames σ 1 A = A := by
@@ -291,9 +291,9 @@ theorem degree_detDivisor_gaugeLocalFrames (G A : LocalFrames k F n) :
 
 /-- The determinant divisor of a rational difference matrix in arbitrary local frames
 has degree zero, weighted by residue degrees. -/
-theorem degree_detDivisor_gaugeLocalFrames_diagonal (hF : IsFunctionField k F)
+theorem degree_detDivisor_gaugeLocalFrames_ofRational (hF : IsFunctionField k F)
     (G : LocalFrames k F n) (A : GL (Fin n) F) :
-    Divisor.degree (detDivisor (gaugeLocalFrames σ G (diagonal hF A))) = 0 := by
-  rw [degree_detDivisor_gaugeLocalFrames, detDivisor_diagonal, Divisor.degree_principal]
+    Divisor.degree (detDivisor (gaugeLocalFrames σ G (ofRational hF A))) = 0 := by
+  rw [degree_detDivisor_gaugeLocalFrames, detDivisor_ofRational, Divisor.degree_principal]
 
 end AlgEquiv

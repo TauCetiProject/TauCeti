@@ -9,7 +9,6 @@ public import TauCeti.FieldTheory.FunctionField.Place.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.FieldTheory.FunctionField.Place.Zeros
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
@@ -46,26 +45,15 @@ theorem cartanExponents_map_of_ord_eq {k' : Type*} [Field k'] {K : Type*} [Field
     rw [isUniformizer_iff_ord_eq_one, hf]
     exact P.isUniformizer_iff_ord_eq_one.mp ht
   obtain ⟨ϖ, hϖ, hπ⟩ := P.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer ht
-  obtain ⟨ψ, hψ, hτ⟩ := Q.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer he
   let φ : P.integers →+* Q.integers :=
     (f.comp (algebraMap P.integers F)).codRestrict Q.integers.toSubring fun x ↦
       Q.mem_integers_iff_ord_nonneg.mpr (by
         rw [RingHom.comp_apply, hf]
         exact P.mem_integers_iff_ord_nonneg.mp x.property)
-  have hmap (x : GL (Fin n) P.integers) :
-      Matrix.GeneralLinearGroup.map f (Matrix.GeneralLinearGroup.map (algebraMap P.integers F) x) =
-        Matrix.GeneralLinearGroup.map (algebraMap Q.integers K)
-          (Matrix.GeneralLinearGroup.map φ x) := by
-    ext i j
-    rfl
-  obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
-  conv_lhs => rw [hg, map_mul, map_mul, hmap, hmap, map_diagGL]
-  rw [cartanExponents_mul_map_right, cartanExponents_mul_map_left]
-  have hu : Units.map (f : F →* K) (Units.mk0 t ht.ne_zero) =
-      Units.mk0 (f t) he.ne_zero := Units.ext (by simp [Units.coe_map, Units.val_mk0])
-  simp_rw [map_zpow, hu]
-  exact cartanExponents_diagGL_zpow hψ hτ
-    (g.monotone_cartanExponents (R := P.integers))
+  refine cartanExponents_map_of_irreducible φ f rfl hϖ (Q.irreducible_of_isUniformizer ?_) g
+  change Q.valuation.IsUniformizer (f (algebraMap P.integers F ϖ))
+  rw [hπ, Units.val_mk0]
+  exact he
 
 /-- The ordered Smith exponents are unchanged under simultaneous transport of a matrix
 and its place. -/
