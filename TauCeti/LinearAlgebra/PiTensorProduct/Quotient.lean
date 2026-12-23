@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Map
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.Multilinear.Quotient
 
 /-!
@@ -22,8 +21,8 @@ tensors `x ⊗ ⨂ₜ aᵢ` with some `aᵢ ∈ S i`; no flatness is needed. So 
 
 ## Main results
 
-* `PiTensorProduct.lTensor_map_mkQ_surjective`: the map is surjective.
-* `PiTensorProduct.ker_lTensor_map_mkQ_span`: its kernel.
+* `PiTensorProduct.ker_lTensor_map_mkQ_span`: the kernel of the map. Its surjectivity is
+  `TauCeti.PiTensorProduct.map_surjective` with `LinearMap.lTensor_surjective`.
 -/
 
 public section
@@ -34,19 +33,6 @@ namespace PiTensorProduct
 
 variable {R ι : Type*} [CommRing R] (X : Type*) [AddCommGroup X] [Module R X] {M : ι → Type*}
   [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
-
-/-- The map `X ⊗ ⨂ᵢ M i → X ⊗ ⨂ᵢ (M i ⧸ N i)` induced by the quotient maps is surjective. -/
-theorem lTensor_map_mkQ_surjective (N : ∀ i, Submodule R (M i)) :
-    Function.Surjective ((map fun i ↦ (N i).mkQ).lTensor X) := by
-  refine LinearMap.lTensor_surjective X fun t ↦ ?_
-  induction t using PiTensorProduct.induction_on with
-  | smul_tprod r q =>
-    choose a ha using fun i ↦ (N i).mkQ_surjective (q i)
-    exact ⟨r • tprod R a, by rw [map_smul, map_tprod, funext ha]⟩
-  | add s t hs ht =>
-    obtain ⟨x, rfl⟩ := hs
-    obtain ⟨y, rfl⟩ := ht
-    exact ⟨x + y, map_add _ x y⟩
 
 /-- **The kernel of `X ⊗ ⨂ᵢ M i → X ⊗ ⨂ᵢ (M i ⧸ span (S i))`** is spanned by the pure tensors
 `x ⊗ ⨂ₜ aᵢ` with some entry `aᵢ` in `S i`. -/

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.PiTensorProduct.Fin
+import TauCeti.LinearAlgebra.PiTensorProduct.Map
 import TauCeti.LinearAlgebra.PiTensorProduct.Quotient
 
 /-!
@@ -34,7 +36,7 @@ noncomputable section
 
 namespace TauCeti.normalizedHochschildChains
 
-open PiTensorProduct
+open _root_.PiTensorProduct
 open scoped TensorProduct
 
 variable (R A : Type*) [CommRing R] [AddCommGroup A] [Module R A] [One A]
@@ -54,7 +56,8 @@ private theorem toCoordinates_tprod {n : ℕ} (a : Fin (n + 1) → A) :
   simp only [Fin.tail_def]
 
 private theorem toCoordinates_surjective (n : ℕ) : Function.Surjective (toCoordinates R A n) :=
-  (lTensor_map_mkQ_surjective A _).comp (LinearEquiv.surjective _)
+  (LinearMap.lTensor_surjective A <| TauCeti.PiTensorProduct.map_surjective fun _ ↦
+    Submodule.mkQ_surjective _).comp (LinearEquiv.surjective _)
 
 private theorem degenerateHochschildChains_eq_ker (n : ℕ) :
     degenerateHochschildChains R A n = LinearMap.ker (toCoordinates R A n) := by

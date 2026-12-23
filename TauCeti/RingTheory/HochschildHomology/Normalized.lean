@@ -7,6 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.DoldKan.Degenerate
 public import TauCeti.RingTheory.HochschildHomology.Functoriality
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.Homology.Homotopy
+import TauCeti.LinearAlgebra.PiTensorProduct.Map
 import TauCeti.LinearAlgebra.PiTensorProduct.Quotient
 
 /-!
@@ -202,7 +205,8 @@ variable (k A M) in
 /-- Every element of `M ⊗ Ā^{⊗n}` comes from a chain. -/
 theorem hochschildChainsToNormalizedTensor_surjective (n : ℕ) :
     Function.Surjective (hochschildChainsToNormalizedTensor k A M n) :=
-  lTensor_map_mkQ_surjective M _
+  LinearMap.lTensor_surjective M <| TauCeti.PiTensorProduct.map_surjective fun _ ↦
+    Submodule.mkQ_surjective _
 
 variable (k A M) in
 /-- **The degenerate chains are the kernel of `M ⊗ A^{⊗n} → M ⊗ Ā^{⊗n}`.** -/
@@ -422,14 +426,23 @@ instance quasiIso_normalizedBimoduleHochschildChainComplexπ :
 /-- **Hochschild homology is the homology of the normalized complex.** -/
 def hochschildHomologyNormalizedIso (n : ℕ) :
     hochschildHomology k A M n ≅ (normalizedBimoduleHochschildChainComplex k A M).homology n :=
-  asIso (HomologicalComplex.homologyMap (normalizedBimoduleHochschildChainComplexπ k A M) n)
+  (homotopyEquivNormalizedBimoduleHochschildChainComplex k A M).toHomologyIso n
 
 /-- The identification of homology is induced by the quotient map. -/
 @[simp]
 theorem hochschildHomologyNormalizedIso_hom (n : ℕ) :
     (hochschildHomologyNormalizedIso k A M n).hom =
-      HomologicalComplex.homologyMap (normalizedBimoduleHochschildChainComplexπ k A M) n :=
-  (rfl)
+      HomologicalComplex.homologyMap (normalizedBimoduleHochschildChainComplexπ k A M) n := by
+  rw [hochschildHomologyNormalizedIso, HomotopyEquiv.toHomologyIso_hom,
+    homotopyEquivNormalizedBimoduleHochschildChainComplex_hom]
+
+/-- The inverse of the identification of homology is induced by the section of the quotient map. -/
+@[simp]
+theorem hochschildHomologyNormalizedIso_inv (n : ℕ) :
+    (hochschildHomologyNormalizedIso k A M n).inv =
+      HomologicalComplex.homologyMap (normalizedBimoduleHochschildChainComplexSection k A M) n := by
+  rw [hochschildHomologyNormalizedIso, HomotopyEquiv.toHomologyIso_inv,
+    homotopyEquivNormalizedBimoduleHochschildChainComplex_inv]
 
 end Complex
 

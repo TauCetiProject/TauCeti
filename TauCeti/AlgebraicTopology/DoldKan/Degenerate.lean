@@ -224,8 +224,7 @@ instance epi_normalizedQuotientComplexπ_f (n : ℕ) : Epi (G.normalizedQuotient
 
 /-- The quotient map onto the normalized complex is an epimorphism. -/
 instance epi_normalizedQuotientComplexπ : Epi G.normalizedQuotientComplexπ :=
-  HomologicalComplex.epi_of_epi_f _ fun n ↦
-    (ModuleCat.epi_iff_surjective _).2 (G.normalizedQuotientComplexπ_f_surjective n)
+  HomologicalComplex.epi_of_epi_f _ fun _ ↦ inferInstance
 
 /-- A chain maps to zero in the normalized complex exactly when it is degenerate. -/
 theorem normalizedQuotientComplexπ_f_eq_zero_iff {n : ℕ} (x : G _⦋n⦌) :
