@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestric
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.InnerConjugation
 
 import TauCeti.GroupTheory.Coset.Basic
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.ShapiroConjugation
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro.Conjugation
 
 /-!
 # Restriction to a normal subgroup of finite index
@@ -63,8 +63,8 @@ because inner automorphisms of `G` act trivially on the cohomology of `G`
 * J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Grundlehren
   der mathematischen Wissenschaften 323, Springer (2008), (1.5.6).
 * The profinite analogue of the double coset formula is
-  `TauCeti.ContinuousCohomology.corestriction_comp_res_eq_sum_conjNormalMap`, whose proof through
-  a conjugation of the coinduced module this file follows.
+  `TauCeti.ContinuousCohomology.corestriction_comp_res_eq_sum_conjNormalMap`, proved there through
+  a conjugation of the coinduced module.
 -/
 
 public section

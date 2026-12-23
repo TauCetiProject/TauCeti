@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestric
 public import TauCeti.RepresentationTheory.Induction.Mackey.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction.Conjugation
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.InnerConjugation
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.ShapiroConjugation
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro.Conjugation
 
 /-!
 # The double coset formula in group cohomology
@@ -40,7 +40,8 @@ the coinduced
 representation `C = Coind_H^G Res_H M`. Through Shapiro's isomorphism `Hⁿ(G, C) ≅ Hⁿ(H, M)`,
 corestriction is the map induced by the trace `C ⟶ M`. On the other side, Shapiro's isomorphism
 followed by `conjRes` for `s` is the map along the inclusion of the Mackey subgroup induced by
-`Ψ ↦ s • Ψ(s⁻¹)`, because the inner automorphism of `G` by `s` acts trivially on `Hⁿ(G, C)`
+`Ψ ↦ s • Ψ(s⁻¹)` (`TauCeti.groupCohomology.coindIso_hom_comp_conjRes`), because the inner
+automorphism of `G` by `s` acts trivially on `Hⁿ(G, C)`
 (`TauCeti.groupCohomology.map_eq_id_of_inner`). Corestriction from the Mackey subgroup to `K` then
 turns it into the map induced by its relative trace
 (`TauCeti.groupCohomology.map_subtype_comp_corestriction`). Both sides
@@ -69,8 +70,6 @@ corestriction under conjugation (`Subgroup.groupCohomologyConj_comp_corestrictio
   coset of its representative.
 * `TauCeti.groupCohomology.doubleCosetTerm_one`: the summand of `1` is restriction to `K ∩ H`
   followed by corestriction to `K`.
-* `TauCeti.groupCohomology.coindIso_hom_comp_conjRes`: Shapiro's isomorphism followed by
-  `conjRes` is the map induced by `Ψ ↦ s • Ψ(s⁻¹)`.
 * `TauCeti.groupCohomology.map_comp_doubleCosetTerm`: each summand is natural in the
   representation.
 
@@ -141,12 +140,14 @@ theorem map_comp_doubleCosetTerm {A B : Rep.{u} k G} (φ : A ⟶ B) (s : G)
     map (MonoidHom.id H) ((resFunctor H.subtype).map φ) n ≫ doubleCosetTerm H K B s n =
       doubleCosetTerm H K A s n ≫ map (MonoidHom.id K) ((resFunctor K.subtype).map φ) n := by
   -- For the Mackey subgroup `L` in `K`, restriction along the composite `K.subtype.comp L.subtype`
-  -- is restriction to `K` followed by restriction to `L`, by definition of `Rep.resMap`. This is
+  -- is restriction to `K` followed by restriction to `L` (`MonoidHom.resFunctor_comp` is the
+  -- equality of the two functors): both morphisms have the underlying linear map of `φ`. This is
   -- the form in which corestriction from `L` to `K` is natural.
   have hres : resMap (K.subtype.comp ((mackeySubgroup s H K).subgroupOf K).subtype) φ =
       (resFunctor ((mackeySubgroup s H K).subgroupOf K).subtype).map
-        ((resFunctor K.subtype).map φ) :=
-    rfl
+        ((resFunctor K.subtype).map φ) := by
+    ext
+    simp only [resMap_hom_toLinearMap]
   rw [doubleCosetTerm_def, doubleCosetTerm_def, map_comp_conjRes_assoc, Category.assoc, hres,
     map_comp_corestriction]
 
@@ -191,18 +192,6 @@ private theorem inv_mul_mul_mem_of_mem_mackeySubgroup (s : G)
     (y : (mackeySubgroup s H K).subgroupOf K) :
     s⁻¹ * (K.subtype.comp ((mackeySubgroup s H K).subgroupOf K).subtype) y * s ∈ H :=
   (mem_mackeySubgroup_iff.mp (Subgroup.mem_subgroupOf.mp y.property)).2
-
-/-- The sum over the representatives of the right cosets of `S` of a function invariant under
-left multiplication by `S` is the sum over the left cosets of its values at the inverses of their
-representatives: the right coset `S x` is matched with the left coset `x⁻¹ S`. -/
-private theorem sum_rightRel_out_eq_sum_out_inv {Γ X : Type*} [Group Γ] [AddCommMonoid X]
-    (S : Subgroup Γ) [Fintype (Quotient (QuotientGroup.rightRel S))] [Fintype (Γ ⧸ S)]
-    (f : Γ → X) (hf : ∀ h ∈ S, ∀ x, f (h * x) = f x) :
-    ∑ q : Quotient (QuotientGroup.rightRel S), f q.out = ∑ q : Γ ⧸ S, f (q.out)⁻¹ :=
-  Fintype.sum_equiv (QuotientGroup.quotientRightRelEquivQuotientLeftRel S) _ _ fun q ↦ by
-    rw [QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply,
-      QuotientGroup.apply_out_mk (f := fun y ↦ f y⁻¹)
-        (fun y h hh ↦ by rw [mul_inv_rev, hf _ (S.inv_mem hh)]), inv_inv]
 
 variable [H.FiniteIndex]
 
@@ -258,7 +247,8 @@ private theorem resMap_counit_eq_sum (r : DoubleCoset.Quotient (K : Set G) (H : 
   -- Sort the right cosets `H y` through the left cosets `y⁻¹ H` and the double cosets `K y⁻¹ H`.
   calc ∑ p : Quotient (QuotientGroup.rightRel H), F p.out
       = ∑ q : G ⧸ H, F (q.out)⁻¹ :=
-        sum_rightRel_out_eq_sum_out_inv H F fun h hh x ↦ hF x (h * x) (by simpa using hh)
+        QuotientGroup.sum_rightRel_out_eq_sum_out_inv H F fun h hh x ↦
+          hF x (h * x) (by simpa using hh)
     _ = ∑ D, ∑ u : K ⧸ (mackeySubgroup (r D) H K).subgroupOf K,
           F ((r D)⁻¹ * (u.out : G)⁻¹) := by
         rw [sum_mackeyQuotientEquiv H K r hr]
@@ -269,7 +259,8 @@ private theorem resMap_counit_eq_sum (r : DoubleCoset.Quotient (K : Set G) (H : 
     _ = _ := by
         refine Finset.sum_congr rfl fun D _ ↦ ?_
         rw [mackeyTrace_hom_apply]
-        refine ((sum_rightRel_out_eq_sum_out_inv ((mackeySubgroup (r D) H K).subgroupOf K)
+        refine ((QuotientGroup.sum_rightRel_out_eq_sum_out_inv
+          ((mackeySubgroup (r D) H K).subgroupOf K)
           (fun x : K ↦ F ((r D)⁻¹ * (x : G))) fun l hl x ↦ hF _ _ ?_).trans ?_).symm.trans ?_
         · -- `s⁻¹ x (s⁻¹ l x)⁻¹ = s⁻¹ l⁻¹ s` lies in `H`, as `l` lies in `sHs⁻¹`.
           have hl' := H.inv_mem (mem_mackeySubgroup_iff.mp (Subgroup.mem_subgroupOf.mp hl)).2
