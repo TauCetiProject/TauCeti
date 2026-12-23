@@ -42,6 +42,11 @@ reverse inclusion, it is the open simplex of `σ`.
 * `IsUpperSet.preimage_leastVertex_eq`, `IsUpperSet.isClosed_preimage_leastVertex`,
   `IsUpperSet.isCompact_preimage_leastVertex`, `IsLowerSet.isOpen_preimage_leastVertex`.
 * `TauCeti.AbstractSimplicialComplex.closure_dualCell`.
+* `AbstractSimplicialComplex.Realization.exists_isGreatest_ne_zero`: the greatest vertex with a
+  nonzero coordinate.
+* `AbstractSimplicialComplex.Realization.exists_pairwise_gt_mem_iff_ne_zero`: the vertices with a
+  nonzero coordinate, listed in strictly decreasing order, as used to define maps out of the
+  realization by iterated coning.
 
 ## References
 
@@ -89,6 +94,16 @@ theorem leastVertex_le (x : Realization (orderComplex P)) {q : P} (hq : q ∈ x.
   (x.isChain_support.exists_isLeast x.val.support.finite_toSet
     (Finset.coe_nonempty.mpr (support_nonempty _ x))).choose_spec.2 hq
 
+/-- Among the vertices at which a point of the realization of an order complex has a nonzero
+coordinate there is a greatest one. -/
+theorem exists_isGreatest_ne_zero (x : Realization (orderComplex P)) :
+    ∃ p, IsGreatest {q | x.val q ≠ 0} p := by
+  have hs : {q | x.val q ≠ 0} = (x.val.support : Set P) := by
+    ext q
+    exact Finsupp.mem_support_iff.symm
+  rw [hs]
+  exact exists_isGreatest_of_mem_orderComplex (support_mem _ x)
+
 end Preorder
 
 section PartialOrder
@@ -99,6 +114,18 @@ variable {P : Type*} [PartialOrder P]
 theorem eq_leastVertex (x : Realization (orderComplex P)) {p : P} (hp : p ∈ x.val.support)
     (h : ∀ q ∈ x.val.support, p ≤ q) : p = x.leastVertex :=
   le_antisymm (h _ x.leastVertex_mem_support) (x.leastVertex_le hp)
+
+/-- The vertices at which a point of the realization of the order complex of a partial order has a
+nonzero coordinate can be listed in strictly decreasing order. The list is nonempty, and the
+coordinates at its entries are positive. -/
+theorem exists_pairwise_gt_mem_iff_ne_zero (x : Realization (orderComplex P)) :
+    ∃ l : List P, l.Pairwise (· > ·) ∧ l ≠ [] ∧ (∀ p, p ∈ l ↔ x.val p ≠ 0) ∧
+      ∀ p ∈ l, 0 < x.val p := by
+  obtain ⟨l, hl, hmem⟩ := exists_pairwise_gt_of_mem_orderComplex (support_mem _ x)
+  simp only [Finsupp.mem_support_iff] at hmem
+  obtain ⟨p, hp⟩ := support_nonempty _ x
+  exact ⟨l, hl, List.ne_nil_of_mem ((hmem p).2 (Finsupp.mem_support_iff.1 hp)), hmem,
+    fun p hp ↦ (Realization.nonneg _ x p).lt_of_ne' ((hmem p).1 hp)⟩
 
 end PartialOrder
 
