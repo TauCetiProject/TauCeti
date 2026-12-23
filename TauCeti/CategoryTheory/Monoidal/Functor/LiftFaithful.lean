@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.EssentialImage
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
@@ -118,7 +117,6 @@ private theorem μ_transport (hm : ∀ X Y : J, μ W _ _ ≫ W.map (m X Y).hom �
 `W` is faithful and monoidal and `G` is monoidal. Isomorphisms `e : 𝟙_ C ≅ L.obj (𝟙_ J)` and
 `m X Y : L.obj X ⊗ L.obj Y ≅ L.obj (X ⊗ Y)` whose images under `W` are the structure morphisms of
 `G`, up to `i`, are the structure morphisms of a monoidal structure on `L`. -/
-@[expose, simps]
 def CoreMonoidal.ofFaithful [W.Faithful]
     (he : ε W ≫ W.map e.hom ≫ i.hom.app (𝟙_ J) = ε G)
     (hm : ∀ X Y : J, μ W _ _ ≫ W.map (m X Y).hom ≫ i.hom.app (X ⊗ Y) =
@@ -140,6 +138,20 @@ def CoreMonoidal.ofFaithful [W.Faithful]
   right_unitality X := W.map_injective <| by
     let := Monoidal.transport i.symm
     exact map_right_unitality e m (ε_transport i e he) (μ_transport i m hm) X
+
+@[simp]
+theorem CoreMonoidal.ofFaithful_εIso [W.Faithful]
+    (he : ε W ≫ W.map e.hom ≫ i.hom.app (𝟙_ J) = ε G)
+    (hm : ∀ X Y : J, μ W _ _ ≫ W.map (m X Y).hom ≫ i.hom.app (X ⊗ Y) =
+      (i.hom.app X ⊗ₘ i.hom.app Y) ≫ μ G X Y) :
+    (CoreMonoidal.ofFaithful i e m he hm).εIso = e := (rfl)
+
+@[simp]
+theorem CoreMonoidal.ofFaithful_μIso [W.Faithful]
+    (he : ε W ≫ W.map e.hom ≫ i.hom.app (𝟙_ J) = ε G)
+    (hm : ∀ X Y : J, μ W _ _ ≫ W.map (m X Y).hom ≫ i.hom.app (X ⊗ Y) =
+      (i.hom.app X ⊗ₘ i.hom.app Y) ≫ μ G X Y) (X Y : J) :
+    (CoreMonoidal.ofFaithful i e m he hm).μIso X Y = m X Y := (rfl)
 
 /-- For the monoidal structure `CoreMonoidal.ofFaithful`, the isomorphism `i` is monoidal. -/
 theorem CoreMonoidal.isMonoidal_ofFaithful [W.Faithful]
