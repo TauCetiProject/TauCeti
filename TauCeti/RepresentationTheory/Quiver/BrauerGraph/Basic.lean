@@ -15,8 +15,8 @@ carries the multiplicities, so the two ends of a loop remain distinct incidences
 same multiplicity. We use no connectedness assumption.
 
 For a component consisting of one edge with both ends truncated we keep one dart, selected
-by the edge quotient, to index the square-zero loop. No other choice of representative
-enters the construction.
+by the edge quotient, to index the square-zero loop. Edge representatives also determine the
+signs of the successor quiver bisection.
 
 ## References
 
@@ -28,9 +28,9 @@ public section
 
 namespace TauCeti
 
-/-- A cyclic ordering of the half-edges at each vertex, an edge pairing and positive
-vertex multiplicities.
-Finiteness ensures positive cycle lengths and is used for the relation ideal. -/
+/-- A rotation of the darts, an edge pairing and positive multiplicities on
+rotation orbits. The dart type `D` is arbitrary and the orbits may be infinite.
+Positive periods and the relation ideal use the separate hypothesis `[Finite D]`. -/
 structure BrauerGraph (D : Type*) where
   /-- The rotation and edge pairing. -/
   map : CombinatorialMap D

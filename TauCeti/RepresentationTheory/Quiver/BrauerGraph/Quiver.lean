@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.BrauerGraph.Basic
-public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Basic
+public import TauCeti.RepresentationTheory.Quiver.Bisection.Basic
 
 /-!
 # The successor quiver of a Brauer graph
@@ -66,6 +66,8 @@ variable {G}
   /-- Target edge. -/
   tgt : G.node (G.map.σ dart) = j
 
+/-- In the successor quiver an arrow from `i` to `j` is an active dart on
+edge `i` whose rotation lies on edge `j`. -/
 instance (G : BrauerGraph D) : Quiver G.Node where
   Hom := Arrow
 
@@ -93,11 +95,42 @@ theorem incoming_injective (j : G.Node) :
   rintro ⟨_, d, hd, rfl, ht⟩ ⟨_, e, he, rfl, hu⟩ (rfl : d = e)
   rfl
 
-/-- The two darts at an edge bound both stars of the corresponding quiver vertex. -/
-theorem hasTwoBranches (G : BrauerGraph D) : PathAlgebra.HasTwoBranches G.Node where
-  outgoing i := G.map.card_le_two_of_edgeOf_eq (outgoing_injective i) i.edge
-    fun a => congrArg Node.edge a.2.src
-  incoming i := G.map.card_le_two_of_edgeOf_eq
-    (G.map.σ.injective.comp (incoming_injective i)) i.edge fun a => congrArg Node.edge a.2.tgt
+private theorem dart_eq_of_iff {d e : D} {i : G.Node}
+    (hd : G.node d = i) (he : G.node e = i) (h : d = i.edge.out ↔ e = i.edge.out) :
+    d = e := by
+  by_cases h₁ : d = i.edge.out
+  · exact h₁.trans (h.mp h₁).symm
+  have h₂ := mt h.mpr h₁
+  have hd' := G.node_eq_node_iff.mp ((G.node_out i).trans hd.symm)
+  have he' := G.node_eq_node_iff.mp ((G.node_out i).trans he.symm)
+  exact (hd'.resolve_left h₁).trans (he'.resolve_left h₂).symm
+
+open scoped Classical in
+/-- The sign at either end records whether the incident dart is the chosen
+representative of that edge. At the target the incident dart is the rotated one. -/
+noncomputable def bisection (G : BrauerGraph D) : PathAlgebra.Bisection G.Node where
+  sourceSign {i _} a := decide (a.dart = i.edge.out)
+  targetSign {_ j} a := decide (G.map.σ a.dart = j.edge.out)
+  sourceSign_injective i := by
+    intro a b h
+    exact outgoing_injective i (dart_eq_of_iff a.2.src b.2.src (decide_eq_decide.mp h))
+  targetSign_injective j := by
+    intro a b h
+    exact incoming_injective j (G.map.σ.injective
+      (dart_eq_of_iff a.2.tgt b.2.tgt (decide_eq_decide.mp h)))
+
+@[simp]
+theorem bisection_sourceSign {i j : G.Node} (a : i ⟶ j) :
+    G.bisection.sourceSign a = true ↔ a.dart = i.edge.out := by
+  simp [bisection]
+
+@[simp]
+theorem bisection_targetSign {i j : G.Node} (a : i ⟶ j) :
+    G.bisection.targetSign a = true ↔ G.map.σ a.dart = j.edge.out := by
+  simp [bisection]
+
+/-- The bisection bounds both stars of each quiver vertex. -/
+theorem hasTwoBranches (G : BrauerGraph D) : PathAlgebra.HasTwoBranches G.Node :=
+  G.bisection.hasTwoBranches
 
 end TauCeti.BrauerGraph

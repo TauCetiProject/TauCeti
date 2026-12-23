@@ -25,26 +25,19 @@ namespace TauCeti.BrauerGraph
 
 open PathAlgebra
 
-variable {D : Type*} {G : BrauerGraph D} {k : Type*} [Ring k] [Finite D]
+variable {D : Type*} (G : BrauerGraph D) (k : Type*) [Ring k] [Finite D]
 
-/-- A nonzero composite must follow the rotation, even when both arrows are loops. -/
-theorem dart_eq_rotate_of_mul_notMem {i j l : G.Node} {a : i ⟶ j} {b : j ⟶ l}
-    (h : ofArrow b * ofArrow a ∉ G.relationIdeal k) : b.dart = G.map.σ a.dart := by
-  by_contra hn
-  exact h (Relation.forbidden a b hn).mem
+/-- A mismatch at the intermediate edge gives a type III relation. -/
+theorem bisection_compatible : G.bisection.Compatible (G.relationIdeal k) := by
+  intro i j l a b hne
+  apply Relation.mem
+  apply Relation.forbidden a b
+  intro h
+  apply hne
+  rw [Bool.eq_iff_iff, bisection_sourceSign, bisection_targetSign, h]
 
 /-- An arrow admits at most one surviving continuation in either direction. -/
-theorem hasUniqueContinuation (G : BrauerGraph D) (k : Type*) [Ring k] :
-    HasUniqueContinuation (G.relationIdeal k) where
-  successor := by
-    intro i j a
-    refine ⟨fun b c => Subtype.ext (outgoing_injective j ?_)⟩
-    exact (dart_eq_rotate_of_mul_notMem b.property).trans
-      (dart_eq_rotate_of_mul_notMem c.property).symm
-  predecessor := by
-    intro i j a
-    refine ⟨fun b c => Subtype.ext (incoming_injective i (G.map.σ.injective ?_))⟩
-    exact (dart_eq_rotate_of_mul_notMem b.property).symm.trans
-      (dart_eq_rotate_of_mul_notMem c.property)
+theorem hasUniqueContinuation : HasUniqueContinuation (G.relationIdeal k) :=
+  (G.bisection_compatible k).hasUniqueContinuation
 
 end TauCeti.BrauerGraph
