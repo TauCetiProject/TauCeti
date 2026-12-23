@@ -1,0 +1,171 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph.Green
+public import TauCeti.Probability.LatticeFieldTheory.Gaussian
+
+/-!
+# The free lattice field on `ℤ^d`
+
+Let `d ≥ 1` and let `m ≥ 0` be the mass term, written `m = μ²` in the physics literature. The
+**free lattice field** on a finite set `S ⊆ ℤ^d` is the lattice field with the nearest-neighbour
+coupling of strength `1` (`TauCeti.LatticeFieldTheory.nnCoupling`) and the Gaussian single-site
+measure `γ_b`, `b = -(d + m / 2)`. The matrix `2 |b| I - J⁰` of this field is `m - Δ_S`, where
+`-Δ_S = 2d - A_S` is the Dirichlet Laplacian of `S`: free boundary conditions of the lattice field
+are Dirichlet boundary conditions of the Laplacian. This matrix is positive definite, also in the
+massless case `m = 0`, so the field is stable for every finite `S`. It is the centred Gaussian field
+whose covariance is the Dirichlet Green function `G_S = (m - Δ_S)⁻¹`.
+
+The two-point function is non-decreasing in `S`. As `S` increases to `ℤ^d` it converges, for
+`m > 0` in every dimension and for `m = 0` when `d ≥ 3`, to
+
+`G_m (x - y) = (2π)^{-d} ∫_{[-π,π]^d} e^{i p·(x - y)} / (E p + m) dp`, `E p = 2 ∑ⱼ (1 - cos pⱼ)`.
+
+To compare different sets `S`, configurations on `S` are extended by zero to `ℤ^d`.
+
+## Main declarations
+
+* `TauCeti.LatticeFieldTheory.nnCoupling`: the nearest-neighbour coupling of strength `1`.
+* `TauCeti.LatticeFieldTheory.partitionFunction_nnCoupling_ne_top`: stability on every finite set.
+* `TauCeti.LatticeFieldTheory.gibbsMeasure_nnCoupling`: the field is Gaussian with covariance
+  `(m - Δ_S)⁻¹`.
+* `TauCeti.LatticeFieldTheory.integral_extend_mul_extend_gibbsMeasure_nnCoupling`: its two-point
+  function is the Dirichlet Green function.
+* `TauCeti.LatticeFieldTheory.monotone_integral_extend_mul_extend_gibbsMeasure_nnCoupling` and
+  `TauCeti.LatticeFieldTheory.tendsto_integral_extend_mul_extend_gibbsMeasure_nnCoupling`: the
+  two-point function increases with the volume, to the lattice Green function.
+
+## References
+
+* A. D. Sokal, *An alternate constructive approach to the φ⁴₃ quantum field theory, and a possible
+  destructive approach to φ⁴₄*, Ann. Inst. H. Poincaré A 37 (1982), Section 2.2 (free boundary
+  conditions of the field as Dirichlet conditions of the Laplacian).
+* J. Fröhlich, *On the triviality of λφ⁴_d theories and the approach to the critical point in
+  d ≥ 4 dimensions*, Nucl. Phys. B 200 (1982), the free lattice field.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory Filter Topology Finset Matrix
+open scoped ENNReal
+
+namespace TauCeti.LatticeFieldTheory
+
+variable {d : ℕ}
+
+/-- The **nearest-neighbour coupling** of strength `1` on `ℤ^d`: the coupling is `1` on the edges of
+the nearest-neighbour graph and `0` on the other pairs. -/
+def nnCoupling (d : ℕ) : Sym2 (Fin d → ℤ) → ℝ := (latticeGraph d).edgeSet.indicator 1
+
+@[simp]
+theorem nnCoupling_mk (x y : Fin d → ℤ) :
+    nnCoupling d s(x, y) = if (latticeGraph d).Adj x y then 1 else 0 := by
+  simp only [nnCoupling, Set.indicator_apply, SimpleGraph.mem_edgeSet, Pi.one_apply]
+
+/-- The nearest-neighbour coupling is ferromagnetic. -/
+theorem nnCoupling_nonneg (e : Sym2 (Fin d → ℤ)) : 0 ≤ nnCoupling d e :=
+  Set.indicator_nonneg (fun _ _ ↦ zero_le_one) e
+
+variable {m : ℝ}
+
+private theorem two_mul_abs_neg_add (hm : 0 ≤ m) : 2 * |-(d + m / 2)| = 2 * d + m := by
+  rw [abs_neg, abs_of_nonneg (by positivity)]
+  ring
+
+/-- **The matrix of the free lattice field.** For `b = -(d + m / 2)` and the nearest-neighbour
+coupling `J` on a finite set `S ⊆ ℤ^d`, the matrix `2 |b| I - J⁰` is `m - Δ_S`, with `-Δ_S` the
+Dirichlet Laplacian of `S`. -/
+theorem smul_one_sub_weightMatrix_nnCoupling (hm : 0 ≤ m) (S : Finset (Fin d → ℤ)) :
+    (2 * |-(d + m / 2)|) • (1 : Matrix S S ℝ) -
+        (⊤ : SimpleGraph S).weightMatrix (nnCoupling d ∘ Sym2.map (↑)) =
+      (latticeGraph d).dirichletMatrix S m := by
+  rw [two_mul_abs_neg_add hm]
+  ext x y
+  rcases eq_or_ne x y with rfl | hxy
+  · simp [SimpleGraph.dirichletMatrix_apply_self]
+  · simp [SimpleGraph.dirichletMatrix_apply_of_ne S m hxy, hxy,
+      SimpleGraph.adjMatrix_apply]
+
+section
+
+variable [NeZero d] (hm : 0 ≤ m) (S : Finset (Fin d → ℤ))
+include hm
+
+private theorem neg_add_div_two_neg : -(d + m / 2) < 0 := by
+  have : (0 : ℝ) < d := by exact_mod_cast NeZero.pos d
+  linarith
+
+private theorem posDef_smul_one_sub_weightMatrix_nnCoupling :
+    ((2 * |-(d + m / 2)|) • (1 : Matrix S S ℝ) -
+      (⊤ : SimpleGraph S).weightMatrix (nnCoupling d ∘ Sym2.map (↑))).PosDef := by
+  rw [smul_one_sub_weightMatrix_nnCoupling hm S]
+  exact SimpleGraph.posDef_dirichletMatrix connected_latticeGraph hm S
+
+/-- **Stability of the free lattice field**, massive or massless: with the nearest-neighbour
+coupling and `b = -(d + m / 2)`, `m ≥ 0`, the partition function on every finite `S ⊆ ℤ^d` is
+finite. -/
+theorem partitionFunction_nnCoupling_ne_top :
+    partitionFunction (nnCoupling d ∘ Sym2.map ((↑) : S → Fin d → ℤ))
+      (phi4Measure 0 (-(d + m / 2))) ≠ ∞ :=
+  (partitionFunction_phi4Measure_zero_left_ne_top_iff (neg_add_div_two_neg hm)).2
+    (posDef_smul_one_sub_weightMatrix_nnCoupling hm S)
+
+/-- **The free lattice field is Gaussian**, centred with covariance `(m - Δ_S)⁻¹`, the inverse of
+the massive Dirichlet Laplacian of `S`. -/
+theorem gibbsMeasure_nnCoupling :
+    gibbsMeasure (nnCoupling d ∘ Sym2.map ((↑) : S → Fin d → ℤ)) (phi4Measure 0 (-(d + m / 2))) =
+      (multivariateGaussian 0 ((latticeGraph d).dirichletMatrix S m)⁻¹).map WithLp.ofLp := by
+  rw [gibbsMeasure_phi4Measure_zero_left (neg_add_div_two_neg hm)
+    (posDef_smul_one_sub_weightMatrix_nnCoupling hm S), smul_one_sub_weightMatrix_nnCoupling hm S]
+
+/-- **The two-point function of the free lattice field** on `S`, with configurations extended by
+zero, is the Dirichlet Green function `G_S(x, y)`. -/
+theorem integral_extend_mul_extend_gibbsMeasure_nnCoupling (x y : Fin d → ℤ) :
+    ∫ φ, Function.extend Subtype.val φ 0 x * Function.extend Subtype.val φ 0 y
+      ∂gibbsMeasure (nnCoupling d ∘ Sym2.map ((↑) : S → Fin d → ℤ))
+        (phi4Measure 0 (-(d + m / 2))) = (latticeGraph d).dirichletGreen S m x y := by
+  by_cases hx : x ∈ S
+  · by_cases hy : y ∈ S
+    · lift x to S using hx
+      lift y to S using hy
+      simp_rw [Subtype.val_injective.extend_apply]
+      rw [integral_mul_gibbsMeasure_phi4Measure_zero_left (neg_add_div_two_neg hm)
+        (posDef_smul_one_sub_weightMatrix_nnCoupling hm S),
+        smul_one_sub_weightMatrix_nnCoupling hm S, SimpleGraph.dirichletGreen_coe_coe]
+    · have hy' : ¬∃ a : S, (a : Fin d → ℤ) = y := by simpa using hy
+      simp [Function.extend_apply' _ _ _ hy', SimpleGraph.dirichletGreen_of_notMem_right hy]
+  · have hx' : ¬∃ a : S, (a : Fin d → ℤ) = x := by simpa using hx
+    simp [Function.extend_apply' _ _ _ hx', SimpleGraph.dirichletGreen_of_notMem_left hx]
+
+omit S in
+/-- **Monotonicity in the volume.** The two-point function of the free lattice field on `S` is
+non-decreasing in the finite set `S`. -/
+theorem monotone_integral_extend_mul_extend_gibbsMeasure_nnCoupling (x y : Fin d → ℤ) :
+    Monotone fun S : Finset (Fin d → ℤ) ↦
+      ∫ φ, Function.extend Subtype.val φ 0 x * Function.extend Subtype.val φ 0 y
+        ∂gibbsMeasure (nnCoupling d ∘ Sym2.map ((↑) : S → Fin d → ℤ))
+          (phi4Measure 0 (-(d + m / 2))) := by
+  simp_rw [integral_extend_mul_extend_gibbsMeasure_nnCoupling hm]
+  exact SimpleGraph.dirichletGreen_mono connected_latticeGraph hm x y
+
+omit S in
+/-- **Infinite-volume limit of the free lattice field.** For `m > 0`, or `m = 0` and `d ≥ 3`, the
+two-point function on the boxes `[-R, R]^d` converges as `R → ∞` to the lattice Green function
+`G_m (x - y)`. -/
+theorem tendsto_integral_extend_mul_extend_gibbsMeasure_nnCoupling (h : 0 < m ∨ 3 ≤ d)
+    (x y : Fin d → ℤ) :
+    Tendsto (fun R : ℕ ↦ ∫ φ, Function.extend Subtype.val φ 0 x * Function.extend Subtype.val φ 0 y
+      ∂gibbsMeasure (nnCoupling d ∘ Sym2.map ((↑) : Icc (-(R : Fin d → ℤ)) R → Fin d → ℤ))
+        (phi4Measure 0 (-(d + m / 2)))) atTop (𝓝 (latticeGreen m (x - y))) := by
+  simp_rw [integral_extend_mul_extend_gibbsMeasure_nnCoupling hm]
+  exact tendsto_dirichletGreen_latticeGraph_box hm h x y
+
+end
+
+end TauCeti.LatticeFieldTheory

@@ -41,6 +41,8 @@ matters only for `d = 0`. In a subgraph of `ℤ^d`, every ball of finite radius 
 * `TauCeti.mem_edgeSet_latticeGraph_iff` — every edge joins some `x` to `x + eᵢ`;
 * `TauCeti.latticeGraph_neighborSet` — the neighbours of `x` are the `2d` points `x ± eᵢ`;
 * `TauCeti.latticeGraph_degree` — every point has exactly `2d` neighbours;
+* `TauCeti.sum_neighborFinset_latticeGraph` — a sum over the neighbours of `x` as a sum over the
+  points `x ± eᵢ`;
 * `TauCeti.degree_eq_card_filter_of_le_latticeGraph` — in a subgraph `H` of `ℤ^d`, the degree of
   `x` counts the points `x ± eᵢ` adjacent to `x` in `H`;
 * `TauCeti.connected_latticeGraph` — the lattice is connected;
@@ -192,6 +194,19 @@ theorem latticeGraph_degree (x : Fin d → ℤ) : (latticeGraph d).degree x = 2 
   simp only [Fintype.card_ofFinset]
   rw [card_image_of_injective _ (injective_sumElim_add_sub_single x), card_univ,
     Fintype.card_sum, Fintype.card_fin, two_mul]
+
+/-- A sum over the neighbours of `x` in `ℤ^d` is the sum over the points `x + eᵢ` and `x - eᵢ`. -/
+theorem sum_neighborFinset_latticeGraph {M : Type*} [AddCommMonoid M] (x : Fin d → ℤ)
+    (f : (Fin d → ℤ) → M) : ∑ y ∈ (latticeGraph d).neighborFinset x, f y =
+      ∑ i, (f (x + Pi.single i 1) + f (x - Pi.single i 1)) := by
+  have h : (latticeGraph d).neighborFinset x =
+      univ.image (Sum.elim (fun i => x + Pi.single i 1) fun i => x - Pi.single i 1) := by
+    ext y
+    rw [mem_neighborFinset, ← mem_neighborSet, latticeGraph_neighborSet]
+    simp
+  rw [h, sum_image (injective_sumElim_add_sub_single x).injOn, Fintype.sum_sum_type,
+    sum_add_distrib]
+  rfl
 
 /-- In a subgraph `H` of `ℤ^d`, the neighbours of `x` are those of the `2d` points `x ± eᵢ` that
 are adjacent to `x` in `H`. -/
