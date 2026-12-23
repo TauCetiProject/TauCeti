@@ -11,7 +11,6 @@ import TauCeti.RingTheory.Derivation.PCurvature.Projector
 import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Lie.Restricted.Jacobson
-import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.FirstOrder
 
 /-!
@@ -202,18 +201,14 @@ theorem exists_unit_horizontal_iff (p : ℕ) [Fact p.Prime] [CharP A p] [IsLocal
   -- `A` is local, one of them is a unit.
   obtain ⟨j, -, hj⟩ : ∃ j ∈ range p,
       IsUnit (Ring.inverse (j ! : A) * x ^ j * N.katzProjector x p ((N ^ j) 1)) := by
-    by_contra! H
-    have hmem := Ideal.sum_mem (IsLocalRing.maximalIdeal A) fun j hj ↦
-      (IsLocalRing.mem_maximalIdeal _).mpr (H j hj)
-    have htaylor := N.sum_katzProjector_eq x 1 hfac hN
+    have htaylor := N.sum_katzProjector_eq x 1 hfac (by simp [hN])
     simp only [smul_eq_mul] at htaylor
-    rw [htaylor] at hmem
-    exact (IsLocalRing.mem_maximalIdeal _).mp hmem isUnit_one
+    exact IsLocalRing.exists_of_isUnit_sum (htaylor.symm ▸ isUnit_one)
   refine ⟨(isUnit_of_mul_isUnit_right hj).unit, ?_⟩
   have hleib (b m : A) : N (b • m) = b • N m + D b • m := by
     simp [N, D.leibniz, smul_eq_mul]
     ring
-  have hproj := N.apply_katzProjector_eq_zero D hleib hx hp.pos hfac hN ((N ^ j) 1)
+  have hproj := N.apply_katzProjector_eq_zero D hleib hx hp.pos hfac ((N ^ j) 1) (by simp [hN])
   rw [IsUnit.unit_spec]
   simpa only [N, LinearMap.add_apply, coeFn_coe, LinearMap.mulLeft_apply] using hproj
 

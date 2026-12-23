@@ -6,8 +6,11 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Derivation.Basic
+public import Mathlib.LinearAlgebra.Projection
 import Mathlib.Data.Nat.Factorial.NatCast
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Data.Nat.Factorial.NatCast
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Katz's Taylor projector
@@ -39,6 +42,11 @@ variable {R A M : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
 noncomputable def katzProjector (N : Module.End R M) (x : A) (n : ℕ) : Module.End R M :=
   ∑ k ∈ range n, ((-1 : A) ^ k * (Ring.inverse (k ! : A) * x ^ k)) • N ^ k
 
+/-- Katz's truncated Taylor operator as a sum of scalar multiples of powers of `N`. -/
+theorem katzProjector_def (N : Module.End R M) (x : A) (n : ℕ) :
+    N.katzProjector x n =
+      ∑ k ∈ range n, ((-1 : A) ^ k * (Ring.inverse (k ! : A) * x ^ k)) • N ^ k := (rfl)
+
 /-- Evaluation of Katz's truncated Taylor operator. -/
 theorem katzProjector_apply (N : Module.End R M) (x : A) (n : ℕ) (m : M) :
     N.katzProjector x n m =
@@ -64,26 +72,26 @@ theorem apply_katzProjector_succ (N : Module.End R M) (D : Derivation R A A)
     simp only [pow_succ (-1 : A), mul_neg_one, neg_mul, neg_smul]
     abel
 
-/-- When the covariant derivative is `p`-nilpotent, the Taylor projector has horizontal values. -/
+/-- The Taylor projector sends a section killed by `N ^ p` to a horizontal section. -/
 theorem apply_katzProjector_eq_zero (N : Module.End R M) (D : Derivation R A A)
     (hN : ∀ a m, N (a • m) = a • N m + D a • m) {x : A} (hx : D x = 1)
-    {p : ℕ} (hp : 0 < p) (hfac : IsUnit ((p - 1)! : A)) (hpow : N ^ p = 0) (m : M) :
+    {p : ℕ} (hp : 0 < p) (hfac : IsUnit ((p - 1)! : A)) (m : M) (hpow : (N ^ p) m = 0) :
     N (N.katzProjector x p m) = 0 := by
   have h := N.apply_katzProjector_succ D hN hx m hfac
-  rw [Nat.sub_add_cancel hp, hpow, LinearMap.zero_apply, smul_zero] at h
+  rw [Nat.sub_add_cancel hp, hpow, smul_zero] at h
   exact h
 
-/-- **Taylor reconstruction.** If `N ^ p = 0` and `(p - 1)!` is invertible, a section is recovered
-from its projected derivatives by summing the divided powers times those sections. -/
+/-- **Taylor reconstruction.** If `(N ^ p) m = 0` and `(p - 1)!` is invertible, the section `m`
+is recovered from its projected derivatives by summing the divided powers times those sections. -/
 theorem sum_katzProjector_eq (N : Module.End R M) (x : A) (m : M) {p : ℕ}
-    (hp : IsUnit ((p - 1)! : A)) (hN : N ^ p = 0) :
+    (hp : IsUnit ((p - 1)! : A)) (hN : (N ^ p) m = 0) :
     ∑ j ∈ range p, (Ring.inverse (j ! : A) * x ^ j) • N.katzProjector x p ((N ^ j) m) = m := by
   rcases Nat.eq_zero_or_pos p with rfl | hp0
-  · simpa [eq_comm] using congr($hN m)
+  · simpa [eq_comm] using hN
   have hpow (k j : ℕ) : (N ^ k) ((N ^ j) m) = (N ^ (j + k)) m := by
-    rw [add_comm, pow_add, mul_apply_eq_comp]
+    rw [← Module.End.pow_add_apply, add_comm]
   have hzero {n : ℕ} (hn : p ≤ n) : (N ^ n) m = 0 := by
-    rw [← Nat.add_sub_cancel' hn, pow_add, hN, zero_mul, LinearMap.zero_apply]
+    exact Module.End.pow_map_zero_of_le hn hN
   -- Terms of total degree at least `p` vanish by nilpotence.
   let F (j k : ℕ) : M :=
     ((-1 : A) ^ k * (Ring.inverse (j ! : A) * Ring.inverse (k ! : A))) •
@@ -128,18 +136,24 @@ theorem katzProjector_apply_of_apply_eq_zero (N : Module.End R M) (x : A) {p : �
   · intro j _ hj
     rw [Module.End.pow_map_zero_of_le (Nat.one_le_iff_ne_zero.mpr hj) hm, smul_zero]
 
+/-- The Taylor projector is a projection onto the kernel of the nilpotent covariant derivative. -/
+theorem isProj_katzProjector (N : Module.End R M) (D : Derivation R A A)
+    (hN : ∀ a m, N (a • m) = a • N m + D a • m) {x : A} (hx : D x = 1)
+    {p : ℕ} (hp : 0 < p) (hfac : IsUnit ((p - 1)! : A)) (hpow : N ^ p = 0) :
+    LinearMap.IsProj (LinearMap.ker N) (N.katzProjector x p) := by
+  constructor
+  · intro m
+    rw [LinearMap.mem_ker]
+    exact N.apply_katzProjector_eq_zero D hN hx hp hfac m (by simp [hpow])
+  · intro m hm
+    exact N.katzProjector_apply_of_apply_eq_zero x hp (LinearMap.mem_ker.mp hm)
+
 /-- The Taylor projector has range equal to the kernel of the nilpotent covariant derivative. -/
 theorem range_katzProjector_eq_ker (N : Module.End R M) (D : Derivation R A A)
     (hN : ∀ a m, N (a • m) = a • N m + D a • m) {x : A} (hx : D x = 1)
     {p : ℕ} (hp : 0 < p) (hfac : IsUnit ((p - 1)! : A)) (hpow : N ^ p = 0) :
-    LinearMap.range (N.katzProjector x p) = LinearMap.ker N := by
-  ext m
-  rw [LinearMap.mem_range, LinearMap.mem_ker]
-  constructor
-  · rintro ⟨z, rfl⟩
-    exact N.apply_katzProjector_eq_zero D hN hx hp hfac hpow z
-  · intro hm
-    exact ⟨m, N.katzProjector_apply_of_apply_eq_zero x hp hm⟩
+    LinearMap.range (N.katzProjector x p) = LinearMap.ker N :=
+  (N.isProj_katzProjector D hN hx hp hfac hpow).range
 
 /-- A covariant derivative commuting with `N` and whose symbol annihilates the coordinate `x`
 commutes with the Taylor projector. -/
@@ -151,8 +165,6 @@ theorem commute_katzProjector (N L : Module.End R M) (D : Derivation R A A)
   refine sum_congr rfl fun k _ ↦ ?_
   have hcoeff : D ((-1) ^ k * (Ring.inverse (k ! : A) * x ^ k)) = 0 := by
     simp [D.leibniz, D.leibniz_pow, hx, D.leibniz_ringInverse]
-  have heq := LinearMap.congr_fun (h.pow_right k).eq m
-  simp only [mul_apply_eq_comp] at heq
-  rw [heq, hcoeff, zero_smul, add_zero]
+  rw [(h.pow_right k).apply_apply m, hcoeff, zero_smul, add_zero]
 
 end Module.End

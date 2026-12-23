@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.RingTheory.Derivation.PCurvature.Projector
 import TauCeti.RingTheory.Connection.Coordinates
 import Mathlib.Data.Nat.Factorial.NatCast
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Horizontal sections and Cartier descent in coordinates
@@ -44,25 +45,31 @@ variable {R A Ω M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 
 /-- The horizontal sections of a connection, as a module over the Frobenius image. -/
 def horizontalSections : Submodule (frobeniusImage R A p) M where
-  carrier := {m | c m = 0}
-  zero_mem' := map_zero c
-  add_mem' hm hn := by
-    simp only [Set.mem_ofPred_eq] at hm hn ⊢
-    simp [hm, hn]
+  toAddSubmonoid := AddMonoidHom.mker c
   smul_mem' a m hm := by
-    simp only [Set.mem_ofPred_eq] at hm
+    have hm' := (AddMonoidHom.mem_mker (f := c) (x := m)).mp hm
+    apply (AddMonoidHom.mem_mker (f := c)).mpr
     have ha := apply_eq_zero_of_mem_frobeniusImage p (CharP.cast_eq_zero A p) d a.property
     -- The scalar action of the subalgebra is the restriction of the `A`-action.
     change c ((a : A) • m) = 0
-    simp [hm, ha]
+    simp [hm', ha]
 
 /-- Membership in the horizontal sections means that the connection vanishes on the section. -/
 @[simp]
 theorem mem_horizontalSections (m : M) : m ∈ c.horizontalSections p ↔ c m = 0 := Iff.rfl
 
+/-- The connection vanishes on a horizontal section. -/
+@[simp]
+theorem apply_horizontalSections (m : c.horizontalSections p) : c (m : M) = 0 :=
+  (c.mem_horizontalSections p _).mp m.property
+
 /-- The Cartier comparison map multiplies scalars and horizontal sections. -/
 noncomputable def cartierComparison : A ⊗[frobeniusImage R A p] c.horizontalSections p →ₗ[A] M :=
   (c.horizontalSections p).subtype.liftBaseChange A
+
+/-- The Cartier comparison map is the scalar extension of the inclusion of horizontal sections. -/
+theorem cartierComparison_def :
+    c.cartierComparison p = (c.horizontalSections p).subtype.liftBaseChange A := (rfl)
 
 /-- On a pure tensor the comparison map multiplies the horizontal section by its scalar. -/
 @[simp]
@@ -109,7 +116,7 @@ private theorem span_horizontal_directions (p : ℕ) [Fact p.Prime] [CharP A p]
   | insert i t hi ih =>
     rw [eq_top_iff, ← ih, Submodule.span_le]
     intro m hm
-    rw [← (N i).sum_katzProjector_eq (s i) m hfac (hnil i)]
+    rw [← (N i).sum_katzProjector_eq (s i) m hfac (by simp [hnil i])]
     apply Submodule.sum_mem
     intro j _
     apply Submodule.smul_mem
@@ -117,16 +124,14 @@ private theorem span_horizontal_directions (p : ℕ) [Fact p.Prime] [CharP A p]
     intro k hk
     rcases Finset.mem_insert.mp hk with rfl | hk
     · exact (N k).apply_katzProjector_eq_zero (b.dualDerivation k)
-        (c.evalDerivation_leibniz _) (x := s k) (by simp [hs]) hp.pos hfac (hnil k) _
+        (c.evalDerivation_leibniz _) (x := s k) (by simp [hs]) hp.pos hfac _ (by simp [hnil k])
     · -- The new projector and powers preserve horizontality in every previous direction.
       have hki : i ≠ k := fun he ↦ hi (he.symm ▸ hk)
       have hproj := (N i).commute_katzProjector (N k) (b.dualDerivation k)
         (c.evalDerivation_leibniz _) (x := s i)
         (by simp [b.dualDerivation_apply_of_kaehlerD_eq hs, hki])
         (hcomm k i) p
-      have he := LinearMap.congr_fun (hproj.mul_right ((hcomm k i).pow_right j)).eq m
-      have hm' : N k m = 0 := hm k hk
-      simpa only [mul_apply_eq_comp, hm', map_zero] using he
+      exact SemiconjBy.apply_eq_zero (hproj.mul_right ((hcomm k i).pow_right j)).symm (hm k hk)
 
 variable [Finite ι]
 
