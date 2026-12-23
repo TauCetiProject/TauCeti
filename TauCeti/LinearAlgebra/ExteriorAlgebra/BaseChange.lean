@@ -200,8 +200,7 @@ theorem baseChangeHom_apply (x : ExteriorAlgebra R M) :
 theorem baseChangeHom_algebraMap (r : R) :
     baseChangeHom R A M (algebraMap R (ExteriorAlgebra R M) r) =
       algebraMap A (ExteriorAlgebra A (A ⊗[R] M)) (algebraMap R A r) := by
-  rw [(baseChangeHom R A M).commutes r,
-    IsScalarTower.algebraMap_apply R A (ExteriorAlgebra A (A ⊗[R] M))]
+  rw [baseChangeHom_apply, baseChangeEquiv_one_tmul_algebraMap]
 
 /-- `baseChangeHom` sends a degree-one generator `ι R m` to `ι A (1 ⊗ₜ[R] m)`. -/
 @[simp]
