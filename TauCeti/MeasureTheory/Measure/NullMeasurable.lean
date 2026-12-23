@@ -18,9 +18,8 @@ interact with completions.
 A quasi-measure-preserving map pulls null-measurable sets back to null-measurable sets, so it is
 measurable between the completed σ-algebras, and a measure-preserving map stays measure preserving
 between the completed measures. The completion has the same atoms as the measure, up to null
-sets, so a measure has no atoms exactly when its completion has none. A measurable set for a
-completed measure is null-measurable for the original measure, which identifies the completion of a
-completion with the completion.
+sets, so a measure has no atoms exactly when its completion has none. The identity carries the
+completion of a measure to the measure, and conversely when the measure is already complete.
 
 ## Main declarations
 
@@ -29,8 +28,9 @@ completion with the completion.
 * `MeasureTheory.MeasurePreserving.completion`: measure preservation passes to completions.
 * `MeasureTheory.Measure.noAtoms_completion_iff`: a measure has no atoms iff its completion has
   none.
-* `MeasureTheory.Measure.measurePreserving_id_completion_completion`: the identity carries the
-  completion of `μ.completion` to `μ.completion`.
+* `MeasureTheory.Measure.measurePreserving_id_completion`: the identity carries `μ.completion`
+  to `μ`; `MeasureTheory.Measure.measurePreserving_id_completion_symm` is the converse for a
+  complete measure.
 -/
 
 public section
@@ -56,60 +56,45 @@ theorem MeasurePreserving.completion (hf : MeasurePreserving f μ ν) :
   map_eq := by
     ext s hs
     rw [Measure.map_apply hf.quasiMeasurePreserving.measurable_completion hs]
-    -- The completed measures agree with `μ` and `ν` on every set (`Measure.coe_completion`).
-    exact hf.measure_preimage hs
+    exact (μ.completion_apply _).trans ((hf.measure_preimage hs).trans (ν.completion_apply s).symm)
 
 namespace Measure
 
 /-- A measure has no atoms if and only if its completion has none. -/
+@[simp]
 theorem noAtoms_completion_iff : NoAtoms μ.completion ↔ NoAtoms μ := by
   refine ⟨fun h ↦ ⟨fun s hs ↦ h.not_isAtom s ?_⟩, fun h ↦ ⟨fun s hs ↦ ?_⟩⟩
-  · exact ⟨hs.measurableSet.nullMeasurableSet, hs.pos,
-      fun t hts _ ↦ hs.measure_eq_zero_or_eq hts⟩
+  · refine ⟨hs.measurableSet.nullMeasurableSet, (completion_apply μ s).symm ▸ hs.pos,
+      fun t hts _ ↦ ?_⟩
+    rw [completion_apply μ t, completion_apply μ s]
+    exact hs.measure_eq_zero_or_eq hts
   · -- Replace the null-measurable atom by a measurable subset equal to it almost everywhere.
     obtain ⟨t, hts, ht, hst⟩ :=
       NullMeasurableSet.exists_measurable_subset_ae_eq (μ := μ) hs.measurableSet
-    have hμ : μ t = μ s := measure_congr hst
+    have hμ : μ t = μ.completion s := (measure_congr hst).trans (completion_apply μ s).symm
     refine h.not_isAtom t ⟨ht, hμ ▸ hs.pos, fun u hut hu ↦ ?_⟩
-    rw [hμ]
+    rw [hμ, ← completion_apply]
     exact hs.measure_eq_zero_or_eq' u (hut.trans hts) hu.nullMeasurableSet
 
-/-- The identity is measurable from the completed σ-algebra of `μ.completion` to that of `μ`. -/
-theorem measurable_id_completion_completion :
-    @Measurable (NullMeasurableSpace (NullMeasurableSpace α μ) μ.completion)
-      (NullMeasurableSpace α μ) _ _ id :=
-  fun _ hs ↦ MeasurableSet.nullMeasurableSet (μ := μ.completion) hs
+/-- The identity from the completed space to the original space carries `μ.completion` to `μ`. -/
+theorem measurePreserving_id_completion {Ω : Type*} {m₀ : MeasurableSpace Ω} (μ : Measure Ω) :
+    @MeasurePreserving Ω Ω (eventuallyMeasurableSpace m₀ (ae μ)) m₀ id μ.completion μ := by
+  have hmeas := @measurable_id'' Ω m₀ (eventuallyMeasurableSpace m₀ (ae μ))
+    le_eventuallyMeasurableSpace
+  refine @MeasurePreserving.mk Ω Ω (eventuallyMeasurableSpace m₀ (ae μ)) m₀ id μ.completion μ
+    hmeas ?_
+  ext s hs
+  exact (Measure.map_apply hmeas hs).trans (μ.completion_apply s)
 
-/-- The identity is measurable from the completed σ-algebra of `μ` to that of `μ.completion`:
-`μ.completion` is complete, so its null-measurable sets are measurable for it. -/
-theorem measurable_id_completion_completion_symm :
-    @Measurable (NullMeasurableSpace α μ)
-      (NullMeasurableSpace (NullMeasurableSpace α μ) μ.completion) _ _ id :=
-  fun _ hs ↦ NullMeasurableSet.measurable_of_complete (μ := μ.completion) hs
-
-/-- The identity is measure preserving from the completion of `μ.completion` to `μ.completion`:
-completing a measure a second time adds no new measurable sets. -/
-theorem measurePreserving_id_completion_completion :
-    @MeasurePreserving (NullMeasurableSpace (NullMeasurableSpace α μ) μ.completion)
-      (NullMeasurableSpace α μ) _ _ id μ.completion.completion μ.completion where
-  measurable := measurable_id_completion_completion
-  map_eq := by
-    ext s hs
-    rw [Measure.map_apply measurable_id_completion_completion hs]
-    -- Both completed measures agree with `μ` on every set (`Measure.coe_completion`).
-    rfl
-
-/-- The identity is measure preserving from `μ.completion` to the completion of `μ.completion`. -/
-theorem measurePreserving_id_completion_completion_symm :
-    @MeasurePreserving (NullMeasurableSpace α μ)
-      (NullMeasurableSpace (NullMeasurableSpace α μ) μ.completion) _ _ id μ.completion
-      μ.completion.completion where
-  measurable := measurable_id_completion_completion_symm
-  map_eq := by
-    ext s hs
-    rw [Measure.map_apply measurable_id_completion_completion_symm hs]
-    -- Both completed measures agree with `μ` on every set (`Measure.coe_completion`).
-    rfl
+/-- For a complete measure `μ`, the identity from the original space to the completed space
+carries `μ` to `μ.completion`: every `μ`-null-measurable set is already measurable. -/
+theorem measurePreserving_id_completion_symm (μ : Measure α) [μ.IsComplete] :
+    @MeasurePreserving α (NullMeasurableSpace α μ) _ _ id μ μ.completion := by
+  have hmeas : @Measurable α (NullMeasurableSpace α μ) _ _ id :=
+    fun _ hs ↦ NullMeasurableSet.measurable_of_complete hs
+  refine ⟨hmeas, ?_⟩
+  ext s hs
+  exact (Measure.map_apply hmeas hs).trans (μ.completion_apply s).symm
 
 end Measure
 

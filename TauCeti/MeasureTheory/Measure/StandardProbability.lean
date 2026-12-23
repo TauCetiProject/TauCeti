@@ -40,7 +40,7 @@ completion of Lebesgue measure on `unitInterval`.
 * `MeasureTheory.Measure.isStandardProbability_completion_iff`: a probability and its completion
   are standard together.
 * `MeasureTheory.Measure.isStandardProbability_comap_subtypeVal_iff`: a probability is standard
-  exactly when its restriction to a measurable set of full measure is.
+  exactly when its restriction to a set of full measure is.
 * `MeasureTheory.Measure.isStandardNonatomicProbability_iff`: a probability is standard
   nonatomic exactly when it is standard and has no atoms.
 
@@ -120,9 +120,9 @@ theorem IsStandardProbability.isProbabilityMeasure (h : μ.IsStandardProbability
   obtain ⟨Y, _, _, ν, hν, ⟨e⟩⟩ := h
   -- Completion changes no measure of a set, so `ν.completion`, its image `μ.completion` under
   -- the backward map, and hence `μ` are probability measures.
-  have : IsProbabilityMeasure ν.completion := ⟨measure_univ (μ := ν)⟩
+  have : IsProbabilityMeasure ν.completion := ⟨(ν.completion_apply univ).trans measure_univ⟩
   have : IsProbabilityMeasure μ.completion := e.map_invFun ▸ inferInstance
-  exact ⟨measure_univ (μ := μ.completion)⟩
+  exact ⟨(μ.completion_apply univ).symm.trans (measure_univ (μ := μ.completion))⟩
 
 /-- Standardness is invariant under isomorphism modulo null sets of the completions. -/
 theorem isStandardProbability_iff_of_mod0MeasureIso_completion
@@ -133,10 +133,11 @@ theorem isStandardProbability_iff_of_mod0MeasureIso_completion
     fun ⟨Y, mY, hY, ν, hν, ⟨f⟩⟩ ↦ ⟨Y, mY, hY, ν, hν, ⟨e.trans f⟩⟩⟩
 
 /-- A measure and its completion are standard probabilities together. -/
+@[simp]
 theorem isStandardProbability_completion_iff :
     μ.completion.IsStandardProbability ↔ μ.IsStandardProbability :=
   isStandardProbability_iff_of_mod0MeasureIso_completion
-    (TauCeti.Mod0MeasureIso.completionCompletion μ)
+    (TauCeti.Mod0MeasureIso.completionId μ.completion)
 
 end MeasureTheory.Measure
 
@@ -169,23 +170,48 @@ theorem isStandardProbability_of_standardBorelSpace [StandardBorelSpace X] (μ :
     [IsProbabilityMeasure μ] : μ.IsStandardProbability :=
   (TauCeti.Mod0MeasureIso.refl μ).isStandardProbability
 
-/-- A measure is a standard probability exactly when its restriction to a measurable set `s` of
-full measure, as a measure on the subtype `s`, is. -/
-theorem isStandardProbability_comap_subtypeVal_iff {s : Set X} (hs : MeasurableSet s)
-    (hμs : ∀ᵐ x ∂μ, x ∈ s) :
+/-- A measure is a standard probability exactly when its restriction to a set `s` of full measure,
+as a measure on the subtype `s`, is. The set `s` need only be null-measurable, which its full
+measure already ensures. -/
+theorem isStandardProbability_comap_subtypeVal_iff {s : Set X} (hμs : ∀ᵐ x ∂μ, x ∈ s) :
     (μ.comap ((↑) : s → X)).IsStandardProbability ↔ μ.IsStandardProbability := by
-  rcases isEmpty_or_nonempty s with hempty | hne
+  -- Replace `s` by a measurable subset `t` of full measure, and compare both subtypes.
+  have hs : NullMeasurableSet s μ := (NullMeasurableSet.of_null (mem_ae_iff.mp hμs)).of_compl
+  obtain ⟨t, hts, ht, hst⟩ := hs.exists_measurable_subset_ae_eq
+  have hμt : ∀ᵐ x ∂μ, x ∈ t := by
+    filter_upwards [hμs, hst.mem_iff] with x hx h using h.mpr hx
+  rcases isEmpty_or_nonempty t with hempty | hne
   · -- An empty full-measure set forces `μ = 0`, and neither side is then a probability.
     have hμ : μ = 0 := by
-      rw [isEmpty_coe_sort.mp hempty] at hμs
-      simpa using hμs
+      rw [isEmpty_coe_sort.mp hempty] at hμt
+      simpa using hμt
+    subst hμ
     refine iff_of_false (fun h ↦ ?_) (fun h ↦ ?_)
     · have := h.isProbabilityMeasure
-      exact IsProbabilityMeasure.ne_zero _ (eq_zero_of_isEmpty (μ.comap ((↑) : s → X)))
+      exact IsProbabilityMeasure.ne_zero _ (comap_zero ((↑) : s → X))
     · have := h.isProbabilityMeasure
-      exact IsProbabilityMeasure.ne_zero _ hμ
-  · exact ((MeasurableEmbedding.subtypeVal hs).mod0MeasureIso
-      (by rw [map_comap_subtypeVal hs, restrict_eq_self_of_ae_mem hμs])).isStandardProbability_iff
+      exact IsProbabilityMeasure.ne_zero (0 : Measure X) rfl
+  · have hincl : MeasurableEmbedding (inclusion hts) :=
+      ⟨inclusion_injective hts, measurable_inclusion hts,
+        fun _ hu ↦ MeasurableSet.image_inclusion hts ht hu⟩
+    -- Both restrictions give a measurable `A` the mass `μ (t ∩ A) = μ (s ∩ A)`.
+    have hmap : (μ.comap ((↑) : t → X)).map (inclusion hts) = μ.comap ((↑) : s → X) := by
+      ext u hu
+      obtain ⟨A, hA, rfl⟩ := hu
+      have himage : ∀ v : Set s, MeasurableSet v → NullMeasurableSet ((↑) '' v) μ := by
+        rintro _ ⟨B, hB, rfl⟩
+        rw [Subtype.image_preimage_coe]
+        exact hs.inter hB.nullMeasurableSet
+      rw [map_apply (measurable_inclusion hts) (measurable_subtypeVal hA),
+        comap_subtypeVal_apply ht, comap_apply₀ _ _ Subtype.val_injective himage
+          (measurable_subtypeVal hA).nullMeasurableSet,
+        ← preimage_comp, val_comp_inclusion, Subtype.image_preimage_coe,
+        Subtype.image_preimage_coe]
+      exact measure_congr (hst.inter Filter.EventuallyEqSet.rfl)
+    have hval := (MeasurableEmbedding.subtypeVal ht).mod0MeasureIso
+      (by rw [map_comap_subtypeVal ht, restrict_eq_self_of_ae_mem hμt])
+    exact (hincl.mod0MeasureIso hmap).isStandardProbability_iff.symm.trans
+      hval.isStandardProbability_iff
 
 /-! ### Standard nonatomic probabilities -/
 
@@ -212,10 +238,11 @@ theorem isStandardNonatomicProbability_iff_of_mod0MeasureIso_completion
   ⟨fun ⟨f⟩ ↦ ⟨e.symm.trans f⟩, fun ⟨f⟩ ↦ ⟨e.trans f⟩⟩
 
 /-- A measure and its completion are standard nonatomic probabilities together. -/
+@[simp]
 theorem isStandardNonatomicProbability_completion_iff :
     μ.completion.IsStandardNonatomicProbability ↔ μ.IsStandardNonatomicProbability :=
   isStandardNonatomicProbability_iff_of_mod0MeasureIso_completion
-    (TauCeti.Mod0MeasureIso.completionCompletion μ)
+    (TauCeti.Mod0MeasureIso.completionId μ.completion)
 
 /-- A standard nonatomic probability is a standard probability. -/
 theorem IsStandardNonatomicProbability.isStandardProbability

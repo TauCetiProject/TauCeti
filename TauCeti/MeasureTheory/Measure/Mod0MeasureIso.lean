@@ -31,7 +31,8 @@ The original work is copyright Cameron Freer and licensed under Apache 2.0.
   `TauCeti.Mod0MeasureIso.ofMeasurePreserving` builds an isomorphism from two measure-preserving
   maps that are inverse almost everywhere,
   `TauCeti.Mod0MeasureIso.refl` is the identity, `TauCeti.Mod0MeasureIso.symm` inverts an
-  isomorphism, and `TauCeti.Mod0MeasureIso.trans` composes two of them;
+  isomorphism, and `TauCeti.Mod0MeasureIso.trans` composes two of them, with `refl` as a unit on
+  both sides;
 * `TauCeti.Mod0MeasureIso.isAtom_preimage` pulls atoms back along the forward map, so
   `TauCeti.Mod0MeasureIso.noAtoms_iff` shows that isomorphic measures have no atoms together;
 * `MeasurableEmbedding.mod0MeasureIso` makes a measurable embedding of a nonempty space that
@@ -181,6 +182,16 @@ theorem Mod0MeasureIso.trans_toFun (e : Mod0MeasureIso α β μ ν) (f : Mod0Mea
 @[simp]
 theorem Mod0MeasureIso.trans_invFun (e : Mod0MeasureIso α β μ ν) (f : Mod0MeasureIso β γ ν ξ) :
     (e.trans f).invFun = e.invFun ∘ f.invFun :=
+  (rfl)
+
+@[simp]
+theorem Mod0MeasureIso.refl_trans (e : Mod0MeasureIso α β μ ν) :
+    (Mod0MeasureIso.refl μ).trans e = e :=
+  (rfl)
+
+@[simp]
+theorem Mod0MeasureIso.trans_refl (e : Mod0MeasureIso α β μ ν) :
+    e.trans (Mod0MeasureIso.refl ν) = e :=
   (rfl)
 
 /-- The forward map of a mod-zero isomorphism pulls atoms back to atoms. -/

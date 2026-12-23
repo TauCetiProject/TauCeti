@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.UniformOn
+public import TauCeti.MeasureTheory.Measure.AtomMixture
 public import TauCeti.MeasureTheory.Measure.StandardProbability
 
 /-!
@@ -15,15 +17,16 @@ These examples test `MeasureTheory.Measure.IsStandardProbability` and
 
 * Lebesgue measure on `unitInterval` is standard nonatomic, both with its Borel σ-algebra and in
   its completed form `volume.completion` on `NullMeasurableSpace unitInterval volume`;
-* two points of mass `1/2` form a standard probability space that is not nonatomic, since each
-  point is an atom;
-* `(1/2) • volume.restrict (Icc 0 1) + (1/2) • dirac 2` on `ℝ` is standard and not nonatomic,
-  since `{2}` is an atom.
+* two points of mass `1/2`, the uniform law `ProbabilityTheory.uniformOn univ` on `Bool`, form a
+  standard probability space that is not nonatomic, since each point is an atom;
+* `(1/2) • volume.restrict (Icc 0 1) + (1/2) • dirac 2` on `ℝ`, written as the atom mixture
+  `MeasureTheory.Measure.atomMixture (volume.restrict (Icc 0 1)) 2 unitInterval.half`, is
+  standard and not nonatomic, since `{2}` is an atom.
 -/
 
 public section
 
-open MeasureTheory Measure Set
+open MeasureTheory Measure ProbabilityTheory Set
 open scoped ENNReal unitInterval
 
 namespace TauCeti.Examples.StandardProbability
@@ -46,54 +49,42 @@ example : (volume : Measure I).completion.IsStandardProbability :=
 
 /-! ### Two points of mass `1/2` -/
 
-/-- The fair measure on two points. -/
-noncomputable def twoPoints : Measure Bool :=
-  (2⁻¹ : ℝ≥0∞) • (dirac false + dirac true)
-
-theorem twoPoints_singleton (b : Bool) : twoPoints {b} = 2⁻¹ := by
-  cases b <;> simp [twoPoints]
-
-instance : IsProbabilityMeasure twoPoints :=
-  ⟨by
-    simp only [twoPoints, smul_apply, add_apply, measure_univ, smul_eq_mul, mul_add, mul_one]
-    exact ENNReal.inv_two_add_inv_two⟩
-
-/-- Two points of mass `1/2` form a standard probability space. -/
-theorem isStandardProbability_twoPoints : twoPoints.IsStandardProbability :=
-  isStandardProbability_of_standardBorelSpace twoPoints
+/-- Two points of mass `1/2`, the uniform law on `Bool`, form a standard probability space. -/
+theorem isStandardProbability_uniformOn_bool :
+    (uniformOn (univ : Set Bool)).IsStandardProbability :=
+  isStandardProbability_of_standardBorelSpace _
 
 /-- Two points of mass `1/2` do not form a standard nonatomic probability space: each point is an
 atom. -/
-theorem not_isStandardNonatomicProbability_twoPoints :
-    ¬ twoPoints.IsStandardNonatomicProbability := fun h ↦
+theorem not_isStandardNonatomicProbability_uniformOn_bool :
+    ¬ (uniformOn (univ : Set Bool)).IsStandardNonatomicProbability := fun h ↦
   have := h.noAtoms
-  NoAtoms.not_isAtom (μ := twoPoints) {true}
-    (isAtom_singleton_iff.mpr (by simp [twoPoints_singleton]))
+  NoAtoms.not_isAtom (μ := uniformOn (univ : Set Bool)) {true}
+    (isAtom_singleton_iff.mpr (by rw [uniformOn_univ, count_singleton]; simp))
 
 /-! ### An interval together with one atom -/
 
-/-- Half of Lebesgue measure on `[0, 1]` together with an atom of mass `1/2` at `2`. -/
-noncomputable def intervalWithAtom : Measure ℝ :=
-  (2⁻¹ : ℝ≥0∞) • volume.restrict (Icc 0 1) + (2⁻¹ : ℝ≥0∞) • dirac 2
-
-instance : IsProbabilityMeasure intervalWithAtom :=
-  ⟨by
-    simp only [intervalWithAtom, add_apply, smul_apply, restrict_apply MeasurableSet.univ,
-      univ_inter, Real.volume_Icc, sub_zero, ENNReal.ofReal_one, measure_univ, smul_eq_mul,
-      mul_one]
-    exact ENNReal.inv_two_add_inv_two⟩
+/-- The mixture of Lebesgue measure on `[0, 1]` with an atom at `2`, each of weight `1/2`, is
+`(1/2) • volume.restrict (Icc 0 1) + (1/2) • dirac 2`. -/
+theorem atomMixture_Icc_two_half :
+    atomMixture (volume.restrict (Icc (0 : ℝ) 1)) 2 unitInterval.half =
+      (2⁻¹ : ℝ≥0∞) • volume.restrict (Icc 0 1) + (2⁻¹ : ℝ≥0∞) • dirac 2 := by
+  rw [atomMixture_def, unitInterval.coe_half, add_comm, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num,
+    one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
 
 /-- Half of Lebesgue measure on `[0, 1]` together with an atom of mass `1/2` at `2` is a standard
 probability. -/
-theorem isStandardProbability_intervalWithAtom : intervalWithAtom.IsStandardProbability :=
-  isStandardProbability_of_standardBorelSpace intervalWithAtom
+theorem isStandardProbability_atomMixture_Icc_two_half :
+    (atomMixture (volume.restrict (Icc (0 : ℝ) 1)) 2 unitInterval.half).IsStandardProbability :=
+  isStandardProbability_of_standardBorelSpace _
 
 /-- Half of Lebesgue measure on `[0, 1]` together with an atom of mass `1/2` at `2` is not a
-standard nonatomic probability. -/
-theorem not_isStandardNonatomicProbability_intervalWithAtom :
-    ¬ intervalWithAtom.IsStandardNonatomicProbability := fun h ↦
+standard nonatomic probability: the point `2` is an atom. -/
+theorem not_isStandardNonatomicProbability_atomMixture_Icc_two_half :
+    ¬ (atomMixture (volume.restrict (Icc (0 : ℝ) 1)) 2
+      unitInterval.half).IsStandardNonatomicProbability := fun h ↦
   have := h.noAtoms
-  NoAtoms.not_isAtom (μ := intervalWithAtom) {2}
-    (isAtom_singleton_iff.mpr (by simp [intervalWithAtom]))
+  NoAtoms.not_isAtom (μ := atomMixture (volume.restrict (Icc (0 : ℝ) 1)) 2 unitInterval.half) {2}
+    (isAtom_singleton_iff.mpr (by simp [atomMixture_singleton, unitInterval.coe_half]))
 
 end TauCeti.Examples.StandardProbability
