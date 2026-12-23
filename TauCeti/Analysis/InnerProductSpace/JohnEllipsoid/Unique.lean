@@ -27,7 +27,8 @@ decomposition of the identity gives `tr (P P†) = ∑ cᵢ ‖P† uᵢ‖² �
 
 ## Main declarations
 
-* `ContinuousLinearEquiv.IsMaxVolumeEllipsoid.re_trace_comp_adjoint_le_finrank`: the trace bound.
+* `ContinuousLinearEquiv.IsMaxVolumeEllipsoid.re_trace_self_comp_adjoint_le_finrank`: the trace
+  bound.
 * `ContinuousLinearEquiv.IsMaxVolumeEllipsoid.norm_symm_apply_eq_norm_symm_apply`: uniqueness.
 
 ## References
@@ -63,7 +64,7 @@ private theorem norm_adjoint_apply_le_one [CompleteSpace E] (hT : T.IsMaxVolumeE
 
 /-- **The trace bound.** If `T` is a maximal-volume ellipsoid and `T ∘ P` is a contraction, then
 the trace of `P P†`, the square of the Hilbert–Schmidt norm of `P`, is at most the dimension. -/
-theorem re_trace_comp_adjoint_le_finrank [CompleteSpace E] (hT : T.IsMaxVolumeEllipsoid)
+theorem re_trace_self_comp_adjoint_le_finrank [CompleteSpace E] (hT : T.IsMaxVolumeEllipsoid)
     {P : E →L[𝕜] E} (hP : ‖(T : E →L[𝕜] F) ∘L P‖ ≤ 1) :
     re (LinearMap.trace 𝕜 E (P ∘L P† : E →L[𝕜] E)) ≤ finrank 𝕜 E := by
   obtain ⟨m, u, c, hu, hc, hcsum, hid⟩ := hT.exists_sum_rankOne_eq_id
@@ -82,7 +83,7 @@ theorem re_trace_comp_adjoint_le_finrank [CompleteSpace E] (hT : T.IsMaxVolumeEl
 
 /-- If `T` and `T ∘ P` are contractions, `T` is a maximal-volume ellipsoid and `det P` has norm
 one, then `P P† = 1`. -/
-private theorem comp_adjoint_eq_one [CompleteSpace E] (hT : T.IsMaxVolumeEllipsoid)
+private theorem self_comp_adjoint_eq_one [CompleteSpace E] (hT : T.IsMaxVolumeEllipsoid)
     {P : E →L[𝕜] E} (hP : ‖(T : E →L[𝕜] F) ∘L P‖ ≤ 1) (hdet : ‖P.det‖ = 1) : P ∘L P† = 1 := by
   have h : (P ∘L P†).det = 1 := by
     rw [ContinuousLinearMap.det_comp, ContinuousLinearMap.det_adjoint, star_def, mul_conj, hdet]
@@ -91,7 +92,7 @@ private theorem comp_adjoint_eq_one [CompleteSpace E] (hT : T.IsMaxVolumeEllipso
   exact ContinuousLinearMap.coe_injective <|
     (ContinuousLinearMap.isPositive_self_comp_adjoint P).toLinearMap
       |>.eq_one_of_re_det_eq_one_of_re_trace_le_finrank (by rw [h, one_re])
-        (hT.re_trace_comp_adjoint_le_finrank hP)
+        (hT.re_trace_self_comp_adjoint_le_finrank hP)
 
 /-- **Uniqueness of the maximal-volume ellipsoid.** Two maximal-volume ellipsoids `T` and `U` from
 an inner product space `E` to a normed space `F` define the same norm `y ↦ ‖T⁻¹ y‖` on `F`, the one
@@ -104,7 +105,7 @@ theorem norm_symm_apply_eq_norm_symm_apply (hT : T.IsMaxVolumeEllipsoid)
     ext x
     simp [P]
   have hP : P ∘L P† = 1 :=
-    hT.comp_adjoint_eq_one (by rw [hTP]; exact hU.norm_le_one) (hT.norm_det_eq_one hU)
+    hT.self_comp_adjoint_eq_one (by rw [hTP]; exact hU.norm_le_one) (hT.norm_det_eq_one hU)
   have hinj : Function.Injective P := T.symm.injective.comp U.injective
   have hsymm : (P†) (T.symm y) = U.symm y := hinj <| by
     calc P ((P†) (T.symm y)) = T.symm y := by simpa using congr($hP (T.symm y))

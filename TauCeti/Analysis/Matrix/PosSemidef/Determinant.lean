@@ -63,6 +63,9 @@ basis of `ℝⁿ`, it bounds `det T det A` by `(∑ᵢⱼ Aᵢⱼ (T eⱼ)ᵢ / 
 `∑ᵢⱼ Aᵢⱼ (T eⱼ)ᵢ = tr (A M_T)` (`LinearMap.IsSymmetric.trace_mul_toMatrix`) is nonnegative
 (`LinearMap.IsPositive.sum_mul_apply_nonneg`).
 
+In particular, a positive-semidefinite `n × n` matrix with `Re det A = 1` and `Re tr A ≤ n` is the
+identity (`Matrix.PosSemidef.eq_one_of_re_det_eq_one_of_re_trace_le_card`).
+
 ## References
 
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, second edition, §7.8.
@@ -484,6 +487,23 @@ theorem PosSemidef.card_mul_re_det_rpow_eq_re_trace_iff {N : Matrix n n 𝕜}
     simp only [det_smul_of_tower, det_one, trace_smul, trace_one, RCLike.smul_re, RCLike.one_re,
       mul_one, RCLike.natCast_re]
     rw [Real.pow_rpow_inv_natCast hc Fintype.card_ne_zero, mul_comm]
+
+/-- A positive-semidefinite `n × n` matrix whose determinant has real part one and whose trace has
+real part at most `n` is the identity. -/
+theorem PosSemidef.eq_one_of_re_det_eq_one_of_re_trace_le_card {N : Matrix n n 𝕜}
+    (hN : N.PosSemidef) (hdet : RCLike.re N.det = 1)
+    (htr : RCLike.re N.trace ≤ Fintype.card n) : N = 1 := by
+  have hle := hN.card_mul_re_det_rpow_le_re_trace
+  have hiff := hN.card_mul_re_det_rpow_eq_re_trace_iff
+  rw [hdet, Real.one_rpow, mul_one] at hle hiff
+  have heq := hle.antisymm htr
+  obtain ⟨c, hc⟩ := hiff.1 heq
+  rcases isEmpty_or_nonempty n with hn | hn
+  · exact Subsingleton.elim _ _
+  rw [hc, trace_smul, trace_one, RCLike.smul_re, RCLike.natCast_re] at heq
+  have hc₁ : c = 1 :=
+    mul_right_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero) (by rw [← heq, one_mul])
+  rw [hc, hc₁, one_smul]
 
 /-- **The trace–determinant inequality.** For positive-semidefinite `n × n` matrices `A` and `B`,
 `n * (Re (det A * det B)) ^ (1 / n) ≤ Re tr (A * B)`. -/

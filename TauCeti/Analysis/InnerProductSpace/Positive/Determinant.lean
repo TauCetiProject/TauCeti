@@ -43,18 +43,7 @@ theorem LinearMap.IsPositive.eq_one_of_re_det_eq_one_of_re_trace_le_finrank {�
   have hNdet : N.det = A.det := LinearMap.det_toMatrix b.toBasis A
   have hNtr : N.trace = LinearMap.trace 𝕜 E A :=
     (LinearMap.trace_eq_matrix_trace 𝕜 b.toBasis A).symm
-  have hle := hpos.card_mul_re_det_rpow_le_re_trace
-  have hiff := hpos.card_mul_re_det_rpow_eq_re_trace_iff
-  rw [hNdet, hdet, Real.one_rpow, mul_one, Fintype.card_fin, hNtr] at hle hiff
-  have heq := hle.antisymm htr
-  obtain ⟨c, hc⟩ := hiff.1 heq
-  have hN : N = 1 := by
-    rcases (finrank 𝕜 E).eq_zero_or_pos with h₀ | h₀
-    · have : IsEmpty (Fin (finrank 𝕜 E)) := by rw [h₀]; infer_instance
-      exact Subsingleton.elim _ _
-    · rw [← hNtr, hc, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin, smul_re,
-        natCast_re] at heq
-      have : c = 1 := mul_right_cancel₀ (Nat.cast_ne_zero.2 h₀.ne') (by rw [← heq, one_mul])
-      rw [hc, this, one_smul]
+  have hN : N = 1 := hpos.eq_one_of_re_det_eq_one_of_re_trace_le_card (by rw [hNdet, hdet])
+    (by rwa [hNtr, Fintype.card_fin])
   exact (LinearMap.toMatrix b.toBasis b.toBasis).injective
     (hN.trans (LinearMap.toMatrix_one b.toBasis).symm)
