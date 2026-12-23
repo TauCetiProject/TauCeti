@@ -297,6 +297,14 @@ theorem normResidueOrOne_mul {P : Place k F} {f g : Fˣ} (hf : P.ord (f : F) = 0
     normResidueOrOne_of_ord_eq_zero hf, normResidueOrOne_of_ord_eq_zero hg,
     normResidue_mul hf hg]
 
+/-- For a function of order zero at `P`, multiplication by a nonzero constant scales its local
+norm by that constant raised to the degree of the place. -/
+theorem normResidueOrOne_map_algebraMap_mul {P : Place k F} {f : Fˣ}
+    (hf : P.ord (f : F) = 0) (c : kˣ) :
+    P.normResidueOrOne (Units.map (algebraMap k F : k →* F) c * f) =
+      c ^ P.degree * P.normResidueOrOne f := by
+  rw [normResidueOrOne_mul (P.ord_algebraMap c) hf, normResidueOrOne_map_algebraMap]
+
 /-- The residue of the constant `1` has norm `1`. -/
 @[simp]
 theorem normResidue_one (P : Place k F) :
