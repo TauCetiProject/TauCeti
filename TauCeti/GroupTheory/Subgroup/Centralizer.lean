@@ -122,6 +122,9 @@ subgroup. -/]
 def centralizerBotEquiv : G ≃* centralizer ((⊥ : Subgroup G) : Set G) :=
   topEquiv.symm.trans (MulEquiv.subgroupCongr (by ext; simp [mem_centralizer_iff]))
 
+-- `simp` rewrites `((⊥ : Subgroup G) : Set G)` to `{1}` in the type of `centralizerBotEquiv`.
+-- So the left-hand sides of the next two lemmas are not in simp normal form, and they are not
+-- marked `@[simp]`.
 @[to_additive]
 theorem coe_centralizerBotEquiv (g : G) : (centralizerBotEquiv g : G) = g :=
   (rfl)

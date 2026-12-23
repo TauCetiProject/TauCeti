@@ -60,9 +60,8 @@ variable {R G : Type*} [CommRing R] [IsArtinianRing R] [Group G] [Finite G] {p :
 
 /-- **A normal `p`-subgroup lies in every defect group.** Let `e` be a primitive idempotent of
 `R[G]^G = Z(R[G])`, `R` a commutative Artinian ring of characteristic `p`. Every normal `p`-subgroup
-`Q` of `G` lies in every defect group `D` of `e` (Webb, Corollary 12.3.4, pp. 236–237): `Br_Q(e) ≠
-0` by `TauCeti.brauerProjection_ne_zero_of_isPGroup_of_normal`, so `Q` lies in a conjugate of `D`,
-hence in `D`. -/
+`Q` of `G` lies in every defect group `D` of `e` (Webb, Corollary 12.3.4, pp. 236–237, over a
+field). -/
 theorem IsDefectGroup.le_of_normal {e : conjInvariants R (⊤ : Subgroup G)}
     (he : IsPrimitiveIdempotent e) {D : Subgroup G}
     (hD : IsDefectGroup R p (e : MonoidAlgebra R G) D) (hQ : IsPGroup p Q) : Q ≤ D := by
@@ -79,16 +78,17 @@ namespace IsBlockIdempotent
 variable {b : Subalgebra.center R (MonoidAlgebra R G)}
 
 /-- **A normal `p`-subgroup lies in every defect group of a block** (Webb, Corollary 12.3.4, pp.
-236–237). Let `Q` be a normal `p`-subgroup of a finite group `G` and `R` a commutative Artinian ring
-of characteristic `p`. Then `Q` lies in every defect group of every block idempotent of `R[G]`. -/
+236–237, over a field). Let `Q` be a normal `p`-subgroup of a finite group `G` and `R` a commutative
+Artinian ring of characteristic `p`. Then `Q` lies in every defect group of every block idempotent
+of `R[G]`. -/
 theorem le_of_isDefectGroup_of_isPGroup_of_normal (hb : IsBlockIdempotent b) (hQ : IsPGroup p Q)
     {D : Subgroup G} (hD : IsDefectGroup R p (b : MonoidAlgebra R G) D) : Q ≤ D :=
   IsDefectGroup.le_of_normal hb.isPrimitiveIdempotent_conjInvariants hD hQ
 
-/-- **`O_p(G)` lies in every defect group of a block** (Webb, Corollary 12.3.4, pp. 236–237;
-Martínez, Corollary 3.9, p. 21, over an algebraically closed field): for a finite group `G` and a
-commutative Artinian ring `R` of characteristic `p`, the `p`-core `O_p(G) = TauCeti.piCore {p} G`
-lies in every defect group of every block of `R[G]`. -/
+/-- **`O_p(G)` lies in every defect group of a block** (Webb, Corollary 12.3.4, pp. 236–237, over a
+field; Martínez, Corollary 3.9, p. 21, over an algebraically closed field): for a finite group `G`
+and a commutative Artinian ring `R` of characteristic `p`, the `p`-core
+`O_p(G) = TauCeti.piCore {p} G` lies in every defect group of every block of `R[G]`. -/
 theorem piCore_le_of_isDefectGroup (hb : IsBlockIdempotent b) {D : Subgroup G}
     (hD : IsDefectGroup R p (b : MonoidAlgebra R G) D) : piCore {p} G ≤ D :=
   hb.le_of_isDefectGroup_of_isPGroup_of_normal
@@ -105,8 +105,9 @@ theorem zpowers_le_of_isDefectGroup (hb : IsBlockIdempotent b) {x : G}
   hb.le_of_isDefectGroup_of_isPGroup_of_normal hxp hD
 
 /-- **A `p`-element lies in every defect group of every block of its centralizer** (Webb, Corollary
-12.3.4, pp. 236–237): for a `p`-element `x` of a finite group `G` and a commutative Artinian ring
-`R` of characteristic `p`, `⟨x⟩` lies in every defect group of every block of `R[C_G(x)]`. -/
+12.3.4, pp. 236–237, over a field): for a `p`-element `x` of a finite group `G` and a commutative
+Artinian ring `R` of characteristic `p`, `⟨x⟩` lies in every defect group of every block of
+`R[C_G(x)]`. -/
 theorem zpowers_le_of_isDefectGroup_centralizer {x : G} (hxp : IsPGroup p (Subgroup.zpowers x))
     {b : Subalgebra.center R (MonoidAlgebra R (Subgroup.centralizer {x}))}
     (hb : IsBlockIdempotent b) {D : Subgroup (Subgroup.centralizer {x})}

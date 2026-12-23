@@ -150,14 +150,8 @@ private theorem exists_relTrace_eq_idempotent (hP : IsMax P) :
   obtain ⟨P₁, hP₁, hne₁⟩ := exists_brauerProjection_mul_block_ne_zero (hD.isPGroup.map _) hne
   have hinv : P.idempotent ∈ conjInvariants R P₁.subgroup :=
     conjInvariants_anti (hP₁.trans_le hDI) P.idempotent_mem_conjInvariants_stabilizer
-  have hle : P.NormalLE P₁ :=
-    { subgroup_le := hP₁ ▸ hQD'
-      le_normalizer := hP₁ ▸ hDI.trans P.stabilizer_le_normalizer
-      mem_conjInvariants := hinv
-      brauerProjection_mul_block := (P₁.brauerProjection_mul_block_eq_zero_or_eq hinv
-        (conjInvariants_anti (Subgroup.centralizer_le (SetLike.coe_subset_coe.2 (hP₁ ▸ hQD')))
-          P.idempotent_mem_conjInvariants_centralizer)
-        P.isIdempotentElem_idempotent).resolve_left hne₁ }
+  have hle : P.NormalLE P₁ := .of_brauerProjection_mul_block_ne_zero (hP₁ ▸ hQD')
+    (hP₁ ▸ hDI.trans P.stabilizer_le_normalizer) hinv hne₁
   have hDQ : D = P.subgroup.subgroupOf I := by
     have hDD : (D.map I.subtype).subgroupOf I = D :=
       Subgroup.comap_map_eq_self_of_injective (Subgroup.subtype_injective _) D
@@ -227,12 +221,13 @@ private theorem exists_mul_mul_eq (hb : IsBlockIdempotent b) (hbP : ofBlock p hb
   · exact ⟨z, congrArg Subtype.val hz⟩
   · refine absurd ?_ ((ofBlock_le_iff_ne_zero hb).1 hbP)
     set e : conjInvariants R (⊤ : Subgroup G) := ⟨b, center_le_conjInvariants ⊤ b.property⟩
-    have he : e = z * e * (1 - w) := by rw [mul_comm, ← mul_assoc, hz]
+    have he : (b : MonoidAlgebra R G) =
+        ((z * e * (1 - w) : conjInvariants R (⊤ : Subgroup G)) : MonoidAlgebra R G) :=
+      congrArg Subtype.val (show e = z * e * (1 - w) by rw [mul_comm, ← mul_assoc, hz])
     have h1 : brauerProjection P.subgroup ((1 - w : conjInvariants R (⊤ : Subgroup G)) :
         MonoidAlgebra R G) * P.block = 0 := by
       rw [AddSubgroupClass.coe_sub, OneMemClass.coe_one, map_sub, brauerProjection_one, sub_mul,
         one_mul, hw, sub_self]
-    change brauerProjection P.subgroup (e : MonoidAlgebra R G) * P.block = 0
     rw [he, MulMemClass.coe_mul, brauerProjection_mul P.isPGroup (hinv _) (hinv _), mul_assoc, h1,
       mul_zero]
 

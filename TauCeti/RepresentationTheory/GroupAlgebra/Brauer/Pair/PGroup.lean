@@ -13,9 +13,11 @@ import TauCeti.RepresentationTheory.GroupAlgebra.Block.PGroup
 
 Let `Q` be a `p`-subgroup of `G` whose centralizer `C_G(Q)` is a finite `p`-group, for instance a
 self-centralizing `p`-subgroup. Then `1` is the only block idempotent of `R[C_G(Q)]`, for `R` a
-local ring in which `p` is not a unit, so `(Q, 1)` is the only Brauer pair over `Q`. If `Q` is
-moreover a defect group of a block `B`, then `(Q, 1)` is a maximal `B`-Brauer pair, and the only one
-if `Q` is normal in `G`.
+local ring in which `p` is not a unit, so `(Q, 1)` is the only Brauer pair over `Q`.
+
+Now let `G` be finite and `R` a commutative Artinian local ring of characteristic `p`. If `Q` is
+moreover a defect group of a block `B` of `R[G]`, then `(Q, 1)` is a maximal `B`-Brauer pair, and
+the only one if `Q` is normal in `G`.
 
 ## Main definitions
 
@@ -75,8 +77,8 @@ section Artinian
 variable {R G : Type*} [CommRing R] [IsLocalRing R] [IsArtinianRing R] [Group G] [Finite G] {p : ℕ}
   [Fact p.Prime] [CharP R p] {Q : Subgroup G} {b : Subalgebra.center R (MonoidAlgebra R G)}
 
-/-- `(Q, 1)` is a maximal `B`-Brauer pair when `Q` is a defect group of `B` and `C_G(Q)` is a
-`p`-group. -/
+/-- For a finite group `G` and a commutative Artinian local ring `R` of characteristic `p`, `(Q, 1)`
+is a maximal `B`-Brauer pair when `Q` is a defect group of `B` and `C_G(Q)` is a `p`-group. -/
 theorem maximal_ofIsPGroupCentralizer (hb : IsBlockIdempotent b)
     (hD : IsDefectGroup R p (b : MonoidAlgebra R G) Q)
     (hC : IsPGroup p (Subgroup.centralizer (Q : Set G))) :
@@ -85,8 +87,9 @@ theorem maximal_ofIsPGroupCentralizer (hb : IsBlockIdempotent b)
   obtain ⟨P, hP, hPQ⟩ := (exists_maximal_subgroup_eq_iff hb).2 hD
   rwa [← eq_ofIsPGroupCentralizer _ hD.isPGroup hC hPQ]
 
-/-- If a normal subgroup `Q` is a defect group of `B` and `C_G(Q)` is a `p`-group, then `(Q, 1)` is
-the only maximal `B`-Brauer pair. -/
+/-- For a finite group `G` and a commutative Artinian local ring `R` of characteristic `p`: if a
+normal subgroup `Q` is a defect group of `B` and `C_G(Q)` is a `p`-group, then `(Q, 1)` is the only
+maximal `B`-Brauer pair. -/
 theorem maximal_iff_eq_ofIsPGroupCentralizer [Q.Normal] (hb : IsBlockIdempotent b)
     (hD : IsDefectGroup R p (b : MonoidAlgebra R G) Q)
     (hC : IsPGroup p (Subgroup.centralizer (Q : Set G))) {P : BrauerPair R G p} :

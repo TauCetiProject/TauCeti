@@ -15,6 +15,7 @@ public import Mathlib.GroupTheory.Sylow
 public import TauCeti.RepresentationTheory.RelativeNorm
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Cover
@@ -656,11 +657,6 @@ end Conj
 section MapDomain
 
 variable {R : Type*} [CommSemiring R] {H G : Type*} [Group H] [Group G]
-
-/-- The isomorphism of group algebras induced by a group isomorphism `σ` is pushforward along
-`σ`. -/
-theorem domCongr_eq_mapDomainRingHom (σ : H ≃* G) (x : MonoidAlgebra R H) :
-    domCongr R R σ x = mapDomainRingHom R σ.toMonoidHom x := rfl
 
 /-- Pushing forward along a group homomorphism `f : H →* G` intertwines conjugation by `h ∈ H`
 with conjugation by `f h`. -/

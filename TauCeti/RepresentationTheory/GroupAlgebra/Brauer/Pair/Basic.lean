@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Brauer.Projection
 import TauCeti.Algebra.Group.Subgroup.Normalizer
+import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.GroupTheory.Nilpotent.Normalizer
 import TauCeti.GroupTheory.PGroup.FixedPointSum
 import TauCeti.GroupTheory.Subgroup.Centralizer
@@ -154,8 +156,7 @@ theorem subgroup_smul (g : G) (P : BrauerPair R G p) :
 /-- Conjugation by `g` fixes the first component `Q` of a Brauer pair exactly when `g ∈ N_G(Q)`. -/
 theorem subgroup_smul_eq_iff {g : G} {P : BrauerPair R G p} :
     (g • P).subgroup = P.subgroup ↔ g ∈ Subgroup.normalizer (P.subgroup : Set G) := by
-  rw [subgroup_smul, Subgroup.mem_normalizer_iff_map_conj_eq]
-  exact .rfl
+  rw [subgroup_smul, Subgroup.mem_normalizer_iff_map_conj_eq, map_conj_eq_conj_smul]
 
 @[simp]
 theorem idempotent_smul (g : G) (P : BrauerPair R G p) :
@@ -251,9 +252,8 @@ theorem NormalLE.smul {P P' : BrauerPair R G p} (h : P.NormalLE P') (g : G) :
   brauerProjection_mul_block := by
     have h' := (mul_block_eq_iff _ _).1 h.brauerProjection_mul_block
     refine (mul_block_eq_iff _ _).2 ?_
-    rw [idempotent_smul, idempotent_smul]
-    exact (congrArg (· * _) (mapDomainRingHom_brauerProjection_conj g P'.subgroup _)).trans <| by
-      rw [← conjRepresentation_mul, h']
+    rw [idempotent_smul, idempotent_smul, subgroup_smul, mapDomainRingHom_brauerProjection_conj,
+      ← conjRepresentation_mul, h']
 
 /-- **Containment of Brauer pairs**: `≤` is the transitive closure of normal containment (Craven,
 Definition 2.8, p. 23). -/
@@ -390,6 +390,22 @@ theorem brauerProjection_mul_block_eq_zero_or_eq (P : BrauerPair R G p) {x : Mon
   P.mul_block_eq_zero_or_eq (isIdempotentElem_brauerProjection P.isPGroup hx hidem)
     (brauerProjection_mem_center hxC)
 
+/-- **A criterion for normal containment.** If `Q ≤ P ≤ N_G(Q)`, the block `f` is fixed by
+conjugation by `P` and `Br_P(f) f' ≠ 0`, then `(Q, f) ⊴ (P, f')`. -/
+theorem NormalLE.of_brauerProjection_mul_block_ne_zero {P P' : BrauerPair R G p}
+    (hle : P.subgroup ≤ P'.subgroup)
+    (hN : P'.subgroup ≤ Subgroup.normalizer (P.subgroup : Set G))
+    (hinv : P.idempotent ∈ conjInvariants R P'.subgroup)
+    (hne : brauerProjection P'.subgroup P.idempotent * P'.block ≠ 0) : P.NormalLE P' where
+  subgroup_le := hle
+  le_normalizer := hN
+  mem_conjInvariants := hinv
+  brauerProjection_mul_block :=
+    (P'.brauerProjection_mul_block_eq_zero_or_eq hinv
+      (conjInvariants_anti (Subgroup.centralizer_le (SetLike.coe_subset_coe.2 hle))
+        P.idempotent_mem_conjInvariants_centralizer)
+      P.isIdempotentElem_idempotent).resolve_left hne
+
 /-- **Transfer along a normal containment.** For `(Q, f) ⊴ (P, f')` and `x ∈ R[G]^P`, the product
 `Br_P(x) f'` is determined by `Br_Q(x) f`. -/
 theorem NormalLE.brauerProjection_mul {P P' : BrauerPair R G p} (h : P.NormalLE P')
@@ -525,11 +541,7 @@ private theorem exists_bijective_fin {Q : Subgroup G} (hQ : IsPGroup p Q) :
     (Subgroup.centralizer (Q : Set G))
   refine ⟨n, fun i => ⟨⟨Q, hQ, b i, hbp i⟩, rfl⟩, ⟨fun i j hij => ?_, ?_⟩, ?_⟩
   · have hbij : b i = b j := by simpa using congrArg Subtype.val hij
-    by_contra hne
-    refine (hbp i).ne_zero ?_
-    rw [← (hbp i).isIdempotentElem.eq]
-    nth_rw 2 [hbij]
-    exact hb.ortho hne
+    exact (hb.existsUnique_eq_of_isPrimitiveIdempotent hbp (hbp i)).unique rfl hbij
   · rintro ⟨⟨Q', hQ', f, hf⟩, hQQ'⟩
     obtain rfl : Q' = Q := hQQ'
     obtain ⟨i, rfl, -⟩ := hb.existsUnique_eq_of_isPrimitiveIdempotent hbp hf
@@ -608,6 +620,7 @@ theorem existsUnique_normalLE (P' : BrauerPair R G p) {Q : Subgroup G} (hQ : Q �
     rw [← map_sum, sum_idempotent_eq_one (P'.isPGroup.to_le hQ), brauerProjection_one]
   rw [P'.isPGroup.sum_eq_sum_fixedPoints_of_nsmul_eq_zero
     (fun x => by rw [← Nat.cast_smul_eq_nsmul R, CharP.cast_eq_zero, zero_smul]) _ fun g P => by
+      -- `fiberMulAction` acts by `g • P.val` on the underlying pair.
       exact (congrArg _ (idempotent_smul (g : G) P.val)).trans
         (brauerProjection_conjRepresentation_of_mem g.property _)] at hsum
   obtain ⟨⟨P, rfl⟩, hP, hne⟩ : ∃ P ∈ Finset.univ.filter
@@ -619,17 +632,14 @@ theorem existsUnique_normalLE (P' : BrauerPair R G p) {Q : Subgroup G} (hQ : Q �
   have hinv : P.idempotent ∈ conjInvariants R P'.subgroup := mem_conjInvariants_iff.2 fun g hg => by
     have h := congrArg (fun P => P.val.idempotent) ((Finset.mem_filter.1 hP).2 ⟨g, hg⟩)
     exact (idempotent_smul g P).symm.trans h
-  have hmul : brauerProjection P'.subgroup P.idempotent * P'.block = P'.block :=
-    (P'.brauerProjection_mul_block_eq_zero_or_eq hinv (conjInvariants_anti (Subgroup.centralizer_le
-      (SetLike.coe_subset_coe.2 hQ)) P.idempotent_mem_conjInvariants_centralizer)
-      P.isIdempotentElem_idempotent).resolve_left hne
-  refine ⟨P, ⟨rfl, hQ, hN, hinv, hmul⟩, ?_⟩
+  have h : P.NormalLE P' := .of_brauerProjection_mul_block_ne_zero hQ hN hinv hne
+  refine ⟨P, ⟨rfl, h⟩, ?_⟩
   rintro P₁ ⟨hP₁, h₁⟩
   by_contra hne₁
   have h0 := congrArg (brauerProjection P'.subgroup) (idempotent_mul_idempotent_eq_zero hP₁ hne₁)
   rw [brauerProjection_mul P'.isPGroup h₁.mem_conjInvariants hinv, map_zero] at h0
   refine hP' ?_
-  rw [← h₁.brauerProjection_mul_block, ← hmul, ← mul_assoc, h0, zero_mul]
+  rw [← h₁.brauerProjection_mul_block, ← h.brauerProjection_mul_block, ← mul_assoc, h0, zero_mul]
 
 /-- **Uniqueness of contained pairs** (Craven, Lemma 2.9, p. 24): for a Brauer pair `(P, f')` and a
 subgroup `Q ≤ P` there is exactly one block `f` of `R[C_G(Q)]` with `(Q, f) ≤ (P, f')`. -/
@@ -653,10 +663,7 @@ theorem existsUnique_le (P' : BrauerPair R G p) {Q : Subgroup G} (hQ : Q ≤ P'.
     obtain ⟨A₂, hA₂, hN₂, hlt₂⟩ := exists_le_normalLE h₂ (hP₂ ▸ hlt.ne)
     obtain ⟨C, ⟨hC, hCN⟩, -⟩ := P'.existsUnique_normalLE
       (inf_le_left.trans hN₁.subgroup_le : A₁.subgroup ⊓ A₂.subgroup ≤ P'.subgroup)
-      fun g hg => Subgroup.mem_normalizer_iff_map_conj_eq.2 <| by
-        rw [Subgroup.map_inf _ _ _ (MulAut.conj g).injective,
-          Subgroup.mem_normalizer_iff_map_conj_eq.1 (hN₁.le_normalizer hg),
-          Subgroup.mem_normalizer_iff_map_conj_eq.1 (hN₂.le_normalizer hg)]
+      ((le_inf hN₁.le_normalizer hN₂.le_normalizer).trans Subgroup.inf_normalizer_le_normalizer_inf)
     have hC₁ : C.subgroup ≤ A₁.subgroup := hC ▸ inf_le_left
     have hC₂ : C.subgroup ≤ A₂.subgroup := hC ▸ inf_le_right
     obtain ⟨P, ⟨hP, hPC⟩, -⟩ := ih C.subgroup (hC₁.trans_lt hlt₁) C
@@ -698,6 +705,7 @@ theorem ofBlock_le_iff (hb : IsBlockIdempotent b) :
   obtain ⟨b', hb', rfl⟩ := exists_eq_ofBlock hP₀
   rw [brauerProjection_mul_block_iff_of_le hle b.property hb.isIdempotentElem_val,
     mul_block_eq_iff, idempotent_ofBlock]
+  -- The first component of `ofBlock` is `⊥` by definition.
   have hBr : mapDomainRingHom R (Subgroup.centralizer ((ofBlock p hb').subgroup : Set G)).subtype
       (brauerProjection (ofBlock p hb').subgroup (b : MonoidAlgebra R G)) = b :=
     mapDomainRingHom_brauerProjection_bot _

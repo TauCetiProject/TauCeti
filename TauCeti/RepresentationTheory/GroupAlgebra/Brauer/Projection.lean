@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import TauCeti.GroupTheory.PGroup.FixedPointSum
 public import TauCeti.GroupTheory.Subgroup.Centralizer
 public import TauCeti.RepresentationTheory.GroupAlgebra.RelativeTrace
+import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # The Brauer homomorphism
@@ -450,7 +452,8 @@ theorem mapDomainRingHom_brauerProjection_mem_conjInvariants {P H : Subgroup G}
     mapDomainRingHom R (Subgroup.centralizer (P : Set G)).subtype (brauerProjection P x) ∈
       conjInvariants R H := by
   refine mem_conjInvariants_iff.2 fun g hg => ?_
-  have hP : MulAut.conj g • P = P := Subgroup.mem_normalizer_iff_map_conj_eq.1 (hH hg)
+  have hP : MulAut.conj g • P = P :=
+    (map_conj_eq_conj_smul g P).symm.trans (Subgroup.mem_normalizer_iff_map_conj_eq.1 (hH hg))
   rw [← mapDomainRingHom_brauerProjection_conj, mem_conjInvariants_iff.1 hx g hg, hP]
 
 /-- The Brauer projection at `P` of an element fixed by conjugation by `C_G(P)`, for instance of a
