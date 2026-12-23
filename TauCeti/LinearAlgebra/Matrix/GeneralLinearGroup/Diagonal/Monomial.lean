@@ -39,6 +39,8 @@ and the determinant is surjective on both (`TauCeti.map_det_diagonalTorus`,
 
 * `TauCeti.monomialGL k n`: the monomial subgroup, with `TauCeti.mem_monomialGL_iff` and the
   entrywise criterion `TauCeti.mem_monomialGL_iff_exists_perm`.
+* `TauCeti.coe_permutationGL_mul_diagGL_apply`: the entries of a permutation matrix times a diagonal
+  matrix, over any finite index type.
 * `TauCeti.diagonalTorus_le_monomialGL`, `TauCeti.permutationGL_mem_monomialGL`,
   `TauCeti.monomialGL_le_normalizer`, `TauCeti.normalizer_diagonalTorus_eq_monomialGL`.
 * `TauCeti.permutationMonomialGL`, `TauCeti.monomialGLQuotientMulEquivPerm`: permutation matrices
@@ -128,6 +130,16 @@ theorem monomialGL_le_normalizer :
   rintro _ ⟨d, σ, rfl⟩
   exact mul_mem (Subgroup.le_normalizer (mem_diagonalTorus_iff_exists_diagGL.2 ⟨d, rfl⟩))
     (permutationGL_mem_normalizer σ)
+
+/-- The entries of a permutation matrix times a diagonal matrix: the only nonzero entry of the
+`j`-th column of `permutationGL σ * GeneralLinearGroup.diagonal d` is `d j`, in row `σ j`. -/
+theorem coe_permutationGL_mul_diagGL_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (σ : Equiv.Perm ι) (d : ι → kˣ) (i j : ι) :
+    ((permutationGL (k := k) σ * GeneralLinearGroup.diagonal d : GL ι k) : Matrix ι ι k) i j =
+      if σ j = i then (d j : k) else 0 := by
+  rw [permutationGL_mul_diagGL, coe_mul_permutationGL_apply, GeneralLinearGroup.coe_diagonal_apply,
+    Matrix.diagonal_apply]
+  aesop
 
 /-- **The entrywise membership criterion**: an invertible matrix is monomial exactly when, for
 some permutation `σ`, its `(i, j)` entry vanishes unless `i = σ j`. -/
