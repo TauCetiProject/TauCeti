@@ -77,12 +77,12 @@ variable (A : Obj.{w} J (toPseudofunctor.{w'} G) U)
 
 /-- The sections of `X` underlying the objects of the descent datum of `A` are `sec A i`. -/
 @[simp]
-lemma as_D_obj (i : A.ι) : (A.D.obj i).as = sec A i :=
+lemma D_obj_as (i : A.ι) : (A.D.obj i).as = sec A i :=
   (rfl)
 
 /-- The arrows underlying the descent isomorphisms of `A` are its transition arrows. -/
 @[simp]
-lemma arr_D_hom ⦃T : C⦄ ⦃i j : A.ι⦄ (q : T ⟶ U) (a : T ⟶ A.X i) (b : T ⟶ A.X j)
+lemma D_hom_arr ⦃T : C⦄ ⦃i j : A.ι⦄ (q : T ⟶ U) (a : T ⟶ A.X i) (b : T ⟶ A.X j)
     (ha : a ≫ A.f i = q) (hb : b ≫ A.f j = q) :
     (A.D.hom q a b ha hb).arr = transition A a b (ha.trans hb.symm) := by
   subst ha
@@ -109,7 +109,7 @@ lemma map_transition (a : T ⟶ A.X i) (b : T ⟶ A.X j) (h : a ≫ A.f i = b �
     G.R.map g.op (transition A a b h) =
       transition A (g ≫ a) (g ≫ b) (Category.comp_comp_eq_of_eq g h) := by
   rw [transition, ← pullHom_arr _ g (g ≫ a) (g ≫ b) rfl rfl,
-    A.D.pullHom_hom g _ (g ≫ a ≫ A.f i) rfl _ _ rfl h.symm _ _ rfl rfl, arr_D_hom]
+    A.D.pullHom_hom g _ (g ≫ a ≫ A.f i) rfl _ _ rfl h.symm _ _ rfl rfl, D_hom_arr]
 
 /-- The transition arrow between a local section and itself is an identity arrow. -/
 @[simp]
@@ -126,7 +126,7 @@ lemma c_transition_transition (a : T ⟶ A.X i) (b : T ⟶ A.X j) (b' : T ⟶ A.
     G.c (transition A a b h) (transition A b b' h') H = transition A a b' (h.trans h') := by
   have := congrArg Fiber.Hom.arr
     (A.D.hom_comp (a ≫ A.f i) a b b' rfl h.symm (h.trans h').symm)
-  simpa only [toPseudofunctor_comp_arr, arr_D_hom] using this
+  simpa only [toPseudofunctor_comp_arr, D_hom_arr] using this
 
 end Obj
 
@@ -198,7 +198,7 @@ variable [(toPseudofunctor.{w'} G).IsPrestack J] (φ : A ⟶ B) (ψ : B ⟶ D)
 
 /-- The arrow underlying a local evaluation of a morphism is given by `arrow`. -/
 @[simp]
-lemma arr_app (a : T ⟶ A.X i) (b : T ⟶ B.X j) (h : a ≫ A.f i = b ≫ B.f j) :
+lemma app_arr (a : T ⟶ A.X i) (b : T ⟶ B.X j) (h : a ≫ A.f i = b ≫ B.f j) :
     (Obj.Hom.app φ a b h).arr = arrow φ a b h :=
   (rfl)
 
@@ -220,7 +220,7 @@ lemma map_arrow (a : T ⟶ A.X i) (b : T ⟶ B.X j) (h : a ≫ A.f i = b ≫ B.f
     (g : T' ⟶ T) :
     G.R.map g.op (arrow φ a b h) =
       arrow φ (g ≫ a) (g ≫ b) (Category.comp_comp_eq_of_eq g h) := by
-  rw [arrow, ← pullHom_arr _ g (g ≫ a) (g ≫ b) rfl rfl, Obj.Hom.pullHom_app, arr_app]
+  rw [arrow, ← pullHom_arr _ g (g ≫ a) (g ≫ b) rfl rfl, Obj.Hom.pullHom_app, app_arr]
 
 /-- A transition arrow of the source followed by an arrow of a morphism is an arrow of the
 morphism. -/
@@ -326,9 +326,9 @@ def homOfArrow : A ⟶ B :=
       subst hga hgb
       exact Fiber.hom_ext ((pullHom_arr _ g _ _ rfl rfl).trans (map_r a b h g)))
     (fun T i i' j j' a a' b b' h h' ha ↦ Fiber.hom_ext
-      ((toPseudofunctor_comp_arr _ _).trans (Eq.trans (by simp only [arr_D_hom])
+      ((toPseudofunctor_comp_arr _ _).trans (Eq.trans (by simp only [D_hom_arr])
         ((comm a a' b b' h h' ha (h.symm.trans (ha.trans h'))).trans
-          (Eq.trans (by simp only [arr_D_hom]) (toPseudofunctor_comp_arr _ _).symm)))))
+          (Eq.trans (by simp only [D_hom_arr]) (toPseudofunctor_comp_arr _ _).symm)))))
 
 /-- The arrows of `homOfArrow r` are given by `r`. -/
 @[simp]
@@ -351,14 +351,14 @@ lemma sec_pullObj (q : V ⟶ U) (A : Obj.{w} J (toPseudofunctor.{w'} G) U) (i : 
     sec (Obj.pullObj q A) i = G.X.map (pullback.fst (A.f i) q).op (sec A i) :=
   toPseudofunctor_map_obj_as _ _
 
-private lemma arr_pullObjIso_hom (q : V ⟶ U) (A : Obj.{w} J (toPseudofunctor.{w'} G) U) ⦃T : C⦄
+private lemma pullObjIso_hom_arr (q : V ⟶ U) (A : Obj.{w} J (toPseudofunctor.{w'} G) U) ⦃T : C⦄
     ⦃i : A.ι⦄ (b : T ⟶ pullback (A.f i) q) (c : T ⟶ A.X i) (h : b ≫ pullback.fst _ _ = c) :
     (Obj.pullObjIso q A b c h).hom.arr = G.e.app _
       (((toPseudofunctor.{w'} G).map b.op.toLoc).toFunctor.obj ((Obj.pullObj q A).D.obj i)).as := by
   rw [Obj.pullObjIso_hom, toPseudofunctor_mapComp', eqToIso.inv]
   exact (congrArg Fiber.Hom.arr (Cat.eqToHom_app _ _ _ _)).trans (toPseudofunctor_eqToHom_arr _)
 
-private lemma arr_pullObjIso_inv (q : V ⟶ U) (A : Obj.{w} J (toPseudofunctor.{w'} G) U) ⦃T : C⦄
+private lemma pullObjIso_inv_arr (q : V ⟶ U) (A : Obj.{w} J (toPseudofunctor.{w'} G) U) ⦃T : C⦄
     ⦃i : A.ι⦄ (b : T ⟶ pullback (A.f i) q) (c : T ⟶ A.X i) (h : b ≫ pullback.fst _ _ = c) :
     (Obj.pullObjIso q A b c h).inv.arr = G.e.app _
       (((toPseudofunctor.{w'} G).map c.op.toLoc).toFunctor.obj (A.D.obj i)).as := by
@@ -375,9 +375,9 @@ lemma transition_pullObj (q : V ⟶ U) (A : Obj.{w} J (toPseudofunctor.{w'} G) U
       transition A (a ≫ pullback.fst _ _) (b ≫ pullback.fst _ _) (by
         simp only [Category.assoc, pullback.condition, reassoc_of% h]) := by
   refine (congrArg Fiber.Hom.arr (Obj.pullObj_D_hom q A _ a b rfl h.symm _ _ rfl rfl)).trans ?_
-  refine (toPseudofunctor_comp_arr_of_left _ (arr_pullObjIso_hom _ _ _ _ _)).trans ?_
-  exact (toPseudofunctor_comp_arr_of_right _ (arr_pullObjIso_inv _ _ _ _ _)).trans
-    (arr_D_hom _ _ _ _ _ _)
+  refine (toPseudofunctor_comp_arr_of_left _ (pullObjIso_hom_arr _ _ _ _ _)).trans ?_
+  exact (toPseudofunctor_comp_arr_of_right _ (pullObjIso_inv_arr _ _ _ _ _)).trans
+    (D_hom_arr _ _ _ _ _ _)
 
 variable [(toPseudofunctor.{w'} G).IsPrestack J]
 
@@ -390,8 +390,8 @@ lemma arrow_pullFunctor_map (q : V ⟶ U) {A B : Obj.{w} J (toPseudofunctor.{w'}
       arrow φ (a ≫ pullback.fst _ _) (b ≫ pullback.fst _ _) (by
         simp only [Category.assoc, pullback.condition, reassoc_of% h]) := by
   refine (congrArg Fiber.Hom.arr (Obj.app_pullFunctor_map q φ a b h _ _ rfl rfl)).trans ?_
-  refine (toPseudofunctor_comp_arr_of_left _ (arr_pullObjIso_hom _ _ _ _ _)).trans ?_
-  exact toPseudofunctor_comp_arr_of_right _ (arr_pullObjIso_inv _ _ _ _ _)
+  refine (toPseudofunctor_comp_arr_of_left _ (pullObjIso_hom_arr _ _ _ _ _)).trans ?_
+  exact toPseudofunctor_comp_arr_of_right _ (pullObjIso_inv_arr _ _ _ _ _)
 
 /-- The arrows of the identity comparison of pullback functors are transition arrows. -/
 @[simp]
@@ -402,8 +402,8 @@ lemma arrow_pullFunctorId_hom_app (A : Obj.{w} J (toPseudofunctor.{w'} G) U) ⦃
       transition A (a ≫ pullback.fst _ _) b (by
         rw [← h, Category.assoc, pullback.condition, Category.comp_id]) := by
   refine (congrArg Fiber.Hom.arr (Obj.app_pullFunctorId_hom_app U A a b h _ rfl)).trans ?_
-  exact (toPseudofunctor_comp_arr_of_left _ (arr_pullObjIso_hom _ _ _ _ _)).trans
-    (arr_D_hom _ _ _ _ _ _)
+  exact (toPseudofunctor_comp_arr_of_left _ (pullObjIso_hom_arr _ _ _ _ _)).trans
+    (D_hom_arr _ _ _ _ _ _)
 
 /-- The arrows of the composition comparison of pullback functors are transition arrows. -/
 @[simp]
@@ -418,11 +418,11 @@ lemma arrow_pullFunctorComp_hom_app {W : C} (q : V ⟶ U) (r : W ⟶ V) (rq : W 
           reassoc_of% h]) := by
   refine (congrArg Fiber.Hom.arr
     (Obj.app_pullFunctorComp_hom_app q r rq hq A a b h _ _ _ rfl rfl rfl)).trans ?_
-  refine (toPseudofunctor_comp_arr_of_left _ (arr_pullObjIso_hom _ _ _ _ _)).trans ?_
+  refine (toPseudofunctor_comp_arr_of_left _ (pullObjIso_hom_arr _ _ _ _ _)).trans ?_
   refine (toPseudofunctor_comp_arr_of_right _
-    ((toPseudofunctor_comp_arr_of_left _ (arr_pullObjIso_inv _ _ _ _ _)).trans
-      ((arr_pullObjIso_inv _ _ _ _ _).trans ?_))).trans ((arr_D_hom _ _ _ _ _ _).trans ?_)
-  · exact congrArg (G.e.app _) (as_eq_of_arr_eq (arr_pullObjIso_inv _ _ _ _ rfl)).symm
+    ((toPseudofunctor_comp_arr_of_left _ (pullObjIso_inv_arr _ _ _ _ _)).trans
+      ((pullObjIso_inv_arr _ _ _ _ _).trans ?_))).trans ((D_hom_arr _ _ _ _ _ _).trans ?_)
+  · exact congrArg (G.e.app _) (as_eq_of_arr_eq (pullObjIso_inv_arr _ _ _ _ rfl)).symm
   · simp only [Category.assoc]
 
 end Pullback
