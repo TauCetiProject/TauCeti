@@ -5,28 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Sites.Big.StructureSheaf
-public import TauCeti.AlgebraicGeometry.Sites.Fpqc
+public import TauCeti.AlgebraicGeometry.Sites.Etale.AdditiveGroup
 
-public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
-public import Mathlib.CategoryTheory.Sites.ConstantSheaf
-public import Mathlib.CategoryTheory.Sites.EpiMono
-
-public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
-
-import Mathlib.CategoryTheory.Sites.LocallyBijective
-import Mathlib.Algebra.Category.Grp.EpiMono
-import Mathlib.Algebra.Category.Grp.Abelian
 import TauCeti.Algebra.CharP.ZModCast
 import Mathlib.FieldTheory.Finite.Basic
-import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Sites.Small
 import TauCeti.AlgebraicGeometry.Sites.Big.Frobenius
 import TauCeti.RingTheory.LocalRing.ArtinSchreier
 
 import TauCeti.RingTheory.Etale.ArtinSchreier
-import Mathlib.AlgebraicGeometry.Morphisms.Flat
-import Mathlib.AlgebraicGeometry.Cover.MorphismProperty
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
 import TauCeti.CategoryTheory.Sites.LocallyBijective
 
@@ -109,10 +96,6 @@ theorem exists_etale_cover_artinSchreier_root {X : Scheme.{u}} {p : ℕ}
   simp
 
 variable (S : Scheme.{u})
-
-/-- The additive group of the structure sheaf on the small étale site. -/
-noncomputable abbrev GaEtale : Sheaf (smallEtaleTopology S) AddCommGrpCat.{u} :=
-  (restrictSmallEtale S).obj (Ga S)
 
 /-- The difference between Frobenius and the identity on the small étale site. -/
 noncomputable def artinSchreierHom (p : ℕ) [Fact p.Prime] (hchar : (p : Γ(S, ⊤)) = 0) :
@@ -336,8 +319,10 @@ lemma artinSchreierInclusion_app_toSheafify (p : ℕ) [Fact p.Prime]
     erw [← Category.assoc, toSheafify_sheafifyLift, artinSchreierConstToKernel_comp]
   exact DFunLike.congr_fun (congrArg (fun m ↦ (m.app (op U)).hom) h) c
 
+-- The source and target of H.δ depend on the third and first terms. They must reduce
+-- to the additive and constant sheaves for simp to match applications of H.δ.
 /-- The complex formed by the inclusion of constants and the Artin–Schreier map. -/
-noncomputable def artinSchreierComplex (p : ℕ) [Fact p.Prime] (hchar : (p : Γ(S, ⊤)) = 0) :
+noncomputable abbrev artinSchreierComplex (p : ℕ) [Fact p.Prime] (hchar : (p : Γ(S, ⊤)) = 0) :
     ShortComplex (Sheaf (smallEtaleTopology S) AddCommGrpCat.{u}) :=
   ShortComplex.mk (artinSchreierInclusion S p hchar) (artinSchreierHom S p hchar) (by
     simp only [artinSchreierInclusion, Category.assoc, kernel.condition, Limits.comp_zero])
@@ -359,13 +344,13 @@ theorem artinSchreierComplex_X₃ (p : ℕ) [Fact p.Prime] (hchar : (p : Γ(S, �
 
 @[simp]
 theorem artinSchreierComplex_f (p : ℕ) [Fact p.Prime] (hchar : (p : Γ(S, ⊤)) = 0) :
-    HEq (artinSchreierComplex S p hchar).f (artinSchreierInclusion S p hchar) :=
-  (HEq.rfl)
+    (artinSchreierComplex S p hchar).f = artinSchreierInclusion S p hchar :=
+  (rfl)
 
 @[simp]
 theorem artinSchreierComplex_g (p : ℕ) [Fact p.Prime] (hchar : (p : Γ(S, ⊤)) = 0) :
-    HEq (artinSchreierComplex S p hchar).g (artinSchreierHom S p hchar) :=
-  (HEq.rfl)
+    (artinSchreierComplex S p hchar).g = artinSchreierHom S p hchar :=
+  (rfl)
 
 /-- The Artin–Schreier sequence on the small étale site is short exact. -/
 @[stacks 0A3J]
