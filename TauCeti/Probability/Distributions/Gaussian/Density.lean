@@ -57,7 +57,8 @@ finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFRe
   expression at `c • S`, for every real `c` and every `S`; it is a Lebesgue density of
   `multivariateGaussian m (c • S)` only when `(c • S).PosDef`;
 * `TauCeti.Probability.log_multivariateGaussianPDFReal_smul` — for `c > 0` and `det S > 0`, the
-  log-density of `N(m, c • S)`;
+  logarithm of the density expression at `c • S` (the log-density of
+  `multivariateGaussian m (c • S)` when `S.PosDef`);
 * `TauCeti.Probability.multivariateGaussianPDFReal_sub_smul` — the centered isotropic likelihood
   `φ_v(y - c • x)` is a constant multiple of the density of `N(c⁻¹ • y, (v / c ^ 2) • 1)` at `x`;
 * `TauCeti.Probability.hasGradientAt_multivariateGaussianPDFReal` and
@@ -176,9 +177,11 @@ theorem multivariateGaussianPDFReal_smul (c : ℝ) (m x : EuclideanSpace ℝ ι)
   rw [multivariateGaussianPDFReal_def, Matrix.det_smul, Matrix.nonsing_inv_smul]
   simp [inner_smul_right]
 
-/-- **The log-density in a scale family.** For `c > 0` and `det S > 0`,
+/-- **The log-density in a scale family.** For `c > 0` and `det S > 0`, the logarithm of the
+density expression at `c • S` is
 `log φ_{m, c S}(x) = −(n/2) log 2π − (log det S)/2 − (n/2) log c − ⟪x − m, S⁻¹(x − m)⟫/(2c)`,
-where `n` is the dimension. -/
+where `n` is the dimension. It is the log-density of `multivariateGaussian m (c • S)` when
+`S.PosDef`. -/
 theorem log_multivariateGaussianPDFReal_smul {c : ℝ} (hc : 0 < c) (hS : 0 < S.det)
     (m x : EuclideanSpace ℝ ι) :
     Real.log (multivariateGaussianPDFReal m (c • S) x) =

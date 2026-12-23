@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Statistics.Spatial.Kriging.ClosedForm
 import TauCeti.Analysis.Matrix.PosSemidef.EqualityConstrained
+import TauCeti.Analysis.SpecialFunctions.Log.SubMulLog
 import TauCeti.LinearAlgebra.Matrix.Determinant.OrthogonalComplement
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
@@ -189,12 +190,9 @@ theorem remlLogLik_smul_lt (hS : S.PosDef) (hX : Function.Injective X.mulVec)
   rw [remlLogLik_smul hs.ne' hS.det_pos.ne' hXSX,
     remlLogLik_smul (div_pos hQ0 hm).ne' hS.det_pos.ne' hXSX, hQ]
   set m := (Fintype.card ι : ℝ) - Fintype.card κ
-  -- `log t < t - 1` at the ratio `t = (Q / m) / s ≠ 1`
-  have hlog := Real.log_lt_sub_one_of_pos (div_pos (div_pos hQ0 hm) hs)
-    fun h ↦ hne ((div_eq_one_iff_eq hs.ne').1 h).symm
-  rw [Real.log_div (div_pos hQ0 hm).ne' hs.ne'] at hlog
-  have h1 := mul_lt_mul_of_pos_left hlog hm
-  have h2 : m * (Q / m / s - 1) = Q / s - m := by field_simp
+  -- the strict minimum of `σ ↦ m log σ + m (Q / m) / σ` at `σ = Q / m`
+  have h := Real.mul_log_add_lt_mul_log_add_mul_div hm (div_pos hQ0 hm) hs hne
+  have h2 : m * (Q / m) / s = Q / s := by field_simp
   have h3 : Q / (Q / m) = m := by field_simp
   rw [h3]
   linarith
