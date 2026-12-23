@@ -375,13 +375,6 @@ theorem isVertex_of_val_ne_zero {u : List ℕ} (hu : T.val u ≠ 0) : T.IsVertex
 theorem not_isVertex_append_zero (u : List ℕ) : ¬T.IsVertex (u ++ [0]) := by
   simp
 
-/-- When `[j]` is not a vertex, the subtree at `[j]` has the zero degree function: it is the
-one-vertex tree. -/
-theorem val_child_eq_zero {j : ℕ} (hj : ¬T.IsVertex [j]) : (T.child j).val = 0 := by
-  funext u
-  rw [val_child_apply, Pi.zero_apply]
-  exact val_eq_zero_of_not_isVertex fun h ↦ hj (IsVertex.of_append (u := [j]) (v := u) h)
-
 /-- The vertices of `prune d` are the addresses of `d`. -/
 @[simp] theorem isVertex_prune {d : List ℕ → ℕ} {u : List ℕ} :
     (prune d).IsVertex u ↔ IsAddress d u := by
