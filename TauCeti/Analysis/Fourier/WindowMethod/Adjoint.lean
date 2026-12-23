@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.WindowMethod.BSpline
+public import TauCeti.Analysis.Fourier.WindowMethod
 
 /-!
 # The adjoint of the window method
@@ -21,8 +21,7 @@ conjugated data.
 
 The error is that of the window method: by the expansion of the grid averages of the window in
 aliases (`TauCeti.hasSum_fourierCoeffOn_aliases_and_norm_sub_le`),
-`|h(k) - H(k)| ≤ ∑ⱼ |fⱼ| ∑_{r ≠ 0} |c_{k + rn'}(w)| / |cₖ(w)|`. For the B-spline window this is at
-most `4 (n / (n' - n))^{2m} ∑ⱼ |fⱼ|` on the band `-n ≤ k < n`, for `n < n'`.
+`|h(k) - H(k)| ≤ ∑ⱼ |fⱼ| ∑_{r ≠ 0} |c_{k + rn'}(w)| / |cₖ(w)|`.
 
 ## Main definitions
 
@@ -32,8 +31,6 @@ most `4 (n / (n' - n))^{2m} ∑ⱼ |fⱼ|` on the band `-n ≤ k < n`, for `n < 
 
 * `TauCeti.sum_mul_nfftApprox_eq_sum_mul_nfftAdjointApprox`: the transpose relation.
 * `TauCeti.norm_sub_nfftAdjointApprox_le`: the aliasing error bound for a general window.
-* `TauCeti.norm_sub_nfftAdjointApprox_bsplineWindow_le`: the error bound on a band for the B-spline
-  window.
 
 ## References
 
@@ -64,6 +61,18 @@ theorem nfftAdjointApprox_def (n' : ℕ) (w : ℝ → ℂ) (x : ι → ℝ) (f :
       (∑ j, f j * w (x j - 2 * π * l / n')) * cexp (2 * π * I * k * l / n')) /
         AddCircle.fourierCoeffOn two_pi_pos w k :=
   (rfl)
+
+/-- On the empty grid the adjoint approximation vanishes. -/
+@[simp]
+theorem nfftAdjointApprox_zero_grid (w : ℝ → ℂ) (x : ι → ℝ) (f : ι → ℂ) (k : ℤ) :
+    nfftAdjointApprox 0 w x f k = 0 := by
+  simp [nfftAdjointApprox_def]
+
+/-- For zero data the adjoint approximation vanishes. -/
+@[simp]
+theorem nfftAdjointApprox_zero_data (n' : ℕ) (w : ℝ → ℂ) (x : ι → ℝ) (k : ℤ) :
+    nfftAdjointApprox n' w x 0 k = 0 := by
+  simp [nfftAdjointApprox_def]
 
 /-- The adjoint window method is the combination `∑ⱼ fⱼ Aₖ(xⱼ) / cₖ(w)` of the grid averages
 `Aₖ(x) = n'⁻¹ ∑_{l < n'} e^{2πikl/n'} w(x - 2πl/n')`. -/
@@ -100,51 +109,8 @@ theorem norm_sub_nfftAdjointApprox_le {n' : ℕ} (hn' : 0 < n') {w : ℝ → ℂ
           ‖AddCircle.fourierCoeffOn two_pi_pos w k‖) * ∑ j, ‖f j‖ := by
   rw [nfftAdjointApprox_eq_sum, ← sum_sub_distrib, Finset.mul_sum]
   refine (norm_sum_le _ _).trans (sum_le_sum fun j _ ↦ ?_)
-  have hbound := (hasSum_fourierCoeffOn_aliases_and_norm_sub_le hwper hw hws hn' k (x j)).2
-  set c := AddCircle.fourierCoeffOn two_pi_pos w
-  have hite : (∑' r : ℤ, if r = 0 then 0 else ‖c (k + r * n')‖ / ‖c k‖) =
-      (∑' r : ℤ, if r = 0 then 0 else ‖c (k + r * n')‖) / ‖c k‖ := by
-    rw [← tsum_div_const]
-    exact tsum_congr fun r ↦ by split_ifs <;> simp
-  rw [← mul_sub, norm_mul, mul_comm, hite]
-  refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-  rw [← mul_div_cancel_left₀ (cexp (k * x j * I)) hk, ← sub_div, norm_div, norm_sub_rev]
-  gcongr
-
-/-- **Error of the adjoint window method with the B-spline window, at one frequency.** For `m ≥ 1`
-and `|k| < n'`, the adjoint window method with the periodized B-spline window differs from
-`∑ⱼ fⱼ e^{ikxⱼ}` by at most `4 (|k| / (n' - |k|))^{2m} ∑ⱼ ‖fⱼ‖`. -/
-theorem norm_sub_nfftAdjointApprox_bsplineWindow_le_of_abs_lt {n' m : ℕ} (hm : 1 ≤ m) {k : ℤ}
-    (hk : |k| < n') (x : ι → ℝ) (f : ι → ℂ) :
-    ‖(∑ j, f j * cexp (k * x j * I)) -
-        nfftAdjointApprox n' (periodize (2 * π) fun y ↦ (bsplineWindow n' m y : ℂ)) x f k‖ ≤
-      4 * (|(k : ℝ)| / (n' - |(k : ℝ)|)) ^ (2 * m) * ∑ j, ‖f j‖ := by
-  have hn' : 0 < n' := by exact_mod_cast (abs_nonneg k).trans_lt hk
-  refine (norm_sub_nfftAdjointApprox_le hn'
-    (continuous_periodize_bsplineWindow hn'.ne' hm).continuousOn (periodic_periodize _ _)
-    (summable_norm_fourierCoeffOn_periodize_bsplineWindow hn'.ne' hm)
-    (fourierCoeffOn_periodize_bsplineWindow_ne_zero hm hk) x f).trans ?_
-  gcongr
-  exact tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le hm hk
-
-/-- **Error of the adjoint window method with the B-spline window.** For `n < n'`, `m ≥ 1` and `k`
-in the band `-n ≤ k < n`, the adjoint window method with the periodized B-spline window
-`φ(x) = M_{2m}(n' x / (2π))` differs from `∑ⱼ fⱼ e^{ikxⱼ}` by at most
-`4 (n / (n' - n))^{2m} ∑ⱼ ‖fⱼ‖`. -/
-theorem norm_sub_nfftAdjointApprox_bsplineWindow_le {n n' m : ℕ} (hn : n < n') (hm : 1 ≤ m)
-    {k : ℤ} (hk : k ∈ band n) (x : ι → ℝ) (f : ι → ℂ) :
-    ‖(∑ j, f j * cexp (k * x j * I)) -
-        nfftAdjointApprox n' (periodize (2 * π) fun y ↦ (bsplineWindow n' m y : ℂ)) x f k‖ ≤
-      4 * ((n : ℝ) / (n' - n)) ^ (2 * m) * ∑ j, ‖f j‖ := by
-  have hkn : |k| ≤ n := by
-    rw [mem_band] at hk
-    rw [abs_le]
-    omega
-  have hkn' : |(k : ℝ)| ≤ n := by exact_mod_cast hkn
-  have hnn : (0 : ℝ) < n' - n := sub_pos.2 (by exact_mod_cast hn)
-  refine (norm_sub_nfftAdjointApprox_bsplineWindow_le_of_abs_lt hm
-    (hkn.trans_lt (by omega)) x f).trans ?_
-  gcongr
-  exact div_nonneg (abs_nonneg _) (by linarith)
+  rw [← mul_sub, norm_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_right
+    (norm_exp_sub_gridAverage_div_fourierCoeffOn_le hn' hw hwper hws hk (x j)) (norm_nonneg _)
 
 end TauCeti
