@@ -31,6 +31,8 @@ direction in which it arrived.
 * `TauCeti.Manifold.edist_riemannianExp_lt_enorm_add_enorm` and
   `TauCeti.Manifold.dist_riemannianExp_lt_norm_add_norm`: **a broken radial path through `p` whose
   legs are not opposite is strictly longer than the distance between its endpoints.**
+* `TauCeti.Manifold.sameRay_curveVelocityWithin_maximalGeodesic_of_add_norm_le_dist`:
+  a minimizing radial continuation is aligned with the arriving geodesic velocity.
 
 ## References
 
@@ -176,6 +178,33 @@ theorem dist_riemannianExp_lt_norm_add_norm {p : M} {v w : TangentSpace I p}
   rwa [edist_dist, ← ofReal_norm, ← ofReal_norm,
     ← ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _),
     ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by positivity)] at h
+
+/-- If a positive-time geodesic segment followed by a radial segment realizes the distance
+from the starting point, the arriving geodesic velocity and the new radial vector lie on the
+same ray. It suffices that the distance is at least the sum of the two segment lengths. -/
+theorem sameRay_curveVelocityWithin_maximalGeodesic_of_add_norm_le_dist {p : M}
+    {v : TangentSpace I p} {s : ℝ} (hs : 0 < s) (hsJ : s ∈ geodesicInterval I M p v)
+    {w : TangentSpace I (maximalGeodesic I M p v s)}
+    (hw : w ∈ expDomain I M (maximalGeodesic I M p v s))
+    (hdist : s * ‖v‖ + ‖w‖ ≤ dist p (riemannianExp I M (maximalGeodesic I M p v s) w)) :
+    SameRay ℝ (curveVelocityWithin I (maximalGeodesic I M p v) (geodesicInterval I M p v) s)
+      w := by
+  set V := curveVelocityWithin I (maximalGeodesic I M p v) (geodesicInterval I M p v) s
+  have hzero : s + -s ∈ geodesicInterval I M p v := by
+    simpa only [add_neg_cancel] using zero_mem_geodesicInterval (I := I) (M := M) (p := p) (v := v)
+  have hback : (-s) • V ∈ expDomain I M (maximalGeodesic I M p v s) := by
+    rwa [← mem_geodesicInterval_iff_smul_mem_expDomain,
+      mem_geodesicInterval_maximalGeodesic_iff hsJ]
+  have hbackEq : riemannianExp I M (maximalGeodesic I M p v s) ((-s) • V) = p := by
+    rw [riemannianExp_smul, ← maximalGeodesic_add hsJ hzero, add_neg_cancel, maximalGeodesic_zero]
+  have hV : ‖V‖ = ‖v‖ := norm_curveVelocityWithin_maximalGeodesic hsJ
+  have hray : SameRay ℝ ((-s) • V) (-w) := by
+    by_contra h
+    have hlt := dist_riemannianExp_lt_norm_add_norm hback hw h
+    rw [hbackEq, norm_smul, hV, Real.norm_eq_abs, abs_neg, abs_of_pos hs] at hlt
+    exact (not_lt_of_ge hdist) hlt
+  rw [neg_smul, sameRay_neg_iff] at hray
+  simpa [inv_smul_smul₀ hs.ne'] using hray.pos_smul_left (inv_pos.2 hs)
 
 end Metric
 

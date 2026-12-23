@@ -59,17 +59,13 @@ theorem cosetPresheaf_positiveLoopToLoop_ext {ι : Type*} {R : CommAlgCat.{w} k}
   induction x using CategoryTheory.cosetPresheaf.induction_on with | h g =>
   induction y using CategoryTheory.cosetPresheaf.induction_on with | h g' =>
   refine (CategoryTheory.cosetPresheaf.mk_eq_mk_iff _ R g g').2 <|
-    mem_range_positiveLoopToLoop_app_iff.2 fun a n hn ↦ hf _ fun i ↦ ?_
+    mem_range_positiveLoopToLoop_app_of_forall_map f hf fun i ↦ ?_
   -- `rw` cannot rewrite in `h i`: the types of the cosets agree only after unfolding.
   have h1 := (CategoryTheory.cosetPresheaf.mk_eq_mk_iff _ _ _ _).1 <|
     (CategoryTheory.cosetPresheaf.map_mk _ _ g).symm.trans <|
       (h i).trans (CategoryTheory.cosetPresheaf.map_mk _ _ g')
-  have hpos : (loopGroup k H).map (f i) (g⁻¹ * g') ∈
-      ((positiveLoopToLoop k H).app _).hom.range := by
-    rw [map_mul, map_inv]
-    exact h1
-  have h0 := mem_range_positiveLoopToLoop_app_iff.1 hpos a n hn
-  rwa [coeff_loopGroup_map_apply] at h0
+  rw [map_mul, map_inv]
+  exact h1
 
 /-- **Injectivity on the cosets `LG / L⁺G`**: an injective map of coefficient algebras induces an
 injective map on the cosets. -/

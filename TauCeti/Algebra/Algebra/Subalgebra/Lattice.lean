@@ -30,6 +30,8 @@ by the preimage of `s`.
 
 The members `f i` of a family, viewed as elements of the subalgebra `Algebra.adjoin R (Set.range f)`
 that they generate, generate that subalgebra.
+More generally, a family in a subalgebra `S` whose values generate `S` in the ambient algebra
+generates `S`.
 
 Restricting a linear map whose image generates an algebra to a spanning family of submodules still
 yields an algebra-generating image.
@@ -60,6 +62,8 @@ a subalgebra by its nonzerodivisors.
   algebra.
 * `Algebra.adjoin_range_subtype_mk_eq_top`: the elements `⟨f i, _⟩` generate
   `Algebra.adjoin R (Set.range f)`.
+* `Algebra.adjoin_range_eq_top_of_adjoin_range_coe_eq`: a family in a subalgebra `S` whose values
+  generate `S` in the ambient algebra generates `S` as an algebra in its own right.
 * `TauCeti.Algebra.adjoin_range_sigma_eq_top`: restricting a linear map with algebra-generating
   range to a spanning family of submodules still has algebra-generating range.
 * `Submodule.smul_mem_of_mem_adjoin`: an `R`-submodule stable under the action of `s` is stable
@@ -130,6 +134,13 @@ theorem adjoin_range_subtype_mk_eq_top {ι : Type*} (f : ι → A) :
   congr 1
   ext x
   simp [Subtype.ext_iff, eq_comm]
+
+/-- A family `g` of elements of a subalgebra `S` generates `S` when its values generate `S` in
+the ambient algebra. -/
+theorem adjoin_range_eq_top_of_adjoin_range_coe_eq {α : Type*} {S : Subalgebra R A} (g : α → S)
+    (hg : adjoin R (Set.range fun a ↦ (g a : A)) = S) : adjoin R (Set.range g) = ⊤ :=
+  Subalgebra.map_injective (f := S.val) Subtype.val_injective <| by
+    rwa [AlgHom.map_adjoin, map_top, Subalgebra.range_val, ← Set.range_comp]
 
 end Algebra
 

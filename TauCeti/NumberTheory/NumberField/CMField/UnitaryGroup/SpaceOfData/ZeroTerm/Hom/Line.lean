@@ -60,6 +60,8 @@ gives Poisson's formula `∑_ξ θ₀(λ₊(ξ) f) = ∑_ξ θ₀(λ₋(ξ) f)`,
   and then `λ₊(α)`, respectively `λ₋(α)`, is a scalar times `ω_{a,b}(g, h) λ₊(v⁻¹ α u)`,
   respectively `ω_{a,b}(g, h) λ₋(v* α (u⁻¹)*)`; the scalar is a product of rank twists of `a`
   and `b` and of powers of the norms at `det u` and `det v`.
+* `TauCeti.IsotropicSplitting.lineTerm_pairWeilRep_one_adelicUnipotent`: `λ₊(α)` is invariant under
+  the adelic unipotent elements of the splitting `X` of `T′`.
 
 ## References
 
@@ -89,6 +91,10 @@ rank, combines the scalars into `|u|^{r+1}` times a function of `x = c u`, for b
 `u ∈ GL_p(𝔸)` and `v ∈ GL_q(𝔸)` on the frames, the characters `a`, `b` are independent, and the
 scalar is kept as the product of the factors of `u` and of `v`, which needs no condition on the
 ranks.
+
+The invariance under the unipotent elements is ported from
+`New.Exchange.lineTerm_pairWeil_radicalElement` in `src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of
+the same repository and commit, which treats one line in each space.
 -/
 
 public section
@@ -480,6 +486,39 @@ theorem lineTerm_pairWeilRep_adelicLevi (u : GL p (InfiniteAdeleRing E) × GL p 
       (m := v) (g₀ := h) (fun x ↦ X.adelicLevi_smul_kVec (v, h) x)
       (fun w ↦ ⟨0, by rw [adelicLevi_smul_coreVec, map_zero, add_zero]⟩),
     smul_smul, h₁, h₂, htwist, lineTerm_eq_zeroTerm_comp_homSlice, ContinuousLinearMap.comp_apply]
+
+include hθ hθ₁ hθ₀ in
+/-- **The terms along the line are invariant under the unipotent elements of `X`**: for a unit `j`
+of `E` with `star j = -j` and the adelic unipotent element `n_X(c, z)` of `X` for `j`,
+`λ₊(α)(ω_{a,b}(1, n_X(c, z)) f) = λ₊(α) f`. The form `θ` is invariant under the rational vectors of
+`Hom(S′, T′)`, `θ₁` and `θ₀` are theta functionals of `Hom(S, T′)` and `Hom(S, T)` for finite
+right-invariant measures, the zero terms are taken against right-invariant measures, and `E`
+contains primitive fourth and seventh roots of unity. -/
+theorem lineTerm_pairWeilRep_one_adelicUnipotent {j : Eˣ} (hj : star (j : E) = -j)
+    (c : Matrix m q (InfiniteAdeleRing E) × Matrix m q 𝔸ᶠ[E])
+    (z : Matrix q q (InfiniteAdeleRing E) × Matrix q q 𝔸ᶠ[E])
+    (α : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E])
+    (f : W.spaceOfData (pairSigns t' s')) :
+    A.lineTerm X W μ μ' θ θ₁ θ₀ α
+        (W.pairWeilRep s' t' a b h₄ h₇ (1, X.adelicUnipotent hj c z) f) =
+      A.lineTerm X W μ μ' θ θ₁ θ₀ α f := by
+  -- `n_X(c, z)` fixes the adelic frames `k` of `X`, hence so does its inverse.
+  have h₁ : (((X.adelicUnipotent hj c z : GL m' (InfiniteAdeleRing E) × GL m' 𝔸ᶠ[E]).1⁻¹ :
+      GL m' _) : Matrix m' m' _) * (X.infiniteSplitting.k * α.1) = X.infiniteSplitting.k * α.1 := by
+    rw [← GeneralLinearGroup.smul_def, inv_smul_eq_iff, GeneralLinearGroup.smul_def,
+      X.adelicUnipotent_fst hj c z, ← Matrix.mul_assoc, unipotent_mul_k]
+  have h₂ : (((X.adelicUnipotent hj c z : GL m' (InfiniteAdeleRing E) × GL m' 𝔸ᶠ[E]).2⁻¹ :
+      GL m' _) : Matrix m' m' _) * (X.finiteSplitting.k * α.2) = X.finiteSplitting.k * α.2 := by
+    rw [← GeneralLinearGroup.smul_def, inv_smul_eq_iff, GeneralLinearGroup.smul_def,
+      X.adelicUnipotent_snd hj c z, ← Matrix.mul_assoc, unipotent_mul_k]
+  -- It acts on the core of `X` as `1` modulo `k`, so the zero term law applies with `m = 1`.
+  rw [lineTerm_eq_zeroTerm_comp_homSlice, ContinuousLinearMap.comp_apply,
+    A.homSlice_pairWeilRep_one_left T' W μ hθ h₄ h₇ hθ₁, h₁, h₂,
+    ← div_mul_cancel b (normOneAutomorphicRestriction W.υ ^ Fintype.card q),
+    zeroTerm_homTarget_pairWeilRep_of_smul_kVec X S W μ' hθ₁.isLatticeInvariant h₄ h₇ hθ₀ _ _
+      (m := 1) (g₀ := 1) (fun v ↦ by simp [Prod.adelicMulVec_apply])
+      (fun w ↦ ⟨_, by rw [X.adelicUnipotent_smul_coreVec hj, one_smul]⟩)]
+  simp [Prod.mk_one_one]
 
 end Positive
 
