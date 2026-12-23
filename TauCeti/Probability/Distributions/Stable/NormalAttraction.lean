@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
-public import TauCeti.Probability.Distributions.Stable.Basic
-public import TauCeti.Probability.InfinitelyDivisible.Stable
+public import TauCeti.Probability.Distributions.Stable.Sum
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Moments
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Stable.PDF
 import TauCeti.Probability.Independence.CharacteristicFunction
@@ -28,8 +26,8 @@ with the characteristic function `ψ` of `ν` to first order at the origin:
 
 Indeed, `n |t / a n| ^ α = |t| ^ α`, so `n |φ(t / a n) - ψ(t / a n)| → 0` for every `t`, and
 `|z ^ n - w ^ n| ≤ n |z - w|` for `|z|, |w| ≤ 1` replaces `φ(t / a n) ^ n` by `ψ(t / a n) ^ n`. The
-stability relation says that the latter is `ψ(t)` up to the phase of the centering constant
-`b n = stableCentering α β s m n`, which is computed here; at `α = 1` it is `(2 / π) β s n log n`.
+stability relation `TauCeti.Probability.iidSumLaw_stableMeasure_eq_map` says that the latter is
+`ψ(t)` up to the phase of the centering constant `b n = stableCentering α β s m n`.
 Attraction with norming proportional to `n ^ (1 / α)` is called *normal* attraction.
 
 Two further facts are used in local limit theorems. If `φ(0) = 1`, then the criterion forces the
@@ -37,28 +35,20 @@ shape parameters to be valid, `0 < α ≤ 2` and `|β| ≤ 1`; and if moreover `
 `|φ(t)| ≤ exp (-s ^ α |t| ^ α / 2)` for `t` near `0`.
 
 For a symmetric limit, `β = m = 0`, one has `ψ(t) = exp (-|s t| ^ α)`, and the criterion becomes
-`(1 - φ(t)) / |t| ^ α → s ^ α` as `t → 0`. For `s > 0` this again forces `0 < α ≤ 2`: for `α > 2`
-the second moment of the law would vanish. The symmetric law is strictly stable, so that no
+`(1 - φ(t)) / |t| ^ α → s ^ α` as `t → 0`. For `s > 0` this again forces `0 < α ≤ 2`
+(`TauCeti.mem_Ioc_of_tendsto_one_sub_charFun_div`). The symmetric law is strictly stable, so that no
 centering is needed: `b n = 0`.
-
-## Main definitions
-
-* `TauCeti.Probability.stableCentering`: the centering constants `b n` of `stableMeasure α β s m`.
 
 ## Main results
 
 * `TauCeti.Probability.mem_Ioc_and_abs_le_one_of_isLittleO_sub_charFun_stableMeasure`: the criterion
   forces valid shape parameters.
-* `TauCeti.Probability.mem_Ioc_of_tendsto_one_sub_charFun_div`: if `(1 - φ(t)) / |t| ^ α` has a
-  nonzero limit at `0`, then `0 < α ≤ 2`.
 * `TauCeti.Probability.isLittleO_sub_charFun_stableMeasure_of_tendsto`: the criterion for a
   symmetric limit.
 * `TauCeti.Probability.eventually_norm_le_exp_of_isLittleO_sub_charFun_stableMeasure`: the bound of
   `|φ|` near the origin.
-* `TauCeti.Probability.iidSumLaw_stableMeasure_eq_map`: the stability relation of
-  `stableMeasure α β s m`, with these centering constants.
-* `TauCeti.Probability.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure`: convergence
-  in distribution of `(X 0 + ⋯ + X (n - 1) - b n) / n ^ (1 / α)` to the stable law.
+* `ProbabilityTheory.iIndepFun.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure`:
+  convergence in distribution of `(X 0 + ⋯ + X (n - 1) - b n) / n ^ (1 / α)` to the stable law.
 
 ## References
 
@@ -116,53 +106,10 @@ theorem eventually_norm_le_exp_of_isLittleO_sub_charFun_stableMeasure (hs : 0 < 
   rw [show -((s : ℝ) ^ α / 2) * |t| ^ α = -(|s * t| ^ α / 2) by rw [← hst]; ring]
   nlinarith [Real.add_one_le_exp (-(|s * t| ^ α / 2))]
 
-/-- If the characteristic function `φ` of a probability measure on `ℝ` satisfies
-`(1 - φ t) / |t| ^ α → c` as `t → 0`, with `c ≠ 0`, then `0 < α ≤ 2`. -/
-theorem mem_Ioc_of_tendsto_one_sub_charFun_div {μ : Measure ℝ} [IsProbabilityMeasure μ] {c : ℂ}
-    (hc : c ≠ 0) (hμ : Tendsto (fun t ↦ (1 - charFun μ t) / (|t| ^ α : ℝ)) (𝓝[≠] 0) (𝓝 c)) :
-    α ∈ Set.Ioc 0 2 := by
-  constructor
-  · -- If `α ≤ 0`, then `|t| ^ α ≥ 1` near `0`, and the quotient tends to `0`.
-    by_contra! hα
-    have h0 : Tendsto (fun t ↦ 1 - charFun μ t) (𝓝[≠] 0) (𝓝 0) := by
-      simpa using (((continuous_charFun (μ := μ)).tendsto 0).const_sub 1).mono_left
-        nhdsWithin_le_nhds
-    refine hc (tendsto_nhds_unique hμ (squeeze_zero_norm' ?_
-      (tendsto_zero_iff_norm_tendsto_zero.1 h0)))
-    filter_upwards [self_mem_nhdsWithin,
-      nhdsWithin_le_nhds (Metric.closedBall_mem_nhds (0 : ℝ) one_pos)] with t ht ht1
-    rw [mem_closedBall_zero_iff, Real.norm_eq_abs] at ht1
-    have h1 := Real.one_le_rpow_of_pos_of_le_one_of_nonpos (abs_pos.2 ht) ht1 hα
-    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (zero_le_one.trans h1)]
-    exact div_le_self (norm_nonneg _) h1
-  · -- If `α > 2`, then `1 - φ t = O(|t| ^ α) = o(t ^ 2)`, so `μ` is the point mass at `0`.
-    by_contra! hα
-    have hO : (fun t ↦ 1 - charFun μ t) =O[𝓝 0] fun t ↦ |t| ^ α := by
-      rw [← nhdsNE_sup_pure, isBigO_sup]
-      refine ⟨Complex.isBigO_ofReal_right.1 (isBigO_of_div_tendsto_nhds ?_ c hμ),
-        isBigO_pure.2 (by simp)⟩
-      filter_upwards [self_mem_nhdsWithin] with t ht h
-      exact absurd h (Complex.ofReal_ne_zero.2 (Real.rpow_pos_of_pos (abs_pos.2 ht) α).ne')
-    have ho : (fun t : ℝ ↦ |t| ^ α) =o[𝓝 0] fun t ↦ t ^ 2 := by
-      refine isLittleO_of_tendsto (fun t ht ↦ ?_) ?_
-      · rw [pow_eq_zero_iff two_ne_zero |>.1 ht, abs_zero, Real.zero_rpow (by linarith)]
-      · have h : Tendsto (fun t : ℝ ↦ |t| ^ (α - 2)) (𝓝 0) (𝓝 0) := by
-          simpa [Real.zero_rpow (sub_pos.2 hα).ne'] using
-            (continuous_abs.rpow_const fun _ ↦ .inr (sub_pos.2 hα).le).tendsto (0 : ℝ)
-        refine h.congr fun t ↦ ?_
-        rw [Real.rpow_sub' (abs_nonneg t) (sub_pos.2 hα).ne', Real.rpow_two, sq_abs]
-    have hae : ∀ᵐ x ∂μ, x = 0 := by
-      refine ae_eq_zero_of_isLittleO_sub_re_charFun
-        ((isBigO_of_le _ fun t ↦ ?_).trans_isLittleO (hO.trans_isLittleO ho))
-      simpa using Complex.abs_re_le_norm (1 - charFun μ t)
-    have h1 (t : ℝ) : charFun μ t = 1 := by
-      rw [charFun_apply_real, integral_congr_ae (g := fun _ ↦ 1) (hae.mono fun x hx ↦ by simp [hx])]
-      simp
-    exact hc (tendsto_nhds_unique hμ (by simp [h1]))
-
-/-- **The symmetric criterion.** If `φ 0 = 1` and `(1 - φ t) / |t| ^ α → s ^ α` as `t → 0`, then
-`φ` agrees with the characteristic function `exp (-|s t| ^ α)` of the symmetric stable law
-`stableMeasure α 0 s 0` up to `o(|t| ^ α)`. -/
+/-- **The symmetric criterion.** Let `0 < α ≤ 2`. If `φ 0 = 1` and
+`(1 - φ t) / |t| ^ α → s ^ α` as `t → 0`, then `φ` agrees with the characteristic
+function `exp (-|s t| ^ α)` of the symmetric stable law `stableMeasure α 0 s 0` up to
+`o(|t| ^ α)`. -/
 theorem isLittleO_sub_charFun_stableMeasure_of_tendsto (hα : α ∈ Set.Ioc 0 2) {φ : ℝ → ℂ}
     (h0 : φ 0 = 1)
     (hφ : Tendsto (fun t ↦ (1 - φ t) / (|t| ^ α : ℝ)) (𝓝[≠] 0) (𝓝 ((s : ℝ) ^ α : ℝ))) :
@@ -190,81 +137,21 @@ theorem isLittleO_sub_charFun_stableMeasure_of_tendsto (hα : α ∈ Set.Ioc 0 2
   push_cast
   ring
 
-/-- The centering constants of the stable law `ν = stableMeasure α β s m`: for `n ≥ 1` and valid
-shape parameters, the sum of `n` independent draws from `ν` has the law of
-`n ^ (1 / α) Y + stableCentering α β s m n`, for `Y` of law `ν`. Away from `α = 1` they are
-`(n - n ^ (1 / α)) μ`, where `μ` is the `S₁` location of `ν`; for `α = 1` they are
-`(2 / π) β s n log n`. -/
-noncomputable def stableCentering (α β : ℝ) (s : ℝ≥0) (m : ℝ) (n : ℕ) : ℝ :=
-  if α = 1 then 2 / Real.pi * β * s * (n * Real.log n)
-  else (n - (n : ℝ) ^ α⁻¹) * stableS1Location α β s m
+end TauCeti.Probability
 
-/-- The centering constants away from `α = 1`. -/
-theorem stableCentering_of_ne_one (hα : α ≠ 1) (β : ℝ) (s : ℝ≥0) (m : ℝ) (n : ℕ) :
-    stableCentering α β s m n = (n - (n : ℝ) ^ α⁻¹) * stableS1Location α β s m :=
-  ite_eq_right hα
+namespace ProbabilityTheory
 
-/-- The logarithmic centering constants at `α = 1`. They do not depend on the location. -/
-theorem stableCentering_one (β : ℝ) (s : ℝ≥0) (m : ℝ) (n : ℕ) :
-    stableCentering 1 β s m n = 2 / Real.pi * β * s * (n * Real.log n) :=
-  ite_eq_left rfl
+open TauCeti TauCeti.Probability
 
-/-- The symmetric stable law `stableMeasure α 0 s 0` is strictly stable: it needs no centering. -/
-@[simp]
-theorem stableCentering_zero_skew_zero_location (α : ℝ) (s : ℝ≥0) (n : ℕ) :
-    stableCentering α 0 s 0 n = 0 := by
-  rcases eq_or_ne α 1 with rfl | hα
-  · simp [stableCentering_one]
-  · simp [stableCentering_of_ne_one hα, stableS1Location_of_ne_one hα]
-
-/-- **The stability relation with explicit centering.** The sum of `n ≥ 1` independent draws from
-`stableMeasure α β s m` has the law of `n ^ (1 / α) Y + stableCentering α β s m n`, for `Y` of law
-`stableMeasure α β s m`. For invalid shape parameters both sides are the zero measure. -/
-theorem iidSumLaw_stableMeasure_eq_map (α β : ℝ) (s : ℝ≥0) (m : ℝ) {n : ℕ} (hn : 0 < n) :
-    iidSumLaw (stableMeasure α β s m) n =
-      (stableMeasure α β s m).map fun x ↦ (n : ℝ) ^ α⁻¹ * x + stableCentering α β s m n := by
-  refine (iidSumLaw_eq_map_mul_add_iff_charFun _ n _ _).2 fun t ↦ ?_
-  by_cases hv : α ∈ Set.Ioc 0 2 ∧ |β| ≤ 1
-  swap
-  · simp [stableMeasure_of_not_valid hv, hn.ne']
-  obtain ⟨hα, hβ⟩ := hv
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  rw [charFun_stableMeasure hα hβ, charFun_stableMeasure hα hβ, ← Complex.exp_natCast_mul,
-    ← Complex.exp_add]
-  congr 1
-  rcases eq_or_ne α 1 with rfl | hα1
-  · rw [stableCharacteristicExponent_add_location_eq_s1_one,
-      stableCharacteristicExponent_add_location_eq_s1_one, stableCentering_one, inv_one,
-      Real.rpow_one]
-    rcases eq_or_ne t 0 with rfl | ht
-    · simp
-    rw [mul_left_comm (s : ℝ), abs_mul (n : ℝ), abs_mul (n : ℝ), Nat.abs_cast,
-      Real.log_mul hn'.ne' (abs_ne_zero.2 ht)]
-    push_cast
-    ring
-  · have hscale : |s * ((n : ℝ) ^ α⁻¹ * t)| ^ α = n * |s * t| ^ α := by
-      rw [mul_left_comm, Real.abs_mul_rpow, abs_of_pos (Real.rpow_pos_of_pos hn' _),
-        Real.rpow_inv_rpow hn'.le hα.1.ne']
-    have hsign : Real.sign ((n : ℝ) ^ α⁻¹ * t) = Real.sign t := by
-      have ha : 0 < (n : ℝ) ^ α⁻¹ := Real.rpow_pos_of_pos hn' _
-      rcases lt_trichotomy t 0 with ht | rfl | ht
-      · rw [Real.sign_of_neg (mul_neg_of_pos_of_neg ha ht), Real.sign_of_neg ht]
-      · rw [mul_zero]
-      · rw [Real.sign_of_pos (mul_pos ha ht), Real.sign_of_pos ht]
-    rw [stableCharacteristicExponent_add_location_eq_s1_of_ne_one hα1 hα.1.ne',
-      stableCharacteristicExponent_add_location_eq_s1_of_ne_one hα1 hα.1.ne', hscale, hsign,
-      stableCentering_of_ne_one hα1]
-    push_cast
-    ring
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+variable {α β m : ℝ} {s : ℝ≥0} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+  [IsProbabilityMeasure P]
 
 /-- **Normal attraction to a stable law.** Let `X 0, X 1, …` be independent identically distributed
 real random variables whose characteristic function agrees with that of the stable law
 `ν = stableMeasure α β s m` up to `o(|t| ^ α)` at `0`. Then
 `(X 0 + ⋯ + X (n - 1) - b n) / n ^ (1 / α)` converges in distribution to `ν`, where
 `b n = stableCentering α β s m n` are the centering constants of `ν`. -/
-theorem tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure
+theorem iIndepFun.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure
     {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     [IsProbabilityMeasure (stableMeasure α β s m)]
     (hφ : (fun t ↦ charFun (P.map (X 0)) t - charFun (stableMeasure α β s m) t)
@@ -298,7 +185,7 @@ theorem tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure
   have ha : (n : ℝ) ^ α⁻¹ ≠ 0 := by positivity
   have hν : charFun ν t = Complex.exp (-(b n / ((n : ℝ) ^ α⁻¹ : ℝ) * t) * Complex.I) *
       charFun ν (t / (n : ℝ) ^ α⁻¹) ^ n := by
-    rw [← charFun_iidSumLaw, ← charFun_map_sub_div, hb n hn, Measure.map_map (by fun_prop)
+    rw [← charFun_iidSumLaw, ← Measure.charFun_map_sub_div, hb n hn, Measure.map_map (by fun_prop)
       (by fun_prop)]
     simp [Function.comp_def, mul_div_cancel_left₀ _ ha]
   rw [hindep.charFun_map_sum_range_sub_div hident, hν, ← mul_sub, norm_mul]
@@ -309,4 +196,4 @@ theorem tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure
   refine (mul_le_of_le_one_left (norm_nonneg _) ?_).trans hpow
   simp [Complex.norm_exp]
 
-end TauCeti.Probability
+end ProbabilityTheory

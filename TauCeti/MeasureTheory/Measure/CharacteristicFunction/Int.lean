@@ -193,7 +193,7 @@ theorem div_mul_measureReal_singleton_eq_integral_charFun [IsFiniteMeasure μ]
   · simp
   have hψ (t : ℝ) : charFun (μ.map fun l : ℤ ↦ ((l : ℝ) - b) / a) t =
       cexp (-(b / a * t) * I) * charFun (μ.map (Int.cast : ℤ → ℝ)) (t / a) := by
-    rw [← TauCeti.Probability.charFun_map_sub_div,
+    rw [← Measure.charFun_map_sub_div,
       Measure.map_map (by fun_prop) (measurable_of_countable _), Function.comp_def]
   have hsub := intervalIntegral.integral_comp_div (a := -(π / d * a)) (b := π / d * a)
     (fun t : ℝ ↦ cexp (-(t * k * I)) * charFun (μ.map (Int.cast : ℤ → ℝ)) t) ha

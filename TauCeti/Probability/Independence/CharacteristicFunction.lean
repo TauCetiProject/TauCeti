@@ -70,7 +70,7 @@ theorem iIndepFun.charFun_map_sum_range_sub_div {X : ℕ → Ω → ℝ} (hindep
   have hmap : P.map (fun ω ↦ (∑ i ∈ Finset.range n, X i ω - b) / a) =
       (P.map fun ω ↦ ∑ i ∈ Finset.range n, X i ω).map fun x ↦ (x - b) / a := by
     rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hS, Function.comp_def]
-  rw [hmap, TauCeti.Probability.charFun_map_sub_div, iIndepFun.charFun_map_fun_finsetSum_eq_prod
+  rw [hmap, Measure.charFun_map_sub_div, iIndepFun.charFun_map_fun_finsetSum_eq_prod
     (fun i _ ↦ hX i) (hindep.restrict _)]
   simp [(hident _).map_eq]
 

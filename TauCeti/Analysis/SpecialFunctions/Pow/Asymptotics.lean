@@ -284,19 +284,6 @@ theorem isLittleO_pow_mul_cpow_pow_of_norm_lt {ρ : ℂ} (α : ℂ) {r : ℝ} (h
   exact mul_le_mul_of_nonneg_left ((Real.rpow_le_rpow_of_exponent_le hn' (Nat.le_ceil _)).trans_eq
     (Real.rpow_natCast _ _)) (by positivity)
 
-/-- For `|r| < 1`, the powers `r ^ n` decay faster than any real power of `n` grows:
-`n ^ p * r ^ n → 0`. The case of a natural exponent `p` is Mathlib's
-`tendsto_pow_const_mul_const_pow_of_abs_lt_one`. -/
-theorem tendsto_natCast_rpow_mul_pow_of_abs_lt_one (p : ℝ) {r : ℝ} (hr : |r| < 1) :
-    Tendsto (fun n : ℕ ↦ (n : ℝ) ^ p * r ^ n) atTop (𝓝 0) := by
-  have h := isLittleO_pow_mul_cpow_pow_of_norm_lt (ρ := r) p (r := 1) (by simpa using hr)
-  simp only [one_pow] at h
-  refine tendsto_zero_iff_norm_tendsto_zero.2
-    (((isLittleO_one_iff ℝ).1 h).norm.congr' ?_ |>.trans_eq (by rw [norm_zero]))
-  filter_upwards [eventually_ne_atTop 0] with n hn
-  rw [norm_pow_mul_cpow _ _ hn, Complex.ofReal_re, Complex.norm_real, norm_mul, norm_pow,
-    Real.norm_of_nonneg (Real.rpow_nonneg n.cast_nonneg p), mul_comm]
-
 /-- The comparison `rⁿ = o(ρⁿ n^α)` for `‖r‖ < ‖ρ‖`. -/
 theorem isLittleO_pow_pow_mul_cpow_of_norm_lt {ρ : ℂ} (α : ℂ) {r : ℝ} (h : ‖r‖ < ‖ρ‖) :
     (fun n : ℕ ↦ r ^ n) =o[atTop] fun n ↦ ρ ^ n * (n : ℂ) ^ α := by

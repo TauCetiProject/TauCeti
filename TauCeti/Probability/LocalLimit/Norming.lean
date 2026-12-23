@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Bochner.CharFun.Inversion
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Integral.GrowingWindow
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Int
 import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.CharacteristicFunction
@@ -28,12 +29,12 @@ has maximal span `d` on `c + dℤ`, and let `Sₙ = X 0 + ⋯ + X (n - 1)`. Supp
 
 No particular form of the limit law or of the norming constants is assumed: the theorem
 isolates what the Fourier-analytic proof needs beyond convergence in distribution and the span
-condition, namely `a n → ∞`, `a n r ^ n → 0` for `0 < r < 1`, and an integrable bound `G` for the
-characteristic functions `t ↦ φ(t / a n) ^ n` on a window `|t| ≤ δ a n`. The finite variance case
+condition, namely `a n → ∞` and an integrable bound `G` for the characteristic functions
+`t ↦ φ(t / a n) ^ n` on a window `|t| ≤ δ a n`. The finite variance case
 at span one, with `a n = √n` and a Gaussian `G`, is
 `TauCeti.Probability.localLimit_lattice_of_memLp`; the case
 of normal attraction to a stable law, with `a n = n ^ (1 / α)`, is
-`TauCeti.Probability.localLimit_lattice_of_isLittleO_sub_charFun_stableMeasure`.
+`ProbabilityTheory.iIndepFun.localLimit_lattice_of_isLittleO_sub_charFun_stableMeasure`.
 
 ## Proof
 
@@ -45,12 +46,12 @@ Inversion on the coset `n c + dℤ` and Fourier inversion for `ν` give, with `x
 which is bounded independently of `k` by `(2π)⁻¹ ∫ |1_{|t| ≤ π a n / d} ψₙ(t) - charFun ν t| dt`.
 This integral tends to `0`: on `|t| ≤ δ a n` by dominated convergence, and on
 `δ a n < |t| ≤ π a n / d` because the span condition gives `|φ(v)| ≤ η < 1` for `δ ≤ |v| ≤ π / d`,
-so that `|ψₙ| ≤ η ^ n` there.
+so that `|ψₙ| ≤ η ^ n` there, while `a n η ^ n → 0` because of the bound `G`.
 
 ## Main results
 
-* `TauCeti.Probability.localLimit_lattice_of_tendstoInDistribution`: the lattice local limit theorem
-  for a general norming, centering and span.
+* `ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendstoInDistribution`: the lattice local
+  limit theorem for a general norming, centering and span.
 
 ## References
 
@@ -91,15 +92,15 @@ private theorem abs_div_mul_measureReal_sum_sub_charFunDensity_le [IsFiniteMeasu
 /-- **The lattice local limit theorem with a general norming.** Let `X 0, X 1, …` be independent
 identically distributed integer random variables whose law has maximal span `d` on `c + dℤ`, and
 let `Sₙ = X 0 + ⋯ + X (n - 1)`. Suppose that `(Sₙ - b n) / a n` converges in distribution to `ν`,
-where `a n → ∞` and `a n * r ^ n → 0` for every `0 < r < 1`, and that for some `δ > 0` and some
-integrable `G`, eventually `‖φ(t / a n)‖ ^ n ≤ G t` for `|t| ≤ δ a n`, where `φ` is the
-characteristic function of `X 0`. Then, uniformly over the integers `k` in `n c + dℤ`,
+where `a n → ∞`, and that for some `δ > 0` and some integrable `G`, eventually
+`‖φ(t / a n)‖ ^ n ≤ G t` for `|t| ≤ δ a n`, where `φ` is the characteristic function of `X 0`. Then,
+uniformly over the integers `k` in `n c + dℤ`,
 `a n / d · P(Sₙ = k) - f((k - b n) / a n) → 0`, where `f` is the continuous density
 `Measure.charFunDensity ν` of `ν`. -/
-theorem localLimit_lattice_of_tendstoInDistribution [IsProbabilityMeasure P] {X : ℕ → Ω → ℤ}
-    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {c : ℤ} {d : ℕ}
+theorem _root_.ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendstoInDistribution
+    [IsProbabilityMeasure P] {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {c : ℤ} {d : ℕ}
     (hspan : (P.map (X 0)).HasMaximalSpan c d) {a b : ℕ → ℝ} (ha : Tendsto a atTop atTop)
-    (hgrowth : ∀ r : ℝ, 0 < r → r < 1 → Tendsto (fun n ↦ a n * r ^ n) atTop (𝓝 0))
     {ν : Measure ℝ} [IsProbabilityMeasure ν]
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (X i ω : ℝ) - b n) / a n)
       atTop id (fun _ ↦ P) ν)
@@ -137,12 +138,18 @@ theorem localLimit_lattice_of_tendstoInDistribution [IsProbabilityMeasure P] {X 
     · rw [abs_div, abs_of_pos hn, le_div_iff₀ hn]
       exact h₁.le
     · rwa [abs_div, abs_of_pos hn, div_le_iff₀ hn]
-  have hν := integrable_of_tendsto_of_norm_le_of_abs_le_mul
-    (fun n ↦ TauCeti.continuous_charFun_of_opensMeasurableSpace.aestronglyMeasurable) ha
+  have hν := ha.integrable_of_norm_le_of_abs_le_mul (.of_forall fun n ↦
+    TauCeti.continuous_charFun_of_opensMeasurableSpace.aestronglyMeasurable)
     (.of_forall hlim) hδ hG hsmall
-  have hcore := tendsto_integral_norm_indicator_Ioc_sub ha (.of_forall hlim) hδ hG hsmall
-    (div_pos pi_pos hd) hfar
-    (hgrowth η (lt_max_of_lt_right (by norm_num)) (max_lt hη₀ (by norm_num)))
+  have hη : |η| < 1 := by
+    rw [abs_of_pos (lt_max_of_lt_right (by norm_num))]
+    exact max_lt hη₀ (by norm_num)
+  have := (Measure.isProbabilityMeasure_map_iff (hcast.comp_aemeasurable (hX 0))).2 ‹_›
+  have hgrowth := (TauCeti.continuous_charFun_of_opensMeasurableSpace (μ := P.map fun ω ↦
+    (X 0 ω : ℝ))).continuousAt.tendsto_mul_pow_of_norm_comp_div_pow_le (by simp)
+    (ha.eventually_ge_atTop 0) hδ hG hdom hη
+  have hcore := ha.tendsto_integral_norm_indicator_Ioc_sub (.of_forall hlim) hG hsmall
+    (div_pos pi_pos hd) hfar hgrowth
   filter_upwards [(hcore.const_mul (2 * π)⁻¹).eventually (ge_mem_nhds (by simpa using hε)),
     ha.eventually_gt_atTop 0] with n hn han k hk
   exact (abs_div_mul_measureReal_sum_sub_charFunDensity_le hident hspan.ae_dvd_sub hν han.le (b n)

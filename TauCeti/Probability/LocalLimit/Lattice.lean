@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.LocalLimit.MaximalSpan.One
 import Mathlib.Probability.CentralLimitTheorem
+import TauCeti.Analysis.SpecialFunctions.Exp.PowerScaling
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
@@ -47,8 +48,8 @@ the line. By the central limit theorem `(Sₙ - n m) / √n` converges in distri
 with mean `0` and variance `σ²`, and the Taylor expansion of the characteristic function of
 `X 0 - m` gives `|φ(v)| ≤ exp (-σ² v² / 4)` for small `|v|`, so
 `|φ(u / √n)|ⁿ ≤ exp (-σ² u² / 4)` for `|u| ≤ δ √n`. The lattice local limit theorem with a general
-norming, `TauCeti.Probability.localLimit_lattice_of_tendstoInDistribution`, therefore applies with
-`a n = √n` and `b n = n m`.
+norming, `ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendstoInDistribution`, therefore
+applies with `a n = √n` and `b n = n m`.
 
 No moment hypothesis is needed. If `X 0` is not square integrable, its variance is `0` by
 Mathlib's convention, the normal density with variance `0` is the zero function, and the theorem
@@ -121,21 +122,14 @@ theorem localLimit_lattice_of_memLp [IsProbabilityMeasure P] (X : ℕ → Ω →
   have hφ (t : ℝ) : ‖charFun (P.map Z) (√V * t)‖ = ‖charFun (P.map fun ω ↦ (X 0 ω : ℝ)) t‖ := by
     have hmap : P.map Z = (P.map fun ω ↦ (X 0 ω : ℝ)).map fun x ↦ (x - m) / √V := by
       rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hY, Function.comp_def]
-    rw [hmap, norm_charFun_map_sub_div, mul_div_cancel_left₀ _ (Real.sqrt_pos.2 hV).ne']
-  have h := localLimit_lattice_of_tendstoInDistribution hindep hident
+    rw [hmap, Measure.norm_charFun_map_sub_div, mul_div_cancel_left₀ _ (Real.sqrt_pos.2 hV).ne']
+  have h := hindep.localLimit_lattice_of_tendstoInDistribution hident
     ((Measure.hasMaximalSpan_one_iff (c := 0)).2 hspan)
-    (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
-    (fun r hr₀ hr ↦ tendsto_sqrt_mul_pow_of_lt_one hr₀.le hr) hconv hδ
-    (integrable_exp_neg_mul_sq (b := √V ^ 2 / 4) (by positivity)) ?_
-  · simpa [charFunDensity_gaussianReal] using h
-  filter_upwards [eventually_gt_atTop 0] with n hn t ht
-  have hsn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (by positivity)
-  rw [← hφ]
-  refine (pow_le_pow_left₀ (norm_nonneg _) (hsmall _ ?_) n).trans_eq ?_
-  · rwa [abs_div, Function.comp_apply, abs_of_pos hsn, div_le_iff₀ hsn]
-  · rw [← Real.exp_natCast_mul, Function.comp_apply, div_pow, Real.sq_sqrt (Nat.cast_nonneg n)]
-    congr 1
-    field_simp
+    (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop) hconv hδ
+    (integrable_exp_neg_mul_sq (b := √V ^ 2 / 4) (by positivity))
+    (.of_forall fun n t ht ↦ norm_comp_div_sqrt_pow_le
+      (fun v hv ↦ (hφ v).symm.trans_le (hsmall v hv)) ht)
+  simpa [charFunDensity_gaussianReal] using h
 
 /-- **Gnedenko's local limit theorem for integer laws with an infinite second moment.** Let
 `X 0, X 1, …` be independent, identically distributed and integer valued, with the law of `X 0` of

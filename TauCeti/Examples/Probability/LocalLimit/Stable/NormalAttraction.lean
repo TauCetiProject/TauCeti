@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Bernoulli.Basic
 public import TauCeti.Probability.Distributions.Stable.Operations
 public import TauCeti.Probability.LocalLimit.MaximalSpan.One
 public import TauCeti.Probability.LocalLimit.Stable.NormalAttraction
@@ -14,6 +13,7 @@ import TauCeti.Analysis.Fourier.AbsSin
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Int
 import TauCeti.Probability.Distributions.Gaussian.CharFun
+import TauCeti.Probability.Distributions.Rademacher.Basic
 
 /-!
 # Lattice local limit theorems with a Cauchy limit and on a coset
@@ -110,46 +110,31 @@ theorem hasSum_cauchyMass (t : ℝ) :
     rw [Complex.cos]
     ring_nf
 
-/-- The masses are summable. -/
-theorem summable_cauchyMass : Summable cauchyMass := by
-  simpa using (hasSum_cauchyMass 0).summable
-
-/-- The integral against `cauchyLattice` of a function bounded by `1` is its sum against the
-masses. -/
-theorem hasSum_integral_cauchyLattice {f : ℤ → ℂ} (hf : ∀ k, ‖f k‖ ≤ 1) :
-    HasSum (fun k ↦ cauchyMass k * f k) (∫ k, f k ∂cauchyLattice) := by
-  have h := hasSum_integral_sum_dirac (x := id) (c := fun k ↦ ENNReal.ofReal (cauchyMass k))
-    (f := f) (fun _ ↦ ENNReal.ofReal_ne_top) ?_
-  · simpa [cauchyLattice, ENNReal.toReal_ofReal (cauchyMass_pos _).le] using h
-  · refine summable_cauchyMass.of_nonneg_of_le (fun k ↦ by positivity) fun k ↦ ?_
-    rw [ENNReal.toReal_ofReal (cauchyMass_pos k).le]
-    exact mul_le_of_le_one_right (cauchyMass_pos k).le (hf k)
-
 /-- The masses add up to `1`. -/
-instance : IsProbabilityMeasure cauchyLattice := by
-  have h0 : ∑' k, cauchyMass k = 1 := by
-    have h := (hasSum_cauchyMass 0).tsum_eq
-    simp only [Complex.ofReal_zero, zero_mul, Complex.exp_zero, mul_one, zero_div, sin_zero,
-      abs_zero, sub_zero] at h
-    exact_mod_cast h
-  constructor
-  rw [cauchyLattice, Measure.sum_apply _ .univ]
-  simp only [smul_apply, measure_univ, smul_eq_mul, mul_one]
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun k ↦ (cauchyMass_pos k).le)
-    summable_cauchyMass, h0, ENNReal.ofReal_one]
+instance : IsProbabilityMeasure cauchyLattice :=
+  HasSum.isProbabilityMeasure_sum_dirac (d := id) (fun k ↦ (cauchyMass_pos k).le)
+    (Complex.hasSum_ofReal.1 (by simpa using hasSum_cauchyMass 0))
+
+/-- The mass of `cauchyLattice` at `k`. -/
+@[simp]
+theorem cauchyLattice_singleton (k : ℤ) : cauchyLattice {k} = ENNReal.ofReal (cauchyMass k) :=
+  Measure.sum_smul_dirac_singleton
+
+/-- The real mass of `cauchyLattice` at `k`. -/
+@[simp]
+theorem cauchyLattice_real_singleton (k : ℤ) : cauchyLattice.real {k} = cauchyMass k := by
+  rw [measureReal_def, cauchyLattice_singleton, ENNReal.toReal_ofReal (cauchyMass_pos k).le]
 
 /-- The characteristic function of `cauchyLattice` is `1 - |sin (t / 2)|`. -/
 theorem charFun_cauchyLattice (t : ℝ) :
     charFun (cauchyLattice.map (Int.cast : ℤ → ℝ)) t = (1 - |sin (t / 2)| : ℝ) := by
-  rw [charFun_map_intCast_apply]
-  refine (hasSum_integral_cauchyLattice fun k ↦ ?_).unique (hasSum_cauchyMass t)
-  simp [Complex.norm_exp]
+  rw [charFun_map_intCast_apply, cauchyLattice,
+    integral_sum_dirac fun _ ↦ ENNReal.ofReal_ne_top, ← (hasSum_cauchyMass t).tsum_eq]
+  simp only [ENNReal.toReal_ofReal (cauchyMass_pos _).le, Complex.real_smul]
 
 /-- `cauchyLattice` has maximal span one, since it charges `0` and `1`. -/
 theorem hasMaximalSpanOne_cauchyLattice : cauchyLattice.HasMaximalSpanOne := by
-  have h (k : ℤ) : cauchyLattice {k} ≠ 0 := by
-    refine (lt_of_lt_of_le ?_ (Measure.le_sum _ k {k})).ne'
-    simp [cauchyMass_pos]
+  have h (k : ℤ) : cauchyLattice {k} ≠ 0 := by simp [cauchyMass_pos]
   exact Measure.hasMaximalSpanOne_of_measure_singleton_ne_zero_of_measure_singleton_add_one_ne_zero
     (h 0) (h (0 + 1))
 
@@ -171,7 +156,7 @@ example {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P) (hident : ∀ i, Ident
   have hφ (t : ℝ) : charFun (P.map fun ω ↦ (X 0 ω : ℝ)) t = (1 - |sin (t / 2)| : ℝ) := by
     rw [← charFun_cauchyLattice, ← hlaw.map_eq, AEMeasurable.map_map_of_aemeasurable
       (measurable_of_countable _).aemeasurable hlaw.aemeasurable, Function.comp_def]
-  have h := localLimit_lattice_of_tendsto_one_sub_charFun_div (α := 1) (s := 1 / 2) hindep hident
+  have h := hindep.localLimit_lattice_of_tendsto_one_sub_charFun_div (α := 1) (s := 1 / 2) hident
     hspan (by norm_num) ?_
   · simpa using h
   -- `|sin (t / 2)| / |t| = |sinc (t / 2)| / 2 → 1 / 2`.
@@ -195,7 +180,7 @@ example {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P) (hident : ∀ i, Ident
 uniformly over the integers `k` of the parity of `n`, `(√n / 2) P(Sₙ = k)` is close to the standard
 normal density at `k / √n`. -/
 example {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
-    {p : I} (hp : (p : ℝ) = 1 / 2) (hlaw : HasLaw (X 0) Ber((1 : ℤ), -1, p) P) :
+    {p : I} (hp : (p : ℝ) = 1 / 2) (hlaw : HasLaw (X 0) Ber((-1 : ℤ), 1, p) P) :
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℤ, 2 ∣ k - n →
       |√n / 2 * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} -
         gaussianPDFReal 0 1 (k / √n)| ≤ ε := by
@@ -203,17 +188,17 @@ example {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P) (hident : ∀ i, Ident
     rw [hlaw.map_eq, Measure.hasMaximalSpan_bernoulliMeasure_iff]
     norm_num [hp]
   have hφ (t : ℝ) : charFun (P.map fun ω ↦ (X 0 ω : ℝ)) t = (cos t : ℝ) := by
-    have hmap : P.map (fun ω ↦ (X 0 ω : ℝ)) = Ber((1 : ℝ), -1, p) := by
+    have hmap : P.map (fun ω ↦ (X 0 ω : ℝ)) = rademacherMeasure := by
       rw [← Function.comp_def (Int.cast : ℤ → ℝ), ← AEMeasurable.map_map_of_aemeasurable
-        (measurable_of_countable _).aemeasurable hlaw.aemeasurable, hlaw.map_eq]
-      simp [map_bernoulliMeasure]
-    rw [hmap, charFun_apply_real, integral_bernoulliMeasure, hp, Complex.ofReal_cos, Complex.cos]
-    simp
-    ring_nf
+        (measurable_of_countable _).aemeasurable hlaw.aemeasurable, hlaw.map_eq,
+        map_bernoulliMeasure' _ _ (measurable_of_countable _), rademacherMeasure_eq,
+        bernoulliMeasure_def]
+      congr 2 <;> ext <;> norm_num [hp]
+    rw [hmap, charFun_rademacherMeasure]
   have hs : ((NNReal.sqrt (1 / 2) : ℝ≥0) : ℝ) ^ 2 = 1 / 2 := by simp
   have hs' : 2 * NNReal.sqrt (1 / 2) ^ 2 = 1 := by simp
-  have h := localLimit_lattice_of_tendsto_one_sub_charFun_div (α := 2) (s := NNReal.sqrt (1 / 2))
-    hindep hident hspan (by simp) ?_
+  have h := hindep.localLimit_lattice_of_tendsto_one_sub_charFun_div (α := 2)
+    (s := NNReal.sqrt (1 / 2)) hident hspan (by simp) ?_
   · simpa [stablePDFReal_def, stableMeasure_two, hs', charFunDensity_gaussianReal,
       sqrt_eq_rpow] using h
   -- `(1 - cos t) / t² = sinc (t / 2)² / 2 → 1 / 2`.
