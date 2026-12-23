@@ -180,7 +180,7 @@ private theorem measure_truncate_mem_le_liminf
         ← truncate_eq_of_mem_graftSet hTx hxh.ge]
   refine (measure_mono_ae hcover).trans <| le_trans ?_ <|
     liminf_le_liminf (.of_forall fun i ↦ measure_mono hsub)
-  refine le_liminf_measure_sUnion_of_limsup_singleton_le
+  refine Set.Countable.le_liminf_measure_sUnion_of_limsup_singleton_le
     (((Set.countable_range _).union (Set.countable_range _)).mono fun A hA ↦ hA.1) ?_ ?_ ?_
   · rintro _ ⟨⟨t, rfl⟩ | ⟨⟨⟨t, x⟩, -⟩, rfl⟩, -⟩
     · exact measurableSet_singleton _

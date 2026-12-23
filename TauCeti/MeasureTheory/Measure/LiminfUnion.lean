@@ -26,11 +26,11 @@ the sets may overlap, under a condition on the overlaps that depends on the numb
 
 ## Main statements
 
-* `TauCeti.le_liminf_measure_union_of_limsup_inter_le`: the inequality passes from `A`
+* `MeasurableSet.le_liminf_measure_union_of_limsup_inter_le`: the inequality passes from `A`
   and `B` to `A ∪ B` when `B` is measurable and `limsup μᵢ (A ∩ B) ≤ μ (A ∩ B)`.
-* `TauCeti.limsup_measure_finset_le`: upper bounds `limsup μᵢ {ω} ≤ μ {ω}` at the
-  points of a finite set `s` give `limsup μᵢ s ≤ μ s`.
-* `TauCeti.le_liminf_measure_sUnion_of_limsup_singleton_le`: the inequality passes
+* `Finset.limsup_measure_finset_le`: upper bounds `limsup μᵢ {ω} ≤ μ {ω}` at the points of a finite
+  set `s` give `limsup μᵢ s ≤ μ s`.
+* `Set.Countable.le_liminf_measure_sUnion_of_limsup_singleton_le`: the inequality passes
   from the members of a countable family of measurable sets to its union when two distinct members
   have finitely many common points and `limsup μᵢ {ω} ≤ μ {ω}` at each of these points `ω`.
 -/
@@ -40,14 +40,13 @@ public section
 open Filter MeasureTheory Set
 open scoped ENNReal Topology
 
-namespace TauCeti
-
 variable {Ω ι : Type*} [MeasurableSpace Ω] {l : Filter ι} {μ : Measure Ω} {μs : ι → Measure Ω}
 
 /-- Let `B` be measurable. If `μ A ≤ liminf μᵢ A` and `μ B ≤ liminf μᵢ B`, and if
 `limsup μᵢ (A ∩ B) ≤ μ (A ∩ B)`, then `μ (A ∪ B) ≤ liminf μᵢ (A ∪ B)`. -/
-theorem le_liminf_measure_union_of_limsup_inter_le {A B : Set Ω} (hB : MeasurableSet B)
-    (hμA : μ A ≤ l.liminf fun i ↦ μs i A) (hμB : μ B ≤ l.liminf fun i ↦ μs i B)
+theorem MeasurableSet.le_liminf_measure_union_of_limsup_inter_le {A B : Set Ω}
+    (hB : MeasurableSet B) (hμA : μ A ≤ l.liminf fun i ↦ μs i A)
+    (hμB : μ B ≤ l.liminf fun i ↦ μs i B)
     (hAB : l.limsup (fun i ↦ μs i (A ∩ B)) ≤ μ (A ∩ B)) :
     μ (A ∪ B) ≤ l.liminf fun i ↦ μs i (A ∪ B) := by
   rcases l.eq_or_neBot with rfl | hl
@@ -77,7 +76,7 @@ theorem le_liminf_measure_union_of_limsup_inter_le {A B : Set Ω} (hB : Measurab
 
 /-- If `limsup μᵢ {ω} ≤ μ {ω}` at every point `ω` of a finite set `s`, then
 `limsup μᵢ s ≤ μ s`. -/
-theorem limsup_measure_finset_le [MeasurableSingletonClass Ω] (s : Finset Ω)
+theorem Finset.limsup_measure_finset_le [MeasurableSingletonClass Ω] (s : Finset Ω)
     (h : ∀ ω ∈ s, l.limsup (fun i ↦ μs i {ω}) ≤ μ {ω}) :
     l.limsup (fun i ↦ μs i s) ≤ μ s := by
   simp only [← sum_measure_singleton]
@@ -88,7 +87,7 @@ theorem limsup_measure_finset_le [MeasurableSingletonClass Ω] (s : Finset Ω)
 /-- Let `𝒜` be a countable family of measurable sets with `μ A ≤ liminf μᵢ A` for every `A ∈ 𝒜`. If
 two distinct members of `𝒜` have only finitely many common points, and `limsup μᵢ {ω} ≤ μ {ω}` at
 each of these points `ω`, then `μ (⋃₀ 𝒜) ≤ liminf μᵢ (⋃₀ 𝒜)`. -/
-theorem le_liminf_measure_sUnion_of_limsup_singleton_le [MeasurableSingletonClass Ω]
+theorem Set.Countable.le_liminf_measure_sUnion_of_limsup_singleton_le [MeasurableSingletonClass Ω]
     {𝒜 : Set (Set Ω)} (hc : 𝒜.Countable) (hm : ∀ A ∈ 𝒜, MeasurableSet A)
     (hle : ∀ A ∈ 𝒜, μ A ≤ l.liminf fun i ↦ μs i A)
     (hinter : 𝒜.Pairwise fun A B ↦ (A ∩ B).Finite ∧
@@ -107,10 +106,10 @@ theorem le_liminf_measure_sUnion_of_limsup_singleton_le [MeasurableSingletonClas
         rw [sUnion_eq_biUnion, inter_iUnion₂]
         exact s.finite_toSet.biUnion fun B hB ↦ (hAs B hB).1
       rw [Finset.coe_insert, sUnion_insert]
-      refine le_liminf_measure_union_of_limsup_inter_le
+      refine MeasurableSet.le_liminf_measure_union_of_limsup_inter_le
         (.sUnion s.countable_toSet fun B hB ↦ hm B (hs.2 hB)) (hle A hs.1) (ih hs.2) ?_
       rw [← hF.coe_toFinset]
-      refine limsup_measure_finset_le _ fun ω hω ↦ ?_
+      refine hF.toFinset.limsup_measure_finset_le fun ω hω ↦ ?_
       obtain ⟨hωA, B, hB, hωB⟩ := hF.mem_toFinset.1 hω
       exact (hAs B hB).2 ω ⟨hωA, hωB⟩
   rcases 𝒜.eq_empty_or_nonempty with rfl | hne
@@ -122,5 +121,3 @@ theorem le_liminf_measure_sUnion_of_limsup_singleton_le [MeasurableSingletonClas
   rw [← partialSups_eq_accumulate, partialSups_eq_sUnion_image]
   refine (key _ (by simp [image_subset_iff])).trans (liminf_le_liminf (.of_forall fun i ↦ ?_))
   exact measure_mono (by simp [iUnion_subset_iff, subset_iUnion f])
-
-end TauCeti
