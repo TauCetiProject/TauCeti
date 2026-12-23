@@ -17,6 +17,7 @@ import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Polynomial.Ultra
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.UltrametricSubst
@@ -97,6 +98,8 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
   `‖s‖ ‖a - 1‖, ‖s‖ ‖b - 1‖ < r₀`, `exp (s log (a b)) = exp (s log a) exp (s log b)`.
 * `TauCeti.addChar_of_value_at_one_eq_exp_smul_log`: `(1 + t) ^ x = exp (x log (1 + t))`.
 * `TauCeti.norm_addChar_of_value_at_one_sub_one`: `‖(1 + t) ^ x - 1‖ = ‖x‖ ‖t‖`.
+* `TauCeti.norm_log_div_natCast_lt`, `TauCeti.exp_log_div_natCast_pow`: for `p ∤ q`,
+  `exp (log y / q)` is a `q`-th root of `y` in the disc about `1`.
 * `TauCeti.norm_sum_intCast_mul_log_lt`, `Finset.exp_sum_intCast_mul_log`: for units `αⱼ` in
   the disc about `1` and integers `nⱼ`, `∑ⱼ nⱼ log αⱼ` lies in the disc and
   `exp (∑ⱼ nⱼ log αⱼ) = ∏ⱼ αⱼ ^ nⱼ`.
@@ -568,6 +571,26 @@ theorem exp_zsmul_of_norm_lt {L : Type*} [NormedDivisionRing L] [NormedAlgebra �
   · rw [neg_smul, natCast_zsmul, exp_neg_of_mem_ball ℚ_[p]
       (mem_eball_radius_expSeries (norm_nsmul_lt_amiceRadius hx n)),
       exp_nsmul_of_norm_lt n hx, zpow_neg, zpow_natCast]
+
+/-- For `q` not divisible by `p` and `‖y - 1‖ < r₀`, the point `log y / q` lies in the disc of
+radius `r₀`, in every complete normed division ring over `ℚ_[p]`. -/
+theorem norm_log_div_natCast_lt {L : Type*} [NormedDivisionRing L] [NormedAlgebra ℚ_[p] L]
+    [CompleteSpace L] {q : ℕ} (hq : ¬ p ∣ q) {y : L} (hy : ‖y - 1‖ < amiceRadius p 0) :
+    ‖log y / q‖ < amiceRadius p 0 := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := L)
+  rwa [norm_div, norm_natCast_eq_one_of_not_dvd hq, div_one, norm_log_of_norm_sub_one_lt hy]
+
+/-- **`q`-th roots near `1`.** For `q` not divisible by `p` and `‖y - 1‖ < r₀`, `exp (log y / q)`
+is a `q`-th root of `y`, in every complete normed division ring over `ℚ_[p]`. -/
+theorem exp_log_div_natCast_pow {L : Type*} [NormedDivisionRing L] [NormedAlgebra ℚ_[p] L]
+    [CompleteSpace L] {q : ℕ} (hq : ¬ p ∣ q) {y : L} (hy : ‖y - 1‖ < amiceRadius p 0) :
+    exp (log y / q) ^ q = y := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := L)
+  have hq0 : (q : L) ≠ 0 := norm_ne_zero_iff.1 (by
+    rw [norm_natCast_eq_one_of_not_dvd hq]
+    exact one_ne_zero)
+  rw [← exp_nsmul_of_norm_lt q (norm_log_div_natCast_lt hq hy), nsmul_eq_mul, mul_div_assoc',
+    Nat.cast_comm, mul_div_cancel_right₀ _ hq0, exp_log_of_norm_sub_one_lt hy]
 
 /-- **Integer combinations of logarithms of units near `1`.** If `‖αⱼ - 1‖ < r₀` for every
 `j ∈ s`, then `exp (∑ⱼ nⱼ log αⱼ) = ∏ⱼ αⱼ ^ nⱼ` for all integers `nⱼ`. -/
