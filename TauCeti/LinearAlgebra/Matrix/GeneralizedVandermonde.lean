@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.RuleOfSigns
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.Algebra.Polynomial.Coeff.SignVariations
 
 /-!
 # Generalized Vandermonde matrices at positive points
@@ -22,9 +22,7 @@ monomials, hence fewer positive roots than monomials.
 
 ## Main statements
 
-* `Polynomial.countP_roots_pos_lt_card_support`: a nonzero polynomial has fewer positive roots,
-  counted with multiplicity, than monomials.
-* `Matrix.det_of_pow_ne_zero`: the generalized Vandermonde determinant does not vanish.
+* `Matrix.det_pow_ne_zero_of_pos`: the generalized Vandermonde determinant does not vanish.
 * `Matrix.existsUnique_forall_sum_mul_pow_eq`: the weights `w` on the points are determined by the
   moments `∑ᵢ wᵢ xᵢ ^ aⱼ`, which can be prescribed.
 
@@ -35,30 +33,6 @@ monomials, hence fewer positive roots than monomials.
 -/
 
 public section
-
-namespace Polynomial
-
-/-- A nonzero polynomial has fewer sign variations than monomials. -/
-theorem signVariations_lt_card_support {R : Type*} [Semiring R] [LinearOrder R] {p : R[X]}
-    (hp : p ≠ 0) : p.signVariations < p.support.card := by
-  induction h : p.support.card generalizing p with
-  | zero => exact absurd (card_support_eq_zero.1 h) hp
-  | succ n ih =>
-    rcases eq_or_ne p.eraseLead 0 with h0 | h0
-    · have := p.signVariations_le_eraseLead_succ
-      rw [← p.eraseLead_add_monomial_natDegree_leadingCoeff, h0, zero_add]
-      simp
-    · have hcard := card_support_eraseLead' h
-      exact p.signVariations_le_eraseLead_succ.trans_lt (Nat.succ_lt_succ (ih h0 hcard))
-
-/-- A nonzero polynomial over a linearly ordered domain has fewer positive roots, counted with
-multiplicity, than monomials. -/
-theorem countP_roots_pos_lt_card_support {R : Type*} [CommRing R] [LinearOrder R]
-    [IsStrictOrderedRing R] {p : R[X]} (hp : p ≠ 0) :
-    p.roots.countP (0 < ·) < p.support.card :=
-  p.roots_countP_pos_le_signVariations.trans_lt (signVariations_lt_card_support hp)
-
-end Polynomial
 
 namespace Matrix
 
@@ -95,12 +69,12 @@ theorem eq_zero_of_forall_sum_mul_pow_eq_zero (hx : ∀ i, 0 < x i) (hxi : Funct
     refine Multiset.card_le_card (Finset.val_le_iff_val_subset.2 fun y hy ↦ ?_)
     obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hy
     exact Multiset.mem_filter.2 ⟨(mem_roots hp0).2 (hroot i), hx i⟩
-  exact (countP_roots_pos_lt_card_support hp0).not_ge (hsupp.trans hroots)
+  exact (roots_countP_pos_lt_card_support hp0).not_ge (hsupp.trans hroots)
 
 /-- **Generalized Vandermonde determinant.** For distinct positive points `xᵢ` and distinct
 exponents `aⱼ` in a linearly ordered commutative ring, the determinant of `(xᵢ ^ aⱼ)` is not
 zero. -/
-theorem det_of_pow_ne_zero [DecidableEq ι] (hx : ∀ i, 0 < x i) (hxi : Function.Injective x)
+theorem det_pow_ne_zero_of_pos [DecidableEq ι] (hx : ∀ i, 0 < x i) (hxi : Function.Injective x)
     (ha : Function.Injective a) : (of fun i j ↦ x i ^ a j).det ≠ 0 := by
   intro hdet
   obtain ⟨c, hc, h⟩ := exists_mulVec_eq_zero_iff.2 hdet
@@ -114,7 +88,7 @@ theorem existsUnique_forall_sum_mul_pow_eq {K : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] {x : ι → K} (hx : ∀ i, 0 < x i) (hxi : Function.Injective x)
     (ha : Function.Injective a) (b : ι → K) : ∃! w : ι → K, ∀ j, ∑ i, w i * x i ^ a j = b j := by
   classical
-  have hu := (isUnit_iff_isUnit_det _).2 (det_of_pow_ne_zero hx hxi ha).isUnit
+  have hu := (isUnit_iff_isUnit_det _).2 (det_pow_ne_zero_of_pos hx hxi ha).isUnit
   have hbij : Function.Bijective fun w ↦ w ᵥ* of fun i j ↦ x i ^ a j :=
     ⟨vecMul_injective_iff_isUnit.2 hu, vecMul_surjective_iff_isUnit.2 hu⟩
   simpa [funext_iff, vecMul, dotProduct] using hbij.existsUnique b
