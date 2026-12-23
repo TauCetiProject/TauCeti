@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.LinearMap.Ker
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
+import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.RingTheory.Noetherian.Basic
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.Algebra.Module.Torsion.Domain
@@ -31,6 +33,10 @@ vectors as torsion for the polynomial action. Over a commutative Noetherian ring
 intertwining two operators up to a scalar preserves finitely generated orbit spans. Scaling the
 operator by a unit preserves its locally finite submodule. The endomorphism preserves its locally
 finite submodule over a Noetherian ring.
+
+`Module.End.finite_setOf_apply_ne_zero_of_intertwining` bounds the support of a family
+of intertwining maps on a locally finite vector. In the Laurent model this gives
+finite support of Laurent coefficients in a basis with constant orbit matrix.
 -/
 
 public section
@@ -69,6 +75,17 @@ noncomputable def locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module R
   rw [locallyFiniteSubmodule, TauCeti.mem_finiteSpanRangeSubmodule]
   have h (n : ℕ) : (T ^ n) v = T^[n] v := by rw [pow_apply_eq_iterate]
   rw [funext h]
+
+/-- Every vector in a finitely generated stable submodule is locally finite. -/
+theorem mem_locallyFiniteSubmodule_of_mapsTo {V : Type*} [AddCommMonoid V] [Module R V]
+    {T : Module.End R V} {W : Submodule R V} {v : V}
+    (hW : W.FG) (hT : Set.MapsTo T W W) (hv : v ∈ W) :
+    v ∈ T.locallyFiniteSubmodule := by
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup R
+  rw [mem_locallyFiniteSubmodule]
+  refine Module.Finite.of_fg (hW.of_le (Submodule.span_le.mpr ?_))
+  rintro _ ⟨n, rfl⟩
+  exact hT.iterate n hv
 
 /-- An endomorphism sends locally finite vectors to locally finite vectors. -/
 theorem mapsTo_locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module R V]
@@ -238,5 +255,44 @@ theorem sum_mem_locallyFiniteSubmodule_iff {k W ι : Type*} {V : ι → Type*}
     refine Submodule.sum_mem _ fun i _ ↦ ?_
     rw [mem_locallyFiniteSubmodule, Module.Finite.iff_fg, ← (e i).map_span_range_iterate (he i)]
     exact (Module.Finite.iff_fg.mp ((mem_locallyFiniteSubmodule _ _).mp (h i))).map _
+
+end Module.End
+
+namespace Module.End
+
+variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+variable {W : Type*}
+    [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+
+/-- For an injective operator and a locally finite vector, only finitely many maps
+intertwining with a fixed finite-dimensional operator up to distinct scalars can be
+nonzero on the vector. -/
+theorem finite_setOf_apply_ne_zero_of_intertwining {ι : Type*}
+    (T : Module.End k V) (hT : Function.Injective T)
+    (A : Module.End k W) (L : ι → V →ₗ[k] W) (u : ι → k) (hu : Function.Injective u)
+    (h : ∀ i v, A (L i v) = u i • L i (T v))
+    {v : V} (hv : v ∈ T.locallyFiniteSubmodule) : {i | L i v ≠ 0}.Finite := by
+  let S := Submodule.span k (Set.range fun n : ℕ ↦ T^[n] v)
+  have : Module.Finite k S := (T.mem_locallyFiniteSubmodule v).mp hv
+  let D := LinearEquiv.ofInjectiveEndo (T.restrict (T.mapsTo_span_range_iterate v))
+    (LinearMap.injective_restrict hT (T.mapsTo_span_range_iterate v))
+  let B : Module.End k (S →ₗ[k] W) :=
+    (LinearMap.compRight k A).comp (LinearMap.lcomp k W D.symm.toLinearMap)
+  have hB (f : S →ₗ[k] W) (x : S) : B f x = A (f (D.symm x)) := by
+    simp [B]
+  refine (B.finite_hasEigenvalue.preimage hu.injOn).subset ?_
+  intro i hi
+  apply hasEigenvalue_of_hasEigenvector (x := L i ∘ₗ S.subtype)
+  refine ⟨ ?_, ?_⟩
+  · rw [mem_eigenspace_iff]
+    ext x
+    have hd := congrArg Subtype.val (D.apply_symm_apply x)
+    rw [hB, LinearMap.comp_apply, Submodule.subtype_apply, h]
+    -- D acts by T on the orbit span, with the same underlying vector.
+    have hx : T (D.symm x).val = x.val := by
+      simpa only [D, LinearEquiv.coe_ofInjectiveEndo, LinearMap.restrict_apply] using hd
+    rw [hx, LinearMap.smul_apply, LinearMap.comp_apply, Submodule.subtype_apply]
+  · intro he
+    exact hi (LinearMap.congr_fun he (⟨v,Submodule.subset_span ⟨0,rfl⟩⟩ : S))
 
 end Module.End
