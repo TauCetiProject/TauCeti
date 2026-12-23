@@ -74,6 +74,8 @@ products of the frame with its image under `γ`.
   `diag(1_κ, -1)` is unitary.
 * `TauCeti.splitGram_middleGram_one_mulVec_eq_self_iff`: the vectors fixed by this split form,
   by the equations at the frame indices.
+* `Matrix.frameGram_map`: the frame Gram matrix commutes with applying a ring homomorphism
+  entrywise to the middle form and to the matrix.
 * `Matrix.frameGram_one`: the frame Gram matrix of `1` has the single entry `T z z`.
 * `Matrix.submatrix_castSucc_frameGram`: the first `ϱ` rows of `frameGram T γ` are the
   `e*`-coordinates of the image frame, for every `T`; `Matrix.frameGram_middleGram_apply_last`: for
@@ -147,6 +149,10 @@ products of the frame with its image under `γ`.
   divisor, the row at `z` of a frame-fixing isometry is that of `1`.
 
 ## References
+
+`Matrix.frameGram_map` is adapted from `New.Filling.leadingMinor_frameGram_map` in
+`src/New/Spanning/MainTerm/EnergyEstimate.lean` of leanprover-community/riemann-hypothesis
+at `bc0e48a9c6`, from lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 The definitions are adapted from the Lean project grh-lean, also called riemann-hypothesis
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
@@ -862,6 +868,12 @@ def frameGram : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) R :=
 
 @[simp] lemma frameGram_apply (a b : Fin (ϱ + 1)) :
     frameGram T γ a b = (splitGram ϱ T * γ) (besselFrame a) (besselFrame b) := (rfl)
+
+/-- A frame Gram matrix commutes with applying a ring homomorphism entrywise. -/
+@[simp] theorem frameGram_map {R' : Type*} [NonAssocSemiring R'] (f : R →+* R') :
+    frameGram (T.map f) (γ.map f) = (frameGram T γ).map f := by
+  ext a b
+  simp only [frameGram_apply, ← map_splitGram f ϱ T, ← Matrix.map_mul, Matrix.map_apply]
 
 /-- The frame Gram matrix of `1` has the single entry `T z z`, at the corner of `z`. -/
 @[simp] theorem frameGram_one [DecidableEq κ] :
