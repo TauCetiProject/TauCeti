@@ -32,8 +32,10 @@ twisted by `sgn(d(s)) sgn(d(t))`
 The labels of a `μ`-tableau form `Fin μ.card`, where `μ` is viewed as a Young diagram; the
 elements are transported to `R[𝔖_n]` along `YoungDiagram.card_ofPartition`.
 
-These elements describe the kernel of the place action of `R[𝔖_n]` on `(R^d)^{⊗n}` (Härterich's
-lemma): the elements whose shape has first row longer than `d` act by zero, as proved in
+These elements form a basis of `R[𝔖_n]`, as proved in
+`TauCeti/RepresentationTheory/Symmetric/SignedMurphy/Basis.lean`. They describe the kernel of the
+place action of `R[𝔖_n]` on `(R^d)^{⊗n}` (Härterich's lemma): the kernel is spanned by the elements
+whose shape has first row longer than `d`, as proved in
 `TauCeti/RepresentationTheory/Symmetric/TensorAction/Kernel.lean`.
 
 ## References
