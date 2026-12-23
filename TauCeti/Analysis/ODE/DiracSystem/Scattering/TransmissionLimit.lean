@@ -9,6 +9,7 @@ public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Riccati
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Measure.Restrict.Basic
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.LocallyUniform
 import Mathlib.Analysis.Complex.LocallyUniformLimit
@@ -180,14 +181,9 @@ theorem diracScatteringALimit_congr_ae {p : ℝ → ℂ}
   rw [diracScatteringALimit_def, diracScatteringALimit_def]
   apply congrArg Complex.exp
   apply setIntegral_congr_ae measurableSet_Ioi
-  have he' := (ae_restrict_iff' measurableSet_Ici).mp he
-  filter_upwards [he'] with t ht htpos
-  have htn : 0 ≤ t := (mem_Ioi.mp htpos).le
-  have htloc : ∀ᵐ s, s ∈ Ι 0 t → q s = p s := by
-    filter_upwards [he'] with s hs hst
-    rw [uIoc_of_le htn] at hst
-    exact hs (mem_Ici.mpr (mem_Ioc.mp hst).1.le)
-  rw [ht (mem_Ici.mpr htn), diracScatteringRiccati_congr_ae htloc z]
+  filter_upwards [(ae_restrict_iff' measurableSet_Ici).mp he] with t ht htpos
+  rw [ht (mem_Ici.mpr htpos.le),
+    diracScatteringRiccati_congr_ae (ae_uIoc_of_ae_restrict_Ici he htpos.le) z]
 
 /-- If the potential vanishes almost everywhere after time `T ≥ 0`, then in the closed upper
 half-plane the infinite-time transmission coefficient is the transmission coefficient at

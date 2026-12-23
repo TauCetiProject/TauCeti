@@ -172,6 +172,20 @@ theorem isPerfect_iff_exists_isOpenImmersion (E : DerivedCategory X.Modules) :
     exact ⟨j.opensRange, hx, _, isStrictlyPerfect_restrict _ hP,
       ⟨Scheme.Hom.restrictIsoDerivedRestrict j j.isoOpensRange.inv _ j.isoOpensRange_inv_comp e⟩⟩
 
+/-- The open neighbourhoods in the definition of a perfect object may be taken affine. -/
+theorem exists_isAffineOpen_of_isPerfect {E : DerivedCategory X.Modules} (hE : isPerfect X E)
+    (x : X) : ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧
+      ∃ P : CochainComplex U.toScheme.Modules ℤ, isStrictlyPerfect U P ∧
+        letI := HasDerivedCategory.standard U.toScheme.Modules
+        Nonempty (Q.obj P ≅ U.ι.derivedRestrict.obj E) := by
+  obtain ⟨V, hx, P, hP, ⟨e⟩⟩ := hE x
+  obtain ⟨U, hU, hxU, hUV⟩ : ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧ U ≤ V :=
+    TopologicalSpace.Opens.isBasis_iff_nbhd.1 X.isBasis_affineOpens hx
+  let := HasDerivedCategory.standard V.toScheme.Modules
+  let := HasDerivedCategory.standard U.toScheme.Modules
+  exact ⟨U, hU, hxU, _, isStrictlyPerfect_restrict (X.homOfLE hUV) hP,
+    ⟨Scheme.Hom.restrictIsoDerivedRestrict V.ι (X.homOfLE hUV) U.ι (X.homOfLE_ι hUV) e⟩⟩
+
 /-- Perfectness is invariant under isomorphism in `D(𝒪_X)`. -/
 instance (X : Scheme.{u}) [HasDerivedCategory.{w} X.Modules] :
     (isPerfect X).IsClosedUnderIsomorphisms where

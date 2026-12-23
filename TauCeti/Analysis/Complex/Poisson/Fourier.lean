@@ -11,13 +11,15 @@ import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.AddCircle.Convolution
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Fourier multipliers of Poisson dilation
 
 The Poisson kernel on the circle has Fourier moments given by powers of its pole.
 Consequently, Poisson dilation multiplies the Fourier coefficient of frequency `n` by
-`ρ ^ n.natAbs` for integrable complex Banach-valued data. Integer characters are eigenfunctions.
+`ρ ^ n.natAbs` for integrable complex Banach-valued data. Integer characters are eigenfunctions,
+and Poisson dilation acts termwise on absolutely convergent Fourier series.
 On finite trigonometric polynomials, time parametrization by `ρ = exp (-t)`
 therefore has pointwise time derivative with Fourier symbol `-|n|`. These identities connect
 the integral operator with its Fourier generator, as used in logarithmic Sobolev and
@@ -139,6 +141,34 @@ theorem _root_.Finset.contDiff_poissonDilation_sum_fourier (s : Finset ℤ) (a :
       (fun x : UnitAddCircle ↦ ∑ n ∈ s, a n * AddCircle.fourier n x) t) := by
   simp_rw [poissonDilation_sum_fourier hρ0 hρ1]
   exact ContDiff.sum fun n _ ↦ contDiff_const.mul (contDiff_fourier_coe n)
+
+/-- Poisson dilation acts termwise on an absolutely convergent Fourier series,
+including at the identity radius. -/
+theorem _root_.Summable.poissonDilation_tsum_fourier {a : ℤ → ℂ} (ha : Summable (fun n ↦ ‖a n‖))
+    {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (x : UnitAddCircle) :
+    poissonDilation ρ (fun y ↦ ∑' n, a n * AddCircle.fourier n y) x =
+      ∑' n, a n * (ρ : ℂ) ^ n.natAbs * AddCircle.fourier n x := by
+  by_cases hρ : ρ = 1
+  · simp [hρ]
+  have hr : ‖(ρ : ℂ)‖ < 1 :=
+    (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
+  let k (t : UnitAddCircle) := poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t)
+  have hk : Continuous k := continuous_poissonKernel_toCircle hr
+  have hg : Continuous (fun y ↦ (k (x - y) : ℂ)) := hk.ofReal.comp (by fun_prop)
+  have hcoeff (n : ℤ) : AddCircle.fourierCoeff (fun y ↦ (k (x - y) : ℂ)) (-n) =
+      (ρ : ℂ) ^ n.natAbs * AddCircle.fourier n x := by
+    rw [AddCircle.fourierCoeff, neg_neg]
+    simpa only [poissonDilation_eq_convolution hρ, convolution_lsmul_swap,
+      Complex.real_smul, smul_eq_mul, mul_comm, k] using
+      congrFun (poissonDilation_fourier hρ0 hρ1 n) x
+  calc
+    _ = ∫ y, (∑' n, a n * AddCircle.fourier n y) * (k (x - y) : ℂ)
+        ∂AddCircle.haarAddCircle := by
+      rw [poissonDilation_eq_convolution hρ, convolution_lsmul_swap]
+      simp only [k, Complex.real_smul, mul_comm]
+    _ = ∑' n, a n * AddCircle.fourierCoeff (fun y ↦ (k (x - y) : ℂ)) (-n) :=
+      ha.integral_tsum_fourier_mul hg.integrable_of_compactSpace
+    _ = _ := by simp only [hcoeff, mul_assoc]
 
 /-- In the time parametrization `ρ = exp (-t)`, the Poisson generator on a finite
 trigonometric polynomial multiplies its coefficient of frequency `n` by `-|n|`.

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.LocalField
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Unramified
 public import TauCeti.NumberTheory.LocalField.Unramified.Existence
-import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
+import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Reduction
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.GroupTheory.Perm.Cycle.Type
