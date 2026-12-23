@@ -18,9 +18,9 @@ assignments of coordinates to multilinear slots with the prescribed multipliciti
 identifies contour coefficients with the native presentation even when its multilinear maps
 are not symmetric.
 
-The extraction formula allows any expansion center and unequal positive contour radii bounded
-strictly inside the ball of representation. It includes the constant coefficient and dimension
-zero.
+The extraction formula allows any expansion center and unequal nonzero contour radii of
+either sign. Their absolute values must be bounded strictly inside the ball of representation.
+The formula includes the constant coefficient and dimension zero.
 
 The proof combines `ContinuousMultilinearMap.torusIntegral_cauchyCoeff`, homogeneous-degree
 orthogonality, and termwise integration of the native series from
@@ -56,11 +56,11 @@ private theorem torusIntegral_cauchyCoeff_translate (p : FormalMultilinearSeries
 
 /-- A multivariate Cauchy coefficient of an analytic function is the finite sum of basis
 values of the native multilinear term of the corresponding total degree. No symmetry of
-that term is assumed. The contour radii are positive and bounded strictly inside the ball
-on which the given series represents the function. -/
+that term is assumed. The radii are nonzero, with absolute values bounded strictly inside
+the ball on which the given series represents the function. -/
 theorem HasFPowerSeriesOnBall.torusIntegral_cauchyCoeff
     (hf : HasFPowerSeriesOnBall f p c r) {s : ℝ≥0}
-    (hs : (s : ℝ≥0∞) < r) (hR : ∀ i, 0 < R i) (hRs : ∀ i, R i ≤ s)
+    (hs : (s : ℝ≥0∞) < r) (hR : ∀ i, R i ≠ 0) (hRs : ∀ i, |R i| ≤ s)
     (m : Fin n → ℕ) :
     ((2 * π * I : ℂ) ^ n)⁻¹ •
         (∯ z in T(c, R), (∏ i, (z i - c i) ^ (m i + 1))⁻¹ • f z) =
@@ -72,10 +72,10 @@ theorem HasFPowerSeriesOnBall.torusIntegral_cauchyCoeff
     (∯ z in T(c, R), (∏ i, (z i - c i) ^ (m i + 1))⁻¹ • p k (fun _ ↦ z - c))
   have hzero (k : ℕ) (hk : k ≠ ∑ i, m i) : A k = 0 :=
     (torusIntegral_cauchyCoeff_translate p m k).trans
-      ((p k).torusIntegral_cauchyCoeff_eq_zero m hR (by simpa using hk.symm))
+      ((p k).torusIntegral_cauchyCoeff_eq_zero (R := R) m (by simpa using hk.symm))
   have hsum : HasSum A (((2 * π * I : ℂ) ^ n)⁻¹ •
       ∯ z in T(c, R), (∏ i, (z i - c i) ^ (m i + 1))⁻¹ • f z) :=
-    (hf.hasSum_torusIntegral_cauchyCoeff hs hR hRs m).const_smul _
+    (hf.hasSum_torusIntegral_cauchyCoeff hs hRs m).const_smul _
   exact (hsum.unique (hasSum_single (∑ i, m i) hzero)).trans
     ((torusIntegral_cauchyCoeff_translate p m _).trans
       ((p (∑ i, m i)).torusIntegral_cauchyCoeff m hR))

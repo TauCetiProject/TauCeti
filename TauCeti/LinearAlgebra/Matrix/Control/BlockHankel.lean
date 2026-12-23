@@ -1,0 +1,91 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
+public import TauCeti.LinearAlgebra.Matrix.Hankel.Block
+
+/-!
+# Block Hankel matrices of Markov sequences
+
+A discrete-time linear system `x (k + 1) = A x k + B u k`, `y k = C x k` responds to a unit input
+pulse with its *Markov parameters* `C * A ^ k * B`, a sequence of `p × m` matrices. Realization
+theory reads the state dimension of such systems off the block Hankel matrices
+`TauCeti.blockHankelMatrix` of this sequence.
+
+The basic fact is the factorization of the block Hankel matrices of a Markov sequence: with
+`R_t = [B, A B, …, A ^ (t - 1) B]`, the *extended controllability matrix* of `(A, B)` with `t`
+block columns, and `O_s = R_s(Aᵀ, Cᵀ)ᵀ`, which stacks `C, C A, …, C A ^ (s - 1)`, the block Hankel
+matrix of `k ↦ C * A ^ k * B` is `O_s * R_t`, and that of the shifted sequence
+`k ↦ C * A ^ (k + 1) * B` is `O_s * A * R_t`. Hence no block Hankel matrix of a Markov sequence
+has rank larger than the dimension of the state space.
+
+## Main results
+
+* `Matrix.transpose_extendedCtrbMatrix_mul_pow_mul_extendedCtrbMatrix`: the factorization
+  `O_s * A ^ j * R_t` of the block Hankel matrix of `k ↦ C * A ^ (k + j) * B`, with the special
+  cases `Matrix.transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix` (`j = 0`) and
+  `Matrix.transpose_extendedCtrbMatrix_mul_mul_extendedCtrbMatrix` (`j = 1`).
+* `Matrix.rank_blockHankelMatrix_le_card`: the block Hankel matrices of a Markov sequence have
+  rank at most the dimension of the state space.
+
+## References
+
+* Eduardo D. Sontag, *Mathematical Control Theory: Deterministic Finite Dimensional Systems*,
+  second edition, Texts in Applied Mathematics 6, Springer, 1998: Lemma 6.5.5, Corollary 6.5.6
+  and equation (6.20) (p. 285).
+-/
+
+public section
+
+namespace Matrix
+
+variable {R : Type*} {m n p : Type*} [Fintype n] [DecidableEq n]
+
+section CommSemiring
+
+variable [CommSemiring R]
+
+/-- **Factorization of block Hankel matrices.** The block Hankel matrix of the Markov sequence
+`k ↦ C * A ^ (k + j) * B` is `O_s * A ^ j * R_t`, where `R_t = extendedCtrbMatrix A B t` and
+`O_s = (extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ` stacks `C, C A, …, C A ^ (s - 1)`. -/
+theorem transpose_extendedCtrbMatrix_mul_pow_mul_extendedCtrbMatrix (A : Matrix n n R)
+    (B : Matrix n m R) (C : Matrix p n R) (s t j : ℕ) :
+    (extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ * A ^ j * extendedCtrbMatrix A B t =
+      TauCeti.blockHankelMatrix (fun k => C * A ^ (k + j) * B) s t := by
+  ext ⟨k, a⟩ ⟨l, b⟩
+  have hentry : ((extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ * A ^ j * extendedCtrbMatrix A B t) (k, a) (l, b) =
+      (C * A ^ (k : ℕ) * A ^ j * (A ^ (l : ℕ) * B)) a b := by
+    simp only [Matrix.mul_apply, transpose_extendedCtrbMatrix_apply, extendedCtrbMatrix_apply]
+  rw [hentry, TauCeti.blockHankelMatrix_apply, add_right_comm, pow_add, pow_add]
+  simp only [Matrix.mul_assoc]
+
+/-- The block Hankel matrix of the Markov sequence `k ↦ C * A ^ k * B` is `O_s * R_t`. -/
+theorem transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix (A : Matrix n n R)
+    (B : Matrix n m R) (C : Matrix p n R) (s t : ℕ) :
+    (extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ * extendedCtrbMatrix A B t =
+      TauCeti.blockHankelMatrix (fun k => C * A ^ k * B) s t := by
+  simpa using transpose_extendedCtrbMatrix_mul_pow_mul_extendedCtrbMatrix A B C s t 0
+
+/-- Shifting a Markov sequence inserts the state matrix into the factorization: the block Hankel
+matrix of `k ↦ C * A ^ (k + 1) * B` is `O_s * A * R_t`. -/
+theorem transpose_extendedCtrbMatrix_mul_mul_extendedCtrbMatrix (A : Matrix n n R)
+    (B : Matrix n m R) (C : Matrix p n R) (s t : ℕ) :
+    (extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ * A * extendedCtrbMatrix A B t =
+      TauCeti.blockHankelMatrix (fun k => C * A ^ (k + 1) * B) s t := by
+  simpa using transpose_extendedCtrbMatrix_mul_pow_mul_extendedCtrbMatrix A B C s t 1
+
+/-- The block Hankel matrices of the Markov sequence `k ↦ C * A ^ k * B` have rank at most the
+dimension of the state space. -/
+theorem rank_blockHankelMatrix_le_card [Finite m] [StrongRankCondition R]
+    (A : Matrix n n R) (B : Matrix n m R) (C : Matrix p n R) (s t : ℕ) :
+    (TauCeti.blockHankelMatrix (fun k => C * A ^ k * B) s t).rank ≤ Fintype.card n := by
+  rw [← transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix]
+  exact (rank_mul_le_left _ _).trans (rank_le_card_width _)
+
+end CommSemiring
+
+end Matrix

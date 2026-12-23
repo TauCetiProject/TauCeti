@@ -91,6 +91,7 @@ closed interval counts every integer at most twice.
 * `ENNReal.one_add_pow_eq_tsum_descFactorial`: the binomial expansion of `(1 + s) ^ a` in the
   falling factorials of `a`, `(1 + s) ^ a = ∑ₖ a (a - 1) ⋯ (a - k + 1) sᵏ / k!`.
 * `ENNReal.prod_tsum`: `∏ i, ∑' y, f i y = ∑' x : ∀ i, κ i, ∏ i, f i (x i)`.
+* `ENNReal.tsum_prod_inv_pow_natAbs_lt_top`: `∑' x : ι → ℤ, ∏ i, q⁻¹ ^ |x i| < ∞` for `q > 1`.
 * `ENNReal.tsum_finprod_eq_iSup_prod_tsum`: if `w v (x₀ v) = 1` for all `v`, the sum over the
   families `p` differing from `x₀` at finitely many indices of `∏ᶠ v, w v (p v)` is
   `⨆ S : Finset V, ∏ v ∈ S, ∑' x, w v x`.
@@ -391,6 +392,16 @@ theorem ENNReal.prod_tsum {ι : Type*} [Fintype ι] {κ : ι → Type*}
   rw [← e.prod_comp, ENNReal.prod_tsum_fin, ← (Equiv.piCongrLeft κ e).tsum_eq]
   exact tsum_congr fun x ↦ Fintype.prod_equiv e _ _ fun j ↦ by rw [Equiv.piCongrLeft_apply_apply]
 
+/-- The sum over `x ∈ ℤ^ι` of `∏ i, q⁻¹ ^ |x i|`, a product of two-sided geometric series, is finite
+for `q > 1`. -/
+theorem ENNReal.tsum_prod_inv_pow_natAbs_lt_top {ι : Type*} [Fintype ι] {q : ℝ≥0∞} (hq : 1 < q) :
+    ∑' x : ι → ℤ, ∏ i, q⁻¹ ^ (x i).natAbs < ∞ := by
+  have h : ∑' k : ℤ, q⁻¹ ^ k.natAbs < ∞ :=
+    lt_of_le_of_lt (le_of_add_le_left (tsum_nat_add_neg CompleteLattice.summable).ge)
+      (by simp [tsum_add, hq])
+  rw [← ENNReal.prod_tsum fun (_ : ι) (k : ℤ) ↦ q⁻¹ ^ k.natAbs]
+  exact ENNReal.prod_lt_top fun _ _ ↦ h
+
 /-- **Products of sums over almost trivial families.** Let `w v : X v → ℝ≥0∞` be weights with
 `w v (x₀ v) = 1` for every index `v`. Then the sum, over the families `p` that differ from `x₀`
 at only finitely many indices, of `∏ᶠ v, w v (p v)` is the supremum, over the finite sets `S` of
@@ -533,6 +544,27 @@ theorem tsum_le_tsum_card_sub_one_mul {c : I → ℝ≥0∞} {e : Finset I → �
         rw [tsum_eq_sum (s := (B : Finset I).erase i) fun j hj ↦ ite_eq_right hj,
           Finset.sum_ite_of_true fun j hj ↦ hj, Finset.sum_const, nsmul_eq_mul,
           Finset.card_erase_of_mem B.property]
+
+/-- The total weight of sets crossing the boundary of `Λ` is bounded by the sum of the
+cardinality-weighted rows over `Λ`. Each crossing set meets a row and has at least two elements.
+This is the counting step in Georgii's oscillation criterion (Proposition 8.8). -/
+theorem tsum_crossing_le_sum_tsum_card_sub_one_mul (w : Finset I → ℝ≥0∞) (Λ : Finset I) :
+    ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ ¬B ⊆ Λ}, w B ≤
+      ∑ i ∈ Λ, ∑' B : {B : Finset I // i ∈ B}, (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * w B := by
+  let v : Finset I → ℝ≥0∞ := fun B ↦ ((B.card - 1 : ℕ) : ℝ≥0∞) * w B
+  have hsub : {B : Finset I | ¬Disjoint B Λ ∧ ¬B ⊆ Λ} ⊆ ⋃ i ∈ Λ, {B : Finset I | i ∈ B} := by
+    intro B hB
+    rw [Set.mem_ofPred_eq] at hB
+    obtain ⟨i, hiB, hiΛ⟩ := Finset.not_disjoint_iff.1 hB.1
+    exact Set.mem_biUnion hiΛ (by simpa only [Set.mem_ofPred_eq] using hiB)
+  refine le_trans ?_ ((tsum_mono_subtype v hsub).trans
+    (tsum_biUnion_le v Λ fun i ↦ {B : Finset I | i ∈ B}))
+  refine tsum_le_tsum fun B ↦ ?_
+  obtain ⟨i, hiB, hiΛ⟩ := Finset.not_disjoint_iff.1 B.property.1
+  obtain ⟨j, hjB, hjΛ⟩ := Finset.not_subset.1 B.property.2
+  have : 2 ≤ B.val.card := Finset.one_lt_card.2 ⟨i, hiB, j, hjB, fun h ↦ hjΛ (h ▸ hiΛ)⟩
+  apply le_mul_of_one_le_left'
+  exact_mod_cast (show 1 ≤ B.val.card - 1 by omega)
 
 end ENNReal
 
