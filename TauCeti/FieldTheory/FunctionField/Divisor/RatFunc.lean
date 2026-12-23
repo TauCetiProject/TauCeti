@@ -28,6 +28,7 @@ poles.
 
 ## Main results
 
+* `Divisor.principal_prod_polyUnit_X_sub_C_zpow` computes signed products of linear factors.
 * `TauCeti.Divisor.principal_irreducible`: `div p = P_(p) - (deg p) · P_∞` for `p` irreducible,
   and its special case `TauCeti.Divisor.principal_X`: `div x = P_(X) - P_∞`.
 * `TauCeti.AlgebraicGeometry.WeilDivisor.degree_principal_irreducible`: the unweighted
@@ -83,14 +84,6 @@ theorem Divisor.principal_irreducible {p : k[X]} (hp : Irreducible p) :
         WeilDivisor.coeff_ofPoint_of_ne fun h ↦
           hqp ((Place.adicOfIrreducible_eq_adicOfIrreducible_iff hq hp).mp h), hqp]
 
-/-- Principal divisor of a polynomial unit coming from an irreducible polynomial. -/
-theorem Divisor.principal_polyUnit {p : k[X]} (hp : Irreducible p) :
-    Divisor.principal (IsFunctionField.ratFunc k) (RatFunc.polyUnit p hp.ne_zero) =
-      WeilDivisor.ofPoint (Place.adicOfIrreducible hp) -
-        p.natDegree • WeilDivisor.ofPoint (Place.infty k) := by
-  rw [← Divisor.principal_irreducible hp]
-  exact congrArg _ (Units.ext (RatFunc.coe_polyUnit _ _))
-
 /-- Divisor of a product of linear factors with arbitrary signed multiplicities.
 The centres can be zero or repeated. -/
 theorem Divisor.principal_prod_polyUnit_X_sub_C_zpow {ι : Type*}
@@ -104,7 +97,10 @@ theorem Divisor.principal_prod_polyUnit_X_sub_C_zpow {ι : Type*}
     ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Divisor.principalHom_ofMul, Divisor.principal_zpow,
-    Divisor.principal_polyUnit (irreducible_X_sub_C _), natDegree_X_sub_C, one_nsmul, smul_sub]
+    show RatFunc.polyUnit (X - C (t i)) (X_sub_C_ne_zero _) =
+      Units.mk0 _ (RatFunc.algebraMap_ne_zero (irreducible_X_sub_C (t i)).ne_zero) from
+      Units.ext (RatFunc.coe_polyUnit _ _),
+    Divisor.principal_irreducible (irreducible_X_sub_C _), natDegree_X_sub_C, one_nsmul, smul_sub]
 
 /-- **The divisor of `x`**: `div x = P_(X) - P_∞`.  The function `x` has a simple zero at the
 place of the polynomial `X`, a simple pole at infinity, and no other zeros or poles. -/

@@ -38,7 +38,14 @@ lie in one torus orbit over some finite extension `L / k`.
 Here `T(A) = Hom(Dual ℤ N, Aˣ)` (written `Multiplicative (Dual ℤ N) →* Aˣ`)
 and `T_V(A) = Hom(range V, Aˣ)`.
 
+The theorem `prod_normResidueOrOne_div_normResidueOrOne_eq_periodMap` computes this
+character as a product of residue norm ratios of rational functions on the components.
+
 ## References
+
+* M. Gross, P. Hacking and S. Keel, *Birational geometry of cluster algebras*,
+  arXiv:1309.2573, proof of Theorem 5.5. We use `f` at zero and `f / X ^ d` at infinity
+  for the signed gluing calculation, where `d` is the total multiplicity on the component.
 
 * M. Gross, P. Hacking, and S. Keel, *Moduli of surfaces with an anti-canonical cycle*,
   Compositio Math. 151 (2015), Proposition 2.9 and Corollary 2.10.
@@ -114,43 +121,25 @@ section ResidueNorms
 
 open _root_.Polynomial TauCeti.AlgebraicGeometry TauCeti.Divisor
 
-variable {k ι α : Type*} [Field k] [Fintype α] [DecidableEq α]
+variable {k α : Type*} [Field k] [Fintype α] [DecidableEq α]
 
-local notation "O" => Place.adicOfIrreducible (irreducible_X (R := k))
-local notation "I∞" => Place.infty k
-local notation "z" => RatFunc.polyUnit (X : k[X]) X_ne_zero
-
-/-- Pair the places at infinity and zero by a permutation of the components.
-The product of ratios of normalized residue norms is `∏ i ∈ s, (-(t i)⁻¹) ^ x i`.
-For a boundary cycle the permutation sends a component to its successor. -/
-theorem prod_normResidueOrOne_div_normResidueOrOne_of_principal_eq
-    (s : Finset ι) (t : ι → kˣ) (x : ι → ℤ)
-    (j : ι → α) (σ : Equiv.Perm α) (f : α → (RatFunc k)ˣ)
-    (hf : ∀ a, principal (IsFunctionField.ratFunc k) (f a) =
-      (∑ i ∈ s with j i = a, x i • WeilDivisor.ofPoint
-        (Place.adicOfIrreducible (irreducible_X_sub_C (t i).val))) -
-      (∑ i ∈ s with j i = a, x i) • WeilDivisor.ofPoint (I∞)) :
-    ∏ a, (I∞).normResidueOrOne (f (σ a) / (z) ^ (∑ i ∈ s with j i = σ a, x i)) /
-      (O).normResidueOrOne (f a) = ∏ i ∈ s, (-(t i)⁻¹) ^ x i := by
-  let g (a : α) := (I∞).normResidueOrOne (f a / (z) ^ (∑ i ∈ s with j i = a, x i))
-  rw [Finset.prod_div_distrib, Equiv.prod_comp σ g, ← Finset.prod_div_distrib,
-    ← Finset.prod_fiberwise s j]
-  exact Finset.prod_congr rfl fun a _ ↦
-    normResidueOrOne_div_normResidueOrOne_of_principal_eq _ t x (hf a)
-
-/-- The product of residue norm ratios on a relation is the signed toric period
-character. The hypotheses specify the rational functions in the two coordinates.
-Identifying these with geometric restrictions is a separate step. -/
+/-- Let `j` assign each centre to its component. Suppose the divisor of each
+function is the sum of those centres with multiplicities given by the relation,
+minus their total multiplicity times infinity. The product over components of
+the residue norm at infinity of the successor function divided there by the
+corresponding power of the coordinate, over the residue norm at zero of the
+current function, equals the signed period character (Gross–Hacking–Keel,
+Theorem 5.5). -/
 theorem prod_normResidueOrOne_div_normResidueOrOne_eq_periodMap (t : κ → kˣ)
     (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v)))
     (j : κ → α) (σ : Equiv.Perm α) (f : α → (RatFunc k)ˣ)
     (hf : ∀ a, principal (IsFunctionField.ratFunc k) (f a) =
       (∑ i with j i = a, x.toAdd.val i • WeilDivisor.ofPoint
         (Place.adicOfIrreducible (irreducible_X_sub_C (t i).val))) -
-      (∑ i with j i = a, x.toAdd.val i) • WeilDivisor.ofPoint (I∞)) :
-    ∏ a, (I∞).normResidueOrOne
-        (f (σ a) / (z) ^ (∑ i with j i = σ a, x.toAdd.val i)) /
-      (O).normResidueOrOne (f a) = periodMap v t x := by
+      (∑ i with j i = a, x.toAdd.val i) • WeilDivisor.ofPoint (Place.infty k)) :
+    ∏ a, (Place.infty k).normResidueOrOne
+        (f (σ a) / RatFunc.polyUnit X X_ne_zero ^ (∑ i with j i = σ a, x.toAdd.val i)) /
+      (Place.adicOfIrreducible irreducible_X).normResidueOrOne (f a) = periodMap v t x := by
   rw [periodMap_apply, torusCharacter_def]
   exact prod_normResidueOrOne_div_normResidueOrOne_of_principal_eq
     Finset.univ t x.toAdd.val j σ f hf

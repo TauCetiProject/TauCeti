@@ -73,18 +73,11 @@ private theorem coe_normUnits_tameValue_adicOfIrreducible {q r : k[X]} (hq : q.M
     (hqi : Irreducible q) (hri : Irreducible r) (hqr : ¬Associated q r) :
     (Algebra.normUnits k ((adicOfIrreducible hqi).tameValue (RatFunc.polyUnit q hqi.ne_zero)
       (RatFunc.polyUnit r hri.ne_zero)) : k) = (q.resultant r)⁻¹ := by
-  have hnum : ¬q ∣ ((RatFunc.polyUnit r hri.ne_zero : (RatFunc k)ˣ) : RatFunc k).num := by
-    rw [RatFunc.coe_polyUnit, RatFunc.num_algebraMap]
-    exact fun h ↦ hqr (hqi.associated_of_dvd hri h)
-  have hden : ¬q ∣ ((RatFunc.polyUnit r hri.ne_zero : (RatFunc k)ˣ) : RatFunc k).denom := by
-    rw [RatFunc.coe_polyUnit, RatFunc.denom_algebraMap]
-    exact fun h ↦ hqi.not_isUnit (isUnit_of_dvd_one h)
   have hr := ord_adicOfIrreducible_polyUnit hqi hri hqr
   rw [tameValue_of_ord_eq_one_of_ord_eq_zero _ (ord_adicOfIrreducible_polyUnit_self hqi) hr,
     map_inv, normUnits_residueUnit_eq_normResidueOrOne, Units.val_inv_eq_inv_val,
-    coe_normResidueOrOne_adicOfIrreducible hqi hq hnum hden, RatFunc.coe_polyUnit,
-    RatFunc.num_algebraMap, RatFunc.denom_algebraMap]
-  simp
+    coe_normResidueOrOne_adicOfIrreducible_polyUnit hqi hq
+      (fun h ↦ hqr (hqi.associated_of_dvd hri h))]
 
 /-- The local factor of `{q, r}` at infinity is `(-1) ^ (deg q · deg r)`, for `q` and `r` monic:
 there `q` and `r` have orders `-deg q` and `-deg r`, and `r ^ deg q / q ^ deg r` has value `1`. -/
@@ -103,8 +96,10 @@ private theorem coe_normUnits_tameValue_infty {q r : k[X]} (hq : q.Monic) (hr : 
     rw [Valuation.tameUnit_def, ord_valuation, ord_valuation, ord_inf, ord_inf]
     ext
     simp [zpow_neg, div_eq_mul_inv, mul_comm, mul_left_comm]
-  obtain ⟨hord, hone⟩ := ord_infty_polyUnit_div_polyUnit_eq_zero_and_normResidueOrOne_eq_one
-    (hr.pow q.natDegree) (hq.pow r.natDegree) (by rw [hr.natDegree_pow, hq.natDegree_pow, mul_comm])
+  have hd : (r ^ q.natDegree).natDegree = (q ^ r.natDegree).natDegree := by
+    rw [hr.natDegree_pow, hq.natDegree_pow, mul_comm]
+  have hord := ord_infty_polyUnit_div_polyUnit_eq_zero (hr.pow _).ne_zero (hq.pow _).ne_zero hd
+  have hone := normResidueOrOne_infty_polyUnit_div_polyUnit_of_monic (hr.pow _) (hq.pow _) hd
   have hneg : (infty k).normResidueOrOne (-1) = -1 := by
     simpa [degree_infty] using normResidueOrOne_map_algebraMap (infty k) (-1 : kˣ)
   rw [← normResidueOrOne_tameUnit, htame,

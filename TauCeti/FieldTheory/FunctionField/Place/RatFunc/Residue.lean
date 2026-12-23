@@ -9,6 +9,8 @@ public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.FieldTheory.FunctionField.Place.Residue
 public import TauCeti.FieldTheory.RatFunc.Basic
 public import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
+import TauCeti.FieldTheory.RatFunc.Degree
+import TauCeti.FieldTheory.RatFunc.LeadingCoeff
 
 /-!
 # Local factors at the places of the rational function field
@@ -23,6 +25,9 @@ norm of the residue of a polynomial `r` is the norm of `r` in `k[X] / (q)`, whic
 
 ## Main results
 
+* `coe_normResidueOrOne_adicOfIrreducible_X_polyUnit` gives the constant term at zero.
+* `normResidueOrOne_infty_polyUnit_div_polyUnit_of_monic` gives one at infinity for
+  the quotient of monic polynomials of equal degree.
 * `TauCeti.Place.coe_normResidueOrOne_adicOfIrreducible`: at the place of a monic irreducible `q`,
   the local factor of a function `f` regular and nonvanishing there is
   `Res(q, f.num) / Res(q, f.denom)`.
@@ -85,15 +90,23 @@ theorem coe_normResidueOrOne_adicOfIrreducible {q : k[X]} (hq : Irreducible q) (
     ← norm_residue_algebraMap_ofIrreducible hq hqm, ← norm_residue_algebraMap_ofIrreducible hq hqm,
     ← map_mul, hres]
 
+/-- At a monic irreducible polynomial, the residue norm of a polynomial unit is
+the resultant with the defining polynomial of the place. -/
+theorem coe_normResidueOrOne_adicOfIrreducible_polyUnit {q p : k[X]}
+    (hq : Irreducible q) (hqm : q.Monic) (hp : ¬ q ∣ p) :
+    ((adicOfIrreducible hq).normResidueOrOne
+      (RatFunc.polyUnit p (fun h ↦ hp (h ▸ dvd_zero _))) : k) = q.resultant p := by
+  have hu : ¬ q ∣ (1 : k[X]) := hq.not_dvd_one
+  rw [coe_normResidueOrOne_adicOfIrreducible hq hqm (by simpa using hp)
+    (by simpa using hu), RatFunc.coe_polyUnit, RatFunc.num_algebraMap, RatFunc.denom_algebraMap]
+  simp
+
 /-- The local norm at zero of a polynomial nonvanishing there equals its constant term. -/
 theorem coe_normResidueOrOne_adicOfIrreducible_X_polyUnit {p : k[X]} (hp : ¬ X ∣ p) :
     ((adicOfIrreducible irreducible_X).normResidueOrOne
       (RatFunc.polyUnit p (fun h ↦ hp (h ▸ dvd_zero _))) : k) =
       p.coeff 0 := by
-  have hu : ¬ X ∣ (1 : k[X]) := fun h ↦ irreducible_X.not_isUnit (isUnit_of_dvd_one h)
-  rw [coe_normResidueOrOne_adicOfIrreducible irreducible_X monic_X
-    (by simpa using hp) (by simpa using hu), RatFunc.coe_polyUnit, RatFunc.num_algebraMap,
-    RatFunc.denom_algebraMap]
+  rw [coe_normResidueOrOne_adicOfIrreducible_polyUnit irreducible_X monic_X hp]
   have h := resultant_X_pow_left p 1 p.natDegree le_rfl
   rw [pow_one, pow_one] at h
   simp [h]
@@ -117,25 +130,33 @@ namespace TauCeti.Place
 
 variable {k : Type*} [Field k]
 
-/-- The quotient of two monic polynomials of the same degree is a unit at infinity, with local
-factor `1` there. -/
-theorem ord_infty_polyUnit_div_polyUnit_eq_zero_and_normResidueOrOne_eq_one {A B : k[X]}
+/-- A quotient of nonzero polynomials of equal degree has order zero at infinity. -/
+theorem ord_infty_polyUnit_div_polyUnit_eq_zero {A B : k[X]}
+    (hA : A ≠ 0) (hB : B ≠ 0) (h : A.natDegree = B.natDegree) :
+    (infty k).ord ((RatFunc.polyUnit A hA / RatFunc.polyUnit B hB : (RatFunc k)ˣ) :
+        RatFunc k) = 0 := by
+  rw [ord_infty, neg_eq_zero]
+  simpa [h] using RatFunc.intDegree_algebraMap_div_pow hA hB 1
+
+/-- At infinity the residue norm of a quotient of equal degrees is the ratio of
+the leading coefficients. -/
+theorem coe_normResidueOrOne_infty_polyUnit_div_polyUnit {A B : k[X]}
+    (hA : A ≠ 0) (hB : B ≠ 0) (h : A.natDegree = B.natDegree) :
+    ((infty k).normResidueOrOne (RatFunc.polyUnit A hA / RatFunc.polyUnit B hB) : k) =
+      A.leadingCoeff / B.leadingCoeff := by
+  have hdeg := ord_infty_polyUnit_div_polyUnit_eq_zero hA hB h
+  rw [ord_infty, neg_eq_zero] at hdeg
+  rw [coe_normResidueOrOne_infty hdeg, ← RatFunc.leadingCoeffHom_apply,
+    Units.val_div_eq_div_val, RatFunc.coe_polyUnit, RatFunc.coe_polyUnit,
+    RatFunc.leadingCoeffHom_div_algebraMap]
+
+/-- Monic polynomials of equal degree give residue norm one at infinity. -/
+theorem normResidueOrOne_infty_polyUnit_div_polyUnit_of_monic {A B : k[X]}
     (hA : A.Monic) (hB : B.Monic) (h : A.natDegree = B.natDegree) :
-    (infty k).ord ((RatFunc.polyUnit A hA.ne_zero / RatFunc.polyUnit B hB.ne_zero : (RatFunc k)ˣ) :
-        RatFunc k) = 0 ∧
-      (infty k).normResidueOrOne (RatFunc.polyUnit A hA.ne_zero / RatFunc.polyUnit B hB.ne_zero) =
-        1 := by
-  set x := RatFunc.polyUnit A hA.ne_zero / RatFunc.polyUnit B hB.ne_zero
-  have hx : (x : RatFunc k) = algebraMap k[X] (RatFunc k) A / algebraMap k[X] (RatFunc k) B := by
-    simp [x]
-  have hdeg : (x : RatFunc k).intDegree = 0 := by
-    rw [hx, RatFunc.intDegree_div (RatFunc.algebraMap_ne_zero hA.ne_zero)
-      (RatFunc.algebraMap_ne_zero hB.ne_zero), RatFunc.intDegree_polynomial,
-      RatFunc.intDegree_polynomial, h, sub_self]
-  have hlc := congrArg leadingCoeff ((RatFunc.num_mul_eq_mul_denom_iff hB.ne_zero).2 hx)
-  rw [leadingCoeff_mul, leadingCoeff_mul, hA.leadingCoeff, hB.leadingCoeff,
-    (RatFunc.monic_denom _).leadingCoeff, mul_one, one_mul] at hlc
-  refine ⟨by rw [ord_infty, hdeg, neg_zero], Units.ext ?_⟩
-  rw [coe_normResidueOrOne_infty hdeg, hlc, Units.val_one]
+    (infty k).normResidueOrOne (RatFunc.polyUnit A hA.ne_zero / RatFunc.polyUnit B hB.ne_zero) =
+      1 := by
+  apply Units.ext
+  rw [coe_normResidueOrOne_infty_polyUnit_div_polyUnit _ _ h, hA.leadingCoeff,
+    hB.leadingCoeff, div_one, Units.val_one]
 
 end TauCeti.Place

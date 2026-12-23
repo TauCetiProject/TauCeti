@@ -350,18 +350,22 @@ theorem normResidueOrOne_div {P : Place k F} {f g : Fˣ} (hf : P.ord (f : F) = 0
     normResidueOrOne_inv, div_eq_mul_inv]
 
 /-- The residue norm is multiplicative on finite products of local units. -/
+@[simp]
 theorem normResidueOrOne_prod {ι : Type*} (P : Place k F) (s : Finset ι)
     (f : ι → Fˣ)
     (h : ∀ i ∈ s, P.ord (f i) = 0) :
     P.normResidueOrOne (∏ i ∈ s, f i) = ∏ i ∈ s, P.normResidueOrOne (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert i s hi ih =>
-    rw [Finset.forall_mem_insert] at h
-    rw [Finset.prod_insert hi, Finset.prod_insert hi, normResidueOrOne_mul h.1, ih h.2]
-    rw [Units.coe_prod, ord_prod _ _ (fun j _ ↦ (f j).ne_zero)]
-    exact Finset.sum_eq_zero h.2
+  let g := (Algebra.normUnits k).comp P.integers.unitGroupToResidueFieldUnits
+  have he : P.unitGroupMk _ (ord_prod_eq_zero h) =
+      ∏ i ∈ s.attach, P.unitGroupMk (f i) (h i i.property) := by
+    apply Subtype.ext
+    change _ = P.integers.unitGroup.subtype _
+    rw [map_prod]
+    exact (Finset.prod_attach s f).symm
+  rw [normResidueOrOne_of_ord_eq_zero (ord_prod_eq_zero h)]
+  change g (P.unitGroupMk _ _) = _
+  rw [he, map_prod, ← Finset.prod_attach s (fun i ↦ P.normResidueOrOne (f i))]
+  exact Finset.prod_congr rfl fun i _ ↦ normUnits_residueUnit_eq_normResidueOrOne (h i i.property)
 
 /-- The residue norm of a signed product of local units is the corresponding
 product of their residue norms. -/
@@ -371,17 +375,17 @@ theorem normResidueOrOne_prod_zpow {ι : Type*} (P : Place k F) (s : Finset ι)
   rw [normResidueOrOne_prod]
   · simp_rw [normResidueOrOne_zpow]
   · intro i hi
-    rw [Units.val_zpow_eq_zpow_val, ord_zpow, hu i hi, mul_zero]
+    exact ord_zpow_eq_zero (hu i hi) (x i)
 
-/-- A constant scales the norm of a product of local units by its degree power. -/
+/-- Multiplying a signed product of units at `P` by a constant `c ∈ kˣ` multiplies its
+residue norm by `c ^ deg P`. -/
 theorem normResidueOrOne_map_algebraMap_mul_prod_zpow {ι : Type*} (P : Place k F)
     (s : Finset ι) (u : ι → Fˣ) (x : ι → ℤ) (hu : ∀ i ∈ s, P.ord (u i) = 0) (c : kˣ) :
     P.normResidueOrOne (Units.map (algebraMap k F : k →* F) c * ∏ i ∈ s, u i ^ x i) =
       c ^ P.degree * ∏ i ∈ s, P.normResidueOrOne (u i) ^ x i := by
   rw [normResidueOrOne_mul (by simp), normResidueOrOne_map_algebraMap,
     normResidueOrOne_prod_zpow P s u x hu]
-  rw [Units.coe_prod, ord_prod _ _ (fun i _ ↦ (u i ^ x i).ne_zero)]
-  refine Finset.sum_eq_zero fun i hi ↦ ?_
-  rw [Units.val_zpow_eq_zpow_val, ord_zpow, hu i hi, mul_zero]
+  refine ord_prod_eq_zero fun i hi ↦ ?_
+  exact ord_zpow_eq_zero (hu i hi) (x i)
 
 end TauCeti.Place
