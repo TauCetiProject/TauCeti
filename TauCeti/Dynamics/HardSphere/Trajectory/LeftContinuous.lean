@@ -24,10 +24,9 @@ trajectory if and only if `t ↦ σ_M Y(t)` is a trajectory
 (`TauCeti.HardSphere.isTrajectory_contactScatter_iff`). The two paths differ exactly at the contact
 times (`TauCeti.HardSphere.IsTrajectory.contactScatter_ne_self_iff`), which on an order-connected
 set of times are finite in number in every bounded interval
-(`TauCeti.HardSphere.IsTrajectory.finite_contactTimes_inter_Icc`). The
-velocities of both paths are constant on every order-connected set of times without contacts
-(`TauCeti.HardSphere.IsTrajectory.snd_eq_of_contactPairs_eq_empty`,
-`TauCeti.HardSphere.IsTrajectory.contactScatter_snd_eq_of_contactPairs_eq_empty`).
+(`TauCeti.HardSphere.IsTrajectory.finite_contactTimes_inter_Icc`). On an order-connected set of
+times without contacts the two paths agree and their velocities are constant
+(`TauCeti.HardSphere.IsTrajectory.snd_eq_of_contactPairs_eq_empty`).
 
 Without `σ_M`, `t ↦ (X(−t), −V(−t))` exchanges the two conventions as well: it turns a trajectory on
 `J` into a left-continuous one on `−J` (`TauCeti.HardSphere.IsTrajectory.negVelocities_comp_neg`)
@@ -168,16 +167,6 @@ theorem isTrajectory_contactScatter_iff (hJ : J.OrdConnected) :
   ⟨fun h ↦ by
     simpa only [contactScatter_contactScatter] using h.isLeftContinuousTrajectory_contactScatter hJ,
     fun h ↦ h.isTrajectory_contactScatter hJ⟩
-
-/-- The velocities of the incoming path `t ↦ σ_M Z(t)` of a trajectory are constant on every
-order-connected set of times without contacts. -/
-theorem IsTrajectory.contactScatter_snd_eq_of_contactPairs_eq_empty (hZ : IsTrajectory d ε J Z)
-    {I : Set ℝ} (hIJ : I ⊆ J) (hI : I.OrdConnected) (hc : ∀ t ∈ I, contactPairs ε (Z t) = ∅)
-    {s t : ℝ} (hs : s ∈ I) (ht : t ∈ I) (i : Fin N) :
-    (contactScatter d ε (Z s) i).2 = (contactScatter d ε (Z t) i).2 := by
-  rw [contactScatter_of_contactPairs_eq_empty (hc s hs),
-    contactScatter_of_contactPairs_eq_empty (hc t ht)]
-  exact hZ.snd_eq_of_contactPairs_eq_empty hIJ hI hc hs ht i
 
 /-! ### Limits of the velocities are enough -/
 
