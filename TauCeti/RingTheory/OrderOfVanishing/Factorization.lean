@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Length
-import TauCeti.RingTheory.OrderOfVanishing
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 
 /-!
 # Factorization of principal ideals by orders of vanishing

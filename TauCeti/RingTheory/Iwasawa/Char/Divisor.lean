@@ -20,7 +20,7 @@ import TauCeti.NumberTheory.Padics.PowerSeries.Ideal
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.Length
 import TauCeti.RingTheory.LocalRing.Localization
-import TauCeti.RingTheory.OrderOfVanishing
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.Support.Basic
 
 /-!
