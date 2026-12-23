@@ -39,9 +39,7 @@ open scoped UpperHalfPlane
 
 noncomputable section
 
-local notation:max "𝒟" => (fun (k : ℂ) (r : ℕ) (f : ℍ → ℂ) =>
-  Nat.rec (motive := fun _ => ℍ → ℂ) f
-    (fun n g => serreDerivative (k + 2 * (n : ℂ)) g) r)
+local notation "𝒟" => serreJet
 
 /-- The source weight of the weighted adjoint of an order-`s` operator starting in weight `k`. -/
 @[expose]
@@ -106,7 +104,7 @@ private theorem serreJet_succ_first (a : ℂ) (r : ℕ) (f : ℍ → ℂ) :
     𝒟 a (r + 1) f =
       𝒟 (a + 2) r (serreDerivative a f) := by
   induction r with
-  | zero => simp
+  | zero => simp [serreJet_succ]
   | succ r ih =>
       calc
         𝒟 a ((r + 1) + 1) f =
@@ -122,41 +120,11 @@ private theorem serreJet_succ_first (a : ℂ) (r : ℕ) (f : ℍ → ℂ) :
           ring
         _ = 𝒟 (a + 2) (r + 1) (serreDerivative a f) := rfl
 
-private theorem serreJet_succ_last (a : ℂ) (r : ℕ) (f : ℍ → ℂ) :
-    𝒟 a (r + 1) f = serreDerivative (a + 2 * r) (𝒟 a r f) := by
-  rfl
-
-private theorem serreJet_slash_equivariant {k : ℤ} {F : ℍ → ℂ}
-    (hF : MDiff F) {γ : SL(2, ℤ)} (r : ℕ) :
-    𝒟 (k : ℂ) r F ∣[k + 2 * r] γ =
-      𝒟 (k : ℂ) r (F ∣[k] γ) := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-      have hIter : MDiff (𝒟 (k : ℂ) r F) := by
-        clear ih
-        induction r with
-        | zero => exact hF
-        | succ r hr => exact serreDerivative_mdifferentiable _ hr
-      have hstep := serreDerivative_slash_equivariant
-        (k := k + 2 * (r : ℤ))
-        (F := 𝒟 (k : ℂ) r F)
-        hIter (γ := γ)
-      rw [ih] at hstep
-      have hparameter : ((k + 2 * (r : ℤ) : ℤ) : ℂ) = (k : ℂ) + 2 * (r : ℂ) := by
-        push_cast
-        ring
-      have hslash : k + 2 * (r : ℤ) + 2 = k + 2 * ((r + 1 : ℕ) : ℤ) := by
-        push_cast
-        ring
-      rw [hparameter, hslash] at hstep
-      exact hstep
-
 private theorem serreJet_slash_invariant {k : ℤ} {F : ℍ → ℂ}
     (hF : MDiff F) {γ : SL(2, ℤ)} (h : F ∣[k] γ = F) (r : ℕ) :
     𝒟 (k : ℂ) r F ∣[k + 2 * r] γ =
       𝒟 (k : ℂ) r F := by
-  rw [serreJet_slash_equivariant hF r, h]
+  rw [serreJet_intCast, TauCeti.serreIter_slash hF, h]
 
 /-- The one-coefficient Green concomitant, defined recursively by integration by parts. -/
 @[expose]
@@ -174,12 +142,7 @@ theorem serreLagrangeConcomitant_mdifferentiable (k : ℂ) (r : ℕ) {g y : ℍ 
       change MDiff (fun _ : ℍ ↦ (0 : ℂ))
       exact mdifferentiable_const
   | succ r ih =>
-      have hJet : MDiff (𝒟 k r y) := by
-        clear ih
-        induction r with
-        | zero => exact hy
-        | succ r hr => exact serreDerivative_mdifferentiable _ hr
-      exact (hg.mul hJet).sub
+      exact (hg.mul (serreJet_mdifferentiable k r hy)).sub
         (ih (serreDerivative_mdifferentiable _ hg))
 
 /-- Slash covariance of the one-coefficient concomitant.  The complementary input weights make
@@ -199,8 +162,8 @@ theorem serreLagrangeConcomitant_slash_equivariant {k : ℤ} (r : ℕ) {g y : �
           (g * 𝒟 (k : ℂ) r y) ∣[(0 : ℤ)] γ =
             (g ∣[2 - k - 2 * ((r + 1 : ℕ) : ℤ)] γ) *
               𝒟 (k : ℂ) r (y ∣[k] γ) := by
-        rw [← hweight, ModularForm.mul_slash_SL2,
-          serreJet_slash_equivariant hy r]
+        rw [← hweight, ModularForm.mul_slash_SL2]
+        simp only [serreJet_intCast, TauCeti.serreIter_slash hy]
       have hparameter :
           ((2 - k - 2 * ((r + 1 : ℕ) : ℤ) : ℤ) : ℂ) =
             2 - (k : ℂ) - 2 * ((r : ℂ) + 1) := by
@@ -281,19 +244,10 @@ theorem serreDerivative_serreLagrangeConcomitant (k : ℂ) (r : ℕ) {g y : ℍ 
         (-1 : ℂ) ^ r • (𝒟 (2 - k - 2 * r) r g * y) := by
   induction r generalizing g with
   | zero =>
-      have hzero : serreDerivative 0 (0 : ℍ → ℂ) = 0 := by
-        rw [show (0 : ℍ → ℂ) = fun _ ↦ (0 : ℂ) by rfl, serreDerivative_eq,
-          normalizedDerivOfComplex_const]
-        ext z
-        simp
-      rw [serreLagrangeConcomitant, hzero]
+      rw [serreLagrangeConcomitant, TauCeti.serreDerivative_zero_fun]
       simp
   | succ r ih =>
-      have hyJet : MDiff (𝒟 k r y) := by
-        clear ih
-        induction r with
-        | zero => exact hy
-        | succ r hr => exact serreDerivative_mdifferentiable _ hr
+      have hyJet := serreJet_mdifferentiable k r hy
       rw [serreLagrangeConcomitant]
       rw [serreDerivative_sub 0
         (hg.mul hyJet)
@@ -324,37 +278,6 @@ theorem serreDerivative_serreLagrangeConcomitant (k : ℂ) (r : ℕ) {g y : ℍ 
       ext x
       simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul, pow_succ]
       ring_nf
-
-/-- The Serre derivative commutes with finite sums of holomorphic functions. -/
-theorem serreDerivative_finsetSum {ι : Type*} (t : Finset ι) (a : ℂ)
-    (f : ι → ℍ → ℂ) (hf : ∀ i ∈ t, MDiff (f i)) :
-    serreDerivative a (∑ i ∈ t, f i) = ∑ i ∈ t, serreDerivative a (f i) := by
-  classical
-  induction t using Finset.induction_on with
-  | empty =>
-      rw [Finset.sum_empty]
-      rw [show (0 : ℍ → ℂ) = fun _ ↦ (0 : ℂ) by rfl, serreDerivative_eq,
-        normalizedDerivOfComplex_const]
-      ext z
-      simp
-  | @insert i t hi ih =>
-      rw [Finset.sum_insert hi, serreDerivative_add a (hf i (by simp))]
-      · rw [Finset.sum_insert hi, ih]
-        intro j hj
-        exact hf j (by simp [hj])
-      · exact MDifferentiable.sum fun j hj ↦ hf j (by simp [hj])
-
-/-- Natural scalar multiplication preserves holomorphy. -/
-theorem mdifferentiable_nsmul (n : ℕ) {f : ℍ → ℂ} (hf : MDiff f) : MDiff (n • f) := by
-  rw [show n • f = (n : ℂ) • f by ext; simp]
-  exact MDifferentiable.const_smul (n : ℂ) hf
-
-/-- The Serre derivative commutes with natural scalar multiplication. -/
-theorem serreDerivative_nsmul (a : ℂ) (n : ℕ) {f : ℍ → ℂ} (hf : MDiff f) :
-    serreDerivative a (n • f) = n • serreDerivative a f := by
-  rw [show n • f = (n : ℂ) • f by ext; simp, serreDerivative_smul a (n : ℂ) hf]
-  ext
-  simp
 
 /-- Local Leibniz expansion of one term in the weighted adjoint. -/
 theorem ChangingSerreOperator.weightedAdjointTerm_eq_sum_local {s : ℕ}
@@ -422,12 +345,10 @@ theorem ChangingSerreOperator.normalizedWeightedAdjointCoefficient_mdifferentiab
   rw [ChangingSerreOperator.normalizedWeightedAdjointCoefficient]
   apply MDifferentiable.sum
   intro l _
-  have hJet : MDiff (𝒟 (2 * ((s - (l : ℕ) : ℕ) : ℂ))
-      ((l : ℕ) - (j : ℕ)) (L l)) := by
-    induction (l : ℕ) - (j : ℕ) with
-    | zero => exact hL l
-    | succ q hq => exact serreDerivative_mdifferentiable _ hq
-  exact MDifferentiable.const_smul _ (mdifferentiable_nsmul _ hJet)
+  have hJet := serreJet_mdifferentiable (2 * ((s - (l : ℕ) : ℕ) : ℂ))
+    ((l : ℕ) - (j : ℕ)) (hL l)
+  rw [← Nat.cast_smul_eq_nsmul ℂ]
+  exact (hJet.const_smul _).const_smul _
 
 /-- A finite sum of functions with meromorphic cusp functions again has a meromorphic cusp
 function. -/
@@ -624,89 +545,47 @@ theorem ChangingSerreOperator.concomitant_eq_doubleSum {s : ℕ}
   intro l _
   exact serreLagrangeConcomitant_eq_sum k ((l : ℕ) + 1) (L (Fin.succ l) * z) y
 
-/-- The value of the concomitant written entirely in the two order-`s` Serre jets.  The inner
-Leibniz sum makes the antidiagonal leading part and all lower-total-order terms explicit. -/
-@[expose]
-def ChangingSerreOperator.concomitantJetPairing {s : ℕ}
-    (L : (Fin (s + 1) → ℍ → ℂ)) (_k : ℂ) (x : ℍ)
-    (u v : Fin s → ℂ) : ℂ :=
-  ∑ l : Fin s, ∑ j : Fin ((l : ℕ) + 1), (-1 : ℂ) ^ (j : ℕ) *
-    ((∑ m : Fin ((j : ℕ) + 1), ((j : ℕ).choose (m : ℕ) : ℂ) *
-      𝒟 (2 * ((s - ((l : ℕ) + 1) : ℕ) : ℂ))
-        ((j : ℕ) - (m : ℕ)) (L (Fin.succ l)) x *
-          v (Fin.castLE
-            ((Nat.succ_le_succ (Nat.le_of_lt_succ j.isLt)).trans
-              (Nat.succ_le_of_lt l.isLt)) m)) *
-      u ⟨(l : ℕ) - (j : ℕ), by omega⟩)
-
 /-- The explicit finite initial-jet expression, packaged as a bilinear form. -/
-@[expose]
 def ChangingSerreOperator.concomitantJetPairingBilinForm {s : ℕ}
-    (L : (Fin (s + 1) → ℍ → ℂ)) (k : ℂ) (x : ℍ) :
-    LinearMap.BilinForm ℂ (Fin s → ℂ) :=
-  LinearMap.mk₂ ℂ (ChangingSerreOperator.concomitantJetPairing L k x)
-    (by
-      intro u₁ u₂ v
-      simp only [ChangingSerreOperator.concomitantJetPairing, Pi.add_apply]
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro l _
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro j _
-      ring_nf)
-    (by
-      intro c u v
-      simp [ChangingSerreOperator.concomitantJetPairing, Finset.mul_sum,
-        mul_assoc, mul_left_comm])
-    (by
-      intro u v₁ v₂
-      simp only [ChangingSerreOperator.concomitantJetPairing, Pi.add_apply, mul_add,
-        Finset.sum_add_distrib]
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro l _
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro j _
-      ring_nf)
-    (by
-      intro c u v
-      simp only [ChangingSerreOperator.concomitantJetPairing, Pi.smul_apply, smul_eq_mul,
-        Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro l _
-      apply Finset.sum_congr rfl
-      intro j _
-      have hinner :
-          (∑ m : Fin ((j : ℕ) + 1), ((j : ℕ).choose (m : ℕ) : ℂ) *
-            𝒟 (2 * ((s - ((l : ℕ) + 1) : ℕ) : ℂ))
-              ((j : ℕ) - (m : ℕ)) (L (Fin.succ l)) x *
-                (c * v (Fin.castLE
-                  ((Nat.succ_le_succ (Nat.le_of_lt_succ j.isLt)).trans
-                    (Nat.succ_le_of_lt l.isLt)) m))) =
-            c * ∑ m : Fin ((j : ℕ) + 1), ((j : ℕ).choose (m : ℕ) : ℂ) *
-              𝒟 (2 * ((s - ((l : ℕ) + 1) : ℕ) : ℂ))
-                ((j : ℕ) - (m : ℕ)) (L (Fin.succ l)) x *
-                  v (Fin.castLE
-                    ((Nat.succ_le_succ (Nat.le_of_lt_succ j.isLt)).trans
-                      (Nat.succ_le_of_lt l.isLt)) m) := by
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro m _
-        ring_nf
-      rw [hinner]
-      ring_nf)
+    (L : Fin (s + 1) → ℍ → ℂ) (_k : ℂ) (x : ℍ) : LinearMap.BilinForm ℂ (Fin s → ℂ) :=
+  ∑ l : Fin s, ∑ j : Fin ((l : ℕ) + 1), (-1 : ℂ) ^ (j : ℕ) •
+    LinearMap.BilinForm.linMulLin (LinearMap.proj ⟨(l : ℕ) - (j : ℕ), by omega⟩)
+      (∑ m : Fin ((j : ℕ) + 1), (((j : ℕ).choose (m : ℕ) : ℂ) *
+        𝒟 (2 * ((s - ((l : ℕ) + 1) : ℕ) : ℂ)) ((j : ℕ) - (m : ℕ)) (L (Fin.succ l)) x) •
+        LinearMap.proj (Fin.castLE
+          ((Nat.succ_le_succ (Nat.le_of_lt_succ j.isLt)).trans (Nat.succ_le_of_lt l.isLt)) m))
+
+/-- Evaluating the initial-jet form gives the explicit concomitant sum. -/
+theorem ChangingSerreOperator.concomitantJetPairingBilinForm_apply {s : ℕ}
+    (L : Fin (s + 1) → ℍ → ℂ) (k : ℂ) (x : ℍ) (u v : Fin s → ℂ) :
+    ChangingSerreOperator.concomitantJetPairingBilinForm L k x u v =
+      ∑ l : Fin s, ∑ j : Fin ((l : ℕ) + 1), (-1 : ℂ) ^ (j : ℕ) *
+        ((∑ m : Fin ((j : ℕ) + 1), ((j : ℕ).choose (m : ℕ) : ℂ) *
+          𝒟 (2 * ((s - ((l : ℕ) + 1) : ℕ) : ℂ))
+            ((j : ℕ) - (m : ℕ)) (L (Fin.succ l)) x *
+              v (Fin.castLE
+                ((Nat.succ_le_succ (Nat.le_of_lt_succ j.isLt)).trans
+                  (Nat.succ_le_of_lt l.isLt)) m)) *
+          u ⟨(l : ℕ) - (j : ℕ), by omega⟩) := by
+  simp only [ChangingSerreOperator.concomitantJetPairingBilinForm,
+    LinearMap.sum_apply, LinearMap.smul_apply,
+    LinearMap.BilinForm.linMulLin_apply, LinearMap.proj_apply, smul_eq_mul]
+  apply Finset.sum_congr rfl
+  intro l _
+  apply Finset.sum_congr rfl
+  intro j _
+  ring
 
 /-- The concomitant in initial-jet coordinates for a locally analytic adjoint representative. -/
 theorem ChangingSerreOperator.concomitant_apply_eq_jetPairing_local {s : ℕ}
     (L : (Fin (s + 1) → ℍ → ℂ)) (k : ℂ) {y z : ℍ → ℂ}
     (hL : ∀ l, MDiff (L l)) (x : ℍ) (hz : AnalyticAt ℂ (z ∘ ofComplex) (x : ℂ)) :
-    ChangingSerreOperator.concomitant L k y z x = ChangingSerreOperator.concomitantJetPairing L k x
+    ChangingSerreOperator.concomitant L k y z x =
+      ChangingSerreOperator.concomitantJetPairingBilinForm L k x
       (fun i ↦ 𝒟 k i y x)
       (fun i ↦ 𝒟 (weightedAdjointWeight s k) i z x) := by
   rw [ChangingSerreOperator.concomitant_eq_doubleSum L k y z,
-    ChangingSerreOperator.concomitantJetPairing]
+    ChangingSerreOperator.concomitantJetPairingBilinForm_apply]
   simp only [Finset.sum_apply, Pi.smul_apply, Pi.mul_apply, smul_eq_mul]
   apply Finset.sum_congr rfl
   intro l _
@@ -749,7 +628,8 @@ theorem ChangingSerreOperator.concomitant_apply_eq_jetPairing_local {s : ℕ}
 theorem ChangingSerreOperator.concomitant_apply_eq_jetPairing {s : ℕ}
     (L : (Fin (s + 1) → ℍ → ℂ)) (k : ℂ) {y z : ℍ → ℂ}
     (hL : ∀ l, MDiff (L l)) (hz : MDiff z) (x : ℍ) :
-    ChangingSerreOperator.concomitant L k y z x = ChangingSerreOperator.concomitantJetPairing L k x
+    ChangingSerreOperator.concomitant L k y z x =
+      ChangingSerreOperator.concomitantJetPairingBilinForm L k x
       (fun i ↦ 𝒟 k i y x)
       (fun i ↦ 𝒟 (weightedAdjointWeight s k) i z x) := by
   exact ChangingSerreOperator.concomitant_apply_eq_jetPairing_local L k hL x
@@ -760,60 +640,70 @@ theorem ChangingSerreOperator.concomitant_apply_eq_jetPairing {s : ℕ}
 @[expose]
 def ChangingSerreOperator.concomitantJetMatrix {s : ℕ}
     (L : (Fin (s + 1) → ℍ → ℂ)) (k : ℂ) (x : ℍ) : Matrix (Fin s) (Fin s) ℂ :=
-  fun i j ↦ ChangingSerreOperator.concomitantJetPairing L k x (Pi.single i 1) (Pi.single j.rev 1)
+  fun i j ↦ ChangingSerreOperator.concomitantJetPairingBilinForm L k x (Pi.single i 1) (Pi.single j.rev 1)
 
-/-- Reversing the adjoint jet coordinates makes the initial concomitant matrix upper
-triangular. -/
-theorem ChangingSerreOperator.concomitantJetMatrix_eq_zero_of_lt {s : ℕ}
-    (L : (Fin (s + 1) → ℍ → ℂ)) (k : ℂ) (x : ℍ) {i j : Fin s} (hji : j < i) :
-    ChangingSerreOperator.concomitantJetMatrix L k x i j = 0 := by
-  classical
-  rw [ChangingSerreOperator.concomitantJetMatrix,
-    ChangingSerreOperator.concomitantJetPairing]
-  apply Finset.sum_eq_zero
-  intro l _
-  apply Finset.sum_eq_zero
-  intro q _
-  by_cases hy : (⟨(l : ℕ) - (q : ℕ), by omega⟩ : Fin s) = i
-  · apply mul_eq_zero_of_right
-    apply mul_eq_zero_of_left
-    apply Finset.sum_eq_zero
-    intro m _
-    let hm : Fin s := Fin.castLE
-      ((Nat.succ_le_succ (Nat.le_of_lt_succ q.isLt)).trans
-        (Nat.succ_le_of_lt l.isLt)) m
-    by_cases hv : hm = j.rev
-    · have hmy : (m : ℕ) = (j.rev : ℕ) := by simpa [hm] using congrArg Fin.val hv
-      have hiy : (i : ℕ) = (l : ℕ) - (q : ℕ) := by
-        simpa using congrArg Fin.val hy.symm
-      have hjrev : (j.rev : ℕ) = s - ((j : ℕ) + 1) := by simp
-      exfalso
-      omega
-    · simp [hm, hv]
-  · simp [Pi.single_apply, hy]
-
-private def diagonalConcomitantTerm {s : ℕ} (L : Fin (s + 1) → ℍ → ℂ) (x : ℍ)
-    (i l : Fin s) (q : Fin ((l : ℕ) + 1)) : ℂ :=
+private def concomitantMatrixSummand {s : ℕ} (L : Fin (s + 1) → ℍ → ℂ) (x : ℍ)
+    (i j l : Fin s) (q : Fin ((l : ℕ) + 1)) : ℂ :=
   (-1 : ℂ) ^ (q : ℕ) *
     ((∑ m : Fin ((q : ℕ) + 1), ((q : ℕ).choose (m : ℕ) : ℂ) *
       𝒟 (2 * ((s - ((l : ℕ) + 1) : ℕ) : ℂ)) ((q : ℕ) - (m : ℕ))
         (L (Fin.succ l)) x *
-          (Pi.single i.rev (1 : ℂ) : Fin s → ℂ) (Fin.castLE
+          (Pi.single j.rev (1 : ℂ) : Fin s → ℂ) (Fin.castLE
             ((Nat.succ_le_succ (Nat.le_of_lt_succ q.isLt)).trans
               (Nat.succ_le_of_lt l.isLt)) m)) *
       (Pi.single i (1 : ℂ) : Fin s → ℂ) ⟨(l : ℕ) - (q : ℕ), by omega⟩)
 
-private theorem diagonalConcomitantTerm_selected {s : ℕ}
+private theorem concomitantMatrixSummand_support {s : ℕ}
+    (L : Fin (s + 1) → ℍ → ℂ) (x : ℍ) (i j l : Fin s) (q : Fin ((l : ℕ) + 1))
+    (hne : concomitantMatrixSummand L x i j l q ≠ 0) :
+    (l : ℕ) - (q : ℕ) = (i : ℕ) ∧ (j.rev : ℕ) ≤ (q : ℕ) := by
+  have hrow : (⟨(l : ℕ) - (q : ℕ), by omega⟩ : Fin s) = i := by
+    by_contra h
+    exact hne (by simp [concomitantMatrixSummand, Pi.single_apply, h])
+  refine ⟨congrArg Fin.val hrow, ?_⟩
+  by_contra! hlt
+  apply hne
+  rw [concomitantMatrixSummand]
+  apply mul_eq_zero_of_right
+  apply mul_eq_zero_of_left
+  apply Finset.sum_eq_zero
+  intro m _
+  have hm : Fin.castLE
+      ((Nat.succ_le_succ (Nat.le_of_lt_succ q.isLt)).trans
+        (Nat.succ_le_of_lt l.isLt)) m ≠ j.rev := by
+    intro h
+    have hval : (m : ℕ) = (j.rev : ℕ) := congrArg Fin.val h
+    omega
+  simp [hm]
+
+/-- Reversing the adjoint jet coordinates makes the initial concomitant matrix upper
+triangular. -/
+theorem ChangingSerreOperator.concomitantJetMatrix_eq_zero_of_lt {s : ℕ}
+    (L : Fin (s + 1) → ℍ → ℂ) (k : ℂ) (x : ℍ) {i j : Fin s} (hji : j < i) :
+    ChangingSerreOperator.concomitantJetMatrix L k x i j = 0 := by
+  rw [ChangingSerreOperator.concomitantJetMatrix,
+    ChangingSerreOperator.concomitantJetPairingBilinForm_apply]
+  change (∑ l : Fin s, ∑ q, concomitantMatrixSummand L x i j l q) = 0
+  apply Finset.sum_eq_zero
+  intro l _
+  apply Finset.sum_eq_zero
+  intro q _
+  by_contra hne
+  obtain ⟨hrow, hcol⟩ := concomitantMatrixSummand_support L x i j l q hne
+  have hjrev : (j.rev : ℕ) = s - ((j : ℕ) + 1) := by simp
+  omega
+
+private theorem concomitantMatrixSummand_selected {s : ℕ}
     (L : Fin (s + 1) → ℍ → ℂ) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
     (x : ℍ) (i l₀ : Fin s) (hl₀ : (l₀ : ℕ) = s - 1) :
     let q₀ : Fin ((l₀ : ℕ) + 1) := ⟨i.rev, by simp [hl₀]; omega⟩
-    diagonalConcomitantTerm L x i l₀ q₀ = (-1 : ℂ) ^ (i.rev : ℕ) := by
+    concomitantMatrixSummand L x i i l₀ q₀ = (-1 : ℂ) ^ (i.rev : ℕ) := by
   classical
   dsimp only
   let q₀ : Fin ((l₀ : ℕ) + 1) := ⟨i.rev, by simp [hl₀]; omega⟩
   have hq₀ : (q₀ : ℕ) = (i.rev : ℕ) := rfl
   let m₀ : Fin ((q₀ : ℕ) + 1) := ⟨i.rev, by simp [hq₀]⟩
-  rw [diagonalConcomitantTerm, Finset.sum_eq_single m₀]
+  rw [concomitantMatrixSummand, Finset.sum_eq_single m₀]
   · have hsucc : Fin.succ l₀ = ⟨s, Nat.lt_add_one s⟩ := by
       apply Fin.ext
       simp [hl₀]
@@ -841,63 +731,6 @@ private theorem diagonalConcomitantTerm_selected {s : ℕ}
     simp [hcast]
   · simp
 
-private theorem diagonalConcomitantTerm_other_q {s : ℕ}
-    (L : Fin (s + 1) → ℍ → ℂ) (x : ℍ) (i : Fin s)
-    (l₀ : Fin s) (hl₀ : (l₀ : ℕ) = s - 1) (q : Fin ((l₀ : ℕ) + 1))
-    (hq : q ≠ ⟨i.rev, by simp [hl₀]; omega⟩) :
-    diagonalConcomitantTerm L x i l₀ q = 0 := by
-  classical
-  rw [diagonalConcomitantTerm]
-  by_cases hy : (⟨(l₀ : ℕ) - (q : ℕ), by omega⟩ : Fin s) = i
-  · apply mul_eq_zero_of_right
-    apply mul_eq_zero_of_left
-    apply Finset.sum_eq_zero
-    intro m _
-    let hm : Fin s := Fin.castLE
-      ((Nat.succ_le_succ (Nat.le_of_lt_succ q.isLt)).trans
-        (Nat.succ_le_of_lt l₀.isLt)) m
-    by_cases hv : hm = i.rev
-    · have hmy : (m : ℕ) = (i.rev : ℕ) := by simpa [hm] using congrArg Fin.val hv
-      have hiy : (i : ℕ) = (l₀ : ℕ) - (q : ℕ) := by
-        simpa using congrArg Fin.val hy.symm
-      have hirev : (i.rev : ℕ) = s - ((i : ℕ) + 1) := by simp
-      exfalso
-      apply hq
-      apply Fin.ext
-      simp only
-      omega
-    · simp [hm, hv]
-  · simp [Pi.single_apply, hy]
-
-private theorem diagonalConcomitantTerm_other_l {s : ℕ}
-    (L : Fin (s + 1) → ℍ → ℂ) (x : ℍ) (i l₀ : Fin s)
-    (hl₀ : (l₀ : ℕ) = s - 1) (l : Fin s) (hl : l ≠ l₀) :
-    ∑ q, diagonalConcomitantTerm L x i l q = 0 := by
-  classical
-  apply Finset.sum_eq_zero
-  intro q _
-  rw [diagonalConcomitantTerm]
-  by_cases hy : (⟨(l : ℕ) - (q : ℕ), by omega⟩ : Fin s) = i
-  · apply mul_eq_zero_of_right
-    apply mul_eq_zero_of_left
-    apply Finset.sum_eq_zero
-    intro m _
-    let hm : Fin s := Fin.castLE
-      ((Nat.succ_le_succ (Nat.le_of_lt_succ q.isLt)).trans
-        (Nat.succ_le_of_lt l.isLt)) m
-    by_cases hv : hm = i.rev
-    · have hmy : (m : ℕ) = (i.rev : ℕ) := by simpa [hm] using congrArg Fin.val hv
-      have hiy : (i : ℕ) = (l : ℕ) - (q : ℕ) := by
-        simpa using congrArg Fin.val hy.symm
-      have hirev : (i.rev : ℕ) = s - ((i : ℕ) + 1) := by simp
-      exfalso
-      apply hl
-      apply Fin.ext
-      rw [hl₀]
-      omega
-    · simp [hm, hv]
-  · simp [Pi.single_apply, hy]
-
 /-- For a monic operator, every diagonal entry of the reversed jet matrix is the expected
 nonzero antidiagonal sign. -/
 theorem ChangingSerreOperator.concomitantJetMatrix_apply_self {s : ℕ}
@@ -906,19 +739,33 @@ theorem ChangingSerreOperator.concomitantJetMatrix_apply_self {s : ℕ}
     ChangingSerreOperator.concomitantJetMatrix L k x i i = (-1 : ℂ) ^ (i.rev : ℕ) := by
   classical
   rw [ChangingSerreOperator.concomitantJetMatrix,
-    ChangingSerreOperator.concomitantJetPairing]
-  change (∑ l : Fin s, ∑ q, diagonalConcomitantTerm L x i l q) = _
+    ChangingSerreOperator.concomitantJetPairingBilinForm_apply]
+  change (∑ l : Fin s, ∑ q, concomitantMatrixSummand L x i i l q) = _
   have hs : 0 < s := Nat.zero_lt_of_lt i.isLt
   let l₀ : Fin s := ⟨s - 1, by omega⟩
   have hl₀ : (l₀ : ℕ) = s - 1 := rfl
   let q₀ : Fin ((l₀ : ℕ) + 1) := ⟨i.rev, by simp [hl₀]; omega⟩
   rw [Finset.sum_eq_single l₀, Finset.sum_eq_single q₀]
-  · exact diagonalConcomitantTerm_selected L hLmonic x i l₀ hl₀
+  · exact concomitantMatrixSummand_selected L hLmonic x i l₀ hl₀
   · intro q _ hq
-    exact diagonalConcomitantTerm_other_q L x i l₀ hl₀ q hq
+    by_contra hne
+    obtain ⟨hrow, _⟩ := concomitantMatrixSummand_support L x i i l₀ q hne
+    have hirev : (i.rev : ℕ) = s - ((i : ℕ) + 1) := by simp
+    apply hq
+    apply Fin.ext
+    change (q : ℕ) = (i.rev : ℕ)
+    omega
   · simp
   · intro l _ hl
-    exact diagonalConcomitantTerm_other_l L x i l₀ hl₀ l hl
+    apply Finset.sum_eq_zero
+    intro q _
+    by_contra hne
+    obtain ⟨hrow, hcol⟩ := concomitantMatrixSummand_support L x i i l q hne
+    have hirev : (i.rev : ℕ) = s - ((i : ℕ) + 1) := by simp
+    apply hl
+    apply Fin.ext
+    rw [hl₀]
+    omega
   · simp
 
 /-- The reversed initial-jet matrix is nonsingular; equivalently, the antidiagonal leading

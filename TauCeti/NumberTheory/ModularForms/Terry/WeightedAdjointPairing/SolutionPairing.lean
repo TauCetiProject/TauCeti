@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.ODE.Complex.System
 public import TauCeti.NumberTheory.ModularForms.Terry.WeightedAdjointPairing.Companion
 public import TauCeti.NumberTheory.ModularForms.Terry.WeightedAdjointPairing.Continuation
 
@@ -24,120 +25,27 @@ namespace TauCeti
 
 noncomputable section
 
-local notation:max "𝒟" => (fun (k : ℂ) (r : ℕ) (f : ℍ → ℂ) =>
-  Nat.rec (motive := fun _ => ℍ → ℂ) f
-    (fun n g => serreDerivative (k + 2 * (n : ℂ)) g) r)
+local notation "𝒟" => ModularForm.serreJet
 
 /-! ### Natural-coordinate concomitant forms -/
 
-/-- Reversal identifies the natural adjoint-jet coordinates with the column order used by the
-triangular concomitant matrix. -/
-def reverseJetLinearEquiv (s : ℕ) : (Fin s → ℂ) ≃ₗ[ℂ] (Fin s → ℂ) where
-  toFun v i := v i.rev
-  invFun v i := v i.rev
-  left_inv v := by
-    funext i
-    simp
-  right_inv v := by
-    funext i
-    simp
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-@[simp]
-theorem reverseJetLinearEquiv_apply_apply (s : ℕ) (v : Fin s → ℂ) :
-    reverseJetLinearEquiv s (reverseJetLinearEquiv s v) = v := by
-  funext i
-  simp [reverseJetLinearEquiv]
-
-@[simp]
-theorem reverseJetLinearEquiv_single (s : ℕ) (i : Fin s) :
-    reverseJetLinearEquiv s (Pi.single i 1) = Pi.single i.rev 1 := by
-  funext j
-  by_cases h : j = i.rev
-  · subst j
-    simp [reverseJetLinearEquiv]
-  · have h' : i ≠ j.rev := by
-      intro hij
-      apply h
-      rw [hij]
-      simp
-    simp [reverseJetLinearEquiv, h, h']
-
-/-- The exact initial-jet bilinear form of the concomitant, with the adjoint coordinates in
-reverse order. -/
-def _root_.ModularForm.ChangingSerreOperator.concomitantJetBilinForm {s : ℕ}
-    (L : (Fin (s + 1) → ℍ → ℂ)) (k : ℂ) (x : ℍ) :
-    LinearMap.BilinForm ℂ (Fin s → ℂ) :=
-  Matrix.toBilin' (ModularForm.ChangingSerreOperator.concomitantJetMatrix L k x)
-
-/-- The initial-jet bilinear form of a monic changing-weight operator is nondegenerate. -/
-theorem _root_.ModularForm.ChangingSerreOperator.concomitantJetBilinForm_nondegenerate {s : ℕ}
-    (L : (Fin (s + 1) → ℍ → ℂ)) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
-    (k : ℂ) (x : ℍ) :
-    (ModularForm.ChangingSerreOperator.concomitantJetBilinForm L k x).Nondegenerate := by
-  rw [ModularForm.ChangingSerreOperator.concomitantJetBilinForm]
-  exact Matrix.nondegenerate_toBilin'_iff.mpr
-    (Matrix.nondegenerate_iff_det_ne_zero.mpr
-      (ModularForm.ChangingSerreOperator.concomitantJetMatrix_det_ne_zero
-        L hLmonic k x))
-
-/-- Equivalently, the exact order-`s` initial-jet concomitant pairing separates both jet
-spaces. -/
-theorem _root_.ModularForm.ChangingSerreOperator.concomitantJetBilinForm_perfect {s : ℕ}
-    (L : (Fin (s + 1) → ℍ → ℂ)) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
-    (k : ℂ) (x : ℍ) :
-    (∀ u, (∀ v,
-      ModularForm.ChangingSerreOperator.concomitantJetBilinForm L k x u v = 0) → u = 0) ∧
-      ∀ v, (∀ u,
-        ModularForm.ChangingSerreOperator.concomitantJetBilinForm L k x u v = 0) → v = 0 :=
-  ModularForm.ChangingSerreOperator.concomitantJetBilinForm_nondegenerate
-    L hLmonic k x
-
-/-- In natural (unreversed) coordinates the exact jet pairing is obtained by reversing only the
-adjoint jet before applying the triangular-matrix form. -/
-@[expose]
-def _root_.ModularForm.ChangingSerreOperator.concomitantJetForm {s : ℕ}
-    (L : (Fin (s + 1) → ℍ → ℂ)) (k : ℂ) (x : ℍ) :
-    LinearMap.BilinForm ℂ (Fin s → ℂ) :=
-  (ModularForm.ChangingSerreOperator.concomitantJetBilinForm L k x).compRight
-    (reverseJetLinearEquiv s).toLinearMap
-
 /-- The natural-coordinate initial-jet form of a monic operator is nondegenerate. -/
-theorem _root_.ModularForm.ChangingSerreOperator.concomitantJetForm_nondegenerate {s : ℕ}
-    (L : (Fin (s + 1) → ℍ → ℂ)) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
-    (k : ℂ) (x : ℍ) :
-    (ModularForm.ChangingSerreOperator.concomitantJetForm L k x).Nondegenerate := by
-  have hB :=
-    ModularForm.ChangingSerreOperator.concomitantJetBilinForm_nondegenerate
-      L hLmonic k x
-  constructor
-  · intro u hu
-    apply hB.1 u
-    intro w
-    have := hu ((reverseJetLinearEquiv s) w)
-    simpa [ModularForm.ChangingSerreOperator.concomitantJetForm] using this
-  · intro v hv
-    apply (reverseJetLinearEquiv s).injective
-    apply hB.2 ((reverseJetLinearEquiv s) v)
-    intro u
-    simpa [ModularForm.ChangingSerreOperator.concomitantJetForm] using hv u
-
-/-- The matrix-defined natural-coordinate form is exactly the explicit triple finite sum. -/
-theorem _root_.ModularForm.ChangingSerreOperator.concomitantJetForm_apply {s : ℕ}
-    (L : (Fin (s + 1) → ℍ → ℂ)) (k : ℂ) (x : ℍ) (u v : Fin s → ℂ) :
-    ModularForm.ChangingSerreOperator.concomitantJetForm L k x u v =
-      ModularForm.ChangingSerreOperator.concomitantJetPairing L k x u v := by
-  have hform : ModularForm.ChangingSerreOperator.concomitantJetForm L k x =
-      ModularForm.ChangingSerreOperator.concomitantJetPairingBilinForm L k x := by
-    apply LinearMap.BilinForm.toMatrix'.injective
+theorem _root_.ModularForm.ChangingSerreOperator.concomitantJetPairingBilinForm_nondegenerate
+    {s : ℕ} (L : Fin (s + 1) → ℍ → ℂ) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
+    (k : ℂ) (x : ℍ) : (ModularForm.ChangingSerreOperator.concomitantJetPairingBilinForm
+      L k x).Nondegenerate := by
+  let u := Pi.basisFun ℂ (Fin s)
+  let v := u.reindex Fin.revPerm
+  apply (LinearMap.nondegenerate_toMatrix₂_iff u v).mp
+  have hmat : LinearMap.toMatrix₂ u v
+      (ModularForm.ChangingSerreOperator.concomitantJetPairingBilinForm L k x) =
+      ModularForm.ChangingSerreOperator.concomitantJetMatrix L k x := by
     ext i j
-    simp [ModularForm.ChangingSerreOperator.concomitantJetForm,
-      ModularForm.ChangingSerreOperator.concomitantJetBilinForm,
-      ModularForm.ChangingSerreOperator.concomitantJetMatrix,
-      ModularForm.ChangingSerreOperator.concomitantJetPairingBilinForm]
-  rw [hform]
-  rfl
+    simp [u, v, LinearMap.toMatrix₂_apply, Basis.reindex_apply,
+      ModularForm.ChangingSerreOperator.concomitantJetMatrix]
+  rw [hmat]
+  exact Matrix.nondegenerate_iff_det_ne_zero.mpr
+    (ModularForm.ChangingSerreOperator.concomitantJetMatrix_det_ne_zero L hLmonic k x)
 
 /-! ### Perfect pairing of the complete actual local scalar solution spaces -/
 
@@ -147,14 +55,14 @@ def weightedAdjointLocalScalarSolutionPairing {s : ℕ}
     (L : Fin (s + 1) → ℍ → ℂ) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1) (k : ℂ) (x : ℍ)
     (y : ModularForm.ChangingSerreOperator.localScalarSolutions L hLmonic k x)
     (z : ModularForm.ChangingSerreOperator.localScalarSolutions
-      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator L)
-      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator_isMonic L hLmonic)
+      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointCoefficient L)
+      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointCoefficient_top L hLmonic)
       (ModularForm.weightedAdjointWeight s k) x) : ℂ :=
-  ModularForm.ChangingSerreOperator.concomitantJetForm L k x
+  ModularForm.ChangingSerreOperator.concomitantJetPairingBilinForm L k x
     (ModularForm.ChangingSerreOperator.localScalarInitialJet L hLmonic k x y)
     (ModularForm.ChangingSerreOperator.localScalarInitialJet
-      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator L)
-      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator_isMonic L hLmonic)
+      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointCoefficient L)
+      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointCoefficient_top L hLmonic)
       (ModularForm.weightedAdjointWeight s k) x z)
 
 /-- The actual concomitant gives a perfect pairing of the full original and weighted-adjoint
@@ -166,33 +74,17 @@ theorem weightedAdjointLocalScalarSolutionPairing_perfect {s : ℕ}
     (∀ y, (∀ z, weightedAdjointLocalScalarSolutionPairing L hLmonic k x y z = 0) → y = 0) ∧
       ∀ z, (∀ y, weightedAdjointLocalScalarSolutionPairing L hLmonic k x y z = 0) → z = 0 := by
   have hAdj : ∀ l, MDiff
-      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator L l) :=
+      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointCoefficient L l) :=
     fun l ↦ ModularForm.ChangingSerreOperator.normalizedWeightedAdjointCoefficient_mdifferentiable
       L hL l
-  have hform := ModularForm.ChangingSerreOperator.concomitantJetForm_nondegenerate
-    L hLmonic k x
-  constructor
-  · intro y hy
-    apply (ModularForm.ChangingSerreOperator.localScalarInitialJetEquiv L hLmonic hL k x).injective
-    apply hform.1
-    intro v
-    obtain ⟨z, hz⟩ := (ModularForm.ChangingSerreOperator.localScalarInitialJetEquiv
-      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator L)
-      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator_isMonic L hLmonic) hAdj
-      (ModularForm.weightedAdjointWeight s k) x).surjective v
-    rw [← hz]
-    exact hy z
-  · intro z hz
-    apply (ModularForm.ChangingSerreOperator.localScalarInitialJetEquiv
-      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator L)
-      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator_isMonic L hLmonic) hAdj
-      (ModularForm.weightedAdjointWeight s k) x).injective
-    apply hform.2
-    intro u
-    obtain ⟨y, hy⟩ := (ModularForm.ChangingSerreOperator.localScalarInitialJetEquiv
-      L hLmonic hL k x).surjective u
-    rw [← hy]
-    exact hz y
+  let e := ModularForm.ChangingSerreOperator.localScalarInitialJetEquiv L hLmonic hL k x
+  let eAdj := ModularForm.ChangingSerreOperator.localScalarInitialJetEquiv
+    (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointCoefficient L)
+    (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointCoefficient_top L hLmonic)
+    hAdj (ModularForm.weightedAdjointWeight s k) x
+  exact LinearMap.Nondegenerate.congr e.symm eAdj.symm
+    (ModularForm.ChangingSerreOperator.concomitantJetPairingBilinForm_nondegenerate
+      L hLmonic k x)
 
 /-- For arbitrary representatives holomorphic near the base point and satisfying the two
 equations there, the complete local scalar pairing equals the analytic concomitant. -/
@@ -212,63 +104,47 @@ theorem weightedAdjointLocalScalarSolutionPairing_of_actual {s : ℕ}
         ModularForm.ChangingSerreOperator.weightedAdjointJetState_mem_localScalarSolutions
           hLmonic hL x hz hzSol⟩ =
       ModularForm.ChangingSerreOperator.concomitant L k y z x := by
-  rw [ModularForm.ChangingSerreOperator.concomitant_apply_eq_jetPairing_local L k hL x hz,
-    ← ModularForm.ChangingSerreOperator.concomitantJetForm_apply]
-  change ModularForm.ChangingSerreOperator.concomitantJetForm L k x
+  rw [ModularForm.ChangingSerreOperator.concomitant_apply_eq_jetPairing_local L k hL x hz]
+  change ModularForm.ChangingSerreOperator.concomitantJetPairingBilinForm L k x
     (ModularForm.changingSerreJetState s k y (x : ℂ))
     (ModularForm.changingSerreJetState s
       (ModularForm.weightedAdjointWeight s k) z (x : ℂ)) = _
   apply congrArg₂ (fun u v ↦
-    ModularForm.ChangingSerreOperator.concomitantJetForm L k x u v)
+    ModularForm.ChangingSerreOperator.concomitantJetPairingBilinForm L k x u v)
   · funext i
     change 𝒟 k i y (ofComplex (x : ℂ)) = 𝒟 k i y x
-    rw [ofComplex_apply_of_im_pos x.im_pos]
+    rw [ofComplex_apply]
   · funext i
     change 𝒟 (ModularForm.weightedAdjointWeight s k) i z (ofComplex (x : ℂ)) =
       𝒟 (ModularForm.weightedAdjointWeight s k) i z x
-    rw [ofComplex_apply_of_im_pos x.im_pos]
-
-/-- On standard jets, reversing the adjoint coordinate recovers the concomitant matrix. -/
-@[simp]
-theorem _root_.ModularForm.ChangingSerreOperator.concomitantJetForm_single_rev {s : ℕ}
-    (L : (Fin (s + 1) → ℍ → ℂ)) (k : ℂ) (x : ℍ) (i j : Fin s) :
-    ModularForm.ChangingSerreOperator.concomitantJetForm L k x
-        (Pi.single i 1) (Pi.single j.rev 1) =
-      ModularForm.ChangingSerreOperator.concomitantJetMatrix L k x i j := by
-  change ModularForm.ChangingSerreOperator.concomitantJetBilinForm L k x
-    (Pi.single i 1) (reverseJetLinearEquiv s (Pi.single j.rev 1)) = _
-  rw [reverseJetLinearEquiv_single]
-  simp [ModularForm.ChangingSerreOperator.concomitantJetBilinForm]
+    rw [ofComplex_apply]
 
 /-- The signed antidiagonal form on two order-`s` initial-jet spaces. -/
-def alternatingAntidiagonalPairing (s : ℕ) (u v : Fin s → ℂ) : ℂ :=
-  ∑ i : Fin s, (-1 : ℂ) ^ (i : ℕ) * u i * v i.rev
+def alternatingAntidiagonalPairing (s : ℕ) : LinearMap.BilinForm ℂ (Fin s → ℂ) :=
+  ∑ i : Fin s, (-1 : ℂ) ^ (i : ℕ) •
+    LinearMap.BilinForm.linMulLin (LinearMap.proj i) (LinearMap.proj i.rev)
 
-/-- The signed antidiagonal jet form is nondegenerate in its left argument. -/
-theorem alternatingAntidiagonalPairing_left_nondegenerate (s : ℕ) (u : Fin s → ℂ)
-    (hu : ∀ v, alternatingAntidiagonalPairing s u v = 0) : u = 0 := by
-  funext i
-  have hi := hu (Pi.single i.rev 1)
-  have hi' : (-1 : ℂ) ^ (i : ℕ) * u i = 0 := by
-    simpa [alternatingAntidiagonalPairing, Pi.single_apply, eq_comm] using hi
-  change u i = 0
-  rcases mul_eq_zero.mp hi' with hi | hi
-  · have hpow : (-1 : ℂ) ^ (i : ℕ) ≠ 0 := pow_ne_zero _ (by norm_num)
-    exact (hpow hi).elim
-  · exact hi
+@[simp]
+theorem alternatingAntidiagonalPairing_apply (s : ℕ) (u v : Fin s → ℂ) :
+    alternatingAntidiagonalPairing s u v =
+      ∑ i : Fin s, (-1 : ℂ) ^ (i : ℕ) * u i * v i.rev := by
+  simp only [alternatingAntidiagonalPairing, LinearMap.sum_apply, LinearMap.smul_apply,
+    LinearMap.BilinForm.linMulLin_apply, LinearMap.proj_apply, smul_eq_mul, mul_assoc]
 
-/-- The signed antidiagonal jet form is nondegenerate in its right argument. -/
-theorem alternatingAntidiagonalPairing_right_nondegenerate (s : ℕ) (v : Fin s → ℂ)
-    (hv : ∀ u, alternatingAntidiagonalPairing s u v = 0) : v = 0 := by
-  funext i
-  have hi := hv (Pi.single i.rev 1)
-  have hi' : (-1 : ℂ) ^ (i.rev : ℕ) * v i = 0 := by
-    simpa [alternatingAntidiagonalPairing, Pi.single_apply, eq_comm] using hi
-  change v i = 0
-  rcases mul_eq_zero.mp hi' with hi | hi
-  · have hpow : (-1 : ℂ) ^ (i.rev : ℕ) ≠ 0 := pow_ne_zero _ (by norm_num)
-    exact (hpow hi).elim
-  · exact hi
+/-- The signed antidiagonal jet form separates both coordinate spaces. -/
+theorem alternatingAntidiagonalPairing_nondegenerate (s : ℕ) :
+    (alternatingAntidiagonalPairing s).Nondegenerate := by
+  constructor
+  · intro u hu
+    funext i
+    have hi : (-1 : ℂ) ^ (i : ℕ) * u i = 0 := by
+      simpa [Pi.single_apply, eq_comm] using hu (Pi.single i.rev 1)
+    exact (mul_eq_zero.mp hi).resolve_left (pow_ne_zero _ (by norm_num))
+  · intro v hv
+    funext i
+    have hi : (-1 : ℂ) ^ (i.rev : ℕ) * v i = 0 := by
+      simpa [Pi.single_apply, eq_comm] using hv (Pi.single i.rev 1)
+    exact (mul_eq_zero.mp hi).resolve_left (pow_ne_zero _ (by norm_num))
 
 /-- The signed antidiagonal pairing on two formal homogeneous-system coefficient spaces. -/
 def homogeneousLinearSystemTaylorSolutionPairing (s : ℕ)
@@ -284,19 +160,10 @@ theorem homogeneousLinearSystemTaylorSolutionPairing_perfect (s : ℕ)
     (As Bs : ℕ → (Fin s → ℂ) →L[ℂ] (Fin s → ℂ)) :
     (∀ y, (∀ z, homogeneousLinearSystemTaylorSolutionPairing s As Bs y z = 0) → y = 0) ∧
       ∀ z, (∀ y, homogeneousLinearSystemTaylorSolutionPairing s As Bs y z = 0) → z = 0 := by
-  constructor
-  · intro y hy
-    apply (homogeneousLinearSystemTaylorEvaluation_bijective As).1
-    apply alternatingAntidiagonalPairing_left_nondegenerate
-    intro v
-    obtain ⟨z, hz⟩ := (homogeneousLinearSystemTaylorEvaluation_bijective Bs).2 v
-    simpa [homogeneousLinearSystemTaylorSolutionPairing, hz] using hy z
-  · intro z hz
-    apply (homogeneousLinearSystemTaylorEvaluation_bijective Bs).1
-    apply alternatingAntidiagonalPairing_right_nondegenerate
-    intro u
-    obtain ⟨y, hy⟩ := (homogeneousLinearSystemTaylorEvaluation_bijective As).2 u
-    simpa [homogeneousLinearSystemTaylorSolutionPairing, hy] using hz y
+  exact LinearMap.Nondegenerate.congr
+    (homogeneousLinearSystemTaylorSolutionEquiv As).symm
+    (homogeneousLinearSystemTaylorSolutionEquiv Bs).symm
+    (alternatingAntidiagonalPairing_nondegenerate s)
 
 /-- The exact concomitant pairing pulled back to two formal coefficient spaces by their
 initial-value equivalences. -/
@@ -305,7 +172,7 @@ def weightedAdjointTaylorSolutionPairing {s : ℕ}
     (As Bs : ℕ → (Fin s → ℂ) →L[ℂ] (Fin s → ℂ))
     (y : homogeneousLinearSystemTaylorSolutions As)
     (z : homogeneousLinearSystemTaylorSolutions Bs) : ℂ :=
-  ModularForm.ChangingSerreOperator.concomitantJetForm L k x
+  ModularForm.ChangingSerreOperator.concomitantJetPairingBilinForm L k x
     (homogeneousLinearSystemTaylorEvaluation As y)
     (homogeneousLinearSystemTaylorEvaluation Bs z)
 
@@ -316,21 +183,11 @@ theorem weightedAdjointTaylorSolutionPairing_perfect {s : ℕ}
     (k : ℂ) (x : ℍ) (As Bs : ℕ → (Fin s → ℂ) →L[ℂ] (Fin s → ℂ)) :
     (∀ y, (∀ z, weightedAdjointTaylorSolutionPairing L k x As Bs y z = 0) → y = 0) ∧
       ∀ z, (∀ y, weightedAdjointTaylorSolutionPairing L k x As Bs y z = 0) → z = 0 := by
-  have hB := ModularForm.ChangingSerreOperator.concomitantJetForm_nondegenerate
-    L hLmonic k x
-  constructor
-  · intro y hy
-    apply (homogeneousLinearSystemTaylorEvaluation_bijective As).1
-    apply hB.1
-    intro v
-    obtain ⟨z, hz⟩ := (homogeneousLinearSystemTaylorEvaluation_bijective Bs).2 v
-    simpa [weightedAdjointTaylorSolutionPairing, hz] using hy z
-  · intro z hz
-    apply (homogeneousLinearSystemTaylorEvaluation_bijective Bs).1
-    apply hB.2
-    intro u
-    obtain ⟨y, hy⟩ := (homogeneousLinearSystemTaylorEvaluation_bijective As).2 u
-    simpa [weightedAdjointTaylorSolutionPairing, hy] using hz y
+  exact LinearMap.Nondegenerate.congr
+    (homogeneousLinearSystemTaylorSolutionEquiv As).symm
+    (homogeneousLinearSystemTaylorSolutionEquiv Bs).symm
+    (ModularForm.ChangingSerreOperator.concomitantJetPairingBilinForm_nondegenerate
+      L hLmonic k x)
 
 /-- The pairing matrix of the two canonical formal coefficient bases.  The adjoint basis is indexed
 in reverse order, matching the triangular convention for the concomitant matrix. -/
@@ -350,7 +207,8 @@ theorem weightedAdjointTaylorSolutionBasisMatrix_eq {s : ℕ}
       ModularForm.ChangingSerreOperator.concomitantJetMatrix L k x := by
   ext i j
   simp [weightedAdjointTaylorSolutionBasisMatrix, weightedAdjointTaylorSolutionPairing,
-    homogeneousLinearSystemTaylorSolutionBasis, homogeneousLinearSystemTaylorSolutionEquiv]
+    homogeneousLinearSystemTaylorSolutionBasis, homogeneousLinearSystemTaylorSolutionEquiv,
+    ModularForm.ChangingSerreOperator.concomitantJetMatrix]
 
 /-- If analytic continuation carries the two actual Taylor-solution bases by matrices `A` and
 `B` and preserves the concomitant pairing, then the partner continuation is the precise
@@ -371,7 +229,7 @@ theorem weightedAdjointTaylorContinuation_contragredient {s : ℕ}
         (homogeneousLinearSystemTaylorSolutionBasis s Bs j.rev)) :
     B = (weightedAdjointTaylorSolutionBasisMatrix L k x As Bs)⁻¹ * Matrix.transpose (A⁻¹) *
       weightedAdjointTaylorSolutionBasisMatrix L k x As Bs := by
-  let β := ModularForm.ChangingSerreOperator.concomitantJetForm L k x
+  let β := ModularForm.ChangingSerreOperator.concomitantJetPairingBilinForm L k x
   let u : Fin s → (Fin s → ℂ) := fun i ↦ Pi.single i 1
   let v : Fin s → (Fin s → ℂ) := fun j ↦ Pi.single j.rev 1
   have hInv : ∀ i j, β (∑ a, A a i • u a) (∑ b, B b j • v b) = β (u i) (v j) := by
@@ -387,7 +245,7 @@ theorem weightedAdjointTaylorContinuation_contragredient {s : ℕ}
       weightedAdjointTaylorSolutionBasisMatrix L k x As Bs := by
     rw [weightedAdjointTaylorSolutionBasisMatrix_eq]
     ext i j
-    simp [β, u, v]
+    simp [β, u, v, ModularForm.ChangingSerreOperator.concomitantJetMatrix]
   rw [hP] at hMatrix
   apply ModularForm.contragredientMatrix_eq_of_pairing_invariant A B _ hA _ hMatrix
   rw [weightedAdjointTaylorSolutionBasisMatrix_eq]
@@ -424,7 +282,7 @@ theorem weightedAdjointActualBasisContinuation_contragredient {s : ℕ}
       (z j ∣[2 - k - 2 * s] γ) x) = ∑ b, B b j • v b) :
     B = (weightedAdjointActualSolutionBasisMatrix L k x y z)⁻¹ *
       Matrix.transpose (A⁻¹) * weightedAdjointActualSolutionBasisMatrix L k x y z := by
-  let β := ModularForm.ChangingSerreOperator.concomitantJetForm L (k : ℂ) x
+  let β := ModularForm.ChangingSerreOperator.concomitantJetPairingBilinForm L (k : ℂ) x
   have hInv : ∀ i j,
       β (∑ a, A a i • u a) (∑ b, B b j • v b) = β (u i) (v j) := by
     intro i j
@@ -435,8 +293,6 @@ theorem weightedAdjointActualBasisContinuation_contragredient {s : ℕ}
         (y := y i ∣[k] γ) (z := z j ∣[2 - k - 2 * s] γ) (k : ℂ) hL hzslash x,
       ModularForm.ChangingSerreOperator.concomitant_apply_eq_jetPairing L
         (y := y i) (z := z j) (k : ℂ) hL (hz j) x] at hpair
-    rw [← ModularForm.ChangingSerreOperator.concomitantJetForm_apply L,
-      ← ModularForm.ChangingSerreOperator.concomitantJetForm_apply L] at hpair
     simpa only [hyγ i, hzγ j, hyInit i, hzInit j] using hpair
   have hMatrix :=
     LinearMap.BilinForm.transpose_mul_basisPairingMatrix_mul_eq
@@ -447,7 +303,6 @@ theorem weightedAdjointActualBasisContinuation_contragredient {s : ℕ}
     rw [weightedAdjointActualSolutionBasisMatrix,
       ModularForm.ChangingSerreOperator.concomitant_apply_eq_jetPairing L
         (k : ℂ) hL (hz j) x,
-      ← ModularForm.ChangingSerreOperator.concomitantJetForm_apply L,
       hyInit i, hzInit j]
     exact (LinearMap.toMatrix₂_apply u v β i j).symm
   have hP : LinearMap.toMatrix₂Aux ℂ u v β =
@@ -460,7 +315,7 @@ theorem weightedAdjointActualBasisContinuation_contragredient {s : ℕ}
   rw [hPactual]
   apply Matrix.nondegenerate_iff_det_ne_zero.mp
   exact (LinearMap.nondegenerate_toMatrix₂_iff u v).mpr
-    (ModularForm.ChangingSerreOperator.concomitantJetForm_nondegenerate
+    (ModularForm.ChangingSerreOperator.concomitantJetPairingBilinForm_nondegenerate
       L hLmonic k x)
 
 /-- Actual `Γ` continuation of a scalar solution basis and its weighted-adjoint basis is
@@ -488,10 +343,10 @@ theorem weightedAdjointActualContinuation_contragredient {s : ℕ}
     B = (weightedAdjointActualSolutionBasisMatrix L k x y z)⁻¹ *
       Matrix.transpose (A⁻¹) * weightedAdjointActualSolutionBasisMatrix L k x y z := by
   let u : Basis (Fin s) ℂ (Fin s → ℂ) := Pi.basisFun ℂ (Fin s)
-  let v : Basis (Fin s) ℂ (Fin s → ℂ) := u.map (reverseJetLinearEquiv s)
+  let v : Basis (Fin s) ℂ (Fin s → ℂ) := u.reindex Fin.revPerm
   have hu (i : Fin s) : u i = Pi.single i 1 := Pi.basisFun_apply _ _ _
   have hv (j : Fin s) : v j = Pi.single j.rev 1 := by
-    simp [v, hu]
+    simp [v, Basis.reindex_apply, hu]
   exact weightedAdjointActualBasisContinuation_contragredient
     L hLmonic hL k x γ y z hy hz hySol hzSol hLInv u v A B hA
     (fun i ↦ by simpa only [hu] using hyInit i)
@@ -524,34 +379,35 @@ theorem exists_weightedAdjointTaylorSolutionPairing_perfect {s : ℕ}
   exact ⟨As, Bs, rA, rB, hAs, hBs,
     weightedAdjointTaylorSolutionPairing_perfect L hLmonic k x As Bs⟩
 
-/-- The native ODE pairing obtained by evaluating two full solution spaces at an ordinary point
-and applying the signed antidiagonal jet form. -/
+/-- The pairing of two entire ODE solutions, evaluated at an ordinary point. -/
 def homogeneousLinearSystemSolutionPairing (s : ℕ)
     (A B : ℂ → (Fin s → ℂ) →L[ℂ] (Fin s → ℂ)) (z₀ : ℂ)
-    (y : homogeneousLinearSystemSolutions A) (z : homogeneousLinearSystemSolutions B) : ℂ :=
+    (y : linearODESolutionSpace A (Metric.eball z₀ ⊤))
+    (z : linearODESolutionSpace B (Metric.eball z₀ ⊤)) : ℂ :=
   alternatingAntidiagonalPairing s
-    (homogeneousLinearSystemEvaluation A z₀ y) (homogeneousLinearSystemEvaluation B z₀ z)
+    (y.val ⟨z₀, Metric.mem_eball_self (by simp)⟩)
+    (z.val ⟨z₀, Metric.mem_eball_self (by simp)⟩)
 
-/-- Native ODE existence and uniqueness upgrades antidiagonal jet nondegeneracy to a perfect
-pairing of the two complete analytic solution spaces. -/
+/-- Evaluation gives a perfect pairing of the entire solution spaces. -/
 theorem homogeneousLinearSystemSolutionPairing_perfect (s : ℕ)
     (A B : ℂ → (Fin s → ℂ) →L[ℂ] (Fin s → ℂ))
     (hA : Differentiable ℂ A) (hB : Differentiable ℂ B) (z₀ : ℂ) :
     (∀ y, (∀ z, homogeneousLinearSystemSolutionPairing s A B z₀ y z = 0) → y = 0) ∧
       ∀ z, (∀ y, homogeneousLinearSystemSolutionPairing s A B z₀ y z = 0) → z = 0 := by
-  constructor
-  · intro y hy
-    apply (homogeneousLinearSystemEvaluation_bijective hA z₀).1
-    apply alternatingAntidiagonalPairing_left_nondegenerate
-    intro v
-    obtain ⟨z, hz⟩ := (homogeneousLinearSystemEvaluation_bijective hB z₀).2 v
-    simpa [homogeneousLinearSystemSolutionPairing, hz] using hy z
-  · intro z hz
-    apply (homogeneousLinearSystemEvaluation_bijective hB z₀).1
-    apply alternatingAntidiagonalPairing_right_nondegenerate
-    intro u
-    obtain ⟨y, hy⟩ := (homogeneousLinearSystemEvaluation_bijective hA z₀).2 u
-    simpa [homogeneousLinearSystemSolutionPairing, hy] using hz y
+  have htop : (0 : ENNReal) < ⊤ := by simp
+  let eA := linearODESolutionSpace.evalEquivEball (z₀ := z₀) htop hA.differentiableOn
+  let eB := linearODESolutionSpace.evalEquivEball (z₀ := z₀) htop hB.differentiableOn
+  have h := LinearMap.Nondegenerate.congr eA.symm eB.symm
+    (alternatingAntidiagonalPairing_nondegenerate s)
+  have hpair (y : linearODESolutionSpace A (Metric.eball z₀ ⊤))
+      (z : linearODESolutionSpace B (Metric.eball z₀ ⊤)) :
+      (eA.symm.arrowCongr (eB.symm.arrowCongr (LinearEquiv.refl ℂ ℂ))
+        (alternatingAntidiagonalPairing s)) y z =
+      homogeneousLinearSystemSolutionPairing s A B z₀ y z := by
+    simp [LinearEquiv.arrowCongr_apply, eA, eB, linearODESolutionSpace.evalEquivEball_apply,
+      homogeneousLinearSystemSolutionPairing]
+  exact ⟨fun y hy ↦ h.1 y (fun z ↦ (hpair y z).trans (hy z)),
+    fun z hz ↦ h.2 z (fun y ↦ (hpair y z).trans (hz y))⟩
 
 end
 

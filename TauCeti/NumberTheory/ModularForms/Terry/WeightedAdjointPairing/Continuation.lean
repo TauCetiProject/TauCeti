@@ -26,9 +26,7 @@ open scoped UpperHalfPlane
 
 noncomputable section
 
-local notation:max "𝒟" => (fun (k : ℂ) (r : ℕ) (f : ℍ → ℂ) =>
-  Nat.rec (motive := fun _ => ℍ → ℂ) f
-    (fun n g => serreDerivative (k + 2 * (n : ℂ)) g) r)
+local notation "𝒟" => serreJet
 
 /-- Continuation of two indexed families by matrices `A` and `B`, together with invariance of a
 bilinear pairing, gives the exact matrix identity `Aᵀ P B = P`. -/
@@ -92,7 +90,7 @@ theorem ChangingSerreOperator.serreDerivative_concomitant_eq_sum {s : ℕ}
           (-1 : ℂ) ^ ((l : ℕ) + 1) •
             (𝒟 (2 - k - 2 * (((l : ℕ) + 1 : ℕ) : ℂ)) ((l : ℕ) + 1)
               (L (Fin.succ l) * z) * y)) := by
-  rw [ChangingSerreOperator.concomitant, serreDerivative_finsetSum Finset.univ]
+  rw [ChangingSerreOperator.concomitant, TauCeti.serreDerivative_sum (s := Finset.univ)]
   · apply Finset.sum_congr rfl
     intro l _
     exact serreDerivative_serreLagrangeConcomitant k ((l : ℕ) + 1)
@@ -135,7 +133,7 @@ theorem ChangingSerreOperator.serreDerivative_concomitant {s : ℕ}
         simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
         ring
     _ = _ := by
-      simp only [Nat.rec_zero, Fin.val_zero, Nat.cast_zero, mul_zero, sub_zero,
+      simp only [serreJet_zero, Fin.val_zero, Nat.cast_zero, mul_zero, sub_zero,
         pow_zero, one_smul]
       let AL := ∑ l : Fin s, L (Fin.succ l) *
         serreDerivative (k + 2 * (l : ℕ)) (𝒟 k l y)
@@ -251,7 +249,7 @@ theorem ChangingSerreOperator.weightedAdjoint_zero (L : (Fin (0 + 1) → ℍ →
 theorem ChangingSerreOperator.weightedAdjoint_one (L : (Fin (1 + 1) → ℍ → ℂ)) (k : ℂ)
     (z : ℍ → ℂ) :
     ChangingSerreOperator.weightedAdjoint L k z = L 0 * z - serreDerivative (-k) (L 1 * z) := by
-  simp [ChangingSerreOperator.weightedAdjoint, Fin.sum_univ_succ]
+  simp [ChangingSerreOperator.weightedAdjoint, Fin.sum_univ_succ, serreJet_succ]
   ring
 
 /-- For a monic first-order operator, the adjoint is `L₀ z - ∂₋ₖ z`. -/
@@ -275,7 +273,7 @@ theorem ChangingSerreOperator.weightedAdjoint_two (L : (Fin (2 + 1) → ℍ → 
   rw [ChangingSerreOperator.weightedAdjoint_eq_lower_add_top L k z, Fin.sum_univ_two]
   simp only [Fin.val_zero, Nat.cast_zero, mul_zero, sub_zero, pow_zero, one_smul,
     Fin.val_one, Nat.cast_one, mul_one, pow_one, neg_one_smul]
-  norm_num [Nat.rec]
+  norm_num [serreJet]
   rw [show (2 : ℂ) - k - 4 = -2 - k by ring]
   ring
 

@@ -25,9 +25,7 @@ open scoped UpperHalfPlane
 
 noncomputable section
 
-local notation:max "𝒟" => (fun (k : ℂ) (r : ℕ) (f : ℍ → ℂ) =>
-  Nat.rec (motive := fun _ => ℍ → ℂ) f
-    (fun n g => serreDerivative (k + 2 * (n : ℂ)) g) r)
+local notation "𝒟" => serreJet
 
 /-- Pointwise equivalence of the raw and normalized adjoint equations for a local representative. -/
 theorem ChangingSerreOperator.weightedAdjoint_eq_zero_iff_coefficients_local {s : ℕ}
