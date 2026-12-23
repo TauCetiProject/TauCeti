@@ -157,19 +157,13 @@ theorem HasProperInputSupport.continuous_leftIntegrand {a : Amplitude n V W m}
 `C ⟨ξ⟩ ^ m ⟨θ⟩ ^ (-(n + 1))`, uniformly for scales `|s| ≤ R` and output positions in a compact
 set. -/
 theorem HasProperInputSupport.exists_norm_leftIntegrand_le {a : Amplitude n V W m}
-    (ha : a.HasProperInputSupport) {K : Set (CoordinateSpace n)} (hK : IsCompact K) {R : ℝ}
-    (hR : 1 ≤ R) :
+    (ha : a.HasProperInputSupport) {K : Set (CoordinateSpace n)} (hK : IsCompact K) (R : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ s : ℝ, |s| ≤ R → ∀ x ∈ K, ∀ ξ θ, ‖leftIntegrand a s (x, ξ) θ‖ ≤
       C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) * (1 + ‖θ‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := by
   obtain ⟨C, hC0, hC⟩ := ha.exists_norm_fourier_slice_le hK (|m| + (n + 1))
-  refine ⟨C * 2 ^ (|m| / 2) * R ^ |m|, by positivity, fun s hs x hx ξ θ ↦ ?_⟩
-  have hpeetre := one_add_norm_add_sq_rpow_le_mul m ξ (s • θ)
-  have hscale := one_add_norm_smul_sq_rpow_le hR |m| θ
-  rw [abs_abs] at hscale
-  have hsθ : (1 + ‖s • θ‖ ^ 2) ^ (|m| / 2) ≤ (1 + ‖R • θ‖ ^ 2) ^ (|m| / 2) := by
-    have h : ‖s • θ‖ ≤ ‖R • θ‖ := by
-      rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_of_nonneg (by linarith)]
-      gcongr
+  refine ⟨C * 2 ^ (|m| / 2) * (1 + R ^ 2) ^ (|m| / 2), by positivity, fun s hs x hx ξ θ ↦ ?_⟩
+  have hsθ : ‖s • θ‖ ≤ R * ‖θ‖ := by
+    rw [norm_smul, Real.norm_eq_abs]
     gcongr
   have hθ : (1 + ‖θ‖ ^ 2) ^ (|m| / 2) * (1 + ‖θ‖ ^ 2) ^ (-(|m| + (n + 1)) / 2) =
       (1 + ‖θ‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := by
@@ -180,11 +174,13 @@ theorem HasProperInputSupport.exists_norm_leftIntegrand_le {a : Amplitude n V W 
       ≤ C * (1 + ‖ξ + s • θ‖ ^ 2) ^ (m / 2) * (1 + ‖θ‖ ^ 2) ^ (-(|m| + (n + 1)) / 2) :=
         hC x hx θ _
     _ ≤ C * (2 ^ (|m| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) *
-          (R ^ |m| * (1 + ‖θ‖ ^ 2) ^ (|m| / 2))) *
+          ((1 + R ^ 2) ^ (|m| / 2) * (1 + ‖θ‖ ^ 2) ^ (|m| / 2))) *
           (1 + ‖θ‖ ^ 2) ^ (-(|m| + (n + 1)) / 2) := by
         gcongr
-        exact hpeetre.trans (by gcongr; exact hsθ.trans hscale)
-    _ = C * 2 ^ (|m| / 2) * R ^ |m| * (1 + ‖ξ‖ ^ 2) ^ (m / 2) *
+        exact (one_add_norm_add_sq_rpow_le_mul m ξ (s • θ)).trans (by
+          gcongr
+          exact one_add_norm_sq_rpow_le_mul_of_norm_le_mul (abs_nonneg m) hsθ)
+    _ = C * 2 ^ (|m| / 2) * (1 + R ^ 2) ^ (|m| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) *
           ((1 + ‖θ‖ ^ 2) ^ (|m| / 2) * (1 + ‖θ‖ ^ 2) ^ (-(|m| + (n + 1)) / 2)) := by ring
     _ = _ := by rw [hθ]
 
@@ -194,8 +190,7 @@ private theorem HasProperInputSupport.exists_norm_leftIntegrand_two_pi_le
     (hK : IsCompact K) :
     ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ θ, ‖leftIntegrand a (2 * π) (x, ξ) θ‖ ≤
       C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) * (1 + ‖θ‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := ha.exists_norm_leftIntegrand_le hK (R := 2 * π)
-    (by linarith [Real.two_le_pi])
+  obtain ⟨C, hC0, hC⟩ := ha.exists_norm_leftIntegrand_le hK (2 * π)
   exact ⟨C, hC0, hC _ (abs_of_pos Real.two_pi_pos).le⟩
 
 /-- The integrand of the left symbol is integrable in the integration variable. -/
@@ -203,11 +198,11 @@ theorem HasProperInputSupport.integrable_leftIntegrand {a : Amplitude n V W m}
     (ha : a.HasProperInputSupport) (s : ℝ) (p : CoordinateSpace n × CoordinateSpace n) :
     Integrable (leftIntegrand a s p) := by
   obtain ⟨C, -, hC⟩ := ha.exists_norm_leftIntegrand_le (isCompact_singleton (x := p.1))
-    (le_max_left 1 |s|)
+    |s|
   exact ((integrable_rpow_neg_one_add_norm_sq (by simp)).const_mul
     (C * (1 + ‖p.2‖ ^ 2) ^ (m / 2))).mono'
     (ha.continuous_leftIntegrand s p).aestronglyMeasurable
-    (.of_forall fun θ ↦ hC s (le_max_right 1 |s|) p.1 rfl p.2 θ)
+    (.of_forall fun θ ↦ hC s le_rfl p.1 rfl p.2 θ)
 
 private theorem HasProperInputSupport.differentiableAt_leftIntegrand {a : Amplitude n V W m}
     (ha : a.HasProperInputSupport) (θ : CoordinateSpace n)
