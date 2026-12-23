@@ -73,6 +73,9 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `TauCeti.length_quotient_eq_length_map_add_length_quotient_sup`: additivity along a filtration.
 * `TauCeti.length_map_mkQ`: the length of the image of `N` in `M ⧸ P`.
 * `TauCeti.length_quotient_comap_subtype_mono`: `N ⧸ (N ⊓ P)` grows with `N`.
+* `Submodule.length_quotient_sup_comap_subtype_le`: `(B + C) ⧸ B` is no longer than `C`.
+* `Submodule.length_quotient_comap_subtype_restrictScalars`: restriction of scalars along a local
+  homomorphism multiplies the length of `A ⧸ (A ⊓ B)` by the residue degree.
 * `TauCeti.length_quotient_comap_subtype_top`: `⊤ ⧸ P` has the length of `M ⧸ P`.
 * `TauCeti.length_range_le_length_quotient`: the range of `f` is no longer than `M ⧸ K` when
   `K ≤ ker f`.
@@ -299,6 +302,12 @@ theorem length_quotient_comap_subtype_mono {W N : Submodule A M} (h : W ≤ N) (
     Module.length A (↥W ⧸ P.comap W.subtype) ≤ Module.length A (↥N ⧸ P.comap N.subtype) := by
   rw [← length_map_mkQ, ← length_map_mkQ]
   exact Module.length_le_of_injective _ (Submodule.inclusion_injective (Submodule.map_mono h))
+
+/-- The length of `(B + C) ⧸ B` is at most that of `C`. -/
+theorem _root_.Submodule.length_quotient_sup_comap_subtype_le (B C : Submodule A M) :
+    Module.length A (↥(B ⊔ C) ⧸ B.comap (B ⊔ C).subtype) ≤ Module.length A C := by
+  rw [sup_comm, ← (LinearMap.quotientInfEquivSupQuotient C B).length_eq]
+  exact Module.length_le_of_surjective _ (Submodule.mkQ_surjective _)
 
 /-- For `P` as a submodule of `⊤`, the quotient `⊤ ⧸ P` has the length of `M ⧸ P`. -/
 theorem length_quotient_comap_subtype_top (P : Submodule A M) :
@@ -1194,6 +1203,28 @@ theorem IsDetectedBy.length_le {Z : Submodule O (G → B)} {s : Finset G}
     _ = s.card • Module.length O (torsionBy O B C) := by simp [nsmul_eq_mul]
 
 end IsDetectedBy
+
+section RestrictScalars
+
+variable (S : Type*) {O M : Type*} [CommRing S] [CommRing O] [IsLocalRing S] [IsLocalRing O]
+  [Algebra S O] [IsLocalHom (algebraMap S O)] [AddCommGroup M] [Module S M] [Module O M]
+  [IsScalarTower S O M]
+
+/-- Restricting scalars along a local homomorphism `S → O` multiplies the length of
+`A ⧸ (A ⊓ B)` by the residue degree. -/
+theorem length_quotient_comap_subtype_restrictScalars (A B : Submodule O M) :
+    Module.length S
+        (A.restrictScalars S ⧸ (B.restrictScalars S).comap (A.restrictScalars S).subtype) =
+      Module.length O (A ⧸ B.comap A.subtype) *
+        Module.length (IsLocalRing.ResidueField S) (IsLocalRing.ResidueField O) := by
+  rw [← IsLocalRing.length_restrictScalars S O]
+  -- `A.restrictScalars S` and `A` have the same elements, so the submodule `A ⊓ B` of the first is
+  -- by definition the restriction of scalars of the submodule `A ⊓ B` of the second. This is an
+  -- identification of types, which Mathlib's `Submodule.restrictScalarsEquiv` also makes by
+  -- definitional equality, so there is no lemma to rewrite with.
+  exact (Quotient.restrictScalarsEquiv S (B.comap A.subtype)).length_eq
+
+end RestrictScalars
 
 end Submodule
 
