@@ -56,7 +56,8 @@ entrywise maps (`Matrix.toBlocks₁₁_map` and its companions). If `A U = B` an
 upper unitriangular matrix (`Matrix.fromBlocks_eq_mul_fromBlocks_zero_mul`). If only `A U = B`,
 then `fromBlocks A B C D` is `fromBlocks A 0 C (D - C U)` times an upper unitriangular matrix
 (`Matrix.fromBlocks_eq_fromBlocks_zero₁₂_mul`). If moreover `A` is symmetric and `C = Bᵀ`, the
-factorization is a congruence (`Matrix.fromBlocks_eq_mul_mul_transpose`).
+factorization is a congruence (`Matrix.fromBlocks_eq_mul_mul_transpose`). A sum over all block
+matrices is the iterated sum over their four blocks (`Matrix.sum_fromBlocks`).
 
 For an upper two-block matrix, the diagonal blocks of its powers are the powers of the diagonal
 blocks. Its off-diagonal block is the finite convolution of the powers of the two diagonal
@@ -104,6 +105,7 @@ them.
   for the other three blocks: taking a block is linear.
 * `Matrix.toBlocks₁₁_one`, `Matrix.toBlocks₁₁_map` and their companions: the blocks of the
   identity matrix and of an entrywise image.
+* `Matrix.sum_fromBlocks`: a sum over all block matrices is the iterated sum over the four blocks.
 * `Matrix.fromBlocks_zero₂₁_pow`: the power formula for an upper two-block matrix.
 * `Matrix.isLeft_eq_iff_even_of_fromBlocks_zero₁₁_zero₂₂_ne_zero`: a walk whose steps all have
   nonzero weight in `fromBlocks 0 B C 0` is in the block of its starting point exactly at even
@@ -474,6 +476,25 @@ public theorem toBlocks₂₂_map : (M.map f).toBlocks₂₂ = M.toBlocks₂₂.
   (rfl)
 
 end ToBlocksMap
+
+section SumFromBlocks
+
+variable {n o l m α β : Type*} [Fintype n] [Fintype o] [Fintype l] [Fintype m] [DecidableEq n]
+  [DecidableEq o] [DecidableEq l] [DecidableEq m] [Fintype α] [AddCommMonoid β]
+
+/-- A sum over all block matrices is the iterated sum over their four blocks. -/
+public theorem sum_fromBlocks (g : Matrix (n ⊕ o) (l ⊕ m) α → β) :
+    ∑ x, g x = ∑ A, ∑ B, ∑ C, ∑ D, g (fromBlocks A B C D) := by
+  let e : (Matrix n l α × Matrix n m α) × (Matrix o l α × Matrix o m α) ≃
+      Matrix (n ⊕ o) (l ⊕ m) α :=
+    { toFun t := fromBlocks t.1.1 t.1.2 t.2.1 t.2.2
+      invFun x := ((x.toBlocks₁₁, x.toBlocks₁₂), (x.toBlocks₂₁, x.toBlocks₂₂))
+      left_inv t := by simp
+      right_inv := fromBlocks_toBlocks }
+  rw [← e.sum_comp]
+  simp only [e, Equiv.coe_fn_mk, Fintype.sum_prod_type]
+
+end SumFromBlocks
 
 /-- The power of an upper two-block matrix, with its off-diagonal block given by the finite
 convolution of the two diagonal-block powers. -/
