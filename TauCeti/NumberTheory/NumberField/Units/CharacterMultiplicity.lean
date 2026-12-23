@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Units.Regulator
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.CharacterMultiplicity
 public import TauCeti.NumberTheory.NumberField.Units.Log.Embedding
+import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
@@ -27,10 +28,11 @@ submodule of vectors with coefficient sum zero
 (`TauCeti.NumberField.Units.range_unitsLog`). The roots of unity die in `A ⊗[ℤ] (𝓞 L)ˣ` for any
 ring `A` which is a `ℚ`-vector space, which is therefore spanned by a fundamental system of units
 (`TauCeti.NumberField.Units.span_range_one_tmul_fundSystem`). Over a division ring `A` of
-characteristic zero these vectors are linearly independent, so `A ⊗[ℤ] (𝓞 L)ˣ` has dimension the
-rank of the units (`TauCeti.NumberField.Units.finrank_tensorProduct_eq_rank`). Over `k`, the
-images of a fundamental system under the logarithmic map are linearly independent because the
-regulator, a real determinant, is nonzero.
+characteristic zero these vectors are linearly independent, and over a commutative ring `A` of
+characteristic zero without zero divisors `A ⊗[ℤ] (𝓞 L)ˣ` has rank the rank of the units
+(`TauCeti.NumberField.Units.finrank_tensorProduct_eq_rank`). Over `k`, the images of a
+fundamental system under the logarithmic map are linearly independent because the logarithmic
+embeddings of a fundamental system are linearly independent over `ℝ`.
 
 For a nontrivial character `χ : G →* kˣ`, every `χ`-eigenvector of `k[S_∞(L)]` has coefficient sum
 zero, so the logarithmic map identifies the `χ`-eigenspaces of `k ⊗[ℤ] (𝓞 L)ˣ` and of
@@ -54,8 +56,9 @@ closure of `F` is needed.
 * `TauCeti.NumberField.Units.span_range_one_tmul_fundSystem`,
   `TauCeti.NumberField.Units.linearIndependent_one_tmul_fundSystem`,
   `TauCeti.NumberField.Units.finrank_tensorProduct_eq_rank`: a fundamental system of units is a
-  basis of `A ⊗[ℤ] (𝓞 L)ˣ` over a division ring `A` of characteristic zero, which has dimension
-  `rank L`.
+  basis of `A ⊗[ℤ] (𝓞 L)ˣ` over a division ring `A` of characteristic zero, and
+  `A ⊗[ℤ] (𝓞 L)ˣ` has rank `rank L` over a commutative ring `A` of characteristic zero without
+  zero divisors.
 * `TauCeti.NumberField.Units.unitsLog_injective`,
   `TauCeti.NumberField.Units.range_unitsLog`: the logarithmic map is injective, with
   image the augmentation submodule.
@@ -101,11 +104,6 @@ theorem span_range_one_tmul_fundSystem [Ring A] [Module ℚ A] :
   rw [hx', add_sub_cancel_right, isOfFinAddOrder_ofMul_iff]
   exact (CommGroup.mem_torsion _).1 ζ.property
 
-/-- `A ⊗[ℤ] (𝓞 L)ˣ` is finitely generated, by a fundamental system of units. -/
-instance [Ring A] [Module ℚ A] : Module.Finite A (A ⊗[ℤ] Additive (𝓞 L)ˣ) :=
-  Module.finite_def.2 (Submodule.fg_def.2
-    ⟨_, Set.finite_range _, span_range_one_tmul_fundSystem L A⟩)
-
 /-- The vectors `1 ⊗ ε` for a fundamental system of units `ε` are linearly independent over a
 division ring `A` of characteristic zero, which is flat over `ℤ`, because the `ε` are linearly
 independent modulo torsion. -/
@@ -118,12 +116,12 @@ theorem linearIndependent_one_tmul_fundSystem [DivisionRing A] [CharZero A] :
   ext i
   exact fundSystem_mk L i
 
-/-- **Dirichlet's unit theorem after extending scalars**: for a division ring `A` of characteristic
-zero, `A ⊗[ℤ] (𝓞 L)ˣ` has dimension the rank `r₁ + r₂ - 1` of the units of `L`. -/
-theorem finrank_tensorProduct_eq_rank [DivisionRing A] [CharZero A] :
-    finrank A (A ⊗[ℤ] Additive (𝓞 L)ˣ) = rank L := by
-  rw [← finrank_top, ← span_range_one_tmul_fundSystem L A,
-    finrank_span_eq_card (linearIndependent_one_tmul_fundSystem L A), Fintype.card_fin]
+/-- **Dirichlet's unit theorem after extending scalars**: for a commutative ring `A` of
+characteristic zero without zero divisors, `A ⊗[ℤ] (𝓞 L)ˣ` has rank the rank `r₁ + r₂ - 1` of the
+units of `L`. -/
+theorem finrank_tensorProduct_eq_rank [CommRing A] [NoZeroDivisors A] [CharZero A] :
+    finrank A (A ⊗[ℤ] Additive (𝓞 L)ˣ) = rank L :=
+  (isBaseChange ℤ (Additive (𝓞 L)ˣ) A).finrank_eq.trans (finrank_eq L)
 
 end TensorProduct
 
@@ -182,26 +180,19 @@ theorem coeff_unitsLog_tmul (a : k) (u : (𝓞 L)ˣ) (w : InfinitePlace L) :
 /-! ### Dirichlet's unit theorem with coefficients in `k` -/
 
 /-- The weighted logarithms of a fundamental system of units are linearly independent over `k`:
-their coordinates away from `w₀` form a matrix whose determinant is, up to sign, the regulator. -/
+their coordinates away from `w₀` are the images under `ℝ → k` of the logarithmic embeddings,
+which are linearly independent over `ℝ`. -/
 private theorem linearIndependent_logVector_fundSystem :
     LinearIndependent k fun i ↦ logVector L k (Additive.ofMul (fundSystem L i)) := by
-  classical
-  let e := equivFinRank L
-  let M : Matrix {w : InfinitePlace L // w ≠ w₀} {w : InfinitePlace L // w ≠ w₀} ℝ :=
-    Matrix.of fun i ↦ logEmbedding L (Additive.ofMul (fundSystem L (e.symm i)))
-  have hM : M.det ≠ 0 := abs_ne_zero.1 (regulator_eq_det' L ▸ regulator_ne_zero L)
-  have hN : ((algebraMap ℝ k).mapMatrix M).det ≠ 0 := by
-    rw [← RingHom.map_det]
-    exact (map_ne_zero_iff _ (algebraMap ℝ k).injective).2 hM
   -- the coordinates away from `w₀`
   let restr : k[InfinitePlace L] →ₗ[k] {w : InfinitePlace L // w ≠ w₀} → k :=
     LinearMap.pi fun w ↦ (MonoidAlgebra.basis (InfinitePlace L) k).coord w.val
-  have hrestr : restr ∘ (fun i ↦ logVector L k (Additive.ofMul (fundSystem L i))) ∘ e.symm =
-      fun i ↦ (algebraMap ℝ k).mapMatrix M i := by
+  have hrestr : restr ∘ (fun i ↦ logVector L k (Additive.ofMul (fundSystem L i))) =
+      fun i ↦ algebraMap ℝ k ∘ logEmbedding L (Additive.ofMul (fundSystem L i)) := by
     ext i w
-    simp [restr, M, coeff_logVector]
-  rw [← linearIndependent_equiv e.symm]
-  exact LinearIndependent.of_comp restr (hrestr ▸ Matrix.linearIndependent_rows_of_det_ne_zero hN)
+    simp [restr, coeff_logVector]
+  exact LinearIndependent.of_comp restr
+    (hrestr ▸ linearIndependent_algebraMap_comp_iff.2 (isMaxRank_fundSystem L))
 
 /-- The logarithmic map has image the span of the weighted logarithms of a fundamental system. -/
 private theorem range_unitsLog_eq_span :
