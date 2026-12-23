@@ -51,8 +51,10 @@ private theorem exists_one_lt_forall_eventuallyEq_dyadicFrequencyCubeProjectionS
         fun _ ↦ {m : d → ℤ | ∀ i, |m i| < (2 : ℤ) ^ k}.indicator
           (fun _ ↦ ContinuousLinearMap.id ℂ X) n := by
   classical
-  obtain ⟨t, ht, -, h⟩ := exists_one_lt_forall_eventually_mem_dyadicFrequencyCube_iff_abs_lt
-    (s.image latticePoint) (K.image (fun k : ℕ ↦ (k : ℤ))) zero_lt_one
+  obtain ⟨t, h, ht⟩ :=
+    ((eventually_forall_eventually_mem_dyadicFrequencyCube_iff_abs_lt
+      (s.image latticePoint) (K.image (fun k : ℕ ↦ (k : ℤ)))).and
+        self_mem_nhdsWithin).exists
   refine ⟨t, ht, fun n hn k hk ↦ ?_⟩
   filter_upwards [h _ (Finset.mem_image_of_mem _ hn) _ (Finset.mem_image_of_mem _ hk)] with ξ hξ
   have hcast : (∀ i, |latticePoint n i| < (2 : ℝ) ^ (k : ℤ)) ↔

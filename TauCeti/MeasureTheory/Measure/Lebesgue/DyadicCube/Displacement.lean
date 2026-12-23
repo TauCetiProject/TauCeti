@@ -50,12 +50,12 @@ theorem eventually_mem_dyadicFrequencyCube_iff [Finite d] (k : ℤ) {x : Euclide
     have hl := (hy i).1.not
     simpa only [not_lt] using hl.and (hy i).2
 
-/-- A common dilation arbitrarily close to one from above samples symmetric open cubes
+/-- Every dilation sufficiently close to one from above samples symmetric open cubes
 using the existing half-open Euclidean cubes. Membership is locally constant at every sample,
 including zero; boundary points on both faces are excluded from the symmetric cube. -/
-theorem exists_one_lt_forall_eventually_mem_dyadicFrequencyCube_iff_abs_lt [Finite d]
-    (s : Finset (EuclideanSpace ℝ d)) (K : Finset ℤ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ t : ℝ, 1 < t ∧ t < 1 + ε ∧ ∀ x ∈ s, ∀ k ∈ K,
+theorem eventually_forall_eventually_mem_dyadicFrequencyCube_iff_abs_lt [Finite d]
+    (s : Finset (EuclideanSpace ℝ d)) (K : Finset ℤ) :
+    ∀ᶠ t in 𝓝[>] (1 : ℝ), ∀ x ∈ s, ∀ k ∈ K,
       ∀ᶠ y in 𝓝 (t • x), (WithLp.ofLp y ∈ dyadicFrequencyCube k ↔
         ∀ i, |x i| < (2 : ℝ) ^ k) := by
   have hcoord : ∀ᶠ t in 𝓝[>] (1 : ℝ), ∀ x ∈ s, ∀ k ∈ K, ∀ i : d,
@@ -64,8 +64,8 @@ theorem exists_one_lt_forall_eventually_mem_dyadicFrequencyCube_iff_abs_lt [Fini
       t * x i ≠ -(2 : ℝ) ^ k ∧ t * x i ≠ (2 : ℝ) ^ k :=
     s.eventually_all.mpr fun x _ ↦ K.eventually_all.mpr fun k _ ↦
       eventually_all.mpr fun i ↦ eventually_mul_mem_Ico_iff_abs_lt (x i) _ (by positivity)
-  obtain ⟨t, ht, htε⟩ := (hcoord.and (Ioo_mem_nhdsGT (by linarith : 1 < 1 + ε))).exists
-  refine ⟨t, htε.1, htε.2, fun x hx k hk ↦ ?_⟩
+  filter_upwards [hcoord] with t ht
+  intro x hx k hk
   have heq : WithLp.ofLp (t • x) ∈ dyadicFrequencyCube k ↔
       ∀ i, |x i| < (2 : ℝ) ^ k := by
     simp only [mem_dyadicFrequencyCube, PiLp.smul_apply, smul_eq_mul]
