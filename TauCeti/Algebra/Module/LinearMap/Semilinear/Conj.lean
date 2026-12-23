@@ -228,6 +228,9 @@ conjugation, `g • e = e.semilinearConj g`. -/
 scoped instance conjSMul : SMul G (M ≃ₗ[R] M) where
   smul g e := e.semilinearConj g
 
+/-- The conjugation action of `g` on `e` is the conjugate `e.semilinearConj g`. -/
+theorem conj_smul_def (g : G) (e : M ≃ₗ[R] M) : g • e = e.semilinearConj g := (rfl)
+
 /-- The conjugation action: `g • e` sends `x` to `g • e (g⁻¹ • x)`. -/
 @[simp]
 theorem conj_smul_apply (g : G) (e : M ≃ₗ[R] M) (x : M) : (g • e) x = g • e (g⁻¹ • x) :=
