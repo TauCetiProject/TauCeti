@@ -662,7 +662,7 @@ theorem classIntegral_finsetSum [Finite (DoubleCoset.Quotient (Γ : Set G) K)] {
   have : J.IsFiniteRelIndex K := ⟨by
     rw [Subgroup.inf_relIndex_right]
     exact Subgroup.relIndex_iInf_ne_zero fun a ↦ (hf a a.property).relIndex_ne_zero⟩
-  have := finite_doubleCoset_of_le (Γ := Γ) hJK
+  have := finite_doubleCosetQuotient_of_isFiniteRelIndex Γ J K
   rw [classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum (finsetSum_apply_mul_left hl) hJK
       (le_rightTranslationStabilizer_finsetSum hJf),
     doubleCosetClassSum_finsetSum, Finset.smul_sum]
@@ -713,7 +713,7 @@ theorem map_classIntegral (hK : HasFiniteType Γ K) (φ : W →+ W') {f : G → 
   have : (rightTranslationStabilizer f ⊓ K).IsFiniteRelIndex K :=
     Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (hf.inter hK.isOpen) hK.isCompact
   have := hK.finite_doubleCoset
-  have := finite_doubleCoset_of_le (Γ := Γ) (inf_le_right : rightTranslationStabilizer f ⊓ K ≤ K)
+  have := finite_doubleCosetQuotient_of_isFiniteRelIndex Γ (rightTranslationStabilizer f ⊓ K) K
   rw [classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum (f := φ ∘ f)
       (J := rightTranslationStabilizer f ⊓ K) (fun γ hγ g ↦ by simp [hl γ hγ]) inf_le_right
       (fun k hk ↦ rightTranslationStabilizer_le_comp f φ (Subgroup.mem_inf.1 hk).1),
@@ -791,7 +791,7 @@ theorem classIntegral_pos [PartialOrder W] [IsOrderedAddMonoid W] [PosSMulStrict
   have : (rightTranslationStabilizer f ⊓ K).IsFiniteRelIndex K :=
     Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (hf.inter hK.isOpen) hK.isCompact
   have := hK.finite_doubleCoset
-  have := finite_doubleCoset_of_le (Γ := Γ) hJK
+  have := finite_doubleCosetQuotient_of_isFiniteRelIndex Γ (rightTranslationStabilizer f ⊓ K) K
   -- The stabiliser `Γ ∩ g₀ J g₀⁻¹` lies in `Γ ∩ g₀ K g₀⁻¹`, so it is finite.
   refine classIntegral_pos_of_finite hl h_nonneg h_pos ?_
   have := hK.finite_mackeySubgroup g₀
