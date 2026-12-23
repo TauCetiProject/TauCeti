@@ -154,33 +154,28 @@ data for `F`, is pulling it back along the underlying family of `f`. The isomorp
 components. -/
 def toDescentDataCompOverFunctorIso :
     (F.over U).toDescentData f ⋙ overFunctor F f ≅ F.toDescentData (fun i ↦ (f i).left) :=
-  Functor.isoWhiskerRight (toDescentDataCompPrecompIso (Over.forget U) F f).symm _ ≪≫
-    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ (overEquivalence F f).counitIso ≪≫
-    Functor.rightUnitor _
+  -- The target of this isomorphism is `F.toDescentData _ ⋙ precomp (Over.forget U) F f ⋙
+  -- overFunctor F f`, which is `F.toDescentData _` by definition, as for the counit of
+  -- `overEquivalence`.
+  Functor.isoWhiskerRight (toDescentDataCompPrecompIso (Over.forget U) F f).symm (overFunctor F f)
 
 /-- The isomorphism `toDescentDataCompOverFunctorIso` has identity components. -/
 @[simp]
 lemma toDescentDataCompOverFunctorIso_hom_app_hom (M : (F.over U).obj (.mk (op S))) (i : ι) :
     ((toDescentDataCompOverFunctorIso F f).hom.app M).hom i =
-      𝟙 (((F.over U).map (f i).op.toLoc).toFunctor.obj M) := by
-  -- By definition the component is that of `toDescentDataCompPrecompIso`, composed with those of
-  -- the associator, the counit of `overEquivalence` and the unitor, which are identities.
-  change ((toDescentDataCompPrecompIso (Over.forget U) F f).inv.app M).hom i ≫
-    𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = _
-  simp only [Category.comp_id]
-  exact toDescentDataCompPrecompIso_inv_app_hom (Over.forget U) F f M i
+      𝟙 (((F.over U).map (f i).op.toLoc).toFunctor.obj M) :=
+  -- `overFunctor F f` keeps the components of morphisms. The fibres of `F.over U` over `S` and of
+  -- `F` over `S.left` agree by definition only, so `simp` cannot rewrite with this lemma.
+  toDescentDataCompPrecompIso_inv_app_hom (Over.forget U) F f M i
 
 /-- The inverse of the isomorphism `toDescentDataCompOverFunctorIso` has identity components. -/
 @[simp]
 lemma toDescentDataCompOverFunctorIso_inv_app_hom (M : (F.over U).obj (.mk (op S))) (i : ι) :
     ((toDescentDataCompOverFunctorIso F f).inv.app M).hom i =
-      𝟙 (((F.over U).map (f i).op.toLoc).toFunctor.obj M) := by
-  -- By definition the component is that of `toDescentDataCompPrecompIso`, composed with those of
-  -- the associator, the counit of `overEquivalence` and the unitor, which are identities.
-  change ((𝟙 _ ≫ 𝟙 _) ≫ 𝟙 _) ≫
-    ((toDescentDataCompPrecompIso (Over.forget U) F f).hom.app M).hom i = _
-  simp only [Category.id_comp]
-  exact toDescentDataCompPrecompIso_hom_app_hom (Over.forget U) F f M i
+      𝟙 (((F.over U).map (f i).op.toLoc).toFunctor.obj M) :=
+  -- `overFunctor F f` keeps the components of morphisms. The fibres of `F.over U` over `S` and of
+  -- `F` over `S.left` agree by definition only, so `simp` cannot rewrite with this lemma.
+  toDescentDataCompPrecompIso_hom_app_hom (Over.forget U) F f M i
 
 end DescentData
 
