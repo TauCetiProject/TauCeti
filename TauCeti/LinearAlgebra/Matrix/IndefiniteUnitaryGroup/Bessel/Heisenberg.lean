@@ -230,11 +230,9 @@ theorem star_dotProduct_splitGram_mulVec_floorHeisenbergElement_mulVec (hT : T.I
     star ζ ⬝ᵥ splitGram ϱ T *ᵥ ((floorHeisenbergElement hT hτ a hv hβ : GL (SplitIndex ϱ μ) R) :
         Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) *ᵥ w =
       star ζ ⬝ᵥ splitGram ϱ T *ᵥ w - star (ζ (.inr (.inr a))) * (star v ⬝ᵥ splitGram ϱ T *ᵥ w) := by
-  have h_frame : star ζ ⬝ᵥ splitGram ϱ T *ᵥ Pi.single (.inl a) 1 = star (ζ (.inr (.inr a))) := by
-    rw [dotProduct_mulVec, dotProduct_single, vecMul_splitGram_apply_inl, Pi.star_apply, mul_one]
   rw [floorHeisenbergElement_mulVec, hw, zero_smul, add_zero, mul_zero, zero_sub, neg_smul,
-    ← sub_eq_add_neg, mulVec_sub, mulVec_smul, dotProduct_sub, dotProduct_smul, h_frame,
-    smul_eq_mul]
+    ← sub_eq_add_neg, mulVec_sub, mulVec_smul, dotProduct_sub, dotProduct_smul,
+    star_dotProduct_splitGram_mulVec_single_inl, smul_eq_mul]
   ring
 
 /-- Explicit matrix entries of `TauCeti.floorHeisenbergElement`. -/

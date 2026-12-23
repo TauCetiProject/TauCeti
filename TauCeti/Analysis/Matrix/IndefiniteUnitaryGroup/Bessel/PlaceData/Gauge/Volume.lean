@@ -150,11 +150,9 @@ theorem isSolvedOnFloor_floorVolume [SecondCountableTopology A] (hb : b ≤ ϱ) 
   refine isSolvedIn_volume (core_injective.comp h_inj) ?_
   grw [Γ.volume_ofSize_le, ← pow_mul, Fintype.card_fin, mul_comm]
 
-variable [PolishSpace A]
-
 /-- The measure of the quadric `h(v, v) = δ⁻¹β` on floor `b`, for skew `β`, is solved on
 floor `b`. -/
-theorem isSolvedOnFloor_floorQuadricMeasure (b : ℕ) (β : skewAdjoint A) :
+theorem isSolvedOnFloor_floorQuadricMeasure [PolishSpace A] (b : ℕ) (β : skewAdjoint A) :
     Γ.IsSolvedOnFloor b (F.floorQuadricMeasure P ϱ b β) := by
   -- one block of orthonormal coordinates absorbs the equation, by the kernel of the gauge
   obtain ⟨l, hl_finite, hl, h_mass⟩ := Γ.exists_blockKernel
@@ -166,7 +164,7 @@ theorem isSolvedOnFloor_floorQuadricMeasure (b : ℕ) (β : skewAdjoint A) :
     (isHermitian_hyperbolicGram isHermitian_one) (fun i i' h ↦ h_inj (by simpa using h)) ?_ β
   rintro i (k | k | k) <;> simp [Matrix.one_apply]
 
-omit [ContinuousStar A] [PolishSpace A] [BorelSpace A] in
+omit [ContinuousStar A] [BorelSpace A] in
 /-- The volume of the numbers of size `j`, to the number of coordinates that are neither free nor in
 a given block, times the mass `Λ^{p (j + 1)}` of the block, is at most
 `Λ^{99 (ϱ + 1) (j + 2)}`. -/
@@ -193,6 +191,8 @@ private theorem volume_ofSize_pow_mul_le (b j : ℕ) :
         grw [Γ.volume_ofSize_le]
     _ = (Γ.loss : ℝ≥0∞) ^ ((d + hyperbolicBlockRank m) * (j + 1)) := by ring
     _ ≤ _ := pow_le_pow_right₀ h_one (Nat.mul_le_mul h_card (by omega))
+
+variable [T2Space A] [SecondCountableTopology A]
 
 omit [ContinuousStar A] in
 /-- The integral over the vectors of size `j` against the image of `ρ` under the basis of floor `b`

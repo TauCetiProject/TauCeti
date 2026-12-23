@@ -138,10 +138,7 @@ theorem inv_level_smul_sub_one_mem_matsOfSize_of_forall_stableProducts
     (e := GramSize.splitFrameVec A ϱ κ) (C := F.closePairs) (ρ := F.level) (i := 1) (k := 1)
     (m := 5) (isHermitian_hyperbolicGram hT) (isUnit_splitGram ϱ F.isUnit_gram) x.property
     y.property F.star_level Γ.level_mem_ofSize (j := ϱ)
-    (fun b hb c hc ↦ by
-      rw [GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec hb]
-      exact GramSize.apply_eq_zero_of_mem_span_splitFrameVec (l := ϱ)
-        (Submodule.subset_span ⟨c, hc, rfl⟩) (by simp))
+    (fun b _ c _ ↦ GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec_splitFrameVec b c)
     (fun ω₁ ω₂ hω ↦ ⟨Γ.fst_mem_vecsOfSize hω, Γ.inv_level_smul_sub_mem_vecsOfSize hω⟩)
     (fun a ha ↦ ⟨h_len (h_near hu hx) ha, h_len (h_near hv hxy) ha⟩)
     (fun a ha ↦ h_unit ⟨a, ha⟩) (Γ.lengthsDifferLe_of_mem_besselU hu hv hxy h_close)

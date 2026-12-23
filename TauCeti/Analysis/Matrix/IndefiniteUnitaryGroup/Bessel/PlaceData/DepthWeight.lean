@@ -133,10 +133,7 @@ theorem depth_inv_mul_unipotentBelow_mul (a : Fin ϱ) {ν : unitaryGroupOf (spli
     stableProducts_subset_of_mulVec_sub_mem_span (J := splitGram ϱ T)
       (e := GramSize.splitFrameVec A ϱ κ) (C := F.closePairs) (a := a)
       (u := (ν : GL (BesselIndex ϱ κ) A))
-      (fun b hb c hc ↦ by
-        rw [h_dual b hb]
-        exact GramSize.apply_eq_zero_of_mem_span_splitFrameVec (l := a)
-          (Submodule.subset_span ⟨c, hc, rfl⟩) (by simp))
+      (fun b _ c _ ↦ GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec_splitFrameVec b c)
       (fun ω hω ↦ GramSize.mulVec_sub_mem_span_splitFrameVec_of_mem_unipotentBelow hν
         fun b hb ↦ (h_dual b hb ω).symm.trans (hω b hb)) x y
   have h := (h_subset (inv_mem hν) (ν * y)).antisymm' <| by
@@ -310,11 +307,10 @@ theorem invDepthWeight_mul_left (hξ : ξ ∈ partialUnitriangularSubgroup ϱ T 
   · rw [F.invDepthWeight_of_not_isFloorNear h,
       F.invDepthWeight_of_not_isFloorNear (mt (isFloorNear_mul_iff hξ).1 h)]
 
-variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
-
 /-- The inverse depth weight of length `a + 1` is at most that of length `a` times the power
 `depth_a^s`, and vanishes at the points that are not near at `a + 1`. -/
-theorem invDepthWeight_succ_le (a : Fin ϱ) :
+theorem invDepthWeight_succ_le [ContinuousStar A] [T2Space A] [SecondCountableTopology A]
+    [BorelSpace A] (a : Fin ϱ) :
     F.invDepthWeight (a + 1) x z ≤ F.invDepthWeight a x z *
       {z | IsFloorNear F.box (a + 1) z}.indicator
         (fun z ↦ F.depth a z x ^ volumeExponent ϱ ι m) z := by
@@ -326,7 +322,8 @@ theorem invDepthWeight_succ_le (a : Fin ϱ) :
 
 /-- The inverse depth weight is a measurable function of the first point. -/
 @[fun_prop]
-theorem measurable_invDepthWeight (j : ℕ) (x : unitaryGroupOf (splitGram ϱ T)) :
+theorem measurable_invDepthWeight [ContinuousStar A] [PolishSpace A] [BorelSpace A] (j : ℕ)
+    (x : unitaryGroupOf (splitGram ϱ T)) :
     Measurable (F.invDepthWeight j x) :=
   Measurable.indicator (by fun_prop) (isClosed_setOf_isFloorNear F.isCompact_box _).measurableSet
 

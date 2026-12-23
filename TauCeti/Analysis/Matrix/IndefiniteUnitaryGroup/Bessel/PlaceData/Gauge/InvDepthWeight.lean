@@ -203,25 +203,23 @@ theorem lintegral_invDepthWeight_le (hj : j ≤ ϱ) (hp : Γ.IsHead j p) (hx : x
   obtain ⟨ξ, hξ, h_box⟩ := isFloorNear_iff.1 hg
   obtain ⟨γ, hγ, n, hn, rfl⟩ := exists_mem_floorFixingSubgroup_mul_mem_unipotentBelow hT hξ
   set w := splitWeylElement j (fun b : Fin ϱ ↦ p b) T
-  have h_inv (z) : F.invDepthWeight j x (w * (γ * z)) = F.invDepthWeight j x (w * z) := by
-    rw [← mul_assoc, (commute_splitWeylElement _ hγ).eq, mul_assoc,
-      F.invDepthWeight_mul_left (floorFixingSubgroup_le_partialUnitriangularSubgroup _ hγ)]
+  have h_inv (z) : F.invDepthWeight j x (w * (γ⁻¹ * z)) = F.invDepthWeight j x (w * z) := by
+    rw [← mul_assoc, (commute_splitWeylElement _ (inv_mem hγ)).eq, mul_assoc,
+      F.invDepthWeight_mul_left
+        (floorFixingSubgroup_le_partialUnitriangularSubgroup _ (inv_mem hγ))]
   calc ∫⁻ ν, F.invDepthWeight j x (w * (ν * g)) ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j
     _ = ∫⁻ ν, F.invDepthWeight j x (w * (ν * n * g))
         ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by
       conv_lhs => rw [← P.ascConv_floorHeisenbergMeasureAt_mconv_dirac hT j hn]
       exact lintegral_mconv_dirac (f := fun ν ↦ F.invDepthWeight j x (w * (ν * g)))
         (by fun_prop) n
-    _ = ∫⁻ ν, F.invDepthWeight j x (w * (γ * ν * (n * g)))
-        ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by
-      simp only [mul_assoc, h_inv]
-    _ = ∫⁻ ν, F.invDepthWeight j x (w * (ν * γ * (n * g)))
-        ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by
+    _ = ∫⁻ ν, F.invDepthWeight j x (w * (γ⁻¹ * ν * γ * n * g))
+        ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j :=
       -- conjugation by `γ` preserves the measure
-      exact P.lintegral_ascConv_floorHeisenbergMeasureAt_mul_comm hT F.isUnit_gram j hγ
-        (f := fun z ↦ F.invDepthWeight j x (w * (z * (n * g)))) (by fun_prop)
+      lintegral_eq_of_dirac_mconv_eq (f := fun ν ↦ F.invDepthWeight j x (w * (ν * n * g)))
+        (P.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm hT F.isUnit_gram j hγ)
     _ = ∫⁻ ν, F.invDepthWeight j x (w * (ν * (γ * n * g)))
-        ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by simp only [mul_assoc]
+        ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by simp only [mul_assoc, h_inv]
     _ ≤ _ := Γ.lintegral_invDepthWeight_le_of_mem_box hj hp hx h_box
     _ ≤ _ := by
       refine mul_le_mul_right (pow_le_pow_right₀ (by exact_mod_cast Γ.one_le_loss) ?_) _

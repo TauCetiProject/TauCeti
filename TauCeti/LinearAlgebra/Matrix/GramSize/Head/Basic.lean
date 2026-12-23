@@ -48,7 +48,9 @@ with parameters `p`, for `j ≤ ϱ`. Suppose that `s g` and `η w_p⁻¹ g` have
   isometry of size `i` of the invertible form `J` has size `i + 4`
   (`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unitaryGroupOf`).
 * The basis vector `e*_a` is dual to `e_a` along the flag of the `e_b`
-  (`TauCeti.GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec_single_eStar`).
+  (`TauCeti.GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec_single_eStar`), and the `e_b`
+  are orthogonal to each other
+  (`TauCeti.GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec_splitFrameVec`).
 
 ## Provenance
 
@@ -249,6 +251,16 @@ theorem star_splitFrameVec_dotProduct_splitGram_mulVec {b : ℕ} (hb : b < ϱ)
     star (splitFrameVec A ϱ κ b) ⬝ᵥ splitGram ϱ T *ᵥ v = v (.inr (.inr ⟨b, hb⟩)) := by
   rw [splitFrameVec_of_lt hb, star_single_inl_dotProduct_splitGram_mulVec]
 
+/-- The frame vectors `e_b` span an isotropic subspace: `⟨e_b, e_c⟩ = 0` for all `b` and `c`. -/
+theorem star_splitFrameVec_dotProduct_splitGram_mulVec_splitFrameVec (b c : ℕ) :
+    star (splitFrameVec A ϱ κ b) ⬝ᵥ splitGram ϱ T *ᵥ splitFrameVec A ϱ κ c = 0 := by
+  obtain hb | hb := lt_or_ge b ϱ
+  · rw [star_splitFrameVec_dotProduct_splitGram_mulVec hb]
+    obtain hc | hc := lt_or_ge c ϱ
+    · simp [splitFrameVec_of_lt hc]
+    · simp [splitFrameVec_of_le hc]
+  · simp [splitFrameVec_of_le hb]
+
 /-- The basis vector `e*_a` is dual to the frame vector `e_a`: it is orthogonal to the `e_b` with
 `b < a`, and `⟨e_a, e*_a⟩ = 1`. -/
 theorem star_splitFrameVec_dotProduct_splitGram_mulVec_single_eStar (a : Fin ϱ) :
@@ -380,14 +392,11 @@ theorem inv_mem_matsOfSize_of_mem_unipotentBelow (hT : T.IsHermitian) (hT' : IsU
     rw [← neg_sub]
     exact neg_mem (mulVec_splitFrameVec_sub_mem_span_of_mem_partialUnitriangularSubgroup
       (unipotentBelow_le_partialUnitriangularSubgroup j (a + 1) (inv_mem hs)) (Nat.lt_succ_self a))
-  have he (b : ℕ) (hb : b < j) (b' : ℕ) (hb' : b' < j) :
-      star (e b) ⬝ᵥ splitGram ϱ T *ᵥ e b' = 0 := by
-    rw [star_splitFrameVec_dotProduct_splitGram_mulVec (by omega)]
-    simp [e, splitFrameVec_of_lt (show b' < ϱ by omega)]
   have h_diff := ((S.lengthsDifferLe_splitFrameVec_one_inv_of_mem_unipotentBelow
     hs).zero_of_hasShortDual (isHermitian_hyperbolicGram hT) (Subgroup.one_mem _)
-    (Subgroup.mul_mem _ (Subgroup.one_mem _) hx) hρ (by simp) he h).smul_sub_one_mem_matsOfSize
-    (isUnit_splitGram ϱ hT') hx hρ
+    (Subgroup.mul_mem _ (Subgroup.one_mem _) hx) hρ (by simp)
+    (fun b _ c _ ↦ star_splitFrameVec_dotProduct_splitGram_mulVec_splitFrameVec b c)
+    h).smul_sub_one_mem_matsOfSize (isUnit_splitGram ϱ hT') hx hρ
   rw [inv_one, Units.val_one, one_smul, zero_add] at h_diff
   simpa [x] using S.add_mem_matsOfSize (S.one_mem_matsOfSize _) h_diff
 
