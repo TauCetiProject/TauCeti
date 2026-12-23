@@ -158,9 +158,8 @@ theorem hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq (hp2 : p ≠ 2) (hS 
   have hp3 : (2 : ℝ) < p := mod_cast lt_of_le_of_ne (Fact.out : p.Prime).two_le (Ne.symm hp2)
   set a : ℝ := 1 - 1 / ((p : ℝ) - 1) with ha
   have hκ : ‖ϖ ^ (p + 1) / (p : K)‖ = (p : ℝ) ^ (1 - 1 / ((p : ℝ) - 1)) := by
-    have h := TauCeti.norm_pow_succ_div_mul_eq_rpow (π := (1 : K)) (v := 0) hϖ (by simp)
-    rw [mul_one] at h
-    rw [h, ← hρ]
+    rw [← mul_one (ϖ ^ (p + 1) / (p : K)),
+      TauCeti.norm_pow_succ_div_mul_eq_rpow (π := (1 : K)) (v := 0) hϖ (by simp), ← hρ]
     congr 1
     ring
   have hκ1 : 1 < ‖ϖ ^ (p + 1) / (p : K)‖ := by
@@ -177,9 +176,7 @@ theorem hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq (hp2 : p ≠ 2) (hS 
     rw [hNdef, map_add, hν'', degree_couplingPartnerDegree, Nat.cast_add]
   have hpJ : (p : ℝ) * J ≤ ν'.degree := mod_cast
     TauCeti.mul_sum_le_degree_couplingSourceDegree _ (fun i h0 ↦ hS (h0 ▸ he.mem i)) j
-  have hρ0 : 0 < ρ := by
-    have h1 : 0 < ρ * (p + 1) := by rw [hρ]; exact one_div_pos.2 (by linarith)
-    exact (pos_iff_pos_of_mul_pos h1).2 (by linarith)
+  have hρ0 : 0 < ρ := by nlinarith [one_div_pos.2 (sub_pos.2 hp1)]
   have hρN : 1 / ((p : ℝ) - 1) * J ≤ ρ * N := by
     rw [← hρ, hN, mul_assoc]
     exact mul_le_mul_of_nonneg_left (by linarith) hρ0.le
