@@ -53,12 +53,19 @@ their additive homomorphisms to `ZMod n`.
   cyclic.
 * `IsPrimitiveRoot.mem_zmultiples_ofMul_of_isCyclic`: the same generation statement in
   `Additive (μ_k)`.
+* `IsPrimitiveRoot.mem_zpowers_rootsOfUnity`: the same generation statement for a primitive root
+  that is given as an element of `μ_k`.
+* `IsPrimitiveRoot.rootsOfUnity_monoidHom_ext`: homomorphisms on a cyclic `μ_k` that agree at a
+  primitive `k`-th root are equal.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity`: `ℤ/k ≃+ Additive (μ_k)`, given a primitive `k`-th root
   and a cyclic `μ_k`.
 * `IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_intCast` and
   `IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_natCast`: it sends `i` to `ζ ^ i`.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_zpow` and
   `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_pow`: its inverse sends `ζ ^ i` back to `i`.
+* `IsPrimitiveRoot.rootsOfUnityToRatAddCircle`: the injection `μ_k → ℚ/ℤ`, `ζ ^ i ↦ i / k`, and
+  `IsPrimitiveRoot.rootsOfUnityToRatAddCircle_eq_iff`: it sends `η` to `i / k` exactly when
+  `η = ζ ^ i`.
 * `IsPrimitiveRoot.pow_eq_pow_iff_natCast_eq`: for a primitive `k`-th root of unity `ζ` in a
   monoid (`k ≠ 0`), `ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k)`.
 * `IsPrimitiveRoot.zpow_eq_zpow_iff_intCast_eq`: the same for integer powers in a commutative
@@ -85,9 +92,10 @@ a field to any commutative monoid whose `k`-th roots of unity form a cyclic grou
 its inverse, each at an integer and at a natural exponent — are added, none of which the source
 has. The additive generation step is factored out as `mem_zmultiples_ofMul_of_isCyclic`.
 The remaining declarations of this file — `natCard_rootsOfUnity_of_isCyclic`,
-`zpowers_eq_of_isCyclic`, the `ZMod k`-module structure on `μ_k` written additively, the roots
-of unity of `Multiplicative (ZMod n)`, the square roots of unity attached to `(ℤ/n)ˣ` and the
-primitive roots modulo `n` — have no counterpart in that source.
+`zpowers_eq_of_isCyclic`, `mem_zpowers_rootsOfUnity` with the two lemmas on homomorphisms after it,
+the map `rootsOfUnityToRatAddCircle` to `ℚ/ℤ` with its lemmas, the `ZMod k`-module structure on
+`μ_k` written additively, the roots of unity of `Multiplicative (ZMod n)`, the square roots of unity
+attached to `(ℤ/n)ˣ` and the primitive roots modulo `n` — have no counterpart in that source.
 -/
 
 public section
@@ -201,6 +209,28 @@ theorem mem_zmultiples_ofMul_of_isCyclic (h : IsPrimitiveRoot ζ k)
   refine AddSubgroup.mem_zmultiples_iff.2 ⟨i, Additive.toMul.injective (Subtype.ext ?_)⟩
   rwa [toMul_zsmul, Subgroup.coe_zpow, toMul_ofMul]
 
+/-- A primitive `k`-th root of unity, as an element of a cyclic `μ_k`, generates `μ_k`. -/
+theorem mem_zpowers_rootsOfUnity {ζ : rootsOfUnity k M} (h : IsPrimitiveRoot ζ k)
+    (x : rootsOfUnity k M) : x ∈ Subgroup.zpowers ζ := by
+  obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.1
+    ((coe_submonoidClass_iff.2 h).zpowers_eq_of_isCyclic.ge x.property)
+  exact Subgroup.mem_zpowers_iff.2 ⟨i, Subtype.ext hi⟩
+
+/-- Two homomorphisms from a cyclic `μ_k` to a monoid are equal if they agree at a primitive
+`k`-th root of unity. -/
+theorem rootsOfUnity_monoidHom_ext {N : Type*} [Monoid N] {ζ : rootsOfUnity k M}
+    (h : IsPrimitiveRoot ζ k) {f g : rootsOfUnity k M →* N} (hfg : f ζ = g ζ) : f = g := by
+  refine MonoidHom.ext fun x ↦ ?_
+  obtain ⟨i, rfl⟩ := (h.isOfFinOrder (NeZero.ne k)).mem_powers_iff_mem_zpowers.2
+    (h.mem_zpowers_rootsOfUnity x)
+  simp only [map_pow, hfg]
+
+/-- A homomorphism from a cyclic `μ_k` to a monoid is trivial if its value at a primitive `k`-th
+root of unity is `1`. -/
+theorem rootsOfUnity_monoidHom_eq_one {N : Type*} [Monoid N] {ζ : rootsOfUnity k M}
+    (h : IsPrimitiveRoot ζ k) {f : rootsOfUnity k M →* N} (hf : f ζ = 1) : f = 1 :=
+  h.rootsOfUnity_monoidHom_ext (by simpa using hf)
+
 /-- **`ℤ/k` is the group of `k`-th roots of unity**, written additively, once a primitive `k`-th
 root of unity is chosen and `μ_k` is cyclic (as it is over a domain): that root then generates
 `μ_k`, which therefore has `k` elements, so `zmodAddEquivOfGenerator` applies to it. -/
@@ -239,6 +269,51 @@ theorem zmodEquivRootsOfUnity_symm_apply_pow (h : IsPrimitiveRoot ζ k) (i : ℕ
     h.zmodEquivRootsOfUnity.symm (Additive.ofMul ⟨ζ ^ i, hi⟩) = (i : ZMod k) :=
   (AddEquiv.symm_apply_eq _).2 (Additive.toMul.injective (Subtype.ext
     (coe_zmodEquivRootsOfUnity_apply_natCast h i).symm))
+
+/-- **The logarithm `μ_k → ℚ/ℤ` to the base `ζ`**, `ζ ^ i ↦ i / k`, for a primitive `k`-th root of
+unity `ζ` and a cyclic `μ_k`. -/
+noncomputable def rootsOfUnityToRatAddCircle (h : IsPrimitiveRoot ζ k) :
+    Additive (rootsOfUnity k M) →+ AddCircle (1 : ℚ) :=
+  (ZMod.toRatAddCircle k).comp h.zmodEquivRootsOfUnity.symm.toAddMonoidHom
+
+/-- The logarithm `μ_k → ℚ/ℤ` to the base `ζ` sends `ζ ^ i` to the class of `i / k`. -/
+@[simp]
+theorem rootsOfUnityToRatAddCircle_apply_zpow (h : IsPrimitiveRoot ζ k) (i : ℤ)
+    (hi : ζ ^ i ∈ rootsOfUnity k M) :
+    h.rootsOfUnityToRatAddCircle (Additive.ofMul ⟨ζ ^ i, hi⟩) =
+      ((i / k : ℚ) : AddCircle (1 : ℚ)) := by
+  simp [rootsOfUnityToRatAddCircle]
+
+/-- The logarithm `μ_k → ℚ/ℤ` to the base `ζ` sends `ζ ^ i` to the class of `i / k`, for a natural
+exponent. -/
+@[simp]
+theorem rootsOfUnityToRatAddCircle_apply_pow (h : IsPrimitiveRoot ζ k) (i : ℕ)
+    (hi : ζ ^ i ∈ rootsOfUnity k M) :
+    h.rootsOfUnityToRatAddCircle (Additive.ofMul ⟨ζ ^ i, hi⟩) =
+      ((i / k : ℚ) : AddCircle (1 : ℚ)) := by
+  simpa using h.rootsOfUnityToRatAddCircle_apply_zpow i (by simpa using hi)
+
+/-- The logarithm `μ_k → ℚ/ℤ` to the base `ζ` sends `ζ` to the class of `1 / k`. -/
+@[simp]
+theorem rootsOfUnityToRatAddCircle_apply_self (h : IsPrimitiveRoot ζ k)
+    (hζ : ζ ∈ rootsOfUnity k M) :
+    h.rootsOfUnityToRatAddCircle (Additive.ofMul ⟨ζ, hζ⟩) =
+      ((1 / k : ℚ) : AddCircle (1 : ℚ)) := by
+  simpa using h.rootsOfUnityToRatAddCircle_apply_pow 1 (by simpa using hζ)
+
+/-- The logarithm `μ_k → ℚ/ℤ` to the base `ζ` is injective. -/
+theorem rootsOfUnityToRatAddCircle_injective (h : IsPrimitiveRoot ζ k) :
+    Function.Injective h.rootsOfUnityToRatAddCircle :=
+  (ZMod.toRatAddCircle_injective k).comp h.zmodEquivRootsOfUnity.symm.injective
+
+/-- The logarithm of `η ∈ μ_k` to the base `ζ` is the class of `i / k` exactly when `η = ζ ^ i`. -/
+theorem rootsOfUnityToRatAddCircle_eq_iff (h : IsPrimitiveRoot ζ k)
+    (η : Additive (rootsOfUnity k M)) (i : ℤ) :
+    h.rootsOfUnityToRatAddCircle η = ((i / k : ℚ) : AddCircle (1 : ℚ)) ↔
+      (η.toMul : Mˣ) = ζ ^ i := by
+  rw [← h.rootsOfUnityToRatAddCircle_apply_zpow i (zpow_mem h.mem_rootsOfUnity i),
+    h.rootsOfUnityToRatAddCircle_injective.eq_iff, ← Additive.toMul.injective.eq_iff, toMul_ofMul,
+    Subtype.ext_iff]
 
 end IsPrimitiveRoot
 

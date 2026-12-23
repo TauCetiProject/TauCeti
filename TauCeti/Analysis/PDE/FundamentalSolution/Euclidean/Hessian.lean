@@ -143,7 +143,7 @@ theorem iteratedFDeriv_two_newtonianKernel_apply (hn : n ≠ 2)
   have he₄ : (2 : ℝ) - n - 4 = -(n + 2) := by ring
   have he₂ : (2 : ℝ) - n - 2 = -n := by ring
   rw [iteratedFDeriv_two_newtonianKernel_eq_smul hx, smul_apply,
-    iteratedFDeriv_two_norm_rpow_apply _ hx, smul_eq_mul, he₄, he₂]
+    iteratedFDeriv_two_norm_rpow_apply, smul_eq_mul, he₄, he₂]
   field_simp
   ring
 
@@ -180,7 +180,7 @@ theorem norm_iteratedFDeriv_two_newtonianKernel_le (x : EuclideanSpace ℝ (Fin 
   have hvol := volume_real_unitBall_pos n
   have he₂ : (2 : ℝ) - n - 2 = -n := by ring
   rw [iteratedFDeriv_two_newtonianKernel_eq_smul hx, norm_smul]
-  refine (mul_le_mul_of_nonneg_left (norm_iteratedFDeriv_two_norm_rpow_le _ hx)
+  refine (mul_le_mul_of_nonneg_left (norm_iteratedFDeriv_two_norm_rpow_le _ x)
     (norm_nonneg _)).trans_eq ?_
   rw [Real.norm_eq_abs, abs_inv, abs_mul, abs_mul, abs_of_pos hn0, abs_of_pos hvol,
     abs_sub_comm (n : ℝ), he₂, abs_neg, abs_of_pos hn0]

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
+import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
 
 /-!
 # Fractional ideals of ideles
@@ -38,6 +39,8 @@ for `T` stable under the Galois group.
 * `NumberField.IdeleGroup.mem_principalSubgroup_iff_exists_mem_unit`: `Kˣ ∩ I_{K,T} = U_T`.
 * `NumberField.IdeleClassGroup.exists_valued_ideleFiniteCoord_eq_one_and_mk_eq`: every idele class
   is the class of an element of `I_{K,T}`.
+* `NumberField.IdeleGroup.mem_of_forall_ofCompletion_mem_of_forall_ofAdicCompletion_mem`: a closed
+  subgroup of the idele group contains an idele if it contains the local components of the idele.
 
 ## References
 
@@ -97,6 +100,45 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteId
     IdeleGroup.ofAdicCompletion R K v u = ofFiniteIdele R K (unitsOfAdicCompletion K v u) :=
   Units.ext (by
     rw [val_ofAdicCompletion_apply, coe_ofFiniteIdele, coe_unitsOfAdicCompletion_apply])
+
+/-- A closed subgroup of the idele group contains an idele if it contains the local components of
+that idele, each extended by `1` at the other places. -/
+theorem mem_of_forall_ofCompletion_mem_of_forall_ofAdicCompletion_mem [NumberField K]
+    {U : Subgroup (IdeleGroup R K)} (hU : IsClosed (U : Set (IdeleGroup R K))) {x : IdeleGroup R K}
+    (hinf : ∀ w : InfinitePlace K, ofCompletion R K w (w.ideleInfiniteCoord x) ∈ U)
+    (hfin : ∀ v : HeightOneSpectrum R, ofAdicCompletion R K v (v.ideleFiniteCoord x) ∈ U) :
+    x ∈ U := by
+  classical
+  rw [← prod_ofCompletion_mul_ofFiniteIdele x]
+  refine U.mul_mem (U.prod_mem fun w _ ↦ hinf w) ?_
+  -- the finite part, in the restricted product of the groups `K_vˣ`
+  let f := (ofFiniteIdele R K).comp
+    (FiniteAdeleRing.unitsContinuousMulEquiv R K).symm.toMulEquiv.toMonoidHom
+  have hf : Continuous f := (continuous_ofFiniteIdele R K).comp
+    (FiniteAdeleRing.unitsContinuousMulEquiv R K).symm.continuous
+  have hfe (a : (FiniteAdeleRing R K)ˣ) :
+      f (FiniteAdeleRing.unitsContinuousMulEquiv R K a) = ofFiniteIdele R K a :=
+    congrArg (ofFiniteIdele R K)
+      ((FiniteAdeleRing.unitsContinuousMulEquiv R K).symm_apply_apply a)
+  rw [← hfe]
+  refine Subgroup.mem_comap.1 <|
+    (U.comap f).mem_of_forall_mulSingle_mem (hU.preimage hf) fun v ↦ ?_
+  have hv : RestrictedProduct.mulSingle
+      (fun v : HeightOneSpectrum R ↦ (Submonoid.ofClass (v.adicCompletionIntegers K)).units) v
+      (FiniteAdeleRing.unitsContinuousMulEquiv R K (toFiniteIdele R K x) v) =
+      FiniteAdeleRing.unitsContinuousMulEquiv R K
+        (FiniteAdeleRing.unitsOfAdicCompletion K v (v.ideleFiniteCoord x)) := by
+    refine RestrictedProduct.ext _ _ fun v' ↦ ?_
+    obtain rfl | h := eq_or_ne v' v
+    · rw [RestrictedProduct.mulSingle_eq_same,
+        FiniteAdeleRing.unitsContinuousMulEquiv_unitsOfAdicCompletion]
+      exact Units.ext <| by
+        rw [FiniteAdeleRing.coe_unitsContinuousMulEquiv_apply, coe_toFiniteIdele,
+          HeightOneSpectrum.coe_ideleFiniteCoord]
+    · rw [RestrictedProduct.mulSingle_eq_of_ne _ _ h,
+        FiniteAdeleRing.unitsContinuousMulEquiv_unitsOfAdicCompletion_of_ne h]
+  have hfv := ((congrArg f hv).trans (hfe _)).trans (v.ofAdicCompletion_eq_ofFiniteIdele _).symm
+  exact Subgroup.mem_comap.2 ((congrArg (· ∈ U) hfv).mpr (hfin v))
 
 end NumberField.IdeleGroup
 

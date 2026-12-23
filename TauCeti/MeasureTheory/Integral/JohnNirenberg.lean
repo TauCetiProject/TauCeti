@@ -542,6 +542,11 @@ private theorem map_cubeEquiv (hr : 0 < r) :
     Module.finrank_fintype_fun_eq_card, abs_of_pos (by positivity)]
   exact (measurable_add_const _).aemeasurable
 
+/-- Preimages under the affine bijection have `(2r)⁻ⁿ` times the Lebesgue measure. -/
+private theorem volume_preimage_cubeEquiv (hr : 0 < r) (S : Set (ι → ℝ)) :
+    volume (cubeEquiv c hr ⁻¹' S) = ENNReal.ofReal ((2 * r) ^ Fintype.card ι)⁻¹ * volume S := by
+  rw [← (cubeEquiv c hr).map_apply, map_cubeEquiv hr, _root_.smul_apply, smul_eq_mul]
+
 /-- The affine bijection multiplies sup distances by `2r`. -/
 private theorem preimage_cubeEquiv_closedBall (hr : 0 < r) (z : ι → ℝ) (ρ : ℝ) :
     cubeEquiv c hr ⁻¹' closedBall (cubeEquiv c hr z) (2 * r * ρ) = closedBall z ρ := by
@@ -580,6 +585,21 @@ private theorem integrableOn_comp_cubeEquiv (hr : 0 < r) (hf : IntegrableOn f (c
     exact hf.smul_measure ENNReal.ofReal_ne_top
   rw [integrableOn_map_equiv, preimage_cubeEquiv_closedBall_self hr] at h
   exact h.mono_set subset_closure
+
+/-- The preimage of the closed ball `closedBall c r` under `cubeEquiv c hr` is the unit dyadic cube,
+up to a null set. -/
+private theorem preimage_cubeEquiv_closedBall_ae_eq (hr : 0 < r) :
+    cubeEquiv c hr ⁻¹' closedBall c r =ᵐ[volume] dyadicCube 0 (0 : ι → ℤ) := by
+  rw [preimage_cubeEquiv_closedBall_self hr, closure_dyadicCube]
+  exact (dyadicCube_ae_eq_closedBall 0 0).symm
+
+/-- The average over the unit dyadic cube of `f ∘ cubeEquiv c hr` is the average of `f` over
+`closedBall c r`. -/
+private theorem setAverage_comp_cubeEquiv (hr : 0 < r) :
+    ⨍ y in dyadicCube 0 0, (f ∘ cubeEquiv c hr) y ∂volume = ⨍ y in closedBall c r, f y ∂volume := by
+  rw [← setAverage_congr (preimage_cubeEquiv_closedBall_ae_eq hr)]
+  exact setAverage_comp_preimage_of_map_eq_smul (map_cubeEquiv (c := c) hr)
+    (ofReal_inv_two_mul_pow_ne_zero hr) ENNReal.ofReal_ne_top f (closedBall c r)
 
 /-- Mean oscillation at most `M` on the closed balls inside `closedBall c r` pulls back to dyadic
 mean oscillation at most `M` on the unit dyadic cube. -/
@@ -623,9 +643,7 @@ private theorem volume_lt_norm_sub_setAverage_closedBall_le [CompleteSpace E]
   rcases isEmpty_or_nonempty ι with hι | hι
   · rcases lt_or_ge r 0 with hr | hr
     · simp [closedBall_eq_empty.2 hr]
-    have hQ (q : ℤ × (ι → ℤ)) : dyadicCube q.1 q.2 = closedBall c r := by
-      ext x
-      simp [mem_closedBall, Subsingleton.elim x c, hr]
+    have hQ (q : ℤ × (ι → ℤ)) := dyadicCube_eq_closedBall_of_isEmpty (c := c) hr q.1 q.2
     simpa only [hQ (0, 0)] using volume_lt_norm_sub_setAverage_le (q₀ := (0, 0)) (f := f)
       (by simpa only [hQ (0, 0)] using hf)
       (fun q _ => by simpa only [hQ q] using hM c r subset_rfl) s
@@ -635,17 +653,10 @@ private theorem volume_lt_norm_sub_setAverage_closedBall_le [CompleteSpace E]
       ((subsingleton_closedBall c hr).measure_zero _)).le
   set e := cubeEquiv c hr
   set B := closedBall c r
-  have hmap := map_cubeEquiv (c := c) hr
   have ha := ofReal_inv_two_mul_pow_ne_zero (ι := ι) hr
-  have hvol (S : Set (ι → ℝ)) :
-      volume (e ⁻¹' S) = ENNReal.ofReal ((2 * r) ^ Fintype.card ι)⁻¹ * volume S := by
-    rw [← e.map_apply, hmap, _root_.smul_apply, smul_eq_mul]
-  have hB : e ⁻¹' B =ᵐ[volume] dyadicCube 0 0 := by
-    rw [preimage_cubeEquiv_closedBall_self hr, closure_dyadicCube]
-    exact (dyadicCube_ae_eq_closedBall 0 0).symm
-  have havg : ⨍ y in dyadicCube 0 0, (f ∘ e) y ∂volume = ⨍ y in B, f y ∂volume := by
-    rw [← setAverage_congr hB]
-    exact setAverage_comp_preimage_of_map_eq_smul hmap ha ENNReal.ofReal_ne_top f B
+  have hvol := volume_preimage_cubeEquiv (c := c) hr
+  have hB := preimage_cubeEquiv_closedBall_ae_eq (c := c) hr
+  have havg := setAverage_comp_cubeEquiv (f := f) (c := c) hr
   have hJN := volume_lt_norm_sub_setAverage_le (q₀ := (0, 0))
     (integrableOn_comp_cubeEquiv hr hf) (setLAverage_comp_cubeEquiv_le hr hM) s
   rw [havg] at hJN
@@ -674,9 +685,7 @@ private theorem setLIntegral_exp_mul_norm_sub_setAverage_closedBall_volume_le [C
   rcases isEmpty_or_nonempty ι with hι | hι
   · rcases lt_or_ge r 0 with hr | hr
     · simp [closedBall_eq_empty.2 hr]
-    have hQ (q : ℤ × (ι → ℤ)) : dyadicCube q.1 q.2 = closedBall c r := by
-      ext x
-      simp [mem_closedBall, Subsingleton.elim x c, hr]
+    have hQ (q : ℤ × (ι → ℤ)) := dyadicCube_eq_closedBall_of_isEmpty (c := c) hr q.1 q.2
     simpa only [hQ (0, 0)] using setLIntegral_exp_mul_norm_sub_setAverage_volume_le
       (q₀ := (0, 0)) (f := f) (by simpa only [hQ (0, 0)] using hf)
       (fun q _ => by simpa only [hQ q] using hM c r subset_rfl) hρ
@@ -685,22 +694,16 @@ private theorem setLIntegral_exp_mul_norm_sub_setAverage_closedBall_volume_le [C
     exact zero_le
   set e := cubeEquiv c hr
   set B := closedBall c r
-  have hmap := map_cubeEquiv (c := c) hr
   have ha := ofReal_inv_two_mul_pow_ne_zero (ι := ι) hr
-  have hB : e ⁻¹' B =ᵐ[volume] dyadicCube 0 0 := by
-    rw [preimage_cubeEquiv_closedBall_self hr, closure_dyadicCube]
-    exact (dyadicCube_ae_eq_closedBall 0 0).symm
-  have havg : ⨍ y in dyadicCube 0 0, (f ∘ e) y ∂volume = ⨍ y in B, f y ∂volume := by
-    rw [← setAverage_congr hB]
-    exact setAverage_comp_preimage_of_map_eq_smul hmap ha ENNReal.ofReal_ne_top f B
+  have hB := preimage_cubeEquiv_closedBall_ae_eq (c := c) hr
+  have havg := setAverage_comp_cubeEquiv (f := f) (c := c) hr
   have hJN := setLIntegral_exp_mul_norm_sub_setAverage_volume_le (q₀ := (0, 0))
     (integrableOn_comp_cubeEquiv hr hf) (setLAverage_comp_cubeEquiv_le hr hM) hρ
   rw [havg] at hJN
-  have hint := setLIntegral_comp_preimage_of_map_eq_smul hmap
+  have hint := setLIntegral_comp_preimage_of_map_eq_smul (map_cubeEquiv (c := c) hr)
     (fun x => ENNReal.ofReal (Real.exp (σ * ‖f x - ⨍ y in B, f y ∂volume‖))) B
-  have hvol : volume (e ⁻¹' B) = ENNReal.ofReal ((2 * r) ^ Fintype.card ι)⁻¹ * volume B := by
-    rw [← e.map_apply, hmap, _root_.smul_apply, smul_eq_mul]
-  rw [← ENNReal.mul_le_mul_iff_right ha ENNReal.ofReal_ne_top, ← hint, mul_left_comm, ← hvol]
+  rw [← ENNReal.mul_le_mul_iff_right ha ENNReal.ofReal_ne_top, ← hint, mul_left_comm,
+    ← volume_preimage_cubeEquiv hr]
   calc ∫⁻ x in e ⁻¹' B, ENNReal.ofReal (Real.exp (σ * ‖f (e x) - ⨍ y in B, f y ∂volume‖))
       = ∫⁻ x in dyadicCube 0 0,
           ENNReal.ofReal (Real.exp (σ * ‖(f ∘ e) x - ⨍ y in B, f y ∂volume‖)) :=

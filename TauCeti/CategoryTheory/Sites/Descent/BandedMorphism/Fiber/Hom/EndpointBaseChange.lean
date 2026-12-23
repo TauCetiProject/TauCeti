@@ -24,6 +24,11 @@ independent, so this generalizes the diagonal square
 (`BandedMorphism.fiberHomEndpointBaseChangeNatIso_square`) (Olsson, Lemmas 31.3 and 31.4,
 Remark 31.5).
 
+For two band-preserving transformations `X`, `Y` and one object `x`, base change followed by the
+transport along the restriction comparison of `X` identifies the restriction to `Over V` of the
+sheaf of morphisms `X_U x ⟶ Y_U x` with the sheaf of morphisms `X_V (F(f) x) ⟶ Y_V (F(f) x)`
+(`BandedMorphism.evaluationBaseChangeIso`).
+
 ## Main results
 
 In the namespace `CategoryTheory.Pseudofunctor.BandedMorphism`:
@@ -32,6 +37,9 @@ In the namespace `CategoryTheory.Pseudofunctor.BandedMorphism`:
 * `fiberHomEndpointBaseChangeIso_square`: the same square for the isomorphisms.
 * `fiberHomEndpointBaseChangeNatIso_square`: the same square for the natural isomorphisms of
   functors of the band-preserving transformation.
+* `evaluationBaseChangeIso`: base change of the sheaf of morphisms between the images `X_U x` and
+  `Y_U x` of one object, with the section formula `evaluationBaseChangeIso_hom_app` and
+  `evaluationBaseChangeIso_equivariant` for the action of the band.
 
 ## References
 
@@ -139,5 +147,77 @@ theorem fiberHomEndpointBaseChangeNatIso_square (f : V ⟶ U) {x x' : F.obj (.mk
   rw [← Iso.app_hom, ← Iso.app_hom, fiberHomEndpointTransportNatIso_app,
     fiberHomEndpointTransportNatIso_app]
   exact fiberHomEndpointBaseChange_square f X e d
+
+/-! ### The two images of an object -/
+
+section Evaluation
+
+variable (X Y : HomCategory bF bG) (f : V ⟶ U) (x : F.obj (.mk (op U)))
+
+/-- Base change of the Hom sheaf of the two images of an object, using the restriction
+comparisons of both band-preserving transformations. Its value on sections is
+`evaluationBaseChangeIso_hom_app`. -/
+noncomputable def evaluationBaseChangeIso :
+    (J.overMapPullback (Type v') f).obj
+        (G.sheafHom J ((X.obj.app (.mk (op U))).toFunctor.obj x)
+          ((Y.obj.app (.mk (op U))).toFunctor.obj x)) ≅
+      G.sheafHom J
+        ((X.obj.app (.mk (op V))).toFunctor.obj ((F.map f.op.toLoc).toFunctor.obj x))
+        ((Y.obj.app (.mk (op V))).toFunctor.obj ((F.map f.op.toLoc).toFunctor.obj x)) :=
+  fiberHomBaseChangeIso f x ((X.obj.app (.mk (op U))).toFunctor.obj x) Y ≪≫
+    fiberHomEndpointTransportIso Y (Iso.refl _) (restrictionIso f X.obj x)
+
+/-- The comparison of the two image Hom sheaves is base change followed by transport along the
+restriction comparison of the source. -/
+lemma evaluationBaseChangeIso_def :
+    evaluationBaseChangeIso X Y f x =
+      fiberHomBaseChangeIso f x ((X.obj.app (.mk (op U))).toFunctor.obj x) Y ≪≫
+        fiberHomEndpointTransportIso Y (Iso.refl _) (restrictionIso f X.obj x) :=
+  (rfl)
+
+/-- A section of the composite defining `evaluationBaseChangeIso` is computed by applying the two
+comparisons successively. -/
+private lemma evaluationBaseChangeIso_hom_app_eq (T : (Over V)ᵒᵖ)
+    (p : (G.presheafHom ((X.obj.app (.mk (op U))).toFunctor.obj x)
+      ((Y.obj.app (.mk (op U))).toFunctor.obj x)).obj (op ((Over.map f).obj T.unop))) :
+    (evaluationBaseChangeIso X Y f x).hom.hom.app T p =
+      (fiberHomEndpointTransport Y (Iso.refl _) (restrictionIso f X.obj x)).hom.app T
+        ((fiberHomBaseChangeIso f x _ Y).hom.hom.app T p) :=
+  -- Composition of morphisms of sheaves of types is composition of functions on sections.
+  (rfl)
+
+/-- **The section formula of the comparison of the two image Hom sheaves**: a section `p` over
+`t ≫ f` goes to its conjugate by the composition isomorphism `G(t ≫ f) ≅ G(t) ∘ G(f)` followed by
+the pullback along `t` of the restriction comparison, at each of the two endpoints. -/
+lemma evaluationBaseChangeIso_hom_app (T : (Over V)ᵒᵖ)
+    (p : (G.presheafHom ((X.obj.app (.mk (op U))).toFunctor.obj x)
+      ((Y.obj.app (.mk (op U))).toFunctor.obj x)).obj (op ((Over.map f).obj T.unop))) :
+    (evaluationBaseChangeIso X Y f x).hom.hom.app T p =
+      (G.map T.unop.hom.op.toLoc).toFunctor.map (restrictionIso f X.obj x).inv ≫
+        (G.mapComp' f.op.toLoc T.unop.hom.op.toLoc
+          ((Over.map f).obj T.unop).hom.op.toLoc).inv.toNatTrans.app _ ≫ p ≫
+        (G.mapComp' f.op.toLoc T.unop.hom.op.toLoc
+          ((Over.map f).obj T.unop).hom.op.toLoc).hom.toNatTrans.app _ ≫
+        (G.map T.unop.hom.op.toLoc).toFunctor.map (restrictionIso f Y.obj x).hom := by
+  have hi : (G.map T.unop.hom.op.toLoc).toFunctor.map ((Y.obj.app (.mk (op V))).toFunctor.map
+      (Iso.refl ((F.map f.op.toLoc).toFunctor.obj x)).hom) = 𝟙 _ := by simp
+  rw [evaluationBaseChangeIso_hom_app_eq, fiberHomEndpointTransport_hom_app]
+  -- `p` lies over `t ≫ f` only up to unfolding `overMapPullback` and `Over.map`, so the section
+  -- formula of the base change is applied as a term.
+  exact congrArg (_ ≫ ·) ((congrArg (_ ≫ ·) hi).trans
+    ((Category.comp_id _).trans (fiberHomBaseChangeIso_hom_app f x _ Y T p)))
+
+/-- The comparison of the two image Hom sheaves respects the action of the band. -/
+lemma evaluationBaseChangeIso_equivariant (T : (Over V)ᵒᵖ)
+    (p : (G.presheafHom ((X.obj.app (.mk (op U))).toFunctor.obj x)
+      ((Y.obj.app (.mk (op U))).toFunctor.obj x)).obj (op ((Over.map f).obj T.unop)))
+    (a : Multiplicative (A.obj.obj (op T.unop.left))) :
+    (evaluationBaseChangeIso X Y f x).hom.hom.app T (bG.homAct p a) =
+      bG.homAct ((evaluationBaseChangeIso X Y f x).hom.hom.app T p) a := by
+  rw [evaluationBaseChangeIso_hom_app_eq, evaluationBaseChangeIso_hom_app_eq]
+  exact (congrArg _ (fiberHomBaseChangeIso_equivariant f x _ Y T p a)).trans
+    (fiberHomEndpointTransport_equivariant Y _ _ T _ a)
+
+end Evaluation
 
 end CategoryTheory.Pseudofunctor.BandedMorphism
