@@ -105,6 +105,9 @@ vector `v` under an integrated family of linear isometries, `∫ k x • A x v =
 when the orbit `x ↦ A x v` is a.e. strongly measurable
 (`TauCeti.integrable_kernel_of_integral_smul_eq_self`).
 
+Over a finite measure, a function at finite `Lᵖ` distance from an integrable one is integrable, for
+`p ≥ 1` (`MeasureTheory.Integrable.of_eLpNorm_sub_lt_top`).
+
 The reciprocal of a density over a finite base measure is integrable under the weighted measure,
 even when that measure is infinite (`AEMeasurable.integrable_inv_toReal_withDensity`).
 An almost everywhere measurable real variable lies in `L²` if and only if its extended second
@@ -473,6 +476,14 @@ theorem integrable_of_forall_notMem_eq_zero_of_norm_le {α E : Type*} [Measurabl
     (hf0 : ∀ x ∉ s, f x = 0) (hfg : ∀ x ∈ s, ‖f x‖ ≤ g x) : Integrable f μ :=
   IntegrableOn.integrable_of_forall_notMem_eq_zero
     (hg.mono' hf (ae_restrict_of_forall_mem hs hfg)) hf0
+
+/-- Over a finite measure, a function at finite `Lᵖ` distance from an integrable one is integrable,
+for `p ≥ 1`. -/
+theorem Integrable.of_eLpNorm_sub_lt_top {X E : Type*} [MeasurableSpace X] {μ : Measure X}
+    [IsFiniteMeasure μ] [NormedAddCommGroup E] {f g : X → E} {p : ℝ≥0∞} (hg : Integrable g μ)
+    (hp : 1 ≤ p) (h : eLpNorm (fun x ↦ f x - g x) p μ < ∞) : Integrable f μ := by
+  have hfg := ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 h).integrable hp
+  exact (hfg.add hg).congr (.of_forall fun x ↦ sub_add_cancel (f x) (g x))
 
 open Filter Topology in
 /-- For a finite measure, a function that is approximated almost everywhere to within every
