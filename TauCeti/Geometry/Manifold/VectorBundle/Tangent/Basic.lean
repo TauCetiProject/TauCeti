@@ -113,9 +113,11 @@ changes and trivializations. For disjoint unions see
 * `TauCeti.Manifold.tangentSpaceOpenEquiv`: the canonical continuous linear equivalence between
   the tangent space of an open submanifold and the ambient tangent space.
 * `TauCeti.Manifold.mfderiv_subtype_val`: the differential of the inclusion is the canonical
-  tangent-space equivalence, it is injective (`TauCeti.Manifold.mfderiv_subtype_val_injective`)
-  and invertible (`TauCeti.Manifold.isInvertible_mfderiv_subtype_val`), and the inclusion of
-  nested open submanifolds has the identity of the model space as its differential
+  tangent-space equivalence, so the inclusion has the identity of the model space as derivative
+  (`TauCeti.Manifold.hasMFDerivAt_subtype_val`); it is injective
+  (`TauCeti.Manifold.mfderiv_subtype_val_injective`) and invertible
+  (`TauCeti.Manifold.isInvertible_mfderiv_subtype_val`), and the inclusion of nested open
+  submanifolds has the identity of the model space as its differential
   (`TauCeti.Manifold.mfderiv_inclusion_apply`, and
   `TauCeti.Manifold.tangentSpaceOpenEquiv_mfderiv_inclusion_apply` under `tangentSpaceOpenEquiv`).
 * `TauCeti.Manifold.tangentMap_subtype_val`: the tangent map of the inclusion under this
@@ -983,6 +985,13 @@ theorem mfderiv_subtype_val_apply {U : Opens M} (x : U) (v : TangentSpace I x) :
     mfderiv I I (Subtype.val : U → M) x v = v := by
   rw [mfderiv_subtype_val]
   exact tangentSpaceOpenEquiv_apply x v
+
+/-- The inclusion of an open submanifold has the identity of the model space as its derivative,
+the tangent spaces of the open submanifold and of the ambient manifold being the same. -/
+theorem hasMFDerivAt_subtype_val {U : Opens M} (x : U) :
+    HasMFDerivAt I I (Subtype.val : U → M) x (ContinuousLinearMap.id 𝕜 E) :=
+  (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero).hasMFDerivAt.congr_mfderiv
+    (ContinuousLinearMap.ext fun v ↦ mfderiv_subtype_val_apply x v)
 
 /-- The differential of an open-submanifold inclusion is injective. -/
 theorem mfderiv_subtype_val_injective {U : Opens M} (x : U) :

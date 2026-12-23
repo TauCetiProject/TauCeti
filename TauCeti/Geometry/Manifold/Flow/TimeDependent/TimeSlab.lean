@@ -275,12 +275,6 @@ theorem mem_timeDependentFlowDomainOn_of_hasMFDerivAt {X : J → (x : M) → Tan
   exact hΓ.subset_maximalIntegralCurveInterval ⟨by linarith [hs.1], by linarith [hs.2]⟩
     (by simpa only [sub_self] using hΓu s) ⟨by linarith [ht.1], by linarith [ht.2]⟩
 
-/-- The inclusion of an open set of times into `ℝ` has the identity as derivative. -/
-private theorem hasMFDerivAt_subtypeVal_opens (u : J) :
-    HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (Subtype.val : J → ℝ) u (ContinuousLinearMap.id ℝ ℝ) :=
-  (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero).hasMFDerivAt.congr_mfderiv
-    (ContinuousLinearMap.ext fun r ↦ Manifold.mfderiv_subtype_val_apply u r)
-
 /-- **Solutions in elapsed time stay in the domain.** A curve `c` solving the time-dependent
 equation of `X`, read at the elapsed time `u - s`, on an open interval of elapsed times containing
 `0` and `t - s` stays in the open-slab domain from `s` to `t`, provided every time between `s` and
@@ -306,7 +300,7 @@ theorem mem_timeDependentFlowDomainOn_of_hasMFDerivAt_sub
     have hsub : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun r : ℝ ↦ r - s) u
         (ContinuousLinearMap.id ℝ ℝ) :=
       hasMFDerivAt_iff_hasFDerivAt.2 ((hasFDerivAt_id (u : ℝ)).sub_const (s : ℝ))
-    exact ((hc u (habA hu).2).comp u (hsub.comp u (hasMFDerivAt_subtypeVal_opens u)))
+    exact ((hc u (habA hu).2).comp u (hsub.comp u (Manifold.hasMFDerivAt_subtype_val u)))
       |>.congr_mfderiv (ContinuousLinearMap.comp_id _)
   simpa only [sub_self] using mem_timeDependentFlowDomainOn_of_hasMFDerivAt
     (γ := fun u : J ↦ c ((u : ℝ) - s)) (fun r hr ↦ (habA hr).1) hγ (hst left_mem_uIcc)
@@ -378,7 +372,7 @@ theorem hasMFDerivAt_timeDependentFlowOn (h : (t, s, x) ∈ timeDependentFlowDom
     timeDependentSuspensionFieldOn_snd] at hsnd
   rw [← timeDependentFlowOn_eq_snd_flowOf] at hsnd
   -- Read the real curve along the inclusion `J → ℝ`, whose differential is the identity.
-  exact (hsnd.comp t (hasMFDerivAt_subtypeVal_opens t)).congr_mfderiv
+  exact (hsnd.comp t (Manifold.hasMFDerivAt_subtype_val t)).congr_mfderiv
     (ContinuousLinearMap.comp_id _)
 
 /-- **Uniqueness of solutions.** Let `γ : J → M` solve the time-dependent equation at every time of
