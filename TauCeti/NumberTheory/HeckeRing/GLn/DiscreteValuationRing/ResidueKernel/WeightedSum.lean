@@ -9,14 +9,16 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 public import TauCeti.LinearAlgebra.Matrix.Residue.Kernel
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Submodule.QPochhammer
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
 
 /-!
 # Weighted sums over the subspaces of the residue space
 
-Let `R` be a discrete valuation ring with fraction field `K`, uniformizer `ϖ` and finite residue
-field `k` with `q` elements, and let `ι` be a finite index set. For each subspace `U` of `k^ι` let
+Let `R` be a discrete valuation ring with fraction field `K`, uniformizer `ϖ` and residue field `k`,
+let `q = Nat.card k`, and let `ι` be a finite index set such that `k^ι` has finitely many subspaces,
+for example with `k` finite. For each subspace `U` of `k^ι` let
 `γ_U ∈ GL_ι(K)` be the image of an integral matrix `A` with `A B = ϖ 1` for an integral `B`, whose
 reduction has kernel `U`; it exists by
 `HeckeRing.GLn.exists_generalLinearGroup_residueKer_eq`. These elements represent the single cosets
@@ -57,7 +59,7 @@ namespace HeckeRing.GLn
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] {ϖ : R}
   {a ι : Type*} [Fintype ι] [DecidableEq ι]
-  [Finite (ResidueField R)] [Fintype (Submodule (ResidueField R) (ι → ResidueField R))]
+  [Fintype (Submodule (ResidueField R) (ι → ResidueField R))]
   {S : Type*} [CommRing S]
 
 open scoped Classical in
@@ -89,13 +91,8 @@ theorem sum_submodule_mul_ite_mul_inv_mem_range [Fintype a] (hϖ : Irreducible �
     obtain ⟨A, B, hA, hAB, hU⟩ := hγ U
     rw [forall_mul_inv_apply_mem_range_iff hϖ hA hAB, hU]
     refine ⟨fun ⟨Y', hY', h⟩ ↦ hinj hY' ▸ h, fun h ↦ ⟨Y, rfl, h⟩⟩
-  have hrank : finrank (ResidueField R) (LinearMap.ker (Y.map (residue R)).mulVecLin) =
-      Fintype.card ι - (Y.map (residue R)).rank := by
-    have h := (Y.map (residue R)).mulVecLin.finrank_range_add_finrank_ker
-    rw [finrank_fintype_fun_eq_card, finrank_range_mulVecLin] at h
-    omega
   simp only [hiff, mul_ite, mul_one, mul_zero]
-  rw [← Finset.sum_filter, ← hrank, ← sum_submodule_le_neg_pow_mul_pow_choose X]
+  rw [← Finset.sum_filter, ← finrank_ker_mulVecLin, ← sum_submodule_le_neg_pow_mul_pow_choose X]
   exact Finset.sum_subtype _ (by simp) _
 
 open scoped Classical in
