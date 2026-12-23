@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Basic
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing.Double
 import TauCeti.Algebra.BigOperators.Finset.SumComm
 import TauCeti.Algebra.Bialgebra.Repr
@@ -24,24 +25,25 @@ reduction does not use the antipode, so it holds for a bialgebra `B`.
 The two sides are the bilinear maps `λ = SkewHopfPairing.crossLeft f g` and
 `ρ = SkewHopfPairing.crossRight f g`. Using `φ(a a', b) = Σ φ(a', b₁) φ(a, b₂)` and
 coassociativity, `λ(a a', b)` and `ρ(a a', b)` are expressed through `λ` and `ρ` at `a` and `a'`,
-evaluated on the legs of `Δ b`. Let `V` be a submodule of `B` such that, inside `B ⊗[R] B`, the
-coproduct of every element of `V` lies in the span of the pure tensors with both factors in `V`.
-Then the elements `a` satisfying the rule against every element of `V` form a subalgebra.
-Symmetrically, using `φ(a, b b') = Σ φ(a₁, b) φ(a₂, b')`, the elements `b` satisfying the rule
-against all of `A` form a subalgebra. Applying the first step with `V` the span of the generators of
-`B`, and then the second, gives the reduction.
+evaluated on the legs of `Δ b`. If `N` is a subcoalgebra of `B`, then the elements `a` satisfying
+the rule against every element of `N` form a subalgebra. Symmetrically, using
+`φ(a, b b') = Σ φ(a₁, b) φ(a₂, b')`, the elements `b` satisfying the rule against all of `A` form a
+subalgebra. So the rule holds everywhere if it holds on `S × N`, where the set `S` generates `A` and
+the subcoalgebra `N` generates `B`. The set `S` need not span a subcoalgebra of `A`.
 
 ## Main results
 
 * `TauCeti.SkewHopfPairing.crossLeft_mul_left`, `TauCeti.SkewHopfPairing.crossRight_mul_left`,
   `TauCeti.SkewHopfPairing.crossLeft_mul_right`, `TauCeti.SkewHopfPairing.crossRight_mul_right`:
   the two sides of the cross rule at a product in `A` or in `B`.
-* `TauCeti.SkewHopfPairing.crossLeft_eq_crossRight_of_adjoin_eq_top`: if `S` generates `A`, `T`
-  generates `B`, the coproduct of every element of `T` lies in the span in `B ⊗[R] B` of the pure
-  tensors with both factors in `T`, and the cross rule holds on `S × T`, then it holds for all
-  elements.
-* `TauCeti.SkewHopfPairing.isCompatible_of_adjoin_eq_top`: if moreover `B` is a Hopf algebra, then
-  `f` and `g` are compatible.
+* `TauCeti.SkewHopfPairing.crossLeft_eq_crossRight_of_subcoalgebra`: if a set `S` generates `A`, a
+  subcoalgebra `N` generates `B` and the cross rule holds on `S × N`, then it holds for all
+  elements. Here `B` need only be a bialgebra.
+* `TauCeti.SkewHopfPairing.isCompatible_of_subcoalgebra`: for a Hopf algebra `B`, compatibility can
+  be checked by the cross rule on subcoalgebras generating `A` and `B`.
+* `TauCeti.SkewHopfPairing.isCompatible_of_adjoin_eq_top`: for a Hopf algebra `B`, compatibility can
+  be checked by the cross rule on generators of `A` and on generators of `B` whose span is a
+  subcoalgebra.
 
 ## References
 
@@ -208,14 +210,12 @@ theorem crossRight_one_right (a : A) : φ.crossRight f g a 1 = f a := by
 
 /-! ### Reduction to generators -/
 
-/-- If the cross rule holds for `a` in a generating set of `A` and `b` in a submodule `V` of `B`
-such that the coproduct of every element of `V` is, inside `B ⊗[R] B`, a finite sum of pure tensors
-with both factors in `V`, then it holds for all `a` and all `b ∈ V`. -/
+/-- If the cross rule holds for `a` in a generating set of `A` and `b` in a subcoalgebra `N` of `B`,
+then it holds for all `a` and all `b ∈ N`. -/
 private theorem crossLeft_eq_crossRight_of_adjoin {S : Set A} (hS : Algebra.adjoin R S = ⊤)
-    (V : Submodule R B)
-    (hV : ∀ c ∈ V, ∃ (n : ℕ) (r : Repr R c (Fin n)), ∀ i, r.left i ∈ V ∧ r.right i ∈ V)
-    (h : ∀ a ∈ S, ∀ c ∈ V, φ.crossLeft f g a c = φ.crossRight f g a c) (a : A) :
-    ∀ c ∈ V, φ.crossLeft f g a c = φ.crossRight f g a c := by
+    (N : Subcoalgebra R B)
+    (h : ∀ a ∈ S, ∀ c ∈ N, φ.crossLeft f g a c = φ.crossRight f g a c) (a : A) :
+    ∀ c ∈ N, φ.crossLeft f g a c = φ.crossRight f g a c := by
   have ha : a ∈ Algebra.adjoin R S := hS ▸ Algebra.mem_top
   induction ha using Algebra.adjoin_induction with
   | mem a ha => exact h a ha
@@ -228,7 +228,7 @@ private theorem crossLeft_eq_crossRight_of_adjoin {S : Set A} (hS : Algebra.adjo
     simp only [map_add, LinearMap.add_apply, ha c hc, ha' c hc]
   | mul a a' _ _ ha ha' =>
     intro c hc
-    obtain ⟨n, r, hr⟩ := hV c hc
+    obtain ⟨r, hr⟩ := N.exists_repr hc
     rw [crossLeft_mul_left f g (ℛ R a') r]
     simp_rw [ha _ (hr _).2]
     rw [sum_crossRight_eq_sum_crossLeft f g (ℛ R a) (ℛ R a') r]
@@ -259,45 +259,65 @@ private theorem crossLeft_eq_crossRight_of_adjoin_right {T : Set B}
 
 variable {f g}
 
-/-- **The cross rule from generators.** Let `S` generate `A` and `T` generate `B` as algebras, with
-the coproduct of every element of `T` in the span in `B ⊗[R] B` of the pure tensors with both
-factors in `T`. If the cross rule `Σ φ(a₁, b₁) g(b₂) f(a₂) = Σ f(a₁) g(b₁) φ(a₂, b₂)` holds for
-`a ∈ S` and `b ∈ T`, then it holds for all `a` and `b`. -/
-theorem crossLeft_eq_crossRight_of_adjoin_eq_top {S : Set A} (hS : Algebra.adjoin R S = ⊤)
-    {T : Set B} (hT : Algebra.adjoin R T = ⊤)
-    (hΔ : ∀ b ∈ T, comul (R := R) b ∈ Submodule.span R (Set.image2 (· ⊗ₜ[R] ·) T T))
-    (h : ∀ a ∈ S, ∀ b ∈ T, φ.crossLeft f g a b = φ.crossRight f g a b) :
-    φ.crossLeft f g = φ.crossRight f g := by
-  have hV : ∀ c ∈ Submodule.span R T, ∃ (n : ℕ) (r : Repr R c (Fin n)),
-      ∀ i, r.left i ∈ Submodule.span R T ∧ r.right i ∈ Submodule.span R T := by
-    intro c hc
-    obtain ⟨n, w, z, hz⟩ := Submodule.mem_span_set'.mp
-      ((Submodule.map_span_le comul T _).mpr hΔ (Submodule.mem_map_of_mem hc))
-    choose u hu v hv huv using fun i ↦ Set.mem_image2.mp (z i).property
-    refine ⟨n, ⟨Finset.univ, fun i ↦ w i • u i, v, ?_⟩, fun i ↦
-      ⟨Submodule.smul_mem _ _ (Submodule.subset_span (hu i)), Submodule.subset_span (hv i)⟩⟩
-    simp only [← TensorProduct.smul_tmul', huv, hz]
-  have h₁ := crossLeft_eq_crossRight_of_adjoin f g hS _ hV fun a ha c hc ↦
-    LinearMap.eqOn_span (fun b hb ↦ h a ha b hb) hc
-  exact LinearMap.ext₂ fun a b ↦ crossLeft_eq_crossRight_of_adjoin_right f g hT
-    (fun b hb a ↦ h₁ a b (Submodule.subset_span hb)) b a
+/-- **The cross rule from generators.** Let the set `S` generate `A` and the subcoalgebra `N` of
+`B` generate `B` as algebras. If the cross rule
+`Σ φ(a₁, b₁) g(b₂) f(a₂) = Σ f(a₁) g(b₁) φ(a₂, b₂)` holds for `a ∈ S` and `b ∈ N`, then it holds
+for all `a` and `b`. -/
+theorem crossLeft_eq_crossRight_of_subcoalgebra {S : Set A} (hS : Algebra.adjoin R S = ⊤)
+    {N : Subcoalgebra R B} (hN : Algebra.adjoin R (N : Set B) = ⊤)
+    (h : ∀ a ∈ S, ∀ b ∈ N, φ.crossLeft f g a b = φ.crossRight f g a b) :
+    φ.crossLeft f g = φ.crossRight f g :=
+  LinearMap.ext₂ fun a b ↦ crossLeft_eq_crossRight_of_adjoin_right f g hN
+    (fun b hb a ↦ crossLeft_eq_crossRight_of_adjoin f g hS N h a b hb) b a
 
 end Bialgebra
 
-/-- **Compatibility from generators.** Let `B` be a Hopf algebra, and let `S` generate `A` and `T`
-generate `B` as algebras, with the coproduct of every element of `T` in the span in `B ⊗[R] B` of
-the pure tensors with both factors in `T`. If the cross rule
-`Σ φ(a₁, b₁) g(b₂) f(a₂) = Σ f(a₁) g(b₁) φ(a₂, b₂)` holds for `a ∈ S` and `b ∈ T`, then `f` and `g`
-are compatible with `φ`. -/
-theorem isCompatible_of_adjoin_eq_top {R A B C : Type*} [CommSemiring R] [Semiring A]
-    [Bialgebra R A] [Semiring B] [HopfAlgebra R B] [Semiring C] [Algebra R C]
-    {φ : SkewHopfPairing R A B} {f : A →ₐ[R] C} {g : B →ₐ[R] C} {S : Set A}
-    (hS : Algebra.adjoin R S = ⊤) {T : Set B} (hT : Algebra.adjoin R T = ⊤)
-    (hΔ : ∀ b ∈ T, comul (R := R) b ∈ Submodule.span R (Set.image2 (· ⊗ₜ[R] ·) T T))
-    (h : ∀ a ∈ S, ∀ b ∈ T, φ.crossLeft f g a b = φ.crossRight f g a b) :
+/-! ### Compatibility -/
+
+variable {R A B C : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring B]
+  [HopfAlgebra R B] [Semiring C] [Algebra R C] {φ : SkewHopfPairing R A B}
+
+/-- **Compatibility can be checked on generating subcoalgebras.** Let `M` and `N` be subcoalgebras
+that generate `A` and `B` as algebras. If the cross rule
+`Σ φ(m₁, n₁) g(n₂) f(m₂) = Σ f(m₁) g(n₁) φ(m₂, n₂)` holds for all `m ∈ M` and `n ∈ N`, then `f` and
+`g` are compatible with `φ`. -/
+theorem isCompatible_of_subcoalgebra {f : A →ₐ[R] C} {g : B →ₐ[R] C} {M : Subcoalgebra R A}
+    {N : Subcoalgebra R B} (hM : Algebra.adjoin R (M : Set A) = ⊤)
+    (hN : Algebra.adjoin R (N : Set B) = ⊤)
+    (h : ∀ m ∈ M, ∀ n ∈ N, ∑ i ∈ (ℛ R m).index, ∑ j ∈ (ℛ R n).index,
+        φ ((ℛ R m).left i) ((ℛ R n).left j) • (g ((ℛ R n).right j) * f ((ℛ R m).right i)) =
+      ∑ i ∈ (ℛ R m).index, ∑ j ∈ (ℛ R n).index,
+        φ ((ℛ R m).right i) ((ℛ R n).right j) • (f ((ℛ R m).left i) * g ((ℛ R n).left j))) :
     φ.IsCompatible f g :=
-  isCompatible_iff_crossLeft_eq_crossRight.mpr
-    (crossLeft_eq_crossRight_of_adjoin_eq_top hS hT hΔ h)
+  isCompatible_iff_crossLeft_eq_crossRight.mpr <|
+    crossLeft_eq_crossRight_of_subcoalgebra hM hN fun m hm n hn ↦ by
+      rw [crossLeft_apply f g (ℛ R m) (ℛ R n), crossRight_apply f g (ℛ R m) (ℛ R n), h m hm n hn]
+
+/-- **Compatibility can be checked on generators.** Let `u` and `v` generate `A` and `B` as
+algebras, let `ru x` be a representation of `Δ (u x)`, and let `rv y` be a representation of
+`Δ (v y)` whose legs lie in the span of the `v y`, so that this span is a subcoalgebra. If the cross
+rule `Σ φ(a₁, b₁) g(b₂) f(a₂) = Σ f(a₁) g(b₁) φ(a₂, b₂)` holds for each `a = u x` and `b = v y`,
+computed in these representations, then `f` and `g` are compatible with `φ`. -/
+theorem isCompatible_of_adjoin_eq_top {f : A →ₐ[R] C} {g : B →ₐ[R] C} {α β : Type*}
+    {u : α → A} {v : β → B} (hu : Algebra.adjoin R (Set.range u) = ⊤)
+    (hv : Algebra.adjoin R (Set.range v) = ⊤) {ι : α → Type*} (ru : ∀ x, Repr R (u x) (ι x))
+    {κ : β → Type*} (rv : ∀ y, Repr R (v y) (κ y))
+    (hrv : ∀ y, ∀ j ∈ (rv y).index, (rv y).left j ∈ Submodule.span R (Set.range v) ∧
+      (rv y).right j ∈ Submodule.span R (Set.range v))
+    (h : ∀ x y, ∑ i ∈ (ru x).index, ∑ j ∈ (rv y).index,
+        φ ((ru x).left i) ((rv y).left j) • (g ((rv y).right j) * f ((ru x).right i)) =
+      ∑ i ∈ (ru x).index, ∑ j ∈ (rv y).index,
+        φ ((ru x).right i) ((rv y).right j) • (f ((ru x).left i) * g ((rv y).left j))) :
+    φ.IsCompatible f g := by
+  refine isCompatible_iff_crossLeft_eq_crossRight.mpr <|
+    crossLeft_eq_crossRight_of_subcoalgebra hu
+      (N := .ofSubmodule _ fun _ ↦ Subcoalgebra.comul_mem_range_of_mem_span rv hrv)
+      (top_unique (hv.symm.le.trans (Algebra.adjoin_mono Submodule.subset_span))) ?_
+  -- Both sides are linear in `b`, so the rule extends from the `v y` to their span.
+  rintro _ ⟨x, rfl⟩ b hb
+  refine LinearMap.eqOn_span (Set.forall_mem_range.mpr fun y ↦ ?_)
+    (Subcoalgebra.mem_ofSubmodule.mp hb)
+  rw [crossLeft_apply f g (ru x) (rv y), crossRight_apply f g (ru x) (rv y), h x y]
 
 end SkewHopfPairing
 

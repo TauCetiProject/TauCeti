@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing.Double
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Pairing
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing.Double.Generators
 
 /-!
 # The double of the Borel pairing
@@ -130,19 +131,6 @@ private def negativeRepr : ∀ x : ι ⊕ Y, Coalgebra.Repr K (negativeGen (D :=
       eq := by
         rw [negativeGen, Sum.elim_inr, comul_negativeBorel_k, Finset.sum_singleton]
         rfl }
-
-private theorem positiveRepr_mem (x : ι ⊕ Y) :
-    ∀ i ∈ (positiveRepr (D := D) (q := q) x).index,
-      (positiveRepr (D := D) (q := q) x).left i ∈ Submodule.span K (Set.range positiveGen) ∧
-        (positiveRepr (D := D) (q := q) x).right i ∈ Submodule.span K (Set.range positiveGen) := by
-  have hk (y : Y) : (⟨k D q y, k_mem_positiveBorel D q y⟩ : positiveBorel D q) ∈
-      Submodule.span K (Set.range positiveGen) := Submodule.subset_span ⟨.inr y, rfl⟩
-  have he (i : ι) : (⟨e D q i, e_mem_positiveBorel D q i⟩ : positiveBorel D q) ∈
-      Submodule.span K (Set.range positiveGen) := Submodule.subset_span ⟨.inl i, rfl⟩
-  have h1 : (1 : positiveBorel D q) ∈ Submodule.span K (Set.range positiveGen) :=
-    Submodule.subset_span ⟨.inr 0, Subtype.ext (k_zero D q)⟩
-  rcases x with i | y <;> intro j _ <;> fin_cases j <;>
-    simp [positiveRepr, hk, he, h1]
 
 private theorem negativeRepr_mem (x : ι ⊕ Y) :
     ∀ i ∈ (negativeRepr (D := D) (q := q) x).index,
@@ -268,7 +256,7 @@ theorem isCompatible_borelSkewHopfPairing_iff {fA : positiveBorel D q →ₐ[K] 
       hc.cross (positiveRepr x) (negativeRepr y)
   refine ⟨fun hc ↦ ⟨fun i j ↦ ?_, fun i z ↦ ?_, fun y j ↦ ?_, fun y z ↦ ?_⟩, fun ⟨h₁, h₂, h₃, h₄⟩ ↦
     isCompatible_of_adjoin_eq_top adjoin_range_positiveGen adjoin_range_negativeGen positiveRepr
-      negativeRepr positiveRepr_mem negativeRepr_mem fun x y ↦ ?_⟩
+      negativeRepr negativeRepr_mem fun x y ↦ ?_⟩
   · exact (crossLeft_eq_crossRight_e_f_iff hq γ β fA fB i j).mp (hcross hc _ _)
   · exact (crossLeft_eq_crossRight_e_k_iff hq γ β hβl fA fB i z).mp (hcross hc _ _)
   · exact (crossLeft_eq_crossRight_k_f_iff hq γ β hβr fA fB y j).mp (hcross hc _ _)
