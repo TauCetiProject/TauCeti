@@ -132,7 +132,7 @@ theorem covolume_congruenceMixedLattice [Fintype ι] (hv : v ≠ ⊥) :
   -- Lifts `ã` of the residues, extended by `0` at `none`, and the transvection they define.
   choose b hb using fun j ↦ Quotient.mk_surjective (a j)
   let c : Option ι → K := fun o ↦ o.elim 0 fun j ↦ (b j : K)
-  have hc : (LinearMap.proj none : Dual K (Option ι → K)) c = 0 := rfl
+  have hc : (LinearMap.proj none : Dual K (Option ι → K)) c = 0 := by simp [c]
   let T : (Option ι → K) ≃ₗ[K] Option ι → K := LinearEquiv.transvection hc
   let B := (Pi.basisFun K (Option ι)).map T
   have hrepr (x : Option ι → K) (i : Option ι) : B.repr x i = x i - x none * c i := by
@@ -156,23 +156,25 @@ theorem covolume_congruenceMixedLattice [Fintype ι] (hv : v ≠ ⊥) :
       x ∈ (v.congruenceLattice a).map
           (LinearMap.compLeft (Algebra.linearMap (𝓞 K) K) (Option ι)) ↔
         ∀ i, B.repr x i ∈ IsLocalization.coeSubmodule K (J i) := by
-    simp only [Option.forall, hrepr, IsLocalization.mem_coeSubmodule, J, c, Option.elim_none,
-      Option.elim_some, mul_zero, sub_zero, Submodule.mem_top, true_and, Submodule.mem_map,
-      mem_congruenceLattice_iff_of_mk_eq hb, LinearMap.compLeft_apply, funext_iff, Option.forall,
-      Function.comp_apply, Algebra.linearMap_apply, ← RingOfIntegers.coe_eq_algebraMap]
+    simp only [Option.forall, hrepr, IsLocalization.mem_coeSubmodule, Submodule.mem_map,
+      mem_congruenceLattice_iff_of_mk_eq hb]
     constructor
-    · rintro ⟨y, hy, hnone, hsome⟩
-      refine ⟨⟨y none, hnone⟩, fun j ↦ ⟨_, hy j, ?_⟩⟩
-      simp [← hnone, ← hsome j, mul_comm]
-    · rintro ⟨⟨y₀, hy₀⟩, hz⟩
+    · rintro ⟨y, hy, rfl⟩
+      refine ⟨⟨y none, by simp [J], by simp [c]⟩, fun j ↦ ⟨_, hy j, ?_⟩⟩
+      simp [c, mul_comm]
+    · rintro ⟨⟨y₀, -, hy₀⟩, hz⟩
       choose z hzv hz using hz
-      refine ⟨fun o ↦ o.elim y₀ fun j ↦ z j + b j * y₀, fun j ↦ by simpa using hzv j, hy₀,
-        fun j ↦ ?_⟩
-      simp only [Option.elim_some, map_add, map_mul, hz j, ← hy₀]
-      ring
-  rw [congruenceMixedLattice, Submodule.covolume_mixedImage_of_pseudoBasis B hJ hΛ, hdet,
-    map_one, Rat.cast_one, abs_one, one_mul, covolume_integerLattice, Fintype.prod_option,
-    Fintype.card_option]
-  simp [J]
+      refine ⟨fun o ↦ o.elim y₀ fun j ↦ z j + b j * y₀, fun j ↦ by simpa [J] using hzv j,
+        funext fun o ↦ ?_⟩
+      cases o with
+      | none => simpa [c] using hy₀
+      | some j =>
+        have hx : x none = y₀ := by simpa [c] using hy₀.symm
+        have hzj : (z j : K) = x (some j) - x none * b j := by simpa [c] using hz j
+        change ((z j + b j * y₀ : 𝓞 K) : K) = x (some j)
+        push_cast
+        linear_combination hzj - (b j : K) * hx
+  rw [congruenceMixedLattice, Submodule.covolume_mixedImage_of_pseudoBasis B hJ hΛ]
+  simp [hdet, covolume_integerLattice, Fintype.prod_option, J]
 
 end Ideal
