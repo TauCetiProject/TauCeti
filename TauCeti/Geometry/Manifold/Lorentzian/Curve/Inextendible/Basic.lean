@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Curve.Endpoint
+public import TauCeti.Geometry.Manifold.Curve.Endpoint.Basic
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Interval
 import TauCeti.Geometry.Manifold.Curve.IntervalReparametrization
 import TauCeti.Order.Interval.Set.OrdConnected
@@ -83,6 +83,53 @@ structure IsInextendibleCausalCurve (τ : g.TimeOrientation) (γ : ℝ → M) (s
   /-- There is no past endpoint. -/
   isPastInextendible : IsPastInextendible γ s
 
+/-! ### Conditions that do not depend on the class of curves
+
+An inextendible curve is one of the given class whose parameter set and ends satisfy the conditions
+`s.OrdConnected ∧ IsFutureInextendible γ s ∧ IsPastInextendible γ s`. -/
+
+private theorem isInextendibleTimelikeCurve_iff_and :
+    τ.IsInextendibleTimelikeCurve γ s ↔ τ.IsFutureTimelikeCurveOn γ s ∧
+      s.OrdConnected ∧ IsFutureInextendible γ s ∧ IsPastInextendible γ s :=
+  ⟨fun ⟨ho, h, hf, hp⟩ ↦ ⟨h, ho, hf, hp⟩, fun ⟨h, ho, hf, hp⟩ ↦ ⟨ho, h, hf, hp⟩⟩
+
+private theorem isInextendibleCausalCurve_iff_and :
+    τ.IsInextendibleCausalCurve γ s ↔ τ.IsFutureCausalCurveOn γ s ∧
+      s.OrdConnected ∧ IsFutureInextendible γ s ∧ IsPastInextendible γ s :=
+  ⟨fun ⟨ho, h, hf, hp⟩ ↦ ⟨h, ho, hf, hp⟩, fun ⟨h, ho, hf, hp⟩ ↦ ⟨ho, h, hf, hp⟩⟩
+
+/-- Quantification over the closed subintervals of `(a, b)`. -/
+private theorem forall_mem_Ioo_iff {P : ℝ → ℝ → Prop} :
+    (∀ c ∈ Ioo a b, ∀ d ∈ Ioo a b, c < d → P c d) ↔ ∀ c d, a < c → d < b → c < d → P c d :=
+  ⟨fun h c d hac hdb hcd ↦ h c ⟨hac, hcd.trans hdb⟩ d ⟨hac.trans hcd, hdb⟩ hcd,
+    fun h c hc d hd ↦ h c d hc.1 hd.2⟩
+
+private theorem inextendible_Ioo_iff :
+    ((Ioo a b).OrdConnected ∧ IsFutureInextendible γ (Ioo a b) ∧ IsPastInextendible γ (Ioo a b)) ↔
+      a < b ∧ (¬∃ p, Tendsto γ (𝓝[>] a) (𝓝 p)) ∧ ¬∃ p, Tendsto γ (𝓝[<] b) (𝓝 p) := by
+  refine ⟨fun ⟨_, hf, hp⟩ ↦ ?_, fun ⟨hab, hp, hf⟩ ↦ ⟨ordConnected_Ioo,
+    (isFutureInextendible_Ioo_iff hab).2 hf, (isPastInextendible_Ioo_iff hab).2 hp⟩⟩
+  have hab : a < b := nonempty_Ioo.1 hf.nonempty
+  exact ⟨hab, (isPastInextendible_Ioo_iff hab).1 hp, (isFutureInextendible_Ioo_iff hab).1 hf⟩
+
+private theorem inextendible_comp_iff (hφ : StrictMonoOn φ t)
+    (hb : ∀ c ∈ t, ∀ d ∈ t, c < d → BijOn φ (Icc c d) (Icc (φ c) (φ d))) :
+    (t.OrdConnected ∧ IsFutureInextendible (γ ∘ φ) t ∧ IsPastInextendible (γ ∘ φ) t) ↔
+      (φ '' t).OrdConnected ∧ IsFutureInextendible γ (φ '' t) ∧ IsPastInextendible γ (φ '' t) :=
+  and_congr (hφ.ordConnected_image_iff_of_forall_bijOn_Icc hb).symm <|
+    and_congr hφ.monotoneOn.isFutureInextendible_comp_iff hφ.monotoneOn.isPastInextendible_comp_iff
+
+private theorem inextendible_comp_neg_iff :
+    ((-s).OrdConnected ∧ IsFutureInextendible (fun x ↦ γ (-x)) (-s) ∧
+        IsPastInextendible (fun x ↦ γ (-x)) (-s)) ↔
+      s.OrdConnected ∧ IsFutureInextendible γ s ∧ IsPastInextendible γ s := by
+  have hneg : ∀ {s : Set ℝ}, s.OrdConnected → (-s).OrdConnected := fun h ↦
+    h.preimage_anti fun _ _ ↦ neg_le_neg
+  exact and_congr ⟨fun h ↦ by simpa using hneg h, hneg⟩ <|
+    (and_congr isFutureInextendible_comp_neg_iff isPastInextendible_comp_neg_iff).trans and_comm
+
+/-! ### Basic properties -/
+
 /-- **Inextendible timelike curves are inextendible causal curves.** -/
 theorem IsInextendibleTimelikeCurve.isInextendibleCausalCurve
     (h : τ.IsInextendibleTimelikeCurve γ s) : τ.IsInextendibleCausalCurve γ s :=
@@ -129,16 +176,9 @@ theorem isInextendibleTimelikeCurve_Ioo_iff :
     τ.IsInextendibleTimelikeCurve γ (Ioo a b) ↔
       a < b ∧ (∀ c d, a < c → d < b → c < d → τ.IsFutureTimelikeCurve γ c d) ∧
         (¬∃ p, Tendsto γ (𝓝[>] a) (𝓝 p)) ∧ ¬∃ p, Tendsto γ (𝓝[<] b) (𝓝 p) := by
-  refine ⟨fun h ↦ ?_, fun ⟨hab, h, hp, hf⟩ ↦ ⟨ordConnected_Ioo,
-    isFutureTimelikeCurveOn_iff.2 fun c hc d hd hcd ↦ h c d hc.1 hd.2 hcd,
-    (isFutureInextendible_Ioo_iff hab).2 hf,
-    (isPastInextendible_Ioo_iff hab).2 hp⟩⟩
-  have hab : a < b := nonempty_Ioo.1 h.nonempty
-  exact ⟨hab, fun c d hac hdb hcd ↦
-    isFutureTimelikeCurveOn_iff.1 h.isFutureTimelikeCurveOn c ⟨hac, hcd.trans hdb⟩ d
-      ⟨hac.trans hcd, hdb⟩ hcd,
-    (isPastInextendible_Ioo_iff hab).1 h.isPastInextendible,
-    (isFutureInextendible_Ioo_iff hab).1 h.isFutureInextendible⟩
+  rw [isInextendibleTimelikeCurve_iff_and, inextendible_Ioo_iff, isFutureTimelikeCurveOn_iff,
+    forall_mem_Ioo_iff]
+  exact and_left_comm
 
 /-- **Bounded parameter intervals.** On `(a, b)` a curve is inextendible causal iff `a < b`, it is
 future-directed causal on every closed subinterval, and it has no limit at `a` or `b` from within
@@ -147,70 +187,41 @@ theorem isInextendibleCausalCurve_Ioo_iff :
     τ.IsInextendibleCausalCurve γ (Ioo a b) ↔
       a < b ∧ (∀ c d, a < c → d < b → c < d → τ.IsFutureCausalCurve γ c d) ∧
         (¬∃ p, Tendsto γ (𝓝[>] a) (𝓝 p)) ∧ ¬∃ p, Tendsto γ (𝓝[<] b) (𝓝 p) := by
-  refine ⟨fun h ↦ ?_, fun ⟨hab, h, hp, hf⟩ ↦ ⟨ordConnected_Ioo,
-    isFutureCausalCurveOn_iff.2 fun c hc d hd hcd ↦ h c d hc.1 hd.2 hcd,
-    (isFutureInextendible_Ioo_iff hab).2 hf,
-    (isPastInextendible_Ioo_iff hab).2 hp⟩⟩
-  have hab : a < b := nonempty_Ioo.1 h.nonempty
-  exact ⟨hab, fun c d hac hdb hcd ↦
-    isFutureCausalCurveOn_iff.1 h.isFutureCausalCurveOn c ⟨hac, hcd.trans hdb⟩ d
-      ⟨hac.trans hcd, hdb⟩ hcd,
-    (isPastInextendible_Ioo_iff hab).1 h.isPastInextendible,
-    (isFutureInextendible_Ioo_iff hab).1 h.isFutureInextendible⟩
+  rw [isInextendibleCausalCurve_iff_and, inextendible_Ioo_iff, isFutureCausalCurveOn_iff,
+    forall_mem_Ioo_iff]
+  exact and_left_comm
 
 /-- **Inextendible timelike curves are invariant under changes of parameter** that are piecewise
 `C¹` with positive one-sided derivatives on every closed subinterval. -/
 theorem isInextendibleTimelikeCurve_comp_iff
     (hφ : ∀ c ∈ t, ∀ d ∈ t, c < d → IsPiecewiseC1Reparam φ c d) :
     τ.IsInextendibleTimelikeCurve (γ ∘ φ) t ↔ τ.IsInextendibleTimelikeCurve γ (φ '' t) := by
-  have hmono := strictMonoOn_of_forall_isPiecewiseC1Reparam hφ
-  have hord := hmono.ordConnected_image_iff_of_forall_bijOn_Icc
-    fun c hc d hd hcd ↦ (hφ c hc d hd hcd).bijOn
-  have hfut := hmono.monotoneOn.isFutureInextendible_comp_iff (γ := γ)
-  have hpast := hmono.monotoneOn.isPastInextendible_comp_iff (γ := γ)
-  exact ⟨fun ⟨ho, h, hf, hp⟩ ↦
-      ⟨hord.2 ho, (isFutureTimelikeCurveOn_comp_iff hφ).1 h, hfut.1 hf, hpast.1 hp⟩,
-    fun ⟨ho, h, hf, hp⟩ ↦
-      ⟨hord.1 ho, (isFutureTimelikeCurveOn_comp_iff hφ).2 h, hfut.2 hf, hpast.2 hp⟩⟩
+  rw [isInextendibleTimelikeCurve_iff_and, isInextendibleTimelikeCurve_iff_and,
+    isFutureTimelikeCurveOn_comp_iff hφ,
+    inextendible_comp_iff (strictMonoOn_of_forall_isPiecewiseC1Reparam hφ)
+      fun c hc d hd hcd ↦ (hφ c hc d hd hcd).bijOn]
 
 /-- **Inextendible causal curves are invariant under changes of parameter** that are increasing and
 bi-Lipschitz on every closed subinterval. -/
 theorem isInextendibleCausalCurve_comp_iff
     (hφ : ∀ c ∈ t, ∀ d ∈ t, c < d → IsIncreasingBiLipschitzOn φ c d) :
     τ.IsInextendibleCausalCurve (γ ∘ φ) t ↔ τ.IsInextendibleCausalCurve γ (φ '' t) := by
-  have hmono := strictMonoOn_of_forall_isIncreasingBiLipschitzOn hφ
-  have hord := hmono.ordConnected_image_iff_of_forall_bijOn_Icc
-    fun c hc d hd hcd ↦ (hφ c hc d hd hcd).bijOn
-  have hfut := hmono.monotoneOn.isFutureInextendible_comp_iff (γ := γ)
-  have hpast := hmono.monotoneOn.isPastInextendible_comp_iff (γ := γ)
-  exact ⟨fun ⟨ho, h, hf, hp⟩ ↦
-      ⟨hord.2 ho, (isFutureCausalCurveOn_comp_iff hφ).1 h, hfut.1 hf, hpast.1 hp⟩,
-    fun ⟨ho, h, hf, hp⟩ ↦
-      ⟨hord.1 ho, (isFutureCausalCurveOn_comp_iff hφ).2 h, hfut.2 hf, hpast.2 hp⟩⟩
+  rw [isInextendibleCausalCurve_iff_and, isInextendibleCausalCurve_iff_and,
+    isFutureCausalCurveOn_comp_iff hφ,
+    inextendible_comp_iff (strictMonoOn_of_forall_isIncreasingBiLipschitzOn hφ)
+      fun c hc d hd hcd ↦ (hφ c hc d hd hcd).bijOn]
 
 /-- **Reversal** exchanges the inextendible timelike curves of `τ` and `-τ`. -/
 theorem isInextendibleTimelikeCurve_neg_comp_neg_iff :
     (-τ).IsInextendibleTimelikeCurve (fun x ↦ γ (-x)) (-s) ↔ τ.IsInextendibleTimelikeCurve γ s := by
-  have key : ∀ {τ : g.TimeOrientation} {γ : ℝ → M} {s : Set ℝ},
-      τ.IsInextendibleTimelikeCurve γ s →
-        (-τ).IsInextendibleTimelikeCurve (fun x ↦ γ (-x)) (-s) := fun h ↦
-    ⟨h.ordConnected.preimage_anti fun _ _ ↦ neg_le_neg,
-      isFutureTimelikeCurveOn_neg_comp_neg_iff.2 h.isFutureTimelikeCurveOn,
-      isFutureInextendible_comp_neg_iff.2 h.isPastInextendible,
-      isPastInextendible_comp_neg_iff.2 h.isFutureInextendible⟩
-  exact ⟨fun h ↦ by simpa using key h, key⟩
+  rw [isInextendibleTimelikeCurve_iff_and, isInextendibleTimelikeCurve_iff_and,
+    isFutureTimelikeCurveOn_neg_comp_neg_iff, inextendible_comp_neg_iff]
 
 /-- **Reversal** exchanges the inextendible causal curves of `τ` and `-τ`. -/
 theorem isInextendibleCausalCurve_neg_comp_neg_iff :
     (-τ).IsInextendibleCausalCurve (fun x ↦ γ (-x)) (-s) ↔ τ.IsInextendibleCausalCurve γ s := by
-  have key : ∀ {τ : g.TimeOrientation} {γ : ℝ → M} {s : Set ℝ},
-      τ.IsInextendibleCausalCurve γ s →
-        (-τ).IsInextendibleCausalCurve (fun x ↦ γ (-x)) (-s) := fun h ↦
-    ⟨h.ordConnected.preimage_anti fun _ _ ↦ neg_le_neg,
-      isFutureCausalCurveOn_neg_comp_neg_iff.2 h.isFutureCausalCurveOn,
-      isFutureInextendible_comp_neg_iff.2 h.isPastInextendible,
-      isPastInextendible_comp_neg_iff.2 h.isFutureInextendible⟩
-  exact ⟨fun h ↦ by simpa using key h, key⟩
+  rw [isInextendibleCausalCurve_iff_and, isInextendibleCausalCurve_iff_and,
+    isFutureCausalCurveOn_neg_comp_neg_iff, inextendible_comp_neg_iff]
 
 /-- **Reduction to a bounded interval.** Every inextendible timelike curve becomes one on `(-1, 1)`
 after a smooth change of parameter with positive derivative. -/

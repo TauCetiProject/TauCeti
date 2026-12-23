@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Curve.OrientedReparametrization
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Data.EReal.Basic
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Endpoints and inextendibility of curves
@@ -30,7 +31,10 @@ nonempty parameter interval. If the parameter type is nonempty, as it is for `�
 curve therefore has a nonempty parameter interval. This interval has no greatest, respectively
 least, element, and if the curve is inextendible at both ends it is open.
 
-The curves are maps from a linear order; the change of parameter results are for `ℝ`.
+The parameter type is any linear order, and endpoints are invariant under nondecreasing changes of
+parameter between linear orders. Nonincreasing ones exchange future and past endpoints; the case of
+`x ↦ -x` is stated for linearly ordered additive groups. The results on extended real ends and on
+`TauCeti.IsOrientedReparametrization` are for `ℝ`.
 
 ## Main definitions
 
@@ -39,7 +43,7 @@ The curves are maps from a linear order; the change of parameter results are for
 
 ## Main results
 
-* `TauCeti.HasFutureEndpoint.eq`: endpoints of curves on nonempty parameter sets are unique in
+* `TauCeti.HasFutureEndpoint.unique`: endpoints of curves on nonempty parameter sets are unique in
   Hausdorff spaces.
 * `TauCeti.hasFutureEndpoint_congr_of_eqOn`: endpoints depend only on a final part of the curve.
 * `TauCeti.hasFutureEndpoint_iff_tendsto_nhdsWithin`, `TauCeti.hasFutureEndpoint_Ioo_iff`,
@@ -50,6 +54,7 @@ The curves are maps from a linear order; the change of parameter results are for
 * `Topology.IsClosedEmbedding.isFutureInextendible_comp_iff`: inextendibility in a closed subspace.
 * `MonotoneOn.hasFutureEndpoint_comp_iff` and
   `TauCeti.IsOrientedReparametrization.isFutureInextendible_iff`: changes of parameter.
+* `AntitoneOn.hasPastEndpoint_comp_iff` and `TauCeti.hasPastEndpoint_comp_neg_iff`: reversal.
 * `TauCeti.exists_isOrientedReparametrization_Ioo_of_inextendible`: a curve inextendible at both
   ends has an oriented reparametrization on `(-1, 1)` without limits at `-1` and `1`.
 -/
@@ -118,7 +123,7 @@ theorem hasFutureEndpoint_iff_forall_mem_nhds (hs : s.Nonempty) :
 space. -/
 @[to_dual /-- **Uniqueness of past endpoints** of a curve on a nonempty parameter set in a Hausdorff
 space. -/]
-theorem HasFutureEndpoint.eq [T2Space X] (hs : s.Nonempty) (hp : HasFutureEndpoint γ s p)
+theorem HasFutureEndpoint.unique [T2Space X] (hs : s.Nonempty) (hp : HasFutureEndpoint γ s p)
     (hq : HasFutureEndpoint γ s q) : p = q :=
   have := hs.to_subtype
   tendsto_nhds_unique hp hq
@@ -182,13 +187,13 @@ theorem IsFutureInextendible.exists_gt (h : IsFutureInextendible γ s) (hb : b �
   exact h.not_isGreatest b ⟨hb, hc⟩
 
 /-- **The parameter interval of a curve inextendible at both ends is open.** -/
-theorem IsFutureInextendible.isOpen [TopologicalSpace α] [OrderTopology α]
+theorem IsFutureInextendible.isOpen [TopologicalSpace α] [OrderClosedTopology α]
     (h : IsFutureInextendible γ s) (h' : IsPastInextendible γ s) (hs : s.OrdConnected) :
     IsOpen s := by
   refine isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
   obtain ⟨c, hc, hxc⟩ := h.exists_gt hx
   obtain ⟨a, ha, hax⟩ := h'.exists_lt hx
-  exact mem_of_superset (Icc_mem_nhds hax hxc) (hs.out ha hc)
+  exact hs.mem_nhds ha hc hax hxc
 
 /-! ### Restriction and concatenation -/
 
@@ -306,6 +311,23 @@ theorem isFutureInextendible_of_tendsto_cocompact [WeaklyLocallyCompactSpace X] 
 
 /-! ### Changes of parameter -/
 
+omit [LinearOrder β] in
+/-- Let `φ` be nondecreasing for a total relation `r` on `t`. A property holds from some element of
+`φ '' t` on iff its composite with `φ` holds from some element of `t` on, in the sense of `r`. -/
+@[to_dual exists_forall_image_ge_iff /-- Let `φ` be nonincreasing for a total relation `r` on `t`. A
+property holds up to some element of `φ '' t` iff its composite with `φ` holds from some element of
+`t` on, in the sense of `r`. -/]
+private theorem exists_forall_image_le_iff {φ : β → α} {t : Set β} {r : β → β → Prop}
+    (hr : ∀ a b, r a b ∨ r b a) (hφ : ∀ a ∈ t, ∀ b ∈ t, r a b → φ a ≤ φ b) (P : α → Prop) :
+    (∃ a ∈ t, ∀ x ∈ t, r a x → P (φ x)) ↔ ∃ a ∈ φ '' t, ∀ y ∈ φ '' t, a ≤ y → P y := by
+  simp only [exists_mem_image, forall_mem_image]
+  refine exists_congr fun a ↦ and_congr_right fun ha ↦
+    ⟨fun h x hx hax ↦ ?_, fun h x hx hax ↦ h hx (hφ a ha x hx hax)⟩
+  rcases hr a x with hle | hle
+  · exact h x hx hle
+  · rw [← hax.antisymm (hφ x hx a ha hle)]
+    exact h a ha ((hr a a).elim id id)
+
 /-- **Future endpoints are invariant under nondecreasing changes of parameter**, which may be
 constant on some intervals. -/
 @[to_dual _root_.MonotoneOn.hasPastEndpoint_comp_iff
@@ -318,14 +340,8 @@ theorem _root_.MonotoneOn.hasFutureEndpoint_comp_iff {φ : β → α} {t : Set �
   · simp
   rw [hasFutureEndpoint_iff_forall_mem_nhds ht,
     hasFutureEndpoint_iff_forall_mem_nhds (ht.image φ)]
-  refine forall₂_congr fun U _ ↦ ?_
-  simp only [exists_mem_image, forall_mem_image, Function.comp_apply]
-  refine exists_congr fun a ↦ and_congr_right fun ha ↦
-    ⟨fun h x hx hax ↦ ?_, fun h x hx hax ↦ h hx (hφ ha hx hax)⟩
-  rcases le_total a x with hle | hle
-  · exact h x hx hle
-  · rw [← hax.antisymm (hφ hx ha hle)]
-    exact h a ha le_rfl
+  exact forall₂_congr fun U _ ↦
+    exists_forall_image_le_iff le_total (fun _ ha _ hb ↦ hφ ha hb) fun y ↦ γ y ∈ U
 
 /-- **Future inextendibility is invariant under nondecreasing changes of parameter**, which may be
 constant on some intervals. -/
@@ -336,6 +352,27 @@ theorem _root_.MonotoneOn.isFutureInextendible_comp_iff {φ : β → α} {t : Se
     (hφ : MonotoneOn φ t) :
     IsFutureInextendible (γ ∘ φ) t ↔ IsFutureInextendible γ (φ '' t) :=
   forall_congr' fun _ ↦ not_congr hφ.hasFutureEndpoint_comp_iff
+
+/-- **Nonincreasing changes of parameter exchange past and future endpoints.** -/
+@[to_dual _root_.AntitoneOn.hasFutureEndpoint_comp_iff
+/-- **Nonincreasing changes of parameter exchange future and past endpoints.** -/]
+theorem _root_.AntitoneOn.hasPastEndpoint_comp_iff {φ : β → α} {t : Set β}
+    (hφ : AntitoneOn φ t) :
+    HasPastEndpoint (γ ∘ φ) t p ↔ HasFutureEndpoint γ (φ '' t) p := by
+  rcases t.eq_empty_or_nonempty with rfl | ht
+  · simp
+  rw [hasPastEndpoint_iff_forall_mem_nhds ht,
+    hasFutureEndpoint_iff_forall_mem_nhds (ht.image φ)]
+  exact forall₂_congr fun U _ ↦ exists_forall_image_le_iff (r := fun a b ↦ b ≤ a)
+    (fun a b ↦ le_total b a) (fun _ ha _ hb ↦ hφ hb ha) fun y ↦ γ y ∈ U
+
+/-- **Nonincreasing changes of parameter exchange past and future inextendibility.** -/
+@[to_dual _root_.AntitoneOn.isFutureInextendible_comp_iff
+/-- **Nonincreasing changes of parameter exchange future and past inextendibility.** -/]
+theorem _root_.AntitoneOn.isPastInextendible_comp_iff {φ : β → α} {t : Set β}
+    (hφ : AntitoneOn φ t) :
+    IsPastInextendible (γ ∘ φ) t ↔ IsFutureInextendible γ (φ '' t) :=
+  forall_congr' fun _ ↦ not_congr hφ.hasPastEndpoint_comp_iff
 
 /-! ### Limits in the parameter -/
 
@@ -419,61 +456,69 @@ theorem hasFutureEndpoint_iff_tendsto_atTop (hc : Ici c ⊆ s) :
 
 end LinearOrder
 
-section Real
+section Neg
 
-variable {X : Type*} [TopologicalSpace X] {γ δ : ℝ → X} {s t : Set ℝ} {p : X}
+variable {α X : Type*} [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α] [TopologicalSpace X]
+  {γ : α → X} {s : Set α} {p : X}
+
+private theorem antitoneOn_neg : AntitoneOn (fun x : α ↦ -x) s :=
+  fun _ _ _ _ ↦ neg_le_neg
 
 /-- **Reversal** of the parameter exchanges past and future endpoints. -/
 theorem hasPastEndpoint_comp_neg_iff :
     HasPastEndpoint (fun x ↦ γ (-x)) (-s) p ↔ HasFutureEndpoint γ s p := by
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · simp
-  rw [hasFutureEndpoint_iff_forall_mem_nhds hs, hasPastEndpoint_iff_forall_mem_nhds hs.neg]
-  refine forall₂_congr fun U _ ↦ ⟨fun ⟨a, ha, h⟩ ↦ ⟨-a, ha, fun x hx hax ↦ ?_⟩,
-    fun ⟨a, ha, h⟩ ↦ ⟨-a, by simpa using ha, fun x hx hax ↦ ?_⟩⟩
-  · simpa using h (-x) (by simpa using hx) (by linarith)
-  · exact h (-x) hx (by linarith)
+  have h := (antitoneOn_neg (s := -s)).hasPastEndpoint_comp_iff (γ := γ) (p := p)
+  rwa [image_neg_eq_neg, neg_neg] at h
+
+/-- **Reversal** of the parameter exchanges future and past endpoints. -/
+theorem hasFutureEndpoint_comp_neg_iff :
+    HasFutureEndpoint (fun x ↦ γ (-x)) (-s) p ↔ HasPastEndpoint γ s p := by
+  have h := (antitoneOn_neg (s := -s)).hasFutureEndpoint_comp_iff (γ := γ) (p := p)
+  rwa [image_neg_eq_neg, neg_neg] at h
 
 /-- **Reversal** of the parameter exchanges past and future inextendibility. -/
 theorem isPastInextendible_comp_neg_iff :
     IsPastInextendible (fun x ↦ γ (-x)) (-s) ↔ IsFutureInextendible γ s :=
   forall_congr' fun _ ↦ not_congr hasPastEndpoint_comp_neg_iff
 
-/-- **Reversal** of the parameter exchanges future and past endpoints. -/
-theorem hasFutureEndpoint_comp_neg_iff :
-    HasFutureEndpoint (fun x ↦ γ (-x)) (-s) p ↔ HasPastEndpoint γ s p := by
-  simpa using (hasPastEndpoint_comp_neg_iff (γ := fun x ↦ γ (-x)) (s := -s) (p := p)).symm
-
 /-- **Reversal** of the parameter exchanges future and past inextendibility. -/
 theorem isFutureInextendible_comp_neg_iff :
     IsFutureInextendible (fun x ↦ γ (-x)) (-s) ↔ IsPastInextendible γ s :=
   forall_congr' fun _ ↦ not_congr hasFutureEndpoint_comp_neg_iff
+
+end Neg
+
+section Real
+
+variable {X : Type*} [TopologicalSpace X] {γ δ : ℝ → X} {s t : Set ℝ} {p : X}
+
+/-- Limits of `γ` along a filter on `EReal` that contains an open interval are limits of
+`γ ∘ EReal.toReal`. -/
+private theorem tendsto_comap_coe_ereal_iff {a b : EReal} {l : Filter EReal} (hl : Ioo a b ∈ l) :
+    Tendsto γ (comap ((↑) : ℝ → EReal) l) (𝓝 p) ↔ Tendsto (γ ∘ EReal.toReal) l (𝓝 p) := by
+  rw [← EReal.image_coe_preimage_Ioo] at hl
+  rw [← tendsto_comap'_iff (mem_of_superset hl (image_subset_range _ _))]
+  exact tendsto_congr fun x ↦ by simp
 
 /-- **Extended real ends.** On the open interval with ends `a < b` in `EReal`, the future endpoints
 are the limits at `b` from below in `EReal`. -/
 theorem hasFutureEndpoint_ereal_iff {a b : EReal} (hab : a < b) :
     HasFutureEndpoint γ {x : ℝ | a < x ∧ (x : EReal) < b} p ↔
       Tendsto γ (comap ((↑) : ℝ → EReal) (𝓝[<] b)) (𝓝 p) := by
-  have himage : ((↑) : ℝ → EReal) '' {x : ℝ | a < x ∧ (x : EReal) < b} = Ioo a b :=
-    EReal.image_coe_preimage_Ioo a b
-  have hrange : range ((↑) : ℝ → EReal) ∈ 𝓝[<] b :=
-    mem_of_superset (Ioo_mem_nhdsLT hab) (himage ▸ image_subset_range _ _)
-  have h : γ = (γ ∘ EReal.toReal) ∘ ((↑) : ℝ → EReal) := by ext; simp
-  rw [h, (EReal.coe_strictMono.monotone.monotoneOn _).hasFutureEndpoint_comp_iff, himage,
-    hasFutureEndpoint_Ioo_iff hab, tendsto_comap'_iff hrange]
+  rw [tendsto_comap_coe_ereal_iff (Ioo_mem_nhdsLT hab), ← hasFutureEndpoint_Ioo_iff hab,
+    ← EReal.image_coe_preimage_Ioo a b,
+    ← (EReal.coe_strictMono.monotone.monotoneOn _).hasFutureEndpoint_comp_iff]
+  exact EqOn.hasFutureEndpoint_iff fun x _ ↦ by simp
 
 /-- **Extended real ends.** On the open interval with ends `a < b` in `EReal`, the past endpoints
 are the limits at `a` from above in `EReal`. -/
 theorem hasPastEndpoint_ereal_iff {a b : EReal} (hab : a < b) :
     HasPastEndpoint γ {x : ℝ | a < x ∧ (x : EReal) < b} p ↔
       Tendsto γ (comap ((↑) : ℝ → EReal) (𝓝[>] a)) (𝓝 p) := by
-  have himage : ((↑) : ℝ → EReal) '' {x : ℝ | a < x ∧ (x : EReal) < b} = Ioo a b :=
-    EReal.image_coe_preimage_Ioo a b
-  have hrange : range ((↑) : ℝ → EReal) ∈ 𝓝[>] a :=
-    mem_of_superset (Ioo_mem_nhdsGT hab) (himage ▸ image_subset_range _ _)
-  have h : γ = (γ ∘ EReal.toReal) ∘ ((↑) : ℝ → EReal) := by ext; simp
-  rw [h, (EReal.coe_strictMono.monotone.monotoneOn _).hasPastEndpoint_comp_iff, himage,
-    hasPastEndpoint_Ioo_iff hab, tendsto_comap'_iff hrange]
+  rw [tendsto_comap_coe_ereal_iff (Ioo_mem_nhdsGT hab), ← hasPastEndpoint_Ioo_iff hab,
+    ← EReal.image_coe_preimage_Ioo a b,
+    ← (EReal.coe_strictMono.monotone.monotoneOn _).hasPastEndpoint_comp_iff]
+  exact EqOn.hasPastEndpoint_iff fun x _ ↦ by simp
 
 namespace IsOrientedReparametrization
 

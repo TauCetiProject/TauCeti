@@ -359,19 +359,6 @@ theorem _root_.Set.OrdConnected.mem_nhds {α : Type*} [LinearOrder α] [Topologi
   mem_of_superset ((isOpen_Ioi.inter isOpen_Iio).mem_nhds ⟨hxy, hyz⟩) fun _ hw ↦
     hS.out hx hz ⟨hw.1.le, hw.2.le⟩
 
-/-- A function into a topological space that is continuous on `[a, b]` for every `b ≥ a` is
-continuous on `[a, ∞)`. -/
-theorem continuousOn_Ici_of_forall_Icc {α X : Type*} [LinearOrder α] [TopologicalSpace α]
-    [OrderClosedTopology α] [TopologicalSpace X] {f : α → X} {a : α}
-    (h : ∀ b ≥ a, ContinuousOn f (Icc a b)) : ContinuousOn f (Ici a) :=
-  continuousOn_of_locally_continuousOn fun t ht ↦ by
-    by_cases hb : ∃ b, t < b
-    · obtain ⟨b, htb⟩ := hb
-      exact ⟨Iio b, isOpen_Iio, htb,
-        (h b (mem_Ici.1 ht |>.trans htb.le)).mono fun _ hr ↦ ⟨hr.1, hr.2.le⟩⟩
-    · simp only [not_exists, not_lt] at hb
-      exact ⟨univ, isOpen_univ, trivial, (h t (mem_Ici.1 ht)).mono fun _ hr ↦ ⟨hr.1, hb _⟩⟩
-
 /-- A function into a topological space that is continuous on `[a, b]` for all `a < b` in a set `s`
 is continuous on `s`. The set need not be an interval. -/
 theorem continuousOn_of_forall_Icc {α X : Type*} [LinearOrder α] [TopologicalSpace α]
@@ -392,6 +379,13 @@ theorem continuousOn_of_forall_Icc {α X : Type*} [LinearOrder α] [TopologicalS
     · exact continuousWithinAt_singleton.mono fun y hy ↦
         (not_lt.1 fun hxy ↦ hb ⟨y, hy.1, hxy⟩).antisymm hy.2
   simpa [← inter_union_distrib_left] using hleft.union hright
+
+/-- A function into a topological space that is continuous on `[a, b]` for every `b ≥ a` is
+continuous on `[a, ∞)`. -/
+theorem continuousOn_Ici_of_forall_Icc {α X : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [TopologicalSpace X] {f : α → X} {a : α}
+    (h : ∀ b ≥ a, ContinuousOn f (Icc a b)) : ContinuousOn f (Ici a) :=
+  continuousOn_of_forall_Icc fun _ hc d hd _ ↦ (h d hd).mono (Icc_subset_Icc_left hc)
 
 /-- Around any point `t` of the open interval between `a` and `b` outside a closed set `s` there
 are `c < t < d` with `Icc c d ⊆ [[a, b]]` and the open interval `Ioo c d` disjoint from `s`. -/

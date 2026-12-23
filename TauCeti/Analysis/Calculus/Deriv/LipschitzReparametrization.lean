@@ -49,7 +49,9 @@ of the same kind (`TauCeti.IsIncreasingBiLipschitzOn.mono`,
 `TauCeti.IsIncreasingBiLipschitzOn.comp`, `TauCeti.IsIncreasingBiLipschitzOn.exists_inverse`). Such
 a function transfers properties that hold almost everywhere in both directions
 (`TauCeti.IsIncreasingBiLipschitzOn.ae_comp_iff`), and it has a positive derivative almost
-everywhere (`TauCeti.IsIncreasingBiLipschitzOn.ae_hasDerivAt`).
+everywhere (`TauCeti.IsIncreasingBiLipschitzOn.ae_hasDerivAt`). A function of this kind on every
+closed subinterval `[c, d]` of a set is strictly increasing on the set
+(`TauCeti.strictMonoOn_of_forall_isIncreasingBiLipschitzOn`).
 -/
 
 public section
@@ -256,5 +258,12 @@ theorem ae_hasDerivAt (h : IsIncreasingBiLipschitzOn φ c d) :
   exact sub_nonneg.1 hnonneg
 
 end IsIncreasingBiLipschitzOn
+
+/-- A function that is an increasing bi-Lipschitz change of parameter on `[c, d]` for all `c < d` in
+`t` is strictly increasing on `t`. -/
+theorem strictMonoOn_of_forall_isIncreasingBiLipschitzOn
+    (h : ∀ c ∈ t, ∀ d ∈ t, c < d → IsIncreasingBiLipschitzOn φ c d) : StrictMonoOn φ t :=
+  fun c hc d hd hcd ↦
+    (h c hc d hd hcd).strictMonoOn (left_mem_Icc.2 hcd.le) (right_mem_Icc.2 hcd.le) hcd
 
 end TauCeti

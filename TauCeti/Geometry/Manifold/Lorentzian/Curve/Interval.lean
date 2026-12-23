@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Lipschitz.Basic
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Piecewise
-import TauCeti.Geometry.Manifold.Curve.IntervalReparametrization
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -54,10 +53,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {g : LorentzianMetric I M k} {τ : g.TimeOrientation} {γ δ : ℝ → M} {φ : ℝ → ℝ}
   {a b : ℝ} {s t : Set ℝ}
 
-/-- **Future-directed timelike curves are future-directed causal curves**: a piecewise `C¹` curve is
-locally Lipschitz, and differentiable at almost every parameter. -/
+/-- **Future-directed timelike curves are future-directed causal curves**: a future-directed
+timelike curve on `[a, b]`, which is piecewise `C¹`, is a future-directed causal curve there in the
+locally Lipschitz sense. -/
 theorem IsFutureTimelikeCurve.isFutureCausalCurve (h : τ.IsFutureTimelikeCurve γ a b) :
     τ.IsFutureCausalCurve γ a b := by
+  -- A piecewise `C¹` curve is locally Lipschitz, and differentiable at almost every parameter.
   have hd : ∀ᵐ t ∂volume.restrict (Icc a b), MDifferentiableAt 𝓘(ℝ, ℝ) I γ t := by
     refine h.isPiecewiseContMDiffOn.induction_on
       (P := fun u v ↦ ∀ᵐ t ∂volume.restrict (Icc u v), MDifferentiableAt 𝓘(ℝ, ℝ) I γ t)

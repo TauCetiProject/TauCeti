@@ -20,10 +20,11 @@ every parameter.
 
 ## Main results
 
-* `TauCeti.Manifold.norm_snd_sub_le_of_isFutureCausalCurve` and
-  `TauCeti.Manifold.norm_snd_sub_le_of_isFutureTimelikeCurve`: the comparison of displacements.
-* `TauCeti.Manifold.norm_snd_sub_le_of_isFutureCausalCurveOn`: the comparison for causal curves on
-  arbitrary parameter intervals.
+* `TauCeti.Manifold.norm_snd_sub_le_of_isFutureCausalCurve_minkowskiTimeOrientation` and
+  `TauCeti.Manifold.norm_snd_sub_le_of_isFutureTimelikeCurve_minkowskiTimeOrientation`: the
+  comparison of displacements.
+* `TauCeti.Manifold.norm_snd_sub_le_of_isFutureCausalCurveOn_minkowskiTimeOrientation`: the
+  comparison for causal curves on arbitrary parameter intervals.
 -/
 
 public section
@@ -40,7 +41,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- **Causal curves in Minkowski space are at most as fast as light**: the displacement in space is
 at most the displacement in time. -/
-theorem norm_snd_sub_le_of_isFutureCausalCurve
+theorem norm_snd_sub_le_of_isFutureCausalCurve_minkowskiTimeOrientation
     (h : (minkowskiTimeOrientation E k).IsFutureCausalCurve γ a b) :
     ‖(γ b).2 - (γ a).2‖ ≤ (γ b).1 - (γ a).1 := by
   obtain ⟨hab, hγ, hv⟩ := isFutureCausalCurve_iff.1 h
@@ -66,18 +67,19 @@ theorem norm_snd_sub_le_of_isFutureCausalCurve
 
 /-- Along a future-directed timelike curve in Minkowski space, the displacement in space is at most
 the displacement in time. -/
-theorem norm_snd_sub_le_of_isFutureTimelikeCurve
+theorem norm_snd_sub_le_of_isFutureTimelikeCurve_minkowskiTimeOrientation
     (h : (minkowskiTimeOrientation E k).IsFutureTimelikeCurve γ a b) :
     ‖(γ b).2 - (γ a).2‖ ≤ (γ b).1 - (γ a).1 :=
-  norm_snd_sub_le_of_isFutureCausalCurve h.isFutureCausalCurve
+  norm_snd_sub_le_of_isFutureCausalCurve_minkowskiTimeOrientation h.isFutureCausalCurve
 
 /-- Along a future-directed causal curve on an interval in Minkowski space, the displacement in
 space between two parameters is at most the displacement in time. -/
-theorem norm_snd_sub_le_of_isFutureCausalCurveOn
+theorem norm_snd_sub_le_of_isFutureCausalCurveOn_minkowskiTimeOrientation
     (h : (minkowskiTimeOrientation E k).IsFutureCausalCurveOn γ s) (hb : b ∈ s) (hc : c ∈ s)
     (hbc : b ≤ c) : ‖(γ c).2 - (γ b).2‖ ≤ (γ c).1 - (γ b).1 := by
   rcases hbc.eq_or_lt with rfl | hbc
   · simp
-  · exact norm_snd_sub_le_of_isFutureCausalCurve (isFutureCausalCurveOn_iff.1 h b hb c hc hbc)
+  · exact norm_snd_sub_le_of_isFutureCausalCurve_minkowskiTimeOrientation
+      (isFutureCausalCurveOn_iff.1 h b hb c hc hbc)
 
 end TauCeti.Manifold

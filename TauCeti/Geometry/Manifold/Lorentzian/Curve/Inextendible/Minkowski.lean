@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Inextendible.Basic
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
-import TauCeti.Geometry.Manifold.Curve.EndpointProd
+import TauCeti.Geometry.Manifold.Curve.Endpoint.Prod
 import TauCeti.Geometry.Manifold.Lorentzian.Curve.Lipschitz.Graph
 import TauCeti.Geometry.Manifold.Lorentzian.Curve.Lipschitz.Minkowski
 import TauCeti.Geometry.Manifold.Lorentzian.Curve.Minkowski
@@ -29,11 +29,12 @@ and none of its restrictions to a bounded open interval is.
 
 In the namespace `TauCeti.Manifold`:
 
-* `isFutureInextendible_minkowski_iff_of_isFutureCausalCurveOn` and its variants for past
-  inextendibility and timelike curves: the criterion by the time coordinate.
-* `exists_fst_eq_of_isInextendibleCausalCurve`: inextendible causal curves meet every time slice.
-* `isInextendibleTimelikeCurve_minkowski_add_smul_iff` and
-  `isInextendibleCausalCurve_minkowski_add_smul_iff`: affine lines.
+* `isFutureInextendible_iff_not_bddAbove_of_isFutureCausalCurveOn_minkowskiTimeOrientation` and
+  its variants for past inextendibility and timelike curves: the criterion by the time coordinate.
+* `exists_fst_eq_of_isInextendibleCausalCurve_minkowskiTimeOrientation`: inextendible causal
+  curves meet every time slice.
+* `isInextendibleTimelikeCurve_minkowskiTimeOrientation_add_smul_iff` and
+  `isInextendibleCausalCurve_minkowskiTimeOrientation_add_smul_iff`: affine lines.
 * `LipschitzWith.isInextendibleCausalCurve_graph`: entire graphs of `1`-Lipschitz functions.
 -/
 
@@ -53,58 +54,64 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- **A future-directed causal curve in Minkowski space is future inextendible iff its time
 coordinate is unbounded above.** -/
-theorem isFutureInextendible_minkowski_iff_of_isFutureCausalCurveOn
+theorem isFutureInextendible_iff_not_bddAbove_of_isFutureCausalCurveOn_minkowskiTimeOrientation
     (h : (minkowskiTimeOrientation E k).IsFutureCausalCurveOn γ s) :
     IsFutureInextendible γ s ↔ ¬BddAbove ((fun x ↦ (γ x).1) '' s) :=
-  isFutureInextendible_iff_not_bddAbove_of_norm_snd_sub_le fun _ hc _ hd ↦
-    norm_snd_sub_le_of_isFutureCausalCurveOn h hc hd
+  isFutureInextendible_iff_not_bddAbove_of_dist_snd_le fun _ hc _ hd hcd ↦
+    (dist_eq_norm _ _).trans_le <|
+      norm_snd_sub_le_of_isFutureCausalCurveOn_minkowskiTimeOrientation h hc hd hcd
 
 /-- **A future-directed causal curve in Minkowski space is past inextendible iff its time
 coordinate is unbounded below.** -/
-theorem isPastInextendible_minkowski_iff_of_isFutureCausalCurveOn
+theorem isPastInextendible_iff_not_bddBelow_of_isFutureCausalCurveOn_minkowskiTimeOrientation
     (h : (minkowskiTimeOrientation E k).IsFutureCausalCurveOn γ s) :
     IsPastInextendible γ s ↔ ¬BddBelow ((fun x ↦ (γ x).1) '' s) :=
-  isPastInextendible_iff_not_bddBelow_of_norm_snd_sub_le fun _ hc _ hd ↦
-    norm_snd_sub_le_of_isFutureCausalCurveOn h hc hd
+  isPastInextendible_iff_not_bddBelow_of_dist_snd_le fun _ hc _ hd hcd ↦
+    (dist_eq_norm _ _).trans_le <|
+      norm_snd_sub_le_of_isFutureCausalCurveOn_minkowskiTimeOrientation h hc hd hcd
 
 /-- **A future-directed timelike curve in Minkowski space is future inextendible iff its time
 coordinate is unbounded above.** -/
-theorem isFutureInextendible_minkowski_iff_of_isFutureTimelikeCurveOn
+theorem isFutureInextendible_iff_not_bddAbove_of_isFutureTimelikeCurveOn_minkowskiTimeOrientation
     (h : (minkowskiTimeOrientation E k).IsFutureTimelikeCurveOn γ s) :
     IsFutureInextendible γ s ↔ ¬BddAbove ((fun x ↦ (γ x).1) '' s) :=
-  isFutureInextendible_minkowski_iff_of_isFutureCausalCurveOn h.isFutureCausalCurveOn
+  isFutureInextendible_iff_not_bddAbove_of_isFutureCausalCurveOn_minkowskiTimeOrientation
+    h.isFutureCausalCurveOn
 
 /-- **A future-directed timelike curve in Minkowski space is past inextendible iff its time
 coordinate is unbounded below.** -/
-theorem isPastInextendible_minkowski_iff_of_isFutureTimelikeCurveOn
+theorem isPastInextendible_iff_not_bddBelow_of_isFutureTimelikeCurveOn_minkowskiTimeOrientation
     (h : (minkowskiTimeOrientation E k).IsFutureTimelikeCurveOn γ s) :
     IsPastInextendible γ s ↔ ¬BddBelow ((fun x ↦ (γ x).1) '' s) :=
-  isPastInextendible_minkowski_iff_of_isFutureCausalCurveOn h.isFutureCausalCurveOn
+  isPastInextendible_iff_not_bddBelow_of_isFutureCausalCurveOn_minkowskiTimeOrientation
+    h.isFutureCausalCurveOn
 
 /-- **Inextendible causal curves in Minkowski space meet every time slice** `{t = c}`. -/
-theorem exists_fst_eq_of_isInextendibleCausalCurve
+theorem exists_fst_eq_of_isInextendibleCausalCurve_minkowskiTimeOrientation
     (h : (minkowskiTimeOrientation E k).IsInextendibleCausalCurve γ s) (c : ℝ) :
     ∃ x ∈ s, (γ x).1 = c := by
   have himage : (fun x ↦ (γ x).1) '' s = univ :=
     (h.ordConnected.isPreconnected.image _
       (continuous_fst.comp_continuousOn h.isFutureCausalCurveOn.continuousOn)).eq_univ_of_unbounded
-      ((isPastInextendible_minkowski_iff_of_isFutureCausalCurveOn h.isFutureCausalCurveOn).1
+      ((isPastInextendible_iff_not_bddBelow_of_isFutureCausalCurveOn_minkowskiTimeOrientation
+        h.isFutureCausalCurveOn).1
         h.isPastInextendible)
-      ((isFutureInextendible_minkowski_iff_of_isFutureCausalCurveOn h.isFutureCausalCurveOn).1
+      ((isFutureInextendible_iff_not_bddAbove_of_isFutureCausalCurveOn_minkowskiTimeOrientation
+        h.isFutureCausalCurveOn).1
         h.isFutureInextendible)
   exact himage.symm.subset (mem_univ c)
 
 /-- **Inextendible timelike curves in Minkowski space meet every time slice** `{t = c}`. -/
-theorem exists_fst_eq_of_isInextendibleTimelikeCurve
+theorem exists_fst_eq_of_isInextendibleTimelikeCurve_minkowskiTimeOrientation
     (h : (minkowskiTimeOrientation E k).IsInextendibleTimelikeCurve γ s) (c : ℝ) :
     ∃ x ∈ s, (γ x).1 = c :=
-  exists_fst_eq_of_isInextendibleCausalCurve h.isInextendibleCausalCurve c
+  exists_fst_eq_of_isInextendibleCausalCurve_minkowskiTimeOrientation h.isInextendibleCausalCurve c
 
 /-! ### Affine lines and graphs -/
 
 /-- The affine line `s ↦ p + s • v`, `s ∈ ℝ`, is an inextendible causal curve in Minkowski space
 iff `v = (t, x)` is nonzero and satisfies `‖x‖ ≤ t`. -/
-theorem isInextendibleCausalCurve_minkowski_add_smul_iff (p v : ℝ × E) :
+theorem isInextendibleCausalCurve_minkowskiTimeOrientation_add_smul_iff (p v : ℝ × E) :
     (minkowskiTimeOrientation E k).IsInextendibleCausalCurve (fun s ↦ p + s • v) univ ↔
       ‖v.2‖ ≤ v.1 ∧ v ≠ 0 := by
   refine ⟨fun h ↦ (isFutureCausalCurve_minkowskiTimeOrientation_add_smul_iff one_pos p v).1 <|
@@ -118,18 +125,20 @@ theorem isInextendibleCausalCurve_minkowski_add_smul_iff (p v : ℝ × E) :
     isFutureCausalCurveOn_iff.2 fun c _ d _ hcd ↦
       (isFutureCausalCurve_minkowskiTimeOrientation_add_smul_iff hcd p v).2 hv
   exact ⟨ordConnected_univ, h,
-    (isFutureInextendible_minkowski_iff_of_isFutureCausalCurveOn h).2 (by rw [himage]; simp),
-    (isPastInextendible_minkowski_iff_of_isFutureCausalCurveOn h).2 (by rw [himage]; simp)⟩
+    (isFutureInextendible_iff_not_bddAbove_of_isFutureCausalCurveOn_minkowskiTimeOrientation h).2
+      (by rw [himage]; simp),
+    (isPastInextendible_iff_not_bddBelow_of_isFutureCausalCurveOn_minkowskiTimeOrientation h).2
+      (by rw [himage]; simp)⟩
 
 /-- The affine line `s ↦ p + s • v`, `s ∈ ℝ`, is an inextendible timelike curve in Minkowski space
 iff `v = (t, x)` satisfies `‖x‖ < t`. -/
-theorem isInextendibleTimelikeCurve_minkowski_add_smul_iff (p v : ℝ × E) :
+theorem isInextendibleTimelikeCurve_minkowskiTimeOrientation_add_smul_iff (p v : ℝ × E) :
     (minkowskiTimeOrientation E k).IsInextendibleTimelikeCurve (fun s ↦ p + s • v) univ ↔
       ‖v.2‖ < v.1 := by
   refine ⟨fun h ↦ (isFutureTimelikeCurve_minkowskiTimeOrientation_add_smul_iff one_pos p v).1 <|
     isFutureTimelikeCurveOn_iff.1 h.isFutureTimelikeCurveOn 0 trivial 1 trivial one_pos,
     fun hv ↦ ?_⟩
-  have h := (isInextendibleCausalCurve_minkowski_add_smul_iff (k := k) p v).2
+  have h := (isInextendibleCausalCurve_minkowskiTimeOrientation_add_smul_iff (k := k) p v).2
     ⟨hv.le, fun h ↦ by simp [h] at hv⟩
   exact ⟨h.ordConnected, isFutureTimelikeCurveOn_iff.2 fun c _ d _ hcd ↦
       (isFutureTimelikeCurve_minkowskiTimeOrientation_add_smul_iff hcd p v).2 hv,
@@ -144,13 +153,15 @@ theorem _root_.LipschitzWith.isInextendibleCausalCurve_graph {f : ℝ → E} {K 
     isFutureCausalCurveOn_iff.2 fun c _ d _ hcd ↦
       hf.lipschitzOnWith.isFutureCausalCurve_graph hcd hK
   exact ⟨ordConnected_univ, h,
-    (isFutureInextendible_minkowski_iff_of_isFutureCausalCurveOn h).2 (by simp),
-    (isPastInextendible_minkowski_iff_of_isFutureCausalCurveOn h).2 (by simp)⟩
+    (isFutureInextendible_iff_not_bddAbove_of_isFutureCausalCurveOn_minkowskiTimeOrientation h).2
+      (by simp),
+    (isPastInextendible_iff_not_bddBelow_of_isFutureCausalCurveOn_minkowskiTimeOrientation h).2
+      (by simp)⟩
 
 /-! ### Checks -/
 
-/-- A curve continuous on `ℝ`, for example an affine line, is not inextendible on any bounded open
-interval, at either end: its values at `a` and `b` are endpoints. -/
+/-- An affine line is not inextendible at either end of a bounded open interval: its values at `a`
+and `b` are endpoints. -/
 example (p v : ℝ × E) (hab : a < b) :
     ¬IsFutureInextendible (fun s : ℝ ↦ p + s • v) (Ioo a b) ∧
       ¬IsPastInextendible (fun s : ℝ ↦ p + s • v) (Ioo a b) := by
@@ -169,8 +180,8 @@ example : (minkowskiTimeOrientation ℝ k).IsInextendibleCausalCurve (fun s ↦ 
     ¬(minkowskiTimeOrientation ℝ k).IsInextendibleTimelikeCurve (fun s ↦ (s, s)) univ := by
   have h : (fun s : ℝ ↦ (s, s)) = fun s ↦ (0 : ℝ × ℝ) + s • ((1, 1) : ℝ × ℝ) := by
     ext s <;> simp
-  rw [h, isInextendibleCausalCurve_minkowski_add_smul_iff,
-    isInextendibleTimelikeCurve_minkowski_add_smul_iff]
+  rw [h, isInextendibleCausalCurve_minkowskiTimeOrientation_add_smul_iff,
+    isInextendibleTimelikeCurve_minkowskiTimeOrientation_add_smul_iff]
   simp
 
 end TauCeti.Manifold

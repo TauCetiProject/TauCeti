@@ -38,6 +38,8 @@ dropped: `s ↦ s ^ 3` is an increasing `C¹` bijection of `[-1, 1]` whose deriv
 * `TauCeti.Manifold.IsPiecewiseC1Reparam.bijOn`, `TauCeti.Manifold.IsPiecewiseC1Reparam.comp` and
   `TauCeti.Manifold.IsPiecewiseC1Reparam.of_leftInvOn`: a change of parameter is a bijection of the
   parameter intervals, and changes of parameter are closed under composition and inverses.
+* `TauCeti.Manifold.strictMonoOn_of_forall_isPiecewiseC1Reparam`: a change of parameter on every
+  closed subinterval of a set is strictly increasing on the set.
 -/
 
 public section
@@ -289,5 +291,11 @@ theorem const_mul_add_const {m : ℝ} (hm : 0 < m) (q : ℝ) (hcd : c < d) :
   rwa [this.hasDerivWithinAt.derivWithin (uniqueDiffOn_Icc hcd t ht)]
 
 end IsPiecewiseC1Reparam
+
+/-- A function that is a piecewise `C¹` change of parameter on `[c, d]` for all `c < d` in `s` is
+strictly increasing on `s`. -/
+theorem strictMonoOn_of_forall_isPiecewiseC1Reparam {s : Set ℝ}
+    (h : ∀ c ∈ s, ∀ d ∈ s, c < d → IsPiecewiseC1Reparam φ c d) : StrictMonoOn φ s :=
+  fun c hc d hd hcd ↦ (h c hc d hd hcd).apply_lt_apply
 
 end TauCeti.Manifold
