@@ -239,6 +239,12 @@ theorem flip_comp (g : Q.Equiv S) (f : P.Equiv Q) : (g.comp f).flip = f.flip.com
 theorem flip_symm (e : P.Equiv Q) : (symm P Q e).flip = symm Q.flip P.flip e.flip :=
   (rfl)
 
+/-- The inverse `P.flip ≃ Q.flip` of the flip of `e : P ≃ Q` acts on the coweight space by the
+inverse of the contravariant coweight map of `e`. -/
+theorem weightEquiv_symm_flip (e : P.Equiv Q) :
+    (symm Q.flip P.flip e.flip).weightEquiv = e.coweightEquiv.symm :=
+  LinearEquiv.ext fun _ ↦ rfl
+
 /-- Flipping reverses products of automorphisms of a root pairing.
 
 Not a `simp` lemma: `simp` rewrites the product to `RootPairing.Equiv.comp`
