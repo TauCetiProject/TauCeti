@@ -15,7 +15,6 @@ import Mathlib.Tactic.Module
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Charpoly.Roots
-import TauCeti.Analysis.Normed.Operator.LinearIsometry.Eigenspace
 
 /-!
 # Spectral theorems for commuting normal operators
@@ -288,21 +287,6 @@ instance isStarNormal_toLinearMap {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommG
   rw [commute_iff_eq, LinearMap.star_eq_adjoint, U.adjoint_toLinearMap_eq_symm]
   ext x
   simp
-
-/-- A finite-dimensional complex linear isometry admits an orthonormal
-eigenbasis, and all of its eigenvalues have norm one. -/
-theorem exists_orthonormalBasis_apply_eq_smul
-    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-    [FiniteDimensional ℂ V] (U : V ≃ₗᵢ[ℂ] V)
-    {ι : Type*} [Fintype ι] (hι : Fintype.card ι = Module.finrank ℂ V) :
-    ∃ b : OrthonormalBasis ι ℂ V,
-      ∃ μ : ι → ℂ,
-        (∀ i, ‖μ i‖ = 1) ∧ ∀ i, U (b i) = μ i • b i := by
-  obtain ⟨b, μ, hb⟩ := U.toLinearMap.exists_orthonormalBasis_apply_eq_smul_of_isStarNormal
-    hι
-  refine ⟨b, μ, fun i ↦ U.toLinearIsometry.norm_eq_one_of_hasEigenvalue ?_, hb⟩
-  exact Module.End.hasEigenvalue_of_hasEigenvector
-    ⟨Module.End.mem_eigenspace_iff.2 (hb i), b.orthonormal.ne_zero i⟩
 
 end LinearIsometryEquiv
 
