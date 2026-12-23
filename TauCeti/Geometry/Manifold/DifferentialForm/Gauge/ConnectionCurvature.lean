@@ -87,16 +87,15 @@ theorem RoughForm.connectionCurvature_ofSubsingletonLIE_apply (A : E → E →L[
         (fun y ↦ ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := 𝔸)
           (0 : Fin 1) (A y)) x ![v, w] =
       TauCeti.connectionCurvature ℝ A x v w := by
-  have hd : fderiv ℝ (fun y ↦ ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E)
-      (F := 𝔸) (0 : Fin 1) (A y)) x = _ :=
-    (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := 𝔸)
-      (0 : Fin 1)).comp_fderiv
   have hA (u : E) : ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := 𝔸)
       (0 : Fin 1) (A x) ![u] = A x u := by simp
+  -- `mextDeriv_eq_extDeriv` and `hA` are stated on `E`, but the goal is on
+  -- `TangentSpace 𝓘(ℝ, E) x`, which is `E` only after unfolding, so `rw` does not match them and
+  -- `.trans` is used instead.
   refine (RoughForm.connectionCurvature_apply _ x v w).trans ?_
   refine (congrArg₂ (· + ·) ((DFunLike.congr_fun (mextDeriv_eq_extDeriv (F := 𝔸) _ x) _).trans
-    (extDeriv_apply_pair x v w)) (congrArg₂ Bracket.bracket (hA v) (hA w))).trans ?_
-  rw [hd, TauCeti.connectionCurvature_apply]
-  simp
+    (extDeriv_ofSubsingletonLIE_apply_pair x v w))
+    (congrArg₂ Bracket.bracket (hA v) (hA w))).trans ?_
+  rw [TauCeti.connectionCurvature_apply]
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # Regularity of a rough differential form at a point
@@ -55,6 +56,6 @@ theorem RoughForm.IsMDifferentiableAt.apply_one {φ : RoughForm I M G 1} {x : M}
     MDifferentiableAt I 𝓘(ℝ, G) (fun y ↦ φ y ![Y y]) x := by
   have h := MDifferentiableAt.continuousAlternatingMap_bundle_apply (b := id) hφ
     (v := fun (i : Fin 1) y ↦ ![Y y] i) (by intro i; fin_cases i; exact hY)
-  exact ((mdifferentiableAt_totalSpace_iff _ _).1 h).2
+  exact (Bundle.Trivial.mdifferentiableAt_mk_iff.1 h).2
 
 end TauCeti

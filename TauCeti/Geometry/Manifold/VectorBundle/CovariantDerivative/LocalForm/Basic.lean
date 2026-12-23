@@ -229,8 +229,15 @@ theorem _root_.IsCovariantDerivativeOn.exists_hasLocalConnectionForm
   let B (x : M) : F →L[ℝ] E →L[ℝ] F :=
     ContinuousLinearMap.postcomp E (e.continuousLinearMapAt ℝ x) ∘L
       hD.difference h₀.isCovariantDerivativeOn x ∘L e.symmL ℝ x
-  refine ⟨fun x ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E (F →L[ℝ] F) (0 : Fin 1) (B x).flip,
-    hu, fun σ x hx hσ v ↦ ?_⟩
+  let A : RoughForm I M (F →L[ℝ] F) 1 := fun x ↦
+    ContinuousAlternatingMap.ofSubsingleton ℝ E (F →L[ℝ] F) (0 : Fin 1) (B x).flip
+  have hA (x : M) (v : TangentSpace I x) (s : F) : A x ![v] s = B x s v := by
+    -- `simp` computes the value on `w : E`. The tangent vector `v` has type `E` only after
+    -- unfolding `TangentSpace I x`, which `simp` does not do, so the last step is `exact`.
+    have h (w : E) : ContinuousAlternatingMap.ofSubsingleton ℝ E (F →L[ℝ] F) (0 : Fin 1)
+        (B x).flip ![w] s = B x s w := by simp
+    exact h v
+  refine ⟨A, hu, fun σ x hx hσ v ↦ ?_⟩
   have hxe := hu hx
   have hs : e.symmL ℝ x (e ⟨x, σ x⟩).2 = σ x := by
     rw [e.symmL_apply (R := ℝ) hxe, e.symm_apply_apply_mk hxe]
@@ -241,10 +248,7 @@ theorem _root_.IsCovariantDerivativeOn.exists_hasLocalConnectionForm
       (hD.difference h₀.isCovariantDerivativeOn x (e.symmL ℝ x (e ⟨x, σ x⟩).2) v) = _
     rw [hs, IsCovariantDerivativeOn.difference_apply hD h₀.isCovariantDerivativeOn hx hσ,
       e.continuousLinearMapAt_apply_of_mem ℝ hxe, _root_.sub_apply]
-  have hA (w : E) (s : F) : ContinuousAlternatingMap.ofSubsingleton ℝ E (F →L[ℝ] F) (0 : Fin 1)
-      (B x).flip ![w] s = B x s w := by simp
-  refine Eq.trans ?_ (congrArg (_ + ·) ((hA v _).trans hB).symm)
-  rw [(e.linear ℝ hxe).map_sub, h₀.apply_eq hx hσ]
+  rw [hA, hB, (e.linear ℝ hxe).map_sub, h₀.apply_eq hx hσ]
   simp
 
 end Bundle.Trivialization

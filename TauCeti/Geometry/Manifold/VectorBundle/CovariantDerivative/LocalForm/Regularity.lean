@@ -67,7 +67,7 @@ theorem HasLocalConnectionForm.contMDiffCovariantDerivativeOn {k : ℕ∞ω}
     have hy' := h.apply_eq hy
       ((e.mdifferentiableAt_section_iff I σ hye).2 ((hs y hy).mdifferentiableAt hk)) v
     rw [← e.symm_apply_apply_mk hye (D σ y v), hy', ContinuousLinearMap.comp_apply,
-      e.symmL_apply (R := ℝ) hye]
-    exact congrArg (fun w ↦ e.symm y (_ + w)) (by simp [L])
+      e.symmL_apply (R := ℝ) hye, Pi.add_apply, _root_.add_apply]
+    simp [L]
 
 end Bundle.Trivialization
