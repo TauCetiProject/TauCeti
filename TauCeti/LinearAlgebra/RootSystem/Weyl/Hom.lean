@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
-import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Hom
 import TauCeti.LinearAlgebra.RootSystem.Weyl.ReflectionPerm
 
@@ -19,7 +18,9 @@ matching roots with roots and coroots with coroots along a bijection of the inde
 map need be neither injective nor surjective: the restriction of the characters of a maximal torus
 to that of the derived subgroup, and the inclusion of the character lattice of an adjoint group into
 that of a cover, are both of this form. Since the Weyl group of a finite anisotropic root
-pairing over a domain acts faithfully on the roots, `f` induces an isomorphism of Weyl groups. This
+pairing over a domain acts faithfully on the roots
+(`RootPairing.weylGroupToPerm_injective_of_isAnisotropic`) and the target of `f` is anisotropic if
+the source is (`RootPairing.Hom.isAnisotropic`), `f` induces an isomorphism of Weyl groups. This
 covers finite crystallographic root pairings over a domain of characteristic zero. For equivalences
 of root pairings the isomorphism is `RootPairing.Equiv.weylGroupEquiv`, which needs none of these
 hypotheses.
@@ -31,12 +32,8 @@ hypotheses.
 
 ## Main results
 
-* `RootPairing.weylGroupToPerm_injective_of_isAnisotropic`: the Weyl group of a finite anisotropic
-  root pairing over a domain acts faithfully on the root indices.
-* `RootPairing.Hom.isAnisotropic`: the target of a morphism from a finite anisotropic root pairing
-  is anisotropic.
-* `RootPairing.Hom.weylGroupEquiv_ofIdx`: the isomorphism matches the reflections in corresponding
-  roots.
+* `RootPairing.Hom.weylGroupEquiv_ofIdx` and `RootPairing.Hom.weylGroupEquiv_symm_ofIdx`: the
+  isomorphism matches the reflections in corresponding roots.
 * `RootPairing.Hom.weylGroupEquiv_smul_weightMap`: the weight map is equivariant.
 * `RootPairing.Equiv.weylGroupEquiv_toHom`: for an equivalence of root pairings the isomorphism is
   `RootPairing.Equiv.weylGroupEquiv`.
@@ -64,29 +61,7 @@ variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R]
   [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂}
 
-/-- The Weyl group of a finite anisotropic root pairing over a domain acts faithfully on the root
-indices. The roots need not span the weight space. -/
-theorem weylGroupToPerm_injective_of_isAnisotropic [Fintype ι] [IsDomain R] [P.IsAnisotropic] :
-    Function.Injective P.weylGroupToPerm := by
-  refine (injective_iff_map_eq_one _).mpr fun w hw ↦
-    weylGroup.eq_one_of_forall_smul_root_eq fun i ↦ ?_
-  rw [P.weylGroup_apply_root, hw, Equiv.Perm.one_apply]
-
 namespace Hom
-
-/-- The target of a morphism from a finite anisotropic root pairing is anisotropic: a morphism
-preserves the canonical forms on weights and on coweights. -/
-theorem isAnisotropic [Fintype ι] [Fintype ι₂] [P.IsAnisotropic] (f : P.Hom Q) :
-    Q.IsAnisotropic where
-  rootForm_root_ne_zero i := by
-    obtain ⟨i, rfl⟩ := f.indexEquiv.surjective i
-    rw [← f.root_weightMap_apply, f.rootForm_weightMap]
-    exact IsAnisotropic.rootForm_root_ne_zero i
-  corootForm_coroot_ne_zero i := by
-    -- The coroot form is defined as the root form of the flipped pairing.
-    change Q.flip.RootForm (Q.coroot i) (Q.coroot i) ≠ 0
-    rw [← f.flip.rootForm_weightMap, flip_weightMap, f.coroot_coweightMap_apply]
-    exact IsAnisotropic.corootForm_coroot_ne_zero (P := P) _
 
 section WeylGroup
 
@@ -125,6 +100,13 @@ corresponding root. -/
 theorem weylGroupEquiv_ofIdx (i : ι) :
     f.weylGroupEquiv (weylGroup.ofIdx P i) = weylGroup.ofIdx Q (f.indexEquiv i) :=
   weylGroupEquivOfIndexEquiv_ofIdx ..
+
+/-- The inverse isomorphism of Weyl groups sends the reflection in the root corresponding to a root
+of the source to the reflection in that root. -/
+@[simp]
+theorem weylGroupEquiv_symm_ofIdx (i : ι) :
+    f.weylGroupEquiv.symm (weylGroup.ofIdx Q (f.indexEquiv i)) = weylGroup.ofIdx P i := by
+  rw [← weylGroupEquiv_ofIdx, MulEquiv.symm_apply_apply]
 
 /-- For an equivalence of root pairings, the isomorphism of Weyl groups induced by the underlying
 morphism is `RootPairing.Equiv.weylGroupEquiv`. -/

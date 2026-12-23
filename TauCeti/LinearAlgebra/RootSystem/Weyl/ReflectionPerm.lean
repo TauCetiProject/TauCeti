@@ -78,6 +78,14 @@ theorem weylGroupEquivOfIndexEquiv_ofIdx (i : ι) :
   rw [weylGroupToPerm_weylGroupEquivOfIndexEquiv, Equiv.permCongr_apply, Equiv.symm_apply_apply,
     weylGroupToPerm_ofIdx_apply, weylGroupToPerm_ofIdx_apply, h]
 
+/-- The inverse comparison along a bijection of root indices sends the reflection with the
+corresponding root index to the given indexed reflection. -/
+@[simp]
+theorem weylGroupEquivOfIndexEquiv_symm_ofIdx (i : ι) :
+    (weylGroupEquivOfIndexEquiv P Q e h hP hQ).symm (weylGroup.ofIdx Q (e i)) =
+      weylGroup.ofIdx P i := by
+  rw [← weylGroupEquivOfIndexEquiv_ofIdx P Q e h hP hQ, MulEquiv.symm_apply_apply]
+
 end IndexEquiv
 
 variable {ι R S M N M' N' : Type*} [CommRing R] [CommRing S]

@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 public import TauCeti.LinearAlgebra.RootSystem.InvariantForm.MulAction
 
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
+import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
 # Invariant forms under morphisms of root pairings
@@ -37,6 +38,8 @@ of `P`.
 
 * `RootPairing.Hom.rootForm_weightMap`: a morphism of finite root pairings preserves the canonical
   root form.
+* `RootPairing.Hom.isAnisotropic`: the target of a morphism from a finite anisotropic root pairing
+  is anisotropic.
 * `RootPairing.InvariantForm.comap_toInvariantForm`: the canonical invariant form pulls back to the
   canonical invariant form.
 * `RootPairing.InvariantForm.form_weightMap_pow`: an invariant form preserved by an automorphism is
@@ -63,6 +66,20 @@ theorem rootForm_weightMap (f : P.Hom Q) (x y : M) :
   simp only [RootPairing.rootForm_apply_apply]
   rw [← f.indexEquiv.sum_comp]
   simp only [coroot'_weightMap]
+
+/-- The target of a morphism from a finite anisotropic root pairing is anisotropic: a morphism
+preserves the canonical forms on weights and on coweights. -/
+theorem isAnisotropic [P.IsAnisotropic] (f : P.Hom Q) :
+    Q.IsAnisotropic where
+  rootForm_root_ne_zero i := by
+    obtain ⟨i, rfl⟩ := f.indexEquiv.surjective i
+    rw [← f.root_weightMap_apply, f.rootForm_weightMap]
+    exact IsAnisotropic.rootForm_root_ne_zero i
+  corootForm_coroot_ne_zero i := by
+    -- The coroot form is defined as the root form of the flipped pairing.
+    change Q.flip.RootForm (Q.coroot i) (Q.coroot i) ≠ 0
+    rw [← f.flip.rootForm_weightMap, flip_weightMap, f.coroot_coweightMap_apply]
+    exact IsAnisotropic.corootForm_coroot_ne_zero (P := P) _
 
 end RootPairing.Hom
 
