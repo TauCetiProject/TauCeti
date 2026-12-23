@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
 # Passing to the exponent of a Selmer module
@@ -19,15 +19,13 @@ member.
 
 ## Main results
 
-* `TauCeti.isUnit_of_pow_smul_ne_zero`: an element of `O / ϖ ^ (m + 1)` that `ϖ ^ m` does not
-  kill is a unit.
 * `TauCeti.exists_length_cocycleSelmerModule_pow_le`: passage to the exponent.
 
 ## Provenance
 
 Adapted from leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0; descends from
 lsernau/grh-lean, Copyright 2026 Anthropic, PBC), `src/New/Congruences/Selmer/Descent.lean`:
-`New.Selmer.isUnit_of_pow_smul_ne_zero` and `New.Selmer.exists_length_selmerModule_pow_le`.
+`New.Selmer.exists_length_selmerModule_pow_le`.
 There the Selmer module is that of a Galois representation of a number field; here it is
 `TauCeti.cocycleSelmerModule` for any map `ρ : G → Mₙ(O)` on a topological space `G` with a
 multiplication.
@@ -40,19 +38,6 @@ open Module Submodule Matrix.Module
 namespace TauCeti
 
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {ϖ : O}
-
-/-- Let `ϖ` be a uniformizer of `O` and `i = m + 1`. An element of `O / ϖ ^ i` that `ϖ ^ m` does
-not kill is a unit. -/
-theorem isUnit_of_pow_smul_ne_zero (hϖ : Irreducible ϖ) {i m : ℕ} (hi : i = m + 1)
-    {y : O ⧸ Ideal.span {ϖ ^ i}} (hy : ϖ ^ m • y ≠ 0) : IsUnit y := by
-  subst hi
-  obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective y
-  by_contra h_nonunit
-  have h_mem : s ∈ IsLocalRing.maximalIdeal O := fun h ↦ h_nonunit (h.map _)
-  rw [hϖ.maximalIdeal_eq, Ideal.mem_span_singleton] at h_mem
-  have h_dvd : ϖ ^ (m + 1) ∣ ϖ ^ m * s := by
-    simpa [pow_succ] using mul_dvd_mul_left (ϖ ^ m) h_mem
-  exact hy ((Ideal.Quotient.eq_zero_iff_dvd _ _).2 h_dvd)
 
 variable {G : Type*} [Mul G] [TopologicalSpace G] {n : Type*} [Fintype n] [DecidableEq n]
 
@@ -96,6 +81,6 @@ theorem exists_length_cocycleSelmerModule_pow_le (ρ : G → Matrix n n O) (X : 
       ∃ (g : G) (j : n), ϖ ^ m • (z : G → n → O ⧸ Ideal.span {ϖ ^ i}) g j ≠ 0 := by
     by_contra! h_zero
     exact hz (Subtype.ext (funext₂ h_zero))
-  exact ⟨z, z.property, g, j, isUnit_of_pow_smul_ne_zero hϖ hm h_val⟩
+  exact ⟨z, z.property, g, j, hϖ.isUnit_of_pow_smul_ne_zero hm h_val⟩
 
 end TauCeti

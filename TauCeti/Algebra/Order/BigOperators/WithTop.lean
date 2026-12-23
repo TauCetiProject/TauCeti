@@ -13,7 +13,7 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 For finite families in an ordered additive monoid with a top element, termwise lower bounds
 with finite sum let one bound each individual excess by the total excess. In the other direction,
-a finite sum in `WithTop β` drops strictly when no term grows, the old terms are finite and one
+a finite sum in `WithTop β` drops strictly when no term grows, the new terms are finite and one
 term drops.
 
 ## Main results
@@ -57,17 +57,17 @@ theorem le_add_of_sum_le_sum_add {ι Γ : Type*} [AddCommMonoid Γ] [LinearOrder
   rw [add_assoc, WithTop.add_le_add_iff_left hfin] at H
   exact H
 
-/-- A finite sum in `WithTop β` drops when no term grows, the old terms are finite, and one term
+/-- A finite sum in `WithTop β` drops when no term grows, the new terms are finite, and one term
 drops. -/
 theorem sum_lt_sum_of_ne_top {α β : Type*} [AddCommMonoid β] [PartialOrder β]
     [IsOrderedCancelAddMonoid β] {s : Finset α} {f g : α → WithTop β}
-    (hle : ∀ a ∈ s, f a ≤ g a) (hfin : ∀ a ∈ s, g a ≠ ⊤) {b : α} (hb : b ∈ s)
+    (hle : ∀ a ∈ s, f a ≤ g a) (hfin : ∀ a ∈ s, f a ≠ ⊤) {b : α} (hb : b ∈ s)
     (hlt : f b < g b) : ∑ a ∈ s, f a < ∑ a ∈ s, g a := by
   classical
   have hrest : ∑ a ∈ s.erase b, f a ≤ ∑ a ∈ s.erase b, g a :=
     sum_le_sum fun a ha ↦ hle a (mem_of_mem_erase ha)
   rw [← add_sum_erase s f hb, ← add_sum_erase s g hb]
-  refine WithTop.add_lt_add_of_lt_of_le (ne_top_of_le_ne_top ?_ hrest) hlt hrest
-  exact WithTop.sum_ne_top.2 fun a ha ↦ hfin a (mem_of_mem_erase ha)
+  exact WithTop.add_lt_add_of_lt_of_le
+    (WithTop.sum_ne_top.2 fun a ha ↦ hfin a (mem_of_mem_erase ha)) hlt hrest
 
 end Finset

@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.Unimodular
 public import Mathlib.SetTheory.Cardinal.Finite
 -- Non-public: the count `#R = #(R ⧸ 𝔪) · #𝔪` is used only inside the proofs.
 import Mathlib.LinearAlgebra.Quotient.Card
+import Mathlib.Data.Set.Card
 
 /-!
 # Counting units and unimodular vectors over a finite local ring
@@ -155,13 +156,8 @@ theorem exists_unit_residue_notMem {O : Type*} [CommRing O] [IsLocalRing O]
     ∃ u : Oˣ, residue O u ∉ bad := by
   classical
   -- some residue lies outside `insert 0 bad`, a set of at most `#bad + 1` elements
-  obtain ⟨r, hr⟩ : ∃ r : ResidueField O, r ∉ insert 0 bad := by
-    by_contra! hall
-    have hcard : ENat.card (ResidueField O) = ((insert 0 bad).card : ℕ∞) := by
-      rw [ENat.card_congr (Equiv.subtypeUnivEquiv hall).symm, ENat.card_eq_coe_fintype_card,
-        Fintype.card_coe]
-    rw [hcard] at h
-    exact h.not_ge (by exact_mod_cast Finset.card_insert_le 0 bad)
+  obtain ⟨r, hr⟩ := Finset.exists_notMem_of_card_lt_enatCard (s := insert 0 bad)
+    (lt_of_le_of_lt (by exact_mod_cast Finset.card_insert_le 0 bad) h)
   obtain ⟨s, rfl⟩ := residue_surjective r
   rw [Finset.mem_insert, not_or, residue_eq_zero_iff, notMem_maximalIdeal] at hr
   exact ⟨hr.1.unit, hr.2⟩
