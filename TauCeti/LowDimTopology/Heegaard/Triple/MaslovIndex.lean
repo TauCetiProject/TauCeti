@@ -605,7 +605,7 @@ theorem IsAlphaBetaDomainBetween.maslovIndex_add (χ : Region → ℤ)
     rw [gammaAlphaIntersection_apply_gamma, hDγ]; simp
   have h₂ : ∀ X, T.betaGammaIntersection X D = 0 := fun X => by
     rw [betaGammaIntersection_apply, hDγ]; simp
-  simp only [maslovIndex_apply, map_add, AddMonoidHom.add_apply, h₂]
+  simp only [maslovIndex_apply, map_add, add_apply, h₂]
   linarith
 
 /-- Additivity at the corner `y`: juxtaposing a disk domain `D` from `y` to `y'` in `(Σ, β, γ)` with
@@ -624,7 +624,7 @@ theorem IsBetaGammaDomainBetween.maslovIndex_add (χ : Region → ℤ)
   have h₁ : ∀ X, T.alphaBetaIntersection D X = 0 := fun X => by
     rw [alphaBetaIntersection_apply_alpha, hDα]; simp
   have h₂ : T.gammaAlphaIntersection E D = 0 := by rw [gammaAlphaIntersection_apply, hDα]; simp
-  simp only [maslovIndex_apply, map_add, AddMonoidHom.add_apply]
+  simp only [maslovIndex_apply, map_add, add_apply]
   rw [h₁] at hβ hEβ
   linarith
 
@@ -643,7 +643,7 @@ theorem IsTriangleDomain.maslovIndex_add (χ : Region → ℤ) (hE : T.IsTriangl
   have h₁ : T.alphaBetaIntersection E D = 0 := by rw [alphaBetaIntersection_apply, hDβ]; simp
   have h₂ : ∀ X, T.betaGammaIntersection D X = 0 := fun X => by
     rw [betaGammaIntersection_apply_beta, hDβ]; simp
-  simp only [maslovIndex_apply, map_add, AddMonoidHom.add_apply, h₂]
+  simp only [maslovIndex_apply, map_add, add_apply, h₂]
   linarith
 
 /-- Adding `k` copies of the whole surface to a triangle domain adds `2 k` to its Maslov index,

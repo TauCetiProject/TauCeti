@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Semicontinuity
-public import TauCeti.AlgebraicGeometry.Cohomology.BaseChange
+public import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
 public import TauCeti.RingTheory.Spectrum.Prime.Semicontinuity
 public import Mathlib.RingTheory.LocalRing.Module

@@ -173,6 +173,12 @@ theorem measurable_positiveReturnTime {T : X → X} (hT : Measurable T) {A : Set
     (hA : MeasurableSet A) : Measurable (positiveReturnTime T A) :=
   measurable_hittingAfter_iterate hT hA 1
 
+/-- The positive return time to a measurable set under a measurable map, as a natural number (`0`
+where it is infinite), is measurable. -/
+theorem measurable_toNat_positiveReturnTime {T : X → X} (hT : Measurable T) {A : Set X}
+    (hA : MeasurableSet A) : Measurable fun x ↦ (positiveReturnTime T A x).toNat :=
+  (measurable_from_top (f := ENat.toNat)).comp (measurable_positiveReturnTime hT hA)
+
 /-- For measurable `T` and `A`, the set where the return time exceeds `k` is measurable. -/
 theorem measurableSet_lt_positiveReturnTime {T : X → X} (hT : Measurable T) {A : Set X}
     (hA : MeasurableSet A) (k : ℕ) :

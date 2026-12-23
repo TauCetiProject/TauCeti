@@ -34,6 +34,11 @@ gauge transformations with values in the circle, or in a central circle of a lar
 * `ContMDiffMap.mpullback_leftMaurerCartanForm_circle`: as forms, `w^* θ = λ_w ξ` for the
   generator `ξ = d(exp)_0 (1)`, that is `λ_w` read in the Lie algebra through
   `TauCeti.circleGroupLieAlgebraEquiv`.
+* `TauCeti.imCircleLieAlgebra_apply_eq_circleGroupLieAlgebraEquiv`: the coordinates `Im (ι_* ξ)`
+  and `TauCeti.circleGroupLieAlgebraEquiv ξ` of the Lie algebra of the circle agree.
+* `TauCeti.fundamentalLinearMap_circle_apply_eq_smul`: an element `ξ` of the Lie algebra of the
+  circle acts on a complex normed space by `v ↦ c i v`, where
+  `c = TauCeti.circleGroupLieAlgebraEquiv ξ`.
 
 ## References
 
@@ -139,5 +144,32 @@ theorem leftMaurerCartanForm_apply_mfderiv_mul_circleExp {φ : ℝ → ℝ} {u :
   rw [sub_self] at hx
   subst hx
   exact congrArg (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) (NormedSpace.fromTangentSpace_symm_apply _ _)
+
+/-- The two coordinates of the Lie algebra of the circle agree: the imaginary part
+`Im (ι_* ξ)` of the image of `ξ` in `ℂ` (`TauCeti.imCircleLieAlgebra`) is its coordinate
+`TauCeti.circleGroupLieAlgebraEquiv ξ` on the model space. Both send the generator of
+`t ↦ exp (i t)` to `1`. -/
+theorem imCircleLieAlgebra_apply_eq_circleGroupLieAlgebraEquiv
+    (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+    imCircleLieAlgebra ξ = circleGroupLieAlgebraEquiv ξ := by
+  obtain ⟨t, rfl⟩ := circleGroupLieAlgebraEquiv.symm.surjective ξ
+  rw [ContinuousLinearEquiv.apply_symm_apply]
+  -- The element `circleGroupLieAlgebraEquiv.symm t` is the velocity `d(exp)_0 (t)`, whose image in
+  -- `ℂ` is `t i`; the equations are chained as terms because the velocity is typed as a tangent
+  -- vector of the circle rather than as an element of the Lie algebra.
+  exact (imCircleLieAlgebra_apply _).trans <| (congrArg Complex.im
+    ((congrArg _ (circleGroupLieAlgebraEquiv_symm_apply t)).trans
+      (mvfderiv_coe_mfderiv_circleExp_apply t))).trans (by simp)
+
+/-- **The infinitesimal circle action on a complex normed space.** An element `ξ` of the Lie
+algebra of the circle acts on `v` by `c i v`, where `c = TauCeti.circleGroupLieAlgebraEquiv ξ` is
+the coordinate of `ξ` that sends the generator of `t ↦ exp (i t)` to `1`. -/
+theorem fundamentalLinearMap_circle_apply_eq_smul {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedSpace ℂ V] [IsScalarTower ℝ ℂ V] (ξ : GroupLieAlgebra (𝓡 1) Circle)
+    (v : V) :
+    fundamentalLinearMap (𝓡 1) Circle V ξ v =
+      (circleGroupLieAlgebraEquiv ξ : ℂ) • Complex.I • v := by
+  rw [fundamentalLinearMap_circle_apply, mvfderiv_coe_circle_eq_smul_I,
+    imCircleLieAlgebra_apply_eq_circleGroupLieAlgebraEquiv, Complex.real_smul, mul_smul]
 
 end TauCeti

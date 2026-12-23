@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
+public import TauCeti.Algebra.Homology.DerivedCategory.HomologyEpiIsoAbove
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Lifting
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
+import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.DerivedCategory.Fractions
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 
@@ -27,6 +30,13 @@ The proof shortens the support of the *map*, leaving the source intact. At each 
 lift of its highest component determines a single cochain of degree `-1`. Subtracting its
 boundary lowers the upper bound by one. The lower bound on the source makes this a finite
 process, so the final neighbourhood is still open.
+
+Derived versions of the vanishing and lifting statements of the first paragraph also hold. A
+derived morphism from such a complex, concentrated in degrees `≥ a`, to an object without
+cohomology in degrees `≥ a` vanishes near each point
+(`exists_restrict_derivedRestrict_map_eq_zero`). Hence a derived morphism from it lifts locally
+through any morphism that is an isomorphism on cohomology above `a` and an epimorphism at `a`
+(`exists_restrict_derivedRestrict_lift`).
 
 ## References
 
@@ -225,5 +235,73 @@ theorem exists_restrict_homotopy_of_Q_map_eq (hb : bounded X.Modules P)
       ((Ht.compRight _).trans (Homotopy.ofEq (Category.id_comp _)))
   exact ⟨V, j, hj, hx, ⟨(H' f).symm.trans
     ((((restrictFunctor j).mapHomotopy H).compLeft t).trans (H' g))⟩⟩
+
+/-- **Local vanishing in the derived category.** A derived morphism from a bounded complex of
+finite locally free sheaves concentrated in degrees `≥ a` to an object of `D(𝒪_X)` without
+cohomology in degrees `≥ a` vanishes near each point, for every model of the local derived
+category. -/
+theorem exists_restrict_derivedRestrict_map_eq_zero (hb : bounded X.Modules P)
+    (hP : ∀ i, isFiniteLocallyFree X (P.X i)) (a : ℤ) [P.IsStrictlyGE a]
+    {C : DerivedCategory X.Modules}
+    (hC : ∀ i, a ≤ i → IsZero ((DerivedCategory.homologyFunctor X.Modules i).obj C))
+    (u : Q.obj P ⟶ C) (x : X) :
+    ∃ (V : Scheme.{u}) (j : V ⟶ X) (_ : IsOpenImmersion j), x ∈ j.opensRange ∧
+      ∀ [HasDerivedCategory.{v'} V.Modules], j.derivedRestrict.map u = 0 := by
+  -- Represent `C` by a complex `K` concentrated in degrees `< a`.
+  have : DerivedCategory.IsLE C (a - 1) :=
+    (DerivedCategory.isLE_iff C (a - 1)).2 fun i hi ↦ hC i (by omega)
+  obtain ⟨K, _, ⟨e⟩⟩ := DerivedCategory.exists_iso_Q_obj_of_isLE C (a - 1)
+  obtain ⟨V, j, _, hx, k, hk⟩ := exists_restrict_mapDerivedCategory_eq hb hP (u ≫ e.hom) x
+  refine ⟨V, j, inferInstance, hx, ?_⟩
+  intro _
+  let R := (restrictFunctor j).mapHomologicalComplex (.up ℤ)
+  have : CochainComplex.IsStrictlyGE (R.obj P) a := (isStrictlyGE_iff _ a).2 fun i hi ↦
+    (restrictFunctor j).map_isZero (P.isZero_of_isStrictlyGE a i hi)
+  have : CochainComplex.IsStrictlyLE (R.obj K) (a - 1) :=
+    (isStrictlyLE_iff _ (a - 1)).2 fun i hi ↦
+      (restrictFunctor j).map_isZero (K.isZero_of_isStrictlyLE (a - 1) i hi)
+  -- The chain representative `k` vanishes, its source and target having disjoint supports.
+  have hk0 : k = 0 :=
+    (ComplexShape.Embedding.embeddingUpInt_areComplementary (a - 1) a (by omega)).symm.hom_ext k
+  rw [← cancel_mono (j.derivedRestrict.map e.hom ≫
+    (restrictFunctor j).mapDerivedCategoryFactors.hom.app K), zero_comp, ← Category.assoc,
+    ← Functor.map_comp, hk, hk0, Functor.map_zero, comp_zero]
+
+/-- **Local lifting in the derived category** (Stacks, Tag 08C8, in derived form). If
+`f : A ⟶ B` in `D(𝒪_X)` induces an epimorphism on `Hᵃ` and isomorphisms on `Hⁱ` for `i > a`
+(`DerivedCategory.homologyEpiIsoAbove`), a morphism to `B` from a bounded complex of finite locally
+free sheaves concentrated in degrees `≥ a` lifts through `f` near each point, for every model of the
+local derived category. -/
+theorem exists_restrict_derivedRestrict_lift (hb : bounded X.Modules P)
+    (hP : ∀ i, isFiniteLocallyFree X (P.X i)) (a : ℤ) [P.IsStrictlyGE a]
+    {A B : DerivedCategory X.Modules} (f : A ⟶ B) (hf : DerivedCategory.homologyEpiIsoAbove _ a f)
+    (g : Q.obj P ⟶ B) (x : X) :
+    ∃ (V : Scheme.{u}) (j : V ⟶ X) (_ : IsOpenImmersion j), x ∈ j.opensRange ∧
+      ∀ [HasDerivedCategory.{v'} V.Modules], ∃ h : j.derivedRestrict.obj (Q.obj P) ⟶
+        j.derivedRestrict.obj A, h ≫ j.derivedRestrict.map f = j.derivedRestrict.map g := by
+  obtain ⟨C, v, w, hT⟩ := Pretriangulated.distinguished_cocone_triangle f
+  let H := DerivedCategory.homologyFunctor X.Modules 0
+  -- The cone of `f` has no cohomology in degrees `≥ a`, by the long exact sequence. The shifts of
+  -- `H = H⁰` are the functors `Hⁱ` by `DerivedCategory.shift_homologyFunctor`.
+  have hC (i : ℤ) (hi : a ≤ i) : IsZero ((DerivedCategory.homologyFunctor X.Modules i).obj C) := by
+    have h₁ : Epi ((H.shift i).map f) := by
+      rw [DerivedCategory.shift_homologyFunctor]
+      exact ((DerivedCategory.homologyEpiIsoAbove_iff f).1
+        (DerivedCategory.homologyEpiIsoAbove_monotone hi _ hf)).1
+    have h₂ : Mono ((H.shift (i + 1)).map f) := by
+      have := ((DerivedCategory.homologyEpiIsoAbove_iff f).1 hf).2 (i + 1) (by lia)
+      rw [DerivedCategory.shift_homologyFunctor]
+      infer_instance
+    rw [← DerivedCategory.shift_homologyFunctor]
+    exact (H.homologySequence_exact₃ _ hT i (i + 1) rfl).isZero_X₂
+      ((H.homologySequence_epi_shift_map_mor₁_iff _ hT i).1 h₁)
+      ((H.homologySequence_mono_shift_map_mor₁_iff _ hT i (i + 1) rfl).1 h₂)
+  obtain ⟨V, j, _, hx, hz⟩ := exists_restrict_derivedRestrict_map_eq_zero hb hP a hC (g ≫ v) x
+  refine ⟨V, j, inferInstance, hx, ?_⟩
+  intro _
+  obtain ⟨h, hh⟩ := Pretriangulated.Triangle.coyoneda_exact₂ _
+    (j.derivedRestrict.map_distinguished _ hT) (j.derivedRestrict.map g)
+    (by simpa using hz)
+  exact ⟨h, hh.symm⟩
 
 end AlgebraicGeometry.Scheme.Modules

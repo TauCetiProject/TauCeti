@@ -9,12 +9,12 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.Combinatorics.Enumerative.Pentagonal.EulerFunction
+public import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.LambertSeries
-import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
 
@@ -42,6 +42,8 @@ coefficients are determined by the formal identity `(∑ p(n) Xⁿ) ∏_{k ≥ 1
 * `TauCeti.partitionGenFun_mul_eulerFunction`, `TauCeti.hasProd_partitionGenFun`: there
   `P(q) φ(q) = 1` and `P(q) = ∏_{k ≥ 1} (1 - qᵏ)⁻¹`.
 * `TauCeti.partitionGenFun_eq_exp_tsum`: there `P(q) = exp (∑_{k ≥ 1} qᵏ / (k (1 - qᵏ)))`.
+* `TauCeti.summable_norm_coeff_partCountGenFun_smul_pow`: the formal series `∑ p(n) Xⁿ` is
+  absolutely summable on the open unit disc.
 * `TauCeti.norm_partitionGenFun_le`: `‖P(q)‖ ≤ ‖P(‖q‖)‖`.
 * `TauCeti.norm_partitionGenFun_sub_one_le`: `‖P(q) - 1‖ ≤ exp (‖q‖ / (1 - ‖q‖)²) - 1` on the
   open unit disc.
@@ -154,6 +156,13 @@ theorem hasSum_partitionGenFun_ofReal {x : ℝ} (hx : |x| < 1) :
     exact_mod_cast (hasSum_partitionGenFun hq).summable
   rw [partitionGenFun_ofReal_eq_tsum, Complex.ofReal_re]
   exact hs.hasSum
+
+/-- For `‖q‖ < 1` the formal partition series `∑ p(n) Xⁿ` is absolutely summable at `q`. -/
+theorem summable_norm_coeff_partCountGenFun_smul_pow {q : ℂ} (hq : ‖q‖ < 1) :
+    Summable fun n : ℕ ↦ ‖PowerSeries.coeff n (Nat.Partition.partCountGenFun (1 : ℂ)) • q ^ n‖ := by
+  have h := (hasSum_partitionGenFun_ofReal (x := ‖q‖) (by rwa [abs_norm])).summable
+  refine h.congr fun n ↦ ?_
+  simp [Nat.Partition.coeff_partCountGenFun]
 
 /-- For `0 ≤ x < 1` every term of the series `∑ p(n) xⁿ` is at most `Re P(x)`. -/
 theorem card_partition_mul_pow_le_re_partitionGenFun {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) (n : ℕ) :
