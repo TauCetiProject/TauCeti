@@ -62,10 +62,8 @@ theorem analyticOrderAt_extend_eq_zero_iff (ha : a ∈ U) (f : holomorphicFuncti
 @[simp]
 theorem analyticOrderAt_extend_coordinate_sub (ha : a ∈ U) :
     analyticOrderAt (extend (coordinate U - algebraMap ℂ _ a)) a = 1 := by
-  have h : extend (coordinate U - algebraMap ℂ _ a) =ᶠ[𝓝 a] (· - a) := by
-    filter_upwards [U.isOpen.mem_nhds ha] with z hz
-    simp [extend_apply _ ⟨z, hz⟩]
-  rw [analyticOrderAt_congr h, analyticOrderAt_id_sub_const_self]
+  rw [analyticOrderAt_congr (extend_coordinate_sub_eventuallyEq ha),
+    analyticOrderAt_id_sub_const_self]
 
 /-- The coordinate `z - a` raised to the `n`-th power vanishes to order exactly `n` at `a`. -/
 @[simp]

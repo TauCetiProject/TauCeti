@@ -24,6 +24,8 @@ in `Finite.Basic`.
 ## Main declarations
 
 * `TauCeti.FGComoduleCat.instLinear`: finitely generated comodules form an `R`-linear category.
+* `TauCeti.FGComoduleCat.forget₂_moduleCat_map_apply`: the image of a morphism under the forgetful
+  functor to `ModuleCat R` acts on elements as the morphism.
 * `TauCeti.FGComoduleCat.hom_neg`, `hom_sub`: negation and subtraction agree with those
   of the ambient `ComoduleCat` morphism underneath.
 * `TauCeti.FGComoduleCat.neg_apply`, `sub_apply`: the same operations computed pointwise.
@@ -56,6 +58,12 @@ variable {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
 /-- Forget a finite comodule to its underlying module. -/
 noncomputable instance : HasForget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R) :=
   HasForget₂.trans _ (ComoduleCat.{u, v, w} R C) _
+
+/-- The image of a morphism of finite comodules under the forgetful functor to `ModuleCat R` acts on
+elements as the morphism. The carriers of `M` and of its image agree by definition. -/
+theorem forget₂_moduleCat_map_apply {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) (m : M) :
+    ((forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)).map f).hom m = f m :=
+  rfl
 
 instance : (forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)).Additive :=
   inferInstanceAs ((incl ⋙ forget₂ (ComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)).Additive)

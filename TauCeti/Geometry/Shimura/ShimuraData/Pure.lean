@@ -83,6 +83,22 @@ theorem IsNontrivialOnRationalQuotients.innerConjugationIso_iff
   simpa only [ht] using ((MulAction.injective p).ne_iff :
     p • (CommHopfAlgCat.baseChangeMap f ≫ h) ≠ p • t ↔ _)
 
+/-- The rational nontriviality condition passes to rational quotients of the target: a quotient of
+the quotient is a quotient of the original group. -/
+theorem IsNontrivialOnRationalQuotients.baseChangeMap_comp_of_faithfullyFlat
+    {B : CommHopfAlgCat.{0} ℚ} {h : CommHopfAlgCat.baseChange (K := ℝ) A ⟶ S₀}
+    (hh : IsNontrivialOnRationalQuotients h) (f : B ⟶ A)
+    (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat) :
+    IsNontrivialOnRationalQuotients (CommHopfAlgCat.baseChangeMap f ≫ h) := by
+  constructor
+  intro Q g hg hQ
+  have hcomp : CommHopfAlgCat.baseChangeMap (K := ℝ) (g ≫ f) =
+      CommHopfAlgCat.baseChangeMap g ≫ CommHopfAlgCat.baseChangeMap f :=
+    (CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)).map_comp g f
+  rw [← Category.assoc, ← hcomp]
+  exact hh.comp_ne (g ≫ f)
+    (RingHom.FaithfullyFlat.stableUnderComposition _ _ hg hf) hQ
+
 /-- SV3 holds for a map to a trivial rational group, which has no nontrivial quotients. -/
 theorem IsNontrivialOnRationalQuotients.of_augmentation_eq_bot
     {h : CommHopfAlgCat.baseChange (K := ℝ) A ⟶ S₀}
@@ -205,6 +221,27 @@ theorem id_comap (D : PureDatum) : (𝟙 D : D ⟶ D).comap = 𝟙 _ :=
 @[simp]
 theorem comp_comap (f : D ⟶ E) (g : E ⟶ F) : (f ≫ g).comap = g.comap ≫ f.comap :=
   (rfl)
+
+/-- A morphism of pure Shimura data with injective coordinate morphism is an epimorphism. -/
+theorem epi_of_injective_comap (f : D ⟶ E)
+    (hf : Function.Injective f.comap.hom) : Epi f where
+  left_cancellation g h he := by
+    have := ConcreteCategory.mono_of_injective f.comap hf
+    apply hom_ext
+    rw [← cancel_mono f.comap, ← comp_comap, ← comp_comap, he]
+
+/-- A morphism of pure Shimura data is an isomorphism exactly when its coordinate morphism is:
+the inverse group homomorphism automatically preserves the marked classes. -/
+theorem isIso_iff_isIso_comap (f : D ⟶ E) : IsIso f ↔ IsIso f.comap := by
+  constructor
+  · intro
+    exact ⟨(inv f).comap, by rw [← comp_comap, IsIso.inv_hom_id, id_comap],
+      by rw [← comp_comap, IsIso.hom_inv_id, id_comap]⟩
+  · intro
+    let g : E ⟶ D := ⟨inv f.comap, by
+      rw [← f.map_X, ← ShimuraData.ConjugacyClass.map_comp, ← (Fℝ).map_comp, IsIso.inv_hom_id,
+        (Fℝ).map_id, ShimuraData.ConjugacyClass.map_id]⟩
+    exact ⟨g, hom_ext (IsIso.inv_hom_id f.comap), hom_ext (IsIso.hom_inv_id f.comap)⟩
 
 /-- A datum morphism acts on actual members of the marked conjugacy classes. -/
 def Hom.mapPoint (f : D ⟶ E) : D.Point → E.Point :=
