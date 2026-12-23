@@ -48,7 +48,8 @@ unique.
 ## Main results
 
 * `Polynomial.Monic.exists_monic_map_eq_of_map_eq_pow`: monic `n`-th roots of monic polynomials over
-  an integrally closed domain have coefficients in that domain.
+  an integrally closed domain `R` have coefficients in `R`, provided `n` is nonzero in the fraction
+  field `K` of `R`.
 
 ## References
 
