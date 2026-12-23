@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Integral.DominatedConvergence
 Let `E` be a finite-dimensional real inner product space of dimension `d`, with an additive Haar
 measure. Let `G` be a primitive of a function `g : ℝ → ℝ` along the values of `u : E → ℝ`, and let
 `u` be a `C²` solution of the semilinear equation `-Δu = g(u)` with `∇u ∈ L²` and `G(u) ∈ L¹`. Then
-`(d - 2) ∫ ‖∇u‖² = 2d ∫ G(u)` (`ContDiff.sub_two_mul_integral_norm_gradient_sq_eq`).
+`(d - 2) ∫ ‖∇u‖² = 2d ∫ G(u)` (`ContDiff.finrank_sub_two_mul_integral_norm_gradient_sq_eq`).
 
 No sign, growth, normalization `G(0) = 0` or dimension restriction is needed, and `u` is not
 assumed to decay: the integrability of `‖∇u‖²` and of `G(u)` is enough. For `d ≥ 3` and a
@@ -28,7 +28,7 @@ nonlinearity with `G ≤ 0`, for instance, the identity forces `∇u = 0`.
   function `χ`, assuming `u` is `C²` on `tsupport χ`, `G` is a primitive of `g` along `u` near
   `tsupport χ`, and `-Δu = g(u)` near `tsupport χ`,
   `∫ χ ((1 - d/2) ‖∇u‖² + d G(u)) = ∫ (⟪x, ∇χ⟫ (‖∇u‖²/2 - G(u)) - ⟪x, ∇u⟫ ⟪∇u, ∇χ⟫)`.
-* `ContDiff.sub_two_mul_integral_norm_gradient_sq_eq`: the Pohozaev identity
+* `ContDiff.finrank_sub_two_mul_integral_norm_gradient_sq_eq`: the Pohozaev identity
   `(d - 2) ∫ ‖∇u‖² = 2d ∫ G(u)`.
 
 ## How it works
@@ -254,7 +254,7 @@ theorem integral_mul_pohozaev_eq {χ : E → ℝ} (hu : ∀ x ∈ tsupport χ, C
 /-- **The Pohozaev identity.** Let `u` be a `C²` solution of `-Δu = g(u)` on a space `E` of
 dimension `d`, let `G` be a primitive of `g` along the values of `u`, and suppose `‖∇u‖²` and
 `G(u)` are integrable. Then `(d - 2) ∫ ‖∇u‖² = 2d ∫ G(u)`. -/
-theorem _root_.ContDiff.sub_two_mul_integral_norm_gradient_sq_eq (hu : ContDiff ℝ 2 u)
+theorem _root_.ContDiff.finrank_sub_two_mul_integral_norm_gradient_sq_eq (hu : ContDiff ℝ 2 u)
     (hG : ∀ x, HasDerivAt G (g (u x)) (u x)) (heq : ∀ x, -Δ u x = g (u x))
     (hgrad : Integrable (fun x ↦ ‖∇ u x‖ ^ 2) μ) (hGu : Integrable (fun x ↦ G (u x)) μ) :
     ((Module.finrank ℝ E : ℝ) - 2) * ∫ x, ‖∇ u x‖ ^ 2 ∂μ =
