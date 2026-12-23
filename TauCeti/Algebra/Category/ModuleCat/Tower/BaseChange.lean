@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Ring
 public import TauCeti.RingTheory.TensorProduct.Quotient
+import TauCeti.Algebra.Category.ModuleCat.Tower.Summation
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
@@ -36,7 +37,7 @@ if `S` is a finite projective `R`-module** (`TauCeti.ModuleTower.limBaseChangeEq
 Injectivity uses that the contractions `s ⊗ x ↦ g(s) x`, for `g : S → R` linear, separate the points
 of a tensor product with a projective module. For surjectivity, the successive differences of a
 compatible family over `B` are expanded in a finite generating family of `S` with coefficients
-in `Jₙ`, and the partial sums of the coefficients are compatible families over `A`.
+in `Jₙ`, and the series of the coefficients converge in the completion of `A`.
 
 Both hypotheses on `S` matter. The tensor product with a free module of infinite rank does not
 commute with infinite products, and for `S` finitely presented but not projective injectivity can
@@ -260,20 +261,19 @@ theorem limBaseChange_surjective [Module.Finite R S] (hf : Function.Surjective f
     rw [← LinearMap.rTensor_comm, hd]
     simp only [map_sum, TensorProduct.comm_tmul, LinearMap.rTensor_tmul, Submodule.subtype_apply]
   choose d hd using hd
-  -- The partial sums of these expansions form compatible families.
+  -- The coefficients of these expansions form convergent series.
   let a (n : ℕ) (i : Fin k) : A := c i + ∑ m ∈ Finset.range n, (d m i : A)
   have ha (n : ℕ) : f (∑ i, b i ⊗ₜ[R] a n i) = f (p n) := by
     simp only [a, tmul_add, tmul_sum, Finset.sum_add_distrib, hc]
     rw [Finset.sum_comm, map_add, map_sum, Finset.sum_congr rfl fun m _ ↦ hd m,
       Finset.sum_range_sub (fun m ↦ f (p m)), add_sub_cancel]
   let x (i : Fin k) : (quotients J hJ).lim :=
-    ⟨fun n ↦ quotientsπ J hJ n (a n i), (quotients J hJ).mem_lim.2 fun n ↦ by
-      rw [transition_quotientsπ, quotientsπ_eq_quotientsπ_iff]
-      simp only [a, Finset.sum_range_succ, add_sub_add_left_eq_sub, add_sub_cancel_left]
-      exact (d n i).property⟩
+    toLimQuotients J hJ (c i) + ∑' m, toLimQuotients J hJ (d m i : A)
   refine ⟨∑ i, b i ⊗ₜ x i, lim_ext _ fun n ↦ ?_⟩
   have hx (i : Fin k) : quotientsπ J hJ n (a n i) = (quotients J hJ).limπ n (x i) := by
-    rw [limπ_apply]
+    simp only [a, x, map_add]
+    rw [limπ_tsum_toLimQuotients fun m ↦ (d m i).property, ← LinearMap.comp_apply,
+      limπ_comp_toLimQuotients]
   rw [map_sum, map_sum, ← hp n, ← ha n, map_sum, map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ limπ_limBaseChange_tmul hJ' _ hJJ' (b i) (hx i)
 
