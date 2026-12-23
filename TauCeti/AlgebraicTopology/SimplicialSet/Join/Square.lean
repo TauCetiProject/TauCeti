@@ -923,14 +923,13 @@ lemma homMk_comp_homMk_eq_of_edge_eq (τ : Δ[1] ⊗ Δ[1] ⟶ C) {x y z w : C _
   let ι : (Δ[1] : SSet.{u}).Edge (v 0) (v 1) := Edge.mk (yonedaEquiv (𝟙 _))
     (by rw [← stdSimplex.yonedaEquiv_δ_comp, Category.comp_id]; exact hv 0)
     (by rw [← stdSimplex.yonedaEquiv_δ_comp, Category.comp_id]; exact hv 1)
+  have hι : ι.edge = yonedaEquiv (𝟙 _) := Edge.mk_edge _ _ _
   have hfst (b : Fin 2) : ((ι.tensor (.id (v b))).map τ).edge = (edgeFst τ b).edge := by
     rw [edgeFst_edge, yonedaEquiv_comp, ← Category.id_comp (CartesianMonoidalCategory.lift _ _),
-      yonedaEquiv_comp, lift_id_const_app_one, Edge.map_edge, Edge.tensor_edge]
-    rfl
+      yonedaEquiv_comp, lift_id_const_app_one, Edge.map_edge, Edge.tensor_edge, hι]
   have hsnd (a : Fin 2) : (((Edge.id (v a)).tensor ι).map τ).edge = (edgeSnd τ a).edge := by
     rw [edgeSnd_edge, yonedaEquiv_comp, ← Category.id_comp (CartesianMonoidalCategory.lift _ _),
-      yonedaEquiv_comp, lift_const_id_app_one, Edge.map_edge, Edge.tensor_edge]
-    rfl
+      yonedaEquiv_comp, lift_const_id_app_one, Edge.map_edge, Edge.tensor_edge, hι]
   replace hf := (hfst 0).trans hf
   replace hg := (hsnd 1).trans hg
   replace hf' := (hsnd 0).trans hf'
@@ -940,8 +939,14 @@ lemma homMk_comp_homMk_eq_of_edge_eq (τ : Δ[1] ⊗ Δ[1] ⟶ C) {x y z w : C _
   obtain rfl : _ = z := by rw [← f'.tgt_eq, ← hf', Edge.tgt_eq]
   obtain rfl : _ = w := by rw [← g.tgt_eq, ← hg, Edge.tgt_eq]
   rw [← Edge.ext hf, ← Edge.ext hg, ← Edge.ext hf', ← Edge.ext hg']
-  exact congrArg (mapHomotopyCategory τ).map
-    (Truncated.HomotopyCategory.BinaryProduct.square ι.toTruncated ι.toTruncated)
+  -- Truncating a product of edges gives the product of the truncated edges, by definition.
+  have sq : HomotopyCategory.homMk (ι.tensor (.id (v 0))) ≫
+      HomotopyCategory.homMk ((Edge.id (v 1)).tensor ι) =
+        HomotopyCategory.homMk ((Edge.id (v 0)).tensor ι) ≫
+          HomotopyCategory.homMk (ι.tensor (.id (v 1))) :=
+    Truncated.HomotopyCategory.BinaryProduct.square ι.toTruncated ι.toTruncated
+  simpa only [Functor.map_comp, mapHomotopyCategory_map_homMk, mapHomotopyCategory_obj_mk] using
+    congrArg (mapHomotopyCategory τ).map sq
 
 end square
 
