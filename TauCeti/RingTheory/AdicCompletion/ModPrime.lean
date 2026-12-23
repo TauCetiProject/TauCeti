@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Quotient
 public import Mathlib.RingTheory.AdicCompletion.Basic
 
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 
@@ -34,8 +35,7 @@ variable {p : ℕ} {A B : Type*} [CommRing A] [CommRing B]
 theorem IsHausdorff.charP_quotient_span_natCast [Fact p.Prime] [Nontrivial A]
     (h : IsHausdorff (span {(p : A)}) A) :
     CharP (A ⧸ span {(p : A)}) p :=
-  CharP.quotient A p fun hp ↦ not_subsingleton A <|
-    IsHausdorff.subsingleton (R := A) (by rwa [← span_singleton_eq_top.2 hp])
+  CharP.quotient A p h.not_isUnit_of_span_singleton
 
 /-- If two ring homomorphisms agree modulo `p ^ m` with `m ≠ 0`, then they agree modulo
 `p ^ (m + 1)` on the elements of the form `y ^ p + p * z`. -/

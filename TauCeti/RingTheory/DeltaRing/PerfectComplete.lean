@@ -50,21 +50,12 @@ variable {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B]
 `A ⧸ (p)` is bijective. -/
 theorem IsPerfect.perfectRing_quotient [DeltaRing p A] (h : IsPerfect p A) :
     PerfectRing (A ⧸ span {(p : A)}) p := by
-  have hφ (x : A) : Ideal.Quotient.mk (span {(p : A)}) x ^ p =
-      Ideal.Quotient.mk (span {(p : A)}) (frobenius p A x) := by
-    rw [← map_pow, (isFrobeniusLift_frobenius p A).mk_eq]
-  refine ⟨fun x y hxy ↦ ?_, fun x ↦ ?_⟩
-  · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-    simp only [hφ] at hxy
-    rw [Ideal.Quotient.mk_eq_mk_iff_sub_mem, mem_span_singleton, ← map_sub] at hxy
-    obtain ⟨z, hz⟩ := hxy
-    obtain ⟨w, rfl⟩ := h.bijective.surjective z
-    rw [Ideal.Quotient.mk_eq_mk_iff_sub_mem, mem_span_singleton]
-    exact ⟨w, h.bijective.injective (by rw [hz, map_mul, map_natCast])⟩
-  · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    obtain ⟨y, rfl⟩ := h.bijective.surjective x
-    exact ⟨Ideal.Quotient.mk _ y, hφ y⟩
+  -- the `p`-th power map of `A ⧸ (p)` is the reduction of the automorphism `φ` of `A`
+  let e := quotientEquiv (span {(p : A)}) (span {(p : A)}) h.frobeniusEquiv <| by
+    rw [map_span, Set.image_singleton, map_natCast]
+  refine ⟨(funext fun x ↦ ?_ : ⇑e = fun x ↦ x ^ p) ▸ e.bijective⟩
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [quotientEquiv_mk, h.frobeniusEquiv_apply, (isFrobeniusLift_frobenius p A).mk_eq, map_pow]
 
 /-- **Ring homomorphisms `A → B` of `δ`-rings are `δ`-maps** if every element of `A ⧸ (p)` is a
 `p`-th power and `B` is `p`-adically separated. No torsion-freeness is assumed. -/

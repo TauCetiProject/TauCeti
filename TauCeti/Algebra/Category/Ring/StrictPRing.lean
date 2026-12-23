@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.Algebra.Category.Ring.WittVector
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.PerfectQuotient
 
 import Mathlib.RingTheory.WittVector.Complete
@@ -94,21 +95,16 @@ characteristic `p`. -/
 def strictPRingReduction :
     (isStrictPRing.{u} p).FullSubcategory ⥤ (isPerfectFpAlgebra.{u} p).FullSubcategory where
   obj A := ⟨of (A.obj ⧸ span {(p : A.obj)}), isPerfectFpAlgebra_quotient A.property⟩
-  map {A B} f := ObjectProperty.homMk <| ofHom <|
-    quotientMap (span {(p : B.obj)}) f.hom.hom <| (span_singleton_le_iff_mem _).2 <| by simp
-  map_id A := by
-    ext x
-    simp
-  map_comp f g := by
-    ext x
-    simp
+  map f := ObjectProperty.homMk <| ofHom <| ModP.map p f.hom.hom
+  map_id _ := ObjectProperty.hom_ext _ <| hom_ext <| ModP.map_id p
+  map_comp f g := ObjectProperty.hom_ext _ <| hom_ext <| ModP.map_comp p g.hom.hom f.hom.hom
 
 /-- The reduction of a homomorphism is computed on representatives. -/
 @[simp]
 theorem strictPRingReduction_map_mk {A B : (isStrictPRing.{u} p).FullSubcategory} (f : A ⟶ B)
     (a : A.obj) : ((strictPRingReduction p).map f).hom.hom (Ideal.Quotient.mk _ a) =
       Ideal.Quotient.mk _ (f.hom.hom a) :=
-  rfl
+  ModP.map_mk p f.hom.hom a
 
 variable [hp : Fact p.Prime]
 
@@ -156,9 +152,11 @@ def strictPRingWittVectorCompReductionIso :
       have := S.property.1
       ext x
       obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-      exact (WittVector.quotientPEquivOfNatCastEqZero_mk S.property.2 _).trans <|
-        (WittVector.map_coeff f.hom.hom x 0).trans <|
-          congrArg f.hom.hom (WittVector.quotientPEquivOfNatCastEqZero_mk R.property.2 x).symm
+      exact (congrArg (WittVector.quotientPEquivOfNatCastEqZero S.property.2)
+        (ModP.map_mk p (WittVector.map f.hom.hom) x)).trans <|
+          (WittVector.quotientPEquivOfNatCastEqZero_mk S.property.2 _).trans <|
+            (WittVector.map_coeff f.hom.hom x 0).trans <|
+              congrArg f.hom.hom (WittVector.quotientPEquivOfNatCastEqZero_mk R.property.2 x).symm
 
 /-- `strictPRingWittVectorCompReductionIso` is the zeroth Witt coordinate. The source and target are
 given explicitly so that the left side is in `simp` normal form. -/

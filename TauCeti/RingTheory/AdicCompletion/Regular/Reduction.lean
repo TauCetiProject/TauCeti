@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.QuotSMulTop
 
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Exactness
+import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.QuotSMulTop
 
@@ -136,15 +137,8 @@ theorem RingHom.bijective_of_bijective_mod_regular {A B : Type*} [CommRing A] [C
   have hmap : (Ideal.span {a}).map f = Ideal.span {f a} := by
     rw [Ideal.map_span, Set.image_singleton]
   constructor
-  · algebraize [f]
-    have hreg : IsSMulRegular B a := fun x y h ↦ ha.left <| by
-      simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra] using h
-    refine hreg.injective_of_injective_quotSMulTop_map (f := Algebra.linearMap A B) <|
-      QuotSMulTop.map_injective_iff_comap_smul_top_le.2 fun x hx ↦ ?_
-    obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists ..).1 (Submodule.mem_comap.1 hx)
-    obtain ⟨z, rfl⟩ := hinj x ⟨y, by
-      simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra] using hy.symm⟩
-    exact Submodule.smul_mem_pointwise_smul z a ⊤ Submodule.mem_top
+  · refine f.injective_of_ker_le_span_singleton (ϖ := a) ha.left.isSMulRegular fun x hx ↦ ?_
+    exact Ideal.mem_span_singleton.2 <| hinj x <| by simp [RingHom.mem_ker.1 hx]
   · have : IsHausdorff ((Ideal.span {a}).map f) B := by rwa [hmap]
     refine surjective_of_mk_map_comp_surjective (I := Ideal.span {a}) f ?_
     rwa [hmap]
