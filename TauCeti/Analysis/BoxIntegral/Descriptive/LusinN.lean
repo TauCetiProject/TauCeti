@@ -9,15 +9,14 @@ public import TauCeti.Analysis.BoxIntegral.Descriptive.RestrictedVariation
 public import TauCeti.MeasureTheory.Function.LusinN.Basic
 import TauCeti.MeasureTheory.Function.Jacobian.ImageBound
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
-import TauCeti.Order.Interval.Set.OrdConnected
-import TauCeti.Topology.Order.OpenInterval
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # ACG* functions are VBG* and have Lusin's property (N)
 
 A function that is `AC*` on a set `E` is `VB*` on each piece of `E` of small diameter, so it is
 `VBG*` on `E`, and it has Lusin's property (N) on `E`: a null subset `Z` of `E` lies in an open
-set of small measure, and on each order-connected component `C` of that open set the oscillation
+set of small measure, and on each connected component `C` of that open set the oscillation
 of `F` over `E ∩ C` is controlled by the `AC*` condition. Both properties pass to countable unions,
 so an `ACG*` function is `VBG*` and has property (N). With the image estimate this gives the
 uniqueness theorem: an `ACG*` function on `[a, b]` with derivative `0` almost everywhere is
@@ -146,37 +145,36 @@ theorem AbsContStarOn.hasLusinN (h : AbsContStarOn F E) : HasLusinN F E := by
   obtain ⟨δ, hδ, h'⟩ := h.exists_sum_ediam_image_inter_le (ι := Set ℝ) (NNReal.coe_pos.2 hε)
   obtain ⟨G, hZG, hG, hGδ⟩ :=
     Z.exists_isOpen_lt_of_lt (ENNReal.ofReal δ) (by rwa [hZ, ENNReal.ofReal_pos])
-  -- the order-connected components of `G` through the points of `Z`
-  set 𝒞 := (fun x ↦ ordConnectedComponent G x) '' Z
-  have hdisj : 𝒞.PairwiseDisjoint id :=
-    (pairwiseDisjoint_range_ordConnectedComponent G).subset (image_subset_range _ _)
-  have hcount : 𝒞.Countable := hdisj.countable_of_isOpen
-    (by rintro _ ⟨x, -, rfl⟩; exact hG.ordConnectedComponent x)
-    (by rintro _ ⟨x, hx, rfl⟩; exact ⟨x, self_mem_ordConnectedComponent.2 (hZG hx)⟩)
-  have hcover : F '' Z ⊆ ⋃ C ∈ 𝒞, F '' (E ∩ C) := by
+  -- the connected components of `G`, countably many, through the points of `Z`
+  have := hG.countable_connectedComponents
+  have hcover : F '' Z ⊆ ⋃ c : ConnectedComponents G, F '' (E ∩ c.carrierIn) := by
     rintro _ ⟨x, hx, rfl⟩
-    exact mem_biUnion (mem_image_of_mem _ hx)
-      (mem_image_of_mem F ⟨hZE hx, self_mem_ordConnectedComponent.2 (hZG hx)⟩)
-  refine (measure_mono hcover).trans ((measure_biUnion_le _ hcount _).trans
+    refine mem_iUnion.2 ⟨ConnectedComponents.mk ⟨x, hZG hx⟩, mem_image_of_mem F ⟨hZE hx, ?_⟩⟩
+    rw [ConnectedComponents.carrierIn_mk]
+    exact mem_connectedComponentIn (hZG hx)
+  refine (measure_mono hcover).trans ((measure_iUnion_le _).trans
     (CompleteLattice.summable.tsum_le_of_sum_le fun s ↦ ?_))
-  set t := s.map (Function.Embedding.subtype (· ∈ 𝒞))
-  have ht : (t : Set (Set ℝ)) ⊆ 𝒞 := fun C hC ↦ by
-    obtain ⟨C', -, rfl⟩ := Finset.mem_map.1 hC
-    exact C'.property
+  -- the carriers of the components in `s`, as a finite family of disjoint intervals
+  set t := s.map ⟨ConnectedComponents.carrierIn, ConnectedComponents.carrierIn_injective⟩
   have hord : ∀ C ∈ t, C.OrdConnected := fun C hC ↦ by
-    obtain ⟨x, -, rfl⟩ := ht hC
-    infer_instance
+    obtain ⟨c, -, rfl⟩ := Finset.mem_map.1 hC
+    exact (ConnectedComponents.isPreconnected_carrierIn c).ordConnected
+  have hdisj : (t : Set (Set ℝ)).PairwiseDisjoint id := by
+    intro C hC D hD hCD
+    obtain ⟨c, -, rfl⟩ := Finset.mem_map.1 hC
+    obtain ⟨d, -, rfl⟩ := Finset.mem_map.1 hD
+    exact ConnectedComponents.pairwise_disjoint_carrierIn fun h ↦ hCD (congrArg _ h)
   have hvol : ∑ C ∈ t, volume C < ENNReal.ofReal δ := by
     have hU : ∑ C ∈ t, volume C = volume (⋃ C ∈ t, C) :=
-      (measure_biUnion_finset (hdisj.subset ht) fun C hC ↦ (hord C hC).measurableSet).symm
+      (measure_biUnion_finset hdisj fun C hC ↦ (hord C hC).measurableSet).symm
     rw [hU]
     refine lt_of_le_of_lt (measure_mono (iUnion₂_subset fun C hC ↦ ?_)) hGδ
-    obtain ⟨x, -, rfl⟩ := ht hC
-    exact ordConnectedComponent_subset
-  calc ∑ C ∈ s, volume (F '' (E ∩ C)) ≤ ∑ C ∈ t, Metric.ediam (F '' (E ∩ C)) := by
+    obtain ⟨c, -, rfl⟩ := Finset.mem_map.1 hC
+    exact ConnectedComponents.carrierIn_subset c
+  calc ∑ c ∈ s, volume (F '' (E ∩ c.carrierIn)) ≤ ∑ C ∈ t, Metric.ediam (F '' (E ∩ C)) := by
         rw [Finset.sum_map]
         exact Finset.sum_le_sum fun C _ ↦ Real.volume_le_diam _
-    _ ≤ ENNReal.ofReal ε := h' t id hord (hdisj.subset ht) hvol
+    _ ≤ ENNReal.ofReal ε := h' t id hord hdisj hvol
     _ = ε := ENNReal.ofReal_coe_nnreal
 
 /-- **`ACG*` gives property (N).** -/
