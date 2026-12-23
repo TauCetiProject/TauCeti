@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.SymmetricPower.Affine
 public import TauCeti.AlgebraicGeometry.Modules.SymmetricPower.Restriction
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Restriction
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Endofunctor
 
 /-!
 # Quasicoherence of symmetric powers
@@ -28,36 +28,16 @@ namespace TauCeti.AlgebraicGeometry
 
 universe u
 
-/-- Symmetric powers of quasicoherent modules on a spectrum are quasicoherent. -/
-private theorem isQuasicoherent_symmetricPower_spec {R : CommRingCat.{u}} (n : ℕ)
-    (M : (Spec R).Modules) [M.IsQuasicoherent] :
-    ((SheafOfModules.symmetricPower (Spec R).sheaf n).obj M).IsQuasicoherent := by
-  let eΓ := @asIso _ _ _ _ M.fromTildeΓ
-    (Scheme.Modules.isIso_fromTildeΓ_of_isQuasicoherent (R := R) M)
-  let e := tildeSymmetricPowerIso n ((moduleSpecΓFunctor (R := R)).obj M) ≪≫
-    (SheafOfModules.symmetricPower (Spec R).sheaf n).mapIso eΓ
-  exact (SheafOfModules.isQuasicoherent (Spec R).ringCatSheaf).prop_of_iso e inferInstance
-
-private theorem isQuasicoherent_symmetricPower_affine {X : Scheme.{u}} [IsAffine X]
-    (n : ℕ) (M : X.Modules) [M.IsQuasicoherent] :
-    ((SheafOfModules.symmetricPower X.sheaf n).obj M).IsQuasicoherent := by
-  have : (Scheme.Modules.restrict ((SheafOfModules.symmetricPower X.sheaf n).obj M)
-      X.isoSpec.inv).IsQuasicoherent :=
-    (SheafOfModules.isQuasicoherent (Spec Γ(X, ⊤)).ringCatSheaf).prop_of_iso
-      ((Scheme.Modules.restrictSymmetricPowerIso X.isoSpec.inv n).app M)
-      (isQuasicoherent_symmetricPower_spec n (M.restrict X.isoSpec.inv))
-  exact (Scheme.Modules.isQuasicoherent_restrict_iff_of_isIso _ X.isoSpec.inv).1 this
-
 /-- Every symmetric power of a quasicoherent module sheaf on an arbitrary scheme is
 quasicoherent. No finite-generation, flatness, or characteristic assumption is needed. -/
 instance _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_symmetricPower
     {X : Scheme.{u}} (n : ℕ) (M : X.Modules) [M.IsQuasicoherent] :
-    ((SheafOfModules.symmetricPower X.sheaf n).obj M).IsQuasicoherent := by
-  refine (Scheme.Modules.isQuasicoherent_iff_forall_affineOpens _).2 fun U ↦ ?_
-  have : IsAffine U.val.toScheme := U.property
-  exact (SheafOfModules.isQuasicoherent U.val.toScheme.ringCatSheaf).prop_of_iso
-    ((Scheme.Modules.restrictSymmetricPowerIso U.val.ι n).app M)
-    (isQuasicoherent_symmetricPower_affine n (M.restrict U.val.ι))
+    ((SheafOfModules.symmetricPower X.sheaf n).obj M).IsQuasicoherent :=
+  Scheme.Modules.isQuasicoherent_obj_of_restrictFunctorIso.{u}
+    (fun X ↦ SheafOfModules.symmetricPower X.sheaf n)
+    (fun f ↦ Scheme.Modules.restrictSymmetricPowerIso f n)
+    (fun {R} M ↦ (SheafOfModules.isQuasicoherent (Spec R).ringCatSheaf).prop_of_iso
+      (tildeSymmetricPowerIso n M) inferInstance) M
 
 namespace QuasicoherentSheaf
 

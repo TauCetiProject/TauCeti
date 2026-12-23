@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Pi
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.Algebra.Module.Submodule.ISupRange
 
@@ -467,6 +468,16 @@ theorem map_mem_weightSpace (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) {la
     (hm : m ∈ weightSpace D q M lam) : g m ∈ weightSpace D q N lam := fun y => by
   rw [← map_smul, hm y, g.map_smul_of_tower]
 
+/-- Let `σ` be a ring endomorphism of `U` which is semilinear along an endomorphism `τ` of `K` with
+`τ q = q⁻¹`, and which inverts the `K_y`. A map of `U`-modules which is semilinear along `σ` sends
+`M_λ` into `N_λ`. -/
+theorem map_mem_weightSpace_of_semilinear
+    {σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q} {τ : K →+* K}
+    (hτ : τ q = q⁻¹) (hc : ∀ c, σ (algebraMap K _ c) = algebraMap K _ (τ c))
+    (hk : ∀ y, σ (k D q y) = k D q (-y)) (g : M →ₛₗ[σ] N) {lam : X} {m : M}
+    (hm : m ∈ weightSpace D q M lam) : g m ∈ weightSpace D q N lam := fun y => by
+  simpa [hk, hτ, LinearMap.map_smulₛₗ_of_tower_of_map_algebraMap hc] using congrArg g (hm (-y))
+
 omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
 /-- If every word of length `l` in the `Eᵢ` kills `m`, so does every longer word. -/
 theorem list_prod_map_e_smul_eq_zero_of_le {m : M} {l : ℕ}
@@ -560,6 +571,12 @@ theorem InOint.of_surjective (g : N →ₗ[QuantizedEnvelopingAlgebra D q] M)
     (hg : Function.Surjective g) (h : InOint D q N) : InOint D q M :=
   .of_iSup_range (P := fun _ : Unit => N) (fun _ => g)
     (by rw [iSup_const, LinearMap.range_eq_top.mpr hg]) fun _ => h
+
+/-- Being a type-1 weight module depends only on the isomorphism class of the module. -/
+theorem isTypeOneWeightModule_congr (g : N ≃ₗ[QuantizedEnvelopingAlgebra D q] M) :
+    IsTypeOneWeightModule D q N ↔ IsTypeOneWeightModule D q M :=
+  ⟨.of_surjective g.toLinearMap g.surjective,
+    .of_surjective g.symm.toLinearMap g.symm.surjective⟩
 
 /-- A direct sum of type-1 weight modules is a type-1 weight module. -/
 theorem IsTypeOneWeightModule.directSum
