@@ -135,8 +135,8 @@ theorem IsExternalTensorWithCoefficientsIn.matrixCoefficient_mem {E₁ : Subcoal
     Comodule.matrixCoefficient φ x ∈
       LinearMap.range (TensorProduct.mapIncl E₁.toSubmodule E₂.toSubmodule) := by
   obtain ⟨M, N, _, _, _, _, hM, hN, ⟨e⟩⟩ := h
-  have hφ : φ = (φ ∘ₗ e.inv.toLinearMap) ∘ₗ e.hom.toLinearMap :=
-    LinearMap.ext fun y ↦ congrArg φ ((isoToLinearEquiv R _ e).symm_apply_apply y).symm
+  have hφ : φ = (φ ∘ₗ e.inv.toLinearMap) ∘ₗ e.hom.toLinearMap := by
+    rw [LinearMap.comp_assoc, ← toLinearMap_comp, e.hom_inv_id, toLinearMap_id, LinearMap.comp_id]
   rw [hφ, ← Comodule.matrixCoefficient_map]
   exact Comodule.matrixCoefficient_externalTensor_mem_range_mapIncl hM hN _ _
 
@@ -215,9 +215,16 @@ theorem isExternalTensorResolution_corestrict_freeResolution (i₁ : D₁ →ₗ
     obtain ⟨K, _, _, ⟨e⟩⟩ := exists_freeResolution_X_iso.{u, max v₁ v₂, w} V n
     exact (isExternalTensorWithCoefficientsIn_corestrict_free.{u, v₁, v₂, w} i₁ i₂ K).of_iso
       ((corestrict (Coalgebra.TensorProduct.map i₁ i₂)).mapIso e.symm)
+  -- By definition, `corestrict` changes neither the underlying modules nor the underlying functions
+  -- of morphisms (`corestrict_obj` and `corestrict_map_apply`). So each of the remaining conditions
+  -- is the condition for the free resolution itself.
   surjective := freeResolutionAugmentation_surjective.{u, max v₁ v₂, w} V
-  exact_zero := freeResolution_exact_zero.{u, max v₁ v₂, w} V
-  exact_succ n := freeResolution_exact_succ.{u, max v₁ v₂, w} V n
+  exact_zero := by
+    rw [Functor.mapHomologicalComplex_obj_d]
+    exact freeResolution_exact_zero.{u, max v₁ v₂, w} V
+  exact_succ n := by
+    rw [Functor.mapHomologicalComplex_obj_d, Functor.mapHomologicalComplex_obj_d]
+    exact freeResolution_exact_succ.{u, max v₁ v₂, w} V n
 
 /-- A resolution of `V` is a resolution of every comodule isomorphic to `V`. -/
 theorem IsExternalTensorResolution.comp_iso {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂}
@@ -226,9 +233,13 @@ theorem IsExternalTensorResolution.comp_iso {E₁ : Subcoalgebra R B₁} {E₂ :
     (h : IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K ε) (e : V ≅ W) :
     IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K (ε ≫ e.hom) where
   isExternalTensor_X := h.isExternalTensor_X
-  surjective := (isoToLinearEquiv R _ e).surjective.comp h.surjective
-  exact_zero := h.exact_zero.comp_injective (isoToLinearEquiv R _ e)
-    (isoToLinearEquiv R _ e).injective (map_zero _)
+  surjective := by
+    rw [ConcreteCategory.coe_comp]
+    exact (ConcreteCategory.bijective_of_isIso e.hom).surjective.comp h.surjective
+  exact_zero := by
+    rw [ConcreteCategory.coe_comp]
+    exact h.exact_zero.comp_injective _ (ConcreteCategory.bijective_of_isIso e.hom).injective
+      (map_zero _)
   exact_succ := h.exact_succ
 
 end FiniteProjective

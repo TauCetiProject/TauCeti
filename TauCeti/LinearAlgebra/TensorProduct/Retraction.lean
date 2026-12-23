@@ -27,8 +27,8 @@ inverse.
 
 ## Main results
 
-* `TensorProduct.AlgebraTensorModule.leftInverse_map`: the tensor product of retractions is a
-  retraction of the tensor product of the maps.
+* `TensorProduct.AlgebraTensorModule.leftInverse_map`, `TensorProduct.leftInverse_map`: the tensor
+  product of retractions is a retraction of the tensor product of the maps.
 * `LinearMap.comp_mk_apply_of_leftInverse_baseChange`,
   `LinearMap.exists_leftInverse_baseChange_iff`,
   `LinearMap.exists_leftInverse_baseChange_iff_exists_leftInverse_restrictScalars`: `A`-linear
@@ -71,6 +71,17 @@ theorem leftInverse_map {R A M N P Q : Type*} [CommSemiring R] [Semiring A] [Alg
     LinearMap.ext (f := g' ∘ₗ f') (g := .id) h', map_id, LinearMap.id_apply]
 
 end TensorProduct.AlgebraTensorModule
+
+/-- The tensor product of left inverses of two linear maps `f` and `f'` is a left inverse of
+`TensorProduct.map f f'`. -/
+theorem TensorProduct.leftInverse_map {R M N P Q : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid P] [Module R P]
+    [AddCommMonoid N] [Module R N] [AddCommMonoid Q] [Module R Q]
+    {f : M →ₗ[R] P} {g : P →ₗ[R] M} {f' : N →ₗ[R] Q} {g' : Q →ₗ[R] N}
+    (h : Function.LeftInverse g f) (h' : Function.LeftInverse g' f') :
+    Function.LeftInverse (map g g') (map f f') := by
+  rw [← AlgebraTensorModule.map_eq, ← AlgebraTensorModule.map_eq]
+  exact AlgebraTensorModule.leftInverse_map h h'
 
 namespace LinearMap
 

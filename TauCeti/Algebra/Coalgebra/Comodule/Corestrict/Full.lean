@@ -44,6 +44,8 @@ variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C] [
 
 /-- Corestriction preserves addition of comodule morphisms. -/
 instance : (corestrict.{u, v, w, x} f).Additive where
+  -- By definition, corestriction keeps the underlying linear map of a morphism
+  -- (`corestrict_map_toLinearMap`), and morphisms are added on underlying linear maps.
   map_add := rfl
 
 end CommRing

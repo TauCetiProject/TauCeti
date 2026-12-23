@@ -55,7 +55,7 @@ private theorem FG.exists_end_eq_self [IsNoetherianRing R] (hP : P.FG) :
       have hw' : (σ w).support ⊆ s := Finset.subset_biUnion_of_mem (fun v ↦ (σ v).support) hw
       rw [he, ← hσ, LinearMap.comp_apply, Finsupp.linearCombination_apply,
         Finsupp.sum_of_support_subset _ hw' _ (by simp)]
-      rfl
+      simp only [_root_.id]
     simpa using LinearMap.eqOn_span key hav
 
 /-- The saturation of a finitely generated submodule of a projective module over a noetherian

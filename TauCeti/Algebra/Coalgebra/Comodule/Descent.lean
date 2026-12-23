@@ -140,8 +140,9 @@ theorem exists_corestrict_eq_of_leftInverse (f : C →ₗc[R] D) {r : D →ₗ[R
     (hr : Function.LeftInverse r f)
     (h : ∀ m, coact (R := R) (C := D) m ∈ LinearMap.range (f.toLinearMap.lTensor M)) :
     ∃ σ : Comodule R C M, (letI := σ; Corestrict f) = (inferInstance : Comodule R D M) := by
-  have hrf : Function.LeftInverse (r.lTensor M) (f.toLinearMap.lTensor M) :=
-    TensorProduct.AlgebraTensorModule.leftInverse_map (f := .id) (g := .id) (fun _ ↦ rfl) hr
+  have hrf : Function.LeftInverse (r.lTensor M) (f.toLinearMap.lTensor M) := by
+    rw [LinearMap.lTensor_def, LinearMap.lTensor_def]
+    exact TensorProduct.leftInverse_map (f := .id) (g := .id) (fun _ ↦ rfl) hr
   have hρ : f.toLinearMap.lTensor M ∘ₗ r.lTensor M ∘ₗ coact (R := R) (C := D) =
       coact (R := R) (C := D) (M := M) := by
     ext m
@@ -149,8 +150,8 @@ theorem exists_corestrict_eq_of_leftInverse (f : C →ₗc[R] D) {r : D →ₗ[R
     rw [LinearMap.comp_apply, LinearMap.comp_apply, ← ht, hrf t]
   have hi : Function.Injective (TensorProduct.map (LinearMap.id : M →ₗ[R] M)
       (TensorProduct.map f.toLinearMap f.toLinearMap)) :=
-    (TensorProduct.AlgebraTensorModule.leftInverse_map (f := .id) (g := .id) (fun _ ↦ rfl)
-      (TensorProduct.AlgebraTensorModule.leftInverse_map hr hr)).injective
+    (TensorProduct.leftInverse_map (f := .id) (g := .id) (fun _ ↦ rfl)
+      (TensorProduct.leftInverse_map hr hr)).injective
   exact ⟨comoduleOfFactor f _ hi hρ, corestrict_eq_of_factor f _ hρ⟩
 
 end CoalgHom
