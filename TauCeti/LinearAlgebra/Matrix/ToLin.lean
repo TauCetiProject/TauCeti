@@ -561,15 +561,8 @@ theorem symm_apply_eq_sum_inv_toMatrix_mulVec_smul {R V ι : Type*} [CommRing R]
       LinearMap.toMatrix (Pi.basisFun R ι) b e.symm.toLinearMap :=
     Matrix.inv_eq_right_inv (by
       simpa using e.map_toMatrix_mul_map_toMatrix_symm b (Pi.basisFun R ι) (RingHom.id R))
-  rw [hinv]
-  have happ := LinearMap.congr_fun
-    (Matrix.toLin_toMatrix (Pi.basisFun R ι) b e.symm.toLinearMap) v
-  rw [Matrix.toLin_apply] at happ
-  have hre : (Pi.basisFun R ι).repr v = v := by
-    ext i
-    simp
-  rw [hre] at happ
-  simpa using happ.symm
+  rw [hinv, LinearMap.sum_toMatrix_mulVec_smul]
+  exact congrArg e.symm ((Pi.basisFun R ι).sum_repr v).symm
 
 /-- **Inverting a linear equivalence of coordinate vectors by its matrix.** Over a commutative
 semiring, the coordinates of `y` are recovered from `e y` by the matrix of `e⁻¹`, with entries

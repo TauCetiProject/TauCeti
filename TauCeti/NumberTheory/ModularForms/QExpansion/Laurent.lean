@@ -646,56 +646,50 @@ when its full Laurent expansion is zero. No periodicity assumption is required. 
 theorem eq_zero_of_laurentQExpansion_eq_zero (hh : 0 < h)
     (hf : MeromorphicAt (cuspFunction h f) 0) (hfhol : MDiff f)
     (hz : laurentQExpansion h f = 0) : f = 0 := by
-  have ht : Tendsto (fun τ : ℍ ↦ Periodic.qParam h τ) atImInfty (𝓝[≠] 0) :=
-    tendsto_nhdsWithin_iff.mpr ⟨qParam_tendsto_atImInfty hh,
-      .of_forall fun τ ↦ Periodic.qParam_ne_zero _⟩
-  have high := ht.eventually ((laurentQExpansion_eq_zero_iff hf).mp hz)
-  -- Expose the eventual cusp-germ equality as a height condition on the upper half-plane.
-  change {τ : ℍ | cuspFunction h f (Periodic.qParam h τ) = 0} ∈ atImInfty at high
-  obtain ⟨A, hA⟩ := (UpperHalfPlane.atImInfty_mem _).mp high
-  let B := max A 0
-  let z : ℂ := Complex.I * (B + 1)
-  have hq : Periodic.qParam h z ∈ Complex.slitPlane := by
-    have he : 2 * (Real.pi : ℂ) * Complex.I * z / (h : ℂ) =
-        ((-2 * Real.pi * (B + 1) / h : ℝ) : ℂ) := by
-      dsimp only [z]
-      push_cast
-      ring_nf
-      simp
-      ring
-    rw [Periodic.qParam, he, ← Complex.ofReal_exp]
-    exact Complex.ofReal_mem_slitPlane.mpr (Real.exp_pos _)
-  let z₀ := Periodic.invQParam h (Periodic.qParam h z)
-  obtain ⟨m, hm⟩ := Periodic.qParam_left_inv_mod_period hh.ne' z
-  -- The logarithmic inverse can shift the real part by an integral period, but preserves height.
-  have hz₀im : z₀.im = B + 1 := by
-    rw [show z₀ = z + m * h by exact hm]
-    simp [z]
-  have hB : 0 ≤ B := le_max_right _ _
-  have hz₀pos : 0 < z₀.im := by rw [hz₀im]; linarith
-  have hheight : ∀ᶠ z' in 𝓝 z₀, B < z'.im :=
-    (isOpen_lt continuous_const Complex.continuous_im).mem_nhds (by
-      change B < z₀.im
-      rw [hz₀im]
-      linarith)
+  have hzero : ∀ᶠ q in 𝓝[≠] (0 : ℂ), cuspFunction h f q = 0 :=
+    (laurentQExpansion_eq_zero_iff hf).mp hz
+  have hzero_nhds : ∀ᶠ q in 𝓝 (0 : ℂ), q ≠ 0 → cuspFunction h f q = 0 := by
+    filter_upwards [eventually_nhdsWithin_iff.mp hzero] with q hq hq0
+    exact hq (Set.mem_compl_singleton_iff.mpr hq0)
+  obtain ⟨ε, hε, hεzero⟩ := Metric.eventually_nhds_iff.mp hzero_nhds
+  let r : ℝ := min ε 1 / 2
+  let q : ℂ := r
+  have hr : 0 < r := div_pos (lt_min hε zero_lt_one) zero_lt_two
+  have hrε : r < ε := by
+    dsimp only [r]
+    nlinarith [min_le_left ε 1, lt_min hε zero_lt_one]
+  have hr1 : r < 1 := by
+    dsimp only [r]
+    nlinarith [min_le_right ε 1, lt_min hε zero_lt_one]
+  have hq0 : q ≠ 0 := by simpa only [q, Complex.ofReal_ne_zero] using hr.ne'
+  have hq1 : ‖q‖ < 1 := by
+    simpa only [q, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr] using hr1
+  have hqball : q ∈ Metric.ball (0 : ℂ) ε := by
+    rw [Metric.mem_ball, dist_zero_right]
+    simpa only [q, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr] using hrε
+  have hqslit : q ∈ Complex.slitPlane := by
+    simpa only [q] using Complex.ofReal_mem_slitPlane.mpr hr
+  have hcusp : cuspFunction h f =ᶠ[𝓝 q] 0 := by
+    filter_upwards [Metric.isOpen_ball.mem_nhds hqball, eventually_ne_nhds hq0]
+      with q' hq' hq'0
+    exact hεzero (by simpa only [Metric.mem_ball, dist_zero_right] using hq') hq'0
+  let z₀ := Periodic.invQParam h q
+  have hz₀pos : 0 < z₀.im := Periodic.im_invQParam_pos_of_norm_lt_one hh hq1 hq0
+  have hcomp : ∀ᶠ q' in 𝓝 q, (f ∘ ofComplex) (Periodic.invQParam h q') = 0 := by
+    filter_upwards [hcusp, Complex.isOpen_slitPlane.mem_nhds hqslit]
+      with q' hq' hqslit'
+    have hq0' := Complex.slitPlane_ne_zero hqslit'
+    rw [Function.comp_apply, ← cuspFunction_of_ne_zero (h := h) hq0' f,
+      hq', Pi.zero_apply]
   have hlocal : f ∘ ofComplex =ᶠ[𝓝 z₀] 0 := by
-    -- Reuse the local inverse theorem on the slit plane instead of reopening the logarithm branch.
-    filter_upwards [hheight, Periodic.invQParam_qParam_eventuallyEq hh.ne' hq]
-      with z' hz' hinv
-    let τ : ℍ := ⟨z', lt_of_le_of_lt hB hz'⟩
-    have hv := hA τ (le_trans (le_max_left A 0) hz'.le)
-    change cuspFunction h f (Periodic.qParam h z') = 0 at hv
-    rw [cuspFunction_of_ne_zero (Periodic.qParam_ne_zero (h := h) z'), hinv] at hv
-    exact hv
+    rw [← UpperHalfPlane.map_invQParam_nhds h hh.ne' hqslit]
+    exact hcomp
   let τ₀ : ℍ := ⟨z₀, hz₀pos⟩
   apply UpperHalfPlane.eq_of_eventuallyEq (τ := τ₀)
     ((UpperHalfPlane.mdifferentiable_iff.mp hfhol).analyticOnNhd isOpen_upperHalfPlaneSet)
     analyticOnNhd_const
   have hcoe : Tendsto ((↑·) : ℍ → ℂ) (𝓝 τ₀) (𝓝 z₀) := by
-    -- Pull the complex neighbourhood equality back along the canonical coercion from `ℍ`.
-    have hc := UpperHalfPlane.continuous_coe.continuousAt (x := τ₀)
-    change Tendsto ((↑·) : ℍ → ℂ) (𝓝 τ₀) (𝓝 z₀) at hc
-    exact hc
+    simpa only [τ₀, UpperHalfPlane.coe_mk] using UpperHalfPlane.continuous_coe.tendsto τ₀
   filter_upwards [hcoe.eventually hlocal] with τ hτ
   simpa only [Function.comp_apply, ofComplex_apply, Pi.zero_apply] using hτ
 
