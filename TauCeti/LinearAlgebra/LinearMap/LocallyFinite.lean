@@ -58,6 +58,7 @@ theorem isLocallyFinite_iff :
   (Iff.rfl)
 
 /-- Every semilinear endomorphism of a finitely generated module is locally finite. -/
+@[simp]
 theorem isLocallyFinite_of_finite [Module.Finite R M] : f.IsLocallyFinite :=
   fun _ ↦ ⟨⊤, Module.Finite.fg_top, le_top, mem_top⟩
 

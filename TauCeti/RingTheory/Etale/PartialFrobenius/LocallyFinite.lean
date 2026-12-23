@@ -9,17 +9,17 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.LinearAlgebra.LinearMap.LocallyFinite
+import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
-import Mathlib.RingTheory.NoetherNormalization
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Etale.NoetherianDescent
 import TauCeti.RingTheory.Flat.Models
-import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.IsTensorProduct.Pushout
 import TauCeti.RingTheory.MvPolynomial.IntegralTotalDegree
+import TauCeti.RingTheory.NoetherNormalization
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.Reduced
@@ -76,43 +76,6 @@ variable {K Ω A R B : Type*} [Field K] [Field Ω] [Algebra K Ω]
   [CommRing B] [Algebra R B] [Module.Finite R B]
   [Algebra Ω B] [IsScalarTower Ω R B] [Algebra A B] [IsScalarTower A R B]
 
-attribute [local instance] MvPolynomial.algebraMvPolynomial in
-/-- Noether normalization of `R`: if `A` is a domain of finite type over `K`, then `R` is finite and
-torsion-free over a polynomial ring over `Ω` whose variables map into the image of `A`. -/
-private theorem exists_mvPolynomial [Algebra.IsPushout K Ω A R] [IsDomain A]
-    [Algebra.FiniteType K A] :
-    ∃ (n : ℕ) (f : MvPolynomial (Fin n) Ω →ₐ[Ω] R), f.Finite ∧
-      (∀ i, ∃ a : A, f (X i) = algebraMap A R a) ∧
-      letI := f.toAlgebra; Module.IsTorsionFree (MvPolynomial (Fin n) Ω) R := by
-  obtain ⟨n, g, hg, hgf⟩ := exists_finite_inj_algHom_of_fg K A
-  let P := MvPolynomial (Fin n) K
-  let P' := MvPolynomial (Fin n) Ω
-  let : Algebra P A := g.toAlgebra
-  have : IsScalarTower K P A := .of_algebraMap_eq fun c ↦ (g.commutes c).symm
-  let f : P' →ₐ[Ω] R := aeval fun i ↦ algebraMap A R (g (X i))
-  let : Algebra P' R := f.toAlgebra
-  have : IsScalarTower Ω P' R := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
-  let : Algebra P R := ((algebraMap A R).comp (algebraMap P A)).toAlgebra
-  have : IsScalarTower P A R := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower K P R := .to₁₂₄ K P A R
-  have hP : (IsScalarTower.toAlgHom K P R) =
-      (f.restrictScalars K).comp (IsScalarTower.toAlgHom K P P') :=
-    MvPolynomial.algHom_ext fun i ↦ by
-      simp [f, P, P', RingHom.algebraMap_toAlgebra]
-  have : IsScalarTower P P' R := .of_algebraMap_eq fun p ↦ congr($hP p)
-  have : IsScalarTower K P' R := .to₁₃₄ K Ω P' R
-  have : Algebra.IsPushout K A Ω R := .symm inferInstance
-  have : Algebra.IsPushout P A P' R := (Algebra.IsPushout.comp_iff K P Ω P').1 this
-  have : Module.Finite P A := RingHom.finite_algebraMap.1 hgf
-  have : FaithfulSMul P A := (faithfulSMul_iff_algebraMap_injective P A).2 hg
-  have : Module.Flat P P' :=
-    .isBaseChange K P Ω P' (Algebra.IsPushout.out (R := K) (S := P) (R' := Ω) (S' := P'))
-  have := Module.IsTorsionFree.tensorProduct_of_flat P P' A
-  have : Algebra.IsPushout P P' A R := .symm inferInstance
-  let e := Algebra.IsPushout.equiv P P' A R
-  exact ⟨n, f, RingHom.finite_algebraMap.2 (.of_isPushout P A P' R), fun i ↦
-    ⟨g (X i), by simp [f]⟩, e.symm.injective.moduleIsTorsionFree _ (map_smul e.symm)⟩
-
 /-- The iterates of `φ` on `b` are roots of monic polynomials with coefficients of bounded total
 degree: `φ` transforms an equation of `b` by applying `σ` to the coefficients in `Ω`. -/
 private theorem exists_monic_iterate {n : ℕ} {f : MvPolynomial (Fin n) Ω →ₐ[Ω] R} (hf : f.Finite)
@@ -150,7 +113,8 @@ private theorem isLocallyFinite_of_isDomain [Algebra.IsPushout K Ω A R] [Algebr
     {σ : Ω →+* Ω} (F : B →ₛₗ[σ] B) {φ : B →+* B} (hF : ∀ b, F b = φ b)
     (hφA : ∀ a : A, φ (algebraMap A B a) = algebraMap A B a) :
     F.IsLocallyFinite := by
-  obtain ⟨n, f, hf, hfA, hfR⟩ := exists_mvPolynomial (K := K) (Ω := Ω) (A := A) (R := R)
+  obtain ⟨n, g, f, -, -, hf, hfg, hfR⟩ :=
+    Algebra.FiniteType.exists_finite_isTorsionFree_mvPolynomial_of_isPushout K Ω A R
   let P := MvPolynomial (Fin n) Ω
   let : Algebra P R := f.toAlgebra
   let : Algebra P B := ((algebraMap R B).comp f.toRingHom).toAlgebra
@@ -170,7 +134,7 @@ private theorem isLocallyFinite_of_isDomain [Algebra.IsPushout K Ω A R] [Algebr
   refine LinearMap.isLocallyFinite_of_forall_fg_span_iterate fun b ↦ ?_
   have hφΩ (c : Ω) : φ (algebraMap Ω B c) = algebraMap Ω B (σ c) := by
     rw [← hF, F.map_algebraMap_of_map_one (by rw [hF, map_one])]
-  obtain ⟨m, hm⟩ := exists_monic_iterate hf hfA hφA hφΩ b
+  obtain ⟨m, hm⟩ := exists_monic_iterate hf (fun i ↦ ⟨_, hfg i⟩) hφA hφΩ b
   refine fg_span_of_forall_exists_monic (ι := Fin n) m ?_
   rintro _ ⟨j, rfl⟩
   rw [show ⇑F = φ from funext hF]
