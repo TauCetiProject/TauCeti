@@ -9,7 +9,6 @@ public import Mathlib.Probability.Distributions.Binomial
 public import TauCeti.Probability.RandomWalk.Simple
 public import TauCeti.Probability.IndependentSeries.PartialSum
 import TauCeti.Analysis.Normed.Module.RademacherSum.SimpleRandomWalk
-import TauCeti.Data.Set.Pi
 import TauCeti.Algebra.BigOperators.Ring.Int
 import TauCeti.Data.Set.Pi
 import TauCeti.MeasureTheory.Group.Arithmetic
@@ -24,8 +23,7 @@ probability at time `2 * n` is `n.centralBinom / 4 ^ n`.
 Almost surely the position at time `n` is `n - 2 * j` for some `j ≤ n`. A path event determined
 by finitely many steps has the same probability for every simple random walk.
 The position at time `m` is `2 * k - m` with the probability that a binomial variable of parameters
-`m` and `1 / 2` is `k` (`IsSimpleRandomWalk.measureReal_partialSum_eq_binomial`). Every event about
-finitely many positions is null measurable (`IsSimpleRandomWalk.nullMeasurableSet_setOf`).
+`m` and `1 / 2` is `k` (`IsSimpleRandomWalk.measureReal_partialSum_eq_binomial`).
 
 The counting input is `TauCeti.card_filter_sum_units_eq_card_sub_two_mul_eq_choose`.
 The probabilistic formulas are those of R. Durrett, *Probability: Theory and Examples*,
@@ -46,17 +44,6 @@ theorem IsSimpleRandomWalk.aemeasurable_partialSum (h : IsSimpleRandomWalk P ξ)
     AEMeasurable (partialSum ξ n) P :=
   (aestronglyMeasurable_partialSum fun i _ ↦
     (h.hasLaw i).aemeasurable.aestronglyMeasurable).aemeasurable
-
-/-- An event about the positions of a simple random walk up to time `n` is null measurable. -/
-theorem IsSimpleRandomWalk.nullMeasurableSet_setOf (h : IsSimpleRandomWalk P ξ) {n : ℕ}
-    {q : (ℕ → ℤ) → Prop} (hq : ∀ s t, (∀ j ≤ n, s j = t j) → q s → q t) :
-    NullMeasurableSet {ω | q (partialSum ξ · ω)} P := by
-  have hmeas : MeasurableSet {s : ℕ → ℤ | q s} := by
-    rw [Set.setOf_eq_preimage_restrict (n := n + 1) fun s t hst ↦
-      hq s t fun j hj ↦ hst j (Nat.lt_succ_of_le hj)]
-    exact (by fun_prop : Measurable fun (s : ℕ → ℤ) (i : Fin (n + 1)) ↦ s i)
-      (Set.to_countable _).measurableSet
-  exact (aemeasurable_pi_iff.2 h.aemeasurable_partialSum).nullMeasurable hmeas
 
 /-- Almost surely, the position at time `n` is `n - 2 * j` for some number `j ≤ n` of
 down-steps. -/

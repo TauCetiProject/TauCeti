@@ -37,12 +37,11 @@ example (h : IsSimpleRandomWalk P ξ) {y : ℕ → ℕ} {x : ℝ}
     tendsto_atTop_mono (fun i ↦ by rw [id]; omega) tendsto_id
   have hk : Tendsto (fun i : ℕ ↦ ((2 * i + 2 : ℕ) : ℝ) / ((4 * i + 3 : ℕ) : ℝ)) atTop
       (𝓝 (1 / 2)) := by
-    have hinv := ((tendsto_natCast_atTop_atTop (R := ℝ)).comp hn).const_div_atTop (1 / 2)
-    refine (add_zero (1 / 2 : ℝ) ▸ hinv.const_add (1 / 2)).congr fun i ↦ ?_
-    simp only [Function.comp_apply]
+    have hlim := tendsto_add_mul_div_add_mul_atTop_nhds (2 : ℝ) 3 2 (d := 4) (by norm_num)
+    rw [show (2 / 4 : ℝ) = 1 / 2 by norm_num] at hlim
+    refine hlim.congr fun i ↦ ?_
     push_cast
-    field_simp
-    ring
+    rw [add_comm (2 : ℝ), add_comm (3 : ℝ)]
   have hlim := h.tendsto_pow_mul_cond_real_forall_partialSum_eq (p := 0) hn
     (.of_forall fun i ↦ ⟨2 * i + 1, by ring⟩) (k := fun i _ ↦ 2 * i + 2) (y := fun i _ ↦ 2 * y i)
     (t := fun _ ↦ 1 / 2) (x := fun _ ↦ x)

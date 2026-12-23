@@ -75,6 +75,46 @@ theorem measure_setOf_and_add_partialSum_shift_eq_mul (hind : iIndepFun ξ P)
     (q := fun s ↦ r fun j ↦ u + ∑ i ∈ range j, s i) (fun s t h ↦ hp _ _ (hsum x h)) hq,
     hind.measure_setOf_comp_eq hident (add_right_injective a) hq]
 
+/-- Splitting a constrained path at the last prescribed time `k p`, at which it is at `y p`. The
+walk stays in `A` before time `k p + b` and is at `z` at time `k p + d`. For `b = 0` the constraint
+does not include time `k p`, so `y p ∈ A` is assumed. -/
+private theorem measure_forall_lt_add_mem_and_forall_eq_mul (hind : iIndepFun ξ P)
+    (hident : ∀ i, IdentDistrib (ξ i) (ξ 0) P P) (A : Set α) (x z : α) {p b d : ℕ}
+    {k : Fin (p + 1) → ℕ} (hk : ∀ i, k i ≤ k (Fin.last p)) {y : Fin (p + 1) → α}
+    (hy : b = 0 → y (Fin.last p) ∈ A) :
+    P {ω | ((∀ j < k (Fin.last p) + b, x + partialSum ξ j ω ∈ A) ∧
+        x + partialSum ξ (k (Fin.last p) + d) ω = z) ∧ ∀ i, x + partialSum ξ (k i) ω = y i} =
+      P {ω | (∀ j ≤ k (Fin.last p), x + partialSum ξ j ω ∈ A) ∧
+          ∀ i, x + partialSum ξ (k i) ω = y i} *
+        P {ω | (∀ j < b, y (Fin.last p) + partialSum ξ j ω ∈ A) ∧
+          y (Fin.last p) + partialSum ξ d ω = z} := by
+  set a := k (Fin.last p)
+  have hM := hind.measure_setOf_and_add_partialSum_shift_eq_mul hident (a := a) (m := max b d) x
+    (u := y (Fin.last p))
+    (p := fun s ↦ (∀ j ≤ a, s j ∈ A) ∧ ∀ i, s (k i) = y i)
+    (r := fun s ↦ (∀ j < b, s j ∈ A) ∧ s d = z)
+    (fun s t h hs ↦ ⟨fun j hj ↦ h j hj ▸ hs.1 j hj, fun i ↦ h _ (hk i) ▸ hs.2 i⟩)
+    (fun s hs ↦ hs.2 (Fin.last p))
+    (fun s t h hs ↦ ⟨fun j hj ↦ h j (by omega) ▸ hs.1 j hj, h d (le_max_right b d) ▸ hs.2⟩)
+  beta_reduce at hM
+  rw [← hM]
+  congr 1
+  ext ω
+  simp only [Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨⟨hA, hz⟩, hky⟩
+    refine ⟨⟨fun j hj ↦ ?_, hky⟩, fun j hj ↦ hA _ (by omega), hz⟩
+    by_cases hjb : j < a + b
+    · exact hA j hjb
+    · obtain rfl : j = a := by omega
+      exact (hky (Fin.last p)).symm ▸ hy (by omega)
+  · rintro ⟨⟨hA, hky⟩, hA', hz⟩
+    refine ⟨⟨fun j hj ↦ ?_, hz⟩, hky⟩
+    rcases le_total j a with hja | hja
+    · exact hA j hja
+    · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hja
+      exact hA' i (by omega)
+
 /-- **The positions at finitely many times of a walk that stays in `A`.** For times
 `k 0 ≤ ⋯ ≤ k p`, the walk started at `x` stays in `A` up to time `k p` and is at `y i` at each
 time `k i` with probability the product, over the gaps between consecutive times, of the
@@ -91,39 +131,19 @@ theorem measure_forall_mem_and_forall_add_partialSum_eq (hind : iIndepFun ξ P)
   induction p with
   | zero => simp [Fin.forall_fin_one]
   | succ p ih =>
-    -- Split the path at the last but one time `a`; the last gap is `d`.
-    set a := k (Fin.last p).castSucc
-    set d := k (Fin.last (p + 1)) - a with hd
-    have had : a + d = k (Fin.last (p + 1)) := Nat.add_sub_cancel' (hk (Fin.le_last _))
-    have hka (i : Fin (p + 1)) : k i.castSucc ≤ a := hk (Fin.castSucc_le_castSucc_iff.2 i.le_last)
-    have hM := hind.measure_setOf_and_add_partialSum_shift_eq_mul hident (a := a) (m := d) x
-      (u := y (Fin.last p).castSucc)
-      (p := fun s ↦ (∀ j ≤ a, s j ∈ A) ∧ ∀ i : Fin (p + 1), s (k i.castSucc) = y i.castSucc)
-      (r := fun s ↦ (∀ j ≤ d, s j ∈ A) ∧ s d = y (Fin.last (p + 1)))
-      (fun s t h hs ↦ ⟨fun j hj ↦ h j hj ▸ hs.1 j hj, fun i ↦ h _ (hka i) ▸ hs.2 i⟩)
-      (fun s hs ↦ hs.2 (Fin.last p))
-      (fun s t h hs ↦ ⟨fun j hj ↦ h j hj ▸ hs.1 j hj, h d le_rfl ▸ hs.2⟩)
-    have hset : {ω | (∀ j ≤ k (Fin.last (p + 1)), x + partialSum ξ j ω ∈ A) ∧
-          ∀ i, x + partialSum ξ (k i) ω = y i} =
-        {ω | ((∀ j ≤ a, x + partialSum ξ j ω ∈ A) ∧
-            ∀ i : Fin (p + 1), x + partialSum ξ (k i.castSucc) ω = y i.castSucc) ∧
-          (∀ j ≤ d, x + partialSum ξ (a + j) ω ∈ A) ∧
-            x + partialSum ξ (a + d) ω = y (Fin.last (p + 1))} := by
-      ext ω
-      simp only [Set.mem_ofPred_eq, Fin.forall_fin_succ' (n := p + 1), ← had]
-      constructor
-      · rintro ⟨hA, hy, hlast⟩
-        exact ⟨⟨fun j hj ↦ hA j (by omega), hy⟩, fun j hj ↦ hA _ (by omega), hlast⟩
-      · rintro ⟨⟨hA, hy⟩, hA', hlast⟩
-        refine ⟨fun j hj ↦ ?_, hy, hlast⟩
-        rcases le_total j a with hja | hja
-        · exact hA j hja
-        · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hja
-          exact hA' i (by omega)
-    beta_reduce at hM
-    rw [hset, hM, ih (k := fun i ↦ k i.castSucc) (hk.comp Fin.strictMono_castSucc.monotone)
-      fun i ↦ y i.castSucc, Fin.prod_univ_castSucc, mul_assoc]
-    simp only [Fin.castSucc_zero, Fin.succ_castSucc, Fin.succ_last, hd, a]
+    -- Split the path at the last but one time; the last gap is `d`.
+    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (hk (Fin.le_last (Fin.last p).castSucc))
+    have hk' : Monotone fun i : Fin (p + 1) ↦ k i.castSucc :=
+      hk.comp Fin.strictMono_castSucc.monotone
+    have hsplit := hind.measure_forall_lt_add_mem_and_forall_eq_mul hident A x
+      (y (Fin.last (p + 1))) (b := d + 1) (d := d) (fun i ↦ hk' i.le_last)
+      (y := fun i ↦ y i.castSucc) (by simp)
+    simp only [← add_assoc, Nat.lt_add_one_iff, ← hd] at hsplit
+    rw [ih hk' fun i ↦ y i.castSucc] at hsplit
+    simp only [Fin.forall_fin_succ' (n := p + 1), Fin.prod_univ_castSucc, Fin.succ_castSucc,
+      Fin.succ_last, ← mul_assoc, hd, Nat.add_sub_cancel_left] at hsplit ⊢
+    rw [← Fin.castSucc_zero, ← hsplit]
+    simp only [and_assoc, and_comm, and_left_comm]
 
 /-- **The positions of a walk that stays in `A` before a final time.** For times
 `k 0 ≤ ⋯ ≤ k p ≤ n` and `y p ∈ A`, the walk started at `x` stays in `A` before time `n`, is at `z`
@@ -144,31 +164,8 @@ theorem measure_forall_lt_mem_and_add_partialSum_eq_and_forall (hind : iIndepFun
         P {ω | (∀ j < n - k (Fin.last p), y (Fin.last p) + partialSum ξ j ω ∈ A) ∧
           y (Fin.last p) + partialSum ξ (n - k (Fin.last p)) ω = z} := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hkn
-  set a := k (Fin.last p)
-  have hM := hind.measure_setOf_and_add_partialSum_shift_eq_mul hident (a := a) (m := d) x
-    (u := y (Fin.last p))
-    (p := fun s ↦ (∀ j ≤ a, s j ∈ A) ∧ ∀ i, s (k i) = y i)
-    (r := fun s ↦ (∀ j < d, s j ∈ A) ∧ s d = z)
-    (fun s t h hs ↦ ⟨fun j hj ↦ h j hj ▸ hs.1 j hj, fun i ↦ h _ (hk i.le_last) ▸ hs.2 i⟩)
-    (fun s hs ↦ hs.2 (Fin.last p))
-    (fun s t h hs ↦ ⟨fun j hj ↦ h j hj.le ▸ hs.1 j hj, h d le_rfl ▸ hs.2⟩)
-  beta_reduce at hM
   rw [Nat.add_sub_cancel_left, ← hind.measure_forall_mem_and_forall_add_partialSum_eq hident A x hk,
-    ← hM]
-  congr 1
-  ext ω
-  simp only [Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨⟨hA, hz⟩, hky⟩
-    refine ⟨⟨fun j hj ↦ ?_, hky⟩, fun j hj ↦ hA _ (by omega), hz⟩
-    rcases hj.eq_or_lt with rfl | hj
-    · exact (hky (Fin.last p)).symm ▸ hy
-    · exact hA j (by omega)
-  · rintro ⟨⟨hA, hky⟩, hA', hz⟩
-    refine ⟨⟨fun j hj ↦ ?_, hz⟩, hky⟩
-    rcases le_total j a with hja | hja
-    · exact hA j hja
-    · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hja
-      exact hA' i (by omega)
+    hind.measure_forall_lt_add_mem_and_forall_eq_mul hident A x z (fun i ↦ hk i.le_last)
+      fun _ ↦ hy]
 
 end ProbabilityTheory.iIndepFun

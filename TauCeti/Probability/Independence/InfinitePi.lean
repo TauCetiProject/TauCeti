@@ -8,7 +8,8 @@ module
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
-import TauCeti.Data.Set.Pi
+import Mathlib.Probability.IdentDistribIndep
+import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.Independence.DisjointBlocks
@@ -97,17 +98,10 @@ theorem iIndepFun.measure_setOf_comp_eq {Ω β : Type*} [MeasurableSpace Ω] [Me
     (hg : Function.Injective g) {m : ℕ} {q : (ℕ → β) → Prop}
     (hq : ∀ x y, (∀ i < m, x i = y i) → q x → q y) :
     P {ω | q fun i ↦ X (g i) ω} = P {ω | q (X · ω)} := by
-  have hmeas : MeasurableSet {x : ℕ → β | q x} := by
-    rw [Set.setOf_eq_preimage_restrict hq]
-    exact (by fun_prop : Measurable fun (x : ℕ → β) (i : Fin m) ↦ x i)
-      (Set.to_countable _).measurableSet
-  have hX : AEMeasurable (fun ω i ↦ X i ω) P :=
-    aemeasurable_pi_iff.2 fun i ↦ (hident i).aemeasurable_fst
-  have hXg : AEMeasurable (fun ω i ↦ X (g i) ω) P :=
-    aemeasurable_pi_iff.2 fun i ↦ (hident (g i)).aemeasurable_fst
-  have hmap := h.map_fun_comp_eq_map_fun hX
-    (fun i ↦ ⟨(hident i).aemeasurable_fst, (hident i).map_eq⟩) hg
-  exact IdentDistrib.measure_mem_eq ⟨hXg, hX, hmap⟩ hmeas
+  have hdep : DependsOn q (Set.Iio m) := fun x y hxy ↦
+    propext ⟨hq x y hxy, hq y x fun i hi ↦ (hxy i hi).symm⟩
+  exact (IdentDistrib.pi (fun i ↦ (hident (g i)).trans (hident i).symm) (h.precomp hg)
+    h).measure_mem_eq (hdep.measurable (Set.finite_Iio m)).setOf
 
 /-- The probability that independent random variables with a common law `μ` lie jointly in a set
 `A` is the measure of `A` under the product of copies of `μ`, for a set `A` that is null

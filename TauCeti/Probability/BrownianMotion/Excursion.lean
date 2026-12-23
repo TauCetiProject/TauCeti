@@ -140,6 +140,7 @@ theorem excursionDensity_def {p : ℕ} (t x : Fin (p + 1) → ℝ) :
   (rfl)
 
 /-- The hitting-time density vanishes for `t ≤ 0`. -/
+@[simp]
 theorem hittingDensity_of_nonpos {t : ℝ} (ht : t ≤ 0) (x : ℝ) : hittingDensity t x = 0 := by
   have : √(2 * π * t ^ 3) = 0 := sqrt_eq_zero'.2
     (mul_nonpos_of_nonneg_of_nonpos (by positivity) (Odd.pow_nonpos (by decide) ht))
@@ -199,6 +200,18 @@ theorem excursionDensity_pos {p : ℕ} {t x : Fin (p + 1) → ℝ} (ht : StrictM
   unfold excursionDensity
   positivity
 
+/-- The product of two hitting densities as a Gaussian moment integrand:
+`q_s(x) q_u(x) = (2π s³)^(-1/2) (2π u³)^(-1/2) x² exp(-(s + u)/(2su) x²)`. -/
+private theorem hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu : 0 < u) (x : ℝ) :
+    hittingDensity s x * hittingDensity u x =
+      (√(2 * π * s ^ 3) * √(2 * π * u ^ 3))⁻¹ *
+        (x ^ 2 * exp (-((s + u) / (2 * s * u)) * x ^ 2)) := by
+  have : -x ^ 2 / (2 * s) + -x ^ 2 / (2 * u) = -((s + u) / (2 * s * u)) * x ^ 2 := by
+    field_simp
+    ring
+  rw [hittingDensity, hittingDensity, ← this, exp_add]
+  field_simp
+
 /-- The density of the one-time marginal of the normalized excursion at time `s`:
 `2 x² (2π s³ (1 - s)³)^(-1/2) exp (-x² / (2 s (1 - s)))`. Both sides vanish unless
 `0 < s < 1`. -/
@@ -208,21 +221,14 @@ theorem excursionDensity_fin_one (s x : ℝ) :
   rw [excursionDensity, Fin.prod_univ_zero, mul_one]
   by_cases hs : 0 < s ∧ s < 1
   · obtain ⟨hs0, hs1⟩ := hs
-    have hexp : exp (-x ^ 2 / (2 * (s * (1 - s)))) =
-        exp (-x ^ 2 / (2 * s)) * exp (-x ^ 2 / (2 * (1 - s))) := by
-      rw [← exp_add]
-      congr 1
-      field_simp
-      ring
     have hsqrt : √(2 * π * s ^ 3) * √(2 * π * (1 - s) ^ 3) =
         √(2 * π) * √(2 * π * (s ^ 3 * (1 - s) ^ 3)) := by
       rw [← sqrt_mul (by positivity), ← sqrt_mul (by positivity)]
       ring_nf
     have hne : √(2 * π) ≠ 0 := by positivity
-    rw [hittingDensity, hittingDensity, hexp]
-    calc _ = 2 * √(2 * π) * x ^ 2 / (√(2 * π * s ^ 3) * √(2 * π * (1 - s) ^ 3)) *
-          (exp (-x ^ 2 / (2 * s)) * exp (-x ^ 2 / (2 * (1 - s)))) := by field_simp
-      _ = _ := by rw [hsqrt]; field_simp
+    rw [mul_assoc, hittingDensity_mul_hittingDensity hs0 (sub_pos.2 hs1), hsqrt, add_sub_cancel,
+      show -(1 / (2 * s * (1 - s))) * x ^ 2 = -x ^ 2 / (2 * (s * (1 - s))) by ring]
+    field_simp
   · -- One of the two cubes is nonpositive and the other nonnegative.
     have hcube : √(2 * π * (s ^ 3 * (1 - s) ^ 3)) = 0 := by
       refine sqrt_eq_zero'.2 (mul_nonpos_of_nonneg_of_nonpos (by positivity) ?_)
@@ -261,18 +267,6 @@ theorem excursionDensity_one_sub_rev {p : ℕ} (t x : Fin (p + 1) → ℝ) :
     ring_nf
   rw [excursionDensity, excursionDensity, hprod, Fin.rev_zero, Fin.rev_last, sub_sub_cancel]
   ring
-
-/-- The product of two hitting densities as a Gaussian moment integrand:
-`q_s(x) q_u(x) = (2π s³)^(-1/2) (2π u³)^(-1/2) x² exp(-(s + u)/(2su) x²)`. -/
-private theorem hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu : 0 < u) (x : ℝ) :
-    hittingDensity s x * hittingDensity u x =
-      (√(2 * π * s ^ 3) * √(2 * π * u ^ 3))⁻¹ *
-        (x ^ 2 * exp (-((s + u) / (2 * s * u)) * x ^ 2)) := by
-  have : -x ^ 2 / (2 * s) + -x ^ 2 / (2 * u) = -((s + u) / (2 * s * u)) * x ^ 2 := by
-    field_simp
-    ring
-  rw [hittingDensity, hittingDensity, ← this, exp_add]
-  field_simp
 
 theorem integrableOn_hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu : 0 < u) :
     IntegrableOn (fun x ↦ hittingDensity s x * hittingDensity u x) (Ioi 0) := by

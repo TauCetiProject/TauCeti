@@ -9,6 +9,7 @@ public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Probability.BrownianMotion.Excursion
 public import TauCeti.Probability.RandomWalk.Simple
 public import TauCeti.Probability.IndependentSeries.PartialSum
+import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.LocalLimit.SimpleRandomWalk
@@ -33,14 +34,15 @@ those of the normalized Brownian excursion `e` as local limits when `n → ∞`.
 tends to the density of `(e (t 0), …, e (t p))` at `(x 0, …, x p)`. Each time has a factor
 `√n / 2` because the heights of a given parity have spacing `2 / √n` after scaling.
 
-By the Markov property, the probability is a product, and each factor has a limit:
+By the Markov property, the probability is a product, and each factor has a limit after scaling:
 
 * between two times, the reflection principle gives the transition probability of the walk killed
-  at `-1` as a difference `P(S m = y - x) - P(S m = x + y + 2)`, which tends to the transition
-  density `killedHeatKernel` of Brownian motion killed at `0`;
+  at `-1` as a difference `P(S m = y - x) - P(S m = x + y + 2)`; multiplied by `√n / 2`, it tends to
+  the transition density `killedHeatKernel` of Brownian motion killed at `0`;
 * after the last time, the hitting-time theorem gives the probability `(y + 1) / m · P(S m = y + 1)`
-  of a first passage at `-1` at time `m`, which tends to `hittingDensity`;
-* before the first time, the ballot theorem reduces the probability to that of a first passage.
+  of a first passage at `-1` at time `m`; multiplied by `n / 2`, it tends to `hittingDensity`;
+* before the first time, the ballot theorem reduces the probability to that of a first passage;
+  multiplied by `n / 4`, it tends to `hittingDensity`.
 
 ## Main results
 
@@ -203,9 +205,11 @@ private theorem measureReal_firstPassage_and_forall_eq (h : IsSimpleRandomWalk P
 
 /-- The powers of the scale `s = √n` in the limit of the marginals: the normalizations of the
 factors combine to one factor `s / 2` for each of the `p + 1` times. -/
-private theorem two_mul_scaled_div_eq {s : ℝ} (hs : s ≠ 0) (p : ℕ) (F W H T : ℝ) :
+private theorem two_mul_scaled_div_eq (s : ℝ) (p : ℕ) (F W H T : ℝ) :
     2 * (s ^ 2 / 4 * F * ((s / 2) ^ p * W) * (s ^ 2 / 2 * H) / (s ^ 2 * s / 2 * T)) =
       (s / 2) ^ (p + 1) * (F * W * H / T) := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · simp
   rw [pow_succ (s / 2)]
   field_simp
   norm_num
@@ -264,9 +268,11 @@ theorem tendsto_pow_mul_cond_real_forall_partialSum_eq (h : IsSimpleRandomWalk P
   filter_upwards [hstep, hlast, hn0] with i hi hi' hi0
   have hnull : NullMeasurableSet
       {ω | (∀ j < n i, 0 ≤ partialSum ξ j ω) ∧ partialSum ξ (n i) ω = -1} P :=
-    h.nullMeasurableSet_setOf (n := n i) (q := fun s ↦ (∀ j < n i, 0 ≤ s j) ∧ s (n i) = -1)
-      fun s t hst hs ↦ ⟨fun j hj ↦ hst j hj.le ▸ hs.1 j hj, hst _ le_rfl ▸ hs.2⟩
-  have hcomb := two_mul_scaled_div_eq (Real.sqrt_pos.2 hi0).ne' p
+    DependsOn.nullMeasurableSet_setOf (Δ := Set.Iic (n i))
+      (q := fun s ↦ (∀ j < n i, 0 ≤ s j) ∧ s (n i) = -1)
+      (fun s t hst ↦ propext <| and_congr (forall₂_congr fun j hj ↦ by rw [hst j hj.le])
+        (by rw [hst _ Set.self_mem_Iic])) (Set.finite_Iic _) fun j _ ↦ h.aemeasurable_partialSum j
+  have hcomb := two_mul_scaled_div_eq √(n i : ℝ) p
   rw [Real.sq_sqrt hi0.le] at hcomb
   rw [cond_real_apply hnull,
     h.measureReal_firstPassage_and_forall_eq (Fin.monotone_iff_le_succ.2 hi) hi', ← hcomb,

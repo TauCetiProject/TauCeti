@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomWalk.Endpoints
+import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 
 /-!
 # The reflection principle for the simple random walk
@@ -305,8 +306,9 @@ theorem IsSimpleRandomWalk.measureReal_forall_nonneg_and_add_partialSum_eq
     simp only [Set.mem_ofPred_eq]
     exact and_congr (exists_congr fun j ↦ and_congr_right fun _ ↦ by omega) (by omega)
   have hsplit := measureReal_inter_add_sdiff₀ (s := {ω | (x : ℤ) + partialSum ξ n ω = y})
-    (h.nullMeasurableSet_setOf (n := n) (q := fun s ↦ ∀ j ≤ n, 0 ≤ (x : ℤ) + s j)
-      fun s t hst hs j hj ↦ hst j hj ▸ hs j hj)
+    (DependsOn.nullMeasurableSet_setOf (Δ := Set.Iic n) (q := fun s ↦ ∀ j ≤ n, 0 ≤ (x : ℤ) + s j)
+      (fun s t hst ↦ propext <| forall₂_congr fun j hj ↦ by rw [hst j hj]) (Set.finite_Iic n)
+      fun j _ ↦ h.aemeasurable_partialSum j)
   rw [hbad, eq_sub_iff_add_eq]
   convert hsplit using 3
   · rw [Set.inter_comm, ← Set.ofPred_and]
