@@ -54,6 +54,8 @@ imaginary parts of the entries. Its topological and semialgebraic properties are
 
 * `TauCeti.rankOneHermitianProjector_mem_hermitianProjectorLocus`: the Hermitian projector of a
   vector with `x* x ≠ 0` lies in the locus.
+* `TauCeti.eq_rankOneHermitianProjector_of_mulVec_eq_self`: a matrix in the locus is the Hermitian
+  projector of every vector `v` with `v* v ≠ 0` that it fixes.
 * `TauCeti.rankOneHermitianProjector_col_eq_self`: a matrix in the locus is the Hermitian
   projector of each of its columns with nonzero diagonal entry.
 * `TauCeti.rankOneHermitianProjector_unitary_mulVec` and
@@ -197,13 +199,28 @@ theorem rankOneHermitianProjector_mem_hermitianProjectorLocus {x : ι → K} (hx
 
 variable [CharZero K]
 
+/-- A matrix in the Hermitian projector locus is the Hermitian projector of every vector `v` with
+`v* v ≠ 0` that it fixes. -/
+theorem eq_rankOneHermitianProjector_of_mulVec_eq_self {A : Matrix ι ι K}
+    (hA : A ∈ hermitianProjectorLocus ι K) {v : ι → K} (hv : star v ⬝ᵥ v ≠ 0)
+    (hAv : A *ᵥ v = v) : A = rankOneHermitianProjector v := by
+  obtain ⟨hA, htr⟩ := hA
+  -- `A` fixes the line of `P = rankOneHermitianProjector v`: `A * P = P`.
+  have hAP : A * rankOneHermitianProjector v = rankOneHermitianProjector v := by
+    rw [rankOneHermitianProjector, Matrix.mul_smul, mul_vecMulVec, hAv]
+  -- Hence `A - P` is an idempotent of trace zero, so it is zero.
+  have hB : IsIdempotentElem (A - rankOneHermitianProjector v) :=
+    ((isStarProjection_rankOneHermitianProjector v).sub_of_mul_eq_right hA hAP).isIdempotentElem
+  exact sub_eq_zero.mp ((Matrix.IsIdempotentElem.trace_eq_zero_iff hB).mp
+    (by rw [trace_sub, htr, trace_rankOneHermitianProjector hv, sub_self]))
+
 /-- A matrix in the Hermitian projector locus is the Hermitian projector of each of its columns
 whose diagonal entry is nonzero. This recovers the line of a point of the locus, and gives the
 inverse of the Hermitian projector map on the standard affine charts. -/
 theorem rankOneHermitianProjector_col_eq_self {A : Matrix ι ι K}
     (hA : A ∈ hermitianProjectorLocus ι K) {i : ι} (hi : A i i ≠ 0) :
     rankOneHermitianProjector (fun k ↦ A k i) = A := by
-  obtain ⟨⟨hI, hS⟩, htr⟩ := hA
+  obtain ⟨hI, hS⟩ := hA.1
   set v : ι → K := fun k ↦ A k i
   -- The idempotent `A` fixes its column `v`, and since `A` is self-adjoint, `v* v = A i i ≠ 0`.
   have hAv : A *ᵥ v = v := funext fun j ↦ by
@@ -214,15 +231,7 @@ theorem rankOneHermitianProjector_col_eq_self {A : Matrix ι ι K}
       simpa [star_eq_conjTranspose, conjTranspose_apply] using congr_fun₂ hS.star_eq i k
     have : star v ⬝ᵥ v = (A * A) i i := by simp [v, dotProduct, Matrix.mul_apply, hS']
     rwa [this, hI.eq]
-  -- So `A` fixes the line of `P = rankOneHermitianProjector v`: `A * P = P`.
-  have hAP : A * rankOneHermitianProjector v = rankOneHermitianProjector v := by
-    rw [rankOneHermitianProjector, Matrix.mul_smul, mul_vecMulVec, hAv]
-  -- Hence `A - P` is an idempotent of trace zero, so it is zero.
-  have hB : IsIdempotentElem (A - rankOneHermitianProjector v) :=
-    ((isStarProjection_rankOneHermitianProjector v).sub_of_mul_eq_right ⟨hI, hS⟩
-      hAP).isIdempotentElem
-  exact (sub_eq_zero.mp ((Matrix.IsIdempotentElem.trace_eq_zero_iff hB).mp
-    (by rw [trace_sub, htr, trace_rankOneHermitianProjector hv, sub_self]))).symm
+  exact (eq_rankOneHermitianProjector_of_mulVec_eq_self hA hv hAv).symm
 
 /-- Every matrix in the Hermitian projector locus is the Hermitian projector of a nonzero
 vector. -/
