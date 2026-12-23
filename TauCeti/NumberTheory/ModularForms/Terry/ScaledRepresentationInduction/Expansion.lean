@@ -28,6 +28,14 @@ endomorphisms. Its Laurent and power-series APIs give normally convergent shifte
 with a finite common principal part from monodromy, holomorphy and exponential growth.
 `CuspExpansion` derives those inputs for the actual scaled induced forms, including their
 identity block `F(Mτ)` and the exact local-parameter scaling `q ↦ q^M`.
+
+The semisimple shifted Laurent expansions are required by `ModularFormsPartII` §§7.8 and 8.5,
+whose Examples and Suppliers explicitly use `QSeriesPartitionsAndMockModularForms` §8.4a
+(semisimple monodromy, arbitrary complex exponents and a finite principal part). This is the
+component-expansion input after the §7.3 induction construction; no unitary multiplier is assumed.
+Roadmap source: `TauCetiRoadmap` commit `f8794a74caba33ee158cd3dc6c5d07e324397bd8`,
+`ModularFormsPartII/README.md`, Examples following §7.3 and Suppliers §8.4a.
+
 -/
 
 public noncomputable section
@@ -491,14 +499,6 @@ section FiniteHolomorphy
 
 variable {ι W : Type*} [Fintype ι] [NormedAddCommGroup W] [NormedSpace ℂ W]
 
-/-- A map into a finite coordinate carrier is holomorphic once every genuine coordinate is.
-This packages the coordinatewise result proved for the native induced form without assuming
-holomorphy of that form as a new premise. -/
-theorem mdifferentiable_pi_of_each (F : ℍ → ι → W)
-    (hF : ∀ i, MDiff fun τ ↦ F τ i) :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ι → W) F :=
-  mdifferentiable_pi_space_iff.mpr hF
-
 omit [Fintype ι] in
 /-- A finite-dimensional change of coordinates preserves the assembled holomorphy.  In the
 eventual source, `e` is the eigenbasis coordinate equivalence for the semisimple translation
@@ -511,7 +511,7 @@ theorem mdifferentiable_linearEquiv_comp [Finite ι] {Z : Type*}
   let : Fintype ι := Fintype.ofFinite _
   let ec : (ι → W) ≃L[ℂ] Z := e.toContinuousLinearEquiv
   have hec : MDiff fun _ : ℍ ↦ (ec : (ι → W) →L[ℂ] Z) := mdifferentiable_const
-  convert hec.clm_apply (mdifferentiable_pi_of_each F hF) using 1
+  convert hec.clm_apply (mdifferentiable_pi_space_iff.mpr hF) using 1
   rfl
 
 end FiniteHolomorphy
@@ -522,18 +522,18 @@ open Asymptotics Filter UpperHalfPlane
 
 variable {W : Type*} [SeminormedAddCommGroup W]
 
-/-- Turn an asymptotic exponential bound at `i∞` into a literal high-half-plane inequality.  The
+/-- Turn a strip exponential bound at `i∞` into a literal inequality on that vertical strip.  The
 nonnegative leading constant is obtained without strengthening the asymptotic hypothesis. -/
-theorem literal_exp_bound_of_isBigO {F : ℍ → W} {C : ℝ}
-    (hF : F =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
-    ∃ A Y : ℝ, 0 ≤ A ∧ ∀ τ : ℍ, Y ≤ τ.im →
+theorem literal_exp_bound_of_isBigO {F : ℍ → W} {C a b : ℝ}
+    (hF : F =O[atImInftyOnStrip a b] fun τ ↦ Real.exp (C * τ.im)) :
+    ∃ A Y : ℝ, 0 ≤ A ∧ ∀ τ : ℍ, Y ≤ τ.im → τ.re ∈ Set.Icc a b →
       ‖F τ‖ ≤ A * Real.exp (C * τ.im) := by
   rw [isBigO_iff] at hF
   rcases hF with ⟨c, hc⟩
-  obtain ⟨Y, hY⟩ := (UpperHalfPlane.atImInfty_mem _).mp hc
-  refine ⟨max c 0, Y, le_max_right _ _, fun τ hτ ↦ ?_⟩
+  obtain ⟨Y, hY⟩ := eventually_atImInftyOnStrip hc
+  refine ⟨max c 0, Y, le_max_right _ _, fun τ hτ hstrip ↦ ?_⟩
   calc
-    ‖F τ‖ ≤ c * ‖Real.exp (C * τ.im)‖ := hY τ hτ
+    ‖F τ‖ ≤ c * ‖Real.exp (C * τ.im)‖ := hY τ hτ hstrip
     _ ≤ max c 0 * ‖Real.exp (C * τ.im)‖ :=
       mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)
     _ = max c 0 * Real.exp (C * τ.im) := by
@@ -542,12 +542,12 @@ theorem literal_exp_bound_of_isBigO {F : ℍ → W} {C : ℝ}
 /-- A vector-valued exponential bound in the finite product norm supplies one uniform literal
 bound for every component. -/
 theorem finite_pi_components_literal_exp_bound {ι : Type*} [Fintype ι]
-    {F : ℍ → ι → ℂ} {C : ℝ}
-    (hF : F =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
-    ∃ A Y : ℝ, 0 ≤ A ∧ ∀ (j : ι) (τ : ℍ), Y ≤ τ.im →
+    {F : ℍ → ι → ℂ} {C a b : ℝ}
+    (hF : F =O[atImInftyOnStrip a b] fun τ ↦ Real.exp (C * τ.im)) :
+    ∃ A Y : ℝ, 0 ≤ A ∧ ∀ (j : ι) (τ : ℍ), Y ≤ τ.im → τ.re ∈ Set.Icc a b →
       ‖F τ j‖ ≤ A * Real.exp (C * τ.im) := by
   obtain ⟨A, Y, hA, hbound⟩ := literal_exp_bound_of_isBigO hF
-  exact ⟨A, Y, hA, fun j τ hτ ↦ (norm_le_pi_norm (F τ) j).trans (hbound τ hτ)⟩
+  exact ⟨A, Y, hA, fun j τ hτ hstrip ↦ (norm_le_pi_norm (F τ) j).trans (hbound τ hτ hstrip)⟩
 
 end LiteralGrowth
 

@@ -140,27 +140,82 @@ theorem mdifferentiable_vslash (k : ℤ) (f : ℍ → V) (γ : SL(2, ℤ))
     Matrix.SpecialLinearGroup.map_intCastRingHom_smul] using
     MDifferentiable.clm_apply hs (hf.comp (UpperHalfPlane.mdifferentiable_smul hγ))
 
-/-- An upper-triangular real slash transports an exponential bound at infinity with the exact
-height scale `|a / d|`.  This is the only real-matrix growth transport used in level raising;
-the preceding rational-cusp reduction supplies the integral matrix before this lemma is applied. -/
-theorem vslashGL_isBigO_exp_of_upperTriangular (k : ℤ) (f : ℍ → V)
-    (g : GL (Fin 2) ℝ) (hg : g 1 0 = 0) {C : ℝ}
-    (hC : f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
-    vslashGL k f g =O[atImInfty]
-      fun τ ↦ Real.exp ((C * |g 0 0 / g 1 1|) * τ.im) := by
-  have hcomp := hC.comp_tendsto (UpperHalfPlane.tendsto_smul_atImInfty hg)
+/-- Approach to a rational cusp within a fixed closed vertical strip. -/
+@[expose] def atImInftyOnStrip (a b : ℝ) : Filter ℍ :=
+  atImInfty ⊓ Filter.principal {τ : ℍ | τ.re ∈ Set.Icc a b}
+
+/-- A strip eventual statement has a height threshold on that strip. -/
+theorem eventually_atImInftyOnStrip {a b : ℝ} {P : ℍ → Prop}
+    (h : ∀ᶠ τ in atImInftyOnStrip a b, P τ) :
+    ∃ Y : ℝ, ∀ τ : ℍ, Y ≤ τ.im → τ.re ∈ Set.Icc a b → P τ := by
+  rw [atImInftyOnStrip, eventually_inf_principal] at h
+  exact (UpperHalfPlane.atImInfty_mem _).mp h
+
+/-- Exponential growth on every bounded vertical strip; no uniform bound in the real part is
+required. The exponent and bound may depend on the strip. -/
+@[expose] def HasStripExponentialGrowth (f : ℍ → V) : Prop :=
+  ∀ a b : ℝ, ∃ C : ℝ, f =O[atImInftyOnStrip a b] fun τ ↦ Real.exp (C * τ.im)
+
+/-- An upper-triangular real slash transports strip growth with height scale `|a / d|`.
+The affine real-part action maps every bounded strip into a bounded strip. -/
+theorem vslashGL_hasStripExponentialGrowth_of_upperTriangular (k : ℤ) (f : ℍ → V)
+    (g : GL (Fin 2) ℝ) (hg : g 1 0 = 0) (hC : HasStripExponentialGrowth f) :
+    HasStripExponentialGrowth (vslashGL k f g) := by
+  intro a b
+  let B := |g 0 0 / g 1 1| * max |a| |b| + |g 0 1 / g 1 1|
+  have hre (τ : ℍ) : (g • τ).re = (g 0 0 / g 1 1) * τ.re + g 0 1 / g 1 1 := by
+    have hd : g 1 1 ≠ 0 := by
+      intro h
+      have hden := UpperHalfPlane.denom_ne_zero g τ
+      apply hden
+      simp [UpperHalfPlane.denom, hg, h]
+    rw [UpperHalfPlane.re_smul]
+    simp only [UpperHalfPlane.num, UpperHalfPlane.denom, hg, Complex.ofReal_zero,
+      zero_mul, zero_add, Complex.div_re, Complex.add_re, Complex.mul_re,
+      Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero,
+      Complex.normSq_ofReal]
+    field_simp
+    change (g 0 0 * τ.re + g 0 1) * g 1 1 + 0 =
+      g 1 1 * (g 0 0 * τ.re + g 0 1)
+    ring
+  have hmap (τ : ℍ) (hτ : τ.re ∈ Set.Icc a b) :
+      (g • τ).re ∈ Set.Icc (-B) B := by
+    have hx : |τ.re| ≤ max |a| |b| := by
+      apply abs_le.mpr
+      constructor
+      · have := neg_abs_le a; linarith [le_max_left |a| |b|, hτ.1]
+      · have := le_abs_self b; linarith [le_max_right |a| |b|, hτ.2]
+    have hbound : |(g • τ).re| ≤ B := by
+      rw [hre]
+      calc
+        _ ≤ |(g 0 0 / g 1 1) * τ.re| + |g 0 1 / g 1 1| := abs_add_le _ _
+        _ ≤ B := by
+          rw [abs_mul]
+          change |g 0 0 / g 1 1| * |τ.re| + |g 0 1 / g 1 1| ≤
+            |g 0 0 / g 1 1| * max |a| |b| + |g 0 1 / g 1 1|
+          exact add_le_add (mul_le_mul_of_nonneg_left hx (abs_nonneg _)) le_rfl
+    exact abs_le.mp hbound
+  obtain ⟨C, hc⟩ := hC (-B) B
+  have ht : Tendsto (g • ·) (atImInftyOnStrip a b) (atImInftyOnStrip (-B) B) := by
+    unfold atImInftyOnStrip
+    apply tendsto_inf.mpr
+    constructor
+    · exact (UpperHalfPlane.tendsto_smul_atImInfty hg).mono_left inf_le_left
+    · apply tendsto_principal.mpr
+      rw [eventually_inf_principal]
+      exact Filter.Eventually.of_forall hmap
+  have hcomp := hc.comp_tendsto ht
   have him (τ : ℍ) : (g • τ).im = |g 0 0 / g 1 1| * τ.im := by
     simp [UpperHalfPlane.im_smul, UpperHalfPlane.num, UpperHalfPlane.denom, hg, abs_div,
       abs_mul, abs_of_pos (UpperHalfPlane.im_pos τ), mul_div_right_comm]
-  have hcomp' : (fun τ ↦ f (g • τ)) =O[atImInfty]
+  have hcomp' : (fun τ ↦ f (g • τ)) =O[atImInftyOnStrip a b]
       fun τ ↦ Real.exp ((C * |g 0 0 / g 1 1|) * τ.im) := by
     simpa only [Function.comp_def, him, mul_assoc] using hcomp
-  have hden (τ : ℍ) : UpperHalfPlane.denom g τ = (g 1 1 : ℂ) := by
-    simp [UpperHalfPlane.denom, hg]
+  refine ⟨C * |g 0 0 / g 1 1|, ?_⟩
   rw [show vslashGL k f g = (g 1 1 : ℂ) ^ (-k) • (fun τ ↦ f (g • τ)) by
     funext τ
-    simp [vslashGL, hden]]
-  exact hcomp'.const_smul_left ((g 1 1 : ℂ) ^ (-k))
+    simp [vslashGL, UpperHalfPlane.denom, hg]]
+  exact hcomp'.const_smul_left _
 
 /-- Covariance of a vector-valued function under a subgroup representation. -/
 @[expose] def Covariant (k : ℤ) (Γ : Subgroup SL(2, ℤ))
@@ -169,19 +224,19 @@ theorem vslashGL_isBigO_exp_of_upperTriangular (k : ℤ) (f : ℍ → V)
 
 /-- Exponential growth at every rational cusp, expressed using the same right slash convention as
 the coefficient covariance.  This is the vector-valued analogue of the growth field in
-`IsWeakForm`; unlike a bound for an arbitrary real Möbius transform, its index is an integral
-matrix and hence a genuine rational cusp. -/
+`IsWeakForm` at each rational cusp, but retains a separate bound on every bounded vertical strip.
+Its index is an integral matrix and hence a genuine rational cusp. Translation multipliers need
+not have modulus one. -/
 @[expose] def HasCuspExponentialGrowth (k : ℤ) (f : ℍ → V) : Prop :=
-  ∀ g : SL(2, ℤ), ∃ C : ℝ,
-    (f ∣ᵥ[k] g) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)
+  ∀ g : SL(2, ℤ), HasStripExponentialGrowth (f ∣ᵥ[k] g)
 
 /-- Rational-cusp exponential growth is closed under addition. -/
 theorem HasCuspExponentialGrowth.add (k : ℤ) {f g : ℍ → V}
     (hf : HasCuspExponentialGrowth k f) (hg : HasCuspExponentialGrowth k g) :
     HasCuspExponentialGrowth k (f + g) := by
-  intro γ
-  obtain ⟨C, hC⟩ := hf γ
-  obtain ⟨C', hC'⟩ := hg γ
+  intro γ a b
+  obtain ⟨C, hC⟩ := hf γ a b
+  obtain ⟨C', hC'⟩ := hg γ a b
   refine ⟨max C C', ?_⟩
   rw [add_vslash]
   exact (TauCeti.UpperHalfPlane.isBigO_exp_mul_im_of_le (le_max_left C C') hC).add
@@ -191,8 +246,8 @@ theorem HasCuspExponentialGrowth.add (k : ℤ) {f g : ℍ → V}
 theorem HasCuspExponentialGrowth.smul (k : ℤ) {f : ℍ → V}
     (hf : HasCuspExponentialGrowth k f) (c : ℂ) :
     HasCuspExponentialGrowth k (c • f) := by
-  intro γ
-  obtain ⟨C, hC⟩ := hf γ
+  intro γ a b
+  obtain ⟨C, hC⟩ := hf γ a b
   refine ⟨C, ?_⟩
   rw [smul_vslash]
   exact hC.const_smul_left c
@@ -223,30 +278,19 @@ theorem covariant_smul (k : ℤ) (Γ : Subgroup SL(2, ℤ))
     Representation ℂ (CongruenceSubgroup.Gamma0 M) V :=
   ρ.comp (conjScaleGamma0 (dvd_refl M))
 
-/-- The linear equivalence underlying a representation value, used for cusp-block conjugation. -/
-def representationLinearEquiv (ρ : Representation ℂ SL(2, ℤ) V) (g : SL(2, ℤ)) :
-    V ≃ₗ[ℂ] V where
-  toFun := ρ g
-  invFun := ρ g⁻¹
-  left_inv v := by
-    simp
-  right_inv v := by
-    simp
-  map_add' := (ρ g).map_add
-  map_smul' := (ρ g).map_smul
-
 /-- A conjugate of a semisimple translation power is semisimple. -/
 theorem representation_conj_T_pow_isSemisimple [FiniteDimensional ℂ V]
     (ρ : Representation ℂ SL(2, ℤ) V)
     (hT : Module.End.IsSemisimple (ρ ModularGroup.T)) (δ : SL(2, ℤ)) (n : ℕ) :
     Module.End.IsSemisimple (ρ (δ * ModularGroup.T ^ n * δ⁻¹)) := by
-  let e := representationLinearEquiv ρ δ
+  let e := LinearMap.GeneralLinearGroup.toLinearEquiv (ρ.asGroupHom δ)
   have hpow : Module.End.IsSemisimple ((ρ ModularGroup.T) ^ n) := hT.pow n
   have hintertwine :
       e.toLinearMap ∘ₗ (ρ ModularGroup.T) ^ n =
         ρ (δ * ModularGroup.T ^ n * δ⁻¹) ∘ₗ e.toLinearMap := by
     ext v
-    simp [e, representationLinearEquiv, ← map_pow, mul_assoc]
+    simp [e, LinearMap.GeneralLinearGroup.toLinearEquiv, Representation.asGroupHom_apply,
+      ← map_pow, mul_assoc]
   exact (e.isSemisimple_iff ((ρ ModularGroup.T) ^ n)
     (ρ (δ * ModularGroup.T ^ n * δ⁻¹)) hintertwine).mp hpow
 
@@ -425,14 +469,15 @@ theorem HasCuspExponentialGrowth.scale (M : ℕ) [NeZero M] (k : ℤ)
   have hβpos : 0 < β.det.val := by
     rw [hβdet]
     exact_mod_cast NeZero.pos M
-  obtain ⟨C, hC⟩ := hgrowth (1 : SL(2, ℤ))
-  have hC' : F =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-    simpa only [vslash_one] using hC
-  have hβgrowth := vslashGL_isBigO_exp_of_upperTriangular k F β hβtri hC'
+  have hC : HasStripExponentialGrowth F := by
+    simpa only [vslash_one] using hgrowth (1 : SL(2, ℤ))
+  have hβgrowth := vslashGL_hasStripExponentialGrowth_of_upperTriangular k F β hβtri hC
   let L : V →L[ℂ] V := ⟨ρ δ, (ρ δ).continuous_of_finiteDimensional⟩
-  refine ⟨C * |β 0 0 / β 1 1|, ?_⟩
+  intro a b
+  obtain ⟨C, hc⟩ := hβgrowth a b
+  refine ⟨C, ?_⟩
   rw [scale_vslash_factorization M k ρ F hF g δ β hβfactor hβpos]
-  exact (L.isBigO_comp (vslashGL k F β) atImInfty).trans hβgrowth
+  exact (L.isBigO_comp (vslashGL k F β) (atImInftyOnStrip a b)).trans hc
 
 /-- The scaled coefficient representation still has central identity. -/
 theorem scaledRepresentation_negOne (M : ℕ)

@@ -24,7 +24,15 @@ import Mathlib.LinearAlgebra.Finsupp.Pi
 # Canonical cusp expansions of scaled induced forms
 
 This file assembles the semisimple expansion into canonical induced translation coordinates,
-with a common principal part, the identity block, and linearity and injectivity.
+with a common principal part. Identity-block, linearity and injectivity results are in `Forms`.
+
+The semisimple shifted Laurent expansions are required by `ModularFormsPartII` §§7.8 and 8.5,
+whose Examples and Suppliers explicitly use `QSeriesPartitionsAndMockModularForms` §8.4a
+(semisimple monodromy, arbitrary complex exponents and a finite principal part). This is the
+component-expansion input after the §7.3 induction construction; no unitary multiplier is assumed.
+Roadmap source: `TauCetiRoadmap` commit `f8794a74caba33ee158cd3dc6c5d07e324397bd8`,
+`ModularFormsPartII/README.md`, Examples following §7.3 and Suppliers §8.4a.
+
 -/
 
 public noncomputable section
@@ -53,30 +61,6 @@ theorem inducedForm_translation (M : ℕ) [NeZero M] (k : ℤ)
       (1 : ℝ) +ᵥ τ := UpperHalfPlane.modular_T_smul τ
   simpa [vslash, UpperHalfPlane.denom, hT, inducedTopRepresentation] using hcov
 
-/-- Native induced translation is injective, with left inverse supplied by `T⁻¹`. -/
-theorem inducedRepresentation_translation_injective (M : ℕ)
-    (ρ : Representation ℂ SL(2, ℤ) V) :
-    Function.Injective (inducedRepresentation M ρ ModularGroup.T) :=
-  Function.LeftInverse.injective
-      (g := inducedRepresentation M ρ ModularGroup.T⁻¹) fun x ↦ by
-        simp
-
-/-- Translation on the native induced carrier is an actual linear equivalence.  Its inverse is
-the representation action of `T⁻¹`; no finite-image or unitarity hypothesis is used. -/
-noncomputable def inducedTranslationEquiv (M : ℕ)
-    (ρ : Representation ℂ SL(2, ℤ) V) :
-    InducedCarrier M ρ ≃ₗ[ℂ] InducedCarrier M ρ :=
-  LinearEquiv.ofLinearMap (inducedRepresentation M ρ ModularGroup.T)
-    (inducedRepresentation M ρ ModularGroup.T⁻¹)
-    (by
-      apply LinearMap.ext
-      intro x
-      simp)
-    (by
-      apply LinearMap.ext
-      intro x
-      simp)
-
 /-- The actual induced form expressed in any finite eigen-coordinate equivalence. -/
 @[expose] noncomputable def inducedEigenCoordinateForm {ι : Type*} (M : ℕ) [NeZero M] (k : ℤ)
     (ρ : Representation ℂ SL(2, ℤ) V) (F : ℍ → V)
@@ -90,7 +74,8 @@ noncomputable def inducedTranslationEquiv (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V)
     (e : InducedCarrier M ρ ≃ₗ[ℂ] (ι → ℂ)) :
     (ι → ℂ) ≃ₗ[ℂ] (ι → ℂ) :=
-  e.symm ≪≫ₗ inducedTranslationEquiv M ρ ≪≫ₗ e
+  e.symm ≪≫ₗ LinearMap.GeneralLinearGroup.toLinearEquiv
+    ((inducedRepresentation M ρ).asGroupHom ModularGroup.T) ≪≫ₗ e
 
 /-- The width-one monodromy equation follows from actual induced-form covariance after
 transporting by the chosen eigen-coordinate equivalence. -/
@@ -139,12 +124,14 @@ theorem inducedEigenCoordinateForm_mdifferentiable {ι : Type*} [Fintype ι]
   let : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
   let c : (RightCosetIndex M → V) ≃ₗ[ℂ] (ι → ℂ) :=
     (inducedFiniteCoordinateEquiv M ρ).symm.trans e
-  let cc : (RightCosetIndex M → V) ≃L[ℂ] (ι → ℂ) := c.toContinuousLinearEquiv
-  have hcc : MDiff fun _ : ℍ ↦
-      (cc : (RightCosetIndex M → V) →L[ℂ] (ι → ℂ)) := mdifferentiable_const
-  convert hcc.clm_apply (inducedFiniteCoordinateForm_mdifferentiable M k ρ F hF hhol) using 1
+  have hh := mdifferentiable_linearEquiv_comp c
+    (fun τ ↦ inducedFiniteCoordinateEquiv M ρ (inducedForm M k ρ F hF τ)) (fun q ↦ by
+      simpa only [inducedFiniteCoordinateEquiv_apply] using
+        inducedForm_coordinate_mdifferentiable M k ρ F hF hhol (Quotient.out q))
+  convert hh using 1
   funext τ
-  simp [inducedEigenCoordinateForm, c, cc]
+  simp only [inducedEigenCoordinateForm, c, LinearEquiv.trans_apply,
+    LinearEquiv.symm_apply_apply]
 
 /-- The genuine rational-cusp bounds of all native induced coordinates combine into one
 whole-vector exponential bound in canonical finite right-coset coordinates. -/
@@ -153,19 +140,13 @@ theorem inducedFiniteCoordinateForm_exponentialGrowth_of_original
     (F : ℍ → V) [FiniteDimensional ℂ V]
     (hF : Covariant k (⊤ : Subgroup SL(2, ℤ))
       (ρ.comp (⊤ : Subgroup SL(2, ℤ)).subtype) F)
-    (hgrowth : HasCuspExponentialGrowth k F) :
+    (hgrowth : HasCuspExponentialGrowth k F) (a b : ℝ) :
     ∃ C : ℝ, (fun τ ↦ inducedFiniteCoordinateEquiv M ρ
       (inducedForm M k ρ F (scale_covariant M k ρ F hF) τ))
-        =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-  choose C hC using fun q : RightCosetIndex M ↦
-    inducedForm_coordinate_exponentialGrowth_of_original M k ρ F hF hgrowth (Quotient.out q)
-  let B : ℝ := ∑ q, |C q|
-  refine ⟨B, isBigO_pi.mpr fun q ↦ (hC q).trans ?_⟩
-  refine isBigO_iff.mpr ⟨1, .of_forall fun τ ↦ ?_⟩
-  have hqB : C q ≤ B := (le_abs_self (C q)).trans <|
-    Finset.single_le_sum (fun r _ ↦ abs_nonneg (C r)) (Finset.mem_univ q)
-  simpa only [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), one_mul] using
-    Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right hqB τ.im_pos.le)
+        =O[atImInftyOnStrip a b] fun τ ↦ Real.exp (C * τ.im) := by
+  exact finite_pi_isBigO_exp_of_each (fun τ : ℍ ↦ τ.im) (fun τ : ℍ ↦ τ.im_pos.le) _ fun q ↦
+    inducedForm_coordinate_exponentialGrowth_of_original M k ρ F hF hgrowth
+      (Quotient.out q) a b
 
 /-- The same whole-vector bound after passing to the semisimple translation eigen-coordinates.
 The coordinate change is bounded automatically by finite-dimensionality. -/
@@ -175,22 +156,21 @@ theorem inducedEigenCoordinateForm_exponentialGrowth_of_original
     (hF : Covariant k (⊤ : Subgroup SL(2, ℤ))
       (ρ.comp (⊤ : Subgroup SL(2, ℤ)).subtype) F)
     (hgrowth : HasCuspExponentialGrowth k F)
-    (e : InducedCarrier M ρ ≃ₗ[ℂ] (ι → ℂ)) :
+    (e : InducedCarrier M ρ ≃ₗ[ℂ] (ι → ℂ)) (a b : ℝ) :
     ∃ C : ℝ, inducedEigenCoordinateForm M k ρ F (scale_covariant M k ρ F hF) e
-      =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+      =O[atImInftyOnStrip a b] fun τ ↦ Real.exp (C * τ.im) := by
   obtain ⟨C, hC⟩ :=
-    inducedFiniteCoordinateForm_exponentialGrowth_of_original M k ρ F hF hgrowth
+    inducedFiniteCoordinateForm_exponentialGrowth_of_original M k ρ F hF hgrowth a b
   let c : (RightCosetIndex M → V) ≃ₗ[ℂ] (ι → ℂ) :=
     (inducedFiniteCoordinateEquiv M ρ).symm.trans e
-  let cc : (RightCosetIndex M → V) ≃L[ℂ] (ι → ℂ) := c.toContinuousLinearEquiv
   refine ⟨C, ?_⟩
-  convert (cc.toContinuousLinearMap.isBoundedLinearMap.isBigO_comp atImInfty).trans hC using 1
+  convert isBigO_linearEquiv_comp c hC using 1
   funext τ
-  simp [inducedEigenCoordinateForm, c, cc]
+  simp [inducedEigenCoordinateForm, c]
 
 /-- The preceding whole-vector bound yields the exact uniform literal component bound on the
 width-one standard strip required by `SemisimpleCuspData.AreComponentsExpBoundedOnStrip`.
-The strip membership is a restriction of a bound already valid on the full high half-plane. -/
+The strip membership is retained throughout the growth transport and finite-coordinate change. -/
 theorem inducedEigenCoordinateForm_components_expBoundedOnStrip_of_original
     {ι : Type*} [Finite ι] (M : ℕ) [NeZero M] (k : ℤ)
     (ρ : Representation ℂ SL(2, ℤ) V) (F : ℍ → V) [FiniteDimensional ℂ V]
@@ -203,40 +183,15 @@ theorem inducedEigenCoordinateForm_components_expBoundedOnStrip_of_original
         A * Real.exp (C * τ.im) := by
   let : Fintype ι := Fintype.ofFinite _
   obtain ⟨C, hC⟩ :=
-    inducedEigenCoordinateForm_exponentialGrowth_of_original M k ρ F hF hgrowth e
-  rw [isBigO_iff] at hC
-  rcases hC with ⟨c, hc⟩
-  obtain ⟨Y, hY⟩ := (UpperHalfPlane.atImInfty_mem _).mp hc
-  refine ⟨C, max c 0, Y, le_max_right _ _, fun j τ hτ _ ↦ ?_⟩
-  calc
-    ‖inducedEigenCoordinateForm M k ρ F (scale_covariant M k ρ F hF) e τ j‖ ≤
-        ‖inducedEigenCoordinateForm M k ρ F (scale_covariant M k ρ F hF) e τ‖ :=
-      norm_le_pi_norm _ j
-    _ ≤ c * ‖Real.exp (C * τ.im)‖ := hY τ hτ
-    _ ≤ max c 0 * ‖Real.exp (C * τ.im)‖ :=
-      mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)
-    _ = max c 0 * Real.exp (C * τ.im) := by
-      rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+    inducedEigenCoordinateForm_exponentialGrowth_of_original M k ρ F hF hgrowth e 0 1
+  obtain ⟨A, Y, hA, hbound⟩ := finite_pi_components_literal_exp_bound hC
+  exact ⟨C, A, Y, hA, fun j τ hτ hstrip ↦ hbound j τ hτ ⟨hstrip.1, hstrip.2.le⟩⟩
 
 end TauCeti.ScaledRepresentationInduction.Expansion
 
 namespace TauCeti.ScaledRepresentationInduction.Expansion
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-
-/-- The identity block remains exactly `F(Mτ)`, and its width-one local parameter is exactly
-`q(τ)^M`.  This records the original level-raising scaling independently of the later eigenbasis
-change, which may mix the finite induced coordinates. -/
-theorem inducedForm_identityBlock_and_qParam_scale
-    (M : ℕ) [NeZero M] (k : ℤ) (ρ : Representation ℂ SL(2, ℤ) V)
-    (F : ℍ → V)
-    (hF : Covariant k (CongruenceSubgroup.Gamma0 M)
-      (scaledRepresentation M ρ) (scale M F)) (τ : ℍ) :
-    ((Rep.indCoindIso (Rep.of (scaledRepresentation M ρ))).hom.hom
-        (inducedForm M k ρ F hF τ)) 1 = F (TauCeti.scaleGL M • τ) ∧
-      Function.Periodic.qParam 1 (((TauCeti.scaleGL M • τ : ℍ) : ℂ)) =
-        Function.Periodic.qParam 1 (τ : ℂ) ^ M := by
-  exact ⟨inducedForm_one M k ρ F hF τ, qParam_scaleGL_smul 1 τ⟩
 
 /-- The actual induced translation endomorphism. -/
 noncomputable abbrev inducedTranslationEnd (M : ℕ)
@@ -451,98 +406,5 @@ theorem canonicalInducedEigenCoordinateForm_exists_common_lowerBound
   (inducedSemisimpleCuspData M ρ hT).exists_common_lowerBound
     (canonicalInducedEigenCoordinateForm M k ρ F hF hT)
 
-/-! ### Linearity and injectivity of the actual induction construction -/
-
-/-- Coinduction is additive in the original form. -/
-theorem coinducedForm_add (M : ℕ) [NeZero M] (k : ℤ)
-    (ρ : Representation ℂ SL(2, ℤ) V) (F G : ℍ → V)
-    (hF : Covariant k (CongruenceSubgroup.Gamma0 M)
-      (scaledRepresentation M ρ) (scale M F))
-    (hG : Covariant k (CongruenceSubgroup.Gamma0 M)
-      (scaledRepresentation M ρ) (scale M G)) :
-    coinducedForm M k ρ (F + G)
-        (by simpa only [scale_add] using covariant_add k _ _ _ _ hF hG) =
-      coinducedForm M k ρ F hF + coinducedForm M k ρ G hG := by
-  funext τ
-  apply Subtype.ext
-  funext g
-  simp [coinducedForm_apply, scale_add]
-
-/-- Coinduction is complex-linear in the original form. -/
-theorem coinducedForm_smul (M : ℕ) [NeZero M] (k : ℤ)
-    (ρ : Representation ℂ SL(2, ℤ) V) (c : ℂ) (F : ℍ → V)
-    (hF : Covariant k (CongruenceSubgroup.Gamma0 M)
-      (scaledRepresentation M ρ) (scale M F)) :
-    coinducedForm M k ρ (c • F)
-        (by simpa only [scale_smul] using covariant_smul k _ _ c _ hF) =
-      c • coinducedForm M k ρ F hF := by
-  funext τ
-  apply Subtype.ext
-  funext g
-  simp [coinducedForm_apply, scale_smul, smul_smul, mul_comm]
-
-/-- The actual level-raising/coinduction construction is injective. -/
-theorem coinducedForm_injective (M : ℕ) [NeZero M] (k : ℤ)
-    (ρ : Representation ℂ SL(2, ℤ) V) (F G : ℍ → V)
-    (hF : Covariant k (CongruenceSubgroup.Gamma0 M)
-      (scaledRepresentation M ρ) (scale M F))
-    (hG : Covariant k (CongruenceSubgroup.Gamma0 M)
-      (scaledRepresentation M ρ) (scale M G))
-    (h : coinducedForm M k ρ F hF = coinducedForm M k ρ G hG) : F = G := by
-  apply scale_injective M
-  funext τ
-  have hτ := congrFun h τ
-  have h₁ := congrArg (fun x : CoinducedCarrier M ρ ↦ x 1) hτ
-  simpa [coinducedForm] using h₁
-
-/-- The native induced construction is additive. -/
-theorem inducedForm_add (M : ℕ) [NeZero M] (k : ℤ)
-    (ρ : Representation ℂ SL(2, ℤ) V) (F G : ℍ → V)
-    (hF : Covariant k (CongruenceSubgroup.Gamma0 M)
-      (scaledRepresentation M ρ) (scale M F))
-    (hG : Covariant k (CongruenceSubgroup.Gamma0 M)
-      (scaledRepresentation M ρ) (scale M G)) :
-    inducedForm M k ρ (F + G)
-        (by simpa only [scale_add] using covariant_add k _ _ _ _ hF hG) =
-      inducedForm M k ρ F hF + inducedForm M k ρ G hG := by
-  classical
-  funext τ
-  change (Rep.indCoindIso (Rep.of (scaledRepresentation M ρ))).inv.hom
-      (coinducedForm M k ρ (F + G) _ τ) =
-    (Rep.indCoindIso (Rep.of (scaledRepresentation M ρ))).inv.hom
-      (coinducedForm M k ρ F hF τ) +
-    (Rep.indCoindIso (Rep.of (scaledRepresentation M ρ))).inv.hom
-      (coinducedForm M k ρ G hG τ)
-  rw [congrFun (coinducedForm_add M k ρ F G hF hG) τ, Pi.add_apply, map_add]
-
-/-- The native induced construction is complex-linear. -/
-theorem inducedForm_smul (M : ℕ) [NeZero M] (k : ℤ)
-    (ρ : Representation ℂ SL(2, ℤ) V) (c : ℂ) (F : ℍ → V)
-    (hF : Covariant k (CongruenceSubgroup.Gamma0 M)
-      (scaledRepresentation M ρ) (scale M F)) :
-    inducedForm M k ρ (c • F)
-        (by simpa only [scale_smul] using covariant_smul k _ _ c _ hF) =
-      c • inducedForm M k ρ F hF := by
-  classical
-  funext τ
-  change (Rep.indCoindIso (Rep.of (scaledRepresentation M ρ))).inv.hom
-      (coinducedForm M k ρ (c • F) _ τ) =
-    c • (Rep.indCoindIso (Rep.of (scaledRepresentation M ρ))).inv.hom
-      (coinducedForm M k ρ F hF τ)
-  rw [congrFun (coinducedForm_smul M k ρ c F hF) τ, Pi.smul_apply, map_smul]
-
-/-- The native induced construction is injective. -/
-theorem inducedForm_injective (M : ℕ) [NeZero M] (k : ℤ)
-    (ρ : Representation ℂ SL(2, ℤ) V) (F G : ℍ → V)
-    (hF : Covariant k (CongruenceSubgroup.Gamma0 M)
-      (scaledRepresentation M ρ) (scale M F))
-    (hG : Covariant k (CongruenceSubgroup.Gamma0 M)
-      (scaledRepresentation M ρ) (scale M G))
-    (h : inducedForm M k ρ F hF = inducedForm M k ρ G hG) : F = G := by
-  classical
-  apply coinducedForm_injective M k ρ F G hF hG
-  funext τ
-  rw [← inducedForm_toCoinduced M k ρ F hF τ,
-    ← inducedForm_toCoinduced M k ρ G hG τ, h]
 
 end TauCeti.ScaledRepresentationInduction.Expansion
