@@ -23,9 +23,7 @@ conjugate transpose, and `Matrix.UnitaryGroup.coe_mul_mul_inv` that conjugation 
 is conjugation by an invertible matrix.
 `Matrix.UnitaryGroup.apply_zero_zero_mem_unitary` says that the single entry of a `1 × 1` unitary
 matrix is unitary; its inverse is then its conjugate
-(`Matrix.UnitaryGroup.apply_zero_zero_inv_eq_star`),
-and it scales unitary matrices to unitary matrices
-(`Matrix.UnitaryGroup.apply_zero_zero_inv_smul_mem_unitaryGroup`).
+(`Matrix.UnitaryGroup.apply_zero_zero_inv_eq_star`).
 `Matrix.permMatrix_mem_unitary` records that permutation matrices over a possibly noncommutative
 star semiring are unitary. Accordingly
 `Matrix.permutationUnitary` is `Matrix.permMatrixHom` with values in the unitary matrices.
@@ -130,13 +128,6 @@ theorem apply_zero_zero_inv_eq_star {K : Type*} [Field K] [StarRing K]
     (a : unitaryGroup (Fin 1) K) :
     ((a : Matrix (Fin 1) (Fin 1) K) 0 0)⁻¹ = star ((a : Matrix (Fin 1) (Fin 1) K) 0 0) :=
   inv_eq_of_mul_eq_one_left <| Unitary.star_mul_self_of_mem (apply_zero_zero_mem_unitary a)
-
-/-- For `a ∈ U(1)` and `D ∈ U(n)`, the matrix `a⁻¹ D` is unitary. -/
-theorem apply_zero_zero_inv_smul_mem_unitaryGroup {K : Type*} [Field K] [StarRing K]
-    (a : unitaryGroup (Fin 1) K) (D : unitaryGroup n K) :
-    ((a : Matrix (Fin 1) (Fin 1) K) 0 0)⁻¹ • (D : Matrix n n K) ∈ unitaryGroup n K := by
-  rw [apply_zero_zero_inv_eq_star]
-  exact Unitary.smul_mem_of_mem (Unitary.star_mem (apply_zero_zero_mem_unitary a)) D.property
 
 end Matrix.UnitaryGroup
 

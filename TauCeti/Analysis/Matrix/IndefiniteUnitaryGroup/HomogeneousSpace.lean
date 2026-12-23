@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Boost
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Projective
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Projective
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Algebra.UnitaryGroup
@@ -220,15 +221,15 @@ theorem isCompact_originStabilizer :
   rw [originStabilizer_eq_map, Subgroup.coe_map]
   exact (isCompact_range_fromBlocksHom).image QuotientGroup.continuous_mk
 
-/-- The class of `diag(a, D)` is the class of `diag(1, a⁻¹ D)`. -/
-private theorem mk_fromBlocksHom_one_inv_smul (a : unitaryGroup (Fin 1) 𝕜) (D : unitaryGroup q 𝕜) :
-    (fromBlocksHom (Fin 1) q 𝕜 (1, ⟨((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0)⁻¹ • (D : Matrix q q 𝕜),
-      UnitaryGroup.apply_zero_zero_inv_smul_mem_unitaryGroup a D⟩) :
-      ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) = fromBlocksHom (Fin 1) q 𝕜 (a, D) := by
+/-- The class of `diag(a, D)` in `PU(1, q)` is the class of `diag(1, a⁻¹ D)`. -/
+theorem mk_fromBlocksHom (a : unitaryGroup (Fin 1) 𝕜) (D : unitaryGroup q 𝕜) :
+    (fromBlocksHom (Fin 1) q 𝕜 (a, D) : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) =
+      fromBlocksHom (Fin 1) q 𝕜 (1, UnitaryGroup.starSMulHom q 𝕜
+        (⟨(a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0, UnitaryGroup.apply_zero_zero_mem_unitary a⟩, D)) := by
   have hu := UnitaryGroup.apply_zero_zero_mem_unitary a
   have ha := Unitary.star_mul_self_of_mem hu
   let u : unitary 𝕜 := ⟨(a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0, hu⟩
-  refine QuotientGroup.eq.2 ?_
+  refine Eq.symm (QuotientGroup.eq.2 ?_)
   rw [center_eq_range_scalarHom]
   refine ⟨u, ?_⟩
   rw [eq_inv_mul_iff_mul_eq]
@@ -238,8 +239,8 @@ private theorem mk_fromBlocksHom_one_inv_smul (a : unitaryGroup (Fin 1) 𝕜) (D
   · simp [u, Fin.fin_one_eq_zero]
   · simp [u]
   · simp [u]
-  · simp only [scalar_apply, mul_diagonal, fromBlocks_apply₂₂, Matrix.smul_apply, smul_eq_mul, u,
-      UnitaryGroup.apply_zero_zero_inv_eq_star]
+  · simp only [scalar_apply, mul_diagonal, fromBlocks_apply₂₂, UnitaryGroup.starSMulHom_apply,
+      Submonoid.coe_mul, UnitaryGroup.coe_scalarHom, diagonal_mul, Unitary.coe_star, u]
     linear_combination (D : Matrix q q 𝕜) i j * ha
 
 variable (𝕜 q) in
@@ -272,7 +273,7 @@ private theorem bijective_unitaryGroupHom : Function.Bijective (unitaryGroupHom 
     induction γ using QuotientGroup.induction_on with
     | H g =>
       obtain ⟨⟨a, D⟩, rfl⟩ := mk_mem_originStabilizer_iff.1 hγ
-      exact ⟨_, Subtype.ext ((coe_unitaryGroupHom _).trans (mk_fromBlocksHom_one_inv_smul a D))⟩
+      exact ⟨_, Subtype.ext ((coe_unitaryGroupHom _).trans (mk_fromBlocksHom a D).symm)⟩
 
 private theorem continuous_unitaryGroupHom : Continuous (unitaryGroupHom 𝕜 q) :=
   continuous_induced_rng.2 ((QuotientGroup.continuous_mk.comp ((continuous_fromBlocksHom).comp
@@ -294,20 +295,15 @@ theorem coe_unitaryGroupEquivOriginStabilizer (D : unitaryGroup q 𝕜) :
     coe_unitaryGroupHom]
 
 /-- The inverse of the isomorphism `U(q) ≃ K` sends the class of `diag(a, D)` to `a⁻¹ D`. -/
-theorem coe_unitaryGroupEquivOriginStabilizer_symm_mk_fromBlocksHom
-    (a : unitaryGroup (Fin 1) 𝕜) (D : unitaryGroup q 𝕜) :
-    (((unitaryGroupEquivOriginStabilizer 𝕜 q).symm
-      ⟨fromBlocksHom (Fin 1) q 𝕜 (a, D), mk_mem_originStabilizer_iff.2 ⟨(a, D), rfl⟩⟩ :
-        unitaryGroup q 𝕜) : Matrix q q 𝕜) =
-      ((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0)⁻¹ • (D : Matrix q q 𝕜) := by
-  have h : (unitaryGroupEquivOriginStabilizer 𝕜 q).symm
-      ⟨fromBlocksHom (Fin 1) q 𝕜 (a, D), mk_mem_originStabilizer_iff.2 ⟨(a, D), rfl⟩⟩ =
-        ⟨((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0)⁻¹ • (D : Matrix q q 𝕜),
-      UnitaryGroup.apply_zero_zero_inv_smul_mem_unitaryGroup a D⟩ := by
-    rw [ContinuousMulEquiv.symm_apply_eq]
-    exact Subtype.ext ((mk_fromBlocksHom_one_inv_smul a D).symm.trans
-      (coe_unitaryGroupEquivOriginStabilizer _).symm)
-  rw [h]
+@[simp]
+theorem unitaryGroupEquivOriginStabilizer_symm_mk_fromBlocksHom
+    (a : unitaryGroup (Fin 1) 𝕜) (D : unitaryGroup q 𝕜)
+    (h : (fromBlocksHom (Fin 1) q 𝕜 (a, D) : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) ∈
+      originStabilizer 𝕜 q) :
+    (unitaryGroupEquivOriginStabilizer 𝕜 q).symm ⟨_, h⟩ = UnitaryGroup.starSMulHom q 𝕜
+      (⟨(a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0, UnitaryGroup.apply_zero_zero_mem_unitary a⟩, D) := by
+  rw [ContinuousMulEquiv.symm_apply_eq]
+  exact Subtype.ext ((mk_fromBlocksHom a D).trans (coe_unitaryGroupEquivOriginStabilizer _).symm)
 
 /-- `K` acts on the ball through `U(q)` by its standard representation. -/
 @[simp]
