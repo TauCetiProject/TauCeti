@@ -52,7 +52,7 @@ open CategoryTheory Limits TauCeti.Quiver.Kronecker
 
 namespace TauCeti.Examples.StabilityFunction
 
-universe u v
+universe w u v
 
 /-! ### Finitely generated modules and vector spaces -/
 
@@ -157,43 +157,36 @@ theorem exchangedCharge_centralCharge_of
       dimVector M.obj src * (1 + Complex.I) + dimVector M.obj tgt * (-1 + Complex.I) := by
   rw [exchangedCharge_def, quiverRepStabilityFunction_centralCharge_of, Quiver.Kronecker.sum_univ]
 
+/-- The charges `1 + i`, `2i` and `-1 + i` have the phases `1/4`, `1/2` and `3/4`. -/
+private lemma phase_eq_of_centralCharge_eq {C : Type u} [Category.{v} C] [Abelian C]
+    [EssentiallySmall.{w} C] (Z : StabilityFunction C) {E₁ E₂ E₃ : C}
+    (h₁ : Z.centralCharge (AbelianK0.of E₁) = 1 + Complex.I)
+    (h₂ : Z.centralCharge (AbelianK0.of E₂) = 2 * Complex.I)
+    (h₃ : Z.centralCharge (AbelianK0.of E₃) = -1 + Complex.I) :
+    Z.phase E₁ = 1 / 4 ∧ Z.phase E₂ = 1 / 2 ∧ Z.phase E₃ = 3 / 4 := by
+  have h : Real.arctan ((-1 + Complex.I).re / (-1 + Complex.I).im) = -(Real.pi / 4) := by
+    simp [Real.arctan_neg]
+  have h' : (-1 + Complex.I).arg = 3 * Real.pi / 4 := by
+    rw [Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (by simp), h]
+    ring
+  simp [StabilityFunction.phase_apply, h₁, h₂, h₃, h', Complex.arg_one_add_I,
+    div_right_comm _ _ Real.pi]
+
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `φ(S₂) = 1/4`, `φ(P₁) = 1/2`, `φ(S₁) = 3/4`.** -/
 theorem phase_stableCharge :
     (stableCharge k).phase (simpleFinDimRep k _ tgt) = 1 / 4 ∧
       (stableCharge k).phase (indecProjFinDimRep k _ src) = 1 / 2 ∧
-      (stableCharge k).phase (simpleFinDimRep k _ src) = 3 / 4 := by
-  -- the charges are `1 + i`, `2i` and `-1 + i`, with `arg w = π / 2 - arctan (re w / im w)`
-  refine ⟨?_, ?_, ?_⟩ <;> rw [StabilityFunction.phase_apply,
-    Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (by simp), div_eq_iff Real.pi_ne_zero,
-    sub_eq_iff_eq_add, eq_comm, ← eq_sub_iff_add_eq']
-  · trans Real.pi / 4
-    · simp
-    · ring
-  · trans 0
-    · simp
-    · ring
-  · trans -(Real.pi / 4)
-    · simp [Real.arctan_neg]
-    · ring
+      (stableCharge k).phase (simpleFinDimRep k _ src) = 3 / 4 :=
+  phase_eq_of_centralCharge_eq _ (by simp)
+    (by simp [add_add_add_comm _ Complex.I, ← two_mul]) (by simp)
 
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: `φ(S₁) = 1/4`, `φ(P₁) = 1/2`, `φ(S₂) = 3/4`.** -/
 theorem phase_exchangedCharge :
     (exchangedCharge k).phase (simpleFinDimRep k _ src) = 1 / 4 ∧
       (exchangedCharge k).phase (indecProjFinDimRep k _ src) = 1 / 2 ∧
-      (exchangedCharge k).phase (simpleFinDimRep k _ tgt) = 3 / 4 := by
-  -- the charges are `1 + i`, `2i` and `-1 + i`, with `arg w = π / 2 - arctan (re w / im w)`
-  refine ⟨?_, ?_, ?_⟩ <;> rw [StabilityFunction.phase_apply,
-    Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (by simp), div_eq_iff Real.pi_ne_zero,
-    sub_eq_iff_eq_add, eq_comm, ← eq_sub_iff_add_eq']
-  · trans Real.pi / 4
-    · simp
-    · ring
-  · trans 0
-    · simp
-    · ring
-  · trans -(Real.pi / 4)
-    · simp [Real.arctan_neg]
-    · ring
+      (exchangedCharge k).phase (simpleFinDimRep k _ tgt) = 3 / 4 :=
+  phase_eq_of_centralCharge_eq _ (by simp)
+    (by simp [add_add_add_comm _ Complex.I, ← two_mul]) (by simp)
 
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `P₁` is semistable.** -/
 theorem isSemistable_stableCharge_projSrc :
