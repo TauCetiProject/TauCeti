@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.Extrapolation.Algorithm
 public import Mathlib.Basic.Real.ConjExponents
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
@@ -120,8 +121,7 @@ theorem lintegral_rpow_mul_le_of_extrapolation_one
   have hA0 : A ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.mpr hI0) hfin).ne'
   have hAtop : A ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (one_div_nonneg.mpr hpq.pos.le) hfin
   have hwd {v} (hv : AEMeasurable v μ) : ∫⁻ x, v x * w x ∂μ = ∫⁻ x, v x ∂μ.withDensity w := by
-    rw [lintegral_withDensity_eq_lintegral_mul₀' hw
-      (hv.mono_ac (withDensity_absolutelyContinuous μ w))]; simp_rw [Pi.mul_apply, mul_comm (w _)]
+    rw [lintegral_withDensity_eq_lintegral_mul₀ hw hv]; simp_rw [Pi.mul_apply, mul_comm (w _)]
   have hI_norm : ∫⁻ x, (f x / A) ^ p * w x ∂μ = 1 := by
     rw [hwd ((hf.div_const A).pow_const p), lintegral_div_const_rpow f hA0 hpq.pos.le,
       ← hwd (hf.pow_const p)]; dsimp only [A]
@@ -134,10 +134,8 @@ theorem lintegral_rpow_mul_le_of_extrapolation_one
     A ≤ ∫⁻ x, f x * rubioDeFrancia M K₂ h₂ x ∂μ := by
         rw [← mul_one A, ← hI_norm, ← lintegral_const_mul' A _ hAtop]
         refine lintegral_mono fun x ↦ ?_
-        have hpow : (f x / A) ^ p = (f x / A) * (f x / A) ^ (p - 1) := by
-          simpa [add_sub_cancel] using ENNReal.rpow_add_of_nonneg 1 (p - 1) zero_le_one
-            (sub_nonneg.mpr hpq.lt.le)
-        rw [hpow, ← mul_assoc, ← mul_assoc, ENNReal.mul_div_cancel hA0 hAtop, mul_assoc]
+        rw [ENNReal.rpow_eq_mul_rpow_sub_one (f x / A) hpq.lt.le, ← mul_assoc, ← mul_assoc,
+          ENNReal.mul_div_cancel hA0 hAtop, mul_assoc]
         exact mul_le_mul_right (le_rubioDeFrancia M K₂ h₂ x) _
     _ ≤ N * ∫⁻ x, g x * rubioDeFrancia M K₂ h₂ x ∂μ := hextrap _ (aemeasurable_rubioDeFrancia
         hM_meas K₂ hh₂) hH₂_fin (apply_rubioDeFrancia_le hM_meas hsub hhom hK₂0 hK₂top hh₂)
