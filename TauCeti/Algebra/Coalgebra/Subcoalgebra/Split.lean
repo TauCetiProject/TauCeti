@@ -18,10 +18,11 @@ import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 /-!
 # Coalgebras with enough split finite projective subcoalgebras
 
-Let `B` be a coalgebra over a commutative ring `R`. We say that `B` *has split finite
+Let `B` be a coalgebra over a commutative semiring `R`. We say that `B` *has split finite
 subcoalgebras* if every finitely generated submodule of `B` lies in a subcoalgebra `D` whose
-underlying module is finite, projective and a direct summand of `B`. Then a comodule over `B` which
-is finite over `R` is a comodule over one such `D`.
+underlying module is finite, projective and a retract of `B`; if `R` is a ring, a retract is the
+same as a direct summand. Then a comodule over `B` which is finite over `R` is a comodule over one
+such `D`.
 
 Over a principal ideal domain every coalgebra which is free as a module has this property. A
 finitely generated submodule lies in a finite subcoalgebra `D₀`, and the saturation `D` of `D₀` is
@@ -59,18 +60,18 @@ universe u v w
 /-- A coalgebra `B` over `R` has split finite subcoalgebras if every finitely generated submodule of
 `B` lies in the image of a coalgebra map `i : D → B` which has a linear retraction, where `D` is
 finite and projective over `R`. The map `i` identifies `D` with a subcoalgebra of `B` which is a
-direct summand as a module. -/
-class HasSplitFiniteSubcoalgebras (R : Type u) (B : Type v) [CommRing R] [AddCommGroup B]
+retract of `B` as a module, so a direct summand if `R` is a ring. -/
+class HasSplitFiniteSubcoalgebras (R : Type u) (B : Type v) [CommSemiring R] [AddCommMonoid B]
     [Module R B] [Coalgebra R B] : Prop where
   /-- Every finitely generated submodule lies in a split finite projective subcoalgebra. -/
   exists_split_of_fg (N : Submodule R B) (hN : N.FG) :
-    ∃ (D : Type v) (_ : AddCommGroup D) (_ : Module R D) (_ : Coalgebra R D)
+    ∃ (D : Type v) (_ : AddCommMonoid D) (_ : Module R D) (_ : Coalgebra R D)
       (i : D →ₗc[R] B) (r : B →ₗ[R] D), Module.Finite R D ∧ Module.Projective R D ∧
         Function.LeftInverse r i ∧ N ≤ LinearMap.range i.toLinearMap
 
 /-- A finite projective coalgebra has split finite subcoalgebras: take the whole coalgebra. -/
 instance (priority := low) HasSplitFiniteSubcoalgebras.of_finite_of_projective (R : Type u)
-    (B : Type v) [CommRing R] [AddCommGroup B] [Module R B] [Coalgebra R B]
+    (B : Type v) [CommSemiring R] [AddCommMonoid B] [Module R B] [Coalgebra R B]
     [Module.Finite R B] [Module.Projective R B] :
     HasSplitFiniteSubcoalgebras R B where
   exists_split_of_fg _ _ := ⟨B, _, _, _, .id R B, .id, inferInstance, inferInstance, fun _ ↦ rfl,
@@ -127,9 +128,9 @@ end Saturation
 
 section TensorProduct
 
-variable (R : Type u) (A : Type w) (B : Type v) [CommRing R]
-  [AddCommGroup A] [Module R A] [Coalgebra R A] [HasSplitFiniteSubcoalgebras R A]
-  [AddCommGroup B] [Module R B] [Coalgebra R B] [HasSplitFiniteSubcoalgebras R B]
+variable (R : Type u) (A : Type w) (B : Type v) [CommSemiring R]
+  [AddCommMonoid A] [Module R A] [Coalgebra R A] [HasSplitFiniteSubcoalgebras R A]
+  [AddCommMonoid B] [Module R B] [Coalgebra R B] [HasSplitFiniteSubcoalgebras R B]
 
 variable {R A B} in
 /-- If `A` and `B` have split finite projective subcoalgebras, then every finitely generated
@@ -137,9 +138,9 @@ submodule of `A ⊗[R] B` lies in the image of `D ⊗[R] E` for two such subcoal
 `E` of `B`. -/
 theorem HasSplitFiniteSubcoalgebras.exists_split_tensorProduct_of_fg {N : Submodule R (A ⊗[R] B)}
     (hN : N.FG) :
-    ∃ (D : Type w) (_ : AddCommGroup D) (_ : Module R D) (_ : Coalgebra R D)
+    ∃ (D : Type w) (_ : AddCommMonoid D) (_ : Module R D) (_ : Coalgebra R D)
       (i : D →ₗc[R] A) (r : A →ₗ[R] D)
-      (E : Type v) (_ : AddCommGroup E) (_ : Module R E) (_ : Coalgebra R E)
+      (E : Type v) (_ : AddCommMonoid E) (_ : Module R E) (_ : Coalgebra R E)
       (j : E →ₗc[R] B) (s : B →ₗ[R] E),
       Module.Finite R D ∧ Module.Projective R D ∧ Module.Finite R E ∧ Module.Projective R E ∧
       Function.LeftInverse r i ∧ Function.LeftInverse s j ∧
@@ -172,8 +173,8 @@ end TensorProduct
 
 section BaseChange
 
-variable (R : Type u) (S : Type w) (B : Type v) [CommRing R] [CommRing S] [Algebra R S]
-  [AddCommGroup B] [Module R B] [Coalgebra R B] [HasSplitFiniteSubcoalgebras R B]
+variable (R : Type u) (S : Type w) (B : Type v) [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid B] [Module R B] [Coalgebra R B] [HasSplitFiniteSubcoalgebras R B]
 
 /-- An extension of scalars of a coalgebra with split finite subcoalgebras has split finite
 subcoalgebras. -/
