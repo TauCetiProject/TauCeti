@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.Monoidal.Center.Pivotal
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Tensor
 import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 
 /-!
@@ -15,10 +16,11 @@ import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 Let `C` be a pivotal category and `X : Center C`, with half-braiding `β`. A strand `B` of `C` can
 be led around `X`: open the pair `Bᘁ ⊗ B` to the right of `X`, move `X` past `Bᘁ` with `β Bᘁ`,
 apply a morphism `g : X.1 ⊗ B ⟶ B ⊗ N`, and close `Bᘁ` against `B`. The result
-`CategoryTheory.Center.encircle X g : X.1 ⟶ N` is a partial trace of `g` which uses the
-half-braiding of `X`. Leading the strand around in the other direction, a morphism
-`g : B ⊗ X.1 ⟶ N ⊗ B` has a partial trace `CategoryTheory.Center.coencircle X g : X.1 ⟶ N`, built
-from `β B`.
+`CategoryTheory.Center.encircle X g : X.1 ⟶ N` is, by naturality of the half-braiding, the left
+partial trace `TauCeti.leftPartialTrace` over `B` of `(β B)⁻¹ ≫ g`. This is taken as the
+definition, and `CategoryTheory.Center.encircle_eq` is the diagram just described. Leading the
+strand around in the other direction, a morphism `g : B ⊗ X.1 ⟶ N ⊗ B` has a partial trace
+`CategoryTheory.Center.coencircle X g : X.1 ⟶ N`, built from `β B`.
 
 Both operations are natural in `X` and `N` and dinatural in `B`. Encircling by a tensor product is
 encircling by one factor and then by the other. Encircling by `B` itself, that is, applying
@@ -34,6 +36,7 @@ precomposes with the inverse twist. For the unit object of the centre, `rotate` 
 ## Main declarations
 
 * `CategoryTheory.Center.encircle` and `CategoryTheory.Center.coencircle`: the two partial traces;
+* `CategoryTheory.Center.encircle_eq`: the diagram of `encircle`;
 * `CategoryTheory.Center.encircle_tensor` and `CategoryTheory.Center.coencircle_tensor`:
   encircling by a tensor product;
 * `CategoryTheory.Center.encircle_whiskerRight`: encircling `f : X.1 ⟶ B` by `B` is precomposition
@@ -46,8 +49,7 @@ precomposes with the inverse twist. For the unit object of the centre, `rotate` 
 
 * S.-H. Ng, P. Schauenburg, *Congruence subgroups and generalized Frobenius–Schur indicators*,
   Comm. Math. Phys. **300** (2010), 1–46, [arXiv:0806.2493](https://arxiv.org/abs/0806.2493), §2,
-  for the use of these diagrams in the operators `E_{X,V}^{(m,l)}`, and the proofs of Lemmas 2.5
-  and 2.7
+  where strands `V^⊗l` are led around `X` in this way to define the operators `E_{X,V}^{(m,l)}`
 -/
 
 public section
@@ -61,27 +63,48 @@ namespace CategoryTheory.Center
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C] [PivotalCategory C]
   (X : Center C)
 
-/-- The partial trace over `B` of a morphism `g : X.1 ⊗ B ⟶ B ⊗ N`, for `X` in the centre: open
-`Bᘁ ⊗ B` with the coevaluation of the pivotal pairing, move `X` past `Bᘁ` with its half-braiding,
-apply `g`, and close `Bᘁ ⊗ B` with the evaluation. -/
+omit [RigidCategory C] [PivotalCategory C] in
+/-- The inverse of a half-braiding at the unit object is the composite of the unitors. -/
+private theorem β_tensorUnit_inv :
+    (X.2.β (𝟙_ C)).inv = (λ_ X.1).hom ≫ (ρ_ X.1).inv :=
+  Iso.inv_ext (by simp)
+
+/-- The partial trace over `B` of a morphism `g : X.1 ⊗ B ⟶ B ⊗ N`, for `X` in the centre: the
+left partial trace over `B` of the composite `B ⊗ X.1 ⟶ X.1 ⊗ B ⟶ B ⊗ N` of the inverse
+half-braiding of `X` and `g`. By `encircle_eq` this leads a strand `B` around `X`. -/
 noncomputable def encircle {B N : C} (g : X.1 ⊗ B ⟶ B ⊗ N) : X.1 ⟶ N :=
-  𝟙 _ ⊗≫ X.1 ◁ @ExactPairing.coevaluation C _ _ Bᘁ B (pivotalExactPairing B) ⊗≫
-    (X.2.β Bᘁ).hom ▷ B ⊗≫ Bᘁ ◁ g ⊗≫ ε_ B Bᘁ ▷ N ⊗≫ 𝟙 _
+  leftPartialTrace ((X.2.β B).inv ≫ g)
 
 /-- The defining formula of `encircle`. -/
 theorem encircle_def {B N : C} (g : X.1 ⊗ B ⟶ B ⊗ N) :
-    encircle X g = 𝟙 _ ⊗≫ X.1 ◁ @ExactPairing.coevaluation C _ _ Bᘁ B (pivotalExactPairing B) ⊗≫
-      (X.2.β Bᘁ).hom ▷ B ⊗≫ Bᘁ ◁ g ⊗≫ ε_ B Bᘁ ▷ N ⊗≫ 𝟙 _ :=
+    encircle X g = leftPartialTrace ((X.2.β B).inv ≫ g) :=
   (rfl)
 
-/-- The formula of `encircle` with explicit associators and unitors. -/
+/-- The diagram of `encircle`: open `Bᘁ ⊗ B` to the right of `X` with the coevaluation of the
+pivotal pairing, move `X` past `Bᘁ` with its half-braiding, apply `g`, and close `Bᘁ ⊗ B` with the
+evaluation. -/
 theorem encircle_eq {B N : C} (g : X.1 ⊗ B ⟶ B ⊗ N) :
     encircle X g = (ρ_ X.1).inv ≫
       X.1 ◁ @ExactPairing.coevaluation C _ _ Bᘁ B (pivotalExactPairing B) ≫
         (α_ X.1 Bᘁ B).inv ≫ (X.2.β Bᘁ).hom ▷ B ≫ (α_ (Bᘁ : C) X.1 B).hom ≫ Bᘁ ◁ g ≫
           (α_ (Bᘁ : C) B N).inv ≫ ε_ B Bᘁ ▷ N ≫ (λ_ N).hom := by
-  rw [encircle_def]
-  monoidal
+  let c := @ExactPairing.coevaluation C _ _ Bᘁ B (pivotalExactPairing B)
+  -- Move `X` across the coevaluation by naturality of the half-braiding.
+  have h : c ▷ X.1 ≫ (X.2.β (Bᘁ ⊗ B)).inv = (λ_ X.1).hom ≫ (ρ_ X.1).inv ≫ X.1 ◁ c := by
+    rw [X.2.naturality_inv, β_tensorUnit_inv, Category.assoc]
+  have h' : c ▷ X.1 ≫ (α_ _ _ _).hom ≫ Bᘁ ◁ (X.2.β B).inv =
+      (λ_ X.1).hom ≫ (ρ_ X.1).inv ≫ X.1 ◁ c ≫ (α_ _ _ _).inv ≫ (X.2.β Bᘁ).hom ▷ B ≫
+        (α_ _ _ _).hom :=
+    calc
+      _ = (c ▷ X.1 ≫ (X.2.β (Bᘁ ⊗ B)).inv) ≫ (α_ _ _ _).inv ≫ (X.2.β Bᘁ).hom ▷ B ≫
+          (α_ _ _ _).hom := by simp [X.2.monoidal_inv]
+      _ = _ := by rw [h]; simp only [Category.assoc]
+  calc
+    _ = (λ_ X.1).inv ≫ (c ▷ X.1 ≫ (α_ _ _ _).hom ≫ Bᘁ ◁ (X.2.β B).inv) ≫ Bᘁ ◁ g ≫
+        (α_ (Bᘁ : C) B N).inv ≫ ε_ B Bᘁ ▷ N ≫ (λ_ N).hom := by
+      rw [encircle_def, leftPartialTrace_def]
+      simp only [c, MonoidalCategory.whiskerLeft_comp, Category.assoc]
+    _ = _ := by rw [h']; simp only [c, Category.assoc, Iso.inv_hom_id_assoc]
 
 /-- The partial trace over `B` of a morphism `g : B ⊗ X.1 ⟶ N ⊗ B`, for `X` in the centre: open
 `B ⊗ Bᘁ` with the coevaluation, move `X` past `B` with its half-braiding, apply `g`, and close
@@ -99,11 +122,7 @@ theorem coencircle_def {B N : C} (g : B ⊗ X.1 ⟶ N ⊗ B) :
 /-- `encircle` is natural in the target. -/
 theorem encircle_comp_whiskerLeft {B N N' : C} (g : X.1 ⊗ B ⟶ B ⊗ N) (h : N ⟶ N') :
     encircle X (g ≫ B ◁ h) = encircle X g ≫ h := by
-  rw [encircle_def, encircle_def]
-  calc
-    _ = 𝟙 _ ⊗≫ X.1 ◁ @ExactPairing.coevaluation C _ _ Bᘁ B (pivotalExactPairing B) ⊗≫
-        (X.2.β Bᘁ).hom ▷ B ⊗≫ Bᘁ ◁ g ⊗≫ ((Bᘁ ⊗ B) ◁ h ≫ ε_ B Bᘁ ▷ N') ⊗≫ 𝟙 _ := by monoidal
-    _ = _ := by rw [whisker_exchange]; monoidal
+  rw [encircle_def, encircle_def, ← Category.assoc, leftPartialTrace_comp_whiskerLeft]
 
 /-- `coencircle` is natural in the target. -/
 theorem coencircle_comp_whiskerRight {B N N' : C} (g : B ⊗ X.1 ⟶ N ⊗ B) (h : N ⟶ N') :
@@ -119,14 +138,10 @@ variable {X} in
 /-- `encircle` is natural in the object of the centre. -/
 theorem encircle_f_whiskerRight_comp {Z : Center C} (a : Z ⟶ X) {B N : C}
     (g : X.1 ⊗ B ⟶ B ⊗ N) : encircle Z (a.f ▷ B ≫ g) = a.f ≫ encircle X g := by
-  rw [encircle_def, encircle_def]
-  calc
-    _ = 𝟙 _ ⊗≫ Z.1 ◁ @ExactPairing.coevaluation C _ _ Bᘁ B (pivotalExactPairing B) ⊗≫
-        ((Z.2.β Bᘁ).hom ≫ Bᘁ ◁ a.f) ▷ B ⊗≫ Bᘁ ◁ g ⊗≫ ε_ B Bᘁ ▷ N ⊗≫ 𝟙 _ := by monoidal
-    _ = 𝟙 _ ⊗≫ (Z.1 ◁ @ExactPairing.coevaluation C _ _ Bᘁ B (pivotalExactPairing B) ≫
-          a.f ▷ (Bᘁ ⊗ B)) ⊗≫
-        (X.2.β Bᘁ).hom ▷ B ⊗≫ Bᘁ ◁ g ⊗≫ ε_ B Bᘁ ▷ N ⊗≫ 𝟙 _ := by rw [← a.comm]; monoidal
-    _ = _ := by rw [whisker_exchange]; monoidal
+  have h : (Z.2.β B).inv ≫ a.f ▷ B = B ◁ a.f ≫ (X.2.β B).inv := by
+    rw [Iso.inv_comp_eq, ← Category.assoc, ← a.comm, Category.assoc, Iso.hom_inv_id,
+      Category.comp_id]
+  rw [encircle_def, encircle_def, reassoc_of% h, leftPartialTrace_whiskerLeft_comp]
 
 variable {X} in
 /-- `coencircle` is natural in the object of the centre. -/
@@ -141,28 +156,9 @@ theorem coencircle_whiskerLeft_f_comp {Z : Center C} (a : Z ⟶ X) {B N : C}
       rw [← a.comm]; monoidal
     _ = _ := by rw [whisker_exchange]; monoidal
 
-/-- Computing `encircle` with an object `D` in place of `B'ᘁ`: if `δ : B'ᘁ ⟶ D` carries the
-evaluation of `B'`, restricted along `a : B ⟶ B'`, to `e`, then `δ` can be moved to the
-coevaluation. -/
-private theorem encircle_comp_whiskerRight_eq {B B' D N : C} (δ : (B'ᘁ : C) ⟶ D)
-    (e : D ⊗ B ⟶ 𝟙_ C) (a : B ⟶ B') (h : B'ᘁ ◁ a ≫ ε_ B' B'ᘁ = δ ▷ B ≫ e)
-    (g : X.1 ⊗ B' ⟶ B ⊗ N) :
-    encircle X (g ≫ a ▷ N) =
-      𝟙 _ ⊗≫ X.1 ◁ (@ExactPairing.coevaluation C _ _ B'ᘁ B' (pivotalExactPairing B') ≫ δ ▷ B') ⊗≫
-        (X.2.β D).hom ▷ B' ⊗≫ D ◁ g ⊗≫ e ▷ N ⊗≫ 𝟙 _ := by
-  rw [encircle_def]
-  calc
-    _ = 𝟙 _ ⊗≫ X.1 ◁ @ExactPairing.coevaluation C _ _ B'ᘁ B' (pivotalExactPairing B') ⊗≫
-        (X.2.β B'ᘁ).hom ▷ B' ⊗≫ B'ᘁ ◁ g ⊗≫ (B'ᘁ ◁ a ≫ ε_ B' B'ᘁ) ▷ N ⊗≫ 𝟙 _ := by monoidal
-    _ = 𝟙 _ ⊗≫ X.1 ◁ @ExactPairing.coevaluation C _ _ B'ᘁ B' (pivotalExactPairing B') ⊗≫
-        (X.2.β B'ᘁ).hom ▷ B' ⊗≫ (B'ᘁ ◁ g ≫ δ ▷ (B ⊗ N)) ⊗≫ e ▷ N ⊗≫ 𝟙 _ := by
-      rw [h]; monoidal
-    _ = 𝟙 _ ⊗≫ X.1 ◁ @ExactPairing.coevaluation C _ _ B'ᘁ B' (pivotalExactPairing B') ⊗≫
-        ((X.2.β B'ᘁ).hom ≫ δ ▷ X.1) ▷ B' ⊗≫ D ◁ g ⊗≫ e ▷ N ⊗≫ 𝟙 _ := by
-      rw [whisker_exchange]; monoidal
-    _ = _ := by rw [← X.2.naturality]; monoidal
-
-/-- Computing `coencircle` with an object `D` in place of `B'ᘁ`. -/
+/-- Computing `coencircle` with an object `D` in place of `B'ᘁ`: if `δ : B'ᘁ ⟶ D` carries the
+evaluation of the pivotal pairing of `B'`, restricted along `a : B ⟶ B'`, to `e`, then `δ` can be
+moved to the coevaluation. -/
 private theorem coencircle_comp_whiskerLeft_eq {B B' D N : C} (δ : (B'ᘁ : C) ⟶ D)
     (e : B ⊗ D ⟶ 𝟙_ C) (a : B ⟶ B')
     (h : a ▷ B'ᘁ ≫ @ExactPairing.evaluation C _ _ B'ᘁ B' (pivotalExactPairing B') = B ◁ δ ≫ e)
@@ -183,12 +179,8 @@ private theorem coencircle_comp_whiskerLeft_eq {B B' D N : C} (δ : (B'ᘁ : C) 
 /-- `encircle` is dinatural in the encircling object. -/
 theorem encircle_comp_whiskerRight {B B' N : C} (a : B ⟶ B') (g : X.1 ⊗ B' ⟶ B ⊗ N) :
     encircle X (g ≫ a ▷ N) = encircle X (X.1 ◁ a ≫ g) := by
-  rw [encircle_comp_whiskerRight_eq X (aᘁ) (ε_ B Bᘁ) a (rightAdjointMate_comp_evaluation a).symm,
-    pivotalExactPairing_coevaluation_comp_rightAdjointMate_whiskerRight, encircle_def]
-  calc
-    _ = 𝟙 _ ⊗≫ X.1 ◁ @ExactPairing.coevaluation C _ _ Bᘁ B (pivotalExactPairing B) ⊗≫
-        ((X.1 ⊗ Bᘁ) ◁ a ≫ (X.2.β Bᘁ).hom ▷ B') ⊗≫ Bᘁ ◁ g ⊗≫ ε_ B Bᘁ ▷ N ⊗≫ 𝟙 _ := by monoidal
-    _ = _ := by rw [whisker_exchange]; monoidal
+  rw [encircle_def, encircle_def, ← Category.assoc, ← leftPartialTrace_whiskerRight_comp,
+    X.2.naturality_inv_assoc]
 
 /-- `coencircle` is dinatural in the encircling object. -/
 theorem coencircle_comp_whiskerLeft {B B' N : C} (a : B ⟶ B') (g : B' ⊗ X.1 ⟶ N ⊗ B) :
@@ -204,23 +196,11 @@ theorem coencircle_comp_whiskerLeft {B B' N : C} (a : B ⟶ B') (g : B' ⊗ X.1 
         N ◁ @ExactPairing.evaluation C _ _ Bᘁ B (pivotalExactPairing B) ⊗≫ 𝟙 _ := by monoidal
     _ = _ := by rw [X.2.naturality]; monoidal
 
-attribute [-instance] hasRightDualUnit in
 /-- Encircling by the unit object changes only unitors. -/
 theorem encircle_unit {N : C} (g : X.1 ⊗ 𝟙_ C ⟶ 𝟙_ C ⊗ N) :
     encircle X g = (ρ_ X.1).inv ≫ g ≫ (λ_ N).hom := by
-  have hη : @ExactPairing.coevaluation C _ _ (𝟙_ C)ᘁ (𝟙_ C) (pivotalExactPairing (𝟙_ C)) ≫
-      ((ρ_ _).inv ≫ ε_ (𝟙_ C) (𝟙_ C)ᘁ) ▷ 𝟙_ C = (λ_ (𝟙_ C)).inv := by
-    have h := leftDim_unit (C := C)
-    rw [← leftTrace_id, leftTrace_def] at h
-    calc
-      _ = (@ExactPairing.coevaluation C _ _ (𝟙_ C)ᘁ (𝟙_ C) (pivotalExactPairing (𝟙_ C)) ≫
-          (𝟙_ C)ᘁ ◁ 𝟙 (𝟙_ C) ≫ ε_ (𝟙_ C) (𝟙_ C)ᘁ) ≫ (λ_ (𝟙_ C)).inv := by monoidal
-      _ = _ := by rw [h, Category.id_comp]
-  have h := encircle_comp_whiskerRight_eq X ((ρ_ (𝟙_ C)ᘁ).inv ≫ ε_ (𝟙_ C) (𝟙_ C)ᘁ) (λ_ _).hom
-    (𝟙 (𝟙_ C)) (by monoidal) g
-  rw [id_whiskerRight, Category.comp_id, hη, HalfBraiding.β_tensorUnit_hom] at h
-  rw [h]
-  monoidal
+  rw [encircle_def, leftPartialTrace_unit, β_tensorUnit_inv]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc]
 
 attribute [-instance] hasRightDualUnit in
 /-- Encircling by the unit object in the other direction changes only unitors. -/
@@ -243,21 +223,14 @@ theorem coencircle_unit {N : C} (g : 𝟙_ C ⊗ X.1 ⟶ N ⊗ 𝟙_ C) :
 theorem encircle_tensor {A B M N : C} (g : X.1 ⊗ A ⟶ A ⊗ M) (h : M ⊗ B ⟶ B ⊗ N) :
     encircle X ((α_ X.1 A B).inv ≫ g ▷ B ≫ (α_ A M B).hom ≫ A ◁ h ≫ (α_ A B N).inv) =
       encircle X (encircle X g ▷ B ≫ h) := by
-  have H := encircle_comp_whiskerRight_eq X (rightDualTensorIso A B).hom (ε_ (A ⊗ B) (Bᘁ ⊗ Aᘁ))
-    (𝟙 (A ⊗ B)) (by rw [MonoidalCategory.whiskerLeft_id, Category.id_comp,
-      rightDualTensorIso_hom_whiskerRight_evaluation])
-    ((α_ X.1 A B).inv ≫ g ▷ B ≫ (α_ A M B).hom ≫ A ◁ h ≫ (α_ A B N).inv)
-  rw [id_whiskerRight, Category.comp_id, pivotalExactPairing_tensor_coevaluation,
-    @ExactPairing.tensor_coevaluation C _ _ _ _ _ _ (pivotalExactPairing B)
-      (pivotalExactPairing A), ExactPairing.tensor_evaluation, X.2.monoidal] at H
-  rw [H, encircle_def X (encircle X g ▷ B ≫ h), encircle_def X g]
-  calc
-    _ = 𝟙 _ ⊗≫ X.1 ◁ @ExactPairing.coevaluation C _ _ Bᘁ B (pivotalExactPairing B) ⊗≫
-        ((X.1 ⊗ Bᘁ) ◁ @ExactPairing.coevaluation C _ _ Aᘁ A (pivotalExactPairing A) ≫
-          (X.2.β Bᘁ).hom ▷ (Aᘁ ⊗ A)) ▷ B ⊗≫ Bᘁ ◁ (X.2.β Aᘁ).hom ▷ A ▷ B ⊗≫
-        Bᘁ ◁ Aᘁ ◁ g ▷ B ⊗≫ Bᘁ ◁ ((Aᘁ ⊗ A) ◁ h ≫ ε_ A Aᘁ ▷ (B ⊗ N)) ⊗≫
-        ε_ B Bᘁ ▷ N ⊗≫ 𝟙 _ := by monoidal
-    _ = _ := by rw [whisker_exchange, whisker_exchange]; monoidal
+  have H : (α_ A B X.1).inv ≫ ((X.2.β (A ⊗ B)).inv ≫ (α_ X.1 A B).inv ≫ g ▷ B ≫
+      (α_ A M B).hom ≫ A ◁ h ≫ (α_ A B N).inv) ≫ (α_ A B N).hom =
+      A ◁ (X.2.β B).inv ≫
+        ((α_ A X.1 B).inv ≫ ((X.2.β A).inv ≫ g) ▷ B ≫ (α_ A M B).hom) ≫ A ◁ h := by
+    simp [X.2.monoidal_inv]
+  rw [encircle_def, leftPartialTrace_tensorObj, H, leftPartialTrace_whiskerLeft_comp,
+    leftPartialTrace_comp_whiskerLeft, leftPartialTrace_whiskerRight, ← encircle_def,
+    ← encircle_def]
 
 /-- Encircling by a tensor product in the other direction is encircling by the second factor and
 then by the first. -/
@@ -340,7 +313,7 @@ theorem rotate_rotateInv {A Y : C} (f : X.1 ⟶ Y ⊗ A) : rotate X (rotateInv X
   let e := @ExactPairing.evaluation C _ _ Aᘁ A (pivotalExactPairing A)
   have hce : A ◁ c ⊗≫ e ▷ A = ⊗𝟙.hom :=
     @coevaluation_evaluation'' C _ _ Aᘁ A (pivotalExactPairing A)
-  rw [rotate_def, rotateInv_def, encircle_def, coencircle_def]
+  rw [rotate_def, rotateInv_def, encircle_eq, coencircle_def]
   calc
     _ = 𝟙 _ ⊗≫ X.1 ◁ c ⊗≫ ((X.2.β Aᘁ).hom ▷ (𝟙_ C) ≫ (Aᘁ ⊗ X.1) ◁ η_ A Aᘁ) ▷ A ⊗≫
         Aᘁ ◁ (X.2.β A).hom ▷ Aᘁ ▷ A ⊗≫
@@ -357,22 +330,14 @@ theorem rotate_rotateInv {A Y : C} (f : X.1 ⟶ Y ⊗ A) : rotate X (rotateInv X
     _ = f ⊗≫ Y ◁ (A ◁ c ⊗≫ e ▷ A) ⊗≫ 𝟙 _ := by rw [whisker_exchange]; monoidal
     _ = f := by rw [hce]; monoidal
 
-/-- The twist of the centre is inverse to its inverse on underlying morphisms. -/
-private theorem twist_hom_f_comp_twist_inv_f :
-    ((balancedOfBraidedPivotal (Center C)).twist.hom.app X).f ≫
-      ((balancedOfBraidedPivotal (Center C)).twist.inv.app X).f = 𝟙 X.1 := by
-  have h := (balancedOfBraidedPivotal (Center C)).twist.hom_inv_id_app X
-  exact congrArg Hom.f h
-
 /-- The rotation is injective, because rotating twice is precomposition with an isomorphism. -/
 private theorem rotate_injective (A Y : C) :
     Function.Injective (rotate X : (X.1 ⟶ A ⊗ Y) → (X.1 ⟶ Y ⊗ A)) := by
   intro f f' h
-  have h2 := congrArg (fun g ↦ ((balancedOfBraidedPivotal (Center C)).twist.hom.app X).f ≫
-    rotate X g) h
-  simp only [rotate_rotate] at h2
-  rw [← Category.assoc, ← Category.assoc, twist_hom_f_comp_twist_inv_f] at h2
-  simpa using h2
+  have h₂ := congrArg (rotate X) h
+  rw [rotate_rotate, rotate_rotate] at h₂
+  exact (cancel_epi
+    ((forget C).mapIso ((balancedOfBraidedPivotal (Center C)).twist.app X)).inv).1 h₂
 
 /-- Leading a strand around `X` from the left to the right and then back changes nothing. -/
 @[simp]
@@ -380,12 +345,22 @@ theorem rotateInv_rotate {A Y : C} (f : X.1 ⟶ A ⊗ Y) : rotateInv X (rotate X
   rotate_injective X A Y (rotate_rotateInv X _)
 
 /-- The rotation as a bijection. -/
-@[expose, simps]
 noncomputable def rotateEquiv (A Y : C) : (X.1 ⟶ A ⊗ Y) ≃ (X.1 ⟶ Y ⊗ A) where
   toFun := rotate X
   invFun := rotateInv X
   left_inv := rotateInv_rotate X
   right_inv := rotate_rotateInv X
+
+/-- The bijection `rotateEquiv` is `rotate`. -/
+@[simp]
+theorem rotateEquiv_apply {A Y : C} (f : X.1 ⟶ A ⊗ Y) : rotateEquiv X A Y f = rotate X f :=
+  (rfl)
+
+/-- The inverse of `rotateEquiv` is `rotateInv`. -/
+@[simp]
+theorem rotateEquiv_symm_apply {A Y : C} (f : X.1 ⟶ Y ⊗ A) :
+    (rotateEquiv X A Y).symm f = rotateInv X f :=
+  (rfl)
 
 /-- The rotation is natural in the factor which stays in place. -/
 theorem rotate_comp_whiskerLeft {A Y Y' : C} (f : X.1 ⟶ A ⊗ Y) (g : Y ⟶ Y') :
@@ -410,6 +385,22 @@ theorem rotate_f_comp {Z : Center C} (a : Z ⟶ X) {A Y : C} (f : X.1 ⟶ A ⊗ 
     rotate Z (a.f ≫ f) = a.f ≫ rotate X f := by
   rw [rotate_def, rotate_def, ← encircle_f_whiskerRight_comp, comp_whiskerRight, Category.assoc]
 
+/-- The inverse rotation is natural in the factor which stays in place. -/
+theorem rotateInv_comp_whiskerRight {A Y Y' : C} (f : X.1 ⟶ Y ⊗ A) (g : Y ⟶ Y') :
+    rotateInv X (f ≫ g ▷ A) = rotateInv X f ≫ A ◁ g := by
+  rw [← rotateInv_rotate X (rotateInv X f ≫ A ◁ g), rotate_comp_whiskerLeft, rotate_rotateInv]
+
+/-- The inverse rotation is natural in the factor which moves. -/
+theorem rotateInv_comp_whiskerLeft {A A' Y : C} (f : X.1 ⟶ Y ⊗ A) (a : A ⟶ A') :
+    rotateInv X (f ≫ Y ◁ a) = rotateInv X f ≫ a ▷ Y := by
+  rw [← rotateInv_rotate X (rotateInv X f ≫ a ▷ Y), rotate_comp_whiskerRight, rotate_rotateInv]
+
+variable {X} in
+/-- The inverse rotation is natural in the object of the centre. -/
+theorem rotateInv_f_comp {Z : Center C} (a : Z ⟶ X) {A Y : C} (f : X.1 ⟶ Y ⊗ A) :
+    rotateInv Z (a.f ≫ f) = a.f ≫ rotateInv X f := by
+  rw [← rotateInv_rotate Z (a.f ≫ rotateInv X f), rotate_f_comp, rotate_rotateInv]
+
 end Rotate
 
 section Linear
@@ -420,7 +411,7 @@ variable [Preadditive C] [MonoidalPreadditive C]
 @[simp]
 theorem encircle_add {B N : C} (g h : X.1 ⊗ B ⟶ B ⊗ N) :
     encircle X (g + h) = encircle X g + encircle X h := by
-  simp [encircle_def, monoidalComp]
+  simp [encircle_def]
 
 /-- `coencircle` is additive. -/
 @[simp]
@@ -428,19 +419,43 @@ theorem coencircle_add {B N : C} (g h : B ⊗ X.1 ⟶ N ⊗ B) :
     coencircle X (g + h) = coencircle X g + coencircle X h := by
   simp [coencircle_def, monoidalComp]
 
+/-- The rotation is additive. -/
+@[simp]
+theorem rotate_add {A Y : C} (f g : X.1 ⟶ A ⊗ Y) :
+    rotate X (f + g) = rotate X f + rotate X g := by
+  simp [rotate_def]
+
+/-- The inverse rotation is additive. -/
+@[simp]
+theorem rotateInv_add {A Y : C} (f g : X.1 ⟶ Y ⊗ A) :
+    rotateInv X (f + g) = rotateInv X f + rotateInv X g := by
+  simp [rotateInv_def]
+
 variable {k : Type*} [Semiring k] [Linear k C] [MonoidalLinear k C]
 
 /-- `encircle` is `k`-linear. -/
 @[simp]
 theorem encircle_smul {B N : C} (c : k) (g : X.1 ⊗ B ⟶ B ⊗ N) :
     encircle X (c • g) = c • encircle X g := by
-  simp [encircle_def, monoidalComp]
+  simp [encircle_def]
 
 /-- `coencircle` is `k`-linear. -/
 @[simp]
 theorem coencircle_smul {B N : C} (c : k) (g : B ⊗ X.1 ⟶ N ⊗ B) :
     coencircle X (c • g) = c • coencircle X g := by
   simp [coencircle_def, monoidalComp]
+
+/-- The rotation is `k`-linear. -/
+@[simp]
+theorem rotate_smul {A Y : C} (c : k) (f : X.1 ⟶ A ⊗ Y) :
+    rotate X (c • f) = c • rotate X f := by
+  simp [rotate_def]
+
+/-- The inverse rotation is `k`-linear. -/
+@[simp]
+theorem rotateInv_smul {A Y : C} (c : k) (f : X.1 ⟶ Y ⊗ A) :
+    rotateInv X (c • f) = c • rotateInv X f := by
+  simp [rotateInv_def]
 
 end Linear
 
