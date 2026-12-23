@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Units.Regulator
-public import TauCeti.NumberTheory.NumberField.Units.Log.Embedding
+public import TauCeti.NumberTheory.NumberField.Units.Log.Hyperplane
 public import TauCeti.RepresentationTheory.Augmentation.Basic
 public import TauCeti.RepresentationTheory.BaseChange
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
@@ -58,17 +58,17 @@ variable (K L k : Type*) [Field K] [Field L] [NumberField L] [Algebra K L] [Fiel
 
 /-! ### The logarithmic map with coefficients in `k` -/
 
-/-- The weighted logarithms `(mult w * log w(x))_w` of a unit, as a vector of the permutation
-module `k[S_∞(L)]`. -/
+/-- The weighted logarithms `(mult w * log w(x))_w` of a unit (`TauCeti.unitLogEmbedding`), as a
+vector of the permutation module `k[S_∞(L)]`. -/
 private def logVector : Additive (𝓞 L)ˣ →ₗ[ℤ] k[InfinitePlace L] :=
   (coeffFunLinearEquiv ℤ).symm.toLinearMap ∘ₗ AddMonoidHom.toIntLinearMap
-    { toFun x w := algebraMap ℝ k (logSpaceExtend L (logEmbedding L x) w)
-      map_zero' := by ext; simp
-      map_add' x y := by ext; simp }
+    { toFun x w := algebraMap ℝ k ((unitLogEmbedding L x).val w)
+      map_zero' := by ext; simp only [map_zero, ZeroMemClass.coe_zero, Pi.zero_apply]
+      map_add' x y := by ext; simp only [map_add, Submodule.coe_add, Pi.add_apply] }
 
 variable {L k} in
 private theorem coeff_logVector (x : Additive (𝓞 L)ˣ) (w : InfinitePlace L) :
-    (logVector L k x).coeff w = algebraMap ℝ k (logSpaceExtend L (logEmbedding L x) w) :=
+    (logVector L k x).coeff w = algebraMap ℝ k ((unitLogEmbedding L x).val w) :=
   coeff_coeffFunLinearEquiv_symm_apply _ w
 
 /-- The weighted logarithms are equivariant for the Galois action on units and on places. -/
@@ -76,8 +76,10 @@ private theorem logVector_ofMulDistribMulAction (σ : L ≃ₐ[K] L) (x : Additi
     logVector L k (ofMulDistribMulAction (L ≃ₐ[K] L) (𝓞 L)ˣ σ x) =
       ofMulAction k (L ≃ₐ[K] L) (InfinitePlace L) σ (logVector L k x) := by
   refine coeff_injective (Finsupp.ext fun w ↦ ?_)
-  rw [coeff_ofMulAction, coeff_logVector, coeff_logVector, ofMulDistribMulAction_apply_apply,
-    Additive.ofMul_smul, ofMul_toMul, logEmbedding_smul, logSpaceExtend_logSpaceRep]
+  have hσ : σ • x.toMul = Units.map (RingOfIntegers.mapRingEquiv σ.toRingEquiv) x.toMul :=
+    Units.ext (RingOfIntegers.ext rfl)
+  rw [coeff_ofMulAction, coeff_logVector, coeff_logVector, ofMulDistribMulAction_apply_apply, hσ,
+    ← unitLogRepresentation_embedding, unitLogRepresentation_apply, ofMul_toMul]
 
 /-- **The logarithmic map of the units with coefficients in `k`.** For a field `k` which is an
 `ℝ`-algebra, the `k`-linear extension `k ⊗[ℤ] (𝓞 L)ˣ → k[S_∞(L)]` of the map sending a unit `u`
@@ -102,8 +104,8 @@ private theorem unitsLog_tmul (a : k) (x : Additive (𝓞 L)ˣ) :
 theorem coeff_unitsLog_tmul (a : k) (u : (𝓞 L)ˣ) (w : InfinitePlace L) :
     (unitsLog K L k (a ⊗ₜ Additive.ofMul u)).coeff w =
       a * algebraMap ℝ k (w.mult * Real.log (w u)) := by
-  rw [unitsLog_tmul, coeff_smul_apply, coeff_logVector, logSpaceExtend_logEmbedding,
-    smul_eq_mul]
+  rw [unitsLog_tmul, coeff_smul_apply, coeff_logVector, unitLogEmbedding_apply,
+    smul_eq_mul, toMul_ofMul]
 
 /-! ### Dirichlet's unit theorem with coefficients in `k` -/
 
@@ -118,7 +120,7 @@ private theorem linearIndependent_logVector_fundSystem :
   have hrestr : restr ∘ (fun i ↦ logVector L k (Additive.ofMul (fundSystem L i))) =
       fun i ↦ algebraMap ℝ k ∘ logEmbedding L (Additive.ofMul (fundSystem L i)) := by
     ext i w
-    simp [restr, coeff_logVector]
+    simp [restr, coeff_logVector, ← unitLogCoordinates_embedding]
   exact LinearIndependent.of_comp restr
     (hrestr ▸ linearIndependent_algebraMap_comp_iff.2 (isMaxRank_fundSystem L))
 
@@ -161,7 +163,7 @@ theorem range_unitsLog :
     rw [SetLike.mem_coe, Subrepresentation.mem_toSubmodule,
       mem_augmentationSubrepresentation_iff_sum_coeff]
     simp only [coeff_logVector]
-    rw [← map_sum, sum_logSpaceExtend, map_zero]
+    rw [← map_sum, (mem_singleParityCheckCode ℝ _).1 (unitLogEmbedding L _).property, map_zero]
   · rw [finrank_range_unitsLog, finrank_augmentationSubrepresentation,
       NumberField.Units.rank]
 
