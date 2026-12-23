@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
+import TauCeti.Topology.PathComponent
 
 /-!
 # π-finite spaces
@@ -73,15 +74,29 @@ theorem IsPiFinite.finite_zerothHomotopy (h : IsPiFinite X) : Finite (ZerothHomo
     obtain ⟨x⟩ := hx
     exact HomotopyGroup.pi0EquivZerothHomotopy.finite_iff.mp (h.finite x 0)
 
-/-- The bottom level consists precisely of the nonempty weakly contractible spaces. -/
-theorem isPiFiniteOfLevel_neg_two_iff :
-    IsPiFiniteOfLevel (-2) X ↔ Nonempty X ∧ ∀ x : X, ∀ k : ℕ, Subsingleton (π_ k X x) := by
-  refine ⟨fun h ↦ ⟨h.nonempty (by decide), fun x k ↦ h.subsingleton x k (by omega)⟩, ?_⟩
+/-- At any level at most `-2`, finiteness is equivalent to weak contractibility. -/
+theorem isPiFiniteOfLevel_iff_of_le_neg_two (hm : m ≤ -2) :
+    IsPiFiniteOfLevel m X ↔ Nonempty X ∧ ∀ x : X, ∀ k : ℕ, Subsingleton (π_ k X x) := by
+  refine ⟨fun h ↦ ⟨h.nonempty (by omega), fun x k ↦ h.subsingleton x k (by omega)⟩, ?_⟩
   rintro ⟨hne, h⟩
   exact ⟨fun _ ↦ hne, fun x k ↦ by have := h x k; infer_instance, fun x k _ ↦ h x k⟩
 
-/-- With finitely many components, eventual vanishing at each base point gives a
-uniform truncation bound. -/
+/-- The bottom level consists precisely of the nonempty weakly contractible spaces. -/
+@[simp]
+theorem isPiFiniteOfLevel_neg_two_iff :
+    IsPiFiniteOfLevel (-2) X ↔ Nonempty X ∧ ∀ x : X, ∀ k : ℕ, Subsingleton (π_ k X x) :=
+  isPiFiniteOfLevel_iff_of_le_neg_two le_rfl
+
+/-- Contractible spaces are finite at every level. -/
+theorem isPiFiniteOfLevel_of_contractibleSpace [ContractibleSpace X] (m : ℤ) :
+    IsPiFiniteOfLevel m X where
+  nonempty _ := inferInstance
+  finite _ _ := inferInstance
+  subsingleton _ _ _ := inferInstance
+
+/-- A space is π-finite iff it has finitely many components, its positive-degree homotopy
+groups are finite, and at each base point they vanish above some degree depending on the
+point. -/
 theorem isPiFinite_iff :
     IsPiFinite X ↔ Finite (ZerothHomotopy X) ∧ (∀ x : X, ∀ k : ℕ, Finite (π_ (k + 1) X x)) ∧
       ∀ x : X, ∃ m : ℕ, ∀ k : ℕ, m < k → Subsingleton (π_ k X x) := by
@@ -91,14 +106,14 @@ theorem isPiFinite_iff :
       fun x ↦ ⟨m.toNat, fun k hk ↦ h.subsingleton x k (by omega)⟩⟩
   rintro ⟨hπ, hfin, h⟩
   choose d hd using h
-  choose rep hrep using (@ZerothHomotopy.mk_surjective X _)
-  obtain ⟨m, hm⟩ := (Set.finite_range (d ∘ rep)).bddAbove
+  let β := PathComponentBasepoints.choose X
+  obtain ⟨m, hm⟩ := (Set.finite_range (d ∘ β.point)).bddAbove
   refine ⟨m, fun _ ↦ by omega, ?_, fun x k hk ↦ ?_⟩
   · rintro x (_ | k)
     · exact HomotopyGroup.pi0EquivZerothHomotopy.finite_iff.mpr hπ
     · exact hfin x k
-  have hle : d (rep (.mk x)) ≤ m := hm ⟨ZerothHomotopy.mk x, rfl⟩
-  have hj : Joined (rep (.mk x)) x := Quotient.exact (hrep (.mk x))
+  have hle : d (β.point (.mk x)) ≤ m := hm ⟨ZerothHomotopy.mk x, rfl⟩
+  have hj := β.joined_point_mk x
   exact (homotopyGroupEquivOfPath hj.somePath).subsingleton_congr.mp
     (hd _ k (by omega))
 

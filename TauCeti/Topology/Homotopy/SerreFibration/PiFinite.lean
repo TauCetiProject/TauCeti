@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Homotopy.PiFinite.Basic
 public import TauCeti.Topology.Homotopy.SerreFibration.TotalSpace
+import TauCeti.Topology.PathComponent
 import Mathlib.GroupTheory.Index
 
 /-!
@@ -33,8 +34,8 @@ namespace TauCeti.TopCat
 
 variable {E B : TopCat.{u}} {p : E ⟶ B} {b : B} {N : Type*}
 
-/-- The components in the total space over a base component are covered by those
-of the fibre over any representative of that component. -/
+/-- The total space of a Serre fibration has finitely many path components if the base
+and every fibre do. -/
 theorem finite_zerothHomotopy_of_mem_serreFibrations (hp : serreFibrations p)
     (hB : Finite (ZerothHomotopy B)) (hF : ∀ b, Finite (ZerothHomotopy (p.fiber b))) :
     Finite (ZerothHomotopy E) := by
@@ -51,10 +52,11 @@ theorem finite_zerothHomotopy_of_mem_serreFibrations (hp : serreFibrations p)
   refine (finite_range i).subset ?_
   rintro c ⟨-, hc⟩
   obtain ⟨y, rfl⟩ := ZerothHomotopy.mk_surjective c
-  have hj : Joined (p y) (p x) := Quotient.exact (mem_singleton_iff.mp hc)
-  obtain ⟨Γ, hΓ, hproj⟩ := exists_path_lift_of_mem_serreFibrations hp hj.somePath
-  have h₁ : p (Γ 1) = p x := (congrFun hproj 1).trans hj.somePath.target
-  exact ⟨.mk ⟨Γ 1, h₁⟩, (ZerothHomotopy.sound (⟨Γ, hΓ, rfl⟩ : Path y (Γ 1))).symm⟩
+  have heq := mem_singleton_iff.mp hc
+  simp only [q, ZerothHomotopy.lift_mk] at heq
+  have hpI := hasHomotopyLiftingProperty_unitInterval_of_mem_serreFibrations hp
+  obtain ⟨z, hz⟩ := hpI.exists_joined_of_joined (ZerothHomotopy.mk_eq_mk_iff.mp heq)
+  exact ⟨.mk z, ZerothHomotopy.sound hz.somePath⟩
 
 /-- The fibre has finitely many components if the total space does and the fundamental
 group of the base at the given point is finite. -/
@@ -73,10 +75,26 @@ theorem finite_zerothHomotopy_fiber_of_mem_serreFibrations (hp : serreFibrations
     fibrationBoundary hp e (N := Fin 0))).subset ?_
   rintro c ⟨-, hc⟩
   obtain ⟨y, rfl⟩ := ZerothHomotopy.mk_surjective c
-  have hj : Joined e.val y.val := Quotient.exact (mem_singleton_iff.mp hc).symm
+  have heq := mem_singleton_iff.mp hc
+  simp only [i, ZerothHomotopy.lift_mk] at heq
+  have hj := ZerothHomotopy.mk_eq_mk_iff.mp heq.symm
   obtain ⟨a, ha⟩ := (joined_iff_mem_range_fibrationBoundary hp y).mp hj
   exact ⟨a, by rw [Function.comp_apply, ha, HomotopyGroup.pi0EquivZerothHomotopy_mk,
     genLoopHomeoOfIsEmpty_symm_apply]⟩
+
+private theorem finite_homotopyGroup_of_exact {X Y A : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {x : X} {y : Y} [Nonempty N] [Finite A]
+    [Finite (HomotopyGroup N Y y)] (g : A → HomotopyGroup N X x) (f : C(X, Y)) (hf : f x = y)
+    (hex : ∀ a, HomotopyGroup.map f hf a = (⟦GenLoop.const⟧ : HomotopyGroup N Y y) →
+      a ∈ range g) : Finite (HomotopyGroup N X x) := by
+  classical
+  let φ := HomotopyGroup.mapHom (N := N) f hf
+  refine φ.finite_iff_finite_ker_range.mpr ⟨finite_coe_iff.mpr ((finite_range g).subset ?_),
+    inferInstance⟩
+  intro a ha
+  apply hex
+  simpa only [φ, HomotopyGroup.mapHom_apply, HomotopyGroup.one_def] using
+    (MonoidHom.mem_ker.mp ha : φ a = 1)
 
 /-- In positive degrees finiteness of the homotopy groups of the base and fibre
 implies finiteness in the total space. -/
@@ -86,14 +104,9 @@ theorem finite_homotopyGroup_of_mem_serreFibrations (hp : serreFibrations p)
   classical
   rcases finite_or_infinite N with hN | hN
   case inr => infer_instance
-  let f := HomotopyGroup.mapHom (N := N) p.hom (mem_singleton_iff.mp e.property)
-  refine f.finite_iff_finite_ker_range.mpr ⟨finite_coe_iff.mpr ?_, inferInstance⟩
-  refine (finite_range (HomotopyGroup.map (N := N) (p.fiberι b).hom
-    (TopCat.Hom.fiberι_apply p b e))).subset ?_
-  intro a ha
-  apply (mem_range_homotopyGroupMap_fiberι_iff hp).mpr
-  simpa only [f, HomotopyGroup.mapHom_apply, HomotopyGroup.one_def] using
-    (MonoidHom.mem_ker.mp ha : f a = 1)
+  exact finite_homotopyGroup_of_exact
+    (HomotopyGroup.map (N := N) (p.fiberι b).hom (TopCat.Hom.fiberι_apply p b e))
+    p.hom (mem_singleton_iff.mp e.property) fun _ ↦ (mem_range_homotopyGroupMap_fiberι_iff hp).mpr
 
 /-- Finiteness on both sides of the fibre term of the exact homotopy sequence implies
 finiteness of that term, including in degree zero. -/
@@ -110,13 +123,8 @@ theorem finite_homotopyGroup_fiber_of_mem_serreFibrations (hp : serreFibrations 
     exact (homotopyGroupEquivZerothHomotopyOfIsEmpty N e).finite_iff.mpr
       (finite_zerothHomotopy_fiber_of_mem_serreFibrations hp h₀
         (HomotopyGroup.pi1EquivFundamentalGroup.finite_iff.mpr h₁))
-  let i := HomotopyGroup.mapHom (N := N) (p.fiberι b).hom (TopCat.Hom.fiberι_apply p b e)
-  refine i.finite_iff_finite_ker_range.mpr ⟨finite_coe_iff.mpr ?_, inferInstance⟩
-  refine (finite_range (fibrationBoundary hp e (N := N))).subset ?_
-  intro a ha
-  apply (mem_range_fibrationBoundary_iff hp).mpr
-  simpa only [i, HomotopyGroup.mapHom_apply, HomotopyGroup.one_def] using
-    (MonoidHom.mem_ker.mp ha : i a = 1)
+  exact finite_homotopyGroup_of_exact (fibrationBoundary hp e (N := N)) (p.fiberι b).hom
+    (TopCat.Hom.fiberι_apply p b e) fun _ ↦ (mem_range_fibrationBoundary_iff hp).mpr
 
 variable {m n : ℤ}
 
