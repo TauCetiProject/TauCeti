@@ -7,11 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TwistModulus
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LiftWeightCompatibility
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Parameter.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Edge
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AutomorphicOfTame
 
 /-!
 # The grids of spaces of admissible data
@@ -24,9 +21,11 @@ combinatorics (`TauCeti.ThetaLift.GridIndex`, `TauCeti.ThetaLift.gridSign`,
 `TauCeti.ThetaLift.gridParam`) to `D`, and defines the weights, joint harmonics, characters and
 moduli of the edges of the grids: the data of the triangle of lifts of a chain.
 
-At the infinite place `τ` the grid has base weight `D.cutoffWeight τ`, so that its blocks are
-centred at the lift weights `D.liftWeight (l + 1) τ = D.cutoffWeight τ + (2 l + 3) g`
-(`liftWeight_succ_eq`).
+At the infinite place `τ` the grid has base weight `D.cutoffWeight τ`. Write
+`κ_a = D.liftWeight a τ = D.cutoffWeight τ + (2 a + 1) g` (`liftWeight_eq_cutoffWeight_add`).
+Before the lowering of the nodes with `i + j` odd, the `l`-th block of the first kind of a node
+is centred at the up centre `κ_{l+1}`, and the `l`-th block of the second kind at the down centre
+`-κ_{o+l+1}`, where `o` is the offset.
 
 ## Main definitions
 
@@ -69,14 +68,6 @@ local notation "E" => P.hostField (22 * D.e)
 local notation "U" => MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
   (ideleNormMap (maximalRealSubfield (P.hostField (22 * D.e))) (P.hostField (22 * D.e))))
 
-/-- The lift weight `κ_{l+1}` of the `(l + 1)`-th lift is the cutoff weight plus `2 l + 3` times
-the half-gap `g = (3 ^ D.e') ^ 8`: the centre `κ + (2 l + 3) g` of the `l`-th block of a grid
-(`TauCeti.ThetaLift.gridEntry`) for `κ = D.cutoffWeight v`. -/
-theorem liftWeight_succ_eq (l : ℕ) (v : (ZMod (P.q₁ (22 * D.e)))ˣ) :
-    D.liftWeight (l + 1) v = D.cutoffWeight v + (2 * l + 3) * ((3 : ℕ) ^ D.e') ^ 8 := by
-  rw [liftWeight_def, initialLiftWeight_def, cutoffWeight_def]
-  ring
-
 /-- The index type of the node `(i, j)` of the grid `z` of `D`
 (`TauCeti.ThetaLift.GridIndex`): a base of `3 ^ D.e'` indices (written `k - 1 + m` with
 `k = 3 ^ D.e' + 1 - 2 ^ D.e` and `m = 2 ^ D.e`, as main's grid parameters take it), one more in
@@ -93,8 +84,8 @@ abbrev gridSigns (z : Bool) (o i j : ℕ) : D.GridIndex z i j → ℤˣ :=
 /-- The doubled parameter at the node `(i, j)` with offset `o` of the grid `z` of `D`, at the
 infinite place `τ`: `TauCeti.ThetaLift.gridParam` for the source rank `3 ^ D.e' + 1 - 2 ^ D.e`,
 the base weight `D.cutoffWeight` of `τ`, the half-gap `(3 ^ D.e') ^ 8`, `2 ^ D.e` lifts and blocks
-of length `5 * 3 ^ D.e'`. Its blocks are centred at the lift weights `D.liftWeight (l + 1)`
-(`liftWeight_succ_eq`). -/
+of length `5 * 3 ^ D.e'`. Before the lowering, its `l`-th block of the first kind is centred at
+`κ_{l+1} = D.liftWeight (l + 1)` and its `l`-th block of the second kind at `-κ_{o+l+1}`. -/
 def gridParam (z : Bool) (o i j : ℕ) (τ : InfinitePlace E) : D.GridIndex z i j → ℤ :=
   ThetaLift.gridParam z (3 ^ D.e' + 1 - 2 ^ D.e) (D.cutoffWeight (P.hostPlaceEquiv _ τ))
     (((3 : ℕ) ^ D.e') ^ 8) (2 ^ D.e) (5 * 3 ^ D.e') o i j
@@ -112,10 +103,16 @@ one, where `κ_{l+1} = D.liftWeight (l + 1)`. -/
 def gridWeight (c : Bool) (l r : ℕ) (τ : InfinitePlace E) : ℤ :=
   (((r + (!c).toNat) / 2 : ℕ) : ℤ) - D.liftWeight (l + 1) (P.hostPlaceEquiv _ τ)
 
+/-- Unfolding lemma for `gridWeight`. -/
+theorem gridWeight_def (c : Bool) (l r : ℕ) (τ : InfinitePlace E) :
+    D.gridWeight c l r τ =
+      (((r + (!c).toNat) / 2 : ℕ) : ℤ) - D.liftWeight (l + 1) (P.hostPlaceEquiv _ τ) :=
+  (rfl)
+
 /-- The joint harmonic (`TauCeti.jointHarmonic`) of the step from the node `(a, b)` to the node
 `(i, j)` of the grid `z` with offset `o`: for the weights `gridWeight c l` of the two ranks and
-the parameters `gridParam` of the two nodes, negated if `d`. Here `l` gives the centre
-`κ_{l+1}` of the step and `c` the rounding of its weights. -/
+the parameters `gridParam` of the two nodes, negated if `d`. Here `l` is the weight index: the
+weights are taken against `κ_{l+1} = D.liftWeight (l + 1)`, and `c` gives their rounding. -/
 def gridHarmonic (o : ℕ) (d c : Bool) (l : ℕ) (z : Bool) (a b i j : ℕ) :
     MvPolynomial (InfinitePlace E × D.GridIndex z i j × D.GridIndex z a b) ℂ :=
   jointHarmonic (D.gridWeight c l (Fintype.card (D.GridIndex z a b)))
@@ -123,6 +120,16 @@ def gridHarmonic (o : ℕ) (d c : Bool) (l : ℕ) (z : Bool) (a b i j : ℕ) :
     (fun τ ↦ bif d then -D.gridParam z o a b τ else D.gridParam z o a b τ)
     (fun τ ↦ bif d then -D.gridParam z o i j τ else D.gridParam z o i j τ)
     (D.gridSigns z o a b) (D.gridSigns z o i j)
+
+/-- Unfolding lemma for `gridHarmonic`. -/
+theorem gridHarmonic_def (o : ℕ) (d c : Bool) (l : ℕ) (z : Bool) (a b i j : ℕ) :
+    D.gridHarmonic o d c l z a b i j =
+      jointHarmonic (D.gridWeight c l (Fintype.card (D.GridIndex z a b)))
+        (D.gridWeight c l (Fintype.card (D.GridIndex z i j)))
+        (fun τ ↦ bif d then -D.gridParam z o a b τ else D.gridParam z o a b τ)
+        (fun τ ↦ bif d then -D.gridParam z o i j τ else D.gridParam z o i j τ)
+        (D.gridSigns z o a b) (D.gridSigns z o i j) :=
+  (rfl)
 
 variable [IsCMField (P.hostField (22 * D.e))]
 
@@ -140,8 +147,7 @@ def triangleModulus {m : ℕ} (z : Bool) (ξ : MFoldTwist E (D.p₀ * D.p₁ * D
 /-- In the grid `true` the triangle modulus is `ϖ ^ D.b`, without twist places. -/
 @[simp] theorem triangleModulus_true {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
     D.triangleModulus true ξ = span {D.auxiliaryLevelFactor} ^ D.b := by
-  rw [show D.triangleModulus true ξ = D.twistModulus 1 D.b from rfl, twistModulus_def,
-    MFoldTwist.modulusIdeal_one, mul_one]
+  simp [triangleModulus]
 
 /-- The character of the norm-one ideles on an edge of index `l` of a grid, at an end of rank `r`,
 for the splitting character `υ` and the twist `ξ`: for a vertical edge (`c = true`)

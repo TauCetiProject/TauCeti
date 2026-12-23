@@ -341,12 +341,12 @@ def arrowLift (φ : X) :
   if hφ : Θ.IsArrow ν μs μt e e' φ then hφ.formLift else 0
 
 /-- For an arrow, `arrowLift` is the lift `IsArrow.formLift`. -/
-theorem arrowLift_of_isArrow (hφ : Θ.IsArrow ν μs μt e e' φ) :
+@[simp] theorem arrowLift_of_isArrow (hφ : Θ.IsArrow ν μs μt e e' φ) :
     Θ.arrowLift ν μs μt e e' φ = hφ.formLift := by
   simp [arrowLift, hφ]
 
 /-- For a datum that is not an arrow, `arrowLift` is `0`. -/
-theorem arrowLift_of_not_isArrow (hφ : ¬Θ.IsArrow ν μs μt e e' φ) :
+@[simp] theorem arrowLift_of_not_isArrow (hφ : ¬Θ.IsArrow ν μs μt e e' φ) :
     Θ.arrowLift ν μs μt e e' φ = 0 := by
   simp [arrowLift, hφ]
 

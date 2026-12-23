@@ -42,11 +42,11 @@ namespace TauCeti.ThetaLift
 variable (R : Type*) [Zero R] [One R] {a a' : Type*} [DecidableEq a']
 
 open scoped Classical in
-/-- The **point datum** of an injection `f : a ↪ a'` over `R`: the indicator function of the
-matrix `(1 : Matrix a' a' R).submatrix id f` of `f`, with entry `1` at `(f j, j)` and `0`
-elsewhere, among the functions `a' × a → R`. -/
+/-- The **point datum** of an injection `f : a ↪ a'` over `R`: the indicator function
+(`Pi.single`) of the matrix `(1 : Matrix a' a' R).submatrix id f` of `f`, with entry `1` at
+`(f j, j)` and `0` elsewhere, among the functions `a' × a → R`. -/
 def pointDatum (f : a ↪ a') : (a' × a → R) → ℂ :=
-  fun y ↦ if y = Function.uncurry ((1 : Matrix a' a' R).submatrix id f) then 1 else 0
+  Pi.single (Function.uncurry ((1 : Matrix a' a' R).submatrix id f)) 1
 
 variable {R}
 
@@ -56,7 +56,7 @@ variable {R}
   simp [pointDatum]
 
 /-- The point datum vanishes away from the matrix of `f`. -/
-theorem pointDatum_of_ne (f : a ↪ a') {y : a' × a → R}
+@[simp] theorem pointDatum_of_ne (f : a ↪ a') {y : a' × a → R}
     (hy : y ≠ Function.uncurry ((1 : Matrix a' a' R).submatrix id f)) : pointDatum R f y = 0 := by
   simp [pointDatum, hy]
 
