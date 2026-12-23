@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 import Mathlib.RingTheory.Flat.LocallyFree
 import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RingTheory.Spectrum.Prime.Rank.Exact
 -- Proof-only: the body of `Module.Grassmannian.baseChangeMkQ` is not exposed.
 import all Mathlib.RingTheory.Grassmannian
@@ -521,22 +522,12 @@ theorem ofRow_eq_ofRow_iff {U V : ι → A} {hU : Ideal.span (Set.range U) = ⊤
     ofRow R U hU = ofRow R V hV ↔ ∃ u : Aˣ, u • U = V := by
   classical
   refine ⟨fun H ↦ ?_, fun ⟨u, hu⟩ ↦ eq_of_le ?_⟩
-  · have key {U V : ι → A} {hU : Ideal.span (Set.range U) = ⊤}
-        {hV : Ideal.span (Set.range V) = ⊤} (H : ofRow R U hU = ofRow R V hV) :
-        ∃ c : A, ∀ k, V k = c * U k := by
-      simpa using (map_toSubmodule_ofRow_le_iff (R := R) .id hV hU).1 (by rw [Submodule.map_id, H])
-    obtain ⟨c, hc⟩ := key H
-    obtain ⟨d, hd⟩ := key H.symm
-    -- `1 - d * c` kills the entries of `U`, which generate the unit ideal
-    have hle : Ideal.span (Set.range U) ≤ LinearMap.ker (LinearMap.mulLeft A (1 - d * c)) := by
-      rw [Ideal.span_le]
-      rintro _ ⟨k, rfl⟩
-      rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.mulLeft_apply, sub_mul, one_mul,
-        mul_assoc, ← hc, ← hd, sub_self]
-    have hdc : 1 - d * c = 0 := by
-      simpa using (hU.ge.trans hle) (Submodule.mem_top (x := (1 : A)))
-    have hdc' : d * c = 1 := (sub_eq_zero.1 hdc).symm
-    exact ⟨⟨c, d, by rw [mul_comm, hdc'], hdc'⟩, funext fun k ↦ (hc k).symm⟩
+  · obtain ⟨c, hc⟩ := (map_toSubmodule_ofRow_le_iff (R := R) .id hV hU).1
+      (by rw [Submodule.map_id, H])
+    replace hc (k : ι) : V k = c * U k := by simpa using hc k
+    obtain ⟨u, hu⟩ := (TauCeti.forall_mul_eq_mul_iff_exists_units hU hV).1 fun i j ↦ by
+      rw [hc i, hc j, mul_right_comm]
+    exact ⟨u, funext fun k ↦ (hu k).symm⟩
   · rw [← Submodule.map_id (ofRow R U hU).toSubmodule, map_toSubmodule_ofRow_le_iff]
     exact ⟨u, fun k ↦ by simp [← hu, Units.smul_def]⟩
 

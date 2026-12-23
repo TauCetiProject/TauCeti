@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
 public import TauCeti.KnotTheory.Grid.CyclicInterval.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.LocalLift
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RingTheory.Grassmannian.Chart.Locus
@@ -164,13 +165,10 @@ theorem prod_eq_and_eq_standardChainRow (hs : ∀ i k, k ∈ standardChainStep a
     rw [standardChainDiag_of_mem π ((hs _ _).2 rfl), key (finRotate r _), ← mul_assoc,
       Grid.cIco_finRotate_self, Finset.mul_prod_erase _ _ (Finset.mem_univ _)] at this
     exact this.symm
-  have hle : Ideal.span (Set.range (U i₀)) ≤
-      LinearMap.ker (LinearMap.mulLeft A (∏ i, c i - algebraMap O A π)) := by
-    rw [Ideal.span_le]
-    rintro _ ⟨k, rfl⟩
-    rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.mulLeft_apply, key, mul_left_comm, sub_mul,
-      hy, sub_self, mul_zero]
-  simpa [sub_eq_zero] using (hu.ge.trans hle) (Submodule.mem_top (x := (1 : A)))
+  have : LinearMap.mulLeft A (∏ i, c i) = LinearMap.mulLeft A (algebraMap O A π) :=
+    LinearMap.ext_on_range hu fun k ↦ by
+      rw [LinearMap.mulLeft_apply, LinearMap.mulLeft_apply, key, mul_left_comm, hy, mul_left_comm]
+  simpa using LinearMap.congr_fun this 1
 
 end Row
 
@@ -214,22 +212,20 @@ private theorem exists_rowFamily_eq [IsLocalRing A]
   exact ⟨U, hU, fun i ↦ (map_transition_ofRow_le_iff π i _ _).1 (hN i), rfl⟩
 
 /-- Base change of a point given by rows applies the ring map to the entries. -/
-private theorem specMap_comp_rowFamily {B : Type u} [CommRing B] [Algebra O B] (f : A →+* B)
-    (hfO : f.comp (algebraMap O A) = algebraMap O B)
+private theorem specMap_comp_rowFamily {B : Type u} [CommRing B] [Algebra O B] (f : A →ₐ[O] B)
     {U : Fin r → Fin h → A} {hU : ∀ i, Ideal.span (Set.range (U i)) = ⊤} {hc}
     {V : Fin r → Fin h → B} {hV : ∀ i, Ideal.span (Set.range (V i)) = ⊤} {hc'}
     (hf : ∀ i k, f (U i k) = V i k) :
-    Spec.map (CommRingCat.ofHom f) ≫ (rowFamily π (a := a) U hU hc).left =
+    Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ (rowFamily π (a := a) U hU hc).left =
       (rowFamily π V hV hc').left := by
   obtain rfl : (fun i ↦ f ∘ U i) = V := funext₂ hf
-  let f' : A →ₐ[O] B := { f with commutes' x := congr($hfO x) }
   refine transitionScheme_hom_ext ?_ fun i ↦ ?_
   · rw [Category.assoc, Over.w, Over.w]
-    simp only [Over.mk_hom, ← Spec.map_comp, ← CommRingCat.ofHom_comp, hfO]
+    simp only [Over.mk_hom, ← Spec.map_comp, ← CommRingCat.ofHom_comp, f.comp_algebraMap]
   · rw [Category.assoc, rowFamily, rowFamily, transitionSchemeHomEquiv_symm_apply_π,
       transitionSchemeHomEquiv_symm_apply_π]
-    exact (Module.Grassmannian.toSchemeHom_map f' _).symm.trans
-      congr(Module.Grassmannian.toSchemeHom $(Module.Grassmannian.map_ofRow f' _ (hU i)))
+    exact (Module.Grassmannian.toSchemeHom_map f _).symm.trans
+      congr(Module.Grassmannian.toSchemeHom $(Module.Grassmannian.map_ofRow f _ (hU i)))
 
 end RowFamily
 
@@ -321,14 +317,10 @@ private theorem exists_chart (ha : StrictMono a) {A : Type u} [CommRing A] [IsLo
       (f : B →ₐ[K] A), Module.Flat K B ∧ (_root_.IsReduced K → _root_.IsReduced B) ∧
         Spec.map (CommRingCat.ofHom (f : B →+* A)) ≫ p.left = g.left := by
   obtain ⟨U, hU, hUc, rfl⟩ := exists_rowFamily_eq π g
-  have hO {B : Type u} [CommRing B] [Algebra O B] [Algebra K B] [IsScalarTower O K B]
-      (f : B →ₐ[K] A) : (f : B →+* A).comp (algebraMap O B) = algebraMap O A := by
-    rw [IsScalarTower.algebraMap_eq O K B, ← RingHom.comp_assoc, f.comp_algebraMap,
-      ← IsScalarTower.algebraMap_eq]
   rcases Nat.eq_zero_or_pos r with rfl | hr
   · -- for the empty chain there is no condition, and `K` itself is a chart
     exact ⟨K, _, _, _, inferInstance, rowFamily π nofun nofun nofun, Algebra.ofId K A,
-      inferInstance, id, specMap_comp_rowFamily π _ (hO _) nofun⟩
+      inferInstance, id, specMap_comp_rowFamily π ((Algebra.ofId K A).restrictScalars O) nofun⟩
   have : NeZero r := ⟨hr.ne'⟩
   choose s hs using existsUnique_mem_standardChainStep ha
   have hs' (i k) : k ∈ standardChainStep a i ↔ i = s k :=
@@ -348,10 +340,11 @@ private theorem exists_chart (ha : StrictMono a) {A : Type u} [CommRing A] [IsLo
         (isUnit_algebraMap_universalRow K π s κ i))
       (fun i ↦ ⟨e (coordinate K π i), fun k ↦ ?_⟩), f,
     flat_chartRing K π s κ, fun _ ↦ inferInstance,
-    specMap_comp_rowFamily π _ (hO f) fun i k ↦ (hf i k).trans congr($hrow i k).symm⟩
-  rw [← e.commutes, ← map_mul, ← map_mul]
-  exact congrArg e
-    (algebraMap_standardChainDiag_mul_standardChainRow π hs' (prod_coordinate K π) _ i k)
+    specMap_comp_rowFamily π (f.restrictScalars O) fun i k ↦ ?_⟩
+  · rw [← e.commutes, ← map_mul, ← map_mul]
+    exact congrArg e
+      (algebraMap_standardChainDiag_mul_standardChainRow π hs' (prod_coordinate K π) _ i k)
+  · rw [AlgHom.coe_restrictScalars', IsScalarTower.coe_toAlgHom', hf, ← hrow]
 
 /-- The same factorization in terms of morphisms of schemes over `Spec K`. -/
 private theorem exists_factorization (ha : StrictMono a) {A : CommRingCat.{u}} [IsLocalRing A]
@@ -375,10 +368,6 @@ private theorem exists_factorization (ha : StrictMono a) {A : CommRingCat.{u}} [
   simp only [Over.w, Over.mk_hom, IsScalarTower.algebraMap_eq O K B, CommRingCat.ofHom_comp,
     Spec.map_comp]
 
-private theorem specMap_algebraMap_self :
-    Spec.map (CommRingCat.ofHom (algebraMap O O)) = 𝟙 _ := by
-  rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-
 /-- **Flatness in quotient rank one.** The incidence scheme of a standard periodic lattice chain
 in quotient rank one is flat over the base, for every commutative ring `O` and every `π`.
 
@@ -391,9 +380,9 @@ theorem flat_standardChainScheme_one_hom (ha : StrictMono a) :
   obtain ⟨φ, hφ⟩ := Spec.map_surjective
     ((standardChainScheme O π 1 a).left.fromSpecStalk x ≫ (standardChainScheme O π 1 a).hom)
   obtain ⟨B, ψ, p, f, hψ, -, hp, -, hf⟩ := exists_factorization O π ha φ _
-    (hφ.symm.trans (by rw [specMap_algebraMap_self, Category.comp_id]))
+    (hφ.symm.trans (by rw [Spec.map_algebraMap_self, Category.comp_id]))
   refine ⟨_, p, _, hf, ?_⟩
-  rw [hp, specMap_algebraMap_self, Category.comp_id]
+  rw [hp, Spec.map_algebraMap_self, Category.comp_id]
   exact Flat.SpecMap_iff.2 hψ
 
 /-- The base change of the incidence scheme in quotient rank one to a reduced algebra over the
@@ -424,7 +413,7 @@ theorem isReduced_standardChainScheme_one_left [_root_.IsReduced O] (ha : Strict
     IsReduced (standardChainScheme O π 1 a).left := by
   have := isReduced_pullback_standardChainScheme_one_hom O π ha
   have : IsIso (Spec.map (CommRingCat.ofHom (algebraMap O O))) := by
-    rw [specMap_algebraMap_self]
+    rw [Spec.map_algebraMap_self]
     infer_instance
   exact isReduced_of_isOpenImmersion (inv (pullback.fst (standardChainScheme O π 1 a).hom
     (Spec.map (CommRingCat.ofHom (algebraMap O O)))))

@@ -186,7 +186,8 @@ theorem exists_ofRow_eq [IsLocalRing A] {ι : Type*} [Fintype ι] (N : G(1, A �
     (Ideal.eq_top_iff_one _).2 (Ideal.subset_span ⟨y 0, hφ⟩), Grassmannian.ext ?_⟩
   rw [toSubmodule_ofRow, rowForm_fun_apply_tmul_single, ← ker_chartEquiv_apply _ ⟨N, hy⟩]
   ext x
-  exact ⟨fun h ↦ funext fun i ↦ Subsingleton.elim i 0 ▸ h, fun h ↦ congr_fun h 0⟩
+  simp only [φ, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.proj_apply, funext_iff,
+    Fin.forall_fin_one, Pi.zero_apply]
 
 /-- **The charts of the Grassmannian cover it.** For every `N ∈ G(k, A ⊗[R] M; A)`, the chart loci
 of `N` at the families `1 ⊗ₜ x`, `x : Fin k → M`, generate the unit ideal of `A`, so the opens
