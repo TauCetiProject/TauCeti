@@ -28,8 +28,8 @@ image `S^p(|a|) × S^q(|b|)`. It is a hypersurface, with unit normal `ν(x, y) =
 direction `ν` its shape operator is `-b/a` on the first factor and `a/b` on the second, so
 
 * `|A|² = p (b/a)² + q (a/b)²`;
-* it is minimal exactly when `p b² = q a²`, that is `a² = p/(p+q)` and `b² = q/(p+q)`, and then
-  `|A|² = p + q`.
+* it is minimal exactly when `p b² = q a²`, that is, for `p + q > 0`, when `a² = p/(p+q)` and
+  `b² = q/(p+q)`, and then `|A|² = p + q`.
 
 The minimal ones with `p, q ≥ 1` are the products
 `S^p(√(p/(p+q))) × S^q(√(q/(p+q))) ⊂ S^(p+q+1)`, the links of the cones `C_{p,q}`. The case
@@ -338,7 +338,8 @@ theorem inner_immersionSecondFundamentalFormAt_sphereProdMap (hab : a ^ 2 + b ^ 
 
 /-- **The shape operator of a product of spheres** in the direction `ν = (b x, -a y)`: it is
 multiplication by `-b/a` on the tangent space of the first factor and by `a/b` on that of the
-second. These are the principal curvatures, `p` and `q` of each. -/
+second. So the principal curvatures are `-b/a`, with multiplicity `p`, and `a/b`, with multiplicity
+`q`. -/
 theorem immersionShapeOperatorAt_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0)
     (z : SE × SF) :
     letI : RiemannianBundle (fun z : SE × SF ↦ TangentSpace Ipq z) :=
