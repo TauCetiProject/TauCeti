@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Galois
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Torsion
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.FiniteEtale.GeometricLift
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
@@ -34,11 +35,13 @@ point of the base change `A_L` with values in `Lˢᵉᵖ`. This file studies the
   `AbelianVariety.tateModuleBaseChangeEquiv`.
 * `AbelianVariety.tateMap_baseChange_tateModuleBaseChange`: the map is natural in homomorphisms
   of abelian varieties, with respect to `AbelianVariety.Hom.baseChange`.
+* `AbelianVariety.tateModuleBaseChange_tateModuleGaloisRepresentation`: the map is
+  Galois-equivariant along the restriction map `TauCeti.absoluteGaloisGroupMap σ` from
+  `Gal(Lˢᵉᵖ / L)` to `Gal(Kˢᵉᵖ / K)`.
 
 This is the comparison `T_ℓ A ≅ T_ℓ A_L` for a field extension `L / K` and a prime `ℓ` different
 from the characteristic: the Tate module only depends on the abelian variety over a separable
-closure. The Galois-equivariance of the comparison, for the restriction map
-`Gal(Lˢᵉᵖ / L) → Gal(Kˢᵉᵖ / K)` attached to `σ`, is not treated here.
+closure.
 
 ## References
 
@@ -203,29 +206,31 @@ private theorem smul_eq_homMk_comp {k Ω : Type u} [Field k] [Field Ω] [Algebra
         exact ρ.commutes a) ≫ z :=
   Over.OverMorphism.ext (by rw [Over.pointGaloisAction_smul_left, Over.comp_left]; rfl)
 
-/-- The map on geometric points is Galois-equivariant: if `τ ∈ Gal(Lˢᵉᵖ / L)` and
-`τ' ∈ Gal(Kˢᵉᵖ / K)` satisfy `σ ∘ τ' = τ ∘ σ`, then the image of `τ' • x` is `τ` applied to the
-image of `x`. -/
+/-- The map on geometric points is Galois-equivariant: for `τ ∈ Gal(Lˢᵉᵖ / L)`, the image of
+`x` acted on by the restriction `absoluteGaloisGroupMap σ τ ∈ Gal(Kˢᵉᵖ / K)` is `τ` applied to
+the image of `x`. -/
 theorem geometricPointsBaseChange_ofMul_smul (A : AbelianVariety K)
-    (σ : SeparableClosure K →ₐ[K] SeparableClosure L) {τ' : AbsoluteGaloisGroup K}
-    {τ : AbsoluteGaloisGroup L} (hτ : ∀ a, σ (τ' a) = τ (σ a)) (x : A.geometricPoints) :
-    (A.geometricPointsBaseChange σ (.ofMul (τ' • x.toMul))).toMul =
+    (σ : SeparableClosure K →ₐ[K] SeparableClosure L) (τ : AbsoluteGaloisGroup L)
+    (x : A.geometricPoints) :
+    (A.geometricPointsBaseChange σ (.ofMul (absoluteGaloisGroupMap σ τ • x.toMul))).toMul =
       τ • (A.geometricPointsBaseChange σ x).toMul := by
   apply (A.baseChangePointMulEquiv L _).injective
-  rw [baseChangePointMulEquiv_geometricPointsBaseChange, toMul_ofMul, smul_eq_homMk_comp τ',
+  rw [baseChangePointMulEquiv_geometricPointsBaseChange, toMul_ofMul,
+    smul_eq_homMk_comp (absoluteGaloisGroupMap σ τ),
     smul_eq_homMk_comp τ, baseChangePointMulEquiv_naturality_left,
     baseChangePointMulEquiv_geometricPointsBaseChange, ← Category.assoc, ← Category.assoc]
   congr 1
   apply Over.OverMorphism.ext
   -- On underlying schemes, both sides are spectra of the composite ring maps.
   change Spec.map (CommRingCat.ofHom (σ : SeparableClosure K →+* SeparableClosure L)) ≫
-      Spec.map (CommRingCat.ofHom (τ' : SeparableClosure K →+* SeparableClosure K)) =
+      Spec.map (CommRingCat.ofHom
+        (absoluteGaloisGroupMap σ τ : SeparableClosure K →+* SeparableClosure K)) =
     Spec.map (CommRingCat.ofHom (τ : SeparableClosure L →+* SeparableClosure L)) ≫
       Spec.map (CommRingCat.ofHom (σ : SeparableClosure K →+* SeparableClosure L))
   rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
   congr 2
   ext a
-  exact congrArg Subtype.val (hτ a)
+  exact congrArg Subtype.val (absoluteGaloisGroupMap_commutes σ τ a)
 
 /-! ### Tate modules -/
 
@@ -293,17 +298,18 @@ theorem tateMap_baseChange_tateModuleBaseChange {A B : AbelianVariety K} (f : A 
   rw [coe_proj_tateMap, coe_proj_tateModuleBaseChange, coe_proj_tateModuleBaseChange,
     ← geometricPointsBaseChange_ofMul_comp, ← coe_proj_tateMap, ofMul_toMul]
 
-/-- The base-change map of Tate modules is Galois-equivariant: if `τ ∈ Gal(Lˢᵉᵖ / L)` and
-`τ' ∈ Gal(Kˢᵉᵖ / K)` satisfy `σ ∘ τ' = τ ∘ σ`, the map intertwines the action of `τ'` on `T_ℓ A`
-with that of `τ` on `T_ℓ A_L`. -/
+/-- The base-change map of Tate modules is Galois-equivariant: for `τ ∈ Gal(Lˢᵉᵖ / L)`, it
+intertwines the action of the restriction `absoluteGaloisGroupMap σ τ ∈ Gal(Kˢᵉᵖ / K)` on
+`T_ℓ A` with that of `τ` on `T_ℓ A_L`. -/
 theorem tateModuleBaseChange_tateModuleGaloisRepresentation (A : AbelianVariety K)
-    (σ : SeparableClosure K →ₐ[K] SeparableClosure L) {τ' : AbsoluteGaloisGroup K}
-    {τ : AbsoluteGaloisGroup L} (hτ : ∀ a, σ (τ' a) = τ (σ a)) (x : A.tateModule ℓ) :
-    A.tateModuleBaseChange ℓ σ (A.tateModuleGaloisRepresentation ℓ τ' x) =
+    (σ : SeparableClosure K →ₐ[K] SeparableClosure L) (τ : AbsoluteGaloisGroup L)
+    (x : A.tateModule ℓ) :
+    A.tateModuleBaseChange ℓ σ
+        (A.tateModuleGaloisRepresentation ℓ (absoluteGaloisGroupMap σ τ) x) =
       (A.baseChange L).tateModuleGaloisRepresentation ℓ τ (A.tateModuleBaseChange ℓ σ x) := by
   refine TateModule.ext fun n ↦ Subtype.ext (Additive.toMul.injective ?_)
   rw [coe_proj_tateModuleBaseChange, coe_proj_tateModuleGaloisRepresentation,
-    coe_proj_tateModuleBaseChange, ← A.geometricPointsBaseChange_ofMul_smul σ hτ,
+    coe_proj_tateModuleBaseChange, ← A.geometricPointsBaseChange_ofMul_smul σ τ,
     ← coe_proj_tateModuleGaloisRepresentation, ofMul_toMul]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
