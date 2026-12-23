@@ -564,8 +564,8 @@ theorem map_ofInter {x : C.inter} {y : D.inter}
   rw [toSum_map, toSum_ofInter hθ, toSum_ofInter hθ, hy]
   exact C.sumLift_fstToSum _ _ h _
 
-/-- **Exact interpolation of exponent `θ`.** If `‖T₀ x‖ ≤ M₀ ‖x‖` and `‖T₁ x‖ ≤ M₁ ‖x‖` with
-the induced map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` satisfies
+/-- **Exact interpolation of exponent `θ`.** If `‖T₀ x‖ ≤ M₀ ‖x‖` and `‖T₁ x‖ ≤ M₁ ‖x‖`, then
+the induced map `T : [X₀, X₁]_θ → [Y₀, Y₁]_θ` satisfies
 `‖T u‖_θ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖u‖_θ`. For `θ` outside `[0, 1]` both sides are zero. -/
 theorem norm_map_le {M₀ M₁ : ℝ}
     (h₀ : ∀ x, ‖T₀ x‖ ≤ M₀ * ‖x‖) (h₁ : ∀ x, ‖T₁ x‖ ≤ M₁ * ‖x‖) (u : C.ComplexMethodSpace θ) :
