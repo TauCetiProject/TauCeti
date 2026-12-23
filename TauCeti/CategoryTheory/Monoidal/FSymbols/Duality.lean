@@ -33,8 +33,9 @@ once in both products, that is `N_{ba}^u = N_{ab}^u = 1`.
 
 * `TauCeti.FusionBasis.zigzag_right` and `TauCeti.FusionBasis.zigzag_left`: the zigzag scalars.
 * `TauCeti.FusionBasis.fSymbols_F_unit_eq_Finv_unit`: the two scalars are equal.
-* `TauCeti.FusionBasis.N_left_unit_eq_one` and `TauCeti.FusionBasis.N_right_unit_eq_one`: the
-  multiplicity of the unit in the products of a dual pair is one, over a nontrivial ring.
+* `TauCeti.FusionBasis.N_dual_self_unit_eq_one_of_exactPairing` and
+  `TauCeti.FusionBasis.N_self_dual_unit_eq_one_of_exactPairing`: the multiplicity of the unit in
+  the products of a dual pair is one, over a nontrivial ring.
 * `TauCeti.FusionBasis.nonempty_exactPairing_iff`: the criterion for a split simple family.
 * `TauCeti.FSymbols.nonempty_exactPairing_simple_iff`: the criterion for the simple objects of the
   model of F-symbols.
@@ -99,8 +100,8 @@ include φ in
 omit [HasFiniteBiproducts C] in
 /-- Over a nontrivial ring, if `S b` is a right dual of `S a`, then the unit occurs exactly once in
 `S b ⊗ S a`. -/
-theorem N_left_unit_eq_one [StrongRankCondition R] (a b : ι) [ExactPairing (S a) (S b)] :
-    N.N b a N.unit = 1 := by
+theorem N_dual_self_unit_eq_one_of_exactPairing [StrongRankCondition R] (a b : ι)
+    [ExactPairing (S a) (S b)] : N.N b a N.unit = 1 := by
   -- `Hom(S b ⊗ S a, S u) ≃ Hom(S b ⊗ S a, 𝟙) ≃ Hom(S a, S a ⊗ 𝟙) ≃ Hom(S a ⊗ S u, S a)`
   let e := (Linear.homCongr R (Iso.refl (S b ⊗ S a)) φ.unitIso.symm).trans
     ((tensorLeftHomLinearEquiv R (S a) (S a) (S b) (𝟙_ C)).trans
@@ -109,9 +110,11 @@ theorem N_left_unit_eq_one [StrongRankCondition R] (a b : ι) [ExactPairing (S a
 
 include φ hS in
 /-- Over a nontrivial ring, if `S b` is a right dual of `S a`, then the unit occurs exactly once in
-`S a ⊗ S b`. -/
-theorem N_right_unit_eq_one [StrongRankCondition R] (a b : ι) [ExactPairing (S a) (S b)] :
-    N.N a b N.unit = 1 := by
+`S a ⊗ S b`. This needs a split simple family: in the free `R`-linear monoidal category on an exact
+pairing of `X` and `Y`, the objects `𝟙_`, `X` and `Y` have a fusion basis, but every morphism
+`X ⊗ Y ⟶ 𝟙_` is zero. -/
+theorem N_self_dual_unit_eq_one_of_exactPairing [StrongRankCondition R] (a b : ι)
+    [ExactPairing (S a) (S b)] : N.N a b N.unit = 1 := by
   obtain ⟨c, -⟩ := hS.exists_homToDual N.unit (S a ⊗ S b) (φ.basis a b N.unit)
   -- `Hom(S u, S a ⊗ S b) ≃ Hom(𝟙, S a ⊗ S b) ≃ Hom(𝟙 ⊗ S a, S a) ≃ End (S a)`
   let e := (Linear.homCongr R φ.unitIso.symm (Iso.refl (S a ⊗ S b))).trans
@@ -254,8 +257,10 @@ theorem nonempty_exactPairing_iff {a b : ι} (i : Fin (N.N b a N.unit)) (k : Fin
   cases subsingleton_or_nontrivial R
   · exact isUnit_of_subsingleton _
   -- The unit occurs exactly once in both products.
-  have : Subsingleton (Fin (N.N b a N.unit)) := φ.N_left_unit_eq_one (R := R) a b ▸ inferInstance
-  have : Subsingleton (Fin (N.N a b N.unit)) := φ.N_right_unit_eq_one hS a b ▸ inferInstance
+  have : Subsingleton (Fin (N.N b a N.unit)) :=
+    φ.N_dual_self_unit_eq_one_of_exactPairing (R := R) a b ▸ inferInstance
+  have : Subsingleton (Fin (N.N a b N.unit)) :=
+    φ.N_self_dual_unit_eq_one_of_exactPairing hS a b ▸ inferInstance
   -- The evaluation and coevaluation of `p` are multiples of the standard ones.
   obtain ⟨x, hx⟩ : ∃ x : R, p.evaluation' = x • φ.evaluation a b i := by
     refine ⟨(φ.basis b a N.unit).repr (p.evaluation' ≫ φ.unitIso.hom) i, ?_⟩
