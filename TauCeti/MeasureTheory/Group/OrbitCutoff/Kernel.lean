@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+import TauCeti.MeasureTheory.Group.Convolution.Basic
 
 /-!
 # Moving a quotient through a reproducing kernel
@@ -25,15 +26,11 @@ real points `R` of the Bessel group is inserted.
 
 ## Main results
 
-* `MeasureTheory.integrable_mul_comp_inv_mul`: `(s, x) ↦ a(s) e(g s⁻¹ x)` is integrable on
-  `R × G` if `a` and `e` are.
 * `MeasureTheory.integral_cutoff_integral_kernel_mul`: the formula above.
 
 ## Attribution
 
-Adapted from `New.Subgroup.integrable_mul_comp_inv_mul` in
-`src/Lib/Adelic/QuotientMeasure/MovingTheQuotient.lean` and
-`New.Filling.Fits.integral_classCutoff_integral_mul` in
+Adapted from `New.Filling.Fits.integral_classCutoff_integral_mul` in
 `src/New/Spanning/Unfolding/SeriesPeriod.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean). There `G` is
@@ -49,18 +46,6 @@ namespace MeasureTheory
 
 variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G]
   {R : Subgroup G} {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant] {ν : Measure R} [SFinite ν]
-
-/-- If `a` is integrable on a subgroup `R` of `G` and `e` is integrable on `G` for a left
-invariant measure, then `(s, x) ↦ a s * e (g * s⁻¹ * x)` is integrable on `R × G`. -/
-theorem integrable_mul_comp_inv_mul {a : R → ℂ} (ha : Integrable a ν) {e : G → ℂ}
-    (he : Integrable e μ) (g : G) :
-    Integrable (fun p : R × G ↦ a p.1 * e (g * (p.1 : G)⁻¹ * p.2)) (ν.prod μ) := by
-  -- The shear `(s, x) ↦ (s, g * s⁻¹ * x)` preserves the product measure.
-  have h_shear : MeasurePreserving (fun p : R × G ↦ (p.1, g * (p.1 : G)⁻¹ * p.2))
-      (ν.prod μ) (ν.prod μ) :=
-    (MeasurePreserving.id ν).skew_product (g := fun (s : R) (x : G) ↦ g * (s : G)⁻¹ * x)
-      (by fun_prop) (.of_forall fun s ↦ map_mul_left_eq_self μ (g * (s : G)⁻¹))
-  exact h_shear.integrable_comp_of_integrable (ha.mul_prod he)
 
 /-- **Moving a quotient through a reproducing kernel.** Let `R` be a subgroup of `G` with left
 invariant measures `ν` and `μ`, `i : Λ →* R` with `Λ` countable, and `β` a measurable cutoff on `G`
@@ -87,8 +72,9 @@ theorem integral_cutoff_integral_kernel_mul {Λ : Type*} [Group Λ] [Countable �
   -- All converges: `y` is bounded, `e` is integrable and `β W` is integrable.
   have hF_int : Integrable (fun p : R × G ↦ (β p.1).toReal • F p) (ν.prod μ) := by
     obtain ⟨C, hC⟩ := hy_bdd
-    have h := (integrable_mul_comp_inv_mul (μ := μ) (by simpa only [Complex.real_smul] using hW_int)
-      he g⁻¹).mul_bdd (c := C) (hy_meas.comp measurable_snd).aestronglyMeasurable
+    have h := (Integrable.mul_comp_mul_inv_mul_prod (μ := μ)
+      (by simpa only [Complex.real_smul] using hW_int) he g⁻¹).mul_bdd (c := C)
+        (hy_meas.comp measurable_snd).aestronglyMeasurable
         (.of_forall fun p ↦ hC p.2)
     refine h.congr (.of_forall fun p ↦ ?_)
     simp only [F, Function.comp_apply, Complex.real_smul]
