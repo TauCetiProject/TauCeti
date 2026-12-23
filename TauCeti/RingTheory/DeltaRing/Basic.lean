@@ -464,6 +464,19 @@ theorem isDeltaMap_iff (f : A →+* B) :
     IsDeltaMap p f ↔ ∀ x, f (delta p x) = delta p (f x) :=
   ⟨fun h => h.map_delta, fun h => ⟨h⟩⟩
 
+/-- The `δ`-maps from `A` to `B` are coerced to functions through their underlying ring
+homomorphisms. -/
+instance instFunLikeSubtypeIsDeltaMap : FunLike {f : A →+* B // IsDeltaMap p f} A B where
+  coe f := f.val
+  coe_injective _ _ h := Subtype.ext (DFunLike.coe_injective h)
+
+instance instRingHomClassSubtypeIsDeltaMap :
+    RingHomClass {f : A →+* B // IsDeltaMap p f} A B where
+  map_mul f := map_mul f.val
+  map_one f := map_one f.val
+  map_add f := map_add f.val
+  map_zero f := map_zero f.val
+
 variable (p A) in
 /-- The identity is a `δ`-map. -/
 @[simp]
