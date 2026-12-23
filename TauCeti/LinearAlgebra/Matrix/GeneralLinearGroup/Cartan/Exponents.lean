@@ -140,6 +140,11 @@ theorem cartanExponents_diagGL_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R K
     (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a :=
   (cartanExponents_eq_iff hϖ hπ _ a).mpr ⟨ha, mem_doubleCoset_self _ _ _⟩
 
+/-- The Cartan exponents of the identity matrix are all zero. -/
+@[simp] theorem cartanExponents_one : (1 : GL (Fin n) K).cartanExponents R = 0 := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
+  simpa [map_one] using cartanExponents_diagGL_zpow (n := n) hϖ hπ (a := 0) monotone_const
+
 /-- A map of discrete valuation rings taking a uniformizer to a uniformizer preserves
 the ordered Cartan exponents over their fraction fields. -/
 theorem cartanExponents_map_of_irreducible {S L : Type*} [CommRing S] [IsDomain S]
@@ -150,8 +155,9 @@ theorem cartanExponents_map_of_irreducible {S L : Type*} [CommRing S] [IsDomain 
   let π := Units.mk0 (algebraMap R K ϖ) ((map_ne_zero_iff _
     (IsFractionRing.injective R K)).mpr hϖ.ne_zero)
   have hπ : algebraMap R K ϖ = π := rfl
-  have hτ : algebraMap S L (φ ϖ) = Units.map (f : K →* L) π :=
-    (DFunLike.congr_fun hf ϖ).symm
+  have hτ : algebraMap S L (φ ϖ) = Units.map (f : K →* L) π := by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, ← hπ]
+    exact (DFunLike.congr_fun hf ϖ).symm
   have hmap (x : GL (Fin n) R) :
       map f (map (algebraMap R K) x) = map (algebraMap S L) (map φ x) := by
     ext i j
@@ -161,11 +167,6 @@ theorem cartanExponents_map_of_irreducible {S L : Type*} [CommRing S] [IsDomain 
   rw [cartanExponents_mul_map_right, cartanExponents_mul_map_left]
   simp_rw [map_zpow]
   exact cartanExponents_diagGL_zpow hφ hτ (g.monotone_cartanExponents (R := R))
-
-/-- The Cartan exponents of the identity matrix are all zero. -/
-@[simp] theorem cartanExponents_one : (1 : GL (Fin n) K).cartanExponents R = 0 := by
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
-  simpa [map_one] using cartanExponents_diagGL_zpow (n := n) hϖ hπ (a := 0) monotone_const
 
 /-- Multiplying `g` by the scalar `π^m` shifts every Cartan exponent by `m`. -/
 theorem cartanExponents_scalar_zpow_mul (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
