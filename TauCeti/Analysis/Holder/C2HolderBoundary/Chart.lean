@@ -15,7 +15,7 @@ import TauCeti.Analysis.Holder.MeanValue
 A set `Ω` with `C^{2,α}` boundary (`Set.HasC2HolderBoundary`) is, near each frontier point `x`,
 the region above the graph of a `C²` function over a hyperplane of the ambient space. The global
 Schauder theory for divergence-form equations
-(`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_forall_graph` and its quasilinear form
+(`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_isBounded` and its quasilinear form
 `TauCeti.PDE.exists_holderOnWith_gradient_closure_of_forall_energyFormH1_quasilinear_eq`) takes its
 boundary instead in coordinates: an affine isometry `e` onto `ℝ × ℝⁿ` sending `x` to `0`, and a
 function `γ` on `ℝⁿ` with `γ 0 = 0`, `C¹` with `β`-Hölder derivative on the whole of `ℝⁿ`, such that

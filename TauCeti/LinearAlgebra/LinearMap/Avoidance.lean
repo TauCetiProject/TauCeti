@@ -17,7 +17,9 @@ Over an infinite domain, finitely many linear equations `f i x = w i` with torsi
 targets can be avoided simultaneously, provided that none of them holds identically. Applied
 to linear maps precomposed with multiplication by a scalar, this allows one to perturb an
 element while preserving a congruence, and simultaneously keep its images under finitely many
-derivations nonzero.
+derivations nonzero. Applied to the differences of a linear map with finitely many others, it
+shows that a linear map agreeing at every point with one of finitely many linear maps is equal to
+one of them (`LinearMap.exists_eq_of_forall_exists_apply_eq`).
 
 The argument chooses a line through a point avoiding all but one of the equations: each
 equation that is not constant on the line excludes at most one scalar. It works over an
@@ -74,5 +76,17 @@ theorem exists_forall_apply_ne [Finite ι] (f : ∀ i, M →ₗ[R] N i) (w : ∀
   let := Fintype.ofFinite ι
   obtain ⟨x, hx⟩ := aux Finset.univ
   exact ⟨x, fun i ↦ hx i (Finset.mem_univ i)⟩
+
+/-- Over an infinite domain, a linear map with torsion-free target that agrees at every point with
+one of finitely many linear maps is equal to one of them. -/
+theorem exists_eq_of_forall_exists_apply_eq {P : Type*} [AddCommGroup P] [Module R P]
+    [Module.IsTorsionFree R P] [Finite ι] (f : M →ₗ[R] P) (g : ι → M →ₗ[R] P)
+    (h : ∀ x, ∃ i, f x = g i x) : ∃ i, f = g i := by
+  by_contra! hne
+  obtain ⟨x, hx⟩ := exists_forall_apply_ne (fun i ↦ f - g i) (fun _ ↦ 0) fun i ↦ by
+    obtain ⟨y, hy⟩ := DFunLike.ne_iff.1 (hne i)
+    exact ⟨y, by simpa [sub_eq_zero] using hy⟩
+  obtain ⟨i, hi⟩ := h x
+  exact hx i (by simp [hi])
 
 end LinearMap

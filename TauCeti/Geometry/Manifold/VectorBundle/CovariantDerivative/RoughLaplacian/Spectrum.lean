@@ -1,11 +1,11 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Variational.EigenExpansion
+public import TauCeti.Analysis.InnerProductSpace.Variational.EigenExpansion.Integral
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.SelfAdjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1.Rellich
 
@@ -35,6 +35,11 @@ describes `H¹(V)` in coordinates `cᵢ = ⟪bᵢ, f⟫_{L²}`:
 * the expansion `w = ∑ cᵢ uᵢ` of `w ∈ H¹(V)` converges in `H¹(V)`, and
   `‖w‖²_{H¹} = ∑ (μᵢ + 1) cᵢ²` (`CovariantDerivative.SobolevH1.hasSum_inner_toLp_smul`,
   `CovariantDerivative.SobolevH1.hasSum_norm_sq`);
+* for any square-integrable form-space-valued function, the finite eigensection sums converge
+  in the integrated squared norm
+  (`CovariantDerivative.IsMetricCompatible.tendsto_integral_norm_sub_sq_sum_inner_toLp_smul`);
+* dual norms sum the squares of the eigensection evaluations, weighted by `(μᵢ + 1)⁻¹`
+  (`CovariantDerivative.IsMetricCompatible.hasSum_dual_norm_sq`);
 * in any orthonormal family of weak eigensections only finitely many eigenvalues lie below a
   given bound (`CovariantDerivative.SobolevH1.finite_setOf_le_of_orthonormal`).
 
@@ -56,16 +61,20 @@ Sobolev spaces of the factors.
 * H. B. Lawson, Jr. and M.-L. Michelsohn, *Spin Geometry*, Princeton University Press, 1989,
   Chapter III, §5 (the spectral decomposition of a self-adjoint elliptic operator on a
   compact manifold).
+* [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions).
+* [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture).
 -/
 
 public section
 
-open Bundle MeasureTheory TauCeti
-open scoped ContDiff Manifold InnerProductSpace
+open Bundle Filter MeasureTheory Set TauCeti TopologicalSpace
+open scoped ContDiff Manifold InnerProductSpace Topology
 
 noncomputable section
 
-namespace CovariantDerivative.SobolevH1
+namespace CovariantDerivative
+
+open SobolevH1
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -88,15 +97,15 @@ local instance instIsContinuousRiemannianBundleTangentSpaceRoughLaplacianSpectru
 
 /-- **The rough Laplacian has compact resolvent**, by the Rellich–Kondrachov theorem for sections.
 -/
-theorem hasCompactResolvent_roughLaplacian (hcov : cov.IsMetricCompatible) :
-    (roughLaplacian cov).HasCompactResolvent := by
-  rw [roughLaplacian_def]
+theorem SobolevH1.hasCompactResolvent_roughLaplacian (hcov : cov.IsMetricCompatible) :
+    (SobolevH1.roughLaplacian cov).HasCompactResolvent := by
+  rw [SobolevH1.roughLaplacian_def]
   exact isCoercive_innerSL.hasCompactResolvent_formOperator (isCompactOperator_toLp hcov)
     denseRange_toLp
 
 omit [I.Boundaryless] [T2Space M] [ContMDiffVectorBundle ∞ F V I] in
 /-- The eigenvalue of a weak eigensection of `∇*∇` with nonzero value in `L²(V)` is nonnegative. -/
-theorem nonneg_of_forall_energyForm_eq {w : cov.SobolevH1} {μ : ℝ}
+theorem SobolevH1.nonneg_of_forall_energyForm_eq {w : cov.SobolevH1} {μ : ℝ}
     (hw : ∀ v, energyForm w v = μ * ⟪toLp cov w, toLp cov v⟫_ℝ) (hw₀ : toLp cov w ≠ 0) :
     0 ≤ μ := by
   have h := energyForm_self_nonneg w
@@ -111,7 +120,8 @@ vector `x` is the value of a weak eigensection `u x ∈ H¹(V)`, with
 have eigenvalue below any given bound. As in
 `TauCeti.Manifold.SobolevH1.exists_hilbertBasis_mem_weakEigenspace`, `L²(V)` is not assumed
 separable and the basis is indexed by a set of vectors of `L²(V)`. -/
-theorem exists_hilbertBasis_roughLaplacian_apply_eq_smul (hcov : cov.IsMetricCompatible) :
+theorem SobolevH1.exists_hilbertBasis_roughLaplacian_apply_eq_smul
+    (hcov : cov.IsMetricCompatible) :
     ∃ (s : Set (LpSection ℝ F V 2 (riemannianVolume I M)))
       (b : HilbertBasis s ℝ (LpSection ℝ F V 2 (riemannianVolume I M))) (μ : s → ℝ)
       (u : s → cov.SobolevH1),
@@ -119,10 +129,12 @@ theorem exists_hilbertBasis_roughLaplacian_apply_eq_smul (hcov : cov.IsMetricCom
         (∀ x, toLp cov (u x) = x) ∧
         (∀ x v, energyForm (u x) v = μ x * ⟪toLp cov (u x), toLp cov v⟫_ℝ) ∧
         (∀ x : s,
-          ∃ hx : (x : LpSection ℝ F V 2 (riemannianVolume I M)) ∈ (roughLaplacian cov).domain,
-          roughLaplacian cov ⟨x, hx⟩ = μ x • (x : LpSection ℝ F V 2 (riemannianVolume I M))) ∧
+          ∃ hx : (x : LpSection ℝ F V 2 (riemannianVolume I M)) ∈
+              (SobolevH1.roughLaplacian cov).domain,
+          SobolevH1.roughLaplacian cov ⟨x, hx⟩ =
+            μ x • (x : LpSection ℝ F V 2 (riemannianVolume I M))) ∧
         ∀ C : ℝ, {x : s | μ x ≤ C}.Finite := by
-  rw [roughLaplacian_def]
+  rw [SobolevH1.roughLaplacian_def]
   obtain ⟨s, b, μ, u, hb, -, hJu, hQ, hdom, hfin⟩ :=
     isCoercive_innerSL.exists_hilbertBasis_formOperator (isCompactOperator_toLp hcov)
       denseRange_toLp inner_eq_energyForm_add energyForm_comm
@@ -136,7 +148,7 @@ omit [I.Boundaryless] [T2Space M] [ContMDiffVectorBundle ∞ F V I] in
 /-- A weak eigensection `w ∈ H¹(V)` of `∇*∇`, with `Q(w, v) = μ ⟪J w, J v⟫_{L²}` for every
 `v ∈ H¹(V)`, is an eigenvector of the `H¹` inner product relative to the `L²` inner product, with
 eigenvalue `μ + 1`: `⟪w, v⟫_{H¹} = (μ + 1) ⟪J w, J v⟫_{L²}`. -/
-theorem inner_eq_add_one_mul_inner_toLp {w : cov.SobolevH1} {μ : ℝ}
+theorem SobolevH1.inner_eq_add_one_mul_inner_toLp {w : cov.SobolevH1} {μ : ℝ}
     (hw : ∀ v, energyForm w v = μ * ⟪toLp cov w, toLp cov v⟫_ℝ) (v : cov.SobolevH1) :
     ⟪w, v⟫_ℝ = (μ + 1) * ⟪toLp cov w, toLp cov v⟫_ℝ := by
   have h := hw v
@@ -146,7 +158,7 @@ theorem inner_eq_add_one_mul_inner_toLp {w : cov.SobolevH1} {μ : ℝ}
 /-- **Smooth eigensections are weak eigensections.** For a metric connection on a bundle over a
 closed manifold, a smooth section `σ` with `∇*∇ σ = μ σ`, for the rough Laplacian built with the
 Levi-Civita connection, satisfies `Q(σ, v) = μ ⟪J σ, J v⟫_{L²}` for every `v ∈ H¹(V)`. -/
-theorem energyForm_ofSmooth_eq_mul_inner_of_smoothRoughLaplacian_eq_smul
+theorem SobolevH1.energyForm_ofSmooth_eq_mul_inner_of_smoothRoughLaplacian_eq_smul
     (hcov : cov.IsMetricCompatible) {σ : Cₛ^∞⟮I; F, V⟯} {μ : ℝ}
     (hσ : cov.smoothRoughLaplacian (leviCivitaConnection I M) σ = μ • σ) (v : cov.SobolevH1) :
     energyForm (ofSmooth cov σ) v = μ * ⟪toLp cov (ofSmooth cov σ), toLp cov v⟫_ℝ := by
@@ -159,7 +171,7 @@ variable {ι : Type*} {u : ι → cov.SobolevH1} {μ : ι → ℝ}
 family of values of weak eigensections `uᵢ` of `∇*∇` only finitely many eigenvalues `μᵢ` are at
 most `C`. This is the Rellich–Kondrachov theorem: the family is bounded in `H¹(V)` below any
 eigenvalue bound. -/
-theorem finite_setOf_le_of_orthonormal (hcov : cov.IsMetricCompatible)
+theorem SobolevH1.finite_setOf_le_of_orthonormal (hcov : cov.IsMetricCompatible)
     (hu : Orthonormal ℝ (toLp cov ∘ u))
     (hμ : ∀ i v, energyForm (u i) v = μ i * ⟪toLp cov (u i), toLp cov v⟫_ℝ) (C : ℝ) :
     {i | μ i ≤ C}.Finite := by
@@ -176,31 +188,63 @@ omit [I.Boundaryless] [T2Space M] [ContMDiffVectorBundle ∞ F V I] in
 /-- **`H¹(V)` in an eigenbasis.** If a Hilbert basis `b` of `L²(V)` consists of the values of weak
 eigensections `uᵢ` of `∇*∇` with eigenvalues `μᵢ`, then `f ∈ L²(V)` is the value of some
 `w ∈ H¹(V)` if and only if its coordinates satisfy `∑ (μᵢ + 1) ⟪bᵢ, f⟫² < ∞`. -/
-theorem mem_range_toLp_iff_summable (hu : ∀ i, toLp cov (u i) = b i)
+theorem SobolevH1.mem_range_toLp_iff_summable (hu : ∀ i, toLp cov (u i) = b i)
     (hμ : ∀ i v, energyForm (u i) v = μ i * ⟪toLp cov (u i), toLp cov v⟫_ℝ)
     {f : LpSection ℝ F V 2 (riemannianVolume I M)} :
     f ∈ Set.range (toLp cov) ↔ Summable fun i ↦ (μ i + 1) * ⟪b i, f⟫_ℝ ^ 2 :=
-  isCoercive_innerSL.mem_range_iff_summable_mul_inner_sq (fun v w ↦ real_inner_comm w v) hu
+  isCoercive_innerSL.mem_range_iff_summable_mul_inner_sq
+    (fun v w ↦ by rw [innerSL_apply_apply, innerSL_apply_apply, real_inner_comm]) hu
     fun i v ↦ (innerSL_apply_apply ℝ _ _).trans (inner_eq_add_one_mul_inner_toLp (hμ i) v)
 
 /-- **The eigensection expansion converges in `H¹(V)`.** For a metric connection, if a Hilbert
 basis `b` of `L²(V)` consists of the values of weak eigensections `uᵢ` of `∇*∇`, then every
 `w ∈ H¹(V)` is the sum `∑ ⟪bᵢ, J w⟫_{L²} uᵢ`, converging in `H¹(V)`. -/
-theorem hasSum_inner_toLp_smul (hcov : cov.IsMetricCompatible) (hu : ∀ i, toLp cov (u i) = b i)
+theorem SobolevH1.hasSum_inner_toLp_smul (hcov : cov.IsMetricCompatible)
+    (hu : ∀ i, toLp cov (u i) = b i)
     (hμ : ∀ i v, energyForm (u i) v = μ i * ⟪toLp cov (u i), toLp cov v⟫_ℝ) (w : cov.SobolevH1) :
     HasSum (fun i ↦ ⟪b i, toLp cov w⟫_ℝ • u i) w :=
-  isCoercive_innerSL.hasSum_inner_smul (fun v w ↦ real_inner_comm w v) (toLp_injective hcov) hu
+  isCoercive_innerSL.hasSum_inner_smul
+    (fun v w ↦ by rw [innerSL_apply_apply, innerSL_apply_apply, real_inner_comm])
+    (toLp_injective hcov) hu
     (fun i v ↦ (innerSL_apply_apply ℝ _ _).trans (inner_eq_add_one_mul_inner_toLp (hμ i) v)) w
 
 /-- **The `H¹` norm in an eigenbasis.** For a metric connection, if a Hilbert basis `b` of `L²(V)`
 consists of the values of weak eigensections `uᵢ` of `∇*∇` with eigenvalues `μᵢ`, then
 `‖w‖²_{H¹} = ∑ (μᵢ + 1) ⟪bᵢ, J w⟫²_{L²}` for every `w ∈ H¹(V)`. -/
-theorem hasSum_norm_sq (hcov : cov.IsMetricCompatible) (hu : ∀ i, toLp cov (u i) = b i)
+theorem SobolevH1.hasSum_norm_sq (hcov : cov.IsMetricCompatible)
+    (hu : ∀ i, toLp cov (u i) = b i)
     (hμ : ∀ i v, energyForm (u i) v = μ i * ⟪toLp cov (u i), toLp cov v⟫_ℝ) (w : cov.SobolevH1) :
     HasSum (fun i ↦ (μ i + 1) * ⟪b i, toLp cov w⟫_ℝ ^ 2) (‖w‖ ^ 2) := by
-  have h := isCoercive_innerSL.hasSum_mul_inner_sq (fun v w ↦ real_inner_comm w v)
-    (toLp_injective hcov) hu (fun i v ↦ (innerSL_apply_apply ℝ _ _).trans
-      (inner_eq_add_one_mul_inner_toLp (hμ i) v)) w
+  have h := isCoercive_innerSL.hasSum_mul_inner_sq
+    (fun v w ↦ by rw [innerSL_apply_apply, innerSL_apply_apply, real_inner_comm])
+    (toLp_injective hcov) hu
+    (fun i v ↦ (innerSL_apply_apply ℝ _ _).trans (inner_eq_add_one_mul_inner_toLp (hμ i) v)) w
   rwa [innerSL_apply_apply, real_inner_self_eq_norm_sq] at h
 
-end CovariantDerivative.SobolevH1
+/-- The squares of the values of a dual vector on the `L²`-normalized eigensections, weighted
+by the inverse shifted eigenvalues, sum to its squared dual norm. -/
+theorem IsMetricCompatible.hasSum_dual_norm_sq (hcov : cov.IsMetricCompatible)
+    (hu : ∀ i, toLp cov (u i) = b i)
+    (hμ : ∀ i v, energyForm (u i) v = μ i * ⟪toLp cov (u i), toLp cov v⟫_ℝ)
+    (f : StrongDual ℝ cov.SobolevH1) :
+    HasSum (fun i ↦ (f (u i)) ^ 2 / (μ i + 1)) (‖f‖ ^ 2) :=
+  b.hasSum_apply_sq_div (toLp_injective hcov) hu
+    (fun i v ↦ (innerSL_apply_apply ℝ _ _).trans (inner_eq_add_one_mul_inner_toLp (hμ i) v)) f
+
+/-- The finite eigensection sums converge in the integrated squared `H¹` norm for any
+square-integrable form-space-valued function. -/
+theorem IsMetricCompatible.tendsto_integral_norm_sub_sq_sum_inner_toLp_smul
+    (hcov : cov.IsMetricCompatible)
+    (hu : ∀ i, toLp cov (u i) = b i)
+    (hμ : ∀ i v, energyForm (u i) v = μ i * ⟪toLp cov (u i), toLp cov v⟫_ℝ)
+    {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    {f : α → cov.SobolevH1} (hf : MemLp f 2 ν)
+    {K : ℕ → Finset ι} (hK : Tendsto K atTop atTop) :
+    Tendsto (fun n ↦ ∫ t, ‖(∑ i ∈ K n, ⟪b i, toLp cov (f t)⟫_ℝ • u i) - f t‖ ^ 2 ∂ν)
+      atTop (𝓝 0) :=
+  isCoercive_innerSL.tendsto_integral_norm_sub_sq_sum_inner_smul
+    (fun v w ↦ by rw [innerSL_apply_apply, innerSL_apply_apply, real_inner_comm])
+    (toLp_injective hcov) hu
+    (fun i v ↦ (innerSL_apply_apply ℝ _ _).trans (inner_eq_add_one_mul_inner_toLp (hμ i) v)) hf hK
+
+end CovariantDerivative

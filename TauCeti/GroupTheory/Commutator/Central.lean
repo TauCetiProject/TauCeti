@@ -115,7 +115,7 @@ in `a`. -/
 theorem commutatorHom_mul (hc : commutator G ≤ center G) (a b : G) :
     commutatorHom hc (a * b) = commutatorHom hc a * commutatorHom hc b :=
   MonoidHom.ext fun x ↦ Subtype.ext <| by
-    simp only [MonoidHom.mul_apply, Subgroup.coe_mul, coe_commutatorHom_apply,
+    simp only [mul_apply, Subgroup.coe_mul, coe_commutatorHom_apply,
       commutatorElement_mul_left_of_commutator_le_center hc]
 
 open scoped IsMulCommutative in

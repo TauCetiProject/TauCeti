@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.FundamentalClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
+import TauCeti.Topology.ContinuousMap.Basic
 
 /-!
 # Evaluating a relative class through the points of a finite preimage
@@ -124,7 +125,7 @@ private theorem evalOn_of_subset {z : N} {U U' : Set N} (hU : IsOpen U) (hU' : I
     (hz : z ∈ U') (hU'U : U' ⊆ U) (hUz : ∀ x ∈ U, g x ∉ A → x = z) :
     evalOn o V c g hU' hz (fun x hx ↦ hUz x (hU'U hx)) = evalOn o V c g hU (hU'U hz) hUz := by
   have hi : ContinuousMap.inclusion hU'U ⁻¹' {⟨z, hU'U hz⟩} ⊆ {⟨z, hz⟩} :=
-    fun y hy ↦ Subtype.ext (congrArg Subtype.val hy :)
+    (ContinuousMap.preimage_inclusion_singleton hU'U ⟨z, hz⟩).subset
   -- The excision isomorphisms of `U'` and `U` are compatible with the inclusion `U' ⊆ U`.
   have hexc := hU.localHomologyMap_inclusion_localOrientationEquiv_symm hU' hU'U hz (o z) hi
   simp only [Topology.IsOpenEmbedding.coe_localOrientationEquiv_symm] at hexc

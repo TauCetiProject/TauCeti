@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
@@ -39,6 +41,9 @@ and integrality of `MvPolynomial.aeval y` are preserved under arbitrary base cha
 
 ## Main declarations
 
+* `MvPolynomial.isBaseChange_mapAlgHom` identifies extension of coefficients with base change.
+* `MvPolynomial.apply_algebraTensorAlgEquiv_eq` compares linear coordinate equations and their
+  scalar extensions on arbitrary tensors.
 * `MvPolynomial.algebraTensorAlgEquiv_sum_tmul_pow_mul_pow`: the binomial expansion of
   `(u + a v) ^ i` on the tensor side.
 * `MvPolynomial.ext_lid_rTensor_lcoeff`: elements of `R[X_σ] ⊗[R] N` with the same coefficients
@@ -57,6 +62,44 @@ public section
 open scoped TensorProduct
 
 namespace MvPolynomial
+
+/-- Extending the coefficients of multivariate polynomials realizes base change
+along any homomorphism of commutative semirings. -/
+theorem isBaseChange_mapAlgHom (σ R A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] :
+    IsBaseChange A (mapAlgHom (σ := σ) (Algebra.ofId R A)).toLinearMap := by
+  let polynomialAlgebra := MvPolynomial.algebraMvPolynomial (σ := σ) (R := R) (S := A)
+  have hmap : (mapAlgHom (σ := σ) (Algebra.ofId R A)).toLinearMap =
+      (IsScalarTower.toAlgHom R (MvPolynomial σ R) (MvPolynomial σ A)).toLinearMap := by
+    apply LinearMap.ext
+    intro p
+    simp only [AlgHom.toLinearMap_apply, mapAlgHom_apply, IsScalarTower.toAlgHom_apply,
+      MvPolynomial.algebraMap_def, Algebra.toRingHom_ofId]
+  rw [hmap]
+  exact Algebra.IsPushout.out (R := R) (S := A) (R' := MvPolynomial σ R) (S' := MvPolynomial σ A)
+
+
+section LinearMap
+
+open TensorProduct
+
+variable {R S σ δ : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  (f : MvPolynomial σ R →ₗ[R] (δ → R)) (g : MvPolynomial σ S →ₗ[S] (δ → S))
+  (h : ∀ p i, g (map (algebraMap R S) p) i = algebraMap R S (f p i))
+include h
+
+/-- For compatible polynomial linear maps with scalar-valued coordinates, evaluation after
+changing coefficients agrees with tensoring the original linear map and taking a coordinate. -/
+theorem apply_algebraTensorAlgEquiv_eq (x : S ⊗[R] MvPolynomial σ R) (i : δ) :
+    g (algebraTensorAlgEquiv R S x) i =
+      TensorProduct.rid R S (piRightHom R S S (fun _ : δ ↦ R) (f.baseChange S x) i) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul s p =>
+    rw [algebraTensorAlgEquiv_tmul, map_smul, Pi.smul_apply, h, LinearMap.baseChange_tmul,
+      piRightHom_tmul, TensorProduct.rid_tmul, smul_eq_mul, Algebra.smul_def, mul_comm]
+  | add x y hx hy =>
+    simp only [map_add, Pi.add_apply, hx, hy]
+
+end LinearMap
 
 section Binomial
 

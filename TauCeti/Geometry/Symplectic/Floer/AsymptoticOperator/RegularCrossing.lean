@@ -127,7 +127,7 @@ private theorem real_inner_neg_I_smul_mulLoop_inclusion
   have hparseval (f g : C(AddCircle (1 : ℝ), F)) :
       ⟪CircleSobolev.ofContinuousMap 1 f, CircleSobolev.ofContinuousMap 1 g⟫_ℝ =
         ∫ r in (0 : ℝ)..1, (⟪f r, g r⟫_ℂ).re := by
-    rw [CircleSobolev.real_inner_ofContinuousMap, UnitAddCircle.haarAddCircle_eq_volume,
+    rw [CircleSobolev.real_inner_ofContinuousMap, ← UnitAddCircle.volume_eq_haarAddCircle,
       ← AddCircle.intervalIntegral_preimage 1 0, zero_add]
   rw [neg_apply, smul_apply, CircleSobolev.mulLoop_apply, ContinuousLinearMap.coe_restrictScalars',
     ← CircleSobolev.ofContinuousMap_toContinuousMap 1 (by norm_num) a, ← map_smul, ← map_neg,

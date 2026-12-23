@@ -50,7 +50,11 @@ most one, and `Polynomial.coeff_zero_prod_one_sub_C_mul_X` that a product of suc
 constant term one and so is nonzero over a nontrivial ring
 (`Polynomial.prod_one_sub_C_mul_X_ne_zero`).
 `Polynomial.natDegree_sub_smul_le` lowers the degree of `q` below `n + 1` by subtracting the
-multiple of a polynomial `f` of degree `n + 1` that matches the coefficient of `X ^ (n + 1)`.
+multiple of a polynomial `f` of degree `n + 1` that matches the coefficient of `X ^ (n + 1)`;
+`Polynomial.Monic.degree_sub_C_coeff_mul_lt` is its analogue over any ring for a monic `f` of any
+degree, zero included, with the strict bound stated on `degree`.
+`Polynomial.degree_smul_add_smul` shows that a combination `a • f + b • g` of two polynomials of
+the same degree `n` has degree `n` when the leading coefficients do not cancel.
 -/
 
 public section
@@ -60,6 +64,18 @@ namespace TauCeti
 open Polynomial
 
 variable {R : Type*} [Semiring R]
+
+/-- A combination `a • f + b • g` of two polynomials of the same degree `n` has degree `n` when
+the leading coefficients do not cancel, that is, when `a * f.leadingCoeff + b * g.leadingCoeff` is
+nonzero. -/
+theorem _root_.Polynomial.degree_smul_add_smul {f g : R[X]} (hdeg : f.natDegree = g.natDegree)
+    {a b : R} (h : a * f.leadingCoeff + b * g.leadingCoeff ≠ 0) :
+    (a • f + b • g).degree = f.natDegree := by
+  refine degree_eq_of_le_of_coeff_ne_zero ((degree_add_le _ _).trans (max_le ?_ ?_)) ?_
+  · exact (degree_smul_le _ _).trans degree_le_natDegree
+  · exact (degree_smul_le _ _).trans (hdeg ▸ degree_le_natDegree)
+  · rwa [coeff_add, AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_smul_apply,
+      smul_eq_mul, smul_eq_mul, coeff_natDegree, hdeg, coeff_natDegree]
 
 /-- The product of a polynomial of degree below `a` with one of degree at most `n` has degree
 below `a + n`; the zero polynomial is allowed on either side. -/
@@ -169,6 +185,19 @@ theorem _root_.Polynomial.natDegree_sub_smul_le {K : Type*} [DivisionRing K] {q 
   · rw [leadingCoeff, hf, div_mul_cancel₀ _ (hf ▸ hf0), sub_self]
   · rw [coeff_eq_zero_of_natDegree_lt (p := q) (by omega),
       coeff_eq_zero_of_natDegree_lt (p := f) (by omega), mul_zero, sub_zero]
+
+/-- Subtracting from a polynomial `p` of degree at most that of a monic polynomial `q` the multiple
+of `q` with the same coefficient of `X ^ q.natDegree` leaves degree less than `q.natDegree`. -/
+theorem _root_.Polynomial.Monic.degree_sub_C_coeff_mul_lt {S : Type*} [Ring S] {p q : S[X]}
+    (hq : q.Monic) (hp : p.natDegree ≤ q.natDegree) :
+    (p - C (p.coeff q.natDegree) * q).degree < q.natDegree := by
+  rw [degree_lt_iff_coeff_zero]
+  intro m hm
+  rw [coeff_sub, coeff_C_mul]
+  rcases hm.eq_or_lt with rfl | hm
+  · rw [hq.coeff_natDegree, mul_one, sub_self]
+  · rw [coeff_eq_zero_of_natDegree_lt (hp.trans_lt hm), coeff_eq_zero_of_natDegree_lt hm,
+      mul_zero, sub_zero]
 
 /-- A finite product `∏ i ∈ s, (1 - a i X)` has constant term one. -/
 theorem _root_.Polynomial.coeff_zero_prod_one_sub_C_mul_X {ι S : Type*} [CommRing S]

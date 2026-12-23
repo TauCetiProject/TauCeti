@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Internal.Types.Grp
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.Algebra.Category.Grp.Ulift
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Basic
+public import TauCeti.CategoryTheory.Monoidal.Grp.FunctorCategory
 
 /-!
 # Group objects on the affine fppf site
@@ -42,89 +41,6 @@ namespace TauCeti.CommHopfAlgCat
 
 variable {R : Type u} [CommRing R]
 
-/-- Regard a group-valued functor as a group object in type-valued functors. -/
-noncomputable def groupFunctorGrp {C : Type u} [Category.{v} C]
-    (F : C ⥤ GrpCat.{u}) : Grp (C ⥤ Type u) where
-  X := F ⋙ forget GrpCat.{u}
-  grp :=
-    { one :=
-        { app := fun X => ↾fun _ => (1 : F.obj X)
-          naturality := by
-            intro X Y f
-            ext _
-            exact (F.map f).hom.map_one.symm }
-      mul :=
-        { app := fun X => ↾fun p => p.1 * p.2
-          naturality := by
-            intro X Y f
-            ext p
-            -- The functor-category tensor map acts componentwise on the two entries.
-            change (F.map f) p.1 * (F.map f) p.2 = (F.map f) (p.1 * p.2)
-            exact ((F.map f).hom.map_mul p.1 p.2).symm }
-      one_mul := by
-        ext X p
-        exact one_mul p.2
-      mul_one := by
-        ext X p
-        exact mul_one p.1
-      mul_assoc := by
-        ext X p
-        exact mul_assoc p.1.1 p.1.2 p.2
-      inv :=
-        { app := fun X => ↾fun x => x⁻¹
-          naturality := by
-            intro X Y f
-            ext x
-            -- Naturality is the inverse-preservation law of the component homomorphism.
-            change ((F.map f) x)⁻¹ = (F.map f) x⁻¹
-            exact ((F.map f).hom.map_inv x).symm }
-      left_inv := by
-        ext X p
-        exact inv_mul_cancel p
-      right_inv := by
-        ext X p
-        exact mul_inv_cancel p }
-
-/-- A natural transformation of group-valued functors is a morphism of their associated group
-objects in type-valued functors. -/
-noncomputable def groupFunctorGrpMap {C : Type u} [Category.{v} C]
-    {F G : C ⥤ GrpCat.{u}} (α : F ⟶ G) : groupFunctorGrp F ⟶ groupFunctorGrp G :=
-  Grp.homMk'' (Functor.whiskerRight α (forget GrpCat.{u}))
-    (one_f := by
-      dsimp [groupFunctorGrp]
-      ext X p
-      -- Evaluating at the tensor unit reduces the group-object law to preservation of `1`.
-      change (α.app X) 1 = 1
-      exact (α.app X).hom.map_one)
-    (mul_f := by
-      dsimp [groupFunctorGrp]
-      ext X p
-      -- The group-object multiplication is pointwise multiplication in every value group.
-      change (α.app X) ((p.1 : F.obj X) * (p.2 : F.obj X)) =
-        (α.app X) (p.1 : F.obj X) * (α.app X) (p.2 : F.obj X)
-      exact (α.app X).hom.map_mul p.1 p.2)
-
-/-- A natural isomorphism of group-valued functors induces an isomorphism of their associated
-group objects in type-valued functors. -/
-noncomputable def groupFunctorGrpIso {C : Type u} [Category.{v} C]
-    {F G : C ⥤ GrpCat.{u}} (e : F ≅ G) : groupFunctorGrp F ≅ groupFunctorGrp G where
-  hom := groupFunctorGrpMap e.hom
-  inv := groupFunctorGrpMap e.inv
-  hom_inv_id := by
-    ext X x
-    exact congrArg (fun f ↦ f x) (e.hom_inv_id_app X)
-  inv_hom_id := by
-    ext X x
-    exact congrArg (fun f ↦ f x) (e.inv_hom_id_app X)
-
-/-- The forward map of the group-object isomorphism induced by a natural isomorphism is the
-group-object map induced by its forward natural transformation. -/
-@[simp]
-theorem groupFunctorGrpIso_hom {C : Type u} [Category.{v} C]
-    {F G : C ⥤ GrpCat.{u}} (e : F ≅ G) :
-    (groupFunctorGrpIso e).hom = groupFunctorGrpMap e.hom := by
-  rw [groupFunctorGrpIso.eq_1]
-
 /-- Forgetting the universe lift of the group-valued points presheaf agrees with universe-lifting
 its underlying type-valued points presheaf. -/
 theorem pointsGroupPresheaf_ulift_forget_eq_pointsPresheaf_ulift
@@ -139,7 +55,7 @@ theorem pointsGroupPresheaf_ulift_forget_eq_pointsPresheaf_ulift
 lifted to the universe in which the affine-site sheafification lives. -/
 noncomputable def pointsPresheafGrp (H : _root_.CommHopfAlgCat.{u} R) :
     Grp (((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1)) :=
-  groupFunctorGrp
+  Functor.toGrpObject
     (HopfAlgebra.pointsGroupPresheaf H ⋙ GrpCat.uliftFunctor.{u + 1, u})
 
 /-- The carrier of the points presheaf group object is the universe lift of the underlying
@@ -228,7 +144,7 @@ noncomputable def pointsFppfGroupObjectIso (H : _root_.CommHopfAlgCat.{u} R) :
 points presheaves regarded as group objects in type-valued presheaves. -/
 noncomputable def pointsPresheafGrpMap {H K : _root_.CommHopfAlgCat.{u} R} (f : H ⟶ K) :
     pointsPresheafGrp K ⟶ pointsPresheafGrp H :=
-  groupFunctorGrpMap <| Functor.whiskerRight
+  Functor.toGrpObjectMap <| Functor.whiskerRight
     (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R)) (CommHopfAlgCat.Hom.mapPointsFunctor f))
     GrpCat.uliftFunctor.{u + 1, u}
 

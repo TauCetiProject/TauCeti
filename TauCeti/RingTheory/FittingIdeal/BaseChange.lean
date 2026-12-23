@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.RingTheory.FittingIdeal.Generators
 import Mathlib.RingTheory.Etale.Kaehler
+import TauCeti.RingTheory.Kaehler.UnramifiedBase
 
 /-!
 # Base change of Fitting ideals
@@ -38,7 +39,8 @@ prime `p`, this identifies the zero locus of `Fitt_k(M)`: `Fitt_k(M) ⊆ p` exac
 The Kähler differentials of a base change are the base change of the Kähler differentials, so
 their Fitting ideals, which cut out the singular locus of a relative curve, are compatible with
 base change of the ground ring: if `B = S ⊗[R] A`, then `Fitt_k(Ω[B⁄S]) = Fitt_k(Ω[A⁄R]) B`.
-They are also carried to each other by an isomorphism of `R`-algebras.
+They are also carried to each other by an isomorphism of `R`-algebras, and more generally by
+compatible ring isomorphisms of the bases and of the algebras.
 
 ## Main results
 
@@ -62,6 +64,9 @@ They are also carried to each other by an isomorphism of `R`-algebras.
   `B = S ⊗[R] A`.
 * `TauCeti.fittingIdeal_kaehlerDifferential_eq_map_algEquiv`: `Fitt_k(Ω[B⁄R]) = e (Fitt_k(Ω[A⁄R]))`
   for an `R`-algebra isomorphism `e : A ≃ₐ[R] B`.
+* `RingEquiv.fittingIdeal_kaehlerDifferential_eq_map`:
+  `Fitt_k(Ω[B'⁄A']) = e_B (Fitt_k(Ω[B⁄A]))` for ring isomorphisms `e_A : A ≃+* A'` and
+  `e_B : B ≃+* B'` compatible with the algebra maps.
 
 ## References
 
@@ -340,6 +345,28 @@ theorem fittingIdeal_kaehlerDifferential_eq_map_algEquiv (e : A ≃ₐ[R] B) (k 
   have : Algebra.FormallyEtale A B :=
     .of_equiv (AlgEquiv.ofCommutes (e := e.toRingEquiv) fun _ ↦ rfl : A ≃ₐ[A] B)
   exact (KaehlerDifferential.isBaseChange_of_formallyEtale R A B).fittingIdeal_eq_map k
+
+omit [Algebra R A] [Algebra R B] [Module.Finite A Ω[A⁄R]] [Module.Finite B Ω[B⁄R]] in
+/-- **Fitting ideals of Kähler differentials are invariant under isomorphism of pairs**: ring
+isomorphisms `e_A : A ≃+* A'` and `e_B : B ≃+* B'` compatible with the algebra maps carry
+`Fitt_k(Ω[B⁄A])` to `Fitt_k(Ω[B'⁄A'])`. -/
+theorem _root_.RingEquiv.fittingIdeal_kaehlerDifferential_eq_map {A' B' : Type*} [CommRing A']
+    [CommRing B'] [Algebra A B] [Algebra A' B'] [Module.Finite B Ω[B⁄A]]
+    [Module.Finite B' Ω[B'⁄A']] (eA : A ≃+* A') (eB : B ≃+* B')
+    (h : ∀ a, eB (algebraMap A B a) = algebraMap A' B' (eA a)) (k : ℕ) :
+    fittingIdeal B' Ω[B'⁄A'] k = (fittingIdeal B Ω[B⁄A] k).map eB := by
+  -- View `B'` as an `A`-algebra through `e_A`; then `e_B` is an isomorphism of `A`-algebras, and
+  -- `Ω[B'⁄A] = Ω[B'⁄A']` because `A → A'` is bijective, hence formally unramified.
+  let _ : Algebra A A' := eA.toRingHom.toAlgebra
+  let _ : Algebra A B' := ((algebraMap A' B').comp eA.toRingHom).toAlgebra
+  have : IsScalarTower A A' B' := .of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.FormallyUnramified A A' := .of_surjective (Algebra.ofId A A') eA.surjective
+  let e := KaehlerDifferential.equivOfFormallyUnramifiedBase A A' B'
+  have : Module.Finite B' Ω[B'⁄A] := .equiv e.symm
+  rw [← fittingIdeal_congr e,
+    fittingIdeal_kaehlerDifferential_eq_map_algEquiv (AlgEquiv.ofCommutes eB h)]
+  -- `AlgEquiv.ofCommutes eB h` has the same underlying function as `eB`.
+  rfl
 
 end KaehlerEquiv
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
-public import TauCeti.MeasureTheory.Measure.Stieltjes
+public import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 public import TauCeti.Topology.Order.Cadlag
 
 /-!

@@ -142,7 +142,7 @@ theorem filtrationDifferential_comp_differential (p i : ℕ) :
   apply AddMonoidHom.ext
   intro x
   apply Subtype.ext
-  simpa only [AddMonoidHom.comp_apply, coe_filtrationDifferential, AddMonoidHom.zero_apply,
+  simpa only [AddMonoidHom.comp_apply, coe_filtrationDifferential, zero_apply,
     ZeroMemClass.coe_zero, LinearMap.comp_apply, LinearMap.zero_apply] using
     LinearMap.congr_fun (cechLocalizationDifferential_comp_differential M f p) x
 
