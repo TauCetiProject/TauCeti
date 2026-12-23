@@ -7,8 +7,6 @@ Authors: Jincheng Guu
 module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Local
-public import TauCeti.NumberTheory.ModularForms.Basic
-public import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # Finite Serre operators and coefficient covariance
@@ -22,7 +20,7 @@ The slash-equivariance results below consume the localized derivative calculus f
 proofs is credited.
 -/
 
-open Matrix UpperHalfPlane TauCeti.Derivative TauCeti.ModularForm
+open Matrix UpperHalfPlane
 open _root_.Derivative
 open scoped BigOperators Manifold MatrixGroups ModularForm Topology
 
@@ -60,10 +58,56 @@ theorem apply_eq_sum {r : ℕ} (L : SerreOperator r) (k : ℤ) (f : ℍ → ℂ)
   funext z
   simp [apply]
 
-/-- Pointwise evaluation, without exposing the implementation body. -/
+/-- Pointwise evaluation in the changing-weight Serre basis. -/
 theorem apply_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (f : ℍ → ℂ) (z : ℍ) :
     L.apply k f z = ∑ j, L.coeff j z * serreIter k j f z := by
   simpa only [Finset.sum_apply, Pi.mul_apply] using congrFun (apply_eq_sum L k f) z
+
+/-- A Serre operator sends the zero function to zero. -/
+@[simp]
+theorem apply_zero {r : ℕ} (L : SerreOperator r) (k : ℤ) (z : ℍ) :
+    L.apply k 0 z = 0 := by
+  simp [apply_apply]
+
+/-- A Serre operator commutes with scalar multiplication of its input. -/
+theorem apply_smul {r : ℕ} (L : SerreOperator r) (k : ℤ) (c : ℂ) (f : ℍ → ℂ) (z : ℍ) :
+    L.apply k (c • f) z = c * L.apply k f z := by
+  simp only [apply_apply, serreIter_smul, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- A Serre operator is additive on functions holomorphic on an open set `U`. -/
+theorem apply_add_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) {f g : ℍ → ℂ} {U : Set ℍ}
+    (hU : IsOpen U) (hf : MDiff[U] f) (hg : MDiff[U] g) :
+    Set.EqOn (fun z ↦ L.apply k (f + g) z) (fun z ↦ L.apply k f z + L.apply k g z) U := by
+  intro z hz
+  simp only [apply_apply, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [serreIter_add_eqOn k hU hf hg j hz, Pi.add_apply]
+  ring
+
+/-- A Serre operator is additive on holomorphic functions. -/
+theorem apply_add {r : ℕ} (L : SerreOperator r) (k : ℤ) {f g : ℍ → ℂ}
+    (hf : MDiff f) (hg : MDiff g) (z : ℍ) :
+    L.apply k (f + g) z = L.apply k f z + L.apply k g z :=
+  apply_add_eqOn L k isOpen_univ (mdifferentiableOn_univ.mpr hf)
+    (mdifferentiableOn_univ.mpr hg) (Set.mem_univ z)
+
+/-- A Serre operator preserves differences of functions holomorphic on an open set `U`. -/
+theorem apply_sub_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) {f g : ℍ → ℂ} {U : Set ℍ}
+    (hU : IsOpen U) (hf : MDiff[U] f) (hg : MDiff[U] g) :
+    Set.EqOn (fun z ↦ L.apply k (f - g) z) (fun z ↦ L.apply k f z - L.apply k g z) U := by
+  intro z hz
+  simp only [apply_apply, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [serreIter_sub_eqOn k hU hf hg j hz, Pi.sub_apply]
+  ring
+
+/-- A Serre operator preserves differences of holomorphic functions. -/
+theorem apply_sub {r : ℕ} (L : SerreOperator r) (k : ℤ) {f g : ℍ → ℂ}
+    (hf : MDiff f) (hg : MDiff g) (z : ℍ) :
+    L.apply k (f - g) z = L.apply k f z - L.apply k g z :=
+  apply_sub_eqOn L k isOpen_univ (mdifferentiableOn_univ.mpr hf)
+    (mdifferentiableOn_univ.mpr hg) (Set.mem_univ z)
 
 /-- Applying an operator whose coefficients are holomorphic on an open set `U` to a function
 holomorphic on `U` gives a function holomorphic on `U`. -/
@@ -75,7 +119,7 @@ theorem apply_mdifferentiableOn {order : ℕ} (L : SerreOperator order) (k : ℤ
       ∑ j, L.coeff j * serreIter k j f := apply_eq_sum L k _
   rw [happ]
   exact MDifferentiableOn.sum fun j _ ↦
-    (hL j).mul (serreIter_mdifferentiableOn k hU hf j)
+    (hL j).mul (mdifferentiableOn_serreIter k hU hf j)
 
 /-- Applying an operator with holomorphic coefficients to a holomorphic function remains
 holomorphic. -/
@@ -103,12 +147,56 @@ def jet (r : ℕ) (k : ℤ) (y : ℍ → ℂ) (z : ℍ) : Fin r → ℂ :=
 theorem jet_apply (r : ℕ) (k : ℤ) (y : ℍ → ℂ) (z : ℍ) (j : Fin r) :
     jet r k y z j = serreIter k j y z := (rfl)
 
-/-- Function-level jet coordinates, without exposing the implementation body. -/
+/-- The changing-weight Serre jet as a function of its index. -/
 theorem jet_eq (r : ℕ) (k : ℤ) (y : ℍ → ℂ) (z : ℍ) :
     jet r k y z = fun j : Fin r ↦ serreIter k j y z := (rfl)
 
-/-- Coefficientwise covariance with a declared output order.  Usually `t` is the formal order,
-but keeping it separate is essential for zero-padded composition monomials. -/
+/-- The Serre jet of the zero function is zero. -/
+@[simp]
+theorem jet_zero (r : ℕ) (k : ℤ) (z : ℍ) : jet r k 0 z = 0 := by
+  funext j
+  simp
+
+/-- The Serre jet commutes with scalar multiplication. -/
+@[simp]
+theorem jet_smul (r : ℕ) (k : ℤ) (c : ℂ) (y : ℍ → ℂ) (z : ℍ) :
+    jet r k (c • y) z = c • jet r k y z := by
+  funext j
+  simp
+
+/-- The Serre jet is additive on functions holomorphic on an open set `U`. -/
+theorem jet_add_eqOn (r : ℕ) (k : ℤ) {f g : ℍ → ℂ} {U : Set ℍ} (hU : IsOpen U)
+    (hf : MDiff[U] f) (hg : MDiff[U] g) :
+    Set.EqOn (jet r k (f + g)) (jet r k f + jet r k g) U := by
+  intro z hz
+  funext j
+  simpa only [jet_apply, Pi.add_apply] using serreIter_add_eqOn k hU hf hg j hz
+
+/-- The Serre jet is additive on holomorphic functions. -/
+theorem jet_add (r : ℕ) (k : ℤ) {f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g) :
+    jet r k (f + g) = jet r k f + jet r k g := by
+  rw [← Set.eqOn_univ]
+  exact jet_add_eqOn r k isOpen_univ (mdifferentiableOn_univ.mpr hf)
+    (mdifferentiableOn_univ.mpr hg)
+
+/-- The Serre jet preserves differences of functions holomorphic on an open set `U`. -/
+theorem jet_sub_eqOn (r : ℕ) (k : ℤ) {f g : ℍ → ℂ} {U : Set ℍ} (hU : IsOpen U)
+    (hf : MDiff[U] f) (hg : MDiff[U] g) :
+    Set.EqOn (jet r k (f - g)) (jet r k f - jet r k g) U := by
+  intro z hz
+  funext j
+  simpa only [jet_apply, Pi.sub_apply] using serreIter_sub_eqOn k hU hf hg j hz
+
+/-- The Serre jet preserves differences of holomorphic functions. -/
+theorem jet_sub (r : ℕ) (k : ℤ) {f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g) :
+    jet r k (f - g) = jet r k f - jet r k g := by
+  rw [← Set.eqOn_univ]
+  exact jet_sub_eqOn r k isOpen_univ (mdifferentiableOn_univ.mpr hf)
+    (mdifferentiableOn_univ.mpr hg)
+
+/-- Coefficientwise covariance with a declared output order `t`: the coefficient of `∂ₖ^[j]`
+has weight `2 * (t - j)`.  The declared order may exceed the formal order, as for zero-padded
+operators. -/
 def CoeffCovariant {order : ℕ} (L : SerreOperator order) (t : ℤ)
     (γ : SL(2, ℤ)) : Prop :=
   ∀ j : Fin (order + 1), L.coeff j ∣[2 * (t - (j : ℤ))] γ = L.coeff j
@@ -131,13 +219,14 @@ theorem coeffCovariantOn_iff {r : ℕ} (L : SerreOperator r) (U : Set ℍ)
       ∀ j : Fin (r + 1), Set.EqOn (L.coeff j ∣[2 * (t - (j : ℤ))] γ) (L.coeff j) U := Iff.rfl
 
 /-- Coefficient covariance on all of `ℍ` is global coefficient covariance. -/
+@[simp]
 theorem coeffCovariantOn_univ_iff {r : ℕ} (L : SerreOperator r) (t : ℤ) (γ : SL(2, ℤ)) :
     L.CoeffCovariantOn Set.univ t γ ↔ L.CoeffCovariant t γ :=
   forall_congr' fun _ ↦ Set.eqOn_univ _ _
 
 /-- A coefficient-covariant Serre operator intertwines slash actions on an invariant open
 regular domain, without requiring its coefficients or input to be globally holomorphic. -/
-theorem apply_slash_equivariantOn {r : ℕ} (L : SerreOperator r) (k t : ℤ)
+theorem apply_slash_eqOn {r : ℕ} (L : SerreOperator r) (k t : ℤ)
     {U : Set ℍ} (hU : IsOpen U) (γ : SL(2, ℤ))
     (hγU : Set.MapsTo (fun z : ℍ ↦ γ • z) U U)
     (hL : L.CoeffCovariantOn U t γ) (y : ℍ → ℂ) (hy : MDiff[U] y) :
@@ -155,17 +244,17 @@ theorem apply_slash_equivariantOn {r : ℕ} (L : SerreOperator r) (k t : ℤ)
       2 * (t - (j : ℤ)) + (k + 2 * (j : ℤ)) by ring,
     ModularForm.mul_slash_SL2]
   simp only [Pi.mul_apply]
-  rw [hL j hz, serreIter_slash_equivariantOn k hU hy γ hγU j hz]
+  rw [hL j hz, serreIter_slash_eqOn k hU hy γ hγU j hz]
 
 /-- A coefficient-covariant Serre operator intertwines the slash actions on its input and
 output weights. -/
-theorem apply_slash_equivariant {r : ℕ} (L : SerreOperator r) (k t : ℤ)
+theorem apply_slash {r : ℕ} (L : SerreOperator r) (k t : ℤ)
     (γ : SL(2, ℤ)) (hL : L.CoeffCovariant t γ)
     (y : ℍ → ℂ) (hy : MDiff y) :
     (fun z ↦ L.apply k y z) ∣[k + 2 * t] γ =
       fun z ↦ L.apply k (y ∣[k] γ) z := by
   rw [← Set.eqOn_univ]
-  exact apply_slash_equivariantOn L k t isOpen_univ γ (Set.mapsTo_univ _ Set.univ)
+  exact apply_slash_eqOn L k t isOpen_univ γ (Set.mapsTo_univ _ Set.univ)
     ((coeffCovariantOn_univ_iff L t γ).mpr hL) y (mdifferentiableOn_univ.mpr hy)
 
 end SerreOperator

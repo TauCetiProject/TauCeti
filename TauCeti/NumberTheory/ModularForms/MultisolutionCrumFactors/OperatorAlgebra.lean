@@ -7,6 +7,8 @@ Authors: Jincheng Guu
 module
 
 public import TauCeti.NumberTheory.ModularForms.MultisolutionCrumFactors.SerreCalculus
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.NumberTheory.ModularForms.Basic
 
 /-!
 # Algebra of finite Serre operators
@@ -18,7 +20,7 @@ and the construction of quotient operators in multisolution Crum factorization.
 
 -/
 
-open Matrix UpperHalfPlane TauCeti.Derivative TauCeti.ModularForm
+open Matrix UpperHalfPlane TauCeti.ModularForm
 open _root_.Derivative
 open scoped BigOperators Manifold MatrixGroups ModularForm Topology
 
@@ -188,14 +190,13 @@ theorem firstOrderFactor_coeff_zero_slash_of_character (k : ℤ) (g : ℍ → �
   simp only [Pi.smul_apply, smul_eq_mul, Pi.div_apply]
   field_simp
 
-/-- Both coefficients of a character-defined monic Darboux factor have their expected scalar
-weights: two for the constant coefficient and zero for the leading coefficient. -/
-theorem firstOrderFactor_coeff_slash_of_character (k : ℤ) (g : ℍ → ℂ)
+/-- A character-defined monic Darboux factor is coefficient-covariant of order one: weight two
+for the constant coefficient and weight zero for the leading coefficient. -/
+theorem firstOrderFactor_coeffCovariant_of_character (k : ℤ) (g : ℍ → ℂ)
     (hg : MDiff g) (γ : SL(2, ℤ)) (χ : ℂ) (hχ : χ ≠ 0)
     (hchar : g ∣[k] γ = χ • g) :
-    ∀ l : Fin 2,
-      (firstOrderFactor k g).coeff l ∣[2 * (1 - (l : ℤ))] γ =
-        (firstOrderFactor k g).coeff l := by
+    (firstOrderFactor k g).CoeffCovariant 1 γ := by
+  rw [coeffCovariant_iff]
   intro l
   refine Fin.lastCases ?_ (fun j ↦ ?_) l
   · simpa only [firstOrderFactor_coeff_last, Fin.val_last, Nat.cast_one,
@@ -206,6 +207,27 @@ theorem firstOrderFactor_coeff_slash_of_character (k : ℤ) (g : ℍ → ℂ)
       omega
     simpa only [hj, Fin.val_zero, Nat.cast_zero, sub_zero, mul_one] using
       firstOrderFactor_coeff_zero_slash_of_character k g hg γ χ hχ hchar
+
+/-- The coefficients of the Darboux factor of `g` are holomorphic on an open set `U` where `g`
+is holomorphic and nonvanishing. -/
+theorem firstOrderFactor_coeff_mdifferentiableOn (k : ℤ) {g : ℍ → ℂ} {U : Set ℍ}
+    (hU : IsOpen U) (hg : MDiff[U] g) (hg₀ : ∀ z ∈ U, g z ≠ 0) (j : Fin 2) :
+    MDiff[U] ((firstOrderFactor k g).coeff j) := by
+  refine Fin.lastCases ?_ (fun i ↦ ?_) j
+  · rw [firstOrderFactor_coeff_last]
+    exact mdifferentiableOn_const
+  · have hi : i.castSucc = (0 : Fin 2) := Fin.ext (by simp)
+    rw [hi, firstOrderFactor_coeff_zero]
+    exact ((mdifferentiableOn_serreIter k hU hg 1).div hg hg₀).neg
+
+/-- The coefficients of the Darboux factor of a holomorphic nowhere-vanishing `g` are
+holomorphic. -/
+theorem firstOrderFactor_coeff_mdifferentiable (k : ℤ) {g : ℍ → ℂ} (hg : MDiff g)
+    (hg₀ : ∀ z, g z ≠ 0) (j : Fin 2) :
+    MDiff ((firstOrderFactor k g).coeff j) := by
+  rw [← mdifferentiableOn_univ]
+  exact firstOrderFactor_coeff_mdifferentiableOn k isOpen_univ
+    (mdifferentiableOn_univ.mpr hg) (fun z _ ↦ hg₀ z) j
 
 /-- One changing-weight derivative of an operator application, localized to an open subdomain. -/
 theorem serreIter_one_apply_on {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ → ℂ)
@@ -219,9 +241,9 @@ theorem serreIter_one_apply_on {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : �
       ∑ j : Fin (r + 1), L.coeff j * serreIter k j y := apply_eq_sum L k _
   intro z hz
   rw [happ]
-  rw [serreIter_sum_on_open Finset.univ (k + 2 * r)
+  rw [serreIter_sum_eqOn Finset.univ (k + 2 * r)
     (fun j ↦ L.coeff j * serreIter k j y) hU (fun j _hj ↦
-      (hL j).mul (serreIter_mdifferentiableOn k hU hy j)) 1 hz]
+      (hL j).mul (mdifferentiableOn_serreIter k hU hy j)) 1 hz]
   simp only [Finset.sum_apply]
   apply Finset.sum_congr rfl
   intro j _hj
@@ -230,7 +252,7 @@ theorem serreIter_one_apply_on {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : �
     omega
   rw [hw, serreIter_one_mul_at _ _
     ((hL j).mdifferentiableAt (hU.mem_nhds hz))
-    ((serreIter_mdifferentiableOn k hU hy j).mdifferentiableAt (hU.mem_nhds hz))]
+    ((mdifferentiableOn_serreIter k hU hy j).mdifferentiableAt (hU.mem_nhds hz))]
   rw [serreIter_serreIter k j 1 y]
   simp only [Pi.add_apply, Pi.mul_apply]
 
@@ -248,7 +270,9 @@ theorem serreIter_one_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ �
     serreIter_one_apply_on L k y isOpen_univ
       (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) (mdifferentiableOn_univ.mpr hy) z hz
 
-/-- The distributed first-order composition formula on an open subdomain. -/
+/-- Applying the Darboux factor of `g` at weight `k + 2r` after `L`, expanded coefficient by
+coefficient in the Serre iterates of `y`, at points of an open set `U` on which the coefficients
+of `L` and the input `y` are holomorphic. -/
 theorem firstOrderFactor_comp_apply_sum_on {r : ℕ} (L : SerreOperator r) (k : ℤ)
     (g y : ℍ → ℂ) {U : Set ℍ} (hU : IsOpen U)
     (hL : ∀ j, MDiff[U] (L.coeff j)) (hy : MDiff[U] y) : ∀ z ∈ U,
@@ -267,8 +291,8 @@ theorem firstOrderFactor_comp_apply_sum_on {r : ℕ} (L : SerreOperator r) (k : 
   simp only [Pi.add_apply, Pi.mul_apply]
   ring
 
-/-- The same first-order composition formula with the logarithmic term distributed into every
-coefficient. -/
+/-- Applying the Darboux factor of `g` at weight `k + 2r` after `L`, expanded coefficient by
+coefficient in the Serre iterates of `y`, for globally holomorphic coefficients and input. -/
 theorem firstOrderFactor_comp_apply_sum {r : ℕ} (L : SerreOperator r) (k : ℤ)
     (g y : ℍ → ℂ) (hL : ∀ j, MDiff (L.coeff j)) (hy : MDiff y) (z : ℍ) :
     (firstOrderFactor (k + 2 * r) g).apply (k + 2 * r) (fun w ↦ L.apply k y w) z =
@@ -409,10 +433,10 @@ theorem serreLeftCompose_coeff_mdifferentiableOn {r : ℕ} (L : SerreOperator r)
   refine Fin.lastCases ?_ (fun i ↦ ?_) j
   · simpa using hL (Fin.last r)
   · refine Fin.cases ?_ (fun l ↦ ?_) i
-    · simpa using serreIter_mdifferentiableOn (2 * (r : ℤ)) hU (hL 0) 1
+    · simpa using mdifferentiableOn_serreIter (2 * (r : ℤ)) hU (hL 0) 1
     · rw [Fin.castSucc_succ, serreLeftCompose_coeff_succ]
       exact (hL l.castSucc).add <|
-        serreIter_mdifferentiableOn
+        mdifferentiableOn_serreIter
           (2 * ((r - ((l : ℕ) + 1) : ℕ) : ℤ)) hU (hL l.succ) 1
 
 /-- Pure left Serre composition preserves holomorphic coefficients. -/
@@ -432,12 +456,12 @@ theorem serreLeftCompose_coeff_eqOn {r : ℕ} (L M : SerreOperator r)
   refine Fin.lastCases ?_ (fun i ↦ ?_) j
   · simpa using hLM (Fin.last r)
   · refine Fin.cases ?_ (fun l ↦ ?_) i
-    · simpa using serreIter_eqOn_of_eqOn_open (2 * (r : ℤ)) hU (hLM 0) 1
+    · simpa using serreIter_eqOn_of_eqOn (2 * (r : ℤ)) hU (hLM 0) 1
     · intro z hz
       rw [Fin.castSucc_succ, serreLeftCompose_coeff_succ, serreLeftCompose_coeff_succ]
       dsimp only
       rw [hLM l.castSucc hz,
-        serreIter_eqOn_of_eqOn_open
+        serreIter_eqOn_of_eqOn
           (2 * ((r - ((l : ℕ) + 1) : ℕ) : ℤ)) hU (hLM l.succ) 1 hz]
 
 @[simp]
@@ -602,7 +626,7 @@ theorem serreLeftIterate_apply_on {r : ℕ} (L : SerreOperator r) (k : ℤ) (y :
       rw [serreLeftCompose_apply_on _ k y hU
         (serreLeftIterate_coeff_mdifferentiableOn L hU hL n) hy z hz]
       rw [show k + 2 * ((r + n : ℕ) : ℤ) = (k + 2 * r) + 2 * n by omega]
-      have hlocal := serreIter_eqOn_of_eqOn_open
+      have hlocal := serreIter_eqOn_of_eqOn
         ((k + 2 * r) + 2 * n) hU ih 1 hz
       rw [hlocal]
       rw [serreIter_serreIter]
@@ -619,6 +643,7 @@ theorem serreLeftIterate_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : �
     (mdifferentiableOn_univ.mpr hy) n
 
 /-- Pure left Serre iteration preserves the top coefficient without requiring it to be one. -/
+@[simp]
 theorem serreLeftIterate_coeff_last {r : ℕ} (L : SerreOperator r) :
     ∀ n, (serreLeftIterate L n).coeff (Fin.last (r + n)) = L.coeff (Fin.last r) := by
   intro n
@@ -892,7 +917,7 @@ theorem composeMonomial_coeff_natAdd_eq_zero_of_lt {r d : ℕ} (R : SerreOperato
   omega
 
 /-- Every quotient monomial has diagonal coefficient equal to the top coefficient of its right
-factor; no global monicity assumption is needed. -/
+factor. -/
 theorem composeMonomial_coeff_natAdd_self_eq_last {r d : ℕ} (R : SerreOperator r)
     (a : Fin (d + 1)) :
     (composeMonomial R a).coeff (Fin.natAdd r a) = R.coeff (Fin.last r) := by

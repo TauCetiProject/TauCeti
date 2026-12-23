@@ -874,7 +874,7 @@ end Fin
 namespace Fin
 
 /-- Splits adjacent coefficient contributions into the two boundary terms and the shifted
-interior sum.  This is the single canonical reindexing identity used by operator composition. -/
+interior sum, collecting coefficients when a sum is added to its index-shifted copy. -/
 theorem sum_add_shift {A : Type*} [AddCommMonoid A] {r : ℕ}
     (a b : Fin (r + 1) → A) :
     ∑ j, (a j + b j) =
