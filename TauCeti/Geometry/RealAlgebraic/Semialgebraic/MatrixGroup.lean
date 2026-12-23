@@ -32,8 +32,24 @@ public section
 open Set MvPolynomial Topology Filter TauCeti
 open scoped Pointwise
 
-variable {G ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] [LinearOrder R]
+variable {G ι R : Type*} [Fintype ι] [CommRing R] [LinearOrder R]
   [HasSemialgebraicProjections R]
+
+/-- Matrix multiplication preserves semialgebraicity for arbitrary sets of entries.
+The matrices need not be invertible. -/
+theorem TauCeti.IsSemialgebraic.image2_matrix_mul {S T : Set ((ι × ι) → R)}
+    (hs : IsSemialgebraic S) (ht : IsSemialgebraic T) :
+    IsSemialgebraic (Set.image2 (fun a b (ij : ι × ι) ↦ ∑ k, a (ij.1, k) * b (k, ij.2)) S T) := by
+  let p : ι × ι → MvPolynomial ((ι × ι) ⊕ (ι × ι)) R :=
+    fun ij ↦ ∑ k, X (Sum.inl (ij.1, k)) * X (Sum.inr (k, ij.2))
+  convert (hs.preimage_sumArrowEquivProdArrow_prod ht).image_eval p using 1
+  rw [← Equiv.image_symm_eq_preimage, Set.image_image, ← Set.image_prod]
+  apply Set.image_congr
+  intro x _
+  ext ij
+  simp [p, Equiv.sumArrowEquivProdArrow]
+
+variable [DecidableEq ι]
 
 /-- Products preserve semialgebraic coordinate images. -/
 theorem TauCeti.IsSemialgebraic.image_matrixCoordinates_mul [MulOne G]
@@ -41,31 +57,13 @@ theorem TauCeti.IsSemialgebraic.image_matrixCoordinates_mul [MulOne G]
     (hs : IsSemialgebraic (matrixCoordinates ρ '' S))
     (ht : IsSemialgebraic (matrixCoordinates ρ '' T)) :
     IsSemialgebraic (matrixCoordinates ρ '' (S * T)) := by
-  let e := Equiv.sumArrowEquivProdArrow (ι × ι) (ι × ι) R
-  let p : ι × ι → MvPolynomial ((ι × ι) ⊕ (ι × ι)) R :=
-    fun ij ↦ ∑ k, X (Sum.inl (ij.1, k)) * X (Sum.inr (k, ij.2))
-  have he (f : (ι × ι) ⊕ (ι × ι) → R) (x y : G)
-      (hx : matrixCoordinates ρ x = (e f).1) (hy : matrixCoordinates ρ y = (e f).2) :
-      matrixCoordinates ρ (x * y) = fun i ↦ eval f (p i) := by
-    ext ⟨i, j⟩
-    simp only [matrixCoordinates_def] at hx hy
-    rw [matrixCoordinates_apply]
-    rw [map_mul, Units.val_mul, Matrix.mul_apply]
-    simp only [p, map_sum, map_mul, eval_X]
-    exact Finset.sum_congr rfl fun k _ ↦
-      congrArg₂ (· * ·) (congrFun hx (i, k)) (congrFun hy (k, j))
-  convert (hs.preimage_sumArrowEquivProdArrow_prod ht).image_eval p using 1
-  ext z
-  constructor
-  · rintro ⟨_, ⟨x, hx, y, hy, rfl⟩, rfl⟩
-    let f := e.symm (matrixCoordinates ρ x, matrixCoordinates ρ y)
-    have hf : e f = (matrixCoordinates ρ x, matrixCoordinates ρ y) := e.apply_symm_apply _
-    refine ⟨f, ?_, (he f x y (by rw [hf]) (by rw [hf])).symm⟩
-    change e f ∈ (matrixCoordinates ρ '' S) ×ˢ (matrixCoordinates ρ '' T)
-    rw [hf]
-    exact ⟨mem_image_of_mem _ hx, mem_image_of_mem _ hy⟩
-  · rintro ⟨f, ⟨⟨x, hx, hx'⟩, ⟨y, hy, hy'⟩⟩, rfl⟩
-    exact ⟨x * y, mul_mem_mul hx hy, he f x y hx' hy'⟩
+  convert hs.image2_matrix_mul ht using 1
+  rw [← Set.image2_mul]
+  apply Set.image_image2_distrib
+  intro x y
+  ext ij
+  rw [matrixCoordinates_apply, map_mul, Units.val_mul, Matrix.mul_apply]
+  simp only [matrixCoordinates_apply]
 
 /-- A single algebraic subgroup contains each semialgebraic piece of `F` near the identity.
 Its identity component lies in `F`. The subgroup `F` need not be closed. -/
