@@ -364,26 +364,15 @@ theorem jacobiSpectralWeight_eq_sq_eigenvector {a : Fin (n + 1) → ℝ} {b : Fi
   have hu : symmJacobi a b *ᵥ ⇑u = jacobiEigenvalues a b k • ⇑u :=
     mulVec_jacobiEigenvectorBasis a b k
   have hlin : v 0 • ⇑u = u 0 • ⇑v := by
-    obtain ⟨a', b', hb', hmatrix⟩ := exists_symmJacobi_eq_jacobiMatrix hb
-    let E := Module.End.eigenspace (symmJacobi a b).mulVecLin (jacobiEigenvalues a b k)
-    -- Generalize the matrix before substituting it, so the eigenspace instances change with it.
-    have hdim' (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)
-        (hM : M = jacobiMatrix b' a' (fun i ↦ b' (i - 1)) (n + 1)) :
-        Module.finrank ℝ (Module.End.eigenspace M.mulVecLin (jacobiEigenvalues a b k)) ≤ 1 := by
-      subst M
-      exact finrank_eigenspace_jacobiMatrix_le_one b' a' (fun i ↦ b' (i - 1)) hb' _
-    have hdim : Module.finrank ℝ E ≤ 1 := hdim' _ hmatrix
-    obtain ⟨w, hw⟩ := finrank_le_one_iff.mp hdim
-    let u' : E := ⟨⇑u, Module.End.mem_eigenspace_iff.mpr hu⟩
-    let v' : E := ⟨⇑v, Module.End.mem_eigenspace_iff.mpr hv_eig⟩
-    obtain ⟨c, hc⟩ := hw u'
-    obtain ⟨d, hd⟩ := hw v'
-    have hu' : c • (w : Fin (n + 1) → ℝ) = ⇑u := congrArg Subtype.val hc
-    have hv' : d • (w : Fin (n + 1) → ℝ) = ⇑v := congrArg Subtype.val hd
-    rw [← hu', ← hv']
-    ext i
-    simp only [Pi.smul_apply, smul_eq_mul]
-    ring
+    apply sub_eq_zero.mp
+    apply eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero hb
+      (μ := jacobiEigenvalues a b k)
+    · rw [Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_smul, hu, hv_eig]
+      ext i
+      simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+      ring
+    · simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+      ring
   have hE : v 0 • u = u 0 • v := by
     ext r
     have hr := congrFun hlin r

@@ -58,6 +58,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
 * `TauCeti.jacobiMatrix_congr`: `J_n` depends only on `a_k` for `k + 1 < n`, on `b_k` for
   `k < n` and on `c_k` for `1 ≤ k < n`.
 * `TauCeti.isSymm_jacobiMatrix_iff`: `J_n` is symmetric iff `c_k = a_{k-1}` for `1 ≤ k < n`.
+* `TauCeti.isSymm_jacobiMatrix_shift`: in particular `J_n` is symmetric when `a_k = d_{k+1}` and
+  `c_k = d_k`.
 * `TauCeti.diagonal_inv_mul_jacobiMatrix_mul_diagonal`: the conjugation of a Jacobi matrix over a
   field by an invertible diagonal matrix.
 * `TauCeti.jacobiMatrix_add`, `TauCeti.jacobiMatrix_sub`, `TauCeti.smul_jacobiMatrix`,
@@ -67,6 +69,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   `b_k - μ`.
 * `TauCeti.jacobiMatrix_mulVec_apply_zero`, `TauCeti.jacobiMatrix_mulVec_apply_succ`: the rows
   of `J_n v` for `v` the restriction to `Fin n` of a sequence `w` with `w n = 0`.
+* `TauCeti.jacobiMatrix_mulVec_eq_smul_sub_single`: the truncated eigenvector relation
+  `J_{n+1} v = x v - aₙ wₙ₊₁ eₙ` for `v = (w₀, …, wₙ)` and a solution `w` of the recurrence at `x`.
 * `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_zero`: over a domain, a vector in the kernel of
   `J_{n+1}` with vanishing first coordinate is zero when `a₀, …, a_{n-1}` do not vanish, so an
   eigenvector of `J_{n+1}` is determined by its first coordinate.
@@ -477,6 +481,12 @@ theorem jacobiMatrix_map (a b c : ℕ → R) (f : R →+* S) (n : ℕ) :
 
 variable (a b c : ℕ → R)
 
+/-- The Jacobi matrix with `d_{k+1}` at both `(k, k + 1)` and `(k + 1, k)`, that is with the
+entries `k ↦ d_{k+1}` above the diagonal and `d` below it, is symmetric. -/
+theorem isSymm_jacobiMatrix_shift (d : ℕ → R) (n : ℕ) :
+    (jacobiMatrix (fun k ↦ d (k + 1)) b d n).IsSymm :=
+  (isSymm_jacobiMatrix_iff _ _ _).2 fun k hk _ ↦ by rw [Nat.sub_add_cancel hk]
+
 /-- Over a field, the conjugate `D⁻¹ J_n D` of the Jacobi matrix `J_n = jacobiMatrix a b c n` by
 `D = diag(d_0, ..., d_{n-1})` with `d_i ≠ 0` is the Jacobi matrix with the diagonal `b`, the
 entries `a_k d_{k+1} / d_k` at `(k, k + 1)` and the entries `c_k d_{k-1} / d_k` at `(k, k - 1)`. -/
@@ -640,6 +650,43 @@ theorem jacobiMatrix_mulVec_apply_succ {n i : ℕ} {w : ℕ → R} (hw : w n = 0
     rcases (show i + 2 < n ∨ n = i + 2 by omega) with h₁ | rfl
     · rw [ite_eq_left (mem_range.2 h₁)]
     · simp [hw]
+
+/-- **The truncated eigenvector relation of a three-term recurrence** (compare Gautschi,
+(1.3.18)). If `w : ℕ → R` satisfies the recurrence `x w₀ = a₀ w₁ + b₀ w₀` and
+`x wₘ₊₁ = aₘ₊₁ wₘ₊₂ + bₘ₊₁ wₘ₊₁ + cₘ₊₁ wₘ` at `x`, then the vector `v = (w₀, …, wₙ)` satisfies
+`J_{n+1} v = x v - aₙ wₙ₊₁ eₙ`, `eₙ` being the last vector of the standard basis. -/
+theorem jacobiMatrix_mulVec_eq_smul_sub_single {w : ℕ → R} {x : R}
+    (h₀ : x * w 0 = a 0 * w 1 + b 0 * w 0)
+    (h₁ : ∀ m, x * w (m + 1) = a (m + 1) * w (m + 2) + b (m + 1) * w (m + 1) + c (m + 1) * w m)
+    (n : ℕ) :
+    jacobiMatrix a b c (n + 1) *ᵥ (fun i ↦ w i) =
+      x • (fun i : Fin (n + 1) ↦ w i) - Pi.single (Fin.last n) (a n * w (n + 1)) := by
+  -- extend `v` by zero beyond the index `n`, as the `jacobiMatrix_mulVec_apply` lemmas ask
+  set w' : ℕ → R := fun k ↦ if k ≤ n then w k else 0 with hw'
+  have hwn : w' (n + 1) = 0 := by simp [hw']
+  have hv : (fun i : Fin (n + 1) ↦ w i) = fun i : Fin (n + 1) ↦ w' i :=
+    funext fun i ↦ by simp [hw', Nat.le_of_lt_succ i.isLt]
+  rw [hv]
+  ext ⟨i, hi⟩
+  rw [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply]
+  simp only [Fin.ext_iff, Fin.val_last]
+  cases i with
+  | zero =>
+    rw [jacobiMatrix_mulVec_apply_zero _ _ _ hwn hi]
+    rcases n.eq_zero_or_pos with rfl | hn
+    · simp only [hw', zero_add, le_refl, ↓reduceIte, show ¬1 ≤ 0 by omega, mul_zero, add_zero]
+      linear_combination -h₀
+    · simp only [hw', zero_le, ↓reduceIte, Nat.one_le_iff_ne_zero.2 hn.ne', hn.ne, sub_zero]
+      linear_combination -h₀
+  | succ i =>
+    rw [jacobiMatrix_mulVec_apply_succ _ _ _ hwn (by omega)]
+    rcases (show i + 1 < n ∨ i + 1 = n by omega) with h | rfl
+    · simp only [hw', show i ≤ n by omega, h.le, show i + 2 ≤ n by omega, ↓reduceIte, h.ne,
+        sub_zero]
+      linear_combination -h₁ i
+    · simp only [hw', show i ≤ i + 1 by omega, le_refl, show ¬i + 2 ≤ i + 1 by omega,
+        ↓reduceIte, mul_zero, add_zero]
+      linear_combination -h₁ i
 
 variable [IsDomain R]
 

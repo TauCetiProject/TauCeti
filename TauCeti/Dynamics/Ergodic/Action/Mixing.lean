@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Tannery
+public import Mathlib.Order.Filter.Pointwise
 public import TauCeti.Dynamics.Ergodic.Action.Factor
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.MeasureTheory.Group.Arithmetic
@@ -122,6 +123,14 @@ theorem mixingAlong_bot : MixingAlong M X μ ⊥ :=
 -/]
 theorem MixingAlong.mono (h : MixingAlong M X μ l) (hl : l' ≤ l) : MixingAlong M X μ l' :=
   fun _ _ hA hB ↦ (h hA hB).mono_left hl
+
+/-- Mixing along `l ⊔ l'` is mixing along both `l` and `l'`. -/
+@[to_additive (attr := simp) addMixingAlong_sup_iff /-- Mixing along `l ⊔ l'` is mixing along both
+`l` and `l'`. -/]
+theorem mixingAlong_sup_iff :
+    MixingAlong M X μ (l ⊔ l') ↔ MixingAlong M X μ l ∧ MixingAlong M X μ l' :=
+  ⟨fun h ↦ ⟨h.mono le_sup_left, h.mono le_sup_right⟩,
+    fun h _ _ hA hB ↦ (h.1 hA hB).sup (h.2 hA hB)⟩
 
 /-- **Reparameterization.** If `f : N → M` reparameterizes the action, `f n • x = n • x`, for
 instance a monoid homomorphism defining the `N`-action, then the `M`-action is mixing along the
@@ -315,6 +324,30 @@ theorem MixingAlong.weakMixingSMul [l.NeBot] (h : MixingAlong M X μ l) : WeakMi
   (h.prod h).ergodicSMul
 
 end Prod
+
+section Group
+
+open scoped Pointwise
+
+variable {G : Type*} [Group G] [MulAction G X] [SMulInvariantMeasure G X μ]
+
+/-- **Reversing time.** An action of a group preserving `μ` is mixing along `l⁻¹`, the image of a
+filter `l` under inversion, exactly when it is mixing along `l`: the correlation of `(A, B)` at
+`g⁻¹` is that of `(B, A)` at `g`. -/
+@[to_additive (attr := simp) addMixingAlong_neg_iff /-- **Reversing time.** An additive action
+of a group preserving `μ` is mixing along `-l`, the image of a filter `l` under negation, exactly
+when it is mixing along `l`: the correlation of `(A, B)` at `-g` is that of `(B, A)` at `g`. -/]
+theorem mixingAlong_inv_iff {l : Filter G} :
+    MixingAlong G X μ l⁻¹ ↔ MixingAlong G X μ l := by
+  have hinv (A B : Set X) (g : G) :
+      μ.real (A ∩ (g⁻¹ • ·) ⁻¹' B) = μ.real (B ∩ (g • ·) ⁻¹' A) := by
+    rw [preimage_smul_inv, preimage_smul, measureReal_def, measureReal_def,
+      measure_inter_inv_smul, inter_comm]
+  simp only [mixingAlong_iff, ← Filter.map_inv, tendsto_map'_iff, Function.comp_def, hinv]
+  exact ⟨fun h A B hA hB ↦ mul_comm (μ.real B) _ ▸ h hB hA,
+    fun h A B hA hB ↦ mul_comm (μ.real B) _ ▸ h hB hA⟩
+
+end Group
 
 /-- **Mixing of a single map.** A map `T` is mixing for `μ`, in the sense that the correlations
 `μ(A ∩ T^[n]⁻¹' B)` tend to `μ(A) μ(B)` as `n → ∞`, exactly when the action of its iterates is

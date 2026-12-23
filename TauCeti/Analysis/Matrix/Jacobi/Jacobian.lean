@@ -370,7 +370,7 @@ private theorem abs_det_spectralJacobianMatrix_eq_fderiv (n : ℕ) (lam : Fin (n
         Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp c.isLt) fun h => hc (Fin.ext h)
       rw [dite_eq_right h1, dite_eq_left h2]
       simp
-  rw [Matrix.det_eq_neg_one_pow_mul_elem_mul_det_submatrix_succAbove A 0
+  rw [Matrix.det_eq_neg_one_pow_mul_elem_mul_det_submatrix_succAbove_of_row A 0
     (Fin.last _) hAzero]
   simp only [Fin.val_zero, zero_add, Fin.val_last, Fin.succAbove_zero, hMsub, hAlast,
     mul_one, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
@@ -688,7 +688,7 @@ theorem setLIntegral_jacobiDomain_eq_setLIntegral_jacobiSpectralDomain (n : ℕ)
         simp [eJ]
   have himage : jacobiMomentMap n '' UJ = jacobiSpectralMomentMap n '' US := by
     simpa [UJ, US, eJ, eS] using image_jacobiMomentMap_eq_image_jacobiSpectralMomentMap n
-  have hBetween := lintegral_eq_of_same_image volume
+  have hBetween := lintegral_abs_det_fderiv_mul_eq_of_image_eq volume
     (f₁ := jacobiMomentMap n) (f₂ := jacobiSpectralMomentMap n)
     (f₁' := fun x => fderiv ℝ (jacobiMomentMap n) x)
     (f₂' := fun x => fderiv ℝ (jacobiSpectralMomentMap n) x)

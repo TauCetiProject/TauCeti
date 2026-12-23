@@ -30,7 +30,7 @@ formula on measurable sets only; it holds on null-measurable sets as well
 below, `c ≤ |det f'|` on `s` with `c > 0`, then `f` pushes `μ` on `s` forward to at most `c⁻¹ μ`
 on `f '' s` (`MeasureTheory.map_restrict_le_smul_restrict_image`).
 Two such injective maps with the same image give equal Jacobian-weighted lower integrals
-(`MeasureTheory.lintegral_eq_of_same_image`).
+(`MeasureTheory.lintegral_abs_det_fderiv_mul_eq_of_image_eq`).
 
 For `f` differentiable on an open set `s` and mapping it into `t`, the same bound holds with the
 Fréchet derivative `fderiv ℝ f` as Jacobian and `μ` on `t` in place of `μ` on `f '' s`
@@ -153,7 +153,8 @@ theorem lintegral_image_eq_lintegral_abs_det_fderiv_mul₀ (hs : NullMeasurableS
       (hf.mono hus) g]
 
 /-- Injective differentiable maps with the same image give equal Jacobian-weighted integrals. -/
-theorem lintegral_eq_of_same_image {f₁ f₂ : E → E} {f₁' f₂' : E → E →L[ℝ] E}
+theorem lintegral_abs_det_fderiv_mul_eq_of_image_eq {f₁ f₂ : E → E}
+    {f₁' f₂' : E → E →L[ℝ] E}
     {U₁ U₂ : Set E} (hU₁ : NullMeasurableSet U₁ μ) (hU₂ : NullMeasurableSet U₂ μ)
     (hf₁ : ∀ x ∈ U₁, HasFDerivWithinAt f₁ (f₁' x) U₁ x)
     (hf₂ : ∀ x ∈ U₂, HasFDerivWithinAt f₂ (f₂' x) U₂ x)
