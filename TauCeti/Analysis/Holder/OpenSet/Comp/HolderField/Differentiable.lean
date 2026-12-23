@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Holder.FDeriv
 public import TauCeti.Analysis.Holder.OpenSet.Comp.HolderField.Moving
 public import TauCeti.Analysis.Holder.OpenSet.FDeriv
 public import TauCeti.Analysis.Holder.Bilinear
-import TauCeti.Analysis.Calculus.Bilinear
+import Mathlib.Analysis.Calculus.FDeriv.Partial
 
 /-!
 # Differentiability of restriction to a moving graph
@@ -28,7 +28,7 @@ directions `(b, v)` the chain rule `b ∘ (p + j ∘ u) + (Da ∘ (p + j ∘ u))
   `compDisplacedFieldFDeriv_apply`, its pointwise formula.
 * `TauCeti.CkHolderSpaceOn.hasFDerivAt_compDisplacedField`: the restriction map has this Fréchet
   derivative.
-* `TauCeti.CkHolderSpaceOn.contDiffAt_compDisplacedField`: the restriction map is `C¹`.
+* `TauCeti.CkHolderSpaceOn.contDiffAt_one_compDisplacedField`: the restriction map is `C¹`.
 -/
 
 public noncomputable section
@@ -100,8 +100,8 @@ See `hasFDerivAt_compDisplacedField` for the domain on which it is the Fréchet 
 def compDisplacedFieldFDeriv (hk : 1 ≤ k)
     (z : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V) :
     CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V →L[ℝ] HolderSpace α X F :=
-  (compDisplacedFieldL hΩ p j (by omega : 1 ≤ k + 1) z.2).comp (.fst ℝ _ _) +
-    (heightDerivative hΩ p j hk z.1 z.2).comp (.snd ℝ _ _)
+  (compDisplacedFieldL hΩ p j (by omega : 1 ≤ k + 1) z.2).coprod
+    (heightDerivative hΩ p j hk z.1 z.2)
 
 omit htube in
 /-- On a graph contained in the coordinate domain, the derivative acts pointwise by the chain rule
@@ -120,6 +120,8 @@ private theorem continuousAt_compDisplacedFieldFDeriv (hk : 2 ≤ k)
   have hA := (continuousAt_compDisplacedFieldL (k := k + 1) (β := β) (F := F)
     hΩ p j (by omega) htube hu).comp (continuous_snd.continuousAt (x := z))
   have hB := continuousAt_heightDerivative hΩ p j htube hk z.1 z.2 hu
+  unfold compDisplacedFieldFDeriv
+  simp only [← ContinuousLinearMap.comp_fst_add_comp_snd]
   exact (hA.clm_comp continuousAt_const).add (hB.clm_comp continuousAt_const)
 
 /-- For `k ≥ 2`, restricting a `C^{k+1,β}` coefficient to `p + j ∘ u` is jointly Fréchet
@@ -133,21 +135,23 @@ theorem hasFDerivAt_compDisplacedField (hk : 2 ≤ k)
       (compDisplacedFieldFDeriv hΩ p j (by omega : 1 ≤ k) z) z := by
   let R := compDisplacedFieldL (β := β) (F := F) hΩ p j (by omega : 1 ≤ k + 1)
   have hcont : ContinuousAt R z.2 := continuousAt_compDisplacedFieldL hΩ p j (by omega) htube hu
-  have hzero := hcont.hasFDerivAt_clm_apply_zero
-  have hshift := (hasFDerivAt_id (𝕜 := ℝ) z).sub_const (z.1, 0)
-  rw [← show id z - (z.1, 0) = (0, z.2) by ext1 <;> simp] at hzero
-  have h₁ := hzero.comp z hshift
-  have h₂ := (hasFDerivAt_compDisplacedFieldL_apply hΩ p j htube hk z.1 z.2 hu).comp z
-    (hasFDerivAt_snd (𝕜 := ℝ) (p := z))
-  apply (h₁.add h₂).congr_fderiv _ |>.congr_of_eventuallyEq
-  · exact Eventually.of_forall fun w ↦ by simp [R, Function.comp_def]
-  · simp [R, compDisplacedFieldFDeriv]
+  have hopen : IsOpen {w : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V | ‖w.2‖ < r} :=
+    isOpen_lt continuous_snd.norm continuous_const
+  have df₂ : ∀ᶠ w in 𝓝 z,
+      HasFDerivAt (fun u ↦ R u w.1) (heightDerivative hΩ p j (by omega) w.1 w.2) w.2 := by
+    filter_upwards [hopen.mem_nhds hu] with w hw
+    exact hasFDerivAt_compDisplacedFieldL_apply hΩ p j htube hk w.1 w.2 hw
+  exact (hasStrictFDerivAt_uncurry_coprod (f := fun a u ↦ R u a)
+    (f₁ := fun _ u ↦ R u) (f₂ := fun a u ↦ heightDerivative hΩ p j (by omega) a u)
+    (.of_forall fun w ↦ (R w.2).hasFDerivAt) df₂
+    (hcont.comp continuousAt_snd)
+    (continuousAt_heightDerivative hΩ p j htube hk z.1 z.2 hu)).hasFDerivAt
 
 /-- For `k ≥ 2`, restricting a `C^{k+1,β}` coefficient to `p + j ∘ u` is jointly `C¹` in
 the coefficient and displacement at each pair with `‖u‖ < r`. The convex open set `Ω` must
 contain every `p x + j t` with `‖t‖ < r`. The map takes values in bounded `α`-Hölder functions
 on `X`. -/
-theorem contDiffAt_compDisplacedField (hk : 2 ≤ k)
+theorem contDiffAt_one_compDisplacedField (hk : 2 ≤ k)
     (z : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V) (hu : ‖z.2‖ < r) :
     ContDiffAt ℝ 1 (fun w : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V ↦
       compDisplacedFieldL hΩ p j (by omega : 1 ≤ k + 1) w.2 w.1) z := by
