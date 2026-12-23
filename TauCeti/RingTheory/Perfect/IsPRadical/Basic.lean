@@ -23,8 +23,13 @@ every ring map from `K` to a perfect ring extends uniquely along `i`. Unlike Mat
 zero ring, which is perfect but has no exponential characteristic. This is the form needed for the
 ring of global sections of a perfect scheme, which is the zero ring for the empty scheme.
 
+The converse, that integral radicial maps bijective on spectra are `p`-radical, is in
+`TauCeti.RingTheory.Perfect.IsPRadical.Spectrum`.
+
 ## Main results
 
+* `IsPRadical.pow_mem_of_finite`: finitely many elements of the target of a `p`-radical ring map
+  have `p ^ n`-th powers in the image for a common exponent `n`.
 * `IsPRadical.isIntegral`: a `p`-radical ring map is integral.
 * `IsPRadical.isHomeomorph_comap`: a `p`-radical ring map induces a homeomorphism of prime spectra.
 * `IsPRadical.bijective_comp`: if `p = 0` in `K` and `M` is a perfect ring, then precomposition
@@ -43,6 +48,22 @@ ring of global sections of a perfect scheme, which is the zero ring for the empt
 public section
 
 namespace IsPRadical
+
+section CommSemiring
+
+variable {K L : Type*} [CommSemiring K] [CommSemiring L] (i : K →+* L) (p : ℕ) [IsPRadical i p]
+
+/-- In a `p`-radical extension `i : K →+* L`, every finite family of elements of `L` has
+`p ^ n`-th powers in the image of `K` for a common exponent `n`. -/
+theorem pow_mem_of_finite {ι : Type*} [Finite ι] (z : ι → L) :
+    ∃ (n : ℕ) (y : ι → K), ∀ j, i (y j) = z j ^ p ^ n := by
+  cases nonempty_fintype ι
+  choose n y hy using fun j ↦ IsPRadical.pow_mem i p (z j)
+  refine ⟨Finset.univ.sup n, fun j ↦ y j ^ p ^ (Finset.univ.sup n - n j), fun j ↦ ?_⟩
+  rw [map_pow, hy, ← pow_mul, ← pow_add,
+    Nat.add_sub_cancel' (Finset.le_sup (Finset.mem_univ j))]
+
+end CommSemiring
 
 variable {K L M : Type*} [CommRing K] [CommRing L] [CommRing M] (i : K →+* L) (p : ℕ)
   [IsPRadical i p]
