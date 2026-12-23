@@ -9,6 +9,8 @@ public import TauCeti.Analysis.BoundedVariation.VariationMeasure
 public import TauCeti.Analysis.Distribution.Mass.Measure
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
 
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
+
 /-!
 # Mass and total variation from a divergence pairing
 
@@ -47,10 +49,13 @@ theorem mass_eq_totalVariationOn_of_apply_curryLeft_eq_integral_divergenceCLM_mu
   rw [← mass_comp_postcompCLM_linearIsometryEquiv T e, hC]
   let S := (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →ₗ[ℝ] ℝ).comp
     (postcompCLM o.volumeFormL.curryLeft : 𝓓(Ω, E) →L[ℝ] _).toLinearMap
-  change mass S = _
-  rw [← localMass_univ, localMass_eq_iSup_ofReal_apply, TauCeti.totalVariationOn_def]
+  have hS : ⇑S = ⇑T ∘ ⇑(postcompCLM o.volumeFormL.curryLeft) := by
+    simp only [S, LinearMap.coe_comp, LinearMap.coe_ofClass, ContinuousLinearMap.coe_coe]
+  rw [← hS, ← localMass_univ, localMass_eq_iSup_ofReal_apply, TauCeti.totalVariationOn_def]
   simp only [subset_univ, iSup_pos]
-  exact iSup_congr fun φ ↦ iSup_congr fun _ ↦ congrArg ENNReal.ofReal (hT φ)
+  refine iSup_congr fun φ ↦ iSup_congr fun _ ↦ congrArg ENNReal.ofReal ?_
+  simpa only [S, LinearMap.comp_apply, LinearMap.coe_ofClass, ContinuousLinearMap.coe_coe]
+    using hT φ
 
 variable (T : 𝓕) {μ : Measure E} {u : E → ℝ}
   (hT : ∀ φ : 𝓓(Ω, E), T (postcompCLM o.volumeFormL.curryLeft φ) =
@@ -63,16 +68,14 @@ of its scalar weight on that subdomain. -/
 theorem localMass_eq_totalVariationOn_of_apply_curryLeft_eq_integral_divergenceCLM_mul
     {W : Opens E} (hW : W ≤ Ω) : localMass T W = TauCeti.totalVariationOn μ W u := by
   let ι : 𝓓(W, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) := monoCLM ℝ
-  rw [← mass_comp_monoCLM (f := T) hW]
-  change mass ((T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →ₗ[ℝ] ℝ).comp ι.toLinearMap) = _
+  let S := (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →ₗ[ℝ] ℝ).comp ι.toLinearMap
+  have hS : ⇑S = ⇑T ∘ ⇑ι := by
+    simp only [S, LinearMap.coe_comp, LinearMap.coe_ofClass, ContinuousLinearMap.coe_coe]
+  rw [← mass_comp_monoCLM (f := T) hW, ← hS]
   apply o.mass_eq_totalVariationOn_of_apply_curryLeft_eq_integral_divergenceCLM_mul
   intro φ
-  have he : ι (postcompCLM o.volumeFormL.curryLeft φ) =
-      postcompCLM o.volumeFormL.curryLeft (monoCLM ℝ φ : 𝓓(Ω, E)) := by
-    ext x
-    simp [ι, monoCLM_apply, hW]
-  change T (ι (postcompCLM o.volumeFormL.curryLeft φ)) = _
-  rw [he, hT]
+  simp only [S, ι, LinearMap.comp_apply, LinearMap.coe_ofClass, ContinuousLinearMap.coe_coe]
+  rw [← postcompCLM_monoCLM, hT]
   simp only [divergenceCLM_monoCLM hW φ]
 
 /-- A divergence pairing has locally finite mass exactly when its weight has finite total
