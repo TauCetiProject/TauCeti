@@ -28,6 +28,8 @@ Weil–Deligne representation.
 
 * `TauCeti.GaloisRep.IsLinearFrob.eq`: there is at most one linear Frobenius of `(s, m)` if `ρ` is
   potentially `B_max`-admissible.
+* `TauCeti.GaloisRep.IsLinearFrob.baseChange_apply`: equivariant maps out of a potentially
+  `B_max`-admissible representation intertwine the linear Frobenius operators.
 * `TauCeti.GaloisRep.isKilledBy_iff_exists`: `IsKilledBy` without the choice of `linearFrob`.
 
 ## References
@@ -83,6 +85,41 @@ theorem IsLinearFrob.eq (h : IsPotentiallyMaxAdmissible j ρ) (hβ : IsLinearFro
     (hβ' : IsLinearFrob j ρ s m β') : β = β' :=
   LinearMap.ext_on (isPotentiallyMaxAdmissible_iff_span_eq_top.1 h) fun d hd ↦
     (hβ d hd).trans (hβ' d hd).symm
+
+section Naturality
+
+variable {W : Type*} [AddCommGroup W] [Module ℤ_[ℓ] W] {ρ' : Representation ℤ_[ℓ] Γ W}
+  {f : V →ₗ[ℤ_[ℓ]] W}
+
+private theorem baseChange_map_frobGal_apply (hf : ∀ v, f (ρ s v) = ρ' s (f v)) (n : ℕ)
+    (d : BMax ℓ ⊗[ℤ_[ℓ]] V) :
+    f.baseChange (BMax ℓ) (TensorProduct.map (frobGal ℓ n (j s)).toLinearMap (ρ s) d) =
+      TensorProduct.map (frobGal ℓ n (j s)).toLinearMap (ρ' s) (f.baseChange (BMax ℓ) d) := by
+  induction d using TensorProduct.inductionOn with
+  | tmul b v => simp only [TensorProduct.map_tmul, LinearMap.baseChange_tmul, hf]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- An equivariant map `f : V → W` carries potential periods of `V` to potential periods of `W`. -/
+theorem baseChange_mem_potentialPeriods (hf : ∀ g v, f (ρ g v) = ρ' g (f v))
+    {d : BMax ℓ ⊗[ℤ_[ℓ]] V} (hd : d ∈ potentialPeriods j ρ) :
+    f.baseChange (BMax ℓ) d ∈ potentialPeriods j ρ' := by
+  rw [mem_potentialPeriods_iff] at hd ⊢
+  exact hd.mono fun g hg ↦
+    (baseChange_map_frobGal_apply (hf g) 0 d).symm.trans (congrArg (f.baseChange (BMax ℓ)) hg)
+
+/-- **The linear Frobenius is natural**: if `V` is potentially `B_max`-admissible, an equivariant
+map `f : V → W` intertwines a linear Frobenius of `(s, m)` on `V` with one on `W`. -/
+theorem IsLinearFrob.baseChange_apply (hβ : IsLinearFrob j ρ s m β)
+    {β' : Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] W)} (hβ' : IsLinearFrob j ρ' s m β')
+    (h : IsPotentiallyMaxAdmissible j ρ) (hf : ∀ g v, f (ρ g v) = ρ' g (f v))
+    (x : BMax ℓ ⊗[ℤ_[ℓ]] V) :
+    f.baseChange (BMax ℓ) (β x) = β' (f.baseChange (BMax ℓ) x) := by
+  refine LinearMap.congr_fun (f := f.baseChange (BMax ℓ) ∘ₗ β) (g := β' ∘ₗ f.baseChange (BMax ℓ))
+    (LinearMap.ext_on (isPotentiallyMaxAdmissible_iff_span_eq_top.1 h) fun d hd ↦ ?_) x
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hβ d hd,
+    hβ' _ (baseChange_mem_potentialPeriods hf hd), baseChange_map_frobGal_apply (hf s)]
+
+end Naturality
 
 variable (j ρ) in
 /-- The identity is a linear Frobenius of `(1, 0)`. -/
