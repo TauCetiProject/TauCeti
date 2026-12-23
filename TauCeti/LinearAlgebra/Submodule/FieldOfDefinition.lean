@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.InformationTheory.Coding.InformationSet
 
+import TauCeti.InformationTheory.Coding.Systematic.Basic
 import TauCeti.LinearAlgebra.Span.IntegralDescent
 
 /-!
@@ -193,31 +194,29 @@ theorem IsDefinedOver.exists_vecMul_map_eq_zero [Fintype ι] (hW : W.IsDefinedOv
     ∃ (B : Matrix ι (Fin k) F) (g : Fin k → ι), B.submatrix g id = 1 ∧
       ∀ y ∈ W, y ᵥ* B.map (algebraMap F K) = 0 := by
   classical
-  -- The basis of `W` dual to an information set `s` has coordinates in `F`.
+  -- The systematic parity-check matrix `H` for an information set `s` of `W` has entries in `F`.
   obtain ⟨s, hsf, hs⟩ := TauCeti.exists_isInformationSet W
   have := hsf.to_subtype
   have hw := (isDefinedOver_iff_of_isInformationSet hs).1 hW
+  have hF (r : ↥sᶜ) (l : ι) : hs.parityCheckMatrix r l ∈ F := by
+    by_cases hl : l ∈ s
+    · rw [hs.parityCheckMatrix_apply r ⟨l, hl⟩, hs.generatorMatrix_apply]
+      exact F.neg_mem (hw _ _)
+    · rw [hs.parityCheckMatrix_apply_compl r ⟨l, hl⟩, Matrix.one_apply]
+      split_ifs <;> simp [F.one_mem]
   have hcard : Fintype.card s = Module.finrank K W := by
     rw [Set.fintypeCard_eq_ncard, hs.ncard_eq_finrank]
-  obtain ⟨g⟩ : Nonempty (Fin k ↪ (sᶜ : Set ι)) := by
+  obtain ⟨g⟩ : Nonempty (Fin k ↪ ↥sᶜ) := by
     rw [Function.Embedding.nonempty_iff_card_le, Fintype.card_fin, Fintype.card_compl_set]
     omega
-  -- On `W` the coordinate at `g i ∉ s` is a combination of the coordinates in `s`.
-  let B : Matrix ι (Fin k) F := .of fun l i ↦
-    if h : l ∈ s then -⟨_, hw ⟨l, h⟩ (g i)⟩ else if l = g i then 1 else 0
-  have hB₁ (j : s) (i : Fin k) : algebraMap F K (B j i) = -(hs.basis j : ι → K) (g i) := by
-    rw [Subfield.algebraMap_ofSubfield, Subfield.coe_subtype]
-    simp [B, hs.basis_apply]
-  have hB₂ (j : {l // l ∉ s}) (i : Fin k) : B j i = if j = g i then 1 else 0 := by
-    simp [B, j.property, Subtype.ext_iff]
-  refine ⟨B, fun i ↦ g i, ?_, fun y hy ↦ funext fun i ↦ ?_⟩
+  -- Take `k` of its rows.
+  refine ⟨.of fun l i ↦ ⟨hs.parityCheckMatrix (g i) l, hF _ _⟩, fun i ↦ g i, ?_,
+    fun y hy ↦ funext fun i ↦ ?_⟩
   · ext i j
-    simpa [Matrix.one_apply] using congrArg Subtype.val (hB₂ ⟨g i, Set.mem_compl_iff _ _ |>.1 (g i).property⟩ j)
-  have key : y (g i) = ∑ j : s, y j * (hs.basis j : ι → K) (g i) := by
-    simpa using (congrFun (congrArg Subtype.val (hs.basis.sum_repr ⟨y, hy⟩)) (g i)).symm
-  simp_rw [Matrix.vecMul, dotProduct, Matrix.map_apply,
-    ← Fintype.sum_subtype_add_sum_subtype (· ∈ s), hB₁, hB₂]
-  simp [key]
+    simp [Matrix.one_apply, g.injective.eq_iff, eq_comm, apply_ite]
+  · rw [← hs.checkedBy_parityCheckMatrix, Matrix.mem_checkedBy_iff] at hy
+    simpa [Matrix.vecMul, Matrix.mulVec, dotProduct, mul_comm, Subfield.algebraMap_ofSubfield]
+      using congrFun hy (g i)
 
 /-- **Descent through an intersection of subfields.** A finite-dimensional subspace of `ι → K` is
 defined over the intersection of a family of subfields exactly when it is defined over each of
