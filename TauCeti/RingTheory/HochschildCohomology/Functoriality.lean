@@ -636,8 +636,11 @@ theorem hochschildBimoduleCochainComplexMap_f (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ]
 @[simp]
 theorem hochschildBimoduleCochainComplexMap_id :
     hochschildBimoduleCochainComplexMap (LinearMap.id : M →ₗ[A ⊗[k] Aᵐᵒᵖ] M) =
-      𝟙 (hochschildBimoduleCochainComplex k A M) :=
-  NonUnitalAlgHom.hochschildBimoduleCochainComplexMap_id
+      𝟙 (hochschildBimoduleCochainComplex k A M) := by
+  refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
+  rw [← cancel_mono (hochschildBimoduleCochainComplexXIso k A M n).hom]
+  ext x v
+  simp [hochschildBimoduleCochainComplexMap_f_apply]
 
 /-- The cochain map induced by a composite of homomorphisms of bimodules is the composite of the
 induced cochain maps. -/
@@ -645,9 +648,11 @@ theorem hochschildBimoduleCochainComplexMap_comp {P : Type w} [AddCommGroup P] [
     [Module A P] [Module Aᵐᵒᵖ P] [IsScalarTower k A P] [IsScalarTower k Aᵐᵒᵖ P]
     [SMulCommClass A Aᵐᵒᵖ P] (g : N →ₗ[A ⊗[k] Aᵐᵒᵖ] P) (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) :
     hochschildBimoduleCochainComplexMap (g ∘ₗ f) =
-      hochschildBimoduleCochainComplexMap f ≫ hochschildBimoduleCochainComplexMap g :=
-  NonUnitalAlgHom.hochschildBimoduleCochainComplexMap_comp (.id k A) (.id k A)
-    (g.restrictScalars k) (f.restrictScalars k) _ _ _ _
+      hochschildBimoduleCochainComplexMap f ≫ hochschildBimoduleCochainComplexMap g := by
+  refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
+  rw [← cancel_mono (hochschildBimoduleCochainComplexXIso k A P n).hom]
+  ext x v
+  simp [hochschildBimoduleCochainComplexMap_f_apply]
 
 end Enveloping
 

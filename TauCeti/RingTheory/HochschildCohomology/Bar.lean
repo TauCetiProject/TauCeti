@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.LinearYoneda
 public import TauCeti.RingTheory.HochschildCohomology.Functoriality
 public import TauCeti.RingTheory.HochschildHomology.Bar.Resolution
+import TauCeti.Algebra.Category.ModuleCat.Algebra
 
 /-!
 # Hochschild cochains as bimodule maps out of the bar complex
@@ -150,25 +151,29 @@ variable (k A M : Type u) [CommRing k] [Ring A] [Algebra k A] [AddCommGroup M] [
   [SMulCommClass A Aᵐᵒᵖ M]
 
 /-- In degree `n`, the morphisms of `Aᵉ`-modules from the bar complex to `M` are the
-`n`-cochains. The base ring acts on them through `k → Aᵉ`, which is its given action on `M`. -/
+`n`-cochains. The base ring acts on them through `k → Aᵉ`, which is its given action on `M`; the
+two actions are compared by `ModuleCat.homLinearEquivOfLinearEquiv`. -/
 private noncomputable def homLinearEquiv (n : ℕ) :
     ((hochschildBarComplex k A).linearYonedaObj k (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M)).X n ≃ₗ[k]
       ((Fin n → A) →ₘₗ[k] M) :=
-  { (ModuleCat.homAddEquiv (M := ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) (hochschildBarChains k A n))
-        (N := ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M)).trans
-          (hochschildBarChainsHomEquiv k A M n).toAddEquiv with
-    map_smul' := fun c φ ↦ MultilinearMap.ext fun v ↦
-      algebraMap_smul (A ⊗[k] Aᵐᵒᵖ) c (hochschildBarChainsHomEquiv k A M n φ.hom v) }
+  (ModuleCat.homLinearEquivOfLinearEquiv k (LinearEquiv.refl (A ⊗[k] Aᵐᵒᵖ) M)
+    (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) (hochschildBarChains k A n))).trans
+      (hochschildBarChainsHomEquiv k A M n)
 
 private theorem homLinearEquiv_apply (n : ℕ)
     (φ : (hochschildBarComplex k A).X n ⟶ ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M) :
     homLinearEquiv k A M n φ = hochschildBarChainsHomEquiv k A M n φ.hom :=
-  rfl
+  -- `homLinearEquiv` is a composite by definition, on the module of bar chains, which is the term
+  -- `(hochschildBarComplex k A).X n` by `hochschildBarComplex_X`, also a definitional equality.
+  congrArg (hochschildBarChainsHomEquiv k A M n) <| LinearMap.ext fun x ↦
+    ModuleCat.homLinearEquivOfLinearEquiv_apply k (.refl _ M) φ x
 
 private theorem homLinearEquiv_symm_apply (n : ℕ) (f : (Fin n → A) →ₘₗ[k] M) :
     (homLinearEquiv k A M n).symm f =
       ModuleCat.ofHom ((hochschildBarChainsHomEquiv k A M n).symm f) :=
-  rfl
+  -- As above, the bar chains are the term `(hochschildBarComplex k A).X n` by definition.
+  (homLinearEquiv k A M n).symm_apply_eq.2 <|
+    ((homLinearEquiv_apply k A M n _).trans (LinearEquiv.apply_symm_apply _ f)).symm
 
 /-- **The Hochschild cochain complex is the complex of bimodule maps out of the bar complex**,
 `Hom_{Aᵉ}(B•(A), M) ≅ C^•(A, M)`, by `φ ↦ ((a₁, …, aₙ) ↦ φ (1 ⊗ a₁ ⊗ ⋯ ⊗ aₙ ⊗ 1))`. -/
