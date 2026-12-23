@@ -718,7 +718,11 @@ end TauCeti.Topology
 
 open CategoryTheory CategoryTheory.Functor Limits TopologicalSpace
 
-namespace CategoryTheory.Sheaf
+namespace TauCeti.Topology
+
+section
+
+open CategoryTheory.Sheaf
 
 variable {X : TopCat.{u}} {R : Type u} [Ring R]
   [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))]
@@ -760,9 +764,7 @@ instance isRightDerivedFunctor_mapDerivedCategoryPlus_forget_Γ :
         (I.mapHomotopyCategoryPlus.obj ((HomotopyCategory.Plus.quotient _).obj L)))) := h₃
   infer_instance
 
-end CategoryTheory.Sheaf
-
-namespace TauCeti.Topology
+end
 
 variable (X : TopCat.{u}) (R : Type u) [Ring R]
   [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))]
@@ -784,7 +786,7 @@ def derivedGlobalSectionsForgetIso :
 
 /-- The comparison respects the homotopy-category units and the ordinary
 commutation of global sections with forgetting coefficients. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma derivedGlobalSectionsForgetIso_hom_fac :
     Functor.rightDerivedFunctorPlusMapDerivedCategoryPlusUnith
         (Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R))
