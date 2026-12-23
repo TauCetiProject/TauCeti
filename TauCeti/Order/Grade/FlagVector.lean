@@ -70,25 +70,14 @@ theorem flagF_eq_natCard_subtype {p : P → Prop} {S : Finset ℕ} (h : ∀ x : 
       IsChain (· ≤ ·) (C : Set {x // p x}) ∧
         C.image (fun x : {x // p x} => grade ℕ (x : P)) = S} := by
   classical
-  have hp (C : {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S}) :
-      ∀ x ∈ C.val, p x := fun x hx => h x (C.property.2 ▸ mem_image_of_mem _ hx)
+  have hp {C : Finset P} (hC : IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S) :
+      ∀ x ∈ C, p x := fun x hx => h x (hC.2 ▸ mem_image_of_mem _ hx)
   rw [flagF_eq_natCard]
-  refine Nat.card_congr
-    { toFun C := ⟨C.val.subtype p, ?_, ?_⟩
-      invFun C := ⟨C.val.map (Function.Embedding.subtype p), ?_, ?_⟩
-      left_inv C := Subtype.ext (subtype_map_of_mem (hp C))
-      right_inv C := Subtype.ext (by
-        ext x
-        simpa using fun _ => x.property) }
-  · exact fun x hx y hy hxy => C.property.1 (mem_subtype.1 hx) (mem_subtype.1 hy)
-      fun he => hxy (Subtype.ext he)
-  · refine Eq.trans ?_ C.property.2
-    conv_rhs => rw [← subtype_map_of_mem (hp C), map_eq_image, image_image]
-    rfl
-  · rw [coe_map]
-    exact (IsChain.image_embedding_iff (φ := OrderEmbedding.subtype p)).2 C.property.1
-  · rw [map_eq_image, image_image]
-    exact C.property.2
+  refine (Nat.card_congr (((Equiv.finsetSubtypeComm p).subtypeEquiv fun C => ?_).trans
+    (Equiv.subtypeSubtypeEquivSubtype hp))).symm
+  have hC : (Equiv.finsetSubtypeComm p C : Finset P) = C.map (Function.Embedding.subtype p) := rfl
+  rw [hC, coe_map, map_eq_image, image_image]
+  exact and_congr (IsChain.image_embedding_iff (φ := OrderEmbedding.subtype p)).symm Iff.rfl
 
 /-- The empty chain is the unique chain of `P` with empty grade set. -/
 @[simp]

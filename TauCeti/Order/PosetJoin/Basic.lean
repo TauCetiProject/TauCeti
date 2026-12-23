@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Finite.Sum
-public import Mathlib.Data.Fintype.Sum
 public import Mathlib.Data.Sum.Interval
-public import Mathlib.Order.Interval.Finset.Defs
-public import Mathlib.Order.Preorder.Chain
 public import TauCeti.Order.Grade
 
 /-!
@@ -17,12 +14,14 @@ public import TauCeti.Order.Grade
 
 The **join** `P * Q` of a poset `P` with a greatest element and a poset `Q` with a least element is
 the ordinal sum `(P \ {⊤}) ⊕ (Q \ {⊥})`: every element of `P` other than `⊤` lies below every
-element of `Q` other than `⊥`. If `P` and `Q` are graded by `ℕ` and `P` has rank `p`, then the
-join is graded, by the grade of `P` on the first part and by `p - 1` plus the grade of `Q` on the
-second. If `P` has rank `p ≥ 1` and `Q` has rank `q ≥ 1`, the join therefore has rank `p + q - 1`.
+element of `Q` other than `⊥`. If `P` and `Q` are graded by `ℕ`, the least element of `Q` has
+grade `0` and `P` has rank `p`, then the join is graded, by the grade of `P` on the first part and
+by `p - 1` plus the grade of `Q` on the second. If moreover `P` has rank `p ≥ 1` and `Q` has rank
+`q ≥ 1`, the join therefore has rank `p + q - 1`.
 
-The join is the operation on bounded graded posets that corresponds to the product of ab-indices
-and of cd-indices.
+For finite bounded graded posets of positive rank, the join corresponds to the product of
+ab-indices. If both posets are Eulerian, so that their cd-indices exist, it also corresponds to the
+product of cd-indices.
 
 ## Main definitions
 
@@ -55,12 +54,16 @@ namespace TauCeti
 /-- The **join** `P * Q` of a poset `P` with a greatest element and a poset `Q` with a least
 element: the ordinal sum of `P \ {⊤}` and `Q \ {⊥}`, with the first part below the second. -/
 @[expose] -- The compiler needs the underlying type in modules that use the instances below.
-def PosetJoin (P Q : Type*) [PartialOrder P] [PartialOrder Q] [OrderTop P] [OrderBot Q] : Type _ :=
+def PosetJoin (P Q : Type*) [Top P] [Bot Q] : Type _ :=
   {x : P // x ≠ ⊤} ⊕ₗ {y : Q // y ≠ ⊥}
 
 namespace PosetJoin
 
-variable {P Q : Type*} [PartialOrder P] [PartialOrder Q] [OrderTop P] [OrderBot Q]
+variable {P Q : Type*}
+
+section Carrier
+
+variable [Top P] [Bot Q]
 
 /-- The inclusion of `P \ {⊤}` in the join `P * Q`. -/
 def inl (a : {x : P // x ≠ ⊤}) : PosetJoin P Q := Sum.inlₗ a
@@ -95,7 +98,53 @@ theorem equivSum_symm_inl (a : {x : P // x ≠ ⊤}) :
 theorem equivSum_symm_inr (b : {y : Q // y ≠ ⊥}) :
     (equivSum.symm (Sum.inr b) : PosetJoin P Q) = inr b := (rfl)
 
+theorem inl_injective : Function.Injective (inl : {x : P // x ≠ ⊤} → PosetJoin P Q) :=
+  equivSum.symm.injective.comp Sum.inl_injective
+
+theorem inr_injective : Function.Injective (inr : {y : Q // y ≠ ⊥} → PosetJoin P Q) :=
+  equivSum.symm.injective.comp Sum.inr_injective
+
+@[simp]
+theorem inl_inj {a b : {x : P // x ≠ ⊤}} : (inl a : PosetJoin P Q) = inl b ↔ a = b :=
+  inl_injective.eq_iff
+
+@[simp]
+theorem inr_inj {a b : {y : Q // y ≠ ⊥}} : (inr a : PosetJoin P Q) = inr b ↔ a = b :=
+  inr_injective.eq_iff
+
+@[simp]
+theorem inl_ne_inr (a : {x : P // x ≠ ⊤}) (b : {y : Q // y ≠ ⊥}) :
+    (inl a : PosetJoin P Q) ≠ inr b :=
+  equivSum.symm.injective.ne Sum.inl_ne_inr
+
+@[simp]
+theorem inr_ne_inl (b : {y : Q // y ≠ ⊥}) (a : {x : P // x ≠ ⊤}) :
+    (inr b : PosetJoin P Q) ≠ inl a :=
+  (inl_ne_inr a b).symm
+
+/-- The join of two types with at least two elements each has at least two elements. -/
+instance [Nontrivial P] [Nontrivial Q] : Nontrivial (PosetJoin P Q) :=
+  let ⟨a, ha⟩ := exists_ne (⊤ : P)
+  let ⟨b, hb⟩ := exists_ne (⊥ : Q)
+  ⟨inl ⟨a, ha⟩, inr ⟨b, hb⟩, inl_ne_inr _ _⟩
+
+instance [DecidableEq P] [DecidableEq Q] : DecidableEq (PosetJoin P Q) :=
+  inferInstanceAs (DecidableEq ({x : P // x ≠ ⊤} ⊕ {y : Q // y ≠ ⊥}))
+
+instance [Fintype P] [Fintype Q] [DecidablePred fun x : P => x ≠ ⊤]
+    [DecidablePred fun y : Q => y ≠ ⊥] : Fintype (PosetJoin P Q) :=
+  inferInstanceAs (Fintype ({x : P // x ≠ ⊤} ⊕ {y : Q // y ≠ ⊥}))
+
+instance [Finite P] [Finite Q] : Finite (PosetJoin P Q) :=
+  inferInstanceAs (Finite ({x : P // x ≠ ⊤} ⊕ {y : Q // y ≠ ⊥}))
+
+end Carrier
+
 /-! ### The order -/
+
+section Order
+
+variable [PartialOrder P] [PartialOrder Q] [Top P] [Bot Q]
 
 /-- The order of the join: the orders of the two parts, and the first part below the second. -/
 instance : PartialOrder (PosetJoin P Q) :=
@@ -141,29 +190,11 @@ theorem not_inr_lt_inl (b : {y : Q // y ≠ ⊥}) (a : {x : P // x ≠ ⊤}) :
     ¬(inr b : PosetJoin P Q) < inl a :=
   (inl_lt_inr a b).not_gt
 
-theorem inl_injective : Function.Injective (inl : {x : P // x ≠ ⊤} → PosetJoin P Q) :=
-  equivSum.symm.injective.comp Sum.inl_injective
-
-theorem inr_injective : Function.Injective (inr : {y : Q // y ≠ ⊥} → PosetJoin P Q) :=
-  equivSum.symm.injective.comp Sum.inr_injective
-
+/-- No element of the first part of the join covers an element of the second. -/
 @[simp]
-theorem inl_inj {a b : {x : P // x ≠ ⊤}} : (inl a : PosetJoin P Q) = inl b ↔ a = b :=
-  inl_injective.eq_iff
-
-@[simp]
-theorem inr_inj {a b : {y : Q // y ≠ ⊥}} : (inr a : PosetJoin P Q) = inr b ↔ a = b :=
-  inr_injective.eq_iff
-
-@[simp]
-theorem inl_ne_inr (a : {x : P // x ≠ ⊤}) (b : {y : Q // y ≠ ⊥}) :
-    (inl a : PosetJoin P Q) ≠ inr b :=
-  (inl_lt_inr a b).ne
-
-@[simp]
-theorem inr_ne_inl (b : {y : Q // y ≠ ⊥}) (a : {x : P // x ≠ ⊤}) :
-    (inr b : PosetJoin P Q) ≠ inl a :=
-  (inl_lt_inr a b).ne'
+theorem not_inr_covBy_inl (b : {y : Q // y ≠ ⊥}) (a : {x : P // x ≠ ⊤}) :
+    ¬(inr b : PosetJoin P Q) ⋖ inl a :=
+  fun h => not_inr_lt_inl b a h.1
 
 /-- A subset of the join is a chain exactly when its two parts are chains. -/
 theorem isChain_iff {C : Set (PosetJoin P Q)} :
@@ -178,48 +209,37 @@ theorem isChain_iff {C : Set (PosetJoin P Q)} :
     · simp
     · simpa using h.2 hx hy (ne_of_apply_ne inr hxy)
 
-/-! ### Bounds and finiteness -/
+end Order
+
+/-! ### Bounds and intervals -/
+
+variable [PartialOrder P] [PartialOrder Q] [OrderTop P] [OrderBot Q]
 
 /-- If `P` has at least two elements, the least element of `P` is the least element of the join. -/
 instance instOrderBot {P : Type*} [PartialOrder P] [BoundedOrder P] [Nontrivial P] :
-    OrderBot (PosetJoin P Q) where
-  bot := inl ⟨⊥, bot_ne_top⟩
-  bot_le z := by
-    cases z with
-    | inl a => exact inl_le_inl.2 (bot_le (a := (a : P)))
-    | inr b => exact inl_le_inr _ _
+    OrderBot (PosetJoin P Q) :=
+  letI : OrderBot {x : P // x ≠ ⊤} := Subtype.orderBot bot_ne_top
+  inferInstanceAs (OrderBot ({x : P // x ≠ ⊤} ⊕ₗ {y : Q // y ≠ ⊥}))
 
 /-- If `Q` has at least two elements, the greatest element of `Q` is the greatest element of the
 join. -/
 instance instOrderTop {Q : Type*} [PartialOrder Q] [BoundedOrder Q] [Nontrivial Q] :
-    OrderTop (PosetJoin P Q) where
-  top := inr ⟨⊤, top_ne_bot⟩
-  le_top z := by
-    cases z with
-    | inl a => exact inl_le_inr _ _
-    | inr b => exact inr_le_inr.2 (le_top (a := (b : Q)))
+    OrderTop (PosetJoin P Q) :=
+  letI : OrderTop {y : Q // y ≠ ⊥} := Subtype.orderTop top_ne_bot
+  inferInstanceAs (OrderTop ({x : P // x ≠ ⊤} ⊕ₗ {y : Q // y ≠ ⊥}))
 
 /-- The join of two bounded posets with at least two elements each is bounded. -/
 instance instBoundedOrder {P Q : Type*} [PartialOrder P] [PartialOrder Q] [BoundedOrder P]
     [BoundedOrder Q] [Nontrivial P] [Nontrivial Q] : BoundedOrder (PosetJoin P Q) where
 
 theorem bot_eq_inl {P : Type*} [PartialOrder P] [BoundedOrder P] [Nontrivial P] :
-    (⊥ : PosetJoin P Q) = inl ⟨⊥, bot_ne_top⟩ := rfl
+    (⊥ : PosetJoin P Q) = inl ⟨⊥, bot_ne_top⟩ := (rfl)
 
 theorem top_eq_inr {Q : Type*} [PartialOrder Q] [BoundedOrder Q] [Nontrivial Q] :
-    (⊤ : PosetJoin P Q) = inr ⟨⊤, top_ne_bot⟩ := rfl
+    (⊤ : PosetJoin P Q) = inr ⟨⊤, top_ne_bot⟩ := (rfl)
 
-instance [DecidableEq P] [DecidableEq Q] : DecidableEq (PosetJoin P Q) :=
-  inferInstanceAs (DecidableEq ({x : P // x ≠ ⊤} ⊕ {y : Q // y ≠ ⊥}))
-
-instance [Fintype P] [Fintype Q] [DecidableEq P] [DecidableEq Q] : Fintype (PosetJoin P Q) :=
-  inferInstanceAs (Fintype ({x : P // x ≠ ⊤} ⊕ {y : Q // y ≠ ⊥}))
-
-instance [Finite P] [Finite Q] : Finite (PosetJoin P Q) :=
-  inferInstanceAs (Finite ({x : P // x ≠ ⊤} ⊕ {y : Q // y ≠ ⊥}))
-
-instance [LocallyFiniteOrder P] [LocallyFiniteOrder Q] [DecidableEq P] [DecidableEq Q] :
-    LocallyFiniteOrder (PosetJoin P Q) :=
+instance [LocallyFiniteOrder P] [LocallyFiniteOrder Q] [DecidablePred fun x : P => x ≠ ⊤]
+    [DecidablePred fun y : Q => y ≠ ⊥] : LocallyFiniteOrder (PosetJoin P Q) :=
   inferInstanceAs (LocallyFiniteOrder ({x : P // x ≠ ⊤} ⊕ₗ {y : Q // y ≠ ⊥}))
 
 section Icc
@@ -230,22 +250,21 @@ variable [LocallyFiniteOrder P] [LocallyFiniteOrder Q] [DecidableEq P] [Decidabl
 
 /-- An interval between two elements of the first part of the join lies in the first part. -/
 theorem Icc_inl_inl (a b : {x : P // x ≠ ⊤}) :
-    Icc (inl a : PosetJoin P Q) (inl b) = (Icc a b).image inl := by
-  ext z
-  cases z <;> simp
+    Icc (inl a : PosetJoin P Q) (inl b) = (Icc a b).image inl :=
+  (Sum.Lex.Icc_inl_inl a b).trans (map_eq_image _ _)
 
 /-- An interval between two elements of the second part of the join lies in the second part. -/
 theorem Icc_inr_inr (a b : {y : Q // y ≠ ⊥}) :
-    Icc (inr a : PosetJoin P Q) (inr b) = (Icc a b).image inr := by
-  ext z
-  cases z <;> simp
+    Icc (inr a : PosetJoin P Q) (inr b) = (Icc a b).image inr :=
+  (Sum.Lex.Icc_inr_inr a b).trans (map_eq_image _ _)
 
 /-- An interval from the first part of the join to the second consists of the elements above its
 lower end in the first part and of those below its upper end in the second part. -/
 theorem Icc_inl_inr (a : {x : P // x ≠ ⊤}) (b : {y : Q // y ≠ ⊥}) :
     Icc (inl a : PosetJoin P Q) (inr b) = (Ici a).image inl ∪ (Iic b).image inr := by
-  ext z
-  cases z <;> simp
+  refine (Sum.Lex.Icc_inl_inr a b).trans ?_
+  rw [map_disjSum, disjUnion_eq_union, map_eq_image, map_eq_image]
+  rfl
 
 end Icc
 
@@ -291,8 +310,9 @@ section Grade
 
 variable [GradeOrder ℕ P] [GradeMinOrder ℕ Q]
 
-/-- The join of graded posets is graded: by the grade of `P` on `P \ {⊤}`, and by `p - 1` plus
-the grade of `Q` on `Q \ {⊥}`, where `p` is the rank of `P`. -/
+/-- If `P` and `Q` are graded and the least element of `Q` has grade `0`, then the join is graded:
+by the grade of `P` on `P \ {⊤}`, and by `p - 1` plus the grade of `Q` on `Q \ {⊥}`, where `p` is
+the rank of `P`. -/
 instance instGradeOrder : GradeOrder ℕ (PosetJoin P Q) where
   grade z := Sum.elim (fun a : {x : P // x ≠ ⊤} => grade ℕ (a : P))
     (fun b : {y : Q // y ≠ ⊥} => grade ℕ (⊤ : P) - 1 + grade ℕ (b : Q)) (equivSum z)

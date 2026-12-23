@@ -7,19 +7,20 @@ module
 
 public import TauCeti.Order.Grade.FlagVector
 public import TauCeti.Order.PosetJoin.Basic
-import Mathlib.Data.Finset.Sum
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Data.Finset.Image
 
 /-!
 # Flag vectors of the join of two graded posets
 
 Let `P` be a graded poset with a greatest element, of rank `p`, and `Q` a graded poset with a
-least element. A chain of the join `P * Q` is a chain of `P \ {⊤}` followed by a chain of
-`Q \ {⊥}`, and every such pair forms a chain. A set of grades of the join is uniquely a union
-`S₁ ∪ (S₂ + (p - 1))` with `S₁ ⊆ [0, p - 1]` and `S₂ ⊆ [1, ∞)`. Hence the flag f-vector and the
+least element, of grade `0`. A chain of the join `P * Q` is a chain of `P \ {⊤}` followed by a
+chain of `Q \ {⊥}`, and every such pair forms a chain. A set of grades of the join is uniquely a
+union `S₁ ∪ (S₂ + (p - 1))` with `S₁ ⊆ [0, p)` and `S₂ ⊆ [1, ∞)`. Hence the flag f-vector and the
 flag h-vector of the join are products of those of `P` and `Q`. This is the statement on
-coefficients behind the multiplicativity of the ab-index, `Ψ_{P * Q} = Ψ_P Ψ_Q`.
+coefficients behind the multiplicativity of the ab-index, `Ψ_{P * Q} = Ψ_P Ψ_Q`, for finite bounded
+graded posets `P` and `Q` of positive rank.
 
 ## Main results
 
@@ -62,32 +63,8 @@ variable [GradeOrder ℕ P] [GradeMinOrder ℕ Q] {S₁ S₂ : Finset ℕ}
 private theorem mem_image_grade_iff {C : Finset (PosetJoin P Q)} {i : ℕ} :
     i ∈ C.image (grade ℕ) ↔ (∃ a, inl a ∈ C ∧ grade ℕ (a : P) = i) ∨
       ∃ b, inr b ∈ C ∧ grade ℕ (⊤ : P) - 1 + grade ℕ (b : Q) = i := by
-  rw [mem_image]
-  constructor
-  · rintro ⟨z, hz, rfl⟩
-    cases z with
-    | inl a => exact Or.inl ⟨a, hz, (grade_inl a).symm⟩
-    | inr b => exact Or.inr ⟨b, hz, (grade_inr b).symm⟩
-  · rintro (⟨a, ha, rfl⟩ | ⟨b, hb, rfl⟩)
-    · exact ⟨_, ha, grade_inl a⟩
-    · exact ⟨_, hb, grade_inr b⟩
-
-private theorem grade_inl_mem_iff (h₂ : 0 ∉ S₂) (a : {x : P // x ≠ ⊤}) :
-    grade ℕ (a : P) ∈ S₁ ∪ S₂.image (· + (grade ℕ (⊤ : P) - 1)) ↔ grade ℕ (a : P) ∈ S₁ := by
-  have ha := grade_strictMono (𝕆 := ℕ) (lt_top_iff_ne_top.2 a.property)
-  simp only [mem_union, mem_image, or_iff_left_iff_imp, forall_exists_index, and_imp]
-  intro i hi hia
-  have : i ≠ 0 := fun h => h₂ (h ▸ hi)
-  omega
-
-private theorem grade_inr_mem_iff (h₁ : ∀ i ∈ S₁, i < grade ℕ (⊤ : P)) (b : {y : Q // y ≠ ⊥}) :
-    grade ℕ (⊤ : P) - 1 + grade ℕ (b : Q) ∈ S₁ ∪ S₂.image (· + (grade ℕ (⊤ : P) - 1)) ↔
-      grade ℕ (b : Q) ∈ S₂ := by
-  have hb := grade_strictMono (𝕆 := ℕ) (bot_lt_iff_ne_bot.2 b.property)
-  rw [mem_union, add_comm, (add_left_injective (grade ℕ (⊤ : P) - 1)).mem_finset_image]
-  refine or_iff_right fun h => ?_
-  have := h₁ _ h
-  omega
+  rw [mem_image, (equivSum (P := P) (Q := Q)).exists_congr_left, Sum.exists]
+  simp only [equivSum_symm_inl, equivSum_symm_inr, grade_inl, grade_inr]
 
 /-- A finite subset `C` of the join has grade set `S₁ ∪ (S₂ + (p - 1))` exactly when its two parts
 have grade sets `S₁` in `P` and `S₂` in `Q`. -/
@@ -96,6 +73,8 @@ private theorem image_grade_eq_iff (h₁ : ∀ i ∈ S₁, i < grade ℕ (⊤ : 
     C.image (grade ℕ) = S₁ ∪ S₂.image (· + (grade ℕ (⊤ : P) - 1)) ↔
       (finsetEquiv C).1.image (fun a : {x : P // x ≠ ⊤} => grade ℕ (a : P)) = S₁ ∧
         (finsetEquiv C).2.image (fun b : {y : Q // y ≠ ⊥} => grade ℕ (b : Q)) = S₂ := by
+  have hlt (a : {x : P // x ≠ ⊤}) : grade ℕ (a : P) < grade ℕ (⊤ : P) :=
+    grade_strictMono (lt_top_iff_ne_top.2 a.property)
   have hpos (b : {y : Q // y ≠ ⊥}) : 0 < grade ℕ (b : Q) :=
     bot_le.trans_lt (grade_strictMono (bot_lt_iff_ne_bot.2 b.property))
   constructor
@@ -104,7 +83,8 @@ private theorem image_grade_eq_iff (h₁ : ∀ i ∈ S₁, i < grade ℕ (⊤ : 
     · simp only [mem_image, mem_finsetEquiv_fst]
       constructor
       · rintro ⟨a, ha, rfl⟩
-        exact (grade_inl_mem_iff h₂ a).1 (h ▸ mem_image_grade_iff.2 (Or.inl ⟨a, ha, rfl⟩))
+        exact (mem_union_image_add_iff_of_le h₂ (Nat.le_sub_one_of_lt (hlt a))).1
+          (h ▸ mem_image_grade_iff.2 (Or.inl ⟨a, ha, rfl⟩))
       · intro hi
         obtain h' | ⟨b, -, hb⟩ := mem_image_grade_iff.1 (h ▸ mem_union_left _ hi)
         · exact h'
@@ -114,11 +94,12 @@ private theorem image_grade_eq_iff (h₁ : ∀ i ∈ S₁, i < grade ℕ (⊤ : 
     · simp only [mem_image, mem_finsetEquiv_snd]
       constructor
       · rintro ⟨b, hb, rfl⟩
-        exact (grade_inr_mem_iff h₁ b).1 (h ▸ mem_image_grade_iff.2 (Or.inr ⟨b, hb, rfl⟩))
+        exact (add_mem_union_image_add_iff (fun j hj => Nat.le_sub_one_of_lt (h₁ j hj)) (hpos b)).1
+          (h ▸ mem_image_grade_iff.2 (Or.inr ⟨b, hb, add_comm _ _⟩))
       · intro hi
         obtain ⟨a, -, ha⟩ | ⟨b, hb, hbi⟩ :=
           mem_image_grade_iff.1 (h ▸ mem_union_right _ (mem_image_of_mem _ hi))
-        · have := grade_strictMono (𝕆 := ℕ) (lt_top_iff_ne_top.2 a.property)
+        · have := hlt a
           have : i ≠ 0 := fun h => h₂ (h ▸ hi)
           omega
         · exact ⟨b, hb, by omega⟩
@@ -128,7 +109,7 @@ private theorem image_grade_eq_iff (h₁ : ∀ i ∈ S₁, i < grade ℕ (⊤ : 
     simp only [mem_union, mem_image, mem_finsetEquiv_fst, mem_finsetEquiv_snd,
       exists_exists_and_eq_and, add_comm (grade ℕ (⊤ : P) - 1)]
 
-/-- **The flag f-vector of a join.** If `P` has rank `p`, then for `S₁ ⊆ [0, p - 1]` and
+/-- **The flag f-vector of a join.** If `P` has rank `p`, then for `S₁ ⊆ [0, p)` and
 `S₂ ⊆ [1, ∞)`, `α_{P * Q}(S₁ ∪ (S₂ + (p - 1))) = α_P(S₁) α_Q(S₂)`. -/
 theorem flagF_union_image_add (h₁ : ∀ i ∈ S₁, i < grade ℕ (⊤ : P)) (h₂ : 0 ∉ S₂) :
     flagF (PosetJoin P Q) (S₁ ∪ S₂.image (· + (grade ℕ (⊤ : P) - 1))) =
@@ -146,7 +127,7 @@ theorem flagF_union_image_add (h₁ : ∀ i ∈ S₁, i < grade ℕ (⊤ : P)) (
   · rintro x hx rfl
     exact (h₁ _ hx).false
 
-/-- **The flag h-vector of a join.** If `P` has rank `p`, then for `S₁ ⊆ [0, p - 1]` and
+/-- **The flag h-vector of a join.** If `P` has rank `p`, then for `S₁ ⊆ [0, p)` and
 `S₂ ⊆ [1, ∞)`, `β_{P * Q}(S₁ ∪ (S₂ + (p - 1))) = β_P(S₁) β_Q(S₂)`. -/
 theorem flagH_union_image_add (h₁ : ∀ i ∈ S₁, i < grade ℕ (⊤ : P)) (h₂ : 0 ∉ S₂) :
     flagH (PosetJoin P Q) (S₁ ∪ S₂.image (· + (grade ℕ (⊤ : P) - 1))) =

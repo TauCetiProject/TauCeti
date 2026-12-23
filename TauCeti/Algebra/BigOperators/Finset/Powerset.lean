@@ -15,6 +15,7 @@ public import TauCeti.Algebra.GroupWithZero.Indicator
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Data.Finset.Sups
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Order.Preorder.Finite
 
@@ -168,19 +169,12 @@ Generalizes `sum_powerset_union_image_add` in `EnumerativeCombinatorics/Poset/Jo
 theorem prod_powerset_union [DecidableEq α] {s t : Finset α} (h : Disjoint s t)
     (f : Finset α → β) :
     ∏ u ∈ (s ∪ t).powerset, f u = ∏ u ∈ s.powerset, ∏ v ∈ t.powerset, f (u ∪ v) := by
-  rw [← prod_product']
-  refine (prod_bij' (fun x _ => x.1 ∪ x.2) (fun u _ => (u ∩ s, u ∩ t)) ?_ ?_ ?_ ?_ ?_).symm
-  all_goals simp only [mem_product, mem_powerset, Prod.forall, Prod.mk.injEq, and_imp]
-  · exact fun a b ha hb => union_subset_union ha hb
-  · exact fun u _ => ⟨inter_subset_right, inter_subset_right⟩
-  · intro a b ha hb
-    rw [union_inter_distrib_right, union_inter_distrib_right, inter_eq_left.2 ha,
-      inter_eq_left.2 hb, disjoint_iff_inter_eq_empty.1 (h.symm.mono_left hb),
-      disjoint_iff_inter_eq_empty.1 (h.mono_left ha), union_empty, empty_union]
-    exact ⟨rfl, rfl⟩
-  · intro u hu
-    rw [← inter_union_distrib_left, inter_eq_left.2 hu]
-  · simp
+  have hinj : Set.InjOn (fun x : Finset α × Finset α => x.1 ⊔ x.2)
+      (s.powerset ×ˢ t.powerset : Set (Finset α × Finset α)) := by
+    rw [← card_sups_iff, ← powerset_union, card_powerset, card_union_of_disjoint h, pow_add,
+      card_powerset, card_powerset]
+  rw [powerset_union, ← image_sup_product, prod_image (by rwa [coe_product]), prod_product]
+  rfl
 
 /-- A product over the `n + 1`-element subsets of `insert a s`, with `a ∉ s`, is the product over
 the `n + 1`-element subsets of `s` times the product over the sets `insert a t` with `t` an

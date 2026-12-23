@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
-public import Mathlib.Order.Grade
 public import TauCeti.Algebra.Ring.Parity
 
 /-!
@@ -20,8 +19,11 @@ both convolution inverse identities, for example in signed incidence inversion.
 A graded poset is *Eulerian* when `μ(s, t) = (-1)^(ρ t - ρ s)` for all `s ≤ t`, where `ρ` is its
 grade, that is, when the Möbius function is the sign twist of the zeta function. Since the Möbius
 function is the inverse of the zeta function, this says that `∑_{u ∈ [s, t]} (-1)^(ρ u) = 0` for
-all `s < t` (`TauCeti.forall_mu_eq_neg_one_pow_iff`). Over `ℤ` this means that every interval with
-more than one element has as many elements of even grade as of odd grade.
+all `s < t` (`TauCeti.forall_mu_eq_neg_one_pow_iff`, for any monotone `ρ`). Over `ℤ` this means
+that every interval with more than one element has as many elements of even grade as of odd grade.
+Removing the greatest or the least element from such an interval leaves a sum that is minus the
+sign of the removed element (`TauCeti.sum_Ici_ne_top_neg_one_pow`,
+`TauCeti.sum_Iic_ne_bot_neg_one_pow`).
 
 ## References
 
@@ -98,31 +100,32 @@ theorem incidenceSignTwist_apply_of_le (ρ : α → ℕ) (f : IncidenceAlgebra R
     incidenceSignTwist ρ f a b = (-1) ^ (ρ b - ρ a) * f a b := by
   rw [incidenceSignTwist_apply, TauCeti.neg_one_pow_add_eq_sub hab]
 
-/-- **Eulerian posets by alternating sums.** In a locally finite graded poset, the Möbius function
-is `μ(s, t) = (-1)^(ρ t - ρ s)` for all `s ≤ t` if and only if `∑_{u ∈ [s, t]} (-1)^(ρ u) = 0` for
-all `s < t`, where `ρ` is the grade. -/
+/-- **Eulerian posets by alternating sums.** Let `ρ` be a monotone natural-valued function on a
+locally finite poset, for example the grade of a graded poset. The Möbius function is
+`μ(s, t) = (-1)^(ρ t - ρ s)` for all `s ≤ t` if and only if `∑_{u ∈ [s, t]} (-1)^(ρ u) = 0` for all
+`s < t`. -/
 theorem forall_mu_eq_neg_one_pow_iff {α : Type*} [PartialOrder α] [LocallyFiniteOrder α]
-    [DecidableEq α] [GradeOrder ℕ α] :
-    (∀ s t : α, s ≤ t → mu R s t = (-1) ^ (grade ℕ t - grade ℕ s)) ↔
-      ∀ s t : α, s < t → ∑ u ∈ Finset.Icc s t, (-1 : R) ^ grade ℕ u = 0 := by
+    [DecidableEq α] {ρ : α → ℕ} (hρ : Monotone ρ) :
+    (∀ s t : α, s ≤ t → mu R s t = (-1) ^ (ρ t - ρ s)) ↔
+      ∀ s t : α, s < t → ∑ u ∈ Finset.Icc s t, (-1 : R) ^ ρ u = 0 := by
   classical
   have hmul (s t : α) :
-      (incidenceSignTwist (grade ℕ) (zeta R) * zeta R : IncidenceAlgebra R α) s t =
-        (-1) ^ grade ℕ s * ∑ u ∈ Finset.Icc s t, (-1 : R) ^ grade ℕ u := by
+      (incidenceSignTwist ρ (zeta R) * zeta R : IncidenceAlgebra R α) s t =
+        (-1) ^ ρ s * ∑ u ∈ Finset.Icc s t, (-1 : R) ^ ρ u := by
     rw [IncidenceAlgebra.mul_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun u hu => ?_
     rw [incidenceSignTwist_apply, zeta_of_le (Finset.mem_Icc.1 hu).1,
       zeta_of_le (Finset.mem_Icc.1 hu).2, mul_one, mul_one, pow_add]
   constructor
   · intro h s t hst
-    have hmu : incidenceSignTwist (grade ℕ) (zeta R) = (mu R : IncidenceAlgebra R α) := by
+    have hmu : incidenceSignTwist ρ (zeta R) = (mu R : IncidenceAlgebra R α) := by
       ext a b hab
-      rw [incidenceSignTwist_apply_of_le _ _ (grade_mono hab), zeta_of_le hab, mul_one, h a b hab]
+      rw [incidenceSignTwist_apply_of_le _ _ (hρ hab), zeta_of_le hab, mul_one, h a b hab]
     have h0 := hmul s t
     rw [hmu, mu_mul_zeta, IncidenceAlgebra.one_apply, ite_eq_right hst.ne] at h0
-    simpa using (congrArg ((-1 : R) ^ grade ℕ s * ·) h0).symm
+    simpa using (congrArg ((-1 : R) ^ ρ s * ·) h0).symm
   · intro h s t hst
-    have hmu : incidenceSignTwist (grade ℕ) (zeta R) = (mu R : IncidenceAlgebra R α) := by
+    have hmu : incidenceSignTwist ρ (zeta R) = (mu R : IncidenceAlgebra R α) := by
       refine left_inv_eq_right_inv ?_ zeta_mul_mu
       ext a b hab
       rw [hmul, IncidenceAlgebra.one_apply]
@@ -130,6 +133,32 @@ theorem forall_mu_eq_neg_one_pow_iff {α : Type*} [PartialOrder α] [LocallyFini
       · subst heq
         rw [Finset.Icc_self, Finset.sum_singleton, neg_one_pow_mul_neg_one_pow]
       · rw [h a b (lt_of_le_of_ne hab heq), mul_zero]
-    rw [← hmu, incidenceSignTwist_apply_of_le _ _ (grade_mono hst), zeta_of_le hst, mul_one]
+    rw [← hmu, incidenceSignTwist_apply_of_le _ _ (hρ hst), zeta_of_le hst, mul_one]
+
+/-- If `∑_{a ≤ x} (-1)^(ρ x) = 0`, then the sum over the elements `x ≥ a` other than `⊤` is
+`-(-1)^(ρ ⊤)`. In an Eulerian poset with grade `ρ`, this applies to every `a ≠ ⊤`. -/
+theorem sum_Ici_ne_top_neg_one_pow {α : Type*} [Preorder α] [OrderTop α] [LocallyFiniteOrderTop α]
+    [DecidablePred fun x : α => x ≠ ⊤] {ρ : α → ℕ} {a : {x : α // x ≠ ⊤}}
+    (h : ∑ x ∈ Finset.Ici (a : α), (-1 : R) ^ ρ x = 0) :
+    ∑ x ∈ Finset.Ici a, (-1 : R) ^ ρ x = -(-1) ^ ρ ⊤ := by
+  classical
+  have he : {x ∈ Finset.Ici (a : α) | x ≠ ⊤} = (Finset.Ici (a : α)).erase ⊤ := by
+    ext x
+    simp [and_comm]
+  rw [Finset.subtype_Ici_eq, Finset.sum_subtype_eq_sum_filter (fun x : α => (-1 : R) ^ ρ x), he,
+    Finset.sum_erase_eq_sub (Finset.mem_Ici.2 le_top), h, zero_sub]
+
+/-- If `∑_{y ≤ b} (-1)^(ρ y) = 0`, then the sum over the elements `y ≤ b` other than `⊥` is
+`-(-1)^(ρ ⊥)`. In an Eulerian poset with grade `ρ`, this applies to every `b ≠ ⊥`. -/
+theorem sum_Iic_ne_bot_neg_one_pow {α : Type*} [Preorder α] [OrderBot α] [LocallyFiniteOrderBot α]
+    [DecidablePred fun y : α => y ≠ ⊥] {ρ : α → ℕ} {b : {y : α // y ≠ ⊥}}
+    (h : ∑ y ∈ Finset.Iic (b : α), (-1 : R) ^ ρ y = 0) :
+    ∑ y ∈ Finset.Iic b, (-1 : R) ^ ρ y = -(-1) ^ ρ ⊥ := by
+  classical
+  have he : {y ∈ Finset.Iic (b : α) | y ≠ ⊥} = (Finset.Iic (b : α)).erase ⊥ := by
+    ext y
+    simp [and_comm]
+  rw [Finset.subtype_Iic_eq, Finset.sum_subtype_eq_sum_filter (fun y : α => (-1 : R) ^ ρ y), he,
+    Finset.sum_erase_eq_sub (Finset.mem_Iic.2 bot_le), h, zero_sub]
 
 end TauCeti
