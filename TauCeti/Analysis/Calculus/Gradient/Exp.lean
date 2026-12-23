@@ -19,16 +19,15 @@ both sides vanish. Combined with `TauCeti.gradient_const_mul`, this yields the s
 `∇ (fun y ↦ exp (c * φ y)) x = (c * exp (c * φ x)) • ∇ φ x` for any `c : ℝ`.
 
 This is the Euclidean analogue of `Manifold.mgradient_exp_const_mul` (without a differentiability
-hypothesis), and specializes to `TauCeti.gradient_exp_inner` (the case `φ = inner ℝ u`),
-which is proved here from it.
+hypothesis), and specializes to `TauCeti.gradient_exp_inner` (the case `φ = inner ℝ u`).
 
 ## Main results
 
 * `TauCeti.gradient_exp`: unconditional gradient chain rule for `y ↦ exp (φ y)`.
 * `TauCeti.gradient_exp_const_mul`: unconditional gradient chain rule for `y ↦ exp (c * φ y)`.
 * `TauCeti.gradient_exp_inner`: the gradient of the exponential barrier `y ↦ exp (α ⟪u, y⟫)`.
-* `TauCeti.norm_gradient_exp_const_mul_le`: pointwise gradient norm bound
-  `‖∇ (fun y ↦ exp (c * φ y)) x‖ ≤ c * exp (c * M) * L` for `0 ≤ c`, `φ x ≤ M`, `‖∇ φ x‖ ≤ L`.
+* `TauCeti.norm_gradient_exp_const_mul`: the gradient norm identity
+  `‖∇ (fun y ↦ exp (c * φ y)) x‖ = |c| * exp (c * φ x) * ‖∇ φ x‖`.
 -/
 
 public section
@@ -55,7 +54,7 @@ sides vanish. -/
 
 /-- Pointwise gradient chain rule for an exponential weight `y ↦ exp (c * φ y)`:
 `∇ (fun y ↦ exp (c * φ y)) x = (c * exp (c * φ x)) • ∇ φ x`, with no differentiability
-hypothesis on `φ`. Derived from `TauCeti.gradient_exp` and `TauCeti.gradient_const_mul`.
+hypothesis on `φ`.
 
 This is the Euclidean analogue of `Manifold.mgradient_exp_const_mul` (without a differentiability
 hypothesis), and specializes to `TauCeti.gradient_exp_inner` (the case `φ = inner ℝ u`).
@@ -70,13 +69,12 @@ theorem gradient_exp_inner (α : ℝ) (u x : E) :
     ∇ (fun y : E ↦ Real.exp (α * ⟪u, y⟫)) x = (α * Real.exp (α * ⟪u, x⟫)) • u := by
   rw [gradient_exp_const_mul, gradient_inner_const_left]
 
-/-- Pointwise gradient norm bound for an exponential weight `y ↦ exp (c * φ y)` when `0 ≤ c`,
-`φ x ≤ M`, and `‖∇ φ x‖ ≤ L`. -/
-theorem norm_gradient_exp_const_mul_le {φ : E → ℝ} {c M L : ℝ} {x : E} (hc : 0 ≤ c)
-    (hφ : φ x ≤ M) (hgrad : ‖∇ φ x‖ ≤ L) :
-    ‖∇ (fun y ↦ Real.exp (c * φ y)) x‖ ≤ c * Real.exp (c * M) * L := by
-  rw [gradient_exp_const_mul, norm_smul, Real.norm_eq_abs,
-    abs_of_nonneg (mul_nonneg hc (Real.exp_nonneg _))]
-  gcongr
+/-- Pointwise gradient norm of an exponential weight `y ↦ exp (c * φ y)`:
+`‖∇ (fun y ↦ exp (c * φ y)) x‖ = |c| * exp (c * φ x) * ‖∇ φ x‖`, with no differentiability
+hypothesis on `φ`. -/
+theorem norm_gradient_exp_const_mul (φ : E → ℝ) (c : ℝ) (x : E) :
+    ‖∇ (fun y ↦ Real.exp (c * φ y)) x‖ = |c| * Real.exp (c * φ x) * ‖∇ φ x‖ := by
+  rw [gradient_exp_const_mul, norm_smul, norm_mul, Real.norm_of_nonneg (Real.exp_nonneg _),
+    Real.norm_eq_abs]
 
 end TauCeti

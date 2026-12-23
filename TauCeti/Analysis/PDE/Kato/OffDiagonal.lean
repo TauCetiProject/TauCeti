@@ -115,8 +115,7 @@ a.e., `‖w x‖ ≤ Lam * ‖gu x‖` a.e., `‖∇ φ x‖ ≤ 1` a.e., the we
 the weighted form integrand are integrable with respect to `μ`, and the weighted gradient density
 `ψ ‖gu‖²` is a.e. strongly measurable with respect to `μ`, then
 `(3 / 4) * ∫ ψ ‖u‖² + (3 * lam / 4) * t² * ∫ ψ ‖gu‖² ≤ ∫ ψ ‖u‖² + t² * ∫ Re ⟪w, ψ • gu + u • ∇ψ⟫`.
-Integrability of `(3 * lam / 4) * t² * (ψ ‖gu‖²)` (and hence of `ψ ‖gu‖²` whenever `0 < lam` and
-`t ≠ 0`) is deduced from `hgu_meas` and the pointwise domination rather than assumed.
+The weighted gradient density need not be assumed integrable; a.e. strong measurability suffices.
 
 This is the energy step of Davies' exponential-conjugation argument for off-diagonal bounds of
 the resolvent of a uniformly elliptic operator `L = -div A ∇`. With `w = A ∇u` and `gu = ∇u`,
