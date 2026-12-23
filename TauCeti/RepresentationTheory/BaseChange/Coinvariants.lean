@@ -79,7 +79,11 @@ def coinvariantsBaseChangeEquiv (ρ : Representation R G V) :
 theorem coinvariantsBaseChangeEquiv_tmul_mk (ρ : Representation R G V) (a : A) (v : V) :
     coinvariantsBaseChangeEquiv A ρ (a ⊗ₜ[R] Coinvariants.mk ρ v) =
       Coinvariants.mk (ρ.baseChange A) (a ⊗ₜ[R] v) :=
-  (rfl)
+  have h := (coinvariantsKer_baseChange A ρ).symm
+  -- `Coinvariants` is by definition the quotient by `Coinvariants.ker`, with `mk` as quotient map.
+  (congrArg (Submodule.quotEquivOfEq _ _ h)
+    (AlgebraTensorModule.tensorQuotientEquiv_apply_tmul A R A (Coinvariants.ker ρ) a v)).trans
+      (Submodule.quotEquivOfEq_mk _ _ h (a ⊗ₜ[R] v))
 
 /-- The inverse of the comparison sends `[a ⊗ v]` to `a ⊗ [v]`. -/
 @[simp]
@@ -217,6 +221,7 @@ theorem quotientToCoinvariantsExtendScalarsIso_hom_app_hom_tmul_mk (V : Rep.{max
     ((quotientToCoinvariantsExtendScalarsIso B S).hom.app V).hom
         (b ⊗ₜ[A] Coinvariants.mk (V.ρ.comp S.subtype) v) =
       Coinvariants.mk ((V.ρ.baseChange B).comp S.subtype) (b ⊗ₜ[A] v) :=
+  -- The component at `V` is `mkIso` of the equivalence, so the two have the same underlying map.
   quotientToCoinvariantsBaseChangeEquiv_tmul_mk B V.ρ S b v
 
 /-- The inverse of the component of the comparison at `V` sends `[b ⊗ v]` to `b ⊗ [v]`. -/
@@ -225,6 +230,7 @@ theorem quotientToCoinvariantsExtendScalarsIso_inv_app_hom_mk_tmul (V : Rep.{max
     ((quotientToCoinvariantsExtendScalarsIso B S).inv.app V).hom
         (Coinvariants.mk ((V.ρ.baseChange B).comp S.subtype) (b ⊗ₜ[A] v)) =
       b ⊗ₜ[A] Coinvariants.mk (V.ρ.comp S.subtype) v :=
+  -- The component at `V` is `mkIso` of the equivalence, so the inverses have the same map.
   quotientToCoinvariantsBaseChangeEquiv_symm_mk_tmul B V.ρ S b v
 
 end Rep
