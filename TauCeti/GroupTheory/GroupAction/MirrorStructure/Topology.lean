@@ -103,22 +103,32 @@ theorem isClosedEmbedding_point [T2Space M.Unfolding] (g : G) : IsClosedEmbeddin
   Function.LeftInverse.isClosedEmbedding (f := M.proj) (fun _ => M.proj_point g _)
     M.continuous_proj (M.continuous_point g)
 
+/-- If the isotropy groups of the points of an open set `W` lie in a subgroup `H`, the points
+`[k, y]` with `y ∈ W` and `k` in a fixed left coset `c H` form an open set. -/
+private theorem isOpen_setOf_mem_coset {H : Subgroup G} {W : Set Q} (hW : IsOpen W)
+    (hWH : ∀ y ∈ W, M.isotropy y ≤ H) (c : G) :
+    IsOpen {p | ∃ k, c⁻¹ * k ∈ H ∧ ∃ y ∈ W, M.point k y = p} := by
+  refine M.isOpen_unfolding_iff.2 fun k' => ?_
+  have : M.point k' ⁻¹' {p | ∃ k, c⁻¹ * k ∈ H ∧ ∃ y ∈ W, M.point k y = p} =
+      W ∩ {_y | c⁻¹ * k' ∈ H} := by
+    ext y
+    simp only [mem_preimage, mem_ofPred_eq, mem_inter_iff, point_eq_point_iff]
+    constructor
+    · rintro ⟨k, hk, z, hz, rfl, hkk'⟩
+      exact ⟨hz, by simpa [mul_assoc] using mul_mem hk (hWH z hz hkk')⟩
+    · rintro ⟨hy, hk'⟩
+      exact ⟨k', hk', y, hy, rfl, by simp [one_mem]⟩
+  rw [this]
+  exact hW.inter isOpen_const
+
 /-- If no point of the open set `U` has a nontrivial isotropy group (for instance, `U` meets no
 mirror), the image of `U` in each copy is open. -/
 theorem isOpen_image_point {U : Set Q} (hU : IsOpen U) (hU' : ∀ x ∈ U, M.isotropy x = ⊥)
     (g : G) : IsOpen (M.point g '' U) := by
-  refine M.isOpen_unfolding_iff.2 fun k => ?_
-  have : M.point k ⁻¹' (M.point g '' U) = U ∩ {_x | g = k} := by
-    ext y
-    simp only [mem_preimage, mem_image, point_eq_point_iff, mem_inter_iff, mem_ofPred_eq]
-    constructor
-    · rintro ⟨x, hx, rfl, hgk⟩
-      rw [hU' x hx, Subgroup.mem_bot, inv_mul_eq_one] at hgk
-      exact ⟨hx, hgk⟩
-    · rintro ⟨hy, rfl⟩
-      exact ⟨y, hy, rfl, by simp [one_mem]⟩
-  rw [this]
-  exact hU.inter isOpen_const
+  have := M.isOpen_setOf_mem_coset hU (fun x hx => (hU' x hx).le) g
+  -- the coset `g ⊥` is `{g}`, so the open set of the lemma is `{p | ∃ y ∈ U, M.point g y = p}`.
+  simp only [Subgroup.mem_bot, inv_mul_eq_one, exists_eq_left'] at this
+  exact this
 
 /-- On an open set `U` of points with trivial isotropy group, each copy `x ↦ [g, x]` is an open
 embedding. For a billiard table this is the copy of the interior of the table. -/
@@ -228,24 +238,6 @@ theorem connectedSpace_unfolding_iff :
       exact mem_connectedComponent
 
 /-! ### Separation -/
-
-/-- Near a point `x` whose neighbours have isotropy groups in `G_x`, the points `[k, y]` with `y`
-close to `x` and `k` in a fixed left coset `c G_x` form an open set. -/
-private theorem isOpen_setOf_mem_coset {x : Q} {W : Set Q} (hW : IsOpen W)
-    (hWx : ∀ y ∈ W, M.isotropy y ≤ M.isotropy x) (c : G) :
-    IsOpen {p | ∃ k, c⁻¹ * k ∈ M.isotropy x ∧ ∃ y ∈ W, M.point k y = p} := by
-  refine M.isOpen_unfolding_iff.2 fun k' => ?_
-  have : M.point k' ⁻¹' {p | ∃ k, c⁻¹ * k ∈ M.isotropy x ∧ ∃ y ∈ W, M.point k y = p} =
-      W ∩ {_y | c⁻¹ * k' ∈ M.isotropy x} := by
-    ext y
-    simp only [mem_preimage, mem_ofPred_eq, mem_inter_iff, point_eq_point_iff]
-    constructor
-    · rintro ⟨k, hk, z, hz, rfl, hkk'⟩
-      exact ⟨hz, by simpa [mul_assoc] using mul_mem hk (hWx z hz hkk')⟩
-    · rintro ⟨hy, hk'⟩
-      exact ⟨k', hk', y, hy, rfl, by simp [one_mem]⟩
-  rw [this]
-  exact hW.inter isOpen_const
 
 /-- **The unfolding is Hausdorff** when `Q` is Hausdorff and, near every point `x`, the isotropy
 groups are contained in `G_x`. -/

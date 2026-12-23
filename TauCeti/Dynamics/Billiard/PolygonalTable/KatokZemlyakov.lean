@@ -39,8 +39,8 @@ structure of `S_P` has its two kinds of regular charts; the vertices of `P` give
   connected. For a rational table it is compact, by
   `TauCeti.MirrorStructure.compactSpace_unfolding`.
 * `TauCeti.PolygonalTable.isotropy_mirrorStructure_eq_bot_of_mem_interior`,
-  `TauCeti.PolygonalTable.isOpenEmbedding_point_interior`: over the interior no copies are glued,
-  and each copy of the interior is an open embedding into `S_P`.
+  `TauCeti.PolygonalTable.isOpenEmbedding_domRestrict_interior_point`: over the interior no
+  copies are glued, and each copy of the interior is an open embedding into `S_P`.
 * `TauCeti.PolygonalTable.mem_isotropy_mirrorStructure_iff_of_mem_sideInterior`,
   `TauCeti.PolygonalTable.point_eq_point_iff_of_mem_sideInterior`: over the relative interior of a
   side `S` the isotropy group is `{1, σ_S}`, so the copy `g` is glued exactly to the copy `g σ_S`.
@@ -81,11 +81,11 @@ theorem coe_reflection_mirrorStructure (s : T.Side) :
   (rfl)
 
 /-- Each side reflection is an involution of the reflection group. -/
-theorem reflection_mirrorStructure_sq (s : T.Side) : T.mirrorStructure.reflection s ^ 2 = 1 := by
-  ext z
-  simp only [pow_two, Subgroup.coe_mul, LinearIsometryEquiv.coe_mul, Function.comp_apply,
-    coe_reflection_mirrorStructure, Billiard.sideReflection_sideReflection]
-  rfl
+theorem reflection_mirrorStructure_sq (s : T.Side) : T.mirrorStructure.reflection s ^ 2 = 1 :=
+  Subtype.ext <| by
+    rw [pow_two, Subgroup.coe_mul, coe_reflection_mirrorStructure,
+      Billiard.sideReflection_eq_conjReflection_sq, Subgroup.coe_one]
+    exact Complex.conjReflection_mul_self _
 
 variable (T)
 
@@ -108,7 +108,7 @@ theorem closure_range_reflection_mirrorStructure :
   rw [MonoidHom.map_closure, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
   refine Eq.trans ?_ T.reflectionGroup_def.symm
   rw [Billiard.reflectionGroup_def, ← range_comp, ← range_comp]
-  rfl
+  simp only [Function.comp_def, Subgroup.coe_subtype, coe_reflection_mirrorStructure]
 
 /-- The Katok–Zemlyakov surface is connected: the table is connected, every side is nonempty, and
 the side reflections generate the reflection group. -/
@@ -134,7 +134,7 @@ theorem isotropy_mirrorStructure_eq_bot_of_mem_interior {x : T.carrier}
 variable (T) in
 /-- Each copy of the interior of the table is an open embedding into the Katok–Zemlyakov
 surface. -/
-theorem isOpenEmbedding_point_interior (g : T.reflectionGroup) :
+theorem isOpenEmbedding_domRestrict_interior_point (g : T.reflectionGroup) :
     IsOpenEmbedding ({x : T.carrier | (x : ℂ) ∈ interior T.carrier}.domRestrict
       (T.mirrorStructure.point g)) :=
   T.mirrorStructure.isOpenEmbedding_domRestrict_point
