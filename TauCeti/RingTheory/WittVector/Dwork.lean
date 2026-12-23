@@ -47,7 +47,6 @@ Witt vector Frobenius, it is the coefficient diagonal `W(k) → W(W(k))`, which 
 
 ## Main results
 
-* `WittVector.natCast_mem_nonZeroDivisors`: if `p` is a nonzerodivisor of `R`, it is one of `W(R)`.
 * `TruncatedWittVector.exists_ghostComponent_eq_iff`: Dwork's criterion for Witt vectors of
   length `n`.
 * `WittVector.natCast_dvd_iff_exists_ghostComponent_eq`,
@@ -123,15 +122,6 @@ namespace WittVector
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
 
 local notation "𝕎" => WittVector p
-
-/-- If `p` is a nonzerodivisor of `R`, then `p` is a nonzerodivisor of `W(R)`: multiplication by
-`p` acts on each ghost component, and the ghost map is injective. -/
-theorem natCast_mem_nonZeroDivisors (hp : (p : R) ∈ R⁰) : (p : 𝕎 R) ∈ (𝕎 R)⁰ :=
-  mem_nonZeroDivisors_iff_right.2 fun z hz ↦ TauCeti.WittVector.ghostMap_injective hp <|
-    funext fun n ↦ by
-      have h := congrArg (ghostComponent n) hz
-      rw [map_mul, map_natCast, map_zero] at h
-      rw [ghostMap_apply, map_zero, Pi.zero_apply, mem_nonZeroDivisors_iff_right.1 hp _ h]
 
 /-- **Divisibility by `p` through ghost components.** Let `p` be a nonzerodivisor of `R`. A Witt
 vector `x` over `R` is divisible by `p` if and only if its ghost components are `p` times those of a

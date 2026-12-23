@@ -73,7 +73,7 @@ to a `p`-torsion-free, `p`-adically separated `δ`-ring intertwines the Frobeniu
 
 * `TauCeti.instDeltaRingWittVector`: the `δ`-structure on `W(R)`, for every commutative ring `R`.
 * `TauCeti.frobenius_wittVector`: its Frobenius lift is the Witt vector Frobenius.
-* `TauCeti.WittVector.map_delta`, `TauCeti.WittVector.isDeltaMap_map`: coefficient maps `W(f)` are
+* `WittVector.map_delta`, `TauCeti.WittVector.isDeltaMap_map`: coefficient maps `W(f)` are
   `δ`-maps.
 * `WittVector.coeff_delta_eq_aeval`, `TauCeti.WittVector.delta_isPoly`: the coordinates of `δ x`
   are universal integer polynomials in those of `x`.
@@ -247,12 +247,13 @@ private theorem delta_eq_deltaFun (x : 𝕎 R) : delta p x = deltaFun x :=
 /-- **Coefficient maps are natural for `δ`**: `W(f) (δ x) = δ (W(f) x)` for every ring
 homomorphism `f : R →+* S`. -/
 @[simp]
-theorem map_delta (f : R →+* S) (x : 𝕎 R) : map f (delta p x) = delta p (map f x) :=
+theorem _root_.WittVector.map_delta (f : R →+* S) (x : 𝕎 R) :
+    map f (delta p x) = delta p (map f x) :=
   (deltaFun_map f x).symm
 
 /-- Coefficient maps `W(f) : W(R) → W(S)` are `δ`-maps. -/
 theorem isDeltaMap_map (f : R →+* S) : IsDeltaMap p (map f : 𝕎 R →+* 𝕎 S) :=
-  ⟨map_delta f⟩
+  ⟨_root_.WittVector.map_delta f⟩
 
 end WittVector
 
@@ -263,7 +264,7 @@ theorem _root_.WittVector.coeff_delta_eq_aeval (x : 𝕎 R) (n : ℕ) :
     (delta p x).coeff n =
       aeval x.coeff ((delta p (_root_.WittVector.mk p (X : ℕ → MvPolynomial ℕ ℤ))).coeff n) := by
   rw [aeval_eq_eval₂Hom, algebraMap_int_eq, ← _root_.WittVector.map_coeff,
-    TauCeti.WittVector.map_delta, _root_.WittVector.map_eval₂Hom_mk_X]
+    _root_.WittVector.map_delta, _root_.WittVector.map_eval₂Hom_mk_X]
 
 namespace WittVector
 
@@ -320,7 +321,7 @@ theorem delta_teichmuller_wittVector (x : R) :
       _root_.WittVector.map (eval₂Hom (Int.castRingHom R) fun _ ↦ x)
         (_root_.WittVector.teichmuller p (X ())) := by
     rw [_root_.WittVector.map_teichmuller, eval₂Hom_X']
-  rw [hx, ← WittVector.map_delta, hX, map_zero]
+  rw [hx, ← _root_.WittVector.map_delta, hX, map_zero]
 
 namespace WittVector
 

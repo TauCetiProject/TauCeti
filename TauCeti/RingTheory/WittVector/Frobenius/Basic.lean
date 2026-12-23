@@ -206,9 +206,9 @@ theorem isFrobeniusLift_frobenius (R : Type*) [CommRing R] :
   have hp : p.Prime := Fact.out
   -- On the powers of `p`, the big ghost components of `i ↦ X_{log_p i}` are those of `(X₀, X₁, …)`.
   have hX (n : ℕ) : TauCeti.BigWitt.ghostPolynomial (p ^ n) (fun i ↦ X (Nat.log p i)) =
-      aeval (X : ℕ → MvPolynomial ℕ ℤ) (wittPolynomial p ℤ n) := by
-    simp only [TauCeti.BigWitt.ghostPolynomial_pow_eq_aeval_wittPolynomial, Nat.log_pow hp.one_lt]
-    rfl
+      ghostComponent n (mk p (X : ℕ → MvPolynomial ℕ ℤ)) := by
+    rw [TauCeti.BigWitt.ghostPolynomial_pow_eq_aeval_wittPolynomial, ghostComponent_apply, coeff_mk]
+    simp only [Nat.log_pow hp.one_lt]
   obtain ⟨y, hy⟩ := TauCeti.BigWitt.exists_natCast_mul_ghostPolynomial_eq hp
     (fun i ↦ (X (Nat.log p i) : MvPolynomial ℕ ℤ))
   have h : (p : WittVector p (MvPolynomial ℕ ℤ)) * mk p (fun k ↦ y (p ^ k)) =
@@ -216,9 +216,8 @@ theorem isFrobeniusLift_frobenius (R : Type*) [CommRing R] :
     refine TauCeti.WittVector.ghostMap_injective
       (TauCeti.natCast_mem_nonZeroDivisors hp.ne_zero) (funext fun k ↦ ?_)
     simp only [ghostMap_apply, map_mul, map_natCast, map_sub, map_pow, ghostComponent_frobenius]
-    simp only [ghostComponent_apply]
-    rw [← TauCeti.BigWitt.ghostPolynomial_pow_eq_aeval_wittPolynomial, hy, ← pow_succ', hX, hX]
-    rfl
+    rw [ghostComponent_apply, coeff_mk,
+      ← TauCeti.BigWitt.ghostPolynomial_pow_eq_aeval_wittPolynomial, hy, ← pow_succ', hX, hX]
   refine ⟨map (eval₂Hom (Int.castRingHom R) x.coeff) (mk p fun k ↦ y (p ^ k)), ?_⟩
   rw [← map_eval₂Hom_mk_X x, ← map_frobenius, ← map_pow, ← map_sub, ← h, map_mul, map_natCast,
     map_eval₂Hom_mk_X]
