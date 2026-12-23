@@ -1,0 +1,146 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+import TauCeti.Analysis.InnerProductSpace.LinearMap
+import TauCeti.Analysis.Matrix.EuclideanLin
+
+/-!
+# Uniform ellipticity for complex coefficient fields
+
+`TauCeti.PDE.IsUniformlyEllipticComplex μ A λ Λ` is the ellipticity hypothesis on the complex
+coefficients `A` of a divergence-form operator `-div A∇`, as in Kato's square root problem
+(P. Auscher, S. Hofmann, M. Lacey, A. McIntosh, Ph. Tchamitchian, Ann. of Math. (2) 156 (2002),
+633–654). For real coefficients see `TauCeti.PDE.UniformlyEllipticOn` (at every point of a set)
+and `TauCeti.PDE.IsUniformlyEllipticAE` (almost everywhere, with the upper bound expressed through
+the inverse matrix).
+
+## Main declarations
+
+* `TauCeti.PDE.IsUniformlyEllipticComplex`: the predicate. It is stable under change of the
+  constants (`mono_constants`), of the measure (`mono_ac`) and of the field on a null set
+  (`congr_ae`), and holds for the identity (`TauCeti.PDE.isUniformlyEllipticComplex_const_one`).
+* `TauCeti.PDE.IsUniformlyEllipticComplex.ae_norm_toEuclideanCLM_le`: `‖A(x)‖ ≤ Λ` a.e.
+* `TauCeti.PDE.isUniformlyEllipticComplex_conjTranspose_iff`: `Aᴴ` is uniformly elliptic exactly
+  when `A` is, with the same constants.
+* `TauCeti.PDE.IsUniformlyEllipticComplex.arccos_div_lt_pi_div_two`: `arccos (λ / Λ) < π / 2`.
+-/
+
+public section
+
+open MeasureTheory Matrix
+open scoped InnerProductSpace
+
+namespace TauCeti.PDE
+
+variable {X ι : Type*} [MeasurableSpace X] [Fintype ι] [DecidableEq ι]
+  {μ ν : Measure X} {A B : X → Matrix ι ι ℂ} {lam Lam lam' Lam' : ℝ}
+
+/-- Uniform ellipticity, with constants `0 < λ ≤ Λ`, of a complex matrix field `A` on a measure
+space: `A` is a.e. strongly measurable, and `λ ‖ξ‖² ≤ Re ⟪A(x) ξ, ξ⟫` and
+`‖⟪A(x) ξ, ζ⟫‖ ≤ Λ ‖ξ‖ ‖ζ‖` for almost every `x` and all `ξ, ζ ∈ ℂ^ι`. No symmetry is assumed.
+Mathlib's inner product is conjugate-linear in the first variable, so `⟪A(x) ξ, ζ⟫` is the complex
+conjugate of `A(x) ξ · ζ̄`; real parts and absolute values are the same. -/
+structure IsUniformlyEllipticComplex (μ : Measure X) (A : X → Matrix ι ι ℂ) (lam Lam : ℝ) :
+    Prop where
+  /-- The coefficient field is a.e. strongly measurable. -/
+  aestronglyMeasurable : AEStronglyMeasurable A μ
+  /-- The lower ellipticity constant is positive. -/
+  lam_pos : 0 < lam
+  /-- The constants are ordered. This follows from the two bounds if `ι` is nonempty and `μ ≠ 0`,
+  but not otherwise. -/
+  lam_le_Lam : lam ≤ Lam
+  /-- The lower bound `λ ‖ξ‖² ≤ Re ⟪A(x) ξ, ξ⟫`, for almost every `x` and all `ξ`. -/
+  accretive : ∀ᵐ x ∂μ, ∀ ξ : EuclideanSpace ℂ ι,
+    lam * ‖ξ‖ ^ 2 ≤ (⟪toEuclideanCLM (𝕜 := ℂ) (A x) ξ, ξ⟫_ℂ).re
+  /-- The upper bound `‖⟪A(x) ξ, ζ⟫‖ ≤ Λ ‖ξ‖ ‖ζ‖`, for almost every `x` and all `ξ`, `ζ`. -/
+  bounded : ∀ᵐ x ∂μ, ∀ ξ ζ : EuclideanSpace ℂ ι,
+    ‖⟪toEuclideanCLM (𝕜 := ℂ) (A x) ξ, ζ⟫_ℂ‖ ≤ Lam * ‖ξ‖ * ‖ζ‖
+
+namespace IsUniformlyEllipticComplex
+
+/-- The upper ellipticity constant is positive. -/
+theorem Lam_pos (hA : IsUniformlyEllipticComplex μ A lam Lam) : 0 < Lam :=
+  hA.lam_pos.trans_le hA.lam_le_Lam
+
+/-- The angle `arccos (λ / Λ)` of a uniformly elliptic field is less than `π / 2`. -/
+theorem arccos_div_lt_pi_div_two (hA : IsUniformlyEllipticComplex μ A lam Lam) :
+    Real.arccos (lam / Lam) < Real.pi / 2 :=
+  Real.arccos_lt_pi_div_two.2 (div_pos hA.lam_pos hA.Lam_pos)
+
+/-- The operators `A(x)` of a uniformly elliptic field have norm at most `Λ` almost everywhere. -/
+theorem ae_norm_toEuclideanCLM_le (hA : IsUniformlyEllipticComplex μ A lam Lam) :
+    ∀ᵐ x ∂μ, ‖toEuclideanCLM (𝕜 := ℂ) (A x)‖ ≤ Lam := by
+  filter_upwards [hA.bounded] with x hx
+  refine ContinuousLinearMap.opNorm_le_of_norm_inner_le hA.Lam_pos.le fun ξ ζ => ?_
+  rw [norm_inner_symm]
+  exact hx ξ ζ
+
+/-- Lowering the positive lower constant and raising the upper constant preserves uniform
+ellipticity. -/
+theorem mono_constants (hA : IsUniformlyEllipticComplex μ A lam Lam) (hlam' : 0 < lam')
+    (hlam : lam' ≤ lam) (hLam : Lam ≤ Lam') : IsUniformlyEllipticComplex μ A lam' Lam' := by
+  refine ⟨hA.aestronglyMeasurable, hlam', hlam.trans (hA.lam_le_Lam.trans hLam), ?_, ?_⟩
+  · filter_upwards [hA.accretive] with x hx ξ
+    exact (mul_le_mul_of_nonneg_right hlam (sq_nonneg _)).trans (hx ξ)
+  · filter_upwards [hA.bounded] with x hx ξ ζ
+    exact (hx ξ ζ).trans (by gcongr)
+
+/-- A field that is uniformly elliptic for `μ` is uniformly elliptic, with the same constants, for
+every measure absolutely continuous with respect to `μ`, for example a restriction of `μ`. -/
+theorem mono_ac (hA : IsUniformlyEllipticComplex μ A lam Lam) (h : ν ≪ μ) :
+    IsUniformlyEllipticComplex ν A lam Lam :=
+  ⟨hA.aestronglyMeasurable.mono_ac h, hA.lam_pos, hA.lam_le_Lam,
+    hA.accretive.filter_mono h.ae_le, hA.bounded.filter_mono h.ae_le⟩
+
+/-- Changing the coefficient field on a null set preserves uniform ellipticity. -/
+theorem congr_ae (hA : IsUniformlyEllipticComplex μ A lam Lam) (h : A =ᵐ[μ] B) :
+    IsUniformlyEllipticComplex μ B lam Lam := by
+  refine ⟨hA.aestronglyMeasurable.congr h, hA.lam_pos, hA.lam_le_Lam, ?_, ?_⟩
+  · filter_upwards [hA.accretive, h] with x hx hAB
+    rwa [← hAB]
+  · filter_upwards [hA.bounded, h] with x hx hAB
+    rwa [← hAB]
+
+/-- The conjugate transpose of a uniformly elliptic field is uniformly elliptic with the same
+constants. -/
+theorem conjTranspose (hA : IsUniformlyEllipticComplex μ A lam Lam) :
+    IsUniformlyEllipticComplex μ (fun x => (A x)ᴴ) lam Lam := by
+  refine ⟨continuous_id.matrix_conjTranspose.comp_aestronglyMeasurable hA.aestronglyMeasurable,
+    hA.lam_pos, hA.lam_le_Lam, ?_, ?_⟩
+  · filter_upwards [hA.accretive] with x hx ξ
+    rw [← adjoint_toEuclideanCLM, ContinuousLinearMap.adjoint_inner_left, ← inner_conj_symm,
+      Complex.conj_re]
+    exact hx ξ
+  · filter_upwards [hA.bounded] with x hx ξ ζ
+    rw [← adjoint_toEuclideanCLM, ContinuousLinearMap.adjoint_inner_left, norm_inner_symm]
+    exact (hx ζ ξ).trans_eq (mul_right_comm _ _ _)
+
+end IsUniformlyEllipticComplex
+
+/-- The conjugate transpose of a field is uniformly elliptic exactly when the field is, with the
+same constants. -/
+@[simp]
+theorem isUniformlyEllipticComplex_conjTranspose_iff :
+    IsUniformlyEllipticComplex μ (fun x => (A x)ᴴ) lam Lam ↔
+      IsUniformlyEllipticComplex μ A lam Lam :=
+  ⟨fun h => by simpa only [conjTranspose_conjTranspose] using h.conjTranspose,
+    fun h => h.conjTranspose⟩
+
+/-- The constant identity field, the coefficients of the Laplacian, is uniformly elliptic with
+constants `λ = Λ = 1`. -/
+theorem isUniformlyEllipticComplex_const_one (μ : Measure X) :
+    IsUniformlyEllipticComplex μ (fun _ => (1 : Matrix ι ι ℂ)) 1 1 := by
+  refine ⟨aestronglyMeasurable_const, one_pos, le_rfl, .of_forall fun _ ξ => ?_,
+    .of_forall fun _ ξ ζ => ?_⟩
+  · simpa only [map_one, one_apply_eq_self, one_mul, RCLike.re_eq_complex_re] using
+      (inner_self_eq_norm_sq (𝕜 := ℂ) ξ).symm.le
+  · simpa only [map_one, one_apply_eq_self, one_mul] using norm_inner_le_norm (𝕜 := ℂ) ξ ζ
+
+end TauCeti.PDE
