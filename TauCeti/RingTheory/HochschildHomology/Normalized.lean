@@ -50,6 +50,8 @@ model for `M = A` that divides the tensor power `A^{⊗(n+1)}`; the two are comp
 
 ## Main results
 
+* `TauCeti.degenerateBimoduleHochschildChains_le_iff`: a submodule contains the degenerate chains
+  when it contains the pure tensors with an entry `1`.
 * `TauCeti.degenerateChains_hochschildSimplicial`: the degenerate chains are those of the
   Hochschild simplicial module.
 * `TauCeti.degenerateBimoduleHochschildChains_eq_ker`: they are the kernel of
@@ -83,6 +85,13 @@ some `aᵢ = 1`. -/
 def degenerateBimoduleHochschildChains (n : ℕ) : Submodule k (hochschildChains k A M n) :=
   Submodule.span k {t | ∃ (m : M) (a : Fin n → A) (i : Fin n), a i = 1 ∧ m ⊗ₜ tprod k a = t}
 
+/-- The degenerate chains as a span of pure tensors. This unfolds
+`TauCeti.degenerateBimoduleHochschildChains` outside the module where it is defined. -/
+theorem degenerateBimoduleHochschildChains_def (n : ℕ) :
+    degenerateBimoduleHochschildChains k A M n = Submodule.span k
+      {t | ∃ (m : M) (a : Fin n → A) (i : Fin n), a i = 1 ∧ m ⊗ₜ tprod k a = t} :=
+  (rfl)
+
 /-- The **normalized** Hochschild `n`-chains with coefficients in `M`: the quotient of the chains
 `M ⊗ A^{⊗n}` by the degenerate ones. For `M = A` the quotient of `A^{⊗(n+1)}` is
 `TauCeti.normalizedHochschildChains`. -/
@@ -101,10 +110,20 @@ theorem normalizedBimoduleHochschildChains_hom_ext {n : ℕ} {P : Type*} [AddCom
     f = g :=
   Submodule.linearMap_qext _ (hochschildChains_hom_ext h)
 
+/-- A submodule contains the degenerate chains if and only if it contains the pure tensors with an
+entry `1`. For the kernel of a linear map out of the chains this is the condition under which the
+map descends to the normalized chains. -/
+theorem degenerateBimoduleHochschildChains_le_iff {n : ℕ}
+    {p : Submodule k (hochschildChains k A M n)} :
+    degenerateBimoduleHochschildChains k A M n ≤ p ↔
+      ∀ (m : M) (a : Fin n → A) (i : Fin n), a i = 1 → m ⊗ₜ tprod k a ∈ p := by
+  rw [degenerateBimoduleHochschildChains_def, Submodule.span_le]
+  exact ⟨fun h m a i ha ↦ h ⟨m, a, i, ha, rfl⟩, fun h _ ⟨m, a, i, ha, ht⟩ ↦ ht ▸ h m a i ha⟩
+
 /-- A pure tensor with an entry `1` is degenerate. -/
 theorem tmul_tprod_mem_degenerateBimoduleHochschildChains {n : ℕ} (m : M) {a : Fin n → A}
     {i : Fin n} (h : a i = 1) : m ⊗ₜ tprod k a ∈ degenerateBimoduleHochschildChains k A M n :=
-  Submodule.subset_span ⟨m, a, i, h, rfl⟩
+  degenerateBimoduleHochschildChains_le_iff.1 le_rfl m a i h
 
 /-- **A pure tensor one of whose entries is a scalar is degenerate.** -/
 theorem tmul_tprod_mem_degenerateBimoduleHochschildChains_of_eq_algebraMap {n : ℕ} (m : M)
@@ -121,7 +140,7 @@ variable (k A M) in
 @[simp]
 theorem degenerateBimoduleHochschildChains_zero :
     degenerateBimoduleHochschildChains k A M 0 = ⊥ := by
-  simp [degenerateBimoduleHochschildChains]
+  simp [degenerateBimoduleHochschildChains_def]
 
 variable (k A M) in
 /-- **The normalized chains of degree zero are the coefficients**: there are no degenerate chains
@@ -153,9 +172,9 @@ variable (k A M) in
 theorem degenerateBimoduleHochschildChains_succ (n : ℕ) :
     degenerateBimoduleHochschildChains k A M (n + 1) =
       ⨆ i : Fin (n + 1), LinearMap.range (hochschildChainDegeneracy k A M n i) := by
-  refine le_antisymm (Submodule.span_le.2 ?_) (iSup_le fun i ↦ ?_)
-  · rintro _ ⟨m, a, i, h, rfl⟩
-    refine Submodule.mem_iSup_of_mem i ⟨m ⊗ₜ tprod k (i.removeNth a), ?_⟩
+  refine le_antisymm (degenerateBimoduleHochschildChains_le_iff.2 fun m a i h ↦ ?_)
+    (iSup_le fun i ↦ ?_)
+  · refine Submodule.mem_iSup_of_mem i ⟨m ⊗ₜ tprod k (i.removeNth a), ?_⟩
     rw [hochschildChainDegeneracy_tmul_tprod, ← h, Fin.insertNth_self_removeNth]
   · rw [LinearMap.range_le_iff_comap,
       ← Submodule.ker_mkQ (degenerateBimoduleHochschildChains k A M (n + 1)),
@@ -180,10 +199,10 @@ theorem hochschildChainsMap_mem_degenerateBimoduleHochschildChains {B N : Type u
     [Algebra k B] [AddCommGroup N] [Module k N] (φ : A →ₐ[k] B) (f : M →ₗ[k] N) {n : ℕ}
     {x : hochschildChains k A M n} (hx : x ∈ degenerateBimoduleHochschildChains k A M n) :
     hochschildChainsMap φ f n x ∈ degenerateBimoduleHochschildChains k B N n := by
-  refine Submodule.span_le (p := (degenerateBimoduleHochschildChains k B N n).comap
-    (hochschildChainsMap φ f n)) |>.2 ?_ hx
-  rintro _ ⟨m, a, i, h, rfl⟩
-  rw [SetLike.mem_coe, Submodule.mem_comap, hochschildChainsMap_tmul_tprod]
+  refine degenerateBimoduleHochschildChains_le_iff (p :=
+    (degenerateBimoduleHochschildChains k B N n).comap (hochschildChainsMap φ f n)) |>.2
+      (fun m a i h ↦ ?_) hx
+  rw [Submodule.mem_comap, hochschildChainsMap_tmul_tprod]
   exact tmul_tprod_mem_degenerateBimoduleHochschildChains (i := i) (f m) (by simp [h])
 
 /-! ### Tensor coordinates -/
@@ -214,7 +233,7 @@ theorem degenerateBimoduleHochschildChains_eq_ker (n : ℕ) :
     degenerateBimoduleHochschildChains k A M n =
       LinearMap.ker (hochschildChainsToNormalizedTensor k A M n) := by
   rw [hochschildChainsToNormalizedTensor, ker_lTensor_map_mkQ_span M fun _ : Fin n ↦ {(1 : A)}]
-  simp only [degenerateBimoduleHochschildChains, Set.mem_singleton_iff]
+  simp only [degenerateBimoduleHochschildChains_def, Set.mem_singleton_iff]
 
 variable (k A M) in
 /-- **Normalized Hochschild chains are `M ⊗ Ā^{⊗n}`**, with `Ā = A / k·1`. -/
