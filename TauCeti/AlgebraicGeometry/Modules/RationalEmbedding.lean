@@ -27,6 +27,8 @@ line bundle is read off.
 * `Scheme.Modules.rationalTrivializationHom` is the resulting morphism to the rational-function
   sheaf, and `Scheme.Modules.rationalFunctionsEquiv_rationalTrivializationHom_app` computes it on
   every nonempty open subset.
+* `Scheme.Modules.eq_rationalTrivializationHom_comp_rationalFunctionsMul`: every morphism to the
+  rational-function sheaf is this morphism followed by multiplication by a rational function.
 * `Scheme.Modules.rationalFunction_injective` and `Scheme.Modules.mono_rationalTrivializationHom`
   show that, for a line bundle on an integral scheme, this morphism is injective on sections and
   hence a monomorphism.
@@ -171,6 +173,56 @@ theorem rationalFunctionsEquiv_rationalTrivializationHom_app (M : X.Modules)
       rationalFunction M e hU V s := by
   rw [rationalTrivializationHom, Scheme.rationalFunctionsHom_app]
   exact (Scheme.rationalFunctionsEquiv V).apply_symm_apply _
+
+/-- The basis section of the chosen trivialization has rational function one: in the basis of
+`e` it is the coordinate one. -/
+@[simp]
+theorem rationalFunction_trivializationGenerator (M : X.Modules) {U : X.Opens}
+    (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
+    (hU : Dense (U : Set X)) [Nonempty U] :
+    rationalFunction M e hU U (trivializationGenerator M e) = 1 := by
+  have : Nonempty (U ⊓ U : X.Opens) := by rw [inf_idem]; infer_instance
+  -- the two inclusions `U ⊓ U ⟶ U` agree, as all morphisms of a preorder do
+  have hi : (homOfLE inf_le_left : U ⊓ U ⟶ U) = homOfLE inf_le_right := Subsingleton.elim _ _
+  rw [rationalFunction_apply, hi, trivializationCoordinate_map_trivializationGenerator, map_one]
+
+/-- **Morphisms to the rational functions are multiples of a rational trivialization.** Every
+morphism `φ : M ⟶ 𝒦_X` is the rational trivialization `rationalTrivializationHom M e hU`
+followed by multiplication by the rational function that `φ` assigns to the basis section of
+`e`. Thus a morphism `M ⟶ 𝒦_X` is determined by a single rational function. -/
+theorem eq_rationalTrivializationHom_comp_rationalFunctionsMul (M : X.Modules) {U : X.Opens}
+    (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
+    (hU : Dense (U : Set X)) [Nonempty U] (φ : M ⟶ Scheme.rationalFunctions X) :
+    φ = rationalTrivializationHom M e hU ≫ Scheme.rationalFunctionsMul X
+      (Scheme.rationalFunctionsEquiv U (Hom.app φ U (trivializationGenerator M e))) := by
+  set ψ := rationalTrivializationHom M e hU ≫ Scheme.rationalFunctionsMul X
+    (Scheme.rationalFunctionsEquiv U (Hom.app φ U (trivializationGenerator M e)))
+  have hnat {N P : X.Modules} (χ : N ⟶ P) {V W : X.Opens} (i : W ⟶ V) (a : Γ(N, V)) :
+      Hom.app χ W (N.presheaf.map i.op a) = P.presheaf.map i.op (Hom.app χ V a) :=
+    χ.mapPresheaf.naturality_apply i.op a
+  -- both morphisms take the same value on the basis section of `e`
+  have hgen : Hom.app φ U (trivializationGenerator M e) =
+      Hom.app ψ U (trivializationGenerator M e) := by
+    apply (Scheme.rationalFunctionsEquiv U).injective
+    rw [Hom.comp_app, ConcreteCategory.comp_apply,
+      Scheme.rationalFunctionsEquiv_rationalFunctionsMul_app,
+      rationalFunctionsEquiv_rationalTrivializationHom_app,
+      rationalFunction_trivializationGenerator, mul_one]
+  refine hom_ext _ _ fun W ↦ ?_
+  ext s
+  by_cases hW : Nonempty W
+  swap
+  · have := Scheme.subsingleton_rationalFunctions W
+      ((Opens.not_nonempty_iff_eq_bot W).mp fun ⟨x, hx⟩ ↦ hW ⟨⟨x, hx⟩⟩)
+    exact Subsingleton.elim _ _
+  -- restrict into the dense open `U`, where every section is a multiple of the basis section
+  have : Nonempty (W ⊓ U : X.Opens) := Opens.nonempty_coeSort.mpr
+    (hU.inter_open_nonempty W W.isOpen (Opens.nonempty_coeSort.mp ‹_›))
+  apply (Scheme.rationalFunctions_map_bijective (homOfLE inf_le_left : W ⊓ U ⟶ W)).injective
+  rw [← hnat, ← hnat]
+  obtain ⟨a, ha, -⟩ := existsUnique_eq_smul_map_trivializationGenerator M e
+    (homOfLE inf_le_right : W ⊓ U ⟶ U) (M.presheaf.map (homOfLE inf_le_left).op s)
+  rw [ha, Hom.app_smul, Hom.app_smul, hnat, hnat, hgen]
 
 /-- On an integral scheme, the rational function of a local section of a line bundle determines
 the section: a line bundle embeds into the rational functions through any rational

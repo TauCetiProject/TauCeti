@@ -33,8 +33,9 @@ hypothesis under which that sheaf is built.
 * `SchemeWeilDivisor.inv_localEquation_mem_sections` and
   `SchemeWeilDivisor.coeff_eq_of_sections_eq`: the inverse of a local equation is a section of
   `𝒪_X(D)`, and locally principal divisors with the same sections have the same coefficients;
-* `SchemeWeilDivisor.le_of_sections_le`: a locally principal divisor whose sections are sections
-  of `𝒪_X(E)` is at most `E`;
+* `SchemeWeilDivisor.le_of_sections_le` and `SchemeWeilDivisor.le_of_comp_sheafι_eq`: a locally
+  principal divisor whose sections are sections of `𝒪_X(E)`, for instance because `𝒪_X(D) ⟶ 𝒦_X`
+  factors through `𝒪_X(E) ⟶ 𝒦_X`, is at most `E`;
 * `SchemeWeilDivisor.principalSubgroup_le_locallyPrincipalSubgroup` records that principal
   divisors are locally principal;
 * `WeilDivisor.OrderSystem.LinearlyEquivalent.isLocallyPrincipal_iff` shows that local
@@ -215,6 +216,16 @@ lemma coeff_eq_of_sections_eq {F E : SchemeWeilDivisor X}
     WeilDivisor.coeff F y = WeilDivisor.coeff E y :=
   congrArg (WeilDivisor.coeff · y) <| le_antisymm
     (le_of_sections_le hF fun U ↦ (hsec U).le) (le_of_sections_le hE fun U ↦ (hsec U).ge)
+
+/-- A locally principal divisor `D` such that the inclusion `𝒪_X(D) ⟶ 𝒦_X` factors through
+`𝒪_X(E) ⟶ 𝒦_X` is at most `E`: the factorization carries the sections of `𝒪_X(D)` into those of
+`𝒪_X(E)`. The converse is `SchemeWeilDivisor.sheafHomOfLE_ι`. -/
+lemma le_of_comp_sheafι_eq {D E : SchemeWeilDivisor X} (hD : IsLocallyPrincipal D)
+    (ψ : sheaf D ⟶ sheaf E) (hψ : ψ ≫ sheafι E = sheafι D) : D ≤ E := by
+  refine le_of_sections_le hD fun U t ht ↦ ?_
+  obtain ⟨s, rfl⟩ := (range_sheafι_app D U).ge ht
+  rw [← hψ, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
+  exact sheafι_app_mem E U _
 
 end LocallyNoetherian
 
