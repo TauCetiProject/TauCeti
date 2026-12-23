@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.ContinuousFunctor
 public import TauCeti.Geometry.Lie.Functor
 public import TauCeti.Geometry.Lie.Exponential.Units.Compatibility
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Geometry.Lie.Exponential.Classification
 
 /-!
@@ -23,6 +25,8 @@ independent of the choice of finite-dimensional model for the subgroup.
 
 * `TauCeti.Lie.range_lieMap_le_lieSubalgebraOfSubgroup`: a smooth homomorphism whose image lies in
   a subgroup has Lie-map range in that subgroup's ambient Lie algebra.
+* `TauCeti.Lie.range_lieMap_subgroupSubtype`: for any Lie group structure on a subgroup `K`, the
+  Lie map of the inclusion has range `lieSubalgebraOfSubgroup K`.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.lieMapSubtypeVal`: the Lie map induced by inclusion.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.coe_lieExp_smul`: the subgroup exponential, coerced to an
   ambient algebra, is its Banach-algebra exponential.
@@ -89,6 +93,34 @@ theorem range_lieMap_le_lieSubalgebraOfSubgroup {K : Subgroup G'} [T2Space G']
   have hmap : φ (lieExp (t • X)) = lieExp (t • lieMap φ X) := by
     simpa only [map_smul] using map_lieExp φ (t • X)
   exact hmap ▸ hφ ⟨lieExp (t • X), rfl⟩
+
+/-- **The image of the Lie map of a subgroup inclusion.** Let `K` be a subgroup of a Lie group,
+itself a Lie group for its subspace topology, with any model. The Lie map of the inclusion has as
+its range the ambient Lie algebra associated to `K`. -/
+theorem range_lieMap_subgroupSubtype [T2Space G'] (K : Subgroup G') [ChartedSpace H K]
+    [LieGroup I ∞ K] :
+    (ContinuousMonoidHom.lieMap (I := I) (I' := I')
+      (ContinuousMonoidHom.subgroupSubtype K)).range = lieSubalgebraOfSubgroup (I := I') K := by
+  refine le_antisymm ?_ (lieSubalgebraOfSubgroup_le_iff.mpr fun X hX ↦ ?_)
+  · rw [ContinuousMonoidHom.lieMap_def]
+    apply range_lieMap_le_lieSubalgebraOfSubgroup
+    rintro _ ⟨k, rfl⟩
+    rw [ContMDiffMonoidMorphism.coe_toMonoidHom, ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
+    exact k.property
+  · -- the one-parameter subgroup of `X` restricts to one of `K`, whose generator maps to `X`
+    have hline (t : Multiplicative ℝ) : oneParameterSubgroup X t ∈ K := by
+      simpa only [← oneParameterSubgroup_apply, ofAdd_toAdd] using hX t.toAdd
+    let χ : Multiplicative ℝ →ₜ* K :=
+      { toMonoidHom := (oneParameterSubgroup X).toMonoidHom.codRestrict K hline
+        continuous_toFun := (oneParameterSubgroup X).continuous.subtype_mk hline }
+    -- Codomain restriction retains the values of the ambient one-parameter subgroup.
+    have hχ (t : Multiplicative ℝ) : (χ t : G') = oneParameterSubgroup X t := rfl
+    obtain ⟨Y, hY⟩ := oneParameterSubgroup_surjective (I := I) (G := K) χ
+    refine (LieHom.mem_range _ _).2 ⟨Y, oneParameterSubgroup_injective (I := I') (G := G') ?_⟩
+    ext t
+    rw [← hχ, ← hY, ← ofAdd_toAdd t, oneParameterSubgroup_apply, oneParameterSubgroup_apply,
+      ← ContinuousMonoidHom.subgroupSubtype_apply, ContinuousMonoidHom.map_lieExp (I' := I'),
+      map_smul]
 
 end TauCeti.Lie
 
@@ -261,28 +293,16 @@ theorem range_lieMapSubtypeVal_eq :
   let _ : ChartedSpace E' K := d.chartedSpace
   let _ : LieGroup 𝓘(ℝ, E') ∞ K := d.lieGroup
   dsimp only
-  refine le_antisymm d.range_lieMapSubtypeVal_le ?_
-  apply lieSubalgebraOfSubgroup_le_iff.mpr
-  intro X hX
-  have hline (t : Multiplicative ℝ) : oneParameterSubgroup X t ∈ K := by
-    simpa only [← oneParameterSubgroup_apply, ofAdd_toAdd] using hX (Multiplicative.toAdd t)
-  let χ : ContinuousMonoidHom (Multiplicative ℝ) K :=
-    { toMonoidHom := (oneParameterSubgroup X).toMonoidHom.codRestrict K hline
-      continuous_toFun := (oneParameterSubgroup X).continuous.subtype_mk hline }
-  -- Codomain restriction retains the values of the ambient one-parameter subgroup.
-  have hχcoe (t : Multiplicative ℝ) : (χ t : G) = oneParameterSubgroup X t := rfl
-  obtain ⟨Y, hY⟩ := oneParameterSubgroup_surjective (I := 𝓘(ℝ, E')) (G := K) χ
-  refine ⟨Y, ?_⟩
-  apply oneParameterSubgroup_injective (I := I) (G := G)
-  ext t
-  calc
-    oneParameterSubgroup (d.lieMapSubtypeVal Y) t =
-        d.subtypeVal (oneParameterSubgroup Y t) := by
-      simpa only [map_smul, ← oneParameterSubgroup_apply, ofAdd_toAdd,
-        EmbeddedLieSubgroupData.lieMapSubtypeVal_apply] using
-          (map_lieExp d.subtypeVal (Multiplicative.toAdd t • Y)).symm
-    _ = d.subtypeVal (χ t) := congrArg d.subtypeVal (DFunLike.congr_fun hY t)
-    _ = oneParameterSubgroup X t := (d.subtypeVal_apply (χ t)).trans (hχcoe t)
+  have h : d.subtypeVal =
+      (ContinuousMonoidHom.subgroupSubtype K).toContMDiffMonoidMorphism 𝓘(ℝ, E') I := by
+    apply DFunLike.coe_injective
+    rw [ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
+    exact funext fun k ↦ d.subtypeVal_apply k
+  have hd : d.lieMapSubtypeVal =
+      ContinuousMonoidHom.lieMap (ContinuousMonoidHom.subgroupSubtype K) := by
+    ext1 X
+    rw [d.lieMapSubtypeVal_apply, ContinuousMonoidHom.lieMap_def, h]
+  rw [hd, range_lieMap_subgroupSubtype]
 
 /-- **The image of the differential of an embedded subgroup inclusion.** The differential at `1`
 of the inclusion `K → G`, as a map of tangent Lie algebras, has as its range the Lie algebra

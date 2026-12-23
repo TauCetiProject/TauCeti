@@ -15,11 +15,19 @@ A **reductive Cartan datum** (`TauCeti.Lie.ReductiveCartanDatum I G`) of a real 
 Cartan involution datum (`TauCeti.Lie.CartanInvolution`), with involution `θ`, together with a
 symmetric bilinear form `B` on the Lie algebra `𝔤` of `G`, invariant under `Ad g` for every `g : G`
 and under `dθ`, which is negative definite on `𝔨 = ker (dθ - 1)` and positive definite on
-`𝔭 = ker (dθ + 1)`. These are the axioms (i)–(iv) of a reductive Lie group in Knapp's book; his
-axiom (v), that every `Ad g` is inner on `𝔤 ⊗ ℂ`, is not required.
+`𝔭 = ker (dθ + 1)`.
+
+Such a datum satisfies the axioms (i)–(iv) of a reductive Lie group in Knapp's book: reductivity of
+`𝔤` and the decomposition `K × 𝔭 ≃ G` follow from the global matrix-cover model contained in the
+Cartan involution datum (`TauCeti.Lie.CartanInvolution.isCompl_center_derivedSeries`,
+`TauCeti.Lie.CartanInvolution.cartanHomeomorph`). The converse is not claimed, since the model is
+additional data which is not part of Knapp's definition. His axiom (v), that every `Ad g` is inner
+on `𝔤 ⊗ ℂ`, is not required.
 
 Nondegeneracy of `B` (`TauCeti.Lie.ReductiveCartanDatum.nondegenerate_form`) and orthogonality of
-`𝔨` and `𝔭` (`TauCeti.Lie.ReductiveCartanDatum.form_eq_zero`) follow from these conditions.
+`𝔨` and `𝔭`
+(`TauCeti.Lie.ReductiveCartanDatum.form_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP`) follow from
+these conditions. The form `B_θ` is an instance of `LieEquiv.twistedForm`.
 
 ## Main definitions
 
@@ -70,12 +78,14 @@ structure ReductiveCartanDatum (I : ModelWithCorners ℝ E H) (G : Type*) [Topol
   form_differential (X Y : LeftInvariantDerivation I G) :
     form (toCartanInvolution.differential X) (toCartanInvolution.differential Y) = form X Y
   /-- `B` is negative definite on `𝔨`. -/
-  form_self_neg {X : LeftInvariantDerivation I G}
+  form_apply_self_neg_of_mem_fixedSubalgebra {X : LeftInvariantDerivation I G}
     (hX : X ∈ toCartanInvolution.differential.toLieHom.fixedSubalgebra) (h0 : X ≠ 0) :
     form X X < 0
   /-- `B` is positive definite on `𝔭`. -/
-  form_self_pos {X : LeftInvariantDerivation I G}
+  form_apply_self_pos_of_mem_cartanP {X : LeftInvariantDerivation I G}
     (hX : X ∈ toCartanInvolution.differential.cartanP) (h0 : X ≠ 0) : 0 < form X X
+
+attribute [simp] ReductiveCartanDatum.form_Ad ReductiveCartanDatum.form_differential
 
 namespace ReductiveCartanDatum
 
@@ -93,13 +103,10 @@ theorem ext {D D' : ReductiveCartanDatum I G}
   rfl
 
 /-- `𝔨` and `𝔭` are orthogonal for `B`. -/
-theorem form_eq_zero {X Y : LeftInvariantDerivation I G}
+theorem form_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP {X Y : LeftInvariantDerivation I G}
     (hX : X ∈ D.differential.toLieHom.fixedSubalgebra) (hY : Y ∈ D.differential.cartanP) :
-    D.form X Y = 0 := by
-  have h := D.form_differential X Y
-  rw [LieHom.mem_fixedSubalgebra, LieEquiv.coe_toLieHom] at hX
-  rw [hX, LieEquiv.mem_cartanP.1 hY, map_neg] at h
-  linarith
+    D.form X Y = 0 :=
+  LieEquiv.apply_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP D.form_differential hX hY
 
 /-- `B` is an invariant form of the adjoint representation of `G`. -/
 theorem isInvariantForm_form [T2Space G] :
@@ -120,77 +127,43 @@ theorem lieInvariant_form : D.form.lieInvariant (LeftInvariantDerivation I G) :=
 `TauCeti.Lie.ReductiveCartanDatum.isSymm_innerForm` and
 `TauCeti.Lie.ReductiveCartanDatum.posDef_innerForm`. -/
 def innerForm : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G) :=
-  -D.form.compRight D.differential.toLieHom.toLinearMap
+  D.differential.twistedForm D.form
 
 @[simp]
 theorem innerForm_apply (X Y : LeftInvariantDerivation I G) :
     D.innerForm X Y = -D.form X (D.differential Y) :=
-  (rfl)
-
-/-- `dθ` is an involution. -/
-theorem involutive_differential : Function.Involutive D.differential :=
-  D.isReductiveCartanInvolution_differential.involutive
+  LieEquiv.twistedForm_apply X Y
 
 /-- `B_θ` is symmetric. -/
-theorem isSymm_innerForm : D.innerForm.IsSymm where
-  eq X Y := by
-    rw [innerForm_apply, innerForm_apply, ← D.form_differential X, D.involutive_differential,
-      ← D.isSymm_form.eq (D.differential X)]
+theorem isSymm_innerForm : D.innerForm.IsSymm :=
+  LieEquiv.isSymm_twistedForm D.involutive_differential D.isSymm_form D.form_differential
 
 /-- **`B_θ` is positive definite.** -/
-theorem posDef_innerForm : D.innerForm.toQuadraticMap.PosDef := by
-  intro X hX
-  obtain ⟨K, P, hK, hP, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp
-    (D.differential.isCompl_fixedSubalgebra_cartanP two_ne_zero.isUnit
-      D.involutive_differential).codisjoint X
-  have hθK : D.differential K = K := LieHom.mem_fixedSubalgebra.1 hK
-  rw [LinearMap.BilinMap.toQuadraticMap_apply, innerForm_apply, map_add D.differential,
-    hθK, LieEquiv.mem_cartanP.1 hP]
-  -- `B (K + P, K - P) = B (K, K) - B (P, P)`, since `𝔨` and `𝔭` are orthogonal
-  have hKP : D.form K P = 0 := D.form_eq_zero hK hP
-  have hPK : D.form P K = 0 := by simpa [hKP] using (D.isSymm_form.eq K P).symm
-  simp only [map_add, map_neg, LinearMap.add_apply, hKP, hPK]
-  rcases eq_or_ne K 0 with rfl | hK0
-  · have := D.form_self_pos hP (by simpa using hX)
-    simpa using this
-  · have h1 := D.form_self_neg hK hK0
-    have h2 : 0 ≤ D.form P P := by
-      rcases eq_or_ne P 0 with rfl | hP0
-      · simp
-      · exact (D.form_self_pos hP hP0).le
-    linarith
+theorem posDef_innerForm : D.innerForm.toQuadraticMap.PosDef :=
+  LieEquiv.posDef_twistedForm D.involutive_differential D.form_differential
+    (fun _ ↦ D.form_apply_self_neg_of_mem_fixedSubalgebra)
+    fun _ ↦ D.form_apply_self_pos_of_mem_cartanP
 
 /-- **`B` is nondegenerate.** -/
-theorem nondegenerate_form : D.form.Nondegenerate := by
-  refine D.isSymm_form.isRefl.nondegenerate_iff_separatingLeft.2 fun X hX ↦ ?_
-  by_contra h0
-  have := D.posDef_innerForm X h0
-  rw [LinearMap.BilinMap.toQuadraticMap_apply, innerForm_apply, hX, neg_zero] at this
-  exact this.false
+theorem nondegenerate_form : D.form.Nondegenerate :=
+  LieEquiv.nondegenerate_of_anisotropic_twistedForm D.posDef_innerForm.anisotropic
 
 /-- The adjoint of `ad X` for `B_θ` is `ad (-dθ X)`: `B_θ (⁅X, Y⁆, Z) = B_θ (Y, ⁅-dθ X, Z⁆)`. -/
 theorem innerForm_lie_apply (X Y Z : LeftInvariantDerivation I G) :
-    D.innerForm ⁅X, Y⁆ Z = D.innerForm Y ⁅-D.differential X, Z⁆ := by
-  rw [innerForm_apply, innerForm_apply, D.lieInvariant_form, LieEquiv.map_lie, map_neg,
-    D.involutive_differential, neg_lie, map_neg]
+    D.innerForm ⁅X, Y⁆ Z = D.innerForm Y ⁅-D.differential X, Z⁆ :=
+  LieEquiv.twistedForm_lie_apply D.involutive_differential D.lieInvariant_form X Y Z
 
 /-- For `X ∈ 𝔭`, `ad X` is symmetric for `B_θ`. -/
 theorem ad_mem_selfAdjointSubmodule_innerForm {X : LeftInvariantDerivation I G}
     (hX : X ∈ D.differential.cartanP) :
-    LieAlgebra.ad ℝ _ X ∈ D.innerForm.selfAdjointSubmodule := by
-  rw [LinearMap.mem_selfAdjointSubmodule]
-  intro Y Z
-  rw [LieAlgebra.ad_apply, LieAlgebra.ad_apply, innerForm_lie_apply, LieEquiv.mem_cartanP.1 hX,
-    neg_neg]
+    LieAlgebra.ad ℝ _ X ∈ D.innerForm.selfAdjointSubmodule :=
+  LieEquiv.ad_mem_selfAdjointSubmodule_twistedForm D.lieInvariant_form hX
 
 /-- For `X ∈ 𝔨`, `ad X` is skew for `B_θ`. -/
 theorem ad_mem_skewAdjointSubmodule_innerForm {X : LeftInvariantDerivation I G}
     (hX : X ∈ D.differential.toLieHom.fixedSubalgebra) :
-    LieAlgebra.ad ℝ _ X ∈ D.innerForm.skewAdjointSubmodule := by
-  have hX' : D.differential X = X := LieHom.mem_fixedSubalgebra.1 hX
-  rw [LinearMap.mem_skewAdjointSubmodule]
-  intro Y Z
-  rw [LieAlgebra.ad_apply, Pi.neg_apply, LieAlgebra.ad_apply, innerForm_lie_apply, hX', neg_lie]
+    LieAlgebra.ad ℝ _ X ∈ D.innerForm.skewAdjointSubmodule :=
+  LieEquiv.ad_mem_skewAdjointSubmodule_twistedForm D.lieInvariant_form hX
 
 end ReductiveCartanDatum
 

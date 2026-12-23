@@ -1,0 +1,115 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Lie.ContinuousFunctor
+public import TauCeti.Geometry.Lie.Subgroup.Units
+import TauCeti.Geometry.Lie.Subgroup.Kernel
+
+/-!
+# The differential of a homomorphism into the units of an algebra
+
+Let `R` be a finite-dimensional real normed algebra, `G` a real Lie group and `f : G → Rˣ` a
+continuous homomorphism, for example a finite-dimensional real representation or the inclusion of a
+linear group. The Lie algebra of `Rˣ` is `R` (`TauCeti.Lie.unitsLieAlgebraLieEquiv`), so the
+differential of `f` is a homomorphism of Lie algebras `df = f.unitsLieMap I` from the Lie algebra of
+`G` to `R`.
+
+No smoothness of `f` is assumed, since continuous homomorphisms of Lie groups are smooth.
+
+## Main definitions
+
+* `ContinuousMonoidHom.unitsLieMap`: the differential of `f : G →ₜ* Rˣ`, with values in `R`.
+
+## Main results
+
+* `ContinuousMonoidHom.exp_unitsLieMap`: `exp (df X) = f (exp X)`.
+* `ContinuousMonoidHom.unitsLieMap_Ad`: `df (Ad g X) = f g * df X * (f g)⁻¹`.
+* `ContinuousMonoidHom.unitsLieMap_injective_of_discreteTopology_ker`: `df` is injective if the
+  kernel of `f` is discrete.
+* `ContinuousMonoidHom.unitsLieMap_mem_linearLieSubalgebra`: if `f` takes values in a subgroup `K`,
+  then `df` takes values in the Lie algebra of `K` in `R`.
+-/
+
+public section
+
+noncomputable section
+
+open TauCeti TauCeti.Lie
+
+open scoped ContDiff Manifold
+
+attribute [local instance] TauCeti.normedAlgebraRatOfReal
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+namespace ContinuousMonoidHom
+
+variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+
+local instance finiteDimensionalCompleteSpaceUnitsLieMap : CompleteSpace R :=
+  FiniteDimensional.completeSpace ℝ R
+
+variable (I) in
+/-- The differential of a continuous homomorphism `f : G → Rˣ` into the units of a
+finite-dimensional real algebra, as a homomorphism from the Lie algebra of `G` to `R`. -/
+def unitsLieMap (f : G →ₜ* Rˣ) : LeftInvariantDerivation I G →ₗ⁅ℝ⁆ R :=
+  (unitsLieAlgebraLieEquiv (R := R)).toLieHom.comp (lieMap f)
+
+/-- `f.unitsLieMap I` is the Lie map of `f`, read in `R`. -/
+theorem unitsLieMap_apply (f : G →ₜ* Rˣ) (X : LeftInvariantDerivation I G) :
+    f.unitsLieMap I X = unitsLieAlgebraEquiv (lieMap f X) :=
+  unitsLieAlgebraLieEquiv_apply _
+
+/-- `exp (df X) = f (exp X)`, for the exponential of `R` on the left and that of `G` on the
+right. -/
+theorem exp_unitsLieMap [T2Space G] (f : G →ₜ* Rˣ) (X : LeftInvariantDerivation I G) :
+    NormedSpace.exp (f.unitsLieMap I X) = (f (lieExp X) : R) := by
+  have h := congrArg Units.val (map_lieExp (I' := 𝓘(ℝ, R)) f X)
+  rw [lieExp_eq_expUnit, expUnit_coe] at h
+  rw [unitsLieMap_apply]
+  exact h.symm
+
+/-- `exp (t df X) = f (exp (t X))`. -/
+theorem exp_smul_unitsLieMap [T2Space G] (f : G →ₜ* Rˣ) (t : ℝ)
+    (X : LeftInvariantDerivation I G) :
+    NormedSpace.exp (t • f.unitsLieMap I X) = (f (lieExp (t • X)) : R) := by
+  rw [← exp_unitsLieMap, map_smul]
+
+/-- **The differential of `f : G → Rˣ` carries `Ad g` to conjugation by `f g`.** -/
+@[simp]
+theorem unitsLieMap_Ad (f : G →ₜ* Rˣ) (g : G) (X : LeftInvariantDerivation I G) :
+    f.unitsLieMap I (Ad (I := I) g X) =
+      (f g : R) * f.unitsLieMap I X * (((f g)⁻¹ : Rˣ) : R) := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
+  refine eq_of_forall_exp_smul_eq fun t ↦ ?_
+  rw [exp_smul_unitsLieMap, ← map_smul (Ad (I := I) g), ← conj_lieExp, ← smul_mul_assoc,
+    ← mul_smul_comm, NormedSpace.exp_units_conj, exp_smul_unitsLieMap]
+  simp only [map_mul, map_inv, Units.val_mul]
+
+/-- The differential of a continuous homomorphism `f : G → Rˣ` with discrete kernel is
+injective. -/
+theorem unitsLieMap_injective_of_discreteTopology_ker (f : G →ₜ* Rˣ) [DiscreteTopology f.ker] :
+    Function.Injective (f.unitsLieMap I) :=
+  unitsLieAlgebraLieEquiv.injective.comp (lieMap_injective_of_discreteTopology_ker (I := I) f)
+
+/-- If `f : G → Rˣ` takes values in a subgroup `K`, then its differential takes values in the Lie
+algebra of `K` in `R`. -/
+theorem unitsLieMap_mem_linearLieSubalgebra (f : G →ₜ* Rˣ) {K : Subgroup Rˣ} (hf : ∀ g, f g ∈ K)
+    (X : LeftInvariantDerivation I G) : f.unitsLieMap I X ∈ K.linearLieSubalgebra := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
+  rw [Subgroup.mem_linearLieSubalgebra, unitsLieMap, LieHom.comp_apply, LieEquiv.coe_toLieHom,
+    LieEquiv.symm_apply_apply]
+  refine mem_lieSubalgebraOfSubgroup_of_forall fun t ↦ ?_
+  rw [← map_smul, ← map_lieExp]
+  exact hf _
+
+end ContinuousMonoidHom

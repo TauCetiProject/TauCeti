@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Basic
 public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
 public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
+public import TauCeti.Geometry.Lie.Adjoint.Units.LieMap
 public import TauCeti.Geometry.Lie.ContinuousFunctor
 import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Matrix
-import TauCeti.Geometry.Lie.Subgroup.Kernel
 
 /-!
 # The Lie algebra of a Lie group with a global matrix-cover model
@@ -66,8 +66,7 @@ variable (I) in
 /-- The differential `dπ` of the covering homomorphism of a model, as a homomorphism from the Lie
 algebra of `G` to `N × N` matrices. -/
 def lieHom : LeftInvariantDerivation I G →ₗ⁅ℝ⁆ Matrix (Fin M.N) (Fin M.N) ℝ :=
-  (Lie.unitsLieAlgebraLieEquiv (R := Matrix (Fin M.N) (Fin M.N) ℝ)).toLieHom.comp
-    (ContinuousMonoidHom.lieMap M.toGL)
+  M.toGL.unitsLieMap I
 
 section Exponential
 
@@ -77,10 +76,7 @@ variable [T2Space G] [BoundarylessManifold I G]
 theorem exp_lieHom (X : LeftInvariantDerivation I G) :
     NormedSpace.exp (M.lieHom I X) =
       ((M.π (lieExp X) : GL (Fin M.N) ℝ) : Matrix (Fin M.N) (Fin M.N) ℝ) := by
-  have h := congrArg Units.val (ContinuousMonoidHom.map_lieExp
-    (I' := 𝓘(ℝ, Matrix (Fin M.N) (Fin M.N) ℝ)) M.toGL X)
-  rw [lieExp_eq_expUnit, expUnit_coe, toGL_apply] at h
-  rw [h, lieHom, LieHom.comp_apply, LieEquiv.coe_toLieHom, Lie.unitsLieAlgebraLieEquiv_apply]
+  rw [lieHom, ContinuousMonoidHom.exp_unitsLieMap, toGL_apply]
 
 /-- `exp (t dπ X) = π (exp (t X))`. -/
 theorem exp_smul_lieHom (t : ℝ) (X : LeftInvariantDerivation I G) :
@@ -110,10 +106,8 @@ end Exponential
 
 /-- `dπ X` lies in the Lie algebra of `H`. -/
 theorem lieHom_mem_linearLieSubalgebra (X : LeftInvariantDerivation I G) :
-    M.lieHom I X ∈ M.H.linearLieSubalgebra := by
-  have := I.t2Space_of_lieGroup (G := G) ∞
-  exact (Subgroup.forall_exists_mem_coe_eq_exp_smul_iff_mem_linearLieSubalgebra M.isClosed _).1
-    fun t ↦ ⟨M.π (lieExp (t • X)), SetLike.coe_mem _, (M.exp_smul_lieHom t X).symm⟩
+    M.lieHom I X ∈ M.H.linearLieSubalgebra :=
+  M.toGL.unitsLieMap_mem_linearLieSubalgebra (fun g ↦ M.toGL_apply g ▸ SetLike.coe_mem _) X
 
 /-- **`dπ` is injective**, since the kernel of `G → GL(N, ℝ)` is the finite kernel of `π`. -/
 theorem lieHom_injective : Function.Injective (M.lieHom I) := by
@@ -124,8 +118,7 @@ theorem lieHom_injective : Function.Injective (M.lieHom I) := by
       ext g
       simp [MonoidHom.mem_ker]
     rwa [hker]
-  exact Lie.unitsLieAlgebraLieEquiv.injective.comp
-    (ContinuousMonoidHom.lieMap_injective_of_discreteTopology_ker (I := I) M.toGL)
+  exact M.toGL.unitsLieMap_injective_of_discreteTopology_ker
 
 section Involution
 

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.InvariantForm
 public import Mathlib.Algebra.Lie.Killing
+public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.Algebra.Lie.Subalgebra.Fixed.Basic
 import Mathlib.Algebra.Lie.AdjointAction.Derivation
 import TauCeti.Algebra.Lie.InvariantForm.Basic
@@ -24,15 +26,22 @@ whenever scaling by `2` is regular on the base ring. When `θ` is involutive and
 `L = 𝔨 ⊕ 𝔭`: this is the Cartan decomposition when `θ` is a Cartan involution.
 Even without an assumption on scaling by `2`, an involutive `θ` with `𝔭 = 0` is the identity.
 
-The *twisted Killing form* `B_θ(x, y) = -B(x, θ y)` is invariant under every intertwining
-automorphism (in particular every automorphism commuting with `θ` and `θ` itself), and it is
-symmetric when `θ` is involutive. For every `x`, the `B_θ`-adjoint of `ad x` is `-ad (θ.symm x)`;
-in particular, for `x ∈ 𝔨` the operator `ad x` is skew-adjoint for `B_θ`, and for `x ∈ 𝔭` it is
-self-adjoint.
+For a bilinear form `B` on `L`, the *twisted form* is `B_θ(x, y) = -B(x, θ y)`
+(`LieEquiv.twistedForm`). If `B` is symmetric, invariant under `θ` and invariant under `ad`, then
+`B_θ` is symmetric for an involution `θ`, the operators `ad x` are skew-adjoint for `x ∈ 𝔨` and
+self-adjoint for `x ∈ 𝔭`, and over an ordered field `B_θ` is positive definite as soon as `B` is
+negative definite on `𝔨` and positive definite on `𝔭`.
+
+For the Killing form `B` this is the *twisted Killing form*. It is invariant under every
+intertwining automorphism (in particular every automorphism commuting with `θ` and `θ` itself), and
+it is symmetric when `θ` is involutive. For every `x`, the `B_θ`-adjoint of `ad x` is
+`-ad (θ.symm x)`; in particular, for `x ∈ 𝔨` the operator `ad x` is skew-adjoint for `B_θ`, and for
+`x ∈ 𝔭` it is self-adjoint.
 
 ## Main definitions
 
 * `LieEquiv.cartanP`: the `-1`-eigenspace `𝔭` of a Lie algebra automorphism.
+* `LieEquiv.twistedForm`: the bilinear form `B_θ(x, y) = -B(x, θ y)` of a bilinear form `B`.
 * `LieEquiv.twistedKillingForm`: the bilinear form `B_θ(x, y) = -B(x, θ y)`.
 
 ## Main results
@@ -52,6 +61,13 @@ self-adjoint.
   relations `[𝔨, 𝔭] ⊆ 𝔭` and `[𝔭, 𝔭] ⊆ 𝔨`.
 * `LieEquiv.isLieAbelian_of_le_cartanP`: a Lie subalgebra of `𝔭` is abelian when `2` is a unit.
 * `LieEquiv.killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP`: `B(𝔨, 𝔭) = 0`.
+* `LieEquiv.apply_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP`: `B(𝔨, 𝔭) = 0` for every
+  `θ`-invariant bilinear form `B`.
+* `LieEquiv.isSymm_twistedForm`, `LieEquiv.isAdjointPair_twistedForm_ad`,
+  `LieEquiv.posDef_twistedForm`: symmetry, the adjoint of `ad x` and positive definiteness of the
+  twisted form of `B`.
+* `LieEquiv.nondegenerate_of_anisotropic_twistedForm`: `B` is nondegenerate if its twisted form is
+  anisotropic.
 * `LieEquiv.twistedKillingForm_map_map_of_intertwine`,
   `LieEquiv.twistedKillingForm_map_map_of_commute`: `B_θ` is preserved by intertwining equivalences
   and automorphisms commuting with `θ`.
@@ -194,15 +210,119 @@ theorem isLieAbelian_of_le_cartanP (h2 : IsUnit (2 : R)) {𝔞 : LieSubalgebra R
     (lie_mem_fixedSubalgebra_of_mem_cartanP (h𝔞 x.property) (h𝔞 y.property))
     (h𝔞 (⁅x, y⁆ : 𝔞).property)
 
+/-- `𝔨` and `𝔭` are orthogonal for every `θ`-invariant bilinear form, over a base ring without
+additive torsion. -/
+theorem apply_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP [IsAddTorsionFree R]
+    {B : LinearMap.BilinForm R L} (hBθ : ∀ x y, B (θ x) (θ y) = B x y)
+    {x y : L} (hx : x ∈ θ.toLieHom.fixedSubalgebra) (hy : y ∈ θ.cartanP) : B x y = 0 := by
+  rw [LieHom.mem_fixedSubalgebra, coe_toLieHom] at hx
+  rw [mem_cartanP] at hy
+  refine self_eq_neg.mp ?_
+  conv_lhs => rw [← hBθ, hx, hy, map_neg]
+
 /-- `𝔨` and `𝔭` are orthogonal for the Killing form, over a base ring without additive
 torsion. -/
 theorem killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP [IsAddTorsionFree R]
     {x y : L} (hx : x ∈ θ.toLieHom.fixedSubalgebra) (hy : y ∈ θ.cartanP) :
-    killingForm R L x y = 0 := by
+    killingForm R L x y = 0 :=
+  apply_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (killingForm_of_equiv_apply θ) hx hy
+
+/-! ### The twisted form of a bilinear form -/
+
+section TwistedForm
+
+variable {B : LinearMap.BilinForm R L}
+
+variable (θ B) in
+/-- The twisted form `B_θ(x, y) = -B(x, θ y)` of a bilinear form `B` on a Lie algebra and an
+automorphism `θ`. -/
+def twistedForm : LinearMap.BilinForm R L :=
+  -B.compl₂ (θ.toLinearEquiv : L →ₗ[R] L)
+
+@[simp]
+theorem twistedForm_apply (x y : L) : θ.twistedForm B x y = -B x (θ y) := by
+  simp [twistedForm]
+
+/-- The twisted form of an involution and a symmetric invariant form is symmetric. -/
+theorem isSymm_twistedForm (hθ : Function.Involutive θ) (hB : B.IsSymm)
+    (hBθ : ∀ x y, B (θ x) (θ y) = B x y) : (θ.twistedForm B).IsSymm := by
+  refine ⟨fun x y ↦ ?_⟩
+  rw [twistedForm_apply, twistedForm_apply, ← hBθ y, hθ, hB.eq]
+
+/-- For an `ad`-invariant form `B`, the `B_θ`-adjoint of `ad x` is `-ad (θ.symm x)`. -/
+theorem isAdjointPair_twistedForm_ad (hB : B.lieInvariant L) (x : L) :
+    LinearMap.IsAdjointPair (θ.twistedForm B) (θ.twistedForm B) (ad R L x)
+      (-ad R L (θ.symm x)) := by
+  intro y z
+  simp only [twistedForm_apply, ad_apply, Pi.neg_apply, map_neg, neg_neg, LieEquiv.map_lie,
+    apply_symm_apply, hB x]
+
+/-- For an involution `θ` and an `ad`-invariant form `B`, the adjoint of `ad z` for the twisted form
+is `ad (-θ z)`: `B_θ(⁅z, x⁆, y) = B_θ(x, ⁅-θ z, y⁆)`. -/
+theorem twistedForm_lie_apply (hθ : Function.Involutive θ) (hB : B.lieInvariant L) (z x y : L) :
+    θ.twistedForm B ⁅z, x⁆ y = θ.twistedForm B x ⁅-θ z, y⁆ := by
+  simp only [twistedForm_apply, map_lie, map_neg, hθ z, neg_lie, hB z, neg_neg]
+
+/-- For `x ∈ 𝔨`, `ad x` is skew-adjoint for the twisted form of an `ad`-invariant form. -/
+theorem ad_mem_skewAdjointSubmodule_twistedForm (hB : B.lieInvariant L) {x : L}
+    (hx : x ∈ θ.toLieHom.fixedSubalgebra) :
+    ad R L x ∈ (θ.twistedForm B).skewAdjointSubmodule := by
   rw [LieHom.mem_fixedSubalgebra, coe_toLieHom] at hx
-  rw [mem_cartanP] at hy
-  refine self_eq_neg.mp ?_
-  conv_lhs => rw [← killingForm_of_equiv_apply θ, hx, hy, map_neg]
+  rw [LinearMap.mem_skewAdjointSubmodule, LinearMap.IsSkewAdjoint]
+  have hsymm : θ.symm x = x := θ.symm_apply_eq.mpr hx.symm
+  simpa [hsymm] using isAdjointPair_twistedForm_ad (θ := θ) hB x
+
+/-- For `x ∈ 𝔭`, `ad x` is self-adjoint for the twisted form of an `ad`-invariant form. -/
+theorem ad_mem_selfAdjointSubmodule_twistedForm (hB : B.lieInvariant L) {x : L}
+    (hx : x ∈ θ.cartanP) : ad R L x ∈ (θ.twistedForm B).selfAdjointSubmodule := by
+  rw [mem_cartanP] at hx
+  rw [LinearMap.mem_selfAdjointSubmodule, LinearMap.IsSelfAdjoint]
+  have hsymm : θ.symm x = -x := θ.symm_apply_eq.mpr (by rw [map_neg, hx, neg_neg])
+  simpa [hsymm] using isAdjointPair_twistedForm_ad (θ := θ) hB x
+
+/-- **Positive definiteness of the twisted form.** Let `θ` be an involution of a Lie algebra over an
+ordered field and `B` a `θ`-invariant bilinear form, negative definite on `𝔨` and positive definite
+on `𝔭`. Then `B_θ` is positive definite. -/
+theorem posDef_twistedForm {K L : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    [LieRing L] [LieAlgebra K L] {θ : L ≃ₗ⁅K⁆ L} {B : LinearMap.BilinForm K L}
+    (hθ : Function.Involutive θ) (hBθ : ∀ x y, B (θ x) (θ y) = B x y)
+    (hneg : ∀ x ∈ θ.toLieHom.fixedSubalgebra, x ≠ 0 → B x x < 0)
+    (hpos : ∀ x ∈ θ.cartanP, x ≠ 0 → 0 < B x x) :
+    (θ.twistedForm B).toQuadraticMap.PosDef := by
+  intro x hx
+  obtain ⟨k, p, hk, hp, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp
+    (θ.isCompl_fixedSubalgebra_cartanP two_ne_zero.isUnit hθ).codisjoint x
+  have hθk : θ k = k := LieHom.mem_fixedSubalgebra.1 hk
+  have hθp : θ p = -p := mem_cartanP.1 hp
+  -- `B (k + p, k - p) = B (k, k) - B (p, p)`, since `𝔨` and `𝔭` are orthogonal
+  have hkp : B k p = 0 := apply_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP hBθ hk hp
+  have hpk : B p k = 0 := by
+    have h := hBθ p k
+    rw [hθp, hθk, map_neg, LinearMap.neg_apply] at h
+    exact self_eq_neg.mp h.symm
+  rw [LinearMap.BilinMap.toQuadraticMap_apply, twistedForm_apply, map_add θ, hθk, hθp]
+  simp only [map_add, map_neg, LinearMap.add_apply, hkp, hpk]
+  rcases eq_or_ne k 0 with rfl | hk0
+  · simpa using hpos p hp (by simpa using hx)
+  · have h1 := hneg k hk hk0
+    have h2 : 0 ≤ B p p := by
+      rcases eq_or_ne p 0 with rfl | hp0
+      · simp
+      · exact (hpos p hp hp0).le
+    linarith
+
+/-- A bilinear form whose twisted form is anisotropic, for instance positive definite, is
+nondegenerate. -/
+theorem nondegenerate_of_anisotropic_twistedForm
+    (h : (θ.twistedForm B).toQuadraticMap.Anisotropic) : B.Nondegenerate := by
+  refine ⟨fun x hx ↦ h x ?_, fun y hy ↦ ?_⟩
+  · rw [LinearMap.BilinMap.toQuadraticMap_apply, twistedForm_apply, hx, neg_zero]
+  · have h0 : θ.symm y = 0 := h _ <| by
+      rw [LinearMap.BilinMap.toQuadraticMap_apply, twistedForm_apply, apply_symm_apply, hy,
+        neg_zero]
+    simpa using congrArg θ h0
+
+end TwistedForm
 
 /-! ### The twisted Killing form -/
 
@@ -210,7 +330,13 @@ variable (θ) in
 /-- The twisted Killing form `B_θ(x, y) = -B(x, θ y)` of a Lie algebra automorphism `θ`, where
 `B` is the Killing form. When `θ` is a Cartan involution it is an inner product. -/
 noncomputable def twistedKillingForm : LinearMap.BilinForm R L :=
-  -(killingForm R L).compl₂ (θ.toLinearEquiv : L →ₗ[R] L)
+  θ.twistedForm (killingForm R L)
+
+variable (θ) in
+/-- The twisted Killing form is the twisted form of the Killing form. -/
+theorem twistedKillingForm_eq_twistedForm :
+    θ.twistedKillingForm = θ.twistedForm (killingForm R L) :=
+  (rfl)
 
 @[simp]
 theorem twistedKillingForm_apply (x y : L) :
@@ -257,42 +383,31 @@ theorem twistedKillingForm_apply_of_mem_cartanP_right (θ : L ≃ₗ⁅R⁆ L) {
   simp [hy]
 
 /-- The twisted Killing form of an involution is symmetric. -/
-theorem isSymm_twistedKillingForm (hθ : Function.Involutive θ) : θ.twistedKillingForm.IsSymm := by
-  refine ⟨fun x y ↦ ?_⟩
-  rw [twistedKillingForm_apply, twistedKillingForm_apply,
-    ← killingForm_of_equiv_apply θ y, hθ, traceForm_comm]
+theorem isSymm_twistedKillingForm (hθ : Function.Involutive θ) : θ.twistedKillingForm.IsSymm :=
+  isSymm_twistedForm hθ ⟨traceForm_comm R L L⟩ (killingForm_of_equiv_apply θ)
 
 /-- For any Lie algebra automorphism `θ`, the `B_θ`-adjoint of `ad x` is `-ad (θ.symm x)`. -/
 theorem isAdjointPair_twistedKillingForm_ad (θ : L ≃ₗ⁅R⁆ L) (x : L) :
     LinearMap.IsAdjointPair θ.twistedKillingForm θ.twistedKillingForm (ad R L x)
-      (-ad R L (θ.symm x)) := by
-  intro y z
-  simp only [twistedKillingForm_apply, ad_apply, Pi.neg_apply, map_neg, neg_neg,
-    LieEquiv.map_lie, apply_symm_apply, traceForm_apply_lie_apply']
+      (-ad R L (θ.symm x)) :=
+  isAdjointPair_twistedForm_ad (traceForm_lieInvariant R L L) x
 
 /-- For an involution `θ`, the adjoint of `ad z` for the twisted Killing form is `ad (-θ z)`:
 `B_θ(⁅z, x⁆, y) = B_θ(x, ⁅-θ z, y⁆)`. -/
 theorem twistedKillingForm_lie_apply (hθ : Function.Involutive θ) (z x y : L) :
-    θ.twistedKillingForm ⁅z, x⁆ y = θ.twistedKillingForm x ⁅-θ z, y⁆ := by
-  simp only [twistedKillingForm_apply, map_lie, map_neg, hθ z, neg_lie,
-    traceForm_apply_lie_apply', neg_neg]
+    θ.twistedKillingForm ⁅z, x⁆ y = θ.twistedKillingForm x ⁅-θ z, y⁆ :=
+  twistedForm_lie_apply hθ (traceForm_lieInvariant R L L) z x y
 
 /-- For `x ∈ 𝔨`, `ad x` is skew-adjoint for the twisted Killing form. -/
 theorem ad_mem_skewAdjointSubmodule_twistedKillingForm {x : L}
     (hx : x ∈ θ.toLieHom.fixedSubalgebra) :
-    ad R L x ∈ θ.twistedKillingForm.skewAdjointSubmodule := by
-  rw [LieHom.mem_fixedSubalgebra, coe_toLieHom] at hx
-  rw [LinearMap.mem_skewAdjointSubmodule, LinearMap.IsSkewAdjoint]
-  have hsymm : θ.symm x = x := θ.symm_apply_eq.mpr hx.symm
-  simpa [hsymm] using θ.isAdjointPair_twistedKillingForm_ad x
+    ad R L x ∈ θ.twistedKillingForm.skewAdjointSubmodule :=
+  ad_mem_skewAdjointSubmodule_twistedForm (traceForm_lieInvariant R L L) hx
 
 /-- For `x ∈ 𝔭`, `ad x` is self-adjoint for the twisted Killing form. -/
 theorem ad_mem_selfAdjointSubmodule_twistedKillingForm {x : L} (hx : x ∈ θ.cartanP) :
-    ad R L x ∈ θ.twistedKillingForm.selfAdjointSubmodule := by
-  rw [mem_cartanP] at hx
-  rw [LinearMap.mem_selfAdjointSubmodule, LinearMap.IsSelfAdjoint]
-  have hsymm : θ.symm x = -x := θ.symm_apply_eq.mpr (by rw [map_neg, hx, neg_neg])
-  simpa [hsymm] using θ.isAdjointPair_twistedKillingForm_ad x
+    ad R L x ∈ θ.twistedKillingForm.selfAdjointSubmodule :=
+  ad_mem_selfAdjointSubmodule_twistedForm (traceForm_lieInvariant R L L) hx
 
 /-! ### Transport along an isomorphism -/
 

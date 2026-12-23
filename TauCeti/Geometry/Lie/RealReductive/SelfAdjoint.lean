@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.Geometry.Lie.RealReductive.Polar
 public import TauCeti.Geometry.Lie.Subgroup.Inclusion
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # Self-adjoint linear groups are real reductive
@@ -61,7 +62,10 @@ variable {m : Type*} [Fintype m] [DecidableEq m] {G : Subgroup (GL m ℝ)}
   (hG : G.IsSelfAdjointLinearGroup)
 
 /-- A self-adjoint linear group has a global matrix-cover model: it is isomorphic to its
-conjugate in `GL (Fin N) ℝ` by an enumeration of the coordinates. -/
+conjugate in `GL (Fin N) ℝ` by an enumeration of the coordinates. The body is exposed so that the
+dependent field `N` reduces to `Fintype.card m`, which lets
+`Subgroup.IsSelfAdjointLinearGroup.coe_finiteCartanMatrixModel_π_apply` be stated. -/
+@[expose]
 def finiteCartanMatrixModel : FiniteCartanMatrixModel G :=
   have hG' := hG.map_reindexGL (Fintype.equivFin m)
   .ofContinuousMulEquiv
@@ -70,7 +74,9 @@ def finiteCartanMatrixModel : FiniteCartanMatrixModel G :=
       (congrArg G.map (MonoidHom.ext fun g ↦ congrFun (coe_reindexContinuousMulEquiv _) g)))
     hG'.isClosed hG'.star_mem hG'.finite_connectedComponents
 
-private theorem coe_finiteCartanMatrixModel_π_apply (g : G) :
+/-- The covering homomorphism of the model of `G` renumbers the coordinates by
+`Fintype.equivFin m`. -/
+theorem coe_finiteCartanMatrixModel_π_apply (g : G) :
     (hG.finiteCartanMatrixModel.π g).val =
       (Fintype.equivFin m).reindexGL ℝ g :=
   (ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _).trans
@@ -85,6 +91,12 @@ it. Its involution is `θ g = (gᵀ)⁻¹`
 (`Subgroup.IsSelfAdjointLinearGroup.coe_cartanInvolution_θ_apply`). -/
 def cartanInvolution : CartanInvolution I G :=
   .ofModel I hG.finiteCartanMatrixModel
+
+/-- The model of the Cartan involution datum of a self-adjoint linear group. -/
+@[simp]
+theorem cartanInvolution_model :
+    (hG.cartanInvolution I).model = hG.finiteCartanMatrixModel :=
+  CartanInvolution.ofModel_model _
 
 /-- The Cartan involution of a self-adjoint linear group is the transpose-inverse. -/
 @[simp]
@@ -188,29 +200,39 @@ theorem lieInclusion_cartanHomeomorph_cartanInvolution_symm_apply_snd (g : G) :
 
 /-! ### The trace form -/
 
+variable (G) in
+/-- The trace form `(X, Y) ↦ tr (dι X * dι Y)` on the Lie algebra of `G`. -/
+private def traceFormLieInclusion : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G) :=
+  (traceBilinForm ℝ m).compl₁₂ (G.lieInclusion I).toLinearMap (G.lieInclusion I).toLinearMap
+
+private theorem traceFormLieInclusion_apply (X Y : LeftInvariantDerivation I G) :
+    traceFormLieInclusion G I X Y = (G.lieInclusion I X * G.lieInclusion I Y).trace :=
+  traceBilinForm_apply _ _
+
 /-- **The reductive Cartan datum of a self-adjoint linear group**: its Cartan involution datum with
 the trace form `B (X, Y) = tr (X Y)`. -/
 def reductiveCartanDatum : ReductiveCartanDatum I G where
   toCartanInvolution := hG.cartanInvolution I
-  form := ((LinearMap.mul ℝ (Matrix m m ℝ)).compr₂ (traceLinearMap m ℝ ℝ)).compl₁₂
-    (G.lieInclusion I).toLinearMap (G.lieInclusion I).toLinearMap
-  isSymm_form := ⟨fun _ _ ↦ trace_mul_comm _ _⟩
+  form := traceFormLieInclusion G I
+  isSymm_form := (traceBilinForm_isSymm ℝ m).compl₁₂ _
   form_Ad g X Y := by
-    simp only [LinearMap.compl₁₂_apply, LieHom.coe_toLinearMap, LinearMap.compr₂_apply,
-      LinearMap.mul_apply', traceLinearMap_apply, lieInclusion_Ad]
+    rw [traceFormLieInclusion_apply, traceFormLieInclusion_apply, lieInclusion_Ad, lieInclusion_Ad,
+      ← trace_units_conj (g : GL m ℝ) (G.lieInclusion I X * G.lieInclusion I Y)]
     simp only [mul_assoc, Units.inv_mul_cancel_left]
-    rw [trace_mul_comm]
-    simp only [mul_assoc, Units.inv_mul, mul_one]
   form_differential X Y := by
-    simp only [LinearMap.compl₁₂_apply, LieHom.coe_toLinearMap, LinearMap.compr₂_apply,
-      LinearMap.mul_apply', traceLinearMap_apply, lieInclusion_differential_cartanInvolution]
-    rw [neg_mul_neg, ← transpose_mul, trace_transpose, trace_mul_comm]
-  form_self_neg hX h0 := trace_mul_self_neg_of_transpose_eq_neg
-    ((hG.mem_fixedSubalgebra_differential_cartanInvolution_iff I).1 hX)
-    ((map_ne_zero_iff _ lieInclusion_injective).2 h0)
-  form_self_pos hX h0 := IsSymm.trace_mul_self_pos
-    ((hG.mem_cartanP_differential_cartanInvolution_iff I).1 hX)
-    ((map_ne_zero_iff _ lieInclusion_injective).2 h0)
+    rw [traceFormLieInclusion_apply, traceFormLieInclusion_apply,
+      lieInclusion_differential_cartanInvolution, lieInclusion_differential_cartanInvolution,
+      neg_mul_neg, ← transpose_mul, trace_transpose, trace_mul_comm]
+  form_apply_self_neg_of_mem_fixedSubalgebra hX h0 := by
+    rw [traceFormLieInclusion_apply]
+    exact trace_mul_self_neg_of_transpose_eq_neg
+      ((hG.mem_fixedSubalgebra_differential_cartanInvolution_iff I).1 hX)
+      ((map_ne_zero_iff _ lieInclusion_injective).2 h0)
+  form_apply_self_pos_of_mem_cartanP hX h0 := by
+    rw [traceFormLieInclusion_apply]
+    exact IsSymm.trace_mul_self_pos
+      ((hG.mem_cartanP_differential_cartanInvolution_iff I).1 hX)
+      ((map_ne_zero_iff _ lieInclusion_injective).2 h0)
 
 /-- Forgetting the form of the reductive Cartan datum gives the Cartan involution datum. -/
 @[simp]
@@ -223,7 +245,7 @@ theorem toCartanInvolution_reductiveCartanDatum :
 theorem form_reductiveCartanDatum_apply (X Y : LeftInvariantDerivation I G) :
     (hG.reductiveCartanDatum I).form X Y =
       (G.lieInclusion I X * G.lieInclusion I Y).trace :=
-  (rfl)
+  traceFormLieInclusion_apply I X Y
 
 /-- The inner product of the reductive Cartan datum is `⟪X, Y⟫ = tr (X Yᵀ)`. -/
 theorem innerForm_reductiveCartanDatum_apply (X Y : LeftInvariantDerivation I G) :
