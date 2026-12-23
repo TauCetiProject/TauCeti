@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.PairEqui
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Basic
 
 import Mathlib.RingTheory.RingHom.FinitePresentation
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Discrete
 import TauCeti.RingTheory.Huber.LocalizationTopology.Discrete
 import TauCeti.RingTheory.Huber.LocalizationTopology.FiniteType
@@ -147,6 +148,16 @@ theorem existsUnique_pairHom_of_range_subset {X Y : PreAdicSpace.{u}} (CY : Comp
     exact IsOpenImmersion.lift_fac CY.hom (CX.hom ≫ g) hrange
   exact ⟨_, hfac, fun _ h ↦ CY.pairComap_comp_hom_injective CX (h.trans hfac.symm)⟩
 
+/-- The composite of a complete affinoid open `Spa(A, A⁺) ⟶ X` with an open immersion `X ⟶ Y`.
+This is reducible so that `(C.comp f).Ring` and `(C.comp f).pair` unfold to those of `C`. -/
+noncomputable abbrev comp {X Y : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) (f : X ⟶ Y)
+    [IsOpenImmersion f] : CompleteAffinoidOpen Y :=
+  { C with hom := C.hom ≫ f, isOpenImmersion := IsOpenImmersion.comp _ _ }
+
+/-- The open immersion of `C.comp f` is `C.hom ≫ f`. -/
+theorem comp_hom {X Y : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) (f : X ⟶ Y)
+    [IsOpenImmersion f] : (C.comp f).hom = C.hom ≫ f := rfl
+
 section OfRestrictIso
 
 variable {X : PreAdicSpace.{u}} {U : Opens X} {A : Type u} [CommRing A] [UniformSpace A]
@@ -215,6 +226,14 @@ theorem ofRestrictIso_pairComap_comp_hom (φ : Pair.Hom S T) {f : Y ⟶ X}
     Iso.inv_hom_id_assoc eV _).symm
 
 end OfRestrictIso
+
+/-- The complete affinoid opens of an adic space cover it. -/
+theorem exists_mem_range_hom_base {X : PreAdicSpace.{u}} (hX : isAdic X) (x : X) :
+    ∃ C : CompleteAffinoidOpen X, x ∈ Set.range C.hom.base := by
+  obtain ⟨U, hU, hx⟩ := hX.isLocallyAffinoid x
+  obtain ⟨A, _, _, _, _, _, _, _, S, P, hP, hs, ⟨e⟩⟩ :=
+    isSheafy.exists_complete_isSheaf_of_mem_affinoidOpens hX.isSheafy hU
+  exact ⟨ofRestrictIso S P hP hs e, _, ofRestrictIso_hom_base S P hP hs e hx⟩
 
 section OfDiscrete
 
