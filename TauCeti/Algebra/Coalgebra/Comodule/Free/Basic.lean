@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Finite
-public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Module
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic

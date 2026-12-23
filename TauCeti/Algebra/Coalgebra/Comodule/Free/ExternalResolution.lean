@@ -222,21 +222,16 @@ variable {R : Type u} [CommRing R]
   {B₁ : Type v₁} [AddCommMonoid B₁] [Module R B₁] [Coalgebra R B₁]
   {B₂ : Type v₂} [AddCommMonoid B₂] [Module R B₂] [Coalgebra R B₂]
 
-/-- The complex `K` with augmentation `ε : K.X 0 ⟶ V` is a resolution of `V`, all of whose terms are
-external tensor products of finite projective comodules with matrix coefficients in the fixed
-subcoalgebras `E₁` and `E₂`. -/
+/-- The complex `K` with augmentation `ε : K.X 0 ⟶ V` is a left resolution of `V`, all of
+whose terms are external tensor products of finite projective comodules with matrix coefficients in
+the fixed subcoalgebras `E₁` and `E₂`. -/
 structure IsExternalTensorResolution (E₁ : Subcoalgebra R B₁) (E₂ : Subcoalgebra R B₂)
     (K : ChainComplex (ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)) ℕ)
-    {V : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)} (ε : K.X 0 ⟶ V) : Prop where
+    {V : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)} (ε : K.X 0 ⟶ V) : Prop
+    extends IsLeftResolution ε where
   /-- Every term is an external tensor product with coefficients in `E₁` and `E₂`. -/
   isExternalTensor_X (n : ℕ) :
     IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ (K.X n)
-  /-- The augmentation is surjective. -/
-  surjective : Function.Surjective ε
-  /-- The augmented complex is exact at the degree zero term. -/
-  exact_zero : Function.Exact (K.d 1 0) ε
-  /-- The complex is exact in positive degrees. -/
-  exact_succ (n : ℕ) : Function.Exact (K.d (n + 2) (n + 1)) (K.d (n + 1) n)
 
 /-- A resolution with matrix coefficients in `E₁` and `E₂` is one with matrix coefficients in all
 larger subcoalgebras. -/
@@ -254,15 +249,8 @@ theorem IsExternalTensorResolution.comp_iso {E₁ : Subcoalgebra R B₁} {E₂ :
     {V W : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)} {ε : K.X 0 ⟶ V}
     (h : IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K ε) (e : V ≅ W) :
     IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K (ε ≫ e.hom) where
+  toIsLeftResolution := h.toIsLeftResolution.comp_iso e
   isExternalTensor_X := h.isExternalTensor_X
-  surjective := by
-    rw [ConcreteCategory.coe_comp]
-    exact (ConcreteCategory.bijective_of_isIso e.hom).surjective.comp h.surjective
-  exact_zero := by
-    rw [ConcreteCategory.coe_comp]
-    exact h.exact_zero.comp_injective _ (ConcreteCategory.bijective_of_isIso e.hom).injective
-      (map_zero _)
-  exact_succ := h.exact_succ
 
 /-- Let `D₁` and `D₂` be finite projective coalgebras mapping to `B₁` and `B₂`. The free resolution
 of a comodule over `D₁ ⊗ D₂` which is finite and projective over `R`, corestricted to `B₁ ⊗ B₂`, is
@@ -281,21 +269,12 @@ theorem isExternalTensorResolution_corestrict_freeResolution
         ((freeResolution.{u, max v₁ v₂, w} R (D₁ ⊗[R] D₂)).obj V))
       ((corestrict (Coalgebra.TensorProduct.map i₁ i₂)).map
         (freeResolutionAugmentation.{u, max v₁ v₂, w} V)) where
+  toIsLeftResolution := (freeResolution_isLeftResolution.{u, max v₁ v₂, w} V).corestrict _
   isExternalTensor_X n := by
     obtain ⟨K, _, _, ⟨e⟩⟩ := exists_freeResolution_X_iso.{u, max v₁ v₂, w} V n
     rw [freeOnUnderlying_obj] at e
     exact (isExternalTensorWithCoefficientsIn_corestrict_free.{u, v₁, v₂, w} i₁ i₂ K).of_iso
       ((corestrict (Coalgebra.TensorProduct.map i₁ i₂)).mapIso e.symm)
-  -- By definition, `corestrict` changes neither the underlying modules nor the underlying functions
-  -- of morphisms (`corestrict_obj` and `corestrict_map_apply`). So each of the remaining conditions
-  -- is the condition for the free resolution itself.
-  surjective := freeResolutionAugmentation_surjective.{u, max v₁ v₂, w} V
-  exact_zero := by
-    rw [Functor.mapHomologicalComplex_obj_d]
-    exact freeResolution_exact_zero.{u, max v₁ v₂, w} V
-  exact_succ n := by
-    rw [Functor.mapHomologicalComplex_obj_d, Functor.mapHomologicalComplex_obj_d]
-    exact freeResolution_exact_succ.{u, max v₁ v₂, w} V n
 
 /-- **Only finitely many weights occur in resolutions by external tensor products with matrix
 coefficients in finitely generated subcoalgebras.** Let `E₁` and `E₂` be finitely generated as

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.LeftResolution
 public import TauCeti.Algebra.Homology.LeftResolution
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 
@@ -27,8 +28,7 @@ The complex is Mathlib's `CategoryTheory.Abelian.LeftResolution.chainComplexFunc
 * `TauCeti.ComoduleCat.freeCover`: comodules as quotients of free comodules, functorially.
 * `TauCeti.ComoduleCat.freeResolution`: the free resolution, as a functor to chain complexes.
 * `TauCeti.ComoduleCat.freeResolutionAugmentation`: its natural augmentation.
-* `TauCeti.ComoduleCat.freeResolution_exact_zero`,
-  `TauCeti.ComoduleCat.freeResolution_exact_succ`: exactness of the augmented complex.
+* `TauCeti.ComoduleCat.freeResolution_isLeftResolution`: exactness of the augmented complex.
 * `TauCeti.ComoduleCat.exists_freeResolution_X_iso`: the terms for a finite projective comodule.
 
 ## References
@@ -95,7 +95,7 @@ def freeResolutionAugmentation (V : ComoduleCat.{u, v, max u v w} R C) :
 theorem freeResolutionAugmentation_def (V : ComoduleCat.{u, v, max u v w} R C) :
     freeResolutionAugmentation.{u, v, w} V = (freeCover.{u, v, w} R C).augmentation V := (rfl)
 
--- The next four proofs apply lemmas on `Abelian.LeftResolution` to the presentation `freeCover`.
+-- The next two proofs apply lemmas on `Abelian.LeftResolution` to the presentation `freeCover`.
 -- These are stated for the image of `(freeCover R C).chainComplex V` under the identity functor,
 -- which `Functor.id_map` removes from the morphisms. After rewriting with `freeResolution_map` and
 -- `freeResolutionAugmentation_def`, the final `exact` identifies the objects
@@ -112,34 +112,27 @@ theorem freeResolution_map_f_zero_comp_augmentation {V W : ComoduleCat.{u, v, ma
   rw [freeResolution_map, freeResolutionAugmentation_def, freeResolutionAugmentation_def]
   exact h
 
-/-- The augmentation of the free resolution is surjective. -/
-theorem freeResolutionAugmentation_surjective (V : ComoduleCat.{u, v, max u v w} R C) :
-    Function.Surjective (freeResolutionAugmentation.{u, v, w} V) := by
-  rw [freeResolutionAugmentation_def]
-  exact surjective_of_epi ((freeCover.{u, v, w} R C).augmentation V)
-
-/-- The free resolution of `V`, augmented towards `V`, is exact at its degree zero term. -/
-theorem freeResolution_exact_zero (V : ComoduleCat.{u, v, max u v w} R C) :
-    Function.Exact (((freeResolution.{u, v, w} R C).obj V).d 1 0)
-      (freeResolutionAugmentation.{u, v, w} V) := by
-  have h := (freeCover.{u, v, w} R C).exact_augmentation V
-  rw [ShortComplex.comoduleCat_exact_iff_function_exact] at h
-  dsimp only [Functor.id_map] at h
-  rw [freeResolutionAugmentation_def]
-  exact h
-
-/-- The free resolution of `V` is exact in positive degrees. -/
-theorem freeResolution_exact_succ (V : ComoduleCat.{u, v, max u v w} R C) (n : ℕ) :
-    Function.Exact (((freeResolution.{u, v, w} R C).obj V).d (n + 2) (n + 1))
-      (((freeResolution.{u, v, w} R C).obj V).d (n + 1) n) := by
-  have h := (freeCover.{u, v, w} R C).exactAt_map_chainComplex_succ V n
-  rw [HomologicalComplex.exactAt_iff' _ (n + 2) (n + 1) n (by simp) (by simp),
-    ShortComplex.comoduleCat_exact_iff_function_exact] at h
-  dsimp only [HomologicalComplex.shortComplexFunctor'_obj_f,
-    HomologicalComplex.shortComplexFunctor'_obj_g, Functor.mapHomologicalComplex_obj_d,
-    Functor.id_map] at h
-  rw [freeResolution_obj]
-  exact h
+/-- The free resolution of `V`, with its augmentation, is a left resolution of `V`. -/
+theorem freeResolution_isLeftResolution (V : ComoduleCat.{u, v, max u v w} R C) :
+    IsLeftResolution (freeResolutionAugmentation.{u, v, w} V) where
+  surjective := by
+    rw [freeResolutionAugmentation_def]
+    exact surjective_of_epi ((freeCover.{u, v, w} R C).augmentation V)
+  exact_zero := by
+    have h := (freeCover.{u, v, w} R C).exact_augmentation V
+    rw [ShortComplex.comoduleCat_exact_iff_function_exact] at h
+    dsimp only [Functor.id_map] at h
+    rw [freeResolutionAugmentation_def]
+    exact h
+  exact_succ n := by
+    have h := (freeCover.{u, v, w} R C).exactAt_map_chainComplex_succ V n
+    rw [HomologicalComplex.exactAt_iff' _ (n + 2) (n + 1) n (by simp) (by simp),
+      ShortComplex.comoduleCat_exact_iff_function_exact] at h
+    dsimp only [HomologicalComplex.shortComplexFunctor'_obj_f,
+      HomologicalComplex.shortComplexFunctor'_obj_g, Functor.mapHomologicalComplex_obj_d,
+      Functor.id_map] at h
+    rw [freeResolution_obj]
+    exact h
 
 section FiniteProjective
 

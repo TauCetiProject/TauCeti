@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Additive
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective
+public import TauCeti.Algebra.Coalgebra.Comodule.LeftResolution
 import Mathlib.Algebra.Module.FinitePresentation
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.Module.Projective.Schanuel
@@ -30,6 +30,7 @@ it covers.
 ## Main definitions
 
 * `TauCeti.FGComoduleCat.IsLeftResolution`: an augmentation `K₀ → V` makes `K` a left resolution.
+  This is `TauCeti.ComoduleCat.IsLeftResolution` for complexes of finitely generated comodules.
 
 ## Main results
 
@@ -52,15 +53,21 @@ universe u v w x
 variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
 
 /-- An augmented chain complex `⋯ → K₂ → K₁ → K₀ → V` of finitely generated comodules is a **left
-resolution** of `V` when the sequence of underlying modules `⋯ → K₂ → K₁ → K₀ → V → 0` is exact. -/
-structure IsLeftResolution {K : ChainComplex (FGComoduleCat.{u, v, w} R C) ℕ}
-    {V : FGComoduleCat.{u, v, w} R C} (ε : K.X 0 ⟶ V) : Prop where
-  /-- The augmentation is surjective. -/
-  surjective : Function.Surjective ε
-  /-- The complex is exact at `K₀`. -/
-  exact_zero : Function.Exact (K.d 1 0) ε
-  /-- The complex is exact in positive degrees. -/
-  exact_succ (n : ℕ) : Function.Exact (K.d (n + 2) (n + 1)) (K.d (n + 1) n)
+resolution** of `V` when it is one as a complex of comodules, that is, when the sequence of
+underlying modules `⋯ → K₂ → K₁ → K₀ → V → 0` is exact (`isLeftResolution_iff`). -/
+def IsLeftResolution {K : ChainComplex (FGComoduleCat.{u, v, w} R C) ℕ}
+    {V : FGComoduleCat.{u, v, w} R C} (ε : K.X 0 ⟶ V) : Prop :=
+  ComoduleCat.IsLeftResolution (K := (incl.mapHomologicalComplex _).obj K) (incl.map ε)
+
+/-- A left resolution of finitely generated comodules is an augmented complex whose augmentation is
+surjective, and which is exact at `K₀` and in positive degrees. -/
+theorem isLeftResolution_iff {K : ChainComplex (FGComoduleCat.{u, v, w} R C) ℕ}
+    {V : FGComoduleCat.{u, v, w} R C} {ε : K.X 0 ⟶ V} :
+    IsLeftResolution ε ↔ Function.Surjective ε ∧ Function.Exact (K.d 1 0) ε ∧
+      ∀ n, Function.Exact (K.d (n + 2) (n + 1)) (K.d (n + 1) n) :=
+  -- By definition, `incl` changes neither the underlying modules nor the underlying functions of
+  -- morphisms.
+  ⟨fun h ↦ ⟨h.surjective, h.exact_zero, h.exact_succ⟩, fun ⟨h, h₀, h₁⟩ ↦ ⟨h, h₀, h₁⟩⟩
 
 /-- The complex built from a sequence of morphisms `d n : X (n + 1) ⟶ X n` is a left resolution as
 soon as the sequence is exact. -/
@@ -70,24 +77,18 @@ theorem IsLeftResolution.of {X : ℕ → FGComoduleCat.{u, v, w} R C} {d : ∀ n
     (exact_succ : ∀ n, Function.Exact (d (n + 1)) (d n)) :
     IsLeftResolution (K := ChainComplex.of X d hd) ε := by
   have h (n : ℕ) : (ChainComplex.of X d hd).d (n + 1) n = d n := ChainComplex.of_d X d n
-  exact ⟨surjective, (h 0).symm ▸ exact_zero, fun n ↦ (h (n + 1)).symm ▸ (h n).symm ▸ exact_succ n⟩
+  exact isLeftResolution_iff.mpr
+    ⟨surjective, (h 0).symm ▸ exact_zero, fun n ↦ (h (n + 1)).symm ▸ (h n).symm ▸ exact_succ n⟩
 
 /-- Restriction along a morphism of coalgebras carries left resolutions to left resolutions. -/
 theorem IsLeftResolution.corestrict {D : Type x} [AddCommMonoid D] [Module R D] [Coalgebra R D]
     (f : C →ₗc[R] D) {K : ChainComplex (FGComoduleCat.{u, v, w} R C) ℕ}
     {V : FGComoduleCat.{u, v, w} R C} {ε : K.X 0 ⟶ V} (h : IsLeftResolution ε) :
     IsLeftResolution (K := ((FGComoduleCat.corestrict f).mapHomologicalComplex _).obj K)
-      ((FGComoduleCat.corestrict f).map ε) where
-  -- By definition, `corestrict f` changes neither the underlying modules nor the underlying
-  -- functions of morphisms (`corestrict_obj_coe` and `corestrict_map_apply`). So each condition for
-  -- the images under `corestrict f` is the condition for the original morphisms.
-  surjective := h.surjective
-  exact_zero := by
-    rw [Functor.mapHomologicalComplex_obj_d]
-    exact h.exact_zero
-  exact_succ n := by
-    rw [Functor.mapHomologicalComplex_obj_d, Functor.mapHomologicalComplex_obj_d]
-    exact h.exact_succ n
+      ((FGComoduleCat.corestrict f).map ε) :=
+  -- `FGComoduleCat.corestrict f` is a lift of `incl ⋙ ComoduleCat.corestrict f` to the full
+  -- subcategory, so its composite with `incl` is this functor by definition.
+  ComoduleCat.IsLeftResolution.corestrict f h
 
 section Kernel
 
