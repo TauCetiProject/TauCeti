@@ -35,7 +35,7 @@ needed.
   §2.6, for the concatenation embedding, restriction and induction.
 * R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.2, for the presentation used
   here.
-* The construction follows `TauCeti.Algebra.NilHecke.Concatenation`.
+* The construction follows `TauCeti.Algebra.NilHecke.Concatenation.Basic`.
 -/
 
 public section
@@ -504,22 +504,36 @@ theorem concat_zeroStrand_tmul_right (n : ℕ) (z : QuiverHeckeAlgebra P n)
   rw [concat_tmul]
   simp
 
+/-- Horizontal reflection commutes with concatenation as an identity of algebra maps. -/
+theorem reverseOpEquiv_comp_concat {n m : ℕ} :
+    (reverseOpEquiv P (n + m)).toAlgHom.comp (concat P n m) =
+      (AlgHom.op (concat P n m)).comp (tensorReverseOpEquiv P n m).toAlgHom := by
+  apply Algebra.TensorProduct.ext'
+  intro z w
+  apply MulOpposite.unop_injective
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.op_apply_apply,
+    tensorReverseOpEquiv_tmul, MulOpposite.unop_op, concat_tmul,
+    map_mul, MulOpposite.unop_mul, unop_reverseOpEquiv_blockMap]
+  exact (commute_blockMap (P := P) (a := 0) (b := n) (n := n) (n' := m) (m := n + m) (by omega)
+    (by omega) (by omega) _ _).eq.symm
+
+/-- Horizontal reflection of a concatenation is the concatenation of the reflected tensor.
+It fires before simplification expands concatenation on pure tensors. -/
+@[simp↓]
+theorem unop_reverseOpEquiv_concat {n m : ℕ}
+    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    MulOpposite.unop (reverseOpEquiv P (n + m) (concat P n m x)) =
+      concat P n m (tensorReverse P n m x) := by
+  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.op_apply_apply,
+    ← tensorReverse_apply, MulOpposite.unop_op] using
+    congrArg MulOpposite.unop (AlgHom.congr_fun (reverseOpEquiv_comp_concat (P := P)) x)
+
 /-- Horizontal reflection preserves the image of concatenation. -/
 theorem unop_reverseOpEquiv_mem_range_concat {n m : ℕ} {c : QuiverHeckeAlgebra P (n + m)}
     (hc : c ∈ (concat P n m).range) :
     MulOpposite.unop (reverseOpEquiv P (n + m) c) ∈ (concat P n m).range := by
   obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).mp hc
-  clear hc
-  induction x using TensorProduct.inductionOn with
-  | tmul z w =>
-    refine (AlgHom.mem_range _).mpr
-      ⟨MulOpposite.unop (reverseOpEquiv P n z) ⊗ₜ MulOpposite.unop (reverseOpEquiv P m w), ?_⟩
-    rw [concat_tmul, concat_tmul, map_mul, MulOpposite.unop_mul, unop_reverseOpEquiv_blockMap,
-      unop_reverseOpEquiv_blockMap]
-    exact (commute_blockMap (P := P) (a := 0) (b := n) (by omega) (by omega) (by omega) _ _).eq
-  | add x x' hx hx' =>
-    rw [map_add, map_add, MulOpposite.unop_add]
-    exact add_mem hx hx'
+  exact ⟨_, (unop_reverseOpEquiv_concat x).symm⟩
 
 /-- Placements on the last strand commute with the image of `Rₙ ⊗ R₁`, since `R₁` is
 commutative. -/

@@ -230,6 +230,14 @@ theorem mapsTo_sub_sq_Icc {T b : ℝ} (hb : 0 ≤ b) :
   rw [mapsTo_iff_image_subset, image_sub_sq_Icc hb]
 
 open Set in
+/-- The map `s ↦ T - s ^ 2` takes values in `(T - b², T)` on `(0, b)`. -/
+theorem mapsTo_sub_sq_Ioo {T b : ℝ} :
+    MapsTo (fun s : ℝ ↦ T - s ^ 2) (Ioo 0 b) (Ioo (T - b ^ 2) T) := by
+  intro s hs
+  exact ⟨sub_lt_sub_left (pow_lt_pow_left₀ hs.2 hs.1.le (by decide : 2 ≠ 0)) _,
+    sub_lt_self _ (sq_pos_of_pos hs.1)⟩
+
+open Set in
 /-- A predicate on the backward interval `[T - τ, T]` holds at each interior square time. -/
 theorem forall_Ioo_sub_sq_of_forall_Icc {T τ : ℝ} {P : ℝ → Prop}
     (h : ∀ t ∈ Icc (T - τ) T, P t) : ∀ s ∈ Ioo 0 (√τ), P (T - s ^ 2) := by
@@ -679,6 +687,13 @@ theorem lipschitzOnWith_sqrt_Ici {ε : ℝ} (hε : 0 < ε) :
 /-- For every real `t`, `1 ≤ √(1 + t²)`. -/
 theorem one_le_sqrt_one_add_sq (t : ℝ) : 1 ≤ √(1 + t ^ 2) :=
   one_le_sqrt.mpr (by nlinarith [sq_nonneg t])
+
+/-- Scaling both legs of a right triangle by the positive leg rescales its hypotenuse. -/
+theorem sqrt_one_add_div_sq {b : ℝ} (hb : 0 < b) (a : ℝ) :
+    √(1 + (a / b) ^ 2) = √(b ^ 2 + a ^ 2) / b := by
+  apply (sq_eq_sq₀ (sqrt_nonneg _) (div_nonneg (sqrt_nonneg _) hb.le)).mp
+  rw [sq_sqrt (by positivity), div_pow, div_pow, sq_sqrt (by positivity)]
+  field_simp
 
 /-- For `p ≥ 0` and every real `t`, `|t / √(t² + p)| ≤ 1`, including when the
 square root vanishes. -/

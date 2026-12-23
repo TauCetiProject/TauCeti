@@ -35,7 +35,8 @@ those of `F`.
 * `LinearMap.map_charpoly_aeval_eq_prod_aroots`: over `S`, the characteristic polynomial of `p(f)`
   is `∏ (X - p(α))` over the characteristic roots `α` of `f` in `S`.
 * `LinearMap.aroots_charpoly_aeval`: the characteristic roots of `p(f)` in `S` are the `p(α)`.
-* `LinearMap.aroots_charpoly_pow`: the characteristic roots of `f ^ r` in `S` are the `α ^ r`.
+* `LinearMap.aroots_charpoly_pow`: the characteristic roots of `f ^ r` in `S` are the `α ^ r`;
+  `Matrix.aroots_charpoly_pow` is the same statement for a square matrix.
 * `LinearMap.aeval_pow_finrank_eq_zero_of_splits`: if the characteristic polynomial splits over
   the base domain and `p` vanishes on each eigenvalue, then `p(f)` raised to the rank is zero.
 
@@ -145,3 +146,18 @@ theorem aeval_pow_finrank_eq_zero_of_splits [IsDomain R]
     Polynomial.aeval_eq_zero_of_dvd_aeval_eq_zero hdvd (LinearMap.aeval_self_charpoly f)
 
 end LinearMap
+
+namespace Matrix
+
+variable {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S] [IsDomain S]
+  [Algebra R S]
+
+/-- If the characteristic polynomial of a square matrix `A` splits over a domain `S`, then the
+characteristic roots of `A ^ r` in `S` are the `r`-th powers of those of `A`, counted with
+algebraic multiplicity. -/
+theorem aroots_charpoly_pow (A : Matrix n n R) (hA : (A.charpoly.map (algebraMap R S)).Splits)
+    (r : ℕ) : (A ^ r).charpoly.aroots S = (A.charpoly.aroots S).map (· ^ r) := by
+  rw [← charpoly_mulVecLin, ← charpoly_mulVecLin, mulVecLin_pow]
+  exact LinearMap.aroots_charpoly_pow _ (by rwa [charpoly_mulVecLin]) r
+
+end Matrix

@@ -73,8 +73,9 @@ All in the namespace `TauCeti.Isogeny`:
 
 * `restrictedTateKerWeilPairing_injective`, `restrictedTateKerWeilPairing_flip_injective`:
   nondegeneracy.
-* `integralAddSubgroup_eq_ker_compl₂_restrictedTateKerWeilPairing_subtype`: the product of the
-  local conditions of `φ` is the exact annihilator of the product of those of `φ̂`.
+* `integralAddSubgroup_eq_ker_compl₂_restrictedTateKerWeilPairing_subtype`,
+  `integralAddSubgroup_dual_eq_ker_compl₂_restrictedTateKerWeilPairing_flip_subtype`: the
+  products of the local conditions of `φ` and of `φ̂` are each other's exact annihilators.
 * `restrictedTateKerWeilPairing_restrictedKerLocalization_restrictedDualKerLocalization_eq_zero`:
   global reciprocity.
 * `exists_restrictedTateKerWeilPairing_eq_of_continuous`,
@@ -108,11 +109,19 @@ variable {K : Type} [Field K] [NumberField K] {W₁ W₂ : WeierstrassCurve K} [
 
 /-! ### The global pairing -/
 
+-- The body is exposed because importing modules cannot be kernel-checked otherwise, even when
+-- they only use the lemmas below: the body contains auxiliary proofs private to this module
+-- (`restrictedTateKerWeilPairing._proof_1` and others, from the implicit proofs inside its type),
+-- and the kernel may unfold the definition while checking a defeq. Without `@[expose]`, the
+-- private theorem `exists_mem_selmerGroup_relaxedAt_of_forall_eq_zero` in
+-- `TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Selmer.Isogeny.Comparison` fails with
+-- `(kernel) unknown constant ...restrictedTateKerWeilPairing._proof_1` at its final step, which
+-- rewrites with `restrictedTateKerWeilPairing_single_right`.
 /-- **The global duality pairing.** The sum over all places `v` of `K` of the local Tate pairings
 `H¹(K_v, E₁[φ]) × H¹(K_v, E₂[φ̂]) → ℤ/deg φ` (`placeTateKerWeilPairing`), as a pairing of the
 restricted products of the local cohomology groups relative to the local Kummer conditions of
 `φ` and of `φ̂`. The sum is finite since the local conditions are orthogonal. -/
-def restrictedTateKerWeilPairing :
+@[expose] def restrictedTateKerWeilPairing :
     (Πʳ v : GlobalNumberFields.Place K,
         [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff,
           ((φ.baseChange v.Completion).localKummerCondition : Set _)]) →+
@@ -135,6 +144,47 @@ theorem restrictedTateKerWeilPairing_apply
         ((φ.baseChange v.Completion).dual.localKummerCondition : Set _)]) :
     φ.restrictedTateKerWeilPairing x y = ∑ᶠ v, φ.placeTateKerWeilPairing v (x v) (y v) := by
   rw [restrictedTateKerWeilPairing, AddMonoidHom.restrictedProductPairing_apply]
+
+/-- Pairing with an element supported at the place `v` is the local pairing at `v`. -/
+@[simp]
+theorem restrictedTateKerWeilPairing_single_right [DecidableEq (GlobalNumberFields.Place K)]
+    (x : Πʳ v : GlobalNumberFields.Place K,
+      [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff,
+        ((φ.baseChange v.Completion).localKummerCondition : Set _)])
+    (v : GlobalNumberFields.Place K)
+    (b : H1 (AbsoluteGaloisGroup v.Completion)
+      (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff) :
+    φ.restrictedTateKerWeilPairing x (RestrictedProduct.single _ v b) =
+      φ.placeTateKerWeilPairing v (x v) b := by
+  rw [restrictedTateKerWeilPairing, AddMonoidHom.restrictedProductPairing_single_right]
+
+/-- Pairing an element supported at the place `v` is the local pairing at `v`. -/
+@[simp]
+theorem restrictedTateKerWeilPairing_single_left [DecidableEq (GlobalNumberFields.Place K)]
+    (v : GlobalNumberFields.Place K)
+    (a : H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff)
+    (y : Πʳ v : GlobalNumberFields.Place K,
+      [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff,
+        ((φ.baseChange v.Completion).dual.localKummerCondition : Set _)]) :
+    φ.restrictedTateKerWeilPairing (RestrictedProduct.single _ v a) y =
+      φ.placeTateKerWeilPairing v a (y v) := by
+  rw [restrictedTateKerWeilPairing, AddMonoidHom.restrictedProductPairing_single_left]
+
+/-- If `x` and `y` satisfy the local conditions of `φ` and of `φ̂` at every place outside a finite
+set `S`, their global pairing is the sum of their local pairings at the places of `S`. -/
+theorem restrictedTateKerWeilPairing_eq_sum (S : Finset (GlobalNumberFields.Place K))
+    (x : Πʳ v : GlobalNumberFields.Place K,
+      [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff,
+        ((φ.baseChange v.Completion).localKummerCondition : Set _)])
+    (y : Πʳ v : GlobalNumberFields.Place K,
+      [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff,
+        ((φ.baseChange v.Completion).dual.localKummerCondition : Set _)])
+    (hx : ∀ v ∉ S, x v ∈ (φ.baseChange v.Completion).localKummerCondition)
+    (hy : ∀ v ∉ S, y v ∈ (φ.baseChange v.Completion).dual.localKummerCondition) :
+    φ.restrictedTateKerWeilPairing x y = ∑ v ∈ S, φ.placeTateKerWeilPairing v (x v) (y v) := by
+  rw [restrictedTateKerWeilPairing_apply]
+  exact finsum_eq_sum_of_support_subset _ fun v hv ↦ by_contra fun hvS ↦ Function.mem_support.mp hv
+    (φ.placeTateKerWeilPairing_eq_zero_of_mem_localKummerCondition v (hx v hvS) (hy v hvS))
 
 /-- The global pairing is nondegenerate on the left. -/
 theorem restrictedTateKerWeilPairing_injective :
@@ -175,6 +225,21 @@ private theorem restrictedTateKerWeilPairing_flip_eq :
           φ.placeTateKerWeilPairing_eq_zero_of_mem_localKummerCondition v ha hb) := by
   rw [restrictedTateKerWeilPairing]
   exact AddMonoidHom.restrictedProductPairing_flip _ _ _
+
+/-- **The product of the dual local conditions is an exact annihilator.** Under the global
+pairing, the elements of `P¹(E₂[φ̂])` lying in the local condition of `φ̂` at every place form the
+exact annihilator of the elements of `P¹(E₁[φ])` lying in the local condition of `φ` at every
+place. -/
+theorem integralAddSubgroup_dual_eq_ker_compl₂_restrictedTateKerWeilPairing_flip_subtype :
+    integralAddSubgroup (fun v : GlobalNumberFields.Place K ↦
+        (φ.baseChange v.Completion).dual.localKummerCondition) =
+      (φ.restrictedTateKerWeilPairing.flip.compl₂ (integralAddSubgroup
+        fun v : GlobalNumberFields.Place K ↦
+          (φ.baseChange v.Completion).localKummerCondition).subtype).ker := by
+  rw [restrictedTateKerWeilPairing_flip_eq, ← integralAddSubgroupOf_self,
+    ← integralAddSubgroupOf_self]
+  exact AddMonoidHom.integralAddSubgroupOf_eq_ker_compl₂_restrictedProductPairing_subtype _ _
+    φ.dual_localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_flip_subtype
 
 /-- Pairing with a fixed element of `P¹(E₁[φ])` is a continuous homomorphism on `P¹(E₂[φ̂])`. -/
 theorem continuous_restrictedTateKerWeilPairing_apply
@@ -301,12 +366,11 @@ theorem restrictedTateKerWeilPairing_restrictedKerLocalization_restrictedDualKer
       φ.kerRes (τ v) c ∈ (φ.baseChange v.Completion).localKummerCondition ∧
         φ.dualKerRes (τ v) d ∈ (φ.baseChange v.Completion).dual.localKummerCondition := by
     simpa only [S, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_not] using hv
-  rw [restrictedTateKerWeilPairing_apply, finsum_eq_sum_of_support_subset (s := S) _ fun v hv ↦
-    by_contra fun hvS ↦ hv ?_]
-  · simpa only [restrictedKerLocalization_apply, restrictedDualKerLocalization_apply] using
-      φ.sum_placeTateKerWeilPairing_eq_zero τ S (fun v hv ↦ (hS v hv).1) fun v hv ↦ (hS v hv).2
-  · simpa only [restrictedKerLocalization_apply, restrictedDualKerLocalization_apply] using
-      φ.placeTateKerWeilPairing_eq_zero_of_mem_localKummerCondition v (hS v hvS).1 (hS v hvS).2
+  rw [restrictedTateKerWeilPairing_eq_sum φ S _ _
+    (fun v hv ↦ by rw [restrictedKerLocalization_apply]; exact (hS v hv).1)
+    fun v hv ↦ by rw [restrictedDualKerLocalization_apply]; exact (hS v hv).2]
+  simpa only [restrictedKerLocalization_apply, restrictedDualKerLocalization_apply] using
+    φ.sum_placeTateKerWeilPairing_eq_zero τ S (fun v hv ↦ (hS v hv).1) fun v hv ↦ (hS v hv).2
 
 /-! ### Poitou–Tate exactness on either side -/
 

@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
 public import TauCeti.CategoryTheory.Sites.Point.InitialElement
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.LocalSite
 
+import TauCeti.CategoryTheory.Sites.Over.Basic
+
 /-!
 # Étale sheaves on a separably closed field
 
@@ -40,6 +42,10 @@ from Mathlib's theory of local sites.
   geometric point `s` is its sections over `s`.
 * `AlgebraicGeometry.Scheme.isLocalSite_smallEtaleTopology`: the small étale site of a separably
   closed field is a local site.
+* `AlgebraicGeometry.Scheme.eq_top_of_mem_etaleTopology_of_isSepClosed`,
+  `AlgebraicGeometry.Scheme.eq_top_of_mem_etaleTopology_over_of_isSepClosed`: the only covering
+  sieve of `Spec Ω` in the big étale topology, and of `t : Spec Ω ⟶ X` in the big étale site of
+  `X`, is the maximal sieve.
 * `AlgebraicGeometry.Scheme.pointSmallEtaleIdSheafFiberIso`: the stalk at the geometric point of
   `Spec Ω` is the global sections functor.
 * `AlgebraicGeometry.Scheme.isEquivalence_constantSheaf`,
@@ -122,16 +128,10 @@ over `X`, through a lift `x` of `s` to `X`, is its restriction along that lift. 
 theorem toPresheafFiber_pointSmallEtalePresheafFiberIso_hom (P : S.Etaleᵒᵖ ⥤ A) (X : S.Etale)
     (x : (pointSmallEtale s).fiber.obj X) :
     (pointSmallEtale s).toPresheafFiber X x P ≫ (pointSmallEtalePresheafFiberIso s P).hom =
-      P.map ((pointSmallEtaleFiberCorepresentableBy s).homEquiv.symm x).op := by
-  let h := pointSmallEtaleFiberCorepresentableBy s
-  have hx : (pointSmallEtale s).fiber.map (h.homEquiv.symm x) (h.homEquiv (𝟙 _)) = x := by
-    rw [← h.homEquiv_comp, Category.id_comp, Equiv.apply_symm_apply]
-  have hinv : (pointSmallEtalePresheafFiberIso s P).inv =
-      (pointSmallEtale s).toPresheafFiber _ (h.homEquiv (𝟙 _)) P :=
-    GrothendieckTopology.Point.presheafFiberIsoOfIsInitial_hom_app _ A _ _ P
-  rw [← Iso.eq_comp_inv, hinv]
-  conv_lhs => rw [← hx]
-  exact ((pointSmallEtale s).toPresheafFiber_w _ _ P).symm
+      P.map ((pointSmallEtaleFiberCorepresentableBy s).homEquiv.symm x).op :=
+  ((pointSmallEtale s).toPresheafFiber_presheafFiberIsoOfIsInitial_inv_app A _ _ P x).trans
+    (congrArg (fun f ↦ P.map f.op) (Functor.Elements.isInitialOfCorepresentableBy_to_hom
+      (pointSmallEtaleFiberCorepresentableBy s) ((pointSmallEtale s).fiber.elementsMk X x)))
 
 @[simp]
 lemma pointSmallEtalePresheafFiberNatIso_hom_app (P : S.Etaleᵒᵖ ⥤ A) :
@@ -185,6 +185,23 @@ instance isLocalSite_smallEtaleTopology :
     let e := terminalIsoIsTerminal (Etale.mkIdTerminal (Spec (.of Ω)))
     rw [← Sieve.id_mem_iff_eq_top, ← e.hom_inv_id]
     exact R.downward_closed (mem_of_mem_smallEtaleTopology (𝟙 _) hR e.inv) _
+
+/-- **Étale covers of a separably closed field split.** The only covering sieve of `Spec Ω` in
+the big étale topology is the maximal sieve. -/
+theorem eq_top_of_mem_etaleTopology_of_isSepClosed (S : Sieve (Spec (.of Ω)))
+    (hS : S ∈ etaleTopology (Spec (.of Ω))) : S = ⊤ := by
+  -- Mathlib's point `geometricFiber Ω` of the étale site lifts `𝟙 (Spec Ω)` to a member of `S`.
+  obtain ⟨Y, f, hf, y, hy⟩ := (geometricFiber Ω).jointly_surjective S hS (𝟙 (Spec (.of Ω)))
+  rw [← Sieve.id_mem_iff_eq_top, ← show y ≫ f = 𝟙 _ from hy]
+  exact S.downward_closed hf y
+
+/-- **Étale covers of a geometric point split over any base.** For a morphism
+`t : Spec Ω ⟶ X`, the only covering sieve of `t` in the étale topology on schemes over `X` is the
+maximal sieve. -/
+theorem eq_top_of_mem_etaleTopology_over_of_isSepClosed {X : Scheme.{u}} (t : Spec (.of Ω) ⟶ X)
+    (R : Sieve (Over.mk t)) (hR : R ∈ (etaleTopology.over X) (Over.mk t)) : R = ⊤ :=
+  (etaleTopology.forall_mem_over_eq_top_iff (Over.mk t)).2
+    (eq_top_of_mem_etaleTopology_of_isSepClosed Ω) R hR
 
 /-- The geometric point `𝟙 (Spec Ω)` alone is a conservative family of points of the small
 étale site of `Spec Ω`. -/

@@ -247,15 +247,16 @@ theorem SetFlow.exists_paths_card_eq_val [Fintype V] [∀ x y, Fintype (Q x y)]
     fun i ↦ (P i).trimToSetsTarget_mem (hA i) (hB i),
     fun i ↦ (D.isPath_walk _ (List.getElem_mem i.isLt)).trimToSets _ _,
     fun i _ hv ↦ (P i).notMem_and_notMem_of_mem_vertices_trimToSets (hA i) (hB i) hv,
-    fun i e he ↦ D.apply_eq_one_of_mem_arrows hf (List.getElem_mem _)
-      ((P i).arrows_trimToSets_subset (hA i) (hB i) he),
+    fun i e he ↦ D.apply_eq_one_of_mem_arrows (List.getElem_mem _)
+      ((P i).arrows_trimToSets_subset (hA i) (hB i) he) (hf _),
     ArrowWalk.pairwise_disjoint_arrows_trimToSets (D.pairwise_disjoint_arrows hf) hA hB⟩
   -- The value is the total weight of the paths ending in `B`, each of weight one.
   have hval := WeightedWalk.sum_excessAt_sum_map_assignment D.paths B
   rw [← D.pathAssignment_def, List.filter_eq_self.2 fun p hp ↦ decide_eq_true (htarget p hp),
     List.filter_eq_nil_iff.2 fun p hp ↦ by simpa using (hsource p hp).2] at hval
   simp only [D.excessAt_pathAssignment, List.map_nil, List.sum_nil, sub_zero] at hval
-  rw [f.val_def, hval, List.map_congr_left fun p hp ↦ D.weight_eq_one_of_mem_paths hf hp,
+  rw [f.val_def, hval,
+    List.map_congr_left fun p hp ↦ D.weight_eq_one_of_mem_paths hp fun _ _ ↦ hf _,
     List.map_const', List.sum_replicate, nsmul_one]
 
 /-- **Menger's theorem for arrow-disjoint directed paths between vertex sets.** Let `A` and `B` be

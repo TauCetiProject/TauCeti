@@ -43,6 +43,8 @@ topological group (`Diffeomorph.isTopologicalGroup`, in
 
 * `Diffeomorph.mul_apply` / `one_apply` / `inv_apply` and the `coe_*` companions: the group
   operations act by composition, the identity, and the inverse diffeomorphism.
+* `Diffeomorph.coe_pow`, `Diffeomorph.coe_symm_pow` and `Diffeomorph.coe_zpow_neg_natCast`: powers
+  act by iterates of the diffeomorphism and of its inverse.
 * `Diffeomorph.prodComm_mul_prodComm`: the factor swap of `M × M` is an involution.
 * `Diffeomorph.contMDiff_mul_apply`, `Diffeomorph.contMDiff_list_prod_apply`: pointwise products
   of jointly smooth families of self-diffeomorphisms are jointly smooth.
@@ -125,6 +127,11 @@ theorem coe_pow (f : M ≃ₘ^n⟮I, I⟯ M) (j : ℕ) : ⇑(f ^ j) = (⇑f)^[j]
 inverse function. -/
 theorem coe_symm_pow (f : M ≃ₘ^n⟮I, I⟯ M) (j : ℕ) : ⇑(f ^ j).symm = (⇑f.symm)^[j] := by
   rw [← inv_def, ← inv_pow, coe_pow, coe_inv]
+
+/-- The underlying function of the `(-j)`-th power of a self-diffeomorphism, for `j : ℕ`, is the
+`j`-th iterate of its inverse. -/
+theorem coe_zpow_neg_natCast (f : M ≃ₘ^n⟮I, I⟯ M) (j : ℕ) : ⇑(f ^ (-(j : ℤ))) = (⇑f.symm)^[j] := by
+  rw [zpow_neg, zpow_natCast, inv_def, coe_symm_pow]
 
 /-- A natural power of a self-diffeomorphism maps a set into itself when the diffeomorphism
 does. -/

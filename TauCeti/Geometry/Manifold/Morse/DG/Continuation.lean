@@ -84,6 +84,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   is multiplicative along the composition maps.
 * `morseContinuationCocycle_ν`: the entries of the continuation cocycle are the push-forwards of
   the chains of the continuation chain system.
+* `morseContinuationCocycle_ν_eq_zero_of_mapsTo`: if `φ` maps `{f₀ ≤ a}` into `{f₁ ≤ b}`, the
+  continuation cocycle vanishes from the sublevel `{f₀ ≤ a}` to the critical points above `b`.
 * `dgMorseComplexContinuationHom_naturality`: the continuation map of DG Morse complexes along `φ`
   is natural in the coefficients.
 
@@ -248,6 +250,24 @@ theorem morseContinuationCocycle_ν (ψ : C(M, Y)) (hφ : ∀ x, θ (φ x) = ψ 
         (hX₀.morseContinuationEvaluation φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ x y)
         (T.chain x y) :=
   ContinuationChainSystem.continuationCocycle_ν ..
+
+/-- **The continuation cocycle along a map of sublevels.** If `φ` maps `{f₀ ≤ a}` into
+`{f₁ ≤ b}`, the entry of the continuation cocycle along `φ` from a critical point `x` of `f₀` with
+`f₀ x ≤ a` to a critical point `z` of `f₁` with `b < f₁ z` vanishes: the continuation space from
+`x` to `z` is empty. -/
+theorem morseContinuationCocycle_ν_eq_zero_of_mapsTo (ψ : C(M, Y)) (hφ : ∀ x, θ (φ x) = ψ x)
+    (T : ContinuationChainSystem
+      (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
+      (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁)
+    {a b : ℝ} (hab : MapsTo φ {m | f₀ m ≤ a} {m | f₁ m ≤ b}) {x : criticalPoints 𝓘(ℝ, E) f₀}
+    {z : criticalPoints 𝓘(ℝ, E') f₁} (hx : f₀ x ≤ a) (hz : b < f₁ z) :
+    (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ ψ hφ T).ν x
+      z = 0 := by
+  have := isEmpty_morseContinuationSpace_of_mapsTo (hX₀ := hX₀) (hX₁ := hX₁) (hf₁ := hf₁)
+    (c₀ := c₀) (c₁ := c₁) hab hx hz
+  rw [morseContinuationCocycle_ν, Subsingleton.elim (T.chain x z) 0, map_zero]
 
 end Cocycle
 

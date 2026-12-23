@@ -53,13 +53,13 @@ closed facets, each contained in a proper affine subspace, so it is null for eve
 measure (`Affine.Simplex.addHaar_closedInterior_sdiff_interior`). Hence the open and closed
 simplices agree almost everywhere (`Affine.Simplex.interior_ae_eq_closedInterior`).
 
-A convex set containing a ball of radius `r > 0` and a point at distance `L` from its centre has
-measure at least `2 ^ (-(n + 1)) * μ (ball 0 1) * L * r ^ (n - 1)`, which is the order of the
-volume of the cone spanned by the ball and the point
+A convex set containing a ball of radius `r > 0`, with a point of its closure at distance `L` from
+the centre, has measure at least `2 ^ (-(n + 1)) * μ (ball 0 1) * L * r ^ (n - 1)`, which is the
+order of the volume of the cone spanned by the ball and the point
 (`Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`). This is the volume estimate behind the
 Aleksandrov maximum principle for the Monge–Ampère equation.
 
-A convex set containing a ball of radius `ρ > 0` has the **measure density property**: it fills at
+A convex set containing a ball of radius `ρ ≥ 0` has the **measure density property**: it fills at
 least the fraction `(ρ / R) ^ n` of every closed ball centred in its closure of radius at most `R`,
 for `R` at least the distance from the centre to the far side of the ball
 (`Convex.ofReal_div_pow_mul_addHaar_closedBall_le_addHaar_closedBall_inter`). This is the geometric
@@ -180,18 +180,17 @@ theorem Convex.addHaar_pos_iff_affineSpan_eq_top (hs : Convex ℝ s) :
 
 /-- **A convex set containing a ball and a point is large.** In a finite-dimensional real normed
 space `E` of dimension `n`, if a convex set `s` contains the ball of radius `r > 0` about `x` and
-the point `y`, then `dist y x * r ^ (n - 1) * μ (ball 0 1) ≤ 2 ^ (n + 1) * μ s` for every
-additive Haar measure `μ`. -/
-theorem Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le [Nontrivial E] (hs : Convex ℝ s) {x y : E}
-    {r : ℝ} (hr : 0 < r) (hball : ball x r ⊆ s) (hy : y ∈ s) :
+`y` lies in the closure of `s`, then `dist y x * r ^ (n - 1) * μ (ball 0 1) ≤ 2 ^ (n + 1) * μ s` for
+every additive Haar measure `μ`. -/
+theorem Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le (hs : Convex ℝ s) {x y : E}
+    {r : ℝ} (hr : 0 < r) (hball : ball x r ⊆ s) (hy : y ∈ closure s) :
     ENNReal.ofReal (dist y x * r ^ (finrank ℝ E - 1)) * μ (ball 0 1) ≤
       2 ^ (finrank ℝ E + 1) * μ s := by
   set n := finrank ℝ E
   set L := dist y x
-  have hL₀ : 0 ≤ L := dist_nonneg
-  rcases hL₀.eq_or_lt with hL | hL
-  · rw [← hL, zero_mul, ENNReal.ofReal_zero, zero_mul]
-    exact bot_le
+  rcases (dist_nonneg : 0 ≤ L).eq_or_lt with hL | hL
+  · simp [L, dist_eq_zero.1 hL.symm]
+  have : Nontrivial E := ⟨y, x, dist_pos.1 hL⟩
   -- The set `s` contains the balls of radius `r / 2` about the points of the segment from `x` to
   -- the midpoint of `x` and `y`. The centres `c j = x + (j * r / L) • (y - x)` for
   -- `j ≤ m = ⌊L / (2 * r)⌋` lie on that half-segment at mutual distance at least `r`, so the
@@ -208,8 +207,9 @@ theorem Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le [Nontrivial E] (hs : Conv
       rw [div_le_iff₀ hL]
       rw [le_div_iff₀ (by positivity)] at hj
       linarith
-    exact (ball_subset_ball (by nlinarith)).trans
-      (hs.ball_add_smul_sub_subset hball hy ht₀ (by linarith))
+    exact (ball_subset_ball (by nlinarith)).trans <|
+      (TauCeti.ball_add_smul_sub_subset_interior_of_forall_starConvex
+        (fun _ hz => hs.starConvex (hball hz)) hy ht₀ (by linarith)).trans interior_subset
   -- The centres are `x + j • v` with `v = (r / L) • (y - x)` of norm `r`.
   have hv : ‖(r / L) • (y - x)‖ = r := by
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (by positivity), ← dist_eq_norm]
@@ -219,11 +219,10 @@ theorem Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le [Nontrivial E] (hs : Conv
       (Finset.range (m + 1) : Set ℕ)
     intro i hi j hj hij
     simpa only [hv, c, smul_smul, mul_div_assoc] using h hi hj hij
-  have hm : L / (2 * r) < m + 1 := Nat.lt_floor_add_one _
   calc ENNReal.ofReal (L * r ^ (n - 1)) * μ (ball 0 1)
       ≤ ENNReal.ofReal (2 ^ (n + 1) * ((m + 1) * (r / 2) ^ n)) * μ (ball 0 1) := by
         gcongr ENNReal.ofReal ?_ * _
-        exact TauCeti.mul_pow_le_two_pow_mul_succ_mul_pow hr finrank_pos hm
+        exact TauCeti.mul_pow_le_two_pow_mul_succ_mul_pow hr finrank_pos (Nat.lt_floor_add_one _)
     _ = 2 ^ (n + 1) * ∑ j ∈ Finset.range (m + 1), μ (ball (c j) (r / 2)) := by
         simp only [addHaar_ball μ _ (by positivity : 0 ≤ r / 2), Finset.sum_const,
           Finset.card_range, nsmul_eq_mul]
@@ -239,14 +238,23 @@ theorem Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le [Nontrivial E] (hs : Conv
         exact iUnion₂_subset hsub
 
 /-- **The measure density property of a convex set.** In a finite-dimensional real normed space
-`E` of dimension `n`, let the convex set `s` contain the ball of radius `ρ > 0` about `z`, and let
-`x` lie in the closure of `s`. If `0 < r ≤ R` and `dist x z + ρ ≤ R`, then `s` fills at least the
-fraction `(ρ / R) ^ n` of `closedBall x r`, for every additive Haar measure `μ`: the closed ball
-contains the ball of radius `(r / R) ρ` about `x + (r / R) • (z - x)`, which lies in `s`. -/
+`E` of dimension `n`, let the convex set `s` contain the ball of radius `ρ ≥ 0` about `z`, and let
+`x` lie in the closure of `s`. If `r ≤ R` and `dist x z + ρ ≤ R`, then `s` fills at least the
+fraction `(ρ / R) ^ n` of `closedBall x r`, for every additive Haar measure `μ`: for
+`0 < r` the closed ball contains the ball of radius `(r / R) ρ` about `x + (r / R) • (z - x)`, which
+lies in `s`, and for `r ≤ 0` both sides are zero in positive dimension. -/
 theorem Convex.ofReal_div_pow_mul_addHaar_closedBall_le_addHaar_closedBall_inter
-    (hs : Convex ℝ s) {x z : E} {ρ r R : ℝ} (hρ : 0 < ρ) (hball : ball z ρ ⊆ s)
-    (hx : x ∈ closure s) (hr : 0 < r) (hrR : r ≤ R) (hR : dist x z + ρ ≤ R) :
+    (hs : Convex ℝ s) {x z : E} {ρ r R : ℝ} (hρ : 0 ≤ ρ) (hball : ball z ρ ⊆ s)
+    (hx : x ∈ closure s) (hrR : r ≤ R) (hR : dist x z + ρ ≤ R) :
     ENNReal.ofReal ((ρ / R) ^ finrank ℝ E) * μ (closedBall x r) ≤ μ (closedBall x r ∩ s) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have hs' : s = univ :=
+      Subsingleton.eq_univ_of_nonempty (closure_nonempty_iff.1 ⟨x, hx⟩)
+    simp [hs', Module.finrank_zero_of_subsingleton]
+  rcases le_or_gt r 0 with hr | hr
+  · have h0 : μ (closedBall x r) = 0 :=
+      measure_mono_null (closedBall_subset_closedBall hr) (by simp)
+    simp [h0]
   have hR₀ : 0 < R := hr.trans_le hrR
   set t := r / R
   have ht₀ : 0 < t := div_pos hr hR₀
@@ -258,7 +266,7 @@ theorem Convex.ofReal_div_pow_mul_addHaar_closedBall_le_addHaar_closedBall_inter
   calc ENNReal.ofReal ((ρ / R) ^ finrank ℝ E) * μ (closedBall x r)
       = μ (ball (x + t • (z - x)) (t * ρ)) := by
         rw [Measure.addHaar_closedBall μ x hr.le,
-          Measure.addHaar_ball_of_pos μ _ (mul_pos ht₀ hρ), ← mul_assoc,
+          Measure.addHaar_ball μ _ (mul_nonneg ht₀.le hρ), ← mul_assoc,
           ← ENNReal.ofReal_mul (by positivity), ← mul_pow, hscale]
     _ ≤ μ (closedBall x r ∩ s) := measure_mono hsub
 
@@ -347,8 +355,6 @@ The interior hypothesis is essential: an unbounded proper subspace has zero ambi
 theorem isBounded_iff_measure_ne_top_of_convex (hs : Convex ℝ s)
     (hi : (interior s).Nonempty) : IsBounded s ↔ μ s ≠ ∞ := by
   refine ⟨fun hb ↦ hb.measure_lt_top.ne, fun hfin ↦ ?_⟩
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · exact (Set.toFinite s).isBounded
   obtain ⟨x, hx⟩ := hi
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hx)
   have hunit : 0 < (μ (ball (0 : E) 1)).toReal :=
@@ -361,7 +367,7 @@ theorem isBounded_iff_measure_ne_top_of_convex (hs : Convex ℝ s)
   rw [mem_closedBall, le_div_iff₀ hcoeff]
   have h := ENNReal.toReal_mono (by finiteness :
       (2 : ℝ≥0∞) ^ (finrank ℝ E + 1) * μ s ≠ ∞)
-    (hs.ofReal_dist_mul_pow_mul_addHaar_ball_le hr hball hy)
+    (hs.ofReal_dist_mul_pow_mul_addHaar_ball_le hr hball (subset_closure hy))
   simpa [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal,
     dist_nonneg, le_of_lt hr, mul_assoc] using h
 
