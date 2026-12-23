@@ -22,15 +22,15 @@ Fix finite families of functions `f j i` on `G(s')`, `y j i` and weights `N j i`
 Suppose that for every polynomial `p` in a spanning set, the linear combinations over `i` with
 coefficients `u j i` of the weighted periods `∫ N(g) y(g) L_p f (n g)` of the lifts by the Fock
 vector of `p` are `β * c j` for a fixed vector `c` and some `β`. Then the same holds for the
-lifts by the Fock vector of any polynomial, translated by any real point `r` of `T'`. A real
-translate of a lift is the lift by the datum moved by `ω_∞(r, 1)`, which acts on the Fock vector
-alone, and proportionality to `c` passes to limits of linear combinations.
+lifts by any Fock vector, translated by any real point `r` of `T'`. A real translate of a lift is
+the lift by the datum moved by `ω_∞(r, 1)`, which acts on the Fock vector alone, and
+proportionality to `c` passes to limits of linear combinations.
 
 ## Main results
 
 * `TauCeti.WeilData.exists_forall_sum_integral_mul_swap_lift_mul_ofInfinite_eq`: proportionality
   of the weighted periods passes from a spanning set of polynomials to the real translates of the
-  lifts by any polynomial.
+  lifts by any Fock vector.
 
 ## Attribution
 
@@ -73,8 +73,8 @@ pair `(T', S')` with the groups exchanged and the datum `v ⊗ (lift Ψ j i · v
 `TauCeti.FramedHermitianSpace.ThetaKernel.exists_continuousLinearMap_integral_mul_lift_comp`. If
 for every `p` in a set `A` of polynomials that spans all polynomials the linear combinations
 `∑ i, u j i * ∫ N j i (g) y j i (g) L^j_{v_p} (f j i) (n j i g) dν` are `β * c j` for one `β`, then
-so are the combinations of the periods of the lifts by `v_P` translated by any real point `r` of
-`T'`, for every polynomial `P`. -/
+so are the combinations of the periods of the lifts `L^j_v` translated by any real point `r` of
+`T'`, for every Fock vector `v`. -/
 theorem exists_forall_sum_integral_mul_swap_lift_mul_ofInfinite_eq {J : Type*} {I : J → Type*}
     [∀ j, Fintype (I j)] {a b : J → normOneAutomorphicCharacters E} {e e' : InfinitePlace E → ℤ}
     (ha : ∀ j (x : normOneIdeles (maximalRealSubfield E) E),
@@ -99,23 +99,15 @@ theorem exists_forall_sum_integral_mul_swap_lift_mul_ofInfinite_eq {J : Type*} {
       (W.pairThetaKernel (a j) (b j) h₄ h₇ hθ).swap.lift ν'
         (W.modDatum (ε := pairSigns s' t') (h𝔪 j) (Ψ j i) (Fock.polyVector _ p)) (f j i)
         (n j i g) ∂ν = β * c j)
-    (P : MvPolynomial (InfinitePlace E × ι' × κ') ℂ) (r : infiniteAdelicUnitaryGroup E t') :
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' t')))
+    (r : infiniteAdelicUnitaryGroup E t') :
     ∃ β : ℂ, ∀ j, ∑ i, u j i * ∫ g, N j i g * y j i g *
       (W.pairThetaKernel (a j) (b j) h₄ h₇ hθ).swap.lift ν'
-        (W.modDatum (ε := pairSigns s' t') (h𝔪 j) (Ψ j i) (Fock.polyVector _ P)) (f j i)
+        (W.modDatum (ε := pairSigns s' t') (h𝔪 j) (Ψ j i) v) (f j i)
         (n j i g * ofInfinite E t' r) ∂ν = β * c j := by
   -- The datum modulo `𝔪 j` is a continuous linear function of the Fock vector.
-  let D (j : J) (i : I j) :
-      Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' t')) →L[ℂ]
-        W.spaceOfData (pairSigns s' t') :=
-    (W.realIntegrated (pairSigns s' t')).flip
-      (W.schrodingerOp (pairSigns s' t') (h𝔪 j).indicatorOne_support_mul_star_eq_zero
-        (W.integralBoxResidueLiftRange (h𝔪 j).indicatorOne_support_mul_star_eq_zero
-          (𝔪 j).finitePart_ne_bot (Ψ j i))
-        (W.dataVacuum (pairSigns s' t')))
-  have hD (j : J) (i : I j) v : D j i v = W.modDatum (h𝔪 j) (Ψ j i) v := by
-    rw [W.modDatum_def]
-    exact ContinuousLinearMap.flip_apply _ _ _
+  choose D hD using fun j i ↦
+    W.exists_continuousLinearMap_modDatum (ε := pairSigns s' t') (h𝔪 j) (Ψ j i)
   -- The Fock vectors of `A` span a dense subspace, since polynomial vectors are dense.
   have hdense : Dense (Submodule.span ℂ (Fock.polyVector (Fock.blockSign (InfinitePlace E)
       (pairSigns s' t')) '' A) : Set (Fock.FockSpace (Fock.blockSign (InfinitePlace E)
@@ -125,10 +117,10 @@ theorem exists_forall_sum_integral_mul_swap_lift_mul_ofInfinite_eq {J : Type*} {
   -- A real translate of the lift is the lift by the Fock vector moved by `ω_∞(r, 1)`.
   have htrans (j : J) (i : I j) (g : adelicUnitaryGroup E s) :
       (W.pairThetaKernel (a j) (b j) h₄ h₇ hθ).swap.lift ν'
-          (W.modDatum (ε := pairSigns s' t') (h𝔪 j) (Ψ j i) (Fock.polyVector _ P)) (f j i)
+          (W.modDatum (ε := pairSigns s' t') (h𝔪 j) (Ψ j i) v) (f j i)
           (n j i g * ofInfinite E t' r) =
         (W.pairThetaKernel (a j) (b j) h₄ h₇ hθ).swap.lift ν' (D j i
-          (realPairWeil Φ t' s' e e' (r, 1) (Fock.polyVector _ P))) (f j i) (n j i g) := by
+          (realPairWeil Φ t' s' e e' (r, 1) v)) (f j i) (n j i g) := by
     rw [ThetaKernel.lift_mul_right, ThetaKernel.swap_omega_apply, pairThetaKernel_omega, hD,
       ← map_one (ofInfinite E s'), W.pairWeilRep_ofInfinite_modDatum (h𝔪 j) (ha j) (hb j)]
   simp only [htrans]
