@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Injective.Envelope.Support
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Basic
-import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Envelope
 import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
 /-!
@@ -38,15 +37,6 @@ open CategoryTheory
 namespace TauCeti.StratifiedAlgebras
 
 universe u v w
-
-/-- For distinct simple labels, every map to an excluded envelope kills the socle.
-The relation need only be reflexive at the source label. -/
-theorem socle_comp_eq_zero_of_not_le_of_distinct {R : Type u} [Ring R] {I : Type w} [LE I]
-    {L E : I → ModuleCat.{v} R} [∀ i, Simple (L i)] {ι : ∀ i, L i ⟶ E i}
-    (hd : ∀ i j, Nonempty (L i ≅ L j) → i = j) (hι : ∀ i, IsEssentialMono (ι i))
-    (i : I) (hi : i ≤ i) (j : I) (hj : ¬ j ≤ i) (f : E i ⟶ E j) :
-    ι i ≫ f = 0 :=
-  (hι j).hom_eq_zero_of_not_iso (fun e ↦ hj (by rw [← hd i j e]; exact hi)) _
 
 section ProjectiveSupport
 

@@ -7,8 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Endpoints
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Flag
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Support
-import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Hom
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Hom
 
 /-!
 # Recovering costandards from costandard flags
