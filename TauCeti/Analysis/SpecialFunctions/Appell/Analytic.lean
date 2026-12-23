@@ -41,6 +41,9 @@ reciprocal Gamma factors of the regularized coefficients are entire.
 
 ## Implementation notes
 
+The majorant argument adapts the proof of `Complex.analyticOnNhd_uncurry_regularizedHGFun` in
+`TauCeti/Analysis/SpecialFunctions/RegularizedHypergeometric/Analytic.lean`.
+
 Near a point with parameters `p₀` and variables `(x₀, y₀)`, choose `t > 1` and radii
 `r₁ > ‖x₀‖`, `r₂ > ‖y₀‖` with `(t r₁, t r₂)` still in the domain, and a natural number `M` above
 the norms of the parameters near `p₀`. A Pochhammer symbol `(a)ₖ` with `‖a‖ ≤ M` is at most
@@ -49,7 +52,7 @@ the norms of the parameters near `p₀`. A Pochhammer symbol `(a)ₖ` with `‖a
 uniformly near `p₀`, by a constant times `t^(m+n)` times the coefficients of the same series at
 the parameters `M` (upper) and `1` (lower), whose series converges absolutely at `(t r₁, t r₂)`
 by `Complex.summable_norm_appellF1Coeff` and its analogues. Joint analyticity then follows from
-`Complex.analyticOnNhd_tsum_mul_pow_mul_pow_of_norm_le`.
+`Complex.analyticOnNhd_tsum_mul_pow_mul_pow_of_geometric_bound`.
 
 ## References
 
@@ -81,61 +84,6 @@ private theorem norm_inv_Gamma_le {C σ : ℝ} {R : ℝ}
     (hc : ‖c‖ ≤ R) (k : ℕ) : ‖(Gamma (c + k))⁻¹‖ ≤ C * σ ^ k * ‖(Gamma (1 + k))⁻¹‖ := by
   rw [add_comm (1 : ℂ), Gamma_nat_eq_factorial]
   simpa only [norm_inv, norm_natCast, div_eq_mul_inv] using hΓ c hc k
-
-/-! ### A criterion for joint analyticity -/
-
-/-- If `(x, y) ∈ D` for an open `D`, then some `t > 1` keeps
-`(t (‖x‖ + (t - 1)), t (‖y‖ + (t - 1)))` in `D`. -/
-private theorem exists_one_lt_mem {D : Set (ℂ × ℂ)} (hD : IsOpen D) {u v : ℝ}
-    (h : ((u : ℂ), (v : ℂ)) ∈ D) :
-    ∃ t : ℝ, 1 < t ∧ (((t * (u + (t - 1)) : ℝ) : ℂ), ((t * (v + (t - 1)) : ℝ) : ℂ)) ∈ D := by
-  set g : ℝ → ℂ × ℂ := fun t => (((t * (u + (t - 1)) : ℝ) : ℂ), ((t * (v + (t - 1)) : ℝ) : ℂ))
-  have hg : Continuous g := by fun_prop
-  have h1 : g 1 ∈ D := by simpa [g] using h
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp (hD.preimage hg) 1 h1
-  refine ⟨1 + ε / 2, by linarith, hball ?_⟩
-  rw [Metric.mem_ball, Real.dist_eq, add_sub_cancel_left, abs_of_pos (by linarith)]
-  linarith
-
-/-- **Joint analyticity of a parametrised Appell-type double series.** Let `D` be an open domain
-whose membership depends only on the norms of the variables, `c p m n` coefficients entire in
-the parameter vector `p`, and `d M` comparison coefficients whose double series converges
-absolutely on `D`. If for all `M` and `σ > 1`, `‖c p m n‖ ≤ K σ^(m+n) ‖d M m n‖` whenever
-`‖p‖ ≤ M`, then `∑ c p m n xᵐ yⁿ` is jointly analytic on the whole parameter space times `D`. -/
-private theorem analyticOnNhd_of_norm_le {k : ℕ} {D : Set (ℂ × ℂ)} (hD : IsOpen D)
-    (hnorm : ∀ x y : ℂ, (x, y) ∈ D → ((‖x‖ : ℂ), (‖y‖ : ℂ)) ∈ D)
-    {c : (Fin k → ℂ) → ℕ → ℕ → ℂ} (hc : ∀ m n, Differentiable ℂ fun p => c p m n)
-    (d : ℕ → ℕ → ℕ → ℂ)
-    (hd : ∀ M : ℕ, ∀ x y : ℂ, (x, y) ∈ D →
-      Summable fun q : ℕ × ℕ => ‖d M q.1 q.2 * x ^ q.1 * y ^ q.2‖)
-    (hle : ∀ M : ℕ, ∀ σ : ℝ, 1 < σ → ∃ K : ℝ, ∀ p : Fin k → ℂ, ‖p‖ ≤ M → ∀ m n,
-      ‖c p m n‖ ≤ K * σ ^ (m + n) * ‖d M m n‖) :
-    AnalyticOnNhd ℂ (fun z : (Fin k → ℂ) × ℂ × ℂ =>
-      ∑' q : ℕ × ℕ, c z.1 q.1 q.2 * z.2.1 ^ q.1 * z.2.2 ^ q.2) (univ ×ˢ D) := by
-  rintro ⟨p₀, x₀, y₀⟩ ⟨-, h⟩
-  obtain ⟨t, ht, htD⟩ := exists_one_lt_mem hD (hnorm x₀ y₀ h)
-  set r₁ := ‖x₀‖ + (t - 1)
-  set r₂ := ‖y₀‖ + (t - 1)
-  have : 0 ≤ r₁ := by positivity
-  have : 0 ≤ r₂ := by positivity
-  obtain ⟨M, hM⟩ := exists_nat_ge (‖p₀‖ + 1)
-  obtain ⟨K, hK⟩ := hle M t ht
-  -- the majorant `K t^(m+n) ‖d M m n‖ r₁ᵐ r₂ⁿ` is `K` times the comparison series at
-  -- `(t r₁, t r₂)`
-  have hsum : Summable fun q : ℕ × ℕ =>
-      K * t ^ (q.1 + q.2) * ‖d M q.1 q.2‖ * r₁ ^ q.1 * r₂ ^ q.2 := by
-    refine ((hd M _ _ htD).mul_left K).congr fun q => ?_
-    simp only [norm_mul, norm_pow, norm_real, Real.norm_of_nonneg (by positivity : 0 ≤ t * r₁),
-      Real.norm_of_nonneg (by positivity : 0 ≤ t * r₂)]
-    rw [mul_pow, mul_pow, pow_add]
-    ring
-  refine analyticOnNhd_tsum_mul_pow_mul_pow_of_norm_le Metric.isOpen_ball
-    (fun q => (hc q.1 q.2).differentiableOn) (fun q p hp => hK p ?_ q.1 q.2) hsum (p₀, x₀, y₀)
-    ⟨Metric.mem_ball_self one_pos, lt_add_of_pos_right _ (by linarith),
-      lt_add_of_pos_right _ (by linarith)⟩
-  have := norm_le_insert' p p₀
-  rw [Metric.mem_ball, dist_eq_norm] at hp
-  linarith
 
 /-! ### The four Appell series -/
 
@@ -268,7 +216,8 @@ theorem analyticOnNhd_uncurry_regularizedAppellF1Series :
         regularizedAppellF1Series (z.1 0) (z.1 1) (z.1 2) (z.1 3) z.2.1 z.2.2)
       (univ ×ˢ appellBidisc) := by
   simp only [regularizedAppellF1Series_def]
-  refine analyticOnNhd_of_norm_le isOpen_appellBidisc (fun x y h => by simpa using h)
+  refine analyticOnNhd_tsum_mul_pow_mul_pow_of_geometric_bound
+    isOpen_appellBidisc (fun x y h => by simpa using h)
     differentiable_appellF1Coeff (fun M m n => appellF1Coeff M M M 1 m n)
     (fun M x y h => summable_norm_appellF1Coeff _ _ _ _ h) fun M σ hσ => ?_
   obtain ⟨C, -, hC⟩ := exists_norm_inv_Gamma_add_natCast_le_of_norm_le M hσ
@@ -282,7 +231,8 @@ theorem analyticOnNhd_uncurry_regularizedAppellF2Series :
         regularizedAppellF2Series (z.1 0) (z.1 1) (z.1 2) (z.1 3) (z.1 4) z.2.1 z.2.2)
       (univ ×ˢ appellSimplex) := by
   simp only [regularizedAppellF2Series_def]
-  refine analyticOnNhd_of_norm_le isOpen_appellSimplex (fun x y h => by simpa using h)
+  refine analyticOnNhd_tsum_mul_pow_mul_pow_of_geometric_bound
+    isOpen_appellSimplex (fun x y h => by simpa using h)
     differentiable_appellF2Coeff (fun M m n => appellF2Coeff M M M 1 1 m n)
     (fun M x y h => summable_norm_appellF2Coeff _ _ _ _ _ h) fun M σ hσ => ?_
   obtain ⟨C, -, hC⟩ := exists_norm_inv_Gamma_add_natCast_le_of_norm_le M hσ
@@ -296,7 +246,8 @@ theorem analyticOnNhd_uncurry_regularizedAppellF3Series :
         regularizedAppellF3Series (z.1 0) (z.1 1) (z.1 2) (z.1 3) (z.1 4) z.2.1 z.2.2)
       (univ ×ˢ appellBidisc) := by
   simp only [regularizedAppellF3Series_def]
-  refine analyticOnNhd_of_norm_le isOpen_appellBidisc (fun x y h => by simpa using h)
+  refine analyticOnNhd_tsum_mul_pow_mul_pow_of_geometric_bound
+    isOpen_appellBidisc (fun x y h => by simpa using h)
     differentiable_appellF3Coeff (fun M m n => appellF3Coeff M M M M 1 m n)
     (fun M x y h => summable_norm_appellF3Coeff _ _ _ _ _ h) fun M σ hσ => ?_
   obtain ⟨C, -, hC⟩ := exists_norm_inv_Gamma_add_natCast_le_of_norm_le M hσ
@@ -310,7 +261,8 @@ theorem analyticOnNhd_uncurry_regularizedAppellF4 :
         regularizedAppellF4 (z.1 0) (z.1 1) (z.1 2) (z.1 3) z.2.1 z.2.2)
       (univ ×ˢ appellF4Domain) := by
   simp only [regularizedAppellF4_def]
-  refine analyticOnNhd_of_norm_le isOpen_appellF4Domain (fun x y h => by simpa using h)
+  refine analyticOnNhd_tsum_mul_pow_mul_pow_of_geometric_bound
+    isOpen_appellF4Domain (fun x y h => by simpa using h)
     differentiable_appellF4Coeff (fun M m n => appellF4Coeff M M 1 1 m n)
     (fun M x y h => summable_norm_appellF4Coeff _ _ _ _ h) fun M σ hσ => ?_
   obtain ⟨C, -, hC⟩ := exists_norm_inv_Gamma_add_natCast_le_of_norm_le M hσ

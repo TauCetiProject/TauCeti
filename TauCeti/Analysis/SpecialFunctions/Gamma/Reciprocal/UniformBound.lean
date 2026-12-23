@@ -25,7 +25,7 @@ contain `1/Γ(s + n)` converge locally uniformly in the parameter `s`.
 Fix `M ≥ R + 1`. The finitely many functions `1/Γ(s + n)`, `n < M`, and `1/Γ(s + M)` are bounded
 on the closed ball, since `1/Γ` is entire. From `M` on,
 `‖1/Γ(s + M + j)‖ ≤ ‖1/Γ(s + M)‖ / j!` (`Complex.norm_inv_Gamma_add_natCast_le_of_norm_le`), and
-`(M + j)! / j! = M! (M + 1)ⱼ ≤ M! A σʲ j!` by the bound for the single Pochhammer symbol
+`(M + j)! = M! (M + 1)ⱼ ≤ M! A σʲ j!` by the bound for the single Pochhammer symbol
 `(M + 1)ⱼ` (`Complex.exists_norm_ascPochhammer_eval_le`).
 -/
 
