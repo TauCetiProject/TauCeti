@@ -9,6 +9,7 @@ public import Mathlib.Topology.MetricSpace.Polish
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
+import TauCeti.GroupTheory.GroupAction.FixingSubgroup
 
 /-!
 # Permutation groups of discrete spaces
@@ -22,7 +23,9 @@ infinite symmetric group on `ℕ` as a Polish group.
 For a discrete carrier, finite pointwise stabilizers form a neighbourhood basis at the identity.
 The inverse coordinate adds no open sets: continuity of a family of permutations is equivalent
 to continuity of its forward evaluations. These facts supply the topology used in the logic
-action on structures. Stabilizers are closed whenever the carrier is T₁.
+action on structures. Stabilizers are closed whenever the carrier is T₁. The same holds in every
+subgroup `H` of the permutation group: the pointwise stabilizers in `H` of finite sets are open
+and form a neighbourhood basis at the identity of `H`.
 
 ## References
 
@@ -179,3 +182,25 @@ instance instDiscreteTopology [Finite α] : DiscreteTopology (Equiv.Perm α) :=
   isEmbedding_coe.discreteTopology
 
 end Equiv.Perm
+
+namespace Subgroup
+
+variable {α : Type*} [TopologicalSpace α] [DiscreteTopology α] (H : Subgroup (Equiv.Perm α))
+
+/-- In a subgroup `H` of the permutations of a discrete space, the pointwise stabilizers in `H` of
+finite sets form a neighbourhood basis at the identity. -/
+theorem hasBasis_nhds_one_fixingSubgroup :
+    (𝓝 (1 : H)).HasBasis (fun s : Set α => s.Finite) (fun s => (fixingSubgroup H s : Set H)) := by
+  rw [nhds_subtype, OneMemClass.coe_one]
+  convert Equiv.Perm.hasBasis_nhds_one_fixingSubgroup.comap ((↑) : H → Equiv.Perm α) using 1
+  funext s
+  rw [← TauCeti.fixingSubgroup_subgroupOf, coe_subgroupOf, coe_subtype]
+
+/-- In a subgroup `H` of the permutations of a discrete space, the pointwise stabilizer in `H` of a
+finite set is open. -/
+theorem isOpen_fixingSubgroup {s : Set α} (hs : s.Finite) :
+    IsOpen (fixingSubgroup H s : Set H) := by
+  rw [← TauCeti.fixingSubgroup_subgroupOf, coe_subgroupOf]
+  exact (Equiv.Perm.isOpen_fixingSubgroup hs).preimage continuous_subtypeVal
+
+end Subgroup

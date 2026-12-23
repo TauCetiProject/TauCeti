@@ -53,12 +53,12 @@ variable {h j z₀ : ℝ} {γ : ℝ → sphericalPendulumPhaseSpace} {t₀ : ℝ
   (hj : j ≠ 0) (hz₀ : z₀ ∈ Ioo (-1) 1) (hV : sphericalPendulumEffectivePotential j z₀ < h)
   (hγ : IsMIntegralCurve γ (sphericalPendulumSymplecticForm.hamiltonianVectorField
     fun y ↦ sphericalPendulumHamiltonian y))
-  (hF : sphericalPendulumEnergyMomentum (γ t₀) = (h, j))
+  (hF : sphericalPendulumEnergyMomentumMap (γ t₀) = (h, j))
 
 include hγ hF in
 /-- A motion defined at all times stays in the fibre `F⁻¹(h, j)` through its value at one time. -/
-private theorem energyMomentum_eq (t : ℝ) : sphericalPendulumEnergyMomentum (γ t) = (h, j) :=
-  (sphericalPendulumEnergyMomentum_eq_of_isMIntegralCurveOn isPreconnected_univ
+private theorem energyMomentum_eq (t : ℝ) : sphericalPendulumEnergyMomentumMap (γ t) = (h, j) :=
+  (sphericalPendulumEnergyMomentumMap_eq_of_isMIntegralCurveOn isPreconnected_univ
     (hγ.isMIntegralCurveOn univ) (mem_univ t₀) (mem_univ t)).trans hF
 
 include hj hz₀ hV hγ hF in
@@ -66,7 +66,7 @@ include hj hz₀ hV hγ hF in
 private theorem height_mem_Icc (t : ℝ) :
     (γ t : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2 ∈
       Icc (sphericalPendulumLowerTurningPoint h j) (sphericalPendulumUpperTurningPoint h j) := by
-  rw [← image_apply_two_preimage_sphericalPendulumEnergyMomentum_eq_Icc hj hz₀ hV]
+  rw [← image_apply_two_preimage_sphericalPendulumEnergyMomentumMap_eq_Icc hj hz₀ hV]
   exact ⟨γ t, ⟨(γ t).property, energyMomentum_eq hγ hF t⟩, rfl⟩
 
 include hj hz₀ hV hγ hF in
@@ -98,8 +98,8 @@ private theorem hasDerivAt_momentum (t : ℝ) :
   have hH : ‖(γ t : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).2‖ ^ 2 / 2 +
       (γ t : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2 = h := by
     have hE (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) :
-        (sphericalPendulumEnergyMomentum x).1 = ‖x.2‖ ^ 2 / 2 + x.1 2 := by
-      rw [← Prod.mk.eta (p := x), sphericalPendulumEnergyMomentum_apply]
+        (sphericalPendulumEnergyMomentumMap x).1 = ‖x.2‖ ^ 2 / 2 + x.1 2 := by
+      rw [← Prod.mk.eta (p := x), sphericalPendulumEnergyMomentumMap_apply]
     rw [← hE, energyMomentum_eq hγ hF t]
   refine (hasDerivWithinAt_univ.1 <|
     hasDerivWithinAt_snd_apply_two_of_isMIntegralCurveOn_sphericalPendulum

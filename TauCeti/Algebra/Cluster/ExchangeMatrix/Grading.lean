@@ -97,11 +97,11 @@ theorem degreeMutation_single_self (A : ExchangeMatrix row) (k : K)
   congr 1
   ext i
   simp only [Finsupp.coe_equivFunOnFinite_symm, Matrix.col_apply, matrixMutationLeft_apply_col,
-    neg_one_mul, posPart_neg, Finsupp.sub_apply, Finsupp.single_apply]
+    neg_one_mul, posPart_neg, sub_apply, Finsupp.single_apply]
   by_cases hi : i = row k
   · subst i
     simp
-  · simp [hi, Ne.symm hi]
+  · simp [hi]
 
 /-- A degree map annihilating the divided columns still annihilates them after mutation. -/
 theorem degreeMutation_dividedColumn_eq_zero (A : ExchangeMatrix row) (k : K)
@@ -138,7 +138,7 @@ theorem degreeMutation_single_self_of_column_eq_zero (A : ExchangeMatrix row) (k
         (Finsupp.equivFunOnFinite.symm fun i ↦ (A.matrix i k)⁻) =
         Finsupp.equivFunOnFinite.symm (A.matrix.col k) := by
     ext i
-    simp [Finsupp.sub_apply, posPart_sub_negPart]
+    simp [sub_apply, posPart_sub_negPart]
   have h := congrArg g he
   rw [map_sub, hg, sub_eq_zero] at h
   rw [degreeMutation_single_self, h]

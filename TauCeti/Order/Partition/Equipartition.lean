@@ -10,14 +10,17 @@ public import Mathlib.Algebra.Order.Floor.Defs
 public import Mathlib.Order.Partition.Equipartition
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Floor.Semiring
+import Mathlib.Combinatorics.SimpleGraph.Regularity.Equitabilise
 import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.Ring
 
 /-!
-# Cell-size bounds for finite equipartitions
+# Finite equipartitions and partitions with prescribed cell sizes
 
-This file collects elementary upper and lower bounds on cell sizes and within-cell pair counts of a
-finite equipartition `P : Finpartition s` (`Finpartition.IsEquipartition`):
+## Bounds for a given equipartition
+
+Suppose `P : Finpartition s` is an equipartition, so the sizes of its cells differ by at most one.
+The following bounds use `Finpartition.IsEquipartition` to control cell sizes and pair counts.
 
 * `Finpartition.IsEquipartition.sum_card_mul_sub_one_le` and
   `Finpartition.IsEquipartition.cast_sum_card_mul_sub_one_le`: the total number of ordered distinct
@@ -32,6 +35,17 @@ finite equipartition `P : Finpartition s` (`Finpartition.IsEquipartition`):
 * `Finpartition.IsEquipartition.le_mul_card_part_of_sup_mul_le`: if `#s` is at least `k` times the
   supremum of `⌈a / g j⌉₊` over `j ≤ k`, then `a ≤ g t * #C` for every cell `C ∈ P.parts` and every
   `t ≤ k` with `0 < g t`.
+
+## Constructing a partition
+
+Starting with a finite set `s`, one can bound both the number and size of the parts or prescribe
+their common size.
+
+* For `k ≠ 0`, `Finpartition.exists_card_parts_le_card_le` gives at most `k` parts, each of size
+  at most `#s / k + 1`. The construction uses `Finpartition.exists_equipartition_card_eq` when
+  `k ≤ #s` and the partition into singletons otherwise.
+* When `m` divides `#s`, `Finpartition.exists_forall_card_eq_of_dvd` gives parts of size exactly
+  `m`. The construction uses `Finpartition.equitabilise` with zero parts of size `m + 1`.
 -/
 
 public section
@@ -99,5 +113,30 @@ theorem IsEquipartition.le_mul_card_part_of_sup_mul_le {R : Type*} [Semifield R]
   have hcard : ⌈a / g t⌉₊ ≤ #C := hceil_le.trans (hP.le_card_part_of_mul_le hk hks hC)
   have hdiv : a / g t ≤ #C := (Nat.le_ceil _).trans (by exact_mod_cast hcard)
   exact (div_le_iff₀' hg).1 hdiv
+
+/-- For `k ≠ 0`, a finite set `s` has a finite partition into at most `k` parts, each with at most
+`#s / k + 1` elements. -/
+theorem exists_card_parts_le_card_le (s : Finset α) {k : ℕ} (hk : k ≠ 0) :
+    ∃ E : Finpartition s, #E.parts ≤ k ∧ ∀ A ∈ E.parts, #A ≤ #s / k + 1 := by
+  -- Use an equipartition into `k` parts when `k ≤ #s`, and the discrete partition `⊥` otherwise.
+  obtain hks | hsk := le_or_gt k #s
+  · obtain ⟨E, hE, hcard⟩ := exists_equipartition_card_eq s hk hks
+    exact ⟨E, hcard.le, fun A hA ↦ hcard ▸ hE.card_part_le_average_add_one hA⟩
+  · refine ⟨⊥, ((card_bot s).trans_lt hsk).le, fun A hA ↦ ?_⟩
+    obtain ⟨a, -, rfl⟩ := mem_bot_iff.1 hA
+    simp
+
+/-- **A finset has a partition into parts of `m` elements** whenever `m` divides its
+cardinality. -/
+theorem exists_forall_card_eq_of_dvd {m : ℕ} {s : Finset α} (h : m ∣ #s) :
+    ∃ P : Finpartition s, ∀ B ∈ P.parts, #B = m := by
+  obtain ⟨n, hn⟩ := h
+  have hs : n * m + 0 * (m + 1) = #s := by rw [hn, zero_mul, add_zero, mul_comm]
+  -- Equitabilising with no parts of `m + 1` elements leaves only parts of `m` elements.
+  refine ⟨(⊥ : Finpartition s).equitabilise hs, fun B hB =>
+    (card_eq_of_mem_parts_equitabilise hB).resolve_right fun hB' => ?_⟩
+  have hbig := card_filter_equitabilise_big (⊥ : Finpartition s) hs
+  rw [card_eq_zero, filter_eq_empty_iff] at hbig
+  exact hbig hB hB'
 
 end Finpartition

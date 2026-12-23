@@ -153,8 +153,8 @@ theorem pointMutation_self_geometric [Fintype K] [DecidableEq K] [Fintype J]
     _ = _ := by
       simp only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, toExtendedMatrix_matrix_inl,
         toExtendedMatrix_matrix_inr, Trop.eval_eq_prod, InfTropical.toAdd_div_add_one,
-        InfTropical.toAdd_inv_add_one, posPart_def, Finsupp.sup_apply, Finsupp.neg_apply,
-        Finsupp.zero_apply]
+        InfTropical.toAdd_inv_add_one, posPart_def, Finsupp.sup_apply, neg_apply,
+        zero_apply]
 
 /-- Reading tropical exponents intertwines coefficient mutation with the actual extended
 matrix mutation. -/
@@ -175,8 +175,8 @@ theorem toExtendedMatrix_mutation [DecidableEq K] [DecidableEq J]
         simp [ExchangeMatrix.mutation_matrix]
       · rw [toExtendedMatrix_matrix_inr, mutation_coefficient_of_ne _ hl]
         simp only [InfTropical.toAdd_mul, InfTropical.toAdd_zpow, InfTropical.toAdd_add,
-          InfTropical.toAdd_one, Finsupp.add_apply, Finsupp.smul_apply,
-          Finsupp.inf_apply, Finsupp.zero_apply, smul_eq_mul]
+          InfTropical.toAdd_one, add_apply, smul_apply,
+          Finsupp.inf_apply, zero_apply, smul_eq_mul]
         rw [ExchangeMatrix.mutation_matrix, matrixMutation_apply_of_ne (by simp) hl]
         simp only [toExtendedMatrix_matrix_inr, toExtendedMatrix_matrix_inl,
           Function.Embedding.inl_apply]

@@ -71,7 +71,7 @@ theorem IsPrimitiveRoot.isOpen_ker_autToPow {K M : Type*} [Field K] [Field M] [A
     {m : ℕ} [NeZero m] {ζ : M} (hζ : IsPrimitiveRoot ζ m) :
     IsOpen ((hζ.autToPow K).ker : Set Gal(M/K)) := by
   have : FiniteDimensional K K⟮ζ⟯ :=
-    adjoin.finiteDimensional ((hζ.isIntegral (NeZero.pos m)).tower_top (A := K))
+    adjoin.finiteDimensional (hζ.isIntegral (A := K) (NeZero.pos m))
   rw [← hζ.fixingSubgroup_adjoin_nth_roots_eq_ker_autToPow,
     ← hζ.adjoin_singleton_eq_adjoin_nth_roots]
   exact K⟮ζ⟯.fixingSubgroup_isOpen

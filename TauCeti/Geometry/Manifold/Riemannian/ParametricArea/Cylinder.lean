@@ -205,8 +205,10 @@ private theorem horizontal_energy_lower_bound {f : Plane → M} {U : Set Plane}
 
 end Slices
 
+section EMetric
+
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {I : ModelWithCorners ℝ E H} [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
@@ -214,17 +216,18 @@ private theorem vertical_energy_lower_bound {f : Plane → M} {U : Set Plane}
     [IsRiemannianManifold I M] {a b c d δ x : ℝ} (hcd : c ≤ d) (hδ : 0 ≤ δ) (hx : x ∈ Icc a b)
     (hrect : euclideanPlaneEquivProd ⁻¹' (Icc a b ×ˢ Icc c d) ⊆ U)
     (hf : ContMDiffOn 𝓘(ℝ, Plane) I 1 f U)
-    (hsep : δ ≤ dist (f (point (x, c))) (f (point (x, d)))) :
+    (hsep : ENNReal.ofReal δ ≤ edist (f (point (x, c))) (f (point (x, d)))) :
     δ ^ 2 / (2 * (d - c)) ≤ Manifold.energy I (fun y ↦ f (point (x, y))) c d := by
   let γ := fun y ↦ f (point (x, y))
   have hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ (Icc c d) :=
     contMDiffOn_comp_planeCoordinates (contDiff_const.prodMk contDiff_id)
       (fun _ hy ↦ point_mem_of_mem_Icc hrect hx hy) hf
   have hle := hsep.trans
-    (IsRiemannianManifold.dist_le_sqrt_two_mul_energy hγ hcd Subset.rfl)
-  exact Real.sq_div_le_of_le_sqrt_mul hδ (Manifold.energy_nonneg (I := I) γ hcd) hle
+    (IsRiemannianManifold.edist_le_ofReal_sqrt_two_mul_energy hγ hcd Subset.rfl)
+  exact Real.sq_div_le_of_le_sqrt_mul hδ (Manifold.energy_nonneg (I := I) γ hcd)
+    ((ENNReal.ofReal_le_ofReal_iff (Real.sqrt_nonneg _)).mp hle)
 
-/-- A lower length bound on each core curve and a distance bound between matched boundary
+/-- A lower length bound on each core curve and an extended distance bound between matched boundary
 points bound the rectangle energy from below in terms of the two side lengths. -/
 theorem add_le_mapDirichletEnergyOn_rectangle_toReal {f : Plane → M} {U : Set Plane}
     [IsRiemannianManifold I M] {a b c d L δ : ℝ}
@@ -233,7 +236,7 @@ theorem add_le_mapDirichletEnergyOn_rectangle_toReal {f : Plane → M} {U : Set 
     (hf : ContMDiffOn 𝓘(ℝ, Plane) I 1 f U)
     (hlen : ∀ y ∈ Icc c d, ENNReal.ofReal L ≤
       Manifold.pathELength I (fun x ↦ f (point (x, y))) a b)
-    (hsep : ∀ x ∈ Icc a b, δ ≤ dist (f (point (x, c))) (f (point (x, d)))) :
+    (hsep : ∀ x ∈ Icc a b, ENNReal.ofReal δ ≤ edist (f (point (x, c))) (f (point (x, d)))) :
     (d - c) * L ^ 2 / (2 * (b - a)) + (b - a) * δ ^ 2 / (2 * (d - c)) ≤
       (mapDirichletEnergyOn I f (euclideanPlaneEquivProd ⁻¹' (Icc a b ×ˢ Icc c d))).toReal := by
   rcases hab.eq_or_lt with rfl | hab
@@ -255,14 +258,15 @@ theorem add_le_mapDirichletEnergyOn_rectangle_toReal {f : Plane → M} {U : Set 
 /-- With Dirichlet energy at most `B`, a positive core-length lower bound `L` and a nonnegative
 boundary separation lower bound `δ` confine the cylinder height `d - c` to the interval
 `[(b - a) * δ ^ 2 / (2 * B), 2 * (b - a) * B / L ^ 2]`. -/
-theorem mem_Icc_of_mapDirichletEnergyOn_rectangle_toReal_le {f : Plane → M} {U : Set Plane}
+theorem mem_Icc_of_mapDirichletEnergyOn_rectangle_toReal_le
+    {f : Plane → M} {U : Set Plane}
     [IsRiemannianManifold I M] {a b c d L δ B : ℝ}
     (hab : a ≤ b) (hcd : c ≤ d) (hL : 0 < L) (hδ : 0 ≤ δ) (hU : IsOpen U)
     (hrect : euclideanPlaneEquivProd ⁻¹' (Icc a b ×ˢ Icc c d) ⊆ U)
     (hf : ContMDiffOn 𝓘(ℝ, Plane) I 1 f U)
     (hlen : ∀ y ∈ Icc c d, ENNReal.ofReal L ≤
       Manifold.pathELength I (fun x ↦ f (point (x, y))) a b)
-    (hsep : ∀ x ∈ Icc a b, δ ≤ dist (f (point (x, c))) (f (point (x, d))))
+    (hsep : ∀ x ∈ Icc a b, ENNReal.ofReal δ ≤ edist (f (point (x, c))) (f (point (x, d))))
     (hE : (mapDirichletEnergyOn I f
       (euclideanPlaneEquivProd ⁻¹' (Icc a b ×ˢ Icc c d))).toReal ≤ B) :
     d - c ∈ Icc ((b - a) * δ ^ 2 / (2 * B)) (2 * (b - a) * B / L ^ 2) := by
@@ -279,7 +283,8 @@ theorem mem_Icc_of_mapDirichletEnergyOn_rectangle_toReal_le {f : Plane → M} {U
       div_nonneg (mul_nonneg (mul_nonneg two_pos.le (sub_nonneg.mpr hab)) hB₀) (sq_nonneg L)⟩
   have hwidth := sub_pos.mpr hab'
   have hheight := sub_pos.mpr hcd
-  have h := add_le_mapDirichletEnergyOn_rectangle_toReal hab hcd.le hL.le hδ hU hrect hf hlen hsep
+  have h := add_le_mapDirichletEnergyOn_rectangle_toReal
+    hab hcd.le hL.le hδ hU hrect hf hlen hsep
   have htotal := h.trans hE
   have hrad : (b - a) * δ ^ 2 / (2 * (d - c)) ≤ B :=
     (le_add_of_nonneg_left (by positivity)).trans htotal
@@ -292,5 +297,7 @@ theorem mem_Icc_of_mapDirichletEnergyOn_rectangle_toReal_le {f : Plane → M} {U
     linarith [(div_le_iff₀ (mul_pos two_pos hheight)).mp hrad]
   · apply (le_div_iff₀ (sq_pos_of_pos hL)).mpr
     linarith [(div_le_iff₀ (mul_pos two_pos hwidth)).mp hang]
+
+end EMetric
 
 end TauCeti

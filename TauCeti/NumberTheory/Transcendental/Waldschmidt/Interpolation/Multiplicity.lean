@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Data
 public import TauCeti.RingTheory.Derivation.FormalFlow
+import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
@@ -60,11 +62,25 @@ theorem waldschmidtDerivation_X_zero :
     waldschmidtDerivation (n := n) (K := K) (X (some 0)) = 1 := by
   simp [waldschmidtDerivation, pderiv_X]
 
+/-- The invariant direction differentiates the additive coordinates as `∂/∂z₀`. -/
+theorem waldschmidtDerivation_X_some (i : Fin (n + 1)) :
+    waldschmidtDerivation (n := n) (K := K) (X (some i)) = if i = 0 then 1 else 0 := by
+  simp [waldschmidtDerivation_apply, pderiv_X, Pi.single_apply, eq_comm]
+
 /-- The torus coordinate is an eigenvector of the invariant direction. -/
 @[simp]
 theorem waldschmidtDerivation_X_none :
     waldschmidtDerivation (n := n) (K := K) (X none) = X none := by
   simp [waldschmidtDerivation, pderiv_X]
+
+/-- The invariant direction differentiates `Yᵏ` to `k Yᵏ`. It takes precedence over the
+general `Derivation.leibniz_pow`, whose output `k • Y ^ (k - 1) • Y` is not normalized. -/
+@[simp high]
+theorem waldschmidtDerivation_X_none_pow (k : ℕ) :
+    waldschmidtDerivation (n := n) (K := K) (X none ^ k) =
+      (k : MvPolynomial (Option (Fin (n + 1))) K) * X none ^ k := by
+  rw [Derivation.leibniz_pow, waldschmidtDerivation_X_none]
+  cases k <;> simp [← pow_succ]
 
 /-- On polynomials independent of the torus coordinate, the invariant direction is
 partial differentiation in the additive coordinate `z₀`. -/
@@ -82,12 +98,40 @@ theorem waldschmidtDerivation_rename (F : MvPolynomial (Fin (n + 1)) K) :
 theorem waldschmidtDerivation_rename_mul_pow (F : MvPolynomial (Fin (n + 1)) K) (k : ℕ) :
     waldschmidtDerivation (rename some F * X none ^ k) =
       rename some (pderiv 0 F + (k : K) • F) * X none ^ k := by
-  have hpow : waldschmidtDerivation (n := n) (K := K) (X none ^ k) =
-      (k : K) • (X none : MvPolynomial (Option (Fin (n + 1))) K) ^ k := by
-    rw [Derivation.leibniz_pow, waldschmidtDerivation_X_none]
-    cases k <;> simp [← pow_succ, Algebra.smul_def]
-  simp [Derivation.leibniz, hpow, Algebra.smul_def]
+  rw [Derivation.leibniz, waldschmidtDerivation_X_none_pow, waldschmidtDerivation_rename]
+  simp [Algebra.smul_def]
   ring
+
+/-- The invariant direction acts on the coefficient of `Yᵏ` as `∂/∂z₀ + k`. -/
+@[simp]
+theorem coeff_optionEquivLeft_waldschmidtDerivation
+    (F : MvPolynomial (Option (Fin (n + 1))) K) (k : ℕ) :
+    (optionEquivLeft K _ (waldschmidtDerivation F)).coeff k =
+      pderiv 0 ((optionEquivLeft K _ F).coeff k) +
+        k • (optionEquivLeft K _ F).coeff k := by
+  obtain ⟨p, rfl⟩ := (optionEquivLeft K (Fin (n + 1))).symm.surjective F
+  induction p using Polynomial.induction_on' generalizing k with
+  | add p q hp hq =>
+    simp only [map_add, Polynomial.coeff_add, hp, hq, nsmul_add]
+    abel
+  | monomial m G =>
+    have hG : (optionEquivLeft K (Fin (n + 1))).symm (Polynomial.monomial m G) =
+        rename some G * X none ^ m := by
+      apply (optionEquivLeft K (Fin (n + 1))).injective
+      simp [optionEquivLeft_rename_some, optionEquivLeft_X_none, Polynomial.C_mul_X_pow_eq_monomial]
+    rw [hG, waldschmidtDerivation_rename_mul_pow]
+    simp only [map_mul, map_pow, optionEquivLeft_rename_some, optionEquivLeft_X_none,
+      Polynomial.coeff_C_mul_X_pow]
+    split_ifs <;> simp_all [Nat.cast_smul_eq_nsmul]
+
+/-- Invariant differentiation preserves the additive degree bound on every torus coefficient. -/
+theorem totalDegree_coeff_optionEquivLeft_waldschmidtDerivation_le
+    (F : MvPolynomial (Option (Fin (n + 1))) K) (k : ℕ) :
+    ((optionEquivLeft K _ (waldschmidtDerivation F)).coeff k).totalDegree ≤
+      ((optionEquivLeft K _ F).coeff k).totalDegree := by
+  rw [coeff_optionEquivLeft_waldschmidtDerivation]
+  exact (totalDegree_add _ _).trans (max_le
+    ((totalDegree_pderiv_le _ _).trans (Nat.sub_le _ _)) (totalDegree_smul_le _ _))
 
 /-- A polynomial differential operator on `G(z)Yᵏ` is the Taylor-shifted
 operator on `G`, times `Yᵏ`. -/

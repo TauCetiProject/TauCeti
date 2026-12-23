@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.MeromorphicSection
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
 import TauCeti.NumberTheory.ModularForms.BoundedAtCusp
@@ -369,7 +369,7 @@ def referenceDivisor : WeilDivisor Γ.CompactifiedQuotient :=
 theorem referenceDivisor_apply (x : Γ.CompactifiedQuotient) :
     hr.referenceDivisor ω hΓ hω hω₀ x =
       (hr.referenceFunctionDivisor ω hΓ hω hω₀ x + automorphyDivisor ω k x) / 2 := by
-  rw [referenceDivisor, Finsupp.mapRange_apply, Finsupp.add_apply]
+  rw [referenceDivisor, Finsupp.mapRange_apply, add_apply]
 
 /-- **The bound of `D_k` is the bound of `D_{2 k}` for the square.** A meromorphic function `φ`
 satisfies `ord_x φ ≥ -D_k(x)` exactly when `ord_x (φ ^ 2 ψ) ≥ -D_{2 k}(x)`. -/
@@ -455,8 +455,8 @@ theorem referenceLift_smul {g : SL(2, ℝ)} (hg : g ∈ Γ') (τ : ℍ) :
     hr.referenceLift φ (g • τ) =
       denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ (k : ℤ) * hr.referenceLift φ τ := by
   have htr : Tendsto (fun σ : ℍ ↦ g • σ) (𝓝[≠] τ) (𝓝[≠] (g • τ)) := (punctured_nhds_smul g τ).ge
-  refine apply_smul_of_eventually_nhdsNE
-    (hr.mdifferentiable_referenceLift ω hΓ hω hω₀ hφ).continuous ?_
+  have hc := (hr.mdifferentiable_referenceLift ω hΓ hω hω₀ hφ).continuous
+  refine apply_smul_of_eventually_nhdsNE hc.continuousAt hc.continuousAt ?_
   filter_upwards [(compactifiedQuotientUpperHalfPlaneComap Γ φ).eventually_ne_infty τ,
     (hr.meromorphicAt τ).eventually_contMDiffAt,
     htr.eventually (hr.meromorphicAt (g • τ)).eventually_contMDiffAt] with σ h1 h2 h3

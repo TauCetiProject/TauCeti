@@ -243,7 +243,7 @@ theorem eq_zero_of_isIdempotentElem_of_mem_pathSpan_one {f : pathAlgebra k Q}
       have hmul := mul_mem_pathSpan ih hf
       rwa [hidem.eq] at hmul
   refine (pathAlgebraBasis k Q).repr.map_eq_zero_iff.1 (Finsupp.ext fun x => ?_)
-  rw [Finsupp.zero_apply]
+  rw [zero_apply]
   by_contra hx
   exact absurd (mem_pathSpan_iff.1 (key (x.2.2.length + 1)) x hx) (by omega)
 
@@ -420,6 +420,27 @@ theorem restrictScalars_arrowIdeal_pow (n : ℕ) :
   SetLike.ext fun _ => mem_arrowIdeal_pow
 
 variable {k Q}
+
+open _root_.Quiver in
+/-- At each source, an element of the arrow ideal is a sum of left multiples of
+the outgoing arrows. -/
+theorem mul_vertexIdempotent_mem_iSup_span_ofArrow {x : pathAlgebra k Q}
+    (hx : x ∈ arrowIdeal k Q) (i : Q) :
+    x * vertexIdempotent k i ∈ ⨆ a : Σ j : Q, i ⟶ j, Ideal.span {ofArrow a.2} := by
+  rw [arrowIdeal_eq_span_arrows] at hx
+  induction hx using Submodule.span_induction with
+  | zero => rw [zero_mul]; exact Submodule.zero_mem _
+  | add _ _ _ _ ha hb => rw [add_mul]; exact Submodule.add_mem _ ha hb
+  | smul c x _ ha => rw [smul_eq_mul, mul_assoc]; exact Ideal.mul_mem_left _ _ ha
+  | mem u hu =>
+    obtain ⟨⟨s, t, a⟩, rfl⟩ := hu
+    change ofArrow a * vertexIdempotent k i ∈ _
+    by_cases h : i = s
+    · subst s
+      rw [ofArrow_mul_vertexIdempotent_self]
+      exact Ideal.mem_iSup_of_mem (⟨t, a⟩ : Σ j : Q, i ⟶ j) (Ideal.mem_span_singleton_self _)
+    · rw [ofArrow_eq_ofPath, ofPath_mul_vertexIdempotent_of_ne _ h]
+      exact Submodule.zero_mem _
 
 /-- **Every element of the arrow ideal of a finite acyclic quiver is nilpotent**: its
 `Nat.card Q`-th power lies in a step of the length filtration that has already died. -/

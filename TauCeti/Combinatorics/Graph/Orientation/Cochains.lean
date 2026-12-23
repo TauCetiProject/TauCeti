@@ -23,16 +23,22 @@ weight, including when a positive rational length casts to zero in positive char
 
 The basic differential works in any additive commutative group. A semiring action on that
 group makes the differential linear, and weighted divergence works over a division ring.
-Changing selected edge directions changes the signs of their cochain coordinates.
+Changing selected edge directions changes the signs of their cochain coordinates. Maps of
+vertices and edges compatible with the endpoint maps commute with the differential. Relabelling
+along such equivalences, for instance those of a graph isomorphism transporting an orientation,
+also commutes with divergence when the lengths are relabelled too, and it preserves exactness.
 
 ## Main declarations
 
 - `Graph.edgeDifferentialLinear` sends vertex potentials to their edge differences.
 - `Graph.edgeDivergence` sends edge cochains to weighted vertex currents.
-- `Graph.edgeDivergence_edgeDifferential_apply` gives the unit-length vertex formula:
-  the divergence sums the potential at the vertex minus that at the opposite incident
-  endpoint.
+- `Graph.edgeDivergence_edgeDifferential_apply` gives the vertex formula: the divergence
+  sums the potential at the vertex minus that at the opposite incident endpoint, divided by
+  the edge length.
 - `Graph.signedIncMatrix` gives the signed incidence matrix for these operators.
+- `Graph.edgeDifferential_comp_right`, `Graph.edgeDivergence_comp_equiv` and
+  `Graph.comp_equiv_mem_exactCochains_iff`: compatibility with maps and relabellings of vertices
+  and edges.
 -/
 
 public section
@@ -224,21 +230,20 @@ theorem edgeDivergence_apply (K : Type w) [DivisionRing K] [Fintype G.edgeSet]
   intro e _
   split_ifs <;> simp [div_eq_mul_inv]
 
-/-- At unit edge lengths, the divergence of `edgeDifferential` at `v` sums the difference
-between the potential at `v` and at the opposite endpoint for each incident endpoint.
-A loop contributes zero at both endpoints. -/
+/-- The weighted divergence of `edgeDifferential` at `v` sums, for each incident endpoint of an
+edge `e`, the difference between the potential at `v` and at the opposite endpoint, divided by
+the length of `e`. A loop contributes zero at both endpoints. -/
 @[simp]
 theorem edgeDivergence_edgeDifferential_apply (K : Type w) [DivisionRing K]
     [Fintype G.edgeSet] [DecidableEq G.vertexSet] (tail head : G.edgeSet → G.vertexSet)
-    (f : G.vertexSet → K) (v : G.vertexSet) :
-    edgeDivergence K tail head (fun _ ↦ 1) (edgeDifferential tail head f) v =
-      ∑ e, ((if tail e = v then f v - f (head e) else 0) +
-        (if head e = v then f v - f (tail e) else 0)) := by
-  simp only [edgeDivergence_apply, edgeDifferential_apply, Rat.cast_one, div_one]
-  apply Finset.sum_congr rfl
-  intro e _
-  rw [sub_eq_add_neg, apply_ite Neg.neg, neg_sub, neg_zero]
-  congr 1 <;> split_ifs with h <;> simp only [h]
+    (length : G.edgeSet → ℚ) (f : G.vertexSet → K) (v : G.vertexSet) :
+    edgeDivergence K tail head length (edgeDifferential tail head f) v =
+      ∑ e, ((if tail e = v then (f v - f (head e)) / (length e : K) else 0) +
+        (if head e = v then (f v - f (tail e)) / (length e : K) else 0)) := by
+  rw [edgeDivergence_apply]
+  refine Finset.sum_congr rfl fun e _ ↦ ?_
+  rw [sub_eq_add_neg, apply_ite Neg.neg, neg_zero, ← neg_div]
+  congr 1 <;> split_ifs with h <;> simp only [h, edgeDifferential_apply, neg_sub]
 
 /-- Applying a ring homomorphism to cochain coefficients commutes with divergence. -/
 theorem edgeDivergence_map {K L : Type*} [DivisionRing K] [DivisionRing L]
@@ -340,5 +345,55 @@ theorem edgeDivergence_reverseOn_comp (K : Type w) [DivisionRing K] [Fintype G.e
         (TauCeti.piSignChange K p).toLinearMap = edgeDivergence K o.tail o.head length := by
   ext c v
   exact congrFun (edgeDivergence_reverseOn K o length p c) v
+
+/-! ### Relabelling vertices and edges -/
+
+section Relabel
+
+variable {V' : Type*} {E' : Type*} {G' : Graph V' E'} (eV : G.vertexSet ≃ G'.vertexSet)
+  (eE : G.edgeSet ≃ G'.edgeSet) {tail head : G.edgeSet → G.vertexSet}
+  {tail' head' : G'.edgeSet → G'.vertexSet}
+
+/-- Maps of vertices and edges compatible with the endpoint maps commute with the edge
+differential: the differential of a pulled-back potential is the pulled-back differential. -/
+theorem edgeDifferential_comp_right {A : Type w} [AddCommGroup A]
+    {fV : G.vertexSet → G'.vertexSet} {fE : G.edgeSet → G'.edgeSet}
+    (htail : ∀ e, tail' (fE e) = fV (tail e))
+    (hhead : ∀ e, head' (fE e) = fV (head e)) (f : G'.vertexSet → A) :
+    edgeDifferential tail head (f ∘ fV) = edgeDifferential tail' head' f ∘ fE := by
+  funext e
+  simp [htail, hhead]
+
+/-- A pulled-back cochain is exact exactly when the original cochain is exact, for relabellings
+of vertices and edges compatible with the endpoint maps. -/
+theorem comp_equiv_mem_exactCochains_iff (R : Type*) [Semiring R] {A : Type w}
+    [AddCommGroup A] [Module R A] (htail : ∀ e, tail' (eE e) = eV (tail e))
+    (hhead : ∀ e, head' (eE e) = eV (head e)) {c : G'.edgeSet → A} :
+    c ∘ eE ∈ exactCochains R tail head ↔ c ∈ exactCochains R tail' head' := by
+  simp only [mem_exactCochains_iff]
+  constructor
+  · rintro ⟨f, hf⟩
+    refine ⟨f ∘ eV.symm, eE.surjective.injective_comp_right ?_⟩
+    dsimp only
+    rw [← edgeDifferential_comp_right htail hhead, Function.comp_assoc,
+      Equiv.symm_comp_self, Function.comp_id, hf]
+  · rintro ⟨f, rfl⟩
+    exact ⟨f ∘ eV, edgeDifferential_comp_right htail hhead f⟩
+
+/-- Relabelling vertices and edges compatibly with the endpoint maps commutes with weighted
+divergence, when the lengths are relabelled along with the cochain. -/
+theorem edgeDivergence_comp_equiv (K : Type w) [DivisionRing K] [Fintype G.edgeSet]
+    [Fintype G'.edgeSet] (htail : ∀ e, tail' (eE e) = eV (tail e))
+    (hhead : ∀ e, head' (eE e) = eV (head e)) (length : G'.edgeSet → ℚ) (c : G'.edgeSet → K) :
+    edgeDivergence K tail head (length ∘ eE) (c ∘ eE) =
+      edgeDivergence K tail' head' length c ∘ eV := by
+  classical
+  funext v
+  simp only [Function.comp_apply, edgeDivergence_apply]
+  rw [← eE.sum_comp]
+  refine Finset.sum_congr rfl fun e _ ↦ ?_
+  simp only [htail, hhead, eV.apply_eq_iff_eq]
+
+end Relabel
 
 end Graph

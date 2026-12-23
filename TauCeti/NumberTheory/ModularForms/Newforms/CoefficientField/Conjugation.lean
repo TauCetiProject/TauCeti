@@ -68,7 +68,7 @@ private theorem coefficientField_conj_le : CoefficientField f.conj ≤ Coefficie
   · intro p hp
     simpa only [qExpansion_coeff_conj] using f.conj_coeff_prime_mem hp
   · intro u
-    simpa only [χ_conj, MonoidHom.inv_apply, Units.val_inv_eq_inv_val] using
+    simpa only [χ_conj, inv_apply, Units.val_inv_eq_inv_val] using
       inv_mem (char_mem_CoefficientField f u)
 
 /-- A newform and its complex conjugate generate the same coefficient field. -/

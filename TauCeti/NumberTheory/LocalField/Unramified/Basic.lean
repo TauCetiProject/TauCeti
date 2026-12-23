@@ -292,7 +292,7 @@ theorem IsUnramified.isTamelyRamified [IsUnramified K L] : IsTamelyRamified K L 
 theorem IsUnramified.wildRamificationExponent_eq_zero [IsUnramified K L] :
     wildRamificationExponent K L = 0 := by
   simp only [wildRamificationExponent_def, IsUnramified.ramificationIndex_eq_one,
-    Nat.factorization_one, Finsupp.zero_apply]
+    Nat.factorization_one, zero_apply]
 
 /-- An unramified extension has tame ramification index one. -/
 @[simp]

@@ -481,12 +481,12 @@ private theorem commute_cornerDots_cornerUnit (p : MvPolynomial (Fin 2) k) (a b 
 private def fromMatrix :
     Matrix (Fin 2) (Fin 2) (MvPolynomial (Fin 2) k) →ₐ[k]
       (isIdempotentElem_e_add_e P c d hcd).Corner :=
-  liftOfMatrixUnits (cornerDots P hcd) (cornerUnit P hcd) (cornerUnit_mul P hcd hA)
-    (sum_cornerUnit P hcd hA) (commute_cornerDots_cornerUnit P hcd)
+  liftOfMatrixUnits (cornerDots P hcd) ⟨cornerUnit_mul P hcd hA, sum_cornerUnit P hcd hA⟩
+    (commute_cornerDots_cornerUnit P hcd)
 
 private theorem fromMatrix_single (a b : Fin 2) (p : MvPolynomial (Fin 2) k) :
     fromMatrix P hcd hA (single a b p) = cornerDots P hcd p * cornerUnit P hcd a b :=
-  liftOfMatrixUnits_single _ _ _ _ _ a b p
+  liftOfMatrixUnits_single _ _ _ a b p
 
 /-- The inverse sends `y_r` times a matrix unit to the compressed product with the dot pair. -/
 private theorem fromMatrix_single_X (a b r : Fin 2) :
@@ -502,7 +502,7 @@ private theorem fromMatrix_single_C (a b : Fin 2) (t : k) :
 
 private theorem fromMatrix_scalar (p : MvPolynomial (Fin 2) k) :
     fromMatrix P hcd hA (scalar (Fin 2) p) = cornerDots P hcd p :=
-  liftOfMatrixUnits_scalar _ _ _ _ _ p
+  liftOfMatrixUnits_scalar _ _ _ p
 
 private theorem toMatrix_unitMat (a b : Fin 2) :
     toMatrix P hcd hA (unitMat P hcd a b) = single a b 1 := by

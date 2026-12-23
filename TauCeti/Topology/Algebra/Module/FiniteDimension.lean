@@ -143,7 +143,7 @@ complete nontrivially normed field `𝕜` is by continuous maps:
 `FiniteDimensional.continuousConstSMul`. This is not an instance, since the field cannot be inferred
 from the action. It is one for the action of the linear automorphisms themselves, where the type
 `E ≃ₗ[𝕜] E` names the field (`LinearEquiv.continuousConstSMul`), and so, through
-`TauCeti.Subgroup.continuousConstSMul`, for any of their subgroups.
+`SetLike.continuousConstSMul`, for any of their subgroups.
 -/
 
 public section
@@ -719,7 +719,7 @@ theorem ContinuousMultilinearMap.sum_smulRight_apply_basis {κ : Type*} {F ι : 
   · simp
   · intro r' _ hr'
     obtain ⟨j, hj⟩ := Function.ne_iff.1 hr'
-    rw [Finset.prod_eq_zero (Finset.mem_univ j) (by simp [Ne.symm hj]), zero_smul]
+    rw [Finset.prod_eq_zero (Finset.mem_univ j) (by simp [hj]), zero_smul]
   · simp
 
 /-- Linear maps out of the continuous multilinear maps `E × ⋯ × E → G`, for a finite-dimensional

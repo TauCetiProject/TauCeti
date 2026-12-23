@@ -133,8 +133,8 @@ private theorem exists_continuous_seminorm_norm_localFourier_zero_le (hΦ : Cont
         (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property))).localFourier
           φ 0‖ ≤ q u := by
   -- A cutoff `χ` equal to one near `Ω ∩ C ∩ Φ⁻¹(K)`, and the continuous map `u ↦ Φ_* (χ u)`.
-  obtain ⟨χ, -, hχ, -⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤) (hC K hK hKΩ')
-    Ω.isOpen (inter_subset_left.trans inter_subset_left) subset_rfl
+  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) (hC K hK hKΩ')
+    (inter_subset_left.trans inter_subset_left)
   let B := cutoffPushforwardCLM (Ω' := Ω') χ Φ hΦ hΓ hcone hΓ0 ∘L (supportedIn Ω Γ C).subtypeL
   obtain ⟨q, hq, hqS⟩ := exists_continuous_seminorm_norm_complexPairing_le
     (Γ := covectorPushforward (tsupport χ) Φ Γ) hS
@@ -177,7 +177,8 @@ private theorem exists_continuous_seminorm_decay_le (hΦ : ContDiffOn ℝ ∞ Φ
       (mem_covectorPushforward.2 ⟨x, ⟨hxΩ, hxC⟩, rfl, Or.inr ⟨hη0, h0⟩⟩)⟩
   -- A cutoff `χ` equal to one near `Ω ∩ C ∩ Φ⁻¹(K)` and supported in `W`.
   obtain ⟨χ, -, hχ, hχW⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (hC K i.cutoff.hasCompactSupport.isCompact i.cutoff.tsupport_subset) hW hLW fun _ hx ↦ hx.1
+    (hC K i.cutoff.hasCompactSupport.isCompact i.cutoff.tsupport_subset)
+    (hW.mem_nhdsSet.2 hLW) (inter_subset_left.trans inter_subset_left)
   -- The data of the seminorm also avoid the cone `Φ_* (Γ, supp χ)` of `Φ_* (χ ·)`: the covectors
   -- of `Γ` lie over `C`, and `χ` is supported in `W`.
   let i' : WaveFrontSeminormIndex Ω' (covectorPushforward (tsupport χ) Φ Γ) :=

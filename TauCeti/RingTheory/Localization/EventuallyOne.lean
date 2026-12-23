@@ -31,6 +31,12 @@ to the localization is annihilated by a tuple `s` taking the value `1` at some c
   `IsLocalization.eventuallyOne_algebraMap_eq_zero_iff`,
   `IsLocalization.eventuallyOne_algebraMap_dvd_iff`: equality, vanishing, and divisibility in a
   localization at `Submonoid.eventuallyOne l B` are equivalent to holding eventually along `l`.
+* `IsLocalization.eventuallyOne_algebraMap_surjective` gives a tuple representing each element.
+* `IsLocalization.eventuallyOne_isUnit_algebraMap_iff` tests units by eventual invertibility.
+* `Localization.nontrivial_eventuallyOne` gives nontriviality for nontrivial factors and `l.NeBot`.
+* `IsLocalization.eventuallyOne_pure` identifies the reduced product at `pure i` with `B i`.
+* `Submonoid.eventuallyOne_le_comap_pi` shows that coordinatewise maps preserve the submonoid,
+  giving the induced map `Localization.eventuallyOneMap` on reduced products.
 * `IsLocalization.eventuallyOne_perfectRing_of_eventually`,
   `IsLocalization.eventuallyOne_perfectRing`: a localization of a product of commutative semirings
   at `Submonoid.eventuallyOne l B` is `p`-perfect whenever the factors are `p`-perfect eventually
@@ -92,6 +98,17 @@ theorem eventuallyOne_algebraMap_eq_iff {x y : ∀ i, B i} :
       funext fun i ↦ ?_⟩
     by_cases hi : x i = y i <;> simp [hi]
 
+/-- Every element of the reduced product has a representative in the product ring. -/
+theorem eventuallyOne_algebraMap_surjective (l : Filter ι) (B : ι → Type*)
+    [∀ i, CommSemiring (B i)] (L : Type*) [CommSemiring L] [Algebra (∀ i, B i) L]
+    [IsLocalization (Submonoid.eventuallyOne l B) L] :
+    Function.Surjective (algebraMap (∀ i, B i) L) := by
+  intro z
+  obtain ⟨⟨x, s⟩, h⟩ := IsLocalization.surj (Submonoid.eventuallyOne l B) z
+  have hs : algebraMap (∀ i, B i) L s.val = algebraMap (∀ i, B i) L 1 :=
+    (eventuallyOne_algebraMap_eq_iff (l := l)).mpr s.property
+  exact ⟨x, by simpa [hs] using h.symm⟩
+
 /-- A tuple in `∀ i, B i` maps to zero in a localization at `Submonoid.eventuallyOne l B` if and
 only if it vanishes eventually along `l`. -/
 theorem eventuallyOne_algebraMap_eq_zero_iff {x : ∀ i, B i} :
@@ -122,6 +139,12 @@ theorem eventuallyOne_algebraMap_dvd_iff {x y : ∀ i, B i} :
     refine ⟨IsLocalization.mk' L z ⟨e, he⟩, ?_⟩
     apply (IsLocalization.map_units L ⟨e, he⟩).mul_left_cancel
     rw [← map_mul, hz, mul_left_comm, map_mul, IsLocalization.mk'_spec']
+
+/-- A tuple represents a unit of the reduced product exactly when it is eventually a unit. -/
+theorem eventuallyOne_isUnit_algebraMap_iff {x : ∀ i, B i} :
+    IsUnit (algebraMap (∀ i, B i) L x) ↔ ∀ᶠ i in l, IsUnit (x i) := by
+  simpa only [map_one, Pi.one_apply, ← isUnit_iff_dvd_one] using
+    eventuallyOne_algebraMap_dvd_iff (l := l) (L := L) (x := x) (y := 1)
 
 /-- If `l` is a nontrivial filter and `m` in a `(∀ i, B i)`-module `M` satisfies `1 ⊗ₜ m = 0` after
 base change to a localization `L` at `Submonoid.eventuallyOne l B`, then some tuple
@@ -187,3 +210,76 @@ theorem eventuallyOne_perfectRing {ι : Type*} (l : Filter ι) (B : ι → Type*
   eventuallyOne_perfectRing_of_eventually l B L p (Eventually.of_forall fun _ ↦ inferInstance)
 
 end IsLocalization
+
+/-- The reduced product of nontrivial semirings along a proper filter is nontrivial. -/
+instance Localization.nontrivial_eventuallyOne {ι : Type*} {l : Filter ι} [l.NeBot]
+    {B : ι → Type*} [∀ i, CommSemiring (B i)] [∀ i, Nontrivial (B i)] :
+    Nontrivial (Localization (Submonoid.eventuallyOne l B)) := by
+  apply (IsLocalization.toLocalizationMap (Submonoid.eventuallyOne l B) _).nontrivial
+  intro h
+  obtain ⟨i, hi⟩ := ((Submonoid.mem_eventuallyOne l B).mp h).exists
+  exact zero_ne_one hi
+
+section
+
+variable {ι : Type*} {B : ι → Type*} {C : ι → Type*}
+  [∀ i, CommSemiring (B i)] [∀ i, CommSemiring (C i)] (l : Filter ι) (f : ∀ i, B i →+* C i)
+
+/-- `Submonoid.eventuallyOne l B` lies in the preimage of `Submonoid.eventuallyOne l C` under
+the coordinatewise product of the maps `f i`, as required by `IsLocalization.map`. -/
+theorem Submonoid.eventuallyOne_le_comap_pi :
+    Submonoid.eventuallyOne l B ≤
+      (Submonoid.eventuallyOne l C).comap (RingHom.pi fun i ↦ (f i).comp (Pi.evalRingHom B i)) := by
+  intro x hx
+  rw [Submonoid.mem_comap, Submonoid.mem_eventuallyOne]
+  exact ((Submonoid.mem_eventuallyOne _ _).mp hx).mono fun i hi ↦ by simp [hi]
+
+/-- The homomorphism of reduced products induced by a family of homomorphisms. -/
+noncomputable def Localization.eventuallyOneMap :
+    Localization (Submonoid.eventuallyOne l B) →+* Localization (Submonoid.eventuallyOne l C) :=
+  IsLocalization.map _ _ (Submonoid.eventuallyOne_le_comap_pi l f)
+
+/-- The induced homomorphism acts coordinatewise on representatives. -/
+@[simp]
+theorem Localization.eventuallyOneMap_algebraMap (x : ∀ i, B i) :
+    Localization.eventuallyOneMap l f (algebraMap (∀ i, B i) _ x) =
+      algebraMap (∀ i, C i) (Localization (Submonoid.eventuallyOne l C))
+        ((RingHom.pi fun i ↦ (f i).comp (Pi.evalRingHom B i)) x) :=
+  IsLocalization.map_eq (Submonoid.eventuallyOne_le_comap_pi l f) x
+
+/-- Identity maps on the factors induce the identity on the reduced product. -/
+@[simp]
+theorem Localization.eventuallyOneMap_id :
+    Localization.eventuallyOneMap l (fun i ↦ RingHom.id (B i)) = RingHom.id _ :=
+  RingHom.ext fun x ↦ IsLocalization.map_id (M := Submonoid.eventuallyOne l B) x
+
+/-- The induced map on reduced products respects coordinatewise composition. -/
+theorem Localization.eventuallyOneMap_comp {D : ι → Type*} [∀ i, CommSemiring (D i)]
+    (g : ∀ i, C i →+* D i) :
+    Localization.eventuallyOneMap l (fun i ↦ (g i).comp (f i)) =
+      (Localization.eventuallyOneMap l g).comp (Localization.eventuallyOneMap l f) :=
+  (IsLocalization.map_comp_map (Q := Localization (Submonoid.eventuallyOne l C))
+    (Submonoid.eventuallyOne_le_comap_pi l f) (Submonoid.eventuallyOne_le_comap_pi l g)).symm
+
+end
+
+/-- At the pure filter the reduced product is the selected factor, with evaluation
+as its structure map. -/
+theorem IsLocalization.eventuallyOne_pure {ι : Type*} {B : ι → Type*}
+    [∀ i, CommSemiring (B i)] (i : ι) :
+    letI := (Pi.evalRingHom B i).toAlgebra
+    IsLocalization (Submonoid.eventuallyOne (pure i) B) (B i) := by
+  classical
+  let _ := (Pi.evalRingHom B i).toAlgebra
+  rw [isLocalization_iff, RingHom.algebraMap_toAlgebra]
+  refine ⟨fun s ↦ ?_, fun z ↦ ?_, fun {x y} h ↦ ?_⟩
+  · have hs : s.val i = 1 := (Submonoid.mem_eventuallyOne _ _).mp s.property
+    simp [hs]
+  · obtain ⟨x, rfl⟩ := (Pi.evalRingHom B i).surjective z
+    exact ⟨(x, 1), by simp⟩
+  · refine ⟨⟨Pi.single i 1, by simp⟩, ?_⟩
+    funext j
+    by_cases hj : j = i
+    · subst j
+      simpa using h
+    · simp [hj]

@@ -9,6 +9,8 @@ public import Mathlib.GroupTheory.PGroup
 public import Mathlib.Topology.Algebra.Group.TopologicalAbelianization
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
+import Mathlib.Topology.Algebra.ClopenNhdofOne
+import Mathlib.Topology.Separation.Connected
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.Basic
 
@@ -34,6 +36,8 @@ separate topological fact is supplied by `QuotientGroup.instTotallyDisconnectedS
 * `IsPGroup.isProP`: an abstract `p`-group with any topology is pro-`p`.
 * `isProP_of_module_zmod`: a commutative group whose additive copy is a `ZMod p`-module, for
   instance an elementary abelian group, is pro-`p`.
+* `isProP_of_tendsto_pow_pow`: a topological group in which `g ^ p ^ n → 1` for every `g` is
+  pro-`p`.
 * `isProP_iff_isPGroup`: for a discrete topology, pro-`p` agrees with `IsPGroup`.
 * `isProP_multiplicative_zmod_pow`: the discrete cyclic group `ℤ/pⁿ` is pro-`p`.
 * `IsProP.exists_forall_pow_pow_eq_one`: each finite quotient of a pro-`p` group is killed by
@@ -45,6 +49,7 @@ separate topological fact is supplied by `QuotientGroup.instTotallyDisconnectedS
 * `IsProP.topologicalAbelianization_self`: the topological abelianization of a pro-`p` group is
   pro-`p`.
 * `IsProP.top`: the top subgroup of a pro-`p` group is pro-`p`.
+* `IsProP.tendsto_pow_pow`: in a pro-`p` profinite group `g ^ p ^ n` tends to `1`.
 * `IsProP.of_equiv`: the target of a topological group isomorphism from a pro-`p` group is
   pro-`p`.
 * `IsProP.isPGroup_range`: a homomorphism from a pro-`p` group with open kernel has a
@@ -104,6 +109,17 @@ theorem isProP_of_module_zmod {W : Type u} [CommGroup W] [TopologicalSpace W]
     [Module (ZMod p) (Additive W)] : IsProP p W :=
   IsPGroup.isProP (G := W) (ZModModule.isPGroup_multiplicative (n := p) (G := Additive W))
 
+open Filter Topology in
+/-- A topological group in which `g ^ p ^ n → 1` for every `g` is pro-`p`: the image of `g` in the
+quotient by an open normal subgroup `U` is killed by `p ^ n` as soon as `g ^ p ^ n ∈ U`. -/
+theorem isProP_of_tendsto_pow_pow {G : Type u} [Group G] [TopologicalSpace G]
+    (h : ∀ g : G, Tendsto (fun n ↦ g ^ p ^ n) atTop (𝓝 1)) : IsProP p G := by
+  intro U g
+  obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective g
+  obtain ⟨n, hn⟩ :=
+    ((h u).eventually (U.toOpenSubgroup.isOpen.mem_nhds U.toSubgroup.one_mem)).exists
+  exact ⟨n, by rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]; exact hn⟩
+
 section Discrete
 
 variable {G : Type u} [Group G] [TopologicalSpace G] [DiscreteTopology G]
@@ -139,6 +155,23 @@ theorem exists_forall_pow_pow_eq_one (hG : IsProP p G)
     (U : OpenNormalSubgroup G) [Finite (G ⧸ U.toSubgroup)] :
     ∃ n : ℕ, ∀ g : G ⧸ U.toSubgroup, g ^ p ^ n = 1 :=
   isPGroup_iff_exists_pow_pow_eq_one.mp (isProP_iff.mp hG U)
+
+open Filter Topology in
+/-- In a pro-`p` profinite group `g ^ p ^ n → 1` for every `g`. The converse is
+`TauCeti.isProP_of_tendsto_pow_pow`. -/
+theorem tendsto_pow_pow [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
+    (hG : IsProP p G) (g : G) :
+    Tendsto (fun n ↦ g ^ p ^ n) atTop (𝓝 1) := by
+  refine tendsto_nhds.2 fun U hU h1 ↦ ?_
+  obtain ⟨N, hN⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hU h1
+  obtain ⟨n, hn⟩ := isProP_iff.1 hG N g
+  filter_upwards [eventually_ge_atTop n] with m hm
+  refine hN ?_
+  have hmem : g ^ p ^ n ∈ N.toSubgroup := by
+    rwa [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff] at hn
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
+  have := N.toSubgroup.pow_mem hmem (p ^ k)
+  rwa [← pow_mul, ← pow_add] at this
 
 /-- A profinite group that is pro-`p` and pro-`q` for coprime `p` and `q` is trivial: its finite
 quotients are simultaneously `p`-groups and `q`-groups. -/

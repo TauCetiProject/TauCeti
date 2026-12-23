@@ -48,6 +48,35 @@ theorem intervalProjectionSymbol_apply (a b ξ : ℝ) :
       if a < ξ ∧ ξ < b then ContinuousLinearMap.id ℂ X else 0 := by
   simp only [intervalProjectionSymbol, indicator, mem_Ioo]
 
+/-- Applying the interval symbol to a function restricts it to the open interval. -/
+theorem intervalProjectionSymbol_apply_eq_indicator (a b : ℝ) (g : ℝ → X) :
+    (fun ξ ↦ intervalProjectionSymbol X a b ξ (g ξ)) = (Ioo a b).indicator g := by
+  ext ξ
+  by_cases hξ : ξ ∈ Ioo a b <;> simp [intervalProjectionSymbol, hξ]
+
+/-- Composing an operator with the interval symbol restricts the constant operator
+family to the open interval. -/
+theorem comp_intervalProjectionSymbol_eq_indicator
+    {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
+    (a b : ℝ) (A : X →L[ℂ] Y) :
+    (fun ξ ↦ A.comp (intervalProjectionSymbol X a b ξ)) =
+      (Ioo a b).indicator (fun _ ↦ A) := by
+  simpa only [intervalProjectionSymbol, ContinuousLinearMap.comp_id] using
+    (comp_indicator_const (s := Ioo a b) (ContinuousLinearMap.id ℂ X) A.comp A.comp_zero)
+
+/-- The scalar interval symbol applied to one is the characteristic function of the interval. -/
+theorem intervalProjectionSymbol_apply_one (a b ξ : ℝ) :
+    intervalProjectionSymbol ℂ a b ξ 1 = if a < ξ ∧ ξ < b then 1 else 0 := by
+  rw [intervalProjectionSymbol_apply]
+  split_ifs <;> simp
+
+/-- The scalar interval symbol recovers the operator symbol on every complex normed fibre. -/
+theorem intervalProjectionSymbol_one_smul_id (a b ξ : ℝ) :
+    intervalProjectionSymbol ℂ a b ξ 1 • ContinuousLinearMap.id ℂ X =
+      intervalProjectionSymbol X a b ξ := by
+  rw [intervalProjectionSymbol_apply_one, intervalProjectionSymbol_apply]
+  split_ifs <;> simp
+
 /-- An empty interval has zero projection symbol. -/
 @[simp]
 theorem intervalProjectionSymbol_eq_zero {a b : ℝ} (hab : b ≤ a) :
@@ -55,11 +84,41 @@ theorem intervalProjectionSymbol_eq_zero {a b : ℝ} (hab : b ≤ a) :
   funext ξ
   simp [intervalProjectionSymbol, Ioo_eq_empty_of_le hab]
 
+/-- Pulling an interval symbol back by an invertible affine map transports its endpoints.
+A negative slope reverses their order. -/
+theorem intervalProjectionSymbol_comp_affine (a b c d ξ : ℝ) (hc : c ≠ 0) :
+    intervalProjectionSymbol X a b (c * ξ + d) =
+      intervalProjectionSymbol X
+        (if 0 < c then (a - d) / c else (b - d) / c)
+        (if 0 < c then (b - d) / c else (a - d) / c) ξ := by
+  rcases hc.lt_or_gt with hc | hc
+  · simp only [intervalProjectionSymbol_apply, hc.not_gt, ↓reduceIte,
+      div_lt_iff_of_neg hc, lt_div_iff_of_neg hc]
+    congr 1
+    simp only [mul_comm ξ c]
+    grind
+  · simp only [intervalProjectionSymbol_apply, hc, ↓reduceIte,
+      div_lt_iff₀ hc, lt_div_iff₀ hc]
+    congr 1
+    simp only [mul_comm ξ c]
+    grind
+
 /-- The interval symbol is strongly measurable in operator norm. -/
 @[fun_prop]
 theorem stronglyMeasurable_intervalProjectionSymbol (a b : ℝ) :
     StronglyMeasurable (intervalProjectionSymbol X a b) :=
   stronglyMeasurable_const.indicator measurableSet_Ioo
+
+/-- The interval symbol is jointly strongly measurable in its right endpoint and frequency. -/
+@[fun_prop]
+theorem stronglyMeasurable_intervalProjectionSymbol_uncurry (a : ℝ) :
+    StronglyMeasurable (fun z : ℝ × ℝ ↦ intervalProjectionSymbol X a z.1 z.2) := by
+  have hs : MeasurableSet {z : ℝ × ℝ | a < z.2 ∧ z.2 < z.1} :=
+    (measurableSet_lt measurable_const measurable_snd).inter
+      (measurableSet_lt measurable_snd measurable_fst)
+  convert ((stronglyMeasurable_const (b := ContinuousLinearMap.id ℂ X)).indicator hs) using 1
+  ext z
+  simp only [intervalProjectionSymbol_apply, indicator_apply, mem_ofPred_eq]
 
 /-- Interval symbols are uniformly essentially bounded and measurable on each vector. -/
 theorem isFourierSymbol_intervalProjectionSymbol (a b : ℝ) :
@@ -116,6 +175,31 @@ theorem tendsto_smul_sub_intervalProjectionSymbol (ξ : ℝ) :
       hright, hξ, hξ.not_gt, rieszSymbol_real, Real.sign_of_pos hξ]
     simp
 
+/-- On integrable frequency data, an interval projection is half the difference of the
+two translated Hilbert multipliers, multiplied by `i`. The identity is pointwise in space,
+since the endpoint discrepancies in frequency have measure zero. -/
+theorem fourierInv_intervalProjectionSymbol_eq_smul_sub {a b : ℝ} (hab : a ≤ b)
+    {g : ℝ → X} (hg : Integrable g) :
+    𝓕⁻ (fun ξ ↦ intervalProjectionSymbol X a b ξ (g ξ)) =
+      (Complex.I / 2) •
+        (𝓕⁻ (fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - a) • g ξ) -
+          𝓕⁻ (fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - b) • g ξ)) := by
+  have hi (t : ℝ) : Integrable (fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - t) • g ξ) := by
+    refine hg.bdd_smul 1
+      ((measurable_rieszSymbol (1 : ℝ)).comp (measurable_id.sub_const t)).aestronglyMeasurable
+      (.of_forall fun ξ ↦ ?_)
+    simpa using norm_rieszSymbol_le (1 : ℝ) (ξ - t)
+  have heq : (fun ξ ↦ intervalProjectionSymbol X a b ξ (g ξ)) =ᵐ[volume]
+      (Complex.I / 2) • ((fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - a) • g ξ) -
+        (fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - b) • g ξ)) := by
+    filter_upwards [intervalProjectionSymbol_ae_eq_smul_sub_rieszSymbol (X := X) hab]
+      with ξ hξ
+    rw [hξ]
+    simp only [FunLike.coe_smul, Pi.smul_apply, FunLike.coe_sub,
+      Pi.sub_apply, ContinuousLinearMap.id_apply]
+  rw [funext (Real.fourierInv_congr_ae heq), Real.fourierInv_const_smul,
+    (hi a).fourierInv_sub (hi b)]
+
 variable [CompleteSpace X] {p : ℝ≥0∞} {C : ℝ≥0}
 
 /-- A bound for one nondegenerate interval projection bounds every bounded interval projection,
@@ -147,6 +231,33 @@ theorem FourierMultiplierBound.intervalProjection
     (fun v hv hvp ↦ eLpNorm_fourierInv_symbol_comp_smul_le
       (fun w hw hwp ↦ (h.memLp_and_eLpNorm_le hw hwp).2) hr.ne' hv hvp)
     (c - a / r) hg hgp
+
+section
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+  {a b : ℝ}
+
+/-- An interval-projection bound on the input space controls a constant operator symbol
+restricted to the same open interval. -/
+theorem FourierMultiplierBound.indicator_Ioo_const
+    (hI : FourierMultiplierBound p (intervalProjectionSymbol X a b) C) (A : X →L[ℂ] Y) :
+    FourierMultiplierBound p ((Ioo a b).indicator (fun _ ↦ A)) (‖A‖₊ * C) := by
+  convert (A.fourierMultiplierBound_const (V := ℝ)).comp hI using 1
+  ext ξ
+  by_cases hξ : a < ξ ∧ ξ < b <;> simp [intervalProjectionSymbol_apply, hξ]
+
+/-- An interval-projection bound on the output space controls a constant operator symbol
+restricted to the same open interval. -/
+theorem FourierMultiplierBound.indicator_Ioo_const_of_codomain
+    (hI : FourierMultiplierBound p (intervalProjectionSymbol Y a b) C) (A : X →L[ℂ] Y) :
+    FourierMultiplierBound p ((Ioo a b).indicator (fun _ ↦ A)) (‖A‖₊ * C) := by
+  have h := hI.comp (A.fourierMultiplierBound_const (V := ℝ))
+  rw [mul_comm] at h
+  convert h using 1
+  ext ξ
+  by_cases hξ : a < ξ ∧ ξ < b <;> simp [intervalProjectionSymbol_apply, hξ]
+
+end
 
 /-- All nondegenerate bounded interval projections have the same optimal multiplier norm. -/
 theorem fourierMultiplierNorm_intervalProjectionSymbol_eq {a b c d : ℝ}
