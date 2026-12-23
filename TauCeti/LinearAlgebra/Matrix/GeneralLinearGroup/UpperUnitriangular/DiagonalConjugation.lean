@@ -13,6 +13,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `upperUnitriangularGroup` and `adjacentHom` occur in the statements.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AdjacentQuotient
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
+
 /-!
 # Conjugation by the diagonal torus on the upper-unitriangular group
 
@@ -34,6 +36,8 @@ value at `t` of the simple root `εᵢ - εᵢ₊₁`.
 * `TauCeti.UpperUnitriangularGroup.coe_diagGLConj_apply_apply`: the entries of `t u t⁻¹`.
 * `TauCeti.UpperUnitriangularGroup.adjacentHom_diagGLConj`: conjugation sends the `i`-th
   entry `x` of the first superdiagonal to `tᵢ x tᵢ₊₁⁻¹`.
+* `TauCeti.UpperUnitriangularGroup.transvectionWeylElement_mul_mul_mem`: conjugation by the Weyl
+  element at two adjacent indices preserves the matrices in `U_ι(R)` whose entry there is zero.
 
 ## Implementation notes
 
@@ -107,6 +111,21 @@ theorem adjacentHom_diagGLConj (t : Fin (n + 1) → Rˣ)
     (adjacentHom R n (diagGLConj t u)).toAdd i =
       ((t i.castSucc : Rˣ) : R) * (adjacentHom R n u).toAdd i * (((t i.succ)⁻¹ : Rˣ) : R) := by
   simp only [toAdd_adjacentHom_apply, coe_diagGLConj_apply_apply]
+
+/-- Conjugation by the Weyl element at two adjacent indices preserves the upper-unitriangular
+matrices whose entry at these indices is zero. -/
+theorem transvectionWeylElement_mul_mul_mem {k l : ι} (h : k ⋖ l) {w : GL ι R}
+    (hw : w ∈ upperUnitriangularGroup ι R) (h0 : (w : Matrix ι ι R) k l = 0) :
+    transvectionWeylElement h.lt.ne' * w * transvectionWeylElement h.lt.ne ∈
+      upperUnitriangularGroup ι R := by
+  have hs : transvectionWeylElement (A := R) h.lt.ne =
+      permutationGL (Equiv.swap k l) * (GeneralLinearGroup.diagonal (Pi.mulSingle k (-1)))⁻¹ := by
+    rw [transvectionWeylElement_eq_diagGL_mul_permutationGL, ← map_inv, ← Pi.mulSingle_inv,
+      inv_neg, inv_one, permutationGL_mul_diagGL_mulSingle, Equiv.swap_apply_left]
+  have := (Subgroup.mem_normalizer_iff.1 (diagGL_mem_normalizer (R := R) (Pi.mulSingle k (-1))) _).1
+    (conj_swap_mem_of_apply_eq_zero h hw h0)
+  rw [hs, transvectionWeylElement_eq_diagGL_mul_permutationGL, Equiv.swap_comm l k]
+  simpa only [mul_assoc] using this
 
 end UpperUnitriangularGroup
 
