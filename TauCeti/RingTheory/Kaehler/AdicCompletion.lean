@@ -133,6 +133,7 @@ def adicCompletionChartEquiv (b : Basis σ S Ω[S⁄R]) :
     piEquivOfFintype I (fun _ : σ ↦ A)
 
 /-- A form from the chart retains its coordinates under the two scalar extensions. -/
+@[simp]
 theorem adicCompletionChartEquiv_of_map (b : Basis σ S Ω[S⁄R]) (ω : Ω[S⁄R]) (i : σ) :
     adicCompletionChartEquiv R hI S b
       (of I _ (KaehlerDifferential.map R R A Â (KaehlerDifferential.map R R S A ω))) i =
@@ -148,6 +149,19 @@ theorem adicCompletionChartEquiv_of_map (b : Basis σ S Ω[S⁄R]) (ω : Ω[S⁄
   rw [LinearEquiv.symm_apply_apply, AdicCompletion.congr_apply, map_of,
     piEquivOfFintype_apply, pi_of]
   simp [e, Basis.equivFun_apply, kaehlerBasisOfFormallyEtale_repr_map, algebraMap_apply]
+
+/-- A single coordinate scales the corresponding completed chart form. -/
+-- Keep this as a named rewrite so simp can cancel the chart with its inverse on single vectors.
+theorem adicCompletionChartEquiv_symm_single [DecidableEq σ] (b : Basis σ S Ω[S⁄R])
+    (i : σ) (x : Â) :
+    (adicCompletionChartEquiv R hI S b).symm (Pi.single i x) =
+      x • of I _ (KaehlerDifferential.map R R A Â (KaehlerDifferential.map R R S A (b i))) := by
+  rw [LinearEquiv.symm_apply_eq, map_smul]
+  ext j
+  by_cases h : j = i
+  · subst j
+    simp
+  · simp [h]
 
 open MvPolynomial in
 /-- In a finite polynomial chart the coordinates of an exact polynomial form are
