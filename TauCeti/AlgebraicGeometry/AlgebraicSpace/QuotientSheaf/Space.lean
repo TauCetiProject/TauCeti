@@ -16,7 +16,8 @@ Let `s, t : R ⟶ U` be a pre-relation of schemes. An algebraic space is a presh
 `Type u`, and so is the underlying presheaf `quotientSpace s t` of the quotient sheaf
 `TauCeti.AlgebraicGeometry.Spaces.quotientSheaf s t`. It is the quotient `U/R`, with a projection
 `quotientSpace.π s t : h_U ⟶ U/R`, where `h_U` is `yoneda.obj U`. Its universal property, its
-kernel pair and the recognition of quotients hold on every subcanonical site and are in
+kernel pair and the recognition of quotients hold on every subcanonical site on which presheaves of
+`Type v` have a sheafification, where `v` is the universe of the morphisms, and are in
 `TauCeti/CategoryTheory/Sites/QuotientSheaf/Yoneda.lean`.
 
 Let `s, t` be an étale equivalence relation. A morphism `h_T ⟶ U/R` lifts to `U` over the members of
