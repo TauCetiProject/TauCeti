@@ -8,10 +8,8 @@ module
 public import Mathlib.NumberTheory.Height.NumberField
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Archimedean
 public import TauCeti.RingTheory.TensorProduct.Reduced
-import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 
 /-!
 # Generalized global fields

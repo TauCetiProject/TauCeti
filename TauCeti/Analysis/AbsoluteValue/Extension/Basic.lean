@@ -74,6 +74,8 @@ representatives of the equivalence classes above `v`
 
 ## Main definitions
 
+* `AbsoluteValue.completionTensorHom v w`: the canonical map `v.Completion ⊗[K] L → w.Completion`,
+  for an absolute value `w` on `L` whose completion is an algebra over `v.Completion`.
 * `AbsoluteValue.extension hv P`: the absolute value on `L` above `v` attached to the maximal ideal
   `P` of `v.Completion ⊗[K] L`.
 * `AbsoluteValue.maximalSpectrumEquivLiesOver hv`: the bijection between the maximal ideals of
@@ -182,6 +184,28 @@ theorem extension_pow_finrank (y : L) :
   have := hv.isUltrametricDist_completion
   rw [extension_apply, TauCeti.spectralNorm_pow_finrank_eq_norm_norm]
 
+section CompletionTensorHom
+
+variable (v) (w : AbsoluteValue L ℝ) [Algebra v.Completion w.Completion]
+  [IsScalarTower K v.Completion w.Completion]
+
+omit [FiniteDimensional K L] in
+/-- The canonical `v.Completion`-algebra map `v.Completion ⊗[K] L → w.Completion`, sending `a ⊗ y`
+to `a y`. The algebra structure is `AbsoluteValue.Completion.normedAlgebraOfLiesOver v w` when `w`
+lies over `v`. -/
+def completionTensorHom : v.Completion ⊗[K] L →ₐ[v.Completion] w.Completion :=
+  Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId _ _)
+    (IsScalarTower.toAlgHom K L w.Completion)
+
+omit [FiniteDimensional K L] in
+@[simp]
+theorem completionTensorHom_tmul (a : v.Completion) (y : L) :
+    completionTensorHom v w (a ⊗ₜ y) =
+      algebraMap v.Completion w.Completion a * algebraMap L w.Completion y := by
+  simp [completionTensorHom]
+
+end CompletionTensorHom
+
 /-- Every absolute value `w` on `L` lying over `v` is `AbsoluteValue.extension hv P` for some
 maximal ideal `P` of `v.Completion ⊗[K] L`, namely the kernel of the map
 `v.Completion ⊗[K] L → w.Completion`. -/
@@ -189,11 +213,9 @@ theorem exists_extension_eq (w : AbsoluteValue L ℝ) [w.LiesOver v] :
     ∃ P : MaximalSpectrum (v.Completion ⊗[K] L), extension hv P = w := by
   have := hv.isUltrametricDist_completion
   let := Completion.normedAlgebraOfLiesOver v w
-  -- The `v.Completion`-algebra map `v.Completion ⊗[K] L → w.Completion`; its kernel is prime, as
-  -- `w.Completion` is a field, hence maximal, as `v.Completion ⊗[K] L` is Artinian.
-  let φ : v.Completion ⊗[K] L →ₐ[v.Completion] w.Completion :=
-    Algebra.TensorProduct.lift (Algebra.ofId _ _) (IsScalarTower.toAlgHom K L w.Completion)
-      fun _ _ ↦ .all _ _
+  -- The kernel of `φ` is prime, as `w.Completion` is a field, hence maximal, as
+  -- `v.Completion ⊗[K] L` is Artinian.
+  let φ := completionTensorHom v w
   have : IsArtinianRing (v.Completion ⊗[K] L) := .of_finite v.Completion _
   have : (RingHom.ker (φ : v.Completion ⊗[K] L →+* w.Completion)).IsPrime :=
     RingHom.ker_isPrime _

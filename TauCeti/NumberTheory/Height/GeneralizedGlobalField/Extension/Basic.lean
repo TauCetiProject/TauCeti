@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.InfinitePlace.Archimedean
 public import TauCeti.NumberTheory.NumberField.PlacesOver.InfinitePlace.Basic
 import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Analysis.AbsoluteValue.Equivalence
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.FieldTheory.Separable.GeometricallyReduced
 
@@ -35,9 +36,9 @@ nonarchimedean `w` is normalized so that its restriction to `K` is `v ^ [L_w : K
 * A nonarchimedean member `v` of `nonarchAbsVal` has one place of `L` above it for each maximal
   ideal `P` of `K_v ⊗[K] L`, normalized as the absolute value of the local norm,
   `|y|_w = |N_{L_P / K_v} y|_v` (`AbsoluteValue.normalizedExtension`,
-  `Height.GeneralizedGlobalField.extendNonarch`). Different pairs `(v, P)` give different absolute
-  values, because the nonarchimedean members of `K` are pairwise inequivalent and nontrivial
-  (`Height.GeneralizedGlobalField.extendNonarch_injective`).
+  `Height.GeneralizedGlobalField.extendNonarch`). Different pairs `(v, P)` give inequivalent
+  absolute values, because the nonarchimedean members of `K` are pairwise inequivalent and
+  nontrivial (`Height.GeneralizedGlobalField.eq_of_isEquiv_extendNonarch`).
 
 The product formula over `L` follows from the one over `K` applied to the norm `N_{L/K} y`: the
 places above `v` multiply to `v (N_{L/K} y)`. At an archimedean `v` this is the norm formula
@@ -280,27 +281,27 @@ end AdmissibleAbsValues
 
 variable [GeneralizedGlobalField K]
 
+variable {L} in
+/-- Different pairs `(v, P)` give inequivalent nonarchimedean absolute values of `L`. -/
+theorem eq_of_isEquiv_extendNonarch
+    {i j : Σ v : ↥(nonarchAbsVal : Set (AbsoluteValue K ℝ)),
+      MaximalSpectrum (v.val.Completion ⊗[K] L)}
+    (h : (extendNonarch i).IsEquiv (extendNonarch j)) : i = j := by
+  obtain ⟨v, P⟩ := i
+  obtain ⟨v', P'⟩ := j
+  rw [extendNonarch_mk, extendNonarch_mk] at h
+  -- The underlying extensions of `v` and `v'` are equivalent, so `v` and `v'` are.
+  have hv := isNonarchimedean _ v.property
+  have hE : (extension hv P).IsEquiv (extension (isNonarchimedean _ v'.property) P') :=
+    (isEquiv_normalizedExtension _ P).trans (h.trans (isEquiv_normalizedExtension _ P').symm)
+  obtain rfl : v = v' := Subtype.ext <|
+    eq_of_mem_nonarchAbsVal_of_isEquiv v.property v'.property fun a b ↦ by
+      simpa only [extension_algebraMap] using hE (algebraMap K L a) (algebraMap K L b)
+  rw [extension_injective hv (hE.eq_of_liesOver (isNontrivial_of_mem_nonarchAbsVal v.property))]
+
 /-- Different pairs `(v, P)` give different nonarchimedean absolute values of `L`. -/
-theorem extendNonarch_injective : Injective (extendNonarch (K := K) (L := L)) := by
-  rintro ⟨v, P⟩ ⟨v', P'⟩ h
-  -- On `K` the two absolute values are powers of `v` and of `v'`, so `v` and `v'` are equivalent,
-  -- hence equal.
-  have hvv : v = v' := by
-    refine Subtype.ext (eq_of_mem_nonarchAbsVal_of_isEquiv v.property v'.property fun a b ↦ ?_)
-    have hK (c : K) := congrArg (· (algebraMap K L c)) h
-    simp only [extendNonarch_algebraMap] at hK
-    have hP := Module.finrank_pos (R := v.val.Completion) (M := v.val.Completion ⊗[K] L ⧸ P.asIdeal)
-    have hP' :=
-      Module.finrank_pos (R := v'.val.Completion) (M := v'.val.Completion ⊗[K] L ⧸ P'.asIdeal)
-    rw [← pow_le_pow_iff_left₀ (v.val.nonneg a) (v.val.nonneg b) hP.ne', hK a, hK b,
-      pow_le_pow_iff_left₀ (v'.val.nonneg a) (v'.val.nonneg b) hP'.ne']
-  subst hvv
-  have hP : normalizedExtension (isNonarchimedean _ v.property) P =
-      normalizedExtension (isNonarchimedean _ v.property) P' := by
-    ext y
-    simpa only [extendNonarch_apply] using DFunLike.congr_fun h y
-  obtain rfl := normalizedExtension_injective (isNonarchimedean _ v.property) hP
-  rfl
+theorem extendNonarch_injective : Injective (extendNonarch (K := K) (L := L)) :=
+  fun _ _ h ↦ eq_of_isEquiv_extendNonarch (h ▸ .rfl)
 
 /-- **The norm formula at the nonarchimedean places.** At a nonzero `y ∈ L`, the product of the
 nonarchimedean absolute values `Height.GeneralizedGlobalField.extendNonarch L i` is the product of

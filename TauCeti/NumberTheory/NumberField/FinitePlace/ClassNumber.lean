@@ -48,13 +48,8 @@ theorem exists_apply_lt_one_and_forall_ne_apply_eq_one (w : FinitePlace K) :
   · rw [← hw, mk_apply_coe_lt_one_iff]
     exact Ideal.pow_le_self hh hmem
   · rw [← w'.mk_maximalIdeal, mk_apply_coe_eq_one_iff]
-    intro hgw
-    have hle : 𝔓.asIdeal ≤ w'.maximalIdeal.asIdeal := by
-      refine w'.maximalIdeal.isPrime.le_of_pow_le (n := Nat.card (ClassGroup (𝓞 K))) ?_
-      rw [hg]
-      exact (Ideal.span_singleton_le_iff_mem _).mpr hgw
-    refine hw' ?_
-    rw [← hw, ← w'.mk_maximalIdeal,
-      HeightOneSpectrum.ext (𝔓.isMaximal.eq_of_le w'.maximalIdeal.isPrime.ne_top hle)]
+    exact HeightOneSpectrum.intValuation_eq_one_iff.mp
+      (w'.maximalIdeal.intValuation_eq_one_of_span_singleton_eq_pow
+        ((maximalIdeal_inj _ _).not.mpr hw') hg.symm)
 
 end NumberField.FinitePlace

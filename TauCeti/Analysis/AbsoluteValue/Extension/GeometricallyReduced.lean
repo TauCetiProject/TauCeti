@@ -9,7 +9,8 @@ public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 public import TauCeti.Analysis.AbsoluteValue.Extension.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Analysis.AbsoluteValue.Completion
+import TauCeti.Analysis.AbsoluteValue.Completion.GeometricallyReduced
+import TauCeti.Analysis.Normed.Field.WithAbs
 import TauCeti.RingTheory.Artinian.GeometricallyReduced
 import TauCeti.RingTheory.TensorProduct.Reduced
 
@@ -22,15 +23,14 @@ excellent. This file shows that the property passes to every absolute value `w` 
 extension `L / K` lying over `v`: the completion `L_w` is a quotient of `K_v ⊗[K] L`, because the
 image of `K_v ⊗[K] L` in `L_w` is closed and contains `L`.
 
-The property depends only on the equivalence class of `v`, so it also holds for the normalized
+The property depends only on the equivalence class of the absolute value
+(`AbsoluteValue.IsEquiv.isGeometricallyReduced_completion_iff`), so it also holds for the normalized
 absolute values `AbsoluteValue.normalizedExtension` of `L`.
 
 ## Main results
 
 * `AbsoluteValue.isGeometricallyReduced_completion_of_liesOver`: if `K_v` is geometrically reduced
   over `K` and `w` lies over the nontrivial `v`, then `L_w` is geometrically reduced over `L`.
-* `AbsoluteValue.IsEquiv.isGeometricallyReduced_completion_iff`: the property depends only on the
-  equivalence class of the absolute value.
 * `AbsoluteValue.isGeometricallyReduced_completion_normalizedExtension`: the property for the
   normalized absolute values above `v`.
 -/
@@ -42,15 +42,7 @@ open scoped TensorProduct
 namespace AbsoluteValue
 
 variable {K : Type*} [Field K] {v : AbsoluteValue K ℝ}
-
-/-- Whether the completion of `K` at `v` is geometrically reduced over `K` depends only on the
-equivalence class of `v`. -/
-theorem IsEquiv.isGeometricallyReduced_completion_iff {w : AbsoluteValue K ℝ} (h : v.IsEquiv w) :
-    Algebra.IsGeometricallyReduced K v.Completion ↔ Algebra.IsGeometricallyReduced K w.Completion :=
-  ⟨fun _ ↦ .of_algEquiv h.completionEquiv.toAlgEquiv,
-    fun _ ↦ .of_algEquiv h.completionEquiv.symm.toAlgEquiv⟩
-
-variable {L : Type*} [Field L] [Algebra K L] [FiniteDimensional K L]
+  {L : Type*} [Field L] [Algebra K L] [FiniteDimensional K L]
 
 attribute [local instance] Algebra.TensorProduct.rightAlgebra in
 /-- Let `L / K` be a finite extension and `w` an absolute value of `L` over a nontrivial absolute
@@ -60,9 +52,7 @@ theorem isGeometricallyReduced_completion_of_liesOver (hv : v.IsNontrivial)
     (w : AbsoluteValue L ℝ) [w.LiesOver v] [Algebra.IsGeometricallyReduced K v.Completion] :
     Algebra.IsGeometricallyReduced L w.Completion := by
   let := Completion.normedAlgebraOfLiesOver v w
-  let φ : v.Completion ⊗[K] L →ₐ[v.Completion] w.Completion :=
-    Algebra.TensorProduct.lift (Algebra.ofId _ _) (IsScalarTower.toAlgHom K L w.Completion)
-      fun _ _ ↦ .all _ _
+  let φ := completionTensorHom v w
   have hφ (y : L) : φ (1 ⊗ₜ y) = algebraMap L w.Completion y := by simp [φ]
   -- The image of `φ` is finite-dimensional over the complete field `v.Completion`, hence closed,
   -- and it contains the dense subfield `L`.

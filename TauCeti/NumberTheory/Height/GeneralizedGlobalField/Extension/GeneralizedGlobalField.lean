@@ -94,36 +94,11 @@ private theorem count_archAbsVal_extendAbsValues [DecidableEq (AbsoluteValue L �
     refine Multiset.count_eq_zero_of_notMem fun hmem ↦ h ?_
     have := liesOver_of_mem_extendArch L hmem
     exact (LiesOver.under_eq u v).symm
-  have : (u.infinitePlace hu').LiesOver ((u.under K).infinitePlace hv') := by
-    -- Over a `v` that does not depend on `u`, `u` can be substituted by an `archExtension`.
-    suffices ∀ (v : AbsoluteValue K ℝ) (hv : ¬ IsNonarchimedean v) [u.LiesOver v],
-        (u.infinitePlace hu').LiesOver (v.infinitePlace hv) from this _ hv'
-    intro v hv _
-    obtain ⟨w, _, rfl⟩ := exists_archExtension_eq hv u
-    rwa [infinitePlace_archExtension]
   rw [archAbsVal_extendAbsValues, Multiset.count_bind, Finset.sum_multiset_map_count,
     Finset.sum_eq_single (u.under K) (fun v _ h ↦ by rw [hcount v h, smul_zero])
       fun h ↦ (h (Multiset.mem_toFinset.mpr hv)).elim,
     count_archAbsVal_eq_mult hv, count_extendArch_of_liesOver hv' hu', smul_eq_mul,
     InfinitePlace.mult_mul_div_mult_of_liesOver]
-
-variable {L} in
-/-- Equivalent nonarchimedean members of the family of `L` extending the one of `K` are equal. -/
-private theorem eq_of_mem_nonarchAbsVal_extendAbsValues_of_isEquiv {u w : AbsoluteValue L ℝ}
-    (hu : u ∈ (extendAbsValues K L).nonarchAbsVal) (hw : w ∈ (extendAbsValues K L).nonarchAbsVal)
-    (h : u.IsEquiv w) : u = w := by
-  rw [nonarchAbsVal_extendAbsValues] at hu hw
-  obtain ⟨⟨v, P⟩, rfl⟩ := hu
-  obtain ⟨⟨v', P'⟩, rfl⟩ := hw
-  rw [extendNonarch_mk, extendNonarch_mk] at h
-  -- The underlying extensions of `v` and `v'` are equivalent, so `v` and `v'` are.
-  have hv := isNonarchimedean _ v.property
-  have hE : (extension hv P).IsEquiv (extension (isNonarchimedean _ v'.property) P') :=
-    (isEquiv_normalizedExtension _ P).trans (h.trans (isEquiv_normalizedExtension _ P').symm)
-  obtain rfl : v = v' := Subtype.ext <|
-    eq_of_mem_nonarchAbsVal_of_isEquiv v.property v'.property fun a b ↦ by
-      simpa only [extension_algebraMap] using hE (algebraMap K L a) (algebraMap K L b)
-  rw [extension_injective hv (hE.eq_of_liesOver (isNontrivial_of_mem_nonarchAbsVal v.property))]
 
 variable {L} in
 /-- The nonarchimedean members of the family of `L` extending the one of `K` are discrete: their
@@ -168,7 +143,11 @@ def extend : GeneralizedGlobalField L where
     classical
     rw [← mult_infinitePlace_eq_ite (not_isNonarchimedean_of_mem_extendAbsValues hu)]
     convert count_archAbsVal_extendAbsValues hu
-  eq_of_mem_nonarchAbsVal_of_isEquiv := eq_of_mem_nonarchAbsVal_extendAbsValues_of_isEquiv
+  eq_of_mem_nonarchAbsVal_of_isEquiv {u w} hu hw h := by
+    rw [nonarchAbsVal_extendAbsValues] at hu hw
+    obtain ⟨i, rfl⟩ := hu
+    obtain ⟨j, rfl⟩ := hw
+    rw [eq_of_isEquiv_extendNonarch h]
   infinite_nonarchAbsVal := by
     have : Infinite (nonarchAbsVal : Set (AbsoluteValue K ℝ)) := infinite_nonarchAbsVal.to_subtype
     have := Infinite.of_surjective

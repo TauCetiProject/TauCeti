@@ -53,6 +53,8 @@ required to be archimedean absolute values, not infinite places.
   a power of an infinite place, with exponent `log₂ (v 2) ∈ (0, 1]`.
 * `AbsoluteValue.mult_infinitePlace_eq_ite`: the infinite place of `v` has multiplicity `2` if the
   completion at `v` is `ℂ`, and `1` otherwise.
+* `AbsoluteValue.liesOver_infinitePlace`: if `u` lies over `v`, then the infinite place of `u` lies
+  over that of `v`.
 * `AbsoluteValue.exists_archExtension_eq`, `AbsoluteValue.archExtension_injective`: the absolute
   values of `L` above `v` are the `archExtension hv w` with `w` above `v.infinitePlace hv`, each
   obtained once.
@@ -194,6 +196,21 @@ instance liesOver_archExtension (hv : ¬ IsNonarchimedean v) (w : InfinitePlace 
       LiesOver.apply_algebraMap (v.infinitePlace hv).val, ← InfinitePlace.coe_apply,
       ← apply_eq_infinitePlace_rpow]⟩
 
+/-- If an absolute value `u` of `L` lies over an archimedean absolute value `v` of `K`, then the
+infinite place of `u` lies over the infinite place of `v`. -/
+instance liesOver_infinitePlace (hv : ¬ IsNonarchimedean v) {u : AbsoluteValue L ℝ}
+    (hu : ¬ IsNonarchimedean u) [u.LiesOver v] :
+    (u.infinitePlace hu).LiesOver (v.infinitePlace hv) := by
+  -- The restriction of the infinite place of `u` is an infinite place equivalent to `v`.
+  have h : v.infinitePlace hv = (u.infinitePlace hu).comap (algebraMap K L) :=
+    (infinitePlace_eq_iff hv).mpr fun a b ↦ by
+      simpa only [LiesOver.apply_algebraMap v, ← InfinitePlace.coe_apply,
+        InfinitePlace.comap_apply] using
+        isEquiv_infinitePlace hu (algebraMap K L a) (algebraMap K L b)
+  exact ⟨AbsoluteValue.ext fun a ↦ by
+    rw [h, under_apply, ← InfinitePlace.coe_apply, ← InfinitePlace.coe_apply,
+      InfinitePlace.comap_apply]⟩
+
 /-- Every absolute value `u` of `L` lying over an archimedean absolute value `v` of `K` is
 `AbsoluteValue.archExtension hv w` for an infinite place `w` of `L` over the infinite place
 of `v`. -/
@@ -205,15 +222,8 @@ theorem exists_archExtension_eq (hv : ¬ IsNonarchimedean v) (u : AbsoluteValue 
   have h2 : u 2 = v 2 := by
     rw [← map_ofNat (algebraMap K L) 2]
     exact LiesOver.apply_algebraMap v 2
-  have ht := logb_two_apply_two_pos hv
-  refine ⟨u.infinitePlace hu, ⟨AbsoluteValue.ext fun a ↦ ?_⟩, AbsoluteValue.ext fun y ↦ ?_⟩
-  · have h := (apply_eq_infinitePlace_rpow hu (algebraMap K L a)).symm.trans
-      ((LiesOver.apply_algebraMap v a).trans (apply_eq_infinitePlace_rpow hv a))
-    rw [h2] at h
-    rw [under_apply]
-    exact Real.rpow_left_injOn ht.ne' ((u.infinitePlace hu).val.nonneg _)
-      ((v.infinitePlace hv).val.nonneg a) h
-  · rw [archExtension_apply, ← h2, ← apply_eq_infinitePlace_rpow]
+  refine ⟨u.infinitePlace hu, liesOver_infinitePlace hv hu, AbsoluteValue.ext fun y ↦ ?_⟩
+  rw [archExtension_apply, ← h2, ← apply_eq_infinitePlace_rpow]
 
 variable [FiniteDimensional K L]
 
