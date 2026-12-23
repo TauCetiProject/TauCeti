@@ -11,7 +11,8 @@ import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Expanding
 import TauCeti.NumberTheory.NumberField.CMType.PeriodMap.Eigenvalue
 import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.ScalarActionNorm
 import TauCeti.NumberTheory.NumberField.ClassNumber.IdealNormBounds
-import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.RingTheory.Valuation.Integers
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Good reduction of polarized period maps at good primes
@@ -23,7 +24,7 @@ Let `Y = (β_Y, Q, B)` be a polarized period map for PEL data `D` over a CM fiel
 ring `O_v` and `ρ : 𝓞_E → O_v` a ring homomorphism agreeing with `φ₀`, such that `D` is good at
 the prime `ρ⁻¹ (𝔪_v)` (`TauCeti.PELData.IsGoodAt`). Then `(B, χ_D)` for `Λ_0` has good reduction
 at `v` with level `r` (`TauCeti.AppellHumbertData.HasGoodReduction`), and `v (#T) = 1`
-(`TauCeti.PolarizedPeriodMap.hasGoodReduction`).
+(`TauCeti.PolarizedPeriodMap.hasGoodReduction_and_valuation_natCard_dualTorsion_eq_one`).
 
 The fields other than the multiplicative theta norm come from good reduction at the trivial
 valuation (`TauCeti.PolarizedPeriodMap.hasGoodReduction_one`), from `#T Λ_T ⊆ Λ_0` with `Λ_T` the
@@ -42,8 +43,8 @@ and `β - b` at the other embeddings, as `φ (β) = φ₀ (conj β)` for `φ ≠
 
 ## Main declarations
 
-* `TauCeti.PolarizedPeriodMap.hasGoodReduction`: good reduction of a polarized period map at
-  a good prime, and `v (#T) = 1`.
+* `TauCeti.PolarizedPeriodMap.hasGoodReduction_and_valuation_natCard_dualTorsion_eq_one`: good
+  reduction of a polarized period map at a good prime, and `v (#T) = 1`.
 
 ## Provenance
 
@@ -72,24 +73,15 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ
   {x : PolarizedPeriodMap D g ℓ V}
 
 omit [NumberField E] [IsCMField E] in
-/-- An algebraic integer has valuation at most `1` through every embedding. -/
-private theorem valuation_le_one (v : Valuation ℂ ℝ≥0) (σ : E →+* ℂ) (y : 𝓞 E) :
-    v (σ (y : E)) ≤ 1 := by
-  have hint : IsIntegral ℤ (σ (y : E)) := (RingOfIntegers.isIntegral_coe y).map σ.toIntAlgHom
-  exact (Valuation.valuationSubring.integers v).mem_of_integral hint.tower_top
-
-omit [NumberField E] [IsCMField E] in
 /-- If an ideal `w` contains `y` with `v (σ y) = 1`, a generator `a` of a power of `w` has
-`v (σ a) = 1`. -/
+`v (σ a) = 1`: `Valuation.map_eq_one_of_pow_eq_span` for the pullback of `v` to `𝓞_E`, which is at
+most `1` as algebraic integers lie in every valuation subring. -/
 private theorem valuation_eq_one_of_pow_eq_span (v : Valuation ℂ ℝ≥0) (σ : E →+* ℂ)
     {w : Ideal (𝓞 E)} {a y : 𝓞 E} {k : ℕ} (hk : w ^ k = Ideal.span {a}) (hy : y ∈ w)
-    (hvy : v (σ (y : E)) = 1) : v (σ (a : E)) = 1 := by
-  obtain ⟨c, hc⟩ : a ∣ y ^ k := by
-    rw [← Ideal.mem_span_singleton, ← hk]
-    exact Ideal.pow_mem_pow hy k
-  have h := congrArg (fun z : 𝓞 E ↦ v (σ (z : E))) hc
-  simp only [map_pow, map_mul, hvy, one_pow] at h
-  exact eq_one_of_one_le_mul_left (valuation_le_one v σ a) (valuation_le_one v σ c) h.le
+    (hvy : v (σ (y : E)) = 1) : v (σ (a : E)) = 1 :=
+  (v.comap (σ.comp (algebraMap (𝓞 E) E))).map_eq_one_of_pow_eq_span
+    (fun z ↦ v.mem_valuationSubring_iff _ |>.mp <| v.valuationSubring.mem_of_isIntegral_int
+      ((RingOfIntegers.isIntegral_coe z).map σ.toIntAlgHom)) hk hy hvy
 
 omit [DecidableEq n] in
 /-- **Large generators of powers of the second prime.** Let `w` be a nonzero prime of `𝓞_E`
@@ -151,8 +143,7 @@ private theorem frequently_expanding {v : Valuation ℂ ℝ≥0} {w : HeightOneS
     by rwa [star_star, isCoprime_comm], hpk, ?_⟩
   · rw [mem_ball_zero_iff]
     refine (hC _ ((C + 1) / ε)⁻¹ fun φ ↦ ?_).trans_lt ?_
-    · -- `star` on `E` is complex conjugation by definition
-      rw [map_inv₀, norm_inv, show star (a : E) = IsCMField.complexConj E a from rfl,
+    · rw [map_inv₀, norm_inv, IsCMField.star_eq_complexConj,
         IsCMField.complexEmbedding_complexConj, Complex.norm_conj]
       exact inv_anti₀ hB (hBa φ).le
     · rw [inv_div, mul_div_assoc', div_lt_iff₀ (by linarith)]
@@ -168,7 +159,7 @@ variable (x) in
 a valuation of `ℂ` with valuation ring `O_v`, and `ρ : 𝓞_E → O_v` a ring homomorphism agreeing
 with `φ₀`, such that `D` is good at the prime `ρ⁻¹ (𝔪_v)`. Then `(B, χ_D)` for `Λ_0` has good
 reduction at `v` with level `r`, and `v (#T) = 1`. -/
-theorem hasGoodReduction {v : Valuation ℂ ℝ≥0}
+theorem hasGoodReduction_and_valuation_natCard_dualTorsion_eq_one {v : Valuation ℂ ℝ≥0}
     {ρ : 𝓞 E →+* v.valuationSubring} (hρ : ∀ c : 𝓞 E, (ρ c : ℂ) = (φ₀ : E →+* ℂ) c)
     (hgood : D.IsGoodAt ((maximalIdeal v.valuationSubring).comap ρ)) :
     (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).HasGoodReduction v
@@ -178,7 +169,8 @@ theorem hasGoodReduction {v : Valuation ℂ ℝ≥0}
   obtain ⟨hr, hT, p, b, hp, hpP, hbP, hcop, -, w, hwP, hpw, hbw⟩ := hgood
   have v_eq_one {y : 𝓞 E} (hy : y ∉ P) : v ((φ₀ : E →+* ℂ) y) = 1 := by
     rw [← hρ]
-    exact (Valuation.valuationSubring.integers v).one_of_isUnit (of_not_not hy)
+    exact (Valuation.valuationSubring.integers v).one_of_isUnit
+      (notMem_maximalIdeal.mp fun h ↦ hy (Ideal.mem_comap.mpr h))
   have hvT : v (Nat.card D.dualTorsion) = 1 := by simpa using v_eq_one hT
   have hvr : v D.paddedNorm = 1 := by simpa using v_eq_one hr
   have hvp : v p < 1 := by
