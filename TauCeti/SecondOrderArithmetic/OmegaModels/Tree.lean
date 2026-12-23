@@ -8,7 +8,9 @@ module
 public import Mathlib.SetTheory.Descriptive.Tree
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Jump.Basic
+public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Data.List.GetD
 import Mathlib.Data.List.OfFn
 import TauCeti.Computability.Hierarchy.Post
 import TauCeti.Computability.Primrec.List
@@ -20,8 +22,9 @@ import TauCeti.Order.KonigLemma
 
 This file develops external trees of finite sequences on an arbitrary type `α` as subsets of
 `List α` belonging to Mathlib's `Descriptive.tree α`, together with finite branching, infinite
-paths, `Encodable`-based encodings as subsets of `ℕ`, König's lemma for finitely branching trees,
-and the relativized Kleene basis theorem for binary trees.
+paths (via `Descriptive.Tree.initialSegment`), `Encodable`-based encodings as subsets of `ℕ`,
+König's lemma for finitely branching trees, and the relativized Kleene basis theorem for binary
+trees.
 
 For a binary tree `T : Set (List Bool)`, a node `σ` is **extendable** if it has extensions in `T`
 of every length. The greedy sequence `leftmostPath T` (with finite prefixes `leftmostPrefix T n`)
@@ -168,38 +171,42 @@ theorem IsFinitelyBranching.finite_length (hT : IsTree T) (hfin : IsFinitelyBran
 
 /-- A finitely branching tree has finitely many nodes of length at most `n`. -/
 theorem IsFinitelyBranching.finite_length_le (hT : IsTree T) (hfin : IsFinitelyBranching T)
-    (n : ℕ) : {σ ∈ T | σ.length ≤ n}.Finite := by
-  refine ((Finset.range (n + 1)).finite_toSet.biUnion
-    fun k _ => hfin.finite_length hT k).subset ?_
-  rintro σ ⟨hσ, hlen⟩
-  exact Set.mem_biUnion (Finset.mem_range.mpr (Nat.lt_succ_of_le hlen)) ⟨hσ, rfl⟩
+    (n : ℕ) : {σ ∈ T | σ.length ≤ n}.Finite :=
+  TauCeti.finite_length_le_of_finite_length fun k _ => hfin.finite_length hT k
 
 /-- Every infinite finitely branching tree contains a node of every length. -/
 theorem IsInfiniteTree.exists_length (hT : IsInfiniteTree T) (hfin : IsFinitelyBranching T)
-    (n : ℕ) : ∃ σ ∈ T, σ.length = n := by
-  have ⟨τ, hτT, hτlen⟩ : ∃ τ ∈ T, ¬ τ.length ≤ n := by
-    by_contra! h
-    exact hT.infinite ((hfin.finite_length_le hT.isTree n).subset fun τ hτ => ⟨hτ, h τ hτ⟩)
-  exact ⟨τ.take n, hT.isTree.take_mem hτT n, List.length_take_of_le (Nat.le_of_not_ge hτlen)⟩
+    (n : ℕ) : ∃ σ ∈ T, σ.length = n :=
+  TauCeti.exists_mem_length_eq_of_prefix_closed
+    (fun _ _ hp h => hT.isTree.mem_of_prefix hp h)
+    (fun k _ => hfin.finite_length hT.isTree k) hT.infinite
 
 /-- An infinite path `f : ℕ → α` through a tree `T ⊆ List α`. -/
 def IsPath (f : ℕ → α) (T : Set (List α)) : Prop :=
-  ∀ n : ℕ, List.ofFn (fun i : Fin n => f i) ∈ T
+  ∀ n : ℕ, Descriptive.Tree.initialSegment f n ∈ T
 
 theorem isPath_iff {f : ℕ → α} :
-    IsPath f T ↔ ∀ n : ℕ, List.ofFn (fun i : Fin n => f i) ∈ T :=
+    IsPath f T ↔ ∀ n : ℕ, Descriptive.Tree.initialSegment f n ∈ T :=
   (Iff.rfl)
+
+/-- For a tree `T`, `IsPath f T` agrees with `Descriptive.Tree.IsBranch ⟨T, isTree_def.mp hT⟩ f`. -/
+theorem isPath_iff_isBranch {f : ℕ → α} (hT : IsTree T) :
+    IsPath f T ↔ Descriptive.Tree.IsBranch ⟨T, isTree_def.mp hT⟩ f := by
+  rw [isPath_iff, Descriptive.Tree.isBranch_iff]
+  exact forall_congr' fun _ => Iff.rfl
 
 /-- Every finite prefix of an infinite path lies in the tree. -/
 theorem IsPath.mem {f : ℕ → α} (hf : IsPath f T) (n : ℕ) :
-    List.ofFn (fun i : Fin n => f i) ∈ T :=
+    Descriptive.Tree.initialSegment f n ∈ T :=
   hf n
 
 /-- Any set of finite sequences containing an infinite path is infinite. -/
 theorem IsPath.infinite {f : ℕ → α} (hf : IsPath f T) : T.Infinite := by
-  refine Set.infinite_of_injective_forall_mem (f := fun n => List.ofFn (fun i : Fin n => f i)) ?_ hf
+  refine Set.infinite_of_injective_forall_mem
+    (f := Descriptive.Tree.initialSegment f) ?_ hf
   intro m n h
-  simpa using congrArg List.length h
+  rw [← Descriptive.Tree.length_initialSegment f m,
+    ← Descriptive.Tree.length_initialSegment f n, h]
 
 /-- Encode a tree `T ⊆ List α` as a subset of `ℕ` via `Encodable.encode`. -/
 def encodeTree [Encodable α] (T : Set (List α)) : Set ℕ :=
@@ -271,7 +278,8 @@ theorem IsInfiniteTree.exists_isPath_of_isFinitelyBranching (hT : IsInfiniteTree
     (fun _ _ hp h => hT.isTree.mem_of_prefix hp h) (hfin.finite_length hT.isTree) hT.infinite
   let f : ℕ → α := fun n => (g (n + 1))[n]'(by rw [hlen (n + 1)]; exact Nat.lt_succ_self n)
   refine ⟨f, fun n => ?_⟩
-  have heq : List.ofFn (fun i : Fin n => f i) = g n := by
+  have heq : Descriptive.Tree.initialSegment f n = g n := by
+    rw [Descriptive.Tree.initialSegment_def]
     refine List.ext_getElem (by simp [hlen n]) fun i hi₁ hi₂ => ?_
     have hin : i < n := by simpa using hi₁
     have hproj : (g n).take (i + 1) = g (i + 1) := htake (Nat.succ_le_of_lt hin)
@@ -313,12 +321,12 @@ theorem IsExtendable.mem {α : Type*} {T : Set (List α)} {σ : List α} (h : Is
 
 /-- Every finite prefix of an infinite path through `T` is extendable in `T`. -/
 theorem IsExtendable.of_isPath {α : Type*} {T : Set (List α)} {f : ℕ → α} (hf : IsPath f T)
-    (n : ℕ) : IsExtendable T (List.ofFn (fun i : Fin n => f i)) := by
+    (n : ℕ) : IsExtendable T (Descriptive.Tree.initialSegment f n) := by
   intro m
   refine ⟨List.ofFn (fun i : Fin m => f (n + i)), by simp, ?_⟩
-  have heq : List.ofFn (fun i : Fin n => f i) ++ List.ofFn (fun i : Fin m => f (n + i)) =
-      List.ofFn (fun i : Fin (n + m) => f i) := by
-    rw [List.ofFn_add]
+  have heq : Descriptive.Tree.initialSegment f n ++ List.ofFn (fun i : Fin m => f (n + i)) =
+      Descriptive.Tree.initialSegment f (n + m) := by
+    rw [Descriptive.Tree.initialSegment_def, Descriptive.Tree.initialSegment_def, List.ofFn_add]
     rfl
   rw [heq]
   exact hf (n + m)
@@ -395,13 +403,11 @@ theorem leftmostPath_eq_true_iff (T : Set (List Bool)) (n : ℕ) :
   simp [leftmostPath]
 
 /-- `leftmostPrefix T n` consists of the first `n` values of `leftmostPath T`. -/
-theorem leftmostPrefix_eq_ofFn (T : Set (List Bool)) (n : ℕ) :
-    leftmostPrefix T n = List.ofFn (fun i : Fin n => leftmostPath T i) := by
+theorem leftmostPrefix_eq_initialSegment (T : Set (List Bool)) (n : ℕ) :
+    leftmostPrefix T n = Descriptive.Tree.initialSegment (leftmostPath T) n := by
   induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [leftmostPrefix_succ, ih, List.ofFn_succ', List.concat_eq_append]
-    rfl
+  | zero => rw [leftmostPrefix_zero, Descriptive.Tree.initialSegment_zero]
+  | succ n ih => rw [leftmostPrefix_succ, ih, Descriptive.Tree.initialSegment_succ]
 
 /-- Every prefix `leftmostPrefix T n` of an infinite binary tree is extendable. -/
 theorem IsInfiniteTree.isExtendable_leftmostPrefix {T : Set (List Bool)}
@@ -419,7 +425,7 @@ theorem IsInfiniteTree.isExtendable_leftmostPrefix {T : Set (List Bool)}
 /-- The leftmost sequence of an infinite binary tree is an infinite path through it. -/
 theorem IsInfiniteTree.isPath_leftmostPath {T : Set (List Bool)} (hT : IsInfiniteBinaryTree T) :
     IsPath (leftmostPath T) T := fun n => by
-  rw [← leftmostPrefix_eq_ofFn]
+  rw [← leftmostPrefix_eq_initialSegment]
   exact (hT.isExtendable_leftmostPrefix n).mem
 
 /-- At the first coordinate where `leftmostPath T` differs from another infinite path `g` of `T`,
@@ -429,12 +435,12 @@ theorem leftmostPath_le_of_isPath {T : Set (List Bool)} {g : ℕ → Bool} (hg :
   cases hg_n : g n with
   | true => exact Bool.le_true _
   | false =>
-    have hext : IsExtendable T (List.ofFn (fun i : Fin (n + 1) => g i)) :=
+    have hext : IsExtendable T (Descriptive.Tree.initialSegment g (n + 1)) :=
       IsExtendable.of_isPath hg (n + 1)
-    have hprefix : List.ofFn (fun i : Fin (n + 1) => g i) = leftmostPrefix T n ++ [false] := by
-      rw [List.ofFn_succ', List.concat_eq_append, Fin.val_last, hg_n, leftmostPrefix_eq_ofFn]
-      congr 2
-      exact funext fun i => (hpre i i.isLt).symm
+    have hprefix : Descriptive.Tree.initialSegment g (n + 1) =
+        leftmostPrefix T n ++ [false] := by
+      rw [Descriptive.Tree.initialSegment_succ, hg_n, leftmostPrefix_eq_initialSegment,
+        Descriptive.Tree.initialSegment_eq_initialSegment_iff.mpr hpre]
     rw [hprefix] at hext
     rw [(leftmostPath_eq_false_iff T n).mpr hext]
 
@@ -455,31 +461,23 @@ theorem isPi_one_isExtendable {X : Set ℕ} {T : Set (List Bool)}
   have hmat : TauCeti.ArithmeticalHierarchy.IsSigma X 0
       (fun p : List Bool × ℕ => ∃ τ : List Bool, τ.length = p.2 ∧ p.1 ++ τ ∈ T) :=
     ((hmem.preimage hidx.computableIn).exists_lt hbound).of_eq fun p => by
-      constructor
-      · rintro ⟨i, hi, hT⟩
-        have hget : (List.allBoolLists p.2).getD i [] = (List.allBoolLists p.2)[i]'hi := by
-          simp [List.getD_eq_getElem?_getD, hi]
-        refine ⟨(List.allBoolLists p.2)[i]'hi, ?_, hget ▸ hT⟩
-        exact List.mem_allBoolLists.mp (List.getElem_mem hi)
-      · rintro ⟨τ, hlen, hT⟩
-        obtain ⟨i, hi, hget⟩ := List.mem_iff_getElem.mp (List.mem_allBoolLists.mpr hlen)
-        refine ⟨i, hi, ?_⟩
-        simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some, hget]
-        exact hT
+      simp_rw [← List.mem_allBoolLists, List.exists_mem_iff_getElem]
+      exact exists_congr fun i =>
+        ⟨fun ⟨hi, h⟩ => ⟨hi, by rwa [← List.getD_eq_getElem _ [] hi]⟩,
+         fun ⟨hi, h⟩ => ⟨hi, by rwa [List.getD_eq_getElem _ [] hi]⟩⟩
   exact TauCeti.ArithmeticalHierarchy.isPi_succ_iff.mpr ⟨_, hmat, fun _ => isExtendable_iff⟩
 
-private theorem exists_computableIn_jump_isExtendable {X : Set ℕ} {T : Set (List Bool)}
+private theorem exists_computableIn_jump_nextBit {X : Set ℕ} {T : Set (List Bool)}
     (hTc : TuringReducible (encodeTree T).oracle X.oracle) :
-    ∃ d : List Bool → Bool, ComputableIn {X.jump.oracle} d ∧
-      ∀ σ, d σ = true ↔ IsExtendable T σ :=
-  TauCeti.ArithmeticalHierarchy.isSigma_zero_iff.mp
-    (TauCeti.ArithmeticalHierarchy.isDelta_two_iff_isSigma_zero_jump.mp
-      (isPi_one_isExtendable hTc).delta_succ)
-
-private theorem not_decide_eq_leftmostPath {T : Set (List Bool)} {d : List Bool → Bool}
-    (hdeq : ∀ σ, d σ = true ↔ IsExtendable T σ) (n : ℕ) :
-    (!(d (leftmostPrefix T n ++ [false]))) = leftmostPath T n := by
-  apply Bool.eq_iff_iff.mpr
+    ∃ f : List Bool → Bool, ComputableIn {X.jump.oracle} f ∧
+      ∀ n, f (leftmostPrefix T n) = leftmostPath T n := by
+  obtain ⟨d, hd, hdeq⟩ :=
+    TauCeti.ArithmeticalHierarchy.isDelta_succ_iff_exists_computableIn.mp
+      (isPi_one_isExtendable hTc).delta_succ
+  refine ⟨fun σ => !(d (σ ++ [false])),
+    Primrec.not.computableIn.comp
+      (hd.comp (Primrec.list_concat.comp Primrec.id (Primrec.const false)).computableIn),
+    fun n => Bool.eq_iff_iff.mpr ?_⟩
   simp [Bool.eq_false_iff, hdeq, leftmostPath_eq_true_iff]
 
 /-- The sequence of greedy prefixes `leftmostPrefix T` of an `X`-computable binary tree (which
@@ -488,23 +486,20 @@ jump `X'`. -/
 theorem computableIn_jump_leftmostPrefix {X : Set ℕ} {T : Set (List Bool)}
     (hTc : TuringReducible (encodeTree T).oracle X.oracle) :
     ComputableIn {X.jump.oracle} (leftmostPrefix T) := by
-  obtain ⟨d, hd, hdeq⟩ := exists_computableIn_jump_isExtendable hTc
-  have hbit : ComputableIn {X.jump.oracle} fun σ : List Bool => !(d (σ ++ [false])) :=
-    Primrec.not.computableIn.comp
-      (hd.comp ((Primrec.list_concat.comp Primrec.id (Primrec.const false)).computableIn))
+  obtain ⟨f, hf, hfeq⟩ := exists_computableIn_jump_nextBit hTc
   have hstep : ComputableIn₂ {X.jump.oracle} fun (_ : ℕ) (p : ℕ × List Bool) =>
-      p.2 ++ [!(d (p.2 ++ [false]))] :=
+      p.2 ++ [f p.2] :=
     Primrec.list_concat.computableIn.comp
       ((ComputableIn.snd.comp ComputableIn.snd).pair
-        (hbit.comp (ComputableIn.snd.comp ComputableIn.snd)))
+        (hf.comp (ComputableIn.snd.comp ComputableIn.snd)))
   have hrec : ∀ n, Nat.rec (motive := fun _ => List Bool) []
-      (fun _ b => b ++ [!(d (b ++ [false]))]) n = leftmostPrefix T n := by
+      (fun _ b => b ++ [f b]) n = leftmostPrefix T n := by
     intro n
     induction n with
     | zero => rfl
     | succ n ih =>
       dsimp only
-      rw [ih, not_decide_eq_leftmostPath hdeq n, leftmostPrefix_succ]
+      rw [ih, hfeq n, leftmostPrefix_succ]
   exact (ComputableIn.nat_rec ComputableIn.id (ComputableIn.const ([] : List Bool)) hstep).of_eq
     fun n => congrArg Part.some (hrec n)
 
@@ -513,13 +508,9 @@ infinite path when `T` is infinite) is computable in the Turing jump `X'`. -/
 theorem computableIn_jump_leftmostPath {X : Set ℕ} {T : Set (List Bool)}
     (hTc : TuringReducible (encodeTree T).oracle X.oracle) :
     ComputableIn {X.jump.oracle} (leftmostPath T) := by
-  obtain ⟨d, hd, hdeq⟩ := exists_computableIn_jump_isExtendable hTc
-  have hpre := computableIn_jump_leftmostPrefix hTc
-  have hcomp : ComputableIn {X.jump.oracle} fun n : ℕ =>
-      !(d (leftmostPrefix T n ++ [false])) :=
-    Primrec.not.computableIn.comp
-      (hd.comp ((Primrec.list_concat.comp Primrec.id (Primrec.const false)).computableIn.comp hpre))
-  exact hcomp.of_eq fun n => congrArg Part.some (not_decide_eq_leftmostPath hdeq n)
+  obtain ⟨f, hf, hfeq⟩ := exists_computableIn_jump_nextBit hTc
+  exact (hf.comp (computableIn_jump_leftmostPrefix hTc)).of_eq
+    fun n => congrArg Part.some (hfeq n)
 
 /-- The coded set of the greedy sequence `leftmostPath T` for an `X`-computable binary tree (which
 codes its leftmost infinite path when `T` is infinite) is Turing reducible to the Turing jump

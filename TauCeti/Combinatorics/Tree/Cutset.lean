@@ -105,9 +105,7 @@ theorem IsRay.injective (hr : T.IsRay r) : Function.Injective r := fun m n h ↦
 
 variable (T) in
 /-- **König's lemma for prefix-closed sets.** An infinite set of vertices that is closed under
-prefixes contains a ray. This uses `TauCeti.exists_seq_take_eq_of_prefix_closed`, which applies
-Mathlib's König lemma for inverse systems (`exists_seq_forall_proj_of_forall_finite`) to the finite
-sets of elements of each length, with truncation as the projections. -/
+prefixes contains a ray. -/
 theorem exists_isRay_forall_mem {U : Set (List ℕ)} (hU : ∀ x ∈ U, T.IsVertex x)
     (hpre : ∀ ⦃x y⦄, x <+: y → y ∈ U → x ∈ U) (hinf : U.Infinite) :
     ∃ r, T.IsRay r ∧ ∀ n, r n ∈ U := by
