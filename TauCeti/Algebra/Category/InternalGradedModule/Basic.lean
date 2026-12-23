@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.Module.GradedModule.Internal
+public import TauCeti.Algebra.Module.GradedModule.Shift
 
 /-!
 # Internally graded modules
 
 `InternalGradedModule` bundles a module with an `InternalGrading`.
 Its morphisms are linear maps that preserve each homogeneous piece.
+Shifting the gradings by `c` is the endofunctor `InternalGradedModule.shiftFunctor R c`.
 -/
 
 public section
@@ -59,8 +61,20 @@ instance : Category (InternalGradedModule.{u, v, w} R ι) where
 @[ext] theorem hom_ext {X Y : InternalGradedModule.{u, v, w} R ι}
     {f g : X ⟶ Y} (h : f.hom = g.hom) : f = g := Hom.ext h
 
+variable (R) in
+/-- The endofunctor which shifts the internal gradings by `c`, so that the piece of degree `p` of
+the result is the original piece of degree `p + c`. It keeps the underlying linear maps. -/
+abbrev shiftFunctor [AddGroup ι] (c : ι) :
+    InternalGradedModule.{u, v, w} R ι ⥤ InternalGradedModule.{u, v, w} R ι where
+  obj X := ⟨X.toModuleCat, X.grading.shift c⟩
+  map f := ⟨f.hom, fun p x hx ↦ by
+    rw [InternalGrading.shift_piece] at hx ⊢
+    exact f.map_mem _ hx⟩
+
+/-- Shifting the gradings keeps the underlying linear map of a morphism. -/
+@[simp] theorem shiftFunctor_map_hom [AddGroup ι] (c : ι) {X Y : InternalGradedModule.{u, v, w} R ι}
+    (f : X ⟶ Y) : ((shiftFunctor R c).map f).hom = f.hom := (rfl)
+
 end InternalGradedModule
-
-
 
 end TauCeti
