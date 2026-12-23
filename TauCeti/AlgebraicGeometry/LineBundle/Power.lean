@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback.Dual
+public import TauCeti.AlgebraicGeometry.Modules.Tensor.GlobalSections
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Functor
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
 public import Mathlib.CategoryTheory.Core
@@ -56,6 +58,8 @@ Ported from `roed-math/TauCeti-w2-fresh`, branch
   power in `InvertibleSheaf X`.
 * `TauCeti.AlgebraicGeometry.LineBundle.powerFunctor`: tensor powers as a functor on the core
   of invertible sheaves.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorPowMap_hom_eq_globalSectionsSmul`: the `n`-th
+  tensor power of multiplication by a global function `r` is multiplication by `r ^ n`.
 * `TauCeti.AlgebraicGeometry.LineBundle.pullbackCompPowerFunctorIso`: the tensor-power functors
   commute with pullback of line bundles.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_tensorPow`: the class of `L^{⊗n}` is the `n`-th
@@ -100,6 +104,25 @@ universe u
 
 variable {X Y Z : Scheme.{u}}
 
+namespace InvertibleSheaf
+
+open MonoidalCategory in
+/-- If an endomorphism of a line bundle is multiplication by the global function `r`, then its
+`n`-th tensor power is multiplication by `r ^ n`. -/
+lemma tensorPowMap_hom_eq_globalSectionsSmul {M : InvertibleSheaf X} {f : M ⟶ M} {r : Γ(X, ⊤)}
+    (h : f.hom = M.obj.globalSectionsSmul r) (n : ℕ) :
+    (TauCeti.tensorPowMap f n).hom =
+      (TauCeti.tensorPow M n).obj.globalSectionsSmul (r ^ n) := by
+  -- The inclusion into `X.Modules` is monoidal, so it carries tensor powers of line bundles to
+  -- tensor powers of the underlying modules.
+  let c : (TauCeti.tensorPow M n).obj ≅ TauCeti.tensorPow M.obj n :=
+    (SheafOfModules.isInvertible X).ι.mapTensorPowIso M n
+  rw [← cancel_mono c.hom, Scheme.Modules.globalSectionsSmul_naturality,
+    ← Scheme.Modules.tensorPowMap_globalSectionsSmul, ← h]
+  exact (SheafOfModules.isInvertible X).ι.mapTensorPowIso_hom_naturality f n
+
+end InvertibleSheaf
+
 namespace LineBundle
 
 noncomputable section
@@ -127,6 +150,22 @@ lemma powerFunctor_map_iso (n : ℕ) {M N : Core (InvertibleSheaf X)} (e : M ⟶
   apply (conj_eqToHom_iff_heq' ..).mpr
   · simpa only [TauCeti.tensorPowMapIso_hom, Functor.pi', Functor.id_map, Functor.id_obj] using
       ((𝟭 (InvertibleSheaf X)).tensorPow_map_const e.iso.hom n).symm
+
+/-- The power functor on automorphisms of a line bundle is the power map on global units. -/
+@[simp]
+lemma powerFunctor_mapAut_unitsGlobalSectionsMulEquivCoreAut (M : InvertibleSheaf X)
+    (a : Γ(X, ⊤)ˣ) (n : ℕ) :
+    (powerFunctor X n).mapAut (Core.mk M) (M.unitsGlobalSectionsMulEquivCoreAut a) =
+      (TauCeti.tensorPow M n).unitsGlobalSectionsMulEquivCoreAut (a ^ n) := by
+  apply Aut.ext
+  apply Iso.ext
+  apply Core.hom_ext
+  apply ObjectProperty.hom_ext
+  simp only [Functor.mapAut_apply_asIso, Functor.mapIso_hom, powerFunctor_map_iso,
+    TauCeti.tensorPowMapIso_hom, InvertibleSheaf.unitsGlobalSectionsMulEquivCoreAut_apply_hom,
+    Units.val_pow_eq_pow_val]
+  exact InvertibleSheaf.tensorPowMap_hom_eq_globalSectionsSmul
+    (InvertibleSheaf.unitsGlobalSectionsMulEquivCoreAut_apply_hom M a) n
 
 /-- Pullback of line bundles commutes with the tensor-power functors on the cores, by the
 specified comparison `(f^*M)^{⊗n} ≅ f^*(M^{⊗n})`, the inverse of

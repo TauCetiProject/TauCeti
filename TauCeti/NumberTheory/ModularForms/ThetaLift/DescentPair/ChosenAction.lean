@@ -26,7 +26,8 @@ with `g_w` on the basis vectors indexed by the image of `r`. Conjugation by `dia
 preserves the matrices fixing those basis vectors, and the character only reads the twist places,
 so `G_O` acts on the forms of the pair by right translation by integral lifts (`chosenAction`).
 The action of `G_O` on the forms used for the exchange identities is this action multiplied by
-the character `g ↦ ∏_{w ∈ C} ψ_w(det g_w)`, which is not defined here.
+the character `g ↦ ∏_{w ∈ C} ψ_w(det g_w)`
+(`TauCeti.ThetaLift.DescentPair.formsAction`, in `DescentPair/TypeProjection.lean`).
 
 ## Main definitions
 
@@ -37,8 +38,11 @@ the character `g ↦ ∏_{w ∈ C} ψ_w(det g_w)`, which is not defined here.
 
 * `TauCeti.ThetaLift.DescentPair.exists_conj_chosenResidueHom`: conjugation by the image of `G_O`
   preserves `residueLevelGroup` and its character.
-* `TauCeti.ThetaLift.DescentPair.chosenAction_apply`: `g` acts by right translation by any
+* `TauCeti.ThetaLift.DescentPair.chosenAction_apply`,
+  `TauCeti.ThetaLift.DescentPair.coe_chosenAction_apply`: `g` acts by right translation by any
   integral lift of `chosenResidueHom g`.
+* `TauCeti.ThetaLift.DescentPair.exists_lift_chosenResidueHom`: such a lift can be taken supported
+  on the level places and their conjugates.
 
 ## Attribution
 
@@ -54,7 +58,7 @@ descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PB
 public noncomputable section
 
 open IsDedekindDomain Matrix NumberField Representation
-open TauCeti.integralAdelicUnitaryGroup
+open TauCeti.integralAdelicUnitaryGroup TauCeti.finiteAdelicUnitaryGroup
 
 namespace TauCeti.ThetaLift
 
@@ -126,6 +130,31 @@ theorem chosenAction_apply (g : (w : O.chosen) → GL r (𝔽 w.val)) (f : O.for
     (x : finiteAdelicUnitaryGroup E (Fin n)) :
     (O.chosenAction g f).val.val x = f.val.val (x * k) :=
   FramedHermitianSpace.algebraicModularFormsOfLevelResidueLift_apply _ _ _ _ _ _ _ _ _ g f hk x
+
+/-- `chosenResidueHom g`, which is `diag(g_w, 1)` at each chosen place `w` and `1` at each twist
+place, is the reduction of an integral point supported on the level places and their
+conjugates. -/
+theorem exists_lift_chosenResidueHom (g : (w : O.chosen) → GL r (𝔽 w.val)) :
+    ∃ k : integralAdelicUnitaryGroup E (Fin n),
+      (k : finiteAdelicUnitaryGroup E (Fin n)) ∈ supportedOn E (Fin n)
+          (⋃ i, {columnFixingPlaces O.chosen O.twist i,
+            (columnFixingPlaces O.chosen O.twist i).conjPlace}) ∧
+        residuePi E (Fin n) (columnFixingPlaces O.chosen O.twist) k = O.chosenResidueHom g :=
+  exists_mem_supportedOn_residuePi_eq (columnFixingPlaces_injective O.disjoint)
+    (fun i j h ↦ O.conjPlace_notMem_levelPlaces (O.columnFixingPlaces_mem_levelPlaces i)
+      (h ▸ O.columnFixingPlaces_mem_levelPlaces j)) _
+
+/-- `chosenAction g` is right translation by any integral point whose reduction is `diag(g_w, 1)`
+at each chosen place `w` and `1` at each twist place, as an element of the space of all forms. -/
+theorem coe_chosenAction_apply {g : (w : O.chosen) → GL r (𝔽 w.val)}
+    {k : integralAdelicUnitaryGroup E (Fin n)}
+    (hk : residuePi E (Fin n) (columnFixingPlaces O.chosen O.twist) k = O.chosenResidueHom g)
+    (f : O.formsV) :
+    (O.chosenAction g f : coindV (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
+      ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep)) =
+      coind (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
+        ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep) k f :=
+  Subtype.ext <| funext fun x ↦ by rw [coe_coind_apply]; exact O.chosenAction_apply g f hk x
 
 end DescentPair
 

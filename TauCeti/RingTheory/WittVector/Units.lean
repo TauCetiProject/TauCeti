@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.WittVector.Complete
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
-import Mathlib.RingTheory.Nilpotent.Lemmas
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -66,8 +65,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 * `WittVector.p_mem_jacobson`: in characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`.
 * `WittVector.p_mem_nonZeroDivisors_iff_isReduced`: in characteristic `p`, `p` is a nonzerodivisor
   of `𝕎 R` iff `R` is reduced.
-* `WittVector.p_mem_nonZeroDivisors_of_isReduced`: if `R` is reduced, of any characteristic, then
-  `p` is a nonzerodivisor of `𝕎 R`. Hence `𝕎 R` embeds in `𝕎 R[1/p]`, an instance.
+* `WittVector.p_mem_nonZeroDivisors_of_isReduced`: if `R` is any reduced ring, possibly the zero
+  ring, then `p` is a nonzerodivisor of `𝕎 R`. Hence `𝕎 R` embeds in `𝕎 R[1/p]`, an instance.
 * `WittVector.associated_p_pow_iff`: over a perfect ring, `x` is `p ^ n` times a unit iff
   `x₀ = ⋯ = x_{n-1} = 0` and `xₙ` is a unit.
 * `RingHom.injective_of_not_isNilpotent_natCast`: for a perfect field `k` of characteristic `p`,
@@ -308,30 +307,29 @@ theorem prime_p_iff_isDomain [PerfectRing R p] : Prime (p : 𝕎 R) ↔ IsDomain
 
 end CharP
 
-/-- Over a field `k` of any characteristic, `p` is a nonzerodivisor of `𝕎 k`: if `p` is invertible
-in `k`, the ghost map identifies `𝕎 k` with a product of copies of `k`. -/
-private theorem p_mem_nonZeroDivisors_of_field (k : Type*) [Field k] :
-    (p : 𝕎 k) ∈ nonZeroDivisors (𝕎 k) := by
-  by_cases h : (p : k) = 0
-  · have : CharP k p := (CharP.charP_iff_prime_eq_zero hp.out).mpr h
-    exact p_mem_nonZeroDivisors_iff_isReduced.mpr inferInstance
-  · have := invertibleOfNonzero h
-    refine mem_nonZeroDivisors_iff_right.mpr fun x hx ↦
-      (ghostMap.bijective_of_invertible p k).injective (funext fun n ↦ ?_)
-    simpa [h] using congrFun (congrArg ghostMap hx) n
-
-/-- If `R` is reduced, of any characteristic, then `p` is a nonzerodivisor of `𝕎 R`: the residue
-fields of `R` detect whether a Witt vector vanishes. In characteristic `p` the converse holds
-(`WittVector.p_mem_nonZeroDivisors_iff_isReduced`). -/
+/-- If `R` is reduced, then `p` is a nonzerodivisor of `𝕎 R`. No hypothesis on `p` in `R` is needed,
+and `R` may be the zero ring. -/
 theorem p_mem_nonZeroDivisors_of_isReduced [IsReduced R] :
     (p : 𝕎 R) ∈ nonZeroDivisors (𝕎 R) := by
   refine mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ ext fun n ↦ ?_
   rw [zero_coeff]
-  refine (nilpotent_iff_mem_prime.mpr fun P hP ↦ ?_).eq_zero
-  have h := mem_nonZeroDivisors_iff_right.mp (p_mem_nonZeroDivisors_of_field P.ResidueField)
-    (map (algebraMap R P.ResidueField) x) (by
-      rw [← map_natCast (map (algebraMap R P.ResidueField)), ← map_mul, hx, map_zero])
-  simpa [map_coeff] using congrArg (coeff · n) h
+  refine (nilpotent_iff_mem_prime.2 fun q hq ↦ ?_).eq_zero
+  -- It is enough that the image `y` of `x` in the Witt vectors of the residue field at `q` is zero.
+  -- There `p` is either zero, which is the case of `p_mem_nonZeroDivisors_iff_isReduced`, or
+  -- invertible, when the ghost map is bijective.
+  set y := map (p := p) (algebraMap R q.ResidueField) x with hy
+  have hyp : y * p = 0 := by rw [hy, ← map_natCast (map (algebraMap R _)), ← map_mul, hx, map_zero]
+  suffices y = 0 by
+    rw [← q.ker_algebraMap_residueField, RingHom.mem_ker, ← map_coeff, ← hy, this, zero_coeff]
+  by_cases h : (p : q.ResidueField) = 0
+  · have : CharP q.ResidueField p := (CharP.charP_iff_prime_eq_zero hp.out).mpr h
+    exact mem_nonZeroDivisors_iff_right.mp (p_mem_nonZeroDivisors_iff_isReduced.mpr inferInstance)
+      y hyp
+  · let := invertibleOfNonzero h
+    refine (_root_.map_eq_zero_iff ghostMap (ghostMap.bijective_of_invertible p _).injective).mp ?_
+    have hg := congrArg ghostMap hyp
+    rw [map_mul, map_natCast, map_zero] at hg
+    exact funext fun m ↦ (mul_eq_zero.mp (congrFun hg m)).resolve_right h
 
 /-- If `R` is reduced, then `𝕎 R` embeds in `𝕎 R[1/p]`. By `TauCeti.isReduced_of_perfectRing`,
 this applies to perfect rings. -/

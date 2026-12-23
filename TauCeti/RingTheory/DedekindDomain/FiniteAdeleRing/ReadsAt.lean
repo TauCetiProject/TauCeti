@@ -51,6 +51,8 @@ every place outside `A`, to the product `μ^p` of any left invariant measure `μ
   `TauCeti.ReadsAt.apply_eq_zero_of_indicatorOne_mul_eq_zero`: `π x = 0` if `e_A x = 0`.
 * `TauCeti.ReadsAt.addChar_apply_map`: `ψ_F (π z) = ψ₀ (e_A z)`.
 * `TauCeti.ReadsAt.map_mem_of_mem`: `π` maps `Ô` into `O`.
+* `TauCeti.ReadsAt.mem_integralAdeles_iff_mem_sIntegralAdeles`: a finite adele `x` is integral
+  exactly when it is integral outside `A` and `π x ∈ O`.
 * `TauCeti.ReadsAt.forall_addChar_mul_eq_one_iff`: if `Ô` is self-dual for `ψ₀`, then `ψ_F` has
   conductor `O`.
 * `TauCeti.ReadsAt.commute`: `F` is commutative.
@@ -192,6 +194,16 @@ include h in
 /-- `π` maps integral finite adeles into `O`. -/
 theorem map_mem_of_mem {x : FiniteAdeleRing R K} (hx : x ∈ integralAdeles R K) : π x ∈ O :=
   (h.mem_iff x).2 (mul_mem (indicatorOne_mem_integralAdeles A) hx)
+
+include h in
+/-- **Integrality read in two parts**: if `π` reads `A`, a finite adele `x` is integral exactly when
+it is integral at every place outside `A` and `π x ∈ O`. -/
+theorem mem_integralAdeles_iff_mem_sIntegralAdeles {x : FiniteAdeleRing R K} :
+    x ∈ integralAdeles R K ↔ x ∈ sIntegralAdeles R K A ∧ π x ∈ O := by
+  rw [h.mem_iff, indicatorOne_mul_mem_integralAdeles_iff, mem_integralAdeles, mem_sIntegralAdeles]
+  refine ⟨fun hx ↦ ⟨fun v _ ↦ hx v, fun v _ ↦ hx v⟩, fun hx v ↦ ?_⟩
+  by_cases hv : v ∈ A
+  exacts [hx.2 v hv, hx.1 v hv]
 
 /-- **`ψ_F` has conductor `O`**: if `Ô` is self-dual for `ψ₀`, then `ψ_F (t s) = 1` for every
 `s ∈ O` exactly when `t ∈ O`. -/
