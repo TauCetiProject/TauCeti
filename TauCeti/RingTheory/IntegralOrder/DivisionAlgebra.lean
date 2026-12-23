@@ -11,11 +11,15 @@ public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.Algebra.Quaternion.Integral
 public import TauCeti.RingTheory.IntegralOrder.Maximal
+import Mathlib.Algebra.Ring.Action.ConjAct
+import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.RingTheory.Filtration
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Quaternion.ReducedTrace
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IsIntegral
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 import TauCeti.RingTheory.Flat.ResidueBasis
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # The maximal order of a division algebra over a complete discrete valuation ring
@@ -45,6 +49,9 @@ used only for the finiteness.
 * `TauCeti.IntegralOrder.isIntegral_or_isIntegral_of_mul_eq_one`: of two inverse elements of `D` one
   is integral.
 * `TauCeti.IntegralOrder.isIntegral_iff_isIntegral_norm`: `x` is integral iff `N(x)` is.
+* `TauCeti.IntegralOrder.le_integralElements_iff_isIntegral`: `integralElements R K D` is the
+  largest subalgebra of `D` that is integral over `R`.
+* `TauCeti.IntegralOrder.IsOrder.le_integralElements`: it contains every order.
 * `TauCeti.IntegralOrder.units_conj_mem_integralElements_iff`: `integralElements R K D` is stable
   under conjugation.
 * `TauCeti.IntegralOrder.isMaximalOrder_iff_eq_integralElements`: over a complete discrete valuation
@@ -74,16 +81,18 @@ variable {R : Type*} (K : Type*) {D : Type*} [CommRing R] [IsDomain R] [IsDiscre
 
 include K
 
+omit [FiniteDimensional K D] in
 open scoped IsMulCommutative in
-/-- **The valuation property.** Let `D` be a finite-dimensional division algebra over the fraction
-field `K` of a henselian discrete valuation ring `R`. If `x * y = 1` in `D`, then `x` or `y` is
-integral over `R`. -/
-theorem isIntegral_or_isIntegral_of_mul_eq_one {x y : D} (h : x * y = 1) :
+/-- **The valuation property.** Let `D` be an algebraic division algebra over the fraction field `K`
+of a henselian discrete valuation ring `R`, not necessarily of finite dimension. If `x * y = 1` in
+`D`, then `x` or `y` is integral over `R`. -/
+theorem isIntegral_or_isIntegral_of_mul_eq_one [Algebra.IsAlgebraic K D] {x y : D} (h : x * y = 1) :
     IsIntegral R x ∨ IsIntegral R y := by
   -- `L = K[x]` is a finite field extension of `K`, and its integral closure of `R` is a
   -- valuation ring
   let L := Algebra.adjoin K {x}
-  have : FiniteDimensional K L := inferInstanceAs (FiniteDimensional K (Subalgebra.toSubmodule L))
+  have : FiniteDimensional K L :=
+    .of_fg (Algebra.IsAlgebraic.isAlgebraic (R := K) x).isIntegral.fg_adjoin_singleton
   let : Field L := fieldOfFiniteDimensional K L
   have : IsScalarTower R K L :=
     .of_algebraMap_eq fun r ↦ Subtype.ext (IsScalarTower.algebraMap_apply R K D r)
@@ -177,26 +186,32 @@ variable {R D}
 theorem mem_integralElements {x : D} : x ∈ integralElements R K D ↔ IsIntegral R x :=
   Iff.rfl
 
+/-- **The largest integral subalgebra.** A subalgebra of `D` lies in `integralElements R K D`
+exactly when it is integral over `R`. -/
+theorem le_integralElements_iff_isIntegral {S : Subalgebra R D} :
+    S ≤ integralElements R K D ↔ Algebra.IsIntegral R S :=
+  ⟨fun h ↦ ⟨fun x ↦ (isIntegral_algHom_iff S.val Subtype.val_injective).1 (h x.property)⟩,
+    fun h x hx ↦ (h.isIntegral ⟨x, hx⟩).map S.val⟩
+
+variable {K} in
+/-- Every `R`-order of `D` lies in the valuation ring of `D`. -/
+theorem IsOrder.le_integralElements {Λ : Subalgebra R D} (h : IsOrder K Λ) :
+    Λ ≤ integralElements R K D :=
+  have := h.finite
+  (le_integralElements_iff_isIntegral K).2 (.of_finite R Λ)
+
 /-- **The valuation ring is stable under conjugation**: every unit of `D` normalizes it. -/
 theorem units_conj_mem_integralElements_iff (u : Dˣ) {x : D} :
     ↑u * x * ↑u⁻¹ ∈ integralElements R K D ↔ x ∈ integralElements R K D := by
-  have h : Algebra.norm K (↑u * x * ↑u⁻¹ : D) = Algebra.norm K x := by
-    rw [map_mul, map_mul, mul_right_comm, ← map_mul, u.mul_inv, map_one, one_mul]
-  rw [mem_integralElements, mem_integralElements, isIntegral_iff_isIntegral_norm K, h,
-    ← isIntegral_iff_isIntegral_norm K]
-
-omit [IsDiscreteValuationRing R] [HenselianRing R (maximalIdeal R)] [IsDomain D] in
-/-- Every element of `D` has a nonzero multiple by an element of `R` that is integral. -/
-private theorem exists_isIntegral_smul (x : D) : ∃ c : R, c ≠ 0 ∧ IsIntegral R (c • x) := by
-  have := IsLocalization.isAlgebraic K (nonZeroDivisors R)
-  have := Algebra.IsAlgebraic.trans R K D
-  exact (Algebra.IsAlgebraic.isAlgebraic (R := R) x).exists_integral_multiple
+  simpa only [mem_integralElements, MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def,
+    ConjAct.ofConjAct_toConjAct] using
+    isIntegral_algEquiv (MulSemiringAction.toAlgEquiv R D (ConjAct.toConjAct u)) (x := x)
 
 /-- The integral elements of `D` span `D` over `K`. -/
 theorem span_integralElements_eq_top :
     Submodule.span K (integralElements R K D : Set D) = ⊤ := by
   refine eq_top_iff.2 fun x _ ↦ ?_
-  obtain ⟨c, hc, hcx⟩ := exists_isIntegral_smul (R := R) K x
+  obtain ⟨c, hc, hcx⟩ := ((IsAlgebraic.of_finite K x).restrictScalars R).exists_integral_multiple
   have hc' : algebraMap R K c ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hc
   rw [← inv_smul_smul₀ hc' x, algebraMap_smul]
   exact Submodule.smul_mem _ _ (Submodule.subset_span hcx)
@@ -207,7 +222,8 @@ instance isHausdorff_integralElements :
   refine ⟨fun x hx ↦ by_contra fun hx0 ↦ ?_⟩
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
   obtain ⟨u, hu⟩ := FiniteDimensional.isUnit K (x := (x : D)) fun h ↦ hx0 (Subtype.ext h)
-  obtain ⟨c, hc0, hc⟩ := exists_isIntegral_smul (R := R) K (↑u⁻¹ : D)
+  obtain ⟨c, hc0, hc⟩ :=
+    ((IsAlgebraic.of_finite K (↑u⁻¹ : D)).restrictScalars R).exists_integral_multiple
   -- if `x = ϖ ^ n z`, then `c / ϖ ^ n = (c x⁻¹) z` is integral, so `ϖ ^ n` divides `c`
   have key (n : ℕ) : c ∈ maximalIdeal R ^ n := by
     have h := SModEq.zero.mp (hx n)
@@ -221,15 +237,13 @@ instance isHausdorff_integralElements :
       exact congrArg Subtype.val hz
     have hcz : algebraMap K D (algebraMap R K c / algebraMap R K (ϖ ^ n)) =
         c • (↑u⁻¹ : D) * z := by
-      rw [hzu, mul_smul_comm, smul_mul_assoc, u.inv_mul, ← algebraMap_smul K c, smul_smul,
-        ← Algebra.algebraMap_eq_smul_one, div_eq_inv_mul]
+      rw [hzu, ← algebraMap_smul K c, smul_mul_smul_comm, u.inv_mul, div_eq_mul_inv,
+        Algebra.algebraMap_eq_smul_one]
     have hint : IsIntegral R (algebraMap R K c / algebraMap R K (ϖ ^ n)) := by
       rw [← isIntegral_algebraMap_iff (B := D), hcz]
       exact (integralElements R K D).mul_mem hc z.property
-    obtain ⟨r, hr⟩ := IsIntegrallyClosed.isIntegral_iff.1 hint
     rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
-    refine ⟨r, IsFractionRing.injective R K ?_⟩
-    rw [map_mul, hr, mul_div_cancel₀ _ hp]
+    exact dvd_of_isIntegral_div (pow_ne_zero n hϖ.ne_zero) hint
   have hbot := Ideal.iInf_pow_eq_bot_of_isLocalRing (maximalIdeal R) Ideal.IsPrime.ne_top'
   exact hc0 (by simpa [hbot] using Ideal.mem_iInf.2 key)
 
@@ -262,7 +276,7 @@ ring with fraction field `K`, and let `D` be a finite-dimensional division algeb
 the elements of `D` that are integral over `R` form a maximal `R`-order, and it is the only one. -/
 theorem isMaximalOrder_iff_eq_integralElements {Λ : Subalgebra R D} :
     IsMaximalOrder K Λ ↔ Λ = integralElements R K D :=
-  maximal_iff_eq (isOrder_integralElements K) fun _ hΓ _ hx ↦ hΓ.isIntegral hx
+  maximal_iff_eq (isOrder_integralElements K) fun _ hΓ ↦ hΓ.le_integralElements
 
 end Complete
 
@@ -274,22 +288,14 @@ open _root_.QuaternionAlgebra IntegralOrder
 
 open scoped Quaternion
 
-/-- A quaternion algebra over a field has no zero divisors exactly when its norm form is
-anisotropic. -/
-theorem isDomain_iff_anisotropic_normForm {K : Type*} [Field K] {c₁ c₂ c₃ : K} :
-    IsDomain ℍ[K,c₁,c₂,c₃] ↔ (normForm c₁ c₂ c₃).Anisotropic := by
-  rw [anisotropic_normForm_iff]
-  refine ⟨fun _ _ ↦ FiniteDimensional.isUnit K, fun h ↦ ?_⟩
-  let : DivisionRing ℍ[K,c₁,c₂,c₃] :=
-    DivisionRing.ofIsUnitOrEqZero fun x ↦ or_iff_not_imp_right.2 (h x)
-  infer_instance
-
 variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Field K]
   [Algebra R K] [IsFractionRing R K] {c₁ c₂ c₃ : K} [IsDomain ℍ[K,c₁,c₂,c₃]]
+  [alg : Algebra R ℍ[K,c₁,c₂,c₃]] [tower : @IsScalarTower R K ℍ[K,c₁,c₂,c₃] _ _ alg.toSMul]
 
 /-- **Integrality by the reduced norm.** Over a henselian discrete valuation ring `R`, an element of
 a quaternion division algebra is integral exactly when its reduced norm lies in `R`. The residue
-characteristic may be `2`. -/
+characteristic may be `2`. The `R`-algebra structure may be any one compatible with the `K`-algebra
+structure. -/
 theorem isIntegral_iff_normForm_mem_range [HenselianRing R (maximalIdeal R)]
     {x : ℍ[K,c₁,c₂,c₃]} : IsIntegral R x ↔ normForm c₁ c₂ c₃ x ∈ (algebraMap R K).range := by
   refine ⟨fun h ↦ (isIntegral_iff_mem_range.1 h).2, fun ⟨r, hr⟩ ↦ ?_⟩
@@ -299,21 +305,21 @@ theorem isIntegral_iff_normForm_mem_range [HenselianRing R (maximalIdeal R)]
   refine (isIntegral_or_isIntegral_of_mul_eq_one K u.mul_inv).elim id fun hu ↦ ?_
   -- `u = nrd(u) star(u⁻¹)`, and `star(u⁻¹)` has the reduced trace and norm of `u⁻¹`
   have hstar : IsIntegral R (star (↑u⁻¹ : ℍ[K,c₁,c₂,c₃])) := by
-    rw [isIntegral_iff_mem_range] at hu ⊢
-    rw [normForm_star]
-    refine ⟨?_, hu.2⟩
-    convert hu.1 using 1
-    simp only [re_star, imI_star]
-    ring
-  have h : (u : ℍ[K,c₁,c₂,c₃]) = r • star (↑u⁻¹ : ℍ[K,c₁,c₂,c₃]) := by
-    rw [← algebraMap_smul K r, hr, ← coe_mul_eq_smul, ← self_mul_star, mul_assoc, ← star_mul,
-      u.inv_mul, star_one, mul_one]
-  rw [h]
-  exact hstar.smul r
+    rw [isIntegral_iff_mem_range, ← reducedTrace_apply] at hu ⊢
+    rwa [reducedTrace_star, normForm_star]
+  have h : (u : ℍ[K,c₁,c₂,c₃]) =
+      (normForm c₁ c₂ c₃ u : ℍ[K,c₁,c₂,c₃]) * star (↑u⁻¹ : ℍ[K,c₁,c₂,c₃]) := by
+    rw [← self_mul_star, mul_assoc, ← star_mul]
+    simp
+  have hr' : (normForm c₁ c₂ c₃ u : ℍ[K,c₁,c₂,c₃]) = algebraMap R ℍ[K,c₁,c₂,c₃] r := by
+    rw [IsScalarTower.algebraMap_apply R K ℍ[K,c₁,c₂,c₃], hr, coe_algebraMap]
+  rw [h, hr']
+  exact IntegralOrder.isIntegral_mul K isIntegral_algebraMap hstar
 
 /-- **The unique maximal order of a quaternion division algebra.** Over a complete discrete
 valuation ring `R`, a subalgebra of a quaternion division algebra is a maximal `R`-order exactly
-when it is `{x | nrd(x) ∈ R}`. -/
+when it is `{x | nrd(x) ∈ R}`. The `R`-algebra structure may be any one compatible with the
+`K`-algebra structure. -/
 theorem isMaximalOrder_iff_forall_mem_iff [IsAdicComplete (maximalIdeal R) R]
     {Λ : Subalgebra R ℍ[K,c₁,c₂,c₃]} :
     IsMaximalOrder K Λ ↔ ∀ x, x ∈ Λ ↔ normForm c₁ c₂ c₃ x ∈ (algebraMap R K).range := by

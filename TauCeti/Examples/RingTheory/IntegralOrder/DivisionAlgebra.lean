@@ -9,9 +9,8 @@ public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.NumberTheory.LocalField.Henselian
+public import TauCeti.NumberTheory.LocalField.Quaternion.Examples
 public import TauCeti.RingTheory.IntegralOrder.DivisionAlgebra
-import TauCeti.Algebra.Quaternion.SplittingCriterion
-import TauCeti.NumberTheory.LocalField.Quaternion.Examples
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
@@ -49,21 +48,13 @@ example (F : Type*) [Field F] [NumberField F] (v : HeightOneSpectrum (𝓞 F))
     IsMaximalOrder (v.adicCompletion F) Λ ↔
       ∀ x, x ∈ Λ ↔ normForm a 0 b x ∈
         (algebraMap (v.adicCompletionIntegers F) (v.adicCompletion F)).range := by
-  have := QuaternionAlgebra.isDomain_iff_anisotropic_normForm.2 h
+  have := (isDomain_iff_anisotropic_normForm _ _ _).2 h
   have : IsAdicComplete (maximalIdeal (v.adicCompletionIntegers F)) (v.adicCompletionIntegers F) :=
     (v.isAdic_maximalIdeal_adicCompletionIntegers (K := F)).isAdicComplete_iff.mpr
       ⟨inferInstance, inferInstance⟩
   exact QuaternionAlgebra.isMaximalOrder_iff_forall_mem_iff
 
 /-! ### Hamilton's quaternions over `ℚ_2` -/
-
-/-- Hamilton's quaternions over `ℚ_2` have no zero divisors. -/
-instance isDomain_hamilton_padicTwo : IsDomain ℍ[ℚ_[2],-1,-1] := by
-  rw [QuaternionAlgebra.isDomain_iff_anisotropic_normForm]
-  by_contra h
-  have h2 := (QuaternionAlgebra.nonempty_algEquiv_matrix_iff_not_anisotropic_normForm
-    (-1 : ℚ_[2]ˣ) (-1)).2 (by simpa using h)
-  exact (Padic.nonempty_algEquiv_matrix_neg_one_neg_one_iff (p := 2)).1 (by simpa using h2) rfl
 
 -- `(1 + i + j + k) / 2` lies in the maximal order.
 example : (⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩ : ℍ[ℚ_[2],-1,-1]) ∈
