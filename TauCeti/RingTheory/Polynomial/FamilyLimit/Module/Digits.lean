@@ -242,12 +242,9 @@ private theorem exists_mem_degreeLT_mk_eq (x : PolyFamilyLimitModule g (Polynomi
   rw [coe_degreeLTEquiv_symm_apply, ← quotientSMulTopEquivPi_symm_apply (hp.monic n),
     LinearEquiv.symm_apply_apply]
   -- The coordinates at `i` and `j` are reductions of a common coordinate at some `k`.
-  obtain ⟨a, ha⟩ := hp.exists_dvd_chain i
-  obtain ⟨b, hb⟩ := hp.exists_dvd_chain j
-  obtain ⟨k, hk⟩ := hp.exists_chain_dvd (max a b)
-  rw [← factor_proj ((ha.trans (hp.dvd_of_le (le_max_left a b))).trans hk) x,
-    ← factor_proj ((hb.trans (hp.dvd_of_le (le_max_right a b))).trans hk) x,
-    Submodule.factor_comp_apply, Submodule.factor_comp_apply]
+  obtain ⟨k, hik, hjk⟩ := hp.directed i j
+  rw [← factor_proj hik x, ← factor_proj hjk x, Submodule.factor_comp_apply,
+    Submodule.factor_comp_apply]
 
 private theorem ofDigits_surjective : Function.Surjective (ofDigits M hp) := by
   intro x
