@@ -58,7 +58,7 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
 * `TauCeti.SmoothCollar.boundary_subset_range`: its image contains the boundary.
 * `TauCeti.SmoothCollar.apply_mem_interior_iff`: a point is sent to the interior exactly when its
   depth is nonzero.
-* `TauCeti.SmoothCollar.prod_notMem_boundary_prod_iff`: a pair of points of two collars lies off
+* `TauCeti.SmoothCollar.prodMk_notMem_boundary_prod_iff`: a pair of points of two collars lies off
   the corner exactly when one of their depths is nonzero.
 * `TauCeti.SmoothCollar.apply_mem_of_isClopen`: a smooth collar keeps the depth segment over a
   boundary point inside every clopen set containing that point.
@@ -295,7 +295,7 @@ variable {m : ℕ} {N : Type*} [TopologicalSpace N] [ChartedSpace (EuclideanHalf
 
 /-- A pair of points of two collars lies off the corner `∂M × ∂N` exactly when one of their
 collar depths is nonzero. -/
-theorem prod_notMem_boundary_prod_iff
+theorem prodMk_notMem_boundary_prod_iff
     (x : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1)
     (y : ↥((𝓡∂ (m + 1)).boundary N) × normalIioOpens 1) :
     (c x, d y) ∉ ((𝓡∂ (n + 1)).boundary M) ×ˢ ((𝓡∂ (m + 1)).boundary N) ↔

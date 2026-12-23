@@ -31,13 +31,13 @@ The orientation is glued (`TauCeti.Manifold.Orientation.glue`) from two pieces:
 
 ## Main definitions
 
-* `TauCeti.roundedProdOrientation o₁ o₂`: the product orientation `o₁ × o₂` of `M × N`, indexed
+* `TauCeti.reindexedProdOrientation o₁ o₂`: the product orientation `o₁ × o₂` of `M × N`, indexed
   like the rounded product, by `Fin (p + q + 1 + 1)`.
 * `TauCeti.roundedOrientation c d hk o₁ o₂`: the orientation of the rounded product.
 
 ## Main results
 
-* `TauCeti.roundedProdOrientation_def`, `TauCeti.orientationAt_roundedProdOrientation`: the
+* `TauCeti.reindexedProdOrientation_def`, `TauCeti.orientationAt_reindexedProdOrientation`: the
   reindexed product orientation and its tangent orientations.
 * `TauCeti.isOrientationPreservingAt_id_roundedOrientation`: off the corner, the identity
   preserves orientations from the rounded orientation to the product orientation.
@@ -145,45 +145,51 @@ variable [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N]
   (o₂ : Manifold.Orientation (𝓡∂ (q + 1)) N (Fin (q + 1)))
 
 /-- The product orientation of `M × N`, indexed like the rounded product. -/
-def roundedProdOrientation :
+def reindexedProdOrientation :
     Manifold.Orientation ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) (M × N) (Fin (p + q + 1 + 1)) :=
+  -- Two reindexings, through the index type `Fin (p + q + (1 + 1))` of the corner orientation, so
+  -- that the corner-chart comparison `isOrientationPreservingAt_roundedCorner` ends with
+  -- `h.reindex _`.
   ((o₁.prod o₂).reindex (finCongr (by omega : p + 1 + (q + 1) = p + q + (1 + 1)))).reindex
     (finCongr (by omega))
 
 /-- The product orientation indexed like the rounded product is the product orientation `o₁ × o₂`
 of `M × N`, reindexed. -/
-theorem roundedProdOrientation_def :
-    roundedProdOrientation o₁ o₂ =
+theorem reindexedProdOrientation_def :
+    reindexedProdOrientation o₁ o₂ =
       (o₁.prod o₂).reindex (finCongr (by omega : p + 1 + (q + 1) = p + q + 1 + 1)) := by
-  rw [roundedProdOrientation, reindex_reindex]
+  rw [reindexedProdOrientation, reindex_reindex]
+  -- `(finCongr _).trans (finCongr _)` and `finCongr _` agree definitionally.
   rfl
 
 /-- The tangent orientation of the product orientation indexed like the rounded product. -/
 @[simp]
-theorem orientationAt_roundedProdOrientation (x : M × N) :
-    (roundedProdOrientation o₁ o₂).orientationAt x =
+theorem orientationAt_reindexedProdOrientation (x : M × N) :
+    (reindexedProdOrientation o₁ o₂).orientationAt x =
       _root_.Orientation.reindex ℝ (TangentSpace ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) x)
         (finCongr (by omega : p + 1 + (q + 1) = p + q + 1 + 1))
         (_root_.Orientation.prod (o₁.orientationAt x.1) (o₂.orientationAt x.2)
           (by simp)
           (by simp)) := by
-  rw [roundedProdOrientation_def, orientationAt_reindex, orientationAt_prod]
+  rw [reindexedProdOrientation_def, orientationAt_reindex, orientationAt_prod]
+  -- The tangent space of `M × N` is definitionally the product of the tangent spaces of `M` and
+  -- `N`, with its module structures.
   rfl
 
 /-- Reversing the first factor reverses the reindexed product orientation of `M × N` in the
 product atlas. -/
 @[simp]
-theorem roundedProdOrientation_neg_left :
-    roundedProdOrientation (-o₁) o₂ = -roundedProdOrientation o₁ o₂ := by
-  simp only [roundedProdOrientation, Manifold.Orientation.prod_neg_left,
+theorem reindexedProdOrientation_neg_left :
+    reindexedProdOrientation (-o₁) o₂ = -reindexedProdOrientation o₁ o₂ := by
+  simp only [reindexedProdOrientation, Manifold.Orientation.prod_neg_left,
     Manifold.Orientation.reindex_neg]
 
 /-- Reversing the second factor reverses the reindexed product orientation of `M × N` in the
 product atlas. -/
 @[simp]
-theorem roundedProdOrientation_neg_right :
-    roundedProdOrientation o₁ (-o₂) = -roundedProdOrientation o₁ o₂ := by
-  simp only [roundedProdOrientation, Manifold.Orientation.prod_neg_right,
+theorem reindexedProdOrientation_neg_right :
+    reindexedProdOrientation o₁ (-o₂) = -reindexedProdOrientation o₁ o₂ := by
+  simp only [reindexedProdOrientation, Manifold.Orientation.prod_neg_right,
     Manifold.Orientation.reindex_neg]
 
 /-- The orientation of the domain of the corner chart: the product of the boundary orientations
@@ -212,7 +218,7 @@ private theorem isOrientationPreservingAt_roundedCorner
     {y : (↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N)) × roundedSquare}
     (hy : ((roundedSquareHomeomorph.symm y.2).1 : EuclideanHalfSpace 1).val 0 ≠ 0 ∨
       ((roundedSquareHomeomorph.symm y.2).2 : EuclideanHalfSpace 1).val 0 ≠ 0) :
-    IsOrientationPreservingAt (cornerOrientation o₁ o₂) (roundedProdOrientation o₁ o₂)
+    IsOrientationPreservingAt (cornerOrientation o₁ o₂) (reindexedProdOrientation o₁ o₂)
       (roundedCorner c d) y := by
   set o₁' := if Even p then -o₁ else o₁
   set o₂' := if Even q then -o₂ else o₂
@@ -293,7 +299,7 @@ private def offCornerOrientation :
     Manifold.Orientation (𝓡∂ (p + q + 1 + 1)) (offCornerOpens p q M N) (Fin (p + q + 1 + 1)) :=
   letI := roundedChartedSpace c d
   haveI := (isManifold_roundedChartedSpace c d).of_le hk
-  (roundedProdOrientation o₁ o₂).pullback (f := (Subtype.val : offCornerOpens p q M N → M × N))
+  (reindexedProdOrientation o₁ o₂).pullback (f := (Subtype.val : offCornerOpens p q M N → M × N))
     (fun z ↦ (isLocalDiffeomorphAt_val_offCornerOpens c d hk z).contMDiffAt)
     (fun z ↦ (isLocalDiffeomorphAt_val_offCornerOpens c d hk z).isInvertible_mfderiv one_ne_zero)
     (by simp)
@@ -347,7 +353,7 @@ private theorem map_orientationAt_offCornerOpens_eq (x : offCornerOpens p q M N)
   have h : roundedCorner c d y ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) := hyP
   rw [roundedCorner_apply] at h
   exact isOrientationPreservingAt_roundedCorner c d hk o₁ o₂
-    ((c.prod_notMem_boundary_prod_iff d (y.1.1, _) (y.1.2, _)).1 h)
+    ((c.prodMk_notMem_boundary_prod_iff d (y.1.1, _) (y.1.2, _)).1 h)
 
 omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N]
   [IsManifold (𝓡∂ (p + 1)) k M] [IsManifold (𝓡∂ (q + 1)) k N] in
@@ -382,7 +388,7 @@ theorem isOrientationPreservingAt_id_roundedOrientation {z : M × N}
     (hz : z ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N)) :
     letI := roundedChartedSpace c d
     haveI := (isManifold_roundedChartedSpace c d).of_le hk
-    IsOrientationPreservingAt (roundedOrientation c d hk o₁ o₂) (roundedProdOrientation o₁ o₂)
+    IsOrientationPreservingAt (roundedOrientation c d hk o₁ o₂) (reindexedProdOrientation o₁ o₂)
       id z := by
   let _ := roundedChartedSpace c d
   have := (isManifold_roundedChartedSpace c d).of_le hk
@@ -403,7 +409,7 @@ theorem eq_roundedOrientation_iff :
     ∀ o : Manifold.Orientation (𝓡∂ (p + q + 1 + 1)) (M × N) (Fin (p + q + 1 + 1)),
       o = roundedOrientation c d hk o₁ o₂ ↔
         ∀ z ∈ (𝓡∂ (p + 1)).interior M ×ˢ (𝓡∂ (q + 1)).interior N,
-          IsOrientationPreservingAt o (roundedProdOrientation o₁ o₂) id z := by
+          IsOrientationPreservingAt o (reindexedProdOrientation o₁ o₂) id z := by
   let _ := roundedChartedSpace c d
   have := (isManifold_roundedChartedSpace c d).of_le hk
   have hint : ∀ z ∈ (𝓡∂ (p + 1)).interior M ×ˢ (𝓡∂ (q + 1)).interior N,
@@ -436,7 +442,7 @@ theorem roundedOrientation_neg_left :
   let _ := roundedChartedSpace c d
   have := (isManifold_roundedChartedSpace c d).of_le hk
   refine ((eq_roundedOrientation_iff c d hk (-o₁) o₂ _).2 fun z hz ↦ ?_).symm
-  rw [roundedProdOrientation_neg_left, isOrientationPreservingAt_neg_left,
+  rw [reindexedProdOrientation_neg_left, isOrientationPreservingAt_neg_left,
     isOrientationReversingAt_neg_right]
   exact (eq_roundedOrientation_iff c d hk o₁ o₂ _).1 rfl z hz
 
@@ -449,7 +455,7 @@ theorem roundedOrientation_neg_right :
   let _ := roundedChartedSpace c d
   have := (isManifold_roundedChartedSpace c d).of_le hk
   refine ((eq_roundedOrientation_iff c d hk o₁ (-o₂) _).2 fun z hz ↦ ?_).symm
-  rw [roundedProdOrientation_neg_right, isOrientationPreservingAt_neg_left,
+  rw [reindexedProdOrientation_neg_right, isOrientationPreservingAt_neg_left,
     isOrientationReversingAt_neg_right]
   exact (eq_roundedOrientation_iff c d hk o₁ o₂ _).1 rfl z hz
 
