@@ -37,7 +37,8 @@ namespace TauCeti.VectorValuedModularForm
 
 variable {d : ℕ}
 
-/-- The periodic component in a fixed invertible cusp basis and exponent gauge. -/
+/-- The `i`-th component in cusp basis `B`, multiplied by the exponential gauge
+`exp(-2πi λᵢ τ)`. -/
 def gaugedComponent (B : (Fin d → ℂ) ≃ₗ[ℂ] (Fin d → ℂ)) (exponents : Fin d → ℂ)
     (F : ℍ → Fin d → ℂ) (i : Fin d) : ℍ → ℂ :=
   fun τ ↦ Complex.exp (-(2 * Real.pi * Complex.I) * exponents i * (τ : ℂ)) * B (F τ) i
@@ -91,7 +92,8 @@ theorem gaugedComponent_mul (B : (Fin d → ℂ) ≃ₗ[ℂ] (Fin d → ℂ)) (e
   ext τ
   simp [gaugedComponent, mul_left_comm]
 
-/-- Holomorphy, full modular covariance and the actual meromorphic cusp gauge. -/
+/-- Componentwise holomorphy, weight-`k` covariance under `ρ`, `1`-periodicity of each gauged
+component, and meromorphy of its cusp function at `0`. -/
 def WeakFunctionProperties
     (ρ : Representation ℂ SL(2, ℤ) (Fin d → ℂ)) (k : ℤ)
     (B : (Fin d → ℂ) ≃ₗ[ℂ] (Fin d → ℂ)) (exponents : Fin d → ℂ)
