@@ -10,10 +10,10 @@ public import Mathlib.Topology.Order.LeftRightNhds
 public import Mathlib.Topology.Order.WithTop
 
 /-!
-# Points isolated from the right and approximations of `⊤` in `WithTop`
+# Points isolated from the right, approximations of `⊤` and countable cuts in `WithTop`
 
 Random times take values in `WithTop ι` for a linearly ordered time set `ι` with the order
-topology. This file collects two order-topological facts about `WithTop ι` that are used to
+topology. This file collects three order-topological facts about `WithTop ι` that are used to
 handle time sets which are not densely ordered or have a greatest element, such as `ℕ` or a
 closed interval.
 
@@ -25,11 +25,14 @@ closed interval.
   enough to `⊤` is at least `T n`. When `ι` is nonempty without a greatest element, `T` is the
   image of a sequence of `ι` tending to `atTop`; when `ι` is empty or has a greatest element, `⊤`
   is isolated in `WithTop ι` and `T` is constantly `⊤`.
+* `WithTop.exists_countable_forall_lt_exists_mem`: if `ι` is second-countable, countably many
+  points of `ι` suffice to separate `s : ι` from `t : WithTop ι` whenever `s < t`, by a point `q`
+  with `s ≤ q < t`.
 -/
 
 public section
 
-open Filter Set
+open Filter Set TopologicalSpace
 open scoped Topology
 
 namespace WithTop
@@ -68,5 +71,24 @@ theorem exists_seq_tendsto_top_eventually_le [LinearOrder ι] [TopologicalSpace 
     obtain ⟨T, -, hT⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
     exact ⟨fun n ↦ T n, tendsto_coe_atTop.comp hT,
       fun n ↦ (lt_mem_nhds (coe_lt_top (T n))).mono fun _ ↦ le_of_lt⟩
+
+/-- In a second-countable linear order `ι` with the order topology there is a countable set `S`
+such that, whenever `s : ι` is less than `t : WithTop ι`, some `q ∈ S` satisfies `s ≤ q < t`. -/
+theorem exists_countable_forall_lt_exists_mem (ι : Type*) [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [SecondCountableTopology ι] :
+    ∃ S : Set ι, S.Countable ∧ ∀ (s : ι) (t : WithTop ι), s < t → ∃ q ∈ S, s ≤ q ∧ q < t := by
+  obtain ⟨D, hDc, hDd, -, htop⟩ := exists_countable_dense_bot_top ι
+  have hcoe (s t : ι) (hst : s < t) : ∃ q ∈ D ∪ {s | ∃ t, s ⋖ t}, s ≤ q ∧ q < t := by
+    by_cases hst' : s ⋖ t
+    · exact ⟨s, Or.inr ⟨t, hst'⟩, le_rfl, hst⟩
+    · obtain ⟨q, hqD, hsq, hqt⟩ := hDd.exists_mem_open isOpen_Ioo
+        ((not_covBy_iff_exists_mem_Ioo hst).mp hst')
+      exact ⟨q, Or.inl hqD, hsq.le, hqt⟩
+  refine ⟨D ∪ {s | ∃ t, s ⋖ t}, hDc.union countable_setOfPred_covBy_right, fun s t hst ↦ ?_⟩
+  induction t with
+  | coe t => simpa using hcoe s t (coe_lt_coe.1 hst)
+  | top =>
+    obtain ⟨q, hq, hsq⟩ := hDd.exists_ge' htop s
+    exact ⟨q, Or.inl hq, hsq, coe_lt_top q⟩
 
 end WithTop

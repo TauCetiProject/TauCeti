@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Topology.Order.WithTop
 
 /-!
 # Stochastic intervals
@@ -271,15 +272,7 @@ variable {Ω ι : Type*} {m : MeasurableSpace Ω}
 theorem IsStoppingTime.measurableSet_predictable_lt_inter (hσ : IsStoppingTime ℱ σ)
     {A : Set Ω} (hA : MeasurableSet[hσ.measurableSpace] A) :
     MeasurableSet[ℱ.predictable] {p : ι × Ω | σ p.2 < p.1 ∧ p.2 ∈ A} := by
-  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ι
-  let S := D ∪ {s : ι | ∃ t, s ⋖ t}
-  have hSc : S.Countable := hDc.union countable_setOfPred_covBy_right
-  have hS (s t : ι) (hst : s < t) : ∃ q ∈ S, s ≤ q ∧ q < t := by
-    by_cases hst' : s ⋖ t
-    · exact ⟨s, Or.inr ⟨t, hst'⟩, le_rfl, hst⟩
-    · obtain ⟨q, hqD, hsq, hqt⟩ := hDd.exists_mem_open isOpen_Ioo
-        ((not_covBy_iff_exists_mem_Ioo hst).mp hst')
-      exact ⟨q, Or.inl hqD, hsq.le, hqt⟩
+  obtain ⟨S, hSc, hS⟩ := WithTop.exists_countable_forall_lt_exists_mem ι
   have he : {p : ι × Ω | σ p.2 < p.1 ∧ p.2 ∈ A} =
       ⋃ q ∈ S, Ioi q ×ˢ (A ∩ {ω | σ ω ≤ q}) := by
     ext p
@@ -287,8 +280,8 @@ theorem IsStoppingTime.measurableSet_predictable_lt_inter (hσ : IsStoppingTime 
     constructor
     · rintro ⟨hp, hA⟩
       obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp (ne_top_of_lt hp)
-      obtain ⟨q, hqS, hsq, hqt⟩ := hS s p.1 (WithTop.coe_lt_coe.mp (hs ▸ hp))
-      exact ⟨q, hqS, hqt, hA, hs ▸ WithTop.coe_le_coe.mpr hsq⟩
+      obtain ⟨q, hqS, hsq, hqt⟩ := hS s p.1 (hs ▸ hp)
+      exact ⟨q, hqS, WithTop.coe_lt_coe.mp hqt, hA, hs ▸ WithTop.coe_le_coe.mpr hsq⟩
     · rintro ⟨q, _, hqt, hA, hsq⟩
       exact ⟨hsq.trans_lt (WithTop.coe_lt_coe.mpr hqt), hA⟩
   rw [he]
