@@ -43,7 +43,7 @@ variable {K V I Γ₀ : Type*} [AddCommGroup V] [LinearOrderedCommGroupWithZero 
 
 section CommRing
 
-variable [CommRing K] [Module K V] {v : Valuation K Γ₀} {b : Basis I K V}
+variable [CommRing K] [Module K V] {v : Valuation K Γ₀} (b : Basis I K V)
 
 /-- If the coordinates in `C` of `x k - b k` have valuation less than `1` for `k ∈ C`, then a bound
 for the valuations of the coordinates in `C` of `∑ k ∈ C, a k • x k` is a bound for the valuations
@@ -73,7 +73,7 @@ end CommRing
 
 section Field
 
-variable [Field K] [Module K V] {v : Valuation K Γ₀} {b : Basis I K V}
+variable [Field K] [Module K V] {v : Valuation K Γ₀} (b : Basis I K V)
 
 /-- Vectors `x c`, `c ∈ C`, are linearly independent if the coordinates in `C` of the `x c - b c`
 have valuation less than `1`. -/
@@ -82,7 +82,7 @@ theorem linearIndepOn_of_valuation_repr_sub_lt_one
   rw [linearIndepOn_finset_iff]
   intro a ha i hi
   refine v.zero_iff.mp (le_antisymm
-    (valuation_le_of_valuation_repr_sum_le hx (fun j _ => ?_) hi) zero_le)
+    (b.valuation_le_of_valuation_repr_sum_le hx (fun j _ => ?_) hi) zero_le)
   rw [ha, map_zero, zero_apply, map_zero]
 
 variable {M : Submodule K V}
@@ -92,7 +92,7 @@ coordinates in `C` of the `x c - b c` have valuation less than `1`. -/
 theorem span_image_eq_of_valuation_repr_sub_lt_one (hM : Module.rank K M ≤ C.card)
     (hxM : ∀ c ∈ C, x c ∈ M) (hx : ∀ c ∈ C, ∀ j ∈ C, v (b.repr (x c - b c) j) < 1) :
     span K (x '' C) = M := by
-  have hind := linearIndepOn_of_valuation_repr_sub_lt_one hx
+  have hind := b.linearIndepOn_of_valuation_repr_sub_lt_one hx
   have hfin : FiniteDimensional K M :=
     Module.rank_lt_aleph0_iff.mp (hM.trans_lt Cardinal.natCast_lt_aleph0)
   refine eq_of_le_of_finrank_le (span_le.mpr ?_) ?_
@@ -110,7 +110,7 @@ theorem valuation_repr_lt_one_of_mem (hM : Module.rank K M ≤ C.card) (hxM : �
     (hyC : ∀ c ∈ C, v (b.repr y c) ≤ 1) {j : I} (hj : j ∉ C) : v (b.repr y j) < 1 := by
   classical
   have hxC : ∀ c ∈ C, ∀ j ∈ C, v (b.repr (x c - b c) j) < 1 := fun c hc j _ => hx c hc j
-  rw [← span_image_eq_of_valuation_repr_sub_lt_one hM hxM hxC] at hy
+  rw [← b.span_image_eq_of_valuation_repr_sub_lt_one hM hxM hxC] at hy
   obtain ⟨a, rfl⟩ := (mem_span_image_finset_iff_exists_fun' K).mp hy
   have h : b.repr (∑ k ∈ C, a k • x k) j = ∑ k ∈ C, a k * b.repr (x k - b k) j := by
     rw [← b.coord_apply, map_sum]
@@ -122,7 +122,7 @@ theorem valuation_repr_lt_one_of_mem (hM : Module.rank K M ≤ C.card) (hxM : �
   refine v.map_sum_lt one_ne_zero fun k hk => ?_
   rw [map_mul]
   exact (mul_le_of_le_one_left zero_le
-    (valuation_le_of_valuation_repr_sum_le hxC hyC hk)).trans_lt (hx k hk j)
+    (b.valuation_le_of_valuation_repr_sum_le hxC hyC hk)).trans_lt (hx k hk j)
 
 end Field
 

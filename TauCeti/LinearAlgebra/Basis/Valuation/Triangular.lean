@@ -54,7 +54,7 @@ open Module Submodule
 namespace Module.Basis
 
 variable {K V I Γ₀ : Type*} [Field K] [AddCommGroup V] [Module K V]
-  [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} {b : Basis I K V} {C : Finset I}
+  [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} (b : Basis I K V) {C : Finset I}
   {x : I → V} {M : Submodule K V}
   {A : Type*} [CommRing A] [Algebra A K] [Module A V] [IsScalarTower A K V]
   {P : Submodule A V} {t : I → V} {α : Type*} [Preorder α] {l : I → α}
@@ -112,7 +112,7 @@ theorem mem_of_triangular (hM : Module.rank K M ≤ C.card) (hxM : ∀ c ∈ C, 
       · simp [hyr, ht j hj]
       · simp [hyr, hj, hjc]
     · have hjc : c ≠ j := fun h => hj (h ▸ hc)
-      have h1 := valuation_repr_lt_one_of_mem hM hxM hx hyM hyC hj
+      have h1 := b.valuation_repr_lt_one_of_mem hM hxM hx hyM hyC hj
       simp only [hyr, Finset.mem_erase, hj, and_false, ite_false] at h1 ⊢
       simp [htC c hc j hj h1, hjc]
   exact hy ▸ hyPM
@@ -127,9 +127,9 @@ theorem eq_span_image_of_triangular (hM : Module.rank K M ≤ C.card) (hxM : ∀
     (htC : ∀ c ∈ C, ∀ j ∉ C, v (b.repr (t c) j) < 1 → b.repr (t c) j = 0) :
     M = span K (b '' C) := by
   have hbM : ∀ c ∈ C, b c ∈ M := fun c hc =>
-    mem_of_triangular (A := K) (P := M) hM hxM hx htM htM ht htl
+    b.mem_of_triangular (A := K) (P := M) hM hxM hx htM htM ht htl
       (fun _ _ _ _ _ => ⟨_, Algebra.algebraMap_self_apply _⟩) htC hc
-  exact (span_image_eq_of_valuation_repr_sub_lt_one (b := b) (v := v) hM hbM
+  exact (b.span_image_eq_of_valuation_repr_sub_lt_one (v := v) hM hbM
     (by simp)).symm
 
 end Module.Basis
