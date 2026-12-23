@@ -10,8 +10,8 @@ public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
 public import TauCeti.Combinatorics.CombinatorialMap.Graph
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.Dynamics.PeriodicPts.Bool
-import TauCeti.GroupTheory.Perm.Semiconj
 import TauCeti.LinearAlgebra.FixedSubmodule.CycleSum
 
 /-!
