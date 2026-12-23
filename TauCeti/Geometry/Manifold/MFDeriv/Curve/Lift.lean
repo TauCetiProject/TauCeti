@@ -328,26 +328,21 @@ theorem _root_.ContMDiffWithinAt.succ_of_eventually_hasMFDerivWithinAt {n : ℕ�
     (hγ : ∀ᶠ r in 𝓝[insert t s] t,
       HasMFDerivWithinAt 𝓘(𝕜, 𝕜) I γ s r ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (V r))) :
     ContMDiffWithinAt 𝓘(𝕜, 𝕜) I (n + 1) γ s t := by
-  let z : 𝕜 → TangentBundle I M := fun r ↦ ⟨γ r, V r⟩
-  let v := fun r ↦ (extChartAt I.tangent (z t) (z r)).2
-  have hz := contMDiffWithinAt_iff_contDiffWithinAt.mp
-    (contMDiffWithinAt_iff_target.mp hlift).2
-  have hv : ContDiffWithinAt 𝕜 n v s t := hz.snd
-  have hc := (hγ.self_of_nhdsWithin (Set.mem_insert t s)).continuousWithinAt
+  obtain ⟨hbase, hfibre⟩ := Bundle.contMDiffWithinAt_totalSpace_iff.mp hlift
+  -- At smooth and analytic orders adding one leaves the order unchanged.
+  by_cases hn : n = ∞ ∨ n = ω
+  · rcases hn with rfl | rfl <;> exact hbase
+  have hc : ContinuousWithinAt γ s t := hbase.continuousWithinAt
   rw [contMDiffWithinAt_iff_target]
   refine ⟨hc, contMDiffWithinAt_iff_contDiffWithinAt.mpr ?_⟩
-  -- Smooth and analytic orders are unchanged by adding one. Read them off the first coordinate.
-  by_cases hn : n = ∞ ∨ n = ω
-  · have heq : n + 1 = n := by rcases hn with rfl | rfl <;> rfl
-    simpa only [heq, extChartAt_coe, Function.comp_def, modelWithCorners_prod_coe, Prod.map_fst,
-      TangentBundle.coe_chartAt_fst] using hz.fst
-  -- In the chart centred at the lifted point, the second coordinate is the derivative
-  -- of the base curve in the corresponding base chart.
+  -- The fibre component gives a derivative of the curve in the chart at γ t.
+  let v := fun r ↦ tangentCoordChange I (γ r) (γ t) (γ r) (V r)
+  have hv : ContDiffWithinAt 𝕜 n v s t := by
+    simpa only [v, TangentBundle.trivializationAt_snd_eq_tangentCoordChange]
+      using hfibre.contDiffWithinAt
   have hd : ∀ᶠ r in 𝓝[insert t s] t, HasDerivWithinAt (extChartAt I (γ t) ∘ γ) (v r) s r := by
     filter_upwards [hγ, hc.insert.preimage_mem_nhdsWithin
       (extChartAt_source_mem_nhds (I := I) _)] with r hr hsrc
-    simp only [v, z, extChartAt_coe, Function.comp_apply, modelWithCorners_prod_coe, Prod.map_snd,
-      modelWithCornersSelf_coe, id_eq, TangentBundle.coe_chartAt_snd]
     exact hr.hasDerivWithinAt_extChartAt_comp hsrc
   rw [contDiffWithinAt_succ_iff_hasFDerivWithinAt' (mt Or.inl hn)]
   exact ⟨_, inter_mem self_mem_nhdsWithin hd, Set.inter_subset_left,
