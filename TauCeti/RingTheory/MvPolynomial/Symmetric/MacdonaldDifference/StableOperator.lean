@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.End
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
@@ -98,11 +97,11 @@ variable to zero (`TauCeti.Macdonald.aeval_snoc_zero_normalizedDifference`), and
 constants. -/
 noncomputable def normalizedDifference (q : R) (t : Rˣ) (n : ℕ) :
     Module.End R (symmetricHomogeneousSubmodule (Fin N) R n) :=
-  ((t⁻¹ ^ N : Rˣ) : R) • differenceEnd q t 1 n - invGeomSum t N • 1
+  ((t⁻¹ ^ N : Rˣ) : R) • differenceEnd N q t 1 n - invGeomSum t N • 1
 
 /-- `E_N = t^{-N} D_N^1 - (∑_{i=1}^N t^{-i}) · 1` as an equation of endomorphisms. -/
 theorem normalizedDifference_def (q : R) (t : Rˣ) :
-    normalizedDifference N q t n = ((t⁻¹ ^ N : Rˣ) : R) • differenceEnd q (t : R) 1 n -
+    normalizedDifference N q t n = ((t⁻¹ ^ N : Rˣ) : R) • differenceEnd N q (t : R) 1 n -
       (∑ i ∈ range N, ((t⁻¹ : Rˣ) : R) ^ (i + 1)) • 1 :=
   (rfl)
 
@@ -110,7 +109,7 @@ theorem normalizedDifference_def (q : R) (t : Rˣ) :
 theorem coe_normalizedDifference (q : R) (t : Rˣ)
     (f : symmetricHomogeneousSubmodule (Fin N) R n) :
     (normalizedDifference N q t n f : MvPolynomial (Fin N) R) =
-      C ((t⁻¹ ^ N : Rˣ) : R) * (differenceEnd q (t : R) 1 n f : MvPolynomial (Fin N) R) -
+      C ((t⁻¹ ^ N : Rˣ) : R) * (differenceEnd N q (t : R) 1 n f : MvPolynomial (Fin N) R) -
         C (∑ i ∈ range N, ((t⁻¹ : Rˣ) : R) ^ (i + 1)) * (f : MvPolynomial (Fin N) R) := by
   simp [normalizedDifference, smul_eq_C_mul]
 
@@ -122,8 +121,8 @@ theorem algebraMap_normalizedDifference (q : R) (t : Rˣ)
       algebraMap R _ ((t⁻¹ ^ N : Rˣ) : R) * difference q (t : R) 1 (f : MvPolynomial (Fin N) R) -
         algebraMap R _ (∑ i ∈ range N, ((t⁻¹ : Rˣ) : R) ^ (i + 1)) *
           algebraMap (MvPolynomial (Fin N) R) _ (f : MvPolynomial (Fin N) R) := by
-  simp only [coe_normalizedDifference, map_sub, map_mul, algebraMap_differenceEnd, ← algebraMap_eq,
-    ← IsScalarTower.algebraMap_apply]
+  simp only [coe_normalizedDifference, map_sub, map_mul, algebraMap_differenceEnd_apply,
+    ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
 
 /-- **Compatibility of `E_N` with restriction**: if setting the last variable to zero turns the
 symmetric polynomial `f` in `N + 1` variables into `g`, then it turns `E_{N+1} f` into `E_N g`. -/
@@ -142,7 +141,7 @@ theorem aeval_snoc_zero_normalizedDifference (q : R) (t : Rˣ)
   have ht : C ((t⁻¹ : Rˣ) : R) * C (t : R) = (1 : MvPolynomial (Fin N) R) := by
     rw [← map_mul, Units.inv_mul, map_one]
   linear_combination
-    (C ((t⁻¹ ^ N : Rˣ) : R) * (differenceEnd q (t : R) 1 n g : MvPolynomial (Fin N) R)) * ht
+    (C ((t⁻¹ ^ N : Rˣ) : R) * (differenceEnd N q (t : R) 1 n g : MvPolynomial (Fin N) R)) * ht
 
 /-! ### Triangularity of `E_N` -/
 
@@ -161,10 +160,10 @@ theorem exists_sum_smul_msymm_eq_normalizedDifference_msymm (q : R) (t : Rˣ) (l
   obtain ⟨c, hc, hclam, hcD⟩ := exists_algebraMap_sum_smul_msymm_eq_difference_msymm q (t : R) 1 lam
   set m : symmetricHomogeneousSubmodule (Fin N) R n :=
     ⟨msymm (Fin N) R lam, msymm_mem_symmetricHomogeneousSubmodule lam⟩
-  have hD : (differenceEnd q (t : R) 1 n m : MvPolynomial (Fin N) R) =
+  have hD : (differenceEnd N q (t : R) 1 n m : MvPolynomial (Fin N) R) =
       ∑ μ, c μ • msymm (Fin N) R μ :=
     IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) R))
-      ((algebraMap_differenceEnd _ _ _ m).trans hcD.symm)
+      ((algebraMap_differenceEnd_apply _ _ _ _ m).trans hcD.symm)
   refine ⟨fun μ ↦ ((t⁻¹ ^ N : Rˣ) : R) * c μ - if μ = lam then invGeomSum t N else 0,
     fun μ hμ ↦ ?_, ?_, ?_⟩
   · by_cases h : μ = lam
@@ -222,9 +221,11 @@ theorem exists_sum_smul_stableMsymm_eq_stableDifference_stableMsymm (q : R) (t :
   refine ⟨c, hc, hclam.trans (Fin.sum_univ_eq_sum_range (fun i ↦
     (q ^ (ofPartition lam).rowLen i - 1) * ((t⁻¹ : Rˣ) : R) ^ (i + 1)) n), ?_⟩
   refine stableSymmetricProj_injective le_rfl (Subtype.ext ?_)
-  rw [stableSymmetricProj_stableDifference, map_sum, Submodule.coe_sum]
-  simpa only [map_smul, Submodule.coe_smul, coe_stableSymmetricProj_stableMsymm] using hcE.trans
-    (congrArg _ (congrArg _ (Subtype.ext (coe_stableSymmetricProj_stableMsymm n lam).symm)))
+  have hm : stableSymmetricProj R n n (stableMsymm R lam) =
+      ⟨msymm (Fin n) R lam, msymm_mem_symmetricHomogeneousSubmodule lam⟩ :=
+    Subtype.ext (coe_stableSymmetricProj_stableMsymm n lam)
+  rw [stableSymmetricProj_stableDifference, hm, map_sum, Submodule.coe_sum]
+  simpa only [map_smul, Submodule.coe_smul, coe_stableSymmetricProj_stableMsymm] using hcE
 
 /-- **The coordinates of `E m_λ` vanish off the partitions dominated by `λ`.** -/
 @[simp]

@@ -153,12 +153,10 @@ private theorem imp_of_isPreconnected {P : criticalPoints 𝓘(ℝ, E) f → Pro
   -- Every point of `T` lies in `u` or in `v`.
   have hmem {z c : M} (hz : z ∈ hX.flow.stableSet c) :
       (∀ r ∈ hX.indexZeroBelow c, P r) → z ∈ u := fun hall ↦
-    mem_biUnion ⟨mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX.mfderiv_eq_zero_of_mem_stableSet hz),
-      hall⟩ (subset_closure hz)
+    mem_biUnion ⟨hX.mem_criticalPoints_of_mem_stableSet hz, hall⟩ (subset_closure hz)
   have hmem' {z c : M} (hz : z ∈ hX.flow.stableSet c) :
       (∀ r ∈ hX.indexZeroBelow c, ¬P r) → z ∈ v := fun hall ↦
-    mem_biUnion ⟨mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX.mfderiv_eq_zero_of_mem_stableSet hz),
-      hall⟩ (subset_closure hz)
+    mem_biUnion ⟨hX.mem_criticalPoints_of_mem_stableSet hz, hall⟩ (subset_closure hz)
   have hcover : T ⊆ u ∪ v := fun z hzT ↦ by
     obtain ⟨e, he, hlim⟩ := hX.exists_tendsto_atTop z
     have hze : z ∈ hX.flow.stableSet e := Flow.mem_stableSet.2 hlim

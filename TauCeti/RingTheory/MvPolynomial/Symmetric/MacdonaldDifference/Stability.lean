@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.End
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 
 /-!
@@ -139,12 +139,13 @@ theorem aeval_snoc_zero_differenceEnd {n : ℕ} (q t : R) (r : ℕ)
     {g : symmetricHomogeneousSubmodule (Fin N) R n}
     (hfg : aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) R) 0) (f : MvPolynomial _ R) = g) :
     aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) R) 0)
-        (differenceEnd q t (r + 1) n f : MvPolynomial (Fin (N + 1)) R) =
-      C (t ^ (r + 1)) * (differenceEnd q t (r + 1) n g : MvPolynomial (Fin N) R) +
-        C (t ^ r) * (differenceEnd q t r n g : MvPolynomial (Fin N) R) := by
+        (differenceEnd (N + 1) q t (r + 1) n f : MvPolynomial (Fin (N + 1)) R) =
+      C (t ^ (r + 1)) * (differenceEnd N q t (r + 1) n g : MvPolynomial (Fin N) R) +
+        C (t ^ r) * (differenceEnd N q t r n g : MvPolynomial (Fin N) R) := by
   refine IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) R)) ?_
-  rw [algebraMap_aeval_snoc_zero_of_eq_difference (algebraMap_differenceEnd q t (r + 1) f), hfg]
-  simp only [map_add, map_mul, algebraMap_differenceEnd, ← algebraMap_eq,
+  rw [algebraMap_aeval_snoc_zero_of_eq_difference (algebraMap_differenceEnd_apply q t (r + 1) n f),
+    hfg]
+  simp only [map_add, map_mul, algebraMap_differenceEnd_apply, ← algebraMap_eq,
     ← IsScalarTower.algebraMap_apply]
 
 /-- **Restriction of joint eigenpolynomials**: let `t` be a unit and let `P` be a polynomial in

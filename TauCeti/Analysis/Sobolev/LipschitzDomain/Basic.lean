@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Lp.GraphDomain
 public import TauCeti.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Topology.Frontier
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -60,6 +61,8 @@ support-containment lemmas provide the shared geometry for chart trace and exten
 * `Set.IsLipschitzDomain.interior_closure`: a Lipschitz domain is regular open.
 * `Set.IsLipschitzDomain.frontier_closure`: the closure of a Lipschitz domain has the same
   frontier.
+* `TauCeti.fst_eq_of_mem_frontier_of_eventually_mem_iff`: a frontier point near which a set is
+  the strict epigraph of a function continuous at the base point lies on the graph.
 * `Set.apply_fst_eq_of_mem_frontier_of_symm_mem_iff`: inside a chart with a continuous graph, the
   boundary lies on the graph.
 * `Set.IsLipschitzDomain.finiteDimensional_of_isCompact_frontier`: a nonempty compact Lipschitz
@@ -187,6 +190,34 @@ theorem smul_normalCylinder [MulAction ℝ E] [NormSMulClass ℝ E] {c : ℝ} (h
     Prod.smul_fst, Prod.smul_snd, smul_eq_mul, norm_smul,
     norm_inv, Real.norm_eq_abs, abs_of_pos hc, inv_mul_lt_iff₀ hc, lt_inv_mul_iff₀ hc, mul_neg]
 
+end TauCeti
+
+namespace TauCeti
+
+open Set Filter Topology
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {s : Set F}
+  {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {γ : E → ℝ} {x : F}
+
+/-- **A boundary point of an epigraph lies on the graph.** Let `e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)` be
+an affine isometry and let `x` be a frontier point of a set `s` which, near `x`, is the strict
+epigraph `{z | γ (e z).snd < (e z).fst}`. If `γ` is continuous at `(e x).snd`, then
+`e x = (γ (e x).snd, (e x).snd)` is on the graph of `γ`. -/
+theorem fst_eq_of_mem_frontier_of_eventually_mem_iff (hγ : ContinuousAt γ (e x).snd)
+    (hs : ∀ᶠ z in 𝓝 x, z ∈ s ↔ γ (e z).snd < (e z).fst) (hx : x ∈ frontier s) :
+    (e x).fst = γ (e x).snd := by
+  -- Near `x`, the complement of `s` is the superlevel set `{0 ≤ γ (e z).snd - (e z).fst}` of a
+  -- function continuous at `x`.
+  obtain ⟨V, hVs, hV, hxV⟩ := _root_.mem_nhds_iff.1 hs
+  have hcont : ContinuousAt (fun z => γ (e z).snd - (e z).fst) x :=
+    (hγ.comp (WithLp.continuous_snd _ _ _).continuousAt |>.comp e.continuous.continuousAt).sub
+      ((WithLp.continuous_fst _ _ _).comp e.continuous).continuousAt
+  have h := eq_of_mem_frontier_of_mem_iff_le (D := sᶜ) (a := 0) hV
+    (fun z hz => by
+      rw [mem_compl_iff, show z ∈ s ↔ _ from hVs hz, sub_nonneg, not_lt]) hxV hcont
+    (frontier_compl s ▸ hx)
+  linarith
 
 end TauCeti
 
@@ -241,17 +272,10 @@ radii `a` and `b`, `Ω` is the region above the graph of a continuous `φ`, a fr
 theorem apply_fst_eq_of_mem_frontier_of_symm_mem_iff {Ω : Set F} {y : F} (hyΩ : y ∈ frontier Ω)
     {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ}
     (hΩ : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Ω ↔ φ z.snd < z.fst)) (hφ : Continuous φ)
-    (hy : e y ∈ normalCylinder a b) : (e y).fst = φ (e y).snd := by
-  have hC := isOpen_normalCylinder (E := E) a b
-  have hinter : e.symm ⁻¹' Ω ∩ normalCylinder a b =
-      {z | φ z.snd < z.fst} ∩ normalCylinder a b := by
-    ext z
-    exact and_congr_left (hΩ z)
-  have hy' : e y ∈ frontier (e.symm ⁻¹' Ω) ∩ normalCylinder a b :=
-    ⟨e.apply_mem_frontier_symm_preimage hyΩ, hy⟩
-  rw [← frontier_inter_open_inter hC, hinter, frontier_inter_open_inter hC,
-    frontier_setOf_lt_fst hφ] at hy'
-  exact hy'.1
+    (hy : e y ∈ normalCylinder a b) : (e y).fst = φ (e y).snd :=
+  fst_eq_of_mem_frontier_of_eventually_mem_iff hφ.continuousAt
+    (eventually_of_mem (e.continuous.continuousAt.preimage_mem_nhds
+      ((isOpen_normalCylinder a b).mem_nhds hy)) fun z hz => by simpa using hΩ _ hz) hyΩ
 
 namespace IsLipschitzChart
 
