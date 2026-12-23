@@ -390,7 +390,8 @@ theorem eq_top_of_mapsTo_frobenius {K : Type*} [Field K] {σ : K ≃+* K}
   rw [hi'] at hs
   exact Submodule.range_subtype W |>.symm.trans hs
 
-/-- Triviality of all forward-invariant subspaces implies simplicity, in any dimension. -/
+/-- A nonzero difference module whose only forward-invariant subspaces are zero and the whole
+space is simple, in any dimension and for any field endomorphism. -/
 theorem simple_of_forall_mapsTo_frobenius {K : Type*} [Field K] {σ : K →+* K}
     (M : FrobeniusModuleCat σ) (hM : ¬ Limits.IsZero M)
     (h : ∀ W : Submodule K M.carrier, Set.MapsTo M.frobenius W W → W = ⊥ ∨ W = ⊤) :
