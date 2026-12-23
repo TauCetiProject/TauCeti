@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Functor
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 import Mathlib.Algebra.Lie.CartanCriterion
 import TauCeti.Algebra.Lie.GeneralLinear.Radical
+import TauCeti.Geometry.Lie.Adjoint.LieMap
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.AutomaticSmoothness
 
@@ -45,7 +46,9 @@ Matrix statements use the `L∞` operator norm. Enable `open scoped Matrix.Norms
 * `Matrix.SpecialLinearGroup.isSemisimple_leftInvariantDerivation`: the Lie algebra of `SL_n(ℝ)` is
   semisimple.
 * `Matrix.SpecialLinearGroup.mvfderiv_subtypeVal_adjointContinuousLinearMap`: the adjoint action
-  in matrix coordinates is conjugation.
+  in matrix coordinates is conjugation, and
+  `Matrix.SpecialLinearGroup.coe_realLieAlgebraLieEquiv_Ad`, the same statement for `SL_n(ℝ)` on
+  left-invariant derivations.
 
 ## References
 
@@ -212,6 +215,26 @@ theorem coe_realLieAlgebraLieEquiv_apply
   simp only [realLieAlgebraLieEquiv, LieEquiv.trans_apply, LieEquiv.ofEq_apply, slInclusionEquiv,
     LieEquiv.ofInjective_apply, LieSubalgebra.restrictScalarsIncl_apply]
   exact coe_lieAlgebraLieEquiv_apply n ℝ D
+
+variable {n} in
+/-- **The adjoint action of `SL_n(ℝ)` is conjugation**: in the matrix coordinates of
+`Matrix.SpecialLinearGroup.realLieAlgebraLieEquiv`, `Ad g` is `X ↦ g X g⁻¹`. -/
+theorem coe_realLieAlgebraLieEquiv_Ad (g : SpecialLinearGroup n ℝ)
+    (D : LeftInvariantDerivation 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ)) :
+    ((realLieAlgebraLieEquiv n (Ad (I := 𝓘(ℝ, Model n ℝ)) g D) : LieAlgebra.SpecialLinear.sl n ℝ) :
+        Matrix n n ℝ) =
+      (g : Matrix n n ℝ) * (realLieAlgebraLieEquiv n D : LieAlgebra.SpecialLinear.sl n ℝ).val *
+        ((g⁻¹ : SpecialLinearGroup n ℝ) : Matrix n n ℝ) := by
+  -- The inclusion `φ` into `GL_n(ℝ)` carries conjugation by `g` to conjugation by `φ g`, so
+  -- `dφ (Ad g D) = Ad (φ g) (dφ D)`.
+  have h := LieHom.congr_fun (ContMDiffMonoidMorphism.lieMap_eq_Ad_comp_of_apply_eq
+    (toGLRealSmoothHom n ℝ) ((toGLRealSmoothHom n ℝ).comp (ContMDiffMonoidMorphism.id.conj g))
+    (toGLRealSmoothHom n ℝ g) fun x ↦ by simp) D
+  rw [lieMap_comp, ContMDiffMonoidMorphism.lieMap_conj, lieMap_id] at h
+  simp only [LieHom.comp_apply, LieEquiv.coe_toLieHom, one_apply_eq_self] at h
+  rw [coe_realLieAlgebraLieEquiv_apply, coe_realLieAlgebraLieEquiv_apply, h,
+    unitsLieAlgebraLieEquiv_apply, unitsLieAlgebraLieEquiv_apply, unitsLieAlgebraEquiv_Ad,
+    toGLRealSmoothHom_apply, ← map_inv, coe_GL_coe_matrix, coe_GL_coe_matrix]
 
 /-- The Lie algebra of `SL_n(ℝ)` is semisimple. -/
 instance isSemisimple_leftInvariantDerivation :

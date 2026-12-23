@@ -32,6 +32,9 @@ algebra acting diagonalizably with real eigenvalues, these are the parabolic sub
   two sums together span the sum of all the eigenspaces
   (`Module.End.nonnegEigenspaces_sup_nonnegEigenspaces_neg`), the whole space when `f` is
   diagonalizable.
+* If `f` is diagonalizable over a domain, `f x` lies in the sum only when `x` does
+  (`Module.End.apply_mem_nonnegEigenspaces_iff`). For `f = ad Y` this makes the parabolic subalgebra
+  of `Y` its own normalizer.
 * On a subspace `p` stable under `f`, in finite dimension, the part of the sum lying in `p` is the
   sum for the restriction of `f` to `p` (`Submodule.inf_nonnegEigenspaces`). For `ad Y` this
   computes the sum on a Lie subalgebra of matrices containing `Y`.
@@ -85,6 +88,32 @@ non-negative eigenvalue. -/
 theorem ker_le_nonnegEigenspaces {R M : Type*} [CommRing R] [Preorder R] [AddCommGroup M]
     [Module R M] (f : End R M) : LinearMap.ker f ≤ f.nonnegEigenspaces :=
   (eigenspace_zero f).symm.trans_le (eigenspace_le_nonnegEigenspaces f le_rfl)
+
+/-- **Membership in the sum of the eigenspaces with non-negative eigenvalue is detected by `f`**,
+for `f` diagonalizable: if `f x` is a sum of eigenvectors with non-negative eigenvalues, then the
+components of `x` in the other eigenspaces vanish. -/
+theorem apply_mem_nonnegEigenspaces_iff {R M : Type*} [CommRing R] [IsDomain R] [Preorder R]
+    [AddCommGroup M] [Module R M] [IsTorsionFree R M] {f : End R M}
+    (hf : ⨆ μ, f.eigenspace μ = ⊤) {x : M} :
+    f x ∈ f.nonnegEigenspaces ↔ x ∈ f.nonnegEigenspaces := by
+  -- Any sum of eigenspaces is stable under `f`.
+  have hmaps (p : R → Prop) {y : M} (hy : y ∈ ⨆ (μ : R) (_ : p μ), f.eigenspace μ) :
+      f y ∈ ⨆ (μ : R) (_ : p μ), f.eigenspace μ := by
+    suffices h : ⨆ (μ : R) (_ : p μ), f.eigenspace μ ≤
+        (⨆ (μ : R) (_ : p μ), f.eigenspace μ).comap f from h hy
+    refine iSup₂_le fun μ hμ z hz ↦ ?_
+    rw [Submodule.mem_comap, mem_eigenspace_iff.mp hz]
+    exact Submodule.smul_mem _ _ (Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem hμ hz))
+  refine ⟨fun h ↦ ?_, fun h ↦ hmaps (0 ≤ ·) h⟩
+  -- Write `x = a + b` with `b` the part in the other eigenspaces; then `f b` lies in both sums.
+  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp <|
+    ((iSup_split f.eigenspace (0 ≤ ·)).symm.trans hf).symm ▸ Submodule.mem_top (x := x)
+  have hfb : f b ∈ f.nonnegEigenspaces :=
+    (Submodule.add_mem_iff_right _ (hmaps (0 ≤ ·) ha)).mp (map_add f a b ▸ h)
+  have hdisj := f.eigenspaces_iSupIndep.disjoint_biSup_biSup
+    (disjoint_compl_right (a := Set.Ici (0 : R)))
+  exact add_mem ha <| ker_le_nonnegEigenspaces f <|
+    Submodule.disjoint_def.mp hdisj _ hfb (hmaps (¬ 0 ≤ ·) hb)
 
 section PartialOrder
 
