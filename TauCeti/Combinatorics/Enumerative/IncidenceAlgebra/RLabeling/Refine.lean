@@ -12,7 +12,7 @@ import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
 import TauCeti.Order.Chain
 import TauCeti.Order.Grade
-import TauCeti.Order.LTSeries.Basic
+import TauCeti.Order.LTSeries
 
 /-!
 # The R-labeling theorem

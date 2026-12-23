@@ -11,7 +11,7 @@ public import TauCeti.Order.Lattice.Submodular
 import Mathlib.Order.Interval.Set.Monotone
 import Mathlib.Order.SuccPred.Nat
 import Mathlib.Tactic.Linarith
-import TauCeti.Order.LTSeries.Basic
+import TauCeti.Order.LTSeries
 
 /-!
 # Harder–Narasimhan filtrations in a lattice with a rank and a degree

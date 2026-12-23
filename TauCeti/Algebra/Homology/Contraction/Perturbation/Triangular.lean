@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Contraction.Perturbation
-public import TauCeti.Order.LTSeries.Basic
+public import TauCeti.Order.LTSeries
 public import TauCeti.RingTheory.Idempotents.Triangular
 
 /-!
