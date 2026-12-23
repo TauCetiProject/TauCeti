@@ -14,9 +14,9 @@ public import TauCeti.RepresentationTheory.HeckeOperator.WeightedTrace
 
 Let `e : Γ →* G` be an injective homomorphism of groups, `ρ` a representation of `Γ` on a
 finite-dimensional vector space `W` over a field `A` of characteristic zero, and `L ≤ K` subgroups
-of `G`, with `L` of finite index in `K`. Suppose that `e(Γ) \ G / L` is finite and that the
-stabilizers `e(Γ) ∩ g K g⁻¹` are finite. Let `M` be the space of the functions `F : G → W` with
-`F (e γ * g) = ρ γ (F g)` which are right invariant under `L`.
+of `G`. Suppose that `e(Γ) \ G / L` is finite and that the stabilizers `e(Γ) ∩ g K g⁻¹` are finite.
+Let `M` be the space of the functions `F : G → W` with `F (e γ * g) = ρ γ (F g)` which are right
+invariant under `L`.
 
 Let `σ` be an automorphism of `G` which preserves `L` and restricts to an automorphism `τ` of `Γ`,
 and let `s` be an endomorphism of `W` with `s ∘ ρ γ = ρ (τ γ) ∘ s`. The weighted trace formula
@@ -32,8 +32,6 @@ In this form twisted traces on two different groups can be compared by
 
 ## Main results
 
-* `TauCeti.sum_inv_natCard_mackeySubgroup_mul_ncard`: the weighted number of the `γ` with
-  `x⁻¹ * e γ * y ∈ K`, over representatives `y` of `e(Γ) \ G / L`, is `[K : L]`.
 * `Representation.isWeightedSampleTotal_trace`: the twisted trace is a weighted sample total with
   marginal constant `[K : L]`.
 
@@ -44,8 +42,7 @@ In this form twisted traces on two different groups can be compared by
 
 ## Provenance
 
-Adapted from `New.Space.isSampleTotal_twisted_trace` and
-`New.Space.sum_inv_card_classAut_mul_card_eq_relIndex` in
+Adapted from `New.Space.isSampleTotal_twisted_trace` in
 `src/Lib/GaloisRep/BaseChange/TwistedTraceIdentity.lean` of
 https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), generalized from
@@ -55,77 +52,6 @@ the finite adelic points of definite unitary groups to an arbitrary group.
 public section
 
 open Function LinearMap
-
-namespace TauCeti
-
-variable {G : Type*} [Group G]
-
-/-- **A weighted count of transporters.** Let `L ≤ K` have finite index, and let the stabilizers
-`Γ ∩ g K g⁻¹` be finite. For every `x`, the sum over representatives `y` of `Γ \ G / L` of the
-number of `γ ∈ Γ` with `x⁻¹ * γ * y ∈ K`, with weights `1 / #(Γ ∩ y L y⁻¹)`, is `[K : L]`. -/
-theorem finsum_inv_natCard_mackeySubgroup_mul_natCard {Γ L K : Subgroup G} (hLK : L ≤ K)
-    [L.IsFiniteRelIndex K] (x : G) [Finite (mackeySubgroup x K Γ)] :
-    ∑ᶠ q : DoubleCoset.Quotient (Γ : Set G) L, (Nat.card (mackeySubgroup q.out L Γ) : ℚ)⁻¹ *
-      (Nat.card {γ : Γ // x⁻¹ * γ * q.out ∈ K} : ℚ) = L.relIndex K := by
-  classical
-  -- The sum is a class sum of level `L`, which is `[K : L]` times the class sum of level `K`. To
-  -- the latter only the class of `x` contributes, with value `1`.
-  let f (y : G) : ℚ := if DoubleCoset.mk Γ K y = DoubleCoset.mk Γ K x then
-    (Nat.card (mackeySubgroup y K Γ) : ℚ) else 0
-  have hf (y : G) : (Nat.card {γ : Γ // x⁻¹ * γ * y ∈ K} : ℚ) = f y := by
-    rw [natCard_inv_mul_mul_mem_eq_ite]
-    by_cases h : DoubleCoset.mk Γ K x = DoubleCoset.mk Γ K y
-    · obtain ⟨i⟩ := nonempty_mulEquiv_mackeySubgroup_of_mk_eq h
-      simp only [f, ite_eq_left h, ite_eq_left h.symm, Nat.card_congr i.toEquiv]
-    · simp only [f, ite_eq_right h, ite_eq_right (Ne.symm h), Nat.cast_zero]
-  have hf_mk {y z : G} (h : DoubleCoset.mk Γ K y = DoubleCoset.mk Γ K z) : f y = f z := by
-    obtain ⟨i⟩ := nonempty_mulEquiv_mackeySubgroup_of_mk_eq h
-    simp only [f, h, Nat.card_congr i.toEquiv]
-  have hl (γ : G) (hγ : γ ∈ Γ) (g : G) : f (γ * g) = f g :=
-    (hf_mk (DoubleCoset.eq.2 ⟨γ, hγ, 1, K.one_mem, by rw [mul_one]⟩)).symm
-  have hr (k : G) (hk : k ∈ K) (g : G) : f (g * k) = f g :=
-    (hf_mk (DoubleCoset.eq.2 ⟨1, Γ.one_mem, k, hk, by rw [one_mul]⟩)).symm
-  have h := doubleCosetClassSum_eq_relIndex_smul_of_le hl hr hLK
-  rw [doubleCosetClassSum_ite_natCard_mackeySubgroup Γ K x, doubleCosetClassSum_def,
-    nsmul_eq_mul, mul_one] at h
-  simpa only [hf, smul_eq_mul] using h
-
-variable {Γ : Type*} [Group Γ] {e : Γ →* G}
-
-/-- For injective `e`, the `γ` with `x⁻¹ * e γ * y ∈ K` correspond to the elements of the image of
-`e` with this property. -/
-private noncomputable def transporterEquiv (he : Injective e) (K : Subgroup G) (x y : G) :
-    {γ : Γ // x⁻¹ * e γ * y ∈ K} ≃ {γ : e.range // x⁻¹ * γ * y ∈ K} :=
-  (MonoidHom.ofInjective he).toEquiv.subtypeEquiv fun γ ↦ by simp [MonoidHom.ofInjective_apply]
-
-/-- If the stabilizers `e(Γ) ∩ g K g⁻¹` are finite and `e` is injective, there are finitely many `γ`
-with `x⁻¹ * e γ * y ∈ K`. -/
-theorem finite_setOf_inv_mul_apply_mul_mem (he : Injective e) (K : Subgroup G) (x y : G)
-    [Finite (mackeySubgroup x K e.range)] : {γ : Γ | x⁻¹ * e γ * y ∈ K}.Finite := by
-  have := finite_inv_mul_mul_mem (s := x) (H := K) (K := e.range) y
-  exact Set.finite_coe_iff.1 (Finite.of_equiv _ (transporterEquiv he K x y).symm)
-
-/-- **A weighted count of transporters** for an injective homomorphism `e : Γ →* G`, with values in
-a field of characteristic zero: over representatives `y` of `e(Γ) \ G / L`, the sum of the numbers
-of `γ` with `x⁻¹ * e γ * y ∈ K`, with weights `1 / #(e(Γ) ∩ y L y⁻¹)`, is `[K : L]`. -/
-theorem sum_inv_natCard_mackeySubgroup_mul_ncard {A : Type*} [Field A] [CharZero A]
-    (he : Injective e) {L K : Subgroup G} (hLK : L ≤ K) [L.IsFiniteRelIndex K]
-    [Fintype (DoubleCoset.Quotient (e.range : Set G) L)] (x : G)
-    [Finite (mackeySubgroup x K e.range)] :
-    ∑ q : DoubleCoset.Quotient (e.range : Set G) L,
-      (Nat.card (mackeySubgroup q.out L e.range) : A)⁻¹ *
-        ({γ : Γ | x⁻¹ * e γ * q.out ∈ K}.ncard : A) = L.relIndex K := by
-  have h := finsum_inv_natCard_mackeySubgroup_mul_natCard (Γ := e.range) hLK x
-  rw [finsum_eq_sum_of_fintype] at h
-  have h' := congrArg (Rat.cast : ℚ → A) h
-  push_cast at h'
-  rw [← h']
-  refine Finset.sum_congr rfl fun q _ ↦ ?_
-  rw [← Nat.card_congr (transporterEquiv he K x q.out), ← Nat.card_coe_set_eq]
-  -- Both sides count the subtype of the `γ` with `x⁻¹ * e γ * q.out ∈ K`.
-  rfl
-
-end TauCeti
 
 namespace Representation
 
@@ -154,8 +80,8 @@ private theorem finite_support_apply_inv_mul_mul (he : Injective e)
     simpa only [mul_inv_rev, mul_assoc] using h
 
 /-- **The twisted trace of a Hecke operator is a weighted sample total.** Let `e : Γ →* G` be
-injective, `L ≤ K` of finite index, `e(Γ) \ G / L` finite and the stabilizers `e(Γ) ∩ g K g⁻¹`
-finite. Let `ι` identify `M` with the functions `F : G → W` which are equivariant along `e` and
+injective, `L ≤ K`, `e(Γ) \ G / L` finite and the stabilizers `e(Γ) ∩ g K g⁻¹` finite. Let `ι`
+identify `M` with the functions `F : G → W` which are equivariant along `e` and
 right `L`-invariant. Let `σ` be an automorphism of `G` which preserves `L`, let `τ` be an
 automorphism of `Γ` with `e ∘ τ = σ ∘ e`, and let `s * ρ γ = ρ (τ γ) * s`. Let `f : G → A` be right
 `L`-invariant and supported on finitely many cosets, and let `T` send `ψ` to
@@ -165,7 +91,7 @@ Then `tr T` is a weighted sample total, with marginal constant `[K : L]`, of the
 `(x, γ) ↦ f (x⁻¹ * e γ * σ x) * tr (ρ γ * s)` on `G × Γ`, where the moves from `(x, γ)` to `(y, δ)`
 are the `g : Γ` with `y⁻¹ * e g * x ∈ K` and `g⁻¹ * δ * τ g = γ`. -/
 theorem isWeightedSampleTotal_trace [CharZero A] (he : Injective e) (hLK : L ≤ K)
-    [L.IsFiniteRelIndex K] [Finite (DoubleCoset.Quotient (e.range : Set G) L)]
+    [Finite (DoubleCoset.Quotient (e.range : Set G) L)]
     (hfin : ∀ g, Finite (mackeySubgroup g K e.range))
     (ι : M →ₗ[A] G → W) (hι_injective : Injective ι)
     (hι_range : ∀ F : G → W, F ∈ range ι ↔
@@ -209,11 +135,11 @@ theorem isWeightedSampleTotal_trace [CharZero A] (he : Injective e) (hLK : L ≤
     · -- At level `L` the weighted number of transporters is `1`.
       have := hfinL g
       simpa only [← Set.ncard_eq_toFinset_card, Subgroup.relIndex_self, Nat.cast_one] using
-        sum_inv_natCard_mackeySubgroup_mul_ncard (A := A) he le_rfl g
+        sum_inv_natCard_mackeySubgroup_mul_ncard_eq_relIndex (A := A) he le_rfl g
   · -- Sort the transporters from `x` to `y` by the second coordinate `g⁻¹ * δ * τ g`.
     rintro ⟨y, δ⟩ hy
     have := hfin y
-    rw [← sum_inv_natCard_mackeySubgroup_mul_ncard (A := A) he hLK y]
+    rw [← sum_inv_natCard_mackeySubgroup_mul_ncard_eq_relIndex (A := A) he hLK y]
     simp only [map_sum, Finsupp.linearCombination_single, smul_eq_mul, ← Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ congrArg (wt i * ·) ?_
     have hS := finite_setOf_inv_mul_apply_mul_mem he K y i.out

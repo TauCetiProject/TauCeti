@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Coinduced.Twist
 public import TauCeti.RepresentationTheory.HeckeOperator.TwistedTrace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Twisted traces on algebraic modular forms
@@ -129,7 +128,6 @@ theorem isWeightedSampleTotal_trace_algebraicModularFormsOfLevel
       (fun p ↦ f (p.1⁻¹ * V.finiteRationalEmbedding p.2 * σ p.1) *
         LinearMap.trace A W (V.coefficientRep ρ p.2 * s))
       (L.relIndex K : A) (LinearMap.trace A _ T) := by
-  have hLK_fin : L.IsFiniteRelIndex K := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact hL hK
   have hL_type := V.hasFiniteType_finiteRationalPoints hL
     (hK.of_isClosed_subset (L.isClosed_of_isOpen hL) hLK)
   have hK_type := V.hasFiniteType_finiteRationalPoints (Subgroup.isOpen_mono hLK hL) hK
