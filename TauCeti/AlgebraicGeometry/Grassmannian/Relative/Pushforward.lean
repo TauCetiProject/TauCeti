@@ -45,7 +45,9 @@ restriction of functions exhibits `Γ(Y_V, ⊤)` as the base change of `Γ(Y_U, 
 the construction over an affine base commutes with such base changes
 (`IsBaseChange.comap_grassmannianPullbackHom_schemeUniversalIdeal`). So the local closed
 subschemes agree on overlaps and glue
-(`AlgebraicGeometry.Scheme.IdealSheafData.glueOfLocallyDirected`).
+(`AlgebraicGeometry.Scheme.IdealSheafData.glueOfLocallyDirected`). The chart maps and their
+properties only need `f_* 𝒪_Y` quasi-coherent and `Y_U` affine for the affine opens involved;
+the gluing uses that `f` is affine.
 
 ## Main definitions
 
@@ -103,9 +105,9 @@ noncomputable abbrev grassmannianPullbackOpenCover :
 noncomputable def grassmannianPullbackToPullbackFromSpec (U : X.affineOpens) :
     pullback (pullback.fst (grassmannianToBase f.pushforwardStructureAlgebra.X k) f)
         (grassmannianι f.pushforwardStructureAlgebra.X k U) ⟶ pullback f U.property.fromSpec :=
-  pullback.lift (pullback.fst _ _ ≫ pullback.snd _ _) (pullback.snd _ _ ≫ toSpec _ _ k) <| by
-    rw [Category.assoc, ← pullback.condition, ← Category.assoc, pullback.condition,
-      Category.assoc, grassmannianι_toBase, Category.assoc]
+  pullback.map _ _ _ _ (pullback.snd _ f) (toSpec _ _ k)
+    (grassmannianToBase f.pushforwardStructureAlgebra.X k) pullback.condition
+    (grassmannianι_toBase _ k U)
 
 /-- `AlgebraicGeometry.Scheme.Hom.grassmannianPullbackToPullbackFromSpec` is the projection to
 `Y` on the first factor. -/
@@ -146,21 +148,15 @@ theorem isPullback_grassmannianPullbackToPullbackFromSpec (U : X.affineOpens) :
         (grassmannianι f.pushforwardStructureAlgebra.X k U))
       (grassmannianPullbackToPullbackFromSpec f k U)
       (toSpec Γ(X, U.val) Γ(f.pushforwardStructureAlgebra.X, U.val) k)
-      (pullback.snd f U.property.fromSpec) := by
-  have hbig := (IsPullback.of_hasPullback (pullback.fst _ f)
-    (grassmannianι f.pushforwardStructureAlgebra.X k U)).paste_horiz
-      (IsPullback.of_hasPullback (grassmannianToBase f.pushforwardStructureAlgebra.X k) f).flip
-  rw [grassmannianι_toBase] at hbig
-  refine (IsPullback.of_right (h₁₂ := pullback.fst f U.property.fromSpec) ?_ ?_
-    (IsPullback.of_hasPullback f U.property.fromSpec)).flip
-  · simpa using hbig
-  · simp
+      (pullback.snd f U.property.fromSpec) :=
+  (IsPullback.paste_twist_right
+    (IsPullback.of_hasPullback (grassmannianToBase f.pushforwardStructureAlgebra.X k) f).flip
+    (IsPullback.of_hasPullback f U.property.fromSpec) _ _ (grassmannianι_toBase _ k U) _ _
+    (IsPullback.of_hasPullback _ _) (grassmannianPullbackToPullbackFromSpec_fst f k U)
+    (grassmannianPullbackToPullbackFromSpec_snd f k U)).flip
 
-end Quasicoherent
-
-variable {X Y : Scheme.{u}} (f : Y ⟶ X) [IsAffineHom f] (k : ℕ)
-
-/-- **The chart map over an affine open.** For an affine open `U` of `X`, the morphism from the
+/-- **The chart map over an affine open.** For an affine open `U` of `X` such that
+`Y ×_X Spec Γ(X, U)` is affine, the morphism from the
 part of `G(k, f_* 𝒪_Y) ×_X Y` over `U` to the fibre product of the Grassmannian
 `G(k, Γ(Y ×_X Spec Γ(X, U), ⊤))` and `Spec Γ(Y ×_X Spec Γ(X, U), ⊤)` over `Spec Γ(X, U)`. On the
 Grassmannian factors it is the isomorphism induced by the identification of `Γ(f_* 𝒪_Y, U)` with
@@ -168,7 +164,8 @@ Grassmannian factors it is the isomorphism induced by the identification of `Γ(
 the second factors it is the projection to the affine scheme `Y ×_X Spec Γ(X, U)` followed by its
 identification with `Spec Γ(Y ×_X Spec Γ(X, U), ⊤)` (`AlgebraicGeometry.Scheme.isoSpec`); it is
 an isomorphism (`AlgebraicGeometry.Scheme.Hom.isIso_grassmannianPullbackChartHom`). -/
-noncomputable def grassmannianPullbackChartHom (U : X.affineOpens) :
+noncomputable def grassmannianPullbackChartHom (U : X.affineOpens)
+    [IsAffine (pullback f U.property.fromSpec)] :
     pullback (pullback.fst (grassmannianToBase f.pushforwardStructureAlgebra.X k) f)
         (grassmannianι f.pushforwardStructureAlgebra.X k U) ⟶
       pullback (toSpec Γ(X, U.val) Γ(pullback f U.property.fromSpec, ⊤) k)
@@ -185,7 +182,8 @@ noncomputable def grassmannianPullbackChartHom (U : X.affineOpens) :
 /-- `AlgebraicGeometry.Scheme.Hom.grassmannianPullbackChartHom` is, on the Grassmannian factors,
 the isomorphism induced by `AlgebraicGeometry.Scheme.Hom.pushforwardSectionsLinearEquiv`. -/
 @[reassoc (attr := simp)]
-theorem grassmannianPullbackChartHom_fst (U : X.affineOpens) :
+theorem grassmannianPullbackChartHom_fst (U : X.affineOpens)
+    [IsAffine (pullback f U.property.fromSpec)] :
     grassmannianPullbackChartHom f k U ≫ pullback.fst _ _ = pullback.snd _ _ ≫
       (schemeIsoOfLinearEquiv k (f.pushforwardSectionsLinearEquiv U.property)).hom :=
   pullback.lift_fst _ _ _
@@ -195,14 +193,16 @@ projection `AlgebraicGeometry.Scheme.Hom.grassmannianPullbackToPullbackFromSpec`
 identification of the affine scheme `Y ×_X Spec Γ(X, U)` with the spectrum of its global
 functions. -/
 @[reassoc (attr := simp)]
-theorem grassmannianPullbackChartHom_snd (U : X.affineOpens) :
+theorem grassmannianPullbackChartHom_snd (U : X.affineOpens)
+    [IsAffine (pullback f U.property.fromSpec)] :
     grassmannianPullbackChartHom f k U ≫ pullback.snd _ _ =
       grassmannianPullbackToPullbackFromSpec f k U ≫ (pullback f U.property.fromSpec).isoSpec.hom :=
   pullback.lift_snd _ _ _
 
 section Restrict
 
-variable {f} {U V : X.affineOpens} (h : V.val ≤ U.val)
+variable {f} {U V : X.affineOpens} [IsAffine (pullback f U.property.fromSpec)]
+  [IsAffine (pullback f V.property.fromSpec)] (h : V.val ≤ U.val)
 
 /-- For affine opens `V ≤ U`, the comparison `G(k, Γ(f_* 𝒪_Y, V)) ⟶ G(k, Γ(f_* 𝒪_Y, U))` is the
 morphism of Grassmannians of the coordinate algebras along restriction of functions. -/
@@ -266,7 +266,8 @@ end Restrict
 /-- **The part over an affine open.** The chart map identifies the part of
 `G(k, f_* 𝒪_Y) ×_X Y` over an affine open `U` with the fibre product over the affine base
 `Spec Γ(X, U)`. -/
-instance isIso_grassmannianPullbackChartHom (U : X.affineOpens) :
+instance isIso_grassmannianPullbackChartHom (U : X.affineOpens)
+    [IsAffine (pullback f U.property.fromSpec)] :
     IsIso (grassmannianPullbackChartHom f k U) := by
   have hpb := (isPullback_grassmannianPullbackToPullbackFromSpec f k U).of_iso
     (fst' := pullback.snd _ _ ≫
@@ -282,6 +283,10 @@ instance isIso_grassmannianPullbackChartHom (U : X.affineOpens) :
     ((Category.comp_id _).trans (schemeIsoOfLinearEquiv_hom_toSpec _).symm)
     ((Category.comp_id _).trans (isoSpec_hom_SpecMap_algebraMap f U.property).symm)
   exact hpb.isIso_pullbackLift
+
+end Quasicoherent
+
+variable {X Y : Scheme.{u}} (f : Y ⟶ X) [IsAffineHom f] (k : ℕ)
 
 /-- The ideals of the universal quotient closed subschemes of the constructions over the affine
 bases, pulled back to the parts of `G(k, f_* 𝒪_Y) ×_X Y` over the affine opens of `X`, are

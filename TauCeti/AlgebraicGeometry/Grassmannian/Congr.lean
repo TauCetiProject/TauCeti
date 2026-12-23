@@ -170,6 +170,7 @@ theorem schemeIsoOfLinearEquiv_baseChange_hom_comp_baseChangeHom (R' : Type u) [
       baseChangeHom R R' M k ≫ (schemeIsoOfLinearEquiv k e).hom := by
   rw [baseChangeHom_eq_grassmannianSchemeHom, baseChangeHom_eq_grassmannianSchemeHom]
   exact ((TensorProduct.isBaseChange R M R').grassmannianSchemeHom_comp_schemeIsoOfLinearEquiv_hom
-    (TensorProduct.isBaseChange R M' R') e (e.baseChange R R' M M') fun _ ↦ rfl).symm
+    (TensorProduct.isBaseChange R M' R') e (e.baseChange R R' M M') fun m ↦ by
+      simp only [TensorProduct.mk_apply, LinearEquiv.baseChange_tmul]).symm
 
 end Module.Grassmannian

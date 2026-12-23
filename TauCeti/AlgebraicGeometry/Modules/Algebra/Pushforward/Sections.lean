@@ -11,14 +11,16 @@ public import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Algebra.Quasicoherent
+import TauCeti.AlgebraicGeometry.Scheme.HomExt
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
 /-!
 # Sections of the function algebra over an affine open
 
-Let `f : Y ⟶ X` be an affine morphism of schemes and `U` an affine open of `X`. The base change
-`Y ×_X Spec Γ(X, U)` of `f` along `Spec Γ(X, U) ⟶ X` is an affine scheme over `Spec Γ(X, U)`,
-and its projection to `Y` is an open immersion onto `f⁻¹ U`. This file identifies the sections
+Let `f : Y ⟶ X` be a morphism of schemes and `U` an affine open of `X` such that the base change
+`Y ×_X Spec Γ(X, U)` of `f` along `Spec Γ(X, U) ⟶ X` is affine, as it is for every affine open
+when `f` is affine. This base change is an affine scheme over `Spec Γ(X, U)`, and its projection
+to `Y` is an open immersion onto `f⁻¹ U`. This file identifies the sections
 of the function algebra `f_* 𝒪_Y` over `U`, that is the functions on `f⁻¹ U`, with the global
 functions on this base change, as `Γ(X, U)`-modules
 (`AlgebraicGeometry.Scheme.Hom.pushforwardSectionsLinearEquiv`). The base change is a pullback of
@@ -134,7 +136,7 @@ theorem pullbackFromSpecMap_snd_affineOpens :
 
 end RestrictionAffineOpens
 
-variable [IsAffineHom f]
+variable [IsAffine (pullback f hU.fromSpec)]
 
 /-- The affine scheme `Y ×_X Spec Γ(X, U)` lies over `Spec Γ(X, U)` through its global
 functions. -/
@@ -167,10 +169,11 @@ private theorem pullbackFst_appLE_app (r : Γ(X, U)) :
   rw [h, algebraMap_pullbackFromSpec, Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
     hU.isoSpec_inv_appTop, CommRingCat.comp_apply, Iso.inv_hom_id_apply]
 
-/-- **Sections of the function algebra over an affine open.** For an affine morphism `f : Y ⟶ X`
-and an affine open `U` of `X`, the sections of `f_* 𝒪_Y` over `U`, that is the functions on
-`f⁻¹ U`, are the global functions on the base change `Y ×_X Spec Γ(X, U)`, as `Γ(X, U)`-modules.
-The map is pullback along the projection, an open immersion onto `f⁻¹ U`. -/
+/-- **Sections of the function algebra over an affine open.** For a morphism `f : Y ⟶ X` and an
+affine open `U` of `X` such that the base change `Y ×_X Spec Γ(X, U)` is affine (for instance,
+`f` affine), the sections of `f_* 𝒪_Y` over `U`, that is the functions on `f⁻¹ U`, are the global
+functions on this base change, as `Γ(X, U)`-modules. The map is pullback along the projection, an
+open immersion onto `f⁻¹ U`. -/
 noncomputable def pushforwardSectionsLinearEquiv :
     Γ(f.pushforwardStructureAlgebra.X, U) ≃ₗ[Γ(X, U)] Γ(pullback f hU.fromSpec, ⊤) :=
   LinearEquiv.ofBijective (M := Γ(f.pushforwardStructureAlgebra.X, U))
@@ -196,7 +199,7 @@ theorem pushforwardSectionsLinearEquiv_apply (s : Γ(f.pushforwardStructureAlgeb
 
 section Restriction
 
-variable {V : X.Opens} (hV : IsAffineOpen V) (h : V ≤ U)
+variable {V : X.Opens} (hV : IsAffineOpen V) (h : V ≤ U) [IsAffine (pullback f hV.fromSpec)]
 
 /-- `Γ(Y ×_X Spec Γ(X, V), ⊤)` as a `Γ(X, U)`-algebra through restriction of functions
 `Γ(X, U) → Γ(X, V)`, for affine opens `V ≤ U` of `X`. -/
@@ -234,22 +237,15 @@ theorem pullbackFromSpecMap_appTop_pushforwardSectionsLinearEquiv
     (f.pullbackFromSpecMap hU hV h).appTop (f.pushforwardSectionsLinearEquiv hU s) =
       f.pushforwardSectionsLinearEquiv hV
         (f.pushforwardStructureAlgebra.X.presheaf.map (homOfLE h).op s) := by
-  have key : (pullback.fst f hU.fromSpec).appLE (f ⁻¹ᵁ U) ⊤
-      (isPullback_pullbackFst_fromSpec f hU).toCommSq.top_le_preimage_preimage ≫
-        (f.pullbackFromSpecMap hU hV h).appTop =
-      Y.presheaf.map (homOfLE (f.preimage_mono h)).op ≫
-        (pullback.fst f hV.fromSpec).appLE (f ⁻¹ᵁ V) ⊤
-          (isPullback_pullbackFst_fromSpec f hV).toCommSq.top_le_preimage_preimage := by
-    have e : (f.pullbackFromSpecMap hU hV h).appTop =
-        (f.pullbackFromSpecMap hU hV h).appLE ⊤ ⊤ (Scheme.Hom.preimage_top _).ge := by
-      simp only [Scheme.Hom.app_eq_appLE, Scheme.Hom.preimage_top]
-    rw [Scheme.Hom.map_appLE, e, Scheme.Hom.appLE_comp_appLE]
-    -- replace `pullbackFromSpecMap ≫ pullback.fst` by `pullback.fst`, carrying the inclusion proof
-    simp only [pullbackFromSpecMap_fst]
   rw [pushforwardSectionsLinearEquiv_apply, pushforwardSectionsLinearEquiv_apply]
   -- restriction of sections of `f_* 𝒪_Y` from `U` to `V` is, by definition, restriction of
   -- sections of `𝒪_Y` from `f ⁻¹ᵁ U` to `f ⁻¹ᵁ V`
-  exact ConcreteCategory.congr_hom key s
+  change _ = (Y.presheaf.map (homOfLE (f.preimage_mono h)).op ≫
+    (pullback.fst f hV.fromSpec).appLE (f ⁻¹ᵁ V) ⊤ _) s
+  rw [Scheme.Hom.map_appLE]
+  -- `appTop` is `app ⊤`, and the preimage of `⊤` is `⊤` by definition
+  exact (ConcreteCategory.congr_hom (Scheme.Hom.appLE_eq_app _ (U := ⊤)).symm _).trans
+    (Scheme.Hom.appLE_appLE_of_comp_eq (f.pullbackFromSpecMap_fst hU hV h) _ _ _ s)
 
 /-- Restriction of functions `Γ(Y ×_X Spec Γ(X, U), ⊤) → Γ(Y ×_X Spec Γ(X, V), ⊤)` along
 `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap`, as a `Γ(X, U)`-algebra map. -/
@@ -277,10 +273,12 @@ theorem pullbackFromSpecMapAlgHom_apply (x : Γ(pullback f hU.fromSpec, ⊤)) :
     f.pullbackFromSpecMapAlgHom hU hV h x = (f.pullbackFromSpecMap hU hV h).appTop x :=
   (rfl)
 
-/-- **Restriction of functions on the base changes is a base change.** For affine opens `V ≤ U`
-of `X`, restriction of functions `Γ(Y ×_X Spec Γ(X, U), ⊤) → Γ(Y ×_X Spec Γ(X, V), ⊤)` exhibits
-the target as the base change of the source along `Γ(X, U) → Γ(X, V)`. -/
-theorem isBaseChange_pullbackFromSpecMapAlgHom :
+/-- **Restriction of functions on the base changes is a base change.** For a quasi-coherent
+`f_* 𝒪_Y` and affine opens `V ≤ U` of `X` over which the base changes of `f` are affine,
+restriction of functions `Γ(Y ×_X Spec Γ(X, U), ⊤) → Γ(Y ×_X Spec Γ(X, V), ⊤)` exhibits the target
+as the base change of the source along `Γ(X, U) → Γ(X, V)`. -/
+theorem isBaseChange_pullbackFromSpecMapAlgHom
+    [f.pushforwardStructureAlgebra.X.IsQuasicoherent] :
     letI := Scheme.restrictionAlgebra h
     letI := f.pullbackFromSpecRestrictionAlgebra hV h
     haveI := f.isScalarTower_pullbackFromSpecRestrictionAlgebra hV h

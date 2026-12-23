@@ -168,13 +168,9 @@ theorem _root_.IsBaseChange.evalIdeal_grassmannianEquiv (N : G(k, B ⊗[R'] H'; 
     | tmul a h =>
       rw [IsBaseChange.cancelBaseChange_tmul]
       simp [productMap_apply_tmul]
-  ext b
-  simp only [mem_evalIdeal_iff, IsBaseChange.toSubmodule_grassmannianEquiv, Submodule.mem_map]
-  constructor
-  · rintro ⟨_, ⟨n, hn, rfl⟩, rfl⟩
-    exact ⟨n, hn, (key n).symm⟩
-  · rintro ⟨n, hn, rfl⟩
-    exact ⟨_, ⟨n, hn, rfl⟩, key n⟩
+  rw [evalIdeal_eq_span, evalIdeal_eq_span, IsBaseChange.toSubmodule_grassmannianEquiv,
+    Submodule.map_coe, Set.image_image]
+  exact congrArg Ideal.span (Set.image_congr fun n _ ↦ key n)
 
 end IsBaseChange
 

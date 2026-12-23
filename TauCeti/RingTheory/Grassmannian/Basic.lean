@@ -541,8 +541,11 @@ theorem _root_.IsBaseChange.grassmannianCongr_grassmannianEquiv {P P' : Type*} [
   simp only [LinearEquiv.toSubmodule_grassmannianCongr_apply,
     IsBaseChange.toSubmodule_grassmannianEquiv, ← Submodule.map_comp]
   congr 1
-  exact LinearMap.ext fun x ↦ (hf.cancelBaseChange_lTensor hg A (φ := e.toLinearMap)
-    (φ' := e'.toLinearMap) (LinearMap.ext fun m ↦ (he m).symm) x).symm
+  refine LinearMap.ext fun x ↦ ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_baseChange,
+    LinearMap.baseChange_eq_lTensor]
+  exact (hf.cancelBaseChange_lTensor hg A (φ := e.toLinearMap) (φ' := e'.toLinearMap)
+    (LinearMap.ext fun m ↦ (he m).symm) x).symm
 
 variable {R'' : Type*} [CommRing R''] [Algebra R' R''] [Algebra R R''] {M'' : Type*}
   [AddCommGroup M''] [Module R'' M''] [Module R' M''] [Module R M''] [IsScalarTower R' R'' M'']
@@ -614,7 +617,8 @@ theorem baseChangeEquiv_grassmannianCongr {M' : Type*} [AddCommGroup M'] [Module
       (e.baseChange R A M M').grassmannianCongr (baseChangeEquiv R' N) := by
   rw [baseChangeEquiv_eq_grassmannianEquiv, baseChangeEquiv_eq_grassmannianEquiv]
   exact ((TensorProduct.isBaseChange R M R').grassmannianCongr_grassmannianEquiv
-    (TensorProduct.isBaseChange R M' R') e (e.baseChange R R' M M') (fun _ ↦ rfl) N).symm
+    (TensorProduct.isBaseChange R M' R') e (e.baseChange R R' M M')
+    (fun m ↦ by simp only [TensorProduct.mk_apply, LinearEquiv.baseChange_tmul]) N).symm
 
 end BaseChangeEquiv
 
