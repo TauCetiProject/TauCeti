@@ -224,6 +224,11 @@ noncomputable instance : SMul (RingAut ℂ) (GeneralizedCMType E N) where
           RingEquiv.toRingHom_eq_coe, ← CMType.StarCompCommute.star_comp]
         exact Ψ.apply_add_apply_star _ }
 
+/-- The underlying `Finsupp` of `σΨ` is that of `Ψ` transported along postcomposition with `σ`. -/
+private theorem toFinsupp_smul (σ : RingAut ℂ) (Ψ : GeneralizedCMType E N) :
+    (σ • Ψ).toFinsupp = Ψ.toFinsupp.equivMapDomain (RingAut.toPermRingHom E ℂ σ) :=
+  rfl
+
 /-- The coefficient of `σΨ` at `ψ` is that of `Ψ` at the inverse permutation applied to `ψ`. -/
 private theorem smul_apply_eq_symm_apply (σ : RingAut ℂ) (Ψ : GeneralizedCMType E N)
     (ψ : E →+* ℂ) : (σ • Ψ) ψ = Ψ ((RingAut.toPermRingHom E ℂ σ).symm ψ) :=
@@ -243,15 +248,11 @@ theorem smul_apply_comp (σ : RingAut ℂ) (Ψ : GeneralizedCMType E N) (τ : E 
 
 /-- The action `σΨ = ∑_τ r_τ (σ ∘ τ)` of `Aut(ℂ)` on generalized CM types. -/
 noncomputable instance : MulAction (RingAut ℂ) (GeneralizedCMType E N) where
-  one_smul Ψ := by
-    ext ψ
-    simp [smul_apply, RingAut.one_eq_refl]
-  mul_smul σ σ' Ψ := by
-    ext ψ
-    have h : ((σ * σ').symm : ℂ →+* ℂ).comp ψ =
-        (σ'.symm : ℂ →+* ℂ).comp ((σ.symm : ℂ →+* ℂ).comp ψ) := by
-      ext; simp [← RingAut.inv_apply]
-    rw [smul_apply, smul_apply, smul_apply, h]
+  one_smul Ψ := toFinsupp_injective <| by
+    rw [toFinsupp_smul, map_one, Equiv.Perm.one_def, Finsupp.equivMapDomain_refl]
+  mul_smul σ σ' Ψ := toFinsupp_injective <| by
+    rw [toFinsupp_smul, toFinsupp_smul, toFinsupp_smul, map_mul, Equiv.Perm.mul_def,
+      Finsupp.equivMapDomain_trans]
 
 /-- `σ` fixes `Ψ` exactly when `Ψ(σ ∘ τ) = Ψ(τ)` for every embedding `τ`. -/
 theorem smul_eq_self_iff {σ : RingAut ℂ} {Ψ : GeneralizedCMType E N} :
