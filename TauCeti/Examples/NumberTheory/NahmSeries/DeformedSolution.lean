@@ -48,7 +48,7 @@ theorem deformedNahmSolution_of_odd {s : ℕ} (hs : Odd s) :
   simp only [Finset.univ_unique, Finset.prod_singleton, Matrix.of_apply, zpow_natCast,
     Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one,
     PUnit.default_eq_unit] at h
-  rw [PowerSeries.X]
+  rw [PowerSeries.X_apply]
   linear_combination -h
 
 /-- For `A = 3` the deformed Nahm discriminant is `1 - 5 t - 3 t ^ 2 - 10 t ^ 3` modulo `t ^ 4`. -/
@@ -94,7 +94,7 @@ theorem deformedNahmSolution_neg_one_sq_sub :
   rw [nahmSign_eq_neg_one_of_odd (by simp)] at h
   simp only [Finset.univ_unique, Finset.prod_singleton, Matrix.of_apply, zpow_neg_one,
     Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, PUnit.default_eq_unit, ← hu] at h
-  rw [PowerSeries.X]
+  rw [PowerSeries.X_apply]
   linear_combination -(u : R⟦X⟧) * h + MvPowerSeries.X () * u.mul_inv
 
 end TauCeti.Examples
