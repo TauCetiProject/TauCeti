@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.Optimization.DiagonalQuadratic
 public import TauCeti.Analysis.Optimization.FISTA.ConstantMomentum
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.FDeriv.Pow
-import Mathlib.Analysis.Convex.Mul
-import Mathlib.Analysis.Convex.Strong.InnerProductSpace
-import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Optimization.FISTA.Basic
 
 /-!
@@ -23,18 +20,16 @@ Nesterov's accelerated gradient method and constant-momentum scheme on the half 
 size `1`, which reach the minimizer `0` in one step and stay there.
 
 For Nesterov's constant-momentum scheme with step size `η = 1 / K` on a `μ`-strongly convex,
-`K`-smooth function, the momentum is `(√κ - 1) / (√κ + 1)` and the rate factor is `1 - 1 / √κ`,
-for the condition number `κ = K / μ`. When `κ = 1` the momentum is `0`, the scheme is gradient
-descent with step size `1 / μ`, and every iterate after the start is a minimizer.
+`K`-smooth function with `0 < μ ≤ K`, the momentum is `(√κ - 1) / (√κ + 1)` and the rate factor is
+`1 - 1 / √κ`, for the condition number `κ = K / μ`. When `κ = 1` the momentum is `0`, the scheme is
+gradient descent with step size `1 / μ`, and every iterate after the start is a minimizer.
 
-The diagonal quadratic `∑ i, d i * x i ^ 2 / 2` on `EuclideanSpace ℝ ι`
-(`TauCeti.Examples.FISTA.diagQuad`) is `μ`-strongly convex when every `d i ≥ μ` and `K`-smooth
-when every `|d i| ≤ K`, and gradient descent multiplies its coordinates by `1 - η * d i`. On
-`(x₀ ^ 2 + 100 * x₁ ^ 2) / 2`, with `μ = 1`, `K = 100` and `κ = 100`, the constant-momentum
-scheme has momentum `9 / 11` and the rate factor `9 / 10`, against the factor `1 - 1 / κ = 99 / 100`
-of gradient descent with the same step size. From the first axis vector, the objective along
-gradient descent is exactly `(99 / 100) ^ (2 * k) / 2`, and from step `9` on it is strictly larger
-than the objective along the constant-momentum scheme.
+On the diagonal quadratic `(x₀ ^ 2 + 100 * x₁ ^ 2) / 2`
+(`TauCeti.euclideanDiagonalQuadratic ![1, 100]`), with `μ = 1`, `K = 100` and `κ = 100`, the
+constant-momentum scheme has momentum `9 / 11` and the rate factor `9 / 10`, against the factor
+`1 - 1 / κ = 99 / 100` of gradient descent with the same step size. From the first axis vector, the
+objective along gradient descent is exactly `(99 / 100) ^ (2 * k) / 2`, and from step `9` on it is
+strictly larger than the objective along the constant-momentum scheme.
 
 ## References
 
@@ -128,151 +123,60 @@ public section
 
 namespace TauCeti.Examples.FISTA
 
-/-! ### Diagonal quadratics -/
-
-variable {ι : Type*} [Fintype ι]
-
-/-- The diagonal quadratic `∑ i, d i * x i ^ 2 / 2` on `EuclideanSpace ℝ ι`. -/
-noncomputable def diagQuad (d : ι → ℝ) (x : EuclideanSpace ℝ ι) : ℝ := ∑ i, d i * x i ^ 2 / 2
-
-theorem diagQuad_apply (d : ι → ℝ) (x : EuclideanSpace ℝ ι) :
-    diagQuad d x = ∑ i, d i * x i ^ 2 / 2 :=
-  (rfl)
-
-/-- The gradient of `diagQuad d` at `x` has coordinates `d i * x i`. -/
-theorem hasGradientAt_diagQuad (d : ι → ℝ) (x : EuclideanSpace ℝ ι) :
-    HasGradientAt (diagQuad d) (WithLp.toLp 2 fun i ↦ d i * x i) x := by
-  rw [hasGradientAt_iff_hasFDerivAt]
-  have h (i : ι) :=
-    (((EuclideanSpace.proj (𝕜 := ℝ) i).hasFDerivAt (x := x)).pow 2).const_mul (d i / 2)
-  convert HasFDerivAt.fun_sum (u := Finset.univ) fun i _ ↦ h i using 1
-  · funext y
-    simp only [diagQuad_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp
-    ring
-  · ext v
-    simp only [InnerProductSpace.toDual_apply_apply, EuclideanSpace.inner_eq_star_dotProduct,
-      dotProduct, PiLp.proj_apply, Nat.add_one_sub_one, pow_one, nsmul_eq_mul, Nat.cast_ofNat,
-      sum_apply, smul_apply, smul_eq_mul]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp
-    ring
-
-theorem gradient_diagQuad (d : ι → ℝ) (x : EuclideanSpace ℝ ι) :
-    ∇ (diagQuad d) x = WithLp.toLp 2 fun i ↦ d i * x i :=
-  (hasGradientAt_diagQuad d x).gradient
-
-/-- A gradient step of size `η` on `diagQuad d` multiplies the coordinate `i` by `1 - η * d i`. -/
-theorem gradientStep_diagQuad (d : ι → ℝ) (η : ℝ) (x : EuclideanSpace ℝ ι) :
-    gradientStep (diagQuad d) η x = WithLp.toLp 2 fun i ↦ (1 - η * d i) * x i := by
-  rw [gradientStep_def, gradient_diagQuad]
-  ext i
-  simp
-  ring
-
-/-- The iterates of gradient descent with step size `η` on `diagQuad d`. -/
-theorem gradientDescent_diagQuad (d : ι → ℝ) (η : ℝ) (x₀ : EuclideanSpace ℝ ι) (k : ℕ) :
-    gradientDescent (diagQuad d) η x₀ k = WithLp.toLp 2 fun i ↦ (1 - η * d i) ^ k * x₀ i := by
-  induction k with
-  | zero => ext i; simp
-  | succ k ih =>
-    rw [gradientDescent_succ, ih, gradientStep_diagQuad]
-    ext i
-    simp [pow_succ]
-    ring
-
-/-- If every entry of `d` is at least `μ`, then `diagQuad d` is `μ`-strongly convex. -/
-theorem strongConvexOn_diagQuad {d : ι → ℝ} {μ : ℝ} (hd : ∀ i, μ ≤ d i) :
-    StrongConvexOn Set.univ μ (diagQuad d) := by
-  rw [strongConvexOn_iff_convex]
-  have h : (fun x ↦ diagQuad d x - μ / 2 * ‖x‖ ^ 2) =
-      fun x ↦ ∑ i ∈ Finset.univ, ((d i - μ) / 2) •
-        (fun t : ℝ ↦ t ^ 2) (EuclideanSpace.proj (𝕜 := ℝ) i x) := by
-    funext x
-    simp only [diagQuad_apply, EuclideanSpace.real_norm_sq_eq, Finset.mul_sum,
-      ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp
-    ring
-  rw [h]
-  exact convexOn_sum convex_univ fun i _ ↦ ((Even.convexOn_pow even_two).comp_linearMap
-    (EuclideanSpace.proj (𝕜 := ℝ) i : EuclideanSpace ℝ ι →ₗ[ℝ] ℝ)).smul
-    (div_nonneg (sub_nonneg.2 (hd i)) zero_le_two)
-
-/-- If every entry of `d` has absolute value at most `K`, then `diagQuad d` is `K`-smooth. -/
-theorem lipschitzSmoothWith_diagQuad {d : ι → ℝ} {K : ℝ≥0} (hd : ∀ i, |d i| ≤ K) :
-    LipschitzSmoothWith ℝ K (diagQuad d) := by
-  refine .of_lipschitzWith_gradient (fun x ↦ (hasGradientAt_diagQuad d x).differentiableAt)
-    (lipschitzWith_iff_norm_sub_le.2 fun x y ↦ ?_)
-  rw [gradient_diagQuad, gradient_diagQuad]
-  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-  rw [mul_pow, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  have hi : d i ^ 2 ≤ (K : ℝ) ^ 2 := by
-    rw [← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) (hd i) 2
-  simp only [WithLp.ofLp_sub, Pi.sub_apply, ← mul_sub, mul_pow]
-  exact mul_le_mul_of_nonneg_right hi (sq_nonneg _)
-
-@[simp]
-theorem diagQuad_zero (d : ι → ℝ) : diagQuad d 0 = 0 := by
-  simp [diagQuad_apply]
-
-/-- For nonnegative entries, `0` minimizes `diagQuad d`. -/
-theorem diagQuad_zero_le {d : ι → ℝ} (hd : ∀ i, 0 ≤ d i) (y : EuclideanSpace ℝ ι) :
-    diagQuad d 0 ≤ diagQuad d y := by
-  rw [diagQuad_zero, diagQuad_apply]
-  exact Finset.sum_nonneg fun i _ ↦ by have := hd i; positivity
-
 /-! ### Nesterov's constant-momentum scheme on `(x₀ ^ 2 + 100 * x₁ ^ 2) / 2` -/
 
 /-- `(x₀ ^ 2 + 100 * x₁ ^ 2) / 2` is `1`-strongly convex. -/
-theorem strongConvexOn_diagQuad_one_hundred :
-    StrongConvexOn Set.univ 1 (diagQuad ![(1 : ℝ), 100]) :=
-  strongConvexOn_diagQuad fun i ↦ by fin_cases i <;> norm_num
+theorem strongConvexOn_euclideanDiagonalQuadratic_one_hundred :
+    StrongConvexOn Set.univ 1 (euclideanDiagonalQuadratic ![(1 : ℝ), 100]) :=
+  strongConvexOn_euclideanDiagonalQuadratic fun i ↦ by fin_cases i <;> norm_num
 
 /-- `(x₀ ^ 2 + 100 * x₁ ^ 2) / 2` is `100`-smooth. -/
-theorem lipschitzSmoothWith_diagQuad_one_hundred :
-    LipschitzSmoothWith ℝ 100 (diagQuad ![(1 : ℝ), 100]) :=
-  lipschitzSmoothWith_diagQuad fun i ↦ by fin_cases i <;> norm_num
+theorem lipschitzSmoothWith_euclideanDiagonalQuadratic_one_hundred :
+    LipschitzSmoothWith ℝ 100 (euclideanDiagonalQuadratic ![(1 : ℝ), 100]) :=
+  lipschitzSmoothWith_euclideanDiagonalQuadratic fun i ↦ by fin_cases i <;> norm_num
 
 /-- On `(x₀ ^ 2 + 100 * x₁ ^ 2) / 2`, with `η = 1 / 100`, the momentum of the constant-momentum
 scheme is `9 / 11` and its rate factor is `9 / 10`: the objective after `k` steps is at most
 `(9 / 10) ^ k` times `f x₀ + ‖x₀‖ ^ 2 / 2`. -/
-theorem diagQuad_fistaConstantMomentum_one_hundred_le (x₀ : EuclideanSpace ℝ (Fin 2)) (k : ℕ) :
-    diagQuad ![1, 100]
-        (fistaConstantMomentum (gradientStep (diagQuad ![1, 100]) (1 / 100)) (9 / 11) x₀ k).1 ≤
-      (9 / 10) ^ k * (diagQuad ![1, 100] x₀ + ‖x₀‖ ^ 2 / 2) := by
-  have h := strongConvexOn_diagQuad_one_hundred.fistaConstantMomentum_gradientStep_rate
-    lipschitzSmoothWith_diagQuad_one_hundred zero_le_one (η := 1 / 100) (by norm_num)
-    (by norm_num) x₀ 0 k
-  have hs : √(1 / 100 * 1 : ℝ) = 1 / 10 := by
+theorem euclideanDiagonalQuadratic_fistaConstantMomentum_one_hundred_le
+    (x₀ : EuclideanSpace ℝ (Fin 2)) (k : ℕ) :
+    euclideanDiagonalQuadratic ![1, 100]
+        (fistaConstantMomentum (gradientStep (euclideanDiagonalQuadratic ![1, 100]) (1 / 100))
+          (9 / 11) x₀ k).1 ≤
+      (9 / 10) ^ k * (euclideanDiagonalQuadratic ![1, 100] x₀ + ‖x₀‖ ^ 2 / 2) := by
+  have hs := strongConvexOn_euclideanDiagonalQuadratic_one_hundred
+  have h := hs.fistaConstantMomentum_gradientStep_rate
+    lipschitzSmoothWith_euclideanDiagonalQuadratic_one_hundred zero_le_one (η := 1 / 100)
+    (by norm_num) (by norm_num) x₀ 0 k
+  have hsqrt : √(1 / 100 * 1 : ℝ) = 1 / 10 := by
     rw [show (1 / 100 * 1 : ℝ) = (1 / 10) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-  rw [hs, diagQuad_zero] at h
+  rw [hsqrt, euclideanDiagonalQuadratic_zero] at h
   norm_num at h
   linarith
 
 /-- On `(x₀ ^ 2 + 100 * x₁ ^ 2) / 2`, gradient descent with step size `1 / K = 1 / 100` has the
 rate factor `1 - 1 / κ = 99 / 100`. -/
 example (x₀ : EuclideanSpace ℝ (Fin 2)) (k : ℕ) :
-    diagQuad ![1, 100] (gradientDescent (diagQuad ![1, 100]) (1 / 100) x₀ k) ≤
-      (99 / 100) ^ k * diagQuad ![1, 100] x₀ := by
-  have h := strongConvexOn_diagQuad_one_hundred.apply_gradientDescent_rate
-    lipschitzSmoothWith_diagQuad_one_hundred
-    (diagQuad_zero_le (fun i ↦ by fin_cases i <;> norm_num)) x₀ k
-  rw [diagQuad_zero] at h
+    euclideanDiagonalQuadratic ![1, 100]
+        (gradientDescent (euclideanDiagonalQuadratic ![1, 100]) (1 / 100) x₀ k) ≤
+      (99 / 100) ^ k * euclideanDiagonalQuadratic ![1, 100] x₀ := by
+  have h := strongConvexOn_euclideanDiagonalQuadratic_one_hundred.apply_gradientDescent_rate
+    lipschitzSmoothWith_euclideanDiagonalQuadratic_one_hundred
+    (euclideanDiagonalQuadratic_zero_le (fun i ↦ by fin_cases i <;> norm_num)) x₀ k
+  rw [euclideanDiagonalQuadratic_zero] at h
   norm_num at h
   linarith
 
 /-- From the first axis vector, gradient descent with step size `1 / 100` on
 `(x₀ ^ 2 + 100 * x₁ ^ 2) / 2` multiplies the only nonzero coordinate by `99 / 100` at each step,
 so the objective after `k` steps is `(99 / 100) ^ (2 * k) / 2`. -/
-theorem diagQuad_gradientDescent_one_hundred_single (k : ℕ) :
-    diagQuad ![1, 100]
-        (gradientDescent (diagQuad ![1, 100]) (1 / 100) (EuclideanSpace.single 0 1) k) =
+theorem euclideanDiagonalQuadratic_gradientDescent_one_hundred_single (k : ℕ) :
+    euclideanDiagonalQuadratic ![1, 100]
+        (gradientDescent (euclideanDiagonalQuadratic ![1, 100]) (1 / 100)
+          (EuclideanSpace.single 0 1) k) =
       (99 / 100) ^ (2 * k) / 2 := by
-  rw [gradientDescent_diagQuad, diagQuad_apply, Fin.sum_univ_two]
+  rw [gradientDescent_euclideanDiagonalQuadratic, euclideanDiagonalQuadratic_apply,
+    Fin.sum_univ_two]
   norm_num
   ring
 
@@ -280,23 +184,22 @@ theorem diagQuad_gradientDescent_one_hundred_single (k : ℕ) :
 constant-momentum scheme with momentum `9 / 11` is strictly smaller than along gradient descent
 with the same step size `1 / 100`. -/
 example {k : ℕ} (hk : 9 ≤ k) :
-    diagQuad ![1, 100] (fistaConstantMomentum (gradientStep (diagQuad ![1, 100]) (1 / 100))
-        (9 / 11) (EuclideanSpace.single 0 1) k).1 <
-      diagQuad ![1, 100]
-        (gradientDescent (diagQuad ![1, 100]) (1 / 100) (EuclideanSpace.single 0 1) k) := by
-  have h := diagQuad_fistaConstantMomentum_one_hundred_le (EuclideanSpace.single 0 1) k
-  have h1 : diagQuad ![(1 : ℝ), 100] (EuclideanSpace.single 0 1) = 1 / 2 := by
-    simp [diagQuad_apply, Fin.sum_univ_two]
+    euclideanDiagonalQuadratic ![1, 100]
+        (fistaConstantMomentum (gradientStep (euclideanDiagonalQuadratic ![1, 100]) (1 / 100))
+          (9 / 11) (EuclideanSpace.single 0 1) k).1 <
+      euclideanDiagonalQuadratic ![1, 100]
+        (gradientDescent (euclideanDiagonalQuadratic ![1, 100]) (1 / 100)
+          (EuclideanSpace.single 0 1) k) := by
+  have h := euclideanDiagonalQuadratic_fistaConstantMomentum_one_hundred_le
+    (EuclideanSpace.single 0 1) k
+  have h1 : euclideanDiagonalQuadratic ![(1 : ℝ), 100] (EuclideanSpace.single 0 1) = 1 / 2 := by
+    simp [euclideanDiagonalQuadratic_apply, Fin.sum_univ_two]
   rw [h1, PiLp.norm_single, norm_one] at h
-  rw [diagQuad_gradientDescent_one_hundred_single]
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-  have hj : (9 / 10 : ℝ) ^ j ≤ ((99 / 100) ^ 2) ^ j :=
-    pow_le_pow_left₀ (by norm_num) (by norm_num) j
-  have h9 : 2 * (9 / 10 : ℝ) ^ 9 < ((99 / 100) ^ 2) ^ 9 := by norm_num
-  have hpos : (0 : ℝ) < (9 / 10) ^ j := by positivity
-  rw [pow_mul, pow_add]
-  rw [pow_add] at h
-  nlinarith
+  rw [euclideanDiagonalQuadratic_gradientDescent_one_hundred_single]
+  have hlt := mul_pow_lt_mul_pow_of_le (a := (9 / 10 : ℝ)) (b := (99 / 100) ^ 2) (c := 2) (d := 1)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) hk (by norm_num)
+  rw [pow_mul]
+  linarith
 
 end TauCeti.Examples.FISTA
 
