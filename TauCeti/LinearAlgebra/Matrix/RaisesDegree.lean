@@ -184,6 +184,13 @@ theorem RaisesDegree.of_sub_one [AddGroupWithOne A] [DecidableEq η] {Y : Matrix
     (hY : RaisesDegree deg 0 (Y - 1)) : RaisesDegree deg 0 Y := by
   simpa using hY.add (raisesDegree_one deg le_rfl)
 
+/-- If `X` differs from the identity by a matrix that raises the degree by at least `d`, the entries
+of `X` where the degree does not rise enough are those of the identity. -/
+theorem RaisesDegree.apply_eq_one_apply_of_sub_one [AddGroupWithOne A] [DecidableEq η]
+    {X : Matrix η η A} (hX : RaisesDegree deg d (X - 1)) {r s : η} (hrs : deg r < deg s + d) :
+    X r s = (1 : Matrix η η A) r s :=
+  sub_eq_zero.1 (hX.apply_eq_zero hrs)
+
 /-- Matrices raising the degree by at least `d` are closed under left scalar multiplication. -/
 theorem RaisesDegree.smul [MulZeroClass A] {X : Matrix η η A} (hX : RaisesDegree deg d X) (c : A) :
     RaisesDegree deg d (c • X) :=

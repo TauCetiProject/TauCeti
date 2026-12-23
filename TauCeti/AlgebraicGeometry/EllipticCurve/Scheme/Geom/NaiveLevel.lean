@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Group.NodupMultiples
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Equalizer
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -87,6 +88,9 @@ The group law on points of `E` is written multiplicatively, following `EllipticC
   indices give distinct points in each fibre and disjoint section images.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isFiberwiseInjective_iff_forall_residueField`:
   injectivity on fibres is injectivity on the fibre over every residue field.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.nodup_left_apply_iff`: the five sections
+  `0, P, -P, nP, -nP` are pairwise distinct at a point exactly when none of `2nP`, `(n - 1)P` and
+  `(n + 1)P` meets the zero section there.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isOpen_naiveLocus`: for finite `A`, the naive locus
   is open, and `range_left_subset_naiveLocus_iff` characterises the points landing in it.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isClopen_naiveLocus` and
@@ -382,6 +386,27 @@ theorem pointsPullback_fromSpecResidueField_eq_iff (P Q : 𝟙_ (Over S) ⟶ Ove
   rw [eq_comm, eq_pointsPullback_iff, pointsPullback_left_comp, eq_comm]
   conv_rhs => rw [← Scheme.fromSpecResidueField_apply s p]
   exact comp_eq_comp_iff_of_section (left_comp_structureMap _) (left_comp_structureMap _) _ p
+
+/-- **When the five sections `0, P, -P, nP, -nP` are pairwise distinct at a point**: for an
+`S`-point `P` of `E` and a point `s` of `S`, the values at `s` of the zero section and of `P`, `-P`,
+`nP` and `-nP` are pairwise distinct exactly when none of `2nP`, `(n - 1)P` and `(n + 1)P` meets the
+zero section at `s`. -/
+theorem nodup_left_apply_iff (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) (n : ℕ) (s : S) :
+    [E.zero s, P.left s, P⁻¹.left s, (P ^ n).left s, (P ^ n)⁻¹.left s].Nodup ↔
+      (P ^ (2 * n)).left s ≠ E.zero s ∧ (P ^ (n - 1)).left s ≠ E.zero s ∧
+        (P ^ (n + 1)).left s ≠ E.zero s := by
+  -- compare in the group of points of the fibre over `κ(s)`
+  let ψ := pointsPullback (E.isPullback_baseChange (S.fromSpecResidueField s)) (by simp)
+  have hψ (Q Q' : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) : ψ Q = ψ Q' ↔ Q.left s = Q'.left s :=
+    pointsPullback_fromSpecResidueField_eq_iff Q Q' s
+  have h0 : (1 : 𝟙_ (Over S) ⟶ Over.mk E.structureMap).left s = E.zero s := by simp [hom_one_left]
+  have hlist (l : List (𝟙_ (Over S) ⟶ Over.mk E.structureMap)) :
+      (l.map (·.left s)).Nodup ↔ (l.map ψ).Nodup := by
+    simp only [List.Nodup, List.pairwise_map, ne_eq, hψ]
+  have h := hlist [1, P, P⁻¹, P ^ n, (P ^ n)⁻¹]
+  simp only [List.map_cons, List.map_nil, map_one, map_inv, map_pow, h0] at h
+  rw [h, nodup_one_self_inv_pow_inv_pow_iff]
+  simp only [← h0, ne_eq, ← hψ, map_pow, map_one]
 
 /-- **Injectivity on fibres is checked on residue fields.** A homomorphism `φ : A →* E(S)` is
 injective on every fibre exactly when, for every point `s` of `S`, `φ` followed by restriction to
