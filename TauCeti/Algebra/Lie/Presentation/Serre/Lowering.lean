@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Lie.Presentation.Serre
 import TauCeti.Algebra.FreeAlgebra.Operator
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Lie.ToEndPow
-import TauCeti.RingTheory.Derivation.FirstOrder
+import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!
 # The action of a Kac-Moody algebra on the algebra of the Serre relations
@@ -64,7 +64,7 @@ theorem lie_ad_pow_succ_eq_zero {A : Matrix I I ℤ} (hd : ∀ i, A i i = 2)
     (hHV : ∀ i j, ⁅H i, V j⁆ = (-A i j) • V j) (k i j : I) :
     ⁅U k, (ad R L (V i) ^ ((-A i j).toNat + 1)) (V j)⁆ = 0 := by
   obtain rfl | hij := eq_or_ne i j
-  · rw [pow_succ, mul_apply_eq_comp, ad_apply, lie_self, map_zero, lie_zero]
+  · rw [ad_pow_succ_apply, lie_self, map_zero, lie_zero]
   by_cases hki : k = i
   · subst hki
     have hw : ⁅H k, V j⁆ = (-A k j : R) • V j := by
@@ -78,13 +78,12 @@ theorem lie_ad_pow_succ_eq_zero {A : Matrix I I ℤ} (hd : ∀ i, A i i = 2)
   by_cases hkj : k = j
   · subst hkj
     have h1 : ⁅V i, H k⁆ = A k i • V i := by rw [← lie_skew, hHV, neg_smul, neg_neg]
-    rw [hUV, pow_succ, mul_apply_eq_comp, ad_apply, h1]
+    rw [hUV, ad_pow_succ_apply, h1]
     rcases eq_or_ne (A i k) 0 with h | h
     · rw [h0 i k h, zero_smul, map_zero]
     · obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (n := (-A i k).toNat)
         (by have := hle i k hij; omega)
-      rw [hm, Nat.succ_eq_add_one, pow_succ, mul_apply_eq_comp, map_zsmul (ad R L (V i)), ad_apply,
-        lie_self, smul_zero, map_zero]
+      rw [hm, Nat.succ_eq_add_one, ad_pow_succ_apply, lie_zsmul, lie_self, smul_zero, map_zero]
   · rw [hne k j hkj, map_zero]
 
 end Lie
@@ -101,13 +100,6 @@ private theorem lmul_toLieHom_apply {A : Type*} [Ring A] [Algebra R A] (a : A) :
     (Algebra.lmul R A).toLieHom a = 𝐋 a := by
   ext x
   simp
-
-/-- If `G` descends to `G'` along a homomorphism of algebras, then so does its commutator with a
-left multiplication. -/
-private theorem lie_mulLeft_map_apply {A M : Type*} [Ring A] [Algebra R A] [Ring M] [Algebra R M]
-    {π : A →ₐ[R] M} {G : End R A} {G' : End R M} (hG : ∀ x, G' (π x) = π (G x)) (a x : A) :
-    ⁅G', 𝐋 (π a)⁆ (π x) = π (⁅G, 𝐋 a⁆ x) := by
-  simp only [LinearMap.lie_mulLeft_apply, map_sub, map_mul, ← hG]
 
 /-- Operators on the free algebra with the commutators of the Cartan elements and of the lowering
 operators with the left multiplications by the generators. The `Fₖ` commute with the Serre elements,
@@ -141,20 +133,17 @@ private theorem exists_free_operators {Y : Type*} (w : I → Y → R) (μ : Y �
       (fun i j hij => by rw [hFE, ite_eq_right hij])
       (fun i j => by rw [neg_lie, hHE, hA, neg_smul, Int.cast_smul_eq_zsmul]) k i j
     simp only [← lmul_toLieHom_apply, ← LieHom.map_ad_pow] at h
-    exact sub_eq_zero.1 congr($h y)
+    have h' := congr($h y)
+    rwa [lmul_toLieHom_apply, LinearMap.lie_mulLeft_apply, LinearMap.zero_apply,
+      sub_eq_zero] at h'
   have hHs (k : Y) (i j : I) (n : ℕ) (y : 𝐓) : ∃ c : R, H k ((ad R 𝐓 (𝐞 i) ^ n) (𝐞 j) * y) =
       (ad R 𝐓 (𝐞 i) ^ n) (𝐞 j) * H k y + c • ((ad R 𝐓 (𝐞 i) ^ n) (𝐞 j) * y) := by
-    have h (n : ℕ) : ∃ c : R, ⁅H k, (ad R (End R 𝐓) (𝐋 (𝐞 i)) ^ n) (𝐋 (𝐞 j))⁆ =
-        c • (ad R (End R 𝐓) (𝐋 (𝐞 i)) ^ n) (𝐋 (𝐞 j)) := by
-      induction n with
-      | zero => exact ⟨w j k, hHE k j⟩
-      | succ n ih =>
-        obtain ⟨c, hc⟩ := ih
-        exact ⟨w i k + c, by rw [pow_succ', mul_apply_eq_comp, ad_apply, leibniz_lie, hHE, hc,
-          smul_lie, lie_smul, add_smul]⟩
-    obtain ⟨c, hc⟩ := h n
-    simp only [← lmul_toLieHom_apply, ← LieHom.map_ad_pow] at hc
-    exact ⟨c, by rw [add_comm]; exact sub_eq_iff_eq_add.1 congr($hc y)⟩
+    have h := lie_pow_toEnd_eq_smul (hHE k j) (hHE k i) n
+    simp only [← ad_eq_toEnd, ← lmul_toLieHom_apply, ← LieHom.map_ad_pow] at h
+    have h' := congr($h y)
+    rw [lmul_toLieHom_apply, LinearMap.lie_mulLeft_apply, LinearMap.smul_apply,
+      LinearMap.mulLeft_apply, sub_eq_iff_eq_add'] at h'
+    exact ⟨_, h'⟩
   exact ⟨H, F, hH1, hF1, hH, hF, hFs, hHs⟩
 
 /-- The operators of `exists_free_operators` descend to the quotient by the Serre relations. -/
@@ -193,34 +182,18 @@ private theorem exists_operators {Y : Type*} (w : I → Y → R) (μ : Y → R) 
   have hHE' (k : Y) (i : I) : ⁅H' k, 𝐋 (π (𝐞 i))⁆ = w i k • 𝐋 (π (𝐞 i)) := by
     refine LinearMap.ext fun m => ?_
     obtain ⟨x, rfl⟩ := hπ m
-    rw [lie_mulLeft_map_apply (hH' k), LinearMap.lie_mulLeft_apply, hH, add_sub_cancel_left]
+    rw [LinearMap.lie_mulLeft_map_apply (hH' k), LinearMap.lie_mulLeft_apply, hH,
+      add_sub_cancel_left]
     simp
   have hFE' (k i : I) : ⁅F' k, 𝐋 (π (𝐞 i))⁆ = if k = i then -H' (h k) else 0 := by
     refine LinearMap.ext fun m => ?_
     obtain ⟨x, rfl⟩ := hπ m
-    rw [lie_mulLeft_map_apply (hF' k), LinearMap.lie_mulLeft_apply, hF, add_sub_cancel_left]
+    rw [LinearMap.lie_mulLeft_map_apply (hF' k), LinearMap.lie_mulLeft_apply, hF,
+      add_sub_cancel_left]
     split_ifs <;> simp [hH']
   have hH1' (k : Y) : H' k 1 = μ k • 1 := by rw [← map_one π, hH', hH1, map_smul]
   have hF1' (k : I) : F' k 1 = 0 := by rw [← map_one π, hF', hF1, map_zero]
   exact ⟨H', F', hH1', hF1', hHE', hFE'⟩
-
-/-- Operators with the commutators of the Cartan elements and with the values `μ(y)` at `1` are
-linear in `y`. -/
-private theorem exists_semilinearMap_eq {S Y : Type*} [CommRing S] {σ : S →+* R} [AddCommGroup Y]
-    [Module S Y] {M : Type*} [Ring M] [Algebra R M] {π : 𝐓 →ₐ[R] M} (hπ : Function.Surjective π)
-    (w : I → Y →ₛₗ[σ] R) (μ : Y →ₛₗ[σ] R) {H' : Y → End R M}
-    (hHE' : ∀ y i, ⁅H' y, 𝐋 (π (𝐞 i))⁆ = w i y • 𝐋 (π (𝐞 i))) (hH1' : ∀ y, H' y 1 = μ y • 1) :
-    ∃ H : Y →ₛₗ[σ] End R M, ⇑H = H' := by
-  have hadd (y z : Y) : H' (y + z) = H' y + H' z := by
-    refine sub_eq_zero.1 (FreeAlgebra.eq_zero_of_lie_mulLeft hπ (fun k => ?_) ?_)
-    · rw [sub_lie, add_lie, hHE', hHE', hHE', map_add, add_smul, sub_self]
-    · rw [LinearMap.sub_apply, LinearMap.add_apply, hH1', hH1', hH1', map_add, add_smul, sub_self]
-  have hsmul (c : S) (y : Y) : H' (c • y) = σ c • H' y := by
-    refine sub_eq_zero.1 (FreeAlgebra.eq_zero_of_lie_mulLeft hπ (fun k => ?_) ?_)
-    · rw [sub_lie, smul_lie, hHE', hHE', map_smulₛₗ, smul_eq_mul, mul_smul, sub_self]
-    · rw [LinearMap.sub_apply, LinearMap.smul_apply, hH1', hH1', map_smulₛₗ, smul_eq_mul, mul_smul,
-        sub_self]
-  exact ⟨⟨⟨H', hadd⟩, hsmul⟩, rfl⟩
 
 /-- **The action of a Kac-Moody algebra on the quotient of a free algebra by the Serre
 relations.** Let `A` be a matrix of integers with diagonal entries `2`, off-diagonal entries at
@@ -230,7 +203,13 @@ ideal generated by multiples of the elements `(ad eᵢ)^(1 - Aᵢⱼ) eⱼ`, all
 system on `M`, and the lowering operators kill `1`. The Cartan elements are part of an action of
 any module `Y` with elements `hᵢ` and weights `wⱼ` such that `wⱼ(hᵢ) = Aᵢⱼ`, and `y ∈ Y` acts on
 `1` by `μ(y)` for the given functional `μ`. Here `Y` is a module over a ring `S` with a
-homomorphism `σ` to the ground ring: a lattice for `S = ℤ`, or a vector space for `σ = id`. -/
+homomorphism `σ` to the ground ring: a lattice for `S = ℤ`, or a vector space for `σ = id`.
+
+The hypotheses `hker`, `hs` and `hM` together say that the kernel of `π` is exactly the ideal
+generated by the elements `(ad eᵢ)^(1 - Aᵢⱼ) eⱼ` for `i ≠ j`. So `s` gives freedom in the choice of
+the generators of this ideal, and not a more general algebra `M`. Over a field of small
+characteristic `M` can be larger than the enveloping algebra of the positive part of the Chevalley
+form, which satisfies further relations. -/
 theorem exists_isSerreSystem_mulLeft {S Y : Type*} [CommRing S] {σ : S →+* R} [AddCommGroup Y]
     [Module S Y] (w : I → Y →ₛₗ[σ] R) (μ : Y →ₛₗ[σ] R) (h : I → Y)
     {A : Matrix I I ℤ} (hd : ∀ i, A i i = 2) (hA : ∀ i j, w j (h i) = A i j)
@@ -253,24 +232,25 @@ theorem exists_isSerreSystem_mulLeft {S Y : Type*} [CommRing S] {σ : S →+* R}
   classical
   obtain ⟨H', F', hH1', hF1', hHE', hFE'⟩ :=
     exists_operators (fun i => w i) μ h hd hA hle h0 hπ hker hs
-  obtain ⟨H', rfl⟩ := exists_semilinearMap_eq hπ w μ hHE' hH1'
+  obtain ⟨H', rfl⟩ := FreeAlgebra.exists_semilinearMap_coe_eq hπ
+    (fun i => (LinearMap.toSpanSingleton R (End R M) (𝐋 (π (𝐞 i)))).comp (w i))
+    ((LinearMap.toSpanSingleton R M 1).comp μ) hHE' hH1'
   have hEF' (k i : I) : ⁅𝐋 (π (𝐞 i)), F' k⁆ = if k = i then H' (h k) else 0 := by
     rw [← lie_skew, hFE']
     split_ifs <;> simp
   have hHH (i j : Y) : ⁅H' i, H' j⁆ = 0 := by
-    refine FreeAlgebra.eq_zero_of_lie_mulLeft hπ (fun k => ?_) ?_
-    · rw [lie_lie, hHE', hHE', lie_smul, lie_smul, hHE', hHE', smul_comm, sub_self]
-    · rw [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp, hH1', hH1',
-        map_smul, map_smul, hH1', hH1', smul_comm, sub_self]
+    have hk (k : I) : ⁅⁅H' i, H' j⁆, 𝐋 (π (𝐞 k))⁆ = 0 := by
+      rw [lie_lie, hHE', hHE', lie_smul, lie_smul, hHE', hHE', smul_comm, sub_self]
+    refine FreeAlgebra.eq_zero_of_lie_mulLeft hπ hk ?_
+    simp only [End.commutator_apply, hH1', map_smul, smul_comm (μ i), sub_self]
   have hHF (i : Y) (j : I) : ⁅H' i, F' j⁆ = -(w j i • F' j) := by
-    refine eq_neg_of_add_eq_zero_left (FreeAlgebra.eq_zero_of_lie_mulLeft hπ (fun k => ?_) ?_)
-    · rw [add_lie, lie_lie, smul_lie, hHE', lie_smul, hFE']
+    have hk (k : I) : ⁅⁅H' i, F' j⁆ + w j i • F' j, 𝐋 (π (𝐞 k))⁆ = 0 := by
+      rw [add_lie, lie_lie, smul_lie, hHE', lie_smul, hFE']
       split_ifs with hjk
       · rw [hjk, lie_neg, hHH, neg_zero, zero_sub, neg_add_cancel]
       · simp
-    · rw [Ring.lie_def, LinearMap.add_apply, LinearMap.sub_apply, mul_apply_eq_comp,
-        mul_apply_eq_comp, LinearMap.smul_apply, hH1', hF1', map_zero, map_smul, hF1',
-        smul_zero, smul_zero, sub_zero, add_zero]
+    exact eq_neg_of_add_eq_zero_left
+      (FreeAlgebra.eq_zero_of_lie_mulLeft hπ hk (by simp [hH1', hF1']))
   refine ⟨H', F', ⟨fun i j => hHH _ _,
     fun i => by rw [hEF', ite_eq_left rfl],
     fun i j hij => by rw [hEF', ite_eq_right hij.symm], fun i j => ?_,
@@ -279,10 +259,10 @@ theorem exists_isSerreSystem_mulLeft {S Y : Type*} [CommRing S] {σ : S →+* R}
   · exact (hHF _ _).trans (by rw [hA, Int.cast_smul_eq_zsmul])
   · rcases eq_or_ne i j with rfl | hij
     · rw [lie_self, map_zero]
-    · rw [← ad_apply R (End R M), ← mul_apply_eq_comp, ← pow_succ]
+    · rw [← ad_pow_succ_apply]
       simp only [← lmul_toLieHom_apply, ← LieHom.map_ad_pow,
         hM i j hij, map_zero]
-  · rw [← ad_apply R (End R M), ← mul_apply_eq_comp, ← pow_succ]
+  · rw [← ad_pow_succ_apply]
     refine FreeAlgebra.eq_zero_of_lie_mulLeft hπ (fun k => ?_) ?_
     · rw [← lie_skew, lie_ad_pow_succ_eq_zero (R := R) hd hle h0
         (U := fun i => 𝐋 (π (𝐞 i))) (V := F') (H := fun i => H' (h i))
@@ -293,8 +273,8 @@ theorem exists_isSerreSystem_mulLeft {S Y : Type*} [CommRing S] {σ : S →+* R}
         induction n with
         | zero => exact hF1' j
         | succ n ih =>
-          rw [pow_succ', mul_apply_eq_comp, ad_apply, Ring.lie_def, LinearMap.sub_apply,
-            mul_apply_eq_comp, mul_apply_eq_comp, ih, hF1', map_zero, map_zero, sub_zero]
+          rw [pow_succ', mul_apply_eq_comp, ad_apply]
+          simp [ih, hF1']
       exact h _
 
 end TauCeti
