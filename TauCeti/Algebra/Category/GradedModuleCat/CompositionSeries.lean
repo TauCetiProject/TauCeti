@@ -33,6 +33,9 @@ a graded module, but its underlying module is not Artinian.
 * `TauCeti.GradedModuleCat.isNoetherianObject_of_isNoetherian` and
   `TauCeti.GradedModuleCat.isArtinianObject_of_isArtinian`: a graded module that is Noetherian
   (Artinian) as a module is a Noetherian (Artinian) object.
+* `TauCeti.GradedModuleCat.isNoetherianObject_of_isNoetherian_base` and
+  `TauCeti.GradedModuleCat.isArtinianObject_of_isArtinian_base`: the same for a graded module that
+  is Noetherian (Artinian) over the base ring.
 
 ## References
 
@@ -79,5 +82,17 @@ instance isNoetherianObject_of_isNoetherian [IsNoetherian A M] : IsNoetherianObj
 satisfy the descending chain condition. -/
 instance isArtinianObject_of_isArtinian [IsArtinian A M] : IsArtinianObject M :=
   ⟨(range_subobject_arrow_strictMono M).wellFoundedLT⟩
+
+/-- A graded module that is Noetherian over the base ring is a Noetherian object. In particular a
+graded module finite over a Noetherian base ring is one, whatever the algebra. -/
+instance isNoetherianObject_of_isNoetherian_base [IsNoetherian k M] : IsNoetherianObject M :=
+  have : IsNoetherian A M := isNoetherian_of_tower k inferInstance
+  isNoetherianObject_of_isNoetherian M
+
+/-- A graded module that is Artinian over the base ring is an Artinian object. In particular a
+graded module finite over an Artinian base ring is one, whatever the algebra. -/
+instance isArtinianObject_of_isArtinian_base [IsArtinian k M] : IsArtinianObject M :=
+  have : IsArtinian A M := isArtinian_of_tower k inferInstance
+  isArtinianObject_of_isArtinian M
 
 end TauCeti.GradedModuleCat

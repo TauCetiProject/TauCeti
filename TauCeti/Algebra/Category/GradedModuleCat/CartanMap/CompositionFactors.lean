@@ -18,16 +18,18 @@ Let `A` be a graded algebra over a commutative ring `k`, with homogeneous pieces
 `𝒜 : ℤ → Submodule k A`. The graded submodules of a graded module `M` are its subobjects in the
 abelian category of graded modules, so a graded composition series of `M` is a Mathlib
 `CompositionSeries (Subobject M)` running from `⊥` to `⊤`, and its factors are the cokernels of the
-inclusions of consecutive terms. A graded module of finite length has such a series
-(`CategoryTheory.exists_compositionSeries_of_isNoetherianObject_isArtinianObject`). The number of
-factors of a series `s` that are isomorphic to a graded module `S` is
-`CategoryTheory.Subobject.compositionMultiplicity s S`.
+inclusions of consecutive terms. The number of factors of a series `s` that are isomorphic to a
+graded module `S` is `CategoryTheory.Subobject.compositionMultiplicity s S`. A graded module `M`
+that is a Noetherian and Artinian object has such a series
+(`CategoryTheory.exists_compositionSeries_of_isNoetherianObject_isArtinianObject`), and all of them
+give the same number, the multiplicity `[M : S]`, which is
+`CategoryTheory.jordanHolderMultiplicity M S`.
 
 Suppose that the classes `[Sᵢ]` of a family of finite graded modules form a `ℤ[q,q⁻¹]`-basis of the
 graded Grothendieck group, and that every simple finite graded module is a shift `Sᵢ{d}`. Then the
 coefficient of `qᵈ` in the `i`th coordinate of `[M]` is the number of factors of any graded
 composition series of `M` that are isomorphic to `Sᵢ{d}`: it is the graded composition multiplicity
-`[M : Sᵢ{d}]`. In particular that number does not depend on the series.
+`[M : Sᵢ{d}]`.
 
 The graded Cartan matrix, whose columns are the coordinates of the classes of graded projectives
 `Pⱼ`, therefore has the entries
@@ -36,17 +38,19 @@ The graded Cartan matrix, whose columns are the coordinates of the classes of gr
 C(q)ᵢⱼ = ∑_d [Pⱼ : Sᵢ{d}] qᵈ
 ```
 
-whenever the `Pⱼ` have graded composition series. The base ring need not be a field, no splitting
-hypothesis is needed, and the `Sᵢ` need not be concentrated in one degree.
+whenever the `Pⱼ` are Noetherian and Artinian objects. The base ring need not be a field, no
+splitting hypothesis is needed, and the `Sᵢ` need not be concentrated in one degree.
 
 ## Main results
 
 * `TauCeti.laurentK0_of_eq_sum_cokernel`: the class of a finite graded module is the sum of the
   classes of the successive quotients of a finite chain of finite graded submodules.
-* `TauCeti.coeff_repr_laurentK0_of_eq_compositionMultiplicity`: the coordinates of `[M]` in a basis
-  of classes `[Sᵢ]` count composition factors.
-* `TauCeti.coeff_gradedCartanMatrix_eq_compositionMultiplicity` and
-  `TauCeti.gradedCartanMatrix_apply_eq_finsum_compositionMultiplicity`:
+* `TauCeti.coeff_repr_laurentK0_of_eq_compositionMultiplicity` and
+  `TauCeti.coeff_repr_laurentK0_of_eq_jordanHolderMultiplicity`: the coordinates of `[M]` in a basis
+  of classes `[Sᵢ]` count the factors of any graded composition series of `M`, and are the
+  multiplicities `[M : Sᵢ{d}]`.
+* `TauCeti.coeff_gradedCartanMatrix_eq_jordanHolderMultiplicity` and
+  `TauCeti.gradedCartanMatrix_apply_eq_finsum_jordanHolderMultiplicity`:
   **the entries of the graded Cartan matrix are graded composition multiplicities**, coefficientwise
   and as Laurent polynomials.
 
@@ -193,13 +197,29 @@ theorem coeff_repr_laurentK0_of_eq_compositionMultiplicity
   simp_rw [Subobject.isCompositionFactorAt_iff]
   rw [coeff_repr_of_iso_shiftObj b hb _ e, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
 
+/-- **Coordinates in a simple-class basis are graded multiplicities.** For a finite graded module
+`M` that is a Noetherian and Artinian object, the coefficient of `qᵈ` in the `i`th coordinate of
+`[M]` is the Jordan–Hölder multiplicity `[M : Sᵢ{d}]`. -/
+theorem coeff_repr_laurentK0_of_eq_jordanHolderMultiplicity
+    {S : I → (gradedFiniteModules 𝒜).FullSubcategory} (hS : IsExhaustiveGradedSimpleFamily S)
+    (b : Module.Basis I (LaurentPolynomial ℤ)
+      (LaurentK0.{uA} (gradedFiniteModulesExactStructure 𝒜)))
+    (hb : ∀ i, b i = LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) (S i))
+    (M : (gradedFiniteModules 𝒜).FullSubcategory) [IsNoetherianObject M.obj]
+    [IsArtinianObject M.obj] (i : I) (d : ℤ) :
+    (b.repr (LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) M) i).coeff d =
+      CategoryTheory.jordanHolderMultiplicity M.obj ((S i).obj.shiftObj d) := by
+  obtain ⟨s, h₀, h₁⟩ := exists_compositionSeries_of_isNoetherianObject_isArtinianObject M.obj
+  rw [coeff_repr_laurentK0_of_eq_compositionMultiplicity hS b hb M s h₀ h₁,
+    Subobject.compositionMultiplicity_eq_jordanHolderMultiplicity s h₀ h₁]
+
 variable {J : Type uJ} [Fintype J] [Finite I]
 
 /-- **The entries of the graded Cartan matrix are graded composition multiplicities.** If the `j`th
-projective basis vector is the class of a graded projective `P`, then the coefficient of `qᵈ` in the
-`(i, j)` entry is `[P : Sᵢ{d}]`, the number of factors isomorphic to `Sᵢ{d}` in any graded
-composition series of `P` from `⊥` to `⊤`. -/
-theorem coeff_gradedCartanMatrix_eq_compositionMultiplicity
+projective basis vector is the class of a graded projective `P` that is a Noetherian and Artinian
+object, then the coefficient of `qᵈ` in the `(i, j)` entry is the Jordan–Hölder multiplicity
+`[P : Sᵢ{d}]`. -/
+theorem coeff_gradedCartanMatrix_eq_jordanHolderMultiplicity
     {S : I → (gradedFiniteModules 𝒜).FullSubcategory} (hS : IsExhaustiveGradedSimpleFamily S)
     (bP : Module.Basis J (LaurentPolynomial ℤ)
       (LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)))
@@ -207,19 +227,18 @@ theorem coeff_gradedCartanMatrix_eq_compositionMultiplicity
       (LaurentK0.{uA} (gradedFiniteModulesExactStructure 𝒜)))
     (hbM : ∀ i, bM i = LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) (S i))
     (j : J) (P : (gradedFiniteProjectiveModules 𝒜).FullSubcategory)
+    [IsNoetherianObject P.obj] [IsArtinianObject P.obj]
     (hj : bP j = LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) P)
-    (s : CompositionSeries (Subobject P.obj)) (h₀ : s.head = ⊥) (h₁ : s.last = ⊤) (i : I) (d : ℤ) :
+    (i : I) (d : ℤ) :
     (gradedCartanMatrix 𝒜 bP bM i j).coeff d =
-      Subobject.compositionMultiplicity s ((S i).obj.shiftObj d) := by
+      CategoryTheory.jordanHolderMultiplicity P.obj ((S i).obj.shiftObj d) := by
   rw [gradedCartanMatrix_apply_of 𝒜 bP bM i j P.obj P.property hj]
-  exact coeff_repr_laurentK0_of_eq_compositionMultiplicity hS bM hbM
-    ⟨P.obj, gradedFiniteProjectiveModules_le_finiteModules _ P.property⟩ s h₀ h₁ i d
+  exact coeff_repr_laurentK0_of_eq_jordanHolderMultiplicity hS bM hbM
+    ⟨P.obj, gradedFiniteProjectiveModules_le_finiteModules _ P.property⟩ i d
 
 /-- **The graded Cartan matrix as a matrix of Laurent polynomials**: its `(i, j)` entry is the
-graded multiplicity `∑_d [P : Sᵢ{d}] qᵈ`, where `[P : Sᵢ{d}]` is the number of factors isomorphic to
-`Sᵢ{d}` in any graded composition series of `P` from `⊥` to `⊤`. Only finitely many terms are
-nonzero. -/
-theorem gradedCartanMatrix_apply_eq_finsum_compositionMultiplicity
+graded multiplicity `∑_d [P : Sᵢ{d}] qᵈ`. Only finitely many terms are nonzero. -/
+theorem gradedCartanMatrix_apply_eq_finsum_jordanHolderMultiplicity
     {S : I → (gradedFiniteModules 𝒜).FullSubcategory} (hS : IsExhaustiveGradedSimpleFamily S)
     (bP : Module.Basis J (LaurentPolynomial ℤ)
       (LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)))
@@ -227,12 +246,12 @@ theorem gradedCartanMatrix_apply_eq_finsum_compositionMultiplicity
       (LaurentK0.{uA} (gradedFiniteModulesExactStructure 𝒜)))
     (hbM : ∀ i, bM i = LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) (S i))
     (j : J) (P : (gradedFiniteProjectiveModules 𝒜).FullSubcategory)
-    (hj : bP j = LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) P)
-    (s : CompositionSeries (Subobject P.obj)) (h₀ : s.head = ⊥) (h₁ : s.last = ⊤) (i : I) :
+    [IsNoetherianObject P.obj] [IsArtinianObject P.obj]
+    (hj : bP j = LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) P) (i : I) :
     gradedCartanMatrix 𝒜 bP bM i j =
-      ∑ᶠ d : ℤ, Subobject.compositionMultiplicity s ((S i).obj.shiftObj d) •
+      ∑ᶠ d : ℤ, CategoryTheory.jordanHolderMultiplicity P.obj ((S i).obj.shiftObj d) •
         (T d : LaurentPolynomial ℤ) := by
-  have h := coeff_gradedCartanMatrix_eq_compositionMultiplicity hS bP bM hbM j P hj s h₀ h₁ i
+  have h := coeff_gradedCartanMatrix_eq_jordanHolderMultiplicity hS bP bM hbM j P hj i
   generalize gradedCartanMatrix 𝒜 bP bM i j = f at h ⊢
   rw [finsum_eq_sum_of_support_subset (s := f.coeff.support) _
     fun d hd ↦ ?_]

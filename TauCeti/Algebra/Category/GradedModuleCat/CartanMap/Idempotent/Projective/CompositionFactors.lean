@@ -14,21 +14,24 @@ public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Proj
 Let `A` be a finite-dimensional nonnegatively graded algebra over a field `k` whose degree-zero
 part is a semisimple ring, and let `eᵢ` be a complete family of orthogonal primitive idempotents of
 degree zero whose left ideals `A eᵢ` are pairwise nonisomorphic, with graded heads
-`Sᵢ = A eᵢ / A₊eᵢ`. This file identifies the two graded multiplicities attached to this data with
-numbers of factors in graded composition series:
+`Sᵢ = A eᵢ / A₊eᵢ`. Every finite graded module `M` is then finite-dimensional, so it has
+Jordan–Hölder multiplicities `[M : S]` in the category of graded modules
+(`CategoryTheory.jordanHolderMultiplicity`): the number of factors isomorphic to `S` in any graded
+composition series of `M`. This file identifies the two graded multiplicities attached to this data
+with them:
 
 * the pairing `TauCeti.gradedProjectiveSimplePairing` of `[A eᵢ]` with `[M]` has as coefficient of
-  `qᵈ` the number of composition factors of `M` isomorphic to `Sᵢ{d}`;
+  `qᵈ` the multiplicity `[M : Sᵢ{d}]`;
 * the `(i, j)` entry of the graded Cartan matrix in the bases `[A eⱼ]` and `[Sᵢ]` has as
-  coefficient of `qᵈ` the number of composition factors of `A eⱼ` isomorphic to `Sᵢ{d}`.
+  coefficient of `qᵈ` the multiplicity `[A eⱼ : Sᵢ{d}]`.
 
 The field need not split the simple modules.
 
 ## Main results
 
-* `TauCeti.coeff_gradedProjectiveSimplePairing_of_left_eq_compositionMultiplicity`: the graded
+* `TauCeti.coeff_gradedProjectiveSimplePairing_of_left_eq_jordanHolderMultiplicity`: the graded
   multiplicity pairing counts composition factors.
-* `coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasisOfPrimitive_eq_compositionMultiplicity`:
+* `coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasisOfPrimitive_eq_jordanHolderMultiplicity`:
   the graded Cartan matrix of the graded projectives `A eⱼ` counts their composition factors.
 
 ## References
@@ -46,11 +49,6 @@ namespace TauCeti
 open CategoryTheory CategoryTheory.Limits LaurentPolynomial
 
 universe uk uA uI
-
--- With this instance, whose universe `max w v` does not unify with `uA`, the search for the order
--- structure on `Subobject M` tries the complete lattice of subobjects and leaves universe
--- metavariables unsolved.
-attribute [-instance] GradedModuleCat.instHasCoproducts
 
 variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A] [Module.Finite k A]
   {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜] [IsSemisimpleRing (𝒜 0)]
@@ -85,34 +83,29 @@ local notation "S" => (fun i : I ↦
     (gradedFiniteModules_gradedPositiveMulQuotient 𝒜 (he₀ i)) :
       ObjectProperty.FullSubcategory (gradedFiniteModules 𝒜)))
 
-/-- **The graded multiplicity pairing counts composition factors**: for every graded composition
-series `s` of a finite graded module `M` from `⊥` to `⊤`, the coefficient of `qᵈ` in `⟨[A eᵢ], [M]⟩`
-is the number of factors of `s` isomorphic to `Sᵢ{d}`. -/
-theorem coeff_gradedProjectiveSimplePairing_of_left_eq_compositionMultiplicity
-    (M : (gradedFiniteModules 𝒜).FullSubcategory)
-    (s : CompositionSeries (Subobject M.obj)) (h₀ : s.head = ⊥) (h₁ : s.last = ⊤) (i : I) (d : ℤ) :
+/-- **The graded multiplicity pairing counts composition factors**: for a finite graded module `M`,
+the coefficient of `qᵈ` in `⟨[A eᵢ], [M]⟩` is the Jordan–Hölder multiplicity `[M : Sᵢ{d}]`. -/
+theorem coeff_gradedProjectiveSimplePairing_of_left_eq_jordanHolderMultiplicity
+    (M : (gradedFiniteModules 𝒜).FullSubcategory) (i : I) (d : ℤ) :
     (gradedProjectiveSimplePairing hneg he he₀ hprim hnoniso (LaurentK0.of.{uA} _ (P i))
         (LaurentK0.of.{uA} _ M)).coeff d =
-      Subobject.compositionMultiplicity s ((S i).obj.shiftObj d) := by
+      CategoryTheory.jordanHolderMultiplicity M.obj ((S i).obj.shiftObj d) := by
   rw [gradedProjectiveSimplePairing_of_left]
-  exact coeff_repr_laurentK0_of_eq_compositionMultiplicity
+  exact coeff_repr_laurentK0_of_eq_jordanHolderMultiplicity
     (isExhaustiveGradedSimpleFamily_gradedPositiveMulQuotient_of_isPrimitiveIdempotent hneg he he₀
-      hprim) (bS) (gradedIdempotentHeadBasisOfPrimitive_apply hneg he he₀ hprim hnoniso)
-    M s h₀ h₁ i d
+      hprim) (bS) (gradedIdempotentHeadBasisOfPrimitive_apply hneg he he₀ hprim hnoniso) M i d
 
-/-- **The graded Cartan matrix of the `A eⱼ` counts composition factors**: for every graded
-composition series `s` of `A eⱼ` from `⊥` to `⊤`, the coefficient of `qᵈ` in the `(i, j)` entry of
-the graded Cartan matrix in the bases `[A eⱼ]` and `[Sᵢ]` is the number of factors of `s` isomorphic
-to `Sᵢ{d}`. -/
+/-- **The graded Cartan matrix of the `A eⱼ` counts composition factors**: the coefficient of `qᵈ`
+in the `(i, j)` entry of the graded Cartan matrix in the bases `[A eⱼ]` and `[Sᵢ]` is the
+Jordan–Hölder multiplicity `[A eⱼ : Sᵢ{d}]`. -/
 theorem
-    coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasisOfPrimitive_eq_compositionMultiplicity
-    (j : I) (s : CompositionSeries (Subobject (P j).obj)) (h₀ : s.head = ⊥) (h₁ : s.last = ⊤)
-    (i : I) (d : ℤ) :
+    coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasisOfPrimitive_eq_jordanHolderMultiplicity
+    (i j : I) (d : ℤ) :
     (gradedCartanMatrix 𝒜 (bP) (bS) i j).coeff d =
-      Subobject.compositionMultiplicity s ((S i).obj.shiftObj d) :=
-  coeff_gradedCartanMatrix_eq_compositionMultiplicity
+      CategoryTheory.jordanHolderMultiplicity (P j).obj ((S i).obj.shiftObj d) :=
+  coeff_gradedCartanMatrix_eq_jordanHolderMultiplicity
     (isExhaustiveGradedSimpleFamily_gradedPositiveMulQuotient_of_isPrimitiveIdempotent hneg he he₀
       hprim) (bP) (bS) (gradedIdempotentHeadBasisOfPrimitive_apply hneg he he₀ hprim hnoniso)
-    j (P j) (gradedIdempotentProjectiveBasisOfPrimitive_apply _ _ _ _ j) s h₀ h₁ i d
+    j (P j) (gradedIdempotentProjectiveBasisOfPrimitive_apply _ _ _ _ j) i d
 
 end TauCeti
