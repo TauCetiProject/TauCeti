@@ -137,24 +137,19 @@ private theorem lintegral_pairSum_indicator_iUnion (hN : Measurable N) (hρ : Me
         (fun x y ↦ (⋃ i, C i).indicator 1 (x, y - x) * pairWeight ρ x y) ∂P =
       ∑' i, ∫⁻ ω, pairSum (N ω : Measure G)
         (fun x y ↦ (C i).indicator 1 (x, y - x) * pairWeight ρ x y) ∂P := by
-  -- The indicator of the disjoint union is the sum of the indicators.
-  have hsum (p : G × G) : (⋃ i, C i).indicator (1 : G × G → ℝ≥0∞) p =
-      ∑' i, (C i).indicator (1 : G × G → ℝ≥0∞) p := by
-    simp_rw [← Measure.dirac_apply' p (MeasurableSet.iUnion hC), ← Measure.dirac_apply' p (hC _),
-      measure_iUnion hd hC]
   refine (lintegral_congr fun ω ↦ ?_).trans (lintegral_tsum fun i ↦
     (measurable_pairSum_offset hN hρ (measurable_one.indicator (hC i))).aemeasurable)
   rw [← (N ω).isIntegerValued.pairSum_tsum]
   congr 1
   funext x y
-  rw [hsum, ENNReal.tsum_mul_right]
+  rw [indicator_iUnion_of_pairwise_disjoint C hd, ENNReal.tsum_mul_right]
 
 /-- The measure `C ↦ 𝔼 ∑^{≠} 1_C(x, y - x) / (ρ(x) ρ(y))` on `G × G`. -/
 private def reweightedPairMeasure (hN : Measurable N) (hρ : Measurable ρ) : Measure (G × G) :=
   Measure.ofMeasurable
     (fun C _ ↦ ∫⁻ ω, pairSum (N ω : Measure G)
       (fun x y ↦ C.indicator 1 (x, y - x) * pairWeight ρ x y) ∂P)
-    (by simp [pairSum_def]) fun _ hC hd ↦ lintegral_pairSum_indicator_iUnion hN hρ hC hd
+    (by simp) fun _ hC hd ↦ lintegral_pairSum_indicator_iUnion hN hρ hC hd
 
 /-- The value of `reweightedPairMeasure` on a measurable set. -/
 private theorem reweightedPairMeasure_apply (hN : Measurable N) (hρ : Measurable ρ)
