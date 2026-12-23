@@ -457,10 +457,10 @@ theorem ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal_of_eq (Λ : Finset I) {ω 
   set T := {B : Finset I | ¬Disjoint B Λ}
   set g : T → ℝ≥0∞ := fun B ↦ s.indicator Φ.oscENNReal B
   have hg : ∑' B : T, g B = ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ B ∈ s}, Φ.oscENNReal B := by
-    refine tsum_subtype_eq_of_indicator_eq (p := fun B ↦ ¬Disjoint B Λ)
-      (g := s.indicator Φ.oscENNReal) fun B ↦ ?_
-    rw [indicator_indicator]
-    rfl
+    classical
+    simp only [g, indicator_apply]
+    -- `{B ∈ T | B ∈ s}` is the subtype `{B // ¬Disjoint B Λ ∧ B ∈ s}` by unfolding `T`.
+    exact tsum_subtype_ite T (· ∈ s) Φ.oscENNReal
   -- Only the sets in `s` change their energy, each by at most its oscillation.
   have hf (B : T) : ‖Φ B ω - Φ B η‖ₑ ≤ g B := by
     by_cases hB : (B : Finset I) ∈ s
@@ -568,12 +568,10 @@ theorem isQuasilocalFun_hamiltonian_of_oscENNReal {Λ : Finset I}
     (gt_mem_nhds (ENNReal.ofReal_pos.2 hε))).exists
   have htail : ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ B ∈ {B | ¬B ⊆ Λ ∧ B ∉ F}},
       Φ.oscENNReal B = ∑' B : {B : Finset I // B ∉ F}, s.indicator Φ.oscENNReal B := by
-    apply tsum_subtype_eq_of_indicator_eq
-    intro B
-    rw [indicator_indicator]
-    congr 2
-    ext
-    simp [s, and_assoc, and_comm]
+    simp only [indicator_apply]
+    -- Reorder the conditions, then restrict the sum over `B ∉ F` to `s`.
+    exact (tsum_congr_subtype _ fun B ↦ by simp [s, and_assoc, and_comm]).trans
+      (tsum_subtype_ite {B : Finset I | B ∉ F} (· ∈ s) Φ.oscENNReal).symm
   refine ⟨Λ ∪ F.sup id, fun ω η hωη ↦ ?_⟩
   rw [← ENNReal.ofReal_le_ofReal_iff hε.le]
   refine (ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal_of_eq (Φ := Φ) Λ
