@@ -258,6 +258,10 @@ theorem gaugeLocalFrames_one (A : LocalFrames k F n) : gaugeLocalFrames σ 1 A =
 theorem gaugeLocalFrames_mul (G H A : LocalFrames k F n) :
     gaugeLocalFrames σ (H * G) A = gaugeLocalFrames σ H (gaugeLocalFrames σ G A) := by
   simp [gaugeLocalFrames, mul_assoc]
+@[simp] theorem gaugeLocalFrames_gaugeLocalFrames (H G A : LocalFrames k F n) :
+    gaugeLocalFrames σ H (gaugeLocalFrames σ G A) = gaugeLocalFrames σ (H * G) A :=
+  (gaugeLocalFrames_mul σ G H A).symm
+
 
 /-- At a given place, regularity of the source and target changes suffices for invariance
 of the entire Smith type. -/
