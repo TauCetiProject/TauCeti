@@ -42,22 +42,25 @@ theorem vanishingIdeal_zpowers_symplecticTransvection {m : ℕ} (v : Fin (m + m)
     HopfIdeal.vanishingIdeal (Subgroup.zpowers
       ((pointsMulEquiv k m (A := k)).symm (GLSymplecticFin.symplecticTransvection v r))) =
       HopfIdeal.ker (transvectionCoordinateMap v).hom := by
-  rw [← mapDomain_transvectionCoordinateMap_gaPointsMulEquiv_symm]
+  have h := mapDomain_transvectionCoordinateMap_gaPointsMulEquiv_symm (m := m) v r
+  rw [Algebra.algebraMap_self, RingHom.coe_id, Function.id_comp] at h
+  rw [← h]
   apply AdditiveGroup.vanishingIdeal_zpowers_mapDomain
   rwa [MulEquiv.apply_symm_apply, toAdd_ofAdd]
 
 /-- **Closure of a subgroup containing a transvection power.** In characteristic zero, if a
 subgroup of rational points of the standard symplectic group contains `T_v^a` with `a ≠ 0`, then
-the rational points of its Zariski closure contain the whole one-parameter subgroup
-`{T_v^t : t ∈ k}`. -/
+the points of its Zariski closure over any algebra `A` contain the whole one-parameter subgroup
+`{T_v^t : t ∈ A}`. -/
 theorem symplecticTransvection_mem_quotientPointsSubgroup_vanishingIdeal {m : ℕ}
     {Γ : Subgroup (WithConv (coordinateHopfAlgebra k m →ₐ[k] k))} {v : Fin (m + m) → k}
     {a : k} (ha : a ≠ 0)
     (hΓ : (pointsMulEquiv k m (A := k)).symm (GLSymplecticFin.symplecticTransvection v a) ∈ Γ)
-    (t : k) :
-    (pointsMulEquiv k m (A := k)).symm (GLSymplecticFin.symplecticTransvection v t) ∈
+    {A : Type*} [CommRing A] [Algebra k A] (t : A) :
+    (pointsMulEquiv k m (A := A)).symm
+        (GLSymplecticFin.symplecticTransvection (algebraMap k A ∘ v) t) ∈
       CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of k (coordinateHopfAlgebra k m))
-        (HopfIdeal.vanishingIdeal Γ) (CommAlgCat.of k k) := by
+        (HopfIdeal.vanishingIdeal Γ) (CommAlgCat.of k A) := by
   have hle : HopfIdeal.vanishingIdeal Γ ≤ HopfIdeal.ker (transvectionCoordinateMap v).hom := by
     rw [← vanishingIdeal_zpowers_symplecticTransvection v ha]
     exact HopfIdeal.vanishingIdeal_antitone (Subgroup.zpowers_le.mpr hΓ)
@@ -90,8 +93,8 @@ theorem mem_quotientPointsSubgroup_vanishingIdeal_zpowers_symplecticTransvection
   have hi (a : A) (ha : pointsMulEquiv k m (A := A) p =
       GLSymplecticFin.symplecticTransvection (algebraMap k A ∘ v) a) :
       g (e.symm (Multiplicative.ofAdd a)) = p := by
-    apply (pointsMulEquiv k m (A := A)).injective
-    rw [he, MulEquiv.apply_symm_apply, toAdd_ofAdd, ha]
+    rw [mapDomain_transvectionCoordinateMap_gaPointsMulEquiv_symm, ← ha,
+      MulEquiv.symm_apply_apply]
   rw [vanishingIdeal_zpowers_symplecticTransvection v hr,
     ← HopfIdeal.kerOfSurjective_eq_ker f hf,
     HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range f hf (CommAlgCat.of k A)]

@@ -84,7 +84,8 @@ private theorem symplecticTransvection_mem_closureIsometries {x : V} {a : k} (ha
   rw [isometryGroupPointsMulEquiv_symplecticTransvection] at hx
   rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom,
     isometryGroupPointsMulEquiv_symplecticTransvection]
-  exact symplecticTransvection_mem_quotientPointsSubgroup_vanishingIdeal ha hx t
+  have h := symplecticTransvection_mem_quotientPointsSubgroup_vanishingIdeal ha hx t
+  rwa [Algebra.algebraMap_self, RingHom.coe_id, Function.id_comp] at h
 
 /-- **Two transvections with nonzero pairing (Lawrence–Venkatesh, Lemma 2.13).** In
 characteristic zero, if a subgroup `Γ` of rational points contains nonzero powers of the
