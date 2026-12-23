@@ -64,7 +64,7 @@ namespace AlgebraicGeometry
 
 universe u
 
-variable {K L : Type u} [Field K] [Field L] [Algebra K L] {ι : Type u} [Preorder ι]
+variable {K : Type*} {L : Type u} [Field K] [Field L] [Algebra K L] {ι : Type u} [Preorder ι]
   (E : ι →o IntermediateField K L)
 
 /-- The spectra of a monotone family `E` of intermediate fields of `L / K`, as a diagram indexed
@@ -87,6 +87,10 @@ theorem intermediateFieldSpecDiagram_map {i j : ιᵒᵖ} (t : i ⟶ j) :
       Spec.map (CommRingCat.ofHom (IntermediateField.inclusion (E.monotone t.unop.le)).toRingHom) :=
   (rfl)
 
+/-- The members of the diagram are affine, so its transition maps are affine morphisms. -/
+instance (i : ιᵒᵖ) : IsAffine ((intermediateFieldSpecDiagram E).obj i) :=
+  inferInstanceAs (IsAffine (Spec _))
+
 /-- The cone of `Spec L` over the spectra of a monotone family `E` of intermediate fields of
 `L / K`, whose projections are induced by the inclusions. -/
 @[expose]
@@ -108,6 +112,9 @@ family of intermediate fields exhausting `L`. -/
 noncomputable def isLimitIntermediateFieldSpecCone [IsDirected ι (· ≤ ·)] [Nonempty ι]
     (hE : ⨆ i, E i = ⊤) : IsLimit (intermediateFieldSpecCone E) :=
   isLimitOfPreserves Scheme.Spec <| (isColimitSubalgebraCocone _ <| by
+    -- Unfold the bundled family to `i ↦ (E i).toSubalgebra`, the form of the Mathlib lemma.
+    -- Neither `simp only [OrderHom.coe_mk]` (whose result is ill-typed at instance transparency)
+    -- nor a direct `Eq.trans` with that lemma (which times out in unification) can do this.
     change ⨆ i, (E i).toSubalgebra = ⊤
     rw [← IntermediateField.toSubalgebra_iSup_of_directed E.monotone.directed_le, hE,
       IntermediateField.top_toSubalgebra]).op
@@ -125,10 +132,6 @@ theorem Scheme.Hom.exists_isPullback_of_iSup_eq_top [IsDirected ι (· ≤ ·)] 
   have : LocallyOfFinitePresentation f :=
     LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
   have : QuasiSeparated f := QuasiSeparated.of_quasiSeparatedSpace f
-  have (i : ιᵒᵖ) : IsAffine ((intermediateFieldSpecDiagram E).obj i) :=
-    inferInstanceAs (IsAffine (Spec _))
-  have {i j : ιᵒᵖ} (t : i ⟶ j) : IsAffineHom ((intermediateFieldSpecDiagram E).map t) :=
-    isAffineHom_of_isAffine _
   -- Read `f` as a scheme over the cone point, which is `Spec L` by definition.
   let f' : X ⟶ (intermediateFieldSpecCone E).pt := f
   let : LocallyOfFinitePresentation f' := ‹LocallyOfFinitePresentation f›
@@ -146,21 +149,23 @@ over every intermediate field `E₂` containing `E₁`, by base change along `Sp
 theorem _root_.CategoryTheory.IsPullback.exists_isPullback_of_le
     {E₁ E₂ : IntermediateField K L} {X Y : Scheme.{u}} {f : X ⟶ Spec (.of L)}
     {g : Y ⟶ Spec (.of E₁)} {a : X ⟶ Y}
-    [LocallyOfFinitePresentation g] [QuasiCompact g] [QuasiSeparated g]
+    [LocallyOfFinitePresentation g] [QuasiCompact g]
     (sq : IsPullback a f g (Spec.algebraMap E₁ L)) (h : E₁ ≤ E₂) :
     ∃ (Y' : Scheme.{u}) (g' : Y' ⟶ Spec (.of E₂))
       (_ : LocallyOfFinitePresentation g') (_ : QuasiCompact g') (_ : QuasiSeparated g')
       (a' : X ⟶ Y'), IsPullback a' f g' (Spec.algebraMap E₂ L) := by
+  -- `g` is of finite type over a field with quasi-compact source, hence quasi-separated.
+  have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian g
+  have : QuasiSeparated g := QuasiSeparated.of_quasiSeparatedSpace g
   let ι := Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h).toRingHom)
   -- `Spec L ⟶ Spec E₁` factors as `Spec L ⟶ Spec E₂ ⟶ Spec E₁`.
   have hι : Spec.algebraMap E₂ L ≫ ι = Spec.algebraMap E₁ L := by
     rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
     rfl
   -- Base change `g` along `ι`; the given square is the composite of the two squares.
-  refine ⟨pullback g ι, pullback.snd g ι, inferInstance, inferInstance, inferInstance,
-    pullback.lift a (f ≫ Spec.algebraMap E₂ L) (by rw [sq.w, Category.assoc, hι]), ?_⟩
-  refine IsPullback.of_right ?_ (pullback.lift_snd _ _ _) (IsPullback.of_hasPullback g ι)
-  rwa [pullback.lift_fst, hι]
+  rw [← hι] at sq
+  exact ⟨pullback g ι, pullback.snd g ι, inferInstance, inferInstance, inferInstance, _,
+    sq.of_right' (IsPullback.of_hasPullback g ι)⟩
 
 /-- A quasi-compact scheme locally of finite type over a field extension `L / K` is the base change
 of a finitely presented scheme over an intermediate field finitely generated over `K`. -/
@@ -187,7 +192,7 @@ theorem exists_fg_forall_le_isPullback {κ : Type*} [Finite κ] {X : κ → Sche
       ∃ (Y : Scheme.{u}) (g : Y ⟶ Spec (.of E'))
         (_ : LocallyOfFinitePresentation g) (_ : QuasiCompact g) (_ : QuasiSeparated g)
         (a : X j ⟶ Y), IsPullback a (f j) g (Spec.algebraMap E' L) := by
-  choose E hE Y g hfp hqc hqs a sq using
+  choose E hE Y g hfp hqc _ a sq using
     fun j ↦ Scheme.Hom.exists_fg_isPullback (K := K) (f j)
   exact ⟨⨆ j, E j, IntermediateField.fg_iSup hE, fun E' hE' j ↦
     (sq j).exists_isPullback_of_le ((le_iSup E j).trans hE')⟩
