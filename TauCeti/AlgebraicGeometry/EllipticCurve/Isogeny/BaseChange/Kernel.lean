@@ -75,8 +75,7 @@ theorem ker_pointMapHom_map (φ : Isogeny W₁ W₂) (f : F →+* K) (hφ : Nat.
       (Hom.ofIsogeny φ).pointMapHom.ker.map (Point.mapAlongHom f f.injective) := by
   have := (Hom.ofIsogeny (φ.map f)).finite_ker_pointMapHom (Hom.ofIsogeny_ne_zero _)
   refine (AddSubgroup.eq_of_le_of_card_ge ?_ ?_).symm
-  · rw [AddSubgroup.map_le_iff_le_comap, ← Hom.ofIsogeny_map,
-      Hom.comap_mapAlongHom_ker_pointMapHom_map]
+  · rw [AddSubgroup.map_le_iff_le_comap, comap_mapAlongHom_ker_pointMapHom_ofIsogeny_map]
   · rw [AddSubgroup.card_map_of_injective (Point.mapAlongHom_injective f f.injective),
       ← card_ker_eq_card_ker_pointMapHom, ← card_ker_eq_card_ker_pointMapHom, hφ, ← degree_map φ f]
     exact card_ker_le_degree _
@@ -134,8 +133,7 @@ theorem card_ker_eq_degree_of_natCard_torsionBy (f : F →+* K) {V : Affine K} [
   calc Nat.card ψ.ker
       = Nat.card ((Hom.ofIsogeny (ψ.map g)).pointMapHom.ker.comap
           (Point.mapAlongHom g g.injective)) := by
-        rw [card_ker_eq_card_ker_pointMapHom, ← Hom.ofIsogeny_map,
-          Hom.comap_mapAlongHom_ker_pointMapHom_map]
+        rw [card_ker_eq_card_ker_pointMapHom, comap_mapAlongHom_ker_pointMapHom_ofIsogeny_map]
     _ = Nat.card (Hom.ofIsogeny (ψ.map g)).pointMapHom.ker := by
         rw [← AddSubgroup.card_map_of_injective (Point.mapAlongHom_injective g g.injective),
           AddSubgroup.map_comap_eq_self hle]
@@ -144,10 +142,10 @@ theorem card_ker_eq_degree_of_natCard_torsionBy (f : F →+* K) {V : Affine K} [
 variable [IsSepClosed F]
 
 omit [DecidableEq F] in
-/-- **Isogenies of invertible degree are defined over a separably closed field, up to an
-isomorphism of the target**: an isogeny `ψ` over `K` between curves defined over the separably
-closed field `F`, of degree invertible in `F`, has the same kernel as the base change of an isogeny
-over `F` of the same degree. -/
+/-- **The kernel of an isogeny of invertible degree is the kernel of an isogeny over a separably
+closed field**: an isogeny `ψ` over `K` between curves defined over the separably closed field `F`,
+of degree invertible in `F`, has the same kernel as the base change of an isogeny over `F` between
+the same curves and of the same degree. -/
 theorem exists_degree_eq_and_ker_map_eq (f : F →+* K) (ψ : Isogeny (W₁.map f) (W₂.map f))
     (hψ : (ψ.degree : F) ≠ 0) :
     ∃ φ : Isogeny W₁ W₂, φ.degree = ψ.degree ∧ (φ.map f).ker = ψ.ker := by

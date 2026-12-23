@@ -27,7 +27,8 @@ exactly when the other is (`TauCeti.Isogeny.isAddCyclic_ker_iff`), and they have
 elements (`TauCeti.Isogeny.card_ker_eq_card_ker_pointMapHom`).
 
 Base change along a field homomorphism `F →+* K` does not change which points over `F` lie in the
-kernel (`TauCeti.Isogeny.Hom.comap_mapAlongHom_ker_pointMapHom_map`).
+kernel (`TauCeti.Isogeny.Hom.comap_mapAlongHom_ker_pointMapHom_map`, and
+`TauCeti.Isogeny.comap_mapAlongHom_ker_pointMapHom_ofIsogeny_map` for isogenies).
 
 For a separable isogeny over a separably closed field, the action on rational points
 agrees with the class-group map `Isogeny.toPointHom`. Under these hypotheses the two
@@ -107,6 +108,15 @@ theorem Hom.comap_mapAlongHom_ker_pointMapHom_map {K : Type*} [Field K] [Decidab
   rw [AddSubgroup.mem_comap, Hom.mem_ker_pointMapHom_iff, Hom.mem_ker_pointMapHom_iff,
     Point.mapAlongHom_apply, Hom.pointMap_map, ← Point.mapAlong_zero f f.injective,
     (Point.mapAlong_injective f f.injective).eq_iff]
+
+/-- A point over `F` is in the kernel on points of the base change of an isogeny exactly when it is
+in the kernel on points of the isogeny. -/
+@[simp]
+theorem comap_mapAlongHom_ker_pointMapHom_ofIsogeny_map {K : Type*} [Field K] [DecidableEq K]
+    (φ : Isogeny W₁ W₂) (f : F →+* K) :
+    (Hom.ofIsogeny (φ.map f)).pointMapHom.ker.comap (Point.mapAlongHom f f.injective) =
+      (Hom.ofIsogeny φ).pointMapHom.ker := by
+  rw [← Hom.ofIsogeny_map, Hom.comap_mapAlongHom_ker_pointMapHom_map]
 
 end TauCeti.Isogeny
 
