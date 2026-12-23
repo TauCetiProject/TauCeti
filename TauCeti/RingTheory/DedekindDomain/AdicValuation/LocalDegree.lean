@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.InertiaDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.InertiaDegree
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.RamificationIndex
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 
 /-!
 # The local degree of a completion is `e · f`
