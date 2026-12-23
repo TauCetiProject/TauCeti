@@ -452,13 +452,9 @@ theorem _root_.HasFDerivWithinAt.tangentialJacobian_eq (hg : HasFDerivWithinAt g
 
 /-- Bound `tangentialJacobian k E g x ≤ ‖L‖ ^ k` under `HasTangentialFDerivAt k E g L x`. -/
 theorem HasTangentialFDerivAt.tangentialJacobian_le_opNorm_pow
-    (h : HasTangentialFDerivAt k E g L x) : TJ[k, E, g, x] ≤ ‖L‖ ^ k := by
-  let P := T[k, E, x]; rw [h.tangentialJacobian_eq]
-  conv_rhs => rw [← h.isApproximateTangentPlane.finrank_eq]
-  have heq : L.toLinearMap.domRestrict P = (L.comp P.subtypeL).toLinearMap := by ext y; rfl
-  rw [heq]; exact (L.comp P.subtypeL).normDet_le_norm_pow.trans <| pow_le_pow_left₀ (norm_nonneg _)
-    ((L.opNorm_comp_le P.subtypeL).trans (mul_le_of_le_one_right (norm_nonneg L)
-      (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun _ => by simp))) _
+    (h : HasTangentialFDerivAt k E g L x) : TJ[k, E, g, x] ≤ ‖L‖ ^ k :=
+  h.tangentialJacobian_eq.trans_le <| (L.normDet_domRestrict_le_norm_pow _).trans_eq <| by
+    rw [h.isApproximateTangentPlane.finrank_eq]
 
 /-- Rank-deficient tangential derivatives have zero `k`-dimensional tangential Jacobian. -/
 theorem tangentialJacobian_eq_zero_of_finrank_range_lt

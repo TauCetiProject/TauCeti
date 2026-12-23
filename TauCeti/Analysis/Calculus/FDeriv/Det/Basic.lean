@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
+public import TauCeti.Topology.Instances.Matrix.Trace
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
@@ -194,13 +195,11 @@ theorem fderiv_det_apply {A : Matrix n n 𝕜} (hA : IsUnit A.det) (H : Matrix n
 
 /-- The Fréchet derivative of the determinant at the identity is the trace. -/
 theorem hasFDerivAt_det_one :
-    HasFDerivAt (det : Matrix n n 𝕜 → 𝕜)
-      ⟨traceLinearMap n 𝕜 𝕜, continuous_id.matrix_trace⟩ 1 :=
+    HasFDerivAt (det : Matrix n n 𝕜 → 𝕜) (traceCLM n 𝕜 𝕜) 1 :=
   (differentiable_det 1).hasFDerivAt.congr_fderiv <| by
     ext H
     rw [fderiv_det_apply_adjugate, adjugate_one, one_mul]
-    exact ((congrFun (ContinuousLinearMap.coe_mk' (traceLinearMap n 𝕜 𝕜)
-      continuous_id.matrix_trace) H).trans (traceLinearMap_apply n 𝕜 𝕜 H)).symm
+    exact (traceCLM_apply 𝕜 H).symm
 
 /-- The determinant along the line through the identity in the direction `B` has derivative
 `trace B` at the identity. -/
@@ -209,19 +208,17 @@ theorem hasDerivAt_det_one_add_smul (B : Matrix n n 𝕜) :
   have h := hasFDerivAt_det_one.comp_hasDerivAt_of_eq (0 : 𝕜)
     (((hasDerivAt_id (0 : 𝕜)).smul_const B).const_add 1) (by simp)
   rw [one_smul] at h
-  -- The continuous trace map is built from `traceLinearMap`, so it applies to `B` as `trace B`.
-  exact h
+  exact h.congr_deriv (traceCLM_apply 𝕜 B)
 
 /-- **Jacobi's inverse formula.** At a matrix with invertible determinant, the differential is
 `H ↦ det A * trace (A⁻¹ * H)`. -/
 theorem hasFDerivAt_det {A : Matrix n n 𝕜} (hA : IsUnit A.det) :
     HasFDerivAt (det : Matrix n n 𝕜 → 𝕜)
-      (A.det • (⟨traceLinearMap n 𝕜 𝕜, continuous_id.matrix_trace⟩ : Matrix n n 𝕜 →L[𝕜] 𝕜).comp
-        (ContinuousLinearMap.mul 𝕜 (Matrix n n 𝕜) A⁻¹)) A := by
+      (A.det • (traceCLM n 𝕜 𝕜).comp (ContinuousLinearMap.mul 𝕜 (Matrix n n 𝕜) A⁻¹)) A := by
   refine (differentiable_det A).hasFDerivAt.congr_fderiv ?_
   ext H
   -- At H, the scaled composition evaluates to A.det * trace (A⁻¹ * H).
-  exact fderiv_det_apply hA H
+  exact (fderiv_det_apply hA H).trans (congrArg (A.det * ·) (traceCLM_apply 𝕜 (A⁻¹ * H)).symm)
 
 end Matrix
 
@@ -274,9 +271,10 @@ theorem hasFDerivAt_det_one :
     |>.congr_fderiv ?_
   ext H
   -- The derivative carries the operator-norm topology on matrices and `toMatrixCLM` the product
-  -- topology; they are defeq but not syntactically equal, so `toMatrixCLM_apply` is applied as a
-  -- term rather than by rewriting.
-  refine (congrArg Matrix.trace (toMatrixCLM_apply b H)).trans ?_
+  -- topology; they are defeq but not syntactically equal, so `Matrix.traceCLM_apply` and
+  -- `toMatrixCLM_apply` are applied as terms rather than by rewriting.
+  refine (Matrix.traceCLM_apply 𝕜 _).trans <|
+    (congrArg Matrix.trace (toMatrixCLM_apply b H)).trans ?_
   rw [TauCeti.traceCLM_apply, LinearMap.trace_eq_matrix_trace 𝕜 b]
 
 /-- **Jacobi's formula at an invertible endomorphism.** If `A ∘ B = 1`, the derivative of
