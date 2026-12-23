@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
@@ -126,6 +127,13 @@ theorem fderiv_fderiv_self_nonneg (hf : SelfConcordantOn f U) {x : E} (hx : x �
     0 ≤ fderiv ℝ (fderiv ℝ f) x v v :=
   hf.convexOn.fderiv_fderiv_self_nonneg (hf.isOpen.mem_nhds hx)
     ((hf.contDiffOn.contDiffAt (hf.isOpen.mem_nhds hx)).eventually_differentiableAt (by norm_num)) v
+
+/-- The second derivative of a self-concordant function is symmetric at every point of its
+domain, since the function is `C³` there. -/
+theorem isSymmSndFDerivAt (hf : SelfConcordantOn f U) {x : E} (hx : x ∈ U) :
+    IsSymmSndFDerivAt ℝ f x :=
+  (hf.contDiffOn.contDiffAt (hf.isOpen.mem_nhds hx)).isSymmSndFDerivAt
+    (by norm_num [minSmoothness_of_isRCLikeNormedField])
 
 /-- The second iterated derivative of a self-concordant function is nonnegative on the diagonal
 `(v, v)`, for every direction `v`. This is `fderiv_fderiv_self_nonneg` in the `iteratedFDeriv`

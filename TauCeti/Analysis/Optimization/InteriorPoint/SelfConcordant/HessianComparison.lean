@@ -33,6 +33,9 @@ The Hessian may be degenerate, and `f` need not tend to infinity at the frontier
 * `TauCeti.SelfConcordantOn.localNorm_add_smul_le`,
   `TauCeti.SelfConcordantOn.le_localNorm_add_smul`: the two bounds on `|h|_{x + s h}`.
 * `TauCeti.SelfConcordantOn.hessian_comparison`: the comparison of the Hessians.
+* `TauCeti.SelfConcordantOn.mul_localNorm_le_localNorm_add`,
+  `TauCeti.SelfConcordantOn.mul_localNorm_add_le_localNorm`: the same comparison for local norms,
+  `(1 - r) |g|ₓ ≤ |g|_{x + h}` and `(1 - r) |g|_{x + h} ≤ |g|ₓ`.
 
 ## References
 
@@ -143,5 +146,26 @@ theorem hessian_comparison (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x +
     have := hm h0 h1 zero_le_one
     simp only [hψdef, zero_smul, one_smul, add_zero, zero_mul, one_mul, sub_zero, one_pow] at this
     rwa [le_div_iff₀' (pow_pos (sub_pos.2 hr) 2)]
+
+/-- **Local norms after a step, from below.** If `f` is self-concordant on `U`, `x, x + h ∈ U` and
+`r = |h|ₓ < 1`, then `(1 - r) |g|ₓ ≤ |g|_{x + h}` for every direction `g`. This is the square root
+of the lower half of `TauCeti.SelfConcordantOn.hessian_comparison`. -/
+theorem mul_localNorm_le_localNorm_add (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x + h ∈ U)
+    (hr : localNorm f x h < 1) (g : E) :
+    (1 - localNorm f x h) * localNorm f x g ≤ localNorm f (x + h) g := by
+  rw [localNorm_def f x g, localNorm_def f (x + h) g, ← Real.sqrt_sq (sub_pos.2 hr).le,
+    ← Real.sqrt_mul (sq_nonneg _)]
+  exact Real.sqrt_le_sqrt (hf.hessian_comparison hx hxh hr g).1
+
+/-- **Local norms after a step, from above.** If `f` is self-concordant on `U`, `x, x + h ∈ U` and
+`r = |h|ₓ < 1`, then `(1 - r) |g|_{x + h} ≤ |g|ₓ` for every direction `g`. This is the square root
+of the upper half of `TauCeti.SelfConcordantOn.hessian_comparison`. -/
+theorem mul_localNorm_add_le_localNorm (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x + h ∈ U)
+    (hr : localNorm f x h < 1) (g : E) :
+    (1 - localNorm f x h) * localNorm f (x + h) g ≤ localNorm f x g := by
+  rw [localNorm_def f x g, localNorm_def f (x + h) g, ← Real.sqrt_sq (sub_pos.2 hr).le,
+    ← Real.sqrt_mul (sq_nonneg _)]
+  exact Real.sqrt_le_sqrt
+    ((le_div_iff₀' (pow_pos (sub_pos.2 hr) 2)).1 (hf.hessian_comparison hx hxh hr g).2)
 
 end TauCeti.SelfConcordantOn
