@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Multivector.Multiderivation
 public import TauCeti.Geometry.Manifold.VectorField.Derivation
+import Mathlib.Data.Fin.Tuple.Reflection
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -41,7 +43,7 @@ On a finite-dimensional model,
   `TauCeti.MultivectorField.poissonBracket_injective`), the degree-two case of
   `TauCeti.MultivectorField.multiderivation_injective`;
 * on a Hausdorff, boundaryless base every alternating biderivation of `C^∞(M)` is the bracket of a
-  bivector field (`TauCeti.MultivectorField.poissonBracket_ofMultiderivation`), as in
+  bivector field (`TauCeti.MultivectorField.poissonBracket_toMultivectorField`), as in
   Crainic–Fernandes–Marcut, Theorem 2.8.
 
 No Jacobi identity is assumed here: Poisson bivector fields, whose bracket satisfies it, are
@@ -90,9 +92,7 @@ theorem poissonBracket_eq_multiderivation (π : MultivectorField I M 2) (f g : C
     π.poissonBracket f g = π.multiderivation ![f, g] := by
   ext x
   rw [poissonBracket_apply, multiderivation_apply]
-  congr 1
-  funext i
-  fin_cases i <;> simp
+  exact congrArg (π x) (Matrix.comp_vec2 (fun u : C^∞⟮I, M; ℝ⟯ ↦ mvfderiv I u x) f g).symm
 
 /-- The derivation `{f, ·}` of smooth functions defined by a bivector field `π`: the differential
 `g ↦ dg` followed by the `C^∞(M)`-linear map `β ↦ π(df, β)` on covector fields. -/
@@ -290,9 +290,7 @@ theorem exists_poissonBracket_apply_eq (x : M) (α β : TangentSpace I x →L[�
 theorem eq_of_poissonBracket_eq {π π' : MultivectorField I M 2}
     (h : ∀ f g, π.poissonBracket f g = π'.poissonBracket f g) : π = π' := by
   refine multiderivation_injective (AlternatingMap.ext fun f ↦ ?_)
-  have hf : f = ![f 0, f 1] := by
-    funext i
-    fin_cases i <;> simp
+  have hf : f = ![f 0, f 1] := (FinVec.etaExpand_eq f).symm
   rw [hf, ← poissonBracket_eq_multiderivation, ← poissonBracket_eq_multiderivation, h]
 
 theorem poissonBracket_injective :
@@ -307,11 +305,11 @@ variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
 
 /-- An alternating biderivation `B` of `C^∞(M)` is the bracket of the bivector field it defines. -/
 @[simp]
-theorem poissonBracket_ofMultiderivation {B : C^∞⟮I, M; ℝ⟯ [⋀^Fin 2]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
+theorem poissonBracket_toMultivectorField {B : C^∞⟮I, M; ℝ⟯ [⋀^Fin 2]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
     (hB : B ∈ AlternatingMap.multiderivations ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ (Fin 2))
     (f g : C^∞⟮I, M; ℝ⟯) :
-    (ofMultiderivation B hB).poissonBracket f g = B ![f, g] := by
-  rw [poissonBracket_eq_multiderivation, multiderivation_ofMultiderivation]
+    (B.toMultivectorField hB).poissonBracket f g = B ![f, g] := by
+  rw [poissonBracket_eq_multiderivation, multiderivation_toMultivectorField]
 
 end Biderivation
 

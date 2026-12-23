@@ -183,16 +183,11 @@ theorem symmL_trivializationAt_apply {x y : M} (hy : y ∈ (chartAt H x).source)
     by simpa using hy
   have hb' : y ∈ (trivializationAt E (TangentSpace I) x).baseSet := by
     simpa using hy
-  -- The trivialization reads the covector `p ∘ τ_y` as `p`, as `τ_y` is invertible.
-  have hcoord : Trivialization.continuousLinearMapAt 𝕜
-      (trivializationAt (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) x) y
-      (p ∘L (trivializationAt E (TangentSpace I) x).continuousLinearMapAt 𝕜 y) = p := by
-    rw [Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ hb,
-      hom_trivializationAt_apply]
-    ext u
-    simp [ContinuousLinearMap.inCoordinates, Trivialization.continuousLinearMapAt_symmL _ hb']
-  conv_lhs => rw [← hcoord]
-  exact Trivialization.symmL_continuousLinearMapAt (R := 𝕜) _ hb _
+  ext v
+  -- Write `v` as the tangent vector with its coordinates in the tangent trivialization at `x`.
+  conv_lhs => rw [← Trivialization.symmL_continuousLinearMapAt (R := 𝕜) _ hb' v]
+  rw [Trivialization.symmL_apply _ hb, Trivialization.symmL_apply _ hb']
+  exact dual_trivializationAt_symm_apply (TangentSpace I) x hb' p _
 
 /-- The preferred chart of the cotangent bundle at `z₀` sends a covector `z` to the chart image of
 its base point and to the covector precomposed with the inverse of the tangent chart at `z₀`. -/

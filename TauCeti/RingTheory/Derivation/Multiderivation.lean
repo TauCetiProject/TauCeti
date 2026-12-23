@@ -131,9 +131,8 @@ theorem restrictScalars_compLinearMap_mem_multiderivations (Φ : P [⋀^ι]→�
     (δ : Derivation R A P) :
     (Φ.restrictScalars R).compLinearMap (δ : A →ₗ[R] P) ∈ multiderivations R A N ι := by
   refine mem_multiderivations.2 fun v i ↦ ?_
-  have hupd (c : A) : (fun j ↦ δ (update v i c j)) = update (fun j ↦ δ (v j)) i (δ c) := by
-    ext j
-    rcases eq_or_ne j i with rfl | hj <;> simp [*]
+  have hupd (c : A) : (fun j ↦ δ (update v i c j)) = update (fun j ↦ δ (v j)) i (δ c) :=
+    comp_update δ v i c
   simp only [compLinearMap_apply, restrictScalars_apply, Derivation.coeFn_coe, hupd,
     Derivation.map_one_eq_zero, Φ.map_update_zero, Derivation.leibniz, Φ.map_update_add,
     Φ.map_update_smul, implies_true, and_self]

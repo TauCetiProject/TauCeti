@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Multivector.Bivector
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -48,9 +49,9 @@ fields determine each other, as in Crainic–Fernandes–Marcut, Theorem 2.8.
 
 * `TauCeti.MultivectorField.isPoisson_iff_jacobi`: a bivector field is Poisson if and only if its
   bracket satisfies the Jacobi identity.
-* `TauCeti.MultivectorField.isPoisson_ofMultiderivation_iff`: the bivector field of an alternating
-  biderivation of `C^∞(M)`, whose bracket it is
-  (`TauCeti.MultivectorField.poissonBracket_ofMultiderivation`), is Poisson if and only if the
+* `TauCeti.MultivectorField.isPoisson_toMultivectorField_iff`: the bivector field of an
+  alternating biderivation of `C^∞(M)`, whose bracket it is
+  (`TauCeti.MultivectorField.poissonBracket_toMultivectorField`), is Poisson if and only if the
   biderivation satisfies the Jacobi identity.
 * `TauCeti.MultivectorField.isPoisson_of_finrank_le_two`: every bivector field on a manifold of
   dimension at most two is Poisson.
@@ -168,7 +169,7 @@ variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
 `{f, {g, h}} + {g, {h, f}} + {h, {f, g}}`. It is half the Schouten bracket `[π, π]`
 (Crainic–Fernandes–Marcut, equation (2.5)). -/
 def jacobiator : MultivectorField I M 3 :=
-  ofMultiderivation π.jacobiatorAux π.jacobiatorAux_mem
+  π.jacobiatorAux.toMultivectorField π.jacobiatorAux_mem
 
 /-- The multiderivation of the Jacobiator is the left side of the Jacobi identity. -/
 @[simp]
@@ -176,7 +177,7 @@ theorem multiderivation_jacobiator (f : Fin 3 → C^∞⟮I, M; ℝ⟯) :
     π.jacobiator.multiderivation f = π.poissonBracket (f 0) (π.poissonBracket (f 1) (f 2)) +
       π.poissonBracket (f 1) (π.poissonBracket (f 2) (f 0)) +
       π.poissonBracket (f 2) (π.poissonBracket (f 0) (f 1)) := by
-  rw [jacobiator, multiderivation_ofMultiderivation, jacobiatorAux_apply]
+  rw [jacobiator, multiderivation_toMultivectorField, jacobiatorAux_apply]
 
 /-- A bivector field is **Poisson** when its Jacobiator vanishes: the condition `[π, π] = 0` of
 Crainic–Fernandes–Marcut, Corollary 2.6, as the Jacobiator is half the Schouten bracket `[π, π]`.
@@ -214,9 +215,9 @@ theorem isPoisson_of_finrank_le_two (hE : Module.finrank ℝ E ≤ 2) : π.IsPoi
 
 /-- **Poisson brackets are Poisson bivector fields.** The bivector field of an alternating
 biderivation `B` of `C^∞(M)` is Poisson if and only if `B` satisfies the Jacobi identity. -/
-theorem isPoisson_ofMultiderivation_iff {B : C^∞⟮I, M; ℝ⟯ [⋀^Fin 2]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
+theorem isPoisson_toMultivectorField_iff {B : C^∞⟮I, M; ℝ⟯ [⋀^Fin 2]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
     (hB : B ∈ Der[2]) :
-    (ofMultiderivation B hB).IsPoisson ↔
+    (B.toMultivectorField hB).IsPoisson ↔
       ∀ f g h, B ![f, B ![g, h]] + B ![g, B ![h, f]] + B ![h, B ![f, g]] = 0 := by
   simp [isPoisson_iff_jacobi]
 
@@ -303,17 +304,11 @@ theorem lie_mul (f g h : π.PoissonFunctions) : ⁅f, g * h⁆ = ⁅f, g⁆ * h 
 
 /-- **The bracket is a derivation.** The bracket `⁅f, ·⁆` with `f` is a derivation of the product of
 `π.PoissonFunctions`: the derivation `TauCeti.MultivectorField.poissonBracketDerivation` of
-`C^∞(M)`, read on the type synonym. When `π` is Poisson, it is a derivation of the Poisson
-algebra. -/
+`C^∞(M)`, transported to the type synonym (`Derivation.conjAlgEquiv`). When `π` is Poisson, it is
+a derivation of the Poisson algebra. -/
 def lieDerivation (f : π.PoissonFunctions) :
     Derivation ℝ π.PoissonFunctions π.PoissonFunctions :=
-  Derivation.mk' ((ofFunctions π).toLinearMap ∘ₗ
-      (π.poissonBracketDerivation ((ofFunctions π).symm f) : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C^∞⟮I, M; ℝ⟯) ∘ₗ
-      (ofFunctions π).symm.toLinearMap) fun g h ↦ by
-    apply (ofFunctions π).symm.injective
-    simp only [LinearMap.coe_comp, Function.comp_apply, AlgEquiv.toLinearMap_apply,
-      AlgEquiv.symm_apply_apply, Derivation.coeFn_coe, poissonBracketDerivation_apply, map_mul,
-      map_add, smul_eq_mul, poissonBracket_mul_right]
+  (π.poissonBracketDerivation ((ofFunctions π).symm f)).conjAlgEquiv (ofFunctions π)
 
 @[simp]
 theorem lieDerivation_apply (f g : π.PoissonFunctions) : lieDerivation π f g = ⁅f, g⁆ := by

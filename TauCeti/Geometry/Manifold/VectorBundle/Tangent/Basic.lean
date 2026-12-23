@@ -70,9 +70,9 @@ changes and trivializations. For disjoint unions see
 * `TauCeti.Manifold.continuousLinearMapAt_trivializationAt_self` and
   `TauCeti.Manifold.symmL_trivializationAt_self`: the canonical trivialization at `x` and its
   inverse act as the identity on the fibre over `x`.
-* `TauCeti.Manifold.eventually_mvfderiv_eq_continuousLinearMapAt_of_eventuallyEq`: near `x`, a map
-  into the model space with the germ of the extended chart at `x` has the canonical trivialization
-  at `x` as derivative.
+* `Filter.EventuallyEq.eventually_mvfderiv_eq_continuousLinearMapAt`: near `x`, a map into the
+  model space with the germ of the extended chart at `x` has the canonical trivialization at `x` as
+  derivative.
 * `TauCeti.Manifold.extChartAt_tangent_self_snd`: in the tangent-bundle chart at `v`, the fibre
   coordinate of `v` is `v` itself.
 * `TangentBundle.extChartAt_modelSpace_apply` and `TangentBundle.extChartAt_modelSpace_symm_apply`:
@@ -303,8 +303,8 @@ theorem continuousLinearMapAt_trivializationAt_self (x : M) (v : TangentSpace I 
 /-- Near `x`, a map `f` into the model space with the germ of the extended chart at `x` has as
 derivative the canonical tangent trivialization at `x`: it reads tangent vectors in the chart at
 `x`. At `x` itself this is `TauCeti.mvfderiv_apply_of_eventuallyEq_extChartAt`. -/
-theorem eventually_mvfderiv_eq_continuousLinearMapAt_of_eventuallyEq {f : M → E} {x : M}
-    (hf : f =ᶠ[𝓝 x] extChartAt I x) :
+theorem _root_.Filter.EventuallyEq.eventually_mvfderiv_eq_continuousLinearMapAt {f : M → E}
+    {x : M} (hf : f =ᶠ[𝓝 x] extChartAt I x) :
     ∀ᶠ y in 𝓝 x,
       mvfderiv I f y = (trivializationAt E (TangentSpace I) x).continuousLinearMapAt 𝕜 y := by
   filter_upwards [hf.eventuallyEq_nhds,

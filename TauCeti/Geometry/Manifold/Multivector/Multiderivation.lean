@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Geometry.Manifold.Multivector.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Differential
 public import TauCeti.RingTheory.Derivation.Multiderivation
+import TauCeti.Data.Finset.Update
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
@@ -41,8 +42,7 @@ map with the germ of an extended chart, and these functions also show that it is
 ## Main definitions
 
 * `TauCeti.MultivectorField.multiderivation`: the multiderivation `(fᵢ) ↦ P(df₁, …, dfₖ)`.
-* `TauCeti.MultivectorField.ofMultiderivation`: the multivector field of an alternating
-  multiderivation.
+* `AlternatingMap.toMultivectorField`: the multivector field of an alternating multiderivation.
 * `TauCeti.MultivectorField.multiderivationEquiv`: the `C^∞(M)`-linear equivalence between
   `k`-vector fields and alternating multiderivations of degree `k`.
 
@@ -50,7 +50,7 @@ map with the germ of an extended chart, and these functions also show that it is
 
 * `TauCeti.MultivectorField.apply_eq_of_mvfderiv_eq`: the value of an alternating multiderivation
   at `x` only depends on the differentials of its arguments at `x`.
-* `TauCeti.MultivectorField.ofMultiderivation_apply_mvfderiv`: the multivector field of a
+* `AlternatingMap.toMultivectorField_apply_mvfderiv`: the multivector field of a
   multiderivation `D` takes the differentials of `f₁, …, fₖ` at `x` to `D(f₁, …, fₖ)(x)`.
 * `TauCeti.MultivectorField.multiderivation_injective`: a multivector field is determined by its
   multiderivation.
@@ -59,15 +59,16 @@ map with the germ of an extended chart, and these functions also show that it is
 
 The proofs adapt existing Tau Ceti proofs for sections and vector fields.
 
-* The tensoriality `TauCeti.MultivectorField.apply_eq_of_mvfderiv_eq` follows the induction over
-  the arguments of `ContMDiffSection.alternatingMap_apply_eq_of_forall_apply_eq`. That proof uses
-  `C^∞(M)`-linearity in each argument; here each step is a derivation, which differentiates along
-  the vector field of `Derivation.mvfderiv_vectorField`.
-* The smoothness of `TauCeti.MultivectorField.ofMultiderivation` follows the proof for
+* The tensoriality `TauCeti.MultivectorField.apply_eq_of_mvfderiv_eq` follows
+  `ContMDiffSection.alternatingMap_apply_eq_of_forall_apply_eq`: both change the arguments one at a
+  time (`Function.apply_eq_apply_of_forall_update_eq_update`). That proof uses `C^∞(M)`-linearity
+  in each argument; here each step is a derivation, which differentiates along the vector field of
+  `Derivation.mvfderiv_vectorField`.
+* The smoothness of `AlternatingMap.toMultivectorField` follows the proof for
   `ContMDiffSection.ofAlternating`, with the functions `w ∘ F` in place of its sections.
 * The differentials of the functions `w ∘ F` near a point are computed as in the coordinate step of
   `Derivation.contMDiff_vectorField`, through
-  `TauCeti.Manifold.eventually_mvfderiv_eq_continuousLinearMapAt_of_eventuallyEq` and
+  `Filter.EventuallyEq.eventually_mvfderiv_eq_continuousLinearMapAt` and
   `TauCeti.CotangentBundle.symmL_trivializationAt_apply`.
 
 ## References
@@ -138,26 +139,11 @@ variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
 theorem apply_eq_of_mvfderiv_eq {D : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
     (hD : D ∈ Der[k]) {f f' : Fin k → C^∞⟮I, M; ℝ⟯} {x : M}
     (h : ∀ i, mvfderiv I (f i) x = mvfderiv I (f' i) x) : D f x = D f' x := by
-  classical
-  -- Replace the arguments of `f` by those of `f'` over a growing set `q` of indices.
-  suffices ∀ q : Finset (Fin k), D (fun i ↦ if i ∈ q then f' i else f i) x = D f x by
-    simpa using (this Finset.univ).symm
-  intro q
-  induction q using Finset.induction_on with
-  | empty => simp
-  | @insert j q hj ih =>
-    let w : Fin k → C^∞⟮I, M; ℝ⟯ := fun i ↦ if i ∈ q then f' i else f i
-    have hw : (fun i ↦ if i ∈ insert j q then f' i else f i) = update w j (f' j) := by
-      funext i
-      by_cases hij : i = j <;> simp_all [w]
-    have hself : update w j (f j) = w := by
-      funext i
-      by_cases hij : i = j <;> simp_all [w]
-    -- In the argument `j`, `D` is a derivation: the derivative along a vector field.
-    have hstep : D (update w j (f' j)) x = D (update w j (f j)) x := by
-      rw [← AlternatingMap.derivationAt_apply D hD, ← AlternatingMap.derivationAt_apply D hD,
-        ← Derivation.mvfderiv_vectorField, ← Derivation.mvfderiv_vectorField, h j]
-    rw [hw, hstep, hself, ih]
+  -- Replace the arguments of `f` by those of `f'` one at a time. In the argument `j`, `D` is a
+  -- derivation: the derivative along a vector field.
+  refine Function.apply_eq_apply_of_forall_update_eq_update (F := fun f ↦ D f x) fun w j ↦ ?_
+  rw [← AlternatingMap.derivationAt_apply D hD, ← AlternatingMap.derivationAt_apply D hD,
+    ← Derivation.mvfderiv_vectorField, ← Derivation.mvfderiv_vectorField, h j]
 
 end Tensoriality
 
@@ -194,8 +180,8 @@ private theorem coe_chartLift (x : M) (w : E →L[ℝ] ℝ) :
 private theorem eventually_mvfderiv_chartLift (x₀ : M) :
     ∀ᶠ y in 𝓝 x₀, ∀ w : E →L[ℝ] ℝ, mvfderiv I (chartLift I x₀ w) y =
       w ∘L (trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ y := by
-  filter_upwards [Manifold.eventually_mvfderiv_eq_continuousLinearMapAt_of_eventuallyEq
-    (chartMap_eventuallyEq I x₀)] with y hy w
+  filter_upwards [(chartMap_eventuallyEq I x₀).eventually_mvfderiv_eq_continuousLinearMapAt]
+    with y hy w
   rw [coe_chartLift, w.mvfderiv_comp ((chartMap I x₀).contMDiff.mdifferentiable (by simp) y), hy]
 
 /-- At `x₀`, the differential of `w ∘ F` is `w`. -/
@@ -253,9 +239,9 @@ private theorem fibreMap_apply_mvfderiv (hD : D ∈ Der[k]) (f : Fin k → C^∞
 
 /-- The multivector field of an alternating multiderivation `D` of `C^∞(M)`: at each point `x` it
 takes the differentials of `f₁, …, fₖ` to `D(f₁, …, fₖ)(x)`
-(`TauCeti.MultivectorField.ofMultiderivation_apply_mvfderiv`). -/
-def ofMultiderivation (D : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯) (hD : D ∈ Der[k]) :
-    MultivectorField I M k where
+(`AlternatingMap.toMultivectorField_apply_mvfderiv`). -/
+def _root_.AlternatingMap.toMultivectorField (D : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯)
+    (hD : D ∈ Der[k]) : MultivectorField I M k where
   toFun := fibreMap D
   contMDiff_toFun x₀ := by
     rw [contMDiffAt_continuousAlternatingMap_bundle]
@@ -272,13 +258,14 @@ def ofMultiderivation (D : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ] C^∞⟮I
 /-- The multivector field of a multiderivation `D` takes the differentials of `f₁, …, fₖ` at `x`
 to `D(f₁, …, fₖ)(x)`. -/
 @[simp]
-theorem ofMultiderivation_apply_mvfderiv (hD : D ∈ Der[k]) (f : Fin k → C^∞⟮I, M; ℝ⟯) (x : M) :
-    ofMultiderivation D hD x (fun i ↦ mvfderiv I (f i) x) = D f x :=
+theorem _root_.AlternatingMap.toMultivectorField_apply_mvfderiv (hD : D ∈ Der[k])
+    (f : Fin k → C^∞⟮I, M; ℝ⟯) (x : M) :
+    D.toMultivectorField hD x (fun i ↦ mvfderiv I (f i) x) = D f x :=
   fibreMap_apply_mvfderiv hD f x
 
 @[simp]
-theorem multiderivation_ofMultiderivation (hD : D ∈ Der[k]) :
-    (ofMultiderivation D hD).multiderivation = D := by
+theorem multiderivation_toMultivectorField (hD : D ∈ Der[k]) :
+    (D.toMultivectorField hD).multiderivation = D := by
   ext f x
   simp
 
@@ -294,8 +281,8 @@ theorem multiderivation_injective :
   rw [hv, ← multiderivation_apply, ← multiderivation_apply, h]
 
 @[simp]
-theorem ofMultiderivation_multiderivation (P : MultivectorField I M k) :
-    ofMultiderivation P.multiderivation P.multiderivation_mem = P :=
+theorem _root_.AlternatingMap.toMultivectorField_multiderivation (P : MultivectorField I M k) :
+    P.multiderivation.toMultivectorField P.multiderivation_mem = P :=
   multiderivation_injective (by simp)
 
 variable (I M k) in
@@ -306,9 +293,9 @@ def multiderivationEquiv : MultivectorField I M k ≃ₗ[C^∞⟮I, M; ℝ⟯] D
   toFun P := ⟨P.multiderivation, P.multiderivation_mem⟩
   map_add' P Q := Subtype.ext (multiderivation_add P Q)
   map_smul' u P := Subtype.ext (multiderivation_smul u P)
-  invFun D := ofMultiderivation D D.property
-  left_inv := ofMultiderivation_multiderivation
-  right_inv D := Subtype.ext (multiderivation_ofMultiderivation D.property)
+  invFun D := D.val.toMultivectorField D.property
+  left_inv := AlternatingMap.toMultivectorField_multiderivation
+  right_inv D := Subtype.ext (multiderivation_toMultivectorField D.property)
 
 @[simp]
 theorem coe_multiderivationEquiv_apply (P : MultivectorField I M k) :
@@ -318,7 +305,7 @@ theorem coe_multiderivationEquiv_apply (P : MultivectorField I M k) :
 
 @[simp]
 theorem multiderivationEquiv_symm_apply (D : Der[k]) :
-    (multiderivationEquiv I M k).symm D = ofMultiderivation D D.property :=
+    (multiderivationEquiv I M k).symm D = D.val.toMultivectorField D.property :=
   (rfl)
 
 end Reconstruction
