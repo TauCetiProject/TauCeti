@@ -60,6 +60,9 @@ particular about `0`), and preconnected, and is preserved under scaling by `[0, 
 every `m`, the pullback `{z : ℂ | 1 - z ^ m ∈ slitPlane}` is open, star-convex about `0`, and
 connected for `0 < m`. By the identity theorem, two functions analytic on the principal cut plane
 that agree on the open unit disc agree on all of it, and likewise on each such pullback.
+The plane `slitPlane ∩ {z | 1 - z ∈ slitPlane}`, cut along both `(-∞, 0]` and `[1, ∞)`, is
+star-convex about `1/2`, hence preconnected, and two functions analytic on it that agree on
+`ball 0 1 ∩ ball 1 1` agree on all of it.
 
 Clockwise rotation `w ↦ exp (-t I) * w` by a small angle `t > 0` tends to the identity as
 `t → 0+` (`Complex.tendsto_exp_neg_mul_I_mul_nhdsGT_zero`), and it moves a point `w > 0` of the
@@ -100,6 +103,9 @@ star-convex about every negative real, hence connected.
   `Complex.starConvex_zero_setOf_one_sub_mem_slitPlane`,
   `Complex.isPreconnected_setOf_one_sub_mem_slitPlane`
 * `Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball`: the identity theorem on the cut plane
+* `Complex.isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane`,
+  `Complex.eqOn_slitPlane_inter_setOf_one_sub_mem_slitPlane_of_eqOn_ball_inter_ball`: the plane cut
+  along `(-∞, 0]` and `[1, ∞)` and the identity theorem on it
 * `Complex.isOpen_setOf_one_sub_pow_mem_slitPlane`,
   `Complex.starConvex_zero_setOf_one_sub_pow_mem_slitPlane`,
   `Complex.isConnected_setOf_one_sub_pow_mem_slitPlane`
