@@ -178,6 +178,9 @@ instance (x y : Linearization R B) : Linear R (x ⟶ y) :=
 
 /-- The bicategory structure: composition of `1`-morphisms and the coherence isomorphisms are those
 of `B`, and whiskering is that of `B`, extended linearly. -/
+-- Whiskering is definitionally pre/post on Free hom-categories. Their bodies are repeated
+-- here to expose the data for reduction outside this module, while pre/post remain private.
+-- The by exact proofs let elaboration unfold these wrappers when matching the laws.
 instance bicategory : Bicategory.{max w w', v} (Linearization R B) where
   homCategory := homCategory R
   whiskerLeft {x y z} f _ _ η :=
@@ -236,6 +239,7 @@ end
 /-- The strict pseudofunctor from `B` to its linearization, which is the identity on objects and
 `1`-morphisms and sends a `2`-morphism to the corresponding basis element. -/
 -- The object and arrow maps must compute in the types of `2`-morphisms during simplification.
+-- The pre/post identifications are the definitional ones documented at bicategory.
 @[expose, implicit_reducible]
 def embedding : StrictPseudofunctor B (Linearization R B) where
   obj a := ⟨a⟩
@@ -255,6 +259,13 @@ def embedding : StrictPseudofunctor B (Linearization R B) where
     exact (id_comp_associator_comp (x := (⟨a⟩ : Linearization R B)) (y := ⟨b⟩) (z := ⟨c⟩)
       (t := ⟨d⟩) f g h _).symm
 
+@[simp]
+theorem embedding_mapId (a : B) : (embedding R).mapId a = Iso.refl _ := rfl
+
+@[simp]
+theorem embedding_mapComp {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    (embedding R).mapComp f g = Iso.refl _ := rfl
+
 variable {R}
 
 theorem embedding_obj (a : B) : (embedding R).obj a = ⟨a⟩ := rfl
@@ -262,24 +273,27 @@ theorem embedding_obj (a : B) : (embedding R).obj a = ⟨a⟩ := rfl
 /-- To prove a property of the `2`-morphisms of the linearization, it suffices to prove it for zero
 and for the `2`-morphisms of `B`, and to prove that it is preserved by sums and scalar multiples. -/
 @[elab_as_elim]
-theorem hom₂_induction {a b : B} {f g : a ⟶ b}
+theorem hom₂_induction_on {a b : B} {f g : a ⟶ b}
     {P : ((embedding R).map f ⟶ (embedding R).map g) → Prop}
     (η : (embedding R).map f ⟶ (embedding R).map g) (zero : P 0)
     (embedding_map₂ : ∀ η : f ⟶ g, P ((embedding R).map₂ η))
     (add : ∀ η θ, P η → P θ → P (η + θ)) (smul : ∀ (r : R) η, P η → P (r • η)) : P η :=
-  Free.hom_induction R (C := a ⟶ b) (X := f) (Y := g) η zero embedding_map₂ add smul
+  Free.hom_induction_on R (C := a ⟶ b) (X := f) (Y := g) η zero embedding_map₂ add smul
 
 variable (R) in
 /-- The `2`-morphisms `f ⟶ g` of `B` form a basis of the module of `2`-morphisms between `f` and
 `g` in the linearization. -/
 def basis {a b : B} (f g : a ⟶ b) :
     Module.Basis (f ⟶ g) R ((embedding R).map f ⟶ (embedding R).map g) :=
+  -- The Free hom module, including addition and scalar multiplication, is definitionally
+  -- Finsupp; embedding.map₂ sends η to Finsupp.single η 1.
   .ofRepr (.refl R ((f ⟶ g) →₀ R))
 
 @[simp]
 theorem basis_apply {a b : B} {f g : a ⟶ b} (η : f ⟶ g) :
     basis R f g η = (embedding R).map₂ η := (rfl)
 
+-- These instances use the same definitional pre/post identifications as bicategory.
 instance locallyPreadditive : LocallyPreadditive (Linearization R B) where
   whiskerLeft_zero {x y z} f _ _ :=
     let f' : x.as ⟶ y.as := f
@@ -359,6 +373,7 @@ variable (R) in
 /-- The linear extension of a pseudofunctor from `B` to a locally `R`-linear bicategory. It has the
 same values and comparison isomorphisms on objects and `1`-morphisms. -/
 -- The object and arrow maps must compute in the types of `2`-morphisms during simplification.
+-- The pre/post identifications are the definitional ones documented at bicategory.
 @[expose, implicit_reducible]
 def lift (F : B ⥤ᵖ C) : Linearization R B ⥤ᵖ C where
   obj x := F.obj x.as
@@ -381,6 +396,14 @@ def lift (F : B ⥤ᵖ C) : Linearization R B ⥤ᵖ C where
   map₂_right_unitor {x y} f := by
     exact (Free.linearLift_map_embedding_map R (F.mapFunctor x.as y.as) _).trans
       (F.map₂_right_unitor (a := x.as) (b := y.as) f)
+
+@[simp]
+theorem lift_mapId (F : B ⥤ᵖ C) (a : B) :
+    (lift R F).mapId ((embedding R).obj a) = F.mapId a := rfl
+
+@[simp]
+theorem lift_mapComp (F : B ⥤ᵖ C) {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    (lift R F).mapComp ((embedding R).map f) ((embedding R).map g) = F.mapComp f g := rfl
 
 @[simp]
 theorem lift_obj (F : B ⥤ᵖ C) (a : B) : (lift R F).obj ((embedding R).obj a) = F.obj a := rfl
@@ -414,7 +437,7 @@ theorem prelaxFunctor_ext {F G : PrelaxFunctor (Linearization R B) C} [F.Locally
     exact eq_of_heq (congr_arg_heq (fun K : PrelaxFunctor B C ↦ K.map (X := x.as) (Y := y.as) f) h)
   obtain rfl : @F₂ = @G₂ := by
     funext x y f g η
-    induction η using hom₂_induction (a := x.as) (b := y.as) (f := f) (g := g) with
+    induction η using hom₂_induction_on (a := x.as) (b := y.as) (f := f) (g := g) with
     | zero => exact (hF.map₂_zero R _ f g).trans (hG.map₂_zero R _ f g).symm
     | embedding_map₂ η =>
       exact eq_of_heq (congr_arg_heq (fun K : PrelaxFunctor B C ↦ K.map₂ η) h)
@@ -485,6 +508,7 @@ theorem liftEquiv_symm_apply
 variable (R) in
 /-- The linear extension of a strict pseudofunctor from `B` to a locally `R`-linear bicategory. -/
 -- The object and arrow maps must compute in the types of `2`-morphisms during simplification.
+-- The pre/post identifications are the definitional ones documented at bicategory.
 @[expose, implicit_reducible]
 def strictLift (F : StrictPseudofunctor B C) : StrictPseudofunctor (Linearization R B) C where
   toPseudofunctor := lift R F.toPseudofunctor

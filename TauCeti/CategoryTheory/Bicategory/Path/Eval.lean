@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.Quiver.Path
 public import Mathlib.CategoryTheory.PathCategory.Basic
 public import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 public import Mathlib.CategoryTheory.HomCongr
+public import TauCeti.CategoryTheory.Bicategory.Basic
 
 /-!
 # Coherent evaluation of paths of `1`-morphisms in a bicategory
@@ -162,12 +163,6 @@ private theorem symm_eq_eqToIso {f g : a ⟶ b} {e : f ≅ g} {h : f = g} (he : 
   subst h he
   rfl
 
-private theorem whiskerLeftIso_eq_eqToIso (f : a ⟶ b) {g h : b ⟶ c} {e : g ≅ h} {hgh : g = h}
-    (he : e = eqToIso hgh) : whiskerLeftIso f e = eqToIso (congrArg (f ≫ ·) hgh) := by
-  subst hgh he
-  ext
-  simp
-
 variable [Bicategory.Strict B]
 
 /-- In a strict bicategory, the evaluation of a concatenation is the composite of the
@@ -177,8 +172,14 @@ theorem eval_comp (p : Path a b) (q : Path b c) : (p.comp q).eval = p.eval ≫ q
   rw [← composePath_eq_eval, ← composePath_eq_eval, ← composePath_eq_eval]
   exact composePath_comp p q
 
+/-- In a strict bicategory, evaluation of a path with one appended arrow is composition. -/
+theorem eval_cons (p : Path a b) (f : b ⟶ c) : (p.cons f).eval = p.eval ≫ f := by
+  cases p with
+  | nil => exact (Strict.id_comp f).symm
+  | cons p g => rfl
+
 private theorem evalCons_eq_eqToIso (p : Path a b) (f : b ⟶ c) :
-    evalCons p f = eqToIso ((eval_comp p f.toPath).trans rfl) := by
+    evalCons p f = eqToIso (eval_cons p f) := by
   cases p with
   | nil => exact symm_eq_eqToIso (Strict.leftUnitor_eqToIso f)
   | cons p g => rfl

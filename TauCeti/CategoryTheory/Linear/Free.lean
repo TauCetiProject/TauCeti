@@ -35,7 +35,7 @@ preorder `α` in `TauCeti.CategoryTheory.Preadditive.Radical.Free`.
 A functor from `C` to an `R`-linear category extends linearly to `Free R C`
 (`CategoryTheory.Free.linearLift`), with no restriction on universe levels. Identities between
 `R`-linear functors on `Free R C`, and naturality of families of morphisms between them, can be
-checked on the embedded morphisms of `C` (`CategoryTheory.Free.hom_induction`,
+checked on the embedded morphisms of `C` (`CategoryTheory.Free.hom_induction_on`,
 `CategoryTheory.Free.naturality_of_embedding`, `CategoryTheory.Free.map_eq_conj_of_embedding`).
 
 The *augmentation* `CategoryTheory.Free.augmentation` of a morphism of `Free R C` is the sum of
@@ -64,7 +64,7 @@ universe v' u'
 for the embedded morphisms of `C`, and to prove that it is preserved by sums and scalar
 multiples. -/
 @[elab_as_elim]
-theorem hom_induction {X Y : C}
+theorem hom_induction_on {X Y : C}
     {P : ((embedding R C).obj X ⟶ (embedding R C).obj Y) → Prop}
     (f : (embedding R C).obj X ⟶ (embedding R C).obj Y)
     (zero : P 0) (embedding_map : ∀ f : X ⟶ Y, P ((embedding R C).map f))
@@ -75,6 +75,7 @@ theorem hom_induction {X Y : C}
 
 variable {D : Type u'} [Category.{v'} D] [Preadditive D] [Linear R D]
 
+-- Free morphisms are finitely supported functions; embedding.map f is Finsupp.single f 1.
 private theorem linearCombination_map_embedding (F : C ⥤ D) {X Y : C} (f : X ⟶ Y) :
     Finsupp.linearCombination R F.map ((embedding R C).map f) = F.map f :=
   (Finsupp.linearCombination_single R 1 f).trans (one_smul R _)
@@ -84,12 +85,12 @@ private theorem linearCombination_map_comp (F : C ⥤ D) {X Y Z : C}
     (g : (embedding R C).obj Y ⟶ (embedding R C).obj Z) :
     Finsupp.linearCombination R F.map (f ≫ g) =
       Finsupp.linearCombination R F.map f ≫ Finsupp.linearCombination R F.map g := by
-  induction f using hom_induction with
+  induction f using hom_induction_on with
   | zero => simp only [Limits.zero_comp, map_zero]
   | add f f' hf hf' => simp only [Preadditive.add_comp, map_add, hf, hf']
   | smul r f hf => simp only [Linear.smul_comp, map_smul, hf]
   | embedding_map f =>
-    induction g using hom_induction with
+    induction g using hom_induction_on with
     | zero => simp only [Limits.comp_zero, map_zero]
     | add g g' hg hg' => simp only [Preadditive.comp_add, map_add, hg, hg']
     | smul r g hg => simp only [Linear.comp_smul, map_smul, hg]
@@ -105,6 +106,7 @@ those of `C`. -/
 @[expose]
 noncomputable def linearLift (F : C ⥤ D) : Free R C ⥤ D where
   obj X := F.obj X
+  -- The hom modules of Free are definitionally the corresponding Finsupp modules.
   map {X Y} f := Finsupp.linearCombination R (F.map (X := X) (Y := Y)) f
   map_id X := by
     exact (linearCombination_map_embedding R F (X := X) (𝟙 _)).trans (F.map_id X)
@@ -118,6 +120,28 @@ theorem linearLift_obj (F : C ⥤ D) (X : C) :
 theorem linearLift_map_embedding_map (F : C ⥤ D) {X Y : C} (f : X ⟶ Y) :
     (linearLift R F).map ((embedding R C).map f) = F.map f :=
   linearCombination_map_embedding R F f
+
+/-- The linear extension sends a single supported coefficient to the corresponding multiple. -/
+@[simp]
+theorem linearLift_map_single (F : C ⥤ D) {X Y : C} (f : X ⟶ Y) (r : R) :
+    (linearLift R F).map (Finsupp.single f r) = r • F.map f := by
+  change Finsupp.linearCombination R F.map (Finsupp.single f r) = r • F.map f
+  exact Finsupp.linearCombination_single R r f
+
+/-- Restricting the linear extension to the original category recovers the functor. -/
+noncomputable def embeddingLinearLiftIso (F : C ⥤ D) :
+    embedding R C ⋙ linearLift R F ≅ F :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun f ↦ by
+    change (linearLift R F).map ((embedding R C).map f) ≫ 𝟙 _ = 𝟙 _ ≫ F.map f
+    rw [Category.comp_id, Category.id_comp, linearLift_map_embedding_map])
+
+@[simp]
+theorem embeddingLinearLiftIso_hom_app (F : C ⥤ D) (X : C) :
+    (embeddingLinearLiftIso R F).hom.app X = 𝟙 (F.obj X) := (rfl)
+
+@[simp]
+theorem embeddingLinearLiftIso_inv_app (F : C ⥤ D) (X : C) :
+    (embeddingLinearLiftIso R F).inv.app X = 𝟙 (F.obj X) := (rfl)
 
 instance linearLift_additive (F : C ⥤ D) : (linearLift R F).Additive where
   map_add {_ _ f g} := (Finsupp.linearCombination R F.map).map_add f g
@@ -135,7 +159,7 @@ theorem naturality_of_embedding
       α X ≫ G.map ((embedding R C).map f))
     {X Y : C} (f : (embedding R C).obj X ⟶ (embedding R C).obj Y) :
     F.map f ≫ α Y = α X ≫ G.map f := by
-  induction f using hom_induction with
+  induction f using hom_induction_on with
   | zero => simp only [Functor.map_zero, Limits.zero_comp, Limits.comp_zero]
   | embedding_map f => exact h f
   | add f g hf hg => simp only [Functor.map_add, Preadditive.add_comp, Preadditive.comp_add, hf, hg]
@@ -151,6 +175,25 @@ theorem map_eq_conj_of_embedding
     F.map f = (α X).hom ≫ G.map f ≫ (α Y).inv := by
   rw [← Category.assoc, Iso.eq_comp_inv]
   exact naturality_of_embedding R (fun X ↦ (α X).hom) (fun f ↦ by simp [h f, -embedding_map]) f
+
+/-- A linear functor extending `F` is naturally isomorphic to its linear extension. -/
+noncomputable def linearLiftUnique (F : C ⥤ D) (L : Free R C ⥤ D) [L.Additive] [L.Linear R]
+    (α : embedding R C ⋙ L ≅ F) : L ≅ linearLift R F :=
+  NatIso.ofComponents (fun X ↦ α.app X) (fun f ↦
+    naturality_of_embedding R (F := L) (G := linearLift R F) (fun X ↦ (α.app X).hom)
+      (fun g ↦ by
+        rw [linearLift_map_embedding_map]
+        exact α.hom.naturality g) f)
+
+@[simp]
+theorem linearLiftUnique_hom_app (F : C ⥤ D) (L : Free R C ⥤ D) [L.Additive] [L.Linear R]
+    (α : embedding R C ⋙ L ≅ F) (X : C) :
+    (linearLiftUnique R F L α).hom.app ((embedding R C).obj X) = α.hom.app X := (rfl)
+
+@[simp]
+theorem linearLiftUnique_inv_app (F : C ⥤ D) (L : Free R C ⥤ D) [L.Additive] [L.Linear R]
+    (α : embedding R C ⋙ L ≅ F) (X : C) :
+    (linearLiftUnique R F L α).inv.app ((embedding R C).obj X) = α.inv.app X := (rfl)
 
 end Lift
 

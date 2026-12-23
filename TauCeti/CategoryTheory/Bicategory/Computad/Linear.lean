@@ -70,29 +70,25 @@ abbrev ofPath {a b : S.Obj} (p : Path a b) : (⟨⟨a⟩⟩ : S.LinearFree R) �
 abbrev cell {a b : S.Obj} {p q : Path a b} (α : S.Cell p q) : ofPath R p ⟶ ofPath R q :=
   (Linearization.embedding R).map₂ (Free.cell α)
 
-private theorem bijective_smul_basis_default {ι M : Type*} [Unique ι] [AddCommMonoid M]
-    [Module R M] (b : Module.Basis ι R M) : Function.Bijective fun r : R ↦ r • b default := by
-  refine ⟨fun r s h ↦ ?_, fun f ↦ ⟨b.repr f default, ?_⟩⟩
-  · simpa using congrArg (b.repr · default) h
-  · simpa using b.sum_repr f
-
 variable [∀ (a b : S.Obj) (p q : Path a b), IsEmpty (S.Cell p q)]
 
 /-- Without generating `2`-morphisms, each endomorphism of a path is a unique scalar multiple of the
 identity. -/
 theorem bijective_smul_id {a b : S.Obj} (p : Path a b) :
     Function.Bijective fun r : R ↦ r • 𝟙 (ofPath R p) := by
-  let : Unique (Free.ofPath p ⟶ Free.ofPath p) := uniqueOfSubsingleton (𝟙 _)
-  let b := Linearization.basis R (Free.ofPath p) (Free.ofPath p)
-  have hb : b default = 𝟙 (ofPath R p) :=
-    (Linearization.basis_apply _).trans ((Linearization.embedding R).map₂_id _)
-  exact hb ▸ bijective_smul_basis_default R b
+  -- The 2-hom module is the hom module of the linearized path hom-category.
+  change Function.Bijective fun r : R ↦
+    r • 𝟙 ((CategoryTheory.Free.embedding R ((⟨a⟩ : S.Free) ⟶ ⟨b⟩)).obj (Free.ofPath p))
+  simpa only [Function.comp_def, End.homEquiv_apply, End.algebraMap_asHom] using
+    End.homEquiv.bijective.comp (CategoryTheory.Free.bijective_algebraMap R
+      (C := (⟨a⟩ : S.Free) ⟶ ⟨b⟩) (Free.ofPath p))
 
 /-- Without generating `2`-morphisms, there are no nonzero `2`-morphisms between distinct paths. -/
 theorem subsingleton_hom₂_of_ne {a b : S.Obj} {p q : Path a b} (h : p ≠ q) :
     Subsingleton (ofPath R p ⟶ ofPath R q) :=
   have : IsEmpty (Free.ofPath p ⟶ Free.ofPath q) := ⟨fun η ↦ h (Free.eq_of_hom₂ η)⟩
-  (Linearization.basis R (Free.ofPath p) (Free.ofPath q)).repr.toEquiv.subsingleton
+  CategoryTheory.Free.subsingleton_hom_of_isEmpty R
+    (C := (⟨a⟩ : S.Free) ⟶ ⟨b⟩) (X := Free.ofPath p) (Y := Free.ofPath q)
 
 end LinearFree
 

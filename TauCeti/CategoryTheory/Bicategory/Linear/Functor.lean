@@ -12,7 +12,7 @@ public import TauCeti.CategoryTheory.Bicategory.Linear.Basic
 # Linear 2-functors
 
 Let `B` and `C` be bicategories whose hom-categories are `R`-linear. A prelax functor
-`F : B ⥤ C`, in particular the prelax functor underlying a pseudofunctor or a strict
+`F : PrelaxFunctor B C`, in particular the prelax functor underlying a pseudofunctor or a strict
 pseudofunctor, is *locally `R`-linear* when its action on `2`-morphisms is additive and
 `R`-linear, that is, when each functor `F.mapFunctor a b` between hom-categories is `R`-linear.
 A locally `R`-linear pseudofunctor is usually called an `R`-linear `2`-functor; these are the
@@ -97,6 +97,15 @@ instance LocallyLinear.comp (G : PrelaxFunctor C D) [G.LocallyLinear R] :
   map₂_smul r η := (congrArg G.map₂ (map₂_smul r η)).trans (map₂_smul r _)
 
 end PrelaxFunctor
+
+/-- The identity pseudofunctor is locally linear. -/
+instance Pseudofunctor.id_locallyLinear : (Pseudofunctor.id B).toPrelaxFunctor.LocallyLinear R :=
+  inferInstanceAs ((PrelaxFunctor.id B).LocallyLinear R)
+
+/-- The identity strict pseudofunctor is locally linear. -/
+instance StrictPseudofunctor.id_locallyLinear :
+    (StrictPseudofunctor.id B).toPrelaxFunctor.LocallyLinear R :=
+  inferInstanceAs ((PrelaxFunctor.id B).LocallyLinear R)
 
 /-- Composites of locally linear pseudofunctors are locally linear. -/
 instance Pseudofunctor.comp_locallyLinear (F : B ⥤ᵖ C) (G : C ⥤ᵖ D)

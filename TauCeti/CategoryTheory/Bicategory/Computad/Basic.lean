@@ -43,7 +43,7 @@ pseudofunctors.
 ## Main results
 
 * `TauCeti.TwoComputad.Free.hom₂_induction`: induction on `2`-morphisms.
-* `TauCeti.TwoComputad.Free.eq_of_hom₂`, `TauCeti.TwoComputad.Free.subsingleton_hom₂`: without
+* `TauCeti.TwoComputad.Free.eq_of_hom₂`, `TauCeti.TwoComputad.Free.isThin_hom`: without
   generating `2`-morphisms, the only `2`-morphisms are identities.
 
 ## References
@@ -346,7 +346,7 @@ theorem path_comp {a b c : S.Obj} (p : Path a b) (q : Path b c) :
   I.toPrefunctor.mapPath_comp p q
 
 /-- The image of a formal expression under an interpretation, in the strict bicategory of paths of
-`C`. -/
+`C`. This is an implementation detail of `pathLift`; use `lift` and its computation lemmas. -/
 def expr : ∀ {a b : S.Obj} {p q : Path a b}, S.Expr p q → (I.path p ⟶ I.path q)
   | _, _, _, _, .eqToHom h => eqToHom (congrArg I.path h)
   | _, _, _, _, .of α => I.cell α
@@ -423,6 +423,17 @@ def pathLift : StrictPseudofunctor S.Free (Bicategory.Paths C) where
   map₂_right_unitor p := by exact (StrictPseudofunctor.mk'' I.pathPreCore).map₂_right_unitor p
   map_comp p q := I.path_comp p q
 
+@[simp]
+theorem pathLift_obj (a : S.Obj) : I.pathLift.obj ⟨a⟩ = ⟨I.obj a⟩ := rfl
+
+@[simp]
+theorem pathLift_map_ofPath {a b : S.Obj} (p : Path a b) :
+    I.pathLift.map (Free.ofPath p) = I.path p := rfl
+
+@[simp]
+theorem pathLift_map₂_cell {a b : S.Obj} {p q : Path a b} (α : S.Cell p q) :
+    I.pathLift.map₂ (Free.cell α) = I.cell α := (rfl)
+
 /-- The pseudofunctor from the free strict `2`-category induced by an interpretation. It sends a
 path to the composite, bracketed from the left, of the images of its arrows. -/
 -- This is `I.pathLift` followed by evaluation of paths. The object and arrow maps are given
@@ -446,6 +457,29 @@ def lift : S.Free ⥤ᵖ C where
     exact (I.pathLift.toPseudofunctor.comp (Paths.evaluation C)).map₂_left_unitor p
   map₂_right_unitor p := by
     exact (I.pathLift.toPseudofunctor.comp (Paths.evaluation C)).map₂_right_unitor p
+
+/-- Evaluation of the path-valued lift is the induced pseudofunctor. -/
+theorem pathLift_comp_evaluation :
+    I.pathLift.toPseudofunctor.comp (Paths.evaluation C) = I.lift := rfl
+
+@[simp]
+theorem lift_mapId (a : S.Obj) : I.lift.mapId ⟨a⟩ = Iso.refl _ := by
+  ext
+  -- Evaluation acts identically on 2-cells; both unit comparisons are identities.
+  change 𝟙 _ ≫ 𝟙 _ = 𝟙 _
+  exact Category.id_comp _
+
+@[simp]
+theorem lift_mapComp {a b c : S.Obj} (p : Path a b) (q : Path b c) :
+    I.lift.mapComp (Free.ofPath p) (Free.ofPath q) =
+      eqToIso (congrArg Quiver.Path.eval (I.path_comp p q)) ≪≫
+        Quiver.Path.evalComp (I.path p) (I.path q) := by
+  ext
+  -- Evaluation sends the path boundary transport to transport of the evaluated boundary.
+  change (Paths.evaluation C).map₂ (eqToHom (I.path_comp p q)) ≫
+    (Quiver.Path.evalComp (I.path p) (I.path q)).hom = _
+  rw [PrelaxFunctor.map₂_eqToHom]
+  rfl
 
 @[simp]
 theorem lift_obj (a : S.Obj) : I.lift.obj ⟨a⟩ = I.obj a := rfl
@@ -479,19 +513,6 @@ section Equiv
 variable {S} {C : Type u₂} [Bicategory.{w₂, v₂} C]
 
 namespace Free
-
-private theorem id₂_heq {a₁ a₂ b₁ b₂ : C} (ha : a₁ = a₂) (hb : b₁ = b₂) {f₁ : a₁ ⟶ b₁}
-    {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂) : HEq (𝟙 f₁) (𝟙 f₂) := by
-  subst ha hb
-  cases hf
-  rfl
-
-private theorem comp₂_heq {a₁ a₂ b₁ b₂ : C} (ha : a₁ = a₂) (hb : b₁ = b₂) {f₁ g₁ h₁ : a₁ ⟶ b₁}
-    {f₂ g₂ h₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) (hh : HEq h₁ h₂) {η₁ : f₁ ⟶ g₁}
-    {η₂ : f₂ ⟶ g₂} {θ₁ : g₁ ⟶ h₁} {θ₂ : g₂ ⟶ h₂} (hη : HEq η₁ η₂) (hθ : HEq θ₁ θ₂) :
-    HEq (η₁ ≫ θ₁) (η₂ ≫ θ₂) := by
-  subst ha hb
-  exact heq_comp (eq_of_heq hf) (eq_of_heq hg) (eq_of_heq hh) hη hθ
 
 /-- Strict pseudofunctors out of the free strict `2`-category are equal when they agree on objects,
 generating `1`-morphisms and generating `2`-morphisms. -/
@@ -575,13 +596,15 @@ theorem ofStrictPseudofunctor_strictLift (I : S.Interpretation C) :
     ofStrictPseudofunctor I.strictLift = I :=
   Interpretation.ext rfl HEq.rfl <| heq_of_eq <| by
     funext a b p q α
-    exact eq_of_heq (ofStrictPseudofunctor_cell_heq I.strictLift α)
+    exact eq_of_heq ((ofStrictPseudofunctor_cell_heq I.strictLift α).trans
+      (heq_of_eq (I.lift_map₂_cell α)))
 
 @[simp]
 theorem strictLift_ofStrictPseudofunctor (F : StrictPseudofunctor S.Free C) :
     (ofStrictPseudofunctor F).strictLift = F :=
   Free.strictPseudofunctor_ext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl)
-    fun α ↦ ofStrictPseudofunctor_cell_heq F α
+    fun α ↦ (heq_of_eq ((ofStrictPseudofunctor F).lift_map₂_cell α)).trans
+      (ofStrictPseudofunctor_cell_heq F α)
 
 end Interpretation
 
