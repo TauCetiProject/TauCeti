@@ -19,34 +19,33 @@ import TauCeti.Topology.Order.IntermediateValue
 /-!
 # Inverting the integral of a continuous function
 
-For a function continuous and positive on a compact real interval, its accumulated integral
-has a strictly increasing `C¹` inverse on the interval from zero to the total integral.
-The inverse extends to a `C¹` function on all of `ℝ` and has derivative the reciprocal of
-the original function on the integral's range. This supplies the real-calculus construction
-used in arc-length reparametrization.
+For a positive continuous speed `v` on `[a, b]` with `a ≤ b`, the accumulated integral
+`F t = ∫ r in a..t, v r` has an inverse on `[0, F b]`. This inverse extends to a strictly
+increasing `C¹` function `ψ` on `ℝ` with derivative `1 / v (ψ s)` at each `s ∈ [0, F b]`.
+This is the construction used in arc-length reparametrization.
 
-For a continuous real weight on an arbitrary interval with an injective primitive, the
-inverse has within derivative equal to the reciprocal of the weight at the preimage
-wherever that weight is nonzero. This includes endpoints, both orientations, and weights
-vanishing elsewhere in the interval. For example, the
-primitive of `t ↦ t²` on `[-1, 1]` is strictly increasing by almost-everywhere positivity
-and its inverse has within derivative one at the image of one.
+More generally, let `F` be a primitive of a continuous real weight `w` on an interval `s`.
+If `F` is injective there, its inverse has derivative `1 / w t` within the image at `F t`
+whenever `t ∈ s` and `w t ≠ 0`. This includes endpoints and both orientations. For example,
+the primitive of `t ↦ t²` based at zero is strictly increasing on `[-1, 1]` by almost-everywhere
+positivity, and its inverse has within derivative one at the image of one.
 
-For a nowhere vanishing `C^n` weight the inverse gains one derivative on the whole image.
-The base point may be arbitrary: if the integral is undefined throughout the interval,
-the image has at most one point.
+If `w` is nowhere zero and `C^n` on `s`, the chosen right inverse `invFunOn F s` is `C^(n+1)`
+on the image for any base point. It is a two-sided inverse when `F` is injective on `s`.
+A base point outside `s` can make the integral undefined throughout `s`. In that case
+`F` is identically zero there and the image has at most one point.
 
 ## Main results
 
-* `TauCeti.exists_contDiff_inverse_intervalIntegral`: an inverse for the accumulated integral,
-  with both inverse identities and its derivative.
-* `ContinuousOn.hasDerivWithinAt_invFunOn_primitive`: the inverse derivative formula within
-  the image interval, including its endpoints.
-* `ContDiffOn.contDiffOn_invFunOn_primitive`: smoothness of the inverse
-  on the image of an interval.
-* `ContDiffOn.contDiffOn_primitive` and
-  `TauCeti.exists_contDiffOn_inverse_intervalIntegral`: smoothness of the primitive and of its
-  inverse on closed intervals.
+* `TauCeti.exists_contDiff_inverse_intervalIntegral` gives the global `C¹` extension and
+  reciprocal derivative formula for positive continuous speeds on closed intervals.
+* `ContinuousOn.hasDerivWithinAt_invFunOn_primitive` gives the within derivative formula
+  for an injective primitive of a continuous weight at points where the weight is nonzero.
+* For a `C^n` weight on an interval, `ContDiffOn.contDiffOn_primitive` gives a `C^(n+1)`
+  primitive. If the weight never vanishes, `ContDiffOn.contDiffOn_invFunOn_primitive`
+  gives the same regularity for the chosen right inverse on the image.
+* `TauCeti.exists_contDiffOn_inverse_intervalIntegral` gives a `C^(n+1)` two-sided inverse
+  on `[0, F b]` for the accumulated integral of a positive `C^n` speed on `[a, b]` with `a ≤ b`.
 
 ## References
 
@@ -100,8 +99,9 @@ theorem ContinuousOn.hasDerivAt_invFunOn_primitive {u : Set ℝ} (hw : Continuou
     ((Set.eqOn_of_leftInvOn_of_rightInvOn (hi.leftInvOn_invFunOn.mono hs)
       h.rightInvOn_invFunOn h.mapsTo_invFunOn).eventuallyEq_of_mem him)
 
-/-- The inverse primitive of a nowhere vanishing `C^n` weight is `C^(n+1)` on the image
-of the interval, for either sign of the weight and any base point. -/
+/-- For a nowhere vanishing `C^n` weight on an interval `s`, let `F` be its primitive based
+at any `a`. The chosen right inverse `invFunOn F s` is `C^(n+1)` on `F '' s`. It is a two-sided
+inverse if `F` is injective on `s`, but an arbitrary base point can give a constant primitive. -/
 theorem ContDiffOn.contDiffOn_invFunOn_primitive {n : ℕ∞} (hw : ContDiffOn ℝ n w s)
     (hc : s.OrdConnected) (a : ℝ) (hne : ∀ t ∈ s, w t ≠ 0) :
     ContDiffOn ℝ (n + 1) (invFunOn (fun b ↦ ∫ r in a..b, w r) s)

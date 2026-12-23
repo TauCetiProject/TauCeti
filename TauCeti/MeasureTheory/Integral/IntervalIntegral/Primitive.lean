@@ -468,9 +468,9 @@ theorem _root_.ContinuousOn.eqOn_zero_or_hasDerivWithinAt_primitive (hf : Contin
   exact Or.inr fun t ht ↦ ((hf.hasDerivWithinAt_integral hb ht).const_add
     (∫ r in a..b, f r)).congr_of_mem heq ht
 
-/-- On an interval the primitive gains one derivative, even at included endpoints.
-The base point may lie outside the interval. If the integral from it is undefined at every
-point of the interval, then the primitive is identically zero there. -/
+/-- A `C^n` integrand on an interval has a `C^(n+1)` primitive there, including at any
+endpoints. The base point may lie outside the interval. If the integral from it is undefined
+at every point of the interval, then the primitive is identically zero there. -/
 theorem _root_.ContDiffOn.contDiffOn_primitive {n : ℕ∞} (hf : ContDiffOn ℝ n f s)
     (hs : s.OrdConnected) (a : ℝ) :
     ContDiffOn ℝ (n + 1) (fun t ↦ ∫ r in a..t, f r) s := by

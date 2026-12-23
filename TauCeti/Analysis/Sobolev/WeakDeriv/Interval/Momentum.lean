@@ -11,9 +11,10 @@ public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 /-!
 # Weak momentum and interval regularity
 
-In a real Banach space, an integrable weak momentum has a continuous primitive.
-A continuous left inverse of its kinetic coefficient gives a continuous velocity and C¹
-regularity of the same integral path.
+Consider a path in a real Banach space given on `[a, b]` by integrating a velocity `w`
+from `a`. Suppose the momentum `s ↦ A s (w s)` is integrable with integrable weak derivative
+`Q` on the interval. If `A` is continuous with a continuous family of left inverses, then
+`w` has a continuous representative and the path is C¹ on `[a, b]`.
 
 ## References
 
@@ -34,9 +35,11 @@ section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- In a real Banach space, a continuous momentum coefficient with a continuous left inverse
-gives the weak velocity a continuous representative. The integral path based at the left
-endpoint is C¹ on the closed interval, including at the endpoints. -/
+/-- Let `u` be a path in a real Banach space given on `[a, b]` by `u s = u a + ∫ r in a..s, w r`.
+Suppose the momentum `s ↦ A s (w s)` is integrable with integrable weak derivative `Q`.
+If `A` and its family of left inverses `B` are continuous, then for some `c` the function
+`s ↦ B s (c + ∫ r in a..s, Q r)` is a continuous representative of `w` on `[a, b]`.
+It gives the derivative of `u` within the interval, and `u` is C¹ there. -/
 theorem exists_continuous_velocity_of_weak_momentum {a b : ℝ}
     (u w : ℝ → E)
     (hprimitive : ∀ s ∈ Icc a b, u s = u a + ∫ r in a..s, w r)

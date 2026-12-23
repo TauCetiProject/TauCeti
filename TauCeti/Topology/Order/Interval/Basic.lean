@@ -31,8 +31,7 @@ interval from a point of an order-connected set to a nearby point of that set st
 about the first point.
 Two points of an order-connected set lie in a closed interval inside the set that is a
 neighbourhood of the second point within the set, and an order-connected set is a neighbourhood of
-every point strictly between two of its points. Only its least and greatest points can lie
-outside its interior.
+every point strictly between two of its points.
 Each point of the open interval between two endpoints that avoids a closed set lies in an open
 interval `Ioo c d` avoiding that set, with `Icc c d` contained in the original closed interval.
 A nonempty compact subset of an open interval lies in the interior of a smaller closed interval.
@@ -77,8 +76,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   set `I`, a closed interval in `I` contains both and is a neighbourhood of `b` within `I`.
 * `Set.OrdConnected.mem_nhds` — an order-connected set is a neighbourhood of every point strictly
   between two of its points.
-* `Set.OrdConnected.finite_diff_interior` — an order-connected set has only finitely many
-  points outside its interior.
+* `Set.OrdConnected.finite_diff_interior` — in a linear order with closed rays, an
+  order-connected set has only finitely many points outside its interior.
 * `TauCeti.continuousOn_Ici_of_forall_Icc` — continuity on `Ici a` from continuity on `Icc a b`
   for every `b ≥ a`.
 * `TauCeti.exists_Icc_subset_uIcc_disjoint` — a point of the open interval between `a` and `b`
@@ -359,8 +358,8 @@ theorem _root_.Set.OrdConnected.mem_nhds {α : Type*} [LinearOrder α] [Topologi
   mem_of_superset ((isOpen_Ioi.inter isOpen_Iio).mem_nhds ⟨hxy, hyz⟩) fun _ hw ↦
     hS.out hx hz ⟨hw.1.le, hw.2.le⟩
 
-/-- In a linear order with closed rays, only the least and greatest points of an
-order-connected set can lie outside its interior. -/
+/-- In a linear order with closed rays, an order-connected set has only finitely many
+points outside its interior. -/
 theorem _root_.Set.OrdConnected.finite_diff_interior {α : Type*} [LinearOrder α]
     [TopologicalSpace α] [ClosedIicTopology α] [ClosedIciTopology α] {S : Set α}
     (hS : S.OrdConnected) : (S \ interior S).Finite := by

@@ -65,7 +65,8 @@ theorem intervalIntegrable_sub_smul {v : ℝ → X} {t₀ t : ℝ} (hv : Continu
   ((continuous_const.sub continuous_id).continuousOn.smul hv).intervalIntegrable
 
 /-- Within any interval `s` containing the base point `t₀`, the remainder term
-`σ ↦ ∫_{t₀}^σ (σ - r) A r dr` of a continuous `A` has derivative `∫_{t₀}^τ A r dr` at `τ`. -/
+`σ ↦ ∫_{t₀}^σ (σ - r) A r dr` of a continuous `A` has derivative `∫_{t₀}^τ A r dr` at each
+`τ ∈ s`. -/
 theorem _root_.ContinuousOn.hasDerivWithinAt_integral_sub_smul {A : ℝ → X} {s : Set ℝ}
     [hs : s.OrdConnected] {t₀ τ : ℝ}
     (hA : ContinuousOn A s) (ht₀ : t₀ ∈ s) (hτ : τ ∈ s) :
