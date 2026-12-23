@@ -33,10 +33,14 @@ with commuting outer actions can reuse the same extension of linearity.
 `BialgebraModule.tensorPairAction` assembles the actions of `A` on `M` and of `B` on `N` into
 an action of `A ⊗[R] B` on `M ⊗[R] N`, using Mathlib's `Algebra.lsmul`,
 `Algebra.TensorProduct.map`, and `Module.endTensorEndAlgHom`. This construction requires only
-algebras, without a coproduct. When `A` and `B` act through all `R`-linear endomorphisms of finite
-projective modules `M` and `N`, so does `A ⊗[R] B` on `M ⊗[R] N`
-(`TauCeti.BialgebraModule.tensorPairAction_surjective`). Over a commutative ring, the kernel
-is the sum of the tensor ideals of the factor-action kernels
+algebras, without a coproduct. A pure tensor acts as the tensor product of the two actions
+(`TauCeti.BialgebraModule.tensorPairAction_tmul_eq_map`), the action is compatible with the flips
+(`TauCeti.BialgebraModule.comm_tensorPairAction`), and it can be computed after a change of algebras
+(`TauCeti.BialgebraModule.tensorPairAction_map`).
+
+When `A` and `B` act through all `R`-linear endomorphisms of finite projective modules `M` and `N`,
+so does `A ⊗[R] B` on `M ⊗[R] N` (`TauCeti.BialgebraModule.tensorPairAction_surjective`). Over a
+commutative ring, the kernel is the sum of the tensor ideals of the factor-action kernels
 (`TauCeti.BialgebraModule.ker_tensorPairAction`).
 
 Conversely to the factor actions above, commuting actions of a commutative ring `R` and a ring
@@ -248,6 +252,13 @@ noncomputable def tensorPairAction : A ⊗[R] B →ₐ[R] Module.End R (M ⊗[R]
     tensorPairAction R M N (a ⊗ₜ[R] b) (m ⊗ₜ[R] n) =
       (a • m) ⊗ₜ[R] (b • n) := (rfl)
 
+/-- A pure tensor `a ⊗ b` acts as the tensor product of the actions of `a` and `b`. -/
+theorem tensorPairAction_tmul_eq_map (a : A) (b : B) :
+    tensorPairAction R M N (a ⊗ₜ[R] b) =
+      TensorProduct.map (Algebra.lsmul R R M a) (Algebra.lsmul R R N b) :=
+  TensorProduct.ext' fun m n => by
+    rw [tensorPairAction_tmul, TensorProduct.map_tmul, Algebra.lsmul_coe, Algebra.lsmul_coe]
+
 /-- The element `a ⊗ 1` acts on `M ⊗[R] N` through the left factor. -/
 @[simp]
 theorem tensorPairAction_tmul_one (a : A) (x : M ⊗[R] N) :
@@ -263,6 +274,17 @@ theorem tensorPairAction_one_tmul (b : B) (x : M ⊗[R] N) :
   induction x using TensorProduct.inductionOn with
   | tmul m n => simp
   | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- The flip of `M ⊗ N` intertwines the action of `t : A ⊗ B` with the action on `N ⊗ M` of the
+flip of `t`. -/
+theorem comm_tensorPairAction (t : A ⊗[R] B) (x : M ⊗[R] N) :
+    TensorProduct.comm R M N (tensorPairAction R M N t x) =
+      tensorPairAction R N M (TensorProduct.comm R A B t) (TensorProduct.comm R M N x) := by
+  induction t using TensorProduct.inductionOn with
+  | add t u ht hu => simp only [map_add, LinearMap.add_apply, ht, hu]
+  | tmul a b =>
+    rw [TensorProduct.comm_tmul, tensorPairAction_tmul_eq_map, tensorPairAction_tmul_eq_map,
+      TensorProduct.map_comm]
 
 /-- The element `1 ⊗ b` acts on `M ⊗[R] N` through the right factor, which is the left factor
 of `N ⊗[R] M`. -/
@@ -290,6 +312,24 @@ theorem tensorPairAction_natural (f : M →ₗ[A] M') (g : N →ₗ[B] N')
     induction x using TensorProduct.inductionOn with
     | add x y hx hy => simp [hx, hy]
     | tmul m n => simp
+
+variable {A' B' : Type*} [Semiring A'] [Algebra R A'] [Semiring B'] [Algebra R B']
+variable [Module A' M] [IsScalarTower R A' M] [Module B' N] [IsScalarTower R B' N]
+
+variable {M N} in
+/-- If `A` acts on `M` through `f : A → A'` and `B` acts on `N` through `g : B → B'`, then
+`t : A ⊗ B` acts on `M ⊗ N` as its image in `A' ⊗ B'`. The maps `f` and `g` need only be
+`R`-linear. -/
+theorem tensorPairAction_map {f : A →ₗ[R] A'} {g : B →ₗ[R] B'}
+    (hM : ∀ (a : A) (m : M), f a • m = a • m) (hN : ∀ (b : B) (n : N), g b • n = b • n)
+    (t : A ⊗[R] B) :
+    tensorPairAction R M N (TensorProduct.map f g t) = tensorPairAction R M N t := by
+  induction t using TensorProduct.inductionOn with
+  | add t u ht hu => rw [map_add, map_add, map_add, ht, hu]
+  | tmul a b =>
+    have ha : Algebra.lsmul R R M (f a) = Algebra.lsmul R R M a := LinearMap.ext (hM a)
+    have hb : Algebra.lsmul R R N (g b) = Algebra.lsmul R R N b := LinearMap.ext (hN b)
+    rw [TensorProduct.map_tmul, tensorPairAction_tmul_eq_map, tensorPairAction_tmul_eq_map, ha, hb]
 
 end PairAction
 
