@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Angle
+public import Mathlib.Analysis.Complex.Circle
 
 /-!
-# The angle between `a` and `a * w`, and a rotation identity
+# The angle between `a` and `a * w`, rotation identities, and polar coordinates about a direction
 
 For a nonzero complex number `a`, the unoriented angle between `a` and `a * w` is
 `arccos (Re w / |w|)` (`Complex.angle_self_mul_right`); for `w` in the open upper half-plane this
@@ -24,6 +25,16 @@ height of a horizontal step (`Complex.im_exp_neg_mul_mul_sub`).
 * `Complex.im_exp_neg_mul_mul_ofReal_mul_exp`: `(exp (-θ I) * (r * exp (θ I))).im = 0`.
 * `Complex.im_exp_neg_mul_mul_sub`: the height of a horizontal step `y - x` (`x.im = y.im`) rotated
   by `exp (-θ * I)` is its signed length `(y - x).re` times `sin (-θ)`.
+* `Complex.angle_ofReal_mul_mul_exp_mul_I`: for `u ≠ 0` and `|t| ≤ π`, the angle
+  between `r * (u * exp (t * I))`, `r > 0`, and `u` is `|t|`.
+* `Complex.norm_mul_mul_exp_arg_div_mul_I`: polar coordinates about a unit direction `u`,
+  `‖w‖ * (u * exp (arg (w / u) * I)) = w`.
+* `Complex.exists_eq_norm_mul_exp_half`: polar coordinates of `a ≠ 0` and `b` about the bisector
+  of their directions.
+* `Complex.frequently_lt_angle`: a direction at an angle in `(0, π)` from `u ≠ 0` is arbitrarily
+  close to directions at a larger angle from `u`.
+* `Complex.eq_or_eq_neg_of_angle_eq`: if `u * exp (t * I)` and `u * exp (-t * I)`, with
+  `sin t ≠ 0`, are at the same angle from the unit direction `v`, then `v = ±u`.
 -/
 
 public section
@@ -61,5 +72,110 @@ lemma im_exp_neg_mul_mul_sub (θ : ℝ) {x y : ℂ} (hxy : x.im = y.im) :
     exact h
   simp only [Complex.mul_im, Complex.sub_im, hxy, hu, sub_self, mul_zero, zero_add]
   ring
+
+open scoped Real in
+/-- The angle between a positive multiple of `u * exp (t * I)` and a nonzero `u` is `|t|`, for
+`|t| ≤ π`. -/
+theorem angle_ofReal_mul_mul_exp_mul_I {u : ℂ} (hu : u ≠ 0) {r t : ℝ} (hr : 0 < r)
+    (ht : |t| ≤ π) :
+    InnerProductGeometry.angle ((r : ℂ) * (u * Complex.exp (t * Complex.I))) u = |t| := by
+  rw [← Complex.real_smul, InnerProductGeometry.angle_smul_left_of_pos _ _ hr]
+  rcases eq_or_ne t (-π) with rfl | hπ
+  · simp [Complex.exp_neg, InnerProductGeometry.angle_neg_left, InnerProductGeometry.angle_self hu]
+  · have ht' := abs_le.1 ht
+    rw [angle_eq_abs_arg (mul_ne_zero hu (Complex.exp_ne_zero _)) hu,
+      mul_div_cancel_left₀ _ hu, arg_exp_mul_I,
+      (toIocMod_eq_self _).2 (by constructor <;> [exact lt_of_le_of_ne ht'.1 hπ.symm; linarith])]
+
+/-- **Polar coordinates about a unit direction** `u`: `‖w‖ * (u * exp (arg (w / u) * I)) = w`. -/
+theorem norm_mul_mul_exp_arg_div_mul_I (w : ℂ) (u : Circle) :
+    (‖w‖ : ℂ) * (u * Complex.exp ((w / u).arg * Complex.I)) = w := by
+  have h := norm_mul_exp_arg_mul_I (w / u)
+  rw [norm_div, Circle.norm_coe, div_one] at h
+  rw [mul_left_comm, h, mul_div_cancel₀ _ u.coe_ne_zero]
+
+/-- **Polar coordinates of two complex numbers centred on the bisector of their directions**: for
+`a ≠ 0` there is a unit direction `m` with `a = ‖a‖ * (m * exp (-(t / 2) * I))` and
+`b = ‖b‖ * (m * exp ((t / 2) * I))`, where `t = arg (b / a)` is the oriented angle from `a` to
+`b`. -/
+theorem exists_eq_norm_mul_exp_half {a b : ℂ} (ha : a ≠ 0) :
+    ∃ m : Circle, a = (‖a‖ : ℂ) * (m * exp ((-((b / a).arg / 2) : ℝ) * I)) ∧
+      b = (‖b‖ : ℂ) * (m * exp (((b / a).arg / 2 : ℝ) * I)) := by
+  set t := (b / a).arg
+  have hba : b = ((‖b‖ / ‖a‖ : ℝ) : ℂ) * (a * exp (t * I)) := by
+    have h := Complex.norm_mul_exp_arg_mul_I (b / a)
+    rw [norm_div] at h
+    rw [mul_left_comm, h, mul_div_cancel₀ _ ha]
+  refine ⟨Circle.exp (a.arg + t / 2), ?_, ?_⟩
+  · rw [Circle.coe_exp, ← Complex.exp_add, ← add_mul, ← ofReal_add, add_neg_cancel_right,
+      Complex.norm_mul_exp_arg_mul_I]
+  · have ha0 : (‖a‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 ha)
+    have h : a * exp (t * I) =
+        ‖a‖ * (Circle.exp (a.arg + t / 2) * exp ((t / 2 : ℝ) * I)) := by
+      nth_rw 1 [← Complex.norm_mul_exp_arg_mul_I a]
+      rw [Circle.coe_exp, mul_assoc, ← Complex.exp_add, ← Complex.exp_add]
+      congr 2
+      push_cast
+      ring
+    rw [h, ofReal_div, div_mul_eq_mul_div, mul_left_comm, mul_div_cancel_left₀ _ ha0] at hba
+    exact hba
+
+open InnerProductGeometry Filter Topology in
+open scoped Real in
+/-- **A direction at an angle strictly between `0` and `π` from `u ≠ 0` can be turned away from
+`u`**: arbitrarily close to `w` there are directions at a larger angle from `u`. -/
+theorem frequently_lt_angle {w u : ℂ} (hw : w ≠ 0) (hu : u ≠ 0) (h0 : 0 < angle w u)
+    (hπ : angle w u < π) : ∃ᶠ w' in 𝓝 w, angle w u < angle w' u := by
+  -- Replace `u` by the unit direction `u / ‖u‖`, which has the same angles.
+  obtain ⟨v, hv⟩ : ∃ v : Circle, ∀ z : ℂ, angle z u = angle z (v : ℂ) :=
+    ⟨Circle.exp u.arg, fun z => by
+      rw [Circle.coe_exp, ← angle_smul_right_of_pos z (exp (u.arg * I)) (norm_pos_iff.2 hu),
+        Complex.real_smul, norm_mul_exp_arg_mul_I]⟩
+  simp only [hv] at h0 hπ ⊢
+  set θ := (w / v).arg
+  have hθ : angle w (v : ℂ) = |θ| := angle_eq_abs_arg hw v.coe_ne_zero
+  rw [hθ] at h0 hπ ⊢
+  have hT : Tendsto (fun t : ℝ => (‖w‖ : ℂ) * (v * exp ((θ * (1 + t) : ℝ) * I))) (𝓝[>] 0) (𝓝 w) :=
+    ((by fun_prop : Continuous fun t : ℝ => (‖w‖ : ℂ) * (v * exp ((θ * (1 + t) : ℝ) * I))).tendsto'
+      0 w (by simpa using norm_mul_mul_exp_arg_div_mul_I w v)).mono_left nhdsWithin_le_nhds
+  refine hT.frequently (Eventually.frequently ?_)
+  have hsmall : ∀ᶠ t : ℝ in 𝓝[>] 0, |θ| * (1 + t) < π :=
+    (((by fun_prop : Continuous fun t : ℝ => |θ| * (1 + t)).tendsto' 0 |θ| (by simp)).mono_left
+      nhdsWithin_le_nhds).eventually_lt_const hπ
+  filter_upwards [hsmall, self_mem_nhdsWithin] with t ht (ht0 : 0 < t)
+  have habs : |θ * (1 + t)| = |θ| * (1 + t) := by rw [abs_mul, abs_of_pos (by linarith : 0 < 1 + t)]
+  rw [angle_ofReal_mul_mul_exp_mul_I v.coe_ne_zero (norm_pos_iff.2 hw) (habs ▸ ht.le), habs]
+  nlinarith
+
+open InnerProductGeometry in
+/-- If the two unit directions `u * exp (± i t)`, for `sin t ≠ 0`, are at the same angle from a
+unit direction `v`, then `v = u` or `v = -u`. -/
+theorem eq_or_eq_neg_of_angle_eq {u v : Circle} {t : ℝ} (ht : Real.sin t ≠ 0)
+    (h : angle ((u : ℂ) * exp (t * I)) (v : ℂ) = angle ((u : ℂ) * exp ((-t : ℝ) * I)) (v : ℂ)) :
+    v = u ∨ v = -u := by
+  -- The two directions are at the same angle from `v`, so `u / v` is real.
+  have hre (t : ℝ) : Real.cos (angle ((u : ℂ) * exp (t * I)) (v : ℂ)) =
+      ((u : ℂ) * starRingEnd ℂ v).re * Real.cos t -
+        ((u : ℂ) * starRingEnd ℂ v).im * Real.sin t := by
+    have hnorm : ‖(u : ℂ) * exp (t * I)‖ = 1 := by simp
+    rw [cos_angle, hnorm, Circle.norm_coe, one_mul, div_one, Complex.inner]
+    simp only [map_mul, mul_re, mul_im, conj_re, conj_im, exp_ofReal_mul_I_re, exp_ofReal_mul_I_im]
+    ring
+  have him : ((u : ℂ) * starRingEnd ℂ v).im = 0 := by
+    have h₃ := (hre t).symm.trans ((congrArg Real.cos h).trans (hre (-t)))
+    rw [Real.cos_neg, Real.sin_neg] at h₃
+    have : ((u : ℂ) * starRingEnd ℂ v).im * Real.sin t = 0 := by linarith
+    exact (mul_eq_zero.1 this).resolve_right ht
+  have hcoe : ((u / v : Circle) : ℂ) = (u : ℂ) * starRingEnd ℂ v := by
+    rw [div_eq_mul_inv, Circle.coe_mul, Circle.coe_inv_eq_conj]
+  have hnorm := Circle.normSq_coe (u / v)
+  rw [Complex.normSq_apply, hcoe, him, mul_zero, add_zero] at hnorm
+  rcases mul_self_eq_one_iff.1 hnorm with h₃ | h₃
+  · refine .inl (div_eq_one.1 (Circle.ext ?_)).symm
+    exact hcoe.trans (Complex.ext (by simpa using h₃) (by simpa using him))
+  · have h₄ : ((u / v : Circle) : ℂ) = -1 :=
+      hcoe.trans (Complex.ext (by simpa using h₃) (by simpa using him))
+    rw [Circle.coe_div, div_eq_iff v.coe_ne_zero] at h₄
+    exact .inr (Circle.ext (by rw [Circle.coe_neg, h₄]; ring))
 
 end Complex

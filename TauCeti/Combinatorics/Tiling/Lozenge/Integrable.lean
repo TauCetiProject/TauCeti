@@ -20,6 +20,8 @@ is integrable near `0` in the plane. This file proves:
 
 * `TauCeti.IsLiquidWeights.locallyIntegrable_inv_lozengeCharFun`: `1 / P_w` is locally integrable
   on `ℝ²`, by `TauCeti.locallyIntegrable_inv_of_hasFDerivAt`;
+* `TauCeti.IsLiquidWeights.locallyIntegrable_norm_lozengeCharFun_rpow_neg`: more generally
+  `|P_w|^{−α}` is locally integrable for `α < 2`;
 * `TauCeti.IsLiquidWeights.integrableOn_inv_lozengeCharFun`: `1 / P_w` is integrable on the
   torus `(0, 2π]²`;
 * `TauCeti.IsLiquidWeights.integrableOn_lozengeKernel_integrand`: so is the integrand
@@ -46,6 +48,15 @@ open Complex Set MeasureTheory
 namespace TauCeti
 
 variable {w₁ w₂ w₃ : ℝ}
+
+/-- **`|P_w|^{−α}` is locally integrable** on `ℝ²` for liquid weights and `α < 2`: the zeros of
+`P_w` in the plane are nondegenerate. -/
+theorem IsLiquidWeights.locallyIntegrable_norm_lozengeCharFun_rpow_neg
+    (hw : IsLiquidWeights w₁ w₂ w₃) {α : ℝ} (hα : α < 2) :
+    LocallyIntegrable fun p : ℝ × ℝ => ‖lozengeCharFun w₁ w₂ w₃ p.1 p.2‖ ^ (-α) :=
+  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
+  locallyIntegrable_norm_rpow_neg_of_hasFDerivAt (by simpa using hα)
+    (continuous_lozengeCharFun w₁ w₂ w₃) fun _ hx => hw.exists_hasFDerivAt_injective hx
 
 /-- **`1 / P_w` is locally integrable** on `ℝ²` for liquid weights. -/
 theorem IsLiquidWeights.locallyIntegrable_inv_lozengeCharFun (hw : IsLiquidWeights w₁ w₂ w₃) :

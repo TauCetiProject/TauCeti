@@ -40,6 +40,14 @@ measure that is finite on compact sets; nothing is required of the approximating
 tests against a compactly supported cutoff whose integral lies between the masses of `K` and of
 `V` (`IsCompact.exists_compactlySupported_measure_le_integral_le`).
 
+Conversely, the open-set half of the portmanteau theorem proves vague convergence of locally
+finite measures one compactly supported function at a time
+(`MeasureTheory.Measure.tendsto_integral_of_forall_isOpen_le_liminf_of_support_subset`): for an
+open set `U` of finite limit measure, it needs the lower bound `μ G ≤ liminf μs i G` only for open
+subsets `G` of `U` and the upper bound only for `U`. It restricts to `U` and applies the open-set
+criterion for finite measures
+(`MeasureTheory.Measure.tendsto_integral_of_forall_isOpen_le_liminf_of_limsup_measure_univ_le`).
+
 ## References
 
 * P. Mattila, *Geometry of Sets and Measures in Euclidean Spaces*, Chapter 1 (weak convergence
@@ -135,3 +143,38 @@ theorem IsCompact.measure_le_of_tendsto_integral {ι : Type*} {l : Filter ι} [N
     (hbound.mono fun i hi ↦ (hfV (σ i)).trans hi))
 
 end CompactMassBound
+
+namespace MeasureTheory.Measure
+
+open scoped BoundedContinuousFunction
+
+section OpenLowerBound
+
+variable {X ι : Type*} [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurableSpace X]
+  {l : Filter ι} {μs : ι → Measure X} {μ : Measure X}
+
+/-- **The open-set portmanteau criterion near the support of a function.** Let `U` be an open set
+of finite `μ`-measure. If `μ G ≤ liminf μs i G` for every open `G ⊆ U` and
+`limsup μs i U ≤ μ U`, then `∫ f ∂μs i → ∫ f ∂μ` along a countably generated filter, for every
+bounded continuous real function `f` vanishing outside `U`. The measures need not be finite, so
+this proves vague convergence of locally finite measures one compactly supported function at a
+time. -/
+theorem tendsto_integral_of_forall_isOpen_le_liminf_of_support_subset [l.IsCountablyGenerated]
+    {U : Set X} (hU : IsOpen U) (hμU : μ U ≠ ∞)
+    (h_open : ∀ G, IsOpen G → G ⊆ U → μ G ≤ liminf (fun i ↦ μs i G) l)
+    (h_U : limsup (fun i ↦ μs i U) l ≤ μ U) (f : X →ᵇ ℝ) (hf : Function.support f ⊆ U) :
+    Tendsto (fun i ↦ ∫ x, f x ∂μs i) l (𝓝 (∫ x, f x ∂μ)) := by
+  have hint (ν : Measure X) : ∫ x, f x ∂ν = ∫ x, f x ∂ν.restrict U :=
+    (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦
+      Function.notMem_support.1 fun h ↦ hx (hf h)).symm
+  have : IsFiniteMeasure (μ.restrict U) := isFiniteMeasure_restrict.2 hμU
+  rw [hint μ]
+  refine Tendsto.congr (fun i ↦ (hint (μs i)).symm) ?_
+  refine tendsto_integral_of_forall_isOpen_le_liminf_of_limsup_measure_univ_le (fun G hG ↦ ?_) ?_ f
+  · simp only [Measure.restrict_apply hG.measurableSet]
+    exact h_open _ (hG.inter hU) inter_subset_right
+  · simpa only [Measure.restrict_apply_univ] using h_U
+
+end OpenLowerBound
+
+end MeasureTheory.Measure

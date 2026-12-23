@@ -18,7 +18,7 @@ Let `E` be a CM field and `Q` a matrix over `E` that is positive semidefinite un
 embedding. For matrices `a` and `b` of the same shape, the Cauchy–Schwarz inequality for Gram
 determinants at each infinite place multiplies out to the inequality
 `|N det (aᴴ Q b)|² ≤ |N det (aᴴ Q a)| · |N det (bᴴ Q b)|` for the norm `N` to `ℚ`, since `|N x|` is
-the product over the infinite places `w` of `w x ^ 2`.
+monotone in the values `w x` at the infinite places `w`.
 
 Since the generalised index of the image of `x ∈ E` in the finite adeles is `|N x|`, this bounds
 the generalised index of `det (vᴴ (aᴴ Q b) v')` for square matrices `v`, `v'` over the finite
@@ -36,8 +36,8 @@ If `a` and `b` have the same Gram matrix for `Q`, the complex bound
 * `NumberField.IsCMField.genIndex_det_conjTranspose_mul_map_mul_sq_le`: the Liouville inequality.
 * `NumberField.IsCMField.abs_norm_det_conjTranspose_sub_mul_mul_sub_le`: the Gram determinant of
   the difference of two families with the same Gram matrix.
-* `NumberField.IsCMField.infinitePlace_det_conjTranspose_mul_mul_eq_norm`: the value of a Gram
-  determinant at an infinite place, through the complex embedding.
+* `NumberField.InfinitePlace.det_conjTranspose_mul_mul_eq_norm`: the value of a Gram determinant
+  at an infinite place, through the complex embedding.
 
 ## References
 
@@ -58,18 +58,25 @@ public section
 open Matrix
 open scoped ComplexOrder NumberField.AdeleRing
 
-namespace NumberField.IsCMField
+namespace NumberField.InfinitePlace
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {τ σ : Type*} [Fintype τ]
   [Fintype σ] [DecidableEq σ]
 
-/-- The value at an infinite place `w` of a Gram determinant over `E` is the modulus of the Gram
-determinant of the images under `w.embedding`. -/
-theorem infinitePlace_det_conjTranspose_mul_mul_eq_norm (w : InfinitePlace E) (Q : Matrix τ τ E)
+/-- The value at an infinite place `w` of a Gram determinant over a CM field `E` is the modulus of
+the Gram determinant of the images under `w.embedding`. -/
+theorem det_conjTranspose_mul_mul_eq_norm (w : InfinitePlace E) (Q : Matrix τ τ E)
     (c d : Matrix τ σ E) : w (cᴴ * Q * d).det =
       ‖((c.map w.embedding)ᴴ * Q.map w.embedding * d.map w.embedding).det‖ := by
-  rw [← InfinitePlace.norm_embedding_eq, RingHom.map_det, RingHom.mapMatrix_apply,
-    ← conjTranspose_map_mul_mul fun _ ↦ by simp [complexEmbedding_complexConj]]
+  rw [← norm_embedding_eq, RingHom.map_det, RingHom.mapMatrix_apply,
+    ← conjTranspose_map_mul_mul fun _ ↦ by simp [IsCMField.complexEmbedding_complexConj]]
+
+end NumberField.InfinitePlace
+
+namespace NumberField.IsCMField
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {τ σ : Type*} [Fintype τ]
+  [Fintype σ] [DecidableEq σ]
 
 /-- **Cauchy–Schwarz for norms of Gram determinants over a CM field.** If `Q` is positive
 semidefinite under the embedding of every infinite place, then for matrices `a` and `b` of the
@@ -78,17 +85,11 @@ theorem abs_norm_det_conjTranspose_mul_mul_sq_le {Q : Matrix τ τ E}
     (hQ : ∀ w : InfinitePlace E, (Q.map w.embedding).PosSemidef) (a b : Matrix τ σ E) :
     |(Algebra.norm ℚ (aᴴ * Q * b).det : ℝ)| ^ 2 ≤
       |(Algebra.norm ℚ (aᴴ * Q * a).det : ℝ)| * |(Algebra.norm ℚ (bᴴ * Q * b).det : ℝ)| := by
-  -- `|N x|` is the product of the `w x ^ 2`, as every infinite place of `E` is complex.
-  have hN (x : E) : |(Algebra.norm ℚ x : ℝ)| = ∏ w : InfinitePlace E, w x ^ 2 := by
-    rw [← Rat.cast_abs, ← InfinitePlace.prod_eq_abs_norm]
-    simp [IsTotallyComplex.mult_eq]
-  simp only [hN, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
-  refine Finset.prod_le_prod₀ (fun w _ ↦ by positivity) fun w _ ↦ ?_
-  rw [← mul_pow]
-  refine pow_le_pow_left₀ (by positivity) ?_ 2
-  simpa only [infinitePlace_det_conjTranspose_mul_mul_eq_norm] using
-    (hQ w).norm_det_conjTranspose_mul_mul_sq_le (a.map w.embedding)
-    (b.map w.embedding)
+  -- Compare `N (det (aᴴ Q b) ^ 2)` with `N (det (aᴴ Q a) * det (bᴴ Q b))` place by place.
+  rw [← abs_pow, ← Rat.cast_pow, ← map_pow, ← abs_mul, ← Rat.cast_mul, ← map_mul]
+  refine InfinitePlace.abs_norm_le_abs_norm_of_forall_le fun w ↦ ?_
+  simpa only [map_pow, map_mul, w.det_conjTranspose_mul_mul_eq_norm] using
+    (hQ w).norm_det_conjTranspose_mul_mul_sq_le (a.map w.embedding) (b.map w.embedding)
 
 open NumberField.FiniteAdeleRing in
 /-- **The Liouville inequality for Gram determinants.** Let `Q` be positive semidefinite under the
@@ -134,8 +135,8 @@ theorem abs_norm_det_conjTranspose_sub_mul_mul_sub_le {Q : Matrix τ τ E}
   refine InfinitePlace.abs_norm_le_abs_norm_of_forall_le fun w ↦ ?_
   have h_star (x : E) : w.embedding (star x) = star (w.embedding x) := by
     simp [complexEmbedding_complexConj]
-  rw [map_mul, map_pow, InfinitePlace.map_ofNat, infinitePlace_det_conjTranspose_mul_mul_eq_norm,
-    infinitePlace_det_conjTranspose_mul_mul_eq_norm, Matrix.map_sub _ (map_sub w.embedding)]
+  rw [map_mul, map_pow, InfinitePlace.map_ofNat, w.det_conjTranspose_mul_mul_eq_norm,
+    w.det_conjTranspose_mul_mul_eq_norm, Matrix.map_sub _ (map_sub w.embedding)]
   refine (hQ w).norm_det_conjTranspose_sub_mul_mul_sub_le ?_
   rw [conjTranspose_map_mul_mul h_star, conjTranspose_map_mul_mul h_star, h]
 

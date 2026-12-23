@@ -35,8 +35,8 @@ the off-diagonal determinant satisfies the Cauchy--Schwarz bound `‖det B‖² 
 (`Matrix.PosSemidef.norm_det_sq_le_of_fromBlocks`), specializing to Gram pairings
 in matrix (`Matrix.PosSemidef.norm_det_conjTranspose_mul_mul_sq_le`) and vector-family
 (`Matrix.PosSemidef.norm_det_pairing_sq_le`) forms.
-The parallelogram law gives `(A - B)ᴴ G (A - B) ≤ 2 (Aᴴ G A + Bᴴ G B)`
-(`Matrix.PosSemidef.conjTranspose_sub_mul_mul_sub_le`), so if `A` and `B` have the same Gram
+By the parallelogram bound `(A - B)ᴴ G (A - B) ≤ 2 (Aᴴ G A + Bᴴ G B)`
+(`Matrix.PosSemidef.conjTranspose_sub_mul_mul_sub_le`), if `A` and `B` have the same Gram
 matrix, the Gram determinant of `A - B` is at most `4 ^ n` times that of `A`
 (`Matrix.PosSemidef.norm_det_conjTranspose_sub_mul_mul_sub_le`).
 The overlapping-block version is the local Gram determinant inequality used
@@ -357,18 +357,6 @@ theorem PosSemidef.norm_det_pairing_sq_le {G : Matrix m m 𝕜} (hG : G.PosSemid
     rw [Matrix.conjTranspose_mul_mul_apply]
     rfl
   simpa only [h_eq] using hG.norm_det_conjTranspose_mul_mul_sq_le (of v)ᵀ (of w)ᵀ
-
-omit [DecidableEq m] [Fintype n] [DecidableEq n] in
-/-- **Parallelogram bound for Gram matrices.** For a positive-semidefinite `G` and matrices `A`,
-`B` of the same shape, `(A - B)ᴴ G (A - B) ≤ 2 (Aᴴ G A + Bᴴ G B)` in the Loewner order. -/
-theorem PosSemidef.conjTranspose_sub_mul_mul_sub_le {G : Matrix m m 𝕜} (hG : G.PosSemidef)
-    (A B : Matrix m n 𝕜) :
-    (A - B)ᴴ * G * (A - B) ≤ (2 : 𝕜) • (Aᴴ * G * A + Bᴴ * G * B) := by
-  rw [Matrix.le_iff]
-  convert hG.conjTranspose_mul_mul_same (A + B) using 1
-  simp only [two_smul, conjTranspose_sub, conjTranspose_add, Matrix.sub_mul, Matrix.mul_sub,
-    Matrix.add_mul, Matrix.mul_add]
-  abel
 
 omit [DecidableEq m] in
 /-- **Gram determinant of a difference.** If `A` and `B` have the same Gram matrix for a

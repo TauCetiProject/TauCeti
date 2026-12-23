@@ -19,7 +19,7 @@ operation reverses the order of the trees as well as mirroring each tree.
 
 The permutation of degrees implies invariance of product weights in
 `TauCeti.Combinatorics.Tree.Plane.Weight`, and hence of simply generated laws in
-`TauCeti.Combinatorics.Tree.Plane.SimplyGenerated`.
+`TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Basic`.
 
 ## Main results
 
