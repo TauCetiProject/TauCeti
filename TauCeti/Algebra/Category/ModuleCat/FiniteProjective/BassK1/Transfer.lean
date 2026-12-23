@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.BassK1
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Free.ScalarChange
+public import TauCeti.Algebra.Module.Opposite
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DeterminantK1
-public import TauCeti.LinearAlgebra.Matrix.LeftMulMatrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MoritaK1
 public import Mathlib.RingTheory.Norm.Transitivity
+-- `TauCeti.unitsLeftMulMatrix` and `Algebra.comp_map_leftMulMatrix_mulVec_repr` are used in proofs.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LeftMulMatrix
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The transfer on `K₁` along a finite projective ring homomorphism
@@ -52,7 +56,9 @@ transfer after extension of scalars raises the determinant to the power of the d
   contravariantly functorial, with primed forms for ring homomorphisms only propositionally equal
   to the identity or to a composite.
 * `RingHom.algebraicK1Transfer_mkOfFintype_of_basis`: for an algebra with a basis, the transfer of
-  the class of `u` is the class of its restriction matrix.
+  the class of `u` is the class of its restriction matrix;
+  `RingHom.algebraicK1Transfer_mkOfFintype_eq_compGL` writes the restriction matrix as the block
+  flattening `TauCeti.compGL` of the entrywise left multiplication matrices.
 * `RingHom.det_algebraicK1Transfer`: for a free commutative algebra of finite rank,
   `det (f_* x) = N_{S/R} (det x)`.
 * `RingHom.det_algebraicK1Transfer_map`: in that case `det (f_* (f^* x)) = (det x) ^ [S : R]`.
@@ -192,38 +198,6 @@ variable {R S : Type u} [CommRing R] [Ring S] [Algebra R S]
 variable {κ : Type} [Fintype κ] [DecidableEq κ] (b : Module.Basis κ R S)
   {ι : Type} [Fintype ι] [DecidableEq ι]
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- On `S^ι` with scalars restricted to `R`, `c : Rᵐᵒᵖ` acts by right multiplication by `c` in
-each coordinate. -/
-private theorem restrictScalars_free_smul_apply [_root_.Finite ι] (c : Rᵐᵒᵖ)
-    (v : (ModuleCat.restrictScalars (RingHom.op (algebraMap R S))).obj
-      (FiniteProjectiveRight.free S ι).obj) (i : ι) :
-    (c • v) i = v i * algebraMap R S c.unop :=
-  (rfl)
-
-/-- The coordinates in `b` identify `S^ι`, with scalars restricted to `R`, with `R^(ι × κ)`. -/
-private def restrictScalarsFreeLinearEquiv :
-    (ModuleCat.restrictScalars (RingHom.op (algebraMap R S))).obj
-      (FiniteProjectiveRight.free S ι).obj ≃ₗ[Rᵐᵒᵖ] (ι × κ → R) where
-  toFun v p := b.repr (v p.1) p.2
-  invFun c i := b.equivFun.symm fun k ↦ c (i, k)
-  -- Addition on `S^ι` with scalars restricted is, by definition, coordinatewise.
-  map_add' v w := funext fun p ↦ by
-    simp [show (v + w) p.1 = v p.1 + w p.1 from rfl]
-  map_smul' c v := funext fun p ↦ by
-    rw [restrictScalars_free_smul_apply, ← Algebra.commutes, ← Algebra.smul_def]
-    simp [mul_comm]
-  left_inv v := funext fun i ↦ by simp
-  right_inv c := funext fun p ↦ by simp [Finsupp.single_apply]
-
-omit [DecidableEq ι] in
-/-- `restrictScalarsFreeLinearEquiv b` sends a column over `S` to its coordinates in `b`. -/
-private theorem restrictScalarsFreeLinearEquiv_apply
-    (v : (ModuleCat.restrictScalars (RingHom.op (algebraMap R S))).obj
-      (ModuleCat.of Sᵐᵒᵖ (ι → S))) :
-    restrictScalarsFreeLinearEquiv b v = fun p ↦ b.repr (v p.1) p.2 :=
-  rfl
-
 variable (hfin : letI := (RingHom.op (algebraMap R S)).toModule; Module.Finite Rᵐᵒᵖ Sᵐᵒᵖ)
   (hproj : letI := (RingHom.op (algebraMap R S)).toModule; Module.Projective Rᵐᵒᵖ Sᵐᵒᵖ)
 
@@ -240,7 +214,7 @@ theorem algebraicK1Transfer_mkOfFintype_of_basis (u : GL ι S) (v : GL (ι × κ
       (FiniteProjectiveRight.free S ι) ≅ FiniteProjectiveRight.free R (ι × κ) :=
     ObjectProperty.isoMk _
       (((RingHom.op (algebraMap R S)).finiteProjectiveModulesRestrictScalarsCompιIso
-        hfin hproj).app _ ≪≫ (restrictScalarsFreeLinearEquiv b).toModuleIso)
+        hfin hproj).app _ ≪≫ (FiniteProjectiveRight.restrictScalarsFreeLinearEquiv b ι).toModuleIso)
   rw [← toMul_ofMul (AlgebraicK1.mkOfFintype S ι u),
     ← FiniteProjectiveRight.bassK1Equiv_of_autFreeEquiv, algebraicK1Transfer_toMul_bassK1Equiv_of,
     BassK1.of_congr e (b := (FiniteProjectiveRight.autFreeEquiv R _ v).asIso) ?_,
@@ -248,7 +222,8 @@ theorem algebraicK1Transfer_mkOfFintype_of_basis (u : GL ι S) (v : GL (ι × κ
   -- `e` is the identification of the underlying modules followed by the coordinates in `b`.
   have he : e.hom.hom =
       ((RingHom.op (algebraMap R S)).finiteProjectiveModulesRestrictScalarsCompιIso
-        hfin hproj).hom.app _ ≫ (restrictScalarsFreeLinearEquiv b).toModuleIso.hom :=
+        hfin hproj).hom.app _ ≫
+        (FiniteProjectiveRight.restrictScalarsFreeLinearEquiv b ι).toModuleIso.hom :=
     rfl
   ext1
   simp only [ObjectProperty.FullSubcategory.comp_hom, Functor.mapIso_hom,
@@ -262,9 +237,20 @@ theorem algebraicK1Transfer_mkOfFintype_of_basis (u : GL ι S) (v : GL (ι × κ
   -- Read both sides in coordinates with `restrictScalarsFreeLinearEquiv_apply`; the left side is
   -- then the coordinates of `u *ᵥ w` (`mulVecBilin_apply`). `rw` cannot perform these rewrites,
   -- since `w` is typed by the carrier of restriction of scalars rather than by `ι → S`.
-  exact (congrFun (restrictScalarsFreeLinearEquiv_apply b _) p).trans
+  exact (FiniteProjectiveRight.restrictScalarsFreeLinearEquiv_apply b ι _ p).trans
     ((congrFun (Algebra.comp_map_leftMulMatrix_mulVec_repr b (u : Matrix ι ι S) w) p).symm.trans
-      (congrArg (fun c ↦ (_ *ᵥ c) p) (restrictScalarsFreeLinearEquiv_apply b w).symm))
+      (congrArg (fun c ↦ (_ *ᵥ c) p)
+        (funext (FiniteProjectiveRight.restrictScalarsFreeLinearEquiv_apply b ι w)).symm))
+
+/-- **The transfer of a matrix class along an algebra with a basis, by block flattening.** The
+transfer sends the class of an invertible matrix `u` over `S` to the class of the flattening
+(`TauCeti.compGL`) of the block matrix obtained from `u` by replacing each entry with its matrix of
+left multiplication in `b`. -/
+theorem algebraicK1Transfer_mkOfFintype_eq_compGL (u : GL ι S) :
+    (algebraMap R S).algebraicK1Transfer hfin hproj (AlgebraicK1.mkOfFintype S ι u) =
+      AlgebraicK1.mkOfFintype R (ι × κ)
+        (compGL ι κ R (Units.map (Algebra.leftMulMatrix b).toRingHom.mapMatrix.toMonoidHom u)) :=
+  algebraicK1Transfer_mkOfFintype_of_basis b hfin hproj u _ (coe_compGL _)
 
 /-- **The transfer on units when `SK₁(R)` is trivial.** For a free `R`-algebra `S` of finite rank
 over a commutative ring with trivial special `K₁`, the transfer of the class of a unit `z` is the
@@ -276,23 +262,18 @@ theorem algebraicK1Transfer_ofUnits_of_specialAlgebraicK1_eq_bot [Module.Free R 
   have : Module.Finite R S := finite_op_algebraMap_iff.1 hfin
   let b := (Module.Free.chooseBasis R S).reindex (Fintype.equivFin _)
   -- `[z]` is the class of the `1 × 1` matrix `(z)`, whose restriction matrix is the matrix of
-  -- left multiplication by `z` in `b`, reindexed along `Fin 1 × κ ≃ κ`.
-  let v : GL (Fin 1 × Fin (Fintype.card (Module.Free.ChooseBasisIndex R S))) R :=
-    Units.map ((Matrix.compRingEquiv _ _ R).toRingHom.comp
-      (Algebra.leftMulMatrix b).toRingHom.mapMatrix : _ →+* _).toMonoidHom
-      (Matrix.GeneralLinearGroup.scalar (Fin 1) z)
-  have hv : (v : Matrix _ _ R) = (Algebra.leftMulMatrix b (z : S)).submatrix
-      (Equiv.uniqueProd _ (Fin 1)) (Equiv.uniqueProd _ (Fin 1)) := by
+  -- left multiplication by `z` in `b`, relabelled along `κ ≃ Fin 1 × κ`.
+  have hv : compGL (Fin 1) _ R (Units.map (Algebra.leftMulMatrix b).toRingHom.mapMatrix.toMonoidHom
+      (Matrix.GeneralLinearGroup.scalar (Fin 1) z)) =
+      (Equiv.uniqueProd _ (Fin 1)).symm.reindexGL R (unitsLeftMulMatrix b z) := by
     ext ⟨i, k⟩ ⟨j, l⟩
-    simp [v, Subsingleton.elim i j]
+    simp [Subsingleton.elim i j]
   rw [AlgebraicK1.ofUnits_apply, ← AlgebraicK1.mkOfFintype_fin,
-    algebraicK1Transfer_mkOfFintype_of_basis b hfin hproj _ v rfl]
+    algebraicK1Transfer_mkOfFintype_eq_compGL b hfin hproj, hv, AlgebraicK1.mkOfFintype_reindexGL]
   apply AlgebraicK1.det_injective_of_specialAlgebraicK1_eq_bot h
   ext
-  simp only [AlgebraicK1.det_mkOfFintype, AlgebraicK1.det_ofUnits,
-    Matrix.GeneralLinearGroup.val_det_apply, Units.coe_map,
-    Algebra.norm_eq_matrix_det b]
-  rw [hv, Matrix.det_submatrix_equiv_self]
+  rw [AlgebraicK1.det_mkOfFintype, AlgebraicK1.det_ofUnits, val_det_unitsLeftMulMatrix,
+    Units.coe_map]
 
 end Algebra
 
@@ -312,12 +293,9 @@ theorem det_algebraicK1Transfer (x : AlgebraicK1 S) :
   have : Module.Finite R S := finite_op_algebraMap_iff.1 hfin
   obtain ⟨n, u, rfl⟩ := AlgebraicK1.exists_mk x
   let b := (Module.Free.chooseBasis R S).reindex (Fintype.equivFin _)
-  let v : GL (Fin n × Fin (Fintype.card (Module.Free.ChooseBasisIndex R S))) R :=
-    Units.map ((Matrix.compRingEquiv _ _ R).toRingHom.comp
-      (Algebra.leftMulMatrix b).toRingHom.mapMatrix : _ →+* _).toMonoidHom u
-  rw [← AlgebraicK1.mkOfFintype_fin, algebraicK1Transfer_mkOfFintype_of_basis b hfin hproj u v rfl]
+  rw [← AlgebraicK1.mkOfFintype_fin, algebraicK1Transfer_mkOfFintype_eq_compGL b hfin hproj]
   ext
-  simpa [v, Algebra.norm_eq_matrix_det b] using
+  simpa [Algebra.norm_eq_matrix_det b] using
     (Matrix.det_det (u : Matrix (Fin n) (Fin n) S) (Algebra.leftMulMatrix b).toRingHom).symm
 
 /-- **Transfer after extension of scalars on determinants.** For a free `R`-algebra `S` of rank
@@ -340,6 +318,7 @@ variable {K L : Type u} [Field K] [Ring L] [Algebra K L]
 /-- **The transfer on units over a field is the norm.** For an algebra `L` of finite dimension over
 a field `K`, the transfer of the class of a unit `z` is the class of its norm
 `N_{L/K} z`; for a finite field extension this is the field norm. -/
+@[simp]
 theorem algebraicK1Transfer_ofUnits_of_field (z : Lˣ) :
     (algebraMap K L).algebraicK1Transfer hfin hproj (AlgebraicK1.ofUnits L z) =
       AlgebraicK1.ofUnits K (Units.map (Algebra.norm K : L →* K) z) :=

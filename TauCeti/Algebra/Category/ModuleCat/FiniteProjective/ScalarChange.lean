@@ -53,8 +53,6 @@ The module-level statements are the `Module.Finite` and `Module.Projective` inst
   finitely generated projective modules.
 * `RingHom.finiteProjectiveModulesRestrictScalarsCompιIso`: followed by the inclusion into all
   modules, it is restriction of scalars `ModuleCat.restrictScalars f` on all modules.
-* `TauCeti.Algebra.opSemilinearEquiv`: an algebra `S` over a commutative semiring `R` is
-  semilinearly equivalent to `Sᵐᵒᵖ` as a module over `Rᵐᵒᵖ` through `algebraMap R S`.
 
 ## Main results
 
@@ -72,10 +70,6 @@ The module-level statements are the `Module.Finite` and `Module.Projective` inst
 * `RingHom.finiteProjectiveModules_le_inverseImage_restrictScalars_iff`: restriction of scalars
   along `f` preserves finitely generated projective modules if and only if `S` is a finitely
   generated projective `R`-module through `f`.
-* `TauCeti.finite_op_algebraMap_iff`, `TauCeti.projective_op_algebraMap_iff`: over a commutative
-  semiring, an algebra is finite, respectively projective, as a right module exactly when it is as
-  a left module, so restriction of scalars along `algebraMap` applies to right modules whenever it
-  applies to left modules.
 
 ## References
 
@@ -500,78 +494,6 @@ theorem finiteProjectiveModulesRestrictScalarsCompιIso_inv_app
 end RestrictScalars
 
 end RingHom
-
-namespace TauCeti
-
-section Algebra
-
-variable (R S : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
-
-/-- An algebra `S` over a commutative semiring `R`, as an `R`-module, is `Sᵐᵒᵖ` as an
-`Rᵐᵒᵖ`-module through `algebraMap R S`, along the identification `R ≃+* Rᵐᵒᵖ`: `algebraMap R S`
-is central. -/
-def Algebra.opSemilinearEquiv :
-    letI := (RingHom.op (algebraMap R S)).toModule
-    haveI := RingHomInvPair.of_ringEquiv (RingEquiv.toOpposite R)
-    haveI := RingHomInvPair.of_ringEquiv_symm (RingEquiv.toOpposite R)
-    S ≃ₛₗ[(RingEquiv.toOpposite R : R →+* Rᵐᵒᵖ)] Sᵐᵒᵖ :=
-  letI := (RingHom.op (algebraMap R S)).toModule
-  haveI := RingHomInvPair.of_ringEquiv (RingEquiv.toOpposite R)
-  haveI := RingHomInvPair.of_ringEquiv_symm (RingEquiv.toOpposite R)
-  { MulOpposite.opAddEquiv with
-    map_smul' := fun r s ↦ by
-      -- `Rᵐᵒᵖ` acts on `Sᵐᵒᵖ` through `(algebraMap R S).op.toModule`, by left multiplication by
-      -- the image of the scalar; there is no `simp` lemma unfolding this action.
-      change MulOpposite.op (r • s) = MulOpposite.op (algebraMap R S r) * MulOpposite.op s
-      rw [← MulOpposite.op_mul, Algebra.smul_def, Algebra.commutes] }
-
-/-- `TauCeti.Algebra.opSemilinearEquiv` sends `s` to `MulOpposite.op s`. -/
-@[simp]
-theorem Algebra.opSemilinearEquiv_apply (s : S) :
-    letI := (RingHom.op (algebraMap R S)).toModule
-    haveI := RingHomInvPair.of_ringEquiv (RingEquiv.toOpposite R)
-    haveI := RingHomInvPair.of_ringEquiv_symm (RingEquiv.toOpposite R)
-    Algebra.opSemilinearEquiv R S s = MulOpposite.op s :=
-  (rfl)
-
-/-- The inverse of `TauCeti.Algebra.opSemilinearEquiv` sends `s` to `MulOpposite.unop s`. -/
-@[simp]
-theorem Algebra.opSemilinearEquiv_symm_apply (s : Sᵐᵒᵖ) :
-    letI := (RingHom.op (algebraMap R S)).toModule
-    haveI := RingHomInvPair.of_ringEquiv (RingEquiv.toOpposite R)
-    haveI := RingHomInvPair.of_ringEquiv_symm (RingEquiv.toOpposite R)
-    (Algebra.opSemilinearEquiv R S).symm s = MulOpposite.unop s :=
-  (rfl)
-
-variable {R S}
-
-/-- An `R`-algebra `S` over a commutative semiring `R` is finite as a right `R`-module exactly when
-it is finite as an `R`-module. -/
-theorem finite_op_algebraMap_iff :
-    (letI := (RingHom.op (algebraMap R S)).toModule; Module.Finite Rᵐᵒᵖ Sᵐᵒᵖ) ↔
-      Module.Finite R S := by
-  let := (RingHom.op (algebraMap R S)).toModule
-  have := RingHomInvPair.of_ringEquiv (RingEquiv.toOpposite R)
-  have := RingHomInvPair.of_ringEquiv_symm (RingEquiv.toOpposite R)
-  exact ⟨fun _ ↦ .of_surjective (Algebra.opSemilinearEquiv R S).symm.toLinearMap
-      (Algebra.opSemilinearEquiv R S).symm.surjective,
-    fun _ ↦ .of_surjective (Algebra.opSemilinearEquiv R S).toLinearMap
-      (Algebra.opSemilinearEquiv R S).surjective⟩
-
-/-- An `R`-algebra `S` over a commutative semiring `R` is projective as a right `R`-module exactly
-when it is projective as an `R`-module. -/
-theorem projective_op_algebraMap_iff :
-    (letI := (RingHom.op (algebraMap R S)).toModule; Module.Projective Rᵐᵒᵖ Sᵐᵒᵖ) ↔
-      Module.Projective R S := by
-  let := (RingHom.op (algebraMap R S)).toModule
-  have := RingHomInvPair.of_ringEquiv (RingEquiv.toOpposite R)
-  have := RingHomInvPair.of_ringEquiv_symm (RingEquiv.toOpposite R)
-  exact ⟨fun _ ↦ .of_equiv (Algebra.opSemilinearEquiv R S).symm,
-    fun _ ↦ .of_equiv (Algebra.opSemilinearEquiv R S)⟩
-
-end Algebra
-
-end TauCeti
 
 namespace TauCeti.SplitK0
 
