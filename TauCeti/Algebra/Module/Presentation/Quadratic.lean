@@ -424,25 +424,22 @@ theorem IsQuadraticallyPresented.of_hasProjectiveDimensionLE_one {S : Type*} {M 
     [CommRing S] [Finite (MaximalSpectrum S)] [Small.{v} S]
     [AddCommGroup M] [Module S M] [Module.FinitePresentation S M]
     (hpd : HasProjectiveDimensionLE (ModuleCat.of S M) 1) : IsQuadraticallyPresented S M := by
-  obtain ⟨n, π₀, hπ₀⟩ := Module.Finite.exists_fin' S M
-  let e := Shrink.linearEquiv.{v} S (Fin n → S)
-  let π := π₀ ∘ₗ e.toLinearMap
-  have hπ : Function.Surjective π := hπ₀.comp e.surjective
-  -- the kernel `K` is finite projective, of rank at most `n` at every prime
+  obtain ⟨F, _, _, _, _, π, hπ⟩ := Module.exists_finite_presentation S M
+  -- the kernel `K` is finite projective, of rank at most that of `F` at every prime
   have hK := (π.hasProjectiveDimensionLE_succ_iff_ker hπ 0).mp hpd
   have : Module.Projective S (LinearMap.ker π) :=
     (IsProjective.iff_projective _).mpr (projective_iff_hasProjectiveDimensionLT_one.mpr hK)
   have : Module.Finite S (LinearMap.ker π) :=
     Module.Finite.iff_fg.mpr (Module.FinitePresentation.fg_ker π hπ)
   have := Module.finitePresentation_of_projective S (LinearMap.ker π)
-  have hF (p : PrimeSpectrum S) : rankAtStalk (R := S) (Shrink.{v} (Fin n → S)) p = n := by
-    have := p.nontrivial
-    simp [rankAtStalk_eq_finrank_of_free, e.finrank_eq]
-  have hk (p : PrimeSpectrum S) : rankAtStalk (R := S) (LinearMap.ker π) p ≤ n :=
+  have hF (p : PrimeSpectrum S) : rankAtStalk (R := S) F p = Module.finrank S F := by
+    simp [rankAtStalk_eq_finrank_of_free]
+  have hk (p : PrimeSpectrum S) :
+      rankAtStalk (R := S) (LinearMap.ker π) p ≤ Module.finrank S F :=
     (LinearMap.finrank_le_finrank_of_injective (LocalizedModule.map_injective p.asIdeal.primeCompl
       _ (LinearMap.ker π).subtype_injective)).trans_eq (hF p)
-  -- pad `K` by a projective module of rank `n - rank K`: the relations `K × Q → S^n` are square
-  let r := (rankLocallyConstant S (LinearMap.ker π)).map (n - ·)
+  -- pad `K` by a projective module of rank `rank F - rank K`: the relations `K × Q → F` are square
+  let r := (rankLocallyConstant S (LinearMap.ker π)).map (Module.finrank S F - ·)
   refine isQuadraticallyPresented_of_finite_maximalSpectrum
     (f := (LinearMap.ker π).subtype ∘ₗ LinearMap.fst S _ (PrimeSpectrum.ClopenGlued r))
     (LinearMap.fst_surjective.comp_exact_iff_exact.mpr π.exact_subtype_ker_map) hπ
