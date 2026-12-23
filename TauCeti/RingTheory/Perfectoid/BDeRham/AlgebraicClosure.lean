@@ -7,24 +7,20 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.BDeRham.GaloisAction
 public import TauCeti.RingTheory.Perfectoid.Padic
-import Mathlib.RingTheory.Etale.Field
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.FormallyEtale
 import TauCeti.RingTheory.Perfectoid.BDeRham.Section
 import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 
 /-!
 # The algebraic closure of `ℚ_p` inside `B_dR⁺`
 
-The residue map `θ : B_dR⁺ → ℂ_p` has no Galois-equivariant section, but it has one over the
-algebraic closure `PadicAlgCl p` of `ℚ_p` in `ℂ_p`: since `PadicAlgCl p` is formally étale over
-`ℤ_p`, there is exactly one ring homomorphism `PadicAlgCl p → B_dR⁺` that lifts the inclusion
+Since `PadicAlgCl p` is formally étale over `ℤ_p`, there is exactly one ring homomorphism
+`PadicAlgCl p → B_dR⁺` that lifts the inclusion
 into `ℂ_p` and extends the structure map `ℤ_p → W(𝓞♭) → B_dR⁺`. Being unique, it commutes with the
 Galois group.
 
 ## Main definitions and results
 
-* `TauCeti.bDeRhamPlusResidue_smul`, `TauCeti.PadicComplexInt.bDeRhamPlusResidue_smul`:
-  `θ : B_dR⁺ → C` is equivariant for a group acting on `C` and on its valuation ring, and
-  `θ : B_dR⁺ → ℂ_p` for `Gal(PadicAlgCl p / K)`.
 * `PadicAlgCl.toBDeRhamPlus`: the embedding `PadicAlgCl p → B_dR⁺`.
 * `PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus`, `PadicAlgCl.toBDeRhamPlus_padicInt`,
   `PadicAlgCl.eq_toBDeRhamPlus`: its two defining properties and its uniqueness.
@@ -46,70 +42,6 @@ public section
 
 open Ideal WittVector
 
-namespace TauCeti
-
-section Residue
-
-variable (p : ℕ) [Fact p.Prime] (C : Type*) [Field C] [CharZero C] (R : ValuationSubring C)
-  [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
-
-omit [CharZero C] in
-/-- Up to a power of `p` and an element of the kernel of `θ`, every element of `B_dR⁺` comes from
-`W(R♭)`. -/
-private theorem exists_pow_mul_sub_toBDeRhamPlus_mem_ker (x : BDeRhamPlus R p) :
-    ∃ (n : ℕ) (w : WittVector p (PreTilt R p)),
-      (p : BDeRhamPlus R p) ^ n * x - toBDeRhamPlus R p w ∈
-        RingHom.ker (fontaineThetaBDeRhamPlus R p) := by
-  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective
-    (AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p)) x)
-  obtain ⟨n, w, hw⟩ := IsLocalization.Away.surj (p : WittVector p (PreTilt R p)) y
-  refine ⟨n, w, ?_⟩
-  have h : fontaineThetaBDeRhamPlus R p (toBDeRhamPlus R p w) =
-      fontaineThetaInvertP R p (algebraMap _ _ w) := by
-    rw [toBDeRhamPlus_eq_of]
-    exact fontaineThetaBDeRhamPlus_of R p _
-  rw [RingHom.mem_ker, map_sub, map_mul, map_pow, map_natCast,
-    fontaineThetaBDeRhamPlus_eq_of_evalOneₐ R p x y hy.symm, h, ← hw, map_mul, map_pow,
-    map_natCast, map_natCast, mul_comm, sub_self]
-
-/-- The residue map `θ : B_dR⁺ → C` is equivariant for a group acting compatibly on `C` and on its
-valuation subring `R`. -/
-theorem bDeRhamPlusResidue_smul {G : Type*} [Group G] [MulSemiringAction G C]
-    [MulSemiringAction G R] (hR : ∀ (g : G) (r : R), ((g • r : R) : C) = g • (r : C)) (g : G)
-    (x : BDeRhamPlus R p) :
-    bDeRhamPlusResidue p C R (g • x) = g • bDeRhamPlusResidue p C R x := by
-  obtain ⟨n, w, hw⟩ := exists_pow_mul_sub_toBDeRhamPlus_mem_ker p C R x
-  have hgw : g • ((p : BDeRhamPlus R p) ^ n * x - toBDeRhamPlus R p w) ∈
-      RingHom.ker (fontaineThetaBDeRhamPlus R p) := by
-    rw [RingHom.mem_ker] at hw ⊢
-    rw [fontaineThetaBDeRhamPlus_smul, hw, map_zero]
-  have hnat : g • (p : BDeRhamPlus R p) = p :=
-    map_natCast (MulSemiringAction.toRingHom G (BDeRhamPlus R p) g) p
-  have hnat' : g • (p : C) = p := map_natCast (MulSemiringAction.toRingHom G C g) p
-  rw [← ker_bDeRhamPlusResidue p C R, RingHom.mem_ker] at hw hgw
-  rw [smul_sub, smul_mul', smul_pow', hnat, BDeRhamPlus.smul_toBDeRhamPlus] at hgw
-  simp only [map_sub, map_mul, map_pow, map_natCast, bDeRhamPlusResidue_of, sub_eq_zero] at hw hgw
-  refine mul_left_cancel₀ (pow_ne_zero n (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)) ?_
-  rw [hgw, fontaineTheta_smul]
-  refine (hR g _).trans ?_
-  rw [← hnat', ← smul_pow', ← smul_mul']
-  exact congrArg (g • ·) hw.symm
-
-/-- For `C` algebraically closed, `θ : B_dR⁺ → C` and `θ : B_dR⁺ → R[1/p]` differ by an
-isomorphism `C ≃ R[1/p]`. -/
-private theorem exists_ringEquiv_bDeRhamPlusResidue [IsAlgClosed C]
-    (hθ : Function.Surjective (fontaineTheta R p)) :
-    ∃ e : C ≃+* Localization.Away (p : R),
-      ∀ x, e (bDeRhamPlusResidue p C R x) = fontaineThetaBDeRhamPlus R p x :=
-  ⟨((RingHom.quotientKerEquivOfSurjective (surjective_bDeRhamPlusResidue p C R)).symm.trans
-      (Ideal.quotEquivOfEq (ker_bDeRhamPlusResidue p C R))).trans
-      (RingHom.quotientKerEquivOfSurjective (surjective_fontaineThetaBDeRhamPlus R p hθ)),
-    fun x ↦ by simp⟩
-
-end Residue
-
-end TauCeti
-
 namespace PadicAlgCl
 
 open TauCeti TauCeti.PadicComplexInt
@@ -118,11 +50,6 @@ variable (p : ℕ) [Fact p.Prime]
 
 local notation "O" => 𝓞_ℂ_[p]
 
-private theorem formallyEtale_padicInt : Algebra.FormallyEtale ℤ_[p] (PadicAlgCl p) :=
-  have : Algebra.FormallyEtale ℤ_[p] ℚ_[p] := .of_isLocalization (nonZeroDivisors ℤ_[p])
-  have : Algebra.FormallyEtale ℚ_[p] (PadicAlgCl p) := .of_isSeparable _ _
-  .comp ℤ_[p] ℚ_[p] (PadicAlgCl p)
-
 private theorem existsUnique_toBDeRhamPlus :
     ∃! f : PadicAlgCl p →+* BDeRhamPlus O p,
       (∀ c : ℤ_[p], f (algebraMap ℚ_[p] (PadicAlgCl p) c) =
@@ -130,7 +57,8 @@ private theorem existsUnique_toBDeRhamPlus :
       ∀ a, bDeRhamPlusResidue p ℂ_[p] O (f a) = (a : ℂ_[p]) := by
   have hθ : Function.Surjective (fontaineTheta O p) :=
     Perfectoid.IsIntegralPerfectoid.surjective_fontaineTheta
-  obtain ⟨e, he⟩ := exists_ringEquiv_bDeRhamPlusResidue p ℂ_[p] O hθ
+  let e := (bDeRhamPlusResidueEquiv p ℂ_[p] O).symm
+  have he := bDeRhamPlusResidueEquiv_symm_apply p ℂ_[p] O
   let w : ℤ_[p] →+* Localization.Away (p : WittVector p (PreTilt O p)) :=
     (algebraMap (WittVector p (PreTilt O p)) _).comp
       (TauCeti.WittVector.padicIntHom p (PreTilt O p))
@@ -183,7 +111,7 @@ theorem toBDeRhamPlus_padicInt (c : ℤ_[p]) :
       TauCeti.toBDeRhamPlus O p (TauCeti.WittVector.padicIntHom p (PreTilt O p) c) :=
   (existsUnique_toBDeRhamPlus p).choose_spec.1.1 c
 
-/-- The embedding `PadicAlgCl p → B_dR⁺` is a section of `θ : B_dR⁺ → ℂ_p`. -/
+/-- The embedding into `B_dR⁺` lifts the inclusion of `PadicAlgCl p` in `ℂ_p` along `θ`. -/
 @[simp]
 theorem bDeRhamPlusResidue_toBDeRhamPlus (a : PadicAlgCl p) :
     bDeRhamPlusResidue p ℂ_[p] O (toBDeRhamPlus p a) = (a : ℂ_[p]) :=
@@ -201,14 +129,6 @@ theorem eq_toBDeRhamPlus {f : PadicAlgCl p →+* BDeRhamPlus O p}
 
 variable {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
   [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
-
-/-- `θ : B_dR⁺ → ℂ_p` commutes with `Gal(PadicAlgCl p / K)`. -/
-@[simp]
-theorem _root_.TauCeti.PadicComplexInt.bDeRhamPlusResidue_smul (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
-    (x : BDeRhamPlus O p) :
-    bDeRhamPlusResidue p ℂ_[p] O (σ • x) = σ • bDeRhamPlusResidue p ℂ_[p] O x :=
-  TauCeti.bDeRhamPlusResidue_smul p ℂ_[p] O
-    (fun g r ↦ by rw [smul_eq_galoisEquiv, galoisEquiv_apply_coe]) σ x
 
 /-- The embedding `PadicAlgCl p → B_dR⁺` commutes with `Gal(PadicAlgCl p / K)`. -/
 @[simp]

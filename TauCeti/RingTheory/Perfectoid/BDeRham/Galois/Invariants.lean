@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.AlgebraicClosure
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.FieldTheory.Galois.IsProfiniteGaloisGroup
-import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
+public import TauCeti.RingTheory.Perfectoid.BDeRham.PadicComplex
 import TauCeti.NumberTheory.Padics.Complex.DeRhamInvariants
 
 /-!
@@ -51,23 +51,6 @@ namespace TauCeti.PadicComplexInt
 variable {p : ℕ} [Fact p.Prime]
 
 local notation "O" => 𝓞_ℂ_[p]
-
-/-- For a primitive system `ε` of `p`-power roots of unity in `ℂ_p`, the period `t = log [ε]` is a
-uniformizer of `B_dR⁺`. -/
-theorem irreducible_bDeRhamLogarithm {ε : PreTilt O p} (hε : ε.IsPrimitiveRootSystem) :
-    Irreducible (PreTilt.bDeRhamLogarithm ε hε.untilt_eq_one) := by
-  have hmax := maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] O
-  have h : Associated (PreTilt.bDeRhamLogarithm ε hε.untilt_eq_one)
-      (toBDeRhamPlus O p (Perfectoid.xi p ε)) := by
-    refine (PreTilt.associated_bDeRhamLogarithm_mu ε hε.untilt_eq_one).trans ?_
-    rw [Perfectoid.mu_eq_xi_mul_frobeniusEquiv_symm, map_mul]
-    exact associated_mul_unit_left _ _ (PreTilt.isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu ε
-      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) hmax
-      hε.untilt_frobeniusEquiv_symm_ne_one)
-  rw [IsDiscreteValuationRing.irreducible_iff_uniformizer, hmax,
-    ker_fontaineThetaBDeRhamPlus_eq_span O p (ker_fontaineTheta_eq_span_xi hε),
-    Ideal.span_singleton_eq_span_singleton]
-  exact h.symm
 
 variable {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
   [IsScalarTower ℚ_[p] K (PadicAlgCl p)]

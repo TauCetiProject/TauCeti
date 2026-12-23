@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.BDeRham.GaloisInvariants
+public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Invariants
 public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod.Action
 public import TauCeti.RingTheory.Perfectoid.AMax.BDeRham.Basic
 public import TauCeti.RingTheory.Perfectoid.AMax.Galois
@@ -13,10 +13,12 @@ public import TauCeti.RingTheory.Perfectoid.AMax.Galois
 /-!
 # Equivariance of `B_max → B_dR` and Galois invariants of `B_max`
 
-Let a group `G` act on `A` and hence on `B⁺_max`, `B_max`, `B_dR⁺` and `B_dR`. The maps
-`B⁺_max → B_dR⁺` and `B_max → B_dR` are unique among the ring homomorphisms extending the map on
-`W(A♭)`, so they commute with `G`. For `A = 𝓞_ℂ_[p]` and the Galois group of a finite extension
-`K` of `ℚ_p`, the invariants of `B_max` therefore embed into `K`, the invariants of `B_dR`.
+A monoid acting on `A` acts on `B⁺_max` and `B_dR⁺` under the Fontaine-kernel hypothesis.
+The natural map `B⁺_max → B_dR⁺` is the unique extension of the Witt-vector map. For a group,
+the action on `B_max` is defined when each group element sends the period `t` to a unit in
+`B_max`. The map `B_max → B_dR` is the unique extension of the plus map through localization,
+so it is equivariant. For `A = 𝓞_ℂ_[p]` and the Galois group of a finite extension `K` of
+`ℚ_p`, the invariants of `B_max` therefore embed into `K`, the invariants of `B_dR`.
 
 ## Main results
 
@@ -53,25 +55,42 @@ namespace Perfectoid
 section Equivariance
 
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
-  [IsAdicComplete (span {(p : A)}) A] {G : Type*} [Group G] [MulSemiringAction G A]
+  [IsAdicComplete (span {(p : A)}) A] {G : Type*}
   {ε : PreTilt A p}
 
-/-- The map `B⁺_max → B_dR⁺` is equivariant for a group acting on `A`. -/
+section Monoid
+
+variable [Monoid G] [MulSemiringAction G A]
+
+/-- The map `B⁺_max → B_dR⁺` is equivariant for a monoid acting on `A`. -/
 theorem BMaxPlus.toBDeRhamPlus_mapMonoidHom
     (hξ : IsSMulRegular (WittVector p (PreTilt A p) ⧸ span {(p : WittVector p (PreTilt A p))})
       (xi p ε)) (hker : RingHom.ker (fontaineTheta A p) = span {xi p ε}) (g : G)
     (y : BMaxPlus p ε) :
     toBDeRhamPlus p hξ hker (mapMonoidHom (smul_xi_mem_span_pair hker) g y) =
       g • toBDeRhamPlus p hξ hker y := by
-  have h : ((MulSemiringAction.toRingHom G (BDeRhamPlus A p) g⁻¹).comp
-      (toBDeRhamPlus p hξ hker)).comp (mapMonoidHom (smul_xi_mem_span_pair hker) g) =
-        toBDeRhamPlus p hξ hker := eq_toBDeRhamPlus p hξ hker fun a ↦ by
-    rw [RingHom.comp_apply, RingHom.comp_apply,
-      IsScalarTower.algebraMap_apply _ (AMax p ε) (BMaxPlus p ε), mapMonoidHom_algebraMap,
-      AMax.mapMonoidHom_algebraMap, ← IsScalarTower.algebraMap_apply, toBDeRhamPlus_algebraMap,
-      MulSemiringAction.toRingHom_apply, BDeRhamPlus.smul_toBDeRhamPlus, inv_smul_smul]
-  exact inv_smul_eq_iff.mp (RingHom.congr_fun h y)
+  have hg :
+      MulSemiringAction.toRingHom G (WittVector p (PreTilt A p)) g =
+        WittVector.map (PreTilt.map p (MulSemiringAction.toRingHom G A g)) := by
+    apply RingHom.ext
+    intro w
+    rw [MulSemiringAction.toRingHom_apply, WittVector.smul_def, PreTilt.toRingHom_eq_map]
+  have hmap {f f' : WittVector p (PreTilt A p) →+* WittVector p (PreTilt A p)}
+      (h : f = f') (hf : f (xi p ε) ∈ span {(p : WittVector p (PreTilt A p)), xi p ε})
+      (hf' : f' (xi p ε) ∈ span {(p : WittVector p (PreTilt A p)), xi p ε}) :
+      map f hf = map f' hf' := by
+    subst f'
+    rfl
+  have hσ : WittVector.map (PreTilt.map p (MulSemiringAction.toRingHom G A g)) (xi p ε) ∈
+      span {(p : WittVector p (PreTilt A p)), xi p ε} :=
+    hg ▸ smul_xi_mem_span_pair hker g
+  rw [BDeRhamPlus.smul_def, mapMonoidHom_apply, hmap hg _ hσ]
+  exact (bDeRhamPlusMap_toBDeRhamPlus p hξ hker hξ hker
+    (MulSemiringAction.toRingHom G A g) hσ y).symm
 
+end Monoid
+
+variable [Group G] [MulSemiringAction G A]
 variable [IsDomain A] (hp : (p : A) ≠ 0) (hker : RingHom.ker (fontaineTheta A p) = span {xi p ε})
   [Algebra ℤ_[p] (WittVector p (PreTilt A p))] [IsLocalRing (BDeRhamPlus A p)]
   (hmax : IsLocalRing.maximalIdeal (BDeRhamPlus A p) = RingHom.ker (fontaineThetaBDeRhamPlus A p))

@@ -184,4 +184,34 @@ theorem smul_mem_bDeRhamFil {t : BDeRhamPlus R p}
 
 end Group
 
+section Residue
+
+variable (C : Type*) [Field C] [CharZero C] (V : ValuationSubring C)
+  [Fact ¬IsUnit (p : V)] [IsAdicComplete (span {(p : V)}) V]
+  [Monoid G] [MulSemiringAction G C] [MulSemiringAction G V]
+
+/-- The ambient residue map is equivariant for monoid actions on a field and its valuation ring
+that commute with inclusion. -/
+theorem bDeRhamPlusResidue_smul
+    (hV : ∀ (g : G) (r : V), ((g • r : V) : C) = g • (r : C)) (g : G)
+    (x : BDeRhamPlus V p) :
+    bDeRhamPlusResidue p C V (g • x) = g • bDeRhamPlusResidue p C V x := by
+  let e := bDeRhamPlusResidueEquiv p C V
+  let f := MulSemiringAction.toRingHom G V g
+  let fC := MulSemiringAction.toRingHom G C g
+  have h : e.toRingHom.comp (Localization.awayNatCastMap p f) =
+      fC.comp e.toRingHom := by
+    apply IsLocalization.ringHom_ext (Submonoid.powers (p : V))
+    apply RingHom.ext
+    intro r
+    simp only [RingHom.comp_apply, Localization.awayNatCastMap_algebraMap]
+    change e (algebraMap V _ (f r)) = fC (e (algebraMap V _ r))
+    rw [e.commutes, e.commutes]
+    exact hV g r
+  rw [← bDeRhamPlusResidueEquiv_apply, ← bDeRhamPlusResidueEquiv_apply,
+    fontaineThetaBDeRhamPlus_smul]
+  exact DFunLike.congr_fun h (fontaineThetaBDeRhamPlus V p x)
+
+end Residue
+
 end TauCeti
