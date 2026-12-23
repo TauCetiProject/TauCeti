@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Iwasawa.Char.Divisorial
 import TauCeti.RingTheory.RegularLocalRing.AuslanderBuchsbaum.Basic
 
 /-!
-# Projective dimension and finite Iwasawa submodules
+# Projective dimension, finite Iwasawa submodules and Fitting ideals
 
 `TauCeti.Iwasawa.hasProjectiveDimensionLE_one_iff_forall_finite_eq_bot` says that a finitely
 generated module over a power series ring over a discrete valuation ring with finite residue field
@@ -18,6 +18,18 @@ has projective dimension at most one exactly when every submodule with finitely 
 is zero.
 It specializes `TauCeti.projectiveDimension_lt_ringKrullDim_iff_forall_finite_eq_bot`, which
 uses Auslander–Buchsbaum and the associated-prime criterion for positive depth.
+
+`TauCeti.Iwasawa.fittingIdeal_eq_charIdeal_of_forall_finite_eq_bot` says that for a finitely
+generated torsion `R⟦X⟧`-module `N` with no nonzero finite submodule, `Fitt₀(N) = char(N)`.
+Such a module has projective dimension at most one, so its zeroth Fitting ideal is divisorial
+and equals the characteristic ideal.
+
+## Main results
+
+* `TauCeti.Iwasawa.hasProjectiveDimensionLE_one_iff_forall_finite_eq_bot`: projective dimension
+  at most one is equivalent to having no nonzero finite submodule.
+* `TauCeti.Iwasawa.fittingIdeal_eq_charIdeal_of_forall_finite_eq_bot`: `Fitt₀(N) = char(N)` for
+  a finitely generated torsion module with no nonzero finite submodule.
 
 ## References
 

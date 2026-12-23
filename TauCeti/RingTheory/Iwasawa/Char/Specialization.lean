@@ -8,9 +8,9 @@ module
 public import TauCeti.RingTheory.Iwasawa.Char.Divisorial
 
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.FittingIdeal.BaseChange
-import TauCeti.RingTheory.SerreCondition.Normal
 
 /-!
 # Specializing principal majorants of characteristic ideals

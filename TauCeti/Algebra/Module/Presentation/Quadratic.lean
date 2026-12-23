@@ -40,6 +40,11 @@ a finite algebra over the local ring `ℤ_p`. Over a general ring it fails: for 
 ideal `I` of a Dedekind domain, `I → R → R ⧸ I → 0` is such a presentation of rank one, but
 `R ⧸ I` is not quadratically presented.
 
+If in addition the prime spectrum is connected, a finitely presented module `N` of projective
+dimension at most one is quadratically presented. Write `N` as a quotient of `R^n`. The kernel
+is finite projective, hence free of some rank `k ≤ n`, and its sum with `R^(n - k)` gives a
+square presentation.
+
 ## Main definitions
 
 * `TauCeti.QuadraticPresentation R N`: a quadratic presentation of `N`, with its size
@@ -70,6 +75,9 @@ ideal `I` of a Dedekind domain, `I → R → R ⧸ I → 0` is such a presentati
 * `TauCeti.isQuadraticallyPresented_of_finite_maximalSpectrum`: over a ring with finitely many
   maximal ideals, a presentation by finite flat modules of the same constant rank yields a
   quadratic presentation.
+* `TauCeti.IsQuadraticallyPresented.of_hasProjectiveDimensionLE_one`: over a ring with finitely
+  many maximal ideals and connected spectrum, a finitely presented module of projective
+  dimension at most one is quadratically presented.
 * `TauCeti.QuadraticPresentation.det_extension_rel`,
   `TauCeti.QuadraticPresentation.exists_extension`: an extension of quadratically presented
   modules of sizes `n` and `m` is quadratically presented, with size `n + m` and relation
@@ -402,9 +410,9 @@ universe v
 
 open CategoryTheory
 
-/-- **Projective dimension at most one gives a square presentation.** Let `R` be a ring with
+/-- **Projective dimension at most one gives a square presentation.** Let `S` be a ring with
 finitely many maximal ideals and connected prime spectrum, for instance a semilocal domain. A
-finitely presented `R`-module `N` of projective dimension at most one is quadratically
+finitely presented `S`-module `M` of projective dimension at most one is quadratically
 presented. -/
 theorem IsQuadraticallyPresented.of_hasProjectiveDimensionLE_one {S : Type*} {M : Type v}
     [CommRing S] [Finite (MaximalSpectrum S)] [ConnectedSpace (PrimeSpectrum S)] [Small.{v} S]

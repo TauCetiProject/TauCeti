@@ -14,7 +14,6 @@ public import TauCeti.RingTheory.Iwasawa.Char.Ideal
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.Ideal.Height
 import TauCeti.Algebra.Module.Presentation.Quadratic
-import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.FittingIdeal.Length
 import TauCeti.RingTheory.Localization.AtPrime.Basic
