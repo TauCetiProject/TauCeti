@@ -130,8 +130,9 @@ theorem regularDiscr_eq_det_toMatrix_sq_mul (b : Basis ι R S) (v : ι → S) :
 
 /-- **Two `ℤ`-bases have the same regular discriminant.** -/
 theorem regularDiscr_eq_regularDiscr (b b' : Basis ι ℤ S) :
-    regularDiscr ℤ b = regularDiscr ℤ b' :=
-  BilinForm.gramDet_comp_eq_gramDet_comp (regularTraceForm ℤ S) LinearMap.id b b'
+    regularDiscr ℤ b = regularDiscr ℤ b' := by
+  simpa only [regularDiscr_eq_gramDet, LinearMap.id_coe, Function.id_comp] using
+    BilinForm.gramDet_comp_eq_gramDet_comp (regularTraceForm ℤ S) LinearMap.id b b'
 
 section AlgHom
 

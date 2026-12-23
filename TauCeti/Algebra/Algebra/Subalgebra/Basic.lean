@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Subalgebras over different base rings, and division by natural numbers
@@ -36,7 +37,8 @@ An injective algebra homomorphism is an equivalence onto any subalgebra equal to
 (`AlgHom.equivOfRangeEq`). Two algebra homomorphisms agree on the range of a homomorphism `f`
 exactly when they agree after composition with `f` (`AlgHom.comp_val_range_eq_iff`).
 
-Right translates of a basis of a subalgebra `O` span the right translate of `O`.
+The vectors of a basis of a subalgebra `O`, viewed in `A`, span the underlying submodule of `O`, and
+their right translates span the right translate of `O`.
 
 ## Main results
 
@@ -59,6 +61,10 @@ Right translates of a basis of a subalgebra `O` span the right translate of `O`.
   subalgebra equal to its range.
 * `AlgHom.comp_val_range_eq_iff`: two homomorphisms agree on the range of `f` exactly when
   they agree after composition with `f`.
+* `Subalgebra.coe_toSubmoduleEquiv_apply` and `Subalgebra.coe_toSubmoduleEquiv_symm_apply`: the
+  equivalence of a subalgebra with its underlying submodule commutes with the inclusions into `A`.
+* `Module.Basis.span_range_coe_subalgebra`: the vectors of a basis of a subalgebra span its
+  underlying submodule.
 * `Module.Basis.mem_span_range_mul_iff`: for a basis `b` of a subalgebra `O`, the span of the
   products `b i * μ` is `O * μ`.
 -/
@@ -142,6 +148,20 @@ theorem coe_ringEquivOfSetEq_apply (S₁ : Subalgebra R₁ A) (S₂ : Subalgebra
 @[simp]
 theorem coe_ringEquivOfSetEq_symm_apply (S₁ : Subalgebra R₁ A) (S₂ : Subalgebra R₂ A)
     (h : (S₁ : Set A) = S₂) (b : S₂) : ((ringEquivOfSetEq S₁ S₂ h).symm b : A) = b :=
+  (rfl)
+
+/-- The equivalence of the underlying submodule of a subalgebra with the subalgebra does not change
+the underlying element. -/
+@[simp]
+theorem coe_toSubmoduleEquiv_apply (S : Subalgebra R₁ A) (x : Subalgebra.toSubmodule S) :
+    (S.toSubmoduleEquiv x : A) = x :=
+  (rfl)
+
+/-- The equivalence of a subalgebra with its underlying submodule does not change the underlying
+element. -/
+@[simp]
+theorem coe_toSubmoduleEquiv_symm_apply (S : Subalgebra R₁ A) (x : S) :
+    (S.toSubmoduleEquiv.symm x : A) = x :=
   (rfl)
 
 /-- A subalgebra over `K` contains `m * t` exactly when it contains `t`, provided the natural
@@ -243,6 +263,14 @@ theorem comp_val_range_eq_iff {C : Type*} [Semiring C] [Algebra R C] {f : A →�
 end AlgHom
 
 namespace Module.Basis
+
+/-- The vectors of a basis of a subalgebra `O`, viewed in the ambient algebra, span the underlying
+submodule of `O`. -/
+theorem span_range_coe_subalgebra {S A ι : Type*} [CommSemiring S] [Semiring A] [Algebra S A]
+    {O : Subalgebra S A} (b : Module.Basis ι S O) :
+    Submodule.span S (Set.range fun i ↦ (b i : A)) = Subalgebra.toSubmodule O := by
+  simpa only [map_apply, Subalgebra.coe_toSubmoduleEquiv_symm_apply] using
+    (b.map O.toSubmoduleEquiv.symm).span_range_coe
 
 /-- For a basis `b` of a subalgebra `O` and an element `μ`, the span of the products `b i * μ` is
 the set `O * μ` of products `o * μ` with `o ∈ O`. -/

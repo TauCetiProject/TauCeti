@@ -89,7 +89,8 @@ theorem discr_eq_relIndex_sq_mul (h : I ≤ J) (bI : Basis ι ℤ I) (bJ : Basis
       (I.toAddSubgroup.relIndex J.toAddSubgroup : K) ^ 2 *
         discr fun i => (bJ i : ℍ[K,c₁,c₂,c₃]) := by
   rw [discr_eq_gramDet, discr_eq_gramDet]
-  exact BilinForm.gramDet_comp_eq_relIndex_sq_mul _ J.subtype h bI bJ
+  simpa only [Function.comp_def, Submodule.subtype_apply, Submodule.coe_inclusion] using
+    BilinForm.gramDet_comp_eq_relIndex_sq_mul (reducedTraceForm c₁ c₂ c₃) J.subtype h bI bJ
 
 end Basis
 

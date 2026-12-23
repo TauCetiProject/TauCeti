@@ -47,13 +47,14 @@ namespace Algebra
 
 variable {F B B' : Type*} [Field F] [Ring B] [Algebra F B] [Ring B'] [Algebra F B']
 
-variable [FiniteDimensional F B] [IsSemisimpleRing B] [FiniteDimensional F B'] [IsSemisimpleRing B']
+variable [FiniteDimensional F B] [IsSemisimpleRing B]
 
 /-- The reduced trace on a simple factor `I` is determined by the dimensions of `I` and of its
 centre and by the regular trace. So it is preserved by a linear injection which identifies `I` with
 a simple factor `I'` of another algebra and preserves central elements and regular traces. -/
-private theorem semisimpleReducedTrace_eq_of_isAtom {e : B →ₗ[F] B'} (he : Function.Injective e)
-    {I : TwoSidedIdeal B} {I' : TwoSidedIdeal B'} (hI : IsAtom I) (hI' : IsAtom I')
+private theorem semisimpleReducedTrace_eq_of_isAtom [FiniteDimensional F B'] [IsSemisimpleRing B']
+    {e : B →ₗ[F] B'} (he : Function.Injective e) {I : TwoSidedIdeal B} {I' : TwoSidedIdeal B'}
+    (hI : IsAtom I) (hI' : IsAtom I')
     (hmap : ∀ y, y ∈ I' ↔ ∃ x ∈ I, e x = y)
     (hcenter : ∀ x ∈ I, e x ∈ Subalgebra.center F B' ↔ x ∈ Subalgebra.center F B)
     (htrace : ∀ x ∈ I, LinearMap.trace F B' (Algebra.lmul F B' (e x)) =
@@ -87,6 +88,8 @@ private theorem semisimpleReducedTrace_eq_of_isAtom {e : B →ₗ[F] B'} (he : F
 @[simp]
 theorem semisimpleReducedTrace_algEquiv (e : B ≃ₐ[F] B') (b : B) :
     semisimpleReducedTrace F B' (e b) = semisimpleReducedTrace F B b := by
+  have := Module.Finite.equiv e.toLinearEquiv
+  have := e.toRingEquiv.isSemisimpleRing
   refine LinearMap.congr_fun (f := (semisimpleReducedTrace F B').comp e.toLinearMap)
     (addMonoidHom_ext_of_isAtom fun I hI x hx ↦ ?_) b
   refine semisimpleReducedTrace_eq_of_isAtom (e := e.toLinearMap) e.injective hI
