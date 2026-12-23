@@ -42,7 +42,8 @@ theorem measureReal_norm_gt_properComplexGaussianScalar {t : ℝ} (ht : 0 ≤ t)
 
 /-- Two independent standard circular Gaussians have product-modulus tail at least
 `exp (-2t)` for `t ≥ 0`. -/
-theorem exp_neg_two_mul_le_measureReal_norm_mul_gt {t : ℝ} (ht : 0 ≤ t) :
+theorem exp_neg_two_mul_le_measureReal_norm_mul_gt_properComplexGaussianScalar {t : ℝ}
+    (ht : 0 ≤ t) :
     Real.exp (-(2 * t)) ≤
       (properComplexGaussianScalar.prod properComplexGaussianScalar).real
         {z : ℂ × ℂ | t < ‖z.1 * z.2‖} := by

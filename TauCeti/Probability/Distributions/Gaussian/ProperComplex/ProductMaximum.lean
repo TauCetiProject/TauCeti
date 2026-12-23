@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Tail
+import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.Distributions.Relations
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Maxima of products of independent circular Gaussians
@@ -17,14 +19,16 @@ For `N` independent pairs of standard circular Gaussians, the expected largest p
 is at least `log N / (2e)`. Independence is imposed on the pairs, and the law of each pair is
 the product Gaussian law, so all `2N` scalar coordinates are independent. The result holds on
 any probability realization. The underlying tail estimate bounds the probability that the
-maximum is at most any nonnegative threshold.
+maximum is at most any real threshold.
 
 The logarithmic growth of these products is the scalar obstruction to domination of diagonal
 Gaussian products by a single Gaussian sum on finite supremum spaces.
 
-The distribution estimate uses `TauCeti.Probability.measureReal_setOf_max_le_iid`.
-The expectation bound then applies `MeasureTheory.mul_meas_ge_le_integral_of_nonneg` at
-the threshold `log N / 2`.
+The distribution estimate combines the tail bound
+`TauCeti.Probability.exp_neg_two_mul_le_measureReal_norm_mul_gt_properComplexGaussianScalar`
+with the iid-maximum bound `ProbabilityTheory.iIndepFun.measureReal_setOf_max_le_iid_le_exp`.
+The expectation bound then applies Markov's inequality in the form
+`TauCeti.MeasureTheory.mul_one_sub_le_integral_of_measureReal_le` at the threshold `log N / 2`.
 
 ## References
 
@@ -34,45 +38,46 @@ the threshold `log N / 2`.
 
 public noncomputable section
 
-open MeasureTheory ProbabilityTheory Set
+open MeasureTheory ProbabilityTheory Set TauCeti.Probability
 
-namespace TauCeti.Probability
+namespace ProbabilityTheory.iIndepFun
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [Nonempty ι]
   {P : Measure Ω} {Z : ι → Ω → ℂ × ℂ}
 
-/-- The maximum of `N` independent circular Gaussian product moduli is at most `t ≥ 0`
+/-- The maximum of `N` independent circular Gaussian product moduli is at most `t`
 with probability at most `exp (-N exp (-2t))`. -/
-theorem measureReal_sup'_norm_mul_le_le_exp (hindep : iIndepFun Z P)
+theorem measureReal_sup'_norm_mul_le_le_exp_properComplexGaussianScalar (hindep : iIndepFun Z P)
     (hlaw : ∀ i, HasLaw (Z i)
-      (properComplexGaussianScalar.prod properComplexGaussianScalar) P)
-    {t : ℝ} (ht : 0 ≤ t) :
+      (properComplexGaussianScalar.prod properComplexGaussianScalar) P) (t : ℝ) :
     P.real {ω | Finset.univ.sup' Finset.univ_nonempty
       (fun i ↦ ‖(Z i ω).1 * (Z i ω).2‖) ≤ t} ≤
       Real.exp (-(Fintype.card ι * Real.exp (-(2 * t)))) := by
+  rcases lt_or_ge t 0 with ht | ht
+  · -- A maximum of norms is nonnegative, so it is never at most a negative `t`.
+    have hempty : {ω | Finset.univ.sup' Finset.univ_nonempty
+        (fun i ↦ ‖(Z i ω).1 * (Z i ω).2‖) ≤ t} = ∅ :=
+      eq_empty_of_forall_notMem fun ω hω ↦ (((norm_nonneg _).trans
+        (Finset.le_sup' (fun i ↦ ‖(Z i ω).1 * (Z i ω).2‖)
+          (Finset.mem_univ (Classical.arbitrary ι)))).trans hω).not_gt ht
+    rw [hempty, measureReal_empty]
+    positivity
   let ν := (properComplexGaussianScalar.prod properComplexGaussianScalar).map
     (fun z : ℂ × ℂ ↦ ‖z.1 * z.2‖)
-  have hν : IsProbabilityMeasure ν := inferInstance
   have hmap : HasLaw (fun z : ℂ × ℂ ↦ ‖z.1 * z.2‖) ν
       (properComplexGaussianScalar.prod properComplexGaussianScalar) := hasLaw_map (by fun_prop)
   have htail : Real.exp (-(2 * t)) ≤ ν.real (Ioi t) := by
     rw [map_measureReal_apply (by fun_prop) measurableSet_Ioi]
-    exact exp_neg_two_mul_le_measureReal_norm_mul_gt ht
-  have hcdf : cdf ν t ≤ 1 - Real.exp (-(2 * t)) := by
-    rw [cdf_eq_real, ← compl_Ioi, measureReal_compl measurableSet_Ioi, probReal_univ]
-    linarith
-  calc _ = cdf ν t ^ Fintype.card ι :=
-        measureReal_setOf_max_le_iid
-          (hindep.comp (fun _ z ↦ ‖z.1 * z.2‖) (fun _ ↦ by fun_prop))
-          (fun i ↦ hmap.fun_comp (hlaw i)) t
-    _ ≤ Real.exp (-Real.exp (-(2 * t))) ^ Fintype.card ι :=
-      pow_le_pow_left₀ (cdf_nonneg ν t)
-        (hcdf.trans (Real.one_sub_le_exp_neg _)) _
-    _ = _ := by rw [← Real.exp_natCast_mul]; congr 1; ring
+    exact exp_neg_two_mul_le_measureReal_norm_mul_gt_properComplexGaussianScalar ht
+  calc _ ≤ Real.exp (-(Fintype.card ι * ν.real (Ioi t))) :=
+        (hindep.comp (fun _ z ↦ ‖z.1 * z.2‖) (fun _ ↦ by fun_prop))
+          |>.measureReal_setOf_max_le_iid_le_exp (fun i ↦ hmap.fun_comp (hlaw i)) t
+    _ ≤ _ := by gcongr
 
 /-- The expected largest modulus of `N` independent products of standard circular Gaussians
 is at least `log N / (2e)`. -/
-theorem log_card_div_le_integral_sup'_norm_mul (hindep : iIndepFun Z P)
+theorem log_card_div_le_integral_sup'_norm_mul_properComplexGaussianScalar
+    (hindep : iIndepFun Z P)
     (hlaw : ∀ i, HasLaw (Z i)
       (properComplexGaussianScalar.prod properComplexGaussianScalar) P) :
     Real.log (Fintype.card ι) / (2 * Real.exp 1) ≤
@@ -91,16 +96,8 @@ theorem log_card_div_le_integral_sup'_norm_mul (hindep : iIndepFun Z P)
       rw [show -(2 * (Real.log (Fintype.card ι) / 2)) =
         -Real.log (Fintype.card ι) by ring, Real.exp_neg, Real.exp_log hN,
         mul_inv_cancel₀ hN.ne']
-    simpa only [hc] using measureReal_sup'_norm_mul_le_le_exp hindep hlaw ht
-  have hge : (Real.exp 1)⁻¹ ≤ P.real {ω | t ≤ M ω} := by
-    have h := measureReal_union_le (μ := P) {ω | M ω ≤ t} {ω | t ≤ M ω}
-    rw [show {ω | M ω ≤ t} ∪ {ω | t ≤ M ω} = univ from
-      eq_univ_of_forall fun ω ↦ le_total (M ω) t, probReal_univ] at h
-    rw [Real.exp_neg] at hsmall
-    have he : (Real.exp 1)⁻¹ ≤ 1 / 2 := by
-      rw [inv_le_comm₀ (Real.exp_pos _) (by norm_num : (0 : ℝ) < 1 / 2)]
-      simpa only [one_div, inv_inv, one_add_one_eq_two] using Real.add_one_le_exp (1 : ℝ)
-    linarith
+    simpa only [hc] using
+      hindep.measureReal_sup'_norm_mul_le_le_exp_properComplexGaussianScalar hlaw t
   have hi := ((memLp_id_properComplexGaussianScalar 1 (by simp)).integrable le_rfl).norm
   have hpair : Integrable (fun z : ℂ × ℂ ↦ ‖z.1 * z.2‖)
       (properComplexGaussianScalar.prod properComplexGaussianScalar) := by
@@ -112,8 +109,15 @@ theorem log_card_div_le_integral_sup'_norm_mul (hindep : iIndepFun Z P)
     (norm_nonneg ((Z (Classical.arbitrary ι) ω).1 * (Z (Classical.arbitrary ι) ω).2)).trans
       (Finset.le_sup' (fun i ↦ ‖(Z i ω).1 * (Z i ω).2‖)
         (Finset.mem_univ (Classical.arbitrary ι)))
+  -- Since `e⁻¹ < 1 / 2`, the event `t < M` keeps probability at least `1 - e⁻¹ ≥ e⁻¹`.
+  have he : (Real.exp 1)⁻¹ ≤ 1 - Real.exp (-1) := by
+    have h := Real.exp_neg_one_lt_half
+    rw [Real.exp_neg] at h ⊢
+    linarith
   calc _ = t * (Real.exp 1)⁻¹ := by dsimp [t]; ring
-    _ ≤ t * P.real {ω | t ≤ M ω} := mul_le_mul_of_nonneg_left hge ht
-    _ ≤ ∫ ω, M ω ∂P := mul_meas_ge_le_integral_of_nonneg (.of_forall hM0) hint t
+    _ ≤ t * (1 - Real.exp (-1)) := mul_le_mul_of_nonneg_left he ht
+    _ ≤ ∫ ω, M ω ∂P :=
+      TauCeti.MeasureTheory.mul_one_sub_le_integral_of_measureReal_le (.of_forall hM0) hint ht
+        hsmall
 
-end TauCeti.Probability
+end ProbabilityTheory.iIndepFun
