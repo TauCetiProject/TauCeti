@@ -225,6 +225,17 @@ theorem mem_formsOfType_iff (F : V.BoundedAutomorphicFunction) :
 theorem formsOfType_eq_top (he : ¬Integrable e μ) : V.formsOfType μ e = ⊤ :=
   eq_top_iff.2 fun F _ ↦ (mem_formsOfType_iff F).2 fun h ↦ absurd h he
 
+/-- **Rescaling the measure.** For a scalar `c ≠ 0, ∞`, the forms of type `e` for the measure
+`c • μ` are the forms of type `c e` for `μ`: both convolutions are `c R(e)`. -/
+theorem formsOfType_smul_measure {c : ENNReal} (hc₀ : c ≠ 0) (hc : c ≠ ⊤) :
+    V.formsOfType (c • μ) e = V.formsOfType μ fun z ↦ (c.toReal : ℂ) * e z := by
+  have hc' : (c.toReal : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (ENNReal.toReal_ne_zero.2 ⟨hc₀, hc⟩)
+  refine Subrepresentation.toSubmodule_injective (Submodule.ext fun F ↦ ?_)
+  simp only [Subrepresentation.mem_toSubmodule, mem_formsOfType_iff,
+    integrable_smul_measure hc₀ hc, integrable_const_mul_iff (isUnit_iff_ne_zero.2 hc'),
+    adelicUnitaryGroup.infiniteConv_apply, integral_smul_measure, mul_assoc, integral_const_mul,
+    Complex.real_smul]
+
 section Conj
 
 variable {e' : infiniteAdelicUnitaryGroup E s → ℂ}
