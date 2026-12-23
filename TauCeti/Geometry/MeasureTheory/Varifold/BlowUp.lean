@@ -46,8 +46,8 @@ are the limits of `V_{x,r}` as `r ↓ 0` (Simon, *Lectures on Geometric Measure 
   `V_{x,r} = r^{1-k} V'`, where `V'` is the line varifold of the dilated line `r⁻¹ (a - x) + ℝu`
   with the same plane (`Euclidean.blowUp_lineVarifold`); for `k = 1` the dilations of a line are
   lines, and those of a line through `x` are all the line through `0`
-  (`Euclidean.blowUp_lineVarifold_one_dim`). In the same way the dilations of a half-line are
-  half-lines (`Euclidean.blowUp_halfLineVarifold_one_dim`).
+  (`Euclidean.blowUp_lineVarifold_one_dim`). The dilations of a half-line are given by the same
+  formulas (`Euclidean.blowUp_halfLineVarifold`, `Euclidean.blowUp_halfLineVarifold_one_dim`).
 
 ## References
 
@@ -391,12 +391,12 @@ theorem blowUp_lineVarifold_one_dim (a u : E) (P : grassmannian ℝ E 1) (x : E)
   rw [blowUp_lineVarifold a u P x hr, pow_one,
     ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 hr).ne' ENNReal.ofReal_ne_top, one_smul]
 
-/-- **The dilations of a half-line are half-lines**: for `1`-planes, the dilation about `x` of the
-half-line varifold from `a` in the direction `u` with constant plane `P` is the half-line varifold
-from `r⁻¹ (a - x)` in the same direction with the plane `P`, for every `r > 0`. For `a = x` this is
-the half-line from `0`, whatever `r`. -/
-theorem blowUp_halfLineVarifold_one_dim (a u : E) (P : grassmannian ℝ E 1) (x : E) (hr : 0 < r) :
-    blowUp (halfLineVarifold a u P) x r = halfLineVarifold (r⁻¹ • (a - x)) u P := by
+/-- The dilation about `x` of the half-line varifold from `a` in the direction `u` with constant
+plane `P` is `r^{1-k}` times the half-line varifold from `r⁻¹ (a - x)` in the same direction with
+the same plane. -/
+theorem blowUp_halfLineVarifold (a u : E) (P : grassmannian ℝ E k) (x : E) (hr : 0 < r) :
+    blowUp (halfLineVarifold a u P) x r =
+      ((ENNReal.ofReal r)⁻¹ ^ k * ENNReal.ofReal r) • halfLineVarifold (r⁻¹ • (a - x)) u P := by
   have hcomp : blowUpMap x r ∘ lineVarifoldParam a u P =
       lineVarifoldParam (r⁻¹ • (a - x)) u P ∘ (r⁻¹ * ·) := by
     ext t <;> simp [blowUpMap_apply, smul_sub, smul_add, smul_smul, add_sub_right_comm]
@@ -413,7 +413,15 @@ theorem blowUp_halfLineVarifold_one_dim (a u : E) (P : grassmannian ℝ E 1) (x 
       (continuous_lineVarifoldParam a u P).measurable, hcomp,
     ← Measure.map_map (continuous_lineVarifoldParam _ u P).measurable (measurable_const_mul _),
     hvol, Measure.map_smul _ (continuous_lineVarifoldParam _ u P).measurable.aemeasurable,
-    ← halfLineVarifold_def, smul_smul, pow_one,
+    ← halfLineVarifold_def, smul_smul]
+
+/-- **The dilations of a half-line are half-lines**: for `1`-planes, the dilation about `x` of the
+half-line varifold from `a` in the direction `u` with constant plane `P` is the half-line varifold
+from `r⁻¹ (a - x)` in the same direction with the plane `P`, for every `r > 0`. For `a = x` this is
+the half-line from `0`, whatever `r`. -/
+theorem blowUp_halfLineVarifold_one_dim (a u : E) (P : grassmannian ℝ E 1) (x : E) (hr : 0 < r) :
+    blowUp (halfLineVarifold a u P) x r = halfLineVarifold (r⁻¹ • (a - x)) u P := by
+  rw [blowUp_halfLineVarifold a u P x hr, pow_one,
     ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 hr).ne' ENNReal.ofReal_ne_top, one_smul]
 
 end Euclidean

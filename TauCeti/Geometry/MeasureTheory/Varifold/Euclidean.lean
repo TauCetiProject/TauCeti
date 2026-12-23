@@ -50,7 +50,7 @@ determined by its restrictions to the sets of an open cover of `W`
 * `Euclidean.lintegral_weight`, `Euclidean.integral_weight`: `∫ φ d‖V‖ = ∫ φ ∘ π dV`.
 * `Euclidean.weight_restrict`: `‖V⌞A‖ = ‖V‖⌞A`.
 * `Euclidean.isCompact_setOf_coe_fst_mem`: the pairs over a compact subset of `W` form a compact
-  set.
+  set. Conversely a compact set of pairs lies over a ball (`Euclidean.exists_forall_norm_fst_lt`).
 * `Euclidean.measurableEmbedding_prodMap_subtypeVal`: the inclusion of `W × G(E, k)` in
   `E × (E →L[ℝ] E)` is a measurable embedding.
 * `Euclidean.weight_lt_top_of_isCompact`: `‖V‖` is finite on the compact subsets of `W`, in
@@ -208,6 +208,15 @@ theorem isCompact_setOf_coe_fst_mem [FiniteDimensional ℝ E] {K : Set E} (hK : 
     (hKW : K ⊆ W) : IsCompact {p : W × grassmannian ℝ E k | (p.1 : E) ∈ K} :=
   isProperMap_fst_of_compactSpace.isCompact_preimage
     (Topology.IsInducing.subtypeVal.isCompact_preimage' hK (by simpa using hKW))
+
+omit [MeasurableSpace E] in
+/-- A compact set of pairs of `W × G(E, k)` lies over a ball about `0`. -/
+theorem exists_forall_norm_fst_lt {K : Set (W × grassmannian ℝ E k)} (hK : IsCompact K) :
+    ∃ R > 0, ∀ q ∈ K, ‖(q.1 : E)‖ < R := by
+  obtain ⟨R, hR, hsub⟩ := ((hK.image continuous_fst).image
+    continuous_subtypeVal).isBounded.subset_ball_lt 0 0
+  exact ⟨R, hR, fun q hq ↦ mem_ball_zero_iff.1
+    (hsub (mem_image_of_mem _ (mem_image_of_mem _ hq)))⟩
 
 variable [BorelSpace E]
 

@@ -11,8 +11,8 @@ public import Mathlib.Topology.Sequences
 /-!
 # Sequentially compact sets with a coarser metrizable topology
 
-In a topological space that is not first countable, a sequentially compact set need not be compact.
-It is compact when some continuous map into a metrizable space is injective on it
+In a general topological space, even a first countable one, a sequentially compact set need not be
+compact. It is compact when some continuous map into a metrizable space is injective on it
 (`IsSeqCompact.isCompact_of_injOn`). The typical case is a space of functionals or measures on
 which countably many continuous real functions separate the points.
 -/

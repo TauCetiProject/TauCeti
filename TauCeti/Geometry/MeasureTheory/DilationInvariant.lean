@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.MeasureTheory.ApproximateTangentSpace
-import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 import TauCeti.Analysis.Distribution.OrderZero
 
 /-!
 # Dilation invariant measures
 
-Let `μ` be a measure on a finite-dimensional real inner product space `E` that is finite on compact
+Let `μ` be a measure on a finite-dimensional real normed space `E` that is finite on compact
 sets, let `x ∈ E` and `k : ℕ`. The measure is invariant under the dilations about `x`, that is,
 `μ(x + r A) = r ^ k μ(x + A)` for every `r > 0`, as soon as it satisfies the infinitesimal
 condition
@@ -45,77 +45,10 @@ open scoped ENNReal Topology ContDiff
 
 namespace MeasureTheory.Measure
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
 variable {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {k : ℕ} {x : E} {r : ℝ}
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The radial derivative `z ↦ Dφ(z) z` of a compactly supported `C¹` function vanishes far from `0`
-and is bounded. -/
-private theorem exists_forall_abs_fderiv_apply_self_le {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
-    (hφc : HasCompactSupport φ) : ∃ R M : ℝ, 0 < R ∧ 0 ≤ M ∧
-      ∀ z, |fderiv ℝ φ z z| ≤ (closedBall 0 R).indicator (fun _ ↦ M) z := by
-  have hcont : Continuous fun z ↦ fderiv ℝ φ z z :=
-    (hφ.continuous_fderiv one_ne_zero).clm_apply continuous_id
-  have hc : HasCompactSupport fun z ↦ fderiv ℝ φ z z :=
-    HasCompactSupport.intro hφc fun z hz ↦ by
-      rw [image_eq_zero_of_notMem_tsupport fun h ↦ hz (tsupport_fderiv_subset ℝ h), zero_apply]
-  obtain ⟨M, hM⟩ := hcont.bounded_above_of_compact_support hc
-  obtain ⟨R, hR, hsub⟩ := hφc.isBounded.subset_closedBall_lt 0 0
-  refine ⟨R, M, hR, (norm_nonneg _).trans (hM 0), fun z ↦ ?_⟩
-  by_cases hz : z ∈ closedBall 0 R
-  · rw [indicator_of_mem hz]
-    exact hM z
-  · rw [indicator_of_notMem hz, image_eq_zero_of_notMem_tsupport fun h ↦
-      hz (hsub (tsupport_fderiv_subset ℝ h)), zero_apply, abs_zero]
-
-/-- The integrals of the dilated functions `y ↦ φ(r⁻¹ (y - x))` are differentiable in `r`. -/
-private theorem hasDerivAt_integral_comp_inv_smul_sub {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
-    (hφc : HasCompactSupport φ) (hr : 0 < r) :
-    HasDerivAt (fun s : ℝ ↦ ∫ y, φ (s⁻¹ • (y - x)) ∂μ)
-      (∫ y, -(r⁻¹ * fderiv ℝ φ (r⁻¹ • (y - x)) (r⁻¹ • (y - x))) ∂μ) r := by
-  obtain ⟨R, M, hR, hM, hbound⟩ := exists_forall_abs_fderiv_apply_self_le hφ hφc
-  have hcont : Continuous fun z ↦ fderiv ℝ φ z z :=
-    (hφ.continuous_fderiv one_ne_zero).clm_apply continuous_id
-  have hdil (s : ℝ) : Continuous fun y : E ↦ s⁻¹ • (y - x) := by fun_prop
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (s := Ioo (r / 2) (2 * r))
-    (F := fun s y ↦ φ (s⁻¹ • (y - x)))
-    (F' := fun s y ↦ -(s⁻¹ * fderiv ℝ φ (s⁻¹ • (y - x)) (s⁻¹ • (y - x))))
-    (bound := (closedBall x (2 * r * R)).indicator fun _ ↦ 2 / r * M)
-    (Ioo_mem_nhds (by linarith) (by linarith))
-    (.of_forall fun s ↦ (hφ.continuous.comp (hdil s)).aestronglyMeasurable) ?_
-    ((hcont.comp (hdil r)).const_mul r⁻¹).neg.aestronglyMeasurable ?_ ?_ ?_).2
-  · have hc := hφc.comp_homeomorph (blowUpDilation x hr.ne')
-    simp only [Function.comp_def, coe_blowUpDilation] at hc
-    exact (hφ.continuous.comp (hdil r)).integrable_of_hasCompactSupport hc
-  · refine ae_of_all _ fun y s hs ↦ ?_
-    have hs₀ : 0 < s := (half_pos hr).trans hs.1
-    have hsr : s⁻¹ ≤ 2 / r := by
-      rw [inv_le_comm₀ hs₀ (by positivity), inv_div]
-      exact hs.1.le
-    rw [norm_neg, norm_mul, Real.norm_of_nonneg (inv_nonneg.2 hs₀.le), Real.norm_eq_abs]
-    by_cases hy : y ∈ closedBall x (2 * r * R)
-    · rw [indicator_of_mem hy]
-      gcongr
-      exact (hbound _).trans (indicator_le_self' (fun _ _ ↦ hM) _)
-    · have hy' : s⁻¹ • (y - x) ∉ closedBall 0 R := fun h ↦ hy <| by
-        rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hs₀.le),
-          inv_mul_le_iff₀ hs₀] at h
-        rw [mem_closedBall_iff_norm]
-        exact h.trans (by gcongr; exact hs.2.le)
-      have := hbound (s⁻¹ • (y - x))
-      rw [indicator_of_notMem hy'] at this
-      rw [indicator_of_notMem hy, le_antisymm this (abs_nonneg _), mul_zero]
-  · exact (integrable_indicator_iff measurableSet_closedBall).2
-      (integrableOn_const (isCompact_closedBall x _).measure_lt_top.ne)
-  · refine ae_of_all _ fun y s hs ↦ ?_
-    have hs₀ : s ≠ 0 := ((half_pos hr).trans hs.1).ne'
-    have h := ((hφ.differentiable one_ne_zero) (s⁻¹ • (y - x))).hasFDerivAt.comp_hasDerivAt s
-      ((hasDerivAt_inv hs₀).smul_const (y - x))
-    refine h.congr_deriv ?_
-    simp only [map_smul, smul_eq_mul]
-    field_simp
 
 /-- **The infinitesimal criterion for dilation invariance.** Let `μ` be finite on compact sets. If
 `k ∫ φ dμ + ∫ Dφ(y)(y - x) dμ(y) = 0` for every smooth compactly supported `φ`, then all the
@@ -140,8 +73,9 @@ theorem blowUp_eq_map_sub_of_forall_integral_fderiv
       rw [fderiv_comp_sub (f := fun z ↦ φ (s⁻¹ • z)), fderiv_comp_smul]
       simp
     simp only [hfd] at hd
-    have hi := hasDerivAt_integral_comp_inv_smul_sub (μ := μ) (x := x) (hφ.of_le (by simp)) hφc hs
-    rw [integral_neg, integral_const_mul] at hi
+    have hi := TauCeti.hasDerivAt_integral_comp_inv_smul_sub (ν := μ) (hφ.of_le (by simp)) hφc x
+      hs.ne'
+    rw [integral_neg, integral_smul] at hi
     refine (((hasDerivAt_pow k s).inv (pow_ne_zero k hs.ne')).smul hi).congr_deriv ?_
     rw [eq_neg_of_add_eq_zero_right hd]
     rcases k with _ | k

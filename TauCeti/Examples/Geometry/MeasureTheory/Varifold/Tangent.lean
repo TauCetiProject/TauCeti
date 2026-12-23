@@ -28,14 +28,16 @@ with a constant plane `P`, are the varifolds `Euclidean.lineVarifold x u P` and
   line, has density `0` at every point, so its only varifold tangent there is `0`
   (`isVarifoldTangent_volume_iff`).
 * *Existence without a first variation hypothesis, but no stationarity.* The vertical lift of a line
-  has density `1` at `0` and is its own varifold tangent, but it is not stationary
-  (`isVarifoldTangent_verticalLift_iff`, `hasDensity_weight_lineVarifold`,
-  `not_isStationary_verticalLift`).
-* *The first variation hypothesis is local.* Add to a line through `0` the vertical lift of a line
-  that does not meet the unit ball. The sum has total first variation `0` in the unit ball and its
-  only varifold tangent at `0` is the line, which is stationary, although the total first variation
-  of the lift is not locally finite (`isVarifoldTangent_add_verticalLift_iff`,
-  `firstVariationMass_add_verticalLift_ball`).
+  through `0` along a vector orthogonal to it has density `1` at `0` and is its own varifold
+  tangent, but it is not stationary (`isVarifoldTangent_verticalLift_iff`,
+  `hasDensity_weight_lineVarifold`, `Euclidean.not_isStationary_verticalLift`).
+* *The first variation hypothesis is local.* Add to a line through `0` the vertical lift, along an
+  orthogonal vector, of a line that does not meet the unit ball. The sum has total first variation
+  `0` in the unit ball and its only varifold tangent at `0` is the line, which is stationary,
+  although the lift does not have locally bounded first variation
+  (`isVarifoldTangent_add_verticalLift_iff`, `firstVariationMass_add_verticalLift_ball`,
+  `Euclidean.isStationary_lineVarifold`,
+  `Euclidean.not_exists_abs_firstVariation_verticalLift_le`).
 
 ## References
 
@@ -185,46 +187,7 @@ theorem isVarifoldTangent_verticalLift_iff (hu : u ≠ 0) (hw : w ≠ 0) :
   rw [verticalLift_def]
   exact isVarifoldTangent_lineVarifold_iff hu _ 0
 
-/-- The vertical lift of a line along an orthogonal vector is not stationary. -/
-theorem not_isStationary_verticalLift (a : E) (hu : u ≠ 0) (hw : w ≠ 0) (huw : ⟪w, u⟫_ℝ = 0) :
-    ¬IsStationary (verticalLift a u w hw) := fun h ↦ by
-  have hw₁ : ‖‖w‖⁻¹ • w‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) hw
-  have hw₀ : ‖w‖⁻¹ • w ≠ 0 := norm_ne_zero_iff.1 (hw₁ ▸ one_ne_zero)
-  have hspan : grassmannian.spanLine ℝ w hw = grassmannian.spanLine ℝ (‖w‖⁻¹ • w) hw₀ := by
-    refine Subtype.ext ?_
-    rw [grassmannian.coe_spanLine_of_norm_eq_one _ hw₁,
-      grassmannian.coe_spanLine_eq_inv_norm_sq_smul]
-    ext y
-    simp [smul_smul, pow_two, mul_comm]
-  rw [verticalLift_def, hspan, ← verticalLift_def] at h
-  exact not_exists_abs_firstVariation_verticalLift_le (a := a) hu
-    (by rw [real_inner_smul_left, huw, mul_zero]) hw₁ one_pos
-    ⟨0, fun X _ M _ ↦ by rw [isStationary_iff.1 h X, abs_zero, zero_mul]⟩
-
 /-! ### The first variation hypothesis is local -/
-
-/-- A line carrying its own direction is stationary. -/
-theorem isStationary_lineVarifold (a : E) (hu : u ≠ 0) :
-    IsStationary (lineVarifold a u (grassmannian.spanLine ℝ u hu)) := by
-  -- The line is the image of a Haar measure on `ℝ ∙ u` under `s ↦ a + s`.
-  let e := ContinuousLinearEquiv.toSpanNonzeroSingleton ℝ u hu
-  have hline : lineVarifold a u (grassmannian.spanLine ℝ u hu) =
-      ((((volume : Measure ℝ).map e).map fun s : ℝ ∙ u ↦ a + (s : E)).comap
-        ((↑) : (⊤ : Opens E) → E)).map fun x ↦ (x, grassmannian.spanLine ℝ u hu) := by
-    let g : ℝ → (⊤ : Opens E) := fun t ↦ ⟨a + t • u, by simp⟩
-    have hg : Measurable g := Measurable.subtype_mk (by fun_prop)
-    have hcoe : (fun s : ℝ ∙ u ↦ a + (s : E)) ∘ e = ((↑) : (⊤ : Opens E) → E) ∘ g := rfl
-    have hemb : MeasurableEmbedding ((↑) : (⊤ : Opens E) → E) :=
-      .subtypeVal (⊤ : Opens E).isOpen.measurableSet
-    rw [Measure.map_map (by fun_prop) e.continuous.measurable, hcoe,
-      ← Measure.map_map hemb.measurable hg, hemb.comap_map, Measure.map_map (by fun_prop) hg,
-      lineVarifold_def]
-    exact congrArg (Measure.map · volume) (funext fun t ↦ lineVarifoldParam_apply a u _ t)
-  have := e.isAddHaarMeasure_map (volume : Measure ℝ)
-  refine isStationary_iff.2 fun X ↦ ?_
-  rw [hline, firstVariation_map_affinePlane_eq_zero (ℝ ∙ u) a _ ⊤ _ fun x ↦ ?_, zero_apply]
-  rw [← grassmannian.range_coe_spanLine u hu]
-  exact LinearMap.mem_range_self _ x
 
 variable {q : E}
 

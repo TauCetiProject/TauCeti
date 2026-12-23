@@ -75,7 +75,8 @@ theorem IsStationary.ae_apply_sub_eq_sub_of_forall_zpow_mul_weight_real_ball_eq 
 /-- **The weight of a stationary cone is dilation invariant.** Let `V` be a stationary varifold on
 `E` such that `y - x` lies in the plane `P` for `V`-almost every `(y, P)`. Then every blow-up
 `‖V‖_{x,r}`, `r > 0`, of its weight is the translate of `‖V‖` that takes `x` to `0`; that is,
-`‖V‖(x + r A) = rᵏ ‖V‖(x + A)`. -/
+`‖V‖(x + r A) = rᵏ ‖V‖(x + A)` for every set `A`, by
+`MeasureTheory.Measure.measure_vadd_smul_of_blowUp_eq_map_sub`. -/
 theorem IsStationary.blowUp_weight_eq_map_sub {V : Measure ((⊤ : Opens E) × grassmannian ℝ E k)}
     [IsFiniteMeasureOnCompacts V] (hV : IsStationary V)
     (hcone : ∀ᵐ p ∂V, (p.2 : E →L[ℝ] E) (p.1 - x) = p.1 - x) (hr : 0 < r) :

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.BlowUp
 import TauCeti.Geometry.MeasureTheory.Varifold.Cone
-import TauCeti.Geometry.MeasureTheory.Varifold.Density
 
 /-!
 # Varifold tangents in a Euclidean space
@@ -133,15 +132,6 @@ theorem IsVarifoldTangent.blowUp (h : IsVarifoldTangent V x C) {s : ℝ} (hs : 0
 
 /-! ### Varifold tangents are local -/
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- A compact set of pairs lies over a ball about `0`. -/
-private theorem exists_forall_norm_fst_lt {K : Set ((⊤ : Opens E) × grassmannian ℝ E k)}
-    (hK : IsCompact K) : ∃ R > 0, ∀ q ∈ K, ‖(q.1 : E)‖ < R := by
-  obtain ⟨R, hR, hsub⟩ := ((hK.image continuous_fst).image
-    continuous_subtypeVal).isBounded.subset_ball_lt 0 0
-  exact ⟨R, hR, fun q hq ↦ mem_ball_zero_iff.1
-    (hsub (mem_image_of_mem _ (mem_image_of_mem _ hq)))⟩
-
 /-- **Dilations at a point are local.** Restricting `V` to the pairs over a neighbourhood of `x`
 does not change the limit of its dilations at `x`. -/
 theorem varifoldTendsto_blowUp_restrict_iff {U : Set E} (hU : U ∈ 𝓝 x)
@@ -178,7 +168,8 @@ theorem isVarifoldTangent_restrictOpens_iff {W' : Opens E} (h : W' ≤ W) (hx : 
       Euclidean.blowUp (V.restrict (Prod.fst ⁻¹' (Subtype.val ⁻¹' (W' : Set E)))) x s := by
     rw [blowUp_def, blowUp_def, ← map_restrictOpens h, Measure.map_map (by fun_prop)
       (measurableEmbedding_inclusion_prodMap h).measurable]
-    rfl
+    -- `inclusion h` does not change the underlying point, so both dilation maps agree.
+    simp [Function.comp_def]
   rw [← isVarifoldTangent_restrict_iff (V := V) (W'.isOpen.mem_nhds hx)]
   simp only [isVarifoldTangent_iff, hblow]
 
@@ -412,40 +403,6 @@ theorem IsVarifoldTangent.isStationary [IsFiniteMeasureOnCompacts V] (h : IsVari
   linear_combination (-(c * r n ^ (1 - k : ℤ) *
     (firstVariationMass V (ball x (r n * R))).toReal)) * hRR
 
-/-- The decay `ρ^{1-k} ‖δV‖(B_ρ(x)) → 0` holds at every point of `W` near which the total first
-variation is bounded by a multiple of the weight, as it is when the generalized mean curvature is
-bounded and there is no boundary part. -/
-theorem tendsto_ofReal_zpow_mul_firstVariationMass_ball [IsFiniteMeasureOnCompacts V] {Λ : ℝ≥0}
-    (hx : x ∈ W) (hδ : ∀ᶠ ρ in 𝓝[>] 0, firstVariationMass V (ball x ρ) ≤ Λ * weight V (ball x ρ)) :
-    Tendsto (fun ρ : ℝ ↦ ENNReal.ofReal (ρ ^ (1 - k : ℤ)) * firstVariationMass V (ball x ρ))
-      (𝓝[>] 0) (𝓝 0) := by
-  obtain ⟨c, hc, hc'⟩ := exists_between (upperDensity_lt_top hx hδ)
-  rw [Measure.upperDensity_def] at hc
-  have hlim : Tendsto (fun ρ : ℝ ↦ Λ * (c * unitBallVolume k) * ENNReal.ofReal ρ) (𝓝[>] 0)
-      (𝓝 0) := by
-    have : Λ * (c * unitBallVolume k) ≠ ∞ :=
-      ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.mul_ne_top hc'.ne (unitBallVolume_ne_top k))
-    simpa [Function.comp_def] using
-      (((ENNReal.continuous_const_mul this).comp ENNReal.continuous_ofReal).tendsto 0).mono_left
-        (nhdsWithin_le_nhds (s := Ioi 0))
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
-    (.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [hδ, eventually_lt_of_limsup_lt hc, self_mem_nhdsWithin] with ρ hρδ hρc
-    (hρ : 0 < ρ)
-  calc ENNReal.ofReal (ρ ^ (1 - k : ℤ)) * firstVariationMass V (ball x ρ)
-      ≤ ENNReal.ofReal (ρ ^ (1 - k : ℤ)) *
-          (Λ * (c * (unitBallVolume k * ENNReal.ofReal ρ ^ k))) := by
-        gcongr
-        refine hρδ.trans ?_
-        rw [← Measure.densityRatio_mul_unitBallVolume_mul_pow _ k x ρ]
-        gcongr
-    _ = Λ * (c * unitBallVolume k) *
-          (ENNReal.ofReal (ρ ^ (1 - k : ℤ)) * ENNReal.ofReal ρ ^ k) := by ring
-    _ = Λ * (c * unitBallVolume k) * ENNReal.ofReal ρ := by
-        rw [← ENNReal.ofReal_pow hρ.le, ← ENNReal.ofReal_mul (zpow_nonneg hρ.le _), ← zpow_natCast,
-          ← zpow_add₀ hρ.ne']
-        simp
-
 /-- **Varifold tangents of a stationary varifold are stationary.** -/
 theorem IsStationary.isStationary_of_isVarifoldTangent [IsFiniteMeasureOnCompacts V]
     (hV : IsStationary V) (hx : x ∈ W) (h : IsVarifoldTangent V x C) : IsStationary C :=
@@ -495,15 +452,8 @@ theorem IsVarifoldTangent.weight_smul_set (h : IsVarifoldTangent V x C) (hx : x 
     (hδ : Tendsto (fun ρ : ℝ ↦ ENNReal.ofReal (ρ ^ (1 - k : ℤ)) * firstVariationMass V (ball x ρ))
       (𝓝[>] 0) (𝓝 0)) {s : ℝ} (hs : 0 < s) (A : Set E) :
     weight C (s • A) = ENNReal.ofReal s ^ k * weight C A := by
-  have hs₀ : ENNReal.ofReal s ^ k ≠ 0 := pow_ne_zero _ (ENNReal.ofReal_pos.2 hs).ne'
-  have hemb : MeasurableEmbedding fun y : E ↦ s⁻¹ • (y - 0) := by
-    simpa using (Measure.blowUpDilation (0 : E) hs.ne').measurableEmbedding
-  have hpre : (fun y : E ↦ s⁻¹ • (y - 0)) ⁻¹' A = s • A := by
-    simpa using preimage_smul_inv₀ hs.ne' A
-  have := congrArg (· A) (h.blowUp_weight_zero hx hθ hδ hs)
-  simp only [Measure.blowUp_def, smul_apply, hemb.map_apply, hpre, smul_eq_mul] at this
-  rw [← this, ← mul_assoc, ← ENNReal.inv_pow, ENNReal.mul_inv_cancel hs₀
-    (ENNReal.pow_ne_top ENNReal.ofReal_ne_top), one_mul]
+  simpa using Measure.measure_vadd_smul_of_blowUp_eq_map_sub (x := 0) hs
+    (by simpa using h.blowUp_weight_zero hx hθ hδ hs) A
 
 end Cone
 

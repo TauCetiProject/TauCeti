@@ -87,13 +87,12 @@ theorem exists_subseq_varifoldTendsto_isVarifoldTangent
   obtain ⟨C₀, φ, hC₀, hφ, hφC, hlim⟩ := exists_subseq_varifoldTendsto C
     (S := {C | IsVarifoldTangent V x C}) (fun K hK ↦ by
       -- The masses over a ball are bounded by the upper density of `V`.
-      obtain ⟨R, -, hKR⟩ := ((hK.image continuous_fst).image
-        continuous_subtypeVal).isBounded.subset_ball_lt 0 0
+      obtain ⟨R, -, hKR⟩ := exists_forall_norm_fst_lt hK
       refine ne_top_of_le_ne_top (ENNReal.mul_ne_top hfin
         (unitBallVolume_mul_ofReal_pow_ne_top k R)) (iSup₂_le fun C hC ↦ ?_)
       refine le_trans ?_ (hC.weight_ball_le R)
       rw [weight_apply measurableSet_ball]
-      exact measure_mono fun q hq ↦ hKR (mem_image_of_mem _ (mem_image_of_mem _ hq)))
+      exact measure_mono fun q hq ↦ mem_ball_zero_iff.2 (hKR q hq))
     (Eventually.of_forall hC).frequently
   exact ⟨C₀, φ, hφ, hlim, isVarifoldTangent_of_varifoldTendsto hfin hφC hlim⟩
 
