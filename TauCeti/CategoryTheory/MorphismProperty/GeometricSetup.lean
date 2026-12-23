@@ -30,17 +30,15 @@ have all pullbacks. This file treats ordinary categories.
   if `E` is multiplicative and the pullbacks of morphisms of `E` exist and are in `E`, then `E` is a
   geometric setup exactly when the wide subcategory of `E` has pullbacks and its inclusion into `C`
   preserves them.
-* `CategoryTheory.MorphismProperty.isGeometricSetup_top_iff`: all morphisms form a geometric setup
-  exactly when `C` has pullbacks.
 * `CategoryTheory.MorphismProperty.IsGeometricSetup.of_le`: a smaller class than one with
   pullbacks is a geometric setup if it is multiplicative, stable under base change and contains the
   diagonals of its morphisms.
 * `CategoryTheory.MorphismProperty.IsGeometricSetup.inf`: the intersection of a geometric setup with
   a multiplicative class that is stable under base change and contains the diagonals of its
   morphisms is a geometric setup.
-* `CategoryTheory.MorphismProperty.isGeometricSetup_top_over`: in the slice of the wide subcategory
-  of `E` over `S`, all morphisms form a geometric setup. It suffices that `E` is multiplicative with
-  right cancellation and that pullbacks of morphisms of `E` along each other exist and are in `E`.
+* `CategoryTheory.MorphismProperty.isGeometricSetup_top_iff`, with the instance for `⊤`: in
+  particular, all morphisms of the slice over `S` of the wide subcategory of `E` form a geometric
+  setup, because this slice has pullbacks.
 * `CategoryTheory.MorphismProperty.isGeometricSetupHom_overPullback`: base change along a morphism
   `S' ⟶ S` of `C` is a morphism of geometric setups between the slices.
 * `CategoryTheory.MorphismProperty.IsGeometricSetupHom.preservesLimitsOfShape_wideSubcategoryMap`: a
@@ -122,6 +120,10 @@ instance : (isomorphisms C).IsGeometricSetup :=
     hasPullback_of_left_iso f g⟩
   .of_hasOfPostcompProperty
 
+/-- If `C` has pullbacks, all its morphisms form a geometric setup. -/
+instance [HasPullbacks C] : (⊤ : MorphismProperty C).IsGeometricSetup :=
+  .of_hasOfPostcompProperty
+
 /-- All morphisms of a category form a geometric setup if and only if the category has
 pullbacks. -/
 theorem isGeometricSetup_top_iff : (⊤ : MorphismProperty C).IsGeometricSetup ↔ HasPullbacks C :=
@@ -129,7 +131,7 @@ theorem isGeometricSetup_top_iff : (⊤ : MorphismProperty C).IsGeometricSetup �
     have {X Y Z : C} {f : X ⟶ Z} {g : Y ⟶ Z} : HasLimit (cospan f g) :=
       have hf : (⊤ : MorphismProperty C) f := trivial
       (⊤ : MorphismProperty C).hasPullback g hf
-    hasPullbacks_of_hasLimit_cospan C, fun _ ↦ .of_hasOfPostcompProperty⟩
+    hasPullbacks_of_hasLimit_cospan C, fun _ ↦ inferInstance⟩
 
 /-- Let the pullbacks of the morphisms of `E` exist. A smaller class is a geometric setup if it is
 multiplicative, stable under base change, and contains the diagonals of its morphisms. -/
@@ -209,16 +211,27 @@ theorem comp (E' : MorphismProperty D) (F : C ⥤ D) (G : D ⥤ B) [hF : IsGeome
     comp_preservesLimit F G
 
 /-- A morphism of geometric setups restricts to a functor between the wide subcategories that
-preserves pullbacks. -/
-theorem preservesLimitsOfShape_wideSubcategoryMap [E.IsMultiplicative] [E.HasOfPostcompProperty E]
-    [E.HasPullbacksAgainst E] [E.IsStableUnderBaseChangeAgainst E] [E'.IsMultiplicative]
-    [E'.HasOfPostcompProperty E'] (F : C ⥤ D) [hF : IsGeometricSetupHom E E' F] :
-    PreservesLimitsOfShape WalkingCospan (WideSubcategory.map F hF.le_inverseImage) :=
-  -- The underlying morphism of the image of `k` is `F.map k.hom`.
-  preservesLimitsOfShape_walkingCospan_of_forall_isPullback fun _ _ _ f g _ ↦
-    have ⟨W, fst, snd, h, h'⟩ := WideSubcategory.exists_isPullback f g
-    ⟨W, fst, snd, h, WideSubcategory.isPullback_of_isPullback_hom
-      (map_isPullback E E' F h' f.property)⟩
+preserves pullbacks, if the inclusion of the source preserves pullbacks and the inclusion of the
+target reflects them. For a geometric setup these conditions hold by the instances of
+`CategoryTheory.WideSubcategory`. -/
+theorem preservesLimitsOfShape_wideSubcategoryMap [E.IsMultiplicative] [E'.IsMultiplicative]
+    [PreservesLimitsOfShape WalkingCospan (wideSubcategoryInclusion E)]
+    [ReflectsLimitsOfShape WalkingCospan (wideSubcategoryInclusion E')] (F : C ⥤ D)
+    [hF : IsGeometricSetupHom E E' F] :
+    PreservesLimitsOfShape WalkingCospan (WideSubcategory.map F hF.le_inverseImage) := by
+  suffices h : ∀ {X Y Z : WideSubcategory E} (f : X ⟶ Z) (g : Y ⟶ Z),
+      PreservesLimit (cospan f g) (WideSubcategory.map F hF.le_inverseImage) from
+    ⟨fun {K} ↦ preservesLimit_of_iso_diagram _ (diagramIsoCospan K).symm⟩
+  intro X Y Z f g
+  -- The inclusion sends a morphism of the wide subcategory to its underlying morphism `.hom`.
+  have := hF.preservesLimit_cospan ((wideSubcategoryInclusion E).map f)
+    ((wideSubcategoryInclusion E).map g) f.property
+  have : PreservesLimit (cospan f g ⋙ wideSubcategoryInclusion E) F :=
+    preservesLimit_of_iso_diagram F (cospanCompIso (wideSubcategoryInclusion E) f g).symm
+  have : PreservesLimit (cospan f g)
+      (WideSubcategory.map F hF.le_inverseImage ⋙ wideSubcategoryInclusion E') :=
+    preservesLimit_of_natIso _ (WideSubcategory.mapCompInclusion F hF.le_inverseImage).symm
+  exact preservesLimit_of_reflects_of_preserves _ (wideSubcategoryInclusion E')
 
 end IsGeometricSetupHom
 
@@ -245,18 +258,13 @@ theorem isGeometricSetupHom_top_iff (F : C ⥤ D) :
 
 section Slice
 
-variable (E) [E.IsMultiplicative] [E.HasOfPostcompProperty E] [E.HasPullbacksAgainst E]
-  [E.IsStableUnderBaseChangeAgainst E] (S : C)
+variable (E) (S : C)
 
-/-- Let `E` be multiplicative with right cancellation, and let pullbacks of morphisms of `E` along
-each other exist and be in `E`. All morphisms of the slice over `S` of the wide subcategory of `E`
-form a geometric setup. By `CategoryTheory.WideSubcategory.overEquivalence`, this slice is
-`E.Over ⊤ S`. -/
-instance isGeometricSetup_top_over : (⊤ : MorphismProperty (E.Over ⊤ S)).IsGeometricSetup :=
-  isGeometricSetup_top_iff.mpr inferInstance
-
-/-- The functor from the slice over `S` to `C` is a morphism of geometric setups. -/
-instance isGeometricSetupHom_overForget :
+/-- The functor from the slice over `S` to `C` is a morphism of geometric setups, if `E` has right
+cancellation and this functor preserves pullbacks. -/
+instance isGeometricSetupHom_overForget [E.HasOfPostcompProperty E]
+    [PreservesLimitsOfShape WalkingCospan
+      (Over.forget E ⊤ S ⋙ CategoryTheory.Over.forget S)] :
     IsGeometricSetupHom ⊤ E (Over.forget E ⊤ S ⋙ CategoryTheory.Over.forget S) where
   le_inverseImage A A' f _ :=
     E.of_postcomp (W' := E) f.left A'.hom A'.prop (by simpa using A.prop)
@@ -264,36 +272,42 @@ instance isGeometricSetupHom_overForget :
 
 variable {S} {S' : C} (u : S' ⟶ S) [E.HasPullbacksAlong u] [E.IsStableUnderBaseChangeAlong u]
 
-/-- Let pullbacks of morphisms of `E` along `u : S' ⟶ S` exist and be in `E`. Then base change along
-`u` is a morphism of geometric setups from the slice over `S` to the slice over `S'`. A geometric
-setup satisfies these conditions for every morphism `u` of `C`. Mathlib's
+/-- Let pullbacks of morphisms of `E` along `u : S' ⟶ S` exist and be in `E`, and let the functor
+from the slice over `S` to `C` preserve pullbacks. Then base change along `u` is a morphism of
+geometric setups from the slice over `S` to the slice over `S'`. A geometric setup satisfies these
+conditions for every morphism `u` of `C`. Mathlib's
 `CategoryTheory.MorphismProperty.Over.pullbackComp` compares the base change along a composite
 with the composite of the base changes. -/
-instance isGeometricSetupHom_overPullback : IsGeometricSetupHom ⊤ ⊤ (Over.pullback E ⊤ u) := by
-  refine (isGeometricSetupHom_top_iff _).mpr
-    (preservesLimitsOfShape_walkingCospan_of_forall_isPullback fun X Y Z f g _ ↦
-      ⟨_, _, _, .of_hasPullback f g, ?_⟩)
+instance isGeometricSetupHom_overPullback [PreservesLimitsOfShape WalkingCospan
+      (Over.forget E ⊤ S ⋙ CategoryTheory.Over.forget S)] :
+    IsGeometricSetupHom ⊤ ⊤ (Over.pullback E ⊤ u) := by
+  refine (isGeometricSetupHom_top_iff _).mpr ?_
+  suffices h : ∀ {X Y Z : E.Over ⊤ S} (f : X ⟶ Z) (g : Y ⟶ Z),
+      PreservesLimit (cospan f g) (Over.pullback E ⊤ u) from
+    ⟨fun {K} ↦ preservesLimit_of_iso_diagram _ (diagramIsoCospan K).symm⟩
+  refine fun {X Y Z} f g ↦ ⟨fun {c} hc ↦
+    ⟨(PullbackCone.isLimitMapConeEquiv c _).symm (IsPullback.isLimit ?_)⟩⟩
   -- The functors from the slices to `C` send a morphism to its underlying morphism `.left`. The one
   -- over `S` preserves pullbacks, so the given square is a pullback square of `C`.
-  have square : IsPullback (pullback.fst f g).left (pullback.snd f g).left f.left g.left :=
-    (IsPullback.of_hasPullback f g).map (Over.forget E ⊤ S ⋙ CategoryTheory.Over.forget S)
+  have square : IsPullback (PullbackCone.fst c).left (PullbackCone.snd c).left f.left g.left :=
+    (IsPullback.of_isLimit hc).map (Over.forget E ⊤ S ⋙ CategoryTheory.Over.forget S)
   have base (A B : E.Over ⊤ S) (k : A ⟶ B) := (Over.isPullback_pullback_map_left E ⊤ u k).flip
-  -- Paste the base change square of `pullback.snd f g` with the given square. The result is also
-  -- the paste of the base change of the given square with the base change square of `f`.
+  -- Paste the base change square of `c.snd` with the given square. The result is also the paste
+  -- of the base change of the given square with the base change square of `f`.
   have pasted : IsPullback
-      (((Over.pullback E ⊤ u).map (pullback.fst f g)).left ≫ pullback.fst X.hom u)
-      ((Over.pullback E ⊤ u).map (pullback.snd f g)).left f.left
+      (((Over.pullback E ⊤ u).map (PullbackCone.fst c)).left ≫ pullback.fst X.hom u)
+      ((Over.pullback E ⊤ u).map (PullbackCone.snd c)).left f.left
       (((Over.pullback E ⊤ u).map g).left ≫ pullback.fst Z.hom u) := by
-    simpa only [(base _ _ (pullback.fst f g)).w, (base _ _ g).w] using
-      (base _ _ (pullback.snd f g)).paste_horiz square
-  have comm : ((Over.pullback E ⊤ u).map (pullback.fst f g)).left ≫
-      ((Over.pullback E ⊤ u).map f).left = ((Over.pullback E ⊤ u).map (pullback.snd f g)).left ≫
+    simpa only [(base _ _ (PullbackCone.fst c)).w, (base _ _ g).w] using
+      (base _ _ (PullbackCone.snd c)).paste_horiz square
+  have comm : ((Over.pullback E ⊤ u).map (PullbackCone.fst c)).left ≫
+      ((Over.pullback E ⊤ u).map f).left = ((Over.pullback E ⊤ u).map (PullbackCone.snd c)).left ≫
         ((Over.pullback E ⊤ u).map g).left := by
-    simp only [← Comma.comp_left, ← Functor.map_comp, pullback.condition]
+    simp only [← Comma.comp_left, ← Functor.map_comp, PullbackCone.condition c]
   -- Cancel the base change square of `f`. The functor from the slice over `S'` to `C` reflects
   -- pullbacks.
   exact .of_map (Over.forget E ⊤ S' ⋙ CategoryTheory.Over.forget S')
-    (by simp only [← Functor.map_comp, pullback.condition])
+    (by simp only [← Functor.map_comp, PullbackCone.condition c])
     (.of_right pasted comm (base _ _ f))
 
 end Slice
