@@ -67,14 +67,13 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 section Labelling
 
-variable {R : Type*} [CommRing R] {m : ℕ} [NeZero m] {ζ : R}
-
-variable {B : Matrix n n R} {c : n → ZMod m}
+variable {m : ℕ} [NeZero m] {c : n → ZMod m}
 
 /-- **Diagonal similarity of `B` and `ζ • B`**, inverse-free form. If `c` is a cyclic labelling
 of `B` by `ZMod m`, so that `c k = c j + 1` whenever `B j k ≠ 0`, and `ζ ^ m = 1`, then
 `B * diagonal E = ζ • (diagonal E * B)` for `E j = ζ ^ (c j).val`. -/
 theorem mul_diagonal_eq_smul_diagonal_mul_of_forall_eq_add_one
+    {R : Type*} [CommSemiring R] {ζ : R} {B : Matrix n n R}
     (hc : ∀ j k, B j k ≠ 0 → c k = c j + 1) (hζ : ζ ^ m = 1) :
     B * diagonal (fun j ↦ ζ ^ (c j).val) = ζ • (diagonal (fun j ↦ ζ ^ (c j).val) * B) := by
   ext j k
@@ -87,6 +86,8 @@ theorem mul_diagonal_eq_smul_diagonal_mul_of_forall_eq_add_one
     rw [hc j k h, hval, ← pow_eq_pow_mod _ hζ, pow_succ]
     ring
 
+variable {R : Type*} [CommRing R] {ζ : R} {B : Matrix n n R}
+
 /-- If `c` is a cyclic labelling of `B` by `ZMod m` and `ζ ^ m = 1`, then `ζ • B` and `B` have the
 same characteristic polynomial: they are conjugate by the diagonal matrix with entries
 `ζ ^ (c j).val`. -/
@@ -95,7 +96,7 @@ theorem charpoly_smul_eq_of_forall_eq_add_one (hc : ∀ j k, B j k ≠ 0 → c k
   set u : Rˣ := (IsUnit.of_pow_eq_one hζ (NeZero.ne m)).unit
   set E := diagonal (fun j ↦ ζ ^ (c j).val)
   set E' := diagonal (fun j ↦ ((u⁻¹ : Rˣ) : R) ^ (c j).val)
-  have hu : (u : R) = ζ := rfl
+  have hu : (u : R) = ζ := IsUnit.unit_spec _
   have hE : E * E' = 1 := by
     simp only [E, E', diagonal_mul_diagonal, ← mul_pow, ← hu, Units.mul_inv, one_pow,
       diagonal_one]
