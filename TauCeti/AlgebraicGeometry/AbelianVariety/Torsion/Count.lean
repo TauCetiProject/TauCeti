@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.GeometricPoints
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
-import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.SeparablePoints

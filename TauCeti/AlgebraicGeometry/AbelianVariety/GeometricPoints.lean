@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
-public import Mathlib.FieldTheory.SeparableClosure
 
 /-!
 # The geometric points of an abelian variety
 
 The points of an abelian variety `A` over a field `K` with values in the separable closure of `K`
-form an abelian group, written additively. Its torsion subgroups are counted in
-`TauCeti.AlgebraicGeometry.AbelianVariety.natCard_torsionBy_geometricPoints`, and its prime-power
-torsion forms the Tate module `TauCeti.AlgebraicGeometry.AbelianVariety.tateModule`.
+form an abelian group, written additively. For an integer `n` nonzero in `K`, its `n`-torsion
+subgroup is counted in `TauCeti.AlgebraicGeometry.AbelianVariety.natCard_torsionBy_geometricPoints`.
+For a prime `ℓ`, the Tate module `TauCeti.AlgebraicGeometry.AbelianVariety.tateModule` is the
+inverse limit of its `ℓ ^ k`-torsion subgroups under multiplication by `ℓ`.
 -/
 
 public section
