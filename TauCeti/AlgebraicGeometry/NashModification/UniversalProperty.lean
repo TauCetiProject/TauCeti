@@ -31,8 +31,10 @@ In particular, the density hypothesis holds when `Z` is reduced and `g⁻¹(U)` 
   of the given quotient with the pullback of the universal quotient along the lift.
 * `existsUnique_iso_comp_eq_of_isSchemeTheoreticallyDominant_preimage`: uniqueness of the locally
   free quotient.
-* `AlgebraicGeometry.Scheme.Modules.existsUnique_nashModificationLift_of_dense`: the universal
-  property for reduced schemes.
+* `AlgebraicGeometry.Scheme.Modules.existsUnique_iso_comp_eq_of_dense`: quotient uniqueness for
+  reduced schemes.
+* `AlgebraicGeometry.Scheme.Modules.existsUnique_comp_nashModificationToBase_eq_of_dense`: the
+  universal property for reduced schemes.
 
 ## References
 
@@ -202,7 +204,7 @@ include q hq in
 /-- The universal property of the Nash modification: there is a unique morphism over the base
 from a scheme on which the pullback has a locally free rank-`r` quotient and the inverse image
 of the locally free open is scheme-theoretically dense. -/
-theorem existsUnique_nashModificationLift :
+theorem existsUnique_comp_nashModificationToBase_eq :
     ∃! l : Z ⟶ nashModification F r U hF hr, l ≫ nashModificationToBase F r U hF hr = g :=
   ⟨nashModificationLift F r U hF hr g q hq, nashModificationLift_toBase F r U hF hr g q hq,
     fun _ hl ↦ nashModification_hom_ext F r U hF hr g hl
@@ -232,6 +234,20 @@ theorem existsUnique_iso_comp_eq_of_isSchemeTheoreticallyDominant_preimage
 
 end Lift
 
+include hF hr in
+/-- On a reduced scheme with dense inverse image of the locally free open, two locally free
+rank-`r` quotients of `g^* F` differ by a unique isomorphism compatible with the quotient
+projections. -/
+theorem existsUnique_iso_comp_eq_of_dense {Z : Scheme.{u}} [IsReduced Z]
+    (g : Z ⟶ X) (hD : Dense (g ⁻¹ᵁ U : Set Z))
+    {Q Q' : FiniteLocallyFreeSheaf Z} (q : (pullback g).obj F ⟶ Q.obj) [Epi q]
+    (hq : ∀ x, Q.rank x = r) (q' : (pullback g).obj F ⟶ Q'.obj) [Epi q']
+    (hq' : ∀ x, Q'.rank x = r) :
+    ∃! e : Q.obj ≅ Q'.obj, q ≫ e.hom = q' := by
+  have := Opens.isDominant_ι hD
+  have := IsSchemeTheoreticallyDominant.of_isDominant (g ⁻¹ᵁ U).ι
+  exact existsUnique_iso_comp_eq_of_isSchemeTheoreticallyDominant_preimage F r U hF hr g q hq q' hq'
+
 /-- On the locally free open, the universal quotient of the Nash modification is the identity
 quotient of the restriction of `F`. -/
 def nashModificationQuotientRestrictIso :
@@ -245,6 +261,7 @@ def nashModificationQuotientRestrictIso :
     (toNashModification F r U hF hr) (toNashModification_nashModificationToBase F r U hF hr)
 
 /-- The restriction isomorphism on `U` is the pullback of the quotient projection. -/
+@[simp]
 theorem nashModificationQuotientRestrictIso_hom :
     (nashModificationQuotientRestrictIso F r U hF hr).hom =
       (pullbackCongr (toNashModification_nashModificationToBase F r U hF hr).symm).hom.app F ≫
@@ -264,7 +281,7 @@ theorem nashModificationQuotientRestrictIso_hom :
 reduced scheme with dense inverse image of the locally free open, equipped with a locally
 free quotient of the pullback of `F` of rank `r`, admits a unique lift over the base compatible
 with the universal quotient. -/
-theorem existsUnique_nashModificationLift_of_dense {Z : Scheme.{u}} [IsReduced Z]
+theorem existsUnique_comp_nashModificationToBase_eq_of_dense {Z : Scheme.{u}} [IsReduced Z]
     (g : Z ⟶ X) (hD : Dense (g ⁻¹ᵁ U : Set Z))
     {Q : FiniteLocallyFreeSheaf Z} (q : (pullback g).obj F ⟶ Q.obj) [Epi q]
     (hq : ∀ x, Q.rank x = r) :
@@ -276,7 +293,7 @@ theorem existsUnique_nashModificationLift_of_dense {Z : Scheme.{u}} [IsReduced Z
             (pullback l).map (nashModificationQuotientπ F r U hF hr) := by
   have := Opens.isDominant_ι hD
   have := IsSchemeTheoreticallyDominant.of_isDominant (g ⁻¹ᵁ U).ι
-  obtain ⟨l, hl, hu⟩ := existsUnique_nashModificationLift F r U hF hr g q hq
+  obtain ⟨l, hl, hu⟩ := existsUnique_comp_nashModificationToBase_eq F r U hF hr g q hq
   exact ⟨l, ⟨hl, nashModificationQuotientPullbackIso F r U hF hr g q hq l hl,
     comp_nashModificationQuotientPullbackIso_hom F r U hF hr g q hq l hl⟩,
     fun l' ⟨hl', _⟩ ↦ hu l' hl'⟩
