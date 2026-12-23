@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.HermitianPlace.OrthogonalSum
 import TauCeti.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
+import TauCeti.Topology.Algebra.Module.ExtendByZero
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
@@ -154,17 +155,11 @@ theorem lastEntryVector_add (ϱ : ℕ) (E : Matrix μ (κ ⊕ Unit) A) (π : Aˣ
     (ω ω' : κ → A) :
     lastEntryVector ϱ E π t ω + lastEntryVector ϱ E π s ω' =
       lastEntryVector ϱ E π (t + s) (ω + ω') := by
-  have h_inj := injective_inr_comp_inl (μ := μ) ϱ
-  ext i
-  simp only [lastEntryVector_def, Pi.add_apply]
-  by_cases hi : ∃ a, (Sum.inr ∘ Sum.inl : μ → SplitIndex ϱ μ) a = i
-  · obtain ⟨a, rfl⟩ := hi
-    rw [h_inj.extend_apply, h_inj.extend_apply, h_inj.extend_apply, ← Pi.add_apply,
-      ← mulVec_add]
-    congr 2
-    funext b
-    rcases b with b | b <;> simp [mul_add]
-  · simp [Function.extend_apply' _ _ _ hi]
+  simp only [lastEntryVector_def]
+  rw [← Function.extend_add, add_zero, ← mulVec_add, ← Sum.elim_add_add]
+  congr 3
+  ext
+  simp [mul_add]
 
 omit [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
   [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A] [Fintype μ]
@@ -182,16 +177,16 @@ omit [LocallyCompactSpace A] [MeasureSpace A] [ContinuousStar A] [T2Space A]
 /-- The vector with last entry `t` is a continuous function of `t` and `ω`. -/
 theorem continuous_lastEntryVector_uncurry (ϱ : ℕ) (E : Matrix μ (κ ⊕ Unit) A) (π : Aˣ) :
     Continuous fun p : A × (κ → A) ↦ lastEntryVector ϱ E π p.1 p.2 := by
-  have h_inj := injective_inr_comp_inl (μ := μ) ϱ
-  refine continuous_pi fun i ↦ ?_
-  simp only [lastEntryVector_def]
-  by_cases hi : ∃ a, (Sum.inr ∘ Sum.inl : μ → SplitIndex ϱ μ) a = i
-  · obtain ⟨a, rfl⟩ := hi
-    simp only [h_inj.extend_apply, mulVec, dotProduct, Fintype.sum_sum_type, Sum.elim_inl,
-      Sum.elim_inr]
-    fun_prop
-  · simp only [Function.extend_apply' _ _ _ hi]
-    exact continuous_const
+  set v := fun p : A × (κ → A) ↦ Sum.elim p.2 fun _ : Unit ↦ ↑(-(star π)⁻¹ : Aˣ) * p.1
+  have hv : Continuous v := continuous_pi fun i ↦ by
+    rcases i with i | i <;> simp only [v, Sum.elim_inl, Sum.elim_inr] <;> fun_prop
+  have h_eq : (fun p : A × (κ → A) ↦ lastEntryVector ϱ E π p.1 p.2) =
+      Function.ExtendByZero.continuousLinearMap A A (Sum.inr ∘ Sum.inl : μ → SplitIndex ϱ μ) ∘
+        fun p ↦ E *ᵥ v p := by
+    funext p
+    simp [v, lastEntryVector_def]
+  rw [h_eq]
+  exact (ContinuousLinearMap.continuous _).comp (continuous_const.matrix_mulVec hv)
 
 namespace HyperbolicBasis
 
@@ -363,10 +358,7 @@ theorem isClosedEmbedding_lastEntryVector (ϱ : ℕ) {T : Matrix μ μ A}
       funext ((injective_inr_comp_inl ϱ).extend_apply _ _)
     ext i
     simp only [h, mulVec_mulVec, h_left, one_mulVec, Sum.elim_inl]
-  · change Continuous fun ω ↦ lastEntryVector ϱ E π t ω -- eta-expand for `simp`
-    simp only [lastEntryVector_def, ← submatrix_mul_mulVec]
-    refine continuous_const.matrix_mulVec (continuous_pi ?_)
-    rintro (i | i) <;> simp only [Sum.elim_inl, Sum.elim_inr] <;> fun_prop
+  · exact (continuous_lastEntryVector_uncurry ϱ E π).comp (Continuous.prodMk_right t)
 
 omit [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
   [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A] in
