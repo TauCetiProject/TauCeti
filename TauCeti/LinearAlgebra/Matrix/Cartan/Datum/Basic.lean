@@ -484,6 +484,11 @@ lemma coweight_def (lam : X) (i : ι) : D.coweight lam i = D.pairing lam (D.coro
     D.coweight (n • lam) i = n • D.coweight lam i := by
   simp only [coweight_def, map_nsmul, LinearMap.smul_apply]
 
+/-- For a natural number `n` and a weight `λ`, the integers `⟨n λ, hᵢ⟩` are divisible by `n`. -/
+lemma dvd_coweight_nsmul (n : ℕ) (lam : X) (i : ι) : (n : ℤ) ∣ D.coweight (n • lam) i := by
+  rw [coweight_nsmul, nsmul_eq_mul]
+  exact dvd_mul_right _ _
+
 @[simp] lemma coweight_zsmul (n : ℤ) (lam : X) (i : ι) :
     D.coweight (n • lam) i = n • D.coweight lam i := by
   simp only [coweight_def, map_zsmul, LinearMap.smul_apply]
