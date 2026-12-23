@@ -36,13 +36,15 @@ type `A₂` agree.
 
 * `TauCeti.sub_smul_mul_eq_iff`, `TauCeti.mul_sub_smul_eq_iff`: for `u ≠ 0`, the
   relations for `t` are the quantum Serre relations.
-* `TauCeti.quantumDividedPower_mul_quantumDividedPower_of_le`,
-  `TauCeti.quantumDividedPower_mul_quantumDividedPower_of_ge`: the straightening formula, if the
-  quantum factorial of the larger exponent is not zero.
-* `TauCeti.quantumDividedPower_mul_mul_eq_sum_of_le`,
-  `TauCeti.quantumDividedPower_mul_mul_eq_sum_of_ge`: the products `a^(l) b^(m) a^(n)` and
-  `b^(n) a^(m) b^(l)` for `n ≤ m`, if the quantum factorials of `m` and `l + n` are not zero.
-* `TauCeti.quantumDividedPower_mul_mul_quantumDividedPower`: the two monomials that agree.
+* `TauCeti.quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_le`,
+  `TauCeti.quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_ge`: the
+  straightening formula, if the quantum factorial of the larger exponent is not zero.
+* `TauCeti.quantumDividedPower_mul_mul_eq_sum_right_of_mul_eq_smul_mul_add_of_le`,
+  `TauCeti.quantumDividedPower_mul_mul_eq_sum_left_of_mul_eq_smul_mul_add_of_le`: the products
+  `a^(l) b^(m) a^(n)` and `b^(n) a^(m) b^(l)` for `n ≤ m`, if the quantum factorials of `m` and
+  `l + n` are not zero. The straightened pair is on the right, respectively on the left.
+* `TauCeti.quantumDividedPower_mul_mul_quantumDividedPower_of_mul_eq_smul_mul_add`: the two
+  monomials that agree.
 
 ## References
 
@@ -155,8 +157,9 @@ private theorem smul_mul_mul_mul_eq_add (hba : b * a = u • (a * b) + t)
 /-- **Straightening a product of divided powers.** If `b a = u a b + t`, `t a = u⁻¹ a t`,
 `b t = u⁻¹ t b` and `n ≤ m`, and the quantum factorial of `m` is not zero, then
 `b^(m) a^(n) = ∑ₖ u^((m - k)(n - k)) a^(n - k) t^(k) b^(m - k)`, where `k ≤ n`. -/
-theorem quantumDividedPower_mul_quantumDividedPower_of_le (hba : b * a = u • (a * b) + t)
-    (hta : t * a = u⁻¹ • (a * t)) (hbt : b * t = u⁻¹ • (t * b)) {m n : ℕ} (hnm : n ≤ m)
+theorem quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_le
+    (hba : b * a = u • (a * b) + t) (hta : t * a = u⁻¹ • (a * t))
+    (hbt : b * t = u⁻¹ • (t * b)) {m n : ℕ} (hnm : n ≤ m)
     (hm : quantumFactorial u m ≠ 0) :
     quantumDividedPower u b m * quantumDividedPower u a n =
       ∑ k ∈ range (n + 1), u ^ ((m - k) * (n - k)) •
@@ -208,15 +211,16 @@ theorem quantumDividedPower_mul_quantumDividedPower_of_le (hba : b * a = u • (
 /-- **Straightening a product of divided powers**, when the exponent on the left is the smaller. If
 `b a = u a b + t`, `t a = u⁻¹ a t`, `b t = u⁻¹ t b` and `m ≤ n`, and the quantum factorial of `n` is
 not zero, then `b^(m) a^(n) = ∑ₖ u^((m - k)(n - k)) a^(n - k) t^(k) b^(m - k)`, where `k ≤ m`. -/
-theorem quantumDividedPower_mul_quantumDividedPower_of_ge (hba : b * a = u • (a * b) + t)
-    (hta : t * a = u⁻¹ • (a * t)) (hbt : b * t = u⁻¹ • (t * b)) {m n : ℕ} (hmn : m ≤ n)
+theorem quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_ge
+    (hba : b * a = u • (a * b) + t) (hta : t * a = u⁻¹ • (a * t))
+    (hbt : b * t = u⁻¹ • (t * b)) {m n : ℕ} (hmn : m ≤ n)
     (hn : quantumFactorial u n ≠ 0) :
     quantumDividedPower u b m * quantumDividedPower u a n =
       ∑ k ∈ range (m + 1), u ^ ((m - k) * (n - k)) •
         (quantumDividedPower u a (n - k) * quantumDividedPower u t k *
           quantumDividedPower u b (m - k)) := by
   apply MulOpposite.op_injective
-  have h := quantumDividedPower_mul_quantumDividedPower_of_le (u := u)
+  have h := quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_le (u := u)
     (a := MulOpposite.op b) (b := MulOpposite.op a) (t := MulOpposite.op t)
     (by rw [← MulOpposite.op_mul, hba]; simp) (by rw [← MulOpposite.op_mul, hbt]; simp)
     (by rw [← MulOpposite.op_mul, hta]; simp) hmn hn
@@ -228,14 +232,16 @@ theorem quantumDividedPower_mul_quantumDividedPower_of_ge (hba : b * a = u • (
 /-- Suppose `b a = u a b + t`, `t a = u⁻¹ a t`, `b t = u⁻¹ t b` and `n ≤ m`, and the quantum
 factorials of `m` and `l + n` are not zero. Then `a^(l) b^(m) a^(n) =
 ∑ₖ u^((m - k)(n - k)) [l + n - k choose l] a^(l + n - k) t^(k) b^(m - k)`, where `k ≤ n`. -/
-theorem quantumDividedPower_mul_mul_eq_sum_of_le (hba : b * a = u • (a * b) + t)
-    (hta : t * a = u⁻¹ • (a * t)) (hbt : b * t = u⁻¹ • (t * b)) {l m n : ℕ} (hnm : n ≤ m)
+theorem quantumDividedPower_mul_mul_eq_sum_right_of_mul_eq_smul_mul_add_of_le
+    (hba : b * a = u • (a * b) + t) (hta : t * a = u⁻¹ • (a * t))
+    (hbt : b * t = u⁻¹ • (t * b)) {l m n : ℕ} (hnm : n ≤ m)
     (hm : quantumFactorial u m ≠ 0) (hln : quantumFactorial u (l + n) ≠ 0) :
     quantumDividedPower u a l * quantumDividedPower u b m * quantumDividedPower u a n =
       ∑ k ∈ range (n + 1), (u ^ ((m - k) * (n - k)) * quantumBinomial u (l + (n - k)) l) •
         (quantumDividedPower u a (l + (n - k)) * quantumDividedPower u t k *
           quantumDividedPower u b (m - k)) := by
-  rw [mul_assoc, quantumDividedPower_mul_quantumDividedPower_of_le hba hta hbt hnm hm, mul_sum]
+  rw [mul_assoc, quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_le
+    hba hta hbt hnm hm, mul_sum]
   refine sum_congr rfl fun k _ => ?_
   rw [mul_smul_comm, ← mul_assoc, ← mul_assoc, quantumDividedPower_mul_quantumDividedPower a
     (quantumFactorial_ne_zero_of_le (by omega) hln), smul_mul_assoc, smul_mul_assoc, smul_smul]
@@ -243,14 +249,16 @@ theorem quantumDividedPower_mul_mul_eq_sum_of_le (hba : b * a = u • (a * b) + 
 /-- Suppose `b a = u a b + t`, `t a = u⁻¹ a t`, `b t = u⁻¹ t b` and `n ≤ m`, and the quantum
 factorials of `m` and `l + n` are not zero. Then `b^(n) a^(m) b^(l) =
 ∑ₖ u^((m - k)(n - k)) [l + n - k choose l] a^(m - k) t^(k) b^(l + n - k)`, where `k ≤ n`. -/
-theorem quantumDividedPower_mul_mul_eq_sum_of_ge (hba : b * a = u • (a * b) + t)
-    (hta : t * a = u⁻¹ • (a * t)) (hbt : b * t = u⁻¹ • (t * b)) {l m n : ℕ} (hnm : n ≤ m)
+theorem quantumDividedPower_mul_mul_eq_sum_left_of_mul_eq_smul_mul_add_of_le
+    (hba : b * a = u • (a * b) + t) (hta : t * a = u⁻¹ • (a * t))
+    (hbt : b * t = u⁻¹ • (t * b)) {l m n : ℕ} (hnm : n ≤ m)
     (hm : quantumFactorial u m ≠ 0) (hln : quantumFactorial u (l + n) ≠ 0) :
     quantumDividedPower u b n * quantumDividedPower u a m * quantumDividedPower u b l =
       ∑ k ∈ range (n + 1), (u ^ ((m - k) * (n - k)) * quantumBinomial u (l + (n - k)) l) •
         (quantumDividedPower u a (m - k) * quantumDividedPower u t k *
           quantumDividedPower u b (l + (n - k))) := by
-  rw [quantumDividedPower_mul_quantumDividedPower_of_ge hba hta hbt hnm hm, sum_mul]
+  rw [quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_ge
+    hba hta hbt hnm hm, sum_mul]
   refine sum_congr rfl fun k _ => ?_
   have hb := quantumDividedPower_mul_quantumDividedPower (a := n - k) (b := l) b
     (quantumFactorial_ne_zero_of_le (by omega) hln)
@@ -261,14 +269,17 @@ theorem quantumDividedPower_mul_mul_eq_sum_of_ge (hba : b * a = u • (a * b) + 
 /-- **The two monomials that agree.** If `b a = u a b + t`, `t a = u⁻¹ a t` and `b t = u⁻¹ t b`,
 then `a^(l) b^(l + n) a^(n) = b^(n) a^(l + n) b^(l)`. If the quantum factorial of `l + n` is
 zero, both sides are zero. -/
-theorem quantumDividedPower_mul_mul_quantumDividedPower (hba : b * a = u • (a * b) + t)
-    (hta : t * a = u⁻¹ • (a * t)) (hbt : b * t = u⁻¹ • (t * b)) (l n : ℕ) :
+theorem quantumDividedPower_mul_mul_quantumDividedPower_of_mul_eq_smul_mul_add
+    (hba : b * a = u • (a * b) + t) (hta : t * a = u⁻¹ • (a * t))
+    (hbt : b * t = u⁻¹ • (t * b)) (l n : ℕ) :
     quantumDividedPower u a l * quantumDividedPower u b (l + n) * quantumDividedPower u a n =
       quantumDividedPower u b n * quantumDividedPower u a (l + n) * quantumDividedPower u b l := by
   by_cases h : quantumFactorial u (l + n) = 0
   · simp [quantumDividedPower_def _ _ (l + n), h]
-  rw [quantumDividedPower_mul_mul_eq_sum_of_le hba hta hbt (by omega) h h,
-    quantumDividedPower_mul_mul_eq_sum_of_ge hba hta hbt (by omega) h h]
+  rw [quantumDividedPower_mul_mul_eq_sum_right_of_mul_eq_smul_mul_add_of_le
+      hba hta hbt (by omega) h h,
+    quantumDividedPower_mul_mul_eq_sum_left_of_mul_eq_smul_mul_add_of_le
+      hba hta hbt (by omega) h h]
   refine sum_congr rfl fun k hk => ?_
   rw [show l + n - k = l + (n - k) by have := mem_range.1 hk; omega]
 

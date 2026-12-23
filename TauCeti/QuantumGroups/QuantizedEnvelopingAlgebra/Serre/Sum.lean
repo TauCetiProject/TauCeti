@@ -33,9 +33,9 @@ computation behind the coproduct of the quantum Serre relations.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum`: the quantum Serre combination.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreElements D q`: the quantum Serre elements
   `serreSum D q (FreeAlgebra.ι K) i j`, `i ≠ j`, of the free algebra.
-* `TauCeti.QuantizedEnvelopingAlgebra.serreSum_add`: additivity on `q`-commuting families.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum_eq_zero_iff_of_cartan_eq_neg_one`: the quantum Serre
   relation for `aᵢⱼ = -1`, if `[2]_(qᵢ)! ≠ 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.serreSum_add`: additivity on `q`-commuting families.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSumWithCoefficients_mem_graded`: homogeneity.
 * `TauCeti.QuantizedEnvelopingAlgebra.qCommString_serreLength`: the twisted commutator string of
   length `D.serreLength i j` (that is, `1 - aᵢⱼ` for `i ≠ j`) is the quantum Serre combination up
@@ -319,9 +319,7 @@ theorem serreSum_eq_zero_iff_of_cartan_eq_neg_one {A : Type*} [Ring A]
       x i ^ 2 * x j - (q ^ D.symmetrizer i + (q ^ D.symmetrizer i)⁻¹) • (x i * x j * x i) +
         x j * x i ^ 2 = 0 := by
   have hu := sub_inv_ne_zero_of_quantumFactorial_ne_zero two_ne_zero hfac
-  have h2 : quantumFactorial (q ^ D.symmetrizer i) 2 =
-      q ^ D.symmetrizer i + (q ^ D.symmetrizer i)⁻¹ := by
-    simp [quantumFactorial_succ, one_add_one_eq_two, quantumInteger_one hu, quantumInteger_two hu]
+  have h2 := quantumFactorial_two (sq_ne_one_of_quantumFactorial_ne_zero two_ne_zero hfac)
   have h : quantumFactorial (q ^ D.symmetrizer i) 2 • serreSum D q x i j =
       x i ^ 2 * x j - (q ^ D.symmetrizer i + (q ^ D.symmetrizer i)⁻¹) • (x i * x j * x i) +
         x j * x i ^ 2 := by

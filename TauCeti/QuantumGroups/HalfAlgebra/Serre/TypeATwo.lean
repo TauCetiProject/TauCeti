@@ -55,21 +55,12 @@ local notation "θ" => halfGenerator (cartanBraiding D q) (cartanBraiding_symm D
 local notation "qᵢ" => q ^ D.symmetrizer i
 local notation "qⱼ" => q ^ D.symmetrizer j
 
-/-- If `[2]_p! ≠ 0`, then no `u` with `u + u⁻¹ = p + p⁻¹` is zero. -/
-private theorem ne_zero_of_add_inv_eq {p u : K} (h2 : quantumFactorial p 2 ≠ 0)
-    (hu : u + u⁻¹ = p + p⁻¹) : u ≠ 0 := by
-  rintro rfl
-  refine quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero (n := 1) h2 ?_
-  rw [Nat.cast_one, one_add_one_eq_two,
-    quantumInteger_two (sub_inv_ne_zero_of_quantumFactorial_ne_zero two_ne_zero h2), ← hu,
-    inv_zero, add_zero]
-
 /-- Suppose `aᵢⱼ = -1` and `[2]_(qᵢ)! ≠ 0`, and let `u + u⁻¹ = qᵢ + qᵢ⁻¹`, for example `u = qᵢ` or
 `u = qᵢ⁻¹`. Then `t = θⱼ θᵢ - u θᵢ θⱼ` satisfies `t θᵢ = u⁻¹ θᵢ t`. -/
 theorem halfGenerator_sub_smul_mul (hij : D.cartan i j = -1)
     (h2 : quantumFactorial qᵢ 2 ≠ 0) {u : K} (hu : u + u⁻¹ = qᵢ + qᵢ⁻¹) :
     (θ j * θ i - u • (θ i * θ j)) * θ i = u⁻¹ • (θ i * (θ j * θ i - u • (θ i * θ j))) := by
-  rw [sub_smul_mul_eq_iff (ne_zero_of_add_inv_eq h2 hu), hu]
+  rw [sub_smul_mul_eq_iff (ne_zero_of_add_inv_eq_of_quantumFactorial_two_ne_zero h2 hu), hu]
   exact (serreSum_eq_zero_iff_of_cartan_eq_neg_one hij h2).1 (serreSum_halfGenerator_eq_zero
     D q (D.toSymmetrizableDatum.ne_of_cartan_eq_neg_one (by simpa using hij))
     (by rwa [D.serreLength_def, hij]))
@@ -79,7 +70,7 @@ theorem halfGenerator_sub_smul_mul (hij : D.cartan i j = -1)
 theorem halfGenerator_mul_sub_smul (hji : D.cartan j i = -1)
     (h2 : quantumFactorial qⱼ 2 ≠ 0) {u : K} (hu : u + u⁻¹ = qⱼ + qⱼ⁻¹) :
     θ j * (θ j * θ i - u • (θ i * θ j)) = u⁻¹ • ((θ j * θ i - u • (θ i * θ j)) * θ j) := by
-  rw [mul_sub_smul_eq_iff (ne_zero_of_add_inv_eq h2 hu), hu]
+  rw [mul_sub_smul_eq_iff (ne_zero_of_add_inv_eq_of_quantumFactorial_two_ne_zero h2 hu), hu]
   exact (serreSum_eq_zero_iff_of_cartan_eq_neg_one hji h2).1 (serreSum_halfGenerator_eq_zero
     D q (D.toSymmetrizableDatum.ne_of_cartan_eq_neg_one (by simpa using hji))
     (by rwa [D.serreLength_def, hji]))
@@ -103,8 +94,8 @@ theorem quantumDividedPower_halfGenerator_mul_mul (hij : D.cartan i j = -1)
   have hd : D.symmetrizer i = D.symmetrizer j := by
     simpa using D.toSymmetrizableDatum.symmetrizer_eq_of_cartan_eq (i := i) (j := j)
       (by simp [hij, hji]) (by simp [hij])
-  exact quantumDividedPower_mul_mul_quantumDividedPower (t := θ j * θ i - qᵢ • (θ i * θ j))
-    (by abel) (halfGenerator_sub_smul_mul hij h2 rfl)
+  exact quantumDividedPower_mul_mul_quantumDividedPower_of_mul_eq_smul_mul_add
+    (t := θ j * θ i - qᵢ • (θ i * θ j)) (by abel) (halfGenerator_sub_smul_mul hij h2 rfl)
     (halfGenerator_mul_sub_smul hji (hd ▸ h2) (by rw [hd])) l n
 
 end Half
