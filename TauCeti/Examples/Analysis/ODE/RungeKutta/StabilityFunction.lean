@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.Analysis.ODE.RungeKutta.LinearStability
-public import TauCeti.Examples.Analysis.ODE.RungeKutta.Basic
 
 /-!
 # Checks for the stability function
@@ -22,7 +21,7 @@ public import TauCeti.Examples.Analysis.ODE.RungeKutta.Basic
   `b = (1)`, `c = (1)`, has `R z = (1 - z)⁻¹` for `z ≠ 1`, and the junk value `R 1 = 1`, where
   `det (1 - z A) = 0` (`TauCeti.stabilityFunction_implicitEuler`,
   `TauCeti.stabilityFunction_implicitEuler_one`). On the test equation `y' = λ y` on `ℂ` its step
-  is `y / (1 - h λ)`.
+  is `y / (1 - h λ)` for `h λ ≠ 1`.
 * The explicit Euler method has `‖R (-i h)‖ ^ 2 = 1 + h ^ 2`, the energy factor of one step on
   the harmonic oscillator `u' = -i u`.
 -/

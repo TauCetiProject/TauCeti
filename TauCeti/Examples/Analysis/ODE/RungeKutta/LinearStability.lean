@@ -48,7 +48,7 @@ example : heun.stabilityFunction (-21 / 10) = 221 / 200 := by
 /-- The point `1` is not in the stability region of the implicit Euler method, although the junk
 value of the stability function there has norm `1`. -/
 example : (1 : ℂ) ∉ implicitEuler.stabilityRegion ∧ ‖implicitEuler.stabilityFunction 1‖ = 1 := by
-  simp [mem_stabilityRegion_iff]
+  simp
 
 example : implicitEuler.stabilityFunction (-1) = 1 / 2 := by
   rw [stabilityFunction_implicitEuler (by norm_num)]

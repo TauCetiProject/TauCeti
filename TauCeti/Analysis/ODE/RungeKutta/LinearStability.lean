@@ -14,6 +14,7 @@ public import TauCeti.Analysis.ODE.RungeKutta.StabilityFunction
 import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Bornology.BoundedOperation
+import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
 # Stability regions, A-stability and L-stability of Runge–Kutta methods
@@ -23,9 +24,9 @@ current value by its stability function `R (h λ)` (`TauCeti.ButcherTableau.stab
 as long as the stage equations are nonsingular, `det (1 - h λ A) ≠ 0`. The
 **stability region** of a tableau is the set of `z : ℂ` with `det (1 - z A) ≠ 0` and `‖R z‖ ≤ 1`:
 for `h λ` in it the numerical solution of the test equation stays bounded by its initial value,
-and for `h λ` outside it, with `det (1 - h λ A) ≠ 0`, it grows geometrically. The condition on the
-determinant excludes the points where the stage equations of the test equation are singular, at
-which `R` takes the junk value `1`.
+and for a constant step `h` with `‖R (h λ)‖ > 1` it grows geometrically from any nonzero initial
+value. The condition on the determinant excludes the points where the stage equations of the test
+equation are singular, at which `R` takes the junk value `1`.
 
 A tableau is **A-stable** if its stability region contains the closed left half-plane, that is, if
 the method does not amplify any solution of a test equation that the exact flow does not amplify,
@@ -36,8 +37,8 @@ This file proves both facts on the test equation, and computes the stability reg
 explicit Euler, implicit Euler, implicit midpoint and trapezoidal methods: the closed disc of
 radius `1` about `-1`, the exterior of the open disc of radius `1` about `1`, and, for the last
 two, the closed left half-plane. The implicit Euler method is L-stable; the implicit midpoint and
-trapezoidal methods are A-stable but not L-stable, since their common stability function
-`(1 + z/2) / (1 - z/2)` tends to `-1` at infinity.
+trapezoidal methods are A-stable but not L-stable, since their common stability function, equal
+to `(1 + z/2) / (1 - z/2)` for `z ≠ 2`, tends to `-1` at infinity.
 
 ## Main declarations
 
@@ -47,22 +48,22 @@ trapezoidal methods are A-stable but not L-stable, since their common stability 
 
 ## Main results
 
-* `TauCeti.ButcherTableau.oneStepSeq_increment_smul_eq_prod_smul`: on the test equation the
-  numerical solution is `Y n = (∏ m < n, R (h m λ)) • Y 0`.
+* `TauCeti.ButcherTableau.oneStepSeq_increment_smul_eq_prod_smul`: on the test equation, if
+  `det (1 - h m λ A) ≠ 0` for every `m < n`, the numerical solution is
+  `Y n = (∏ m < n, R (h m λ)) • Y 0`.
 * `TauCeti.ButcherTableau.norm_oneStepSeq_increment_smul_le`: if every `h m λ` lies in the
   stability region, then `‖Y n‖ ≤ ‖Y 0‖`.
 * `TauCeti.ButcherTableau.tendsto_norm_oneStepSeq_increment_smul_atTop`: with a constant step
-  `h`, `det (1 - h λ A) ≠ 0` and `‖R (h λ)‖ > 1`, the numerical solution from `Y 0 ≠ 0` is
-  unbounded.
+  `h` and `‖R (h λ)‖ > 1`, the numerical solution from `Y 0 ≠ 0` is unbounded.
 * `TauCeti.stabilityRegion_explicitEuler`: the explicit Euler region is the closed disc
   `‖z + 1‖ ≤ 1`.
 * `TauCeti.stabilityFunction_implicitEuler`, `TauCeti.stabilityRegion_implicitEuler`,
-  `TauCeti.implicitEuler_isLStable`: the implicit Euler method has `R z = (1 - z)⁻¹`, region
-  `1 ≤ ‖z - 1‖`, and is L-stable.
+  `TauCeti.implicitEuler_isLStable`: the implicit Euler method has `R z = (1 - z)⁻¹` for `z ≠ 1`,
+  region `1 ≤ ‖z - 1‖`, and is L-stable.
 * `TauCeti.stabilityFunction_implicitMidpoint`, `TauCeti.stabilityRegion_implicitMidpoint`,
   `TauCeti.implicitMidpoint_isAStable`, `TauCeti.implicitMidpoint_not_isLStable`: the implicit
-  midpoint method has `R z = (1 + z/2) / (1 - z/2)` and region `z.re ≤ 0`; it is A-stable and not
-  L-stable.
+  midpoint method has `R z = (1 + z/2) / (1 - z/2)` for `z ≠ 2` and region `z.re ≤ 0`; it is
+  A-stable and not L-stable.
 * `TauCeti.stabilityFunction_trapezoid`, `TauCeti.stabilityRegion_trapezoid`,
   `TauCeti.trapezoid_isAStable`, `TauCeti.trapezoid_not_isLStable`: the trapezoidal rule has the
   stability function and the region of the implicit midpoint method.
@@ -99,6 +100,7 @@ def IsLStable : Prop :=
 
 variable {T}
 
+@[simp]
 theorem mem_stabilityRegion_iff {z : ℂ} :
     z ∈ T.stabilityRegion ↔
       (1 - z • T.A.map ((↑) : ℝ → ℂ)).det ≠ 0 ∧ ‖T.stabilityFunction z‖ ≤ 1 :=
@@ -126,9 +128,8 @@ theorem not_isLStable_of_tendsto {w : ℂ} (hw : w ≠ 0)
 
 variable (T) in
 /-- The origin lies in every stability region: `R 0 = 1`. -/
-@[simp]
 theorem zero_mem_stabilityRegion : (0 : ℂ) ∈ T.stabilityRegion := by
-  simp [mem_stabilityRegion_iff]
+  simp
 
 /-- For an explicit tableau `det (1 - z A) = 1`, so the stability region is the set where
 `‖R z‖ ≤ 1`. -/
@@ -172,14 +173,15 @@ theorem oneStepSeq_increment_smul_const_eq_pow_smul {h : ℝ}
       T.stabilityFunction (h * lam) ^ n • y₀ := by
   rw [oneStepSeq_increment_smul_eq_prod_smul fun _ _ ↦ hdet, prod_const, card_range]
 
-/-- **Unbounded numerical solutions.** With a constant step `h`, `det (1 - h λ A) ≠ 0` and
-`‖R (h λ)‖ > 1`, the numerical solution of `y' = λ y` from a nonzero initial value tends to
-infinity in norm. -/
+/-- **Unbounded numerical solutions.** With a constant step `h` and `‖R (h λ)‖ > 1`, the
+numerical solution of `y' = λ y` from a nonzero initial value tends to infinity in norm. The
+stage equations are then nonsingular, `det (1 - h λ A) ≠ 0`, since otherwise `R (h λ) = 1`. -/
 theorem tendsto_norm_oneStepSeq_increment_smul_atTop {h : ℝ}
-    (hdet : (1 - ((h : ℂ) * lam) • T.A.map ((↑) : ℝ → ℂ)).det ≠ 0)
     (hR : 1 < ‖T.stabilityFunction (h * lam)‖) (hy₀ : y₀ ≠ 0) :
     Tendsto (fun n ↦ ‖oneStepSeq (T.increment fun _ u ↦ lam • u) t₀ (fun _ ↦ h) y₀ n‖)
       atTop atTop := by
+  have hdet : (1 - ((h : ℂ) * lam) • T.A.map ((↑) : ℝ → ℂ)).det ≠ 0 := fun hdet ↦ by
+    simp [stabilityFunction_of_det_eq_zero _ hdet] at hR
   simp_rw [oneStepSeq_increment_smul_const_eq_pow_smul hdet, norm_smul, norm_pow]
   exact (tendsto_pow_atTop_atTop_of_one_lt hR).atTop_mul_const (norm_pos_iff.mpr hy₀)
 
@@ -212,7 +214,7 @@ theorem det_one_sub_smul_implicitEuler (z : ℂ) :
 theorem stabilityFunction_implicitEuler {z : ℂ} (hz : z ≠ 1) :
     implicitEuler.stabilityFunction z = (1 - z)⁻¹ := by
   have hz' : 1 - z ≠ 0 := sub_ne_zero.mpr hz.symm
-  rw [stabilityFunction_of_stages_one _ (by simpa using hz')]
+  rw [stabilityFunction_of_stages_one]
   simp only [implicitEuler_A, implicitEuler_b, of_apply, cons_val', cons_val_fin_one,
     Complex.ofReal_one, mul_one]
   field_simp
@@ -249,10 +251,7 @@ theorem implicitEuler_isLStable : implicitEuler.IsLStable := by
   refine ⟨fun z (hz : z.re ≤ 0) ↦ ?_, by
     simpa using tendsto_stabilityFunction_implicitEuler.norm⟩
   rw [stabilityRegion_implicitEuler, Set.mem_ofPred_eq]
-  calc (1 : ℝ) ≤ |(z - 1).re| := by
-        rw [Complex.sub_re, Complex.one_re, abs_of_neg (by linarith)]
-        linarith
-    _ ≤ ‖z - 1‖ := Complex.abs_re_le_norm _
+  exact le_of_not_gt fun h ↦ hz.not_gt (re_pos_of_norm_sub_one_lt_one h)
 
 /-- **The implicit Euler method is A-stable.** -/
 theorem implicitEuler_isAStable : implicitEuler.IsAStable :=
@@ -270,8 +269,7 @@ theorem det_one_sub_smul_implicitMidpoint (z : ℂ) :
 `z ≠ 2`. -/
 theorem stabilityFunction_implicitMidpoint {z : ℂ} (hz : z ≠ 2) :
     implicitMidpoint.stabilityFunction z = (1 + z / 2) / (1 - z / 2) := by
-  have hz' : 1 - z / 2 ≠ 0 := fun h ↦ hz (by linear_combination -2 * h)
-  rw [stabilityFunction_of_stages_one _ (by simpa [div_eq_mul_inv] using hz')]
+  rw [stabilityFunction_of_stages_one]
   simp only [implicitMidpoint_A, implicitMidpoint_b, of_apply, cons_val', cons_val_fin_one,
     Complex.ofReal_one, Complex.ofReal_div, Complex.ofReal_ofNat, mul_one]
   field_simp
@@ -288,10 +286,9 @@ theorem stabilityRegion_implicitMidpoint :
   -- `‖1 + w‖² - ‖1 - w‖² = 4 w.re` for `w = z / 2`.
   rw [and_iff_right hz', stabilityFunction_implicitMidpoint hz, norm_div,
     div_le_one (norm_pos_iff.mpr hz'), ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
-    Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply, Complex.normSq_apply]
-  simp only [Complex.add_re, Complex.sub_re, Complex.one_re, Complex.add_im, Complex.sub_im,
-    Complex.one_im, Complex.div_ofNat_re, Complex.div_ofNat_im]
-  constructor <;> intro h <;> nlinarith
+    Complex.sq_norm, Complex.sq_norm, Complex.normSq_add, Complex.normSq_sub, Complex.normSq_one,
+    one_mul, Complex.conj_re, Complex.div_ofNat_re]
+  constructor <;> intro h <;> linarith
 
 /-- **The implicit midpoint method is A-stable.** -/
 theorem implicitMidpoint_isAStable : implicitMidpoint.IsAStable :=

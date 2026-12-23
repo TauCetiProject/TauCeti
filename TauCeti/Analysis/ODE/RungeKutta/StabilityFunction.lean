@@ -268,16 +268,11 @@ theorem det_one_sub_smul_of_stages_one (T : ButcherTableau 1) (z : ℂ) :
   simp [det_unique]
 
 /-- **The stability function of a one-stage tableau** `A = (a)`, `b = (β)`:
-`R z = 1 + z β / (1 - z a)` where `1 - z a ≠ 0`. -/
-theorem stabilityFunction_of_stages_one (T : ButcherTableau 1) {z : ℂ}
-    (hz : 1 - z * T.A 0 0 ≠ 0) :
+`R z = 1 + z β / (1 - z a)`. Where `1 - z a = 0` both sides are the junk value `1`. -/
+theorem stabilityFunction_of_stages_one (T : ButcherTableau 1) (z : ℂ) :
     T.stabilityFunction z = 1 + z * T.b 0 / (1 - z * T.A 0 0) := by
-  rw [stabilityFunction_eq_of_forall_eq (u := fun _ ↦ (1 - z * T.A 0 0)⁻¹)
-    (by rwa [det_one_sub_smul_of_stages_one]) fun i ↦ ?_]
-  · simp [div_eq_mul_inv, mul_assoc]
-  · rw [Subsingleton.elim i 0, Fin.sum_univ_one]
-    field_simp
-    ring
+  simp [stabilityFunction_def, Matrix.inv_subsingleton, Matrix.mulVec_diagonal, Ring.inverse_eq_inv,
+    div_eq_mul_inv, mul_assoc]
 
 /-! ### Explicit tableaux -/
 
