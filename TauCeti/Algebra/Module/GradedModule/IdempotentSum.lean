@@ -108,15 +108,14 @@ theorem mul_mem_idempotentSum {x : B} (hx : x ∈ idempotentSum R e) (b : B) :
 
 /-- Right multiplication by `b` on the sum of the `e μ B`. -/
 def idempotentMulRight (b : B) : idempotentSum R e →ₗ[R] idempotentSum R e :=
-  ((LinearMap.mulRight R b).comp (idempotentSum R e).subtype).codRestrict _ fun x => by
-    rw [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.mulRight_apply]
-    exact mul_mem_idempotentSum x.property b
+  (LinearMap.mulRight R b).restrict fun x hx => by
+    rw [LinearMap.mulRight_apply]
+    exact mul_mem_idempotentSum hx b
 
 @[simp]
 theorem coe_idempotentMulRight (b : B) (x : idempotentSum R e) :
     (idempotentMulRight b x : B) = x * b := by
-  rw [idempotentMulRight, LinearMap.codRestrict_apply, LinearMap.comp_apply,
-    Submodule.subtype_apply, LinearMap.mulRight_apply]
+  rw [idempotentMulRight, LinearMap.coe_restrict_apply, LinearMap.mulRight_apply]
 
 variable (hne : ∀ μ ν, μ ≠ ν → e μ * e ν = 0)
 
@@ -144,13 +143,12 @@ omit [IsScalarTower R B B] in
 theorem coe_decompose_idempotentGrading (x : idempotentSum R e) (μ : X) :
     ((decompose (idempotentGrading R hne).piece x μ : idempotentSum R e) : B) = e μ * x := by
   have h := (idempotentGrading R hne).map_eq_map_decompose (i := μ)
-    ((LinearMap.mulLeft R (e μ)).comp (idempotentSum R e).subtype).toAddMonoidHom
+    ((LinearMap.mulLeft R (e μ)).domRestrict (idempotentSum R e)).toAddMonoidHom
     (fun ν y hy hν => by
-      rw [LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply, Submodule.subtype_apply,
-        LinearMap.mulLeft_apply,
+      rw [LinearMap.toAddMonoidHom_coe, LinearMap.domRestrict_apply, LinearMap.mulLeft_apply,
         ← mem_idempotentPiece.1 ((mem_idempotentGrading_piece hne).1 hy), ← mul_assoc,
         hne _ _ hν.symm, zero_mul]) x
-  simp only [LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply, Submodule.subtype_apply,
+  simp only [LinearMap.toAddMonoidHom_coe, LinearMap.domRestrict_apply,
     LinearMap.mulLeft_apply] at h
   rw [h, mem_idempotentPiece.1 ((mem_idempotentGrading_piece hne).1
     (decompose (idempotentGrading R hne).piece x μ).property)]
