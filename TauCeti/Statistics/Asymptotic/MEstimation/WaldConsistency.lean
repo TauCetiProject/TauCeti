@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.WeakLaw
+public import TauCeti.Probability.StrongLaw
 import TauCeti.MeasureTheory.Integral.TruncatedLog
 import TauCeti.Topology.Semicontinuity.Basic
 
@@ -30,11 +30,12 @@ every `x`. Its positive part is computed in `ℝ≥0∞` so that its integrabili
 condition.
 
 The proof follows Wald. For `θ ≠ θ₀`, the information inequality in the truncated form
-`MeasureTheory.Integrable.integral_max_log_neg_one_lt_zero` gives
+`MeasureTheory.integrable_and_integral_max_log_sub_lt_zero_withDensity` gives
 `∫ max (log (p θ / p θ₀)) (-1) dP₀ < 0`; this needs no integrability of `log p θ` or `log p θ₀`.
 Upper semicontinuity and monotone convergence carry the strict inequality to the supremum over a
 small ball about `θ`. Finitely many such balls cover the compact set `{θ | ε ≤ dist θ θ₀}`, and
-the weak law of large numbers `TauCeti.tendstoInProbability_sampleMean_pi` applied to the
+the weak law of large numbers `TauCeti.Probability.tendstoInProbability_sampleMean_pi` applied
+to the
 finitely many majorants shows that the likelihood ratio on each ball is eventually too small for
 `θhat n` to lie there. If `P₀` has mass less than `1`, the laws `Measure.pi fun _ : Fin n ↦ P₀`
 have total mass tending to `0` and the conclusion holds trivially.
@@ -67,50 +68,6 @@ open scoped Topology ENNReal
 namespace TauCeti
 
 variable {X Θ : Type*} [MeasurableSpace X] {ν : Measure X} {p : Θ → X → ℝ} {θ₀ θ : Θ}
-
-/-- The truncated log-likelihood ratio `max (log (p θ / p θ₀)) (-1)` of a positive density `p θ`
-of mass at most `1` against a positive density `p θ₀` of a probability measure `P₀` is
-`P₀`-integrable and, if the two laws differ, has negative `P₀`-integral. -/
-private theorem integrable_and_integral_max_log_sub_lt_zero (hm : Measurable (p θ))
-    (hm₀ : Measurable (p θ₀)) (hpos : ∀ x, 0 < p θ x) (hpos₀ : ∀ x, 0 < p θ₀ x)
-    [IsProbabilityMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x))]
-    (hnorm : ν.withDensity (fun x ↦ ENNReal.ofReal (p θ x)) univ ≤ 1)
-    (hne : ν.withDensity (fun x ↦ ENNReal.ofReal (p θ x)) ≠
-      ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)) :
-    Integrable (fun x ↦ max (Real.log (p θ x) - Real.log (p θ₀ x)) (-1))
-        (ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)) ∧
-      ∫ x, max (Real.log (p θ x) - Real.log (p θ₀ x)) (-1)
-        ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)) < 0 := by
-  set P₀ := ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x) with hP₀
-  have hm' : Measurable fun x ↦ ENNReal.ofReal (p θ₀ x) := hm₀.ennreal_ofReal
-  have hlt : ∀ᵐ x ∂ν, ENNReal.ofReal (p θ₀ x) < ⊤ := ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top
-  -- The likelihood ratio `y = p θ / p θ₀` has `p θ₀ y = p θ`.
-  have hy (x : X) : (ENNReal.ofReal (p θ₀ x)).toReal • (p θ x / p θ₀ x) = p θ x := by
-    rw [ENNReal.toReal_ofReal (hpos₀ x).le, smul_eq_mul, mul_div_cancel₀ _ (hpos₀ x).ne']
-  have hmass : ∫⁻ x, ENNReal.ofReal (p θ x) ∂ν ≤ 1 := by
-    rwa [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] at hnorm
-  have hint : Integrable (p θ) ν := ⟨hm.aestronglyMeasurable,
-    (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x ↦ (hpos x).le)).2
-      (hmass.trans_lt ENNReal.one_lt_top)⟩
-  have hyint : Integrable (fun x ↦ p θ x / p θ₀ x) P₀ := by
-    rw [hP₀, integrable_withDensity_iff_integrable_smul' hm' hlt]
-    simpa only [hy] using hint
-  have hlog (x : X) : Real.log (p θ x / p θ₀ x) = Real.log (p θ x) - Real.log (p θ₀ x) :=
-    Real.log_div (hpos x).ne' (hpos₀ x).ne'
-  simp only [← hlog]
-  refine ⟨hyint.max_log_neg_one, hyint.integral_max_log_neg_one_lt_zero
-    (ae_of_all _ fun x ↦ div_pos (hpos x) (hpos₀ x)) ?_ fun h ↦ hne ?_⟩
-  · rw [hP₀, integral_withDensity_eq_integral_toReal_smul hm' hlt]
-    simp only [hy, probReal_univ]
-    rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun x ↦ (hpos x).le)
-      hm.aestronglyMeasurable]
-    exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hmass)
-  · refine withDensity_congr_ae ?_
-    rw [hP₀, EventuallyEq, ae_withDensity_iff hm'] at h
-    filter_upwards [h] with x hx
-    have h1 := hx (ENNReal.ofReal_pos.2 (hpos₀ x)).ne'
-    rw [Pi.one_apply, div_eq_one_iff_eq (hpos₀ x).ne'] at h1
-    rw [h1]
 
 omit [MeasurableSpace X] in
 /-- Where `θ ↦ log p θ x` is upper semicontinuous on the compact `Θ`, the log-likelihood ratios
@@ -218,10 +175,10 @@ private theorem exists_ball_integral_lt_zero [MetricSpace Θ] [CompactSpace Θ]
     have hθ : UpperSemicontinuousAt (fun θ' ↦ Real.log (p θ' x) - Real.log (p θ₀ x)) θ := by
       simpa only [sub_eq_add_neg] using
         (hx.upperSemicontinuousAt θ).add upperSemicontinuousAt_const
-    exact (UpperSemicontinuousAt.tendsto_iSup_of_tendsto_smallSets hθ hshrink
+    exact (UpperSemicontinuousAt.tendsto_ciSup_of_tendsto_smallSets hθ hshrink
       (Eventually.of_forall fun k ↦ Metric.mem_ball_self (hr0 k))).max tendsto_const_nhds
   obtain ⟨hgi, hglt⟩ :=
-    integrable_and_integral_max_log_sub_lt_zero hm hm₀ hpos hpos₀ hnorm hne
+    integrable_and_integral_max_log_sub_lt_zero_withDensity hm hm₀ hpos hpos₀ hnorm hne
   obtain ⟨k, hk⟩ := ((integral_tendsto_of_tendsto_of_antitone hZi hgi hanti hlim).eventually
     (gt_mem_nhds hglt)).exists
   refine ⟨r k, hr0 k, Z k, hZi k, hk, ?_⟩
@@ -254,7 +211,7 @@ private theorem tendsto_measure_of_mem_ball [PseudoMetricSpace Θ] {P₀ : Measu
         {y | γ θ ≤ dist ((n : ℝ)⁻¹ • ∑ i, W θ (y i)) (∫ x, W θ x ∂P₀)} +
       (Measure.pi fun _ : Fin n ↦ P₀) {y | γ θ ≤ dist (R n y / n) 0})) atTop (𝓝 0) := by
     simpa only [add_zero, Finset.sum_const_zero] using tendsto_finsetSum t fun θ hθ ↦
-      (tendstoInProbability_iff_dist.1 (tendstoInProbability_sampleMean_pi P₀
+      (tendstoInProbability_iff_dist.1 (Probability.tendstoInProbability_sampleMean_pi P₀
         (hWi θ hθ)) _ (hγ0 θ hθ)).add (tendstoInProbability_iff_dist.1 hR _ (hγ0 θ hθ))
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbound
     (fun _ ↦ zero_le) fun n ↦ ?_

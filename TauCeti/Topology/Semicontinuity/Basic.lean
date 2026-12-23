@@ -44,7 +44,7 @@ attains its supremum.
 
 If `f` is upper semicontinuous at `x` and the sets `s i` shrink to `x`, eventually containing it,
 then the suprema of `f` over the `s i` tend to `f x`
-(`UpperSemicontinuousAt.tendsto_iSup_of_tendsto_smallSets`).
+(`UpperSemicontinuousAt.tendsto_ciSup_of_tendsto_smallSets`).
 -/
 
 public section
@@ -206,7 +206,7 @@ variable {X β ι : Type*} [TopologicalSpace X] [ConditionallyCompleteLinearOrde
 containing `x`. Then the suprema of `f` over the `s i` tend to `f x`. The supremum is the
 conditionally complete one over the subtype `s i`; its junk value for a set on which `f` is
 unbounded above does not occur eventually. -/
-theorem tendsto_iSup_of_tendsto_smallSets {f : X → β} {x : X} (hf : UpperSemicontinuousAt f x)
+theorem tendsto_ciSup_of_tendsto_smallSets {f : X → β} {x : X} (hf : UpperSemicontinuousAt f x)
     {l : Filter ι} {s : ι → Set X} (hs : Tendsto s l (𝓝 x).smallSets)
     (hx : ∀ᶠ i in l, x ∈ s i) : Tendsto (fun i ↦ ⨆ y : s i, f y) l (𝓝 (f x)) := by
   have hlt (b : β) (hb : f x < b) : ∀ᶠ i in l, ∀ y ∈ s i, f y < b :=
