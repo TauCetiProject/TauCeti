@@ -124,8 +124,7 @@ theorem exists_monotone_Ioc_iUnion_eq_compl_botSet {R : Type*} [LinearOrder R] [
     ∃ u v : ℕ → R, Monotone (fun n ↦ Ioc (u n) (v n)) ∧ ⋃ n, Ioc (u n) (v n) = botSetᶜ := by
   obtain ⟨u, hu_anti, hu⟩ := exists_seq_antitone_tendsto_atTop_atBot R
   obtain ⟨v, hv_mono, hv⟩ := exists_seq_monotone_tendsto_atTop_atTop R
-  refine ⟨u, v, fun n m h ↦ Ioc_subset_Ioc (hu_anti h) (hv_mono h),
-    Subset.antisymm ?_ fun x hx ↦ ?_⟩
+  refine ⟨u, v, hu_anti.Ioc hv_mono, Subset.antisymm ?_ fun x hx ↦ ?_⟩
   · exact iUnion_subset fun n x hx ↦ notMem_botSet_of_lt hx.1
   · obtain ⟨y, hy⟩ : ∃ y, y < x := by simpa [botSet, IsBot] using hx
     obtain ⟨n, hnu, hnv⟩ := ((hu.eventually_le_atBot y).and (hv.eventually_ge_atTop x)).exists

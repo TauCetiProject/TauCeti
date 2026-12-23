@@ -86,6 +86,8 @@ later martingale increment has mean zero when the product is integrable
 `MeasureTheory.Martingale.integral_bilin_sub_eq_zero`. Martingale values inherit deterministic
 norm bounds and, for `p ≥ 1`, Lᵖ integrability from later values
 (`MeasureTheory.Martingale.ae_norm_le_of_le`, `MeasureTheory.Martingale.memLp_of_le`).
+If two processes differ by a martingale and the first has strongly measurable values, so does the
+second (`MeasureTheory.Martingale.stronglyMeasurable_of_sub`).
 A martingale value vanishes a.e. at any date whose filtration trim is not sigma-finite
 (`MeasureTheory.Martingale.ae_eq_zero_of_not_sigmaFinite`).
 Shorter increments with the same starting date inherit deterministic norm bounds
@@ -469,6 +471,13 @@ theorem Martingale.exists_finiteDimensional_martingale {𝕜 : Type*} [RCLike �
 theorem Martingale.memLp_of_le (hX : Martingale X ℱ μ) {i j : ι} (hij : i ≤ j)
     {p : ℝ≥0∞} (hp : 1 ≤ p) (hj : MemLp (X j) p μ) : MemLp (X i) p μ :=
   (hj.condExp (m := ℱ i) hp).ae_eq (hX.condExp_ae_eq hij)
+
+omit [CompleteSpace E] in
+/-- If two processes differ by a martingale and the first has strongly measurable values, then so
+does the second. Neither process needs to be adapted. -/
+theorem Martingale.stronglyMeasurable_of_sub {A B : ι → Ω → E} (hAB : Martingale (A - B) ℱ μ)
+    (hA : ∀ t, StronglyMeasurable (A t)) (t : ι) : StronglyMeasurable (B t) := by
+  simpa using (hA t).sub ((hAB.stronglyMeasurable t).mono (ℱ.le t))
 
 omit [CompleteSpace E] in
 /-- A martingale value vanishes almost everywhere if the measure trimmed to the filtration at
