@@ -7,9 +7,13 @@ module
 
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Basic
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.Limits.BaseChange
+import TauCeti.AlgebraicGeometry.Limits.Descent
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 import TauCeti.AlgebraicGeometry.Pullback.Over
 
 /-!
@@ -31,6 +35,15 @@ images of `K` and `L` in the base change of `X` to the limit already holds in th
 `X` to some `Dⱼ` (`IsLimit.exists_comap_le_comap`, `IsLimit.exists_comap_eq_comap`). These are the
 statements through which scheme-theoretic conditions, such as level structures, spread out.
 
+Closed subschemes of finite presentation themselves spread out. Let `J` be an ideal sheaf on the
+limit `S` whose closed subscheme `V(J) ⟶ S` is locally of finite presentation, and let some member
+`Dᵢ` be quasi-compact and quasi-separated. Then `V(J)` is the base change of a scheme `Y` of finite
+presentation over some `Dₖ` (`IsLimit.exists_isPullback_of_finitePresentation`, Stacks 01ZM), the
+morphism `Y ⟶ Dₖ` becomes a closed immersion over some later `Dₗ`, and `J` is the inverse image of
+the ideal sheaf of `Y ×_{Dₖ} Dₗ ⟶ Dₗ` (`IsLimit.exists_comap_π_app_eq`). Applied to the diagram
+`j ↦ Dⱼ ×_{Dᵢ} X`, this gives the same statement for ideal sheaves on `X ×_{Dᵢ} S`, for `X`
+quasi-compact and quasi-separated over `Dᵢ` (`IsLimit.exists_comap_mapSnd_eq`).
+
 ## Main results
 
 * `CategoryTheory.Limits.IsLimit.exists_isClosedImmersion_baseChange`: closed immersions over the
@@ -39,6 +52,10 @@ statements through which scheme-theoretic conditions, such as level structures, 
   subschemes spread out.
 * `CategoryTheory.Limits.IsLimit.exists_comap_eq_comap`: equalities of finitely presented closed
   subschemes spread out.
+* `CategoryTheory.Limits.IsLimit.exists_comap_π_app_eq`: a closed subscheme of finite presentation
+  of the limit is the inverse image of one of finite presentation of some member.
+* `CategoryTheory.Limits.IsLimit.exists_comap_mapSnd_eq`: the same for closed subschemes of
+  `X ×_{Dᵢ} S`.
 
 ## References
 
@@ -197,6 +214,96 @@ theorem exists_comap_eq_comap [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffin
   refine ⟨k, a ≫ g₁, le_antisymm (comap_le_comap_comp p g₁ a h₁) ?_⟩
   rw [hab]
   exact comap_le_comap_comp p g₂ b h₂
+
+include hc in
+/-- **Closed subschemes of finite presentation spread out.** Let `S = lim Dⱼ` be a cofiltered limit
+of schemes with affine transition maps and a quasi-compact quasi-separated member `Dᵢ`, and let `J`
+be an ideal sheaf on `S` whose closed subscheme `V(J) ⟶ S` is locally of finite presentation. Then
+`J` is the inverse image of an ideal sheaf `K` on some `Dⱼ`, `j ⟶ i`, whose closed subscheme
+`V(K) ⟶ Dⱼ` is locally of finite presentation. -/
+theorem exists_comap_π_app_eq [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)]
+    [CompactSpace (D.obj i)] [QuasiSeparatedSpace (D.obj i)] (J : c.pt.IdealSheafData)
+    [LocallyOfFinitePresentation J.subschemeι] :
+    ∃ (j : I) (_ : j ⟶ i) (K : (D.obj j).IdealSheafData),
+      LocallyOfFinitePresentation K.subschemeι ∧ K.comap (c.π.app j) = J := by
+  -- `V(J)` is the base change of a scheme `Y` of finite presentation over some `Dₖ` (Stacks 01ZM).
+  obtain ⟨k, a, Y, q, _, _, _, b, hsq⟩ :=
+    hc.exists_isPullback_of_finitePresentation i J.subschemeι
+  have : CompactSpace (D.obj k) := QuasiCompact.compactSpace_of_compactSpace (D.map a)
+  have : QuasiSeparatedSpace (D.obj k) := quasiSeparatedSpace_of_quasiSeparated (D.map a)
+  have : CompactSpace Y := QuasiCompact.compactSpace_of_compactSpace q
+  have : QuasiSeparatedSpace Y := quasiSeparatedSpace_of_quasiSeparated q
+  have : CompactSpace (Over.mk q).left := ‹CompactSpace Y›
+  have : QuasiSeparatedSpace (Over.mk q).left := ‹QuasiSeparatedSpace Y›
+  have : CompactSpace (Over.mk (𝟙 (D.obj k))).left := ‹CompactSpace (D.obj k)›
+  have : QuasiSeparatedSpace (Over.mk (𝟙 (D.obj k))).left := ‹QuasiSeparatedSpace (D.obj k)›
+  let q₀ : Over.mk q ⟶ Over.mk (𝟙 (D.obj k)) := Over.homMk q
+  have : LocallyOfFiniteType q₀.left := inferInstanceAs (LocallyOfFiniteType q)
+  -- Over `Dₗ`, the base change of `q₀` followed by the isomorphism `Dₗ ×_{Dₖ} Dₖ ≅ Dₗ` is the
+  -- second projection `Y ×_{Dₖ} Dₗ ⟶ Dₗ`.
+  have hsnd {T : Scheme.{u}} (t : T ⟶ D.obj k) :
+      ((Over.pullback t).map q₀).left ≫ pullback.snd (𝟙 _) t = pullback.snd q t := by
+    simp [q₀]
+  -- Over the limit, this projection is the closed immersion `V(J) ⟶ S`, so over some `Dₗ` the
+  -- model `Y ×_{Dₖ} Dₗ ⟶ Dₗ` is a closed immersion (Stacks 01ZP).
+  have hq : IsClosedImmersion ((Over.pullback (c.π.app k)).map q₀).left := by
+    rw [← MorphismProperty.cancel_right_of_respectsIso @IsClosedImmersion _
+      (pullback.snd (𝟙 _) (c.π.app k)), hsnd, ← hsq.isoPullback_inv_snd,
+      MorphismProperty.cancel_left_of_respectsIso @IsClosedImmersion]
+    infer_instance
+  obtain ⟨l, t, ht⟩ := hc.exists_isClosedImmersion_baseChange q₀ hq
+  have : IsClosedImmersion (pullback.snd q (D.map t)) := by
+    rw [← hsnd]
+    infer_instance
+  refine ⟨l, t ≫ a, (pullback.snd q (D.map t)).ker, ?_, ?_⟩
+  · -- `V(K)` is isomorphic to `Y ×_{Dₖ} Dₗ`, a base change of `q`.
+    rw [← MorphismProperty.cancel_left_of_respectsIso @LocallyOfFinitePresentation
+      (pullback.snd q (D.map t)).toImage, Scheme.Hom.toImage_imageι]
+    infer_instance
+  · -- `V(J) ⟶ S` is the base change of `Y ×_{Dₖ} Dₗ ⟶ Dₗ` along `S ⟶ Dₗ`.
+    have hw : c.π.app l ≫ D.map t = c.π.app k := c.w t
+    have h₁ : IsPullback (pullback.lift b (J.subschemeι ≫ c.π.app l)
+        (by rw [Category.assoc, hw, hsq.w]) ≫ pullback.fst q (D.map t)) J.subschemeι q
+        (c.π.app l ≫ D.map t) := by
+      rw [pullback.lift_fst, hw]
+      exact hsq
+    rw [← Scheme.IdealSheafData.ker_eq_comap_of_isPullback _
+      (IsPullback.of_right h₁ (pullback.lift_snd _ _ _) (.of_hasPullback _ _)).flip,
+      Scheme.IdealSheafData.ker_subschemeι]
+
+include hc in
+/-- **Closed subschemes of finite presentation spread out**, relative to a member. Let `S = lim Dⱼ`
+be a cofiltered limit of schemes with affine transition maps, `Dᵢ` a quasi-compact quasi-separated
+member, and `X` a scheme quasi-compact and quasi-separated over `Dᵢ`. Every ideal sheaf `J` on
+`X ×_{Dᵢ} S` whose closed subscheme `V(J) ⟶ X ×_{Dᵢ} S` is locally of finite presentation is the
+inverse image, along `X ×_{Dᵢ} S ⟶ X ×_{Dᵢ} Dⱼ`, of an ideal sheaf `K` on `X ×_{Dᵢ} Dⱼ` for some
+`j ⟶ i`, whose closed subscheme `V(K) ⟶ X ×_{Dᵢ} Dⱼ` is locally of finite presentation. -/
+theorem exists_comap_mapSnd_eq [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)]
+    [CompactSpace (D.obj i)] [QuasiSeparatedSpace (D.obj i)] [QuasiCompact p] [QuasiSeparated p]
+    (J : (pullback p (c.π.app i)).IdealSheafData) [LocallyOfFinitePresentation J.subschemeι] :
+    ∃ (j : I) (g : j ⟶ i) (K : (pullback p (D.map g)).IdealSheafData),
+      LocallyOfFinitePresentation K.subschemeι ∧
+        K.comap (pullback.mapSnd p (D.map g) (c.π.app i) (c.π.app j) (c.w g)) = J := by
+  -- Apply the absolute statement to the diagram `j ↦ Dⱼ ×_{Dᵢ} X` over `i`, with limit
+  -- `S ×_{Dᵢ} X`.
+  let e₀ : Over i := Over.mk (𝟙 i)
+  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace p
+  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated p
+  have : CompactSpace ((D.pullbackOver p).obj e₀) :=
+    QuasiCompact.compactSpace_of_compactSpace (pullback.snd (D.map e₀.hom) p)
+  have : QuasiSeparatedSpace ((D.pullbackOver p).obj e₀) :=
+    quasiSeparatedSpace_of_quasiSeparated (pullback.snd (D.map e₀.hom) p)
+  obtain ⟨k, -, K, hK, hKJ⟩ := (hc.pullbackOver p).exists_comap_π_app_eq (i := e₀)
+    (J.comap (pullbackSymmetry (c.π.app i) p).hom)
+  refine ⟨k.left, k.hom, K.comap (pullbackSymmetry p (D.map k.hom)).hom, inferInstance, ?_⟩
+  have e : pullback.mapSnd p (D.map k.hom) (c.π.app i) (c.π.app k.left) (c.w k.hom) ≫
+      (pullbackSymmetry p (D.map k.hom)).hom =
+        (pullbackSymmetry p (c.π.app i)).hom ≫ (c.pullbackOver p).π.app k := by
+    apply pullback.hom_ext <;> simp
+  rw [← Scheme.IdealSheafData.comap_comp, e, Scheme.IdealSheafData.comap_comp, hKJ,
+    ← Scheme.IdealSheafData.comap_comp]
+  convert Scheme.IdealSheafData.comap_id J
+  apply pullback.hom_ext <;> simp
 
 end IdealSheaf
 
