@@ -222,7 +222,7 @@ theorem IsMorse.exists_regular_sublevel_isColimit_singularHomology (hf : IsMorse
   refine ⟨a, hmono.monotone, hreg, fun j ↦ hKa j ▸ K.isCompact j, fun R n ↦ ⟨?_⟩⟩
   -- The regular sublevels `{f ≤ a j}` and their inclusions into `M` form a cocone of embeddings,
   -- and every compact subset of `M` lies in one of them.
-  exact isColimitMapCoconeSingularHomology R n _ (fun _ ↦ IsEmbedding.subtypeVal) fun L hL ↦ by
+  exact isColimitMapCoconeSingularHomology R n _ (fun _ ↦ IsEmbedding.subtypeVal) fun L hL _ ↦ by
     obtain ⟨j, hj⟩ := K.exists_superset_of_isCompact hL
     exact ⟨j, fun x hx ↦ ⟨⟨x, by simpa [hKa j] using hj hx⟩, rfl⟩⟩
 

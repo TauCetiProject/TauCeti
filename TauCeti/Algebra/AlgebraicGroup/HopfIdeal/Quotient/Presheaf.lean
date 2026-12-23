@@ -219,6 +219,19 @@ theorem pointwiseQuotientProjection_app (H : _root_.CommHopfAlgCat.{v} R)
         eqToHom (pointwiseQuotientFunctor_obj H I hI A).symm :=
   (rfl)
 
+/-- Two points have the same class in the pointwise quotient exactly when they lie in the same left
+coset of the subgroup. -/
+theorem pointwiseQuotientProjection_app_eq_iff (H : _root_.CommHopfAlgCat.{v} R)
+    (I : HopfIdeal R H) (hI : I.IsNormal) (A : CommAlgCat.{w} R)
+    (g g' : HopfAlgebra.points (R := R) (H := H) A) :
+    (pointwiseQuotientProjection H I hI).app A g = (pointwiseQuotientProjection H I hI).app A g' ↔
+      g⁻¹ * g' ∈ quotientPointsSubgroup H I A := by
+  let _ : (quotientPointsSubgroup H I A).Normal :=
+    quotientPointsSubgroup_normal H I hI A
+  -- The projection is the quotient map followed by the transport `eqToHom` along an equality of
+  -- groups that holds by definition.
+  exact QuotientGroup.eq
+
 /-- A homomorphism from ambient points which kills the normal subgroup descends to the pointwise
 quotient group. -/
 noncomputable def pointwiseQuotientLift (H : _root_.CommHopfAlgCat.{v} R)

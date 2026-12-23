@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.Data.Nat.ChineseRemainder
-import TauCeti.Data.ZMod.Divisibility
+import TauCeti.Data.ZMod.ChineseRemainder
 import TauCeti.RingTheory.RootsOfUnity.Coprime
 
 /-!
@@ -255,7 +255,7 @@ theorem eq_cyclotomicTransitionExponent_prime_mul_iff {p m : ℕ} (hp : p.Prime)
       x.val ≡ p [MOD p ^ (m.factorization p + 1)] ∧ x.val ≡ 1 [MOD ordCompl[p] m] := by
   have : NeZero (p * m) := ⟨mul_ne_zero hp.ne_zero hm⟩
   have hfac (q : ℕ) : (p * m).factorization q = p.factorization q + m.factorization q := by
-    rw [Nat.factorization_mul hp.ne_zero hm, Finsupp.add_apply]
+    rw [Nat.factorization_mul hp.ne_zero hm, add_apply]
   have hself : (p * m).factorization p = m.factorization p + 1 := by
     rw [hfac, hp.factorization_self, add_comm]
   have hother {q : ℕ} (hq : q ≠ p) : (p * m).factorization q = m.factorization q := by

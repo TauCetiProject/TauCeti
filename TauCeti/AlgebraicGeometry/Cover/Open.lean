@@ -25,6 +25,8 @@ A morphism into a binary coproduct `A ⨿ B` factors through `A` or through `B` 
 open cover of its source. Lifts along a jointly monic pair glue along an open cover. Morphisms of
 `S`-schemes, and of their base changes, are determined by their restrictions to an open cover of
 `S`.
+Morphisms out of a scheme are determined by their restrictions to the spectra of the members of
+a cover by affine opens.
 
 ## Main results
 
@@ -34,6 +36,8 @@ open cover of its source. Lifts along a jointly monic pair glue along an open co
   whose images under a morphism from `Spec R` lie in affine opens cover `Spec R`.
 * `AlgebraicGeometry.Scheme.Hom.exists_openCover_coprod`: a morphism `T ⟶ A ⨿ B` factors
   through `A` or through `B` on each member of an open cover of `T`.
+* `AlgebraicGeometry.Scheme.Cover.isPullback_pullbackHom`: each member of the pullback cover
+  forms a cartesian square with the corresponding member of the original cover.
 * `AlgebraicGeometry.Scheme.OpenCover.exists_lift_of_jointlyMono₂`: for a jointly monic pair
   `t, s : R ⟶ U`, a pair of morphisms `T ⟶ U` lifts to `R` once it lifts on an open cover of `T`.
 * `AlgebraicGeometry.Scheme.OpenCover.pullback₁_f_eq_counit_app_left`: the inclusions of the
@@ -42,6 +46,10 @@ open cover of its source. Lifts along a jointly monic pair glue along an open co
   `Y` agree once they agree on the restrictions `Y ×_S 𝒰.X i ⟶ Y` to an open cover `𝒰` of `S`.
 * `AlgebraicGeometry.Scheme.OpenCover.pullback_hom_ext_of_counit`: the same for morphisms out of
   a base change `Y ×_S η`, tested on the base changes of the restrictions of `Y`.
+* `AlgebraicGeometry.Scheme.hom_ext_of_isOpenCover_fromSpec`: morphisms out of a scheme `Y` agree
+  once they agree on `Spec Γ(Y, U i)` for a family of affine opens `U i` covering `Y`.
+* `AlgebraicGeometry.Scheme.hom_ext_of_fromSpec`: morphisms out of a scheme `Y` agree once they
+  agree on `Spec Γ(Y, U)` for every affine open `U` of `Y`.
 -/
 
 public section
@@ -89,6 +97,19 @@ theorem exists_openCover_coprod {T A B : Scheme.{u}} (r : T ⟶ A ⨿ B) :
     · exact .inr ⟨pullback.snd _ _, pullback.condition⟩⟩
 
 end AlgebraicGeometry.Scheme.Hom
+
+/-- Each member of the pullback of a cover along `f` is the fibre product along `f` of
+the corresponding member of the original cover. -/
+theorem AlgebraicGeometry.Scheme.Cover.isPullback_pullbackHom {X Y : Scheme.{u}}
+    {P : MorphismProperty Scheme.{u}} [P.IsStableUnderBaseChange]
+    [IsJointlySurjectivePreserving P] (𝒰 : X.Cover.{v} (precoverage P)) (f : Y ⟶ X)
+    (i : 𝒰.I₀) :
+    IsPullback ((𝒰.pullback₁ f).f i) (𝒰.pullbackHom f i) f (𝒰.f i) := by
+  -- The first projection is a component of the underlying hypercover, while the
+  -- second is the scheme cover's map back to the original member.
+  dsimp only [Precoverage.ZeroHypercover.pullback₁_toPreZeroHypercover,
+    PreZeroHypercover.pullback₁_f, Scheme.Cover.pullbackHom]
+  exact IsPullback.of_hasPullback _ _
 
 namespace AlgebraicGeometry.Scheme.OpenCover
 
@@ -161,6 +182,27 @@ theorem pullback_hom_ext_of_counit {η S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) 
   rw [← hm, Category.assoc, Category.assoc, ← Over.comp_left, ← Over.comp_left, h i]
 
 end AlgebraicGeometry.Scheme.OpenCover
+
+namespace AlgebraicGeometry.Scheme
+
+/-- Morphisms out of a scheme `Y` agree when they agree on `Spec Γ(Y, U i)` for a family of affine
+opens `U i` covering `Y`. -/
+theorem hom_ext_of_isOpenCover_fromSpec {Y Z : Scheme.{u}} {f g : Y ⟶ Z} {ι : Type*}
+    {U : ι → Y.affineOpens} (hU : TopologicalSpace.IsOpenCover fun i ↦ (U i).val)
+    (h : ∀ i, (U i).property.fromSpec ≫ f = (U i).property.fromSpec ≫ g) : f = g := by
+  refine (Y.openCoverOfIsOpenCover _ hU).hom_ext _ _ fun i ↦ ?_
+  have hi : (U i).val.ι ≫ f = (U i).val.ι ≫ g := by
+    rw [← (U i).property.isoSpec_hom_fromSpec, Category.assoc, Category.assoc, h i]
+  -- The map of the cover at `i` is `(U i).ι`; the dependent source object blocks `rw`.
+  exact Scheme.openCoverOfIsOpenCover_f Y _ hU i ▸ hi
+
+/-- Morphisms out of a scheme `Y` agree when they agree on `Spec Γ(Y, U)` for every affine open
+`U` of `Y`. -/
+theorem hom_ext_of_fromSpec {Y Z : Scheme.{u}} {f g : Y ⟶ Z}
+    (h : ∀ U : Y.affineOpens, U.property.fromSpec ≫ f = U.property.fromSpec ≫ g) : f = g :=
+  hom_ext_of_isOpenCover_fromSpec Y.isBasis_affineOpens.isOpenCover h
+
+end AlgebraicGeometry.Scheme
 
 namespace TauCeti.AlgebraicGeometry.Spec
 

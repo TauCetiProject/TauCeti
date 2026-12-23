@@ -132,8 +132,8 @@ private theorem abs_qPochhammer_div_sub_le {x G b : ℝ} (hx₀ : 0 < x) (hx₁ 
     (mul_le_of_le_one_right hy₀.le (pow_le_one₀ hy₀.le (by linarith))).trans_lt (by linarith)
   have hEN : qPochhammer y y (r + m) = qPochhammer y y h * U := by
     rw [← qPochhammer_add, Nat.add_sub_cancel' (hhr.trans (Nat.le_add_right r m))]
-  have hE₀ : 0 < qPochhammer y y h := qPochhammer_pos hy₀.le (by linarith) hy₀.le (by linarith) h
-  have hU₀ : 0 < U := qPochhammer_pos (by positivity) hyh hy₀.le (by linarith) _
+  have hE₀ : 0 < qPochhammer y y h := qPochhammer_pos (by linarith) hy₀.le (by linarith) h
+  have hU₀ : 0 < U := qPochhammer_pos hyh hy₀.le (by linarith) _
   -- the tails `T` and `U` of the two products are close to one
   have hT : 1 - T ≤ x ^ r := by
     have h₁ := one_sub_div_le_qPochhammer (by positivity) hxr hx₀.le (by linarith) m
@@ -149,9 +149,9 @@ private theorem abs_qPochhammer_div_sub_le {x G b : ℝ} (hx₀ : 0 < x) (hx₁ 
     linarith
   rw [qPochhammer_add, hEN, show qPochhammer x x r * T / (qPochhammer y y h * U * G) =
     qPochhammer x x r / (qPochhammer y y h * G) * T / U by field_simp]
-  exact abs_sub_mul_div_le (div_nonneg (qPochhammer_nonneg hx₀.le (by linarith) hx₀.le
+  exact abs_sub_mul_div_le (div_nonneg (qPochhammer_nonneg (by linarith) hx₀.le
     (by linarith) r) (mul_nonneg hE₀.le hG.le)) hP₁
-    (qPochhammer_nonneg (by positivity) hxr hx₀.le (by linarith) m)
+    (qPochhammer_nonneg hxr hx₀.le (by linarith) m)
     (qPochhammer_le_one (by positivity) hxr hx₀.le (by linarith) m) hU₀
     (qPochhammer_le_one (by positivity) hyh.le hy₀.le (by linarith) _) hT (by positivity)
     ((pow_le_of_le_one hy₀.le (by linarith) h.succ_ne_zero).trans hy₁) hU hb₁ hb₂

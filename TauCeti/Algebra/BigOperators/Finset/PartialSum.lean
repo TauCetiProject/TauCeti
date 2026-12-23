@@ -40,6 +40,8 @@ This file contains basic facts about finite partial sums.
   over the first indices, and prefix sums of a reversed tuple are suffix sums.
 * `TauCeti.prefixSum_comp_rev_eq_sum_sub`: a reversed prefix sum is the total minus the
   complementary prefix sum.
+* `TauCeti.prefixSum_neg_comp_rev`: a prefix sum of the reversed, negated tuple is the
+  complementary prefix sum minus the total.
 * `TauCeti.prefixSum_sub_neg_comp_rev`: the complementary prefix sum of the reversed,
   negated tuple is the original prefix sum minus the total sum.
 * `TauCeti.prod_filter_val_lt_eq_prod_range`, `TauCeti.sum_filter_val_lt_eq_sum_range`: the
@@ -54,8 +56,8 @@ This file contains basic facts about finite partial sums.
   finite sums and differences of tuples, and of a tuple supported at one coordinate.
 * `TauCeti.prefixSum_sum_single_castSucc_sub_single_succ`: prefix sums of a combination
   `∑ᵢ cᵢ (eᵢ - eᵢ₊₁)` of consecutive coordinate differences.
-* `TauCeti.map_prefixSum`, `TauCeti.prefixSum_smul`: additive monoid homomorphisms and
-  distributive scalar actions commute with prefix sums.
+* `TauCeti.map_prefixSum`, `Int.cast_prefixSum`, `TauCeti.prefixSum_smul`: additive monoid
+  homomorphisms, integer casts and distributive scalar actions commute with prefix sums.
 * `TauCeti.sum_smul_by_parts_prefixSum`, `TauCeti.sum_smul_by_parts_prefixSum_extend`: summation
   by parts, writing `∑ᵢ yᵢ • xᵢ` through the prefix sums of `x`.
 * `TauCeti.prefixSum_le_of_sum_le`: a tuple with smaller total sum and larger tail has smaller
@@ -219,6 +221,13 @@ theorem prefixSum_sub_neg_comp_rev {G : Type*} [AddCommGroup G] (k : ℕ) (x : F
       sum_filter_add_sum_filter_not univ (fun i : Fin n ↦ i.val < min k n) x
   rw [← prefixSum_min k x, ← hsplit, sub_add_cancel_left]
 
+/-- The prefix sum of length `k` of a reversed, negated tuple is the prefix sum of length `n - k` of
+the original tuple minus its total sum. -/
+theorem prefixSum_neg_comp_rev {G : Type*} [AddCommGroup G] (k : ℕ) (x : Fin n → G) :
+    prefixSum k (fun i ↦ -x i.rev) = prefixSum (n - k) x - ∑ i, x i := by
+  have h := prefixSum_sub_neg_comp_rev (n - k) x
+  rwa [Nat.sub_sub_eq_min, min_comm n k, prefixSum_min] at h
+
 /-- The prefix sum of a reversed tuple is the total sum minus the complementary prefix sum. -/
 theorem prefixSum_comp_rev_eq_sum_sub {G : Type*} [AddCommGroup G] (k : ℕ) (x : Fin n → G) :
     prefixSum k (fun i ↦ x i.rev) = ∑ i, x i - prefixSum (n - k) x := by
@@ -310,6 +319,12 @@ theorem prefixSum_sum_single_castSucc_sub_single_succ {G : Type*} [AddCommGroup 
 theorem map_prefixSum {N F : Type*} [AddCommMonoid N] [FunLike F M N] [AddMonoidHomClass F M N]
     (f : F) (k : ℕ) (x : Fin n → M) : f (prefixSum k x) = prefixSum k fun i ↦ f (x i) :=
   map_sum f x _
+
+/-- The integer cast commutes with prefix sums. -/
+@[simp, norm_cast]
+theorem _root_.Int.cast_prefixSum {R : Type*} [AddCommGroupWithOne R] (k : ℕ) (x : Fin n → ℤ) :
+    ((prefixSum k x : ℤ) : R) = prefixSum k fun i ↦ (x i : R) :=
+  map_prefixSum (Int.castAddHom R) k x
 
 /-- Prefix sums commute with scalar multiplication of the tuple. -/
 @[simp]

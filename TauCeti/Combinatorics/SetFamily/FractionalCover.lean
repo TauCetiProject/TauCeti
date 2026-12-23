@@ -11,8 +11,11 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Algebra.GroupWithZero.Indicator
+import Mathlib.Data.Rat.Cast.Order
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Analysis.Convex.Polyhedron.LinearProgram
+import TauCeti.Geometry.Convex.Cone.Farkas
 
 /-!
 # Fractional covers of finite set systems
@@ -32,6 +35,9 @@ exactly its budget. If every element lies in at most `f` tight sets, then the ti
 total cost at most `f` times the total price, and thus at most `f` times the cost of every
 fractional cover (Bar-Yehuda and Even).
 
+For nonnegative rational costs some fractional cover with rational weights has the least cost
+among all fractional covers with real weights.
+
 ## Main statements
 
 * `TauCeti.IsFractionalCover.sum_le_sum_mul`: weak duality.
@@ -43,6 +49,8 @@ fractional cover (Bar-Yehuda and Even).
   total price.
 * `TauCeti.IsFractionalCover.finsum_tight_cost_le_mul`: the tight sets of a pricing cost at most
   `f` times the cost of a fractional cover.
+* `TauCeti.exists_isFractionalCover_ratCast_sum_mul_le`: for nonnegative rational costs, the
+  least cost of a fractional cover is attained, at rational weights.
 
 ## References
 
@@ -170,5 +178,89 @@ theorem IsFractionalCover.finsum_tight_cost_le_mul (hx : IsFractionalCover S x) 
     ∑ᶠ i ∈ {i | ∑ e ∈ S i, y e = c i}, c i ≤ f * ∑ i, c i * x i :=
   (finsum_tight_cost_le_mul_sum hf hy₀).trans
     (mul_le_mul_of_nonneg_left (hx.sum_le_sum_mul hy₀ hy) (Nat.cast_nonneg f))
+
+/-- The least of the weights of a fractional cover and `1` again form a fractional cover. -/
+theorem IsFractionalCover.min_one (hx : IsFractionalCover S x) :
+    IsFractionalCover S fun i ↦ min (x i) 1 where
+  nonneg i := le_min (hx.nonneg i) zero_le_one
+  one_le_sum j e he := by
+    by_cases h : ∃ i, e ∈ S i ∧ 1 ≤ x i
+    · obtain ⟨i, hi, h1⟩ := h
+      calc (1 : ℝ) = min (x i) 1 := (min_eq_right h1).symm
+        _ ≤ _ := single_le_sum (f := fun i ↦ min (x i) 1)
+          (fun i _ ↦ le_min (hx.nonneg i) zero_le_one) (mem_filter.2 ⟨mem_univ i, hi⟩)
+    · push Not at h
+      refine (hx.one_le_sum j e he).trans_eq (sum_congr rfl fun i hi ↦ ?_)
+      exact (min_eq_left (h i (mem_filter.1 hi).2).le).symm
+
+section LinearProgram
+
+variable (S) (𝕜 : Type*) [Ring 𝕜]
+
+/-- The constraint matrix of the linear program of the fractional covers with weights at most
+`1`: the negated incidence matrix of the elements of the union, then the rows of `-1` and `1`. -/
+private def coverMatrix [DecidableEq ι] :
+    Matrix (univ.biUnion S ⊕ ι ⊕ ι) ι 𝕜 :=
+  .fromRows (-.of fun e i ↦ if (e : α) ∈ S i then 1 else 0) (.fromRows (-1) 1)
+
+/-- The right-hand side of the linear program of `TauCeti.coverMatrix`. -/
+private def coverBound : univ.biUnion S ⊕ ι ⊕ ι → 𝕜 :=
+  Sum.elim (-1) (Sum.elim 0 1)
+
+variable {𝕜}
+
+/-- The product of the constraint matrix with `z` lists the negated total weights at the elements
+of the union, then `-z` and `z`. -/
+private theorem coverMatrix_mulVec [DecidableEq ι] (z : ι → 𝕜) :
+    (coverMatrix S 𝕜).mulVec z =
+      Sum.elim (fun e : univ.biUnion S ↦ -∑ i with (e : α) ∈ S i, z i) (Sum.elim (-z) z) := by
+  rw [coverMatrix, Matrix.fromRows_mulVec, Matrix.fromRows_mulVec, Matrix.neg_mulVec,
+    Matrix.neg_mulVec, Matrix.one_mulVec]
+  congr 1
+  ext e
+  simp [Matrix.mulVec, dotProduct, sum_filter]
+
+/-- The points of the linear program of `TauCeti.coverMatrix` are the weights in `[0, 1]` that
+give every element of the union total weight at least `1`. -/
+private theorem coverMatrix_mulVec_le_iff [DecidableEq ι] [PartialOrder 𝕜]
+    [IsOrderedRing 𝕜] {z : ι → 𝕜} :
+    (coverMatrix S 𝕜).mulVec z ≤ coverBound S 𝕜 ↔
+      (∀ j, ∀ e ∈ S j, 1 ≤ ∑ i with e ∈ S i, z i) ∧ (∀ i, 0 ≤ z i) ∧ ∀ i, z i ≤ 1 := by
+  simp [coverMatrix_mulVec, coverBound, Pi.le_def, forall_comm (α := ι)]
+
+end LinearProgram
+
+/-- **Rational optimal fractional covers.** For nonnegative rational costs, the least cost of a
+fractional cover is attained, and it is attained at rational weights. -/
+theorem exists_isFractionalCover_ratCast_sum_mul_le (S : ι → Finset α) {c : ι → ℚ}
+    (hc : ∀ i, 0 ≤ c i) :
+    ∃ x : ι → ℚ, IsFractionalCover S (fun i ↦ (x i : ℝ)) ∧
+      ∀ y, IsFractionalCover S y → ∑ i, (c i * x i : ℝ) ≤ ∑ i, c i * y i := by
+  classical
+  -- Maximise `-c ⬝ᵥ x` over the covers with weights at most `1`, which form a bounded set.
+  obtain ⟨x, hx, hmax⟩ := Matrix.exists_isMaxOn (M := coverMatrix S ℚ) (r := coverBound S ℚ)
+    (fun u hu ↦ by
+      rw [coverMatrix_mulVec] at hu
+      exact funext fun i ↦ le_antisymm (hu (.inr (.inr i))) (neg_nonpos.1 (hu (.inr (.inl i)))))
+    (-c) ⟨1, (coverMatrix_mulVec_le_iff S).2 ⟨fun j e he ↦ by
+      simpa [Finset.Nonempty] using ⟨j, he⟩, fun _ ↦ zero_le_one, fun _ ↦ le_rfl⟩⟩
+  have hx' := (coverMatrix_mulVec_le_iff S).1 hx
+  refine ⟨x, ⟨fun i ↦ by exact_mod_cast hx'.2.1 i, fun j e he ↦ by exact_mod_cast hx'.1 j e he⟩,
+    fun y hy ↦ ?_⟩
+  have hM : (coverMatrix S ℚ).map (Rat.castHom ℝ) = coverMatrix S ℝ := by
+    ext (e | i | i) j <;> simp [coverMatrix, Matrix.one_apply, apply_ite]
+  have hb : Rat.castHom ℝ ∘ coverBound S ℚ = coverBound S ℝ := by
+    ext (e | i | i) <;> simp [coverBound]
+  -- The rational optimum is optimal among the real points, by extension of scalars.
+  have hle := (Matrix.forall_dotProduct_le_map_iff (Rat.castHom ℝ) Rat.cast_mono (coverMatrix S ℚ)
+    (coverBound S ℚ) (0 : Matrix (Fin 0) ι ℚ) 0 (-c) (-c ⬝ᵥ x)).2
+      (fun u hu _ ↦ isMaxOn_iff.1 hmax u hu) (fun i ↦ min (y i) 1)
+      (hM ▸ hb ▸ (coverMatrix_mulVec_le_iff S).2
+        ⟨hy.min_one.one_le_sum, hy.min_one.nonneg, fun i ↦ min_le_right _ _⟩)
+      (Subsingleton.elim _ _)
+  have hle' : ∑ i, (c i * x i : ℝ) ≤ ∑ i, c i * min (y i) 1 := by
+    simpa [dotProduct] using hle
+  exact hle'.trans (sum_le_sum fun i _ ↦
+    mul_le_mul_of_nonneg_left (min_le_left _ _) (by exact_mod_cast hc i))
 
 end TauCeti
