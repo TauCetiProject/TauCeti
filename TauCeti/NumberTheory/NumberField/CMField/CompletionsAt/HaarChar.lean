@@ -25,7 +25,7 @@ product formula.
 
 ## Main results
 
-* `NumberField.IsCMField.CompletionsAt.distribHaarChar_eq_prod_nnnorm`: the Haar character of a
+* `NumberField.IsCMField.CompletionsAt.distribHaarChar_eq_finprod_nnnorm`: the Haar character of a
   unit `u` of `E_T` is `∏_{w ∈ T} ‖u_w‖`.
 * `NumberField.IsCMField.CompletionsAt.distribHaarChar_map_restrict`: for a finite idele `a` with
   `‖a_w‖ = 1` at every place `w` off `T`, the restriction of `a` to `T` has the Haar character of
@@ -58,7 +58,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {S : Finset (Height
 
 /-- The Haar character of a unit `u` of `E_T` is the product of the norms `‖u_w‖` of its
 components at the places `w ∈ T`. -/
-theorem distribHaarChar_eq_prod_nnnorm (u : (CompletionsAt E S)ˣ) :
+theorem distribHaarChar_eq_finprod_nnnorm (u : (CompletionsAt E S)ˣ) :
     distribHaarChar (CompletionsAt E S) u =
       ∏ᶠ w : ↥(conjClosure S), ‖(u : CompletionsAt E S) w‖₊ := by
   have := (finite_conjClosure S).to_subtype
@@ -79,8 +79,8 @@ theorem distribHaarChar_map_restrict (a : 𝔸ᶠ[E]ˣ)
     (ha : ∀ w ∉ conjClosure S, ‖(a : 𝔸ᶠ[E]) w‖ = 1) :
     distribHaarChar (CompletionsAt E S) (Units.map (restrict S : 𝔸ᶠ[E] →* CompletionsAt E S) a) =
       distribHaarChar 𝔸ᶠ[E] a := by
-  simp only [distribHaarChar_eq_prod_nnnorm, Units.coe_map, MonoidHom.coe_ofClass, restrict_apply,
-    GlobalNumberFields.distribHaarChar_finiteAdeleRing]
+  simp only [distribHaarChar_eq_finprod_nnnorm, Units.coe_map, MonoidHom.coe_ofClass,
+    restrict_apply, GlobalNumberFields.distribHaarChar_finiteAdeleRing]
   exact finprod_comp_eq_of_injective Subtype.val_injective (fun w ↦ ‖(a : 𝔸ᶠ[E]) w‖₊)
     fun w hw ↦ NNReal.coe_eq_one.1 (ha w (by simpa using hw))
 
