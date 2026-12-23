@@ -57,14 +57,6 @@ theorem tendsto_log_div_nhdsNE_zero {δ : ℝ} (hδ : δ ≠ 0) :
   simp only [Function.comp_apply, Real.log_div hδ hε]
   ring
 
-/-- `log (y + 1) / y → 0` as `y → ∞`. -/
-theorem tendsto_log_add_one_div_atTop :
-    Tendsto (fun y : ℝ ↦ Real.log (y + 1) / y) atTop (𝓝 0) := by
-  have h := (Real.tendsto_pow_log_div_mul_add_atTop 1 (-1) 1 one_ne_zero).comp
-    (tendsto_atTop_add_const_right atTop 1 tendsto_id)
-  refine h.congr fun y ↦ ?_
-  simp
-
 /-- For all shifts `a`, `b` and every `n : ℕ`, `log (x + a) ^ n / (x + b) → 0` as `x → ∞`. -/
 theorem tendsto_pow_log_add_div_add_atTop (a b : ℝ) (n : ℕ) :
     Tendsto (fun x : ℝ ↦ Real.log (x + a) ^ n / (x + b)) atTop (𝓝 0) := by
@@ -73,6 +65,11 @@ theorem tendsto_pow_log_add_div_add_atTop (a b : ℝ) (n : ℕ) :
   refine h.congr fun x ↦ ?_
   simp only [Function.comp_apply, id, one_mul]
   ring_nf
+
+/-- `log (y + 1) / y → 0` as `y → ∞`. -/
+theorem tendsto_log_add_one_div_atTop :
+    Tendsto (fun y : ℝ ↦ Real.log (y + 1) / y) atTop (𝓝 0) := by
+  simpa using tendsto_pow_log_add_div_add_atTop 1 0 1
 
 /-- For `σ > 0` and `k : ℕ`, `x ^ σ * (1 + |log x|) ^ k → 0` as `x → 0+`: a positive power of
 `x` beats every power of the logarithm. -/

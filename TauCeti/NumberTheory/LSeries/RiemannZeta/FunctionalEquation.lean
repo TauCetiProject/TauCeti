@@ -11,7 +11,6 @@ public import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.Analysis.Calculus.LogDeriv.Symmetry
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv.Bound
-import TauCeti.NumberTheory.LSeries.CompletedRiemannZeta
 import TauCeti.Topology.Algebra.GroupWithZero
 
 /-!
@@ -41,6 +40,8 @@ The functional equation also reflects zeros: if `ζ(s) = 0` and `s` is not a tri
   equation `ζ(s) = ζ(1 - s) Γℝ(1 - s) / Γℝ(s)`.
 * `TauCeti.riemannZeta_one_sub_eq_zero`: the reflection `s ↦ 1 - s` sends a zero of `ζ` that is
   not a trivial zero to a zero.
+* `TauCeti.logDeriv_completedRiemannZeta_eq_riemannZeta_add_Gammaℝ`: `Λ'/Λ = ζ'/ζ + Γℝ'/Γℝ` away
+  from the pole and zeros.
 * `TauCeti.exists_norm_logDeriv_completedRiemannZeta_le`: on `a ≤ re s ≤ b` with `0 < a`,
   `‖Λ'/Λ(s)‖ ≤ ‖ζ'/ζ(s)‖ + C log (|Im s| + 2)`.
 * `TauCeti.logDeriv_riemannZeta_add_one_sub` and
@@ -121,6 +122,14 @@ theorem logDeriv_riemannZeta_eq_completedRiemannZeta_sub_Gammaℝ {s : ℂ} (hs�
     logDeriv_fun_div s hΛ hΓ (differentiableAt_completedZeta hs₀ hs₁)
       (analyticAt_Gammaℝ_of_ne_zero hΓ).differentiableAt]
 
+/-- Away from the pole and zeros, the logarithmic derivative of the completed zeta function is
+that of `ζ` plus the real-place gamma term: `Λ'/Λ = ζ'/ζ + Γℝ'/Γℝ`. -/
+theorem logDeriv_completedRiemannZeta_eq_riemannZeta_add_Gammaℝ {s : ℂ} (hs₀ : s ≠ 0)
+    (hs₁ : s ≠ 1) (hζ : riemannZeta s ≠ 0) :
+    logDeriv completedRiemannZeta s = logDeriv riemannZeta s + logDeriv Gammaℝ s := by
+  rw [logDeriv_riemannZeta_eq_completedRiemannZeta_sub_Gammaℝ hs₀ hs₁ hζ]
+  ring
+
 /-- On a vertical strip `a ≤ re s ≤ b` with `0 < a`, the logarithmic derivative of the completed
 zeta function exceeds that of `ζ` by at most a logarithm of the height. At the pole `1` and at the
 zeros of `ζ` the left side is the junk value `0`. -/
@@ -144,8 +153,7 @@ theorem exists_norm_logDeriv_completedRiemannZeta_le {a b : ℝ} (ha : 0 < a) :
   · rw [riemannZeta_def_of_ne_zero h₀, div_eq_zero_iff] at hζ
     rwa [logDeriv_apply, hζ.resolve_right (Gammaℝ_ne_zero_of_re_pos (by linarith [hs.1])),
       div_zero, norm_zero]
-  rw [show logDeriv completedRiemannZeta s = logDeriv riemannZeta s + logDeriv Gammaℝ s by
-    rw [logDeriv_riemannZeta_eq_completedRiemannZeta_sub_Gammaℝ h₀ h₁ hζ]; ring]
+  rw [logDeriv_completedRiemannZeta_eq_riemannZeta_add_Gammaℝ h₀ h₁ hζ]
   exact (norm_add_le _ _).trans (by gcongr; exact hΓ s hs)
 
 /-- **The symmetric logarithmic functional equation.** At every point off the zeros and poles

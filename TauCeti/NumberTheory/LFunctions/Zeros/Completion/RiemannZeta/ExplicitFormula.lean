@@ -59,7 +59,7 @@ horizontal edges tend to `0`, because `Φ` decays like `|Im s|⁻²` on vertical
 `Re s = 2`, `Λ'/Λ = Γℝ'/Γℝ + ζ'/ζ`, and the Dirichlet series `-ζ'/ζ = ∑ Λ(n) n⁻ˢ` together
 with Mellin inversion for `φ` and for `y ↦ φ(1/y)/y`, whose Mellin transform is `Φ(1 - s)`, gives
 the prime side
-(`TauCeti.hasSum_vonMangoldt_mul_of_mellinConvergent`).
+(`TauCeti.hasSum_vonMangoldt_mul_add_inv_div`).
 
 ## References
 
@@ -259,48 +259,6 @@ theorem integral_logDeriv_completedRiemannZeta_mul_add_one_sub {G : ℂ → ℂ}
     (intervalIntegral_logDeriv_completedRiemannZeta_mul_add_one_sub hG (hT'pos n)
       (hclear n)).symm)
 
-/-- On the line `Re s = 2`, `Λ'/Λ = ζ'/ζ + Γℝ'/Γℝ`. -/
-private theorem logDeriv_completedRiemannZeta_two_add_mul_I (y : ℝ) :
-    logDeriv completedRiemannZeta (2 + y * I) =
-      logDeriv riemannZeta (2 + y * I) + logDeriv Gammaℝ (2 + y * I) := by
-  have hs : 1 < (2 + y * I : ℂ).re := by simp
-  have h₀ : (2 + y * I : ℂ) ≠ 0 := fun h ↦ by rw [h] at hs; norm_num at hs
-  have h₁ : (2 + y * I : ℂ) ≠ 1 := fun h ↦ by rw [h] at hs; norm_num at hs
-  rw [logDeriv_riemannZeta_eq_completedRiemannZeta_sub_Gammaℝ h₀ h₁
-    (riemannZeta_ne_zero_of_one_lt_re hs)]
-  ring
-
-/-- **The prime side.** For `φ` continuous on `(0, ∞)` with compact support there, whose Mellin
-transform is integrable along `Re s = 2` and `Re s = -1`, Mellin inversion against `-ζ'/ζ`
-applied to `φ` and to `t ↦ φ(1/t)/t` gives `∑_n Λ(n) (φ(n) + φ(1/n)/n)`. -/
-private theorem hasSum_vonMangoldt_mul_add_inv_div {φ : ℝ → ℂ} (hφ : ContinuousOn φ (Ioi 0))
-    (hc : IsCompact (tsupport φ ∩ Ioi 0)) (h₁ : Integrable fun y : ℝ ↦ mellin φ (2 + y * I))
-    (h₂ : Integrable fun y : ℝ ↦ mellin φ (1 - (2 + y * I))) :
-    HasSum (fun n : ℕ ↦ (Λ n : ℂ) * (φ n + φ (n : ℝ)⁻¹ / n))
-      (-((2 * π : ℂ)⁻¹ * ((∫ t : ℝ, logDeriv riemannZeta (2 + t * I) * mellin φ (2 + t * I)) +
-        ∫ t : ℝ, logDeriv riemannZeta (2 + t * I) * mellin φ (1 - (2 + t * I))))) := by
-  have hmc :=
-    (hφ.locallyIntegrableOn measurableSet_Ioi).mellinConvergent_of_isCompact_tsupport_inter_Ioi hc
-  have hcont {t : ℝ} (ht : 0 < t) : ContinuousAt φ t := hφ.continuousAt (Ioi_mem_nhds ht)
-  have hcont' (n : ℕ) (hn : 0 < n) : ContinuousAt (fun t : ℝ ↦ (t : ℂ)⁻¹ • φ t⁻¹) n := by
-    have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-    exact (continuous_ofReal.continuousAt.inv₀ (by exact_mod_cast hn'.ne')).smul
-      (ContinuousAt.comp (g := φ) (f := fun t : ℝ ↦ t⁻¹) (hcont (inv_pos.2 hn'))
-        (continuousAt_inv₀ hn'.ne'))
-  have hpos (n : ℕ) (hn : Λ n ≠ 0) : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at hn)
-  have hP₁ := hasSum_vonMangoldt_mul_of_mellinConvergent (c := 2) one_lt_two (hmc 2)
-    (by simpa [VerticalIntegrable] using h₁) fun n hn ↦ hcont (by exact_mod_cast hpos n hn)
-  have hP₂ := hasSum_vonMangoldt_mul_of_mellinConvergent (ψ := fun t : ℝ ↦ (t : ℂ)⁻¹ • φ t⁻¹)
-    (c := 2) one_lt_two (mellinConvergent_inv_smul_comp_inv (hmc _))
-    (by simpa only [VerticalIntegrable, mellin_inv_smul_comp_inv, ofReal_ofNat] using h₂)
-    fun n hn ↦ hcont' n (hpos n hn)
-  simp only [mellin_inv_smul_comp_inv, ofReal_ofNat] at hP₁ hP₂
-  convert hP₁.add hP₂ using 1
-  · funext n
-    simp only [ofReal_natCast, smul_eq_mul, div_eq_mul_inv]
-    ring
-  · ring
-
 /-! ### Weil's explicit formula -/
 
 /-- **Weil's explicit formula under a decay hypothesis.** Let `φ` be continuous on `(0, ∞)` with
@@ -362,7 +320,12 @@ theorem riemannZeta_weilExplicitFormula_of_one_add_abs_im_sq_mul_norm_le {φ : �
       (logDeriv riemannZeta (2 + y * I) * mellin φ (2 + y * I) +
         logDeriv riemannZeta (2 + y * I) * mellin φ (1 - (2 + y * I))) +
         logDeriv Gammaℝ (2 + y * I) * (mellin φ (2 + y * I) + mellin φ (1 - (2 + y * I))) :=
-    funext fun y ↦ by rw [logDeriv_completedRiemannZeta_two_add_mul_I]; ring
+    funext fun y ↦ by
+      have hs : 1 < (2 + y * I : ℂ).re := by simp
+      rw [logDeriv_completedRiemannZeta_eq_riemannZeta_add_Gammaℝ
+        (fun h ↦ by rw [h] at hs; norm_num at hs) (fun h ↦ by rw [h] at hs; norm_num at hs)
+        (riemannZeta_ne_zero_of_one_lt_re hs)]
+      ring
   -- The contour argument and the prime side.
   have hΛ := integral_logDeriv_completedRiemannZeta_mul_add_one_sub hG hCG hsum.hasSum
     (by rw [hsplit]; exact hi₁₂.add hiΓ)
