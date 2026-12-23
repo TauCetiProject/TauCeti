@@ -1250,8 +1250,10 @@ This is prioritized before entrywise membership tests. -/
     conjJ g ∈ Gamma n ↔ g ∈ Gamma n := by
   simp [Gamma_mem]
 
-/-- The principal congruence subgroup `Γ(n)` is stable under transposition. -/
-theorem transpose_mem_Gamma_iff {n : ℕ} {g : SL(2, ℤ)} : g.transpose ∈ Gamma n ↔ g ∈ Gamma n := by
+/-- The principal congruence subgroup `Γ(n)` is stable under transposition.
+This is prioritized before entrywise membership tests. -/
+@[simp high] theorem transpose_mem_Gamma_iff {n : ℕ} {g : SL(2, ℤ)} :
+    g.transpose ∈ Gamma n ↔ g ∈ Gamma n := by
   rw [Gamma_mem, Gamma_mem, SpecialLinearGroup.coe_transpose]
   simp only [Matrix.transpose_apply]
   tauto

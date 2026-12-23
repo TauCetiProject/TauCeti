@@ -92,7 +92,7 @@ namespace CongruenceSubgroup
 variable {N : ℕ}
 
 /-- An element of `Γ(N)` acts trivially on `ℤ²` modulo `N`. -/
-theorem intCast_smul_apply_of_mem_Gamma {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma N)
+@[simp] theorem intCast_smul_apply_of_mem_Gamma {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma N)
     (v : Fin 2 → ℤ) (i : Fin 2) : ((γ • v) i : ZMod N) = v i := by
   rw [SpecialLinearGroup.smul_def, smul_eq_mulVec]
   have h := (Int.castRingHom (ZMod N)).map_mulVec γ v i
@@ -118,13 +118,13 @@ theorem _root_.IsCoprime.exists_mem_Gamma_smul_eq_iff {v w : Fin 2 → ℤ}
   have hw'cop : IsCoprime (w' 0) (w' 1) := by
     rw [hw', SpecialLinearGroup.smul_def, smul_eq_mulVec]
     exact hw.mulVecSL B⁻¹
+  have hvw' : Int.castRingHom (ZMod N) ∘ w = Int.castRingHom (ZMod N) ∘ v :=
+    funext fun j ↦ (hvw j).symm
   have hw'red : ∀ i, (w' i : ZMod N) = (![1, 0] : Fin 2 → ℤ) i := fun i ↦ by
-    -- reduction modulo `N` commutes with the action of `B⁻¹`, and `B⁻¹ • v = (1, 0)`
-    rw [hw', ← inv_smul_smul B ![1, 0], hBv, SpecialLinearGroup.smul_def,
-      SpecialLinearGroup.smul_def, smul_eq_mulVec, smul_eq_mulVec, ← Int.coe_castRingHom,
-      RingHom.map_mulVec, RingHom.map_mulVec,
-      show Int.castRingHom (ZMod N) ∘ w = Int.castRingHom (ZMod N) ∘ v from
-        funext fun j ↦ (hvw j).symm]
+    -- `B⁻¹ • v = (1, 0)`, and reduction modulo `N` commutes with the action of `B⁻¹`
+    rw [hw', ← inv_smul_smul B ![1, 0], hBv]
+    simp only [SpecialLinearGroup.smul_def, smul_eq_mulVec, ← Int.coe_castRingHom,
+      RingHom.map_mulVec, hvw']
   have h0 : (w' 0 : ZMod N) = 1 := by simpa using hw'red 0
   have h1 : (w' 1 : ZMod N) = 0 := by simpa using hw'red 1
   -- an element of `Γ(N)` with first column `w'`
@@ -245,15 +245,11 @@ private lemma rel_smul_of_isCoprime (hR : IsLatticeCongruence N R) {γ : SL(2, �
   -- conjugate `γ` back to `δ ∈ Γ(N)` and apply the core to `δ • (1, 1)`
   set δ := g⁻¹ * γ * g
   have hδ : δ ∈ Gamma N := by simpa [δ] using (Gamma_normal N).conj_mem _ hγ g⁻¹
-  set u := δ • (![1, 1] : Fin 2 → ℤ) with hu_def
+  set u := δ • (![1, 1] : Fin 2 → ℤ)
   have hu : u = ![u 0, u 1] := (FinVec.etaExpand_eq u).symm
-  have hred : ∀ i, (u i : ZMod N) = 1 := fun i ↦ by
-    rw [intCast_smul_apply_of_mem_Gamma hδ]
-    fin_cases i <;> simp
-  have hucop : IsCoprime (u 0) (u 1) := by
-    rw [hu_def, SpecialLinearGroup.smul_def, smul_eq_mulVec]
-    exact IsCoprime.mulVecSL (v := ![1, 1]) (by simpa using isCoprime_one_left) δ
-  have h := hR.rel_one_one hucop (hred 0) (hred 1)
+  obtain ⟨hucop, hred⟩ := (IsCoprime.exists_mem_Gamma_smul_eq_iff (N := N) (v := ![1, 1])
+    (w := u) (by simpa using isCoprime_one_left)).mp ⟨δ, hδ, rfl⟩
+  have h := hR.rel_one_one hucop (by simpa using (hred 0).symm) (by simpa using (hred 1).symm)
   rw [← hu] at h
   have h' := hR.smul (g := g) h
   rwa [hg, ← mul_smul, show g * δ = γ * g by simp [δ, mul_assoc], mul_smul, hg] at h'
