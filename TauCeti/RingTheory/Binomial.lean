@@ -727,6 +727,15 @@ theorem choose_neg_natCast_sub_one (k i : ℕ) :
   rw [h₁, _root_.Ring.choose_neg, h₂, _root_.Ring.choose_natCast, Units.smul_def,
     Int.coe_negOnePow_natCast, zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one]
 
+/-- The generalized binomial coefficient `(-i - 1 choose i)` is even for `i ≠ 0`: up to sign it is
+the central binomial coefficient `(2 i choose i)`. -/
+theorem two_dvd_choose_neg_natCast_sub_one {i : ℕ} (hi : i ≠ 0) :
+    (2 : R) ∣ _root_.Ring.choose (-(i : R) - 1) i := by
+  have h : (2 : ℤ) ∣ (-1) ^ i * (i.centralBinom : ℤ) :=
+    Dvd.dvd.mul_left (mod_cast Nat.two_dvd_centralBinom_of_one_le (Nat.pos_of_ne_zero hi)) _
+  rw [choose_neg_natCast_sub_one, ← two_mul, ← Nat.centralBinom_eq_two_mul_choose]
+  simpa using map_dvd (Int.castRingHom R) h
+
 /-- Multiplying `(-k - 1 choose i)` by `(-1) ^ i` cancels the upper-negation sign and gives
 `(k + i choose i)`. -/
 theorem neg_one_pow_mul_choose_neg_natCast_sub_one (k i : ℕ) :
