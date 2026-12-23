@@ -103,7 +103,8 @@ bounded factor because `0 ≤ Re τ < width`. -/
 theorem isExpBoundedOnStrip_gauge_of_component {F : ℍ → V} {C : ℝ}
     (j : ι)
     (hbound : UpperHalfPlane.IsExpBoundedOnStrip D.width (D.component F j) C) :
-    UpperHalfPlane.IsExpBoundedOnStrip D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))
+    UpperHalfPlane.IsExpBoundedOnStrip D.width
+      (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))
       (C + 2 * Real.pi * (D.shift j).re / D.width) := by
   obtain ⟨A, Y, hbound⟩ := UpperHalfPlane.isExpBoundedOnStrip_iff.mp hbound
   refine UpperHalfPlane.isExpBoundedOnStrip_iff.mpr
@@ -150,7 +151,8 @@ theorem isExpBoundedOnStrip_gauge_of_component {F : ℍ → V} {C : ℝ}
 /-- The gauge of a component of a function satisfying the cusp translation law
 is periodic of period `D.width`. -/
 theorem gauge_periodic {F : ℍ → V} (hF : D.HasMonodromy F) (j : ι) :
-    Periodic (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) ∘ ofComplex) D.width := by
+    Periodic (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) ∘ ofComplex)
+      D.width := by
   apply (UpperHalfPlane.periodic_exponentGauge_comp_ofComplex_iff D.width_pos.ne').2
   intro τ
   simp only [component_apply]
@@ -159,7 +161,8 @@ theorem gauge_periodic {F : ℍ → V} (hF : D.HasMonodromy F) (j : ι) :
 /-- Holomorphy at a point of a transformed component gives holomorphy of its gauge there. -/
 theorem mdifferentiableAt_gauge {F : ℍ → V} {j : ι} {τ : ℍ}
     (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) :
-    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j)) τ := by
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ)
+      (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j)) τ := by
   have hinner : MDiff fun τ : ℍ ↦
       -(2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width) := by
     exact ((mdifferentiable_const.mul UpperHalfPlane.mdifferentiable_coe).div
@@ -177,8 +180,10 @@ exponential growth of its gauge give meromorphy at zero of the descended cusp fu
 theorem meromorphicAt_cuspFunction_gauge {F : ℍ → V} (hmon : D.HasMonodromy F)
     (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) {C : ℝ}
-    (hgrowth : UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
-    MeromorphicAt (cuspFunction D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))) 0 :=
+    (hgrowth : UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j)
+      =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
+    MeromorphicAt (cuspFunction D.width
+      (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))) 0 :=
   UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp D.width_pos
     (D.gauge_periodic hmon j) (hhol.mono fun _ hτ ↦ D.mdifferentiableAt_gauge hτ) hgrowth
 
@@ -187,8 +192,10 @@ bound on its gauge on the standard strip give meromorphy at zero after cusp desc
 theorem meromorphicAt_cuspFunction_gauge_of_isExpBoundedOnStrip {F : ℍ → V}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) {C : ℝ}
-    (hgrowth : UpperHalfPlane.IsExpBoundedOnStrip D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j)) C) :
-    MeromorphicAt (cuspFunction D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))) 0 :=
+    (hgrowth : UpperHalfPlane.IsExpBoundedOnStrip D.width
+      (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j)) C) :
+    MeromorphicAt (cuspFunction D.width
+      (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))) 0 :=
   D.meromorphicAt_cuspFunction_gauge hmon j hhol
     (UpperHalfPlane.isBigO_exp_of_isExpBoundedOnStrip D.width_pos
       (D.gauge_periodic hmon j) hgrowth)
@@ -196,18 +203,23 @@ theorem meromorphicAt_cuspFunction_gauge_of_isExpBoundedOnStrip {F : ℍ → V}
 /-- The coefficient at integer index `n` of the canonical scalar Laurent series of the gauge.
 The definition takes no monodromy, holomorphy, or growth hypotheses. -/
 def coeff (F : ℍ → V) (j : ι) (n : ℤ) : ℂ :=
-  (UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).coeff n
+  (UpperHalfPlane.laurentQExpansion D.width
+    (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).coeff n
 
 /-- The coefficient API agrees with the canonical scalar Laurent expansion. -/
 @[simp] theorem coeff_eq (F : ℍ → V) (j : ι) (n : ℤ) :
-    D.coeff F j n = (UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).coeff n := by rfl
+    D.coeff F j n =
+      (UpperHalfPlane.laurentQExpansion D.width
+        (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).coeff n := by rfl
 
 /-- Under the cusp translation law, eventual component holomorphy and exponential
 gauge growth give convergence of the Laurent series to the gauge sufficiently high. -/
 theorem eventually_hasSum_coeff {F : ℍ → V} (hmon : D.HasMonodromy F)
     (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ)
-    (hgrowth : ∃ C : ℝ, UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
+    (hgrowth : ∃ C : ℝ,
+      UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) =O[atImInfty]
+        fun τ ↦ Real.exp (C * τ.im)) :
     ∀ᶠ τ : ℍ in atImInfty,
       HasSum (fun n : ℤ ↦ D.coeff F j n * Function.Periodic.qParam D.width τ ^ n)
         (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) τ) := by
@@ -220,7 +232,9 @@ gauge growth give convergence of the shifted Laurent series to the component suf
 theorem eventually_hasSum_component {F : ℍ → V} (hmon : D.HasMonodromy F)
     (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ)
-    (hgrowth : ∃ C : ℝ, UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
+    (hgrowth : ∃ C : ℝ,
+      UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) =O[atImInfty]
+        fun τ ↦ Real.exp (C * τ.im)) :
     ∀ᶠ τ : ℍ in atImInfty, HasSum
       (fun n : ℤ ↦ Complex.exp (2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width) *
         (D.coeff F j n * Function.Periodic.qParam D.width τ ^ n))
@@ -253,7 +267,9 @@ bound on its gauge on the standard strip give the shifted expansion sufficiently
 theorem eventually_hasSum_component_of_isExpBoundedOnStrip_gauge {F : ℍ → V}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ)
-    (hgrowth : ∃ C : ℝ, UpperHalfPlane.IsExpBoundedOnStrip D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j)) C) :
+    (hgrowth : ∃ C : ℝ,
+      UpperHalfPlane.IsExpBoundedOnStrip D.width
+        (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j)) C) :
     ∀ᶠ τ : ℍ in atImInfty, HasSum
       (fun n : ℤ ↦ Complex.exp (2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width) *
         (D.coeff F j n * Function.Periodic.qParam D.width τ ^ n))
@@ -280,12 +296,15 @@ theorem eventually_hasSum_component_of_isExpBoundedOnStrip_component {F : ℍ �
 /-- A uniform explicit lower support bound for all components.  The sum-of-absolute-orders choice
 is deliberately canonical and also works when the index type is empty. -/
 def commonLowerBound [Fintype ι] (F : ℍ → V) : ℤ :=
-  -∑ j, |(UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order|
+  -∑ j, |(UpperHalfPlane.laurentQExpansion D.width
+    (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order|
 
 /-- The canonical common lower support bound is the negative sum of absolute orders. -/
 theorem commonLowerBound_eq [Fintype ι] (F : ℍ → V) :
     D.commonLowerBound F =
-      -∑ j, |(UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order| := by rfl
+      -∑ j, |(UpperHalfPlane.laurentQExpansion D.width
+        (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order| := by
+  rfl
 
 /-- Every coefficient below `commonLowerBound` vanishes. -/
 theorem coeff_eq_zero_of_lt_commonLowerBound [Fintype ι] (F : ℍ → V) (j : ι) {n : ℤ}
@@ -293,14 +312,23 @@ theorem coeff_eq_zero_of_lt_commonLowerBound [Fintype ι] (F : ℍ → V) (j : �
   apply HahnSeries.coeff_eq_zero_of_lt_order
   apply lt_of_lt_of_le hn
   simp only [commonLowerBound]
-  have hj : |(UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order| ≤
-      ∑ k, |(UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift k) (D.component F k))).order| :=
+  have hj : |(UpperHalfPlane.laurentQExpansion D.width
+      (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order| ≤
+      ∑ k, |(UpperHalfPlane.laurentQExpansion D.width
+        (UpperHalfPlane.exponentGauge D.width (D.shift k) (D.component F k))).order| :=
     Finset.single_le_sum (fun k _ ↦ abs_nonneg
-      (UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift k) (D.component F k))).order) (Finset.mem_univ j)
+      (UpperHalfPlane.laurentQExpansion D.width
+        (UpperHalfPlane.exponentGauge D.width (D.shift k) (D.component F k))).order)
+      (Finset.mem_univ j)
   calc
-    -∑ k, |(UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift k) (D.component F k))).order| ≤
-        -|(UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order| := neg_le_neg hj
-    _ ≤ (UpperHalfPlane.laurentQExpansion D.width (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order := neg_abs_le _
+    -∑ k, |(UpperHalfPlane.laurentQExpansion D.width
+        (UpperHalfPlane.exponentGauge D.width (D.shift k) (D.component F k))).order| ≤
+        -|(UpperHalfPlane.laurentQExpansion D.width
+          (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order| :=
+          neg_le_neg hj
+    _ ≤ (UpperHalfPlane.laurentQExpansion D.width
+        (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order :=
+      neg_abs_le _
 
 /-- The finite family has a common lower Laurent support bound. -/
 theorem exists_coeff_eq_zero_of_lt [Finite ι] (F : ℍ → V) :
