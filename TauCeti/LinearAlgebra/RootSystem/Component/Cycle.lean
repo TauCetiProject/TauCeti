@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Component.Base
 public import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Hom
-public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Basic
+public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Realization
 
 import TauCeti.LinearAlgebra.FixedSubmodule
 
@@ -39,6 +39,8 @@ root form, by `c` on the component space of `C`.
   cycle of a component.
 * `RootPairing.Equiv.componentCycleMap`: the cycle sum as a linear map from the fixed space of the
   return map to the fixed space of `σ`.
+* `RootPairing.Equiv.componentCycleProj`: projection in the opposite direction, a left inverse.
+* `RootPairing.Equiv.componentCycleIndex`: the induced embedding of distinct orbit sums.
 
 ## Main results
 
@@ -56,6 +58,8 @@ root form, by `c` on the component space of `C`.
   and is followed by the cycle sum to the sum of the projections onto the components of the cycle.
 * `RootPairing.Equiv.componentCycleMap_orbitSum`, `RootPairing.Equiv.componentCycleMap_injective`:
   the cycle sum on fixed vectors carries orbit sums to orbit sums and is injective.
+* `RootPairing.Equiv.mem_range_componentCycleIndex_iff`: a nonzero orbit sum comes from the
+  return map exactly when its projection to `C` is nonzero.
 * `RootPairing.Equiv.form_componentCycleSum`, `RootPairing.Equiv.rootForm_componentCycleSum`: the
   cycle sum multiplies a `σ`-invariant invariant form by the length of the cycle.
 
@@ -120,6 +124,13 @@ theorem componentCycleSum_apply (x : M) :
     σ.componentCycleSum C x =
       ∑ r ∈ range (minimalPeriod σ.componentEquiv C), (σ ^ r).toHom.weightMap x := by
   rw [componentCycleSum, LinearMap.sum_apply]
+
+/-- An orbit sum with nonzero projection to `C` has a representative in `C`. -/
+theorem exists_mem_orbitIndices_of_componentProj_ne_zero [Finite ι] [P.IsRootSystem] {i : ι}
+    (h : P.componentProj C (P.orbitSum σ i) ≠ 0) : ∃ j : C.supp, (j : ι) ∈ P.orbitIndices σ i := by
+  rw [orbitSum_def, map_sum] at h
+  obtain ⟨j, hj, hj'⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  exact ⟨⟨j, of_not_not fun hne ↦ hj' (componentProj_root_of_ne hne)⟩, hj⟩
 
 variable {σ C}
 
@@ -344,10 +355,93 @@ theorem componentProj_componentCycleMap
     P.componentProj C (σ.componentCycleMap C u) = u :=
   componentProj_componentCycleSum (u : P.componentSpace C).prop
 
+/-- Projection from the fixed space of `σ` to the fixed space of the return map of `C`. -/
+noncomputable def componentCycleProj :
+    LinearMap.fixedSubmodule σ.weightMap →ₗ[K]
+      LinearMap.fixedSubmodule (σ.componentReturn C).weightMap :=
+  (P.componentProj C).restrict fun _ hx ↦ σ.componentProj_mem_fixedSubmodule_componentReturn C hx
+
+@[simp]
+theorem coe_componentCycleProj_apply (x : LinearMap.fixedSubmodule σ.weightMap) :
+    (σ.componentCycleProj C x : P.componentSpace C) = P.componentProj C x :=
+  (rfl)
+
+/-- The cycle sum is split by projection, with no division by the cycle length. -/
+@[simp]
+theorem componentCycleProj_componentCycleMap
+    (u : LinearMap.fixedSubmodule (σ.componentReturn C).weightMap) :
+    σ.componentCycleProj C (σ.componentCycleMap C u) = u :=
+  Subtype.ext (σ.componentProj_componentCycleMap C u)
+
 /-- The cycle sum on fixed vectors is injective. -/
 theorem componentCycleMap_injective : Injective (σ.componentCycleMap C) :=
-  fun u v h ↦ Subtype.ext <| by
-    rw [← componentProj_componentCycleMap σ C u, h, componentProj_componentCycleMap]
+  LeftInverse.injective (σ.componentCycleProj_componentCycleMap C)
+
+/-! ### Folded indices along a component cycle -/
+
+/-- The embedding of folded root indices from a component's return map into the ambient fold.
+It sends the distinct sum in the component to the distinct sum around the whole cycle. -/
+noncomputable def componentCycleIndex :
+    (P.componentPairing C).foldedIndices (σ.componentReturn C) ↪ P.foldedIndices σ where
+  toFun u := ⟨σ.componentCycleSum C (u : P.componentSpace C), by
+    obtain ⟨i, hi⟩ := mem_foldedIndices.mp u.prop
+    rw [← hi, componentCycleSum_orbitSum]
+    exact P.orbitSum_mem_foldedIndices σ i⟩
+  inj' u v h := by
+    apply ((P.componentPairing C).foldedRootEmb (σ.componentReturn C)).injective
+    apply σ.componentCycleMap_injective C
+    exact Subtype.ext (by simpa only [coe_componentCycleMap_apply, coe_foldedRootEmb_apply]
+      using Subtype.mk.inj h)
+
+@[simp]
+theorem coe_componentCycleIndex_apply
+    (u : (P.componentPairing C).foldedIndices (σ.componentReturn C)) :
+    (σ.componentCycleIndex C u : M) = σ.componentCycleSum C (u : P.componentSpace C) :=
+  (rfl)
+
+@[simp]
+theorem componentCycleIndex_orbitSum (i : C.supp) :
+    σ.componentCycleIndex C ⟨_, (P.componentPairing C).orbitSum_mem_foldedIndices _ i⟩ =
+      ⟨_, P.orbitSum_mem_foldedIndices σ i⟩ :=
+  Subtype.ext (σ.componentCycleSum_orbitSum C i)
+
+/-- The cycle sum carries the canonical folded root to the root at the embedded index. -/
+@[simp]
+theorem componentCycleMap_foldedRootEmb
+    (u : (P.componentPairing C).foldedIndices (σ.componentReturn C)) :
+    σ.componentCycleMap C ((P.componentPairing C).foldedRootEmb (σ.componentReturn C) u) =
+      P.foldedRootEmb σ (σ.componentCycleIndex C u) :=
+  Subtype.ext (by simp)
+
+/-- Projection recovers the canonical folded root of the return map. -/
+@[simp]
+theorem componentCycleProj_foldedRootEmb
+    (u : (P.componentPairing C).foldedIndices (σ.componentReturn C)) :
+    σ.componentCycleProj C (P.foldedRootEmb σ (σ.componentCycleIndex C u)) =
+      (P.componentPairing C).foldedRootEmb (σ.componentReturn C) u := by
+  rw [← componentCycleMap_foldedRootEmb, componentCycleProj_componentCycleMap]
+
+variable {C}
+
+/-- A folded index with nonzero projection to `C` comes from the return-map fold. -/
+theorem mem_range_componentCycleIndex_of_componentProj_ne_zero {v : P.foldedIndices σ}
+    (h : P.componentProj C (v : M) ≠ 0) : v ∈ Set.range (σ.componentCycleIndex C) := by
+  obtain ⟨i, hi⟩ := mem_foldedIndices.mp v.prop
+  rw [← hi] at h
+  obtain ⟨j, hj⟩ := σ.exists_mem_orbitIndices_of_componentProj_ne_zero C h
+  refine ⟨⟨_, (P.componentPairing C).orbitSum_mem_foldedIndices _ j⟩, ?_⟩
+  rw [componentCycleIndex_orbitSum]
+  exact Subtype.ext ((orbitSum_eq_of_mem hj).trans hi)
+
+/-- A nonzero orbit sum belongs to the cycle of `C` exactly when its projection is nonzero.
+Without a nonvanishing hypothesis an orbit can sum to zero, for instance under negation. -/
+theorem mem_range_componentCycleIndex_iff {v : P.foldedIndices σ} (hv : (v : M) ≠ 0) :
+    v ∈ Set.range (σ.componentCycleIndex C) ↔ P.componentProj C (v : M) ≠ 0 := by
+  refine ⟨?_, σ.mem_range_componentCycleIndex_of_componentProj_ne_zero⟩
+  rintro ⟨u, rfl⟩ h
+  rw [coe_componentCycleIndex_apply, componentProj_componentCycleSum u.val.prop] at h
+  have hu : u.val = 0 := by simpa using h
+  exact hv (by simp [hu])
 
 end Equiv
 
