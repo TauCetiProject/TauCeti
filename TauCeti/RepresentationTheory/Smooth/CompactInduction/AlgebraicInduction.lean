@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.Restrict
 public import TauCeti.RepresentationTheory.Induction.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 
@@ -23,6 +24,11 @@ Both sides are characterized by Frobenius reciprocity: the map out of the algebr
 the adjoint of the identity-coset embedding of `σ`, and the map out of compact induction is its
 extension `Representation.IntertwiningMap.compactInductionLift` of the class `⟦1 ⊗ w⟧`.
 
+The equivalences form a natural isomorphism between compact induction, followed by the inclusion
+of smooth representations into all representations, and Mathlib's functor `Rep.indFunctor`. Under
+this isomorphism Frobenius reciprocity for compact induction, `TauCeti.SmoothRep.cIndResAdjunction`,
+is the restriction of Mathlib's `Rep.indResAdjunction` to smooth representations.
+
 ## Main definitions
 
 * `Representation.indToCompactInduction`: the intertwining map `⟦x ⊗ w⟧ ↦ x⁻¹ • 1_H w`, where
@@ -31,6 +37,8 @@ extension `Representation.IntertwiningMap.compactInductionLift` of the class `�
   sends the identity-coset vector of `w` to `⟦1 ⊗ w⟧`.
 * `Representation.compactInductionEquivInd`: the equivalence of representations of `G`
   between compact induction and algebraic induction.
+* `TauCeti.SmoothRep.cIndCompιIso`: the natural isomorphism between compact induction and
+  `Rep.indFunctor`, as functors from smooth representations of `H` to representations of `G`.
 
 ## Main results
 
@@ -44,6 +52,13 @@ extension `Representation.IntertwiningMap.compactInductionLift` of the class `�
 * `Representation.indToCompactInduction_comp_compactInductionToInd`,
   `Representation.compactInductionToInd_comp_indToCompactInduction`: the two comparison maps are
   inverse to each other.
+* `TauCeti.SmoothRep.restrictFullyFaithful_indResAdjunction`: the adjunction
+  `Rep.indResAdjunction`, restricted to smooth representations along `cIndCompιIso`, is
+  `TauCeti.SmoothRep.cIndResAdjunction`.
+* `TauCeti.SmoothRep.cIndUnit_hom_eq`, `TauCeti.SmoothRep.cIndResAdjunction_counit_app_hom`,
+  `TauCeti.SmoothRep.cIndResAdjunction_homEquiv_apply_hom`,
+  `TauCeti.SmoothRep.cIndResAdjunction_homEquiv_symm_apply_hom`: the units, the counits and the
+  hom-set bijections of the two adjunctions correspond under `cIndCompιIso`.
 
 ## References
 
@@ -234,3 +249,112 @@ theorem compactInductionToInd_natural (hH : IsOpen (H : Set G)) (φ : σ.Intertw
   exact (IntertwiningMap.ind_mk H.subtype φ 1 w).symm
 
 end Representation
+
+namespace TauCeti.SmoothRep
+
+open CategoryTheory _root_.Representation
+
+universe u v w
+
+variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] {H : Subgroup G}
+
+/-- **Compact induction from an open subgroup is algebraic induction, as functors.** For an open
+subgroup `H` of `G`, compact induction of smooth representations of `H`, regarded as a functor to
+all representations of `G`, is naturally isomorphic to Mathlib's `Rep.indFunctor` along
+`H.subtype`. The components are the equivalences `Representation.compactInductionEquivInd`. -/
+noncomputable def cIndCompιIso (hH : IsOpen (H : Set G)) :
+    cIndFunctor.{u, v, max u w} A H ⋙ ι A G ≅ ι A H ⋙ Rep.indFunctor A H.subtype :=
+  NatIso.ofComponents (fun X ↦ Rep.mkIso (compactInductionEquivInd (σ := X.obj.ρ) hH)) fun f ↦
+    Rep.hom_ext ((compactInductionToInd_natural hH f.hom.hom).trans
+      (congrArg (fun φ ↦ φ.comp (compactInductionToInd hH)) (Rep.indMap_hom H.subtype f.hom).symm))
+
+/-- The components of `cIndCompιIso` are the comparison maps `compactInductionToInd`. -/
+@[simp]
+theorem cIndCompιIso_hom_app_hom (hH : IsOpen (H : Set G)) (X : SmoothRep.{max u v w} A H) :
+    ((cIndCompιIso.{u, v, w} hH).hom.app X).hom = compactInductionToInd (σ := X.obj.ρ) hH :=
+  (rfl)
+
+/-- The components of the inverse of `cIndCompιIso` are the comparison maps
+`indToCompactInduction`. -/
+@[simp]
+theorem cIndCompιIso_inv_app_hom (hH : IsOpen (H : Set G)) (X : SmoothRep.{max u v w} A H) :
+    ((cIndCompιIso.{u, v, w} hH).inv.app X).hom = indToCompactInduction (σ := X.obj.ρ) hH :=
+  (rfl)
+
+/-- **The units correspond.** The identity-coset embedding `σ → (c-Ind_H^G σ)|_H` is the unit
+`w ↦ ⟦1 ⊗ w⟧` of `Rep.indResAdjunction` followed by the comparison of algebraic induction with
+compact induction. -/
+theorem cIndUnit_hom_eq (hH : IsOpen (H : Set G)) (X : SmoothRep.{max u v w} A H) :
+    (cIndUnit.{u, v, max u w} hH X).hom = (Rep.indResAdjunction.{w} A H.subtype).unit.app X.obj ≫
+      (Rep.resFunctor H.subtype).map ((cIndCompιIso.{u, v, w} hH).inv.app X) := by
+  refine Rep.hom_ext (IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_))
+  have h : indToCompactInduction (σ := X.obj.ρ) hH (IndV.mk H.subtype X.obj.ρ 1 x) =
+      compactInductionUnit hH x := by
+    simp
+  refine (cIndUnit_hom_hom_apply hH X x).trans (h.symm.trans ?_)
+  rw [← Rep.indResAdjunction_unit_app_hom_apply, ← cIndCompιIso_inv_app_hom]
+  -- Restriction to `H` keeps the linear map of a morphism (`Rep.resMap_hom_apply`).
+  exact (Rep.resMap_hom_apply H.subtype ((cIndCompιIso.{u, v, w} hH).inv.app X) _).symm
+
+/-- **Frobenius reciprocity for compact induction is Mathlib's `Rep.indResAdjunction`.** For an open
+subgroup `H` of `G`, restrict the adjunction between algebraic induction and restriction to the full
+subcategories of smooth representations, where `cIndCompιIso` identifies algebraic induction with
+compact induction. The result is the adjunction `cIndResAdjunction`. -/
+theorem restrictFullyFaithful_indResAdjunction (hH : IsOpen (H : Set G)) :
+    (Rep.indResAdjunction.{w} A H.subtype).restrictFullyFaithful
+      (ObjectProperty.fullyFaithfulι _) (ObjectProperty.fullyFaithfulι _)
+      (cIndCompιIso.{u, v, w} hH).symm
+      (Iso.refl (ι A G ⋙ Rep.resFunctor H.subtype) :
+        _ ≅ resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G) ⋙ ι A H) =
+      cIndResAdjunction.{u, v, max u w} hH := by
+  refine Adjunction.ext (NatTrans.ext (funext fun X ↦ (ι A H).map_injective ?_))
+  refine Eq.trans ((Rep.indResAdjunction.{w} A H.subtype).map_restrictFullyFaithful_unit_app
+    (isSmoothProperty A H).fullyFaithfulι (isSmoothProperty A G).fullyFaithfulι _ _ X) ?_
+  refine Eq.trans ?_ ((cIndUnit_hom_eq.{u, v, w} hH X).symm.trans
+    (congrArg (ι A H).map (cIndResAdjunction_unit_app hH X)).symm)
+  -- The comparison on the side of restriction is the identity.
+  exact congrArg ((Rep.indResAdjunction.{w} A H.subtype).unit.app X.obj ≫ ·)
+    (Category.comp_id ((Rep.resFunctor H.subtype).map ((cIndCompιIso.{u, v, w} hH).inv.app X)))
+
+/-- **The hom-set bijections correspond.** Under Frobenius reciprocity for compact induction, a
+`G`-map `F : c-Ind_H^G σ → π` corresponds to the `H`-map that `Rep.indResAdjunction` attaches to
+the composite of `F` with the comparison of algebraic induction with compact induction. -/
+theorem cIndResAdjunction_homEquiv_apply_hom (hH : IsOpen (H : Set G))
+    {X : SmoothRep.{max u v w} A H} {Y : SmoothRep.{max u v w} A G}
+    (F : (cIndFunctor.{u, v, max u w} A H).obj X ⟶ Y) :
+    ((cIndResAdjunction.{u, v, max u w} hH).homEquiv X Y F).hom =
+      (Rep.indResAdjunction.{w} A H.subtype).homEquiv X.obj Y.obj
+        ((cIndCompιIso.{u, v, w} hH).inv.app X ≫ F.hom) := by
+  rw [cIndResAdjunction_homEquiv_apply, ObjectProperty.FullSubcategory.comp_hom, cIndUnit_hom_eq,
+    Adjunction.homEquiv_unit, CategoryTheory.Functor.map_comp]
+  -- On morphisms, restriction of smooth representations is `Rep.resMap` (`resFunctor_map_hom`).
+  exact Category.assoc _ _ _
+
+/-- **The inverse hom-set bijections correspond.** Under Frobenius reciprocity for compact
+induction, an `H`-map `f : σ → π|_H` corresponds to the comparison of compact induction with
+algebraic induction followed by the `G`-map that `Rep.indResAdjunction` attaches to `f`. -/
+theorem cIndResAdjunction_homEquiv_symm_apply_hom (hH : IsOpen (H : Set G))
+    {X : SmoothRep.{max u v w} A H} {Y : SmoothRep.{max u v w} A G}
+    (f : X ⟶ (resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).obj Y) :
+    (((cIndResAdjunction.{u, v, max u w} hH).homEquiv X Y).symm f).hom =
+      (cIndCompιIso.{u, v, w} hH).hom.app X ≫
+        ((Rep.indResAdjunction.{w} A H.subtype).homEquiv X.obj Y.obj).symm f.hom := by
+  refine (Iso.inv_comp_eq ((cIndCompιIso.{u, v, w} hH).app X)).1 ((Equiv.eq_symm_apply _).2 ?_)
+  exact (cIndResAdjunction_homEquiv_apply_hom.{u, v, w} hH _).symm.trans
+    (congrArg (ι A H).map
+      (((cIndResAdjunction.{u, v, max u w} hH).homEquiv X Y).apply_symm_apply f))
+
+/-- **The counits correspond.** The counit `c-Ind_H^G (π|_H) → π` of Frobenius reciprocity for
+compact induction is the comparison of compact induction with algebraic induction followed by the
+counit of `Rep.indResAdjunction`. -/
+theorem cIndResAdjunction_counit_app_hom (hH : IsOpen (H : Set G))
+    (Y : SmoothRep.{max u v w} A G) :
+    ((cIndResAdjunction.{u, v, max u w} hH).counit.app Y).hom =
+      (cIndCompιIso.{u, v, w} hH).hom.app
+          ((resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).obj Y) ≫
+        (Rep.indResAdjunction.{w} A H.subtype).counit.app Y.obj := by
+  rw [← Adjunction.homEquiv_symm_id, cIndResAdjunction_homEquiv_symm_apply_hom]
+  exact congrArg _ (Adjunction.homEquiv_symm_id (Rep.indResAdjunction.{w} A H.subtype) Y.obj)
+
+end TauCeti.SmoothRep
