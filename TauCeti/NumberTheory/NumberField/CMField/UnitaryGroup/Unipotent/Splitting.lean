@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Radical
 import TauCeti.Data.Matrix.Basic
@@ -21,7 +22,8 @@ spans an isotropic subspace, and the adelic unipotent radical attached to it
 
 ## Main definitions
 
-* `TauCeti.IsotropicSplitting.adelicK`: the frame `k` over the adeles, as one matrix.
+* `TauCeti.IsotropicSplitting.adelicK`: the frame `k` over the adeles, as one matrix. It is
+  `x⁻¹ k`, the matrix `V.adelicFrameInvMul D.k` (`TauCeti.IsotropicSplitting.adelicK_eq`).
 
 ## Main results
 
@@ -51,20 +53,24 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p) {j : Eˣ}
   (hj : star (j : E) = -j)
 
-/-- The frame `k` of a rational splitting over the adeles, as one matrix: its components are the
-frames `k` of the archimedean and of the finite adelic splittings. -/
+/-- The frame `k` of a rational splitting over the adeles, as one matrix: it is `x⁻¹ k`, and its
+components are the frames `k` of the archimedean and of the finite adelic splittings. -/
 def adelicK : Matrix n p 𝔸[E] :=
-  (prodEquiv n p (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm (D.infiniteSplitting.k, D.finiteSplitting.k)
+  V.adelicFrameInvMul D.k
+
+/-- The adelic frame `k` is the adelic matrix `x⁻¹ k` of the rational frame `k`. -/
+theorem adelicK_eq : D.adelicK = V.adelicFrameInvMul D.k := by
+  rw [adelicK]
 
 /-- The infinite component of the adelic frame `k`. -/
 @[simp]
-theorem map_fst_adelicK : D.adelicK.map Prod.fst = D.infiniteSplitting.k :=
-  map_fst_prodEquiv_symm _
+theorem map_fst_adelicK : D.adelicK.map Prod.fst = D.infiniteSplitting.k := by
+  rw [adelicK, V.map_fst_adelicFrameInvMul, infiniteSplitting_k, coe_units_inv]
 
 /-- The finite component of the adelic frame `k`. -/
 @[simp]
-theorem map_snd_adelicK : D.adelicK.map Prod.snd = D.finiteSplitting.k :=
-  map_snd_prodEquiv_symm _
+theorem map_snd_adelicK : D.adelicK.map Prod.snd = D.finiteSplitting.k := by
+  rw [adelicK, V.map_snd_adelicFrameInvMul, finiteSplitting_k, coe_units_inv]
 
 /-- The adelic unipotent radical attached to the adelic frame `k` of a rational splitting consists
 of the adelic unipotent elements `n(c, b)` of the splitting. -/
