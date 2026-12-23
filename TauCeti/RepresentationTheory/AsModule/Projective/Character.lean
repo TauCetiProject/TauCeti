@@ -72,13 +72,12 @@ theorem trace_eq_zero_of_dvd_orderOf (hp : ¬IsUnit (p : A)) {g : G} (hg : p ∣
 
 /-- **Projective characters vanish at `p`-singular elements.** If `ρ` is a finitely generated
 projective representation over a local ring `A` in which `p` is not a unit, the character of its
-extension of scalars to a field `K` vanishes at the elements of order divisible by `p`. -/
-theorem character_baseChange_eq_zero_of_dvd_orderOf (K : Type*) [Field K]
+extension of scalars to any commutative `A`-algebra `K` vanishes at the elements of order divisible
+by `p`. -/
+theorem character_baseChange_eq_zero_of_dvd_orderOf (K : Type*) [CommRing K]
     [Algebra A K] (hp : ¬IsUnit (p : A)) {g : G} (hg : p ∣ orderOf g) :
     (baseChange K ρ).character g = 0 := by
-  have : Module.Projective A V :=
-    have : Module.Projective A ρ.asModule := .trans A A[G] _
-    .of_equiv ρ.asModuleEquiv
+  have := ρ.moduleProjective_of_asModule
   have : Module.Free A V := Module.free_of_projective_of_isLocalRing
   rw [character, baseChange_apply, LinearMap.trace_baseChange,
     ρ.trace_eq_zero_of_dvd_orderOf hp hg, map_zero]

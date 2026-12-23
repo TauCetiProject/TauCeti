@@ -13,15 +13,18 @@ public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.ProjectiveCover.Multiplicity
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.AsModule.Projective
 import TauCeti.RepresentationTheory.AsModule.Projective.Character
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.BrauerCharacter.Lattice
+import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.GroupAlgebra.ProjectiveLift
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.LinHom.Basic
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RingTheory.Henselian.Basic
+import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.RootsOfUnity.Henselian
 import TauCeti.RingTheory.RootsOfUnity.Transfer
 
@@ -38,8 +41,8 @@ and `φ_U`, both zero at the `p`-singular elements. Then
 (`Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq`), for Brauer characters with values
 in any domain, for instance `ℂ`. If `P` is the projective cover of a simple module `S` with
 endomorphism ring `k` and `U = T` is simple, the right-hand side is `|G|` when `S ≅ T` and `0`
-otherwise: the projective characters and the irreducible Brauer characters are dual bases for the
-pairing `|G|⁻¹ ∑_{g p-regular} f₁(g⁻¹) f₂(g)`.
+otherwise. These are the duality relations between the characters of projective covers and those of
+their simple heads, for the pairing `|G|⁻¹ ∑_{g p-regular} f₁(g⁻¹) f₂(g)`.
 
 The function `Φ_P` is the ordinary character of a lift: for a projective representation `ξ` of `G`
 on an `O`-lattice, the ordinary character of `ξ` is the Brauer character of its reduction, at every
@@ -60,12 +63,11 @@ and `U` gives the sum `1`, while `|G| dim_k End(k) = 2`.
 
 * `Representation.brauerCharacter_baseChange_eq_character_of_projective`: the ordinary character of
   a projective lattice is the Brauer character of its reduction, at every element.
-* `Representation.brauerCharacter_linHom`: the Brauer character of `Hom_k(ρ, σ)`.
 * `Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq`,
   `Representation.sum_brauerCharacter_ofModule'_inv_mul_eq`: the pairing formula, for
   representations and for modules.
-* `Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq_ite`: projective covers and simple
-  modules have the identity matrix as pairing matrix, up to the factor `|G|`.
+* `Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq_ite`: the pairing matrix of
+  projective covers and their simple heads is `|G|` times the identity.
 
 ## References
 
@@ -86,19 +88,21 @@ section Lattice
 
 variable {O k L G M : Type*} [CommRing O] [IsDomain O] [IsLocalRing O] [Field k] [Algebra O k]
   [CommRing L] {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity O m] [AddCommGroup M] [Module O M]
-  [Module.Free O M] [Module.Finite O M] [Group G] [Finite G] (p : ℕ) [Fact p.Prime]
+  [Module.Finite O M] [Group G] [Finite G] (p : ℕ) [Fact p.Prime]
   (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
 
-/-- **Projective characters.** Let `ξ` be a representation of a finite group on a free module of
-finite rank over a local ring `O` in which `p` is not a unit, projective over `O[G]`. Its ordinary
-character, read through a ring homomorphism `ι` compatible with the identification `τ` of roots of
-unity, is the Brauer character of its reduction at every element of `G`: at the `p`-singular
-elements both vanish. -/
+/-- **Projective characters.** Let `ξ` be a representation of a finite group on a finitely
+generated module over a local ring `O` in which `p` is not a unit, projective over `O[G]`. The
+module is then free over `O`, and its ordinary character, read through a ring homomorphism `ι`
+compatible with the identification `τ` of roots of unity, is the Brauer character of its reduction
+at every element of `G`: at the `p`-singular elements both vanish. -/
 theorem brauerCharacter_baseChange_eq_character_of_projective (hp : ¬IsUnit (p : O))
     (ξ : Representation O G M) [Module.Projective O[G] ξ.asModule] (ι : O →+* L)
     (hι : ∀ x : O, x ^ m = 1 → rootsOfUnityLift τ (algebraMap O k x) = ι x)
     (hm : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m) (g : G) :
     (ξ.baseChange k).brauerCharacter p τ g = ι (LinearMap.trace O M (ξ g)) := by
+  have := ξ.moduleProjective_of_asModule
+  have : Module.Free O M := Module.free_of_projective_of_isLocalRing
   by_cases hg : p.Coprime (orderOf g)
   · exact ξ.brauerCharacter_baseChange_eq_character p τ ι hι hg (hm g hg)
   · rw [brauerCharacter_of_not_coprime p τ _ hg, ξ.trace_eq_zero_of_dvd_orderOf hp
@@ -107,43 +111,6 @@ theorem brauerCharacter_baseChange_eq_character_of_projective (hp : ¬IsUnit (p 
 end Lattice
 
 /-! ### The pairing formula -/
-
-/-- The evaluation isomorphism of a finite-dimensional representation with its double dual. -/
-private noncomputable def dualDualEquiv {k G V : Type*} [Field k] [Group G] [AddCommGroup V]
-    [Module k V] [FiniteDimensional k V] (ρ : Representation k G V) : ρ.Equiv ρ.dual.dual :=
-  .mk (Module.evalEquiv k V) fun g ↦ by
-    ext v f
-    simp [dual_apply, Dual.transpose_apply]
-
-/-- The contragredient representation is `Hom_k(ρ, k)` for the trivial representation on `k`. -/
-private theorem linHom_trivial_eq_dual {k G V : Type*} [Field k] [Group G] [AddCommGroup V]
-    [Module k V] (ρ : Representation k G V) : linHom ρ (trivial k G k) = ρ.dual := by
-  ext g f x
-  simp [dual_apply, Dual.transpose_apply]
-
-/-- Intertwining maps from `ρ` to `σ` and from the dual of `Hom_k(ρ, σ)` to the trivial line have
-the same dimension: both spaces are the invariants of `Hom_k(ρ, σ)`. -/
-private theorem finrank_intertwiningMap_dual_linHom {k G V W : Type*} [Field k] [Group G]
-    [AddCommGroup V] [Module k V] [FiniteDimensional k V] [AddCommGroup W] [Module k W]
-    [FiniteDimensional k W] (ρ : Representation k G V) (σ : Representation k G W) :
-    finrank k (IntertwiningMap (linHom ρ σ).dual (trivial k G k)) =
-      finrank k (IntertwiningMap ρ σ) := by
-  rw [← (invariantsEquivIntertwiningMap _ _).finrank_eq,
-    ← (invariantsEquivIntertwiningMap ρ σ).finrank_eq, linHom_trivial_eq_dual,
-    ← (dualDualEquiv (linHom ρ σ)).invariantsLinearEquiv.finrank_eq]
-
-/-- **Brauer characters of spaces of linear maps.** If `k` contains a primitive `m`-th root of
-unity, then at every element whose order divides `m`, the Brauer character of `Hom_k(ρ, σ)` is
-`g ↦ φ_ρ(g⁻¹) φ_σ(g)`. -/
-theorem brauerCharacter_linHom {k L G V W : Type*} [Field k] [CommRing L] {m : ℕ} [NeZero m]
-    [HasEnoughRootsOfUnity k m] [Group G] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
-    [AddCommGroup W] [Module k W] [FiniteDimensional k W] (p : ℕ)
-    (τ : rootsOfUnity m k ≃* rootsOfUnity m L) (ρ : Representation k G V)
-    (σ : Representation k G W) {g : G} (hgm : orderOf g ∣ m) :
-    (linHom ρ σ).brauerCharacter p τ g =
-      ρ.brauerCharacter p τ g⁻¹ * σ.brauerCharacter p τ g := by
-  rw [← brauerCharacter_dual, ← brauerCharacter_tprod p τ _ _ hgm]
-  exact congrFun (Equiv.brauerCharacter_eq p τ (Equiv.dualTensorHomOfProjective ρ σ)).symm g
 
 section Pairing
 
@@ -194,9 +161,7 @@ private theorem sum_brauerCharacter_inv_mul_brauerCharacter_eq_aux [HasEnoughRoo
   have : Module.Finite k[G] ρ.asModule := .of_restrictScalars_finite k _ _
   have : Module.Finite k[G] (linHom ρ σ).asModule := .of_restrictScalars_finite k _ _
   have : Module.Finite k[G] D.asModule := .of_restrictScalars_finite k _ _
-  have : Module.Projective k[G] D.asModule := by
-    have h := instProjectiveAsModuleLinHom (trivial k G k) (linHom ρ σ)
-    rwa [linHom_trivial_eq_dual] at h
+  have : Module.Projective k[G] D.asModule := instProjectiveAsModuleDual (linHom ρ σ)
   obtain ⟨n, X, δ, _, _, _, ⟨e⟩⟩ :=
     exists_representation_projective_nonempty_equiv_baseChange_ofModule' (O := O) (G := G)
       D.asModule
@@ -309,10 +274,10 @@ theorem sum_brauerCharacter_inv_mul_brauerCharacter_eq_zero {f : P →ₗ[(Resid
 
 end Module
 
-/-- **The projective characters and the irreducible Brauer characters are dual bases.** Let `P i` be
+/-- **Duality relations between projective and irreducible Brauer characters.** Let `P i` be
 projective covers of pairwise non-isomorphic simple `k[G]`-modules `S i` with endomorphism ring `k`.
-Then `∑_g Φ_{P i}(g⁻¹) φ_{S j}(g)` is `|G|` for `i = j` and `0` otherwise: up to the factor `|G|`
-the pairing matrix is the identity. -/
+Then `∑_g Φ_{P i}(g⁻¹) φ_{S j}(g)` is `|G|` for `i = j` and `0` otherwise: the pairing matrix of the
+projective covers and their simple heads is `|G|` times the identity. -/
 theorem sum_brauerCharacter_inv_mul_brauerCharacter_eq_ite {ι : Type*} [DecidableEq ι]
     (P S : ι → Type*) [∀ i, AddCommGroup (P i)] [∀ i, Module (ResidueField O) (P i)]
     [∀ i, Module (ResidueField O)[G] (P i)]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.BrauerCharacter.ProjectivePairing
+import TauCeti.RepresentationTheory.AsModule.Projective.Character
 import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.RootsOfUnity.Henselian
 
@@ -20,7 +21,8 @@ Only the identity of `C₂` is `2`-regular, so in the pairing
 * For `P = U = k[C₂]`, which is not simple, the formula gives `2 * 2 = 2 * dim End(k[C₂])`, so the
   endomorphism ring has dimension `2`.
 * For the trivial module in place of both `P` and `U` the left-hand side is `1` and the right-hand
-  side is `2`. The trivial module is not projective, so this shows that projectivity is needed.
+  side is `2`. In characteristic `2` the trivial module is not projective, since its dimension is
+  odd, so this shows that projectivity is needed.
 -/
 
 public section
@@ -68,14 +70,23 @@ theorem finrank_end_monoidAlgebra {O : Type*} [CommRing O] [IsDomain O]
   norm_cast at h
   lia
 
-/-- The pairing formula fails for the trivial module of `C₂` at `p = 2`, which is not projective. -/
-theorem sum_brauerCharacter_trivial_ne {k L : Type*} [Field k] [CommRing L] [CharZero L]
-    (τ : rootsOfUnity 1 k ≃* rootsOfUnity 1 L) :
-    ∑ g, (Representation.trivial k C₂ k).brauerCharacter 2 τ g⁻¹ *
+/-- **Projectivity is needed in the pairing formula.** Over a field of characteristic `2` the
+trivial module of `C₂` is not projective, and the pairing formula at `p = 2` fails for it. -/
+theorem not_projective_and_sum_brauerCharacter_trivial_ne {k L : Type*} [Field k] [CharP k 2]
+    [CommRing L] [CharZero L] (τ : rootsOfUnity 1 k ≃* rootsOfUnity 1 L) :
+    ¬Module.Projective k[C₂] (Representation.trivial k C₂ k).asModule ∧
+      ∑ g, (Representation.trivial k C₂ k).brauerCharacter 2 τ g⁻¹ *
         (Representation.trivial k C₂ k).brauerCharacter 2 τ g ≠
       Nat.card C₂ * finrank k (Representation.IntertwiningMap (Representation.trivial k C₂ k)
         (Representation.trivial k C₂ k)) := by
   have h2 : Nat.card C₂ = 2 := by simp
+  constructor
+  · -- Otherwise the `2`-part of `|C₂|` would divide the dimension `1`.
+    intro h
+    have hdvd := (Representation.trivial k C₂ k).ordProj_card_dvd_finrank (p := 2)
+      (by rw [CharP.cast_eq_zero]; exact not_isUnit_zero)
+    rw [finrank_self, h2, Nat.Prime.factorization_self Nat.prime_two] at hdvd
+    exact absurd hdvd (by decide)
   rw [sum_brauerCharacter_inv_mul_brauerCharacter, finrank_self, h2]
   -- The left-hand side is `1`, and the right-hand side is even.
   norm_cast

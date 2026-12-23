@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.RepresentationTheory.Rep.Basic
+public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.Intertwining
 
 /-!
@@ -19,7 +20,8 @@ modules.
 -/
 
 /- The constructions below use Mathlib's `Representation.dual`, `LinearMap.dualMap`,
-and `Module.evalEquiv` for the contragredient action, transpose, and double-dual evaluation. -/
+and `Representation.dualDualEquiv` for the contragredient action, transpose, and double-dual
+evaluation. -/
 
 public section
 
@@ -66,14 +68,13 @@ theorem dualMap_eqToHom {V W : Rep.{w} R G} (h : V = W) :
 /-- Evaluation identifies a representation on a reflexive module with its double dual. -/
 noncomputable def doubleDualIso (V : Rep.{max u w} R G) [Module.IsReflexive R V] :
     V ≅ V.dual.dual :=
-  Rep.mkIso (Representation.Equiv.mk (Module.evalEquiv R V) fun g ↦ by
-    ext x φ
-    simp [Representation.dual_apply, Module.Dual.transpose_apply])
+  Rep.mkIso V.ρ.dualDualEquiv
 
 @[simp]
 theorem doubleDualIso_hom_apply (V : Rep.{max u w} R G) [Module.IsReflexive R V]
     (x : V) (φ : Module.Dual R V) :
-    (doubleDualIso V).hom.hom x φ = φ x := by rfl
+    (doubleDualIso V).hom.hom x φ = φ x := by
+  simp [doubleDualIso]
 
 /-- Evaluation into the double dual is natural on reflexive representations. -/
 @[reassoc]

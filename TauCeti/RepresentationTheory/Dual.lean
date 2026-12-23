@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RingTheory.PicardGroup.Contraction
 import TauCeti.LinearAlgebra.Projection
+import TauCeti.RepresentationTheory.LinHom.Basic
 
 /-!
 # Invariants of the dual representation
@@ -67,6 +68,10 @@ the tensor product of the duals is the dual of the tensor product, through
   pointwise, then `ρ.dual g` moves every linear form by a multiple of `ℓ`; by
   `Representation.forall_sub_dual_apply_mem_span_singleton_iff`, this characterizes the elements
   fixing `ker ℓ` pointwise.
+* `Representation.dualDualEquiv`: a representation on a reflexive module is isomorphic to its double
+  dual, by evaluation.
+* `Representation.finrank_intertwiningMap_dual_linHom`: the intertwiners `ρ → σ` have the same rank
+  as the intertwiners from the dual of `Hom_k(ρ, σ)` to the trivial representation on `k`.
 * `Representation.dual_comp`: restricting along a group homomorphism commutes with taking duals.
 * `Representation.dual_apply_eq_one_iff`: over a field, `g` acts trivially on the dual exactly
   when it acts trivially on the space, so `Representation.dual_injective_iff`: the dual is
@@ -123,6 +128,20 @@ theorem ker_le_ker_dual {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoi
 theorem dual_apply_apply {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoid V]
     [Module R V] (ρ : Representation R G V) (g : G) (f : Module.Dual R V) (v : V) :
     ρ.dual g f v = f (ρ g⁻¹ v) :=
+  (rfl)
+
+/-- **Biduality.** Evaluation identifies a representation on a reflexive module with its double
+dual. -/
+noncomputable def dualDualEquiv {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoid V]
+    [Module R V] [Module.IsReflexive R V] (ρ : Representation R G V) : ρ.Equiv ρ.dual.dual :=
+  .mk (Module.evalEquiv R V) fun g ↦ by
+    ext v f
+    simp [dual_apply, Module.Dual.transpose_apply]
+
+@[simp]
+theorem dualDualEquiv_apply {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoid V]
+    [Module R V] [Module.IsReflexive R V] (ρ : Representation R G V) (v : V)
+    (f : Module.Dual R V) : ρ.dualDualEquiv v f = f v :=
   (rfl)
 
 section Field
@@ -354,6 +373,17 @@ end Representation
 /-! ### Intertwiners in both directions -/
 
 namespace Representation
+
+/-- Intertwining maps from `ρ` to `σ` and from the dual of `Hom_k(ρ, σ)` to the trivial
+representation on `k` have the same rank: both spaces are the invariants of `Hom_k(ρ, σ)`. -/
+theorem finrank_intertwiningMap_dual_linHom {k G V W : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+    [Module.IsReflexive k (V →ₗ[k] W)] (ρ : Representation k G V) (σ : Representation k G W) :
+    Module.finrank k (IntertwiningMap (linHom ρ σ).dual (trivial k G k)) =
+      Module.finrank k (IntertwiningMap ρ σ) := by
+  rw [← (invariantsEquivIntertwiningMap _ _).finrank_eq,
+    ← (invariantsEquivIntertwiningMap ρ σ).finrank_eq, linHom_trivial_eq_dual,
+    ← (dualDualEquiv (linHom ρ σ)).invariantsLinearEquiv.finrank_eq]
 
 variable {k G V W : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V] [AddCommGroup W]
   [Module k W] [FiniteDimensional k V] [FiniteDimensional k W]
