@@ -91,11 +91,10 @@ theorem trigInterpCoeff_congr {N : ℕ} {u v : ℝ → ℂ}
   exact sum_congr rfl fun j hj ↦ by rw [h j (mem_range.1 hj)]
 
 /-- The node `πx/N` written as `2πx/(2N)`, the node of `ZMod (2N)`. -/
-private theorem pi_mul_div_eq (N : ℕ) [NeZero N] (x : ℝ) :
+private theorem pi_mul_div_eq (N : ℕ) (x : ℝ) :
     π * x / N = 2 * π * x / (2 * N : ℕ) := by
-  have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
   push_cast
-  field_simp
+  rw [mul_assoc 2, mul_div_mul_left _ _ two_ne_zero]
 
 /-- At the node `πj/N`, `j < 2N`, the exponential `e^{imx}` is the standard additive character
 of `ZMod (2N)` at `jm`: `ZMod.cexp_mul_val_div_eq_stdAddChar` at modulus `2N`. -/
