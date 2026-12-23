@@ -127,8 +127,7 @@ theorem one_sub_inv_neg_inv_hostSqrt_div_two :
 /-- The host has a splitting character for its CM type. -/
 theorem exists_isSplitting_hostField :
     ∃ υ : HeckeCharacter (P.hostField s), υ.IsSplitting (P.hostCMType s) := by
-  have h5040 := P.five_thousand_forty_dvd_q₁ s
-  have hζ := (P.isPrimitiveRoot_hostRoot s).pow (P.q₁_pos s) (Nat.div_mul_cancel h5040).symm
+  obtain ⟨_, hζ⟩ := P.exists_isPrimitiveRoot_hostField s (P.five_thousand_forty_dvd_q₁ s)
   refine HeckeCharacter.exists_isSplitting_of_isPrimitiveRoot_5040 _ hζ fun y hy ↦ ?_
   obtain ⟨u, hu, hquot⟩ := P.exists_unit_prod_hostEmbedding_eq_one_and_div_complexConj_eq s hy
   refine ⟨u, ?_, hquot.symm⟩
