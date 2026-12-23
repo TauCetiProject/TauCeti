@@ -191,12 +191,6 @@ instance [Module.Finite k A] (M : (gradedFiniteProjectiveModules 𝒜).FullSubca
     Module.Finite k M.obj :=
   Module.Finite.trans A M.obj
 
-instance : (gradedFiniteModules 𝒜).IsClosedUnderIsomorphisms where
-  of_iso {M N} e hM := by
-    let _ : Module.Finite A ↑((GradedModuleCat.toModuleCat (𝒜 := 𝒜)).obj M) := hM
-    exact Module.Finite.equiv
-      (((GradedModuleCat.toModuleCat (𝒜 := 𝒜)).mapIso e).toLinearEquiv)
-
 /-- A graded quotient of a finitely generated graded module is finitely generated. -/
 instance : (gradedFiniteModules 𝒜).IsClosedUnderQuotients where
   prop_of_epi {M N} f _ hM := by
