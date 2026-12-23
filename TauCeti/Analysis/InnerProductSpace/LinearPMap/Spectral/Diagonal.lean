@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Diagonal
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
+public import TauCeti.Analysis.Normed.Operator.LinearPMap.EssentialSpectrum
+import Mathlib.Topology.DiscreteSubset
+import Mathlib.Topology.Perfect
 import TauCeti.Order.Northcott.Comparison
 
 /-!
@@ -24,6 +27,10 @@ its spectral data.
 * **Spectrum.** Hence the spectrum is the closure of the set of coefficients
   (`HilbertBasis.spectrum_diagonalPMap`). For instance the coefficients `1 / (n + 1)` give the
   spectrum `{0} ∪ {1 / (n + 1)}`, which contains `0` although `0` is not an eigenvalue.
+* **Essential spectrum.** `z` lies in the essential spectrum exactly when infinitely many
+  coefficients lie in every ball around `z`
+  (`HilbertBasis.mem_essentialSpectrum_diagonalPMap_iff`): an accumulation point of the coefficients
+  or a coefficient taken infinitely often.
 * **Compact resolvent.** `b.diagonalPMap c` has compact resolvent exactly when the coefficient
   norms form a Northcott family, that is, only finitely many `i` satisfy `‖c i‖ ≤ R`, for every `R`
   (`HilbertBasis.hasCompactResolvent_diagonalPMap_iff`). One direction is the finiteness of the
@@ -46,6 +53,8 @@ compactness of the resolvent of a tensor sum to counting pairs of eigenvalues
   operator.
 * `HilbertBasis.inner_resolvent_diagonalPMap`: the coordinates of the resolvent.
 * `HilbertBasis.spectrum_diagonalPMap`: the spectrum is the closure of the coefficients.
+* `HilbertBasis.pointSpectrum_diagonalPMap`: the point spectrum is the set of coefficients.
+* `HilbertBasis.mem_essentialSpectrum_diagonalPMap_iff`: the essential spectrum.
 * `HilbertBasis.hasCompactResolvent_diagonalPMap_iff`: the compact resolvent criterion.
 * `HilbertBasis.northcott_sq_of_hasCompactResolvent_diagonalPMap`: the squared coefficients of a
   diagonal operator with real coefficients and compact resolvent have only finitely many members
@@ -146,6 +155,71 @@ theorem spectrum_diagonalPMap : (b.diagonalPMap c).spectrum = closure (Set.range
   simp only [dist_eq_norm, not_exists, not_and, not_forall, not_le, gt_iff_lt]
 
 /-! ### Compact resolvent -/
+
+/-- **The point spectrum of a diagonal operator** is the set of its coefficients. -/
+@[simp]
+theorem pointSpectrum_diagonalPMap : (b.diagonalPMap c).pointSpectrum = Set.range c := by
+  ext z
+  rw [mem_pointSpectrum_iff_ker_smulSub_ne_bot, ne_eq, ker_smulSub_eq_bot_iff,
+    subScalar_diagonalPMap, Submodule.eq_bot_iff, Set.mem_range]
+  simp only [mem_ker_diagonalPMap_iff, sub_ne_zero]
+  refine ⟨fun h ↦ ?_, fun ⟨i, hi⟩ h ↦ b.orthonormal.ne_zero i (h (b i) fun j hj ↦ ?_)⟩
+  · by_contra! hc
+    exact h fun x hx ↦ b.repr.map_eq_zero_iff.1 (lp.ext (funext fun i ↦ by
+      simpa [b.repr_apply_apply] using hx i (hc i)))
+  · exact b.orthonormal.inner_eq_zero fun hji ↦ hj (hji ▸ hi)
+
+/-- The eigenspace of a diagonal operator for `z` is finite-dimensional exactly when `z` occurs
+finitely often among the coefficients. -/
+theorem finiteDimensional_ker_smulSub_diagonalPMap_iff :
+    FiniteDimensional 𝕜 (LinearMap.ker ((b.diagonalPMap c).smulSub z)) ↔
+      {i | c i = z}.Finite := by
+  refine (Module.Finite.equiv_iff ((b.diagonalPMap c).kerSmulSubEquiv z)).trans ?_
+  rw [subScalar_diagonalPMap]
+  simp only [← sub_eq_zero (b := z)]
+  exact ⟨fun _ ↦ b.finite_setOf_eq_zero_of_finiteDimensional_ker _,
+    b.finiteDimensional_ker_diagonalPMap_of_finite _⟩
+
+/-- **The essential spectrum of a diagonal operator.** `z` lies in the essential spectrum of
+`b.diagonalPMap c` exactly when every ball around `z` contains the coefficients `c i` for infinitely
+many indices `i`. -/
+theorem mem_essentialSpectrum_diagonalPMap_iff :
+    z ∈ (b.diagonalPMap c).essentialSpectrum ↔ ∀ ε > 0, {i | ‖c i - z‖ < ε}.Infinite := by
+  rw [← not_iff_not]
+  push Not
+  constructor
+  · intro h
+    by_cases hz : z ∈ (b.diagonalPMap c).spectrum
+    · -- Near an isolated point `z` of the spectrum, the only coefficient is `z` itself.
+      have hd : z ∈ (b.diagonalPMap c).discreteSpectrum :=
+        by_contra fun hd ↦ h (mem_essentialSpectrum_iff.2 ⟨hz, hd⟩)
+      obtain ⟨-, ⟨ε, hε, hball⟩, -, hfin⟩ := mem_discreteSpectrum_iff_exists_ball.1 hd
+      refine ⟨ε, hε, ((b.finiteDimensional_ker_smulSub_diagonalPMap_iff c).1 hfin).subset
+        fun i hi ↦ hball.subset ⟨mem_ball_iff_norm.2 hi, ?_⟩⟩
+      rw [spectrum_diagonalPMap]
+      exact subset_closure ⟨i, rfl⟩
+    · rw [mem_spectrum_iff, not_not, mem_continuousResolventSet_diagonalPMap_iff] at hz
+      obtain ⟨δ, hδ, hle⟩ := hz
+      refine ⟨δ, hδ, Set.finite_empty.subset fun i hi ↦ (hle i).not_gt ?_⟩
+      rwa [norm_sub_rev]
+  · rintro ⟨ε, hε, hfin⟩ hess
+    obtain ⟨hz, hd⟩ := mem_essentialSpectrum_iff.1 hess
+    -- The spectrum near `z` consists of finitely many coefficients.
+    have hsub : Metric.ball z ε ∩ (b.diagonalPMap c).spectrum ⊆ c '' {i | ‖c i - z‖ < ε} := by
+      rw [spectrum_diagonalPMap]
+      refine Metric.isOpen_ball.inter_closure.trans
+        ((closure_mono ?_).trans (hfin.image c).isClosed.closure_eq.subset)
+      rintro _ ⟨hi, i, rfl⟩
+      exact ⟨i, mem_ball_iff_norm.1 hi, rfl⟩
+    obtain ⟨i, -, hi⟩ := hsub ⟨Metric.mem_ball_self hε, hz⟩
+    have hp : z ∈ (b.diagonalPMap c).pointSpectrum := by
+      rw [pointSpectrum_diagonalPMap]
+      exact ⟨i, hi⟩
+    refine hd (mem_discreteSpectrum_iff.2 ⟨hp, fun hacc ↦ ?_,
+      (b.finiteDimensional_ker_smulSub_diagonalPMap_iff c).2
+        (hfin.subset fun j (hj : c j = z) ↦ by simpa [hj] using hε)⟩)
+    exact Set.Infinite.of_accPt (hacc.nhds_inter (Metric.ball_mem_nhds z hε))
+      ((hfin.image c).subset hsub)
 
 /-- If only finitely many coefficients have norm at most `2`, some real point of `[0, 1]` lies
 outside the closure of the coefficients. -/
