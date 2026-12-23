@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.CellRank
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 public import TauCeti.LinearAlgebra.Matrix.RowPad
-import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
@@ -151,16 +150,9 @@ theorem BesselHasCellRank.exists_mulVec_eq_mulVec_col_inv_rowPad {N : K} {j : Fi
   obtain ⟨x, x', hxx', hx'⟩ :=
     h.normOnePairOccursFrom.exists_mulVec_eq_and_apply_eq
       ((1 : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) K).col b)
-  have hγF : γ.submatrix id besselFrame =
-      γ * (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame := by
-    simpa using (mul_submatrix_one (Equiv.refl _) besselFrame γ).symm
   -- The products of the frame with `γ f x' = f x` are `(0, …, 0, -N x_z)`.
   have hZ : frameGram (middleGram N) γ *ᵥ x' = Pi.single (Fin.last ϱ) (-N * x (Fin.last ϱ)) := by
-    have hg := frameColumns_gram (ϱ := ϱ) (middleGram N) γ
-    have hs := besselFrame_selfGram (R := K) (ϱ := ϱ) (κ := κ) (N := N)
-    simp only [Equiv.coe_refl] at hg hs
-    rw [← hg, ← mulVec_mulVec, ← hγF, ← hxx', mulVec_mulVec, hs,
-      single_mulVec_eq, Pi.smul_single_one]
+    simpa using frameGram_mulVec_eq_single_of_mulVec_eq (middleGram N) hxx'
   refine ⟨x, ?_⟩
   have hY : IsUnit ((frameGram (middleGram N) γ).toBlock (fun i : Fin (ϱ + 1) ↦ i.val < j)
       (fun i : Fin (ϱ + 1) ↦ i.val < j)).det := by
