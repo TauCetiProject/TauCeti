@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Noise.Coordinate
-import Mathlib.Analysis.MeanInequalitiesPow
 
 /-!
 # Boolean noise as random erasure of coordinates
@@ -241,25 +240,17 @@ private theorem abs_coordinateAverage_rpow_le (s : Finset ι) {p : ℝ} (hp : 1 
   have hw : ∑ _y : ι → ZMod 2, (Fintype.card (ι → ZMod 2) : ℝ)⁻¹ = 1 := by
     rw [sum_const, card_univ, nsmul_eq_mul, mul_inv_cancel₀ hc.ne']
   simp only [coordinateAverage_apply, smul_eq_mul, mul_sum]
-  calc |∑ y, (Fintype.card (ι → ZMod 2) : ℝ)⁻¹ * g (s.piecewise y x)| ^ p
-      ≤ (∑ y, (Fintype.card (ι → ZMod 2) : ℝ)⁻¹ * |g (s.piecewise y x)|) ^ p := by
-        refine rpow_le_rpow (abs_nonneg _) ((abs_sum_le_sum_abs _ _).trans_eq ?_)
-          (zero_le_one.trans hp)
-        simp [abs_mul]
-    _ ≤ ∑ y, (Fintype.card (ι → ZMod 2) : ℝ)⁻¹ * |g (s.piecewise y x)| ^ p :=
-        rpow_arith_mean_le_arith_mean_rpow _ _ _ (fun _ _ ↦ (inv_pos.2 hc).le) hw
-          (fun _ _ ↦ abs_nonneg _) hp
+  exact abs_sum_mul_rpow_le_sum_mul_abs_rpow (fun _ _ ↦ (inv_pos.2 hc).le) hw hp
+    fun y ↦ g (s.piecewise y x)
 
 /-- A coordinate average contracts every finite uniform `Lᵖ` norm of real functions with
 `1 ≤ p`. -/
 theorem cubeNorm_coordinateAverage_le (s : Finset ι) {p : ℝ} (hp : 1 ≤ p)
     (g : (ι → ZMod 2) → ℝ) :
     cubeNorm p (coordinateAverage s g) ≤ cubeNorm p g := by
-  rw [cubeNorm_def, cubeNorm_def]
-  refine rpow_le_rpow (expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) ?_
-    (inv_nonneg.2 (zero_le_one.trans hp))
-  exact (expect_le_expect fun x _ ↦ abs_coordinateAverage_rpow_le s hp g x).trans_eq
-    (expect_coordinateAverage s _)
+  exact cubeNorm_le_cubeNorm_of_expect_rpow_le (zero_le_one.trans hp)
+    ((expect_le_expect fun x _ ↦ abs_coordinateAverage_rpow_le s hp g x).trans_eq
+      (expect_coordinateAverage s _))
 
 /-- A coordinate average contracts every finite uniform `Lᵖ` norm with `1 ≤ p` of functions
 with values in a real seminormed space. -/
