@@ -88,13 +88,25 @@ noncomputable def numChildren (f : Family) : ℕ∞ := {i | f i ≠ none}.encard
 
 theorem numChildren_def (f : Family) : numChildren f = {i | f i ≠ none}.encard := (rfl)
 
-/-- The number of children is a measurable function of the family. -/
-@[fun_prop]
-theorem measurable_numChildren : Measurable numChildren := by
-  refine measurable_encard.comp <| measurable_set_iff.2 fun i ↦ ?_
+/-- The event that slot `i` of a family is occupied is measurable. -/
+theorem measurableSet_slot (i : ℕ) : MeasurableSet {f : Family | f i ≠ none} := by
   have h : MeasurableSet ((fun f : Family ↦ f i) ⁻¹' {none}) :=
     measurable_pi_apply i Option.measurableSet_none
-  exact measurableSet_setOfPred.1 h.compl
+  exact h.compl
+
+/-- The displacement stored in slot `i` of a family, read as `0` on an empty slot, is a measurable
+function of the family. -/
+@[fun_prop]
+theorem measurable_getD_slot (i : ℕ) : Measurable fun f : Family ↦ (f i).getD 0 := by
+  have hg : Measurable fun o : Option ℝ ↦ o.getD 0 :=
+    Option.measurable_iff.2 (by simpa using measurable_id')
+  exact hg.comp (measurable_pi_apply i)
+
+/-- The number of children is a measurable function of the family. -/
+@[fun_prop]
+theorem measurable_numChildren : Measurable numChildren :=
+  measurable_encard.comp <| measurable_set_iff.2 fun i ↦ measurableSet_setOfPred.1
+    (measurableSet_slot i)
 
 /-! ### The field law and subtrees -/
 
@@ -193,12 +205,9 @@ theorem measurableSet_present (u : Address) : MeasurableSet {ω : Environment | 
   | nil => simp
   | cons i u ih =>
     simp only [present_cons, ofPred_and]
-    refine (MeasurableSet.const _).inter (MeasurableSet.inter ?_ (ih.preimage
-      (measurable_subtree [i])))
-    have h : MeasurableSet ((fun ω : Environment ↦ ω [] (i - 1)) ⁻¹' {none}) :=
-      ((measurable_pi_apply (i - 1)).comp (measurable_pi_apply ([] : Address)))
-        Option.measurableSet_none
-    exact h.compl
+    exact (MeasurableSet.const _).inter (MeasurableSet.inter
+      ((measurableSet_slot (i - 1)).preimage (measurable_pi_apply ([] : Address)))
+      (ih.preimage (measurable_subtree [i])))
 
 /-- The number of present children of a present address is the number of occupied slots of its
 family: child `i + 1` corresponds to slot `i`. -/
@@ -290,10 +299,8 @@ theorem measurable_position (u : Address) : Measurable fun ω : Environment ↦ 
   | nil => simp
   | cons i u ih =>
     simp only [position_cons]
-    refine Measurable.add ?_ (ih.comp (measurable_subtree [i]))
-    have hg : Measurable fun o : Option ℝ ↦ o.getD 0 :=
-      Option.measurable_iff.2 (by simpa using measurable_id')
-    exact hg.comp ((measurable_pi_apply (i - 1)).comp (measurable_pi_apply ([] : Address)))
+    exact ((measurable_getD_slot (i - 1)).comp (measurable_pi_apply ([] : Address))).add
+      (ih.comp (measurable_subtree [i]))
 
 /-- The ancestral path of `u` through time `n`: entry `k` is the position of the length-`k`
 prefix of `u`. For `u` of length `n` it runs from the root position `0` to that of `u`. -/
