@@ -405,12 +405,9 @@ theorem logEmbedding_smul (σ : L ≃ₐ[K] L) (x : Additive (𝓞 L)ˣ) :
   change logEmbedding L (Additive.ofMul (σ • x.toMul)) =
     logSpaceRep K L σ (logEmbedding L (Additive.ofMul x.toMul))
   ext w
-  have hmult : (σ.symm • w.val).mult = w.val.mult := by
-    unfold mult
-    rw [isReal_smul_iff]
   rw [logSpaceRep_apply, logSpaceExtend_logEmbedding x.toMul,
     logEmbedding_component (σ • x.toMul)]
-  simp [hmult, AlgEquiv.aut_inv]
+  simp [AlgEquiv.aut_inv]
 
 variable (K L) in
 /-- The unit lattice `logEmbedding L ((𝓞 L)ˣ)` as an integral subrepresentation of `logSpaceRep`:

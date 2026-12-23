@@ -49,6 +49,9 @@ on their degrees at the addresses of length less than `h`.
   (`TauCeti.LocallyFiniteTree.truncate_prune_eq_iff`), and the truncation at height
   `t.height + 1` is `t` only for `t` itself
   (`TauCeti.LocallyFiniteTree.truncate_height_add_one_eq_iff`).
+* `TauCeti.LocallyFiniteTree.generationSize_succ_prune`: if pruning `d` gives truncation `t` at
+  height `n`, generation `n + 1` of the pruned tree has as many vertices as the sum of the values
+  of `d` at the vertices of `t` of depth `n`.
 * `TauCeti.LocallyFiniteTree.truncate_toLocallyFinite`: truncating a finite plane tree at a
   height at least its own gives it back.
 * `TauCeti.LocallyFiniteTree.toPlaneTree?_eq_some_iff`: `toPlaneTree?` inverts
@@ -338,6 +341,23 @@ theorem truncate_prune_eq_iff {d : List ℕ → ℕ} {h : ℕ} {t : PlaneTree Un
     refine truncate_eq_of_val_eq_on_isVertex fun u hu hlen ↦ ?_
     rw [PlaneTree.isVertex_toLocallyFinite] at hu
     simp [hadd u hu hlen.le, hd u hu hlen]
+
+/-- If the pruning of `d` has truncation `t` at height `n`, the size of its generation `n + 1` is
+the sum of the values of `d` at the vertices of `t` of depth `n`. -/
+theorem generationSize_succ_prune {d : List ℕ → ℕ} {n : ℕ} {t : PlaneTree Unit}
+    (hd : (prune d).truncate n = t) :
+    (prune d).generationSize (n + 1) =
+      ∑ u ∈ t.vertices.toFinset.filter (·.length = n), d u := by
+  have hset : ((prune d).finite_setOf_isVertex_length n).toFinset =
+      t.vertices.toFinset.filter (·.length = n) := by
+    ext u
+    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_filter,
+      List.mem_toFinset, ← hd, mem_vertices_truncate]
+    grind
+  rw [generationSize_succ_eq_sum_val, ← hset]
+  refine Finset.sum_congr rfl fun u hu ↦ ?_
+  rw [Set.Finite.mem_toFinset] at hu
+  rw [val_prune_apply, ite_eq_left (isVertex_prune.1 hu.1)]
 
 /-- If generation `n` of `T` is empty, the truncation at height `n` is `T` itself, as a finite
 plane tree. -/

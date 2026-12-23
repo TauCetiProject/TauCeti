@@ -27,7 +27,7 @@ normalization is finite when the rings `Γ(Y, U)` are Japanese; for instance whe
 finite type over a universally Japanese ring `R` (such as a field), or when the rings `Γ(Y, U)` are
 Nagata. For `L = k(Y)` itself, the normalization of `Y` in its function field is finite exactly
 when the rings `Γ(Y, U)` are N-1. This supplies the finiteness hypothesis of resolution of curves
-by normalization (`TauCeti.AlgebraicGeometry.isRegular_normalization_of_field`) for integral
+by normalization (`TauCeti.AlgebraicGeometry.isRegular_normalization`) for integral
 schemes of dimension one locally of finite type over a field.
 
 ## Main results

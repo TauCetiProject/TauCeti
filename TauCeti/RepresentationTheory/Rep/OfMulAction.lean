@@ -12,6 +12,7 @@ public import Mathlib.RepresentationTheory.Rep.Iso
 public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 public import TauCeti.RepresentationTheory.FreeOfBasis
+import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.RepresentationTheory.OfMulAction
 
@@ -63,6 +64,9 @@ them.
   `Res_{Stab x} M ⟶ Res_{Stab x} (k[X] ⊗ M)`, `m ↦ [x] ⊗ m`.
 * `TauCeti.stabilizerEvalHom x M`: the morphism
   `Res_{Stab x} Hom(k[X], M) ⟶ Res_{Stab x} M`, `F ↦ F [x]`.
+* `Rep.ofMulActionLift A φ hφ`: the morphism `k[X] ⟶ A` given on basis vectors by a map
+  `φ : X → A` with `φ (g • x) = g • φ x`.
+* `Rep.ofMulActionHomEquiv A`: morphisms `k[X] ⟶ A` correspond to such maps `φ`.
 
 ## Main results
 
@@ -94,6 +98,79 @@ theorem ofMulAction_hom_ext {k G X : Type*} [Ring k] [Monoid G] [MulAction G X]
 theorem isZero_ofMulAction_of_isEmpty {k G X : Type*} [Ring k] [Monoid G] [MulAction G X]
     [IsEmpty X] : Limits.IsZero (ofMulAction k G X) :=
   (isZero_iff _).2 ⟨fun _ _ ↦ MonoidAlgebra.ext (Subsingleton.elim _ _)⟩
+
+end Rep
+
+namespace Rep
+
+universe u v w
+
+variable {k : Type u} {G : Type v} {X : Type w} [Ring k] [Monoid G] [MulAction G X]
+
+/-- A morphism out of `k[X]` sends the basis vector at `g • x` to `g` applied to the image of the
+basis vector at `x`. -/
+theorem ofMulAction_hom_single_smul {A : Rep.{max u w} k G} (f : ofMulAction k G X ⟶ A) (g : G)
+    (x : X) :
+    f.hom (MonoidAlgebra.single (g • x) 1) = A.ρ g (f.hom (MonoidAlgebra.single x 1)) := by
+  rw [← hom_comm_apply, Representation.ofMulAction_single]
+
+/-- The morphism `k[X] ⟶ A` that sends the basis vector at `x` to `φ x`, for a map `φ : X → A` with
+`φ (g • x) = g • φ x`. -/
+noncomputable def ofMulActionLift (A : Rep.{max u w} k G) (φ : X → A)
+    (hφ : ∀ (g : G) (x : X), φ (g • x) = A.ρ g (φ x)) : ofMulAction k G X ⟶ A :=
+  ofHom
+    { toLinearMap       := (MonoidAlgebra.basis X k).constr ℕ φ
+      isIntertwining' g := (MonoidAlgebra.basis X k).ext fun x ↦ by simp [hφ] }
+
+/-- `Rep.ofMulActionLift A φ hφ` sends `r` times the basis vector at `x` to `r • φ x`. -/
+@[simp]
+theorem ofMulActionLift_hom_single (A : Rep.{max u w} k G) (φ : X → A)
+    (hφ : ∀ (g : G) (x : X), φ (g • x) = A.ρ g (φ x)) (x : X) (r : k) :
+    (ofMulActionLift A φ hφ).hom (MonoidAlgebra.single x r) = r • φ x := by
+  simp only [ofMulActionLift, hom_ofHom]
+  exact MonoidAlgebra.basis_constr_single φ x r
+
+/-- Composing `Rep.ofMulActionLift A φ hφ` with a morphism `f : A ⟶ B` gives the lift of
+`x ↦ f (φ x)`. -/
+@[simp]
+theorem ofMulActionLift_comp {A B : Rep.{max u w} k G} (φ : X → A)
+    (hφ : ∀ (g : G) (x : X), φ (g • x) = A.ρ g (φ x)) (f : A ⟶ B) :
+    ofMulActionLift A φ hφ ≫ f =
+      ofMulActionLift B (fun x ↦ f.hom (φ x)) (fun g x ↦ by rw [hφ, hom_comm_apply]) :=
+  ofMulAction_hom_ext fun x ↦ by
+    rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, ofMulActionLift_hom_single,
+      ofMulActionLift_hom_single, one_smul, one_smul]
+
+/-- **Uniqueness of the lift.** A morphism `f : k[X] ⟶ A` that sends the basis vector at each `x`
+to `φ x` is `Rep.ofMulActionLift A φ hφ`. -/
+theorem ofMulActionLift_unique (A : Rep.{max u w} k G) (φ : X → A)
+    (hφ : ∀ (g : G) (x : X), φ (g • x) = A.ρ g (φ x)) (f : ofMulAction k G X ⟶ A)
+    (hf : ∀ x, f.hom (MonoidAlgebra.single x 1) = φ x) : ofMulActionLift A φ hφ = f :=
+  ofMulAction_hom_ext fun x ↦ by rw [ofMulActionLift_hom_single, one_smul, hf]
+
+/-- **The universal property of a permutation representation.** Morphisms `k[X] ⟶ A` correspond to
+the maps `φ : X → A` with `φ (g • x) = g • φ x`: a morphism corresponds to its values on the basis
+vectors, and a map `φ` to `Rep.ofMulActionLift A φ hφ`. -/
+noncomputable def ofMulActionHomEquiv (A : Rep.{max u w} k G) :
+    (ofMulAction k G X ⟶ A) ≃ {φ : X → A // ∀ (g : G) (x : X), φ (g • x) = A.ρ g (φ x)} where
+  toFun f     := ⟨fun x ↦ f.hom (MonoidAlgebra.single x 1), ofMulAction_hom_single_smul f⟩
+  invFun φ    := ofMulActionLift A φ.val φ.property
+  left_inv f  := ofMulActionLift_unique A _ _ f fun _ ↦ rfl
+  right_inv φ := Subtype.ext <| funext fun x ↦
+    (ofMulActionLift_hom_single A φ.val φ.property x 1).trans (one_smul k _)
+
+/-- `Rep.ofMulActionHomEquiv A` sends a morphism to its values on the basis vectors. -/
+@[simp]
+theorem ofMulActionHomEquiv_apply_coe (A : Rep.{max u w} k G) (f : ofMulAction k G X ⟶ A)
+    (x : X) : (ofMulActionHomEquiv A f).val x = f.hom (MonoidAlgebra.single x 1) := by
+  simp [ofMulActionHomEquiv]
+
+/-- The inverse of `Rep.ofMulActionHomEquiv A` is `Rep.ofMulActionLift A`. -/
+@[simp]
+theorem ofMulActionHomEquiv_symm_apply (A : Rep.{max u w} k G)
+    (φ : {φ : X → A // ∀ (g : G) (x : X), φ (g • x) = A.ρ g (φ x)}) :
+    (ofMulActionHomEquiv A).symm φ = ofMulActionLift A φ.val φ.property := by
+  simp [ofMulActionHomEquiv]
 
 end Rep
 

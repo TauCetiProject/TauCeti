@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Azumaya.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.LinearAlgebra.Contraction
@@ -23,9 +24,7 @@ unrelated scalar actions.
 
 The factor actions agree with the ground-ring action. This supplies the restriction needed for
 balanced tensor products of enveloping-algebra modules; it uses Mathlib's scalar restriction
-without a new bimodule type. Conversely, for commuting actions of `A` and `B` on `M` that agree
-with the ground-ring action, so does the action of `A ⊗[k] B` by `TensorProduct.Algebra.module`
-(`TauCeti.Algebra.TensorProduct.isScalarTower_module`).
+without a new bimodule type.
 
 A ground-linear map equivariant for the two factor inclusions is linear over the whole
 tensor-product algebra. `linearMapOfFactors` packages this criterion, so constructions
@@ -149,6 +148,27 @@ theorem tmul_one_smul_one_tmul_smul_comm (a : A) (b : B) (m : M) :
     (a ⊗ₜ[k] (1 : B)) • ((1 : A) ⊗ₜ[k] b) • m = ((1 : A) ⊗ₜ[k] b) • (a ⊗ₜ[k] (1 : B)) • m := by
   simp only [← mul_smul, tmul_mul_tmul, mul_one, one_mul]
 
+/-- The action `(a ⊗ b) • m = a • b • m` of `A ⊗[k] B` on a module with commuting actions of `A` and
+`B` extends the action of the ground ring. -/
+theorem isScalarTower_module (M : Type*) [AddCommMonoid M] [Module k M] [Module A M] [Module B M]
+    [IsScalarTower k A M] [IsScalarTower k B M] [SMulCommClass A B M] :
+    letI : Module (A ⊗[k] B) M := TensorProduct.Algebra.module
+    IsScalarTower k (A ⊗[k] B) M := by
+  let _ : Module (A ⊗[k] B) M := TensorProduct.Algebra.module
+  refine ⟨fun c e m ↦ ?_⟩
+  induction e using TensorProduct.inductionOn with
+  | tmul a b =>
+    rw [TensorProduct.smul_tmul', TensorProduct.Algebra.smul_def, TensorProduct.Algebra.smul_def,
+      smul_assoc]
+  | add e f he hf => rw [smul_add, add_smul, he, hf, add_smul, smul_add]
+
+/-- The action `(a ⊗ op b) • x = a * x * b` of the enveloping algebra on `A` extends the action of
+the ground ring. -/
+theorem isScalarTower_enveloping_self :
+    let := instModuleTensorProductMop (R := k) (A := A)
+    IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) A :=
+  isScalarTower_module A
+
 section ScalarTower
 
 variable [Module k M] [IsScalarTower k (A ⊗[k] B) M]
@@ -170,18 +190,6 @@ theorem moduleRightIsScalarTower :
   rw [smul_moduleRight, ← algebraMap_apply', IsScalarTower.algebraMap_smul]
 
 end ScalarTower
-
-/-- For commuting actions of `A` and `B` on `M`, the action `(a ⊗ b) m = a (b m)` of `A ⊗[k] B` is
-compatible with the ground-ring action. -/
-theorem isScalarTower_module (M : Type*) [AddCommMonoid M] [Module k M] [Module A M] [Module B M]
-    [IsScalarTower k A M] [IsScalarTower k B M] [SMulCommClass A B M] :
-    letI : Module (A ⊗[k] B) M := _root_.TensorProduct.Algebra.module
-    IsScalarTower k (A ⊗[k] B) M := by
-  let : Module (A ⊗[k] B) M := _root_.TensorProduct.Algebra.module
-  refine ⟨fun r e m ↦ ?_⟩
-  induction e using TensorProduct.inductionOn with
-  | tmul a b => simp [TensorProduct.smul_tmul', _root_.TensorProduct.Algebra.smul_def]
-  | add e f he hf => simp [add_smul, he, hf]
 
 section LinearMaps
 
