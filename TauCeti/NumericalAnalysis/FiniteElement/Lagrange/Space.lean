@@ -246,7 +246,7 @@ theorem eqOn_convexHull_of_eqOn_globalNodes (hk : 0 < k)
   refine ((M.eqOn_cellPolynomial k ⟨v, hv⟩ i).mono hs).trans
     (EqOn.trans ?_ ((M.eqOn_cellPolynomial k ⟨w, hw⟩ i).mono hs).symm)
   apply (M.cell i).eqOn_convexHull_of_eqOn_nodes
-    ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin) hk q.property r.property ht
+    (M.affineSpan_cell_eq_top i) hk q.property r.property ht
   intro x hx
   rw [← M.eqOn_cellPolynomial k ⟨v, hv⟩ i (hs hx.2),
     ← M.eqOn_cellPolynomial k ⟨w, hw⟩ i (hs hx.2)]
@@ -326,7 +326,7 @@ theorem lagrangeGlobalElement_evalDof_injective (hk : 0 < k) :
     simp only [LinearMap.pi_apply]
     apply Subtype.ext
     apply (M.cell i).eq_of_forall_node_eq
-      ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)
+      (M.affineSpan_cell_eq_top i)
       (M.cellPolynomial k i _).property (M.cellPolynomial k i _).property
     intro α
     have hx := (M.cell i).node_mem_closedInterior hk α
@@ -346,7 +346,7 @@ theorem eqOn_inter_of_isLagrangeInterpolant (hk : 0 < k)
   rw [Affine.Simplex.isLagrangeInterpolant_iff] at hp hq
   rw [M.conforming i j]
   apply (M.cell i).eqOn_convexHull_of_eqOn_nodes
-    ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin) hk hp.1 hq.1 inter_subset_left
+    (M.affineSpan_cell_eq_top i) hk hp.1 hq.1 inter_subset_left
   intro x hx
   have hx' := hx
   rw [← M.conforming i j, M.range_node_inter_eq k hk i j] at hx'
@@ -362,7 +362,7 @@ theorem lagrangeGlobalElement_evalDof_surjective (hk : 0 < k) :
   intro c
   let f := Function.extend (Subtype.val : M.globalNodes k → EuclideanSpace ℝ (Fin d)) c 0
   have hlocal (i : Fin M.numCells) := (M.cell i).existsUnique_isLagrangeInterpolant
-    (k := k) ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin) f
+    (k := k) (M.affineSpan_cell_eq_top i) f
   let q (i : Fin M.numCells) : polynomialsDegLE (Fin d) k :=
     ⟨(hlocal i).exists.choose, ((Affine.Simplex.isLagrangeInterpolant_iff _).mp
       (hlocal i).exists.choose_spec).1⟩

@@ -47,10 +47,13 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   `(p + 1) × (p + 1)` minor vanishes.
 * `Matrix.finrank_ker_mulVecLin` and `Matrix.finrank_ker_mulVecLin_of_linearIndependent_rows`: the
   kernel dimension of a matrix over a field (in general, and with independent rows).
+* `Matrix.finrank_ker_mulVecLin_map`: the kernel dimension is unchanged by a homomorphism of fields
+  applied to the entries.
 * `Matrix.finrank_ker_mulVecLin_le_card`: the kernel dimension of a matrix over a field is at most
   its number of columns.
 * `Matrix.rank_eq_of_ker_mulVecLin_eq`: over a field, matrices with the same kernel have the same
-  rank.
+  rank; conversely, rows of a matrix with the same rank as the matrix cut out its kernel
+  (`Matrix.ker_mulVecLin_submatrix_eq_of_rank_eq`).
 * `Matrix.ker_mulVecLin_eq_span_of_dotProduct_eq_zero`: for an independent family `x` orthogonal
   to the independent rows of a matrix `A`, with complementary sizes, the kernel of `A` is the span
   of `x`.
@@ -75,6 +78,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   matrix-vector multiplication.
 * `Matrix.finite_of_mulVec_surjective`: a matrix whose `mulVec` is surjective has finitely many
   rows.
+* `Matrix.card_le_card_of_mul_eq_one`: over a semiring with the rank condition, a matrix with a left
+  inverse has at least as many rows as columns.
 * `Matrix.mulVec_surjective_iff_linearIndependent_row`: over a field, `A.mulVec` is surjective
   exactly when the rows of `A` are linearly independent.
 * `Matrix.toLin_surjective_iff_linearIndependent_row`: the same surjectivity criterion in any
@@ -228,7 +233,8 @@ theorem rank_vecMulVec_eq_one_of_isUnit {R m n : Type*} [CommRing R] [StrongRank
     [Finite n] {w : m → R} {v : n → R} {i : m} {j : n} (h : IsUnit (vecMulVec w v i j)) :
     (vecMulVec w v).rank = 1 := by
   refine le_antisymm (rank_vecMulVec_le w v) ?_
-  have hsub := rank_submatrix_le (vecMulVec w v) (fun _ : Unit ↦ i) fun _ : Unit ↦ j
+  have hsub :=
+    rank_submatrix_le_of_finite_width (vecMulVec w v) (fun _ : Unit ↦ i) fun _ : Unit ↦ j
   rwa [rank_of_isUnit _ ((isUnit_iff_isUnit_det _).2 (by simpa [det_unique] using h)),
     Fintype.card_unit] at hsub
 
@@ -346,7 +352,7 @@ theorem le_rank_iff_exists_det_submatrix_ne_zero {K : Type*} [Field K] [Finite m
     obtain ⟨c, hc⟩ := linearIndependent_row_iff_exists_det_submatrix_ne_zero.1 hr
     exact ⟨r, c, by rwa [submatrix_submatrix] at hc⟩
   · classical
-    simpa [rank_of_det_ne_zero h] using rank_submatrix_le A r c
+    simpa [rank_of_det_ne_zero h] using rank_submatrix_le_of_finite_width A r c
 
 omit [Fintype m] [DecidableEq m] [Finite n] in
 /-- Over a field, a matrix has rank at most `p` exactly when all of its `(p + 1) × (p + 1)` minors
@@ -379,7 +385,7 @@ theorem le_rank_map_intCast_of_isUnit_submatrix {K S : Type*} [Field K] [CharZer
     t ≤ (A.map (Int.castRingHom K)).rank :=
   calc t = ((A.map (Int.castRingHom S)).submatrix e c).rank := by
         rw [rank_of_isUnit _ h, Fintype.card_fin]
-    _ ≤ (A.map (Int.castRingHom S)).rank := rank_submatrix_le _ _ _
+    _ ≤ (A.map (Int.castRingHom S)).rank := rank_submatrix_le_of_finite_width _ _ _
     _ ≤ (A.map (Int.castRingHom K)).rank := by
       refine rank_map_le_rank_map_of_ker_le _ _ _ ?_
       rw [(RingHom.injective_iff_ker_eq_bot _).1 (Int.cast_injective (α := K))]
@@ -412,6 +418,14 @@ theorem finrank_ker_mulVecLin {K m ι : Type*} [Field K] [Fintype ι] (A : Matri
   rw [finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at h
   omega
 
+/-- A homomorphism of fields, applied to the entries, preserves the dimension of the kernel of a
+matrix. -/
+theorem finrank_ker_mulVecLin_map {K L m ι : Type*} [Field K] [Field L] [Finite m] [Fintype ι]
+    (A : Matrix m ι K) (φ : K →+* L) :
+    Module.finrank L (LinearMap.ker (A.map φ).mulVecLin) =
+      Module.finrank K (LinearMap.ker A.mulVecLin) := by
+  rw [finrank_ker_mulVecLin, finrank_ker_mulVecLin, rank_map]
+
 /-- Over a field, two matrices with the same column index type (possibly different row types)
 and the same kernel have the same rank. -/
 theorem rank_eq_of_ker_mulVecLin_eq {K m m' ι : Type*} [Field K] [Fintype ι] {A : Matrix m ι K}
@@ -422,6 +436,16 @@ theorem rank_eq_of_ker_mulVecLin_eq {K m m' ι : Type*} [Field K] [Fintype ι] {
   have := A.rank_le_card_width
   have := B.rank_le_card_width
   omega
+
+/-- Over a field, rows of a matrix `A` with the same rank as `A` cut out the kernel of `A`. -/
+theorem ker_mulVecLin_submatrix_eq_of_rank_eq {K m m' ι : Type*} [Field K] [Fintype ι]
+    {A : Matrix m ι K} {P : m' → m} (h : (A.submatrix P id).rank = A.rank) :
+    LinearMap.ker (A.submatrix P id).mulVecLin = LinearMap.ker A.mulVecLin := by
+  refine (Submodule.eq_of_le_of_finrank_eq (fun v hv ↦ ?_) ?_).symm
+  · rw [LinearMap.mem_ker, mulVecLin_apply] at hv ⊢
+    -- Selecting the rows `P` is precomposing with `P`.
+    simpa [hv] using submatrix_mulVec_equiv A v P (Equiv.refl _)
+  · rw [finrank_ker_mulVecLin, finrank_ker_mulVecLin, h]
 
 /-- Over a field, a matrix has rank less than its number of columns exactly when some nonzero
 vector lies in its kernel. -/
@@ -542,6 +566,18 @@ theorem rank_eq_card_iff_mulVec_injective (B : Matrix m n R) :
     linearIndependent_iff_card_eq_finrank_span, Set.finrank, eq_comm]
 
 end FullColumnRank
+
+section LeftInverse
+
+/-- A matrix with a left inverse has at least as many rows as columns, over a semiring with the rank
+condition, such as a nontrivial commutative ring. -/
+theorem card_le_card_of_mul_eq_one {R m n : Type*} [Semiring R] [RankCondition R] [Fintype m]
+    [Fintype n] [DecidableEq n] {B : Matrix n m R} {A : Matrix m n R} (h : B * A = 1) :
+    Fintype.card n ≤ Fintype.card m :=
+  -- every row vector `w` is `(w ᵥ* B) ᵥ* A`
+  card_le_of_surjective R (vecMulLinear A) fun w ↦ ⟨w ᵥ* B, by simp [vecMul_vecMul, h]⟩
+
+end LeftInverse
 
 section FiniteRows
 

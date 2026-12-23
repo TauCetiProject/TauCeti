@@ -122,7 +122,7 @@ private theorem vermaCentralCharacter_sub_nsmul_root {i : H.root} (hi : i ∈ b.
   have h := hw.representation_eq_vermaCentralCharacter_smul z
   rw [(isHighestWeightVector_vermaGenerator b
     lam).representation_eq_vermaCentralCharacter_smul_of_lieSpan_eq_top
-    (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top _)] at h
+    (lieSpan_vermaGenerator_eq_top b lam)] at h
   exact (smul_left_injective K hw.ne_zero h).symm
 
 /-! ### Invariance under a simple reflection -/

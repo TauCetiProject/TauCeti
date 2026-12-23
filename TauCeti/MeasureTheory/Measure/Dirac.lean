@@ -44,6 +44,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 ## Main results
 
 * `TauCeti.IsDegenerate.map` — an a.e.-measurable image of a degenerate measure is degenerate.
+* `TauCeti.lintegral_ofReal_sub_sq_eq_zero_iff` — a probability measure on `ℝ` has zero second
+  moment about `c` exactly when it is the Dirac measure at `c`.
 * `MeasureTheory.StronglyMeasurable.integrable_sum_dirac` — summability of weighted norms
   implies integrability against an arbitrarily indexed sum of finite Dirac masses.
 * `MeasureTheory.Measure.dirac_real_Iic` — the cumulative mass of a Dirac measure on a preorder.
@@ -97,6 +99,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   for a nonzero constant weight the finite Boltzmann measure is the uniform measure on `S`.
 * `TauCeti.finiteBoltzmannMeasure_const_mul` — scaling the weight by a nonzero constant does not
   change the finite Boltzmann measure.
+* `TauCeti.map_finiteBoltzmannMeasure_of_bijOn` — a measurable map carrying `S` bijectively onto
+  `T` and the weight on `S` to the weight on `T` carries one finite Boltzmann measure to the other.
 * `TauCeti.isProbabilityMeasure_finiteBoltzmannMeasure`,
   `TauCeti.finiteBoltzmannMeasure_singleton`, `TauCeti.finiteBoltzmannMeasure_compl_eq_zero` —
   for a weight nonnegative on `S` with positive sum the finite Boltzmann measure is a probability
@@ -295,6 +299,21 @@ theorem IsDegenerate.map {β : Type*} [MeasurableSpace β] {μ : Measure α} (h 
     {f : α → β} (hf : AEMeasurable f μ) : IsDegenerate (μ.map f) := by
   obtain ⟨c, rfl⟩ := h
   exact ⟨f c, Measure.map_dirac_of_aemeasurable hf⟩
+
+/-- A probability measure on `ℝ` has zero second moment about `c` exactly when it is the Dirac
+measure at `c`. -/
+theorem lintegral_ofReal_sub_sq_eq_zero_iff {μ : Measure ℝ} [IsProbabilityMeasure μ] {c : ℝ} :
+    ∫⁻ y, ENNReal.ofReal ((y - c) ^ 2) ∂μ = 0 ↔ μ = Measure.dirac c := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  rw [lintegral_eq_zero_iff (by fun_prop)] at h
+  have hc : μ {c}ᶜ = 0 := by
+    rw [← mem_ae_iff]
+    filter_upwards [h] with y hy
+    have hy : (y - c) ^ 2 ≤ 0 := ENNReal.ofReal_eq_zero.1 hy
+    rw [Set.mem_singleton_iff, ← sub_eq_zero]
+    exact (pow_eq_zero_iff two_ne_zero).1 (le_antisymm hy (sq_nonneg _))
+  exact Measure.eq_dirac_of_measure_singleton_eq_one
+    ((prob_compl_eq_zero_iff (measurableSet_singleton c)).1 hc)
 
 end Degenerate
 
@@ -533,6 +552,26 @@ theorem finiteBoltzmannMeasure_apply' {S : Set α} (hS : S.Finite) (f : α → �
   refine Finset.sum_congr rfl fun ω _ => ?_
   rw [_root_.smul_apply, Measure.dirac_apply' _ hA, smul_eq_mul]
   by_cases hω : ω ∈ A <;> simp [hω]
+
+/-- **Transport of a finite Boltzmann measure.** A measurable map `e` that restricts to a bijection
+of `S` onto `T` and carries the weight `f` on `S` to the weight `g` on `T` maps the finite Boltzmann
+measure of `S` for `f` to that of `T` for `g`. -/
+theorem map_finiteBoltzmannMeasure_of_bijOn {β : Type*} [MeasurableSpace β] {S : Set α} {T : Set β}
+    (hS : S.Finite) (hT : T.Finite) {f : α → ℝ} {g : β → ℝ} {e : α → β} (he : Measurable e)
+    (hbij : Set.BijOn e S T) (hfg : ∀ x ∈ S, g (e x) = f x) :
+    (finiteBoltzmannMeasure hS f).map e = finiteBoltzmannMeasure hT g := by
+  -- Sums over `T` are sums over `S`.
+  have hsum {M : Type} [AddCommMonoid M] {u : α → M} {v : β → M} (huv : ∀ x ∈ S, u x = v (e x)) :
+      ∑ x ∈ hS.toFinset, u x = ∑ y ∈ hT.toFinset, v y :=
+    Finset.sum_nbij e (fun x hx => hT.mem_toFinset.2 (hbij.mapsTo (hS.mem_toFinset.1 hx)))
+      (by simpa only [Set.Finite.coe_toFinset] using hbij.injOn)
+      (by simpa only [Set.Finite.coe_toFinset] using hbij.surjOn)
+      fun x hx => huv x (hS.mem_toFinset.1 hx)
+  ext A hA
+  rw [Measure.map_apply he hA, finiteBoltzmannMeasure_apply' _ _ (he hA),
+    finiteBoltzmannMeasure_apply' _ _ hA, ← hsum fun x hx => (hfg x hx).symm]
+  refine hsum fun x hx => ?_
+  by_cases hxA : e x ∈ A <;> simp [hxA, hfg x hx]
 
 variable [MeasurableSingletonClass α]
 

@@ -84,18 +84,10 @@ theorem memLp_affineMap_obsWindow [IsFiniteMeasure P] (h : M.IsSecondOrderModel 
   rw [g.decomp]
   exact ((LinearMap.toContinuousLinearMap g.linear).comp_memLp' hW).add (memLp_const (g 0))
 
-/-- The filtered mean `x̂(k|k)` along a random observation sequence is an affine function of the
-observation window `(y 0, …, y k)`. -/
-private theorem exists_affineMap_filtMean_obsWindow (k : ℕ) :
-    ∃ g : (Fin (k + 1) → EuclideanSpace ℝ κ) →ᵃ[ℝ] EuclideanSpace ℝ ι,
-      ∀ ω, M.filtMean (fun j ↦ y j ω) k = g (obsWindow y k ω) := by
-  obtain ⟨g, hg⟩ := M.exists_affineMap_filtMean k
-  exact ⟨g, fun ω ↦ (hg _).trans (congrArg g (funext fun j ↦ (obsWindow_apply y k ω j).symm))⟩
-
 /-- The filtered mean of a second-order model on a finite measure space is square integrable. -/
 theorem memLp_filtMean [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
     MemLp (fun ω ↦ M.filtMean (fun j ↦ y j ω) k) 2 P := by
-  obtain ⟨g, hg⟩ := exists_affineMap_filtMean_obsWindow (M := M) (y := y) k
+  obtain ⟨g, hg⟩ := M.exists_affineMap_filtMean_obsWindow y k
   simpa only [hg] using h.memLp_affineMap_obsWindow g
 
 /-- The predicted mean of a second-order model on a finite measure space is square
@@ -151,7 +143,7 @@ theorem integral_norm_sq_sub_affineMap (h : M.IsSecondOrderModel P x y w v) {k :
     ∫ ω, ‖x k ω - g (obsWindow y k ω)‖ ^ 2 ∂P =
       (M.filtCov k).trace +
         ∫ ω, ‖M.filtMean (fun j ↦ y j ω) k - g (obsWindow y k ω)‖ ^ 2 ∂P := by
-  obtain ⟨F, hF⟩ := exists_affineMap_filtMean_obsWindow (M := M) (y := y) k
+  obtain ⟨F, hF⟩ := M.exists_affineMap_filtMean_obsWindow y k
   -- The estimator's error is the filtering error plus `x̂(k|k) - g`, an affine function of the
   -- observations, which the filtering error is uncorrelated with.
   have hd : HasCrossCov P (fun ω ↦ x k ω - M.filtMean (fun j ↦ y j ω) k)

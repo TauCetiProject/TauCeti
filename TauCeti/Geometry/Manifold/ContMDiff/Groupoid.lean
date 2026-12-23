@@ -37,6 +37,8 @@ atlas is obtained in this way when the fibre is itself a manifold.
   inverse on its target.
 * `TauCeti.isManifold_of_hasGroupoid_contMDiffGroupoid`: a space charted over a `C^n` manifold `X`
   with transitions in `contMDiffGroupoid I n X` is a `C^n` manifold for the composite charts.
+* `TauCeti.contMDiffOn_symm_of_mem_atlas_of_hasGroupoid_contMDiffGroupoid`: inverse charts are
+  `C^n` on their targets for any compatible groupoid contained in the `C^n` groupoid.
 * `TauCeti.contDiffAt_of_mem_contDiffGroupoid`: a member of the `C^n` groupoid of the model space
   is `C^n` at each point of its source.
 * `TauCeti.mem_contDiffGroupoid_iff_contDiffOn`: membership in the `C^n` groupoid of the model
@@ -45,7 +47,7 @@ atlas is obtained in this way when the fibre is itself a manifold.
 
 public section
 
-open Set
+open Set Filter Topology
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -102,6 +104,32 @@ theorem isManifold_of_hasGroupoid_contMDiffGroupoid [IsManifold I n X] (M : Type
   let := ChartedSpace.comp H X M
   refine { StructureGroupoid.HasGroupoid.comp (contMDiffGroupoid I n X) fun e he ↦ ?_ with }
   rwa [isLocalStructomorphOn_contDiffGroupoid_iff]
+
+/-- An inverse chart is `C^n` on its target for the composite atlas when the model is a
+`C^n` manifold and the chart groupoid is contained in its `C^n` local diffeomorphisms. -/
+theorem contMDiffOn_symm_of_mem_atlas_of_hasGroupoid_contMDiffGroupoid [IsManifold I n X]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace X M]
+    {G : StructureGroupoid X} [HasGroupoid M G] (hG : G ≤ contMDiffGroupoid I n X)
+    {C : OpenPartialHomeomorph M X} (hC : C ∈ atlas X M) :
+    letI := ChartedSpace.comp H X M
+    ContMDiffOn I I n C.symm C.target := by
+  let := ChartedSpace.comp H X M
+  have := hasGroupoid_of_le ‹HasGroupoid M G› hG
+  have := isManifold_of_hasGroupoid_contMDiffGroupoid I n (X := X) M
+  intro w hw
+  let c := chartAt H w
+  have hc : C.trans c ∈ atlas H M := ⟨C, hC, c, chart_mem_atlas H w, rfl⟩
+  have hs : w ∈ c.source := mem_chart_source H w
+  have ht : c w ∈ (C.trans c).target := by
+    rw [OpenPartialHomeomorph.trans_target]
+    exact ⟨c.map_source hs, by simpa only [mem_preimage, c.left_inv hs] using hw⟩
+  have hinv := contMDiffAt_symm_of_mem_maximalAtlas (I := I) (n := n)
+    (IsManifold.subset_maximalAtlas hc) ht
+  have hc' := contMDiffAt_of_mem_maximalAtlas (I := I) (n := n)
+    (IsManifold.subset_maximalAtlas (chart_mem_atlas H w)) hs
+  refine ((hinv.comp w hc').congr_of_eventuallyEq ?_).contMDiffWithinAt
+  filter_upwards [c.open_source.mem_nhds hs] with y hy
+  simp only [Function.comp_apply, OpenPartialHomeomorph.coe_trans_symm, c.left_inv hy]
 
 /-- A member of the `C^n` groupoid of the model space is `C^n` at every point of its source. -/
 theorem contDiffAt_of_mem_contDiffGroupoid {f : OpenPartialHomeomorph E E}

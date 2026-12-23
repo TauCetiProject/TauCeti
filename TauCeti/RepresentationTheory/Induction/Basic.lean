@@ -44,9 +44,13 @@ on the groups or on the representations.
 * `Rep.indMap_add`: inducing an intertwiner along `φ` is additive, and `Rep.indFunctor_additive`:
   the same fact as a `CategoryTheory.Functor.Additive` instance for `Rep.indFunctor`.
 * `Rep.indMap_smul` and `Rep.indFunctor_linear`: induction is linear over the coefficient ring.
+* `Representation.IndV.induction_on`: a property holding on every generator `⟦h ⊗ a⟧` of an induced
+  representation and closed under addition holds everywhere.
 * `Representation.IndV.retract_mk`: `Representation.IndV.retract` sends `⟦φ x ⊗ a⟧` to `ρ x⁻¹ a`,
   and `Representation.IndV.retract_mk_of_notMem_range`: it sends `⟦h ⊗ a⟧` to `0` for `h` outside
   the range of `φ`.
+* `Representation.IndV.retract_ind_apply`: `Representation.IndV.retract` intertwines the action
+  of `φ g` on the induced representation with the action of `g`.
 * `Representation.IndV.mk_one_injective`: the generator map `a ↦ ⟦1 ⊗ a⟧` is injective along an
   injective homomorphism.
 * `Representation.ker_ind_le_range`: along an injective homomorphism `φ`, an element acting
@@ -64,6 +68,8 @@ on the groups or on the representations.
   induced representation, through its `asAlgebraHom`.
 * `Representation.IndV.mk_one_apply_eq_mk_inv`: forming the generator at `1` after applying the
   original representation agrees with forming it at the inverse index.
+* `Representation.IndV.mk_map_mul`: the generator at `φ g * h` is the generator at `h` with the
+  coefficient moved by `g⁻¹`.
 * `Representation.iSup_range_indV_mk_eq_top`: the images of the generator maps `a ↦ ⟦h ⊗ a⟧`
   span an induced representation.
 * `Representation.indV_mk_apply_eq_ind`: the generator map at `h` turns the action of `g` on the
@@ -186,6 +192,24 @@ variable {k G H A B : Type*} [CommRing k] [Group G] [Group H] (φ : G →* H)
   [AddCommGroup A] [Module k A] [AddCommGroup B] [Module k B]
   {ρ : Representation k G A} {σ : Representation k G B}
 
+/-- **Induction on the generators of an induced representation.** A property of elements of the
+carrier `(k[H] ⊗ A)_G` that holds on every generator `⟦h ⊗ a⟧` and is closed under addition holds
+everywhere. -/
+@[elab_as_elim]
+theorem IndV.induction_on {motive : IndV φ ρ → Prop} (x : IndV φ ρ)
+    (mk : ∀ h a, motive (IndV.mk φ ρ h a)) (add : ∀ x y, motive x → motive y → motive (x + y)) :
+    motive x := by
+  induction x using Coinvariants.induction_on with | h t => ?_
+  induction t using TensorProduct.inductionOn with
+  | add t t' ht ht' => simpa using add _ _ ht ht'
+  | tmul f a =>
+    induction f using MonoidAlgebra.induction_linear with
+    | zero => simpa using mk 1 0
+    | add f f' hf hf' => simpa [TensorProduct.add_tmul] using add _ _ hf hf'
+    | single h c =>
+      rw [← mul_one c, ← smul_eq_mul, ← MonoidAlgebra.smul_single, TensorProduct.smul_tmul]
+      simpa using mk h (c • a)
+
 /-- The `k`-linear retraction of the carrier `(k[H] ⊗ A)_G` of an induced representation along an
 injective homomorphism `φ : G →* H` onto `A`: it sends `⟦φ x ⊗ a⟧` to `ρ x⁻¹ a`, and `⟦h ⊗ a⟧` to
 `0` for `h` outside the range of `φ`. It is a left inverse of the generator map `IndV.mk φ ρ 1`. -/
@@ -213,6 +237,23 @@ theorem IndV.retract_mk_of_notMem_range {φ : G →* H} (hφ : Function.Injectiv
     (ρ : Representation k G A) {h : H} (hh : h ∉ φ.range) (a : A) :
     IndV.retract hφ ρ (IndV.mk φ ρ h a) = 0 := by
   simp [IndV.retract, Function.extend_apply' _ _ _ (by simpa using hh)]
+
+/-- **`Representation.IndV.retract` is `G`-equivariant**: it intertwines the action of `φ g` on
+the induced representation with the action of `g` on `A`. -/
+theorem IndV.retract_ind_apply {φ : G →* H} (hφ : Function.Injective φ)
+    (ρ : Representation k G A) (g : G) (x : IndV φ ρ) :
+    IndV.retract hφ ρ (ind φ ρ (φ g) x) = ρ g (IndV.retract hφ ρ x) := by
+  induction x using IndV.induction_on with
+  | mk h a =>
+    rw [ind_mk]
+    by_cases hh : h ∈ φ.range
+    · obtain ⟨x, rfl⟩ := hh
+      simp only [← map_inv, ← map_mul, IndV.retract_mk]
+      simp [mul_apply_eq_comp]
+    · have hh' : h * (φ g)⁻¹ ∉ φ.range := fun ⟨x, hx⟩ ↦ hh ⟨x * g, by simp [hx]⟩
+      rw [IndV.retract_mk_of_notMem_range hφ ρ hh', IndV.retract_mk_of_notMem_range hφ ρ hh,
+        map_zero]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The generator map `a ↦ ⟦1 ⊗ a⟧` from a representation `A` of `G` into the carrier
 `(k[H] ⊗ A)_G` of its induced representation along an injective homomorphism `φ : G →* H` is
@@ -269,6 +310,11 @@ index `(φ g)⁻¹`. -/
 theorem IndV.mk_one_apply_eq_mk_inv (ρ : Representation k G A) (g : G) (a : A) :
     IndV.mk φ ρ 1 (ρ g a) = IndV.mk φ ρ (φ g)⁻¹ a :=
   (ind_apply_map_mk_one φ ρ g a).symm.trans (by rw [ind_mk, one_mul])
+
+/-- In an induced module, `⟦φ g * h ⊗ a⟧ = ⟦h ⊗ ρ g⁻¹ a⟧`. -/
+theorem IndV.mk_map_mul (ρ : Representation k G A) (g : G) (h : H) (a : A) :
+    IndV.mk φ ρ (φ g * h) a = IndV.mk φ ρ h (ρ g⁻¹ a) := by
+  simp
 
 /-- Two `H`-equivariant linear maps from `IndV φ ρ` to a representation `τ` of `H` that agree on
 the generators `⟦1 ⊗ a⟧` are equal, since the generators `⟦h ⊗ a⟧ = h⁻¹ • ⟦1 ⊗ a⟧` span
@@ -350,13 +396,8 @@ theorem ind_surjective (f : IntertwiningMap ρ σ) (hf : Function.Surjective f) 
 of an intertwining map `f` with `f`. -/
 theorem retract_ind {φ : G →* H} (hφ : Function.Injective φ) (f : IntertwiningMap ρ σ)
     (x : IndV φ ρ) : IndV.retract hφ σ (f.ind φ x) = f (IndV.retract hφ ρ x) := by
-  suffices h : IndV.retract hφ σ ∘ₗ (f.ind φ).toLinearMap = f.toLinearMap ∘ₗ IndV.retract hφ ρ from
-    LinearMap.congr_fun h x
-  refine IndV.hom_ext φ ρ fun h ↦ LinearMap.ext fun a ↦ ?_
-  -- The generator statement is proved with `IndV.mk` folded, since rewriting the compositions
-  -- would unfold that abbreviation.
-  have key : IndV.retract hφ σ (f.ind φ (IndV.mk φ ρ h a)) =
-      f (IndV.retract hφ ρ (IndV.mk φ ρ h a)) := by
+  induction x using IndV.induction_on with
+  | mk h a =>
     rw [ind_mk]
     by_cases hh : h ∈ φ.range
     · obtain ⟨g, rfl⟩ := hh
@@ -364,7 +405,7 @@ theorem retract_ind {φ : G →* H} (hφ : Function.Injective φ) (f : Intertwin
       exact (f.isIntertwining ρ σ g⁻¹ a).symm
     · rw [IndV.retract_mk_of_notMem_range hφ σ hh, IndV.retract_mk_of_notMem_range hφ ρ hh,
         map_zero]
-  exact key
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end IntertwiningMap
 
@@ -573,9 +614,7 @@ theorem IndV.ofCosetFinsupp_surjective (φ : G →* H) (ρ : Representation k G 
   obtain ⟨g, hg⟩ := QuotientGroup.rightRel_apply.1
     (Quotient.mk_out (s := QuotientGroup.rightRel φ.range) h)
   refine ⟨Finsupp.single (Quotient.mk (QuotientGroup.rightRel φ.range) h) (ρ g⁻¹ a), ?_⟩
-  have hmove (t : H) : IndV.mk φ ρ (φ g * t) a = IndV.mk φ ρ t (ρ g⁻¹ a) := by
-    simp [ofMulAction_single]
-  rw [IndV.ofCosetFinsupp_single, ← hmove, hg, inv_mul_cancel_right]
+  rw [IndV.ofCosetFinsupp_single, ← IndV.mk_map_mul, hg, inv_mul_cancel_right]
 
 /-- Along an injective homomorphism, the coordinate at the coset `q` of an element of the coset
 model of an induced representation is recovered by translating by `q.out` and applying

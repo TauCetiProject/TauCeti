@@ -38,7 +38,8 @@ is `Φ_u^* π^* κ(η ∧ η')_B = (π ∘ Φ_u)^* κ(η ∧ η')_B`, and `π �
 
 For a symmetric `κ` and one-forms the pairing is antisymmetric
 (`TauCeti.PrincipalBundle.adPairing_swap`); integrated over a closed oriented surface it is the
-Atiyah–Bott form of the space of connections of `P`.
+Atiyah–Bott form of the space of connections of `P`. A section of `ad P` commutes with every
+tensorial form under the pairing (`TauCeti.PrincipalBundle.adPairing_swap_zero`).
 
 ## Main definitions
 
@@ -213,11 +214,40 @@ theorem adPairing_apply_mfderiv (x : ManifoldTotalSpace G P)
   rw [adPairing_apply, adPairingForm]
   exact SmoothForm.descendedForm_apply_mfderiv x v
 
+/-- The pairing of two sections `ξ`, `ξ'` of the adjoint bundle is the function
+`κ(ξ, ξ')_B` on the base, taking the value `κ(ξ(x), ξ'(x))` at `π x`. -/
+theorem adPairing_apply_zero_zero (ξ ξ' : adTensorialForms G P IB IG 0)
+    (x : ManifoldTotalSpace G P) (w : Fin (0 + 0) → TangentSpace IB (proj G P x)) :
+    (adPairing κ hκ ξ ξ').val (proj G P x) w =
+      κ ((ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0)
+        ((ξ' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) := by
+  -- There are no tangent vectors to evaluate on (`Fin (0 + 0)` is `Fin 0`), so `w` is the image
+  -- of the empty family.
+  rw [show w = fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x
+    ((0 : Fin (0 + 0) → TangentSpace (IB.prod IG) x) i) from funext fun i ↦ Fin.elim0 i]
+  exact (adPairing_apply_mfderiv x 0).trans (SmoothForm.wedgeWith_apply_zero_right _ _ _ x 0)
+
 /-- For a symmetric `κ`, the pairing of two tensorial one-forms is antisymmetric. -/
 theorem adPairing_swap (hκs : ∀ u v, κ u v = κ v u) (η η' : adTensorialForms G P IB IG 1) :
     adPairing κ hκ η' η = -adPairing κ hκ η η' := by
   refine (eq_adPairing_iff.2 ?_).symm
   rw [map_neg, mpullback_proj_adPairing, SmoothForm.wedgeWith_comm_one_one κ hκs, neg_neg]
+
+/-- For a symmetric `κ`, a section `ξ` of the adjoint bundle may be moved past any tensorial form
+`η` in the pairing: `κ(ξ ∧ η)_B = κ(η ∧ ξ)_B`, up to the identification of the degrees
+`0 + k = k`. -/
+theorem adPairing_swap_zero (hκs : ∀ u v, κ u v = κ v u) (ξ : adTensorialForms G P IB IG 0)
+    (η : adTensorialForms G P IB IG k) :
+    adPairing κ hκ ξ η =
+      LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm IB B ℝ q) (Nat.zero_add k).symm
+        (adPairing κ hκ η ξ) := by
+  refine (eq_adPairing_iff.2 ?_).symm
+  -- Naming `η` and `ξ` fixes the degree `k + 0` of the lemma, so that `rw` can match it against
+  -- the degree `k` of the goal.
+  rw [SmoothForm.mpullback_cast, mpullback_proj_adPairing (η := η) (η' := ξ)]
+  refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
+  rw [SmoothForm.cast_apply, SmoothForm.wedgeWith_comm κ hκs _ _ x v, zero_mul, pow_zero,
+    one_smul]
 
 /-- **For a commutative structure group the pairing is the wedge of the forms on the base**:
 `κ(η ∧ η')_B = κ(a ∧ a')` for the `𝔤`-valued forms `a`, `a'` on the base to which `η`, `η'`

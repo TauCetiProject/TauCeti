@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Topology.OpenPartialHomeomorph.Composition
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
 /-!
 # Homeomorphisms of model spaces induced by linear equivalences
@@ -108,6 +109,26 @@ theorem contMDiff_modelHomeomorph_symm {n : ℕ∞ω} (A : E ≃L[𝕜] E₁)
     fun h ↦ hA' ▸ mem_image_of_mem A.symm (mem_range_self h)
   exact (I.contMDiffOn_symm.comp_contMDiff (A.symm.contDiff.contMDiff.comp I₁.contMDiff)
     hrange).congr fun _ ↦ rfl
+
+/-- The derivative of a linear change of models is the given linear map, including at
+boundary and corner points. -/
+@[simp]
+theorem mfderiv_modelHomeomorph (A : E ≃L[𝕜] E₁) (hA : A '' range I = range I₁) (z : H) :
+    mfderiv I I₁ (A.modelHomeomorph hA) z = (A : E →L[𝕜] E₁) := by
+  have hg := (A.contMDiff_modelHomeomorph (n := 1) hA z).mdifferentiableAt one_ne_zero
+  have he : EqOn (I₁ ∘ A.modelHomeomorph hA ∘ I.symm) A (range I) := by
+    rintro _ ⟨x, rfl⟩
+    simp
+  rw [hg.mfderiv_eq_fderivWithin_self, fderivWithin_congr' he (mem_range_self z)]
+  exact (A : E →L[𝕜] E₁).fderivWithin I.uniqueDiffWithinAt_image
+
+/-- The derivative of the inverse change of models is the inverse linear map. -/
+@[simp]
+theorem mfderiv_modelHomeomorph_symm (A : E ≃L[𝕜] E₁) (hA : A '' range I = range I₁) (z : H₁) :
+    mfderiv I₁ I (A.modelHomeomorph hA).symm z = (A.symm : E₁ →L[𝕜] E) := by
+  have hA' : A.symm '' range I₁ = range I := by rw [← hA, A.symm_image_image]
+  -- The inverse homeomorphism is defined by the same formula with A.symm.
+  exact A.symm.mfderiv_modelHomeomorph hA' z
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {M₁ : Type*} [TopologicalSpace M₁] [ChartedSpace H₁ M₁] {n m : ℕ∞ω}

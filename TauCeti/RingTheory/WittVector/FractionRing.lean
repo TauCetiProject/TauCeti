@@ -5,11 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.PeriodicPts.Defs
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.Isocrystal
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+import TauCeti.RingTheory.Localization.FractionRing
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
+import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # Frobenius on the fraction field of the Witt vectors
@@ -25,6 +31,14 @@ When `k` is a field, `W(k)` is a discrete valuation ring with uniformizer `p`, a
 preserves. These are the hypotheses under which the Newton slopes of a semilinear map are
 unique and form a Newton vector (`TauCeti.RingTheory.Isocrystal.DecentBasis`).
 
+When `k` is algebraically closed, the Frobenius of `K(p, k)` has elements of every minimal period
+`n ≥ 1`, and elements that are not periodic: it acts on the Witt coordinates by `x ↦ x ^ p`, so it
+suffices to choose these among the roots of unity of `k`.
+
+An injective map `k → L` of domains of characteristic `p` induces a ring map
+`K(p, k) →+* K(p, L)` that extends the Witt vector map. For perfect rings, it commutes with the
+Frobenius.
+
 ## Main results
 
 * `WittVector.FractionRing.iterate_frobenius_algebraMap`: an iterate of the Frobenius of
@@ -35,6 +49,12 @@ unique and form a Newton vector (`TauCeti.RingTheory.Isocrystal.DecentBasis`).
 * `WittVector.FractionRing.valuation_frobenius`: for a perfect field `k`, the Frobenius
   preserves the valuation of `K(p, k)` attached to the discrete valuation ring `W(k)`.
 * `WittVector.FractionRing.isUniformizer_natCast`: `p` is a uniformizer of this valuation.
+* `WittVector.FractionRing.exists_minimalPeriod_frobenius_eq`: for an algebraically closed field
+  `k`, the Frobenius of `K(p, k)` has elements of every minimal period.
+* `TauCeti.WittVector.FractionRing.map`: the map `K(p, k) →+* K(p, L)` induced by an injective
+  map `k → L` of domains; `map_algebraMap` evaluates it on `W(k)`.
+* `TauCeti.WittVector.FractionRing.map_frobenius`: for perfect rings, `map` commutes with the
+  Frobenius.
 -/
 
 public section
@@ -119,6 +139,10 @@ open IsDedekindDomain.HeightOneSpectrum
 
 variable (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p] [PerfectRing k p]
 
+/-- Over a perfect field, inverting `p` gives the fraction field of the Witt vectors. -/
+instance isLocalizationAway_p : IsLocalization.Away (p : WittVector p k) K(p, k) :=
+  (WittVector.irreducible p).isLocalizationAway_fractionRing
+
 /-- For a perfect field `k`, the Frobenius `φ(p, k)` preserves the valuation of `K(p, k)` attached
 to the discrete valuation ring `W(k)`. -/
 @[simp]
@@ -146,4 +170,73 @@ theorem isUniformizer_natCast :
 
 end Valuation
 
+/-! ### Periodic elements of the Frobenius -/
+
+/-- For an algebraically closed field `k` of characteristic `p`, the Frobenius of `K(p, k)` has an
+element of minimal period `n` for every `n`. For `n = 0` this is an element that is not periodic. -/
+theorem exists_minimalPeriod_frobenius_eq (p : ℕ) [Fact p.Prime] (k : Type*) [Field k]
+    [CharP k p] [IsAlgClosed k] (n : ℕ) :
+    ∃ x : K(p, k), Function.minimalPeriod (FractionRing.frobenius p k) x = n := by
+  -- a Witt vector whose coordinates have period `n`, or periods `1, 2, 3, …` if `n = 0`
+  choose ξ hξ using fun i : ℕ ↦ IsSepClosed.exists_minimalPeriod_pow_eq k
+    (Fact.out : p.Prime).one_lt (CharP.cast_eq_zero k p)
+    (show (if n = 0 then i + 1 else n) ≠ 0 by split_ifs <;> omega)
+  refine ⟨algebraMap (WittVector p k) K(p, k) (WittVector.mk p ξ),
+    Nat.dvd_right_iff_eq.1 fun m ↦ ?_⟩
+  have h : Function.IsPeriodicPt (FractionRing.frobenius p k) m
+      (algebraMap (WittVector p k) K(p, k) (WittVector.mk p ξ)) ↔
+        ∀ i, (if n = 0 then i + 1 else n) ∣ m := by
+    rw [Function.IsPeriodicPt, Function.IsFixedPt, iterate_frobenius_algebraMap,
+      (IsFractionRing.injective (WittVector p k) K(p, k)).eq_iff, WittVector.ext_iff]
+    refine forall_congr' fun i ↦ ?_
+    rw [iterate_frobenius_coeff, coeff_mk, ← hξ i, ← Function.isPeriodicPt_iff_minimalPeriod_dvd,
+      Function.IsPeriodicPt, Function.IsFixedPt, pow_iterate]
+  rw [← Function.isPeriodicPt_iff_minimalPeriod_dvd, h]
+  split_ifs with hn
+  · subst hn
+    exact ⟨fun h ↦ zero_dvd_iff.2 (Nat.eq_zero_of_dvd_of_lt (h m) m.lt_succ_self),
+      fun h _ ↦ (zero_dvd_iff.1 h) ▸ dvd_zero _⟩
+  · exact forall_const ℕ
+
 end WittVector.FractionRing
+
+/-! ### Maps of coefficient rings -/
+
+namespace TauCeti.WittVector.FractionRing
+
+open _root_.WittVector.FractionRing (frobenius_algebraMap)
+
+section Map
+
+variable {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k] [IsDomain k] [CharP k p]
+  {L : Type*} [CommRing L] [IsDomain L] [CharP L p]
+
+/-- An injective map of domains induces a map of their Witt vector fraction fields. -/
+noncomputable def map (i : k →+* L) (hi : Function.Injective i) : K(p, k) →+* K(p, L) :=
+  IsFractionRing.map (j := _root_.WittVector.map i)
+    (_root_.WittVector.map_injective (p := p) i hi)
+
+omit [IsDomain k] [CharP k p] in
+/-- The map of fraction fields agrees with the Witt vector map on integral inputs. -/
+@[simp]
+theorem map_algebraMap (i : k →+* L) (hi : Function.Injective i) {a : WittVector p k} :
+    map (p := p) i hi (algebraMap (WittVector p k) K(p, k) a) =
+      algebraMap (WittVector p L) K(p, L) (_root_.WittVector.map i a) := by
+  rw [map, TauCeti.IsFractionRing.map_algebraMap]
+
+omit [IsDomain k] in
+/-- The map of fraction fields commutes with Frobenius over perfect rings. -/
+@[simp]
+theorem map_frobenius [PerfectRing k p] [PerfectRing L p]
+    (i : k →+* L) (hi : Function.Injective i) (x : K(p, k)) :
+    map (p := p) i hi (φ(p, k) x) = φ(p, L) (map (p := p) i hi x) := by
+  have h : (map (p := p) i hi).comp φ(p, k) = φ(p, L).comp (map (p := p) i hi) := by
+    apply IsLocalization.ringHom_ext (nonZeroDivisors (WittVector p k))
+    refine RingHom.ext fun a ↦ ?_
+    simp only [RingHom.comp_apply, frobenius_algebraMap, map_algebraMap,
+      _root_.WittVector.map_frobenius]
+  exact DFunLike.congr_fun h x
+
+end Map
+
+end TauCeti.WittVector.FractionRing

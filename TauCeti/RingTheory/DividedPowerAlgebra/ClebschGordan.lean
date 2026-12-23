@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
+public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 public import TauCeti.LinearAlgebra.ExteriorPower.Square
 public import TauCeti.RingTheory.DividedPowerAlgebra.Coproduct
 public import TauCeti.RingTheory.DividedPowerAlgebra.TensorMap
+public import TauCeti.LinearAlgebra.TensorPower.Symmetric.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 import TauCeti.RingTheory.GradedAlgebra.DecomposeTensor
 
 /-!
@@ -31,6 +34,14 @@ divided power, while the plain power `(x ⊗ y - y ⊗ x)^j` would carry an extr
 displayed formula has the opposite sign `(-1)^j`, the orientation `y ⊗ x - x ⊗ y`; here the
 antisymmetrization is `x ∧ y ↦ x ⊗ y - y ⊗ x`, as in their construction.) No factorial is
 inverted, so the map is defined over every commutative ring and for every module.
+On the monomials `x^{[s]} y^{[t]}` of a pair of vectors the map has an explicit formula with
+signs, factorials and binomial coefficients, which gives its coordinates in the monomial bases
+when `x, y` is a basis of `M`. Contracting the first factor with a linear form killing `x` and
+the second with one killing `y` leaves a single term, the formula of Kings–Loeffler–Zerbes,
+Proposition 5.1.2.
+It commutes with extension of scalars to any commutative `R`-algebra `S`, through the
+identifications of `S ⊗[R] Γ^n_R(M)` with `Γ^n_S(S ⊗[R] M)` and of `S ⊗[R] ⋀²M` with
+`⋀²(S ⊗[R] M)`. In particular it commutes with localization.
 
 For a free module of rank two, `⋀²M` is the determinant line and `Γ^j(⋀²M)` its `j`-th power,
 so currying the map in its second argument gives
@@ -43,6 +54,12 @@ so currying the map in its second argument gives
   coproduct multiplied by the divided powers of the antisymmetric tensor.
 * `TauCeti.DividedPowerAlgebra.mapIncl_clebschGordan_dp_tmul_dp`: its value on
   `dp R (a + b) z ⊗ dp R j (x ∧ y)`.
+* `TauCeti.DividedPowerAlgebra.toTensorProduct_map_antisymmetrizeTwo_dp`: the divided powers of
+  the antisymmetric tensor `x ⊗ y - y ⊗ x`.
+* `TauCeti.DividedPowerAlgebra.mapIncl_clebschGordan_dp_mul_dp_tmul_dp`: the value of the
+  Clebsch–Gordan map on `x^{[s]} y^{[t]} ⊗ dp R j (x ∧ y)`, the explicit basis formula.
+* `TauCeti.DividedPowerAlgebra.map_mapHomogeneousSubmodule_clebschGordan_dp_mul_dp_tmul_dp`:
+  the contraction of Kings–Loeffler–Zerbes, Proposition 5.1.2.
 * `homogeneousToTensorProduct_comp_mapHomogeneousSubmodule_antisymmetrizeTwo_comp_map`:
   naturality of the divided powers of the antisymmetric tensor.
 * `TauCeti.DividedPowerAlgebra.clebschGordan_comp_map`: equivariance under linear maps of `M`.
@@ -50,6 +67,9 @@ so currying the map in its second argument gives
   `TSym = TensorPower.symmetricTensors` of a projective module, through Roby's comparison.
 * `TauCeti.TensorPower.symmetricTensorsClebschGordan_comp_map`: its equivariance under linear maps
   of projective modules.
+* `TauCeti.DividedPowerAlgebra.clebschGordan_comp_baseChange` and
+  `TauCeti.TensorPower.symmetricTensorsClebschGordan_comp_baseChange`: compatibility of the two
+  maps with extension of scalars.
 
 ## References
 
@@ -100,6 +120,22 @@ theorem mapIncl_clebschGordan_tmul (a b j : ℕ) (t : Γₙ (a + b))
     LinearEquiv.coe_toLinearMap, TauCeti.DirectSum.mapIncl_map_lift_gMulLHom, LinearMap.comp_apply,
     mapIncl_homogeneousToTensorProduct, coe_mapHomogeneousSubmodule_apply]
 
+/-- The `j`-th divided power of the antisymmetric tensor `x ⊗ y - y ⊗ x`: the image of
+`dp R j (x ∧ y)` under `Γ(⋀²M) → Γ(M ⊗ M) → Γ(M) ⊗ Γ(M)` is
+`∑_{p+q=j} (-1)^q p! q! • (x^{[p]} y^{[q]} ⊗ y^{[p]} x^{[q]})`. -/
+theorem toTensorProduct_map_antisymmetrizeTwo_dp (j : ℕ) (x y : M) :
+    toTensorProduct R M M (map R exteriorPower.antisymmetrizeTwo
+        (dp R j (exteriorPower.ιMulti R 2 ![x, y]))) =
+      ∑ p ∈ Finset.antidiagonal j, (-1 : R) ^ p.2 • (p.1.factorial * p.2.factorial) •
+        ((dp R p.1 x * dp R p.2 y) ⊗ₜ[R] (dp R p.1 y * dp R p.2 x)) := by
+  have hneg : x ⊗ₜ[R] y - y ⊗ₜ[R] x = x ⊗ₜ[R] y + (-1 : R) • (y ⊗ₜ[R] x) := by
+    rw [neg_one_smul, sub_eq_add_neg]
+  rw [map_apply_dp, exteriorPower.antisymmetrizeTwo_ιMulti, hneg, dp_add, map_sum]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rw [map_mul, dp_smul, map_smul, toTensorProduct_dp_tmul, toTensorProduct_dp_tmul]
+  simp only [Algebra.TensorProduct.tmul_mul_tmul, mul_smul_comm, smul_mul_assoc, smul_smul,
+    Nat.mul_comm p.2.factorial]
+
 /-- The value of the Clebsch–Gordan map on `dp R (a + b) z ⊗ dp R j (x ∧ y)`: the coproduct
 `dp R a z ⊗ dp R b z` multiplied by the `j`-th divided power of `x ⊗ y - y ⊗ x`,
 `∑_{p+q=j} (-1)^q p! q! • (x^{[p]} y^{[q]} ⊗ y^{[p]} x^{[q]})`. -/
@@ -109,15 +145,107 @@ theorem mapIncl_clebschGordan_dp_tmul_dp (a b j : ℕ) (z x y : M) :
           ⟨dp R j (exteriorPower.ιMulti R 2 ![x, y]), dp_mem_homogeneousSubmodule _ _⟩)) =
       ∑ p ∈ Finset.antidiagonal j, (-1 : R) ^ p.2 • (p.1.factorial * p.2.factorial) •
         ((dp R a z * dp R p.1 x * dp R p.2 y) ⊗ₜ[R] (dp R b z * dp R p.1 y * dp R p.2 x)) := by
-  have hneg : x ⊗ₜ[R] y - y ⊗ₜ[R] x = x ⊗ₜ[R] y + (-1 : R) • (y ⊗ₜ[R] x) := by
-    rw [neg_one_smul, sub_eq_add_neg]
-  rw [mapIncl_clebschGordan_tmul, homogeneousCoproduct_dp, map_apply_dp,
-    exteriorPower.antisymmetrizeTwo_ιMulti, hneg, dp_add, map_sum, Finset.mul_sum]
+  rw [mapIncl_clebschGordan_tmul, homogeneousCoproduct_dp, toTensorProduct_map_antisymmetrizeTwo_dp,
+    Finset.mul_sum]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
-  rw [map_mul, dp_smul, map_smul, toTensorProduct_dp_tmul, toTensorProduct_dp_tmul]
-  simp only [mapIncl, TensorProduct.map_tmul, Submodule.subtype_apply,
-    Algebra.TensorProduct.tmul_mul_tmul, mul_smul_comm, smul_mul_assoc, smul_smul,
-    mul_assoc, Nat.mul_comm p.2.factorial]
+  simp only [mapIncl, TensorProduct.map_tmul, Submodule.subtype_apply, mul_smul_comm,
+    Algebra.TensorProduct.tmul_mul_tmul, mul_assoc]
+
+/-- The explicit formula for the Clebsch–Gordan map on the monomials of a pair `x, y`, as in the
+proof of Kings–Loeffler–Zerbes, Proposition 5.1.2. Its value on `x^{[s]} y^{[t]} ⊗ (x ∧ y)^{[j]}`
+is the sum, over `p₁ + p₂ = a`, `q₁ + q₂ = b` with `p₁ + q₁ = s` and over `i₁ + i₂ = j`, of
+`(-1)^{i₂} c • (x^{[p₁+i₁]} y^{[p₂+i₂]} ⊗ x^{[q₁+i₂]} y^{[q₂+i₁]})`, where
+`c = i₁! i₂! binom(p₁+i₁, p₁) binom(p₂+i₂, p₂) binom(q₁+i₂, q₁) binom(q₂+i₁, q₂)`, that is
+`(p₁+i₁)! (p₂+i₂)! (q₁+i₂)! (q₂+i₁)! / (p₁! p₂! q₁! q₂! i₁! i₂!)`.
+Different summands may give the same monomial. When `x, y` is a basis of `M`, collecting the
+summands with the same monomial gives the coordinates of the map in the monomial bases. -/
+theorem mapIncl_clebschGordan_dp_mul_dp_tmul_dp (a b j : ℕ) {s t : ℕ} (hst : s + t = a + b)
+    (x y : M) :
+    mapIncl _ _ (clebschGordan R M a b j
+        (⟨dp R s x * dp R t y, dp_mul_dp_mem_homogeneousSubmodule hst x y⟩ ⊗ₜ
+          ⟨dp R j (exteriorPower.ιMulti R 2 ![x, y]), dp_mem_homogeneousSubmodule _ _⟩)) =
+      ∑ pq ∈ Finset.antidiagonal a ×ˢ Finset.antidiagonal b with pq.1.1 + pq.2.1 = s,
+        ∑ i ∈ Finset.antidiagonal j, (-1 : R) ^ i.2 •
+          (i.1.factorial * i.2.factorial * ((pq.1.1 + i.1).choose pq.1.1 *
+            (pq.1.2 + i.2).choose pq.1.2 * (pq.2.1 + i.2).choose pq.2.1 *
+            (pq.2.2 + i.1).choose pq.2.2)) •
+          ((dp R (pq.1.1 + i.1) x * dp R (pq.1.2 + i.2) y) ⊗ₜ[R]
+            (dp R (pq.2.1 + i.2) x * dp R (pq.2.2 + i.1) y)) := by
+  rw [mapIncl_clebschGordan_tmul, mapIncl_homogeneousCoproduct_dp_mul_dp _ _ hst,
+    toTensorProduct_map_antisymmetrizeTwo_dp, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun pq _ ↦ ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have h₁ : dp R pq.1.1 x * dp R pq.1.2 y * (dp R i.1 x * dp R i.2 y) =
+      dp R pq.1.1 x * dp R i.1 x * (dp R pq.1.2 y * dp R i.2 y) := mul_mul_mul_comm ..
+  have h₂ : dp R pq.2.1 x * dp R pq.2.2 y * (dp R i.1 y * dp R i.2 x) =
+      dp R pq.2.1 x * dp R i.2 x * (dp R pq.2.2 y * dp R i.1 y) := by ring
+  simp only [mul_smul_comm, smul_mul_assoc, Algebra.TensorProduct.tmul_mul_tmul, h₁, h₂, dp_mul]
+  simp only [← Nat.cast_smul_eq_nsmul R, smul_tmul_smul, smul_smul]
+  congr 1
+  push_cast
+  ring
+
+/-- Kings–Loeffler–Zerbes, Proposition 5.1.2: the Clebsch–Gordan map followed by linear maps
+`φ` on the first factor and `ψ` on the second, with `φ x = 0` and `ψ y = 0`. On
+`x^{[s]} y^{[t]} ⊗ (x ∧ y)^{[j]}` the result vanishes unless `s = b`, where it is
+`(-1)^j j! binom(a+j, a) binom(b+j, b) • (φ(y)^{[a+j]} ⊗ ψ(x)^{[b+j]})`. With `k = a + j`,
+`k' = b + j` the coefficient is `(-1)^j k! k'! / (j! (k-j)! (k'-j)!)`.
+For a basis `x, y` of `M`, take `φ = y^∨` and `ψ = x^∨`, the coordinate functions. After
+identifying `Γ^k_R(R)` with `R` by `dp R k 1 ↦ 1`, the map induced by `y^∨` on `Γ^k_R(M)` is the
+pairing with the dual monomial `(y^∨)^k ∈ Sym^k(M^∨)`, and likewise for `x^∨`. So this is the
+value of the trilinear form of that proposition on these monomials. The sign `(-1)^j` comes from
+the antisymmetrization `x ∧ y ↦ x ⊗ y - y ⊗ x`, opposite to the orientation of that
+proposition. -/
+theorem map_mapHomogeneousSubmodule_clebschGordan_dp_mul_dp_tmul_dp {P Q : Type*}
+    [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q] (a b j : ℕ) {s t : ℕ}
+    (hst : s + t = a + b) {x y : M} (φ : M →ₗ[R] P) (ψ : M →ₗ[R] Q) (hφ : φ x = 0)
+    (hψ : ψ y = 0) :
+    TensorProduct.map (mapHomogeneousSubmodule φ (a + j)) (mapHomogeneousSubmodule ψ (b + j))
+        (clebschGordan R M a b j
+          (⟨dp R s x * dp R t y, dp_mul_dp_mem_homogeneousSubmodule hst x y⟩ ⊗ₜ
+            ⟨dp R j (exteriorPower.ιMulti R 2 ![x, y]), dp_mem_homogeneousSubmodule _ _⟩)) =
+      if s = b then
+        (-1 : R) ^ j • (j.factorial * (a + j).choose a * (b + j).choose b) •
+          (⟨dp R (a + j) (φ y), dp_mem_homogeneousSubmodule _ _⟩ ⊗ₜ[R]
+            ⟨dp R (b + j) (ψ x), dp_mem_homogeneousSubmodule _ _⟩)
+      else 0 := by
+  apply TauCeti.DirectSum.mapIncl_injective
+  have hmap (w : Γₙ (a + j) ⊗[R] Γₙ (b + j)) :
+      mapIncl _ _ (TensorProduct.map (mapHomogeneousSubmodule φ (a + j))
+        (mapHomogeneousSubmodule ψ (b + j)) w) =
+      TensorProduct.map (map R φ).toLinearMap (map R ψ).toLinearMap (mapIncl _ _ w) := by
+    induction w using TensorProduct.inductionOn with
+    | tmul u v => simp [mapIncl]
+    | add u v hu hv => simp only [map_add, hu, hv]
+  rw [hmap, mapIncl_clebschGordan_dp_mul_dp_tmul_dp _ _ _ hst, ← Finset.sum_product']
+  simp only [map_sum, map_smul, map_nsmul, TensorProduct.map_tmul, AlgHom.toLinearMap_apply,
+    map_mul, map_apply_dp, hφ, hψ, dp_null]
+  -- A term survives only if `x` is absent from the first factor and `y` from the second.
+  have hvan : ∀ pqi ∈ (Finset.antidiagonal a ×ˢ Finset.antidiagonal b).filter
+      (fun pq ↦ pq.1.1 + pq.2.1 = s) ×ˢ Finset.antidiagonal j,
+      pqi ≠ (((0, a), (b, 0)), (0, j)) → pqi.1.1.1 + pqi.2.1 ≠ 0 ∨ pqi.1.2.2 + pqi.2.1 ≠ 0 := by
+    rintro ⟨⟨⟨p₁, p₂⟩, ⟨q₁, q₂⟩⟩, ⟨i₁, i₂⟩⟩ hmem hne
+    simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_antidiagonal] at hmem
+    simp only [ne_eq, Prod.mk.injEq, not_and] at hne ⊢
+    omega
+  by_cases hs : s = b
+  · subst hs
+    rw [Finset.sum_eq_single (((0, a), (s, 0)), (0, j))]
+    · simp [mapIncl, mul_assoc]
+    · intro pqi hmem hne
+      rcases hvan pqi hmem hne with h | h <;>
+        simp only [h, ite_false, zero_mul, mul_zero, zero_tmul, tmul_zero, smul_zero]
+    · intro h
+      simp [Finset.mem_antidiagonal] at h
+  · simp only [hs, ite_false, map_zero]
+    refine Finset.sum_eq_zero fun pqi hmem ↦ ?_
+    have hne : pqi ≠ (((0, a), (b, 0)), (0, j)) := by
+      rintro rfl
+      simp only [Finset.mem_product, Finset.mem_filter] at hmem
+      exact hs (by simpa using hmem.1.2.symm)
+    rcases hvan pqi hmem hne with h | h <;>
+      simp only [h, ite_false, zero_mul, mul_zero, zero_tmul, tmul_zero, smul_zero]
 
 /-- The divided powers of the antisymmetric tensor are natural: the map
 `Γ^j_R(⋀²M) → Γ^j_R(M) ⊗[R] Γ^j_R(M)` through which `clebschGordan` acts on its second argument
@@ -160,6 +288,74 @@ theorem clebschGordan_comp_map (a b j : ℕ) (f : M →ₗ[R] N) :
         mapHomogeneousSubmodule_lift_gMulLHom]
     | add Y Y' hY hY' => simp only [tmul_add, map_add, hY, hY']
   | add X X' hX hX' => simp only [add_tmul, map_add, hX, hX']
+
+section BaseChange
+
+open TensorProduct.AlgebraTensorModule in
+/-- The divided powers of the antisymmetric tensor commute with extension of scalars to a
+commutative `R`-algebra `S`: `⋀²` and `Γ^j` are identified with their scalar extensions by
+Mathlib's `exteriorPower.baseChangeEquiv` and by `baseChangeHomogeneousEquiv`. -/
+theorem homogeneousToTensorProduct_comp_mapHomogeneousSubmodule_antisymmetrizeTwo_comp_baseChange
+    (S : Type*) [CommRing S] [Algebra R S] (j : ℕ) :
+    homogeneousToTensorProduct S (S ⊗[R] M) (S ⊗[R] M) j ∘ₗ
+        mapHomogeneousSubmodule exteriorPower.antisymmetrizeTwo j ∘ₗ
+          mapHomogeneousSubmodule (exteriorPower.baseChangeEquiv R M S 2).toLinearMap j ∘ₗ
+            (baseChangeHomogeneousEquiv R (⋀[R]^2 M) S j).toLinearMap =
+      TensorProduct.map (baseChangeHomogeneousEquiv R M S j).toLinearMap
+          (baseChangeHomogeneousEquiv R M S j).toLinearMap ∘ₗ
+        (distribBaseChange R S _ _).toLinearMap ∘ₗ
+          (homogeneousToTensorProduct R M M j ∘ₗ
+            mapHomogeneousSubmodule exteriorPower.antisymmetrizeTwo j).baseChange S := by
+  rw [← LinearMap.comp_assoc _ (mapHomogeneousSubmodule _ j)
+      (mapHomogeneousSubmodule exteriorPower.antisymmetrizeTwo j), mapHomogeneousSubmodule_comp,
+    exteriorPower.antisymmetrizeTwo_comp_baseChangeEquiv, ← mapHomogeneousSubmodule_comp,
+    LinearMap.comp_assoc, mapHomogeneousSubmodule_baseChange_comp_baseChangeHomogeneousEquiv,
+    ← LinearMap.comp_assoc _ _ (mapHomogeneousSubmodule _ j), ← LinearMap.comp_assoc _ _
+      (homogeneousToTensorProduct S (S ⊗[R] M) (S ⊗[R] M) j),
+    homogeneousToTensorProduct_comp_baseChangeHomogeneousEquiv, LinearMap.baseChange_comp]
+  simp only [LinearMap.comp_assoc]
+
+open TensorProduct.AlgebraTensorModule in
+/-- The Clebsch–Gordan map commutes with extension of scalars to a commutative `R`-algebra `S`:
+the homogeneous divided powers of `M` and of `⋀²M` are identified with their scalar extensions
+by `baseChangeHomogeneousEquiv` and Mathlib's `exteriorPower.baseChangeEquiv`, and scalar
+extension is distributed over the tensor factors of the source and of the target. -/
+theorem clebschGordan_comp_baseChange (S : Type*) [CommRing S] [Algebra R S] (a b j : ℕ) :
+    clebschGordan S (S ⊗[R] M) a b j ∘ₗ
+        TensorProduct.map (baseChangeHomogeneousEquiv R M S (a + b)).toLinearMap
+          (mapHomogeneousSubmodule (exteriorPower.baseChangeEquiv R M S 2).toLinearMap j ∘ₗ
+            (baseChangeHomogeneousEquiv R (⋀[R]^2 M) S j).toLinearMap) ∘ₗ
+          (distribBaseChange R S _ _).toLinearMap =
+      TensorProduct.map (baseChangeHomogeneousEquiv R M S (a + j)).toLinearMap
+          (baseChangeHomogeneousEquiv R M S (b + j)).toLinearMap ∘ₗ
+        (distribBaseChange R S _ _).toLinearMap ∘ₗ (clebschGordan R M a b j).baseChange S := by
+  apply (LinearMap.liftBaseChangeEquiv S).symm.injective
+  refine TensorProduct.ext' fun t s ↦ ?_
+  have hΔ := LinearMap.congr_fun (homogeneousCoproduct_comp_baseChangeHomogeneousEquiv S a b)
+    (1 ⊗ₜ t)
+  have hθ := LinearMap.congr_fun
+    (homogeneousToTensorProduct_comp_mapHomogeneousSubmodule_antisymmetrizeTwo_comp_baseChange
+      (M := M) S j) (1 ⊗ₜ s)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul]
+    at hΔ hθ
+  simp only [LinearMap.liftBaseChangeEquiv_symm_apply, clebschGordan, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, distribBaseChange_tmul, TensorProduct.map_tmul,
+    LinearMap.baseChange_tmul, hΔ, hθ]
+  -- Both sides are now bilinear in the coproduct and the antisymmetric power.
+  generalize homogeneousCoproduct R M a b t = X
+  generalize homogeneousToTensorProduct R M M j
+    (mapHomogeneousSubmodule exteriorPower.antisymmetrizeTwo j s) = Y
+  induction X using TensorProduct.inductionOn with
+  | tmul x₁ x₂ =>
+    induction Y using TensorProduct.inductionOn with
+    | tmul y₁ y₂ =>
+      simp only [distribBaseChange_tmul, TensorProduct.map_tmul,
+        TensorProduct.tensorTensorTensorComm_tmul, LinearEquiv.coe_toLinearMap,
+        ← baseChangeHomogeneousEquiv_tmul_lift_gMulLHom, mul_one]
+    | add Y Y' hY hY' => simp only [tmul_add, map_add, hY, hY']
+  | add X X' hX hX' => simp only [add_tmul, tmul_add, map_add, hX, hX']
+
+end BaseChange
 
 end TauCeti.DividedPowerAlgebra
 
@@ -221,5 +417,41 @@ theorem symmetricTensorsClebschGordan_comp_map {N : Type*} [AddCommGroup N] [Mod
   simp only [LinearMap.comp_apply, TensorProduct.map_tmul, mapSymmetricTensors_symmetricTensorMap,
     symmetricTensorsClebschGordan_symmetricTensorMap_tmul, h, TensorProduct.map_map,
     symmetricTensorMap_comp_mapHomogeneousSubmodule]
+
+open TensorProduct.AlgebraTensorModule in
+/-- The Clebsch–Gordan map on invariant tensors of a projective module commutes with extension of
+scalars to a commutative `R`-algebra `S`: the invariant tensors of `M` and of `⋀²M` are
+identified with their scalar extensions by `symmetricTensorsBaseChangeEquiv` and Mathlib's
+`exteriorPower.baseChangeEquiv`, and scalar extension is distributed over the tensor factors of
+the source and of the target. -/
+theorem symmetricTensorsClebschGordan_comp_baseChange (S : Type*) [CommRing S] [Algebra R S]
+    (a b j : ℕ) :
+    symmetricTensorsClebschGordan S (S ⊗[R] M) a b j ∘ₗ
+        TensorProduct.map (symmetricTensorsBaseChangeEquiv R M S (a + b)).toLinearMap
+          (mapSymmetricTensors (exteriorPower.baseChangeEquiv R M S 2).toLinearMap j ∘ₗ
+            (symmetricTensorsBaseChangeEquiv R (⋀[R]^2 M) S j).toLinearMap) ∘ₗ
+          (distribBaseChange R S _ _).toLinearMap =
+      TensorProduct.map (symmetricTensorsBaseChangeEquiv R M S (a + j)).toLinearMap
+          (symmetricTensorsBaseChangeEquiv R M S (b + j)).toLinearMap ∘ₗ
+        (distribBaseChange R S _ _).toLinearMap ∘ₗ
+          (symmetricTensorsClebschGordan R M a b j).baseChange S := by
+  apply (LinearMap.liftBaseChangeEquiv S).symm.injective
+  refine TensorProduct.ext' fun x y ↦ ?_
+  obtain ⟨t, rfl⟩ := (symmetricTensorMap_bijective (a + b)).surjective x
+  obtain ⟨s, rfl⟩ := (symmetricTensorMap_bijective j).surjective y
+  have h := LinearMap.congr_fun (clebschGordan_comp_baseChange (M := M) S a b j) (1 ⊗ₜ (t ⊗ₜ s))
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, distribBaseChange_tmul,
+    TensorProduct.map_tmul, LinearMap.baseChange_tmul] at h
+  simp only [LinearMap.liftBaseChangeEquiv_symm_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, distribBaseChange_tmul, TensorProduct.map_tmul,
+    LinearMap.baseChange_tmul, ← symmetricTensorMap_baseChangeHomogeneousEquiv_tmul,
+    mapSymmetricTensors_symmetricTensorMap, symmetricTensorsClebschGordan_symmetricTensorMap_tmul,
+    h]
+  generalize clebschGordan R M a b j (t ⊗ₜ s) = w
+  induction w using TensorProduct.inductionOn with
+  | tmul x₁ x₂ =>
+    simp only [distribBaseChange_tmul, TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
+      ← symmetricTensorMap_baseChangeHomogeneousEquiv_tmul]
+  | add w w' hw hw' => simp only [tmul_add, map_add, hw, hw']
 
 end TauCeti.TensorPower
