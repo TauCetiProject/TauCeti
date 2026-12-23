@@ -56,7 +56,7 @@ private theorem latticeGreen_sub_eq (hm : 0 ≤ m) (h : 0 < m ∨ 3 ≤ d) (x y 
     ((latticeGraph d).degree x + m) * latticeGreen m (x - y) -
       ∑ z ∈ (latticeGraph d).neighborFinset x, latticeGreen m (z - y) =
         if x = y then 1 else 0 := by
-  have := latticeGreen_eq hm h (x - y)
+  have := add_mul_latticeGreen_sub_sum_eq_ite hm h (x - y)
   rw [sum_neighborFinset_latticeGraph, latticeGraph_degree]
   simpa [add_sub_right_comm, sub_right_comm, sub_eq_zero] using this
 
@@ -74,7 +74,8 @@ theorem eq_latticeGreen_of_tendsto_cofinite (hm : 0 ≤ m) (h : 0 < m ∨ 3 ≤ 
       if x = 0 then 1 else 0) : H = latticeGreen m :=
   eq_of_sum_neighborFinset_eq (connected_latticeGraph (d := d)) hm hlim
     (tendsto_latticeGreen_cofinite hm h) fun x ↦ by
-      simpa [sum_neighborFinset_latticeGraph] using (hH x).trans (latticeGreen_eq hm h x).symm
+      simpa [sum_neighborFinset_latticeGraph] using
+        (hH x).trans (add_mul_latticeGreen_sub_sum_eq_ite hm h x).symm
 
 /-- The lattice Green function is nonnegative. -/
 theorem latticeGreen_nonneg (hm : 0 ≤ m) (h : 0 < m ∨ 3 ≤ d) (x : Fin d → ℤ) :

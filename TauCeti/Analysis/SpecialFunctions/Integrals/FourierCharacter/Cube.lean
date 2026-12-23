@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Data.Pi.Interval
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 
 /-!
 # The integral of a Fourier character over the cube `[-π, π]^ι`
@@ -19,7 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
 For a finite type `ι` and an integer vector `x : ι → ℤ`, the integral of the character
 `p ↦ e^{i p·x}` over the cube `[-π, π]^ι` is `(2π)^{|ι|}` if `x = 0` and `0` otherwise. The integral
 is the product over the coordinates of the integrals over a period computed in
-`TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter`.
+`TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic`.
 
 ## Main results
 

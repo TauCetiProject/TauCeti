@@ -25,13 +25,16 @@ outside `S`. This file shows that it is positive definite, also for `m = 0`, and
 inverse, the **Dirichlet Green function** `G_S(x, y)` (`SimpleGraph.dirichletGreen G S m x y`),
 extended by zero to all `x` and `y`.
 
-Everything follows from a **minimum principle** (`SimpleGraph.nonneg_of_sum_neighborFinset_le`): a
+For `m ≥ 0` the matrix `m - Δ_S` is positive semidefinite with nonpositive entries off the diagonal,
+so `G_S(x, y) ≥ 0`; this holds on every locally finite graph. Everything else follows from a
+**minimum principle** (`SimpleGraph.nonneg_of_sum_neighborFinset_le`): a
 function `u` on `V` which tends to `0` at infinity, is nonnegative outside a set `S` and satisfies
 `(m - Δ) u ≥ 0` on `S` is nonnegative. Indeed, at a negative minimum of `u` all neighbours have
 the same value, so by connectedness `u` is a nonzero constant, which does not tend to `0` on an
 infinite graph. Consequently
 
-* `G_S(x, y) ≥ 0`, and `G_S(x, y)` is non-decreasing in `S`;
+* `m - Δ_S` is positive definite, also for `m = 0`;
+* `G_S(x, y)` is non-decreasing in `S`;
 * if some function `H` tending to `0` at infinity satisfies `(m - Δ) H = δ_y`, then
   `G_S(x, y) ≤ H x`, and `G_S(x, y)` converges to `H x` as `S` increases to `V`. Such an `H` is
   unique.
@@ -157,6 +160,18 @@ theorem dirichletMatrix_apply_nonpos_of_ne (S : Finset V) (m : ℝ) {x y : S} (h
 theorem isSymm_dirichletMatrix (S : Finset V) (m : ℝ) : (G.dirichletMatrix S m).IsSymm :=
   (isSymm_diagonal _).sub ((G.isSymm_adjMatrix (α := ℝ)).submatrix _)
 
+theorem isHermitian_dirichletMatrix (S : Finset V) (m : ℝ) :
+    (G.dirichletMatrix S m).IsHermitian :=
+  isHermitian_iff_isSymm.2 (isSymm_dirichletMatrix S m)
+
+/-- Adding `r` to the mass term adds `r` times the identity to the Dirichlet matrix. -/
+theorem dirichletMatrix_add (S : Finset V) (m r : ℝ) :
+    G.dirichletMatrix S (m + r) = G.dirichletMatrix S m + r • 1 := by
+  ext x y
+  rcases eq_or_ne x y with rfl | h
+  · simp [add_assoc]
+  · simp [dirichletMatrix_apply_of_ne S _ h, h]
+
 /-- The Dirichlet matrix applied to the restriction of a function `u` that vanishes outside `S` is
 the restriction of `(m - Δ) u`. -/
 theorem dirichletMatrix_mulVec_restrict (S : Finset V) (m : ℝ) {u : V → ℝ}
@@ -171,10 +186,6 @@ theorem dirichletMatrix_mulVec_restrict (S : Finset V) (m : ℝ) {u : V → ℝ}
   · simpa using (mem_filter.1 hy).2
   · rw [Finset.mem_sdiff, mem_neighborFinset, mem_filter] at hy
     exact hy.2 ⟨hyS, hy.1⟩
-
-private theorem isHermitian_dirichletMatrix (S : Finset V) (m : ℝ) :
-    (G.dirichletMatrix S m).IsHermitian :=
-  isHermitian_iff_isSymm.2 (isSymm_dirichletMatrix S m)
 
 /-- **Positivity of the massive Dirichlet matrix.** On every locally finite graph the matrix
 `m - Δ_S` is positive definite for `m > 0`, since it is strictly diagonally dominant. -/
@@ -205,14 +216,10 @@ theorem posSemidef_dirichletMatrix (hm : 0 ≤ m) (S : Finset V) :
     (G.dirichletMatrix S m).PosSemidef := by
   -- Let an added mass tend to zero.
   refine PosSemidef.of_dotProduct_mulVec_nonneg (isHermitian_dirichletMatrix S m) fun v ↦ ?_
-  have hadd (r : ℝ) : G.dirichletMatrix S (m + r) = G.dirichletMatrix S m + r • 1 := by
-    ext x y
-    rcases eq_or_ne x y with rfl | h
-    · simp [add_assoc]
-    · simp [dirichletMatrix_apply_of_ne S _ h, h]
   have hlim : Tendsto (fun r : ℝ ↦ star v ⬝ᵥ G.dirichletMatrix S (m + r) *ᵥ v) (𝓝[>] 0)
       (𝓝 (star v ⬝ᵥ G.dirichletMatrix S m *ᵥ v)) := by
-    simp only [hadd, add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul]
+    simp only [dirichletMatrix_add, add_mulVec, smul_mulVec, one_mulVec, dotProduct_add,
+      dotProduct_smul]
     refine tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) _ _ (by simp))
   refine ge_of_tendsto hlim ?_
   filter_upwards [self_mem_nhdsWithin] with r hr
@@ -262,21 +269,26 @@ variable (G) in
 noncomputable def dirichletGreen (S : Finset V) (m : ℝ) (x y : V) : ℝ :=
   if h : x ∈ S ∧ y ∈ S then (G.dirichletMatrix S m)⁻¹ ⟨x, h.1⟩ ⟨y, h.2⟩ else 0
 
+/-- Unfolding `SimpleGraph.dirichletGreen`. -/
+theorem dirichletGreen_def (S : Finset V) (m : ℝ) (x y : V) :
+    G.dirichletGreen S m x y =
+      if h : x ∈ S ∧ y ∈ S then (G.dirichletMatrix S m)⁻¹ ⟨x, h.1⟩ ⟨y, h.2⟩ else 0 := (rfl)
+
 /-- On `S` the Dirichlet Green function is the inverse matrix of `m - Δ_S`. -/
 @[simp]
 theorem dirichletGreen_coe_coe (S : Finset V) (m : ℝ) (x y : S) :
     G.dirichletGreen S m x y = (G.dirichletMatrix S m)⁻¹ x y := by
-  simp [dirichletGreen]
+  simp [dirichletGreen_def]
 
 @[simp]
 theorem dirichletGreen_of_notMem_left {S : Finset V} {x : V} (hx : x ∉ S) (m : ℝ) (y : V) :
     G.dirichletGreen S m x y = 0 := by
-  simp [dirichletGreen, hx]
+  simp [dirichletGreen_def, hx]
 
 @[simp]
 theorem dirichletGreen_of_notMem_right {S : Finset V} {y : V} (hy : y ∉ S) (m : ℝ) (x : V) :
     G.dirichletGreen S m x y = 0 := by
-  simp [dirichletGreen, hy]
+  simp [dirichletGreen_def, hy]
 
 /-- The Dirichlet Green function is symmetric. -/
 theorem dirichletGreen_comm (S : Finset V) (m : ℝ) (x y : V) :
@@ -298,6 +310,19 @@ theorem tendsto_dirichletGreen_cofinite (S : Finset V) (m : ℝ) (y : V) :
     filter_upwards [S.finite_toSet.compl_mem_cofinite] with x hx
     exact (dirichletGreen_of_notMem_left (by simpa using hx) m y).symm
 
+/-- On every locally finite graph the Dirichlet Green function is nonnegative for `m ≥ 0`. -/
+theorem dirichletGreen_nonneg (hm : 0 ≤ m) (S : Finset V) (x y : V) :
+    0 ≤ G.dirichletGreen S m x y := by
+  by_cases hx : x ∈ S
+  · by_cases hy : y ∈ S
+    · lift x to S using hx
+      lift y to S using hy
+      rw [dirichletGreen_coe_coe]
+      exact (posSemidef_dirichletMatrix hm S).inv_apply_nonneg_of_offDiag_nonpos
+        (fun _ _ ↦ dirichletMatrix_apply_nonpos_of_ne S m) _ _
+    · rw [dirichletGreen_of_notMem_right hy]
+  · rw [dirichletGreen_of_notMem_left hx]
+
 section Infinite
 
 variable [Infinite V] (hG : G.Connected) (hm : 0 ≤ m)
@@ -305,7 +330,8 @@ include hG hm
 
 /-- **The equation of the Dirichlet Green function**: `(m - Δ) G_S(·, y) = δ_y` on `S`, for
 `y ∈ S`. -/
-theorem dirichletGreen_eq {S : Finset V} {x y : V} (hx : x ∈ S) (hy : y ∈ S) :
+theorem add_mul_dirichletGreen_sub_sum_neighborFinset_eq_ite {S : Finset V} {x y : V}
+    (hx : x ∈ S) (hy : y ∈ S) :
     (G.degree x + m) * G.dirichletGreen S m x y -
       ∑ z ∈ G.neighborFinset x, G.dirichletGreen S m z y = if x = y then 1 else 0 := by
   lift x to S using hx
@@ -316,14 +342,6 @@ theorem dirichletGreen_eq {S : Finset V} {x y : V} (hx : x ∈ S) (hy : y ∈ S)
   have h := congrFun (congrFun (mul_nonsing_inv _ hunit) x) y
   rw [Matrix.mul_apply, Matrix.one_apply] at h
   simp only [mulVec, dotProduct, dirichletGreen_coe_coe, h, Subtype.ext_iff]
-
-/-- The Dirichlet Green function is nonnegative. -/
-theorem dirichletGreen_nonneg (S : Finset V) (x y : V) : 0 ≤ G.dirichletGreen S m x y := by
-  rw [dirichletGreen]
-  split_ifs with h
-  · exact (posDef_dirichletMatrix hG hm S).posSemidef.inv_apply_nonneg_of_offDiag_nonpos
-      (fun _ _ ↦ dirichletMatrix_apply_nonpos_of_ne S m) _ _
-  · exact le_rfl
 
 /-- **Comparison with supersolutions.** If `H ≥ 0` tends to `0` at infinity and `(m - Δ) H ≥ δ_y` on
 `S`, then `G_S(x, y) ≤ H x`. -/
@@ -341,7 +359,7 @@ theorem dirichletGreen_le_of_le {S : Finset V} {y : V} {H : V → ℝ} (hH0 : 0 
     (by simpa using hlim.sub (tendsto_dirichletGreen_cofinite S m y)) (fun z hz ↦ ?_)
     (fun z hz ↦ ?_) x)
   · rw [sum_sub_distrib]
-    linarith [hH z hz, dirichletGreen_eq hG hm hz hy]
+    linarith [hH z hz, add_mul_dirichletGreen_sub_sum_neighborFinset_eq_ite hG hm hz hy]
   · simpa [dirichletGreen_of_notMem_left hz] using hH0 z
 
 /-- **Monotonicity in the volume.** The Dirichlet Green function `G_S(x, y)` is non-decreasing in
@@ -349,10 +367,11 @@ the finite set `S`. -/
 theorem dirichletGreen_mono (x y : V) : Monotone fun S ↦ G.dirichletGreen S m x y := by
   intro S T hST
   by_cases hy : y ∈ S
-  · exact dirichletGreen_le_of_le hG hm (fun z ↦ dirichletGreen_nonneg hG hm T z y)
+  · exact dirichletGreen_le_of_le hG hm (fun z ↦ dirichletGreen_nonneg hm T z y)
       (tendsto_dirichletGreen_cofinite T m y)
-      (fun z hz ↦ (dirichletGreen_eq hG hm (hST hz) (hST hy)).ge) x
-  · simpa [dirichletGreen_of_notMem_right hy] using dirichletGreen_nonneg hG hm T x y
+      (fun z hz ↦ (add_mul_dirichletGreen_sub_sum_neighborFinset_eq_ite hG hm
+        (hST hz) (hST hy)).ge) x
+  · simpa [dirichletGreen_of_notMem_right hy] using dirichletGreen_nonneg hm T x y
 
 /-- **Convergence of the Dirichlet Green functions.** If `H` tends to `0` at infinity and satisfies
 `(m - Δ) H = δ_y`, then `G_S(x, y)` converges to `H x` as the finite set `S` increases to `V`. -/
@@ -369,14 +388,15 @@ theorem tendsto_dirichletGreen {y : V} {H : V → ℝ} (hlim : Tendsto H cofinit
   set L : V → ℝ := fun x ↦ ⨆ S, G.dirichletGreen S m x y
   have hL (x : V) : Tendsto (fun S ↦ G.dirichletGreen S m x y) atTop (𝓝 (L x)) :=
     tendsto_atTop_ciSup (dirichletGreen_mono hG hm x y) ⟨H x, Set.forall_mem_range.2 (hle · x)⟩
-  have hL0 (x : V) : 0 ≤ L x := ge_of_tendsto' (hL x) fun S ↦ dirichletGreen_nonneg hG hm S x y
+  have hL0 (x : V) : 0 ≤ L x := ge_of_tendsto' (hL x) fun S ↦ dirichletGreen_nonneg hm S x y
   have hLH (x : V) : L x ≤ H x := le_of_tendsto' (hL x) (hle · x)
   have hLeq (x : V) :
       (G.degree x + m) * L x - ∑ z ∈ G.neighborFinset x, L z = if x = y then 1 else 0 := by
     refine tendsto_nhds_unique (((hL x).const_mul _).sub (tendsto_finsetSum _ fun z _ ↦ hL z))
       (tendsto_const_nhds.congr' ?_)
     filter_upwards [eventually_ge_atTop {x, y}] with S hS
-    exact (dirichletGreen_eq hG hm (hS (by simp)) (hS (by simp))).symm
+    exact (add_mul_dirichletGreen_sub_sum_neighborFinset_eq_ite hG hm
+      (hS (by simp)) (hS (by simp))).symm
   have : L = H := eq_of_sum_neighborFinset_eq hG hm (squeeze_zero hL0 hLH hlim) hlim fun x ↦ by
     rw [hLeq, hH]
   exact this ▸ hL x

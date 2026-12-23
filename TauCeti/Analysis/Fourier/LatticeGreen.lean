@@ -14,7 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Topology.DiscreteSubset
 import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
-import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacterCube
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Cube
 
 /-!
 # The Green function of the lattice Laplacian
@@ -36,7 +36,7 @@ written `μ²` in the physics literature.
 * `TauCeti.latticeLaplacianSymbol` and `TauCeti.latticeGreen`.
 * `TauCeti.integrableOn_inv_latticeLaplacianSymbol_add`: `1 / (E + m)` is integrable on `[-π, π]^d`
   if `m > 0`, or `m = 0` and `d ≥ 3`.
-* `TauCeti.latticeGreen_eq`: the equation `(m - Δ) G_m = δ₀`.
+* `TauCeti.add_mul_latticeGreen_sub_sum_eq_ite`: the equation `(m - Δ) G_m = δ₀`.
 * `TauCeti.tendsto_latticeGreen_cofinite`: decay at infinity.
 * `TauCeti.ofReal_latticeGreen`: `G_m` as an integral of complex exponentials.
 
@@ -203,6 +203,53 @@ private theorem mul_cos_sub_sum_cos_eq (m : ℝ) (p : Fin d → ℝ) (x : Fin d 
   linear_combination (-cos (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹) *
     latticeLaplacianSymbol_eq_sub p
 
+/-- An odd function has integral zero over the cube `[-π, π]^d`. -/
+private theorem setIntegral_Icc_eq_zero_of_odd {f : (Fin d → ℝ) → ℝ} (hf : ∀ p, f (-p) = -f p) :
+    ∫ p in Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π, f p = 0 := by
+  have hset : Neg.neg ⁻¹' Set.Icc (fun _ : Fin d ↦ -π) (fun _ ↦ π) =
+      Set.Icc (fun _ ↦ -π) fun _ ↦ π := by
+    rw [Set.neg_preimage, Set.neg_Icc]
+    simp [Pi.neg_def]
+  have hneg := (Measure.measurePreserving_neg
+    (volume : Measure (Fin d → ℝ))).setIntegral_preimage_emb
+    (MeasurableEquiv.neg _).measurableEmbedding f (Set.Icc (fun _ ↦ -π) fun _ ↦ π)
+  rw [hset] at hneg
+  simp only [hf, integral_neg] at hneg
+  linarith
+
+/-- The integral of the odd part `sin (p·x) / (E p + m)` of the plane wave vanishes. -/
+private theorem integral_sin_mul_inv_latticeLaplacianSymbol_add (m : ℝ) (x : Fin d → ℤ) :
+    ∫ p in Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π,
+      sin (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹ = 0 :=
+  setIntegral_Icc_eq_zero_of_odd fun p ↦ by simp
+
+/-- The linear form `p ↦ -(2π)⁻¹ p·x` on `ℝ^d` of an integer vector `x`. -/
+private def waveForm (x : Fin d → ℤ) : StrongDual ℝ (Fin d → ℝ) :=
+  ∑ j, (-(2 * π)⁻¹ * (x j : ℝ)) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin d ↦ ℝ) j
+
+private theorem waveForm_apply (x : Fin d → ℤ) (p : Fin d → ℝ) :
+    waveForm x p = -(2 * π)⁻¹ * ∑ j, p j * x j := by
+  simp only [waveForm, sum_apply, smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
+    mul_sum]
+  exact sum_congr rfl fun j _ ↦ by ring
+
+/-- The linear forms `p ↦ -(2π)⁻¹ p·x`, `x ∈ ℤ^d`, leave every compact set as `x → ∞`. -/
+private theorem tendsto_waveForm_cofinite_cocompact :
+    Tendsto (waveForm : (Fin d → ℤ) → StrongDual ℝ (Fin d → ℝ)) cofinite (cocompact _) := by
+  refine tendsto_cofinite_cocompact_iff.2 fun K hK ↦ ?_
+  obtain ⟨C, hC⟩ := hK.isBounded.exists_norm_le
+  refine (Set.finite_Icc (fun _ : Fin d ↦ -⌈2 * π * C⌉) fun _ ↦ ⌈2 * π * C⌉).subset fun x hx ↦ ?_
+  have hbound (j : Fin d) : |x j| ≤ ⌈2 * π * C⌉ := by
+    have h₁ : |(2 * π)⁻¹ * (x j : ℝ)| ≤ C := by
+      have h₂ := (waveForm x).le_opNorm (Pi.single j 1)
+      rw [waveForm_apply, sum_eq_single j (fun i _ hi ↦ by simp [hi]) (by simp), Pi.norm_single,
+        norm_one, mul_one] at h₂
+      simpa using h₂.trans (hC _ hx)
+    rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < (2 * π)⁻¹),
+      inv_mul_le_iff₀ (by positivity)] at h₁
+    exact_mod_cast h₁.trans (Int.le_ceil _)
+  exact ⟨fun j ↦ (abs_le.1 (hbound j)).1, fun j ↦ (abs_le.1 (hbound j)).2⟩
+
 section
 
 variable {m : ℝ} (hm : 0 ≤ m) (h : 0 < m ∨ 3 ≤ d)
@@ -228,9 +275,17 @@ theorem integrableOn_cos_mul_inv_latticeLaplacianSymbol_add (x : Fin d → ℤ) 
     (by fun_prop : Continuous _).aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
   exact abs_cos_le_one _
 
+/-- The integrand of the lattice Green function with `sin` in place of `cos` is integrable. -/
+theorem integrableOn_sin_mul_inv_latticeLaplacianSymbol_add (x : Fin d → ℤ) :
+    IntegrableOn (fun p : Fin d → ℝ ↦ sin (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹)
+      (Set.Icc (fun _ ↦ -π) fun _ ↦ π) := by
+  refine (integrableOn_inv_latticeLaplacianSymbol_add hm h).bdd_mul (c := 1)
+    (by fun_prop : Continuous _).aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
+  exact abs_sin_le_one _
+
 /-- **The equation of the lattice Green function**, `(m - Δ) G_m = δ₀`, for `m > 0`, or `m = 0` and
 `d ≥ 3`. -/
-theorem latticeGreen_eq (x : Fin d → ℤ) :
+theorem add_mul_latticeGreen_sub_sum_eq_ite (x : Fin d → ℤ) :
     (2 * d + m) * latticeGreen m x -
       ∑ i, (latticeGreen m (x + Pi.single i 1) + latticeGreen m (x - Pi.single i 1)) =
         if x = 0 then 1 else 0 := by
@@ -262,29 +317,6 @@ theorem ofReal_latticeGreen (x : Fin d → ℤ) :
     (latticeGreen m x : ℂ) = ((2 * π : ℂ) ^ d)⁻¹ *
       ∫ p in Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π,
         Complex.exp ((∑ j, p j * x j : ℝ) * Complex.I) / (latticeLaplacianSymbol p + m : ℝ) := by
-  have hsin : IntegrableOn (fun p : Fin d → ℝ ↦
-      sin (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹)
-      (Set.Icc (fun _ ↦ -π) fun _ ↦ π) := by
-    refine (integrableOn_inv_latticeLaplacianSymbol_add hm h).bdd_mul (c := 1)
-      (by fun_prop : Continuous _).aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
-    exact abs_sin_le_one _
-  -- The integral of the odd part vanishes.
-  have hodd : ∫ p in Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π,
-      sin (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹ = 0 := by
-    have hneg := (Measure.measurePreserving_neg
-      (volume : Measure (Fin d → ℝ))).setIntegral_preimage_emb
-      (MeasurableEquiv.neg _).measurableEmbedding
-      (fun p : Fin d → ℝ ↦ sin (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹)
-      (Set.Icc (fun _ ↦ -π) fun _ ↦ π)
-    have hset : Neg.neg ⁻¹' Set.Icc (fun _ : Fin d ↦ -π) (fun _ ↦ π) =
-        Set.Icc (fun _ ↦ -π) fun _ ↦ π := by
-      ext p
-      simp only [Set.mem_preimage, Set.mem_Icc, Pi.le_def, Pi.neg_apply, neg_le_neg_iff, neg_le]
-      exact and_comm
-    rw [hset] at hneg
-    simp only [latticeLaplacianSymbol_neg, Pi.neg_apply, neg_mul, sum_neg_distrib, sin_neg,
-      integral_neg] at hneg
-    linarith
   have hsplit (p : Fin d → ℝ) :
       Complex.exp ((∑ j, p j * x j : ℝ) * Complex.I) / (latticeLaplacianSymbol p + m : ℝ) =
         (cos (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹ : ℝ) +
@@ -299,10 +331,10 @@ theorem ofReal_latticeGreen (x : Fin d → ℤ) :
   have hsin' : Integrable (fun p : Fin d → ℝ ↦
       ((sin (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹ : ℝ) : ℂ) * Complex.I)
       (volume.restrict (Set.Icc (fun _ ↦ -π) fun _ ↦ π)) :=
-    (Integrable.ofReal hsin).mul_const _
+    (Integrable.ofReal (integrableOn_sin_mul_inv_latticeLaplacianSymbol_add hm h x)).mul_const _
   simp_rw [hsplit]
   rw [integral_add hcos hsin', integral_mul_const, integral_complex_ofReal,
-    integral_complex_ofReal, hodd, latticeGreen_def]
+    integral_complex_ofReal, integral_sin_mul_inv_latticeLaplacianSymbol_add, latticeGreen_def]
   push_cast
   ring
 
@@ -310,29 +342,10 @@ theorem ofReal_latticeGreen (x : Fin d → ℤ) :
 `G_m x` tends to `0` as `x → ∞` in `ℤ^d`, by the Riemann–Lebesgue lemma. -/
 theorem tendsto_latticeGreen_cofinite :
     Tendsto (latticeGreen m : (Fin d → ℤ) → ℝ) cofinite (𝓝 0) := by
-  -- The linear forms `p ↦ -(2π)⁻¹ p·x` leave every compact set.
-  let w (x : Fin d → ℤ) : StrongDual ℝ (Fin d → ℝ) :=
-    ∑ j, (-(2 * π)⁻¹ * (x j : ℝ)) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin d ↦ ℝ) j
-  have hw (x : Fin d → ℤ) (p : Fin d → ℝ) : w x p = -(2 * π)⁻¹ * ∑ j, p j * x j := by
-    simp only [w, sum_apply, smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul, mul_sum]
-    exact sum_congr rfl fun j _ ↦ by ring
-  have hwlim : Tendsto w cofinite (cocompact _) := by
-    refine tendsto_cofinite_cocompact_iff.2 fun K hK ↦ ?_
-    obtain ⟨C, hC⟩ := hK.isBounded.exists_norm_le
-    refine (Set.finite_Icc (fun _ : Fin d ↦ -⌈2 * π * C⌉) fun _ ↦ ⌈2 * π * C⌉).subset fun x hx ↦ ?_
-    have hbound (j : Fin d) : |x j| ≤ ⌈2 * π * C⌉ := by
-      have h₁ : |(2 * π)⁻¹ * (x j : ℝ)| ≤ C := by
-        have h₂ := (w x).le_opNorm (Pi.single j 1)
-        rw [hw, sum_eq_single j (fun i _ hi ↦ by simp [hi]) (by simp), Pi.norm_single, norm_one,
-          mul_one] at h₂
-        simpa using h₂.trans (hC _ hx)
-      rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < (2 * π)⁻¹),
-        inv_mul_le_iff₀ (by positivity)] at h₁
-      exact_mod_cast h₁.trans (Int.le_ceil _)
-    exact ⟨fun j ↦ (abs_le.1 (hbound j)).1, fun j ↦ (abs_le.1 (hbound j)).2⟩
   have hRL := ((tendsto_integral_exp_smul_cocompact
     ((Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π).indicator
-      fun p ↦ (((latticeLaplacianSymbol p + m : ℝ) : ℂ)⁻¹)) volume).comp hwlim).const_mul
+      fun p ↦ (((latticeLaplacianSymbol p + m : ℝ) : ℂ)⁻¹)) volume).comp
+        tendsto_waveForm_cofinite_cocompact).const_mul
         ((2 * π : ℂ) ^ d)⁻¹
   rw [mul_zero] at hRL
   refine (tendsto_ofReal_iff (x := 0)).1 ?_
@@ -343,7 +356,7 @@ theorem tendsto_latticeGreen_cofinite :
   funext p
   by_cases hp : p ∈ Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π
   · rw [Set.indicator_of_mem hp, Set.indicator_of_mem hp, Circle.smul_def, fourierChar_apply,
-      hw, smul_eq_mul, div_eq_mul_inv]
+      waveForm_apply, smul_eq_mul, div_eq_mul_inv]
     congr 3
     push_cast
     field_simp

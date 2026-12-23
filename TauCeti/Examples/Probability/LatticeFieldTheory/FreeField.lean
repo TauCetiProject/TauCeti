@@ -33,22 +33,25 @@ variable {m : ℝ}
 function. -/
 def decayRate (m : ℝ) : ℝ := (2 + m - √(m * (4 + m))) / 2
 
+/-- Unfolding `TauCeti.Examples.FreeField.decayRate`. -/
+theorem decayRate_def (m : ℝ) : decayRate m = (2 + m - √(m * (4 + m))) / 2 := (rfl)
+
 private theorem sq_sqrt_mul (hm : 0 < m) : √(m * (4 + m)) ^ 2 = m * (4 + m) :=
   sq_sqrt (by positivity)
 
 /-- The decay rate is a root of `r² - (2 + m) r + 1`. -/
 theorem decayRate_sq (hm : 0 < m) : decayRate m ^ 2 = (2 + m) * decayRate m - 1 := by
-  rw [decayRate]
+  rw [decayRate_def]
   linear_combination (1 / 4) * sq_sqrt_mul hm
 
 theorem decayRate_pos (hm : 0 < m) : 0 < decayRate m := by
   have h : √(m * (4 + m)) < 2 + m := (sqrt_lt' (by linarith)).2 (by nlinarith)
-  rw [decayRate]
+  rw [decayRate_def]
   linarith
 
 theorem decayRate_lt_one (hm : 0 < m) : decayRate m < 1 := by
   have h : m < √(m * (4 + m)) := (lt_sqrt hm.le).2 (by nlinarith)
-  rw [decayRate]
+  rw [decayRate_def]
   linarith
 
 /-- The sum of the values of `k ↦ r ^ |k|` at the two neighbours of an integer `k ≠ 0`. -/
@@ -70,7 +73,7 @@ theorem latticeGreen_fin_one (hm : 0 < m) (x : Fin 1 → ℤ) :
   set s := √(m * (4 + m))
   have hs0 : 0 < s := sqrt_pos.2 (by positivity)
   have hr2 : r ^ 2 = (2 + m) * r - 1 := decayRate_sq hm
-  have hrs : 2 * r = 2 + m - s := by rw [hr, decayRate]; ring
+  have hrs : 2 * r = 2 + m - s := by rw [hr, decayRate_def]; ring
   refine (congrFun (eq_latticeGreen_of_tendsto_cofinite hm.le (.inl hm)
     (H := fun x : Fin 1 → ℤ ↦ r ^ (x 0).natAbs / s) ?_ fun x ↦ ?_) x).symm
   · -- `|x| → ∞` along the cofinite filter of `ℤ`.
