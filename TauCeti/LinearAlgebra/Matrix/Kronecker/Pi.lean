@@ -142,6 +142,22 @@ theorem prod_dotProduct_kroneckerPi_mulVec_prod {R : Type*} [CommSemiring R] [De
   rw [kroneckerPi_mulVec_prod]
   simp only [dotProduct, Fintype.prod_sum, Finset.prod_mul_distrib]
 
+/-- After a ring map `σ`, the conjugated pairing of a pure tensor with itself for a Kronecker
+    product of matrices is the product of the conjugated factor pairings. -/
+theorem star_comp_prod_dotProduct_kroneckerPi_mulVec_comp_prod {R T : Type*} [CommSemiring R]
+    [CommSemiring T] [StarMul T] [DecidableEq S] [∀ s, Fintype (a s)] (σ : R →+* T)
+    (G : ∀ s, Matrix (a s) (a s) T) (v : ∀ s, a s → R) :
+    star (σ ∘ fun j ↦ ∏ s, v s (j s)) ⬝ᵥ (kroneckerPi G *ᵥ (σ ∘ fun j ↦ ∏ s, v s (j s))) =
+      ∏ s, star (σ ∘ v s) ⬝ᵥ (G s *ᵥ (σ ∘ v s)) := by
+  have hσ : (σ ∘ fun j : ∀ s, a s ↦ ∏ s, v s (j s)) = fun j ↦ ∏ s, (σ ∘ v s) (j s) := by
+    funext j
+    exact map_prod σ _ _
+  have hstar : star (fun j : ∀ s, a s ↦ ∏ s, (σ ∘ v s) (j s)) =
+      fun j ↦ ∏ s, star (σ ∘ v s) (j s) := by
+    funext j
+    simp only [Pi.star_apply, star_prod]
+  rw [hσ, hstar, prod_dotProduct_kroneckerPi_mulVec_prod]
+
 /-- The Kronecker product of identity matrices is the identity matrix. -/
 @[simp]
 theorem kroneckerPi_one {R : Type*} [CommMonoidWithZero R] [∀ s : S, DecidableEq (a s)] :
