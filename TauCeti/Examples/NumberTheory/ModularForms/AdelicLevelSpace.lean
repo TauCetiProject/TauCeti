@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.LevelSpace
+public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.LevelMap
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
+import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.CongruenceLevel
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.PrincipalLevel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 
@@ -19,6 +20,7 @@ These are checks of the decomposition of the level space `X_U = GL₂(ℚ)^+\(�
 * For `U = GL₂(Ô)`, `X_U` is `SL₂(ℤ)\ℍ`.
 * For `U = K(N)`, `X_U` is a disjoint union of copies of `Γ(N)\ℍ`, indexed by the components.
 * For `U = K(3)` there are two components.
+* The change-of-level map `X_{K(3)} → X_{K₁(3)}` is not injective, since `X_{K₁(3)}` is connected.
 -/
 
 public section
@@ -69,5 +71,33 @@ theorem exists_homeomorph_levelSpace_principalLevel (N : ℕ) [NeZero N] :
 theorem card_components_principalLevel_three :
     Nat.card (Components (principalLevel ℚ (Fin 2) (Ideal.span {((3 : ℕ) : ℤ)}))) = 2 :=
   card_components_principalLevel 3
+
+/-- The change-of-level map `X_{K(3)} → X_{K₁(3)}` is not injective: the source has two components
+and the target is connected, being `Γ₁(3)\ℍ`. -/
+theorem not_injective_levelMap_principalLevel_three :
+    ¬ Function.Injective
+      (levelMap (principalLevel_le_level1 ℚ (Ideal.span {((3 : ℕ) : ℤ)}))) := by
+  intro hinj
+  have hq := isOpenQuotientMap_levelMap (principalLevel_le_level1 ℚ (Ideal.span {((3 : ℕ) : ℤ)}))
+  let e := (Equiv.ofBijective _ ⟨hinj, hq.surjective⟩).toHomeomorphOfContinuousOpen
+    hq.continuous hq.isOpenMap
+  have h₁ : ConnectedSpace (LevelSpace (level1 ℚ (Ideal.span {((3 : ℕ) : ℤ)}))) :=
+    (gamma1Homeomorph 3).surjective.connectedSpace (gamma1Homeomorph 3).continuous
+  have h₂ : ConnectedSpace
+      (LevelSpace (principalLevel ℚ (Fin 2) (Ideal.span {((3 : ℕ) : ℤ)}))) :=
+    e.symm.surjective.connectedSpace e.symm.continuous
+  obtain ⟨_, _, _, e', _⟩ := exists_homeomorph_levelSpace_principalLevel 3
+  have h₃ := e'.symm.surjective.connectedSpace e'.symm.continuous
+  have := card_components_principalLevel_three
+  have : Nontrivial (Components (principalLevel ℚ (Fin 2) (Ideal.span {((3 : ℕ) : ℤ)}))) :=
+    (Nat.card_eq_two_iff' (DoubleCoset.mk _ _ 1)).1 this |>.exists.elim fun c hc ↦ ⟨c, _, hc⟩
+  obtain ⟨c, d, hcd⟩ := this
+  -- The two components are disjoint nonempty open and closed subspaces of a connected space.
+  have hc := (isClopen_range_sigmaMk (X := fun _ : Components
+    (principalLevel ℚ (Fin 2) (Ideal.span {((3 : ℕ) : ℤ)})) ↦ orbitRel.Quotient
+      ((CongruenceSubgroup.Gamma 3).map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ)) ℍ)
+    (i := c)).eq_univ ⟨⟨c, Quotient.mk _ UpperHalfPlane.I⟩, _, rfl⟩
+  obtain ⟨x, hx⟩ := hc.ge (Set.mem_univ ⟨d, Quotient.mk _ UpperHalfPlane.I⟩)
+  exact hcd (congrArg Sigma.fst hx)
 
 end TauCeti.Examples.AdelicLevelSpace
