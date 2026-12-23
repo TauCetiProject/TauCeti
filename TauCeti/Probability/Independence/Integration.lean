@@ -577,9 +577,8 @@ does. This includes all exponents below one and infinity, and requires neither s
 separability or completeness of the normed additive commutative target, whose σ-algebra need
 only contain the Borel sets. This recovers the individual moment hypotheses of deterministic
 contraction estimates when only the total sum is known to have a finite moment
-(Hytönen–van Neerven–Veraar–Weis, *Analysis in Banach Spaces II*, §6.1). The proof applies
-`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add` after restricting strongly measurable versions
-to a common separable additive subgroup. -/
+(Hytönen–van Neerven–Veraar–Weis, *Analysis in Banach Spaces II*, §6.1). The two-summand case is
+`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`. -/
 theorem memLp_sum_iff {Ω ι E : Type*} [MeasurableSpace Ω]
     [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure Ω} {Z : ι → Ω → E} {p : ℝ≥0∞} (s : Finset ι) (hi : iIndepFun Z μ)
