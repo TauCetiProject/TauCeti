@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.GCDMonoid.Finset
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
-import Mathlib.RingTheory.UniqueFactorizationDomain.GCDMonoid
 
 /-!
 # Families without a common factor
@@ -19,8 +17,8 @@ pairwise relative primality, as `6`, `10`, `15` in `ℤ` show, and in a ring it 
 members generating the unit ideal, as the variables of a polynomial ring show.
 
 In a unique factorization monoid such a family behaves like the coordinates of a point in lowest
-terms: a family proportional to it is a multiple of it, and every nonzero finite family is a
-multiple of one. This is what makes the reduced forms of a rational map between projective spaces
+terms: a family proportional to it is a multiple of it, and every nonempty family is a multiple
+of one. This is what makes the reduced forms of a rational map between projective spaces
 exist and be unique up to a unit.
 
 ## Main definitions
@@ -34,7 +32,7 @@ exist and be unique up to a unit.
   divides `b`.
 * `TauCeti.IsJointlyRelPrime.exists_eq_mul_of_mul_eq_mul`: a family `g` proportional to `f` is a
   multiple of `f`.
-* `TauCeti.exists_isJointlyRelPrime_eq_mul`: a nonzero finite family is a multiple of a jointly
+* `TauCeti.exists_isJointlyRelPrime_eq_mul`: a nonempty family is a multiple of a jointly
   relatively prime one.
 -/
 
@@ -89,8 +87,10 @@ variable [CommMonoidWithZero M] [UniqueFactorizationMonoid M] {f g : ι → M}
 
 /-- If the members of `f` have no common factor and `a` divides `b * f i` for all `i`, then `a`
 divides `b`. -/
-theorem IsJointlyRelPrime.dvd_of_forall_dvd_mul [Nontrivial M] (hf : IsJointlyRelPrime f) {a b : M}
+theorem IsJointlyRelPrime.dvd_of_forall_dvd_mul (hf : IsJointlyRelPrime f) {a b : M}
     (h : ∀ i, a ∣ b * f i) : a ∣ b := by
+  cases subsingleton_or_nontrivial M
+  · exact Subsingleton.elim a b ▸ dvd_rfl
   induction a using UniqueFactorizationMonoid.induction_on_prime generalizing b with
   | h₁ =>
     obtain ⟨i, hi⟩ := hf.exists_ne_zero
@@ -108,8 +108,10 @@ theorem IsJointlyRelPrime.dvd_of_forall_dvd_mul [Nontrivial M] (hf : IsJointlyRe
 
 /-- If the members of `f` have no common factor, a family `g` proportional to `f`, in the sense
 that `f i * g j = f j * g i` for all `i` and `j`, is a multiple of `f`. -/
-theorem IsJointlyRelPrime.exists_eq_mul_of_mul_eq_mul [Nontrivial M] (hf : IsJointlyRelPrime f)
+theorem IsJointlyRelPrime.exists_eq_mul_of_mul_eq_mul (hf : IsJointlyRelPrime f)
     (h : ∀ i j, f i * g j = f j * g i) : ∃ c, ∀ i, g i = c * f i := by
+  cases subsingleton_or_nontrivial M
+  · exact ⟨0, fun _ ↦ Subsingleton.elim _ _⟩
   obtain ⟨i, hi⟩ := hf.exists_ne_zero
   obtain ⟨c, hc⟩ := hf.dvd_of_forall_dvd_mul (a := f i) (b := g i) fun j ↦
     ⟨g j, by rw [h i j, mul_comm]⟩
@@ -117,22 +119,32 @@ theorem IsJointlyRelPrime.exists_eq_mul_of_mul_eq_mul [Nontrivial M] (hf : IsJoi
   rw [h i j, hc, mul_comm c, mul_left_comm]
 
 /-- Two proportional families, neither with a common factor, differ by a unit. -/
-theorem IsJointlyRelPrime.exists_units_eq_mul_of_mul_eq_mul [Nontrivial M]
+theorem IsJointlyRelPrime.exists_units_eq_mul_of_mul_eq_mul
     (hf : IsJointlyRelPrime f) (hg : IsJointlyRelPrime g) (h : ∀ i j, f i * g j = f j * g i) :
     ∃ u : Mˣ, ∀ i, g i = u * f i := by
   obtain ⟨c, hc⟩ := hf.exists_eq_mul_of_mul_eq_mul h
   exact ⟨(hg fun i ↦ ⟨f i, hc i⟩).unit, hc⟩
 
-/-- A nonzero finite family is a multiple of a family without a common factor. -/
-theorem exists_isJointlyRelPrime_eq_mul [Finite ι] (hf : f ≠ 0) :
-    ∃ c g, IsJointlyRelPrime g ∧ ∀ i, f i = c * g i := by
-  cases nonempty_fintype ι
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp hf
-  let := Classical.choice (inferInstance : Nonempty (NormalizedGCDMonoid M))
-  obtain ⟨g, hg, hg1⟩ := Finset.extract_gcd f ⟨i, Finset.mem_univ i⟩
-  exact ⟨Finset.univ.gcd f, g, fun d hd ↦ isUnit_of_dvd_one <| hg1 ▸ Finset.dvd_gcd fun i _ ↦ hd i,
-    fun i ↦ hg i (Finset.mem_univ i)⟩
-
 end UniqueFactorizationMonoid
+
+/-- A nonempty family is a multiple of a family without a common factor. -/
+theorem exists_isJointlyRelPrime_eq_mul [CommMonoidWithZero M] [WfDvdMonoid M] [Nonempty ι]
+    (f : ι → M) :
+    ∃ c g, IsJointlyRelPrime g ∧ ∀ i, f i = c * g i := by
+  by_cases hf : f = 0
+  · exact ⟨0, 1, isJointlyRelPrime_of_isUnit (i := Classical.arbitrary ι) isUnit_one,
+      fun i ↦ by rw [hf, Pi.zero_apply, zero_mul]⟩
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hf
+  -- Among the families `g` with `f = c * g`, take one whose `i`-th member is minimal for
+  -- divisibility.
+  obtain ⟨g, ⟨c, hc⟩, hmin⟩ := (InvImage.wf (fun g : ι → M ↦ g i)
+    (wellFounded_dvdNotUnit (α := M))).has_min {g | ∃ c, ∀ j, f j = c * g j}
+      ⟨f, 1, fun j ↦ (one_mul _).symm⟩
+  refine ⟨c, g, fun d hd ↦ ?_, hc⟩
+  by_contra hu
+  choose g' hg' using hd
+  have hg'i : g' i ≠ 0 := fun h ↦ hi (by rw [hc, hg', h, mul_zero, mul_zero, Pi.zero_apply])
+  exact hmin g' ⟨c * d, fun j ↦ by rw [hc, hg', mul_assoc]⟩
+    ⟨hg'i, d, hu, (hg' i).trans (mul_comm _ _)⟩
 
 end TauCeti
