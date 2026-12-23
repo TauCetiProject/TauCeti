@@ -137,9 +137,10 @@ theorem mem_nonarchAbsVal_ofIsFunctionField_iff_exists_pow {k₁ : Type*} [Field
   constructor
   · rintro ⟨P, rfl⟩
     refine ⟨Place.constantsEquiv k k₁ F P, fun f ↦ ?_⟩
-    rw [← Place.absVal_restrictConstants, ← Place.constantsEquiv_symm_apply, Equiv.symm_apply_apply]
+    rw [← Place.absVal_restrict_self]
+    exact congrArg (Place.absVal · f) (Place.ext (by simp)).symm
   · rintro ⟨P₁, h⟩
-    exact ⟨P₁.restrictConstants k,
-      AbsoluteValue.ext fun f ↦ (P₁.absVal_restrictConstants f).trans (h f).symm⟩
+    exact ⟨P₁.restrict k F,
+      AbsoluteValue.ext fun f ↦ (P₁.absVal_restrict_self f).trans (h f).symm⟩
 
 end Height.AdmissibleAbsValues

@@ -20,10 +20,6 @@ the constant field, including for composita with a completely split rational pla
 Conversely, a place of a finite extension over a larger constant field forces that field to be
 algebraic over the base.
 
-A place over a field of constants `k₁` is also a place over a subfield `k`
-(`TauCeti.Place.restrictConstants`), with `[k₁ : k]` times its degree. For `k₁ / k` algebraic this
-is the inverse of `TauCeti.Place.constantsEquiv`.
-
 ## References
 
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
@@ -68,60 +64,6 @@ theorem isIntegrallyClosedIn_of_degree_eq_one (P : Place k F) (hP : P.degree = 1
       (mem_algebraicClosure_iff.mpr hx) ((algebraicClosure k F).algebraMap_mem c)
   rw [P.valuation_eq_one_of_isAlgebraic halg hne] at hc
   exact lt_irrefl _ hc
-
-section RestrictConstants
-
-/-! ### Change of the field of constants -/
-
-variable (k : Type*) {k₁ F : Type*} [Field k] [Field k₁] [Field F] [Algebra k k₁] [Algebra k F]
-  [Algebra k₁ F] [IsScalarTower k k₁ F]
-
-/-- A place of `F` over a field of constants `k₁` is a place of `F` over every subfield `k` of
-`k₁`. -/
-def restrictConstants (P : Place k₁ F) : Place k F where
-  valuation := P.valuation
-  valuation_surjective := P.valuation_surjective
-  isTrivialOn := ⟨fun c hc ↦ by
-    rw [IsScalarTower.algebraMap_apply k k₁ F]
-    exact P.isTrivialOn.eq_one _ ((map_ne_zero _).mpr hc)⟩
-
-@[simp]
-theorem valuation_restrictConstants (P : Place k₁ F) :
-    (P.restrictConstants k).valuation = P.valuation :=
-  (rfl)
-
-@[simp]
-theorem ord_restrictConstants (P : Place k₁ F) (f : F) :
-    (P.restrictConstants k).ord f = P.ord f := by
-  rw [ord_def, ord_def, valuation_restrictConstants]
-
-/-- A place over `k₁` is determined by the place over `k` that it gives. -/
-theorem restrictConstants_injective :
-    Function.Injective (restrictConstants k : Place k₁ F → Place k F) := fun P Q h ↦
-  ext (by simpa only [valuation_restrictConstants] using congrArg valuation h)
-
-/-- Over the smaller field of constants `k` a place has `[k₁ : k]` times its degree over `k₁`. -/
-@[simp]
-theorem degree_restrictConstants (P : Place k₁ F) :
-    (P.restrictConstants k).degree = Module.finrank k k₁ * P.degree := by
-  have hI : P.integers.toSubring = (P.restrictConstants k).integers.toSubring := by
-    rw [integers_def, integers_def, valuation_restrictConstants]
-  let e : P.integers ≃+* (P.restrictConstants k).integers := RingEquiv.subringCongr hI
-  let : Algebra k P.ResidueField := Algebra.compHom _ (algebraMap k k₁)
-  have : IsScalarTower k k₁ P.ResidueField := .of_algebraMap_eq fun _ ↦ rfl
-  -- The residue fields are the same ring, compatibly with the constants.
-  have hE (c : k) : IsLocalRing.ResidueField.mapEquiv e (algebraMap k P.ResidueField c) =
-      algebraMap k (P.restrictConstants k).ResidueField c := by
-    rw [IsScalarTower.algebraMap_apply k k₁ P.ResidueField, algebraMap_residueField,
-      algebraMap_residueField, IsLocalRing.ResidueField.mapEquiv_apply,
-      IsLocalRing.ResidueField.map_residue]
-    refine congrArg _ (Subtype.ext ?_)
-    refine (RingEquiv.coe_subringCongr_apply hI _).trans ?_
-    rw [coe_algebraMap_constants, coe_algebraMap_constants, ← IsScalarTower.algebraMap_apply]
-  rw [degree_eq_finrank, degree_eq_finrank, Module.finrank_mul_finrank]
-  exact (AlgEquiv.ofCommutes _ hE).toLinearEquiv.finrank_eq.symm
-
-end RestrictConstants
 
 universe u u' v'
 

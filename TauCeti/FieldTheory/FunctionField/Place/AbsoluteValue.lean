@@ -10,12 +10,13 @@ public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.Data.Int.WithZero
 public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
-public import TauCeti.FieldTheory.FunctionField.Place.ConstantField
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
 public import TauCeti.RingTheory.Valuation.AbsoluteValue
+import TauCeti.Data.Int.WithZero
 import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 import TauCeti.FieldTheory.FunctionField.Place.Approximation
 import TauCeti.FieldTheory.FunctionField.Place.Degree
-import TauCeti.FieldTheory.FunctionField.Place.Existence
+import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
 import TauCeti.FieldTheory.FunctionField.Place.Zeros
 
 /-!
@@ -32,7 +33,7 @@ absolute values are nonarchimedean, discrete and pairwise inequivalent, and the 
 
 Enlarging `k` to a finite extension `k₁` inside `F` does not change the places, but divides their
 degrees by `[k₁ : k]`; so the absolute value over `k` of a place is the `[k₁ : k]`-th power of its
-absolute value over `k₁` (`TauCeti.Place.absVal_restrictConstants`).
+absolute value over `k₁` (`TauCeti.Place.absVal_restrict_self`).
 
 ## Main definitions
 
@@ -68,14 +69,9 @@ private theorem expRealization_apply (d : ℕ) {x : ℤᵐ⁰} (hx : x ≠ 0) :
   rw [expRealization, MonoidWithZeroHom.comp_apply, WithZeroMulInt.toNNReal_neg_apply _ hx]
   exact (NNReal.coe_zpow _ _).trans (by rw [Real.coe_toNNReal _ (Real.exp_pos _).le])
 
-private theorem expRealization_monotone (d : ℕ) : Monotone (expRealization d) := by
-  intro x y hxy
-  rcases eq_or_ne x 0 with rfl | hx
-  · exact (map_zero (expRealization d)).trans_le (NNReal.coe_nonneg _)
-  have hy : y ≠ 0 := fun h ↦ hx (le_antisymm (h ▸ hxy) zero_le)
-  rw [expRealization_apply d hx, expRealization_apply d hy]
-  exact zpow_le_zpow_right₀ (Real.one_le_exp d.cast_nonneg)
-    ((WithZero.log_le_log hx hy).mpr hxy)
+private theorem expRealization_monotone (d : ℕ) : Monotone (expRealization d) :=
+  NNReal.coe_mono.comp <| WithZeroMulInt.toNNReal_monotone _ <|
+    Real.one_le_toNNReal.mpr (Real.one_le_exp d.cast_nonneg)
 
 private theorem expRealization_eq_zero_iff (d : ℕ) (x : ℤᵐ⁰) :
     expRealization d x = 0 ↔ x = 0 := by
@@ -112,15 +108,16 @@ theorem absVal_eq_one_of_isAlgebraic {f : F} (hf : IsAlgebraic k f) (hf0 : f ≠
   simp [absVal_apply hf0, P.ord_eq_zero_of_isAlgebraic hf]
 
 /-- **Change of the field of constants.** For a finite extension `k₁` of `k` inside `F`, the
-absolute value over `k` of a place is the `[k₁ : k]`-th power of its absolute value over `k₁`. -/
+absolute value over `k` of a place `P` over `k₁`, that is of its restriction along the identity
+extension of `F`, is the `[k₁ : k]`-th power of its absolute value over `k₁`. -/
 @[simp]
-theorem absVal_restrictConstants {k₁ : Type*} [Field k₁] [Algebra k k₁] [Algebra k₁ F]
+theorem absVal_restrict_self {k₁ : Type*} [Field k₁] [Algebra k k₁] [Algebra k₁ F]
     [IsScalarTower k k₁ F] [FiniteDimensional k k₁] (P : Place k₁ F) (f : F) :
-    (P.restrictConstants k).absVal f = P.absVal f ^ Module.finrank k k₁ := by
+    (P.restrict k F).absVal f = P.absVal f ^ Module.finrank k k₁ := by
   rcases eq_or_ne f 0 with rfl | hf
   · simp [Module.finrank_pos.ne']
-  rw [absVal_apply hf, absVal_apply hf, ord_restrictConstants, degree_restrictConstants,
-    ← Real.exp_natCast_mul]
+  rw [absVal_apply hf, absVal_apply hf, ord_def, ord_def, valuation_restrict_self,
+    degree_restrict_self, ← Real.exp_natCast_mul]
   push_cast
   ring_nf
 

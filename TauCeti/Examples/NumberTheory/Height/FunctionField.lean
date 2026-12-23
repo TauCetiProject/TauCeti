@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Embeddings
-public import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.FunctionField
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
@@ -62,13 +61,13 @@ variable (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 /-- **Check.** Over `ℚ`, the coordinate `t` of `ℚ(i)(t)` has absolute value `e⁻²` at `0`: the
 residue field `ℚ(i)` of this place has degree `2` over `ℚ`. Over `ℚ(i)` it has absolute value
 `e⁻¹`, by `absVal_adicOfIrreducible_X_self`. -/
-theorem absVal_restrictConstants_adicOfIrreducible_X_self_of_isCyclotomicExtension_four :
-    ((Place.adicOfIrreducible (irreducible_X (R := K))).restrictConstants ℚ).absVal RatFunc.X =
+theorem absVal_restrict_adicOfIrreducible_X_self_of_isCyclotomicExtension_four :
+    ((Place.adicOfIrreducible (irreducible_X (R := K))).restrict ℚ (RatFunc K)).absVal RatFunc.X =
       Real.exp (-2) := by
   have h : Module.finrank ℚ K = 2 := by
     rw [IsCyclotomicExtension.Rat.finrank 4 K]
     decide
-  rw [Place.absVal_restrictConstants, absVal_adicOfIrreducible_X_self, h, ← Real.exp_natCast_mul]
+  rw [Place.absVal_restrict_self, absVal_adicOfIrreducible_X_self, h, ← Real.exp_natCast_mul]
   norm_num
 
 omit [IsCyclotomicExtension {4} ℚ K] in

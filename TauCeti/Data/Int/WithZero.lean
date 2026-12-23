@@ -23,6 +23,8 @@ integer-valued normalization whose associated absolute value is rational.
 ## Main results
 
 * `WithZeroMulInt.toNNRat_strictMono`: the map is strictly increasing when `1 < e`.
+* `WithZeroMulInt.toNNReal_monotone`: Mathlib's `WithZeroMulInt.toNNReal` is monotone when
+  `1 ≤ e`, which Mathlib only records as strict monotonicity for `1 < e`.
 
 The statements follow Mathlib's `WithZeroMulInt.toNNReal`, with codomain `ℚ≥0` instead of
 `ℝ≥0`; the map itself is built from Mathlib's `WithZero.lift'` and `zpowersHom`.
@@ -32,7 +34,7 @@ public section
 noncomputable section
 
 open Multiplicative WithZero
-open scoped NNRat
+open scoped NNRat NNReal
 
 namespace WithZeroMulInt
 
@@ -76,5 +78,14 @@ theorem toNNRat_lt_one_iff {e : ℚ≥0} {x : ℤᵐ⁰} (he : 1 < e) :
 theorem toNNRat_le_one_iff {e : ℚ≥0} {x : ℤᵐ⁰} (he : 1 < e) :
     toNNRat he.ne_zero x ≤ 1 ↔ x ≤ 1 := by
   rw [← (toNNRat_strictMono he).le_iff_le, map_one]
+
+/-- The map `toNNReal` is monotone when its base is at least one. -/
+theorem toNNReal_monotone {e : ℝ≥0} (he0 : e ≠ 0) (he : 1 ≤ e) : Monotone (toNNReal he0) := by
+  intro x y hxy
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  have hy : y ≠ 0 := fun h ↦ hx (le_antisymm (h ▸ hxy) zero_le)
+  rw [toNNReal_neg_apply he0 hx, toNNReal_neg_apply he0 hy]
+  exact zpow_le_zpow_right₀ he ((log_le_log hx hy).mpr hxy)
 
 end WithZeroMulInt

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
-public import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 public import TauCeti.FieldTheory.FunctionField.Place.Filtration
 public import TauCeti.FieldTheory.FunctionField.Place.Map
 public import TauCeti.RingTheory.Valuation.Discrete.Normalize
@@ -85,7 +84,8 @@ a place together with the single-place bound `e(P' ∣ P) · f(P' ∣ P) ≤ [F'
 * `TauCeti.Place.restrict_map_restrictScalars`: transport along an isomorphism over `F`
   preserves the place below.
 * `TauCeti.Place.restrict_self` and `TauCeti.Place.ramificationIdx_self`: along the identity
-  extension, a place restricts to itself with ramification index `1`.
+  extension, a place restricts to itself with ramification index `1`;
+  `TauCeti.Place.valuation_restrict_self` keeps the valuation when the constant field shrinks.
 * `TauCeti.Place.isFractionRing_integralClosure`,
   `TauCeti.Place.isLocalization_integralClosure`,
   `TauCeti.Place.isDedekindDomain_integralClosure`,
@@ -296,9 +296,15 @@ def constantsEquiv : Place k F' ≃ Place k' F' where
       isTrivialOn := ⟨fun c hc ↦ Q.valuation_eq_one_of_isAlgebraic
         (IsIntegral.algebraMap (Algebra.IsIntegral.isIntegral (R := k) c)).isAlgebraic
         fun h ↦ hc ((algebraMap k' F').injective (by rw [h, map_zero]))⟩ }
-  invFun := restrictConstants k
-  left_inv _ := ext (valuation_restrictConstants k _)
-  right_inv _ := ext (valuation_restrictConstants k _)
+  invFun Q :=
+    { valuation := Q.valuation
+      valuation_surjective := Q.valuation_surjective
+      isTrivialOn := ⟨fun c hc ↦ by
+        rw [IsScalarTower.algebraMap_apply k k' F']
+        exact Q.isTrivialOn.eq_one _ fun h ↦
+          hc ((algebraMap k k').injective (by rw [h, map_zero]))⟩ }
+  left_inv _ := rfl
+  right_inv _ := rfl
 
 variable {k k' F'}
 
@@ -306,14 +312,9 @@ variable {k k' F'}
 theorem valuation_constantsEquiv (Q : Place k F') :
     (constantsEquiv k k' F' Q).valuation = Q.valuation := (rfl)
 
-/-- The inverse of `TauCeti.Place.constantsEquiv` regards a place over `k'` as a place over `k`. -/
-theorem constantsEquiv_symm_apply (Q : Place k' F') :
-    (constantsEquiv k k' F').symm Q = Q.restrictConstants k := (rfl)
-
 @[simp]
 theorem valuation_constantsEquiv_symm (Q : Place k' F') :
-    ((constantsEquiv k k' F').symm Q).valuation = Q.valuation :=
-  valuation_restrictConstants k Q
+    ((constantsEquiv k k' F').symm Q).valuation = Q.valuation := (rfl)
 
 @[simp]
 theorem integers_constantsEquiv (Q : Place k F') :
@@ -634,16 +635,23 @@ end RestrictMap
 
 section Self
 
-variable {k F : Type*} [Field k] [Field F] [Algebra k F] (P : Place k F)
-
-/-- **A place restricts to itself along the identity extension.** Restriction normalizes the
-valuation pulled back along `algebraMap F F`, which is the identity, and a place's valuation is
-already surjective, hence already normalized. -/
+/-- **Along the identity extension, restriction keeps the valuation**, even when the constant
+field shrinks from `k'` to `k`: restriction normalizes the valuation pulled back along
+`algebraMap F F`, which is the identity, and a place's valuation is already surjective, hence
+already normalized. -/
 @[simp]
-theorem restrict_self : restrict k F P = P := by
-  refine Place.ext ?_
+theorem valuation_restrict_self {k k' F : Type*} [Field k] [Field k'] [Field F] [Algebra k k']
+    [Algebra k F] [Algebra k' F] [IsScalarTower k k' F] (P : Place k' F) :
+    (P.restrict k F).valuation = P.valuation := by
   rw [valuation_restrict, Algebra.algebraMap_self, Valuation.comap_id,
     Valuation.normalization_eq_self_of_surjective _ P.valuation_surjective]
+
+variable {k F : Type*} [Field k] [Field F] [Algebra k F] (P : Place k F)
+
+/-- **A place restricts to itself along the identity extension.** -/
+@[simp]
+theorem restrict_self : restrict k F P = P :=
+  Place.ext (valuation_restrict_self P)
 
 /-- **The identity extension is unramified**: `e(P ∣ P) = 1`. -/
 @[simp]
