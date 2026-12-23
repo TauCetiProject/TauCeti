@@ -232,8 +232,7 @@ namespace AddMonoidHom
 theorem map_mem_torsion' {M N : Type*} [AddCommGroup M] [AddCommGroup N]
     (f : M →+ N) {S : Submonoid ℤ} {x : M} (hx : x ∈ Submodule.torsion' ℤ M S) :
     f x ∈ Submodule.torsion' ℤ N S :=
-  let ⟨s, hs⟩ := hx
-  ⟨s, by rw [Submonoid.smul_def, ← map_zsmul]; exact (congrArg f hs).trans (map_zero f)⟩
+  f.toIntLinearMap.le_comap_torsion' S hx
 
 /-- If an `S`-torsion `ℤ`-module admits an injective additive homomorphism from `ℤ`, then
 `0 ∈ S`. -/
