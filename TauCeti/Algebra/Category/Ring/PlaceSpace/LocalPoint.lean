@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Localization.Pi
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.RingTheory.LocalRing.Localization
+import TauCeti.RingTheory.Spectrum.Prime.Point
 import TauCeti.RingTheory.TestRing
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -231,18 +232,13 @@ theorem exists_isLocalHom_eq_projHom_comp {Z : CommRingCat.{u} ⥤ Type v} {α :
     obtain ⟨L, _, _, U, f₀, ψ, G, hψ_comp, hψ_local, hG⟩ := exists_valuationSubring_factor f
     let φP : P →+* L :=
       G.hom.comp (RingHom.pi fun j : ResiduePlace α ↦ algebraMap P j.prime.asIdeal.ResidueField)
-    have hq_mem : ∃ q : PrimeSpectrum P, q.asIdeal = RingHom.ker φP :=
-      ⟨⟨RingHom.ker φP, RingHom.ker_isPrime φP⟩, rfl⟩
-    obtain ⟨q, hq⟩ := hq_mem
-    have hq_unit : q.asIdeal.primeCompl ≤ Submonoid.comap φP (IsUnit.submonoid L) := fun t ht ↦
-      isUnit_iff_ne_zero.mpr (RingHom.mem_ker.not.mp (hq ▸ Ideal.mem_primeCompl_iff.mp ht))
-    let l : CommRingCat.of q.asIdeal.ResidueField ⟶ CommRingCat.of L :=
-      CommRingCat.ofHom (Ideal.ResidueField.lift q.asIdeal φP (fun _ h ↦ hq ▸ h) hq_unit)
+    obtain ⟨q, l₀, hl₀⟩ := RingHom.exists_comp_algebraMap_residueField_eq φP
+    let l : CommRingCat.of q.asIdeal.ResidueField ⟶ CommRingCat.of L := CommRingCat.ofHom l₀
     have hl : CommRingCat.ofHom (algebraMap P q.asIdeal.ResidueField) ≫ l =
         CommRingCat.ofHom (RingHom.pi fun j : ResiduePlace α ↦
           algebraMap P j.prime.asIdeal.ResidueField) ≫ G := by
       ext t
-      simp [l, φP, Ideal.ResidueField.lift_algebraMap]
+      exact RingHom.congr_fun hl₀ t
     have h_finite (d : D) : algebraMap P q.asIdeal.ResidueField (α d) ∈ U.comap l.hom := by
       let r : prodValuationRing α := fun j ↦ ⟨algebraMap P j.prime.asIdeal.ResidueField (α d),
         j.base_mem d⟩
