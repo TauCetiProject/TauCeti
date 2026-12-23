@@ -20,6 +20,7 @@ isomorphism between the two is a `δ`-map in both directions.
 
 ## Main results
 
+* `ULift.down_delta`: `δ` on `ULift A` is computed on the underlying element.
 * `TauCeti.DeltaRing.isDeltaMap_algebraMap_uLift`, `TauCeti.DeltaRing.isDeltaMap_uLift_ringEquiv`:
   the canonical maps `A → ULift A` and `ULift A → A` are `δ`-maps.
 -/
@@ -44,7 +45,7 @@ instance instDeltaRingULift : DeltaRing p (ULift.{w} A) where
 
 /-- `δ` on `ULift A` is computed on the underlying element. -/
 @[simp]
-theorem down_delta (x : ULift.{w} A) : (delta p x).down = delta p x.down :=
+theorem _root_.ULift.down_delta (x : ULift.{w} A) : (delta p x).down = delta p x.down :=
   (rfl)
 
 /-- The canonical map `A → ULift A` is a `δ`-map. -/
@@ -54,6 +55,6 @@ theorem isDeltaMap_algebraMap_uLift : IsDeltaMap p (algebraMap A (ULift.{w} A)) 
 /-- The canonical map `ULift A → A` is a `δ`-map. -/
 theorem isDeltaMap_uLift_ringEquiv :
     IsDeltaMap p ((ULift.ringEquiv : ULift.{w} A ≃+* A) : ULift.{w} A →+* A) :=
-  ⟨fun x ↦ down_delta x⟩
+  ⟨fun x ↦ x.down_delta⟩
 
 end TauCeti.DeltaRing

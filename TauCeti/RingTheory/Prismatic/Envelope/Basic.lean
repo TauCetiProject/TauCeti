@@ -18,6 +18,11 @@ Let `B` be a `δ`-ring and `J` an ideal of `B`. An *envelope* of `(B, J)` is a p
 carrying `J` into `L` (`TauCeti.Prism.IsEnvelope`). Neither prism is assumed to be bounded, and
 nothing is asserted about flatness of `C`.
 
+The extension `C → T` is a `δ`-map. It need not carry `K` into `L`: for this one needs
+`p ∈ J + φ(J) B`, which holds if `J` contains a distinguished element and gives `K = J C`
+(`TauCeti.Prism.IsEnvelope.ideal_eq_map_algebraMap`). Under this hypothesis the extension is a map
+of prisms `(C, K) → (T, L)`.
+
 In the applications `B` is a `δ`-algebra over an orientable prism `(A, (d))` and `J` contains `d`.
 Every prism `(T, L)` to which `(B, J)` maps is then a prism over `(A, (d))`, and `L = d T` by
 rigidity. Such envelopes always exist (`TauCeti.Prism.IsOrientable.exists_isEnvelope`): no
@@ -32,11 +37,13 @@ conditions and the divisibility of `J` by `d`.
 ## Main definitions
 
 * `TauCeti.Prism.IsEnvelope J Q`: the prism `Q` is an envelope of the pair `(B, J)`.
-* `TauCeti.Prism.IsEnvelope.lift`, `TauCeti.Prism.IsEnvelope.homEquiv`: the mapping property, as a
-  bijection between maps of prisms out of the envelope and `δ`-maps out of `B` that carry `J` into
-  the ideal of the target.
-* `TauCeti.Prism.IsEnvelope.algHomEquiv`: the mapping property for `δ`-algebras over a prism.
-* `TauCeti.Prism.IsEnvelope.map`: functoriality of envelopes in the pair `(B, J)`.
+* `TauCeti.Prism.IsEnvelope.lift`, `TauCeti.Prism.IsEnvelope.homEquiv`: if `p ∈ J + φ(J) B`, the
+  mapping property as a bijection between maps of prisms out of the envelope and `δ`-maps out of `B`
+  that carry `J` into the ideal of the target.
+* `TauCeti.Prism.IsEnvelope.algHomEquiv`: the mapping property for `δ`-algebras over a prism
+  `(A, I)`, if `J` contains `I B`.
+* `TauCeti.Prism.IsEnvelope.map`: the map of prisms between envelopes induced by a map of pairs
+  `(B, J) → (B', J')`, if `p ∈ J + φ(J) B`.
 * `TauCeti.Prism.IsEnvelope.algEquiv`: the isomorphism between two envelopes of `(B, J)`.
 * `TauCeti.Prism.envelope`: the envelope of `(B, J)` for a distinguished element `d ∈ J`; up to
   canonical isomorphism it does not depend on `d` (`TauCeti.Prism.envelopeEquiv`).
@@ -135,8 +142,10 @@ theorem hom_ext (h : IsEnvelope.{u, v, w} J Q) {g g' : Hom Q R}
 
 variable (h : IsEnvelope.{u, v, w} J Q) (hJ : (p : B) ∈ J ⊔ J.map (frobenius p B))
 
-/-- The map of prisms from an envelope of `(B, J)` to a prism `(T, L)` that extends a `δ`-map
-`f : B → T` with `f(J) ⊆ L`. -/
+/-- If `p ∈ J + φ(J) B`, the map of prisms from an envelope of `(B, J)` to a prism `(T, L)` that
+extends a `δ`-map `f : B → T` with `f(J) ⊆ L`. Without the hypothesis on `J` there is still a unique
+`δ`-map `C → T` extending `f` (`TauCeti.Prism.IsEnvelope.existsUnique`), but it need not carry the
+ideal of the envelope into `L`. -/
 noncomputable def lift (f : B →+* T) (hf : IsDeltaMap p f) (hfJ : J.map f ≤ R.ideal) : Hom Q R where
   toRingHom := (h.existsUnique R hf hfJ).choose
   isDeltaMap := (h.existsUnique R hf hfJ).choose_spec.1.1
@@ -161,8 +170,9 @@ theorem eq_lift {f : B →+* T} (hf : IsDeltaMap p f) (hfJ : J.map f ≤ R.ideal
   h.hom_ext (hg.trans (h.lift_comp_algebraMap hJ f hf hfJ).symm)
 
 variable (R) in
-/-- **The mapping property of an envelope**: restriction along `B → C` is a bijection from the maps
-of prisms `(C, K) → (T, L)` to the `δ`-maps `f : B → T` with `f(J) ⊆ L`. -/
+/-- **The mapping property of an envelope for maps of prisms**: if `p ∈ J + φ(J) B`, restriction
+along `B → C` is a bijection from the maps of prisms `(C, K) → (T, L)` to the `δ`-maps `f : B → T`
+with `f(J) ⊆ L`. -/
 noncomputable def homEquiv :
     Hom Q R ≃ {f : B →+* T // IsDeltaMap p f ∧ J.map f ≤ R.ideal} where
   toFun g := ⟨g.toRingHom.comp (algebraMap B C), g.isDeltaMap.comp h.isDeltaMap, by
@@ -292,8 +302,8 @@ section
 variable (h : IsEnvelope.{_, v, v'} J Q) (hJ : (p : B) ∈ J ⊔ J.map (frobenius p B))
   (h' : IsEnvelope.{_, v', w} J' Q')
 
-/-- **Functoriality of envelopes**: the map of envelopes induced by a `δ`-map `f : B → B'` with
-`f(J) ⊆ J'`. -/
+/-- **Functoriality of envelopes**: if `p ∈ J + φ(J) B`, the map of prisms from an envelope of
+`(B, J)` to an envelope of `(B', J')` induced by a `δ`-map `f : B → B'` with `f(J) ⊆ J'`. -/
 noncomputable def map (f : B →+* B') (hf : IsDeltaMap p f) (hfJ : J.map f ≤ J') : Hom Q Q' :=
   h.lift hJ ((algebraMap B' C').comp f) (h'.isDeltaMap.comp hf) <| by
     rw [← Ideal.map_map]
