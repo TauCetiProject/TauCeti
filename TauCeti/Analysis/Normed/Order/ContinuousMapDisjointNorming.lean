@@ -134,13 +134,8 @@ private theorem exists_fin_embedding_of_small_sum (S : Finset ℕ) (m : ℕ → 
     have hjbig' : (2 : ℝ) * (M + L) + 2 ≤ j := by exact_mod_cast hjbig
     have : (L : ℝ) ≤ good.card := by linarith
     exact_mod_cast this
-  obtain ⟨G, hGgood, hGcard⟩ := Finset.exists_subset_card_eq hgood
-  set e := G.orderEmbOfFin hGcard
-  have heG : ∀ t, e t ∈ G := fun t => G.orderEmbOfFin_mem hGcard t
-  have heS : ∀ t, e t ∈ S := fun t => (Finset.mem_filter.1 (hGgood (heG t))).1
-  have heZ : ∀ t, m (e t) ≤ 1 / 2 := fun t => (Finset.mem_filter.1 (hGgood (heG t))).2.1
-  have heM : ∀ t, M ≤ e t := fun t => (Finset.mem_filter.1 (hGgood (heG t))).2.2
-  exact ⟨e, heS, heZ, heM⟩
+  have he t := Finset.mem_filter.1 (good.orderEmbOfCardLe_mem hgood t)
+  exact ⟨good.orderEmbOfCardLe hgood, fun t ↦ (he t).1, fun t ↦ (he t).2.1, fun t ↦ (he t).2.2⟩
 
 private theorem exists_urysohn_norming_off_closed {L : ℕ} (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
     (μ : ℕ → Measure X) [∀ n, IsFiniteMeasure (μ n)] (hμreg : ∀ n, (μ n).Regular)
