@@ -195,17 +195,17 @@ lemma exists_lift_pre_of_exists_extension_unionProd_range {A' : SSet.{u}} (i : A
     ∃ l : B ⟶ (ihom A).obj C, T.ι ≫ l = t ∧ l ≫ (pre i).app C = b := by
   have hpre : (pre i).app C = (pre (range i).ι).app C ≫ (pre (toRange i)).app C := by
     rw [← NatTrans.comp_app, ← pre_map, toRange_ι]
-  -- Restrict `b` along the isomorphism `toRange i` from `A'` to the image of `i`.
-  have hb : (b ≫ (pre (inv (toRange i))).app C) ≫ (pre (toRange i)).app C = b := by
-    rw [Category.assoc, ← NatTrans.comp_app, ← pre_map, IsIso.hom_inv_id, pre_id, NatTrans.id_app,
-      Category.comp_id]
+  -- Restriction along the isomorphism `toRange i` from `A'` to the image of `i` is invertible.
+  have h₁₂ : (pre (toRange i)).app C ≫ (pre (inv (toRange i))).app C = 𝟙 _ := by
+    simp [← NatTrans.comp_app, ← pre_map]
+  have h₂₁ : (pre (inv (toRange i))).app C ≫ (pre (toRange i)).app C = 𝟙 _ := by
+    simp [← NatTrans.comp_app, ← pre_map]
   obtain ⟨l, h₁, h₂⟩ := exists_lift_pre_of_exists_extension_unionProd (range i) T t
     (b ≫ (pre (inv (toRange i))).app C)
-    (by
-      rw [← reassoc_of% w, hpre, Category.assoc, ← NatTrans.comp_app, ← pre_map,
-        IsIso.inv_hom_id, pre_id, NatTrans.id_app, Category.comp_id])
-    fun f hf₁ hf₂ ↦ h f hf₁ (by rw [hf₂, ← uncurry_pre_app, hb])
-  exact ⟨l, h₁, by rw [hpre, reassoc_of% h₂, ← Category.assoc, hb]⟩
+    (by rw [← reassoc_of% w, hpre, Category.assoc, h₁₂, Category.comp_id])
+    fun f hf₁ hf₂ ↦ h f hf₁ (by
+      rw [hf₂, ← uncurry_pre_app, Category.assoc, h₂₁, Category.comp_id])
+  exact ⟨l, h₁, by rw [hpre, reassoc_of% h₂, h₂₁, Category.comp_id]⟩
 
 /-- Relative lifting for families of boundaries with the marked vertex property. -/
 lemma exists_lift_pre_boundary_of_subcomplex {n : ℕ} (S : K.Subcomplex)

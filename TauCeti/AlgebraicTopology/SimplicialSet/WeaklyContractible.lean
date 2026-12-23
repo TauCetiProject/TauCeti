@@ -117,9 +117,11 @@ variable {K} in
 @[reassoc (attr := simp)]
 lemma pre_app_comp_evalAt {L : SSet.{u}} (f : K ⟶ L) (x : K _⦋0⦌) (Z : SSet.{u}) :
     (pre f).app Z ≫ evalAt x Z = evalAt (f.app _ x) Z := by
-  rw [evalAt_eq, evalAt_eq, comp_lift_assoc, comp_const, Category.comp_id,
-    ← const_comp, ← Category.id_comp ((pre f).app Z), ← lift_whiskerLeft_assoc,
-    id_tensor_pre_app_comp_ev, lift_whiskerRight_assoc]
+  -- Move `(pre f).app Z` past the pairing with the vertex; then `ihom.ev` turns it into `f`.
+  have h : (pre f).app Z ≫ lift (const x) (𝟙 _) = lift (const x) (𝟙 _) ≫ K ◁ (pre f).app Z := by
+    ext : 1 <;> simp
+  rw [evalAt_eq, evalAt_eq, reassoc_of% h, id_tensor_pre_app_comp_ev]
+  simp [lift_whiskerRight_assoc]
 
 variable {K} in
 /-- Evaluating a curried map at a vertex `x` of `K` restricts it to `x` on the first factor. -/

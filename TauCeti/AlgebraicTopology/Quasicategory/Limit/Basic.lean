@@ -98,6 +98,12 @@ lemma isEquivalence (hc : IsLimit p c) (hc' : IsLimit p c') (e : (slice p).Edge 
   let ⟨I⟩ := IsTerminalVertex.nonempty_invStruct hc hc' e
   I.isEquivalence
 
+/-- Being a limit cone only depends on the underlying map `Δ[0] ⋆ K ⟶ C` of a cone. -/
+lemma of_val_eq {q : K ⟶ C} {d : (slice q) _⦋0⦌} (hc : IsLimit p c)
+    (h : (objEquiv c).val = (objEquiv d).val) : IsLimit q d := by
+  obtain rfl : p = q := by rw [← (objEquiv c).property, h, (objEquiv d).property]
+  rwa [← objEquiv.injective (Subtype.ext h)]
+
 end IsLimit
 
 variable (p) in
@@ -203,6 +209,12 @@ lemma isEquivalence (hc : IsColimit p c) (hc' : IsColimit p c') (e : (coslice p)
     e.IsEquivalence :=
   let ⟨I⟩ := IsInitialVertex.nonempty_invStruct hc hc' e
   I.isEquivalence
+
+/-- Being a colimit cocone only depends on the underlying map `K ⋆ Δ[0] ⟶ C` of a cocone. -/
+lemma of_val_eq {q : K ⟶ C} {d : (coslice q) _⦋0⦌} (hc : IsColimit p c)
+    (h : (objEquiv c).val = (objEquiv d).val) : IsColimit q d := by
+  obtain rfl : p = q := by rw [← (objEquiv c).property, h, (objEquiv d).property]
+  rwa [← objEquiv.injective (Subtype.ext h)]
 
 /-- A cocone receiving a comparison from a colimit is itself a colimit if and only if the
 map on cone points is an equivalence. -/

@@ -151,12 +151,6 @@ theorem slice.isLimit_of_forall_evalAt [C.Quasicategory] {p : K ⟶ (ihom S).obj
   rw [homEquiv_comp_coe, Equiv.apply_symm_apply]
   exact hτ.symm
 
-/-- Being a limit cone only depends on the underlying map `Δ[0] ⋆ K ⟶ C` of a cone. -/
-private lemma slice.IsLimit.of_val_eq {q q' : K ⟶ C} {d : (slice q) _⦋0⦌} {d' : (slice q') _⦋0⦌}
-    (hd : IsLimit q d) (h : (objEquiv d).val = (objEquiv d').val) : IsLimit q' d' := by
-  obtain rfl : q = q' := by rw [← (objEquiv d).property, h, (objEquiv d').property]
-  rwa [← objEquiv.injective (Subtype.ext h)]
-
 namespace slice
 
 variable [C.Quasicategory] {p : K ⟶ (ihom S).obj C}

@@ -70,7 +70,9 @@ lemma ihomOpIso_hom_comp_evalAt (s : S _⦋0⦌) :
   have h' : (ihomOpIso S C).hom ≫ lift (const (S.opObjEquiv.symm s)) (𝟙 _) =
       lift (const (S.opObjEquiv.symm s)) (𝟙 ((ihom S).obj C).op) ≫ S.op ◁ (ihomOpIso S C).hom := by
     ext : 1 <;> simp
-  rw [evalAt_eq, evalAt_eq, reassoc_of% h', ihomOpIso_hom, expComparison_ev, h, Category.assoc,
-    IsIso.hom_inv_id_assoc, Functor.map_comp]
+  -- By `expComparison_ev`, whiskering `ihomOpIso` and evaluating is the inverse of the product
+  -- comparison followed by the opposite of the evaluation; `h` cancels the product comparison.
+  rw [evalAt_eq, evalAt_eq, reassoc_of% h', ihomOpIso_hom, expComparison_ev, h]
+  simp
 
 end SSet
