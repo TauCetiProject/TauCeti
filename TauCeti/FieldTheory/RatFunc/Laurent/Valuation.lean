@@ -34,15 +34,19 @@ open LaurentPolynomial
 
 namespace TauCeti
 
-/-- The valuation at infinity of `k(T)`, for a formally real field `k`, restricted to a fraction
-field of `ℤ[T;T⁻¹]`. It is used for `k = ℚ`, but stated for a variable `k`, because instance
-search finds a `ℚ`-algebra structure on `RatFunc ℚ` other than the one in `laurentToRatFunc`. -/
-private theorem exists_valuation_isFormallyReal_residueField_and_forall_le_one_iff_of_field
-    (k K : Type*) [Field k] [IsFormallyReal k] [Field K]
-    [Algebra ℤ[T;T⁻¹] K] [IsFractionRing ℤ[T;T⁻¹] K] :
+/-- **The valuation at infinity.** A fraction field of `ℤ[T;T⁻¹]` has a valuation with formally real
+residue field such that the Laurent polynomials of value at most `1` are those with no positive
+exponents. -/
+theorem exists_valuation_isFormallyReal_residueField_and_forall_le_one_iff (K : Type*)
+    [Field K] [Algebra ℤ[T;T⁻¹] K] [IsFractionRing ℤ[T;T⁻¹] K] :
     ∃ w : Valuation K (WithZero (Multiplicative ℤ)),
       IsFormallyReal (IsLocalRing.ResidueField w.valuationSubring) ∧
         ∀ p : ℤ[T;T⁻¹], w (algebraMap _ K p) ≤ 1 ↔ ∀ n, 0 < n → p.coeff n = 0 := by
+  -- The proof uses `k(T)` for `k = ℚ`. Only the fact that `k` is a formally real field is kept:
+  -- instance search finds a `ℚ`-algebra structure on `RatFunc ℚ` other than the one in
+  -- `laurentToRatFunc`.
+  obtain ⟨k, _, _⟩ : ∃ (k : Type) (_ : Field k), IsFormallyReal k :=
+    ⟨ℚ, inferInstance, inferInstance⟩
   let c : ℤ[T;T⁻¹] →+* k[T;T⁻¹] := AddMonoidAlgebra.mapRingHom ℤ (Int.castRingHom k)
   have hc (p : ℤ[T;T⁻¹]) (n : ℤ) : (c p).coeff n = p.coeff n := by simp [c]
   let g : ℤ[T;T⁻¹] →+* RatFunc k := (laurentToRatFunc k).toRingHom.comp c
@@ -59,15 +63,5 @@ private theorem exists_valuation_isFormallyReal_residueField_and_forall_le_one_i
   rw [Valuation.comap_apply, IsFractionRing.lift_algebraMap, ← P.mem_integers_iff]
   refine laurentToRatFunc_mem_integers_infty_iff.trans (forall₂_congr fun n _ ↦ ?_)
   rw [hc, Int.cast_eq_zero]
-
-/-- **The valuation at infinity.** A fraction field of `ℤ[T;T⁻¹]` has a valuation with formally real
-residue field such that the Laurent polynomials of value at most `1` are those with no positive
-exponents. -/
-theorem exists_valuation_isFormallyReal_residueField_and_forall_le_one_iff (K : Type*)
-    [Field K] [Algebra ℤ[T;T⁻¹] K] [IsFractionRing ℤ[T;T⁻¹] K] :
-    ∃ w : Valuation K (WithZero (Multiplicative ℤ)),
-      IsFormallyReal (IsLocalRing.ResidueField w.valuationSubring) ∧
-        ∀ p : ℤ[T;T⁻¹], w (algebraMap _ K p) ≤ 1 ↔ ∀ n, 0 < n → p.coeff n = 0 :=
-  exists_valuation_isFormallyReal_residueField_and_forall_le_one_iff_of_field ℚ K
 
 end TauCeti
