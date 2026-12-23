@@ -196,14 +196,19 @@ theorem map_δ_add_map_δ_eq_zero {R T₁ T₂ : ShortComplex (Rep k G)} (hR : R
     (tateCohomologyFunctor (n + 1)).map u (δ h₁ n z₁) +
       (tateCohomologyFunctor (n + 1)).map v (δ h₂ n z₂) = 0 := by
   subst hz₁ hz₂
-  have e : (tateCohomologyFunctor n).map a.τ₃ ≫ δ h₁ n ≫
-        (tateCohomologyFunctor (n + 1)).map u +
-      (tateCohomologyFunctor n).map b.τ₃ ≫ δ h₂ n ≫
-        (tateCohomologyFunctor (n + 1)).map v = 0 := by
-    rw [← Category.assoc, ← Category.assoc, ← δ_naturality hR h₁ a n,
-      ← δ_naturality hR h₂ b n, Category.assoc, Category.assoc,
-      ← Functor.map_comp, ← Functor.map_comp, ← Preadditive.comp_add, ← Functor.map_add, h,
-      Functor.map_comp, ← Category.assoc, δ_map, Limits.zero_comp]
+  -- Naturality moves both classes to the connecting map of `R`.
+  have ha : (tateCohomologyFunctor n).map a.τ₃ ≫ δ h₁ n ≫ (tateCohomologyFunctor (n + 1)).map u =
+      δ hR n ≫ (tateCohomologyFunctor (n + 1)).map (a.τ₁ ≫ u) := by
+    rw [← Category.assoc, ← δ_naturality hR h₁ a n, Category.assoc, ← Functor.map_comp]
+  have hb : (tateCohomologyFunctor n).map b.τ₃ ≫ δ h₂ n ≫ (tateCohomologyFunctor (n + 1)).map v =
+      δ hR n ≫ (tateCohomologyFunctor (n + 1)).map (b.τ₁ ≫ v) := by
+    rw [← Category.assoc, ← δ_naturality hR h₂ b n, Category.assoc, ← Functor.map_comp]
+  have e : (tateCohomologyFunctor n).map a.τ₃ ≫ δ h₁ n ≫ (tateCohomologyFunctor (n + 1)).map u +
+      (tateCohomologyFunctor n).map b.τ₃ ≫ δ h₂ n ≫ (tateCohomologyFunctor (n + 1)).map v = 0 :=
+    calc
+      _ = δ hR n ≫ (tateCohomologyFunctor (n + 1)).map (a.τ₁ ≫ u + b.τ₁ ≫ v) := by
+        rw [ha, hb, ← Preadditive.comp_add, ← Functor.map_add]
+      _ = 0 := by rw [h, Functor.map_comp, ← Category.assoc, δ_map, Limits.zero_comp]
   exact ConcreteCategory.congr_hom e z
 
 end TauCeti.TateCohomology

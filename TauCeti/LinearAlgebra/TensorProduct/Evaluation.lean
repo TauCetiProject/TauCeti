@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Map
+import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
 # Evaluation on a tensor product and split exact sequences
@@ -55,10 +56,10 @@ theorem uncurry_flip_add_uncurry_flip {f : A →ₗ[R] B} {g : B →ₗ[R] C} {r
       show r ∘ₗ f = LinearMap.id from LinearMap.ext hrf, LinearMap.rTensor_id, LinearMap.id_apply]
   have h₂ : (LinearMap.lcomp R N s).lTensor C ((LinearMap.lcomp R N g).lTensor C w) = w := by
     have h : LinearMap.lcomp R N s ∘ₗ LinearMap.lcomp R N g = LinearMap.id :=
-      LinearMap.ext fun ℓ ↦ LinearMap.ext fun c ↦ congrArg ℓ (hgs c)
+      LinearMap.lcomp_comp_lcomp_eq_id (LinearMap.ext hgs)
     rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp, h, LinearMap.lTensor_id,
       LinearMap.id_apply]
-  rw [← key, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearMap.comp_apply, LinearMap.comp_apply, ← hv, ← hw, h₁, h₂]
+  rw [← key]
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, ← hv, ← hw, h₁, h₂]
 
 end TensorProduct

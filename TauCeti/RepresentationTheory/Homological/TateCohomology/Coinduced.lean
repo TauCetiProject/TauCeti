@@ -238,38 +238,17 @@ theorem isZero_ihom_of_forall_eq_sum {C : Rep k G} (φ : C.V →ₗ[k] C.V)
     IsZero (tateCohomology ((ihom C).obj N) n) := by
   refine isZero_of_forall_eq_sum (C := (ihom C).obj N) (LinearMap.lcomp k N.V φ)
     (fun (ℓ : C.V →ₗ[k] N.V) ↦ ?_) n
-  have h : ℓ = ∑ g : G, N.ρ g ∘ₗ ((N.ρ g⁻¹ ∘ₗ ℓ ∘ₗ C.ρ g⁻¹⁻¹) ∘ₗ φ) ∘ₗ C.ρ g⁻¹ :=
+  have h : ℓ = ∑ g : G, N.ρ g ∘ₗ LinearMap.lcomp k N.V φ (N.ρ g⁻¹ ∘ₗ ℓ ∘ₗ C.ρ g⁻¹⁻¹) ∘ₗ
+      C.ρ g⁻¹ :=
     LinearMap.ext fun x ↦ by
       conv_lhs => rw [hφ x]
       simp [LinearMap.sum_apply]
-  -- The action on `Homₖ(C, N)` is `ℓ ↦ N.ρ g ∘ ℓ ∘ C.ρ g⁻¹` by definition of the internal hom.
-  exact h
-
-/-- For a finite group, the identity of `Coind_⊥^G X` is the norm of a `k`-linear map, namely of the
-projection onto the functions supported at `1`. -/
-theorem exists_forall_eq_sum_coindBot :
-    ∃ φ : (coindBot k G X).V →ₗ[k] (coindBot k G X).V,
-      ∀ x, x = ∑ g : G, (coindBot k G X).ρ g (φ ((coindBot k G X).ρ g⁻¹ x)) := by
-  classical
-  -- `φ` sends a function to the function supported at `1` with the same value there.
-  set φ : (coindBot k G X : Type u) →ₗ[k] coindBot k G X :=
-    (coindBotEquivPi k G X).symm.toLinearMap ∘ₗ LinearMap.single k (fun _ : G ↦ X) 1 ∘ₗ
-      LinearMap.proj 1 ∘ₗ (coindBotEquivPi k G X).toLinearMap with hφ
-  have hφ_coe : ∀ v : coindBot k G X, (φ v).val = Pi.single 1 (v.val 1) := fun v ↦ by
-    rw [hφ, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, coindBotEquivPi_apply,
-          LinearMap.proj_apply,
-      LinearMap.single_apply, coindBotEquivPi_symm_apply_coe]
-  refine ⟨φ, fun f ↦ Subtype.ext (funext fun h ↦ ?_)⟩
-  -- The `g`-th summand is the function supported at `g⁻¹` with value `f g⁻¹`.
-  have hval : ∀ g : G, (((coindBot k G X).ρ g) (φ (((coindBot k G X).ρ g⁻¹) f))).val h =
-      if h * g = 1 then f.val g⁻¹ else 0 := fun g ↦ by
-    rw [Representation.coe_coind_apply, hφ_coe, Representation.coe_coind_apply, one_mul,
-      Pi.single_apply]
-  simp only [Submodule.coe_sum, Finset.sum_apply, hval]
-  rw [Finset.sum_eq_single h⁻¹ (fun g _ hg ↦ ite_eq_right fun H ↦ hg (eq_inv_of_mul_eq_one_right H))
-    (fun H ↦ (H (Finset.mem_univ _)).elim)]
-  simp
+  have hρ (g : G) (m : C.V →ₗ[k] N.V) :
+      ((ihom C).obj N).ρ g m = N.ρ g ∘ₗ m ∘ₗ C.ρ g⁻¹ :=
+    ihom_obj_ρ_apply g m
+  refine h.trans (Finset.sum_congr rfl fun g _ ↦ ?_)
+  rw [hρ g⁻¹ ℓ]
+  exact (hρ g _).symm
 
 /-- For a finite group and any representation `M`, all Tate cohomology of
 `M ⊗ Coind_⊥^G X` vanishes: the identity of `Coind_⊥^G X` is the norm of the projection onto the

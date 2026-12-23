@@ -121,6 +121,7 @@ theorem tensorInvariant_comp_associator (N : Rep k G) {P : Rep k G}
     exact Representation.TensorProduct.assoc_apply M.ρ N.ρ P.ρ m n z
 
 /-- For an invariant `f` of `Homₖ(M, N)`, the morphism `m ↦ m ⊗ f` followed by evaluation is `f`. -/
+@[simp↓]
 theorem tensorInvariant_comp_ihom_ev_app_hom_apply (M N : Rep.{u} k G)
     (f : ((ihom M).obj N).ρ.invariants) (m : M) :
     (tensorInvariant M f ≫ (ihom.ev M).app N : M ⟶ N).hom m =

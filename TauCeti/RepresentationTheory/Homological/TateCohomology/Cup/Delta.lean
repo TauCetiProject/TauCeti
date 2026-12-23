@@ -193,7 +193,7 @@ theorem cup_δ_of_leftInverse (M : Rep k G) {S : ShortComplex (Rep k G)} (hS : S
   rcases le_or_gt 0 q with hq | hq
   · exact cup_δ_of_leftInverse_of_nonneg M hS hr _ hq h x y
   · have := hS.epi_g
-    obtain ⟨s, hs⟩ := Rep.exists_rightInverse_of_leftInverse hS.exact hr
+    obtain ⟨s, hs, -⟩ := hS.exact.exists_rightInverse_of_leftInverse hr
     exact cup_δ_of_rightInverse_of_neg M hS hs _ hq h x y
 
 /- Proof of `cup_δ_of_flat` for `S : 0 → N₁ → N₂ → N₃ → 0`. The sequence
