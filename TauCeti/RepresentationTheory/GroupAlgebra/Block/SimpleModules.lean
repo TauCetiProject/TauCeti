@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Lift
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Principal
 public import TauCeti.RepresentationTheory.Simple.Basic
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.FDRep.Basic
@@ -141,11 +142,7 @@ theorem mk_mem_blockSimpleClasses_domCongr_iff {G' : Type*} [Monoid G'] (σ : G 
     SimpleFDRepClasses.mk X ∈ blockSimpleClasses k (domCongr O O σ b) ↔
       Representation.asAlgebraHom (X.ρ.comp σ.toMonoidHom)
         (mapRingHom G (algebraMap O k) b) = 1 := by
-  have hmap : mapRingHom G' (algebraMap O k) (domCongr O O σ b) =
-      domCongr k k σ (mapRingHom G (algebraMap O k) b) := by
-    ext g
-    simp
-  rw [mk_mem_blockSimpleClasses_iff, hmap, Representation.asAlgebraHom_domCongr]
+  rw [mk_mem_blockSimpleClasses_iff, mapRingHom_domCongr, Representation.asAlgebraHom_domCongr]
 
 end Defs
 

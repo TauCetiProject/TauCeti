@@ -57,19 +57,14 @@ theorem eventually_mapsTo_of_tendsto_one
     ∀ᶠ n in atTop, MapsTo (e n) K U := by
   obtain ⟨V, hv, h1, hmul⟩ := exists_open_nhds_one_mul_subset hu
   obtain ⟨W, hw, hW⟩ := eventually_mapsTo_nhds_one he (hv.mem_nhds h1)
-  let B := fun x : H ↦ (x⁻¹ * ·) ⁻¹' interior W
-  have ho (x) : IsOpen (B x) := isOpen_interior.preimage (continuous_const_mul x⁻¹)
-  have hc : K ⊆ ⋃ x, B x := by
-    intro x _
-    exact mem_iUnion.mpr ⟨x, by simpa [B, mem_interior_iff_mem_nhds] using hw⟩
-  obtain ⟨s, hs⟩ := hk.elim_finite_subcover B ho hc
-  have ht : ∀ᶠ n in atTop, ∀ x ∈ s, e n x ∈ V :=
+  obtain ⟨s, hs⟩ := compact_covered_by_mul_left_translates hk
+    ⟨1, mem_interior_iff_mem_nhds.mpr hw⟩
+  have ht : ∀ᶠ n in atTop, ∀ x ∈ s, e n x⁻¹ ∈ V :=
     (eventually_all_finite s.finite_toSet).mpr fun x _ ↦
-      (he x).eventually (hv.eventually_mem h1)
+      (he x⁻¹).eventually (hv.eventually_mem h1)
   filter_upwards [hW, ht] with n hn hnv y hy
   obtain ⟨x, hx, hxy⟩ := mem_iUnion₂.mp (hs hy)
-  simp only [B, mem_preimage] at hxy
-  have hz := hn (interior_subset hxy)
-  simpa only [map_mul, map_inv, mul_inv_cancel_left] using hmul (mul_mem_mul (hnv x hx) hz)
+  have hz : e n (x * y) ∈ V := hn hxy
+  simpa only [← map_mul, inv_mul_cancel_left] using hmul (mul_mem_mul (hnv x hx) hz)
 
 end TauCeti

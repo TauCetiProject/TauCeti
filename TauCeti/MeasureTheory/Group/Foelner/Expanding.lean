@@ -51,15 +51,9 @@ theorem tendsto_measure_mul_symmDiff_image
   refine ENNReal.tendsto_nhds_zero.mpr fun ε hε ↦ ?_
   obtain ⟨O, ho, hopen, -, hsmall⟩ := hb.measurableSet.exists_isOpen_sdiff_lt (μ := m)
     hb.measure_lt_top.ne (mul_ne_zero hε.ne' hp.ne')
-  have hsub : ({1} : Set H) ×ˢ B ⊆ (fun p : H × H ↦ p.1 * p.2) ⁻¹' O := by
-    rintro ⟨x, y⟩ ⟨hx, hy⟩
-    simp only [mem_singleton_iff] at hx
-    simpa only [mem_preimage, hx, one_mul] using ho hy
-  obtain ⟨U, V, hu, -, hU, hV, hv⟩ := generalized_tube_lemma isCompact_singleton hb
-    (hopen.preimage (continuous_fst.mul continuous_snd)) hsub
+  obtain ⟨U, hU, hv⟩ := compact_open_separated_mul_left hb hopen ho
   filter_upwards [eventually_mapsTo_of_tendsto_one
-    (e := fun n ↦ (e n).symm.toContinuousMonoidHom) he hk (hu.mem_nhds
-    (hU (mem_singleton 1)))] with n hn
+    (e := fun n ↦ (e n).symm.toContinuousMonoidHom) he hk hU] with n hn
   have hlt : m (O \ B) / m B < ε :=
     (ENNReal.div_lt_iff (Or.inl hp.ne') (Or.inl hb.measure_lt_top.ne)).mpr hsmall
   have hle : e n '' B ⊆ K * (e n '' B) := Set.subset_mul_right _ h1
@@ -71,7 +65,7 @@ theorem tendsto_measure_mul_symmDiff_image
   rintro _ ⟨⟨x, hx, _, ⟨y, hy, rfl⟩, rfl⟩, hout⟩
   have heq : e n ((e n).symm x * y) = x * e n y := by
     rw [map_mul, ContinuousMulEquiv.apply_symm_apply]
-  exact ⟨_, ⟨hv (a := ((e n).symm x, y)) ⟨hn hx, hV hy⟩,
+  exact ⟨_, ⟨hv (mul_mem_mul (hn hx) hy),
     fun h ↦ hout ⟨_, h, heq⟩⟩, heq⟩
 
 /-- A common compact bound for the earlier windows in the current coordinates

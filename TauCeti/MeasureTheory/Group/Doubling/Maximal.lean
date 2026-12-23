@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.Doubling.Covering
 public import TauCeti.MeasureTheory.Group.Foelner.Tempered
 public import Mathlib.MeasureTheory.Group.Action
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Group.Action.Fiber
 
 /-!
@@ -65,7 +66,7 @@ private theorem finite_bound {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ
   have hi := lintegral_mono (μ := μ) hp
   rw [lintegral_const_mul _ (measurable_measure_inter_preimage_smul m hs hk.measurableSet),
     lintegral_const_mul _ hm, lintegral_measure_inter_preimage_smul m μ hs hk.measurableSet,
-    lintegral_setLIntegral_smul hf] at hi
+    lintegral_setLIntegral_smul hf.aemeasurable] at hi
   apply (ENNReal.mul_le_mul_iff_right hk0.ne' hk.measure_lt_top.ne).mp
   calc
     m K * (r * μ S) = r * (m K * μ S) := mul_left_comm _ _ _
@@ -76,32 +77,46 @@ private theorem finite_bound {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ
 /-- The weak maximal bound for nonnegative functions. The transfer cost c bounds the
 volume ratio for a compact test set K that can depend on the last index N. -/
 theorem maximal_ineq_lintegral (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
-    {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞) {c : ℝ≥0∞}
+    {f : X → ℝ≥0∞} (hf : AEMeasurable f μ) (r : ℝ≥0∞) {c : ℝ≥0∞}
     (hc : ∀ N, ∃ K : Set H, IsCompact K ∧ 0 < m K ∧ m (F N * K) ≤ c * m K) :
     r * μ {x | ∃ n, r * m (F n) < ∫⁻ u in F n, f (u • x) ∂m} ≤
       D * c * ∫⁻ x, f x ∂μ := by
   have := h.locallyCompactSpace
+  rw [lintegral_congr_ae hf.ae_eq_mk]
+  have hle : {x | ∃ n, r * m (F n) < ∫⁻ u in F n, f (u • x) ∂m} ≤ᵐ[μ]
+      {x | ∃ n, r * m (F n) < ∫⁻ u in F n, hf.mk f (u • x) ∂m} := by
+    filter_upwards [ae_ae_smul_of_ae m hf.ae_eq_mk] with x hx
+    rintro ⟨j, hj⟩
+    exact ⟨j, hj.trans_eq (lintegral_congr_ae (ae_restrict_of_ae hx))⟩
+  refine le_trans (mul_le_mul_right (measure_mono_ae hle) r) ?_
   rw [ofPred_exists, measure_iUnion_eq_iSup_accumulate, ENNReal.mul_iSup]
   refine iSup_le fun N ↦ ?_
   obtain ⟨K, hk, hk0, hb⟩ := hc N
-  refine h.finite_bound hf r (N := N) ?_ ?_ hk hk0 hb
+  refine h.finite_bound hf.measurable_mk r (N := N) ?_ ?_ hk hk0 hb
   · rw [Set.accumulate_def]
     apply MeasurableSet.biUnion (Set.to_countable _)
     intro n _
-    exact measurableSet_lt measurable_const (hf.comp measurable_smul).lintegral_prod_left'
+    exact measurableSet_lt measurable_const
+      (hf.measurable_mk.comp measurable_smul).lintegral_prod_left'
   · intro x hx
     obtain ⟨n, hle, hh⟩ := Set.mem_accumulate.mp hx
     exact ⟨n, hle, hh.le⟩
 
-/-- If the windows have positive volume and satisfy the Følner condition for
+/-- If the windows satisfy the Følner condition for
 compact sets that contain one, the maximal inequality has constant `D`. -/
-theorem maximal_ineq_of_tendsto_measure_mul_symmDiff (hp : ∀ j, 0 < m (F j))
+theorem maximal_ineq_of_tendsto_measure_mul_symmDiff
     (hF : ∀ K : Set H, IsCompact K → 1 ∈ K →
       Tendsto (fun j ↦ m ((K * F j) ∆ F j) / m (F j)) atTop (𝓝 0))
     (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
-    {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞) :
+    {f : X → ℝ≥0∞} (hf : AEMeasurable f μ) (r : ℝ≥0∞) :
     r * μ {x | ∃ j, r * m (F j) < ∫⁻ u in F j, f (u • x) ∂m} ≤
       D * ∫⁻ x, f x ∂μ := by
+  by_cases hp : ∃ i, 0 < m (F i)
+  swap
+  · have hz (i) : m.restrict (F i) = 0 :=
+      Measure.restrict_eq_zero.mpr (nonpos_iff_eq_zero.mp (not_lt.mp fun hi ↦ hp ⟨i, hi⟩))
+    simp [hz]
+  obtain ⟨i, hi⟩ := hp
   have ht : Tendsto (· * (D * ∫⁻ x, f x ∂μ)) (𝓝[>] (1 : ℝ≥0∞)) (𝓝 (1 * (D * ∫⁻ x, f x ∂μ))) :=
     (ENNReal.continuousAt_mul_const (Or.inr one_ne_zero)).mono_left inf_le_left
   rw [one_mul] at ht
@@ -111,7 +126,23 @@ theorem maximal_ineq_of_tendsto_measure_mul_symmDiff (hp : ∀ j, 0 < m (F j))
   refine h.maximal_ineq_lintegral μ hf r fun n ↦ ?_
   have h1 := mem_of_mem_nhds (h.mem_nhds_one n)
   obtain ⟨j, hj⟩ := TauCeti.MeasureTheory.exists_measure_mul_le_of_tendsto
-    (hF _ (h.isCompact n) h1) c hc
-  exact ⟨_, h.isCompact j, hp j, hj⟩
+    (F := fun j ↦ F (j + i)) ((hF _ (h.isCompact n) h1).comp (tendsto_add_atTop_nat i)) c hc
+  exact ⟨_, h.isCompact (j + i), hi.trans_le (measure_mono (h.mono (Nat.le_add_left i j))), hj⟩
+
+/-- A doubling family of Følner windows gives a maximal bound on norms of integrals
+when the norm of the function is measurable almost everywhere. -/
+theorem maximal_ineq_integral_of_tendsto_measure_mul_symmDiff
+    (hF : ∀ K : Set H, IsCompact K → 1 ∈ K →
+      Tendsto (fun j ↦ m ((K * F j) ∆ F j) / m (F j)) atTop (𝓝 0))
+    (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : X → E} (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ) μ) (r : ℝ≥0∞) :
+    r * μ {x | ∃ j, r * m (F j) < ‖∫ u in F j, f (u • x) ∂m‖ₑ} ≤
+      D * ∫⁻ x, ‖f x‖ₑ ∂μ := by
+  refine le_trans ?_ (h.maximal_ineq_of_tendsto_measure_mul_symmDiff hF μ hf r)
+  gcongr r * ?_
+  apply measure_mono
+  rintro x ⟨j, hj⟩
+  exact ⟨j, hj.trans_le (eNorm_integral_le_lintegral_eNorm _)⟩
 
 end MeasureTheory.IsDoublingFamily

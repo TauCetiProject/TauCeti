@@ -133,10 +133,8 @@ theorem exists_measure_mul_le_of_tendsto {H : Type*} [MeasurableSpace H] [Mul H]
   obtain ⟨j, hj⟩ := (h.eventually_lt_const hd).exists
   have hle := (ENNReal.div_le_iff_le_mul (Or.inr hfin) (Or.inr hd.ne')).mp hj.le
   have hsub : K * F j ⊆ F j ∪ ((K * F j) ∆ F j) := by
-    intro x hx
-    by_cases hx' : x ∈ F j
-    · exact Or.inl hx'
-    · exact Or.inr (Or.inl ⟨hx, hx'⟩)
+    rw [union_comm]
+    exact le_symmDiff_sup_right _ _
   refine ⟨j, ?_⟩
   calc
     _ ≤ m (F j) + m ((K * F j) ∆ F j) := (measure_mono hsub).trans (measure_union_le _ _)
@@ -145,18 +143,5 @@ theorem exists_measure_mul_le_of_tendsto {H : Type*} [MeasurableSpace H] [Mul H]
     _ = c * m (F j) := by
       simpa only [add_tsub_cancel_of_le hc.le, one_mul] using
         (add_mul (1 : ℝ≥0∞) (c - 1) (m (F j))).symm
-
-namespace IsTemperedFoelner
-
-/-- For each `c > 1`, thickening by a compact set that contains the identity
-increases the measure of some window by a factor of at most `c`. -/
-theorem exists_measure_mul_le [Monoid H] {m : Measure H} {F : ℕ → Set H} {C : ℝ≥0∞}
-    (h : IsTemperedFoelner m F C)
-    {K : Set H} (hk : IsCompact K) (h1 : 1 ∈ K) (c : ℝ≥0∞) (hc : 1 < c) :
-    ∃ j, m (K * F j) ≤ c * m (F j) :=
-  exists_measure_mul_le_of_tendsto
-    (h.tendsto_measure_mul_symmDiff K hk h1) c hc
-
-end IsTemperedFoelner
 
 end TauCeti.MeasureTheory

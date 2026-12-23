@@ -30,6 +30,18 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
+/-- For an invariant measure, suppose `p` holds `μ`-almost everywhere. Then for
+`μ`-almost every `x`, the property `p (u • x)` holds for `m`-almost every `u`. -/
+theorem ae_ae_smul_of_ae {H X : Type*} [MeasurableSpace H] [MeasurableSpace X]
+    [SMul H X] [MeasurableSMul₂ H X] (m : Measure H) [SFinite m] {μ : Measure X} [SFinite μ]
+    [SMulInvariantMeasure H X μ] {p : X → Prop} (hp : ∀ᵐ x ∂μ, p x) :
+    ∀ᵐ x ∂μ, ∀ᵐ u ∂m, p (u • x) := by
+  have hq : QuasiMeasurePreserving (fun q : X × H ↦ q.2 • q.1) (μ.prod m) μ :=
+    QuasiMeasurePreserving.prod_of_left
+      (measurable_snd.smul measurable_fst).aemeasurable
+      (Filter.Eventually.of_forall fun u ↦ (measurePreserving_smul u μ).quasiMeasurePreserving)
+  exact Measure.ae_ae_of_ae_prod (hq.ae hp)
+
 section
 
 variable {H X : Type*} [MeasurableSpace H] [MeasurableSpace X]
@@ -38,12 +50,17 @@ variable {H X : Type*} [MeasurableSpace H] [MeasurableSpace X]
 
 /-- Integrating the orbit integral over an invariant measure gives the integral of the
 function times the measure of the window. -/
-theorem lintegral_setLIntegral_smul [SFinite m] {f : X → ℝ≥0∞} (hf : Measurable f) (B : Set H) :
+theorem lintegral_setLIntegral_smul [SFinite m] {f : X → ℝ≥0∞} (hf : AEMeasurable f μ) (B : Set H) :
     (∫⁻ x, ∫⁻ u in B, f (u • x) ∂m ∂μ) = m B * ∫⁻ x, f x ∂μ := by
-  have hm : Measurable (fun p : X × H ↦ f (p.2 • p.1)) :=
-    hf.comp (measurable_snd.smul measurable_fst)
+  have hcongr : (fun x ↦ ∫⁻ u in B, f (u • x) ∂m) =ᵐ[μ]
+      (fun x ↦ ∫⁻ u in B, hf.mk f (u • x) ∂m) := by
+    filter_upwards [ae_ae_smul_of_ae m hf.ae_eq_mk] with x hx
+    exact lintegral_congr_ae (ae_restrict_of_ae hx)
+  rw [lintegral_congr_ae hcongr, lintegral_congr_ae hf.ae_eq_mk]
+  have hm : Measurable (fun p : X × H ↦ hf.mk f (p.2 • p.1)) :=
+    hf.measurable_mk.comp (measurable_snd.smul measurable_fst)
   rw [lintegral_lintegral_swap hm.aemeasurable]
-  simp_rw [fun u : H ↦ (measurePreserving_smul u μ).lintegral_comp hf]
+  simp_rw [fun u : H ↦ (measurePreserving_smul u μ).lintegral_comp hf.measurable_mk]
   rw [setLIntegral_const, mul_comm]
 
 end
@@ -93,23 +110,6 @@ theorem lintegral_measure_inter_preimage_smul {G X : Type*} [MeasurableSpace G]
   (lintegral_measure_inter_preimage_smul_comp m (f := id)
     (by simpa only [id_eq, Function.uncurry_def] using measurable_smul hs)
     (fun u ↦ measurePreserving_smul u μ) hs hd).trans (mul_comm _ _)
-
-/-- For an invariant measure, suppose `p` holds `μ`-almost everywhere. Then for
-`μ`-almost every `x`, the property `p (u • x)` holds for `m`-almost every `u`. -/
-theorem ae_ae_smul_of_ae {H X : Type*} [MeasurableSpace H] [MeasurableSpace X]
-    [SMul H X] [MeasurableSMul₂ H X] (m : Measure H) [SFinite m] {μ : Measure X} [SFinite μ]
-    [SMulInvariantMeasure H X μ] {p : X → Prop} (hp : ∀ᵐ x ∂μ, p x) :
-    ∀ᵐ x ∂μ, ∀ᵐ u ∂m, p (u • x) := by
-  let S := toMeasurable μ {x | ¬p x}
-  have hs : MeasurableSet S := measurableSet_toMeasurable _ _
-  have h0 : μ S = 0 := (measure_toMeasurable _).trans (ae_iff.mp hp)
-  have hl := lintegral_measure_inter_preimage_smul m μ hs MeasurableSet.univ
-  rw [h0, mul_zero, lintegral_eq_zero_iff (measurable_measure_inter_preimage_smul
-    m hs MeasurableSet.univ)] at hl
-  filter_upwards [hl] with x hx
-  have hx' : m (univ ∩ (· • x) ⁻¹' S) = 0 := by simpa using hx
-  refine ae_iff.mpr (measure_mono_null ?_ hx')
-  exact fun u hu ↦ ⟨mem_univ u, subset_toMeasurable μ _ hu⟩
 
 /-- Suppose `μ S * ν D < δ * μ univ`. On a measurable set of positive `μ`-measure,
 the parameters in `D` that send `x` into `S` have `ν`-measure at most `δ`. -/

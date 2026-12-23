@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.PhaseSpace
+public import TauCeti.Dynamics.Billiard.PolygonalTable.InteriorAngle
 public import TauCeti.Dynamics.Billiard.PolygonalTable.Trajectory
 public import TauCeti.Analysis.Complex.Rectangle
 import TauCeti.Analysis.Complex.PlaneSeparation.Convex
@@ -23,6 +24,13 @@ is the frontier of the closed unit square `[0, 1] × [0, 1]`
 (`TauCeti.Examples.UnitSquare.carrier_unitSquareTable`), `n = 4` vertices and `h = 0` holes
 (`TauCeti.Examples.UnitSquare.ncard_vertexSet_unitSquareTable`,
 `TauCeti.Examples.UnitSquare.numHoles_unitSquareTable`).
+
+More generally, the image `TauCeti.Examples.UnitSquare.square a ha b` of the square polygon under
+`z ↦ a * z + b`, for `a > 0`, bounds the closed square with corners `b` and `b + a * (1 + i)`
+(`TauCeti.Examples.UnitSquare.carrier_ofSimplePolygon_square`), and its interior angles are `π / 2`
+(`TauCeti.Examples.UnitSquare.interiorAngle_square`). So the four interior angles of the unit square
+are `π / 2` (`TauCeti.Examples.UnitSquare.interiorAngle_unitSquareTable`), and their sum is
+`2 * π = (n - 2) * π` (`TauCeti.Examples.UnitSquare.sum_interiorAngle_unitSquareTable`).
 
 The Liouville probability measure `μ_P` of its phase space gives the states whose position lies in
 the square `[0, 1/2] × [0, 1/2]` the mass `1/4`
@@ -134,6 +142,116 @@ theorem ncard_vertexSet_unitSquareTable : unitSquareTable.vertexSet.ncard = 4 :=
     fin_cases i <;> fin_cases j <;>
       simp_all [squarePolygon, Complex.ext_iff]
   rw [ncard_range_of_injective hinj, Nat.card_eq_fintype_card, Fintype.card_fin]
+
+/-! ### Squares
+
+The square with corners `b` and `b + a * (1 + i)`, for `a > 0`, is the image of the unit square
+polygon under `z ↦ a * z + b`. It bounds the closed square, and its interior angles are `π / 2`.
+-/
+
+/-- The affine map `z ↦ a * z + b` of the plane, for real `a`. -/
+def scaleAdd (a : ℝ) (b : ℂ) : ℂ →ᵃ[ℝ] ℂ :=
+  a • AffineMap.id ℝ ℂ + AffineMap.const ℝ ℂ b
+
+@[simp]
+theorem scaleAdd_apply (a : ℝ) (b z : ℂ) : scaleAdd a b z = a * z + b := by
+  simp [scaleAdd]
+
+theorem scaleAdd_injective {a : ℝ} (ha : a ≠ 0) (b : ℂ) : Function.Injective (scaleAdd a b) := by
+  intro z w h
+  simpa [ha] using h
+
+/-- The square with vertices `b, b + a, b + a + a * i, b + a * i`, as a simple polygon. -/
+@[expose] def square (a : ℝ) (ha : a ≠ 0) (b : ℂ) : SimplePolygon ℝ ℂ where
+  numVertices := 4
+  toPolygon := squarePolygon.map (scaleAdd a b)
+  isSimple := isSimple_squarePolygon.map (scaleAdd_injective ha b)
+
+/-- The vertices of `square a ha b` are the images `a * z + b` of the vertices `z` of the unit
+square polygon. -/
+@[simp]
+theorem square_toPolygon_apply (a : ℝ) (ha : a ≠ 0) (b : ℂ) (j : Fin 4) :
+    (square a ha b).toPolygon j = a * squarePolygon j + b :=
+  (Polygon.map_apply _ _ _).trans (scaleAdd_apply a b _)
+
+/-- The square polygon bounds the closed square with opposite corners `b` and `b + a + a * i`. -/
+theorem boundary_square {a : ℝ} (ha : 0 < a) (b : ℂ) :
+    (square a ha.ne' b).toPolygon.boundary ℝ = frontier (Rectangle b (b + a * (1 + I))) := by
+  -- By definition `square a ha b` has `4` vertices and polygon `squarePolygon.map (scaleAdd a b)`;
+  -- its vertex count only unfolds to `4`, so we `change`.
+  change (squarePolygon.map (scaleAdd a b)).boundary ℝ = _
+  rw [Polygon.boundary_map, boundary_squarePolygon, frontier_rectangle, frontier_rectangle]
+  ext z
+  constructor
+  · rintro ⟨w, hw, rfl⟩
+    simp only [mem_union, mem_reProdIm, uIcc_of_le zero_le_one, mem_insert_iff,
+      mem_singleton_iff, zero_re, zero_im, add_re, add_im, one_re, one_im, I_re, I_im, add_zero,
+      zero_add, mem_Icc, scaleAdd_apply, re_ofReal_mul, im_ofReal_mul, mul_one,
+      uIcc_of_le (le_add_of_nonneg_right ha.le)] at hw ⊢
+    rcases hw with ⟨⟨h₁, h₂⟩, h | h⟩ | ⟨h | h, ⟨h₁, h₂⟩⟩
+    · exact .inl ⟨⟨by nlinarith, by nlinarith⟩, .inl (by rw [h]; ring)⟩
+    · exact .inl ⟨⟨by nlinarith, by nlinarith⟩, .inr (by rw [h]; ring)⟩
+    · exact .inr ⟨.inl (by rw [h]; ring), ⟨by nlinarith, by nlinarith⟩⟩
+    · exact .inr ⟨.inr (by rw [h]; ring), ⟨by nlinarith, by nlinarith⟩⟩
+  · intro hz
+    have hz' : scaleAdd a b ((z - b) / a) = z := by
+      simp [mul_div_cancel₀, ha.ne']
+    refine ⟨(z - b) / a, ?_, hz'⟩
+    simp only [mem_union, mem_reProdIm, uIcc_of_le zero_le_one, mem_insert_iff,
+      mem_singleton_iff, zero_re, zero_im, add_re, add_im, one_re, one_im, I_re, I_im, add_zero,
+      zero_add, mem_Icc, re_ofReal_mul, im_ofReal_mul, mul_one, div_ofReal_re, div_ofReal_im,
+      sub_re, sub_im, uIcc_of_le (le_add_of_nonneg_right ha.le)] at hz ⊢
+    simp only [le_div_iff₀ ha, div_le_iff₀ ha, div_eq_iff ha.ne', zero_mul, one_mul]
+    rcases hz with ⟨⟨h₁, h₂⟩, h | h⟩ | ⟨h | h, ⟨h₁, h₂⟩⟩
+    · exact .inl ⟨⟨by linarith, by linarith⟩, .inl (by linarith)⟩
+    · exact .inl ⟨⟨by linarith, by linarith⟩, .inr (by linarith)⟩
+    · exact .inr ⟨.inl (by linarith), ⟨by linarith, by linarith⟩⟩
+    · exact .inr ⟨.inr (by linarith), ⟨by linarith, by linarith⟩⟩
+
+/-- The table bounded by a square is the closed square. -/
+theorem carrier_ofSimplePolygon_square {a : ℝ} (ha : 0 < a) (b : ℂ) :
+    (PolygonalTable.ofSimplePolygon (square a ha.ne' b)).carrier =
+      Rectangle b (b + a * (1 + I)) := by
+  rw [PolygonalTable.ofSimplePolygon_carrier, boundary_square ha,
+    (convex_rectangle _ _).filledHull_frontier
+      (interior_rectangle_nonempty (by simp [ha.ne']) (by simp [ha.ne']))
+      (isCompact_rectangle _ _).isBounded, (isClosed_rectangle _ _).closure_eq]
+
+/-- The interior angles of a square are `π / 2`. -/
+theorem interiorAngle_square {a : ℝ} (ha : 0 < a) (b : ℂ)
+    (j : Fin (square a ha.ne' b).numVertices) :
+    (PolygonalTable.ofSimplePolygon (square a ha.ne' b)).interiorAngle
+      ((square a ha.ne' b).toPolygon j) = π / 2 := by
+  obtain ⟨k, rfl⟩ := (finRotate _).surjective j
+  rw [PolygonalTable.interiorAngle_ofSimplePolygon_of_convex _
+    (carrier_ofSimplePolygon_square ha b ▸ convex_rectangle _ _)]
+  -- The number of vertices of `square` is `4` by definition, as in `boundary_square`.
+  change Fin 4 at k
+  change InnerProductGeometry.angle
+    ((square a ha.ne' b).toPolygon (finRotate 4 (finRotate 4 k)) -
+      (square a ha.ne' b).toPolygon (finRotate 4 k))
+    ((square a ha.ne' b).toPolygon k - (square a ha.ne' b).toPolygon (finRotate 4 k)) = π / 2
+  rw [square_toPolygon_apply, square_toPolygon_apply, square_toPolygon_apply,
+    ← InnerProductGeometry.inner_eq_zero_iff_angle_eq_pi_div_two, Complex.inner,
+    finRotate_apply, finRotate_apply]
+  fin_cases k <;> simp
+
+/-- **The interior angles of the unit square are `π / 2`.** This is the case `a = 1`, `b = 0` of
+`TauCeti.Examples.UnitSquare.interiorAngle_square`: the interior angle depends only on the carrier,
+which is the closed unit square for both tables. -/
+theorem interiorAngle_unitSquareTable (j : Fin 4) :
+    unitSquareTable.interiorAngle (squarePolygon j) = π / 2 := by
+  have h := interiorAngle_square one_pos 0 j
+  rw [square_toPolygon_apply, PolygonalTable.interiorAngle_def,
+    carrier_ofSimplePolygon_square one_pos] at h
+  rw [PolygonalTable.interiorAngle_def, carrier_unitSquareTable]
+  simpa using h
+
+/-- **The interior angles of the unit square sum to `2 * π`.** -/
+theorem sum_interiorAngle_unitSquareTable :
+    ∑ j, unitSquareTable.interiorAngle (squarePolygon j) = 2 * π := by
+  refine (PolygonalTable.sum_interiorAngle_ofSimplePolygon squareSimplePolygon).trans ?_
+  norm_num [squareSimplePolygon]
 
 /-- The position of a state of the unit-square table: the identification of states at the sides
 keeps the position. -/

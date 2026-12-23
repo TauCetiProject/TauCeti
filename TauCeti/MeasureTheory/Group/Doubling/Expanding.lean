@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Group.Action.Fiber
 
 For increasing images of a compact symmetric identity neighborhood under
 expanding automorphisms, the maximal constant is the doubling ratio.
-Theorem `maximal_ineq_of_expanding` applies to measurable `ℝ≥0∞`-valued functions.
+Theorem `maximal_ineq_of_expanding` applies to almost everywhere measurable `ℝ≥0∞`-valued functions.
 Theorem `maximal_ineq_integral_of_expanding` bounds the norm of each window integral
 `‖∫ u in e j '' B, f (u • x) ∂m‖ₑ` for `f : X → E`. It requires only that the norm
 of `f` is measurable almost everywhere. It does not require integrability.
@@ -68,12 +68,11 @@ theorem maximal_ineq_of_expanding (m : Measure H) [m.IsHaarMeasure] [m.Regular]
     (hb : IsCompact B) (h1 : B ∈ 𝓝 1) (hs : ∀ b ∈ B, b⁻¹ ∈ B)
     (hmono : Monotone (fun n ↦ e n '' B))
     (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
-    {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞) :
+    {f : X → ℝ≥0∞} (hf : AEMeasurable f μ) (r : ℝ≥0∞) :
     r * μ {x | ∃ j, r * m (e j '' B) < ∫⁻ u in e j '' B, f (u • x) ∂m} ≤
       (m (B * B) / m B) * ∫⁻ x, f x ∂μ := by
   have hd := isDoublingFamily_image m hb h1 hs hmono
   exact hd.maximal_ineq_of_tendsto_measure_mul_symmDiff
-    (fun n ↦ m.measure_pos_of_mem_nhds (hd.mem_nhds_one n))
     (fun _ hk h ↦ tendsto_measure_mul_symmDiff_image m he hb (m.measure_pos_of_mem_nhds h1) hk h)
     μ hf r
 
@@ -89,13 +88,9 @@ theorem maximal_ineq_integral_of_expanding (m : Measure H) [m.IsHaarMeasure] [m.
     {f : X → E} (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ) μ) (r : ℝ≥0∞) :
     r * μ {x | ∃ j, r * m (e j '' B) < ‖∫ u in e j '' B, f (u • x) ∂m‖ₑ} ≤
       (m (B * B) / m B) * ∫⁻ x, ‖f x‖ₑ ∂μ := by
-  rw [lintegral_congr_ae hf.ae_eq_mk]
-  refine le_trans ?_ (maximal_ineq_of_expanding m he hb h1 hs hmono μ hf.measurable_mk r)
-  gcongr r * ?_
-  apply measure_mono_ae
-  filter_upwards [ae_ae_smul_of_ae m hf.ae_eq_mk] with x hx
-  rintro ⟨j, hj⟩
-  refine ⟨j, hj.trans_le ((eNorm_integral_le_lintegral_eNorm _).trans_eq ?_)⟩
-  exact lintegral_congr_ae (ae_restrict_of_ae hx)
+  have hd := isDoublingFamily_image m hb h1 hs hmono
+  exact hd.maximal_ineq_integral_of_tendsto_measure_mul_symmDiff
+    (fun _ hk h ↦ tendsto_measure_mul_symmDiff_image m he hb (m.measure_pos_of_mem_nhds h1) hk h)
+    μ hf r
 
 end TauCeti.MeasureTheory
