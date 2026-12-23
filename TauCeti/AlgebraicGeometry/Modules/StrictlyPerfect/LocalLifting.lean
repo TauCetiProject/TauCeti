@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
+public import TauCeti.Algebra.Homology.DerivedCategory.HomologyEpiIsoAbove
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Lifting
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
@@ -266,14 +267,13 @@ theorem exists_restrict_derivedRestrict_map_eq_zero (hb : bounded X.Modules P)
     ← Functor.map_comp, hk, hk0, Functor.map_zero, comp_zero]
 
 /-- **Local lifting in the derived category** (Stacks, Tag 08C8, in derived form). If
-`f : A ⟶ B` in `D(𝒪_X)` induces an epimorphism on `Hᵃ` and isomorphisms on `Hⁱ` for `i > a`, a
-morphism to `B` from a bounded complex of finite locally free sheaves concentrated in degrees `≥ a`
-lifts through `f` near each point, for every model of the local derived category. -/
+`f : A ⟶ B` in `D(𝒪_X)` induces an epimorphism on `Hᵃ` and isomorphisms on `Hⁱ` for `i > a`
+(`DerivedCategory.homologyEpiIsoAbove`), a morphism to `B` from a bounded complex of finite locally
+free sheaves concentrated in degrees `≥ a` lifts through `f` near each point, for every model of the
+local derived category. -/
 theorem exists_restrict_derivedRestrict_lift (hb : bounded X.Modules P)
     (hP : ∀ i, isFiniteLocallyFree X (P.X i)) (a : ℤ) [P.IsStrictlyGE a]
-    {A B : DerivedCategory X.Modules} (f : A ⟶ B)
-    (hepi : Epi ((DerivedCategory.homologyFunctor X.Modules a).map f))
-    (hiso : ∀ i, a < i → IsIso ((DerivedCategory.homologyFunctor X.Modules i).map f))
+    {A B : DerivedCategory X.Modules} (f : A ⟶ B) (hf : DerivedCategory.homologyEpiIsoAbove _ a f)
     (g : Q.obj P ⟶ B) (x : X) :
     ∃ (V : Scheme.{u}) (j : V ⟶ X) (_ : IsOpenImmersion j), x ∈ j.opensRange ∧
       ∀ [HasDerivedCategory.{v'} V.Modules], ∃ h : j.derivedRestrict.obj (Q.obj P) ⟶
@@ -285,12 +285,10 @@ theorem exists_restrict_derivedRestrict_lift (hb : bounded X.Modules P)
   have hC (i : ℤ) (hi : a ≤ i) : IsZero ((DerivedCategory.homologyFunctor X.Modules i).obj C) := by
     have h₁ : Epi ((H.shift i).map f) := by
       rw [DerivedCategory.shift_homologyFunctor]
-      rcases hi.eq_or_lt with rfl | hlt
-      · exact hepi
-      · have := hiso i hlt
-        infer_instance
+      exact ((DerivedCategory.homologyEpiIsoAbove_iff f).1
+        (DerivedCategory.homologyEpiIsoAbove_monotone hi _ hf)).1
     have h₂ : Mono ((H.shift (i + 1)).map f) := by
-      have := hiso (i + 1) (by lia)
+      have := ((DerivedCategory.homologyEpiIsoAbove_iff f).1 hf).2 (i + 1) (by lia)
       rw [DerivedCategory.shift_homologyFunctor]
       infer_instance
     rw [← DerivedCategory.shift_homologyFunctor]

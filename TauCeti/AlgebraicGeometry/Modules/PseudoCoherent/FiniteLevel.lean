@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.HomologyEpiIsoAbove
 public import TauCeti.AlgebraicGeometry.Modules.Perfect.Basic
 public import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Complex
-import TauCeti.Algebra.Homology.DerivedCategory.MappingCone
 
 /-!
 # `m`-pseudo-coherent objects on a scheme
@@ -181,27 +180,10 @@ theorem isPseudoCoherentGE_shift {m : ℤ} {E : DerivedCategory X.Modules}
   intro x
   obtain ⟨U, hx, P, hP, f, hf⟩ := hE x
   let := HasDerivedCategory.standard U.toScheme.Modules
-  obtain ⟨hf₁, hf₂⟩ := (homologyEpiIsoAbove_iff f).1 hf
-  -- Cohomology of the shifted morphism in degree `a` is cohomology of `f` in degree `k + a`. These
-  -- are the shifts of `H⁰`, which are the functors `Hᵃ` by `shift_homologyFunctor`.
-  have key (a a' : ℤ) (ha : k + a = a') : ((homologyFunctor _ 0).shift a).map (f⟦k⟧') =
-      ((homologyFunctor _ 0).shiftIso k a a' ha).hom.app _ ≫
-        ((homologyFunctor _ 0).shift a').map f ≫
-          ((homologyFunctor _ 0).shiftIso k a a' ha).inv.app _ :=
-    (NatIso.naturality_2 ((homologyFunctor _ 0).shiftIso k a a' ha) f).symm
-  refine ⟨U, hx, P⟦k⟧, (isStrictlyPerfect U).le_shift k P hP, _,
+  exact ⟨U, hx, P⟦k⟧, (isStrictlyPerfect U).le_shift k P hP, _,
     MorphismProperty.RespectsIso.precomp _ ((Q.commShiftIso k).app P).hom _
       (MorphismProperty.RespectsIso.postcomp _ ((U.ι.derivedRestrict.commShiftIso k).app E).inv
-        (f⟦k⟧') ((homologyEpiIsoAbove_iff _).2 ⟨?_, fun i hi ↦ ?_⟩))⟩
-  · have : Epi (((homologyFunctor _ 0).shift m).map f) := by
-      rwa [shift_homologyFunctor]
-    rw [← shift_homologyFunctor _ n, key n m (by omega)]
-    infer_instance
-  · have : IsIso (((homologyFunctor _ 0).shift (k + i)).map f) := by
-      rw [shift_homologyFunctor]
-      exact hf₂ (k + i) (by omega)
-    rw [← shift_homologyFunctor _ i, key i (k + i) rfl]
-    infer_instance
+        (f⟦k⟧') ((homologyEpiIsoAbove_shift_iff f k n m h).2 hf))⟩
 
 /-- **Shifts of `m`-pseudo-coherent objects** (Stacks, Section 20.47): `E[k]` is
 `n`-pseudo-coherent exactly when `E` is `m`-pseudo-coherent, for `n + k = m`. -/
@@ -315,8 +297,7 @@ theorem isPseudoCoherentGE_obj₃ {T : Triangle (DerivedCategory X.Modules)}
   let := HasDerivedCategory.standard U.toScheme.Modules
   obtain ⟨hRb, hRfl⟩ := (isStrictlyPerfect_iff R).1 hR
   -- Lift `R ⟶ K|_U ⟶ L|_U` through `Q₂ ⟶ L|_U` near `x`.
-  obtain ⟨hg₂₁, hg₂₂⟩ := (homologyEpiIsoAbove_iff g₂).1 hg₂
-  obtain ⟨V, j, _, hxV, hlift⟩ := exists_restrict_derivedRestrict_lift hRb hRfl m g₂ hg₂₁ hg₂₂
+  obtain ⟨V, j, _, hxV, hlift⟩ := exists_restrict_derivedRestrict_lift hRb hRfl m g₂ hg₂
     (k ≫ U.ι.derivedRestrict.map T.mor₁) (⟨x, hx⟩ : U)
   obtain ⟨y, hy⟩ := Scheme.Hom.mem_opensRange.mp hxV
   let := HasDerivedCategory.standard V.Modules
