@@ -30,6 +30,8 @@ commutator. The trivial point subgroup generates the trivial closed subgroup.
 ## Main declarations
 
 * `TauCeti.HopfIdeal.vanishingIdeal`: the Hopf ideal of functions vanishing on a point subgroup.
+* `TauCeti.HopfIdeal.mem_vanishingIdeal_zpowers_iff`: the functions vanishing on the closure of
+  the powers of a point are those vanishing at every power.
 * `TauCeti.HopfIdeal.le_vanishingIdeal_iff`: its quotient is the smallest closed subgroup
   containing the point subgroup.
 * `TauCeti.HopfIdeal.le_quotientPointsSubgroup_vanishingIdeal` and
@@ -117,6 +119,12 @@ def vanishingIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) : HopfIdeal k H :=
 theorem mem_vanishingIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) (x : H) :
     x ∈ vanishingIdeal S ↔ ∀ g : S, g.val.ofConv x = 0 :=
   mem_ofIdeal.trans (mem_pointKernelIdeal S x)
+
+/-- A function lies in the ideal of the Zariski closure of the powers of `γ` exactly when it
+vanishes at every power `γⁿ`, `n ∈ ℤ`. -/
+theorem mem_vanishingIdeal_zpowers_iff (γ : WithConv (H →ₐ[k] k)) (f : H) :
+    f ∈ vanishingIdeal (Subgroup.zpowers γ) ↔ ∀ n : ℤ, (γ ^ n).ofConv f = 0 :=
+  (mem_vanishingIdeal _ f).trans Subgroup.forall_zpowers
 
 /-- Evaluations at the original subgroup points separate the coordinate algebra of its closure. -/
 theorem eq_zero_of_forall_liftQuotientPoint_apply_eq_zero

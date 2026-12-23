@@ -47,6 +47,8 @@ with parameters `p`, for `j ≤ ϱ`. Suppose that `s g` and `η w_p⁻¹ g` have
   (`TauCeti.GramSize.IsHead.mem_matsOfSize_of_splitWeylElement`), using that the inverse of an
   isometry of size `i` of the invertible form `J` has size `i + 4`
   (`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unitaryGroupOf`).
+* The basis vector `e*_a` is dual to `e_a` along the flag of the `e_b`
+  (`TauCeti.GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec_single_eStar`).
 
 ## Provenance
 
@@ -247,6 +249,18 @@ theorem star_splitFrameVec_dotProduct_splitGram_mulVec {b : ℕ} (hb : b < ϱ)
     star (splitFrameVec A ϱ κ b) ⬝ᵥ splitGram ϱ T *ᵥ v = v (.inr (.inr ⟨b, hb⟩)) := by
   rw [splitFrameVec_of_lt hb, star_single_inl_dotProduct_splitGram_mulVec]
 
+/-- The basis vector `e*_a` is dual to the frame vector `e_a`: it is orthogonal to the `e_b` with
+`b < a`, and `⟨e_a, e*_a⟩ = 1`. -/
+theorem star_splitFrameVec_dotProduct_splitGram_mulVec_single_eStar (a : Fin ϱ) :
+    (∀ b < (a : ℕ), star (splitFrameVec A ϱ κ b) ⬝ᵥ
+      splitGram ϱ T *ᵥ Pi.single (.inr (.inr a)) 1 = 0) ∧
+      star (splitFrameVec A ϱ κ a) ⬝ᵥ splitGram ϱ T *ᵥ Pi.single (.inr (.inr a)) 1 = 1 := by
+  refine ⟨fun b hb ↦ ?_, ?_⟩
+  · rw [star_splitFrameVec_dotProduct_splitGram_mulVec (hb.trans a.is_lt)]
+    simp [Fin.ext_iff, hb.ne]
+  · rw [star_splitFrameVec_dotProduct_splitGram_mulVec a.is_lt]
+    simp
+
 omit [StarRing A] [Fintype κ] in
 /-- A vector supported on the rows `e_c`, `c < l`, lies in the span of the frame vectors `e_c`,
 `c < l`. -/
@@ -314,11 +328,10 @@ theorem hasShortDual_splitFrameVec_one_inv {s : unitaryGroupOf (splitGram ϱ T)}
     S.HasShortDual (splitFrameVec A ϱ κ) a 1 1
       (1 * ((s⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) A)) (d + 1) := by
   set ζ : BesselIndex ϱ κ → A := Pi.single (.inr (.inr ⟨a, ha⟩)) 1
-  refine hasShortDual_iff.mpr ⟨ζ, fun b hb ↦ ?_, ?_, ?_, agreesWithLift_iff.mpr ⟨ζ, by simp, ?_⟩⟩
-  · rw [star_splitFrameVec_dotProduct_splitGram_mulVec (by omega)]
-    simp [ζ, Fin.ext_iff, hb.ne]
-  · rw [star_splitFrameVec_dotProduct_splitGram_mulVec ha]
-    simp [ζ]
+  have h_dual := star_splitFrameVec_dotProduct_splitGram_mulVec_single_eStar (T := T) (κ := κ)
+    (⟨a, ha⟩ : Fin ϱ)
+  refine hasShortDual_iff.mpr
+    ⟨ζ, h_dual.1, h_dual.2, ?_, agreesWithLift_iff.mpr ⟨ζ, by simp, ?_⟩⟩
   · rw [lengthLeAt_iff, inv_one, Units.val_one, one_mulVec]
     exact S.single_one_mem_vecsOfSize _ _
   · simp only [inv_one, Units.val_one, one_smul, one_mulVec, one_mul]

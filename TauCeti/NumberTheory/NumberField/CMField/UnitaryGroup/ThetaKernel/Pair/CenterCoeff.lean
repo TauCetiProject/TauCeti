@@ -31,6 +31,9 @@ matrix `β`, and when `β` is invertible these form one orbit of the rational un
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.thetaTerm_adelicUnipotent_mul`: the term `θ_ξ(f; n(c, z) g, h)` is
+  `ψ(½ tr(z ξ* J_T ξ))` times the value of `θ₀` at a Heisenberg translate of the matrix slice of
+  `ω_{a,b}(g, h) f` at `x_T⁻¹ ξ`.
 * `TauCeti.IsotropicSplitting.thetaTerm_adelicCenter_mul`:
   `θ_ξ(f; z_D(M) g, h) = ψ(tr(-j ξ* J_T ξ M)) θ_ξ(f; g, h)`.
 * `TauCeti.IsotropicSplitting.HasIntegrableTerms.adelicCenter_mul`: integrability of the terms is
@@ -71,9 +74,9 @@ also be given by a membership criterion (`centreCoeff_eq_integral_stabilizer`); 
 `TauCeti.FramedHermitianSpace.mem_rationalFrameStabilizer_iff`. The expansion for the kernel
 itself, `TauCeti.IsotropicSplitting.centerCoeff_pairWeilRep_eq_tsum`, is the centre step of
 `New.Exchange.hasSum_constTermAt` in `src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same
-repository and commit. The centre law is derived from the
-zero slice of a unipotent translate (`homSlice_zero_dataHeisenbergRep_unipotent`), with core
-parameter `0`.
+repository and commit. The centre law is the case `c = 0` of the law for `n(c, z)`, the
+unipotent factor of `New.Exchange.thetaTerm_localDatum_of_eq_stdDatum` in
+`src/New/Determinant/Exchange/LargeTriple.lean` of the same repository and commit.
 -/
 
 public section
@@ -124,6 +127,36 @@ variable [μ.IsAddRightInvariant] (hθ : IsLatticeInvariant (V.hom T).rationalVe
   (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
 
 include hθ hθ₀ in
+/-- **The term of the kernel at a unipotent translate.** For adelic matrices `c`, `z`, with
+`X = x_T⁻¹ ξ`,
+`θ_ξ(f; n(c, z) g, h) = ψ(½ tr(z ξ* J_T ξ)) θ₀(ϱ(X c* ε₀) (ω_{a,b}(g, h) f)[X])`, where `ε₀` is
+`diag(s₀)` at the infinite places and `1` at the finite places. Here `θ` is invariant under the
+rational vectors of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for a finite
+right-invariant measure on its core quotient, and `μ` is right-invariant. -/
+theorem thetaTerm_adelicUnipotent_mul
+    (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+    (z : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) (f : W.spaceOfData (pairSigns s' s))
+    (g : adelicUnitaryGroup E s) (ξ : Matrix n' p E) (h : adelicUnitaryGroup E s') :
+    D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f
+        (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j c z * g) ξ h =
+      (adeleAddChar E (⅟2 * (z.1 * (ξᴴ * T.gram * ξ).map (algebraMap E _)).trace,
+        ⅟2 * (z.2 * (ξᴴ * T.gram * ξ).map (algebraMap E _)).trace) : ℂ) *
+      θ₀ (W.dataHeisenbergRep (pairSigns s' s₀) (adelicUncurry E n' n₀
+          ((((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) * c.1ᴴ *
+              diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)),
+            (((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) * c.2ᴴ))
+        (D.homSlice T W μ θ θ₀
+          (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
+            ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _))
+          (W.pairWeilRep s s' a b h₄ h₇ (g, h) f))) := by
+  have h_split (u : adelicUnitaryGroup E s) : W.pairWeilRep s s' a b h₄ h₇ (u * g, h) f =
+      W.pairWeilRep s s' a b h₄ h₇ (u, 1) (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
+    rw [show (u * g, h) = (u, 1) * (g, h) by simp, map_mul, mul_apply_eq_comp]
+  rw [thetaTerm_def, h_split, D.homSlice_pairWeilRep_adelicUnipotent T W μ hθ hθ₀ h₄ h₇ a b,
+    map_smul, smul_eq_mul, T.pairing_rationalFrameCoords_fst, T.pairing_rationalFrameCoords_snd,
+    adeleAddChar_apply, Circle.coe_mul]
+
+include hθ hθ₀ in
 /-- **The centre law of the terms of the theta kernel.** Translating `g` by the central element
 `z_D(M)` multiplies the term of the rational matrix `ξ` by the standard additive character of
 `tr(-j β M)`, where `β = ξ* J_T ξ` is the Gram matrix of `ξ` and `j` the imaginary unit of the Weil
@@ -140,38 +173,12 @@ theorem thetaTerm_adelicCenter_mul (M : Matrix p p (InfiniteAdeleRing E) × Matr
         D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h := by
   let j : Eˣ := Units.mk0 W.j W.j_ne_zero
   have hj : star (j : E) = -j := W.star_j
-  let z : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] :=
-    (algebraMap E (InfiniteAdeleRing E) (-(2 * j)) • M.1, algebraMap E 𝔸ᶠ[E] (-(2 * j)) • M.2)
-  -- `ω(z_D(M) g, h) = ω(z_D(M), 1) ω(g, h)`.
-  have hsplit : W.pairWeilRep s s' a b h₄ h₇ (D.adelicCenter M * g, h) f =
-      W.pairWeilRep s s' a b h₄ h₇ (D.adelicCenter M, 1)
-        (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
-    rw [show (D.adelicCenter M * g, h) = (D.adelicCenter M, 1) * (g, h) by simp, map_mul,
-      mul_apply_eq_comp]
-  rw [thetaTerm_def, thetaTerm_def, hsplit, D.adelicCenter_eq_adelicUnipotent_smul hj,
-    homSlice_pairWeilRep,
-    zeroTerm_homSource_pairWeilRep_adelicUnipotent D T W μ hθ h₄ h₇ hθ₀ a b hj]
-  -- Back from the zero term to the slice at `0`, where `homSlice_zero_dataHeisenbergRep_unipotent`
-  -- applies with core parameter `0`, so that its Heisenberg factor is trivial.
-  have hzero : (D.homSource T).zeroTerm W μ θ θ₀ = D.homSlice T W μ θ θ₀ 0 := by
-    simp only [homSlice_def, Prod.fst_zero, Prod.snd_zero, Matrix.mul_zero, Prod.mk_zero_zero,
-      map_zero, slice_zero]
-  have hH := D.homSlice_zero_dataHeisenbergRep_unipotent T W μ hθ hθ₀
-    (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
-      ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) 0 z
-    (W.pairWeilRep s s' a b h₄ h₇ (g, h) f)
-  dsimp only at hH
-  simp only [OneMemClass.coe_one, Prod.fst_one, Prod.snd_one, inv_one, Units.val_one,
-    Matrix.one_mul, ← infiniteSplitting_kCoord, ← finiteSplitting_kCoord]
-  rw [hzero, hH]
+  -- `z_D(M) = n(0, -2 j M)`, so the Heisenberg translate in the unipotent law is trivial.
+  rw [D.adelicCenter_eq_adelicUnipotent_smul hj,
+    D.thetaTerm_adelicUnipotent_mul T W μ a b h₄ h₇ hθ hθ₀, thetaTerm_def]
   simp only [Prod.fst_zero, Prod.snd_zero, conjTranspose_zero, Matrix.mul_zero, Matrix.zero_mul,
-    Prod.mk_zero_zero, map_zero, HeisenbergDatum.Representation.zero_apply, map_smul, smul_eq_mul]
-  -- The Gram matrix of the frame coordinates of `ξ` is the image of `ξ* J_T ξ`.
-  have hG := congrArg (Matrix.prodEquiv _ _ _ _) (T.pairing_rationalFrameCoords ξ ξ)
-  rw [Equiv.apply_symm_apply, prodEquiv_map_algebraMap] at hG
-  simp only [rationalFrameCoords_fst, rationalFrameCoords_snd, Prod.mk.injEq] at hG
-  simp only [coe_units_inv, hG.1, hG.2, z, j, Units.val_mk0, invOf_two_mul_trace_smul_mul_map,
-    adeleAddChar_apply, Circle.coe_mul]
+    Prod.mk_zero_zero, map_zero, HeisenbergDatum.Representation.zero_apply, j, Units.val_mk0,
+    invOf_two_mul_trace_smul_mul_map]
 
 include hθ hθ₀ in
 /-- Translating `g` by the central element `z_D(M)` preserves integrability of the terms: the terms
