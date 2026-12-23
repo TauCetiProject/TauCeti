@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import Mathlib.RingTheory.Jacobson.Ring
+import Mathlib.RingTheory.Spectrum.Prime.Jacobson
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
@@ -18,6 +20,8 @@ A morphism factors through an immersion if it does so after precomposition with 
 surjective, scheme-theoretically dominant morphism. Surjectivity detects containment in
 the open part of the immersion; schematic dominance detects the equations of its closed
 part. No flatness or reducedness is required.
+When the source is reduced, containment of images already suffices
+(`Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset`).
 
 This allows equivariant morphisms to restrict to locally closed scheme-theoretic images,
 including images with nonreduced scheme structure.
@@ -44,6 +48,12 @@ pullback square of an immersion `i` along `f`, with base change `i'`, the preima
 `i.coborderRange` lies in `i'.coborderRange` (`Scheme.Hom.preimage_coborderRange_le`), and `i'`
 factors through the closed immersion `Scheme.Hom.liftPreimageCoborder` into that preimage, the base
 change of `i.liftCoborder` (`Scheme.Hom.isPullback_liftPreimageCoborder`).
+
+For a Jacobson ring `R` which is not a field and a field `K` containing `R`, the morphism
+`Spec K ⟶ Spec R` onto the generic point is not an immersion
+(`TauCeti.AlgebraicGeometry.not_isImmersion_SpecMap_algebraMap`): the range of an immersion is
+locally closed, and a locally closed point of a Jacobson space is closed. An example is the generic
+point of `Spec R` for `R` a polynomial ring over a field.
 -/
 
 public section
@@ -87,6 +97,21 @@ theorem existsUnique_lift_of_surjective_of_isSchemeTheoreticallyDominant
       _ = gU ≫ i.coborderRange.ι := by rw [← Category.assoc, IsClosedImmersion.lift_fac]
       _ = g := hgU
   exact ⟨l, hl, fun l' hl' ↦ (cancel_mono i).mp (hl'.trans hl.symm)⟩
+
+open Limits in
+/-- A morphism from a reduced scheme whose image lies in the image of an immersion factors through
+the immersion. -/
+theorem exists_comp_eq_of_isImmersion_of_range_subset [IsReduced Y] (g : Y ⟶ X) (i : Z ⟶ X)
+    [IsImmersion i] (h : Set.range g ⊆ Set.range i) : ∃ k : Y ⟶ Z, k ≫ i = g := by
+  have hrange : Set.range (pullback.fst g i) = Set.univ := by
+    rw [Pullback.range_fst, Set.eq_univ_iff_forall]
+    exact fun y ↦ h ⟨y, rfl⟩
+  have : IsClosedImmersion (pullback.fst g i) :=
+    .of_isPreimmersion _ (hrange ▸ isClosed_univ)
+  have : Surjective (pullback.fst g i) := ⟨Set.range_eq_univ.1 hrange⟩
+  have : IsIso (pullback.fst g i) := isIso_of_isClosedImmersion_of_surjective _
+  exact ⟨inv (pullback.fst g i) ≫ pullback.snd g i, by
+    rw [Category.assoc, ← pullback.condition, IsIso.inv_hom_id_assoc]⟩
 
 /-- For a quasi-compact immersion `i : Z ⟶ Y`, the ideal sheaf of the closed immersion
 `i.liftCoborder` of `Z` into the open `i.coborderRange` is the restriction of `ker i` to that open.
@@ -261,3 +286,35 @@ theorem AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isImmersion
     (hsV (Set.mem_image_of_mem f hx))
   obtain ⟨r, hsr, hrW⟩ := hpre.exists_basicOpen_superset_le hs hsPre hsW
   exact ⟨X.basicOpen r, hpre.basicOpen r, hsr, hrW⟩
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+/-- If a Jacobson ring `R` which is not a field embeds in a field `K`, the morphism
+`Spec K ⟶ Spec R`, whose range is the generic point, is not an immersion. This applies to the
+fraction field `K` of a Jacobson domain `R`. -/
+theorem not_isImmersion_SpecMap_algebraMap (R K : Type u) [CommRing R] [Field K] [Algebra R K]
+    [FaithfulSMul R K] [IsJacobsonRing R] (hR : ¬ IsField R) :
+    ¬ IsImmersion (Spec.map (CommRingCat.ofHom (algebraMap R K))) := by
+  intro h
+  have : IsDomain R := (FaithfulSMul.algebraMap_injective R K).isDomain
+  let η : PrimeSpectrum R := ⊥
+  -- The range of the morphism is the generic point.
+  have hrange : Set.range (Spec.map (CommRingCat.ofHom (algebraMap R K))) = ({η} : Set _) := by
+    have hη (p : PrimeSpectrum K) : PrimeSpectrum.comap (algebraMap R K) p = η := by
+      refine PrimeSpectrum.ext ?_
+      rw [PrimeSpectrum.comap_asIdeal, Ideal.eq_bot_of_prime p.asIdeal, PrimeSpectrum.asIdeal_bot]
+      exact Ideal.comap_bot_of_injective _ (FaithfulSMul.algebraMap_injective R K)
+    ext q
+    exact ⟨fun ⟨p, hp⟩ ↦ hp.symm.trans (hη p), fun hq ↦
+      ⟨(⊥ : PrimeSpectrum K), (hη ⊥).trans hq.symm⟩⟩
+  have hloc : IsLocallyClosed ({η} : Set (PrimeSpectrum R)) :=
+    hrange ▸ Scheme.Hom.isLocallyClosed_range (Spec.map (CommRingCat.ofHom (algebraMap R K)))
+  exact Ring.ne_bot_of_isMaximal_of_not_isField
+    ((PrimeSpectrum.isClosed_singleton_iff_isMaximal η).1
+      (isClosed_singleton_of_isLocallyClosed_singleton hloc)) hR PrimeSpectrum.asIdeal_bot
+
+end TauCeti.AlgebraicGeometry

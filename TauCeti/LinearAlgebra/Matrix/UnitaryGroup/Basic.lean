@@ -19,7 +19,8 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 matrix by its matrix-vector action, and `Matrix.UnitaryGroup.toGL_smul` says that the image of a
 unitary matrix in the general linear group acts on vectors by matrix multiplication.
 `Matrix.UnitaryGroup.coe_nonsing_inv` says that the matrix inverse of a unitary matrix is its
-conjugate transpose.
+conjugate transpose, and `Matrix.UnitaryGroup.coe_mul_mul_inv` that conjugation in the unitary group
+is conjugation by an invertible matrix.
 `Matrix.UnitaryGroup.apply_zero_zero_mem_unitary` says that the single entry of a `1 × 1` unitary
 matrix is unitary; its inverse is then its conjugate
 (`Matrix.UnitaryGroup.apply_zero_zero_inv_eq_star`),
@@ -102,6 +103,15 @@ theorem toLinearEquiv_apply (U : Matrix.unitaryGroup n R) (x : n → R) :
 @[simp]
 theorem coe_nonsing_inv (U : unitaryGroup n R) : (U : Matrix n n R)⁻¹ = star (U : Matrix n n R) :=
   Matrix.inv_eq_left_inv (star_mul_self U)
+
+/-- As a matrix, the conjugate `V U V⁻¹` in the unitary group is the conjugate of `U` by the
+invertible matrix `V`. This is the form in which invariants of matrices under conjugation, such as
+`Matrix.charpoly_units_conj`, apply to unitary matrices. -/
+theorem coe_mul_mul_inv (V U : unitaryGroup n R) :
+    ((V * U * V⁻¹ : unitaryGroup n R) : Matrix n n R) =
+      (Unitary.toUnits V).val * U * (Unitary.toUnits V).val⁻¹ := by
+  rw [← coe_units_inv, ← map_inv, Unitary.val_toUnits_apply, Unitary.val_toUnits_apply,
+    Submonoid.coe_mul, Submonoid.coe_mul]
 
 /-- A unitary matrix acts on vectors, through the general linear group, by matrix
 multiplication. -/
