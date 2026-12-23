@@ -42,6 +42,8 @@ the generic fibre.
 * `AlgebraicGeometry.flat_stalkMap_specMap_iff`: the stalk map of `Spec S ⟶ Spec R` at `q` is flat
   iff `S_q` is flat over `R`.
 * `AlgebraicGeometry.Scheme.Hom.faithfullyFlat_stalkMap`: a flat stalk map is faithfully flat.
+* `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_flat_of_isPreimmersion`: the stalk maps of a flat
+  preimmersion are isomorphisms.
 * `AlgebraicGeometry.Scheme.Hom.flat_stalkMap_of_comp`: flatness of stalk maps descends along
   morphisms with flat stalk maps.
 * `AlgebraicGeometry.Flat.of_comp_surjective`: if `g` is flat and surjective and `g ≫ f` is flat,
@@ -116,6 +118,13 @@ theorem faithfullyFlat_stalkMap {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X)
   have : IsLocalHom (algebraMap (Y.presheaf.stalk (f x)) (X.presheaf.stalk x)) :=
     inferInstanceAs (IsLocalHom (f.stalkMap x).hom)
   exact .of_flat_of_isLocalHom
+
+/-- The stalk maps of a flat preimmersion are isomorphisms: they are surjective, and injective as
+flat local homomorphisms of local rings. -/
+theorem isIso_stalkMap_of_flat_of_isPreimmersion {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f]
+    [IsPreimmersion f] (x : X) : IsIso (f.stalkMap x) :=
+  (ConcreteCategory.isIso_iff_bijective _).mpr
+    ⟨(f.faithfullyFlat_stalkMap x (Flat.stalkMap f x)).injective, f.stalkMap_surjective x⟩
 
 /-- Flatness of stalk maps descends along flat morphisms: if `g` has flat stalk map at `x'` and
 `g ≫ f` has flat stalk map at `x'`, then `f` has flat stalk map at `g x'`. -/

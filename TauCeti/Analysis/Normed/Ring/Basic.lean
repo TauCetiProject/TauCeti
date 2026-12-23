@@ -30,7 +30,8 @@ interval `(a, b)` with `0 ≤ a` and `a * ‖u⁻¹‖ < b`.
 
 Likewise, under a multiplicative norm an equality `‖x‖ = ‖y‖` may assume `NormOneClass`
 (`TauCeti.norm_eq_norm_of_normOneClass`), and when moreover `‖1‖ = 1`, a root of unity has norm one
-(`TauCeti.norm_eq_one_of_pow_eq_one`). An element `c` with `0 < ‖c‖` and `‖c‖ ≠ 1`
+(`TauCeti.norm_eq_one_of_pow_eq_one`), and so does a root of `-1`
+(`TauCeti.norm_eq_one_of_pow_eq_neg_one`). An element `c` with `0 < ‖c‖` and `‖c‖ ≠ 1`
 satisfies `c ^ n = c` only for `n = 1` (`TauCeti.pow_eq_self_iff_of_norm_ne_one`).
 
 The affine estimate `TauCeti.sub_mul_mem_closedBall_of_norm_le` bounds the distance of
@@ -366,6 +367,12 @@ theorem lt_norm_mul_of_one_lt_norm_of_le_norm {M : Type*} [Norm M] [Mul M] [Norm
     {a b : M} {B : ℝ} (hB : 0 < B) (ha : 1 < ‖a‖) (hb : B ≤ ‖b‖) : B < ‖a * b‖ := by
   rw [norm_mul]
   exact hb.trans_lt (lt_mul_of_one_lt_left (hB.trans_le hb) ha)
+
+/-- In a seminormed ring with multiplicative norm and `‖1‖ = 1`, a root of `-1` has norm one:
+if `x ^ n = -1` with `n ≠ 0`, then `‖x‖ = 1`. -/
+theorem norm_eq_one_of_pow_eq_neg_one {R : Type*} [SeminormedRing R] [NormOneClass R]
+    [NormMulClass R] {x : R} {n : ℕ} (h : x ^ n = -1) (hn : n ≠ 0) : ‖x‖ = 1 :=
+  (pow_eq_one_iff_of_nonneg (norm_nonneg x) hn).mp (by rw [← norm_pow, h, norm_neg, norm_one])
 
 /-- Without the normalisation `‖1‖ = 1`, positive powers under a multiplicative norm satisfy
 `‖x ^ (n + 1)‖ = ‖x‖ ^ (n + 1)`. -/

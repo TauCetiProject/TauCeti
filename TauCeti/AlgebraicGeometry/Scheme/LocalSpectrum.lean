@@ -155,8 +155,7 @@ theorem Hom.isIso_of_isIso_pullback_fromSpecStalk {X Y : Scheme.{u}} (p : X ⟶ 
     let a := pullback.fst p (Y.fromSpecStalk (p x))
     let b := pullback.snd p (Y.fromSpecStalk (p x))
     have : IsIso b := h _
-    have : IsIso (a.stalkMap z) := (ConcreteCategory.isIso_iff_bijective _).mpr
-      ⟨(a.faithfullyFlat_stalkMap z (Flat.stalkMap a z)).injective, a.stalkMap_surjective z⟩
+    have := a.isIso_stalkMap_of_flat_of_isPreimmersion z
     have hc : IsIso ((a ≫ p).stalkMap z) := by
       rw [show a ≫ p = b ≫ Y.fromSpecStalk (p x) from pullback.condition, Hom.stalkMap_comp]
       have hb : IsIso (b.stalkMap z) := (isIso_iff_isIso_stalkMap b).mp inferInstance |>.2 z

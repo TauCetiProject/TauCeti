@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.MetricSpace.GromovHausdorff
+public import TauCeti.Topology.ContinuousMap.Interpolate
 public import TauCeti.Topology.MetricSpace.Length
 import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence
@@ -58,6 +59,10 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * `TauCeti.codingDist_nonneg`, `TauCeti.codingDist_triangle`: `d_g ≥ 0` and the triangle
   inequality for `d_g`.
 * `TauCeti.exists_codingDist_eq_half`: midpoints for `d_g`.
+* `TauCeti.codingDist_smul`: `d_{a g} = a d_g` for `a ≥ 0`.
+* `TauCeti.codingMin_interpolate`: the minima of a piecewise linear function between grid points.
+* `TauCeti.codingDist_interpolate_of_mem_Icc`: `d_g` on a grid interval of a piecewise linear
+  function.
 * `TauCeti.CodedTree.proj_eq_proj_iff`: `p_g s = p_g t` exactly when `d_g(s, t) = 0`.
 * `TauCeti.CodedTree.continuous_proj`: `p_g` is continuous; so `T_g` is compact.
 * `TauCeti.CodedTree.dist_proj`: `dist (p_g s) (p_g t) = d_g(s, t)`.
@@ -81,7 +86,8 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
   module `BGW.ContinuumTrees.CodingRealTree`, theorem `Coding.hasMidpoints`: an earlier
   formalization of midpoints for `d_g`, which finds them from a running interval minimum of `g`
-  rather than from a first or last crossing of `g`.
+  rather than from a first or last crossing of `g`. Its module `BGW.ContinuumTrees.CodingScaling`
+  has the scaling of `d_g`.
 -/
 
 public noncomputable section
@@ -302,6 +308,83 @@ theorem abs_codingDist_sub_codingDist_le (g h : C(I, ℝ)) (s t : I) :
   rw [norm_sub_rev] at hs' ht' h₂
   rw [abs_le, codingDist_def, codingDist_def]
   constructor <;> linarith
+
+/-- `d_g(s, t)` is `|g s - g t|` exactly when `g` is at least the smaller of `g s` and `g t` between
+`s` and `t`; for instance when `g` is monotone or antitone there. -/
+theorem codingDist_eq_abs_sub_iff (g : C(I, ℝ)) {s t : I} :
+    codingDist g s t = |g s - g t| ↔ ∀ r ∈ uIcc s t, min (g s) (g t) ≤ g r := by
+  have hs := codingMin_le g (left_mem_uIcc : s ∈ uIcc s t)
+  have ht := codingMin_le g (right_mem_uIcc : t ∈ uIcc s t)
+  rw [← le_codingMin_iff, codingDist_def]
+  rcases le_total (g s) (g t) with h | h
+  · rw [min_eq_left h, abs_of_nonpos (sub_nonpos.2 h)]
+    constructor <;> intro <;> linarith
+  · rw [min_eq_right h, abs_of_nonneg (sub_nonneg.2 h)]
+    constructor <;> intro <;> linarith
+
+open scoped Pointwise in
+/-- `m_{a g} = a m_g` for `a ≥ 0`. -/
+theorem codingMin_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) (s t : I) :
+    codingMin (a • g) s t = a * codingMin g s t := by
+  have himage : (a • g) '' uIcc s t = a • g '' uIcc s t := by
+    rw [← image_smul, image_image]
+    exact image_congr fun r _ ↦ by rw [smul_apply]
+  rw [codingMin_def, codingMin_def, himage, Real.sInf_smul_of_nonneg ha, smul_eq_mul]
+
+/-- `d_{a g} = a d_g` for `a ≥ 0`. -/
+theorem codingDist_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) (s t : I) :
+    codingDist (a • g) s t = a * codingDist g s t := by
+  simp only [codingDist_def, codingMin_smul ha, smul_apply, smul_eq_mul]
+  ring
+
+/-! ### Piecewise linear coding functions -/
+
+/-- For the linear interpolation of `f 0, …, f n`, the minimum between the grid points `j / n` and
+`k / n` with `j ≤ k` is the least of the terms `f j, …, f k`. -/
+theorem codingMin_interpolate {n j k : ℕ} {f : ℕ → ℝ} {m : ℝ} (h : IsLeast (f '' Icc j k) m)
+    {s t : I} (hs : (n : ℝ) * s = j) (ht : (n : ℝ) * t = k) :
+    codingMin (interpolate n f) s t = m := by
+  obtain ⟨⟨i, hi, rfl⟩, hle⟩ := h
+  have hji : (j : ℝ) ≤ i := by exact_mod_cast hi.1
+  have hik : (i : ℝ) ≤ k := by exact_mod_cast hi.2
+  have hle' : ∀ l ∈ Icc j k, f i ≤ f l := fun l hl ↦ hle (mem_image_of_mem f hl)
+  have hmono {r r' : I} (h : (r : ℝ) ≤ r') : (n : ℝ) * r ≤ n * r' :=
+    mul_le_mul_of_nonneg_left h n.cast_nonneg
+  -- a time between `s` and `t` at which the interpolation takes the value `f i`
+  obtain ⟨r, hr, hri⟩ : ∃ r ∈ uIcc s t, (n : ℝ) * r = i := by
+    rcases n.eq_zero_or_pos with rfl | hn
+    · refine ⟨s, left_mem_uIcc, ?_⟩
+      simp only [Nat.cast_zero, zero_mul] at hs ht ⊢
+      linarith
+    · have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+      have hin : i ≤ n := by
+        have : (i : ℝ) ≤ n := hik.trans (ht ▸ mul_le_of_le_one_right n.cast_nonneg (le_one t))
+        exact_mod_cast this
+      have hr := natCast_mul_projIcc_div hin
+      refine ⟨_, mem_uIcc_of_le ?_ ?_, hr⟩ <;>
+        exact Subtype.coe_le_coe.1 (le_of_mul_le_mul_left (by linarith) hn')
+  refine le_antisymm ?_ ((le_codingMin_iff _).2 fun u hu ↦ ?_)
+  · rw [← interpolate_apply_of_mul_eq f hri]
+    exact codingMin_le _ hr
+  · rcases mem_uIcc.1 hu with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;>
+      exact le_interpolate_apply hle' (by linarith [hmono h₁, hmono h₂])
+        (by linarith [hmono h₁, hmono h₂])
+
+/-- For the linear interpolation of `f 0, …, f n`, the distance `d_g` between two times in the same
+grid interval `[k / n, (k + 1) / n]`: the interpolation has slope `n (f (k + 1) - f k)` there. -/
+theorem codingDist_interpolate_of_mem_Icc {n k : ℕ} (f : ℕ → ℝ) {s t : I}
+    (hs : (n : ℝ) * s ∈ Icc (k : ℝ) (k + 1)) (ht : (n : ℝ) * t ∈ Icc (k : ℝ) (k + 1)) :
+    codingDist (interpolate n f) s t = |(n : ℝ) * s - n * t| * |f (k + 1) - f k| := by
+  have hmono : Monotone fun r : I ↦ (n : ℝ) * r :=
+    (Subtype.val_monotone _).const_mul n.cast_nonneg
+  rw [(codingDist_eq_abs_sub_iff _).2 fun r hrst ↦ ?_]
+  · rw [interpolate_apply_of_mem_Icc f hs, interpolate_apply_of_mem_Icc f ht, ← abs_mul]
+    ring_nf
+  · rw [interpolate_apply_of_mem_Icc f hs, interpolate_apply_of_mem_Icc f ht,
+      interpolate_apply_of_mem_Icc f (uIcc_subset_Icc hs ht (hmono.mapsTo_uIcc hrst)), min_le_iff]
+    rcases mem_uIcc.1 (hmono.mapsTo_uIcc hrst) with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;>
+      rcases le_total (f k) (f (k + 1)) with h | h <;>
+      first | (left; nlinarith) | (right; nlinarith)
 
 /-! ### The coded tree -/
 

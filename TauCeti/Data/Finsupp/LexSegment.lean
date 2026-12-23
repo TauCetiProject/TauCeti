@@ -9,6 +9,7 @@ public import Mathlib.Data.ENat.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Finsupp.Order
 public import TauCeti.Data.Finsupp.Weight
+import TauCeti.Data.Finsupp.Multiset
 
 /-!
 # Lex segments of monomials and their upper shadows
@@ -373,5 +374,21 @@ theorem IsLexSegment.monomialUpShadow [Fintype σ] {L : Finset (σ →₀ ℕ)}
   refine add_single_mem_monomialUpShadow (hL.mem_of_toLex_le hu (by simpa using hdeg') ?_) q
   exact Finsupp.toLex_le_toLex_tsub_single (by rw [hdeg u hu]; omega)
     (fun j hj ↦ le_max' _ _ hj) hwv
+
+omit [LinearOrder σ] in
+/-- In a sequence of finite sets of monomials each containing the upper shadow of the previous one,
+a monomial divisible by a monomial of degree `d` in the `d`-th set belongs to the set of its own
+degree. -/
+theorem mem_of_monomialUpShadow_subset_of_le [DecidableEq σ] [Fintype σ]
+    {L : ℕ → Finset (σ →₀ ℕ)} (hsh : ∀ d, (L d).monomialUpShadow ⊆ L (d + 1))
+    {s c : σ →₀ ℕ} (hsd : s.degree = d) (hs : s ∈ L d) (hsc : s ≤ c) : c ∈ L c.degree := by
+  -- Induct on the quotient `c - s`, multiplying by one variable at a time.
+  have key : s + (c - s) ∈ L (d + (c - s).degree) := by
+    induction c - s using Finsupp.induction_add_single_one with
+    | zero => simpa using hs
+    | add_single_one i t ih =>
+      rw [← add_assoc, map_add, Finsupp.degree_single, ← add_assoc]
+      exact hsh _ (add_single_mem_monomialUpShadow ih i)
+  rwa [add_tsub_cancel_of_le hsc, ← hsd, ← map_add, add_tsub_cancel_of_le hsc] at key
 
 end TauCeti

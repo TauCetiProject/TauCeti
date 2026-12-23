@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Genus
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.RectangularLattice.Genus
 public import TauCeti.Geometry.Manifold.IsManifold.Prod
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Slice
-import TauCeti.Geometry.Manifold.Connected
+import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Intersection
 
 /-!
@@ -182,7 +182,7 @@ theorem intersectionForm_homologyClass_prodMkLeftCurve_eq_zero
     (o : HomologicalOrientation (S × N) (ℂ × ℂ) 4) (p q : N) :
     o.intersectionForm finrank_real_complex_prod rfl (prodMkLeftCurve S p).homologyClass
       (prodMkLeftCurve S q).homologyClass = 0 := by
-  have : Infinite N := infinite_of_nontrivial_model (E := ℂ) (X := N)
+  have : Infinite N := 𝓘(ℝ, ℂ).infinite_of_nontrivial (M := N)
   obtain ⟨r, hr⟩ := exists_ne p
   rw [homologyClass_prodMkLeftCurve q r, ← embeddedCurveClass_range, ← embeddedCurveClass_range]
   refine o.intersectionForm_embeddedCurveClass_eq_zero_of_disjoint finrank_real_complex_prod rfl ?_

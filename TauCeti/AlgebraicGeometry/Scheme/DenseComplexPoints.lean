@@ -10,22 +10,25 @@ public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
+public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 
 /-!
 # Sections and stalks determined by dense complex points
 
-On a reduced scheme `X`, a section over an open `V` is determined by its values at a family of
-complex points whose images are dense: if its germ maps to `0` in `ℂ` at every such point in `V`,
-it is zero. On a reduced scheme `S` with finitely many complex points `ξ i` whose images are dense,
-an element of the stalk at `x` is zero as soon as every map from the stalk to `ℂ` through which
-some `ξ i` factors kills it.
+On a reduced scheme `X`, a section over an open `V` is determined by its values
+(`AlgebraicGeometry.Scheme.Hom.sectionValue`) at a family of complex points whose images are dense.
+On a reduced scheme `S` with finitely many complex points `ξ i` whose images are dense, an element
+of the stalk at `x` is zero as soon as every map from the stalk to `ℂ` through which some `ξ i`
+factors kills it.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.eq_zero_of_stalkClosedPointTo_germ_eq_zero`: a section of a reduced
-  scheme that vanishes at a dense family of complex points is zero.
+* `eventually_mem_imp_specializes`: near a point `x`, the points of a finite set specialise to `x`.
+* `AlgebraicGeometry.Scheme.eq_zero_of_sectionValue_eq_zero`: a section of a reduced scheme whose
+  values at a dense family of complex points vanish is zero.
 * `AlgebraicGeometry.Scheme.stalk_eq_zero_of_forall_spec_comp_eq`: an element of a stalk of a
   reduced scheme killed by the maps to `ℂ` through which finitely many dense complex points factor
   is zero.
@@ -43,28 +46,29 @@ descended from https://github.com/lsernau/grh-lean), file
 
 open CategoryTheory TopologicalSpace IsLocalRing Limits
 
+/-- Near a point `x`, the points of a finite set `C` specialise to `x`. -/
+theorem eventually_mem_imp_specializes {X : Type*} [TopologicalSpace X] {C : Set X}
+    (hC : C.Finite) (x : X) : ∀ᶠ a in nhds x, a ∈ C → a ⤳ x :=
+  eventually_nhdsWithin_iff.mp <| Disjoint.eventually_nhdsWithin_specializes
+    (Filter.disjoint_cofinite_right.mpr ⟨C, self_mem_nhdsWithin, hC⟩)
+
 namespace AlgebraicGeometry.Scheme
 
 variable {X : Scheme.{0}} {W : Type*}
 
 /-- **A section is determined by its values at dense complex points.** On a reduced scheme `X`,
-let `φ w` be complex points whose images are dense. A section `g` over an open `V` whose germ maps
-to `0` in `ℂ` at every `φ w` lying in `V` is zero. -/
-theorem eq_zero_of_stalkClosedPointTo_germ_eq_zero [IsReduced X]
+let `φ w` be complex points whose images are dense. A section `g` over an open `V` whose value at
+every `φ w` is `0` is zero. -/
+theorem eq_zero_of_sectionValue_eq_zero [IsReduced X]
     {φ : W → (Spec (.of ℂ) ⟶ X)} (hφ : Dense (Set.range fun w ↦ φ w (closedPoint ℂ)))
-    {V : X.Opens} (g : Γ(X, V))
-    (hg : ∀ (w : W) (hw : φ w (closedPoint ℂ) ∈ V),
-      stalkClosedPointTo (φ w) (X.presheaf.germ V _ hw g) = 0) :
+    {V : X.Opens} (g : Γ(X, V)) (hg : ∀ w, (φ w).sectionValue g = 0) :
     g = 0 := by
-  rw [← basicOpen_eq_bot_iff]
-  by_contra hne
-  -- Some `φ w` lies in the open set where `g` is a unit; there the image of `g` in `ℂ` is a unit.
-  obtain ⟨_, hy, w, rfl⟩ := hφ.inter_open_nonempty _ (X.basicOpen g).isOpen
-    ((X.basicOpen g).ne_bot_iff_nonempty.1 hne)
-  obtain ⟨hw, hu⟩ := (X.mem_basicOpen'' g _).1 hy
-  have := hu.map (stalkClosedPointTo (φ w)).hom
-  rw [hg w hw] at this
-  exact not_isUnit_zero this
+  refine X.eq_zero_of_evaluation_eq_zero_on_dense g hφ ?_
+  rintro _ ⟨w, rfl⟩ hw
+  have := hg w
+  rw [Hom.sectionValue_eq_descResidueField_evaluation (φ w) hw] at this
+  exact (X.descResidueField (stalkClosedPointTo (φ w))).hom.injective
+    (this.trans (map_zero _).symm)
 
 /-- A point `f` of `S` with values in a local ring whose closed point specialises to `x` factors
 through the spectrum of the stalk at `x`. -/
@@ -84,23 +88,22 @@ theorem stalk_eq_zero_of_forall_spec_comp_eq {S : Scheme.{0}} [IsReduced S] {J :
       Spec.map ψ ≫ S.fromSpecStalk x = ξ i → ψ a = 0) :
     a = 0 := by
   obtain ⟨U, hxU, f, rfl⟩ := S.presheaf.exists_germ_eq a
-  -- Remove from `U` the closures of the finitely many points `ξ i` that do not specialise to `x`.
-  let C : Set S := {y | y ∈ Set.range (fun i ↦ ξ i (closedPoint ℂ)) ∧ ¬ y ⤳ x}
-  have hC : C.Finite := (Set.finite_range _).subset fun _ hy ↦ hy.1
-  let V : S.Opens := U ⊓ ⟨⋂ y ∈ C, (closure {y})ᶜ,
-    hC.isOpen_biInter fun _ _ ↦ isClosed_closure.isOpen_compl⟩
-  have hxV : x ∈ V :=
-    ⟨hxU, Set.mem_iInter₂.2 fun y hy hxy ↦ hy.2 (specializes_iff_mem_closure.2 hxy)⟩
+  -- Shrink `U` to a neighbourhood of `x` in which the points `ξ i` specialise to `x`.
+  obtain ⟨O, hO, hOo, hxO⟩ := eventually_nhds_iff.1
+    (eventually_mem_imp_specializes (Set.finite_range fun i ↦ ξ i (closedPoint ℂ)) x)
+  let V : S.Opens := U ⊓ ⟨O, hOo⟩
+  have hxV : x ∈ V := ⟨hxU, hxO⟩
   let g : Γ(S, V) := S.presheaf.map (homOfLE inf_le_left).op f
-  -- At a point `ξ i` of `V`, which specialises to `x`, the germ of `g` maps to `ψ (germ f) = 0`.
+  -- At a point `ξ i` of `V`, which specialises to `x`, the value of `g` is `ψ (germ f) = 0`.
   have hg : g = 0 := by
-    refine eq_zero_of_stalkClosedPointTo_germ_eq_zero hξ g fun i hi ↦ ?_
-    have hspec : ξ i (closedPoint ℂ) ⤳ x := by
-      by_contra hns
-      exact Set.mem_iInter₂.1 hi.2 _ ⟨⟨i, rfl⟩, hns⟩ (subset_closure rfl)
-    have := h i _ (spec_stalkSpecializes_comp_fromSpecStalk (ξ i) hspec)
-    rwa [CommRingCat.comp_apply, TopCat.Presheaf.germ_stalkSpecializes_apply,
-      ← TopCat.Presheaf.germ_res_apply S.presheaf (homOfLE inf_le_left) _ hi] at this
+    refine eq_zero_of_sectionValue_eq_zero hξ g fun i ↦ ?_
+    by_cases hi : ξ i (closedPoint ℂ) ∈ V
+    · have hspec : ξ i (closedPoint ℂ) ⤳ x := hO _ hi.2 ⟨i, rfl⟩
+      have := h i _ (spec_stalkSpecializes_comp_fromSpecStalk (ξ i) hspec)
+      rw [Hom.sectionValue_of_apply_closedPoint_mem _ hi, CommRingCat.comp_apply]
+      rwa [CommRingCat.comp_apply, TopCat.Presheaf.germ_stalkSpecializes_apply,
+        ← TopCat.Presheaf.germ_res_apply S.presheaf (homOfLE inf_le_left) _ hi] at this
+    · exact Hom.sectionValue_of_apply_closedPoint_notMem _ hi g
   rw [← TopCat.Presheaf.germ_res_apply S.presheaf (homOfLE inf_le_left) _ hxV]
   change S.presheaf.germ V x hxV g = 0
   rw [hg, map_zero]
@@ -111,10 +114,9 @@ theorem isReduced_pullback_fromSpecStalk {A S : Scheme.{0}} [IsReduced A] (z : A
     IsReduced (pullback z (S.fromSpecStalk s)) := by
   have (p : (pullback z (S.fromSpecStalk s) : Scheme.{0})) :
       _root_.IsReduced ((pullback z (S.fromSpecStalk s)).presheaf.stalk p) := by
-    let f := pullback.fst z (S.fromSpecStalk s)
-    let e := RingEquiv.ofBijective (f.stalkMap p).hom
-      ⟨(f.faithfullyFlat_stalkMap p (Flat.stalkMap f p)).injective, f.stalkMap_surjective p⟩
-    exact isReduced_of_injective e.symm.toRingHom e.symm.injective
+    have := (pullback.fst z (S.fromSpecStalk s)).isIso_stalkMap_of_flat_of_isPreimmersion p
+    exact isReduced_of_injective (inv ((pullback.fst z (S.fromSpecStalk s)).stalkMap p)).hom
+      (ConcreteCategory.bijective_of_isIso _).injective
   exact isReduced_of_isReduced_stalk _
 
 /-- Let `x w` be complex points of `A` with dense images, over finitely many points of `S`, and
@@ -134,12 +136,9 @@ theorem dense_range_lift_fromSpecStalk {A S : Scheme.{0}} (z : A ⟶ S)
   have h_spec : z (π y) ⤳ s := by
     have := (Pullback.range_fst z (S.fromSpecStalk s)).subset (Set.mem_range_self y)
     simpa [range_fromSpecStalk] using this
-  have h_near : ∀ᶠ a in nhds (π y), z a ∈ C → z a ⤳ s := by
-    have h_disj : Disjoint (nhdsWithin s C) Filter.cofinite :=
-      Filter.disjoint_cofinite_right.mpr ⟨C, self_mem_nhdsWithin, h_finite⟩
-    exact (z.continuous.tendsto (π y)).eventually
-      ((eventually_nhdsWithin_iff.mp
-        h_disj.eventually_nhdsWithin_specializes).filter_mono (specializes_iff_nhds.1 h_spec))
+  have h_near : ∀ᶠ a in nhds (π y), z a ∈ C → z a ⤳ s :=
+    (z.continuous.tendsto (π y)).eventually
+      ((eventually_mem_imp_specializes h_finite s).filter_mono (specializes_iff_nhds.1 h_spec))
   refine (((mem_closure_iff_frequently.1 (hx (π y))).and_eventually h_near).mono ?_).mem_closure
   rintro _ ⟨⟨w, rfl⟩, hw⟩
   have hw_spec : (x w ≫ z) (closedPoint ℂ) ⤳ s := hw ⟨w, rfl⟩
