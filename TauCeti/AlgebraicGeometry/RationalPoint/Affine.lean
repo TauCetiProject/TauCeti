@@ -27,13 +27,17 @@ monoidal category `Over (Spec R)`, as for the points of group schemes over `Spec
 
 * `AlgebraicGeometry.Scheme.Hom.pointsEquivAlgHom`: for affine `X`, the points of `X` over
   `Spec R` are the characters of `Γ(X, ⊤)`.
+* `AlgebraicGeometry.Scheme.Hom.specPointsEquivAlgHom`: for affine `X` and an `R`-algebra `C`,
+  the morphisms `Spec C ⟶ X` over `Spec R` are the `R`-algebra homomorphisms
+  `Γ(X, ⊤) →ₐ[R] C`.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.pointsEquivAlgHom_apply`: the character attached to a point pulls
   back functions along it.
-* `AlgebraicGeometry.Scheme.Hom.pointsEquivAlgHom_symm_apply_left`: the point attached to a
-  character `φ` is `Spec φ`.
+* `AlgebraicGeometry.Scheme.Hom.pointsEquivAlgHom_symm_apply_left` and
+  `AlgebraicGeometry.Scheme.Hom.specPointsEquivAlgHom_symm_apply_left`: the point attached to an
+  algebra homomorphism `φ` is `Spec φ`.
 -/
 
 public section
@@ -108,6 +112,46 @@ theorem Scheme.Hom.pointsEquivAlgHom_symm_apply_left (f : X ⟶ Spec (.of R)) [I
     ((f.pointsEquivAlgHom hf).symm φ).left =
       Spec.map (CommRingCat.ofHom (φ : Γ(X, ⊤) →+* R)) ≫ X.isoSpec.inv := by
   rw [Scheme.Hom.pointsEquivAlgHom, Equiv.symm_trans_apply]
+  exact congr($(TauCeti.AlgebraicGeometry.coe_specOverHomEquivAlgHom_symm_apply φ) ≫
+    X.isoSpec.inv)
+
+/-- **The points of an affine scheme over `Spec R` with values in an `R`-algebra.** Let
+`f : X ⟶ Spec R` be a morphism from an affine scheme, and give `Γ(X, ⊤)` the `R`-algebra
+structure of the map of global sections of `f` (the hypothesis `hf`). For an `R`-algebra `C`, the
+morphisms `Spec C ⟶ X` over `Spec R` are the `R`-algebra homomorphisms `Γ(X, ⊤) →ₐ[R] C`. This is
+`TauCeti.AlgebraicGeometry.specOverHomEquivAlgHom`, read through `X ≅ Spec Γ(X, ⊤)`. -/
+noncomputable def Scheme.Hom.specPointsEquivAlgHom (f : X ⟶ Spec (.of R)) [IsAffine X]
+    [Algebra R Γ(X, ⊤)]
+    (hf : algebraMap R Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom)
+    (C : Type u) [CommRing C] [Algebra R C] :
+    (Over.mk (Spec.algebraMap R C) ⟶ Over.mk f) ≃ (Γ(X, ⊤) →ₐ[R] C) :=
+  -- `f` is the spectrum of its map of global sections, read through `X ≅ Spec Γ(X, ⊤)`
+  have e : f = X.isoSpec.hom ≫ Spec.algebraMap R Γ(X, ⊤) := by
+    rw [Spec.algebraMap, hf, CommRingCat.ofHom_hom, Spec.map_comp, Scheme.isoSpec_hom,
+      ← Scheme.toSpecΓ_naturality_assoc, toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
+  ({ toFun x := ⟨x.left ≫ X.isoSpec.hom, by
+       rw [Scheme.Hom.isOver_iff, specOverSpec_over, specOverSpec_over]
+       simpa [Spec.algebraMap, e] using Over.w x⟩
+     invFun g := Over.homMk (g.val ≫ X.isoSpec.inv) (by
+       have := g.property
+       rw [Scheme.Hom.isOver_iff, specOverSpec_over, specOverSpec_over] at this
+       simp [Spec.algebraMap, e] at this ⊢
+       simp [this])
+     left_inv x := by ext1; simp
+     right_inv g := by ext1; simp } :
+    (Over.mk (Spec.algebraMap R C) ⟶ Over.mk f) ≃ {g : Spec (.of C) ⟶ Spec Γ(X, ⊤) //
+      g.IsOver (Spec (.of R))}).trans TauCeti.AlgebraicGeometry.specOverHomEquivAlgHom
+
+/-- The point attached to an `R`-algebra homomorphism `φ : Γ(X, ⊤) →ₐ[R] C` is `Spec φ`, read
+through `X ≅ Spec Γ(X, ⊤)`. -/
+@[simp]
+theorem Scheme.Hom.specPointsEquivAlgHom_symm_apply_left (f : X ⟶ Spec (.of R)) [IsAffine X]
+    [Algebra R Γ(X, ⊤)]
+    (hf : algebraMap R Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom)
+    (C : Type u) [CommRing C] [Algebra R C] (φ : Γ(X, ⊤) →ₐ[R] C) :
+    ((f.specPointsEquivAlgHom hf C).symm φ).left =
+      Spec.map (CommRingCat.ofHom (φ : Γ(X, ⊤) →+* C)) ≫ X.isoSpec.inv := by
+  rw [Scheme.Hom.specPointsEquivAlgHom, Equiv.symm_trans_apply]
   exact congr($(TauCeti.AlgebraicGeometry.coe_specOverHomEquivAlgHom_symm_apply φ) ≫
     X.isoSpec.inv)
 
