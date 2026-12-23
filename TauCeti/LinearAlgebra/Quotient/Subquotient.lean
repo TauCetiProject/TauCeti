@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
@@ -38,6 +39,9 @@ which elaborating the quotient directly fails instance search, such as the cyclo
 * `Submodule.Subquotient.mk_eq_mk_iff`: two elements of `p` have the same class exactly when their
   difference lies in `q`.
 * `Submodule.Subquotient.subsingleton_iff`: the subquotient `p / q` is zero exactly when `p ≤ q`.
+* `Submodule.Subquotient.exact_map_id_map_id`: for `r ≤ q ≤ p`, the sequence
+  `q / r → p / r → p / q` is exact; `Submodule.Subquotient.map_injective_iff` and
+  `Submodule.Subquotient.map_surjective_iff` complete it to a short exact sequence.
 * `Submodule.annihilator_subquotient`: the annihilator of `p / q` is the colon ideal of `q` and `p`,
   for any ring of scalars acting compatibly.
 * `Submodule.infSubquotientEquivOfLeSup`: if `q ≤ p ≤ q ⊔ t`, then `(p ⊓ t) / (q ⊓ t) ≃ p / q`.
@@ -155,6 +159,21 @@ theorem map_surjective_iff :
     refine ⟨Quotient.mk ⟨x, hx⟩, ?_⟩
     rw [map_mk, eq_comm, mk_eq_mk_iff]
     simpa [← he] using ha
+
+/-- **Exactness of nested subquotients**: for `r ≤ q ≤ p`, the sequence `q / r → p / r → p / q` of
+maps induced by the identity is exact at `p / r`. -/
+theorem exact_map_id_map_id {r : Submodule R M} (hqp : q ≤ p) (hrq : r ≤ q) :
+    Function.Exact (map (p := q) (q := r) (p' := p) (q' := r) LinearMap.id hqp le_rfl)
+      (map (p := p) (q := r) (p' := p) (q' := q) LinearMap.id le_rfl hrq) := by
+  intro z
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
+  rw [map_mk, mk_eq_zero_iff]
+  constructor
+  · exact fun hx ↦ ⟨Quotient.mk ⟨x, hx⟩, by simp [map_mk]⟩
+  · rintro ⟨w, hw⟩
+    obtain ⟨y, rfl⟩ := Quotient.mk_surjective _ w
+    rw [map_mk, mk_eq_mk_iff] at hw
+    simpa using q.sub_mem y.property (hrq hw)
 
 end Subquotient
 
