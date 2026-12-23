@@ -863,11 +863,11 @@ namespace TauCeti
 
 variable {n : ℕ} [NeZero n] {I : Ideal A}
 
-/-- **Lifting relative transitivity by one rank**, the first step of Bass–Milnor–Serre Lemma 8.9:
-if `A` has stable range at most `n` and every vector of `Um(A, I)` of length `n` is the first
-column of a matrix of `GL_n(A, I)`, then every vector `v` of `Um(A, I)` of length `n + 1` is the
-first column of `L(a, y) e_{n,0}(vₙ)` for some `a ∈ GL_n(A, I)` and some `y` with entries in
-`I`; moreover `vₙ` lies in `I`. -/
+/-- **First column of a unimodular vector under stable range**, the first step of
+Bass–Milnor–Serre Lemma 8.9: if `A` has stable range at most `n` and every vector of `Um(A, I)` of
+length `n` is the first column of a matrix of `GL_n(A, I)`, then every vector `v` of `Um(A, I)` of
+length `n + 1` is the first column of `L(a, y) e_{n,0}(vₙ)` for some `a ∈ GL_n(A, I)` and some `y`
+with entries in `I`; moreover `vₙ` lies in `I`. -/
 theorem HasStableRangeLE.exists_leftCornerGL_mul_transvectionUnit_apply_zero_eq
     (hA : HasStableRangeLE A n)
     (htrans : ∀ v ∈ I.relUnimodular (0 : Fin n),
