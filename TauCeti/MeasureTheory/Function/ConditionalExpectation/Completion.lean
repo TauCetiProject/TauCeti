@@ -85,8 +85,9 @@ theorem condExp_completion (hm : m ≤ m₀) :
   swap
   · have hc : @condExp Ω E m (eventuallyMeasurableSpace m₀ (ae μ)) _ _ μ.completion f = 0 :=
       condExp_of_not_integrable fun h ↦ by
-        have h' := aestronglyMeasurable_eventuallyMeasurableSpace_iff.1 h.aestronglyMeasurable
-        exact hf h'
+        obtain ⟨g, hg, hfg⟩ := h.aestronglyMeasurable
+        exact hf <| aestronglyMeasurable_eventuallyMeasurableSpace_iff.1
+          ⟨g, hg, hfg.filter_mono μ.ae_completion.ge⟩
     rw [hc, condExp_of_not_integrable fun h ↦ hf h.aestronglyMeasurable]
   by_cases hσ : SigmaFinite (μ.trim hm)
   · have h := MeasurePreserving.condExp_comap (mα := eventuallyMeasurableSpace m₀ (ae μ))
@@ -115,8 +116,9 @@ theorem condExp_eventuallyMeasurableSpace_completion (hm : m ≤ m₀) :
   let ν : @Measure Ω (eventuallyMeasurableSpace m₀ (ae μ)) := μ.completion
   have hce := condExp_ae_eq_of_forall_exists_ae_eq (μ := ν) (f := f)
     (m₁ := m) (m₂ := eventuallyMeasurableSpace m (ae μ))
-    le_eventuallyMeasurableSpace hle (fun _ hs => hs)
-  exact hce.trans (condExp_completion hm)
+    le_eventuallyMeasurableSpace hle
+    fun _ ⟨t, ht, hst⟩ => ⟨t, ht, hst.filter_mono μ.ae_completion.le⟩
+  exact (hce.filter_mono μ.ae_completion.ge).trans (condExp_completion hm)
 
 /-- Adjoining ambient null sets does not change the almost everywhere measurable `Lᵖ` classes
 with values in a complete normed space. This holds at every exponent and needs no finiteness

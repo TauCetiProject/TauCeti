@@ -290,7 +290,7 @@ private theorem exists_partition_le_and_le (hs : MeasurableSet s)
       fun _ => (hδ k).1.ne'
   refine ⟨fun p => D p.1 ∩ t p.1 p.2, fun p => (MeasurableSet.disjointed hSm p.1).inter
     (ht_meas p.1 p.2), ?_, ?_, ?_⟩
-  · exact pairwise_disjoint_inter_prod (disjoint_disjointed S) ht_disj
+  · exact (disjoint_disjointed S).disjoint_inter_prod ht_disj
   · refine Subset.antisymm (iUnion_subset fun p => inter_subset_left.trans
       ((hDS p.1).trans inter_subset_left)) fun x hx => ?_
     obtain ⟨k, hk⟩ := hcover _ (mem_image_of_mem _ hx)

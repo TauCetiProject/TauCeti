@@ -12,10 +12,8 @@ import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.CurveAction.Basic
 import TauCeti.MeasureTheory.Function.IntervalStep.CellAverage
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
-import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Analysis.Sobolev.WeakDeriv.WeakLimit
 
@@ -372,7 +370,7 @@ private theorem exists_rotheScheme_bound (hab : a < b) {N : ℕ} (hN : 0 < N)
       rw [show a + (k + 1) * h - (a + k * h) = h by ring, abs_of_pos hh])
     (fun k _ v ↦ hx k v) hk
   have hB0 : B 0 = A a := by simp [B]
-  have hG (k : ℕ) (hk : k ≤ N) := sum_mul_norm_intervalCellAverage_sq_le hg hk
+  have hG (k : ℕ) (hk : k ≤ N) := sum_mul_norm_intervalCellAverage_sq_le hg.norm.integrable_sq hk
   have hA0 : 0 ≤ A a v₀ v₀ := (by positivity : (0 : ℝ) ≤ α * ‖v₀‖ ^ 2).trans
     (hA a (left_mem_Icc.2 hab.le) v₀)
   have hexp (k : ℕ) (hk : k ≤ N) := one_add_pow_le_exp hα hL hab.le (a := a) (b := b) hk

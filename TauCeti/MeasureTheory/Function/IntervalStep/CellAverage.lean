@@ -254,9 +254,10 @@ theorem mul_norm_intervalCellAverage_sq_le {g : ℝ → E} {a h : ℝ} (hh : 0 <
   rwa [setAverage_eq, hvol, ← intervalIntegral.integral_of_le hpq,
     ← intervalIntegral.integral_of_le hpq, ← intervalCellAverage_def] at hJ
 
-/-- The cellwise average is a contraction in `L²(a, b)`. For `N = 0` it is `0`. -/
+/-- The cellwise average is a contraction in `L²(a, b)`. For `N = 0` it is `0`. Only `‖g‖ ^ 2` has
+to be integrable; `g` need not be measurable. -/
 theorem integral_norm_intervalStepAverage_sq_le {a b : ℝ} (N : ℕ) {g : ℝ → E}
-    (hg : MemLp g 2 (volume.restrict (Ioo a b))) :
+    (hg : IntegrableOn (fun s ↦ ‖g s‖ ^ 2) (Ioo a b)) :
     ∫ t in Ioo a b, ‖intervalStepAverage g a ((b - a) / N) t‖ ^ 2 ≤ ∫ t in Ioo a b, ‖g t‖ ^ 2 := by
   have hnn : 0 ≤ ∫ t in Ioo a b, ‖g t‖ ^ 2 := integral_nonneg fun _ ↦ sq_nonneg _
   rcases N.eq_zero_or_pos with rfl | hN
@@ -264,21 +265,19 @@ theorem integral_norm_intervalStepAverage_sq_le {a b : ℝ} (N : ℕ) {g : ℝ �
   rcases le_or_gt b a with hab | hab
   · simp [Ioo_eq_empty hab.not_gt]
   have hh : 0 < (b - a) / N := div_pos (sub_pos.2 hab) (Nat.cast_pos.2 hN)
-  have hg2 : IntegrableOn (fun s ↦ ‖g s‖ ^ 2) (Ioo a b) :=
-    (memLp_two_iff_integrable_sq_norm hg.aestronglyMeasurable).1 hg
   rw [integral_Ioo_eq_sum_intervalIntegral_cell hab hN fun k hk ↦
-    hg2.intervalIntegrable_cell hab.le hk]
+    hg.intervalIntegrable_cell hab.le hk]
   simp only [intervalStepAverage]
   rw [integral_Ioo_comp_intervalCellIndex hab hN
     (fun n ↦ ‖intervalCellAverage g a ((b - a) / N) (n - 1)‖ ^ 2)]
   refine Finset.sum_le_sum fun k hk ↦ ?_
   simpa using mul_norm_intervalCellAverage_sq_le hh
-    (hg2.intervalIntegrable_cell hab.le (Finset.mem_range.1 hk))
+    (hg.intervalIntegrable_cell hab.le (Finset.mem_range.1 hk))
 
 /-- `∑_{j < k} h ‖avg_j g‖² ≤ ∫ ‖g‖²` for the cells `j < k ≤ N` of the partition into `N` cells
 of length `h`. -/
 theorem sum_mul_norm_intervalCellAverage_sq_le {a b : ℝ} {N : ℕ}
-    {g : ℝ → E} (hg : MemLp g 2 (volume.restrict (Ioo a b))) {k : ℕ} (hk : k ≤ N) :
+    {g : ℝ → E} (hg : IntegrableOn (fun s ↦ ‖g s‖ ^ 2) (Ioo a b)) {k : ℕ} (hk : k ≤ N) :
     ∑ j ∈ Finset.range k, (b - a) / N * ‖intervalCellAverage g a ((b - a) / N) j‖ ^ 2 ≤
       ∫ t in Ioo a b, ‖g t‖ ^ 2 := by
   have hnn : 0 ≤ ∫ t in Ioo a b, ‖g t‖ ^ 2 := integral_nonneg fun _ ↦ sq_nonneg _
@@ -363,7 +362,8 @@ private theorem integral_norm_intervalStepAverage_sub_sq_le [CompleteSpace E] {a
       simp only [Pi.sub_apply]
       abel
   refine hle.trans (mul_le_mul_of_nonneg_left (add_le_add_three
-    (integral_norm_intervalStepAverage_sq_le N hgφ) ?_ (le_of_eq ?_)) (by norm_num))
+    (integral_norm_intervalStepAverage_sq_le N hgφ.norm.integrable_sq) ?_ (le_of_eq ?_))
+    (by norm_num))
   · have hpt : ∀ t ∈ Ioo a b, ‖intervalStepAverage φ a h t - φ t‖ ^ 2 ≤ η ^ 2 := fun t ht ↦ by
       refine pow_le_pow_left₀ (norm_nonneg _) (norm_intervalStepAverage_sub_le hφc ht hN
         fun s hs hst ↦ ?_) 2

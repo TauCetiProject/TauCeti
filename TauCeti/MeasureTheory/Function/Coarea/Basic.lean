@@ -327,7 +327,7 @@ private theorem exists_partition_le_and_le (hs : MeasurableSet s)
     exists_partition_approximatesLinearOn_of_hasFDerivWithinAt f (S j) (fderiv ℝ f)
       (fun x hx ↦ (hd x hx.1).hasFDerivAt.hasFDerivWithinAt) δ fun A ↦ (hδpos A).ne'
   refine ⟨fun p ↦ S p.1 ∩ t p.1 p.2, fun p ↦ (hSm p.1).inter (ht_meas p.1 p.2), ?_, ?_, ?_⟩
-  · exact pairwise_disjoint_inter_prod hSd ht_disj
+  · exact hSd.disjoint_inter_prod ht_disj
   · refine Subset.antisymm (iUnion_subset fun p ↦ inter_subset_left.trans inter_subset_left)
       fun x hx ↦ ?_
     obtain ⟨j, hj⟩ := exists_mem_Ico_zpow
