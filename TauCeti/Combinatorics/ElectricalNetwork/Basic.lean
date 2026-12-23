@@ -285,8 +285,10 @@ theorem weight_induce_le (S : Set V) (x : S)
 the induced network `N.induce S` equals its weight in `N`. -/
 theorem weight_induce_of_forall_mem (S : Set V) (x : S)
     (h : ∀ y, 0 < N.cond x.val y → y ∈ S) :
-    (N.induce S).weight x = N.weight x.val :=
-  TauCeti.finsum_comp_eq_of_injective Subtype.val_injective (N.cond x.val) fun y hy =>
+    (N.induce S).weight x = N.weight x.val := by
+  rw [weight_def, weight_def]
+  simp only [induce_cond]
+  exact TauCeti.finsum_comp_eq_of_injective Subtype.val_injective (N.cond x.val) fun y hy =>
     le_antisymm (not_lt.mp fun hpos => hy ⟨⟨y, h y hpos⟩, rfl⟩) (N.nonneg x.val y)
 
 /-- A network is locally finite when every vertex has finitely many vertices at positive
@@ -311,8 +313,12 @@ theorem IsLocallyFiniteNetwork.finite_adj {N : ElectricalNetwork V} (hlf : N.IsL
 /-- The induced network of a locally finite network is locally finite. -/
 theorem IsLocallyFiniteNetwork.induce {N : ElectricalNetwork V} (hlf : N.IsLocallyFiniteNetwork)
     (S : Set V) :
-    (N.induce S).IsLocallyFiniteNetwork := fun x =>
-  Function.HasFiniteSupport.comp_of_injective (f := N.cond x.val) Subtype.val_injective (hlf x.val)
+    (N.induce S).IsLocallyFiniteNetwork := fun x => by
+  have h : (N.induce S).cond x = N.cond x.val ∘ Subtype.val :=
+    funext fun y => N.induce_cond S x y
+  rw [h]
+  exact Function.HasFiniteSupport.comp_of_injective (f := N.cond x.val) Subtype.val_injective
+    (hlf x.val)
 
 variable [Fintype V]
 

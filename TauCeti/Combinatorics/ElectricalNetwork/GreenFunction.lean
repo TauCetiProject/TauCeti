@@ -37,8 +37,7 @@ variable {V : Type*} [Fintype V] [MeasurableSpace V] [MeasurableSingletonClass V
   {N : ElectricalNetwork V} {a z : V}
 
 omit [Fintype V] in
-/-- On a finite network, every vertex is positive recurrent, even in a disconnected network, and
-vertices of weight zero are absorbing. -/
+/-- On a finite network every vertex is positive recurrent, even in a disconnected network. -/
 theorem isPositiveRecurrent_walk [Finite V] (N : ElectricalNetwork V) (a : V) :
     N.walk.IsPositiveRecurrent a := by
   cases nonempty_fintype V

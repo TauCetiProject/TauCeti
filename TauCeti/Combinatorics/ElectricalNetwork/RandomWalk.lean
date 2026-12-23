@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Harmonic
-public import TauCeti.Combinatorics.ElectricalNetwork.Weight
 public import TauCeti.Data.ENNReal.Weights
 public import TauCeti.Probability.Kernel.Invariance
 public import TauCeti.Probability.Kernel.Reachability
@@ -90,6 +89,14 @@ theorem walkPMF_of_tsum_ne_zero_of_ne_top {x : V} (h0 : ∑' y, ENNReal.ofReal (
     N.walkPMF x = PMF.normalize (fun y => ENNReal.ofReal (N.cond x y)) h0 htop :=
   dite_eq_left ⟨h0, htop⟩
 
+/-- When the `ℝ≥0∞`-sum of the conductances at `x` is nonzero and finite, the transition
+probability from `x` to `y` is `c x y / ∑' z, c x z` in `ℝ≥0∞`. -/
+theorem walkPMF_apply_of_tsum_ne_zero_of_ne_top {x : V}
+    (h0 : ∑' z, ENNReal.ofReal (N.cond x z) ≠ 0)
+    (htop : ∑' z, ENNReal.ofReal (N.cond x z) ≠ ∞) (y : V) :
+    N.walkPMF x y = ENNReal.ofReal (N.cond x y) * (∑' z, ENNReal.ofReal (N.cond x z))⁻¹ := by
+  rw [N.walkPMF_of_tsum_ne_zero_of_ne_top h0 htop, PMF.normalize_apply]
+
 /-- When the `ℝ≥0∞`-sum of the conductances at `x` vanishes, the walk stays at `x`. -/
 @[simp]
 theorem walkPMF_of_tsum_eq_zero {x : V} (h : ∑' y, ENNReal.ofReal (N.cond x y) = 0) :
@@ -102,6 +109,20 @@ theorem walkPMF_of_tsum_eq_top {x : V} (h : ∑' y, ENNReal.ofReal (N.cond x y) 
     N.walkPMF x = PMF.pure x :=
   dite_eq_right fun h' => h'.2 h
 
+/-- If `N.cond x` has finite support, the `ℝ≥0∞`-sum of the conductances at `x` is
+`ENNReal.ofReal (N.weight x)`. -/
+theorem tsum_ofReal_cond_eq_ofReal_weight {N : ElectricalNetwork V} {x : V}
+    (hfin : (Function.support (N.cond x)).Finite) :
+    ∑' y, ENNReal.ofReal (N.cond x y) = ENNReal.ofReal (N.weight x) := by
+  rw [← ENNReal.ofReal_tsum_of_nonneg (N.nonneg x) (summable_of_hasFiniteSupport hfin),
+    tsum_eq_finsum hfin, weight_def]
+
+/-- In a locally finite network, the `ℝ≥0∞`-sum of the conductances at every vertex is finite. -/
+theorem IsLocallyFiniteNetwork.tsum_ofReal_cond_ne_top {N : ElectricalNetwork V}
+    (hlf : N.IsLocallyFiniteNetwork) (x : V) :
+    ∑' y, ENNReal.ofReal (N.cond x y) ≠ ∞ :=
+  (tsum_ofReal_cond_eq_ofReal_weight (hlf x)).trans_ne ENNReal.ofReal_ne_top
+
 /-- From a vertex of positive weight the walk moves to `y` with probability `c x y / c x`. A
 positive weight forces `N.cond x` to have finite support, so no finiteness hypothesis is needed. -/
 @[simp]
@@ -111,7 +132,7 @@ theorem walkPMF_apply {x : V} (hx : 0 < N.weight x) (y : V) :
     (hasFiniteSupport_of_finsum_ne_zero (f := N.cond x) (N.weight_def x ▸ hx.ne'))
   have h0 : ∑' z, ENNReal.ofReal (N.cond x z) ≠ 0 := by
     rw [hsum, ENNReal.ofReal_ne_zero_iff]; exact hx
-  rw [N.walkPMF_of_tsum_ne_zero_of_ne_top h0 (hsum ▸ ENNReal.ofReal_ne_top), PMF.normalize_apply,
+  rw [N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 (hsum ▸ ENNReal.ofReal_ne_top),
     hsum, ENNReal.ofReal_div_of_pos hx, div_eq_mul_inv]
 
 /-- From a vertex of weight zero with finitely many nonzero conductances (automatic on a finite
@@ -165,12 +186,11 @@ theorem walk_apply_of_weight_eq_zero {x : V} (hx : N.weight x = 0)
 type), the walk steps to `y` with positive probability when `c x y > 0`. -/
 theorem walk_apply_singleton_pos {x y : V} (hxy : 0 < N.cond x y)
     (htop : ∑' z, ENNReal.ofReal (N.cond x z) ≠ ∞ := by
-      exact (tsum_ofReal_cond_eq_ofReal_weight (Set.toFinite _)).trans_ne ENNReal.ofReal_ne_top) :
+      exact IsLocallyFiniteNetwork.tsum_ofReal_cond_ne_top (isLocallyFiniteNetwork_of_finite _) _) :
     0 < N.walk x {y} := by
   have h0 : ∑' z, ENNReal.ofReal (N.cond x z) ≠ 0 := fun h =>
     (ENNReal.ofReal_pos.2 hxy).ne' (tsum_eq_zero_iff.1 h y)
-  rw [walk_apply_singleton_eq_walkPMF, N.walkPMF_of_tsum_ne_zero_of_ne_top h0 htop,
-    PMF.normalize_apply]
+  rw [walk_apply_singleton_eq_walkPMF, N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop]
   exact ENNReal.mul_pos (ENNReal.ofReal_pos.2 hxy).ne' (ENNReal.inv_ne_zero.2 htop)
 
 /-- If the conductances at every vertex have finite `ℝ≥0∞`-sum (automatic on a finite vertex
@@ -178,8 +198,7 @@ type), a vertex reaches, for the walk, every vertex joined to it by a walk in th
 network. -/
 theorem reaches_walk_of_reachable {x y : V} (h : N.graph.Reachable x y)
     (htop : ∀ z, ∑' w, ENNReal.ofReal (N.cond z w) ≠ ∞ := by
-      exact fun _ =>
-        (tsum_ofReal_cond_eq_ofReal_weight (Set.toFinite _)).trans_ne ENNReal.ofReal_ne_top) :
+      exact IsLocallyFiniteNetwork.tsum_ofReal_cond_ne_top (isLocallyFiniteNetwork_of_finite _)) :
     N.walk.Reaches x y := by
   rw [SimpleGraph.reachable_iff_reflTransGen] at h
   induction h with
@@ -194,11 +213,17 @@ the walk is irreducible with respect to the counting measure, that is, every ver
 vertex. -/
 theorem isIrreducible_walk (hN : N.graph.Preconnected)
     (htop : ∀ z, ∑' w, ENNReal.ofReal (N.cond z w) ≠ ∞ := by
-      exact fun _ =>
-        (tsum_ofReal_cond_eq_ofReal_weight (Set.toFinite _)).trans_ne ENNReal.ofReal_ne_top) :
+      exact IsLocallyFiniteNetwork.tsum_ofReal_cond_ne_top (isLocallyFiniteNetwork_of_finite _)) :
     Kernel.IsIrreducible Measure.count N.walk :=
   Kernel.isIrreducible_count_iff_forall_reaches.2 fun x y =>
     N.reaches_walk_of_reachable (hN x y) htop
+
+/-- On a locally finite preconnected network, the random walk is irreducible with respect to the
+counting measure. -/
+theorem IsLocallyFiniteNetwork.isIrreducible_walk {N : ElectricalNetwork V}
+    (hlf : N.IsLocallyFiniteNetwork) (hN : N.graph.Preconnected) :
+    Kernel.IsIrreducible Measure.count N.walk :=
+  N.isIrreducible_walk hN hlf.tsum_ofReal_cond_ne_top
 
 variable [Fintype V]
 
