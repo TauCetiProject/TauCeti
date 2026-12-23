@@ -37,7 +37,7 @@ variable {Λ k : Type*} [CommRing Λ] [Field k] [Algebra Λ k]
 power is the determinant ratio. -/
 theorem Lift.twistEquiv_symm_mem_fixedDetLifts_iff (ρ : Lift ρbar A)
     (ν : PrincipalUnitCharacter G A) :
-    (twistEquiv ν.val ν.property.1 (ν.charTwist_eq ρbar)).symm ρ ∈ fixedDetLifts ρbar χ A ↔
+    (twistEquiv ν.val ν.property.1 (ν.charTwist_eq_self ρbar)).symm ρ ∈ fixedDetLifts ρbar χ A ↔
       ∀ g, ν.val g ^ Fintype.card n =
         GeneralLinearGroup.det (ρ g) / Units.map (algebraMap Λ A.obj.left) (χ g) := by
   rw [mem_fixedDetLifts_iff]
@@ -53,7 +53,8 @@ theorem Lift.existsUnique_twistEquiv_symm_mem_fixedDetLifts (ρ : Lift ρbar A)
     (hχ : IsLocallyConstant ((Units.map (algebraMap Λ A.obj.left : Λ →* A.obj.left)).comp χ))
     (hred : ∀ g, GeneralLinearGroup.det (ρbar g) = Units.map (algebraMap Λ k) (χ g)) :
     ∃! μ : PrincipalUnitCharacter G A,
-      (twistEquiv μ.val μ.property.1 (μ.charTwist_eq ρbar)).symm ρ ∈ fixedDetLifts ρbar χ A := by
+      (twistEquiv μ.val μ.property.1 (μ.charTwist_eq_self ρbar)).symm ρ ∈
+        fixedDetLifts ρbar χ A := by
   let I := maximalIdeal A.obj.left
   let δ := (GeneralLinearGroup.det.comp ρ.toMonoidHom) /
     ((Units.map (algebraMap Λ A.obj.left : Λ →* A.obj.left)).comp χ)
@@ -87,11 +88,12 @@ variable (hn : (Fintype.card n : k) ≠ 0)
 include hn hχ hred in
 private theorem bijective_twist_fixedDetLifts :
     Function.Bijective (fun x : fixedDetLifts ρbar χ A × PrincipalUnitCharacter G A ↦
-      Lift.twist x.2.val x.2.property.1 (x.2.charTwist_eq ρbar) x.1.val) := by
+      Lift.twist x.2.val x.2.property.1 (x.2.charTwist_eq_self ρbar) x.1.val) := by
   rw [Function.bijective_iff_existsUnique]
   intro ρ
   obtain ⟨μ, hμ, hu⟩ := ρ.existsUnique_twistEquiv_symm_mem_fixedDetLifts hn hχ hred
-  let e (ν : PrincipalUnitCharacter G A) := Lift.twistEquiv ν.val ν.property.1 (ν.charTwist_eq ρbar)
+  let e (ν : PrincipalUnitCharacter G A) :=
+    Lift.twistEquiv ν.val ν.property.1 (ν.charTwist_eq_self ρbar)
   refine ⟨(⟨(e μ).symm ρ, hμ⟩, μ),
     by simpa only [e, Lift.twistEquiv_apply] using (e μ).apply_symm_apply ρ, ?_⟩
   rintro ⟨σ, ν⟩ hσ
@@ -114,14 +116,14 @@ noncomputable def fixedDetLiftTwistEquiv
 -- of a round trip first would prevent the generic equivalence cancellation rules from firing.
 theorem fixedDetLiftTwistEquiv_apply (x : fixedDetLifts ρbar χ A × PrincipalUnitCharacter G A) :
     fixedDetLiftTwistEquiv hn hχ hred x =
-      Lift.twist x.2.val x.2.property.1 (x.2.charTwist_eq ρbar) x.1.val :=
+      Lift.twist x.2.val x.2.property.1 (x.2.charTwist_eq_self ρbar) x.1.val :=
   (rfl)
 
 include hn hχ hred in
 private theorem bijective_twist_fixedDetStrictClass :
     Function.Bijective (fun x :
       (fixedDetStrictClassFunctor Λ ρbar χ).obj A × PrincipalUnitCharacter G A ↦
-        StrictClass.twist x.2.val x.2.property.1 (x.2.charTwist_eq ρbar) x.1.val) := by
+        StrictClass.twist x.2.val x.2.property.1 (x.2.charTwist_eq_self ρbar) x.1.val) := by
   let e := fixedDetLiftTwistEquiv hn hχ hred
   constructor
   · rintro ⟨⟨c, hc⟩, μ⟩ ⟨⟨d, hd⟩, ν⟩ h
@@ -142,7 +144,7 @@ private theorem bijective_twist_fixedDetStrictClass :
     obtain ⟨⟨σ, μ⟩, rfl⟩ := e.surjective ρ
     exact ⟨(⟨StrictClass.mk σ.val, StrictClass.mk_mem_fixedDetStrictClassFunctor_obj_iff.mpr
       σ.property⟩, μ), by simpa only [e, fixedDetLiftTwistEquiv_apply] using
-        StrictClass.twist_mk μ.val μ.property.1 (μ.charTwist_eq ρbar) σ.val⟩
+        StrictClass.twist_mk μ.val μ.property.1 (μ.charTwist_eq_self ρbar) σ.val⟩
 
 /-- The determinant splitting on strict classes. No scalar centralizer condition is needed. -/
 noncomputable def fixedDetStrictClassTwistEquiv
@@ -155,7 +157,7 @@ noncomputable def fixedDetStrictClassTwistEquiv
 theorem fixedDetStrictClassTwistEquiv_apply
     (x : (fixedDetStrictClassFunctor Λ ρbar χ).obj A × PrincipalUnitCharacter G A) :
     fixedDetStrictClassTwistEquiv hn hχ hred x =
-      StrictClass.twist x.2.val x.2.property.1 (x.2.charTwist_eq ρbar) x.1.val :=
+      StrictClass.twist x.2.val x.2.property.1 (x.2.charTwist_eq_self ρbar) x.1.val :=
   (rfl)
 
 /-- The character coordinate is the principal root of the determinant ratio. -/
@@ -185,7 +187,7 @@ theorem fixedDetLiftTwistEquiv_symm_snd_eq_iff (ρ : Lift ρbar A)
 /-- The fixed-determinant coordinate is the inverse twist by the character coordinate. -/
 theorem fixedDetLiftTwistEquiv_symm_fst (ρ : Lift ρbar A) :
     let x := (fixedDetLiftTwistEquiv hn hχ hred).symm ρ
-    x.1.val = (Lift.twistEquiv x.2.val x.2.property.1 (x.2.charTwist_eq ρbar)).symm ρ := by
+    x.1.val = (Lift.twistEquiv x.2.val x.2.property.1 (x.2.charTwist_eq_self ρbar)).symm ρ := by
   dsimp only
   rw [Equiv.eq_symm_apply, Lift.twistEquiv_apply, ← fixedDetLiftTwistEquiv_apply hn hχ hred,
     Equiv.apply_symm_apply]

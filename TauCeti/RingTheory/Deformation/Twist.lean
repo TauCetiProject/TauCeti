@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CharTwist
-public import TauCeti.RingTheory.Deformation.FixedDeterminant
+public import TauCeti.RingTheory.Deformation.FixedDeterminant.Basic
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroTrace
@@ -326,14 +326,14 @@ variable {A B : ArtinLocalAlg Λ k}
 
 /-- The reduction of a principal-unit character is trivial. -/
 @[simp]
-theorem augmentation_comp (μ : PrincipalUnitCharacter G A) :
+theorem augmentation_comp_eq_one (μ : PrincipalUnitCharacter G A) :
     (Units.map (A.augmentation : A.obj.left →* k)).comp μ.val = 1 :=
   MonoidHom.ext fun g ↦ ArtinLocalAlg.mem_principalUnitGroup_maximalIdeal_iff.mp (μ.property.2 g)
 
 /-- A principal-unit character leaves every residual representation unchanged. -/
-theorem charTwist_eq (μ : PrincipalUnitCharacter G A) (ρbar : G →* GL n k) :
+theorem charTwist_eq_self (μ : PrincipalUnitCharacter G A) (ρbar : G →* GL n k) :
     ((Units.map (A.augmentation : A.obj.left →* k)).comp μ.val).charTwist ρbar = ρbar := by
-  rw [μ.augmentation_comp, MonoidHom.charTwist_one]
+  rw [μ.augmentation_comp_eq_one, MonoidHom.charTwist_one]
 
 /-- Push a principal-unit character forward along a coefficient map. -/
 def map (f : A ⟶ B) (μ : PrincipalUnitCharacter G A) : PrincipalUnitCharacter G B := by

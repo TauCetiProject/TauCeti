@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.CompactlyGenerated.Basic
-public import TauCeti.RingTheory.Deformation.FixedDeterminant
+public import TauCeti.RingTheory.Deformation.FixedDeterminant.Basic
 public import TauCeti.RingTheory.Deformation.Restriction
 
 /-!
