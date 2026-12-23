@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
@@ -114,6 +115,31 @@ theorem frobeniusSubOne_apply (m : M.carrier) : M.frobeniusSubOne m = M.frobeniu
 theorem mem_ker_frobeniusSubOne {m : M.carrier} :
     m ∈ LinearMap.ker M.frobeniusSubOne ↔ M.frobenius m = m := by
   rw [LinearMap.mem_ker, frobeniusSubOne_apply, sub_eq_zero]
+
+section Constants
+
+open scoped ModuleCat.Algebra
+
+variable {k : Type*} [CommRing k] [Algebra k S]
+  (hσ : ∀ t, σ (algebraMap k S t) = algebraMap k S t)
+
+/-- The Frobenius differential over any base ring whose image is fixed by the shift. -/
+noncomputable def frobeniusSubOneOfAlgebra : Module.End k M.carrier where
+  toFun := M.frobeniusSubOne
+  map_add' := map_add _
+  map_smul' t x := M.frobeniusSubOne.map_smul ⟨algebraMap k S t, hσ t⟩ x
+
+@[simp]
+theorem frobeniusSubOneOfAlgebra_apply (m : M.carrier) :
+    M.frobeniusSubOneOfAlgebra hσ m = M.frobenius m - m :=
+  M.frobeniusSubOne_apply m
+
+/-- Restricting the differential to constants preserves the fixed-vector criterion. -/
+theorem mem_ker_frobeniusSubOneOfAlgebra {m : M.carrier} :
+    m ∈ LinearMap.ker (M.frobeniusSubOneOfAlgebra hσ) ↔ M.frobenius m = m :=
+  M.mem_ker_frobeniusSubOne
+
+end Constants
 
 end frobeniusSubOne
 

@@ -26,8 +26,8 @@ Thus the integral-slope recurrences apply at the chosen root `p` of `q`.
   every nonzero slope, without assumptions on the order or norm of the dilation.
 * For a complete field and contracting root, `difference_pureNormalForm_bijective`
   gives vanishing of both groups at positive slope. At negative slope `-d/r`,
-  `pureNormalFormCokerEquiv` identifies the cokernel with `d` scalar coefficients.
-* `finrank_ker_eq_finrank_coker_difference_pureNormalForm_zero` gives equality of
+  `pureNormalFormNegCokerEquiv` identifies the cokernel with `d` scalar coefficients.
+* `finrank_ker_eq_finrank_quotient_range_difference_pureNormalForm_zero` gives equality of
   the two finite dimensions at slope zero, including resonances.
 
 ## References
@@ -128,7 +128,7 @@ theorem difference_pureNormalForm_injective (ha : a ≠ 0) :
       (monomialMulRescaleSub_injective p hd _)
 
 /-- The cokernel in slope `-d/r` has one free scalar for each exponent below `d`. -/
-def pureNormalFormCokerEquiv [CompleteSpace 𝕜] (h : ‖(p : 𝕜)‖ < 1) {d : ℕ} (hd : 0 < d) :
+def pureNormalFormNegCokerEquiv [CompleteSpace 𝕜] (h : ‖(p : 𝕜)‖ < 1) {d : ℕ} (hd : 0 < d) :
     ((pureNormalForm q r p hp (-(d : ℤ)) c).carrier ⧸
       LinearMap.range (difference q (pureNormalForm q r p hp (-(d : ℤ)) c))) ≃ₗ[𝕜]
       (Fin d → 𝕜) :=
@@ -140,29 +140,29 @@ def pureNormalFormCokerEquiv [CompleteSpace 𝕜] (h : ‖(p : 𝕜)‖ < 1) {d 
 /-- The obstructions are the coefficients of the unique polynomial `P` of degree less than
 `d` for which `c u^d x - P` belongs to the image of `σ_p - c u^d`, reading `x` as a germ in `u`. -/
 @[simp]
-theorem pureNormalFormCokerEquiv_mk [CompleteSpace 𝕜]
+theorem pureNormalFormNegCokerEquiv_mk [CompleteSpace 𝕜]
     (h : ‖(p : 𝕜)‖ < 1) {d : ℕ} (hd : 0 < d)
     (x : (pureNormalForm q r p hp (-(d : ℤ)) c).carrier) (i : Fin d) :
-    pureNormalFormCokerEquiv q r p hp c h hd (Submodule.Quotient.mk x) i =
+    pureNormalFormNegCokerEquiv q r p hp c h hd (Submodule.Quotient.mk x) i =
       ((rescaleSubMonomialEquiv p h hd (Matrix.GeneralLinearGroup.scalar Unit c)).symm
         (fun _ ↦ coordinate (0 : 𝕜) ^ d * algebraMap 𝕜 K c.val *
           pureNormalFormGermEquiv q r p hp (-(d : ℤ)) c x)).2 i () := by
-  rw [pureNormalFormCokerEquiv, LinearEquiv.trans_apply, LinearMap.cokerEquivOfComp_mk,
+  rw [pureNormalFormNegCokerEquiv, LinearEquiv.trans_apply, LinearMap.cokerEquivOfComp_mk,
     LinearEquiv.trans_apply, polynomialDegreeLTEquivQuotientRange_symm_apply_mk,
     out_apply, LinearEquiv.piCongrRight_apply, LinearEquiv.funUnique_apply]
 
 /-- A tuple of obstruction coordinates is represented by its polynomial divided by
 `c u^d` in the ramified coordinate. -/
 @[simp]
-theorem pureNormalFormCokerEquiv_symm_apply [CompleteSpace 𝕜]
+theorem pureNormalFormNegCokerEquiv_symm_apply [CompleteSpace 𝕜]
     (h : ‖(p : 𝕜)‖ < 1) {d : ℕ} (hd : 0 < d) (v : Fin d → 𝕜) :
-    (pureNormalFormCokerEquiv q r p hp c h hd).symm v =
+    (pureNormalFormNegCokerEquiv q r p hp c h hd).symm v =
       Submodule.Quotient.mk ((pureNormalFormGermEquiv q r p hp (-(d : ℤ)) c).symm
         ((coordinate (0 : 𝕜) ^ d * algebraMap 𝕜 K c.val)⁻¹ *
           ∑ i : Fin d, v i • coordinate (0 : 𝕜) ^ (i : ℕ))) := by
   rw [LinearEquiv.symm_apply_eq]
   funext i
-  rw [pureNormalFormCokerEquiv_mk, LinearEquiv.apply_symm_apply,
+  rw [pureNormalFormNegCokerEquiv_mk, LinearEquiv.apply_symm_apply,
     mul_inv_cancel_left₀ (by simp [coordinate_ne_zero])]
   let C := Matrix.GeneralLinearGroup.scalar Unit c
   have he := rescaleSubMonomialEquiv_symm_apply p h hd C 0 (fun j _ ↦ v j)
@@ -175,11 +175,11 @@ theorem pureNormalFormCokerEquiv_symm_apply [CompleteSpace 𝕜]
   exact congrArg (fun z ↦ z.2 i ()) he.symm
 
 /-- The cokernel dimension for slope `-d/r` and rank `r` is `d`. -/
-theorem finrank_coker_difference_pureNormalForm [CompleteSpace 𝕜]
+theorem finrank_quotient_range_difference_pureNormalForm_neg [CompleteSpace 𝕜]
     (h : ‖(p : 𝕜)‖ < 1) {d : ℕ} (hd : 0 < d) :
     Module.finrank 𝕜 ((pureNormalForm q r p hp (-(d : ℤ)) c).carrier ⧸
       LinearMap.range (difference q (pureNormalForm q r p hp (-(d : ℤ)) c))) = d := by
-  rw [(pureNormalFormCokerEquiv q r p hp c h hd).finrank_eq, Module.finrank_fintype_fun_eq_card,
+  rw [(pureNormalFormNegCokerEquiv q r p hp c h hd).finrank_eq, Module.finrank_fintype_fun_eq_card,
     Fintype.card_fin]
 
 /-- In slope zero the kernel is the product of the resonant coefficient kernels. -/
@@ -255,7 +255,7 @@ theorem finiteDimensional_ker_difference_pureNormalForm_zero (h : ¬ IsOfFinOrde
   exact FiniteDimensional.of_injective e.toLinearMap e.injective
 
 /-- The slope-zero cokernel is finite-dimensional for a contracting dilation. -/
-theorem finiteDimensional_coker_difference_pureNormalForm_zero [CompleteSpace 𝕜]
+theorem finiteDimensional_quotient_range_difference_pureNormalForm_zero [CompleteSpace 𝕜]
     (h : ‖(p : 𝕜)‖ < 1) :
     FiniteDimensional 𝕜 ((pureNormalForm q r p hp 0 c).carrier ⧸
       LinearMap.range (difference q (pureNormalForm q r p hp 0 c))) := by
@@ -263,7 +263,7 @@ theorem finiteDimensional_coker_difference_pureNormalForm_zero [CompleteSpace �
   exact FiniteDimensional.of_injective e.toLinearMap e.injective
 
 /-- The Euler characteristic vanishes in slope zero. -/
-theorem finrank_ker_eq_finrank_coker_difference_pureNormalForm_zero [CompleteSpace 𝕜]
+theorem finrank_ker_eq_finrank_quotient_range_difference_pureNormalForm_zero [CompleteSpace 𝕜]
     (h : ‖(p : 𝕜)‖ < 1) :
     Module.finrank 𝕜 (LinearMap.ker (difference q (pureNormalForm q r p hp 0 c))) =
     Module.finrank 𝕜 ((pureNormalForm q r p hp 0 c).carrier ⧸
