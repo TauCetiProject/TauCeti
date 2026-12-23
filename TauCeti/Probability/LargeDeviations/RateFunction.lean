@@ -308,11 +308,9 @@ theorem HasLDP.smul (h : HasLDP l ε μ I) {c : ι → ℝ≥0∞} {κ : ℝ}
   have hJeq : J = fun x => ((I x : EReal) + ((-κ : ℝ) : EReal)).toENNReal := by
     ext x
     rw [EReal.coe_neg, ← sub_eq_add_neg, ← hJ, EReal.toENNReal_coe]
-  refine ⟨hJeq ▸ EReal.continuous_toENNReal.comp_lowerSemicontinuous
-    ((continuous_coe_ennreal_ereal.comp_lowerSemicontinuous h.lowerSemicontinuous
-      fun _ _ => EReal.coe_ennreal_le_coe_ennreal_iff.2).add' lowerSemicontinuous_const
-      fun x => EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _)))
-    fun _ _ => EReal.toENNReal_le_toENNReal, fun G hG => ?_, fun F hF => ?_⟩
+  have hJlsc : LowerSemicontinuous J :=
+    hJeq ▸ h.lowerSemicontinuous.toENNReal_coe_add lowerSemicontinuous_const
+  refine ⟨hJlsc, fun G hG => ?_, fun F hF => ?_⟩
   · rw [hlog, EReal.liminf_add_of_right_tendsto hc (.inr (EReal.coe_ne_top κ))
       (.inr (EReal.coe_ne_bot κ)), hinf]
     exact add_le_add (h.lower_bound G hG) le_rfl

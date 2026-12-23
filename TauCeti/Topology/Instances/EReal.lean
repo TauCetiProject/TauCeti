@@ -40,6 +40,9 @@ semicontinuity lemmas for `EReal`-valued families:
   limits is defined.
 * `LowerSemicontinuous.ereal_add`: sums of lower semicontinuous extended-real functions are lower
   semicontinuous.
+* `LowerSemicontinuous.toENNReal_coe_add`: truncating to `ℝ≥0∞` the sum of a lower
+  semicontinuous `ℝ≥0∞`-valued function and a lower semicontinuous extended-real function keeps it
+  lower semicontinuous.
 * `LowerSemicontinuousOn.ereal_sub_coe`: subtracting an upper semicontinuous real function from a
   lower semicontinuous extended-real function preserves lower semicontinuity on a set.
 * `LowerSemicontinuousOn.exists_forall_coe_le`: an extended-real function lower semicontinuous on
@@ -245,6 +248,17 @@ theorem LowerSemicontinuous.ereal_add {X : Type*} [TopologicalSpace X] {f g : X 
     simp [h] at hy
   exact LowerSemicontinuousAt.add' (hf x) (hg x)
     (EReal.continuousAt_add (.inr hgbot) (.inl hfbot)) y hy
+
+/-- Adding a lower semicontinuous extended-real function to a lower semicontinuous
+`ℝ≥0∞`-valued function and truncating the sum back to `ℝ≥0∞` gives a lower semicontinuous
+function. -/
+theorem LowerSemicontinuous.toENNReal_coe_add {X : Type*} [TopologicalSpace X] {f : X → ENNReal}
+    {g : X → EReal} (hf : LowerSemicontinuous f) (hg : LowerSemicontinuous g) :
+    LowerSemicontinuous fun x ↦ ((f x : EReal) + g x).toENNReal :=
+  EReal.continuous_toENNReal.comp_lowerSemicontinuous
+    ((continuous_coe_ennreal_ereal.comp_lowerSemicontinuous hf
+      fun _ _ ↦ EReal.coe_ennreal_le_coe_ennreal_iff.2).ereal_add hg)
+    fun _ _ ↦ EReal.toENNReal_le_toENNReal
 
 /-- Subtracting an upper semicontinuous real function from a lower semicontinuous extended-real
 function preserves lower semicontinuity on a set. -/

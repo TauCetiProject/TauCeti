@@ -147,13 +147,9 @@ theorem lowerSemicontinuous_tiltedRate (hI : LowerSemicontinuous I)
     rw [tiltedRate_def, hc, EReal.coe_sub, sub_eq_add_neg, sub_eq_add_neg, add_assoc,
       add_comm (-(F x : EReal))]
   rw [hsum]
-  exact EReal.continuous_toENNReal.comp_lowerSemicontinuous
-    ((continuous_coe_ennreal_ereal.comp_lowerSemicontinuous hI
-      fun _ _ => EReal.coe_ennreal_le_coe_ennreal_iff.2).add'
-      ((continuous_coe_real_ereal.comp (continuous_sub_left c)).comp_upperSemicontinuous_antitone
-        hF fun _ _ h => EReal.coe_le_coe_iff.2 (sub_le_sub_left h c))
-      fun x => EReal.continuousAt_add (Or.inr (EReal.coe_ne_bot _)) (Or.inr (EReal.coe_ne_top _)))
-    fun _ _ => EReal.toENNReal_le_toENNReal
+  exact hI.toENNReal_coe_add
+    ((continuous_coe_real_ereal.comp (continuous_sub_left c)).comp_upperSemicontinuous_antitone
+      hF fun _ _ h => EReal.coe_le_coe_iff.2 (sub_le_sub_left h c))
 
 /-- For a good rate function `I` that is finite somewhere and an upper semicontinuous `F` bounded
 above, the tilted rate is good: its sublevel sets are closed subsets of sublevel sets of `I`. -/
