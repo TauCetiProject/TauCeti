@@ -71,7 +71,7 @@ theorem formalCurveSpan_fatPoint :
 /-- The differential of `ε` is not zero, so the tangent space of `Spec k[ε]` is not zero. -/
 theorem kernelPointDifferential_eps_ne_zero :
     (fatPoint k).kernelPointDifferential DualNumber.eps ≠ 0 :=
-  AlgHom.kernelPointDifferential_ne_zero_of_dualNumber (AlgHom.id k _) (fun _ ↦ rfl) (by simp)
+  AlgHom.kernelPointDifferential_ne_zero_of_dualNumber (AlgHom.id k _) (by simp) (by simp)
     fun h ↦ by simpa using congrArg TrivSqZeroExt.snd h
 
 end FatPoint
@@ -121,12 +121,10 @@ theorem exists_mem_formalCurveDerivatives_axis [DecidableEq σ]
     (hi : MvPolynomial.aeval (Pi.single i X : σ → k⟦X⟧) f = 0) :
     ∃ v ∈ formalCurveDerivatives k (Spec (.of (HypersurfaceRing f))) (origin h0).kernelPoint,
       ∀ j, v ((origin h0).kernelPointDifferential (coord f j)) = (Pi.single i 1 : σ → k) j := by
-  let g : HypersurfaceRing f →ₐ[k] k :=
-    { (constantCoeff (R := k)).comp (solution _ hi).toRingHom with commutes' := by simp }
-  have hg (a : HypersurfaceRing f) : g a = constantCoeff (solution _ hi a) := rfl
-  obtain ⟨v, hv, h⟩ := exists_mem_formalCurveDerivatives_kernelPoint (solution _ hi) <|
-    DFunLike.congr_fun <| eq_origin h0 (g := g) fun j ↦ by
-      rcases eq_or_ne j i with rfl | hj <;> simp [*]
+  have hg : (constantCoeffAlgHom k).comp (solution _ hi) = origin h0 := eq_origin h0 fun j ↦ by
+    rcases eq_or_ne j i with rfl | hj <;> simp [*]
+  obtain ⟨v, hv, h⟩ := exists_mem_formalCurveDerivatives_kernelPoint (ρ := origin h0)
+    (solution _ hi) fun a ↦ by rw [← hg, AlgHom.comp_apply, constantCoeffAlgHom_apply]
   refine ⟨v, hv, fun j ↦ ?_⟩
   rw [h, solution_coord]
   rcases eq_or_ne j i with rfl | hj <;> simp [*]
@@ -273,10 +271,11 @@ theorem formalCurveSpan_surface_ne_top :
   -- `x ↦ ε`, `y ↦ 0`, `z ↦ 0` is a first-order curve on which `x` does not vanish.
   have hε : MvPolynomial.aeval (Pi.single 0 DualNumber.eps : Fin 3 → DualNumber k)
       (surface k) = 0 := by simp [pow_two]
+  have hg : (TrivSqZeroExt.fstHom k k k).comp (solution _ hε) = surfaceOrigin k :=
+    eq_origin _ fun j ↦ by fin_cases j <;> simp
   have hx : (surfaceOrigin k).kernelPointDifferential (coord _ 0) ≠ 0 :=
     AlgHom.kernelPointDifferential_ne_zero_of_dualNumber (solution _ hε)
-      (DFunLike.congr_fun <| eq_origin _ (g := (TrivSqZeroExt.fstHom k k k).comp (solution _ hε))
-        fun j ↦ by fin_cases j <;> simp)
+      (fun a ↦ by rw [← hg, AlgHom.comp_apply, TrivSqZeroExt.fstHom_apply])
       (by simp) fun h ↦ by simpa using congrArg TrivSqZeroExt.snd h
   refine hx ((Module.forall_dual_apply_eq_zero_iff k _).mp fun v ↦ ?_)
   exact (mem_formalCurveSpan_surface_iff k).mp (h ▸ Submodule.mem_top)

@@ -76,18 +76,16 @@ theorem tangentMap_apply_toCotangent (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x 
 @[simp]
 theorem tangentMap_id {x : X} (h : (𝟙 X : X ⟶ X) x = x) :
     tangentMap k (𝟙 X) h = LinearMap.id := by
-  refine LinearMap.ext fun v ↦ LinearMap.ext fun w ↦ ?_
-  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ w
-  simp
+  simp only [tangentMap_eq_dualMap, stalkAlgHom_id, AlgHom.cotangentSpaceMap_id,
+    LinearMap.dualMap_id]
 
 /-- **Chain rule.** The tangent map of a composite is the composite of the tangent maps. -/
 theorem tangentMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) [f.IsOver (Spec (.of k))]
     [g.IsOver (Spec (.of k))] {x : X} {y : Y} {z : Z} (hf : f x = y) (hg : g y = z)
     (h : (f ≫ g) x = z) :
     (f ≫ g).tangentMap k h = g.tangentMap k hg ∘ₗ f.tangentMap k hf := by
-  refine LinearMap.ext fun v ↦ LinearMap.ext fun w ↦ ?_
-  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ w
-  simp [stalkAlgHom_comp k f g hf hg h]
+  simp only [tangentMap_eq_dualMap, stalkAlgHom_comp k f g hf hg h, AlgHom.cotangentSpaceMap_comp,
+    LinearMap.dualMap_comp_dualMap]
 
 /-- The tangent map is injective at a point where the stalk map is surjective, for instance at
 every point of the source of a closed immersion. -/

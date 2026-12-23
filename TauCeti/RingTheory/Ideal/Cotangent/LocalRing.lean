@@ -245,7 +245,7 @@ theorem exists_algHom_dualNumber_eq_inr {k A : Type*} [Field k] [CommRing A] [Is
       map_add' a b := by simp only [map_add]
       map_smul' a b := by
         rw [map_smul, ρ.smul_cotangent_ker, map_smul, map_smul, RingHom.coe_coe] }
-  have ho : (Algebra.ofId k k).comp ρ = ρ := AlgHom.ext fun _ ↦ rfl
+  have ho : (Algebra.ofId k k).comp ρ = ρ := by rw [Algebra.ofId_self, AlgHom.id_comp]
   refine ⟨TauCeti.tangentDualLift ho l, fun a ↦ ?_⟩
   have ha : (a : A) ∈ RingHom.ker (ρ : A →+* k) := hρ.ge a.property
   have hl : l ⟨a, ha⟩ = v ((maximalIdeal A).toCotangent a) := by
@@ -293,7 +293,9 @@ theorem _root_.AlgHom.cotangentSpaceMap_bijective {k A B : Type*} [CommRing k] [
   let σ : A ≃+* B := .ofBijective (φ : A →+* B) hφ
   have h : ⇑(cotangentSpaceMap (φ : A →+* B)) = cotangentSpaceEquiv σ := funext fun v ↦ by
     rw [← LinearEquiv.coe_toLinearMap, cotangentSpaceEquiv_toLinearMap]
-    exact cotangentSpaceMap_congr_apply (RingHom.ext fun _ ↦ rfl) v
+    exact cotangentSpaceMap_congr_apply (RingHom.ext fun a ↦ by
+      rw [RingHom.coe_coe σ]
+      exact (RingEquiv.ofBijective_apply _ hφ a).symm) v
   rw [φ.coe_cotangentSpaceMap, h]
   exact (cotangentSpaceEquiv σ).bijective
 

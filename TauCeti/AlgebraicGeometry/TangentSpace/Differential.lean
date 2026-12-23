@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.DualNumber
 public import TauCeti.AlgebraicGeometry.TangentSpace.Affine
 public import TauCeti.AlgebraicGeometry.TangentSpace.Map
+import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.Basic
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Differentials of functions at a rational point of an affine scheme
@@ -137,14 +139,14 @@ vanish on some first-order curve `ψ : A → k[ε]` through `ρ`. -/
 theorem kernelPointDifferential_ne_zero_of_dualNumber {ρ : A →ₐ[k] k} (ψ : A →ₐ[k] DualNumber k)
     (hψ : ∀ a, (ψ a).fst = ρ a) {a : A} (ha : ρ a = 0) (hψa : ψ a ≠ 0) :
     ρ.kernelPointDifferential a ≠ 0 := by
-  rw [Ne, kernelPointDifferential_eq_zero_iff, ha, map_zero, sub_zero, pow_two]
-  have hle : RingHom.ker (ρ : A →+* k) * RingHom.ker (ρ : A →+* k) ≤
-      RingHom.ker (ψ : A →+* DualNumber k) := Ideal.mul_le.mpr fun b hb c hc ↦ by
-    have hb' : (ψ b).fst = 0 := (hψ b).trans (RingHom.mem_ker.mp hb)
-    have hc' : (ψ c).fst = 0 := (hψ c).trans (RingHom.mem_ker.mp hc)
-    rw [RingHom.mem_ker, map_mul]
-    ext <;> simp [hb', hc']
-  exact fun h ↦ hψa (RingHom.mem_ker.mp (hle h))
+  rw [Ne, kernelPointDifferential_eq_zero_iff, ha, map_zero, sub_zero]
+  have hle : RingHom.ker (ρ : A →+* k) ≤
+      (TrivSqZeroExt.kerIdeal k k).comap (ψ : A →+* DualNumber k) := fun b hb ↦
+    RingHom.mem_ker.mpr ((hψ b).trans (RingHom.mem_ker.mp hb))
+  intro h
+  have h2 := Ideal.map_mem_pow_of_le_comap _ hle h
+  rw [TrivSqZeroExt.kerIdeal_sq, Ideal.mem_bot] at h2
+  exact hψa h2
 
 /-- Every cotangent vector of `Spec A` at the rational point `ρ` is the differential of a
 function. -/

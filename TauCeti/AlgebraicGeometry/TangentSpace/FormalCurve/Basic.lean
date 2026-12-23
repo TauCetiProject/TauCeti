@@ -172,38 +172,38 @@ theorem exists_formalCurve_stalkAlgHom_eq (φ : X.presheaf.stalk x →ₐ[k] k�
       (h : γ (formalDiscOrigin k) = x),
       (formalDiscStalkEquiv k).toAlgHom.comp (γ.stalkAlgHom k h) = φ := by
   let f : X.presheaf.stalk x ⟶ .of k⟦X⟧ := CommRingCat.ofHom φ.toRingHom
-  have : IsLocalHom f.hom := by
+  have hf : IsLocalHom f.hom := by
     rw [show f.hom = φ.toRingHom from CommRingCat.hom_ofHom _]
     exact ⟨fun a ha ↦ isUnit_of_map_unit φ a ha⟩
-  let γ : Spec (.of k⟦X⟧) ⟶ X := Spec.map f ≫ X.fromSpecStalk x
-  have hf : Spec.map f (formalDiscOrigin k) = closedPoint (X.presheaf.stalk x) := by
-    rw [formalDiscOrigin_eq_closedPoint]
-    exact Spec_closedPoint
-  have h : γ (formalDiscOrigin k) = x :=
-    (Scheme.Hom.comp_apply ..).trans
-      ((congrArg (X.fromSpecStalk x) hf).trans X.fromSpecStalk_closedPoint)
+  let e := SpecToEquivOfLocalRing X (.of k⟦X⟧)
+  let γ : Spec (.of k⟦X⟧) ⟶ X := e.symm ⟨x, f, hf⟩
+  -- Pulling germs back along `γ` recovers `x` and `f`, by the inverse law of the correspondence.
+  obtain ⟨h₁, h₂⟩ := SpecToEquivOfLocalRing_eq_iff.mp (e.apply_symm_apply ⟨x, f, hf⟩)
   have hγ : γ.IsOver (Spec (.of k)) := ⟨by
-    rw [Category.assoc, Scheme.fromSpecStalk_comp_over, ← Spec.map_comp, specOverSpec_over]
+    rw [show γ = Spec.map f ≫ X.fromSpecStalk x from SpecToEquivOfLocalRing_symm_apply ..,
+      Category.assoc, Scheme.fromSpecStalk_comp_over, ← Spec.map_comp, specOverSpec_over]
     -- The composite of `CommRingCat.ofHom (algebraMap k _)` with `f` is, by definition, `ofHom` of
     -- the composite ring homomorphism. `CommRingCat.ofHom_comp` does not rewrite here, because the
     -- stalk is the carrier of a colimit in `CommRingCat` and not syntactically of the form `.of _`.
     exact congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g)) φ.comp_algebraMap⟩
+  have key (o : Spec (.of k⟦X⟧)) (ho : o = closedPoint k⟦X⟧) (h : γ o = x) :
+      X.presheaf.stalkSpecializes (specializes_of_eq h) ≫ γ.stalkMap o =
+        f ≫ _root_.AlgebraicGeometry.StructureSheaf.toStalk (CommRingCat.of k⟦X⟧) o := by
+    subst ho
+    rw [← stalkClosedPointIso_inv]
+    -- `h₂` is this equation by definition: `Scheme.stalkClosedPointTo γ` is the stalk map of `γ`
+    -- followed by `stalkClosedPointIso`, and `stalkCongr` consists of the two specialization maps.
+    exact (Iso.inv_comp_eq (X.presheaf.stalkCongr (.of_eq h))).mpr
+      (((Iso.eq_comp_inv _).mpr h₂).trans (Category.assoc ..))
+  have h : γ (formalDiscOrigin k) = x := by
+    rw [formalDiscOrigin_eq_closedPoint]
+    exact h₁
   refine ⟨γ, hγ, h, AlgHom.ext fun a ↦ (formalDiscStalkEquiv k).symm.injective ?_⟩
-  let t : .of k⟦X⟧ ⟶ (Spec (.of k⟦X⟧)).presheaf.stalk (formalDiscOrigin k) :=
-    _root_.AlgebraicGeometry.StructureSheaf.toStalk (CommRingCat.of k⟦X⟧) (formalDiscOrigin k)
-  have ht : Spec.map t = (Spec (.of k⟦X⟧)).fromSpecStalk (formalDiscOrigin k) :=
-    (Spec.fromSpecStalk_eq' ..).symm
-  -- Both sides are maps of germs inducing `γ`, and `Spec 𝒪_{X,x} ⟶ X` is a monomorphism.
-  have key : X.presheaf.stalkSpecializes (specializes_of_eq h) ≫ γ.stalkMap (formalDiscOrigin k) =
-      f ≫ t := by
-    refine Spec.map_injective ((cancel_mono (X.fromSpecStalk x)).mp ?_)
-    rw [Spec.map_comp, Spec.map_comp, Category.assoc, Category.assoc,
-      Scheme.SpecMap_stalkSpecializes_fromSpecStalk, Scheme.SpecMap_stalkMap_fromSpecStalk, ht]
-  have key' := congr($key a)
-  rw [CommRingCat.comp_apply f t] at key'
+  have key' := congr($(key _ (formalDiscOrigin_eq_closedPoint k) h) a)
+  rw [CommRingCat.comp_apply f] at key'
   rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply,
     formalDiscStalkEquiv_symm_apply, ← AlgHom.coe_toRingHom, γ.toRingHom_stalkAlgHom k h]
-  -- `f a` is `φ a` and `t` is `toStalk`, by definition of the local abbreviations `f` and `t`.
+  -- `f a` is `φ a`, by definition of the local abbreviation `f`.
   exact key'
 
 /-- A tangent vector is the derivative of a formal curve through `x` exactly when it is the
@@ -280,7 +280,7 @@ theorem apply_toCotangent_eq_zero_of_mem_formalCurveSpan_of_isNilpotent
   | mem w hw =>
     obtain ⟨φ, rfl⟩ := mem_formalCurveDerivatives_iff.mp hw
     exact φ.curveDerivative_toCotangent_eq_zero_of_isNilpotent ha
-  | zero => rfl
+  | zero => exact LinearMap.zero_apply _
   | add w₁ w₂ _ _ h₁ h₂ => rw [LinearMap.add_apply, h₁, h₂, add_zero]
   | smul c w _ h => rw [LinearMap.smul_apply, h, smul_zero]
 

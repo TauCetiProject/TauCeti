@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.PowerSeries.Ideal
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.AdicCompletion.Pow
+import TauCeti.RingTheory.MvPowerSeries.Cotangent
 
 /-!
 # Formal curves in local algebras and their derivatives
@@ -55,17 +56,18 @@ theorem constantCoeff_apply_eq_zero_of_mem_maximalIdeal (φ : A →ₐ[k] k⟦X�
 /-- The derivative at the closed point of a formal curve `φ : A → k⟦X⟧`: the functional on
 `𝔪 ⧸ 𝔪 ^ 2` taking the class of `a` to the linear coefficient of `φ a`. -/
 noncomputable def curveDerivative (φ : A →ₐ[k] k⟦X⟧) : Module.Dual k (CotangentSpace A) :=
-  Ideal.Cotangent.lift
-    (((coeff (R := k) 1).comp φ.toLinearMap).comp
-      ((maximalIdeal A).subtype.restrictScalars k)) fun x y ↦ by
-    simp [coeff_one_mul, φ.constantCoeff_apply_eq_zero_of_mem_maximalIdeal x.property,
-      φ.constantCoeff_apply_eq_zero_of_mem_maximalIdeal y.property]
+  LinearMap.proj () ∘ₗ TauCeti.cotangentCoeff (σ := Unit) (R := k) ∘ₗ
+    Ideal.mapCotangent _ (RingHom.ker (MvPowerSeries.constantCoeff (σ := Unit) (R := k))) φ
+      fun a ha ↦ by
+        rw [Ideal.mem_comap, RingHom.mem_ker, ← PowerSeries.constantCoeff_eq]
+        exact φ.constantCoeff_apply_eq_zero_of_mem_maximalIdeal ha
 
 /-- The derivative of `φ` takes the class of `a` to the linear coefficient of `φ a`. -/
 @[simp]
 theorem curveDerivative_toCotangent (φ : A →ₐ[k] k⟦X⟧) (a : maximalIdeal A) :
     φ.curveDerivative ((maximalIdeal A).toCotangent a) = coeff 1 (φ a) := by
-  simp [curveDerivative]
+  rw [curveDerivative, LinearMap.comp_apply, LinearMap.comp_apply, Ideal.mapCotangent_toCotangent,
+    LinearMap.proj_apply, TauCeti.cotangentCoeff_toCotangent, coeff_def Finsupp.single_eq_same]
 
 /-- **Chain rule.** The derivative of `φ ∘ ψ` is the derivative of `φ` composed with the map
 induced by `ψ` on cotangent spaces. -/

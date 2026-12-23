@@ -21,6 +21,7 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 -- Proof-only: Krull's principal ideal theorem, and noetherianity of `R⟦X⟧` for noetherian `R`.
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.PowerSeries.Ideal
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.QuotSMulTop
@@ -251,10 +252,9 @@ coefficient makes it a surjection onto `R`. -/
 instance _root_.AlgHom.isLocalHom_powerSeries {A : Type*} [CommRing R] [CommRing A]
     [IsLocalRing A] [Algebra R A] (φ : A →ₐ[R] R⟦X⟧) : IsLocalHom φ := by
   have : Nontrivial R := (algebraMap R A).domain_nontrivial
-  have : IsLocalHom ((constantCoeff (R := R)).comp (φ : A →+* R⟦X⟧)) :=
-    .of_surjective _ fun c ↦ ⟨algebraMap R A c, by simp⟩
-  have := isLocalHom_of_comp (φ : A →+* R⟦X⟧) (constantCoeff (R := R))
-  exact ⟨fun a ha ↦ isUnit_of_map_unit (φ : A →+* R⟦X⟧) a ha⟩
+  let s : A →ₐ[R] R := (constantCoeffAlgHom R).comp φ
+  have : IsLocalHom (s : A →+* R) := .of_surjective _ s.augmentation_surjective
+  exact ⟨fun a ha ↦ isUnit_of_map_unit (s : A →+* R) a (by simpa [s] using ha.map constantCoeff)⟩
 
 end ConstantCoeff
 
