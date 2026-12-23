@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
-public import TauCeti.NumericalAnalysis.BoundaryElement.BoundaryDensity
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
+public import TauCeti.Topology.ContinuousMap.ExtendZero
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
-import TauCeti.Topology.ContinuousOn.Extension
 
 /-!
 # Layer potentials on a `C²` boundary
@@ -20,7 +19,7 @@ import TauCeti.Topology.ContinuousOn.Extension
 Let `Ω ⊆ ℝ × E` be a `C²` domain with compact boundary `Γ = ∂Ω`, in the plane or in space
 (`dim E = 1` or `2`), with surface measure `σ = TauCeti.boundaryMeasure Ω` and outer unit normal
 `ν = Set.outerUnitNormal Ω`. For a continuous density `φ` on `Γ`, extended by `0` off the boundary
-(`TauCeti.extendBoundary φ`), the single- and double-layer potentials `S φ` and `D φ` are harmonic
+(`ContinuousMap.extendZero`), the single- and double-layer potentials `S φ` and `D φ` are harmonic
 off the boundary, and `S φ` is continuous on the whole space (Kress, Definition 6.14 and the
 remark after it, and Theorem 6.15).
 
@@ -64,11 +63,11 @@ harmonic off the boundary, and the single-layer potential is continuous on the w
 theorem harmonicOnNhd_layerPotentials (hΩ : Ω.IsC2Domain)
     (hdim : finrank ℝ E = 1 ∨ finrank ℝ E = 2) [CompactSpace (frontier Ω)]
     (φ : C(frontier Ω, ℝ)) :
-    HarmonicOnNhd (singleLayerPotential (boundaryMeasure Ω) (extendBoundary φ)) (frontier Ω)ᶜ ∧
+    HarmonicOnNhd (singleLayerPotential (boundaryMeasure Ω) φ.extendZero) (frontier Ω)ᶜ ∧
       HarmonicOnNhd
-        (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal (extendBoundary φ))
+        (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ.extendZero)
         (frontier Ω)ᶜ ∧
-      Continuous (singleLayerPotential (boundaryMeasure Ω) (extendBoundary φ)) := by
+      Continuous (singleLayerPotential (boundaryMeasure Ω) φ.extendZero) := by
   have hK : IsCompact (frontier Ω) := isCompact_iff_compactSpace.2 ‹_›
   have hσ := boundaryMeasure_compl_frontier Ω
   have hdimF : finrank ℝ (WithLp 2 (ℝ × E)) = finrank ℝ E + 1 := by
@@ -84,20 +83,18 @@ theorem harmonicOnNhd_layerPotentials (hΩ : Ω.IsC2Domain)
   have := hK.isFiniteMeasure_of_measure_closedBall_le hσ ENNReal.coe_ne_top hR hball
   have hmeas : MeasurableSet (frontier Ω) := isClosed_frontier.measurableSet
   -- The extended density is bounded and continuous on the boundary carrying the measure.
-  have hcont : ContinuousOn (extendBoundary φ) (frontier Ω) := by
-    rw [extendBoundary_def]
-    exact φ.continuous.continuousOn_extend_subtypeVal 0
-  have hφ : MemLp (extendBoundary φ) ∞ (boundaryMeasure Ω) := by
+  have hcont := φ.continuousOn_extendZero
+  have hφ : MemLp φ.extendZero ∞ (boundaryMeasure Ω) := by
     rw [boundaryMeasure_def]
     exact memLp_top_of_bound (hcont.aestronglyMeasurable hmeas) ‖φ‖
-        (.of_forall fun x ↦ (abs_extendBoundary_le φ x))
-  have hφν : MemLp (fun y ↦ extendBoundary φ y • Ω.outerUnitNormal y) ∞ (boundaryMeasure Ω) := by
+        (.of_forall φ.norm_extendZero_le)
+  have hφν : MemLp (fun y ↦ φ.extendZero y • Ω.outerUnitNormal y) ∞ (boundaryMeasure Ω) := by
     rw [boundaryMeasure_def]
     refine memLp_top_of_bound ((hcont.smul
       hΩ.continuousOn_outerUnitNormal).aestronglyMeasurable hmeas) ‖φ‖ ?_
     refine (ae_restrict_iff' hmeas).2 (.of_forall fun x hx ↦ ?_)
-    rw [norm_smul, hΩ.norm_outerUnitNormal hx, mul_one, Real.norm_eq_abs]
-    exact abs_extendBoundary_le φ x
+    rw [norm_smul, hΩ.norm_outerUnitNormal hx, mul_one]
+    exact φ.norm_extendZero_le x
   exact ⟨harmonicOnNhd_singleLayerPotential hF hK hσ (hφ.integrable le_top),
     harmonicOnNhd_doubleLayerPotential hK hσ (hφν.integrable le_top),
     continuous_singleLayerPotential hF hK hσ hα hR hball hφ⟩

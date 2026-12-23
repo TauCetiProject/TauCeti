@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import Mathlib.LinearAlgebra.Basis.VectorSpace
@@ -49,8 +50,11 @@ Weyl-invariant.
 * `RootPairing.isRegularWeight_smul` and `RootPairing.isRegularWeight_neg`: regularity is
   invariant under the Weyl group and under negation.
 * `RootPairing.IsRegularWeight.ne_zero`: if there is a root, a regular weight is nonzero.
+* `RootPairing.isRegularWeight_iff_forall_posRoots`: regularity can be checked on the positive
+  roots of a base.
 * `RootPairing.smul_dominantChamber` and `RootPairing.smul_openDominantChamber`: an automorphism
   of the root pairing carries both chambers of a base to those of the transported base.
+* `RootPairing.convex_dominantChamber`: the closed dominant chamber is convex.
 * `RootPairing.mem_openDominantChamber_of_isRegularWeight` and
   `RootPairing.isRegularWeight_of_mem_openDominantChamber`: strict dominance is equivalent to
   regular dominance.
@@ -164,6 +168,15 @@ lemma isRegularWeight_smul (w : P.weylGroup) (x : M) :
 @[simp]
 lemma isRegularWeight_neg (x : M) : IsRegularWeight P (-x) ↔ IsRegularWeight P x := by
   simp only [isRegularWeight_iff, map_neg, neg_ne_zero]
+
+/-- **Regularity can be checked on the positive roots**: the coroot functional of the negative of a
+root is the negative of its coroot functional, and every root is positive or negative. -/
+lemma isRegularWeight_iff_forall_posRoots [CharZero R] (b : P.Base) (x : M) :
+    IsRegularWeight P x ↔ ∀ i ∈ posRoots P b, P.coroot' i x ≠ 0 := by
+  refine ⟨fun h i _ ↦ h i, fun h i ↦ ?_⟩
+  rcases mem_posRoots_or_mem_negRoots P b i with hi | hi
+  · exact h i hi
+  · simpa using h _ ((reflectionPerm_self_mem_posRoots_iff_mem_negRoots P b i).2 hi)
 
 /-! ### The dominant chamber -/
 
@@ -326,6 +339,12 @@ lemma smul_mem_openDominantChamber [PosMulStrictMono R] {t : R} (ht : 0 < t) {x 
   fun i hi ↦ by simpa using mul_pos ht (hx i hi)
 
 end Preorder
+
+/-- **The closed dominant chamber is convex.** -/
+theorem convex_dominantChamber [PartialOrder R] [IsOrderedAddMonoid R] [PosMulMono R] :
+    Convex R (dominantChamber P b) :=
+  fun _ hx _ hy _ _ hs ht _ ↦ add_mem_dominantChamber P b (smul_mem_dominantChamber P b hs hx)
+    (smul_mem_dominantChamber P b ht hy)
 
 section PartialOrder
 
