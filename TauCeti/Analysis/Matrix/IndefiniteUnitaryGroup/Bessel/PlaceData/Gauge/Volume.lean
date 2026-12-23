@@ -24,7 +24,9 @@ floor `b`** if in these coordinates it can be solved for any block of `p` orthon
 vectors of size `j`. The volume of the vectors orthogonal to the first `b` pairs and the measures of
 the quadrics on floor `b` are solved. For a solved measure the integral of a function of the
 products with the free vectors is at most a power of `Λ` times its integral over the coordinates of
-the free vectors, and the Fourier transform is bounded in `L²`.
+the free vectors. Between two solved measures, the Fourier transform of a measurable integrable
+function vanishing outside the vectors of size `j` has squared norm on the vectors of size `i` at
+most a constant times the squared norm of the function.
 
 ## Main definitions
 
@@ -136,16 +138,18 @@ theorem isSolvedOnFloor_iff {b : ℕ} {ρ : Measure (BesselIndex ϱ κ → A)} :
               ((Γ.loss : ℝ≥0∞) ^ (hyperbolicBlockRank m * (j + 1))) :=
   Iff.rfl
 
-variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+variable [ContinuousStar A] [BorelSpace A]
 
 /-- The volume of the vectors orthogonal to the first `b ≤ ϱ` hyperbolic pairs is solved. -/
-theorem isSolvedOnFloor_floorVolume (hb : b ≤ ϱ) :
+theorem isSolvedOnFloor_floorVolume [SecondCountableTopology A] (hb : b ≤ ϱ) :
     Γ.IsSolvedOnFloor b (floorVolume A ϱ (κ ⊕ Unit) b) := by
   have := P.sigmaFinite_volume
   obtain ⟨u, hu, h_mod⟩ := F.exists_det_eq
   refine ⟨volume, (F.map_floorBasis_volume b P hb hu h_mod).symm, fun blk h_inj j ↦ ?_⟩
   refine isSolvedIn_volume (core_injective.comp h_inj) ?_
   grw [Γ.volume_ofSize_le, ← pow_mul, Fintype.card_fin, mul_comm]
+
+variable [PolishSpace A]
 
 /-- The measure of the quadric `h(v, v) = δ⁻¹β` on floor `b`, for skew `β`, is solved on
 floor `b`. -/
@@ -231,10 +235,10 @@ theorem IsSolvedOnFloor.setLIntegral_le {ρ : Measure (BesselIndex ϱ κ → A)}
 
 variable {Γ} in
 /-- **The Fourier transform between solved measures.** Let `ρ` and `ρ'` be solved on floor `b` and
-let `ξ` be a unit. For square integrable `φ` supported on the vectors of size `j`, the transform
-`v ↦ ∫ y, ψ(ξ h(v, y)) φ(y) ∂ρ` has squared norm on the vectors of size `i`, for `ρ'`, at most the
-stated constant times that of `φ` for `ρ`: each free vector contributes the Plancherel constant
-divided by the modulus of `ξ`, and the other coordinates contribute powers of the loss. -/
+let `ξ` be a unit. For measurable `ρ`-integrable `φ` vanishing outside the vectors of size `j`, the
+transform `v ↦ ∫ y, ψ(ξ h(v, y)) φ(y) ∂ρ` has squared norm on the vectors of size `i`, for `ρ'`, at
+most the stated constant times that of `φ` for `ρ`: each free vector contributes the Plancherel
+constant divided by the modulus of `ξ`, and the other coordinates contribute powers of the loss. -/
 theorem IsSolvedOnFloor.fourierSqNormLe {ρ ρ' : Measure (BesselIndex ϱ κ → A)}
     (hρ : Γ.IsSolvedOnFloor b ρ) (hρ' : Γ.IsSolvedOnFloor b ρ') (ξ : Aˣ) :
     P.FourierSqNormLe (splitGram ϱ T) ξ ρ ρ' (Γ.vecsOfSize j) (Γ.vecsOfSize i)

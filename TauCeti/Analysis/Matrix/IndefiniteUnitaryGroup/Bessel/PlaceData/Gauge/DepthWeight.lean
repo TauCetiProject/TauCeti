@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.DepthWeight
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Gauge.Heisenberg
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
-import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
-import TauCeti.Topology.MetricSpace.Polish.Matrix
 
 /-!
 # The integral of the depth weight for a gauge
@@ -21,9 +18,10 @@ import TauCeti.Topology.MetricSpace.Polish.Matrix
 Let `F` be a place datum with a gauge `Γ` of loss `Λ`. For `g` near the box at `j`, the integral of
 the depth weight of length `j` at the points `g` and `ν y`, over the `ν ∈ 𝒩_{<j}` for which
 `g⁻¹ ν y` is a close position, is at most the product over `a < j` of the moduli of the level on
-floor `a`, times a power of `Λ`. One floor is integrated at a time: if `n y` is close to `y` for `n`
-in the Heisenberg group of floor `a`, then `n` is small modulo the level, and a long coordinate of
-`n` makes `e_a` deep.
+floor `a`, times a power of `Λ`. One floor is integrated at a time. Let `n` be in the Heisenberg
+group of floor `a`, and let `y` and a translate of `n y` by `𝒩_{<a}` be close to the same point `g`
+of the box. Then `n⁻¹ e*_a - e*_a` is small modulo the level and the earlier frame vectors `e_b`,
+`b < a`, and a long coordinate of `n` makes `e_a` deep.
 
 ## Main definitions
 
@@ -138,14 +136,14 @@ theorem exists_sub_mem_span_of_mem_closeBelow (hg : g ∈ F.box)
       (ω := floorSectionPoint a 1 n) fun b hb ↦
         floorSectionPoint_apply_eq_zero_of_splitFloor_lt 1 hn' (by simpa using hb)
     convert Submodule.neg_mem _ h_span using 1
-    rw [sub_mulVec, one_mulVec, Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, ← h_point]
+    rw [sub_mulVec, one_mulVec, Matrix.GeneralLinearGroup.coe_subgroup_mul_mulVec, ← h_point]
     abel
   · rw [← smul_mulVec, mulVec_single_one]
     exact Γ.mem_vecsOfSize.2 fun i ↦ Γ.mem_matsOfSize.1 h_size i _
 
 /-- Let `ζ'` be congruent to `ζ` modulo the `e_b`, `b < a`, and let `o` have no coordinates at the
-`e*_b`. For `n = ν_a(ω, β)` the products `⟨ζ, o⟩` and `⟨n⁻¹ ζ', o⟩`
-differ by the coordinate of `ζ` at `e*_a` times `⟨ω, o⟩`. -/
+`e*_b`. For `n = ν_a(ω, β)` the products `⟨ζ, o⟩` and `⟨n⁻¹ ζ', o⟩` differ by the star of the
+coordinate of `ζ` at `e*_a` times `⟨ω, o⟩`. -/
 private theorem star_dotProduct_sub_eq {ζ ζ' o : BesselIndex ϱ κ → A}
     (h_span : ζ - ζ' ∈ Submodule.span A (GramSize.splitFrameVec A ϱ κ '' Set.Iio (a : ℕ)))
     (ho : ∀ b : Fin ϱ, o (.inr (.inr b)) = 0)
@@ -156,9 +154,12 @@ private theorem star_dotProduct_sub_eq {ζ ζ' o : BesselIndex ϱ κ → A}
         splitGram ϱ T *ᵥ o) := by
   set n := P.floorHeisenbergParam hT a t with hn
   set ω : BesselIndex ϱ κ → A := Function.extend Subtype.val t.1 0
-  have h_move : ⟪n⟫ *ᵥ o = o - (star ω ⬝ᵥ splitGram ϱ T *ᵥ o) • Pi.single (.inl a) 1 := by
-    rw [hn, P.floorHeisenbergParam_def, floorHeisenbergElement_mulVec, ho a]
-    simp [ω, sub_eq_add_neg]
+  have h_move : star ζ' ⬝ᵥ splitGram ϱ T *ᵥ ⟪n⟫ *ᵥ o =
+      star ζ' ⬝ᵥ splitGram ϱ T *ᵥ o -
+        star (ζ' (.inr (.inr a))) * (star ω ⬝ᵥ splitGram ϱ T *ᵥ o) := by
+    rw [hn, P.floorHeisenbergParam_def]
+    exact star_dotProduct_splitGram_mulVec_floorHeisenbergElement_mulVec hT P.τ_add_star a _ _ ζ'
+      (ho a)
   have h_unitary : star (⟪n⁻¹⟫ *ᵥ ζ') ⬝ᵥ splitGram ϱ T *ᵥ o =
       star ζ' ⬝ᵥ splitGram ϱ T *ᵥ ⟪n⟫ *ᵥ o := by
     rw [← mem_unitaryGroupOf_iff_forall_dotProduct.1 n.property]
@@ -171,14 +172,12 @@ private theorem star_dotProduct_sub_eq {ζ ζ' o : BesselIndex ϱ κ → A}
     have hbϱ := lt_trans hb a.is_lt
     rw [GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec hbϱ]
     exact hv ⟨b, hbϱ⟩ hb
-  have h_frame : star ζ ⬝ᵥ splitGram ϱ T *ᵥ Pi.single (.inl a) 1 = star (ζ (.inr (.inr a))) := by
-    rw [← (isHermitian_hyperbolicGram hT).star_dotProduct_mulVec_comm]
-    have := GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec (T := T) a.is_lt ζ
-    rw [GramSize.splitFrameVec_of_lt a.is_lt] at this
-    rw [this]
-  rw [h_unitary, h_move, mulVec_sub, mulVec_smul, dotProduct_sub, dotProduct_smul,
-    h_lift o fun b _ ↦ ho b, h_lift _ fun b _ ↦ by simp, h_frame, smul_eq_mul]
-  ring
+  have h_frame (x : BesselIndex ϱ κ → A) :
+      star x ⬝ᵥ splitGram ϱ T *ᵥ Pi.single (.inl a) 1 = star (x (.inr (.inr a))) := by
+    rw [dotProduct_mulVec, dotProduct_single, vecMul_splitGram_apply_inl, Pi.star_apply, mul_one]
+  have h_coord : star (ζ' (.inr (.inr a))) = star (ζ (.inr (.inr a))) := by
+    rw [← h_frame, ← h_frame, h_lift _ fun b _ ↦ by simp]
+  rw [h_unitary, h_move, h_lift o fun b _ ↦ ho b, h_coord, sub_sub_cancel]
 
 /-- **The inverse depth over a Heisenberg group.** Let `φ` be a common bound for the common vectors
 of `g` and `y`. The inverse depth of `e_a` at `g` and `ν_a(ω, β) y` is at most the value of `φ` at
@@ -204,8 +203,8 @@ private theorem inv_depth_le {φ : (FreeIndex ι m → A) → ℝ≥0∞}
     mem_unitaryGroupOf_iff_forall_dotProduct.1 g⁻¹.property _ _
   have h₂ : star (⟪(g * (g⁻¹ * (n * y)))⁻¹⟫ *ᵥ ζ') ⬝ᵥ splitGram ϱ T *ᵥ
       ⟪(g * (g⁻¹ * y))⁻¹⟫ *ᵥ o = star (⟪n⁻¹⟫ *ᵥ ζ') ⬝ᵥ splitGram ϱ T *ᵥ o := by
-    rw [mul_inv_cancel_left, mul_inv_cancel_left, _root_.mul_inv_rev, Subgroup.coe_mul,
-      Units.val_mul, ← mulVec_mulVec]
+    rw [mul_inv_cancel_left, mul_inv_cancel_left, _root_.mul_inv_rev,
+      Matrix.GeneralLinearGroup.coe_subgroup_mul_mulVec]
     exact mem_unitaryGroupOf_iff_forall_dotProduct.1 y⁻¹.property _ _
   have h₃ := star_dotProduct_sub_eq (P := P) (hT := hT) a h_span (o := o)
     (fun b ↦ F.freeVectors_mulVec_inr_inr ϱ u b) t

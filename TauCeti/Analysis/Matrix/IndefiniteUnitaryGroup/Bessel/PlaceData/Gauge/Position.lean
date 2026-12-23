@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Gauge
-import TauCeti.LinearAlgebra.Matrix.GramSize.StableProducts
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
 
 /-!
@@ -14,8 +13,8 @@ import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipoten
 
 Let `F` be a place datum with a gauge `Γ`, and let `x` and `y` be points such that `x` and `x y`
 have translates by the Bessel unipotent group that lie in the box and are close to each other. If
-every `e_a` has a unit of bounded inverse among its stable products at `x` and `x y`, that is, no
-`e_a` is deep, then `y` is close to `1` modulo the level. For the first `j` of the `e_a` such units
+every `e_a` has, among its stable products at `x` and `x y`, a unit whose inverse has size bounded
+by the gauge, then `y` is close to `1` modulo the level. For the first `j` of the `e_a` such units
 also come from two heads of length `j`.
 
 ## Main results

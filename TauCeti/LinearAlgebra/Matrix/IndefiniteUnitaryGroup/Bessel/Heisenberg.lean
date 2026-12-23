@@ -54,6 +54,8 @@ the unitary group and the invariant measures on `U` are built; that `S` normalis
 
 * `TauCeti.floorHeisenbergElement_mulVec`, `TauCeti.floorHeisenbergElement_mulVec_single_eStar`,
   `TauCeti.floorHeisenbergElement_apply`: the action and the entries of `ν_a(v, β)`.
+* `TauCeti.star_dotProduct_splitGram_mulVec_floorHeisenbergElement_mulVec`: the split form
+  `h(ζ, ν_a(v, β) w) = h(ζ, w) - ζ(e*_a)* h(v, w)` for `w` with no coordinate at `e*_a`.
 * `TauCeti.floorHeisenbergElement_zero`,
   `TauCeti.floorHeisenbergElement_mul_floorHeisenbergElement`,
   `TauCeti.floorHeisenbergElement_inv`, `Matrix.IsHermitian.mul_floorHeisenbergElement`: the group
@@ -218,6 +220,22 @@ theorem floorHeisenbergElement_mulVec_single_eStar (hT : T.IsHermitian) {τ : R}
         (β - τ * (star v ⬝ᵥ splitGram ϱ T *ᵥ v) - star (v (.inl a))) • Pi.single (.inl a) 1 := by
   rw [floorHeisenbergElement, unitaryGroupOf.val_siegelTransvection,
     siegelTransvection_single_inl_mulVec_single_eStar]
+
+/-- For `w` with no coordinate at `e*_a`, the split form `h(ζ, ν_a(v, β) w)` is
+`h(ζ, w) - ζ(e*_a)* h(v, w)`: the element `ν_a(v, β)` moves `w` by `-h(v, w) e_a`. -/
+theorem star_dotProduct_splitGram_mulVec_floorHeisenbergElement_mulVec (hT : T.IsHermitian)
+    {τ : R} (hτ : τ + star τ = 1) (a : Fin ϱ) {v : SplitIndex ϱ μ → R}
+    (hv : v (.inr (.inr a)) = 0) {β : R} (hβ : star β = -β) (ζ : SplitIndex ϱ μ → R)
+    {w : SplitIndex ϱ μ → R} (hw : w (.inr (.inr a)) = 0) :
+    star ζ ⬝ᵥ splitGram ϱ T *ᵥ ((floorHeisenbergElement hT hτ a hv hβ : GL (SplitIndex ϱ μ) R) :
+        Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) *ᵥ w =
+      star ζ ⬝ᵥ splitGram ϱ T *ᵥ w - star (ζ (.inr (.inr a))) * (star v ⬝ᵥ splitGram ϱ T *ᵥ w) := by
+  have h_frame : star ζ ⬝ᵥ splitGram ϱ T *ᵥ Pi.single (.inl a) 1 = star (ζ (.inr (.inr a))) := by
+    rw [dotProduct_mulVec, dotProduct_single, vecMul_splitGram_apply_inl, Pi.star_apply, mul_one]
+  rw [floorHeisenbergElement_mulVec, hw, zero_smul, add_zero, mul_zero, zero_sub, neg_smul,
+    ← sub_eq_add_neg, mulVec_sub, mulVec_smul, dotProduct_sub, dotProduct_smul, h_frame,
+    smul_eq_mul]
+  ring
 
 /-- Explicit matrix entries of `TauCeti.floorHeisenbergElement`. -/
 theorem floorHeisenbergElement_apply (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1)

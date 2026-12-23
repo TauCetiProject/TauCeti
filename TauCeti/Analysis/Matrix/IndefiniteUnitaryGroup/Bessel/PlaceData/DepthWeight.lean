@@ -35,7 +35,8 @@ every `g` the integral of `c(σ g)` over the `σ` of floor `j` with `σ g` near 
 * `TauCeti.PlaceData.depth`: the depth of `e_a` at two points, for the close pairs of a place datum.
 * `TauCeti.volumeExponent`: the volume exponent `s`.
 * `TauCeti.PlaceData.depthWeight`: the depth weight.
-* `TauCeti.PlaceData.invDepthWeight`: its inverse at the points near the box, and `0` elsewhere.
+* `TauCeti.PlaceData.invDepthWeight`: its inverse at the points near the box, and `0` elsewhere
+  (`TauCeti.PlaceData.invDepthWeight_def`).
 * `TauCeti.PlaceData.FloorMassLe`: a bound for the mass of a function on a floor.
 
 ## Main results
@@ -275,6 +276,12 @@ the box at `j`, and `0` elsewhere. -/
 noncomputable def invDepthWeight (j : ℕ) (x : unitaryGroupOf (splitGram ϱ T)) :
     unitaryGroupOf (splitGram ϱ T) → ℝ≥0∞ :=
   {z | IsFloorNear F.box j z}.indicator fun z ↦ (F.depthWeight j z x)⁻¹
+
+/-- The inverse depth weight is the indicator of the points near the box at `j` of the inverse of
+the depth weight. -/
+theorem invDepthWeight_def (j : ℕ) (x : unitaryGroupOf (splitGram ϱ T)) :
+    F.invDepthWeight j x = {z | IsFloorNear F.box j z}.indicator fun z ↦ (F.depthWeight j z x)⁻¹ :=
+  (rfl)
 
 variable {x z ξ : unitaryGroupOf (splitGram ϱ T)}
 

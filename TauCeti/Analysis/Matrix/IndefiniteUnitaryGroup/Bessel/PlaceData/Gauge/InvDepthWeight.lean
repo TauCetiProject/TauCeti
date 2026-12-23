@@ -5,17 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.DepthWeight
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Gauge.Heisenberg
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
-import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
-import TauCeti.Topology.MetricSpace.Polish.Matrix
 
 /-!
 # The integral of the inverse depth weight for a gauge
@@ -91,10 +88,10 @@ theorem lintegral_floorHeisenbergMeasure_depth_pow_le (hp : Γ.IsHead (a + 1) p)
     · -- the rows of `v` are the rows `.inl b` of `ν X`
       have h_row := congrFun (F.mem_commonVectors.1 hw).1 b
       rw [submatrix_id_mulVec, Function.comp_apply, ← mulVec_mulVec] at h_row
-      rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec,
-        splitWeylElement_mulVec_apply_eStar (l := a + 1) _ (Nat.lt_succ_of_lt hb), Subgroup.coe_mul,
-        Units.val_mul, ← mulVec_mulVec, mulVec_apply_inl_of_mem_floorFixingSubgroup hn' hb, h_row,
-        Pi.zero_apply, mul_zero]
+      rw [Matrix.GeneralLinearGroup.coe_subgroup_mul_mulVec,
+        splitWeylElement_mulVec_apply_eStar (l := a + 1) _ (Nat.lt_succ_of_lt hb),
+        Matrix.GeneralLinearGroup.coe_subgroup_mul_mulVec,
+        mulVec_apply_inl_of_mem_floorFixingSubgroup hn' hb, h_row, Pi.zero_apply, mul_zero]
     · have h_point := frameOrbitPoint_splitWeylElement_mul (T := T) (fun b : Fin ϱ ↦ p b)
         (Nat.lt_succ_self a) (n * ν)
       rw [frameOrbitPoint_def, besselFrame_castSucc] at h_point

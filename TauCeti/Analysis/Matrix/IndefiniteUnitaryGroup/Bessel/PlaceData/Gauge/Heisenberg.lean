@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Heisenberg
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Modulus
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Gauge.Volume
-public import TauCeti.LinearAlgebra.Matrix.GramSize.Head.Basic
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
-import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.FiniteProduct
 
 /-!
@@ -238,9 +235,9 @@ theorem lintegral_floorHeisenbergMeasure_le {Φ : unitaryGroupOf (splitGram ϱ T
   have h_pos : distribHaarChar A u ^ r ≠ 0 := pow_ne_zero _ distribHaarChar_pos.ne'
   have h_subst (f : ({i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} → A) → ℝ≥0∞) :
       ∫⁻ ω, f ω = (distribHaarChar A u : ℝ≥0∞) ^ r * ∫⁻ v, f (u • v) := by
-    rw [lintegral_comp_smul_eq_inv_distribHaarChar_mul volume f u, distribHaarChar_pi,
-      Finset.prod_const, Finset.card_univ, h_card, ← mul_assoc, ENNReal.coe_pow,
-      ENNReal.mul_inv_cancel (by simpa using h_pos) (by simp), one_mul]
+    rw [lintegral_comp_smul_eq_inv_distribHaarChar_mul volume f u]
+    simp only [distribHaarChar_pi, Finset.prod_const, Finset.card_univ, h_card, ENNReal.coe_pow]
+    exact (ENNReal.mul_inv_cancel_left (by simpa using h_pos) (by simp)).symm
   have h_ind : Measurable ((Γ.vecsOfSize j).indicator Ψ) :=
     hΨ.indicator (Γ.measurableSet_vecsOfSize j)
   have h_ext : Measurable fun v : {i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} → A ↦
