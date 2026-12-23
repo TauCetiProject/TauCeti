@@ -163,12 +163,7 @@ theorem tensorStandardResolution_complex_X (n : ℕ) :
 resolution tensored with `A`, followed by the right unitor `A ⊗ k ≅ A`. -/
 theorem tensorStandardResolution_π_f_zero :
     (tensorStandardResolution A).π.f 0 = A ◁ (standardResolution k G).π.f 0 ≫ (ρ_ A).hom := by
-  simp only [tensorStandardResolution, curriedTensor_obj_obj, Functor.mapProjectiveResolution,
-    Functor.mapHomologicalComplex_obj_X, ChainComplex.single₀_obj_zero, Category.assoc,
-    HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f, curriedTensor_obj_map,
-    HomologicalComplex.singleMapHomologicalComplex_hom_app_self, ChainComplex.single₀ObjXSelf,
-    Iso.refl_hom, whiskerLeft_id, Iso.refl_inv, Category.comp_id, ChainComplex.single₀_map_f_zero,
-    Category.id_comp]
+  simp [tensorStandardResolution, Functor.mapProjectiveResolution]
 
 /-- The augmentation of `Rep.tensorStandardResolution A` sends `a ⊗ r (g)` to `r a`. -/
 theorem tensorStandardResolution_π_f_zero_tmul_single (a : A) (y : Fin 1 → G) (r : k) :
@@ -234,10 +229,9 @@ theorem not_isZero_complex_X_of_not_isUnit_natCast_card [Finite G]
   -- whose term `Hom(Qₙ, κ)` of degree `n` vanishes with `Pₙ`.
   let Q := (resFunctor (Subgroup.zpowers g).subtype).mapProjectiveResolution P
   have hQ : IsZero (Q.complex.X n) := (resFunctor _).map_isZero h
-  have : Subsingleton ((Q.complex.linearYonedaObj k (trivial k _ (k ⧸ m))).sc n).X₂ :=
-    ⟨fun f g ↦ hQ.eq_of_src f g⟩
   have hz := ShortComplex.isZero_homology_of_isZero_X₂
-    ((Q.complex.linearYonedaObj k (trivial k _ (k ⧸ m))).sc n) (ModuleCat.isZero_of_subsingleton _)
+    ((Q.complex.linearYonedaObj k (trivial k _ (k ⧸ m))).sc n)
+    (((linearYoneda k _).obj (trivial k _ (k ⧸ m))).rightOp.map_isZero hQ).unop
   have := ModuleCat.subsingleton_of_isZero (hz.of_iso (groupCohomologyIso _ n Q))
   exact not_subsingleton (k ⧸ m) e.symm.toEquiv.subsingleton
 

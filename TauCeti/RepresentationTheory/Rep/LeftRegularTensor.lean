@@ -28,6 +28,10 @@ representations with the diagonal actions (`Rep.diagonalSuccIsoTensorDiagonal`).
 
 ## Main results
 
+* `Rep.leftRegularTensorIso_hom_hom`, `Rep.leftRegularTensorIso_inv_hom`: the underlying maps of
+  `Rep.leftRegularTensorIso` and its inverse are the untwisting equivalence and its inverse.
+* `Rep.leftRegularTensorIso_hom_hom_single_tmul`, `Rep.leftRegularTensorIso_inv_hom_single_tmul`:
+  the values of `Rep.leftRegularTensorIso` and its inverse on pure tensors `g ⊗ a`.
 * `Rep.diagonalSuccIsoTensorDiagonal_hom_hom_single`,
   `Rep.diagonalSuccIsoTensorDiagonal_inv_hom_single_tmul_single`: the values of
   `Rep.diagonalSuccIsoTensorDiagonal` and its inverse on basis elements.
@@ -55,7 +59,7 @@ variable (k G) in
 /-- The isomorphism `k[G^{n+1}] ≅ k[G] ⊗ k[Gⁿ]` of representations, where `G` acts diagonally on
 both sides, sending `(g₀, g₁, ..., gₙ)` to `g₀ ⊗ (g₁, ..., gₙ)`. It is the linearization of
 `Action.diagonalSuccIsoTensorDiagonal`. -/
-noncomputable abbrev diagonalSuccIsoTensorDiagonal (n : ℕ) :
+noncomputable def diagonalSuccIsoTensorDiagonal (n : ℕ) :
     diagonal k G (n + 1) ≅ leftRegular k G ⊗ diagonal k G n :=
   linearizationOfMulActionIso k G (Fin (n + 1) → G) ≪≫
     (linearization k G).mapIso (Action.diagonalSuccIsoTensorDiagonal G n) ≪≫
@@ -69,6 +73,13 @@ theorem diagonalSuccIsoTensorDiagonal_inv_hom_single_tmul_single (n : ℕ) (g : 
     (diagonalSuccIsoTensorDiagonal k G n).inv.hom
       (MonoidAlgebra.single g r ⊗ₜ MonoidAlgebra.single x s) =
       MonoidAlgebra.single (Fin.cons g x) (r * s) :=
+  -- `Iso.trans_inv` does not rewrite here: the source of `linearizationOfMulActionIso` is
+  -- `diagonal k G (n + 1)` only up to unfolding `diagonal`. So the inverse is evaluated by
+  -- definitional unfolding. The two `linearizationOfMulActionIso` factors and their tensor
+  -- product are `Rep.mkIso` of `Representation.linearizeOfMulActionIso`, whose underlying map is
+  -- the identity. So the inverse acts as `μ` followed by
+  -- `linearizeMap (Action.diagonalSuccIsoTensorDiagonal G n).inv`, and these two maps are computed
+  -- by `μ_apply_single_single` and `linearizeMap_single`.
   (congrArg (Representation.linearizeMap (Action.diagonalSuccIsoTensorDiagonal G n).inv)
     (Representation.LinearizeMonoidal.μ_apply_single_single (k := k) (X := Action.leftRegular G)
       (Y := Action.diagonal G n) g x r s)).trans (Representation.linearizeMap_single _ _ _)
@@ -90,8 +101,35 @@ variable {k G : Type u} [CommRing k] [Group G] (A : Rep k G)
 `k[G] ⊗ A ≅ k[G] ⊗ A₀`, `g ⊗ a ↦ g ⊗ g⁻¹ a`, where `A₀` is the underlying module of `A` with the
 trivial action (`Representation.leftRegularTensorEquivTrivial`). This is the linear form of
 `Action.leftRegularTensorIso`. -/
-noncomputable abbrev leftRegularTensorIso :
+noncomputable def leftRegularTensorIso :
     leftRegular k G ⊗ A ≅ leftRegular k G ⊗ trivial k G A.V :=
   mkIso A.ρ.leftRegularTensorEquivTrivial
+
+/-- The underlying map of `Rep.leftRegularTensorIso` is the untwisting equivalence
+`Representation.leftRegularTensorEquivTrivial`. -/
+@[simp]
+theorem leftRegularTensorIso_hom_hom :
+    (leftRegularTensorIso A).hom.hom = A.ρ.leftRegularTensorEquivTrivial.toIntertwiningMap := by
+  simp [leftRegularTensorIso]
+
+/-- The underlying map of the inverse of `Rep.leftRegularTensorIso` is the inverse of the
+untwisting equivalence `Representation.leftRegularTensorEquivTrivial`. -/
+@[simp]
+theorem leftRegularTensorIso_inv_hom :
+    (leftRegularTensorIso A).inv.hom =
+      A.ρ.leftRegularTensorEquivTrivial.symm.toIntertwiningMap := by
+  simp [leftRegularTensorIso]
+
+/-- `Rep.leftRegularTensorIso` sends `r g ⊗ a` to `r g ⊗ g⁻¹ a`. -/
+theorem leftRegularTensorIso_hom_hom_single_tmul (g : G) (r : k) (a : A) :
+    (leftRegularTensorIso A).hom.hom (MonoidAlgebra.single g r ⊗ₜ a) =
+      MonoidAlgebra.single g r ⊗ₜ A.ρ g⁻¹ a := by
+  simp
+
+/-- The inverse of `Rep.leftRegularTensorIso` sends `r g ⊗ a` to `r g ⊗ g a`. -/
+theorem leftRegularTensorIso_inv_hom_single_tmul (g : G) (r : k) (a : A) :
+    (leftRegularTensorIso A).inv.hom (MonoidAlgebra.single g r ⊗ₜ a) =
+      MonoidAlgebra.single g r ⊗ₜ A.ρ g a := by
+  simp
 
 end Rep
