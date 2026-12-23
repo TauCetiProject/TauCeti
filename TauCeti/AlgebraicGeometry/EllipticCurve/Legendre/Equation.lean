@@ -63,8 +63,8 @@ The scaled equations serve as normal forms for elliptic curves whose cubic split
 * `TauCeti.isElliptic_legendre_iff_ne_zero`, `TauCeti.isElliptic_scaledLegendre_iff_ne_zero`:
   ellipticity over a field with `2 ≠ 0`; `TauCeti.isElliptic_legendre_iff` and
   `TauCeti.isElliptic_scaledLegendre_iff` are the criteria over a commutative ring.
-* `TauCeti.legendre_ne_zero_of_isElliptic`: an elliptic curve carried by a change of variables to
-  the scaled Legendre equation has `l ≠ 0`.
+* `TauCeti.ne_zero_of_isElliptic_of_smul_eq_scaledLegendre`: an elliptic curve carried by a
+  change of variables to the scaled Legendre equation has `l ≠ 0`.
 * `TauCeti.legendre_j`, `TauCeti.scaledLegendre_j`: the `j`-invariant;
   `TauCeti.scaledLegendre_j_eq_legendre_j`: over a commutative ring it does not depend on the
   scalar.
@@ -234,8 +234,8 @@ variable {d l} in
 /-- An elliptic curve carried by a change of variables to the scaled Legendre equation
 `y² = x (x - d) (x - d l)` over a nontrivial commutative ring has `l ≠ 0`: ellipticity is
 preserved by the change of variables, and makes `l` a unit (`isElliptic_scaledLegendre_iff`). -/
-theorem legendre_ne_zero_of_isElliptic [Nontrivial R] {E : WeierstrassCurve R} [E.IsElliptic]
-    {C : VariableChange R} (hC : C • E = scaledLegendre d l) : l ≠ 0 := by
+theorem ne_zero_of_isElliptic_of_smul_eq_scaledLegendre [Nontrivial R] {E : WeierstrassCurve R}
+    [E.IsElliptic] {C : VariableChange R} (hC : C • E = scaledLegendre d l) : l ≠ 0 := by
   have h := (isElliptic_scaledLegendre_iff d l).mp (hC ▸ inferInstance)
   simp only [IsUnit.mul_iff] at h
   exact h.1.2.ne_zero

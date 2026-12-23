@@ -65,7 +65,7 @@ theorem prime_dvd_squareClassDiscr_mul_iff_of_hasGoodReductionAt (hp : (p : ℕ)
   rcases eq_or_ne ω 0 with rfl | hω
   · simp
   have := hgood.isElliptic
-  have hl := legendre_ne_zero_of_isElliptic hC
+  have hl := ne_zero_of_isElliptic_of_smul_eq_scaledLegendre hC
   rw [Rat.prime_dvd_squareClassDiscr_iff (mul_ne_zero hω hl) hp,
     Rat.prime_dvd_squareClassDiscr_iff hω hp, padicValRat.mul hω hl,
     (legendre_units_of_good_reduction hp hC hgood).1, add_zero]
@@ -106,7 +106,7 @@ theorem not_hasGoodReductionAt_of_dvd_level (hp : (p : ℕ) ≠ 2) (hC : C • E
   have := hgood.isElliptic
   have hω₀ : (ω : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (by rintro rfl; simp at hω)
   have hN := hχ.level_eq_natAbs_squareClassDiscr
-    (mul_ne_zero hω₀ (legendre_ne_zero_of_isElliptic hC)) h
+    (mul_ne_zero hω₀ (ne_zero_of_isElliptic_of_smul_eq_scaledLegendre hC)) h
   refine not_hasGoodReductionAt_of_prime_dvd_squareClassDiscr hp hC hω ?_ hgood
   rw [Int.ofNat_dvd_left, ← hN]
   exact hpN
