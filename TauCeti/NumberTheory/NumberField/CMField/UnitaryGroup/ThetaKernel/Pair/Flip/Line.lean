@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.FlipModulus
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Flip.Modulus
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignedSpace
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Scalar
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.UnitaryGenerator
 
 /-!
 # Kernels modulo an ideal under the flip of a line
@@ -48,33 +50,6 @@ open TauCeti.GlobalNumberFields.HeckeCharacter MeasureTheory
 open MulOpposite (op)
 open scoped NumberField.AdeleRing ComplexConjugate nonZeroDivisors
 
-namespace TauCeti.GlobalNumberFields.Modulus
-
-variable {E : Type*} [Field E] [NumberField E] (𝔪 : Modulus E)
-
-/-- A **generator** of the finite part of a modulus `𝔪`: a finite idele `t` with `t Ô = 𝔪_f Ô`
-and `t_v = 1` at the places `v` outside the support of `𝔪`. -/
-def generator : (𝔸ᶠ[E])ˣ :=
-  (exists_toFractionalIdeal_eq_and_apply_eq_one (FractionalIdeal.mk0 E
-    ⟨𝔪.finitePart, mem_nonZeroDivisors_of_ne_zero 𝔪.finitePart_ne_bot⟩)).choose
-
-/-- The generator of `𝔪` defines the finite part of `𝔪`. -/
-theorem toFractionalIdeal_generator :
-    toFractionalIdeal 𝔪.generator = FractionalIdeal.mk0 E
-      ⟨𝔪.finitePart, mem_nonZeroDivisors_of_ne_zero 𝔪.finitePart_ne_bot⟩ :=
-  (exists_toFractionalIdeal_eq_and_apply_eq_one _).choose_spec.1
-
-/-- The generator of `𝔪` is `1` outside the support of `𝔪`. -/
-theorem generator_apply_of_notMem {v : HeightOneSpectrum (𝓞 E)}
-    (hv : v ∉ (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))) :
-    (𝔪.generator : 𝔸ᶠ[E]) v = 1 := by
-  refine (exists_toFractionalIdeal_eq_and_apply_eq_one _).choose_spec.2 v ?_
-  rw [FractionalIdeal.coe_mk0]
-  exact (FractionalIdeal.count_coeIdeal_eq_zero_iff 𝔪.finitePart_ne_bot).2
-    (by rwa [Finset.mem_coe, mem_support_iff] at hv)
-
-end TauCeti.GlobalNumberFields.Modulus
-
 namespace TauCeti.WeilData
 
 open ReproducingModel
@@ -83,93 +58,54 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
 
 variable {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree)
 
-/-- The **unitary generator** `z = t / conj t` of `𝔪`, for the generator `t` of `𝔪`: a unit with
-`conj z · z = 1`, equal to `t` above the support `S` of `𝔪` and trivial off `S ∪ conj S` when `𝔪`
-is conjugation-free. -/
-def _root_.TauCeti.GlobalNumberFields.Modulus.unitaryGenerator (𝔪 : Modulus E) : (𝔸ᶠ[E])ˣ :=
-  𝔪.generator * (star 𝔪.generator)⁻¹
-
-/-- `conj z · z = 1` for the unitary generator `z` of `𝔪`. -/
-theorem _root_.TauCeti.GlobalNumberFields.Modulus.star_unitaryGenerator_mul_self
-    (𝔪 : Modulus E) : star 𝔪.unitaryGenerator * 𝔪.unitaryGenerator = 1 := by
-  rw [Modulus.unitaryGenerator, star_mul', star_inv, star_star, mul_assoc,
-    ← mul_assoc (𝔪.generator⁻¹), inv_mul_cancel, one_mul, mul_inv_cancel]
-
-/-- The unitary generator of `𝔪` is trivial off `S ∪ conj S`, for the support `S` of `𝔪`. -/
-theorem _root_.TauCeti.GlobalNumberFields.Modulus.unitsProj_unitaryGenerator_of_notMem
-    (𝔪 : Modulus E) {v : HeightOneSpectrum (𝓞 E)}
-    (hv : v ∉ (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) ∪
-      conjPlace ⁻¹' (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))) :
-    FiniteAdeleRing.unitsProj E v 𝔪.unitaryGenerator = 1 := by
-  rw [Set.mem_union, not_or, Set.mem_preimage] at hv
-  have h1 : FiniteAdeleRing.unitsProj E v 𝔪.generator = 1 :=
-    Units.ext (by rw [coe_unitsProj_apply, 𝔪.generator_apply_of_notMem hv.1, Units.val_one])
-  have h2 : FiniteAdeleRing.unitsProj E v (star 𝔪.generator) = 1 :=
-    unitsProj_star_eq_one_iff.2 (Units.ext (by
-      rw [coe_unitsProj_apply, 𝔪.generator_apply_of_notMem hv.2, Units.val_one]))
-  rw [Modulus.unitaryGenerator, map_mul, map_inv, h1, h2, inv_one, mul_one]
-
-include h𝔪 in
-/-- Above the support `S` of a conjugation-free modulus `𝔪`, the unitary generator of `𝔪` is its
-generator: `e_S z = e_S t`. -/
-theorem indicatorOne_mul_unitaryGenerator :
-    indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) *
-        (𝔪.unitaryGenerator : 𝔸ᶠ[E]) =
-      indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) *
-        (𝔪.generator : 𝔸ᶠ[E]) := by
-  refine FiniteAdeleRing.ext E fun v ↦ ?_
-  rw [FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply]
-  by_cases hv : v ∈ (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))
-  · have h2 : FiniteAdeleRing.unitsProj E v (star 𝔪.generator) = 1 :=
-      unitsProj_star_eq_one_iff.2 (Units.ext (by
-        rw [coe_unitsProj_apply, 𝔪.generator_apply_of_notMem (h𝔪.conjPlace_notMem hv),
-          Units.val_one]))
-    have h : FiniteAdeleRing.unitsProj E v 𝔪.unitaryGenerator =
-        FiniteAdeleRing.unitsProj E v 𝔪.generator := by
-      rw [Modulus.unitaryGenerator, map_mul, map_inv, h2, inv_one, mul_one]
-    rw [← coe_unitsProj_apply, ← coe_unitsProj_apply, h]
-  · rw [indicatorOne_apply_of_notMem hv, zero_mul, zero_mul]
-
 section Line
 
 variable {ν : (integralAdeles (𝓞 E) E)ˣ} (hν : star ν * ν = -1)
 
 /-- The unit `c` used to flip the line of sign `r`: `conj ν` if `r = 1` and `-ν` if `r = -1`, so
-that the flipped line, moved by the scalar `conj α / α`, is the line of sign `-r`. -/
+that the line of sign `-r`, moved by the scalar `conj α / α`, is the flipped line. -/
 def lineFlipUnit (ν : (integralAdeles (𝓞 E) E)ˣ) (r : Unit → ℤˣ) : (integralAdeles (𝓞 E) E)ˣ :=
   if r () = 1 then star ν else -ν
+
+/-- The unit flipping the line of sign `r = 1` is `conj ν`. -/
+theorem lineFlipUnit_of_eq_one (ν : (integralAdeles (𝓞 E) E)ˣ) {r : Unit → ℤˣ} (h : r () = 1) :
+    lineFlipUnit ν r = star ν := by
+  rw [lineFlipUnit, ite_eq_left h]
+
+/-- The unit flipping the line of sign `r = -1` is `-ν`. -/
+theorem lineFlipUnit_of_eq_neg_one (ν : (integralAdeles (𝓞 E) E)ˣ) {r : Unit → ℤˣ}
+    (h : r () = -1) : lineFlipUnit ν r = -ν := by
+  rw [lineFlipUnit, ite_eq_right (by rw [h]; decide)]
 
 include hν in
 /-- `conj c · c = -1` for the unit `c` flipping a line. -/
 theorem star_lineFlipUnit_mul_self (r : Unit → ℤˣ) :
     star (lineFlipUnit ν r) * lineFlipUnit ν r = -1 := by
-  unfold lineFlipUnit
-  split_ifs
-  · rw [star_star, mul_comm, hν]
-  · refine Units.ext ?_
+  rcases Int.units_eq_one_or (r ()) with h | h
+  · rw [lineFlipUnit_of_eq_one ν h, star_star, mul_comm, hν]
+  · rw [lineFlipUnit_of_eq_neg_one ν h]
+    refine Units.ext ?_
     have h := congrArg Units.val hν
     simp only [Units.val_mul, Units.coe_star, Units.val_neg, Units.val_one, star_neg, neg_mul,
       mul_neg, neg_neg] at h ⊢
     exact h
 
-/-- The scalar `conj α / α` moving the flipped line of sign `r` to the line of sign `-r`. -/
+/-- The scalar `conj α / α` moving the line of sign `-r` to the flipped space of the line of sign
+`r`. -/
 def lineFlipMove : finiteAdelicUnitaryGroup E Unit :=
-  ⟨GeneralLinearGroup.scalar Unit (star W.α * W.α⁻¹), by
-    rw [mem_unitarySubgroup_GL_iff_mem_unitaryGroup, Matrix.mem_unitaryGroup_iff',
-      GeneralLinearGroup.coe_scalar, scalar_apply, star_eq_conjTranspose, diagonal_conjTranspose,
-      diagonal_mul_diagonal, ← diagonal_one]
-    congr 1
-    funext i
-    simp only [Pi.star_apply, Units.val_mul, Units.coe_star, star_mul', star_star]
-    have hα : (W.α : 𝔸ᶠ[E]) * ((W.α⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) = 1 := W.α.mul_inv
-    have hα' := congrArg star hα
-    rw [star_mul', star_one] at hα'
-    linear_combination star (W.α : 𝔸ᶠ[E]) * star ((W.α⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * hα + hα'⟩
+  haveI : IsStarNormal (star W.α) := ⟨Commute.all _ _⟩
+  finiteAdelicUnitaryGroup.scalar E Unit
+    (unitarySubgroupUnitsEquiv ⟨star W.α * W.α⁻¹, by
+      have h := Unitary.mul_star_inv_mem (star W.α)
+      rwa [star_star] at h⟩)
 
-/-- The scalar matrix of the move of a line is `conj α / α`, by definition. -/
+/-- The scalar matrix of the move of a line is `conj α / α`. -/
+@[simp]
 theorem coe_lineFlipMove :
-    (W.lineFlipMove : GL Unit 𝔸ᶠ[E]) = GeneralLinearGroup.scalar Unit (star W.α * W.α⁻¹) :=
-  (rfl)
+    (W.lineFlipMove : GL Unit 𝔸ᶠ[E]) = GeneralLinearGroup.scalar Unit (star W.α * W.α⁻¹) := by
+  rw [lineFlipMove, finiteAdelicUnitaryGroup.coe_scalar]
+  -- the unitary `conj α / α`, viewed as a unit, is the unit `conj α / α`
+  exact congrArg _ (Units.ext (rfl))
 
 include hν in
 /-- **The flipped line, moved.** For `c = lineFlipUnit ν r`, the line of sign `-r` moved by the
@@ -199,74 +135,62 @@ theorem op_lineFlipMove_smul_signed (r : Unit → ℤˣ) :
     rw [Pi.smul_apply, smul_eq_mul, pairFlipScalar_def, Pi.neg_apply]
     rcases Int.units_eq_one_or (r ()) with h | h
     · rw [Subsingleton.elim i (), h, ite_eq_right (by decide : ¬(-1 : ℤˣ) = 1), ite_eq_left rfl,
-        lineFlipUnit, ite_eq_left h]
+        lineFlipUnit_of_eq_one ν h]
       simp only [Units.val_mul, Units.coe_star, star_mul', star_star, coe_star_integralAdeles]
       ring
     · rw [Subsingleton.elim i (), h, neg_neg, ite_eq_left rfl,
-        ite_eq_right (by decide : ¬(-1 : ℤˣ) = 1), lineFlipUnit,
-        ite_eq_right (by rw [h]; decide)]
+        ite_eq_right (by decide : ¬(-1 : ℤˣ) = 1), lineFlipUnit_of_eq_neg_one ν h]
       simp only [Units.val_mul, Units.coe_star, Units.val_neg, star_mul', star_star, star_neg,
         NegMemClass.coe_neg]
       linear_combination (star (W.α : 𝔸ᶠ[E]) * ((W.α⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) * hν'
 
-/-- The scalar `z` of the unitary generator of `𝔪`, an element of `G_f`. -/
-def _root_.TauCeti.GlobalNumberFields.Modulus.unitaryGeneratorScalar (𝔪 : Modulus E) (ι : Type*)
-    [Fintype ι] [DecidableEq ι] : finiteAdelicUnitaryGroup E ι :=
-  ⟨GeneralLinearGroup.scalar ι 𝔪.unitaryGenerator, by
-    rw [mem_unitarySubgroup_GL_iff_mem_unitaryGroup, Matrix.mem_unitaryGroup_iff',
-      GeneralLinearGroup.coe_scalar, scalar_apply, star_eq_conjTranspose, diagonal_conjTranspose,
-      diagonal_mul_diagonal, ← diagonal_one]
-    congr 1
-    funext i
-    rw [Pi.star_apply, ← Units.coe_star, ← Units.val_mul,
-      𝔪.star_unitaryGenerator_mul_self, Units.val_one]⟩
-
-/-- The matrix of `unitaryGeneratorScalar` is the scalar of the unitary generator, by
-definition. -/
-theorem _root_.TauCeti.GlobalNumberFields.Modulus.coe_unitaryGeneratorScalar (𝔪 : Modulus E)
-    (ι : Type*) [Fintype ι] [DecidableEq ι] :
-    (𝔪.unitaryGeneratorScalar ι : GL ι 𝔸ᶠ[E]) =
-      GeneralLinearGroup.scalar ι 𝔪.unitaryGenerator :=
-  (rfl)
-
 /-- The **flip scalar of a line** modulo `𝔪`: `conj α / α` times the inverse of the unitary
 generator `t / conj t` of `𝔪`, a scalar of `G_f` of rank one. -/
 def lineFlipScalar (𝔪 : Modulus E) : finiteAdelicUnitaryGroup E Unit :=
-  W.lineFlipMove * (𝔪.unitaryGeneratorScalar Unit)⁻¹
+  W.lineFlipMove * (finiteAdelicUnitaryGroup.scalar E Unit 𝔪.unitaryGenerator)⁻¹
 
-/-- The flip scalar of a line commutes with `G_f` of rank one. -/
+/-- The flip scalar of a line modulo `𝔪` is the move `conj α / α` times the inverse of the scalar
+of the unitary generator of `𝔪`. -/
+theorem lineFlipScalar_def (𝔪 : Modulus E) :
+    W.lineFlipScalar 𝔪 =
+      W.lineFlipMove * (finiteAdelicUnitaryGroup.scalar E Unit 𝔪.unitaryGenerator)⁻¹ :=
+  (rfl)
+
+/-- The flip scalar of a line modulo `𝔪` is the scalar `(conj α / α) z⁻¹`, for the unitary
+generator `z` of `𝔪`. -/
+theorem coe_lineFlipScalar (𝔪 : Modulus E) :
+    (W.lineFlipScalar 𝔪 : GL Unit 𝔸ᶠ[E]) = GeneralLinearGroup.scalar Unit
+      (star W.α * W.α⁻¹ * (Unitary.toUnits 𝔪.unitaryGenerator)⁻¹) := by
+  rw [lineFlipScalar_def, Subgroup.coe_mul, InvMemClass.coe_inv, coe_lineFlipMove,
+    finiteAdelicUnitaryGroup.coe_scalar, ← map_inv, ← map_mul]
+
+/-- The move `conj α / α` commutes with `G_f` of rank one. -/
 theorem lineFlipMove_mul_comm (k : finiteAdelicUnitaryGroup E Unit) :
-    W.lineFlipMove * k = k * W.lineFlipMove := by
-  refine Subtype.ext (Units.ext ?_)
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, Units.val_mul, Units.val_mul, coe_lineFlipMove,
-    GeneralLinearGroup.coe_scalar]
-  exact (Matrix.scalar_commute _ (fun _ ↦ Commute.all _ _) _).eq
+    W.lineFlipMove * k = k * W.lineFlipMove :=
+  (finiteAdelicUnitaryGroup.commute_scalar _ k).eq
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ} [DecidableEq (InfinitePlace E)]
   {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
 
 omit [DecidableEq (InfinitePlace E)] in
-/-- On the line of sign `-r`, the move `conj α / α` times `k t⁻¹` moved from the line of sign `r`
-is `k` times the flip scalar of the line, where `t / conj t` is the unitary generator of `𝔪`. -/
+/-- On the line of sign `-r`, the move `conj α / α` times `k z⁻¹` moved from the line of sign `r`
+is `k` times the flip scalar of the line, where `z = t / conj t` is the unitary generator of
+`𝔪`. -/
 theorem ofFinite_lineFlipMove_mul_negEquiv (r : Unit → ℤˣ) (𝔪 : Modulus E)
     (k : finiteAdelicUnitaryGroup E Unit) :
     adelicUnitaryGroup.ofFinite E (-r) W.lineFlipMove * adelicUnitaryGroup.negEquiv E r
-        (adelicUnitaryGroup.ofFinite E r k *
-          (adelicUnitaryGroup.ofFinite E r (𝔪.unitaryGeneratorScalar Unit))⁻¹) =
+        (adelicUnitaryGroup.ofFinite E r k * (adelicUnitaryGroup.ofFinite E r
+          (finiteAdelicUnitaryGroup.scalar E Unit 𝔪.unitaryGenerator))⁻¹) =
       adelicUnitaryGroup.ofFinite E (-r) (k * W.lineFlipScalar 𝔪) := by
-  have hneg (g : finiteAdelicUnitaryGroup E Unit) : adelicUnitaryGroup.negEquiv E r
-      (adelicUnitaryGroup.ofFinite E r g) = adelicUnitaryGroup.ofFinite E (-r) g :=
-    Subtype.ext (by rw [adelicUnitaryGroup.coe_negEquiv, adelicUnitaryGroup.coe_ofFinite,
-      adelicUnitaryGroup.coe_ofFinite])
-  rw [← map_inv, ← map_mul, hneg, ← map_mul, lineFlipScalar, ← mul_assoc, ← mul_assoc,
-    lineFlipMove_mul_comm]
+  rw [← map_inv, ← map_mul, adelicUnitaryGroup.negEquiv_ofFinite, ← map_mul, lineFlipScalar_def,
+    ← mul_assoc, ← mul_assoc, lineFlipMove_mul_comm]
 
 include hν h𝔪 in
 /-- **Kernels modulo `𝔪` under the flip of a line.** Let `L_r` be the line of sign `r` attached
 to a unit `ν` of `Ô` with `conj ν · ν = -1`, and `S` a space of signs `s` and rank `n`. For theta
 functionals `θ` of `Hom(L_r, S)` and `θ′` of `Hom(S, L_{-r})`, characters `b`, `a′` and
 `k ∈ G_f(1)`, there are an additive character `ψ` of `R_𝔪 = Ô / 𝔪 Ô` and `C` with
-`|C|² · #(R_𝔪^n) = 1` such that `θ^𝔪_{1,b}[Ψ, P](k, h) = C θ^𝔪_{a′,υ₁}[Ψ̂, P′](h, k f)` for all
+`|C|² · #(R_𝔪^n) = 1` such that `θ^𝔪_{1,b}[Ψ, P](k, h) = C θ′^𝔪_{a′,υ₁}[Ψ̂, P′](h, k f)` for all
 `Ψ`, `P` and `h`, where `Ψ̂(y) = Σ_x Ψ(x) ψ(y · x)`, `P′` is the signed transpose of `P` and `f` is
 the flip scalar `lineFlipScalar` of `𝔪`. -/
 theorem exists_modKernel_line_eq_mul_modKernel_line (r : Unit → ℤˣ)
@@ -301,9 +225,10 @@ theorem exists_modKernel_line_eq_mul_modKernel_line (r : Unit → ℤˣ)
   have hc := star_lineFlipUnit_mul_self hν r
   obtain ⟨C, hC, hpair⟩ := W.exists_modKernel_eq_mul_modKernel_pairFlip hc h𝔪
     𝔪.toFractionalIdeal_generator b h₄ h₇ (fun v hv ↦ 𝔪.generator_apply_of_notMem hv) _ S
-    (W.op_lineFlipMove_smul_signed hν r) hθ hθ' (𝔪.coe_unitaryGeneratorScalar Unit)
-    (fun v hv ↦ 𝔪.unitsProj_unitaryGenerator_of_notMem hv)
-    (indicatorOne_mul_unitaryGenerator h𝔪)
+    (W.op_lineFlipMove_smul_signed hν r) hθ hθ'
+    (finiteAdelicUnitaryGroup.coe_scalar 𝔪.unitaryGenerator)
+    (fun v hv ↦ 𝔪.unitsProj_toUnits_unitaryGenerator_of_notMem hv)
+    (by rw [Unitary.val_toUnits_apply]; exact h𝔪.indicatorOne_mul_unitaryGenerator)
   -- passing from `b⁻¹ υ₁^{|n|}` to `a′` costs the character `μ = a′ / (b⁻¹ υ₁^{|n|})` at `k f`
   set μ := a' / (b⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n) with hμ
   set ω : ℂ := ((μ.val (adelicUnitaryGroup.det E (-r)

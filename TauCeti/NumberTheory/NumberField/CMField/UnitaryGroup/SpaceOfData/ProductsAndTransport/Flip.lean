@@ -49,6 +49,9 @@ ideles: `φ(g⁻ y h⁻¹) = h φ(y) g⁻¹` since `g` and `h` are unitary, and 
 * `TauCeti.WeilData.pairFlip_equiv_adelicUncurry`: on adelic matrices the flip is
   `Y ↦ (ε_{s′} Y_∞* ε_s, (c α / conj α) Y_f*)`.
 * `TauCeti.WeilData.pairFlip_equiv_onHom_smul`: `φ(g⁻ y h⁻¹) = h φ(y) g⁻¹`.
+* `TauCeti.WeilData.pairFlip_realMap_polyVector`,
+  `TauCeti.WeilData.pairFlip_map_dataHeisenbergRep_finVec_dataVacuum`: the flip on polynomial
+  vectors and on translates of the vacuum.
 * `TauCeti.WeilData.pairWeilRep_pairFlip`:
   `ω_{b⁻¹ υ₁^{|n′|}, a⁻¹ υ₁^{|n|}}(h, g⁻) D(f) = D(ω_{a,b}(g, h) f)`.
 
@@ -248,6 +251,23 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
 variable [DecidableEq (InfinitePlace E)] {c : (integralAdeles (𝓞 E) E)ˣ} (hc : star c * c = -1)
   (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7)
+
+/-- The real part of the flip carries the polynomial vector of `P` to that of its signed transpose
+`X_{τ,i,j} ↦ s_i s′_j X_{τ,j,i}` (`TauCeti.Fock.pairFlipPoly`). -/
+theorem pairFlip_realMap_polyVector (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
+    (W.pairFlip hc s s').realMap (Fock.polyVector _ P) =
+      Fock.polyVector _ (Fock.pairFlipPoly s' s (InfinitePlace E) ℂ P) := by
+  rw [← Fock.pairFlip_polyVector]
+  refine ReproducingModel.ext fun y ↦ ?_
+  rw [CoordChange.realMap_apply, pairFlip_realEquiv_apply, Fock.pairFlip_apply, RingHom.id_apply]
+
+/-- The flip carries the translate of the vacuum by `finVec(c · y′*)` to the translate by
+`finVec(y′)`. -/
+theorem pairFlip_map_dataHeisenbergRep_finVec_dataVacuum (y : n × n' → 𝔸ᶠ[E]) :
+    (W.pairFlip hc s s').map (W.dataHeisenbergRep (pairSigns s' s)
+        (W.finVec ((W.pairFlip hc s s').finEquiv y)) (W.dataVacuum _)) =
+      W.dataHeisenbergRep (pairSigns (-s) s') (W.finVec y) (W.dataVacuum _) := by
+  rw [← CoordChange.equiv_finVec, CoordChange.map_dataHeisenbergRep, CoordChange.map_dataVacuum]
 
 /-- **The pair representation under the flip**: for `E` containing primitive fourth and seventh
 roots of unity, `c` a unit of `Ô` with `conj c · c = -1`, `g ∈ G(s)`, `h ∈ G(s′)`, `g⁻ ∈ G(-s)`

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.ScalarAction
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Flip
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Flip.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.Flip
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.PointMass
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
@@ -48,8 +50,8 @@ the datum of a character, and `|κ|² = #(R_𝔪^{n′ × n})⁻¹` because `χ_
 Adapted from `New.Modulus.modKernel_flip_single` and `New.Modulus.exists_modKernel_flip` in
 `src/Lib/Weil/DualPair/Flip.lean` of
 https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0; it
-descends from https://github.com/lsernau/grh-lean). There the theta functionals are those fixed by the spaces and `σ` is a chosen
-scalar; here they are parameters.
+descends from https://github.com/lsernau/grh-lean). There the theta functionals are those fixed by
+the spaces and `σ` is a chosen scalar; here they are parameters.
 -/
 
 public section
@@ -70,23 +72,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] {s : n → ℤˣ}
   {s' : n' → ℤˣ} [DecidableEq (InfinitePlace E)] {c : (integralAdeles (𝓞 E) E)ˣ}
   (hc : star c * c = -1)
-
-/-- The real part of the flip carries the polynomial vector of `P` to that of its signed transpose
-`X_{τ,i,j} ↦ s_i s′_j X_{τ,j,i}` (`TauCeti.Fock.pairFlipPoly`). -/
-theorem pairFlip_realMap_polyVector (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
-    (W.pairFlip hc s s').realMap (Fock.polyVector _ P) =
-      Fock.polyVector _ (Fock.pairFlipPoly s' s (InfinitePlace E) ℂ P) := by
-  rw [← Fock.pairFlip_polyVector]
-  refine ReproducingModel.ext fun y ↦ ?_
-  rw [CoordChange.realMap_apply, pairFlip_realEquiv_apply, Fock.pairFlip_apply, RingHom.id_apply]
-
-/-- The flip carries the translate of the vacuum by `finVec(c · y′*)` to the translate by
-`finVec(y′)`. -/
-theorem pairFlip_map_dataHeisenbergRep_finVec_dataVacuum (y : n × n' → 𝔸ᶠ[E]) :
-    (W.pairFlip hc s s').map (W.dataHeisenbergRep (pairSigns s' s)
-        (W.finVec ((W.pairFlip hc s s').finEquiv y)) (W.dataVacuum _)) =
-      W.dataHeisenbergRep (pairSigns (-s) s') (W.finVec y) (W.dataVacuum _) := by
-  rw [← CoordChange.equiv_finVec, CoordChange.map_dataHeisenbergRep, CoordChange.map_dataVacuum]
 
 variable {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree) {t : (𝔸ᶠ[E])ˣ}
   (ht : toFractionalIdeal t = FractionalIdeal.mk0 E
@@ -116,25 +101,11 @@ theorem pairFlip_map_dataHeisenbergRep_neg_projectPlaces (w : n' × n → integr
     push_cast
     linear_combination (-(indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) *
       ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * (w p : 𝔸ᶠ[E]))) * h
-  rw [hy, W.pairFlip_map_dataHeisenbergRep_finVec_dataVacuum hc]
+  rw [hy, W.pairFlip_map_dataHeisenbergRep_finVec_dataVacuum _ _ hc]
 
 variable (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7)
   (ht1 : ∀ v ∉ (𝔪.support : Set (HeightOneSpectrum (𝓞 E))), (t : 𝔸ᶠ[E]) v = 1)
-
-omit [DecidableEq (InfinitePlace E)] in
-/-- On `Hom(V, T)` the finite point `(σ, 1)` with `σ` the scalar `z` acts by the scalar `z⁻¹`. -/
-theorem finitePart_onHom_ofFinite_scalar {σ : finiteAdelicUnitaryGroup E n} {z : (𝔸ᶠ[E])ˣ}
-    (hσ : (σ : GL n 𝔸ᶠ[E]) = GeneralLinearGroup.scalar n z) :
-    (adelicUnitaryGroup.finitePart E (pairSigns s' s) (adelicUnitaryGroup.onHom E s s'
-      (adelicUnitaryGroup.ofFinite E s σ, adelicUnitaryGroup.ofFinite E s' 1)) :
-        GL (n' × n) 𝔸ᶠ[E]) = GeneralLinearGroup.scalar (n' × n) z⁻¹ := by
-  refine Units.ext ?_
-  rw [adelicUnitaryGroup.coe_finitePart_onHom_ofFinite, InvMemClass.coe_inv, hσ,
-    ← map_inv, OneMemClass.coe_one, Units.val_one, GeneralLinearGroup.coe_scalar,
-    GeneralLinearGroup.coe_scalar, scalar_apply, scalar_apply, diagonal_transpose,
-    ← diagonal_one, diagonal_kronecker_diagonal]
-  simp only [one_mul]
 
 omit [DecidableEq (InfinitePlace E)] in
 include ht ht1 in
@@ -182,7 +153,7 @@ theorem norm_sq_adelicChar_finitePart_det_cutGL_mul_card {ι : Type*} [Fintype �
     rw [← h, ← map_mul, Units.inv_mul, map_one]
   have hgenR := congrArg (Rat.cast : ℚ → ℝ) hgen
   push_cast at hgenR
-  rw [adelicChar_def, W.isSplitting.norm_finitePart_mul_normPow_neg_half_sq, hdet, map_pow,
+  rw [W.norm_finitePart_adelicChar_sq, hdet, map_pow,
     Fintype.card_fun, ← Nat.card_eq_fintype_card
       (α := integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart),
     natCard_quotient_completedIdeal E 𝔪.finitePart_ne_bot]
@@ -220,7 +191,7 @@ theorem pairWeilRep_ofFinite_scalar_modDatum_single
     (adelicUnitaryGroup.ofFinite E s σ, adelicUnitaryGroup.ofFinite E s' 1)) with hg_def
   -- `x ↦ x σ⁻¹` is the scalar `z⁻¹` on `n′ × n`
   have hgz : (g : GL (n' × n) 𝔸ᶠ[E]) = GeneralLinearGroup.scalar (n' × n) z⁻¹ :=
-    finitePart_onHom_ofFinite_scalar hσ
+    adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_of_eq_scalar hσ
   have hg : g ∈ finiteAdelicUnitaryGroup.supportedOn E (n' × n)
       ((𝔪.support : Set (HeightOneSpectrum (𝓞 E))) ∪
         conjPlace ⁻¹' (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))) :=
@@ -313,7 +284,7 @@ theorem exists_modKernel_single_eq_mul_modKernel_pairFlip
   refine ⟨z₀⁻¹ * κ, ?_, fun a w P g h ↦ ?_⟩
   · rw [norm_mul, norm_inv, hz₀, inv_one, one_mul, norm_mul, hpc, one_mul, Complex.norm_conj]
     exact W.norm_sq_adelicChar_finitePart_det_cutGL_mul_card ht ht1
-      (finitePart_onHom_ofFinite_scalar hσ) hzt
+      (adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_of_eq_scalar hσ) hzt
   have hgh : ((g, h) : adelicUnitaryGroup E s × adelicUnitaryGroup E s') =
       (g * (adelicUnitaryGroup.ofFinite E s σ)⁻¹, h) * (adelicUnitaryGroup.ofFinite E s σ, 1) := by
     rw [Prod.mk_mul_mk, inv_mul_cancel_right, mul_one]

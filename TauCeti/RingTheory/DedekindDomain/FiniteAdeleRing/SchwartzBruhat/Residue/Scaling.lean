@@ -43,6 +43,19 @@ namespace TauCeti
 variable {R K ι : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K]
 
+/-- At a place `v ∈ S`, a vector `x′` that agrees with `t x` at the places of `S` has entries
+`t_v x_v`. -/
+private theorem apply_eq_mul_apply_of_projectPlaces_eq {S : Set (HeightOneSpectrum R)}
+    {t : 𝔸ᶠ[R, K]} {x x' : ι → FiniteAdeleRing R K}
+    (hx : projectPlaces S x' = projectPlaces S (t • x)) {v : HeightOneSpectrum R} (hv : v ∈ S)
+    (i : ι) : x' i v = t v * x i v := by
+  simpa [projectPlaces_apply, hv] using congrFun (congrArg (fun y ↦ fun i ↦ y i v) hx) i
+
+/-- `(t⁻¹)_v t_v = 1` for a finite idele `t`. -/
+private theorem inv_apply_mul_apply (t : 𝔸ᶠ[R, K]ˣ) (v : HeightOneSpectrum R) :
+    (↑t⁻¹ : 𝔸ᶠ[R, K]) v * (t : 𝔸ᶠ[R, K]) v = 1 := by
+  rw [← FiniteAdeleRing.mul_apply, Units.inv_mul, FiniteAdeleRing.one_apply]
+
 /-- Let `t` be a finite idele generating the nonzero ideal `N`, with `t_v = 1` at the places
 `v ∉ S`, and `w ∈ Ôⁱ`. If `x′` lies in the box `B_S` and agrees with `t x` at the places of `S`,
 then the residue of `x′` modulo `N` is that of `w` exactly when `x - e_S (t⁻¹ w)` lies in `B_S`. -/
@@ -55,8 +68,6 @@ theorem integralBoxResidue_eq_mk_comp_iff_sub_mem_integralBox [Finite ι]
     integralBoxResidue S N ⟨x', hB⟩ = Ideal.Quotient.mk _ ∘ w ↔
       (x - projectPlaces S fun i ↦ (↑t⁻¹ : 𝔸ᶠ[R, K]) * (w i : 𝔸ᶠ[R, K])) ∈ integralBox S := by
   classical
-  have hinv (v : HeightOneSpectrum R) : (↑t⁻¹ : 𝔸ᶠ[R, K]) v * (t : 𝔸ᶠ[R, K]) v = 1 := by
-    rw [← FiniteAdeleRing.mul_apply, Units.inv_mul, FiniteAdeleRing.one_apply]
   rw [mem_integralBox_iff_forall_mem, funext_iff]
   refine forall_congr' fun i ↦ ?_
   rw [integralBoxResidue_apply, Function.comp_apply, Ideal.Quotient.eq,
@@ -69,11 +80,9 @@ theorem integralBoxResidue_eq_mk_comp_iff_sub_mem_integralBox [Finite ι]
         if v ∈ S then x i v - (↑t⁻¹ : 𝔸ᶠ[R, K]) v * (w i : 𝔸ᶠ[R, K]) v
         else -(w i : 𝔸ᶠ[R, K]) v := by
     by_cases hv : v ∈ S
-    · have hxv : x' i v = (t : 𝔸ᶠ[R, K]) v * x i v := by
-        simpa [projectPlaces_apply, hv] using congrFun (congrArg (fun y ↦ fun i ↦ y i v) hx) i
-      rw [ite_eq_left hv, FiniteAdeleRing.mul_apply, FiniteAdeleRing.sub_apply,
-        projectPlaces_apply, ite_eq_left hv, hxv]
-      linear_combination (x i v) * hinv v
+    · rw [ite_eq_left hv, FiniteAdeleRing.mul_apply, FiniteAdeleRing.sub_apply,
+        projectPlaces_apply, ite_eq_left hv, apply_eq_mul_apply_of_projectPlaces_eq hx hv i]
+      linear_combination (x i v) * inv_apply_mul_apply t v
     · have h1 : (↑t⁻¹ : 𝔸ᶠ[R, K]) v = 1 := by
         simp [ht1 v hv]
       rw [ite_eq_right hv, FiniteAdeleRing.mul_apply, FiniteAdeleRing.sub_apply,
@@ -117,16 +126,12 @@ theorem integralBoxResidueLift_single_eq_indicator [Finite ι]
     rw [mem_integralBox_iff_forall_mem] at hT ⊢
     intro i v hv
     have h := hT i v hv
-    have hxv : x' i v = (t : 𝔸ᶠ[R, K]) v * x i v := by
-      simpa [projectPlaces_apply, hv] using congrFun (congrArg (fun y ↦ fun i ↦ y i v) hx) i
-    have hinv : (↑t⁻¹ : 𝔸ᶠ[R, K]) v * (t : 𝔸ᶠ[R, K]) v = 1 := by
-      rw [← FiniteAdeleRing.mul_apply, Units.inv_mul, FiniteAdeleRing.one_apply]
     simp only [Pi.sub_apply, FiniteAdeleRing.sub_apply, projectPlaces_apply, hv, ite_true,
       FiniteAdeleRing.mul_apply] at h
-    rw [hxv]
+    rw [apply_eq_mul_apply_of_projectPlaces_eq hx hv i]
     have hw := mem_integralAdeles.mp (w i).property v
     have htv := mem_integralAdeles.mp (coe_mem_integralAdeles_of_toFractionalIdeal_eq hN ht) v
     convert add_mem (mul_mem htv h) hw using 1
-    linear_combination (w i : 𝔸ᶠ[R, K]) v * hinv
+    linear_combination (w i : 𝔸ᶠ[R, K]) v * inv_apply_mul_apply t v
 
 end TauCeti
