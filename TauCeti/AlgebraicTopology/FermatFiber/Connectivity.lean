@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.FermatFiber.SkeletonJoin
 public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 import TauCeti.AlgebraicTopology.SimplicialComplex.Join.Connectivity
-import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
 
 /-!
