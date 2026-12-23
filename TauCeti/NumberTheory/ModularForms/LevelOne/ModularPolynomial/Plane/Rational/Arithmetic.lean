@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.ArithmeticFunctionField
-public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Plane.Rational.Basic
+public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Plane.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.RestrictScalars
 import TauCeti.FieldTheory.PrimeField
 
@@ -39,7 +39,13 @@ local notation "Jc" => compactifiedQuotientComap (map_sl2zToPSL2R_le_range_psl2z
 local notation "JNc" => scaledJMeromorphicFunction n
 local notation "K₀" => (⊥ : Subfield ℂ)
 local notation "F₀" => coeffIntermediateField (cuspDatumGamma0 n 1) K₀
-local notation "Φℚ" => map (mapRingHom (Int.castRingHom ℚ)) (modularPolynomial n)
+
+-- Stated for this quotient only, like `MeromorphicFunction.instCharZeroUnits` for `ℂˣ`.
+/-- Meromorphic functions on the compactified Γ₀(n) quotient have characteristic zero, since the
+constants `ℂ` embed into them. This makes them a `ℚ`-algebra. -/
+instance instCharZeroMeromorphicFunctionGamma0 :
+    CharZero (MeromorphicFunction (Γ₀).CompactifiedQuotient) :=
+  charZero_of_injective_algebraMap (algebraMap ℂ _).injective
 
 private theorem map_rationalCoeffIntermediateField :
     ((F₀).restrictScalars ℚ).map ((resH).restrictScalars ℚ) = adjoin ℚ {J, JN} := by
@@ -52,30 +58,33 @@ private theorem map_rationalCoeffIntermediateField :
 /-- The rational modular equation has the function field of compactified Γ₀(n)
 with rational Fourier coefficients at infinity. -/
 def rationalModularPolynomialPlaneFourierEquiv :
-    (rationalModularPolynomialPlane n).functionField ≃ₐ[ℚ] (F₀).restrictScalars ℚ :=
-  (rationalModularPolynomialPlaneFunctionFieldEquiv n).trans
+    (modularPolynomialPlane n ℚ).functionField ≃ₐ[ℚ] (F₀).restrictScalars ℚ :=
+  (modularPolynomialPlaneFunctionFieldEquiv n ℚ).trans
     ((equivOfEq (map_rationalCoeffIntermediateField n).symm).trans
       (equivMap ((F₀).restrictScalars ℚ) ((resH).restrictScalars ℚ)).symm)
 
-private theorem resH_rationalModularPolynomialPlaneFourierEquiv
-    (z : (rationalModularPolynomialPlane n).functionField) :
+/-- Restricted to the upper half-plane, the Fourier comparison is the comparison of the function
+field of the plane curve with `ℚ(j(τ), j(nτ))`. -/
+@[simp]
+theorem compactifiedQuotientUpperHalfPlaneComap_rationalModularPolynomialPlaneFourierEquiv
+    (z : (modularPolynomialPlane n ℚ).functionField) :
     resH (rationalModularPolynomialPlaneFourierEquiv n z : MeromorphicFunction
       (Γ₀).CompactifiedQuotient) =
-        (rationalModularPolynomialPlaneFunctionFieldEquiv n z : MeromorphicFunction ℍ) := by
+        (modularPolynomialPlaneFunctionFieldEquiv n ℚ z : MeromorphicFunction ℍ) := by
   simp only [rationalModularPolynomialPlaneFourierEquiv, AlgEquiv.trans_apply]
   rw [← AlgHom.restrictScalars_apply ℚ, ← coe_equivMap_apply, AlgEquiv.apply_symm_apply,
     equivOfEq_apply]
 
+open scoped algebraMap in
 /-- In the rational Fourier function field, every polynomial coordinate is evaluated
 at the pullback of the modular invariant and the scaled modular invariant. -/
 @[simp]
 theorem rationalModularPolynomialPlaneFourierEquiv_algebraMap_mk (p : ℚ[X][Y]) :
     (rationalModularPolynomialPlaneFourierEquiv n
-      (algebraMap (RationalModularPolynomialCoordinateRing n) _ (AdjoinRoot.mk Φℚ p))).val =
-      aevalAeval Jc JNc p := by
+      (Ideal.Quotient.mk (modularPolynomialPlaneIdeal n ℚ) p)).val = aevalAeval Jc JNc p := by
   apply_fun resH using (resH).injective
-  rw [resH_rationalModularPolynomialPlaneFourierEquiv,
-    rationalModularPolynomialPlaneFunctionFieldEquiv_algebraMap_mk]
-  simpa using (map_aevalAeval ((resH).restrictScalars ℚ) Jc JNc p).symm
+  rw [compactifiedQuotientUpperHalfPlaneComap_rationalModularPolynomialPlaneFourierEquiv,
+    modularPolynomialPlaneFunctionFieldEquiv_algebraMap_mk]
+  simpa using aevalAeval_algHom_apply ((resH).restrictScalars ℚ) Jc JNc p
 
 end TauCeti.ModularForm
