@@ -184,7 +184,7 @@ end Isometry
 `⟪A, u ⊗ v⟫ = re ⟪A v, u⟫`. -/
 @[simp] theorem traceInner_rankOne_right (A : E →ₗ[𝕜] F) (u : F) (v : E) :
     traceInner A (InnerProductSpace.rankOne 𝕜 u v).toLinearMap = RCLike.re ⟪A v, u⟫_𝕜 := by
-  rw [traceInner_comm, traceInner_rankOne_left, ← inner_conj_symm, RCLike.conj_re]
+  rw [traceInner_comm, traceInner_rankOne_left, inner_re_symm]
 
 /-! ### Frobenius self-duality -/
 
@@ -207,10 +207,9 @@ theorem isGreatest_traceInner_frobenius_le_one (A : E →ₗ[𝕜] F) :
   · rw [map_smul_eq_mul, RCLike.norm_ofReal, abs_inv, abs_of_nonneg (apply_nonneg N A)]
     exact inv_mul_le_one_of_le₀ le_rfl (apply_nonneg N A)
   · rintro r ⟨D, hD, rfl⟩
-    calc traceInner D A ≤ |traceInner D A| := le_abs_self _
-      _ ≤ N D * N A := abs_traceInner_le_frobenius_mul_frobenius D A
-      _ ≤ 1 * N A := mul_le_mul_of_nonneg_right hD (apply_nonneg N A)
-      _ = N A := one_mul _
+    rw [traceInner_def]
+    exact (TauCeti.UnitarilyInvariantSeminorm.re_trace_adjoint_comp_le D A).trans
+      (mul_le_of_le_one_left (apply_nonneg N A) hD)
 
 /-- **Uniqueness in Frobenius self-duality**: for `A ≠ 0`, a map `D` in the Frobenius unit ball
 attains `⟪D, A⟫ = ‖A‖_F` exactly when `D = ‖A‖_F⁻¹ A`. -/

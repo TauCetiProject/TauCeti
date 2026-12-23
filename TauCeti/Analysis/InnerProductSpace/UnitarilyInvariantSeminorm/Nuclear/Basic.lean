@@ -308,9 +308,7 @@ theorem nuclear_rankOne_inv_smul_apply_le_one {A : E →ₗ[𝕜] F} {v : E} (hv
     rw [norm_smul, RCLike.norm_ofReal, abs_inv, abs_of_nonneg (apply_nonneg _ A)]
     exact inv_mul_le_of_le_mul₀ (apply_nonneg _ A) (norm_nonneg v) (norm_apply_le_opNorm_mul A v)
   rw [nuclear_rankOne]
-  calc _ ≤ ‖v‖ * ‖v‖ := mul_le_mul_of_nonneg_right hu (norm_nonneg v)
-    _ ≤ 1 * 1 := mul_le_mul hv hv (norm_nonneg v) zero_le_one
-    _ = 1 := one_mul 1
+  exact (mul_le_of_le_one_left (norm_nonneg v) (hu.trans hv)).trans hv
 
 /-- **Reverse trace duality**: `‖A‖` is the greatest value of the real trace pairing `⟪D, A⟫`
 over the nuclear unit ball `‖D‖₁ ≤ 1`. It is attained at the rank-one map
@@ -327,8 +325,7 @@ theorem _root_.LinearMap.isGreatest_traceInner_nuclear_le_one (A : E →ₗ[𝕜
         rw [LinearMap.traceInner_comm]
         exact le_abs_self _
     _ ≤ opNorm 𝕜 E F A * nuclear 𝕜 E F D := LinearMap.abs_traceInner_le_opNorm_mul_nuclear A D
-    _ ≤ opNorm 𝕜 E F A * 1 := mul_le_mul_of_nonneg_left hD (apply_nonneg _ _)
-    _ = opNorm 𝕜 E F A := mul_one _
+    _ ≤ opNorm 𝕜 E F A := mul_le_of_le_one_right (apply_nonneg _ A) hD
 
 /-! ### Orthogonal additivity of the nuclear seminorm -/
 
