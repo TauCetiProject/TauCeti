@@ -15,18 +15,18 @@ import TauCeti.GroupTheory.Subgroup.Centralizer
 /-!
 # Brauer pairs
 
-Let `G` be a finite group, `p` a prime and `k` a field of characteristic `p`. A **Brauer pair** is a
-pair `(Q, f)` of a `p`-subgroup `Q` of `G` and a block idempotent `f` of `k[C_G(Q)]`
-(`TauCeti.BrauerPair`).
+Let `G` be a finite group, `p` a prime and `R` a commutative ring, in the main case a field, of
+characteristic `p`. A **Brauer pair** is a pair `(Q, f)` of a `p`-subgroup `Q` of `G` and a block
+idempotent `f` of `R[C_G(Q)]` (`TauCeti.BrauerPair`).
 
-A pair `(Q, f)` is **normally contained** in `(R, f')`, written `(Q, f) ⊴ (R, f')`
-(`TauCeti.BrauerPair.NormalLE`), when `Q` is a normal subgroup of `R`, `f` is fixed by conjugation
-by `R` and `Br_R(f) f' = f'`. Containment `≤` of Brauer pairs is the transitive closure of `⊴`. It
+A pair `(Q, f)` is **normally contained** in `(P, f')`, written `(Q, f) ⊴ (P, f')`
+(`TauCeti.BrauerPair.NormalLE`), when `Q` is a normal subgroup of `P`, `f` is fixed by conjugation
+by `P` and `Br_P(f) f' = f'`. Containment `≤` of Brauer pairs is the transitive closure of `⊴`. It
 is a partial order, and `G` acts on the pairs by conjugation, preserving it.
 
-The main theorem is that containment is determined by the subgroups: for a pair `(R, f')` and
-`Q ≤ R` there is exactly one pair `(Q, f) ≤ (R, f')` (`TauCeti.BrauerPair.existsUnique_le`). For
-`Q = 1` this attaches to every pair one block `B` of `k[G]`, the one with `(1, e_B) ≤ (R, f')`. The
+The main theorem is that containment is determined by the subgroups: for a pair `(P, f')` and
+`Q ≤ P` there is exactly one pair `(Q, f) ≤ (P, f')` (`TauCeti.BrauerPair.existsUnique_le`). For
+`Q = 1` this attaches to every pair one block `B` of `R[G]`, the one with `(1, e_B) ≤ (P, f')`. The
 pairs attached to `B`, the *`B`-Brauer pairs*, are recognized by the Brauer homomorphism:
 `(1, e_B) ≤ (Q, f)` exactly when `Br_Q(e_B) f = f`, or equivalently when `Br_Q(e_B) f ≠ 0`
 (`TauCeti.BrauerPair.ofBlock_le_iff`, `TauCeti.BrauerPair.ofBlock_le_iff_ne_zero`).
@@ -47,8 +47,10 @@ decomposition of `1` into blocks is used.
 
 ## Main results
 
-* `TauCeti.BrauerPair.existsUnique_normalLE`: for `Q ⊴ R` there is a unique `(Q, f) ⊴ (R, f')`.
-* `TauCeti.BrauerPair.existsUnique_le`: for `Q ≤ R` there is a unique `(Q, f) ≤ (R, f')`.
+* `TauCeti.BrauerPair.existsUnique_normalLE`: for `Q ⊴ P` there is a unique `(Q, f) ⊴ (P, f')`.
+* `TauCeti.BrauerPair.existsUnique_le`: for `Q ≤ P` there is a unique `(Q, f) ≤ (P, f')`.
+* `TauCeti.BrauerPair.normalLE_iff_le_and_le_normalizer`: `(Q, f) ⊴ (P, f')` exactly when
+  `(Q, f) ≤ (P, f')` and `P` normalizes `Q`.
 * `TauCeti.BrauerPair.ofBlock_le_iff`: the inclusion criterion for `B`-Brauer pairs.
 * `TauCeti.BrauerPair.existsUnique_ofBlock_le`: every Brauer pair belongs to exactly one block.
 * `TauCeti.BrauerPair.exists_ofBlock_le_iff`: `Q` is the first component of a `B`-Brauer pair
@@ -135,19 +137,6 @@ theorem idempotent_mem_conjInvariants_centralizer (P : BrauerPair R G p) :
 
 /-! ### Conjugation -/
 
-private theorem mapDomainRingHom_domCongr_centralizerMap {g : G} {s t : Set G}
-    (h : MulAut.conj g '' s = t) (x : MonoidAlgebra R (Subgroup.centralizer s)) :
-    mapDomainRingHom R (Subgroup.centralizer t).subtype
-        (domCongr R R ((MulAut.conj g).centralizerMap h) x) =
-      conjRepresentation R G g (mapDomainRingHom R (Subgroup.centralizer s).subtype x) := by
-  rw [conjRepresentation_apply]
-  change mapDomainRingHom R _ (mapDomainRingHom R
-      ((MulAut.conj g).centralizerMap h).toMonoidHom x) =
-    mapDomainRingHom R (MulAut.conj g).toMonoidHom (mapDomainRingHom R _ x)
-  rw [← RingHom.comp_apply, ← RingHom.comp_apply, ← mapDomainRingHom_comp, ← mapDomainRingHom_comp]
-  congr 2
-  exact MonoidHom.ext fun c => MulEquiv.centralizerMap_apply_coe _ h c
-
 /-- `G` acts on its Brauer pairs by conjugation: `g • (Q, f) = (gQg⁻¹, gfg⁻¹)`. -/
 @[no_expose]
 noncomputable instance instSMul : SMul G (BrauerPair R G p) where
@@ -171,7 +160,7 @@ theorem subgroup_smul_eq_iff {g : G} {P : BrauerPair R G p} :
 @[simp]
 theorem idempotent_smul (g : G) (P : BrauerPair R G p) :
     (g • P).idempotent = conjRepresentation R G g P.idempotent := by
-  rw [idempotent_def P, ← mapDomainRingHom_domCongr_centralizerMap
+  rw [idempotent_def P, conjRepresentation_apply, ← mapDomainRingHom_domCongr_centralizerMap _
     (Subgroup.coe_pointwise_smul (MulAut.conj g) P.subgroup).symm]
   exact idempotent_def (g • P)
 
@@ -182,10 +171,41 @@ noncomputable instance instMulAction : MulAction G (BrauerPair R G p) where
     · simp [mul_smul]
     · simp only [idempotent_smul, conjRepresentation_conjRepresentation]
 
+/-- The stabilizer of a Brauer pair `(Q, f)` normalizes `Q`. -/
+theorem stabilizer_le_normalizer (P : BrauerPair R G p) :
+    MulAction.stabilizer G P ≤ Subgroup.normalizer (P.subgroup : Set G) := fun _ hg =>
+  subgroup_smul_eq_iff.1 (congrArg subgroup (MulAction.mem_stabilizer_iff.1 hg))
+
+/-- An element of `N_G(Q)` stabilizes the Brauer pair `(Q, f)` exactly when it fixes `f`. -/
+theorem mem_stabilizer_iff {P : BrauerPair R G p} {g : G} :
+    g ∈ MulAction.stabilizer G P ↔ g ∈ Subgroup.normalizer (P.subgroup : Set G) ∧
+      conjRepresentation R G g P.idempotent = P.idempotent :=
+  ⟨fun hg => ⟨P.stabilizer_le_normalizer hg, by
+      rw [← idempotent_smul, MulAction.mem_stabilizer_iff.1 hg]⟩,
+    fun ⟨hg, h⟩ => BrauerPair.ext (subgroup_smul_eq_iff.2 hg)
+      ((idempotent_smul g P).trans h)⟩
+
+/-- The first component of a Brauer pair stabilizes it. -/
+theorem subgroup_le_stabilizer (P : BrauerPair R G p) :
+    P.subgroup ≤ MulAction.stabilizer G P := fun g hg =>
+  mem_stabilizer_iff.2 ⟨Subgroup.le_normalizer hg,
+    mem_conjInvariants_iff.1 P.idempotent_mem_conjInvariants g hg⟩
+
+/-- The centralizer of the first component of a Brauer pair stabilizes the pair. -/
+theorem centralizer_le_stabilizer (P : BrauerPair R G p) :
+    Subgroup.centralizer (P.subgroup : Set G) ≤ MulAction.stabilizer G P := fun g hg =>
+  mem_stabilizer_iff.2 ⟨Subgroup.centralizer_le_normalizer _ hg,
+    mem_conjInvariants_iff.1 P.idempotent_mem_conjInvariants_centralizer g hg⟩
+
+/-- The block of a Brauer pair is fixed by conjugation by the stabilizer of the pair. -/
+theorem idempotent_mem_conjInvariants_stabilizer (P : BrauerPair R G p) :
+    P.idempotent ∈ conjInvariants R (MulAction.stabilizer G P) :=
+  mem_conjInvariants_iff.2 fun _ hg => (mem_stabilizer_iff.1 hg).2
+
 /-! ### Containment -/
 
-/-- **Normal containment** `(Q, f) ⊴ (R, f')` of Brauer pairs: `Q` is a normal subgroup of `R`, the
-block `f` is fixed by conjugation by `R`, and `Br_R(f) f' = f'` (Craven, Definition 2.6, p. 22). -/
+/-- **Normal containment** `(Q, f) ⊴ (P, f')` of Brauer pairs: `Q` is a normal subgroup of `P`, the
+block `f` is fixed by conjugation by `P`, and `Br_P(f) f' = f'` (Craven, Definition 2.6, p. 22). -/
 structure NormalLE (P P' : BrauerPair R G p) : Prop where
   /-- The first component of the smaller pair is contained in that of the larger one. -/
   subgroup_le : P.subgroup ≤ P'.subgroup
@@ -267,12 +287,6 @@ theorem smul_le_smul_iff {P P' : BrauerPair R G p} (g : G) : g • P ≤ g • P
 
 /-! ### The pair of a block of `G` -/
 
-/-- The isomorphism `G ≃ C_G(1)`. -/
-private def centralizerBotEquiv : G ≃* Subgroup.centralizer (((⊥ : Subgroup G)) : Set G) :=
-  Subgroup.topEquiv.symm.trans (MulEquiv.subgroupCongr <| by
-    rw [Subgroup.coe_bot, eq_comm, Subgroup.centralizer_eq_top_iff_subset]
-    simp)
-
 variable (p) in
 /-- The Brauer pair `(1, e_B)` of a block `B` of `R[G]`, read through `C_G(1) = G`. The Brauer pairs
 containing it are the *`B`-Brauer pairs*. -/
@@ -280,7 +294,7 @@ noncomputable def ofBlock {b : Subalgebra.center R (MonoidAlgebra R G)}
     (hb : IsBlockIdempotent b) : BrauerPair R G p where
   subgroup := ⊥
   isPGroup := .of_bot
-  block := Subalgebra.centerCongr (domCongr R R centralizerBotEquiv) b
+  block := Subalgebra.centerCongr (domCongr R R Subgroup.centralizerBotEquiv) b
   isBlockIdempotent := hb.domCongr _
 
 @[simp]
@@ -290,10 +304,14 @@ theorem subgroup_ofBlock {b : Subalgebra.center R (MonoidAlgebra R G)}
 @[simp]
 theorem idempotent_ofBlock {b : Subalgebra.center R (MonoidAlgebra R G)}
     (hb : IsBlockIdempotent b) : (ofBlock p hb).idempotent = b := by
-  change mapDomainRingHom R (Subgroup.centralizer (((⊥ : Subgroup G)) : Set G)).subtype
-    (mapDomainRingHom R centralizerBotEquiv.toMonoidHom (b : MonoidAlgebra R G)) = b
-  rw [← RingHom.comp_apply, ← mapDomainRingHom_comp]
-  exact congrArg (· (b : MonoidAlgebra R G)) (mapDomainRingHom_id (R := R) (M := G))
+  have h : (Subgroup.centralizer ((⊥ : Subgroup G) : Set G)).subtype.comp
+      Subgroup.centralizerBotEquiv.toMonoidHom = MonoidHom.id G :=
+    MonoidHom.ext Subgroup.coe_centralizerBotEquiv
+  have h' : mapDomainRingHom R (Subgroup.centralizer ((⊥ : Subgroup G) : Set G)).subtype
+      (domCongr R R Subgroup.centralizerBotEquiv (b : MonoidAlgebra R G)) = b := by
+    rw [domCongr_eq_mapDomainRingHom, ← RingHom.comp_apply, ← mapDomainRingHom_comp, h,
+      mapDomainRingHom_id, RingHom.id_apply]
+  exact (idempotent_def (ofBlock p hb)).trans h'
 
 /-- A block is determined by its Brauer pair `(1, e_B)`. -/
 @[simp]
@@ -324,12 +342,12 @@ theorem exists_eq_ofBlock {P : BrauerPair R G p} (hP : P.subgroup = ⊥) :
       P = ofBlock p hb := by
   obtain ⟨Q, hQ, f, hf⟩ := P
   obtain rfl : Q = ⊥ := hP
-  refine ⟨_, hf.domCongr centralizerBotEquiv.symm, ?_⟩
+  refine ⟨_, hf.domCongr Subgroup.centralizerBotEquiv.symm, ?_⟩
   ext1
   · rfl
   · simp only [idempotent_def, ofBlock]
     congr 1
-    exact ((domCongr R R (centralizerBotEquiv (G := G))).apply_symm_apply _).symm
+    exact ((domCongr R R (Subgroup.centralizerBotEquiv (G := G))).apply_symm_apply _).symm
 
 end Semiring
 
@@ -361,8 +379,19 @@ theorem idempotent_mul_idempotent_eq_zero {P P' : BrauerPair R G p}
 
 variable [Finite G] [Fact p.Prime] [CharP R p]
 
-/-- **Transfer along a normal containment.** For `(Q, f) ⊴ (R, f')` and `x ∈ R[G]^R`, the product
-`Br_R(x) f'` is determined by `Br_Q(x) f`. -/
+/-- For a Brauer pair `(Q, f)` and an idempotent `x` of `R[G]` fixed by conjugation by `Q` and
+`C_G(Q)`, `Br_Q(x) f` is `0` or `f`. -/
+theorem brauerProjection_mul_block_eq_zero_or_eq (P : BrauerPair R G p) {x : MonoidAlgebra R G}
+    (hx : x ∈ conjInvariants R P.subgroup)
+    (hxC : x ∈ conjInvariants R (Subgroup.centralizer (P.subgroup : Set G)))
+    (hidem : IsIdempotentElem x) :
+    brauerProjection P.subgroup x * P.block = 0 ∨
+      brauerProjection P.subgroup x * P.block = P.block :=
+  P.mul_block_eq_zero_or_eq (isIdempotentElem_brauerProjection P.isPGroup hx hidem)
+    (brauerProjection_mem_center hxC)
+
+/-- **Transfer along a normal containment.** For `(Q, f) ⊴ (P, f')` and `x ∈ R[G]^P`, the product
+`Br_P(x) f'` is determined by `Br_Q(x) f`. -/
 theorem NormalLE.brauerProjection_mul {P P' : BrauerPair R G p} (h : P.NormalLE P')
     {x : MonoidAlgebra R G} (hx : x ∈ conjInvariants R P'.subgroup) :
     brauerProjection P'.subgroup x * P'.block =
@@ -373,8 +402,8 @@ theorem NormalLE.brauerProjection_mul {P P' : BrauerPair R G p} (h : P.NormalLE 
     brauerProjection_mapDomainRingHom_brauerProjection h.subgroup_le, mul_assoc,
     h.brauerProjection_mul_block]
 
-/-- For `(Q, f) ⊴ (R, f')` and an idempotent `x` of `R[G]` fixed by conjugation by `R` and
-`C_G(Q)`, `Br_Q(x) f = f` exactly when `Br_R(x) f' = f'`. -/
+/-- For `(Q, f) ⊴ (P, f')` and an idempotent `x` of `R[G]` fixed by conjugation by `P` and
+`C_G(Q)`, `Br_Q(x) f = f` exactly when `Br_P(x) f' = f'`. -/
 theorem NormalLE.brauerProjection_mul_block_iff {P P' : BrauerPair R G p} (h : P.NormalLE P')
     {x : MonoidAlgebra R G} (hx : x ∈ conjInvariants R P'.subgroup)
     (hxC : x ∈ conjInvariants R (Subgroup.centralizer (P.subgroup : Set G)))
@@ -382,9 +411,7 @@ theorem NormalLE.brauerProjection_mul_block_iff {P P' : BrauerPair R G p} (h : P
     brauerProjection P'.subgroup x * P'.block = P'.block ↔
       brauerProjection P.subgroup x * P.block = P.block := by
   have hxP : x ∈ conjInvariants R P.subgroup := conjInvariants_anti h.subgroup_le hx
-  have hBr : IsIdempotentElem (brauerProjection P.subgroup x) := by
-    rw [IsIdempotentElem, ← TauCeti.brauerProjection_mul P.isPGroup hxP hxP, hidem.eq]
-  refine ⟨fun h' => (P.mul_block_eq_zero_or_eq hBr (brauerProjection_mem_center hxC)).resolve_left
+  refine ⟨fun h' => (P.brauerProjection_mul_block_eq_zero_or_eq hxP hxC hidem).resolve_left
     fun h0 => P'.isBlockIdempotent.ne_zero (Subtype.ext ?_), fun h' => ?_⟩
   · rw [← h', h.brauerProjection_mul hx, h0, map_zero, map_zero, zero_mul, ZeroMemClass.coe_zero]
   · rw [h.brauerProjection_mul hx, h', ← idempotent_def, h.brauerProjection_mul_block]
@@ -406,7 +433,7 @@ theorem brauerProjection_mul_block_iff_of_le {P P' : BrauerPair R G p} (h : P �
       (center_le_conjInvariants _ he) hidem).trans ih
 
 /-- **Containments between pairs normally contained in a common pair**: if `(S, c)` and `(Q, f)` are
-normally contained in `(R, f')` and `S ≤ Q`, then `(S, c) ⊴ (Q, f)`. -/
+normally contained in `(P, f')` and `S ≤ Q`, then `(S, c) ⊴ (Q, f)`. -/
 theorem NormalLE.normalLE_of_subgroup_le {P₀ P P' : BrauerPair R G p} (h₀ : P₀.NormalLE P')
     (h : P.NormalLE P') (hle : P₀.subgroup ≤ P.subgroup) : P₀.NormalLE P where
   subgroup_le := hle
@@ -564,8 +591,8 @@ private noncomputable def fiberMulAction {Q H : Subgroup G}
 variable [Fact p.Prime] [CharP R p]
 
 /-- **Uniqueness of normally contained pairs** (Craven, Lemma 2.7, p. 23): for a Brauer pair
-`(R, f')` and a subgroup `Q` of `R` normalized by `R`, there is exactly one block `f` with
-`(Q, f) ⊴ (R, f')`. -/
+`(P, f')` and a subgroup `Q` of `P` normalized by `P`, there is exactly one block `f` with
+`(Q, f) ⊴ (P, f')`. -/
 theorem existsUnique_normalLE (P' : BrauerPair R G p) {Q : Subgroup G} (hQ : Q ≤ P'.subgroup)
     (hN : P'.subgroup ≤ Subgroup.normalizer (Q : Set G)) :
     ∃! P : BrauerPair R G p, P.subgroup = Q ∧ P.NormalLE P' := by
@@ -574,8 +601,8 @@ theorem existsUnique_normalLE (P' : BrauerPair R G p) {Q : Subgroup G} (hQ : Q �
     fun h => P'.isBlockIdempotent.ne_zero (Subtype.ext h)
   have := Fintype.ofFinite {P : BrauerPair R G p // P.subgroup = Q}
   let := fiberMulAction (R := R) (p := p) hN
-  -- The orbits of `R` on the blocks `f` of `k[C_G(Q)]` that are not fixed points do not contribute
-  -- to `1 = ∑ Br_R(f)`, so `Br_R(f) f' ≠ 0` for some `R`-stable `f`.
+  -- The orbits of `P` on the blocks `f` of `R[C_G(Q)]` that are not fixed points do not contribute
+  -- to `1 = ∑ Br_P(f)`, so `Br_P(f) f' ≠ 0` for some `P`-stable `f`.
   have hsum : ∑ P : {P : BrauerPair R G p // P.subgroup = Q},
       brauerProjection P'.subgroup P.val.idempotent = 1 := by
     rw [← map_sum, sum_idempotent_eq_one (P'.isPGroup.to_le hQ), brauerProjection_one]
@@ -592,22 +619,20 @@ theorem existsUnique_normalLE (P' : BrauerPair R G p) {Q : Subgroup G} (hQ : Q �
   have hinv : P.idempotent ∈ conjInvariants R P'.subgroup := mem_conjInvariants_iff.2 fun g hg => by
     have h := congrArg (fun P => P.val.idempotent) ((Finset.mem_filter.1 hP).2 ⟨g, hg⟩)
     exact (idempotent_smul g P).symm.trans h
-  have hidem : IsIdempotentElem (brauerProjection P'.subgroup P.idempotent) := by
-    rw [IsIdempotentElem, ← brauerProjection_mul P'.isPGroup hinv hinv,
-      P.isIdempotentElem_idempotent.eq]
-  have hc := brauerProjection_mem_center (conjInvariants_anti (Subgroup.centralizer_le
-    (SetLike.coe_subset_coe.2 hQ)) P.idempotent_mem_conjInvariants_centralizer)
-  refine ⟨P, ⟨rfl, hQ, hN, hinv, (P'.mul_block_eq_zero_or_eq hidem hc).resolve_left hne⟩, ?_⟩
+  have hmul : brauerProjection P'.subgroup P.idempotent * P'.block = P'.block :=
+    (P'.brauerProjection_mul_block_eq_zero_or_eq hinv (conjInvariants_anti (Subgroup.centralizer_le
+      (SetLike.coe_subset_coe.2 hQ)) P.idempotent_mem_conjInvariants_centralizer)
+      P.isIdempotentElem_idempotent).resolve_left hne
+  refine ⟨P, ⟨rfl, hQ, hN, hinv, hmul⟩, ?_⟩
   rintro P₁ ⟨hP₁, h₁⟩
   by_contra hne₁
   have h0 := congrArg (brauerProjection P'.subgroup) (idempotent_mul_idempotent_eq_zero hP₁ hne₁)
   rw [brauerProjection_mul P'.isPGroup h₁.mem_conjInvariants hinv, map_zero] at h0
   refine hP' ?_
-  rw [← h₁.brauerProjection_mul_block,
-    ← (P'.mul_block_eq_zero_or_eq hidem hc).resolve_left hne, ← mul_assoc, h0, zero_mul]
+  rw [← h₁.brauerProjection_mul_block, ← hmul, ← mul_assoc, h0, zero_mul]
 
-/-- **Uniqueness of contained pairs** (Craven, Lemma 2.9, p. 24): for a Brauer pair `(R, f')` and a
-subgroup `Q ≤ R` there is exactly one block `f` of `R[C_G(Q)]` with `(Q, f) ≤ (R, f')`. -/
+/-- **Uniqueness of contained pairs** (Craven, Lemma 2.9, p. 24): for a Brauer pair `(P, f')` and a
+subgroup `Q ≤ P` there is exactly one block `f` of `R[C_G(Q)]` with `(Q, f) ≤ (P, f')`. -/
 theorem existsUnique_le (P' : BrauerPair R G p) {Q : Subgroup G} (hQ : Q ≤ P'.subgroup) :
     ∃! P : BrauerPair R G p, P.subgroup = Q ∧ P ≤ P' := by
   induction hD : P'.subgroup using WellFoundedLT.induction generalizing P' Q with | _ D ih
@@ -615,7 +640,7 @@ theorem existsUnique_le (P' : BrauerPair R G p) {Q : Subgroup G} (hQ : Q ≤ P'.
   obtain rfl | hlt := hQ.eq_or_lt
   · exact ⟨P', ⟨rfl, le_rfl⟩, fun P h => eq_of_le_of_subgroup_le h.2 h.1.ge⟩
   refine existsUnique_of_exists_of_unique ?_ ?_
-  · -- `Q` lies in a proper normal subgroup `M` of the `p`-group `R`.
+  · -- `Q` lies in a proper normal subgroup `M` of the `p`-group `P`.
     have : Group.IsNilpotent P'.subgroup := P'.isPGroup.isNilpotent
     obtain ⟨M, hQM, hMlt, hN⟩ := Subgroup.exists_le_lt_le_normalizer hlt
     obtain ⟨P₁, ⟨hP₁, h₁⟩, -⟩ := P'.existsUnique_normalLE hMlt.le hN
@@ -623,7 +648,7 @@ theorem existsUnique_le (P' : BrauerPair R G p) {Q : Subgroup G} (hQ : Q ≤ P'.
     exact ⟨P, hP, h.trans h₁.le⟩
   · rintro P₁ P₂ ⟨rfl, h₁⟩ ⟨hP₂, h₂⟩
     -- The last steps of the two chains start at pairs over `Q₁` and `Q₂`. The pair over `Q₁ ∩ Q₂`
-    -- normally contained in `(R, f')` is contained in both.
+    -- normally contained in `(P, f')` is contained in both.
     obtain ⟨A₁, hA₁, hN₁, hlt₁⟩ := exists_le_normalLE h₁ hlt.ne
     obtain ⟨A₂, hA₂, hN₂, hlt₂⟩ := exists_le_normalLE h₂ (hP₂ ▸ hlt.ne)
     obtain ⟨C, ⟨hC, hCN⟩, -⟩ := P'.existsUnique_normalLE
@@ -641,6 +666,16 @@ theorem existsUnique_le (P' : BrauerPair R G p) {Q : Subgroup G} (hQ : Q ≤ P'.
     have e₂ := (ih A₂.subgroup hlt₂ A₂ (hP₂ ▸ subgroup_mono hA₂) rfl).unique ⟨hP₂, hA₂⟩
       ⟨hP, hPC.trans (hCN.normalLE_of_subgroup_le hN₂ hC₂).le⟩
     exact e₁.trans e₂.symm
+
+/-- **Normal containment is containment with a normal first component**: `(Q, f) ⊴ (P, f')` exactly
+when `(Q, f) ≤ (P, f')` and `P` normalizes `Q`. -/
+theorem normalLE_iff_le_and_le_normalizer {P P' : BrauerPair R G p} :
+    P.NormalLE P' ↔
+      P ≤ P' ∧ P'.subgroup ≤ Subgroup.normalizer (P.subgroup : Set G) := by
+  refine ⟨fun h => ⟨h.le, h.le_normalizer⟩, fun ⟨h, hN⟩ => ?_⟩
+  obtain ⟨P₁, ⟨hP₁, h₁⟩, -⟩ := P'.existsUnique_normalLE (subgroup_mono h) hN
+  obtain rfl := (P'.existsUnique_le (subgroup_mono h)).unique ⟨rfl, h⟩ ⟨hP₁, h₁.le⟩
+  exact h₁
 
 /-- Two Brauer pairs contained in a common pair are nested as soon as their first components
 are. -/
@@ -679,13 +714,10 @@ theorem ofBlock_le_iff (hb : IsBlockIdempotent b) :
 `Br_Q(e_B) f ≠ 0`. -/
 theorem ofBlock_le_iff_ne_zero (hb : IsBlockIdempotent b) :
     ofBlock p hb ≤ P ↔ brauerProjection P.subgroup (b : MonoidAlgebra R G) * P.block ≠ 0 := by
-  have hinv := center_le_conjInvariants P.subgroup b.property
-  have hidem : IsIdempotentElem (brauerProjection P.subgroup (b : MonoidAlgebra R G)) := by
-    rw [IsIdempotentElem, ← brauerProjection_mul P.isPGroup hinv hinv, hb.isIdempotentElem_val.eq]
   rw [ofBlock_le_iff]
   refine ⟨fun h h0 => P.isBlockIdempotent.ne_zero (Subtype.ext (h.symm.trans h0)), fun h =>
-    (P.mul_block_eq_zero_or_eq hidem (brauerProjection_mem_center
-      (center_le_conjInvariants _ b.property))).resolve_left h⟩
+    (P.brauerProjection_mul_block_eq_zero_or_eq (center_le_conjInvariants _ b.property)
+      (center_le_conjInvariants _ b.property) hb.isIdempotentElem_val).resolve_left h⟩
 
 variable (P) in
 /-- **Every Brauer pair belongs to exactly one block** of `R[G]`. -/

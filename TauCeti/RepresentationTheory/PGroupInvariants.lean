@@ -8,11 +8,9 @@ module
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.GroupTheory.PGroup
--- Non-public: `Representation.IsIrreducible.nontrivial` supplies the nontriviality that the
--- normal-subgroup corollary needs.
-import TauCeti.RepresentationTheory.Irreducible
--- Non-public: `TauCeti.Representation.isIrreducible_ofModule'_iff` reads a simple group-algebra
--- module as an irreducible representation for the module form of the normal-subgroup corollary.
+-- Non-public: `TauCeti.Representation.ofModule'AsModuleEquiv` reads a simple group-algebra
+-- module as a representation without proper subrepresentations, for the module form of the
+-- normal-subgroup corollary.
 import TauCeti.RepresentationTheory.OfModule
 -- Non-public: `AddCommMonoid.zmodModule` makes a `p`-torsion additive monoid a `ZMod p`-module
 -- only to build a finite invariant set inside a proof.
@@ -60,6 +58,7 @@ corollary here requires finiteness only of the subgroup.
   invariant-submodule form over a commutative ring.
 * `Representation.IsIrreducible.comp_eq_trivial_of_isPGroup`: a finite normal `p`-subgroup
   acts trivially on an irreducible representation in characteristic `p`, with
+  `Representation.comp_eq_trivial_of_isPGroup_of_isSimpleOrder` its form over a commutative ring,
   `IsPGroup.of_smul_eq_self_of_isSimpleModule` its form for simple group-algebra modules and
   `IsPGroup.isTrivial_ofModule'_comp_subtype` its form as a trivial representation read off a
   simple module.
@@ -201,15 +200,18 @@ end CommRing
 
 section NormalSubgroup
 
-variable {k : Type u} {G : Type v} {V : Type w} [Field k] [Group G]
-  [AddCommGroup V] [Module k V] (p : ℕ) [Fact p.Prime] [CharP k p]
+variable {G : Type v} {V : Type w} [Group G] [AddCommGroup V] (p : ℕ) [Fact p.Prime]
 
-/-- A finite normal `p`-subgroup acts trivially on every irreducible representation in
-characteristic `p`. The ambient group and the representation need not be finite. -/
-theorem IsIrreducible.comp_eq_trivial_of_isPGroup {ρ : Representation k G V}
-    (hρ : ρ.IsIrreducible) (N : Subgroup G) [N.Normal] [Finite N]
-    (hN : IsPGroup p N) : ρ.comp N.subtype = trivial k N V := by
-  have := hρ.nontrivial
+/-- **A finite normal `p`-subgroup acts trivially on a representation without proper nonzero
+subrepresentations** over a commutative ring of characteristic `p`. The ambient group and the
+representation need not be finite. Over a field this is
+`Representation.IsIrreducible.comp_eq_trivial_of_isPGroup`. -/
+theorem comp_eq_trivial_of_isPGroup_of_isSimpleOrder {R : Type u} [CommRing R] [CharP R p]
+    [Module R V] (ρ : Representation R G V) [IsSimpleOrder (Subrepresentation ρ)] (N : Subgroup G)
+    [N.Normal] [Finite N] (hN : IsPGroup p N) : ρ.comp N.subtype = trivial R N V := by
+  have : Nontrivial V := not_subsingleton_iff_nontrivial.1 fun _ ↦
+    not_subsingleton (Subrepresentation ρ)
+      ⟨fun _ _ ↦ Subrepresentation.toSubmodule_injective (Subsingleton.elim _ _)⟩
   let W : Subrepresentation ρ :=
     ⟨Representation.invariants (ρ.comp N.subtype), ρ.le_comap_invariants N⟩
   have hW : W ≠ ⊥ := by
@@ -219,11 +221,18 @@ theorem IsIrreducible.comp_eq_trivial_of_isPGroup {ρ : Representation k G V}
         obtain ⟨n, hn⟩ := hN g
         exact ⟨n, by rw [← map_pow, hn, map_one]⟩)
     exact congrArg Subrepresentation.toSubmodule h
-  let := hρ
   have htop : W = ⊤ := (IsSimpleOrder.eq_bot_or_eq_top W).resolve_left hW
   ext g v
   have hv : v ∈ W.toSubmodule := by rw [htop]; trivial
   exact hv g
+
+/-- A finite normal `p`-subgroup acts trivially on every irreducible representation in
+characteristic `p`. The ambient group and the representation need not be finite. -/
+theorem IsIrreducible.comp_eq_trivial_of_isPGroup {k : Type u} [Field k] [CharP k p] [Module k V]
+    {ρ : Representation k G V} (hρ : ρ.IsIrreducible) (N : Subgroup G) [N.Normal] [Finite N]
+    (hN : IsPGroup p N) : ρ.comp N.subtype = trivial k N V :=
+  have := hρ
+  comp_eq_trivial_of_isPGroup_of_isSimpleOrder p ρ N hN
 
 end NormalSubgroup
 
@@ -233,22 +242,28 @@ namespace IsPGroup
 
 open scoped MonoidAlgebra
 
-variable {k : Type*} {G : Type*} [Field k] [Group G] {p : ℕ} [Fact p.Prime] [CharP k p]
+variable {k : Type*} {G : Type*} [CommRing k] [Group G] {p : ℕ} [Fact p.Prime] [CharP k p]
 
-/-- **A finite normal `p`-subgroup acts trivially on every simple `k[G]`-module** in
-characteristic `p`: the module form of `Representation.IsIrreducible.comp_eq_trivial_of_isPGroup`.
-The ambient group and the module need not be finite. -/
+/-- **A finite normal `p`-subgroup acts trivially on every simple `k[G]`-module**, for a
+commutative ring `k` of characteristic `p`: the module form of
+`Representation.comp_eq_trivial_of_isPGroup_of_isSimpleOrder`. The ambient group and the module need
+not be finite. -/
 theorem of_smul_eq_self_of_isSimpleModule {N : Subgroup G} [N.Normal] [Finite N]
     (hN : IsPGroup p N) (M : Type*) [AddCommGroup M] [Module k[G] M] [IsSimpleModule k[G] M]
     {n : G} (hn : n ∈ N) (m : M) : MonoidAlgebra.of k G n • m = m := by
   let := Module.restrictScalars k k[G] M
   let := IsScalarTower.restrictScalars k k[G] M
-  have h := Representation.IsIrreducible.comp_eq_trivial_of_isPGroup p
-    ((TauCeti.Representation.isIrreducible_ofModule'_iff (k := k) (G := G) M).2 inferInstance) N hN
+  have : IsSimpleModule k[G] (Representation.ofModule' (k := k) (G := G) M).asModule :=
+    (TauCeti.Representation.ofModule'AsModuleEquiv M).isSimpleModule_iff.2 inferInstance
+  have : IsSimpleOrder (Subrepresentation (Representation.ofModule' (k := k) (G := G) M)) :=
+    (OrderIso.isSimpleOrder_iff Subrepresentation.subrepresentationSubmoduleOrderIso).2
+      ((isSimpleModule_iff _ _).1 this)
+  have h := Representation.comp_eq_trivial_of_isPGroup_of_isSimpleOrder p
+    (Representation.ofModule' (k := k) (G := G) M) N hN
   simpa using LinearMap.congr_fun (congrArg (· ⟨n, hn⟩) h) m
 
 /-- **A finite normal `p`-subgroup acts trivially on a simple module.** Let `Q` be a finite
-normal `p`-subgroup of `G` and let `S` be a simple `k[G]`-module over a field `k` of
+normal `p`-subgroup of `G` and let `S` be a simple `k[G]`-module over a commutative ring `k` of
 characteristic `p`. Then the restriction of the representation read off `S` to `Q` is
 trivial. -/
 theorem isTrivial_ofModule'_comp_subtype {Q : Subgroup G} (hQ : IsPGroup p Q) [Q.Normal]

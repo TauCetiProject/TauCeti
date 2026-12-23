@@ -34,7 +34,7 @@ open _root_.MonoidAlgebra TauCeti.GroupAlgebraBlockExamples TauCeti.PrincipalBlo
 
 /-! ### `S₃` at `p = 2` -/
 
-/-- `C_{S₃}(⟨s⟩) = ⟨s⟩` is a `2`-group. -/
+/-- The centralizer of `⟨s⟩` in `S₃` is a `2`-group. -/
 theorem isPGroup_centralizer_zpowers_s :
     IsPGroup 2 (Subgroup.centralizer (Subgroup.zpowers s : Set S₃)) := fun g =>
   ⟨1, Subtype.ext <| (by decide : ∀ g : S₃, s * g = g * s → g ^ 2 ^ 1 = 1) g
@@ -46,16 +46,14 @@ theorem maximal_zpowers_s_one :
     Maximal (fun P : BrauerPair (ZMod 2) S₃ 2 => .ofBlock 2 isBlockIdempotent_blockOneS₃ ≤ P)
       (.ofIsPGroupCentralizer (by rw [CharP.cast_eq_zero]; simp)
         isDefectGroup_blockOneS₃_zpowers_s.isPGroup isPGroup_centralizer_zpowers_s) :=
-  BrauerPair.maximal_ofIsPGroupCentralizer _ isDefectGroup_blockOneS₃_zpowers_s _ _
+  BrauerPair.maximal_ofIsPGroupCentralizer _ isDefectGroup_blockOneS₃_zpowers_s _
 
 /-- **Check.** The only Brauer pair for the block `ρ + ρ²` of `𝔽₂[S₃]`, which has defect `0`, is
 `(1, ρ + ρ²)`. -/
 theorem ofBlock_blockTwoS₃_le_iff {P : BrauerPair (ZMod 2) S₃ 2} :
     .ofBlock 2 isBlockIdempotent_blockTwoS₃ ≤ P ↔
-      P = .ofBlock 2 isBlockIdempotent_blockTwoS₃ := by
-  have h := (BrauerPair.maximal_iff_isDefectGroup isBlockIdempotent_blockTwoS₃ le_rfl).2
-    (by simpa using isDefectGroup_blockTwoS₃_bot)
-  exact ⟨fun hP => (h.eq_of_le hP hP).symm, fun hP => hP.ge⟩
+      P = .ofBlock 2 isBlockIdempotent_blockTwoS₃ :=
+  BrauerPair.ofBlock_le_iff_eq_of_isDefectGroup_bot _ isDefectGroup_blockTwoS₃_bot
 
 /-- **Check.** `(⟨s⟩, 1)` is not a Brauer pair for the block `ρ + ρ²` of `𝔽₂[S₃]`. -/
 theorem not_ofBlock_blockTwoS₃_le_zpowers_s_one (hQ : IsPGroup 2 (Subgroup.zpowers s)) :
@@ -69,7 +67,7 @@ theorem not_ofBlock_blockTwoS₃_le_zpowers_s_one (hQ : IsPGroup 2 (Subgroup.zpo
 
 /-! ### `S₃` at `p = 3` -/
 
-/-- `C_{S₃}(A₃) = A₃` is a `3`-group. -/
+/-- The centralizer of `A₃` in `S₃` is a `3`-group. -/
 theorem isPGroup_centralizer_alternatingGroup :
     IsPGroup 3 (Subgroup.centralizer (alternatingGroup (Fin 3) : Set S₃)) := fun g =>
   ⟨1, Subtype.ext <| (by decide : ∀ g : S₃, finRotate 3 * g = g * finRotate 3 → g ^ 3 ^ 1 = 1) g
@@ -82,13 +80,9 @@ theorem maximal_one_zmod_three_iff {P : BrauerPair (ZMod 3) S₃ 3} :
     Maximal (fun P : BrauerPair (ZMod 3) S₃ 3 =>
       .ofBlock 3 isBlockIdempotent_one_zmod_three ≤ P) P ↔
       P = .ofIsPGroupCentralizer (by rw [CharP.cast_eq_zero]; simp)
-        isPGroup_three_alternatingGroup_fin_three isPGroup_centralizer_alternatingGroup := by
-  refine ⟨fun hP => BrauerPair.eq_ofIsPGroupCentralizer _ _ _
-    (isDefectGroup_one_zmod_three_iff.1 ?_), ?_⟩
-  · simpa using (BrauerPair.maximal_iff_isDefectGroup _ hP.prop).1 hP
-  · rintro rfl
-    exact BrauerPair.maximal_ofIsPGroupCentralizer _
-      (by simpa using isDefectGroup_one_zmod_three_iff.2 rfl) _ _
+        isPGroup_three_alternatingGroup_fin_three isPGroup_centralizer_alternatingGroup :=
+  BrauerPair.maximal_iff_eq_ofIsPGroupCentralizer _
+    (by simpa using isDefectGroup_one_zmod_three_iff.2 rfl) _
 
 /-! ### `C_p` at `p` -/
 
@@ -112,11 +106,7 @@ theorem maximal_one_cyclic_iff {P : BrauerPair k (Multiplicative (ZMod p)) p} :
   have hD : IsDefectGroup k p ((1 : Subalgebra.center k (MonoidAlgebra k
       (Multiplicative (ZMod p)))) : MonoidAlgebra k (Multiplicative (ZMod p))) ⊤ := by
     simpa using BlockDefectCyclic.isDefectGroup_top p k
-  refine ⟨fun hP => BrauerPair.eq_ofIsPGroupCentralizer _ _ _ ?_, ?_⟩
-  · have hP' := (BrauerPair.maximal_iff_isDefectGroup _ hP.prop).1 hP
-    exact ((isDefectGroup_iff.1 hP').2.2 _ hD.isPGroup hD.brauerProjection_ne_zero le_top).symm
-  · rintro rfl
-    exact BrauerPair.maximal_ofIsPGroupCentralizer _ hD _ _
+  exact BrauerPair.maximal_iff_eq_ofIsPGroupCentralizer _ hD _
 
 end Cyclic
 

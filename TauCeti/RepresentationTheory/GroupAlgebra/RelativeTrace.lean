@@ -657,6 +657,11 @@ section MapDomain
 
 variable {R : Type*} [CommSemiring R] {H G : Type*} [Group H] [Group G]
 
+/-- The isomorphism of group algebras induced by a group isomorphism `σ` is pushforward along
+`σ`. -/
+theorem domCongr_eq_mapDomainRingHom (σ : H ≃* G) (x : MonoidAlgebra R H) :
+    domCongr R R σ x = mapDomainRingHom R σ.toMonoidHom x := rfl
+
 /-- Pushing forward along a group homomorphism `f : H →* G` intertwines conjugation by `h ∈ H`
 with conjugation by `f h`. -/
 theorem mapDomainRingHom_conjRepresentation (f : H →* G) (h : H) (x : MonoidAlgebra R H) :
@@ -676,6 +681,17 @@ theorem mapDomainRingHom_subtype_mem_conjInvariants {D : Subgroup G} (hDN : D �
   have := mapDomainRingHom_conjRepresentation (R := R) N.subtype ⟨g, hDN hg⟩ x
   rw [hx _ (Subgroup.mem_subgroupOf.2 hg)] at this
   exact this.symm
+
+/-- Elements of `R[C_G(P)]`, read in `R[G]`, are fixed by conjugation by `P`. -/
+theorem mapDomainRingHom_centralizer_subtype_mem_conjInvariants {P : Subgroup G}
+    (x : MonoidAlgebra R (Subgroup.centralizer (P : Set G))) :
+    mapDomainRingHom R (Subgroup.centralizer (P : Set G)).subtype x ∈ conjInvariants R P := by
+  refine mem_conjInvariants_iff.2 fun h hh => ?_
+  rw [conjRepresentation_apply, domCongr_eq_mapDomainRingHom, ← RingHom.comp_apply,
+    ← mapDomainRingHom_comp]
+  congr 2
+  ext c
+  simp [Subgroup.mem_centralizer_iff.1 c.property h hh]
 
 /-- **Pushing a trace forward along `N ≤ G`.** For `D ≤ N`, the image in `R[G]` of the trace
 `Tr_{D ∩ N}^N(a)` computed in `R[N]` is the trace `Tr_D^N` of the image of `a`, computed in
