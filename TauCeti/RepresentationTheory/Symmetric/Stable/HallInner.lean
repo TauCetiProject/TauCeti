@@ -59,6 +59,8 @@ gives the power-sum expansions `hₙ = ∑_μ z_μ⁻¹ p_μ` and `eₙ = ∑_μ
   multiplication by `n δ_(mn)`.
 * `TauCeti.SymmetricFunction.skew_of_stablePsum_of_stablePsum`: `p_m^⊥ p_n = n δ_(mn)`.
 * `TauCeti.SymmetricFunction.skew_psumOrZero_of_stablePsum`: `p_r^⊥ p_n = n δ_(rn)`.
+* `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_of_stableEsymm`:
+  `p_r^⊥ e_n = (-1)^(r - 1) e_(n - r)`.
 * `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_psumAlgHom`,
   `TauCeti.SymmetricFunction.psumAlgEquiv_symm_skew_of_stablePsum_apply`: `p_n^⊥` is
   `n ∂/∂X_(n - 1)` in the power sums.
@@ -237,6 +239,24 @@ theorem skew_psumOrZero_of_stablePsum (r : ℕ) (hn : n ≠ 0) :
   obtain rfl | hr := eq_or_ne r 0
   · simp [hn.symm]
   rw [psumOrZero_of_ne_zero R hr, skew_of_stablePsum_of_stablePsum]
+
+/-- **Skewing an elementary symmetric function by a power sum**:
+`p_r^⊥ e_n = (-1)^(r - 1) e_(n - r)` for `r ≥ 1`, over every commutative ring, with
+`e_(n - r) = 0` for `r > n`. -/
+@[simp]
+theorem skew_of_stablePsum_apply_of_stableEsymm {r : ℕ} (hr : r ≠ 0) (n : ℕ) :
+    skew R (of _ r (stablePsum R hr)) (of _ n (stableEsymm R n)) =
+      (-1 : R) ^ (r - 1) • esymmInt R (n - r) := by
+  have h (k : ℕ) : hallInner R (of _ r (stablePsum R hr)) (of _ k (stableEsymm R k)) =
+      if k = r then (-1) ^ (r - 1) else 0 := by
+    split_ifs with hk
+    · subst hk
+      rw [hallInner_of_of, stableHallInner_comm, ← stablePsumPart_indiscrete R hr,
+        stableHallInner_stableEsymm_stablePsumPart, Nat.Partition.indiscrete_parts hr,
+        Multiset.card_singleton]
+    · exact hallInner_of_of_of_ne (Ne.symm hk) _ _
+  simp [skew_apply_of_stableEsymm, h, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+    esymmInt_natCast_sub, ite_smul]
 
 /-- **Skewing by `p_n` differentiates in the power sums**: for `n ≥ 1` and a polynomial `q` in
 the variables `X r`, with `X r` standing for the power sum `p_(r + 1)`,

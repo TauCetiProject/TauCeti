@@ -311,6 +311,7 @@ section Specialization
 
 variable {d N : ℕ} {x : SymmetricFunction R}
 
+omit [Algebra ℚ R] in
 /-- The second-order part of the operator in one of the `d` variables, doubled:
 `Xᵢ² ∂ᵢ² F` by two applications of `∂ᵢ F = ∑_r Xᵢ^(r - 1) (p_r^⊥ x)(X)`. -/
 private theorem two_nsmul_X_sq_mul_hasseDeriv
@@ -345,6 +346,7 @@ private theorem two_nsmul_X_sq_mul_hasseDeriv
     · rw [Nat.add_sub_cancel]
       ring
 
+omit [Algebra ℚ R] in
 /-- The second-order part of the operator in `d` variables, doubled. -/
 private theorem two_nsmul_sum_X_sq_mul_hasseDeriv
     (hx : ∀ r, N ≤ r → skew R (psumOrZero R r) x = 0) :
@@ -429,6 +431,7 @@ private theorem two_nsmul_sum_sum_Ioi_sum_pow_mul_pow (d : ℕ) {r : ℕ} (hr : 
   rw [sum_X_pow_eq_specialization_psumOrZero R hr, sum_range_psum_mul_psum d hr]
   ring
 
+omit [Algebra ℚ R] in
 /-- The first-order part of the operator in `d` variables, doubled. -/
 private theorem two_nsmul_sum_sum_Ioi_demazure
     (hx : ∀ r, N ≤ r → skew R (psumOrZero R r) x = 0) :
