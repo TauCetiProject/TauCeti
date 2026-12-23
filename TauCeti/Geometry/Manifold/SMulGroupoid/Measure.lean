@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import TauCeti.Geometry.Manifold.SMulGroupoid.Basic
 public import TauCeti.MeasureTheory.Measure.Glue
 public import TauCeti.MeasureTheory.Measure.OpenPartialHomeomorph
-import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # The measure of a (G, X)-manifold
@@ -63,13 +62,12 @@ theorem exists_nhds_comapMeasure_restrict_eq [SMulInvariantMeasure G X μ]
     inter_mem (e.open_source.mem_nhds hy) (e'.open_source.mem_nhds hy')
   obtain ⟨u, hu, huo, hyu⟩ := eventually_nhds_iff.1 (hg.and hs)
   refine ⟨u, huo.mem_nhds hyu, Measure.ext fun s hs ↦ ?_⟩
-  have hsu : MeasurableSet (s ∩ u) := hs.inter huo.measurableSet
   have himage : e' '' (s ∩ u) = g • (e '' (s ∩ u)) := by
     rw [← image_smul, image_image]
     exact image_congr fun z hz ↦ (hu z hz.2).1
   rw [Measure.restrict_apply hs, Measure.restrict_apply hs,
-    e.comapMeasure_apply_of_subset μ hsu fun z hz ↦ (hu z hz.2).2.1,
-    e'.comapMeasure_apply_of_subset μ hsu fun z hz ↦ (hu z hz.2).2.2,
+    e.comapMeasure_apply_of_subset μ (s := s ∩ u) fun z hz ↦ (hu z hz.2).2.1,
+    e'.comapMeasure_apply_of_subset μ (s := s ∩ u) fun z hz ↦ (hu z hz.2).2.2,
     himage, measure_smul]
 
 end Overlap
@@ -127,12 +125,13 @@ theorem map_restrict_smulGroupoidMeasure {e : OpenPartialHomeomorph M X}
     ((smulGroupoidMeasure G μ M).restrict e.source).map e = μ.restrict e.target :=
   e.restrict_source_eq_comapMeasure_iff.1 (smulGroupoidMeasure_restrict_source G he)
 
-/-- The measure of a measurable subset of the source of a chart is the `μ`-measure of its image. -/
+/-- The measure of a subset of the source of a chart is the `μ`-measure of its image. The set need
+not be measurable. -/
 theorem smulGroupoidMeasure_apply_of_subset {e : OpenPartialHomeomorph M X}
-    (he : e ∈ (smulGroupoid G X).maximalAtlas M) {s : Set M} (hs : MeasurableSet s)
-    (hse : s ⊆ e.source) : smulGroupoidMeasure G μ M s = μ (e '' s) := by
+    (he : e ∈ (smulGroupoid G X).maximalAtlas M) {s : Set M} (hse : s ⊆ e.source) :
+    smulGroupoidMeasure G μ M s = μ (e '' s) := by
   rw [← Measure.restrict_eq_self _ hse, smulGroupoidMeasure_restrict_source G he,
-    e.comapMeasure_apply_of_subset μ hs hse]
+    e.comapMeasure_apply_of_subset μ hse]
 
 /-- **Uniqueness**: a measure that every preferred chart carries to `μ` is the measure of the
 (G, X)-manifold. -/
@@ -151,7 +150,7 @@ instance isOpenPosMeasure_smulGroupoidMeasure [μ.IsOpenPosMeasure] :
     refine ((chartAt X x).isOpen_image_of_subset_source hux inter_subset_left).measure_ne_zero μ
       ⟨_, mem_image_of_mem _ ⟨mem_chart_source X x, hx⟩⟩ ?_
     rw [← smulGroupoidMeasure_apply_of_subset G ((smulGroupoid G X).chart_mem_maximalAtlas x)
-      hux.measurableSet inter_subset_left]
+      inter_subset_left]
     exact measure_mono_null inter_subset_right h
 
 /-- If `μ` is locally finite, then so is the measure of a (G, X)-manifold. -/
@@ -163,16 +162,15 @@ instance isLocallyFiniteMeasure_smulGroupoidMeasure [IsLocallyFiniteMeasure μ] 
     refine ⟨e.source ∩ e ⁻¹' v, inter_mem (chart_source_mem_nhds X x)
       ((e.continuousAt (mem_chart_source X x)).preimage_mem_nhds (hvo.mem_nhds hv)), ?_⟩
     rw [smulGroupoidMeasure_apply_of_subset G ((smulGroupoid G X).chart_mem_maximalAtlas x)
-      (e.isOpen_inter_preimage hvo).measurableSet inter_subset_left]
+      inter_subset_left]
     exact (measure_mono (image_subset_iff.2 inter_subset_right)).trans_lt hvμ
 
 /-- If `μ` has no atoms, then neither has the measure of a (G, X)-manifold. -/
-instance nullSingletonClass_smulGroupoidMeasure [T1Space M] [NullSingletonClass μ] :
+instance nullSingletonClass_smulGroupoidMeasure [NullSingletonClass μ] :
     NullSingletonClass (smulGroupoidMeasure G μ M) where
   measure_singleton x := by
     rw [smulGroupoidMeasure_apply_of_subset G ((smulGroupoid G X).chart_mem_maximalAtlas x)
-      (measurableSet_singleton x) (singleton_subset_iff.2 (mem_chart_source X x)),
-      image_singleton, measure_singleton]
+      (singleton_subset_iff.2 (mem_chart_source X x)), image_singleton, measure_singleton]
 
 /-- **The measure through a parametrisation.** Let `f : X → M` be a map that near each point of a
 measurable set `s` is the inverse of a chart. If `f` is a measurable embedding on `s`, then
@@ -185,9 +183,9 @@ theorem smulGroupoidMeasure_image_eq [HereditarilyLindelofSpace X] {f : X → M}
   have key : ∀ x ∈ s, ∃ U ∈ 𝓝 x, ∀ u, MeasurableSet u → u ⊆ s → u ⊆ U →
       smulGroupoidMeasure G μ M (f '' u) = μ u := fun x hx ↦ by
     obtain ⟨e, he, hxe, hfe⟩ := hf x hx
-    refine ⟨_, inter_mem (e.open_target.mem_nhds hxe) hfe, fun u hu hus hue ↦ ?_⟩
+    refine ⟨_, inter_mem (e.open_target.mem_nhds hxe) hfe, fun u _ _ hue ↦ ?_⟩
     have hfu : EqOn f e.symm u := fun y hy ↦ (hue hy).2
-    rw [smulGroupoidMeasure_apply_of_subset G he (hfs.measurableSet_image_of_domRestrict hu hus)
+    rw [smulGroupoidMeasure_apply_of_subset G he
         (image_subset_iff.2 fun y hy ↦ mem_preimage.2 (hfu hy ▸ e.map_target (hue hy).1)),
       image_image, image_congr fun y hy ↦ (congrArg e (hfu hy)).trans (e.right_inv (hue hy).1),
       image_id']

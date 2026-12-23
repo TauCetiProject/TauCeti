@@ -83,9 +83,10 @@ of radius `R` is then the whole source, of area `π * R ^ 2`. -/
 theorem area_markedTorus_setOf_norm_lt_of_ge (p : AddAction.orbitRel.Quotient L ℂ)
     {φ : OpenPartialHomeomorph (AddAction.orbitRel.Quotient L ℂ) ℂ}
     (hφ : IsConeChart (markedTorus L p).conePoints 1 p φ) {r R : ℝ}
-    (hR : φ.target = Metric.ball 0 R) (hR₀ : 0 ≤ R) (hrR : R ≤ r) :
+    (hR : φ.target = Metric.ball 0 R) (hrR : R ≤ r) :
     (markedTorus L p).area {x ∈ φ.source | ‖φ x‖ < r} = ENNReal.ofReal (Real.pi * R ^ 2) := by
-  rw [← area_markedTorus_setOf_norm_lt L p hφ hR hR₀ le_rfl]
+  have hR₀ : 0 < R := by simpa [hR, hφ.map_center] using φ.map_source hφ.mem_source
+  rw [← area_markedTorus_setOf_norm_lt L p hφ hR hR₀.le le_rfl]
   congr 1
   ext x
   refine and_congr_right fun hx ↦ ?_

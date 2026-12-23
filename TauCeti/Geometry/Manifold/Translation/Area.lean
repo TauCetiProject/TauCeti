@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.SMulGroupoid.Measure
 public import TauCeti.Geometry.Manifold.Translation.Surface
 public import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.Analysis.Complex.Conformal.Area
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Integral.NormRpow.Complex
 
 /-!
@@ -32,8 +33,8 @@ condition that the set of cone points is null.
 
 * `TauCeti.TranslationSurface.existsUnique_area`: the flat area is the unique finite measure that is
   zero on the set of cone points and that every translation chart carries to Lebesgue measure.
-* `TauCeti.TranslationSurface.area_apply_of_subset`: the flat area of a measurable subset of the
-  source of a translation chart is the Lebesgue measure of its image.
+* `TauCeti.TranslationSurface.area_apply_of_subset`: the flat area of a subset of the source
+  of a translation chart is the Lebesgue measure of its image.
 * `TauCeti.TranslationSurface.area_restrict_source_of_isConeChart`: in a cone chart `φ` of
   multiplicity `k` the flat area is `|w| ^ (2 * (k - 1))` times Lebesgue measure in the coordinate
   `w = φ`.
@@ -115,17 +116,16 @@ theorem map_restrict_area {e : OpenPartialHomeomorph ↥T.conePointsᶜ ℂ}
     (T.area.restrict φ.source).map φ = volume.restrict φ.target :=
   (OpenPartialHomeomorph.restrict_source_eq_comapMeasure_iff _).1 (T.area_restrict_source he)
 
-/-- The flat area of a measurable subset of the source of a translation chart is the Lebesgue
-measure of its image. -/
+/-- The flat area of a subset of the source of a translation chart is the Lebesgue measure of its
+image. The set need not be measurable. -/
 theorem area_apply_of_subset {e : OpenPartialHomeomorph ↥T.conePointsᶜ ℂ}
     (he : e ∈ (translationGroupoid ℂ).maximalAtlas ↥T.conePointsᶜ) {s : Set X}
-    (hs : MeasurableSet s)
     (hse : s ⊆
       (e.liftOpenEmbedding T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal).source) :
     T.area s =
       volume (e.liftOpenEmbedding T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal '' s) := by
   rw [← Measure.restrict_eq_self _ hse, T.area_restrict_source he,
-    OpenPartialHomeomorph.comapMeasure_apply_of_subset _ _ hs hse]
+    OpenPartialHomeomorph.comapMeasure_apply_of_subset _ _ hse]
 
 variable {T} in
 /-- **Uniqueness of the flat area**: a measure that is zero on the set of cone points and that the
@@ -168,8 +168,7 @@ theorem area_restrict_source_of_isConeChart {k : ℕ} {p : X}
   have := T.secondCountableTopology
   set ρ : Measure ℂ := volume.withDensity fun w ↦ ‖w‖ₑ ^ (2 * (k - 1)) with hρ
   have hp : φ.comapMeasure ρ {p} = 0 := by
-    rw [φ.comapMeasure_apply_of_subset ρ (measurableSet_singleton p)
-      (singleton_subset_iff.2 hφ.mem_source), image_singleton]
+    rw [φ.comapMeasure_apply_of_subset ρ (singleton_subset_iff.2 hφ.mem_source), image_singleton]
     exact withDensity_absolutelyContinuous _ _ (measure_singleton _)
   rw [← φ.comapMeasure_restrict_source ρ,
     ← Measure.restrict_congr_set (sdiff_null_ae_eq_self (measure_singleton p)),
@@ -197,21 +196,20 @@ theorem area_restrict_source_of_isConeChart {k : ℕ} {p : X}
     simpa [mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 hk : (k : ℂ) ≠ 0)] using
       (hasDerivAt_pow k w).div_const (k : ℂ)
   rw [Measure.restrict_apply hs, Measure.restrict_apply hs,
-    χ.comapMeasure_apply_of_subset _ hsχ inter_subset_right,
-    φ.comapMeasure_apply_of_subset _ hsχ hsφ, himage,
+    χ.comapMeasure_apply_of_subset _ inter_subset_right,
+    φ.comapMeasure_apply_of_subset _ hsφ, himage,
     volume_image_eq_lintegral_enorm_deriv_sq (fun w _ ↦ (hderiv w).differentiableAt)
       (φ.measurableSet_image_of_subset_source hsχ hsφ).nullMeasurableSet hinj, hρ,
-    withDensity_apply _ (φ.measurableSet_image_of_subset_source hsχ hsφ)]
+    withDensity_apply']
   simp_rw [(hderiv _).deriv, eNorm_pow, ← pow_mul, mul_comm (k - 1) 2]
 
 variable {T} in
-/-- The flat area of a measurable subset of the source of a cone chart. -/
+/-- The flat area of a subset of the source of a cone chart. The set need not be measurable. -/
 theorem area_apply_of_isConeChart {k : ℕ} {p : X} {φ : OpenPartialHomeomorph X ℂ}
-    (hφ : IsConeChart T.conePoints k p φ) {s : Set X} (hs : MeasurableSet s) (hsφ : s ⊆ φ.source) :
+    (hφ : IsConeChart T.conePoints k p φ) {s : Set X} (hsφ : s ⊆ φ.source) :
     T.area s = ∫⁻ w in φ '' s, ‖w‖ₑ ^ (2 * (k - 1)) := by
   rw [← Measure.restrict_eq_self _ hsφ, area_restrict_source_of_isConeChart hφ,
-    φ.comapMeasure_apply_of_subset _ hs hsφ,
-    withDensity_apply _ (φ.measurableSet_image_of_subset_source hs hsφ)]
+    φ.comapMeasure_apply_of_subset _ hsφ, withDensity_apply']
 
 variable {T} in
 /-- **The area of a disc about a cone point.** Let `φ` be a cone chart of multiplicity `k` whose
@@ -228,8 +226,7 @@ theorem area_setOf_norm_lt_of_isConeChart {k : ℕ} {p : X} {φ : OpenPartialHom
   have himage : φ '' (φ.source ∩ φ ⁻¹' Metric.ball 0 r) = Metric.ball 0 r := by
     rw [image_inter_preimage, φ.image_source_eq_target, hR,
       inter_eq_right.2 (Metric.ball_subset_ball hrR)]
-  rw [hset, area_apply_of_isConeChart hφ
-    (φ.isOpen_inter_preimage Metric.isOpen_ball).measurableSet inter_subset_left, himage,
+  rw [hset, area_apply_of_isConeChart hφ inter_subset_left, himage,
     Complex.setLIntegral_ball_enorm_pow _ hr]
   have hpow : 2 * (k - 1) + 2 = 2 * k := by have := hφ.multiplicity_ne_zero; lia
   have hcast : ((2 * (k - 1) : ℕ) : ℝ) + 2 = 2 * k := by exact_mod_cast hpow

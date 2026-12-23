@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.MetricSpace.Polish
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Geometry.Manifold.ChartedSpace
-import TauCeti.MeasureTheory.Measure.OpenPartialHomeomorph
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # The Lusin–Souslin theorem on charted spaces

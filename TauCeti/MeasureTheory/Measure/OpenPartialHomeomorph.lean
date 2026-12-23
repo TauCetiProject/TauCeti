@@ -9,14 +9,13 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Restrict
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
-import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Pulling a measure back along an open partial homeomorphism
 
 An open partial homeomorphism `e` from `M` to `X`, for instance a chart, transports a measure `μ` on
-`X` to the measure on `M` that is carried by the source of `e` and gives a measurable subset `s` of
-the source the mass `μ (e '' s)`. This is how measures on a manifold are prescribed chart by chart.
+`X` to the measure on `M` that is carried by the source of `e` and gives a subset `s` of the source
+the mass `μ (e '' s)`. This is how measures on a manifold are prescribed chart by chart.
 
 ## Main definitions
 
@@ -86,35 +85,37 @@ theorem comapMeasure_def : e.comapMeasure μ = (μ.restrict e.target).map e.symm
 theorem aemeasurable_restrict_source (m : Measure M) : AEMeasurable e (m.restrict e.source) :=
   e.continuousOn.aemeasurable e.open_source.measurableSet
 
-/-- An open partial homeomorphism maps measurable subsets of its source to measurable sets. -/
-theorem measurableSet_image_of_subset_source {s : Set M} (hs : MeasurableSet s)
-    (hse : s ⊆ e.source) : MeasurableSet (e '' s) :=
-  e.isOpenEmbedding_restrict.measurableEmbedding.measurableSet_image_of_domRestrict hs hse
-
 /-- The inverse of an open partial homeomorphism is almost everywhere measurable on its target. -/
 theorem aemeasurable_symm_restrict_target : AEMeasurable e.symm (μ.restrict e.target) :=
   e.symm.aemeasurable_restrict_source μ
 
-/-- The pulled-back measure of a measurable set is the measure of the image of its part in the
-source. -/
-theorem comapMeasure_apply {s : Set M} (hs : MeasurableSet s) :
-    e.comapMeasure μ s = μ (e '' (e.source ∩ s)) := by
-  rw [comapMeasure_def, Measure.map_apply_of_aemeasurable
-    (e.aemeasurable_symm_restrict_target μ) hs, Measure.restrict_apply'
-    e.open_target.measurableSet, e.image_source_inter_eq', inter_comm]
+/-- The pulled-back measure of a set is the measure of the image of its part in the source. The set
+need not be measurable. -/
+theorem comapMeasure_apply (s : Set M) : e.comapMeasure μ s = μ (e '' (e.source ∩ s)) := by
+  have ht := e.open_target.measurableSet
+  have hemb : MeasurableEmbedding (e.target.domRestrict e.symm) :=
+    e.symm_source ▸ e.symm.isOpenEmbedding_restrict.measurableEmbedding
+  -- The pulled-back measure is the image under the measurable embedding of `e.target` into `M`.
+  have hmap : e.comapMeasure μ = (μ.comap Subtype.val).map (e.target.domRestrict e.symm) := by
+    rw [comapMeasure_def, domRestrict_eq, ← AEMeasurable.map_map_of_aemeasurable
+      (by simpa only [map_comap_subtypeVal ht] using e.aemeasurable_symm_restrict_target μ)
+      measurable_subtypeVal.aemeasurable, map_comap_subtypeVal ht]
+  rw [hmap, hemb.map_apply, comap_subtypeVal_apply ht, domRestrict_eq, preimage_comp,
+    Subtype.image_preimage_coe, e.image_source_inter_eq']
 
-/-- The pulled-back measure of a measurable subset of the source is the measure of its image. -/
-theorem comapMeasure_apply_of_subset {s : Set M} (hs : MeasurableSet s) (hse : s ⊆ e.source) :
+/-- The pulled-back measure of a subset of the source is the measure of its image. The set need not
+be measurable. -/
+theorem comapMeasure_apply_of_subset {s : Set M} (hse : s ⊆ e.source) :
     e.comapMeasure μ s = μ (e '' s) := by
-  rw [e.comapMeasure_apply μ hs, inter_eq_right.2 hse]
+  rw [e.comapMeasure_apply, inter_eq_right.2 hse]
 
 /-- The pulled-back measure is carried by the source. -/
 @[simp]
 theorem comapMeasure_restrict_source :
     (e.comapMeasure μ).restrict e.source = e.comapMeasure μ := by
   ext s hs
-  rw [Measure.restrict_apply hs, e.comapMeasure_apply μ (hs.inter e.open_source.measurableSet),
-    e.comapMeasure_apply μ hs, inter_comm s, ← inter_assoc, inter_self]
+  rw [Measure.restrict_apply hs, e.comapMeasure_apply, e.comapMeasure_apply, inter_comm s,
+    ← inter_assoc, inter_self]
 
 /-- The map `e` carries the pulled-back measure to the restriction of `μ` to the target. -/
 @[simp]
