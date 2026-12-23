@@ -379,14 +379,14 @@ theorem isExtComparisonBijective_of_isPullback (hu : HasUniversalPoints φ β u)
   refine isExtComparisonBijective_of_fibers φ β t hpb fun A x ↦ ?_
   obtain ⟨B, z, s, huniv⟩ := hu A (t.app A x)
   let eA : (uliftCoyoneda.{max u w}.obj (Opposite.op A)).CorepresentableBy A :=
-    Functor.corepresentableByUliftFunctorEquiv.symm
-      (Functor.CorepresentableBy.coyoneda (Opposite.op A))
+    Functor.CorepresentableBy.uliftCoyoneda (Opposite.op A)
   rw [eA.isExtComparisonBijective_iff_of_corepresentable huniv.corepresentableBy φ β
     (fiberOverProj φ u (t.app A x))]
   have h2 : eA.homEquiv.symm ((fiberOverProj φ u (t.app A x)).app B
       (huniv.corepresentableBy.homEquiv (𝟙 B))) = s := by
+    refine (Functor.CorepresentableBy.uliftCoyoneda_homEquiv_symm_apply _ _).trans ?_
     rw [fiberOverProj_app_apply]
-    simp [eA]
+    simp
   simpa only [h2] using huniv.coeff_bijective
 
 /-- If `u : Y' ⟶ φ ⋙ Y` has universal points for `(φ, β)`, then the comparison is bijective in all
