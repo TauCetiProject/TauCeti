@@ -27,25 +27,21 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] (d : ℕ+)
 local notation "K" => meromorphicGerms 𝕜 0
 local notation "πd" => (pullbackPow (𝕜 := 𝕜) d : K →+* K)
 
--- Keep the source and target separate during elaboration. For a self-extension
--- the usual action by multiplication would otherwise compete with restriction.
-private noncomputable def restrictEquiv {A B C : Type*} [Field A] [Field B] [Field C]
-    [Algebra A B] (f : A →+* C) (e : B ≃+* C) (h : ∀ t, e (algebraMap A B t) = f t) :
-    B ≃ₗ[A] ((ModuleCat.restrictScalars f).obj (ModuleCat.of C C)) := by
-  let : Algebra A C := f.toAlgebra
-  let a : B ≃ₐ[A] C := AlgEquiv.ofCommutes e h
-  exact a.toLinearEquiv
-
 /-- The ramified field as the module obtained by restricting scalars along substitution. -/
 noncomputable def ramifiedLinearEquivRestrictScalars :
     Ramified 𝕜 d ≃ₗ[K] ((ModuleCat.restrictScalars πd).obj (ModuleCat.of K K)) :=
-  restrictEquiv πd (Ramified.ringEquivGerm 𝕜 d) (Ramified.ringEquivGerm_algebraMap 𝕜 d)
+  ModuleCat.restrictScalarsLinearEquivOfRingEquiv πd (Ramified.ringEquivGerm 𝕜 d)
+    (Ramified.ringEquivGerm_algebraMap 𝕜 d)
 
+/-- The forward map reads a ramified element as a germ. -/
 @[simp] theorem ramifiedLinearEquivRestrictScalars_apply (x : Ramified 𝕜 d) :
-    (ramifiedLinearEquivRestrictScalars d x : K) = Ramified.ringEquivGerm 𝕜 d x := (rfl)
+    (ramifiedLinearEquivRestrictScalars d x : K) = Ramified.ringEquivGerm 𝕜 d x :=
+  ModuleCat.restrictScalarsLinearEquivOfRingEquiv_apply _ _ _ _
 
+/-- The inverse views a germ as a ramified element. -/
 @[simp] theorem ramifiedLinearEquivRestrictScalars_symm_apply (s : K) :
-    (ramifiedLinearEquivRestrictScalars d).symm s = (Ramified.ringEquivGerm 𝕜 d).symm s := (rfl)
+    (ramifiedLinearEquivRestrictScalars d).symm s = (Ramified.ringEquivGerm 𝕜 d).symm s :=
+  ModuleCat.restrictScalarsLinearEquivOfRingEquiv_symm_apply _ _ _ _
 
 variable [CompleteSpace 𝕜]
 
@@ -57,18 +53,19 @@ noncomputable def pullbackPowBasis :
 /-- The basis element indexed by `i` is the corresponding power of the coordinate. -/
 @[simp] theorem pullbackPowBasis_apply (i : Fin d) : (pullbackPowBasis (𝕜 := 𝕜) d i : K) =
     coordinate 0 ^ i.val := by
-  rw [pullbackPowBasis, Basis.map_apply, Ramified.basis_apply]
+  rw [pullbackPowBasis, Basis.map_apply, Ramified.basis_apply,
+    ramifiedLinearEquivRestrictScalars_apply]
   exact (map_pow (Ramified.ringEquivGerm 𝕜 d) _ _).trans
     (congrArg (· ^ i.val) (Ramified.ringEquivGerm_parameter 𝕜 d))
 
+/-- Coordinate `i` collects the Laurent coefficients in residue class `i` modulo `d`. -/
 @[simp] theorem pullbackPowBasis_repr_apply (s : K) (i : Fin d) :
     (pullbackPowBasis d).repr s i = contract d s i := by
+  -- The germ field here carries the scalar action restricted along power substitution.
   erw [pullbackPowBasis, Basis.map_repr, LinearEquiv.trans_apply, Ramified.basis_repr_apply]
   erw [ramifiedLinearEquivRestrictScalars_symm_apply, RingEquiv.apply_symm_apply]
 
 open ModuleCat.ExtendScalars
-
-
 
 /-- The inverse coordinate map sums the monomials with the given coefficients. -/
 theorem basisCoordinates_pullbackPowBasis_symm_apply
@@ -76,10 +73,10 @@ theorem basisCoordinates_pullbackPowBasis_symm_apply
     (basisCoordinates πd M (pullbackPowBasis d)).symm x =
       ∑ i, coordinate (0 : 𝕜) ^ (i : Fin d).val •
         oneTmul πd M (x i) := by
-  conv_lhs => rw [← Finset.univ_sum_single x]
-  erw [map_sum]
+  rw [basisCoordinates_symm_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  erw [basisCoordinates_symm_single, oneTmul_apply, ModuleCat.ExtendScalars.smul_one_tmul]
+  -- The tensor product is viewed in the underlying module of the scalar extension.
+  erw [oneTmul_apply, ModuleCat.ExtendScalars.smul_one_tmul]
   exact congrArg (fun z : K ↦ z ⊗ₜ[K, πd] x i) (pullbackPowBasis_apply d i)
 
 variable [HasEnoughRootsOfUnity 𝕜 (d : ℕ)]

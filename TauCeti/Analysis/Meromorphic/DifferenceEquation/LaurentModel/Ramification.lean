@@ -7,18 +7,14 @@ module
 
 public import TauCeti.Analysis.Meromorphic.Ramification.ModuleCat
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.LaurentModel
-import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
 # Laurent models under ramification
 
-For a compatible change of variable `z = w^d`, `p^d = q`, the normalized operator
-`z^(-a) Φ^r` becomes `w^(-d * a) Φ^r`. Membership in the Laurent model can thus
-be tested after scalar extension. Over a complete field, every vector upstairs
-has a unique expansion in the powers of `w` of degree less than `d`. Its orbit
-spans a finite-dimensional subspace over the constants exactly when that holds
-for every coefficient downstairs. This argument needs neither roots of unity
-nor a separability hypothesis.
+After `z = w^d`, `p^d = q`, the normalized operator becomes `w^(-d * a) Φ^r`.
+Over a complete field, membership is equivalent to membership of all power-basis
+coefficients downstairs. With enough `d`th roots of unity the Galois-fixed part
+consists of the images `1 ⊗ x` of unique vectors of the original model.
 
 ## References
 
@@ -51,8 +47,29 @@ theorem orbitOp_map_pullbackPow
       coordinate 0 ^ (-(d * a : ℤ)) := by
     rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, map_zpow₀,
       pullbackPow_coordinate, ← zpow_natCast, ← zpow_mul, mul_neg]
+  -- The orbit operators act on carriers restricted to constants, with unchanged vectors.
   erw [orbitOp_apply, orbitOp_apply, map_smulₛₗ, hc,
     (show Function.Semiconj f M.frobenius N.frobenius from hf).iterate_right r x]
+
+private noncomputable def overConstants (f : M.carrier →ₛₗ[πd] N.carrier) :=
+  ModuleCat.restrictScalarsLinearMap (algebraMap 𝕜 K) (algebraMap 𝕜 K)
+    (M₁ := M.carrier) (M₂ := N.carrier) f (pullbackPow (𝕜 := 𝕜) d).commutes
+
+private theorem overConstants_apply (f : M.carrier →ₛₗ[πd] N.carrier) (x : (R).obj M.carrier) :
+    overConstants d M N f x = f x :=
+  ModuleCat.restrictScalarsLinearMap_apply _ _ f (pullbackPow (𝕜 := 𝕜) d).commutes x
+
+private theorem orbit_comp (f : M.carrier →ₛₗ[πd] N.carrier)
+    (hf : ∀ x, f (M.frobenius x) = N.frobenius (f x)) :
+    (orbitOp N r (d * a)).comp (overConstants d M N f) =
+      (overConstants d M N f).comp (orbitOp M r a) := by
+  ext x
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, overConstants_apply, overConstants_apply]
+  exact orbitOp_map_pullbackPow d M N r a f hf x
+
+private theorem mem_model (x : M.carrier) :
+    x ∈ laurentModelSubmodule M r a ↔ x ∈ (orbitOp M r a).locallyFiniteSubmodule :=
+  (mem_laurentModelSubmodule_iff M r a x).trans (Module.End.mem_locallyFiniteSubmodule _ _).symm
 
 /-- An injective horizontal map over a power substitution detects membership
 in the Laurent model. -/
@@ -61,22 +78,14 @@ theorem map_mem_laurentModelSubmodule_pullbackPow_iff
     (hi : Function.Injective f) (hf : ∀ x, f (M.frobenius x) = N.frobenius (f x))
     (v : M.carrier) :
     f v ∈ laurentModelSubmodule N r (d * a) ↔ v ∈ laurentModelSubmodule M r a := by
-  let g := ModuleCat.restrictScalarsLinearMap (algebraMap 𝕜 K) (algebraMap 𝕜 K)
-    (M₁ := M.carrier) (M₂ := N.carrier) f (pullbackPow (𝕜 := 𝕜) d).commutes
-  have hg (x : (R).obj M.carrier) : g x = f x :=
-    ModuleCat.restrictScalarsLinearMap_apply (algebraMap 𝕜 K) (algebraMap 𝕜 K) f
-      (pullbackPow (𝕜 := 𝕜) d).commutes x
-  have he : (orbitOp N r (d * a)).comp g = g.comp (orbitOp M r a) := by
-    refine LinearMap.ext fun x ↦ ?_
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, hg, hg]
-    exact orbitOp_map_pullbackPow d M N r a f hf x
-  rw [mem_laurentModelSubmodule_iff_exists_aeval_apply_eq_zero,
-    mem_laurentModelSubmodule_iff_exists_aeval_apply_eq_zero]
-  refine exists_congr fun P ↦ and_congr_right fun _ ↦ ?_
-  have h := LinearMap.congr_fun (Module.End.aeval_comp_of_comp_eq he P) v
-  erw [LinearMap.comp_apply, LinearMap.comp_apply, hg, hg] at h
-  erw [h]
-  exact hi.eq_iff' (map_zero f)
+  have hi' : Function.Injective (overConstants d M N f) := by
+    intro x y he
+    rw [overConstants_apply, overConstants_apply] at he
+    exact hi he
+  have H := Module.End.map_mem_locallyFiniteSubmodule_iff _ hi' (orbit_comp d M N r a f hf) v
+  -- Here v is given in M.carrier, before restricting the action to the constants.
+  erw [overConstants_apply] at H
+  exact (mem_model N r (d * a) _).trans (H.trans (mem_model M r a v).symm)
 
 open FrobeniusModuleCat
 
@@ -91,12 +100,10 @@ theorem oneTmul_mem_laurentModelSubmodule_pullbackPow_iff (hp : p ^ (d : ℕ) = 
     (ModuleCat.ExtendScalars.oneTmul _ M.carrier) ?_ ?_ v
   · let : Algebra K K := (pullbackPow (𝕜 := 𝕜) d).toRingHom.toAlgebra
     exact ModuleCat.ExtendScalars.oneTmul_injective (S := K) M.carrier
-  · intro x
-    erw [ModuleCat.ExtendScalars.oneTmul_apply, ModuleCat.ExtendScalars.oneTmul_apply]
-    exact (extendScalars_frobenius_one_tmul _ (pullbackPow_comp_rescale d p hp) M x).symm
+  · exact extendScalars_frobenius_oneTmul _ (pullbackPow_comp_rescale d p hp) M
 
-/-- A direct family of powers of the coordinate permits componentwise detection of
-finite-dimensional orbit spans over the constants. -/
+/-- If the sum map `x ↦ ∑ i, w^i • f (x i)` of a horizontal semilinear map is injective,
+its value lies in the ramified model iff every coefficient lies in the original model. -/
 theorem sum_mem_laurentModelSubmodule_pullbackPow_iff
     (f : M.carrier →ₛₗ[πd] N.carrier)
     (hf : ∀ x, f (M.frobenius x) = N.frobenius (f x))
@@ -104,20 +111,15 @@ theorem sum_mem_laurentModelSubmodule_pullbackPow_iff
       ∑ i, coordinate (0 : 𝕜) ^ i.val • f (x i)) (x : Fin d → M.carrier) :
     (∑ i, coordinate (0 : 𝕜) ^ i.val • f (x i) : N.carrier) ∈
       laurentModelSubmodule N r (d * a) ↔ ∀ i, x i ∈ laurentModelSubmodule M r a := by
-  let g := ModuleCat.restrictScalarsLinearMap (algebraMap 𝕜 K) (algebraMap 𝕜 K)
-    (M₁ := M.carrier) (M₂ := N.carrier) f (pullbackPow (𝕜 := 𝕜) d).commutes
-  have hg (x : (R).obj M.carrier) : g x = f x :=
-    ModuleCat.restrictScalarsLinearMap_apply (algebraMap 𝕜 K) (algebraMap 𝕜 K) f
-      (pullbackPow (𝕜 := 𝕜) d).commutes x
+  let g := overConstants d M N f
   let e (i : Fin d) := (Algebra.lsmul 𝕜 𝕜 ((R).obj N.carrier)
     (coordinate (0 : 𝕜) ^ i.val)).comp g
   let u (i : Fin d) := p ^ ((r : ℤ) * i.val)
   have he' (i : Fin d) : (orbitOp N r (d * a)).comp (e i) =
       (e i).comp (u i • orbitOp M r a) := by
     refine LinearMap.ext fun v ↦ ?_
-    have heq : orbitOp N r (d * a) (g v) = g (orbitOp M r a v) := by
-      rw [hg, hg]
-      exact orbitOp_map_pullbackPow d M N r a f hf v
+    have heq : orbitOp N r (d * a) (g v) = g (orbitOp M r a v) :=
+      LinearMap.congr_fun (orbit_comp d M N r a f hf) v
     unfold e u
     simp only [LinearMap.comp_apply, Algebra.lsmul_apply, LinearMap.smul_apply, Units.smul_def,
       Units.val_zpow_eq_zpow_val, map_smul g]
@@ -127,22 +129,19 @@ theorem sum_mem_laurentModelSubmodule_pullbackPow_iff
   have hs (y : Fin d → M.carrier) : (∑ i, e i (y i)) =
       (∑ i, coordinate (0 : 𝕜) ^ i.val • f (y i) : N.carrier) := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    unfold e
-    erw [LinearMap.comp_apply, Algebra.lsmul_apply, hg]
-    -- Restriction along the constant field leaves the germ action unchanged.
+    unfold e g
+    -- The sum uses the germ action on the module restricted to constants.
+    erw [LinearMap.comp_apply, Algebra.lsmul_apply, overConstants_apply]
     rfl
   have hinj : Function.Injective fun y : Fin d → (R).obj M.carrier ↦ ∑ i, e i (y i) :=
     fun {y z} hy ↦ hi ((hs y).symm.trans (hy.trans (hs z)))
   have h := Module.End.sum_mem_locallyFiniteSubmodule_iff
     (fun i ↦ u i • orbitOp M r a) (orbitOp N r (d * a)) e he' hinj x
   simp only [Module.End.locallyFiniteSubmodule_unit_smul] at h
+  -- The sum in h is in the constant-field restriction of N.
   erw [hs x] at h
-  have hm {t : 𝕜ˣ} (X : FrobeniusModuleCat ((rescale t).toRingEquiv : K →+* K))
-      (b : ℤ) (y : X.carrier) : y ∈ laurentModelSubmodule X r b ↔
-        y ∈ (orbitOp X r b).locallyFiniteSubmodule :=
-    (mem_laurentModelSubmodule_iff X r b y).trans
-      (Module.End.mem_locallyFiniteSubmodule (orbitOp X r b) y).symm
-  exact (hm N (d * a) _).trans (h.trans (forall_congr' fun i ↦ (hm M a (x i)).symm))
+  exact (mem_model N r (d * a) _).trans
+    (h.trans (forall_congr' fun i ↦ (mem_model M r a (x i)).symm))
 
 open ModuleCat.ExtendScalars
 
@@ -159,10 +158,8 @@ theorem mem_laurentModelSubmodule_pullbackPow_iff (hp : p ^ (d : ℕ) = q)
   let f := oneTmul πd M.carrier
   let D := basisCoordinates πd M.carrier (pullbackPowBasis d)
   let N := (extendScalars _ (pullbackPow_comp_rescale d p hp)).obj M
-  have hf (x : M.carrier) : f (M.frobenius x) = N.frobenius (f x) := by
-    unfold f
-    erw [oneTmul_apply, oneTmul_apply]
-    exact (extendScalars_frobenius_one_tmul _ (pullbackPow_comp_rescale d p hp) M x).symm
+  have hf (x : M.carrier) : f (M.frobenius x) = N.frobenius (f x) :=
+    extendScalars_frobenius_oneTmul _ (pullbackPow_comp_rescale d p hp) M x
   have hi : Function.Injective fun x : Fin d → M.carrier =>
       ∑ i, coordinate (0 : 𝕜) ^ i.val • f (x i) := by
     intro x z he
@@ -172,6 +169,7 @@ theorem mem_laurentModelSubmodule_pullbackPow_iff (hp : p ^ (d : ℕ) = q)
   have he : (∑ i, coordinate (0 : 𝕜) ^ i.val • f (D y i)) = y :=
     (basisCoordinates_pullbackPowBasis_symm_apply d M.carrier (D y)).symm.trans
       (D.symm_apply_apply y)
+  -- The carrier of the extended Frobenius module is the scalar extension of M.carrier.
   erw [he] at h
   exact h
 
@@ -185,16 +183,13 @@ theorem isGaloisFixed_and_mem_laurentModelSubmodule_pullbackPow_iff (hp : p ^ (d
       y ∈ laurentModelSubmodule ((extendScalars _ (pullbackPow_comp_rescale d p hp)).obj M)
         r (d * a)) ↔
       ∃! x : M.carrier, x ∈ laurentModelSubmodule M r a ∧ oneTmul πd M.carrier x = y := by
-  erw [isGaloisFixed_pullbackPow_iff]
   constructor
-  · rintro ⟨⟨x, rfl, hu⟩, hx⟩
+  · rintro ⟨hy, hx⟩
+    obtain ⟨x, rfl, hu⟩ := (isGaloisFixed_pullbackPow_iff d M.carrier y).mp hy
     exact ⟨x, ⟨(oneTmul_mem_laurentModelSubmodule_pullbackPow_iff d M r a hp x).mp hx, rfl⟩,
       fun z hz ↦ hu z hz.2⟩
   · rintro ⟨x, ⟨hx, rfl⟩, _⟩
-    have hi : Function.Injective (oneTmul πd M.carrier) := by
-      let : Algebra K K := (πd).toAlgebra
-      exact oneTmul_injective (S := K) M.carrier
-    exact ⟨hi.existsUnique_iff_exists.mpr ⟨x, rfl⟩,
+    exact ⟨isGaloisFixed_oneTmul πd M.carrier x,
       (oneTmul_mem_laurentModelSubmodule_pullbackPow_iff d M r a hp x).mpr hx⟩
 
 end TauCeti.meromorphicGerms

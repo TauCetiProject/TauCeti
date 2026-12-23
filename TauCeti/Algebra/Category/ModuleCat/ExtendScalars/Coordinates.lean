@@ -11,9 +11,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Basis
 /-!
 # Coordinates in a finite free scalar extension
 
-A basis of the scalar ring over the base ring identifies the underlying base module
-of a scalar extension with a product of copies of the original module. No freeness
-assumption on the module being extended is needed.
+A scalar basis gives coordinates on the extension of any module, including nonfree ones.
 -/
 
 public section
@@ -24,8 +22,11 @@ open scoped ModuleCat.RestrictedAction ChangeOfRings
 namespace ModuleCat.ExtendScalars
 
 variable {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (M : ModuleCat R)
-    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {ι : Type*} [DecidableEq ι]
     (b : Basis ι R ((restrictScalars f).obj (ModuleCat.of S S)))
+
+section
+variable [Finite ι]
 
 /-- Coordinates of a scalar extension in a finite basis of the scalar ring. -/
 noncomputable def basisCoordinates :
@@ -41,15 +42,24 @@ noncomputable def basisCoordinates :
 @[simp] theorem basisCoordinates_symm_single (x : M) (i : ι) :
     (basisCoordinates f M b).symm (Pi.single i x) = b i ⊗ₜ[R, f] x := by
   unfold basisCoordinates
+  -- The restricted scalar extension and the tensor product share the same elements.
   erw [LinearEquiv.symm_trans_apply, Finsupp.linearEquivFunOnFinite_symm_single,
     TensorProduct.equivFinsuppOfBasisLeft_symm_apply, Finsupp.sum_single_index]
   · rfl
   · simp
 
+end
+
+/-- The inverse coordinate map sums the basis tensors. -/
+@[simp] theorem basisCoordinates_symm_apply [Fintype ι] (x : ι → M) :
+    (basisCoordinates f M b).symm x = ∑ i, b i ⊗ₜ[R, f] x i := by
+  conv_lhs => rw [← Finset.univ_sum_single x]
+  rw [map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ basisCoordinates_symm_single f M b (x i) i
+
 /-- Reconstruction of an element from its coordinates. -/
-theorem basisCoordinates_sum (x : (extendScalars f).obj M) :
-    ∑ i, (b i ⊗ₜ[R, f] (basisCoordinates f M b x i)) = x := by
-  simp_rw [← basisCoordinates_symm_single]
-  erw [← map_sum, Finset.univ_sum_single, LinearEquiv.symm_apply_apply]
+theorem basisCoordinates_sum [Fintype ι] (x : (extendScalars f).obj M) :
+    ∑ i, (b i ⊗ₜ[R, f] (basisCoordinates f M b x i)) = x :=
+  (basisCoordinates_symm_apply f M b _).symm.trans ((basisCoordinates f M b).symm_apply_apply x)
 
 end ModuleCat.ExtendScalars

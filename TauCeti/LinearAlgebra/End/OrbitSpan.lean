@@ -27,6 +27,8 @@ vectors as torsion for the polynomial action. Over a commutative Noetherian ring
 intertwining two operators up to a scalar preserves finitely generated orbit spans. Scaling the
 operator by a unit preserves its locally finite submodule. The endomorphism preserves its locally
 finite submodule over a Noetherian ring.
+For a finite family of intertwining maps with injective sum map, local finiteness
+of the sum is equivalent to local finiteness of every component.
 -/
 
 public section
@@ -45,6 +47,18 @@ theorem mapsTo_span_range_iterate {V : Type*} [AddCommMonoid V] [Module 𝕜 V]
   Submodule.mapsTo_span (σ₁₂ := RingHom.id 𝕜) (f := T) (by
     rintro _ ⟨n, rfl⟩
     exact ⟨n + 1, Function.iterate_succ_apply' _ n v₀⟩)
+
+/-- An intertwiner carries the orbit span onto the orbit span of the image. -/
+theorem span_range_iterate_map {k V W : Type*} [Semiring k]
+    [AddCommMonoid V] [AddCommMonoid W] [Module k V] [Module k W]
+    {T : Module.End k V} {U : Module.End k W} (f : V →ₗ[k] W)
+    (h : U.comp f = f.comp T) (x : V) :
+    (Submodule.span k (Set.range fun n : ℕ ↦ T^[n] x)).map f =
+      Submodule.span k (Set.range fun n : ℕ ↦ U^[n] (f x)) := by
+  have hc : Function.Semiconj f T U := fun v ↦ (LinearMap.congr_fun h v).symm
+  rw [Submodule.map_span, ← Set.range_comp]
+  exact congrArg (fun g : ℕ → W ↦ Submodule.span k (Set.range g))
+    (funext fun n ↦ hc.iterate_right n x)
 
 section NoetherianRing
 
@@ -65,6 +79,15 @@ noncomputable def locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module R
   rw [locallyFiniteSubmodule, TauCeti.mem_finiteSpanRangeSubmodule]
   have h (n : ℕ) : (T ^ n) v = T^[n] v := by rw [pow_apply_eq_iterate]
   rw [funext h]
+
+/-- An injective intertwiner detects local finiteness. -/
+theorem map_mem_locallyFiniteSubmodule_iff {V W : Type*} [AddCommMonoid V] [AddCommMonoid W]
+    [Module R V] [Module R W] {T : Module.End R V} {U : Module.End R W}
+    (f : V →ₗ[R] W) (hf : Function.Injective f) (h : U.comp f = f.comp T) (x : V) :
+    f x ∈ U.locallyFiniteSubmodule ↔ x ∈ T.locallyFiniteSubmodule := by
+  rw [mem_locallyFiniteSubmodule, mem_locallyFiniteSubmodule, Module.Finite.iff_fg,
+    Module.Finite.iff_fg, ← span_range_iterate_map f h]
+  exact ⟨Submodule.fg_of_fg_map_injective f hf, fun hx ↦ hx.map _⟩
 
 /-- An endomorphism sends locally finite vectors to locally finite vectors. -/
 theorem mapsTo_locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module R V]
@@ -179,17 +202,6 @@ theorem locallyFiniteSubmodule_unit_smul {R V : Type*} [CommRing R] [IsNoetheria
         (T := T) (U := u • T) (c := (u : R)) LinearMap.id
         (fun x ↦ by simp [Units.smul_def]) h
 
-private theorem span_range_iterate_map {k V W : Type*} [Ring k]
-    [AddCommMonoid V] [AddCommMonoid W] [Module k V] [Module k W]
-    {T : Module.End k V} {U : Module.End k W} (f : V →ₗ[k] W)
-    (h : U.comp f = f.comp T) (x : V) :
-    (Submodule.span k (Set.range fun n : ℕ ↦ T^[n] x)).map f =
-      Submodule.span k (Set.range fun n : ℕ ↦ U^[n] (f x)) := by
-  have hc : Function.Semiconj f T U := fun v ↦ (LinearMap.congr_fun h v).symm
-  rw [Submodule.map_span, ← Set.range_comp]
-  exact congrArg (fun g : ℕ → W ↦ Submodule.span k (Set.range g))
-    (funext fun n ↦ hc.iterate_right n x)
-
 /-- In a direct sum of invariant submodules a vector has finitely generated orbit span
 exactly when each component does. The component operators need not be equal. -/
 theorem sum_mem_locallyFiniteSubmodule_iff {k W ι : Type*} {V : ι → Type*}
@@ -202,22 +214,24 @@ theorem sum_mem_locallyFiniteSubmodule_iff {k W ι : Type*} {V : ι → Type*}
     (∑ i, e i (x i)) ∈ U.locallyFiniteSubmodule ↔ ∀ i, x i ∈ (T i).locallyFiniteSubmodule := by
   constructor
   · intro h i
-    let D : Module.End k (∀ i, V i) := LinearMap.pi fun i ↦ (T i).comp (LinearMap.proj i)
-    let E : (∀ i, V i) →ₗ[k] W := ∑ i, (e i).comp (LinearMap.proj i)
+    classical
+    let D : Module.End k (∀ i, V i) := LinearMap.piMap T
+    let E : (∀ i, V i) →ₗ[k] W := LinearMap.lsum k V ℕ e
     have hE (v : ∀ i, V i) : E v = ∑ i, e i (v i) := by
-      simp [E, LinearMap.sum_apply]
+      simp [E, LinearMap.lsum_apply, LinearMap.sum_apply]
     have hc : U.comp E = E.comp D := by
-      ext v
+      refine LinearMap.ext fun v ↦ ?_
       rw [LinearMap.comp_apply, LinearMap.comp_apply, hE, hE, map_sum]
       exact Finset.sum_congr rfl fun j _ ↦ LinearMap.congr_fun (he j) (v j)
     have hinj : Function.Injective E := fun v w hv ↦ hi ((hE v).symm.trans (hv.trans (hE w)))
-    rw [← hE, mem_locallyFiniteSubmodule, Module.Finite.iff_fg,
-      ← span_range_iterate_map E hc] at h
-    rw [mem_locallyFiniteSubmodule, Module.Finite.iff_fg]
-    have hp : (T i).comp (LinearMap.proj i) = (LinearMap.proj i).comp D := rfl
-    rw [← show (LinearMap.proj i : (∀ j, V j) →ₗ[k] V i) x = x i from rfl,
+    rw [← hE, map_mem_locallyFiniteSubmodule_iff E hinj hc, mem_locallyFiniteSubmodule,
+      Module.Finite.iff_fg] at h
+    have hp : (T i).comp (LinearMap.proj i) = (LinearMap.proj i).comp D := by
+      ext v
+      simp [D]
+    rw [mem_locallyFiniteSubmodule, Module.Finite.iff_fg, ← LinearMap.proj_apply (R := k) i x,
       ← span_range_iterate_map _ hp]
-    exact (Submodule.fg_of_fg_map_injective E hinj h).map _
+    exact h.map _
   · intro h
     refine Submodule.sum_mem _ fun i _ ↦ ?_
     rw [mem_locallyFiniteSubmodule, Module.Finite.iff_fg, ← span_range_iterate_map _ (he i)]

@@ -18,6 +18,9 @@ A monoid acting on an algebra by algebra endomorphisms acts on scalar extensions
 by transforming the coefficient in each pure tensor. The action is semilinear over
 the extension. For a group `G` acting on `L` with `Algebra.IsInvariant K L G` and a free
 `K`-module, `extendScalarsRep_fixed_iff` identifies the fixed vectors with the tensors `1 ⊗ₜ m`.
+`ExtendScalars.IsGaloisFixed` tests invariance under all automorphisms over a ring map.
+For a Galois extension these vectors descend uniquely by
+`ExtendScalars.isGaloisFixed_iff_existsUnique_oneTmul_eq`.
 -/
 
 public section
@@ -116,6 +119,7 @@ def IsGaloisFixed (y : (ModuleCat.extendScalars f).obj X) : Prop :=
   letI : Algebra R S := f.toAlgebra
   ∀ g : S ≃ₐ[R] S, ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X g y = y
 
+/-- Fixed vectors are unchanged by every coefficient automorphism over the base. -/
 theorem isGaloisFixed_iff (y : (ModuleCat.extendScalars f).obj X) :
     IsGaloisFixed f X y ↔
       letI : Algebra R S := f.toAlgebra
