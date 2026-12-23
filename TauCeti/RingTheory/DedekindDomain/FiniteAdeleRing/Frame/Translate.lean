@@ -17,7 +17,8 @@ import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 Let `x` be an `n' × n` matrix over the finite adeles of a Dedekind domain, some `n` of whose rows
 form the identity matrix, and let `z` be a finite adele. If `G` is integral at every place where
 `z` is integral, `U` is integral, and `(z • x + U) * G - z • x` is integral, then `G - 1` and
-`z • (G - 1)` are integral (`IsDedekindDomain.FiniteAdeleRing.mem_integralAdeles_of_mul_sub_mem`).
+`z • (G - 1)` are integral
+(`IsDedekindDomain.FiniteAdeleRing.sub_one_mem_integralAdeles_and_mul_sub_one_mem`).
 At a place where `z` is not integral, the rows of the hypothesis indexed by the identity rows give
 the column bound
 `Valuation.forall_map_le_one_of_map_mul_add_mulVec_le_one`.
@@ -27,8 +28,8 @@ fixing the vacuum translated by `z • x` lies in a given level.
 
 ## Main results
 
-* `IsDedekindDomain.FiniteAdeleRing.mem_integralAdeles_of_mul_sub_mem`: `G - 1` and `z • (G - 1)`
-  are integral.
+* `IsDedekindDomain.FiniteAdeleRing.sub_one_mem_integralAdeles_and_mul_sub_one_mem`: `G - 1` and
+  `z • (G - 1)` are integral.
 
 ## Provenance
 
@@ -51,7 +52,7 @@ variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
 /-- Let the row `ρ p` of `x` be the `p`-th unit vector, let `G` be integral at every place where
 `z` is integral, let `D = G - 1`, and let `U` be integral. If `(z • x + U) * G - z • x` is
 integral, then so are `D` and `z • D`. -/
-theorem mem_integralAdeles_of_mul_sub_mem {z : FiniteAdeleRing R K}
+theorem sub_one_mem_integralAdeles_and_mul_sub_one_mem {z : FiniteAdeleRing R K}
     {x : Matrix n' n (FiniteAdeleRing R K)} {ρ : n → n'} (hρ : ∀ i, x (ρ i) = Pi.single i 1)
     {G : Matrix n n (FiniteAdeleRing R K)}
     (hG : ∀ v : HeightOneSpectrum R, z v ∈ v.adicCompletionIntegers K →
