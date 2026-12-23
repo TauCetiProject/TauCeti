@@ -67,16 +67,18 @@ theorem congr_apply_apply (e : G ≃ₜ* H) (φ : ContinuousAut G) (x : H) :
 
 @[simp]
 theorem congr_refl : congr (ContinuousMulEquiv.refl G) = ContinuousMulEquiv.refl _ :=
-  (rfl)
+  ContinuousMulEquiv.ext fun φ ↦ ContinuousMulEquiv.ext fun x ↦ by
+    simp [ContinuousMulEquiv.symm_apply_eq]
 
 @[simp]
 theorem congr_symm (e : G ≃ₜ* H) : (congr e).symm = congr e.symm :=
-  (rfl)
+  ContinuousMulEquiv.ext fun φ ↦ (congr e).symm_apply_eq.2 <|
+    ContinuousMulEquiv.ext fun x ↦ by simp
 
 @[simp]
 theorem congr_trans (e : G ≃ₜ* H) (f : H ≃ₜ* K) :
     congr (e.trans f) = (congr e).trans (congr f) :=
-  (rfl)
+  ContinuousMulEquiv.ext fun φ ↦ ContinuousMulEquiv.ext fun x ↦ by simp
 
 /-- Transport along `e` sends conjugation by `g` to conjugation by `e g`. -/
 @[simp]

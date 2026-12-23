@@ -121,9 +121,10 @@ variable [IsTopologicalGroup B] [CompactSpace A]
 
 /-- For compact `A`, the action of `B` on `A` by conjugation is continuous for the congruence
 topology on `ContinuousAut A`. -/
-theorem continuous_conjAct (h : IsSES φ ψ) : Continuous h.conjAct :=
+theorem continuous_conjAct (h : IsSES φ ψ) : Continuous h.conjAct := by
   have := h.kerEquiv.toHomeomorph.compactSpace
-  (ContinuousAut.congr h.kerEquiv.symm).continuous.comp ContinuousAut.continuous_conjNormal
+  rw [conjAct, MonoidHom.coe_comp]
+  exact (ContinuousAut.congr h.kerEquiv.symm).continuous.comp ContinuousAut.continuous_conjNormal
 
 /-- For compact `A`, the outer action of `C` on `A` is continuous for the quotient of the congruence
 topology. -/
