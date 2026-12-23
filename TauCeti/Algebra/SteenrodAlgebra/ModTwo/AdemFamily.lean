@@ -132,7 +132,7 @@ private theorem isDicksonInvariant_dickson (p q n : ℕ) : IsDicksonInvariant (d
 
 /-- The binomial identity satisfied by an invariant family: compare the coefficients of `X ^ s` in
 `(1 + X) ^ r` times the values at `(X, (1 + X)⁻¹)` and `(1, X ^ 2 * (1 + X)⁻¹)`. -/
-private theorem IsDicksonInvariant.sum_antidiagonal {a : ℕ → ℕ → ZMod 2} {n : ℕ}
+private theorem IsDicksonInvariant.sum_antidiagonal_choose_smul_eq {a : ℕ → ℕ → ZMod 2} {n : ℕ}
     (ha : IsDicksonInvariant a n) (r : ℤ) (s : ℕ) :
     ∑ kl ∈ antidiagonal n,
         (if kl.1 ≤ s then Ring.choose (r - kl.2) (s - kl.1) else 0) • a kl.1 kl.2 =
@@ -165,11 +165,11 @@ private theorem IsDicksonInvariant.sum_antidiagonal {a : ℕ → ℕ → ZMod 2}
   · rw [one_pow, one_mul, mul_pow, ← pow_mul, hterm]
 
 /-- Invariant families are Adem families: this is the case `s = i`, `r = j - 1` of
-`IsDicksonInvariant.sum_antidiagonal`. -/
+`IsDicksonInvariant.sum_antidiagonal_choose_smul_eq`. -/
 private theorem isAdemFamily_of_isDicksonInvariant {a : ℕ → ℕ → ZMod 2}
     (ha : ∀ n, IsDicksonInvariant a n) : IsAdemFamily a := by
   intro i j hij
-  have key := (ha (i + j)).sum_antidiagonal (j - 1) i
+  have key := (ha (i + j)).sum_antidiagonal_choose_smul_eq (j - 1) i
   rw [sum_eq_single (i, j)] at key
   · simp only [le_refl, ite_true, Nat.sub_self, Ring.choose_zero_right, one_smul] at key
     rw [key]
@@ -306,7 +306,7 @@ private def laurent (q : ℤ) (i j : ℕ) : ZMod 2 :=
 private theorem laurent_add_one (q : ℤ) (i j : ℕ) :
     laurent (q + 1) i j = laurent q i j + (shiftLeft (laurent q) i j + shiftRight (laurent q) i j) +
       shiftLeft (shiftLeft (shiftRight (laurent q))) i j := by
-  have h2 : (2 : ZMod 2) = 0 := rfl
+  have h2 : (2 : ZMod 2) = 0 := CharTwo.two_eq_zero
   have h (t : ℤ) (k : ℕ) : ((Ring.choose (t + 1) (k + 1) : ℤ) : ZMod 2) =
       (Ring.choose t k : ℤ) + (Ring.choose t (k + 1) : ℤ) := by
     rw [Ring.choose_succ_succ, Int.cast_add]
@@ -315,11 +315,13 @@ private theorem laurent_add_one (q : ℤ) (i j : ℕ) :
   rcases j with - | j <;> rcases i with - | - | i <;>
     simp only [laurent, shiftLeft, shiftRight, Ring.choose_zero_right, Int.cast_mul, Int.cast_one,
       e₁, e₂, h, Nat.cast_zero, add_zero, zero_add, mul_one, one_mul]
-  all_goals first
-    | ring1
-    | linear_combination ((Ring.choose q j : ℤ) : ZMod 2) * h2
-    | linear_combination ((Ring.choose q j : ℤ) : ZMod 2) *
-        ((Ring.choose (q + j) (i + 1) : ℤ) : ZMod 2) * h2
+  -- The case `j = 0`, `i = 0` is closed by `simp only`. Only the last two cases use `2 = 0`.
+  · ring -- `j = 0`, `i = 1`
+  · ring -- `j = 0`, `i ≥ 2`
+  · ring -- `j ≥ 1`, `i = 0`
+  · linear_combination ((Ring.choose q j : ℤ) : ZMod 2) * h2 -- `j ≥ 1`, `i = 1`
+  · linear_combination ((Ring.choose q j : ℤ) : ZMod 2) *
+      ((Ring.choose (q + j) (i + 1) : ℤ) : ZMod 2) * h2 -- `j ≥ 1`, `i ≥ 2`
 
 /-- If the families `laurent q` are invariant in degrees less than `n`, the change of the value of
 `laurent q` in degree `n` from `q` to `q + 1` is invariant. -/
@@ -424,8 +426,8 @@ theorem IsAdemFamily.sum_antidiagonal_choose_smul_eq {M : Type*} [AddCommGroup M
         (if 2 * kl.2 ≤ s then Ring.choose (r - kl.2) (s - 2 * kl.2) else 0) • a kl.1 kl.2 := by
   rw [← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff (ZMod 2)]
   intro φ
-  have h :=
-    (isAdemFamily_iff_isDicksonInvariant.1 (isAdemFamily_iff_dual.1 ha φ) n).sum_antidiagonal r s
+  have h := (isAdemFamily_iff_isDicksonInvariant.1
+    (isAdemFamily_iff_dual.1 ha φ) n).sum_antidiagonal_choose_smul_eq r s
   simp only [map_sub, map_sum, map_zsmul, h, sub_self]
 
 /-- **The Cartan formula preserves the Adem relations.** Let `b e` be an Adem family for every `e`,

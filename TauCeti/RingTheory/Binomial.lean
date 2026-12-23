@@ -746,11 +746,10 @@ theorem choose_neg_natCast_sub_one (k i : ℕ) :
 the central binomial coefficient `(2 i choose i)`. -/
 theorem two_dvd_choose_neg_natCast_sub_one {i : ℕ} (hi : i ≠ 0) :
     (2 : R) ∣ _root_.Ring.choose (-(i : R) - 1) i := by
-  rw [choose_neg_natCast_sub_one, ← two_mul]
-  obtain ⟨c, hc⟩ := Nat.two_dvd_centralBinom_of_one_le (Nat.one_le_iff_ne_zero.2 hi)
-  rw [← Nat.centralBinom_eq_two_mul_choose, hc, Nat.cast_mul, Nat.cast_ofNat, ← mul_assoc,
-    ← (Commute.ofNat_left 2 ((-1 : R) ^ i)).eq, mul_assoc]
-  exact dvd_mul_right _ _
+  have h : (2 : ℤ) ∣ (-1) ^ i * (i.centralBinom : ℤ) :=
+    Dvd.dvd.mul_left (mod_cast Nat.two_dvd_centralBinom_of_one_le (Nat.pos_of_ne_zero hi)) _
+  rw [choose_neg_natCast_sub_one, ← two_mul, ← Nat.centralBinom_eq_two_mul_choose]
+  simpa using map_dvd (Int.castRingHom R) h
 
 /-- Multiplying `(-k - 1 choose i)` by `(-1) ^ i` cancels the upper-negation sign and gives
 `(k + i choose i)`. -/

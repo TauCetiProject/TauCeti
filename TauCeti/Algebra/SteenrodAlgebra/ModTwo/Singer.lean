@@ -50,8 +50,9 @@ the series `∑_j x^(r - j) ⊗ Sq^j a`, which is infinite in the negative direc
 injective, since it preserves leading terms. It takes Singer's formula to the action given by the
 Cartan formula, with `Sq^i x^q = (q choose i) x^(q + i)`. The latter satisfies the Adem relations by
 `TauCeti.isAdemFamily_sum_antidiagonal_choose_mul_choose_smul`; that the two correspond is
-`TauCeti.ModTwoSteenrodAlgebra.sum_antidiagonal_steenrodSq_smul`. The augmentation is the
-coefficient of `x⁻¹` of the series. It is linear because `(-1 - i choose i)` is even for `i > 0`.
+`TauCeti.ModTwoSteenrodAlgebra.sum_antidiagonal_choose_smul_steenrodSq_smul_eq`. The augmentation
+is the coefficient of `x⁻¹` of the series. It is linear because `(-1 - i choose i)` is even for
+`i > 0`.
 
 ## References
 
@@ -99,20 +100,27 @@ theorem coeff_single (r s : ℤ) (a : M) : coeff s (single r a) = if r = s then 
 @[simp]
 theorem coeff_single_self (r : ℤ) (a : M) : coeff r (single r a) = a := by simp [coeff_single]
 
+@[simp]
+theorem coeff_single_of_ne {r s : ℤ} (h : r ≠ s) (a : M) : coeff s (single r a) = 0 := by
+  rw [coeff_single, ite_eq_right h]
+
 /-- Elements of the Singer module agree if all their coefficients agree. -/
 @[ext]
 theorem ext {v w : SingerModule M} (h : ∀ r, coeff r v = coeff r w) : v = w := Finsupp.ext h
 
-/-- Additive maps out of the Singer module agree if they agree on all `x^r ⊗ a`. -/
-theorem addHom_ext {A : Type*} [AddCommMonoid A] {f g : SingerModule M →+ A}
-    (h : ∀ r a, f (single r a) = g (single r a)) : f = g :=
-  Finsupp.addHom_ext h
+/-- Additive maps out of the Singer module agree if, for every `r`, their composites with
+`a ↦ x^r ⊗ a` agree. -/
+@[ext]
+theorem addHom_ext {A : Type*} [AddZeroClass A] {f g : SingerModule M →+ A}
+    (h : ∀ r, f.comp (single r) = g.comp (single r)) : f = g :=
+  Finsupp.addHom_ext' h
 
 /-- To prove a statement for all elements of the Singer module, it suffices to prove it for the
 `x^r ⊗ a` and to show that it is closed under addition. -/
 @[elab_as_elim]
-theorem induction {p : SingerModule M → Prop} (v : SingerModule M) (zero : p 0)
-    (add : ∀ v w, p v → p w → p (v + w)) (single : ∀ r a, p (single r a)) : p v :=
+theorem induction {motive : SingerModule M → Prop} (zero : motive 0)
+    (add : ∀ v w, motive v → motive w → motive (v + w)) (single : ∀ r a, motive (single r a))
+    (v : SingerModule M) : motive v :=
   Finsupp.induction_linear v zero add single
 
 /-- The finite set of exponents `r` for which the coefficient of `x^r` is nonzero. -/
@@ -133,6 +141,14 @@ private def mapHom {N : Type*} [AddCommGroup N] (f : M →+ N) : SingerModule M 
 private theorem coeff_mapHom {N : Type*} [AddCommGroup N] (f : M →+ N) (r : ℤ)
     (v : SingerModule M) : coeff r (mapHom f v) = f (coeff r v) :=
   Finsupp.mapRange_apply (hf := f.map_zero)
+
+private theorem mapHom_injective {N : Type*} [AddCommGroup N] {f : M →+ N}
+    (hf : Function.Injective f) : Function.Injective (mapHom f) :=
+  Finsupp.mapRange_injective f f.map_zero hf
+
+private theorem mapHom_surjective {N : Type*} [AddCommGroup N] {f : M →+ N}
+    (hf : Function.Surjective f) : Function.Surjective (mapHom f) :=
+  Finsupp.mapRange_surjective f f.map_zero hf
 
 /-! ### Grading -/
 
@@ -188,7 +204,7 @@ private theorem decomposeHom_single (r e d : ℤ) (hd : r + 1 + e = d) (a : M) (
 /-- A grading of `M` induces a grading of the Singer construction. -/
 @[no_expose] instance instDecomposition : DirectSum.Decomposition (grading ℳ) :=
   .ofAddHom _ (decomposeHom ℳ)
-    (addHom_ext fun r a ↦ by
+    (addHom_ext fun r ↦ AddMonoidHom.ext fun a ↦ by
       induction a using DirectSum.Decomposition.inductionOn ℳ with
       | zero => simp
       | add a b ha hb => simp only [map_add, ha, hb]
@@ -296,7 +312,7 @@ private theorem isAdemFamily_seriesSq (F : ℤ → M) :
   exact h
 
 /-- The coefficient of `x^(r + s - n)` in the image of `Sq^s (x^r ⊗ a)` under `toSeries`. -/
-private theorem sum_range_choose_smul_ite (s n : ℕ) (r : ℤ) (a : M) :
+private theorem sum_range_choose_smul_ite_eq (s n : ℕ) (r : ℤ) (a : M) :
     (∑ j ∈ range (s / 2 + 1), Ring.choose (r - j) (s - 2 * j) •
       if j ≤ n then steenrodSq (n - j) • steenrodSq j • a else 0) =
     ∑ kl ∈ antidiagonal n, (if 2 * kl.2 ≤ s then Ring.choose (r - kl.2) (s - 2 * kl.2) else 0) •
@@ -321,7 +337,7 @@ private theorem sum_range_choose_smul_ite (s n : ℕ) (r : ℤ) (a : M) :
     exact hj (by rw [ite_eq_right h, smul_zero])
 
 /-- The coefficient of `x^(r + s - n)` in `Sq^s` of the image of `x^r ⊗ a` under `toSeries`. -/
-private theorem sum_antidiagonal_choose_smul_ite (s n : ℕ) (r : ℤ) (a : M) :
+private theorem sum_antidiagonal_choose_smul_ite_eq (s n : ℕ) (r : ℤ) (a : M) :
     (∑ ik ∈ antidiagonal s, Ring.choose (r + s - n - (ik.1 : ℕ)) ik.1 • steenrodSq ik.2 •
       if ik.2 ≤ n then steenrodSq (n - ik.2) • a else 0) =
     ∑ kl ∈ antidiagonal n, (if kl.1 ≤ s then Ring.choose (r - kl.2) (s - kl.1) else 0) •
@@ -351,23 +367,34 @@ private theorem sum_antidiagonal_choose_smul_ite (s n : ℕ) (r : ℤ) (a : M) :
 
 /-- The map `toSeries` takes Singer's formula to the Cartan formula: this is the comparison of the
 coefficients of `x^m` for the element `x^r ⊗ a`. -/
-private theorem sum_choose_smul_steenrodSq_smul (s : ℕ) (r m : ℤ) (a : M) :
+private theorem sum_choose_smul_steenrodSq_smul_eq (s : ℕ) (r m : ℤ) (a : M) :
     (∑ j ∈ range (s / 2 + 1), Ring.choose (r - j) (s - 2 * j) •
       if m ≤ r + s - j then steenrodSq (r + s - j - m).toNat • steenrodSq j • a else 0) =
     ∑ ik ∈ antidiagonal s, Ring.choose (m - (ik.1 : ℕ)) ik.1 • steenrodSq ik.2 •
       if m - (ik.1 : ℕ) ≤ r then steenrodSq (r - (m - (ik.1 : ℕ))).toNat • a else 0 := by
   by_cases hn : m ≤ r + s
   · obtain ⟨n, rfl⟩ : ∃ n : ℕ, m = r + s - n := ⟨(r + s - m).toNat, by lia⟩
-    refine Eq.trans ?_ ((sum_range_choose_smul_ite s n r a).trans
-      ((sum_antidiagonal_steenrodSq_smul n s r a).symm.trans
-        ((sum_antidiagonal_choose_smul_ite s n r a).symm.trans ?_)))
-    · refine sum_congr rfl fun j _ ↦ ?_
-      rw [show (r + s - j - (r + s - n)).toNat = n - j by lia]
-      exact congrArg _ (ite_congr (by simp; lia) (fun _ ↦ rfl) fun _ ↦ rfl)
-    · refine sum_congr rfl fun ik hik ↦ ?_
-      rw [mem_antidiagonal] at hik
-      rw [show (r - (r + s - n - (ik.1 : ℕ))).toNat = n - ik.2 by lia]
-      exact congrArg _ (congrArg _ (ite_congr (by simp; lia) (fun _ ↦ rfl) fun _ ↦ rfl))
+    calc
+      _ = ∑ j ∈ range (s / 2 + 1), Ring.choose (r - j) (s - 2 * j) •
+            if j ≤ n then steenrodSq (n - j) • steenrodSq j • a else 0 := by
+        refine sum_congr rfl fun j _ ↦ ?_
+        rw [show (r + s - j - (r + s - n)).toNat = n - j by lia]
+        exact congrArg _ (ite_congr (by simp; lia) (fun _ ↦ rfl) fun _ ↦ rfl)
+      _ = ∑ kl ∈ antidiagonal n,
+            (if 2 * kl.2 ≤ s then Ring.choose (r - kl.2) (s - 2 * kl.2) else 0) •
+              steenrodSq kl.1 • steenrodSq kl.2 • a := sum_range_choose_smul_ite_eq s n r a
+      _ = ∑ kl ∈ antidiagonal n,
+            (if kl.1 ≤ s then Ring.choose (r - kl.2) (s - kl.1) else 0) •
+              steenrodSq kl.1 • steenrodSq kl.2 • a :=
+        (sum_antidiagonal_choose_smul_steenrodSq_smul_eq n s r a).symm
+      _ = ∑ ik ∈ antidiagonal s, Ring.choose (r + s - n - (ik.1 : ℕ)) ik.1 • steenrodSq ik.2 •
+            if ik.2 ≤ n then steenrodSq (n - ik.2) • a else 0 :=
+        (sum_antidiagonal_choose_smul_ite_eq s n r a).symm
+      _ = _ := by
+        refine sum_congr rfl fun ik hik ↦ ?_
+        rw [mem_antidiagonal] at hik
+        rw [show (r - (r + s - n - (ik.1 : ℕ))).toNat = n - ik.2 by lia]
+        exact congrArg _ (congrArg _ (ite_congr (by simp; lia) (fun _ ↦ rfl) fun _ ↦ rfl))
   · rw [sum_eq_zero fun j _ ↦ by rw [ite_eq_right (by lia), smul_zero],
       sum_eq_zero fun ik hik ↦ by
         rw [mem_antidiagonal] at hik
@@ -377,17 +404,17 @@ private theorem toSeries_sqHom (s : ℕ) (v : SingerModule M) :
     toSeries (sqHom s v) = seriesSq s (toSeries v) := by
   suffices h : (toSeries.comp (sqHom s) : SingerModule M →+ _) = (seriesSq s).comp toSeries from
     DFunLike.congr_fun h v
-  refine addHom_ext fun r a ↦ funext fun m ↦ ?_
+  refine addHom_ext fun r ↦ AddMonoidHom.ext fun a ↦ funext fun m ↦ ?_
   simp only [AddMonoidHom.comp_apply, sqHom_single, map_sum, map_zsmul, Finset.sum_apply,
     Pi.smul_apply, toSeries_single, seriesSq_apply]
-  exact sum_choose_smul_steenrodSq_smul s r m a
+  exact sum_choose_smul_steenrodSq_smul_eq s r m a
 
 private theorem two_nsmul_eq_zero' (v : SingerModule M) : 2 • v = 0 :=
   ext fun r ↦ by rw [map_nsmul, ModTwoSteenrodAlgebra.two_nsmul_eq_zero, map_zero]
 
 private theorem sqHom_zero (v : SingerModule M) : sqHom 0 v = v := by
   suffices h : (sqHom 0 : SingerModule M →+ _) = .id _ from DFunLike.congr_fun h v
-  exact addHom_ext fun r a ↦ by simp [sqHom_single]
+  exact addHom_ext fun r ↦ AddMonoidHom.ext fun a ↦ by simp [sqHom_single]
 
 private theorem isAdemFamily_sqHom (v : SingerModule M) :
     IsAdemFamily fun i j ↦ sqHom i (sqHom j v) :=
@@ -424,6 +451,15 @@ theorem steenrodSq_smul_single (s : ℕ) (r : ℤ) (a : M) :
       Ring.choose (r - j) (s - 2 * j) • single (r + s - j) (steenrodSq j • a) :=
   (steenrodSq_smul_eq s _).trans (sqHom_single s r a)
 
+/-- Linear maps out of the Singer module agree if they agree on all `x^r ⊗ a`. The hypothesis is
+stated on elements because `a ↦ x^r ⊗ a` is not linear over the Steenrod algebra. -/
+@[ext]
+theorem linearMap_ext {A : Type*} [AddCommMonoid A] [Module ModTwoSteenrodAlgebra A]
+    {f g : SingerModule M →ₗ[ModTwoSteenrodAlgebra] A}
+    (h : ∀ r a, f (single r a) = g (single r a)) : f = g :=
+  LinearMap.toAddMonoidHom_injective <| addHom_ext fun r ↦ AddMonoidHom.ext fun a ↦ by
+    simpa using h r a
+
 /-- The coefficients of `Sq^s v`, for an arbitrary element `v` of the Singer module. -/
 theorem coeff_steenrodSq_smul (s : ℕ) (t : ℤ) (v : SingerModule M) :
     coeff t (steenrodSq s • v) = ∑ j ∈ range (s / 2 + 1),
@@ -457,10 +493,14 @@ def map (f : M →ₗ[ModTwoSteenrodAlgebra] N) :
     simp only [coeff_steenrodSq_smul, coeff_mapHom, LinearMap.toAddMonoidHom_coe, map_sum,
       map_zsmul, map_smul]
 
+private theorem coe_map (f : M →ₗ[ModTwoSteenrodAlgebra] N) :
+    ⇑(map f) = mapHom f.toAddMonoidHom :=
+  funext fun v ↦ by rw [map, linearMapOfSteenrodSq_apply]
+
 @[simp]
 theorem coeff_map (f : M →ₗ[ModTwoSteenrodAlgebra] N) (r : ℤ) (v : SingerModule M) :
-    coeff r (map f v) = f (coeff r v) :=
-  (congrArg (coeff r) (linearMapOfSteenrodSq_apply _ _ v)).trans (coeff_mapHom _ r v)
+    coeff r (map f v) = f (coeff r v) := by
+  rw [coe_map, coeff_mapHom, LinearMap.toAddMonoidHom_coe]
 
 @[simp]
 theorem map_single (f : M →ₗ[ModTwoSteenrodAlgebra] N) (r : ℤ) (a : M) :
@@ -478,21 +518,15 @@ theorem map_comp (g : N →ₗ[ModTwoSteenrodAlgebra] P) (f : M →ₗ[ModTwoSte
 
 /-- The Singer construction preserves injective maps. -/
 theorem map_injective {f : M →ₗ[ModTwoSteenrodAlgebra] N} (hf : Function.Injective f) :
-    Function.Injective (map f) := fun v w h ↦
-  ext fun r ↦ hf (by simpa using congrArg (coeff r) h)
+    Function.Injective (map f) := by
+  rw [coe_map]
+  exact mapHom_injective hf
 
 /-- The Singer construction preserves surjective maps. -/
 theorem map_surjective {f : M →ₗ[ModTwoSteenrodAlgebra] N} (hf : Function.Surjective f) :
-    Function.Surjective (map f) := fun w ↦ by
-  induction w using induction with
-  | zero => exact ⟨0, map_zero _⟩
-  | add v w hv hw =>
-    obtain ⟨v, rfl⟩ := hv
-    obtain ⟨w, rfl⟩ := hw
-    exact ⟨v + w, map_add _ _ _⟩
-  | single r a =>
-    obtain ⟨a, rfl⟩ := hf a
-    exact ⟨single r a, map_single f r a⟩
+    Function.Surjective (map f) := by
+  rw [coe_map]
+  exact mapHom_surjective hf
 
 /-- The Singer construction preserves exact sequences. -/
 theorem map_exact {f : M →ₗ[ModTwoSteenrodAlgebra] N} {g : N →ₗ[ModTwoSteenrodAlgebra] P}
@@ -513,15 +547,14 @@ theorem map_exact {f : M →ₗ[ModTwoSteenrodAlgebra] N} {g : N →ₗ[ModTwoSt
 `ε (x^r ⊗ a) = Sq^(r + 1) a` for `r ≥ -1` and by `0` for `r < -1`. -/
 def augmentation : SingerModule M →ₗ[ModTwoSteenrodAlgebra] M :=
   linearMapOfSteenrodSq ((Pi.evalAddMonoidHom _ (-1)).comp toSeries) fun s v ↦ by
-    rw [AddMonoidHom.comp_apply, steenrodSq_smul_eq, toSeries_sqHom]
-    exact seriesSq_apply_neg_one s _
+    simp only [AddMonoidHom.comp_apply, Pi.evalAddMonoidHom_apply, steenrodSq_smul_eq,
+      toSeries_sqHom, seriesSq_apply_neg_one]
 
 /-- The values of the augmentation on the elements `x^r ⊗ a`. -/
 theorem augmentation_single (r : ℤ) (a : M) :
     augmentation (single r a) = if -1 ≤ r then steenrodSq (r + 1).toNat • a else 0 := by
-  rw [augmentation, linearMapOfSteenrodSq_apply]
-  refine (toSeries_single r (-1) a).trans ?_
-  rw [sub_neg_eq_add]
+  rw [augmentation, linearMapOfSteenrodSq_apply, AddMonoidHom.comp_apply,
+    Pi.evalAddMonoidHom_apply, toSeries_single, sub_neg_eq_add]
 
 /-- The map `a ↦ x⁻¹ ⊗ a` is a section of the augmentation. It is not linear in general. -/
 @[simp]
